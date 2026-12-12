@@ -1,0 +1,133 @@
+// The clock. Days pass; most decisions land monthly; the wider city moves quarterly.
+import { dateOf } from './calendar';
+import type { Person, World } from './types';
+import { age, ensureIndex, has, houseMembers, isAlive, pruneRels, type Ctx } from './world';
+import { comingOfAge, immigration, lifeTick, marriageTick } from './life';
+import { think } from './mind';
+import { tickSchemes, tickSecrets } from './schemes';
+import { spreadRumours } from './rumour';
+import { fadeMemories, performTelling } from './memory';
+import { tickFeuds, tickHostility } from './hostility';
+import { outfitTick } from './outfits';
+import { maybeNickname } from './acts';
+import { seasonalPlayerEvents } from './events';
+import { layerTwoMonthly, layerTwoQuarterly, layerTwoYearly } from './layers';
+
+export const LIGHT_TARGET = 2400;
+
+/** Advance one day. Returns true if a month boundary was crossed. */
+export function advanceDay(c: Ctx): boolean {
+  const { w } = c;
+  w.day++;
+  const t = dateOf(w.day);
+  if (t.d === 1) { monthly(c, t.m); return true; }
+  return false;
+}
+
+export function monthly(c: Ctx, month: number) {
+  const { w, rng } = c;
+  const idx = ensureIndex(w);
+  const full: Person[] = [...idx.full].map((id) => w.people[id]);
+  w.player.ap = actionPoints(w);
+
+  lifeTick(c, full.filter(isAlive), 1);
+  marriageTick(c, full.filter(isAlive), 1);
+  if (month % 3 === 0) {
+    const light: Person[] = [];
+    for (const id of idx.alive) { const p = w.people[id]; if (p.tier === 'light') light.push(p); }
+    lifeTick(c, light, 3, Math.max(0.35, Math.min(1.3, LIGHT_TARGET / Math.max(1, light.length))));
+    marriageTick(c, light, 3);
+    for (const p of light) if (p.role === 'child' && age(w, p) >= 16) p.role = p.sex === 'f' ? rng.pick(['seamstress', 'clerk', 'homemaker']) : rng.pick(['dockworker', 'clerk', 'shopkeeper', 'baker']);
+    immigration(c, LIGHT_TARGET);
+  }
+  // birthdays, schooling and growing up, once a year per person (spread across the year)
+  for (const p of full) if (isAlive(p) && dateOf(p.born).m === month) comingOfAge(c, p);
+
+  // minds: everyone decides in a different order every month
+  const order = rng.shuffle(full.filter(isAlive).map((p) => p.id));
+  for (const id of order) think(c, w.people[id]);
+
+  tickSchemes(c);
+  tickSecrets(c, full);
+  spreadRumours(c);
+  if (month % 3 === 1) fadeMemories(w, 3);
+  // hostility is evaluated for a third of the city each month
+  tickHostility(c, full.filter((p) => p.id % 4 === month % 4));
+  tickFeuds(c);
+  layerTwoMonthly(c, month);
+  if (month % 3 === 0) { outfitTick(c); layerTwoQuarterly(c); }
+  if (month === 0) { yearly(c); layerTwoYearly(c); }
+
+  // the Telling at Easter and Christmas, in every house that keeps it
+  if (month === 3 || month === 11) {
+    const housesWithElders = new Set<number>();
+    for (const p of full) if (isAlive(p) && age(w, p) >= 45) housesWithElders.add(p.houseId);
+    for (const h of housesWithElders) {
+      if (h === w.player.houseId && !w.player.auto) continue;
+      if (!w.houses[h].telling) continue;
+      if (rng.chance(0.7)) performTelling(c, h, month === 3 ? 'Easter' : 'Christmas');
+    }
+  }
+  seasonalPlayerEvents(c);
+  // the street names people after what they've done
+  for (let i = 0; i < 6; i++) { const p = full[Math.floor(rng.next() * full.length)]; if (p) maybeNickname(c, p); }
+  // living costs
+  for (const p of full) if (isAlive(p) && age(w, p) >= 18) p.wealth = Math.max(-2000, p.wealth - livingCost(p));
+}
+
+function livingCost(p: Person) {
+  const base = { boss: 300, underboss: 160, consigliere: 140, capo: 120, soldier: 80, associate: 50, none: p.role === 'homemaker' ? 0 : 40 }[p.rank];
+  return base + (has(p, 'spendthrift') ? 50 : 0) + (has(p, 'gambler') ? 35 : 0);
+}
+
+export function actionPoints(w: World): number {
+  const p = w.people[w.player.charId];
+  if (!p) return 0;
+  return 2 + Math.floor((p.skills.presence + p.skills.cunning) / 14);
+}
+
+/** Once a year: the city sheds detail it no longer needs, so the full simulation stays near its budget. */
+export const FULL_BUDGET = 400;
+function yearly(c: Ctx) {
+  const { w } = c;
+  pruneRels(w);
+  pruneChronicle(w);
+  w.favours = w.favours.filter((f) => f.status === 'open' || w.day - (f.closed ?? f.day) < 3 * 365);
+  const idx = ensureIndex(w);
+  if (idx.full.size <= FULL_BUDGET) return;
+  const protectedIds = new Set<number>();
+  for (const s of w.schemes) if (!s.done) { protectedIds.add(s.owner); protectedIds.add(s.target); for (const a of s.accomplices) protectedIds.add(a); }
+  for (const h of Object.values(w.houses)) if (h.head !== undefined) protectedIds.add(h.head);
+  for (const id of idx.alive) { const p = w.people[id]; if (p.vendetta) { protectedIds.add(p.id); protectedIds.add(p.vendetta.target); } }
+  const scored: { id: number; score: number }[] = [];
+  for (const id of idx.full) {
+    const p = w.people[id];
+    if (p.houseId === w.player.houseId || protectedIds.has(id)) continue;
+    if (p.outfitId !== null && p.rank !== 'none' && p.rank !== 'associate') continue;
+    // relevance: standing, what they carry, what is carried about them
+    let weight = 0;
+    const bs = idx.rm.get(id);
+    if (bs) for (const r of bs.values()) for (const m of r.mems) weight += m.w;
+    const a = age(w, p);
+    const score = p.standing * 2 + weight * 0.5 + (p.rank === 'associate' ? 30 : 0) + (a < 16 ? 10 : 0) + (a > 70 ? -15 : 0) + (w.houses[p.houseId].civilian ? -10 : 0);
+    scored.push({ id, score });
+  }
+  scored.sort((a, b) => a.score - b.score);
+  let excess = idx.full.size - (FULL_BUDGET - 30);
+  for (const s of scored) {
+    if (excess <= 0) break;
+    const p = w.people[s.id];
+    p.tier = 'light';
+    idx.full.delete(s.id);
+    excess--;
+  }
+}
+
+/** The record keeps what matters: trivia older than a generation is let go, unless it touches the player's house. */
+function pruneChronicle(w: World) {
+  if (w.chronicle.length < 6000) return;
+  const cutoff = w.day - 25 * 365;
+  w.chronicle = w.chronicle.filter((e) => e.weight >= 2 || e.day >= cutoff || e.houses.includes(w.player.houseId));
+}
+
+export { isAlive };

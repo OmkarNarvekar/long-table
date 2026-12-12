@@ -1,0 +1,79 @@
+// The favour ledger: the real currency.
+import type { Favour, FavourSize, Person, World } from './types';
+import { houseMembers, isAlive, nid, P, remember, type Ctx } from './world';
+import { repFromDeed } from './rumour';
+
+export const FAVOUR_WEIGHT: Record<FavourSize, number> = { small: 12, large: 28, life: 60 };
+
+export function grantFavour(c: Ctx, giver: Person, receiver: Person, size: FavourSize, what: string): Favour {
+  const { w } = c;
+  const f: Favour = {
+    id: nid(w), creditor: giver.id, creditorHouse: giver.houseId, debtor: receiver.id, debtorHouse: receiver.houseId,
+    size, what, day: w.day, status: 'open',
+  };
+  w.favours.push(f);
+  w.metrics.favours++;
+  remember(w, receiver.id, giver.id, { kind: 'debt', act: size === 'life' ? 'saved_life' : size === 'large' ? 'favour_large' : 'favour', w: FAVOUR_WEIGHT[size] });
+  remember(w, giver.id, receiver.id, { kind: 'esteem', act: 'friends', w: 3 });
+  giver.rep.generosity = Math.min(100, giver.rep.generosity + (size === 'small' ? 1 : size === 'large' ? 3 : 6));
+  return f;
+}
+
+/** Whoever now holds a side of a debt. Debts outlive people: they pass to the house. */
+export function holderOf(w: World, personId: number, houseId: number): Person | undefined {
+  const p = P(w, personId);
+  if (isAlive(p) && p.houseId === houseId) return p;
+  if (isAlive(p) && p.houseId !== houseId) return p; // married out, still owes
+  const house = w.houses[houseId];
+  const head = P(w, house?.head);
+  if (isAlive(head)) return head;
+  const m = houseMembers(w, houseId).filter((x) => x.tier === 'full').sort((a, b) => a.born - b.born);
+  return m[0];
+}
+
+export function openFavours(w: World): Favour[] { return w.favours.filter((f) => f.status === 'open'); }
+
+/** Favours that `creditor`'s house is owed by `debtor` or his house. */
+export function owedBy(w: World, creditorHouse: number, debtorHouse: number): Favour[] {
+  return w.favours.filter((f) => f.status === 'open' && f.creditorHouse === creditorHouse && f.debtorHouse === debtorHouse);
+}
+
+export function favoursOwedTo(w: World, houseId: number): Favour[] { return w.favours.filter((f) => f.status === 'open' && f.creditorHouse === houseId); }
+export function favoursOwedBy(w: World, houseId: number): Favour[] { return w.favours.filter((f) => f.status === 'open' && f.debtorHouse === houseId); }
+
+/** Calling one in is a strong request that is hard to refuse. Returns whether it was honoured. */
+export function decideCallIn(c: Ctx, f: Favour, debtor: Person, creditor: Person, cost: number): boolean {
+  const { w, rng } = c;
+  const honourish = (debtor.traits.includes('oldschool') ? 25 : 0) + (debtor.traits.includes('greedy') ? -10 : 0) + debtor.rep.honour * 0.3;
+  const sizeW = f.size === 'life' ? 60 : f.size === 'large' ? 35 : 20;
+  const r = w.rels[`${debtor.id}>${creditor.id}`];
+  const lik = r ? r.f.affection * 0.3 + r.f.fear * 0.4 + r.f.trust * 0.2 : 0;
+  const score = 40 + sizeW + honourish + lik - cost + rng.gauss() * 12;
+  return score > 30;
+}
+
+export function settleFavour(c: Ctx, f: Favour, honoured: boolean, debtor: Person, creditor: Person) {
+  const { w } = c;
+  f.closed = w.day;
+  w.metrics.favoursCalled++;
+  if (honoured) {
+    f.status = 'paid';
+    remember(w, creditor.id, debtor.id, { kind: 'esteem', act: 'favour', w: 6 });
+    repFromDeed(w, debtor, fakeDeed(w, 'kept_word', debtor, creditor), 1);
+  } else {
+    f.status = 'refused';
+    w.metrics.favoursRefused++;
+    w.metrics.betrayals++;
+    remember(w, creditor.id, debtor.id, { kind: 'betrayal', act: 'refused_favour', w: FAVOUR_WEIGHT[f.size] * 1.4 + 10, victim: creditor.id });
+    debtor.rep.honour = Math.max(-100, debtor.rep.honour - (f.size === 'small' ? 6 : f.size === 'large' ? 14 : 30));
+  }
+}
+
+function fakeDeed(w: World, act: string, actor: Person, target: Person) {
+  return { id: -1, act, actor: actor.id, target: target.id, day: w.day, place: '', severity: 2, public: true, witnesses: [], known: {}, spread: 0 };
+}
+
+export function describeFavour(w: World, f: Favour): string {
+  const cr = P(w, f.creditor), db = P(w, f.debtor);
+  return `${db ? db.first + ' ' + db.last : 'Someone'} owes ${cr ? cr.first + ' ' + cr.last : 'someone'}: ${f.what}`;
+}

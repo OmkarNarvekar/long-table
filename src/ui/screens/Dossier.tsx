@@ -1,0 +1,206 @@
+import { useState } from 'react';
+import type { ActionView, Dossier, FeelingView, MemoryView } from '../../sim/viewtypes';
+import type { FeelingKey } from '../../sim/types';
+import { Hover, Loading, Meter, money, PersonLink, Portrait, T, TraitChip, useNav } from '../components';
+import { useQuery } from '../hooks';
+import { sim } from '../client';
+import { Clip } from './Chronicle';
+
+const FEEL_LABEL: Record<FeelingKey, string> = { affection: 'Affection', respect: 'Respect', fear: 'Fear', trust: 'Trust' };
+const SKILL_LABEL: Record<string, string> = { nerve: 'Nerve', cunning: 'Cunning', acumen: 'Acumen', presence: 'Presence', discretion: 'Discretion' };
+const SKILL_DESC: Record<string, string> = {
+  nerve: 'Violence, intimidation, holding up under pressure.', cunning: 'Schemes, lies, spotting lies, reading a room.',
+  acumen: 'Running rackets, laundering, negotiating money.', presence: 'Command, persuasion, how a room goes quiet.',
+  discretion: 'Staying off paper, keeping secrets, the heat they draw.',
+};
+const ACT_LABEL: Record<string, string> = {
+  befriend: 'spent time with', favour: 'did a favour for', gift: 'sent money to', insult: 'insulted', slap: 'humiliated', threaten: 'threatened',
+  plot_beating: 'began planning a beating of', plot_murder: 'began planning the murder of', plot_ruin: 'began working to ruin', dig: 'dug into the affairs of',
+  seduce: 'set out to seduce', skim: 'began skimming from', reconcile: 'reached out to make peace with', call_in: 'called in a debt from', ask_favour: 'asked a favour of', press: 'kept the old grievance alive against',
+};
+
+export function DossierScreen({ id }: { id?: number }) {
+  const nav = useNav();
+  const pid = id ?? sim.latest?.player?.id;
+  const d = useQuery<Dossier>(pid !== undefined ? { q: 'dossier', id: pid } : null);
+  if (pid === undefined) return <div className="empty">Choose someone to read about.</div>;
+  if (!d) return <Loading />;
+  const p = d.ref;
+  const you = sim.latest?.player?.id === p.id;
+  return (
+    <div className="file">
+      <div className="side">
+        <Portrait p={p} size={220} />
+        <div className="type">FILE NO. {String(p.id).padStart(5, '0')} · {p.heritage.toUpperCase()}</div>
+        <dl className="facts">
+          <dt>Age</dt><dd>{p.alive ? p.age : `died ${p.died}`}</dd>
+          <dt>House</dt><dd><button className="plink" onClick={() => nav.go('house', p.houseId)}>{p.house}</button></dd>
+          <dt>Place</dt><dd>{p.role}</dd>
+          {d.outfit && <><dt>Outfit</dt><dd>{d.outfit}</dd></>}
+          <dt>Lives in</dt><dd>{d.hood}</dd>
+          {p.kin && <><dt>To you</dt><dd>your {p.kin}</dd></>}
+          <dt><T k="standing">Standing</T></dt><dd>{p.standing}</dd>
+          {d.wealth !== undefined && <><dt>Money</dt><dd>{money(d.wealth)}</dd></>}
+          {d.health !== undefined && <><dt>Health</dt><dd>{d.health}</dd></>}
+        </dl>
+        <div>
+          <div className="tab-label"><span>REPUTATION</span></div>
+          <Meter label="Honour" value={d.rep.honour} tip="Keeps their word. Built from what people saw and heard." />
+          <Meter label="Menace" value={d.rep.menace} tip="How frightening the street finds them." />
+          <Meter label="Generosity" value={d.rep.generosity} tip="Paid funerals, Christmas turkeys, envelopes." />
+          <Meter label="Cunning" value={d.rep.cunning} tip="A reputation for schemes that worked." />
+        </div>
+        <IntelNote d={d} />
+      </div>
+
+      <div>
+        <div className="name">
+          {p.nick && <div className="nick">“{p.nick}”</div>}
+          <h1>{p.first} {p.last}</h1>
+          <p className="ink2" style={{ marginTop: 8 }}>{d.bio}</p>
+        </div>
+
+        <div className="tab-label"><span>CHARACTER</span>{d.hiddenTraits > 0 && <span>{d.hiddenTraits} trait{d.hiddenTraits > 1 ? 's' : ''} unknown</span>}</div>
+        <div>{d.traits.map((t) => <TraitChip key={t.key} k={t.key} />)}{d.hiddenTraits > 0 && Array.from({ length: d.hiddenTraits }, (_, i) => <span key={i} className="chip hidden">unknown</span>)}</div>
+        {(d.skills || d.skillWords) && (
+          <div style={{ marginTop: 10 }}>
+            {Object.keys(SKILL_LABEL).map((k) => d.skills
+              ? <Meter key={k} label={SKILL_LABEL[k]} value={d.skills![k as keyof typeof d.skills]} min={0} max={20} tip={SKILL_DESC[k]} />
+              : <div key={k} className="meter"><span className="lab">{SKILL_LABEL[k]}</span><span className="small ink2"><i>{d.skillWords![k as keyof typeof d.skillWords]}</i></span><span /></div>)}
+          </div>
+        )}
+        {(d.ambition || d.fear) && <p className="small" style={{ marginTop: 8 }}>{d.ambition && <><b className="cond">Ambition.</b> {d.ambition}. </>}{d.fear && <><b className="cond">Fears.</b> {d.fear}.</>}</p>}
+
+        {!you && d.towardYou && <FeelingBlock title="WHAT THEY FEEL ABOUT YOU" f={d.towardYou} />}
+        {!you && !d.towardYou && <><div className="tab-label"><span>WHAT THEY FEEL ABOUT YOU</span></div><div className="fogged">You have no one close enough to {p.sex === 'm' ? 'him' : 'her'} to know what {p.sex === 'm' ? 'he' : 'she'} remembers about you. <T k="intel">Why?</T></div></>}
+        {!you && d.youToward && <FeelingBlock title="WHAT YOU FEEL ABOUT THEM" f={d.youToward} you />}
+
+        {d.nemesis && <><div className="tab-label"><span><T k="nemesis">NEMESIS</T></span></div><p><PersonLink p={d.nemesis.who} />, since {d.nemesis.since}.</p></>}
+        {d.nemesisOf && <><div className="tab-label"><span>SWORN AGAINST {you ? 'YOU' : p.sex === 'm' ? 'HIM' : 'HER'}</span></div><p className="blood">{d.nemesisOf.map((n, i) => <span key={n.id}>{i > 0 && ', '}<PersonLink p={n} /></span>)}</p></>}
+
+        {d.grudges && d.grudges.length > 0 && <>
+          <div className="tab-label"><span>WHAT {you ? 'YOU CARRY' : p.sex === 'm' ? 'HE CARRIES' : 'SHE CARRIES'}</span><span><T k="grudge">grudge · rival · nemesis</T></span></div>
+          {d.grudges.map((g) => <div key={g.who.id} className="mem wound"><span><PersonLink p={g.who} /> <span className="muted small">{g.level}</span><br /><span className="small ink2">{g.line}</span></span><span className="wt">{g.hatred}</span></div>)}
+        </>}
+        {d.bonds && d.bonds.length > 0 && <>
+          <div className="tab-label"><span>CLOSE TO</span></div>
+          <p>{d.bonds.map((b, i) => <span key={b.who.id}>{i > 0 && ' · '}<PersonLink p={b.who} /></span>)}</p>
+        </>}
+
+        {d.secrets && d.secrets.length > 0 && <>
+          <div className="tab-label"><span>SECRETS IN YOUR POSSESSION</span></div>
+          {d.secrets.map((s, i) => <p key={i} className="small"><span className="type blood">{s.kind.toUpperCase().replace('_', ' ')}</span> {secretLine(s.kind, p.first)}{s.about ? <> · <PersonLink p={s.about} /></> : null} <span className="muted">({s.year})</span></p>)}
+        </>}
+
+        {d.favours.length > 0 && <>
+          <div className="tab-label"><span><T k="favour">THE BOOK</T></span></div>
+          {d.favours.map((f) => <div key={f.id} className="ledger-row"><span className="yr">{f.year}</span><span>{f.direction === 'owes_you' ? 'Owes your house: ' : 'Your house owes: '}{f.what}</span><span className={`sz ${f.size}`}>{f.size}</span></div>)}
+        </>}
+
+        {!you && d.actions.length > 0 && <Actions d={d} />}
+
+        {d.why && d.why.length > 0 && <>
+          <div className="tab-label"><span>WHY DID {p.sex === 'm' ? 'HE' : 'SHE'} DO THAT?</span><span>{you ? '' : 'from your sources'}</span></div>
+          {d.why.map((w, i) => (
+            <div key={i} className="why"><span className="muted">{w.month} {w.year}.</span> <b>{p.first} {ACT_LABEL[w.act] ?? w.act}</b> {w.target && <PersonLink p={w.target} />}. <span className="small ink2">{w.why.join('; ')}.</span></div>
+          ))}
+        </>}
+
+        <div className="tab-label"><span>FAMILY</span></div>
+        <p>{d.family.map((f, i) => <span key={f.who.id + f.rel}>{i > 0 && ' · '}<span className="muted small">{f.rel}</span> <PersonLink p={f.who} /></span>)}</p>
+
+        {d.chronicle.length > 0 && <>
+          <div className="tab-label"><span>IN THE RECORD</span></div>
+          {d.chronicle.slice(0, 12).map((e) => <Clip key={e.id} e={e} />)}
+        </>}
+      </div>
+    </div>
+  );
+}
+
+function IntelNote({ d }: { d: Dossier }) {
+  const lvl = ['Only what the street knows', 'An acquaintance', 'Well informed', 'An open book'][d.intel];
+  return <div className="small muted"><T k="intel">What you know</T>: {lvl}{d.intelSource && d.intel === 2 ? `, through ${d.intelSource}` : ''}.</div>;
+}
+
+function FeelingBlock({ title, f, you }: { title: string; f: FeelingView; you?: boolean }) {
+  return (
+    <>
+      <div className="tab-label"><span>{title}</span><span><T k="loyalty">loyalty</T> {f.loyalty}{f.hostility !== 'none' ? ` · ${f.hostility}` : ''}</span></div>
+      <div className="feelings">
+        {(['affection', 'respect', 'fear', 'trust'] as FeelingKey[]).map((k) => (
+          <Hover key={k} as="div" className="feel" tip={() => <FeelingTip k={k} f={f} />}>
+            <div className="k"><T k={k}>{FEEL_LABEL[k]}</T></div>
+            <div className={`v ${f.value[k] < 0 ? 'neg' : ''}`}>{f.value[k] > 0 ? '+' : ''}{f.value[k]}</div>
+            <div className="w">{f.word[k]}</div>
+          </Hover>
+        ))}
+      </div>
+      {f.memories.length > 0 && <div style={{ marginTop: 6 }}>{f.memories.slice(0, 6).map((m) => <MemoryRow key={m.id} m={m} you={you} />)}</div>}
+    </>
+  );
+}
+
+function FeelingTip({ k, f }: { k: FeelingKey; f: FeelingView }) {
+  const rows = f.memories.filter((m) => m.contrib[k]).sort((a, b) => Math.abs(b.contrib[k]!) - Math.abs(a.contrib[k]!)).slice(0, 8);
+  return (
+    <>
+      <h5>{FEEL_LABEL[k]}: {f.value[k]}</h5>
+      <div className="row"><span>Kinship, temperament, reputation</span><b>{f.base[k] > 0 ? '+' : ''}{f.base[k]}</b></div>
+      {rows.map((m) => <div key={m.id} className="row"><span>{m.line}</span><b className={m.contrib[k]! < 0 ? 'blood' : ''}>{m.contrib[k]! > 0 ? '+' : ''}{m.contrib[k]}</b></div>)}
+    </>
+  );
+}
+
+function MemoryRow({ m, you }: { m: MemoryView; you?: boolean }) {
+  const kinds: Record<string, string> = { wound: 'wound', debt: 'debt', betrayal: 'betrayal', humiliation: 'humiliation', bond: 'bond' };
+  return (
+    <div className={`mem ${m.kind}`}>
+      <span>{m.line}{m.told > 0 && <span className="heard"> Retold {m.told} {m.told === 1 ? 'time' : 'times'}.</span>}</span>
+      <span className="wt">{kinds[m.kind] ? <T k={kinds[m.kind]}>{m.kind}</T> : m.kind} {m.weight}</span>
+    </div>
+  );
+  void you;
+}
+
+function Actions({ d }: { d: Dossier }) {
+  const nav = useNav();
+  const [result, setResult] = useState<string>();
+  const groups: [ActionView['group'], string][] = [['kind', 'KINDNESS AND DEBT'], ['hard', 'PRESSURE'], ['scheme', 'SCHEMES'], ['family', 'FAMILY']];
+  const run = async (a: ActionView) => {
+    const msg = await sim.command<string>({ c: 'act', key: a.key, target: d.ref.id });
+    setResult(msg);
+    nav.refresh();
+  };
+  return (
+    <>
+      {groups.map(([g, label]) => {
+        const list = d.actions.filter((a) => a.group === g);
+        if (!list.length) return null;
+        return (
+          <div key={g}>
+            <div className="tab-label"><span>{label}</span>{g === 'kind' && <span>evenings left this month: {sim.latest?.player?.ap ?? 0}</span>}</div>
+            <div className="actions">
+              {list.map((a) => (
+                <button key={a.key} className={`act ${a.group}`} disabled={!a.enabled} onClick={() => run(a)} title={a.reason}>
+                  <span className="l">{a.label}</span><span className="h">{a.enabled ? a.hint : a.reason}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        );
+      })}
+      {result && <div className="notice">{result}</div>}
+    </>
+  );
+}
+
+function secretLine(kind: string, first: string) {
+  switch (kind) {
+    case 'affair': return `${first} is carrying on with someone.`;
+    case 'skim': return `${first} has been skimming.`;
+    case 'body': return `${first} knows where a body is buried.`;
+    case 'debt': return `${first} owes money to the wrong people.`;
+    default: return `${first} is hiding something.`;
+  }
+}
