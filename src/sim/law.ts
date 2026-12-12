@@ -99,7 +99,7 @@ export function onMurder(c: Ctx, actor: Person, target: Person, deed: Deed) {
   }
 }
 
-function addEvidence(inv: Investigation, kind: EvidenceKind, against: number, wt: number, day: number, what: string, source?: number, murder?: boolean) {
+export function addEvidence(inv: Investigation, kind: EvidenceKind, against: number, wt: number, day: number, what: string, source?: number, murder?: boolean) {
   inv.evidence.push({ kind, against, w: wt, day, what, source, murder });
   if (inv.evidence.length > 160) inv.evidence.splice(0, inv.evidence.length - 160);
 }

@@ -46,6 +46,12 @@ export function sendToPrison(c: Ctx, p: Person, prison: PrisonKey, until: number
   if (p.id === w.player.charId) enterPlayerPrison(c, p);
 }
 
+/** A plain state sentence outside any big case: Halloran for a year or less, Coldwater for more. */
+export function jail(c: Ctx, p: Person, years: number, crime: string) {
+  if (years <= 0) return;
+  sendToPrison(c, p, years <= 1 ? 'halloran' : 'coldwater', c.w.day + Math.round(years * YEAR), crime);
+}
+
 /** Out: served, paroled, acquitted, pardoned, or over the wall. Time changes people. */
 export function releaseFromPrison(c: Ctx, p: Person, how: 'served' | 'parole' | 'acquitted' | 'bail' | 'escape' | 'pardon' | 'dropped') {
   const { w, rng } = c;
@@ -166,7 +172,7 @@ export function prisonMonthly(c: Ctx) {
       if (prisonCover(w, m.outfitId, ps.key) > 0.3) continue;
       if (rng.chance(0.03)) {
         const att = here.filter((x) => isAlive(x) && x.inside && x.id !== m.id && x.outfitId !== m.outfitId && x.inside.juice > m.inside!.juice && x.sex === 'm');
-        if (att.length) { beating(c, rng.pick(att), m, rng.pick(PLACES[ps.key])); m.inside!.juice = Math.max(0, m.inside!.juice - 6); }
+        if (att.length) { beating(c, rng.pick(att), m, rng.pick(PLACES[ps.key])); if (m.inside) m.inside.juice = Math.max(0, m.inside.juice - 6); }
       }
     }
     // killings that could not happen on the street
@@ -303,7 +309,7 @@ export function prisonActions(w: World): BizView[] {
   const here = inmates(w, ins.prison).filter((x) => x.id !== p.id && isAlive(x));
   const crew = here.filter((x) => x.outfitId !== null && x.outfitId === p.outfitId);
   const ap = w.player.ap ?? 0;
-  const no = ap <= 0 ? 'No evenings left this month.' : '';
+  const no = ap < 2 ? 'Not enough hours left today.' : '';
   out.push({ key: 'yard', target: 0, label: 'Hold court in the yard', hint: 'Juice comes from being seen, and from what you do with it.', enabled: !no, reason: no });
   out.push({ key: 'job', target: 0, label: ins.job ? `Work the ${ins.job}` : 'Get a job in the kitchen', hint: 'The kitchen and the laundry are where things move inside.', enabled: !no && ins.juice >= 25, reason: no || 'You need more juice first.' });
   for (const u of here.filter((x) => x.outfitId === null && x.sex === 'm').slice(0, 3)) out.push({ key: 'recruit', target: u.id, label: `Bring ${u.first} ${u.last} in`, hint: `Doing time for ${u.inside!.crime}. Somebody will sign him if you don't.`, enabled: !no && p.outfitId !== null && ins.juice >= 20, reason: no || 'You have nobody to bring him to, or not enough juice.' });
@@ -322,7 +328,7 @@ export function performPrisonAction(c: Ctx, key: string, target: number): string
   if (!p || !p.inside) return 'You are not inside.';
   const a = prisonActions(w).find((x) => x.key === key && x.target === target);
   if (!a || !a.enabled) return a?.reason ?? 'Not possible.';
-  w.player.ap = Math.max(0, (w.player.ap ?? 0) - 1);
+  w.player.ap = Math.max(0, (w.player.ap ?? 0) - Math.min(w.player.ap ?? 0, ({ yard: 2, job: 2, recruit: 2, hit_inside: 1, word_out: 1, parole: 3, escape: 6 } as Record<string, number>)[key] ?? 2));
   const ins = p.inside;
   let msg = '';
   switch (key) {

@@ -10,6 +10,9 @@ import { callElections, resolveElections, seatsMonthly, seatsQuarterly, seatsYea
 import { lawMonthly } from './law';
 import { informantsMonthly, ratHuntQuarterly } from './informants';
 import { pardonsYearly, prisonMonthly } from './prison';
+import { aiScoresMonthly, offerJobsMonthly } from './jobs';
+import { deniablesMonthly, turnedMonthly } from './deniables';
+import { lifeLettersMonthly } from './letters';
 
 /** Layer 2, monthly: the rackets pay, operations move, wars are fought, and the player's table sits. */
 export function layerTwoMonthly(c: Ctx, month: number) {
@@ -43,6 +46,12 @@ export function layerThreeMonthly(c: Ctx, month: number) {
   prisonMonthly(c);
   if (month === 8) callElections(c);
   if (month === 10) resolveElections(c);
+  // the work: offers, other crews' scores, the deniables, men turned inside other outfits, life at the door
+  offerJobsMonthly(c);
+  aiScoresMonthly(c);
+  deniablesMonthly(c);
+  turnedMonthly(c);
+  lifeLettersMonthly(c, month);
 }
 
 /** Layer 3, quarterly: the outfits buy what they can, and look hard at the men they suspect. */

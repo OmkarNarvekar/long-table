@@ -403,3 +403,125 @@ pattern .dotf { fill: var(--ink-2); }
   .letter { padding: 22px 20px; }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
+
+/* ---------------------------------------------------------------- engravings on letters */
+.vignette { display: block; width: 100%; max-width: 300px; height: auto; margin: -6px auto 10px; color: var(--ink-2); }
+.letter .vignette { border-bottom: 1px solid var(--rule); padding-bottom: 8px; max-width: none; height: 118px; }
+.letter .opt:disabled { opacity: .45; cursor: not-allowed; }
+.letter .opt:disabled:hover { border-color: var(--rule); background: none; }
+.letter .result p { margin: 0 0 .6em; }
+.letter.story .body p:first-child::first-letter { font-family: var(--serif); font-size: 2.6em; float: left; line-height: .9; padding: 4px 6px 0 0; color: var(--blood); }
+
+/* ---------------------------------------------------------------- verbs in the dossier */
+.hours-line { display: flex; gap: 14px; flex-wrap: wrap; align-items: baseline; font-size: 15px; margin-top: 22px; }
+.hours-line b { font-family: var(--cond); font-size: 19px; }
+.verbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.verb { border: 1px solid var(--rule-2); background: var(--card); padding: 10px 12px 10px; display: flex; flex-direction: column; gap: 5px; }
+.verb.off { opacity: .62; }
+.verb .l { font-family: var(--cond); font-size: 18px; font-weight: 600; line-height: 1.1; }
+.verb.hard .l { color: var(--blood); }
+.verb.scheme { border-style: dashed; }
+.verb .h { font-size: 13.5px; color: var(--ink-3); line-height: 1.35; }
+.verb select, select.wide { width: 100%; border: 1px solid var(--rule-2); background: var(--paper); padding: 6px 8px; font-size: 15px; min-height: 36px; }
+.verb select:focus, select.wide:focus { outline: none; border-color: var(--ink); }
+.verb .only { font-size: 15px; font-style: italic; }
+.oh { font-size: 14px; line-height: 1.38; color: var(--ink-2); min-height: 2.6em; }
+.oh.why { color: var(--blood); font-style: italic; }
+.verb .foot, .jobcard .foot, .idea .foot { display: flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 4px; }
+.verb .stat { font-family: var(--type); font-size: 11.5px; color: var(--ink-3); flex: 1; }
+.verb .odds { font-family: var(--cond); font-size: 14.5px; border: 1px solid var(--rule-2); padding: 0 6px; white-space: nowrap; cursor: help; }
+.verb .btn { min-height: 32px; padding: 3px 12px; }
+
+/* ---------------------------------------------------------------- the work */
+.you-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--rule); background: var(--card); margin: 12px 0 4px; }
+.you-strip > div { padding: 9px 14px; border-right: 1px solid var(--rule); display: grid; }
+.you-strip > div:last-child { border-right: 0; }
+.you-strip .k { font-family: var(--cond); font-size: 13.5px; color: var(--ink-3); }
+.you-strip .v { font-family: var(--cond); font-weight: 600; font-size: 19px; line-height: 1.15; }
+.jobs, .ideas { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.jobcard, .idea { border: 1px solid var(--rule-2); background: var(--card); padding: 11px 14px 12px; display: flex; flex-direction: column; gap: 5px; }
+.jobcard { border-top: 3px solid var(--ink-2); }
+.jobcard.muscle, .jobcard.heist { border-top-color: var(--blood); }
+.jobcard.politics, .jobcard.paper { border-top-color: var(--law); }
+.jobcard .top, .idea .top { display: flex; justify-content: space-between; gap: 8px; }
+.cat { font-family: var(--type); font-size: 11px; letter-spacing: .05em; color: var(--ink-3); text-transform: uppercase; }
+.fit { font-family: var(--cond); font-size: 14px; color: var(--blood); }
+.fit.bad { color: var(--ink-3); font-style: italic; }
+.jobcard .l, .idea .l { font-family: var(--cond); font-weight: 600; font-size: 21px; line-height: 1.05; }
+.jobcard .h, .idea .h { font-size: 15px; line-height: 1.42; }
+.jobcard .src { color: var(--ink-2); font-style: italic; }
+.jobcard .facts { margin-top: 4px; font-size: 14px; }
+.jobcard .facts dt { font-size: 13.5px; }
+.jobcard .foot { justify-content: flex-end; }
+.idea .foot { justify-content: space-between; }
+.run-row { padding: 7px 0; border-bottom: 1px dotted var(--rule); font-size: 15.5px; }
+.run-row b { font-family: var(--cond); font-weight: 600; font-size: 17px; }
+.done-row { display: grid; grid-template-columns: 86px minmax(0, 1fr) auto; gap: 10px; padding: 5px 0; border-bottom: 1px dotted var(--rule); font-size: 15px; cursor: help; }
+.done-row .yr { font-family: var(--cond); color: var(--ink-3); font-size: 14px; }
+.done-row .res { font-family: var(--cond); font-size: 15px; }
+.done-row .res.failed, .done-row .res.busted, .done-row .res.botched { color: var(--blood); }
+.block { display: block; }
+
+.letter.plan { width: min(940px, 100%); }
+.plan-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 26px; }
+.plan-grid .tab-label { margin-top: 14px; }
+.odds-box .big { font-family: var(--cond); font-weight: 600; font-size: 30px; line-height: 1; }
+.odds-box .facts { margin-top: 8px; }
+.notes { margin: 8px 0 0; padding-left: 18px; font-size: 14.5px; color: var(--ink-2); }
+.roles { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+.role { border: 1px solid var(--rule-2); padding: 0 7px; font-family: var(--cond); font-size: 14.5px; cursor: help; }
+.role.missing { border-color: var(--blood); color: var(--blood); border-style: dashed; }
+.cands { display: flex; flex-direction: column; gap: 4px; max-height: 360px; overflow-y: auto; padding-right: 4px; }
+.cand { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; padding: 7px 8px; border: 1px solid var(--rule); cursor: pointer; font-size: 15px; line-height: 1.3; }
+.cand.on { border-color: var(--ink); background: var(--paper); }
+.cand input { accent-color: var(--blood); width: 17px; height: 17px; margin-top: 2px; }
+.cand b { font-family: var(--cond); font-weight: 600; font-size: 16.5px; }
+.cand .will { display: block; color: var(--ink-2); font-style: italic; }
+.cand .will.no { color: var(--blood); }
+.cand.no { opacity: .75; }
+.plan-foot { display: flex; align-items: center; gap: 10px; justify-content: flex-end; border-top: 1px solid var(--rule); margin-top: 16px; padding-top: 12px; }
+.plan-foot .muted { flex: 1; }
+
+.denis { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+.deni { border: 1px dashed var(--rule-2); background: var(--card); padding: 9px 12px 10px; display: grid; gap: 4px; }
+.deni.caught { border-color: var(--blood); }
+.deni .top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; font-family: var(--cond); font-size: 17px; }
+.nerves { display: grid; grid-template-columns: 56px minmax(0, 1fr) 28px; gap: 8px; align-items: center; font-size: 14px; }
+.nerves .k { font-family: var(--cond); color: var(--ink-3); }
+.nerves .track { height: 6px; background: var(--paper-3); position: relative; display: block; }
+.nerves .track i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ink-2); }
+.nerves .track i.bad { background: var(--blood); }
+.nerves .num { font-family: var(--cond); text-align: right; }
+
+/* ---------------------------------------------------------------- seats, law, yard */
+.cover-word { font-size: 19px !important; line-height: 1.15 !important; }
+.tag { font-family: var(--type); font-size: 10.5px; letter-spacing: .04em; border: 1px solid currentColor; padding: 0 5px; margin-left: 8px; text-transform: uppercase; }
+.inst { margin-bottom: 6px; }
+.seat-row { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1.2fr); gap: 14px; padding: 9px 0; border-bottom: 1px dotted var(--rule); align-items: start; }
+.seat-row .t { font-family: var(--cond); font-weight: 600; font-size: 17px; line-height: 1.1; }
+.seat-row.owned { box-shadow: inset 3px 0 0 var(--blood); padding-left: 10px; }
+.seat-row.crusader { box-shadow: inset 3px 0 0 var(--law); padding-left: 10px; }
+.seat-row .actions.compact { margin-top: 0; }
+.hold-word { font-family: var(--cond); font-size: 16px; border-bottom: 1px dotted var(--ink-3); cursor: help; }
+.hold-word.owned, .hold-word.compromised { color: var(--blood); }
+.hold-word.crusader { color: var(--law); }
+.election { padding: 8px 0; border-bottom: 1px dotted var(--rule); }
+.cand-row { display: grid; grid-template-columns: minmax(0, 1fr) 160px 44px; gap: 10px; align-items: center; font-size: 15px; padding: 2px 0; }
+.cand-row .op-bar { height: 6px; background: var(--paper-3); position: relative; display: block; }
+.cand-row .op-bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ink-2); }
+.cand-row .num { font-family: var(--cond); text-align: right; }
+.case { border: 1px solid var(--rule); background: var(--card); padding: 10px 14px; margin-bottom: 10px; display: grid; gap: 3px; }
+.case.you { border-color: var(--blood); box-shadow: inset 3px 0 0 var(--blood); }
+.case-head { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; font-size: 17px; }
+.defs { border-top: 1px dotted var(--rule); margin-top: 4px; padding-top: 4px; }
+.law-notice { border-left-color: var(--law); }
+.panel.inside { margin: 14px 0 6px; }
+.juice { display: inline-block; width: 120px; height: 6px; background: var(--paper-3); position: relative; vertical-align: middle; }
+.juice i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--blood); }
+.op-bar.inline { display: inline-block; width: 90px; height: 6px; vertical-align: middle; margin: 0 6px; }
+
+@media (max-width: 760px) {
+  .you-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .plan-grid, .seat-row { grid-template-columns: minmax(0, 1fr); }
+  .letter .vignette { height: 84px; }
+}

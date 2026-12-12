@@ -155,6 +155,26 @@ export type PetitionKind = 'dispute' | 'sanction' | 'marry_out' | 'widow' | 'mad
 export interface Petition { kind: PetitionKind; a: number; b?: number; venue?: number; amount?: number }
 
 /** What the people around the table come to ask for. */
+// the widows of an outfit's murdered men, gathered once a day for every outfit
+let widowKey = '';
+let widowMap = new Map<number, Person[]>();
+function widowsOf(w: World, oid: number): Person[] {
+  const idx = ensureIndex(w);
+  const key = `${w.seed}|${w.day}|${idx.gen}`;
+  if (key !== widowKey) {
+    widowKey = key;
+    widowMap = new Map();
+    for (const id of idx.alive) {
+      const q = w.people[id];
+      if (q.sex !== 'f' || q.tier !== 'full' || !q.traits.includes('widower')) continue;
+      const h = P(w, q.spouse);
+      if (!h || h.outfitId === null || h.cause !== 'murder' || w.day - (h.died ?? 0) >= 3 * 365) continue;
+      let a = widowMap.get(h.outfitId); if (!a) widowMap.set(h.outfitId, (a = [])); a.push(q);
+    }
+  }
+  return widowMap.get(oid) ?? [];
+}
+
 export function petitionsFor(c: Ctx, o: Outfit, n: number): Petition[] {
   const { w, rng } = c;
   const m = members(w, o).filter((p) => p.id !== o.boss);
@@ -183,13 +203,7 @@ export function petitionsFor(c: Ctx, o: Outfit, n: number): Petition[] {
       return { kind: 'marry_out', a: p.id };
     },
     () => {   // a widow has not been paid
-      const widows: Person[] = [];
-      for (const id of ensureIndex(w).alive) {
-        const q = w.people[id];
-        if (q.sex !== 'f' || !q.traits.includes('widower') || q.tier !== 'full') continue;
-        const h = P(w, q.spouse);
-        if (h && h.outfitId === o.id && h.cause === 'murder' && w.day - (h.died ?? 0) < 3 * 365) widows.push(q);
-      }
+      const widows = widowsOf(w, o.id);
       if (!widows.length) return;
       const wd = rng.pick(widows);
       return { kind: 'widow', a: wd.id, b: wd.spouse };

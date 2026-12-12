@@ -287,8 +287,12 @@ function launder(c: Ctx, o: Outfit, men: number) {
   let cap = 0;
   for (const v of w.venues) if (v.owner === o.id && v.front && !(v.closedUntil && v.closedUntil > w.day)) cap += VENUE_KINDS[v.kind].washes * v.tier;
   // shopkeepers who owe you let you run money through their tills
-  const tills = civicDebts(w, o.id).filter((f) => { const d = P(w, f.debtor); return d && ['shopkeeper', 'baker', 'clerk', 'lawyer'].includes(d.role); }).length;
-  cap += Math.min(12, tills) * 150;
+  let tills = 0;
+  for (const f of civicDebts(w, o.id)) {
+    const d = P(w, f.debtor);
+    if (d && TILL_ROLES.has(d.role) && ++tills >= 12) break;
+  }
+  cap += tills * 150;
   const amount = Math.min(cap, Math.round((o.cash - reserve) * 0.5));
   if (amount <= 0) return;
   o.cash -= amount;
@@ -479,4 +483,5 @@ export const yearsHeld = (w: World, v: Venue) => (w.day - v.since) / YEAR;
 
 import { policeCover, racketBoost } from './seats';
 import { civicDebts } from './favours';
+const TILL_ROLES = new Set(['shopkeeper', 'baker', 'clerk', 'lawyer']);
 import { addHeat as addPersonHeat } from './law';

@@ -44,6 +44,8 @@ function standIn(c: Ctx, d: keyof Delegation): Person | undefined {
 /** What the player's people choose when the player is not in the room: the player's own temperament, applied sensibly. */
 function delegateChoice(c: Ctx, kind: string, x: Ctxt, spec: Spec): string | undefined {
   const { w, rng } = c;
+  const chooser = CHOOSERS[kind];
+  if (chooser) return chooser(c, x) ?? (spec.auto ? spec.auto(c, x) : spec.options(c, x)[0]?.key);
   const p = me(c);
   const o = p?.outfitId !== null && p ? w.outfits[p.outfitId] : undefined;
   switch (kind) {
@@ -423,7 +425,7 @@ const SPECS: Record<string, Spec> = {
     resolve: (c, x, k) => {
       const s = c.w.schemes.find((ss) => ss.id === Number(x.scheme));
       if (!s || s.done) return 'Too late.';
-      if (k === 'go') { schemes.executeScheme(c, s); return; }
+      if (k === 'go') { return schemes.executeScheme(c, s) || undefined; }
       if (k === 'cancel') { s.done = true; return 'It is off.'; }
       s.progress = 90; return 'Not yet.';
     },
@@ -898,7 +900,7 @@ Your lawyer has seen the papers. ${s >= 40 ? 'He says they have a great deal.' :
     resolve: (c, x, k) => {
       const ids = (JSON.parse(String(x.names)) as number[]).filter((id) => id !== me(c).id && isAlive(c.w.people[id]));
       const p = me(c);
-      if (k === 'test' && ids.length) { c.w.player.ap = Math.max(0, (c.w.player.ap ?? 0) - 1); return informants.startTest(c, p, ids.slice(0, 3)); }
+      if (k === 'test' && ids.length) { c.w.player.ap = Math.max(0, (c.w.player.ap ?? 0) - 2); return informants.startTest(c, p, ids.slice(0, 3)); }
       if (k === 'kill' && ids.length) {
         const r = c.w.people[ids[0]];
         const o = p.outfitId !== null ? c.w.outfits[p.outfitId] : undefined;
@@ -1092,4 +1094,18 @@ function elderGrievance(c: Ctx, elder: Person) {
 }
 
 export function pendingFor(w: World): Decision[] { return w.pending; }
+
+// ---------------------------------------------------------------- letters written by other modules
+// Jobs, the deniables and the evenings register their own letters at startup (see wire.ts), so this file does not
+// have to import them and module evaluation stays cycle-safe.
+export type EventSpec = Spec;
+export type EventCtx = Ctxt;
+const CHOOSERS: Record<string, (c: Ctx, x: Ctxt) => string | undefined> = {};
+export function registerSpecs(extra: Record<string, Spec>, domains: Record<string, keyof Delegation> = {}, choosers: Record<string, (c: Ctx, x: Ctxt) => string | undefined> = {}) {
+  Object.assign(SPECS, extra);
+  Object.assign(DOMAIN, domains);
+  Object.assign(CHOOSERS, choosers);
+}
+export const evOpt = (key: string, label: string, hint?: string, req?: string): DecisionOption => ({ key, label, hint, req });
+export const evMonth = (c: Ctx) => fmtMonth(c.w.day);
 export { closeKin, His, YEAR };

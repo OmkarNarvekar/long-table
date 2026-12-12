@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Summary } from '../sim/viewtypes';
 import { sim } from './client';
-import { HalftoneDefs, money, NavCtx, type Nav, type Screen, TipProvider } from './components';
+import { HalftoneDefs, money, NavCtx, type Nav, type Screen, type StoryLetter, TipProvider } from './components';
 import { DossierScreen } from './screens/Dossier';
 import { HouseScreen } from './screens/House';
 import { BoardScreen } from './screens/Board';
@@ -10,7 +10,11 @@ import { CityScreen } from './screens/City';
 import { FamilyScreen } from './screens/Family';
 import { LedgerScreen } from './screens/Ledger';
 import { BackRoomScreen } from './screens/BackRoom';
-import { DecisionCard } from './screens/Decision';
+import { DecisionCard, StoryCard } from './screens/Decision';
+import { WorkScreen } from './screens/Work';
+import { SeatsScreen } from './screens/Seats';
+import { LawScreen } from './screens/Law';
+import { YardScreen } from './screens/Yard';
 import { StartScreen } from './screens/Start';
 import { exportWorld, saveWorld } from './save';
 import type { World } from '../sim/types';
@@ -21,6 +25,10 @@ const NAV: { key: Screen; label: string; kbd: string }[] = [
   { key: 'board', label: 'The Board', kbd: 'B' },
   { key: 'family', label: 'The Family', kbd: 'F' },
   { key: 'city', label: 'The City', kbd: 'C' },
+  { key: 'work', label: 'The Work', kbd: 'J' },
+  { key: 'seats', label: 'Seats of Power', kbd: 'S' },
+  { key: 'law', label: 'The Law', kbd: 'W' },
+  { key: 'yard', label: 'The Yard', kbd: 'Y' },
   { key: 'ledger', label: 'The Ledger', kbd: 'L' },
   { key: 'chronicle', label: 'The Chronicle', kbd: 'N' },
   { key: 'backroom', label: 'The Back Room', kbd: 'R' },
@@ -35,6 +43,9 @@ export function App() {
   const [houseId, setHouseId] = useState<number>();
   const [tick, setTick] = useState(0);
   const [toast, setToast] = useState<string>();
+  const [story, setStory] = useState<StoryLetter>();
+  const storyOpen = useRef(false);
+  storyOpen.current = !!story;
   const [theme, setTheme] = useState<string>(() => { try { return localStorage.getItem('lt-theme') ?? 'light'; } catch { return 'light'; } });
   const [contrast, setContrast] = useState<string>(() => { try { return localStorage.getItem('lt-contrast') ?? 'normal'; } catch { return 'normal'; } });
   const [scale, setScale] = useState<number>(() => { try { return Number(localStorage.getItem('lt-scale') ?? 1); } catch { return 1; } });
@@ -65,7 +76,9 @@ export function App() {
   }, []);
   const showToast = useCallback((m: string) => { setToast(m); window.setTimeout(() => setToast((t) => (t === m ? undefined : t)), 3200); }, []);
   const refresh = useCallback(() => setTick((t) => t + 1), []);
-  const nav: Nav = useMemo(() => ({ screen, person, go, toast: showToast, refresh, tick }), [screen, person, go, showToast, refresh, tick]);
+  const letter = useCallback((l: StoryLetter) => setStory(l), []);
+  const closeStory = useCallback(() => { setStory(undefined); setTick((t) => t + 1); }, []);
+  const nav: Nav = useMemo(() => ({ screen, person, go, toast: showToast, refresh, tick, letter }), [screen, person, go, showToast, refresh, tick, letter]);
 
   const save = async (slot = 'manual') => {
     const w = await sim.query<World>({ q: 'save' });
@@ -92,7 +105,7 @@ export function App() {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (sim.latest?.pending.length) return;
+      if (sim.latest?.pending.length || storyOpen.current) return;
       if (e.key === ' ') { e.preventDefault(); sim.command({ c: 'pause', paused: !sim.latest?.paused }); return; }
       if (/^[1-5]$/.test(e.key)) { sim.command({ c: 'speed', speed: Number(e.key) }); return; }
       const item = NAV.find((n) => n.kbd.toLowerCase() === e.key.toLowerCase());
@@ -116,7 +129,7 @@ export function App() {
             <div className="title">The Long Table<small>the {s?.houseName} house</small></div>
             <div className="date">{s?.dateLong}</div>
             {s?.player && <div className="stat"><span><b>{s.player.first} {s.player.last}</b>, {s.player.age} · {money(s.player.wealth)}</span></div>}
-            {s?.player && <div className="stat" title="Evenings left this month for dealing with people"><span className="evenings">{Array.from({ length: s.player.apMax }, (_, i) => <i key={i} className={i < s.player!.ap ? 'on' : ''} />)}</span></div>}
+            {s?.player && <div className="stat" title="Hours left today for dealing with people and planning work. Six every morning."><span className="evenings">{Array.from({ length: s.player.apMax }, (_, i) => <i key={i} className={i < s.player!.ap ? 'on' : ''} />)}</span><span>{s.player.ap}h today</span></div>}
             <Speed s={s} />
           </header>
           <nav className="rail" aria-label="Screens">
@@ -137,6 +150,10 @@ export function App() {
             {screen === 'board' && <BoardScreen />}
             {screen === 'city' && <CityScreen />}
             {screen === 'family' && <FamilyScreen />}
+            {screen === 'work' && <WorkScreen />}
+            {screen === 'seats' && <SeatsScreen />}
+            {screen === 'law' && <LawScreen />}
+            {screen === 'yard' && <YardScreen />}
             {screen === 'ledger' && <LedgerScreen />}
             {screen === 'chronicle' && <ChronicleScreen />}
             {screen === 'backroom' && <BackRoomScreen />}
@@ -147,7 +164,7 @@ export function App() {
             {s?.gameOver && <div className="notice">Your house has no one left in the life. The book is closed.</div>}
           </aside>
         </div>
-        {decision && <DecisionCard d={decision} />}
+        {story ? <StoryCard l={story} onClose={closeStory} /> : decision && <DecisionCard d={decision} />}
         {toast && <div className="toast" role="status">{toast}</div>}
       </TipProvider>
     </NavCtx.Provider>

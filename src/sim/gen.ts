@@ -182,7 +182,7 @@ export interface NewGameOpts { seed: number; houseName?: string; firstName?: str
 
 export function newWorld(opts: NewGameOpts): World {
   const w: World = {
-    version: 3, seed: opts.seed, rng: seedRng(opts.seed), day: 0, nextId: 1, people: {}, houses: {}, outfits: {},
+    version: 4, seed: opts.seed, rng: seedRng(opts.seed), day: 0, nextId: 1, people: {}, houses: {}, outfits: {},
     hoods: HOODS.map((h, i) => ({ id: i, name: h.name, borough: h.borough, heritage: h.heritage, wealth: h.wealth, x: h.x, y: h.y, pop: h.pop, docks: !!h.docks, night: !!h.night })),
     rels: {}, favours: [], feuds: [], deeds: [], schemes: [], chronicle: [], pending: [], metrics: newMetrics(),
     venues: [], hoodState: [], wars: [], factions: [], ops: [], ledger: [], history: [],
@@ -247,7 +247,7 @@ export function newWorld(opts: NewGameOpts): World {
   const uncle = makePerson(c, { sex: 'm', age: 52, heritage: 'italian', houseId: ph.id, last: ph.name, hood: ph.seat, tier: 'full', role: 'baker' });
   void sib1; void sib2;
   w.player = { houseId: ph.id, charId: hero.id, fog: true, started: 0, tellingKept: true, cheatsUsed: false, hideCheats: false };
-  w.player.ap = 3 + Math.floor((hero.skills.presence + hero.skills.cunning) / 12);
+  w.player.ap = 6;
   hero.wealth = 140 + rng.int(0, 60);
 
   // ---- the city at large (light tier): families of every borough

@@ -93,6 +93,15 @@ export function runCentury(seed: number, years = 100, wantStories = false): Cent
     { name: 'the Commission sits and votes', pass: m.commissionVotes >= 10, value: `${m.commissionVotes} votes` },
     { name: 'factions form and act', pass: m.factionsFormed >= 3 && factionActs >= 2, value: `${m.factionsFormed} formed, ${factionActs} conceded to, crushed, split or rose up` },
     { name: 'money is made and washed', pass: m.laundered >= 100000 && cleanNow > 0, value: `$${Math.round(m.laundered / 1000)}k laundered; $${Math.round(cleanNow / 1000)}k clean across the outfits at the end` },
+    // layer 3: power and the law, the work, the deniables
+    { name: 'seats change hands and go on the payroll', pass: m.seatChanges >= 100 && m.payrolls >= 50 && m.crusaders >= 5, value: `${m.seatChanges} changes, ${m.payrolls} put on a payroll (${m.payrollsRefused} refused), ${m.crusaders} crusaders` },
+    { name: 'elections are held and reform comes in waves', pass: m.elections >= 50 && m.reformWaves >= 2, value: `${m.elections} elections, ${m.reformWaves} reform waves` },
+    { name: 'cases are made, tried, won and lost', pass: m.investigations >= 30 && m.convictions >= 10 && m.acquittals >= 5 && m.enterpriseCases >= 2, value: `${m.investigations} investigations, ${m.indictments} indictments, ${m.convictions} convicted, ${m.acquittals} acquitted, ${m.enterpriseCases} enterprise cases, ${m.bossesConvicted} bosses convicted` },
+    { name: 'men flip, and rats are hunted', pass: m.flips >= 10 && m.ratsKilled >= 3 && m.undercover >= 2, value: `${m.flips} flipped, ${m.ratsKilled} rats killed (${m.wrongRats} the wrong man), ${m.undercover} undercover agents` },
+    { name: 'prison is a world of its own', pass: m.releases >= 50 && m.recruitedInside >= 10 && m.riots + m.prisonKillings >= 5, value: `${m.releases} released, ${m.paroles} paroled, ${m.recruitedInside} recruited inside, ${m.riots} riots, ${m.prisonKillings} killed inside` },
+    { name: 'the street does its work', pass: m.aiScores >= 200 && m.jobsClean >= 50 && m.jobsBusted >= 10, value: `${m.aiScores} scores, ${m.jobsClean} clean, ${m.jobsFailed} failed, ${m.jobsBusted} busted` },
+    { name: 'deniables are used, caught and sometimes talk', pass: m.cutouts >= 20 && m.cutoutJobs >= 20 && m.cutoutsCaught >= 5 && m.cutoutsFlipped + m.cutoutsSilenced >= 2, value: `${m.cutouts} pulled in, ${m.cutoutJobs} jobs, ${m.cutoutsCaught} caught, ${m.cutoutsFlipped} flipped, ${m.cutoutsSilenced} silenced, ${m.proxyTraced} traced` },
+    { name: 'the papers have their scandals', pass: m.scandals >= 10, value: `${m.scandals} scandals, ${m.arrests} arrests` },
   ];
   const stories = wantStories ? extractStories(w) : [];
   const pl = w.people[w.player.charId];

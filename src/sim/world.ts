@@ -284,11 +284,19 @@ export function isPlayer(w: World, id: number) { return w.player.charId === id; 
 export function isInside(w: World, p: Person | undefined): boolean { return !!p && ((p.inside !== undefined) || (p.prisonUntil !== undefined && p.prisonUntil > w.day)); }
 export function inPlayerHouse(w: World, id: number) { return w.people[id]?.houseId === w.player.houseId; }
 
-/** Evenings a month: a base everyone has, more for the sociable and the sly, and more again for a man
- *  with people to send. Family, friends and the people who respect or fear you add their own (see player.ts). */
-export function actionPoints(w: World): number {
-  const p = w.people[w.player.charId];
-  if (!p) return 0;
-  const rank = { boss: 2, underboss: 1, consigliere: 1, capo: 1, soldier: 0, associate: 0, none: 0 }[p.rank];
-  return 3 + Math.floor((p.skills.presence + p.skills.cunning) / 12) + rank;
-}
+/** Six hours a day for people and business, whoever you are. Family and the people who make time for you cost an
+ *  hour less (see player.ts); doing the same thing with the same person again within a month counts for less. */
+export const DAY_HOURS = 6;
+export function actionPoints(_w?: World): number { return DAY_HOURS; }
+/** How long the player's business takes, in hours. Anything not listed takes two. */
+export const HOURS: Record<string, number> = {
+  ask_in: 2, ask_racket: 1, kickup: 1, ask_made: 1, kickup_up: 1, kickup_down: 1, mattresses: 1, mattresses_off: 1, narcotics: 1,
+  shakedown: 3, takeover: 2, bombing: 2, take_over_running: 1, front: 2, hijack: 3, declare_war: 1, ask_sitdown: 2,
+  order_hit: 1, bring_in: 2, propose_made: 1,
+  yard: 2, job: 2, recruit: 2, hit_inside: 1, word_out: 1, parole: 3, escape: 6,
+  plan_job: 3, own_job: 1, rat_test: 2, cutout: 1,
+};
+export const hoursFor = (key: string) => HOURS[key] ?? 2;
+export const noHours = (h: number) => `Not enough hours left today (${h} needed).`;
+export function hoursLeft(w: World): number { return w.player.ap ?? 0; }
+export function spendHours(w: World, h: number) { w.player.ap = Math.max(0, (w.player.ap ?? 0) - h); }

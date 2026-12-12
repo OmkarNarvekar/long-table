@@ -259,9 +259,8 @@ function computeHold(w: World, s: Seat, oid: number): Hold {
   if (s.kin === oid || s.payroll[oid] !== undefined) return 'owned';
   const o = w.outfits[oid];
   if (!o || o.dissolved) return 'neutral';
-  const mem = members(w, o);
-  const ids = new Set(mem.map((x) => x.id));
-  for (const sec of p.secrets) if (sec.severity >= 2 && sec.knownBy.some((k) => ids.has(k))) return 'compromised';
+  const ours = (k: number) => { const x = w.people[k]; return !!x && x.outfitId === oid && x.rank !== 'none' && isAlive(x); };
+  for (const sec of p.secrets) if (sec.severity >= 2 && sec.knownBy.some(ours)) return 'compromised';
   for (const f of favoursOwedBy(w, p.houseId)) { const cr = w.people[f.creditor]; if (cr && cr.outfitId === oid && isAlive(cr)) return 'indebted'; }
   const boss = P(w, o.boss);
   if (boss && isAlive(boss)) {
@@ -351,6 +350,7 @@ export function seatsMonthly(c: Ctx) {
     // the envelopes
     for (const k of Object.keys(s.payroll)) {
       const oid = Number(k), amt = s.payroll[oid];
+      if (amt === undefined || !Number.isFinite(amt)) { delete s.payroll[oid]; continue; }
       const o = w.outfits[oid];
       if (!o || o.dissolved) { delete s.payroll[oid]; touchHolds(); continue; }
       const can = o.cash + Math.max(0, o.clean);
@@ -367,8 +367,10 @@ export function seatsMonthly(c: Ctx) {
       // envelopes come out, sooner or later
       const reform = (w.law?.reformUntil ?? 0) > w.day;
       const hunters = seatsOf(w).filter((x) => (x.kind === 'da' || x.kind === 'editor' || x.kind === 'usattorney') && x.crusade && x.holder !== undefined).length;
-      if (rng.chance(0.0025 + hunters * 0.004 + (reform ? 0.004 : 0))) scandal(c, s, o);
+      // a scandal empties the seat and its envelopes: nobody else pays this month
+      if (rng.chance(0.0025 + hunters * 0.004 + (reform ? 0.004 : 0))) { scandal(c, s, o); break; }
     }
+    if (s.holder !== h.id) continue;
     // an honest official can turn crusader out of what he carries
     if (!s.crusade && has(h, 'honest') && (h.id % 3 === w.day % 3)) {
       for (const o of liveOutfits(w)) {
@@ -539,8 +541,8 @@ export function seatsQuarterly(c: Ctx) {
       if (!seatOpen(w, s) || s.holder === undefined) continue;
       const hold = holdOf(w, s, o.id);
       if (hold === 'owned' || hold === 'crusader') continue;
-      const hh = holderOf(w, s)!;
-      if (has(hh, 'honest') && hold !== 'compromised' && rng.chance(0.85)) continue;
+      const hh = holderOf(w, s);
+      if (!hh || (has(hh, 'honest') && hold !== 'compromised' && rng.chance(0.85))) continue;
       const v = seatValue(w, s, o) / Math.max(60, payFor(w, s)) * (hold === 'friendly' || hold === 'indebted' ? 1.3 : 1) * (0.7 + rng.next() * 0.6);
       if (!best || v > best.v) best = { s, v };
     }

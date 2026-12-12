@@ -9,6 +9,7 @@
     "typecheck": "tsc -p .",
     "century": "tsx src/headless/century.ts",
     "check:centuries": "./scripts/check-centuries.sh 20 100",
+    "playtest": "tsx src/headless/playtest.ts 3 25",
     "test": "vitest run"
   },
   "repository": {

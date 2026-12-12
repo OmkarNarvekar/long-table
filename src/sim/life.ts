@@ -196,7 +196,9 @@ export function birth(c: Ctx, mother: Person, father: Person): Person {
         if (score > best) { best = score; god = q; }
       }
     }
-    if (god && rng.chance(0.7)) {
+    const playerParent = !w.player.auto && (father.id === w.player.charId || mother.id === w.player.charId);
+    if (playerParent) { raise(c, 'christening', { kid: kid.id }); god = undefined; }
+    else if (god && rng.chance(0.7)) {
       remember(w, father.id, god.id, { kind: 'bond', act: 'godfather', w: 20 });
       remember(w, god.id, father.id, { kind: 'bond', act: 'godfather', w: 16 });
       remember(w, kid.id, god.id, { kind: 'bond', act: 'godfather', w: 12 });

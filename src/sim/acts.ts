@@ -28,14 +28,26 @@ export function makeDeed(c: Ctx, act: string, actor: Person, target: Person, sev
 }
 
 /** Bystanders: people who live or work near where it happened. Sometimes an ordinary person is pulled into the story. */
+// who lives where, gathered once a day: witnesses are picked often, and the city is large
+const hoodCache = new WeakMap<World, { key: string; by: Map<number, Person[]> }>();
+function peopleIn(w: World, hood: number): Person[] {
+  const idx = ensureIndex(w);
+  const key = `${w.day}`;   // the newborn and the newly moved can wait a day to be witnesses
+  let hc = hoodCache.get(w);
+  if (!hc || hc.key !== key) {
+    hc = { key, by: new Map() };
+    for (const id of idx.alive) { const p = w.people[id]; let a = hc.by.get(p.hood); if (!a) hc.by.set(p.hood, (a = [])); a.push(p); }
+    hoodCache.set(w, hc);
+  }
+  return hc.by.get(hood) ?? [];
+}
+
 export function pickWitnesses(c: Ctx, hood: number, exclude: number[], n: number): Person[] {
   const { w, rng } = c;
   if (n <= 0) return [];
-  const idx = ensureIndex(w);
   const pool: Person[] = [];
-  for (const id of idx.alive) {
-    const p = w.people[id];
-    if (p.hood !== hood || exclude.includes(id) || age(w, p) < 14) continue;
+  for (const p of peopleIn(w, hood)) {
+    if (p.hood !== hood || !isAlive(p) || exclude.includes(p.id) || age(w, p) < 14) continue;
     pool.push(p);
   }
   const out: Person[] = [];

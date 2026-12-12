@@ -2,9 +2,14 @@
 import type { Person, Scheme, SchemeKind, World } from './types';
 import { age, ensureIndex, getRel, has, hatred, isAlive, loyalty, nid, P, remember, skill, type Ctx } from './world';
 import { beating, failedHit, murder, plotDiscovered, revealSecret, startAffair, warn, slap, addSecret } from './acts';
-import { owedBy, settleFavour, decideCallIn, holderOf } from './favours';
+import { owedBy, settleFavour, decideCallIn, holderOf, grantFavour } from './favours';
 import { raise } from './events';
-import { nm } from './text';
+import { nm, first, he, his, him, He } from './text';
+import { jail } from './prison';
+import { addHeat, addOutrage } from './law';
+import { cover } from './seats';
+import { closeKin, chron } from './world';
+import { addHeat as hoodHeat } from './street';
 
 export function activeScheme(w: World, owner: number): Scheme | undefined { return w.schemes.find((s) => !s.done && s.owner === owner); }
 export function schemesAgainst(w: World, target: number): Scheme[] { return w.schemes.filter((s) => !s.done && s.target === target); }
@@ -62,7 +67,7 @@ export function tickSchemes(c: Ctx) {
     if (!isAlive(owner) || !isAlive(target)) { s.done = true; continue; }
     if (owner.id === w.player.charId && s.progress >= 100) continue; // the player pulls the trigger
     const acc = s.accomplices.map((id) => w.people[id]).filter(isAlive);
-    const sk = s.kind === 'murder' || s.kind === 'beating' ? skill(owner, 'nerve') : s.kind === 'seduce' ? skill(owner, 'presence') : skill(owner, 'cunning');
+    const sk = s.kind === 'murder' || s.kind === 'beating' || s.kind === 'torch' ? skill(owner, 'nerve') : s.kind === 'seduce' ? skill(owner, 'presence') : skill(owner, 'cunning');
     s.progress += 6 + sk * 0.9 + acc.length * 4 + rng.int(0, 6) - (has(target, 'paranoid') ? 4 : 0);
     // leaks: an accomplice who loves the target more than the plotter
     for (const a of acc) {
@@ -93,7 +98,7 @@ export function tickSchemes(c: Ctx) {
   w.schemes = w.schemes.filter((s) => !s.done || w.day - s.started < 400);
 }
 
-export function executeScheme(c: Ctx, s: Scheme) {
+export function executeScheme(c: Ctx, s: Scheme): string | void {
   const { w, rng } = c;
   const owner = P(w, s.owner)!, target = P(w, s.target)!;
   s.done = true;
@@ -101,10 +106,103 @@ export function executeScheme(c: Ctx, s: Scheme) {
   const acc = s.accomplices.map((id) => w.people[id]).filter(isAlive);
   switch (s.kind) {
     case 'murder': {
-      const odds = 0.6 + (skill(owner, 'nerve') - skill(target, 'nerve')) * 0.015 + acc.length * 0.07 - (has(target, 'paranoid') ? 0.1 : 0);
-      if (target.cheat?.immortal || !rng.chance(Math.max(0.15, Math.min(0.92, odds)))) failedHit(c, owner, target);
-      else murder(c, owner, target, { accomplices: acc, reason: s.reason });
+      const lure = s.how === 'lure';
+      const odds = 0.6 + (skill(owner, 'nerve') - skill(target, 'nerve')) * 0.015 + acc.length * 0.07 - (has(target, 'paranoid') ? 0.1 : 0) + (lure ? 0.25 : 0);
+      if (target.cheat?.immortal || !rng.chance(Math.max(0.15, Math.min(0.95, odds)))) { failedHit(c, owner, target); return lure ? `${first(target)} sat down to dinner, saw something in your face, and was out through the kitchen before the veal came.` : undefined; }
+      murder(c, owner, target, { accomplices: acc, reason: s.reason, place: lure ? 'at a dinner table' : undefined });
+      if (lure) {
+        // a guest killed at your table: the worst kind of name, if it is ever known
+        owner.rep.honour = Math.max(-100, owner.rep.honour - 10);
+        for (const k of closeKin(w, target)) if (isAlive(k) && rng.chance(0.35)) remember(w, k.id, owner.id, { kind: 'betrayal', act: 'lured', w: 40, victim: target.id });
+        return `${first(target)} came to dinner because ${he(target)} trusted you. ${He(target)} did not finish the wine.`;
+      }
       break;
+    }
+    case 'smear': {
+      const land = rng.chance(Math.max(0.15, Math.min(0.9, 0.42 + skill(owner, 'cunning') * 0.025 - (target.standing > 60 ? 0.12 : 0))));
+      const traced = rng.chance(Math.max(0.04, 0.28 - skill(owner, 'discretion') * 0.015 + (land ? 0 : 0.2)));
+      const hood = w.hoods[target.hood]?.name ?? 'the neighbourhood';
+      if (land) {
+        target.standing = Math.max(0, target.standing - rng.int(6, 12));
+        target.rep.honour = Math.max(-100, target.rep.honour - 6);
+        const boss = target.outfitId !== null ? P(w, w.outfits[target.outfitId]?.boss) : undefined;
+        if (boss && boss.id !== target.id) remember(w, boss.id, target.id, { kind: 'slight', act: 'smeared', w: 8 });
+      }
+      if (traced) { remember(w, target.id, owner.id, { kind: 'wound', act: 'smeared', w: 22 }); owner.standing = Math.max(0, owner.standing - 3); }
+      return land ? (traced ? `The story about ${nm(target)} went round ${hood}, and your name went round with it.` : `By the end of the month nobody on ${hood} would sit with ${nm(target)}. Nobody knows where the story started.`)
+        : (traced ? `Nobody believed it, and ${first(target)} found out who started it.` : 'The story did not take. People shrugged and talked about the ball game.');
+    }
+    case 'frame': {
+      const o = owner.outfitId !== null ? w.outfits[owner.outfitId] : undefined;
+      const theirs = target.outfitId !== null ? cover(w, target.outfitId, ['captain', 'detectives', 'da']) : 0;
+      const ours = o ? cover(w, o.id, ['captain', 'detectives']) : 0;
+      const odds = 0.35 + skill(owner, 'cunning') * 0.025 + ours * 0.35 - theirs * 0.4;
+      if (rng.chance(Math.max(0.08, Math.min(0.9, odds)))) {
+        w.metrics.framed++;
+        const years = target.outfitId !== null ? rng.int(2, 6) : rng.int(1, 4);
+        addHeat(target, 25);
+        jail(c, target, years, rng.pick(['possession of an unlicensed pistol', 'receiving stolen goods', 'possession of narcotics', 'an assault he says he never committed']));
+        if (rng.chance(0.25)) remember(w, target.id, owner.id, { kind: 'wound', act: 'framed', w: 40 });
+        return `The detective found what he had been told he would find. ${nm(target)} got ${years} ${years === 1 ? 'year' : 'years'}, and swore on ${his(target)} mother's grave it was not ${his(target)}. Everybody says that.`;
+      }
+      addHeat(owner, 15);
+      if (rng.chance(0.5)) remember(w, target.id, owner.id, { kind: 'wound', act: 'framed', w: 30 });
+      return `The detective looked at the gun, looked at the tip, and asked who would want ${nm(target)} put away so badly. Your name came up.`;
+    }
+    case 'torch': {
+      const v = w.venues.find((x) => x.manager === target.id && !(x.closedUntil && x.closedUntil > w.day)) ?? w.venues.find((x) => x.manager === target.id);
+      if (!v) return `${first(target)} had already lost the place. There was nothing left to burn.`;
+      v.closedUntil = Math.max(v.closedUntil ?? 0, w.day + rng.int(60, 200));
+      target.wealth = Math.max(0, target.wealth - 400);
+      hoodHeat(w, v.hood, 8);
+      const traced = rng.chance(Math.max(0.08, 0.35 - skill(owner, 'discretion') * 0.015));
+      if (traced) {
+        remember(w, target.id, owner.id, { kind: 'wound', act: 'burned_out', w: 32 });
+        const theirs = v.owner !== undefined ? w.outfits[v.owner] : undefined;
+        if (theirs && owner.outfitId !== null && theirs.id !== owner.outfitId) (theirs.grudges ??= {})[owner.outfitId] = (theirs.grudges[owner.outfitId] ?? 0) + 15;
+      } else remember(w, target.id, owner.id, { kind: 'dread', act: 'burned_out', w: 6 });
+      if (rng.chance(0.06)) { addOutrage(w, 12, owner.outfitId); chron(w, { kind: 'fire', head: `Fire at ${v.name}`, text: `${v.name} on ${v.street} burned in the night. A watchman who was asleep in the back did not get out.`, people: [], houses: [], weight: 3, public: true }); return `${v.name} burned to the waterline. There was a watchman asleep in the back that nobody knew about.`; }
+      chron(w, { kind: 'fire', head: `Fire at ${v.name}`, text: `${v.name} on ${v.street} burned in the small hours. The fire marshal says it started in three places at once.`, people: [target.id], houses: [target.houseId], weight: 2, public: true });
+      return `${v.name} burned in the small hours. ${first(target)} stood in the street in ${his(target)} coat and watched it go.${traced ? ` ${He(target)} knows who.` : ''}`;
+    }
+    case 'rig': {
+      const mark = (has(target, 'gambler') ? 0.35 : 0) + (has(target, 'drinker') ? 0.15 : 0) + (has(target, 'greedy') ? 0.12 : 0) + (has(target, 'spendthrift') ? 0.1 : 0);
+      const odds = 0.3 + mark + (skill(owner, s.how === 'horses' ? 'acumen' : 'cunning') - skill(target, 'cunning')) * 0.025;
+      if (rng.chance(Math.max(0.08, Math.min(0.92, odds)))) {
+        w.metrics.rigged++;
+        const lost = Math.round(500 + Math.max(0, target.wealth) * 0.4);
+        target.wealth -= lost; owner.wealth += Math.round(lost * 0.6);
+        const sec = addSecret(w, target, { kind: 'debt', about: owner.id, severity: 3 });
+        sec.knownBy.push(owner.id);
+        grantFavour(c, owner, target, 'large', s.how === 'horses' ? 'covered a bad week at the track' : 'carried a debt at cards');
+        return s.how === 'horses' ? `The sure thing ran fifth. So did the one after it. ${first(target)} owes you $${lost.toLocaleString()} and the rest of ${his(target)} life.` : `${first(target)} lost $${lost.toLocaleString()} on Thursday and signed a marker for the rest. ${He(target)} belongs to you now, in the way that matters.`;
+      }
+      if (rng.chance(0.4 + skill(target, 'cunning') * 0.02)) { remember(w, target.id, owner.id, { kind: 'wound', act: 'rigged', w: 18 }); return `${first(target)} watched the dealer's hands for an hour, stood up, and said what ${he(target)} had seen in front of the whole room.`; }
+      return `${first(target)} played tight, won a little, and went home early. Some men do.`;
+    }
+    case 'turn': {
+      const o = target.outfitId !== null ? w.outfits[target.outfitId] : undefined;
+      if (!o) return `${first(target)} is not inside anything worth turning anymore.`;
+      const boss = P(w, o.boss);
+      const griev = Math.max(boss ? hatred(w, target.id, boss.id) : 0, target.capo !== undefined ? hatred(w, target.id, target.capo) : 0);
+      const loyal = boss ? loyalty(w, target.id, boss.id) : 0;
+      let odds = 0.2 - loyal * 0.004 - (has(target, 'oldschool') ? 0.15 : 0) - (has(target, 'made') ? 0.08 : 0) + skill(owner, 'cunning') * 0.015;
+      if (s.how === 'grievance') odds += griev * 0.008;
+      if (s.how === 'money') odds += has(target, 'greedy') ? 0.35 : 0.12;
+      if (s.how === 'secret') odds += 0.3 + (target.secrets.some((q) => q.knownBy.includes(owner.id) && q.severity >= 2) ? 0.1 : 0);
+      if (rng.chance(Math.max(0.05, Math.min(0.85, odds)))) {
+        target.turned = { by: owner.id, outfit: owner.outfitId, since: w.day };
+        w.metrics.turned++;
+        return `${first(target)} said yes in a parked car on a street neither of you lives on. From now on you will hear what ${o.name} is planning, before they do it. If they find out, ${he(target)} is dead.`;
+      }
+      // a man who says no tells his boss, or keeps it to sell later
+      if (rng.chance(0.55 + loyal * 0.004)) {
+        if (boss && isAlive(boss)) remember(w, boss.id, owner.id, { kind: 'wound', act: 'tried_to_turn', w: 25, victim: target.id });
+        if (owner.outfitId !== null) (o.grudges ??= {})[owner.outfitId] = (o.grudges[owner.outfitId] ?? 0) + 12;
+        return `${first(target)} listened, said nothing, and went straight to ${boss ? nm(boss) : 'his boss'}. ${o.name} know what you tried.`;
+      }
+      remember(w, target.id, owner.id, { kind: 'slight', act: 'tried_to_turn', w: 10 });
+      return `${first(target)} said no, and it did not sound like a man negotiating.`;
     }
     case 'beating': beating(c, owner, target); break;
     case 'ruin': {
@@ -151,7 +249,8 @@ export function tickSecrets(c: Ctx, people: Person[]) {
 
 export function describeScheme(w: World, s: Scheme): string {
   const t = P(w, s.target);
-  const k: Record<SchemeKind, string> = { murder: 'Have {t} killed', beating: 'Have {t} beaten', ruin: 'Ruin {t}', seduce: 'Seduce {t}', skim: 'Skim from {t}' };
+  const k: Record<SchemeKind, string> = { murder: 'Have {t} killed', beating: 'Have {t} beaten', ruin: 'Ruin {t}', seduce: 'Seduce {t}', skim: 'Skim from {t}', smear: 'A lie about {t}', frame: 'Frame {t}', torch: 'Burn out {t}', rig: 'Get {t} in over the head', turn: 'Turn {t}' };
+  if (s.kind === 'murder' && s.how === 'lure') return `Dinner with ${t ? nm(t) : 'someone'}`;
   return k[s.kind].replace('{t}', t ? nm(t) : 'someone');
 }
 

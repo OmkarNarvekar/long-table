@@ -19,7 +19,11 @@ export const LIGHT_TARGET = 2400;
 /** Advance one day. Returns true if a month boundary was crossed. */
 export function advanceDay(c: Ctx): boolean {
   const { w } = c;
+  wire();
   w.day++;
+  w.player.ap = DAY_HOURS;
+  jobsDaily(c);
+  proxyDaily(c);
   const t = dateOf(w.day);
   if (t.d === 1) { monthly(c, t.m); return true; }
   return false;
@@ -29,7 +33,6 @@ export function monthly(c: Ctx, month: number) {
   const { w, rng } = c;
   const idx = ensureIndex(w);
   const full: Person[] = [...idx.full].map((id) => w.people[id]);
-  w.player.ap = actionPoints(w);
   w.player.freeUsed = {};
 
   lifeTick(c, full.filter(isAlive), 1);
@@ -85,7 +88,10 @@ function livingCost(p: Person) {
 }
 
 export { actionPoints } from './world';
-import { actionPoints } from './world';
+import { DAY_HOURS } from './world';
+import { jobsDaily } from './jobs';
+import { proxyDaily } from './deniables';
+import { wire } from './wire';
 
 /** Once a year: the city sheds detail it no longer needs, so the full simulation stays near its budget. */
 export const FULL_BUDGET = 400;
@@ -104,6 +110,10 @@ function yearly(c: Ctx) {
   for (const s of w.seats ?? []) if (s.holder !== undefined) protectedIds.add(s.holder);
   for (const inv of w.cases ?? []) if (inv.phase !== 'closed') { protectedIds.add(inv.lead); for (const t of inv.targets) protectedIds.add(t); for (const x of inv.sources) protectedIds.add(x); }
   for (const inf of w.informants ?? []) if (inf.burned === undefined) protectedIds.add(inf.person);
+  for (const id of w.deniables ?? []) { const p = w.people[id]; if (p?.cutout && !p.cutout.done) protectedIds.add(id); }
+  for (const j of w.jobs ?? []) if (!j.done) { protectedIds.add(j.leader); for (const x of j.crew) protectedIds.add(x); if (j.target !== undefined) protectedIds.add(j.target); if (j.giver !== undefined) protectedIds.add(j.giver); }
+  for (const id of Object.keys(w.player.set ?? {})) protectedIds.add(Number(id));
+  for (const id of idx.full) if (w.people[id].turned) protectedIds.add(id);
   const scored: { id: number; score: number }[] = [];
   for (const id of idx.full) {
     const p = w.people[id];

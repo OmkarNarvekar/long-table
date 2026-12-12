@@ -33,7 +33,7 @@ export interface Dossier {
   why?: { year: number; month: string; act: string; target?: PersonRef; score: number; why: string[] }[];
   favours: { id: number; direction: 'owes_you' | 'you_owe' | 'other'; what: string; size: string; year: number; status: string }[];
   actions: ActionView[];
-  freeEvening?: string;         // why this person gives you an evening this month that is not yours
+  freeEvening?: string;         // why this person makes time for you: everything with them costs an hour less
   bio: string;
   health?: number; wealth?: number; kills?: number; outfit?: string; hood: string;
   chronicle: ChronicleView[];
@@ -41,7 +41,7 @@ export interface Dossier {
 
 /** One way of doing a thing: dinner or the cabaret, a quiet word or a dead canary. */
 export interface ActionOpt { key: string; label: string; hint: string; enabled: boolean; reason?: string; odds?: string; oddsN?: number; stat?: string }
-export interface ActionView { key: string; label: string; hint: string; enabled: boolean; reason?: string; group: 'kind' | 'hard' | 'scheme' | 'family'; free?: boolean; opts?: ActionOpt[]; def?: string }
+export interface ActionView { key: string; label: string; hint: string; enabled: boolean; reason?: string; group: 'kind' | 'hard' | 'scheme' | 'family'; free?: boolean; opts?: ActionOpt[]; def?: string; hours?: number }
 
 export interface ChronicleView extends ChronicleEntry { date: string; mine: boolean }
 
@@ -86,7 +86,7 @@ export interface Summary {
 
 // ---------------------------------------------------------------- layer 2
 
-export interface BizView { key: string; label: string; hint: string; enabled: boolean; reason?: string; target: number }
+export interface BizView { key: string; label: string; hint: string; enabled: boolean; reason?: string; target: number; hours?: number }
 
 export interface VenueView {
   id: number; hood: number; hoodName: string; kind: string; kindLabel: string; name: string; street: string;

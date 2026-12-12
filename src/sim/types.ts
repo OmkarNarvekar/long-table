@@ -159,6 +159,7 @@ export interface Job {
   due?: number;
   cut?: 'even' | 'big' | 'small';
   beat?: string;            // the complication, once it happens
+  beatOpen?: boolean;       // the letter about it is on the player's desk
   mod?: number;             // success, adjusted by how the complication went
   payMod?: number;
   heatMod?: number;
@@ -393,7 +394,7 @@ export interface ChronicleEntry {
   cheat?: boolean;
 }
 
-export interface DecisionOption { key: string; label: string; hint?: string; req?: string }
+export interface DecisionOption { key: string; label: string; hint?: string; req?: string; off?: boolean }
 export interface Decision {
   id: number;
   day: number;
@@ -427,7 +428,7 @@ export interface Metrics {
 }
 
 export interface World {
-  version: 1 | 2 | 3;
+  version: 1 | 2 | 3 | 4;
   seed: number;
   rng: RngState;
   day: number;

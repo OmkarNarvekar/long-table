@@ -4,9 +4,11 @@ import { TRAITS } from '../sim/data/traits';
 
 // ---------------------------------------------------------------- navigation
 
-export type Screen = 'house' | 'board' | 'dossier' | 'city' | 'family' | 'ledger' | 'chronicle' | 'backroom';
-export interface Nav { screen: Screen; person?: number; go: (s: Screen, person?: number) => void; toast: (msg: string) => void; refresh: () => void; tick: number }
-export const NavCtx = createContext<Nav>({ screen: 'house', go: () => {}, toast: () => {}, refresh: () => {}, tick: 0 });
+export type Screen = 'house' | 'board' | 'dossier' | 'city' | 'family' | 'work' | 'seats' | 'law' | 'yard' | 'ledger' | 'chronicle' | 'backroom';
+/** The story of something the player just did, shown as a letter in the middle of the page. */
+export interface StoryLetter { title: string; text: string; art?: string; stamp?: string }
+export interface Nav { screen: Screen; person?: number; go: (s: Screen, person?: number) => void; toast: (msg: string) => void; refresh: () => void; tick: number; letter: (l: StoryLetter) => void }
+export const NavCtx = createContext<Nav>({ screen: 'house', go: () => {}, toast: () => {}, refresh: () => {}, tick: 0, letter: () => {} });
 export const useNav = () => useContext(NavCtx);
 
 // ---------------------------------------------------------------- nested tooltips

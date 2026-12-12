@@ -15,6 +15,13 @@ export function migrate(c: Ctx) {
     seedSeats(c);
     w.version = 3;
   }
+  if (w.version < 4) {
+    w.metrics = { ...newMetrics(), ...w.metrics };
+    w.jobs ??= []; w.proxyJobs ??= []; w.deniables ??= [];
+    w.player.ap = Math.min(6, w.player.ap ?? 6);
+    w.favours = w.favours.filter((f) => f.creditorHouse !== f.debtorHouse);
+    w.version = 4;
+  }
 }
 
 function migrateTwo(c: Ctx) {

@@ -4,12 +4,22 @@ const DAY = 86400000;
 export const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const WEEKDAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 
-export function dateOf(day: number) {
+// the same few days are asked about thousands of times a month (mostly today): remember the last answer
+let cDay = NaN, cY = 0, cM = 0, cD = 0, cWd = 0;
+function fill(day: number) {
   const d = new Date(EPOCH + day * DAY);
-  return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: d.getUTCDay() };
+  cDay = day; cY = d.getUTCFullYear(); cM = d.getUTCMonth(); cD = d.getUTCDate(); cWd = d.getUTCDay();
+}
+export function dateOf(day: number) {
+  if (day !== cDay) fill(day);
+  return { y: cY, m: cM, d: cD, wd: cWd };
 }
 export function dayOf(y: number, m = 0, d = 1): number { return Math.round((Date.UTC(y, m, d) - EPOCH) / DAY); }
-export function yearOf(day: number) { return dateOf(day).y; }
+let yDay = NaN, yYear = 0;
+export function yearOf(day: number) {
+  if (day !== yDay) { yDay = day; yYear = day === cDay ? cY : new Date(EPOCH + day * DAY).getUTCFullYear(); }
+  return yYear;
+}
 export function fmtMonth(day: number) { const t = dateOf(day); return `${MONTHS[t.m]} ${t.y}`; }
 export function fmtDate(day: number) { const t = dateOf(day); return `${MONTHS[t.m]} ${t.d}, ${t.y}`; }
 export function fmtLong(day: number) { const t = dateOf(day); return `${WEEKDAYS[t.wd]}, ${MONTHS[t.m]} ${t.d}, ${t.y}`; }

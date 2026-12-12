@@ -14,6 +14,7 @@ import { nm, first, he, him, his, He, His } from './text';
 import { members } from './outfits';
 import { addHeat as hoodHeat } from './street';
 import { PARISHES } from './data/seats';
+import { raise } from './events';
 
 export type Group = ActionView['group'];
 
@@ -86,7 +87,7 @@ function taste(x: AX, kind: string): number {
     case 'ruckus': T('hotblooded', 2); T('drinker', 1.4); T('cruel', 1.3); T('patient', 0.4); T('devout', 0.6); T('familyman', 0.6); if (x.a < 26) m *= 1.4; if (x.a > 45) m *= 0.6; if (t.sex === 'f') m *= 0.8; break;
     case 'piers': T('paranoid', 1.6); T('patient', 1.3); T('lonewolf', 1.4); T('trusting', 1.1); break;
     case 'ballgame': if (x.a < 18) m *= 1.8; T('familyman', 1.2); break;
-    case 'business': T('greedy', 1.4); T('collegeman', 1.3); T('modern', 1.2); T('ambitious' as string, 1.2); break;
+    case 'business': T('greedy', 1.4); T('collegeman', 1.3); T('modern', 1.2); T('ambitious', 1.2); break;
   }
   return m;
 }
@@ -168,7 +169,7 @@ const VERBS: Verb[] = [
     ],
   },
   {
-    key: 'favour', group: 'kind', hours: 2, label: 'Do them a favour', hint: 'Their family will owe yours. Debts outlive people. What you can do depends on who you know.', show: (x) => x.a >= 16,
+    key: 'favour', group: 'kind', hours: 2, label: 'Do them a favour', hint: 'Their family will owe yours. Debts outlive people. What you can do depends on who you know.', show: (x) => x.a >= 16 && x.t.houseId !== x.pl.houseId,
     opts: [
       { key: 'loan', label: 'Lend money, no interest ($300)', hint: 'Money when they need it, from a man who could have charged them.', cost: 300, run: (c, x) => { x.t.wealth += 300; doFavour(c, x.pl, x.t, 'small', 'lent money and asked no interest'); x.pl.wealth += 50; return `You lent ${first(x.t)} three hundred dollars and told ${him(x.t)} to pay it back when ${he(x.t)} could. ${He(x.t)} owes your house now.`; } },
       { key: 'work', label: 'Find work for someone in their family', hint: 'A job at one of your places, or one your people run.', show: (x) => !!x.o && x.w.venues.some((v) => v.owner === x.o!.id && v.hood === x.t.hood),
@@ -265,7 +266,7 @@ const VERBS: Verb[] = [
       { key: 'kids', label: 'Ask after their children', hint: 'A threat that names the children. It works on some. It is never forgotten.', show: (x) => x.t.children.length > 0,
         run: (c, x) => { threaten(c, x.pl, x.t, true); return `${first(x.t)} went very pale.`; } },
       { key: 'business', label: 'Lean on their business', hint: 'Their shop, their stall, their truck. Money, now, and fear.', stat: 'nerve', show: (x) => x.t.outfitId === null && ['shopkeeper', 'baker', 'barber', 'grocer', 'tailor', 'butcher', 'restaurateur'].includes(x.t.role),
-        run: (c, x) => { const take = Math.min(Math.max(0, x.t.wealth), 100 + Math.round(Math.random() * 0)) || 100; x.t.wealth -= take; x.pl.wealth += take; remember(c.w, x.t.id, x.pl.id, { kind: 'dread', act: 'shakedown', w: 18 * x.dim }); remember(c.w, x.t.id, x.pl.id, { kind: 'wound', act: 'shakedown', w: 8 }); return `${first(x.t)} took $${take} out of the register and put it in your hand without counting it.`; } },
+        run: (c, x) => { const take = Math.max(60, Math.min(Math.max(0, x.t.wealth) * 0.2, 400) | 0); x.t.wealth -= take; x.pl.wealth += take; remember(c.w, x.t.id, x.pl.id, { kind: 'dread', act: 'shakedown', w: 18 * x.dim }); remember(c.w, x.t.id, x.pl.id, { kind: 'wound', act: 'shakedown', w: 8 }); return `${first(x.t)} took $${take} out of the register and put it in your hand without counting it.`; } },
     ],
   },
   {
@@ -387,10 +388,9 @@ function drinking(c: Ctx, x: AX, good: boolean): string {
   if (s && rng.chance(0.12 + skill(x.pl, 'cunning') * 0.015 + (has(x.t, 'drinker') ? 0.18 : 0))) { s.knownBy.push(x.pl.id); parts.push(`After the fourth glass ${he(x.t)} told you something ${he(x.t)} will not remember telling you: ${secretWords(w, x.t, s.kind, s.about)}.`); }
   const mine = x.pl.secrets.find((q) => !q.knownBy.includes(x.t.id));
   if (mine && rng.chance(0.04 + (10 - skill(x.pl, 'discretion')) * 0.012 + (has(x.pl, 'drinker') ? 0.1 : 0))) { mine.knownBy.push(x.t.id); parts.push('You said more than you meant to. You are not sure how much.'); }
-  if (rng.chance(0.1 + (has(x.t, 'hotblooded') || has(x.pl, 'hotblooded') ? 0.12 : 0))) {
-    if (rng.chance(0.45 + (skill(x.pl, 'nerve') - 10) * 0.04)) { remember(w, x.t.id, x.pl.id, { kind: 'esteem', act: 'raised_hell', w: 8 }); x.pl.rep.menace = Math.min(100, x.pl.rep.menace + 1); parts.push(`A longshoreman said something about ${first(x.t)}. You put him through the window, and ${first(x.t)} has been telling the story ever since.`); }
-    else { remember(w, x.pl.id, x.t.id, { kind: 'bond', act: 'raised_hell', w: 3 }); x.pl.health -= rng.int(3, 10); parts.push('There was a fight. You lost it. It was still a good night.'); }
-    hoodHeat(w, x.pl.hood, 2);
+  if (rng.chance(0.14 + (has(x.t, 'hotblooded') || has(x.pl, 'hotblooded') ? 0.12 : 0))) {
+    raise(c, 'moment', { kind: 'brawl', t: x.t.id, place: rng.pick(['the Anchor', 'the Brass Rail', 'the Gaslight', 'the Old Tom']) });
+    parts.push('And then, past midnight, somebody said something.');
   }
   return parts.join(' ');
 }
@@ -400,7 +400,7 @@ function cabaretNight(c: Ctx, x: AX, good: boolean): string {
   const place = cabaret(x.yr).split(',')[0];
   const v = evening(c, x, 'cabaret', 'presence', 'night_out', place, good);
   const parts = [good ? `A table near the stage at ${place}, champagne nobody ordered, and the second show. ${first(x.t)} ${v > 1.4 ? 'knew half the chorus by name before midnight' : 'had a fine time'}.` : `${first(x.t)} sat through the show with a long face and went home after the first set.`];
-  if (married(x.t, w) && (has(x.t, 'philanderer') || rng.chance(0.12)) && !x.t.secrets.some((s) => s.kind === 'vice')) { const sec = addSecret(w, x.t, { kind: 'vice', severity: 2 }); sec.knownBy.push(x.pl.id); parts.push(`${He(x.t)} left with one of the dancers. You saw it. ${He(x.t)} knows you saw it.`); }
+  if (married(x.t, w) && (has(x.t, 'philanderer') || rng.chance(0.12)) && !x.t.secrets.some((s) => s.kind === 'vice' && s.knownBy.includes(x.pl.id))) { raise(c, 'moment', { kind: 'dancer', t: x.t.id }); parts.push(`At closing time ${first(x.t)} was putting on ${his(x.t)} coat, and not to go home.`); }
   if (married(x.pl, w) && (has(x.pl, 'philanderer') || rng.chance(0.06)) && !x.pl.secrets.some((s) => s.kind === 'vice')) { const sec = addSecret(w, x.pl, { kind: 'vice', severity: 2 }); sec.knownBy.push(x.t.id); parts.push(`You did not go home alone either, and ${first(x.t)} noticed.`); }
   return parts.join(' ');
 }
@@ -408,6 +408,11 @@ function cabaretNight(c: Ctx, x: AX, good: boolean): string {
 function cards(c: Ctx, x: AX, good: boolean): string {
   const { w, rng } = c;
   const stake = rng.int(100, 350);
+  if (rng.chance(0.16)) {
+    const house = w.venues.find((v) => v.hood === x.pl.hood && v.owner !== undefined && v.owner !== x.pl.outfitId);
+    raise(c, 'moment', { kind: 'dealer', t: x.t.id, house: house ? w.outfits[house.owner!]?.name ?? 'somebody' : 'nobody you know', oid: house?.owner ?? -1 });
+    return `Seven-card stud in the room over the social club. Somewhere after two in the morning you started watching the dealer instead of the cards.`;
+  }
   if (good) {
     x.pl.wealth += stake; x.t.wealth = Math.max(0, x.t.wealth - stake);
     remember(w, x.t.id, x.pl.id, { kind: 'esteem', act: 'won_at_cards', w: (has(x.t, 'gambler') ? 9 : 6) * x.dim });
@@ -440,10 +445,9 @@ function ruckus(c: Ctx, x: AX, good: boolean): string {
     parts.push(`It was not ${first(x.t)}'s kind of night. ${He(x.t)} left when the first chair went, shaking ${his(x.t)} head.`);
   }
   hoodHeat(w, x.pl.hood, 6);
-  if (rng.chance(0.12 + (w.hoodState[x.pl.hood]?.heat ?? 0) / 300)) {
-    w.metrics.arrests++;
-    parts.push('The night ended in the precinct cells, sharing a bench with a drunk who sang. A sergeant let you both go in the morning with a lecture.');
-    if (good) remember(w, x.t.id, x.pl.id, { kind: 'bond', act: 'raised_hell', w: 4 });
+  if (rng.chance(0.14 + (w.hoodState[x.pl.hood]?.heat ?? 0) / 300)) {
+    raise(c, 'moment', { kind: 'cells', t: x.t.id });
+    parts.push('Then somebody outside blew a whistle.');
   }
   if (rng.chance(0.2)) { x.pl.wealth -= 80; parts.push('You paid for the damage. Some of it.'); }
   return parts.join(' ');

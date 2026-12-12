@@ -11,6 +11,11 @@ import type { Summary } from './viewtypes';
 import { familyView, ledgerView, mapView, venueDetail } from './view2';
 import { performBusiness } from './table';
 import { migrate } from './migrate';
+import { wire } from './wire';
+import { jobPlanView, lawView, seatsView, workView, yardView } from './view3';
+import { cmdCutout, cmdDropJob, cmdOwnJob, cmdPlanJob, cmdSeat } from './playercmds';
+import { performPrisonAction } from './prison';
+import type { Job } from './types';
 
 export const SPEEDS = [0, 1, 3, 8, 20, 60]; // days per second
 
@@ -26,7 +31,12 @@ export type Query =
   | { q: 'ledger' }
   | { q: 'venue'; id: number }
   | { q: 'save' }
-  | { q: 'help' };
+  | { q: 'help' }
+  | { q: 'work' }
+  | { q: 'job'; id: number; approach?: string; crew?: number[]; cut?: Job['cut'] }
+  | { q: 'seats' }
+  | { q: 'law' }
+  | { q: 'yard' };
 
 export type Command =
   | { c: 'new'; opts: NewGameOpts }
@@ -35,7 +45,13 @@ export type Command =
   | { c: 'pause'; paused: boolean }
   | { c: 'step'; days: number }
   | { c: 'decide'; id: number; key: string }
-  | { c: 'act'; key: string; target: number }
+  | { c: 'act'; key: string; target: number; opt?: string }
+  | { c: 'job_plan'; job: number; approach: string; crew: number[]; cut: Job['cut'] }
+  | { c: 'job_own'; key: string; hood: number }
+  | { c: 'job_drop'; job: number }
+  | { c: 'cutout'; key: string; target: number }
+  | { c: 'seat'; key: string; target: number }
+  | { c: 'inside'; key: string; target: number }
   | { c: 'biz'; key: string; target: number }
   | { c: 'cheat'; cmd: CheatCmd }
   | { c: 'console'; line: string }
@@ -51,6 +67,8 @@ export class SimHost {
   paused = true;
   private acc = 0;
   private snaps: string[] = [];
+
+  constructor() { wire(); }
 
   newGame(opts: NewGameOpts) { this.w = newWorld(opts); this.c = ctxOf(this.w); this.paused = true; this.snaps = []; }
   load(world: World) { this.w = world; delete (this.w as Partial<World>).idx; this.c = ctxOf(this.w); migrate(this.c); this.paused = true; this.snaps = []; }
@@ -96,6 +114,11 @@ export class SimHost {
       case 'venue': return venueDetail(w, q.id);
       case 'save': return JSON.parse(JSON.stringify(w));
       case 'help': return CONSOLE_HELP;
+      case 'work': return workView(w);
+      case 'job': return jobPlanView(w, q.id, q.approach, q.crew, q.cut);
+      case 'seats': return seatsView(w);
+      case 'law': return lawView(w);
+      case 'yard': return yardView(w);
     }
   }
 
@@ -110,7 +133,13 @@ export class SimHost {
     if (!this.w || !this.c) return undefined;
     switch (cmd.c) {
       case 'decide': return resolveDecision(this.c, cmd.id, cmd.key) ?? '';
-      case 'act': return performAction(this.c, cmd.key, cmd.target);
+      case 'act': return performAction(this.c, cmd.key, cmd.target, cmd.opt);
+      case 'job_plan': return cmdPlanJob(this.c, cmd.job, cmd.approach, cmd.crew, cmd.cut);
+      case 'job_own': return cmdOwnJob(this.c, cmd.key, cmd.hood);
+      case 'job_drop': return cmdDropJob(this.c, cmd.job);
+      case 'cutout': return cmdCutout(this.c, cmd.key, cmd.target);
+      case 'seat': return cmdSeat(this.c, cmd.key, cmd.target);
+      case 'inside': return performPrisonAction(this.c, cmd.key, cmd.target);
       case 'biz': return performBusiness(this.c, cmd.key, cmd.target);
       case 'cheat': this.snapshot(); return runCheat(this.c, cmd.cmd);
       case 'console': {

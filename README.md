@@ -17,7 +17,23 @@ npm run build      # writes dist/index.html
 npm run dev        # a live development server
 ```
 
-Keys: `space` pauses, `1` to `5` set the speed, `H` `D` `B` `F` `C` `L` `N` `R` open the screens.
+Keys: `space` pauses, `1` to `5` set the speed, `H` `D` `B` `F` `C` `J` `S` `W` `Y` `L` `N` `R` open the screens.
+
+You have six hours a day for dealing with people and planning work. Family, friends, and anyone who respects or fears
+you make time: everything with them takes an hour less. Doing the same thing with the same person again within a month
+counts for less.
+
+Every action in a dossier comes with a choice of how: an evening can be dinner, drinking, a cabaret, cards, the fights,
+the track, Mass, Sunday dinner or a ruckus, and which one goes well depends on who they are. The odds depend on your
+skills against theirs. What happens comes back as a letter, and some evenings turn into something else halfway through.
+
+The Work is where jobs come from: your capo, your crew, tips from people who owe you, and your own ideas. What is
+offered depends on the neighbourhood, the places in it, and what kind of man you are; a docks bruiser and a college man
+see different work. You pick the approach, the crew and the split, and the job comes back to you mid-way with a choice.
+Men who come through jobs with you become your set.
+
+Families who owe yours can be called on to put one of theirs to work for you off the books: a deniable, who carries,
+watches, drives, burns and takes the fall, until their nerves go.
 
 As the family grows you can hand parts of it to your people from the Family screen: the Sunday table, the street,
 wars, factions, the Commission and the day-to-day news. They decide the way the AI would decide for someone of your
@@ -32,11 +48,12 @@ next one starts.
 |---|---|---|
 | 1. People | characters, the four feelings, memories, the Telling, favours, reputation, feuds, nemeses, births and deaths | done |
 | 2. The Family and the street | neighbourhoods and venues, rackets, money and laundering, crews, the Sunday table, factions, operations, wars, the Commission, autopilot | done |
-| 3. Power and the law | seats of power, elections, heat, investigations, informants, trials, prison | in progress |
+| 3. Power and the law | seats of power, elections, heat, investigations, informants, trials, prison, jobs, deniables, approaches, life letters | done |
 | 4. The century | eight eras, every entry path, the legitimate branch, the Director | planned |
 | 5. The finish | events, portraits, the engraved map, sound, the Chronicle as a book | planned |
 
 `npm run check:centuries` runs the checks: 20 seeds, 100 years each, in parallel.
+`npm run playtest` has a robot player play three games for 25 years each, through every screen, action and letter.
 
 ## Layout
 
