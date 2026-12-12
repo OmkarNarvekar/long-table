@@ -1,13 +1,16 @@
 // The host owns the world and its clock. It runs inside a Web Worker, or on the main thread as a fallback.
-import type { World } from './types';
+import type { Delegation, World } from './types';
 import { ctxOf, type Ctx } from './world';
 import { newWorld, type NewGameOpts } from './gen';
 import { advanceDay } from './tick';
 import { boardView, cityView, dossier, houseView, search, summary, visibleChronicle } from './view';
 import { performAction } from './player';
-import { resolveDecision } from './events';
+import { resolveDecision, sweepDelegated } from './events';
 import { CONSOLE_HELP, parseConsole, runCheat, type CheatCmd } from './cheats';
 import type { Summary } from './viewtypes';
+import { familyView, ledgerView, mapView, venueDetail } from './view2';
+import { performBusiness } from './table';
+import { migrate } from './migrate';
 
 export const SPEEDS = [0, 1, 3, 8, 20, 60]; // days per second
 
@@ -18,6 +21,10 @@ export type Query =
   | { q: 'chronicle'; person?: number; house?: number; limit?: number; minWeight?: number; mineOnly?: boolean; before?: number }
   | { q: 'city' }
   | { q: 'search'; text: string }
+  | { q: 'map' }
+  | { q: 'family' }
+  | { q: 'ledger' }
+  | { q: 'venue'; id: number }
   | { q: 'save' }
   | { q: 'help' };
 
@@ -29,11 +36,13 @@ export type Command =
   | { c: 'step'; days: number }
   | { c: 'decide'; id: number; key: string }
   | { c: 'act'; key: string; target: number }
+  | { c: 'biz'; key: string; target: number }
   | { c: 'cheat'; cmd: CheatCmd }
   | { c: 'console'; line: string }
   | { c: 'undo' }
   | { c: 'ironman' }
-  | { c: 'snapshot' };
+  | { c: 'snapshot' }
+  | { c: 'delegate'; set: Partial<Delegation> };
 
 export class SimHost {
   w?: World;
@@ -44,7 +53,7 @@ export class SimHost {
   private snaps: string[] = [];
 
   newGame(opts: NewGameOpts) { this.w = newWorld(opts); this.c = ctxOf(this.w); this.paused = true; this.snaps = []; }
-  load(world: World) { this.w = world; delete (this.w as Partial<World>).idx; this.c = ctxOf(this.w); this.paused = true; this.snaps = []; }
+  load(world: World) { this.w = world; delete (this.w as Partial<World>).idx; this.c = ctxOf(this.w); migrate(this.c); this.paused = true; this.snaps = []; }
 
   /** Advance by wall-clock time. Pauses itself when a decision is waiting. */
   frame(ms: number): boolean {
@@ -81,6 +90,10 @@ export class SimHost {
       case 'chronicle': return visibleChronicle(w, q);
       case 'city': return cityView(w);
       case 'search': return search(w, q.text);
+      case 'map': return mapView(w);
+      case 'family': return familyView(w);
+      case 'ledger': return ledgerView(w);
+      case 'venue': return venueDetail(w, q.id);
       case 'save': return JSON.parse(JSON.stringify(w));
       case 'help': return CONSOLE_HELP;
     }
@@ -98,6 +111,7 @@ export class SimHost {
     switch (cmd.c) {
       case 'decide': return resolveDecision(this.c, cmd.id, cmd.key) ?? '';
       case 'act': return performAction(this.c, cmd.key, cmd.target);
+      case 'biz': return performBusiness(this.c, cmd.key, cmd.target);
       case 'cheat': this.snapshot(); return runCheat(this.c, cmd.cmd);
       case 'console': {
         const parsed = parseConsole(this.w, cmd.line);
@@ -106,6 +120,12 @@ export class SimHost {
         return runCheat(this.c, parsed);
       }
       case 'snapshot': this.snapshot(); return true;
+      case 'delegate': {
+        const d = (this.w.player.delegate ??= {});
+        for (const [k, v] of Object.entries(cmd.set)) { if (v) d[k as keyof Delegation] = true; else delete d[k as keyof Delegation]; }
+        sweepDelegated(this.c);
+        return true;
+      }
       case 'ironman': this.w.player.ironman = true; this.snaps = []; return true;
       case 'undo': {
         const s = this.snaps.pop();

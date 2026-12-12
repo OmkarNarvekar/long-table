@@ -10,7 +10,7 @@ let failures = 0;
 for (const r of reports) {
   const failed = r.checks.filter((c) => !c.pass);
   failures += failed.length;
-  console.log(`seed ${String(r.seed).padStart(6)}: ${(r.ms / 1000).toFixed(0)}s  murders ${r.metrics.murders}  nemeses ${r.metrics.nemesesFormed}+${r.metrics.nemesesInherited}  feuds ${r.metrics.feudsStarted}/${r.metrics.feudsEnded}  betrayals ${r.metrics.betrayals}  tick ${r.avgMonthMs.toFixed(1)}ms  ${failed.length ? 'FAIL: ' + failed.map((f) => `${f.name} (${f.value})`).join('; ') : 'all checks pass'}`);
+  console.log(`seed ${String(r.seed).padStart(6)}: ${(r.ms / 1000).toFixed(0)}s  murders ${r.metrics.murders}  nemeses ${r.metrics.nemesesFormed}+${r.metrics.nemesesInherited}  feuds ${r.metrics.feudsStarted}/${r.metrics.feudsEnded}  wars ${r.metrics.wars}  outfits +${r.metrics.outfitsFounded}/-${r.metrics.outfitsDissolved}  tick ${r.avgMonthMs.toFixed(1)}ms  ${failed.length ? 'FAIL: ' + failed.map((f) => `${f.name} (${f.value})`).join('; ') : 'all checks pass'}`);
 }
 console.log('\nchecks across all seeds:');
 for (const name of reports[0].checks.map((c) => c.name)) {

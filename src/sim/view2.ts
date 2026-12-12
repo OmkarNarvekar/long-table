@@ -1,0 +1,162 @@
+// Layer 2 views: the street map, the Family, the Ledger. Filtered through the fog like everything else.
+import { fmtDate, fmtMonth, yearOf } from './calendar';
+import { RACKETS, VENUE_KINDS } from './data/rackets';
+import type { Outfit, Person, Venue, World } from './types';
+import type { FamilyView, LedgerView, MapView, OutfitRow, VenueView } from './viewtypes';
+import { ensureIndex, isAlive, P } from './world';
+import { members } from './outfits';
+import { controlLevel, hoodShares, venuesOf } from './street';
+import { booksOpen, crewOf, factionLabel, liveOutfits, outfitStrength } from './family';
+import { atWar, describeOp, warsOf } from './ops';
+import { GOAL_WORDS } from './orgbrain';
+import { businessActions, outfitActions, venueActions } from './table';
+import { ref, sources } from './view';
+import { favoursOwedBy, favoursOwedTo, holderOf } from './favours';
+
+const me = (w: World) => w.people[w.player.charId];
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Outfits get a stable pattern index for the map: the player's own is always 0 (oxblood). */
+export function patternOf(w: World): Map<number, number> {
+  const pl = me(w);
+  const out = new Map<number, number>();
+  let i = 1;
+  const all = Object.values(w.outfits).sort((a, b) => a.id - b.id);
+  for (const o of all) {
+    if (pl && pl.outfitId === o.id) out.set(o.id, 0);
+    else out.set(o.id, ((i++ - 1) % 7) + 1);
+  }
+  return out;
+}
+
+export function venueView(w: World, v: Venue, src?: Set<number>): VenueView {
+  const pl = me(w);
+  const o = v.owner !== undefined ? w.outfits[v.owner] : undefined;
+  const mgr = P(w, v.manager);
+  const mineOutfit = !!(pl && o && pl.outfitId === o.id);
+  const knowsBooks = !w.player.fog || mineOutfit && (v.manager === pl.id || pl.rank === 'boss' || pl.rank === 'underboss' || (pl.rank === 'capo' && mgr?.capo === pl.id));
+  return {
+    id: v.id, hood: v.hood, hoodName: w.hoods[v.hood].name, kind: v.kind, kindLabel: VENUE_KINDS[v.kind].label, name: v.name, street: v.street,
+    owner: o?.id, ownerName: o?.name, manager: mgr && (mineOutfit || !w.player.fog || (src ?? sources(w)).has(mgr.id)) ? ref(w, mgr, src) : undefined,
+    racket: v.racket, racketLabel: v.racket ? RACKETS[v.racket].label : undefined, tier: v.tier, front: v.front,
+    heat: Math.round(v.heat), closed: !!(v.closedUntil && v.closedUntil > w.day), earned: knowsBooks ? v.earned ?? 0 : undefined,
+    mine: !!pl && v.manager === pl.id, ours: mineOutfit, actions: venueActions(w, v),
+  };
+}
+
+export function mapView(w: World): MapView {
+  const pl = me(w);
+  const pat = patternOf(w);
+  const src = sources(w);
+  const hoods = w.hoods.map((h) => {
+    const shares = hoodShares(w, h.id);
+    const control = [...shares.entries()].filter(([, s]) => s > 0).sort((a, b) => b[1] - a[1]).map(([outfit, share]) => ({ outfit, share: Math.round(share * 100) / 100, level: controlLevel(share), pattern: pat.get(outfit) ?? 1 }));
+    const st = w.hoodState[h.id];
+    const mineS = pl && pl.outfitId !== null ? st.sent[pl.outfitId] : undefined;
+    return {
+      id: h.id, name: h.name, borough: h.borough, x: h.x, y: h.y, wealth: h.wealth, heritage: h.heritage, docks: h.docks, night: h.night,
+      heat: Math.round(st.heat), control, venues: w.venues.filter((v) => v.hood === h.id).length,
+      sentiment: mineS ? { respect: Math.round(mineS.respect), fear: Math.round(mineS.fear) } : undefined,
+    };
+  });
+  const outfits = Object.values(w.outfits).filter((o) => !o.dissolved).map((o) => outfitRow(w, o, pat, src));
+  return {
+    hoods, outfits, playerHood: pl?.hood ?? 0, playerOutfit: pl?.outfitId ?? undefined, year: yearOf(w.day),
+    wars: w.wars.filter((x) => !x.ended).map((x) => ({ id: x.id, a: x.a, b: x.b, aName: w.outfits[x.a]?.name ?? '', bName: w.outfits[x.b]?.name ?? '', started: yearOf(x.started), losses: x.losses.a + x.losses.b, cause: x.cause })),
+    venuesByHood: Object.fromEntries(w.hoods.map((h) => [h.id, w.venues.filter((v) => v.hood === h.id).map((v) => venueView(w, v, src))])),
+  };
+}
+
+function outfitRow(w: World, o: Outfit, pat: Map<number, number>, src: Set<number>): OutfitRow {
+  const pl = me(w);
+  const boss = P(w, o.boss);
+  const vs = venuesOf(w, o);
+  const m = members(w, o);
+  return {
+    id: o.id, name: o.name, kind: o.kind, heritage: o.heritage, boss: boss && isAlive(boss) ? ref(w, boss, src) : undefined,
+    venues: vs.length, members: m.length, strength: Math.round(outfitStrength(w, o)), pattern: pat.get(o.id) ?? 1,
+    seat: !!w.commission?.seats.includes(o.id), mine: !!pl && pl.outfitId === o.id, atWarWithYou: !!(pl && pl.outfitId !== null && atWar(w, pl.outfitId, o.id)),
+    turf: o.turf.map((t) => w.hoods[t].name), founded: yearOf(o.founded), parent: o.parent !== undefined ? w.outfits[o.parent]?.name : undefined,
+    actions: outfitActions(w, o),
+  };
+}
+
+export function familyView(w: World): FamilyView {
+  const pl = me(w);
+  const src = sources(w);
+  const pat = patternOf(w);
+  const o = pl && pl.outfitId !== null ? w.outfits[pl.outfitId] : undefined;
+  const high = !!pl && (pl.rank === 'boss' || pl.rank === 'underboss' || pl.rank === 'consigliere' || !w.player.fog);
+  const out: FamilyView = {
+    others: liveOutfits(w).filter((x) => x !== o).sort((a, b) => outfitStrength(w, b) - outfitStrength(w, a)).map((x) => outfitRow(w, x, pat, src)),
+    business: businessActions(w),
+    dead: Object.values(w.outfits).filter((x) => x.dissolved).sort((a, b) => (b.dissolved ?? 0) - (a.dissolved ?? 0)).slice(0, 12).map((x) => ({ name: x.name, founded: yearOf(x.founded), ended: yearOf(x.dissolved!) })),
+  };
+  if (o && !o.dissolved && pl) {
+    const m = members(w, o);
+    const by = (r: string) => m.filter((p) => p.rank === r).map((p) => ref(w, p, src));
+    const capos = m.filter((p) => p.rank === 'capo');
+    out.outfit = {
+      id: o.id, name: o.name, kind: o.kind, heritage: o.heritage, founded: yearOf(o.founded),
+      boss: P(w, o.boss) && isAlive(P(w, o.boss)) ? ref(w, P(w, o.boss)!, src) : undefined,
+      underboss: by('underboss')[0], consigliere: by('consigliere')[0],
+      capos: capos.map((k) => ({ ref: ref(w, k, src), crew: crewOf(w, k.id).filter((p) => p.id !== k.id).map((p) => ref(w, p, src)), venues: w.venues.filter((v) => v.owner === o.id && (v.manager === k.id || P(w, v.manager)?.capo === k.id)).length })),
+      unassigned: m.filter((p) => (p.rank === 'soldier' || p.rank === 'associate') && (p.capo === undefined || !capos.some((k) => k.id === p.capo))).map((p) => ref(w, p, src)),
+      members: m.length, made: m.filter((p) => p.traits.includes('made')).length,
+      kickup: Math.round(o.kickup * 100), cash: high ? Math.round(o.cash) : undefined, clean: high ? Math.round(o.clean) : undefined,
+      income: high ? (o.income ?? []).slice() : undefined, goal: high && o.goal ? GOAL_WORDS[o.goal.kind] : undefined,
+      narcotics: o.narcotics, booksOpen: booksOpen(w, o), seat: !!w.commission?.seats.includes(o.id), venues: venuesOf(w, o).length,
+      mattresses: !!(o.mattresses && o.mattresses > w.day),
+      factions: w.factions.filter((f) => f.outfit === o.id && !f.ended && (high || f.members.includes(pl.id) || f.members.some((id) => src.has(id)))).map((f) => ({
+        id: f.id, label: factionLabel(f, w), kind: f.kind, leader: ref(w, w.people[f.leader], src), members: f.members.length, demand: f.demand, since: yearOf(f.since), ultimatum: !!f.ultimatum, yours: pl.faction === f.id,
+      })),
+      wars: warsOf(w, o.id).map((x) => {
+        const other = w.outfits[x.a === o.id ? x.b : x.a];
+        const ours = x.a === o.id ? x.losses.a : x.losses.b, theirs = x.a === o.id ? x.losses.b : x.losses.a;
+        return { id: x.id, other: other?.name ?? '', otherId: other?.id ?? -1, since: fmtMonth(x.started), ours, theirs, cause: x.cause };
+      }),
+      ops: w.ops.filter((x) => !x.done && x.outfit === o.id && (high || x.leader === pl.id || x.team.includes(pl.id) || P(w, x.leader)?.capo === pl.capo)).map((x) => ({ id: x.id, text: describeOp(w, x), progress: Math.min(100, Math.round(x.progress)), mine: x.leader === pl.id || !!x.player })),
+      you: { rank: pl.rank, capo: P(w, pl.capo) ? ref(w, P(w, pl.capo)!, src) : undefined, faction: pl.faction },
+      kind_label: o.kind === 'family' ? 'a Family' : o.kind === 'crew' ? 'a crew' : o.kind === 'syndicate' ? 'a syndicate' : 'a street gang',
+    };
+  }
+  const cm = w.commission;
+  if (cm && (!w.player.fog || (o && cm.seats.includes(o.id)) || (pl && pl.rank !== 'associate'))) {
+    const knows = !w.player.fog || (o && cm.seats.includes(o.id));
+    out.commission = {
+      formed: yearOf(cm.formed), booksOpen: cm.booksOpen, narcotics: cm.narcotics,
+      seats: cm.seats.map((id) => ({ id, name: w.outfits[id]?.name ?? '', chair: cm.chair === id })),
+      votes: knows ? cm.votes.slice(-8).reverse().map((v) => ({ year: yearOf(v.day), motion: v.motion, ayes: v.ayes.length, nays: v.nays.length, passed: v.passed })) : [],
+    };
+  }
+  return out;
+}
+
+export function ledgerView(w: World): LedgerView {
+  const pl = me(w);
+  const src = sources(w);
+  const o = pl && pl.outfitId !== null ? w.outfits[pl.outfitId] : undefined;
+  const led = (w.ledger ?? []).slice().reverse();
+  const lastMonth = led.filter((l) => w.day - l.day <= 31).reduce((n, l) => n + l.amount, 0);
+  const mine = w.venues.filter((v) => pl && v.manager === pl.id).map((v) => venueView(w, v, src));
+  const crew = pl && pl.rank === 'capo' ? w.venues.filter((v) => v.owner === o?.id && v.manager !== pl.id && P(w, v.manager)?.capo === pl.id).map((v) => venueView(w, v, src)) : [];
+  const family = pl && o && (pl.rank === 'boss' || pl.rank === 'underboss' || pl.rank === 'consigliere' || !w.player.fog) ? venuesOf(w, o).filter((v) => v.manager !== pl.id).map((v) => venueView(w, v, src)) : [];
+  let washes = 0;
+  if (o) for (const v of venuesOf(w, o)) if (v.front && !(v.closedUntil && v.closedUntil > w.day)) washes += VENUE_KINDS[v.kind].washes * v.tier;
+  const high = !!pl && (pl.rank === 'boss' || pl.rank === 'underboss' || pl.rank === 'consigliere' || !w.player.fog);
+  const fav = (f: { creditor: number; debtor: number; what: string; size: string; day: number; id: number }, who: number) => ({ id: f.id, who: P(w, who) && isAlive(P(w, who)) ? ref(w, P(w, who)!, src) : undefined, what: f.what, size: f.size, year: yearOf(f.day) });
+  return {
+    wealth: pl ? Math.round(pl.wealth) : 0, lastMonth,
+    lines: led.slice(0, 40).map((l) => ({ date: fmtDate(l.day), line: cap(l.line), amount: l.amount })),
+    mine, crew, family,
+    outfit: o && high ? { name: o.name, cash: Math.round(o.cash), clean: Math.round(o.clean), kickup: Math.round(o.kickup * 100), income: (o.income ?? []).slice(), washes, fronts: venuesOf(w, o).filter((v) => v.front).length } : o ? { name: o.name, kickup: Math.round(o.kickup * 100) } : undefined,
+    owedTo: pl ? favoursOwedTo(w, pl.houseId).map((f) => fav(f, holderOf(w, f.debtor, f.debtorHouse)?.id ?? f.debtor)) : [],
+    owes: pl ? favoursOwedBy(w, pl.houseId).map((f) => fav(f, holderOf(w, f.creditor, f.creditorHouse)?.id ?? f.creditor)) : [],
+  };
+}
+
+export function venueDetail(w: World, id: number): VenueView | undefined {
+  const v = w.venues.find((x) => x.id === id);
+  return v ? venueView(w, v) : undefined;
+}
+

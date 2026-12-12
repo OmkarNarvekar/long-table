@@ -23,9 +23,12 @@ export function ensureIndex(w: World): WorldIndex {
   }
   const alive = new Set<number>(), full = new Set<number>();
   for (const k in w.people) { const p = w.people[k]; if (p.died === undefined) { alive.add(p.id); if (p.tier === 'full') full.add(p.id); } }
-  Object.defineProperty(w, 'idx', { value: { relsBy, rm, alive, full }, enumerable: false, writable: true, configurable: true });
+  Object.defineProperty(w, 'idx', { value: { relsBy, rm, alive, full, gen: 0 }, enumerable: false, writable: true, configurable: true });
   return w.idx!;
 }
+
+/** Call when outfit membership changes, so cached member lists are rebuilt. */
+export function bumpGen(w: World) { ensureIndex(w).gen++; }
 
 export const P = (w: World, id: number | undefined): Person | undefined => (id === undefined ? undefined : w.people[id]);
 export const isAlive = (p: Person | undefined): p is Person => !!p && p.died === undefined;
@@ -149,15 +152,17 @@ function baseFeelings(w: World, a: Person, b: Person): Feelings {
   return f;
 }
 
+const clampF = (x: number) => (x > 100 ? 100 : x < -100 ? -100 : Math.round(x));
 export function recompute(r: Rel): Feelings {
-  const f: Feelings = { ...r.base };
-  for (const m of r.mems) {
+  const b = r.base;
+  let af = b.affection, re = b.respect, fe = b.fear, tr = b.trust;
+  for (let i = 0; i < r.mems.length; i++) {
+    const m = r.mems[i];
     const v = KIND_VEC[m.kind];
-    f.affection += v.affection * m.w; f.respect += v.respect * m.w; f.fear += v.fear * m.w; f.trust += v.trust * m.w;
+    af += v.affection * m.w; re += v.respect * m.w; fe += v.fear * m.w; tr += v.trust * m.w;
   }
-  for (const k of ['affection', 'respect', 'fear', 'trust'] as const) f[k] = Math.max(-100, Math.min(100, Math.round(f[k])));
-  f.fear = Math.max(0, f.fear);
-  r.f = f;
+  const f = r.f;
+  f.affection = clampF(af); f.respect = clampF(re); f.fear = Math.max(0, clampF(fe)); f.trust = clampF(tr);
   return f;
 }
 
@@ -223,6 +228,7 @@ export function remember(w: World, holder: number, subject: number, spec: MemSpe
   const m: Memory = {
     id: nid(w), kind: spec.kind, act: spec.act, day: spec.day ?? w.day, w: weight, w0: spec.w0 ?? weight, subject,
     victim: spec.victim, place: spec.place, witnesses: wit, inherited: spec.inherited, deed: spec.deed,
+    told: undefined, orig: undefined,   // fixed shape keeps the fade loop monomorphic
   };
   r.mems.push(m);
   if (r.mems.length > 12) { r.mems.sort((x, y) => y.w - x.w); r.mems.length = 12; }
@@ -261,8 +267,20 @@ export function newMetrics() {
     murders: 0, beatings: 0, betrayals: 0, insults: 0, favours: 0, favoursCalled: 0, favoursRefused: 0, feudsStarted: 0,
     feudsEnded: 0, nemesesFormed: 0, nemesesInherited: 0, rivalsFormed: 0, marriages: 0, births: 0, deaths: 0, tellings: 0,
     schemesExposed: 0, wrongBeliefs: 0, vendettasFulfilled: 0, successions: 0, inheritedActs: 0,
+    outfitsFounded: 0, outfitsDissolved: 0, splits: 0, absorbed: 0, wars: 0, warsEnded: 0, warKillings: 0, takeovers: 0,
+    venueChanges: 0, crackdowns: 0, commissionVotes: 0, factionsFormed: 0, ultimatums: 0, coups: 0, defections: 0,
+    laundered: 0, recruits: 0, petitions: 0, madeMen: 0, opsLaunched: 0, opsFailed: 0, pivots: 0,
   };
 }
 
 export function isPlayer(w: World, id: number) { return w.player.charId === id; }
 export function inPlayerHouse(w: World, id: number) { return w.people[id]?.houseId === w.player.houseId; }
+
+/** Evenings a month: a base everyone has, more for the sociable and the sly, and more again for a man
+ *  with people to send. Family, friends and the people who respect or fear you add their own (see player.ts). */
+export function actionPoints(w: World): number {
+  const p = w.people[w.player.charId];
+  if (!p) return 0;
+  const rank = { boss: 2, underboss: 1, consigliere: 1, capo: 1, soldier: 0, associate: 0, none: 0 }[p.rank];
+  return 3 + Math.floor((p.skills.presence + p.skills.cunning) / 12) + rank;
+}

@@ -1,0 +1,419 @@
+// Operations, not armies: takeovers, shakedowns, hits, hijackings, bombings and recruiting drives, carried out
+// by named men who can botch them, talk about them or refuse them. And wars, which are made of operations.
+import { yearOf } from './calendar';
+import { RACKETS } from './data/rackets';
+import type { OpKind, Operation, Outfit, Person, Venue, War, World } from './types';
+import { age, chron, has, isAlive, loyalty, nid, P, remember, skill, type Ctx } from './world';
+import { members } from './outfits';
+import { beating, failedHit, murder } from './acts';
+import { addHeat, claimVenue, moveSentiment, releaseVenue, venuesOf } from './street';
+import { nm, he, his, him, He, first } from './text';
+import { delegated, raise } from './events';
+import { liveOutfits, outfitStrength } from './family';
+import { wedding } from './life';
+
+const OP_LABEL: Record<OpKind, string> = {
+  takeover: 'a takeover', shakedown: 'a shakedown', hit: 'a hit', hijack: 'a hijacking', bombing: 'a bombing', recruit: 'a recruiting drive',
+  absorb: 'a sit-down to take in another outfit', generosity: 'a season of generosity', front: 'buying a business outright',
+};
+export const opLabel = (k: OpKind) => OP_LABEL[k];
+
+export interface OpOpts { venue?: number; target?: number; war?: number; team?: Person[]; player?: boolean }
+
+/** Starts an operation. The leader picks a team from his crew. */
+export function startOp(c: Ctx, o: Outfit, kind: OpKind, leader: Person, opts: OpOpts = {}): Operation | undefined {
+  const { w, rng } = c;
+  if (w.ops.some((x) => !x.done && x.leader === leader.id && x.kind === kind && x.target === opts.target && x.venue === opts.venue)) return undefined;
+  const crew = members(w, o).filter((p) => p.id !== leader.id && (p.capo === leader.id || (leader.capo !== undefined && p.capo === leader.capo)) && !(p.prisonUntil && p.prisonUntil > w.day));
+  const team = opts.team ?? rng.shuffle(crew).slice(0, kind === 'hit' ? rng.int(1, 2) : kind === 'recruit' || kind === 'generosity' || kind === 'front' ? 0 : rng.int(1, 3));
+  const op: Operation = {
+    id: nid(w), kind, outfit: o.id, leader: leader.id, team: team.map((p) => p.id), venue: opts.venue, target: opts.target,
+    progress: 0, started: w.day, war: opts.war, player: opts.player,
+  };
+  w.ops.push(op);
+  w.metrics.opsLaunched++;
+  return op;
+}
+
+const OP_SPEED: Record<OpKind, number> = { takeover: 18, shakedown: 34, hit: 30, hijack: 40, bombing: 22, recruit: 50, absorb: 14, generosity: 60, front: 45 };
+
+/** Monthly: operations advance, leak, and resolve. */
+export function opsMonthly(c: Ctx) {
+  const { w, rng } = c;
+  for (const op of w.ops) {
+    if (op.done) continue;
+    const o = w.outfits[op.outfit];
+    const leader = P(w, op.leader);
+    if (!o || o.dissolved || !leader || !isAlive(leader) || leader.outfitId !== op.outfit) { finish(op, 'abandoned'); continue; }
+    if (leader.prisonUntil && leader.prisonUntil > w.day) continue;
+    const t = P(w, op.target);
+    if (op.kind === 'hit' && (!t || !isAlive(t))) { finish(op, 'overtaken'); continue; }
+    const v = op.venue !== undefined ? w.venues.find((x) => x.id === op.venue) : undefined;
+    if ((op.kind === 'takeover' || op.kind === 'shakedown' || op.kind === 'bombing' || op.kind === 'front') && !v) { finish(op, 'abandoned'); continue; }
+    const pace = OP_SPEED[op.kind] + skill(leader, op.kind === 'hit' || op.kind === 'bombing' ? 'nerve' : 'cunning') * 1.2 + op.team.length * 3;
+    op.progress += pace * (0.7 + rng.next() * 0.6);
+    // every man who knows is a man who can talk
+    const talkers = op.team.length + 1;
+    if (!op.leaked && (op.kind === 'takeover' || op.kind === 'hit' || op.kind === 'bombing') && rng.chance(0.025 * talkers * (1.3 - skill(leader, 'discretion') / 25))) leak(c, op, o);
+    if (op.progress >= 100) resolveOp(c, op, o, leader, v, t);
+  }
+  if (w.ops.length > 300) w.ops = w.ops.filter((x) => !x.done || w.day - x.started < 3 * 365);
+}
+
+function finish(op: Operation, result: string) { op.done = true; op.result = result; }
+
+function leak(c: Ctx, op: Operation, o: Outfit) {
+  const { w, rng } = c;
+  op.leaked = true;
+  const t = P(w, op.target);
+  const v = op.venue !== undefined ? w.venues.find((x) => x.id === op.venue) : undefined;
+  const victimOutfit = t?.outfitId ?? v?.owner;
+  if (victimOutfit === undefined || victimOutfit === null) return;
+  const other = w.outfits[victimOutfit];
+  if (!other || other === o) return;
+  (other.grudges ??= {})[o.id] = (other.grudges[o.id] ?? 0) + 8;
+  if (t && isAlive(t)) {
+    remember(w, t.id, op.leader, { kind: 'dread', act: 'heard_contract', w: 14 });
+    if (t.id === w.player.charId) {
+      const talker = op.team.length ? rng.pick(op.team) : undefined;
+      if (talker !== undefined && isAlive(w.people[talker])) raise(c, 'warned_of_plot', { plotter: op.leader, informer: talker });
+      else raise(c, 'notice', { title: 'Word on the street', text: `A bartender who owes you a favour leaned over and said it quietly: ${nm(w.people[op.leader])} of ${o.name} has been asking where you eat, and when.` });
+    }
+  }
+}
+
+function resolveOp(c: Ctx, op: Operation, o: Outfit, leader: Person, v: Venue | undefined, t: Person | undefined) {
+  const { w, rng } = c;
+  const team = op.team.map((id) => w.people[id]).filter(isAlive);
+  const pl = w.people[w.player.charId];
+  const mine = op.player || leader.id === pl?.id || team.includes(pl);
+  let text = '';
+  switch (op.kind) {
+    case 'shakedown': {
+      if (!v) break;
+      if (v.owner !== undefined && v.owner !== o.id) { op.kind = 'takeover'; op.progress = 40; return; }
+      const st = w.hoodState[v.hood];
+      if (st.heat > 70 && rng.chance(0.4)) { text = `The precinct was all over ${w.hoods[v.hood].name} that month. ${first(leader)} walked past ${v.name} twice and went home.`; finish(op, 'failed'); w.metrics.opsFailed++; break; }
+      // an independent has friends of its own: a cousin at the precinct, a priest, an alderman, a shotgun
+      const resist = 0.22 + (o.turf.includes(v.hood) ? 0 : 0.25) + (v.tier - 1) * 0.08 - skill(leader, 'presence') * 0.012;
+      if (!op.player && rng.chance(Math.max(0.05, resist))) {
+        text = `The man who owns ${v.name} listened to ${first(leader)}, poured him a coffee, and said no. ${rng.pick(['His brother-in-law is a desk sergeant.', 'He has a nephew on the alderman\'s staff.', 'He keeps a shotgun under the counter and everybody on the street knows it.', 'The priest is his cousin, and the priest has a big parish.'])}`;
+        finish(op, 'failed'); w.metrics.opsFailed++; break;
+      }
+      claimVenue(c, v, o);
+      v.manager = leader.id;
+      leader.standing = Math.min(100, leader.standing + 2);
+      moveSentiment(w, v.hood, o.id, -2, 4);
+      addHeat(w, v.hood, 3);
+      text = `${nm(leader)} had a word with the owner of ${v.name}. ${v.racket ? `It runs ${RACKETS[v.racket].label} for ${o.name} now.` : 'There is an envelope on Fridays now.'}`;
+      finish(op, 'done');
+      break;
+    }
+    case 'takeover': {
+      if (!v) break;
+      const defender = v.owner !== undefined ? w.outfits[v.owner] : undefined;
+      if (!defender || defender.dissolved || defender === o) { op.kind = 'shakedown'; resolveOp(c, op, o, leader, v, t); return; }
+      const dm = P(w, v.manager);
+      const att = skill(leader, 'nerve') + team.length * 3 + outfitStrength(w, o) / 6 + (op.leaked ? -4 : 0);
+      const def = (dm && isAlive(dm) ? skill(dm, 'nerve') : 4) + outfitStrength(w, defender) / 6 + (defender.mattresses && defender.mattresses > w.day ? 3 : 0);
+      const win = rng.chance(Math.max(0.15, Math.min(0.85, 0.5 + (att - def) / 30)));
+      (defender.grudges ??= {})[o.id] = (defender.grudges[o.id] ?? 0) + (win ? 26 : 12);
+      if (win) {
+        if (dm && isAlive(dm)) {
+          if (rng.chance(0.55)) beating(c, leader, dm, `outside ${v.name} on ${v.street}`);
+          else remember(w, dm.id, leader.id, { kind: 'humiliation', act: 'took_venue', w: 22 });
+        }
+        claimVenue(c, v, o);
+        v.manager = leader.id;
+        leader.standing = Math.min(100, leader.standing + 4);
+        w.metrics.takeovers++;
+        addHeat(w, v.hood, 6);
+        moveSentiment(w, v.hood, o.id, -1, 6);
+        moveSentiment(w, v.hood, defender.id, -3, -4);
+        text = `${v.name} on ${v.street} belongs to ${o.name} now. ${dm ? `${nm(dm)} of ${defender.name} was told to find somewhere else to stand.` : ''}`;
+        finish(op, 'done');
+      } else {
+        if (dm && isAlive(dm) && rng.chance(0.5)) beating(c, dm, leader, `outside ${v.name} on ${v.street}`);
+        text = `${nm(leader)} went to take ${v.name} from ${defender.name} and came back without it.`;
+        finish(op, 'failed'); w.metrics.opsFailed++;
+      }
+      if (defender.boss === pl?.id && !mine) raise(c, 'notice', { title: win ? `${v.name} is gone` : `Someone tried for ${v.name}`, text });
+      break;
+    }
+    case 'hit': {
+      if (!t || !isAlive(t)) { finish(op, 'overtaken'); break; }
+      const shooter = team.length && rng.chance(0.6) ? rng.pick(team) : leader;
+      const guard = t.outfitId !== null && w.outfits[t.outfitId]?.mattresses && w.outfits[t.outfitId].mattresses! > w.day ? 0.2 : 0;
+      const p = 0.5 + (skill(shooter, 'nerve') - skill(t, 'cunning')) / 40 - guard - (op.leaked ? 0.15 : 0) + (t.rank === 'boss' ? -0.12 : 0);
+      if (rng.chance(Math.max(0.12, Math.min(0.9, p)))) {
+        murder(c, shooter, t, { accomplices: team.filter((x) => x !== shooter), reason: op.war !== undefined ? 'the war' : 'business' });
+        if (op.war !== undefined) recordLoss(w, op.war, t);
+        finish(op, 'done');
+        if (mine && pl?.id !== shooter.id) text = `It was done, by ${nm(shooter)}. ${nm(t)} is dead.`;
+      } else {
+        failedHit(c, shooter, t);
+        finish(op, 'failed'); w.metrics.opsFailed++;
+        if (rng.chance(0.25) && isAlive(shooter) && shooter.id !== pl?.id) {
+          murder(c, t, shooter, { reason: 'self-defence' });
+          if (op.war !== undefined) recordLoss(w, op.war, shooter);
+        }
+        if (mine) text = `${nm(t)} is still alive, and knows it was meant otherwise.`;
+      }
+      if (t.outfitId !== null && t.outfitId !== o.id) { const other = w.outfits[t.outfitId]; if (other) (other.grudges ??= {})[o.id] = (other.grudges[o.id] ?? 0) + (t.traits.includes('made') ? 40 : 25); }
+      break;
+    }
+    case 'hijack': {
+      const take = Math.round((800 + rng.next() * 3500) * (yearOf(w.day) >= 1946 ? 1.4 : 1));
+      const caught = rng.chance(0.12 + Math.max(0, (8 - skill(leader, 'cunning'))) * 0.02);
+      if (caught) {
+        leader.prisonUntil = w.day + rng.int(60, 360);
+        text = `The truck was full of tinned peaches and two detectives from the safe-and-loft squad. ${nm(leader)} is in the Halloran lockup.`;
+        finish(op, 'failed'); w.metrics.opsFailed++;
+      } else {
+        const crewCut = Math.round(take * (1 - o.kickup));
+        o.cash += take - crewCut;
+        const share = Math.round(crewCut / (team.length + 1));
+        leader.wealth += share; for (const p of team) p.wealth += share;
+        if (pl && (leader.id === pl.id || team.includes(pl))) (w.ledger ??= []).push({ day: w.day, line: 'your end of a truck off the piers', amount: share });
+        leader.standing = Math.min(100, leader.standing + 2);
+        text = `A truck left ${rng.pick(['the Columbia Wharf terminal', 'the grain terminal', 'the airfield cargo road', 'the meat sheds'])} with ${rng.pick(['fur coats', 'cigarettes', 'nylons', 'Scotch in bond', 'radios', 'penicillin'])} and arrived somewhere else. $${take.toLocaleString()} came off it.`;
+        finish(op, 'done');
+      }
+      addHeat(w, leader.hood, 6);
+      break;
+    }
+    case 'bombing': {
+      if (!v || v.owner === undefined) { finish(op, 'abandoned'); break; }
+      const victim = w.outfits[v.owner];
+      v.tier = Math.max(1, v.tier - 1);
+      v.closedUntil = w.day + rng.int(90, 240);
+      v.stash = 0;
+      addHeat(w, v.hood, 30);
+      moveSentiment(w, v.hood, o.id, -10, 12);
+      if (victim) (victim.grudges ??= {})[o.id] = (victim.grudges[o.id] ?? 0) + 35;
+      chron(w, { kind: 'bombing', head: `Explosion on ${v.street}`, text: `At ten past four in the morning ${v.name} on ${v.street} came apart. Windows went for half a block. Nobody was inside, which was the message, and everyone on ${v.street} understood it.`, people: [], houses: [], weight: 4, public: true });
+      finish(op, 'done');
+      break;
+    }
+    case 'recruit': {
+      finish(op, 'done');
+      break;
+    }
+    case 'generosity': {
+      const hood = v?.hood ?? leader.hood;
+      const spend = Math.min(Math.max(0, o.cash), 2500);
+      o.cash -= spend;
+      moveSentiment(w, hood, o.id, spend / 120, 0);
+      w.hoodState[hood].heat *= 0.8;
+      if (rng.chance(0.3)) chron(w, { kind: 'generosity', text: `${cap(o.name)} paid for a new roof on the church in ${w.hoods[hood].name}, and turkeys went up the stairs of every building on ${rng.pick(w.hoods[hood] ? [w.hoods[hood].name] : ['the block'])} at Christmas. The priest said a Mass for the donors, who were not named.`, people: [], houses: [], weight: 2, public: true });
+      finish(op, 'done');
+      break;
+    }
+    case 'front': {
+      if (!v) break;
+      const cost = 2500 * v.tier;
+      if (o.clean >= cost && v.owner === o.id) { o.clean -= cost; v.front = true; text = `${o.name} bought ${v.name} outright. The books are clean, which is what it is for.`; }
+      finish(op, 'done');
+      break;
+    }
+    case 'absorb': {
+      finish(op, 'done');
+      break;
+    }
+  }
+  if (mine && text && op.kind !== 'hit') raise(c, 'op_result', { title: `${cap(OP_LABEL[op.kind])}`, text });
+  else if (mine && text) raise(c, 'op_result', { title: 'The contract', text });
+}
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
+const deadLine = (n: number) => n === 0 ? 'Nobody had died yet, which was the point of sitting down.' : `${NUM[n] ?? n} ${n === 1 ? 'man was' : 'men were'} dead by then.`;
+
+// ---------------------------------------------------------------- killings between outfits
+
+/** Called after any killing: the organisations keep their own score. */
+export function afterKilling(c: Ctx, actor: Person, target: Person, believed: Person | undefined) {
+  const { w } = c;
+  addHeat(w, target.hood, target.standing > 40 ? 22 : 12);
+  const by = (believed ?? actor).outfitId;
+  if (target.outfitId === null || by === null || by === undefined || by === target.outfitId) return;
+  const victim = w.outfits[target.outfitId], killer = w.outfits[by];
+  if (!victim || !killer) return;
+  (victim.grudges ??= {})[killer.id] = (victim.grudges[killer.id] ?? 0) + (target.traits.includes('made') ? 45 : 25) + (target.rank === 'boss' ? 60 : 0);
+  moveSentiment(w, target.hood, killer.id, -2, 6);
+  // the Commission's one rule: a made man is not touched without the table's say
+  const cm = w.commission;
+  if (cm && target.traits.includes('made') && cm.seats.includes(victim.id) && !cm.sanctioned.includes(target.id) && !atWar(w, victim.id, killer.id)) {
+    cm.grievances.push({ killer: killer.id, victim: victim.id, day: w.day, man: target.id });
+  }
+}
+
+// ---------------------------------------------------------------- wars
+
+export function atWar(w: World, a: number, b: number): War | undefined {
+  return w.wars.find((x) => !x.ended && ((x.a === a && x.b === b) || (x.a === b && x.b === a)));
+}
+export const warsOf = (w: World, o: number) => w.wars.filter((x) => !x.ended && (x.a === o || x.b === o));
+/** A peace made at a table holds for a few years, mostly. */
+export const inTruce = (w: World, a: number, b: number) => w.wars.some((x) => x.ended && x.truce !== undefined && x.truce > w.day && ((x.a === a && x.b === b) || (x.a === b && x.b === a)));
+
+export function declareWar(c: Ctx, a: Outfit, b: Outfit, cause: string): War | undefined {
+  const { w } = c;
+  if (a === b || a.dissolved || b.dissolved || atWar(w, a.id, b.id)) return undefined;
+  const war: War = { id: nid(w), a: a.id, b: b.id, started: w.day, cause, losses: { a: 0, b: 0 }, leaders: { a: 0, b: 0 } };
+  w.wars.push(war);
+  w.metrics.wars++;
+  const ba = P(w, a.boss), bb = P(w, b.boss);
+  chron(w, {
+    kind: 'war', head: `${cap(a.name)} and ${b.name} at war`,
+    text: `${cap(a.name)} and ${b.name} are at war over ${cause}. ${ba && bb ? `${nm(ba)} and ${nm(bb)} have not been in the same room since.` : ''} On the street the men have stopped sitting with their backs to doors.`,
+    people: [ba?.id, bb?.id].filter((x): x is number => x !== undefined), houses: [ba?.houseId, bb?.houseId].filter((x): x is number => x !== undefined), weight: 4, public: true,
+  });
+  const pl = w.people[w.player.charId];
+  if (pl && isAlive(pl) && (pl.outfitId === a.id || pl.outfitId === b.id)) raise(c, 'war', { war: war.id });
+  return war;
+}
+
+function recordLoss(w: World, warId: number, dead: Person) {
+  const war = w.wars.find((x) => x.id === warId);
+  if (!war) return;
+  if (dead.outfitId === war.a) { war.losses.a++; if (dead.rank === 'capo' || dead.rank === 'underboss' || dead.rank === 'boss') war.leaders.a++; }
+  else if (dead.outfitId === war.b) { war.losses.b++; if (dead.rank === 'capo' || dead.rank === 'underboss' || dead.rank === 'boss') war.leaders.b++; }
+  w.metrics.warKillings++;
+}
+
+/** Monthly: each side at war sends men out, digs in, or looks for a table to sit at. */
+export function warsMonthly(c: Ctx) {
+  const { w, rng } = c;
+  for (const war of w.wars) {
+    if (war.ended) continue;
+    const a = w.outfits[war.a], b = w.outfits[war.b];
+    if (!a || !b || a.dissolved || b.dissolved) { war.ended = w.day; war.terms = 'one side was gone'; w.metrics.warsEnded++; continue; }
+    const months = (w.day - war.started) / 30;
+    for (const [me, them, side] of [[a, b, 'a'], [b, a, 'b']] as const) {
+      const boss = P(w, me.boss);
+      if (!boss || !isAlive(boss)) continue;
+      if (boss.id === w.player.charId && !delegated(w, 'war')) continue;   // the player runs their own war, unless the underboss does
+      const lost = war.losses[side], dealt = war.losses[side === 'a' ? 'b' : 'a'];
+      // dig in when losing
+      if (!(me.mattresses && me.mattresses > w.day) && lost >= dealt + 2 && (has(boss, 'cautious') || rng.chance(0.3))) {
+        me.mattresses = w.day + rng.int(60, 150);
+        if (rng.chance(0.5)) chron(w, { kind: 'war', text: `${cap(me.name)} has gone to the mattresses. The men are sleeping in apartments over ${rng.pick(['a laundry', 'a funeral parlour', 'a shoe store'])} on ${rng.pick(['the avenue', 'a side street', 'the river road'])}, eating out of pots, and not going home.`, people: [boss.id], houses: [boss.houseId], weight: 2, public: true });
+      }
+      const aggression = 0.32 + (has(boss, 'hotblooded') ? 0.15 : 0) + (has(boss, 'ruthless') ? 0.1 : 0) - (has(boss, 'cautious') ? 0.12 : 0) - (me.mattresses && me.mattresses > w.day ? 0.12 : 0);
+      if (me.cash > 0 && rng.chance(aggression)) {
+        const targets = members(w, them).filter((p) => p.rank !== 'associate' || rng.chance(0.3));
+        if (!targets.length) continue;
+        const allowBoss = months > 6 && (has(boss, 'ruthless') || lost > dealt + 2);
+        const t = rng.weighted(targets.filter((p) => p.rank !== 'boss' || allowBoss), (p) => 1 + p.standing / 20 + (p.rank === 'capo' ? 2 : 0));
+        const shooters = members(w, me).filter((p) => (p.rank === 'soldier' || p.rank === 'associate') && !(p.prisonUntil && p.prisonUntil > w.day) && p.id !== w.player.charId);
+        const leader = shooters.length ? shooters.sort((x, y) => skill(y, 'nerve') - skill(x, 'nerve') + (rng.next() - 0.5) * 6)[0] : undefined;
+        if (t && leader && !w.ops.some((op) => !op.done && op.war === war.id && op.outfit === me.id && op.target === t.id)) {
+          const op = startOp(c, me, 'hit', leader, { target: t.id, war: war.id });
+          if (op) op.progress = 25;
+        }
+      }
+      // in a long war, the venues change hands too
+      if (rng.chance(0.12)) {
+        const contested = venuesOf(w, them).filter((v) => me.turf.includes(v.hood));
+        const v = contested.length ? rng.pick(contested) : undefined;
+        const leader = members(w, me).find((p) => p.rank === 'capo' && p.id !== w.player.charId);
+        if (v && leader) startOp(c, me, 'takeover', leader, { venue: v.id, war: war.id });
+      }
+    }
+    // the way out
+    const total = war.losses.a + war.losses.b;
+    const heat = Math.max(...[...new Set([...a.turf, ...b.turf])].map((h) => w.hoodState[h]?.heat ?? 0), 0);
+    const commission = w.commission && w.commission.seats.includes(a.id) && w.commission.seats.includes(b.id) ? 0.05 : 0;
+    const chance = Math.min(0.45, 0.015 + months * 0.004 + total * 0.025 + (heat > 60 ? 0.05 : 0) + commission + (a.cash < 0 || b.cash < 0 ? 0.08 : 0));
+    const playerBoss = [a, b].some((o) => o.boss === w.player.charId) && !w.player.auto;
+    if (months >= 2 && rng.chance(chance)) {
+      if (playerBoss) raise(c, 'sitdown', { war: war.id });
+      else sitDown(c, war);
+    }
+  }
+}
+
+/** The sit-down: a neutral table, a consigliere for each side, and terms. */
+export function sitDown(c: Ctx, war: War, forced?: string): string {
+  const { w, rng } = c;
+  const a = w.outfits[war.a], b = w.outfits[war.b];
+  if (war.ended) return '';
+  const score = (o: Outfit, side: 'a' | 'b') => outfitStrength(w, o) - war.losses[side] * 3 - war.leaders[side] * 4 + (o.cash > 0 ? 2 : -3);
+  const sa = score(a, 'a'), sb = score(b, 'b');
+  const [winner, loser] = sa >= sb ? [a, b] : [b, a];
+  const wb = P(w, winner.boss), lb = P(w, loser.boss);
+  const terms: string[] = [];
+  // ceded venues
+  const contested = venuesOf(w, loser).filter((v) => winner.turf.includes(v.hood));
+  const cede = rng.shuffle(contested.length ? contested : venuesOf(w, loser)).slice(0, rng.int(1, 3));
+  for (const v of cede) claimVenue(c, v, winner);
+  if (cede.length) terms.push(`${cede.map((v) => v.name).join(', ')} ${cede.length === 1 ? 'goes' : 'go'} to ${winner.name}`);
+  // reparations
+  const rep = Math.round(Math.max(0, loser.cash) * 0.25);
+  if (rep > 500) { loser.cash -= rep; winner.cash += rep; terms.push(`$${rep.toLocaleString()} changes hands`); }
+  // a man handed over, sometimes
+  const culprits = members(w, loser).filter((p) => p.kills > 0 && p.rank !== 'boss' && p.id !== w.player.charId);
+  if (culprits.length && rng.chance(0.25) && lb && isAlive(lb)) {
+    const man = culprits.sort((x, y) => y.kills - x.kills)[0];
+    terms.push(`${nm(man)} is given up`);
+    murder(c, lb, man, { reason: 'the peace', sanctioned: true });
+  }
+  // or a marriage that makes it hard to start again
+  else if (wb && lb && rng.chance(0.3)) {
+    const groom = members(w, winner).map((p) => p).find((p) => p.sex === 'm' && !isAlive(P(w, p.spouse)) && age(w, p) >= 20 && age(w, p) <= 35);
+    const brideHouse = lb.houseId;
+    let bride: Person | undefined;
+    for (const id of lb.children) { const k = w.people[id]; if (isAlive(k) && k.sex === 'f' && !isAlive(P(w, k.spouse)) && age(w, k) >= 17 && age(w, k) <= 30) { bride = k; break; } }
+    if (groom && bride) { wedding(c, groom, bride); terms.push(`${nm(groom)} marries ${lb.first}'s daughter ${bride.first}`); void brideHouse; }
+  }
+  war.ended = w.day; war.winner = winner.id; war.terms = terms.join('; ') || 'nothing anybody would write down';
+  war.truce = w.day + rng.int(3, 7) * 365;
+  w.metrics.warsEnded++;
+  (a.grudges ??= {})[b.id] = (a.grudges[b.id] ?? 0) * 0.3;
+  (b.grudges ??= {})[a.id] = (b.grudges[a.id] ?? 0) * 0.3;
+  a.mattresses = undefined; b.mattresses = undefined;
+  if (wb && lb) {
+    remember(w, lb.id, wb.id, { kind: 'humiliation', act: 'lost_war', w: 20 });
+    remember(w, wb.id, lb.id, { kind: 'esteem', act: 'sat_down', w: 6 });
+  }
+  const where = rng.pick(['a restaurant in Gull Strand with the shutters down', 'the back room of a funeral parlour on neutral ground', 'a farmhouse upstate that belongs to nobody', 'a hotel suite on Gaslight Row, booked under a dentist\'s name']);
+  chron(w, {
+    kind: 'sitdown', head: `Peace between ${a.name} and ${b.name}`,
+    text: `${forced ? forced + ' ' : ''}They sat down at ${where}. ${deadLine(war.losses.a + war.losses.b)} The terms: ${war.terms}. ${wb && lb ? `${nm(wb)} and ${nm(lb)} embraced at the door for the photographers who were not there.` : ''}`,
+    people: [wb?.id, lb?.id].filter((x): x is number => x !== undefined), houses: [wb?.houseId, lb?.houseId].filter((x): x is number => x !== undefined), weight: 4, public: true,
+  });
+  return war.terms;
+}
+
+/** An AI outfit decides whether a grudge has become a war. */
+export function considerWar(c: Ctx, o: Outfit) {
+  const { w, rng } = c;
+  const boss = P(w, o.boss);
+  if (!boss || !isAlive(boss) || boss.id === w.player.charId) return;
+  if (warsOf(w, o.id).length >= 2) return;
+  const g = o.grudges ?? {};
+  let worst: Outfit | undefined, wv = 0;
+  for (const k in g) { if (g[k] > wv) { wv = g[k]; worst = w.outfits[Number(k)]; } }
+  if (!worst || worst.dissolved || atWar(w, o.id, worst.id)) return;
+  const truce = inTruce(w, o.id, worst.id);
+  if (truce && !(wv >= 160 && (has(boss, 'hotblooded') || has(boss, 'vengeful')) && rng.chance(0.25))) return;
+  const threshold = 60 + (has(boss, 'cautious') ? 30 : 0) - (has(boss, 'hotblooded') ? 18 : 0) - (has(boss, 'vengeful') ? 10 : 0);
+  const ratio = outfitStrength(w, o) / Math.max(1, outfitStrength(w, worst));
+  if (wv >= threshold && ratio >= 0.7 && rng.chance(0.5)) declareWar(c, o, worst, warCause(w, o, worst));
+}
+
+function warCause(w: World, o: Outfit, other: Outfit): string {
+  const shared = o.turf.filter((t) => other.turf.includes(t));
+  if (shared.length) return `${w.hoods[shared[0]].name}`;
+  const ob = P(w, other.boss), mb = P(w, o.boss);
+  if (ob && mb) return `what ${nm(ob)} did, and what ${nm(mb)} will not forget`;
+  return 'an old account';
+}
+
+export function releaseAll(w: World, o: Outfit) { for (const v of venuesOf(w, o)) releaseVenue(w, v); }
+export const opsOf = (w: World, o: number) => w.ops.filter((x) => !x.done && x.outfit === o);
+export const describeOp = (w: World, op: Operation) => {
+  const v = op.venue !== undefined ? w.venues.find((x) => x.id === op.venue) : undefined;
+  const t = P(w, op.target);
+  return `${cap(OP_LABEL[op.kind])}${v ? ` at ${v.name}` : ''}${t ? ` against ${nm(t)}` : ''}, led by ${nm(w.people[op.leader])}`;
+};

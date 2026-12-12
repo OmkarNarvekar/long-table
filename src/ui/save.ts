@@ -63,14 +63,38 @@ export async function deleteSave(slot: string): Promise<void> {
   } catch { /* nothing to do */ }
 }
 
+// When the game runs as a published page, files go out through the host's download capability; the namespace
+// resolves late (or never), so it is asked for once at start-up and used if it has arrived by the time of a click.
+interface HostDownloads { save(r: { filename: string; data: string | Blob }): Promise<{ status: string }> }
+let hostDownloads: HostDownloads | null | undefined;
+try {
+  const host = (globalThis as { claude?: { use?: (n: string) => Promise<unknown> } }).claude;
+  if (host && typeof host.use === 'function') {
+    Promise.resolve(host.use('downloads')).then((d) => { hostDownloads = (d as HostDownloads | null) ?? null; }, () => { hostDownloads = null; });
+  } else hostDownloads = null;
+} catch { hostDownloads = null; }
+
+export type ExportResult = 'download' | 'copied' | 'declined' | 'failed';
+
 /** Download a save as a file; where downloads are blocked, copy it instead. */
-export async function exportWorld(world: World, name: string): Promise<'download' | 'copied' | 'failed'> {
+export async function exportWorld(world: World, name: string): Promise<ExportResult> {
   const text = JSON.stringify(world);
+  const filename = `${name.replace(/[^a-z0-9-]+/gi, '-').toLowerCase()}.longtable.json`;
+  if (hostDownloads) {
+    try {
+      await hostDownloads.save({ filename, data: new Blob([text], { type: 'application/json' }) });
+      return 'download';
+    } catch (e) {
+      const code = (e as { code?: string })?.code;
+      if (code === 'declined' || code === 'rate_limited') return 'declined';
+      // any other refusal: fall through to the ordinary routes
+    }
+  }
   try {
     const blob = new Blob([text], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url; a.download = `${name.replace(/[^a-z0-9-]+/gi, '-').toLowerCase()}.longtable.json`;
+    a.href = url; a.download = filename;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
     return 'download';

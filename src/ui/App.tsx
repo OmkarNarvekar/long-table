@@ -7,6 +7,8 @@ import { HouseScreen } from './screens/House';
 import { BoardScreen } from './screens/Board';
 import { ChronicleScreen, Clip } from './screens/Chronicle';
 import { CityScreen } from './screens/City';
+import { FamilyScreen } from './screens/Family';
+import { LedgerScreen } from './screens/Ledger';
 import { BackRoomScreen } from './screens/BackRoom';
 import { DecisionCard } from './screens/Decision';
 import { StartScreen } from './screens/Start';
@@ -17,7 +19,9 @@ const NAV: { key: Screen; label: string; kbd: string }[] = [
   { key: 'house', label: 'The House', kbd: 'H' },
   { key: 'dossier', label: 'The Dossier', kbd: 'D' },
   { key: 'board', label: 'The Board', kbd: 'B' },
+  { key: 'family', label: 'The Family', kbd: 'F' },
   { key: 'city', label: 'The City', kbd: 'C' },
+  { key: 'ledger', label: 'The Ledger', kbd: 'L' },
   { key: 'chronicle', label: 'The Chronicle', kbd: 'N' },
   { key: 'backroom', label: 'The Back Room', kbd: 'R' },
 ];
@@ -79,7 +83,7 @@ export function App() {
     const w = await sim.query<World>({ q: 'save' });
     if (!w) return;
     const r = await exportWorld(w, `${sim.latest?.houseName ?? 'house'}-${sim.latest?.day ?? 0}`);
-    showToast(r === 'download' ? 'Save exported.' : r === 'copied' ? 'Save copied to the clipboard.' : 'Export was blocked by the browser.');
+    showToast(r === 'download' ? 'Save exported.' : r === 'copied' ? 'Save copied to the clipboard.' : r === 'declined' ? 'Export cancelled.' : 'Export was blocked by the browser.');
   };
 
   // keyboard: space pauses, 1–5 sets speed, letters open screens
@@ -132,6 +136,8 @@ export function App() {
             {screen === 'dossier' && <DossierScreen id={person} />}
             {screen === 'board' && <BoardScreen />}
             {screen === 'city' && <CityScreen />}
+            {screen === 'family' && <FamilyScreen />}
+            {screen === 'ledger' && <LedgerScreen />}
             {screen === 'chronicle' && <ChronicleScreen />}
             {screen === 'backroom' && <BackRoomScreen />}
           </main>

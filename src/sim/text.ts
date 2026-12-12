@@ -220,9 +220,39 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     raised: `${doer} raised ${vref}.`,
     kinslayer: `${doer} spilled ${his(subj)} own family's blood in ${yr}.`,
     cheat: `${doer} is remembered for something that never quite happened, in ${yr}.`,
+    // layer 2: the table, the street, the wars
+    ruled_for: `${doer} ruled for ${vref} at the Sunday table in ${yr}.`,
+    ruled_against: `${doer} ruled against ${vref} at the Sunday table, in front of everyone, in ${yr}.`,
+    took_venue: `${doer} took a racket away from ${vref} in ${yr}.`,
+    granted_sanction: `${doer} gave ${vref} permission to settle an account, in ${yr}.`,
+    denied_sanction: `${doer} refused ${vref} permission to settle an account, in ${yr}.`,
+    blessed_marriage: `${doer} blessed ${you ? 'your' : his(holder)} marriage in ${yr}.`,
+    forbade_marriage: `${doer} forbade ${you ? 'your' : his(holder)} marriage in ${yr}.`,
+    paid_widow: `${doer} looked after ${you ? 'your' : his(holder)} family when ${victim ? victim.first : 'the man of the house'} was gone, from ${yr}.`,
+    abandoned_widow: `${doer} let ${you ? 'your' : his(holder)} family go hungry after a death in the life, in ${yr}.`,
+    kept_waiting: `${doer} kept ${vref} waiting for the oath, again, in ${yr}.`,
+    refused_loan: `${doer} refused ${vref} a loan, and laughed, in ${yr}.`,
+    went_over_head: `${doer} went over ${you ? 'your' : his(holder)} head to the boss in ${yr}.`,
+    listened: `${doer} listened to what ${you ? 'you' : he(holder)} and the others wanted, in ${yr}.`,
+    made_demands: `${doer} made demands of ${vref} at ${you ? 'your' : his(holder)} own table in ${yr}.`,
+    crushed_faction: `${doer} broke ${you ? 'your' : his(holder)} friends in front of everyone in ${yr}.`,
+    refused_demands: `${doer} turned ${vref} away in ${yr}.`,
+    walked_out: `${doer} walked out of the family and took men with ${his(subj)} in ${yr}.`,
+    heard_contract: `${You(you, holder)} heard ${nm(subj)} had been given a contract on ${you ? 'you' : him(holder)}, in ${yr}.`,
+    lost_war: `${doer} beat ${vref}'s family in a war, and the terms were ${his(subj)} terms, in ${yr}.`,
+    voted_against: `${doer} voted against ${vref} at the Commission in ${yr}.`,
+    kicked_up: `${doer} kicked up more than ${he(subj)} had to, in ${yr}.`,
+    raised_kickup: `${doer} raised the kick-up in ${yr}.`,
+    lowered_kickup: `${doer} lowered the kick-up in ${yr}.`,
+    allowed_narcotics: `${doer} let the family into narcotics in ${yr}.`,
+    forbade_narcotics: `${doer} kept the family out of narcotics in ${yr}.`,
+    trusted_with: `${doer} trusted ${vref} with a contract in ${yr}.`,
+    warned_boss: `${doer} warned ${vref} about a faction in ${yr}.`,
   };
   return (tbl[m.act] ?? `${doer} ${m.act.replace(/_/g, ' ')} in ${yr}.`) + heard;
 }
+
+const You = (you: boolean, h: Person) => (you ? 'You' : He(h));
 
 export function feelingWord(v: number, key: 'affection' | 'respect' | 'fear' | 'trust'): string {
   const scale: Record<string, [number, string][]> = {

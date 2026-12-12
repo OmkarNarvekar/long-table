@@ -13,6 +13,8 @@ import {
   beatingText, Cap, failedHitText, FAVOURS_LARGE, FAVOURS_SMALL, favourText, first, He, him, his, murderText, nm, numberWord, slapText, venue, yearOfDay,
 } from './text';
 import { raise } from './events';
+import { afterKilling } from './ops';
+import { addHeat } from './street';
 
 export function makeDeed(c: Ctx, act: string, actor: Person, target: Person, severity: number, place: string, witnesses: Person[], pub: boolean): Deed {
   const { w } = c;
@@ -128,6 +130,7 @@ export function murder(c: Ctx, actor: Person, target: Person, o: MurderOpts = {}
   repFromDeed(w, believed ?? actor, deed, 2);
   standingGain(actor, 6);
   if (believed && believed.houseId !== target.houseId) feedFeud(c, target.houseId, believed.houseId, `the killing of ${nm(target)} in ${yearOfDay(w.day)}`, true);
+  afterKilling(c, actor, target, believed);
   chron(w, {
     kind: 'murder', head: rng.pick([`${target.first} ${target.last} killed`, `Death in ${w.hoods[target.hood]?.name ?? 'the city'}`, `A shooting on a quiet morning`]),
     text: murderText(w, rng, target, believed, place, pub, actor), people: [target.id, actor.id, ...(believed ? [believed.id] : [])],
@@ -165,6 +168,7 @@ export function beating(c: Ctx, actor: Person, target: Person, place?: string) {
   const witnesses = pickWitnesses(c, target.hood, [actor.id, target.id], rng.int(0, 3));
   const deed = makeDeed(c, 'beating', actor, target, 3, pl, witnesses, true);
   w.metrics.beatings++;
+  addHeat(w, target.hood, 4);
   target.health -= rng.int(10, 35);
   learn(c, deed, target, actor.id);
   remember(w, target.id, actor.id, { kind: 'wound', act: 'beat', w: 30 + (has(target, 'proud') ? 10 : 0), place: pl, witnesses: witnesses.length, deed: deed.id });
@@ -196,7 +200,9 @@ export function slap(c: Ctx, actor: Person, target: Person, place?: string) {
   for (const k of closeKin(w, target)) if (isAlive(k)) learn(c, deed, k, actor.id);
   // the room thinks a little less of the man who took it
   target.standing = Math.max(0, target.standing - 2);
-  chron(w, { kind: 'slap', text: slapText(rng, actor, target, pl, n), people: [target.id, actor.id], houses: [target.houseId, actor.houseId], weight: 2, public: true });
+  const notable = (p: Person) => p.standing >= 35 || p.rank === 'boss' || p.rank === 'underboss' || p.rank === 'capo' || p.houseId === w.player.houseId || w.houses[p.houseId]?.head === p.id;
+  if (notable(actor) || notable(target)) chron(w, { kind: 'slap', text: slapText(rng, actor, target, pl, n), people: [target.id, actor.id], houses: [target.houseId, actor.houseId], weight: 2, public: true });
+  else if (rng.chance(0.2)) chron(w, { kind: 'slap', text: slapText(rng, actor, target, pl, n), people: [target.id, actor.id], houses: [target.houseId, actor.houseId], weight: 1, public: false });
   if (target.id === w.player.charId) raise(c, 'insulted', { by: actor.id, place: pl, n });
 }
 
@@ -234,10 +240,10 @@ export function doFavour(c: Ctx, giver: Person, receiver: Person, size: FavourSi
   const text = what ?? (size === 'small' ? rng.pick(FAVOURS_SMALL) : rng.pick(FAVOURS_LARGE));
   grantFavour(c, giver, receiver, size, text);
   giver.wealth -= size === 'small' ? 50 : size === 'large' ? 400 : 1000;
-  standingGain(giver, size === 'small' ? 1 : 3);
+  if (size !== 'small' || rng.chance(0.2)) standingGain(giver, size === 'small' ? 1 : 2);
   // small favours are the weather of the city; only some of them make the record
   const notable = (p: Person) => p.rank !== 'none' || w.houses[p.houseId]?.head === p.id || p.houseId === w.player.houseId;
-  if (giver.houseId !== receiver.houseId && (notable(giver) || notable(receiver)) && rng.chance(size === 'small' ? 0.2 : 0.6)) chron(w, { kind: 'favour', text: favourText(rng, giver, receiver, text), people: [giver.id, receiver.id], houses: [giver.houseId, receiver.houseId], weight: size === 'small' ? 1 : 2, public: false });
+  if (giver.houseId !== receiver.houseId && (size === 'small' ? notable(giver) && notable(receiver) : notable(giver) || notable(receiver)) && rng.chance(size === 'small' ? 0.04 : 0.25)) chron(w, { kind: 'favour', text: favourText(rng, giver, receiver, text), people: [giver.id, receiver.id], houses: [giver.houseId, receiver.houseId], weight: size === 'small' ? 1 : 2, public: false });
 }
 
 export function gift(c: Ctx, giver: Person, receiver: Person, amount: number) {

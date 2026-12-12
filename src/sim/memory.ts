@@ -17,24 +17,22 @@ function fadeMult(p: Person): number {
 /** Monthly: every memory held by a living, fully simulated person loses a little weight. */
 export function fadeMemories(w: World, months = 1) {
   const idx = ensureIndex(w);
-  for (const k in w.rels) {
-    const r = w.rels[k];
-    if (!idx.alive.has(r.a)) continue;
-    if (!r.mems.length) continue;
-    const holder = w.people[r.a];
-    const mult = fadeMult(holder);
-    let changed = false;
-    for (let i = r.mems.length - 1; i >= 0; i--) {
-      const m = r.mems[i];
-      let rate = FADE[m.kind] * mult;
-      if (m.kind === 'humiliation' && m.witnesses > 0) rate *= 0.5;
-      if (m.inherited) rate *= 1.4; // a story heard fades faster than a wound felt, unless it is told again
-      if (m.w0 >= 60) rate *= 0.6;   // the worst things fade slowest
-      m.w *= Math.pow(1 - rate, months);
-      changed = true;
-      if (m.w < 1.5) r.mems.splice(i, 1);
+  for (const [a, byB] of idx.rm) {
+    if (!idx.alive.has(a)) continue;
+    const mult = fadeMult(w.people[a]);
+    for (const r of byB.values()) {
+      if (!r.mems.length) continue;
+      for (let i = r.mems.length - 1; i >= 0; i--) {
+        const m = r.mems[i];
+        let rate = FADE[m.kind] * mult;
+        if (m.kind === 'humiliation' && m.witnesses > 0) rate *= 0.5;
+        if (m.inherited) rate *= 1.4; // a story heard fades faster than a wound felt, unless it is told again
+        if (m.w0 >= 60) rate *= 0.6;   // the worst things fade slowest
+        m.w *= months === 1 ? 1 - rate : Math.pow(1 - rate, months);
+        if (m.w < 1.5) r.mems.splice(i, 1);
+      }
+      recompute(r);
     }
-    if (changed) recompute(r);
   }
 }
 

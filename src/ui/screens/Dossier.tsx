@@ -179,7 +179,7 @@ function Actions({ d }: { d: Dossier }) {
         if (!list.length) return null;
         return (
           <div key={g}>
-            <div className="tab-label"><span>{label}</span>{g === 'kind' && <span>evenings left this month: {sim.latest?.player?.ap ?? 0}</span>}</div>
+            <div className="tab-label"><span>{label}</span>{g === 'kind' && <span>evenings left this month: {sim.latest?.player?.ap ?? 0}{d.freeEvening ? ` · one more with ${d.ref.first} (${d.freeEvening.replace(/\.$/, '').toLowerCase()})` : ''}</span>}</div>
             <div className="actions">
               {list.map((a) => (
                 <button key={a.key} className={`act ${a.group}`} disabled={!a.enabled} onClick={() => run(a)} title={a.reason}>

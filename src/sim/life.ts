@@ -2,7 +2,7 @@
 import { YEAR, yearOf } from './calendar';
 import { LAST } from './data/names';
 import type { Heritage, House, Person, World } from './types';
-import {
+import { bumpGen,
   age, chron, closeKin, ensureIndex, getRel, has, hatred, houseMembers, isAlive, nid, P, rel, remember, skill, type Ctx,
 } from './world';
 import { inheritGrievances, performTelling } from './memory';
@@ -225,6 +225,7 @@ export function comingOfAge(c: Ctx, p: Person) {
     if (p.upbringing === 'college') { p.skills.acumen += 3; if (!p.traits.includes('collegeman')) p.traits.push('collegeman'); }
     if (p.sex === 'm' && crimeHouse && p.upbringing !== 'college' && p.upbringing !== 'seminary' && rng.chance(0.8)) {
       p.outfitId = father!.outfitId; p.rank = 'associate'; p.role = rng.pick(['runner', 'enforcer', 'runner']); p.standing = 5;
+      bumpGen(w);
     } else if (p.upbringing === 'college') p.role = rng.pick(['lawyer', 'clerk', 'teacher', 'student']);
     else if (p.upbringing === 'seminary') p.role = 'priest';
     else if (house.civilian && father) p.role = rng.chance(0.5) ? father.role : rng.pick(['clerk', 'dockworker', 'shopkeeper', 'patrolman']);

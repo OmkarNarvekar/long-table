@@ -3,7 +3,9 @@ import { dayOf, yearOf, YEAR } from './calendar';
 import { FIRST, LAST } from './data/names';
 import { HOODS, VENUES } from './data/places';
 import { CODES, INHERITED, TEMPERAMENT, TRAITS, VICES } from './data/traits';
-import type { AmbitionKind, FearKind, Heritage, House, Outfit, Person, Rank, Sex, Skills, World } from './types';
+import type { AmbitionKind, FearKind, Heritage, House, Outfit, OutfitKind, Person, Rank, Sex, Skills, World } from './types';
+import { claimVenue, refreshTurf, seedHoldings, seedStreet } from './street';
+import { assignCrews, outfitName } from './family';
 import { chron, ensureIndex, newMetrics, nid, P, rel, remember, type Ctx } from './world';
 
 export interface PersonOpts {
@@ -154,14 +156,16 @@ function makeFamily(c: Ctx, house: House, headAge: number, tier: 'full' | 'light
   return out;
 }
 
-interface OutfitPlan { heritage: Heritage; hoods: string[]; houses: number }
+interface OutfitPlan { heritage: Heritage; hoods: string[]; houses: number; kind: OutfitKind }
 
 const OUTFIT_PLANS: OutfitPlan[] = [
-  { heritage: 'italian', hoods: ['Mulberry Wards', 'Red Hook Basin', 'Bensonhollow'], houses: 4 },
-  { heritage: 'italian', hoods: ['East Harlan', 'Belmont Arthur', 'Corona Flats'], houses: 3 },
-  { heritage: 'irish', hoods: ['The Rookery', 'Navy Yard', 'Mott Haven'], houses: 3 },
-  { heritage: 'jewish', hoods: ['Hester Flats', 'Calder Park', 'Grand Concourse'], houses: 3 },
-  { heritage: 'black', hoods: ['Sugar Hill'], houses: 2 },
+  { heritage: 'italian', hoods: ['Mulberry Wards', 'Red Hook Basin', 'Bensonhollow'], houses: 4, kind: 'family' },
+  { heritage: 'italian', hoods: ['East Harlan', 'Belmont Arthur', 'Corona Flats'], houses: 3, kind: 'family' },
+  { heritage: 'italian', hoods: ['Gull Strand', 'Shellbank Bay', 'Todt Hill'], houses: 2, kind: 'family' },
+  { heritage: 'irish', hoods: ['The Rookery', 'Navy Yard', 'Furnace Ward', 'Mott Haven'], houses: 3, kind: 'crew' },
+  { heritage: 'jewish', hoods: ['Hester Flats', 'Calder Park', 'Grand Concourse', 'Gaslight Row'], houses: 3, kind: 'syndicate' },
+  { heritage: 'black', hoods: ['Sugar Hill', 'Bethel Heights'], houses: 2, kind: 'syndicate' },
+  { heritage: 'chinese', hoods: ['Lantern Square'], houses: 1, kind: 'gang' },
 ];
 
 const CIVILIAN_PLANS: { heritage: Heritage; hood: string; role: string }[] = [
@@ -178,9 +182,10 @@ export interface NewGameOpts { seed: number; houseName?: string; firstName?: str
 
 export function newWorld(opts: NewGameOpts): World {
   const w: World = {
-    version: 1, seed: opts.seed, rng: seedRng(opts.seed), day: 0, nextId: 1, people: {}, houses: {}, outfits: {},
-    hoods: HOODS.map((h, i) => ({ id: i, name: h.name, borough: h.borough, heritage: h.heritage, wealth: h.wealth })),
+    version: 2, seed: opts.seed, rng: seedRng(opts.seed), day: 0, nextId: 1, people: {}, houses: {}, outfits: {},
+    hoods: HOODS.map((h, i) => ({ id: i, name: h.name, borough: h.borough, heritage: h.heritage, wealth: h.wealth, x: h.x, y: h.y, pop: h.pop, docks: !!h.docks, night: !!h.night })),
     rels: {}, favours: [], feuds: [], deeds: [], schemes: [], chronicle: [], pending: [], metrics: newMetrics(),
+    venues: [], hoodState: [], wars: [], factions: [], ops: [], ledger: [], history: [],
     player: { houseId: 0, charId: 0, fog: true, started: 0, tellingKept: true, cheatsUsed: false, hideCheats: false },
   };
   const c: Ctx = { w, rng: new Rng(w.rng) };
@@ -193,7 +198,10 @@ export function newWorld(opts: NewGameOpts): World {
   const crimeRole = (p: Person) => p.rank === 'boss' ? 'boss' : rng.pick(['earner', 'enforcer', 'bookmaker', 'runner', 'fixer']);
   for (const plan of OUTFIT_PLANS) {
     const turf = plan.hoods.map(hoodIdx);
-    const o: Outfit = { id: nid(w), name: '', heritage: plan.heritage, turf, founded: dayOf(rng.int(1895, 1915)) };
+    const o: Outfit = {
+      id: nid(w), name: '', heritage: plan.heritage, turf, founded: dayOf(rng.int(1895, 1915)), kind: plan.kind,
+      cash: rng.int(3000, 9000), clean: rng.int(500, 3000), kickup: plan.kind === 'family' ? 0.35 : plan.kind === 'syndicate' ? 0.3 : 0.25, narcotics: false,
+    };
     w.outfits[o.id] = o;
     const members: Person[] = [];
     for (let i = 0; i < plan.houses; i++) {
@@ -205,13 +213,13 @@ export function newWorld(opts: NewGameOpts): World {
     }
     const boss = members.find((p) => p.rank === 'boss')!;
     o.boss = boss.id;
-    o.name = `the ${boss.last} outfit`;
+    o.name = outfitName(o, boss, turf[0]);
     // a consigliere from among the capos, if there are any
     const capos = members.filter((p) => p.rank === 'capo');
     if (capos.length > 1) capos[capos.length - 1].rank = 'consigliere';
     for (const p of members) {
       p.standing = { boss: 90, underboss: 70, consigliere: 60, capo: 50, soldier: 25, associate: 10, none: 0 }[p.rank] + rng.int(0, 10);
-      if (p.rank !== 'none' && p.rank !== 'associate' && p.sex === 'm') p.traits.push('made');
+      if (p.rank !== 'none' && p.rank !== 'associate' && p.sex === 'm' && plan.kind === 'family') p.traits.push('made');
     }
   }
 
@@ -239,7 +247,7 @@ export function newWorld(opts: NewGameOpts): World {
   const uncle = makePerson(c, { sex: 'm', age: 52, heritage: 'italian', houseId: ph.id, last: ph.name, hood: ph.seat, tier: 'full', role: 'baker' });
   void sib1; void sib2;
   w.player = { houseId: ph.id, charId: hero.id, fog: true, started: 0, tellingKept: true, cheatsUsed: false, hideCheats: false };
-  w.player.ap = 2 + Math.floor((hero.skills.presence + hero.skills.cunning) / 14);
+  w.player.ap = 3 + Math.floor((hero.skills.presence + hero.skills.cunning) / 12);
   hero.wealth = 140 + rng.int(0, 60);
 
   // ---- the city at large (light tier): families of every borough
@@ -274,6 +282,17 @@ export function newWorld(opts: NewGameOpts): World {
 
   // ---- history before 1920: old wounds between houses, so the Telling has something to tell
   seedOldGrievances(c, ph.id, uncle.id);
+  // ---- the street: venues in every neighbourhood, and the founding outfits' holdings
+  seedStreet(c);
+  seedHoldings(c);
+  // the player's own corner: a numbers drop the hero runs, and a place on the waterfront his father runs
+  const gp = rng.shuffle(w.venues.filter((v) => v.hood === ph.seat && v.owner === undefined));
+  const drop = gp.find((v) => v.kind === 'candy_store' || v.kind === 'bakery' || v.kind === 'storefront') ?? gp[0];
+  if (drop) { claimVenue(c, drop, firstOutfit, true); drop.racket = 'numbers'; drop.manager = hero.id; }
+  const wharf = gp.find((v) => v !== drop && (v.kind === 'pier' || v.kind === 'warehouse' || v.kind === 'bar'));
+  if (wharf) { claimVenue(c, wharf, firstOutfit, true); wharf.manager = father.id; }
+  refreshTurf(w, firstOutfit);
+  for (const o of Object.values(w.outfits)) assignCrews(c, o);
   openingPages(c, ph.id, hero.id);
 
   w.player.started = w.day;

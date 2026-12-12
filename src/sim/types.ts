@@ -105,6 +105,8 @@ export interface Person {
   why: Reasoning[];         // the last few decisions and their reasons
   cheat?: { immortal?: boolean; unflippable?: boolean; healthy?: boolean };
   prisonUntil?: number;     // (layer 3 fills this in; layer 1 uses it for short stretches)
+  capo?: number;            // whose crew they work in (layer 2)
+  faction?: number;         // the faction inside their outfit they have joined (layer 2)
 }
 
 export interface House {
@@ -120,14 +122,126 @@ export interface House {
   motto?: string;
 }
 
+export type OutfitKind = 'family' | 'crew' | 'syndicate' | 'gang';
+export type OrgGoal = 'expand' | 'consolidate' | 'avenge' | 'quiet' | 'legit' | 'survive' | 'succession';
+export type StandingOrder = 'expand' | 'quiet' | 'no_narcotics' | 'hunt' | 'earn';
+
 export interface Outfit {
   id: number;
   name: string;
   heritage: Heritage;
   boss?: number;
-  turf: number[];           // neighbourhoods
+  turf: number[];           // neighbourhoods where it holds at least a foothold (derived from venues)
   founded: number;
   dissolved?: number;
+  // layer 2
+  kind: OutfitKind;
+  cash: number;             // dirty money in the stash
+  clean: number;            // laundered money
+  kickup: number;           // the share of crew earnings that goes up to the boss, 0.1 to 0.6
+  goal?: { kind: OrgGoal; since: number; target?: number };
+  parent?: number;          // the outfit it split from
+  narcotics: boolean;       // does the boss allow it
+  mattresses?: number;      // day until which the men sleep in safe houses
+  orders?: Record<number, { order: StandingOrder; target?: number }>; // per capo
+  lastTable?: number;       // last Sunday table
+  income?: number[];        // the last twelve months of gross income
+  grudges?: Record<number, number>; // other outfit id -> accumulated grievance between the organisations
+}
+
+export type RacketKind = 'bootlegging' | 'numbers' | 'loansharking' | 'protection' | 'gambling' | 'hijacking' | 'docks' | 'blackmarket'
+  | 'construction' | 'carting' | 'narcotics' | 'labour' | 'fraud' | 'realestate';
+export type VenueKind = 'social_club' | 'bar' | 'candy_store' | 'bakery' | 'pier' | 'warehouse' | 'garage' | 'restaurant' | 'nightclub'
+  | 'laundromat' | 'union_hall' | 'yard' | 'storefront' | 'track';
+
+export interface Venue {
+  id: number;
+  hood: number;
+  kind: VenueKind;
+  name: string;
+  street: string;
+  owner?: number;           // the outfit that holds it
+  manager?: number;         // the person who runs it
+  racket?: RacketKind;
+  tier: number;             // 1 to 3
+  front: boolean;           // a working business that can wash money
+  stash: number;            // dirty cash kept on the premises
+  since: number;
+  heat: number;             // 0 to 100
+  closedUntil?: number;     // padlocked after a raid
+  earned?: number;          // last month's take
+}
+
+export interface HoodState { heat: number; sent: Record<number, { respect: number; fear: number }> }
+
+/** What the player has handed to their own people to run. Each part runs as the AI would run it,
+ *  in the player's name, and the chronicle says who decided. */
+export interface Delegation {
+  table?: boolean;       // the Sunday table: petitions and men to make (the consigliere sits in)
+  street?: boolean;      // expansion, rackets, fronts and kick-ups (the underboss runs the business)
+  war?: boolean;         // wars, mattresses and sit-downs (the underboss runs the war)
+  commission?: boolean;  // votes at the Commission (the consigliere votes)
+  factions?: boolean;    // demands from factions inside the family
+  notices?: boolean;     // small news and results arrive in the chronicle without stopping the clock
+}
+
+export interface War {
+  id: number;
+  a: number; b: number;     // outfits; a declared
+  started: number;
+  cause: string;
+  losses: { a: number; b: number };
+  leaders: { a: number; b: number };
+  ended?: number;
+  terms?: string;
+  winner?: number;
+  truce?: number;           // day until which the peace holds
+}
+
+export type FactionKind = 'young' | 'old_guard' | 'narcotics' | 'claimant' | 'legit';
+export interface Faction {
+  id: number;
+  outfit: number;
+  kind: FactionKind;
+  leader: number;
+  members: number[];
+  since: number;
+  demand?: string;
+  demanded?: number;        // day the demand was made
+  ultimatum?: number;       // day the ultimatum was given
+  ended?: number;
+  outcome?: string;
+}
+
+export type OpKind = 'takeover' | 'shakedown' | 'hit' | 'hijack' | 'bombing' | 'recruit' | 'absorb' | 'generosity' | 'front';
+export interface Operation {
+  id: number;
+  kind: OpKind;
+  outfit: number;
+  leader: number;
+  team: number[];
+  venue?: number;
+  target?: number;          // person, or outfit for absorb
+  progress: number;
+  started: number;
+  leaked?: boolean;
+  done?: boolean;
+  result?: string;
+  war?: number;
+  player?: boolean;         // ordered or led by the player
+}
+
+export interface CommissionVote { day: number; motion: string; ayes: number[]; nays: number[]; passed: boolean; about?: number }
+export interface Commission {
+  seats: number[];          // outfit ids
+  chair?: number;           // outfit id
+  booksOpen: boolean;
+  narcotics: 'banned' | 'tolerated';
+  formed: number;
+  votes: CommissionVote[];
+  sanctioned: number[];     // people the table has agreed may be killed
+  grievances: { killer: number; victim: number; day: number; man: number }[]; // made men killed without the table's say
+  lastMeeting?: number;
 }
 
 export type FavourSize = 'small' | 'large' | 'life';
@@ -138,7 +252,7 @@ export interface Favour {
   size: FavourSize;
   what: string;             // "kept his son out of the Halloran lockup"
   day: number;
-  status: 'open' | 'paid' | 'refused' | 'forgiven';
+  status: 'open' | 'paid' | 'refused' | 'forgiven' | 'lapsed';
   closed?: number;
 }
 
@@ -183,7 +297,7 @@ export interface Scheme {
   done?: boolean;
 }
 
-export interface Hood { id: number; name: string; borough: string; heritage: Heritage[]; wealth: number }
+export interface Hood { id: number; name: string; borough: string; heritage: Heritage[]; wealth: number; x: number; y: number; pop: number; docks: boolean; night: boolean }
 
 export interface ChronicleEntry {
   id: number;
@@ -214,10 +328,15 @@ export interface Metrics {
   favoursRefused: number; feudsStarted: number; feudsEnded: number; nemesesFormed: number; nemesesInherited: number;
   rivalsFormed: number; marriages: number; births: number; deaths: number; tellings: number; schemesExposed: number;
   wrongBeliefs: number; vendettasFulfilled: number; successions: number; inheritedActs: number;
+  // layer 2
+  outfitsFounded: number; outfitsDissolved: number; splits: number; absorbed: number; wars: number; warsEnded: number;
+  warKillings: number; takeovers: number; venueChanges: number; crackdowns: number; commissionVotes: number;
+  factionsFormed: number; ultimatums: number; coups: number; defections: number; laundered: number; recruits: number;
+  petitions: number; madeMen: number; opsLaunched: number; opsFailed: number; pivots: number;
 }
 
 export interface World {
-  version: 1;
+  version: 1 | 2;
   seed: number;
   rng: RngState;
   day: number;
@@ -232,9 +351,19 @@ export interface World {
   deeds: Deed[];
   schemes: Scheme[];
   chronicle: ChronicleEntry[];
-  player: { houseId: number; charId: number; fog: boolean; started: number; tellingKept: boolean; cheatsUsed: boolean; hideCheats: boolean; auto?: boolean; ironman?: boolean; ap?: number };
+  player: { houseId: number; charId: number; fog: boolean; started: number; tellingKept: boolean; cheatsUsed: boolean; hideCheats: boolean; auto?: boolean; ironman?: boolean; ap?: number; freeUsed?: Record<number, 1>; delegate?: Delegation };
   pending: Decision[];
   metrics: Metrics;
+  // layer 2
+  venues: Venue[];
+  hoodState: HoodState[];
+  wars: War[];
+  factions: Faction[];
+  ops: Operation[];
+  commission?: Commission;
+  venueCap?: number;
+  ledger?: { day: number; line: string; amount: number }[]; // the player's own money, line by line
+  history?: { year: number; shares: Record<number, number>; alive: number }[]; // yearly turf shares, for checks and the replay
   /** indexes rebuilt on load; not serialised */
   idx?: WorldIndex;
 }
@@ -244,4 +373,5 @@ export interface WorldIndex {
   rm: Map<number, Map<number, Rel>>;  // a -> b -> rel, for fast lookups
   alive: Set<number>;
   full: Set<number>;
+  gen: number;                        // bumped whenever someone joins or leaves an outfit, for caches
 }
