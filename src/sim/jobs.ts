@@ -1,0 +1,797 @@
+// The work. Jobs come down from the capo, in as tips from people who owe you, or out of your own head. Who leads,
+// who comes along, where it happens and how you go about it decide the odds, the take and the story afterwards.
+import { YEAR, yearOf } from './calendar';
+import { BEATS, GOODS, JOB, JOBS, PAPERS, ROLE_LABEL, WRONG_GOODS, type BeatOpt, type JobApproach, type JobDef, type Role } from './data/jobs';
+import type { Job, Outfit, Person, SkillKey, Venue, World } from './types';
+import { age, chron, closeKin, ensureIndex, feel, has, isAlive, isInside, loyalty, nid, P, remember, siblings, skill, type Ctx } from './world';
+import { members } from './outfits';
+import { nm, first, he, him, his, He, numberWord } from './text';
+
+const me = (w: World) => w.people[w.player.charId];
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+// ---------------------------------------------------------------- who a man is, for the work
+
+const ROLE_TRAITS: Record<Role, Record<string, number>> = {
+  wheelman: { orphan: 2, excop: 2, robust: 1, veteran: 1 },
+  muscle: { robust: 3, hotblooded: 2, raisedinside: 2, hardened: 2, scarred: 1, cruel: 1 },
+  gun: { veteran: 4, cruel: 2, hardened: 2, raisedinside: 1 },
+  talker: { handsome: 3, collegeman: 1, humble: -1, plain: -2 },
+  mechanic: { patient: 3, sharp: 2, didtime: 2, orphan: 1 },
+  books: { collegeman: 4, sharp: 2, greedy: 1, slow: -3 },
+  inside: { connected: 4, excop: 3, offtheboat: 1, didtime: 1 },
+  fixer: { connected: 2, collegeman: 2, crooked: 2, oldschool: 1 },
+  eyes: { plain: 3, paranoid: 2, patient: 1, drinker: -2 },
+};
+const ROLE_SKILLS: Record<Role, Partial<Record<SkillKey, number>>> = {
+  wheelman: { nerve: 0.5, cunning: 0.5 }, muscle: { nerve: 1 }, gun: { nerve: 0.8, discretion: 0.2 }, talker: { presence: 0.8, cunning: 0.2 },
+  mechanic: { cunning: 1 }, books: { acumen: 1 }, inside: { presence: 0.5, cunning: 0.5 }, fixer: { presence: 0.5, acumen: 0.5 }, eyes: { discretion: 0.7, cunning: 0.3 },
+};
+const ALL_ROLES = Object.keys(ROLE_TRAITS) as Role[];
+
+export function roleScore(p: Person, r: Role): number {
+  let s = 0;
+  for (const [k, wt] of Object.entries(ROLE_SKILLS[r])) s += skill(p, k as SkillKey) * (wt ?? 0);
+  for (const t of p.traits) s += ROLE_TRAITS[r][t] ?? 0;
+  if (r === 'gun') s += Math.min(4, p.kills);
+  return s;
+}
+/** The one or two things a man is known for. */
+export function specialities(p: Person, n = 2): Role[] {
+  return ALL_ROLES.map((r) => [r, roleScore(p, r)] as const).filter(([, s]) => s >= 11).sort((a, b) => b[1] - a[1]).slice(0, n).map(([r]) => r);
+}
+
+export type Archetype = 'tough' | 'brain' | 'suit' | 'charmer' | 'ghost';
+/** How a man goes about things, which colours how the story is told. */
+export function archetype(p: Person): Archetype {
+  if (has(p, 'collegeman')) return 'suit';
+  const s = { tough: skill(p, 'nerve') + (has(p, 'hotblooded') || has(p, 'raisedinside') || has(p, 'hardened') ? 3 : 0), brain: skill(p, 'cunning') + (has(p, 'sharp') ? 2 : 0),
+    suit: skill(p, 'acumen'), charmer: skill(p, 'presence') + (has(p, 'handsome') ? 2 : 0), ghost: skill(p, 'discretion') + (has(p, 'plain') ? 2 : 0) };
+  return (Object.entries(s).sort((a, b) => b[1] - a[1])[0][0]) as Archetype;
+}
+export const ARCHETYPE_WORD: Record<Archetype, string> = { tough: 'a hard man', brain: 'a schemer', suit: 'a man with a head for paper', charmer: 'a talker', ghost: 'a quiet one' };
+
+const CAT_PREF: Record<Archetype, Partial<Record<JobDef['cat'], number>>> = {
+  tough: { heist: 1.6, theft: 1.4, muscle: 1.7, smuggling: 1.2, paper: 0.4, fix: 0.7 },
+  brain: { heist: 1.3, theft: 1.3, fix: 1.6, paper: 1.2, hustle: 1.1 },
+  suit: { paper: 2.2, fix: 1.5, politics: 1.5, hustle: 1.2, muscle: 0.5, heist: 0.6, theft: 0.6 },
+  charmer: { hustle: 1.7, fix: 1.4, politics: 1.3, paper: 1.1, muscle: 0.8 },
+  ghost: { smuggling: 1.6, theft: 1.3, family: 1.4, heist: 1.1 },
+};
+
+/** How well the job suits the man leading it: his traits and his own skills. Roughly -0.15 to +0.3. */
+export function leaderFit(p: Person, def: JobDef): number {
+  let f = 0;
+  for (const t of p.traits) f += def.fits[t] ?? 0;
+  for (const [k, wt] of Object.entries(def.lead)) f += (skill(p, k as SkillKey) - 10) * 0.012 * (wt ?? 0);
+  return f;
+}
+
+// ---------------------------------------------------------------- where
+
+function hoodVenues(w: World, hood: number): Venue[] { return w.venues.filter((v) => v.hood === hood && !(v.closedUntil && v.closedUntil > w.day)); }
+
+/** Can it happen in this neighbourhood, and how good a place is it for it? 0 means no. */
+export function placeFit(w: World, def: JobDef, hood: number, o?: Outfit): number {
+  const h = w.hoods[hood];
+  if (!h) return 0;
+  const pl = def.place;
+  const yr = yearOf(w.day);
+  if (pl.docks && !h.docks) return 0;
+  if (pl.night && !h.night && !hoodVenues(w, hood).some((v) => v.kind === 'nightclub')) return 0;
+  if (pl.wealthMin && h.wealth < pl.wealthMin) return 0;
+  if (pl.wealthMax && h.wealth > pl.wealthMax) return 0;
+  if (pl.hoods && !pl.hoods.includes(h.name)) return 0;
+  if (pl.heritage && !pl.heritage.some((x) => h.heritage.includes(x as never))) return 0;
+  if (pl.months && !pl.months.includes(Math.floor(((w.day % YEAR) / YEAR) * 12))) return 0;
+  if (pl.electionYear && !(w.elections ?? []).some((e) => e.winner === -1)) return 0;
+  if (pl.racket && !(o && w.venues.some((v) => v.owner === o.id && v.racket === pl.racket))) return 0;
+  if (pl.seat === 'union' && !(o && (w.seats ?? []).some((s) => s.kind === 'union' && s.payroll?.[o.id]))) return 0;
+  if (pl.venues && !hoodVenues(w, hood).some((v) => pl.venues!.includes(v.kind))) return 0;
+  let f = 1;
+  if (def.cat === 'heist' || def.cat === 'theft') f *= 0.7 + h.wealth * 0.15;
+  if (h.name === 'Airfield' && yr < 1939) return 0;
+  return f;
+}
+
+// ---------------------------------------------------------------- what can be done
+
+export function liveDef(w: World, def: JobDef, o?: Outfit): boolean {
+  const yr = yearOf(w.day);
+  if (yr < def.from || yr > def.to) return false;
+  if (def.narcotics && !(o && o.narcotics)) return false;
+  return true;
+}
+
+const RANKS = ['none', 'associate', 'soldier', 'capo', 'consigliere', 'underboss', 'boss'];
+const rankAt = (p: Person, r: 'soldier' | 'capo') => RANKS.indexOf(p.rank) >= RANKS.indexOf(r);
+
+function approachOk(w: World, job: Job, a: JobApproach, pl: Person): string | undefined {
+  if (a.from && yearOf(w.day) < a.from) return 'Not in these years.';
+  if (a.need === 'tip' && job.source !== 'tip' && job.source !== 'crew') return 'Needs somebody on the inside: a tip from someone who owes you.';
+  if (a.need === 'debt' && !(w.favours.some((f) => f.status === 'open' && f.creditorHouse === pl.houseId))) return 'Needs someone who owes you.';
+  if (a.cost && pl.wealth < a.cost) return `Costs $${a.cost.toLocaleString()} up front.`;
+  return undefined;
+}
+
+// ---------------------------------------------------------------- the board
+
+export function boardOf(w: World): Job[] {
+  const pl = me(w);
+  return (w.jobs ?? []).filter((j) => !j.started && !j.done && j.leader === pl?.id && j.expires > w.day);
+}
+export function runningJobs(w: World, pid?: number): Job[] { return (w.jobs ?? []).filter((j) => j.started && !j.done && (pid === undefined || j.leader === pid || j.crew.includes(pid))); }
+
+function pickVictim(c: Ctx, hood: number, kind: JobDef['victim']): Person | undefined {
+  const { w, rng } = c;
+  const idx = ensureIndex(w);
+  const pool: Person[] = [];
+  for (const id of idx.alive) {
+    const p = w.people[id];
+    if (p.hood !== hood || p.outfitId !== null || p.rank !== 'none' || p.id === w.player.charId) continue;
+    const a = age(w, p);
+    if (kind === 'boxer' ? (p.sex !== 'm' || a < 19 || a > 32) : (a < 22 || a > 64)) continue;
+    pool.push(p);
+    if (pool.length > 60) break;
+  }
+  const v = pool.length ? rng.pick(pool) : undefined;
+  if (v && v.tier !== 'full') { v.tier = 'full'; idx.full.add(v.id); }
+  return v;
+}
+
+function makeJob(c: Ctx, def: JobDef, leader: Person, hood: number, source: Job['source'], giver?: number): Job {
+  const { w, rng } = c;
+  const o = leader.outfitId !== null ? w.outfits[leader.outfitId] : undefined;
+  const vs = def.place.venues ? hoodVenues(w, hood).filter((v) => def.place.venues!.includes(v.kind)) : hoodVenues(w, hood);
+  let venue: Venue | undefined = vs.length ? rng.pick(vs) : undefined;
+  if (def.victim === 'rival') {
+    const rivals = w.venues.filter((v) => v.owner !== undefined && v.owner !== o?.id && (o ? o.turf.includes(v.hood) || v.hood === hood : true));
+    venue = rivals.length ? rng.pick(rivals) : venue;
+  }
+  if (def.victim === 'shop') {
+    const shops = vs.filter((v) => v.owner === undefined || v.owner === o?.id);
+    venue = shops.length ? rng.pick(shops) : venue;
+  }
+  const victim = def.victim === 'civilian' || def.victim === 'boxer' ? pickVictim(c, venue?.hood ?? hood, def.victim) : undefined;
+  const job: Job = {
+    id: nid(w), def: def.key, leader: leader.id, crew: [], outfit: o?.id ?? null, hood: venue?.hood ?? hood, venue: venue?.id, target: victim?.id,
+    source, giver, offered: w.day, expires: w.day + rng.int(40, 75), player: leader.id === w.player.charId,
+  };
+  (w.jobs ??= []).push(job);
+  return job;
+}
+
+/** The jobs a man like this would be offered, or think of, around here. */
+function weightedDefs(w: World, p: Person, hoods: number[], o?: Outfit): { def: JobDef; hood: number; wt: number }[] {
+  const arch = archetype(p);
+  const out: { def: JobDef; hood: number; wt: number }[] = [];
+  for (const def of JOBS) {
+    if (!liveDef(w, def, o)) continue;
+    if (def.rank && !rankAt(p, def.rank)) continue;
+    if (def.key === 'driver' && !(o && P(w, o.boss) && o.boss !== p.id && (p.rank === 'associate' || p.rank === 'soldier'))) continue;
+    if ((def.key === 'body' || def.key === 'windows') && !o) continue;
+    let best = 0, bh = hoods[0];
+    for (const h of hoods) { const f = placeFit(w, def, h, o); if (f > best) { best = f; bh = h; } }
+    if (best <= 0) continue;
+    const wt = best * Math.max(0.15, 1 + leaderFit(p, def) * 4) * (CAT_PREF[arch][def.cat] ?? 1);
+    out.push({ def, hood: bh, wt });
+  }
+  return out;
+}
+
+function playerHoods(w: World, p: Person): number[] {
+  const o = p.outfitId !== null ? w.outfits[p.outfitId] : undefined;
+  const set = new Set<number>([p.hood]);
+  if (o) for (const h of o.turf.slice(0, 6)) set.add(h);
+  return [...set];
+}
+
+/** Monthly: new work comes onto the player's board. */
+export function offerJobsMonthly(c: Ctx) {
+  const { w, rng } = c;
+  if (w.player.auto) return;
+  const p = me(w);
+  if (!p || !isAlive(p) || isInside(w, p) || age(w, p) < 16) return;
+  w.jobs = (w.jobs ?? []).filter((j) => (!j.done && (j.started || j.expires > w.day)) || (j.done && w.day - (j.due ?? j.offered) < 2 * YEAR));
+  // offers from the capo that were left to rot are noticed
+  for (const j of w.jobs) if (!j.started && !j.done && j.expires <= w.day + 30 && j.expires > w.day - 1 && j.source === 'capo' && j.leader === p.id && j.giver !== undefined && rng.chance(0.02)) remember(w, j.giver, p.id, { kind: 'slight', act: 'let_job_go', w: 4 });
+  const board = boardOf(w);
+  if (board.length >= 5) return;
+  const o = p.outfitId !== null ? w.outfits[p.outfitId] : undefined;
+  const pool = weightedDefs(w, p, playerHoods(w, p), o).filter((x) => !board.some((j) => j.def === x.def.key));
+  if (!pool.length) return;
+  const capo = P(w, p.capo) ?? (o && o.boss !== p.id ? P(w, o.boss) : undefined);
+  const want = board.length < 2 ? 2 : 1;
+  for (let i = 0; i < want; i++) {
+    const roll = rng.next();
+    const tipster = tipsterFor(w, p);
+    let source: Job['source'] = 'own', giver: number | undefined;
+    if (capo && isAlive(capo) && roll < 0.5) { source = 'capo'; giver = capo.id; }
+    else if (tipster && roll < 0.75) { source = 'tip'; giver = tipster.id; }
+    else {
+      const mate = Object.entries(w.player.set ?? {}).filter(([id, n]) => n >= 2 && isAlive(P(w, Number(id)))).map(([id]) => w.people[Number(id)]);
+      if (mate.length && roll < 0.9) { source = 'crew'; giver = rng.pick(mate).id; }
+    }
+    const pick = rng.weighted(pool, (x) => x.wt * (source === 'capo' && (x.def.cat === 'family' || x.def.cat === 'muscle') ? 1.5 : 1) * (source === 'tip' && x.def.approaches.some((a) => a.need === 'tip') ? 2 : 1));
+    if (!pick) break;
+    makeJob(c, pick.def, p, pick.hood, source, giver);
+    pool.splice(pool.indexOf(pick), 1);
+  }
+}
+
+/** Somebody who owes the player's house and lives close enough to hear things. */
+function tipsterFor(w: World, p: Person): Person | undefined {
+  const owed = w.favours.filter((f) => f.status === 'open' && f.creditorHouse === p.houseId);
+  for (const f of owed) { const d = P(w, f.debtor); if (isAlive(d) && d.outfitId === null && d.id !== p.id) return d; }
+  return undefined;
+}
+
+/** Work the player can think up for himself, around here, today. */
+export function ownIdeas(w: World): { def: JobDef; hood: number; fit: number }[] {
+  const p = me(w);
+  if (!p || !isAlive(p)) return [];
+  const o = p.outfitId !== null ? w.outfits[p.outfitId] : undefined;
+  const pool = weightedDefs(w, p, playerHoods(w, p), o).filter((x) => x.def.cat !== 'family' && x.def.key !== 'union_vote' && x.def.key !== 'ballots');
+  return pool.sort((a, b) => b.wt - a.wt).slice(0, 8).map((x) => ({ def: x.def, hood: x.hood, fit: x.wt }));
+}
+
+export function startOwnIdea(c: Ctx, key: string, hood: number): Job | undefined {
+  const p = me(c.w);
+  const def = JOB[key];
+  if (!p || !def) return undefined;
+  const ok = ownIdeas(c.w).find((x) => x.def.key === key);
+  if (!ok) return undefined;
+  return makeJob(c, def, p, hood ?? ok.hood, 'own');
+}
+
+/** From a dossier: a man you trust brings you a piece of work, or you bring one to him. */
+export function jobWith(c: Ctx, other: Person): Job | undefined {
+  const { w, rng } = c;
+  const p = me(w);
+  if (!p) return undefined;
+  const o = p.outfitId !== null ? w.outfits[p.outfitId] : undefined;
+  const pool = weightedDefs(w, p, playerHoods(w, p), o).filter((x) => x.def.crew[1] >= 1 && x.def.cat !== 'family');
+  const pick = rng.weighted(pool, (x) => x.wt * (1 + Math.max(0, roleBest(other, x.def)) * 0.3));
+  if (!pick) return undefined;
+  return makeJob(c, pick.def, p, pick.hood, 'crew', other.id);
+}
+function roleBest(p: Person, def: JobDef): number { const sp = specialities(p); return def.roles.filter((r) => sp.includes(r)).length; }
+
+// ---------------------------------------------------------------- the crew
+
+export interface CrewCand { id: number; roles: Role[]; will: number; word: 'yes' | 'maybe' | 'no'; why: string; rel: string; jobs: number }
+
+function relWord(w: World, pl: Person, x: Person): string {
+  if (siblings(w, pl).some((s) => s.id === x.id)) return x.sex === 'm' ? 'your brother' : 'your sister';
+  if (pl.children.includes(x.id)) return x.sex === 'm' ? 'your son' : 'your daughter';
+  if (closeKin(w, pl).some((k) => k.id === x.id)) return 'family';
+  if (x.cutout && x.cutout.by === pl.id && !x.cutout.done) return 'one of your deniables';
+  if (x.capo === pl.id) return 'your man';
+  if (pl.capo !== undefined && x.capo === pl.capo) return 'same crew';
+  if (x.outfitId !== null && x.outfitId === pl.outfitId) return x.rank === 'associate' ? 'an associate' : x.rank === 'soldier' ? 'a soldier' : x.rank;
+  return 'a friend';
+}
+
+export function willCome(w: World, pl: Person, x: Person, def: JobDef, cut: Job['cut'] = 'even'): { will: number; why: string } {
+  const f = feel(w, x.id, pl.id);
+  let s = loyalty(w, x.id, pl.id) * 0.8 + f.respect * 0.25;
+  const why: string[] = [];
+  const jobs = w.player.set?.[x.id] ?? 0;
+  if (jobs) { s += Math.min(5, jobs) * 6; why.push(`${numberWord(jobs)} ${jobs === 1 ? 'job' : 'jobs'} together`); }
+  const kin = closeKin(w, pl).some((k) => k.id === x.id);
+  if (kin) { s += 25; why.push('blood'); }
+  if (x.cutout && x.cutout.by === pl.id && !x.cutout.done) { s += 40; why.push('owes you'); }
+  else if (w.favours.some((fv) => fv.status === 'open' && fv.creditorHouse === pl.houseId && fv.debtorHouse === x.houseId)) { s += 15; why.push('his family owes yours'); }
+  const greed = has(x, 'greedy') ? 1.6 : has(x, 'generous') ? 0.5 : 1;
+  if (cut === 'big') { s += 12 * greed; why.push('a big end'); }
+  if (cut === 'small') { s -= 12 * greed; why.push('a small end'); }
+  const nerveGap = skill(x, 'nerve') - 8 - def.danger * 25;
+  s += nerveGap;
+  if (nerveGap < -4) why.push('scared of it');
+  if (RANKS.indexOf(x.rank) > RANKS.indexOf(pl.rank) && !kin) { s -= 12; why.push('outranks you'); }
+  if (f.affection < -20) why.push('does not like you');
+  if (x.outfitId === null && !x.cutout && !kin) { s -= 15; }
+  return { will: Math.round(s), why: why.slice(0, 3).join(', ') };
+}
+
+export function crewCandidates(w: World, job: Job, cut: Job['cut'] = 'even'): CrewCand[] {
+  const pl = me(w);
+  const def = JOB[job.def];
+  if (!pl || !def) return [];
+  const o = pl.outfitId !== null ? w.outfits[pl.outfitId] : undefined;
+  const busy = new Set<number>();
+  for (const j of runningJobs(w)) { busy.add(j.leader); for (const id of j.crew) busy.add(id); }
+  const pool = new Map<number, Person>();
+  const okP = (x: Person | undefined): x is Person => !!x && isAlive(x) && x.id !== pl.id && !isInside(w, x) && !busy.has(x.id) && age(w, x) >= 16 && age(w, x) <= 70;
+  if (o) {
+    const high = pl.rank === 'boss' || pl.rank === 'underboss' || pl.rank === 'consigliere';
+    for (const x of members(w, o)) {
+      if (!okP(x)) continue;
+      if (high ? x.rank === 'soldier' || x.rank === 'associate' || x.rank === 'capo' : x.capo === pl.id || (pl.capo !== undefined && x.capo === pl.capo) || (w.player.set?.[x.id] ?? 0) > 0 || x.id === pl.capo) pool.set(x.id, x);
+    }
+  }
+  for (const k of [...siblings(w, pl), ...pl.children.map((id) => w.people[id]), ...closeKin(w, pl)]) if (okP(k) && (k.outfitId === null || k.outfitId === pl.outfitId) && age(w, k) >= 17 && age(w, k) <= 55) pool.set(k.id, k);
+  for (const id of Object.keys(w.player.set ?? {})) { const x = P(w, Number(id)); if (okP(x) && (x.outfitId === null || x.outfitId === pl.outfitId)) pool.set(x.id, x); }
+  for (const id of w.deniables ?? []) { const x = P(w, id); if (okP(x) && x.cutout && x.cutout.by === pl.id && !x.cutout.done && !x.cutout.busy) pool.set(x.id, x); }
+  if (job.giver !== undefined) { const g = P(w, job.giver); if (okP(g) && g.id !== pl.capo && (g.outfitId === pl.outfitId || g.outfitId === null)) pool.set(g.id, g); }
+  const out: CrewCand[] = [];
+  for (const x of pool.values()) {
+    const { will, why } = willCome(w, pl, x, def, cut);
+    out.push({ id: x.id, roles: specialities(x), will, word: will >= 15 ? 'yes' : will >= 0 ? 'maybe' : 'no', why, rel: relWord(w, pl, x), jobs: w.player.set?.[x.id] ?? 0 });
+  }
+  const need = new Set(def.roles);
+  return out.sort((a, b) => (b.roles.some((r) => need.has(r)) ? 1 : 0) - (a.roles.some((r) => need.has(r)) ? 1 : 0) || b.will - a.will).slice(0, 16);
+}
+
+// ---------------------------------------------------------------- the odds
+
+export interface Odds { p: number; word: string; pay: [number, number]; heat: number; danger: string; notes: string[]; missing: Role[] }
+
+const inflation = (w: World) => 1 + Math.max(0, yearOf(w.day) - 1945) / 60;
+
+export function oddsOf(w: World, job: Job, approachKey?: string, crewIds?: number[], cut?: Job['cut']): Odds {
+  const def = JOB[job.def];
+  const leader = w.people[job.leader];
+  const a = def.approaches.find((x) => x.key === (approachKey ?? job.approach)) ?? def.approaches[0];
+  const crew = (crewIds ?? job.crew).map((id) => w.people[id]).filter(isAlive);
+  const notes: string[] = [];
+  let p = def.base + (a.odds ?? 0);
+  const lf = leaderFit(leader, def);
+  p += lf;
+  if (lf >= 0.08) notes.push(`suits ${leader.id === w.player.charId ? 'you' : first(leader)}`);
+  if (lf <= -0.04) notes.push(`not ${leader.id === w.player.charId ? 'your' : his(leader)} kind of work`);
+  p += (skill(leader, a.skill) - 10) * 0.015;
+  if (a.trait && has(leader, a.trait)) { p += 0.06; notes.push('made for it'); }
+  const need = [...new Set([...def.roles, ...(a.roles ?? [])])];
+  const have = new Set<Role>();
+  for (const x of [leader, ...crew]) for (const r of specialities(x, 3)) have.add(r);
+  const missing: Role[] = [];
+  for (const r of need) { if (have.has(r)) p += 0.05; else { p -= 0.05; missing.push(r); } }
+  if (missing.length) notes.push(`no ${missing.map((r) => ROLE_LABEL[r]).join(', no ')}`);
+  const short = def.crew[0] - crew.length;
+  if (short > 0) { p -= short * 0.12; notes.push(`${numberWord(short)} short`); }
+  const set = crew.reduce((n, x) => n + Math.min(4, w.player.set?.[x.id] ?? 0), 0) / Math.max(1, crew.length);
+  if (leader.id === w.player.charId && crew.length && set >= 1) { p += Math.min(0.08, set * 0.02); notes.push('a crew that knows each other'); }
+  if (job.source === 'tip' || job.source === 'crew') { p += 0.05; notes.push('inside information'); }
+  const heatH = w.hoodState[job.hood]?.heat ?? 0;
+  p -= heatH / 400;
+  if (heatH >= 40) notes.push('the precinct is watching this neighbourhood');
+  const cover = coverIn(w, job.outfit, job.hood);
+  p += cover * 0.08;
+  if (cover >= 0.4) notes.push('the precinct is ours');
+  if (crusaderIn(w, job.hood, job.outfit)) { p -= 0.08; notes.push('an honest captain'); }
+  p += job.mod ?? 0;
+  p = Math.max(0.06, Math.min(0.95, p));
+  const yr = yearOf(w.day);
+  const wealth = def.cat === 'heist' || def.cat === 'theft' ? 0.7 + (w.hoods[job.hood]?.wealth ?? 2) * 0.15 : 1;
+  const fence = def.goods ? 0.85 + skill(leader, 'acumen') / 60 : 1;
+  const m = (a.pay ?? 1) * wealth * fence * inflation(w);
+  const cutM = cut === 'big' ? 0.75 : cut === 'small' ? 1.15 : 1;
+  const heat = Math.max(0, def.heat + (a.heat ?? 0)) * (def.federal && yr >= def.federal ? 1.3 : 1);
+  return {
+    p, word: p >= 0.8 ? 'near certain' : p >= 0.62 ? 'good odds' : p >= 0.45 ? 'even odds' : p >= 0.3 ? 'long odds' : 'a long shot',
+    pay: [Math.round(def.pay[0] * m * cutM / 10) * 10, Math.round(def.pay[1] * m * cutM / 10) * 10], heat: Math.round(heat),
+    danger: def.danger >= 0.3 ? 'men could die' : def.danger >= 0.15 ? 'dangerous' : def.danger >= 0.07 ? 'some risk' : 'quiet', notes, missing,
+  };
+}
+
+function coverIn(w: World, oid: number | null, hood: number): number {
+  if (oid === null) return 0;
+  const seats = (w.seats ?? []).filter((s) => (s.kind === 'captain' && s.hoods.includes(hood)) || s.kind === 'commissioner' || s.kind === 'detectives');
+  let best = 0;
+  for (const s of seats) {
+    const pay = s.payroll?.[oid];
+    if (pay) best = Math.max(best, s.kind === 'captain' ? 1 : 0.6);
+  }
+  return best;
+}
+function crusaderIn(w: World, hood: number, oid: number | null): boolean {
+  return (w.seats ?? []).some((s) => s.kind === 'captain' && s.hoods.includes(hood) && s.crusade && (oid === null || s.crusade.against === oid));
+}
+
+// ---------------------------------------------------------------- planning
+
+export function planJob(c: Ctx, jobId: number, approach: string, crewIds: number[], cut: Job['cut']): string {
+  const { w, rng } = c;
+  const pl = me(w);
+  const job = (w.jobs ?? []).find((j) => j.id === jobId);
+  if (!pl || !job || job.started || job.done || job.leader !== pl.id) return 'That job is gone.';
+  const def = JOB[job.def];
+  const a = def.approaches.find((x) => x.key === approach) ?? def.approaches[0];
+  const why = approachOk(w, job, a, pl);
+  if (why) return why;
+  if (runningJobs(w, pl.id).some((j) => j.leader === pl.id) && !rankAt(pl, 'capo')) return 'You already have a job in hand. Finish it first.';
+  if ((w.player.ap ?? 0) <= 0) return 'No evenings left this month.';
+  w.player.ap = Math.max(0, (w.player.ap ?? 0) - 1);
+  const cands = new Map(crewCandidates(w, job, cut).map((x) => [x.id, x]));
+  const yes: Person[] = [], no: Person[] = [];
+  for (const id of crewIds.slice(0, def.crew[1])) {
+    const cand = cands.get(id);
+    const x = P(w, id);
+    if (!cand || !x) continue;
+    const agree = cand.word === 'yes' || (cand.word === 'maybe' && rng.chance(Math.min(0.85, (cand.will + 6) / 24)));
+    if (agree) yes.push(x);
+    else { no.push(x); remember(w, pl.id, x.id, { kind: 'slight', act: 'turned_down_job', w: 4 }); }
+  }
+  if (a.cost) { pl.wealth -= a.cost; (w.ledger ??= []).push({ day: w.day, line: `expenses on a job: ${a.label.toLowerCase()}`, amount: -a.cost }); }
+  job.approach = a.key;
+  job.crew = yes.map((x) => x.id);
+  job.cut = cut;
+  job.started = w.day;
+  job.due = w.day + (a.months ?? def.months ?? 0) * 30 + rng.int(8, 26);
+  for (const x of yes) if (x.cutout && x.cutout.by === pl.id) x.cutout.busy = job.id;
+  w.metrics.jobs++;
+  const said = yes.length ? `${yes.map((x) => first(x)).join(' and ')} ${yes.length === 1 ? 'is' : 'are'} in.` : 'You are doing it alone.';
+  const refused = no.length ? ` ${no.map((x) => first(x)).join(' and ')} said no${no.length === 1 ? `, and did not say why` : ''}.` : '';
+  return `${cap(def.label.toLowerCase())}: ${a.label.toLowerCase()}. ${said}${refused} It happens ${job.due - w.day < 20 ? 'within the fortnight' : 'within the month'}.`;
+}
+
+// ---------------------------------------------------------------- doing it
+
+/** Daily: jobs come due. The player's own often stop on a complication; everyone else's just happen. */
+export function jobsDaily(c: Ctx) {
+  const { w, rng } = c;
+  if (!w.jobs?.length) return;
+  for (const job of w.jobs) {
+    if (!job.started || job.done || job.due === undefined || job.due > w.day || job.beat === 'waiting') continue;
+    const leader = P(w, job.leader);
+    if (!isAlive(leader) || isInside(w, leader)) { job.done = true; job.result = 'called_off'; freeCrew(w, job); continue; }
+    const def = JOB[job.def];
+    if (job.player && !w.player.auto && !job.beat && rng.chance(0.72)) {
+      const beats = def.beats.filter((b) => beatFits(w, job, b));
+      if (beats.length) { job.beat = rng.pick(beats); raiseBeat(c, job); continue; }
+    }
+    finishJob(c, job);
+  }
+}
+
+function beatFits(w: World, job: Job, b: string): boolean {
+  if (b === 'split') return job.crew.length > 0;
+  if (b === 'getaway') return job.crew.length > 0;
+  if (b === 'fighter_balks') return job.target !== undefined;
+  if (b === 'hard_case' || b === 'sob_story') return job.target !== undefined;
+  if (b === 'fire' || b === 'rival_men') return job.venue !== undefined;
+  return !!BEATS[b];
+}
+
+// the event system is imported lazily to keep module evaluation order safe
+let raiseFn: ((c: Ctx, kind: string, ctx: Record<string, string | number>) => void) | undefined;
+export function bindRaise(fn: (c: Ctx, kind: string, ctx: Record<string, string | number>) => void) { raiseFn = fn; }
+function raiseBeat(c: Ctx, job: Job) { if (raiseFn) raiseFn(c, 'job_beat', { job: job.id }); else finishJob(c, job); }
+
+export function beatText(w: World, job: Job): { title: string; text: string; opts: (BeatOpt & { why?: string })[] } {
+  const b = BEATS[job.beat!];
+  const def = JOB[job.def];
+  const v = job.venue !== undefined ? w.venues.find((x) => x.id === job.venue) : undefined;
+  const crew1 = P(w, job.crew[0]);
+  const victim = P(w, job.target);
+  const rival = v?.owner !== undefined ? w.outfits[v.owner]?.name : 'another outfit';
+  const fill = (s: string) => s.replace(/\{street\}/g, v?.street ?? w.hoods[job.hood]?.name ?? 'the avenue').replace(/\{place\}/g, v?.name ?? 'the place')
+    .replace(/\{hood\}/g, w.hoods[job.hood]?.name ?? 'the neighbourhood').replace(/\{crew1\}/g, crew1 ? first(crew1) : 'One of the crew')
+    .replace(/\{victim\}/g, victim ? nm(victim) : 'He').replace(/\{goods\}/g, GOODS[job.id % GOODS.length]).replace(/\{wrong\}/g, WRONG_GOODS[job.id % WRONG_GOODS.length])
+    .replace(/\{paper\}/g, PAPERS[job.id % PAPERS.length]).replace(/\{rival\}/g, rival ?? 'another outfit');
+  const pl = w.people[job.leader];
+  const crew = job.crew.map((id) => w.people[id]).filter(isAlive);
+  const roles = new Set<Role>(); for (const x of [pl, ...crew]) for (const r of specialities(x, 3)) roles.add(r);
+  const opts = b.opts.map((o) => {
+    let why: string | undefined;
+    if (o.cost && pl.wealth < o.cost) why = `$${o.cost}`;
+    if (o.need === 'cover' && coverIn(w, job.outfit, job.hood) <= 0 && !(w.seats ?? []).some((s) => job.outfit !== null && s.payroll?.[job.outfit])) why = 'nobody to go to';
+    return { ...o, label: fill(o.label), hint: fill(o.hint) + (o.role && roles.has(o.role) ? ` You have ${ROLE_LABEL[o.role]}.` : o.role ? ` You have no ${ROLE_LABEL[o.role]}.` : ''), why };
+  });
+  return { title: b.title, text: `${cap(def.label.toLowerCase())}, ${w.hoods[job.hood]?.name ?? ''}.\n\n${fill(b.text)}`, opts };
+}
+
+/** The player chose. Apply it and then finish the job, unless the choice ended it. */
+export function resolveBeat(c: Ctx, jobId: number, key: string): string {
+  const { w, rng } = c;
+  const job = (w.jobs ?? []).find((j) => j.id === jobId);
+  if (!job || job.done) return '';
+  const b = BEATS[job.beat ?? ''];
+  const o = b?.opts.find((x) => x.key === key) ?? b?.opts[b.opts.length - 1];
+  const pl = w.people[job.leader];
+  if (!b || !o) { finishJob(c, job); return job.text ?? ''; }
+  if (o.cost) { pl.wealth -= o.cost; (w.ledger ??= []).push({ day: w.day, line: 'money spent on a job gone sideways', amount: -o.cost }); }
+  const crew = job.crew.map((id) => w.people[id]).filter(isAlive);
+  let chance = o.base ?? 1;
+  if (o.skill && (o.skill as string) !== 'patience') chance += (Math.max(skill(pl, o.skill), ...crew.map((x) => skill(x, o.skill!))) - 10) * 0.025;
+  if (o.role) chance += [pl, ...crew].some((x) => specialities(x, 3).includes(o.role!)) ? 0.2 : -0.1;
+  if (o.need === 'cover') chance += coverIn(w, job.outfit, job.hood) * 0.3;
+  const good = rng.chance(Math.max(0.05, Math.min(0.97, chance)));
+  const fx = good ? o.ok : (o.bad ?? o.ok);
+  const said = good ? o.okText : (o.badText ?? o.okText);
+  job.mod = (job.mod ?? 0) + (fx.mod ?? 0);
+  if (fx.pay !== undefined) job.payMod = (job.payMod ?? 1) * fx.pay;
+  job.heatMod = (job.heatMod ?? 0) + (fx.heat ?? 0);
+  const extra = applyFx(c, job, fx.fx);
+  if (fx.end) {
+    job.done = true; job.result = fx.end === 'off' ? 'called_off' : 'failed';
+    if (fx.end === 'fail') w.metrics.jobsFailed++;
+    freeCrew(w, job);
+    addJobHeat(c, job, Math.max(0, job.heatMod ?? 0));
+    const t = `${fill2(w, job, said)}${extra ? ' ' + extra : ''}`;
+    job.text = t;
+    chron(w, { kind: 'action', text: t, people: [pl.id, ...job.crew], houses: [pl.houseId], weight: 1, public: false });
+    return t;
+  }
+  if (fx.fx === 'delay') { job.due = w.day + rng.int(12, 20); job.beat = 'waiting'; job.beat = 'done'; return `${fill2(w, job, said)}${extra ? ' ' + extra : ''}`; }
+  const before = `${fill2(w, job, said)}${extra ? ' ' + extra : ''}`;
+  const after = finishJob(c, job, true);
+  return `${before}\n\n${after}`;
+}
+
+function fill2(w: World, job: Job, s: string) {
+  const v = job.venue !== undefined ? w.venues.find((x) => x.id === job.venue) : undefined;
+  return s.replace(/\{street\}/g, v?.street ?? w.hoods[job.hood]?.name ?? 'the avenue').replace(/\{place\}/g, v?.name ?? 'the place');
+}
+
+/** The named consequences of a choice in the middle of a job. Returns a sentence when it needs one. */
+function applyFx(c: Ctx, job: Job, fx?: string): string {
+  if (!fx) return '';
+  const { w, rng } = c;
+  const pl = w.people[job.leader];
+  const crew = job.crew.map((id) => w.people[id]).filter(isAlive);
+  const victim = P(w, job.target);
+  const o = job.outfit !== null ? w.outfits[job.outfit] : undefined;
+  const civ = () => victim && isAlive(victim) ? victim : pickVictim(c, job.hood, 'civilian');
+  switch (fx) {
+    case 'beat_civ': case 'beat_victim': { const v = civ(); if (v) { hooks.beating?.(c, pl, v); } return ''; }
+    case 'kill_civ': { const v = civ(); if (v) { hooks.murder?.(c, pl, v); hooks.outrage?.(w, 8, job.outfit); } return ''; }
+    case 'civ_die': { hooks.outrage?.(w, 14, job.outfit); chron(w, { kind: 'fire', head: `Fire on ${w.hoods[job.hood]?.name ?? 'the avenue'}`, text: `A fire in the night on ${w.hoods[job.hood]?.name}. Two people on the top floor did not get out. The fire marshal has found the gasoline can.`, people: [], houses: [], weight: 3, public: true }); return ''; }
+    case 'cop_shot': { hooks.outrage?.(w, 18, job.outfit); hooks.addHeat?.(pl, 40); if (o) hooks.outfitHeat?.(o, 15); chron(w, { kind: 'law', head: 'Patrolman shot', text: `A patrolman was shot on ${w.hoods[job.hood]?.name} in the early hours. The commissioner has cancelled all leave.`, people: [], houses: [], weight: 4, public: true }); return ''; }
+    case 'dread_civ': case 'dread_victim': { const v = civ(); if (v) remember(w, v.id, pl.id, { kind: 'dread', act: 'threatened', w: 22 }); return ''; }
+    case 'seen': case 'witness': hooks.addHeat?.(pl, 10); return '';
+    case 'menace': pl.rep.menace = Math.min(100, pl.rep.menace + 3); return '';
+    case 'mercy': { pl.rep.generosity = Math.min(100, pl.rep.generosity + 3); pl.rep.honour = Math.min(100, pl.rep.honour + 2); const v = civ(); if (v) { remember(w, v.id, pl.id, { kind: 'debt', act: 'showed_mercy', w: 20 }); hooks.favour?.(c, pl, v); } return ''; }
+    case 'hard': pl.rep.menace = Math.min(100, pl.rep.menace + 2); pl.rep.honour = Math.max(-100, pl.rep.honour - 2); { const v = civ(); if (v) remember(w, v.id, pl.id, { kind: 'wound', act: 'took_rent', w: 14 }); } return '';
+    case 'honour': pl.rep.honour = Math.min(100, pl.rep.honour + 3); return '';
+    case 'outrage': hooks.outrage?.(w, 6, job.outfit); return '';
+    case 'standing': pl.standing = Math.min(100, pl.standing + 3); for (const x of crew) x.standing = Math.min(100, x.standing + 2); return '';
+    case 'standing-': pl.standing = Math.max(0, pl.standing - 2); return '';
+    case 'boss_esteem': { const boss = o ? P(w, o.boss) : undefined; if (boss && boss.id !== pl.id) remember(w, boss.id, pl.id, { kind: 'esteem', act: 'kicked_up', w: 10 }); return ''; }
+    case 'crew1_bond': { const x = crew[0]; if (x) { remember(w, x.id, pl.id, { kind: 'bond', act: 'fair_end', w: 10 }); } return ''; }
+    case 'crew1_slight': { const x = crew[0]; if (x) remember(w, x.id, pl.id, { kind: 'slight', act: 'short_end', w: 8 }); return ''; }
+    case 'crew1_grudge': { const x = crew[0]; if (x) remember(w, x.id, pl.id, { kind: 'humiliation', act: 'short_end', w: 18, witnesses: crew.length }); return ''; }
+    case 'crew1_beaten': { const x = crew[0]; if (x) { hooks.beating?.(c, pl, x); for (const y of crew.slice(1)) remember(w, y.id, pl.id, { kind: 'dread', act: 'saw_beating', w: 10 }); } return ''; }
+    case 'hurt_crew': { const x = crew.length ? rng.pick(crew) : undefined; if (x) { x.health -= rng.int(15, 40); return `${first(x)} was hurt.`; } return ''; }
+    case 'shootout': {
+      if (rng.chance(0.35)) { const x = [pl, ...crew].filter((y) => y.id !== w.player.charId || rng.chance(0.3)); const v = x.length ? rng.pick(x) : undefined; if (v) { v.health -= rng.int(20, 55); if (v.health <= 0 && hooks.die) { hooks.die(c, v, 'killed in a robbery'); return `${first(v)} did not come home.`; } return `${first(v)} was hit.`; } }
+      if (rng.chance(0.25)) { hooks.outrage?.(w, 10, job.outfit); return 'A guard died on the sidewalk. It was in every paper.'; }
+      return '';
+    }
+    case 'arrest_one': { const x = crew.length ? rng.pick(crew) : pl; pinch(c, x, JOB[job.def], job); return x.id === pl.id ? '' : `${first(x)} was picked up.`; }
+    case 'bust': { job.mod = (job.mod ?? 0) - 0.6; job.heatMod = (job.heatMod ?? 0) + 6; return ''; }
+    case 'debtor': { const v = civ(); if (v) hooks.favour?.(c, pl, v, 'large'); return ''; }
+    case 'boss_saved': case 'boss_life': case 'boss_life_hurt': case 'boss_hurt': {
+      const boss = o ? P(w, o.boss) : undefined;
+      if (!boss || boss.id === pl.id) return '';
+      if (fx === 'boss_hurt') { boss.health -= rng.int(20, 40); remember(w, boss.id, pl.id, { kind: 'esteem', act: 'stood_by_me', w: 8 }); return ''; }
+      if (fx === 'boss_life_hurt') pl.health -= rng.int(20, 40);
+      remember(w, boss.id, pl.id, { kind: fx === 'boss_saved' ? 'esteem' : 'debt', act: fx === 'boss_saved' ? 'stood_by_me' : 'saved_life', w: fx === 'boss_saved' ? 24 : 45 });
+      if (fx !== 'boss_saved') hooks.lifeDebt?.(c, pl, boss);
+      pl.standing = Math.min(100, pl.standing + (fx === 'boss_saved' ? 6 : 10));
+      chron(w, { kind: 'attempt', head: 'Shots on the avenue', text: `Somebody tried for ${nm(boss)} at a red light. ${nm(pl)} was driving. ${He(boss)} is alive.`, people: [boss.id, pl.id], houses: [boss.houseId, pl.houseId], weight: 3, public: true });
+      return '';
+    }
+  }
+  return '';
+}
+
+/** The pieces of other modules the work needs, bound at startup to keep the import graph free of cycles. */
+export const hooks: {
+  beating?: (c: Ctx, a: Person, b: Person) => void; murder?: (c: Ctx, a: Person, b: Person) => void; die?: (c: Ctx, p: Person, cause: string) => void;
+  outrage?: (w: World, n: number, oid: number | null) => void; addHeat?: (p: Person, n: number) => void; outfitHeat?: (o: Outfit, n: number) => void;
+  hoodHeat?: (w: World, hood: number, n: number) => void; favour?: (c: Ctx, giver: Person, receiver: Person, size?: 'small' | 'large') => void;
+  lifeDebt?: (c: Ctx, saver: Person, saved: Person) => void; sendToPrison?: (c: Ctx, p: Person, years: number, crime: string) => void;
+  pinched?: (c: Ctx, p: Person, job: Job, years: number) => void; openCase?: (c: Ctx, o: Outfit, why: string) => void;
+  sentiment?: (w: World, hood: number, oid: number, respect: number, fear: number) => void; union?: (c: Ctx, o: Outfit) => void; election?: (c: Ctx, o: Outfit) => void;
+} = {};
+
+function freeCrew(w: World, job: Job) {
+  for (const id of job.crew) { const x = P(w, id); if (x?.cutout && x.cutout.busy === job.id) x.cutout.busy = undefined; }
+}
+
+function addJobHeat(c: Ctx, job: Job, n: number) {
+  const { w } = c;
+  if (n <= 0) return;
+  hooks.hoodHeat?.(w, job.hood, n);
+  const people = [job.leader, ...job.crew].map((id) => w.people[id]).filter(isAlive);
+  for (const p of people) hooks.addHeat?.(p, n / 2);
+  const o = job.outfit !== null ? w.outfits[job.outfit] : undefined;
+  if (o) hooks.outfitHeat?.(o, n / 6);
+}
+
+const YEARS: Record<JobDef['cat'], [number, number]> = { heist: [4, 15], theft: [1, 5], hustle: [0, 1], fix: [1, 3], muscle: [1, 4], paper: [2, 8], smuggling: [2, 8], politics: [0, 2], family: [1, 4] };
+
+/** Caught. A man from the crew goes to Halloran; the player gets a decision about his own lawyer. */
+export function pinch(c: Ctx, p: Person, def: JobDef, job: Job) {
+  const { w, rng } = c;
+  w.metrics.arrests++;
+  const [lo, hi] = YEARS[def.cat];
+  const years = rng.int(lo, hi) + (def.federal && yearOf(w.day) >= def.federal ? 2 : 0);
+  if (p.id === w.player.charId && !w.player.auto) { hooks.pinched?.(c, p, job, years); return; }
+  const acquit = 0.3 + (has(p, 'didtime') ? 0.05 : 0) - (def.federal && yearOf(w.day) >= def.federal ? 0.1 : 0);
+  if (years <= 0 || rng.chance(acquit)) { hooks.addHeat?.(p, 10); return; }
+  hooks.sendToPrison?.(c, p, years, `${def.label.toLowerCase()}`);
+  // a man facing years thinks about who sent him
+  const o = job.outfit !== null ? w.outfits[job.outfit] : undefined;
+  if (o && p.id !== job.leader && !has(p, 'made') && loyalty(w, p.id, job.leader) < 5 && rng.chance(0.12)) hooks.openCase?.(c, o, `a man picked up for ${def.label.toLowerCase()} started talking`);
+}
+
+/** The job happens. Returns the story. */
+export function finishJob(c: Ctx, job: Job, fromBeat = false): string {
+  const { w, rng } = c;
+  const def = JOB[job.def];
+  const leader = w.people[job.leader];
+  const crew = job.crew.map((id) => w.people[id]).filter((x) => isAlive(x) && !isInside(w, x));
+  const all = [leader, ...crew];
+  const o = job.outfit !== null ? w.outfits[job.outfit] : undefined;
+  const odds = oddsOf(w, job);
+  const a = def.approaches.find((x) => x.key === job.approach) ?? def.approaches[0];
+  job.done = true;
+  freeCrew(w, job);
+  const r = rng.next();
+  let result: Job['result'] = r < odds.p * 0.72 ? 'clean' : r < odds.p ? 'messy' : 'failed';
+  if (result === 'failed' && rng.chance(0.22 + (w.hoodState[job.hood]?.heat ?? 0) / 220 - coverIn(w, job.outfit, job.hood) * 0.2 + (def.danger > 0.2 ? 0.08 : 0))) result = 'busted';
+  job.result = result;
+  const heat = odds.heat * (result === 'messy' ? 1.6 : result === 'busted' ? 1.4 : 1) + (job.heatMod ?? 0);
+  addJobHeat(c, job, heat);
+  for (const x of all) x.scores = (x.scores ?? 0) + 1;
+  const mine = leader.id === w.player.charId;
+  let take = 0;
+  const lines: string[] = [];
+  if (result === 'clean' || result === 'messy') {
+    w.metrics.jobsClean++;
+    const [lo, hi] = odds.pay;
+    take = Math.round((lo + rng.next() * (hi - lo)) * (job.payMod ?? 1) * (result === 'messy' ? 0.8 : 1));
+    job.take = take;
+    share(c, job, take, leader, crew, o);
+    leader.standing = Math.min(100, leader.standing + def.respect);
+    for (const x of crew) x.standing = Math.min(100, x.standing + Math.max(1, Math.round(def.respect / 2)));
+    if (a.menace) leader.rep.menace = Math.min(100, leader.rep.menace + a.menace);
+    if (a.honour) leader.rep.honour = Math.max(-100, leader.rep.honour + a.honour);
+    // the crew: men who pulled something off together
+    for (const x of crew) {
+      remember(w, x.id, leader.id, { kind: 'esteem', act: 'pulled_off_job', w: 6 + def.respect * 1.5 });
+      remember(w, x.id, leader.id, { kind: 'bond', act: 'worked_together', w: 5 });
+      remember(w, leader.id, x.id, { kind: 'bond', act: 'worked_together', w: 4 });
+      for (const y of crew) if (y.id !== x.id) remember(w, x.id, y.id, { kind: 'bond', act: 'worked_together', w: 3 });
+    }
+    const giver = P(w, job.giver);
+    if (giver && isAlive(giver) && giver.id !== leader.id && !crew.includes(giver)) remember(w, giver.id, leader.id, { kind: 'esteem', act: job.source === 'capo' ? 'kicked_up' : 'pulled_off_job', w: 6 });
+    victimFx(c, job, def, leader, a, true);
+    if (def.key === 'union_vote' && o) hooks.union?.(c, o);
+    if (def.key === 'ballots' && o) hooks.election?.(c, o);
+    if (def.key === 'inspector' && o) for (const v of w.venues) if (v.owner === o.id && v.hood === job.hood) v.heat = Math.max(0, v.heat - 15);
+    if (def.key === 'driver' && o) { const boss = P(w, o.boss); if (boss && boss.id !== leader.id) remember(w, boss.id, leader.id, { kind: 'esteem', act: 'drove_for_me', w: 14 }); }
+    lines.push(storyOf(w, job, def, a, leader, crew, take, true));
+    if (result === 'messy') lines.push(rng.pick(['It was not pretty. The street will be talking about it.', 'It went off, but loud. Too many people saw too much.', 'It worked, more or less. The precinct is very interested in the neighbourhood now.']));
+  } else {
+    w.metrics.jobsFailed++;
+    leader.standing = Math.max(0, leader.standing - 1);
+    for (const x of crew) if (rng.chance(0.5)) remember(w, x.id, leader.id, { kind: 'slight', act: 'botched_job', w: 6 });
+    const giver = P(w, job.giver);
+    if (giver && isAlive(giver) && giver.id !== leader.id && job.source === 'capo') remember(w, giver.id, leader.id, { kind: 'slight', act: 'botched_job', w: 5 });
+    victimFx(c, job, def, leader, a, false);
+    lines.push(storyOf(w, job, def, a, leader, crew, 0, false));
+    if (result === 'busted') {
+      w.metrics.jobsBusted++;
+      const caught = all.filter((x) => rng.chance(x.id === leader.id ? 0.5 : 0.6));
+      if (!caught.length) caught.push(rng.pick(all));
+      for (const x of caught) pinch(c, x, def, job);
+      for (const x of caught) if (x.id !== leader.id && !caught.includes(leader)) remember(w, x.id, leader.id, { kind: 'slight', act: 'left_holding', w: 10 });
+      lines.push(caught.length === 1 && caught[0].id === leader.id ? `The police were waiting. ${mine ? 'You' : first(leader)} went to Halloran in the back of a van.` : `The police were waiting. ${caught.map((x) => x.id === w.player.charId ? 'you' : first(x)).join(' and ')} went to Halloran in the back of a van.`);
+    }
+    if (def.danger > 0.1 && rng.chance(def.danger * 0.6)) { const x = rng.pick(all); x.health -= rng.int(10, 40); lines.push(`${x.id === w.player.charId ? 'You' : first(x)} came home hurt.`); if (x.health <= 0) hooks.die?.(c, x, 'killed on a job'); }
+  }
+  if (mine) for (const x of crew) (w.player.set ??= {})[x.id] = (w.player.set?.[x.id] ?? 0) + 1;
+  for (const x of crew) if (x.cutout && x.cutout.by === leader.id) { x.cutout.jobs++; x.cutout.lastJob = w.day; x.cutout.nerves = Math.min(100, x.cutout.nerves + 8 + def.danger * 40 + (result === 'busted' ? 15 : 0)); }
+  const text = lines.join(' ');
+  job.text = text;
+  const big = (def.cat === 'heist' && (result === 'clean' || result === 'messy')) || result === 'busted' && def.cat === 'heist';
+  if (big) chron(w, { kind: 'score', head: headline(def, w, job), text: publicStory(w, job, def, take, result), people: [], houses: [], weight: take > 20000 ? 4 : 3, public: true });
+  if (mine) {
+    chron(w, { kind: 'action', text, people: [leader.id, ...job.crew], houses: [leader.houseId], weight: 1, public: false });
+    if (!fromBeat && raiseFn) raiseFn(c, 'job_done', { job: job.id });
+  }
+  return text;
+}
+
+function share(c: Ctx, job: Job, take: number, leader: Person, crew: Person[], o: Outfit | undefined) {
+  const { w } = c;
+  let rest = take;
+  if (o && leader.id !== o.boss) {
+    const up = Math.round(take * o.kickup);
+    o.cash += up; rest -= up;
+    const capo = P(w, leader.capo);
+    if (capo && isAlive(capo) && capo.id !== leader.id && (job.source === 'capo' || rest > 2000)) { const k = Math.round(rest * 0.1); capo.wealth += k; rest -= k; }
+  } else if (o) { o.cash += Math.round(take * 0.5); rest -= Math.round(take * 0.5); }
+  const wt = (x: Person) => x.id === leader.id ? 1 : job.cut === 'big' ? 1.5 : job.cut === 'small' ? 0.5 : 1;
+  const tot = [leader, ...crew].reduce((n, x) => n + wt(x), 0);
+  for (const x of [leader, ...crew]) {
+    const s = Math.round(rest * wt(x) / tot);
+    x.wealth += s;
+    if (x.id === w.player.charId) (w.ledger ??= []).push({ day: w.day, line: `your end of ${JOB[job.def].label.toLowerCase()}`, amount: s });
+  }
+}
+
+function victimFx(c: Ctx, job: Job, def: JobDef, leader: Person, a: JobApproach, ok: boolean) {
+  const { w, rng } = c;
+  const v = P(w, job.target);
+  const venue = job.venue !== undefined ? w.venues.find((x) => x.id === job.venue) : undefined;
+  if (v && isAlive(v) && def.victim === 'civilian') {
+    if (a.key === 'lean' || a.key === 'bat' || a.key === 'fists' || a.key === 'wife' || a.key === 'freeze') { if (ok && (a.key === 'bat' || a.key === 'fists' || a.key === 'wife')) hooks.beating?.(c, leader, v); remember(w, v.id, leader.id, { kind: 'dread', act: 'threatened', w: 18 }); }
+    else remember(w, v.id, leader.id, { kind: 'slight', act: 'squeezed', w: 8 });
+    if (a.key === 'wife') for (const k of closeKin(w, v)) if (isAlive(k)) remember(w, k.id, leader.id, { kind: 'wound', act: 'beat_kin', w: 20, victim: v.id });
+    if (rng.chance(has(v, 'honest') ? 0.3 : 0.06)) hooks.addHeat?.(leader, 8);
+  }
+  if (def.victim === 'rival' && venue && venue.owner !== undefined && job.outfit !== null) {
+    const rival = w.outfits[venue.owner];
+    if (rival && ok) { (rival.grudges ??= {})[job.outfit] = (rival.grudges[job.outfit] ?? 0) + 10; venue.closedUntil = Math.max(venue.closedUntil ?? 0, w.day + rng.int(7, 30)); hooks.sentiment?.(w, venue.hood, job.outfit, 0, 3); }
+  }
+  if (def.victim === 'shop' && venue && ok && (def.key === 'torch' || a.key === 'burn')) { venue.closedUntil = w.day + rng.int(90, 240); venue.tier = Math.max(1, venue.tier - 1); }
+  if (def.victim === 'boxer' && v && isAlive(v)) remember(w, v.id, leader.id, { kind: a.key === 'scare' ? 'dread' : 'debt', act: a.key === 'scare' ? 'threatened' : 'paid_off', w: 12 });
+}
+
+// ---------------------------------------------------------------- the writing
+
+const OPEN: Record<string, string[]> = {
+  tough: ['You went in first. You always go in first.', 'There is no clever way to do it, and you did not look for one.', 'You did it the way you were taught on the street: fast, and without discussion.'],
+  brain: ['You had walked it twice the week before, and timed the lights.', 'You had planned it on the back of a menu, down to the minute.', 'Everything that could go wrong had been thought about, and most of it had an answer.'],
+  suit: ['You read the paperwork twice and found the place where nobody was looking.', 'It was a matter of knowing which signature mattered.', 'You treated it like a business, because it is one.'],
+  charmer: ['You talked your way in, and nobody thought to stop a man who smiled like that.', 'Half of it was done before anybody realised it had started, because you were talking.', 'People like you. It is the most useful thing about you.'],
+  ghost: ['Nobody saw you arrive and nobody saw you leave.', 'You were the kind of man nobody looks at twice, which was the point.', 'Quiet, careful, and gone by morning.'],
+};
+
+function storyOf(w: World, job: Job, def: JobDef, a: JobApproach, leader: Person, crew: Person[], take: number, ok: boolean): string {
+  const rng = { pick: <T,>(xs: T[]) => xs[(job.id * 7 + xs.length) % xs.length] };
+  const you = leader.id === w.player.charId;
+  const v = job.venue !== undefined ? w.venues.find((x) => x.id === job.venue) : undefined;
+  const where = v ? `${v.name} on ${v.street}` : w.hoods[job.hood]?.name ?? 'the neighbourhood';
+  const crewS = crew.length ? `${crew.map((x) => first(x)).join(' and ')} ${crew.length === 1 ? 'was' : 'were'} with ${you ? 'you' : him(leader)}.` : '';
+  const open = you ? rng.pick(OPEN[archetype(leader)]) : '';
+  if (!ok) {
+    const fails = [`${cap(def.label.toLowerCase())} at ${where} came to nothing.`, `It went wrong at ${where}, the way these things go wrong: all at once.`, `Nothing came of ${def.label.toLowerCase()} at ${where} except a long night.`];
+    return `${open} ${crewS} ${rng.pick(fails)}`.replace(/\s+/g, ' ').trim();
+  }
+  const money = take > 0 ? `$${take.toLocaleString()} came off it.` : '';
+  return `${open} ${crewS} ${cap(def.label.toLowerCase())} at ${where}: ${a.label.toLowerCase()}. ${money}`.replace(/\s+/g, ' ').trim();
+}
+
+function headline(def: JobDef, w: World, job: Job): string {
+  const h = w.hoods[job.hood]?.name ?? 'the city';
+  const k: Record<string, string> = { payroll: `Payroll taken in ${h}`, bank: `Bank robbed in ${h}`, armored: 'Armoured car taken', jeweller: `Jewel robbery in ${h}`, loft: 'Fur loft emptied', airfield: 'Cargo theft at Harrow Field', bonds: 'Bonds stolen' };
+  return k[def.key] ?? `Robbery in ${h}`;
+}
+function publicStory(w: World, job: Job, def: JobDef, take: number, result: Job['result']): string {
+  const h = w.hoods[job.hood]?.name ?? 'the city';
+  if (result === 'busted') return `Detectives were waiting when men came for ${def.label.toLowerCase().replace(/^(take |rob |knock over |clean out )/, 'the ')} in ${h}. Arrests were made.`;
+  return `${cap(def.label.toLowerCase().replace(/^(take|rob|knock over|clean out) (an?|the) /, 'the '))} in ${h}: ${take > 0 ? `$${take.toLocaleString()} gone,` : ''} by the police estimate, and no arrests. The detective bureau says it has leads. Nobody on ${h} believes it.`;
+}
+
+// ---------------------------------------------------------------- the rest of the city works too
+
+/** Monthly: other crews pull jobs off-screen. The big ones make the papers and the police busy. */
+export function aiScoresMonthly(c: Ctx) {
+  const { w, rng } = c;
+  for (const o of Object.values(w.outfits)) {
+    if (o.dissolved || !rng.chance(0.06 + (o.cash < 2000 ? 0.04 : 0))) continue;
+    const men = members(w, o).filter((x) => !isInside(w, x) && x.id !== w.player.charId && (x.rank === 'capo' || x.rank === 'soldier' || x.rank === 'associate'));
+    if (!men.length) continue;
+    const leader = men.sort((a, b) => b.standing + skill(b, 'nerve') - a.standing - skill(a, 'nerve'))[rng.int(0, Math.min(3, men.length - 1))];
+    const hoods = o.turf.length ? o.turf : [leader.hood];
+    const pool = weightedDefs(w, leader, hoods, o).filter((x) => x.def.cat !== 'family' && x.def.cat !== 'politics');
+    const pick = rng.weighted(pool, (x) => x.wt);
+    if (!pick) continue;
+    const job = makeJob(c, pick.def, leader, pick.hood, 'own');
+    job.player = false;
+    const crewPool = men.filter((x) => x.id !== leader.id && (x.capo === leader.id || x.capo === leader.capo));
+    job.crew = rng.shuffle(crewPool).slice(0, rng.int(pick.def.crew[0], pick.def.crew[1])).map((x) => x.id);
+    job.approach = rng.pick(pick.def.approaches.filter((a) => !a.need && !(a.from && yearOf(w.day) < a.from))).key;
+    job.started = w.day; job.due = w.day; job.cut = 'even';
+    w.metrics.aiScores++;
+    finishJob(c, job);
+  }
+}
+
+export { ROLE_LABEL };

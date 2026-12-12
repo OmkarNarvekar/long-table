@@ -75,7 +75,8 @@ export function racketFor(w: World, v: Venue, o: Outfit, rng: Ctx['rng']): Racke
     const d = RACKETS[k];
     if (!racketLive(k, year) || !d.hosts.includes(v.kind)) continue;
     if (k === 'narcotics' && !narcoticsAllowed(w, o)) continue;
-    if (k === 'docks' && !w.hoods[v.hood].docks) continue;
+    if ((k === 'docks' || k === 'fish') && !w.hoods[v.hood].docks) continue;
+    if (k === 'garment' && w.hoods[v.hood].wealth < 2) continue;
     let wt = d.income / 300;
     if (o.kind === 'syndicate' && (k === 'gambling' || k === 'numbers' || k === 'labour' || k === 'realestate')) wt *= 1.8;
     if (o.kind === 'crew' && (k === 'hijacking' || k === 'docks' || k === 'protection')) wt *= 1.6;
@@ -202,7 +203,7 @@ export function streetMonthly(c: Ctx) {
     const spike = d.spiky ? (rng.chance(0.35) ? rng.next() * 2.8 : 0.1) : 0.85 + rng.next() * 0.3;
     const s = w.hoodState[v.hood].sent[o.id];
     const streetF = s ? 1 + Math.max(-0.2, Math.min(0.2, (s.respect + s.fear * 0.5) / 400)) : 1;
-    const gross = Math.round(d.income * TIER_MULT[v.tier] * (0.7 + h.wealth * 0.15) * skillF * heatF * warF * spike * streetF);
+    const gross = Math.round(d.income * TIER_MULT[v.tier] * (0.7 + h.wealth * 0.15) * skillF * heatF * warF * spike * streetF * racketBoost(w, o.id, v.racket, v.hood));
     v.earned = gross;
     const quiet = o.goal?.kind === 'quiet' ? 0.6 : 1;
     v.heat = Math.min(100, v.heat + d.heat * v.tier * quiet);
@@ -285,6 +286,9 @@ function launder(c: Ctx, o: Outfit, men: number) {
   if (o.cash <= reserve) return;
   let cap = 0;
   for (const v of w.venues) if (v.owner === o.id && v.front && !(v.closedUntil && v.closedUntil > w.day)) cap += VENUE_KINDS[v.kind].washes * v.tier;
+  // shopkeepers who owe you let you run money through their tills
+  const tills = civicDebts(w, o.id).filter((f) => { const d = P(w, f.debtor); return d && ['shopkeeper', 'baker', 'clerk', 'lawyer'].includes(d.role); }).length;
+  cap += Math.min(12, tills) * 150;
   const amount = Math.min(cap, Math.round((o.cash - reserve) * 0.5));
   if (amount <= 0) return;
   o.cash -= amount;
@@ -315,7 +319,12 @@ function heatMonthly(c: Ctx) {
     const st = w.hoodState[h];
     st.heat = Math.max(0, st.heat * 0.9 + fromVenues[h] / 60);
     for (const k in st.sent) { const s = st.sent[k]; s.respect *= 0.985; s.fear *= 0.98; if (!w.outfits[Number(k)] || w.outfits[Number(k)].dissolved) delete st.sent[k]; }
-    if (st.heat > 55 && rng.chance((st.heat - 55) / 160)) crackdown(c, h);
+    const capt = captainOf(w, h);
+    const crusade = capt?.crusade !== undefined;
+    const lord = topOutfit(w, h);
+    const covered = lord !== undefined ? Math.max(0, policeCover(w, lord, h)) : 0;
+    const reform = (w.law?.reformUntil ?? 0) > w.day ? 1.4 : 1;
+    if (st.heat > (crusade ? 40 : 55) && rng.chance((st.heat - (crusade ? 40 : 55)) / 160 * (1 - covered * 0.55) * reform)) crackdown(c, h);
   }
 }
 
@@ -324,8 +333,17 @@ export function crackdown(c: Ctx, hood: number) {
   const st = w.hoodState[hood];
   const hit = w.venues.filter((v) => v.hood === hood && v.racket && v.owner !== undefined && !(v.closedUntil && v.closedUntil > w.day));
   if (!hit.length) { st.heat *= 0.6; return; }
-  const raided = hit.filter(() => rng.chance(0.45));
-  if (!raided.length) raided.push(rng.pick(hit));
+  const capt = captainOf(w, hood);
+  const tipped: string[] = [];
+  const raided = hit.filter((v) => {
+    if (!rng.chance(0.45)) return false;
+    const f = Math.max(0, policeCover(w, v.owner!, hood));
+    if (capt?.crusade?.against === v.owner) return true;
+    if (f >= 0.45 && rng.chance(f * 0.75)) { tipped.push(v.name); return false; }
+    if (civicDebts(w, v.owner!, hood).length >= 2 && rng.chance(0.3)) { tipped.push(v.name); return false; }
+    return true;
+  });
+  if (!raided.length) { const cand = hit.filter((v) => !tipped.includes(v.name)); if (!cand.length) { st.heat *= 0.5; return; } raided.push(rng.pick(cand)); }
   const arrested: Person[] = [];
   let seized = 0;
   for (const v of raided) {
@@ -333,7 +351,7 @@ export function crackdown(c: Ctx, hood: number) {
     seized += v.stash; v.stash = 0;
     v.heat *= 0.3;
     const mgr = P(w, v.manager);
-    if (mgr && isAlive(mgr) && rng.chance(0.5)) { mgr.prisonUntil = w.day + rng.int(30, 240); arrested.push(mgr); }
+    if (mgr && isAlive(mgr) && !mgr.inside && rng.chance(0.5)) { mgr.prisonUntil = w.day + rng.int(30, 240); arrested.push(mgr); addPersonHeat(mgr, 8); w.metrics.arrests++; }
     const o = w.outfits[v.owner!];
     if (o) o.cash -= Math.round(Math.min(o.cash, 300 * v.tier) * 0.5);
   }
@@ -346,6 +364,16 @@ export function crackdown(c: Ctx, hood: number) {
     text: `The precinct came through ${name} with ${rng.pick(['axes and a photographer', 'two wagons and a reporter from the Ledger', 'warrants nobody had seen them sign'])}. ${raided.slice(0, 3).map((v) => v.name).join(', ')}${raided.length > 3 ? ` and ${raided.length - 3} more` : ''} ${raided.length === 1 ? 'was' : 'were'} padlocked.${arrested.length ? ` ${arrested.slice(0, 2).map(nm).join(' and ')} ${arrested.length === 1 ? 'was' : 'were'} taken downtown.` : ''}${seized > 500 ? ` They counted $${Math.round(seized / 100) * 100} on a table for the cameras.` : ''}`,
     people: arrested.map((p) => p.id), houses: owners.map((o) => w.people[o.boss ?? -1]?.houseId ?? -1).filter((x) => x >= 0), weight: 3, public: true,
   });
+  const pl = w.people[w.player.charId];
+  if (tipped.length && pl && pl.outfitId !== null && hit.some((v) => v.owner === pl.outfitId && tipped.includes(v.name))) chron(w, { kind: 'law', text: `A phone rang at ${tipped[0]} an hour before the wagons came. By the time they arrived there was nothing on the tables but coffee cups.`, people: [], houses: [w.player.houseId], weight: 1, public: false });
+}
+
+function captainOf(w: World, hood: number) { return (w.seats ?? []).find((s) => s.kind === 'captain' && s.hoods.includes(hood) && s.holder !== undefined); }
+function topOutfit(w: World, hood: number): number | undefined {
+  const sh = hoodShares(w, hood);
+  let best: number | undefined, bv = 0;
+  for (const [k, v] of sh) if (v > bv) { bv = v; best = k; }
+  return best;
 }
 
 // ---------------------------------------------------------------- the city changes
@@ -448,3 +476,7 @@ export function streetYouth(w: World): Map<number, Person[]> {
 }
 
 export const yearsHeld = (w: World, v: Venue) => (w.day - v.since) / YEAR;
+
+import { policeCover, racketBoost } from './seats';
+import { civicDebts } from './favours';
+import { addHeat as addPersonHeat } from './law';

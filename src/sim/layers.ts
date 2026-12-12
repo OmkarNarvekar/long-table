@@ -6,6 +6,10 @@ import { familyQuarterly, familyYearly } from './family';
 import { orgBrainQuarterly } from './orgbrain';
 import { commissionYearly, maybeFormCommission } from './commission';
 import { playerTable } from './table';
+import { callElections, resolveElections, seatsMonthly, seatsQuarterly, seatsYearly, discoverSecrets } from './seats';
+import { lawMonthly } from './law';
+import { informantsMonthly, ratHuntQuarterly } from './informants';
+import { pardonsYearly, prisonMonthly } from './prison';
 
 /** Layer 2, monthly: the rackets pay, operations move, wars are fought, and the player's table sits. */
 export function layerTwoMonthly(c: Ctx, month: number) {
@@ -29,4 +33,27 @@ export function layerTwoYearly(c: Ctx) {
   familyYearly(c);
   maybeFormCommission(c);
   recordHistory(c.w);
+}
+
+/** Layer 3, monthly: envelopes go out, cases move, informants talk, and the prisons have their own month. */
+export function layerThreeMonthly(c: Ctx, month: number) {
+  seatsMonthly(c);
+  lawMonthly(c);
+  informantsMonthly(c);
+  prisonMonthly(c);
+  if (month === 8) callElections(c);
+  if (month === 10) resolveElections(c);
+}
+
+/** Layer 3, quarterly: the outfits buy what they can, and look hard at the men they suspect. */
+export function layerThreeQuarterly(c: Ctx) {
+  seatsQuarterly(c);
+  discoverSecrets(c);
+  ratHuntQuarterly(c);
+}
+
+/** Layer 3, yearly: retirements, rotations and careers. */
+export function layerThreeYearly(c: Ctx) {
+  seatsYearly(c);
+  pardonsYearly(c);
 }

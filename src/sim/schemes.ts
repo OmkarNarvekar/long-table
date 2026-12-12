@@ -129,6 +129,7 @@ export function tickSecrets(c: Ctx, people: Person[]) {
   for (const p of people) {
     if (!isAlive(p) || !p.secrets.length) continue;
     for (const s of [...p.secrets]) {
+      if (s.kind === 'informant') continue;
       const months = (w.day - s.day) / 30;
       let pr = 0.004 + (10 - skill(p, 'discretion')) * 0.0012 + Math.min(0.01, months * 0.0002);
       if (s.kind === 'skim') {

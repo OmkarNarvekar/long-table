@@ -12,7 +12,7 @@ import { lapseFavours } from './favours';
 import { outfitTick, settleStanding } from './outfits';
 import { maybeNickname } from './acts';
 import { seasonalPlayerEvents } from './events';
-import { layerTwoMonthly, layerTwoQuarterly, layerTwoYearly } from './layers';
+import { layerThreeMonthly, layerThreeQuarterly, layerThreeYearly, layerTwoMonthly, layerTwoQuarterly, layerTwoYearly } from './layers';
 
 export const LIGHT_TARGET = 2400;
 
@@ -57,8 +57,9 @@ export function monthly(c: Ctx, month: number) {
   tickHostility(c, full.filter((p) => p.id % 4 === month % 4));
   tickFeuds(c);
   layerTwoMonthly(c, month);
-  if (month % 3 === 0) { outfitTick(c); layerTwoQuarterly(c); }
-  if (month === 0) { yearly(c); layerTwoYearly(c); settleStanding(w); }
+  layerThreeMonthly(c, month);
+  if (month % 3 === 0) { outfitTick(c); layerTwoQuarterly(c); layerThreeQuarterly(c); }
+  if (month === 0) { yearly(c); layerTwoYearly(c); layerThreeYearly(c); settleStanding(w); }
 
   // the Telling at Easter and Christmas, in every house that keeps it
   if (month === 3 || month === 11) {
@@ -99,7 +100,10 @@ function yearly(c: Ctx) {
   const protectedIds = new Set<number>();
   for (const s of w.schemes) if (!s.done) { protectedIds.add(s.owner); protectedIds.add(s.target); for (const a of s.accomplices) protectedIds.add(a); }
   for (const h of Object.values(w.houses)) if (h.head !== undefined) protectedIds.add(h.head);
-  for (const id of idx.alive) { const p = w.people[id]; if (p.vendetta) { protectedIds.add(p.id); protectedIds.add(p.vendetta.target); } }
+  for (const id of idx.alive) { const p = w.people[id]; if (p.vendetta) { protectedIds.add(p.id); protectedIds.add(p.vendetta.target); } if (p.inside || p.career || p.fugitive !== undefined) protectedIds.add(p.id); }
+  for (const s of w.seats ?? []) if (s.holder !== undefined) protectedIds.add(s.holder);
+  for (const inv of w.cases ?? []) if (inv.phase !== 'closed') { protectedIds.add(inv.lead); for (const t of inv.targets) protectedIds.add(t); for (const x of inv.sources) protectedIds.add(x); }
+  for (const inf of w.informants ?? []) if (inf.burned === undefined) protectedIds.add(inf.person);
   const scored: { id: number; score: number }[] = [];
   for (const id of idx.full) {
     const p = w.people[id];

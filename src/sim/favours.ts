@@ -117,3 +117,59 @@ export function describeFavour(w: World, f: Favour): string {
   const cr = P(w, f.creditor), db = P(w, f.debtor);
   return `${db ? db.first + ' ' + db.last : 'Someone'} owes ${cr ? cr.first + ' ' + cr.last : 'someone'}: ${f.what}`;
 }
+
+// ---------------------------------------------------------------- what the neighbourhood owes an outfit
+
+const civicCache = new WeakMap<World, { key: string; byOutfit: Map<number, Favour[]> }>();
+/** Open favours owed to an outfit's people by ordinary families: the baker, the barber, the widow on the third floor.
+ *  This is what turns into alibis, silence, tip-offs, votes and a till to wash money through. */
+export function civicDebts(w: World, oid: number | null | undefined, hood?: number): Favour[] {
+  if (oid === null || oid === undefined) return [];
+  const idx = ensureIndex(w);
+  const key = `${w.day}|${w.favours.length}|${idx.gen}`;
+  let cache = civicCache.get(w);
+  if (!cache || cache.key !== key) {
+    cache = { key, byOutfit: new Map() };
+    civicCache.set(w, cache);
+    ledger(w);
+    const houseOutfit = new Map<number, number>();
+    for (const id of idx.alive) { const p = w.people[id]; if (p.outfitId !== null && p.rank !== 'none') houseOutfit.set(p.houseId, p.outfitId); }
+    for (const [h, list] of toHouse) {
+      const o = houseOutfit.get(h);
+      if (o === undefined) continue;
+      for (const f of list) {
+        if (f.status !== 'open') continue;
+        const dh = w.houses[f.debtorHouse];
+        if (!dh || !dh.civilian) continue;
+        let a = cache.byOutfit.get(o); if (!a) cache.byOutfit.set(o, (a = [])); a.push(f);
+      }
+    }
+  }
+  const all = cache.byOutfit.get(oid) ?? [];
+  return hood === undefined ? all : all.filter((f) => w.houses[f.debtorHouse]?.seat === hood);
+}
+
+/** Does this person's family owe the outfit, or anyone in it? */
+export function owesOutfit(w: World, p: Person, oid: number | null | undefined): boolean {
+  if (oid === null || oid === undefined) return false;
+  ledger(w);
+  return (byHouse.get(p.houseId) ?? []).some((f) => f.status === 'open' && P(w, f.creditor)?.outfitId === oid);
+}
+
+/** Call in one civilian debt for an alibi or a vote. Returns the debtor if they came through. */
+export function callCivicDebt(c: Ctx, oid: number, hood: number | undefined, what: string): Person | undefined {
+  const { w, rng } = c;
+  const list = civicDebts(w, oid, hood);
+  if (!list.length) return undefined;
+  const f = list.sort((a, b) => (b.size === 'small' ? 0 : 1) - (a.size === 'small' ? 0 : 1))[0];
+  const debtor = holderOf(w, f.debtor, f.debtorHouse);
+  const creditor = holderOf(w, f.creditor, f.creditorHouse);
+  if (!debtor || !creditor) { f.status = 'lapsed'; return undefined; }
+  const yes = rng.chance(0.55 + (f.size === 'large' ? 0.2 : f.size === 'life' ? 0.35 : 0) - (debtor.traits.includes('honest') ? 0.3 : 0));
+  f.status = yes ? 'paid' : 'refused';
+  f.closed = w.day;
+  w.metrics.favoursCalled++;
+  if (!yes) { w.metrics.favoursRefused++; remember(w, creditor.id, debtor.id, { kind: 'betrayal', act: 'refused_favour', w: 14 }); return undefined; }
+  remember(w, debtor.id, creditor.id, { kind: 'dread', act: what, w: 8 });
+  return debtor;
+}

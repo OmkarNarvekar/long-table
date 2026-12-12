@@ -39,7 +39,9 @@ export interface Dossier {
   chronicle: ChronicleView[];
 }
 
-export interface ActionView { key: string; label: string; hint: string; enabled: boolean; reason?: string; group: 'kind' | 'hard' | 'scheme' | 'family'; free?: boolean }
+/** One way of doing a thing: dinner or the cabaret, a quiet word or a dead canary. */
+export interface ActionOpt { key: string; label: string; hint: string; enabled: boolean; reason?: string; odds?: string; oddsN?: number; stat?: string }
+export interface ActionView { key: string; label: string; hint: string; enabled: boolean; reason?: string; group: 'kind' | 'hard' | 'scheme' | 'family'; free?: boolean; opts?: ActionOpt[]; def?: string }
 
 export interface ChronicleView extends ChronicleEntry { date: string; mine: boolean }
 

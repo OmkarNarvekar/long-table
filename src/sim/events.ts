@@ -23,9 +23,11 @@ const DOMAIN: Record<string, keyof Delegation> = {
   faction_demand: 'factions', faction_invite: 'factions',
   war: 'war', sitdown: 'war',
   commission_vote: 'commission',
-  notice: 'notices', op_result: 'notices', racket_given: 'notices', promoted: 'notices', made: 'notices', new_boss: 'notices',
+  notice: 'notices', op_result: 'notices', racket_given: 'notices', promoted: 'notices', made: 'notices', new_boss: 'notices', test_result: 'notices', verdict_news: 'notices',
+  election: 'seats', guard_offer: 'seats',
+  case_known: 'law', law_trouble: 'law', witness: 'law', rat_sign: 'law', rat_found: 'law',
 };
-const DELEGATE_ROLE: Record<keyof Delegation, string> = { table: 'consigliere', street: 'underboss', war: 'underboss', commission: 'consigliere', factions: 'underboss', notices: '' };
+const DELEGATE_ROLE: Record<keyof Delegation, string> = { table: 'consigliere', street: 'underboss', war: 'underboss', commission: 'consigliere', factions: 'underboss', notices: '', seats: 'consigliere', law: 'consigliere' };
 
 /** True when the player has handed this part of the business to their people (or the game is running itself). */
 export function delegated(w: World, d: keyof Delegation): boolean { return !!w.player.auto || !!w.player.delegate?.[d]; }
@@ -71,6 +73,18 @@ function delegateChoice(c: Ctx, kind: string, x: Ctxt, spec: Spec): string | und
       const mine = war.a === o.id ? war.losses.a : war.losses.b, theirs = war.a === o.id ? war.losses.b : war.losses.a;
       return mine > theirs || (w.day - war.started) > 365 || !has(p, 'vengeful') ? 'peace' : 'refuse';
     }
+    case 'election': {
+      const e = (w.elections ?? []).find((y) => y.id === Number(x.election));
+      if (!e || !o) return 'none';
+      const pick = seats.preferredCandidateFor(w, e, o);
+      return pick === undefined ? 'none' : `back_${pick}`;
+    }
+    case 'case_known': return (o?.heat ?? 0) > 45 ? 'quiet' : 'ignore';
+    case 'law_trouble': return o && o.cash + o.clean > 12000 ? 'best' : o && o.cash + o.clean > 3000 ? 'local' : 'alone';
+    case 'witness': return has(p, 'cruel') || has(p, 'vindictive') || has(p, 'hotblooded') ? 'kill' : 'family';
+    case 'rat_sign': return 'watch';
+    case 'rat_found': return has(p, 'merciful') ? 'away' : 'kill';
+    case 'guard_offer': return 'yes';
     case 'commission_vote': {
       if (!o) return 'abstain';
       const pref = commission.prefer(c, JSON.parse(String(x.motion)), o, p);
@@ -155,6 +169,10 @@ import type { PetitionKind } from './family';
 import * as schemes from './schemes';
 import * as hostility from './hostility';
 import * as favours from './favours';
+import * as seats from './seats';
+import * as law from './law';
+import * as informants from './informants';
+import * as prison from './prison';
 import { performTelling, letStoryRest } from './memory';
 
 const months = (c: Ctx) => fmtMonth(c.w.day);
@@ -642,6 +660,340 @@ const SPECS: Record<string, Spec> = {
     resolve: () => undefined,
   },
 
+  // ---------------------------------------------------------------- layer 3: power and the law
+
+  election: {
+    title: (c, x) => { const e = (c.w.elections ?? []).find((y) => y.id === Number(x.election)); return e ? `Election season: ${e.office.replace(/^President, /, '')}` : 'Election season'; },
+    text: (c, x) => {
+      const e = (c.w.elections ?? []).find((y) => y.id === Number(x.election));
+      if (!e) return '';
+      const s = seats.seatsOf(c.w).find((y) => y.id === e.seat);
+      const p = me(c);
+      const lines = e.candidates.map((cd) => { const q = c.w.people[cd.id]; const hold = s && s.holder === cd.id && p.outfitId !== null ? seats.holdOf(c.w, s, p.outfitId) : undefined; return `${nm(q)}${s?.holder === cd.id ? ', the incumbent' : ''}${cd.reformer ? ', running as a reformer' : ''}${hold && hold !== 'neutral' ? ` (${seats.HOLD_LABEL[hold].toLowerCase()} to you)` : ''}`; });
+      return `${months(c)}. The race for ${e.office.toLowerCase()} is between ${lines.join(' and ')}. Sound trucks cost money. So do ward captains, poll watchers and the men who make sure the right people remember to vote.`;
+    },
+    options: (c, x) => {
+      const e = (c.w.elections ?? []).find((y) => y.id === Number(x.election));
+      const o = me(c).outfitId !== null ? c.w.outfits[me(c).outfitId!] : undefined;
+      const cost = seats.electionCost(c.w, e);
+      const out = (e?.candidates ?? []).map((cd) => opt(`back_${cd.id}`, `"Put our money behind ${c.w.people[cd.id].last}."`, `$${cost} from the family. Ward bosses, unions and papers you hold will push the same way.`, o && o.cash + o.clean < cost ? `$${cost}` : undefined));
+      out.push(opt('none', '"We stay out of it."', 'Whoever wins will not owe you anything.'));
+      return out;
+    },
+    auto: () => 'none',
+    resolve: (c, x, k) => {
+      const e = (c.w.elections ?? []).find((y) => y.id === Number(x.election));
+      const p = me(c);
+      const o = p.outfitId !== null ? c.w.outfits[p.outfitId] : undefined;
+      if (!e || !o || !k.startsWith('back_') || e.winner !== -1) return 'The family kept its money in the drawer.';
+      const id = Number(k.slice(5));
+      const cd = e.candidates.find((y) => y.id === id);
+      if (!cd) return;
+      const cost = seats.electionCost(c.w, e);
+      if (o.cash >= cost) o.cash -= cost; else o.clean -= cost - Math.max(0, o.cash), o.cash = Math.min(o.cash, 0);
+      cd.backers.push(o.id);
+      cd.share += Math.min(0.09, cost / 22000);
+      const q = c.w.people[id];
+      if (q) remember(c.w, q.id, p.id, { kind: 'debt', act: 'paid_for_campaign', w: 18 });
+      return `The money went out in envelopes to the district clubs. ${q ? `${q.first} ${q.last} knows where it came from.` : ''}`;
+    },
+  },
+
+  case_known: {
+    title: () => 'Word from downtown',
+    text: (c, x) => {
+      const inv = law.caseFor(c.w, Number(x.inv));
+      if (!inv) return '';
+      const lead = c.w.people[inv.lead];
+      return `${months(c)}. A friend who should not be telling you this tells you anyway: ${law.AGENCY_LABEL[inv.agency]} has opened a file on ${c.w.outfits[inv.outfit]?.name ?? 'the family'}. ${lead ? `${nm(lead)} is running it${has(lead, 'honest') ? ', and people say there is no envelope thick enough' : ''}.` : ''}`;
+    },
+    options: (c) => [
+      opt('quiet', '"Everybody goes quiet for a while."', 'Less money for a season. Less for them to watch.'),
+      opt('reach', '"Find out what the man running it wants."', 'Some men want money. Some want your head on their wall.'),
+      opt('ignore', '"Let them dig."', 'Nothing changes.'),
+    ].filter((o) => o.key !== 'reach' || me(c).outfitId !== null),
+    auto: () => 'ignore',
+    resolve: (c, x, k) => {
+      const inv = law.caseFor(c.w, Number(x.inv));
+      const p = me(c);
+      const o = p.outfitId !== null ? c.w.outfits[p.outfitId] : undefined;
+      if (!inv || !o) return;
+      if (k === 'quiet') { o.goal = { kind: 'quiet', since: c.w.day }; o.heat = Math.max(0, (o.heat ?? 0) - 12); for (const m of outfits.members(c.w, o)) if (m.heat) m.heat *= 0.7; return 'The card games closed for a month. The men took their wives to the shore.'; }
+      if (k === 'reach') {
+        const lead = c.w.people[inv.lead];
+        if (!lead || !isAlive(lead)) return;
+        if (has(lead, 'crooked') && c.rng.chance(0.6)) { o.cash -= 2500; inv.phaseSince = c.w.day; inv.evidence = inv.evidence.slice(0, Math.floor(inv.evidence.length / 2)); return `${lead.first} ${lead.last} took $2,500 and a promise. Half of what they had went into the wrong file.`; }
+        if (has(lead, 'honest')) { const seat = seats.seatsOf(c.w).find((s) => s.holder === lead.id); if (seat) seats.startCrusade(c, seat, o, 'an offer made through a friend'); remember(c.w, lead.id, p.id, { kind: 'wound', act: 'offered_bribe', w: 25 }); return `${lead.first} ${lead.last} did not take the meeting. ${He(lead)} took notes on who asked for it.`; }
+        return `${lead.first} ${lead.last} listened, said nothing, and paid for ${his(lead)} own coffee.`;
+      }
+    },
+  },
+
+  indicted: {
+    title: () => 'Indicted',
+    text: (c, x) => {
+      const inv = law.caseFor(c.w, Number(x.inv));
+      const p = me(c);
+      const d = inv ? law.defendantOf(inv, p.id) : undefined;
+      if (!inv || !d) return '';
+      const s = law.caseStrength(c.w, inv, p.id);
+      return `${months(c)}. They came at six, with a photographer. The charge is ${d.charge}. ${d.bail ? 'You made bail before lunch.' : 'The judge denied bail. You are on Halloran Island until the trial.'}
+
+Your lawyer has seen the papers. ${s >= 40 ? 'He says they have a great deal.' : s >= 25 ? 'He says they have enough to worry about.' : 'He says it is thinner than it looks.'} The prosecutor has let it be known that a plea would be welcome, and that a conversation would be more welcome still.`;
+    },
+    options: (c, x) => {
+      const inv = law.caseFor(c.w, Number(x.inv));
+      const s = inv ? law.caseStrength(c.w, inv, me(c).id) : 0;
+      return [
+        opt('fight', '"We fight it."', 'A trial. Lawyers, witnesses, a jury of strangers.'),
+        ...(s >= 18 ? [opt('plea', '"Take the plea."', 'Less than half the time, for certain. The men will understand. Some of them.')] : []),
+        opt('talk', '"Tell them I want to talk."', 'The charges go away. You become something else.'),
+      ];
+    },
+    auto: () => 'fight',
+    resolve: (c, x, k) => {
+      const inv = law.caseFor(c.w, Number(x.inv));
+      const p = me(c);
+      const d = inv ? law.defendantOf(inv, p.id) : undefined;
+      if (!inv || !d) return;
+      if (k === 'plea') { d.plea = true; return 'Your lawyer went downtown with a number. They took it.'; }
+      if (k === 'talk') {
+        d.cooperating = true;
+        informants.flip(c, p, inv);
+        if (p.inside?.pretrial) prison.releaseFromPrison(c, p, 'bail');
+        return 'A room with no windows and a tape recorder. You talked for six hours. When you came out the charges were gone, and so was something else.';
+      }
+      raise(c, 'trial_lawyer', { inv: inv.id });
+      return 'Then it goes to a jury.';
+    },
+  },
+
+  trial_lawyer: {
+    title: () => 'Your lawyer',
+    text: (c) => `${months(c)}. The trial is set. A lawyer is the difference between a jury that hears a story and a jury that hears a doubt. ${law.bestLawyer(c.w)} has not lost a jury in years, and charges like it.`,
+    options: (c) => {
+      const p = me(c);
+      const o = p.outfitId !== null ? c.w.outfits[p.outfitId] : undefined;
+      const purse = p.wealth + (o && (p.rank === 'boss' || p.rank === 'underboss') ? o.cash + o.clean : 0);
+      return [
+        opt('court', '"The court can give me one."', 'Free. He will have read the file in the hallway.'),
+        opt('local', '"Get the lawyer from the neighbourhood."', '$800. He knows the judges by their first names.', purse < 800 ? '$800' : undefined),
+        opt('best', `"Get ${law.bestLawyer(c.w)}."`, '$4,000. The best there is.', purse < 4000 ? '$4,000' : undefined),
+        ...(skill(p, 'cunning') >= 11 || seats.cover(c.w, p.outfitId, ['clerk']) > 0.4 ? [opt('juror', '"The best lawyer, and somebody talks to a juror."', '$6,000. If it comes out, it is a second charge.', purse < 6000 ? '$6,000' : undefined)] : []),
+      ];
+    },
+    auto: () => 'local',
+    resolve: (c, x, k) => {
+      const inv = law.caseFor(c.w, Number(x.inv));
+      const p = me(c);
+      const d = inv ? law.defendantOf(inv, p.id) : undefined;
+      if (!inv || !d) return;
+      const cost = { court: 0, local: 800, best: 4000, juror: 6000 }[k] ?? 0;
+      payFromPurse(c, p, cost);
+      d.lawyer = k === 'court' ? 0 : k === 'local' ? 1 : 2;
+      if (k === 'juror') { if (c.rng.chance(0.2)) { d.tamper = -0.12; addHeatTo(p, 20); return 'Somebody talked to the juror. The juror talked to the judge.'; } d.tamper = (d.tamper ?? 0) + 0.12; }
+      const rat = inv.sources.map((id) => c.w.people[id]).find((q) => isAlive(q) && (c.w.informants ?? []).some((i) => i.person === q.id && i.kind === 'flipped'));
+      if (rat) raise(c, 'trial_witness', { inv: inv.id, rat: rat.id });
+      return k === 'court' ? 'He was very young.' : k === 'local' ? 'He shook your hand and called the judge by his first name.' : `${law.bestLawyer(c.w)} took your hand in both of his and said, "Now, from the beginning."`;
+    },
+  },
+
+  trial_witness: {
+    title: (c, x) => `${per(c, x.rat)?.first ?? 'A man'} is going to testify`,
+    text: (c, x) => { const r = per(c, x.rat)!; return `${months(c)}. The witness list came this morning. ${nm(r)} is on it. You have eaten at ${his(r)} mother's table. ${He(r)} has been talking for a long time, and ${he(r)} is going to say it all again in a courtroom.`; },
+    options: (c, x) => {
+      const r = per(c, x.rat)!;
+      return [
+        opt('let', `"Let ${him(r)} talk."`, 'The jury hears it.'),
+        opt('discredit', '"Tell the lawyer to take him apart."', 'Every lie he ever told, read back to him. Depends on the lawyer.'),
+        opt('buy', `"Make ${him(r)} an offer."`, '$3,000. A man who talks once can stop talking.', me(c).wealth < 3000 && !(me(c).rank === 'boss') ? '$3,000' : undefined),
+        opt('kill', `"Make sure ${he(r)} never gets there."`, 'Heat, and blood that will be remembered. If it works, the case loses its witness.'),
+      ];
+    },
+    auto: () => 'discredit',
+    resolve: (c, x, k) => {
+      const inv = law.caseFor(c.w, Number(x.inv));
+      const p = me(c);
+      const d = inv ? law.defendantOf(inv, p.id) : undefined;
+      const r = per(c, x.rat);
+      if (!inv || !d || !r || !isAlive(r)) return;
+      if (k === 'discredit') { const t = [0.02, 0.05, 0.1][d.lawyer ?? 0]; d.tamper = (d.tamper ?? 0) + t; return 'Your lawyer spent a week with a private detective and a stack of old arrest reports.'; }
+      if (k === 'buy') { payFromPurse(c, p, 3000); if (c.rng.chance(0.45)) { for (const e of inv.evidence) if (e.source === r.id) e.lost = true; return `${r.first} took the money and remembered nothing on the stand.`; } d.tamper = (d.tamper ?? 0) - 0.05; addHeatTo(p, 10); return `${r.first} took the money to the prosecutor. It is evidence now.`; }
+      if (k === 'kill') {
+        const o = p.outfitId !== null ? c.w.outfits[p.outfitId] : undefined;
+        const shooter = o ? outfits.members(c.w, o).filter((m) => (m.rank === 'soldier' || m.rank === 'capo') && !m.inside && m.id !== p.id && m.id !== r.id).sort((a, b) => skill(b, 'nerve') - skill(a, 'nerve'))[0] : undefined;
+        if (!shooter) return 'There was nobody to send.';
+        if (r.inside || (inv.agency === 'federal' && yearOfDay(c.w.day) >= 1970 && c.rng.chance(0.6))) { addHeatTo(p, 15); return `The marshals had ${r.first} in a hotel with no name. Your man came back without getting near ${him(r)}.`; }
+        acts.murder(c, shooter, r, {});
+        return `${r.first} did not make it to the courthouse.`;
+      }
+      return 'You let him talk.';
+    },
+  },
+
+  verdict: {
+    title: (c, x) => String(x.verdict) === 'acquitted' ? 'Not guilty' : String(x.verdict) === 'dropped' ? 'The charges are dropped' : 'Guilty',
+    text: (c, x) => {
+      const v = String(x.verdict), y = Number(x.years);
+      if (v === 'acquitted') return `${months(c)}. The foreman stood up, unfolded a piece of paper, and said two words. Your mother fainted. You walked out into a crowd of photographers and did not smile until you were in the car.`;
+      if (v === 'dropped') return `${months(c)}. The charges went away quietly, the way they do for men who have talked. Nobody at the table asks how. Some of them are wondering.`;
+      return `${months(c)}. ${v === 'plea' ? 'You stood up and said the word your lawyer had told you to say.' : 'The foreman did not look at you.'} The judge gave you ${numberWord(y)} ${y === 1 ? 'year' : 'years'}. ${y >= 5 ? 'Coldwater, or worse.' : 'It could have been worse.'} Your people will have to look after things now. Some of them will look after them a little too well.`;
+    },
+    options: () => [opt('ok', 'Continue')],
+    resolve: () => undefined,
+  },
+
+  law_trouble: {
+    title: (c, x) => `${per(c, x.man)?.first ?? 'One of yours'} is indicted`,
+    text: (c, x) => { const m = per(c, x.man)!; const inv = law.caseFor(c.w, Number(x.inv)); const d = inv ? law.defendantOf(inv, m.id) : undefined; return `${months(c)}. ${nm(m)} was picked up this morning, charged with ${d?.charge ?? 'something'}. ${d?.bail === false ? `${He(m)} is on Halloran Island until the trial.` : `${He(m)} made bail.`} A man who is looked after keeps his mouth shut. A man who is not starts doing arithmetic.`; },
+    options: (c) => [
+      opt('best', `"Get ${'him'} ${law.bestLawyer(c.w)}."`, '$2,500 from the family.'),
+      opt('local', '"Get him the lawyer from the neighbourhood."', '$600.'),
+      opt('lean', '"Lean on the witnesses."', 'Heat. Witnesses who are leaned on sometimes forget, and sometimes go to the newspapers.'),
+      opt('alone', '"He is on his own."', 'Nothing spent. He will remember it.'),
+    ],
+    auto: () => 'local',
+    resolve: (c, x, k) => {
+      const inv = law.caseFor(c.w, Number(x.inv));
+      const m = per(c, x.man);
+      const p = me(c);
+      const o = p.outfitId !== null ? c.w.outfits[p.outfitId] : undefined;
+      const d = inv && m ? law.defendantOf(inv, m.id) : undefined;
+      if (!inv || !m || !d) return;
+      if (k === 'best') { if (o) o.cash -= 2500; d.lawyer = 2; remember(c.w, m.id, p.id, { kind: 'debt', act: 'looked_after_me', w: 18 }); return `${law.bestLawyer(c.w)} took the case.`; }
+      if (k === 'local') { if (o) o.cash -= 600; d.lawyer = 1; remember(c.w, m.id, p.id, { kind: 'bond', act: 'looked_after_me', w: 6 }); return 'It is something.'; }
+      if (k === 'lean') { d.tamper = (d.tamper ?? 0) + 0.08; addHeatTo(p, 12); if (o) law.addOutfitHeat(o, 6); return 'Two men stood outside a witness\'s building for a week. Nobody said anything to anybody.'; }
+      remember(c.w, m.id, p.id, { kind: 'betrayal', act: 'left_me_inside', w: 20 });
+      return `${m.first} got the lawyer the court gave him.`;
+    },
+  },
+
+  witness: {
+    title: (c, x) => `${per(c, x.rat)?.last ?? 'A man'} on the witness list`,
+    text: (c, x) => { const r = per(c, x.rat)!; return `${months(c)}. The prosecution's witness list has a name on it that nobody at your table expected: ${nm(r)}. ${He(r)} sat at your table. ${He(r)} has been talking since ${yearOfDay(c.w.informants?.find((i) => i.person === r.id)?.since ?? c.w.day)}.`; },
+    options: (c, x) => { const r = per(c, x.rat)!; return [opt('kill', `"${r.first} does not get to the courthouse."`, 'Blood and heat. If it works, the case loses its witness.'), opt('family', `"Talk to ${his(r)} family."`, 'Sometimes a man recants for his mother.'), opt('let', '"Let it be."', 'The jury hears it.')]; },
+    auto: () => 'family',
+    resolve: (c, x, k) => {
+      const r = per(c, x.rat);
+      const inv = law.caseFor(c.w, Number(x.inv));
+      const p = me(c);
+      const o = p.outfitId !== null ? c.w.outfits[p.outfitId] : undefined;
+      if (!r || !isAlive(r) || !inv || !o) return;
+      if (k === 'kill') {
+        const shooter = outfits.members(c.w, o).filter((m) => (m.rank === 'soldier' || m.rank === 'capo') && !m.inside && m.id !== p.id && m.id !== r.id).sort((a, b) => skill(b, 'nerve') - skill(a, 'nerve'))[0];
+        if (!shooter) return 'There was nobody to send.';
+        if (r.inside || (inv.agency === 'federal' && yearOfDay(c.w.day) >= 1970 && c.rng.chance(0.6))) return `The marshals had ${r.first} somewhere nobody could find.`;
+        acts.murder(c, shooter, r, {});
+        return `${r.first} did not make it to the courthouse.`;
+      }
+      if (k === 'family') { if (c.rng.chance(0.35)) { for (const e of inv.evidence) if (e.source === r.id) e.lost = true; return `${r.first}'s mother went to see the prosecutor. ${r.first} recanted on the stand.`; } return `${r.first}'s family closed the door.`; }
+    },
+  },
+
+  rat_sign: {
+    title: () => 'Somebody is talking',
+    text: (c, x) => { const ids = JSON.parse(String(x.names)) as number[]; return `${months(c)}. ${String(x.text)} ${ids.slice(0, 5).map((id) => nm(c.w.people[id])).join(', ')}. One of them, or none of them.`; },
+    options: (c, x) => { const ids = (JSON.parse(String(x.names)) as number[]).filter((id) => id !== me(c).id); return [opt('watch', '"Keep your eyes open."', 'Nothing yet.'), ...(ids.length ? [opt('test', '"Feed each of them a different story."', 'Takes a month or two. Can be noticed.'), opt('kill', `"It was ${c.w.people[ids[0]]?.first ?? 'him'}. Take care of it."`, 'If you are wrong, you have killed a loyal man, and the real one is still talking.')] : [])]; },
+    auto: () => 'watch',
+    resolve: (c, x, k) => {
+      const ids = (JSON.parse(String(x.names)) as number[]).filter((id) => id !== me(c).id && isAlive(c.w.people[id]));
+      const p = me(c);
+      if (k === 'test' && ids.length) { c.w.player.ap = Math.max(0, (c.w.player.ap ?? 0) - 1); return informants.startTest(c, p, ids.slice(0, 3)); }
+      if (k === 'kill' && ids.length) {
+        const r = c.w.people[ids[0]];
+        const o = p.outfitId !== null ? c.w.outfits[p.outfitId] : undefined;
+        const shooter = o ? outfits.members(c.w, o).filter((m) => (m.rank === 'soldier' || m.rank === 'capo') && !m.inside && !ids.includes(m.id) && m.id !== p.id)[0] : undefined;
+        if (!shooter || !r) return 'There was nobody to send.';
+        informants.killedAsRat(c, o!.id, r);
+        acts.murder(c, shooter, r, {});
+        return `${r.first} went for a drive with ${shooter.first}.`;
+      }
+    },
+  },
+
+  rat_found: {
+    title: (c, x) => `${per(c, x.rat)?.first ?? 'He'} was talking`,
+    text: (c, x) => { const r = per(c, x.rat)!; return `${months(c)}. It is certain now. ${nm(r)} has been talking to the law. Every man at the table is going back over everything he ever said in front of ${him(r)}. They are looking at you.`; },
+    options: (c, x) => { const r = per(c, x.rat)!; return [opt('kill', `"${r.first} goes for a drive."`, 'The old answer.'), opt('away', `"Send ${him(r)} away. Never say ${his(r)} name again."`, 'Merciful, and some will call it weak.'), opt('feed', `"Keep ${him(r)} close, and feed ${him(r)} lies."`, 'What he passes on now is worthless to them. Dangerous if he notices.')]; },
+    auto: () => 'kill',
+    resolve: (c, x, k) => {
+      const r = per(c, x.rat);
+      const p = me(c);
+      const o = p.outfitId !== null ? c.w.outfits[p.outfitId] : undefined;
+      if (!r || !isAlive(r) || !o) return;
+      const inf = informants.activeInformant(c.w, r.id) ?? (c.w.informants ?? []).find((i) => i.person === r.id);
+      if (k === 'kill') { const shooter = outfits.members(c.w, o).filter((m) => (m.rank === 'soldier' || m.rank === 'capo') && !m.inside && m.id !== r.id && m.id !== p.id)[0]; if (!shooter) return 'There was nobody to send.'; informants.killedAsRat(c, o.id, r); acts.murder(c, shooter, r, {}); return `${r.first} went for a drive with ${shooter.first}.`; }
+      if (k === 'away') { r.outfitId = null; r.rank = 'none'; r.capo = undefined; bumpGen(c.w); if (inf) inf.burned = c.w.day; return `${r.first} left for Florida with one suitcase.`; }
+      if (k === 'feed') { if (inf) { inf.burned = c.w.day; for (const cs of c.w.cases ?? []) for (const e of cs.evidence) if (e.source === r.id) e.lost = true; } if (c.rng.chance(Math.max(0.1, skill(r, 'cunning') / 25))) { law.witnessProtection(c, r); return `${r.first} noticed. ${He(r)} was gone before the week was out, with two marshals.`; } return `${r.first} is still at the table, and everything ${he(r)} hears is a story.`; }
+    },
+  },
+
+  test_result: {
+    title: () => 'The stories',
+    text: (c, x) => `${months(c)}. ${String(x.text)}`,
+    options: () => [opt('ok', 'Continue')],
+    resolve: () => undefined,
+  },
+
+  flip_offer: {
+    title: () => 'An offer in a parked car',
+    text: (c, x) => { const inv = law.caseFor(c.w, Number(x.inv)); const lead = inv ? c.w.people[inv.lead] : undefined; return `${months(c)}. A car pulled up beside you on the avenue and the back door opened. ${lead ? nm(lead) : 'A man in a grey suit'} said you could get in or not, but that you should hear what ${lead ? he(lead) : 'he'} had to say. They have more on you than you thought. They would rather have the men above you. Or beside you.`; },
+    options: () => [opt('no', '"I have nothing to say. Ever."', 'The car drives away. The case goes on.'), opt('yes', '"Keep talking."', 'You become an informant. Your own case goes quiet. Every day after this, you could be found out.')],
+    auto: () => 'no',
+    resolve: (c, x, k) => {
+      const inv = law.caseFor(c.w, Number(x.inv));
+      if (!inv || k !== 'yes') return 'You got out at the next corner.';
+      informants.flip(c, me(c), inv);
+      return 'You stayed in the car for an hour. Now there is a phone number you have memorised, and a man who calls you by your first name.';
+    },
+  },
+
+  exposed: {
+    title: () => 'They know',
+    text: (c) => `${months(c)}. Your name is in the paper this morning, on the wrong page. At the club, the card game stopped when you came in. Nobody has called. That is how you know.`,
+    options: (c) => [opt('witsec', '"Call the marshals."', 'Witness protection. A new name, a new city. This story ends for you; your house goes on without you.'), opt('deny', '"(Presence) Walk into the club and deny it."', 'If they believe you, they believe you. If not.', skill(me(c), 'presence') < 9 ? 'Presence 9' : undefined), opt('run', '"Run."', 'Out of the family, out of the borough. Hunted.')],
+    auto: () => 'witsec',
+    resolve: (c, x, k) => {
+      const p = me(c);
+      if (k === 'witsec') { law.witnessProtection(c, p); return; }
+      const o = p.outfitId !== null ? c.w.outfits[p.outfitId] : undefined;
+      if (k === 'deny' && o && c.rng.chance(0.25 + skill(p, 'presence') * 0.03)) { const lw = law.ensureLaw(c.w); if (lw.suspicion[o.id]) lw.suspicion[o.id][p.id] = 30; return 'You looked every man in the eye. By the end of the night some of them were apologising.'; }
+      if (o) { const boss = P(c.w, o.boss); if (boss && boss.id !== p.id && isAlive(boss)) { const shooter = outfits.members(c.w, o).filter((m) => m.rank === 'soldier' && m.id !== p.id)[0] ?? boss; schemes.startScheme(c, 'murder', shooter, p, 'a rat'); } }
+      if (k === 'run') { p.outfitId = null; p.rank = 'none'; p.capo = undefined; bumpGen(c.w); addHeatTo(p, 30); return 'You left with what was in the safe and the clothes you had on.'; }
+      return 'Nobody believed you. Nobody said so.';
+    },
+  },
+
+  yard_test: {
+    title: () => 'In the yard',
+    text: (c, x) => { const o = per(c, x.other)!; return `${months(c)}. ${nm(o)} has been watching you for a week. Today ${he(o)} walked across the yard and took your place on the bench. Everyone in the yard is pretending not to look.`; },
+    options: (c) => [opt('fight', '"(Nerve) Take your place back."', 'Juice if you win. The infirmary if you lose.'), opt('pay', '"Buy him a carton and let it go."', 'Cheap. People will remember that it was cheap.'), ...(prison.inmates(c.w, me(c).inside?.prison).some((m) => m.outfitId !== null && m.outfitId === me(c).outfitId && m.id !== me(c).id) ? [opt('crew', '"Let your people handle it."', 'They will. Everyone will know you sent them.')] : [])],
+    auto: () => 'pay',
+    resolve: (c, x, k) => {
+      const p = me(c); const o = per(c, x.other); if (!p.inside || !o) return;
+      if (k === 'fight') { if (c.rng.chance(0.35 + (skill(p, 'nerve') - skill(o, 'nerve')) * 0.04)) { p.inside.juice = Math.min(100, p.inside.juice + 15); remember(c.w, o.id, p.id, { kind: 'dread', act: 'beat_me', w: 20 }); return `${o.first} went down and stayed down. The bench is yours.`; } p.health = Math.max(5, p.health - 20); p.inside.juice = Math.max(0, p.inside.juice - 10); return 'You woke up in the infirmary.'; }
+      if (k === 'pay') { p.wealth -= 60; p.inside.juice = Math.max(0, p.inside.juice - 5); return 'A carton of cigarettes changed hands.'; }
+      const crew = prison.inmates(c.w, p.inside.prison).filter((m) => m.outfitId === p.outfitId && m.id !== p.id);
+      if (crew.length) acts.beating(c, crew[0], o, 'in the yard');
+      p.inside.juice = Math.min(100, p.inside.juice + 4);
+      return `${o.first} learned who your friends are.`;
+    },
+  },
+
+  guard_offer: {
+    title: () => 'A guard with an offer',
+    text: (c) => `${months(c)}. A guard on the late shift, ${c.rng.pick(['a tired man with a sick wife', 'a young one with gambling debts', 'an old one three years from his pension'])}, says he can carry letters, look the other way, and see that your people inside are left alone. For a consideration.`,
+    options: () => [opt('yes', '"Fine. Every month."', '$150 a month from the family. Your men inside are safer.'), opt('no', '"Not interested."')],
+    auto: () => 'yes',
+    resolve: (c, x, k) => {
+      const s = seats.seatsOf(c.w).find((y) => y.id === Number(x.guard));
+      const p = me(c);
+      if (!s || k !== 'yes' || p.outfitId === null) return;
+      s.payroll[p.outfitId] = 150; seats.touchHolds();
+      return 'He started the next week.';
+    },
+  },
+
   propose_made: {
     title: () => 'One of your men',
     text: (c, x) => { const m = per(c, x.man)!; return `${months(c)}. ${nm(m)} has earned for your crew for years and never once come up short. He has not asked. He is waiting for you to.`; },
@@ -650,6 +1002,15 @@ const SPECS: Record<string, Spec> = {
     resolve: (c, x, k) => { const m = per(c, x.man); const o = c.w.outfits[Number(x.outfit)]; if (!m || !o || k !== 'propose') return; return table.performPersonBusiness(c, 'propose_made', m); },
   },
 };
+
+function payFromPurse(c: Ctx, p: Person, cost: number) {
+  if (cost <= 0) return;
+  const o = p.outfitId !== null ? c.w.outfits[p.outfitId] : undefined;
+  if (o && (p.rank === 'boss' || p.rank === 'underboss') && o.cash + o.clean >= cost) { if (o.cash >= cost) o.cash -= cost; else { o.clean -= cost - Math.max(0, o.cash); o.cash = Math.min(0, o.cash); } }
+  else p.wealth -= cost;
+}
+function addHeatTo(p: Person, n: number) { p.heat = Math.min(100, (p.heat ?? 0) + n); }
+import { bumpGen } from './world';
 
 function booksOpenFor(c: Ctx): boolean { const p = me(c); const o = p.outfitId !== null ? c.w.outfits[p.outfitId] : undefined; return !o || family.booksOpen(c.w, o); }
 

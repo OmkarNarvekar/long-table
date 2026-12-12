@@ -182,7 +182,7 @@ export interface NewGameOpts { seed: number; houseName?: string; firstName?: str
 
 export function newWorld(opts: NewGameOpts): World {
   const w: World = {
-    version: 2, seed: opts.seed, rng: seedRng(opts.seed), day: 0, nextId: 1, people: {}, houses: {}, outfits: {},
+    version: 3, seed: opts.seed, rng: seedRng(opts.seed), day: 0, nextId: 1, people: {}, houses: {}, outfits: {},
     hoods: HOODS.map((h, i) => ({ id: i, name: h.name, borough: h.borough, heritage: h.heritage, wealth: h.wealth, x: h.x, y: h.y, pop: h.pop, docks: !!h.docks, night: !!h.night })),
     rels: {}, favours: [], feuds: [], deeds: [], schemes: [], chronicle: [], pending: [], metrics: newMetrics(),
     venues: [], hoodState: [], wars: [], factions: [], ops: [], ledger: [], history: [],
@@ -294,6 +294,10 @@ export function newWorld(opts: NewGameOpts): World {
   refreshTurf(w, firstOutfit);
   for (const o of Object.values(w.outfits)) assignCrews(c, o);
   openingPages(c, ph.id, hero.id);
+  // the seats of power, the law and the prisons
+  ensureLaw(w);
+  ensurePrisons(w);
+  seedSeats(c);
 
   w.player.started = w.day;
   return w;
@@ -415,3 +419,7 @@ function openingPages(c: Ctx, playerHouse: number, heroId: number) {
 function houseFullMembers(w: World, houseId: number): Person[] {
   return Object.values(w.people).filter((p) => p.houseId === houseId && p.tier === 'full' && p.died === undefined);
 }
+
+import { seedSeats } from './seats';
+import { ensureLaw } from './law';
+import { ensurePrisons } from './prison';

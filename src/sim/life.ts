@@ -24,12 +24,13 @@ export function die(c: Ctx, p: Person, cause: string, killer?: number) {
   if (isAlive(sp) && !sp.traits.includes('widower')) sp.traits.push('widower');
   // schemes end with their owner, or their target
   for (const s of w.schemes) if (!s.done && (s.owner === p.id || s.target === p.id)) s.done = true;
-  if (p.tier === 'full') {
+  if (p.tier === 'full' && cause !== 'witsec') {
     inheritGrievances(c, p);
     passVendetta(c, p);
     funeral(c, p, cause);
     deathbedForgiveness(c, p, cause);
   }
+  if (p.inside) p.inside = undefined;
   // the dead keep no opinions
   const mine = idx.relsBy.get(p.id);
   if (mine) { for (const b of mine) delete w.rels[`${p.id}>${b}`]; idx.relsBy.delete(p.id); idx.rm.delete(p.id); }

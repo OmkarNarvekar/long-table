@@ -1,6 +1,6 @@
 import type { SkillKey } from '../types';
 
-export type TraitGroup = 'temperament' | 'code' | 'vice' | 'background' | 'earned' | 'inherited';
+export type TraitGroup = 'temperament' | 'code' | 'vice' | 'background' | 'earned' | 'inherited' | 'office';
 
 export interface TraitDef {
   key: string;
@@ -58,6 +58,12 @@ export const TRAITS: Record<string, TraitDef> = {
   widower: { key: 'widower', label: 'Widowed', group: 'earned', desc: 'Buried a spouse.', lean: { forgive: 0.8 } },
   kinslayer: { key: 'kinslayer', label: 'Kinslayer', group: 'earned', desc: 'Has the blood of his own family on him. Nobody forgets it.', skills: { presence: -2 } },
   hero: { key: 'hero', label: 'Hero of the Street', group: 'earned', desc: 'The neighbourhood would hide him in its cellars.', skills: { presence: 2 } },
+  hardened: { key: 'hardened', label: 'Hardened', group: 'earned', desc: 'Came home from Coldwater harder than he went in.', skills: { nerve: 2, presence: 1 }, lean: { violence: 1.2, forgive: 0.8 } },
+  connected: { key: 'connected', label: 'Connected', group: 'earned', desc: 'Knows men from every borough. He met them in the yard.', skills: { cunning: 1, presence: 1 } },
+  institutionalised: { key: 'institutionalised', label: 'Institutionalised', group: 'earned', desc: 'Too many years inside. The street moves too fast for him now.', skills: { acumen: -2, presence: -1 }, lean: { caution: 1.2 } },
+  honest: { key: 'honest', label: 'Honest', group: 'office', opposite: 'crooked', desc: 'Cannot be bought. Has been offered, and remembers who offered.', lean: { greed: 0.5 } },
+  crooked: { key: 'crooked', label: 'Crooked', group: 'office', opposite: 'honest', desc: 'Takes the envelope and asks what it is for afterwards.', lean: { greed: 1.4 } },
+  climber: { key: 'climber', label: 'Climber', group: 'office', desc: 'Wants the next office up, and will step on whoever is in the way.', lean: { scheme: 1.2 } },
   marked: { key: 'marked', label: 'Marked', group: 'earned', desc: 'Everyone knows someone wants him dead.' },
 
   sharp: { key: 'sharp', label: 'Sharp', group: 'inherited', opposite: 'slow', desc: 'Quick behind the eyes.', skills: { cunning: 3, acumen: 2 }, heritable: 0.35 },

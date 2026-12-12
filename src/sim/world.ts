@@ -270,10 +270,18 @@ export function newMetrics() {
     outfitsFounded: 0, outfitsDissolved: 0, splits: 0, absorbed: 0, wars: 0, warsEnded: 0, warKillings: 0, takeovers: 0,
     venueChanges: 0, crackdowns: 0, commissionVotes: 0, factionsFormed: 0, ultimatums: 0, coups: 0, defections: 0,
     laundered: 0, recruits: 0, petitions: 0, madeMen: 0, opsLaunched: 0, opsFailed: 0, pivots: 0,
+    seatChanges: 0, elections: 0, reformWaves: 0, payrolls: 0, payrollsRefused: 0, crusaders: 0, investigations: 0, indictments: 0,
+    convictions: 0, acquittals: 0, casesDropped: 0, enterpriseCases: 0, bossesConvicted: 0, flips: 0, ratsKilled: 0, wrongRats: 0,
+    undercover: 0, undercoverBurned: 0, witnessesKilled: 0, prisonKillings: 0, riots: 0, paroles: 0, releases: 0, recruitedInside: 0,
+    escapes: 0, pardons: 0, sponsored: 0, careersLanded: 0, scandals: 0, arrests: 0,
+    jobs: 0, jobsClean: 0, jobsFailed: 0, jobsBusted: 0, aiScores: 0, cutouts: 0, cutoutJobs: 0, cutoutsCaught: 0, cutoutsFlipped: 0,
+    cutoutsSilenced: 0, cutoutsBroughtIn: 0, cutoutsAway: 0, proxyTraced: 0, turned: 0, turnedBurned: 0, framed: 0, rigged: 0, evenings: 0,
   };
 }
 
 export function isPlayer(w: World, id: number) { return w.player.charId === id; }
+/** Behind walls: serving time or held for trial. */
+export function isInside(w: World, p: Person | undefined): boolean { return !!p && ((p.inside !== undefined) || (p.prisonUntil !== undefined && p.prisonUntil > w.day)); }
 export function inPlayerHouse(w: World, id: number) { return w.people[id]?.houseId === w.player.houseId; }
 
 /** Evenings a month: a base everyone has, more for the sociable and the sly, and more again for a man
