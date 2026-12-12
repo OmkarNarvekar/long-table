@@ -1,0 +1,157 @@
+// Schemes take time, can be discovered, and leak through the people involved.
+import type { Person, Scheme, SchemeKind, World } from './types';
+import { age, ensureIndex, getRel, has, hatred, isAlive, loyalty, nid, P, remember, skill, type Ctx } from './world';
+import { beating, failedHit, murder, plotDiscovered, revealSecret, startAffair, warn, slap, addSecret } from './acts';
+import { owedBy, settleFavour, decideCallIn, holderOf } from './favours';
+import { raise } from './events';
+import { nm } from './text';
+
+export function activeScheme(w: World, owner: number): Scheme | undefined { return w.schemes.find((s) => !s.done && s.owner === owner); }
+export function schemesAgainst(w: World, target: number): Scheme[] { return w.schemes.filter((s) => !s.done && s.target === target); }
+
+/** Starting a scheme means asking people to help, and every one of them is a leak. */
+export function startScheme(c: Ctx, kind: SchemeKind, owner: Person, target: Person, reason: string, opts: { accomplices?: Person[]; noRecruit?: boolean } = {}): Scheme {
+  const { w } = c;
+  const s: Scheme = { id: nid(w), kind, owner: owner.id, target: target.id, accomplices: [], progress: 0, started: w.day, reason };
+  w.schemes.push(s);
+  if (opts.accomplices) s.accomplices = opts.accomplices.map((a) => a.id);
+  else if (!opts.noRecruit && (kind === 'murder' || kind === 'beating')) recruit(c, s, owner, target);
+  return s;
+}
+
+function recruit(c: Ctx, s: Scheme, owner: Person, target: Person) {
+  const { w, rng } = c;
+  const idx = ensureIndex(w);
+  const bs = idx.relsBy.get(owner.id);
+  if (!bs) return;
+  const want = s.kind === 'murder' ? rng.int(1, 2) : rng.int(0, 1);
+  const cands: { p: Person; score: number; favour?: number }[] = [];
+  for (const b of bs) {
+    if (!idx.alive.has(b) || b === target.id) continue;
+    const q = w.people[b];
+    if (q.sex !== 'm' || age(w, q) < 17 || q.tier !== 'full') continue;
+    const r = getRel(w, owner.id, b)!;
+    if (r.f.trust < 5) continue;
+    const lo = loyalty(w, b, owner.id);
+    const owes = owedBy(w, owner.houseId, q.houseId)[0];
+    const score = lo + skill(q, 'nerve') * 2 + (owes ? 30 : 0) + hatred(w, b, target.id) * 0.8 - loyalty(w, b, target.id) * 0.5;
+    cands.push({ p: q, score, favour: owes?.id });
+  }
+  cands.sort((a, b) => b.score - a.score);
+  for (const cand of cands.slice(0, want + 2)) {
+    if (s.accomplices.length >= want) break;
+    // the player is asked, not drafted
+    if (cand.p.id === w.player.charId) { raise(c, 'asked_to_join', { owner: owner.id, target: target.id, scheme: s.id, favour: cand.favour ?? -1 }); continue; }
+    let yes = cand.score + rng.gauss() * 10 > 25;
+    if (cand.favour !== undefined) {
+      const f = w.favours.find((x) => x.id === cand.favour)!;
+      yes = decideCallIn(c, f, cand.p, owner, s.kind === 'murder' ? 30 : 10);
+      settleFavour(c, f, yes, cand.p, owner);
+    }
+    if (yes) s.accomplices.push(cand.p.id);
+    else remember(w, owner.id, cand.p.id, { kind: 'slight', act: 'refused_favour', w: 6 });
+  }
+}
+
+/** Monthly progress, leaks and outcomes. */
+export function tickSchemes(c: Ctx) {
+  const { w, rng } = c;
+  for (const s of w.schemes) {
+    if (s.done) continue;
+    const owner = P(w, s.owner), target = P(w, s.target);
+    if (!isAlive(owner) || !isAlive(target)) { s.done = true; continue; }
+    if (owner.id === w.player.charId && s.progress >= 100) continue; // the player pulls the trigger
+    const acc = s.accomplices.map((id) => w.people[id]).filter(isAlive);
+    const sk = s.kind === 'murder' || s.kind === 'beating' ? skill(owner, 'nerve') : s.kind === 'seduce' ? skill(owner, 'presence') : skill(owner, 'cunning');
+    s.progress += 6 + sk * 0.9 + acc.length * 4 + rng.int(0, 6) - (has(target, 'paranoid') ? 4 : 0);
+    // leaks: an accomplice who loves the target more than the plotter
+    for (const a of acc) {
+      const toT = loyalty(w, a.id, target.id), toO = loyalty(w, a.id, owner.id);
+      const leak = toT > toO + 10 ? 0.12 : 0.006 + (10 - skill(a, 'discretion')) * 0.002;
+      if (rng.chance(leak)) {
+        s.done = true; s.exposed = true; w.metrics.schemesExposed++;
+        warn(c, a, target, owner);
+        remember(w, owner.id, a.id, { kind: 'betrayal', act: 'gave_up_plot', w: 50 });
+        if (target.id === w.player.charId) raise(c, 'warned_of_plot', { plotter: owner.id, informer: a.id });
+        else if (owner.id === w.player.charId) raise(c, 'plot_betrayed', { informer: a.id, target: target.id });
+        break;
+      }
+    }
+    if (s.done) continue;
+    // the target notices
+    const notice = 0.01 + skill(target, 'cunning') * 0.0025 + (has(target, 'paranoid') ? 0.02 : 0) - skill(owner, 'discretion') * 0.0015;
+    if (s.kind !== 'seduce' && rng.chance(Math.max(0.002, notice))) {
+      s.done = true; s.exposed = true; w.metrics.schemesExposed++;
+      plotDiscovered(c, target, owner);
+      continue;
+    }
+    if (s.progress >= 100) {
+      if (owner.id === w.player.charId) { raise(c, 'scheme_ready', { scheme: s.id }); continue; }
+      executeScheme(c, s);
+    }
+  }
+  w.schemes = w.schemes.filter((s) => !s.done || w.day - s.started < 400);
+}
+
+export function executeScheme(c: Ctx, s: Scheme) {
+  const { w, rng } = c;
+  const owner = P(w, s.owner)!, target = P(w, s.target)!;
+  s.done = true;
+  if (!isAlive(owner) || !isAlive(target)) return;
+  const acc = s.accomplices.map((id) => w.people[id]).filter(isAlive);
+  switch (s.kind) {
+    case 'murder': {
+      const odds = 0.6 + (skill(owner, 'nerve') - skill(target, 'nerve')) * 0.015 + acc.length * 0.07 - (has(target, 'paranoid') ? 0.1 : 0);
+      if (target.cheat?.immortal || !rng.chance(Math.max(0.15, Math.min(0.92, odds)))) failedHit(c, owner, target);
+      else murder(c, owner, target, { accomplices: acc, reason: s.reason });
+      break;
+    }
+    case 'beating': beating(c, owner, target); break;
+    case 'ruin': {
+      const sec = target.secrets[0];
+      if (sec) { revealSecret(c, target, sec, owner, true); remember(w, target.id, owner.id, { kind: 'wound', act: 'exposed_secret', w: 30 }); }
+      else slap(c, owner, target);
+      target.standing = Math.max(0, target.standing - 10);
+      break;
+    }
+    case 'seduce': startAffair(c, owner, target); break;
+    case 'skim': {
+      addSecret(w, owner, { kind: 'skim', about: target.id, severity: rng.int(1, 3) });
+      owner.wealth += 300 + skill(owner, 'acumen') * 40;
+      break;
+    }
+  }
+}
+
+/** Monthly: secrets come out on their own if the owner is careless. */
+export function tickSecrets(c: Ctx, people: Person[]) {
+  const { w, rng } = c;
+  for (const p of people) {
+    if (!isAlive(p) || !p.secrets.length) continue;
+    for (const s of [...p.secrets]) {
+      const months = (w.day - s.day) / 30;
+      let pr = 0.004 + (10 - skill(p, 'discretion')) * 0.0012 + Math.min(0.01, months * 0.0002);
+      if (s.kind === 'skim') {
+        const boss = P(w, s.about);
+        if (!isAlive(boss)) { p.secrets = p.secrets.filter((x) => x !== s); continue; }
+        pr += skill(boss, 'cunning') * 0.0012;
+        // the skim keeps paying while it lasts
+        p.wealth += 40 * s.severity;
+      }
+      if (s.kind === 'affair') {
+        const sp = P(w, p.spouse);
+        if (!isAlive(sp)) { if (rng.chance(0.05)) p.secrets = p.secrets.filter((x) => x !== s); continue; }
+        pr += skill(sp, 'cunning') * 0.001;
+      }
+      if (rng.chance(pr)) revealSecret(c, p, s, undefined, rng.chance(0.35));
+    }
+  }
+}
+
+export function describeScheme(w: World, s: Scheme): string {
+  const t = P(w, s.target);
+  const k: Record<SchemeKind, string> = { murder: 'Have {t} killed', beating: 'Have {t} beaten', ruin: 'Ruin {t}', seduce: 'Seduce {t}', skim: 'Skim from {t}' };
+  return k[s.kind].replace('{t}', t ? nm(t) : 'someone');
+}
+
+export { holderOf };

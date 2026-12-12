@@ -1,0 +1,268 @@
+import { Rng } from './rng';
+import { ageAt, YEAR } from './calendar';
+import { TRAITS } from './data/traits';
+import type { ChronicleEntry, Feelings, House, Memory, MemoryKind, Person, Rel, SkillKey, World, WorldIndex } from './types';
+
+/** Everything a system needs: the world and its random stream. */
+export interface Ctx { w: World; rng: Rng }
+
+export function ctxOf(w: World): Ctx { ensureIndex(w); return { w, rng: new Rng(w.rng) }; }
+
+export function nid(w: World): number { return w.nextId++; }
+
+export function ensureIndex(w: World): WorldIndex {
+  if (w.idx) return w.idx;
+  const relsBy = new Map<number, Set<number>>();
+  const rm = new Map<number, Map<number, Rel>>();
+  for (const k in w.rels) {
+    const r = w.rels[k];
+    let s = relsBy.get(r.a); if (!s) relsBy.set(r.a, (s = new Set()));
+    s.add(r.b);
+    let m = rm.get(r.a); if (!m) rm.set(r.a, (m = new Map()));
+    m.set(r.b, r);
+  }
+  const alive = new Set<number>(), full = new Set<number>();
+  for (const k in w.people) { const p = w.people[k]; if (p.died === undefined) { alive.add(p.id); if (p.tier === 'full') full.add(p.id); } }
+  Object.defineProperty(w, 'idx', { value: { relsBy, rm, alive, full }, enumerable: false, writable: true, configurable: true });
+  return w.idx!;
+}
+
+export const P = (w: World, id: number | undefined): Person | undefined => (id === undefined ? undefined : w.people[id]);
+export const isAlive = (p: Person | undefined): p is Person => !!p && p.died === undefined;
+export const age = (w: World, p: Person) => ageAt(p.born, w.day);
+export const fullName = (p: Person) => (p.nick ? `${p.first} "${p.nick.replace(/^the /, 'the ')}" ${p.last}` : `${p.first} ${p.last}`);
+export const shortName = (p: Person) => `${p.first} ${p.last}`;
+export const has = (p: Person, t: string) => p.traits.includes(t);
+export const he = (p: Person) => (p.sex === 'm' ? 'he' : 'she');
+export const him = (p: Person) => (p.sex === 'm' ? 'him' : 'her');
+export const his = (p: Person) => (p.sex === 'm' ? 'his' : 'her');
+
+export function skill(p: Person, k: SkillKey): number {
+  let v = p.skills[k];
+  for (const t of p.traits) v += TRAITS[t]?.skills?.[k] ?? 0;
+  return Math.max(0, Math.min(20, v));
+}
+
+export function aliveIds(w: World): number[] { return [...ensureIndex(w).alive]; }
+export function fullIds(w: World): number[] { return [...ensureIndex(w).full]; }
+
+let hmCache: { key: string; map: Map<number, Person[]> } | undefined;
+/** Living members of a house. Cached until someone is born, dies, marries or arrives. */
+export function houseMembers(w: World, houseId: number, aliveOnly = true): Person[] {
+  const idx = ensureIndex(w);
+  const key = `${w.seed}|${w.day}|${w.metrics.births}|${w.metrics.deaths}|${w.metrics.marriages}|${idx.alive.size}|${w.player.charId}`;
+  if (!hmCache || hmCache.key !== key) {
+    const map = new Map<number, Person[]>();
+    for (const id of idx.alive) { const p = w.people[id]; let a = map.get(p.houseId); if (!a) map.set(p.houseId, (a = [])); a.push(p); }
+    hmCache = { key, map };
+  }
+  const out: Person[] = (hmCache.map.get(houseId) ?? []).slice();
+  if (!aliveOnly) for (const k in w.people) { const p = w.people[k]; if (p.houseId === houseId && p.died !== undefined) out.push(p); }
+  return out;
+}
+
+export function houseOf(w: World, p: Person): House { return w.houses[p.houseId]; }
+
+// ----- kinship -----------------------------------------------------------
+
+export function parents(w: World, p: Person): Person[] { return [P(w, p.father), P(w, p.mother)].filter(Boolean) as Person[]; }
+export function siblings(w: World, p: Person): Person[] {
+  const out = new Set<Person>();
+  for (const par of parents(w, p)) for (const c of par.children) if (c !== p.id) out.add(w.people[c]);
+  return [...out];
+}
+/** Close blood and marriage: parents, children, siblings, spouse. */
+export function closeKin(w: World, p: Person): Person[] {
+  const out: Person[] = [...parents(w, p), ...siblings(w, p), ...p.children.map((c) => w.people[c])];
+  const sp = P(w, p.spouse); if (sp) out.push(sp);
+  return out.filter(Boolean);
+}
+export function kinLabel(w: World, of: Person, to: Person): string | undefined {
+  if (of.father === to.id || of.mother === to.id) return to.sex === 'm' ? 'father' : 'mother';
+  if (to.father === of.id || to.mother === of.id) return to.sex === 'm' ? 'son' : 'daughter';
+  if (of.spouse === to.id) return to.sex === 'm' ? 'husband' : 'wife';
+  if (siblings(w, of).includes(to)) return to.sex === 'm' ? 'brother' : 'sister';
+  const gp = parents(w, of).flatMap((x) => parents(w, x));
+  if (gp.includes(to)) return to.sex === 'm' ? 'grandfather' : 'grandmother';
+  if (parents(w, to).some((x) => parents(w, x).includes(of))) return to.sex === 'm' ? 'grandson' : 'granddaughter';
+  const unc = parents(w, of).flatMap((x) => siblings(w, x));
+  if (unc.includes(to)) return to.sex === 'm' ? 'uncle' : 'aunt';
+  if (parents(w, to).some((x) => siblings(w, x).includes(of))) return to.sex === 'm' ? 'nephew' : 'niece';
+  if (unc.some((u) => u.children.includes(to.id))) return 'cousin';
+  return undefined;
+}
+
+// ----- relationships and feelings ---------------------------------------
+
+const KIND_VEC: Record<MemoryKind, Feelings> = {
+  wound:       { affection: -1.0, respect: -0.1, fear: 0.35, trust: -0.5 },
+  debt:        { affection: 0.6, respect: 0.25, fear: 0, trust: 0.5 },
+  betrayal:    { affection: -0.7, respect: -0.3, fear: 0, trust: -1.6 },
+  humiliation: { affection: -0.9, respect: -0.3, fear: 0.15, trust: -0.3 },
+  bond:        { affection: 0.8, respect: 0.3, fear: 0, trust: 0.8 },
+  slight:      { affection: -0.6, respect: -0.2, fear: 0, trust: -0.2 },
+  dread:       { affection: -0.2, respect: 0.4, fear: 1.0, trust: -0.1 },
+  esteem:      { affection: 0.3, respect: 1.0, fear: 0, trust: 0.2 },
+};
+export const kindVec = (k: MemoryKind) => KIND_VEC[k];
+
+export const relKey = (a: number, b: number) => `${a}>${b}`;
+export function getRel(w: World, a: number, b: number): Rel | undefined { return ensureIndex(w).rm.get(a)?.get(b); }
+
+export function rel(w: World, a: number, b: number): Rel {
+  let r = getRel(w, a, b);
+  if (r) return r;
+  const k = relKey(a, b);
+  const pa = w.people[a], pb = w.people[b];
+  const base = baseFeelings(w, pa, pb);
+  r = { a, b, base, mems: [], f: { ...base }, contact: w.day };
+  w.rels[k] = r;
+  const idx = ensureIndex(w);
+  let s = idx.relsBy.get(a); if (!s) idx.relsBy.set(a, (s = new Set()));
+  s.add(b);
+  let m = idx.rm.get(a); if (!m) idx.rm.set(a, (m = new Map()));
+  m.set(b, r);
+  return r;
+}
+
+function baseFeelings(w: World, a: Person, b: Person): Feelings {
+  const f: Feelings = { affection: 0, respect: 0, fear: 0, trust: 0 };
+  const kin = kinLabel(w, a, b);
+  if (kin === 'father' || kin === 'mother') { f.affection += 40; f.respect += 30; f.trust += 40; f.fear += 10; }
+  else if (kin === 'son' || kin === 'daughter') { f.affection += 50; f.trust += 30; }
+  else if (kin === 'husband' || kin === 'wife') { f.affection += 30; f.trust += 35; }
+  else if (kin === 'brother' || kin === 'sister') { f.affection += 25; f.trust += 25; }
+  else if (kin) { f.affection += 12; f.trust += 12; }
+  else if (a.houseId === b.houseId) { f.affection += 10; f.trust += 10; }
+  if (a.outfitId !== null && a.outfitId === b.outfitId) { f.trust += 8; f.respect += 5; }
+  if (a.heritage === b.heritage) f.affection += 4;
+  // temperament friction
+  if (has(a, 'proud') && has(b, 'proud')) f.affection -= 6;
+  if (has(a, 'devout') && has(b, 'godless')) f.affection -= 5;
+  if (has(a, 'paranoid')) f.trust -= 12;
+  if (has(a, 'trusting')) f.trust += 8;
+  // standing and menace seen from outside
+  f.respect += Math.min(30, b.standing / 4) + b.rep.cunning / 10;
+  f.fear += Math.min(40, b.rep.menace / 3);
+  f.affection += b.rep.generosity / 15;
+  f.trust += b.rep.honour / 12;
+  return f;
+}
+
+export function recompute(r: Rel): Feelings {
+  const f: Feelings = { ...r.base };
+  for (const m of r.mems) {
+    const v = KIND_VEC[m.kind];
+    f.affection += v.affection * m.w; f.respect += v.respect * m.w; f.fear += v.fear * m.w; f.trust += v.trust * m.w;
+  }
+  for (const k of ['affection', 'respect', 'fear', 'trust'] as const) f[k] = Math.max(-100, Math.min(100, Math.round(f[k])));
+  f.fear = Math.max(0, f.fear);
+  r.f = f;
+  return f;
+}
+
+export function feel(w: World, a: number, b: number): Feelings {
+  const r = getRel(w, a, b);
+  return r ? r.f : { affection: 0, respect: 0, fear: 0, trust: 0 };
+}
+
+/** How badly a wants b harmed. */
+export function hatred(w: World, a: number, b: number): number {
+  const r = getRel(w, a, b);
+  if (!r) return 0;
+  let h = 0;
+  for (const m of r.mems) {
+    if (m.kind === 'wound') h += m.w;
+    else if (m.kind === 'betrayal') h += m.w * 1.2;
+    else if (m.kind === 'humiliation') h += m.w;
+    else if (m.kind === 'slight') h += m.w * 0.4;
+    else if (m.kind === 'debt' || m.kind === 'bond') h -= m.w * 0.5;
+  }
+  h += Math.max(0, -r.f.affection) * 0.3;
+  return Math.max(0, h);
+}
+
+/** Loyalty from the four feelings plus self-interest, as the design describes. */
+export function loyalty(w: World, a: number, b: number): number {
+  const f = feel(w, a, b);
+  const pb = w.people[b];
+  const interest = pb ? Math.min(20, pb.standing / 5) : 0;
+  return Math.round(f.affection * 0.3 + f.respect * 0.25 + f.fear * 0.25 + f.trust * 0.3 + interest);
+}
+
+export function grudgeLevel(w: World, a: number, b: number): 'none' | 'grudge' | 'rival' | 'nemesis' {
+  const pa = w.people[a];
+  if (pa?.vendetta?.target === b) return 'nemesis';
+  const h = hatred(w, a, b);
+  if (h >= 60) return 'rival';
+  if (h >= 22) return 'grudge';
+  return 'none';
+}
+
+export interface MemSpec {
+  kind: MemoryKind; act: string; w: number; victim?: number; place?: string; witnesses?: number; deed?: number; inherited?: number; day?: number; w0?: number;
+}
+
+/** Write a memory into `holder` about `subject` and update feelings. */
+export function remember(w: World, holder: number, subject: number, spec: MemSpec): Memory | undefined {
+  if (holder === subject) return undefined;
+  const h = w.people[holder];
+  if (!isAlive(h)) return undefined;
+  let weight = spec.w;
+  const wit = spec.witnesses ?? 0;
+  if (spec.kind === 'humiliation') {
+    weight *= 1 + Math.min(wit, 12) * 0.05;
+    if (has(h, 'proud')) weight *= 1.4;
+    if (has(h, 'humble')) weight *= 0.6;
+  }
+  if (spec.kind === 'wound' && has(h, 'familyman') && spec.victim !== undefined && spec.victim !== holder) weight *= 1.3;
+  const r = rel(w, holder, subject);
+  // the same act on the same day folds into one memory
+  const same = r.mems.find((m) => m.act === spec.act && m.day === (spec.day ?? w.day) && m.victim === spec.victim);
+  if (same) { same.w = Math.max(same.w, weight); same.w0 = Math.max(same.w0, weight); recompute(r); return same; }
+  const m: Memory = {
+    id: nid(w), kind: spec.kind, act: spec.act, day: spec.day ?? w.day, w: weight, w0: spec.w0 ?? weight, subject,
+    victim: spec.victim, place: spec.place, witnesses: wit, inherited: spec.inherited, deed: spec.deed,
+  };
+  r.mems.push(m);
+  if (r.mems.length > 12) { r.mems.sort((x, y) => y.w - x.w); r.mems.length = 12; }
+  r.contact = w.day;
+  recompute(r);
+  return m;
+}
+
+/** Drop relationships nobody needs: the dead's own views, and empty acquaintances gone cold. */
+export function pruneRels(w: World) {
+  const idx = ensureIndex(w);
+  for (const k in w.rels) {
+    const r = w.rels[k];
+    let drop = false;
+    if (!idx.alive.has(r.a)) drop = true;
+    else if (!idx.alive.has(r.b)) drop = !r.mems.some((m) => m.w >= 12);
+    else if (!r.mems.length && w.day - r.contact > 6 * 365) {
+      const a = w.people[r.a], b = w.people[r.b];
+      drop = a.houseId !== b.houseId && a.outfitId !== b.outfitId;
+    }
+    if (drop) { delete w.rels[k]; idx.relsBy.get(r.a)?.delete(r.b); idx.rm.get(r.a)?.delete(r.b); }
+  }
+  for (const [a, s] of idx.relsBy) if (!idx.alive.has(a) || !s.size) { idx.relsBy.delete(a); idx.rm.delete(a); }
+}
+
+export function chron(w: World, e: Omit<ChronicleEntry, 'id' | 'day'> & { day?: number }): ChronicleEntry {
+  const entry: ChronicleEntry = { id: nid(w), day: e.day ?? w.day, ...e } as ChronicleEntry;
+  w.chronicle.push(entry);
+  return entry;
+}
+
+export function yearsSince(w: World, day: number) { return Math.floor((w.day - day) / YEAR); }
+
+export function newMetrics() {
+  return {
+    murders: 0, beatings: 0, betrayals: 0, insults: 0, favours: 0, favoursCalled: 0, favoursRefused: 0, feudsStarted: 0,
+    feudsEnded: 0, nemesesFormed: 0, nemesesInherited: 0, rivalsFormed: 0, marriages: 0, births: 0, deaths: 0, tellings: 0,
+    schemesExposed: 0, wrongBeliefs: 0, vendettasFulfilled: 0, successions: 0, inheritedActs: 0,
+  };
+}
+
+export function isPlayer(w: World, id: number) { return w.player.charId === id; }
+export function inPlayerHouse(w: World, id: number) { return w.people[id]?.houseId === w.player.houseId; }

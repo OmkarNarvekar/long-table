@@ -1,0 +1,386 @@
+// What the player can see. Information is the scarce resource; this is where the fog lives.
+import { fmtDate, fmtLong, fmtMonth, MONTHS, dateOf, yearOf } from './calendar';
+import { TRAITS } from './data/traits';
+import { ROLES } from './data/places';
+import type { ChronicleEntry, FeelingKey, Feelings, Person, Rel, SkillKey, World } from './types';
+import { FEELINGS, SKILLS } from './types';
+import type { BoardView, ChronicleView, CityView, Dossier, FeelingView, HouseView, MemoryView, PersonRef, Summary, TreeNode } from './viewtypes';
+import { age, ensureIndex, getRel, grudgeLevel, hatred, houseMembers, isAlive, kindVec, kinLabel, loyalty, P, skill } from './world';
+import { feelingWord, memoryLine, nm, roleLabel } from './text';
+import { favoursOwedBy, favoursOwedTo } from './favours';
+import { feudsOf } from './hostility';
+import { playerActions } from './player';
+import { members } from './outfits';
+
+// ---------------------------------------------------------------- intel
+
+interface Intel { level: number; source?: string }
+
+export function sources(w: World): Set<number> {
+  const s = new Set<number>();
+  const idx = ensureIndex(w);
+  for (const id of idx.alive) {
+    const p = w.people[id];
+    if (p.houseId === w.player.houseId) { s.add(id); continue; }
+  }
+  // friends who would tell you things
+  const bs = idx.relsBy.get(w.player.charId);
+  if (bs) for (const b of bs) {
+    if (!idx.alive.has(b)) continue;
+    const r = getRel(w, b, w.player.charId);
+    if (r && r.f.affection > 25 && r.f.trust > 20) s.add(b);
+  }
+  return s;
+}
+
+export function intelOn(w: World, id: number, src?: Set<number>): Intel {
+  if (!w.player.fog) return { level: 3 };
+  const p = w.people[id];
+  if (!p) return { level: 0 };
+  if (id === w.player.charId || p.houseId === w.player.houseId) return { level: 3 };
+  const S = src ?? sources(w);
+  if (S.has(id)) return { level: 2, source: 'a friend' };
+  const idx = ensureIndex(w);
+  for (const s of S) {
+    const r = getRel(w, s, id);
+    if (!r) continue;
+    const sp = w.people[s];
+    if (r.f.affection > 22 || (sp && sp.houseId === p.houseId)) return { level: 2, source: s === w.player.charId ? 'you' : nm(sp) };
+  }
+  const mine = getRel(w, w.player.charId, id) || getRel(w, id, w.player.charId);
+  if (mine) return { level: 1 };
+  const pl = w.people[w.player.charId];
+  if (pl && ((p.outfitId !== null && p.outfitId === pl.outfitId) || p.hood === pl.hood || p.standing >= 50)) return { level: 1 };
+  void idx;
+  return { level: 0 };
+}
+
+// ---------------------------------------------------------------- refs
+
+export function ref(w: World, p: Person, src?: Set<number>, intel?: number): PersonRef {
+  const lvl = intel ?? intelOn(w, p.id, src).level;
+  const pl = w.people[w.player.charId];
+  return {
+    id: p.id, name: nm(p), first: p.first, last: p.last, nick: p.nick, sex: p.sex, age: age(w, p), alive: isAlive(p),
+    house: w.houses[p.houseId]?.name ?? p.last, houseId: p.houseId, rank: p.rank, role: roleLabel(p), intel: lvl,
+    died: p.died !== undefined ? fmtDate(p.died) : undefined, heritage: p.heritage, standing: Math.round(p.standing),
+    portraitSeed: p.id * 7919 + p.born, traits: lvl >= 1 ? p.traits.filter((t) => TRAITS[t]?.group === 'earned' || lvl >= 2) : [],
+    kin: pl && pl.id !== p.id ? kinLabel(w, pl, p) : undefined,
+  };
+}
+
+function memView(w: World, holder: Person, r: Rel, you: boolean): MemoryView[] {
+  return r.mems.slice().sort((a, b) => b.w - a.w).map((m) => {
+    const v = kindVec(m.kind);
+    const contrib: Partial<Record<FeelingKey, number>> = {};
+    for (const k of FEELINGS) { const x = Math.round(v[k] * m.w); if (x) contrib[k] = x; }
+    return { id: m.id, line: memoryLine(w, holder, m, you), kind: m.kind, weight: Math.round(m.w), w0: Math.round(m.w0), year: yearOf(m.day), inherited: !!m.inherited, told: m.told ?? 0, contrib };
+  });
+}
+
+function feelingView(w: World, a: Person, b: Person, you: boolean): FeelingView | undefined {
+  const r = getRel(w, a.id, b.id);
+  const value: Feelings = r ? r.f : { affection: 0, respect: 0, fear: 0, trust: 0 };
+  const base: Feelings = r ? r.base : value;
+  const word = {} as Record<FeelingKey, string>;
+  for (const k of FEELINGS) word[k] = feelingWord(value[k], k);
+  return {
+    value, base: { ...base, affection: Math.round(base.affection), respect: Math.round(base.respect), fear: Math.round(base.fear), trust: Math.round(base.trust) },
+    memories: r ? memView(w, a, r, you) : [], word, loyalty: loyalty(w, a.id, b.id), hostility: grudgeLevel(w, a.id, b.id), hatred: Math.round(hatred(w, a.id, b.id)),
+  };
+}
+
+const SKILL_WORDS = (v: number) => (v >= 17 ? 'formidable' : v >= 13 ? 'strong' : v >= 9 ? 'able' : v >= 5 ? 'middling' : 'weak');
+
+const AMBITION_TEXT: Record<string, string> = {
+  rise: 'Wants to rise in the outfit', chair: 'Wants the boss\'s chair', avenge: 'Wants vengeance', wealth: 'Wants to be rich',
+  legit: 'Wants to go straight', children: 'Wants better for the children', peace: 'Wants peace for the family',
+};
+const FEAR_TEXT: Record<string, string> = { prison: 'Prison', poverty: 'Dying poor', bullet: 'A bullet', disgrace: 'Disgrace', god: 'God', children: 'Harm to the children' };
+
+// ---------------------------------------------------------------- dossier
+
+export function dossier(w: World, id: number): Dossier | undefined {
+  const p = w.people[id];
+  if (!p) return undefined;
+  const src = sources(w);
+  const intel = intelOn(w, id, src);
+  const L = intel.level;
+  const pl = w.people[w.player.charId];
+  const r = ref(w, p, src, L);
+  const visibleTraits = p.traits.filter((t) => L >= 2 || TRAITS[t]?.group === 'earned' || TRAITS[t]?.group === 'inherited' || (L >= 1 && TRAITS[t]?.group === 'temperament' && p.traits.indexOf(t) === p.traits.findIndex((x) => TRAITS[x]?.group === 'temperament')));
+  const d: Dossier = {
+    ref: r, intel: L, intelSource: intel.source,
+    traits: visibleTraits.map((t) => ({ key: t, label: TRAITS[t]?.label ?? t, desc: TRAITS[t]?.desc ?? '', group: TRAITS[t]?.group ?? '' })),
+    hiddenTraits: p.traits.length - visibleTraits.length,
+    rep: { honour: Math.round(p.rep.honour), menace: Math.round(p.rep.menace), generosity: Math.round(p.rep.generosity), cunning: Math.round(p.rep.cunning) },
+    family: [], favours: [], actions: [], bio: bio(w, p), hood: w.hoods[p.hood]?.name ?? '', chronicle: [],
+    outfit: p.outfitId !== null ? w.outfits[p.outfitId]?.name : undefined,
+  };
+  if (L >= 1) {
+    d.skillWords = {} as Record<SkillKey, string>;
+    for (const k of SKILLS) d.skillWords[k] = SKILL_WORDS(skill(p, k));
+  }
+  if (L >= 2) {
+    d.skills = {} as Record<SkillKey, number>;
+    for (const k of SKILLS) d.skills[k] = skill(p, k);
+    d.ambition = AMBITION_TEXT[p.ambition.kind] + (p.ambition.target !== undefined && P(w, p.ambition.target) ? `: ${nm(P(w, p.ambition.target))}` : '');
+    d.fear = FEAR_TEXT[p.fear];
+    d.health = Math.round(p.health); d.wealth = Math.round(p.wealth); d.kills = L >= 3 ? p.kills : undefined;
+    // their grudges and bonds
+    const bs = ensureIndex(w).relsBy.get(p.id);
+    const grudges: Dossier['grudges'] = [];
+    const bonds: Dossier['bonds'] = [];
+    if (bs) for (const b of bs) {
+      const q = w.people[b];
+      if (!q || !isAlive(q)) continue;
+      const h = hatred(w, p.id, b);
+      const rr = getRel(w, p.id, b)!;
+      const top = rr.mems.slice().sort((x, y) => y.w - x.w)[0];
+      if (h >= 22) grudges.push({ who: ref(w, q, src), level: grudgeLevel(w, p.id, b), hatred: Math.round(h), line: top ? memoryLine(w, p, top, false) : undefined });
+      else if (rr.f.affection >= 30 && q.houseId !== p.houseId) bonds.push({ who: ref(w, q, src), affection: rr.f.affection, line: top && (top.kind === 'bond' || top.kind === 'debt') ? memoryLine(w, p, top, false) : undefined });
+    }
+    d.grudges = grudges.sort((a, b) => b.hatred - a.hatred).slice(0, 8);
+    d.bonds = bonds.sort((a, b) => b.affection - a.affection).slice(0, 8);
+    if (p.vendetta && P(w, p.vendetta.target)) d.nemesis = { who: ref(w, P(w, p.vendetta.target)!, src), since: yearOf(p.vendetta.since), origin: p.vendetta.origin };
+    d.why = p.why.slice().reverse().map((x) => ({ year: yearOf(x.day), month: MONTHS[dateOf(x.day).m], act: x.act, target: x.target !== undefined && P(w, x.target) ? ref(w, P(w, x.target)!, src) : undefined, score: x.score, why: x.why }));
+  }
+  const nemOf: PersonRef[] = [];
+  for (const aid of ensureIndex(w).alive) { const q = w.people[aid]; if (q.vendetta?.target === id && (L >= 3 || intelOn(w, q.id, src).level >= 2)) nemOf.push(ref(w, q, src)); }
+  if (nemOf.length) d.nemesisOf = nemOf;
+  if (pl && pl.id !== p.id) {
+    if (L >= 2) d.towardYou = feelingView(w, p, pl, false);
+    d.youToward = feelingView(w, pl, p, true);
+  }
+  // secrets: what your people know, or everything with the fog lifted
+  const houseIds = new Set(houseMembers(w, w.player.houseId).map((m) => m.id));
+  const known = p.secrets.filter((s) => L >= 3 && !w.player.fog || s.knownBy.some((k) => houseIds.has(k)) || p.houseId === w.player.houseId && p.id === w.player.charId);
+  if (known.length) d.secrets = known.map((s) => ({ kind: s.kind, about: s.about !== undefined && P(w, s.about) ? ref(w, P(w, s.about)!, src) : undefined, year: yearOf(s.day), severity: s.severity }));
+  // family
+  const fam: { rel: string; who: Person }[] = [];
+  for (const k of [P(w, p.father), P(w, p.mother), P(w, p.spouse), ...p.children.map((c) => w.people[c])]) if (k) fam.push({ rel: kinLabel(w, p, k) ?? 'kin', who: k });
+  const sibs = new Set<number>();
+  for (const par of [P(w, p.father), P(w, p.mother)]) if (par) for (const c of par.children) if (c !== p.id) sibs.add(c);
+  for (const s of sibs) fam.push({ rel: w.people[s].sex === 'm' ? 'brother' : 'sister', who: w.people[s] });
+  d.family = fam.map((f) => ({ rel: f.rel, who: ref(w, f.who, src) }));
+  // favours involving this person or their house and the player's house
+  for (const f of w.favours) {
+    if (f.status !== 'open') continue;
+    if (f.creditorHouse === w.player.houseId && (f.debtor === id || f.debtorHouse === p.houseId)) d.favours.push({ id: f.id, direction: 'owes_you', what: f.what, size: f.size, year: yearOf(f.day), status: f.status });
+    else if (f.debtorHouse === w.player.houseId && (f.creditor === id || f.creditorHouse === p.houseId)) d.favours.push({ id: f.id, direction: 'you_owe', what: f.what, size: f.size, year: yearOf(f.day), status: f.status });
+  }
+  d.actions = pl && isAlive(pl) && isAlive(p) && pl.id !== p.id ? playerActions(w, pl, p) : [];
+  d.chronicle = visibleChronicle(w, { person: id, limit: 30 });
+  return d;
+}
+
+function bio(w: World, p: Person): string {
+  const born = yearOf(p.born);
+  const house = w.houses[p.houseId];
+  const parts: string[] = [];
+  parts.push(`Born ${born}${p.birthHouse !== p.houseId ? `, a ${w.houses[p.birthHouse]?.name ?? ''} by birth` : ''}.`);
+  if (p.died !== undefined) parts.push(`Died ${fmtMonth(p.died)}${p.cause === 'murder' ? ', killed' : p.cause === 'age' ? ', of old age' : p.cause === 'illness' ? ', of illness' : ''}.`);
+  parts.push(`${p.sex === 'm' ? 'He' : 'She'} is a ${roleLabel(p)}${p.outfitId !== null && p.rank !== 'none' ? ` of ${w.outfits[p.outfitId]?.name ?? 'an outfit'}` : ''}, of the ${house?.name ?? p.last} house, in ${w.hoods[p.hood]?.name}.`.replace('He is', p.died !== undefined ? 'He was' : 'He is').replace('She is', p.died !== undefined ? 'She was' : 'She is'));
+  return parts.join(' ');
+}
+
+// ---------------------------------------------------------------- chronicle
+
+export function entryVisible(w: World, e: ChronicleEntry, houseIds?: Set<number>): boolean {
+  if (!w.player.fog) return true;
+  if (e.cheat && w.player.hideCheats) return false;
+  if (e.public) return true;
+  if (e.houses.includes(w.player.houseId)) return true;
+  const hs = houseIds ?? new Set(houseMembers(w, w.player.houseId, false).map((m) => m.id));
+  return e.people.some((id) => hs.has(id));
+}
+
+export function visibleChronicle(w: World, o: { person?: number; house?: number; limit?: number; minWeight?: number; before?: number; mineOnly?: boolean } = {}): ChronicleView[] {
+  const hs = new Set(houseMembers(w, w.player.houseId, false).map((m) => m.id));
+  const out: ChronicleView[] = [];
+  for (let i = w.chronicle.length - 1; i >= 0 && out.length < (o.limit ?? 200); i--) {
+    const e = w.chronicle[i];
+    if (o.before !== undefined && e.id >= o.before) continue;
+    if (o.person !== undefined && !e.people.includes(o.person)) continue;
+    if (o.house !== undefined && !e.houses.includes(o.house)) continue;
+    if (o.minWeight !== undefined && e.weight < o.minWeight) continue;
+    if (!entryVisible(w, e, hs)) continue;
+    const mine = e.houses.includes(w.player.houseId) || e.people.some((id) => hs.has(id));
+    if (o.mineOnly && !mine) continue;
+    out.push({ ...e, date: fmtMonth(e.day), mine });
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- house
+
+export function houseView(w: World, houseId: number): HouseView | undefined {
+  const h = w.houses[houseId];
+  if (!h) return undefined;
+  const src = sources(w);
+  const all = Object.values(w.people).filter((p) => p.houseId === houseId || p.birthHouse === houseId);
+  const gens = new Map<number, number>();
+  const genOf = (p: Person): number => {
+    if (gens.has(p.id)) return gens.get(p.id)!;
+    const f = P(w, p.father) ?? P(w, p.mother);
+    const g = f && (f.houseId === houseId || f.birthHouse === houseId) ? genOf(f) + 1 : p.spouse !== undefined && P(w, p.spouse) && P(w, p.spouse)!.birthHouse === houseId && p.birthHouse !== houseId ? -1 : 0;
+    gens.set(p.id, g);
+    return g;
+  };
+  const nodes: TreeNode[] = all.map((p) => ({ ref: ref(w, p, src), father: p.father, mother: p.mother, spouse: p.spouse, born: p.born, died: p.died, gen: genOf(p), player: p.id === w.player.charId }));
+  for (const n of nodes) if (n.gen === -1) { const sp = nodes.find((x) => x.ref.id === n.spouse); n.gen = sp ? sp.gen : 0; }
+  const grievances: HouseView['grievances'] = [];
+  for (const m of houseMembers(w, houseId)) {
+    const bs = ensureIndex(w).relsBy.get(m.id);
+    if (!bs) continue;
+    for (const b of bs) {
+      const q = w.people[b];
+      if (!q || q.houseId === houseId) continue;
+      const r = getRel(w, m.id, b)!;
+      for (const mm of r.mems) if ((mm.kind === 'wound' || mm.kind === 'betrayal' || mm.kind === 'humiliation') && mm.w >= 12) grievances.push({ holder: ref(w, m, src), subject: ref(w, q, src), line: memoryLine(w, m, mm, m.id === w.player.charId), weight: Math.round(mm.w), year: yearOf(mm.day), inherited: !!mm.inherited });
+    }
+  }
+  grievances.sort((a, b) => b.weight - a.weight);
+  const feuds = w.feuds.filter((f) => f.a === houseId || f.b === houseId).map((f) => {
+    const other = w.houses[f.a === houseId ? f.b : f.a];
+    return { id: f.id, other: other.name, otherId: other.id, started: yearOf(f.started), cause: f.cause, deaths: f.deaths.a + f.deaths.b, heat: Math.round(f.heat), ended: f.ended !== undefined ? yearOf(f.ended) : undefined, endReason: f.endReason };
+  });
+  const pref = (id: number) => (P(w, id) ? ref(w, P(w, id)!, src) : null);
+  return {
+    id: h.id, name: h.name, heritage: h.heritage, founded: yearOf(h.founded), motto: h.motto, telling: h.id === w.player.houseId ? w.player.tellingKept : h.telling, headId: h.head,
+    members: nodes, feuds, grievances: grievances.slice(0, 40),
+    owedTo: favoursOwedTo(w, houseId).map((f) => ({ id: f.id, debtor: pref(f.debtor), debtorHouse: w.houses[f.debtorHouse]?.name ?? '', what: f.what, size: f.size, year: yearOf(f.day) })),
+    owes: favoursOwedBy(w, houseId).map((f) => ({ id: f.id, creditor: pref(f.creditor), creditorHouse: w.houses[f.creditorHouse]?.name ?? '', what: f.what, size: f.size, year: yearOf(f.day) })),
+    wealth: Math.round(houseMembers(w, houseId).reduce((a, p) => a + Math.max(0, p.wealth), 0)),
+  };
+}
+
+// ---------------------------------------------------------------- board
+
+export function boardView(w: World, centreId?: number): BoardView {
+  const centre = w.people[centreId ?? w.player.charId];
+  const src = sources(w);
+  const idx = ensureIndex(w);
+  const nodes = new Map<number, { ref: PersonRef; ring: number; group: string }>();
+  const edges: BoardView['edges'] = [];
+  if (!centre) return { nodes: [], edges: [], centre: -1 };
+  const add = (p: Person, ring: number, group: string) => { if (!nodes.has(p.id)) nodes.set(p.id, { ref: ref(w, p, src), ring, group }); };
+  add(centre, 0, 'you');
+  // ring 1: close kin in the house; ring 2: people with strong feelings either way; ring 3: their nemeses
+  for (const m of houseMembers(w, centre.houseId)) if (m.id !== centre.id && m.tier === 'full' && age(w, m) >= 14) { add(m, 1, 'family'); edges.push({ a: centre.id, b: m.id, kind: 'kin', weight: 1, label: kinLabel(w, centre, m) }); }
+  const cand: { p: Person; score: number; kind: BoardView['edges'][number]['kind']; label?: string }[] = [];
+  const consider = (holder: Person, other: Person) => {
+    const r = getRel(w, holder.id, other.id);
+    if (!r || !isAlive(other)) return;
+    const h = hatred(w, holder.id, other.id);
+    const lvl = grudgeLevel(w, holder.id, other.id);
+    if (lvl !== 'none') cand.push({ p: other, score: h + (lvl === 'nemesis' ? 200 : 0), kind: lvl, label: undefined });
+    else if (r.f.affection >= 28 && other.houseId !== holder.houseId) cand.push({ p: other, score: r.f.affection, kind: 'bond' });
+  };
+  for (const m of [centre, ...houseMembers(w, centre.houseId).filter((x) => x.tier === 'full')]) {
+    const bs = idx.relsBy.get(m.id);
+    if (bs) for (const b of bs) if (w.people[b]?.houseId !== centre.houseId) consider(m, w.people[b]);
+    // who hates them (only what your sources can see)
+    for (const s of [...src]) {
+      const r = getRel(w, s, m.id);
+      if (!r) continue;
+      const sp = w.people[s];
+      if (sp.houseId === centre.houseId) continue;
+      const h = hatred(w, s, m.id);
+      if (h >= 22) cand.push({ p: sp, score: h, kind: grudgeLevel(w, s, m.id) as 'grudge' });
+    }
+  }
+  cand.sort((a, b) => b.score - a.score);
+  const seen = new Set<number>();
+  for (const cnd of cand) {
+    if (nodes.size >= 26) break;
+    const key = cnd.p.id * 10 + ['nemesis', 'rival', 'grudge', 'bond'].indexOf(cnd.kind);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    add(cnd.p, 2, cnd.kind === 'bond' ? 'friend' : 'enemy');
+  }
+  // feuding houses' heads
+  for (const f of feudsOf(w, centre.houseId)) {
+    const other = w.houses[f.a === centre.houseId ? f.b : f.a];
+    const head = P(w, other.head);
+    if (isAlive(head)) { add(head, 2, 'enemy'); edges.push({ a: centre.id, b: head.id, kind: 'feud', weight: f.heat, label: `blood since ${yearOf(f.started)}` }); }
+  }
+  // edges among the nodes, as far as you can see them
+  const ids = [...nodes.keys()];
+  for (const a of ids) for (const b of ids) {
+    if (a === b) continue;
+    const pa = w.people[a], pb = w.people[b];
+    if (pa.houseId === pb.houseId && pa.houseId === centre.houseId) continue;
+    const ia = intelOn(w, a, src).level;
+    if (ia < 2) continue;
+    const lvl = grudgeLevel(w, a, b);
+    if (lvl !== 'none') edges.push({ a, b, kind: lvl, weight: hatred(w, a, b) });
+    else {
+      const r = getRel(w, a, b);
+      if (r && r.f.affection >= 30 && a < b) edges.push({ a, b, kind: 'bond', weight: r.f.affection });
+    }
+  }
+  for (const f of w.favours) {
+    if (f.status !== 'open') continue;
+    if (nodes.has(f.creditor) && nodes.has(f.debtor)) edges.push({ a: f.debtor, b: f.creditor, kind: 'debt', weight: f.size === 'life' ? 3 : f.size === 'large' ? 2 : 1, label: f.what });
+  }
+  return { nodes: [...nodes.values()], edges, centre: centre.id };
+}
+
+// ---------------------------------------------------------------- city
+
+export function cityView(w: World): CityView {
+  const src = sources(w);
+  const outfits = Object.values(w.outfits);
+  const boroughs = ['Battery Isle', 'Kingsferry', 'Northmoor', 'Ashgrove', 'Sorrel Island'].map((b) => ({
+    name: b,
+    hoods: w.hoods.filter((h) => h.borough === b).map((h) => ({ id: h.id, name: h.name, heritage: h.heritage, wealth: h.wealth, outfits: outfits.filter((o) => !o.dissolved && o.turf.includes(h.id)).map((o) => o.name) })),
+  }));
+  return {
+    boroughs,
+    outfits: outfits.map((o) => ({ id: o.id, name: o.name, heritage: o.heritage, boss: P(w, o.boss) ? ref(w, P(w, o.boss)!, src) : undefined, members: members(w, o).length, turf: o.turf.map((t) => w.hoods[t]?.name), dissolved: !!o.dissolved })),
+    feuds: w.feuds.filter((f) => !f.ended).map((f) => ({ a: w.houses[f.a].name, b: w.houses[f.b].name, started: yearOf(f.started), deaths: f.deaths.a + f.deaths.b, heat: Math.round(f.heat) })),
+    houses: Object.values(w.houses).filter((h) => !h.civilian || houseMembers(w, h.id).some((p) => p.tier === 'full')).map((h) => {
+      const m = houseMembers(w, h.id);
+      return { id: h.id, name: h.name, members: m.length, head: P(w, h.head) ? ref(w, P(w, h.head)!, src) : undefined, civilian: h.civilian, heritage: h.heritage };
+    }).filter((h) => h.members > 0).sort((a, b) => b.members - a.members),
+  };
+}
+
+// ---------------------------------------------------------------- summary
+
+let version = 0;
+export function summary(w: World, speed: number, paused: boolean): Summary {
+  version++;
+  const p = w.people[w.player.charId];
+  const pr = p ? ref(w, p) : undefined;
+  return {
+    day: w.day, dateLong: fmtLong(w.day), speed, paused, seed: w.seed,
+    player: pr && p ? { ...pr, wealth: Math.round(p.wealth), health: Math.round(p.health), ap: w.player.ap ?? 0, apMax: 2 + Math.floor((p.skills.presence + p.skills.cunning) / 14) } : undefined,
+    houseName: w.houses[w.player.houseId]?.name ?? '',
+    pending: w.pending,
+    chronCount: w.chronicle.length,
+    lastEntries: visibleChronicle(w, { limit: 6 }),
+    version,
+    gameOver: !p || !isAlive(p),
+    fog: w.player.fog, cheatsUsed: w.player.cheatsUsed, ironman: !!w.player.ironman,
+  };
+}
+
+export function search(w: World, q: string, limit = 30): PersonRef[] {
+  const s = q.trim().toLowerCase();
+  if (!s) return [];
+  const src = sources(w);
+  const out: PersonRef[] = [];
+  const idx = ensureIndex(w);
+  for (const id of idx.full) {
+    const p = w.people[id];
+    const n = `${p.first} ${p.last} ${p.nick ?? ''}`.toLowerCase();
+    if (n.includes(s)) out.push(ref(w, p, src));
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+export const roleName = (k: string) => ROLES[k]?.label ?? k;
+export { fmtDate };

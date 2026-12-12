@@ -1,0 +1,42 @@
+{
+  "name": "the-long-table",
+  "version": "0.1.0",
+  "description": "A grand-strategy crime dynasty game set in New Harrow, 1920 to 2019.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p .",
+    "century": "tsx src/headless/century.ts",
+    "check:centuries": "./scripts/check-centuries.sh 20 100",
+    "test": "vitest run"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/omkarnarvekar/long-table.git"
+  },
+  "bugs": {
+    "url": "https://github.com/omkarnarvekar/long-table/issues"
+  },
+  "homepage": "https://github.com/omkarnarvekar/long-table#readme",
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/courier-prime": "^5.3.1",
+    "@fontsource/eb-garamond": "^5.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "private": true,
+  "type": "module"
+}

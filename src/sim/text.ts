@@ -1,0 +1,215 @@
+// The prose. Short sentences, concrete, quiet. Never winks.
+import { dateOf, MONTHS, YEAR } from './calendar';
+import { HOODS, ROLES, VENUES } from './data/places';
+import type { Rng } from './rng';
+import type { Memory, Person, World } from './types';
+import { age, kinLabel, P } from './world';
+
+export const monthYear = (day: number) => { const t = dateOf(day); return `${MONTHS[t.m]} ${t.y}`; };
+export const yearOfDay = (day: number) => dateOf(day).y;
+
+export function nm(p: Person | undefined): string {
+  if (!p) return 'someone';
+  return p.nick ? `${p.first} "${p.nick}" ${p.last}` : `${p.first} ${p.last}`;
+}
+export const first = (p: Person | undefined) => (p ? p.first : 'someone');
+export const He = (p: Person) => (p.sex === 'm' ? 'He' : 'She');
+export const he = (p: Person) => (p.sex === 'm' ? 'he' : 'she');
+export const his = (p: Person) => (p.sex === 'm' ? 'his' : 'her');
+export const His = (p: Person) => (p.sex === 'm' ? 'His' : 'Her');
+export const him = (p: Person) => (p.sex === 'm' ? 'him' : 'her');
+export const man = (p: Person) => (p.sex === 'm' ? 'man' : 'woman');
+
+export function street(w: World, rng: Rng, hood: number): string {
+  const H = HOODS[hood] ?? HOODS[0];
+  void w;
+  return rng.pick(H.streets);
+}
+export function venueDef(w: World, rng: Rng) {
+  const yr = dateOf(w.day).y;
+  const pool = VENUES.filter((v) => !v.from || v.from <= yr);
+  return rng.pick(pool);
+}
+export function venue(w: World, rng: Rng, hood: number): string {
+  return venueDef(w, rng).at.replace('{street}', street(w, rng, hood));
+}
+/** An ordinary moment that fits the place. */
+export function momentAt(rng: Rng, place: string, p: Person): string {
+  const v = VENUES.find((x) => place.startsWith(x.at.split('{street}')[0]));
+  const m = v ? rng.pick(v.moments) : rng.pick(MOMENTS);
+  return m.replace(/\bhis\b/g, his(p)).replace(/\bhe\b/g, he(p));
+}
+export const hoodName = (w: World, hood: number) => w.hoods[hood]?.name ?? 'the city';
+
+export function roleLabel(p: Person): string {
+  if (p.rank === 'boss') return 'boss';
+  if (p.rank === 'underboss') return 'underboss';
+  if (p.rank === 'consigliere') return 'consigliere';
+  if (p.rank === 'capo') return 'capo';
+  if (p.rank === 'soldier') return 'soldier';
+  if (p.rank === 'associate') return `associate, ${ROLES[p.role]?.label ?? p.role}`;
+  return ROLES[p.role]?.label ?? p.role;
+}
+
+export function numberWord(n: number): string {
+  const W = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
+  return n <= 20 ? W[n] : String(n);
+}
+export const Cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+const MOMENTS = [
+  'waiting for a shave', 'buying bread for his mother', 'between the soup and the meat', 'after the photographs at a christening',
+  'paying for his newspaper', 'coming out of early Mass', 'on his way home from the piers', 'in the middle of a card game he was winning',
+  'while his coffee was still too hot to drink', 'tying his shoe', 'counting the day\'s envelopes', 'reading the racing results',
+];
+const AFTERMATH = [
+  'The patrolman on the beat heard nothing.', 'The barber said he had been in the back.', 'Nobody on the block saw a thing, which is to say everyone did.',
+  'His hat was found a little way off, as if he had set it down.', 'The newspapers gave it four lines on page nine.', 'His wife was told by a priest before the police arrived.',
+  'The car was found burned on the landfill road two days later.', 'Somebody left the radio playing.',
+];
+
+export function murderText(w: World, rng: Rng, victim: Person, believed: Person | undefined, place: string, publicKnown: boolean, truth: Person): string {
+  const a = age(w, victim);
+  const moment = momentAt(rng, place, victim);
+  const opener = rng.pick([
+    `${nm(victim)}, ${a}, was shot ${place}, ${moment}.`,
+    `${nm(victim)} was killed ${place}, ${moment}. It was over before anyone stood up.`,
+    `They found ${nm(victim)} ${place} on a ${rng.pick(['Monday', 'Tuesday', 'Thursday', 'Sunday'])} morning. ${He(victim)} was ${a}.`,
+  ]);
+  const after = rng.pick(AFTERMATH).replace(/\bHis\b/g, His(victim)).replace(/\bhis\b/g, his(victim));
+  let blame: string;
+  if (publicKnown) blame = `Everyone knows it was ${nm(truth)}. Knowing is not the same as saying.`;
+  else if (believed && believed.id !== truth.id) blame = `On ${rng.pick(['the street', 'the piers', 'the avenue', 'the stoops'])} they say it was ${nm(believed)}'s doing.`;
+  else if (believed) blame = `On the street they say ${nm(believed)}. Nobody says it twice.`;
+  else blame = 'Nobody will say whose men they were.';
+  return `${opener} ${after} ${blame}`;
+}
+
+export function failedHitText(rng: Rng, target: Person, place: string): string {
+  return rng.pick([
+    `Two men fired at ${nm(target)} ${place}. ${He(target)} lived. ${He(target)} went back to work the following week, and the street started calling ${him(target)} lucky.`,
+    `Someone tried to kill ${nm(target)} ${place}. The first shot went into the doorframe and the second went nowhere. ${He(target)} has not sat with ${his(target)} back to a door since.`,
+  ]);
+}
+
+export function slapText(rng: Rng, actor: Person, target: Person, place: string, n: number): string {
+  return rng.pick([
+    `${nm(actor)} slapped ${nm(target)} across the face ${place}. ${Cap(numberWord(n))} people saw it. By Sunday the whole neighbourhood knew.`,
+    `${Cap(place)}, in front of ${numberWord(n)} people, ${nm(actor)} told ${nm(target)} exactly what ${he(actor)} thought of ${him(target)}. ${first(target)} said nothing. People noticed that ${he(target)} said nothing.`,
+    `${nm(actor)} took ${nm(target)} by the collar ${place} and spoke to ${him(target)} like a child. ${Cap(numberWord(n))} people pretended not to listen.`,
+  ]);
+}
+
+export function beatingText(rng: Rng, actor: Person, target: Person, place: string): string {
+  const hurt = rng.pick(['broke three of his ribs', 'broke his hand in a car door', 'broke his jaw', 'put him in St. Vincent\'s for a month', 'cracked his skull against a bumper']).replace(/\bhis\b/g, his(target)).replace(/\bhim\b/g, him(target));
+  return rng.pick([
+    `${nm(actor)}'s people caught ${nm(target)} ${place} and ${hurt}.`,
+    `${nm(target)} was beaten ${place}. The men who did it ${hurt}. Everyone knows whose men they were.`,
+  ]);
+}
+
+export const FAVOURS_SMALL = [
+  'kept his son out of the Halloran lockup', 'found his brother work on the piers', 'paid off the doctor', 'made a landlord reconsider',
+  'found a job for a cousin off the boat', 'settled his debt with a bookmaker', 'spoke to a magistrate about a summons', 'got a liquor licence through',
+  'found a bed at St. Vincent\'s for his mother', 'got his nephew into the seminary', 'had a parking ticket fixed, and then a warrant',
+];
+export const FAVOURS_LARGE = [
+  'made a grand jury summons go away', 'hid him for a month when the Rookery men were looking for him', 'paid for his daughter\'s wedding',
+  'got his brother transferred off the Coldwater tiers', 'lent him four thousand dollars and never asked when', 'kept his name out of a murder inquiry',
+];
+
+export function favourText(rng: Rng, giver: Person, receiver: Person, what: string): string {
+  return rng.pick([
+    `${nm(receiver)} came to ${nm(giver)} with ${his(receiver)} hat in ${his(receiver)} hands. ${nm(giver)} ${what.replace(/\bhis\b/g, his(receiver))}. Nothing was said about payment, which is how everyone knew there would be one.`,
+    `${nm(receiver)} needed something done, and ${nm(giver)} did it: ${what.replace(/\bhis\b/g, his(receiver))}. ${first(receiver)} kissed ${his(giver)} hand. The debt went into the book.`,
+  ]);
+}
+
+export function obituary(w: World, rng: Rng, p: Person, cause: string): string {
+  const a = age(w, p);
+  const where = hoodName(w, p.hood);
+  const what = p.rank !== 'none' && p.outfitId !== null
+    ? rng.pick([`${He(p)} had been ${p.rank === 'boss' ? 'at the head of the table' : 'with the ' + (w.outfits[p.outfitId]?.name.replace(/^the /, '') ?? 'outfit')} for many years.`, `${He(p)} was ${roleLabel(p)} to the end.`])
+    : p.role === 'homemaker' ? `${He(p)} kept house on ${street(w, rng, p.hood)} for ${numberWord(Math.min(20, Math.max(2, Math.floor(a / 3))))} years.`
+      : p.role === 'retired' || p.role === 'child' ? `${He(p)} lived on ${street(w, rng, p.hood)}.`
+        : rng.pick([`${He(p)} was a ${roleLabel(p)}.`, `${He(p)} was a ${roleLabel(p)} on ${street(w, rng, p.hood)} for many years.`]);
+  const causeLine = cause === 'illness' ? rng.pick(['after a long illness', 'of a fever that would not break', 'of his heart, in his sleep'])
+    : cause === 'age' ? rng.pick(['in his sleep', 'in his chair by the window', 'surrounded by his family'])
+    : cause === 'accident' ? rng.pick(['in a fall on the pier', 'when a truck lost its brakes on the hill', 'in a fire on the third floor'])
+    : 'suddenly';
+  const kids = p.children.length;
+  const survivors = kids ? `${He(p)} leaves ${numberWord(kids)} ${kids === 1 ? 'child' : 'children'}.` : '';
+  return `${nm(p)} died ${causeLine.replace(/\bhis\b/g, his(p))} in ${where}, aged ${a}. ${what} ${survivors}`.trim();
+}
+
+/** A memory, phrased for a dossier. `you` means the holder is the reader. */
+export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): string {
+  const subj = w.people[m.subject];
+  const orig = P(w, m.orig);
+  const victim = P(w, m.victim);
+  const yr = yearOfDay(m.day);
+  const kin = victim && victim.id !== holder.id ? (kinLabel(w, holder, victim) ?? null) : null;
+  const vref = victim ? (victim.id === holder.id ? (you ? 'you' : him(holder)) : kin ? `${you ? 'your' : his(holder)} ${kin} ${victim.first}` : nm(victim)) : (you ? 'you' : him(holder));
+  const doer = orig && orig.id !== subj.id ? `${nm(orig)}, ${subj.sex === 'm' ? 'whose blood ' + subj.first + ' carries' : 'of ' + subj.first + '\'s blood'},` : nm(subj);
+  const at = m.place ? ` ${m.place}` : '';
+  const heard = m.inherited ? (you ? ' You were told this at the family table.' : ` ${He(holder)} was raised on the story.`) : '';
+  const tbl: Record<string, string> = {
+    killed_kin: `${doer} killed ${vref}${at} in ${yr}.`,
+    crippled_kin: `${doer} crippled ${vref} over a debt in ${yr}.`,
+    stole_racket: `${doer} took a living away from ${vref} in ${yr}.`,
+    slapped_public: `${doer} humiliated ${vref}${at} in front of ${numberWord(Math.max(1, m.witnesses))} people in ${yr}.`,
+    insulted: `${doer} insulted ${vref} in ${yr}.`,
+    beat: `${doer} had ${vref} beaten${at} in ${yr}.`,
+    beat_kin: `${doer} had ${vref} beaten${at} in ${yr}.`,
+    plotted_murder: `${doer} plotted to kill ${vref} in ${yr}.`,
+    tried_to_kill: `${doer} tried to kill ${vref}${at} in ${yr}.`,
+    gave_up_plot: `${doer} warned the intended victim of ${you ? 'your' : his(holder)} plan in ${yr}.`,
+    warned: `${doer} warned ${vref} of a plot against ${you ? 'your' : his(holder)} life in ${yr}.`,
+    favour: `${doer} did ${vref} a favour in ${yr}.`,
+    favour_large: `${doer} did ${vref} a great service in ${yr}.`,
+    saved_life: `${doer} saved ${vref}'s life in ${yr}.`,
+    gift: `${doer} sent ${vref} a generous envelope in ${yr}.`,
+    godfather: `${doer} stood godfather to ${you ? 'your' : his(holder)} child in ${yr}.`,
+    mentored: `${doer} took ${vref} under ${his(subj)} wing in ${yr}.`,
+    friends: `${doer} and ${vref} have spent long evenings together since ${yr}.`,
+    skimmed: `${doer} skimmed from ${vref} in ${yr}.`,
+    affair: `${doer} carried on with ${vref}'s ${victim && victim.sex === 'f' ? 'wife' : 'husband'} in ${yr}.`,
+    affair_spouse: `${doer} was unfaithful to ${you ? 'you' : him(holder)} in ${yr}.`,
+    refused_favour: `${doer} refused to honour a debt owed to ${you ? 'your' : his(holder)} family in ${yr}.`,
+    passed_over: `${doer} was given the seat ${you ? 'you' : holder.first} waited for, in ${yr}.`,
+    reconciled: `${doer} made peace with ${vref} in ${yr}.`,
+    saw_kill: `${holder.first === subj.first ? '' : ''}${you ? 'You' : He(holder)} saw what ${nm(subj)} did${at} in ${yr}.`,
+    saw_beating: `${you ? 'You' : He(holder)} watched ${nm(subj)}'s people work${at} in ${yr}.`,
+    reputation: `${you ? 'You have' : He(holder) + ' has'} heard what ${nm(subj)} did in ${yr}.`,
+    paid_funeral: `${doer} paid for ${vref}'s funeral in ${yr}.`,
+    stayed_away: `${doer} stayed away from ${vref}'s funeral in ${yr}.`,
+    attended_funeral: `${doer} stood with the family at ${vref}'s funeral in ${yr}.`,
+    married_in: `${doer} married into ${you ? 'your' : his(holder)} family in ${yr}.`,
+    in_laws: `The two of you became family by marriage in ${yr}.`,
+    spoke_for: `${doer} spoke for ${vref} at the table in ${yr}.`,
+    threatened: `${doer} threatened ${vref}${at} in ${yr}.`,
+    threatened_children: `${doer} named ${you ? 'your' : his(holder)} children in a threat in ${yr}.`,
+    exposed_secret: `${doer} let the street know ${vref}'s secret in ${yr}.`,
+    sat_down: `${doer} sat down with ${vref} and settled a blood debt in ${yr}.`,
+    accused: `${doer} accused ${vref} of something ${you ? 'you' : he(holder)} did not do, in ${yr}.`,
+    vouched: `${doer} vouched for ${vref} in ${yr}.`,
+    made_together: `${doer} and ${vref} took the oath on the same night in ${yr}.`,
+    raised: `${doer} raised ${vref}.`,
+    kinslayer: `${doer} spilled ${his(subj)} own family's blood in ${yr}.`,
+    cheat: `${doer} is remembered for something that never quite happened, in ${yr}.`,
+  };
+  return (tbl[m.act] ?? `${doer} ${m.act.replace(/_/g, ' ')} in ${yr}.`) + heard;
+}
+
+export function feelingWord(v: number, key: 'affection' | 'respect' | 'fear' | 'trust'): string {
+  const scale: Record<string, [number, string][]> = {
+    affection: [[60, 'loves'], [30, 'is fond of'], [8, 'likes'], [-8, 'is indifferent to'], [-30, 'dislikes'], [-60, 'hates'], [-101, 'loathes']],
+    respect: [[60, 'reveres'], [30, 'rates highly'], [8, 'respects'], [-8, 'has no view of'], [-30, 'looks down on'], [-101, 'despises']],
+    fear: [[60, 'is terrified of'], [30, 'fears'], [10, 'is wary of'], [-101, 'is not afraid of']],
+    trust: [[60, 'would trust with his life'], [30, 'trusts'], [8, 'mostly believes'], [-8, 'is unsure of'], [-30, 'distrusts'], [-101, 'would not believe under oath']],
+  };
+  for (const [t, word] of scale[key]) if (v >= t) return word;
+  return '';
+}
+
+export const yearsAgo = (w: World, day: number) => Math.floor((w.day - day) / YEAR);

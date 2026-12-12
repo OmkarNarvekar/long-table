@@ -1,0 +1,120 @@
+// Headless century runs: 100 years in minutes, with health metrics and story samples.
+// Usage: npx tsx src/headless/century.ts [seeds=20] [years=100] [--stories]
+import { newWorld } from '../sim/gen';
+import { ctxOf, ensureIndex, isAlive } from '../sim/world';
+import { advanceDay } from '../sim/tick';
+import { dateOf, fmtMonth, yearOf } from '../sim/calendar';
+import type { World } from '../sim/types';
+
+export interface CenturyReport {
+  seed: number; years: number; ms: number; avgMonthMs: number; maxMonthMs: number;
+  metrics: World['metrics']; decades: { year: number; full: number; alive: number; outfits: number; feuds: number; vendettas: number }[];
+  checks: { name: string; pass: boolean; value: string }[];
+  stories: string[];
+  playerHouseAlive: boolean;
+}
+
+export function runCentury(seed: number, years = 100, wantStories = false): CenturyReport {
+  const t0 = Date.now();
+  const w = newWorld({ seed });
+  w.player.auto = true;
+  const c = ctxOf(w);
+  const end = w.day + Math.round(years * 365.25);
+  const decades: CenturyReport['decades'] = [];
+  let months = 0, monthMs = 0, maxMonthMs = 0;
+  let lastY = -1;
+  let minFull = 1e9, maxFull = 0;
+  while (w.day < end) {
+    const ts = performance.now();
+    const ticked = advanceDay(c);
+    if (ticked) {
+      const dt = performance.now() - ts;
+      months++; monthMs += dt; if (dt > maxMonthMs) maxMonthMs = dt;
+      const idx = ensureIndex(w);
+      minFull = Math.min(minFull, idx.full.size); maxFull = Math.max(maxFull, idx.full.size);
+      const t = dateOf(w.day);
+      if (t.m === 0 && t.y % 10 === 0 && t.y !== lastY) {
+        lastY = t.y;
+        decades.push({
+          year: t.y, full: idx.full.size, alive: idx.alive.size,
+          outfits: Object.values(w.outfits).filter((o) => !o.dissolved).length,
+          feuds: w.feuds.filter((f) => !f.ended).length,
+          vendettas: [...idx.alive].filter((id) => w.people[id].vendetta).length,
+        });
+      }
+    }
+  }
+  const m = w.metrics;
+  const avg = monthMs / Math.max(1, months);
+  const longFeud = w.feuds.some((f) => (f.ended ?? w.day) - f.started > 20 * 365);
+  const oldGrudgeActs = m.inheritedActs;
+  const checks = [
+    { name: 'nemeses form on their own', pass: m.nemesesFormed >= 2, value: `${m.nemesesFormed} sworn, ${m.nemesesInherited} inherited` },
+    { name: 'blood feuds start and end', pass: m.feudsStarted >= 2 && m.feudsEnded >= 1, value: `${m.feudsStarted} started, ${m.feudsEnded} ended` },
+    { name: 'betrayals happen', pass: m.betrayals >= 5, value: `${m.betrayals}` },
+    { name: 'violence is present but not a massacre', pass: m.murders >= 5 && m.murders <= 600, value: `${m.murders} murders, ${m.beatings} beatings` },
+    { name: 'inherited grievances drive acts', pass: oldGrudgeActs >= 3, value: `${oldGrudgeActs} acts driven by handed-down memories` },
+    { name: 'the Telling happens', pass: m.tellings >= 20, value: `${m.tellings}` },
+    { name: 'favours are owed and called in', pass: m.favours >= 30 && m.favoursCalled >= 5, value: `${m.favours} granted, ${m.favoursCalled} called, ${m.favoursRefused} refused` },
+    { name: 'rumour misleads sometimes', pass: m.wrongBeliefs >= 3, value: `${m.wrongBeliefs} wrong beliefs` },
+    { name: 'a feud outlives a generation', pass: longFeud, value: longFeud ? 'yes' : 'no' },
+    { name: 'full simulation stays in budget', pass: minFull >= 100 && maxFull <= 650, value: `${minFull}–${maxFull} fully simulated` },
+    { name: 'monthly tick under 50 ms on average', pass: avg < 50, value: `${avg.toFixed(1)} ms avg, ${maxMonthMs.toFixed(0)} ms max` },
+    { name: 'outfits survive or succeed', pass: m.successions >= 2, value: `${m.successions} successions` },
+  ];
+  const stories = wantStories ? extractStories(w) : [];
+  const pl = w.people[w.player.charId];
+  return { seed, years, ms: Date.now() - t0, avgMonthMs: avg, maxMonthMs, metrics: m, decades, checks, stories, playerHouseAlive: isAlive(pl) };
+}
+
+/** Pull a nemesis thread out of the chronicle, start to finish. */
+export function extractStories(w: World): string[] {
+  const out: string[] = [];
+  const nem = w.chronicle.filter((e) => e.kind === 'nemesis');
+  for (const n of nem.slice(0, 40)) {
+    const [a, b] = n.people;
+    const thread = w.chronicle.filter((e) => e.people.includes(a) && e.people.includes(b) || (e.people.includes(a) && ['murder', 'attempt', 'death', 'feud', 'feud_end', 'succession'].includes(e.kind) && e.day >= n.day));
+    if (thread.length < 3) continue;
+    out.push(thread.slice(0, 9).map((e) => `  ${fmtMonth(e.day)} — ${e.text}`).join('\n'));
+    if (out.length >= 3) break;
+  }
+  // and the longest feud
+  const f = w.feuds.slice().sort((x, y) => ((y.ended ?? w.day) - y.started) - ((x.ended ?? w.day) - x.started))[0];
+  if (f) {
+    const lines = w.chronicle.filter((e) => e.houses.includes(f.a) && e.houses.includes(f.b)).slice(0, 10);
+    out.push(`  The ${w.houses[f.a].name}–${w.houses[f.b].name} feud, ${yearOf(f.started)}–${f.ended ? yearOf(f.ended) : 'still open'}:\n` + lines.map((e) => `  ${fmtMonth(e.day)} — ${e.text}`).join('\n'));
+  }
+  return out;
+}
+
+const isMain = typeof process !== 'undefined' && process.argv[1] && process.argv[1].includes('century');
+const one = process.argv.find((a) => a.startsWith('--seed='));
+if (isMain && one) {
+  const r = runCentury(Number(one.split('=')[1]), Number(process.argv.find((a) => a.startsWith('--years='))?.split('=')[1] ?? 100), process.argv.includes('--stories'));
+  console.log(JSON.stringify(r));
+} else if (isMain) {
+  const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+  const seeds = Number(args[0] ?? 20);
+  const years = Number(args[1] ?? 100);
+  const stories = process.argv.includes('--stories');
+  let failures = 0;
+  const all: CenturyReport[] = [];
+  for (let s = 1; s <= seeds; s++) {
+    const r = runCentury(s * 7919, years, stories && s <= 2);
+    all.push(r);
+    const failed = r.checks.filter((c) => !c.pass);
+    failures += failed.length;
+    console.log(`seed ${r.seed}: ${(r.ms / 1000).toFixed(1)}s, ${r.metrics.murders} murders, ${r.metrics.nemesesFormed}+${r.metrics.nemesesInherited} nemeses, ${r.metrics.feudsStarted} feuds, ${r.metrics.betrayals} betrayals, tick ${r.avgMonthMs.toFixed(1)}ms ${failed.length ? 'FAIL: ' + failed.map((f) => `${f.name} (${f.value})`).join('; ') : 'ok'}`);
+    if (stories && r.stories.length) console.log('\n' + r.stories.join('\n\n') + '\n');
+  }
+  // the per-check summary across all seeds
+  console.log('\nchecks across all seeds:');
+  const names = all[0].checks.map((c) => c.name);
+  for (const n of names) {
+    const passes = all.filter((r) => r.checks.find((c) => c.name === n)!.pass).length;
+    console.log(`  ${passes === all.length ? '✓' : '✗'} ${n}: ${passes}/${all.length}`);
+  }
+  console.log(`\ndecades (seed ${all[0].seed}):`);
+  for (const d of all[0].decades) console.log(`  ${d.year}: ${d.full} full / ${d.alive} alive, ${d.outfits} outfits, ${d.feuds} open feuds, ${d.vendettas} vendettas`);
+  process.exitCode = failures ? 1 : 0;
+}

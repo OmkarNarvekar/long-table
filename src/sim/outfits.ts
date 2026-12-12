@@ -1,0 +1,135 @@
+// Outfits: the organisations people belong to. Layer 1 runs ranks, making men and succession;
+// Layer 2 adds turf, rackets, the Sunday table and the Commission on top.
+import type { Outfit, Person, Rank, World } from './types';
+import { age, chron, ensureIndex, has, isAlive, loyalty, P, remember, skill, type Ctx } from './world';
+import { passOver } from './acts';
+import { nm, his, He } from './text';
+import { raise } from './events';
+import { swearVendetta, definingMemory } from './hostility';
+
+export function members(w: World, o: Outfit): Person[] {
+  const out: Person[] = [];
+  for (const id of ensureIndex(w).alive) { const p = w.people[id]; if (p.outfitId === o.id && p.rank !== 'none') out.push(p); }
+  return out;
+}
+
+const RANK_ORDER: Rank[] = ['boss', 'underboss', 'consigliere', 'capo', 'soldier', 'associate', 'none'];
+export const rankValue = (r: Rank) => 6 - RANK_ORDER.indexOf(r);
+
+/** Succession is consent backed by force. Senior men back a claimant; the losers remember. */
+export function outfitSuccession(c: Ctx, o: Outfit, dead: Person) {
+  const { w, rng } = c;
+  if (!o || o.dissolved) return;
+  const m = members(w, o).filter((p) => p.id !== dead.id && age(w, p) >= 21 && p.sex === 'm');
+  const claimants = m.filter((p) => ['underboss', 'consigliere', 'capo'].includes(p.rank) || (p.standing >= 45 && p.traits.includes('made')));
+  if (!claimants.length) {
+    const any = m.sort((a, b) => b.standing - a.standing)[0];
+    if (!any) { o.dissolved = w.day; chron(w, { kind: 'outfit_end', text: `With ${nm(dead)} gone there is nobody left to run ${o.name}. Its rackets are being divided by people who were not invited to the funeral.`, people: [dead.id], houses: [dead.houseId], weight: 4, public: true }); return; }
+    claimants.push(any);
+  }
+  // the boss may have named someone; the underboss is heir by default
+  const support = new Map<number, number>();
+  for (const cl of claimants) support.set(cl.id, cl.standing * 1.2 + (cl.rank === 'underboss' ? 25 : 0) + skill(cl, 'presence') * 2 + (dead.mentor === cl.id ? 0 : 0));
+  for (const voter of m) {
+    if (!voter.traits.includes('made')) continue;
+    let bestId = -1, best = -1e9;
+    for (const cl of claimants) {
+      const v = cl.id === voter.id ? 30 : loyalty(w, voter.id, cl.id) + (cl.houseId === voter.houseId ? 25 : 0) + rng.gauss() * 6;
+      if (v > best) { best = v; bestId = cl.id; }
+    }
+    support.set(bestId, (support.get(bestId) ?? 0) + 10 + voter.standing / 5);
+  }
+  const ranked = claimants.sort((a, b) => (support.get(b.id) ?? 0) - (support.get(a.id) ?? 0));
+  const winner = ranked[0];
+  const losers = ranked.slice(1).filter((p) => (support.get(p.id) ?? 0) > (support.get(winner.id) ?? 0) * 0.55);
+  const prevRank = winner.rank;
+  winner.rank = 'boss'; winner.standing = Math.max(winner.standing, 80);
+  if (!winner.traits.includes('made')) winner.traits.push('made');
+  o.boss = winner.id;
+  o.name = `the ${winner.last} outfit`;
+  w.metrics.successions++;
+  passOver(c, winner, losers, 'boss');
+  // fill the seat he left
+  if (prevRank === 'underboss' || prevRank === 'capo' || prevRank === 'consigliere') fillSeat(c, o, prevRank);
+  chron(w, {
+    kind: 'succession', head: `${winner.first} ${winner.last} takes the chair`,
+    text: losers.length
+      ? `${nm(winner)} sits in ${nm(dead)}'s chair now. ${losers.slice(0, 2).map(nm).join(' and ')} kissed ${his(winner)} cheek at the funeral. Nobody at the table believed it.`
+      : `${nm(winner)} sits in ${nm(dead)}'s chair now. The table stood when ${he(winner)} came in, and it was not a vote.`,
+    people: [winner.id, dead.id, ...losers.map((l) => l.id)], houses: [winner.houseId], weight: 5, public: true,
+  });
+  // a proud loser with a heavy grievance may never accept it
+  for (const l of losers) {
+    if ((has(l, 'proud') || has(l, 'hotblooded')) && rng.chance(0.25) && !l.vendetta) swearVendetta(c, l, winner, definingMemory(w, l.id, winner.id));
+  }
+  const pl = w.people[w.player.charId];
+  if (isAlive(pl) && pl.outfitId === o.id) raise(c, 'new_boss', { boss: winner.id, dead: dead.id });
+}
+const he = (p: Person) => (p.sex === 'm' ? 'he' : 'she');
+
+function fillSeat(c: Ctx, o: Outfit, seat: Rank) {
+  const { w } = c;
+  const m = members(w, o).filter((p) => p.sex === 'm' && age(w, p) >= 21);
+  const below = m.filter((p) => rankValue(p.rank) < rankValue(seat) && p.traits.includes('made')).sort((a, b) => scoreFor(w, o, b) - scoreFor(w, o, a));
+  const chosen = below[0];
+  if (!chosen) return;
+  const passed = below.slice(1, 3).filter((p) => p.standing > chosen.standing - 5 && age(w, p) > age(w, chosen));
+  chosen.rank = seat;
+  chosen.standing = Math.max(chosen.standing, seat === 'underboss' ? 70 : seat === 'consigliere' ? 60 : 50);
+  passOver(c, chosen, passed, seat);
+  if (chosen.id === w.player.charId) raise(c, 'promoted', { seat });
+  for (const p of passed) if (p.id === w.player.charId) raise(c, 'passed_over', { chosen: chosen.id, seat });
+}
+
+function scoreFor(w: World, o: Outfit, p: Person): number {
+  const boss = P(w, o.boss);
+  return p.standing + (boss ? loyalty(w, boss.id, p.id) * 0.4 : 0) + (boss && boss.houseId === p.houseId ? 15 : 0) + skill(p, 'acumen') + skill(p, 'presence');
+}
+
+/** Quarterly: the boss makes men, fills empty capo seats, and the young earn standing. */
+export function outfitTick(c: Ctx) {
+  const { w, rng } = c;
+  for (const o of Object.values(w.outfits)) {
+    if (o.dissolved) continue;
+    const boss = P(w, o.boss);
+    const m = members(w, o);
+    if (!isAlive(boss)) {
+      const dead = boss ?? m[0];
+      if (dead) outfitSuccession(c, o, dead);
+      continue;
+    }
+    const capos = m.filter((p) => p.rank === 'capo').length;
+    const want = Math.max(2, Math.floor(m.length / 6));
+    if (capos < want) fillSeat(c, o, 'capo');
+    if (!m.some((p) => p.rank === 'underboss') && rng.chance(0.5)) fillSeat(c, o, 'underboss');
+    // making men: the books are open, two or three a year
+    if (rng.chance(0.3)) {
+      const assoc = m.filter((p) => p.rank === 'associate' && p.sex === 'm' && age(w, p) >= 19).sort((a, b) => scoreFor(w, o, b) - scoreFor(w, o, a));
+      const pick = assoc[0];
+      if (pick && pick.standing >= 14) {
+        pick.rank = 'soldier';
+        if (!pick.traits.includes('made')) pick.traits.push('made');
+        pick.standing += 10;
+        remember(w, pick.id, boss.id, { kind: 'bond', act: 'vouched', w: 16 });
+        const passed = assoc.slice(1, 3).filter((p) => age(w, p) > age(w, pick) + 2 && p.standing >= pick.standing - 6);
+        for (const p of passed) remember(w, p.id, pick.id, { kind: 'slight', act: 'passed_over', w: 8 });
+        // those made on the same night share something
+        const same = assoc[1];
+        if (same && rng.chance(0.3)) { same.rank = 'soldier'; same.traits.push('made'); remember(w, same.id, pick.id, { kind: 'bond', act: 'made_together', w: 15 }); remember(w, pick.id, same.id, { kind: 'bond', act: 'made_together', w: 15 }); }
+        if (pick.id === w.player.charId) raise(c, 'made', { boss: boss.id });
+        else if (passed.some((p) => p.id === w.player.charId)) raise(c, 'passed_over', { chosen: pick.id, seat: 'made' });
+        else if (pick.standing > 20 && rng.chance(0.4)) chron(w, { kind: 'made', text: `${nm(pick)} was made in a back room on ${rng.pick(['a Tuesday', 'Good Friday', 'a wet night in November', 'the eve of the feast'])}. ${He(pick)} burned the card in ${his(pick)} palm and did not flinch.`, people: [pick.id, boss.id], houses: [pick.houseId], weight: 1, public: false });
+      }
+    }
+    // money: a modest living for everyone in the life, kicked up the chain
+    for (const p of m) {
+      const base = { boss: 450, underboss: 260, consigliere: 200, capo: 160, soldier: 70, associate: 30, none: 0 }[p.rank];
+      p.wealth += Math.round(base * 3 * (0.6 + skill(p, 'acumen') / 25));
+    }
+  }
+  // civilians earn their wages
+  for (const id of ensureIndex(w).full) {
+    const p = w.people[id];
+    if (p.outfitId === null && age(w, p) >= 16) p.wealth += 60 + skill(p, 'acumen') * 4;
+  }
+}
