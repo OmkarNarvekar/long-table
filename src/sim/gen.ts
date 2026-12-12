@@ -1,10 +1,10 @@
 import { Rng, seedRng } from './rng';
-import { dayOf, YEAR } from './calendar';
+import { dayOf, yearOf, YEAR } from './calendar';
 import { FIRST, LAST } from './data/names';
 import { HOODS, VENUES } from './data/places';
 import { CODES, INHERITED, TEMPERAMENT, TRAITS, VICES } from './data/traits';
 import type { AmbitionKind, FearKind, Heritage, House, Outfit, Person, Rank, Sex, Skills, World } from './types';
-import { ensureIndex, newMetrics, nid, P, rel, remember, type Ctx } from './world';
+import { chron, ensureIndex, newMetrics, nid, P, rel, remember, type Ctx } from './world';
 
 export interface PersonOpts {
   sex?: Sex; age: number; heritage: Heritage; houseId: number; last?: string; hood: number; tier: 'full' | 'light';
@@ -63,7 +63,7 @@ export function makePerson(c: Ctx, o: PersonOpts): Person {
   const { w, rng } = c;
   const sex = o.sex ?? (rng.chance(0.5) ? 'm' : 'f');
   const parents = [P(w, o.father), P(w, o.mother)].filter(Boolean) as Person[];
-  const first = o.first ?? pickFirst(rng, o.heritage, sex, parents);
+  const first = o.first ?? pickFirst(c, o.heritage, sex, parents, o.houseId);
   const born = w.day - Math.floor(o.age * YEAR) - rng.int(0, 364);
   const traits = rollTraits(rng, parents, o.age >= 16);
   const p: Person = {
@@ -84,7 +84,16 @@ export function makePerson(c: Ctx, o: PersonOpts): Person {
   return p;
 }
 
-function pickFirst(rng: Rng, h: Heritage, sex: Sex, _parents: Person[]): string {
+/** A first name. The old custom names a first son for his father's father when the old man is gone;
+ *  otherwise a name nobody living in the house already answers to. */
+export function pickFirst(c: Ctx, h: Heritage, sex: Sex, parents: Person[], houseId: number): string {
+  const { w, rng } = c;
+  const father = parents.find((p) => p.sex === 'm');
+  const gf = father ? P(w, father.father) : undefined;
+  const living = new Set<string>();
+  for (const id of ensureIndex(w).alive) { const q = w.people[id]; if (q.houseId === houseId && q.sex === sex) living.add(q.first); }
+  if (sex === 'm' && father && gf && gf.died !== undefined && !living.has(gf.first) && !father.children.some((k) => w.people[k]?.sex === 'm') && rng.chance(0.6)) return gf.first;
+  for (let i = 0; i < 12; i++) { const n = rng.pick(FIRST[h][sex]); if (!living.has(n)) return n; }
   return rng.pick(FIRST[h][sex]);
 }
 
@@ -230,6 +239,8 @@ export function newWorld(opts: NewGameOpts): World {
   const uncle = makePerson(c, { sex: 'm', age: 52, heritage: 'italian', houseId: ph.id, last: ph.name, hood: ph.seat, tier: 'full', role: 'baker' });
   void sib1; void sib2;
   w.player = { houseId: ph.id, charId: hero.id, fog: true, started: 0, tellingKept: true, cheatsUsed: false, hideCheats: false };
+  w.player.ap = 2 + Math.floor((hero.skills.presence + hero.skills.cunning) / 14);
+  hero.wealth = 140 + rng.int(0, 60);
 
   // ---- the city at large (light tier): families of every borough
   const lightTarget = opts.lightPopulation ?? 2400;
@@ -263,43 +274,123 @@ export function newWorld(opts: NewGameOpts): World {
 
   // ---- history before 1920: old wounds between houses, so the Telling has something to tell
   seedOldGrievances(c, ph.id, uncle.id);
+  openingPages(c, ph.id, hero.id);
 
   w.player.started = w.day;
   return w;
 }
 
-/** Plants a handful of pre-1920 grievances, including one carried by the player's house. */
+/** Plants a handful of pre-1920 grievances, including one carried by the player's house. Every old wound has a
+ *  named victim: a grandfather who died for it, or the elder who still limps from it. */
 function seedOldGrievances(c: Ctx, playerHouse: number, uncleId: number) {
   const { w, rng } = c;
   const houses = Object.values(w.houses).filter((h) => !h.civilian || houseFullMembers(w, h.id).length > 0);
   const crime = houses.filter((h) => !h.civilian && h.id !== playerHouse);
   const acts = ['killed_kin', 'crippled_kin', 'stole_racket', 'slapped_public'];
+  /** The eldest living man of a house, and a dead father for him, created if the record has none. */
+  const elderOf = (houseId: number) => houseFullMembers(w, houseId).filter((p) => p.sex === 'm').sort((a, b) => a.born - b.born)[0];
+  const deadAncestor = (houseId: number, yearsAgo: number, killer: number): Person | undefined => {
+    const h = w.houses[houseId];
+    const elder = elderOf(houseId);
+    if (!elder) return undefined;
+    const elderAge = (w.day - elder.born) / YEAR;
+    const diedDay = -Math.floor(yearsAgo * YEAR) - rng.int(0, 300);
+    // the elder's father if he has none on record; otherwise a brother of the elder who did not live long
+    let asFather = elder.father === undefined;
+    let yearsBeforeNow = asFather ? Math.ceil(elderAge) + rng.int(20, 32) : yearsAgo + rng.int(19, 34);
+    if (asFather && yearsBeforeNow - yearsAgo > 84) { asFather = false; yearsBeforeNow = yearsAgo + rng.int(19, 34); }
+    const anc = makePerson(c, {
+      sex: 'm', age: yearsBeforeNow, heritage: h.heritage, houseId, last: h.name, hood: h.seat, tier: 'full',
+      role: rng.pick(['dockworker', 'shopkeeper', 'baker', 'enforcer', 'earner']), father: asFather ? undefined : elder.father,
+    });
+    anc.died = diedDay; anc.cause = 'murder'; anc.killer = killer;
+    if (asFather) {
+      // he fathered the elder and the elder's brothers of the same generation
+      for (const sib of houseFullMembers(w, houseId)) {
+        if (sib.father === undefined && sib.mother === undefined && Math.abs(sib.born - elder.born) < 14 * YEAR && sib.last === h.name) {
+          sib.father = anc.id; anc.children.push(sib.id);
+        }
+      }
+    }
+    const idx = ensureIndex(w);
+    idx.alive.delete(anc.id); idx.full.delete(anc.id);
+    return anc;
+  };
   const plant = (fromHouse: number, toHouse: number, yearsAgo: number, act: string) => {
     const victims = houseFullMembers(w, fromHouse);
     const culprits = houseFullMembers(w, toHouse).filter((p) => p.sex === 'm' && p.born < w.day - 40 * YEAR);
     if (!victims.length || !culprits.length) return;
     const culprit = rng.pick(culprits);
-    const day = -Math.floor(yearsAgo * YEAR);
+    let day = -Math.floor(yearsAgo * YEAR);
     const weight = act === 'killed_kin' ? 70 : act === 'crippled_kin' ? 45 : act === 'stole_racket' ? 35 : 30;
+    const victim = act === 'killed_kin' ? deadAncestor(fromHouse, yearsAgo, culprit.id) : elderOf(fromHouse);
+    if (!victim) return;
+    if (act === 'killed_kin' && victim.died !== undefined) day = victim.died;
+    if (act === 'killed_kin') culprit.kills++;
+    if (act === 'crippled_kin') { victim.health = Math.min(victim.health, 62); if (!victim.traits.includes('scarred')) victim.traits.push('scarred'); }
+    const hood = HOODS[w.houses[fromHouse].seat];
+    const place = rng.pick(VENUES).at.replace('{street}', rng.pick(hood?.streets ?? ['the avenue']));
     for (const v of victims) {
-      const elder = v.born < w.day - 35 * YEAR;
+      const elder = v.born < day - 16 * YEAR;
       remember(w, v.id, culprit.id, {
         kind: act === 'slapped_public' ? 'humiliation' : 'wound', act, w: elder ? weight : weight * 0.5, w0: weight, day,
-        place: rng.pick(VENUES).at.replace('{street}', rng.pick(HOODS[w.houses[fromHouse].seat]?.streets ?? ['the avenue'])),
-        inherited: elder ? undefined : 1, witnesses: rng.int(2, 9),
+        place, victim: victim.id, inherited: elder ? undefined : 1, witnesses: rng.int(2, 9),
       });
     }
   };
-  // the player's house carries one old wound
+  // the player's house carries one old wound: a grandfather killed
   const enemy = rng.pick(crime.filter((h) => houseFullMembers(w, h.id).length > 3));
-  plant(playerHouse, enemy.id, rng.int(8, 15), rng.pick(['killed_kin', 'crippled_kin']));
-  // and the uncle owes a small favour to someone in the first outfit
+  plant(playerHouse, enemy.id, rng.int(8, 15), 'killed_kin');
   void uncleId;
   for (let i = 0; i < 7; i++) {
     const a = rng.pick(crime), b = rng.pick(crime);
     if (a === b) continue;
     plant(a.id, b.id, rng.int(3, 25), rng.pick(acts));
   }
+}
+
+/** The first clippings in the book, so the paper is not blank the morning the game begins. */
+function openingPages(c: Ctx, playerHouse: number, heroId: number) {
+  const { w, rng } = c;
+  const hero = w.people[heroId];
+  const ph = w.houses[playerHouse];
+  const father = P(w, hero.father);
+  chron(w, {
+    kind: 'era', head: 'The city goes dry',
+    text: 'In sixteen days the Eighteenth Amendment takes hold and New Harrow goes dry. Nobody at any long table in the five boroughs believes the drinking will stop. Every one of them is doing the same arithmetic.',
+    people: [], houses: [], weight: 4, public: true, day: w.day,
+  });
+  const openers = rng.shuffle([
+    (b: Person, hood: string, o: Outfit) => `${b.first} ${b.last} has kept ${hood} since ${yearOf(o.founded)}. Nothing is unloaded on its piers or sold from its pushcarts without somebody's nephew being paid.`,
+    (b: Person, hood: string) => `They say ${b.first} ${b.last} still eats lunch at the same table in ${hood} every day at one, and that nobody has sat in his chair in twenty years.`,
+    (b: Person, hood: string, o: Outfit) => `${b.first} ${b.last} sent word through the parish that the ${o.name.replace(/^the /, '').replace(/ outfit$/, '')} people would see to the widows this winter. In ${hood} that is called a promise and a warning.`,
+    (b: Person, hood: string) => `Nobody in ${hood} calls ${b.first} ${b.last} anything but Mr. ${b.last}. Nobody in ${hood} has needed to call the police in years, either.`,
+    (b: Person, hood: string) => `${b.first} ${b.last}'s people collect on Fridays in ${hood}. The grocers keep the envelope by the register, next to the saint.`,
+  ]);
+  let oi = 0;
+  for (const o of Object.values(w.outfits)) {
+    const boss = P(w, o.boss);
+    if (!boss) continue;
+    const hood = w.hoods[o.turf[0]]?.name ?? 'the city';
+    chron(w, {
+      kind: 'outfit', text: openers[oi++ % openers.length](boss, hood, o), people: [boss.id], houses: [boss.houseId], weight: 1, public: true, day: w.day - rng.int(1, 9),
+    });
+  }
+  const old = Object.values(w.people).find((p) => p.died !== undefined && p.houseId === playerHouse && p.cause === 'murder');
+  const killer = old ? P(w, old.killer) : undefined;
+  if (old && killer) {
+    chron(w, {
+      kind: 'telling', text: `In the ${ph.name} house they still set out a glass for ${old.first} at Christmas. ${killer.first} ${killer.last} killed him in ${yearOf(old.died!)}, and is still alive, and still walks to Mass on Sundays.`,
+      people: [old.id, killer.id], houses: [playerHouse, killer.houseId], weight: 2, public: false, day: w.day - 3,
+    });
+  }
+  if (father) {
+    chron(w, {
+      kind: 'family', text: `${father.first} ${father.last} put his son ${hero.first} to work running numbers in ${w.hoods[ph.seat].name}. "Count twice," he told him. "Talk once."`,
+      people: [father.id, hero.id], houses: [playerHouse], weight: 1, public: false, day: w.day,
+    });
+  }
+  w.chronicle.sort((a, b) => a.day - b.day);
 }
 
 function houseFullMembers(w: World, houseId: number): Person[] {

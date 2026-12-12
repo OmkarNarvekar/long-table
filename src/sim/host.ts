@@ -32,6 +32,7 @@ export type Command =
   | { c: 'cheat'; cmd: CheatCmd }
   | { c: 'console'; line: string }
   | { c: 'undo' }
+  | { c: 'ironman' }
   | { c: 'snapshot' };
 
 export class SimHost {
@@ -105,6 +106,7 @@ export class SimHost {
         return runCheat(this.c, parsed);
       }
       case 'snapshot': this.snapshot(); return true;
+      case 'ironman': this.w.player.ironman = true; this.snaps = []; return true;
       case 'undo': {
         const s = this.snaps.pop();
         if (!s) return { ok: false, msg: 'Nothing to undo.' };

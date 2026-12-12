@@ -44,7 +44,14 @@ export function resolveDecision(c: Ctx, id: number, key: string): string | void 
   const spec = SPECS[d.kind];
   const out = spec?.resolve(c, d.ctx, key);
   const opt = d.options.find((o) => o.key === key);
-  if (opt && d.kind !== 'succession') chron(w, { kind: 'choice', text: `${d.title}. ${opt.label.replace(/^"|"$/g, '')}${out ? ' ' + out : ''}`, people: [w.player.charId], houses: [w.player.houseId], weight: 1, public: false });
+  if (opt && d.kind !== 'succession') {
+    const raw = opt.label.replace(/^"|"$/g, '');
+    const tag = /^\(([^)]*)\)\s*/.exec(raw)?.[1];
+    const inner = raw.replace(/^\([^)]*\)\s*/, '');
+    const said = tag && !/^(Cunning|Nerve|Acumen|Presence|Discretion)/.test(tag)
+      ? `You chose to ${inner.charAt(0).toLowerCase()}${inner.slice(1)}` : `You answered, “${inner}”`;
+    chron(w, { kind: 'choice', text: `${d.title.replace(/[.!?]$/, '')}. ${said}${out ? ' ' + out : ''}`, people: [w.player.charId], houses: [w.player.houseId], weight: 1, public: false });
+  }
   return out;
 }
 

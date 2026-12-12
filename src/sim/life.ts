@@ -8,7 +8,7 @@ import {
 import { inheritGrievances, performTelling } from './memory';
 import { activeFeud, carriesFeud, endFeud, feudsOf, passVendetta } from './hostility';
 import { makePerson, marry, promote, rollAmbition } from './gen';
-import { obituary, nm, his, He, him, numberWord, first } from './text';
+import { obituary, nm, his, He, him, numberWord, first , weddingPlace } from './text';
 import { outfitSuccession } from './outfits';
 import { raise } from './events';
 import { mentor } from './acts';
@@ -346,8 +346,8 @@ export function wedding(c: Ctx, groom: Person, bride: Person) {
     if (f) endFeud(c, f, 'marriage', `${nm(groom)} married ${nm(bride)} at ${rng.pick(['St. Agatha\'s', 'Our Lady of the Piers', 'St. Brendan\'s', 'the cathedral'])}. Both families sat on their own side of the aisle, and nobody brought a gun into the church. The priest said the word peace twice.`);
     else if (groom.standing >= 30 || groom.houseId === w.player.houseId || bride.tier === 'full' && w.houses[brideHouse] && !w.houses[brideHouse].civilian) chron(w, {
       kind: 'wedding', text: rng.pick([
-        `${nm(groom)} married ${bride.first} ${w.houses[brideHouse]?.name ?? bride.last} at ${rng.pick(['St. Agatha\'s', 'Our Lady of the Piers', 'St. Brendan\'s', 'the Grand Street synagogue', 'Mount Olive Baptist'])}. ${numberWord(rng.int(80, 300) > 200 ? 20 : rng.int(4, 12)).replace(/^./, (x) => x.toUpperCase())} envelopes were left on the gift table before the soup was served.`,
-        `The ${w.houses[groom.houseId].name}s and the ${w.houses[brideHouse]?.name ?? bride.last}s are family now. ${nm(groom)} and ${bride.first} were married in ${rng.pick(['April', 'June', 'September', 'October'])}, and the band played until the police asked them politely to stop.`,
+        `${nm(groom)} married ${bride.first} ${w.houses[brideHouse]?.name ?? bride.last} at ${weddingPlace(rng, groom.heritage)}. ${numberWord(rng.int(80, 300) > 200 ? 20 : rng.int(4, 12)).replace(/^./, (x) => x.toUpperCase())} envelopes were left on the gift table before the soup was served.`,
+        `The ${w.houses[groom.houseId].name}s and the ${w.houses[brideHouse]?.name ?? bride.last}s are family now. ${nm(groom)} and ${bride.first} were married at ${weddingPlace(rng, groom.heritage)}, and the band played until the police asked them politely to stop.`,
       ]), people: [groom.id, bride.id], houses: [groom.houseId, brideHouse], weight: 2, public: true,
     });
     // a wedding is also a Telling

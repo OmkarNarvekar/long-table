@@ -75,7 +75,10 @@ export function monthly(c: Ctx, month: number) {
   for (const p of full) if (isAlive(p) && age(w, p) >= 18) p.wealth = Math.max(-2000, p.wealth - livingCost(p));
 }
 
-function livingCost(p: Person) { return p.rank === 'boss' ? 300 : p.rank === 'none' ? 40 : 60 + (has(p, 'spendthrift') ? 60 : 0) + (has(p, 'gambler') ? 40 : 0); }
+function livingCost(p: Person) {
+  const base = { boss: 300, underboss: 160, consigliere: 140, capo: 120, soldier: 80, associate: 50, none: p.role === 'homemaker' ? 0 : 40 }[p.rank];
+  return base + (has(p, 'spendthrift') ? 50 : 0) + (has(p, 'gambler') ? 35 : 0);
+}
 
 export function actionPoints(w: World): number {
   const p = w.people[w.player.charId];

@@ -235,7 +235,9 @@ export function doFavour(c: Ctx, giver: Person, receiver: Person, size: FavourSi
   grantFavour(c, giver, receiver, size, text);
   giver.wealth -= size === 'small' ? 50 : size === 'large' ? 400 : 1000;
   standingGain(giver, size === 'small' ? 1 : 3);
-  chron(w, { kind: 'favour', text: favourText(rng, giver, receiver, text), people: [giver.id, receiver.id], houses: [giver.houseId, receiver.houseId], weight: size === 'small' ? 1 : 2, public: false });
+  // small favours are the weather of the city; only some of them make the record
+  const notable = (p: Person) => p.rank !== 'none' || w.houses[p.houseId]?.head === p.id || p.houseId === w.player.houseId;
+  if (giver.houseId !== receiver.houseId && (notable(giver) || notable(receiver)) && rng.chance(size === 'small' ? 0.2 : 0.6)) chron(w, { kind: 'favour', text: favourText(rng, giver, receiver, text), people: [giver.id, receiver.id], houses: [giver.houseId, receiver.houseId], weight: size === 'small' ? 1 : 2, public: false });
 }
 
 export function gift(c: Ctx, giver: Person, receiver: Person, amount: number) {

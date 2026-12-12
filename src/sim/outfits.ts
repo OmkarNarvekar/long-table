@@ -123,13 +123,13 @@ export function outfitTick(c: Ctx) {
     }
     // money: a modest living for everyone in the life, kicked up the chain
     for (const p of m) {
-      const base = { boss: 450, underboss: 260, consigliere: 200, capo: 160, soldier: 70, associate: 30, none: 0 }[p.rank];
+      const base = { boss: 600, underboss: 340, consigliere: 280, capo: 220, soldier: 150, associate: 90, none: 0 }[p.rank];
       p.wealth += Math.round(base * 3 * (0.6 + skill(p, 'acumen') / 25));
     }
   }
   // civilians earn their wages
   for (const id of ensureIndex(w).full) {
     const p = w.people[id];
-    if (p.outfitId === null && age(w, p) >= 16) p.wealth += 60 + skill(p, 'acumen') * 4;
+    if (p.outfitId === null && age(w, p) >= 16 && p.role !== 'homemaker' && p.role !== 'child') p.wealth += 3 * (48 + skill(p, 'acumen') * 3);
   }
 }

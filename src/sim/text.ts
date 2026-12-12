@@ -112,6 +112,9 @@ export const FAVOURS_SMALL = [
   'kept his son out of the Halloran lockup', 'found his brother work on the piers', 'paid off the doctor', 'made a landlord reconsider',
   'found a job for a cousin off the boat', 'settled his debt with a bookmaker', 'spoke to a magistrate about a summons', 'got a liquor licence through',
   'found a bed at St. Vincent\'s for his mother', 'got his nephew into the seminary', 'had a parking ticket fixed, and then a warrant',
+  'found his daughter a place at the telephone exchange', 'had his pushcart licence renewed', 'made the ice company deliver to his block again',
+  'got his father the pension the city had refused', 'found him a lawyer who would work for nothing', 'had his son\'s name taken off a precinct list',
+  'put in a word for him at the union hall', 'had the gas turned back on in his building', 'got his cousin\'s boy into a good school',
 ];
 export const FAVOURS_LARGE = [
   'made a grand jury summons go away', 'hid him for a month when the Rookery men were looking for him', 'paid for his daughter\'s wedding',
@@ -119,11 +122,31 @@ export const FAVOURS_LARGE = [
 ];
 
 export function favourText(rng: Rng, giver: Person, receiver: Person, what: string): string {
+  const theirs = what.replace(/\bhis\b/g, his(receiver)).replace(/\bhim\b/g, him(receiver));
+  const named = what.replace(/\bhis\b/g, `${first(receiver)}'s`).replace(/\bhim\b/g, first(receiver));
   return rng.pick([
-    `${nm(receiver)} came to ${nm(giver)} with ${his(receiver)} hat in ${his(receiver)} hands. ${nm(giver)} ${what.replace(/\bhis\b/g, his(receiver))}. Nothing was said about payment, which is how everyone knew there would be one.`,
-    `${nm(receiver)} needed something done, and ${nm(giver)} did it: ${what.replace(/\bhis\b/g, his(receiver))}. ${first(receiver)} kissed ${his(giver)} hand. The debt went into the book.`,
+    `${nm(receiver)} came to ${nm(giver)} with ${his(receiver)} hat in ${his(receiver)} hands. ${nm(giver)} ${theirs}. Nothing was said about payment, which is how everyone knew there would be one.`,
+    `${nm(receiver)} needed something done, and ${nm(giver)} did it: ${theirs}. ${first(receiver)} kissed ${his(giver)} hand. The debt went into the book.`,
+    `${nm(giver)} ${named.replace(`${first(receiver)}'s`, `${nm(receiver)}'s`)}. ${He(giver)} would not take the envelope ${first(receiver)} brought round. That was worse.`,
+    `It cost ${nm(giver)} one telephone call: ${he(giver)} ${named}. ${nm(receiver)} owes ${him(giver)} now, and both of them know the size of it.`,
+    `A word in the right ear. ${nm(giver)} ${named}, and ${nm(receiver)} sent a ham at Easter. One day ${he(receiver)} will be asked for more than a ham.`,
+    `${nm(receiver)} asked once, quietly, after Mass. By Friday it was done: ${nm(giver)} ${theirs}. Nobody wrote anything down. Nobody needed to.`,
   ]);
 }
+
+
+
+const CHURCH: Record<string, string[]> = {
+  italian: ['St. Agatha\'s', 'Our Lady of the Piers', 'St. Lucy\'s on Mulberry', 'the church of the Holy Rosary'],
+  irish: ['St. Brendan\'s', 'St. Columba\'s', 'Our Lady of Sorrows', 'St. Malachy\'s'],
+  jewish: ['the Grand Street synagogue', 'Beth Hamedrash on Hester Street', 'the shul on Calder Avenue'],
+  black: ['Mount Olive Baptist', 'Mother Zion on the Terrace', 'Abyssinian Hall'],
+  puertorican: ['La Milagrosa', 'St. Cecilia\'s', 'Our Lady of Guadalupe on Fourteenth'],
+  chinese: ['the Mott Haven benevolent hall', 'the Church of the Transfiguration'],
+  russian: ['the Sea Gate synagogue', 'St. Nicholas on the Parade'],
+  anglo: ['Trinity on Exchange Hill', 'St. Bart\'s', 'Grace Church'],
+};
+export const weddingPlace = (rng: Rng, h: string) => rng.pick(CHURCH[h] ?? CHURCH.anglo);
 
 export function obituary(w: World, rng: Rng, p: Person, cause: string): string {
   const a = age(w, p);

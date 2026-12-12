@@ -174,13 +174,15 @@ export function dossier(w: World, id: number): Dossier | undefined {
   return d;
 }
 
+const aOrAn = (s: string) => `${/^[aeiou]/i.test(s) ? 'an' : 'a'} ${s}`;
+
 function bio(w: World, p: Person): string {
   const born = yearOf(p.born);
   const house = w.houses[p.houseId];
   const parts: string[] = [];
   parts.push(`Born ${born}${p.birthHouse !== p.houseId ? `, a ${w.houses[p.birthHouse]?.name ?? ''} by birth` : ''}.`);
   if (p.died !== undefined) parts.push(`Died ${fmtMonth(p.died)}${p.cause === 'murder' ? ', killed' : p.cause === 'age' ? ', of old age' : p.cause === 'illness' ? ', of illness' : ''}.`);
-  parts.push(`${p.sex === 'm' ? 'He' : 'She'} is a ${roleLabel(p)}${p.outfitId !== null && p.rank !== 'none' ? ` of ${w.outfits[p.outfitId]?.name ?? 'an outfit'}` : ''}, of the ${house?.name ?? p.last} house, in ${w.hoods[p.hood]?.name}.`.replace('He is', p.died !== undefined ? 'He was' : 'He is').replace('She is', p.died !== undefined ? 'She was' : 'She is'));
+  parts.push(`${p.sex === 'm' ? 'He' : 'She'} is ${aOrAn(roleLabel(p))}${p.outfitId !== null && p.rank !== 'none' ? ` of ${w.outfits[p.outfitId]?.name ?? 'an outfit'}` : ''}, of the ${house?.name ?? p.last} house, in ${w.hoods[p.hood]?.name}.`.replace('He is', p.died !== undefined ? 'He was' : 'He is').replace('She is', p.died !== undefined ? 'She was' : 'She is'));
   return parts.join(' ');
 }
 
