@@ -17,7 +17,11 @@ npm run build      # writes dist/index.html
 npm run dev        # a live development server
 ```
 
-Keys: `space` pauses, `1` to `5` set the speed, `H` `D` `B` `C` `N` `R` open the screens.
+Keys: `space` pauses, `1` to `5` set the speed, `H` `D` `B` `F` `C` `L` `N` `R` open the screens.
+
+As the family grows you can hand parts of it to your people from the Family screen: the Sunday table, the street,
+wars, factions, the Commission and the day-to-day news. They decide the way the AI would decide for someone of your
+temperament, and the chronicle records who answered in your name.
 
 ## How it is built
 
@@ -27,8 +31,8 @@ next one starts.
 | Layer | What it adds | Status |
 |---|---|---|
 | 1. People | characters, the four feelings, memories, the Telling, favours, reputation, feuds, nemeses, births and deaths | done |
-| 2. The Family and the street | neighbourhoods and venues, rackets, money and laundering, crews, the Sunday table, factions, operations, wars, the Commission | in progress |
-| 3. Power and the law | seats of power, elections, heat, investigations, informants, trials, prison | planned |
+| 2. The Family and the street | neighbourhoods and venues, rackets, money and laundering, crews, the Sunday table, factions, operations, wars, the Commission, autopilot | done |
+| 3. Power and the law | seats of power, elections, heat, investigations, informants, trials, prison | in progress |
 | 4. The century | eight eras, every entry path, the legitimate branch, the Director | planned |
 | 5. The finish | events, portraits, the engraved map, sound, the Chronicle as a book | planned |
 

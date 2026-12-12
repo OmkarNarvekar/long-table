@@ -3,7 +3,8 @@ import { YEAR } from './calendar';
 import { TRAITS } from './data/traits';
 import type { FearKind, FeelingKey, MemoryKind, Person, SkillKey, World } from './types';
 import { SKILLS, FEELINGS } from './types';
-import { chron, ensureIndex, getRel, isAlive, P, recompute, rel, remember, type Ctx } from './world';
+import { bumpGen, chron, ensureIndex, getRel, isAlive, P, recompute, rel, remember, type Ctx } from './world';
+import { outfitName } from './family';
 import { die, birth, wedding } from './life';
 import { swearVendetta, definingMemory } from './hostility';
 import { promote } from './gen';
@@ -78,9 +79,11 @@ export function runCheat(c: Ctx, cmd: CheatCmd): CheatResult {
     case 'standing': { const p = who(cmd.id); if (!p) break; p.standing = clamp(cmd.value, 0, 100); return ok('Standing set.'); }
     case 'rank': {
       const p = who(cmd.id); if (!p) break;
-      if (cmd.rank === 'boss' && p.outfitId !== null) { const o = w.outfits[p.outfitId]; const old = P(w, o.boss); if (old && old.id !== p.id) old.rank = 'capo'; o.boss = p.id; o.name = `the ${p.last} outfit`; }
-      p.rank = cmd.rank; if (cmd.rank !== 'associate' && cmd.rank !== 'none' && !p.traits.includes('made')) p.traits.push('made');
-      if (p.outfitId === null && cmd.rank !== 'none') p.outfitId = Number(Object.keys(w.outfits)[0]);
+      if (cmd.rank === 'boss' && p.outfitId !== null) { const o = w.outfits[p.outfitId]; const old = P(w, o.boss); if (old && old.id !== p.id) old.rank = 'capo'; o.boss = p.id; o.name = outfitName(o, p); }
+      p.rank = cmd.rank;
+      if (p.outfitId === null && cmd.rank !== 'none') p.outfitId = Number(Object.keys(w.outfits).find((k) => !w.outfits[Number(k)].dissolved) ?? Object.keys(w.outfits)[0]);
+      if (cmd.rank !== 'associate' && cmd.rank !== 'none' && !p.traits.includes('made') && p.outfitId !== null && w.outfits[p.outfitId].kind === 'family') p.traits.push('made');
+      bumpGen(w);
       mark(c, `${nm(p)} is now ${cmd.rank}.`, [p.id]); return ok(`Rank set to ${cmd.rank}.`);
     }
     case 'ambition': { const p = who(cmd.id); if (!p) break; p.ambition = { kind: cmd.kind, since: w.day }; return ok('Ambition set.'); }

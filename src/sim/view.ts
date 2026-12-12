@@ -5,11 +5,11 @@ import { ROLES } from './data/places';
 import type { ChronicleEntry, FeelingKey, Feelings, Person, Rel, SkillKey, World } from './types';
 import { FEELINGS, SKILLS } from './types';
 import type { BoardView, ChronicleView, CityView, Dossier, FeelingView, HouseView, MemoryView, PersonRef, Summary, TreeNode } from './viewtypes';
-import { age, ensureIndex, getRel, grudgeLevel, hatred, houseMembers, isAlive, kindVec, kinLabel, loyalty, P, skill } from './world';
+import { actionPoints, age, ensureIndex, getRel, grudgeLevel, hatred, houseMembers, isAlive, kindVec, kinLabel, loyalty, P, skill } from './world';
 import { feelingWord, memoryLine, nm, roleLabel } from './text';
 import { favoursOwedBy, favoursOwedTo } from './favours';
 import { feudsOf } from './hostility';
-import { playerActions } from './player';
+import { FREE_WORDS, freeEvening, playerActions } from './player';
 import { members } from './outfits';
 
 // ---------------------------------------------------------------- intel
@@ -170,6 +170,7 @@ export function dossier(w: World, id: number): Dossier | undefined {
     else if (f.debtorHouse === w.player.houseId && (f.creditor === id || f.creditorHouse === p.houseId)) d.favours.push({ id: f.id, direction: 'you_owe', what: f.what, size: f.size, year: yearOf(f.day), status: f.status });
   }
   d.actions = pl && isAlive(pl) && isAlive(p) && pl.id !== p.id ? playerActions(w, pl, p) : [];
+  if (pl && isAlive(pl) && isAlive(p) && pl.id !== p.id) { const why = freeEvening(w, pl, p); if (why) d.freeEvening = FREE_WORDS[why]; }
   d.chronicle = visibleChronicle(w, { person: id, limit: 30 });
   return d;
 }
@@ -358,7 +359,7 @@ export function summary(w: World, speed: number, paused: boolean): Summary {
   const pr = p ? ref(w, p) : undefined;
   return {
     day: w.day, dateLong: fmtLong(w.day), speed, paused, seed: w.seed,
-    player: pr && p ? { ...pr, wealth: Math.round(p.wealth), health: Math.round(p.health), ap: w.player.ap ?? 0, apMax: 2 + Math.floor((p.skills.presence + p.skills.cunning) / 14) } : undefined,
+    player: pr && p ? { ...pr, wealth: Math.round(p.wealth), health: Math.round(p.health), ap: w.player.ap ?? 0, apMax: actionPoints(w), delegate: w.player.delegate ?? {} } : undefined,
     houseName: w.houses[w.player.houseId]?.name ?? '',
     pending: w.pending,
     chronCount: w.chronicle.length,

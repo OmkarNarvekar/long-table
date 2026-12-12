@@ -8,7 +8,8 @@ import { tickSchemes, tickSecrets } from './schemes';
 import { spreadRumours } from './rumour';
 import { fadeMemories, performTelling } from './memory';
 import { tickFeuds, tickHostility } from './hostility';
-import { outfitTick } from './outfits';
+import { lapseFavours } from './favours';
+import { outfitTick, settleStanding } from './outfits';
 import { maybeNickname } from './acts';
 import { seasonalPlayerEvents } from './events';
 import { layerTwoMonthly, layerTwoQuarterly, layerTwoYearly } from './layers';
@@ -29,6 +30,7 @@ export function monthly(c: Ctx, month: number) {
   const idx = ensureIndex(w);
   const full: Person[] = [...idx.full].map((id) => w.people[id]);
   w.player.ap = actionPoints(w);
+  w.player.freeUsed = {};
 
   lifeTick(c, full.filter(isAlive), 1);
   marriageTick(c, full.filter(isAlive), 1);
@@ -56,7 +58,7 @@ export function monthly(c: Ctx, month: number) {
   tickFeuds(c);
   layerTwoMonthly(c, month);
   if (month % 3 === 0) { outfitTick(c); layerTwoQuarterly(c); }
-  if (month === 0) { yearly(c); layerTwoYearly(c); }
+  if (month === 0) { yearly(c); layerTwoYearly(c); settleStanding(w); }
 
   // the Telling at Easter and Christmas, in every house that keeps it
   if (month === 3 || month === 11) {
@@ -73,6 +75,7 @@ export function monthly(c: Ctx, month: number) {
   for (let i = 0; i < 6; i++) { const p = full[Math.floor(rng.next() * full.length)]; if (p) maybeNickname(c, p); }
   // living costs
   for (const p of full) if (isAlive(p) && age(w, p) >= 18) p.wealth = Math.max(-2000, p.wealth - livingCost(p));
+ 
 }
 
 function livingCost(p: Person) {
@@ -80,11 +83,8 @@ function livingCost(p: Person) {
   return base + (has(p, 'spendthrift') ? 50 : 0) + (has(p, 'gambler') ? 35 : 0);
 }
 
-export function actionPoints(w: World): number {
-  const p = w.people[w.player.charId];
-  if (!p) return 0;
-  return 2 + Math.floor((p.skills.presence + p.skills.cunning) / 14);
-}
+export { actionPoints } from './world';
+import { actionPoints } from './world';
 
 /** Once a year: the city sheds detail it no longer needs, so the full simulation stays near its budget. */
 export const FULL_BUDGET = 400;
@@ -92,6 +92,7 @@ function yearly(c: Ctx) {
   const { w } = c;
   pruneRels(w);
   pruneChronicle(w);
+  lapseFavours(w);
   w.favours = w.favours.filter((f) => f.status === 'open' || w.day - (f.closed ?? f.day) < 3 * 365);
   const idx = ensureIndex(w);
   if (idx.full.size <= FULL_BUDGET) return;

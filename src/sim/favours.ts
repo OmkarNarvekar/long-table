@@ -1,6 +1,6 @@
 // The favour ledger: the real currency.
 import type { Favour, FavourSize, Person, World } from './types';
-import { houseMembers, isAlive, nid, P, remember, type Ctx } from './world';
+import { ensureIndex, houseMembers, isAlive, nid, P, remember, type Ctx } from './world';
 import { repFromDeed } from './rumour';
 
 export const FAVOUR_WEIGHT: Record<FavourSize, number> = { small: 12, large: 28, life: 60 };
@@ -34,12 +34,52 @@ export function holderOf(w: World, personId: number, houseId: number): Person | 
 export function openFavours(w: World): Favour[] { return w.favours.filter((f) => f.status === 'open'); }
 
 /** Favours that `creditor`'s house is owed by `debtor` or his house. */
-export function owedBy(w: World, creditorHouse: number, debtorHouse: number): Favour[] {
-  return w.favours.filter((f) => f.status === 'open' && f.creditorHouse === creditorHouse && f.debtorHouse === debtorHouse);
+// open favours indexed by house, rebuilt when the ledger grows or the day turns; status is re-checked on read
+let ledgerArr: Favour[] | undefined;
+let ledgerDay = -1;
+let ledgerLen = 0;
+let toHouse = new Map<number, Favour[]>();
+let byHouse = new Map<number, Favour[]>();
+function index(f: Favour) {
+  let a = toHouse.get(f.creditorHouse); if (!a) toHouse.set(f.creditorHouse, (a = [])); a.push(f);
+  let b = byHouse.get(f.debtorHouse); if (!b) byHouse.set(f.debtorHouse, (b = [])); b.push(f);
+}
+function ledger(w: World) {
+  if (ledgerArr === w.favours && ledgerDay === w.day && ledgerLen <= w.favours.length) {
+    for (let i = ledgerLen; i < w.favours.length; i++) if (w.favours[i].status === 'open') index(w.favours[i]);
+    ledgerLen = w.favours.length;
+    return;
+  }
+  ledgerArr = w.favours; ledgerDay = w.day; ledgerLen = w.favours.length;
+  toHouse = new Map(); byHouse = new Map();
+  for (const f of w.favours) if (f.status === 'open') index(f);
 }
 
-export function favoursOwedTo(w: World, houseId: number): Favour[] { return w.favours.filter((f) => f.status === 'open' && f.creditorHouse === houseId); }
-export function favoursOwedBy(w: World, houseId: number): Favour[] { return w.favours.filter((f) => f.status === 'open' && f.debtorHouse === houseId); }
+export function owedBy(w: World, creditorHouse: number, debtorHouse: number): Favour[] {
+  ledger(w);
+  return (toHouse.get(creditorHouse) ?? []).filter((f) => f.status === 'open' && f.debtorHouse === debtorHouse);
+}
+
+export function favoursOwedTo(w: World, houseId: number): Favour[] { ledger(w); return (toHouse.get(houseId) ?? []).filter((f) => f.status === 'open'); }
+export function favoursOwedBy(w: World, houseId: number): Favour[] { ledger(w); return (byHouse.get(houseId) ?? []).filter((f) => f.status === 'open'); }
+
+/** Yearly: small debts are forgotten in a decade, large ones in a generation; a debt between two houses
+ *  with nobody left alive in either is nobody's. A life is never forgotten while someone remembers it. */
+export function lapseFavours(w: World) {
+  const living = new Set<number>();
+  for (const p of houseLivingIndex(w)) living.add(p);
+  for (const f of w.favours) {
+    if (f.status !== 'open') continue;
+    const years = (w.day - f.day) / 365.25;
+    const gone = !living.has(f.creditorHouse) || !living.has(f.debtorHouse);
+    if (gone || (f.size === 'small' && years > 12) || (f.size === 'large' && years > 30)) { f.status = 'lapsed'; f.closed = w.day; }
+  }
+}
+function houseLivingIndex(w: World): Set<number> {
+  const s = new Set<number>();
+  for (const id of ensureIndex(w).alive) s.add(w.people[id].houseId);
+  return s;
+}
 
 /** Calling one in is a strong request that is hard to refuse. Returns whether it was honoured. */
 export function decideCallIn(c: Ctx, f: Favour, debtor: Person, creditor: Person, cost: number): boolean {

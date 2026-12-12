@@ -1,7 +1,7 @@
 // What the player can do to another person. The same acts the AI uses, chosen by hand.
 import type { Person, World } from './types';
 import type { ActionView } from './viewtypes';
-import { age, chron, getRel, has, hatred, isAlive, P, remember, skill, type Ctx } from './world';
+import { age, chron, feel, getRel, has, hatred, isAlive, P, remember, skill, type Ctx } from './world';
 import { befriend, doFavour, gift, insult, mentor, slap, threaten } from './acts';
 import { activeScheme, startScheme, executeScheme } from './schemes';
 import { dig } from './mind';
@@ -10,16 +10,33 @@ import { activeFeud, swearVendetta, definingMemory } from './hostility';
 import { reconcile } from './acts';
 import { wedding } from './life';
 import { nm, his, him, he, He } from './text';
+import { performPersonBusiness, personBusiness } from './table';
+
+export type FreeWhy = 'family' | 'close' | 'respect' | 'fear';
+export const FREE_WORDS: Record<FreeWhy, string> = {
+  family: 'Family makes time for family.', close: 'They make time for you.', respect: 'They come when you ask.', fear: 'They come when you call.',
+};
+/** One evening a month with someone who is family, close, respects you or fears you does not come out of your own. */
+export function freeEvening(w: World, pl: Person, t: Person): FreeWhy | undefined {
+  if (w.player.freeUsed?.[t.id]) return undefined;
+  if (t.houseId === pl.houseId) return 'family';
+  const f = feel(w, t.id, pl.id);
+  if (f.affection >= 35 || f.trust >= 45) return 'close';
+  if (f.respect >= 45) return 'respect';
+  if (f.fear >= 40) return 'fear';
+  return undefined;
+}
 
 export function playerActions(w: World, pl: Person, t: Person): ActionView[] {
-  const ap = w.player.ap ?? 0;
+  const free = freeEvening(w, pl, t) !== undefined;
+  const ap = (w.player.ap ?? 0) + (free ? 1 : 0);
   const out: ActionView[] = [];
   const busy = activeScheme(w, pl.id);
   const a = age(w, t);
   const h = hatred(w, pl.id, t.id);
   const owed = owedBy(w, pl.houseId, t.houseId);
   const add = (key: string, label: string, hint: string, group: ActionView['group'], enabled = true, reason?: string) =>
-    out.push({ key, label, hint, group, enabled: enabled && ap > 0, reason: ap <= 0 ? 'No time left this month.' : reason });
+    out.push({ key, label, hint, group, enabled: enabled && ap > 0, reason: ap <= 0 ? 'No evenings left this month.' : reason, free });
   if (a >= 12) {
     add('befriend', 'Spend time together', 'Dinner, cards, a walk along the piers. Builds affection on both sides.', 'kind');
     add('gift', 'Send an envelope ($150)', 'A gift with no request attached. They will remember it, for a while.', 'kind', pl.wealth >= 150, 'You cannot spare it.');
@@ -49,6 +66,7 @@ export function playerActions(w: World, pl: Person, t: Person): ActionView[] {
     const ka = age(w, kid);
     if (ka >= 17 && a >= 17 && Math.abs(ka - a) <= 14 && t.houseId !== kid.houseId) add(`match:${kid.id}`, `Propose a match with ${kid.first}`, `Marry ${kid.first} into their family. Alliances, debts, and an end to blood, sometimes.`, 'family');
   }
+  out.push(...personBusiness(w, pl, t, ap, free));
   return out;
 }
 
@@ -59,8 +77,14 @@ export function performAction(c: Ctx, key: string, targetId: number): string {
   if (!isAlive(pl) || !isAlive(t)) return 'Nothing to be done.';
   const avail = playerActions(w, pl, t).find((a) => a.key === key);
   if (!avail || !avail.enabled) return avail?.reason ?? 'Not possible.';
-  w.player.ap = Math.max(0, (w.player.ap ?? 0) - 1);
+  if (freeEvening(w, pl, t)) (w.player.freeUsed ??= {})[t.id] = 1;
+  else w.player.ap = Math.max(0, (w.player.ap ?? 0) - 1);
   let msg = '';
+  if (key === 'order_hit' || key === 'bring_in' || key === 'propose_made') {
+    msg = performPersonBusiness(c, key, t);
+    chron(w, { kind: 'action', text: msg, people: [pl.id, t.id], houses: [pl.houseId], weight: 1, public: false });
+    return msg;
+  }
   switch (key) {
     case 'befriend': {
       befriend(c, pl, t);

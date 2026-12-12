@@ -5,8 +5,16 @@ import { age, chron, ensureIndex, getRel, has, hatred, houseMembers, isAlive, ni
 import { grudgeHeir } from './memory';
 import { nm, he, his, him, He, yearOfDay, first } from './text';
 
+let feudKey = '';
+let feudIdx = new Map<string, BloodFeud>();
 export function activeFeud(w: World, h1: number, h2: number): BloodFeud | undefined {
-  return w.feuds.find((f) => !f.ended && ((f.a === h1 && f.b === h2) || (f.a === h2 && f.b === h1)));
+  const key = `${w.seed}|${w.day}|${w.feuds.length}`;
+  if (key !== feudKey) {
+    feudKey = key; feudIdx = new Map();
+    for (const f of w.feuds) if (!f.ended) { feudIdx.set(`${f.a}|${f.b}`, f); feudIdx.set(`${f.b}|${f.a}`, f); }
+  }
+  const f = feudIdx.get(`${h1}|${h2}`);
+  return f && !f.ended ? f : undefined;
 }
 
 /** Blood between houses. Fed by killings, ended by a sit-down, a marriage, extinction or a deathbed. */

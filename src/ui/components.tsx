@@ -4,7 +4,7 @@ import { TRAITS } from '../sim/data/traits';
 
 // ---------------------------------------------------------------- navigation
 
-export type Screen = 'house' | 'board' | 'dossier' | 'city' | 'chronicle' | 'backroom';
+export type Screen = 'house' | 'board' | 'dossier' | 'city' | 'family' | 'ledger' | 'chronicle' | 'backroom';
 export interface Nav { screen: Screen; person?: number; go: (s: Screen, person?: number) => void; toast: (msg: string) => void; refresh: () => void; tick: number }
 export const NavCtx = createContext<Nav>({ screen: 'house', go: () => {}, toast: () => {}, refresh: () => {}, tick: 0 });
 export const useNav = () => useContext(NavCtx);
@@ -70,6 +70,8 @@ export function Hover({ tip, children, className, as = 'span' }: { tip: ReactNod
   const ref = useRef<Element>(null);
   const show = () => { if (api && ref.current) api.open(api.level, ref.current.getBoundingClientRect(), typeof tip === 'function' ? (tip as () => ReactNode)() : tip); };
   const hide = () => api?.leave(api.level);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => () => api?.leave(api.level), []);
   if (as === 'g') return <g ref={ref as React.RefObject<SVGGElement>} onMouseEnter={show} onMouseLeave={hide}>{children}</g>;
   const Tag = as as 'span';
   return <Tag ref={ref as React.RefObject<HTMLSpanElement>} className={className} onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide} tabIndex={className?.includes('term') ? 0 : undefined}>{children}</Tag>;

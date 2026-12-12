@@ -1,6 +1,6 @@
 // Decisions put in front of the player. Two to four options; none obviously right; costs visible, outcomes not.
 import { fmtMonth, YEAR } from './calendar';
-import type { Decision, DecisionOption, Person, World } from './types';
+import type { Decision, DecisionOption, Delegation, Person, World } from './types';
 import { age, chron, closeKin, getRel, has, houseMembers, isAlive, kinLabel, nid, P, recompute, rel, remember, skill, type Ctx } from './world';
 import { nm, he, his, him, He, His, first, numberWord, yearOfDay, Cap, memoryLine } from './text';
 
@@ -17,7 +17,71 @@ interface Spec {
 const me = (c: Ctx) => c.w.people[c.w.player.charId];
 const per = (c: Ctx, id: number | string | undefined) => (id === undefined ? undefined : c.w.people[Number(id)]);
 
-/** Raise a decision for the player. In automatic (headless) play it resolves at once. */
+/** Which part of the business a decision belongs to, for the autopilot. */
+const DOMAIN: Record<string, keyof Delegation> = {
+  petition: 'table', propose_made: 'table',
+  faction_demand: 'factions', faction_invite: 'factions',
+  war: 'war', sitdown: 'war',
+  commission_vote: 'commission',
+  notice: 'notices', op_result: 'notices', racket_given: 'notices', promoted: 'notices', made: 'notices', new_boss: 'notices',
+};
+const DELEGATE_ROLE: Record<keyof Delegation, string> = { table: 'consigliere', street: 'underboss', war: 'underboss', commission: 'consigliere', factions: 'underboss', notices: '' };
+
+/** True when the player has handed this part of the business to their people (or the game is running itself). */
+export function delegated(w: World, d: keyof Delegation): boolean { return !!w.player.auto || !!w.player.delegate?.[d]; }
+
+/** Who answers for the player: the man in the seat if there is one, else the nearest thing to it. */
+function standIn(c: Ctx, d: keyof Delegation): Person | undefined {
+  const p = me(c);
+  if (!p || p.outfitId === null) return undefined;
+  const m = outfits.members(c.w, c.w.outfits[p.outfitId]).filter((x) => x.id !== p.id);
+  const want = DELEGATE_ROLE[d];
+  return m.find((x) => x.rank === want) ?? m.find((x) => x.rank === 'underboss') ?? m.find((x) => x.rank === 'consigliere') ?? m.filter((x) => x.rank === 'capo').sort((a, b) => b.standing - a.standing)[0];
+}
+
+/** What the player's people choose when the player is not in the room: the player's own temperament, applied sensibly. */
+function delegateChoice(c: Ctx, kind: string, x: Ctxt, spec: Spec): string | undefined {
+  const { w, rng } = c;
+  const p = me(c);
+  const o = p?.outfitId !== null && p ? w.outfits[p.outfitId] : undefined;
+  switch (kind) {
+    case 'petition': {
+      if (!o) return 'no';
+      const pet = { kind: String(x.kind) as PetitionKind, a: Number(x.a), b: Number(x.b) >= 0 ? Number(x.b) : undefined, venue: Number(x.venue) >= 0 ? Number(x.venue) : undefined, amount: Number(x.amount) || undefined };
+      return family.aiRuling(w, o, p, pet) ? 'yes' : 'no';
+    }
+    case 'propose_made': return booksOpenFor(c) ? 'propose' : 'wait';
+    case 'faction_invite': return 'decline';
+    case 'faction_demand': {
+      const f = w.factions.find((y) => y.id === Number(x.faction));
+      if (!f || !o) return 'refuse';
+      return family.aiAnswer(w, p, f, family.factionStrength(w, o, f), rng.next());
+    }
+    case 'war': {
+      if (p.rank !== 'boss') return 'ok';
+      const war = w.wars.find((y) => y.id === Number(x.war));
+      const other = war && o ? w.outfits[war.a === o.id ? war.b : war.a] : undefined;
+      if (!o || !other) return 'mattresses';
+      const ratio = family.outfitStrength(w, o) / Math.max(1, family.outfitStrength(w, other));
+      return ratio >= 1.1 ? 'hit' : ratio >= 0.8 ? 'mattresses' : 'talk';
+    }
+    case 'sitdown': {
+      const war = w.wars.find((y) => y.id === Number(x.war));
+      if (!war || !o) return 'peace';
+      const mine = war.a === o.id ? war.losses.a : war.losses.b, theirs = war.a === o.id ? war.losses.b : war.losses.a;
+      return mine > theirs || (w.day - war.started) > 365 || !has(p, 'vengeful') ? 'peace' : 'refuse';
+    }
+    case 'commission_vote': {
+      if (!o) return 'abstain';
+      const pref = commission.prefer(c, JSON.parse(String(x.motion)), o, p);
+      return pref > 0.8 ? 'aye' : pref < -0.8 ? 'nay' : 'abstain';
+    }
+  }
+  return spec.auto ? spec.auto(c, x) : spec.options(c, x)[0]?.key;
+}
+
+/** Raise a decision for the player. In automatic (headless) play, or for a part of the business the player
+ *  has delegated, it resolves at once and the chronicle records who answered. */
 export function raise(c: Ctx, kind: string, ctx: Ctxt) {
   const { w } = c;
   const spec = SPECS[kind];
@@ -30,10 +94,34 @@ export function raise(c: Ctx, kind: string, ctx: Ctxt) {
     if (key) spec.resolve(c, ctx, key);
     return;
   }
+  const dom = DOMAIN[kind];
+  if (dom && w.player.delegate?.[dom] && isAlive(pl)) {
+    const title = spec.title(c, ctx);
+    const text = spec.text(c, ctx);
+    const key = delegateChoice(c, kind, ctx, spec);
+    const opt = spec.options(c, ctx).find((o) => o.key === key);
+    const out = key ? spec.resolve(c, ctx, key) : undefined;
+    const who = dom === 'notices' ? undefined : standIn(c, dom);
+    const said = opt && opt.key !== 'ok' ? opt.label.replace(/^"|"$/g, '').replace(/^\([^)]*\)\s*/, '') : '';
+    const line = dom === 'notices'
+      ? `${title.replace(/[.!?]$/, '')}. ${text.replace(/^[A-Z][a-z]+ \d{4}\. /, '')}`
+      : `${title.replace(/[.!?]$/, '')}. ${who ? `${nm(who)} answered for you` : 'Your people answered for you'}${said ? `: “${said}”` : ''}.${out ? ' ' + out : ''}`;
+    chron(w, { kind: dom === 'notices' ? 'notice' : 'delegated', text: line, people: [pl.id, ...(who ? [who.id] : [])], houses: [w.player.houseId], weight: 1, public: false });
+    return;
+  }
   // don't stack the same question twice
   if (w.pending.some((d) => d.kind === kind && JSON.stringify(d.ctx) === JSON.stringify(ctx))) return;
   const d: Decision = { id: nid(w), day: w.day, kind, title: spec.title(c, ctx), text: spec.text(c, ctx), options: spec.options(c, ctx), ctx };
   w.pending.push(d);
+}
+
+/** When the player hands something over, whatever was waiting on their desk for it goes with it. */
+export function sweepDelegated(c: Ctx) {
+  const { w } = c;
+  const moving = w.pending.filter((d) => DOMAIN[d.kind] && w.player.delegate?.[DOMAIN[d.kind]]);
+  if (!moving.length) return;
+  w.pending = w.pending.filter((d) => !moving.includes(d));
+  for (const d of moving) raise(c, d.kind, d.ctx);
 }
 
 export function resolveDecision(c: Ctx, id: number, key: string): string | void {
@@ -57,6 +145,13 @@ export function resolveDecision(c: Ctx, id: number, key: string): string | void 
 
 // lazy imports to avoid cycles at module-evaluation time
 import * as acts from './acts';
+import * as family from './family';
+import * as ops from './ops';
+import * as outfits from './outfits';
+import * as commission from './commission';
+import * as table from './table';
+import { RACKETS } from './data/rackets';
+import type { PetitionKind } from './family';
 import * as schemes from './schemes';
 import * as hostility from './hostility';
 import * as favours from './favours';
@@ -370,7 +465,7 @@ const SPECS: Record<string, Spec> = {
     title: () => 'The oath',
     text: (c, x) => `${months(c)}. A back room, a card with a saint on it, a pin for your finger. ${nm(per(c, x.boss))} said the words and you said them back. You are a made man. Nobody can touch you now without asking first.`,
     options: () => [opt('ok', '"Burn the card in your palm and do not flinch."')],
-    resolve: (c) => { const p = me(c); if (!p.traits.includes('made')) p.traits.push('made'); },
+    resolve: (c) => { const p = me(c); const o = p.outfitId !== null ? c.w.outfits[p.outfitId] : undefined; if ((!o || o.kind === 'family') && !p.traits.includes('made')) p.traits.push('made'); if (p.rank === 'associate') p.rank = 'soldier'; },
   },
   passed_over: {
     title: () => 'Passed over',
@@ -435,7 +530,128 @@ const SPECS: Record<string, Spec> = {
     options: () => [opt('ok', 'Continue')],
     resolve: () => undefined,
   },
+
+  // ---------------------------------------------------------------- layer 2: the Family and the street
+
+  petition: {
+    title: (c, x) => ({ dispute: 'Two men, one racket', sanction: 'A request for permission', marry_out: 'A soldier in love', widow: 'A widow at the table', made: 'A man who wants the oath', loan: 'A loan from the stash', complaint: 'A complaint about a capo' } as Record<string, string>)[String(x.kind)] ?? 'The Sunday table',
+    text: (c, x) => {
+      const a = per(c, x.a)!, b = per(c, Number(x.b) >= 0 ? x.b : undefined);
+      const v = c.w.venues.find((y) => y.id === Number(x.venue));
+      const why = (p: Person | undefined) => { if (!p) return ''; const r = getRel(c.w, me(c).id, p.id); const m = r?.mems.slice().sort((m1, m2) => m2.w - m1.w)[0]; return m ? ` You remember: ${memoryLine(c.w, me(c), m, true)}` : ''; };
+      switch (String(x.kind)) {
+        case 'dispute': return `${months(c)}, the first Sunday. ${nm(a)} wants ${v?.name ?? 'a venue'} on ${v?.street ?? 'the avenue'}. ${b ? nm(b) : 'Another man'} runs it now, and has for ${v ? Math.max(1, Math.round((c.w.day - v.since) / 365)) : 'some'} years. Both of them are looking at you, and so is everyone else.${why(a)}`;
+        case 'sanction': return `${months(c)}. ${nm(a)} waits until the plates are cleared. ${He(a)} wants your permission to settle things with ${b ? nm(b) : 'a man outside the family'}. ${b && b.traits.includes('made') ? `${b.first} is a made man. If the table did not say yes, it is a crime against all of them.` : ''}${why(b)}`;
+        case 'marry_out': return `${months(c)}. ${nm(a)} has met a girl from outside the neighbourhood, and outside the old country. He asks your blessing, because he knows the old men will talk.`;
+        case 'widow': return `${months(c)}. ${nm(a)} sits at the end of the table in black. Her husband ${b ? b.first : ''} died in the life, for this family. Nothing has come to her since the funeral. Her children are at home, counting.`;
+        case 'made': return `${months(c)}. ${nm(a)} has been earning for years. He asks to be made. ${booksOpenFor(c) ? '' : 'The books are closed. He knows it. He is asking anyway.'}`;
+        case 'loan': return `${months(c)}. ${nm(a)} needs $${Number(x.amount).toLocaleString()}. He does not say what for, which tells you what for.`;
+        case 'complaint': return `${months(c)}. ${nm(a)} says his capo, ${b ? nm(b) : ''}, takes more than his share and treats his men like dogs. ${b ? b.first : 'The capo'} is sitting three chairs down, listening.`;
+      }
+      return '';
+    },
+    options: (c, x) => {
+      const k = String(x.kind);
+      const L: Record<string, [string, string, string, string]> = {
+        dispute: ['"Give it to him."', 'The man who runs it now will remember losing it in front of everyone.', '"It stays where it is."', 'The man who asked will remember being refused.'],
+        sanction: ['"Do what you have to."', 'A killing with your blessing. Its consequences are yours too.', '"Not now."', 'He may wait. He may not.'],
+        marry_out: ['"Marry her, with my blessing."', 'A happy man is a loyal one. The old men will talk.', '"Find a girl from the neighbourhood."', 'He will obey, or seem to.'],
+        widow: ['"She gets an envelope every month."', 'Costs $1,500 and more. Her children will remember who fed them.', '"Times are hard for everyone."', 'Her children will remember that too.'],
+        made: ['"Next Thursday, then."', 'The oath, the card, the pin.', '"Not yet."', 'He will keep asking. Or he will stop asking you.'],
+        loan: ['"Take it from the stash."', 'The family is his bank. He owes the family.', '"Go to the shylock like everyone else."', 'The table will laugh. He will not.'],
+        complaint: ['"Your capo will do better."', 'The capo will be humiliated in front of his men.', '"Your capo is your capo."', 'The soldier goes back to a crew that knows he complained.'],
+      };
+      const l = L[k] ?? ['"Yes."', '', '"No."', ''];
+      return [opt('yes', l[0], l[1]), opt('no', l[2], l[3])];
+    },
+    auto: () => 'yes',
+    resolve: (c, x, k) => {
+      const o = c.w.outfits[Number(x.outfit)];
+      if (!o) return;
+      const pet = { kind: String(x.kind) as PetitionKind, a: Number(x.a), b: Number(x.b) >= 0 ? Number(x.b) : undefined, venue: Number(x.venue) >= 0 ? Number(x.venue) : undefined, amount: Number(x.amount) || undefined };
+      return family.rulePetition(c, o, me(c), pet, k === 'yes');
+    },
+  },
+
+  racket_given: {
+    title: () => 'Something to run',
+    text: (c, x) => { const v = c.w.venues.find((y) => y.id === Number(x.venue)); const k = per(c, x.capo); return `${months(c)}. ${k ? nm(k) : 'Your capo'} gives you ${v?.name ?? 'a place'} on ${v?.street ?? 'the avenue'}${v?.racket ? `, where ${RACKETS[v.racket].label} runs` : ''}. Ten cents of every dollar is yours. The rest goes up the stairs, and everyone upstairs will be watching how much.`; },
+    options: () => [opt('thank', '"Thank him, and mean it."', 'A bond with your capo.'), opt('count', '"Ask what it took last year."', 'Cunning. You will know if the last man skimmed.', 'Cunning 8')],
+    auto: () => 'thank',
+    resolve: (c, x, k) => { const capo = per(c, x.capo); if (capo && k === 'thank') remember(c.w, capo.id, me(c).id, { kind: 'esteem', act: 'kicked_up', w: 5 }); if (k === 'count') return 'The numbers did not add up. Someone has been eating before the family.'; },
+  },
+
+  faction_invite: {
+    title: () => 'A drink after the wake',
+    text: (c, x) => { const f = c.w.factions.find((y) => y.id === Number(x.faction)); const l = per(c, f?.leader); return `${months(c)}. ${l ? nm(l) : 'A man you know'} buys you a drink and talks for an hour about how the family is run. He never says what he wants. He does not have to: ${f ? family.demandText(f) : 'change'}. There are ${f?.members.length ?? 'several'} of them already.`; },
+    options: (c, x) => { const f = c.w.factions.find((y) => y.id === Number(x.faction)); const l = per(c, f?.leader); return [opt('join', '"Count me in."', 'You stand with them. When they move, you move.'), opt('decline', '"I didn\'t hear any of this."', 'Nothing gained. They will wonder about you.'), opt('report', `"Tell the boss what ${l ? l.first : 'he'} said."`, 'The boss will owe you. If they find out, they will want you dead.')]; },
+    auto: () => 'decline',
+    resolve: (c, x, k) => {
+      const f = c.w.factions.find((y) => y.id === Number(x.faction));
+      if (!f || f.ended) return 'It has already blown over.';
+      const p = me(c); const l = per(c, f.leader)!; const o = c.w.outfits[f.outfit]; const boss = per(c, o?.boss);
+      if (k === 'join') { p.faction = f.id; f.members.push(p.id); remember(c.w, l.id, p.id, { kind: 'bond', act: 'friends', w: 10 }); return 'You are one of them now.'; }
+      if (k === 'report' && boss) { remember(c.w, boss.id, p.id, { kind: 'debt', act: 'warned', w: 22 }); if (c.rng.chance(0.35)) remember(c.w, l.id, p.id, { kind: 'betrayal', act: 'gave_up_plot', w: 40 }); return `${boss.first} listened without interrupting and thanked you without smiling.`; }
+      return undefined;
+    },
+  },
+
+  faction_demand: {
+    title: (c, x) => { const f = c.w.factions.find((y) => y.id === Number(x.faction)); return `${f ? nm(per(c, f.leader)) : 'They'} wants a word`; },
+    text: (c, x) => { const f = c.w.factions.find((y) => y.id === Number(x.faction)); if (!f) return ''; const l = per(c, f.leader)!; return `${months(c)}. ${nm(l)} comes to the table with ${f.members.length - 1} men behind ${him(l)}. ${He(l)} is respectful. ${He(l)} wants you to ${family.demandText(f)}. Nobody says what happens if you will not.`; },
+    options: () => [opt('concede', '"All right."', 'They get what they want. Some will call it wisdom, some weakness.'), opt('refuse', '"No."', 'They will remember being refused. If they are strong enough, they will come back.'), opt('crush', '"Break him in front of his friends."', 'Demote the leader. The others will be afraid. He will be something worse.')],
+    auto: () => 'refuse',
+    resolve: (c, x, k) => { const f = c.w.factions.find((y) => y.id === Number(x.faction)); const o = f ? c.w.outfits[f.outfit] : undefined; if (!f || !o || f.ended) return; return family.answerDemand(c, o, f, k); },
+  },
+
+  war: {
+    title: (c, x) => { const war = c.w.wars.find((y) => y.id === Number(x.war)); if (!war) return 'War'; const other = c.w.outfits[war.a === me(c).outfitId ? war.b : war.a]; return `War with ${other?.name ?? 'them'}`; },
+    text: (c, x) => { const war = c.w.wars.find((y) => y.id === Number(x.war)); if (!war) return ''; const mine = c.w.outfits[me(c).outfitId ?? -1]; const other = c.w.outfits[war.a === mine?.id ? war.b : war.a]; const p = me(c); return `${months(c)}. ${Cap(mine?.name ?? 'Your family')} and ${other?.name ?? 'them'} are at war over ${war.cause}. ${p.rank === 'boss' ? 'It is your war. The men are waiting to hear how you mean to fight it.' : 'Your capo has told everyone to stop sitting with their backs to doors.'}`; },
+    options: (c) => me(c).rank === 'boss' ? [opt('hit', '"Hit them first, and hard."', 'Your men go out tonight. More of theirs will die; more of yours too.'), opt('mattresses', '"Go to the mattresses."', 'Safe houses. Fewer losses; less money.'), opt('talk', '"Send the consigliere to talk."', 'A sit-down, sooner.')] : [opt('ok', '"Keep your head down."'), opt('volunteer', '"(Nerve) Tell your capo you want work."', 'Standing, if you live.', 'Nerve 10')],
+    auto: () => 'hit',
+    resolve: (c, x, k) => {
+      const war = c.w.wars.find((y) => y.id === Number(x.war)); if (!war || war.ended) return;
+      const mine = c.w.outfits[me(c).outfitId ?? -1]; const other = c.w.outfits[war.a === mine?.id ? war.b : war.a]; if (!mine || !other) return;
+      if (k === 'hit') { const targets = outfits.members(c.w, other).filter((p) => p.rank !== 'boss'); const shooters = outfits.members(c.w, mine).filter((p) => p.rank === 'soldier' && p.id !== me(c).id); for (let i = 0; i < 2 && targets.length && shooters.length; i++) ops.startOp(c, mine, 'hit', c.rng.pick(shooters), { target: c.rng.pick(targets).id, war: war.id }); return 'Two cars went out after midnight.'; }
+      if (k === 'mattresses') { mine.mattresses = c.w.day + 120; return 'The men are sleeping over a laundry on the avenue.'; }
+      if (k === 'talk') { ops.sitDown(c, war); return 'They sat down sooner than anyone expected.'; }
+      if (k === 'volunteer') { me(c).standing += 4; return 'Your capo looked at you for a long moment and said he would remember it.'; }
+    },
+  },
+
+  sitdown: {
+    title: () => 'The sit-down',
+    text: (c, x) => { const war = c.w.wars.find((y) => y.id === Number(x.war)); if (!war) return ''; const a = c.w.outfits[war.a], b = c.w.outfits[war.b]; return `${months(c)}. A neutral table: a restaurant with the shutters down. ${war.losses.a + war.losses.b} men are dead between ${a?.name} and ${b?.name}. The other side's consigliere has terms in his breast pocket. He has not taken them out yet.`; },
+    options: () => [opt('peace', '"Hear the terms. End it."', 'Venues, money or a man may change hands. The killing stops.'), opt('refuse', '"We are not finished."', 'The war goes on.')],
+    auto: () => 'peace',
+    resolve: (c, x, k) => { const war = c.w.wars.find((y) => y.id === Number(x.war)); if (!war || war.ended) return; if (k === 'peace') { const t = ops.sitDown(c, war); return `The terms: ${t}.`; } return 'You stood up first. That was the answer.'; },
+  },
+
+  commission_vote: {
+    title: () => 'The Commission',
+    text: (c, x) => { const m = JSON.parse(String(x.motion)) as { text: string }; const ayes = (JSON.parse(String(x.ayes)) as number[]).length, nays = (JSON.parse(String(x.nays)) as number[]).length; return `${months(c)}. A hotel in the mountains, the curtains drawn. The motion is to ${m.text}. Around the table, ${ayes} for and ${nays} against so far. They are waiting for you.`; },
+    options: () => [opt('aye', '"Aye."'), opt('nay', '"No."'), opt('abstain', '"I will not vote on this."', 'Nobody will thank you; nobody can blame you.')],
+    auto: () => 'abstain',
+    resolve: (c, x, k) => commission.castPlayerVote(c, String(x.motion), String(x.ayes), String(x.nays), k),
+  },
+
+  op_result: {
+    title: (_c, x) => String(x.title),
+    text: (c, x) => `${months(c)}. ${String(x.text)}`,
+    options: () => [opt('ok', 'Continue')],
+    resolve: () => undefined,
+  },
+
+  propose_made: {
+    title: () => 'One of your men',
+    text: (c, x) => { const m = per(c, x.man)!; return `${months(c)}. ${nm(m)} has earned for your crew for years and never once come up short. He has not asked. He is waiting for you to.`; },
+    options: () => [opt('propose', '"Put his name up."', 'If the boss says yes, he will owe you his button.'), opt('wait', '"Not yet."', 'He will keep waiting. For a while.')],
+    auto: () => 'propose',
+    resolve: (c, x, k) => { const m = per(c, x.man); const o = c.w.outfits[Number(x.outfit)]; if (!m || !o || k !== 'propose') return; return table.performPersonBusiness(c, 'propose_made', m); },
+  },
 };
+
+function booksOpenFor(c: Ctx): boolean { const p = me(c); const o = p.outfitId !== null ? c.w.outfits[p.outfitId] : undefined; return !o || family.booksOpen(c.w, o); }
 
 function resolvePlotAgainst(c: Ctx, plotter: Person, k: string): string | void {
   const { w, rng } = c; const p = me(c);

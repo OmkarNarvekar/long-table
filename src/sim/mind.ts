@@ -25,7 +25,7 @@ export function think(c: Ctx, p: Person) {
   const idx = ensureIndex(w);
   const rels = idx.relsBy.get(p.id);
   let targets = rels ? [...rels].filter((b) => idx.alive.has(b)) : [];
-  if (targets.length > 24) targets = rng.shuffle(targets).slice(0, 24);
+  if (targets.length > 20) targets = rng.shuffle(targets).slice(0, 20);
   // the vendetta target is always in mind
   if (p.vendetta && isAlive(w.people[p.vendetta.target]) && !targets.includes(p.vendetta.target)) targets.push(p.vendetta.target);
   const busy = activeScheme(w, p.id);

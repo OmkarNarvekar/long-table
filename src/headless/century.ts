@@ -24,6 +24,9 @@ export function runCentury(seed: number, years = 100, wantStories = false): Cent
   let months = 0, monthMs = 0, maxMonthMs = 0;
   let lastY = -1;
   let minFull = 1e9, maxFull = 0;
+  // layer 2 watch: rackets by era
+  let bootleggingAfterRepeal = 0;
+  let kinds1960 = -1;
   while (w.day < end) {
     const ts = performance.now();
     const ticked = advanceDay(c);
@@ -33,6 +36,10 @@ export function runCentury(seed: number, years = 100, wantStories = false): Cent
       const idx = ensureIndex(w);
       minFull = Math.min(minFull, idx.full.size); maxFull = Math.max(maxFull, idx.full.size);
       const t = dateOf(w.day);
+      if (t.m === 6) {
+        if (t.y >= 1935) bootleggingAfterRepeal += w.venues.filter((v) => v.racket === 'bootlegging' && v.owner !== undefined).length;
+        if (t.y === 1960) kinds1960 = new Set(w.venues.filter((v) => v.racket && (v.earned ?? 0) > 0).map((v) => v.racket)).size;
+      }
       if (t.m === 0 && t.y % 10 === 0 && t.y !== lastY) {
         lastY = t.y;
         decades.push({
@@ -47,6 +54,20 @@ export function runCentury(seed: number, years = 100, wantStories = false): Cent
   const m = w.metrics;
   const avg = monthMs / Math.max(1, months);
   const longFeud = w.feuds.some((f) => (f.ended ?? w.day) - f.started > 20 * 365);
+  const sitdowns = w.wars.filter((x) => x.truce !== undefined).length;
+  let longestReign = 0;
+  const streak = new Map<string, number>();
+  let minAlive = 99;
+  for (const h of w.history ?? []) {
+    if (h.year >= 1925) minAlive = Math.min(minAlive, h.alive);
+    for (const k of new Set([...streak.keys(), ...Object.keys(h.shares)])) {
+      const n = (h.shares[Number(k)] ?? 0) > 0.6 ? (streak.get(k) ?? 0) + 1 : 0;
+      streak.set(k, n);
+      longestReign = Math.max(longestReign, n);
+    }
+  }
+  const factionActs = w.factions.filter((f) => f.ended && ['conceded', 'crushed', 'coup', 'split', 'backed down'].includes(f.outcome ?? '')).length;
+  const cleanNow = Object.values(w.outfits).filter((o) => !o.dissolved).reduce((n, o) => n + Math.max(0, o.clean), 0);
   const oldGrudgeActs = m.inheritedActs;
   const checks = [
     { name: 'nemeses form on their own', pass: m.nemesesFormed >= 2, value: `${m.nemesesFormed} sworn, ${m.nemesesInherited} inherited` },
@@ -61,6 +82,17 @@ export function runCentury(seed: number, years = 100, wantStories = false): Cent
     { name: 'full simulation stays in budget', pass: minFull >= 100 && maxFull <= 650, value: `${minFull}–${maxFull} fully simulated` },
     { name: 'monthly tick under 50 ms on average', pass: avg < 50, value: `${avg.toFixed(1)} ms avg, ${maxMonthMs.toFixed(0)} ms max` },
     { name: 'outfits survive or succeed', pass: m.successions >= 2, value: `${m.successions} successions` },
+    // layer 2: the Family and the street
+    { name: 'new outfits rise', pass: m.outfitsFounded >= 2, value: `${m.outfitsFounded} founded (${m.splits} by splitting)` },
+    { name: 'outfits die or are taken in', pass: m.outfitsDissolved >= 1, value: `${m.outfitsDissolved} ended, ${m.absorbed} absorbed` },
+    { name: 'outfits split', pass: m.splits >= 1, value: `${m.splits} splits, ${m.coups} coups` },
+    { name: 'wars start, and end at a table', pass: m.wars >= 2 && sitdowns >= 1, value: `${m.wars} wars, ${sitdowns} settled at a sit-down, ${m.warKillings} killed in them` },
+    { name: 'no permanent hegemony', pass: longestReign < 30 && minAlive >= 3, value: `longest reign over 60% of the city: ${longestReign} years; fewest outfits after 1925: ${minAlive}` },
+    { name: 'turf changes hands', pass: m.takeovers + m.venueChanges >= 30, value: `${m.takeovers} takeovers, ${m.venueChanges} changes of hands` },
+    { name: 'rackets change with the eras', pass: bootleggingAfterRepeal === 0 && kinds1960 >= 4, value: `${bootleggingAfterRepeal} bootlegging venue-years after Repeal; ${kinds1960} kinds of racket earning in 1960` },
+    { name: 'the Commission sits and votes', pass: m.commissionVotes >= 10, value: `${m.commissionVotes} votes` },
+    { name: 'factions form and act', pass: m.factionsFormed >= 3 && factionActs >= 2, value: `${m.factionsFormed} formed, ${factionActs} conceded to, crushed, split or rose up` },
+    { name: 'money is made and washed', pass: m.laundered >= 100000 && cleanNow > 0, value: `$${Math.round(m.laundered / 1000)}k laundered; $${Math.round(cleanNow / 1000)}k clean across the outfits at the end` },
   ];
   const stories = wantStories ? extractStories(w) : [];
   const pl = w.people[w.player.charId];
@@ -104,7 +136,7 @@ if (isMain && one) {
     all.push(r);
     const failed = r.checks.filter((c) => !c.pass);
     failures += failed.length;
-    console.log(`seed ${r.seed}: ${(r.ms / 1000).toFixed(1)}s, ${r.metrics.murders} murders, ${r.metrics.nemesesFormed}+${r.metrics.nemesesInherited} nemeses, ${r.metrics.feudsStarted} feuds, ${r.metrics.betrayals} betrayals, tick ${r.avgMonthMs.toFixed(1)}ms ${failed.length ? 'FAIL: ' + failed.map((f) => `${f.name} (${f.value})`).join('; ') : 'ok'}`);
+    console.log(`seed ${r.seed}: ${(r.ms / 1000).toFixed(1)}s, ${r.metrics.murders} murders, ${r.metrics.nemesesFormed}+${r.metrics.nemesesInherited} nemeses, ${r.metrics.feudsStarted} feuds, ${r.metrics.wars} wars, ${r.metrics.outfitsFounded} new outfits, tick ${r.avgMonthMs.toFixed(1)}ms ${failed.length ? 'FAIL: ' + failed.map((f) => `${f.name} (${f.value})`).join('; ') : 'ok'}`);
     if (stories && r.stories.length) console.log('\n' + r.stories.join('\n\n') + '\n');
   }
   // the per-check summary across all seeds

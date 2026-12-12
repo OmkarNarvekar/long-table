@@ -33,12 +33,13 @@ export interface Dossier {
   why?: { year: number; month: string; act: string; target?: PersonRef; score: number; why: string[] }[];
   favours: { id: number; direction: 'owes_you' | 'you_owe' | 'other'; what: string; size: string; year: number; status: string }[];
   actions: ActionView[];
+  freeEvening?: string;         // why this person gives you an evening this month that is not yours
   bio: string;
   health?: number; wealth?: number; kills?: number; outfit?: string; hood: string;
   chronicle: ChronicleView[];
 }
 
-export interface ActionView { key: string; label: string; hint: string; enabled: boolean; reason?: string; group: 'kind' | 'hard' | 'scheme' | 'family' }
+export interface ActionView { key: string; label: string; hint: string; enabled: boolean; reason?: string; group: 'kind' | 'hard' | 'scheme' | 'family'; free?: boolean }
 
 export interface ChronicleView extends ChronicleEntry { date: string; mine: boolean }
 
@@ -69,7 +70,7 @@ export interface CityView {
 
 export interface Summary {
   day: number; dateLong: string; speed: number; paused: boolean; seed: number;
-  player?: PersonRef & { wealth: number; health: number; ap: number; apMax: number };
+  player?: PersonRef & { wealth: number; health: number; ap: number; apMax: number; delegate: import('./types').Delegation };
   houseName: string;
   pending: Decision[];
   chronCount: number;
@@ -79,4 +80,63 @@ export interface Summary {
   fog: boolean;
   cheatsUsed: boolean;
   ironman: boolean;
+}
+
+// ---------------------------------------------------------------- layer 2
+
+export interface BizView { key: string; label: string; hint: string; enabled: boolean; reason?: string; target: number }
+
+export interface VenueView {
+  id: number; hood: number; hoodName: string; kind: string; kindLabel: string; name: string; street: string;
+  owner?: number; ownerName?: string; manager?: PersonRef; racket?: string; racketLabel?: string; tier: number; front: boolean;
+  heat: number; closed: boolean; earned?: number; mine: boolean; ours: boolean; actions: BizView[];
+}
+
+export interface OutfitRow {
+  id: number; name: string; kind: string; heritage: string; boss?: PersonRef; venues: number; members: number; strength: number;
+  pattern: number; seat: boolean; mine: boolean; atWarWithYou: boolean; turf: string[]; founded: number; parent?: string; actions: BizView[];
+}
+
+export interface MapHood {
+  id: number; name: string; borough: string; x: number; y: number; wealth: number; heritage: string[]; docks: boolean; night: boolean;
+  heat: number; control: { outfit: number; share: number; level: string; pattern: number }[]; venues: number;
+  sentiment?: { respect: number; fear: number };
+}
+
+export interface MapView {
+  hoods: MapHood[];
+  outfits: OutfitRow[];
+  wars: { id: number; a: number; b: number; aName: string; bName: string; started: number; losses: number; cause: string }[];
+  playerHood: number;
+  playerOutfit?: number;
+  year: number;
+  venuesByHood: Record<number, VenueView[]>;
+}
+
+export interface FamilyView {
+  outfit?: {
+    id: number; name: string; kind: string; kind_label: string; heritage: string; founded: number;
+    boss?: PersonRef; underboss?: PersonRef; consigliere?: PersonRef;
+    capos: { ref: PersonRef; crew: PersonRef[]; venues: number }[];
+    unassigned: PersonRef[];
+    members: number; made: number; kickup: number; cash?: number; clean?: number; income?: number[]; goal?: string;
+    narcotics: boolean; booksOpen: boolean; seat: boolean; venues: number; mattresses: boolean;
+    factions: { id: number; label: string; kind: string; leader: PersonRef; members: number; demand?: string; since: number; ultimatum: boolean; yours: boolean }[];
+    wars: { id: number; other: string; otherId: number; since: string; ours: number; theirs: number; cause: string }[];
+    ops: { id: number; text: string; progress: number; mine: boolean }[];
+    you: { rank: string; capo?: PersonRef; faction?: number };
+  };
+  others: OutfitRow[];
+  business: BizView[];
+  dead: { name: string; founded: number; ended: number }[];
+  commission?: { formed: number; booksOpen: boolean; narcotics: string; seats: { id: number; name: string; chair: boolean }[]; votes: { year: number; motion: string; ayes: number; nays: number; passed: boolean }[] };
+}
+
+export interface LedgerView {
+  wealth: number; lastMonth: number;
+  lines: { date: string; line: string; amount: number }[];
+  mine: VenueView[]; crew: VenueView[]; family: VenueView[];
+  outfit?: { name: string; cash?: number; clean?: number; kickup: number; income?: number[]; washes?: number; fronts?: number };
+  owedTo: { id: number; who?: PersonRef; what: string; size: string; year: number }[];
+  owes: { id: number; who?: PersonRef; what: string; size: string; year: number }[];
 }
