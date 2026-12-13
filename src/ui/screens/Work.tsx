@@ -125,6 +125,7 @@ function Job({ j, canLead, onPlan, onDrop }: { j: JobCard; canLead: boolean; onP
         {best && <><dt>Best way</dt><dd>{best.label.toLowerCase()}, {best.odds}</dd></>}
         {best && <><dt>Pays</dt><dd>{payLine(best.pay)}</dd></>}
         <dt>Risk</dt><dd>{j.danger}</dd>
+        <dt>Takes</dt><dd>{j.takes}</dd>
         {best && <><dt>Heat</dt><dd>{heatWord(best.heat)}</dd></>}
         <dt>Until</dt><dd>{j.expires}</dd>
       </dl>

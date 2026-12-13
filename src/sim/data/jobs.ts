@@ -420,8 +420,10 @@ export const JOBS: JobDef[] = [
     place: {},
     blurb: '{rival} has been selling on our side of {street}. The family wants it to stop without anybody having to die.',
     approaches: [
-      { key: 'bricks', label: 'Bricks through the windows at three in the morning', hint: 'Plain enough.', skill: 'nerve' },
-      { key: 'stink', label: 'A stink bomb at the dinner hour', hint: 'Every customer goes home and tells the story.', skill: 'cunning', heat: -2 },
+      { key: 'bricks', label: 'Bricks through the windows at three in the morning', hint: 'Plain enough. They will know whose it was.', skill: 'nerve' },
+      { key: 'visit', label: 'Two men in good coats at the lunch hour, and a quiet word with the owner', hint: 'Nothing broken. Nobody in the room forgets who stood at the counter.', skill: 'presence', heat: -2 },
+      { key: 'supplier', label: 'Turn the supplier\'s truck back at the corner', hint: 'No bread, no beer, no ice. A place cannot argue with that.', skill: 'cunning', heat: -2 },
+      { key: 'car', label: 'Burn the owner\'s car outside his house', hint: 'His wife will see it from the window. It is not forgiven quickly.', skill: 'nerve', heat: 3 },
     ], beats: ['beat_cop', 'rival_men'] }),
   J({ key: 'body', label: 'Get rid of a body', cat: 'family', from: 1920, to: 2019, crew: [0, 1], roles: ['eyes', 'wheelman'], lead: { discretion: 0.7, nerve: 0.3 },
     fits: { plain: 0.06, patient: 0.04, cruel: 0.03, devout: -0.04 }, pay: [0, 300], heat: 0, danger: 0.02, base: 0.78, respect: 4,

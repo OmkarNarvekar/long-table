@@ -5,7 +5,7 @@ import type { BizView, PersonRef } from './viewtypes';
 import { age, has, isAlive, isAway, isInside, P, skill } from './world';
 import { ref, sources } from './view';
 import { CAT_LABEL, JOB, ROLE_DESC, ROLE_LABEL, type Role } from './data/jobs';
-import { approachOk, archetype, ARCHETYPE_WORD, boardOf, crewCandidates, jobNoun, leaderFit, oddsOf, ownIdeas, runningJobs, specialities } from './jobs';
+import { approachOk, archetype, ARCHETYPE_WORD, boardOf, crewCandidates, jobNoun, leaderFit, oddsOf, ownIdeas, paceWord, runningJobs, specialities } from './jobs';
 import { deniableLine, deniablesOf } from './deniables';
 import { HOLD_LABEL, holdOf, holderOf, ownerOf, payFor, seatOpen, seatsOf, policeCover, courtCover, fedCover, pressCover, prisonCover } from './seats';
 import { INSTITUTIONS, SEAT_DEFS } from './data/seats';
@@ -23,7 +23,7 @@ export interface ApproachCard { key: string; label: string; hint: string; skill:
 export interface JobCard {
   id: number; key: string; label: string; cat: string; catLabel: string; blurb: string; hood: string; hoodId: number; venue?: string; source: Job['source']; sourceLine: string;
   giver?: PersonRef; target?: PersonRef; expires: string; crew: [number, number]; roles: { role: string; label: string; desc: string }[]; fit: string;
-  approaches: ApproachCard[]; def: string; danger: string;
+  approaches: ApproachCard[]; def: string; danger: string; takes: string;
 }
 export interface WorkView {
   you: { archetype: string; word: string; specialities: string[]; rank: string; hours: number; scores: number; canLead: boolean; why?: string };
@@ -77,7 +77,7 @@ function card(w: World, job: Job): JobCard {
     target: job.target !== undefined && P(w, job.target) ? ref(w, P(w, job.target)!, src) : undefined,
     expires: fmtMonth(job.expires), crew: def.crew, roles: def.roles.map((r) => ({ role: r, label: ROLE_LABEL[r], desc: ROLE_DESC[r] })),
     fit: lf >= 0.12 ? 'Made for you' : lf >= 0.05 ? 'Suits you' : lf <= -0.06 ? 'Not your kind of work' : '',
-    approaches: aps, def: best?.key ?? aps[0]?.key ?? '', danger: oddsOf(w, job, best?.key, [], 'even').danger,
+    approaches: aps, def: best?.key ?? aps[0]?.key ?? '', danger: oddsOf(w, job, best?.key, [], 'even').danger, takes: paceWord(job.def, JOB[job.def].months ?? 0),
   };
 }
 

@@ -248,6 +248,10 @@ aside.paper h3 { font-size: 15px; color: var(--ink-3); font-weight: 500; letter-
 .opt:hover { border-color: var(--ink); background: var(--paper); }
 .opt .hint { display: block; font-size: 14px; color: var(--ink-3); margin-top: 2px; }
 .opt .req { font-family: var(--type); font-size: 11px; color: var(--blood); margin-left: 8px; }
+.opt .facts-line { display: block; margin-top: 6px; padding-top: 6px; border-top: 1px dotted var(--rule); font-size: 13px; line-height: 1.45; color: var(--ink-2); }
+.opt .facts-line > span { display: block; }
+.opt .facts-line i { font-style: normal; font-family: var(--type); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); margin-right: 4px; }
+.opt .facts-line .because { font-style: italic; color: var(--blood); }
 .letter .result { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--rule); font-style: italic; }
 
 /* ---------------------------------------------------------------- tooltip */

@@ -33,7 +33,7 @@ const work: Record<string, EventSpec> = {
     options: (c, x) => {
       const j = jobOf(c, x);
       if (!j || !j.beat || j.done) return [opt('ok', 'Go on')];
-      return beatText(c.w, j).opts.map((o) => off(o.key, o.label, o.hint, o.why));
+      return beatText(c.w, j).opts.map((o) => ({ ...off(o.key, o.label, o.hint, o.why), facts: o.facts }));
     },
     auto: (c, x) => { const j = jobOf(c, x); const os = j && j.beat ? beatText(c.w, j).opts.filter((o) => !o.why) : []; return os[0]?.key ?? 'ok'; },
     resolve: (c, x, k) => {

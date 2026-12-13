@@ -69,6 +69,14 @@ export function DecisionCard({ d }: { d: Decision }) {
               <button key={o.key} className="opt" disabled={o.off} onClick={() => choose(o.key)}>
                 <span className="type muted" style={{ marginRight: 8 }}>{i + 1}</span>{o.label}{o.req && <span className="req">{o.req}</span>}
                 {o.hint && <span className="hint">{o.hint}</span>}
+                {o.facts && (
+                  <span className="facts-line">
+                    {o.facts.odds !== undefined && <span><b>{o.facts.odds} in 100</b>{o.facts.basis ? `, ${o.facts.basis}` : ''}.</span>}
+                    {o.facts.good && <span><i>If it holds:</i> {o.facts.good}.</span>}
+                    {o.facts.bad && <span><i>If it does not:</i> {o.facts.bad}.</span>}
+                    {o.facts.because && <span className="because">{o.facts.because}</span>}
+                  </span>
+                )}
               </button>
             ))}
           </div>
