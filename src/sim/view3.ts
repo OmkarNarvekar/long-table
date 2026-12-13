@@ -13,6 +13,7 @@ import { ensureLaw, caseStrength } from './law';
 import { ensurePrisons, inmates, prisonActions, PRISON_NAME } from './prison';
 import { members } from './outfits';
 import { nm } from './text';
+import { jobLead, jobRival } from './warwork';
 
 const me = (w: World) => w.people[w.player.charId];
 
@@ -50,8 +51,11 @@ function streetIn(w: World, hood: number): string {
 function fillBlurb(w: World, job: Job, s: string): string {
   const v = job.venue !== undefined ? w.venues.find((x) => x.id === job.venue) : undefined;
   const t = P(w, job.target);
-  return s.replace(/\{street\}/g, v?.street ?? streetIn(w, job.hood)).replace(/\{place\}/g, v?.name ?? 'the place')
-    .replace(/\{hood\}/g, w.hoods[job.hood]?.name ?? 'the neighbourhood').replace(/\{victim\}/g, t ? nm(t) : 'a man').replace(/\{[a-z0-9]+\}/g, '');
+  const out = s.replace(/\{street\}/g, v?.street ?? streetIn(w, job.hood)).replace(/\{place\}/g, v?.name ?? 'the place')
+    .replace(/\{hood\}/g, w.hoods[job.hood]?.name ?? 'the neighbourhood').replace(/\{victim\}/g, t ? nm(t) : 'a man')
+    .replace(/\{rival\}/g, () => jobRival(w, job)).replace(/\{lead\}/g, () => jobLead(w, job)).replace(/\{[a-z0-9]+\}/g, '');
+  // a name dropped in at the start of a sentence ('the Garrity crew wants...') still starts the sentence
+  return out.replace(/(^|[.!?] )([a-z])/g, (_m, a: string, b: string) => a + b.toUpperCase());
 }
 
 function card(w: World, job: Job): JobCard {

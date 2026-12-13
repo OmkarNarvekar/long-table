@@ -13,6 +13,7 @@ import { pardonsYearly, prisonMonthly } from './prison';
 import { aiScoresMonthly, offerJobsMonthly } from './jobs';
 import { deniablesMonthly, turnedMonthly } from './deniables';
 import { lifeLettersMonthly } from './letters';
+import { crackdownsMonthly } from './crackdown';
 
 /** Layer 2, monthly: the rackets pay, operations move, wars are fought, and the player's table sits. */
 export function layerTwoMonthly(c: Ctx, month: number) {
@@ -42,6 +43,7 @@ export function layerTwoYearly(c: Ctx) {
 export function layerThreeMonthly(c: Ctx, month: number) {
   seatsMonthly(c);
   lawMonthly(c);
+  crackdownsMonthly(c);
   informantsMonthly(c);
   prisonMonthly(c);
   if (month === 8) callElections(c);

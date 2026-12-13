@@ -105,7 +105,9 @@ function yearly(c: Ctx) {
   if (idx.full.size <= FULL_BUDGET) return;
   const protectedIds = new Set<number>();
   for (const s of w.schemes) if (!s.done) { protectedIds.add(s.owner); protectedIds.add(s.target); for (const a of s.accomplices) protectedIds.add(a); }
-  for (const h of Object.values(w.houses)) if (h.head !== undefined) protectedIds.add(h.head);
+  // a house founded for a task force man is kept in detail only while he is on a crackdown (or holds a seat, or leads a case)
+  for (const h of Object.values(w.houses)) if (h.head !== undefined && !h.law) protectedIds.add(h.head);
+  for (const cd of w.crackdowns ?? []) if (!cd.ended) { protectedIds.add(cd.lead); for (const id of cd.force) protectedIds.add(id); }
   for (const id of idx.alive) { const p = w.people[id]; if (p.vendetta) { protectedIds.add(p.id); protectedIds.add(p.vendetta.target); } if (p.inside || p.career || p.fugitive !== undefined) protectedIds.add(p.id); }
   for (const s of w.seats ?? []) if (s.holder !== undefined) protectedIds.add(s.holder);
   for (const inv of w.cases ?? []) if (inv.phase !== 'closed') { protectedIds.add(inv.lead); for (const t of inv.targets) protectedIds.add(t); for (const x of inv.sources) protectedIds.add(x); }

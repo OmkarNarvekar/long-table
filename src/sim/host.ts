@@ -16,6 +16,7 @@ import { jobPlanView, lawView, seatsView, workView, yardView } from './view3';
 import { cmdCutout, cmdDropJob, cmdOwnJob, cmdPlanJob, cmdSeat } from './playercmds';
 import { performPrisonAction } from './prison';
 import type { Job } from './types';
+import { cmdWar, warRoomView } from './warroom';
 
 export const SPEEDS = [0, 1, 3, 8, 20, 60]; // days per second
 
@@ -36,7 +37,8 @@ export type Query =
   | { q: 'job'; id: number; approach?: string; crew?: number[]; cut?: Job['cut'] }
   | { q: 'seats' }
   | { q: 'law' }
-  | { q: 'yard' };
+  | { q: 'yard' }
+  | { q: 'war' };
 
 export type Command =
   | { c: 'new'; opts: NewGameOpts }
@@ -53,6 +55,7 @@ export type Command =
   | { c: 'seat'; key: string; target: number }
   | { c: 'inside'; key: string; target: number }
   | { c: 'biz'; key: string; target: number }
+  | { c: 'war'; key: string; target: number; arg?: number }
   | { c: 'cheat'; cmd: CheatCmd }
   | { c: 'console'; line: string }
   | { c: 'undo' }
@@ -119,6 +122,7 @@ export class SimHost {
       case 'seats': return seatsView(w);
       case 'law': return lawView(w);
       case 'yard': return yardView(w);
+      case 'war': return warRoomView(w);
     }
   }
 
@@ -141,6 +145,7 @@ export class SimHost {
       case 'seat': return cmdSeat(this.c, cmd.key, cmd.target);
       case 'inside': return performPrisonAction(this.c, cmd.key, cmd.target);
       case 'biz': return performBusiness(this.c, cmd.key, cmd.target);
+      case 'war': return cmdWar(this.c, cmd.key, cmd.target, cmd.arg);
       case 'cheat': this.snapshot(); return runCheat(this.c, cmd.cmd);
       case 'console': {
         const parsed = parseConsole(this.w, cmd.line);

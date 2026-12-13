@@ -17,7 +17,7 @@ npm run build      # writes dist/index.html
 npm run dev        # a live development server
 ```
 
-Keys: `space` pauses, `1` to `5` set the speed, `H` `D` `B` `F` `C` `J` `S` `W` `Y` `L` `N` `R` open the screens.
+Keys: `space` pauses, `1` to `5` set the speed, `H` `D` `B` `F` `C` `J` `S` `X` `W` `Y` `L` `N` `R` open the screens.
 
 You have six hours a day for dealing with people and planning work. Family, friends, and anyone who respects or fears
 you make time: everything with them takes an hour less. Doing the same thing with the same person again within a month
@@ -35,6 +35,16 @@ Men who come through jobs with you become your set.
 Families who owe yours can be called on to put one of theirs to work for you off the books: a deniable, who carries,
 watches, drives, burns and takes the fall, until their nerves go.
 
+The War Room (`X`) is where wars and crackdowns are fought. A war is a campaign over neighbourhoods: each side picks a
+way of fighting it (go after their men, take the street, go for the head, go to the mattresses, keep earning, look for
+a table), the fronts move corner by corner, leaders go to ground and are hunted, and it ends at a table or when one side
+breaks. A crackdown is the state going to war with one outfit: a named prosecutor or agent, a task force, political will
+that the newspapers feed and budgets drain, and an appetite for scalps. It is fought in the street (raids, and, for the
+rowdier crews, shootouts that end in the morning papers) and in the shadows: buying a man on the task force, leaning on
+witnesses, pulling strings at City Hall, handing a rival to the feds instead, or, once, the man himself. A soldier walks
+the avenue and asks for war work; a capo commits his crew and buys detectives; the boss sets the posture and gives the
+orders nobody says out loud.
+
 As the family grows you can hand parts of it to your people from the Family screen: the Sunday table, the street,
 wars, factions, the Commission and the day-to-day news. They decide the way the AI would decide for someone of your
 temperament, and the chronicle records who answered in your name.
@@ -49,6 +59,7 @@ next one starts.
 | 1. People | characters, the four feelings, memories, the Telling, favours, reputation, feuds, nemeses, births and deaths | done |
 | 2. The Family and the street | neighbourhoods and venues, rackets, money and laundering, crews, the Sunday table, factions, operations, wars, the Commission, autopilot | done |
 | 3. Power and the law | seats of power, elections, heat, investigations, informants, trials, prison, jobs, deniables, approaches, life letters | done |
+| 3b. War and the state | wars as campaigns over neighbourhoods, postures, men in hiding and the hunt; crackdowns with a named lead, a task force, will and scalps, fought in the street and the shadows; the War Room | done |
 | 4. The century | eight eras, every entry path, the legitimate branch, the Director | planned |
 | 5. The finish | events, portraits, the engraved map, sound, the Chronicle as a book | planned |
 

@@ -11,6 +11,9 @@ import { promote } from './gen';
 import { nm } from './text';
 import { advanceDay } from './tick';
 import { raise } from './events';
+import { declareWar, sitDown } from './ops';
+import { liveOutfits, outfitStrength } from './family';
+import { activeCrackdowns, endCrackdown, startCrackdown } from './crackdown';
 
 export interface CheatResult { ok: boolean; msg: string }
 
@@ -58,7 +61,10 @@ export type CheatCmd =
   | { op: 'loyalAll'; id?: number }
   | { op: 'skipYears'; years: number }
   | { op: 'event'; kind: string }
-  | { op: 'preset'; name: 'legend' | 'patriarch' | 'untouchable' | 'owns_city' | 'feared' | 'beloved' };
+  | { op: 'preset'; name: 'legend' | 'patriarch' | 'untouchable' | 'owns_city' | 'feared' | 'beloved' }
+  | { op: 'war'; outfit?: number }
+  | { op: 'crackdown'; level: 'city' | 'federal' }
+  | { op: 'peace' };
 
 export function runCheat(c: Ctx, cmd: CheatCmd): CheatResult {
   const { w } = c;
@@ -79,9 +85,10 @@ export function runCheat(c: Ctx, cmd: CheatCmd): CheatResult {
     case 'standing': { const p = who(cmd.id); if (!p) break; p.standing = clamp(cmd.value, 0, 100); return ok('Standing set.'); }
     case 'rank': {
       const p = who(cmd.id); if (!p) break;
+      // somebody with no outfit is given one first, so that 'boss' means the boss of something
+      if (p.outfitId === null && cmd.rank !== 'none') p.outfitId = Number(Object.keys(w.outfits).find((k) => !w.outfits[Number(k)].dissolved) ?? Object.keys(w.outfits)[0]);
       if (cmd.rank === 'boss' && p.outfitId !== null) { const o = w.outfits[p.outfitId]; const old = P(w, o.boss); if (old && old.id !== p.id) old.rank = 'capo'; o.boss = p.id; o.name = outfitName(o, p); }
       p.rank = cmd.rank;
-      if (p.outfitId === null && cmd.rank !== 'none') p.outfitId = Number(Object.keys(w.outfits).find((k) => !w.outfits[Number(k)].dissolved) ?? Object.keys(w.outfits)[0]);
       if (cmd.rank !== 'associate' && cmd.rank !== 'none' && !p.traits.includes('made') && p.outfitId !== null && w.outfits[p.outfitId].kind === 'family') p.traits.push('made');
       bumpGen(w);
       mark(c, `${nm(p)} is now ${cmd.rank}.`, [p.id]); return ok(`Rank set to ${cmd.rank}.`);
@@ -130,6 +137,37 @@ export function runCheat(c: Ctx, cmd: CheatCmd): CheatResult {
     case 'skipYears': { const target = w.day + Math.round(cmd.years * YEAR); const auto = w.player.auto; w.player.auto = true; while (w.day < target) advanceDay(c); w.player.auto = auto; mark(c, `${cmd.years} years passed in an afternoon.`, []); return ok(`Skipped ${cmd.years} years.`); }
     case 'event': raise(c, cmd.kind, eventCtx(c, cmd.kind)); return ok(`Event ${cmd.kind} fired.`);
     case 'preset': return preset(c, cmd.name);
+    case 'war': {
+      const pl = w.people[w.player.charId];
+      const o = pl?.outfitId !== null && pl?.outfitId !== undefined ? w.outfits[pl.outfitId] : undefined;
+      if (!o) return { ok: false, msg: 'You need an outfit to go to war with.' };
+      const them = cmd.outfit !== undefined ? w.outfits[cmd.outfit] : liveOutfits(w).filter((x) => x.id !== o.id && !w.wars.some((y) => !y.ended && (y.a === x.id || y.b === x.id) && (y.a === o.id || y.b === o.id))).sort((a, b) => outfitStrength(w, b) - outfitStrength(w, a))[0];
+      if (!them || them.dissolved || them.id === o.id) return { ok: false, msg: 'Nobody to go to war with.' };
+      const war = declareWar(c, o, them, 'a quarrel the Back Room started');
+      if (!war) return { ok: false, msg: `Already at war with ${them.name}.` };
+      mark(c, `${o.name} went to war with ${them.name}.`, []);
+      return ok(`War with ${them.name}. See the War Room.`);
+    }
+    case 'crackdown': {
+      const pl = w.people[w.player.charId];
+      const o = pl?.outfitId !== null && pl?.outfitId !== undefined ? w.outfits[pl.outfitId] : undefined;
+      if (!o) return { ok: false, msg: 'You need an outfit for the state to go after.' };
+      const cd = startCrackdown(c, o, cmd.level, 'a grand jury the Back Room convened');
+      if (!cd) return { ok: false, msg: 'The state is already at war with your outfit.' };
+      mark(c, `${cd.name} went after ${o.name}.`, []);
+      return ok(`${cd.name.charAt(0).toUpperCase() + cd.name.slice(1)} is after ${o.name}. See the War Room.`);
+    }
+    case 'peace': {
+      const pl = w.people[w.player.charId];
+      const oid = pl?.outfitId;
+      if (oid === null || oid === undefined) return { ok: false, msg: 'You are not at war with anybody.' };
+      let n = 0;
+      for (const war of w.wars) if (!war.ended && (war.a === oid || war.b === oid)) { sitDown(c, war); n++; }
+      for (const cd of activeCrackdowns(w)) if (cd.target === oid) { endCrackdown(c, cd, 'collapse'); n++; }
+      if (!n) return ok('There was nothing to make peace with.');
+      mark(c, 'Peace, of a kind, was made.', []);
+      return ok('The wars are settled and the task force is disbanded.');
+    }
   }
   return { ok: false, msg: 'Nobody by that description.' };
 }
@@ -218,6 +256,9 @@ export function parseConsole(w: World, line: string): CheatCmd | { error: string
   if (v === 'child') return { op: 'child', id: target(rest.join(' ') || undefined) };
   if (v === 'legend' || v === 'patriarch' || v === 'untouchable' || v === 'feared' || v === 'beloved') return { op: 'preset', name: v };
   if (v === 'owns' || v === 'ownthecity') return { op: 'preset', name: 'owns_city' };
+  if (v === 'war') { if (!rest.length) return { op: 'war' }; const q = rest.join(' ').toLowerCase(); const o = Object.values(w.outfits).find((x) => !x.dissolved && x.name.toLowerCase().includes(q)); return o ? { op: 'war', outfit: o.id } : { error: `No outfit called "${rest.join(' ')}".` }; }
+  if (v === 'crackdown') return { op: 'crackdown', level: rest[0] === 'federal' || rest[0] === 'fed' ? 'federal' : 'city' };
+  if (v === 'peace') return { op: 'peace' };
   if (v === 'feeling' && FEELINGS.includes(rest[0] as FeelingKey)) { const id = target(rest.slice(2).join(' ')); return id === undefined ? { error: 'Nobody by that name.' } : { op: 'feeling', a: id, b: me, key: rest[0] as FeelingKey, value: Number(rest[1]) }; }
   return { error: `Unknown command "${verb}". Try: help` };
 }
@@ -241,5 +282,6 @@ export const CONSOLE_HELP = [
   'rank boss · standing 90               your place in the outfit',
   'fog off · secrets · forgive · loyal   see everything, know everything',
   'skip 5                                let five years pass at once',
+  'war [outfit] · crackdown [federal] · peace   start a war, bring the state, or end both',
   'legend · patriarch · untouchable · owns · feared · beloved   presets',
 ];

@@ -14,6 +14,7 @@ import { activeInformant, burn, insertUndercover, surfaceUndercover, tryFlip, su
 import { releaseFromPrison, sendToPrison } from './prison';
 import { startScheme } from './schemes';
 import { callCivicDebt, civicDebts, owesOutfit } from './favours';
+import { crackdownPace, onConviction, onLawmanKilled } from './crackdown';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -43,7 +44,7 @@ export function enterpriseSkill(w: World): number {
   if (y < 1970) return 0;
   return Math.max(0.08, Math.min(1, (y - 1974) / 9));
 }
-const fedSerious = (w: World) => yearOf(w.day) >= 1958 || (w.law?.fedFocus !== undefined && w.law.fedFocus <= w.day);
+export const fedSerious = (w: World) => yearOf(w.day) >= 1958 || (w.law?.fedFocus !== undefined && w.law.fedFocus <= w.day);
 
 const LEAD_ROLE: Record<Agency, string> = { police: 'detective', da: 'prosecutor', tax: 'agent', narcotics: 'agent', federal: 'agent' };
 export const AGENCY_LABEL: Record<Agency, string> = { police: 'the Detective Bureau', da: "the District Attorney's office", tax: 'Treasury agents', narcotics: 'the Bureau of Narcotics', federal: 'the federal government' };
@@ -66,6 +67,7 @@ export function onMurder(c: Ctx, actor: Person, target: Person, deed: Deed) {
     if (det) startCrusade(c, det, o, `the killing of ${nm(target)}`);
     if (target.role === 'agent') ensureLaw(w).fedFocus ??= w.day;
     if (casesAgainst(w, o.id).length < 3) openCase(c, target.role === 'agent' ? 'federal' : 'police', o, `the killing of ${nm(target)}`);
+    onLawmanKilled(c, o, target);
   }
   // a dead informant: the case loses its man, and the man who ran him does not forget
   const inf = activeInformant(w, target.id) ?? (w.informants ?? []).find((x) => x.person === target.id && x.testified === false);
@@ -248,7 +250,7 @@ function tickCase(c: Ctx, inv: Investigation) {
     : inv.agency === 'da' ? Math.max(0, HOLD_FACTOR[holdOf(w, daSeat(w)!, o.id)]) * 0.8
     : Math.max(0, fedCover(w, o.id)) * 0.7;
   const agencyF = { police: 0.85, da: 1, tax: 0.9, narcotics: 1, federal: 1.35 }[inv.agency] * (inv.agency === 'federal' && fedSerious(w) ? 1.2 : 1);
-  const pace = (0.6 + (skill(lead, 'cunning') + skill(lead, 'nerve')) / 40) * agencyF * (1 - covered) * reform * (crusading(w, ['da', 'detectives', 'captain', 'fbi', 'usattorney'], o.id) ? 1.3 : 1);
+  const pace = (0.6 + (skill(lead, 'cunning') + skill(lead, 'nerve')) / 40) * agencyF * (1 - covered) * reform * (crusading(w, ['da', 'detectives', 'captain', 'fbi', 'usattorney'], o.id) ? 1.3 : 1) * crackdownPace(w, inv);
   const months = (w.day - inv.phaseSince) / 30.4;
   const top = inv.targets[0];
   const pick = () => rng.pick(inv.targets);
@@ -469,6 +471,7 @@ export function trial(c: Ctx, inv: Investigation) {
     } else {
       w.metrics.convictions++; convicted++;
       if (p.rank === 'boss') w.metrics.bossesConvicted++;
+      onConviction(c, inv, p);
       const prison: PrisonKey = d.years! <= 1 ? 'halloran' : fed && yearOf(w.day) >= 1970 ? 'federal' : 'coldwater';
       sendToPrison(c, p, prison, w.day + Math.round(d.years! * YEAR), d.charge, inv.id, false);
       lines.push(`${nm(p)}${d.verdict === 'plea' ? ' pleaded and' : ''} got ${numberWord(d.years!)} ${d.years === 1 ? 'year' : 'years'}${judge && judgeHold === 'crusader' ? `, from a judge who had been waiting for ${p.sex === 'm' ? 'him' : 'her'}` : ''}.`);

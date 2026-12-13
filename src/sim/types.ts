@@ -116,6 +116,8 @@ export interface Person {
   cutout?: Cutout;          // a deniable: works for someone off the books
   turned?: { by: number; outfit: number | null; since: number }; // secretly working for another outfit's man
   scores?: number;          // jobs pulled in a lifetime
+  // wars and crackdowns
+  hiding?: number;          // day until which he sleeps at a safe house and is hard to find
 }
 
 /** A deniable: a civilian pulled into the work by what their family owes, or by fear. Off the books, and expendable. */
@@ -195,6 +197,7 @@ export interface House {
   head?: number;
   telling: boolean;         // does this house keep the old grievances alive
   civilian: boolean;        // a family outside the life (cops, merchants, politicians)
+  law?: boolean;            // founded for a task force man: only kept in full detail while the crackdown needs him
   extinctDay?: number;
   motto?: string;
 }
@@ -277,6 +280,53 @@ export interface War {
   terms?: string;
   winner?: number;
   truce?: number;           // day until which the peace holds
+  // the campaign
+  fronts?: WarFront[];      // the neighbourhoods being fought over
+  posture?: { a?: WarPosture; b?: WarPosture };
+  found?: number[];         // men in hiding whose safe house the other side has found
+  diary?: { day: number; text: string }[];
+  skirmishes?: number;
+  asked?: number;           // the last day the player's side sent a priest to ask for a table
+}
+
+/** How a side fights a war: go after their men, dig in, take the street, go for the head, keep earning, or talk. */
+export type WarPosture = 'hit' | 'mattresses' | 'streets' | 'head' | 'earn' | 'talk';
+/** A neighbourhood being fought over. The line runs from -100 (side b holds it) to 100 (side a holds it). */
+export interface WarFront { hood: number; p: number; since: number; won?: number; ended?: number; push?: number }
+
+/** A crackdown: the state goes to war with one outfit. A named man leads it, a task force does the work, and
+ *  political will keeps it alive. Fought in the street and in the shadows, until it wins, breaks, or is turned. */
+export type CrackStance = 'lie_low' | 'fight' | 'buy' | 'witnesses' | 'bottleneck' | 'feed' | 'strings';
+export interface Crackdown {
+  id: number;
+  level: 'city' | 'federal';
+  target: number;           // the outfit in its sights
+  name: string;             // "the Haldane inquiry", "Operation Cold Cellar"
+  lead: number;             // the named man
+  leadTitle: string;        // "special prosecutor", "chief of the federal strike force"
+  force: number[];          // the task force, by name
+  started: number;
+  why: string;
+  will: number;             // political will, 0 to 100: when it runs out, the crackdown is over
+  appetite: number;         // the scalps it needs to call it a victory
+  scalps: number;
+  street: number;           // how hot the street war is, 0 to 100
+  inside?: number;          // a man on the task force who takes the target's money
+  routine?: boolean;        // the target knows where the lead walks, and when
+  case?: number;            // the investigation it is building
+  fed: number[];            // outfits the target has fed to it
+  stance?: CrackStance;     // how the target is meeting it
+  stanceDay?: number;
+  pulled?: number;          // last day political strings were pulled on it
+  struck?: number;          // day somebody went after the lead
+  known?: boolean;          // the target knows the names on the task force
+  warned?: Record<number, number>; // venue -> day until which its books are somewhere else
+  bought?: number[];        // task force men who have been offered money, and said no
+  raids: number; shootouts: number; arrests: number; dead: number; copsDead: number;
+  log: { day: number; text: string; front: 'street' | 'shadow' | 'state' }[];
+  ended?: number;
+  outcome?: 'victory' | 'collapse' | 'killed' | 'diverted' | 'spent' | 'gone';
+  from?: number;            // the crackdown it was diverted from
 }
 
 export type FactionKind = 'young' | 'old_guard' | 'narcotics' | 'claimant' | 'legit';
@@ -425,10 +475,15 @@ export interface Metrics {
   jobs: number; jobsClean: number; jobsFailed: number; jobsBusted: number; aiScores: number; cutouts: number; cutoutJobs: number;
   cutoutsCaught: number; cutoutsFlipped: number; cutoutsSilenced: number; cutoutsBroughtIn: number; cutoutsAway: number; proxyTraced: number;
   turned: number; turnedBurned: number; framed: number; rigged: number; evenings: number;
+  // wars and crackdowns
+  crackdownsStarted: number; crackdownsWon: number; crackdownsBroken: number; crackdownsDiverted: number; crackdownRaids: number;
+  lawShootouts: number; cutDown: number; copsKilled: number; officialsKilled: number; bottlenecks: number; insideMen: number;
+  insideBurned: number; rivalsFed: number; stringsPulled: number; skirmishes: number; frontsWon: number; hidden: number; found: number;
+  warLetters: number; warJobs: number;
 }
 
 export interface World {
-  version: 1 | 2 | 3 | 4;
+  version: 1 | 2 | 3 | 4 | 5;
   seed: number;
   rng: RngState;
   day: number;
@@ -443,7 +498,7 @@ export interface World {
   deeds: Deed[];
   schemes: Scheme[];
   chronicle: ChronicleEntry[];
-  player: { houseId: number; charId: number; fog: boolean; started: number; tellingKept: boolean; cheatsUsed: boolean; hideCheats: boolean; auto?: boolean; ironman?: boolean; ap?: number; freeUsed?: Record<number, 1>; delegate?: Delegation; insideSaved?: Delegation; set?: Record<number, number> };
+  player: { houseId: number; charId: number; fog: boolean; started: number; tellingKept: boolean; cheatsUsed: boolean; hideCheats: boolean; auto?: boolean; ironman?: boolean; ap?: number; freeUsed?: Record<number, 1>; delegate?: Delegation; insideSaved?: Delegation; set?: Record<number, number>; cool?: Record<string, number> };
   pending: Decision[];
   metrics: Metrics;
   // layer 2
@@ -467,6 +522,8 @@ export interface World {
   jobs?: Job[];
   proxyJobs?: ProxyJob[];
   deniables?: number[];
+  // wars and crackdowns
+  crackdowns?: Crackdown[];
   /** indexes rebuilt on load; not serialised */
   idx?: WorldIndex;
 }

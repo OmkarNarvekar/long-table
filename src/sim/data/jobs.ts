@@ -45,7 +45,9 @@ export interface JobDef {
   federal?: number;
   rank?: 'soldier' | 'capo';
   months?: number;
-  victim?: 'civilian' | 'shop' | 'rival' | 'boxer';
+  victim?: 'civilian' | 'shop' | 'rival' | 'boxer' | 'enemy' | 'enemy_venue' | 'witness';
+  /** Work that only exists while the outfit is at war, or under a crackdown. */
+  war?: 'war' | 'crackdown';
   goods?: boolean;
   narcotics?: boolean;
   blurb: string;
@@ -438,6 +440,115 @@ export const JOBS: JobDef[] = [
       { key: 'quiet', label: 'Keep your mouth shut and your eyes open', hint: 'You hear things in that car. You forget all of them.', skill: 'discretion' },
       { key: 'useful', label: 'Make yourself useful', hint: 'Errands, a word in the right ear, the right restaurant. He notices.', skill: 'presence' },
     ], beats: ['ambush'] }),
+  // ---------------------------------------------------------------- the war
+  J({ key: 'war_hit', label: 'Hit one of theirs', cat: 'muscle', war: 'war', from: 1920, to: 2019, crew: [0, 2], roles: ['gun', 'wheelman'], lead: { nerve: 0.8, discretion: 0.2 },
+    fits: { hotblooded: 0.06, veteran: 0.1, hardened: 0.08, cruel: 0.05, scarred: 0.04, devout: -0.04 }, pay: [400, 1500], heat: 18, danger: 0.35, base: 0.5, respect: 9, victim: 'enemy',
+    place: {},
+    blurb: '{victim} of {rival} drinks at the same bar on {street} every night until eleven, and walks home alone.',
+    approaches: [
+      { key: 'door', label: 'At the door of the bar, as he comes out', hint: 'Quick, close, and in front of whoever is on the sidewalk.', skill: 'nerve', roles: ['gun'], heat: 4 },
+      { key: 'car', label: 'From a car at the corner', hint: 'A driver who does not panic, and a window rolled down.', skill: 'nerve', roles: ['wheelman'], odds: 0.03 },
+      { key: 'friend', label: 'A friend of his brings him somewhere quiet', hint: 'Somebody he trusts says there is money in it. It works, and people will say what kind of man arranges it.', skill: 'cunning', odds: 0.12, honour: -8, heat: -6, need: 'tip' },
+    ], beats: ['bodyguard', 'beat_cop', 'seen', 'getaway'] }),
+  J({ key: 'war_burn', label: 'Burn their place', cat: 'muscle', war: 'war', from: 1920, to: 2019, crew: [1, 2], roles: ['wheelman', 'eyes'], lead: { nerve: 0.6, cunning: 0.4 },
+    fits: { hotblooded: 0.05, cruel: 0.04, patient: 0.02 }, pay: [200, 700], heat: 14, danger: 0.12, base: 0.62, respect: 5, victim: 'enemy_venue',
+    place: {},
+    blurb: '{place} on {street} belongs to {rival}. It is made of old wood, and it closes at two.',
+    approaches: [
+      { key: 'gas', label: 'Gasoline through the mail slot at four', hint: 'It burns to the waterline. If anybody sleeps upstairs, it is murder.', skill: 'nerve', heat: 4 },
+      { key: 'bomb', label: 'A bomb under the bar', hint: 'The whole street hears it. The message cannot be misread.', skill: 'cunning', heat: 10, menace: 6, roles: ['mechanic'] },
+      { key: 'windows', label: 'Only the windows and the stock', hint: 'Bricks, bats and a warning. It reopens; they understand.', skill: 'nerve', odds: 0.1, heat: -6, pay: 0.5 },
+    ], beats: ['fire', 'watchman', 'beat_cop', 'rival_men'] }),
+  J({ key: 'war_hold', label: 'Hold the corners', cat: 'muscle', war: 'war', from: 1920, to: 2019, crew: [1, 3], roles: ['muscle', 'muscle'], lead: { nerve: 0.6, presence: 0.4 },
+    fits: { hotblooded: 0.04, veteran: 0.06, hardened: 0.06, humble: 0.02 }, pay: [0, 400], heat: 8, danger: 0.18, base: 0.6, respect: 6,
+    place: {},
+    blurb: '{rival} have been walking their men down {street} in {hood} as if they owned it. The capo wants men on the corners, every night, until they stop.',
+    approaches: [
+      { key: 'show', label: 'Stand there in numbers, coats open', hint: 'Let them count you.', skill: 'presence' },
+      { key: 'clubs', label: 'Meet them with ax handles', hint: 'The first night decides the rest.', skill: 'nerve', menace: 3, heat: 4 },
+      { key: 'stores', label: 'Go door to door with the shopkeepers', hint: 'Coffee in every store, and a word about who is staying.', skill: 'presence', roles: ['talker'], odds: 0.04, heat: -4 },
+    ], beats: ['brawl', 'beat_cop', 'press'] }),
+  J({ key: 'war_drive', label: 'Drive for the shooters', cat: 'muscle', war: 'war', from: 1920, to: 2019, crew: [0, 1], roles: ['wheelman'], lead: { nerve: 0.5, discretion: 0.5 },
+    fits: { veteran: 0.05, plain: 0.05, patient: 0.04 }, pay: [200, 600], heat: 10, danger: 0.2, base: 0.62, respect: 7,
+    place: {},
+    blurb: 'Two of the family\'s shooters need a driver tonight who will not panic at a red light in {hood}. The capo says it should be you.',
+    approaches: [
+      { key: 'wheel', label: 'Keep the engine running and your hands steady', hint: 'Nothing clever. Just do not stall.', skill: 'nerve', roles: ['wheelman'] },
+      { key: 'quiet', label: 'A stolen car, swapped plates, a route driven twice', hint: 'Slower to set up, and nobody follows you home.', skill: 'cunning', odds: 0.06, heat: -4 },
+    ], beats: ['getaway', 'tail', 'beat_cop'] }),
+  J({ key: 'war_snatch', label: 'Take their bagman\'s satchel', cat: 'muscle', war: 'war', from: 1920, to: 2019, crew: [1, 2], roles: ['muscle', 'wheelman'], lead: { nerve: 0.6, cunning: 0.4 },
+    fits: { hotblooded: 0.04, veteran: 0.06, sharp: 0.04 }, pay: [1500, 8000], heat: 10, danger: 0.2, base: 0.55, respect: 6, victim: 'enemy',
+    place: {},
+    blurb: 'Every Friday {victim} carries {rival}\'s collections from their places in {hood} to a bank on {street}, in a satchel.',
+    approaches: [
+      { key: 'street', label: 'On the street, a gun in his ribs', hint: 'Fast. He will know who sent you.', skill: 'nerve' },
+      { key: 'box', label: 'Box his car in at a light', hint: 'Two cars and a good driver.', skill: 'nerve', roles: ['wheelman'], odds: 0.04 },
+      { key: 'teller', label: 'A teller tells you which Friday is the big one', hint: 'Somebody who owes you, at the bank.', skill: 'cunning', odds: 0.1, pay: 1.3, need: 'tip' },
+    ], beats: ['guards', 'getaway', 'hero', 'seen'] }),
+  J({ key: 'war_find', label: 'Find where he sleeps', cat: 'family', war: 'war', from: 1920, to: 2019, crew: [0, 1], roles: ['eyes'], lead: { cunning: 0.7, discretion: 0.3 },
+    fits: { patient: 0.06, sharp: 0.05, plain: 0.05 }, pay: [0, 200], heat: 2, danger: 0.08, base: 0.55, respect: 6, victim: 'enemy',
+    place: {},
+    blurb: '{victim} of {rival} has not slept at home in weeks. Somebody in {hood} is carrying groceries up to a room.',
+    approaches: [
+      { key: 'follow', label: 'Follow the groceries', hint: 'A week on a stoop with a newspaper.', skill: 'discretion', roles: ['eyes'] },
+      { key: 'pay', label: 'Pay the delivery boy', hint: '$200 and a boy who likes the idea of being in the life.', skill: 'acumen', cost: 200, odds: 0.08 },
+      { key: 'debt', label: 'Ask a family that owes yours', hint: 'Somebody on that block owes you a kindness.', skill: 'cunning', odds: 0.12, need: 'debt' },
+    ], beats: ['tail', 'seen'] }),
+  // ---------------------------------------------------------------- the crackdown
+  J({ key: 'cd_books', label: 'Move the books before the raid', cat: 'paper', war: 'crackdown', from: 1920, to: 2019, crew: [0, 1], roles: ['books', 'wheelman'], lead: { cunning: 0.5, discretion: 0.5 },
+    fits: { patient: 0.05, sharp: 0.05, plain: 0.04 }, pay: [0, 200], heat: 0, danger: 0.02, base: 0.7, respect: 5,
+    place: {},
+    blurb: 'The task force is going through the family\'s places in {hood} one at a time. The ledgers at {place} cannot be there when they arrive.',
+    approaches: [
+      { key: 'trunk', label: 'Into the trunk of a car, tonight', hint: 'Simple, if nobody is watching the street.', skill: 'discretion' },
+      { key: 'church', label: 'Into a church basement', hint: 'A priest whose parish owes the family. Nobody searches a church.', skill: 'cunning', odds: 0.1, need: 'debt' },
+      { key: 'burn', label: 'Burn them in the furnace', hint: 'Nothing to find, and nothing to collect on either.', skill: 'nerve', odds: 0.15, pay: 0 },
+    ], beats: ['tail', 'agents', 'seen'] }),
+  J({ key: 'cd_witness', label: 'Talk to a witness', cat: 'fix', war: 'crackdown', from: 1920, to: 2019, crew: [0, 1], roles: ['talker', 'muscle'], lead: { presence: 0.6, nerve: 0.4 },
+    fits: { handsome: 0.03, cruel: 0.04, hardened: 0.04, merciful: -0.03 }, pay: [0, 300], heat: 6, danger: 0.06, base: 0.55, respect: 7, victim: 'witness',
+    place: {},
+    blurb: '{victim} has been seen going into the courthouse by the side door. The family would like {victim} to have a poor memory.',
+    approaches: [
+      { key: 'money', label: 'An envelope and a ticket to Florida', hint: '$1,000. Most people like Florida.', skill: 'acumen', cost: 1000, odds: 0.1 },
+      { key: 'scare', label: 'Two men outside the building, every night', hint: 'Nobody says a word. Everybody understands.', skill: 'nerve', menace: 4, heat: 3 },
+      { key: 'gone', label: 'The witness does not testify', hint: 'Permanently. A dead witness is front-page news, and a federal matter.', skill: 'nerve', honour: -10, menace: 8, heat: 20 },
+    ], beats: ['agents', 'seen'] }),
+  J({ key: 'cd_tail', label: 'Learn the prosecutor\'s habits', cat: 'family', war: 'crackdown', from: 1920, to: 2019, crew: [0, 1], roles: ['eyes'], lead: { discretion: 0.7, cunning: 0.3 },
+    fits: { patient: 0.06, plain: 0.06, sharp: 0.04 }, pay: [0, 0], heat: 3, danger: 0.06, base: 0.6, respect: 8,
+    place: {},
+    blurb: '{lead} has made the family a life\'s work. The boss would like to know where {lead} eats, where {lead} walks, and when {lead} is alone.',
+    approaches: [
+      { key: 'walk', label: 'Walk behind for a month', hint: 'A different hat every day.', skill: 'discretion' },
+      { key: 'doorman', label: 'Pay the doorman', hint: '$200, and he will want more.', skill: 'acumen', cost: 200, odds: 0.08 },
+      { key: 'car', label: 'A different parked car every night', hint: 'If you have a man who can get cars.', skill: 'cunning', roles: ['wheelman'] },
+    ], beats: ['agents', 'tail'] }),
+  J({ key: 'cd_story', label: 'Give a columnist a story', cat: 'politics', war: 'crackdown', from: 1920, to: 2019, crew: [0, 0], roles: ['talker'], lead: { presence: 0.6, cunning: 0.4 },
+    fits: { collegeman: 0.08, handsome: 0.04, sharp: 0.05 }, pay: [0, 0], heat: 2, danger: 0, base: 0.5, respect: 5,
+    place: {},
+    blurb: 'A columnist at the Evening Ledger would print something unkind about {lead}, if it were true, or nearly true.',
+    approaches: [
+      { key: 'dirt', label: 'Something true about a brother-in-law', hint: 'Everybody has a brother-in-law.', skill: 'cunning', odds: 0.05 },
+      { key: 'money', label: 'An envelope for the columnist', hint: '$500. Columnists are not paid what they are worth.', skill: 'acumen', cost: 500 },
+      { key: 'lie', label: 'Something that is not true at all', hint: 'It works until somebody checks.', skill: 'presence', odds: -0.05, honour: -4 },
+    ], beats: ['press'] }),
+  J({ key: 'cd_plant', label: 'Give the task force a present', cat: 'paper', war: 'crackdown', from: 1920, to: 2019, crew: [0, 1], roles: ['eyes', 'books'], lead: { cunning: 0.8, discretion: 0.2 },
+    fits: { sharp: 0.06, patient: 0.04, cruel: 0.02 }, pay: [0, 0], heat: 0, danger: 0.05, base: 0.55, respect: 6, victim: 'enemy_venue',
+    place: {},
+    blurb: '{rival} keep their money and their merchandise at {place} on {street}. The task force does not know that yet.',
+    approaches: [
+      { key: 'letter', label: 'An unsigned letter to the task force', hint: 'Typed on a machine in a public library.', skill: 'cunning' },
+      { key: 'cop', label: 'A word in the ear of a detective who owes the family', hint: 'He gets the credit; you get the result.', skill: 'presence', odds: 0.08 },
+      { key: 'stash', label: 'Leave something extra there for them to find', hint: 'A gun with a history. It makes a better story.', skill: 'nerve', odds: -0.05, heat: 4, menace: 2 },
+    ], beats: ['agents', 'seen'] }),
+  J({ key: 'cd_bail', label: 'Raise bail for the boys', cat: 'hustle', war: 'crackdown', from: 1920, to: 2019, crew: [0, 1], roles: ['talker', 'books'], lead: { acumen: 0.6, presence: 0.4 },
+    fits: { generous: 0.05, connected: 0.06, sharp: 0.03 }, pay: [0, 0], heat: 0, danger: 0, base: 0.65, respect: 6,
+    place: {},
+    blurb: 'Half the crew is in the Halloran lockup waiting for a bail hearing, and the bondsmen want cash.',
+    approaches: [
+      { key: 'card', label: 'A card game where the house never loses', hint: 'Steady money from the people who can afford it.', skill: 'acumen' },
+      { key: 'collect', label: 'Call in every debt on the street at once', hint: 'Fast. The street will remember being squeezed.', skill: 'nerve', menace: 3, heat: 3 },
+      { key: 'parish', label: 'A collection at the parish, for the families', hint: 'The priest passes the plate. People give.', skill: 'presence', honour: 3 },
+    ], beats: ['brawl', 'cheat_caught'] }),
 ];
 
 export const JOB = Object.fromEntries(JOBS.map((j) => [j.key, j])) as Record<string, JobDef>;
@@ -610,6 +721,16 @@ export const BEATS: Record<string, BeatDef> = Object.fromEntries([
     { key: 'floor', label: 'Floor it', hint: 'Through the red light.', skill: 'nerve', base: 0.6, ok: { fx: 'boss_saved' }, bad: { fx: 'boss_hurt' }, okText: 'You went through the red light with the horn down. The shots hit the car behind you. The boss has not stopped looking at you since.', badText: 'You went through the light, but not fast enough. The boss is in the hospital, alive.' },
     { key: 'cover', label: 'Throw yourself across him', hint: 'Your body, his life.', skill: 'nerve', base: 0.75, ok: { fx: 'boss_life' }, bad: { fx: 'boss_life_hurt' }, okText: 'You took the boss down behind the seat. The glass went everywhere and none of it hit him. He owes you his life now, and he knows it.', badText: 'You took the boss down behind the seat, and a bullet with you. He owes you his life, and you have a scar to show for it.' },
     { key: 'shoot', label: 'Shoot first', hint: 'The gun under the seat.', skill: 'nerve', role: 'gun', base: 0.5, ok: { fx: 'boss_saved', heat: 10 }, bad: { fx: 'boss_hurt', heat: 10 }, okText: 'You fired first. The other car went up on the curb. The boss told the story at the table for years.', badText: 'You both fired. Everybody missed except them.' },
+  ] }),
+  B({ key: 'bodyguard', title: 'He is not alone', text: '{victim} is not alone tonight. A man the size of a door is standing beside him with his coat open.', opts: [
+    { key: 'both', label: 'Take them both', hint: 'Two men, two bullets each. Somebody may shoot back.', skill: 'nerve', role: 'gun', base: 0.5, ok: { mod: 0.02, heat: 8, fx: 'shootout' }, bad: { mod: -0.2, heat: 10, fx: 'shootout' }, okText: 'It was over before the bodyguard got his hand inside his coat.', badText: 'The bodyguard got his hand inside his coat.' },
+    { key: 'wait', label: 'Wait for the bodyguard to go for the car', hint: 'Every bodyguard goes for the car eventually.', skill: 'discretion', base: 0.55, ok: { mod: 0.06 }, bad: { mod: -0.1, fx: 'seen' }, okText: 'He went for the car. You had forty seconds, and needed ten.', badText: 'He went for the car, and looked back.' },
+    { key: 'off', label: 'Another night', hint: 'He will not have a bodyguard every night.', ok: { end: 'off' }, okText: 'You went home. The capo was not pleased, and did not say so.' },
+  ] }),
+  B({ key: 'agents', title: 'The grey Ford', text: 'There is a grey Ford parked across from {place}, with two men in it who are not reading their newspapers.', opts: [
+    { key: 'lose', label: 'Lose them first', hint: 'Back streets, a subway with two exits.', skill: 'cunning', role: 'wheelman', base: 0.5, ok: { mod: 0.03 }, bad: { mod: -0.08, heat: 6, fx: 'seen' }, okText: 'Down into the subway at one end and up at the other. The Ford sat there until midnight.', badText: 'They were better at it than you.' },
+    { key: 'go', label: 'Do it under their noses', hint: 'They are watching the door, not the alley.', skill: 'nerve', base: 0.45, ok: { mod: 0.02 }, bad: { fx: 'arrest_one', heat: 8 }, okText: 'They were watching the door. You used the alley.', badText: 'They were watching the alley too.' },
+    { key: 'off', label: 'Not with them there', hint: 'Another week.', ok: { fx: 'delay' }, okText: 'You came back the next week. The Ford was gone.' },
   ] }),
 ].map((b) => [b.key, b]));
 

@@ -42,6 +42,14 @@ export function BackRoomScreen() {
         ))}
       </div>
 
+      <div className="tab-label"><span>WAR AND THE STATE</span><span>for your outfit</span></div>
+      <div className="presets">
+        <button className="act" onClick={() => run({ op: 'war' })}><span className="l">Start a war</span><span className="h">With the strongest outfit you are not already fighting.</span></button>
+        <button className="act" onClick={() => run({ op: 'crackdown', level: 'city' })}><span className="l">Bring a crackdown</span><span className="h">A special prosecutor and a squad of detectives, with your outfit's name on the door.</span></button>
+        <button className="act" onClick={() => run({ op: 'crackdown', level: 'federal' })}><span className="l">Bring the federal government</span><span className="h">A strike force with a federal budget and no friends at City Hall.</span></button>
+        <button className="act" onClick={() => run({ op: 'peace' })}><span className="l">Make peace</span><span className="h">Every war settled at a table; the task force disbanded.</span></button>
+      </div>
+
       <div className="backroom" style={{ marginTop: 22 }}>
         <div className="panel">
           <h3>Character</h3>

@@ -332,6 +332,12 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     hung_out: `${doer} let ${vref} take the fall alone in ${yr}.`,
     silenced: `${doer} had ${vref} silenced in ${yr}.`,
     gave_alibi: `${doer} swore ${vref} was somewhere else, in ${yr}.`,
+    // wars and crackdowns
+    shot_down_kin: `${doer}'s task force shot ${vref} down in ${yr}.`,
+    fed_to_feds: `${doer} gave ${you ? 'your' : his(holder)} people to the government in ${yr}.`,
+    came_over: `${doer} came over from the other side in ${yr}, with names.`,
+    held_the_line: `${doer} held the line beside ${vref} in the war, in ${yr}.`,
+    sent_back: `${doer} sent ${vref} back to ${you ? 'your' : his(holder)} own people with a message, in ${yr}.`,
   };
   return (tbl[m.act] ?? `${doer} ${m.act.replace(/_/g, ' ')} in ${yr}.`) + heard;
 }

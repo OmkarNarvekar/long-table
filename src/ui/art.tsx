@@ -324,6 +324,9 @@ export const LETTER_ART: Record<string, ArtKey> = {
   rat_sign: 'telephone', rat_found: 'telephone', test_result: 'telephone', flip_offer: 'court', exposed: 'paper', yard_test: 'bars', guard_offer: 'bars', propose_made: 'table',
   job_beat: 'alley', job_done: 'paper', pinched: 'bars', deniable_report: 'telephone', deniable_caught: 'bars', deniable_cracking: 'bar', deniable_flipped: 'court',
   christening: 'font', neighbour: 'door', priest_visit: 'church',
+  // wars and crackdowns
+  crackdown: 'court', cd_inside: 'envelope', cd_witness: 'court', cd_lead: 'street', cd_feed: 'paper', cd_strings: 'envelope', cd_raid: 'telephone',
+  cd_squeeze: 'street', cd_end: 'paper', war_ambush: 'car', war_chance: 'table', war_defector: 'alley', war_feeler: 'church', war_restless: 'door',
 };
 export const MOMENT_ART: Record<string, ArtKey> = { brawl: 'bar', dancer: 'stage', dealer: 'cards', cells: 'bars' };
 export const JOB_ART: Record<string, ArtKey> = { heist: 'vault', theft: 'truck', hustle: 'cards', fix: 'ring', muscle: 'alley', paper: 'paper', smuggling: 'crane', politics: 'court', family: 'car' };

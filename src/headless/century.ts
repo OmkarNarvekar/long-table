@@ -102,6 +102,12 @@ export function runCentury(seed: number, years = 100, wantStories = false): Cent
     { name: 'the street does its work', pass: m.aiScores >= 200 && m.jobsClean >= 50 && m.jobsBusted >= 10, value: `${m.aiScores} scores, ${m.jobsClean} clean, ${m.jobsFailed} failed, ${m.jobsBusted} busted` },
     { name: 'deniables are used, caught and sometimes talk', pass: m.cutouts >= 20 && m.cutoutJobs >= 20 && m.cutoutsCaught >= 5 && m.cutoutsFlipped + m.cutoutsSilenced >= 2, value: `${m.cutouts} pulled in, ${m.cutoutJobs} jobs, ${m.cutoutsCaught} caught, ${m.cutoutsFlipped} flipped, ${m.cutoutsSilenced} silenced, ${m.proxyTraced} traced` },
     { name: 'the papers have their scandals', pass: m.scandals >= 10, value: `${m.scandals} scandals, ${m.arrests} arrests` },
+    // the war and crackdown pass: wars as campaigns, crackdowns as a war against the state
+    { name: 'crackdowns come and end', pass: m.crackdownsStarted >= 3 && m.crackdownsWon + m.crackdownsBroken >= 2, value: `${m.crackdownsStarted} started, ${m.crackdownsWon} won by the law, ${m.crackdownsBroken} broken, ${m.crackdownsDiverted} turned on someone else` },
+    { name: 'the street front: raids and shootouts', pass: m.crackdownRaids >= 15 && m.lawShootouts + m.cutDown >= 2, value: `${m.crackdownRaids} raids, ${m.lawShootouts} shootouts, ${m.cutDown} cut down, ${m.copsKilled} police killed` },
+    { name: 'the shadow front: inside men, fed rivals, bottlenecks', pass: m.insideMen + m.rivalsFed + m.bottlenecks + m.stringsPulled + m.officialsKilled >= 4, value: `${m.insideMen} inside men (${m.insideBurned} burned), ${m.rivalsFed} rivals fed to the law, ${m.bottlenecks} bottlenecks, ${m.stringsPulled} strings pulled, ${m.officialsKilled} officials killed` },
+    { name: 'wars are fought over neighbourhoods', pass: m.skirmishes >= 40 && m.frontsWon >= 3, value: `${m.skirmishes} skirmishes, ${m.frontsWon} fronts won` },
+    { name: 'men go to ground and are found', pass: m.hidden >= 10 && m.found >= 3, value: `${m.hidden} went to ground, ${m.found} found` },
   ];
   const stories = wantStories ? extractStories(w) : [];
   const pl = w.people[w.player.charId];

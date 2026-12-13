@@ -182,10 +182,10 @@ export interface NewGameOpts { seed: number; houseName?: string; firstName?: str
 
 export function newWorld(opts: NewGameOpts): World {
   const w: World = {
-    version: 4, seed: opts.seed, rng: seedRng(opts.seed), day: 0, nextId: 1, people: {}, houses: {}, outfits: {},
+    version: 5, seed: opts.seed, rng: seedRng(opts.seed), day: 0, nextId: 1, people: {}, houses: {}, outfits: {},
     hoods: HOODS.map((h, i) => ({ id: i, name: h.name, borough: h.borough, heritage: h.heritage, wealth: h.wealth, x: h.x, y: h.y, pop: h.pop, docks: !!h.docks, night: !!h.night })),
     rels: {}, favours: [], feuds: [], deeds: [], schemes: [], chronicle: [], pending: [], metrics: newMetrics(),
-    venues: [], hoodState: [], wars: [], factions: [], ops: [], ledger: [], history: [],
+    venues: [], hoodState: [], wars: [], factions: [], ops: [], ledger: [], history: [], crackdowns: [],
     player: { houseId: 0, charId: 0, fog: true, started: 0, tellingKept: true, cheatsUsed: false, hideCheats: false },
   };
   const c: Ctx = { w, rng: new Rng(w.rng) };

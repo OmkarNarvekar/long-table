@@ -22,6 +22,11 @@ export function migrate(c: Ctx) {
     w.favours = w.favours.filter((f) => f.creditorHouse !== f.debtorHouse);
     w.version = 4;
   }
+  if (w.version < 5) {
+    w.metrics = { ...newMetrics(), ...w.metrics };
+    w.crackdowns ??= [];
+    w.version = 5;
+  }
 }
 
 function migrateTwo(c: Ctx) {

@@ -15,6 +15,7 @@ import { WorkScreen } from './screens/Work';
 import { SeatsScreen } from './screens/Seats';
 import { LawScreen } from './screens/Law';
 import { YardScreen } from './screens/Yard';
+import { WarRoomScreen } from './screens/WarRoom';
 import { StartScreen } from './screens/Start';
 import { exportWorld, saveWorld } from './save';
 import type { World } from '../sim/types';
@@ -27,6 +28,7 @@ const NAV: { key: Screen; label: string; kbd: string }[] = [
   { key: 'city', label: 'The City', kbd: 'C' },
   { key: 'work', label: 'The Work', kbd: 'J' },
   { key: 'seats', label: 'Seats of Power', kbd: 'S' },
+  { key: 'war', label: 'The War Room', kbd: 'X' },
   { key: 'law', label: 'The Law', kbd: 'W' },
   { key: 'yard', label: 'The Yard', kbd: 'Y' },
   { key: 'ledger', label: 'The Ledger', kbd: 'L' },
@@ -152,6 +154,7 @@ export function App() {
             {screen === 'family' && <FamilyScreen />}
             {screen === 'work' && <WorkScreen />}
             {screen === 'seats' && <SeatsScreen />}
+            {screen === 'war' && <WarRoomScreen />}
             {screen === 'law' && <LawScreen />}
             {screen === 'yard' && <YardScreen />}
             {screen === 'ledger' && <LedgerScreen />}

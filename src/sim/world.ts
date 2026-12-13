@@ -35,7 +35,9 @@ export const isAlive = (p: Person | undefined): p is Person => !!p && p.died ===
 export const age = (w: World, p: Person) => ageAt(p.born, w.day);
 export const fullName = (p: Person) => (p.nick ? `${p.first} "${p.nick.replace(/^the /, 'the ')}" ${p.last}` : `${p.first} ${p.last}`);
 export const shortName = (p: Person) => `${p.first} ${p.last}`;
-export const has = (p: Person, t: string) => p.traits.includes(t);
+/** Older code asks after temperaments by other names; they map onto the traits a person can actually have. */
+const TRAIT_ALIAS: Record<string, string> = { cautious: 'patient', ruthless: 'cruel', vengeful: 'vindictive' };
+export const has = (p: Person, t: string) => p.traits.includes(TRAIT_ALIAS[t] ?? t);
 export const he = (p: Person) => (p.sex === 'm' ? 'he' : 'she');
 export const him = (p: Person) => (p.sex === 'm' ? 'him' : 'her');
 export const his = (p: Person) => (p.sex === 'm' ? 'his' : 'her');
@@ -276,6 +278,9 @@ export function newMetrics() {
     escapes: 0, pardons: 0, sponsored: 0, careersLanded: 0, scandals: 0, arrests: 0,
     jobs: 0, jobsClean: 0, jobsFailed: 0, jobsBusted: 0, aiScores: 0, cutouts: 0, cutoutJobs: 0, cutoutsCaught: 0, cutoutsFlipped: 0,
     cutoutsSilenced: 0, cutoutsBroughtIn: 0, cutoutsAway: 0, proxyTraced: 0, turned: 0, turnedBurned: 0, framed: 0, rigged: 0, evenings: 0,
+    crackdownsStarted: 0, crackdownsWon: 0, crackdownsBroken: 0, crackdownsDiverted: 0, crackdownRaids: 0, lawShootouts: 0, cutDown: 0,
+    copsKilled: 0, officialsKilled: 0, bottlenecks: 0, insideMen: 0, insideBurned: 0, rivalsFed: 0, stringsPulled: 0, skirmishes: 0,
+    frontsWon: 0, hidden: 0, found: 0, warLetters: 0, warJobs: 0,
   };
 }
 

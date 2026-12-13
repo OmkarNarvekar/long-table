@@ -520,8 +520,46 @@ pattern .dotf { fill: var(--ink-2); }
 .juice i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--blood); }
 .op-bar.inline { display: inline-block; width: 90px; height: 6px; vertical-align: middle; margin: 0 6px; }
 
+/* the War Room */
+.war-card, .crack-card { border-top: 2px solid var(--ink); margin-top: 26px; padding-top: 2px; }
+.crack-card { border-top-color: var(--law); }
+.tab-label.blood, .tab-label.law { font-weight: 600; }
+.tab-label.blood { color: var(--blood); border-bottom-color: var(--blood); }
+.tab-label.law { color: var(--law); border-bottom-color: var(--law); }
+.war-head { display: grid; grid-template-columns: 110px 110px minmax(0, 1fr); gap: 16px; align-items: start; }
+.war-head > div:not(.why) { display: grid; gap: 1px; }
+.war-head .k { font-family: var(--cond); font-size: 14px; color: var(--ink-3); }
+.war-head .v { font-family: var(--cond); font-weight: 600; font-size: 30px; line-height: 1; }
+.war-head .why { color: var(--ink-2); line-height: 1.45; }
+.act.current { border-color: var(--ink); box-shadow: inset 3px 0 0 var(--ink); }
+.act.current:disabled { opacity: 1; cursor: default; }
+.front-row { display: grid; grid-template-columns: minmax(0, 1fr) 180px 110px minmax(0, 1.3fr); gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px dotted var(--rule); }
+.front-row .actions.compact { margin-top: 0; }
+.front-row.ours .front-done { color: var(--ink); font-weight: 600; }
+.front-row.theirs .front-done { color: var(--blood); }
+.front-word { color: var(--ink-2); font-family: var(--cond); }
+.tug { display: block; height: 8px; background: var(--paper-3); position: relative; }
+.tug::after { content: ''; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--ink-3); }
+.tug i { position: absolute; top: 0; bottom: 0; background: var(--ink-2); }
+.tug.theirs i { background: var(--blood); }
+.hunt-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 7px 0; border-bottom: 1px dotted var(--rule); align-items: center; }
+.hunt-row .actions.compact { margin-top: 0; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); min-width: 140px; }
+.hunt-row.found { box-shadow: inset 3px 0 0 var(--blood); padding-left: 10px; }
+.hunt-row.hiding { opacity: .85; }
+.crack-lead { display: grid; grid-template-columns: minmax(0, 1.3fr) repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; margin: 10px 0 6px; padding: 10px 14px; border: 1px solid var(--rule); background: var(--card); }
+.crack-lead .big { font-size: 22px; font-weight: 600; line-height: 1.1; }
+.crack-lead .will { display: grid; gap: 4px; }
+.crack-lead .will .k { font-family: var(--cond); font-size: 14px; color: var(--ink-3); }
+.crack-lead .op-bar { display: block; }
+.crack-lead .op-bar i { background: var(--law); }
+.crack-lead .op-bar.scalps i { background: var(--blood); }
+.clip.log-state .when span:last-child { color: var(--law); }
+.clip.log-shadow .when span:last-child { font-style: italic; }
+.notice.calm { border-left-color: var(--rule-2); }
+
 @media (max-width: 760px) {
   .you-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .plan-grid, .seat-row { grid-template-columns: minmax(0, 1fr); }
+  .front-row, .crack-lead, .war-head { grid-template-columns: minmax(0, 1fr); }
   .letter .vignette { height: 84px; }
 }

@@ -17,6 +17,8 @@ import { secretPhrase } from './player';
 import { seatsOf, touchHolds } from './seats';
 import { first, nm } from './text';
 import { JOB } from './data/jobs';
+import { warJob, warLive, warTarget } from './warwork';
+import { WAR_CHOOSERS, WAR_DOMAINS, WAR_LETTERS } from './warletters';
 
 let done = false;
 
@@ -42,6 +44,7 @@ export function wire() {
       const s = seatsOf(c.w).find((x) => x.kind === 'union' && x.holder !== undefined && !x.crusade && x.payroll[o.id] === undefined);
       if (s) { s.payroll[o.id] = Math.round(s.weight * 60); touchHolds(); }
     },
+    warLive, warTarget, warJob,
     election: (c: Ctx, o: Outfit) => {
       for (const e of c.w.elections ?? []) {
         if (e.day < c.w.day) continue;
@@ -63,4 +66,6 @@ export function wire() {
     },
   });
   registerSpecs(LETTERS, LETTER_DOMAINS, LETTER_CHOOSERS);
+  // After the general letters, so the war letter here replaces the older, simpler one.
+  registerSpecs(WAR_LETTERS, WAR_DOMAINS, WAR_CHOOSERS);
 }
