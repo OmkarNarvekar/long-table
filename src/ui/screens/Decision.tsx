@@ -37,36 +37,40 @@ function artFor(d: Decision): string {
 
 export function DecisionCard({ d }: { d: Decision }) {
   const nav = useNav();
-  const [result, setResult] = useState<string>();
-  const [chosen, setChosen] = useState<string>();
-  useEffect(() => { setResult(undefined); setChosen(undefined); }, [d.id]);
+  // The letter that was answered stays on the desk, with what came of it, until the player says "Go on": the next letter
+  // in the pile (it may already be waiting) must not take its place before the outcome has been read.
+  const [done, setDone] = useState<{ d: Decision; result: string }>();
+  const [sending, setSending] = useState(false);
+  const shown = done?.d ?? d;
   const choose = async (key: string) => {
+    if (sending || done) return;
     play('choose');
-    setChosen(key);
-    const r = await sim.command<string>({ c: 'decide', id: d.id, key });
-    if (r) setResult(r); else nav.refresh();
-    if (!r) setChosen(undefined);
+    setSending(true);
+    const asked = d;
+    const r = await sim.command<string>({ c: 'decide', id: asked.id, key });
+    setSending(false);
+    if (r) setDone({ d: asked, result: r }); else nav.refresh();
   };
+  const goOn = () => { setDone(undefined); nav.refresh(); };
+  // A letter is answered by clicking an answer, and by nothing else: no stray key, and no click beside the paper, can answer
+  // it for the player (the speed keys 1 to 5 used to pick the matching option). Once it is answered, Enter reads on.
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (chosen) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setResult(undefined); setChosen(undefined); nav.refresh(); } return; }
-      const n = Number(e.key);
-      if (n >= 1 && n <= d.options.length && !d.options[n - 1].off) { e.preventDefault(); choose(d.options[n - 1].key); }
-    };
+    if (!done) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); goOn(); } };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
   return (
     <div className="veil" role="dialog" aria-modal="true" aria-labelledby="dec-title">
       <div className="letter">
-        <Vignette k={artFor(d)} />
-        <div className="stamp"><span>{typeof d.ctx?.stamp === 'string' ? d.ctx.stamp : STAMPS[d.kind] ?? 'A MATTER'}</span><span>{sim.latest?.dateLong}</span></div>
-        <h2 id="dec-title">{d.title}</h2>
-        <div className="body">{d.text.split('\n\n').map((p, i) => <p key={i}>{p}</p>)}</div>
-        {!chosen && (
+        <Vignette k={artFor(shown)} />
+        <div className="stamp"><span>{typeof shown.ctx?.stamp === 'string' ? shown.ctx.stamp : STAMPS[shown.kind] ?? 'A MATTER'}</span><span>{sim.latest?.dateLong}</span></div>
+        <h2 id="dec-title">{shown.title}</h2>
+        <div className="body">{shown.text.split('\n\n').map((p, i) => <p key={i}>{p}</p>)}</div>
+        {!done && (
           <div className="opts">
-            {d.options.map((o, i) => (
-              <button key={o.key} className="opt" disabled={o.off} onClick={() => choose(o.key)}>
+            {shown.options.map((o, i) => (
+              <button key={o.key} className="opt" disabled={o.off || sending} onClick={() => choose(o.key)}>
                 <span className="type muted" style={{ marginRight: 8 }}>{i + 1}</span>{o.label}{o.req && <span className="req">{o.req}</span>}
                 {o.hint && <span className="hint">{o.hint}</span>}
                 {o.facts && (
@@ -81,10 +85,10 @@ export function DecisionCard({ d }: { d: Decision }) {
             ))}
           </div>
         )}
-        {chosen && result && (
+        {done && (
           <>
-            <div className="result">{result.split('\n\n').map((p, i) => <p key={i}>{p}</p>)}</div>
-            <div style={{ marginTop: 14, textAlign: 'right' }}><button className="btn primary" autoFocus onClick={() => { setResult(undefined); setChosen(undefined); nav.refresh(); }}>Go on</button></div>
+            <div className="result">{done.result.split('\n\n').map((p, i) => <p key={i}>{p}</p>)}</div>
+            <div style={{ marginTop: 14, textAlign: 'right' }}><button className="btn primary" autoFocus onClick={goOn}>Go on</button></div>
           </>
         )}
       </div>
@@ -92,15 +96,15 @@ export function DecisionCard({ d }: { d: Decision }) {
   );
 }
 
-/** What happened when the player did something: a letter in the middle of the page, closed with a click or Enter. */
+/** What happened when the player did something: a letter in the middle of the page, closed with its button, Enter or Escape. */
 export function StoryCard({ l, onClose }: { l: StoryLetter; onClose: () => void }) {
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === 'Escape' || e.key === ' ') { e.preventDefault(); onClose(); } };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); onClose(); } };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
   return (
-    <div className="veil" role="dialog" aria-modal="true" aria-labelledby="story-title" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="veil" role="dialog" aria-modal="true" aria-labelledby="story-title">
       <div className="letter story">
         <Vignette k={l.art} />
         <div className="stamp"><span>{l.stamp ?? 'YOUR OWN HAND'}</span><span>{sim.latest?.dateLong}</span></div>
