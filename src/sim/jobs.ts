@@ -1,7 +1,7 @@
 // The work. Jobs come down from the capo, in as tips from people who owe you, or out of your own head. Who leads,
 // who comes along, where it happens and how you go about it decide the odds, the take and the story afterwards.
 import { favoursOwedTo } from './favours';
-import { YEAR, yearOf } from './calendar';
+import { YEAR, liveIn, yearOf } from './calendar';
 import { ANY_BEATS, BEATS, GOODS, JOB, JOBS, PAPERS, ROLE_LABEL, WRONG_GOODS, type BeatOpt, type JobApproach, type JobDef, type Role } from './data/jobs';
 import type { Job, Outfit, Person, SkillKey, Venue, World } from './types';
 import { age, chron, closeKin, ensureIndex, feel, has, isAlive, isInside, loyalty, nid, P, remember, siblings, skill, type Ctx } from './world';
@@ -124,7 +124,7 @@ export function placeFit(w: World, def: JobDef, hood: number, o?: Outfit): numbe
 
 export function liveDef(w: World, def: JobDef, o?: Outfit): boolean {
   const yr = yearOf(w.day);
-  if (yr < def.from || yr > def.to) return false;
+  if (yr < def.from || !liveIn(def.to, yr)) return false;
   if (def.narcotics && !(o && o.narcotics)) return false;
   if (def.war && !(o && hooks.warLive?.(w, o, def))) return false;
   return true;

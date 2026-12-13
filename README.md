@@ -20,10 +20,11 @@ npm run dev        # a live development server
 Keys: `space` pauses, `1` to `5` set the speed, `H` `D` `B` `F` `C` `J` `S` `X` `W` `Y` `L` `N` `R` open the screens.
 
 When the hundred years are up, on the first of January, 2020, the clock stops once and the last chapter opens: how the house
-stood, who sat in the chair, what the century cost it, what the city made of it. You can let the years run on after that. If
-the last of the name dies sooner, the book closes then. The Chronicle (`N`) is set as a book, with the family tree, a
-chapter for each era and an In memoriam, and it prints. The rail has a night paper, a high-contrast theme, a text size and a
-very little sound (paper, a pen, a far bell, a far shot), which is off unless you turn it on.
+stood, who sat in the chair, what the century cost it, what the city made of it. You can let the years run on after that: the
+city keeps earning and working in the last era's terms, with no new eras or set pieces. If the last of the name dies sooner,
+the book closes then. The Chronicle (`N`) is set as a book, with the family tree, a chapter for each era and an In memoriam,
+and it prints. The rail has a night paper, a high-contrast theme, a text size and a very little sound (paper, a pen, a far
+bell, a far shot), which is off unless you turn it on.
 
 You have six hours a day for dealing with people and planning work. Family, friends, and anyone who respects or fears
 you make time: everything with them takes an hour less. Doing the same thing with the same person again within a month

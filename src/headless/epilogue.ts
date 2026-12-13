@@ -99,6 +99,23 @@ for (let i = 0; i < N; i++) {
   if (!early && w.ended?.kind === 'house') console.log(`  (the house ran out by itself in ${yearOf(w.ended.day)}; reading that ending)`);
   if (!early && w.ended?.kind === 'century' && yearOf(w.ended.day) !== 2020) { problems++; console.log(`  PROBLEM: the century closed in ${yearOf(w.ended.day)}`); }
   check(label, w, i < SHOW || early);
+  // "let the years run on": the world has to keep working past the end of the tables
+  if (i === 0 && w.ended?.kind === 'century') {
+    for (const y of [2030, 2040]) {
+      while (w.day < dayOf(y)) advanceDay(c);
+      const e = epilogueView(w);
+      const b = bookView(w);
+      for (const t of [...e.prose, e.verdict.label, e.verdict.line, e.clipping.head, e.clipping.text]) { bad(`run on to ${y}`, t); lint(slips, `run on to ${y}`, t); }
+      for (const t of [e.when, e.span]) bad(`run on to ${y}`, t); // captions: the page sets them in its own sentence
+      for (const c2 of b.chapters) bad(`run on to ${y} chapter ${c2.name}`, `${c2.head} ${c2.opening} ${c2.years}`);
+      const last = b.chapters[b.chapters.length - 1];
+      const earning = w.venues.filter((v) => v.racket && v.owner !== undefined && (v.earned ?? 0) > 0).length;
+      if (e.mode !== 'sofar') { problems++; console.log(`  PROBLEM: in ${y} the book read as ${e.mode}`); }
+      if (earning < 50) { problems++; console.log(`  PROBLEM: in ${y} only ${earning} places are earning`); }
+      if (!last || !last.years.endsWith(String(y))) { problems++; console.log(`  PROBLEM: in ${y} the last chapter reads ${last?.years}`); }
+      console.log(`  running on, ${y}: "${e.verdict.label}", ${earning} places earning, last chapter ${last?.years}, ${e.prose.length} paragraphs`);
+    }
+  }
   lintChronicle(w);
   if (w.ended?.kind === 'house' && isAlive(w.people[w.player.charId])) { problems++; console.log('  PROBLEM: the house has ended but the player is alive'); }
 }

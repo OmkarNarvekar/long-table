@@ -451,6 +451,7 @@ export function bookView(w: World, o: { level?: 'front' | 'news' | 'all' } = {})
   const spans = eraSpans();
   const first = hs[0]?.from ?? 0;
   const chapters: BookChapter[] = [];
+  const bookTo = w.ended?.kind === 'century' && w.day - w.ended.day < 400 ? yearOf(w.ended.day - 1) : yearOf(w.day);
   let shown = 0, mineN = 0, frontN = 0, allN = 0;
   const outfitIds = new Set(hs.map((h) => h.p.outfitId).filter((id): id is number => id !== null));
   for (const s of spans) {
@@ -473,14 +474,14 @@ export function bookView(w: World, o: { level?: 'front' | 'news' | 'all' } = {})
     const hist = (w.eras?.history ?? []).find((h) => h.era === s.e.key && outfitIds.has(h.outfit));
     const st = hist ? stanceOf(s.e.key, hist.stance) : undefined;
     chapters.push({
-      n: chapters.length + 1, key: s.e.key, name: s.e.name, years: `${s.e.from} to ${s.e.to}`, head: s.e.head, opening: s.e.chapter,
+      n: chapters.length + 1, key: s.e.key, name: s.e.name, years: `${s.e.from} to ${Number.isFinite(s.to) ? s.e.to : Math.max(s.e.to, bookTo)}`, head: s.e.head, opening: s.e.chapter,
       stance: st ? `The family chose ${st.short}${hist!.misread ? ', the old men\'s answer, and the wrong one' : ''}.` : undefined,
       entries: pool, left,
     });
   }
   return {
     house: house?.name ?? '', heritage: HERITAGE_LABEL[house?.heritage ?? 'italian'] ?? '', motto: house?.motto,
-    from: yearOf(first), to: w.ended?.kind === 'century' && w.day - w.ended.day < 400 ? yearOf(w.ended.day - 1) : yearOf(w.day),
+    from: yearOf(first), to: bookTo,
     chapters, line: lineRows(w, hs, reveal), memoriam: memoriam(w, reveal, first),
     counts: { shown, mine: mineN, front: frontN, all: allN },
   };

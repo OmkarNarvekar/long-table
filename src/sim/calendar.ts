@@ -25,3 +25,6 @@ export function fmtDate(day: number) { const t = dateOf(day); return `${MONTHS[t
 export function fmtLong(day: number) { const t = dateOf(day); return `${WEEKDAYS[t.wd]}, ${MONTHS[t.m]} ${t.d}, ${t.y}`; }
 export function ageAt(born: number, day: number) { return Math.floor((day - born) / 365.25); }
 export const YEAR = 365.25;
+/** The tables are written to 2019. One that runs "to 2019" runs to the end of the game, and on past it for a player who lets the years run on. */
+export const LAST_YEAR = 2019;
+export const liveIn = (to: number, year: number) => to >= LAST_YEAR || year <= to;

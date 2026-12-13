@@ -1,6 +1,6 @@
 // The Family: crews and kick-ups, recruiting, the Sunday table, factions, splits, and the birth and death
 // of outfits. Layer 2.
-import { yearOf } from './calendar';
+import { liveIn, yearOf } from './calendar';
 import { eraMod } from './era';
 import { HOODS } from './data/places';
 import { LAST } from './data/names';
@@ -781,7 +781,7 @@ function spawnGangs(c: Ctx, year: number) {
     let held = 0, total = 0;
     for (const v of w.venues) if (v.hood === h.id) { total += v.tier; if (v.owner !== undefined) held += v.tier; }
     if (total === 0 || held / total > 0.55) continue;
-    const her = h.heritage.find((x) => WAVES.some((wv) => wv.heritage === x && year >= wv.from && year <= wv.to));
+    const her = h.heritage.find((x) => WAVES.some((wv) => wv.heritage === x && year >= wv.from && liveIn(wv.to, year)));
     if (!her) continue;
     const exists = liveOutfits(w).some((o) => o.heritage === her && o.turf.includes(h.id));
     if (exists || !rng.chance(0.035)) continue;

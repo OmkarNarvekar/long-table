@@ -1,6 +1,7 @@
 // Rackets and the places that host them. Income is dollars a month at tier 1, before the neighbourhood,
 // the man running it and the heat have their say. Eras are inclusive years.
 import type { RacketKind, VenueKind } from '../types';
+import { liveIn } from '../calendar';
 
 export interface RacketDef {
   key: RacketKind;
@@ -43,7 +44,7 @@ export const RACKETS: Record<RacketKind, RacketDef> = {
 };
 
 export const RACKET_KEYS = Object.keys(RACKETS) as RacketKind[];
-export const racketLive = (k: RacketKind, year: number) => year >= RACKETS[k].from && year <= RACKETS[k].to;
+export const racketLive = (k: RacketKind, year: number) => year >= RACKETS[k].from && liveIn(RACKETS[k].to, year);
 
 export interface VenueKindDef { key: VenueKind; label: string; front: boolean; from?: number; to?: number; washes: number }
 /** washes: dollars a month the business can pass through its books at tier 1 */
