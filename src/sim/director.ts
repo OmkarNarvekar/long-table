@@ -13,6 +13,9 @@ const CAN_WAIT: Record<string, number> = {
 };
 /** The context keys that name a person, across the letters that can wait. */
 const PERSON_KEYS = new Set(['child', 'a', 'b', 'who', 'target', 'from', 'by', 'asker', 'neighbour', 'person', 'holder', 'victim', 'capo', 'boss', 'chosen', 'debtor', 'creditor', 'spouse', 'suitor', 'kid', 'other', 'leader', 'priest']);
+/** Letters written elsewhere (the storylets) say here how long they can wait, and which of their keys name people. */
+export function allowWait(kind: string, days: number) { CAN_WAIT[kind] = days; }
+export function personKeys(...keys: string[]) { for (const k of keys) PERSON_KEYS.add(k); }
 /** Days between two letters that could wait. */
 const GAP = 9;
 /** Days a crisis keeps the desk clear of anything that could wait. */

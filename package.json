@@ -12,6 +12,7 @@
     "playtest": "tsx src/headless/playtest.ts 3 25",
     "check:starts": "tsx src/headless/starts.ts 4242 2",
     "check:backroom": "tsx src/headless/backroom.ts 4242",
+    "check:stories": "tsx src/headless/stories.ts 4242 4",
     "test": "vitest run"
   },
   "repository": {

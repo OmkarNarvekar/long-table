@@ -58,7 +58,7 @@ export function DecisionCard({ d }: { d: Decision }) {
     <div className="veil" role="dialog" aria-modal="true" aria-labelledby="dec-title">
       <div className="letter">
         <Vignette k={artFor(d)} />
-        <div className="stamp"><span>{STAMPS[d.kind] ?? 'A MATTER'}</span><span>{sim.latest?.dateLong}</span></div>
+        <div className="stamp"><span>{typeof d.ctx?.stamp === 'string' ? d.ctx.stamp : STAMPS[d.kind] ?? 'A MATTER'}</span><span>{sim.latest?.dateLong}</span></div>
         <h2 id="dec-title">{d.title}</h2>
         <div className="body">{d.text.split('\n\n').map((p, i) => <p key={i}>{p}</p>)}</div>
         {!chosen && (

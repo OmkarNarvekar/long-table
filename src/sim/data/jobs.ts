@@ -732,7 +732,61 @@ export const BEATS: Record<string, BeatDef> = Object.fromEntries([
     { key: 'go', label: 'Do it under their noses', hint: 'They are watching the door, not the alley.', skill: 'nerve', base: 0.45, ok: { mod: 0.02 }, bad: { fx: 'arrest_one', heat: 8 }, okText: 'They were watching the door. You used the alley.', badText: 'They were watching the alley too.' },
     { key: 'off', label: 'Not with them there', hint: 'Another week.', ok: { fx: 'delay' }, okText: 'You came back the next week. The Ford was gone.' },
   ] }),
+  // ---- things that can go wrong on any job at all
+  B({ key: 'nerves', title: 'Cold feet', text: '{crew1} has gone grey in the face and keeps looking at his watch. His hands are shaking so badly he has put them in his pockets, and the others have noticed.', opts: [
+    { key: 'calm', label: 'Talk him through it', hint: 'A hand on the shoulder, a quiet word.', skill: 'presence', base: 0.6, ok: { mod: 0.03, fx: 'crew1_bond' }, bad: { mod: -0.1 }, okText: 'You talked to him low and slow about nothing, about the fights, about his mother, until his hands came out of his pockets steady.', badText: 'He nodded at everything you said and was still shaking when it started. It showed.' },
+    { key: 'send', label: 'Send him home', hint: 'One man short. He will know why.', ok: { mod: -0.05, fx: 'crew1_slight' }, okText: 'He went home without a word. The rest of you did it one man short.' },
+    { key: 'go', label: 'Go anyway', hint: 'Fear is just fear.', skill: 'nerve', role: 'muscle', base: 0.5, ok: { mod: 0 }, bad: { mod: -0.15, fx: 'hurt_crew' }, okText: 'He was fine once it started. They usually are.', badText: 'He froze at exactly the wrong moment.' },
+  ] }),
+  B({ key: 'kid_bike', title: 'A boy on a bicycle', text: 'A boy of about ten on a bicycle has stopped on the corner of {street} and is watching everything you do with enormous interest.', opts: [
+    { key: 'coin', label: 'Give him a dollar to ride on', hint: 'A dollar, and a wink.', cost: 1, ok: { mod: 0 }, okText: 'He took the dollar and rode off whistling. He will never forget your face, and he will never tell a soul.' },
+    { key: 'scare', label: 'Scare him off', hint: 'One look.', skill: 'nerve', base: 0.7, ok: { mod: 0 }, bad: { fx: 'seen' }, okText: 'He went white and pedalled away so fast his cap fell off.', badText: 'He pedalled away, straight to his mother, who straight away told a policeman.' },
+    { key: 'ignore', label: 'Ignore him', hint: 'He is ten.', base: 0.6, ok: {}, bad: { fx: 'seen' }, okText: 'He got bored and went home for his supper.', badText: 'He is ten, and he described you to the detective better than a grown man would have.' },
+  ] }),
+  B({ key: 'downpour', title: 'The rain', text: 'The sky opened at the worst possible moment. It is coming down so hard you cannot see the end of {street}, and the gutters are running like rivers.', opts: [
+    { key: 'use', label: 'Use it', hint: 'Nobody looks out of a window in rain like this.', skill: 'cunning', base: 0.6, ok: { mod: 0.08 }, bad: { mod: -0.05 }, okText: 'Nobody looked out of a window. Nobody heard a thing. It was the best cover you ever had, and it was free.', badText: 'Somebody slipped on the wet steps, loudly.' },
+    { key: 'wait', label: 'Wait for it to pass', hint: 'Another night.', ok: { fx: 'delay' }, okText: 'You sat in the car and watched the rain, and then went home.' },
+    { key: 'go', label: 'Go as planned', hint: 'Wet is just wet.', ok: { mod: 0 }, okText: 'You went as planned and were soaked to the skin, and it went as planned.' },
+  ] }),
+  B({ key: 'priest_passing', title: 'A face from the parish', text: 'A priest is coming up {street} under an umbrella: the one who married you. He has seen you. He is lifting a hand to wave.', opts: [
+    { key: 'walk', label: 'Walk him to the corner', hint: 'Two minutes of small talk. The work waits.', skill: 'presence', base: 0.65, ok: { mod: 0 }, bad: { mod: -0.06 }, okText: 'He talked about the roof all the way to the corner, and blessed you, and went on. Nobody else saw.', badText: 'He talked about the roof for twenty minutes. By the time you got back, the moment was gone, and so was some of the nerve.' },
+    { key: 'turn', label: 'Turn your back', hint: 'He may think he was mistaken.', base: 0.55, ok: {}, bad: { fx: 'seen' }, okText: 'He lowered his hand, uncertain, and went on.', badText: 'He was not mistaken. He mentioned it, innocently, to a parishioner who mentioned it, less innocently, to a detective.' },
+    { key: 'off', label: 'Not tonight, not with him here', hint: 'Superstition, maybe.', ok: { fx: 'delay' }, okText: 'You went to the next Mass, and did it the week after.' },
+  ] }),
+  B({ key: 'wrong_door', title: 'The wrong door', text: 'The address was wrong. Behind this door a family is eating dinner: a man, a woman, three children and a grandmother, all with forks halfway to their mouths.', opts: [
+    { key: 'sorry', label: 'Apologise and back out', hint: 'Hat off. Very polite.', skill: 'presence', base: 0.6, ok: { mod: -0.02 }, bad: { fx: 'seen' }, okText: 'You took your hat off and apologised in the old language and backed out. The grandmother said something very rude. The right door was next door.', badText: 'You apologised and backed out. The grandmother had a very good memory for faces.' },
+    { key: 'scare', label: 'Make sure they forget', hint: 'A word to the father, at the door.', skill: 'nerve', base: 0.75, ok: { fx: 'dread_civ', heat: 2 }, bad: { fx: 'witness' }, okText: 'You told the father, very quietly, what a good memory he did not have. He agreed.', badText: 'The father was a fireman, and not frightened of anybody.' },
+    { key: 'off', label: 'Call it off', hint: 'Too many people have seen you.', ok: { end: 'off' }, okText: 'You went home. Somebody will hear about the wrong door.' },
+  ] }),
+  B({ key: 'dog', title: 'The dog', text: 'A dog the size of a calf has come out from under the loading dock behind {place}, and it does not like you at all.', opts: [
+    { key: 'meat', label: 'Feed it', hint: 'Somebody brought sandwiches.', skill: 'cunning', base: 0.6, ok: { mod: 0.03 }, bad: { mod: -0.08, fx: 'hurt_crew' }, okText: 'It ate two salami sandwiches and followed you around for the rest of the night like an old friend.', badText: 'It ate the sandwich and then it ate some of somebody\'s leg.' },
+    { key: 'shoot', label: 'Shoot it', hint: 'One shot. The whole block awake.', skill: 'nerve', base: 0.85, ok: { mod: 0, heat: 4 }, okText: 'One shot, and every light on the block came on, and you had four minutes instead of twenty.' },
+    { key: 'back', label: 'Back away slowly', hint: 'Another night, another way in.', ok: { fx: 'delay' }, okText: 'You backed away very slowly, and came back the next week with a steak.' },
+  ] }),
+  B({ key: 'roadblock', title: 'The radio', text: 'The car radio says the police have roadblocks on every bridge out of {hood} tonight, looking for somebody else entirely.', opts: [
+    { key: 'wait', label: 'Wait until they find him', hint: 'Another night.', ok: { fx: 'delay' }, okText: 'They caught him in the morning, whoever he was. You did it the week after.' },
+    { key: 'back', label: 'Take the back way', hint: 'Through the rail yards. A good driver knows it.', skill: 'nerve', role: 'wheelman', base: 0.55, ok: { mod: 0.03 }, bad: { mod: -0.1, fx: 'arrest_one' }, okText: 'Through the rail yards with the lights off, bumping over the ties, and out on the far side laughing.', badText: 'The rail yards had a roadblock too.' },
+    { key: 'go', label: 'Go through the roadblock', hint: 'They are looking for somebody else.', skill: 'presence', base: 0.55, ok: { mod: 0 }, bad: { heat: 8, fx: 'seen' }, okText: 'The patrolman shone his torch in your face, saw a man going home to his family, and waved you on.', badText: 'The patrolman shone his torch in your face, took your name, and wrote it down, just in case.' },
+  ] }),
+  B({ key: 'old_face', title: 'Somebody from the block', text: 'There is a woman here who used to live on your mother\'s landing. She is looking straight at you with her mouth open.', opts: [
+    { key: 'nod', label: 'Nod, and put a finger to your lips', hint: 'She has known you since you were a baby.', skill: 'presence', base: 0.7, ok: {}, bad: { fx: 'witness' }, okText: 'She nodded back, once, and crossed herself, and walked on. She will take it to her grave.', badText: 'She told her daughter, who told her husband, who was a court officer.' },
+    { key: 'pay', label: 'An envelope for her trouble', hint: '$200.', cost: 200, base: 0.85, ok: {}, bad: { heat: 4 }, okText: 'An envelope went under her door that night, with a holy card in it. She understood both.', badText: 'She sent it back, with the holy card.' },
+    { key: 'visit', label: 'Visit her afterwards', hint: 'A cake, and a reminder about her grandchildren.', skill: 'nerve', base: 0.85, ok: { fx: 'dread_civ' }, okText: 'You sat in her kitchen and ate her cake and asked about her grandchildren, all of them, by name.' },
+  ] }),
+  B({ key: 'drunk', title: 'One of the crew is drunk', text: '{crew1} turned up drunk. Not falling-down drunk: singing drunk, which is worse.', opts: [
+    { key: 'coffee', label: 'Coffee, and another night', hint: 'The work waits for him to sober up.', ok: { fx: 'delay' }, okText: 'Three pots of coffee, a cold shower, and a lecture. You did it the week after.' },
+    { key: 'without', label: 'Do it without him', hint: 'One man short. He will be humiliated.', ok: { mod: -0.06, fx: 'crew1_slight' }, okText: 'You locked him in the car and did it without him. He woke up ashamed, and resentful, which is the usual order.' },
+    { key: 'take', label: 'Bring him anyway', hint: 'Some men work better with a drink in them. Not many.', skill: 'nerve', base: 0.45, ok: { mod: 0 }, bad: { mod: -0.12, fx: 'seen' }, okText: 'He sobered up in about a second when it started, the way they do.', badText: 'He started singing again in the middle of it.' },
+  ] }),
+  B({ key: 'flat', title: 'A flat tyre', text: 'The car has a flat half a block from {place}, and nobody thought to bring a spare.', opts: [
+    { key: 'steal', label: 'Take another car', hint: 'There is a Buick on {street} with the window open.', skill: 'nerve', role: 'wheelman', base: 0.7, ok: { mod: 0, heat: 2 }, bad: { heat: 5, fx: 'seen' }, okText: 'The Buick started on the second try. Its owner will find it in a week, in another borough, with a full tank, which is more than it had.', badText: 'The Buick belonged to a detective, who was at the window.' },
+    { key: 'walk', label: 'Do it on foot', hint: 'Slower out. Riskier.', base: 0.6, ok: { mod: -0.03 }, bad: { mod: -0.1 }, okText: 'You walked out with it in a laundry bag, past two policemen who wished you good evening.', badText: 'It is a long way on foot when everybody is looking for you.' },
+    { key: 'wait', label: 'Fix it and come back', hint: 'Another night.', ok: { fx: 'delay' }, okText: 'You came back a week later with two spares.' },
+  ] }),
 ].map((b) => [b.key, b]));
+
+/** Complications that can come up on any job, whatever it is. */
+export const ANY_BEATS = ['nerves', 'kid_bike', 'downpour', 'priest_passing', 'wrong_door', 'dog', 'roadblock', 'old_face', 'drunk', 'flat'];
 
 /** What a load turns out to be. */
 export const GOODS = ['furs', 'Swiss watches', 'Scotch in bond', 'cigarettes', 'nylons', 'radios', 'men\'s suits', 'penicillin', 'television sets', 'perfume', 'coffee', 'silver flatware'];

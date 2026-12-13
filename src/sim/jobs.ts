@@ -2,7 +2,7 @@
 // who comes along, where it happens and how you go about it decide the odds, the take and the story afterwards.
 import { favoursOwedTo } from './favours';
 import { YEAR, yearOf } from './calendar';
-import { BEATS, GOODS, JOB, JOBS, PAPERS, ROLE_LABEL, WRONG_GOODS, type BeatOpt, type JobApproach, type JobDef, type Role } from './data/jobs';
+import { ANY_BEATS, BEATS, GOODS, JOB, JOBS, PAPERS, ROLE_LABEL, WRONG_GOODS, type BeatOpt, type JobApproach, type JobDef, type Role } from './data/jobs';
 import type { Job, Outfit, Person, SkillKey, Venue, World } from './types';
 import { age, chron, closeKin, ensureIndex, feel, has, isAlive, isInside, loyalty, nid, P, remember, siblings, skill, type Ctx } from './world';
 import { members } from './outfits';
@@ -487,7 +487,7 @@ export function jobsDaily(c: Ctx) {
     if (!isAlive(leader) || isInside(w, leader)) { job.done = true; job.result = 'called_off'; freeCrew(w, job); continue; }
     const def = JOB[job.def];
     if (job.player && !w.player.auto && !job.beat && rng.chance(0.72)) {
-      const beats = def.beats.filter((b) => beatFits(w, job, b));
+      const beats = (rng.chance(0.4) ? def.beats.concat(ANY_BEATS) : def.beats).filter((b) => beatFits(w, job, b));
       if (beats.length) { job.beat = rng.pick(beats); raiseBeat(c, job); continue; }
     }
     finishJob(c, job);
@@ -495,7 +495,8 @@ export function jobsDaily(c: Ctx) {
 }
 
 function beatFits(w: World, job: Job, b: string): boolean {
-  if (b === 'split') return job.crew.length > 0;
+  if (b === 'split' || b === 'nerves' || b === 'drunk') return job.crew.length > 0;
+  if (b === 'dog' || b === 'flat') return job.venue !== undefined || ['heist', 'theft'].includes(JOB[job.def]?.cat ?? '');
   if (b === 'getaway') return job.crew.length > 0;
   if (b === 'fighter_balks' || b === 'bodyguard') return job.target !== undefined;
   if (b === 'hard_case' || b === 'sob_story') return job.target !== undefined;

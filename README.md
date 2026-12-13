@@ -103,6 +103,7 @@ next one starts.
 `npm run playtest` has a robot player play three games for 25 years each, through every screen, action and letter.
 `npm run check:starts` builds every entry path in 1920, 1946 and 1970 and checks what each one promises.
 `npm run check:backroom` pulls every lever in the Back Room and checks the city survives it.
+`npm run check:stories` walks one city through the century and plays every scene of family, street, table, law, prison and the times on real people, answering every option, and checks that each one reads cleanly.
 
 ## Layout
 

@@ -189,6 +189,7 @@ import * as law from './law';
 import * as informants from './informants';
 import * as prison from './prison';
 import { performTelling, letStoryRest } from './memory';
+import * as variety from './variety';
 
 const months = (c: Ctx) => fmtMonth(c.w.day);
 const opt = (key: string, label: string, hint?: string, req?: string): DecisionOption => ({ key, label, hint, req });
@@ -276,7 +277,7 @@ const SPECS: Record<string, Spec> = {
 
   beaten: {
     title: (c, x) => `${per(c, x.by)!.first} ${per(c, x.by)!.last}'s men`,
-    text: (c, x) => `${months(c)}. You can breathe through one side of your nose. The doctor says the ribs will knit by spring. ${nm(per(c, x.by))} did not even come himself.`,
+    text: (c, x) => `${months(c)}. ${variety.beatenText(c.w, me(c), per(c, x.by)!)}`,
     options: (c, x) => {
       const by = per(c, x.by)!; const p = me(c); const boss = p.outfitId !== null ? per(c, c.w.outfits[p.outfitId]?.boss) : undefined;
       const o = [opt('answer', '"Answer it. In kind."', `Your own men, ${by.first}'s ribs. It will not end there.`)];
@@ -301,7 +302,7 @@ const SPECS: Record<string, Spec> = {
 
   insulted: {
     title: (c, x) => `${per(c, x.by)!.first} ${per(c, x.by)!.last}, in public`,
-    text: (c, x) => { const by = per(c, x.by)!; return `${months(c)}. ${Cap(String(x.place))}. ${Cap(numberWord(Number(x.n)))} people watched ${nm(by)} put ${his(by)} hand on your face. The room has gone quiet and is waiting to see what you are.`; },
+    text: (c, x) => { const by = per(c, x.by)!; return `${months(c)}. ${variety.insultText(c.w, by, String(x.place), Number(x.n))}`; },
     options: (c) => {
       const p = me(c);
       const o = [
@@ -432,7 +433,7 @@ const SPECS: Record<string, Spec> = {
 
   scheme_ready: {
     title: (c, x) => { const s = c.w.schemes.find((ss) => ss.id === Number(x.scheme)); return s ? schemes.describeScheme(c.w, s) : 'A plan'; },
-    text: (c, x) => { const s = c.w.schemes.find((ss) => ss.id === Number(x.scheme)); const t = s ? per(c, s.target) : undefined; return `${months(c)}. Everything is in place. ${t ? `You know where ${nm(t)} will be, and when.` : ''} ${s && s.accomplices.length ? `${s.accomplices.map((id) => c.w.people[id]?.first).filter(Boolean).join(' and ')} ${s.accomplices.length > 1 ? 'are' : 'is'} waiting for your word.` : 'Nobody else knows.'}`; },
+    text: (c, x) => { const s = c.w.schemes.find((ss) => ss.id === Number(x.scheme)); const t = s ? per(c, s.target) : undefined; return `${months(c)}. ${variety.readyLine(c.w, Number(x.scheme))} ${t ? `You know where ${nm(t)} will be, and when.` : ''} ${s && s.accomplices.length ? `${s.accomplices.map((id) => c.w.people[id]?.first).filter(Boolean).join(' and ')} ${s.accomplices.length > 1 ? 'are' : 'is'} waiting for your word.` : 'Nobody else knows.'}`; },
     options: () => [opt('go', '"Do it."', 'It happens. What follows, follows.'), opt('wait', '"Not yet."', 'Every month you wait is a month it can leak.'), opt('cancel', '"Call it off."', 'Those who were ready will wonder why.')],
     auto: () => 'go',
     resolve: (c, x, k) => {
@@ -446,7 +447,7 @@ const SPECS: Record<string, Spec> = {
 
   favour_called: {
     title: (c, x) => `${per(c, x.creditor)!.first} ${per(c, x.creditor)!.last} calls in a debt`,
-    text: (c, x) => { const f = c.w.favours.find((ff) => ff.id === Number(x.favour))!; const cr = per(c, x.creditor)!; const orig = per(c, f.creditor); return `${months(c)}. In ${yearOfDay(f.day)}, ${orig ? nm(orig) : 'his family'} ${f.what.replace(/\bhis\b/g, 'your family\'s')}. ${orig && orig.id !== cr.id ? `${nm(orig)} is dead. The debt is not.` : ''}\n\n${nm(cr)} is sitting in your kitchen. ${He(cr)} would like something in return.`; },
+    text: (c, x) => { const f = c.w.favours.find((ff) => ff.id === Number(x.favour))!; const cr = per(c, x.creditor)!; const orig = per(c, f.creditor); return `${months(c)}. In ${yearOfDay(f.day)}, ${orig ? nm(orig) : 'his family'} ${f.what.replace(/\bhis\b/g, 'your family\'s')}. ${orig && orig.id !== cr.id ? `${nm(orig)} is dead. The debt is not.` : ''}\n\n${variety.creditorLine(c.w, cr)}`; },
     options: (c, x) => { const f = c.w.favours.find((ff) => ff.id === Number(x.favour))!; const cost = f.size === 'small' ? 200 : f.size === 'large' ? 1200 : 3000; return [opt('honour', '"A debt is a debt."', `Costs about $${cost.toLocaleString()} in money or trouble.`), opt('refuse', '"Not this time."', 'A refused debt is a betrayal. It will be written down.'), opt('time', '"Ask for time."', 'He will give it to you. He will not like it.')]; },
     auto: () => 'honour',
     resolve: (c, x, k) => {
@@ -474,7 +475,7 @@ const SPECS: Record<string, Spec> = {
 
   peace_offered: {
     title: (c, x) => `${per(c, x.from)!.first} ${per(c, x.from)!.last} wants to talk`,
-    text: (c, x) => { const f = per(c, x.from)!; const m = hostility.definingMemory(c.w, me(c).id, f.id); return `${months(c)}. A priest brings the message: ${nm(f)} would like to put things right between you.${m ? `\n\nYou have not forgotten. ${memoryLine(c.w, me(c), m, true)}` : ''}`; },
+    text: (c, x) => { const f = per(c, x.from)!; const m = hostility.definingMemory(c.w, me(c).id, f.id); return `${months(c)}. ${variety.peaceText(c.w, f)}${m ? `\n\nYou have not forgotten. ${memoryLine(c.w, me(c), m, true)}` : ''}`; },
     options: () => [opt('accept', '"Tell him I\'ll come."', 'Grievances lighten. Not all of them.'), opt('refuse', '"Tell him I remember."', 'He will remember being refused.')],
     auto: () => 'accept',
     resolve: (c, x, k) => { const f = per(c, x.from)!; if (k === 'accept' && isAlive(f)) { acts.reconcile(c, me(c), f, 'in a priest\'s study'); return; } remember(c.w, f.id, me(c).id, { kind: 'slight', act: 'refused_favour', w: 10 }); return 'The priest took the message back.'; },
@@ -1085,8 +1086,8 @@ export function seasonalPlayerEvents(c: Ctx) {
     if (elder) {
       const g = elderGrievance(c, elder);
       if (g) {
-        const occasion = m === 3 ? `Easter, ${yearOfDay(w.day)}` : `Christmas, ${yearOfDay(w.day)}`;
-        const text = `${occasion}. The table is cleared and the children are told to sit still. ${nm(elder)} pours the last of the wine and starts, as ${he(elder)} always starts, with the year: ${yearOfDay(g.day)}.\n\n${memoryLine(w, elder, g, false)}\n\nThe youngest ones have heard it before. They listen anyway.`;
+        const occasion = `${variety.tellingOccasion(house.heritage, m === 3)}, ${yearOfDay(w.day)}`;
+        const text = `${occasion.charAt(0).toUpperCase()}${occasion.slice(1)}. ${variety.tellingOpening(w, elder, house.heritage, occasion, yearOfDay(g.day))}\n\n${memoryLine(w, elder, g, false)}\n\nThe youngest ones have heard it before. They listen anyway.`;
         raise(c, 'telling', { occasion, text, elder: elder.id });
       }
     }
