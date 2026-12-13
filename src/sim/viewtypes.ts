@@ -82,6 +82,10 @@ export interface Summary {
   fog: boolean;
   cheatsUsed: boolean;
   ironman: boolean;
+  era?: { key: string; name: string; line: string };
+  /** Away at the war: the dates, and where. */
+  away?: { since: string; until: string; where?: string };
+  path?: string; bookmark?: number;
 }
 
 // ---------------------------------------------------------------- layer 2
@@ -113,6 +117,15 @@ export interface MapView {
   playerOutfit?: number;
   year: number;
   venuesByHood: Record<number, VenueView[]>;
+  times?: TimesView;
+}
+
+/** The era the city is in, what it changed, and how each outfit has chosen to meet it. */
+export interface TimesView {
+  key: string; name: string; from: number; to: number; line: string; changes: string[];
+  stances: { outfit: number; name: string; label: string; short: string; mine: boolean; since: number }[];
+  /** The player's own outfit, era by era: what it chose, and, for eras that are over, whether it read the times right. */
+  past: { era: string; name: string; label: string; misread: boolean; year: number }[];
 }
 
 export interface FamilyView {

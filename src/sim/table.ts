@@ -1,5 +1,6 @@
 // The player's side of the Family: the Sunday table when they sit at the head of it, and the business they can
 // do at every rank, from asking for a corner to declaring a war.
+import { cmdLegit } from './legit';
 import { yearOf } from './calendar';
 import { RACKETS } from './data/rackets';
 import type { Outfit, Person, Venue, World } from './types';
@@ -37,6 +38,7 @@ export function playerTable(c: Ctx, month: number) {
 // ---------------------------------------------------------------- business actions
 
 import type { BizView } from './viewtypes';
+const capFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export type { BizView };
 
 /** What the player can do about the family's business, given their rank. */
@@ -114,6 +116,7 @@ function outfitToAsk(w: World, p: Person): Outfit | undefined {
 
 export function performBusiness(c: Ctx, key: string, target: number): string {
   const { w, rng } = c;
+  if (key.startsWith('lg_')) return cmdLegit(c, key, target);
   const p = me(w);
   if (!p || !isAlive(p)) return 'You are not in a position to.';
   if (p.outfitId === null) {
@@ -201,7 +204,7 @@ export function performBusiness(c: Ctx, key: string, target: number): string {
     case 'declare_war': {
       if (!other) break;
       declareWar(c, o, other, 'your word');
-      msg = `It is said. ${other.name} will know by tonight.`;
+      msg = `It is said. ${capFirst(other.name)} will know by tonight.`;
       break;
     }
     case 'ask_sitdown': {
@@ -253,6 +256,7 @@ export function performPersonBusiness(c: Ctx, key: string, t: Person): string {
     }
     case 'propose_made': {
       if (!boss) return '';
+      if ((t.noMakeUntil ?? 0) > w.day) return `${nm(t)} came in from outside. The old men will not hear of making ${t.sex === 'm' ? 'him' : 'her'} until ${yearOf(t.noMakeUntil!)}.`;
       if (pl.id === boss.id) { makeMan(c, o, t, pl); return `${nm(t)} took the oath in the back room. He burned the card and did not flinch.`; }
       const yes = aiRuling(w, o, boss, { kind: 'made', a: t.id }) || loyalty(w, boss.id, pl.id) > 30;
       const r = rulePetition(c, o, boss, { kind: 'made', a: t.id }, yes);

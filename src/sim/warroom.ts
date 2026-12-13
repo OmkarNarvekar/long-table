@@ -5,7 +5,7 @@
 import { fmtMonth, yearOf } from './calendar';
 import type { Crackdown, CrackStance, Outfit, Person, War, WarPosture, World } from './types';
 import type { BizView, PersonRef } from './viewtypes';
-import { has, isAlive, isInside, P, remember, skill, spendHours, type Ctx } from './world';
+import { has, isAlive, isAway, isInside, P, remember, skill, spendHours, type Ctx } from './world';
 import { ref, sources } from './view';
 import { members } from './outfits';
 import { first, He, his, him, nm } from './text';
@@ -66,7 +66,7 @@ const streetWord = (n: number) => (n >= 60 ? 'a shooting war' : n >= 30 ? 'hot' 
 
 function act(w: World, key: string, label: string, hint: string, hours: number, target: number, why?: string, arg?: number, hard?: boolean): WarAct {
   const pl = me(w);
-  const reason = why ?? (pl && isInside(w, pl) ? 'You are inside.' : (w.player.ap ?? 0) < hours ? 'Not enough hours left today.' : undefined);
+  const reason = why ?? (pl && isInside(w, pl) ? (isAway(w, pl) ? 'You are overseas.' : 'You are inside.') : (w.player.ap ?? 0) < hours ? 'Not enough hours left today.' : undefined);
   return { key, label, hint, hours, target, enabled: !reason, reason, arg, hard };
 }
 

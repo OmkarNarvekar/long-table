@@ -6,7 +6,7 @@ import { advanceDay } from './tick';
 import { boardView, cityView, dossier, houseView, search, summary, visibleChronicle } from './view';
 import { performAction } from './player';
 import { resolveDecision, sweepDelegated } from './events';
-import { CONSOLE_HELP, parseConsole, runCheat, type CheatCmd } from './cheats';
+import { CONSOLE_HELP, parseConsole, runCheat, type CheatCmd, type CheatResult } from './cheats';
 import type { Summary } from './viewtypes';
 import { familyView, ledgerView, mapView, venueDetail } from './view2';
 import { performBusiness } from './table';
@@ -17,8 +17,13 @@ import { cmdCutout, cmdDropJob, cmdOwnJob, cmdPlanJob, cmdSeat } from './playerc
 import { performPrisonAction } from './prison';
 import type { Job } from './types';
 import { cmdWar, warRoomView } from './warroom';
+import { beginLife } from './paths';
+import { otherSideView } from './legit';
+import { dayOf, fmtDate, yearOf } from './calendar';
 
 export const SPEEDS = [0, 1, 3, 8, 20, 60]; // days per second
+
+export interface HistoryStep { year: number; to: number; done: boolean }
 
 export type Query =
   | { q: 'dossier'; id: number }
@@ -38,10 +43,13 @@ export type Query =
   | { q: 'seats' }
   | { q: 'law' }
   | { q: 'yard' }
-  | { q: 'war' };
+  | { q: 'war' }
+  | { q: 'otherside' }
+  | { q: 'kept' };
 
 export type Command =
   | { c: 'new'; opts: NewGameOpts }
+  | { c: 'history' }
   | { c: 'load'; world: World }
   | { c: 'speed'; speed: number }
   | { c: 'pause'; paused: boolean }
@@ -61,6 +69,8 @@ export type Command =
   | { c: 'undo' }
   | { c: 'ironman' }
   | { c: 'snapshot' }
+  | { c: 'keep' }
+  | { c: 'rollback' }
   | { c: 'delegate'; set: Partial<Delegation> };
 
 export class SimHost {
@@ -70,10 +80,36 @@ export class SimHost {
   paused = true;
   private acc = 0;
   private snaps: string[] = [];
+  /** A moment the player chose to keep in the Back Room, to come back to after trying something wild. */
+  private kept?: { json: string; day: number };
 
   constructor() { wire(); }
 
-  newGame(opts: NewGameOpts) { this.w = newWorld(opts); this.c = ctxOf(this.w); this.paused = true; this.snaps = []; }
+  /** A later start waiting for the city to live through the years before it. */
+  private start?: { opts: NewGameOpts; target: number; year: number };
+
+  newGame(opts: NewGameOpts) {
+    this.w = newWorld(opts); this.c = ctxOf(this.w); this.paused = true; this.snaps = []; this.start = undefined;
+    const year = opts.startYear && opts.startYear > 1920 ? Math.round(opts.startYear) : 0;
+    if (year) { this.w.player.auto = true; this.start = { opts, target: dayOf(year), year }; return; }
+    beginLife(this.c, { path: opts.path ?? 'soldier', heritage: opts.heritage ?? 'italian', firstName: opts.firstName, houseName: opts.houseName });
+  }
+
+  /** A later start: the city lives through the years before it, about a year a call, every house (the one the game
+   *  was built with too) run by its own people. At the bookmark the player's life begins. */
+  history(): HistoryStep | undefined {
+    const { w, c, start } = this;
+    if (!w || !c || !start) return undefined;
+    const stop = Math.min(start.target, w.day + 365);
+    while (w.day < stop) advanceDay(c);
+    w.pending = [];
+    if (w.day < start.target) return { year: yearOf(w.day), to: start.year, done: false };
+    w.player.auto = false;
+    const o = start.opts;
+    beginLife(c, { path: o.path ?? 'soldier', heritage: o.heritage ?? 'italian', firstName: o.firstName, houseName: o.houseName }, start.year);
+    this.start = undefined;
+    return { year: start.year, to: start.year, done: true };
+  }
   load(world: World) { this.w = world; delete (this.w as Partial<World>).idx; this.c = ctxOf(this.w); migrate(this.c); this.paused = true; this.snaps = []; }
 
   /** Advance by wall-clock time. Pauses itself when a decision is waiting. */
@@ -123,13 +159,16 @@ export class SimHost {
       case 'law': return lawView(w);
       case 'yard': return yardView(w);
       case 'war': return warRoomView(w);
+      case 'otherside': return otherSideView(w);
+      case 'kept': return this.kept ? { day: this.kept.day, label: fmtDate(this.kept.day) } : null;
     }
   }
 
   command(cmd: Command): unknown {
     switch (cmd.c) {
-      case 'new': this.newGame(cmd.opts); return true;
-      case 'load': this.load(cmd.world); return true;
+      case 'new': this.newGame(cmd.opts); this.kept = undefined; return true;
+      case 'history': return this.history();
+      case 'load': this.load(cmd.world); this.kept = undefined; return true;
       case 'speed': this.speed = Math.max(1, Math.min(5, cmd.speed)); this.paused = false; return true;
       case 'pause': this.paused = cmd.paused; return true;
       case 'step': this.step(cmd.days); return true;
@@ -147,7 +186,12 @@ export class SimHost {
       case 'biz': return performBusiness(this.c, cmd.key, cmd.target);
       case 'war': return cmdWar(this.c, cmd.key, cmd.target, cmd.arg);
       case 'cheat': this.snapshot(); return runCheat(this.c, cmd.cmd);
+      case 'keep': return this.keep();
+      case 'rollback': return this.rollback();
       case 'console': {
+        const verb = cmd.line.trim().toLowerCase();
+        if (verb === 'keep') return this.keep();
+        if (verb === 'rollback' || verb === 'go back') return this.rollback();
         const parsed = parseConsole(this.w, cmd.line);
         if ('error' in parsed) return { ok: false, msg: cmd.line.trim() === 'help' ? CONSOLE_HELP.join('\n') : parsed.error };
         this.snapshot();
@@ -160,15 +204,34 @@ export class SimHost {
         sweepDelegated(this.c);
         return true;
       }
-      case 'ironman': this.w.player.ironman = true; this.snaps = []; return true;
+      case 'ironman': this.w.player.ironman = true; this.snaps = []; this.kept = undefined; return true;
       case 'undo': {
         const s = this.snaps.pop();
         if (!s) return { ok: false, msg: 'Nothing to undo.' };
+        const rest = this.snaps;
         this.load(JSON.parse(s));
-        return { ok: true, msg: 'Rolled back.' };
+        this.snaps = rest;
+        return { ok: true, msg: rest.length ? `Undone. ${rest.length} more ${rest.length === 1 ? 'change' : 'changes'} can be undone.` : 'Undone.' };
       }
     }
     return undefined;
+  }
+
+  private keep(): CheatResult {
+    if (!this.w) return { ok: false, msg: 'There is no game to keep.' };
+    if (this.w.player.ironman) return { ok: false, msg: 'Ironman: the Back Room is closed.' };
+    this.kept = { json: JSON.stringify(this.w), day: this.w.day };
+    return { ok: true, msg: `Kept: ${fmtDate(this.w.day)}. Try something wild; you can come back to this moment.` };
+  }
+
+  private rollback(): CheatResult {
+    if (!this.w || !this.kept) return { ok: false, msg: 'There is no moment kept to go back to.' };
+    if (this.w.player.ironman) return { ok: false, msg: 'Ironman: the Back Room is closed.' };
+    const before = JSON.stringify(this.w);
+    const snaps = this.snaps;
+    this.load(JSON.parse(this.kept.json));
+    this.snaps = [...snaps, before].slice(-8);
+    return { ok: true, msg: `Back to ${fmtDate(this.kept.day)}, as if none of it happened. Undo brings it all back.` };
   }
 
   private snapshot() {

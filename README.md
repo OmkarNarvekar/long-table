@@ -49,6 +49,42 @@ As the family grows you can hand parts of it to your people from the Family scre
 wars, factions, the Commission and the day-to-day news. They decide the way the AI would decide for someone of your
 temperament, and the chronicle records who answered in your name.
 
+### Starting
+
+A game can start in 1920 (the Dry Years), 1946 (the Boom) or 1970 (the Bad Years); a later start plays the history up
+to it first, so the city you walk into has its feuds and its dead already. There are ten ways into the life: the
+soldier's son, off the street, born into it, married in, the godson, recognised, the professional, off the boat, raised
+inside and the defector. Each builds a different house with different ties and a different first letter, and each has
+something in your favour and something against you. Every heritage the city has in that year is playable.
+
+### The century
+
+The hundred years run through eight eras: the Dry Years, Hard Times, the War, the Boom, Exposure, the Bad Years, the
+Reckoning and the Long Shadow. Each era changes the rules (what pays, what the law cares about, who arrives in the
+city), brings its own set pieces (the navy's deal on the waterfront, the draft, the island casinos, the summit in the
+country, the hearings, the big federal law, the gambling town down the coast, new outfits with new trades), and asks
+every outfit how it will meet the times. The AI families choose a
+stance too, and some of them read the times wrong. The masthead and the Times page on the City screen say where you
+are.
+
+The other side of the family is the legitimate branch: you can pay for a son or a niece to become a lawyer, a priest's
+pupil, a reporter, a union man or a politician, keep a child out of the life, or marry one into a family that holds a
+seat. Careers take years and some of them land in seats, and a seat held by family by marriage leans your way.
+
+The Director paces the story. It holds back the quieter letters when too much is happening at once and spaces the
+crises, and when a season goes by with nothing on the desk, the small letters of a life come through. A child who
+inherits the house can let the family keep it until they are sixteen.
+
+### The Back Room
+
+The Back Room (`R`) is the cheats and sandbox menu, available at any point in a game that is not ironman: change
+anyone's skills, traits, age, feelings and memories; make a nemesis or end one; marry, kill or become anyone; show the
+rats, turn a man or make your people unflippable; add dirty or clean money and favours owed; take a neighbourhood or win
+its heart; own a seat, put anyone in one, or fix the next elections; clear the heat, drop the cases, acquit or pardon;
+start a war, a crackdown or a peace; jump forward to any era; and ask the city how it is thinking. It has a console
+(`help` lists the verbs), presets (the Living Legend, the Patriarch, the Untouchable, Owns the City, Feared, Beloved)
+and undo.
+
 ## How it is built
 
 The game is built in layers, and each layer has to pass automated checks across twenty simulated centuries before the
@@ -60,11 +96,13 @@ next one starts.
 | 2. The Family and the street | neighbourhoods and venues, rackets, money and laundering, crews, the Sunday table, factions, operations, wars, the Commission, autopilot | done |
 | 3. Power and the law | seats of power, elections, heat, investigations, informants, trials, prison, jobs, deniables, approaches, life letters | done |
 | 3b. War and the state | wars as campaigns over neighbourhoods, postures, men in hiding and the hunt; crackdowns with a named lead, a task force, will and scalps, fought in the street and the shadows; the War Room | done |
-| 4. The century | eight eras, every entry path, the legitimate branch, the Director | planned |
-| 5. The finish | events, portraits, the engraved map, sound, the Chronicle as a book | planned |
+| 4. The century | eight eras with set pieces and stances, start in 1920, 1946 or 1970, ten entry paths, the legitimate branch, the Director, women running crews from the seventies, the Back Room in full | done |
+| 5. The finish | events, portraits, the engraved map, sound, the Chronicle as a book, the epilogue | planned |
 
 `npm run check:centuries` runs the checks: 20 seeds, 100 years each, in parallel.
 `npm run playtest` has a robot player play three games for 25 years each, through every screen, action and letter.
+`npm run check:starts` builds every entry path in 1920, 1946 and 1970 and checks what each one promises.
+`npm run check:backroom` pulls every lever in the Back Room and checks the city survives it.
 
 ## Layout
 

@@ -317,7 +317,7 @@ export function Vignette({ k, className }: { k: ArtKey | string | undefined; cla
 export const LETTER_ART: Record<string, ArtKey> = {
   kin_killed: 'church', survived_attempt: 'car', beaten: 'alley', insulted: 'table', betrayed_spouse: 'door', affair_found: 'door', skim_found: 'envelope',
   plot_found: 'telephone', warned_of_plot: 'telephone', plot_betrayed: 'telephone', asked_to_join: 'alley', scheme_ready: 'car', favour_called: 'envelope',
-  favour_asked: 'envelope', peace_offered: 'table', new_boss: 'table', promoted: 'table', made: 'church', passed_over: 'table', succession: 'church',
+  favour_asked: 'envelope', peace_offered: 'table', new_boss: 'table', promoted: 'table', made: 'church', passed_over: 'table', succession: 'church', came_of_age: 'church',
   house_ended: 'church', telling: 'table', upbringing: 'font', marriage_offer: 'church', notice: 'paper', petition: 'table', racket_given: 'street',
   faction_invite: 'alley', faction_demand: 'alley', war: 'car', sitdown: 'table', commission_vote: 'table', op_result: 'paper', election: 'paper',
   case_known: 'court', indicted: 'court', trial_lawyer: 'court', trial_witness: 'court', verdict: 'court', verdict_news: 'court', law_trouble: 'court', witness: 'court',
@@ -327,6 +327,12 @@ export const LETTER_ART: Record<string, ArtKey> = {
   // wars and crackdowns
   crackdown: 'court', cd_inside: 'envelope', cd_witness: 'court', cd_lead: 'street', cd_feed: 'paper', cd_strings: 'envelope', cd_raid: 'telephone',
   cd_squeeze: 'street', cd_end: 'paper', war_ambush: 'car', war_chance: 'table', war_defector: 'alley', war_feeler: 'church', war_restless: 'door',
+  // the century
+  era_turn: 'paper', navy_deal: 'piers', draft_notice: 'paper', home_from_war: 'piers', summit_invite: 'car', subpoena: 'court',
+  island_offer: 'cards', island_rumours: 'cards', northmoor_offer: 'fire', northmoor_sale: 'paper',
+  // the ways in
+  pl_soldier: 'envelope', pl_street: 'street', pl_born: 'table', pl_married: 'church', pl_godson: 'piers', pl_recognised: 'bar',
+  pl_professional: 'court', pl_boat: 'crane', pl_inside: 'bars', pl_defector: 'table',
 };
 export const MOMENT_ART: Record<string, ArtKey> = { brawl: 'bar', dancer: 'stage', dealer: 'cards', cells: 'bars' };
 export const JOB_ART: Record<string, ArtKey> = { heist: 'vault', theft: 'truck', hustle: 'cards', fix: 'ring', muscle: 'alley', paper: 'paper', smuggling: 'crane', politics: 'court', family: 'car' };

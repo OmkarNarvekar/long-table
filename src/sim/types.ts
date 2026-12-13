@@ -4,7 +4,7 @@ export type SkillKey = 'nerve' | 'cunning' | 'acumen' | 'presence' | 'discretion
 export type Skills = Record<SkillKey, number>;
 export const SKILLS: SkillKey[] = ['nerve', 'cunning', 'acumen', 'presence', 'discretion'];
 
-export type Heritage = 'italian' | 'irish' | 'jewish' | 'black' | 'puertorican' | 'chinese' | 'russian' | 'anglo';
+export type Heritage = 'italian' | 'irish' | 'jewish' | 'black' | 'puertorican' | 'chinese' | 'russian' | 'anglo' | 'colombian' | 'dominican' | 'albanian';
 export type Sex = 'm' | 'f';
 export type Rank = 'boss' | 'underboss' | 'consigliere' | 'capo' | 'soldier' | 'associate' | 'none';
 export type Tier = 'full' | 'light';
@@ -111,6 +111,7 @@ export interface Person {
   heat?: number;            // how much attention they draw, 0 to 100
   inside?: Inmate;          // serving time, or held for trial
   career?: Career;          // a sponsored path into a seat of power
+  legit?: boolean;          // kept out of the life: never asked in, never handed a crime role
   fugitive?: number;        // day they went over the wall
   // the work
   cutout?: Cutout;          // a deniable: works for someone off the books
@@ -118,7 +119,14 @@ export interface Person {
   scores?: number;          // jobs pulled in a lifetime
   // wars and crackdowns
   hiding?: number;          // day until which he sleeps at a safe house and is hard to find
+  // the century
+  away?: Away;              // in uniform, overseas: out of reach until he comes home (or does not)
+  noMakeUntil?: number;     // an outsider who cannot be made before this day
+  island?: number;          // a personal piece of a casino on the island
 }
+
+/** A man the draft took. */
+export interface Away { since: number; until: number; why: string; where?: string; dies?: number }
 
 /** A deniable: a civilian pulled into the work by what their family owes, or by fear. Off the books, and expendable. */
 export interface Cutout {
@@ -197,7 +205,7 @@ export interface House {
   head?: number;
   telling: boolean;         // does this house keep the old grievances alive
   civilian: boolean;        // a family outside the life (cops, merchants, politicians)
-  law?: boolean;            // founded for a task force man: only kept in full detail while the crackdown needs him
+  law?: boolean;            // founded for an official (task force man, seat holder, agent): kept in full detail only while the job needs him
   extinctDay?: number;
   motto?: string;
 }
@@ -470,7 +478,7 @@ export interface Metrics {
   investigations: number; indictments: number; convictions: number; acquittals: number; casesDropped: number; enterpriseCases: number;
   bossesConvicted: number; flips: number; ratsKilled: number; wrongRats: number; undercover: number; undercoverBurned: number;
   witnessesKilled: number; prisonKillings: number; riots: number; paroles: number; releases: number; recruitedInside: number;
-  escapes: number; pardons: number; sponsored: number; careersLanded: number; scandals: number; arrests: number;
+  escapes: number; pardons: number; sponsored: number; careersLanded: number; scandals: number; arrests: number; playerSponsored?: number; keptOut?: number; politicalMatches?: number; womenInLife?: number; womenLeaders?: number;
   // the work
   jobs: number; jobsClean: number; jobsFailed: number; jobsBusted: number; aiScores: number; cutouts: number; cutoutJobs: number;
   cutoutsCaught: number; cutoutsFlipped: number; cutoutsSilenced: number; cutoutsBroughtIn: number; cutoutsAway: number; proxyTraced: number;
@@ -480,10 +488,40 @@ export interface Metrics {
   lawShootouts: number; cutDown: number; copsKilled: number; officialsKilled: number; bottlenecks: number; insideMen: number;
   insideBurned: number; rivalsFed: number; stringsPulled: number; skirmishes: number; frontsWon: number; hidden: number; found: number;
   warLetters: number; warJobs: number;
+  // the century
+  eraTurns: number; stances: number; misreads: number; drafted: number; warDead: number; veterans: number; islandStakes: number;
+  islandLost: number; summitTaken: number; hearings: number; famousRats: number; burned: number; newOutfits: number; deeds: number;
+  directorHeld: number; directorReleased: number; quietMonths: number;
+}
+
+export type EraKey = 'dry' | 'hard' | 'war' | 'boom' | 'exposure' | 'bad' | 'reckoning' | 'shadow';
+
+/** The era the city is in, and how every outfit means to meet it. */
+export interface EraState {
+  key: EraKey;
+  since: number;
+  stance: Record<number, string>;        // outfit id -> stance key for this era
+  history: { era: EraKey; outfit: number; name: string; stance: string; day: number; misread?: boolean; by?: 'player' | 'advice' }[];
+  done: string[];                        // set pieces that have happened
+  island?: Record<number, number>;       // outfit id -> stake in the island casinos
+  navy?: number;                         // the outfit that made the Navy's deal
+  away?: number[];                       // the men in uniform
+  summit?: number[];                     // the men who went to Alder Falls
+  deeds?: { owner: number; day: number; price: number; hood: number; sold?: number }[];
+  fedsElsewhere?: number;                // the day the federal government found other enemies
+}
+
+/** The Director: the storyteller that spaces out the letters, so that quiet stretches exist. It never changes an outcome. */
+export interface DirectorState {
+  held: { kind: string; ctx: Record<string, number | string>; day: number; urgency: number }[];
+  shown: number[];                       // days on which a letter reached the desk, most recent last
+  quietSince: number;                    // the day the desk was last cleared
+  longestQuiet: number;                  // in days, for the record
+  lastCrisis?: number; lastFlavour?: number; forPlayer?: number;
 }
 
 export interface World {
-  version: 1 | 2 | 3 | 4 | 5;
+  version: 1 | 2 | 3 | 4 | 5 | 6;
   seed: number;
   rng: RngState;
   day: number;
@@ -498,7 +536,7 @@ export interface World {
   deeds: Deed[];
   schemes: Scheme[];
   chronicle: ChronicleEntry[];
-  player: { houseId: number; charId: number; fog: boolean; started: number; tellingKept: boolean; cheatsUsed: boolean; hideCheats: boolean; auto?: boolean; ironman?: boolean; ap?: number; freeUsed?: Record<number, 1>; delegate?: Delegation; insideSaved?: Delegation; set?: Record<number, number>; cool?: Record<string, number> };
+  player: { houseId: number; charId: number; fog: boolean; started: number; tellingKept: boolean; cheatsUsed: boolean; hideCheats: boolean; auto?: boolean; regencyUntil?: number; path?: string; bookmark?: number; fromOutfit?: number; ironman?: boolean; ap?: number; freeUsed?: Record<number, 1>; delegate?: Delegation; insideSaved?: Delegation; set?: Record<number, number>; cool?: Record<string, number> };
   pending: Decision[];
   metrics: Metrics;
   // layer 2
@@ -524,6 +562,9 @@ export interface World {
   deniables?: number[];
   // wars and crackdowns
   crackdowns?: Crackdown[];
+  // the century
+  eras?: EraState;
+  director?: DirectorState;
   /** indexes rebuilt on load; not serialised */
   idx?: WorldIndex;
 }
@@ -568,6 +609,7 @@ export interface Election {
   id: number; day: number; seat: number; office: string;
   candidates: { id: number; backers: number[]; share: number; reformer?: boolean }[];
   winner: number; reform: boolean;
+  fixed?: number;   // the Back Room has already counted the votes for this candidate
 }
 
 export type Agency = 'police' | 'da' | 'tax' | 'narcotics' | 'federal';
@@ -582,6 +624,7 @@ export interface Defendant {
   plea?: boolean;
   cooperating?: boolean;
   alibi?: number;           // the neighbour who swore he was somewhere else
+  fixed?: 'guilty' | 'acquitted';  // the Back Room has already decided
 }
 
 /** A case: the law as an opponent with its own people and plans. */

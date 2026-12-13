@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import type { HouseView, TreeNode } from '../../sim/viewtypes';
+import type { OtherSideView, OtherSideMember } from '../../sim/legit';
 import { Loading, money, PersonLink, Portrait, T, useNav } from '../components';
 import { useQuery } from '../hooks';
 import { sim } from '../client';
@@ -55,6 +57,8 @@ export function HouseScreen({ id }: { id?: number }) {
         })}
       </div>
 
+      {mine && <OtherSide />}
+
       <div className="columns">
         <div>
           <div className="tab-label"><span>WHAT THE HOUSE REMEMBERS</span><span><T k="wound">grievances</T></span></div>
@@ -82,6 +86,59 @@ export function HouseScreen({ id }: { id?: number }) {
           {h.owes.map((f) => <div key={f.id} className="ledger-row"><span className="yr">{f.year}</span><span>{f.creditor ? <PersonLink p={f.creditor} /> : `The ${f.creditorHouse}s`}: {f.what}</span><span className={`sz ${f.size}`}>{f.size}</span></div>)}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** The other side of the family: the house outside the life, the careers it pays for, and the seats it comes to sit in. */
+function OtherSide() {
+  const v = useQuery<OtherSideView>({ q: 'otherside' });
+  if (!v) return null;
+  const any = v.members.length > 0 || v.seats.length > 0;
+  return (
+    <section aria-label="The other side of the family">
+      <div className="tab-label"><span>THE OTHER SIDE OF THE FAMILY</span><span>{money(v.purse.wealth)} yours{v.purse.clean !== undefined ? ` · ${money(v.purse.clean)} clean in ${v.purse.outfit}` : ''}</span></div>
+      <p className="small ink2" style={{ marginTop: 0 }}>The ones kept out of the life. A lawyer in the family becomes a judge in twenty years; a daughter married well sits at a councilman's table every Sunday. None of it is crime, and all of it is power.</p>
+      {!any && <p className="muted">Nobody of the house is old enough yet.</p>}
+      {v.seats.length > 0 && (
+        <div style={{ marginBottom: 10 }}>
+          {v.seats.map((s, i) => <div key={i} className="ledger-row"><span className="yr">seat</span><span><PersonLink p={s.holder} />, {s.title}</span><span className="sz">{s.how}</span></div>)}
+        </div>
+      )}
+      {v.members.map((m) => <OtherRow key={m.ref.id} m={m} />)}
+    </section>
+  );
+}
+
+function OtherRow({ m }: { m: OtherSideMember }) {
+  const nav = useNav();
+  const open = m.actions.filter((a) => a.enabled);
+  const [key, setKey] = useState<string>('');
+  const [msg, setMsg] = useState<string>();
+  // what is chosen, or else the first thing that can be done, or else the first thing that cannot, with its reason
+  const chosen = m.actions.find((a) => a.key === key) ?? open[0] ?? m.actions[0];
+  const run = async () => {
+    if (!chosen) return;
+    const r = await sim.command<string>({ c: 'biz', key: chosen.key, target: chosen.target });
+    setMsg(r); setKey('');
+    nav.refresh();
+  };
+  const status = m.seat ? `Holds a seat: ${m.seat}.`
+    : m.career ? `${m.career.where.charAt(0).toUpperCase() + m.career.where.slice(1)}, since ${m.career.since}${m.career.next ? `; ${m.career.next}` : ''}.`
+    : m.inLife ? 'In the life.' : m.legit ? 'Kept out of the life.' : m.age < 16 ? 'Too young to choose, yet.' : `A ${m.role}.`;
+  return (
+    <div className="other-row">
+      <div className="who"><PersonLink p={m.ref} />, {m.age}<div className="small ink2">{status}{m.married ? ` Married to ${m.married}.` : ''}</div></div>
+      {m.actions.length > 0 && (
+        <div className="do">
+          <select value={chosen?.key ?? ''} onChange={(e) => setKey(e.target.value)} aria-label={`What to do for ${m.ref.first}`}>
+            {m.actions.map((a) => <option key={a.key} value={a.key} disabled={!a.enabled} title={a.enabled ? a.hint : a.reason}>{a.label}{a.enabled ? '' : ' (not now)'}</option>)}
+          </select>
+          <button className="btn" onClick={run} disabled={!chosen?.enabled}>Do it</button>
+          {chosen && <div className="small muted">{chosen.enabled ? chosen.hint : chosen.reason}</div>}
+        </div>
+      )}
+      {msg && <div className="notice" style={{ gridColumn: '1 / -1' }}>{msg}</div>}
     </div>
   );
 }

@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { HERITAGE_LABEL } from '../../sim/data/names';
+import type { Heritage } from '../../sim/types';
 import type { ActionView, Dossier, FeelingView, MemoryView } from '../../sim/viewtypes';
 import type { FeelingKey } from '../../sim/types';
 import { Hover, Loading, Meter, money, PersonLink, Portrait, T, TraitChip, useNav } from '../components';
@@ -32,7 +34,7 @@ export function DossierScreen({ id }: { id?: number }) {
     <div className="file">
       <div className="side">
         <Portrait p={p} size={220} />
-        <div className="type">FILE NO. {String(p.id).padStart(5, '0')} · {p.heritage.toUpperCase()}</div>
+        <div className="type">FILE NO. {String(p.id).padStart(5, '0')} · {(HERITAGE_LABEL[p.heritage as Heritage] ?? p.heritage).toUpperCase()}</div>
         <dl className="facts">
           <dt>Age</dt><dd>{p.alive ? p.age : `died ${p.died}`}</dd>
           <dt>House</dt><dd><button className="plink" onClick={() => nav.go('house', p.houseId)}>{p.house}</button></dd>

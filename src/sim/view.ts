@@ -1,4 +1,6 @@
 // What the player can see. Information is the scarce resource; this is where the fog lives.
+import { ERA } from './data/eras';
+import { eraKey } from './era';
 import { fmtDate, fmtLong, fmtMonth, MONTHS, dateOf, yearOf } from './calendar';
 import { TRAITS } from './data/traits';
 import { ROLES } from './data/places';
@@ -367,6 +369,9 @@ export function summary(w: World, speed: number, paused: boolean): Summary {
     version,
     gameOver: !p || !isAlive(p),
     fog: w.player.fog, cheatsUsed: w.player.cheatsUsed, ironman: !!w.player.ironman,
+    era: (() => { const e = ERA[eraKey(w)]; return { key: e.key, name: e.name, line: e.line }; })(),
+    away: p && isAlive(p) && p.away && p.away.until > w.day ? { since: fmtMonth(p.away.since), until: fmtMonth(p.away.until), where: p.away.where } : undefined,
+    path: w.player.path, bookmark: w.player.bookmark,
   };
 }
 

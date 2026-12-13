@@ -129,7 +129,7 @@ export function App() {
         <div className="app">
           <header className="masthead">
             <div className="title">The Long Table<small>the {s?.houseName} house</small></div>
-            <div className="date">{s?.dateLong}</div>
+            <div className="date" title={s?.era?.line}>{s?.dateLong}{s?.era && <small>{s.era.name}</small>}</div>
             {s?.player && <div className="stat"><span><b>{s.player.first} {s.player.last}</b>, {s.player.age} · {money(s.player.wealth)}</span></div>}
             {s?.player && <div className="stat" title="Hours left today for dealing with people and planning work. Six every morning."><span className="evenings">{Array.from({ length: s.player.apMax }, (_, i) => <i key={i} className={i < s.player!.ap ? 'on' : ''} />)}</span><span>{s.player.ap}h today</span></div>}
             <Speed s={s} />
@@ -147,6 +147,7 @@ export function App() {
             </div>
           </nav>
           <main className="page" ref={mainRef}>
+            {s?.away && <div className="away-banner" role="status"><b>OVERSEAS.</b> You have been in uniform since {s.away.since}{s.away.where ? `, ${s.away.where}` : ''}. Your people answer your letters and keep your chair warm; there are no hours in the day for anything here until you come home, around {s.away.until}.</div>}
             {screen === 'house' && <HouseScreen id={houseId} />}
             {screen === 'dossier' && <DossierScreen id={person} />}
             {screen === 'board' && <BoardScreen />}

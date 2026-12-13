@@ -226,7 +226,12 @@ export function comingOfAge(c: Ctx, p: Person) {
     if (p.upbringing === 'street') { p.skills.nerve += 2; p.skills.presence += 1; }
     if (p.upbringing === 'seminary') { p.skills.discretion += 2; if (!p.traits.includes('devout') && !p.traits.includes('godless')) p.traits.push('devout'); }
     if (p.upbringing === 'college') { p.skills.acumen += 3; if (!p.traits.includes('collegeman')) p.traits.push('collegeman'); }
-    if (p.sex === 'm' && crimeHouse && p.upbringing !== 'college' && p.upbringing !== 'seminary' && rng.chance(0.8)) {
+    if (!p.legit && p.sex === 'm' && crimeHouse && p.houseId !== w.player.houseId && !p.upbringing && father!.rank !== 'associate' && p.skills.cunning + p.skills.acumen >= 15) {
+      const o = w.outfits[father!.outfitId!];
+      if (o && !o.dissolved && o.clean >= 5000 && rng.chance(0.25)) p.legit = true;
+    }
+    if (p.legit) p.role = p.upbringing === 'seminary' ? 'priest' : rng.pick(p.sex === 'f' ? ['teacher', 'clerk', 'student', 'teacher'] : ['student', 'clerk', 'teacher', 'student']);
+    else if (p.sex === 'm' && crimeHouse && p.upbringing !== 'college' && p.upbringing !== 'seminary' && rng.chance(0.8)) {
       p.outfitId = father!.outfitId; p.rank = 'associate'; p.role = rng.pick(['runner', 'enforcer', 'runner']); p.standing = 5;
       bumpGen(w);
     } else if (p.upbringing === 'college') p.role = rng.pick(['lawyer', 'clerk', 'teacher', 'student']);
@@ -361,6 +366,11 @@ export function wedding(c: Ctx, groom: Person, bride: Person) {
 
 // ---------------------------------------------------------------- the wider city
 
+/** Where the newest arrivals settle first. */
+const NEW_HOMES: Partial<Record<Heritage, string[]>> = {
+  colombian: ['Corona Flats', 'Linden Crossing', 'Steinway Corners'], dominican: ['Fort Ashe', 'Hammer Point', 'Mott Haven'], albanian: ['Belmont Arthur', 'Kestrel Ridge', 'Ferry Landing'],
+};
+
 /** Keep the light tier near its target size through arrivals: the boats never stop. */
 export function immigration(c: Ctx, target: number) {
   const { w, rng } = c;
@@ -368,11 +378,15 @@ export function immigration(c: Ctx, target: number) {
   const light = idx.alive.size - idx.full.size;
   if (light >= target) return;
   const yr = yearOf(w.day);
-  const heritages: Heritage[] = yr < 1940 ? ['italian', 'irish', 'jewish', 'italian', 'black'] : yr < 1965 ? ['black', 'puertorican', 'italian', 'irish'] : yr < 1990 ? ['puertorican', 'black', 'chinese', 'russian'] : ['chinese', 'russian', 'puertorican', 'black'];
+  const heritages: Heritage[] = yr < 1940 ? ['italian', 'irish', 'jewish', 'italian', 'black'] : yr < 1965 ? ['black', 'puertorican', 'italian', 'irish'] : yr < 1980 ? ['puertorican', 'black', 'chinese', 'russian'] : yr < 1990 ? ['puertorican', 'black', 'chinese', 'russian', 'colombian', 'dominican'] : ['chinese', 'russian', 'puertorican', 'black', 'dominican', 'albanian'];
   const n = Math.min(60, Math.ceil((target - light) / 6));
   for (let i = 0; i < n; i++) {
     const her = rng.pick(heritages);
-    const hoods = w.hoods.filter((h) => h.heritage.includes(her));
+    let hoods = w.hoods.filter((h) => h.heritage.includes(her));
+    if (!hoods.length && NEW_HOMES[her]) {
+      for (const n of NEW_HOMES[her]!) { const h = w.hoods.find((x) => x.name === n); if (h && !h.heritage.includes(her)) h.heritage.push(her); }
+      hoods = w.hoods.filter((h) => h.heritage.includes(her));
+    }
     const hood = (hoods.length ? rng.pick(hoods) : rng.pick(w.hoods)).id;
     const house: House = { id: nid(w), name: rng.pick(LAST[her]), heritage: her, founded: w.day, seat: hood, telling: true, civilian: true };
     w.houses[house.id] = house;

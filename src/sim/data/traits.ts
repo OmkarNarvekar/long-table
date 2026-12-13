@@ -45,7 +45,7 @@ export const TRAITS: Record<string, TraitDef> = {
   addict: { key: 'addict', label: 'Addict', group: 'vice', desc: 'Needs it, and will do things to get it.', skills: { discretion: -2, nerve: -1 }, lean: { betray: 1.6 } },
   spendthrift: { key: 'spendthrift', label: 'Spendthrift', group: 'vice', desc: 'Money does not stay in his pocket long.', lean: { greed: 1.3, kindness: 1.2 } },
 
-  veteran: { key: 'veteran', label: 'Veteran', group: 'background', desc: 'Came back from France with a steady hand.', skills: { nerve: 2 } },
+  veteran: { key: 'veteran', label: 'Veteran', group: 'background', desc: 'Came back from the war with a steady hand, and something he does not talk about.', skills: { nerve: 2 } },
   orphan: { key: 'orphan', label: 'Orphan', group: 'background', desc: 'Raised by no one in particular.', skills: { nerve: 1, cunning: 1 } },
   offtheboat: { key: 'offtheboat', label: 'Off the Boat', group: 'background', desc: 'New to the city, still dreams in the old language.', skills: { presence: -1 } },
   collegeman: { key: 'collegeman', label: 'College Man', group: 'background', desc: 'Read law, or pretended to.', skills: { acumen: 2, cunning: 1 } },

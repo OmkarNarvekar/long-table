@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
-import type { CityView, MapHood, MapView, OutfitRow, VenueView } from '../../sim/viewtypes';
+import type { CityView, MapHood, MapView, OutfitRow, TimesView, VenueView } from '../../sim/viewtypes';
 import { Hover, Loading, PersonLink, T, useNav } from '../components';
 import { useQuery } from '../hooks';
 import { boroughPaths, hoodCells, mainlandPath } from '../map';
 import { BizButtons } from './Family';
+import { HERITAGE_LABEL } from '../../sim/data/names';
+import type { Heritage } from '../../sim/types';
 
 const BOROUGH_LABELS: { name: string; x: number; y: number; rot?: number }[] = [
   { name: 'Northmoor', x: 800, y: 17 }, { name: 'Ashgrove', x: 994, y: 305, rot: 90 }, { name: 'Kingsferry', x: 735, y: 698 },
@@ -91,6 +93,8 @@ export function CityScreen() {
         </div>
       </div>
 
+      {m.times && <Times t={m.times} />}
+
       {m.wars.length > 0 && (
         <>
           <div className="tab-label"><span>WARS IN THE CITY</span></div>
@@ -119,6 +123,30 @@ export function CityScreen() {
 }
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** The era, what it changed, and how every outfit in the city has chosen to meet it. */
+function Times({ t }: { t: TimesView }) {
+  return (
+    <section className="times" aria-label="The times">
+      <div className="tab-label"><span>THE TIMES</span><span>{t.name}, {t.from} to {t.to}</span></div>
+      <p className="times-line">{t.line}</p>
+      <ul className="times-changes">{t.changes.map((c, i) => <li key={i}>{c}</li>)}</ul>
+      <div className="small muted" style={{ margin: '12px 0 2px' }}>How each outfit means to meet them</div>
+      {t.stances.map((x) => (
+        <div key={x.outfit} className={`ledger-row${x.mine ? ' mine' : ''}`}>
+          <span className="yr">{x.since}</span>
+          <span>{x.mine ? <b>{cap(x.name)}</b> : cap(x.name)}</span>
+          <span className="ink2 times-stance">{x.short}</span>
+        </div>
+      ))}
+      {t.past.length > 1 && (
+        <p className="small ink2" style={{ marginTop: 10 }}>
+          Your family, era by era: {t.past.map((p, i) => <span key={p.era}>{i ? '; ' : ''}{p.name}, <i>{p.label}</i>{p.misread ? <span className="blood"> (misread)</span> : ''}</span>)}.
+        </p>
+      )}
+    </section>
+  );
+}
 
 function HoodTip({ h, byId }: { h: MapHood; byId: Map<number, OutfitRow> }) {
   return (
@@ -155,7 +183,7 @@ function HoodPanel({ h, venues, byId, onClose }: { h: MapHood; venues: VenueView
         <h2>{h.name}</h2>
         <button className="btn" onClick={onClose} aria-label="Back to the legend">×</button>
       </div>
-      <div className="small muted">{h.borough} · {WEALTH[h.wealth]} · {h.heritage.join(', ')}{h.docks ? ' · the docks' : ''}{h.night ? ' · nightlife' : ''}</div>
+      <div className="small muted">{h.borough} · {WEALTH[h.wealth]} · {h.heritage.map((x) => HERITAGE_LABEL[x as Heritage] ?? x).join(', ')}{h.docks ? ' · the docks' : ''}{h.night ? ' · nightlife' : ''}</div>
       <div className="facts" style={{ marginTop: 10 }}>
         <dt>Heat</dt><dd><span className={h.heat > 55 ? 'blood' : ''}>{h.heat > 55 ? 'raids coming' : h.heat > 30 ? 'watched' : h.heat > 10 ? 'noticed' : 'quiet'}</span></dd>
         {h.sentiment && <><dt>The street</dt><dd>{h.sentiment.respect > 15 ? 'respects you' : h.sentiment.respect < -15 ? 'resents you' : 'neither loves nor hates you'}{h.sentiment.fear > 25 ? ', and fears you' : ''}</dd></>}

@@ -1,5 +1,6 @@
 // Seats of power: offices held by named people. A small house that owns the right seats can outweigh a big one
 // that owns streets. Holds are read off the person in the seat: an envelope, a secret, a debt, a feeling.
+import { eraMod, stanceMod } from './era';
 import { dateOf, dayOf, YEAR, yearOf } from './calendar';
 import { COURTS, holderHeritage, integrityOdds, PAPERS, PARISHES, SEAT_DEFS, UNIONS } from './data/seats';
 import type { Election, Heritage, Hold, Institution, Outfit, Person, Seat, SeatKind, World } from './types';
@@ -99,6 +100,7 @@ function newHolder(c: Ctx, s: Seat, opts: { honest?: boolean } = {}): Person {
   const hood = s.hoods.length ? rng.pick(s.hoods) : rng.pick(w.hoods.filter((h) => h.wealth >= 3).map((h) => h.id).concat([rng.int(0, w.hoods.length - 1)]));
   const female = s.kind !== 'priest' && s.kind !== 'bishop' && year >= 1972 && rng.chance(year >= 1990 ? 0.28 : 0.15) && !(s.inst === 'police' && year < 1985);
   const house = newHouseFor(c, her, hood);
+  house.law = true;   // founded for the seat: kept in detail while they hold it
   const a = rng.int(def.age[0], def.age[1]);
   const p = makePerson(c, { sex: female ? 'f' : 'm', age: a, heritage: her, houseId: house.id, last: house.name, hood, tier: 'full', role: def.role });
   house.head = p.id;
@@ -197,7 +199,7 @@ export function fillSeat(c: Ctx, s: Seat, how: string, quiet = false, forced?: P
     const mayor = seatsOf(w).find((x) => x.kind === 'mayor');
     const owner = mayor && ownerOf(w, mayor);
     const boss = owner ? P(w, w.outfits[owner]?.boss) : undefined;
-    if (boss && isAlive(boss) && rng.chance(s.kind === 'commissioner' ? 0.6 : 0.25)) grantFavour(c, boss, p, 'large', `put in a word at City Hall for the ${s.title.toLowerCase()}`);
+    if (boss && isAlive(boss) && rng.chance(s.kind === 'commissioner' ? 0.6 : 0.25)) grantFavour(c, boss, p, 'large', `put in a word at City Hall for the ${officeName(s.title)}`);
   }
   if (!quiet) {
     const pl = w.people[w.player.charId];
@@ -205,7 +207,7 @@ export function fillSeat(c: Ctx, s: Seat, how: string, quiet = false, forced?: P
     const kinOfPlayer = p.houseId === w.player.houseId;
     if (s.weight >= 5 || mine || kinOfPlayer || how !== 'appointed') chron(w, {
       kind: 'seat', head: s.weight >= 7 ? `${nm(p)} is the new ${SEAT_DEFS[s.kind].label.toLowerCase()}` : undefined,
-      text: `${cap(how === 'elected' ? `${nm(p)} was sworn in as ${s.title.toLowerCase()}` : how === 'reform' ? `The reformers put ${nm(p)} in as ${s.title.toLowerCase()}` : `${nm(p)} was named ${s.title.toLowerCase()}`)}.${kinOfPlayer ? ` ${first(p)} is family. It took years, and nobody at the table said a word about how.` : has(p, 'honest') && s.weight >= 5 ? ` People who know ${p.sex === 'm' ? 'him' : 'her'} say ${p.sex === 'm' ? 'he' : 'she'} cannot be bought.` : ''}`,
+      text: `${cap(how === 'elected' ? `${nm(p)} was sworn in as ${officeName(s.title)}` : how === 'reform' ? `The reformers put ${nm(p)} in as ${officeName(s.title)}` : `${nm(p)} was named ${officeName(s.title)}`)}.${kinOfPlayer ? ` ${first(p)} is family. It took years, and nobody at the table said a word about how.` : has(p, 'honest') && s.weight >= 5 ? ` People who know ${p.sex === 'm' ? 'him' : 'her'} say ${p.sex === 'm' ? 'he' : 'she'} cannot be bought.` : ''}`,
       people: [p.id], houses: [p.houseId], weight: s.weight >= 7 ? 3 : 2, public: true,
     });
   }
@@ -268,7 +270,23 @@ function computeHold(w: World, s: Seat, oid: number): Hold {
     if (r && r.f.affection + r.f.respect + r.f.trust >= 70 && !has(p, 'honest')) return 'friendly';
   }
   if (!w.houses[p.houseId]?.civilian && houseMembers(w, p.houseId).some((x) => x.outfitId === oid)) return 'friendly';
+  // family by marriage: a child, a parent, a brother or a sister of the holder married into a house of the outfit
+  if (marriedInto(w, p, ours)) return 'friendly';
   return 'neutral';
+}
+
+function marriedInto(w: World, p: Person, ours: (id: number) => boolean): boolean {
+  const near: number[] = [...p.children];
+  for (const par of [P(w, p.father), P(w, p.mother)]) if (par) near.push(...par.children.filter((x) => x !== p.id));
+  for (const id of near) {
+    const k = w.people[id];
+    if (!k || !isAlive(k) || k.spouse === undefined) continue;
+    const sp = w.people[k.spouse];
+    if (!sp || !isAlive(sp)) continue;
+    // the in-law's own blood: the house they were born to, or the house they married into
+    for (const hid of new Set([sp.birthHouse, sp.houseId, k.houseId])) if (hid !== p.houseId && houseMembers(w, hid).some((x) => ours(x.id))) return true;
+  }
+  return false;
 }
 
 export const HOLD_FACTOR: Record<Hold, number> = { owned: 1, compromised: 0.8, indebted: 0.45, friendly: 0.3, neutral: 0, crusader: -0.8 };
@@ -335,7 +353,7 @@ function appointerCover(w: World, s: Seat): Map<number, number> {
 
 // ---------------------------------------------------------------- the monthly round
 
-const payFor = (w: World, s: Seat) => Math.round(SEAT_DEFS[s.kind].pay * (s.kind === 'judge' || s.kind === 'editor' ? s.weight / 5 : 1) * (1 + (yearOf(w.day) - 1920) * 0.012));
+const payFor = (w: World, s: Seat) => Math.round(SEAT_DEFS[s.kind].pay * (s.kind === 'judge' || s.kind === 'editor' ? s.weight / 5 : 1) * (1 + (yearOf(w.day) - 1920) * 0.012) * eraMod(w, undefined, 'seatCost'));
 export { payFor };
 
 export function seatsMonthly(c: Ctx) {
@@ -363,7 +381,7 @@ export function seatsMonthly(c: Ctx) {
       }
       if (o.cash >= amt) o.cash -= amt; else { o.clean -= amt - o.cash; o.cash = 0; }
       h.wealth += amt;
-      if (o.id === w.people[w.player.charId]?.outfitId) ledgerLine(w, `envelope: ${s.title.toLowerCase()}`, -amt);
+      if (o.id === w.people[w.player.charId]?.outfitId) ledgerLine(w, `envelope: ${officeName(s.title)}`, -amt);
       // envelopes come out, sooner or later
       const reform = (w.law?.reformUntil ?? 0) > w.day;
       const hunters = seatsOf(w).filter((x) => (x.kind === 'da' || x.kind === 'editor' || x.kind === 'usattorney') && x.crusade && x.holder !== undefined).length;
@@ -400,7 +418,7 @@ export function startCrusade(c: Ctx, s: Seat, o: Outfit, why: string, line?: str
   const mine = pl?.outfitId === o.id;
   if (s.weight >= 4 || mine) chron(w, {
     kind: 'crusade', head: s.weight >= 6 ? `${nm(h)} goes after ${o.name}` : undefined,
-    text: `${nm(h)}, ${s.title.toLowerCase()}, has made ${o.name} ${h.sex === 'm' ? 'his' : 'her'} business. ${line ? line + ' ' : ''}${mine ? 'Nobody at your table thinks an envelope will fix it.' : ''}`.trim(),
+    text: `${nm(h)}, ${officeName(s.title)}, has made ${o.name} ${h.sex === 'm' ? 'his' : 'her'} business. ${line ? line + ' ' : ''}${mine ? 'Nobody at your table thinks an envelope will fix it.' : ''}`.trim(),
     people: [h.id, ...(o.boss !== undefined ? [o.boss] : [])], houses: [h.houseId], weight: s.weight >= 6 ? 4 : 3, public: true,
   });
 }
@@ -419,7 +437,7 @@ function scandal(c: Ctx, s: Seat, o: Outfit) {
   const resigns = rng.chance(has(h, 'crooked') ? 0.55 : 0.75);
   chron(w, {
     kind: 'scandal', head: rng.pick([`${s.title} named in payoff story`, `Envelopes at the ${SEAT_DEFS[s.kind].label.toLowerCase()}'s office`, `${cap(paper)} prints the ledger`]),
-    text: `${cap(paper)} printed photographs of ${nm(h)} leaving ${rng.pick(['a social club', 'a restaurant on Mulberry', 'a car with no plates', 'a steam bath'])} with an envelope. ${resigns ? `${first(h)} resigned before the week was out.` : `${first(h)} called it a smear and kept the job.`} ${o.name} was named in the second paragraph.`,
+    text: `${cap(paper)} printed photographs of ${nm(h)} leaving ${rng.pick(['a social club', 'a restaurant on Mulberry', 'a car with no plates', 'a steam bath'])} with an envelope. ${resigns ? `${first(h)} resigned before the week was out.` : `${first(h)} called it a smear and kept the job.`} ${cap(o.name)} was named in the second paragraph.`,
     people: [h.id, ...(o.boss !== undefined ? [o.boss] : [])], houses: [h.houseId], weight: 4, public: true,
   });
   if (resigns) { vacate(c, s, 'resigned'); fillSeat(c, s, 'appointed'); }
@@ -436,7 +454,7 @@ function patronage(c: Ctx) {
       if (!o) continue;
       const jobs = s.kind === 'mayor' ? 260 : s.kind === 'council' ? 90 : 50;
       o.clean += jobs;
-      if (o.id === w.people[w.player.charId]?.outfitId) ledgerLine(w, `no-show jobs through ${s.title.toLowerCase()}`, jobs, true);
+      if (o.id === w.people[w.player.charId]?.outfitId) ledgerLine(w, `no-show jobs through ${officeName(s.title)}`, jobs, true);
     }
     if (s.kind === 'priest' || s.kind === 'bishop') {
       for (const o of liveOutfits(w)) {
@@ -495,7 +513,7 @@ export function approachSeat(c: Ctx, o: Outfit, by: Person, s: Seat, method: App
   const ok = rng.chance(Math.max(0.03, Math.min(0.93, chance)));
   if (ok) {
     if (poach) { delete s.payroll[other!]; const ot = w.outfits[other!]; if (ot) (ot.grudges ??= {})[o.id] = (ot.grudges[o.id] ?? 0) + 15; }
-    s.payroll[o.id] = method === 'envelope' ? payFor(w, s) : method === 'threat' ? Math.round(payFor(w, s) * 0.3) : Math.round(payFor(w, s) * 0.5);
+    s.payroll[o.id] = Math.round((method === 'envelope' ? payFor(w, s) : method === 'threat' ? payFor(w, s) * 0.3 : payFor(w, s) * 0.5) * stanceMod(w, o.id, 'seatCost'));
     touchHolds();
     w.metrics.payrolls++;
     if (method === 'threat') remember(w, h.id, by.id, { kind: 'dread', act: 'threatened', w: 30 });
@@ -550,7 +568,7 @@ export function seatsQuarterly(c: Ctx) {
     const by = men.filter((m) => m.rank === 'consigliere' || m.rank === 'underboss').sort((a, b) => skill(b, 'presence') - skill(a, 'presence'))[0] ?? boss;
     const hold = holdOf(w, best.s, o.id);
     const r = approachSeat(c, o, by, best.s, hold === 'compromised' ? 'secret' : hold === 'indebted' ? 'favour' : 'envelope');
-    if (isPlayers) chron(w, { kind: 'delegated', text: `${nm(by)} went to see ${nm(holderOf(w, best.s))}, ${best.s.title.toLowerCase()}, in your name. ${r.text}`, people: [by.id, best.s.holder!], houses: [w.player.houseId], weight: 1, public: false });
+    if (isPlayers) chron(w, { kind: 'delegated', text: `${nm(by)} went to see ${nm(holderOf(w, best.s))}, ${officeName(best.s.title)}, in your name. ${r.text}`, people: [by.id, best.s.holder!], houses: [w.player.houseId], weight: 1, public: false });
   }
 }
 
@@ -583,6 +601,13 @@ const CAREER_ROLE: Record<string, string[]> = {
   press: ['reporter', 'reporter', 'reporter', 'editor'],
 };
 const CAREER_YEARS: Record<string, number[]> = { police: [0, 1, 5, 11], law: [0, 3, 9, 16], politics: [0, 1, 5, 10], union: [0, 1, 4, 9], press: [0, 1, 5, 11] };
+export const CAREER_STEPS = CAREER_YEARS;
+/** A seat's title as it reads in a sentence: "was named mayor of New Harrow", "the chief of detectives". */
+const TITLE_WORDS = new Set(['Police', 'Commissioner', 'Captain', 'Inspector', 'Chief', 'Detectives', 'District', 'Attorney', 'Judge', 'Justice', 'Magistrate', 'Clerk', 'Grand', 'Jury', 'Mayor', 'President', 'City', 'Council', 'Ward', 'Editor', 'Columnist', 'Bishop', 'Pastor', 'Warden', 'Guard', 'Chairman', 'Parole', 'Board', 'Governor', 'Special', 'Agent', 'Charge', 'Supervisor']);
+export function officeName(title: string): string { return title.split(' ').map((x) => (TITLE_WORDS.has(x) ? x.toLowerCase() : x)).join(' '); }
+
+/** The year each road opens to a woman: politics and the papers from the start, the bar after the war, the force and the locals in the seventies. */
+export const WOMEN_FROM: Record<'police' | 'law' | 'politics' | 'union' | 'press', number> = { politics: 1920, press: 1920, law: 1946, police: 1970, union: 1970 };
 export const CAREER_LABEL: Record<string, string> = { police: 'the police academy', law: 'law school', politics: 'the ward club', union: 'a union card', press: 'a job at the paper' };
 
 /** Put a young relative on the long road into a seat. */
@@ -614,16 +639,19 @@ export function careersYearly(c: Ctx) {
   // outfits invest in the long play
   const pl = w.people[w.player.charId];
   for (const o of liveOutfits(w)) {
-    if (o.clean < 6000 || !rng.chance(0.25)) continue;
+    if (o.clean < 5000 || !rng.chance(0.4)) continue;
     if (pl && o.id === pl.outfitId && o.boss === pl.id && !delegated(w, 'seats')) continue;
     const kin = members(w, o).filter((m) => m.rank !== 'associate' && m.rank !== 'none').flatMap((m) => houseMembers(w, m.houseId))
-      .filter((k) => k.rank === 'none' && k.outfitId === null && !k.career && age(w, k) >= 18 && age(w, k) <= 27 && (k.sex === 'm' || yearOf(w.day) >= 1970) && (k.skills.cunning + k.skills.acumen >= 13) && k.id !== w.player.charId);
+      .filter((k) => k.rank === 'none' && k.outfitId === null && !k.career && age(w, k) >= 18 && age(w, k) <= 30 && (k.skills.cunning + k.skills.acumen >= 13) && k.id !== w.player.charId && !seatOfPerson(w, k.id) && k.role !== 'priest' && k.spouse === undefined);
     if (!kin.length) continue;
     const k = rng.pick(kin);
-    const path = weighted(rng, [['police', 3.5], ['law', 3], ['politics', 2], ['union', 1], ['press', 0.5]] as ['police' | 'law' | 'politics' | 'union' | 'press', number][]);
+    const y = yearOf(w.day);
+    const roads = ([['police', 3.5], ['law', 3], ['politics', 2], ['union', 1], ['press', 0.5]] as ['police' | 'law' | 'politics' | 'union' | 'press', number][]).filter(([r]) => k.sex === 'm' || y >= WOMEN_FROM[r]);
+    if (!roads.length) continue;
+    const path = weighted(rng, roads);
     sponsor(c, k, path, o.id);
     o.clean -= 1500;
-    if (o.id === pl?.outfitId) chron(w, { kind: 'career', text: `${o.name} paid for ${nm(k)} to go to ${CAREER_LABEL[path]}. It is the kind of money that comes back in twenty years.`, people: [k.id], houses: [k.houseId], weight: 1, public: false });
+    if (o.id === pl?.outfitId) chron(w, { kind: 'career', text: `${cap(o.name)} paid for ${nm(k)} to go to ${CAREER_LABEL[path]}. It is the kind of money that comes back in twenty years.`, people: [k.id], houses: [k.houseId], weight: 1, public: false });
   }
 }
 
@@ -732,7 +760,9 @@ export function resolveElections(c: Ctx) {
     const scores = e.candidates.map((cd) => cd.share + rng.gauss() * 0.04);
     const total = scores.reduce((n, x) => n + Math.max(0.01, x), 0);
     e.candidates.forEach((cd, i) => { cd.share = Math.max(0.01, scores[i]) / total; });
-    const win = e.candidates.slice().sort((a, b) => b.share - a.share)[0];
+    const fixed = e.fixed !== undefined ? e.candidates.find((cd) => cd.id === e.fixed && isAlive(w.people[cd.id])) : undefined;
+    if (fixed) { for (const cd of e.candidates) cd.share = cd === fixed ? 0.58 : 0.42 / Math.max(1, e.candidates.length - 1); }
+    const win = fixed ?? e.candidates.slice().sort((a, b) => b.share - a.share)[0];
     e.winner = win.id;
     w.metrics.elections++;
     const winner = w.people[win.id];

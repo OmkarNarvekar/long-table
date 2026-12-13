@@ -1,4 +1,5 @@
 // Decisions put in front of the player. Two to four options; none obviously right; costs visible, outcomes not.
+import { directorHolds, directorShown } from './director';
 import { fmtMonth, YEAR } from './calendar';
 import type { Decision, DecisionOption, Delegation, Person, World } from './types';
 import { age, chron, closeKin, getRel, has, houseMembers, isAlive, kinLabel, nid, P, recompute, rel, remember, skill, type Ctx } from './world';
@@ -98,7 +99,7 @@ function delegateChoice(c: Ctx, kind: string, x: Ctxt, spec: Spec): string | und
 
 /** Raise a decision for the player. In automatic (headless) play, or for a part of the business the player
  *  has delegated, it resolves at once and the chronicle records who answered. */
-export function raise(c: Ctx, kind: string, ctx: Ctxt) {
+export function raise(c: Ctx, kind: string, ctx: Ctxt, force = false) {
   const { w } = c;
   const spec = SPECS[kind];
   if (!spec) return;
@@ -108,6 +109,15 @@ export function raise(c: Ctx, kind: string, ctx: Ctxt) {
     const opts = spec.options(c, ctx);
     const key = spec.auto ? spec.auto(c, ctx) : opts[0]?.key;
     if (key) spec.resolve(c, ctx, key);
+    return;
+  }
+  // away at the war: the family answers everything, and the letters wait in a shoebox for the soldier to come home
+  if (isAlive(pl) && pl.away && pl.away.until > w.day && kind !== 'home_from_war') {
+    const opts = spec.options(c, ctx);
+    const key = spec.auto ? spec.auto(c, ctx) : opts.find((o) => !o.off)?.key;
+    const title = spec.title(c, ctx);
+    const out = key ? spec.resolve(c, ctx, key) : undefined;
+    chron(w, { kind: 'delegated', text: `${title.replace(/[.!?]$/, '')}. You were overseas; your people dealt with it.${out ? ' ' + out : ''}`, people: [pl.id], houses: [w.player.houseId], weight: 1, public: false });
     return;
   }
   const dom = DOMAIN[kind];
@@ -127,8 +137,11 @@ export function raise(c: Ctx, kind: string, ctx: Ctxt) {
   }
   // don't stack the same question twice
   if (w.pending.some((d) => d.kind === kind && JSON.stringify(d.ctx) === JSON.stringify(ctx))) return;
+  // the Director keeps what can wait for a quieter morning; it is never dropped, and never changed
+  if (!force && directorHolds(c, kind, ctx)) return;
   const d: Decision = { id: nid(w), day: w.day, kind, title: spec.title(c, ctx), text: spec.text(c, ctx), options: spec.options(c, ctx), ctx };
   w.pending.push(d);
+  directorShown(w, kind);
 }
 
 /** When the player hands something over, whatever was waiting on their desk for it goes with it. */
@@ -498,7 +511,26 @@ const SPECS: Record<string, Spec> = {
   succession: {
     title: (c, x) => `${per(c, x.dead)!.first} ${per(c, x.dead)!.last} is gone`,
     text: (c, x) => { const d = per(c, x.dead)!, h = per(c, x.heir)!; const kin = kinLabel(c.w, h, d); return `${fmtMonth(d.died ?? c.w.day)}. ${nm(d)} is dead${d.cause === 'murder' ? ', killed' : ''} at ${age(c.w, d)}. The house goes on.\n\nYou are ${nm(h)}${kin ? `, ${his(d)} ${kinLabel(c.w, d, h) ?? 'heir'}` : ''}. You are ${age(c.w, h)}. Everything ${d.first} owed, everything ${he(d)} was owed, every grudge ${he(d)} carried, is yours now.`; },
-    options: (c, x) => [opt('ok', `"Go on as ${per(c, x.heir)!.first}."`)],
+    options: (c, x) => {
+      const h = per(c, x.heir)!;
+      const o = [opt('ok', `"Go on as ${h.first}."`)];
+      // a child at the head of the house: the family can keep it, the way it would have, until the child is grown
+      if (age(c.w, h) < 16) o.push(opt('regency', `"Let the family keep the house until ${h.first} is sixteen."`, `The years pass with your people deciding as you would have. You take it up again when ${h.first} is grown.`));
+      return o;
+    },
+    resolve: (c, x, k) => {
+      if (k !== 'regency') return undefined;
+      const h = per(c, x.heir)!;
+      c.w.player.auto = true;
+      c.w.player.regencyUntil = h.born + Math.round(16 * YEAR);
+      return `The uncles and the old men kept the books and the envelopes and the feuds. ${h.first} went to school.`;
+    },
+  },
+
+  came_of_age: {
+    title: (c) => `${me(c).first} comes of age`,
+    text: (c) => { const p = me(c); return `${months(c)}. ${nm(p)} is ${age(c.w, p)}. The family kept the house the way you would have kept it: the envelopes went out, the old debts were remembered, and nobody on the street forgot whose house it was.\n\nNow it is ${his(p)} to run.`; },
+    options: () => [opt('ok', '"Take it up."')],
     resolve: () => undefined,
   },
 
@@ -672,7 +704,7 @@ const SPECS: Record<string, Spec> = {
       const s = seats.seatsOf(c.w).find((y) => y.id === e.seat);
       const p = me(c);
       const lines = e.candidates.map((cd) => { const q = c.w.people[cd.id]; const hold = s && s.holder === cd.id && p.outfitId !== null ? seats.holdOf(c.w, s, p.outfitId) : undefined; return `${nm(q)}${s?.holder === cd.id ? ', the incumbent' : ''}${cd.reformer ? ', running as a reformer' : ''}${hold && hold !== 'neutral' ? ` (${seats.HOLD_LABEL[hold].toLowerCase()} to you)` : ''}`; });
-      return `${months(c)}. The race for ${e.office.toLowerCase()} is between ${lines.join(' and ')}. Sound trucks cost money. So do ward captains, poll watchers and the men who make sure the right people remember to vote.`;
+      return `${months(c)}. The race for ${seats.officeName(e.office)} is between ${lines.join(' and ')}. Sound trucks cost money. So do ward captains, poll watchers and the men who make sure the right people remember to vote.`;
     },
     options: (c, x) => {
       const e = (c.w.elections ?? []).find((y) => y.id === Number(x.election));

@@ -27,6 +27,11 @@ export function migrate(c: Ctx) {
     w.crackdowns ??= [];
     w.version = 5;
   }
+  if (w.version < 6) {
+    w.metrics = { ...newMetrics(), ...w.metrics };
+    seedStances(c);
+    w.version = 6;
+  }
 }
 
 function migrateTwo(c: Ctx) {
@@ -49,3 +54,4 @@ function migrateTwo(c: Ctx) {
 import { seedSeats } from './seats';
 import { ensureLaw } from './law';
 import { ensurePrisons } from './prison';
+import { seedStances } from './eras';

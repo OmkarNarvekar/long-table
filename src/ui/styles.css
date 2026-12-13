@@ -270,6 +270,25 @@ aside.paper h3 { font-size: 15px; color: var(--ink-3); font-weight: 500; letter-
 .field input, .field select { border: 0; border-bottom: 1px solid var(--rule-2); background: transparent; padding: 6px 2px; font-size: 19px; min-height: 40px; }
 .field input:focus { outline: none; border-bottom-color: var(--blood); }
 .frontis .epigraph { font-style: italic; color: var(--ink-2); max-width: 520px; margin: 30px auto 0; font-size: 16.5px; }
+.frontis.wide { width: min(1000px, 100%); }
+.frontis form.newgame { width: 100%; gap: 8px; margin-top: 18px; }
+.newgame .tab-label { margin: 16px 0 4px; align-items: baseline; }
+.newgame .tab-label .plink { font-size: 13px; }
+.newgame .years { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.newgame .paths { display: grid; grid-template-columns: repeat(auto-fill, minmax(214px, 1fr)); gap: 8px; }
+.newgame .act .h { font-size: 13px; }
+.newgame .pathnote { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 6px; font-size: 15px; color: var(--ink-2); }
+.newgame .pathnote .k { display: block; font-family: var(--cond); font-size: 13px; letter-spacing: .04em; color: var(--ink-3); text-transform: uppercase; }
+.newgame .pathnote .minus .k { color: var(--blood); }
+.newgame .who { display: grid; grid-template-columns: 1.1fr 1fr 1fr .7fr; gap: 16px; }
+.newgame .go { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 14px; }
+.newgame .history { margin-top: 8px; }
+.newgame .history .bar { height: 3px; background: var(--rule); margin-top: 6px; }
+.newgame .history .bar > div { height: 100%; background: var(--ink); transition: width .3s ease; }
+@media (max-width: 760px) {
+  .newgame .years, .newgame .pathnote { grid-template-columns: 1fr; }
+  .newgame .who { grid-template-columns: 1fr 1fr; }
+}
 
 /* ---------------------------------------------------------------- back room */
 .backroom { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 26px; }
@@ -563,3 +582,20 @@ pattern .dotf { fill: var(--ink-2); }
   .front-row, .crack-lead, .war-head { grid-template-columns: minmax(0, 1fr); }
   .letter .vignette { height: 84px; }
 }
+
+/* the times: the era and how the city meets it */
+.times-line { font-style: italic; font-size: 17px; color: var(--ink-2); margin: 4px 0 6px; }
+.times-changes { margin: 0; padding-left: 18px; color: var(--ink-2); font-size: 15px; }
+.times-changes li { margin: 2px 0; }
+.times .ledger-row.mine { box-shadow: inset 3px 0 0 var(--ink); padding-left: 8px; }
+.times-stance { text-align: right; font-size: 14.5px; }
+.masthead .date small { display: block; font-family: var(--cond); font-style: normal; font-size: 12.5px; letter-spacing: .06em; color: var(--ink-3); text-transform: uppercase; }
+.away-banner { border: 1px solid var(--rule-2); border-left: 3px solid var(--ink); background: var(--card); padding: 10px 14px; margin: 0 0 18px; font-size: 15.5px; }
+.away-banner b { font-family: var(--cond); letter-spacing: .03em; }
+
+/* the other side of the family */
+.other-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--rule); align-items: start; }
+.other-row .do { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 8px; align-items: center; }
+.other-row .do select { border: 1px solid var(--rule-2); background: var(--card); padding: 6px 8px; min-height: 36px; font-size: 15px; }
+.other-row .do .small { grid-column: 1 / -1; }
+@media (max-width: 760px) { .other-row { grid-template-columns: 1fr; } }

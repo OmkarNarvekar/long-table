@@ -7,6 +7,7 @@ import type { HoodState, Outfit, Person, RacketKind, Venue, VenueKind, World } f
 import { age, chron, ensureIndex, has, isAlive, nid, P, skill, type Ctx } from './world';
 import { nm } from './text';
 import { members } from './outfits';
+import { eraMod, eraRacket, stillsAlive } from './era';
 
 export const TIER_MULT = [0, 1, 1.8, 2.6];
 export type ControlLevel = 'none' | 'presence' | 'foothold' | 'control' | 'dominion';
@@ -191,22 +192,22 @@ export function streetMonthly(c: Ctx) {
     const sent0 = w.hoodState[v.hood].sent[o.id];
     const slip = (!mg0 || !isAlive(mg0) ? 0.012 : 0) + ((overstretched.get(o.id) ?? 0) > 1.2 ? 0.015 : 0) + (sent0 && sent0.respect < -30 && sent0.fear < 30 ? 0.01 : 0);
     if (slip > 0 && v.kind !== 'track' && rng.chance(slip)) { releaseVenue(w, v); w.metrics.venueChanges++; continue; }
-    if (v.racket && !racketLive(v.racket, year)) pivot(c, v, o);
+    if (v.racket && !racketLive(v.racket, year) && !(v.racket === 'bootlegging' && stillsAlive(w, o.id))) pivot(c, v, o);
     if (!v.racket) { if (rng.chance(0.08)) v.racket = racketFor(w, v, o, rng); continue; }
     const d = RACKETS[v.racket];
     const h = w.hoods[v.hood];
     const mgr = P(w, v.manager);
-    const working = mgr && isAlive(mgr) && !(mgr.prisonUntil && mgr.prisonUntil > w.day);
+    const working = mgr && isAlive(mgr) && !(mgr.prisonUntil && mgr.prisonUntil > w.day) && !(mgr.away && mgr.away.until > w.day);
     const skillF = working ? 0.75 + skill(mgr!, 'acumen') / 40 : 0.55;
     const heatF = 1 - Math.min(0.55, v.heat / 200 + w.hoodState[v.hood].heat / 400);
     const warF = o.mattresses !== undefined && o.mattresses > w.day ? 0.6 : 1;
     const spike = d.spiky ? (rng.chance(0.35) ? rng.next() * 2.8 : 0.1) : 0.85 + rng.next() * 0.3;
     const s = w.hoodState[v.hood].sent[o.id];
     const streetF = s ? 1 + Math.max(-0.2, Math.min(0.2, (s.respect + s.fear * 0.5) / 400)) : 1;
-    const gross = Math.round(d.income * TIER_MULT[v.tier] * (0.7 + h.wealth * 0.15) * skillF * heatF * warF * spike * streetF * racketBoost(w, o.id, v.racket, v.hood));
+    const gross = Math.round(d.income * TIER_MULT[v.tier] * (0.7 + h.wealth * 0.15) * skillF * heatF * warF * spike * streetF * racketBoost(w, o.id, v.racket, v.hood) * eraRacket(w, o.id, v.racket));
     v.earned = gross;
     const quiet = o.goal?.kind === 'quiet' ? 0.6 : 1;
-    v.heat = Math.min(100, v.heat + d.heat * v.tier * quiet);
+    v.heat = Math.min(100, v.heat + d.heat * v.tier * quiet * eraMod(w, o.id, 'heat'));
     moveSentiment(w, v.hood, o.id, d.street * 0.06, 0.04 * v.tier);
     // the split
     const t = takes.get(o.id) ?? { gross: 0, toOutfit: 0 };
@@ -466,9 +467,12 @@ export function recordHistory(w: World) {
 /** Who on the street can be recruited: young men of the neighbourhood, by heritage. */
 export function streetYouth(w: World): Map<number, Person[]> {
   const by = new Map<number, Person[]>();
+  // from the seventies the crews take anybody with nerve; the old families still do not
+  const womenToo = yearOf(w.day) >= 1970;
   for (const id of ensureIndex(w).alive) {
     const p = w.people[id];
-    if (p.sex !== 'm' || p.outfitId !== null || p.houseId === w.player.houseId) continue;
+    if (p.outfitId !== null || p.houseId === w.player.houseId || p.legit) continue;
+    if (p.sex !== 'm' && !womenToo) continue;
     const a = age(w, p);
     if (a < 17 || a > 32) continue;
     if (has(p, 'devout') && p.role === 'priest') continue;

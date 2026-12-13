@@ -1,3 +1,4 @@
+import type { PathKey } from './data/paths';
 import { Rng, seedRng } from './rng';
 import { dayOf, yearOf, YEAR } from './calendar';
 import { FIRST, LAST } from './data/names';
@@ -178,11 +179,17 @@ const CIVILIAN_PLANS: { heritage: Heritage; hood: string; role: string }[] = [
   { heritage: 'italian', hood: 'Mulberry Wards', role: 'priest' },
 ];
 
-export interface NewGameOpts { seed: number; houseName?: string; firstName?: string; lightPopulation?: number }
+export interface NewGameOpts {
+  seed: number; houseName?: string; firstName?: string; lightPopulation?: number;
+  /** How the player comes into the life, and from which people; the soldier's son of an Italian house by default. */
+  path?: PathKey; heritage?: Heritage;
+  /** 1920, or a later bookmark (1946, 1970): the city lives through the years before it first. */
+  startYear?: number;
+}
 
 export function newWorld(opts: NewGameOpts): World {
   const w: World = {
-    version: 5, seed: opts.seed, rng: seedRng(opts.seed), day: 0, nextId: 1, people: {}, houses: {}, outfits: {},
+    version: 6, seed: opts.seed, rng: seedRng(opts.seed), day: 0, nextId: 1, people: {}, houses: {}, outfits: {},
     hoods: HOODS.map((h, i) => ({ id: i, name: h.name, borough: h.borough, heritage: h.heritage, wealth: h.wealth, x: h.x, y: h.y, pop: h.pop, docks: !!h.docks, night: !!h.night })),
     rels: {}, favours: [], feuds: [], deeds: [], schemes: [], chronicle: [], pending: [], metrics: newMetrics(),
     venues: [], hoodState: [], wars: [], factions: [], ops: [], ledger: [], history: [], crackdowns: [],
@@ -298,6 +305,8 @@ export function newWorld(opts: NewGameOpts): World {
   ensureLaw(w);
   ensurePrisons(w);
   seedSeats(c);
+  // the Dry Years: every outfit has already decided where it stands on liquor
+  seedStances(c);
 
   w.player.started = w.day;
   return w;
@@ -378,11 +387,7 @@ function openingPages(c: Ctx, playerHouse: number, heroId: number) {
   const hero = w.people[heroId];
   const ph = w.houses[playerHouse];
   const father = P(w, hero.father);
-  chron(w, {
-    kind: 'era', head: 'The city goes dry',
-    text: 'In sixteen days the Eighteenth Amendment takes hold and New Harrow goes dry. Nobody at any long table in the five boroughs believes the drinking will stop. Every one of them is doing the same arithmetic.',
-    people: [], houses: [], weight: 4, public: true, day: w.day,
-  });
+  chron(w, { kind: 'era', head: ERA.dry.head, text: ERA.dry.chapter, people: [], houses: [], weight: 5, public: true, day: w.day });
   const openers = rng.shuffle([
     (b: Person, hood: string, o: Outfit) => `${b.first} ${b.last} has kept ${hood} since ${yearOf(o.founded)}. Nothing is unloaded on its piers or sold from its pushcarts without somebody's nephew being paid.`,
     (b: Person, hood: string) => `They say ${b.first} ${b.last} still eats lunch at the same table in ${hood} every day at one, and that nobody has sat in his chair in twenty years.`,
@@ -423,3 +428,5 @@ function houseFullMembers(w: World, houseId: number): Person[] {
 import { seedSeats } from './seats';
 import { ensureLaw } from './law';
 import { ensurePrisons } from './prison';
+import { seedStances } from './eras';
+import { ERA } from './data/eras';

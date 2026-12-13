@@ -10,6 +10,7 @@ import { addHeat, addOutrage } from './law';
 import { cover } from './seats';
 import { closeKin, chron } from './world';
 import { addHeat as hoodHeat } from './street';
+const capFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export function activeScheme(w: World, owner: number): Scheme | undefined { return w.schemes.find((s) => !s.done && s.owner === owner); }
 export function schemesAgainst(w: World, target: number): Scheme[] { return w.schemes.filter((s) => !s.done && s.target === target); }
@@ -199,7 +200,7 @@ export function executeScheme(c: Ctx, s: Scheme): string | void {
       if (rng.chance(0.55 + loyal * 0.004)) {
         if (boss && isAlive(boss)) remember(w, boss.id, owner.id, { kind: 'wound', act: 'tried_to_turn', w: 25, victim: target.id });
         if (owner.outfitId !== null) (o.grudges ??= {})[owner.outfitId] = (o.grudges[owner.outfitId] ?? 0) + 12;
-        return `${first(target)} listened, said nothing, and went straight to ${boss ? nm(boss) : 'his boss'}. ${o.name} know what you tried.`;
+        return `${first(target)} listened, said nothing, and went straight to ${boss ? nm(boss) : 'his boss'}. ${capFirst(o.name)} know what you tried.`;
       }
       remember(w, target.id, owner.id, { kind: 'slight', act: 'tried_to_turn', w: 10 });
       return `${first(target)} said no, and it did not sound like a man negotiating.`;

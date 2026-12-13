@@ -37,7 +37,7 @@ export function runCentury(seed: number, years = 100, wantStories = false): Cent
       minFull = Math.min(minFull, idx.full.size); maxFull = Math.max(maxFull, idx.full.size);
       const t = dateOf(w.day);
       if (t.m === 6) {
-        if (t.y >= 1935) bootleggingAfterRepeal += w.venues.filter((v) => v.racket === 'bootlegging' && v.owner !== undefined).length;
+        if (t.y >= 1938) bootleggingAfterRepeal += w.venues.filter((v) => v.racket === 'bootlegging' && v.owner !== undefined).length;
         if (t.y === 1960) kinds1960 = new Set(w.venues.filter((v) => v.racket && (v.earned ?? 0) > 0).map((v) => v.racket)).size;
       }
       if (t.m === 0 && t.y % 10 === 0 && t.y !== lastY) {
@@ -108,6 +108,14 @@ export function runCentury(seed: number, years = 100, wantStories = false): Cent
     { name: 'the shadow front: inside men, fed rivals, bottlenecks', pass: m.insideMen + m.rivalsFed + m.bottlenecks + m.stringsPulled + m.officialsKilled >= 4, value: `${m.insideMen} inside men (${m.insideBurned} burned), ${m.rivalsFed} rivals fed to the law, ${m.bottlenecks} bottlenecks, ${m.stringsPulled} strings pulled, ${m.officialsKilled} officials killed` },
     { name: 'wars are fought over neighbourhoods', pass: m.skirmishes >= 40 && m.frontsWon >= 3, value: `${m.skirmishes} skirmishes, ${m.frontsWon} fronts won` },
     { name: 'men go to ground and are found', pass: m.hidden >= 10 && m.found >= 3, value: `${m.hidden} went to ground, ${m.found} found` },
+    // layer 4: the century
+    { name: 'the century turns through its eras', pass: m.eraTurns >= 7 && w.eras?.key === 'shadow', value: `${m.eraTurns} turns, ending in ${w.eras?.key}` },
+    { name: 'outfits choose how to meet each era, and some misread it', pass: m.stances >= 30 && m.misreads >= 3, value: `${m.stances} stances taken, ${m.misreads} of them the old men's answer` },
+    { name: 'the draft takes men, and most come home', pass: m.drafted >= 10 && m.veterans >= m.drafted * 0.6 && m.warDead >= 1, value: `${m.drafted} drafted, ${m.veterans} came home, ${m.warDead} killed` },
+    { name: 'the set pieces of the century happen', pass: (w.eras?.done.length ?? 0) >= 20 && ['grandfathers', 'summit', 'famous_rat', 'enterprise_act', 'feds_elsewhere', 'digital'].every((k) => w.eras?.done.includes(k)), value: `${w.eras?.done.length} set pieces; summit took ${m.summitTaken}, ${m.hearings} called to the hearings, ${m.famousRats} famous informant, ${m.islandStakes} island stakes (${m.islandLost} lost), ${m.burned} buildings burned` },
+    { name: 'new money brings new outfits', pass: m.newOutfits >= 2, value: `${m.newOutfits} arrived with cocaine, crack or heists` },
+    { name: 'the other side: careers are paid for, and some land in seats', pass: m.sponsored >= 5 && m.careersLanded >= 2, value: `${m.sponsored} careers sponsored, ${m.careersLanded} reached a seat` },
+    { name: 'from the seventies, women run crews', pass: (m.womenInLife ?? 0) >= 5 && (m.womenLeaders ?? 0) >= 1, value: `${m.womenInLife ?? 0} women came into the life, ${m.womenLeaders ?? 0} rose to run a crew or more` },
   ];
   const stories = wantStories ? extractStories(w) : [];
   const pl = w.people[w.player.charId];

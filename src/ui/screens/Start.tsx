@@ -1,29 +1,52 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { listSaves, loadWorld, type SaveMeta } from '../save';
 import { sim } from '../client';
-import type { World } from '../../sim/types';
+import type { Heritage, World } from '../../sim/types';
+import type { HistoryStep } from '../../sim/host';
+import { BOOKMARKS, heritagesFor, PATH, PATHS, type PathKey } from '../../sim/data/paths';
+import { FIRST, HERITAGE_LABEL, LAST } from '../../sim/data/names';
 
-const HOUSE_NAMES = ['Ferrante', 'Abbadessa', 'Locascio', 'Scarpaci', 'Ingrassia', 'Benvenuto', 'Caruana', 'Tramonte', 'Viscardi', 'Montalbo'];
-const FIRST_NAMES = ['Salvatore', 'Tommaso', 'Vincenzo', 'Carmine', 'Gaetano', 'Domenico', 'Nunzio', 'Ettore', 'Rocco', 'Cosimo'];
+const pick = <T,>(xs: T[]): T => xs[Math.floor(Math.random() * xs.length)];
 
 export function StartScreen({ onStarted }: { onStarted: () => void }) {
-  const [house, setHouse] = useState(() => HOUSE_NAMES[Math.floor(Math.random() * HOUSE_NAMES.length)]);
-  const [first, setFirst] = useState(() => FIRST_NAMES[Math.floor(Math.random() * FIRST_NAMES.length)]);
+  const [year, setYear] = useState(1920);
+  const [path, setPath] = useState<PathKey>('soldier');
+  const [heritage, setHeritage] = useState<Heritage>('italian');
+  const [house, setHouse] = useState(() => pick(LAST.italian));
+  const [first, setFirst] = useState(() => pick(FIRST.italian.m));
+  const [named, setNamed] = useState(false);   // once the player types a name, the dice stop rolling it
   const [seed, setSeed] = useState(() => String(Math.floor(Math.random() * 99999)));
   const [ironman, setIronman] = useState(false);
   const [saves, setSaves] = useState<SaveMeta[]>([]);
   const [busy, setBusy] = useState(false);
+  const [history, setHistory] = useState<HistoryStep>();
   const [err, setErr] = useState<string>();
   const fileRef = useRef<HTMLInputElement>(null);
   useEffect(() => { listSaves().then(setSaves); }, []);
 
+  const peoples = useMemo(() => heritagesFor(year), [year]);
+  useEffect(() => { if (!peoples.includes(heritage)) setHeritage('italian'); }, [peoples, heritage]);
+  useEffect(() => {
+    if (named) return;
+    setFirst(pick(FIRST[heritage].m));
+    setHouse(pick(LAST[heritage]));
+  }, [heritage, named]);
+
+  const reroll = () => { setNamed(false); setFirst(pick(FIRST[heritage].m)); setHouse(pick(LAST[heritage])); };
+
   const begin = async (e: React.FormEvent) => {
     e.preventDefault();
-    setBusy(true);
-    await sim.command({ c: 'new', opts: { seed: Number(seed) || 1, houseName: house.trim() || undefined, firstName: first.trim() || undefined } });
+    setBusy(true); setErr(undefined);
+    await sim.command({ c: 'new', opts: { seed: Number(seed) || 1, houseName: house.trim() || undefined, firstName: first.trim() || undefined, path, heritage, startYear: year } });
+    if (year > 1920) {
+      // the city lives through the years before the bookmark, a year at a time, so there is a past to read
+      let r: HistoryStep | undefined;
+      setHistory({ year: 1920, to: year, done: false });
+      do { r = await sim.command<HistoryStep>({ c: 'history' }); if (r) setHistory(r); } while (r && !r.done);
+    }
     if (ironman) await sim.command({ c: 'ironman' });
     await sim.command({ c: 'step', days: 1 });
-    setBusy(false);
+    setBusy(false); setHistory(undefined);
     onStarted();
   };
   const cont = async (slot: string) => {
@@ -35,26 +58,69 @@ export function StartScreen({ onStarted }: { onStarted: () => void }) {
   const importFile = async (f: File) => {
     try {
       const w = JSON.parse(await f.text()) as World;
-      if (!w || w.version !== 1 || !w.people) throw new Error('not a save');
+      if (!w || typeof w.version !== 'number' || !w.people || !w.player) throw new Error('not a save');
       await sim.command({ c: 'load', world: w });
       onStarted();
     } catch { setErr('That file is not a Long Table save.'); }
   };
+  const pd = PATH[path];
+  const bm = BOOKMARKS.find((b) => b.year === year)!;
+  const pct = history ? Math.round(((history.year - 1920) / Math.max(1, history.to - 1920)) * 100) : 0;
   return (
     <div className="start">
-      <div className="frontis">
-        <div className="over">New Harrow · 1920</div>
+      <div className="frontis wide">
+        <div className="over">New Harrow · {year}</div>
         <h1>The Long Table</h1>
         <div className="sub">A chronicle of one family, across a hundred years</div>
         <div className="ornament" />
-        <p className="epigraph">You begin as a young man of a small house on the Kingsferry piers, an associate of an outfit that does not yet know your name. Your father is a made man. Your family carries an old wound. What you do with both is the story.</p>
-        <form onSubmit={begin}>
-          <div className="field"><label htmlFor="f-first">Your given name</label><input id="f-first" value={first} onChange={(e) => setFirst(e.target.value)} /></div>
-          <div className="field"><label htmlFor="f-house">Your family's name</label><input id="f-house" value={house} onChange={(e) => setHouse(e.target.value)} /></div>
-          <div className="field"><label htmlFor="f-seed">The city's seed <span className="muted">(the same seed gives the same century)</span></label><input id="f-seed" value={seed} onChange={(e) => setSeed(e.target.value.replace(/\D/g, ''))} inputMode="numeric" /></div>
-          <label className="small ink2"><input type="checkbox" checked={ironman} onChange={(e) => setIronman(e.target.checked)} /> Ironman: one save, no Back Room</label>
-          <button className="btn primary" style={{ fontSize: 20, minHeight: 48 }} disabled={busy}>{busy ? 'Setting the table…' : 'Open the book'}</button>
+        <form onSubmit={begin} className="newgame">
+          <div className="tab-label"><span>THE YEAR</span><span>{bm.era}</span></div>
+          <div className="years" role="radiogroup" aria-label="The year you begin">
+            {BOOKMARKS.map((b) => (
+              <button type="button" key={b.year} role="radio" aria-checked={year === b.year} className={`act${year === b.year ? ' current' : ''}`} onClick={() => setYear(b.year)} disabled={busy}>
+                <span className="l">{b.year} · {b.era}</span>
+                <span className="h">{b.line}{b.year > 1920 ? ' The city lives through the years before it first.' : ''}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="tab-label"><span>HOW YOU CAME IN</span><span>{pd.label}</span></div>
+          <div className="paths" role="radiogroup" aria-label="How you came into the life">
+            {PATHS.map((p) => (
+              <button type="button" key={p.key} role="radio" aria-checked={path === p.key} className={`act${path === p.key ? ' current' : ''}`} onClick={() => setPath(p.key)} disabled={busy}>
+                <span className="l">{p.label}</span>
+                <span className="h">{p.line}</span>
+              </button>
+            ))}
+          </div>
+          <div className="pathnote">
+            <div><span className="k">In your favour</span>{pd.strength}</div>
+            <div className="minus"><span className="k">Against you</span>{pd.weakness}</div>
+          </div>
+
+          <div className="tab-label"><span>WHO YOU ARE</span><button type="button" className="plink" onClick={reroll} disabled={busy}>other names</button></div>
+          <div className="who">
+            <div className="field"><label htmlFor="f-her">Your people</label>
+              <select id="f-her" value={heritage} onChange={(e) => setHeritage(e.target.value as Heritage)} disabled={busy}>
+                {peoples.map((h) => <option key={h} value={h}>{HERITAGE_LABEL[h]}</option>)}
+              </select>
+            </div>
+            <div className="field"><label htmlFor="f-first">Your given name</label><input id="f-first" value={first} onChange={(e) => { setNamed(true); setFirst(e.target.value); }} disabled={busy} /></div>
+            <div className="field"><label htmlFor="f-house">Your family's name</label><input id="f-house" value={house} onChange={(e) => { setNamed(true); setHouse(e.target.value); }} disabled={busy} /></div>
+            <div className="field"><label htmlFor="f-seed">The city's seed</label><input id="f-seed" value={seed} onChange={(e) => setSeed(e.target.value.replace(/\D/g, ''))} inputMode="numeric" disabled={busy} title="The same seed gives the same city" /></div>
+          </div>
+          <div className="go">
+            <label className="small ink2"><input type="checkbox" checked={ironman} onChange={(e) => setIronman(e.target.checked)} disabled={busy} /> Ironman: one save, no Back Room</label>
+            <button className="btn primary" style={{ fontSize: 20, minHeight: 48 }} disabled={busy}>{busy ? (history ? 'The city is living…' : 'Setting the table…') : 'Open the book'}</button>
+          </div>
+          {history && (
+            <div className="history" aria-live="polite">
+              <div className="small ink2">{history.done ? `${year}. Your story begins.` : `${history.year}. The city lives through the years before you.`}</div>
+              <div className="bar"><div style={{ width: `${pct}%` }} /></div>
+            </div>
+          )}
         </form>
+        <p className="epigraph">{pd.line} What you do with it is the story.</p>
         {saves.length > 0 && (
           <div style={{ marginTop: 28, textAlign: 'left', width: 'min(440px, 100%)', marginInline: 'auto' }}>
             <div className="tab-label"><span>CONTINUE</span></div>
@@ -67,7 +133,7 @@ export function StartScreen({ onStarted }: { onStarted: () => void }) {
           </div>
         )}
         <p style={{ marginTop: 18 }}>
-          <button className="plink" onClick={() => fileRef.current?.click()}>Load a save from a file</button>
+          <button className="plink" onClick={() => fileRef.current?.click()} disabled={busy}>Load a save from a file</button>
           <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => e.target.files?.[0] && importFile(e.target.files[0])} />
         </p>
         {err && <p className="blood">{err}</p>}

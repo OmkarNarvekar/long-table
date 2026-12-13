@@ -1,5 +1,6 @@
 // Operations, not armies: takeovers, shakedowns, hits, hijackings, bombings and recruiting drives, carried out
 // by named men who can botch them, talk about them or refuse them. And wars, which are made of operations.
+import { eraMod } from './era';
 import { yearOf } from './calendar';
 import { RACKETS } from './data/rackets';
 import type { OpKind, Operation, Outfit, Person, Venue, War, World } from './types';
@@ -214,7 +215,7 @@ function resolveOp(c: Ctx, op: Operation, o: Outfit, leader: Person, v: Venue | 
     case 'front': {
       if (!v) break;
       const cost = 2500 * v.tier;
-      if (o.clean >= cost && v.owner === o.id) { o.clean -= cost; v.front = true; text = `${o.name} bought ${v.name} outright. The books are clean, which is what it is for.`; }
+      if (o.clean >= cost && v.owner === o.id) { o.clean -= cost; v.front = true; text = `${cap(o.name)} bought ${v.name} outright. The books are clean, which is what it is for.`; }
       finish(op, 'done');
       break;
     }
@@ -307,7 +308,7 @@ export function warsMonthly(c: Ctx) {
         const targets = members(w, them).filter((p) => (p.rank !== 'associate' || rng.chance(0.3)) && (!head || p.rank !== 'soldier' || rng.chance(0.2)));
         if (!targets.length) continue;
         const allowBoss = (months > 6 || head) && (has(boss, 'cruel') || has(boss, 'vindictive') || head || lost > dealt + 2);
-        const t = rng.weighted(targets.filter((p) => p.rank !== 'boss' || allowBoss), (p) => (1 + p.standing / 20 + (p.rank === 'capo' ? 2 : 0) + (head && p.rank !== 'soldier' && p.rank !== 'associate' ? 4 : 0)) * (isHiding(w, p) && !(war.found ?? []).includes(p.id) ? 0.25 : 1));
+        const t = rng.weighted(targets.filter((p) => p.rank !== 'boss' || allowBoss), (p) => (1 + p.standing / 20 + (p.rank === 'capo' ? 2 : 0) + (head && p.rank !== 'soldier' && p.rank !== 'associate' ? 4 : 0)) * (isHiding(w, p) && !(war.found ?? []).includes(p.id) ? 0.25 : 1) * (p.id === w.player.charId && w.day - w.player.started < 365 ? 0.1 : 1));
         const shooters = members(w, me).filter((p) => (p.rank === 'soldier' || p.rank === 'associate') && !(p.prisonUntil && p.prisonUntil > w.day) && p.id !== w.player.charId);
         const leader = shooters.length ? shooters.sort((x, y) => skill(y, 'nerve') - skill(x, 'nerve') + (rng.next() - 0.5) * 6)[0] : undefined;
         if (t && leader && !w.ops.some((op) => !op.done && op.war === war.id && op.outfit === me.id && op.target === t.id)) {
@@ -403,7 +404,7 @@ export function considerWar(c: Ctx, o: Outfit) {
   if (!worst || worst.dissolved || atWar(w, o.id, worst.id)) return;
   const truce = inTruce(w, o.id, worst.id);
   if (truce && !(wv >= 160 && (has(boss, 'hotblooded') || has(boss, 'vindictive')) && rng.chance(0.25))) return;
-  const threshold = 60 + (has(boss, 'patient') ? 30 : 0) - (has(boss, 'hotblooded') ? 18 : 0) - (has(boss, 'vindictive') ? 10 : 0);
+  const threshold = (60 + (has(boss, 'patient') ? 30 : 0) - (has(boss, 'hotblooded') ? 18 : 0) - (has(boss, 'vindictive') ? 10 : 0)) / eraMod(w, o.id, 'war');
   const ratio = outfitStrength(w, o) / Math.max(1, outfitStrength(w, worst));
   if (wv >= threshold && ratio >= 0.7 && rng.chance(0.5)) declareWar(c, o, worst, warCause(w, o, worst));
 }

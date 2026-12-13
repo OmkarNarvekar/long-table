@@ -34,6 +34,24 @@ export const FIRST: Record<Heritage, { m: string[]; f: string[] }> = {
     m: ['Walter','Harold','George','Arthur','Henry','Charles','Samuel','Wallace','Howard','Frederick','Leonard','Russell','Everett','Clifford','Theodore','Warren'],
     f: ['Edith','Florence','Mildred','Dorothy','Helen','Ruth','Alice','Marion','Evelyn','Louise','Irene','Grace'],
   },
+  colombian: {
+    m: ['Alirio','Hernán','Jairo','Gustavo','Rodrigo','Fabio','Orlando','Wilson','Álvaro','Gildardo','Arnulfo','Jhon','Libardo','Reinaldo'],
+    f: ['Marleny','Gloria','Luz Dary','Amparo','Yolanda','Nubia','Doris','Esperanza','Myriam','Olga'],
+  },
+  dominican: {
+    m: ['Rafelito','Ramón','Ysidro','Bienvenido','Fausto','Wilfrido','Domingo','Leonel','Miguelito','Juan Carlos','Radhamés','Nelson'],
+    f: ['Altagracia','Mercedes','Yokasta','Ana Mercedes','Belkis','Fefita','Yudelka','Maribel','Dulce'],
+  },
+  albanian: {
+    m: ['Gjergj','Ilir','Besnik','Arben','Fatmir','Agron','Leka','Kujtim','Dritan','Artan','Gezim','Shkelzen'],
+    f: ['Drita','Valbona','Mirela','Lule','Shpresa','Vjollca','Arta','Teuta'],
+  },
+};
+
+/** How a heritage is named on a page. */
+export const HERITAGE_LABEL: Record<Heritage, string> = {
+  italian: 'Italian', irish: 'Irish', jewish: 'Jewish', black: 'Black', puertorican: 'Puerto Rican', chinese: 'Chinese', russian: 'Russian',
+  anglo: 'Old New Harrow', colombian: 'Colombian', dominican: 'Dominican', albanian: 'Albanian',
 };
 
 export const LAST: Record<Heritage, string[]> = {
@@ -45,6 +63,9 @@ export const LAST: Record<Heritage, string[]> = {
   chinese: ['Chin','Lee','Wong','Eng','Moy','Yee','Leong','Fong','Tam','Mah'],
   russian: ['Belyakov','Zorin','Golubev','Kuznetsov','Orlov','Petrenko','Sokolov','Voronin'],
   anglo: ['Ashworth','Pendleton','Whitcombe','Harland','Crane','Thayer','Lowell','Sutter','Hale','Barlow','Prentice','Merriam','Cobb','Ware'],
+  colombian: ['Arango','Builes','Cardona','Echeverri','Gaviria','Henao','Londoño','Montoya','Ospina','Restrepo','Zuluaga','Valencia'],
+  dominican: ['Almonte','Batista','Cabral','Durán','Espaillat','Guzmán','Mejía','Peralta','Reynoso','Taveras','Ureña','Vargas'],
+  albanian: ['Berisha','Dervishi','Gashi','Hoxha','Krasniqi','Leka','Marku','Prenga','Shala','Tafa','Vata','Zeka'],
 };
 
 // Nicknames the street gives, keyed by what earned them.

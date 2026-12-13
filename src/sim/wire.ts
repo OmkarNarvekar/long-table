@@ -6,6 +6,7 @@ import { hooks as jobHooks, bindRaise, jobWith } from './jobs';
 import { denHooks } from './approaches';
 import { eligibleCutout, freeDeniable, proxy, pullIn } from './deniables';
 import { raise, registerSpecs } from './events';
+import { PATH_LETTERS } from './paths';
 import { LETTERS, LETTER_CHOOSERS, LETTER_DOMAINS } from './letters';
 import { beating, doFavour, murder } from './acts';
 import { die } from './life';
@@ -19,6 +20,7 @@ import { first, nm } from './text';
 import { JOB } from './data/jobs';
 import { warJob, warLive, warTarget } from './warwork';
 import { WAR_CHOOSERS, WAR_DOMAINS, WAR_LETTERS } from './warletters';
+import { ERA_CHOOSERS, ERA_DOMAINS, ERA_LETTERS } from './eraletters';
 
 let done = false;
 
@@ -68,4 +70,6 @@ export function wire() {
   registerSpecs(LETTERS, LETTER_DOMAINS, LETTER_CHOOSERS);
   // After the general letters, so the war letter here replaces the older, simpler one.
   registerSpecs(WAR_LETTERS, WAR_DOMAINS, WAR_CHOOSERS);
+  registerSpecs(ERA_LETTERS, ERA_DOMAINS, ERA_CHOOSERS);
+  registerSpecs(PATH_LETTERS, {}, {});
 }

@@ -2,7 +2,9 @@
 import { fmtDate, fmtMonth, yearOf } from './calendar';
 import { RACKETS, VENUE_KINDS } from './data/rackets';
 import type { Outfit, Person, Venue, World } from './types';
-import type { FamilyView, LedgerView, MapView, OutfitRow, VenueView } from './viewtypes';
+import type { FamilyView, LedgerView, MapView, OutfitRow, TimesView, VenueView } from './viewtypes';
+import { ERA, stanceOf } from './data/eras';
+import { ensureEras } from './eras';
 import { ensureIndex, isAlive, P } from './world';
 import { members } from './outfits';
 import { controlLevel, hoodShares, venuesOf } from './street';
@@ -64,7 +66,35 @@ export function mapView(w: World): MapView {
     hoods, outfits, playerHood: pl?.hood ?? 0, playerOutfit: pl?.outfitId ?? undefined, year: yearOf(w.day),
     wars: w.wars.filter((x) => !x.ended).map((x) => ({ id: x.id, a: x.a, b: x.b, aName: w.outfits[x.a]?.name ?? '', bName: w.outfits[x.b]?.name ?? '', started: yearOf(x.started), losses: x.losses.a + x.losses.b, cause: x.cause })),
     venuesByHood: Object.fromEntries(w.hoods.map((h) => [h.id, w.venues.filter((v) => v.hood === h.id).map((v) => venueView(w, v, src))])),
+    times: timesView(w),
   };
+}
+
+/** The times: the era, what it changed, and every live outfit's answer to it. */
+export function timesView(w: World): TimesView {
+  const st = ensureEras(w);
+  const e = ERA[st.key];
+  const pl = me(w);
+  const mine = pl?.outfitId ?? undefined;
+  const sinceOf = (oid: number) => { for (let i = st.history.length - 1; i >= 0; i--) { const h = st.history[i]; if (h.outfit === oid && h.era === st.key) return yearOf(h.day); } return yearOf(st.since); };
+  const stances = liveOutfits(w).map((o) => {
+    const sd = stanceOf(st.key, st.stance[o.id]);
+    return sd ? { outfit: o.id, name: o.name, label: sd.label, short: sd.short, mine: o.id === mine, since: sinceOf(o.id) } : undefined;
+  }).filter(Boolean) as TimesView['stances'];
+  stances.sort((a, b) => Number(b.mine) - Number(a.mine) || a.name.localeCompare(b.name));
+  const past: TimesView['past'] = [];
+  if (mine !== undefined) {
+    for (const h of st.history) {
+      if (h.outfit !== mine) continue;
+      const sd = stanceOf(h.era, h.stance);
+      if (!sd) continue;
+      const over = h.era !== st.key;
+      const row = { era: h.era, name: ERA[h.era].name, label: sd.short, misread: over && !!h.misread, year: yearOf(h.day) };
+      const last = past[past.length - 1];
+      if (last && last.era === h.era) past[past.length - 1] = row; else past.push(row);
+    }
+  }
+  return { key: e.key, name: e.name, from: e.from, to: e.to, line: e.line, changes: e.changes, stances, past };
 }
 
 function outfitRow(w: World, o: Outfit, pat: Map<number, number>, src: Set<number>): OutfitRow {

@@ -8,7 +8,7 @@ const STAMPS: Record<string, string> = {
   kin_killed: 'A DEATH IN THE FAMILY', survived_attempt: 'AN ATTEMPT', beaten: 'A BEATING', insulted: 'IN PUBLIC', betrayed_spouse: 'AT HOME',
   affair_found: 'AT HOME', skim_found: 'THE ENVELOPES', plot_found: 'A WARNING', warned_of_plot: 'A WARNING', plot_betrayed: 'SOLD OUT',
   asked_to_join: 'A REQUEST', scheme_ready: 'READY', favour_called: 'A DEBT CALLED IN', favour_asked: 'A REQUEST', peace_offered: 'AN OFFER OF PEACE',
-  new_boss: 'THE TABLE', promoted: 'THE TABLE', made: 'THE OATH', passed_over: 'THE TABLE', succession: 'THE HOUSE GOES ON', house_ended: 'THE END',
+  new_boss: 'THE TABLE', promoted: 'THE TABLE', made: 'THE OATH', passed_over: 'THE TABLE', succession: 'THE HOUSE GOES ON', came_of_age: 'COMING OF AGE', house_ended: 'THE END',
   telling: 'THE TELLING', upbringing: 'THE CHILDREN', marriage_offer: 'A MATCH', notice: 'NOTICE',
   petition: 'A PETITION', racket_given: 'THE STREET', faction_invite: 'A QUIET WORD', faction_demand: 'A QUIET WORD', war: 'WAR', sitdown: 'THE SIT-DOWN',
   commission_vote: 'THE COMMISSION', op_result: 'THE STREET', election: 'ELECTION NIGHT', case_known: 'THE LAW', indicted: 'INDICTED', trial_lawyer: 'THE TRIAL',
@@ -20,6 +20,10 @@ const STAMPS: Record<string, string> = {
   crackdown: 'THE CRACKDOWN', cd_inside: 'THE CRACKDOWN', cd_witness: 'THE CRACKDOWN', cd_lead: 'THE CRACKDOWN', cd_feed: 'THE CRACKDOWN', cd_strings: 'THE CRACKDOWN',
   cd_raid: 'A TELEPHONE CALL', cd_squeeze: 'THE CRACKDOWN', cd_end: 'THE CRACKDOWN', war_ambush: 'THE WAR', war_chance: 'THE WAR', war_defector: 'THE WAR',
   war_feeler: 'THE WAR', war_restless: 'THE MATTRESSES',
+  era_turn: 'THE TIMES', navy_deal: 'THE NAVY', draft_notice: 'THE DRAFT BOARD', home_from_war: 'HOME', summit_invite: 'AN INVITATION',
+  subpoena: 'A SUBPOENA', island_offer: 'AN OFFER', island_rumours: 'THE ISLAND', northmoor_offer: 'AN OFFER', northmoor_sale: 'AN OFFER',
+  pl_soldier: 'THE BEGINNING', pl_street: 'THE BEGINNING', pl_born: 'THE BEGINNING', pl_married: 'THE BEGINNING', pl_godson: 'THE BEGINNING',
+  pl_recognised: 'THE BEGINNING', pl_professional: 'THE BEGINNING', pl_boat: 'THE BEGINNING', pl_inside: 'THE BEGINNING', pl_defector: 'THE BEGINNING',
 };
 
 function artFor(d: Decision): string {

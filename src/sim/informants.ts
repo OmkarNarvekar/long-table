@@ -1,6 +1,7 @@
 // Informants. Anyone can flip; whether they do depends on pressure. A flipped man acts exactly as before, and leaks.
 // Nobody knows for certain: there are signs, and tests, and a dilemma at the end of every suspicion.
 import { YEAR, yearOf } from './calendar';
+import { eraAdd } from './era';
 import type { Informant, Investigation, Person, World } from './types';
 import { age, chron, ensureIndex, has, hatred, isAlive, isInside, loyalty, nid, P, remember, skill, type Ctx } from './world';
 import { first, nm } from './text';
@@ -44,6 +45,7 @@ export function pressure(c: Ctx, p: Person, inv?: Investigation): number {
   const y = yearOf(w.day);
   if (y >= 1970) x += 6;
   if (y >= 1985) x += 8;
+  x += eraAdd(w, p.outfitId, 'flip');
   return x;
 }
 
@@ -188,6 +190,7 @@ export function insertUndercover(c: Ctx, inv: Investigation) {
   const her = rng.chance(0.75) ? o.heritage : rng.pick(['italian', 'irish', 'anglo'] as Person['heritage'][]);
   const hood = o.turf.length ? rng.pick(o.turf) : rng.int(0, w.hoods.length - 1);
   const house = newHouseFor(c, her, hood);
+  house.law = true;   // founded for the agent: kept in detail while the case needs him
   const agent = makePerson(c, { sex: 'm', age: rng.int(26, 36), heritage: her, houseId: house.id, last: house.name, hood, tier: 'full', role: 'earner' });
   house.head = agent.id;
   agent.skills.discretion = Math.min(20, agent.skills.discretion + 5);

@@ -2,7 +2,9 @@
 // commands at random, answering every letter. Catches errors in the paths only a person takes.
 // Usage: npx tsx src/headless/playtest.ts [seeds=3] [years=25]
 import { SimHost } from '../sim/host';
-import { ensureIndex, isAlive } from '../sim/world';
+import { heritagesFor, PATHS } from '../sim/data/paths';
+import type { OtherSideView } from '../sim/legit';
+import { ensureIndex, isAlive, isInside } from '../sim/world';
 import { yearOf } from '../sim/calendar';
 import type { Dossier } from '../sim/viewtypes';
 import type { WorkView, JobPlanView, SeatsView, YardView } from '../sim/view3';
@@ -21,12 +23,16 @@ const bump = (k: string) => { counts[k] = (counts[k] ?? 0) + 1; };
 for (let s = 0; s < seeds; s++) {
   const seed = 9000 + s * 17;
   const host = new SimHost();
-  host.command({ c: 'new', opts: { seed } as never });
+  const rotate = process.argv[4] === 'paths';
+  const path = rotate ? PATHS[s % PATHS.length].key : undefined;
+  host.command({ c: 'new', opts: { seed, path, heritage: path ? heritagesFor(1920)[s % 6] : undefined } as never });
   const w = host.w!;
   const end = w.day + Math.round(years * 365.25);
   const t0 = Date.now();
   const start = w.day;
   let forced = false;
+  let freeQuiet = 0, lastInside = -1;
+  const firstChar = w.player.charId;
   try {
     while (w.day < end) {
       // a year in, bring the war and the state to the player's door, so the War Room is exercised every run; the last
@@ -51,7 +57,13 @@ for (let s = 0; s < seeds; s++) {
         host.command({ c: 'decide', id: d.id, key: o.key });
       }
       const pl = w.people[w.player.charId];
-      if (!pl || !isAlive(pl)) { bump('player_dead'); break; }
+      if (!pl || !isAlive(pl)) {
+        bump('player_dead');
+        const hid = w.player.houseId;
+        console.log(`  the house ended in ${Math.floor(w.day / 365.25) + 1920}: ${w.chronicle.filter((e) => e.houses.includes(hid)).slice(-4).map((e) => e.text.slice(0, 160)).join(' | ')}`);
+        console.log(`  house members: ${Object.values(w.people).filter((p) => p.houseId === hid).map((p) => `${p.first} ${p.sex} b${p.born} d${p.died ?? '-'}`).join(', ')}`);
+        break;
+      }
       // every few days, do something with somebody
       if (w.day % 3 === 0) {
         const idx = ensureIndex(w);
@@ -116,7 +128,11 @@ for (let s = 0; s < seeds; s++) {
         const ya = pick(yv.you?.actions.filter((x) => x.enabled) ?? []);
         if (ya) { host.command({ c: 'inside', key: ya.key, target: ya.target }); bump(`inside:${ya.key}`); }
         host.query({ q: 'family' }); host.query({ q: 'ledger' }); host.query({ q: 'map' });
+        const os = host.query({ q: 'otherside' }) as OtherSideView | undefined;
+        const oa = pick((os?.members ?? []).flatMap((x) => x.actions.filter((a) => a.enabled)));
+        if (oa && Math.random() < 0.3) { host.command({ c: 'biz', key: oa.key, target: oa.target }); bump(`other:${oa.key}`); }
       }
+      { const me2 = w.people[w.player.charId]; const shut = isInside(w, me2) || !!w.player.auto; if (me2 && !shut && w.director) freeQuiet = Math.max(freeQuiet, w.day - Math.max(w.director.quietSince, lastInside)); if (shut) lastInside = w.day; }
       host.step(1);
     }
   } catch (e) {
@@ -125,6 +141,7 @@ for (let s = 0; s < seeds; s++) {
   }
   const m = w.metrics;
   console.log(`  wars ${m.wars} skirmishes ${m.skirmishes} fronts won ${m.frontsWon} hidden ${m.hidden} found ${m.found}; crackdowns ${m.crackdownsStarted} raids ${m.crackdownRaids} shootouts ${m.lawShootouts} inside ${m.insideMen} fed ${m.rivalsFed} bottlenecks ${m.bottlenecks}; war letters ${m.warLetters} war jobs ${m.warJobs}`);
+  console.log(`  path ${w.player.path ?? 'soldier'}; the director held ${m.directorHeld} letters and delivered ${m.directorReleased}; ${m.quietMonths} quiet months, longest quiet ${w.director?.longestQuiet ?? 0} days (${freeQuiet} while free); playing ${w.people[w.player.charId]?.first} (${w.people[w.player.charId] ? Math.floor((w.day - w.people[w.player.charId].born) / 365.25) : '?'}${w.player.charId !== firstChar ? ', an heir' : ''}); other side: ${m.playerSponsored ?? 0} careers paid for, ${m.politicalMatches ?? 0} matches, ${m.keptOut ?? 0} kept out`);
   console.log(`seed ${seed}: ${yearOf(w.day)} in ${((Date.now() - t0) / 1000).toFixed(1)}s; jobs ${m.jobs} clean ${m.jobsClean} failed ${m.jobsFailed} busted ${m.jobsBusted}; ai scores ${m.aiScores}; cutouts ${m.cutouts} jobs ${m.cutoutJobs} caught ${m.cutoutsCaught} flipped ${m.cutoutsFlipped}; turned ${m.turned}/${m.turnedBurned}; framed ${m.framed} rigged ${m.rigged}; evenings ${m.evenings}`);
 }
 const top = Object.entries(counts).sort((a, b) => b[1] - a[1]);

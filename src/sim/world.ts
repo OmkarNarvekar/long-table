@@ -51,15 +51,17 @@ export function skill(p: Person, k: SkillKey): number {
 export function aliveIds(w: World): number[] { return [...ensureIndex(w).alive]; }
 export function fullIds(w: World): number[] { return [...ensureIndex(w).full]; }
 
-let hmCache: { key: string; map: Map<number, Person[]> } | undefined;
+let hmCache: { key: string; idx: object; map: Map<number, Person[]> } | undefined;
+/** For the rare move between houses that is not a wedding or a birth (the Back Room's adoption). */
+export function forgetHouseMembers() { hmCache = undefined; }
 /** Living members of a house. Cached until someone is born, dies, marries or arrives. */
 export function houseMembers(w: World, houseId: number, aliveOnly = true): Person[] {
   const idx = ensureIndex(w);
   const key = `${w.seed}|${w.day}|${w.metrics.births}|${w.metrics.deaths}|${w.metrics.marriages}|${idx.alive.size}|${w.player.charId}`;
-  if (!hmCache || hmCache.key !== key) {
+  if (!hmCache || hmCache.key !== key || hmCache.idx !== idx) {
     const map = new Map<number, Person[]>();
     for (const id of idx.alive) { const p = w.people[id]; let a = map.get(p.houseId); if (!a) map.set(p.houseId, (a = [])); a.push(p); }
-    hmCache = { key, map };
+    hmCache = { key, idx, map };
   }
   const out: Person[] = (hmCache.map.get(houseId) ?? []).slice();
   if (!aliveOnly) for (const k in w.people) { const p = w.people[k]; if (p.houseId === houseId && p.died !== undefined) out.push(p); }
@@ -281,12 +283,19 @@ export function newMetrics() {
     crackdownsStarted: 0, crackdownsWon: 0, crackdownsBroken: 0, crackdownsDiverted: 0, crackdownRaids: 0, lawShootouts: 0, cutDown: 0,
     copsKilled: 0, officialsKilled: 0, bottlenecks: 0, insideMen: 0, insideBurned: 0, rivalsFed: 0, stringsPulled: 0, skirmishes: 0,
     frontsWon: 0, hidden: 0, found: 0, warLetters: 0, warJobs: 0,
+    eraTurns: 0, stances: 0, misreads: 0, drafted: 0, warDead: 0, veterans: 0, islandStakes: 0, islandLost: 0, summitTaken: 0,
+    hearings: 0, famousRats: 0, burned: 0, newOutfits: 0, deeds: 0, directorHeld: 0, directorReleased: 0, quietMonths: 0,
   };
 }
 
 export function isPlayer(w: World, id: number) { return w.player.charId === id; }
-/** Behind walls: serving time or held for trial. */
-export function isInside(w: World, p: Person | undefined): boolean { return !!p && ((p.inside !== undefined) || (p.prisonUntil !== undefined && p.prisonUntil > w.day)); }
+/** Out of reach: serving time, held for trial, or away at the war. Most of the city only needs to know a man cannot be
+ *  used; for the prison itself, see isJailed. */
+export function isInside(w: World, p: Person | undefined): boolean { return !!p && ((p.inside !== undefined) || (p.prisonUntil !== undefined && p.prisonUntil > w.day) || (p.away !== undefined && p.away.until > w.day)); }
+/** Behind walls, and only that. */
+export function isJailed(w: World, p: Person | undefined): boolean { return !!p && ((p.inside !== undefined) || (p.prisonUntil !== undefined && p.prisonUntil > w.day)); }
+/** In uniform, overseas. */
+export function isAway(w: World, p: Person | undefined): boolean { return !!p && p.away !== undefined && p.away.until > w.day; }
 export function inPlayerHouse(w: World, id: number) { return w.people[id]?.houseId === w.player.houseId; }
 
 /** Six hours a day for people and business, whoever you are. Family and the people who make time for you cost an

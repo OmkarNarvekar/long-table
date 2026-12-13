@@ -11,7 +11,8 @@ import { tickFeuds, tickHostility } from './hostility';
 import { lapseFavours } from './favours';
 import { outfitTick, settleStanding } from './outfits';
 import { maybeNickname } from './acts';
-import { seasonalPlayerEvents } from './events';
+import { raise, seasonalPlayerEvents } from './events';
+import { directorDaily, directorMonthly } from './director';
 import { layerThreeMonthly, layerThreeQuarterly, layerThreeYearly, layerTwoMonthly, layerTwoQuarterly, layerTwoYearly } from './layers';
 
 export const LIGHT_TARGET = 2400;
@@ -21,9 +22,17 @@ export function advanceDay(c: Ctx): boolean {
   const { w } = c;
   wire();
   w.day++;
-  w.player.ap = DAY_HOURS;
+  // overseas in uniform, there are no hours in the day for the life back home
+  w.player.ap = isAway(w, w.people[w.player.charId]) ? 0 : DAY_HOURS;
+  // a regency ends when the child is grown: the player takes the house back
+  if (w.player.regencyUntil !== undefined && w.day >= w.player.regencyUntil) {
+    w.player.regencyUntil = undefined;
+    w.player.auto = false;
+    raise(c, 'came_of_age', {}, true);
+  }
   jobsDaily(c);
   proxyDaily(c);
+  directorDaily(c, (k, x) => raise(c, k, x, true));
   const t = dateOf(w.day);
   if (t.d === 1) { monthly(c, t.m); return true; }
   return false;
@@ -34,6 +43,7 @@ export function monthly(c: Ctx, month: number) {
   const idx = ensureIndex(w);
   const full: Person[] = [...idx.full].map((id) => w.people[id]);
   w.player.freeUsed = {};
+  directorMonthly(w);
 
   lifeTick(c, full.filter(isAlive), 1);
   marriageTick(c, full.filter(isAlive), 1);
@@ -88,7 +98,7 @@ function livingCost(p: Person) {
 }
 
 export { actionPoints } from './world';
-import { DAY_HOURS } from './world';
+import { DAY_HOURS, isAway } from './world';
 import { jobsDaily } from './jobs';
 import { proxyDaily } from './deniables';
 import { wire } from './wire';
@@ -106,6 +116,8 @@ function yearly(c: Ctx) {
   const protectedIds = new Set<number>();
   for (const s of w.schemes) if (!s.done) { protectedIds.add(s.owner); protectedIds.add(s.target); for (const a of s.accomplices) protectedIds.add(a); }
   // a house founded for a task force man is kept in detail only while he is on a crackdown (or holds a seat, or leads a case)
+  // a house founded for an official (a task force man, a seat holder from out of town, an undercover agent) is kept in
+  // detail only while he is on a crackdown, holds the seat, or works the case; every other house keeps its head
   for (const h of Object.values(w.houses)) if (h.head !== undefined && !h.law) protectedIds.add(h.head);
   for (const cd of w.crackdowns ?? []) if (!cd.ended) { protectedIds.add(cd.lead); for (const id of cd.force) protectedIds.add(id); }
   for (const id of idx.alive) { const p = w.people[id]; if (p.vendetta) { protectedIds.add(p.id); protectedIds.add(p.vendetta.target); } if (p.inside || p.career || p.fugitive !== undefined) protectedIds.add(p.id); }

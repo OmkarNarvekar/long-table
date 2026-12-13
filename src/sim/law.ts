@@ -1,6 +1,7 @@
 // The law: an opponent with its own people and plans. Heat feeds cases; cases gather evidence through watchers,
 // wiretaps and informants; grand juries squeeze; indictments come; trials are short chapters with a verdict.
 import { dateOf, YEAR, yearOf } from './calendar';
+import { eraMod } from './era';
 import type { Agency, Deed, Defendant, Evidence, EvidenceKind, Investigation, LawState, Outfit, Person, PrisonKey, Seat, World } from './types';
 import { age, chron, ensureIndex, has, isAlive, isInside, nid, P, remember, skill, type Ctx } from './world';
 import { first, nm, numberWord } from './text';
@@ -149,9 +150,9 @@ export function lawMonthly(c: Ctx) {
     const rolls: [Agency, number][] = [
       ['police', (0.002 + heat / 100 * 0.022) * (1 - Math.max(0, policeCover(w, o.id)) * 0.8) * (crusading(w, ['captain', 'detectives', 'commissioner'], o.id) ? 3 : 1) * reform],
       ['da', heat / 100 * 0.016 * Math.max(0, 1 - Math.max(0, HOLD_FACTOR[holdOf(w, daSeat(w)!, o.id)])) * (crusading(w, ['da'], o.id) ? 4 : 1) * reform * (0.5 + law.outrage / 60)],
-      ['tax', (0.0012 + Math.min(0.006, o.cash / Math.max(4000, o.clean + 4000) * 0.0025)) * (year < 1965 ? 1 : 0.5)],
-      ['narcotics', year >= 1930 ? narc * 0.0035 : 0],
-      ['federal', year >= 1935 ? (heat / 100 * 0.018 + (w.commission?.seats.includes(o.id) ? 0.003 : 0)) * (fedSerious(w) ? 1 : 0.2) * (crusading(w, ['fbi', 'usattorney'], o.id) ? 3 : 1) * (1 - Math.max(0, fedCover(w, o.id)) * 0.6) : 0],
+      ['tax', (0.0012 + Math.min(0.006, o.cash / Math.max(4000, o.clean + 4000) * 0.0025)) * (year < 1965 ? 1 : 0.5) * eraMod(w, o.id, 'tax')],
+      ['narcotics', year >= 1930 ? narc * 0.0035 * Math.sqrt(eraMod(w, o.id, 'fed')) : 0],
+      ['federal', year >= 1935 ? (heat / 100 * 0.018 + (w.commission?.seats.includes(o.id) ? 0.003 : 0)) * (fedSerious(w) ? 1 : 0.2) * (crusading(w, ['fbi', 'usattorney'], o.id) ? 3 : 1) * (1 - Math.max(0, fedCover(w, o.id)) * 0.6) * eraMod(w, o.id, 'fed') : 0],
     ];
     for (const [ag, pr] of rolls) {
       if (has(ag) || !rng.chance(pr)) continue;
@@ -455,7 +456,12 @@ export function trial(c: Ctx, inv: Investigation) {
     pr = Math.max(0.03, Math.min(0.95, pr));
     // a plea, for those who can stomach it
     const aiPlea = p.id !== pl?.id && pr > 0.72 && !has(p, 'proud') && !has(p, 'oldschool') && rng.chance(0.5);
-    if (d.plea || aiPlea) {
+    if (d.fixed === 'guilty') {
+      d.verdict = 'guilty';
+      d.years = sentenceYears(c, d.charge, judgeHold, !!inv.enterprise);
+    } else if (d.fixed === 'acquitted') {
+      d.verdict = 'acquitted';
+    } else if (d.plea || aiPlea) {
       d.verdict = 'plea';
       d.years = Math.max(1, Math.round(sentenceYears(c, d.charge, judgeHold, !!inv.enterprise) * 0.45));
     } else if (rng.chance(pr)) {

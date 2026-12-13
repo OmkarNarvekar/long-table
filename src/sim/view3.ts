@@ -2,7 +2,7 @@
 import { fmtMonth, YEAR, yearOf } from './calendar';
 import type { Hold, Institution, Job, Person, Seat, World } from './types';
 import type { BizView, PersonRef } from './viewtypes';
-import { age, has, isAlive, isInside, P, skill } from './world';
+import { age, has, isAlive, isAway, isInside, P, skill } from './world';
 import { ref, sources } from './view';
 import { CAT_LABEL, JOB, ROLE_DESC, ROLE_LABEL, type Role } from './data/jobs';
 import { approachOk, archetype, ARCHETYPE_WORD, boardOf, crewCandidates, jobNoun, leaderFit, oddsOf, ownIdeas, runningJobs, specialities } from './jobs';
@@ -92,7 +92,7 @@ export function workView(w: World): WorkView | undefined {
   const view: WorkView = {
     you: {
       archetype: arch, word: ARCHETYPE_WORD[arch], specialities: specialities(pl, 3).map((r) => ROLE_LABEL[r as Role]), rank: pl.rank, hours: w.player.ap ?? 0, scores: pl.scores ?? 0,
-      canLead: !inside && !busy && age(w, pl) >= 16, why: inside ? 'You are inside. The work waits.' : busy ? 'You already have a job in hand. Finish it first.' : age(w, pl) < 16 ? 'Too young for this.' : undefined,
+      canLead: !inside && !busy && age(w, pl) >= 16, why: inside ? (isAway(w, pl) ? 'You are overseas, in uniform. The work waits.' : 'You are inside. The work waits.') : busy ? 'You already have a job in hand. Finish it first.' : age(w, pl) < 16 ? 'Too young for this.' : undefined,
     },
     board: boardOf(w).map((j) => card(w, j)),
     ideas: inside ? [] : ownIdeas(w).map((x) => ({ key: x.def.key, label: x.def.label, cat: CAT_LABEL[x.def.cat], hood: w.hoods[x.hood]?.name ?? '', hoodId: x.hood, blurb: x.def.blurb.replace(/\{[a-z0-9]+\}/g, (m) => (m === '{street}' ? streetIn(w, x.hood) : m === '{hood}' ? w.hoods[x.hood]?.name ?? '' : m === '{place}' ? 'a place' : 'someone')), fit: leaderFit(pl, x.def) >= 0.05 ? 'Suits you' : '' })),

@@ -378,7 +378,8 @@ export function turnedMonthly(c: Ctx) {
     const killer = members(w, o).filter((m) => m.id !== p.id && (m.rank === 'soldier' || m.rank === 'capo') && !isInside(w, m)).sort((a, b) => skill(b, 'nerve') - skill(a, 'nerve'))[0];
     const killed = !!killer && rng.chance(0.75);
     if (killed) murder(c, killer!, p, { reason: 'he was working for another outfit' });
-    if (mine) raise(c, 'notice', { title: `${p.first} ${p.last} was found out`, text: `${fmtMonth(w.day)}. ${killed ? `${nm(p)} was found in the trunk of a car at the long-term lot by the airfield, with a canary in ${his(p)} mouth.` : `${nm(p)} ran in the middle of the night and has not been seen since.`} ${o.name} know who ${he(p)} was talking to.` });
+    if (mine) raise(c, 'notice', { title: `${p.first} ${p.last} was found out`, text: `${fmtMonth(w.day)}. ${killed ? `${nm(p)} was found in the trunk of a car at the long-term lot by the airfield, with a canary in ${his(p)} mouth.` : `${nm(p)} ran in the middle of the night and has not been seen since.`} ${capFirst(o.name)} know who ${he(p)} was talking to.` });
   }
 }
 import { fmtMonth } from './calendar';
+const capFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

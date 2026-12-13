@@ -399,8 +399,11 @@ export function lifeLettersMonthly(c: Ctx, month: number) {
   const { w, rng } = c;
   if (w.player.auto) return;
   const p = me(c);
-  if (!p || !isAlive(p) || isInside(w, p) || age(w, p) < 24) return;
-  if (rng.chance(0.08 + Math.min(0.08, p.standing / 600))) {
+  if (!p || !isAlive(p) || isInside(w, p) || age(w, p) < 18) return;
+  // a long quiet: the small letters of a life come through, and after a season of nothing, one of them surely does
+  const q = quietFor(w);
+  const lull = q >= 90 ? 12 : q >= 60 ? 3 : 1;
+  if (rng.chance((0.08 + Math.min(0.08, p.standing / 600)) * lull)) {
     const idx = w.idx;
     const pool: Person[] = [];
     for (const id of idx?.alive ?? []) {
@@ -419,12 +422,13 @@ export function lifeLettersMonthly(c: Ctx, month: number) {
     }
   }
   const holy = month === 2 || month === 3 || month === 7 || month === 11;
-  if (rng.chance(holy ? 0.09 : 0.03) && p.wealth >= 50) {
+  if (rng.chance((holy ? 0.09 : 0.03) * lull) && p.wealth >= 50) {
     const crimes = p.kills > 0 || p.rep.menace > 30;
     raise(c, 'priest_visit', { kind: crimes && rng.chance(0.3) ? 'confession' : month === 7 || month === 8 ? 'feast' : rng.pick(['roof', 'feast']), father: FATHERS[(p.hood + yearOf(w.day)) % FATHERS.length] });
   }
 }
 import { raise } from './events';
+import { quietFor } from './director';
 
 export const LETTERS: Record<string, EventSpec> = { ...work, ...deniable, ...moment, ...life };
 export const LETTER_DOMAINS: Record<string, keyof Delegation> = { job_done: 'notices', deniable_report: 'notices' };

@@ -145,12 +145,16 @@ const CHURCH: Record<string, string[]> = {
   chinese: ['the Mott Haven benevolent hall', 'the Church of the Transfiguration'],
   russian: ['the Sea Gate synagogue', 'St. Nicholas on the Parade'],
   anglo: ['Trinity on Exchange Hill', 'St. Bart\'s', 'Grace Church'],
+  colombian: ['Our Lady of Sorrows in Corona', 'St. Leo\'s'],
+  dominican: ['La Altagracia on the Avenue', 'St. Rose of Lima'],
+  albanian: ['St. Paul\'s Albanian church', 'the mosque on Kestrel Avenue'],
 };
 export const weddingPlace = (rng: Rng, h: string) => rng.pick(CHURCH[h] ?? CHURCH.anglo);
 
 export function obituary(w: World, rng: Rng, p: Person, cause: string): string {
   const a = age(w, p);
   const where = hoodName(w, p.hood);
+  if (cause === 'war') return `${nm(p)} of ${where} was killed in the war, aged ${a}. ${rng.pick([`${His(p)} mother keeps the flag on the piano.`, `${His(p)} name is on the plaque at the parish hall.`, `${He(p)} is buried overseas, with the men ${he(p)} served with.`])}`;
   const what = p.rank !== 'none' && p.outfitId !== null
     ? rng.pick([`${He(p)} had been ${p.rank === 'boss' ? 'at the head of the table' : 'with the ' + (w.outfits[p.outfitId]?.name.replace(/^the /, '') ?? 'outfit')} for many years.`, `${He(p)} was ${roleLabel(p)} to the end.`])
     : p.role === 'homemaker' ? `${He(p)} kept house on ${street(w, rng, p.hood)} for ${numberWord(Math.min(20, Math.max(2, Math.floor(a / 3))))} years.`
@@ -199,6 +203,35 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     affair: `${doer} carried on with ${vref}'s ${victim && victim.sex === 'f' ? 'wife' : 'husband'} in ${yr}.`,
     affair_spouse: `${doer} was unfaithful to ${you ? 'you' : him(holder)} in ${yr}.`,
     refused_favour: `${doer} refused to honour a debt owed to ${you ? 'your' : his(holder)} family in ${yr}.`,
+    kept_down: `${doer} kept ${you ? 'you' : holder.first} down while the old men ran things, in ${yr}.`,
+    overruled: `${doer} overruled ${you ? 'you' : holder.first} at the table in ${yr}.`,
+    came_home: `${doer} came home from the war in ${yr}.`,
+    grew_up_together: `${doer} grew up on the same stoop as ${you ? 'you' : him(holder)}.`,
+    looked_up_to: `${doer} is the one ${you ? 'you have' : he(holder) + ' has'} looked up to since ${you ? 'you were' : he(holder) + ' was'} small.`,
+    looks_after: `${doer} is ${you ? 'yours' : his(holder)} to look after, and always has been.`,
+    raised_me: `${doer} raised ${you ? 'you' : him(holder)} when nobody else would.`,
+    my_godson: `${doer} is ${you ? 'your' : his(holder)} godson, raised in ${you ? 'your' : his(holder)} house.`,
+    his_godson: `${doer} was raised by a man ${you ? 'you have' : he(holder) + ' has'} no love for.`,
+    my_nephew: `${doer} is ${you ? 'your' : his(holder)} sister's son.`,
+    my_uncle: `${doer}, ${you ? 'your' : his(holder)} mother's brother, gave ${you ? 'you' : him(holder)} a place near the table in ${yr}.`,
+    never_earned_it: `${doer} was handed a chair in ${yr} that ${you ? 'you' : he(holder)} had to earn.`,
+    married_for_position: `${doer} married ${you ? 'your' : his(holder)} sister in ${yr}, for the position.`,
+    jumped_the_line: `${doer} jumped the line ahead of ${you ? 'you' : him(holder)} in ${yr}.`,
+    outsider: `${doer} came in from outside in ${yr}, and has never been one of us.`,
+    turncoat: `${doer} walked out on ${you ? 'your' : his(holder)} family in ${yr}, with everything ${he(subj)} knew.`,
+    turncoat_doubt: `${doer} turned on ${his(subj)} own family in ${yr}, and could turn again.`,
+    took_me_in: `${doer} took ${you ? 'you' : him(holder)} in, in ${yr}.`,
+    brought_a_letter: `${doer} came to ${you ? 'you' : him(holder)} with a letter from the old country in ${yr}.`,
+    promised: `${doer} made ${you ? 'you' : him(holder)} a promise in ${yr}.`,
+    promised_to: `${you ? 'You' : He(holder)} made ${doer} a promise in ${yr}.`,
+    stood_up: `${doer} stood up when it counted, in ${yr}.`,
+    waited: `${doer} waited for somebody else to do it, in ${yr}.`,
+    humble: `${doer} came to ${you ? 'you' : him(holder)} humbly in ${yr}.`,
+    proud: `${doer} was too proud to take ${you ? 'your' : his(holder)} money in ${yr}.`,
+    generous: `${doer} was generous in ${you ? 'your' : his(holder)} name in ${yr}.`,
+    greedy: `${doer} named ${his(subj)} price in ${yr}, and it was high.`,
+    patient: `${doer} asked ${you ? 'you' : him(holder)} for nothing in ${yr}, and waited.`,
+    paid_my_way: `${doer} paid ${you ? 'your' : his(holder)} way into a different life in ${yr}.`,
     passed_over: `${doer} was given the seat ${you ? 'you' : holder.first} waited for, in ${yr}.`,
     reconciled: `${doer} made peace with ${vref} in ${yr}.`,
     saw_kill: `${holder.first === subj.first ? '' : ''}${you ? 'You' : He(holder)} saw what ${nm(subj)} did${at} in ${yr}.`,
