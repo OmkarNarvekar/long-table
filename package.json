@@ -13,6 +13,7 @@
     "check:starts": "tsx src/headless/starts.ts 4242 2",
     "check:backroom": "tsx src/headless/backroom.ts 4242",
     "check:stories": "tsx src/headless/stories.ts 4242 4",
+    "map:sheet": "tsx src/headless/mapsheet.tsx",
     "test": "vitest run"
   },
   "repository": {

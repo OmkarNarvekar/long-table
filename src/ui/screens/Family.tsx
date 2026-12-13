@@ -4,7 +4,7 @@ import type { Delegation } from '../../sim/types';
 import { Hover, Loading, money, PersonLink, T, useNav } from '../components';
 import { sim } from '../client';
 import { useQuery } from '../hooks';
-import { Swatch } from './City';
+import { Swatch } from '../citymap';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const RANK: Record<string, string> = { boss: 'the boss', underboss: 'the underboss', consigliere: 'the consigliere', capo: 'a capo', soldier: 'a soldier', associate: 'an associate', none: 'not in the life' };

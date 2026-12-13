@@ -18,15 +18,21 @@ export class SimClient {
     try {
       this.worker = new SimWorker();
       this.worker.onmessage = (ev: MessageEvent) => this.onMessage(ev.data);
-      this.worker.onerror = (e) => { console.error('worker error', e); };
+      // a worker that cannot start (a page opened from disk, say) gives up at once rather than after the timeout
+      let started = false;
+      let fail: (e: unknown) => void = () => {};
+      const failed = new Promise<never>((_, rej) => { fail = rej; });
+      this.worker.onerror = (e) => { if (started) console.error('worker error', e); else fail(new Error('the worker could not start here')); };
       // a round trip proves the worker is alive
       await Promise.race([
         this.call('query', { q: 'help' }),
+        failed,
         new Promise((_, rej) => setTimeout(() => rej(new Error('worker timeout')), 2500)),
       ]);
+      started = true;
       this.mode = 'worker';
     } catch (e) {
-      console.warn('Falling back to main-thread simulation:', e);
+      console.info('Running the simulation on the main thread:', (e as Error)?.message ?? e);
       this.worker?.terminate();
       this.worker = undefined;
       const { SimHost } = await import('../sim/host');

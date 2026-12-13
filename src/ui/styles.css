@@ -315,31 +315,79 @@ aside.paper h3 { font-size: 15px; color: var(--ink-3); font-weight: 500; letter-
 
 /* ---------------------------------------------------------------- the street map */
 .map-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 22px; align-items: start; margin-top: 14px; }
-.map-wrap { border: 1px solid var(--rule-2); background: var(--paper-2); }
+.map-wrap { background: var(--paper-2); box-shadow: var(--shadow); }
 .citymap { display: block; width: 100%; height: auto; }
 .citymap .sea { fill: var(--paper-2); }
-.citymap .sea-lines { opacity: .55; }
+.citymap .ring-ink { fill: none; stroke: var(--rule-2); stroke-linejoin: round; }
+.citymap .ring-sea { fill: none; stroke: var(--paper-2); stroke-linejoin: round; }
 pattern .w { stroke: var(--rule); stroke-width: .6; fill: none; }
 pattern .h { stroke: var(--ink-2); stroke-width: 1.05; fill: none; }
 pattern .mine { stroke: var(--blood); stroke-width: 1.6; fill: none; }
 pattern .mine-bg { fill: var(--blood-soft); }
 pattern .dot { fill: var(--ink-3); }
 pattern .dotf { fill: var(--ink-2); }
-.citymap .mainland { fill: var(--paper-3); stroke: var(--rule-2); stroke-width: 1; }
-.citymap .mainland-label { font-family: var(--cond); font-size: 15px; letter-spacing: .35em; fill: var(--ink-3); }
+pattern .g-rule { stroke: var(--rule-2); stroke-width: .38; fill: none; }
+pattern .g-tree { fill: none; stroke: var(--ink-3); stroke-width: .45; }
+pattern .g-tuft { fill: none; stroke: var(--ink-3); stroke-width: .42; stroke-linecap: round; }
+pattern .g-dot { fill: var(--ink-3); }
+pattern .g-cross { fill: none; stroke: var(--ink-3); stroke-width: .45; }
+.citymap .mainland { fill: var(--paper-3); }
+.citymap .mainland-label { font-family: var(--serif); font-size: 13px; letter-spacing: .42em; fill: var(--ink-3); text-anchor: middle; paint-order: stroke; stroke: var(--paper-3); stroke-width: 3px; }
 .citymap .land { fill: var(--paper); }
+.citymap .street { fill: none; stroke: var(--rule); stroke-width: .42; }
+.citymap .street.major { stroke: var(--rule-2); stroke-width: .62; }
+.citymap .road { fill: none; stroke: var(--rule-2); stroke-width: .55; }
+.citymap .road.major { stroke-width: .9; }
+.citymap .rail { fill: none; stroke: var(--ink-3); stroke-width: .6; }
+.citymap .rail-ties { fill: none; stroke: var(--ink-3); stroke-width: 2.6; stroke-dasharray: .45 3.2; }
+.citymap .ground { fill: var(--paper); }
+.citymap .ground-edge { fill: none; stroke: var(--ink-3); stroke-width: .5; }
+.citymap .track { fill: var(--paper); stroke: var(--ink-3); stroke-width: .55; }
+.citymap .track-in { fill: url(#g-park); stroke: var(--ink-3); stroke-width: .45; }
+.citymap .yard { fill: none; stroke: var(--ink-3); stroke-width: .45; }
+.citymap .runway { fill: var(--card); stroke: var(--ink-2); stroke-width: .5; }
+.citymap .hill { fill: none; stroke: var(--ink-3); stroke-width: .55; stroke-linecap: round; }
+.citymap .pier { fill: var(--paper); stroke: var(--ink-2); stroke-width: .45; stroke-linejoin: round; }
+.citymap .ground-label { font-family: var(--serif); font-style: italic; font-size: 8px; fill: var(--ink-2); text-anchor: middle; paint-order: stroke; stroke: var(--paper); stroke-width: 2.2px; stroke-linejoin: round; }
+.citymap .water-label { font-family: var(--serif); font-style: italic; font-size: 10px; letter-spacing: .3em; fill: var(--ink-3); text-anchor: middle; paint-order: stroke; stroke: var(--paper-2); stroke-width: 3.4px; stroke-linejoin: round; }
+.citymap .no-hit, .citymap .crossings { pointer-events: none; }
+.citymap .bridge { fill: var(--card); stroke: var(--ink); stroke-width: .65; }
+.citymap .bridge-tower { fill: var(--ink-2); }
+.citymap .bridge-cable { fill: none; stroke: var(--ink-2); stroke-width: .4; }
+.citymap .tunnel path { fill: none; stroke: var(--ink-2); stroke-width: .6; stroke-dasharray: 2.6 1.8; }
+.citymap .ferry { fill: none; stroke: var(--ink-2); stroke-width: .7; stroke-dasharray: 1.4 2.2; stroke-linecap: round; }
 .citymap .cell { cursor: pointer; }
 .citymap .cell-bg { fill: transparent; }
-.citymap .cell-line { fill: none; stroke: var(--rule-2); stroke-width: .7; }
-.citymap .cell:hover .cell-line { stroke: var(--ink); stroke-width: 1.4; }
-.citymap .cell.sel .cell-line { stroke: var(--ink); stroke-width: 2.2; }
+.citymap .cell-line { fill: none; stroke: var(--ink-3); stroke-width: .5; stroke-dasharray: 3.4 1.3 .7 1.3; }
+.citymap .cell:hover .cell-line { stroke: var(--ink); stroke-width: 1.4; stroke-dasharray: none; }
+.citymap .cell.sel .cell-line { stroke: var(--ink); stroke-width: 2.2; stroke-dasharray: none; }
 .citymap .cell.hot .cell-line { stroke: var(--blood); stroke-dasharray: 4 3; stroke-width: 1.3; }
-.citymap .shoreline { fill: none; stroke: var(--ink-2); stroke-width: 1.4; pointer-events: none; }
+.citymap .shoreline { fill: none; stroke: var(--ink-2); stroke-width: 1.15; stroke-linejoin: round; pointer-events: none; }
 .citymap .hood-label { font-family: var(--cond); font-size: 11.5px; font-weight: 500; fill: var(--ink); text-anchor: middle; pointer-events: none; paint-order: stroke; stroke: var(--paper); stroke-width: 2.6px; stroke-linejoin: round; letter-spacing: .02em; }
 .citymap .hood-label.home { fill: var(--blood); font-weight: 600; }
-.citymap .borough-label { font-family: var(--serif); font-size: 14px; font-style: italic; letter-spacing: .3em; fill: var(--ink-3); text-anchor: middle; pointer-events: none; }
-.citymap .compass path { fill: var(--ink-2); }
-.citymap .compass text { font-family: var(--cond); font-size: 13px; fill: var(--ink-2); text-anchor: middle; }
+.citymap .borough-label { font-family: var(--serif); font-size: 13px; font-weight: 500; letter-spacing: .38em; fill: var(--ink-2); text-anchor: middle; pointer-events: none; paint-order: stroke; stroke: var(--paper-2); stroke-width: 3.4px; stroke-linejoin: round; }
+.citymap .compass circle { fill: none; stroke: var(--ink-2); stroke-width: .5; }
+.citymap .compass .tick { fill: none; stroke: var(--ink-2); stroke-width: .45; }
+.citymap .compass .dark { fill: var(--ink-2); }
+.citymap .compass .light { fill: var(--card); stroke: var(--ink-2); stroke-width: .45; stroke-linejoin: round; }
+.citymap .compass .hub { fill: var(--card); }
+.citymap .compass text { font-family: var(--serif); font-weight: 600; font-size: 12px; fill: var(--ink-2); text-anchor: middle; }
+.citymap .scale .dark { fill: var(--ink-2); }
+.citymap .scale .light { fill: var(--card); stroke: var(--ink-2); stroke-width: .5; }
+.citymap .scale text { font-family: var(--serif); font-size: 8px; fill: var(--ink-2); text-anchor: middle; }
+.citymap .scale text.cap { font-size: 6.5px; letter-spacing: .28em; }
+.citymap .cartouche .box { fill: var(--card); stroke: var(--ink); stroke-width: 1.2; }
+.citymap .cartouche .inner { fill: none; stroke: var(--ink); stroke-width: .45; }
+.citymap .cartouche text { text-anchor: middle; font-family: var(--serif); }
+.citymap .cartouche .t1 { font-size: 6.5px; letter-spacing: .3em; fill: var(--ink-2); }
+.citymap .cartouche .t2 { font-size: 18px; font-weight: 600; letter-spacing: .1em; fill: var(--ink); }
+.citymap .cartouche .t3 { font-size: 8.5px; font-style: italic; fill: var(--ink-2); }
+.citymap .cartouche .t4 { font-size: 6px; letter-spacing: .16em; fill: var(--ink-3); }
+.citymap .cartouche .rule { fill: none; stroke: var(--ink-2); stroke-width: .5; }
+.citymap .cartouche .lozenge { fill: var(--ink-2); }
+.citymap .frame .outer { fill: none; stroke: var(--ink); stroke-width: 1.4; }
+.citymap .frame .inner { fill: none; stroke: var(--ink); stroke-width: .5; }
+.citymap .frame .bars rect { fill: var(--ink-2); }
 .swatch { display: block; flex: none; border: 1px solid var(--rule-2); background: var(--paper); }
 .legend-row { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; border-bottom: 1px dotted var(--rule); font-size: 15px; line-height: 1.3; }
 .legend-row b { font-family: var(--cond); font-weight: 600; font-size: 16.5px; }
