@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { PersonRef } from '../sim/viewtypes';
+import type { NamedRef } from '../sim/who';
 import { TRAITS } from '../sim/data/traits';
 
 // ---------------------------------------------------------------- navigation
@@ -274,4 +275,26 @@ export function typo(s: string): string {
     .replace(/(^|[\s(\[\u2014\u2013])"/g, '$1\u201c').replace(/"/g, '\u201d')
     .replace(/(^|[\s(\[\u2014\u2013])'/g, '$1\u2018').replace(/'/g, '\u2019');
 }
+const escRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** Writing with the names in it placed: the first time a person is named, a small stamp says who he is to you. `seen` is shared
+ *  by the paragraphs of one piece, so each person is placed once. */
+export function Named({ text, who, seen, fmt = (s: string) => s }: { text: string; who?: NamedRef[]; seen?: Set<number>; fmt?: (s: string) => string }) {
+  const t = fmt(text);
+  if (!who?.length) return <>{t}</>;
+  const pairs = who.flatMap((x) => x.match.map((m) => [fmt(m), x] as const)).sort((a, b) => b[0].length - a[0].length);
+  const re = new RegExp(`(?<![\\p{L}])(${pairs.map(([m]) => escRe(m)).join('|')})(?![\\p{L}])`, 'gu');
+  const placed = seen ?? new Set<number>();
+  const out: ReactNode[] = [];
+  let last = 0, k = 0;
+  for (let m = re.exec(t); m; m = re.exec(t)) {
+    const hit = pairs.find(([s]) => s === m[1])?.[1];
+    out.push(t.slice(last, m.index), m[1]);
+    if (hit && !placed.has(hit.id)) { placed.add(hit.id); out.push(<span key={k++} className="wtag" title={`${hit.name}: ${hit.tag}`}>{hit.tag}</span>); }
+    last = m.index + m[1].length;
+  }
+  out.push(t.slice(last));
+  return <>{out}</>;
+}
+
 export function Loading({ what = 'Fetching the file' }: { what?: string }) { return <div className="loading">{what}…</div>; }

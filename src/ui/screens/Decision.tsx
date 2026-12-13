@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import type { Decision } from '../../sim/types';
+import type { DecisionView } from '../../sim/viewtypes';
 import { sim } from '../client';
 import { play } from '../sound';
-import { type StoryLetter, useNav } from '../components';
+import { Named, type StoryLetter, useNav } from '../components';
 import { JOB_ART, LETTER_ART, MOMENT_ART, Vignette } from '../art';
 
 const STAMPS: Record<string, string> = {
@@ -35,11 +36,11 @@ function artFor(d: Decision): string {
   return LETTER_ART[d.kind] ?? 'paper';
 }
 
-export function DecisionCard({ d }: { d: Decision }) {
+export function DecisionCard({ d }: { d: DecisionView }) {
   const nav = useNav();
   // The letter that was answered stays on the desk, with what came of it, until the player says "Go on": the next letter
   // in the pile (it may already be waiting) must not take its place before the outcome has been read.
-  const [done, setDone] = useState<{ d: Decision; result: string }>();
+  const [done, setDone] = useState<{ d: DecisionView; result: string }>();
   const [sending, setSending] = useState(false);
   const shown = done?.d ?? d;
   const choose = async (key: string) => {
@@ -66,7 +67,7 @@ export function DecisionCard({ d }: { d: Decision }) {
         <Vignette k={artFor(shown)} />
         <div className="stamp"><span>{typeof shown.ctx?.stamp === 'string' ? shown.ctx.stamp : STAMPS[shown.kind] ?? 'A MATTER'}</span><span>{sim.latest?.dateLong}</span></div>
         <h2 id="dec-title">{shown.title}</h2>
-        <div className="body">{shown.text.split('\n\n').map((p, i) => <p key={i}>{p}</p>)}</div>
+        <div className="body">{(() => { const seen = new Set<number>(); return shown.text.split('\n\n').map((p, i) => <p key={i}><Named text={p} who={(shown as DecisionView).who} seen={seen} /></p>); })()}</div>
         {!done && (
           <div className="opts">
             {shown.options.map((o, i) => (

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { BookChapter, BookView } from '../../sim/epilogue';
 import type { ChronicleView, HouseView } from '../../sim/viewtypes';
-import { Loading, typo, useNav } from '../components';
+import { Loading, Named, typo, useNav } from '../components';
 import { useQuery } from '../hooks';
 import { FamilyTree } from './House';
 
@@ -10,7 +10,7 @@ export function Clip({ e }: { e: ChronicleView }) {
     <div className={`clip ${e.mine ? 'mine' : ''} w${e.weight} ${e.cheat ? 'cheat' : ''}`}>
       <div className="when"><span>{e.date}</span></div>
       {e.head && e.weight >= 3 && <div className="head">{typo(e.head)}</div>}
-      <div>{typo(e.text)}</div>
+      <div><Named text={e.text} who={e.who} fmt={typo} /></div>
     </div>
   );
 }

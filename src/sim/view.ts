@@ -1,5 +1,6 @@
 // What the player can see. Information is the scarce resource; this is where the fog lives.
 import { ERA } from './data/eras';
+import { whoIn, whoInClip } from './who';
 import { eraKey } from './era';
 import { fmtDate, fmtLong, fmtMonth, MONTHS, dateOf, yearOf } from './calendar';
 import { TRAITS } from './data/traits';
@@ -213,7 +214,7 @@ export function visibleChronicle(w: World, o: { person?: number; house?: number;
     if (!entryVisible(w, e, hs)) continue;
     const mine = e.houses.includes(w.player.houseId) || e.people.some((id) => hs.has(id));
     if (o.mineOnly && !mine) continue;
-    out.push({ ...e, date: fmtMonth(e.day), mine });
+    out.push({ ...e, date: fmtMonth(e.day), mine, who: whoInClip(w, e.text, e.people) });
   }
   return out;
 }
@@ -364,7 +365,7 @@ export function summary(w: World, speed: number, paused: boolean): Summary {
     day: w.day, dateLong: fmtLong(w.day), speed, paused, seed: w.seed,
     player: pr && p ? { ...pr, wealth: Math.round(p.wealth), health: Math.round(p.health), ap: w.player.ap ?? 0, apMax: actionPoints(w), delegate: w.player.delegate ?? {} } : undefined,
     houseName: w.houses[w.player.houseId]?.name ?? '',
-    pending: w.pending,
+    pending: w.pending.map((d) => ({ ...d, who: whoIn(w, d) })),
     chronCount: w.chronicle.length,
     lastEntries: visibleChronicle(w, { limit: 6 }),
     version,

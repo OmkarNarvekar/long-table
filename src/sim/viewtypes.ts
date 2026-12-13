@@ -1,5 +1,9 @@
 // Shapes the simulation hands to the screens. Everything here has already been filtered through the fog.
 import type { ChronicleEntry, Decision, FeelingKey, Feelings, Rank, SkillKey } from './types';
+import type { NamedRef } from './who';
+
+/** A letter as the screen sees it: with the people it names, and who they are to the player. */
+export type DecisionView = Decision & { who?: NamedRef[] };
 
 export interface PersonRef {
   id: number; name: string; first: string; last: string; nick?: string; sex: 'm' | 'f'; age: number; alive: boolean;
@@ -43,7 +47,7 @@ export interface Dossier {
 export interface ActionOpt { key: string; label: string; hint: string; enabled: boolean; reason?: string; odds?: string; oddsN?: number; stat?: string }
 export interface ActionView { key: string; label: string; hint: string; enabled: boolean; reason?: string; group: 'kind' | 'hard' | 'scheme' | 'family'; free?: boolean; opts?: ActionOpt[]; def?: string; hours?: number }
 
-export interface ChronicleView extends ChronicleEntry { date: string; mine: boolean }
+export interface ChronicleView extends ChronicleEntry { date: string; mine: boolean; who?: NamedRef[] }
 
 export interface HouseView {
   id: number; name: string; heritage: string; founded: number; motto?: string; telling: boolean; headId?: number;
@@ -74,7 +78,7 @@ export interface Summary {
   day: number; dateLong: string; speed: number; paused: boolean; seed: number;
   player?: PersonRef & { wealth: number; health: number; ap: number; apMax: number; delegate: import('./types').Delegation };
   houseName: string;
-  pending: Decision[];
+  pending: DecisionView[];
   chronCount: number;
   lastEntries: ChronicleView[];
   version: number;

@@ -205,6 +205,8 @@ aside.paper h3 { font-size: 15px; color: var(--ink-3); font-weight: 500; letter-
 
 .columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 34px; }
 .ledger-row { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--rule); font-size: 15.5px; align-items: baseline; }
+.wtag { display: inline-block; margin-left: .4em; padding: 0 .4em; border: 1px solid var(--rule-2); font-family: var(--cond); font-style: normal; font-size: .68em; letter-spacing: .06em; text-transform: uppercase; line-height: 1.5; color: var(--ink-3); white-space: nowrap; vertical-align: .12em; }
+.clip .wtag { font-size: .62em; margin-left: .3em; }
 .oath { margin: 4px 0 14px; }
 .oath-row { display: grid; grid-template-columns: 22px minmax(150px, 230px) minmax(0, 1fr); gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--rule); align-items: baseline; }
 .oath-row .tick { font-family: var(--type); color: var(--ink-3); text-align: center; }
