@@ -12,6 +12,7 @@ import { obituary, nm, his, He, him, numberWord, first , weddingPlace } from './
 import { outfitSuccession } from './outfits';
 import { raise } from './events';
 import { mentor } from './acts';
+import { endHouse } from './ending';
 
 export function die(c: Ctx, p: Person, cause: string, killer?: number) {
   const { w, rng } = c;
@@ -24,12 +25,13 @@ export function die(c: Ctx, p: Person, cause: string, killer?: number) {
   if (isAlive(sp) && !sp.traits.includes('widower')) sp.traits.push('widower');
   // schemes end with their owner, or their target
   for (const s of w.schemes) if (!s.done && (s.owner === p.id || s.target === p.id)) s.done = true;
-  if (p.tier === 'full') {
+  if (p.tier === 'full' && cause !== 'witsec') {
     inheritGrievances(c, p);
     passVendetta(c, p);
     funeral(c, p, cause);
     deathbedForgiveness(c, p, cause);
   }
+  if (p.inside) p.inside = undefined;
   // the dead keep no opinions
   const mine = idx.relsBy.get(p.id);
   if (mine) { for (const b of mine) delete w.rels[`${p.id}>${b}`]; idx.relsBy.delete(p.id); idx.rm.delete(p.id); }
@@ -121,17 +123,21 @@ function deathbedForgiveness(c: Ctx, p: Person, cause: string) {
 function playerSuccession(c: Ctx, dead: Person) {
   const { w } = c;
   const heir = playerHeir(w, dead);
-  if (!heir) { raise(c, 'house_ended', { dead: dead.id }); return; }
+  if (!heir) { endHouse(w); raise(c, 'house_ended', { dead: dead.id }); return; }
   const prev = w.player.charId;
   w.player.charId = heir.id;
+  // the chair has passed through a marriage: the house the player belongs to is now the heir's
+  if (heir.houseId !== w.player.houseId) w.player.houseId = heir.houseId;
   raise(c, 'succession', { dead: prev, heir: heir.id });
 }
 
+/** Who takes the chair: the best of what is left of the player's own house, and failing that, of the house the dead one married into. */
 export function playerHeir(w: World, dead: Person): Person | undefined {
-  const house = dead.houseId;
-  const members = houseMembers(w, house).filter((p) => p.id !== dead.id);
-  const pref = (p: Person) => (p.father === dead.id || p.mother === dead.id ? 100 : 0) + (p.sex === 'm' ? 20 : 0) + (age(w, p) >= 16 ? 50 : 0) + Math.min(30, age(w, p)) / 3 + (p.birthHouse === house ? 10 : 0);
-  return members.sort((a, b) => pref(b) - pref(a))[0];
+  const best = (house: number) => {
+    const pref = (p: Person) => (p.father === dead.id || p.mother === dead.id ? 100 : 0) + (p.sex === 'm' ? 20 : 0) + (age(w, p) >= 16 ? 50 : 0) + Math.min(30, age(w, p)) / 3 + (p.birthHouse === house ? 10 : 0);
+    return houseMembers(w, house).filter((p) => p.id !== dead.id).sort((a, b) => pref(b) - pref(a))[0];
+  };
+  return best(w.player.houseId) ?? (dead.houseId !== w.player.houseId ? best(dead.houseId) : undefined);
 }
 
 // ---------------------------------------------------------------- the calendar of life
@@ -195,7 +201,9 @@ export function birth(c: Ctx, mother: Person, father: Person): Person {
         if (score > best) { best = score; god = q; }
       }
     }
-    if (god && rng.chance(0.7)) {
+    const playerParent = !w.player.auto && (father.id === w.player.charId || mother.id === w.player.charId);
+    if (playerParent) { raise(c, 'christening', { kid: kid.id }); god = undefined; }
+    else if (god && rng.chance(0.7)) {
       remember(w, father.id, god.id, { kind: 'bond', act: 'godfather', w: 20 });
       remember(w, god.id, father.id, { kind: 'bond', act: 'godfather', w: 16 });
       remember(w, kid.id, god.id, { kind: 'bond', act: 'godfather', w: 12 });
@@ -223,7 +231,12 @@ export function comingOfAge(c: Ctx, p: Person) {
     if (p.upbringing === 'street') { p.skills.nerve += 2; p.skills.presence += 1; }
     if (p.upbringing === 'seminary') { p.skills.discretion += 2; if (!p.traits.includes('devout') && !p.traits.includes('godless')) p.traits.push('devout'); }
     if (p.upbringing === 'college') { p.skills.acumen += 3; if (!p.traits.includes('collegeman')) p.traits.push('collegeman'); }
-    if (p.sex === 'm' && crimeHouse && p.upbringing !== 'college' && p.upbringing !== 'seminary' && rng.chance(0.8)) {
+    if (!p.legit && p.sex === 'm' && crimeHouse && p.houseId !== w.player.houseId && !p.upbringing && father!.rank !== 'associate' && p.skills.cunning + p.skills.acumen >= 15) {
+      const o = w.outfits[father!.outfitId!];
+      if (o && !o.dissolved && o.clean >= 5000 && rng.chance(0.25)) p.legit = true;
+    }
+    if (p.legit) p.role = p.upbringing === 'seminary' ? 'priest' : rng.pick(p.sex === 'f' ? ['teacher', 'clerk', 'student', 'teacher'] : ['student', 'clerk', 'teacher', 'student']);
+    else if (p.sex === 'm' && crimeHouse && p.upbringing !== 'college' && p.upbringing !== 'seminary' && rng.chance(0.8)) {
       p.outfitId = father!.outfitId; p.rank = 'associate'; p.role = rng.pick(['runner', 'enforcer', 'runner']); p.standing = 5;
       bumpGen(w);
     } else if (p.upbringing === 'college') p.role = rng.pick(['lawyer', 'clerk', 'teacher', 'student']);
@@ -358,6 +371,11 @@ export function wedding(c: Ctx, groom: Person, bride: Person) {
 
 // ---------------------------------------------------------------- the wider city
 
+/** Where the newest arrivals settle first. */
+const NEW_HOMES: Partial<Record<Heritage, string[]>> = {
+  colombian: ['Corona Flats', 'Linden Crossing', 'Steinway Corners'], dominican: ['Fort Ashe', 'Hammer Point', 'Mott Haven'], albanian: ['Belmont Arthur', 'Kestrel Ridge', 'Ferry Landing'],
+};
+
 /** Keep the light tier near its target size through arrivals: the boats never stop. */
 export function immigration(c: Ctx, target: number) {
   const { w, rng } = c;
@@ -365,11 +383,15 @@ export function immigration(c: Ctx, target: number) {
   const light = idx.alive.size - idx.full.size;
   if (light >= target) return;
   const yr = yearOf(w.day);
-  const heritages: Heritage[] = yr < 1940 ? ['italian', 'irish', 'jewish', 'italian', 'black'] : yr < 1965 ? ['black', 'puertorican', 'italian', 'irish'] : yr < 1990 ? ['puertorican', 'black', 'chinese', 'russian'] : ['chinese', 'russian', 'puertorican', 'black'];
+  const heritages: Heritage[] = yr < 1940 ? ['italian', 'irish', 'jewish', 'italian', 'black'] : yr < 1965 ? ['black', 'puertorican', 'italian', 'irish'] : yr < 1980 ? ['puertorican', 'black', 'chinese', 'russian'] : yr < 1990 ? ['puertorican', 'black', 'chinese', 'russian', 'colombian', 'dominican'] : ['chinese', 'russian', 'puertorican', 'black', 'dominican', 'albanian'];
   const n = Math.min(60, Math.ceil((target - light) / 6));
   for (let i = 0; i < n; i++) {
     const her = rng.pick(heritages);
-    const hoods = w.hoods.filter((h) => h.heritage.includes(her));
+    let hoods = w.hoods.filter((h) => h.heritage.includes(her));
+    if (!hoods.length && NEW_HOMES[her]) {
+      for (const n of NEW_HOMES[her]!) { const h = w.hoods.find((x) => x.name === n); if (h && !h.heritage.includes(her)) h.heritage.push(her); }
+      hoods = w.hoods.filter((h) => h.heritage.includes(her));
+    }
     const hood = (hoods.length ? rng.pick(hoods) : rng.pick(w.hoods)).id;
     const house: House = { id: nid(w), name: rng.pick(LAST[her]), heritage: her, founded: w.day, seat: hood, telling: true, civilian: true };
     w.houses[house.id] = house;

@@ -2,6 +2,7 @@ import { Rng } from './rng';
 import { ageAt, YEAR } from './calendar';
 import { TRAITS } from './data/traits';
 import type { ChronicleEntry, Feelings, House, Memory, MemoryKind, Person, Rel, SkillKey, World, WorldIndex } from './types';
+import { tidy } from './prose';
 
 /** Everything a system needs: the world and its random stream. */
 export interface Ctx { w: World; rng: Rng }
@@ -35,7 +36,9 @@ export const isAlive = (p: Person | undefined): p is Person => !!p && p.died ===
 export const age = (w: World, p: Person) => ageAt(p.born, w.day);
 export const fullName = (p: Person) => (p.nick ? `${p.first} "${p.nick.replace(/^the /, 'the ')}" ${p.last}` : `${p.first} ${p.last}`);
 export const shortName = (p: Person) => `${p.first} ${p.last}`;
-export const has = (p: Person, t: string) => p.traits.includes(t);
+/** Older code asks after temperaments by other names; they map onto the traits a person can actually have. */
+const TRAIT_ALIAS: Record<string, string> = { cautious: 'patient', ruthless: 'cruel', vengeful: 'vindictive' };
+export const has = (p: Person, t: string) => p.traits.includes(TRAIT_ALIAS[t] ?? t);
 export const he = (p: Person) => (p.sex === 'm' ? 'he' : 'she');
 export const him = (p: Person) => (p.sex === 'm' ? 'him' : 'her');
 export const his = (p: Person) => (p.sex === 'm' ? 'his' : 'her');
@@ -49,15 +52,17 @@ export function skill(p: Person, k: SkillKey): number {
 export function aliveIds(w: World): number[] { return [...ensureIndex(w).alive]; }
 export function fullIds(w: World): number[] { return [...ensureIndex(w).full]; }
 
-let hmCache: { key: string; map: Map<number, Person[]> } | undefined;
+let hmCache: { key: string; idx: object; map: Map<number, Person[]> } | undefined;
+/** For the rare move between houses that is not a wedding or a birth (the Back Room's adoption). */
+export function forgetHouseMembers() { hmCache = undefined; }
 /** Living members of a house. Cached until someone is born, dies, marries or arrives. */
 export function houseMembers(w: World, houseId: number, aliveOnly = true): Person[] {
   const idx = ensureIndex(w);
   const key = `${w.seed}|${w.day}|${w.metrics.births}|${w.metrics.deaths}|${w.metrics.marriages}|${idx.alive.size}|${w.player.charId}`;
-  if (!hmCache || hmCache.key !== key) {
+  if (!hmCache || hmCache.key !== key || hmCache.idx !== idx) {
     const map = new Map<number, Person[]>();
     for (const id of idx.alive) { const p = w.people[id]; let a = map.get(p.houseId); if (!a) map.set(p.houseId, (a = [])); a.push(p); }
-    hmCache = { key, map };
+    hmCache = { key, idx, map };
   }
   const out: Person[] = (hmCache.map.get(houseId) ?? []).slice();
   if (!aliveOnly) for (const k in w.people) { const p = w.people[k]; if (p.houseId === houseId && p.died !== undefined) out.push(p); }
@@ -256,8 +261,20 @@ export function pruneRels(w: World) {
 
 export function chron(w: World, e: Omit<ChronicleEntry, 'id' | 'day'> & { day?: number }): ChronicleEntry {
   const entry: ChronicleEntry = { id: nid(w), day: e.day ?? w.day, ...e } as ChronicleEntry;
+  entry.text = tidy(entry.text);
+  if (entry.head) entry.head = tidy(entry.head);
   w.chronicle.push(entry);
   return entry;
+}
+
+/** True when the paper already ran this kind of item about these two people lately. The deed still happened; it is just not news again. */
+export function lately(w: World, kind: string, a: number, b: number, days: number): boolean {
+  for (let i = w.chronicle.length - 1; i >= 0; i--) {
+    const e = w.chronicle[i];
+    if (w.day - e.day > days) return false;
+    if (e.kind === kind && e.people.includes(a) && e.people.includes(b)) return true;
+  }
+  return false;
 }
 
 export function yearsSince(w: World, day: number) { return Math.floor((w.day - day) / YEAR); }
@@ -270,17 +287,43 @@ export function newMetrics() {
     outfitsFounded: 0, outfitsDissolved: 0, splits: 0, absorbed: 0, wars: 0, warsEnded: 0, warKillings: 0, takeovers: 0,
     venueChanges: 0, crackdowns: 0, commissionVotes: 0, factionsFormed: 0, ultimatums: 0, coups: 0, defections: 0,
     laundered: 0, recruits: 0, petitions: 0, madeMen: 0, opsLaunched: 0, opsFailed: 0, pivots: 0,
+    seatChanges: 0, elections: 0, reformWaves: 0, payrolls: 0, payrollsRefused: 0, crusaders: 0, investigations: 0, indictments: 0,
+    convictions: 0, acquittals: 0, casesDropped: 0, enterpriseCases: 0, bossesConvicted: 0, flips: 0, ratsKilled: 0, wrongRats: 0,
+    undercover: 0, undercoverBurned: 0, witnessesKilled: 0, prisonKillings: 0, riots: 0, paroles: 0, releases: 0, recruitedInside: 0,
+    escapes: 0, pardons: 0, sponsored: 0, careersLanded: 0, scandals: 0, arrests: 0,
+    jobs: 0, jobsClean: 0, jobsFailed: 0, jobsBusted: 0, aiScores: 0, cutouts: 0, cutoutJobs: 0, cutoutsCaught: 0, cutoutsFlipped: 0,
+    cutoutsSilenced: 0, cutoutsBroughtIn: 0, cutoutsAway: 0, proxyTraced: 0, turned: 0, turnedBurned: 0, framed: 0, rigged: 0, evenings: 0,
+    crackdownsStarted: 0, crackdownsWon: 0, crackdownsBroken: 0, crackdownsDiverted: 0, crackdownRaids: 0, lawShootouts: 0, cutDown: 0,
+    copsKilled: 0, officialsKilled: 0, bottlenecks: 0, insideMen: 0, insideBurned: 0, rivalsFed: 0, stringsPulled: 0, skirmishes: 0,
+    frontsWon: 0, hidden: 0, found: 0, warLetters: 0, warJobs: 0,
+    eraTurns: 0, stances: 0, misreads: 0, drafted: 0, warDead: 0, veterans: 0, islandStakes: 0, islandLost: 0, summitTaken: 0,
+    hearings: 0, famousRats: 0, burned: 0, newOutfits: 0, deeds: 0, directorHeld: 0, directorReleased: 0, quietMonths: 0,
   };
 }
 
 export function isPlayer(w: World, id: number) { return w.player.charId === id; }
+/** Out of reach: serving time, held for trial, or away at the war. Most of the city only needs to know a man cannot be
+ *  used; for the prison itself, see isJailed. */
+export function isInside(w: World, p: Person | undefined): boolean { return !!p && ((p.inside !== undefined) || (p.prisonUntil !== undefined && p.prisonUntil > w.day) || (p.away !== undefined && p.away.until > w.day)); }
+/** Behind walls, and only that. */
+export function isJailed(w: World, p: Person | undefined): boolean { return !!p && ((p.inside !== undefined) || (p.prisonUntil !== undefined && p.prisonUntil > w.day)); }
+/** In uniform, overseas. */
+export function isAway(w: World, p: Person | undefined): boolean { return !!p && p.away !== undefined && p.away.until > w.day; }
 export function inPlayerHouse(w: World, id: number) { return w.people[id]?.houseId === w.player.houseId; }
 
-/** Evenings a month: a base everyone has, more for the sociable and the sly, and more again for a man
- *  with people to send. Family, friends and the people who respect or fear you add their own (see player.ts). */
-export function actionPoints(w: World): number {
-  const p = w.people[w.player.charId];
-  if (!p) return 0;
-  const rank = { boss: 2, underboss: 1, consigliere: 1, capo: 1, soldier: 0, associate: 0, none: 0 }[p.rank];
-  return 3 + Math.floor((p.skills.presence + p.skills.cunning) / 12) + rank;
-}
+/** Six hours a day for people and business, whoever you are. Family and the people who make time for you cost an
+ *  hour less (see player.ts); doing the same thing with the same person again within a month counts for less. */
+export const DAY_HOURS = 6;
+export function actionPoints(_w?: World): number { return DAY_HOURS; }
+/** How long the player's business takes, in hours. Anything not listed takes two. */
+export const HOURS: Record<string, number> = {
+  ask_in: 2, ask_racket: 1, kickup: 1, ask_made: 1, kickup_up: 1, kickup_down: 1, mattresses: 1, mattresses_off: 1, narcotics: 1,
+  shakedown: 3, takeover: 2, bombing: 2, take_over_running: 1, front: 2, hijack: 3, declare_war: 1, ask_sitdown: 2,
+  order_hit: 1, bring_in: 2, propose_made: 1,
+  yard: 2, job: 2, recruit: 2, hit_inside: 1, word_out: 1, parole: 3, escape: 6,
+  plan_job: 3, own_job: 1, rat_test: 2, cutout: 1,
+};
+export const hoursFor = (key: string) => HOURS[key] ?? 2;
+export const noHours = (h: number) => `Not enough hours left today (${h} needed).`;
+export function hoursLeft(w: World): number { return w.player.ap ?? 0; }
+export function spendHours(w: World, h: number) { w.player.ap = Math.max(0, (w.player.ap ?? 0) - h); }

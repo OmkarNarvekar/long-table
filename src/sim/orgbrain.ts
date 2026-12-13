@@ -1,6 +1,7 @@
 // The organisation brain. Each season every AI outfit scores its situation, picks a goal, and turns the goal
 // into operations handed to named men, who may do them well, badly, or not at all.
 import { yearOf } from './calendar';
+import { eraAdd, eraMod } from './era';
 import type { OrgGoal, Outfit, Person, Venue } from './types';
 import { age, has, isAlive, P, skill, type Ctx } from './world';
 import { members } from './outfits';
@@ -42,8 +43,8 @@ function chooseGoal(c: Ctx, o: Outfit, boss: Person): { kind: OrgGoal; target?: 
     ['expand', (vs.length >= m.length * 1.1 ? 0.2 : 1) + Math.min(2, o.cash / 6000) + (m.length > vs.length * 0.9 ? 0.8 : 0) + (has(boss, 'ambitious') ? 0.8 : 0) + (has(boss, 'greedy') ? 0.5 : 0) + (has(boss, 'hotblooded') ? 0.3 : 0) - (has(boss, 'cautious') ? 0.6 : 0) - wars.length * 0.6],
     ['consolidate', (o.cash < 800 ? 1.4 : 0.2) + (m.length < 6 ? 1 : 0) + (vs.length > m.length * 1.4 ? 0.8 : 0)],
     ['avenge', (worstGrudge / 45 + (has(boss, 'vengeful') ? 0.6 : 0) + (boss.vendetta ? 0.8 : 0)) * (avengeTarget !== undefined && inTruce(w, o.id, avengeTarget) ? 0.25 : 1)],
-    ['quiet', heat / 35 + (has(boss, 'cautious') ? 0.6 : 0)],
-    ['legit', (year >= 1955 ? 0.4 : 0) + (boss.ambition.kind === 'legit' ? 1.4 : 0) + (o.clean > 25000 ? 0.6 : 0) + (o.kind === 'syndicate' ? 0.5 : 0)],
+    ['quiet', heat / 35 + (has(boss, 'cautious') ? 0.6 : 0) + Math.max(0, 1 - eraMod(w, o.id, 'heat')) * 2],
+    ['legit', (year >= 1955 ? 0.4 : 0) + (boss.ambition.kind === 'legit' ? 1.4 : 0) + (o.clean > 25000 ? 0.6 : 0) + (o.kind === 'syndicate' ? 0.5 : 0) + eraAdd(w, o.id, 'legit')],
     ['survive', losing ? 2.2 : 0],
     ['succession', age(w, boss) >= 72 ? 1.2 : 0],
   ];

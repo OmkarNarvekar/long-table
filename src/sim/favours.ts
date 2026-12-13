@@ -11,8 +11,8 @@ export function grantFavour(c: Ctx, giver: Person, receiver: Person, size: Favou
     id: nid(w), creditor: giver.id, creditorHouse: giver.houseId, debtor: receiver.id, debtorHouse: receiver.houseId,
     size, what, day: w.day, status: 'open',
   };
-  w.favours.push(f);
-  w.metrics.favours++;
+  // a family does not keep a ledger on itself: kin remember, but nobody owes the house
+  if (giver.houseId !== receiver.houseId) { w.favours.push(f); w.metrics.favours++; }
   remember(w, receiver.id, giver.id, { kind: 'debt', act: size === 'life' ? 'saved_life' : size === 'large' ? 'favour_large' : 'favour', w: FAVOUR_WEIGHT[size] });
   remember(w, giver.id, receiver.id, { kind: 'esteem', act: 'friends', w: 3 });
   giver.rep.generosity = Math.min(100, giver.rep.generosity + (size === 'small' ? 1 : size === 'large' ? 3 : 6));
@@ -45,7 +45,9 @@ function index(f: Favour) {
   let b = byHouse.get(f.debtorHouse); if (!b) byHouse.set(f.debtorHouse, (b = [])); b.push(f);
 }
 function ledger(w: World) {
-  if (ledgerArr === w.favours && ledgerDay === w.day && ledgerLen <= w.favours.length) {
+  // rebuilt when the ledger is replaced (the yearly clear-out, a load); new favours are added as they come;
+  // status is checked on every read, so debts paid or lapsed since simply drop out
+  if (ledgerArr === w.favours && ledgerLen <= w.favours.length) {
     for (let i = ledgerLen; i < w.favours.length; i++) if (w.favours[i].status === 'open') index(w.favours[i]);
     ledgerLen = w.favours.length;
     return;
@@ -116,4 +118,72 @@ function fakeDeed(w: World, act: string, actor: Person, target: Person) {
 export function describeFavour(w: World, f: Favour): string {
   const cr = P(w, f.creditor), db = P(w, f.debtor);
   return `${db ? db.first + ' ' + db.last : 'Someone'} owes ${cr ? cr.first + ' ' + cr.last : 'someone'}: ${f.what}`;
+}
+
+// ---------------------------------------------------------------- what the neighbourhood owes an outfit
+
+const civicCache = new WeakMap<World, { key: string; arr: Favour[]; len: number; housesOf: Map<number, number[]>; memo: Map<string, Favour[]> }>();
+/** Open favours owed to an outfit's people by ordinary families: the baker, the barber, the widow on the third floor.
+ *  This is what turns into alibis, silence, tip-offs, votes and a till to wash money through. */
+export function civicDebts(w: World, oid: number | null | undefined, hood?: number): Favour[] {
+  if (oid === null || oid === undefined) return [];
+  const key = `${Math.floor(w.day / 30.44)}`;   // which houses an outfit's people come from is settled once a month
+  let cache = civicCache.get(w);
+  if (!cache || cache.key !== key || cache.arr !== w.favours) {
+    const sets = new Map<number, Set<number>>();
+    for (const id of ensureIndex(w).alive) {
+      const p = w.people[id];
+      if (p.outfitId === null || p.rank === 'none') continue;
+      let s = sets.get(p.outfitId); if (!s) sets.set(p.outfitId, (s = new Set())); s.add(p.houseId);
+    }
+    const housesOf = new Map<number, number[]>();
+    for (const [o, s] of sets) housesOf.set(o, [...s]);
+    cache = { key, arr: w.favours, len: w.favours.length, housesOf, memo: new Map() };
+    civicCache.set(w, cache);
+  } else if (cache.len !== w.favours.length) {
+    cache.len = w.favours.length;
+    cache.memo.clear();
+  }
+  // counted often (silence, tips, alibis, tills); a debt called in today may still be counted until the next new one
+  const mk = hood === undefined ? `${oid}` : `${oid}|${hood}`;
+  let r = cache.memo.get(mk);
+  if (!r) {
+    ledger(w);
+    r = [];
+    for (const h of cache.housesOf.get(oid) ?? []) {
+      for (const f of toHouse.get(h) ?? []) {
+        if (f.status !== 'open') continue;
+        const dh = w.houses[f.debtorHouse];
+        if (!dh || !dh.civilian || (hood !== undefined && dh.seat !== hood)) continue;
+        r.push(f);
+      }
+    }
+    cache.memo.set(mk, r);
+  }
+  return r;
+}
+
+/** Does this person's family owe the outfit, or anyone in it? */
+export function owesOutfit(w: World, p: Person, oid: number | null | undefined): boolean {
+  if (oid === null || oid === undefined) return false;
+  ledger(w);
+  return (byHouse.get(p.houseId) ?? []).some((f) => f.status === 'open' && P(w, f.creditor)?.outfitId === oid);
+}
+
+/** Call in one civilian debt for an alibi or a vote. Returns the debtor if they came through. */
+export function callCivicDebt(c: Ctx, oid: number, hood: number | undefined, what: string): Person | undefined {
+  const { w, rng } = c;
+  const list = civicDebts(w, oid, hood).filter((x) => x.status === 'open');
+  if (!list.length) return undefined;
+  const f = list.sort((a, b) => (b.size === 'small' ? 0 : 1) - (a.size === 'small' ? 0 : 1))[0];
+  const debtor = holderOf(w, f.debtor, f.debtorHouse);
+  const creditor = holderOf(w, f.creditor, f.creditorHouse);
+  if (!debtor || !creditor) { f.status = 'lapsed'; return undefined; }
+  const yes = rng.chance(0.55 + (f.size === 'large' ? 0.2 : f.size === 'life' ? 0.35 : 0) - (debtor.traits.includes('honest') ? 0.3 : 0));
+  f.status = yes ? 'paid' : 'refused';
+  f.closed = w.day;
+  w.metrics.favoursCalled++;
+  if (!yes) { w.metrics.favoursRefused++; remember(w, creditor.id, debtor.id, { kind: 'betrayal', act: 'refused_favour', w: 14 }); return undefined; }
+  remember(w, debtor.id, creditor.id, { kind: 'dread', act: what, w: 8 });
+  return debtor;
 }

@@ -1,6 +1,7 @@
 // Rackets and the places that host them. Income is dollars a month at tier 1, before the neighbourhood,
 // the man running it and the heat have their say. Eras are inclusive years.
 import type { RacketKind, VenueKind } from '../types';
+import { liveIn } from '../calendar';
 
 export interface RacketDef {
   key: RacketKind;
@@ -30,10 +31,20 @@ export const RACKETS: Record<RacketKind, RacketDef> = {
   labour: { key: 'labour', label: 'labour racketeering', from: 1920, to: 2019, income: 600, heat: 1.6, hosts: ['union_hall'], street: 0, blurb: 'Union locals and their pension funds: the bridge to politics.' },
   fraud: { key: 'fraud', label: 'fuel tax and stock fraud', from: 1980, to: 2019, income: 1050, heat: 1.4, hosts: ['storefront', 'garage', 'yard'], street: 0, blurb: 'White-collar crime for the modern family.' },
   realestate: { key: 'realestate', label: 'real estate', from: 1970, to: 2019, income: 760, heat: 0.2, hosts: ['storefront', 'yard', 'restaurant', 'laundromat', 'nightclub'], clean: true, street: 0, blurb: 'Buy Northmoor at the bottom and sell it at the top.' },
+  vending: { key: 'vending', label: 'jukeboxes and vending machines', from: 1934, to: 2019, income: 280, heat: 0.4, hosts: ['bar', 'restaurant', 'candy_store', 'social_club', 'laundromat'], street: 0, blurb: 'Every bar on the avenue takes our jukebox and our cigarette machine, and our man counts the coins.' },
+  garment: { key: 'garment', label: 'the garment trucks', from: 1920, to: 1995, income: 560, heat: 0.6, hosts: ['garage', 'warehouse', 'yard'], street: 0, blurb: 'Nothing leaves the cutting rooms unless one of our trucks carries it.' },
+  airport: { key: 'airport', label: 'airfield cargo', from: 1948, to: 2019, income: 680, spiky: true, heat: 2.2, hosts: ['warehouse', 'garage'], street: 0, blurb: 'Furs, cash and watches come in on the night freight at Harrow Field. Some of it goes missing between the plane and the truck.' },
+  chop: { key: 'chop', label: 'a chop shop', from: 1930, to: 2019, income: 380, heat: 1.4, hosts: ['garage', 'yard'], street: 0, blurb: 'A car goes in on Tuesday and comes out on Thursday as four doors, an engine and a set of wheels.' },
+  afterhours: { key: 'afterhours', label: 'an after-hours club', from: 1934, to: 2019, income: 430, heat: 1.1, hosts: ['nightclub', 'social_club', 'bar', 'storefront'], street: 0, blurb: 'When the bars close at four, the door on the side opens.' },
+  fish: { key: 'fish', label: 'the fish market', from: 1920, to: 2005, income: 360, heat: 0.4, hosts: ['pier', 'warehouse'], street: 0, blurb: 'Every crate unloaded at the market pays a nickel to the men in the white coats.' },
+  cigarettes: { key: 'cigarettes', label: 'untaxed cigarettes', from: 1950, to: 2019, income: 520, heat: 1.0, hosts: ['warehouse', 'storefront', 'garage', 'candy_store'], street: 0, blurb: 'Trucks up from the south with no tax stamps on the cartons, and a quarter a pack in it for everybody.' },
+  parking: { key: 'parking', label: 'parking garages and lots', from: 1950, to: 2019, income: 300, heat: 0.2, hosts: ['garage', 'yard'], clean: true, street: 0, blurb: 'A cash business where nobody counts the cars. The cleanest money the family makes.' },
+  bookmaking: { key: 'bookmaking', label: 'a sports book', from: 1920, to: 2019, income: 420, heat: 0.9, hosts: ['storefront', 'social_club', 'candy_store', 'bar'], street: 0, blurb: 'A wire room in the back: the fights, the races, and later every game on the radio.' },
+  counterfeit: { key: 'counterfeit', label: 'counterfeit money', from: 1920, to: 2019, income: 480, spiky: true, heat: 2.6, hosts: ['storefront', 'warehouse'], street: 0, blurb: 'Twenties printed in a basement. The Secret Service takes it personally.' },
 };
 
 export const RACKET_KEYS = Object.keys(RACKETS) as RacketKind[];
-export const racketLive = (k: RacketKind, year: number) => year >= RACKETS[k].from && year <= RACKETS[k].to;
+export const racketLive = (k: RacketKind, year: number) => year >= RACKETS[k].from && liveIn(RACKETS[k].to, year);
 
 export interface VenueKindDef { key: VenueKind; label: string; front: boolean; from?: number; to?: number; washes: number }
 /** washes: dollars a month the business can pass through its books at tier 1 */
@@ -62,7 +73,7 @@ const SURN = ['Mancuso', 'Fiorello', 'Brady', 'Kaplan', 'Duffy', 'Greco', 'Rosen
 
 export function venueName(kind: VenueKind, pick: <T>(a: T[]) => T, n: () => number, street: string): string {
   switch (kind) {
-    case 'social_club': return `the ${pick(SAINTS)} ${pick(CLUBS)}`;
+    case 'social_club': { const saint = pick(SAINTS); return saint.startsWith('Our Lady') ? `${saint} ${pick(CLUBS)}` : `the ${saint} ${pick(CLUBS)}`; }
     case 'bar': return pick(BARS);
     case 'candy_store': return `${pick(SURN)}'s candy store`;
     case 'bakery': return `${pick(SURN)}'s bakery`;

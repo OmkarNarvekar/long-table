@@ -28,7 +28,8 @@ export function fadeMemories(w: World, months = 1) {
         if (m.kind === 'humiliation' && m.witnesses > 0) rate *= 0.5;
         if (m.inherited) rate *= 1.4; // a story heard fades faster than a wound felt, unless it is told again
         if (m.w0 >= 60) rate *= 0.6;   // the worst things fade slowest
-        m.w *= months === 1 ? 1 - rate : Math.pow(1 - rate, months);
+        const k = 1 - rate;
+        m.w *= months === 1 ? k : months === 3 ? k * k * k : Math.pow(k, months);
         if (m.w < 1.5) r.mems.splice(i, 1);
       }
       recompute(r);

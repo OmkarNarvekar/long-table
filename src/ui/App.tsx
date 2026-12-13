@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Summary } from '../sim/viewtypes';
 import { sim } from './client';
-import { HalftoneDefs, money, NavCtx, type Nav, type Screen, TipProvider } from './components';
+import { HalftoneDefs, money, NavCtx, type Nav, type Screen, type StoryLetter, TipProvider } from './components';
 import { DossierScreen } from './screens/Dossier';
 import { HouseScreen } from './screens/House';
 import { BoardScreen } from './screens/Board';
@@ -10,8 +10,15 @@ import { CityScreen } from './screens/City';
 import { FamilyScreen } from './screens/Family';
 import { LedgerScreen } from './screens/Ledger';
 import { BackRoomScreen } from './screens/BackRoom';
-import { DecisionCard } from './screens/Decision';
+import { DecisionCard, StoryCard } from './screens/Decision';
+import { WorkScreen } from './screens/Work';
+import { SeatsScreen } from './screens/Seats';
+import { LawScreen } from './screens/Law';
+import { YardScreen } from './screens/Yard';
+import { WarRoomScreen } from './screens/WarRoom';
 import { StartScreen } from './screens/Start';
+import { EpilogueBook, type EpilogueAct } from './screens/Epilogue';
+import { play, setSoundEnabled, soundEnabled } from './sound';
 import { exportWorld, saveWorld } from './save';
 import type { World } from '../sim/types';
 
@@ -21,6 +28,11 @@ const NAV: { key: Screen; label: string; kbd: string }[] = [
   { key: 'board', label: 'The Board', kbd: 'B' },
   { key: 'family', label: 'The Family', kbd: 'F' },
   { key: 'city', label: 'The City', kbd: 'C' },
+  { key: 'work', label: 'The Work', kbd: 'J' },
+  { key: 'seats', label: 'Seats of Power', kbd: 'S' },
+  { key: 'war', label: 'The War Room', kbd: 'X' },
+  { key: 'law', label: 'The Law', kbd: 'W' },
+  { key: 'yard', label: 'The Yard', kbd: 'Y' },
   { key: 'ledger', label: 'The Ledger', kbd: 'L' },
   { key: 'chronicle', label: 'The Chronicle', kbd: 'N' },
   { key: 'backroom', label: 'The Back Room', kbd: 'R' },
@@ -35,9 +47,17 @@ export function App() {
   const [houseId, setHouseId] = useState<number>();
   const [tick, setTick] = useState(0);
   const [toast, setToast] = useState<string>();
+  const [story, setStory] = useState<StoryLetter>();
+  const storyOpen = useRef(false);
+  storyOpen.current = !!story;
+  const [epiOpen, setEpiOpen] = useState(false);
+  const epiRef = useRef(false);
+  epiRef.current = epiOpen;
   const [theme, setTheme] = useState<string>(() => { try { return localStorage.getItem('lt-theme') ?? 'light'; } catch { return 'light'; } });
   const [contrast, setContrast] = useState<string>(() => { try { return localStorage.getItem('lt-contrast') ?? 'normal'; } catch { return 'normal'; } });
   const [scale, setScale] = useState<number>(() => { try { return Number(localStorage.getItem('lt-scale') ?? 1); } catch { return 1; } });
+  const [sound, setSound] = useState<boolean>(soundEnabled);
+  const lastEntry = useRef(-1);
   const lastMonth = useRef(-1);
   const lastYear = useRef(-1);
   const mainRef = useRef<HTMLElement>(null);
@@ -50,6 +70,14 @@ export function App() {
     const y = Math.floor(s.day / 365.25);
     if (lastYear.current !== -1 && y !== lastYear.current && !s.ironman) autosave();
     lastYear.current = y;
+    // what the house hears: a shot a long way off, and the bell for its own dead (only if sound is on, and never at the first look)
+    const top = s.lastEntries.reduce((n, e) => Math.max(n, e.id), -1);
+    if (lastEntry.current !== -1) {
+      const fresh = s.lastEntries.filter((e) => e.id > lastEntry.current && e.mine);
+      if (fresh.some((e) => e.kind === 'murder')) play('shot');
+      else if (fresh.some((e) => e.kind === 'death' || e.kind === 'funeral')) play('toll');
+    }
+    lastEntry.current = Math.max(lastEntry.current, top);
   }), []);
   useEffect(() => {
     const r = document.documentElement;
@@ -65,7 +93,25 @@ export function App() {
   }, []);
   const showToast = useCallback((m: string) => { setToast(m); window.setTimeout(() => setToast((t) => (t === m ? undefined : t)), 3200); }, []);
   const refresh = useCallback(() => setTick((t) => t + 1), []);
-  const nav: Nav = useMemo(() => ({ screen, person, go, toast: showToast, refresh, tick }), [screen, person, go, showToast, refresh, tick]);
+  const letter = useCallback((l: StoryLetter) => setStory(l), []);
+  const closeStory = useCallback(() => { setStory(undefined); setTick((t) => t + 1); }, []);
+  const openEpilogue = useCallback(() => setEpiOpen(true), []);
+  const nav: Nav = useMemo(() => ({ screen, person, go, toast: showToast, refresh, tick, letter, epilogue: openEpilogue }), [screen, person, go, showToast, refresh, tick, letter, openEpilogue]);
+
+  // the book is full, or the house is finished: put the last chapter in front of the player, once
+  const ending = summary?.ending;
+  const nothingPending = !!summary && summary.pending.length === 0 && !story;
+  useEffect(() => { if (started && ending && !ending.shown && nothingPending) setEpiOpen(true); }, [started, ending, nothingPending]);
+  // a letter arrives: paper on the desk
+  const letterId = story ? -1 : summary?.pending[0]?.id;
+  useEffect(() => { if (started && letterId !== undefined) play('letter'); }, [started, letterId]);
+  const endEpilogue = (a: EpilogueAct) => {
+    setEpiOpen(false);
+    if (sim.latest?.ending && !sim.latest.ending.shown) sim.command({ c: 'epilogue_seen' });
+    if (a === 'run') sim.command({ c: 'speed', speed: 1 });
+    if (a === 'chronicle') go('chronicle');
+    if (a === 'title') { setStarted(false); sim.command({ c: 'pause', paused: true }); }
+  };
 
   const save = async (slot = 'manual') => {
     const w = await sim.query<World>({ q: 'save' });
@@ -92,7 +138,7 @@ export function App() {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (sim.latest?.pending.length) return;
+      if (sim.latest?.pending.length || storyOpen.current || epiRef.current) return;
       if (e.key === ' ') { e.preventDefault(); sim.command({ c: 'pause', paused: !sim.latest?.paused }); return; }
       if (/^[1-5]$/.test(e.key)) { sim.command({ c: 'speed', speed: Number(e.key) }); return; }
       const item = NAV.find((n) => n.kbd.toLowerCase() === e.key.toLowerCase());
@@ -111,12 +157,12 @@ export function App() {
     <NavCtx.Provider value={nav}>
       <TipProvider>
         <HalftoneDefs />
-        <div className="app">
+        <div className="app" inert={epiOpen && !decision && !story ? true : undefined}>
           <header className="masthead">
             <div className="title">The Long Table<small>the {s?.houseName} house</small></div>
-            <div className="date">{s?.dateLong}</div>
+            <div className="date" title={s?.era?.line}>{s?.dateLong}{s?.era && <small>{s.era.name}</small>}</div>
             {s?.player && <div className="stat"><span><b>{s.player.first} {s.player.last}</b>, {s.player.age} · {money(s.player.wealth)}</span></div>}
-            {s?.player && <div className="stat" title="Evenings left this month for dealing with people"><span className="evenings">{Array.from({ length: s.player.apMax }, (_, i) => <i key={i} className={i < s.player!.ap ? 'on' : ''} />)}</span></div>}
+            {s?.player && <div className="stat" title="Hours left today for dealing with people and planning work. Six every morning."><span className="evenings">{Array.from({ length: s.player.apMax }, (_, i) => <i key={i} className={i < s.player!.ap ? 'on' : ''} />)}</span><span>{s.player.ap}h today</span></div>}
             <Speed s={s} />
           </header>
           <nav className="rail" aria-label="Screens">
@@ -127,16 +173,23 @@ export function App() {
               <button onClick={exportSave}>Export save</button>
               <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? 'Day paper' : 'Night paper'}</button>
               <button onClick={() => setContrast(contrast === 'high' ? 'normal' : 'high')}>{contrast === 'high' ? 'Normal contrast' : 'High contrast'}</button>
+              <button onClick={() => { setSoundEnabled(!sound); setSound(!sound); }} aria-pressed={sound} title="A paper sliding, a pen, a distant bell. Off unless you turn it on.">{sound ? 'Sound on' : 'Sound off'}</button>
               <button onClick={() => setScale(scale >= 1.2 ? 0.9 : Math.round((scale + 0.1) * 10) / 10)}>Text size {Math.round(scale * 100)}%</button>
               <button onClick={() => { setStarted(false); sim.command({ c: 'pause', paused: true }); }}>Title page</button>
             </div>
           </nav>
           <main className="page" ref={mainRef}>
+            {s?.away && <div className="away-banner" role="status"><b>OVERSEAS.</b> You have been in uniform since {s.away.since}{s.away.where ? `, ${s.away.where}` : ''}. Your people answer your letters and keep your chair warm; there are no hours in the day for anything here until you come home, around {s.away.until}.</div>}
             {screen === 'house' && <HouseScreen id={houseId} />}
             {screen === 'dossier' && <DossierScreen id={person} />}
             {screen === 'board' && <BoardScreen />}
             {screen === 'city' && <CityScreen />}
             {screen === 'family' && <FamilyScreen />}
+            {screen === 'work' && <WorkScreen />}
+            {screen === 'seats' && <SeatsScreen />}
+            {screen === 'war' && <WarRoomScreen />}
+            {screen === 'law' && <LawScreen />}
+            {screen === 'yard' && <YardScreen />}
             {screen === 'ledger' && <LedgerScreen />}
             {screen === 'chronicle' && <ChronicleScreen />}
             {screen === 'backroom' && <BackRoomScreen />}
@@ -144,10 +197,11 @@ export function App() {
           <aside className="paper" aria-label="Latest news">
             <h3>THE MORNING PAPER</h3>
             {s?.lastEntries.map((e) => <Clip key={e.id} e={e} />)}
-            {s?.gameOver && <div className="notice">Your house has no one left in the life. The book is closed.</div>}
+            {s?.gameOver && <div className="notice">Your house has no one left in the life. The book is closed. <button className="plink" onClick={openEpilogue}>Read the last chapter</button></div>}
           </aside>
         </div>
-        {decision && <DecisionCard d={decision} />}
+        {story ? <StoryCard l={story} onClose={closeStory} /> : decision && <DecisionCard d={decision} />}
+        {epiOpen && !decision && !story && <EpilogueBook onAct={endEpilogue} />}
         {toast && <div className="toast" role="status">{toast}</div>}
       </TipProvider>
     </NavCtx.Provider>

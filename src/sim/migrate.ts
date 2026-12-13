@@ -7,7 +7,35 @@ import { HOODS } from './data/places';
 
 export function migrate(c: Ctx) {
   const w = c.w as World & { version: number };
-  if (w.version >= 2 && w.venues) return;
+  if (w.version < 2 || !w.venues) migrateTwo(c);
+  if (w.version < 3 || !w.seats) {
+    w.metrics = { ...newMetrics(), ...w.metrics };
+    ensureLaw(w);
+    ensurePrisons(w);
+    seedSeats(c);
+    w.version = 3;
+  }
+  if (w.version < 4) {
+    w.metrics = { ...newMetrics(), ...w.metrics };
+    w.jobs ??= []; w.proxyJobs ??= []; w.deniables ??= [];
+    w.player.ap = Math.min(6, w.player.ap ?? 6);
+    w.favours = w.favours.filter((f) => f.creditorHouse !== f.debtorHouse);
+    w.version = 4;
+  }
+  if (w.version < 5) {
+    w.metrics = { ...newMetrics(), ...w.metrics };
+    w.crackdowns ??= [];
+    w.version = 5;
+  }
+  if (w.version < 6) {
+    w.metrics = { ...newMetrics(), ...w.metrics };
+    seedStances(c);
+    w.version = 6;
+  }
+}
+
+function migrateTwo(c: Ctx) {
+  const w = c.w as World & { version: number };
   // neighbourhoods learned where they are on the map
   w.hoods = HOODS.map((h, i) => ({ ...(w.hoods[i] ?? {}), id: i, name: h.name, borough: h.borough, heritage: h.heritage, wealth: h.wealth, x: h.x, y: h.y, pop: h.pop, docks: !!h.docks, night: !!h.night }));
   w.metrics = { ...newMetrics(), ...w.metrics };
@@ -22,3 +50,8 @@ export function migrate(c: Ctx) {
   for (const o of Object.values(w.outfits)) if (!o.dissolved) assignCrews(c, o);
   w.version = 2;
 }
+
+import { seedSeats } from './seats';
+import { ensureLaw } from './law';
+import { ensurePrisons } from './prison';
+import { seedStances } from './eras';

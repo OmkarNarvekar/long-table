@@ -1,7 +1,7 @@
 // What people do to each other. Each act writes memories, deeds, reputation and a line in the record.
 import type { Deed, FavourSize, Person, Secret, World } from './types';
 import {
-  age, chron, closeKin, ensureIndex, has, houseMembers, isAlive, nid, P, recompute, rel, remember, skill, type Ctx,
+  age, chron, closeKin, ensureIndex, has, houseMembers, isAlive, lately, nid, P, recompute, rel, remember, skill, type Ctx,
 } from './world';
 import { learn, repFromDeed, suspect } from './rumour';
 import { feedFeud, activeFeud, endFeud } from './hostility';
@@ -28,14 +28,26 @@ export function makeDeed(c: Ctx, act: string, actor: Person, target: Person, sev
 }
 
 /** Bystanders: people who live or work near where it happened. Sometimes an ordinary person is pulled into the story. */
+// who lives where, gathered once a day: witnesses are picked often, and the city is large
+const hoodCache = new WeakMap<World, { key: string; by: Map<number, Person[]> }>();
+function peopleIn(w: World, hood: number): Person[] {
+  const idx = ensureIndex(w);
+  const key = `${w.day}`;   // the newborn and the newly moved can wait a day to be witnesses
+  let hc = hoodCache.get(w);
+  if (!hc || hc.key !== key) {
+    hc = { key, by: new Map() };
+    for (const id of idx.alive) { const p = w.people[id]; let a = hc.by.get(p.hood); if (!a) hc.by.set(p.hood, (a = [])); a.push(p); }
+    hoodCache.set(w, hc);
+  }
+  return hc.by.get(hood) ?? [];
+}
+
 export function pickWitnesses(c: Ctx, hood: number, exclude: number[], n: number): Person[] {
   const { w, rng } = c;
   if (n <= 0) return [];
-  const idx = ensureIndex(w);
   const pool: Person[] = [];
-  for (const id of idx.alive) {
-    const p = w.people[id];
-    if (p.hood !== hood || exclude.includes(id) || age(w, p) < 14) continue;
+  for (const p of peopleIn(w, hood)) {
+    if (p.hood !== hood || !isAlive(p) || exclude.includes(p.id) || age(w, p) < 14) continue;
     pool.push(p);
   }
   const out: Person[] = [];
@@ -131,6 +143,7 @@ export function murder(c: Ctx, actor: Person, target: Person, o: MurderOpts = {}
   standingGain(actor, 6);
   if (believed && believed.houseId !== target.houseId) feedFeud(c, target.houseId, believed.houseId, `the killing of ${nm(target)} in ${yearOfDay(w.day)}`, true);
   afterKilling(c, actor, target, believed);
+  onMurder(c, actor, target, deed);
   chron(w, {
     kind: 'murder', head: rng.pick([`${target.first} ${target.last} killed`, `Death in ${w.hoods[target.hood]?.name ?? 'the city'}`, `A shooting on a quiet morning`]),
     text: murderText(w, rng, target, believed, place, pub, actor), people: [target.id, actor.id, ...(believed ? [believed.id] : [])],
@@ -201,7 +214,9 @@ export function slap(c: Ctx, actor: Person, target: Person, place?: string) {
   // the room thinks a little less of the man who took it
   target.standing = Math.max(0, target.standing - 2);
   const notable = (p: Person) => p.standing >= 35 || p.rank === 'boss' || p.rank === 'underboss' || p.rank === 'capo' || p.houseId === w.player.houseId || w.houses[p.houseId]?.head === p.id;
-  if (notable(actor) || notable(target)) chron(w, { kind: 'slap', text: slapText(rng, actor, target, pl, n), people: [target.id, actor.id], houses: [target.houseId, actor.houseId], weight: 2, public: true });
+  const stale = lately(w, 'slap', actor.id, target.id, 150);
+  if (stale) { /* the same two men, again: it happened, and the street shrugged */ }
+  else if (notable(actor) || notable(target)) chron(w, { kind: 'slap', text: slapText(rng, actor, target, pl, n), people: [target.id, actor.id], houses: [target.houseId, actor.houseId], weight: 2, public: true });
   else if (rng.chance(0.2)) chron(w, { kind: 'slap', text: slapText(rng, actor, target, pl, n), people: [target.id, actor.id], houses: [target.houseId, actor.houseId], weight: 1, public: false });
   if (target.id === w.player.charId) raise(c, 'insulted', { by: actor.id, place: pl, n });
 }
@@ -211,7 +226,7 @@ export function insult(c: Ctx, actor: Person, target: Person) {
   spend(w, actor, target, 0.85);
   w.metrics.insults++;
   remember(w, target.id, actor.id, { kind: 'slight', act: 'insulted', w: 10 + (has(target, 'proud') ? 6 : 0) });
-  if ((actor.standing >= 30 || target.standing >= 30 || actor.houseId === w.player.houseId || target.houseId === w.player.houseId) && rng.chance(0.25)) chron(w, {
+  if ((actor.standing >= 30 || target.standing >= 30 || actor.houseId === w.player.houseId || target.houseId === w.player.houseId) && rng.chance(0.25) && !lately(w, 'insult', actor.id, target.id, 150)) chron(w, {
     kind: 'insult', text: rng.pick([
       `${nm(actor)} said something about ${nm(target)}'s ${rng.pick(['mother', 'wife', 'brother', 'business'])} that was repeated before the evening was out.`,
       `${nm(actor)} kept ${nm(target)} waiting an hour outside the club, then sent word he was busy.`,
@@ -400,3 +415,5 @@ export function passOver(c: Ctx, chosen: Person, passed: Person[], seat: string)
 export function praise(w: World, a: Person, b: Person) { remember(w, a.id, b.id, { kind: 'esteem', act: 'spoke_for', w: 8 }); }
 
 export { first, numberWord, yearOfDay, him };
+
+import { onMurder } from './law';

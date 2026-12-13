@@ -1,5 +1,6 @@
 // Outfits: the organisations people belong to. Layer 1 runs ranks, making men and succession;
 // Layer 2 adds turf, rackets, the Sunday table and the Commission on top.
+import { yearOf } from './calendar';
 import type { Outfit, Person, Rank, World } from './types';
 import { age, chron, ensureIndex, has, isAlive, loyalty, P, remember, skill, type Ctx } from './world';
 import { passOver } from './acts';
@@ -9,13 +10,16 @@ import { swearVendetta, definingMemory } from './hostility';
 import { booksOpen, makeMan, outfitName, splitOutfit } from './family';
 
 let memberKey = '';
+let memberIdx: object | undefined;
 let memberCache = new Map<number, Person[]>();
 /** Everyone in the life for an outfit. Cached per day; rebuilt when anyone joins, leaves or dies. */
 export function members(w: World, o: Outfit): Person[] {
   const idx = ensureIndex(w);
   const key = `${w.seed}|${w.day}|${idx.alive.size}|${idx.gen}`;
-  if (key !== memberKey) {
+  // the index is rebuilt with every world (a new game, a load, an undo), so a different index is a different world
+  if (key !== memberKey || memberIdx !== idx) {
     memberKey = key;
+    memberIdx = idx;
     memberCache = new Map();
     for (const id of idx.alive) {
       const p = w.people[id];
@@ -35,7 +39,7 @@ export const rankValue = (r: Rank) => 6 - RANK_ORDER.indexOf(r);
 export function outfitSuccession(c: Ctx, o: Outfit, dead: Person) {
   const { w, rng } = c;
   if (!o || o.dissolved) return;
-  const m = members(w, o).filter((p) => p.id !== dead.id && age(w, p) >= 21 && p.sex === 'm');
+  const m = members(w, o).filter((p) => p.id !== dead.id && age(w, p) >= 21 && (p.sex === 'm' || womenRun(w, o)));
   const claimants = m.filter((p) => ['underboss', 'consigliere', 'capo'].includes(p.rank) || (p.standing >= 45 && p.traits.includes('made')));
   if (!claimants.length) {
     const any = m.sort((a, b) => b.standing - a.standing)[0];
@@ -56,6 +60,7 @@ export function outfitSuccession(c: Ctx, o: Outfit, dead: Person) {
   }
   const ranked = claimants.sort((a, b) => (support.get(b.id) ?? 0) - (support.get(a.id) ?? 0));
   const winner = ranked[0];
+  if (winner.sex === 'f') w.metrics.womenLeaders = (w.metrics.womenLeaders ?? 0) + 1;
   const losers = ranked.slice(1).filter((p) => (support.get(p.id) ?? 0) > (support.get(winner.id) ?? 0) * 0.55);
   const prevRank = winner.rank;
   winner.rank = 'boss'; winner.standing = Math.max(winner.standing, 80);
@@ -88,16 +93,19 @@ export function outfitSuccession(c: Ctx, o: Outfit, dead: Person) {
   if (isAlive(pl) && pl.outfitId === o.id) raise(c, 'new_boss', { boss: winner.id, dead: dead.id });
 }
 const he = (p: Person) => (p.sex === 'm' ? 'he' : 'she');
+/** From the seventies a crew, a gang or a syndicate is run by whoever can run it. The old families are slower. */
+export const womenRun = (w: World, o: Outfit) => o.kind !== 'family' && yearOf(w.day) >= 1970;
 
 function fillSeat(c: Ctx, o: Outfit, seat: Rank) {
   const { w, rng } = c;
-  const m = members(w, o).filter((p) => p.sex === 'm' && age(w, p) >= 21);
+  const m = members(w, o).filter((p) => (p.sex === 'm' || womenRun(w, o)) && age(w, p) >= 21);
   const below = m.filter((p) => rankValue(p.rank) < rankValue(seat) && rankValue(p.rank) >= rankValue('soldier') && (o.kind === 'family' ? p.traits.includes('made') : p.heritage === o.heritage || rng.chance(0.2))).sort((a, b) => scoreFor(w, o, b) - scoreFor(w, o, a));
   const chosen = below[0];
   if (!chosen) return;
   const passed = below.slice(1, 3).filter((p) => p.standing > chosen.standing - 5 && age(w, p) > age(w, chosen));
   chosen.rank = seat;
   chosen.standing = Math.max(chosen.standing, seat === 'underboss' ? 70 : seat === 'consigliere' ? 60 : 50);
+  if (chosen.sex === 'f') w.metrics.womenLeaders = (w.metrics.womenLeaders ?? 0) + 1;
   passOver(c, chosen, passed, seat);
   if (chosen.id === w.player.charId) raise(c, 'promoted', { seat });
   for (const p of passed) if (p.id === w.player.charId) raise(c, 'passed_over', { chosen: chosen.id, seat });
@@ -136,7 +144,7 @@ export function outfitTick(c: Ctx) {
     if (!m.some((p) => p.rank === 'underboss') && rng.chance(0.5)) fillSeat(c, o, 'underboss');
     // making men: the books are open, two or three a year (crews and gangs just promote their best)
     if (rng.chance(0.3) && booksOpen(w, o)) {
-      const assoc = m.filter((p) => p.rank === 'associate' && p.sex === 'm' && age(w, p) >= 19 && (o.kind !== 'family' || p.heritage === o.heritage)).sort((a, b) => scoreFor(w, o, b) - scoreFor(w, o, a));
+      const assoc = m.filter((p) => p.rank === 'associate' && (p.sex === 'm' || womenRun(w, o)) && age(w, p) >= 19 && (o.kind !== 'family' || p.heritage === o.heritage) && !((p.noMakeUntil ?? 0) > w.day)).sort((a, b) => scoreFor(w, o, b) - scoreFor(w, o, a));
       const pick = assoc[0];
       if (pick && pick.standing >= 14) {
         if (pick.id === w.player.charId && boss.id !== pick.id) { /* the player hears it as the oath */ }

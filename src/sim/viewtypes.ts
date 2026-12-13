@@ -33,13 +33,15 @@ export interface Dossier {
   why?: { year: number; month: string; act: string; target?: PersonRef; score: number; why: string[] }[];
   favours: { id: number; direction: 'owes_you' | 'you_owe' | 'other'; what: string; size: string; year: number; status: string }[];
   actions: ActionView[];
-  freeEvening?: string;         // why this person gives you an evening this month that is not yours
+  freeEvening?: string;         // why this person makes time for you: everything with them costs an hour less
   bio: string;
   health?: number; wealth?: number; kills?: number; outfit?: string; hood: string;
   chronicle: ChronicleView[];
 }
 
-export interface ActionView { key: string; label: string; hint: string; enabled: boolean; reason?: string; group: 'kind' | 'hard' | 'scheme' | 'family'; free?: boolean }
+/** One way of doing a thing: dinner or the cabaret, a quiet word or a dead canary. */
+export interface ActionOpt { key: string; label: string; hint: string; enabled: boolean; reason?: string; odds?: string; oddsN?: number; stat?: string }
+export interface ActionView { key: string; label: string; hint: string; enabled: boolean; reason?: string; group: 'kind' | 'hard' | 'scheme' | 'family'; free?: boolean; opts?: ActionOpt[]; def?: string; hours?: number }
 
 export interface ChronicleView extends ChronicleEntry { date: string; mine: boolean }
 
@@ -77,14 +79,20 @@ export interface Summary {
   lastEntries: ChronicleView[];
   version: number;
   gameOver: boolean;
+  /** The book is closed: the hundred years are up, or the last of the house is dead. `shown` once the last chapter has been put in front of the player. */
+  ending?: { kind: 'century' | 'house'; shown: boolean; year: number };
   fog: boolean;
   cheatsUsed: boolean;
   ironman: boolean;
+  era?: { key: string; name: string; line: string };
+  /** Away at the war: the dates, and where. */
+  away?: { since: string; until: string; where?: string };
+  path?: string; bookmark?: number;
 }
 
 // ---------------------------------------------------------------- layer 2
 
-export interface BizView { key: string; label: string; hint: string; enabled: boolean; reason?: string; target: number }
+export interface BizView { key: string; label: string; hint: string; enabled: boolean; reason?: string; target: number; hours?: number }
 
 export interface VenueView {
   id: number; hood: number; hoodName: string; kind: string; kindLabel: string; name: string; street: string;
@@ -111,6 +119,15 @@ export interface MapView {
   playerOutfit?: number;
   year: number;
   venuesByHood: Record<number, VenueView[]>;
+  times?: TimesView;
+}
+
+/** The era the city is in, what it changed, and how each outfit has chosen to meet it. */
+export interface TimesView {
+  key: string; name: string; from: number; to: number; line: string; changes: string[];
+  stances: { outfit: number; name: string; label: string; short: string; mine: boolean; since: number }[];
+  /** The player's own outfit, era by era: what it chose, and, for eras that are over, whether it read the times right. */
+  past: { era: string; name: string; label: string; misread: boolean; year: number }[];
 }
 
 export interface FamilyView {

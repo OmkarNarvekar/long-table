@@ -1,6 +1,7 @@
 // The Family: crews and kick-ups, recruiting, the Sunday table, factions, splits, and the birth and death
 // of outfits. Layer 2.
-import { yearOf } from './calendar';
+import { liveIn, yearOf } from './calendar';
+import { eraMod } from './era';
 import { HOODS } from './data/places';
 import { LAST } from './data/names';
 import type { Faction, FactionKind, Heritage, House, Outfit, OutfitKind, Person, Venue, World } from './types';
@@ -8,7 +9,7 @@ import { age, bumpGen, chron, ensureIndex, has, hatred, isAlive, loyalty, nid, P
 import { promote } from './gen';
 import { members, rankValue } from './outfits';
 import { claimVenue, refreshTurf, releaseVenue, streetYouth, venuesOf, moveSentiment } from './street';
-import { nm, he, his, him, He, first } from './text';
+import { nm, he, his, him, He, first, Cap } from './text';
 import { raise } from './events';
 import { declareWar, startOp } from './ops';
 import { startScheme } from './schemes';
@@ -110,11 +111,12 @@ export function recruitQuarterly(c: Ctx) {
     const vs = venuesOf(w, o).length;
     const want = Math.min(o.kind === 'gang' ? 14 : 48, 5 + Math.round(vs * 0.7));
     if (m.length >= want || o.cash < 150) continue;
-    const n = Math.min(rng.int(1, 3), want - m.length);
+    const rec = eraMod(w, o.id, 'recruit');
+    const n = Math.min(Math.floor(rng.int(1, 3) * rec + rng.next() * Math.min(1, rec)), want - m.length);
     const hoods = o.turf.length ? o.turf : [P(w, o.boss)?.hood ?? 0];
     for (let i = 0; i < n; i++) {
       const hood = rng.pick(hoods);
-      const pool = (youth.get(hood) ?? []).filter((p) => p.outfitId === null && (p.heritage === o.heritage || rng.chance(o.kind === 'family' ? 0.15 : 0.1)));
+      const pool = (youth.get(hood) ?? []).filter((p) => p.outfitId === null && (p.sex === 'm' || (o.kind !== 'family' && rng.chance(0.4))) && (p.heritage === o.heritage || rng.chance(o.kind === 'family' ? 0.15 : 0.1)));
       if (!pool.length) continue;
       const kid = pool.sort((a, b) => (skill(b, 'nerve') + skill(b, 'cunning')) - (skill(a, 'nerve') + skill(a, 'cunning')) + (rng.next() - 0.5) * 8)[0];
       enlist(c, o, kid);
@@ -128,6 +130,7 @@ export function enlist(c: Ctx, o: Outfit, p: Person, vouch?: Person) {
   promote(c, p);
   p.outfitId = o.id; p.rank = 'associate'; p.standing = Math.max(p.standing, 4);
   bumpGen(w);
+  if (p.sex === 'f') w.metrics.womenInLife = (w.metrics.womenInLife ?? 0) + 1;
   p.role = rng.pick(['runner', 'enforcer', 'earner', 'runner']);
   const capos = members(w, o).filter((q) => q.rank === 'capo');
   const capo = capos.length ? rng.pick(capos) : P(w, o.boss);
@@ -155,6 +158,26 @@ export type PetitionKind = 'dispute' | 'sanction' | 'marry_out' | 'widow' | 'mad
 export interface Petition { kind: PetitionKind; a: number; b?: number; venue?: number; amount?: number }
 
 /** What the people around the table come to ask for. */
+// the widows of an outfit's murdered men, gathered once a day for every outfit
+let widowKey = '';
+let widowMap = new Map<number, Person[]>();
+function widowsOf(w: World, oid: number): Person[] {
+  const idx = ensureIndex(w);
+  const key = `${w.seed}|${w.day}|${idx.gen}`;
+  if (key !== widowKey) {
+    widowKey = key;
+    widowMap = new Map();
+    for (const id of idx.alive) {
+      const q = w.people[id];
+      if (q.sex !== 'f' || q.tier !== 'full' || !q.traits.includes('widower')) continue;
+      const h = P(w, q.spouse);
+      if (!h || h.outfitId === null || h.cause !== 'murder' || w.day - (h.died ?? 0) >= 3 * 365) continue;
+      let a = widowMap.get(h.outfitId); if (!a) widowMap.set(h.outfitId, (a = [])); a.push(q);
+    }
+  }
+  return widowMap.get(oid) ?? [];
+}
+
 export function petitionsFor(c: Ctx, o: Outfit, n: number): Petition[] {
   const { w, rng } = c;
   const m = members(w, o).filter((p) => p.id !== o.boss);
@@ -183,13 +206,7 @@ export function petitionsFor(c: Ctx, o: Outfit, n: number): Petition[] {
       return { kind: 'marry_out', a: p.id };
     },
     () => {   // a widow has not been paid
-      const widows: Person[] = [];
-      for (const id of ensureIndex(w).alive) {
-        const q = w.people[id];
-        if (q.sex !== 'f' || !q.traits.includes('widower') || q.tier !== 'full') continue;
-        const h = P(w, q.spouse);
-        if (h && h.outfitId === o.id && h.cause === 'murder' && w.day - (h.died ?? 0) < 3 * 365) widows.push(q);
-      }
+      const widows = widowsOf(w, o.id);
       if (!widows.length) return;
       const wd = rng.pick(widows);
       return { kind: 'widow', a: wd.id, b: wd.spouse };
@@ -233,11 +250,11 @@ export function rulePetition(c: Ctx, o: Outfit, boss: Person, pet: Petition, yes
         remember(w, a.id, boss.id, { kind: 'esteem', act: 'ruled_for', w: 14 });
         remember(w, b.id, boss.id, { kind: 'slight', act: 'ruled_against', w: 14 });
         remember(w, b.id, a.id, { kind: 'wound', act: 'took_venue', w: 16 });
-        return `${v.name} goes to ${nm(a)}. ${first(b)} kissed the ring and did not look at ${a.first}.`;
+        return `${Cap(v.name)} goes to ${nm(a)}. ${first(b)} kissed the ring and did not look at ${a.first}.`;
       }
       remember(w, b.id, boss.id, { kind: 'esteem', act: 'ruled_for', w: 10 });
       remember(w, a.id, boss.id, { kind: 'slight', act: 'ruled_against', w: 10 });
-      return `${v.name} stays with ${nm(b)}. ${a.first} said the boss knew best, in a voice that did not mean it.`;
+      return `${Cap(v.name)} stays with ${nm(b)}. ${a.first} said the boss knew best, in a voice that did not mean it.`;
     }
     case 'sanction': {
       if (!b || !isAlive(b)) return '';
@@ -309,7 +326,7 @@ export function aiRuling(w: World, o: Outfit, boss: Person, pet: Petition): bool
     case 'sanction': return (has(boss, 'hotblooded') || has(boss, 'ruthless') || la > 30) && !has(boss, 'cautious') && !(b && b.traits.includes('made') && b.outfitId !== o.id);
     case 'marry_out': return !has(boss, 'oldschool') || la > 25;
     case 'widow': return o.cash > 3000 && !has(boss, 'greedy') || has(boss, 'generous') || has(boss, 'familyman');
-    case 'made': return a.standing >= 16 && la > -5;
+    case 'made': return a.standing >= 16 && la > -5 && !((a.noMakeUntil ?? 0) > w.day);
     case 'loan': return o.cash > 5000 && la > 10;
     case 'complaint': return has(boss, 'just') ? la > lb - 10 : la > lb + 15;
   }
@@ -504,7 +521,7 @@ export function answerDemand(c: Ctx, o: Outfit, f: Faction, answer: string): str
     switch (f.demand) {
       case 'books': {
         o.kickup = Math.max(0.15, o.kickup - 0.06);
-        const assoc = members(w, o).filter((p) => p.rank === 'associate' && p.standing >= 10).sort((a, b) => b.standing - a.standing).slice(0, 2);
+        const assoc = members(w, o).filter((p) => p.rank === 'associate' && p.standing >= 10 && !((p.noMakeUntil ?? 0) > w.day)).sort((a, b) => b.standing - a.standing).slice(0, 2);
         if (booksOpen(w, o)) for (const p of assoc) makeMan(c, o, p, boss);
         break;
       }
@@ -750,7 +767,8 @@ export function familyYearly(c: Ctx) {
 const WAVES: { heritage: Heritage; from: number; to: number }[] = [
   { heritage: 'irish', from: 1920, to: 1955 }, { heritage: 'jewish', from: 1920, to: 1950 }, { heritage: 'italian', from: 1920, to: 2019 },
   { heritage: 'black', from: 1920, to: 2019 }, { heritage: 'chinese', from: 1920, to: 2019 }, { heritage: 'puertorican', from: 1950, to: 2019 },
-  { heritage: 'russian', from: 1975, to: 2019 },
+  { heritage: 'russian', from: 1975, to: 2019 }, { heritage: 'colombian', from: 1980, to: 2010 }, { heritage: 'dominican', from: 1984, to: 2019 },
+  { heritage: 'albanian', from: 1992, to: 2019 },
 ];
 
 /** In a neighbourhood nobody holds, the boys on the corner become something with a name. */
@@ -763,7 +781,7 @@ function spawnGangs(c: Ctx, year: number) {
     let held = 0, total = 0;
     for (const v of w.venues) if (v.hood === h.id) { total += v.tier; if (v.owner !== undefined) held += v.tier; }
     if (total === 0 || held / total > 0.55) continue;
-    const her = h.heritage.find((x) => WAVES.some((wv) => wv.heritage === x && year >= wv.from && year <= wv.to));
+    const her = h.heritage.find((x) => WAVES.some((wv) => wv.heritage === x && year >= wv.from && liveIn(wv.to, year)));
     if (!her) continue;
     const exists = liveOutfits(w).some((o) => o.heritage === her && o.turf.includes(h.id));
     if (exists || !rng.chance(0.035)) continue;
@@ -771,6 +789,7 @@ function spawnGangs(c: Ctx, year: number) {
     if (boys.length < 4) continue;
     const crew = rng.shuffle(boys).slice(0, rng.int(4, Math.min(7, boys.length)));
     const leader = crew.sort((a, b) => (skill(b, 'nerve') + skill(b, 'presence')) - (skill(a, 'nerve') + skill(a, 'presence')))[0];
+    if (leader.sex === 'f') w.metrics.womenLeaders = (w.metrics.womenLeaders ?? 0) + 1;
     const free = w.venues.filter((v) => v.hood === h.id && v.owner === undefined);
     const take = rng.shuffle(free).slice(0, rng.int(1, 3));
     const o = foundOutfit(c, { kind: 'gang', heritage: her, boss: leader, men: crew.slice(1), venues: take, cash: 300, hood: h.id });

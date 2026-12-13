@@ -66,7 +66,7 @@ export const BOROUGH_SHAPES: Record<string, [number, number][]> = {
   'Battery Isle': [[446, 612], [452, 575], [462, 535], [474, 495], [487, 455], [500, 415], [513, 375], [526, 335], [538, 295], [550, 255], [562, 215], [573, 175], [584, 138], [596, 104], [608, 80], [622, 74], [636, 98], [632, 130], [626, 165], [618, 200], [610, 240], [600, 280], [592, 320], [584, 360], [576, 400], [568, 440], [560, 480], [550, 520], [538, 560], [522, 596], [500, 622], [474, 632], [455, 628]],
   Northmoor: [[644, 98], [654, 70], [682, 46], [732, 30], [792, 22], [852, 24], [906, 36], [942, 62], [950, 100], [932, 136], [900, 162], [862, 180], [816, 192], [770, 200], [726, 202], [690, 194], [662, 178], [648, 152], [642, 124]],
   Ashgrove: [[650, 262], [672, 230], [712, 216], [760, 212], [812, 206], [866, 204], [918, 214], [960, 240], [982, 282], [984, 330], [968, 372], [930, 396], [880, 404], [826, 402], [776, 396], [730, 388], [690, 374], [662, 352], [646, 320], [642, 290]],
-  Kingsferry: [[566, 452], [596, 420], [640, 404], [690, 400], [740, 412], [790, 422], [840, 428], [888, 442], [912, 478], [908, 526], [884, 574], [840, 614], [786, 648], [728, 670], [670, 674], [620, 662], [584, 636], [562, 598], [552, 550], [554, 500]],
+  Kingsferry: [[580, 447], [596, 420], [640, 404], [690, 400], [740, 412], [790, 422], [840, 428], [888, 442], [912, 478], [908, 526], [884, 574], [840, 614], [786, 648], [728, 670], [670, 674], [620, 662], [584, 636], [568, 598], [561, 550], [569, 500]],
   'Sorrel Island': [[214, 574], [240, 532], [284, 500], [338, 486], [392, 494], [426, 522], [436, 566], [424, 612], [392, 654], [344, 684], [286, 694], [236, 676], [206, 640], [200, 606]],
 };
 /** Land that is not the city: the far shore across the river. */
@@ -121,4 +121,15 @@ export const ROLES: Record<string, { label: string; crime: boolean; income: numb
   student: { label: 'student', crime: false, income: 0 },
   child: { label: 'child', crime: false, income: 0 },
   retired: { label: 'retired', crime: false, income: 10 },
+  captain: { label: 'police captain', crime: false, income: 70 },
+  official: { label: 'public official', crime: false, income: 110 },
+  judge: { label: 'judge', crime: false, income: 150 },
+  prosecutor: { label: 'prosecutor', crime: false, income: 120 },
+  politician: { label: 'politician', crime: false, income: 140 },
+  unionman: { label: 'union official', crime: false, income: 90 },
+  editor: { label: 'newspaperman', crime: false, income: 90 },
+  warden: { label: 'prison official', crime: false, income: 70 },
+  guard: { label: 'prison guard', crime: false, income: 35 },
+  agent: { label: 'federal agent', crime: false, income: 80 },
+  bishop: { label: 'bishop', crime: false, income: 40 },
 };

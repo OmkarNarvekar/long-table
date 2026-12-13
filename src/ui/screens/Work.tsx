@@ -1,0 +1,263 @@
+import { useState } from 'react';
+import type { JobCard, JobPlanView, WorkView } from '../../sim/view3';
+import type { BizView } from '../../sim/viewtypes';
+import { Hover, Loading, money, PersonLink, useNav } from '../components';
+import { useQuery } from '../hooks';
+import { sim } from '../client';
+import { JOB_ART, Vignette } from '../art';
+
+type Cut = 'even' | 'big' | 'small';
+const CUTS: { key: Cut; label: string; hint: string }[] = [
+  { key: 'even', label: 'An even split', hint: 'Everyone takes the same share. Nobody complains.' },
+  { key: 'big', label: 'The lion\'s share for you', hint: 'More money for you. The crew will remember who counted it.' },
+  { key: 'small', label: 'Generous to the crew', hint: 'Less for you. Men line up to work with a man who pays.' },
+];
+const heatWord = (h: number) => (h <= 3 ? 'quiet' : h <= 8 ? 'some heat' : h <= 16 ? 'heat' : 'a lot of heat');
+const payLine = (p: [number, number]) => (p[1] <= 0 ? 'no money in it' : `${money(p[0])} to ${money(p[1])}`);
+
+export function WorkScreen() {
+  const nav = useNav();
+  const v = useQuery<WorkView>({ q: 'work' });
+  const [plan, setPlan] = useState<number>();
+  const [pendingOwn, setPendingOwn] = useState<number>();
+  if (!v) return <Loading what="Asking around" />;
+  const planning = v.board.find((j) => j.id === (plan ?? pendingOwn));
+  const startIdea = async (key: string, hood: number) => {
+    const r = await sim.command<string | { job: number }>({ c: 'job_own', key, hood });
+    if (typeof r === 'string') { nav.toast(r); return; }
+    setPendingOwn(r.job);
+    nav.refresh();
+  };
+  const drop = async (id: number) => {
+    const r = await sim.command<string>({ c: 'job_drop', job: id });
+    if (r) nav.toast(r);
+    nav.refresh();
+  };
+  return (
+    <div className="work">
+      <h1>The Work</h1>
+      <p className="ink2">Jobs come to you from your capo, from your crew and from the street. Pick how it is done, pick who comes, settle the split, and run it. What suits a man raised on the docks does not suit a man with a college ring, and the street knows the difference.</p>
+      <div className="you-strip">
+        <div><span className="k">What you are</span><span className="v">{v.you.word}</span></div>
+        <div><span className="k">Good at</span><span className="v">{v.you.specialities.join(', ') || 'nothing yet'}</span></div>
+        <div><span className="k">Scores</span><span className="v">{v.you.scores}</span></div>
+        <div><span className="k">Hours today</span><span className="v">{v.you.hours} of 6</span></div>
+      </div>
+      {!v.you.canLead && v.you.why && <div className="notice">{v.you.why}</div>}
+
+      <div className="tab-label"><span>ON THE TABLE</span><span>{v.board.length ? 'planning takes three hours' : ''}</span></div>
+      {v.board.length === 0 && <div className="fogged">Nothing on the table. Your capo hands out work every few weeks; your crew and the street bring the rest. Or start something of your own, below.</div>}
+      <div className="jobs">
+        {v.board.map((j) => <Job key={j.id} j={j} canLead={v.you.canLead} onPlan={() => setPlan(j.id)} onDrop={() => drop(j.id)} />)}
+      </div>
+
+      {v.ideas.length > 0 && (
+        <>
+          <div className="tab-label"><span>YOUR OWN IDEAS</span><span>an hour to put together</span></div>
+          <div className="ideas">
+            {v.ideas.map((x) => (
+              <div key={`${x.key}-${x.hoodId}`} className="idea">
+                <div className="top"><span className="cat">{x.cat}</span>{x.fit && <span className="fit">{x.fit}</span>}</div>
+                <div className="l">{x.label}</div>
+                <div className="h">{x.blurb}</div>
+                <div className="foot"><span className="muted small">{x.hood}</span><button className="btn" disabled={!v.you.canLead || v.you.hours < 1} onClick={() => startIdea(x.key, x.hoodId)}>Put it together</button></div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
+      {v.running.length > 0 && (
+        <>
+          <div className="tab-label"><span>UNDER WAY</span></div>
+          {v.running.map((r) => (
+            <div key={r.id} className="run-row">
+              <div><b>{r.label}</b> <span className="muted">in {r.hood}, {r.approach.toLowerCase()}</span></div>
+              <div className="small">{r.mine ? 'Your job' : <>Led by <PersonLink p={r.leader} /></>}{r.crew.length ? <>, with {r.crew.map((c, i) => <span key={c.id}>{i ? ', ' : ''}<PersonLink p={c} /></span>)}</> : ''}. {r.due && <span className="muted">Happens {r.due}.</span>}</div>
+            </div>
+          ))}
+        </>
+      )}
+
+      <div className="columns" style={{ marginTop: 6 }}>
+        <div>
+          <div className="tab-label"><span>YOUR SET</span><span>men you have worked with</span></div>
+          {v.set.length === 0 && <div className="muted small">Nobody yet. Men who come through a job with you become your set: they come quicker, ask less, and stand by you.</div>}
+          {v.set.map((x) => (
+            <div key={x.ref.id} className="mem"><span><PersonLink p={x.ref} /> <span className="muted small">{x.roles.join(', ')}</span></span><span className="wt">{x.jobs} {x.jobs === 1 ? 'job' : 'jobs'}</span></div>
+          ))}
+          {v.turned.length > 0 && (
+            <>
+              <div className="tab-label"><span>YOUR MEN INSIDE OTHER OUTFITS</span></div>
+              {v.turned.map((x) => <div key={x.ref.id} className="mem"><span><PersonLink p={x.ref} /> <span className="muted small">inside {x.outfit}</span></span><span className="wt">since {x.since}</span></div>)}
+            </>
+          )}
+        </div>
+        <div>
+          <div className="tab-label"><span>DONE</span></div>
+          {v.done.length === 0 && <div className="muted small">Nothing yet.</div>}
+          {v.done.map((d) => (
+            <Hover key={d.id} as="div" className={`done-row ${d.result}`} tip={<div className="small">{d.text}</div>}>
+              <span className="yr">{d.date}</span><span>{d.label}</span><span className={`res ${d.result}`}>{d.result === 'clean' ? (d.take ? money(d.take) : 'clean') : d.result}</span>
+            </Hover>
+          ))}
+        </div>
+      </div>
+
+      <Deniables v={v} />
+      {planning && <PlanJob j={planning} onClose={() => { setPlan(undefined); setPendingOwn(undefined); }} />}
+    </div>
+  );
+}
+
+function Job({ j, canLead, onPlan, onDrop }: { j: JobCard; canLead: boolean; onPlan: () => void; onDrop: () => void }) {
+  const best = j.approaches.find((a) => a.key === j.def) ?? j.approaches[0];
+  return (
+    <div className={`jobcard ${j.cat}`}>
+      <div className="top"><span className="cat">{j.catLabel}</span>{j.fit && <span className={`fit${j.fit.startsWith('Not') ? ' bad' : ''}`}>{j.fit}</span>}</div>
+      <div className="l">{j.label}</div>
+      <div className="where muted small">{j.venue ? `${j.venue}, ` : ''}{j.hood}</div>
+      <div className="h">{j.blurb}</div>
+      <div className="src small">{sourceLine(j)}{j.target && <> The mark: <PersonLink p={j.target} />.</>}</div>
+      <dl className="facts small">
+        <dt>Crew</dt><dd>{j.crew[0] === j.crew[1] ? j.crew[0] : `${j.crew[0]} to ${j.crew[1]}`}{j.roles.length ? `: ${j.roles.map((r) => r.label).join(', ')}` : ''}</dd>
+        {best && <><dt>Best way</dt><dd>{best.label.toLowerCase()}, {best.odds}</dd></>}
+        {best && <><dt>Pays</dt><dd>{payLine(best.pay)}</dd></>}
+        <dt>Risk</dt><dd>{j.danger}</dd>
+        {best && <><dt>Heat</dt><dd>{heatWord(best.heat)}</dd></>}
+        <dt>Until</dt><dd>{j.expires}</dd>
+      </dl>
+      <div className="foot">
+        <button className="btn" onClick={onDrop} title="Turn it down. Whoever brought it will take it as a small slight.">Let it go</button>
+        <button className="btn primary" disabled={!canLead} onClick={onPlan}>Plan it</button>
+      </div>
+    </div>
+  );
+}
+
+function sourceLine(j: JobCard) {
+  const g = j.giver;
+  if (!g) return j.source === 'own' ? 'You noticed this yourself.' : `${j.sourceLine[0].toUpperCase()}${j.sourceLine.slice(1)}.`;
+  switch (j.source) {
+    case 'capo': return <>Your capo, <PersonLink p={g} />, wants it done.</>;
+    case 'boss': return <>The boss, <PersonLink p={g} />, wants it done.</>;
+    case 'tip': return <><PersonLink p={g} /> owes you, and passed this along.</>;
+    case 'crew': return <><PersonLink p={g} />, from your crew, brought it to you.</>;
+    default: return <>You noticed this yourself.</>;
+  }
+}
+
+function PlanJob({ j, onClose }: { j: JobCard; onClose: () => void }) {
+  const nav = useNav();
+  const [approach, setApproach] = useState(j.def);
+  const [crew, setCrew] = useState<number[]>([]);
+  const [cut, setCut] = useState<Cut>('even');
+  const p = useQuery<JobPlanView>({ q: 'job', id: j.id, approach, crew, cut });
+  const a = j.approaches.find((x) => x.key === approach) ?? j.approaches[0];
+  const toggle = (id: number) => setCrew((c) => (c.includes(id) ? c.filter((x) => x !== id) : c.length >= j.crew[1] ? c : [...c, id]));
+  const go = async () => {
+    const r = await sim.command<string>({ c: 'job_plan', job: j.id, approach, crew, cut });
+    onClose();
+    nav.letter({ title: j.label, text: r || 'It is set.', art: JOB_ART[j.cat] ?? 'paper', stamp: 'THE WORK' });
+  };
+  const hours = sim.latest?.player?.ap ?? 0;
+  return (
+    <div className="veil" role="dialog" aria-modal="true" aria-labelledby="plan-title" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="letter plan">
+        <Vignette k={JOB_ART[j.cat]} />
+        <div className="stamp"><span>THE WORK · {j.catLabel.toUpperCase()}</span><span>{sim.latest?.dateLong}</span></div>
+        <h2 id="plan-title">{j.label}</h2>
+        <p className="ink2">{j.blurb}</p>
+
+        <div className="plan-grid">
+          <div>
+            <div className="tab-label"><span>HOW</span></div>
+            <select className="wide" value={approach} onChange={(e) => setApproach(e.target.value)} aria-label="How it is done">
+              {j.approaches.map((x) => <option key={x.key} value={x.key}>{x.label}{x.enabled ? `  · ${x.odds}` : '  · not now'}</option>)}
+            </select>
+            <div className={`oh${a.enabled ? '' : ' why'}`}>{a.enabled ? a.hint : a.reason}</div>
+            <div className="muted small">Leans on {a.skill}{a.cost ? `. Costs ${money(a.cost)} up front` : ''}.</div>
+
+            <div className="tab-label"><span>THE SPLIT</span></div>
+            <select className="wide" value={cut} onChange={(e) => setCut(e.target.value as Cut)} aria-label="The split">
+              {CUTS.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
+            </select>
+            <div className="oh">{CUTS.find((c) => c.key === cut)!.hint}</div>
+
+            <div className="tab-label"><span>THE ODDS</span></div>
+            {!p ? <div className="muted">Working it out…</div> : (
+              <div className="odds-box">
+                <div className="big">{p.odds.word}</div>
+                <div className="small muted">about {Math.round(p.odds.p * 100)} in 100</div>
+                <dl className="facts small">
+                  <dt>Your end</dt><dd>{payLine(p.odds.pay)}</dd>
+                  <dt>Heat</dt><dd>{heatWord(p.odds.heat)}</dd>
+                  <dt>Risk</dt><dd>{p.odds.danger}</dd>
+                </dl>
+                {p.odds.notes.length > 0 && <ul className="notes">{p.odds.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>}
+              </div>
+            )}
+          </div>
+          <div>
+            <div className="tab-label"><span>WHO COMES</span><span>{crew.length} of {j.crew[1]}{j.crew[0] > 0 ? `, needs ${j.crew[0]}` : ''}</span></div>
+            {j.roles.length > 0 && <div className="roles small">{j.roles.map((r) => <Hover key={r.role} tip={<div className="small">{r.desc}</div>}><span className={`role${p?.odds.missing.includes(r.label) ? ' missing' : ''}`}>{r.label}</span></Hover>)}</div>}
+            <div className="cands">
+              {!p && <div className="muted">Asking around…</div>}
+              {p && p.candidates.length === 0 && <div className="muted small">Nobody you can ask. Men come to work with you through your crew, your family, your set and the people who owe you.</div>}
+              {p?.candidates.map((c) => (
+                <label key={c.ref.id} className={`cand ${c.word}${crew.includes(c.ref.id) ? ' on' : ''}`}>
+                  <input type="checkbox" checked={crew.includes(c.ref.id)} onChange={() => toggle(c.ref.id)} disabled={!crew.includes(c.ref.id) && crew.length >= j.crew[1]} />
+                  <span>
+                    <b>{c.ref.first} {c.ref.last}</b> <span className="muted small">{c.rel}{c.jobs ? `, ${c.jobs} ${c.jobs === 1 ? 'job' : 'jobs'} with you` : ''}</span>
+                    <span className="small block">{c.roles.join(', ') || 'no speciality'}</span>
+                    <span className={`will small ${c.word}`}>{c.word === 'yes' ? 'Will come' : c.word === 'maybe' ? 'Might come' : 'Will not come'}: {c.why}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </div>
+        </div>
+        <div className="plan-foot">
+          <span className="muted small">{hours < 3 ? 'Planning takes three hours. You do not have them today.' : 'Planning takes three hours of today.'}</span>
+          <button className="btn" onClick={onClose}>Not yet</button>
+          <button className="btn primary" disabled={!a.enabled || hours < 3} onClick={go}>Set it in motion</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Deniables({ v }: { v: WorkView }) {
+  const nav = useNav();
+  const run = async (b: BizView, name: string) => {
+    const r = await sim.command<string>({ c: 'cutout', key: b.key, target: b.target });
+    if (!r) { nav.refresh(); return; }
+    nav.letter({ title: `${b.label}: ${name}`, text: r, art: b.key === 'silence' ? 'car' : b.key === 'away' ? 'piers' : b.key === 'stand' ? 'court' : 'alley', stamp: 'OFF THE BOOKS' });
+  };
+  return (
+    <>
+      <div className="tab-label"><span>OFF THE BOOKS</span><span>your deniables</span></div>
+      {v.deniables.length === 0 && (
+        <div className="muted small">Nobody. When a family owes yours enough, you can call the debt in by putting one of theirs to work for you: a baker's boy, a cousin, a man with a debt to a shylock. They carry, watch, drive, burn, and take the fall. Nobody can connect them to you, until somebody does. Call in a debt from their dossier.</div>
+      )}
+      <div className="denis">
+        {v.deniables.map((d) => (
+          <div key={d.ref.id} className={`deni${d.caught ? ' caught' : ''}`}>
+            <div className="top"><PersonLink p={d.ref} /><span className="muted small">{d.jobs} {d.jobs === 1 ? 'job' : 'jobs'}{d.busy ? ', on a job now' : ''}{d.caught ? ', held' : ''}</span></div>
+            <div className="small">{d.line}</div>
+            <div className="nerves" title="How close they are to cracking">
+              <span className="k">Nerves</span><span className="track"><i style={{ width: `${Math.min(100, d.nerves)}%` }} className={d.nerves >= 70 ? 'bad' : ''} /></span><span className="num">{d.nerves}</span>
+            </div>
+            <div className="actions compact">
+              {d.actions.map((b) => (
+                <button key={b.key} className={`act${b.key === 'silence' ? ' hard' : ''}`} disabled={!b.enabled} title={b.enabled ? b.hint : b.reason} onClick={() => run(b, d.ref.first)}>
+                  <span className="l">{b.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}

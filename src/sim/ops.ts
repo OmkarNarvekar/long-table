@@ -1,5 +1,6 @@
 // Operations, not armies: takeovers, shakedowns, hits, hijackings, bombings and recruiting drives, carried out
 // by named men who can botch them, talk about them or refuse them. And wars, which are made of operations.
+import { eraMod } from './era';
 import { yearOf } from './calendar';
 import { RACKETS } from './data/rackets';
 import type { OpKind, Operation, Outfit, Person, Venue, War, World } from './types';
@@ -11,6 +12,7 @@ import { nm, he, his, him, He, first } from './text';
 import { delegated, raise } from './events';
 import { liveOutfits, outfitStrength } from './family';
 import { wedding } from './life';
+import { endCampaign, hidingPenalty, initFronts, isHiding, POSTURE_AGGRESSION, postureOf, warCampaign } from './war';
 
 const OP_LABEL: Record<OpKind, string> = {
   takeover: 'a takeover', shakedown: 'a shakedown', hit: 'a hit', hijack: 'a hijacking', bombing: 'a bombing', recruit: 'a recruiting drive',
@@ -51,7 +53,8 @@ export function opsMonthly(c: Ctx) {
     const v = op.venue !== undefined ? w.venues.find((x) => x.id === op.venue) : undefined;
     if ((op.kind === 'takeover' || op.kind === 'shakedown' || op.kind === 'bombing' || op.kind === 'front') && !v) { finish(op, 'abandoned'); continue; }
     const pace = OP_SPEED[op.kind] + skill(leader, op.kind === 'hit' || op.kind === 'bombing' ? 'nerve' : 'cunning') * 1.2 + op.team.length * 3;
-    op.progress += pace * (0.7 + rng.next() * 0.6);
+    const hidden = op.kind === 'hit' && t ? hidingPenalty(w, t, op.war) : 0;
+    op.progress += pace * (0.7 + rng.next() * 0.6) * (hidden > 0 ? 0.35 : 1);
     // every man who knows is a man who can talk
     const talkers = op.team.length + 1;
     if (!op.leaked && (op.kind === 'takeover' || op.kind === 'hit' || op.kind === 'bombing') && rng.chance(0.025 * talkers * (1.3 - skill(leader, 'discretion') / 25))) leak(c, op, o);
@@ -144,7 +147,7 @@ function resolveOp(c: Ctx, op: Operation, o: Outfit, leader: Person, v: Venue | 
       if (!t || !isAlive(t)) { finish(op, 'overtaken'); break; }
       const shooter = team.length && rng.chance(0.6) ? rng.pick(team) : leader;
       const guard = t.outfitId !== null && w.outfits[t.outfitId]?.mattresses && w.outfits[t.outfitId].mattresses! > w.day ? 0.2 : 0;
-      const p = 0.5 + (skill(shooter, 'nerve') - skill(t, 'cunning')) / 40 - guard - (op.leaked ? 0.15 : 0) + (t.rank === 'boss' ? -0.12 : 0);
+      const p = 0.5 + (skill(shooter, 'nerve') - skill(t, 'cunning')) / 40 - guard - (op.leaked ? 0.15 : 0) + (t.rank === 'boss' ? -0.12 : 0) - hidingPenalty(w, t, op.war);
       if (rng.chance(Math.max(0.12, Math.min(0.9, p)))) {
         murder(c, shooter, t, { accomplices: team.filter((x) => x !== shooter), reason: op.war !== undefined ? 'the war' : 'business' });
         if (op.war !== undefined) recordLoss(w, op.war, t);
@@ -212,7 +215,7 @@ function resolveOp(c: Ctx, op: Operation, o: Outfit, leader: Person, v: Venue | 
     case 'front': {
       if (!v) break;
       const cost = 2500 * v.tier;
-      if (o.clean >= cost && v.owner === o.id) { o.clean -= cost; v.front = true; text = `${o.name} bought ${v.name} outright. The books are clean, which is what it is for.`; }
+      if (o.clean >= cost && v.owner === o.id) { o.clean -= cost; v.front = true; text = `${cap(o.name)} bought ${v.name} outright. The books are clean, which is what it is for.`; }
       finish(op, 'done');
       break;
     }
@@ -262,6 +265,7 @@ export function declareWar(c: Ctx, a: Outfit, b: Outfit, cause: string): War | u
   const war: War = { id: nid(w), a: a.id, b: b.id, started: w.day, cause, losses: { a: 0, b: 0 }, leaders: { a: 0, b: 0 } };
   w.wars.push(war);
   w.metrics.wars++;
+  initFronts(c, war);
   const ba = P(w, a.boss), bb = P(w, b.boss);
   chron(w, {
     kind: 'war', head: `${cap(a.name)} and ${b.name} at war`,
@@ -273,7 +277,7 @@ export function declareWar(c: Ctx, a: Outfit, b: Outfit, cause: string): War | u
   return war;
 }
 
-function recordLoss(w: World, warId: number, dead: Person) {
+export function recordLoss(w: World, warId: number, dead: Person) {
   const war = w.wars.find((x) => x.id === warId);
   if (!war) return;
   if (dead.outfitId === war.a) { war.losses.a++; if (dead.rank === 'capo' || dead.rank === 'underboss' || dead.rank === 'boss') war.leaders.a++; }
@@ -287,24 +291,24 @@ export function warsMonthly(c: Ctx) {
   for (const war of w.wars) {
     if (war.ended) continue;
     const a = w.outfits[war.a], b = w.outfits[war.b];
-    if (!a || !b || a.dissolved || b.dissolved) { war.ended = w.day; war.terms = 'one side was gone'; w.metrics.warsEnded++; continue; }
+    if (!a || !b || a.dissolved || b.dissolved) { war.ended = w.day; war.terms = 'one side was gone'; w.metrics.warsEnded++; endCampaign(w, war); continue; }
+    warCampaign(c, war);
+    if (war.ended) continue;
     const months = (w.day - war.started) / 30;
     for (const [me, them, side] of [[a, b, 'a'], [b, a, 'b']] as const) {
       const boss = P(w, me.boss);
       if (!boss || !isAlive(boss)) continue;
       if (boss.id === w.player.charId && !delegated(w, 'war')) continue;   // the player runs their own war, unless the underboss does
       const lost = war.losses[side], dealt = war.losses[side === 'a' ? 'b' : 'a'];
-      // dig in when losing
-      if (!(me.mattresses && me.mattresses > w.day) && lost >= dealt + 2 && (has(boss, 'cautious') || rng.chance(0.3))) {
-        me.mattresses = w.day + rng.int(60, 150);
-        if (rng.chance(0.5)) chron(w, { kind: 'war', text: `${cap(me.name)} has gone to the mattresses. The men are sleeping in apartments over ${rng.pick(['a laundry', 'a funeral parlour', 'a shoe store'])} on ${rng.pick(['the avenue', 'a side street', 'the river road'])}, eating out of pots, and not going home.`, people: [boss.id], houses: [boss.houseId], weight: 2, public: true });
-      }
-      const aggression = 0.32 + (has(boss, 'hotblooded') ? 0.15 : 0) + (has(boss, 'ruthless') ? 0.1 : 0) - (has(boss, 'cautious') ? 0.12 : 0) - (me.mattresses && me.mattresses > w.day ? 0.12 : 0);
-      if (me.cash > 0 && rng.chance(aggression)) {
-        const targets = members(w, them).filter((p) => p.rank !== 'associate' || rng.chance(0.3));
+      const posture = postureOf(war, me.id);
+      if (posture === 'mattresses' && me.mattresses && me.mattresses > w.day && rng.chance(0.08)) chron(w, { kind: 'war', text: `${cap(me.name)} has gone to the mattresses. The men are sleeping in apartments over ${rng.pick(['a laundry', 'a funeral parlour', 'a shoe store'])} on ${rng.pick(['the avenue', 'a side street', 'the river road'])}, eating out of pots, and not going home.`, people: [boss.id], houses: [boss.houseId], weight: 2, public: true });
+      const aggression = 0.3 + (has(boss, 'hotblooded') ? 0.15 : 0) + (has(boss, 'cruel') ? 0.08 : 0) - (has(boss, 'patient') ? 0.08 : 0) + POSTURE_AGGRESSION[posture];
+      if (me.cash > 0 && rng.chance(Math.max(0.03, aggression))) {
+        const head = posture === 'head';
+        const targets = members(w, them).filter((p) => (p.rank !== 'associate' || rng.chance(0.3)) && (!head || p.rank !== 'soldier' || rng.chance(0.2)));
         if (!targets.length) continue;
-        const allowBoss = months > 6 && (has(boss, 'ruthless') || lost > dealt + 2);
-        const t = rng.weighted(targets.filter((p) => p.rank !== 'boss' || allowBoss), (p) => 1 + p.standing / 20 + (p.rank === 'capo' ? 2 : 0));
+        const allowBoss = (months > 6 || head) && (has(boss, 'cruel') || has(boss, 'vindictive') || head || lost > dealt + 2);
+        const t = rng.weighted(targets.filter((p) => p.rank !== 'boss' || allowBoss), (p) => (1 + p.standing / 20 + (p.rank === 'capo' ? 2 : 0) + (head && p.rank !== 'soldier' && p.rank !== 'associate' ? 4 : 0)) * (isHiding(w, p) && !(war.found ?? []).includes(p.id) ? 0.25 : 1) * (p.id === w.player.charId && w.day - w.player.started < 365 ? 0.1 : 1));
         const shooters = members(w, me).filter((p) => (p.rank === 'soldier' || p.rank === 'associate') && !(p.prisonUntil && p.prisonUntil > w.day) && p.id !== w.player.charId);
         const leader = shooters.length ? shooters.sort((x, y) => skill(y, 'nerve') - skill(x, 'nerve') + (rng.next() - 0.5) * 6)[0] : undefined;
         if (t && leader && !w.ops.some((op) => !op.done && op.war === war.id && op.outfit === me.id && op.target === t.id)) {
@@ -324,7 +328,8 @@ export function warsMonthly(c: Ctx) {
     const total = war.losses.a + war.losses.b;
     const heat = Math.max(...[...new Set([...a.turf, ...b.turf])].map((h) => w.hoodState[h]?.heat ?? 0), 0);
     const commission = w.commission && w.commission.seats.includes(a.id) && w.commission.seats.includes(b.id) ? 0.05 : 0;
-    const chance = Math.min(0.45, 0.015 + months * 0.004 + total * 0.025 + (heat > 60 ? 0.05 : 0) + commission + (a.cash < 0 || b.cash < 0 ? 0.08 : 0));
+    const talk = (war.posture?.a === 'talk' ? 0.06 : 0) + (war.posture?.b === 'talk' ? 0.06 : 0);
+    const chance = Math.min(0.45, 0.015 + months * 0.004 + total * 0.025 + (heat > 60 ? 0.05 : 0) + commission + talk + (a.cash < 0 || b.cash < 0 ? 0.08 : 0));
     const playerBoss = [a, b].some((o) => o.boss === w.player.charId) && !w.player.auto;
     if (months >= 2 && rng.chance(chance)) {
       if (playerBoss) raise(c, 'sitdown', { war: war.id });
@@ -338,7 +343,8 @@ export function sitDown(c: Ctx, war: War, forced?: string): string {
   const { w, rng } = c;
   const a = w.outfits[war.a], b = w.outfits[war.b];
   if (war.ended) return '';
-  const score = (o: Outfit, side: 'a' | 'b') => outfitStrength(w, o) - war.losses[side] * 3 - war.leaders[side] * 4 + (o.cash > 0 ? 2 : -3);
+  const ground = (o: Outfit, side: 'a' | 'b') => (war.fronts ?? []).reduce((n, f) => n + (f.won === o.id ? 4 : f.won !== undefined ? -4 : (side === 'a' ? f.p : -f.p) / 25), 0);
+  const score = (o: Outfit, side: 'a' | 'b') => outfitStrength(w, o) - war.losses[side] * 3 - war.leaders[side] * 4 + (o.cash > 0 ? 2 : -3) + ground(o, side);
   const sa = score(a, 'a'), sb = score(b, 'b');
   const [winner, loser] = sa >= sb ? [a, b] : [b, a];
   const wb = P(w, winner.boss), lb = P(w, loser.boss);
@@ -372,6 +378,7 @@ export function sitDown(c: Ctx, war: War, forced?: string): string {
   (a.grudges ??= {})[b.id] = (a.grudges[b.id] ?? 0) * 0.3;
   (b.grudges ??= {})[a.id] = (b.grudges[a.id] ?? 0) * 0.3;
   a.mattresses = undefined; b.mattresses = undefined;
+  endCampaign(w, war);
   if (wb && lb) {
     remember(w, lb.id, wb.id, { kind: 'humiliation', act: 'lost_war', w: 20 });
     remember(w, wb.id, lb.id, { kind: 'esteem', act: 'sat_down', w: 6 });
@@ -396,8 +403,8 @@ export function considerWar(c: Ctx, o: Outfit) {
   for (const k in g) { if (g[k] > wv) { wv = g[k]; worst = w.outfits[Number(k)]; } }
   if (!worst || worst.dissolved || atWar(w, o.id, worst.id)) return;
   const truce = inTruce(w, o.id, worst.id);
-  if (truce && !(wv >= 160 && (has(boss, 'hotblooded') || has(boss, 'vengeful')) && rng.chance(0.25))) return;
-  const threshold = 60 + (has(boss, 'cautious') ? 30 : 0) - (has(boss, 'hotblooded') ? 18 : 0) - (has(boss, 'vengeful') ? 10 : 0);
+  if (truce && !(wv >= 160 && (has(boss, 'hotblooded') || has(boss, 'vindictive')) && rng.chance(0.25))) return;
+  const threshold = (60 + (has(boss, 'patient') ? 30 : 0) - (has(boss, 'hotblooded') ? 18 : 0) - (has(boss, 'vindictive') ? 10 : 0)) / eraMod(w, o.id, 'war');
   const ratio = outfitStrength(w, o) / Math.max(1, outfitStrength(w, worst));
   if (wv >= threshold && ratio >= 0.7 && rng.chance(0.5)) declareWar(c, o, worst, warCause(w, o, worst));
 }

@@ -17,11 +17,80 @@ npm run build      # writes dist/index.html
 npm run dev        # a live development server
 ```
 
-Keys: `space` pauses, `1` to `5` set the speed, `H` `D` `B` `F` `C` `L` `N` `R` open the screens.
+Keys: `space` pauses, `1` to `5` set the speed, `H` `D` `B` `F` `C` `J` `S` `X` `W` `Y` `L` `N` `R` open the screens.
+
+When the hundred years are up, on the first of January, 2020, the clock stops once and the last chapter opens: how the house
+stood, who sat in the chair, what the century cost it, what the city made of it. You can let the years run on after that: the
+city keeps earning and working in the last era's terms, with no new eras or set pieces. If the last of the name dies sooner,
+the book closes then. The Chronicle (`N`) is set as a book, with the family tree, a chapter for each era and an In memoriam,
+and it prints. The rail has a night paper, a high-contrast theme, a text size and a very little sound (paper, a pen, a far
+bell, a far shot), which is off unless you turn it on.
+
+You have six hours a day for dealing with people and planning work. Family, friends, and anyone who respects or fears
+you make time: everything with them takes an hour less. Doing the same thing with the same person again within a month
+counts for less.
+
+Every action in a dossier comes with a choice of how: an evening can be dinner, drinking, a cabaret, cards, the fights,
+the track, Mass, Sunday dinner or a ruckus, and which one goes well depends on who they are. The odds depend on your
+skills against theirs. What happens comes back as a letter, and some evenings turn into something else halfway through.
+
+The Work is where jobs come from: your capo, your crew, tips from people who owe you, and your own ideas. What is
+offered depends on the neighbourhood, the places in it, and what kind of man you are; a docks bruiser and a college man
+see different work. You pick the approach, the crew and the split, and the job comes back to you mid-way with a choice.
+Men who come through jobs with you become your set.
+
+Families who owe yours can be called on to put one of theirs to work for you off the books: a deniable, who carries,
+watches, drives, burns and takes the fall, until their nerves go.
+
+The War Room (`X`) is where wars and crackdowns are fought. A war is a campaign over neighbourhoods: each side picks a
+way of fighting it (go after their men, take the street, go for the head, go to the mattresses, keep earning, look for
+a table), the fronts move corner by corner, leaders go to ground and are hunted, and it ends at a table or when one side
+breaks. A crackdown is the state going to war with one outfit: a named prosecutor or agent, a task force, political will
+that the newspapers feed and budgets drain, and an appetite for scalps. It is fought in the street (raids, and, for the
+rowdier crews, shootouts that end in the morning papers) and in the shadows: buying a man on the task force, leaning on
+witnesses, pulling strings at City Hall, handing a rival to the feds instead, or, once, the man himself. A soldier walks
+the avenue and asks for war work; a capo commits his crew and buys detectives; the boss sets the posture and gives the
+orders nobody says out loud.
 
 As the family grows you can hand parts of it to your people from the Family screen: the Sunday table, the street,
 wars, factions, the Commission and the day-to-day news. They decide the way the AI would decide for someone of your
 temperament, and the chronicle records who answered in your name.
+
+### Starting
+
+A game can start in 1920 (the Dry Years), 1946 (the Boom) or 1970 (the Bad Years); a later start plays the history up
+to it first, so the city you walk into has its feuds and its dead already. There are ten ways into the life: the
+soldier's son, off the street, born into it, married in, the godson, recognised, the professional, off the boat, raised
+inside and the defector. Each builds a different house with different ties and a different first letter, and each has
+something in your favour and something against you. Every heritage the city has in that year is playable.
+
+### The century
+
+The hundred years run through eight eras: the Dry Years, Hard Times, the War, the Boom, Exposure, the Bad Years, the
+Reckoning and the Long Shadow. Each era changes the rules (what pays, what the law cares about, who arrives in the
+city), brings its own set pieces (the navy's deal on the waterfront, the draft, the island casinos, the summit in the
+country, the hearings, the big federal law, the gambling town down the coast, new outfits with new trades), and asks
+every outfit how it will meet the times. The AI families choose a
+stance too, and some of them read the times wrong. The masthead and the Times page on the City screen say where you
+are.
+
+The other side of the family is the legitimate branch: you can pay for a son or a niece to become a lawyer, a priest's
+pupil, a reporter, a union man or a politician, keep a child out of the life, or marry one into a family that holds a
+seat. Careers take years and some of them land in seats, and a seat held by family by marriage leans your way.
+
+The Director paces the story. It holds back the quieter letters when too much is happening at once and spaces the
+crises, and when a season goes by with nothing on the desk, the small letters of a life come through. A child who
+inherits the house can let the family keep it until they are sixteen.
+
+### The Back Room
+
+The Back Room (`R`) is the cheats and sandbox menu, available at any point in a game that is not ironman: change
+anyone's skills, traits, age, feelings and memories; make a nemesis or end one; marry, kill or become anyone; show the
+rats, turn a man or make your people unflippable; add dirty or clean money and favours owed; take a neighbourhood or win
+its heart; own a seat, put anyone in one, or fix the next elections; clear the heat, drop the cases, acquit or pardon;
+start a war, a crackdown or a peace; jump forward to any era; and ask the city how it is thinking. It has a console
+(`help` lists the verbs), presets (the Living Legend, the Patriarch, the Untouchable, Owns the City, Feared, Beloved)
+and undo.
 
 ## How it is built
 
@@ -32,11 +101,17 @@ next one starts.
 |---|---|---|
 | 1. People | characters, the four feelings, memories, the Telling, favours, reputation, feuds, nemeses, births and deaths | done |
 | 2. The Family and the street | neighbourhoods and venues, rackets, money and laundering, crews, the Sunday table, factions, operations, wars, the Commission, autopilot | done |
-| 3. Power and the law | seats of power, elections, heat, investigations, informants, trials, prison | in progress |
-| 4. The century | eight eras, every entry path, the legitimate branch, the Director | planned |
-| 5. The finish | events, portraits, the engraved map, sound, the Chronicle as a book | planned |
+| 3. Power and the law | seats of power, elections, heat, investigations, informants, trials, prison, jobs, deniables, approaches, life letters | done |
+| 3b. War and the state | wars as campaigns over neighbourhoods, postures, men in hiding and the hunt; crackdowns with a named lead, a task force, will and scalps, fought in the street and the shadows; the War Room | done |
+| 4. The century | eight eras with set pieces and stances, start in 1920, 1946 or 1970, ten entry paths, the legitimate branch, the Director, women running crews from the seventies, the Back Room in full | done |
+| 5. The finish | 93 scenes of a life, the engraved map, the Chronicle as a book, the epilogue at the end of the hundred years | done; portraits still to come |
 
 `npm run check:centuries` runs the checks: 20 seeds, 100 years each, in parallel.
+`npm run playtest` has a robot player play three games for 25 years each, through every screen, action and letter.
+`npm run check:starts` builds every entry path in 1920, 1946 and 1970 and checks what each one promises.
+`npm run check:backroom` pulls every lever in the Back Room and checks the city survives it.
+`npm run check:stories` walks one city through the century and plays every scene of family, street, table, law, prison and the times on real people, answering every option, and checks that each one reads cleanly.
+`npm run check:epilogue` plays four houses for a hundred years (one ended early by hand), reads the last chapter and the bound Chronicle off each, and lints every clipping of the century. The robot playtest and `check:stories` lint every letter and scene the same way, for the usual slips: a count of one with a plural noun, a doubled word, a sentence that starts in lower case.
 
 ## Layout
 

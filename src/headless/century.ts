@@ -37,7 +37,7 @@ export function runCentury(seed: number, years = 100, wantStories = false): Cent
       minFull = Math.min(minFull, idx.full.size); maxFull = Math.max(maxFull, idx.full.size);
       const t = dateOf(w.day);
       if (t.m === 6) {
-        if (t.y >= 1935) bootleggingAfterRepeal += w.venues.filter((v) => v.racket === 'bootlegging' && v.owner !== undefined).length;
+        if (t.y >= 1938) bootleggingAfterRepeal += w.venues.filter((v) => v.racket === 'bootlegging' && v.owner !== undefined).length;
         if (t.y === 1960) kinds1960 = new Set(w.venues.filter((v) => v.racket && (v.earned ?? 0) > 0).map((v) => v.racket)).size;
       }
       if (t.m === 0 && t.y % 10 === 0 && t.y !== lastY) {
@@ -93,6 +93,29 @@ export function runCentury(seed: number, years = 100, wantStories = false): Cent
     { name: 'the Commission sits and votes', pass: m.commissionVotes >= 10, value: `${m.commissionVotes} votes` },
     { name: 'factions form and act', pass: m.factionsFormed >= 3 && factionActs >= 2, value: `${m.factionsFormed} formed, ${factionActs} conceded to, crushed, split or rose up` },
     { name: 'money is made and washed', pass: m.laundered >= 100000 && cleanNow > 0, value: `$${Math.round(m.laundered / 1000)}k laundered; $${Math.round(cleanNow / 1000)}k clean across the outfits at the end` },
+    // layer 3: power and the law, the work, the deniables
+    { name: 'seats change hands and go on the payroll', pass: m.seatChanges >= 100 && m.payrolls >= 50 && m.crusaders >= 5, value: `${m.seatChanges} changes, ${m.payrolls} put on a payroll (${m.payrollsRefused} refused), ${m.crusaders} crusaders` },
+    { name: 'elections are held and reform comes in waves', pass: m.elections >= 50 && m.reformWaves >= 2, value: `${m.elections} elections, ${m.reformWaves} reform waves` },
+    { name: 'cases are made, tried, won and lost', pass: m.investigations >= 30 && m.convictions >= 10 && m.acquittals >= 5 && m.enterpriseCases >= 2, value: `${m.investigations} investigations, ${m.indictments} indictments, ${m.convictions} convicted, ${m.acquittals} acquitted, ${m.enterpriseCases} enterprise cases, ${m.bossesConvicted} bosses convicted` },
+    { name: 'men flip, and rats are hunted', pass: m.flips >= 10 && m.ratsKilled >= 3 && m.undercover >= 2, value: `${m.flips} flipped, ${m.ratsKilled} rats killed (${m.wrongRats} the wrong man), ${m.undercover} undercover agents` },
+    { name: 'prison is a world of its own', pass: m.releases >= 50 && m.recruitedInside >= 10 && m.riots + m.prisonKillings >= 5, value: `${m.releases} released, ${m.paroles} paroled, ${m.recruitedInside} recruited inside, ${m.riots} riots, ${m.prisonKillings} killed inside` },
+    { name: 'the street does its work', pass: m.aiScores >= 200 && m.jobsClean >= 50 && m.jobsBusted >= 10, value: `${m.aiScores} scores, ${m.jobsClean} clean, ${m.jobsFailed} failed, ${m.jobsBusted} busted` },
+    { name: 'deniables are used, caught and sometimes talk', pass: m.cutouts >= 20 && m.cutoutJobs >= 20 && m.cutoutsCaught >= 5 && m.cutoutsFlipped + m.cutoutsSilenced >= 2, value: `${m.cutouts} pulled in, ${m.cutoutJobs} jobs, ${m.cutoutsCaught} caught, ${m.cutoutsFlipped} flipped, ${m.cutoutsSilenced} silenced, ${m.proxyTraced} traced` },
+    { name: 'the papers have their scandals', pass: m.scandals >= 10, value: `${m.scandals} scandals, ${m.arrests} arrests` },
+    // the war and crackdown pass: wars as campaigns, crackdowns as a war against the state
+    { name: 'crackdowns come and end', pass: m.crackdownsStarted >= 3 && m.crackdownsWon + m.crackdownsBroken >= 2, value: `${m.crackdownsStarted} started, ${m.crackdownsWon} won by the law, ${m.crackdownsBroken} broken, ${m.crackdownsDiverted} turned on someone else` },
+    { name: 'the street front: raids and shootouts', pass: m.crackdownRaids >= 15 && m.lawShootouts + m.cutDown >= 2, value: `${m.crackdownRaids} raids, ${m.lawShootouts} shootouts, ${m.cutDown} cut down, ${m.copsKilled} police killed` },
+    { name: 'the shadow front: inside men, fed rivals, bottlenecks', pass: m.insideMen + m.rivalsFed + m.bottlenecks + m.stringsPulled + m.officialsKilled >= 4, value: `${m.insideMen} inside men (${m.insideBurned} burned), ${m.rivalsFed} rivals fed to the law, ${m.bottlenecks} bottlenecks, ${m.stringsPulled} strings pulled, ${m.officialsKilled} officials killed` },
+    { name: 'wars are fought over neighbourhoods', pass: m.skirmishes >= 40 && m.frontsWon >= 3, value: `${m.skirmishes} skirmishes, ${m.frontsWon} fronts won` },
+    { name: 'men go to ground and are found', pass: m.hidden >= 10 && m.found >= 3, value: `${m.hidden} went to ground, ${m.found} found` },
+    // layer 4: the century
+    { name: 'the century turns through its eras', pass: m.eraTurns >= 7 && w.eras?.key === 'shadow', value: `${m.eraTurns} turns, ending in ${w.eras?.key}` },
+    { name: 'outfits choose how to meet each era, and some misread it', pass: m.stances >= 30 && m.misreads >= 3, value: `${m.stances} stances taken, ${m.misreads} of them the old men's answer` },
+    { name: 'the draft takes men, and most come home', pass: m.drafted >= 10 && m.veterans >= m.drafted * 0.6 && m.warDead >= 1, value: `${m.drafted} drafted, ${m.veterans} came home, ${m.warDead} killed` },
+    { name: 'the set pieces of the century happen', pass: (w.eras?.done.length ?? 0) >= 20 && ['grandfathers', 'summit', 'famous_rat', 'enterprise_act', 'feds_elsewhere', 'digital'].every((k) => w.eras?.done.includes(k)), value: `${w.eras?.done.length} set pieces; summit took ${m.summitTaken}, ${m.hearings} called to the hearings, ${m.famousRats} famous informant, ${m.islandStakes} island stakes (${m.islandLost} lost), ${m.burned} buildings burned` },
+    { name: 'new money brings new outfits', pass: m.newOutfits >= 2, value: `${m.newOutfits} arrived with cocaine, crack or heists` },
+    { name: 'the other side: careers are paid for, and some land in seats', pass: m.sponsored >= 5 && m.careersLanded >= 2, value: `${m.sponsored} careers sponsored, ${m.careersLanded} reached a seat` },
+    { name: 'from the seventies, women run crews', pass: (m.womenInLife ?? 0) >= 5 && (m.womenLeaders ?? 0) >= 1, value: `${m.womenInLife ?? 0} women came into the life, ${m.womenLeaders ?? 0} rose to run a crew or more` },
   ];
   const stories = wantStories ? extractStories(w) : [];
   const pl = w.people[w.player.charId];

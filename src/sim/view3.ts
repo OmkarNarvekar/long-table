@@ -1,0 +1,292 @@
+// Views for the work, the seats of power, the law and the yard. Filtered through the fog like everything else.
+import { fmtMonth, YEAR, yearOf } from './calendar';
+import type { Hold, Institution, Job, Person, Seat, World } from './types';
+import type { BizView, PersonRef } from './viewtypes';
+import { age, has, isAlive, isAway, isInside, P, skill } from './world';
+import { ref, sources } from './view';
+import { CAT_LABEL, JOB, ROLE_DESC, ROLE_LABEL, type Role } from './data/jobs';
+import { approachOk, archetype, ARCHETYPE_WORD, boardOf, crewCandidates, jobNoun, leaderFit, oddsOf, ownIdeas, runningJobs, specialities } from './jobs';
+import { deniableLine, deniablesOf } from './deniables';
+import { HOLD_LABEL, holdOf, holderOf, ownerOf, payFor, seatOpen, seatsOf, policeCover, courtCover, fedCover, pressCover, prisonCover } from './seats';
+import { INSTITUTIONS, SEAT_DEFS } from './data/seats';
+import { ensureLaw, caseStrength } from './law';
+import { ensurePrisons, inmates, prisonActions, PRISON_NAME } from './prison';
+import { members } from './outfits';
+import { nm } from './text';
+import { jobLead, jobRival } from './warwork';
+
+const me = (w: World) => w.people[w.player.charId];
+
+// ---------------------------------------------------------------- the work
+
+export interface ApproachCard { key: string; label: string; hint: string; skill: string; enabled: boolean; reason?: string; odds: string; oddsN: number; pay: [number, number]; heat: number; cost?: number }
+export interface JobCard {
+  id: number; key: string; label: string; cat: string; catLabel: string; blurb: string; hood: string; hoodId: number; venue?: string; source: Job['source']; sourceLine: string;
+  giver?: PersonRef; target?: PersonRef; expires: string; crew: [number, number]; roles: { role: string; label: string; desc: string }[]; fit: string;
+  approaches: ApproachCard[]; def: string; danger: string;
+}
+export interface WorkView {
+  you: { archetype: string; word: string; specialities: string[]; rank: string; hours: number; scores: number; canLead: boolean; why?: string };
+  board: JobCard[];
+  ideas: { key: string; label: string; cat: string; hood: string; hoodId: number; blurb: string; fit: string }[];
+  running: { id: number; label: string; hood: string; crew: PersonRef[]; approach: string; due: string; leader: PersonRef; mine: boolean }[];
+  done: { id: number; label: string; result: string; take?: number; text: string; date: string }[];
+  set: { ref: PersonRef; jobs: number; roles: string[] }[];
+  deniables: { ref: PersonRef; line: string; nerves: number; jobs: number; caught: boolean; busy: boolean; actions: BizView[] }[];
+  turned: { ref: PersonRef; outfit: string; since: number }[];
+}
+export interface JobPlanView {
+  odds: { p: number; word: string; pay: [number, number]; heat: number; danger: string; notes: string[]; missing: string[] };
+  candidates: { ref: PersonRef; roles: string[]; will: number; word: string; why: string; rel: string; jobs: number }[];
+}
+
+const SOURCE_LINE: Record<Job['source'], string> = { capo: 'from your capo', tip: 'a tip from someone who owes you', own: 'your own idea', boss: 'from the boss', crew: 'brought by one of your crew' };
+
+/** A street in the neighbourhood, for stories that need one. */
+function streetIn(w: World, hood: number): string {
+  const vs = w.venues.filter((v) => v.hood === hood && v.street);
+  return vs.length ? vs[hood % vs.length].street : 'the avenue';
+}
+
+function fillBlurb(w: World, job: Job, s: string): string {
+  const v = job.venue !== undefined ? w.venues.find((x) => x.id === job.venue) : undefined;
+  const t = P(w, job.target);
+  const out = s.replace(/\{street\}/g, v?.street ?? streetIn(w, job.hood)).replace(/\{place\}/g, v?.name ?? 'the place')
+    .replace(/\{hood\}/g, w.hoods[job.hood]?.name ?? 'the neighbourhood').replace(/\{victim\}/g, t ? nm(t) : 'a man')
+    .replace(/\{rival\}/g, () => jobRival(w, job)).replace(/\{lead\}/g, () => jobLead(w, job)).replace(/\{[a-z0-9]+\}/g, '');
+  // a name dropped in at the start of a sentence ('the Garrity crew wants...') still starts the sentence
+  return out.replace(/(^|[.!?] )([a-z])/g, (_m, a: string, b: string) => a + b.toUpperCase());
+}
+
+function card(w: World, job: Job): JobCard {
+  const def = JOB[job.def];
+  const pl = me(w);
+  const src = sources(w);
+  const aps: ApproachCard[] = def.approaches.map((a) => {
+    const why = approachOk(w, job, a, pl);
+    const o = oddsOf(w, job, a.key, [], 'even');
+    return { key: a.key, label: a.label, hint: a.hint, skill: `${a.skill} ${skill(pl, a.skill)}`, enabled: !why, reason: why, odds: o.word, oddsN: Math.round(o.p * 100), pay: o.pay, heat: o.heat, cost: a.cost };
+  });
+  const best = aps.filter((a) => a.enabled).sort((a, b) => b.oddsN - a.oddsN)[0];
+  const lf = leaderFit(pl, def);
+  const v = job.venue !== undefined ? w.venues.find((x) => x.id === job.venue) : undefined;
+  return {
+    id: job.id, key: def.key, label: def.label, cat: def.cat, catLabel: CAT_LABEL[def.cat], blurb: fillBlurb(w, job, def.blurb), hood: w.hoods[job.hood]?.name ?? '', hoodId: job.hood,
+    venue: def.place.venues || def.victim === 'rival' || def.victim === 'shop' || def.blurb.includes('{place}') ? v?.name : undefined,
+    source: job.source, sourceLine: SOURCE_LINE[job.source], giver: job.giver !== undefined && P(w, job.giver) ? ref(w, P(w, job.giver)!, src) : undefined,
+    target: job.target !== undefined && P(w, job.target) ? ref(w, P(w, job.target)!, src) : undefined,
+    expires: fmtMonth(job.expires), crew: def.crew, roles: def.roles.map((r) => ({ role: r, label: ROLE_LABEL[r], desc: ROLE_DESC[r] })),
+    fit: lf >= 0.12 ? 'Made for you' : lf >= 0.05 ? 'Suits you' : lf <= -0.06 ? 'Not your kind of work' : '',
+    approaches: aps, def: best?.key ?? aps[0]?.key ?? '', danger: oddsOf(w, job, best?.key, [], 'even').danger,
+  };
+}
+
+export function workView(w: World): WorkView | undefined {
+  const pl = me(w);
+  if (!pl || !isAlive(pl)) return undefined;
+  const src = sources(w);
+  const arch = archetype(pl);
+  const running = runningJobs(w).filter((j) => j.leader === pl.id || j.crew.includes(pl.id));
+  const busy = running.some((j) => j.leader === pl.id) && !['capo', 'consigliere', 'underboss', 'boss'].includes(pl.rank);
+  const inside = isInside(w, pl);
+  const view: WorkView = {
+    you: {
+      archetype: arch, word: ARCHETYPE_WORD[arch], specialities: specialities(pl, 3).map((r) => ROLE_LABEL[r as Role]), rank: pl.rank, hours: w.player.ap ?? 0, scores: pl.scores ?? 0,
+      canLead: !inside && !busy && age(w, pl) >= 16, why: inside ? (isAway(w, pl) ? 'You are overseas, in uniform. The work waits.' : 'You are inside. The work waits.') : busy ? 'You already have a job in hand. Finish it first.' : age(w, pl) < 16 ? 'Too young for this.' : undefined,
+    },
+    board: boardOf(w).map((j) => card(w, j)),
+    ideas: inside ? [] : ownIdeas(w).map((x) => ({ key: x.def.key, label: x.def.label, cat: CAT_LABEL[x.def.cat], hood: w.hoods[x.hood]?.name ?? '', hoodId: x.hood, blurb: x.def.blurb.replace(/\{[a-z0-9]+\}/g, (m) => (m === '{street}' ? streetIn(w, x.hood) : m === '{hood}' ? w.hoods[x.hood]?.name ?? '' : m === '{place}' ? 'a place' : 'someone')), fit: leaderFit(pl, x.def) >= 0.05 ? 'Suits you' : '' })),
+    running: running.map((j) => ({ id: j.id, label: JOB[j.def].label, hood: w.hoods[j.hood]?.name ?? '', crew: j.crew.map((id) => P(w, id)).filter((x): x is Person => !!x).map((x) => ref(w, x, src)), approach: JOB[j.def].approaches.find((a) => a.key === j.approach)?.label ?? '', due: j.due !== undefined ? (j.due - w.day <= 7 ? 'any day now' : `by ${fmtMonth(j.due)}`) : '', leader: ref(w, w.people[j.leader], src), mine: j.leader === pl.id })),
+    done: (w.jobs ?? []).filter((j) => j.done && j.player && j.result !== 'lapsed').slice(-12).reverse().map((j) => ({ id: j.id, label: JOB[j.def].label, result: j.result ?? '', take: j.take, text: j.text ?? '', date: fmtMonth(j.due ?? j.offered) })),
+    set: Object.entries(w.player.set ?? {}).map(([id, n]) => ({ p: P(w, Number(id)), n })).filter((x): x is { p: Person; n: number } => !!x.p && isAlive(x.p)).sort((a, b) => b.n - a.n).slice(0, 12)
+      .map((x) => ({ ref: ref(w, x.p, src), jobs: x.n, roles: specialities(x.p, 2).map((r) => ROLE_LABEL[r as Role]) })),
+    deniables: deniablesOf(w, pl.id).map((x) => ({ ref: ref(w, x, src), line: deniableLine(w, x), nerves: Math.round(x.cutout!.nerves), jobs: x.cutout!.jobs, caught: !!x.cutout!.caught, busy: !!x.cutout!.busy, actions: deniableActions(w, pl, x) })),
+    turned: Object.values(w.people).filter((p) => p.turned?.by === pl.id && isAlive(p)).map((p) => ({ ref: ref(w, p, src), outfit: p.outfitId !== null ? w.outfits[p.outfitId]?.name ?? '' : '', since: yearOf(p.turned!.since) })),
+  };
+  return view;
+}
+
+export function deniableActions(w: World, pl: Person, x: Person): BizView[] {
+  const cut = x.cutout;
+  if (!cut || cut.done) return [];
+  const o = pl.outfitId !== null ? w.outfits[pl.outfitId] : undefined;
+  const hrs = w.player.ap ?? 0;
+  const out: BizView[] = [];
+  const add = (key: string, label: string, hint: string, ok = true, reason?: string) => out.push({ key, label, hint, target: x.id, enabled: ok && hrs >= 1, reason: hrs < 1 ? 'Not enough hours left today.' : reason, hours: 1 });
+  const his = x.sex === 'f' ? 'her' : 'his', him = x.sex === 'f' ? 'her' : 'him', He = x.sex === 'f' ? 'She' : 'He', he = x.sex === 'f' ? 'she' : 'he';
+  const held = `${He} is held for trial.`;
+  if (!cut.caught) add('calm', `Settle ${his} nerves ($300)`, 'A long night at a bar where nobody knows you. Nerves down.', pl.wealth >= 300, 'You cannot spare it.');
+  add('away', `Put ${him} on a bus ($800)`, 'Out of the city and out of reach. No more use to you, and no danger either.', pl.wealth >= 800 && !cut.caught, cut.caught ? held : 'You cannot spare it.');
+  if (o && (pl.rank !== 'associate' || o.kind !== 'family')) add('bring', `Bring ${him} in properly`, `${He} works for ${o.name}, with your name behind ${him}.`, !cut.caught, held);
+  add('loose', `Cut ${him} loose`, `It is over. What ${he} does with what ${he} knows is up to ${him}.`);
+  add('silence', `Make sure ${he} never talks`, 'Certain, and never quite forgotten.');
+  if (cut.caught) {
+    add('stand', `Stand behind ${him} ($800)`, `A lawyer from the neighbourhood, and an envelope for ${his} mother every Friday.`, pl.wealth >= 800 && !cut.support, cut.support ? 'You already are.' : 'You cannot spare it.');
+  }
+  return out;
+}
+
+export function jobPlanView(w: World, id: number, approach?: string, crew?: number[], cut?: Job['cut']): JobPlanView | undefined {
+  const job = (w.jobs ?? []).find((j) => j.id === id);
+  if (!job) return undefined;
+  const src = sources(w);
+  const o = oddsOf(w, job, approach, crew ?? [], cut ?? 'even');
+  return {
+    odds: { ...o, missing: o.missing.map((r) => ROLE_LABEL[r]) },
+    candidates: crewCandidates(w, job, cut ?? 'even').map((c) => ({ ref: ref(w, w.people[c.id], src), roles: c.roles.map((r) => ROLE_LABEL[r]), will: c.will, word: c.word, why: c.why, rel: c.rel, jobs: c.jobs })),
+  };
+}
+
+// ---------------------------------------------------------------- the seats of power
+
+export interface SeatRow {
+  id: number; title: string; label: string; kind: string; area?: string; holder?: PersonRef; holdKey: Hold; hold: string; pay?: number; price: number; theirs?: string;
+  crusade?: string; weight: number; elected: boolean; next?: string; actions: BizView[];
+}
+export interface SeatsView {
+  insts: { key: Institution; label: string; blurb: string; seats: SeatRow[] }[];
+  payroll: number; cover: { label: string; value: number; word: string }[]; canApproach: string; elections: { office: string; date: string; candidates: { ref?: PersonRef; share: number; reformer: boolean; backed: boolean }[] }[];
+}
+
+const coverWord = (v: number) => v >= 0.8 ? 'ours' : v >= 0.4 ? 'leaning our way' : v > 0.05 ? 'a friend or two' : v < -0.3 ? 'against us' : 'nobody';
+
+function seatReach(pl: Person, s: Seat): string | undefined {
+  if (pl.outfitId === null) return 'You need an outfit behind you.';
+  if (pl.rank === 'boss' || pl.rank === 'underboss' || pl.rank === 'consigliere') return undefined;
+  if (pl.rank === 'capo') return s.weight <= 5 ? undefined : 'Above a capo. The boss decides who goes near this one.';
+  if (pl.rank === 'soldier') return s.weight <= 3 ? undefined : 'Above a soldier.';
+  return 'Associates do not carry envelopes to officials.';
+}
+
+export function seatsView(w: World): SeatsView {
+  const pl = me(w);
+  const src = sources(w);
+  const oid = pl?.outfitId ?? null;
+  const hrs = w.player.ap ?? 0;
+  let payroll = 0;
+  const insts = INSTITUTIONS.map((inst) => ({ key: inst.key, label: inst.label, blurb: inst.blurb, seats: [] as SeatRow[] }));
+  for (const s of seatsOf(w)) {
+    if (!seatOpen(w, s)) continue;
+    const h = holderOf(w, s);
+    const hold = holdOf(w, s, oid);
+    if (oid !== null && s.payroll[oid]) payroll += s.payroll[oid];
+    const owner = ownerOf(w, s);
+    const actions: BizView[] = [];
+    if (pl && isAlive(pl) && h) {
+      const reach = seatReach(pl, s);
+      const add = (key: string, label: string, hint: string, ok = true, reason?: string) => out(actions, { key, label, hint, target: s.id, enabled: ok && !reach && hrs >= 2, reason: reach ?? (hrs < 2 ? 'Not enough hours left today (2 needed).' : reason), hours: 2 });
+      if (oid !== null && s.payroll[oid]) add('drop', 'Stop the envelope', `Save $${s.payroll[oid]} a month. ${h.first} will notice.`);
+      else {
+        add('envelope', `An envelope ($${payFor(w, s)} a month)`, 'Money, every month, for as long as you pay it.', hold !== 'crusader', 'Not this one.');
+        if (hold === 'compromised') add('secret', 'Use what you know', 'Cheaper, and they will hate you for it.');
+        if (hold === 'indebted') add('favour', 'Call in the debt', 'Their family owes yours.');
+        add('threat', 'Lean on them', 'Cheap and fast, and some people go to the newspapers.');
+      }
+      add('dig', 'Find out what they hide', 'A few weeks and a few drinks.');
+    }
+    const row: SeatRow = {
+      id: s.id, title: s.title, label: SEAT_DEFS[s.kind].label, kind: s.kind, area: s.area, holder: h ? ref(w, h, src) : undefined, holdKey: hold, hold: HOLD_LABEL[hold],
+      pay: oid !== null ? s.payroll[oid] : undefined, price: payFor(w, s), theirs: owner !== undefined && owner !== oid ? w.outfits[owner]?.name : undefined,
+      crusade: s.crusade ? `Crusading against ${w.outfits[s.crusade.against]?.name ?? 'an outfit'} since ${yearOf(s.crusade.since)}: ${s.crusade.why}` : undefined,
+      weight: s.weight, elected: !!s.elected, next: s.nextElection ? fmtMonth(s.nextElection) : undefined, actions,
+    };
+    insts.find((i) => i.key === s.inst)?.seats.push(row);
+  }
+  for (const i of insts) i.seats.sort((a, b) => b.weight - a.weight);
+  const cv = (label: string, v: number) => ({ label, value: Math.round(v * 100) / 100, word: coverWord(v) });
+  return {
+    insts: insts.filter((i) => i.seats.length),
+    payroll,
+    cover: [cv('Police', policeCover(w, oid, pl?.hood)), cv('Courts', courtCover(w, oid)), cv('Press', pressCover(w, oid)), cv('Prisons', prisonCover(w, oid)), cv('Federal', fedCover(w, oid))],
+    canApproach: !pl || pl.outfitId === null ? 'You need an outfit behind you to deal with officials.' : pl.rank === 'associate' ? 'Associates do not carry envelopes to officials. Soldiers may approach the small seats, capos the middling ones, the boss and his officers any of them.' : '',
+    elections: (w.elections ?? []).filter((e) => e.day >= w.day - 30 && e.winner === -1).map((e) => ({
+      office: e.office, date: fmtMonth(e.day),
+      candidates: e.candidates.map((c) => ({ ref: P(w, c.id) ? ref(w, P(w, c.id)!, src) : undefined, share: Math.round(c.share * 100), reformer: !!c.reformer, backed: oid !== null && c.backers.includes(oid) })),
+    })),
+  };
+}
+function out(a: BizView[], b: BizView) { a.push(b); }
+
+// ---------------------------------------------------------------- the law
+
+export interface CaseRow {
+  id: number; agency: string; lead?: PersonRef; phase: string; started: string; why: string; targets: PersonRef[]; you: boolean; strength?: string;
+  sources: number; wiretap?: string; enterprise: boolean; defendants: { ref: PersonRef; charge: string; verdict?: string; years?: number }[]; trial?: string;
+}
+export interface LawView {
+  outrage: number; outrageWord: string; reform?: string; fed?: string; heat: number; heatWord: string; outfitHeat?: number;
+  cases: CaseRow[]; rats: { ref: PersonRef; outfit: string; status: string }[]; scandals: { date: string; text: string }[];
+  cover: { label: string; word: string }[]; trouble: string[];
+}
+const AGENCY: Record<string, string> = { police: 'Police detective bureau', da: "District Attorney's office", tax: 'Revenue agents', narcotics: 'Federal narcotics bureau', federal: 'Federal bureau' };
+const PHASE: Record<string, string> = { surveillance: 'Watching', sources: 'Working sources', grand_jury: 'Before a grand jury', indicted: 'Indictments handed down', closed: 'Closed' };
+const heatWord = (h: number) => h >= 70 ? 'every cop in the city knows your face' : h >= 45 ? 'hot' : h >= 20 ? 'warm' : 'cool';
+
+export function lawView(w: World): LawView {
+  const pl = me(w);
+  const src = sources(w);
+  const law = ensureLaw(w);
+  const oid = pl?.outfitId ?? null;
+  const o = oid !== null ? w.outfits[oid] : undefined;
+  const cases: CaseRow[] = [];
+  for (const inv of w.cases ?? []) {
+    const you = !!pl && (inv.targets.includes(pl.id) || !!inv.defendants?.some((d) => d.id === pl.id));
+    const known = (oid !== null && inv.knownBy.includes(oid)) || you && inv.phase === 'indicted' || (!w.player.fog);
+    if (!known || (inv.phase === 'closed' && w.day - (inv.ended ?? inv.started) > 2 * YEAR)) continue;
+    const st = pl ? caseStrength(w, inv, pl.id) : 0;
+    cases.push({
+      id: inv.id, agency: AGENCY[inv.agency] ?? inv.agency, lead: P(w, inv.lead) ? ref(w, P(w, inv.lead)!, src) : undefined, phase: inv.phase === 'closed' ? `Closed${inv.outcome ? ': ' + inv.outcome : ''}` : PHASE[inv.phase],
+      started: fmtMonth(inv.started), why: inv.why, targets: inv.targets.map((id) => P(w, id)).filter((x): x is Person => !!x).map((x) => ref(w, x, src)), you,
+      strength: you ? (st >= 40 ? 'They have a great deal on you.' : st >= 25 ? 'They have enough to worry about.' : st >= 10 ? 'They have something on you.' : 'They have very little on you, yet.') : undefined,
+      sources: inv.sources.length, wiretap: inv.wiretap ? `A wire at ${w.venues.find((v) => v.id === inv.wiretap!.venue)?.name ?? 'one of your places'}` : undefined, enterprise: !!inv.enterprise,
+      defendants: (inv.defendants ?? []).map((d) => ({ ref: ref(w, w.people[d.id], src), charge: d.charge, verdict: d.verdict, years: d.years })), trial: inv.trialDay ? fmtMonth(inv.trialDay) : undefined,
+    });
+  }
+  const rats = (w.informants ?? []).filter((i) => i.burned !== undefined && (i.outfit === oid || !w.player.fog)).slice(-10).reverse().map((i) => ({ ref: ref(w, w.people[i.person], src), outfit: w.outfits[i.outfit]?.name ?? '', status: isAlive(w.people[i.person]) ? (i.kind === 'undercover' ? 'an agent, gone home' : 'alive, somewhere') : 'dead' }));
+  const trouble: string[] = [];
+  if (pl?.inside) trouble.push(pl.inside.pretrial ? `You are held on Halloran Island for trial, charged with ${pl.inside.crime}.` : `You are serving time for ${pl.inside.crime}.`);
+  for (const id of w.deniables ?? []) { const x = w.people[id]; if (x?.cutout?.by === pl?.id && x.cutout?.caught && !x.cutout.done) trouble.push(`${nm(x)}, one of your deniables, is held for trial.`); }
+  return {
+    outrage: Math.round(law.outrage), outrageWord: law.outrage >= 70 ? 'The city is furious. Every killing is front-page news.' : law.outrage >= 40 ? 'The papers are restless.' : 'The city looks the other way, mostly.',
+    reform: (law.reformUntil ?? 0) > w.day ? `A reform administration is in until ${yearOf(law.reformUntil!)}. Envelopes are harder to place.` : undefined,
+    fed: law.fedFocus ? `The federal government has taken organised crime seriously since ${yearOf(law.fedFocus)}.` : undefined,
+    heat: Math.round(pl?.heat ?? 0), heatWord: heatWord(pl?.heat ?? 0), outfitHeat: o ? Math.round(o.heat ?? 0) : undefined,
+    cases: cases.sort((a, b) => Number(b.you) - Number(a.you)), rats, scandals: law.scandals.slice(-6).reverse().map((s) => ({ date: fmtMonth(s.day), text: s.text })),
+    cover: [{ label: 'Police', word: coverWord(policeCover(w, oid, pl?.hood)) }, { label: 'Courts', word: coverWord(courtCover(w, oid)) }, { label: 'Federal', word: coverWord(fedCover(w, oid)) }],
+    trouble,
+  };
+}
+
+// ---------------------------------------------------------------- the yard
+
+export interface YardView {
+  you?: { prison: string; since: string; until: string; pretrial: boolean; juice: number; job?: string; crime: string; parole?: string; actions: BizView[]; inmates: { ref: PersonRef; crime: string; until: string; juice: number; side: string }[] };
+  prisons: { key: string; name: string; tension: number; kitchen?: string; laundry?: string; riots: number; ours: number; total: number }[];
+  ours: { ref: PersonRef; prison: string; crime: string; until: string; pretrial: boolean }[];
+}
+
+export function yardView(w: World): YardView {
+  const pl = me(w);
+  const src = sources(w);
+  const oid = pl?.outfitId ?? null;
+  const all = inmates(w);
+  const view: YardView = {
+    prisons: ensurePrisons(w).filter((p) => yearOf(w.day) >= p.opens).map((p) => ({
+      key: p.key, name: p.name, tension: Math.round(p.tension), kitchen: p.kitchen !== undefined ? w.outfits[p.kitchen]?.name : undefined, laundry: p.laundry !== undefined ? w.outfits[p.laundry]?.name : undefined,
+      riots: p.riots, ours: all.filter((x) => x.inside!.prison === p.key && oid !== null && x.outfitId === oid).length, total: all.filter((x) => x.inside!.prison === p.key).length,
+    })),
+    ours: all.filter((x) => x.id !== pl?.id && ((oid !== null && x.outfitId === oid) || x.houseId === w.player.houseId || (x.cutout?.by === pl?.id && !x.cutout?.done)))
+      .map((x) => ({ ref: ref(w, x, src), prison: PRISON_NAME(x.inside!.prison), crime: x.inside!.crime, until: fmtMonth(x.inside!.until), pretrial: !!x.inside!.pretrial })),
+  };
+  if (pl?.inside) {
+    const ins = pl.inside;
+    const here = all.filter((x) => x.inside!.prison === ins.prison && x.id !== pl.id);
+    view.you = {
+      prison: PRISON_NAME(ins.prison), since: fmtMonth(ins.since), until: fmtMonth(ins.until), pretrial: !!ins.pretrial, juice: Math.round(ins.juice), job: ins.job, crime: ins.crime,
+      parole: ins.parole !== undefined ? fmtMonth(ins.parole) : undefined, actions: prisonActions(w),
+      inmates: here.sort((a, b) => b.inside!.juice - a.inside!.juice).slice(0, 24).map((x) => ({ ref: ref(w, x, src), crime: x.inside!.crime, until: fmtMonth(x.inside!.until), juice: Math.round(x.inside!.juice), side: oid !== null && x.outfitId === oid ? 'ours' : x.outfitId !== null ? (w.outfits[x.outfitId]?.name ?? 'another outfit') : '' })),
+    };
+  }
+  return view;
+}
+void has; void members;

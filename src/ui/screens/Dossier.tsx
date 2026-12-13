@@ -1,10 +1,13 @@
 import { useState } from 'react';
+import { HERITAGE_LABEL } from '../../sim/data/names';
+import type { Heritage } from '../../sim/types';
 import type { ActionView, Dossier, FeelingView, MemoryView } from '../../sim/viewtypes';
 import type { FeelingKey } from '../../sim/types';
 import { Hover, Loading, Meter, money, PersonLink, Portrait, T, TraitChip, useNav } from '../components';
 import { useQuery } from '../hooks';
 import { sim } from '../client';
 import { Clip } from './Chronicle';
+import { actionArt } from '../art';
 
 const FEEL_LABEL: Record<FeelingKey, string> = { affection: 'Affection', respect: 'Respect', fear: 'Fear', trust: 'Trust' };
 const SKILL_LABEL: Record<string, string> = { nerve: 'Nerve', cunning: 'Cunning', acumen: 'Acumen', presence: 'Presence', discretion: 'Discretion' };
@@ -31,7 +34,7 @@ export function DossierScreen({ id }: { id?: number }) {
     <div className="file">
       <div className="side">
         <Portrait p={p} size={220} />
-        <div className="type">FILE NO. {String(p.id).padStart(5, '0')} · {p.heritage.toUpperCase()}</div>
+        <div className="type">FILE NO. {String(p.id).padStart(5, '0')} · {(HERITAGE_LABEL[p.heritage as Heritage] ?? p.heritage).toUpperCase()}</div>
         <dl className="facts">
           <dt>Age</dt><dd>{p.alive ? p.age : `died ${p.died}`}</dd>
           <dt>House</dt><dd><button className="plink" onClick={() => nav.go('house', p.houseId)}>{p.house}</button></dd>
@@ -163,35 +166,68 @@ function MemoryRow({ m, you }: { m: MemoryView; you?: boolean }) {
   void you;
 }
 
+const GROUP_STAMP: Record<ActionView['group'], string> = { kind: 'KINDNESS AND DEBT', hard: 'PRESSURE', scheme: 'A SCHEME', family: 'THE FAMILY' };
+
 function Actions({ d }: { d: Dossier }) {
   const nav = useNav();
-  const [result, setResult] = useState<string>();
   const groups: [ActionView['group'], string][] = [['kind', 'KINDNESS AND DEBT'], ['hard', 'PRESSURE'], ['scheme', 'SCHEMES'], ['family', 'FAMILY']];
-  const run = async (a: ActionView) => {
-    const msg = await sim.command<string>({ c: 'act', key: a.key, target: d.ref.id });
-    setResult(msg);
-    nav.refresh();
+  const hours = sim.latest?.player?.ap ?? 0;
+  const run = async (a: ActionView, opt?: string) => {
+    const r = await sim.command<{ ok: boolean; text: string } | string>({ c: 'act', key: a.key, target: d.ref.id, opt });
+    const res = typeof r === 'string' ? { ok: true, text: r } : r;
+    if (!res || !res.text) { nav.refresh(); return; }
+    if (!res.ok) { nav.toast(res.text); nav.refresh(); return; }
+    const o = a.opts?.find((x) => x.key === opt);
+    nav.letter({ title: o ? o.label : a.label, text: res.text, art: actionArt(a.key, opt), stamp: GROUP_STAMP[a.group] });
   };
   return (
     <>
+      <div className="hours-line">
+        <span><b>{hours}</b> of 6 hours left today</span>
+        {d.freeEvening && <span className="muted">{d.freeEvening}</span>}
+      </div>
       {groups.map(([g, label]) => {
         const list = d.actions.filter((a) => a.group === g);
         if (!list.length) return null;
         return (
           <div key={g}>
-            <div className="tab-label"><span>{label}</span>{g === 'kind' && <span>evenings left this month: {sim.latest?.player?.ap ?? 0}{d.freeEvening ? ` · one more with ${d.ref.first} (${d.freeEvening.replace(/\.$/, '').toLowerCase()})` : ''}</span>}</div>
-            <div className="actions">
-              {list.map((a) => (
-                <button key={a.key} className={`act ${a.group}`} disabled={!a.enabled} onClick={() => run(a)} title={a.reason}>
-                  <span className="l">{a.label}</span><span className="h">{a.enabled ? a.hint : a.reason}</span>
-                </button>
-              ))}
+            <div className="tab-label"><span>{label}</span></div>
+            <div className="verbs">
+              {list.map((a) => (a.opts?.length ? <VerbCard key={a.key} a={a} run={run} /> : (
+                <div key={a.key} className={`verb ${a.group}${a.enabled ? '' : ' off'}`}>
+                  <div className="l">{a.label}</div>
+                  <div className="h">{a.enabled ? a.hint : a.reason}</div>
+                  <div className="foot"><span className="stat">{a.hours ? `${a.hours}h` : ''}</span><button className="btn" disabled={!a.enabled} onClick={() => run(a)}>Do it</button></div>
+                </div>
+              )))}
             </div>
           </div>
         );
       })}
-      {result && <div className="notice">{result}</div>}
     </>
+  );
+}
+
+function VerbCard({ a, run }: { a: ActionView; run: (a: ActionView, opt?: string) => void }) {
+  const opts = a.opts!;
+  const [pick, setPick] = useState<string>(a.def ?? opts[0].key);
+  const o = opts.find((x) => x.key === pick) ?? opts.find((x) => x.key === a.def) ?? opts[0];
+  return (
+    <div className={`verb ${a.group}${a.enabled ? '' : ' off'}`}>
+      <div className="l">{a.label}</div>
+      <div className="h">{a.hint}</div>
+      {opts.length > 1 ? (
+        <select value={o.key} onChange={(e) => setPick(e.target.value)} aria-label={`How: ${a.label}`}>
+          {opts.map((x) => <option key={x.key} value={x.key}>{x.label}{x.enabled ? (x.odds ? `  · ${x.odds}` : '') : '  · not now'}</option>)}
+        </select>
+      ) : <div className="only">{o.label}</div>}
+      <div className={`oh${o.enabled ? '' : ' why'}`}>{o.enabled ? o.hint : o.reason}</div>
+      <div className="foot">
+        <span className="stat">{o.stat}</span>
+        {o.enabled && o.odds && <span className="odds" title={o.oddsN !== undefined ? `About ${o.oddsN} in 100` : 'How they are likely to take it'}>{o.odds}</span>}
+        <button className="btn" disabled={!o.enabled} onClick={() => run(a, o.key)}>Do it</button>
+      </div>
+    </div>
   );
 }
 

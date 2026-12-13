@@ -1,10 +1,11 @@
 // The player's side of the Family: the Sunday table when they sit at the head of it, and the business they can
 // do at every rank, from asking for a corner to declaring a war.
+import { cmdLegit } from './legit';
 import { yearOf } from './calendar';
 import { RACKETS } from './data/rackets';
 import type { Outfit, Person, Venue, World } from './types';
 import type { ActionView } from './viewtypes';
-import { age, chron, isAlive, loyalty, P, remember, skill, type Ctx } from './world';
+import { age, chron, hoursFor, isAlive, loyalty, noHours, P, remember, skill, spendHours, type Ctx } from './world';
 import { members } from './outfits';
 import { aiRuling, booksOpen, crewOf, enlist, makeMan, petitionsFor, rulePetition } from './family';
 import { atWar, declareWar, startOp, warsOf } from './ops';
@@ -37,6 +38,7 @@ export function playerTable(c: Ctx, month: number) {
 // ---------------------------------------------------------------- business actions
 
 import type { BizView } from './viewtypes';
+const capFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export type { BizView };
 
 /** What the player can do about the family's business, given their rank. */
@@ -46,7 +48,7 @@ export function businessActions(w: World): BizView[] {
   if (!p || !isAlive(p)) return out;
   const ap = w.player.ap ?? 0;
   const o = p.outfitId !== null ? w.outfits[p.outfitId] : undefined;
-  const add = (key: string, label: string, hint: string, target: number, ok = true, reason?: string) => out.push({ key, label, hint, target, enabled: ok && ap > 0, reason: ap <= 0 ? 'No evenings left this month.' : reason });
+  const add = (key: string, label: string, hint: string, target: number, ok = true, reason?: string) => { const h = hoursFor(key); out.push({ key, label, hint, target, enabled: ok && ap >= h, reason: ok && ap < h ? noHours(h) : reason, hours: h }); };
   if (!o || o.dissolved) {
     const want = outfitToAsk(w, p);
     if (want && age(w, p) >= 16 && (p.sex === 'm' || yearOf(w.day) >= 1975)) add('ask_in', `Ask ${want.name} for work`, `Go to the club and ask to be put to work. ${want.boss !== undefined ? 'They will look at who your people are, and what you have done.' : ''}`, want.id);
@@ -73,7 +75,7 @@ export function venueActions(w: World, v: Venue): BizView[] {
   if (!p || !isAlive(p) || p.outfitId === null) return out;
   const o = w.outfits[p.outfitId];
   const ap = w.player.ap ?? 0;
-  const add = (key: string, label: string, hint: string, ok = true, reason?: string) => out.push({ key, label, hint, target: v.id, enabled: ok && ap > 0, reason: ap <= 0 ? 'No evenings left this month.' : reason });
+  const add = (key: string, label: string, hint: string, ok = true, reason?: string) => { const h = hoursFor(key); out.push({ key, label, hint, target: v.id, enabled: ok && ap >= h, reason: ok && ap < h ? noHours(h) : reason, hours: h }); };
   const busy = w.ops.some((x) => !x.done && x.leader === p.id);
   if (v.owner === undefined) add('shakedown', 'Shake it down', `Nerve ${skill(p, 'nerve')}. Put the place on an envelope for ${o.name}. It will be yours to run.`, !busy, 'You are already running an operation.');
   else if (v.owner !== o.id) {
@@ -95,7 +97,7 @@ export function outfitActions(w: World, other: Outfit): BizView[] {
   if (!p || !isAlive(p) || p.outfitId === null || p.rank !== 'boss' || other.id === p.outfitId || other.dissolved) return out;
   const o = w.outfits[p.outfitId];
   const ap = w.player.ap ?? 0;
-  const add = (key: string, label: string, hint: string, ok = true, reason?: string) => out.push({ key, label, hint, target: other.id, enabled: ok && ap > 0, reason: ap <= 0 ? 'No evenings left this month.' : reason });
+  const add = (key: string, label: string, hint: string, ok = true, reason?: string) => { const h = hoursFor(key); out.push({ key, label, hint, target: other.id, enabled: ok && ap >= h, reason: ok && ap < h ? noHours(h) : reason, hours: h }); };
   const war = atWar(w, o.id, other.id);
   if (!war) add('declare_war', 'Go to war with them', 'Every man on both sides will be counting doors. The police will be counting bodies.');
   else add('ask_sitdown', 'Ask for a sit-down', 'Send the consigliere with an offer. They may not be ready to stop.');
@@ -114,13 +116,14 @@ function outfitToAsk(w: World, p: Person): Outfit | undefined {
 
 export function performBusiness(c: Ctx, key: string, target: number): string {
   const { w, rng } = c;
+  if (key.startsWith('lg_')) return cmdLegit(c, key, target);
   const p = me(w);
   if (!p || !isAlive(p)) return 'You are not in a position to.';
   if (p.outfitId === null) {
     const want = w.outfits[target];
     const a = businessActions(w).find((x) => x.key === key && x.target === target);
     if (key !== 'ask_in' || !want || !a || !a.enabled) return a?.reason ?? 'You are not in a position to.';
-    w.player.ap = Math.max(0, (w.player.ap ?? 0) - 1);
+    spendHours(w, hoursFor(key));
     const boss = P(w, want.boss);
     const score = (boss ? loyalty(w, boss.id, p.id) : 0) + p.standing / 2 + skill(p, 'nerve') + skill(p, 'presence') + (P(w, p.father)?.outfitId === want.id ? 20 : 0) + (p.heritage === want.heritage ? 8 : -10) + rng.gauss() * 6;
     let msg: string;
@@ -135,7 +138,7 @@ export function performBusiness(c: Ctx, key: string, target: number): string {
   const list = v && !['kickup', 'ask_racket', 'ask_made', 'kickup_up', 'kickup_down', 'mattresses', 'mattresses_off', 'narcotics'].includes(key) ? venueActions(w, v) : other && (key === 'declare_war' || key === 'ask_sitdown') ? outfitActions(w, other) : businessActions(w);
   const a = list.find((x) => x.key === key);
   if (!a || !a.enabled) return a?.reason ?? 'Not possible.';
-  w.player.ap = Math.max(0, (w.player.ap ?? 0) - 1);
+  spendHours(w, hoursFor(key));
   const capo = P(w, p.capo) ?? P(w, o.boss);
   const boss = P(w, o.boss);
   let msg = '';
@@ -201,7 +204,7 @@ export function performBusiness(c: Ctx, key: string, target: number): string {
     case 'declare_war': {
       if (!other) break;
       declareWar(c, o, other, 'your word');
-      msg = `It is said. ${other.name} will know by tonight.`;
+      msg = `It is said. ${capFirst(other.name)} will know by tonight.`;
       break;
     }
     case 'ask_sitdown': {
@@ -215,12 +218,12 @@ export function performBusiness(c: Ctx, key: string, target: number): string {
 }
 
 /** From a dossier: business you can do with or about a person. */
-export function personBusiness(w: World, pl: Person, t: Person, apWith?: number, free?: boolean): ActionView[] {
+export function personBusiness(w: World, pl: Person, t: Person, hours?: number, discount = 0): ActionView[] {
   const out: ActionView[] = [];
   if (pl.outfitId === null || !isAlive(t) || t.id === pl.id) return out;
   const o = w.outfits[pl.outfitId];
-  const ap = apWith ?? w.player.ap ?? 0;
-  const add = (key: string, label: string, hint: string, ok = true, reason?: string) => out.push({ key, label, hint, group: 'family', enabled: ok && ap > 0, reason: ap <= 0 ? 'No evenings left this month.' : reason, free });
+  const ap = hours ?? w.player.ap ?? 0;
+  const add = (key: string, label: string, hint: string, ok = true, reason?: string) => { const h = Math.max(1, hoursFor(key) - discount); out.push({ key, label, hint, group: 'family', enabled: ok && ap >= h, reason: ok && ap < h ? noHours(h) : reason, free: discount > 0, hours: h }); };
   const senior = pl.rank === 'boss' || pl.rank === 'underboss' || pl.rank === 'capo';
   if (senior && t.outfitId !== null && t.outfitId !== pl.outfitId) {
     const made = t.traits.includes('made');
@@ -253,6 +256,7 @@ export function performPersonBusiness(c: Ctx, key: string, t: Person): string {
     }
     case 'propose_made': {
       if (!boss) return '';
+      if ((t.noMakeUntil ?? 0) > w.day) return `${nm(t)} came in from outside. The old men will not hear of making ${t.sex === 'm' ? 'him' : 'her'} until ${yearOf(t.noMakeUntil!)}.`;
       if (pl.id === boss.id) { makeMan(c, o, t, pl); return `${nm(t)} took the oath in the back room. He burned the card and did not flinch.`; }
       const yes = aiRuling(w, o, boss, { kind: 'made', a: t.id }) || loyalty(w, boss.id, pl.id) > 30;
       const r = rulePetition(c, o, boss, { kind: 'made', a: t.id }, yes);
