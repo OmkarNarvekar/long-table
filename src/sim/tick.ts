@@ -37,8 +37,11 @@ export function advanceDay(c: Ctx): boolean {
   proxyDaily(c);
   directorDaily(c, (k, x) => raise(c, k, x, true));
   const t = dateOf(w.day);
-  if (t.d === 1) { monthly(c, t.m); return true; }
-  return false;
+  const monthStart = t.d === 1;
+  if (monthStart) monthly(c, t.m);
+  // what the street thinks of the player is measured once the day is done
+  governStanding(w);
+  return monthStart;
 }
 
 export function monthly(c: Ctx, month: number) {
@@ -103,6 +106,7 @@ function livingCost(p: Person) {
 export { actionPoints } from './world';
 import { DAY_HOURS, isAway } from './world';
 import { jobsDaily } from './jobs';
+import { governStanding } from './standing';
 import { proxyDaily } from './deniables';
 import { wire } from './wire';
 

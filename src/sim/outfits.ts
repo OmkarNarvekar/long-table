@@ -8,6 +8,7 @@ import { nm, his, He } from './text';
 import { raise } from './events';
 import { swearVendetta, definingMemory } from './hostility';
 import { booksOpen, makeMan, outfitName, splitOutfit } from './family';
+import { madeChecks, OATH_AGE, voucherFor } from './oath';
 import { promote } from './gen';
 
 let memberKey = '';
@@ -150,27 +151,32 @@ export function outfitTick(c: Ctx) {
     if (!m.some((p) => p.rank === 'underboss') && rng.chance(0.5)) fillSeat(c, o, 'underboss');
     // making men: the books are open, two or three a year; a big outfit with too few made men for its boys makes them
     // faster (crews and gangs just promote their best)
+    // the books shut behind an oath for the better part of a year, unless the outfit is short of made men
+    const hungry = madeMen < boys * 0.45 + 2;
+    if (hungry && o.booksShut) o.booksShut = undefined;
+    let madeNow = 0;
     let nights = rng.chance(0.3) ? 1 : 0;
     if (m.length >= 24 && madeMen < boys * 0.8) nights += rng.chance(0.7) ? 1 : 0;
     if (m.length >= 24 && madeMen < boys * 0.45) nights += 1;
-    for (let night = 0; night < nights && booksOpen(w, o); night++) {
-      const assoc = m.filter((p) => p.rank === 'associate' && (p.sex === 'm' || womenRun(w, o)) && age(w, p) >= 19 && (o.kind !== 'family' || p.heritage === o.heritage) && !((p.noMakeUntil ?? 0) > w.day)).sort((a, b) => scoreFor(w, o, b) - scoreFor(w, o, a));
-      // a man who has not been out doing deeds (the light ones never are) is ready on his years and his standing alone
-      const ready = (p: Person) => p.standing >= (p.tier === 'light' ? 10 : 14);
+    for (let night = 0; night < nights && booksOpen(w, o) && !((o.booksShut ?? 0) > w.day); night++) {
+      const assoc = m.filter((p) => p.rank === 'associate' && (p.sex === 'm' || womenRun(w, o)) && age(w, p) >= OATH_AGE && (o.kind !== 'family' || p.heritage === o.heritage) && !((p.noMakeUntil ?? 0) > w.day)).sort((a, b) => scoreFor(w, o, b) - scoreFor(w, o, a));
+      // a man is ready when he has what the oath asks of him; the books are the boss's to open, so they are not his to be missing
+      const ready = (p: Person) => madeChecks(w, o, p).every((k) => k.ok || k.key === 'books');
       const pick = assoc.find(ready);
       if (pick) {
-        if (pick.id === w.player.charId && boss.id !== pick.id) { /* the player hears it as the oath */ }
-        makeMan(c, o, pick, boss);
+        const spoke = voucherFor(w, o, pick)?.id;         // before the oath takes his sponsor away
+        makeMan(c, o, pick, boss); madeNow++;
         const passed = assoc.filter((p) => p !== pick).slice(0, 2).filter((p) => age(w, p) > age(w, pick) + 2 && p.standing >= pick.standing - 6);
         for (const p of passed) remember(w, p.id, pick.id, { kind: 'slight', act: 'passed_over', w: 8 });
         // those made on the same night share something
         const same = assoc.find((p) => p !== pick && ready(p));
-        if (same && rng.chance(0.3)) { makeMan(c, o, same, boss); remember(w, same.id, pick.id, { kind: 'bond', act: 'made_together', w: 15 }); remember(w, pick.id, same.id, { kind: 'bond', act: 'made_together', w: 15 }); }
-        if (pick.id === w.player.charId) raise(c, 'made', { boss: boss.id });
+        if (same && rng.chance(0.3)) { makeMan(c, o, same, boss); madeNow++; remember(w, same.id, pick.id, { kind: 'bond', act: 'made_together', w: 15 }); remember(w, pick.id, same.id, { kind: 'bond', act: 'made_together', w: 15 }); }
+        if (pick.id === w.player.charId) raise(c, 'made', spoke !== undefined ? { boss: boss.id, spoke } : { boss: boss.id });
         else if (passed.some((p) => p.id === w.player.charId)) raise(c, 'passed_over', { chosen: pick.id, seat: 'made' });
         else if (pick.standing > 20 && rng.chance(0.4)) chron(w, { kind: 'made', text: `${nm(pick)} was made in a back room on ${rng.pick(['a Tuesday', 'Good Friday', 'a wet night in November', 'the eve of the feast'])}. ${He(pick)} burned the card in ${his(pick)} palm and did not flinch.`, people: [pick.id, boss.id], houses: [pick.houseId], weight: 1, public: false });
       }
     }
+    if (madeNow > 0 && o.kind === 'family' && !hungry) o.booksShut = w.day + rng.int(150, 420);
     // payroll: the men who are not earning still have to eat, and the family pays it out of the stash
     // (a big rank and file is mostly earning for itself, so the stash feeds no more than two dozen mouths' worth)
     const share = Math.min(1, 24 / Math.max(1, m.length));

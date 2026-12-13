@@ -282,6 +282,7 @@ export function newWorld(opts: NewGameOpts): World {
   ph.head = father.id;
   const hero = makePerson(c, { sex: 'm', age: 20, heritage: 'italian', houseId: ph.id, last: ph.name, hood: ph.seat, tier: 'full', outfitId: firstOutfit.id, rank: 'associate', role: 'runner', father: father.id, mother: mother.id, first: defaultStart ? opts.firstName || undefined : undefined });
   hero.standing = 8;
+  hero.joined = w.day;
   hero.ambition = { kind: 'rise', since: 0 };
   const sib1 = makePerson(c, { sex: 'm', age: 16, heritage: 'italian', houseId: ph.id, last: ph.name, hood: ph.seat, tier: 'full', role: 'runner', father: father.id, mother: mother.id });
   const sib2 = makePerson(c, { sex: 'f', age: 23, heritage: 'italian', houseId: ph.id, last: ph.name, hood: ph.seat, tier: 'full', role: 'seamstress', father: father.id, mother: mother.id });

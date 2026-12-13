@@ -7,6 +7,7 @@ import { TRAIT_BEATS } from './data/beattraits';
 import { TRAITS } from './data/traits';
 import type { DecisionFacts, Job, Outfit, Person, SkillKey, Venue, World } from './types';
 import { age, chron, closeKin, ensureIndex, feel, has, isAlive, isInside, loyalty, nid, P, remember, siblings, skill, type Ctx } from './world';
+import { windfall } from './standing';
 import { members } from './outfits';
 import { nm, first, he, him, his, He, numberWord, Cap } from './text';
 
@@ -715,7 +716,7 @@ function applyFx(c: Ctx, job: Job, fx?: string): string {
       if (fx === 'boss_life_hurt') pl.health -= rng.int(20, 40);
       remember(w, boss.id, pl.id, { kind: fx === 'boss_saved' ? 'esteem' : 'debt', act: fx === 'boss_saved' ? 'stood_by_me' : 'saved_life', w: fx === 'boss_saved' ? 24 : 45 });
       if (fx !== 'boss_saved') hooks.lifeDebt?.(c, pl, boss);
-      pl.standing = Math.min(100, pl.standing + (fx === 'boss_saved' ? 6 : 10));
+      windfall(w, pl, fx === 'boss_saved' ? 6 : 10);
       chron(w, { kind: 'attempt', head: 'Shots on the avenue', text: `Somebody tried for ${nm(boss)} at a red light. ${nm(pl)} was driving. ${He(boss)} is alive.`, people: [boss.id, pl.id], houses: [boss.houseId, pl.houseId], weight: 3, public: true });
       return '';
     }

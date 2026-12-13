@@ -7,6 +7,8 @@ import { LAST } from './data/names';
 import type { Faction, FactionKind, Heritage, House, Outfit, OutfitKind, Person, Venue, World } from './types';
 import { age, bumpGen, chron, ensureIndex, has, hatred, isAlive, loyalty, nid, P, remember, siblings, skill, type Ctx } from './world';
 import { assignSponsors } from './org';
+import { madeChecks } from './oath';
+import { windfall } from './standing';
 import { promote } from './gen';
 import { members, rankValue } from './outfits';
 import { claimVenue, refreshTurf, releaseVenue, streetYouth, venuesOf, moveSentiment } from './street';
@@ -140,7 +142,7 @@ export function recruitQuarterly(c: Ctx) {
 export function enlist(c: Ctx, o: Outfit, p: Person, vouch?: Person, light = false) {
   const { w, rng } = c;
   if (!light) promote(c, p);
-  p.outfitId = o.id; p.rank = 'associate'; p.standing = Math.max(p.standing, 4);
+  p.outfitId = o.id; p.rank = 'associate'; p.standing = Math.max(p.standing, 4); p.joined = w.day;
   bumpGen(w);
   if (p.sex === 'f') w.metrics.womenInLife = (w.metrics.womenInLife ?? 0) + 1;
   p.role = rng.pick(['runner', 'enforcer', 'earner', 'runner']);
@@ -162,7 +164,7 @@ export function makeMan(c: Ctx, o: Outfit, p: Person, boss: Person) {
   // a made man gets a mind of his own while the outfit has room for one: every mind is a month of thinking, for the whole century
   if (members(w, o).filter((q) => q.tier === 'full').length < FULL_PER_OUTFIT) promote(c, p);
   if (o.kind === 'family' && p.heritage === o.heritage && !p.traits.includes('made')) p.traits.push('made');
-  p.standing += 10;
+  windfall(w, p, 10);
   remember(w, p.id, boss.id, { kind: 'bond', act: 'vouched', w: 16 });
   w.metrics.madeMen++;
 }
@@ -343,7 +345,7 @@ export function aiRuling(w: World, o: Outfit, boss: Person, pet: Petition): bool
     case 'sanction': return (has(boss, 'hotblooded') || has(boss, 'ruthless') || la > 30) && !has(boss, 'cautious') && !(b && b.traits.includes('made') && b.outfitId !== o.id);
     case 'marry_out': return !has(boss, 'oldschool') || la > 25;
     case 'widow': return o.cash > 3000 && !has(boss, 'greedy') || has(boss, 'generous') || has(boss, 'familyman');
-    case 'made': return a.standing >= 16 && la > -5 && !((a.noMakeUntil ?? 0) > w.day);
+    case 'made': return la > -5 && !((a.noMakeUntil ?? 0) > w.day) && madeChecks(w, o, a).every((k) => k.ok);
     case 'loan': return o.cash > 5000 && la > 10;
     case 'complaint': return has(boss, 'just') ? la > lb - 10 : la > lb + 15;
   }

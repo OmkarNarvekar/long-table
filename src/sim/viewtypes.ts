@@ -142,6 +142,8 @@ export interface FamilyView {
     wars: { id: number; other: string; otherId: number; since: string; ours: number; theirs: number; cause: string }[];
     ops: { id: number; text: string; progress: number; mine: boolean }[];
     you: { rank: string; capo?: PersonRef; faction?: number };
+    /** An associate of a Family sees what the oath asks of him, and what he still lacks. */
+    oath?: { checks: { key: string; label: string; ok: boolean; note: string }[]; ready: boolean; voucher?: PersonRef };
   };
   others: OutfitRow[];
   business: BizView[];

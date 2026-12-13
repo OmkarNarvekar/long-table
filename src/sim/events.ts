@@ -499,7 +499,14 @@ const SPECS: Record<string, Spec> = {
   },
   made: {
     title: () => 'The oath',
-    text: (c, x) => `${months(c)}. A back room, a card with a saint on it, a pin for your finger. ${nm(per(c, x.boss))} said the words and you said them back. You are a made man. Nobody can touch you now without asking first.`,
+    text: (c, x) => {
+      const p = me(c), spoke = per(c, x.spoke);
+      const n = p.joined !== undefined ? (c.w.day - p.joined) / 365 : 0;
+      const took = n >= 1.5 ? `It took you ${numberWord(Math.round(n))} years.` : n > 0 ? 'It took you a year, give or take.' : '';
+      const deed = p.kills >= 1 ? 'There was the night nobody speaks about, and the old men had not forgotten it.' : (p.scores ?? 0) >= 3 ? 'There were the jobs, and the way they had been done.' : '';
+      const sponsor = spoke ? `${nm(spoke)} had put your name up, and stood behind you while it was done.` : '';
+      return `${months(c)}. A back room, a card with a saint on it, a pin for your finger. ${nm(per(c, x.boss))} said the words and you said them back. ${sponsor} ${took} ${deed} You are a made man. Nobody can touch you now without asking first.`.replace(/\s+/g, ' ');
+    },
     options: () => [opt('ok', '"Burn the card in your palm and do not flinch."')],
     resolve: (c) => { const p = me(c); const o = p.outfitId !== null ? c.w.outfits[p.outfitId] : undefined; if ((!o || o.kind === 'family') && !p.traits.includes('made')) p.traits.push('made'); if (p.rank === 'associate') p.rank = 'soldier'; },
   },

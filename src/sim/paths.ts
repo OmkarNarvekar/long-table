@@ -441,6 +441,8 @@ export function placePlayer(c: Ctx, s: StartOpts): Person {
   w.player = { ...prev, houseId: hero.houseId, charId: hero.id, fog: true, started: w.day, tellingKept: true, path: s.path, auto: false };
   w.player.ap = DAY_HOURS;
   w.player.freeUsed = {}; w.player.cool = {}; w.player.set = undefined; w.player.delegate = undefined; w.player.insideSaved = undefined;
+  w.player.stand = undefined;
+  if (hero.outfitId !== null && hero.rank === 'associate') hero.joined = w.day;
   if (hero.ambition.kind !== 'rise') hero.ambition = { kind: 'rise', since: w.day };
   w.pending = [];
   return hero;

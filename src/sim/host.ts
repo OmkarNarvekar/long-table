@@ -6,6 +6,7 @@ import { advanceDay } from './tick';
 import { boardView, cityView, dossier, houseView, search, summary, visibleChronicle } from './view';
 import { performAction } from './player';
 import { resolveDecision, sweepDelegated } from './events';
+import { forgetStanding, governStanding } from './standing';
 import { CONSOLE_HELP, parseConsole, runCheat, type CheatCmd, type CheatResult } from './cheats';
 import type { Summary } from './viewtypes';
 import { familyView, ledgerView, mapView, venueDetail } from './view2';
@@ -174,6 +175,12 @@ export class SimHost {
   }
 
   command(cmd: Command): unknown {
+    const r = this.dispatch(cmd);
+    if (this.w) governStanding(this.w);
+    return r;
+  }
+
+  private dispatch(cmd: Command): unknown {
     switch (cmd.c) {
       case 'new': this.newGame(cmd.opts); this.kept = undefined; return true;
       case 'history': return this.history();
@@ -196,7 +203,7 @@ export class SimHost {
       case 'inside': return performPrisonAction(this.c, cmd.key, cmd.target);
       case 'biz': return performBusiness(this.c, cmd.key, cmd.target);
       case 'war': return cmdWar(this.c, cmd.key, cmd.target, cmd.arg);
-      case 'cheat': this.snapshot(); return runCheat(this.c, cmd.cmd);
+      case 'cheat': { this.snapshot(); const r = runCheat(this.c, cmd.cmd); forgetStanding(this.w); return r; }
       case 'keep': return this.keep();
       case 'rollback': return this.rollback();
       case 'console': {
@@ -206,7 +213,9 @@ export class SimHost {
         const parsed = parseConsole(this.w, cmd.line);
         if ('error' in parsed) return { ok: false, msg: cmd.line.trim() === 'help' ? CONSOLE_HELP.join('\n') : parsed.error };
         this.snapshot();
-        return runCheat(this.c, parsed);
+        const r = runCheat(this.c, parsed);
+        forgetStanding(this.w);
+        return r;
       }
       case 'snapshot': this.snapshot(); return true;
       case 'delegate': {

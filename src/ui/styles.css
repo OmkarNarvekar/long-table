@@ -205,6 +205,13 @@ aside.paper h3 { font-size: 15px; color: var(--ink-3); font-weight: 500; letter-
 
 .columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 34px; }
 .ledger-row { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--rule); font-size: 15.5px; align-items: baseline; }
+.oath { margin: 4px 0 14px; }
+.oath-row { display: grid; grid-template-columns: 22px minmax(150px, 230px) minmax(0, 1fr); gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--rule); align-items: baseline; }
+.oath-row .tick { font-family: var(--type); color: var(--ink-3); text-align: center; }
+.oath-row b { font-weight: 600; color: var(--ink-2); }
+.oath-row.ok b, .oath-row.ok .tick { color: var(--ink); }
+.oath-row:not(.ok) .tick { color: var(--blood); }
+@media (max-width: 760px) { .oath-row { grid-template-columns: 22px minmax(0, 1fr); } .oath-row .small { grid-column: 2; } }
 .ledger-row .yr { font-family: var(--cond); color: var(--ink-3); }
 .ledger-row .sz { font-family: var(--type); font-size: 11px; color: var(--ink-3); text-transform: lowercase; }
 .ledger-row .sz.large, .ledger-row .sz.life { color: var(--blood); }

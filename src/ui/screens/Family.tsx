@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { BizView, FamilyView, OutfitRow } from '../../sim/viewtypes';
 import type { Delegation } from '../../sim/types';
-import { Hover, Loading, money, PersonLink, T, useNav } from '../components';
+import { Fold, Hover, Loading, money, PersonLink, T, useNav } from '../components';
 import { sim } from '../client';
 import { useQuery } from '../hooks';
 import { Swatch } from '../citymap';
@@ -102,6 +102,21 @@ export function FamilyScreen() {
             </dl>
             {o.income && o.income.length > 1 && <Spark values={o.income} />}
           </div>
+
+          {o.oath && (
+            <Fold id="f.oath" title="THE OATH" aside={o.oath.ready ? 'you are ready' : `${o.oath.checks.filter((k) => !k.ok).length} still wanting`}>
+              <p className="small ink2">Nobody is made because a number got high enough. Five things have to be true on the night, and a man has to speak for you.{o.oath.voucher && <> {o.oath.checks.find((k) => k.key === 'sponsor')?.ok ? 'Speaking for you:' : 'The man who would speak for you:'} <PersonLink p={o.oath.voucher} />.</>}</p>
+              <div className="oath">
+                {o.oath.checks.map((k) => (
+                  <div key={k.key} className={`oath-row${k.ok ? ' ok' : ''}`}>
+                    <span className="tick" role="img" aria-label={k.ok ? 'done' : 'not yet'}>{k.ok ? '✓' : '·'}</span>
+                    <b>{k.label}</b>
+                    <span className="small ink2">{k.note}</span>
+                  </div>
+                ))}
+              </div>
+            </Fold>
+          )}
 
           {f.business.length > 0 && <><div className="tab-label"><span>THE BUSINESS</span><span>evenings left this month: {sim.latest?.player?.ap ?? 0}</span></div><BizButtons list={f.business} /></>}
 

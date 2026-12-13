@@ -15,6 +15,7 @@ import { GOAL_WORDS } from './orgbrain';
 import { businessActions, outfitActions, venueActions } from './table';
 import { ref, sources } from './view';
 import { favoursOwedBy, favoursOwedTo, holderOf } from './favours';
+import { booksShut, madeChecks, voucherFor } from './oath';
 
 const me = (w: World) => w.people[w.player.charId];
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -112,6 +113,13 @@ function outfitRow(w: World, o: Outfit, pat: Map<number, number>, src: Set<numbe
   };
 }
 
+/** What the oath asks of the player, and who would put his name up. */
+function oathView(w: World, o: Outfit, pl: Person, src: Set<number>) {
+  const checks = madeChecks(w, o, pl);
+  const v = voucherFor(w, o, pl);
+  return { checks: checks.map((k) => ({ key: k.key, label: k.label, ok: k.ok, note: k.note })), ready: checks.every((k) => k.ok), voucher: v ? ref(w, v, src) : undefined };
+}
+
 export function familyView(w: World): FamilyView {
   const pl = me(w);
   const src = sources(w);
@@ -136,7 +144,7 @@ export function familyView(w: World): FamilyView {
       members: m.length, made: m.filter((p) => p.traits.includes('made')).length,
       kickup: Math.round(o.kickup * 100), cash: high ? Math.round(o.cash) : undefined, clean: high ? Math.round(o.clean) : undefined,
       income: high ? (o.income ?? []).slice() : undefined, goal: high && o.goal ? GOAL_WORDS[o.goal.kind] : undefined,
-      narcotics: o.narcotics, booksOpen: booksOpen(w, o), seat: !!w.commission?.seats.includes(o.id), venues: venuesOf(w, o).length,
+      narcotics: o.narcotics, booksOpen: !booksShut(w, o), seat: !!w.commission?.seats.includes(o.id), venues: venuesOf(w, o).length,
       mattresses: !!(o.mattresses && o.mattresses > w.day),
       factions: w.factions.filter((f) => f.outfit === o.id && !f.ended && (high || f.members.includes(pl.id) || f.members.some((id) => src.has(id)))).map((f) => ({
         id: f.id, label: factionLabel(f, w), kind: f.kind, leader: ref(w, w.people[f.leader], src), members: f.members.length, demand: f.demand, since: yearOf(f.since), ultimatum: !!f.ultimatum, yours: pl.faction === f.id,
@@ -148,6 +156,7 @@ export function familyView(w: World): FamilyView {
       }),
       ops: w.ops.filter((x) => !x.done && x.outfit === o.id && (high || x.leader === pl.id || x.team.includes(pl.id) || P(w, x.leader)?.capo === pl.capo)).map((x) => ({ id: x.id, text: describeOp(w, x), progress: Math.min(100, Math.round(x.progress)), mine: x.leader === pl.id || !!x.player })),
       you: { rank: pl.rank, capo: P(w, pl.capo) ? ref(w, P(w, pl.capo)!, src) : undefined, faction: pl.faction },
+      oath: o.kind === 'family' && pl.rank === 'associate' && !pl.traits.includes('made') ? oathView(w, o, pl, src) : undefined,
       kind_label: o.kind === 'family' ? 'a Family' : o.kind === 'crew' ? 'a crew' : o.kind === 'syndicate' ? 'a syndicate' : 'a street gang',
     };
   }
