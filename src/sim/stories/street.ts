@@ -9,16 +9,18 @@ import { VENUE_KINDS } from '../data/rackets';
 import { dateOf } from '../calendar';
 import { Cap, He, he, him, His, his, nm } from '../text';
 import type { Person, Venue } from '../types';
-import { isJailed, P, remember, type Ctx } from '../world';
+import { isJailed, P, remember, skill, type Ctx } from '../world';
 import {
   ageOf, bond, civilians, crew, esteem, hoodName, inLife, isAlive, mark, marked, me, money, note, off, opt, outfitOf, owes, pay, per, pickFrom,
-  price, rep, short, slight, standing, stories, variant, vary, wound, year, type Story, type X,
+  price, rep, short, slight, standing, stories, variant, vary, wound, year, clamp, has, type Story, type X,
 } from './kit';
 import { drink, game, mainStreet } from './flavor';
 
 const venueOf = (c: Ctx, x: X): Venue | undefined => c.w.venues.find((v) => v.id === Number(x.venue));
 const vlabel = (v: Venue) => VENUE_KINDS[v.kind]?.label ?? 'place';
 const ours = (c: Ctx, p: Person, test: (v: Venue) => boolean = () => true) => c.w.venues.filter((v) => v.owner === p.outfitId && p.outfitId !== null && v.hood === p.hood && test(v));
+const layoffOdds = (p: Person) => clamp(0.3 + skill(p, 'cunning') * 0.03 + skill(p, 'acumen') * 0.015, 0.2, 0.9);
+const talkOdds = (p: Person) => clamp(0.3 + skill(p, 'presence') * 0.035 + (has(p, 'generous') ? 0.1 : 0) - (has(p, 'cruel') ? 0.12 : 0), 0.15, 0.92);
 const sentiment = (c: Ctx, p: Person, respect: number, fear: number) => { if (p.outfitId !== null) moveSentiment(c.w, p.hood, p.outfitId, respect, fear); };
 
 export const STREET: Story[] = stories([
@@ -190,28 +192,51 @@ export const STREET: Story[] = stories([
     cast: (c, p) => {
       const widow = pickFrom(c, civilians(c.w, p, (q) => q.sex === 'f' && ageOf(c.w, q) >= 45, 40));
       if (!widow) return;
-      return { widow: widow.id, cost: price(c.w, c.rng.int(30, 60) * 100), num: String(c.rng.int(100, 999)) };
+      // what she is owed follows the money you can actually put your hand on, so it is always a hard choice and never an impossible one
+      const means = Math.max(0, p.wealth);
+      const cap = price(c.w, c.rng.int(30, 60) * 100);
+      const raw = clamp(means * (0.55 + c.rng.next() * 0.8), price(c.w, 60), cap);
+      const step = raw >= 2000 ? 100 : raw >= 500 ? 50 : 10;
+      const cost = Math.max(step, Math.round(raw / step) * step);
+      return { widow: widow.id, cost, num: String(c.rng.int(100, 999)) };
     },
     title: (c, x) => `${per(c, x.widow)!.first} hit the number`,
     text: (c, x) => {
       const q = per(c, x.widow)!;
-      return `${q.first} ${q.last}, a widow on ${mainStreet(c.w, me(c))}, has played ${String(x.num)} every day for nineteen years, a dime at a time: her late husband's birthday. Yesterday it came in. At six hundred to one she is owed ${money(Number(x.cost))}, which is more than the bank on your block has in its drawer this week, and every runner in the neighbourhood already knows.`;
+      return `${q.first} ${q.last}, a widow on ${mainStreet(c.w, me(c))}, has played ${String(x.num)} every day for nineteen years, a dime at a time: her late husband's birthday. Yesterday it came in. At six hundred to one she is owed ${money(Number(x.cost))}, which is more than the drawer at the bank on your block has in it this week, and every runner in the neighbourhood already knows.`;
     },
     options: (c, x) => {
       const p = me(c), cost = Number(x.cost);
-      return [
+      const cun = skill(p, 'cunning'), pres = skill(p, 'presence');
+      const out = [
         off('pay', '"Pay her. Every cent. In person."', `${money(cost)}. Every player in the borough will hear the bank pays. They will play more.`, short(p, cost)),
         off('half', '"Half now, and a little every week until it is paid."', `${money(cost / 2)} now. Honest, slow.`, short(p, cost / 2)),
-        opt('lost', '"The slip got lost. These things happen."', 'Free. The neighbourhood will know exactly what happened.'),
       ];
+      if (cun >= 8) out.push(off('layoff', '"Lay it off with a bigger bank."', `Cunning ${cun}. ${money(cost * 0.35)} up front, and about ${Math.round(layoffOdds(p) * 100)} in 100 that the bigger bank takes the rest. If it will not, you are left owing the widow the difference.`, short(p, cost * 0.35)));
+      if (pres >= 8) out.push(off('talk', '"Sit with her, and ask what she needs it for."', `Presence ${pres}. About ${money(cost * 0.3)}, a job for her boy, and about ${Math.round(talkOdds(p) * 100)} in 100 that she takes it as respect and not as an insult.`, short(p, cost * 0.3)));
+      out.push(opt('lost', '"The slip got lost. These things happen."', has(p, 'cruel') || has(p, 'greedy') ? 'Free, and you will sleep. The neighbourhood will know exactly what happened.' : 'Free. The neighbourhood will know exactly what happened, and you may not sleep as well.'));
+      return out;
     },
+    auto: (c, x) => { const p = me(c), cost = Number(x.cost); return p.wealth >= cost * 1.4 ? 'pay' : p.wealth >= cost / 2 ? 'half' : 'lost'; },
     resolve: (c, x, k) => {
       const { w } = c;
       const p = me(c), q = per(c, x.widow), cost = Number(x.cost);
       if (!q || !isAlive(q)) return;
       if (k === 'pay') { pay(p, cost); sentiment(c, p, 7, 0); rep(p, 'honour', 3); owes(w, q, p, 'favour_large', 10); const o = outfitOf(w, p); if (o) o.cash += Math.round(cost * 0.6); return `You took it to her yourself in a paper bag from the bakery, and sat in her kitchen while she counted it, and drank her terrible coffee. By the next week the runners on the avenue were taking a third more slips than before. The bank always pays, people say now. They say your name with it.`; }
       if (k === 'half') { pay(p, cost / 2); sentiment(c, p, 2, 0); return `${q.first} took half and a promise. A boy brings an envelope every Friday. She is very grateful. She is also, it turns out, telling everyone on the block exactly how much is left.`; }
-      sentiment(c, p, -8, 3); rep(p, 'honour', -4); wound(w, q, p, 'welshed', 14);
+      if (k === 'layoff') {
+        pay(p, cost * 0.35);
+        if (c.rng.chance(layoffOdds(p))) { sentiment(c, p, 6, 0); rep(p, 'honour', 2); rep(p, 'cunning', 2); owes(w, q, p, 'favour_large', 8); return `A man on the far side of the river who writes bigger books than yours took the bet at a discount and sent a car with the money in it. You walked it up her stairs yourself. Nobody on the avenue knew how it was done, only that it was done, and that the bank pays.`; }
+        sentiment(c, p, -2, 0); rep(p, 'honour', -1);
+        return `The bigger bank looked at the slip, looked at your face, and named a number that was not the number. ${q.first} got a part of what she was owed, and a promise about the rest. She did not say anything about it. The runners did.`;
+      }
+      if (k === 'talk') {
+        pay(p, cost * 0.3);
+        if (c.rng.chance(talkOdds(p))) { sentiment(c, p, 5, 0); rep(p, 'honour', 2); owes(w, q, p, 'favour_large', 12); return `You sat in her front room under the picture of the husband and asked about the boy before you asked about the money. She took a third, and the boy starts at the bakery on Monday, and she told the whole block you were a gentleman. Nobody on the avenue thinks the bank is cheating her.`; }
+        sentiment(c, p, -3, 0); wound(w, q, p, 'welshed', 6);
+        return `She heard you out, and then she said that her husband had played that number for nineteen years so that she would not have to be talked to by men like you. You left the envelope on the table. She did not touch it until you had gone, and she told people so.`;
+      }
+      sentiment(c, p, -8, 3); rep(p, 'honour', has(p, 'cruel') || has(p, 'greedy') ? -2 : -4); wound(w, q, p, 'welshed', has(p, 'cruel') || has(p, 'greedy') ? 10 : 14);
       return `The slip got lost. ${q.first} came to the club and stood outside it for an afternoon in her black coat, not saying anything, just standing. The next week the runners on the avenue took half the slips they used to. People are playing with the other bank now.`;
     },
   },

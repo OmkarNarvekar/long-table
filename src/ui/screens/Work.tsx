@@ -9,8 +9,9 @@ import { JOB_ART, Vignette } from '../art';
 type Cut = 'even' | 'big' | 'small';
 const CUTS: { key: Cut; label: string; hint: string }[] = [
   { key: 'even', label: 'An even split', hint: 'Everyone takes the same share. Nobody complains.' },
-  { key: 'big', label: 'The lion\'s share for you', hint: 'More money for you. The crew will remember who counted it.' },
-  { key: 'small', label: 'Generous to the crew', hint: 'Less for you. Men line up to work with a man who pays.' },
+  // in the sim "big" is the crew's big end and "small" is the leader's lion's share; the list is in the order the player reads it
+  { key: 'small', label: 'The lion\'s share for you', hint: 'More money for you, a small end for them. The crew will remember who counted it, and fewer will come.' },
+  { key: 'big', label: 'Generous to the crew', hint: 'Less for you, a big end for them. Men line up to work with a man who pays.' },
 ];
 const heatWord = (h: number) => (h <= 3 ? 'quiet' : h <= 8 ? 'some heat' : h <= 16 ? 'heat' : 'a lot of heat');
 const payLine = (p: [number, number]) => (p[1] <= 0 ? 'no money in it' : `${money(p[0])} to ${money(p[1])}`);

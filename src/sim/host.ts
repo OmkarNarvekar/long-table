@@ -185,7 +185,8 @@ export class SimHost {
     }
     if (!this.w || !this.c) return undefined;
     switch (cmd.c) {
-      case 'decide': return resolveDecision(this.c, cmd.id, cmd.key) ?? '';
+      // a letter answered: the clock goes back to the slowest speed, so the next month does not arrive before it is read
+      case 'decide': { const open = this.w.pending.some((d) => d.id === cmd.id); const r = resolveDecision(this.c, cmd.id, cmd.key) ?? ''; if (open) this.speed = 1; return r; }
       case 'act': return performAction(this.c, cmd.key, cmd.target, cmd.opt);
       case 'job_plan': return cmdPlanJob(this.c, cmd.job, cmd.approach, cmd.crew, cmd.cut);
       case 'job_own': return cmdOwnJob(this.c, cmd.key, cmd.hood);
