@@ -4,7 +4,7 @@ import { YEAR, yearOf } from './calendar';
 import { eraAdd } from './era';
 import type { Informant, Investigation, Person, World } from './types';
 import { age, chron, ensureIndex, has, hatred, isAlive, isInside, loyalty, nid, P, remember, skill, type Ctx } from './world';
-import { first, nm } from './text';
+import { first, nm, numberWord } from './text';
 import { members } from './outfits';
 import { caseStrength, ensureLaw, AGENCY_LABEL, addHeat, addOutfitHeat } from './law';
 import { makePerson } from './gen';
@@ -13,6 +13,8 @@ import { raise, delegated } from './events';
 import { murder } from './acts';
 import { prisonCover } from './seats';
 import { civicDebts } from './favours';
+
+const yearsWord = (n: number) => (n === 1 ? 'a year' : `${numberWord(n)} years`);
 
 export function activeInformant(w: World, pid: number): Informant | undefined {
   return (w.informants ?? []).find((x) => x.person === pid && x.burned === undefined);
@@ -232,7 +234,7 @@ export function surfaceUndercover(c: Ctx, inf: Informant, inv: Investigation | u
   ensureIndex(w).gen++;
   chron(w, {
     kind: 'undercover', head: burned ? 'A federal agent pulled out' : `The man they called ${agent.first} was a federal agent`,
-    text: `For ${Math.max(1, Math.round((w.day - inf.since) / YEAR))} years ${nm(agent)} drove, collected and stood at the back of every wake ${o ? `${o.name} went to` : 'in the borough'}. ${burned ? 'When they started looking at him, he was gone the same night.' : `He walked into the courtroom${inv ? '' : ' at the end'} in a grey suit with a badge on his belt.`}${voucher ? ` It was ${nm(voucher)} who had vouched for him.` : ''}`,
+    text: `For ${yearsWord(Math.max(1, Math.round((w.day - inf.since) / YEAR)))} ${nm(agent)} drove, collected and stood at the back of every wake ${o ? `${o.name} went to` : 'in the borough'}. ${burned ? 'When they started looking at him, he was gone the same night.' : `He walked into the courtroom${inv ? '' : ' at the end'} in a grey suit with a badge on his belt.`}${voucher ? ` It was ${nm(voucher)} who had vouched for him.` : ''}`,
     people: [agent.id, ...(voucher ? [voucher.id] : [])], houses: voucher ? [voucher.houseId] : [], weight: burned ? 3 : 5, public: true,
   });
 }

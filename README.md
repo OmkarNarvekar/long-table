@@ -19,6 +19,12 @@ npm run dev        # a live development server
 
 Keys: `space` pauses, `1` to `5` set the speed, `H` `D` `B` `F` `C` `J` `S` `X` `W` `Y` `L` `N` `R` open the screens.
 
+When the hundred years are up, on the first of January, 2020, the clock stops once and the last chapter opens: how the house
+stood, who sat in the chair, what the century cost it, what the city made of it. You can let the years run on after that. If
+the last of the name dies sooner, the book closes then. The Chronicle (`N`) is set as a book, with the family tree, a
+chapter for each era and an In memoriam, and it prints. The rail has a night paper, a high-contrast theme, a text size and a
+very little sound (paper, a pen, a far bell, a far shot), which is off unless you turn it on.
+
 You have six hours a day for dealing with people and planning work. Family, friends, and anyone who respects or fears
 you make time: everything with them takes an hour less. Doing the same thing with the same person again within a month
 counts for less.
@@ -97,13 +103,14 @@ next one starts.
 | 3. Power and the law | seats of power, elections, heat, investigations, informants, trials, prison, jobs, deniables, approaches, life letters | done |
 | 3b. War and the state | wars as campaigns over neighbourhoods, postures, men in hiding and the hunt; crackdowns with a named lead, a task force, will and scalps, fought in the street and the shadows; the War Room | done |
 | 4. The century | eight eras with set pieces and stances, start in 1920, 1946 or 1970, ten entry paths, the legitimate branch, the Director, women running crews from the seventies, the Back Room in full | done |
-| 5. The finish | events, portraits, the engraved map, sound, the Chronicle as a book, the epilogue | planned |
+| 5. The finish | 93 scenes of a life, the engraved map, the Chronicle as a book, the epilogue at the end of the hundred years | done; portraits still to come |
 
 `npm run check:centuries` runs the checks: 20 seeds, 100 years each, in parallel.
 `npm run playtest` has a robot player play three games for 25 years each, through every screen, action and letter.
 `npm run check:starts` builds every entry path in 1920, 1946 and 1970 and checks what each one promises.
 `npm run check:backroom` pulls every lever in the Back Room and checks the city survives it.
 `npm run check:stories` walks one city through the century and plays every scene of family, street, table, law, prison and the times on real people, answering every option, and checks that each one reads cleanly.
+`npm run check:epilogue` plays four houses for a hundred years (one ended early by hand), reads the last chapter and the bound Chronicle off each, and lints every clipping of the century. The robot playtest and `check:stories` lint every letter and scene the same way, for the usual slips: a count of one with a plural noun, a doubled word, a sentence that starts in lower case.
 
 ## Layout
 

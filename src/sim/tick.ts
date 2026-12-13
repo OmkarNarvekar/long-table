@@ -13,6 +13,7 @@ import { outfitTick, settleStanding } from './outfits';
 import { maybeNickname } from './acts';
 import { raise, seasonalPlayerEvents } from './events';
 import { directorDaily, directorMonthly } from './director';
+import { checkEnd, trackLine } from './ending';
 import { layerThreeMonthly, layerThreeQuarterly, layerThreeYearly, layerTwoMonthly, layerTwoQuarterly, layerTwoYearly } from './layers';
 
 export const LIGHT_TARGET = 2400;
@@ -22,6 +23,8 @@ export function advanceDay(c: Ctx): boolean {
   const { w } = c;
   wire();
   w.day++;
+  trackLine(w);
+  checkEnd(w);
   // overseas in uniform, there are no hours in the day for the life back home
   w.player.ap = isAway(w, w.people[w.player.charId]) ? 0 : DAY_HOURS;
   // a regency ends when the child is grown: the player takes the house back

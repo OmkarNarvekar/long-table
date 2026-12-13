@@ -9,6 +9,7 @@ import { yearOf } from '../sim/calendar';
 import type { Dossier } from '../sim/viewtypes';
 import type { WorkView, JobPlanView, SeatsView, YardView } from '../sim/view3';
 import type { WarAct, WarResult, WarRoomView } from '../sim/warroom';
+import { lint, report, type Slips } from './slips';
 
 const seeds = Number(process.argv[2] ?? 3);
 const years = Number(process.argv[3] ?? 25);
@@ -17,6 +18,7 @@ function rnd(n: number) { return Math.floor(Math.random() * n); }
 function pick<T>(xs: T[]): T | undefined { return xs.length ? xs[rnd(xs.length)] : undefined; }
 
 let errors = 0;
+const slips: Slips = new Map();
 const counts: Record<string, number> = {};
 const bump = (k: string) => { counts[k] = (counts[k] ?? 0) + 1; };
 
@@ -51,6 +53,9 @@ for (let s = 0; s < seeds; s++) {
       let guard = 0;
       while (w.pending.length && guard++ < 20) {
         const d = w.pending[0];
+        lint(slips, `letter:${d.kind}`, d.text);
+        lint(slips, `letter:${d.kind}/title`, d.title);
+        for (const o of d.options) { lint(slips, `letter:${d.kind}/option`, o.label); if (o.hint) lint(slips, `letter:${d.kind}/hint`, o.hint); }
         const opts = d.options.filter((o) => !o.off);
         const o = pick(opts.length ? opts : d.options)!;
         bump(`letter:${d.kind}`);
@@ -146,4 +151,6 @@ for (let s = 0; s < seeds; s++) {
 }
 const top = Object.entries(counts).sort((a, b) => b[1] - a[1]);
 console.log(top.map(([k, v]) => `${k} ${v}`).join('\n'));
+errors += report(slips);
 console.log(errors ? `ERRORS: ${errors}` : 'no errors');
+process.exit(errors ? 1 : 0);

@@ -12,6 +12,7 @@ import { obituary, nm, his, He, him, numberWord, first , weddingPlace } from './
 import { outfitSuccession } from './outfits';
 import { raise } from './events';
 import { mentor } from './acts';
+import { endHouse } from './ending';
 
 export function die(c: Ctx, p: Person, cause: string, killer?: number) {
   const { w, rng } = c;
@@ -122,17 +123,21 @@ function deathbedForgiveness(c: Ctx, p: Person, cause: string) {
 function playerSuccession(c: Ctx, dead: Person) {
   const { w } = c;
   const heir = playerHeir(w, dead);
-  if (!heir) { raise(c, 'house_ended', { dead: dead.id }); return; }
+  if (!heir) { endHouse(w); raise(c, 'house_ended', { dead: dead.id }); return; }
   const prev = w.player.charId;
   w.player.charId = heir.id;
+  // the chair has passed through a marriage: the house the player belongs to is now the heir's
+  if (heir.houseId !== w.player.houseId) w.player.houseId = heir.houseId;
   raise(c, 'succession', { dead: prev, heir: heir.id });
 }
 
+/** Who takes the chair: the best of what is left of the player's own house, and failing that, of the house the dead one married into. */
 export function playerHeir(w: World, dead: Person): Person | undefined {
-  const house = dead.houseId;
-  const members = houseMembers(w, house).filter((p) => p.id !== dead.id);
-  const pref = (p: Person) => (p.father === dead.id || p.mother === dead.id ? 100 : 0) + (p.sex === 'm' ? 20 : 0) + (age(w, p) >= 16 ? 50 : 0) + Math.min(30, age(w, p)) / 3 + (p.birthHouse === house ? 10 : 0);
-  return members.sort((a, b) => pref(b) - pref(a))[0];
+  const best = (house: number) => {
+    const pref = (p: Person) => (p.father === dead.id || p.mother === dead.id ? 100 : 0) + (p.sex === 'm' ? 20 : 0) + (age(w, p) >= 16 ? 50 : 0) + Math.min(30, age(w, p)) / 3 + (p.birthHouse === house ? 10 : 0);
+    return houseMembers(w, house).filter((p) => p.id !== dead.id).sort((a, b) => pref(b) - pref(a))[0];
+  };
+  return best(w.player.houseId) ?? (dead.houseId !== w.player.houseId ? best(dead.houseId) : undefined);
 }
 
 // ---------------------------------------------------------------- the calendar of life

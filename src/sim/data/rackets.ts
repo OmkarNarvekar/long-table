@@ -72,7 +72,7 @@ const SURN = ['Mancuso', 'Fiorello', 'Brady', 'Kaplan', 'Duffy', 'Greco', 'Rosen
 
 export function venueName(kind: VenueKind, pick: <T>(a: T[]) => T, n: () => number, street: string): string {
   switch (kind) {
-    case 'social_club': return `the ${pick(SAINTS)} ${pick(CLUBS)}`;
+    case 'social_club': { const saint = pick(SAINTS); return saint.startsWith('Our Lady') ? `${saint} ${pick(CLUBS)}` : `the ${saint} ${pick(CLUBS)}`; }
     case 'bar': return pick(BARS);
     case 'candy_store': return `${pick(SURN)}'s candy store`;
     case 'bakery': return `${pick(SURN)}'s bakery`;

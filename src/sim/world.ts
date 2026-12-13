@@ -2,6 +2,7 @@ import { Rng } from './rng';
 import { ageAt, YEAR } from './calendar';
 import { TRAITS } from './data/traits';
 import type { ChronicleEntry, Feelings, House, Memory, MemoryKind, Person, Rel, SkillKey, World, WorldIndex } from './types';
+import { tidy } from './prose';
 
 /** Everything a system needs: the world and its random stream. */
 export interface Ctx { w: World; rng: Rng }
@@ -260,8 +261,20 @@ export function pruneRels(w: World) {
 
 export function chron(w: World, e: Omit<ChronicleEntry, 'id' | 'day'> & { day?: number }): ChronicleEntry {
   const entry: ChronicleEntry = { id: nid(w), day: e.day ?? w.day, ...e } as ChronicleEntry;
+  entry.text = tidy(entry.text);
+  if (entry.head) entry.head = tidy(entry.head);
   w.chronicle.push(entry);
   return entry;
+}
+
+/** True when the paper already ran this kind of item about these two people lately. The deed still happened; it is just not news again. */
+export function lately(w: World, kind: string, a: number, b: number, days: number): boolean {
+  for (let i = w.chronicle.length - 1; i >= 0; i--) {
+    const e = w.chronicle[i];
+    if (w.day - e.day > days) return false;
+    if (e.kind === kind && e.people.includes(a) && e.people.includes(b)) return true;
+  }
+  return false;
 }
 
 export function yearsSince(w: World, day: number) { return Math.floor((w.day - day) / YEAR); }

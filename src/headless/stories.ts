@@ -12,6 +12,7 @@ import type { Person, World } from '../sim/types';
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { lint, report, type Slips } from './slips';
 
 // every memory a scene writes must have its own line in the family's telling (text.ts), not the bare fallback
 {
@@ -44,8 +45,10 @@ function pass(h: SimHost, days: number) {
 }
 
 
+const slips: Slips = new Map();
 function check(w: World, what: string, text: string) {
   if (bad(text)) { failures++; console.log(`  FAIL ${what}: ${text.slice(0, 220)}`); }
+  lint(slips, what, text);
   void w;
 }
 
@@ -114,5 +117,6 @@ console.log(`\n${total} scenes; ${total - never.length - allStories().filter((s)
 if (never.length) console.log(`never cast: ${never.join(', ')}`);
 const partly = allStories().filter((s) => fired.has(s.key)).map((s) => `${s.key} ${fired.get(s.key)}x [${[...(answered.get(s.key) ?? [])].join(' ')}]`);
 console.log(partly.join('\n'));
+failures += report(slips);
 console.log(failures ? `\n${failures} problems` : '\nevery scene reads cleanly');
 process.exit(failures || process.exitCode ? 1 : 0);

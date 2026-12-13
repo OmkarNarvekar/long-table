@@ -7,8 +7,8 @@ import { TRAITS } from '../sim/data/traits';
 export type Screen = 'house' | 'board' | 'dossier' | 'city' | 'family' | 'work' | 'seats' | 'law' | 'war' | 'yard' | 'ledger' | 'chronicle' | 'backroom';
 /** The story of something the player just did, shown as a letter in the middle of the page. */
 export interface StoryLetter { title: string; text: string; art?: string; stamp?: string }
-export interface Nav { screen: Screen; person?: number; go: (s: Screen, person?: number) => void; toast: (msg: string) => void; refresh: () => void; tick: number; letter: (l: StoryLetter) => void }
-export const NavCtx = createContext<Nav>({ screen: 'house', go: () => {}, toast: () => {}, refresh: () => {}, tick: 0, letter: () => {} });
+export interface Nav { screen: Screen; person?: number; go: (s: Screen, person?: number) => void; toast: (msg: string) => void; refresh: () => void; tick: number; letter: (l: StoryLetter) => void; epilogue: () => void }
+export const NavCtx = createContext<Nav>({ screen: 'house', go: () => {}, toast: () => {}, refresh: () => {}, tick: 0, letter: () => {}, epilogue: () => {} });
 export const useNav = () => useContext(NavCtx);
 
 // ---------------------------------------------------------------- nested tooltips
@@ -228,4 +228,10 @@ export function Meter({ label, value, min = -100, max = 100, tip }: { label: Rea
 /** Dollars as a ledger writes them: debts in brackets. */
 export const money = (n: number) => (n < 0 ? `($${Math.abs(Math.round(n)).toLocaleString()})` : `$${Math.round(n).toLocaleString()}`);
 
+/** Straight quotes to a typesetter's quotes, for the pages that are meant to read like print. */
+export function typo(s: string): string {
+  return s
+    .replace(/(^|[\s(\[\u2014\u2013])"/g, '$1\u201c').replace(/"/g, '\u201d')
+    .replace(/(^|[\s(\[\u2014\u2013])'/g, '$1\u2018').replace(/'/g, '\u2019');
+}
 export function Loading({ what = 'Fetching the file' }: { what?: string }) { return <div className="loading">{what}…</div>; }

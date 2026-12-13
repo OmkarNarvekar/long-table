@@ -71,7 +71,7 @@ export function SeatsScreen() {
                 {s.crusade && <div className="small law">{s.crusade}</div>}
               </div>
               <div className="actions compact">
-                {s.actions.map((b) => (
+                {!v.canApproach && s.actions.map((b) => (
                   <button key={b.key} className={`act${b.key === 'threat' ? ' hard' : ''}`} disabled={!b.enabled} title={b.enabled ? `${b.hint} Two hours.` : b.reason} onClick={() => act(b, s)}>
                     <span className="l">{b.label}</span>
                   </button>

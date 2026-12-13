@@ -79,6 +79,8 @@ export interface Summary {
   lastEntries: ChronicleView[];
   version: number;
   gameOver: boolean;
+  /** The book is closed: the hundred years are up, or the last of the house is dead. `shown` once the last chapter has been put in front of the player. */
+  ending?: { kind: 'century' | 'house'; shown: boolean; year: number };
   fog: boolean;
   cheatsUsed: boolean;
   ironman: boolean;

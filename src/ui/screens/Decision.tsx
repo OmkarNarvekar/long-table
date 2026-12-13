@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Decision } from '../../sim/types';
 import { sim } from '../client';
+import { play } from '../sound';
 import { type StoryLetter, useNav } from '../components';
 import { JOB_ART, LETTER_ART, MOMENT_ART, Vignette } from '../art';
 
@@ -40,6 +41,7 @@ export function DecisionCard({ d }: { d: Decision }) {
   const [chosen, setChosen] = useState<string>();
   useEffect(() => { setResult(undefined); setChosen(undefined); }, [d.id]);
   const choose = async (key: string) => {
+    play('choose');
     setChosen(key);
     const r = await sim.command<string>({ c: 'decide', id: d.id, key });
     if (r) setResult(r); else nav.refresh();

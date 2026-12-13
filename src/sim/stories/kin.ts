@@ -3,7 +3,7 @@ import { die } from '../life';
 import { enlist } from '../family';
 import { startAffair } from '../acts';
 import { addHeat } from '../law';
-import { He, he, him, His, his, nm } from '../text';
+import { He, he, him, His, his, nm, numberWord } from '../text';
 import type { Person } from '../types';
 import { feel, hatred, isJailed, P, remember, type Ctx } from '../world';
 import { reconcile } from '../acts';
@@ -96,7 +96,7 @@ export const KIN: Story[] = stories([
       const killer = living(w, d.killer);
       return { dead: d.id, killer: killer?.id ?? '', v: rng.int(0, 1) };
     },
-    title: (c, x) => `${c.w.people[Number(x.dead)].first}, ${yearsAgo(c.w, c.w.people[Number(x.dead)].died!)} years on`,
+    title: (c, x) => { const n = yearsAgo(c.w, c.w.people[Number(x.dead)].died!); return `${c.w.people[Number(x.dead)].first}, ${n === 1 ? 'a year' : `${numberWord(n)} years`} on`; },
     text: (c, x) => {
       const { w } = c;
       const p = me(c), d = w.people[Number(x.dead)], k = per(c, x.killer);

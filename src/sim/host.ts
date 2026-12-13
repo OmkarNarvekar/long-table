@@ -20,6 +20,7 @@ import { cmdWar, warRoomView } from './warroom';
 import { beginLife } from './paths';
 import { otherSideView } from './legit';
 import { dayOf, fmtDate, yearOf } from './calendar';
+import { bookView, epilogueView } from './epilogue';
 
 export const SPEEDS = [0, 1, 3, 8, 20, 60]; // days per second
 
@@ -45,6 +46,8 @@ export type Query =
   | { q: 'yard' }
   | { q: 'war' }
   | { q: 'otherside' }
+  | { q: 'epilogue' }
+  | { q: 'book'; level?: 'front' | 'news' | 'all' }
   | { q: 'kept' };
 
 export type Command =
@@ -54,6 +57,7 @@ export type Command =
   | { c: 'speed'; speed: number }
   | { c: 'pause'; paused: boolean }
   | { c: 'step'; days: number }
+  | { c: 'epilogue_seen' }
   | { c: 'decide'; id: number; key: string }
   | { c: 'act'; key: string; target: number; opt?: string }
   | { c: 'job_plan'; job: number; approach: string; crew: number[]; cut: Job['cut'] }
@@ -80,6 +84,7 @@ export class SimHost {
   paused = true;
   private acc = 0;
   private snaps: string[] = [];
+  private noticedEnd?: number;
   /** A moment the player chose to keep in the Back Room, to come back to after trying something wild. */
   private kept?: { json: string; day: number };
 
@@ -89,7 +94,7 @@ export class SimHost {
   private start?: { opts: NewGameOpts; target: number; year: number };
 
   newGame(opts: NewGameOpts) {
-    this.w = newWorld(opts); this.c = ctxOf(this.w); this.paused = true; this.snaps = []; this.start = undefined;
+    this.w = newWorld(opts); this.c = ctxOf(this.w); this.paused = true; this.snaps = []; this.start = undefined; this.noticedEnd = undefined;
     const year = opts.startYear && opts.startYear > 1920 ? Math.round(opts.startYear) : 0;
     if (year) { this.w.player.auto = true; this.start = { opts, target: dayOf(year), year }; return; }
     beginLife(this.c, { path: opts.path ?? 'soldier', heritage: opts.heritage ?? 'italian', firstName: opts.firstName, houseName: opts.houseName });
@@ -110,7 +115,7 @@ export class SimHost {
     this.start = undefined;
     return { year: start.year, to: start.year, done: true };
   }
-  load(world: World) { this.w = world; delete (this.w as Partial<World>).idx; this.c = ctxOf(this.w); migrate(this.c); this.paused = true; this.snaps = []; }
+  load(world: World) { this.w = world; delete (this.w as Partial<World>).idx; this.c = ctxOf(this.w); migrate(this.c); this.paused = true; this.snaps = []; this.noticedEnd = this.w.ended?.day; }
 
   /** Advance by wall-clock time. Pauses itself when a decision is waiting. */
   frame(ms: number): boolean {
@@ -123,6 +128,8 @@ export class SimHost {
       advanceDay(this.c);
       moved = true;
       if (this.w.pending.length) { this.acc = 0; break; }
+      // the book is full, or the house is finished: stop the clock once, so the last chapter can be read
+      if (this.w.ended && this.w.ended.day !== this.noticedEnd) { this.noticedEnd = this.w.ended.day; this.paused = true; this.acc = 0; break; }
       const pl = this.w.people[this.w.player.charId];
       if (!pl || pl.died !== undefined) { this.paused = true; break; }
     }
@@ -160,6 +167,8 @@ export class SimHost {
       case 'yard': return yardView(w);
       case 'war': return warRoomView(w);
       case 'otherside': return otherSideView(w);
+      case 'epilogue': return epilogueView(w);
+      case 'book': return bookView(w, { level: q.level });
       case 'kept': return this.kept ? { day: this.kept.day, label: fmtDate(this.kept.day) } : null;
     }
   }
@@ -172,6 +181,7 @@ export class SimHost {
       case 'speed': this.speed = Math.max(1, Math.min(5, cmd.speed)); this.paused = false; return true;
       case 'pause': this.paused = cmd.paused; return true;
       case 'step': this.step(cmd.days); return true;
+      case 'epilogue_seen': if (this.w?.ended) this.w.ended.shown = true; return true;
     }
     if (!this.w || !this.c) return undefined;
     switch (cmd.c) {

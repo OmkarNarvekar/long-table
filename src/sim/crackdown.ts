@@ -127,6 +127,9 @@ function newLawman(c: Ctx, role: string, level: 'city' | 'federal', honest: bool
 
 const SEAT_TITLE: Partial<Record<SeatKind, string>> = { usattorney: 'United States attorney', fbi: 'special agent in charge', da: 'district attorney', commissioner: 'police commissioner', detectives: 'chief of detectives' };
 
+/** 'the Silverblatt squad', however the name was written. */
+export const theName = (name: string) => `the ${name.replace(/^the /i, '')}`;
+
 function pickLead(c: Ctx, o: Outfit, level: 'city' | 'federal'): { lead: Person; title: string } {
   const { w, rng } = c;
   const s = crusading(w, level === 'federal' ? ['usattorney', 'fbi'] : ['da', 'commissioner', 'detectives'], o.id);
@@ -552,14 +555,14 @@ export function leanOnWitness(c: Ctx, cd: Crackdown, o: Outfit, by: Person, wid:
   const drop = () => { for (const e of inv.evidence) if (e.source === wid && !e.lost) { e.lost = true; e.what += ' (the witness stopped remembering)'; } };
   if (how === 'pay') {
     o.cash -= 1500;
-    if (rng.chance(has(wit, 'honest') ? 0.15 : 0.6)) { drop(); log(cd, 'shadow', w.day, `A witness in the ${cd.name} case moved to Florida, and bought a house there.`); return `${nm(wit)} took the money and remembered a sister in Florida. The case has one witness fewer.`; }
+    if (rng.chance(has(wit, 'honest') ? 0.15 : 0.6)) { drop(); log(cd, 'shadow', w.day, `A witness in ${theName(cd.name)} case moved to Florida, and bought a house there.`); return `${nm(wit)} took the money and remembered a sister in Florida. The case has one witness fewer.`; }
     cd.will = clamp(cd.will + 6); personHeat(by, 8);
     addEvidence(inv, 'witness', by.id, rng.int(4, 7), w.day, `${nm(wit)}, who was offered money to forget`, wid);
     return `${nm(wit)} took the money to the task force. Now there is a second thing to testify about.`;
   }
   if (how === 'scare') {
     remember(w, wit.id, by.id, { kind: 'dread', act: 'threatened', w: 30 });
-    if (rng.chance(0.5 + skill(by, 'presence') / 60 - (has(wit, 'honest') ? 0.2 : 0))) { drop(); log(cd, 'shadow', w.day, `A witness in the ${cd.name} case told the grand jury ${he2(wit)} could not be sure of anything any more.`); return `Two men stood outside ${nm(wit)}'s building for a week, and said nothing to anybody. ${He(wit)} told the grand jury ${he2(wit)} could not be sure of anything any more.`; }
+    if (rng.chance(0.5 + skill(by, 'presence') / 60 - (has(wit, 'honest') ? 0.2 : 0))) { drop(); log(cd, 'shadow', w.day, `A witness in ${theName(cd.name)} case told the grand jury ${he2(wit)} could not be sure of anything any more.`); return `Two men stood outside ${nm(wit)}'s building for a week, and said nothing to anybody. ${He(wit)} told the grand jury ${he2(wit)} could not be sure of anything any more.`; }
     cd.will = clamp(cd.will + 5);
     addOutrage(w, 4, o.id);
     return `${nm(wit)} went to the task force about the men outside ${his(wit)} building. They moved ${him(wit)} to a hotel with a policeman on the door.`;
@@ -568,7 +571,7 @@ export function leanOnWitness(c: Ctx, cd: Crackdown, o: Outfit, by: Person, wid:
   const shooter = members(w, o).filter((m) => (m.rank === 'soldier' || m.rank === 'capo') && !isInside(w, m) && m.id !== w.player.charId).sort((a, b) => skill(b, 'nerve') - skill(a, 'nerve'))[0] ?? by;
   if (rng.chance(0.55 + skill(shooter, 'nerve') / 50 - (inv.agency === 'federal' && yearOf(w.day) >= 1970 ? 0.25 : 0))) {
     murder(c, shooter, wit, { reason: 'he was going to testify' });
-    log(cd, 'shadow', w.day, `A witness in the ${cd.name} case was found in the trunk of a car at the airport.`);
+    log(cd, 'shadow', w.day, `A witness in ${theName(cd.name)} case was found in the trunk of a car at the airport.`);
     return `${nm(wit)} was found in the trunk of a car in the long-term lot at the airfield. The case lost a witness. The city lost its patience.`;
   }
   failedHit(c, shooter, wit);

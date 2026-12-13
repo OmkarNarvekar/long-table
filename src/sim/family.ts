@@ -9,7 +9,7 @@ import { age, bumpGen, chron, ensureIndex, has, hatred, isAlive, loyalty, nid, P
 import { promote } from './gen';
 import { members, rankValue } from './outfits';
 import { claimVenue, refreshTurf, releaseVenue, streetYouth, venuesOf, moveSentiment } from './street';
-import { nm, he, his, him, He, first } from './text';
+import { nm, he, his, him, He, first, Cap } from './text';
 import { raise } from './events';
 import { declareWar, startOp } from './ops';
 import { startScheme } from './schemes';
@@ -250,11 +250,11 @@ export function rulePetition(c: Ctx, o: Outfit, boss: Person, pet: Petition, yes
         remember(w, a.id, boss.id, { kind: 'esteem', act: 'ruled_for', w: 14 });
         remember(w, b.id, boss.id, { kind: 'slight', act: 'ruled_against', w: 14 });
         remember(w, b.id, a.id, { kind: 'wound', act: 'took_venue', w: 16 });
-        return `${v.name} goes to ${nm(a)}. ${first(b)} kissed the ring and did not look at ${a.first}.`;
+        return `${Cap(v.name)} goes to ${nm(a)}. ${first(b)} kissed the ring and did not look at ${a.first}.`;
       }
       remember(w, b.id, boss.id, { kind: 'esteem', act: 'ruled_for', w: 10 });
       remember(w, a.id, boss.id, { kind: 'slight', act: 'ruled_against', w: 10 });
-      return `${v.name} stays with ${nm(b)}. ${a.first} said the boss knew best, in a voice that did not mean it.`;
+      return `${Cap(v.name)} stays with ${nm(b)}. ${a.first} said the boss knew best, in a voice that did not mean it.`;
     }
     case 'sanction': {
       if (!b || !isAlive(b)) return '';

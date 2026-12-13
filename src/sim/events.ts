@@ -4,6 +4,7 @@ import { fmtMonth, YEAR } from './calendar';
 import type { Decision, DecisionOption, Delegation, Person, World } from './types';
 import { age, chron, closeKin, getRel, has, houseMembers, isAlive, kinLabel, nid, P, recompute, rel, remember, skill, type Ctx } from './world';
 import { nm, he, his, him, He, His, first, numberWord, yearOfDay, Cap, memoryLine } from './text';
+import { tidy } from './prose';
 
 type Ctxt = Record<string, number | string>;
 
@@ -123,7 +124,7 @@ export function raise(c: Ctx, kind: string, ctx: Ctxt, force = false) {
   const dom = DOMAIN[kind];
   if (dom && w.player.delegate?.[dom] && isAlive(pl)) {
     const title = spec.title(c, ctx);
-    const text = spec.text(c, ctx);
+    const text = tidy(spec.text(c, ctx));
     const key = delegateChoice(c, kind, ctx, spec);
     const opt = spec.options(c, ctx).find((o) => o.key === key);
     const out = key ? spec.resolve(c, ctx, key) : undefined;
@@ -139,7 +140,7 @@ export function raise(c: Ctx, kind: string, ctx: Ctxt, force = false) {
   if (w.pending.some((d) => d.kind === kind && JSON.stringify(d.ctx) === JSON.stringify(ctx))) return;
   // the Director keeps what can wait for a quieter morning; it is never dropped, and never changed
   if (!force && directorHolds(c, kind, ctx)) return;
-  const d: Decision = { id: nid(w), day: w.day, kind, title: spec.title(c, ctx), text: spec.text(c, ctx), options: spec.options(c, ctx), ctx };
+  const d: Decision = { id: nid(w), day: w.day, kind, title: tidy(spec.title(c, ctx)), text: tidy(spec.text(c, ctx)), options: spec.options(c, ctx), ctx };
   w.pending.push(d);
   directorShown(w, kind);
 }
@@ -159,7 +160,8 @@ export function resolveDecision(c: Ctx, id: number, key: string): string | void 
   if (!d) return;
   w.pending = w.pending.filter((x) => x.id !== id);
   const spec = SPECS[d.kind];
-  const out = spec?.resolve(c, d.ctx, key);
+  const raw0 = spec?.resolve(c, d.ctx, key);
+  const out = typeof raw0 === 'string' ? tidy(raw0) : raw0;
   const opt = d.options.find((o) => o.key === key);
   if (opt && d.kind !== 'succession') {
     const raw = opt.label.replace(/^"|"$/g, '');
@@ -538,7 +540,7 @@ const SPECS: Record<string, Spec> = {
   house_ended: {
     title: () => 'The end of the house',
     text: (c, x) => `${months(c)}. ${nm(per(c, x.dead))} is dead, and there is no one left of the house to carry its name. The book is closed.`,
-    options: () => [opt('ok', '"Close the book."')],
+    options: () => [opt('ok', '"Turn to the last page."')],
     resolve: () => undefined,
   },
 
@@ -593,7 +595,7 @@ const SPECS: Record<string, Spec> = {
       const v = c.w.venues.find((y) => y.id === Number(x.venue));
       const why = (p: Person | undefined) => { if (!p) return ''; const r = getRel(c.w, me(c).id, p.id); const m = r?.mems.slice().sort((m1, m2) => m2.w - m1.w)[0]; return m ? ` You remember: ${memoryLine(c.w, me(c), m, true)}` : ''; };
       switch (String(x.kind)) {
-        case 'dispute': return `${months(c)}, the first Sunday. ${nm(a)} wants ${v?.name ?? 'a venue'} on ${v?.street ?? 'the avenue'}. ${b ? nm(b) : 'Another man'} runs it now, and has for ${v ? Math.max(1, Math.round((c.w.day - v.since) / 365)) : 'some'} years. Both of them are looking at you, and so is everyone else.${why(a)}`;
+        case 'dispute': return `${months(c)}, the first Sunday. ${nm(a)} wants ${v?.name ?? 'a venue'} on ${v?.street ?? 'the avenue'}. ${b ? nm(b) : 'Another man'} runs it now, and has for ${v ? (Math.round((c.w.day - v.since) / 365) <= 1 ? 'a year' : `${numberWord(Math.round((c.w.day - v.since) / 365))} years`) : 'some years'}. Both of them are looking at you, and so is everyone else.${why(a)}`;
         case 'sanction': return `${months(c)}. ${nm(a)} waits until the plates are cleared. ${He(a)} wants your permission to settle things with ${b ? nm(b) : 'a man outside the family'}. ${b && b.traits.includes('made') ? `${b.first} is a made man. If the table did not say yes, it is a crime against all of them.` : ''}${why(b)}`;
         case 'marry_out': return `${months(c)}. ${nm(a)} has met a girl from outside the neighbourhood, and outside the old country. He asks your blessing, because he knows the old men will talk.`;
         case 'widow': return `${months(c)}. ${nm(a)} sits at the end of the table in black. Her husband ${b ? b.first : ''} died in the life, for this family. Nothing has come to her since the funeral. Her children are at home, counting.`;

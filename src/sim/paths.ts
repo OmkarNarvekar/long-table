@@ -237,7 +237,16 @@ const BUILD: Record<PathKey, Builder> = {
   godson: (c, s) => {
     const { w, rng } = c;
     const out = outfitFor(w, s.heritage);
-    const patron = out ? members(w, out).filter((m) => (m.rank === 'soldier' || m.rank === 'capo') && age(w, m) >= 42 && age(w, m) <= 64).sort((a, b) => b.standing - a.standing)[0] : undefined;
+    // the man who stood godfather: a soldier or a capo in his prime if the outfit has one, and if it does not, the nearest thing it has
+    const pool = out ? members(w, out) : [];
+    const godfathers: ((m: Person) => boolean)[] = [
+      (m) => (m.rank === 'soldier' || m.rank === 'capo') && age(w, m) >= 42 && age(w, m) <= 64,
+      (m) => ['soldier', 'capo', 'underboss', 'consigliere'].includes(m.rank) && age(w, m) >= 34 && age(w, m) <= 74,
+      (m) => m.rank !== 'associate' && m.rank !== 'none' && age(w, m) >= 30,
+      (m) => age(w, m) >= 30,
+    ];
+    let patron: Person | undefined;
+    for (const ok of godfathers) { patron = pool.filter(ok).sort((a, b) => b.standing - a.standing)[0]; if (patron) break; }
     const hood = patron?.hood ?? homeHood(w, s.heritage, out);
     const h = newHouse(c, s.houseName?.trim() || surname(c, s.heritage), s.heritage, hood, yearOf(w.day) - 25);
     const hero = makePerson(c, { sex: 'm', age: 19, heritage: s.heritage, houseId: h.id, last: h.name, hood, tier: 'full', outfitId: out?.id ?? null, rank: out ? 'associate' : 'none', role: 'runner', first: maleFirst(c, s.heritage, s.firstName) });

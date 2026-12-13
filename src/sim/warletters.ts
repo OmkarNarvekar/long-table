@@ -12,7 +12,7 @@ import { enlist } from './family';
 import { recordLoss, sitDown, startOp } from './ops';
 import { addHeat as personHeat } from './law';
 import { suspect } from './informants';
-import { answerRaid, buyChance, buyCost, crackdownById, feedRival, hitTheLead, leanOnWitness, politicalHold, pullStrings, setStance, tryBuy, weaknessOf, OUTCOME_LABEL } from './crackdown';
+import { answerRaid, theName, buyChance, buyCost, crackdownById, feedRival, hitTheLead, leanOnWitness, politicalHold, pullStrings, setStance, tryBuy, weaknessOf, OUTCOME_LABEL } from './crackdown';
 import { isHiding, POSTURE_HINT, POSTURE_LABEL, setPosture } from './war';
 import { offerWarJob } from './jobs';
 import { PARISHES } from './data/seats';
@@ -77,7 +77,7 @@ const crackdown: Record<string, EventSpec> = {
   },
   cd_witness: {
     title: (c, x) => { const wit = per(c, x.witness); return wit ? `${nm(wit)}` : 'A witness'; },
-    text: (c, x) => { const cd = cdOf(c, x); const wit = per(c, x.witness); if (!cd || !wit) return ''; return `${evMonth(c)}. The grand jury in the ${cd.name} case has a witness: ${nm(wit)}, who ${wit.outfitId === cd.target ? 'used to sit at your table' : 'saw something and has decided to remember it'}. ${He(wit)} lives on ${streetOf(c.w, wit.hood)} and takes the same bus every morning.`; },
+    text: (c, x) => { const cd = cdOf(c, x); const wit = per(c, x.witness); if (!cd || !wit) return ''; return `${evMonth(c)}. The grand jury in ${theName(cd.name)} case has a witness: ${nm(wit)}, who ${wit.outfitId === cd.target ? 'used to sit at your table' : 'saw something and has decided to remember it'}. ${He(wit)} lives on ${streetOf(c.w, wit.hood)} and takes the same bus every morning.`; },
     options: (c) => { const o = outfitOf(c); return [off('pay', '"An envelope and a ticket to Florida." ($1,500)', 'Most people like Florida. Some people take the envelope to the task force.', o && o.cash >= 1500 ? undefined : 'The family does not have it'), opt('scare', '"Two men outside the building, every night."', 'Nobody says a word. Some witnesses forget. Some go to the newspapers.'), opt('kill', '"The witness does not testify."', 'A dead witness is front-page news, and a federal matter.'), opt('leave', '"Leave it. Let the lawyers earn their money."')]; },
     auto: () => 'scare',
     resolve: (c, x, k) => { const cd = cdOf(c, x); const o = outfitOf(c); if (!cd || cd.ended || !o || k === 'leave') return k === 'leave' ? 'You let the lawyers worry about it.' : ''; return leanOnWitness(c, cd, o, me(c), Number(x.witness), k as 'pay' | 'scare' | 'kill'); },

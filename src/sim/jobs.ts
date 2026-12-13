@@ -6,7 +6,7 @@ import { ANY_BEATS, BEATS, GOODS, JOB, JOBS, PAPERS, ROLE_LABEL, WRONG_GOODS, ty
 import type { Job, Outfit, Person, SkillKey, Venue, World } from './types';
 import { age, chron, closeKin, ensureIndex, feel, has, isAlive, isInside, loyalty, nid, P, remember, siblings, skill, type Ctx } from './world';
 import { members } from './outfits';
-import { nm, first, he, him, his, He, numberWord } from './text';
+import { nm, first, he, him, his, He, numberWord, Cap } from './text';
 
 const me = (w: World) => w.people[w.player.charId];
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -51,6 +51,9 @@ const ROLE_SKILLS: Record<Role, Partial<Record<SkillKey, number>>> = {
   mechanic: { cunning: 1 }, books: { acumen: 1 }, inside: { presence: 0.5, cunning: 0.5 }, fixer: { presence: 0.5, acumen: 0.5 }, eyes: { discretion: 0.7, cunning: 0.3 },
 };
 const ALL_ROLES = Object.keys(ROLE_TRAITS) as Role[];
+
+/** 'A, B and C'. */
+const listNames = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 
 export function roleScore(p: Person, r: Role): number {
   let s = 0;
@@ -739,7 +742,7 @@ export function finishJob(c: Ctx, job: Job, fromBeat = false): string {
       if (!caught.length) caught.push(rng.pick(all));
       for (const x of caught) pinch(c, x, def, job);
       for (const x of caught) if (x.id !== leader.id && !caught.includes(leader)) remember(w, x.id, leader.id, { kind: 'slight', act: 'left_holding', w: 10 });
-      lines.push(caught.length === 1 && caught[0].id === leader.id ? `The police were waiting. ${mine ? 'You' : first(leader)} went to Halloran in the back of a van.` : `The police were waiting. ${caught.map((x) => x.id === w.player.charId ? 'you' : first(x)).join(' and ')} went to Halloran in the back of a van.`);
+      lines.push(caught.length === 1 && caught[0].id === leader.id ? `The police were waiting. ${mine ? 'You' : first(leader)} went to Halloran in the back of a van.` : `The police were waiting. ${Cap(listNames(caught.map((x) => x.id === w.player.charId ? 'you' : caught.filter((y) => y.first === x.first).length > 1 ? `${x.first} ${x.last}` : first(x))))} went to Halloran in the back of a van.`);
     }
     if (def.danger > 0.1 && rng.chance(def.danger * 0.6)) { const x = rng.pick(all); x.health -= rng.int(10, 40); lines.push(`${x.id === w.player.charId ? 'You' : first(x)} came home hurt.`); if (x.health <= 0) hooks.die?.(c, x, 'killed on a job'); }
   }

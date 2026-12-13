@@ -13,7 +13,7 @@ import { members } from './outfits';
 import { foundOutfit, liveOutfits, outfitStrength } from './family';
 import { venuesOf } from './street';
 import { raise } from './events';
-import { He, him, his, nm, numberWord } from './text';
+import { Cap, He, him, his, nm, numberWord } from './text';
 import { die } from './life';
 import { addEvidence, addHeat, addOutfitHeat, ensureLaw, openCase, witnessProtection } from './law';
 import { activeInformant } from './informants';
@@ -348,7 +348,7 @@ function revolution(c: Ctx) {
   if (pl && pl.island) { mine = pl.island; pl.island = undefined; }
   chron(w, {
     kind: 'era', head: `The casinos of ${ISLAND}`,
-    text: `On New Year's Day the rebels came down from the mountains, and by evening the casinos of ${ISLAND} were closed, their counting rooms padlocked by bearded boys with rifles. ${lost.length ? `${list(lost.slice(0, 4))} lost ${total >= 1000 ? `$${Math.round(total / 1000)},000 between them` : 'everything they had put in'}, and had nobody to complain to.` : 'Nobody in New Harrow had much money there, which the men who had stayed out were happy to point out.'}`,
+    text: `On New Year's Day the rebels came down from the mountains, and by evening the casinos of ${ISLAND} were closed, their counting rooms padlocked by bearded boys with rifles. ${lost.length ? `${Cap(list(lost.slice(0, 4)))} lost ${total >= 1000 ? `$${Math.round(total / 1000)},000 between them` : 'everything they had put in'}, and had nobody to complain to.` : 'Nobody in New Harrow had much money there, which the men who had stayed out were happy to point out.'}`,
     people: [], houses: [], weight: 4, public: true,
   });
   if (mine && pl && !w.player.auto) raise(c, 'notice', { title: `${ISLAND}`, text: `Your piece of the casino on ${ISLAND} is gone, and the $${mine.toLocaleString()} with it. The man who sold it to you has stopped coming to the club.` });

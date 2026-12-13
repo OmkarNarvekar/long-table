@@ -368,6 +368,7 @@ export function summary(w: World, speed: number, paused: boolean): Summary {
     lastEntries: visibleChronicle(w, { limit: 6 }),
     version,
     gameOver: !p || !isAlive(p),
+    ending: w.ended ? { kind: w.ended.kind, shown: !!w.ended.shown, year: yearOf(w.ended.day) } : undefined,
     fog: w.player.fog, cheatsUsed: w.player.cheatsUsed, ironman: !!w.player.ironman,
     era: (() => { const e = ERA[eraKey(w)]; return { key: e.key, name: e.name, line: e.line }; })(),
     away: p && isAlive(p) && p.away && p.away.until > w.day ? { since: fmtMonth(p.away.since), until: fmtMonth(p.away.until), where: p.away.where } : undefined,

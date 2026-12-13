@@ -7,7 +7,7 @@ import { cover } from '../seats';
 import { addHeat as hoodHeat, moveSentiment } from '../street';
 import { VENUE_KINDS } from '../data/rackets';
 import { dateOf } from '../calendar';
-import { He, he, him, His, his, nm } from '../text';
+import { Cap, He, he, him, His, his, nm } from '../text';
 import type { Person, Venue } from '../types';
 import { isJailed, P, remember, type Ctx } from '../world';
 import {
@@ -341,8 +341,8 @@ export const STREET: Story[] = stories([
     cast: (c) => ({ v: variant(c, 2), cost: price(c.w, 400), name: c.rng.pick(['the Reverend Amos Fell', 'Miss Ida Kessler of the Citizens\' League', 'Father Daniel Shea', 'Dr. Marian Coyle of the Settlement House']) }),
     title: (c, x) => `${String(x.name).replace(/^the /, 'The ')}`,
     text: (c, x) => vary(x, [
-      `${String(x.name)} has been standing on a box at the corner of ${mainStreet(c.w, me(c))} every evening this month, talking about the gambling and the shylocks and the men in good coats who own the neighbourhood. At first people laughed. This week a crowd of forty stood and listened, and somebody from the ${(['Herald', 'Courier'] as const)[me(c).id % 2]} took notes.`,
-      `${String(x.name)} has printed a pamphlet with a map of the neighbourhood on it and little black crosses: the card rooms, the bookmakers, the club. Children are handing it out at the subway. One of the crosses is very close to your front door.`,
+      `${Cap(String(x.name))} has been standing on a box at the corner of ${mainStreet(c.w, me(c))} every evening this month, talking about the gambling and the shylocks and the men in good coats who own the neighbourhood. At first people laughed. This week a crowd of forty stood and listened, and somebody from the ${(['Herald', 'Courier'] as const)[me(c).id % 2]} took notes.`,
+      `${Cap(String(x.name))} has printed a pamphlet with a map of the neighbourhood on it and little black crosses: the card rooms, the bookmakers, the club. Children are handing it out at the subway. One of the crosses is very close to your front door.`,
     ]),
     options: (c, x) => [
       off('fund', '"Give to the cause. Generously. Anonymously, but not too anonymously."', `${money(Number(x.cost))}. Hard to denounce a man who paid for your soup kitchen.`, short(me(c), Number(x.cost))),

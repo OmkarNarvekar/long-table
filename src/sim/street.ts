@@ -5,7 +5,7 @@ import { HOODS } from './data/places';
 import { RACKETS, RACKET_KEYS, racketLive, venueName, VENUE_KINDS } from './data/rackets';
 import type { HoodState, Outfit, Person, RacketKind, Venue, VenueKind, World } from './types';
 import { age, chron, ensureIndex, has, isAlive, nid, P, skill, type Ctx } from './world';
-import { nm } from './text';
+import { nm, numberWord, Cap } from './text';
 import { members } from './outfits';
 import { eraMod, eraRacket, stillsAlive } from './era';
 
@@ -365,8 +365,8 @@ export function crackdown(c: Ctx, hood: number) {
   const name = w.hoods[hood].name;
   const owners = [...new Set(raided.map((v) => v.owner!))].map((id) => w.outfits[id]).filter(Boolean);
   chron(w, {
-    kind: 'raid', head: rng.pick([`Raids in ${name}`, `Police padlock ${raided.length} premises`, `A cleanup in ${name}`]),
-    text: `The precinct came through ${name} with ${rng.pick(['axes and a photographer', 'two wagons and a reporter from the Ledger', 'warrants nobody had seen them sign'])}. ${raided.slice(0, 3).map((v) => v.name).join(', ')}${raided.length > 3 ? ` and ${raided.length - 3} more` : ''} ${raided.length === 1 ? 'was' : 'were'} padlocked.${arrested.length ? ` ${arrested.slice(0, 2).map(nm).join(' and ')} ${arrested.length === 1 ? 'was' : 'were'} taken downtown.` : ''}${seized > 500 ? ` They counted $${Math.round(seized / 100) * 100} on a table for the cameras.` : ''}`,
+    kind: 'raid', head: rng.pick([`Raids in ${name}`, `Police padlock ${raided.length === 1 ? 'a place' : `${numberWord(raided.length)} places`}`, `A cleanup in ${name}`]),
+    text: `The precinct came through ${name} with ${rng.pick(['axes and a photographer', 'two wagons and a reporter from the Ledger', 'warrants nobody had seen them sign'])}. ${Cap(raided.slice(0, 3).map((v) => v.name).join(', '))}${raided.length > 3 ? ` and ${raided.length - 3} more` : ''} ${raided.length === 1 ? 'was' : 'were'} padlocked.${arrested.length ? ` ${arrested.slice(0, 2).map(nm).join(' and ')} ${arrested.length === 1 ? 'was' : 'were'} taken downtown.` : ''}${seized > 500 ? ` They counted $${Math.round(seized / 100) * 100} on a table for the cameras.` : ''}`,
     people: arrested.map((p) => p.id), houses: owners.map((o) => w.people[o.boss ?? -1]?.houseId ?? -1).filter((x) => x >= 0), weight: 3, public: true,
   });
   const pl = w.people[w.player.charId];

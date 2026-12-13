@@ -1,7 +1,7 @@
 // What people do to each other. Each act writes memories, deeds, reputation and a line in the record.
 import type { Deed, FavourSize, Person, Secret, World } from './types';
 import {
-  age, chron, closeKin, ensureIndex, has, houseMembers, isAlive, nid, P, recompute, rel, remember, skill, type Ctx,
+  age, chron, closeKin, ensureIndex, has, houseMembers, isAlive, lately, nid, P, recompute, rel, remember, skill, type Ctx,
 } from './world';
 import { learn, repFromDeed, suspect } from './rumour';
 import { feedFeud, activeFeud, endFeud } from './hostility';
@@ -214,7 +214,9 @@ export function slap(c: Ctx, actor: Person, target: Person, place?: string) {
   // the room thinks a little less of the man who took it
   target.standing = Math.max(0, target.standing - 2);
   const notable = (p: Person) => p.standing >= 35 || p.rank === 'boss' || p.rank === 'underboss' || p.rank === 'capo' || p.houseId === w.player.houseId || w.houses[p.houseId]?.head === p.id;
-  if (notable(actor) || notable(target)) chron(w, { kind: 'slap', text: slapText(rng, actor, target, pl, n), people: [target.id, actor.id], houses: [target.houseId, actor.houseId], weight: 2, public: true });
+  const stale = lately(w, 'slap', actor.id, target.id, 150);
+  if (stale) { /* the same two men, again: it happened, and the street shrugged */ }
+  else if (notable(actor) || notable(target)) chron(w, { kind: 'slap', text: slapText(rng, actor, target, pl, n), people: [target.id, actor.id], houses: [target.houseId, actor.houseId], weight: 2, public: true });
   else if (rng.chance(0.2)) chron(w, { kind: 'slap', text: slapText(rng, actor, target, pl, n), people: [target.id, actor.id], houses: [target.houseId, actor.houseId], weight: 1, public: false });
   if (target.id === w.player.charId) raise(c, 'insulted', { by: actor.id, place: pl, n });
 }
@@ -224,7 +226,7 @@ export function insult(c: Ctx, actor: Person, target: Person) {
   spend(w, actor, target, 0.85);
   w.metrics.insults++;
   remember(w, target.id, actor.id, { kind: 'slight', act: 'insulted', w: 10 + (has(target, 'proud') ? 6 : 0) });
-  if ((actor.standing >= 30 || target.standing >= 30 || actor.houseId === w.player.houseId || target.houseId === w.player.houseId) && rng.chance(0.25)) chron(w, {
+  if ((actor.standing >= 30 || target.standing >= 30 || actor.houseId === w.player.houseId || target.houseId === w.player.houseId) && rng.chance(0.25) && !lately(w, 'insult', actor.id, target.id, 150)) chron(w, {
     kind: 'insult', text: rng.pick([
       `${nm(actor)} said something about ${nm(target)}'s ${rng.pick(['mother', 'wife', 'brother', 'business'])} that was repeated before the evening was out.`,
       `${nm(actor)} kept ${nm(target)} waiting an hour outside the club, then sent word he was busy.`,

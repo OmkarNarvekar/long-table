@@ -3,7 +3,7 @@ import { dateOf, MONTHS, YEAR } from './calendar';
 import { HOODS, ROLES, VENUES } from './data/places';
 import type { Rng } from './rng';
 import type { Memory, Person, World } from './types';
-import { age, kinLabel, P } from './world';
+import { age, isAlive, kinLabel, P } from './world';
 
 export const monthYear = (day: number) => { const t = dateOf(day); return `${MONTHS[t.m]} ${t.y}`; };
 export const yearOfDay = (day: number) => dateOf(day).y;
@@ -164,7 +164,7 @@ export function obituary(w: World, rng: Rng, p: Person, cause: string): string {
     : cause === 'age' ? rng.pick(['in his sleep', 'in his chair by the window', 'surrounded by his family'])
     : cause === 'accident' ? rng.pick(['in a fall on the pier', 'when a truck lost its brakes on the hill', 'in a fire on the third floor'])
     : 'suddenly';
-  const kids = p.children.length;
+  const kids = p.children.filter((id) => { const k = w.people[id]; return !!k && isAlive(k); }).length;
   const survivors = kids ? `${He(p)} leaves ${numberWord(kids)} ${kids === 1 ? 'child' : 'children'}.` : '';
   return `${nm(p)} died ${causeLine.replace(/\bhis\b/g, his(p))} in ${where}, aged ${a}. ${what} ${survivors}`.trim();
 }
