@@ -198,7 +198,11 @@ export function newWorld(opts: NewGameOpts): World {
   const c: Ctx = { w, rng: new Rng(w.rng) };
   const { rng } = c;
   const hoodIdx = (name: string) => w.hoods.findIndex((h) => h.name === name);
-  const usedNames = new Set<string>();
+  // The house the city is built with is the player's only on the soldier's-son start in 1920. On every other start it is
+  // one more family in the outfit, and it must not borrow the names the player chose: the new game would open with two
+  // of the player at sixteen and twenty, and a father who is nobody's.
+  const defaultStart = (opts.path ?? 'soldier') === 'soldier' && (opts.heritage ?? 'italian') === 'italian' && !(opts.startYear && opts.startYear > 1920);
+  const usedNames = new Set<string>(opts.houseName?.trim() ? [opts.houseName.trim()] : []);
   const surname = (h: Heritage) => { let n = rng.pick(LAST[h]); for (let i = 0; i < 20 && usedNames.has(n); i++) n = rng.pick(LAST[h]); usedNames.add(n); return n; };
 
   // ---- the outfits and their houses
@@ -238,7 +242,7 @@ export function newWorld(opts: NewGameOpts): World {
 
   // ---- the player's house: small, Italian, on the Kingsferry piers, attached as associates to the first outfit
   const firstOutfit = Object.values(w.outfits)[0];
-  const ph = newHouse(c, opts.houseName || surname('italian'), 'italian', hoodIdx('Gannet Point'), false, 1904);
+  const ph = newHouse(c, defaultStart && opts.houseName?.trim() ? opts.houseName.trim() : surname('italian'), 'italian', hoodIdx('Gannet Point'), false, 1904);
   ph.motto = 'We remember.';
   const father = makePerson(c, { sex: 'm', age: 48, heritage: 'italian', houseId: ph.id, last: ph.name, hood: ph.seat, tier: 'full', outfitId: firstOutfit.id, rank: 'soldier', role: 'enforcer' });
   father.traits = father.traits.filter((t) => t !== 'made'); father.traits.push('made');
@@ -246,7 +250,7 @@ export function newWorld(opts: NewGameOpts): World {
   const mother = makePerson(c, { sex: 'f', age: 44, heritage: 'italian', houseId: ph.id, hood: ph.seat, tier: 'full', role: 'homemaker' });
   marry(c, father, mother);
   ph.head = father.id;
-  const hero = makePerson(c, { sex: 'm', age: 20, heritage: 'italian', houseId: ph.id, last: ph.name, hood: ph.seat, tier: 'full', outfitId: firstOutfit.id, rank: 'associate', role: 'runner', father: father.id, mother: mother.id, first: opts.firstName || undefined });
+  const hero = makePerson(c, { sex: 'm', age: 20, heritage: 'italian', houseId: ph.id, last: ph.name, hood: ph.seat, tier: 'full', outfitId: firstOutfit.id, rank: 'associate', role: 'runner', father: father.id, mother: mother.id, first: defaultStart ? opts.firstName || undefined : undefined });
   hero.standing = 8;
   hero.ambition = { kind: 'rise', since: 0 };
   const sib1 = makePerson(c, { sex: 'm', age: 16, heritage: 'italian', houseId: ph.id, last: ph.name, hood: ph.seat, tier: 'full', role: 'runner', father: father.id, mother: mother.id });
@@ -300,7 +304,7 @@ export function newWorld(opts: NewGameOpts): World {
   if (wharf) { claimVenue(c, wharf, firstOutfit, true); wharf.manager = father.id; }
   refreshTurf(w, firstOutfit);
   for (const o of Object.values(w.outfits)) assignCrews(c, o);
-  openingPages(c, ph.id, hero.id);
+  openingPages(c, ph.id, hero.id, defaultStart);
   // the seats of power, the law and the prisons
   ensureLaw(w);
   ensurePrisons(w);
@@ -382,7 +386,7 @@ function seedOldGrievances(c: Ctx, playerHouse: number, uncleId: number) {
 }
 
 /** The first clippings in the book, so the paper is not blank the morning the game begins. */
-function openingPages(c: Ctx, playerHouse: number, heroId: number) {
+function openingPages(c: Ctx, playerHouse: number, heroId: number, theirs = true) {
   const { w, rng } = c;
   const hero = w.people[heroId];
   const ph = w.houses[playerHouse];
@@ -406,13 +410,13 @@ function openingPages(c: Ctx, playerHouse: number, heroId: number) {
   }
   const old = Object.values(w.people).find((p) => p.died !== undefined && p.houseId === playerHouse && p.cause === 'murder');
   const killer = old ? P(w, old.killer) : undefined;
-  if (old && killer) {
+  if (theirs && old && killer) {
     chron(w, {
       kind: 'telling', text: `In the ${ph.name} house they still set out a glass for ${old.first} at Christmas. ${killer.first} ${killer.last} killed him in ${yearOf(old.died!)}, and is still alive, and still walks to Mass on Sundays.`,
       people: [old.id, killer.id], houses: [playerHouse, killer.houseId], weight: 2, public: false, day: w.day - 3,
     });
   }
-  if (father) {
+  if (theirs && father) {
     chron(w, {
       kind: 'family', text: `${father.first} ${father.last} put his son ${hero.first} to work running numbers in ${w.hoods[ph.seat].name}. "Count twice," he told him. "Talk once."`,
       people: [father.id, hero.id], houses: [playerHouse], weight: 1, public: false, day: w.day,
