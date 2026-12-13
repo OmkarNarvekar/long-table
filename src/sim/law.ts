@@ -1,6 +1,7 @@
 // The law: an opponent with its own people and plans. Heat feeds cases; cases gather evidence through watchers,
 // wiretaps and informants; grand juries squeeze; indictments come; trials are short chapters with a verdict.
 import { dateOf, YEAR, yearOf } from './calendar';
+import { fade as precautionFade } from './precautions';
 import { eraMod } from './era';
 import type { Agency, Deed, Defendant, Evidence, EvidenceKind, Investigation, LawState, Outfit, Person, PrisonKey, Seat, World } from './types';
 import { age, chron, ensureIndex, has, isAlive, isInside, nid, P, remember, skill, type Ctx } from './world';
@@ -25,7 +26,7 @@ export function ensureLaw(w: World): LawState {
 export const openCases = (w: World) => (w.cases ?? []).filter((x) => x.phase !== 'closed');
 export const casesAgainst = (w: World, oid: number) => openCases(w).filter((x) => x.outfit === oid);
 
-export function addHeat(p: Person, n: number) { p.heat = Math.max(0, Math.min(100, (p.heat ?? 0) + n)); }
+export function addHeat(p: Person, n: number) { p.heat = Math.max(0, Math.min(100, (p.heat ?? 0) + (n > 0 && p.heatGain !== undefined ? n * p.heatGain : n))); }
 export function addOutfitHeat(o: Outfit | undefined, n: number) { if (o) o.heat = Math.max(0, Math.min(100, (o.heat ?? 0) + n)); }
 
 /** The public's temper. A paper you own softens it; one that has made you its business sharpens it. */
@@ -130,7 +131,8 @@ export function lawMonthly(c: Ctx) {
   const { w, rng } = c;
   const law = ensureLaw(w);
   const idx = ensureIndex(w);
-  for (const id of idx.full) { const p = w.people[id]; if (p.heat) { p.heat *= 0.94; if (p.heat < 1) p.heat = undefined; } }
+  const own = precautionFade(w);
+  for (const id of idx.full) { const p = w.people[id]; if (p.heat) { p.heat *= id === w.player.charId ? 0.94 - own : 0.94; if (p.heat < 1) p.heat = undefined; } }
   law.outrage *= 0.95;
   const year = yearOf(w.day);
   const open = openCases(w);

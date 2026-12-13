@@ -21,7 +21,8 @@
     "map:sheet": "tsx src/headless/mapsheet.tsx",
     "test": "vitest run",
     "check:debts": "tsx src/headless/debts.ts 4242",
-    "check:cautions": "tsx src/headless/cautions.ts 4242"
+    "check:cautions": "tsx src/headless/cautions.ts 4242",
+    "check:precautions": "tsx src/headless/precautions.ts 4242"
   },
   "repository": {
     "type": "git",

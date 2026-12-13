@@ -1,6 +1,7 @@
 // The street: venues, the rackets run from them, the money that comes off them, the heat they draw,
 // and who controls each neighbourhood. Layer 2.
 import { yearOf, YEAR } from './calendar';
+import { beatCover, beatFade } from './precautions';
 import { HOODS } from './data/places';
 import { RACKETS, RACKET_KEYS, racketLive, venueName, VENUE_KINDS } from './data/rackets';
 import type { HoodState, Outfit, Person, RacketKind, Venue, VenueKind, World } from './types';
@@ -322,12 +323,12 @@ function heatMonthly(c: Ctx) {
   for (const v of w.venues) fromVenues[v.hood] += v.heat;
   for (let h = 0; h < w.hoods.length; h++) {
     const st = w.hoodState[h];
-    st.heat = Math.max(0, st.heat * 0.9 + fromVenues[h] / 60);
+    st.heat = Math.max(0, st.heat * (0.9 - beatFade(w, h)) + fromVenues[h] / 60);
     for (const k in st.sent) { const s = st.sent[k]; s.respect *= 0.985; s.fear *= 0.98; if (!w.outfits[Number(k)] || w.outfits[Number(k)].dissolved) delete st.sent[k]; }
     const capt = captainOf(w, h);
     const crusade = capt?.crusade !== undefined;
     const lord = topOutfit(w, h);
-    const covered = lord !== undefined ? Math.max(0, policeCover(w, lord, h)) : 0;
+    const covered = Math.min(1, (lord !== undefined ? Math.max(0, policeCover(w, lord, h)) : 0) + beatCover(w, h));
     const reform = (w.law?.reformUntil ?? 0) > w.day ? 1.4 : 1;
     if (st.heat > (crusade ? 40 : 55) && rng.chance((st.heat - (crusade ? 40 : 55)) / 160 * (1 - covered * 0.55) * reform)) crackdown(c, h);
   }

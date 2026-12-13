@@ -534,6 +534,15 @@ pattern .g-cross { fill: none; stroke: var(--ink-3); stroke-width: .45; }
 .jobcard .facts dt { font-size: 13.5px; }
 .jobcard .foot { justify-content: flex-end; }
 .idea .foot { justify-content: space-between; }
+.precs { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; margin-bottom: 8px; }
+.prec { border: 1px solid var(--rule-2); background: var(--card); padding: 11px 14px 12px; display: flex; flex-direction: column; gap: 5px; border-top: 3px solid var(--rule-2); }
+.prec.on { border-top-color: var(--law); }
+.prec .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.prec .l { font-family: var(--cond); font-weight: 600; font-size: 20px; line-height: 1.05; }
+.prec .price { font-family: var(--cond); font-size: 15px; color: var(--ink-2); white-space: nowrap; }
+.prec .h { font-size: 15px; line-height: 1.42; }
+.prec .fx { font-family: var(--cond); color: var(--ink); letter-spacing: .02em; }
+.prec .foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 4px; }
 .run-row { padding: 7px 0; border-bottom: 1px dotted var(--rule); font-size: 15.5px; }
 .run-row b { font-family: var(--cond); font-weight: 600; font-size: 17px; }
 .done-row { display: grid; grid-template-columns: 86px minmax(0, 1fr) auto; gap: 10px; padding: 5px 0; border-bottom: 1px dotted var(--rule); font-size: 15px; cursor: help; }

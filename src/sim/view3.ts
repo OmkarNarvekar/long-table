@@ -5,6 +5,7 @@ import type { BizView, PersonRef } from './viewtypes';
 import { age, has, isAlive, isAway, isInside, P, skill } from './world';
 import { ref, sources } from './view';
 import { CAT_LABEL, JOB, ROLE_DESC, ROLE_LABEL, type Role } from './data/jobs';
+import { PRECAUTIONS, priceOf, whyNot } from './precautions';
 import { approachOk, archetype, ARCHETYPE_WORD, boardOf, cautionCost, cautionsFor, cautionWhy, crewCandidates, jobNoun, leaderFit, oddsOf, ownIdeas, paceWord, runningJobs, specialities } from './jobs';
 import { deniableLine, deniablesOf } from './deniables';
 import { HOLD_LABEL, holdOf, holderOf, ownerOf, payFor, seatOpen, seatsOf, policeCover, courtCover, fedCover, pressCover, prisonCover } from './seats';
@@ -226,7 +227,9 @@ export interface LawView {
   outrage: number; outrageWord: string; reform?: string; fed?: string; heat: number; heatWord: string; outfitHeat?: number;
   cases: CaseRow[]; rats: { ref: PersonRef; outfit: string; status: string }[]; scandals: { date: string; text: string }[];
   cover: { label: string; word: string }[]; trouble: string[];
+  precautions: PrecautionView[];
 }
+export interface PrecautionView { key: string; label: string; blurb: string; effect: string; price: number; on: boolean; enabled: boolean; reason?: string }
 const AGENCY: Record<string, string> = { police: 'Police detective bureau', da: "District Attorney's office", tax: 'Revenue agents', narcotics: 'Federal narcotics bureau', federal: 'Federal bureau' };
 const PHASE: Record<string, string> = { surveillance: 'Watching', sources: 'Working sources', grand_jury: 'Before a grand jury', indicted: 'Indictments handed down', closed: 'Closed' };
 const heatWord = (h: number) => h >= 70 ? 'every cop in the city knows your face' : h >= 45 ? 'hot' : h >= 20 ? 'warm' : 'cool';
@@ -263,6 +266,7 @@ export function lawView(w: World): LawView {
     cases: cases.sort((a, b) => Number(b.you) - Number(a.you)), rats, scandals: law.scandals.slice(-6).reverse().map((s) => ({ date: fmtMonth(s.day), text: s.text })),
     cover: [{ label: 'Police', word: coverWord(policeCover(w, oid, pl?.hood)) }, { label: 'Courts', word: coverWord(courtCover(w, oid)) }, { label: 'Federal', word: coverWord(fedCover(w, oid)) }],
     trouble,
+    precautions: PRECAUTIONS.map((p) => { const reason = whyNot(w, p); return { key: p.key, label: p.label, blurb: p.blurb, effect: p.effect, price: priceOf(w, p), on: (w.player.precautions ?? []).includes(p.key), enabled: !reason, reason }; }),
   };
 }
 

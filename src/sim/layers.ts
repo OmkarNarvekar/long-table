@@ -8,6 +8,7 @@ import { commissionYearly, maybeFormCommission } from './commission';
 import { playerTable } from './table';
 import { callElections, resolveElections, seatsMonthly, seatsQuarterly, seatsYearly, discoverSecrets } from './seats';
 import { lawMonthly } from './law';
+import { precautionsMonthly } from './precautions';
 import { informantsMonthly, ratHuntQuarterly } from './informants';
 import { pardonsYearly, prisonMonthly } from './prison';
 import { aiScoresMonthly, offerJobsMonthly } from './jobs';
@@ -46,6 +47,7 @@ export function layerThreeMonthly(c: Ctx, month: number) {
   erasMonthly(c);
   seatsMonthly(c);
   lawMonthly(c);
+  precautionsMonthly(c);
   crackdownsMonthly(c);
   informantsMonthly(c);
   prisonMonthly(c);

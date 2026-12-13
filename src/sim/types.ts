@@ -110,6 +110,7 @@ export interface Person {
   faction?: number;         // the faction inside their outfit they have joined (layer 2)
   // layer 3
   heat?: number;            // how much attention they draw, 0 to 100
+  heatGain?: number;        // share of new heat that sticks to this man; below 1 while precautions are paid for (kept up by precautions.ts)
   inside?: Inmate;          // serving time, or held for trial
   career?: Career;          // a sponsored path into a seat of power
   legit?: boolean;          // kept out of the life: never asked in, never handed a crime role
@@ -543,7 +544,7 @@ export interface World {
   deeds: Deed[];
   schemes: Scheme[];
   chronicle: ChronicleEntry[];
-  player: { houseId: number; charId: number; fog: boolean; started: number; tellingKept: boolean; cheatsUsed: boolean; hideCheats: boolean; auto?: boolean; regencyUntil?: number; path?: string; bookmark?: number; fromOutfit?: number; ironman?: boolean; ap?: number; freeUsed?: Record<number, 1>; delegate?: Delegation; insideSaved?: Delegation; set?: Record<number, number>; cool?: Record<string, number>; marks?: Record<string, number>; line?: { id: number; from: number; to?: number }[]; stand?: { id: number; last: number; from: number; got: number; carry: number };
+  player: { precautions?: string[]; houseId: number; charId: number; fog: boolean; started: number; tellingKept: boolean; cheatsUsed: boolean; hideCheats: boolean; auto?: boolean; regencyUntil?: number; path?: string; bookmark?: number; fromOutfit?: number; ironman?: boolean; ap?: number; freeUsed?: Record<number, 1>; delegate?: Delegation; insideSaved?: Delegation; set?: Record<number, number>; cool?: Record<string, number>; marks?: Record<string, number>; line?: { id: number; from: number; to?: number }[]; stand?: { id: number; last: number; from: number; got: number; carry: number };
     /** The men who run with the player: peers who agreed to, besides the associates he sponsors. */
     guys?: number[];
     /** The last day a skill was taught to someone, by `person:skill`, so a lesson takes time to sink in. */

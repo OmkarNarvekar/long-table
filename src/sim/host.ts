@@ -1,5 +1,6 @@
 // The host owns the world and its clock. It runs inside a Web Worker, or on the main thread as a fallback.
 import type { Delegation, World } from './types';
+import { setPrecaution } from './precautions';
 import { ctxOf, type Ctx } from './world';
 import { newWorld, type NewGameOpts } from './gen';
 import { advanceDay } from './tick';
@@ -61,6 +62,7 @@ export type Command =
   | { c: 'epilogue_seen' }
   | { c: 'decide'; id: number; key: string }
   | { c: 'act'; key: string; target: number; opt?: string }
+  | { c: 'precaution'; key: string; on: boolean }
   | { c: 'job_plan'; job: number; approach: string; crew: number[]; cut: Job['cut']; cautions?: string[] }
   | { c: 'job_own'; key: string; hood: number }
   | { c: 'job_drop'; job: number }
@@ -195,6 +197,7 @@ export class SimHost {
       // a letter answered: the clock goes back to the slowest speed, so the next month does not arrive before it is read
       case 'decide': { const open = this.w.pending.some((d) => d.id === cmd.id); const r = resolveDecision(this.c, cmd.id, cmd.key) ?? ''; if (open) this.speed = 1; return r; }
       case 'act': return performAction(this.c, cmd.key, cmd.target, cmd.opt);
+      case 'precaution': return setPrecaution(this.c, cmd.key, cmd.on);
       case 'job_plan': return cmdPlanJob(this.c, cmd.job, cmd.approach, cmd.crew, cmd.cut, cmd.cautions);
       case 'job_own': return cmdOwnJob(this.c, cmd.key, cmd.hood);
       case 'job_drop': return cmdDropJob(this.c, cmd.job);

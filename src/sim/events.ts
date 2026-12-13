@@ -186,6 +186,7 @@ import type { PetitionKind } from './family';
 import * as schemes from './schemes';
 import * as hostility from './hostility';
 import * as favours from './favours';
+import * as precautions from './precautions';
 import * as seats from './seats';
 import * as law from './law';
 import * as informants from './informants';
@@ -821,7 +822,7 @@ Your lawyer has seen the papers. ${s >= 40 ? 'He says they have a great deal.' :
       const purse = p.wealth + (o && (p.rank === 'boss' || p.rank === 'underboss') ? o.cash + o.clean : 0);
       return [
         opt('court', '"The court can give me one."', 'Free. He will have read the file in the hallway.'),
-        opt('local', '"Get the lawyer from the neighbourhood."', '$800. He knows the judges by their first names.', purse < 800 ? '$800' : undefined),
+        precautions.lawyerKept(c.w) ? opt('local', '"Call my man."', 'Your lawyer, on retainer. Already paid for. He knows the judges by their first names.') : opt('local', '"Get the lawyer from the neighbourhood."', '$800. He knows the judges by their first names.', purse < 800 ? '$800' : undefined),
         opt('best', `"Get ${law.bestLawyer(c.w)}."`, '$4,000. The best there is.', purse < 4000 ? '$4,000' : undefined),
         ...(skill(p, 'cunning') >= 11 || seats.cover(c.w, p.outfitId, ['clerk']) > 0.4 ? [opt('juror', '"The best lawyer, and somebody talks to a juror."', '$6,000. If it comes out, it is a second charge.', purse < 6000 ? '$6,000' : undefined)] : []),
       ];
@@ -832,7 +833,7 @@ Your lawyer has seen the papers. ${s >= 40 ? 'He says they have a great deal.' :
       const p = me(c);
       const d = inv ? law.defendantOf(inv, p.id) : undefined;
       if (!inv || !d) return;
-      const cost = { court: 0, local: 800, best: 4000, juror: 6000 }[k] ?? 0;
+      const cost = { court: 0, local: precautions.lawyerPrice(c.w, 800), best: 4000, juror: 6000 }[k] ?? 0;
       payFromPurse(c, p, cost);
       d.lawyer = k === 'court' ? 0 : k === 'local' ? 1 : 2;
       if (k === 'juror') { if (c.rng.chance(0.2)) { d.tamper = -0.12; addHeatTo(p, 20); return 'Somebody talked to the juror. The juror talked to the judge.'; } d.tamper = (d.tamper ?? 0) + 0.12; }

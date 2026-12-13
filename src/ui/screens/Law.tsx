@@ -1,10 +1,17 @@
-import type { LawView } from '../../sim/view3';
-import { Loading, PersonLink } from '../components';
+import type { LawView, PrecautionView } from '../../sim/view3';
+import { Loading, money, PersonLink, useNav } from '../components';
 import { useQuery } from '../hooks';
+import { sim } from '../client';
 
 export function LawScreen() {
+  const nav = useNav();
   const v = useQuery<LawView>({ q: 'law' });
   if (!v) return <Loading what="Reading the case files" />;
+  const toggle = async (p: PrecautionView) => {
+    const r = await sim.command<string>({ c: 'precaution', key: p.key, on: !p.on });
+    if (r) nav.toast(r);
+    nav.refresh();
+  };
   return (
     <div className="law-screen">
       <h1>The Law</h1>
@@ -17,6 +24,22 @@ export function LawScreen() {
       </div>
       {(v.reform || v.fed) && <div className="notice law-notice">{[v.reform, v.fed].filter(Boolean).join(' ')}</div>}
       {v.trouble.length > 0 && v.trouble.map((t, i) => <div key={i} className="notice">{t}</div>)}
+
+      <div className="tab-label"><span>KEEPING YOUR HEAD DOWN</span><span>paid by the month, kept until you let them go</span></div>
+      <div className="precs">
+        {v.precautions.map((p) => (
+          <div key={p.key} className={`prec${p.on ? ' on' : ''}`}>
+            <div className="top"><span className="l">{p.label}</span><span className="price">{money(p.price)} a month</span></div>
+            <div className="h">{p.blurb}</div>
+            <div className="fx small">{p.effect}</div>
+            <div className="foot">
+              {p.on && <span className="tag law">in place</span>}
+              {!p.enabled && !p.on && <span className="muted small">{p.reason}</span>}
+              {(p.enabled || p.on) && <button className={`btn${p.on ? '' : ' primary'}`} onClick={() => toggle(p)}>{p.on ? 'Let it go' : 'Take it on'}</button>}
+            </div>
+          </div>
+        ))}
+      </div>
 
       <div className="tab-label"><span>OPEN FILES</span><span>{v.cases.length ? 'what your sources can see' : ''}</span></div>
       {v.cases.length === 0 && <div className="fogged">No investigation your people know about. That is not the same as none.</div>}
