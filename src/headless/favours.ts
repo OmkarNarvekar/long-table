@@ -73,11 +73,11 @@ else {
   say(r.ok, 'the favour is done', r.text.slice(0, 70));
   w.player.ap = 6;
   const again = playerActions(w, pl, target).find((a) => a.key === 'favour');
-  say(!again || !again.enabled, 'the same man cannot be done a good turn the next day', again?.reason ?? 'verb gone');
+  say(!again || !again.enabled, 'the same man cannot be done a good turn the next day', again ? (again.reason ?? 'still on offer') : 'not listed at all');
   for (let i = 0; i < 60; i++) { w.player.auto = true; advanceDay(c); w.player.auto = false; }
   w.player.ap = 6;
   const later = playerActions(w, pl, target).find((a) => a.key === 'favour');
-  say(!later || !later.enabled, 'nor two months on: it would look like charity, or a hook', later?.reason ?? 'verb gone');
+  say(!later || !later.enabled, 'nor two months on: it would look like charity, or a hook', later ? (later.reason ?? 'still on offer') : 'not listed at all');
 }
 
 // a house that already owes three favours is owed, not added to
@@ -86,7 +86,7 @@ else {
   if (t) {
     for (let i = 0; i < 3; i++) w.favours.push({ id: 900000 + i, creditor: pl.id, creditorHouse: pl.houseId, debtor: t.id, debtorHouse: t.houseId, size: 'small', what: 'a favour', day: w.day, status: 'open' } as never);
     const v = playerActions(w, pl, t).find((a) => a.key === 'favour');
-    say(!v || !v.enabled, 'a house that owes you three times over is owed, not added to', v?.reason ?? 'verb gone');
+    say(!v || !v.enabled, 'a house that owes you three times over is owed, not added to', v ? (v.reason ?? 'still on offer') : 'not listed at all');
   }
 }
 

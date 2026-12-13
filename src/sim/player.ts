@@ -5,6 +5,7 @@ import type { ActionView } from './viewtypes';
 import { chron, feel, hoursFor, isAlive, noHours, P, spendHours, type Ctx } from './world';
 import { executeScheme } from './schemes';
 import { approachActions, familyActions, runApproach, runFamily } from './approaches';
+import './approaches2';   // more verbs, added to the list in approaches.ts
 import { his, he, nm } from './text';
 import { performPersonBusiness, personBusiness } from './table';
 

@@ -516,7 +516,7 @@ function digRun(c: Ctx, x: AX, tries: number): string {
 // ---------------------------------------------------------------- who, for the approaches
 
 /** Someone who has it in for the target: the rival you could stand up to. */
-function enemyOf(x: AX): Person | undefined {
+export function enemyOf(x: AX): Person | undefined {
   const idx = x.w.idx;
   if (!idx) return undefined;
   let best: Person | undefined, bh = 25;

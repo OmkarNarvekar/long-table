@@ -449,7 +449,7 @@ const SPECS: Record<string, Spec> = {
 
   favour_called: {
     title: (c, x) => `${per(c, x.creditor)!.first} ${per(c, x.creditor)!.last} calls in a debt`,
-    text: (c, x) => { const f = c.w.favours.find((ff) => ff.id === Number(x.favour))!; const cr = per(c, x.creditor)!; const orig = per(c, f.creditor); return `${months(c)}. In ${yearOfDay(f.day)}, ${orig ? nm(orig) : 'his family'} ${f.what.replace(/\bhis\b/g, 'your family\'s')}. ${orig && orig.id !== cr.id ? `${nm(orig)} is dead. The debt is not.` : ''}\n\n${variety.creditorLine(c.w, cr)}`; },
+    text: (c, x) => { const f = c.w.favours.find((ff) => ff.id === Number(x.favour))!; const cr = per(c, x.creditor)!; const orig = per(c, f.creditor); return `${months(c)}. In ${yearOfDay(f.day)}, ${orig ? nm(orig) : 'his family'} ${f.what.replace(/\bhis\b/g, 'your family\'s')}. ${orig && orig.id !== cr.id ? (isAlive(orig) ? `${orig.first} has sent ${cr.first} in ${his(orig)} place.` : `${nm(orig)} is dead. The debt is not.`) : ''}\n\n${variety.creditorLine(c.w, cr)}`; },
     options: (c, x) => { const f = c.w.favours.find((ff) => ff.id === Number(x.favour))!; const cost = f.size === 'small' ? 200 : f.size === 'large' ? 1200 : 3000; return [opt('honour', '"A debt is a debt."', `Costs about $${cost.toLocaleString()} in money or trouble.`), opt('refuse', '"Not this time."', 'A refused debt is a betrayal. It will be written down.'), opt('time', '"Ask for time."', 'He will give it to you. He will not like it.')]; },
     auto: () => 'honour',
     resolve: (c, x, k) => {

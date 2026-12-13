@@ -33,6 +33,12 @@ export function holderOf(w: World, personId: number, houseId: number): Person | 
 
 export function openFavours(w: World): Favour[] { return w.favours.filter((f) => f.status === 'open'); }
 
+/** A man collects his own debts. Only when he is dead does a debt pass to his house, and then any grown member of it may call it in. */
+export function collects(w: World, p: Person, f: Favour): boolean {
+  const cr = P(w, f.creditor);
+  return isAlive(cr) ? cr.id === p.id : p.houseId === f.creditorHouse;
+}
+
 /** Favours that `creditor`'s house is owed by `debtor` or his house. */
 // open favours indexed by house, rebuilt when the ledger grows or the day turns; status is re-checked on read
 let ledgerArr: Favour[] | undefined;

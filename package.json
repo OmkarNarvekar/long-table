@@ -19,7 +19,8 @@
     "check:stories": "tsx src/headless/stories.ts 4242 4",
     "check:epilogue": "tsx src/headless/epilogue.ts 4 1",
     "map:sheet": "tsx src/headless/mapsheet.tsx",
-    "test": "vitest run"
+    "test": "vitest run",
+    "check:debts": "tsx src/headless/debts.ts 4242"
   },
   "repository": {
     "type": "git",

@@ -6,7 +6,7 @@ import { yearOf } from './calendar';
 import { activeScheme, startScheme } from './schemes';
 import { befriend, doFavour, gift, insult, reconcile, slap, threaten } from './acts';
 import { activeFeud, definingMemory } from './hostility';
-import { decideCallIn, favoursOwedTo, holderOf, settleFavour } from './favours';
+import { collects, decideCallIn, favoursOwedTo, holderOf, settleFavour } from './favours';
 import { raise } from './events';
 import { memoryLine } from './text';
 
@@ -113,7 +113,7 @@ export function think(c: Ctx, p: Person) {
   }
 
   // --- calling in what is owed
-  const owed = (p.wealth < 120 || rising) && rng.chance(0.3) ? favoursOwedTo(w, p.houseId) : [];
+  const owed = (p.wealth < 120 || rising) && rng.chance(0.3) ? favoursOwedTo(w, p.houseId).filter((f) => collects(w, p, f)) : [];
   if (owed.length) {
     const f = rng.pick(owed);
     const debtor = holderOf(w, f.debtor, f.debtorHouse);
@@ -171,7 +171,7 @@ function callIn(c: Ctx, p: Person, debtor: Person, fid: number) {
   const { w } = c;
   const f = w.favours.find((x) => x.id === fid);
   if (!f || f.status !== 'open') return;
-  if (debtor.id === w.player.charId) { raise(c, 'favour_called', { favour: f.id, creditor: p.id }); return; }
+  if (debtor.id === w.player.charId) { if (!w.pending.some((d) => d.kind === 'favour_called' && d.ctx.favour === f.id)) raise(c, 'favour_called', { favour: f.id, creditor: p.id }); return; }
   const cost = 10 + (debtor.wealth < 200 ? 15 : 0);
   const yes = decideCallIn(c, f, debtor, p, cost);
   settleFavour(c, f, yes, debtor, p);
