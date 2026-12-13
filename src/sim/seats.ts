@@ -863,6 +863,6 @@ export function digInto(c: Ctx, by: Person, s: Seat): string {
   const sec = rng.pick(hidden);
   sec.knownBy.push(by.id);
   touchHolds();
-  const what = { vice: 'a taste for the card rooms on Gaslight Row', debt: 'debts to the wrong people', affair: 'an apartment on the West Side the family does not know about', second_family: 'a second family in Kingsferry', record: 'an arrest in 1911 that was never on any record', skim: 'money that went missing', body: 'a body', informant: '' }[sec.kind];
+  const what = { vice: 'a taste for the card rooms on Gaslight Row', debt: 'debts to the wrong people', affair: 'an apartment on the West Side the family does not know about', romance: 'an understanding with a family that is not his own', second_family: 'a second family in Kingsferry', record: 'an arrest in 1911 that was never on any record', skim: 'money that went missing', body: 'a body', informant: '' }[sec.kind];
   return `It took a few weeks and a few drinks. ${first(h)} has ${what}. That is worth something.`;
 }

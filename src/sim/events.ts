@@ -363,6 +363,53 @@ const SPECS: Record<string, Spec> = {
     },
   },
 
+  romance_found: {
+    title: (c, x) => `${first(per(c, x.lover))} and you, found out`,
+    text: (c, x) => {
+      const l = per(c, x.lover)!, k = per(c, x.kin);
+      return `${months(c)}. It is out. ${k ? `${nm(k)} knows` : 'The family knows'} about you and ${first(l)}${Number(x.pub) ? ', and so, by now, does half the neighbourhood' : ''}. ${k ? `${He(k)} has not said a word to you. ` : ''}That is how you know it is serious.`;
+    },
+    options: () => [
+      opt('marry', '"I will go to the father, hat in hand."', 'Do it properly, while it can still be made into a marriage. Standing and presence decide it.'),
+      opt('end', '"It is over. I will send word."', 'Pride, for peace. It will cost a little of both.'),
+      opt('brazen', '(Nerve) "I will say it to their faces."', 'If you carry it they will respect the nerve. If you do not, you will carry something else home.'),
+    ],
+    auto: () => 'end',
+    resolve: (c, x, k) => {
+      const { w, rng } = c; const p = me(c); const l = per(c, x.lover)!;
+      if (!isAlive(l)) return 'There is nobody left to answer for it.';
+      const her = p.sex === 'f' ? p : l;
+      const men = closeKin(w, her).filter((m) => isAlive(m) && m.sex === 'm' && m.id !== p.id && m.id !== l.id && age(w, m) >= 16);
+      const soften = (f: number) => { for (const m of men) { const r = rel(w, m.id, p.id); for (const mem of r.mems) if (mem.act === 'courted_my_daughter') mem.w *= f; recompute(r); } };
+      if (k === 'marry') {
+        const e = isAlive(P(w, her.father)) ? P(w, her.father) : men[0];
+        const f = e ? rel(w, e.id, p.id).f : { affection: 0, respect: 0, fear: 0, trust: 0 };
+        const score = f.affection * 0.4 + f.respect * 0.4 + p.standing * 0.3 + skill(p, 'presence') + (hostility.activeFeud(w, p.houseId, her.houseId) ? -10 : 0) + (Number(x.pub) ? 6 : 0) + rng.gauss() * 10;
+        const free = !isAlive(P(w, p.spouse)) && !isAlive(P(w, l.spouse));
+        if (free && score > 8) {
+          const [g, b] = p.sex === 'm' ? [p, l] : [l, p];
+          lifeWedding(c, g, b);
+          return `${e ? nm(e) : 'The family'} heard you out in the front room with the door shut, and said yes in the end, and not warmly. The banns will be read on Sunday. Nobody will say a word to you at the wedding that is not a toast.`;
+        }
+        if (e) remember(w, p.id, e.id, { kind: 'humiliation', act: 'refused_hand', w: 8 });
+        return `${e ? nm(e) : 'The family'} heard you out, and said no. It was polite, which was worse. It is not finished, but it is closed to you for now.`;
+      }
+      if (k === 'brazen') {
+        if (rng.chance(Math.max(0.1, Math.min(0.85, 0.35 + (skill(p, 'nerve') - 8) * 0.04 + p.standing / 300)))) {
+          soften(0.4);
+          for (const m of men) remember(w, m.id, p.id, { kind: 'esteem', act: 'stood_by_her', w: 6 });
+          return `You went to the house yourself, in daylight, and said it to their faces. Nobody offered you a chair. Nobody put a hand on you either, and when you left, the old man said to the others, quietly, that at least the boy had come.`;
+        }
+        p.health = Math.max(10, p.health - 15);
+        for (const m of men) remember(w, p.id, m.id, { kind: 'humiliation', act: 'beaten_at_door', w: 9, witnesses: 6 });
+        return `You said it on their step. They heard you out, and then they put you on the pavement, and the street watched. You will walk differently for a week, and you will not forget which brother.`;
+      }
+      soften(0.5);
+      p.rep.honour = Math.max(0, p.rep.honour - 2);
+      return `You sent word that it was over, by a woman they trust. It was received, and nothing was sent back, which is the family's way of accepting. It will be a long time before anybody forgets.`;
+    },
+  },
+
   skim_found: {
     title: (c, x) => `${per(c, x.boss)!.first} ${per(c, x.boss)!.last} knows`,
     text: (c, x) => `${months(c)}. A man you know from the club says ${nm(per(c, x.boss))} has been counting your envelopes twice. ${He(per(c, x.boss)!)} has not said anything to you. That is the worst part.`,

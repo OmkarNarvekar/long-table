@@ -64,7 +64,7 @@ export interface Rel {
 
 export interface Secret {
   id: number;
-  kind: 'skim' | 'affair' | 'body' | 'debt' | 'second_family' | 'informant' | 'record' | 'vice';
+  kind: 'skim' | 'affair' | 'body' | 'debt' | 'second_family' | 'informant' | 'record' | 'vice' | 'romance';
   about?: number;           // the other party (lover, victim, creditor)
   day: number;
   severity: number;         // 1-3

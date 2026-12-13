@@ -327,6 +327,7 @@ function relWord(w: World, pl: Person, x: Person): string {
   if (siblings(w, pl).some((s) => s.id === x.id)) return x.sex === 'm' ? 'your brother' : 'your sister';
   if (pl.children.includes(x.id)) return x.sex === 'm' ? 'your son' : 'your daughter';
   if (closeKin(w, pl).some((k) => k.id === x.id)) return 'family';
+  if (runsWith(w, pl, x)) return 'runs with you';
   if (x.cutout && x.cutout.by === pl.id && !x.cutout.done) return 'one of your deniables';
   if (x.capo === pl.id) return 'your man';
   if (pl.capo !== undefined && x.capo === pl.capo) return 'same crew';
@@ -334,10 +335,14 @@ function relWord(w: World, pl: Person, x: Person): string {
   return 'a friend';
 }
 
+/** A man the player has asked to run with him: he comes when called, without going through the capo. */
+export const runsWith = (w: World, pl: Person, x: Person) => pl.outfitId !== null && x.outfitId === pl.outfitId && (w.player.guys ?? []).includes(x.id);
+
 export function willCome(w: World, pl: Person, x: Person, def: JobDef, cut: Job['cut'] = 'even'): { will: number; why: string } {
   const f = feel(w, x.id, pl.id);
   let s = loyalty(w, x.id, pl.id) * 0.8 + f.respect * 0.25;
   const why: string[] = [];
+  if (runsWith(w, pl, x)) { s += 18; why.push('runs with you'); }
   const jobs = w.player.set?.[x.id] ?? 0;
   if (jobs) { s += Math.min(5, jobs) * 6; why.push(`${numberWord(jobs)} ${jobs === 1 ? 'job' : 'jobs'} together`); }
   const kin = closeKin(w, pl).some((k) => k.id === x.id);
@@ -374,6 +379,7 @@ export function crewCandidates(w: World, job: Job, cut: Job['cut'] = 'even'): Cr
   }
   for (const k of [...siblings(w, pl), ...pl.children.map((id) => w.people[id]), ...closeKin(w, pl)]) if (okP(k) && (k.outfitId === null || k.outfitId === pl.outfitId) && age(w, k) >= 17 && age(w, k) <= 55) pool.set(k.id, k);
   for (const id of Object.keys(w.player.set ?? {})) { const x = P(w, Number(id)); if (okP(x) && (x.outfitId === null || x.outfitId === pl.outfitId)) pool.set(x.id, x); }
+  for (const id of w.player.guys ?? []) { const x = P(w, id); if (okP(x) && runsWith(w, pl, x)) pool.set(x.id, x); }
   for (const id of w.deniables ?? []) { const x = P(w, id); if (okP(x) && x.cutout && x.cutout.by === pl.id && !x.cutout.done && !x.cutout.busy) pool.set(x.id, x); }
   if (job.giver !== undefined) { const g = P(w, job.giver); if (okP(g) && g.id !== pl.capo && (g.outfitId === pl.outfitId || g.outfitId === null)) pool.set(g.id, g); }
   const out: CrewCand[] = [];

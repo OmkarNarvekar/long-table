@@ -176,11 +176,11 @@ function MemoryRow({ m, you }: { m: MemoryView; you?: boolean }) {
   void you;
 }
 
-const GROUP_STAMP: Record<ActionView['group'], string> = { kind: 'KINDNESS AND DEBT', hard: 'PRESSURE', scheme: 'A SCHEME', family: 'THE FAMILY' };
+const GROUP_STAMP: Record<ActionView['group'], string> = { kind: 'KINDNESS AND DEBT', hard: 'PRESSURE', scheme: 'A SCHEME', family: 'THE FAMILY', home: 'AT HOME', crew: 'THE CREW' };
 
 function Actions({ d }: { d: Dossier }) {
   const nav = useNav();
-  const groups: [ActionView['group'], string][] = [['kind', 'KINDNESS AND DEBT'], ['hard', 'PRESSURE'], ['scheme', 'SCHEMES'], ['family', 'FAMILY']];
+  const groups: [ActionView['group'], string][] = [['home', 'AT HOME'], ['crew', 'THE CREW'], ['kind', 'KINDNESS AND DEBT'], ['hard', 'PRESSURE'], ['scheme', 'SCHEMES'], ['family', 'FAMILY']];
   const hours = sim.latest?.player?.ap ?? 0;
   const run = async (a: ActionView, opt?: string) => {
     const r = await sim.command<{ ok: boolean; text: string } | string>({ c: 'act', key: a.key, target: d.ref.id, opt });
@@ -246,6 +246,7 @@ function secretLine(kind: string, first: string) {
     case 'skim': return `${first} has been skimming.`;
     case 'body': return `${first} knows where a body is buried.`;
     case 'debt': return `${first} owes money to the wrong people.`;
+    case 'romance': return `${first} has been seeing someone in secret.`;
     default: return `${first} is hiding something.`;
   }
 }
