@@ -197,6 +197,7 @@ export function entryVisible(w: World, e: ChronicleEntry, houseIds?: Set<number>
   if (!w.player.fog) return true;
   if (e.cheat && w.player.hideCheats) return false;
   if (e.public) return true;
+  if (e.outfit !== undefined && e.outfit === w.people[w.player.charId]?.outfitId) return true;
   if (e.houses.includes(w.player.houseId)) return true;
   const hs = houseIds ?? new Set(houseMembers(w, w.player.houseId, false).map((m) => m.id));
   return e.people.some((id) => hs.has(id));

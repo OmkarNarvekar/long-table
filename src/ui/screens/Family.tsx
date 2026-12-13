@@ -6,6 +6,7 @@ import { sim } from '../client';
 import { useQuery } from '../hooks';
 import { Swatch } from '../citymap';
 import { Organisation } from './OrgChart';
+import { Factions } from './Factions';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const RANK: Record<string, string> = { boss: 'the boss', underboss: 'the underboss', consigliere: 'the consigliere', capo: 'a capo', soldier: 'a soldier', associate: 'an associate', none: 'not in the life' };
@@ -129,14 +130,7 @@ export function FamilyScreen() {
             <Autopilot rank={o.you.rank} />
           </Fold>
 
-          {o.factions.length > 0 && (
-            <>
-              <div className="tab-label"><span>FACTIONS</span></div>
-              {o.factions.map((x) => (
-                <div key={x.id} className="ledger-row"><span className="yr">{x.since}</span><span>{cap(x.label)}, led by <PersonLink p={x.leader} />: {x.members} men.{x.ultimatum ? ' They have given the boss an ultimatum.' : x.demand ? ' They have made their demands.' : ''}{x.yours ? ' You are one of them.' : ''}</span><span className="sz">{x.kind.replace('_', ' ')}</span></div>
-              ))}
-            </>
-          )}
+          <Factions list={o.factions} past={o.past} />
 
           {o.wars.length > 0 && (
             <>

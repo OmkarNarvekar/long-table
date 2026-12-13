@@ -482,6 +482,23 @@ pattern .g-cross { fill: none; stroke: var(--ink-3); stroke-width: .45; }
 .org-chain .who { font: 600 18px/1.25 var(--cond); }
 .org-chain .small { grid-column: 2; }
 @media (max-width: 560px) { .org-chain li { grid-template-columns: 1fr; } .org-chain .small { grid-column: 1; } }
+/* ---------------------------------------------------------------- factions, as the outfit tells them */
+.facs { display: grid; gap: 10px; margin-bottom: 12px; }
+.fac { border: 1px solid var(--rule); background: var(--card); padding: 9px 14px 11px; }
+.fac.hot { border-color: var(--blood); }
+.fac.yours { box-shadow: inset 3px 0 0 var(--blood); }
+.fac-head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.fac-head .stamp { font: 600 12px/1.2 var(--cond); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
+.fac.hot .stamp { color: var(--blood); }
+.fac-head h4 { margin: 2px 0 6px; font: 600 20px/1.2 var(--cond); }
+.fac-facts { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: 4px 14px; margin: 0; font-size: 15.5px; line-height: 1.4; }
+.fac-facts dt { font: 600 12px/1.9 var(--cond); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+.fac-facts dd { margin: 0; }
+.fac-news ul { list-style: none; margin: 0; padding: 0; font-size: 15px; line-height: 1.4; }
+.fac-news li { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 10px; padding: 3px 0; border-top: 1px dotted var(--rule); }
+.fac-news li:first-child { border-top: 0; }
+.fac-news .when { font: 11.5px/1.9 var(--type); color: var(--ink-3); letter-spacing: .04em; }
+@media (max-width: 560px) { .fac-facts { grid-template-columns: 1fr; gap: 0; } .fac-facts dd { margin-bottom: 6px; } .fac-news li { grid-template-columns: 1fr; gap: 0; } }
 .outfits { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
 .outfit-card.war { border-color: var(--blood); }
 .oc-head { display: flex; gap: 10px; align-items: center; }

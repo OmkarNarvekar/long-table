@@ -439,14 +439,8 @@ export function factionsQuarterly(c: Ctx) {
         if (people.length < (kind === 'claimant' ? 1 : 2) || !rng.chance(0.35)) continue;
         const leader = people.slice().sort((a, b) => (skill(b, 'presence') + b.standing / 4) - (skill(a, 'presence') + a.standing / 4))[0];
         if (skill(leader, 'presence') < 6) continue;
-        f = { id: nid(w), outfit: o.id, kind, leader: leader.id, members: [leader.id], since: w.day };
-        w.factions.push(f);
-        leader.faction = f.id;
-        w.metrics.factionsFormed++;
+        f = startFaction(c, o, kind, leader);
         mine.push(f);
-        if (w.people[w.player.charId]?.outfitId === o.id) {
-          chron(w, { kind: 'faction', text: factionBirthLine(w, f, o), people: [leader.id], houses: [leader.houseId], weight: 2, public: false });
-        }
       }
       const fl = w.people[f.leader];
       // a claimant's friends are whoever likes him better than the man in the chair; other factions share an interest
@@ -466,14 +460,11 @@ export function factionsQuarterly(c: Ctx) {
       if (f.members.length < 2) continue;
       const strength = f.members.reduce((n, id) => n + weight(w.people[id]), 0) / totalStanding;
       if (!f.demanded && strength >= 0.2) {
-        f.demand = demandFor(f);
-        f.demanded = w.day;
-        if (boss.id === w.player.charId) { raise(c, 'faction_demand', { faction: f.id }); continue; }
-        answerDemand(c, o, f, aiAnswer(w, boss, f, strength, rng.next()));
+        putDemand(c, o, f, strength);
       } else if (f.demanded && !f.ultimatum && f.outcome === 'refused' && strength >= 0.3 && w.day - f.demanded > 120) {
         f.ultimatum = w.day;
         w.metrics.ultimatums++;
-        if (w.people[w.player.charId]?.outfitId === o.id) chron(w, { kind: 'faction', text: `${nm(leader)} sent word to ${nm(boss)}: ${ultimatumLine(f)}. ${He(leader)} did not ask for an answer. ${He(leader)} said when ${he(leader)} would come for it.`, people: [leader.id, boss.id], houses: [leader.houseId, boss.houseId], weight: 3, public: false });
+        talk(w, f, o, `${nm(leader)} sent word to ${nm(boss)}: ${ultimatumLine(f)}. ${He(leader)} did not ask for an answer. ${He(leader)} said when ${he(leader)} would come for it.`, 3);
       } else if (f.ultimatum && w.day - f.ultimatum > 150) {
         resolveUltimatum(c, o, f, strength);
       } else if (f.outcome === 'refused' && !f.ultimatum && f.demanded && w.day - f.demanded > 3 * 365) {
@@ -505,9 +496,21 @@ function leaveFaction(w: World, p: Person) {
   p.faction = undefined;
 }
 
-function endFaction(w: World, f: Faction, outcome: string) {
+export function endFaction(w: World, f: Faction, outcome: string) {
   f.ended = w.day; f.outcome = outcome;
   for (const id of f.members) { const p = w.people[id]; if (p && p.faction === f.id) p.faction = undefined; }
+  const o = w.outfits[f.outfit];
+  const l = w.people[f.leader];
+  const them = factionLabel(f, w);
+  // a boss's answer and a split or a coup are told elsewhere; the rest of the endings are told here, as the street would tell them
+  const line: Record<string, string | undefined> = {
+    scattered: `The talk among ${them} has gone quiet. The men have drifted back to their own crews.`,
+    faded: `Nobody speaks of ${them} any more. They asked, were refused, and found they could live with it.`,
+    'backed down': `${l ? l.first : 'Their leader'} backed down, and ${them} went home.`,
+    coup: `${them} have stopped talking. ${l ? l.first : 'Their leader'} has gone for the chair.`,
+    split: `${l ? l.first : 'Their leader'} walked out with ${them} and took what they run.`,
+  };
+  if (o && line[outcome]) talk(w, f, o, line[outcome]!, 2, outcome !== 'coup' && outcome !== 'split');
 }
 
 function demandFor(f: Faction): string {
@@ -554,14 +557,18 @@ export function answerDemand(c: Ctx, o: Outfit, f: Faction, answer: string): str
         if (boss.id === w.player.charId) break;   // the player answers this one in person (events.ts)
         stepAside(c, o, boss, leader);
         endFaction(w, f, 'conceded');
-        return `${boss.first} stepped aside. ${leader.first} has the chair.`;
+        const stepped = `${boss.first} stepped aside. ${leader.first} has the chair.`;
+        talk(w, f, o, stepped, 3, false);
+        return stepped;
       }
       case 'fronts': for (const v of venuesOf(w, o)) if (!v.front && v.kind !== 'pier' && v.kind !== 'social_club') v.front = true; break;
     }
     for (const id of f.members) remember(w, id, boss.id, { kind: 'esteem', act: 'listened', w: 10 });
     remember(w, boss.id, leader.id, { kind: 'slight', act: 'made_demands', w: 8 });
     endFaction(w, f, 'conceded');
-    return `${boss.first} gave them what they asked for. Some at the table called it wisdom.`;
+    const said = `${boss.first} gave them what they asked for. Some at the table called it wisdom.`;
+    talk(w, f, o, said, 3);
+    return said;
   }
   if (answer === 'crush') {
     remember(w, leader.id, boss.id, { kind: 'humiliation', act: 'crushed_faction', w: 24 });
@@ -569,12 +576,16 @@ export function answerDemand(c: Ctx, o: Outfit, f: Faction, answer: string): str
     if (leader.rank === 'capo' || leader.rank === 'underboss') { leader.rank = 'soldier'; leader.standing = Math.max(0, leader.standing - 20); }
     if (has(boss, 'ruthless') && boss.id !== w.player.charId) startOp(c, o, 'hit', boss, { target: leader.id });
     endFaction(w, f, 'crushed');
-    return `${leader.first} was broken back to soldier in front of the men who had followed him. Nobody followed him home.`;
+    const broken = `${leader.first} was broken back to soldier in front of the men who had followed ${him(leader)}. Nobody followed ${him(leader)} home.`;
+    talk(w, f, o, broken, 3);
+    return broken;
   }
   remember(w, leader.id, boss.id, { kind: 'slight', act: 'refused_demands', w: 14 });
   for (const id of f.members) if (id !== leader.id) remember(w, id, boss.id, { kind: 'slight', act: 'refused_demands', w: 8 });
   f.outcome = 'refused';
-  return `${boss.first} heard them out and said no. They left the way they came, together.`;
+  const no = `${boss.first} heard them out and said no. They left the way they came, together.`;
+  talk(w, f, o, no, 3);
+  return no;
 }
 
 /** The boss retires to an armchair and a title; the claimant takes the chair without a funeral. */
@@ -628,6 +639,90 @@ function resolveUltimatum(c: Ctx, o: Outfit, f: Faction, strength: number) {
   }
   endFaction(w, f, 'faded');
 }
+
+/** Something said about a faction, in the outfit: kept with the faction, and put in the chronicle for the men of that outfit. */
+function talk(w: World, f: Faction, o: Outfit, text: string, weight = 2, toChronicle = true) {
+  (f.talk ??= []).push({ day: w.day, text });
+  if (f.talk.length > 12) f.talk.shift();
+  const pl = w.people[w.player.charId];
+  if (!toChronicle || !pl || pl.outfitId !== o.id) return;
+  const l = w.people[f.leader];
+  chron(w, { kind: 'faction', text, people: l ? [l.id] : [], houses: l ? [l.houseId] : [], weight, public: false, outfit: o.id });
+}
+
+/** What a faction says it is about, and what its leader wants for himself, from the state of the outfit and the men in it. */
+export function reasonsFor(w: World, o: Outfit, f: Faction, boss: Person | undefined, l: Person): { why: string; behind: string } {
+  const b = boss ? boss.first : 'the boss';
+  switch (f.kind) {
+    case 'young': {
+      const shut = o.kind === 'family' && ((o.booksShut ?? 0) > w.day || !booksOpen(w, o));
+      return {
+        why: shut ? 'Nobody is being made. Young men who have carried envelopes for years want to know when it will be their turn.'
+          : o.kickup >= 0.38 ? `The family takes ${Math.round(o.kickup * 100)} cents of every dollar off the top, and the young men say they are working for the stairs.`
+            : 'The young men say the capos eat first and the street eats last, and that it has been that way long enough.',
+        behind: `${nm(l)} buys the rounds, and the men who drink on ${his(l)} money are the ones who follow ${him(l)}.`,
+      };
+    }
+    case 'narcotics':
+      return {
+        why: 'Other outfits are getting rich on narcotics, and the men who want in say the family is standing in the street with its hands in its pockets.',
+        behind: `${nm(l)} has a head for money and no patience for the way the old men count it.`,
+      };
+    case 'old_guard':
+      return {
+        why: 'The family has gone into narcotics, and the old men say there was a time when it had a name for staying clear of it.',
+        behind: `${nm(l)} has the respect of the men who remember how things used to be done, which is most of what an old man has.`,
+      };
+    case 'claimant': {
+      const a = boss ? age(w, boss) : 0;
+      const away = !!boss && boss.prisonUntil !== undefined && boss.prisonUntil > w.day;
+      return {
+        why: !boss ? 'The chair is empty, and more than one man thinks it is his.'
+          : away ? `${b} is away, and a family does not like to be run from a cell.`
+            : a >= 70 ? `${b} is ${a}, and the men are asking who comes next.`
+              : boss.health < 40 ? `${b} is not well, and the men are asking who comes next.`
+                : `Some of the men think ${b} has held the chair long enough.`,
+        behind: `${nm(l)} wants the chair, and has started arriving at the club with men who used to arrive with ${b}.`,
+      };
+    }
+    case 'legit':
+      return {
+        why: 'There is more money in restaurants and real estate than in the street, they say, and a great deal less time inside.',
+        behind: `${nm(l)} talks about the day the family will not need the street.`,
+      };
+  }
+}
+
+/** A faction forms: what it is about is set down, and the first talk about it goes round the outfit. */
+export function startFaction(c: Ctx, o: Outfit, kind: FactionKind, leader: Person): Faction {
+  const { w } = c;
+  const boss = P(w, o.boss);
+  const f: Faction = { id: nid(w), outfit: o.id, kind, leader: leader.id, members: [leader.id], since: w.day };
+  const r = reasonsFor(w, o, f, boss, leader);
+  f.why = r.why;
+  f.behind = r.behind;
+  w.factions.push(f);
+  leaveFaction(w, leader);
+  leader.faction = f.id;
+  w.metrics.factionsFormed++;
+  talk(w, f, o, `${factionBirthLine(w, f, o)} ${r.why}`);
+  return f;
+}
+
+/** The faction puts its demand to the boss, and the boss answers (the player, if he is the boss, is asked). */
+export function putDemand(c: Ctx, o: Outfit, f: Faction, strength: number) {
+  const { w, rng } = c;
+  const boss = P(w, o.boss)!;
+  const leader = w.people[f.leader];
+  f.demand = demandFor(f);
+  f.demanded = w.day;
+  talk(w, f, o, `${nm(leader)} took ${f.members.length - 1 > 0 ? numberWordOf(f.members.length - 1) + ' men' : 'nobody'} to ${nm(boss)} and asked ${him(boss)} to ${demandText(f)}.`, 3);
+  if (boss.id === w.player.charId) { raise(c, 'faction_demand', { faction: f.id }); return; }
+  answerDemand(c, o, f, aiAnswer(w, boss, f, strength, rng.next()));
+}
+
+const SMALL = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+const numberWordOf = (n: number) => (n <= 10 ? SMALL[n] : n <= 15 ? 'a dozen' : 'a score of');
 
 function factionBirthLine(w: World, f: Faction, o: Outfit): string {
   const l = w.people[f.leader];

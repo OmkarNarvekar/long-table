@@ -134,13 +134,41 @@ export interface TimesView {
   past: { era: string; name: string; label: string; misread: boolean; year: number }[];
 }
 
+/** A faction as the player is told about it: the more of a seat he has, the more of this is filled in. */
+export interface FactionView {
+  id: number; label: string; kind: string; since: number; yours: boolean;
+  /** 0 hears the talk, 1 is a made man, 2 is at the top or one of them. */
+  detail: 0 | 1 | 2;
+  /** What they say they are about. */
+  why: string;
+  /** What the leader wants for himself. Only at the top. */
+  behind?: string;
+  leader?: PersonRef;
+  /** How big they look, in words. */
+  size: string;
+  /** The head count: a made man and above. */
+  members?: number;
+  /** The men in it that this man can put a name to (the leader is not repeated here). */
+  known: PersonRef[];
+  /** What they asked the boss for, once they have asked. */
+  demand?: string;
+  stage: string;
+  stageKey: 'talking' | 'demanded' | 'refused' | 'ultimatum';
+  ultimatum: boolean;
+  /** What has been said about them, newest first. */
+  news: { date: string; text: string }[];
+}
+export interface PastFaction { label: string; since: number; ended: number; outcome: string }
+
 export interface FamilyView {
   outfit?: {
     id: number; name: string; kind: string; kind_label: string; heritage: string; founded: number;
     boss?: PersonRef; underboss?: PersonRef; consigliere?: PersonRef;
     members: number; made: number; kickup: number; cash?: number; clean?: number; income?: number[]; goal?: string;
     narcotics: boolean; booksOpen: boolean; seat: boolean; venues: number; mattresses: boolean;
-    factions: { id: number; label: string; kind: string; leader: PersonRef; members: number; demand?: string; since: number; ultimatum: boolean; yours: boolean }[];
+    factions: FactionView[];
+    /** Factions that have run their course lately, and how each came out. */
+    past: PastFaction[];
     wars: { id: number; other: string; otherId: number; since: string; ours: number; theirs: number; cause: string }[];
     ops: { id: number; text: string; progress: number; mine: boolean }[];
     you: { rank: string; capo?: PersonRef; faction?: number };

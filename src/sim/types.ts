@@ -356,6 +356,12 @@ export interface Faction {
   ultimatum?: number;       // day the ultimatum was given
   ended?: number;
   outcome?: string;
+  /** What they say they are about: the grievance the whole outfit has heard, set when the faction formed. */
+  why?: string;
+  /** What the leader wants for himself: only the people at the top are told. */
+  behind?: string;
+  /** What has been said about them in the outfit, oldest first: the talk that reaches the bottom. */
+  talk?: { day: number; text: string }[];
 }
 
 export type OpKind = 'takeover' | 'shakedown' | 'hit' | 'hijack' | 'bombing' | 'recruit' | 'absorb' | 'generosity' | 'front';
@@ -455,6 +461,7 @@ export interface ChronicleEntry {
   houses: number[];
   weight: number;           // 1 (small) to 5 (front page)
   public: boolean;          // would the street know
+  outfit?: number;          // talk that goes round one outfit: every man in it hears it, whoever it is about
   cheat?: boolean;
 }
 

@@ -9,7 +9,8 @@ import { ensureEras } from './eras';
 import { ensureIndex, isAlive, P } from './world';
 import { members } from './outfits';
 import { controlLevel, hoodShares, venuesOf } from './street';
-import { booksOpen, factionLabel, liveOutfits, outfitStrength } from './family';
+import { booksOpen, liveOutfits, outfitStrength } from './family';
+import { factionViews, pastFactions } from './factionview';
 import { atWar, describeOp, warsOf } from './ops';
 import { GOAL_WORDS } from './orgbrain';
 import { businessActions, outfitActions, venueActions } from './table';
@@ -143,9 +144,8 @@ export function familyView(w: World): FamilyView {
       income: high ? (o.income ?? []).slice() : undefined, goal: high && o.goal ? GOAL_WORDS[o.goal.kind] : undefined,
       narcotics: o.narcotics, booksOpen: !booksShut(w, o), seat: !!w.commission?.seats.includes(o.id), venues: venuesOf(w, o).length,
       mattresses: !!(o.mattresses && o.mattresses > w.day),
-      factions: w.factions.filter((f) => f.outfit === o.id && !f.ended && (high || f.members.includes(pl.id) || f.members.some((id) => src.has(id)))).map((f) => ({
-        id: f.id, label: factionLabel(f, w), kind: f.kind, leader: ref(w, w.people[f.leader], src), members: f.members.length, demand: f.demand, since: yearOf(f.since), ultimatum: !!f.ultimatum, yours: pl.faction === f.id,
-      })),
+      factions: factionViews(w, o, pl, src),
+      past: pastFactions(w, o),
       wars: warsOf(w, o.id).map((x) => {
         const other = w.outfits[x.a === o.id ? x.b : x.a];
         const ours = x.a === o.id ? x.losses.a : x.losses.b, theirs = x.a === o.id ? x.losses.b : x.losses.a;

@@ -26,7 +26,8 @@
     "check:orders": "tsx src/headless/orders.ts 4242 5",
     "check:home": "tsx src/headless/home.ts 4242",
     "check:org": "tsx src/headless/org.ts 4242",
-    "check:memories": "tsx src/headless/memories.ts 4242 8"
+    "check:memories": "tsx src/headless/memories.ts 4242 8",
+    "check:factions": "tsx src/headless/factions.ts 4242"
   },
   "repository": {
     "type": "git",
