@@ -155,6 +155,50 @@ export interface FamilyView {
   commission?: { formed: number; booksOpen: boolean; narcotics: string; seats: { id: number; name: string; chair: boolean }[]; votes: { year: number; motion: string; ayes: number; nays: number; passed: boolean }[] };
 }
 
+/** One man on an outfit's chart. */
+export interface OrgMan {
+  ref: PersonRef;
+  /** An associate the soldier leans on: the one with a name, most likely to be put up next. */
+  senior?: boolean;
+  /** One of the men who run with you. */
+  yours?: boolean;
+}
+/** A made man and the associates he sponsors. */
+export interface OrgSoldier extends OrgMan { guys: OrgMan[] }
+export interface OrgCrew {
+  capo: PersonRef;
+  soldiers: OrgSoldier[];
+  /** Associates who answer to the capo directly, because they have no made man of their own to be with. */
+  loose: OrgMan[];
+  /** Everyone in the crew but the capo. */
+  men: number;
+  /** Of those, the ones you cannot put a name to. */
+  hidden: number;
+  venues: number;
+  yours: boolean;
+}
+export interface OrgLine { ref: PersonRef; as: string; note: string }
+/** Who answers to whom in one outfit, as far as the player can see. */
+export interface OrgChart {
+  id: number; name: string; kind: string; kindLabel: string; heritage: string; pattern: number; mine: boolean;
+  /** The player's own id, so the page can find him. */
+  you: number;
+  boss?: PersonRef; underboss?: PersonRef; consigliere?: PersonRef;
+  crews: OrgCrew[];
+  /** Men whose capo is dead or gone: they answer to nobody in particular. */
+  stray: { soldiers: OrgMan[]; associates: OrgMan[]; hidden: number };
+  counts: { men: number; capos: number; soldiers: number; associates: number; made: number };
+  /** From the man the player answers to, up to the boss. Empty for another outfit, and for the boss. */
+  line: OrgLine[];
+  /** The men who run with the player. */
+  guys: PersonRef[];
+}
+export interface OrgView {
+  chart?: OrgChart;
+  /** Every outfit still standing, the player's own first. */
+  choices: { id: number; name: string; kind: string; mine: boolean; pattern: number; members: number; atWar: boolean }[];
+}
+
 export interface LedgerView {
   wealth: number; lastMonth: number;
   lines: { date: string; line: string; amount: number }[];

@@ -11,6 +11,7 @@ import { forgetStanding, governStanding } from './standing';
 import { CONSOLE_HELP, parseConsole, runCheat, type CheatCmd, type CheatResult } from './cheats';
 import type { Summary } from './viewtypes';
 import { familyView, ledgerView, mapView, venueDetail } from './view2';
+import { orgView } from './orgview';
 import { performBusiness } from './table';
 import { migrate } from './migrate';
 import { wire } from './wire';
@@ -32,6 +33,7 @@ export type Query =
   | { q: 'dossier'; id: number }
   | { q: 'house'; id?: number }
   | { q: 'board'; id?: number }
+  | { q: 'org'; id?: number }
   | { q: 'chronicle'; person?: number; house?: number; limit?: number; minWeight?: number; mineOnly?: boolean; before?: number }
   | { q: 'city' }
   | { q: 'search'; text: string }
@@ -159,6 +161,7 @@ export class SimHost {
       case 'search': return search(w, q.text);
       case 'map': return mapView(w);
       case 'family': return familyView(w);
+      case 'org': return orgView(w, q.id);
       case 'ledger': return ledgerView(w);
       case 'venue': return venueDetail(w, q.id);
       case 'save': return JSON.parse(JSON.stringify(w));

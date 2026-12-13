@@ -204,7 +204,8 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     saved_life: `${doer} saved ${vref}'s life in ${yr}.`,
     gift: `${doer} sent ${vref} a generous envelope in ${yr}.`,
     godfather: `${doer} stood godfather to ${you ? 'your' : his(holder)} child in ${yr}.`,
-    mentored: `${doer} took ${vref} under ${his(subj)} wing in ${yr}.`,
+    // a save from before the teacher's side had its own line holds the same act with the boy as both doer and victim
+    mentored: victim && victim.id === subj.id ? `${doer} came to ${you ? 'you' : him(holder)} to learn in ${yr}, and listened.` : `${doer} took ${vref} under ${his(subj)} wing in ${yr}.`,
     friends: `${doer} and ${vref} have spent long evenings together since ${yr}.`,
     skimmed: `${doer} skimmed from ${vref} in ${yr}.`,
     affair: `${doer} carried on with ${vref}'s ${victim && victim.sex === 'f' ? 'wife' : 'husband'} in ${yr}.`,

@@ -279,7 +279,8 @@ export function mentor(c: Ctx, m: Person, y: Person) {
   const { w, rng } = c;
   y.mentor = m.id;
   remember(w, y.id, m.id, { kind: 'bond', act: 'mentored', w: 22 });
-  remember(w, m.id, y.id, { kind: 'bond', act: 'mentored', w: 14, victim: y.id });
+  // the teacher's own memory of the boy is that he came to learn, never that the boy took anybody under a wing
+  remember(w, m.id, y.id, { kind: 'bond', act: 'took_a_pupil', w: 14 });
   chron(w, {
     kind: 'mentor', text: rng.pick([
       `${nm(m)} has taken ${nm(y)} under ${his(m)} wing. The boy runs ${his(m)} errands and keeps his mouth shut, which is the whole of the first lesson.`,
