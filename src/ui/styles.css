@@ -590,6 +590,16 @@ pattern .g-cross { fill: none; stroke: var(--ink-3); stroke-width: .45; }
 /* the War Room */
 .war-card, .crack-card { border-top: 2px solid var(--ink); margin-top: 26px; padding-top: 2px; }
 .crack-card { border-top-color: var(--law); }
+/* folds: the same ledger heading, but a button that opens and shuts the section under it */
+.fold-head { appearance: none; background: none; border: 0; border-bottom: 1px solid var(--rule); width: 100%; text-align: left; cursor: pointer; align-items: baseline; gap: 12px; }
+.fold-head:hover { color: var(--ink); }
+.fold-head:focus-visible { outline: 2px solid var(--blood); outline-offset: 2px; }
+.fold-head .aside { font-style: normal; text-align: right; }
+.fold-head .chev { display: inline-block; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg) translate(-2px, -2px); margin-right: 10px; transition: transform .12s; }
+.fold.shut .fold-head .chev { transform: rotate(-45deg) translate(-2px, -2px); }
+.fold.shut .fold-head { border-bottom-style: dotted; }
+.foldbar { font-family: var(--type); font-size: 11.5px; color: var(--ink-3); text-align: right; margin: 0 0 -10px; }
+.foldbar .plink { font-size: inherit; }
 .tab-label.blood, .tab-label.law { font-weight: 600; }
 .tab-label.blood { color: var(--blood); border-bottom-color: var(--blood); }
 .tab-label.law { color: var(--law); border-bottom-color: var(--law); }
@@ -747,3 +757,8 @@ pattern .g-cross { fill: none; stroke: var(--ink-3); stroke-width: .45; }
   .epi-figures > div, .epi-clip { background: #fff; }
   * { box-shadow: none !important; }
 }
+
+/* plain-English explanations */
+.gloss-row { margin: 10px 0 14px; max-width: 70ch; }
+.gloss-row p { margin: 3px 0 0; }
+.gloss-row b { font-size: 17px; }

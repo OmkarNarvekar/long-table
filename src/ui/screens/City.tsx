@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { CityView, MapHood, MapView, OutfitRow, TimesView, VenueView } from '../../sim/viewtypes';
-import { Hover, Loading, PersonLink, T, useNav } from '../components';
+import { Fold, Hover, Loading, PersonLink, T, useNav } from '../components';
 import { useQuery } from '../hooks';
 import { CityMap, LEVEL_WORD, Swatch, WEALTH } from '../citymap';
 import { BizButtons } from './Family';
@@ -63,24 +63,38 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** The era, what it changed, and how every outfit in the city has chosen to meet it. */
 function Times({ t }: { t: TimesView }) {
+  const seen = new Set<string>();
+  const words = t.stances.filter((x) => { if (seen.has(x.key) || !x.gloss) return false; seen.add(x.key); return true; });
   return (
     <section className="times" aria-label="The times">
-      <div className="tab-label"><span>THE TIMES</span><span>{t.name}, {t.from} to {t.to}</span></div>
-      <p className="times-line">{t.line}</p>
-      <ul className="times-changes">{t.changes.map((c, i) => <li key={i}>{c}</li>)}</ul>
-      <div className="small muted" style={{ margin: '12px 0 2px' }}>How each outfit means to meet them</div>
-      {t.stances.map((x) => (
-        <div key={x.outfit} className={`ledger-row${x.mine ? ' mine' : ''}`}>
-          <span className="yr">{x.since}</span>
-          <span>{x.mine ? <b>{cap(x.name)}</b> : cap(x.name)}</span>
-          <span className="ink2 times-stance">{x.short}</span>
-        </div>
-      ))}
-      {t.past.length > 1 && (
-        <p className="small ink2" style={{ marginTop: 10 }}>
-          Your family, era by era: {t.past.map((p, i) => <span key={p.era}>{i ? '; ' : ''}{p.name}, <i>{p.label}</i>{p.misread ? <span className="blood"> (misread)</span> : ''}</span>)}.
-        </p>
-      )}
+      <Fold id="c.times" title="THE TIMES" aside={`${t.name}, ${t.from} to ${t.to}`}>
+        <p className="times-line">{t.line}</p>
+        <ul className="times-changes">{t.changes.map((c, i) => <li key={i}>{c}</li>)}</ul>
+        <div className="small muted" style={{ margin: '12px 0 2px' }}>How each outfit means to meet them</div>
+        {t.stances.map((x) => (
+          <div key={x.outfit} className={`ledger-row${x.mine ? ' mine' : ''}`}>
+            <span className="yr">{x.since}</span>
+            <span>{x.mine ? <b>{cap(x.name)}</b> : cap(x.name)}</span>
+            <Hover className="ink2 times-stance term" tip={<><h5>{cap(x.short)}</h5><div className="small"><i>{x.label}</i></div><div style={{ marginTop: 6 }}>{x.gloss}</div><div className="small muted" style={{ marginTop: 6 }}>In the game: {x.hint}</div></>}>{x.short}</Hover>
+          </div>
+        ))}
+        {words.length > 0 && (
+          <Fold id="c.words" title="WHAT THE WORDS MEAN" aside="in plain English">
+            {words.map((x) => (
+              <div key={x.key} className="gloss-row">
+                <b className="cond">{cap(x.short)}</b>
+                <p>{x.gloss}</p>
+                <p className="small muted">In the game: {x.hint}</p>
+              </div>
+            ))}
+          </Fold>
+        )}
+        {t.past.length > 1 && (
+          <p className="small ink2" style={{ marginTop: 10 }}>
+            Your family, era by era: {t.past.map((p, i) => <span key={p.era}>{i ? '; ' : ''}{p.name}, <i>{p.label}</i>{p.misread ? <span className="blood"> (misread)</span> : ''}</span>)}.
+          </p>
+        )}
+      </Fold>
     </section>
   );
 }

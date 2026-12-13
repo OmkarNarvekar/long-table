@@ -2,6 +2,7 @@
 import { fmtDate, fmtMonth, yearOf } from './calendar';
 import { RACKETS, VENUE_KINDS } from './data/rackets';
 import type { Outfit, Person, Venue, World } from './types';
+import { STANCE_GLOSS } from './data/gloss';
 import type { FamilyView, LedgerView, MapView, OutfitRow, TimesView, VenueView } from './viewtypes';
 import { ERA, stanceOf } from './data/eras';
 import { ensureEras } from './eras';
@@ -79,7 +80,7 @@ export function timesView(w: World): TimesView {
   const sinceOf = (oid: number) => { for (let i = st.history.length - 1; i >= 0; i--) { const h = st.history[i]; if (h.outfit === oid && h.era === st.key) return yearOf(h.day); } return yearOf(st.since); };
   const stances = liveOutfits(w).map((o) => {
     const sd = stanceOf(st.key, st.stance[o.id]);
-    return sd ? { outfit: o.id, name: o.name, label: sd.label, short: sd.short, mine: o.id === mine, since: sinceOf(o.id) } : undefined;
+    return sd ? { outfit: o.id, name: o.name, key: sd.key, label: sd.label, short: sd.short, hint: sd.hint, gloss: STANCE_GLOSS[sd.key] ?? '', mine: o.id === mine, since: sinceOf(o.id) } : undefined;
   }).filter(Boolean) as TimesView['stances'];
   stances.sort((a, b) => Number(b.mine) - Number(a.mine) || a.name.localeCompare(b.name));
   const past: TimesView['past'] = [];

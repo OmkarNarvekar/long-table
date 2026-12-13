@@ -86,8 +86,9 @@ function feelingView(w: World, a: Person, b: Person, you: boolean): FeelingView 
   const base: Feelings = r ? r.base : value;
   const word = {} as Record<FeelingKey, string>;
   for (const k of FEELINGS) word[k] = feelingWord(value[k], k);
+  const whole = (f: Feelings): Feelings => ({ affection: Math.round(f.affection), respect: Math.round(f.respect), fear: Math.round(f.fear), trust: Math.round(f.trust) });
   return {
-    value, base: { ...base, affection: Math.round(base.affection), respect: Math.round(base.respect), fear: Math.round(base.fear), trust: Math.round(base.trust) },
+    value: whole(value), base: whole(base),
     memories: r ? memView(w, a, r, you) : [], word, loyalty: loyalty(w, a.id, b.id), hostility: grudgeLevel(w, a.id, b.id), hatred: Math.round(hatred(w, a.id, b.id)),
   };
 }

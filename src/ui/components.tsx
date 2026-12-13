@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { PersonRef } from '../sim/viewtypes';
 import { TRAITS } from '../sim/data/traits';
 
@@ -77,6 +77,46 @@ export function Hover({ tip, children, className, as = 'span' }: { tip: ReactNod
   if (as === 'g') return <g ref={ref as React.RefObject<SVGGElement>} onMouseEnter={show} onMouseLeave={hide}>{children}</g>;
   const Tag = as as 'span';
   return <Tag ref={ref as React.RefObject<HTMLSpanElement>} className={className} onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide} tabIndex={className?.includes('term') ? 0 : undefined}>{children}</Tag>;
+}
+
+// ---------------------------------------------------------------- folds
+
+/** Which sections the player has folded shut. Remembered between visits, shared by every page that uses the same id. */
+let folds: Record<string, 0 | 1> = (() => { try { return JSON.parse(localStorage.getItem('lt-folds') ?? '{}'); } catch { return {}; } })();
+const foldListeners = new Set<() => void>();
+const subscribeFolds = (f: () => void) => { foldListeners.add(f); return () => { foldListeners.delete(f); }; };
+const foldsNow = () => folds;
+export function setFolds(ids: string[], shut: boolean) {
+  const next = { ...folds };
+  for (const id of ids) next[id] = shut ? 1 : 0;
+  folds = next;
+  try { localStorage.setItem('lt-folds', JSON.stringify(folds)); } catch { /* private mode */ }
+  foldListeners.forEach((f) => f());
+}
+
+/** A section under a ledger heading that folds shut. Leave interactive things out of `aside`: the heading is itself a button. */
+export function Fold({ id, title, aside, shut: dflt = false, tone, children }: { id: string; title: ReactNode; aside?: ReactNode; shut?: boolean; tone?: 'blood' | 'law'; children: ReactNode }) {
+  const all = useSyncExternalStore(subscribeFolds, foldsNow);
+  const shut = id in all ? all[id] === 1 : dflt;
+  return (
+    <section className={`fold${shut ? ' shut' : ''}`}>
+      <button type="button" className={`tab-label fold-head${tone ? ' ' + tone : ''}`} aria-expanded={!shut} onClick={() => setFolds([id], !shut)}>
+        <span><i className="chev" aria-hidden="true" />{title}</span>{aside !== undefined && aside !== null && <span className="aside">{aside}</span>}
+      </button>
+      {!shut && <div className="fold-body">{children}</div>}
+    </section>
+  );
+}
+
+/** Fold every section in the list, or open them all again. */
+export function FoldAll({ ids }: { ids: string[] }) {
+  return (
+    <div className="foldbar">
+      <button type="button" className="plink" onClick={() => setFolds(ids, true)}>Fold all</button>
+      <span aria-hidden="true"> · </span>
+      <button type="button" className="plink" onClick={() => setFolds(ids, false)}>Open all</button>
+    </div>
+  );
 }
 
 // ---------------------------------------------------------------- glossary
