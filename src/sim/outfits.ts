@@ -8,6 +8,7 @@ import { nm, his, He } from './text';
 import { raise } from './events';
 import { swearVendetta, definingMemory } from './hostility';
 import { booksOpen, makeMan, outfitName, splitOutfit } from './family';
+import { promote } from './gen';
 
 let memberKey = '';
 let memberIdx: object | undefined;
@@ -64,6 +65,7 @@ export function outfitSuccession(c: Ctx, o: Outfit, dead: Person) {
   const losers = ranked.slice(1).filter((p) => (support.get(p.id) ?? 0) > (support.get(winner.id) ?? 0) * 0.55);
   const prevRank = winner.rank;
   winner.rank = 'boss'; winner.standing = Math.max(winner.standing, 80);
+  promote(c, winner);
   if (o.kind === 'family' && !winner.traits.includes('made')) winner.traits.push('made');
   o.boss = winner.id;
   const fresh = outfitName(o, winner);
@@ -104,6 +106,7 @@ function fillSeat(c: Ctx, o: Outfit, seat: Rank) {
   if (!chosen) return;
   const passed = below.slice(1, 3).filter((p) => p.standing > chosen.standing - 5 && age(w, p) > age(w, chosen));
   chosen.rank = seat;
+  promote(c, chosen);
   chosen.standing = Math.max(chosen.standing, seat === 'underboss' ? 70 : seat === 'consigliere' ? 60 : 50);
   if (chosen.sex === 'f') w.metrics.womenLeaders = (w.metrics.womenLeaders ?? 0) + 1;
   passOver(c, chosen, passed, seat);
@@ -139,20 +142,29 @@ export function outfitTick(c: Ctx) {
       continue;
     }
     const capos = m.filter((p) => p.rank === 'capo').length;
-    const want = Math.max(2, Math.floor(m.length / 6));
+    const madeMen = m.filter((p) => p.rank === 'soldier' || p.rank === 'capo').length;
+    const boys = m.filter((p) => p.rank === 'associate').length;
+    // a capo for every five or six made men
+    const want = Math.max(2, Math.floor(madeMen / 5.5));
     if (capos < want) fillSeat(c, o, 'capo');
     if (!m.some((p) => p.rank === 'underboss') && rng.chance(0.5)) fillSeat(c, o, 'underboss');
-    // making men: the books are open, two or three a year (crews and gangs just promote their best)
-    if (rng.chance(0.3) && booksOpen(w, o)) {
+    // making men: the books are open, two or three a year; a big outfit with too few made men for its boys makes them
+    // faster (crews and gangs just promote their best)
+    let nights = rng.chance(0.3) ? 1 : 0;
+    if (m.length >= 24 && madeMen < boys * 0.8) nights += rng.chance(0.7) ? 1 : 0;
+    if (m.length >= 24 && madeMen < boys * 0.45) nights += 1;
+    for (let night = 0; night < nights && booksOpen(w, o); night++) {
       const assoc = m.filter((p) => p.rank === 'associate' && (p.sex === 'm' || womenRun(w, o)) && age(w, p) >= 19 && (o.kind !== 'family' || p.heritage === o.heritage) && !((p.noMakeUntil ?? 0) > w.day)).sort((a, b) => scoreFor(w, o, b) - scoreFor(w, o, a));
-      const pick = assoc[0];
-      if (pick && pick.standing >= 14) {
+      // a man who has not been out doing deeds (the light ones never are) is ready on his years and his standing alone
+      const ready = (p: Person) => p.standing >= (p.tier === 'light' ? 10 : 14);
+      const pick = assoc.find(ready);
+      if (pick) {
         if (pick.id === w.player.charId && boss.id !== pick.id) { /* the player hears it as the oath */ }
         makeMan(c, o, pick, boss);
-        const passed = assoc.slice(1, 3).filter((p) => age(w, p) > age(w, pick) + 2 && p.standing >= pick.standing - 6);
+        const passed = assoc.filter((p) => p !== pick).slice(0, 2).filter((p) => age(w, p) > age(w, pick) + 2 && p.standing >= pick.standing - 6);
         for (const p of passed) remember(w, p.id, pick.id, { kind: 'slight', act: 'passed_over', w: 8 });
         // those made on the same night share something
-        const same = assoc[1];
+        const same = assoc.find((p) => p !== pick && ready(p));
         if (same && rng.chance(0.3)) { makeMan(c, o, same, boss); remember(w, same.id, pick.id, { kind: 'bond', act: 'made_together', w: 15 }); remember(w, pick.id, same.id, { kind: 'bond', act: 'made_together', w: 15 }); }
         if (pick.id === w.player.charId) raise(c, 'made', { boss: boss.id });
         else if (passed.some((p) => p.id === w.player.charId)) raise(c, 'passed_over', { chosen: pick.id, seat: 'made' });
@@ -160,8 +172,10 @@ export function outfitTick(c: Ctx) {
       }
     }
     // payroll: the men who are not earning still have to eat, and the family pays it out of the stash
+    // (a big rank and file is mostly earning for itself, so the stash feeds no more than two dozen mouths' worth)
+    const share = Math.min(1, 24 / Math.max(1, m.length));
     for (const p of m) {
-      const base = { boss: 0, underboss: 160, consigliere: 140, capo: 60, soldier: 45, associate: 25, none: 0 }[p.rank];
+      const base = { boss: 0, underboss: 160, consigliere: 140, capo: 60, soldier: 45, associate: 25, none: 0 }[p.rank] * share;
       if (o.cash > base * 3) { o.cash -= base * 3; p.wealth += base * 3; }
     }
   }

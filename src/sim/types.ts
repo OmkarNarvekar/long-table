@@ -106,6 +106,7 @@ export interface Person {
   cheat?: { immortal?: boolean; unflippable?: boolean; healthy?: boolean };
   prisonUntil?: number;     // (layer 3 fills this in; layer 1 uses it for short stretches)
   capo?: number;            // whose crew they work in (layer 2)
+  sponsor?: number;         // an associate's made man: the soldier who vouched for him and takes his cut
   faction?: number;         // the faction inside their outfit they have joined (layer 2)
   // layer 3
   heat?: number;            // how much attention they draw, 0 to 100

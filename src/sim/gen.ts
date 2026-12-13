@@ -7,7 +7,7 @@ import { CODES, INHERITED, TEMPERAMENT, TRAITS, VICES } from './data/traits';
 import type { AmbitionKind, FearKind, Heritage, House, Outfit, OutfitKind, Person, Rank, Sex, Skills, World } from './types';
 import { claimVenue, refreshTurf, seedHoldings, seedStreet } from './street';
 import { assignCrews, outfitName } from './family';
-import { chron, ensureIndex, newMetrics, nid, P, rel, remember, type Ctx } from './world';
+import { age, chron, ensureIndex, newMetrics, nid, P, rel, remember, type Ctx } from './world';
 
 export interface PersonOpts {
   sex?: Sex; age: number; heritage: Heritage; houseId: number; last?: string; hood: number; tier: 'full' | 'light';
@@ -157,16 +157,17 @@ function makeFamily(c: Ctx, house: House, headAge: number, tier: 'full' | 'light
   return out;
 }
 
-interface OutfitPlan { heritage: Heritage; hoods: string[]; houses: number; kind: OutfitKind }
+/** `men` is the size of the rank and file the outfit starts with: the founding houses are fully played, the rest are kept light. */
+interface OutfitPlan { heritage: Heritage; hoods: string[]; houses: number; kind: OutfitKind; men: number }
 
 const OUTFIT_PLANS: OutfitPlan[] = [
-  { heritage: 'italian', hoods: ['Mulberry Wards', 'Red Hook Basin', 'Bensonhollow'], houses: 4, kind: 'family' },
-  { heritage: 'italian', hoods: ['East Harlan', 'Belmont Arthur', 'Corona Flats'], houses: 3, kind: 'family' },
-  { heritage: 'italian', hoods: ['Gull Strand', 'Shellbank Bay', 'Todt Hill'], houses: 2, kind: 'family' },
-  { heritage: 'irish', hoods: ['The Rookery', 'Navy Yard', 'Furnace Ward', 'Mott Haven'], houses: 3, kind: 'crew' },
-  { heritage: 'jewish', hoods: ['Hester Flats', 'Calder Park', 'Grand Concourse', 'Gaslight Row'], houses: 3, kind: 'syndicate' },
-  { heritage: 'black', hoods: ['Sugar Hill', 'Bethel Heights'], houses: 2, kind: 'syndicate' },
-  { heritage: 'chinese', hoods: ['Lantern Square'], houses: 1, kind: 'gang' },
+  { heritage: 'italian', hoods: ['Mulberry Wards', 'Red Hook Basin', 'Bensonhollow'], houses: 4, kind: 'family', men: 46 },
+  { heritage: 'italian', hoods: ['East Harlan', 'Belmont Arthur', 'Corona Flats'], houses: 3, kind: 'family', men: 38 },
+  { heritage: 'italian', hoods: ['Gull Strand', 'Shellbank Bay', 'Todt Hill'], houses: 2, kind: 'family', men: 30 },
+  { heritage: 'irish', hoods: ['The Rookery', 'Navy Yard', 'Furnace Ward', 'Mott Haven'], houses: 3, kind: 'crew', men: 32 },
+  { heritage: 'jewish', hoods: ['Hester Flats', 'Calder Park', 'Grand Concourse', 'Gaslight Row'], houses: 3, kind: 'syndicate', men: 32 },
+  { heritage: 'black', hoods: ['Sugar Hill', 'Bethel Heights'], houses: 2, kind: 'syndicate', men: 22 },
+  { heritage: 'chinese', hoods: ['Lantern Square'], houses: 1, kind: 'gang', men: 16 },
 ];
 
 const CIVILIAN_PLANS: { heritage: Heritage; hood: string; role: string }[] = [
@@ -178,6 +179,34 @@ const CIVILIAN_PLANS: { heritage: Heritage; hood: string; role: string }[] = [
   { heritage: 'italian', hood: 'Gannet Point', role: 'baker' },
   { heritage: 'italian', hood: 'Mulberry Wards', role: 'priest' },
 ];
+
+/** The rank and file of an outfit: more households under the founding ones. A few more capos, played in full; the rest
+ *  are made men and associates kept light (a name, a face, a family and a crew, but no mind of their own until
+ *  something happens to them). A capo's crew is his own sons and his friends' sons, the way it was. */
+function padOutfit(c: Ctx, o: Outfit, plan: OutfitPlan, turf: number[], founders: Person[], surname: (h: Heritage) => string, crimeRole: (p: Person) => string) {
+  const { w, rng } = c;
+  const inLife = (ps: Person[]) => ps.filter((p) => p.outfitId === o.id && p.rank !== 'none');
+  let men = inLife(founders).length;
+  const capoTarget = Math.max(2, Math.round(plan.men / 9));
+  let capos = founders.filter((p) => p.rank === 'capo' || p.rank === 'consigliere').length;
+  let guard = 0;
+  while (men < plan.men && guard++ < 60) {
+    const wantCapo = capos < capoTarget;
+    const h = newHouse(c, surname(plan.heritage), plan.heritage, rng.pick(turf), false, rng.int(1880, 1912));
+    const fam = makeFamily(c, h, wantCapo ? rng.int(44, 58) : rng.int(34, 60), wantCapo ? 'full' : 'light', o,
+      (p, gen) => {
+        if (p.sex === 'f') return 'none';
+        if (gen === 0) return wantCapo ? 'capo' : 'soldier';
+        return age(w, p) >= 24 && rng.chance(0.4) ? 'soldier' : 'associate';
+      }, crimeRole);
+    if (wantCapo) capos++;
+    for (const p of inLife(fam)) {
+      p.standing = { boss: 90, underboss: 70, consigliere: 60, capo: 50, soldier: 25, associate: 10, none: 0 }[p.rank] + rng.int(0, 10);
+      if (p.rank !== 'associate' && p.sex === 'm' && plan.kind === 'family') p.traits.push('made');
+      men++;
+    }
+  }
+}
 
 export interface NewGameOpts {
   seed: number; houseName?: string; firstName?: string; lightPopulation?: number;
@@ -232,6 +261,7 @@ export function newWorld(opts: NewGameOpts): World {
       p.standing = { boss: 90, underboss: 70, consigliere: 60, capo: 50, soldier: 25, associate: 10, none: 0 }[p.rank] + rng.int(0, 10);
       if (p.rank !== 'none' && p.rank !== 'associate' && p.sex === 'm' && plan.kind === 'family') p.traits.push('made');
     }
+    padOutfit(c, o, plan, turf, members, surname, crimeRole);
   }
 
   // ---- civilian houses that matter: a cop's family, a reporter's, a ward boss's

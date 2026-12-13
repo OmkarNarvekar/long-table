@@ -5,7 +5,8 @@ import { eraMod } from './era';
 import { HOODS } from './data/places';
 import { LAST } from './data/names';
 import type { Faction, FactionKind, Heritage, House, Outfit, OutfitKind, Person, Venue, World } from './types';
-import { age, bumpGen, chron, ensureIndex, has, hatred, isAlive, loyalty, nid, P, remember, skill, type Ctx } from './world';
+import { age, bumpGen, chron, ensureIndex, has, hatred, isAlive, loyalty, nid, P, remember, siblings, skill, type Ctx } from './world';
+import { assignSponsors } from './org';
 import { promote } from './gen';
 import { members, rankValue } from './outfits';
 import { claimVenue, refreshTurf, releaseVenue, streetYouth, venuesOf, moveSentiment } from './street';
@@ -31,7 +32,10 @@ export function outfitStrength(w: World, o: Outfit): number {
   if (o.dissolved) return 0;
   const m = members(w, o);
   const vs = venuesOf(w, o);
-  return m.length + m.filter((p) => p.traits.includes('made')).length * 0.5 + vs.reduce((n, v) => n + v.tier * 0.8, 0) + Math.sqrt(Math.max(0, o.cash + o.clean)) / 60;
+  // past two dozen, every extra head counts for a third: the numbers on the page grew, the fighting strength did not grow with them
+  const heads = m.length + m.filter((p) => p.traits.includes('made')).length * 0.5;
+  const count = heads > 24 ? 24 + (heads - 24) * 0.35 : heads;
+  return count + vs.reduce((n, v) => n + v.tier * 0.8, 0) + Math.sqrt(Math.max(0, o.cash + o.clean)) / 60;
 }
 
 export const liveOutfits = (w: World) => Object.values(w.outfits).filter((o) => !o.dissolved);
@@ -49,25 +53,32 @@ export function assignCrews(c: Ctx, o: Outfit) {
   const capoIds = new Set(capos.map((p) => p.id));
   const size = new Map<number, number>();
   for (const p of m) if (p.capo !== undefined && capoIds.has(p.capo)) size.set(p.capo, (size.get(p.capo) ?? 0) + 1);
-  for (const p of m) {
-    if (p.rank !== 'soldier' && p.rank !== 'associate') { p.capo = undefined; continue; }
+  for (const p of m) if (p.rank !== 'soldier' && p.rank !== 'associate') p.capo = undefined;
+  // soldiers first, so the boys can follow their fathers and brothers into the same crew
+  const order = m.filter((p) => p.rank === 'soldier' || p.rank === 'associate').sort((a, b) => Number(a.rank === 'associate') - Number(b.rank === 'associate'));
+  for (const p of order) {
     if (p.capo !== undefined && capoIds.has(p.capo)) continue;
+    const kinCapo = new Set<number>();
+    for (const q of [P(w, p.father), ...siblings(w, p)]) if (q && q.outfitId === o.id && q.capo !== undefined && q.id !== p.id) kinCapo.add(q.capo);
     let best = capos[0], bestScore = -1e9;
     for (const k of capos) {
-      const s = -(size.get(k.id) ?? 0) * 6 + loyalty(w, p.id, k.id) * 0.3 + (k.houseId === p.houseId ? 12 : 0) + (k.hood === p.hood ? 4 : 0) + rng.next();
+      const s = -(size.get(k.id) ?? 0) * 6 + loyalty(w, p.id, k.id) * 0.3 + (k.houseId === p.houseId ? 12 : 0) + (kinCapo.has(k.id) ? 16 : 0) + (k.hood === p.hood ? 4 : 0) + rng.next();
       if (s > bestScore) { bestScore = s; best = k; }
     }
     p.capo = best.id;
     size.set(best.id, (size.get(best.id) ?? 0) + 1);
   }
-  if (capos.length >= 2) {
+  // a crew that has grown far past its neighbours gives men to the smallest (a new capo starts with nobody)
+  for (let moves = 0; capos.length >= 2 && moves < 10; moves++) {
     const sorted = capos.slice().sort((a, b) => (size.get(b.id) ?? 0) - (size.get(a.id) ?? 0));
     const big = sorted[0], small = sorted[sorted.length - 1];
-    if ((size.get(big.id) ?? 0) > (size.get(small.id) ?? 0) * 2 + 3) {
-      const mover = m.filter((p) => p.capo === big.id && p.id !== w.player.charId).sort((a, b) => loyalty(w, a.id, big.id) - loyalty(w, b.id, big.id))[0];
-      if (mover) { mover.capo = small.id; size.set(big.id, (size.get(big.id) ?? 1) - 1); size.set(small.id, (size.get(small.id) ?? 0) + 1); }
-    }
+    if ((size.get(big.id) ?? 0) <= (size.get(small.id) ?? 0) * 2 + 3) break;
+    // the ones he is least bound to go first, and never a man of the capo's own house or the player
+    const mover = m.filter((p) => p.capo === big.id && p.id !== w.player.charId && p.houseId !== big.houseId).sort((a, b) => loyalty(w, a.id, big.id) - loyalty(w, b.id, big.id) || Number(b.rank === 'associate') - Number(a.rank === 'associate'))[0];
+    if (!mover) break;
+    mover.capo = small.id; size.set(big.id, (size.get(big.id) ?? 1) - 1); size.set(small.id, (size.get(small.id) ?? 0) + 1);
   }
+  assignSponsors(c, o);
   // venues need a man on the premises
   const load = new Map<number, number>();
   const vs = venuesOf(w, o);
@@ -109,7 +120,7 @@ export function recruitQuarterly(c: Ctx) {
   for (const o of liveOutfits(w)) {
     const m = members(w, o);
     const vs = venuesOf(w, o).length;
-    const want = Math.min(o.kind === 'gang' ? 14 : 48, 5 + Math.round(vs * 0.7));
+    const want = Math.min(o.kind === 'gang' ? 24 : 90, 8 + Math.round(vs * 1.5));
     if (m.length >= want || o.cash < 150) continue;
     const rec = eraMod(w, o.id, 'recruit');
     const n = Math.min(Math.floor(rng.int(1, 3) * rec + rng.next() * Math.min(1, rec)), want - m.length);
@@ -119,15 +130,16 @@ export function recruitQuarterly(c: Ctx) {
       const pool = (youth.get(hood) ?? []).filter((p) => p.outfitId === null && (p.sex === 'm' || (o.kind !== 'family' && rng.chance(0.4))) && (p.heritage === o.heritage || rng.chance(o.kind === 'family' ? 0.15 : 0.1)));
       if (!pool.length) continue;
       const kid = pool.sort((a, b) => (skill(b, 'nerve') + skill(b, 'cunning')) - (skill(a, 'nerve') + skill(a, 'cunning')) + (rng.next() - 0.5) * 8)[0];
-      enlist(c, o, kid);
+      // boys off the corner are associates: they stay light until they are made, or something happens to them
+      enlist(c, o, kid, undefined, m.filter((q) => q.tier === 'full').length >= 18);
       o.cash -= 100;
     }
   }
 }
 
-export function enlist(c: Ctx, o: Outfit, p: Person, vouch?: Person) {
+export function enlist(c: Ctx, o: Outfit, p: Person, vouch?: Person, light = false) {
   const { w, rng } = c;
-  promote(c, p);
+  if (!light) promote(c, p);
   p.outfitId = o.id; p.rank = 'associate'; p.standing = Math.max(p.standing, 4);
   bumpGen(w);
   if (p.sex === 'f') w.metrics.womenInLife = (w.metrics.womenInLife ?? 0) + 1;
@@ -141,9 +153,14 @@ export function enlist(c: Ctx, o: Outfit, p: Person, vouch?: Person) {
 
 // ---------------------------------------------------------------- making men
 
+/** How many fully played men an outfit carries before the rest of its rank and file stays light. */
+export const FULL_PER_OUTFIT = 26;
+
 export function makeMan(c: Ctx, o: Outfit, p: Person, boss: Person) {
   const { w } = c;
-  p.rank = 'soldier';
+  p.rank = 'soldier'; p.sponsor = undefined;
+  // a made man gets a mind of his own while the outfit has room for one: every mind is a month of thinking, for the whole century
+  if (members(w, o).filter((q) => q.tier === 'full').length < FULL_PER_OUTFIT) promote(c, p);
   if (o.kind === 'family' && p.heritage === o.heritage && !p.traits.includes('made')) p.traits.push('made');
   p.standing += 10;
   remember(w, p.id, boss.id, { kind: 'bond', act: 'vouched', w: 16 });

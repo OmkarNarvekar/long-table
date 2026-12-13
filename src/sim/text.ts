@@ -41,13 +41,17 @@ export function momentAt(rng: Rng, place: string, p: Person): string {
 }
 export const hoodName = (w: World, hood: number) => w.hoods[hood]?.name ?? 'the city';
 
+/** An associate who has proved himself: money earned, a score pulled or a body dropped. The street calls him an earner. */
+export const isSenior = (p: Person) => p.rank === 'associate' && (p.standing >= 17 || p.kills >= 1 || (p.scores ?? 0) >= 3);
+export const rankWord = (p: Person) => (p.rank === 'associate' ? (isSenior(p) ? 'senior associate' : 'associate') : p.rank === 'none' ? 'outside the life' : p.rank);
+
 export function roleLabel(p: Person): string {
   if (p.rank === 'boss') return 'boss';
   if (p.rank === 'underboss') return 'underboss';
   if (p.rank === 'consigliere') return 'consigliere';
   if (p.rank === 'capo') return 'capo';
   if (p.rank === 'soldier') return 'soldier';
-  if (p.rank === 'associate') return `associate, ${ROLES[p.role]?.label ?? p.role}`;
+  if (p.rank === 'associate') return `${isSenior(p) ? 'senior associate' : 'associate'}, ${ROLES[p.role]?.label ?? p.role}`;
   return ROLES[p.role]?.label ?? p.role;
 }
 
