@@ -65,9 +65,8 @@ export function madeChecks(w: World, o: Outfit, p: Person): MadeCheck[] {
   const months = Math.max(0, Math.ceil((need * YEAR - served) / 30.4));
   out.push({
     key: 'years', label: 'Years served', ok: grown && served >= need * YEAR,
-    note: !grown ? `You are ${age(w, p)}. The books are closed to anyone under ${OATH_AGE}.`
-      : served >= need * YEAR ? 'You have served your time.'
-      : `${Math.floor(served / 30.4)} months in. ${need === 3 ? 'Three years is the custom, two for a man who has made his bones.' : 'Two years, for a man who has made his bones.'} ${months} to go.`,
+    note: served >= need * YEAR && grown ? 'You have served your time.'
+      : `${!grown ? `You are ${age(w, p)}, and nobody is made under ${OATH_AGE}. ` : ''}${served >= need * YEAR ? '' : `${Math.floor(served / 30.4)} months in the crew. ${need === 3 ? 'Three years is the custom, two for a man who has made his bones.' : 'Two years, for a man who has made his bones.'} ${months} to go.`}`.trim(),
   });
 
   const shut = booksShut(w, o);

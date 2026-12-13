@@ -105,7 +105,7 @@ export function FamilyScreen() {
 
           {o.oath && (
             <Fold id="f.oath" title="THE OATH" aside={o.oath.ready ? 'you are ready' : `${o.oath.checks.filter((k) => !k.ok).length} still wanting`}>
-              <p className="small ink2">Nobody is made because a number got high enough. Five things have to be true on the night, and a man has to speak for you.{o.oath.voucher && <> {o.oath.checks.find((k) => k.key === 'sponsor')?.ok ? 'Speaking for you:' : 'The man who would speak for you:'} <PersonLink p={o.oath.voucher} />.</>}</p>
+              <p className="small ink2">Nobody is made because a number got high enough. Five things have to be true on the night.{o.oath.voucher && <> {o.oath.checks.find((k) => k.key === 'sponsor')?.ok ? 'Speaking for you:' : 'The man who would have to speak for you:'} <PersonLink p={o.oath.voucher} />.</>}</p>
               <div className="oath">
                 {o.oath.checks.map((k) => (
                   <div key={k.key} className={`oath-row${k.ok ? ' ok' : ''}`}>

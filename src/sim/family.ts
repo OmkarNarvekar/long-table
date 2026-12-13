@@ -7,7 +7,7 @@ import { LAST } from './data/names';
 import type { Faction, FactionKind, Heritage, House, Outfit, OutfitKind, Person, Venue, World } from './types';
 import { age, bumpGen, chron, ensureIndex, has, hatred, isAlive, loyalty, nid, P, remember, siblings, skill, type Ctx } from './world';
 import { assignSponsors } from './org';
-import { madeChecks } from './oath';
+import { madeChecks, missing } from './oath';
 import { windfall } from './standing';
 import { promote } from './gen';
 import { members, rankValue } from './outfits';
@@ -308,6 +308,10 @@ export function rulePetition(c: Ctx, o: Outfit, boss: Person, pet: Petition, yes
     case 'made': {
       if (yes && booksOpen(w, o)) { makeMan(c, o, a, boss); if (a.id === w.player.charId) raise(c, 'made', { boss: boss.id }); return `${nm(a)} was made that Thursday.`; }
       remember(w, a.id, boss.id, { kind: 'slight', act: 'kept_waiting', w: booksOpen(w, o) ? 12 : 5 });
+      if (a.id === w.player.charId) {
+        const lack = missing(madeChecks(w, o, a));
+        return `"Not yet," ${nm(boss)} said. He did not say why. You knew: you are still short of ${lack.length > 1 ? lack.slice(0, -1).join(', ') + ' and ' + lack[lack.length - 1] : lack[0] ?? 'the right night'}.`;
+      }
       return booksOpen(w, o) ? `"Next year," the boss said, as he had said last year.` : `The books are closed. Everyone knows the books are closed. ${a.first} asked anyway.`;
     }
     case 'loan': {
