@@ -175,6 +175,7 @@ export interface Job {
   mod?: number;             // success, adjusted by how the complication went
   payMod?: number;
   heatMod?: number;
+  cautions?: string[];      // what was done at the planning table to keep it quiet
   done?: boolean;
   result?: 'clean' | 'messy' | 'failed' | 'busted' | 'called_off' | 'lapsed';
   take?: number;

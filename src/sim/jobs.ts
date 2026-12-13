@@ -8,6 +8,7 @@ import { TRAITS } from './data/traits';
 import type { DecisionFacts, Job, Outfit, Person, SkillKey, Venue, World } from './types';
 import { age, chron, closeKin, ensureIndex, feel, has, isAlive, isInside, loyalty, nid, P, remember, siblings, skill, type Ctx } from './world';
 import { windfall } from './standing';
+import { CAUTION, MAX_CAUTIONS, stack, type Caution } from './data/cautions';
 import { members } from './outfits';
 import { nm, first, he, him, his, He, numberWord, Cap } from './text';
 
@@ -412,7 +413,7 @@ export const paceWord = (key: string, months = 0): string => {
   return p === 'quick' ? 'a day or two' : p === 'week' ? 'about a week' : 'a month of getting ready';
 };
 
-export function oddsOf(w: World, job: Job, approachKey?: string, crewIds?: number[], cut?: Job['cut']): Odds {
+export function oddsOf(w: World, job: Job, approachKey?: string, crewIds?: number[], cut?: Job['cut'], cautions?: string[]): Odds {
   const def = JOB[job.def];
   const leader = w.people[job.leader];
   const a = def.approaches.find((x) => x.key === (approachKey ?? job.approach)) ?? def.approaches[0];
@@ -444,17 +445,20 @@ export function oddsOf(w: World, job: Job, approachKey?: string, crewIds?: numbe
   if (cover >= 0.4) notes.push('the precinct is ours');
   if (crusaderIn(w, job.hood, job.outfit)) { p -= 0.08; notes.push('an honest captain'); }
   p += job.mod ?? 0;
+  const st = stack(cautionList(cautions ?? job.cautions));
+  p += st.odds;
   p = Math.max(0.06, Math.min(0.95, p));
   const yr = yearOf(w.day);
   const wealth = def.cat === 'heist' || def.cat === 'theft' ? 0.7 + (w.hoods[job.hood]?.wealth ?? 2) * 0.15 : 1;
   const fence = def.goods ? 0.85 + skill(leader, 'acumen') / 60 : 1;
-  const m = (a.pay ?? 1) * wealth * fence * inflation(w) * (a.months ?? def.months ? 1 : PACE_PAY[paceOf(def.key)]);
+  const m = (a.pay ?? 1) * wealth * fence * inflation(w) * (a.months ?? def.months ? 1 : PACE_PAY[paceOf(def.key)]) * st.pay;
   const cutM = cut === 'big' ? 0.75 : cut === 'small' ? 1.15 : 1;
-  const heat = Math.max(0, def.heat + (a.heat ?? 0)) * (def.federal && yr >= def.federal ? 1.3 : 1);
+  const heat = Math.max(0, def.heat + (a.heat ?? 0)) * (def.federal && yr >= def.federal ? 1.3 : 1) * st.heat;
+  const dg = def.danger * st.hurt;
   return {
     p, word: p >= 0.8 ? 'near certain' : p >= 0.62 ? 'good odds' : p >= 0.45 ? 'even odds' : p >= 0.3 ? 'long odds' : 'a long shot',
     pay: [Math.round(def.pay[0] * m * cutM / 10) * 10, Math.round(def.pay[1] * m * cutM / 10) * 10], heat: Math.round(heat),
-    danger: def.danger >= 0.3 ? 'men could die' : def.danger >= 0.15 ? 'dangerous' : def.danger >= 0.07 ? 'some risk' : 'quiet', notes, missing,
+    danger: dg >= 0.3 ? 'men could die' : dg >= 0.15 ? 'dangerous' : dg >= 0.07 ? 'some risk' : 'quiet', notes, missing,
   };
 }
 
@@ -472,9 +476,34 @@ function crusaderIn(w: World, hood: number, oid: number | null): boolean {
   return (w.seats ?? []).some((s) => s.kind === 'captain' && s.hoods.includes(hood) && s.crusade && (oid === null || s.crusade.against === oid));
 }
 
+// ---------------------------------------------------------------- precautions
+
+const cautionList = (keys?: string[]): Caution[] => (keys ?? []).map((k) => CAUTION[k]).filter((x): x is Caution => !!x);
+
+/** What a precaution costs in cash today: era money, and nothing at all where the precinct is already ours. */
+export function cautionCost(w: World, job: Job, c: Caution): number {
+  if (!c.cost) return 0;
+  if (c.ownsPrecinct && coverIn(w, job.outfit, job.hood) >= 0.4) return 0;
+  return Math.round((c.cost * inflation(w)) / 10) * 10;
+}
+
+/** Why a man cannot take this precaution on this job, if he cannot. Nothing when it is not for this kind of work: it is not offered. */
+export function cautionWhy(w: World, job: Job, c: Caution, pl: Person): string | undefined {
+  if (c.skill && skill(pl, c.skill.key) < c.skill.min) return `It takes a head for it: ${cap(c.skill.key)} ${c.skill.min}, and you have ${skill(pl, c.skill.key)}.`;
+  const cost = cautionCost(w, job, c);
+  if (cost > pl.wealth) return `It costs $${cost.toLocaleString()} and you do not have it.`;
+  return undefined;
+}
+
+/** The precautions that make sense for this job at all. */
+export function cautionsFor(job: Job): Caution[] {
+  const cat = JOB[job.def].cat;
+  return Object.values(CAUTION).filter((c) => !c.cats || c.cats.includes(cat));
+}
+
 // ---------------------------------------------------------------- planning
 
-export function planJob(c: Ctx, jobId: number, approach: string, crewIds: number[], cut: Job['cut']): string {
+export function planJob(c: Ctx, jobId: number, approach: string, crewIds: number[], cut: Job['cut'], cautions: string[] = []): string {
   const { w, rng } = c;
   const pl = me(w);
   const job = (w.jobs ?? []).find((j) => j.id === jobId);
@@ -484,8 +513,22 @@ export function planJob(c: Ctx, jobId: number, approach: string, crewIds: number
   const why = approachOk(w, job, a, pl);
   if (why) return why;
   if (runningJobs(w, pl.id).some((j) => j.leader === pl.id) && !rankAt(pl, 'capo')) return 'You already have a job in hand. Finish it first.';
-  if ((w.player.ap ?? 0) < 3) return 'Planning a job takes three hours, and you do not have them today.';
-  w.player.ap = Math.max(0, (w.player.ap ?? 0) - 3);
+  // the precautions: a few, real ones, for this kind of work, that he can afford in cash and in hours
+  const keys = [...new Set(cautions)];
+  if (keys.length > MAX_CAUTIONS) return 'Three precautions at most. Past that you are not planning a job, you are staging a play.';
+  const picked: Caution[] = [];
+  for (const k of keys) {
+    const ca = CAUTION[k];
+    if (!ca || !cautionsFor(job).includes(ca)) return 'That is not a thing a man does on this kind of work.';
+    const no = cautionWhy(w, job, ca, pl);
+    if (no) return no;
+    picked.push(ca);
+  }
+  const st = stack(picked);
+  const spend = picked.reduce((n, ca) => n + cautionCost(w, job, ca), 0);
+  if ((a.cost ?? 0) + spend > pl.wealth) return `That comes to $${((a.cost ?? 0) + spend).toLocaleString()} up front, and you do not have it.`;
+  if ((w.player.ap ?? 0) < 3 + st.hours) return st.hours ? `Planning it that carefully takes ${numberWord(3 + st.hours)} hours, and you do not have them today.` : 'Planning a job takes three hours, and you do not have them today.';
+  w.player.ap = Math.max(0, (w.player.ap ?? 0) - 3 - st.hours);
   const cands = new Map(crewCandidates(w, job, cut).map((x) => [x.id, x]));
   const yes: Person[] = [], no: Person[] = [];
   for (const id of crewIds.slice(0, def.crew[1])) {
@@ -497,17 +540,20 @@ export function planJob(c: Ctx, jobId: number, approach: string, crewIds: number
     else { no.push(x); remember(w, pl.id, x.id, { kind: 'slight', act: 'turned_down_job', w: 4 }); }
   }
   if (a.cost) { pl.wealth -= a.cost; (w.ledger ??= []).push({ day: w.day, line: `expenses on a job: ${low(a.label)}`, amount: -a.cost }); }
+  if (spend) { pl.wealth -= spend; (w.ledger ??= []).push({ day: w.day, line: `precautions on a job: ${picked.filter((ca) => cautionCost(w, job, ca) > 0).map((ca) => low(ca.label)).join(', ')}`, amount: -spend }); }
+  job.cautions = picked.length ? picked.map((ca) => ca.key) : undefined;
   job.approach = a.key;
   job.crew = yes.map((x) => x.id);
   job.cut = cut;
   job.started = w.day;
   const lead = LEAD[paceOf(def.key)];
-  job.due = w.day + (a.months ?? def.months ?? 0) * 30 + rng.int(lead[0], lead[1]);
+  job.due = w.day + (a.months ?? def.months ?? 0) * 30 + rng.int(lead[0], lead[1]) + st.days;
   for (const x of yes) if (x.cutout && x.cutout.by === pl.id) x.cutout.busy = job.id;
   w.metrics.jobs++;
   const said = yes.length ? `${yes.map((x) => first(x)).join(' and ')} ${yes.length === 1 ? 'is' : 'are'} in.` : 'You are doing it alone.';
   const refused = no.length ? ` ${no.map((x) => first(x)).join(' and ')} said no${no.length === 1 ? `, and did not say why` : ''}.` : '';
-  return `${def.label}: ${low(a.label)}. ${said}${refused} It happens ${job.due - w.day <= 3 ? 'in a day or two' : job.due - w.day <= 10 ? 'within the week' : job.due - w.day < 20 ? 'within the fortnight' : 'within the month'}.`;
+  const careful = picked.length ? ` Precautions: ${listNames(picked.map((ca) => low(ca.label)))}.` : '';
+  return `${def.label}: ${low(a.label)}. ${said}${refused}${careful} It happens ${job.due - w.day <= 3 ? 'in a day or two' : job.due - w.day <= 10 ? 'within the week' : job.due - w.day < 20 ? 'within the fortnight' : 'within the month'}.`;
 }
 
 // ---------------------------------------------------------------- doing it
@@ -781,7 +827,8 @@ export function finishJob(c: Ctx, job: Job, fromBeat = false): string {
   freeCrew(w, job);
   const r = rng.next();
   let result: Job['result'] = r < odds.p * 0.72 ? 'clean' : r < odds.p ? 'messy' : 'failed';
-  if (result === 'failed' && rng.chance(0.22 + (w.hoodState[job.hood]?.heat ?? 0) / 220 - coverIn(w, job.outfit, job.hood) * 0.2 + (def.danger > 0.2 ? 0.08 : 0))) result = 'busted';
+  const care = stack(cautionList(job.cautions));
+  if (result === 'failed' && rng.chance(Math.max(0.02, 0.22 + (w.hoodState[job.hood]?.heat ?? 0) / 220 - coverIn(w, job.outfit, job.hood) * 0.2 + (def.danger > 0.2 ? 0.08 : 0) - care.bust))) result = 'busted';
   job.result = result;
   const heat = odds.heat * (result === 'messy' ? 1.6 : result === 'busted' ? 1.4 : 1) + (job.heatMod ?? 0);
   addJobHeat(c, job, heat);
@@ -833,7 +880,7 @@ export function finishJob(c: Ctx, job: Job, fromBeat = false): string {
       for (const x of caught) if (x.id !== leader.id && !caught.includes(leader)) remember(w, x.id, leader.id, { kind: 'slight', act: 'left_holding', w: 10 });
       lines.push(caught.length === 1 && caught[0].id === leader.id ? `The police were waiting. ${mine ? 'You' : first(leader)} went to Halloran in the back of a van.` : `The police were waiting. ${Cap(listNames(caught.map((x) => x.id === w.player.charId ? 'you' : caught.filter((y) => y.first === x.first).length > 1 ? `${x.first} ${x.last}` : first(x))))} went to Halloran in the back of a van.`);
     }
-    if (def.danger > 0.1 && rng.chance(def.danger * 0.6)) { const x = rng.pick(all); x.health -= rng.int(10, 40); lines.push(`${x.id === w.player.charId ? 'You' : first(x)} came home hurt.`); if (x.health <= 0) hooks.die?.(c, x, 'killed on a job'); }
+    if (def.danger > 0.1 && rng.chance(def.danger * 0.6 * care.hurt)) { const x = rng.pick(all); x.health -= rng.int(10, 40); lines.push(`${x.id === w.player.charId ? 'You' : first(x)} came home hurt.`); if (x.health <= 0) hooks.die?.(c, x, 'killed on a job'); }
   }
   if (mine) for (const x of crew) (w.player.set ??= {})[x.id] = (w.player.set?.[x.id] ?? 0) + 1;
   for (const x of crew) if (x.cutout && x.cutout.by === leader.id) { x.cutout.jobs++; x.cutout.lastJob = w.day; x.cutout.nerves = Math.min(100, x.cutout.nerves + 8 + def.danger * 40 + (result === 'busted' ? 15 : 0)); }

@@ -10,8 +10,8 @@ import { seatsView } from './view3';
 import { remember } from './world';
 import { first } from './text';
 
-export function cmdPlanJob(c: Ctx, job: number, approach: string, crew: number[], cut: Job['cut']): string {
-  return planJob(c, job, approach, crew, cut);
+export function cmdPlanJob(c: Ctx, job: number, approach: string, crew: number[], cut: Job['cut'], cautions: string[] = []): string {
+  return planJob(c, job, approach, crew, cut, cautions);
 }
 
 export function cmdOwnJob(c: Ctx, key: string, hood: number): string | { job: number } {

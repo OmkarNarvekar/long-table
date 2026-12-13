@@ -41,7 +41,7 @@ export type Query =
   | { q: 'save' }
   | { q: 'help' }
   | { q: 'work' }
-  | { q: 'job'; id: number; approach?: string; crew?: number[]; cut?: Job['cut'] }
+  | { q: 'job'; id: number; approach?: string; crew?: number[]; cut?: Job['cut']; cautions?: string[] }
   | { q: 'seats' }
   | { q: 'law' }
   | { q: 'yard' }
@@ -61,7 +61,7 @@ export type Command =
   | { c: 'epilogue_seen' }
   | { c: 'decide'; id: number; key: string }
   | { c: 'act'; key: string; target: number; opt?: string }
-  | { c: 'job_plan'; job: number; approach: string; crew: number[]; cut: Job['cut'] }
+  | { c: 'job_plan'; job: number; approach: string; crew: number[]; cut: Job['cut']; cautions?: string[] }
   | { c: 'job_own'; key: string; hood: number }
   | { c: 'job_drop'; job: number }
   | { c: 'cutout'; key: string; target: number }
@@ -162,7 +162,7 @@ export class SimHost {
       case 'save': return JSON.parse(JSON.stringify(w));
       case 'help': return CONSOLE_HELP;
       case 'work': return workView(w);
-      case 'job': return jobPlanView(w, q.id, q.approach, q.crew, q.cut);
+      case 'job': return jobPlanView(w, q.id, q.approach, q.crew, q.cut, q.cautions);
       case 'seats': return seatsView(w);
       case 'law': return lawView(w);
       case 'yard': return yardView(w);
@@ -195,7 +195,7 @@ export class SimHost {
       // a letter answered: the clock goes back to the slowest speed, so the next month does not arrive before it is read
       case 'decide': { const open = this.w.pending.some((d) => d.id === cmd.id); const r = resolveDecision(this.c, cmd.id, cmd.key) ?? ''; if (open) this.speed = 1; return r; }
       case 'act': return performAction(this.c, cmd.key, cmd.target, cmd.opt);
-      case 'job_plan': return cmdPlanJob(this.c, cmd.job, cmd.approach, cmd.crew, cmd.cut);
+      case 'job_plan': return cmdPlanJob(this.c, cmd.job, cmd.approach, cmd.crew, cmd.cut, cmd.cautions);
       case 'job_own': return cmdOwnJob(this.c, cmd.key, cmd.hood);
       case 'job_drop': return cmdDropJob(this.c, cmd.job);
       case 'cutout': return cmdCutout(this.c, cmd.key, cmd.target);

@@ -5,7 +5,7 @@ import type { BizView, PersonRef } from './viewtypes';
 import { age, has, isAlive, isAway, isInside, P, skill } from './world';
 import { ref, sources } from './view';
 import { CAT_LABEL, JOB, ROLE_DESC, ROLE_LABEL, type Role } from './data/jobs';
-import { approachOk, archetype, ARCHETYPE_WORD, boardOf, crewCandidates, jobNoun, leaderFit, oddsOf, ownIdeas, paceWord, runningJobs, specialities } from './jobs';
+import { approachOk, archetype, ARCHETYPE_WORD, boardOf, cautionCost, cautionsFor, cautionWhy, crewCandidates, jobNoun, leaderFit, oddsOf, ownIdeas, paceWord, runningJobs, specialities } from './jobs';
 import { deniableLine, deniablesOf } from './deniables';
 import { HOLD_LABEL, holdOf, holderOf, ownerOf, payFor, seatOpen, seatsOf, policeCover, courtCover, fedCover, pressCover, prisonCover } from './seats';
 import { INSTITUTIONS, SEAT_DEFS } from './data/seats';
@@ -35,8 +35,11 @@ export interface WorkView {
   deniables: { ref: PersonRef; line: string; nerves: number; jobs: number; caught: boolean; busy: boolean; actions: BizView[] }[];
   turned: { ref: PersonRef; outfit: string; since: number }[];
 }
+export interface CautionView { key: string; label: string; hint: string; enabled: boolean; reason?: string; cost: number; days: number; hours: number; heat: number; odds: number; pay: number }
 export interface JobPlanView {
   odds: { p: number; word: string; pay: [number, number]; heat: number; danger: string; notes: string[]; missing: string[] };
+  /** What can be done at the table to keep it quiet, with what each costs and what it buys, as percentages. */
+  cautions: CautionView[];
   candidates: { ref: PersonRef; roles: string[]; will: number; word: string; why: string; rel: string; jobs: number }[];
 }
 
@@ -126,13 +129,19 @@ export function deniableActions(w: World, pl: Person, x: Person): BizView[] {
   return out;
 }
 
-export function jobPlanView(w: World, id: number, approach?: string, crew?: number[], cut?: Job['cut']): JobPlanView | undefined {
+export function jobPlanView(w: World, id: number, approach?: string, crew?: number[], cut?: Job['cut'], cautions?: string[]): JobPlanView | undefined {
   const job = (w.jobs ?? []).find((j) => j.id === id);
   if (!job) return undefined;
   const src = sources(w);
-  const o = oddsOf(w, job, approach, crew ?? [], cut ?? 'even');
+  const pl = me(w);
+  const o = oddsOf(w, job, approach, crew ?? [], cut ?? 'even', cautions ?? []);
   return {
     odds: { ...o, missing: o.missing.map((r) => ROLE_LABEL[r]) },
+    cautions: cautionsFor(job).map((c) => {
+      const reason = pl ? cautionWhy(w, job, c, pl) : undefined;
+      return { key: c.key, label: c.label, hint: c.hint, enabled: !reason, reason, cost: cautionCost(w, job, c), days: c.days ?? 0, hours: c.hours ?? 0,
+        heat: Math.round((c.heat - 1) * 100), odds: Math.round((c.odds ?? 0) * 100), pay: Math.round(((c.pay ?? 1) - 1) * 100) };
+    }),
     candidates: crewCandidates(w, job, cut ?? 'even').map((c) => ({ ref: ref(w, w.people[c.id], src), roles: c.roles.map((r) => ROLE_LABEL[r]), will: c.will, word: c.word, why: c.why, rel: c.rel, jobs: c.jobs })),
   };
 }
