@@ -1,0 +1,170 @@
+import { useEffect, useState } from 'react';
+import type { OrgChart, OrgCrew, OrgMan, OrgView, PersonRef } from '../../sim/viewtypes';
+import { Fold, Hover, Loading, PersonLink, T } from '../components';
+import { useQuery } from '../hooks';
+import { Swatch } from '../citymap';
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const short = (name: string) => cap(name.replace(/^the /i, ''));
+const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+
+/** Who answers to whom in an outfit: the top of the table, the crews under each capo, and the men with each made man. */
+export function Organisation() {
+  const [sel, setSel] = useState<number | undefined>(undefined);
+  const v = useQuery<OrgView>({ q: 'org', id: sel });
+  const [shut, setShut] = useState<Record<string, boolean>>({});
+  // a man outside the life has no outfit of his own to look at: start him on the strongest
+  useEffect(() => { if (v && !v.chart && sel === undefined && v.choices.length) setSel(v.choices[0].id); }, [v, sel]);
+  if (!v) return <Loading what="Drawing up the chart" />;
+  const ch = v.chart;
+  const pick = (
+    <div className="org-pick" role="group" aria-label="Which outfit">
+      {v.choices.map((x) => (
+        <button key={x.id} type="button" className={`org-opt${x.atWar ? ' war' : ''}`} aria-pressed={ch?.id === x.id} onClick={() => setSel(x.mine ? undefined : x.id)} title={x.atWar ? 'At war with you' : undefined}>
+          <Swatch pattern={x.pattern} size={14} />{short(x.name)}{x.mine ? ' (yours)' : ''}
+        </button>
+      ))}
+    </div>
+  );
+  if (!ch) return <div className="org">{pick}</div>;
+
+  const isShut = (k: OrgCrew, i: number) => `${ch.id}.${k.capo.id}` in shut ? shut[`${ch.id}.${k.capo.id}`] : !(k.yours || (i === 0 && ch.crews.length <= 2));
+  const setAll = (s: boolean) => setShut(Object.fromEntries(ch.crews.map((k) => [`${ch.id}.${k.capo.id}`, s])));
+  const hidden = ch.crews.reduce((n, k) => n + k.hidden, 0) + ch.stray.hidden;
+  const c = ch.counts;
+
+  return (
+    <div className="org">
+      {pick}
+      <p className="org-sum">
+        <b>{cap(ch.name)}</b>, {ch.kindLabel}: {plural(c.men, 'man', 'men')}, of them {plural(c.capos, 'capo')}, {plural(c.soldiers, 'soldier')} and {plural(c.associates, 'associate')}.
+        {ch.mine ? '' : hidden > 0 ? <> You can put a name to the men at the top and to the capos. Below them, only to the ones you have dealt with, or who have made a name. The rest are counted, not named. <T k="intel">Why?</T></> : ''}
+      </p>
+
+      <div className="org-tier"><Node p={ch.boss} stamp="Boss" you={ch.you} empty="The chair is empty" /></div>
+      {(ch.underboss || ch.consigliere) && (
+        <div className="org-tier">
+          {ch.underboss && <Node p={ch.underboss} stamp="Underboss" you={ch.you} />}
+          {ch.consigliere && <Node p={ch.consigliere} stamp="Consigliere" you={ch.you} />}
+        </div>
+      )}
+
+      {ch.crews.length > 0 && (
+        <>
+          <div className="org-crews-bar">
+            <span className="small muted">{plural(ch.crews.length, 'crew')}, the biggest first{ch.mine ? ', yours at the head' : ''}</span>
+            <span className="foldbar"><button type="button" className="plink" onClick={() => setAll(true)}>Fold all</button><span aria-hidden="true"> · </span><button type="button" className="plink" onClick={() => setAll(false)}>Open all</button></span>
+          </div>
+          <div className="org-crews">
+            {ch.crews.map((k, i) => <Crew key={k.capo.id} k={k} chart={ch} shut={isShut(k, i)} onToggle={() => setShut({ ...shut, [`${ch.id}.${k.capo.id}`]: !isShut(k, i) })} />)}
+          </div>
+        </>
+      )}
+
+      {(ch.stray.soldiers.length > 0 || ch.stray.associates.length > 0 || ch.stray.hidden > 0) && (
+        <div className="org-crews">
+          <div className="org-crew">
+            <div className="org-crew-head"><span /><div><div className="stamp">No capo</div><div className="nm">Answering to nobody in particular</div></div><span className="small muted">{ch.stray.soldiers.length + ch.stray.associates.length + ch.stray.hidden} men</span></div>
+            <div className="org-crew-body">
+              <ul className="org-list">{ch.stray.soldiers.map((m) => <li key={m.ref.id}><Man m={m} you={ch.you} /></li>)}{ch.stray.associates.map((m) => <li key={m.ref.id}><Man m={m} you={ch.you} /></li>)}</ul>
+              {ch.stray.hidden > 0 && <p className="small muted">and {ch.stray.hidden} more you could not name</p>}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {ch.mine && <Chain ch={ch} />}
+    </div>
+  );
+}
+
+function Node({ p, stamp, you, empty }: { p?: PersonRef; stamp: string; you: number; empty?: string }) {
+  return (
+    <div className={`org-node${p && p.id === you ? ' you' : ''}`}>
+      <div className="stamp">{stamp}{p && p.id === you ? ' · you' : ''}</div>
+      <div className="nm">{p ? <PersonLink p={p} /> : <i className="muted">{empty ?? 'nobody'}</i>}</div>
+      {p && <div className="small muted">{p.age}{p.kin ? ` · your ${p.kin}` : ''}</div>}
+    </div>
+  );
+}
+
+const SR = (
+  <><h5>Sr. associate</h5><div>The associate a soldier leans on: the one with a name on the street who has been longest in the crew. The likeliest to come to the table asking to be made.</div></>
+);
+
+function Man({ m, you }: { m: OrgMan; you: number }) {
+  const me = m.ref.id === you;
+  return (
+    <span className="org-man">
+      <PersonLink p={m.ref} />
+      {me && <b className="otag you">you</b>}
+      {m.yours && <Hover tip={<><h5>Runs with you</h5><div>Comes when you call, without going through the capo.</div></>}><b className="otag mine">runs with you</b></Hover>}
+      {m.senior && <Hover tip={SR}><b className="otag">sr. associate</b></Hover>}
+    </span>
+  );
+}
+
+function Crew({ k, chart, shut, onToggle }: { k: OrgCrew; chart: OrgChart; shut: boolean; onToggle: () => void }) {
+  const named = k.soldiers.length + k.soldiers.reduce((n, s) => n + s.guys.length, 0) + k.loose.length;
+  return (
+    <div className={`org-crew${k.yours ? ' yours' : ''}`}>
+      <div className="org-crew-head">
+        <button type="button" className="org-toggle" aria-expanded={!shut} aria-label={`${shut ? 'Open' : 'Fold'} the crew of ${k.capo.first} ${k.capo.last}`} onClick={onToggle}><i className="chev" aria-hidden="true" /></button>
+        <div>
+          <div className="stamp">Capo{k.yours ? ' · your crew' : ''}{k.capo.id === chart.you ? ' · you' : ''}</div>
+          <div className="nm"><PersonLink p={k.capo} /></div>
+        </div>
+        <span className="small muted">{plural(k.men, 'man', 'men')} · {plural(k.venues, 'place')}</span>
+      </div>
+      {!shut && (
+        <div className="org-crew-body">
+          {k.soldiers.length > 0 && (
+            <ul className="org-list">
+              {k.soldiers.map((s) => (
+                <li key={s.ref.id} className="org-sol">
+                  <div className="org-sol-head"><Man m={s} you={chart.you} /><span className="small muted"> · <T k="made">soldier</T></span></div>
+                  {s.guys.length > 0 && <ul className="org-guys">{s.guys.map((g) => <li key={g.ref.id}><Man m={g} you={chart.you} /></li>)}</ul>}
+                </li>
+              ))}
+            </ul>
+          )}
+          {k.loose.length > 0 && (
+            <>
+              <div className="org-label">{chart.mine ? 'Answering to the capo directly' : 'Associates, with the capo or with a made man you cannot name'}</div>
+              <ul className="org-list">{k.loose.map((m) => <li key={m.ref.id}><Man m={m} you={chart.you} /></li>)}</ul>
+            </>
+          )}
+          {k.hidden > 0 && <p className="small muted org-more">{named ? 'and ' : ''}{k.hidden} {named ? 'more ' : ''}you could not name</p>}
+          {!named && !k.hidden && <p className="small muted"><i>nobody yet</i></p>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Who the player answers to, step by step up to the boss, and the men who run with him. */
+function Chain({ ch }: { ch: OrgChart }) {
+  return (
+    <Fold id="f.chain" title="WHO YOU ANSWER TO" aside={ch.line.length ? `${plural(ch.line.length, 'step')} to the boss` : 'nobody'}>
+      {ch.line.length === 0 ? (
+        <p className="ink2">Nobody stands above you. Everything the outfit does is done in your name.</p>
+      ) : (
+        <ol className="org-chain">
+          {ch.line.map((l) => (
+            <li key={l.ref.id}>
+              <span className="as">{l.as}</span>
+              <span className="who"><PersonLink p={l.ref} /></span>
+              <span className="small ink2">{l.note}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+      <div className="org-label">The men who run with you</div>
+      {ch.guys.length ? (
+        <p>{ch.guys.map((g, i) => <span key={g.id}>{i ? ', ' : ''}<PersonLink p={g} /></span>)}. They come when you call, without going through the capo.</p>
+      ) : (
+        <p className="small muted">Nobody yet. Ask someone in the crew to run with you, from their page under The crew, and they will come when you call without the capo having to say so.</p>
+      )}
+    </Fold>
+  );
+}

@@ -9,7 +9,7 @@ import { ensureEras } from './eras';
 import { ensureIndex, isAlive, P } from './world';
 import { members } from './outfits';
 import { controlLevel, hoodShares, venuesOf } from './street';
-import { booksOpen, crewOf, factionLabel, liveOutfits, outfitStrength } from './family';
+import { booksOpen, factionLabel, liveOutfits, outfitStrength } from './family';
 import { atWar, describeOp, warsOf } from './ops';
 import { GOAL_WORDS } from './orgbrain';
 import { businessActions, outfitActions, venueActions } from './table';
@@ -134,13 +134,10 @@ export function familyView(w: World): FamilyView {
   if (o && !o.dissolved && pl) {
     const m = members(w, o);
     const by = (r: string) => m.filter((p) => p.rank === r).map((p) => ref(w, p, src));
-    const capos = m.filter((p) => p.rank === 'capo');
     out.outfit = {
       id: o.id, name: o.name, kind: o.kind, heritage: o.heritage, founded: yearOf(o.founded),
       boss: P(w, o.boss) && isAlive(P(w, o.boss)) ? ref(w, P(w, o.boss)!, src) : undefined,
       underboss: by('underboss')[0], consigliere: by('consigliere')[0],
-      capos: capos.map((k) => ({ ref: ref(w, k, src), crew: crewOf(w, k.id).filter((p) => p.id !== k.id).map((p) => ref(w, p, src)), venues: w.venues.filter((v) => v.owner === o.id && (v.manager === k.id || P(w, v.manager)?.capo === k.id)).length })),
-      unassigned: m.filter((p) => (p.rank === 'soldier' || p.rank === 'associate') && (p.capo === undefined || !capos.some((k) => k.id === p.capo))).map((p) => ref(w, p, src)),
       members: m.length, made: m.filter((p) => p.traits.includes('made')).length,
       kickup: Math.round(o.kickup * 100), cash: high ? Math.round(o.cash) : undefined, clean: high ? Math.round(o.clean) : undefined,
       income: high ? (o.income ?? []).slice() : undefined, goal: high && o.goal ? GOAL_WORDS[o.goal.kind] : undefined,

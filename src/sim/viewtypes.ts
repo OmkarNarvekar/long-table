@@ -138,8 +138,6 @@ export interface FamilyView {
   outfit?: {
     id: number; name: string; kind: string; kind_label: string; heritage: string; founded: number;
     boss?: PersonRef; underboss?: PersonRef; consigliere?: PersonRef;
-    capos: { ref: PersonRef; crew: PersonRef[]; venues: number }[];
-    unassigned: PersonRef[];
     members: number; made: number; kickup: number; cash?: number; clean?: number; income?: number[]; goal?: string;
     narcotics: boolean; booksOpen: boolean; seat: boolean; venues: number; mattresses: boolean;
     factions: { id: number; label: string; kind: string; leader: PersonRef; members: number; demand?: string; since: number; ultimatum: boolean; yours: boolean }[];
