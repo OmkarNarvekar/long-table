@@ -7,7 +7,7 @@ import { cover } from '../seats';
 import { addHeat as hoodHeat, moveSentiment } from '../street';
 import { VENUE_KINDS } from '../data/rackets';
 import { dateOf } from '../calendar';
-import { Cap, He, he, him, His, his, nm } from '../text';
+import { an, Cap, He, he, him, His, his, nm } from '../text';
 import type { Person, Venue } from '../types';
 import { isJailed, P, remember, skill, type Ctx } from '../world';
 import {
@@ -337,7 +337,7 @@ export const STREET: Story[] = stories([
       return vary(x, [
         `${f.first} ${f.last} grew up two doors down from you. You stole apples together, and were beaten for it together. ${He(f)} came into the club today in a coat that was good ten years ago and stood at the bar until you noticed ${him(f)}. ${He(f)} lost ${his(f)} job at the plant in the spring. ${He(f)} has three children. ${He(f)} is not asking for money. ${He(f)} is asking whether you know anybody.`,
         `${f.first} ${f.last}, who once took a beating for you that was meant for you, has been drinking. You can see it in ${his(f)} hands. ${He(f)} wants to borrow money and does not want to say what for, and is too proud to lie about it.`,
-        `${f.first} ${f.last} is a ${f.role === 'clerk' ? 'clerk' : f.role} now, and has stayed honest, which is more than either of you expected. ${His(f)} son has been picked up for something stupid. ${He(f)} hates coming to you. ${He(f)} came anyway.`,
+        `${f.first} ${f.last} is ${an(f.role)} ${f.role} now, and has stayed honest, which is more than either of you expected. ${His(f)} son has been picked up for something stupid. ${He(f)} hates coming to you. ${He(f)} came anyway.`,
       ]);
     },
     options: (c, x) => {

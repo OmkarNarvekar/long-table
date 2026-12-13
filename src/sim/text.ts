@@ -8,6 +8,9 @@ import { age, isAlive, kinLabel, P } from './world';
 export const monthYear = (day: number) => { const t = dateOf(day); return `${MONTHS[t.m]} ${t.y}`; };
 export const yearOfDay = (day: number) => dateOf(day).y;
 
+/** "a" or "an", by the sound of the next word: an agent, an official, a clerk. */
+export const an = (word: string): string => (/^[aeiou]/i.test(word) ? 'an' : 'a');
+
 export function nm(p: Person | undefined): string {
   if (!p) return 'someone';
   return p.nick ? `${p.first} "${p.nick}" ${p.last}` : `${p.first} ${p.last}`;
@@ -163,7 +166,7 @@ export function obituary(w: World, rng: Rng, p: Person, cause: string): string {
     ? rng.pick([`${He(p)} had been ${p.rank === 'boss' ? 'at the head of the table' : 'with the ' + (w.outfits[p.outfitId]?.name.replace(/^the /, '') ?? 'outfit')} for many years.`, `${He(p)} was ${roleLabel(p)} to the end.`])
     : p.role === 'homemaker' ? `${He(p)} kept house on ${street(w, rng, p.hood)} for ${numberWord(Math.min(20, Math.max(2, Math.floor(a / 3))))} years.`
       : p.role === 'retired' || p.role === 'child' ? `${He(p)} lived on ${street(w, rng, p.hood)}.`
-        : rng.pick([`${He(p)} was a ${roleLabel(p)}.`, `${He(p)} was a ${roleLabel(p)} on ${street(w, rng, p.hood)} for many years.`]);
+        : rng.pick([`${He(p)} was ${an(roleLabel(p))} ${roleLabel(p)}.`, `${He(p)} was ${an(roleLabel(p))} ${roleLabel(p)} on ${street(w, rng, p.hood)} for many years.`]);
   const causeLine = cause === 'illness' ? rng.pick(['after a long illness', 'of a fever that would not break', 'of his heart, in his sleep'])
     : cause === 'age' ? rng.pick(['in his sleep', 'in his chair by the window', 'surrounded by his family'])
     : cause === 'accident' ? rng.pick(['in a fall on the pier', 'when a truck lost its brakes on the hill', 'in a fire on the third floor'])
@@ -417,6 +420,23 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     came_over: `${doer} came over from the other side in ${yr}, with names.`,
     held_the_line: `${doer} held the line beside ${vref} in the war, in ${yr}.`,
     sent_back: `${doer} sent ${vref} back to ${you ? 'your' : his(holder)} own people with a message, in ${yr}.`,
+    // orders from above
+    kicked_up_more: `${doer} kicked up more than was asked, and let it be known, in ${yr}.`,
+    came_up_short: `${doer} came up short when the family needed it, in ${yr}.`,
+    stood_behind_chair: `${doer} stood behind ${vref}'s chair at a sit-down, in ${yr}, and did not say a word.`,
+    noticed_nerve: `${doer} noticed that ${vref} came to a sit-down with empty hands, in ${yr}.`,
+    covered_for_me: `${doer} swore ${vref} was at his table the night the police came asking, in ${yr}.`,
+    refused_alibi: `${doer} would not swear to where ${vref} had been that night, in ${yr}.`,
+    took_the_boy: `${doer} took ${vref}'s boy in hand when nobody else would, in ${yr}.`,
+    carried_envelope: `${doer} carried an envelope across town for ${vref} and asked nothing, in ${yr}.`,
+    opened_envelope: `${doer} opened an envelope that ${vref} had sealed, in ${yr}.`,
+    christening_gift: `${doer} came to the christening with a gift that was noticed, in ${yr}.`,
+    skipped_christening: `${doer} was not at the christening, in ${yr}, and everybody saw the empty place.`,
+    outshone: `${doer} gave more at a christening than ${vref} could, in ${yr}, and made sure it showed.`,
+    lawyers_fund: `${doer} gave to the lawyers' fund without being chased, in ${yr}.`,
+    told_the_boss: `${doer} told ${vref} what the men were really saying, in ${yr}.`,
+    talked: `${doer} talked about ${vref} to the one person who should not have heard it, in ${yr}.`,
+    drove_the_boss: `${doer} drove ${vref} at night and kept what was said in the car, in ${yr}.`,
   };
   return (tbl[m.act] ?? `${doer} ${m.act.replace(/_/g, ' ')} in ${yr}.`) + heard;
 }
