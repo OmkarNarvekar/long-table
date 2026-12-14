@@ -1,5 +1,6 @@
 // The clock. Days pass; most decisions land monthly; the wider city moves quarterly.
 import { dateOf } from './calendar';
+import { ensureProprietors } from './proprietors';
 import type { Person, World } from './types';
 import { age, ensureIndex, has, houseMembers, isAlive, pruneRels, type Ctx } from './world';
 import { comingOfAge, immigration, lifeTick, marriageTick } from './life';
@@ -77,6 +78,7 @@ export function monthly(c: Ctx, month: number) {
   tickFeuds(c);
   layerTwoMonthly(c, month);
   layerThreeMonthly(c, month);
+  if (month % 3 === 2) ensureProprietors(w);   // a shop whose keeper has died passes to his house
   if (month % 3 === 0) { outfitTick(c); layerTwoQuarterly(c); layerThreeQuarterly(c); }
   if (month === 0) { yearly(c); layerTwoYearly(c); layerThreeYearly(c); settleStanding(w); }
 

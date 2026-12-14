@@ -24,6 +24,7 @@ import { beginLife } from './paths';
 import { otherSideView } from './legit';
 import { dayOf, fmtDate, yearOf } from './calendar';
 import { bookView, epilogueView } from './epilogue';
+import { hoodView } from './hoodview';
 
 export const SPEEDS = [0, 1, 3, 8, 20, 60]; // days per second
 
@@ -41,6 +42,7 @@ export type Query =
   | { q: 'family' }
   | { q: 'ledger' }
   | { q: 'venue'; id: number }
+  | { q: 'hood'; id: number }
   | { q: 'save' }
   | { q: 'help' }
   | { q: 'work' }
@@ -164,6 +166,7 @@ export class SimHost {
       case 'org': return orgView(w, q.id);
       case 'ledger': return ledgerView(w);
       case 'venue': return venueDetail(w, q.id);
+      case 'hood': return hoodView(w, q.id);
       case 'save': return JSON.parse(JSON.stringify(w));
       case 'help': return CONSOLE_HELP;
       case 'work': return workView(w);

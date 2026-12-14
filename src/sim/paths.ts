@@ -2,6 +2,7 @@
 // the city as it stands (1920, or a later bookmark), and opens with a short prologue: a letter or two that sets who
 // the player is before the clock starts. Any heritage the city holds is playable.
 import { dayOf, YEAR, yearOf } from './calendar';
+import { ensureProprietors } from './proprietors';
 import { LAST } from './data/names';
 import type { Heritage, House, Outfit, Person, World } from './types';
 import { age, chron, DAY_HOURS, ensureIndex, has, isAlive, nid, P, rel, remember, type Ctx } from './world';
@@ -456,6 +457,7 @@ export function beginLife(c: Ctx, s: StartOpts, bookmark?: number) {
   else placePlayer(c, s);
   if (bookmark) w.player.bookmark = bookmark;
   prologue(c, s.path);
+  ensureProprietors(w);   // the player may have taken a place in a civilian house; the shops are kept by somebody else
 }
 
 /** The prologue's letters, for the path the player chose. */

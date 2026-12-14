@@ -6,6 +6,7 @@ import { HOODS, VENUES } from './data/places';
 import { CODES, INHERITED, TEMPERAMENT, TRAITS, VICES } from './data/traits';
 import type { AmbitionKind, FearKind, Heritage, House, Outfit, OutfitKind, Person, Rank, Sex, Skills, World } from './types';
 import { claimVenue, refreshTurf, seedHoldings, seedStreet } from './street';
+import { ensureProprietors } from './proprietors';
 import { assignCrews, outfitName } from './family';
 import { age, chron, ensureIndex, newMetrics, nid, P, rel, remember, type Ctx } from './world';
 
@@ -349,6 +350,8 @@ export function newWorld(opts: NewGameOpts): World {
   ensureLaw(w);
   ensurePrisons(w);
   seedSeats(c);
+  // every shop on the street has a family behind its counter
+  ensureProprietors(w);
   // the Dry Years: every outfit has already decided where it stands on liquor
   seedStances(c);
 

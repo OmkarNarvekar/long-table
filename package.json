@@ -29,7 +29,8 @@
     "check:memories": "tsx src/headless/memories.ts 4242 8",
     "check:factions": "tsx src/headless/factions.ts 4242",
     "check:notices": "tsx src/headless/notices.ts 4242",
-    "check:roles": "tsx src/headless/roles.ts 4242"
+    "check:roles": "tsx src/headless/roles.ts 4242",
+    "check:city": "tsx src/headless/city.ts 4242"
   },
   "repository": {
     "type": "git",

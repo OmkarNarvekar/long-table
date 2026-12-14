@@ -9,7 +9,7 @@ import { ROLE_DESC, ROLE_LABEL } from './data/jobs';
 import { specialities } from './jobs';
 import type { ChronicleEntry, FeelingKey, Feelings, Person, Rel, SkillKey, World } from './types';
 import { FEELINGS, SKILLS } from './types';
-import type { BoardView, ChronicleView, CityView, Dossier, FeelingView, HouseView, MemoryView, PersonRef, Summary, TreeNode } from './viewtypes';
+import type { BoardView, ChronicleView, CityHouse, CityView, Dossier, FeelingView, HouseView, MemoryView, PersonRef, Summary, TreeNode } from './viewtypes';
 import { actionPoints, age, ensureIndex, getRel, grudgeLevel, hatred, houseMembers, isAlive, kindVec, kinLabel, loyalty, P, skill } from './world';
 import { feelingWord, memoryLine, nm, roleLabel } from './text';
 import { favoursOwedBy, favoursOwedTo } from './favours';
@@ -340,6 +340,34 @@ export function boardView(w: World, centreId?: number): BoardView {
 
 // ---------------------------------------------------------------- city
 
+/** The families of note, in three groups: the ones that head an outfit, the ones with men in an outfit, and everybody else (the shopkeepers, the parish, the precinct). */
+function familiesOfNote(w: World, src: Set<number>): CityHouse[] {
+  const live = Object.values(w.outfits).filter((o) => !o.dissolved);
+  const heads = new Map<number, string>();
+  for (const o of live) { const b = P(w, o.boss); if (b) heads.set(b.houseId, o.name); }
+  const shopsBy = new Map<number, string[]>();
+  for (const v of w.venues) {
+    const k = P(w, v.proprietor);
+    if (k && isAlive(k)) { const a = shopsBy.get(k.houseId); if (a) a.push(v.name); else shopsBy.set(k.houseId, [v.name]); }
+  }
+  const out: CityHouse[] = [];
+  for (const h of Object.values(w.houses)) {
+    const m = houseMembers(w, h.id);
+    if (!m.length) continue;
+    if (h.civilian && !shopsBy.has(h.id) && !m.some((p) => p.tier === 'full')) continue;
+    const names: string[] = [];
+    const runs = heads.get(h.id);
+    if (runs) names.push(runs);
+    for (const p of m) if (p.outfitId !== null) { const o = w.outfits[p.outfitId]; if (o && !o.dissolved && !names.includes(o.name)) names.push(o.name); }
+    const head = P(w, h.head);
+    out.push({
+      id: h.id, name: h.name, members: m.length, head: head ? ref(w, head, src) : undefined, civilian: h.civilian, heritage: h.heritage,
+      group: runs ? 'heads' : names.length ? 'tied' : 'civilian', outfits: names, hoods: [...new Set(m.map((p) => p.hood))].sort((x, y) => x - y), shops: shopsBy.get(h.id) ?? [],
+    });
+  }
+  return out.sort((a, b) => b.members - a.members || a.id - b.id);
+}
+
 export function cityView(w: World): CityView {
   const src = sources(w);
   const outfits = Object.values(w.outfits);
@@ -351,10 +379,7 @@ export function cityView(w: World): CityView {
     boroughs,
     outfits: outfits.map((o) => ({ id: o.id, name: o.name, heritage: o.heritage, boss: P(w, o.boss) ? ref(w, P(w, o.boss)!, src) : undefined, members: members(w, o).length, turf: o.turf.map((t) => w.hoods[t]?.name), dissolved: !!o.dissolved })),
     feuds: w.feuds.filter((f) => !f.ended).map((f) => ({ a: w.houses[f.a].name, b: w.houses[f.b].name, started: yearOf(f.started), deaths: f.deaths.a + f.deaths.b, heat: Math.round(f.heat) })),
-    houses: Object.values(w.houses).filter((h) => !h.civilian || houseMembers(w, h.id).some((p) => p.tier === 'full')).map((h) => {
-      const m = houseMembers(w, h.id);
-      return { id: h.id, name: h.name, members: m.length, head: P(w, h.head) ? ref(w, P(w, h.head)!, src) : undefined, civilian: h.civilian, heritage: h.heritage };
-    }).filter((h) => h.members > 0).sort((a, b) => b.members - a.members),
+    houses: familiesOfNote(w, src),
   };
 }
 

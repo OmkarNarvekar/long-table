@@ -4,6 +4,7 @@ import { newMetrics, type Ctx } from './world';
 import { seedHoldings, seedStreet } from './street';
 import { assignCrews, outfitName } from './family';
 import { HOODS } from './data/places';
+import { ensureProprietors } from './proprietors';
 
 export function migrate(c: Ctx) {
   const w = c.w as World & { version: number };
@@ -32,6 +33,8 @@ export function migrate(c: Ctx) {
     seedStances(c);
     w.version = 6;
   }
+  // every shop has a family behind its counter, whatever the save was made with
+  ensureProprietors(w);
 }
 
 function migrateTwo(c: Ctx) {

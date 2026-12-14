@@ -73,7 +73,54 @@ export interface CityView {
   boroughs: { name: string; hoods: { id: number; name: string; heritage: string[]; outfits: string[]; wealth: number }[] }[];
   outfits: { id: number; name: string; boss?: PersonRef; heritage: string; members: number; turf: string[]; dissolved?: boolean }[];
   feuds: { a: string; b: string; started: number; deaths: number; heat: number }[];
-  houses: { id: number; name: string; members: number; head?: PersonRef; civilian: boolean; heritage: string }[];
+  houses: CityHouse[];
+}
+
+/** A family of note. `heads` run an outfit, `tied` have men in one, `civilian` are everybody else (the people the shops, the parish and the precinct are made of). */
+export interface CityHouse {
+  id: number; name: string; members: number; head?: PersonRef; civilian: boolean; heritage: string;
+  group: 'heads' | 'tied' | 'civilian';
+  /** The outfits the family has living men in (the outfit it heads, first). */
+  outfits: string[];
+  /** The neighbourhoods its living people are based in. */
+  hoods: number[];
+  /** The shops it keeps. */
+  shops: string[];
+}
+
+/** One neighbourhood, in full: the City screen's hub. */
+export interface HoodHub {
+  id: number; name: string; borough: string;
+  law: {
+    /** How far the precinct here is in the player's pocket. */
+    cover: { value: number; word: string };
+    /** Officials whose seat covers this ground, and whose pocket they are in. */
+    seats: { id: number; title: string; holder: PersonRef; take: 'yours' | 'theirs' | 'nobody'; by?: string; pay?: number }[];
+    /** The patrolmen who walk the beat: all counted, a few named. */
+    beat: { count: number; named: PersonRef[] };
+  };
+  /** Every outfit with a stake here: a place held, turf, or men based on the spot. */
+  outfits: HubOutfit[];
+  /** People based here who hold something against the player, as far as the player could know it. */
+  opps: { ref: PersonRef; level: 'nemesis' | 'rival' | 'grudge'; line?: string }[];
+  shops: HubShop[];
+}
+export interface HubOutfit {
+  id: number; name: string; mine: boolean; pattern: number;
+  /** Places this outfit holds here. */
+  venues: number;
+  /** Men of this outfit who live here: all of them counted, as many as the player could know named. */
+  based: number;
+  /** The boss, the underboss, the consigliere and the capos based here: always named. */
+  leaders: PersonRef[];
+  men: PersonRef[];
+  hidden: number;
+}
+export interface HubShop {
+  id: number; name: string; street: string; kindLabel: string; closed: boolean;
+  proprietor?: PersonRef; family?: { id: number; name: string };
+  /** The outfit it pays, if it pays one. */
+  pays?: string; ours: boolean;
 }
 
 export interface Summary {

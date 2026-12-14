@@ -259,6 +259,7 @@ export interface Venue {
   owner?: number;           // the outfit that holds it
   manager?: number;         // the person who runs it
   partner?: number;         // a man the manager went partners with: he minds the place too, and takes part of the manager's end
+  proprietor?: number;      // the civilian who keeps the shop, if it is a shop: a bakery, a candy store, a bar (see proprietors.ts)
   racket?: RacketKind;
   tier: number;             // 1 to 3
   front: boolean;           // a working business that can wash money

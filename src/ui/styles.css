@@ -896,3 +896,33 @@ pattern .g-cross { fill: none; stroke: var(--ink-3); stroke-width: .45; }
 .gloss-row { margin: 10px 0 14px; max-width: 70ch; }
 .gloss-row p { margin: 3px 0 0; }
 .gloss-row b { font-size: 17px; }
+
+/* ---- the City as a hub: who matters in one neighbourhood */
+.stance { border-bottom: 1px solid var(--rule); }
+.stance .ledger-row { border-bottom: 0; padding-bottom: 2px; }
+.stance-gloss { margin: 0 0 9px 68px; max-width: 78ch; line-height: 1.35; }
+.held { display: inline-flex; align-items: center; gap: 4px; margin-right: 8px; }
+.hub { margin-top: 26px; border-top: 2px solid var(--ink); padding-top: 8px; }
+.hub-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.hub-head h2 { font-size: calc(30px * var(--scale)); margin: 4px 0 0; }
+.hub-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 26px; align-items: start; }
+.hub-col { min-width: 0; }
+.hub-col .tab-label { margin-top: 14px; }
+.law-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 7px 0; border-bottom: 1px dotted var(--rule); }
+.take { font-family: var(--cond); font-size: 13.5px; border: 1px solid var(--rule-2); padding: 0 6px; white-space: nowrap; color: var(--ink-2); line-height: 1.5; }
+.take.yours { color: var(--blood); border-color: var(--blood); }
+.take.theirs { border-style: dashed; }
+.take.nobody { color: var(--ink-3); }
+.law-row > div:first-child { min-width: 0; }
+.law-row .take { white-space: normal; max-width: 48%; text-align: center; flex: 0 1 auto; }
+.stake { padding: 9px 0 10px; border-bottom: 1px dotted var(--rule); }
+.stake.mine { box-shadow: inset 3px 0 0 var(--blood); padding-left: 10px; }
+.stake-head { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; line-height: 1.3; }
+.stake-head b { font-family: var(--cond); font-weight: 600; font-size: 16.5px; }
+.stake-line { margin: 5px 0 0; line-height: 1.4; }
+.opp { padding: 8px 0 9px; border-bottom: 1px dotted var(--rule); }
+.shop { padding: 8px 0 9px; border-bottom: 1px dotted var(--rule); }
+.shop.closed { opacity: .6; }
+.shop .vname { font-family: var(--cond); font-weight: 600; font-size: 16.5px; line-height: 1.15; }
+@media (max-width: 1180px) { .hub-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .hub-grid { grid-template-columns: minmax(0, 1fr); } .stance-gloss { margin-left: 0; } }
