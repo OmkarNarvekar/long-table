@@ -119,6 +119,7 @@ export interface Person {
   cutout?: Cutout;          // a deniable: works for someone off the books
   turned?: { by: number; outfit: number | null; since: number }; // secretly working for another outfit's man
   scores?: number;          // jobs pulled in a lifetime
+  sg?: [number, number];    // standing earned by jobs this month: [month, amount], so a rival's rise is eased like the player's
   // wars and crackdowns
   hiding?: number;          // day until which he sleeps at a safe house and is hard to find
   // the century

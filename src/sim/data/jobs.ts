@@ -555,6 +555,33 @@ export const JOBS: JobDef[] = [
 
 export const JOB = Object.fromEntries(JOBS.map((j) => [j.key, j])) as Record<string, JobDef>;
 
+/** The money was too easy. Against what the data above says a job is worth, small work pays about half, the middling a third
+ *  or less, and the big scores a fifth down to a tenth. Smooth along the log of the job's own middle, so no job sits on a cliff. */
+const PAY_CURVE: [number, number][] = [[2.9, 0.5], [3.5, 0.3], [4.0, 0.19], [4.7, 0.1]];
+export function payScale(def: JobDef): number {
+  const mid = (def.pay[0] + def.pay[1]) / 2;
+  if (mid <= 0) return 1;
+  const x = Math.log10(mid);
+  if (x <= PAY_CURVE[0][0]) return PAY_CURVE[0][1];
+  for (let i = 1; i < PAY_CURVE.length; i++) {
+    const [x1, y1] = PAY_CURVE[i];
+    if (x <= x1) { const [x0, y0] = PAY_CURVE[i - 1]; return y0 + ((y1 - y0) * (x - x0)) / (x1 - x0); }
+  }
+  return PAY_CURVE[PAY_CURVE.length - 1][1];
+}
+
+// What a man has to put up front for an approach shrinks with what the job pays, or the dearer ways in would never be worth it.
+for (const def of JOBS) {
+  const k = payScale(def);
+  if (k >= 1) continue;
+  for (const a of def.approaches) {
+    if (!a.cost || a.cost <= 1) continue;
+    const old = a.cost;
+    a.cost = Math.max(10, Math.round((old * k) / 10) * 10);
+    a.hint = a.hint.split('$' + old.toLocaleString('en-US')).join('$' + a.cost.toLocaleString('en-US'));
+  }
+}
+
 // ---------------------------------------------------------------- complications
 
 /** What happens on an option: a change to the odds, the take and the heat, and a named consequence. */

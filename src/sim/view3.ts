@@ -6,7 +6,7 @@ import { age, has, isAlive, isAway, isInside, P, skill } from './world';
 import { ref, sources } from './view';
 import { CAT_LABEL, JOB, ROLE_DESC, ROLE_LABEL, type Role } from './data/jobs';
 import { PRECAUTIONS, priceOf, whyNot } from './precautions';
-import { approachOk, archetype, ARCHETYPE_WORD, boardOf, cautionCost, cautionsFor, cautionWhy, crewCandidates, jobNoun, leaderFit, oddsOf, ownIdeas, paceWord, runningJobs, specialities } from './jobs';
+import { approachOk, archetype, ARCHETYPE_WORD, boardOf, cautionCost, cautionsFor, cautionWhy, crewCandidates, jobCapacity, jobLoad, jobNoun, leaderFit, loadOf, oddsOf, ownIdeas, paceWord, runningJobs, specialities } from './jobs';
 import { deniableLine, deniablesOf } from './deniables';
 import { HOLD_LABEL, holdOf, holderOf, ownerOf, payFor, seatOpen, seatsOf, policeCover, courtCover, fedCover, pressCover, prisonCover } from './seats';
 import { INSTITUTIONS, SEAT_DEFS } from './data/seats';
@@ -25,9 +25,11 @@ export interface JobCard {
   id: number; key: string; label: string; cat: string; catLabel: string; blurb: string; hood: string; hoodId: number; venue?: string; source: Job['source']; sourceLine: string;
   giver?: PersonRef; target?: PersonRef; expires: string; crew: [number, number]; roles: { role: string; label: string; desc: string }[]; fit: string;
   approaches: ApproachCard[]; def: string; danger: string; takes: string;
+  /** What it weighs on a man, in the units of what he can carry; and whether it fits on top of what he has. */
+  load: number; loadWord: string; fits: boolean; noFit?: string;
 }
 export interface WorkView {
-  you: { archetype: string; word: string; specialities: string[]; rank: string; hours: number; scores: number; canLead: boolean; why?: string };
+  you: { archetype: string; word: string; specialities: string[]; rank: string; hours: number; scores: number; canLead: boolean; why?: string; load: number; capacity: number };
   board: JobCard[];
   ideas: { key: string; label: string; cat: string; hood: string; hoodId: number; blurb: string; fit: string }[];
   running: { id: number; label: string; hood: string; crew: PersonRef[]; approach: string; due: string; leader: PersonRef; mine: boolean }[];
@@ -74,6 +76,8 @@ function card(w: World, job: Job): JobCard {
   const best = aps.filter((a) => a.enabled).sort((a, b) => b.oddsN - a.oddsN)[0];
   const lf = leaderFit(pl, def);
   const v = job.venue !== undefined ? w.venues.find((x) => x.id === job.venue) : undefined;
+  const load = jobLoad(def), carrying = loadOf(w, pl), room = jobCapacity(w, pl);
+  const fits = carrying === 0 || carrying + load <= room;
   return {
     id: job.id, key: def.key, label: def.label, cat: def.cat, catLabel: CAT_LABEL[def.cat], blurb: fillBlurb(w, job, def.blurb), hood: w.hoods[job.hood]?.name ?? '', hoodId: job.hood,
     venue: def.place.venues || def.victim === 'rival' || def.victim === 'shop' || def.blurb.includes('{place}') ? v?.name : undefined,
@@ -82,6 +86,7 @@ function card(w: World, job: Job): JobCard {
     expires: fmtMonth(job.expires), crew: def.crew, roles: def.roles.map((r) => ({ role: r, label: ROLE_LABEL[r], desc: ROLE_DESC[r] })),
     fit: lf >= 0.12 ? 'Made for you' : lf >= 0.05 ? 'Suits you' : lf <= -0.06 ? 'Not your kind of work' : '',
     approaches: aps, def: best?.key ?? aps[0]?.key ?? '', danger: oddsOf(w, job, best?.key, [], 'even').danger, takes: paceWord(job.def, JOB[job.def].months ?? 0),
+    load, loadWord: load === 1 ? 'an errand' : load === 2 ? 'a week\'s work' : 'a month of your time', fits, noFit: fits ? undefined : `That would be ${load} more on top of the ${carrying} you are carrying, and you can carry ${room}.`,
   };
 }
 
@@ -91,12 +96,13 @@ export function workView(w: World): WorkView | undefined {
   const src = sources(w);
   const arch = archetype(pl);
   const running = runningJobs(w).filter((j) => j.leader === pl.id || j.crew.includes(pl.id));
-  const busy = running.some((j) => j.leader === pl.id) && !['capo', 'consigliere', 'underboss', 'boss'].includes(pl.rank);
+  const load = loadOf(w, pl), capacity = jobCapacity(w, pl);
+  const busy = load >= capacity;
   const inside = isInside(w, pl);
   const view: WorkView = {
     you: {
       archetype: arch, word: ARCHETYPE_WORD[arch], specialities: specialities(pl, 3).map((r) => ROLE_LABEL[r as Role]), rank: pl.rank, hours: w.player.ap ?? 0, scores: pl.scores ?? 0,
-      canLead: !inside && !busy && age(w, pl) >= 16, why: inside ? (isAway(w, pl) ? 'You are overseas, in uniform. The work waits.' : 'You are inside. The work waits.') : busy ? 'You already have a job in hand. Finish it first.' : age(w, pl) < 16 ? 'Too young for this.' : undefined,
+      canLead: !inside && !busy && age(w, pl) >= 16, why: inside ? (isAway(w, pl) ? 'You are overseas, in uniform. The work waits.' : 'You are inside. The work waits.') : busy ? `You are carrying all the work you can (${load} of ${capacity}). Finish something first.` : age(w, pl) < 16 ? 'Too young for this.' : undefined, load, capacity,
     },
     board: boardOf(w).map((j) => card(w, j)),
     ideas: inside ? [] : ownIdeas(w).map((x) => ({ key: x.def.key, label: x.def.label, cat: CAT_LABEL[x.def.cat], hood: w.hoods[x.hood]?.name ?? '', hoodId: x.hood, blurb: x.def.blurb.replace(/\{[a-z0-9]+\}/g, (m) => (m === '{street}' ? streetIn(w, x.hood) : m === '{hood}' ? w.hoods[x.hood]?.name ?? '' : m === '{place}' ? 'a place' : 'someone')), fit: leaderFit(pl, x.def) >= 0.05 ? 'Suits you' : '' })),

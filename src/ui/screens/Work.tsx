@@ -52,6 +52,9 @@ export function WorkScreen() {
         <div><span className="k">Good at</span><span className="v">{v.you.specialities.join(', ') || 'nothing yet'}</span></div>
         <div><span className="k">Scores</span><span className="v">{v.you.scores}</span></div>
         <div><span className="k">Hours today</span><span className="v">{v.you.hours} of 6</span></div>
+        <Hover as="div" tip={<div className="small">What you can carry at once. An errand weighs one, a week's work two, a month of getting ready three. A better hand, a made man's place and men who run with you all raise it. You can always take one job, however big.</div>}>
+          <span className="k">On your plate</span><span className="v">{v.you.load} of {v.you.capacity}</span>
+        </Hover>
       </div>
       {!v.you.canLead && v.you.why && <div className="notice">{v.you.why}</div>}
 
@@ -135,12 +138,13 @@ function Job({ j, canLead, onPlan, onDrop }: { j: JobCard; canLead: boolean; onP
         {best && <><dt>Pays</dt><dd>{payLine(best.pay)}</dd></>}
         <dt>Risk</dt><dd>{j.danger}</dd>
         <dt>Takes</dt><dd>{j.takes}</dd>
+        <dt>Weighs</dt><dd>{j.loadWord}</dd>
         {best && <><dt>Heat</dt><dd>{heatWord(best.heat)}</dd></>}
         <dt>Until</dt><dd>{j.expires}</dd>
       </dl>
       <div className="foot">
         <button className="btn" onClick={onDrop} title="Turn it down. Whoever brought it will take it as a small slight.">Let it go</button>
-        <button className="btn primary" disabled={!canLead} onClick={onPlan}>Plan it</button>
+        <button className="btn primary" disabled={!canLead || !j.fits} title={j.fits ? undefined : j.noFit} onClick={onPlan}>Plan it</button>
       </div>
     </div>
   );

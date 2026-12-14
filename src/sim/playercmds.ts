@@ -28,7 +28,7 @@ export function cmdDropJob(c: Ctx, id: number): string {
   const { w } = c;
   const j = (w.jobs ?? []).find((x) => x.id === id);
   const pl = w.people[w.player.charId];
-  if (!j || j.started || j.done || j.leader !== pl?.id) return '';
+  if (!j || j.started !== undefined || j.done || j.leader !== pl?.id) return '';
   j.done = true; j.result = 'lapsed';
   const g = j.giver !== undefined ? w.people[j.giver] : undefined;
   if (g && isAlive(g) && (j.source === 'capo' || j.source === 'crew')) remember(w, g.id, pl.id, { kind: 'slight', act: 'turned_down_job', w: j.source === 'capo' ? 6 : 3 });
