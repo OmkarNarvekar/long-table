@@ -78,6 +78,9 @@ export function makePerson(c: Ctx, o: PersonOpts): Person {
     standing: 0, rep: { honour: 0, menace: 0, generosity: 0, cunning: 0 }, kills: 0, secrets: [], why: [],
   };
   if (traits.includes('sickly')) p.health -= 25;
+  // A first name drawn off the same list a surname comes from can match it ("Leka Leka"). Take the next name down the
+  // list instead. No dice are rolled for it, so nothing else in the world shifts.
+  if (!o.first && p.first === p.last) p.first = nextOther(FIRST[o.heritage][sex], p.first, p.last);
   w.people[p.id] = p;
   for (const par of parents) par.children.push(p.id);
   p.ambition = rollAmbition(rng, p, w.day);
@@ -85,6 +88,12 @@ export function makePerson(c: Ctx, o: PersonOpts): Person {
   idx.alive.add(p.id);
   if (p.tier === 'full') idx.full.add(p.id);
   return p;
+}
+
+function nextOther(list: string[], name: string, not: string): string {
+  const i = list.indexOf(name);
+  for (let k = 1; k <= list.length; k++) { const n = list[(i + k + list.length) % list.length]; if (n !== not) return n; }
+  return name;
 }
 
 /** A first name. The old custom names a first son for his father's father when the old man is gone;
