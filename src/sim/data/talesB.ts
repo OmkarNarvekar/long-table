@@ -70,12 +70,12 @@ export const TALES_B: Record<string, Tale> = {
   book: {
     win: {
       lay: [
-        "The big money was spread across four other books, and when the fight was over the arithmetic came out a little in your favour, and the week was a good one without being a wild one.",
-        "The risk went out across the city in small pieces, and the favourite won, and the whole district was paid out smiling, and a modest sum stuck to your hands.",
+        "The big money was spread across four other books, and when the result came in the arithmetic came out a little in your favour, and the week was a good one without being a wild one.",
+        "The risk went out across the city in small pieces, and the favourite came home, and the whole district was paid out smiling, and a modest sum stuck to your hands.",
       ],
       hold: [
-        "The favourite went down in the ninth, and the whole of the money stayed in the room, and a lot of men went home thinking about their rent.",
-        "Every bet was held in the one room, and the fight went the way the money hoped, and the back room was a very pleasant place that Saturday night.",
+        "The favourite let them down at the very end, and the whole of the money stayed in the room, and a lot of men went home thinking about their rent.",
+        "Every bet was held in the one room, and the result went the way the money hoped, and the back room was a very pleasant place that Saturday night.",
       ],
     },
     mess: [
@@ -83,8 +83,8 @@ export const TALES_B: Record<string, Tale> = {
       "The man who owed the most would not pay, and said so in the bar, and the bar enjoyed it.",
     ],
     fail: [
-      "The favourite won in the first round, and the whole district was paid, and the book was a pale man with an empty drawer.",
-      "Nobody placed a bet. The fight was called off at the last minute for a bad hand, and the money was handed back, and a week's work went with it.",
+      "The favourite won at a canter, and the whole district was paid, and the book was a pale man with an empty drawer.",
+      "Nobody placed a bet. The event was called off at the last minute, and the money was handed back, and a week's work went with it.",
     ],
   },
   shylock: {
@@ -306,16 +306,16 @@ export const TALES_B: Record<string, Tale> = {
   },
   papers: {
     win: {
-      clerk: ["The clerk at the customs house stamped what he was told to stamp, and the cousin walked down the gangway with a name that was not his own and a face that was very nearly right."],
+      clerk: ["The clerk at the customs house stamped what he was told to stamp, and the new arrival walked down the gangway with a name that was not their own and a face that was very nearly right."],
       printer: ["The printer did the whole set, the birth certificate, the letter and the sponsor's affidavit, and it took a month, and it was very good work."],
-      bride: ["A girl from the parish and a registrar on Wednesday morning and a very good dress, and the cousin was married before the boat had finished unloading."],
+      bride: ["A girl from the parish and a registrar on Wednesday morning and a very good dress, and the new arrival was married before the boat had finished unloading."],
     },
     mess: [
-      "The papers passed, but a clerk looked up from the third page and looked at the cousin for a very long time.",
-      "The cousin cried on the gangway in front of an inspector, and was thought to be homesick, and was.",
+      "The papers passed, but a clerk looked up from the third page and looked at the new arrival for a very long time.",
+      "The new arrival cried on the gangway in front of an inspector, and was thought to be homesick, and was.",
     ],
     fail: [
-      "The customs man had a good memory for faces and a very good memory for names, and the cousin was on the next boat home.",
+      "The customs man had a good memory for faces and a very good memory for names, and the new arrival was on the next boat home.",
       "The papers named a nephew who had died in the spring, and somebody at the office had read the obituary.",
     ],
   },

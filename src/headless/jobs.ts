@@ -212,6 +212,19 @@ function offersOf(s: number, year: number, years: number): { offers: Offer[]; w:
   say(report(slips) === 0, 'and every card reads cleanly');
 }
 
+// the board's memory of what it showed lives in a field of its own: the family actions keep their cooldowns in `recent`, and the two must never be one list
+{
+  const w = newWorld({ seed });
+  const c = ctxOf(w);
+  w.people[w.player.charId].rank = 'associate';
+  w.day = dayOf(1950);
+  (w.player as { recent?: unknown }).recent = { '5:visit': [w.day] };
+  let threw = '';
+  try { for (let m = 0; m < 6; m++) { w.day += 30; offerJobsMonthly(c); } } catch (e) { threw = String(e).slice(0, 120); }
+  say(!threw, 'the board works beside the family actions\' cooldowns', threw);
+  say(Array.isArray(w.player.boardSeen) && !Array.isArray((w.player as { recent?: unknown }).recent), 'and neither of them is the other\'s list');
+}
+
 // ---------------------------------------------------------------- C. the endings
 console.log('C. the endings');
 {

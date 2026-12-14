@@ -574,7 +574,7 @@ export interface World {
     /** The last day a skill was taught to someone, by `person:skill`, so a lesson takes time to sink in. */
     taught?: Record<string, number>;
     /** The last jobs the board showed him, newest last, as `kind` or `kind:premise`: what he has just seen, he is not shown again. */
-    recent?: string[] };
+    boardSeen?: string[] };
   pending: Decision[];
   metrics: Metrics;
   // layer 2

@@ -144,17 +144,17 @@ export const TALES_C: Record<string, Tale> = {
   },
   show: {
     win: {
-      front: ["You sat at the front table and were seen, and nobody made trouble in front of men like you, and the singer sang the whole of her set to the room in a very steady voice."],
-      word: ["The man who wrote the note was easy to find and less easy to persuade, and it took a quiet word in a quiet alley, and by Saturday the singer was getting flowers instead."],
-      rival: ["A fire alarm at eight and a rat in the kitchen at nine: the rival room's Saturday was ruined, and the singer's crowd went where the singer went, and the owner could not get through his door for the line."],
+      front: ["You sat at the front table and were seen, and nobody made trouble in front of men like you, and the act went through the whole of its set to the room in a very steady voice."],
+      word: ["The man who wrote the note was easy to find and less easy to persuade, and it took a quiet word in a quiet alley, and by Saturday the dressing room was getting flowers instead."],
+      rival: ["A fire alarm at eight and a rat in the kitchen at nine: the rival room's Saturday was ruined, and the crowd went where the star went, and the owner could not get through his door for the line."],
     },
     mess: [
-      "The singer took her bow and looked straight at the table with the big men, and was seen to do it.",
+      "The star took the bow and looked straight at the table with the big men, and was seen to do it.",
       "A man in the third row shouted a name, and it was not the singer's, and the whole room heard it.",
     ],
     fail: [
-      "The man with the note was in the room all evening and the singer's voice shook at every verse, and nothing came of anything except a very bad night.",
-      "The singer's manager had hired his own men, and there were three of them at the end of the bar when you arrived, and they were not a friendly three.",
+      "The man with the note was in the room all evening and the star's voice shook at every turn, and nothing came of anything except a very bad night.",
+      "The star's manager had hired his own men, and there were three of them at the end of the bar when you arrived, and they were not a friendly three.",
     ],
   },
   carting: {
@@ -401,7 +401,7 @@ export const TALES_C: Record<string, Tale> = {
   },
   foreclosure: {
     win: {
-      steps: ["A dozen men stood on the courthouse steps with their hands in their pockets, and nobody bid against them, and the house on {street} went for a dollar."],
+      steps: ["A dozen men stood on the courthouse steps with their hands in their pockets, and nobody bid against them, and the building on {street} went for a dollar."],
       straw: ["A man with no record and a clean name bought at the auction and signed it over by Friday, and the bank obliged, and the family kept a roof it had never really lost."],
       notes: ["The notes were bought from the failing bank for a quarter on the dollar, and they were better paper than the bank had ever known, and slower money, but certain."],
     },
@@ -446,17 +446,17 @@ export const TALES_C: Record<string, Tale> = {
   },
   knockoffs: {
     win: {
-      container: ["A container, a label and a quick move: the port was full of men who could see one thing and not another, and forty thousand handbags were on their way to the swap meets before the paper had dried."],
-      loft: ["A dozen sewing machines in a loft, and women sewing for a dollar an hour and asking no questions, and the bags were stitched and shipped by the end of the month."],
-      meet: ["Slow, and in cash, and every stallholder at the swap meet was happy to be told that the bags were a reproduction, and happier still to sell them as the real thing."],
+      container: ["A container, a label and a quick move: the port was full of men who could see one thing and not another, and the whole shipment was on its way to the swap meets before the paper had dried."],
+      loft: ["A dozen sewing machines in a loft, and women sewing for a dollar an hour and asking no questions, and the goods were stitched and shipped by the end of the month."],
+      meet: ["Slow, and in cash, and every stallholder at the swap meet was happy to be told that the goods were a reproduction, and happier still to sell them as the real thing."],
     },
     mess: [
       "A customs inspector looked into the container, and then into the manifest, and then into the leader's eyes.",
-      "A woman at a swap meet held a bag to the light and said, in a clear voice, that the stitching was wrong.",
+      "A woman at a swap meet held one up to the light and said, in a clear voice, that it was not the real thing.",
     ],
     fail: [
-      "The container was seized at the port on a tip, with forty thousand handbags and a lawyer from the brand in a very good coat.",
-      "The market had fifty other sellers that week with the same bag, and the price fell to nothing by Friday.",
+      "The container was seized at the port on a tip, with forty thousand pieces and a lawyer from the brand in a very good coat.",
+      "The market had fifty other sellers that week with the same goods, and the price fell to nothing by Friday.",
     ],
   },
   sweetheart: {

@@ -57,7 +57,7 @@ export const TWISTS_F: Record<string, Twist[]> = {
     { key: 'inventory', blurb: 'The stock at {place} is worth less every month it sits there, and the policy on it is worth more.', odds: 0.03 },
   ],
   bustout: [
-    { key: 'furniture', blurb: 'The furniture store on {street} has two floors of stock on credit that the owner has no intention of ever paying for.', pay: 1.1 },
+    { key: 'suppliers', blurb: 'The owner of {place} has a hundred suppliers who each think he is their best customer, and he has no intention of paying a single one of them.', pay: 1.1 },
   ],
   queer: [
     { key: 'church', blurb: 'The Sunday collection on {street} is counted by a sexton who has been told never to look at a bill more closely than a bill deserves.', pay: 0.9 },

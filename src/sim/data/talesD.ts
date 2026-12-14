@@ -26,7 +26,7 @@ export const TALES_D: Record<string, Tale> = {
   still: {
     win: {
       cellar: [
-        "The copper still went in at the widow's, in the cellar, and the whole block smelled of mash and said nothing, and by the end of the week there was a barrel of white spirit under the coal.",
+        "The copper still went into the cellar, and the whole block smelled of mash and said nothing, and by the end of the week there was a barrel of white spirit under the coal.",
         "The cellar ran day and night for a month with a boy at the coal hole watching the street, and what came out of it was not good, but it was strong.",
       ],
       farm: [
@@ -39,7 +39,7 @@ export const TALES_D: Record<string, Tale> = {
       "A neighbour's boy came down the cellar stairs for a ball and went back up again very fast, with a great deal to tell.",
     ],
     fail: [
-      "The still blew on the second night, a clap like a gun and a fountain of mash through the ceiling, and the widow stood in her parlour with a very white face.",
+      "The still blew on the second night, a clap like a gun and a fountain of mash through the ceiling, and the whole house stood in the street in its nightclothes with a very white face.",
       "A Prohibition agent came to the door of the farm to ask the way to somewhere else, and stood for some time sniffing the air.",
     ],
   },
@@ -130,16 +130,16 @@ export const TALES_D: Record<string, Tale> = {
   },
   reefer: {
     win: {
-      wall: ["The inspectors do not like the cold, and that was the whole plan: the false wall stood behind the crates of peaches, and the inspector looked at the front and was glad to get out."],
+      wall: ["The inspectors do not like the cold, and that was the whole plan: the false wall stood behind the crates, and the inspector looked at the front and was glad to get out."],
       swap: ["The driver slept at the truck stop and the trailers changed in the dark, and he woke to a very quiet morning and the same number on the door."],
-      produce: ["It rode under the peaches all the way, in a regular shipment with a regular bill of lading, and the foreman at the terminal who had been paid looked at the sky."],
+      produce: ["It rode under the load all the way, in a regular shipment with a regular bill of lading, and the foreman at the terminal who had been paid looked at the sky."],
     },
     mess: [
       "An inspector put his hand on the wall of the trailer and said that it was colder than it should be.",
       "The driver stopped at the wrong place for coffee and talked for too long about his cargo.",
     ],
     fail: [
-      "The temperature gauge broke, the compressor stopped, and a hundred cases of peaches began to sweat on a hot road, and so did the driver.",
+      "The temperature gauge broke, the compressor stopped, and a truckload of perishables began to sweat on a hot road, and so did the driver.",
       "The truck was opened at the weigh station for no reason that anyone could give, and the false wall had a very familiar knock.",
     ],
   },

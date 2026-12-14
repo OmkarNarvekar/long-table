@@ -256,7 +256,7 @@ function pickTwist(w: World, rng: Ctx['rng'], def: JobDef, hood: number, seen?: 
 /** What the board has shown him, kept so that it does not show it again. */
 function noteSeen(w: World, job: Job) {
   if (job.leader !== w.player.charId) return;
-  const list = (w.player.recent ??= []);
+  const list = (w.player.boardSeen ??= []);
   list.push(`${job.def}:${job.twist ?? ''}`);
   if (list.length > 40) list.splice(0, list.length - 40);
 }
@@ -265,7 +265,7 @@ export function makeJob(c: Ctx, def: JobDef, leader: Person, hood: number, sourc
   const { w, rng } = c;
   const o = leader.outfitId !== null ? w.outfits[leader.outfitId] : undefined;
   // the premise only matters to the man whose board it is on: other men's jobs are not told
-  const tw = leader.id === w.player.charId && !npc && !plain ? pickTwist(w, rng, def, hood, w.player.recent) : undefined;
+  const tw = leader.id === w.player.charId && !npc && !plain ? pickTwist(w, rng, def, hood, w.player.boardSeen) : undefined;
   const kinds = tw?.venues ?? def.place.venues;
   const vs = kinds ? hoodVenues(w, hood).filter((v) => kinds.includes(v.kind)) : hoodVenues(w, hood);
   let venue: Venue | undefined = vs.length ? rng.pick(vs) : undefined;
@@ -341,7 +341,7 @@ export function offerJobsMonthly(c: Ctx) {
   let pool = weightedDefs(w, p, playerHoods(w, p), o).filter((x) => !board.some((j) => j.def === x.def.key));
   if (!pool.length) return;
   // a man who has just been shown a kind of work is not shown it again: not one of the last eight
-  const lastKinds = new Set((w.player.recent ?? []).slice(-8).map((x) => x.split(':')[0]));
+  const lastKinds = new Set((w.player.boardSeen ?? []).slice(-8).map((x) => x.split(':')[0]));
   const rested = pool.filter((x) => !lastKinds.has(x.def.key));
   if (rested.length >= 6) pool = rested;
   const capo = P(w, p.capo) ?? (o && o.boss !== p.id ? P(w, o.boss) : undefined);
@@ -360,7 +360,7 @@ export function offerJobsMonthly(c: Ctx) {
     }
     // and a lean away from one sort of work over and over: each of the last six of its sort weighs it down
     const sorts: Record<string, number> = {};
-    for (const k of (w.player.recent ?? []).slice(-6)) { const cat = JOB[k.split(':')[0]]?.cat; if (cat) sorts[cat] = (sorts[cat] ?? 0) + 1; }
+    for (const k of (w.player.boardSeen ?? []).slice(-6)) { const cat = JOB[k.split(':')[0]]?.cat; if (cat) sorts[cat] = (sorts[cat] ?? 0) + 1; }
     const pick = rng.weighted(pool, (x) => x.wt / (1 + 0.35 * (sorts[x.def.cat] ?? 0)) * (source === 'capo' && (x.def.cat === 'family' || x.def.cat === 'muscle') ? 1.5 : 1) * (source === 'tip' && x.def.approaches.some((a) => a.need === 'tip') ? 2 : 1) * (x.def.war ? (source === 'capo' ? 4 : 1.5) : 1));
     if (!pick) break;
     noteSeen(w, makeJob(c, pick.def, p, pick.hood, source, giver));

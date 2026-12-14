@@ -215,16 +215,16 @@ export const TALES_A: Record<string, Tale> = {
   gallery: {
     win: {
       cleaners: [
-        "Three women, a bucket and a long mirror: nobody counts the mops, and a small painting went out of the widow's house on a Sunday in the bottom of a laundry basket, under a clean sheet.",
-        "The cleaning women were thorough, as they always are, and when the widow came home the hall was shining and the nail over the stairs was empty.",
+        "Three women, a bucket and a long mirror: nobody counts the mops, and a small painting went out of the house on a Sunday in the bottom of a laundry basket, under a clean sheet.",
+        "The cleaning women were thorough, as they always are, and when the owner came home the hall was shining and the nail over the wall was empty.",
       ],
       copy: [
-        "It took three weeks and a very patient man with a very fine brush, and the widow looks at the painting over her stairs every day and has not noticed a thing.",
+        "It took three weeks and a very patient man with a very fine brush, and the owner looks at the painting on the wall every day and has not noticed a thing.",
         "The forger's copy went up in the night and the original came down, and the two of them passed each other on the stair, like strangers on a train.",
       ],
       party: [
-        "A good suit and a better story, and the painting left the widow's party an hour after the guests did, in a different coat, in somebody else's car.",
-        "She was a wonderful hostess, and she showed the whole room the painting herself, and the whole room admired it, and one of them went back for it at three in the morning.",
+        "A good suit and a better story, and the painting left the party an hour after the guests did, in a different coat, in somebody else's car.",
+        "The owner was a wonderful host and showed the whole room the painting in person, and the whole room admired it, and one of them went back for it at three in the morning.",
       ],
     },
     mess: [
@@ -232,7 +232,7 @@ export const TALES_A: Record<string, Tale> = {
       "The frame was left behind, and the frame has a number on it.",
     ],
     fail: [
-      "The widow had the painting taken down that week to be cleaned, and the wall where it had hung was a very pale rectangle.",
+      "The owner had the painting taken down that week to be cleaned, and the wall where it had hung was a very pale rectangle.",
       "The painting over the stairs was a copy already, and the real one was in a bank, and a man who knew had looked at you very carefully on the way in.",
     ],
   },
@@ -465,7 +465,7 @@ export const TALES_A: Record<string, Tale> = {
   crowd: {
     win: {
       bump: [
-        "A shoulder, an apology and a lighter wallet, and the man on the pavement went on watching the parade with a puzzled look, as if he had lost a thought.",
+        "A shoulder, an apology and a lighter wallet, and the man on the pavement went on looking over the heads of the crowd with a puzzled face, as if he had lost a thought.",
         "It takes quick hands and a quicker conscience, and by the end of the afternoon there were eleven wallets in the lining of a coat.",
       ],
       team: [
