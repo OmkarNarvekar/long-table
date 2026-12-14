@@ -137,11 +137,16 @@ function yearly(c: Ctx) {
   for (const j of w.jobs ?? []) if (!j.done) { protectedIds.add(j.leader); for (const x of j.crew) protectedIds.add(x); if (j.target !== undefined) protectedIds.add(j.target); if (j.giver !== undefined) protectedIds.add(j.giver); }
   for (const id of Object.keys(w.player.set ?? {})) protectedIds.add(Number(id));
   for (const id of idx.full) if (w.people[id].turned) protectedIds.add(id);
+  // a faction that is still alive keeps its leader and its men in detail
+  for (const f of w.factions ?? []) if (f.ended === undefined) { protectedIds.add(f.leader); for (const m of f.members) protectedIds.add(m); }
+  const mine = w.people[w.player.charId]?.outfitId ?? null;
   const scored: { id: number; score: number }[] = [];
   for (const id of idx.full) {
     const p = w.people[id];
     if (p.houseId === w.player.houseId || protectedIds.has(id)) continue;
-    if (p.outfitId !== null && p.rank !== 'none' && p.rank !== 'associate') continue;
+    // the men at the top of any outfit stay in detail, and so do the made men of the one the player lives in. A rival's
+    // soldiers go back to being a name, a face and a crew when the city needs the room, as they were when it began.
+    if (p.outfitId !== null && (p.rank === 'boss' || p.rank === 'underboss' || p.rank === 'consigliere' || p.rank === 'capo' || (p.rank === 'soldier' && p.outfitId === mine))) continue;
     // relevance: standing, what they carry, what is carried about them
     let weight = 0;
     const bs = idx.rm.get(id);

@@ -133,7 +133,7 @@ export function recruitQuarterly(c: Ctx) {
       if (!pool.length) continue;
       const kid = pool.sort((a, b) => (skill(b, 'nerve') + skill(b, 'cunning')) - (skill(a, 'nerve') + skill(a, 'cunning')) + (rng.next() - 0.5) * 8)[0];
       // boys off the corner are associates: they stay light until they are made, or something happens to them
-      enlist(c, o, kid, undefined, m.filter((q) => q.tier === 'full').length >= 18);
+      enlist(c, o, kid, undefined, m.filter((q) => q.tier === 'full').length >= Math.min(18, fullRoom(w, o)));
       o.cash -= 100;
     }
   }
@@ -155,14 +155,22 @@ export function enlist(c: Ctx, o: Outfit, p: Person, vouch?: Person, light = fal
 
 // ---------------------------------------------------------------- making men
 
-/** How many fully played men an outfit carries before the rest of its rank and file stays light. */
+/** How many fully played men an outfit carries before the rest of its rank and file stays light. The outfit the player
+ *  lives in gets the most; a rival's soldiers are played in full only while it has room, and its leaders always are.
+ *  Every mind is a month of thinking for the whole century, and a rival's rank and file does not need one to be a name,
+ *  a face and a crew. */
 export const FULL_PER_OUTFIT = 26;
+export const FULL_PER_RIVAL = 12;
+export function fullRoom(w: World, o: Outfit): number {
+  const pl = w.people[w.player.charId];
+  return pl && pl.outfitId === o.id ? FULL_PER_OUTFIT : FULL_PER_RIVAL;
+}
 
 export function makeMan(c: Ctx, o: Outfit, p: Person, boss: Person) {
   const { w } = c;
   p.rank = 'soldier'; p.sponsor = undefined;
   // a made man gets a mind of his own while the outfit has room for one: every mind is a month of thinking, for the whole century
-  if (members(w, o).filter((q) => q.tier === 'full').length < FULL_PER_OUTFIT) promote(c, p);
+  if (members(w, o).filter((q) => q.tier === 'full').length < fullRoom(w, o)) promote(c, p);
   if (o.kind === 'family' && p.heritage === o.heritage && !p.traits.includes('made')) p.traits.push('made');
   windfall(w, p, 10);
   remember(w, p.id, boss.id, { kind: 'bond', act: 'vouched', w: 16 });
