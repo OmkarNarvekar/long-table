@@ -272,9 +272,20 @@ if (boss1) {
   say(!!later1 && later1.enabled, 'after that he may');
   // an errand is not a wage: a dozen of them across a dozen days pay a few tips, not a living
   const m0 = pl.wealth;
-  let done = 0;
-  for (const m of seniors.slice(1, 13)) { const r = run(m, 'errand', 'carry'); if (r.r.ok) done++; w.day += 1; }
+  let done = 0, fumbled = 0, locked = 0;
+  const dozen = seniors.slice(1, 13);
+  for (const m of dozen) {
+    const r = run(m, 'errand', 'carry');
+    if (r.r.ok) done++;
+    if (/forty minutes late/.test(r.r.text)) fumbled++;
+    w.day += 1;
+    // whether it went well or not, the same man has nothing else for you the next day
+    const again = opt(m, 'errand', 'carry');
+    if (!again || !again.enabled) locked++;
+  }
   say(done >= 6 && pl.wealth - m0 <= 3 * 25, 'a dozen errands pay a few tips, not a wage', `${done} run, +$${pl.wealth - m0}`);
+  say(fumbled >= 1, 'and some of them go wrong', `${fumbled} of ${dozen.length} fumbled`);
+  say(locked === dozen.length, 'a man who watched you fumble one has nothing else for you the next day either', `${locked} of ${dozen.length} are shut for now`);
 }
 
 // teaching a junior

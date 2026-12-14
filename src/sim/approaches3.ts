@@ -429,6 +429,8 @@ VERBS.push({
       run: (c, x, good) => {
         if (!good) {
           remember(c.w, x.t.id, x.pl.id, { kind: 'slight', act: 'fumbled_errand', w: 5 });
+          // a man who has just watched you fumble one does not hand you another the next morning
+          cool(c.w, `errand:${x.t.id}`, 10);
           return `You were forty minutes late, and the man at the other end had noticed. ${first(x.t)} did not say a word about it. ${He(x.t)} did not need to.`;
         }
         remember(c.w, x.t.id, x.pl.id, { kind: 'esteem', act: 'carried_envelope', w: Math.max(2, 6 * x.dim) });
