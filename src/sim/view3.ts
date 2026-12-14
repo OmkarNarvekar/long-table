@@ -16,6 +16,7 @@ import { ensurePrisons, inmates, prisonActions, PRISON_NAME } from './prison';
 import { members } from './outfits';
 import { nm } from './text';
 import { jobLead, jobRival } from './warwork';
+import { keeperName, labelOf, twistOf } from './jobs';
 
 const me = (w: World) => w.people[w.player.charId];
 
@@ -62,6 +63,7 @@ function fillBlurb(w: World, job: Job, s: string): string {
   const t = P(w, job.target);
   const out = s.replace(/\{street\}/g, v?.street ?? streetIn(w, job.hood)).replace(/\{place\}/g, v?.name ?? 'the place')
     .replace(/\{hood\}/g, w.hoods[job.hood]?.name ?? 'the neighbourhood').replace(/\{victim\}/g, t ? nm(t) : 'a man')
+    .replace(/\{owner\}/g, keeperName(w, v)).replace(/\{giver\}/g, () => (P(w, job.giver) ? nm(P(w, job.giver)!) : 'a friend'))
     .replace(/\{rival\}/g, () => jobRival(w, job)).replace(/\{lead\}/g, () => jobLead(w, job)).replace(/\{[a-z0-9]+\}/g, '');
   // a name dropped in at the start of a sentence ('the Garrity crew wants...') still starts the sentence
   return out.replace(/(^|[.!?] )([a-z])/g, (_m, a: string, b: string) => a + b.toUpperCase());
@@ -71,7 +73,7 @@ function card(w: World, job: Job): JobCard {
   const def = JOB[job.def];
   const pl = me(w);
   const src = sources(w);
-  const aps: ApproachCard[] = def.approaches.map((a) => {
+  const aps: ApproachCard[] = def.approaches.filter((a) => !a.twist || a.twist === job.twist).map((a) => {
     const why = approachOk(w, job, a, pl);
     const o = oddsOf(w, job, a.key, [], 'even');
     return { key: a.key, label: a.label, hint: a.hint, skill: `${a.skill} ${skill(pl, a.skill)}`, enabled: !why, reason: why, odds: o.word, oddsN: Math.round(o.p * 100), pay: o.pay, heat: o.heat, cost: a.cost };
@@ -79,12 +81,15 @@ function card(w: World, job: Job): JobCard {
   const best = aps.filter((a) => a.enabled).sort((a, b) => b.oddsN - a.oddsN)[0];
   const lf = leaderFit(pl, def);
   const v = job.venue !== undefined ? w.venues.find((x) => x.id === job.venue) : undefined;
+  // what the job is, told as the premise it is: a loose end has its own words, a premise its own, and a kind its plain account
+  const tw = twistOf(job);
+  const told = job.note ?? tw?.blurb ?? def.blurb;
   const load = jobLoad(def), carrying = loadOf(w, pl), room = jobCapacity(w, pl);
   const fits = carrying === 0 || carrying + load <= room;
   return {
-    id: job.id, key: def.key, label: def.label, cat: def.cat, catLabel: CAT_LABEL[def.cat], blurb: fillBlurb(w, job, def.blurb), hood: w.hoods[job.hood]?.name ?? '', hoodId: job.hood,
-    venue: def.place.venues || def.victim === 'rival' || def.victim === 'shop' || def.blurb.includes('{place}') ? v?.name : undefined,
-    source: job.source, sourceLine: SOURCE_LINE[job.source], giver: job.giver !== undefined && P(w, job.giver) ? ref(w, P(w, job.giver)!, src) : undefined,
+    id: job.id, key: def.key, label: labelOf(job), cat: def.cat, catLabel: CAT_LABEL[def.cat], blurb: fillBlurb(w, job, told), hood: w.hoods[job.hood]?.name ?? '', hoodId: job.hood,
+    venue: def.place.venues || tw?.venues || def.victim === 'rival' || def.victim === 'shop' || told.includes('{place}') ? v?.name : undefined,
+    source: job.source, sourceLine: job.note ? 'a loose end from your last job' : SOURCE_LINE[job.source], giver: job.giver !== undefined && P(w, job.giver) ? ref(w, P(w, job.giver)!, src) : undefined,
     target: job.target !== undefined && P(w, job.target) ? ref(w, P(w, job.target)!, src) : undefined,
     expires: fmtMonth(job.expires), crew: def.crew, roles: def.roles.map((r) => ({ role: r, label: ROLE_LABEL[r], desc: ROLE_DESC[r] })),
     fit: lf >= 0.12 ? 'Made for you' : lf >= 0.05 ? 'Suits you' : lf <= -0.06 ? 'Not your kind of work' : '',
@@ -109,8 +114,8 @@ export function workView(w: World): WorkView | undefined {
     },
     board: boardOf(w).map((j) => card(w, j)),
     ideas: inside ? [] : ownIdeas(w).map((x) => ({ key: x.def.key, label: x.def.label, cat: CAT_LABEL[x.def.cat], hood: w.hoods[x.hood]?.name ?? '', hoodId: x.hood, blurb: x.def.blurb.replace(/\{[a-z0-9]+\}/g, (m) => (m === '{street}' ? streetIn(w, x.hood) : m === '{hood}' ? w.hoods[x.hood]?.name ?? '' : m === '{place}' ? 'a place' : 'someone')), fit: leaderFit(pl, x.def) >= 0.05 ? 'Suits you' : '' })),
-    running: running.map((j) => ({ id: j.id, label: JOB[j.def].label, hood: w.hoods[j.hood]?.name ?? '', crew: j.crew.map((id) => P(w, id)).filter((x): x is Person => !!x).map((x) => ref(w, x, src)), approach: JOB[j.def].approaches.find((a) => a.key === j.approach)?.label ?? '', due: j.due !== undefined ? (j.due - w.day <= 7 ? 'any day now' : `by ${fmtMonth(j.due)}`) : '', leader: ref(w, w.people[j.leader], src), mine: j.leader === pl.id })),
-    done: (w.jobs ?? []).filter((j) => j.done && j.player && j.result !== 'lapsed').slice(-12).reverse().map((j) => ({ id: j.id, label: JOB[j.def].label, result: j.result ?? '', take: j.take, text: j.text ?? '', date: fmtMonth(j.due ?? j.offered) })),
+    running: running.map((j) => ({ id: j.id, label: labelOf(j), hood: w.hoods[j.hood]?.name ?? '', crew: j.crew.map((id) => P(w, id)).filter((x): x is Person => !!x).map((x) => ref(w, x, src)), approach: JOB[j.def].approaches.find((a) => a.key === j.approach)?.label ?? '', due: j.due !== undefined ? (j.due - w.day <= 7 ? 'any day now' : `by ${fmtMonth(j.due)}`) : '', leader: ref(w, w.people[j.leader], src), mine: j.leader === pl.id })),
+    done: (w.jobs ?? []).filter((j) => j.done && j.player && j.result !== 'lapsed').slice(-12).reverse().map((j) => ({ id: j.id, label: labelOf(j), result: j.result ?? '', take: j.take, text: j.text ?? '', date: fmtMonth(j.due ?? j.offered) })),
     set: Object.entries(w.player.set ?? {}).map(([id, n]) => ({ p: P(w, Number(id)), n })).filter((x): x is { p: Person; n: number } => !!x.p && isAlive(x.p)).sort((a, b) => b.n - a.n).slice(0, 12)
       .map((x) => ({ ref: ref(w, x.p, src), jobs: x.n, roles: specialities(x.p, 2).map((r) => ROLE_LABEL[r as Role]) })),
     deniables: deniablesOf(w, pl.id).map((x) => ({ ref: ref(w, x, src), line: deniableLine(w, x), nerves: Math.round(x.cutout!.nerves), jobs: x.cutout!.jobs, caught: !!x.cutout!.caught, busy: !!x.cutout!.busy, actions: deniableActions(w, pl, x) })),

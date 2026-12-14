@@ -193,6 +193,8 @@ export interface Job {
   take?: number;
   text?: string;
   player?: boolean;
+  twist?: string;           // which premise of the kind it is (see Twist in data/jobs.ts), chosen when it was made
+  note?: string;            // a premise written for this one job alone: the loose end a finished job left
 }
 
 /** A sponsored career: a relative put through the academy, law school or the ward club, years before it pays. */
@@ -570,7 +572,9 @@ export interface World {
     /** The men who run with the player: peers who agreed to, besides the associates he sponsors. */
     guys?: number[];
     /** The last day a skill was taught to someone, by `person:skill`, so a lesson takes time to sink in. */
-    taught?: Record<string, number> };
+    taught?: Record<string, number>;
+    /** The last jobs the board showed him, newest last, as `kind` or `kind:premise`: what he has just seen, he is not shown again. */
+    recent?: string[] };
   pending: Decision[];
   metrics: Metrics;
   // layer 2

@@ -1,8 +1,9 @@
 // The work. Jobs come down from the capo, in as tips from people who owe you, or out of your own head. Who leads,
 // who comes along, where it happens and how you go about it decide the odds, the take and the story afterwards.
 import { favoursOwedTo } from './favours';
-import { YEAR, liveIn, yearOf } from './calendar';
-import { ANY_BEATS, BEATS, GOODS, JOB, JOBS, PAPERS, payScale, ROLE_LABEL, WRONG_GOODS, type BeatFx, type BeatOpt, type JobApproach, type JobDef, type Role } from './data/jobs';
+import { YEAR, dateOf, liveIn, yearOf } from './calendar';
+import { ANY_BEATS, BEATS, GOODS, JOB, JOBS, PAPERS, payScale, ROLE_LABEL, WRONG_GOODS, type BeatFx, type BeatOpt, type JobApproach, type JobDef, type Role, type Twist } from './data/jobs';
+import { TALES } from './data/tales';
 import { TRAIT_BEATS } from './data/beattraits';
 import { TRAITS } from './data/traits';
 import { SKILLS, type DecisionFacts, type Job, type Outfit, type Person, type SkillKey, type Venue, type World } from './types';
@@ -36,7 +37,16 @@ export const JOB_NOUN: Record<string, string> = {
   war_hit: 'the hit', war_burn: 'the fire', war_hold: 'the corners', war_drive: 'the drive', war_snatch: 'the satchel', war_find: 'the search',
   cd_books: 'the books', cd_witness: 'the witness', cd_tail: 'the tail', cd_story: 'the story', cd_plant: 'the tip', cd_bail: 'the bail money',
 };
-export const jobNoun = (key: string) => JOB_NOUN[key] ?? 'the job';
+export const jobNoun = (key: string) => JOB_NOUN[key] ?? JOB[key]?.noun ?? 'the job';
+
+// ---------------------------------------------------------------- the same work, told differently
+
+/** The premise a job is, if it has one. */
+export const twistOf = (job: Job): Twist | undefined => (job.twist ? JOB[job.def]?.twists?.find((t) => t.key === job.twist) : undefined);
+/** What the job is called: the premise's own title if it has one. */
+export const labelOf = (job: Job): string => twistOf(job)?.label ?? JOB[job.def]?.label ?? 'the job';
+/** The man who keeps the place, if it is a shop with a keeper. */
+export function keeperName(w: World, v?: Venue): string { const k = v ? P(w, v.proprietor) : undefined; return k ? nm(k) : 'the owner'; }
 
 // ---------------------------------------------------------------- who a man is, for the work
 
@@ -166,6 +176,7 @@ const RANKS = ['none', 'associate', 'soldier', 'capo', 'consigliere', 'underboss
 const rankAt = (p: Person, r: 'soldier' | 'capo') => RANKS.indexOf(p.rank) >= RANKS.indexOf(r);
 
 export function approachOk(w: World, job: Job, a: JobApproach, pl: Person): string | undefined {
+  if (a.twist && a.twist !== job.twist) return 'Not this time.';
   if (a.from && yearOf(w.day) < a.from) return 'Not in these years.';
   if (a.need === 'tip' && job.source !== 'tip' && job.source !== 'crew') return 'Needs somebody on the inside: a tip from someone who owes you.';
   if (a.need === 'debt' && !(w.favours.some((f) => f.status === 'open' && f.creditorHouse === pl.houseId))) return 'Needs someone who owes you.';
@@ -224,10 +235,39 @@ function pickVictim(c: Ctx, hood: number, kind: JobDef['victim']): Person | unde
   return v;
 }
 
-function makeJob(c: Ctx, def: JobDef, leader: Person, hood: number, source: Job['source'], giver?: number, npc = false): Job {
+/** Which premise of this kind turns up now and here: one that fits the year, the month and the neighbourhood, and that he has not just seen. */
+function pickTwist(w: World, rng: Ctx['rng'], def: JobDef, hood: number, seen?: string[]): Twist | undefined {
+  const list = def.twists;
+  const h = w.hoods[hood];
+  if (!list?.length || !h) return undefined;
+  const yr = yearOf(w.day), m = dateOf(w.day).m, near = hoodVenues(w, hood);
+  const fits = list.filter((t) =>
+    (t.from === undefined || yr >= t.from) && (t.to === undefined || liveIn(t.to, yr)) && (!t.months || t.months.includes(m))
+    && (t.wealthMin === undefined || h.wealth >= t.wealthMin) && (t.wealthMax === undefined || h.wealth <= t.wealthMax)
+    && (!t.docks || h.docks) && (!t.night || h.night || near.some((v) => v.kind === 'nightclub'))
+    && (!t.venues || near.some((v) => t.venues!.includes(v.kind))));
+  if (!fits.length) return undefined;
+  // never one of the last dozen the board showed him, unless there is no other
+  const lately = new Set((seen ?? []).slice(-12));
+  const fresh = fits.filter((t) => !lately.has(`${def.key}:${t.key}`));
+  return rng.weighted(fresh.length ? fresh : fits, (t) => t.wt ?? 1);
+}
+
+/** What the board has shown him, kept so that it does not show it again. */
+function noteSeen(w: World, job: Job) {
+  if (job.leader !== w.player.charId) return;
+  const list = (w.player.recent ??= []);
+  list.push(`${job.def}:${job.twist ?? ''}`);
+  if (list.length > 40) list.splice(0, list.length - 40);
+}
+
+export function makeJob(c: Ctx, def: JobDef, leader: Person, hood: number, source: Job['source'], giver?: number, npc = false, plain = false): Job {
   const { w, rng } = c;
   const o = leader.outfitId !== null ? w.outfits[leader.outfitId] : undefined;
-  const vs = def.place.venues ? hoodVenues(w, hood).filter((v) => def.place.venues!.includes(v.kind)) : hoodVenues(w, hood);
+  // the premise only matters to the man whose board it is on: other men's jobs are not told
+  const tw = leader.id === w.player.charId && !npc && !plain ? pickTwist(w, rng, def, hood, w.player.recent) : undefined;
+  const kinds = tw?.venues ?? def.place.venues;
+  const vs = kinds ? hoodVenues(w, hood).filter((v) => kinds.includes(v.kind)) : hoodVenues(w, hood);
   let venue: Venue | undefined = vs.length ? rng.pick(vs) : undefined;
   if (def.victim === 'rival') {
     const rivals = w.venues.filter((v) => v.owner !== undefined && v.owner !== o?.id && (o ? o.turf.includes(v.hood) || v.hood === hood : true));
@@ -243,6 +283,7 @@ function makeJob(c: Ctx, def: JobDef, leader: Person, hood: number, source: Job[
     id: nid(w), def: def.key, leader: leader.id, crew: [], outfit: o?.id ?? null, hood: venue?.hood ?? hood, venue: venue?.id, target: victim?.id,
     source, giver, offered: w.day, expires: w.day + rng.int(40, 75), player: leader.id === w.player.charId,
   };
+  if (tw) job.twist = tw.key;
   (w.jobs ??= []).push(job);
   if (def.war) { hooks.warTarget?.(c, job, def, leader); job.expires = w.day + rng.int(25, 45); }
   return job;
@@ -297,8 +338,12 @@ export function offerJobsMonthly(c: Ctx) {
   const board = boardOf(w);
   if (board.length >= 5) return;
   const o = p.outfitId !== null ? w.outfits[p.outfitId] : undefined;
-  const pool = weightedDefs(w, p, playerHoods(w, p), o).filter((x) => !board.some((j) => j.def === x.def.key));
+  let pool = weightedDefs(w, p, playerHoods(w, p), o).filter((x) => !board.some((j) => j.def === x.def.key));
   if (!pool.length) return;
+  // a man who has just been shown a kind of work is not shown it again: not one of the last eight
+  const lastKinds = new Set((w.player.recent ?? []).slice(-8).map((x) => x.split(':')[0]));
+  const rested = pool.filter((x) => !lastKinds.has(x.def.key));
+  if (rested.length >= 6) pool = rested;
   const capo = P(w, p.capo) ?? (o && o.boss !== p.id ? P(w, o.boss) : undefined);
   // a telephone in the hall: men who used to have to find him can ring, about one more offer every other month
   const ring = owns(w, 'telephone') && rng.chance(0.5) ? 1 : 0;
@@ -313,9 +358,12 @@ export function offerJobsMonthly(c: Ctx) {
       const mate = Object.entries(w.player.set ?? {}).filter(([id, n]) => n >= 2 && isAlive(P(w, Number(id)))).map(([id]) => w.people[Number(id)]);
       if (mate.length && roll < 0.9) { source = 'crew'; giver = rng.pick(mate).id; }
     }
-    const pick = rng.weighted(pool, (x) => x.wt * (source === 'capo' && (x.def.cat === 'family' || x.def.cat === 'muscle') ? 1.5 : 1) * (source === 'tip' && x.def.approaches.some((a) => a.need === 'tip') ? 2 : 1) * (x.def.war ? (source === 'capo' ? 4 : 1.5) : 1));
+    // and a lean away from one sort of work over and over: each of the last six of its sort weighs it down
+    const sorts: Record<string, number> = {};
+    for (const k of (w.player.recent ?? []).slice(-6)) { const cat = JOB[k.split(':')[0]]?.cat; if (cat) sorts[cat] = (sorts[cat] ?? 0) + 1; }
+    const pick = rng.weighted(pool, (x) => x.wt / (1 + 0.35 * (sorts[x.def.cat] ?? 0)) * (source === 'capo' && (x.def.cat === 'family' || x.def.cat === 'muscle') ? 1.5 : 1) * (source === 'tip' && x.def.approaches.some((a) => a.need === 'tip') ? 2 : 1) * (x.def.war ? (source === 'capo' ? 4 : 1.5) : 1));
     if (!pick) break;
-    makeJob(c, pick.def, p, pick.hood, source, giver);
+    noteSeen(w, makeJob(c, pick.def, p, pick.hood, source, giver));
     pool.splice(pool.indexOf(pick), 1);
   }
 }
@@ -359,7 +407,9 @@ export function startOwnIdea(c: Ctx, key: string, hood: number): Job | undefined
   if (!p || !def) return undefined;
   const ok = ownIdeas(c.w).find((x) => x.def.key === key);
   if (!ok) return undefined;
-  return makeJob(c, def, p, hood ?? ok.hood, 'own');
+  const job = makeJob(c, def, p, hood ?? ok.hood, 'own');
+  noteSeen(c.w, job);
+  return job;
 }
 
 /** From a dossier: a man you trust brings you a piece of work, or you bring one to him. */
@@ -374,7 +424,9 @@ export function jobWith(c: Ctx, other: Person): Job | undefined {
   const pool = weightedDefs(w, p, playerHoods(w, p), o).filter((x) => x.def.crew[1] >= 1 && x.def.cat !== 'family');
   const pick = rng.weighted(pool, (x) => x.wt * (1 + Math.max(0, roleBest(other, x.def)) * 0.3));
   if (!pick) return undefined;
-  return makeJob(c, pick.def, p, pick.hood, 'crew', other.id);
+  const job = makeJob(c, pick.def, p, pick.hood, 'crew', other.id);
+  noteSeen(w, job);
+  return job;
 }
 function roleBest(p: Person, def: JobDef): number { const sp = specialities(p); return def.roles.filter((r) => sp.includes(r)).length; }
 
@@ -466,10 +518,10 @@ const PACE: Record<string, Pace> = {
   windows: 'week', truck: 'week', cars: 'week', warehouse: 'week', pilfer: 'week', fight: 'week', race: 'week', shotgun: 'week', war_hit: 'week', war_burn: 'week',
   war_hold: 'week', war_drive: 'week', afterhours: 'week', torch: 'week', queer: 'week', cigs: 'week', guns: 'week', stamps: 'week', gas: 'week',
 };
-export const paceOf = (key: string): Pace => PACE[key] ?? 'month';
+export const paceOf = (key: string): Pace => PACE[key] ?? JOB[key]?.pace ?? 'month';
 /** What the load is, when the work is about one thing: the whisky run is about whisky, whatever else the city is moving this year. */
 const CARGO: Record<string, string> = { rumrun: 'Scotch', still: 'rye', cigs: 'cigarettes', guns: 'rifles', gas: 'gasoline coupons' };
-const cargoOf = (job: Job) => CARGO[job.def] ?? GOODS[job.id % GOODS.length];
+const cargoOf = (job: Job) => CARGO[job.def] ?? JOB[job.def]?.cargo ?? GOODS[job.id % GOODS.length];
 const LEAD: Record<Pace, [number, number]> = { quick: [1, 3], week: [4, 9], month: [8, 26] };
 const PACE_PAY: Record<Pace, number> = { quick: 0.6, week: 0.85, month: 1 };
 /** In words, for the card and for the letter that says when it happens. */
@@ -485,7 +537,9 @@ export function oddsOf(w: World, job: Job, approachKey?: string, crewIds?: numbe
   const a = def.approaches.find((x) => x.key === (approachKey ?? job.approach)) ?? def.approaches[0];
   const crew = (crewIds ?? job.crew).map((id) => w.people[id]).filter(isAlive);
   const notes: string[] = [];
-  let p = def.base + (a.odds ?? 0);
+  const tw = job.twist ? twistOf(job) : undefined;
+  let p = def.base + (a.odds ?? 0) + (tw?.odds ?? 0);
+  if (tw?.note) notes.push(tw.note);
   const lf = leaderFit(leader, def);
   p += lf;
   if (lf >= 0.08) notes.push(`suits ${leader.id === w.player.charId ? 'you' : first(leader)}`);
@@ -520,9 +574,9 @@ export function oddsOf(w: World, job: Job, approachKey?: string, crewIds?: numbe
   const yr = yearOf(w.day);
   const wealth = def.cat === 'heist' || def.cat === 'theft' ? 0.7 + (w.hoods[job.hood]?.wealth ?? 2) * 0.15 : 1;
   const fence = def.goods ? 0.85 + skill(leader, 'acumen') / 60 : 1;
-  const m = (a.pay ?? 1) * wealth * fence * inflation(w) * (a.months ?? def.months ? 1 : PACE_PAY[paceOf(def.key)]) * st.pay * payScale(def);
+  const m = (a.pay ?? 1) * wealth * fence * inflation(w) * (a.months ?? def.months ? 1 : PACE_PAY[paceOf(def.key)]) * st.pay * payScale(def) * (tw?.pay ?? 1);
   const cutM = cut === 'big' ? 0.75 : cut === 'small' ? 1.15 : 1;
-  const heat = Math.max(0, def.heat + (a.heat ?? 0)) * (def.federal && yr >= def.federal ? 1.3 : 1) * st.heat * (kit?.heat ?? 1);
+  const heat = Math.max(0, def.heat + (a.heat ?? 0) + (tw?.heat ?? 0)) * (def.federal && yr >= def.federal ? 1.3 : 1) * st.heat * (kit?.heat ?? 1);
   const dg = def.danger * st.hurt;
   return {
     p, word: p >= 0.8 ? 'near certain' : p >= 0.62 ? 'good odds' : p >= 0.45 ? 'even odds' : p >= 0.3 ? 'long odds' : 'a long shot',
@@ -639,7 +693,9 @@ export function jobsDaily(c: Ctx) {
     if (!isAlive(leader) || isInside(w, leader)) { job.done = true; job.result = 'called_off'; freeCrew(w, job); continue; }
     const def = JOB[job.def];
     if (job.player && !w.player.auto && !job.beat && rng.chance(0.72)) {
-      const beats = (rng.chance(0.4) ? def.beats.concat(ANY_BEATS) : def.beats).filter((b) => beatFits(w, job, b));
+      const own = job.twist ? twistOf(job)?.beats : undefined;
+      const mine = own ? def.beats.concat(own) : def.beats;
+      const beats = (rng.chance(0.4) ? mine.concat(ANY_BEATS) : mine).filter((b) => beatFits(w, job, b));
       if (beats.length) { job.beat = rng.pick(beats); raiseBeat(c, job); continue; }
     }
     finishJob(c, job);
@@ -647,12 +703,12 @@ export function jobsDaily(c: Ctx) {
 }
 
 function beatFits(w: World, job: Job, b: string): boolean {
-  if (b === 'split' || b === 'nerves' || b === 'drunk') return job.crew.length > 0;
+  if (b === 'split' || b === 'nerves' || b === 'drunk' || b === 'cop_cousin' || b === 'telegram') return job.crew.length > 0;
   if (b === 'dog' || b === 'flat') return job.venue !== undefined || ['heist', 'theft'].includes(JOB[job.def]?.cat ?? '');
   if (b === 'getaway') return job.crew.length > 0;
   if (b === 'fighter_balks' || b === 'bodyguard') return job.target !== undefined;
   if (b === 'hard_case' || b === 'sob_story') return job.target !== undefined;
-  if (b === 'fire' || b === 'rival_men') return job.venue !== undefined;
+  if (b === 'fire' || b === 'rival_men' || b === 'partner_skims') return job.venue !== undefined;
   return !!BEATS[b];
 }
 
@@ -675,7 +731,8 @@ export function beatText(w: World, job: Job): { title: string; text: string; opt
   const fill = (s: string) => s.replace(/\{street\}/g, v?.street ?? streetOf(w, job.hood)).replace(/\{place\}/g, v?.name ?? 'the place')
     .replace(/\{hood\}/g, w.hoods[job.hood]?.name ?? 'the neighbourhood').replace(/\{crew1\}/g, crew1 ? first(crew1) : 'One of the crew')
     .replace(/\{victim\}/g, victim ? nm(victim) : 'He').replace(/\{goods\}/g, cargoOf(job)).replace(/\{wrong\}/g, WRONG_GOODS[job.id % WRONG_GOODS.length])
-    .replace(/\{paper\}/g, PAPERS[job.id % PAPERS.length]).replace(/\{rival\}/g, rival ?? 'another outfit');
+    .replace(/\{paper\}/g, PAPERS[job.id % PAPERS.length]).replace(/\{rival\}/g, rival ?? 'another outfit')
+    .replace(/\{owner\}/g, keeperName(w, v)).replace(/\{giver\}/g, P(w, job.giver) ? first(P(w, job.giver)!) : 'a friend');
   const pl = w.people[job.leader];
   const crew = job.crew.map((id) => w.people[id]).filter(isAlive);
   const roles = new Set<Role>(); for (const x of [pl, ...crew]) for (const r of specialities(x, 3)) roles.add(r);
@@ -690,7 +747,7 @@ export function beatText(w: World, job: Job): { title: string; text: string; opt
     if (o.who) facts.because = `Open to ${o.who.id === pl.id ? 'you' : first(o.who)} because ${o.who.id === pl.id ? 'you are' : `${he(o.who)} is`} ${TRAITS[o.trait!]?.label.toLowerCase() ?? o.trait}.`;
     return { ...o, label: fill(o.label), hint: fill(o.hint) + (o.role && roles.has(o.role) ? ` You have ${ROLE_LABEL[o.role]}.` : o.role ? ` You have no ${ROLE_LABEL[o.role]}.` : ''), why, facts };
   });
-  return { title: b.title, text: `${def.label}, ${w.hoods[job.hood]?.name ?? ''}.\n\n${fill(b.text)}`, opts };
+  return { title: b.title, text: `${labelOf(job)}, ${w.hoods[job.hood]?.name ?? ''}.\n\n${fill(b.text)}`, opts };
 }
 
 /** The options of a complication: the ordinary ones, and whatever a trait on the leader or the crew opens. */
@@ -954,7 +1011,11 @@ export function finishJob(c: Ctx, job: Job, fromBeat = false, worked?: Odds): st
     if (def.key === 'driver' && o) { const boss = P(w, o.boss); if (boss && boss.id !== leader.id) remember(w, boss.id, leader.id, { kind: 'esteem', act: 'drove_for_me', w: 14 }); }
     lines.push(storyOf(w, job, def, a, leader, crew, take, true));
     if (def.war) { const t = hooks.warJob?.(c, job, def, true); if (t) lines.push(t); }
-    if (result === 'messy') lines.push(rng.pick(['It was not pretty. The street will be talking about it.', 'It went off, but loud. Too many people saw too much.', 'It worked, more or less. The precinct is very interested in the neighbourhood now.']));
+    if (result === 'messy') {
+      const tw = job.twist ? twistOf(job) : undefined;
+      const loud = [...(TALES[def.key]?.mess ?? []), ...(tw?.mess ?? [])].map((t) => fillTale(w, job, job.venue !== undefined ? w.venues.find((x) => x.id === job.venue) : undefined, '', leader, crew, a, t));
+      lines.push(rng.pick(loud.length ? loud : ['It was not pretty. The street will be talking about it.', 'It went off, but loud. Too many people saw too much.', 'It worked, more or less. The precinct is very interested in the neighbourhood now.']));
+    }
   } else {
     w.metrics.jobsFailed++;
     leader.standing = Math.max(0, leader.standing - 1);
@@ -976,6 +1037,7 @@ export function finishJob(c: Ctx, job: Job, fromBeat = false, worked?: Odds): st
     if (def.danger > 0.1 && rng.chance(def.danger * 0.6 * care.hurt)) { const x = rng.pick(all); x.health -= rng.int(10, 40); lines.push(`${x.id === w.player.charId ? 'You' : first(x)} came home hurt.`); if (x.health <= 0) hooks.die?.(c, x, 'killed on a job'); }
   }
   if (mine) for (const x of crew) (w.player.set ??= {})[x.id] = (w.player.set?.[x.id] ?? 0) + 1;
+  if (mine) leaveLead(c, job, def, result, leader, crew);
   // the police keep what they find in the car and under the seat; a bad night costs a car now and then
   if (mine) for (const l of kitAfterJob(c, leader, def, result)) lines.push(l);
   for (const x of crew) if (x.cutout && x.cutout.by === leader.id) { x.cutout.jobs++; x.cutout.lastJob = w.day; x.cutout.nerves = Math.min(100, x.cutout.nerves + 8 + def.danger * 40 + (result === 'busted' ? 15 : 0)); }
@@ -988,6 +1050,30 @@ export function finishJob(c: Ctx, job: Job, fromBeat = false, worked?: Odds): st
     if (!fromBeat && raiseFn) raiseFn(c, 'job_done', { job: job.id, cat: JOB[job.def].cat });
   }
   return text;
+}
+
+/** A loose end: a job of his that came off can leave another on the board, with its own account of where it came from. */
+function leaveLead(c: Ctx, job: Job, def: JobDef, result: Job['result'], leader: Person, crew: Person[]) {
+  const { w, rng } = c;
+  if (!def.leads?.length) return;
+  const came = result === 'clean' || result === 'messy';
+  const board = boardOf(w);
+  if (board.length >= 6) return;
+  const o = leader.outfitId !== null ? w.outfits[leader.outfitId] : undefined;
+  for (const l of def.leads) {
+    if (!came && l.on !== 'any') continue;
+    const to = JOB[l.def];
+    if (!to || !liveDef(w, to, o) || board.some((x) => x.def === l.def)) continue;
+    if (!rng.chance(l.chance)) continue;
+    const hood = [job.hood, ...playerHoods(w, leader)].find((h) => placeFit(w, to, h, o) > 0);
+    if (hood === undefined) continue;
+    const mate = crew.find((x) => isAlive(x));
+    const next = makeJob(c, to, leader, hood, mate ? 'crew' : 'tip', mate?.id, false, true);
+    next.note = l.note;
+    next.expires = w.day + rng.int(60, 110);
+    noteSeen(w, next);
+    return;
+  }
 }
 
 function share(c: Ctx, job: Job, take: number, leader: Person, crew: Person[], o: Outfit | undefined) {
@@ -1043,18 +1129,34 @@ function storyOf(w: World, job: Job, def: JobDef, a: JobApproach, leader: Person
   const where = v ? `${v.name} on ${v.street}` : w.hoods[job.hood]?.name ?? 'the neighbourhood';
   const crewS = crew.length ? `${crew.map((x) => first(x)).join(' and ')} ${crew.length === 1 ? 'was' : 'were'} with ${you ? 'you' : him(leader)}.` : '';
   const open = you ? rng.pick(OPEN[archetype(leader)]) : '';
+  // how this kind of work ends, in its own words: for the way in that was taken, and for the premise it was
+  const tale = TALES[def.key], tw = job.twist ? twistOf(job) : undefined;
+  const fill = (t: string) => fillTale(w, job, v, where, leader, crew, a, t);
   if (!ok) {
-    const fails = [`${def.label} at ${where} came to nothing.`, `It went wrong at ${where}, the way these things go wrong: all at once.`, `Nothing came of ${low(def.label)} at ${where} except a long night.`];
+    const lost = [...(tale?.fail ?? []), ...(tw?.fail ?? [])];
+    const fails = lost.length ? lost.map(fill) : [`${def.label} at ${where} came to nothing.`, `It went wrong at ${where}, the way these things go wrong: all at once.`, `Nothing came of ${low(def.label)} at ${where} except a long night.`];
     return `${open} ${crewS} ${rng.pick(fails)}`.replace(/\s+/g, ' ').trim();
   }
   const money = take > 0 ? `$${take.toLocaleString()} came off it.` : '';
-  return `${open} ${crewS} ${cap(jobNoun(def.key))} at ${where} went the way you planned it: ${low(a.label)}. ${money}`.replace(/\s+/g, ' ').trim();
+  const won = [...(tale?.win[a.key] ?? tale?.win['*'] ?? []), ...(tw?.win ?? [])];
+  const line = won.length ? rng.pick(won.map(fill)) : `${cap(jobNoun(def.key))} at ${where} went the way you planned it: ${low(a.label)}.`;
+  return `${open} ${crewS} ${line} ${money}`.replace(/\s+/g, ' ').trim();
+}
+
+/** The blanks in a line about how a job ended. */
+function fillTale(w: World, job: Job, v: Venue | undefined, where: string, leader: Person, crew: Person[], a: JobApproach, t: string): string {
+  const you = leader.id === w.player.charId;
+  return t.replace(/\{where\}/g, where).replace(/\{street\}/g, v?.street ?? streetOf(w, job.hood)).replace(/\{place\}/g, v?.name ?? 'the place')
+    .replace(/\{hood\}/g, w.hoods[job.hood]?.name ?? 'the neighbourhood').replace(/\{owner\}/g, keeperName(w, v))
+    .replace(/\{leader\}/g, you ? 'you' : first(leader)).replace(/\{crew1\}/g, crew[0] ? first(crew[0]) : you ? 'a friend' : first(leader))
+    .replace(/\{giver\}/g, P(w, job.giver) ? first(P(w, job.giver)!) : 'a friend').replace(/\{approach\}/g, low(a.label))
+    .replace(/(^|[.!?] )([a-z])/g, (_m, x: string, y: string) => x + y.toUpperCase());
 }
 
 function headline(def: JobDef, w: World, job: Job): string {
   const h = w.hoods[job.hood]?.name ?? 'the city';
   const k: Record<string, string> = { payroll: `Payroll taken in ${h}`, bank: `Bank robbed in ${h}`, armored: 'Armoured car taken', jeweller: `Jewel robbery in ${h}`, loft: 'Fur loft emptied', airfield: 'Cargo theft at Harrow Field', bonds: 'Bonds stolen' };
-  return k[def.key] ?? `Robbery in ${h}`;
+  return k[def.key] ?? (def.head ? def.head.replace(/\{hood\}/g, h) : `Robbery in ${h}`);
 }
 function publicStory(w: World, job: Job, def: JobDef, take: number, result: Job['result']): string {
   const h = w.hoods[job.hood]?.name ?? 'the city';
@@ -1136,7 +1238,7 @@ function npcJob(c: Ctx, leader: Person, o: Outfit, men: Person[]) {
   job.player = false;
   const mates = men.filter((x) => x.id !== leader.id && (x.capo === leader.id || x.capo === leader.capo));
   job.crew = rng.shuffle(mates).slice(0, rng.int(pick.def.crew[0], pick.def.crew[1])).map((x) => x.id);
-  const aps = pick.def.approaches.filter((a) => !a.need && !(a.from && yearOf(w.day) < a.from));
+  const aps = pick.def.approaches.filter((a) => !a.need && !a.twist && !(a.from && yearOf(w.day) < a.from));
   // a man picks the way he has the best chance with, and passes on a job he would probably lose
   let best = aps[0] ?? pick.def.approaches[0], bp = -1, bo: Odds | undefined;
   for (const a of aps) { const o2 = oddsOf(w, job, a.key, job.crew, 'even', []); if (o2.p > bp) { bp = o2.p; best = a; bo = o2; } }

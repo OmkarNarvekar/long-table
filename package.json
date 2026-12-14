@@ -31,7 +31,8 @@
     "check:notices": "tsx src/headless/notices.ts 4242",
     "check:roles": "tsx src/headless/roles.ts 4242",
     "check:city": "tsx src/headless/city.ts 4242",
-    "check:economy": "tsx src/headless/economy.ts 4242"
+    "check:economy": "tsx src/headless/economy.ts 4242",
+    "check:jobs": "tsx src/headless/jobs.ts 4242"
   },
   "repository": {
     "type": "git",
