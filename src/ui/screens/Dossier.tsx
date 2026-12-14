@@ -194,7 +194,7 @@ function Actions({ d }: { d: Dossier }) {
   return (
     <>
       <div className="hours-line">
-        <span><b>{hours}</b> of 6 hours left today</span>
+        <span><b>{hours}</b> of {sim.latest?.player?.apMax ?? 6} hours left today</span>
         {d.freeEvening && <span className="muted">{d.freeEvening}</span>}
       </div>
       {groups.map(([g, label]) => {

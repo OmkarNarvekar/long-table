@@ -7,7 +7,8 @@ import { advanceDay, livingCost } from '../sim/tick';
 import { buy, dayHours, letGo, owns, putOnWeekly, spendMonthly, spendView, weeklyMen } from '../sim/spend';
 import { kitAfterJob } from '../sim/kit';
 import { pinch } from '../sim/jobs';
-import { sentiment } from '../sim/street';
+import { releaseVenue, sentiment, streetMonthly, venuesOf } from '../sim/street';
+import { aiRuling, type Petition } from '../sim/family';
 import { members } from '../sim/outfits';
 import { JOB, JOBS } from '../sim/data/jobs';
 import { boardOf, jobCapacity, jobLoad, oddsOf, offerJobsMonthly, planJob, willCome } from '../sim/jobs';
@@ -382,6 +383,50 @@ console.log('E. where the money goes');
     };
     const without = count(false), withFund = count(true);
     say(withFund < without * 0.55, 'a bail fund keeps the men out of Halloran: a man you look after gets a lawyer before he gets a cell', `${Math.round(without * 100)}% inside without, ${Math.round(withFund * 100)}% with`);
+  }
+}
+
+// ---------------------------------------------------------------- F. the outfits' books
+console.log('F. the outfits\' books');
+{
+  const pick = (w: World) => Object.values(w.outfits).filter((x) => !x.dissolved && x.boss !== w.player.charId).sort((a, b) => members(w, a).length - members(w, b).length)[0]!;
+  // a boss with a soft heart pays a widow what is in the stash, and not a dollar more
+  {
+    const w = newWorld({ seed });
+    const o = pick(w);
+    const boss = w.people[o.boss as number];
+    const widow = members(w, o).find((m) => m.id !== boss.id)!;
+    if (!boss.traits.includes('generous')) boss.traits.push('generous');
+    const pet = { kind: 'widow', a: widow.id } as Petition;
+    o.cash = 0;
+    say(!aiRuling(w, o, boss, pet), 'a generous boss does not promise a widow money that is not in the stash');
+    o.cash = 6000;
+    say(aiRuling(w, o, boss, pet), 'and does when there is some');
+  }
+  // an outfit with nothing on its books does not feed its men like one with rackets
+  {
+    const w = newWorld({ seed });
+    const c = ctxOf(w);
+    const o = pick(w);
+    for (const v of venuesOf(w, o)) releaseVenue(w, v);
+    o.cash = 5000; o.clean = 0; o.mattresses = undefined;
+    const m = members(w, o).length;
+    const before = o.cash + o.clean;
+    for (let i = 0; i < 12; i++) streetMonthly(c);
+    const cost = before - (o.cash + o.clean);
+    say(cost <= m * 9 * 12 + 1, 'a gang with no rackets does not keep a payroll fit for a family', `${m} men, $${Math.round(cost)} a year`);
+    const w2 = newWorld({ seed });
+    const c2 = ctxOf(w2);
+    const o2 = w2.outfits[o.id];
+    for (const v of venuesOf(w2, o2).slice(2)) releaseVenue(w2, v);
+    const kept = venuesOf(w2, o2).length;
+    o2.cash = 5000; o2.clean = 0; o2.mattresses = undefined;
+    const b2 = o2.cash + o2.clean;
+    const income = () => (o2.income ?? []).reduce((n, x) => n + x, 0);
+    const i0 = income();
+    for (let i = 0; i < 12; i++) streetMonthly(c2);
+    const net = (o2.cash + o2.clean) - b2;
+    say(kept < 2 || net > -(members(w2, o2).length * 18 * 12), 'and one with rackets still keeps its men', `${members(w2, o2).length} men, ${kept} rackets, net $${Math.round(net)}, took in $${Math.round(income() - i0)}`);
   }
 }
 

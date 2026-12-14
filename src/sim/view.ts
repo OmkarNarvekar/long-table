@@ -10,7 +10,8 @@ import { specialities } from './jobs';
 import type { ChronicleEntry, FeelingKey, Feelings, Person, Rel, SkillKey, World } from './types';
 import { FEELINGS, SKILLS } from './types';
 import type { BoardView, ChronicleView, CityHouse, CityView, Dossier, FeelingView, HouseView, MemoryView, PersonRef, Summary, TreeNode } from './viewtypes';
-import { actionPoints, age, ensureIndex, getRel, grudgeLevel, hatred, houseMembers, isAlive, kindVec, kinLabel, loyalty, P, skill } from './world';
+import { age, ensureIndex, getRel, grudgeLevel, hatred, houseMembers, isAlive, kindVec, kinLabel, loyalty, P, skill } from './world';
+import { dayHours } from './kit';
 import { feelingWord, memoryLine, nm, roleLabel } from './text';
 import { favoursOwedBy, favoursOwedTo } from './favours';
 import { feudsOf } from './hostility';
@@ -392,7 +393,7 @@ export function summary(w: World, speed: number, paused: boolean): Summary {
   const pr = p ? ref(w, p) : undefined;
   return {
     day: w.day, dateLong: fmtLong(w.day), speed, paused, seed: w.seed,
-    player: pr && p ? { ...pr, wealth: Math.round(p.wealth), health: Math.round(p.health), ap: w.player.ap ?? 0, apMax: actionPoints(w), delegate: w.player.delegate ?? {} } : undefined,
+    player: pr && p ? { ...pr, wealth: Math.round(p.wealth), health: Math.round(p.health), ap: w.player.ap ?? 0, apMax: dayHours(w), delegate: w.player.delegate ?? {} } : undefined,
     houseName: w.houses[w.player.houseId]?.name ?? '',
     pending: w.pending.map((d) => ({ ...d, who: whoIn(w, d) })),
     chronCount: w.chronicle.length,

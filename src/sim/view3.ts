@@ -3,6 +3,7 @@ import { fmtMonth, YEAR, yearOf } from './calendar';
 import type { Hold, Institution, Job, Person, Seat, World } from './types';
 import type { BizView, PersonRef } from './viewtypes';
 import { age, has, isAlive, isAway, isInside, P, skill } from './world';
+import { dayHours } from './kit';
 import { ref, sources } from './view';
 import { CAT_LABEL, JOB, ROLE_DESC, ROLE_LABEL, type Role } from './data/jobs';
 import { PRECAUTIONS, priceOf, whyNot } from './precautions';
@@ -29,7 +30,7 @@ export interface JobCard {
   load: number; loadWord: string; fits: boolean; noFit?: string;
 }
 export interface WorkView {
-  you: { archetype: string; word: string; specialities: string[]; rank: string; hours: number; scores: number; canLead: boolean; why?: string; load: number; capacity: number };
+  you: { archetype: string; word: string; specialities: string[]; rank: string; hours: number; dayHours: number; scores: number; canLead: boolean; why?: string; load: number; capacity: number };
   board: JobCard[];
   ideas: { key: string; label: string; cat: string; hood: string; hoodId: number; blurb: string; fit: string }[];
   running: { id: number; label: string; hood: string; crew: PersonRef[]; approach: string; due: string; leader: PersonRef; mine: boolean }[];
@@ -101,7 +102,7 @@ export function workView(w: World): WorkView | undefined {
   const inside = isInside(w, pl);
   const view: WorkView = {
     you: {
-      archetype: arch, word: ARCHETYPE_WORD[arch], specialities: specialities(pl, 3).map((r) => ROLE_LABEL[r as Role]), rank: pl.rank, hours: w.player.ap ?? 0, scores: pl.scores ?? 0,
+      archetype: arch, word: ARCHETYPE_WORD[arch], specialities: specialities(pl, 3).map((r) => ROLE_LABEL[r as Role]), rank: pl.rank, hours: w.player.ap ?? 0, dayHours: dayHours(w), scores: pl.scores ?? 0,
       canLead: !inside && !busy && age(w, pl) >= 16, why: inside ? (isAway(w, pl) ? 'You are overseas, in uniform. The work waits.' : 'You are inside. The work waits.') : busy ? `You are carrying all the work you can (${load} of ${capacity}). Finish something first.` : age(w, pl) < 16 ? 'Too young for this.' : undefined, load, capacity,
     },
     board: boardOf(w).map((j) => card(w, j)),

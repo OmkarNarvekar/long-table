@@ -51,7 +51,7 @@ export function WorkScreen() {
         <div><span className="k">What you are</span><span className="v">{v.you.word}</span></div>
         <div><span className="k">Good at</span><span className="v">{v.you.specialities.join(', ') || 'nothing yet'}</span></div>
         <div><span className="k">Scores</span><span className="v">{v.you.scores}</span></div>
-        <div><span className="k">Hours today</span><span className="v">{v.you.hours} of 6</span></div>
+        <div><span className="k">Hours today</span><span className="v">{v.you.hours} of {v.you.dayHours}</span></div>
         <Hover as="div" tip={<div className="small">What you can carry at once. An errand weighs one, a week's work two, a month of getting ready three. A better hand, a made man's place and men who run with you all raise it. You can always take one job, however big.</div>}>
           <span className="k">On your plate</span><span className="v">{v.you.load} of {v.you.capacity}</span>
         </Hover>

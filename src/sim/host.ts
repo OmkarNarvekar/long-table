@@ -3,7 +3,7 @@ import type { Delegation, World } from './types';
 import { setPrecaution } from './precautions';
 import { ctxOf, type Ctx } from './world';
 import { newWorld, type NewGameOpts } from './gen';
-import { advanceDay } from './tick';
+import { advanceDay, livingCost } from './tick';
 import { boardView, cityView, dossier, houseView, search, summary, visibleChronicle } from './view';
 import { performAction } from './player';
 import { resolveDecision, sweepDelegated } from './events';
@@ -170,7 +170,7 @@ export class SimHost {
       case 'family': return familyView(w);
       case 'org': return orgView(w, q.id);
       case 'ledger': return ledgerView(w);
-      case 'spend': return spendView(w);
+      case 'spend': { const v = spendView(w); const pl = w.people[w.player.charId]; if (pl) v.living = livingCost(w, pl); return v; }
       case 'venue': return venueDetail(w, q.id);
       case 'hood': return hoodView(w, q.id);
       case 'save': return JSON.parse(JSON.stringify(w));

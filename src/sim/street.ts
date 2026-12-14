@@ -264,7 +264,9 @@ export function streetMonthly(c: Ctx) {
     const m = members(w, o).length;
     launder(c, o, m);
     // upkeep: the men who are not earning still eat, the lawyers still bill
-    o.cash -= Math.round(m * 18);
+    // an outfit with nothing on its books has no lawyers to pay and little of a club to keep
+    const rackets = venuesOf(w, o).length;
+    o.cash -= Math.round(m * (rackets >= 2 ? 18 : rackets === 1 ? 13 : 9));
     if (o.mattresses !== undefined && o.mattresses > w.day) o.cash -= Math.round(m * 40);
     if (o.cash < 0 && o.clean > 0) { const move = Math.min(o.clean, -o.cash); o.clean -= move; o.cash += move; }
   }
