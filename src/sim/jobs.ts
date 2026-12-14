@@ -8,6 +8,7 @@ import { TRAITS } from './data/traits';
 import { SKILLS, type DecisionFacts, type Job, type Outfit, type Person, type SkillKey, type Venue, type World } from './types';
 import { age, chron, closeKin, ensureIndex, feel, has, isAlive, isInside, loyalty, nid, P, remember, siblings, skill, type Ctx } from './world';
 import { allowance, windfall, worth } from './standing';
+import { fundCovers, kitAfterJob, kitEffect, onWeekly, owns } from './kit';
 import { CAUTION, MAX_CAUTIONS, stack, type Caution } from './data/cautions';
 import { members } from './outfits';
 import { nm, first, he, him, his, He, numberWord, Cap } from './text';
@@ -277,7 +278,9 @@ export function offerJobsMonthly(c: Ctx) {
   const pool = weightedDefs(w, p, playerHoods(w, p), o).filter((x) => !board.some((j) => j.def === x.def.key));
   if (!pool.length) return;
   const capo = P(w, p.capo) ?? (o && o.boss !== p.id ? P(w, o.boss) : undefined);
-  const want = board.length < 2 ? 2 : 1;
+  // a telephone in the hall: men who used to have to find him can ring, about one more offer every other month
+  const ring = owns(w, 'telephone') && rng.chance(0.5) ? 1 : 0;
+  const want = Math.min(6 - board.length, (board.length < 2 ? 2 : 1) + ring);
   for (let i = 0; i < want; i++) {
     const roll = rng.next();
     const tipster = tipsterFor(w, p);
@@ -377,6 +380,7 @@ export function willCome(w: World, pl: Person, x: Person, def: JobDef, cut: Job[
   let s = loyalty(w, x.id, pl.id) * 0.8 + f.respect * 0.25;
   const why: string[] = [];
   if (runsWith(w, pl, x)) { s += 18; why.push('runs with you'); }
+  if (onWeekly(w, x.id)) { s += 10; why.push('on your weekly'); }
   const jobs = w.player.set?.[x.id] ?? 0;
   if (jobs) { s += Math.min(5, jobs) * 6; why.push(`${numberWord(jobs)} ${jobs === 1 ? 'job' : 'jobs'} together`); }
   const kin = closeKin(w, pl).some((k) => k.id === x.id);
@@ -487,13 +491,16 @@ export function oddsOf(w: World, job: Job, approachKey?: string, crewIds?: numbe
   p += job.mod ?? 0;
   const st = stack(cautionList(cautions ?? job.cautions));
   p += st.odds;
+  // what he carries and what he drives, when the work is his own
+  const kit = leader.id === w.player.charId ? kitEffect(w, def) : undefined;
+  if (kit) { p += kit.odds; if (kit.note) notes.push(kit.note); }
   p = Math.max(0.06, Math.min(0.95, p));
   const yr = yearOf(w.day);
   const wealth = def.cat === 'heist' || def.cat === 'theft' ? 0.7 + (w.hoods[job.hood]?.wealth ?? 2) * 0.15 : 1;
   const fence = def.goods ? 0.85 + skill(leader, 'acumen') / 60 : 1;
   const m = (a.pay ?? 1) * wealth * fence * inflation(w) * (a.months ?? def.months ? 1 : PACE_PAY[paceOf(def.key)]) * st.pay * payScale(def);
   const cutM = cut === 'big' ? 0.75 : cut === 'small' ? 1.15 : 1;
-  const heat = Math.max(0, def.heat + (a.heat ?? 0)) * (def.federal && yr >= def.federal ? 1.3 : 1) * st.heat;
+  const heat = Math.max(0, def.heat + (a.heat ?? 0)) * (def.federal && yr >= def.federal ? 1.3 : 1) * st.heat * (kit?.heat ?? 1);
   const dg = def.danger * st.hurt;
   return {
     p, word: p >= 0.8 ? 'near certain' : p >= 0.62 ? 'good odds' : p >= 0.45 ? 'even odds' : p >= 0.3 ? 'long odds' : 'a long shot',
@@ -852,6 +859,15 @@ export function pinch(c: Ctx, p: Person, def: JobDef, job: Job) {
   // an outfit looks after its own: the lawyer, the bondsman and the judge's clerk, out of the stash
   const own = job.outfit !== null ? w.outfits[job.outfit] : undefined;
   const fee = Math.round(450 * inflation(w));
+  // a man the player looks after: his lawyer is on the telephone before the sergeant has finished the paperwork
+  const patron = p.id !== w.player.charId && fundCovers(w, p) ? me(w) : undefined;
+  if (patron && patron.wealth >= fee && rng.chance(0.85)) {
+    patron.wealth -= fee;
+    (w.ledger ??= []).push({ day: w.day, line: `a lawyer for ${first(p)}`, amount: -fee });
+    remember(w, p.id, patron.id, { kind: 'debt', act: 'bailed_out', w: 12 });
+    hooks.addHeat?.(p, 6);
+    return;
+  }
   if (own && !own.dissolved && p.outfitId === own.id) {
     if (own.cash >= fee && rng.chance(0.7)) { own.cash -= fee; hooks.addHeat?.(p, 6); return; }
     if (rng.chance(0.25)) { hooks.addHeat?.(p, 8); return; }   // a judge who owes somebody a favour
@@ -936,6 +952,8 @@ export function finishJob(c: Ctx, job: Job, fromBeat = false): string {
     if (def.danger > 0.1 && rng.chance(def.danger * 0.6 * care.hurt)) { const x = rng.pick(all); x.health -= rng.int(10, 40); lines.push(`${x.id === w.player.charId ? 'You' : first(x)} came home hurt.`); if (x.health <= 0) hooks.die?.(c, x, 'killed on a job'); }
   }
   if (mine) for (const x of crew) (w.player.set ??= {})[x.id] = (w.player.set?.[x.id] ?? 0) + 1;
+  // the police keep what they find in the car and under the seat; a bad night costs a car now and then
+  if (mine) for (const l of kitAfterJob(c, leader, def, result)) lines.push(l);
   for (const x of crew) if (x.cutout && x.cutout.by === leader.id) { x.cutout.jobs++; x.cutout.lastJob = w.day; x.cutout.nerves = Math.min(100, x.cutout.nerves + 8 + def.danger * 40 + (result === 'busted' ? 15 : 0)); }
   const text = lines.join(' ');
   job.text = text;

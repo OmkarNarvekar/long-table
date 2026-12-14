@@ -25,6 +25,7 @@ import { otherSideView } from './legit';
 import { dayOf, fmtDate, yearOf } from './calendar';
 import { bookView, epilogueView } from './epilogue';
 import { hoodView } from './hoodview';
+import { buy, letGo, putOnWeekly, spendView } from './spend';
 
 export const SPEEDS = [0, 1, 3, 8, 20, 60]; // days per second
 
@@ -41,6 +42,7 @@ export type Query =
   | { q: 'map' }
   | { q: 'family' }
   | { q: 'ledger' }
+  | { q: 'spend' }
   | { q: 'venue'; id: number }
   | { q: 'hood'; id: number }
   | { q: 'save' }
@@ -67,6 +69,9 @@ export type Command =
   | { c: 'decide'; id: number; key: string }
   | { c: 'act'; key: string; target: number; opt?: string }
   | { c: 'precaution'; key: string; on: boolean }
+  | { c: 'spend'; key: string; opt?: string }
+  | { c: 'weekly'; target: number; on: boolean }
+  | { c: 'letgo'; key: string }
   | { c: 'job_plan'; job: number; approach: string; crew: number[]; cut: Job['cut']; cautions?: string[] }
   | { c: 'job_own'; key: string; hood: number }
   | { c: 'job_drop'; job: number }
@@ -165,6 +170,7 @@ export class SimHost {
       case 'family': return familyView(w);
       case 'org': return orgView(w, q.id);
       case 'ledger': return ledgerView(w);
+      case 'spend': return spendView(w);
       case 'venue': return venueDetail(w, q.id);
       case 'hood': return hoodView(w, q.id);
       case 'save': return JSON.parse(JSON.stringify(w));
@@ -204,6 +210,9 @@ export class SimHost {
       case 'decide': { const open = this.w.pending.some((d) => d.id === cmd.id); const r = resolveDecision(this.c, cmd.id, cmd.key) ?? ''; if (open) this.speed = 1; return r; }
       case 'act': return performAction(this.c, cmd.key, cmd.target, cmd.opt);
       case 'precaution': return setPrecaution(this.c, cmd.key, cmd.on);
+      case 'spend': return buy(this.c, cmd.key, cmd.opt);
+      case 'weekly': return putOnWeekly(this.c, cmd.target, cmd.on);
+      case 'letgo': return letGo(this.c, cmd.key);
       case 'job_plan': return cmdPlanJob(this.c, cmd.job, cmd.approach, cmd.crew, cmd.cut, cmd.cautions);
       case 'job_own': return cmdOwnJob(this.c, cmd.key, cmd.hood);
       case 'job_drop': return cmdDropJob(this.c, cmd.job);

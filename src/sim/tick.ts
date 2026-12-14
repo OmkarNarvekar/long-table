@@ -27,7 +27,7 @@ export function advanceDay(c: Ctx): boolean {
   trackLine(w);
   checkEnd(w);
   // overseas in uniform, there are no hours in the day for the life back home
-  w.player.ap = isAway(w, w.people[w.player.charId]) ? 0 : DAY_HOURS;
+  w.player.ap = isAway(w, w.people[w.player.charId]) ? 0 : dayHours(w);
   // a regency ends when the child is grown: the player takes the house back
   if (w.player.regencyUntil !== undefined && w.day >= w.player.regencyUntil) {
     w.player.regencyUntil = undefined;
@@ -115,11 +115,14 @@ export function livingCost(w: World, p: Person): number {
   const base = { boss: 300, underboss: 160, consigliere: 140, capo: 120, soldier: 80, associate: 50, none: p.role === 'homemaker' ? 0 : 40 }[p.rank];
   const infl = 1 + Math.max(0, yearOf(w.day) - 1945) / 60;
   const creep = Math.max(0, p.wealth - LIFESTYLE_FLOOR * infl) * LIFESTYLE_RATE;
-  return Math.round(((base + (has(p, 'spendthrift') ? 50 : 0) + (has(p, 'gambler') ? 35 : 0)) * infl + creep));
+  // a better address is dearer to live at, and the player is the only one of them with an address to choose
+  const address = p.id === w.player.charId ? livingMult(w) : 1;
+  return Math.round(((base + (has(p, 'spendthrift') ? 50 : 0) + (has(p, 'gambler') ? 35 : 0)) * infl * address + creep));
 }
 
 export { actionPoints } from './world';
-import { DAY_HOURS, isAway } from './world';
+import { isAway } from './world';
+import { dayHours, livingMult } from './kit';
 import { jobsDaily } from './jobs';
 import { governStanding } from './standing';
 import { proxyDaily } from './deniables';

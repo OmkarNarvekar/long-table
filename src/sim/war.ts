@@ -10,6 +10,7 @@ import { addHeat as hoodHeat, claimVenue, hoodShares, moveSentiment } from './st
 import { recordLoss, startOp } from './ops';
 import { delegated, raise } from './events';
 import { civicDebts } from './favours';
+import { owns } from './kit';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
@@ -313,7 +314,7 @@ function warDesk(c: Ctx, war: War, a: Outfit, b: Outfit) {
   if (!rng.chance(0.32)) return;
   const kinds: [string, number][] = [];
   const senior = pl.rank === 'capo' || pl.rank === 'underboss' || pl.rank === 'consigliere' || pl.rank === 'boss';
-  if (!isHiding(w, pl)) kinds.push(['war_ambush', 0.6 + (pl.standing > 30 ? 0.4 : 0) + (pl.rank === 'capo' ? 0.4 : 0)]);
+  if (!isHiding(w, pl)) kinds.push(['war_ambush', (0.6 + (pl.standing > 30 ? 0.4 : 0) + (pl.rank === 'capo' ? 0.4 : 0)) * (owns(w, 'shutters') ? 0.45 : 1)]);   // iron shutters, a dog and a cousin on the porch
   const targets = members(w, them).filter((m) => (m.rank === 'capo' || m.rank === 'soldier') && !isInside(w, m) && !isHiding(w, m));
   if (pl.rank !== 'boss' && targets.length) kinds.push(['war_chance', 1.2]);
   const defectors = members(w, them).filter((m) => (m.rank === 'soldier' || m.rank === 'associate') && !isInside(w, m) && !has(m, 'made'));

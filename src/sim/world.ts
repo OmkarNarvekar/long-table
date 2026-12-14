@@ -44,7 +44,7 @@ export const him = (p: Person) => (p.sex === 'm' ? 'him' : 'her');
 export const his = (p: Person) => (p.sex === 'm' ? 'his' : 'her');
 
 export function skill(p: Person, k: SkillKey): number {
-  let v = p.skills[k];
+  let v = p.skills[k] + (p.boost?.[k] ?? 0);
   for (const t of p.traits) v += TRAITS[t]?.skills?.[k] ?? 0;
   return Math.max(0, Math.min(20, v));
 }

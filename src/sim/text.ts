@@ -203,6 +203,10 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     favour_large: `${doer} did ${vref} a great service in ${yr}.`,
     saved_life: `${doer} saved ${vref}'s life in ${yr}.`,
     gift: `${doer} sent ${vref} a generous envelope in ${yr}.`,
+    hosted: `${doer} had ${vref} to ${his(subj)} table in ${yr}, and paid for every bottle.`,
+    on_the_weekly: `${doer} put ${vref} on a weekly in ${yr}: an envelope on the first Friday, with no name on it.`,
+    bailed_out: `${doer} had a lawyer at the station before ${vref} had been booked, in ${yr}.`,
+    looked_after: `${doer} kept ${you ? 'your' : his(holder)} family fed while ${you ? 'you were' : he(holder) + ' was'} inside, in ${yr}.`,
     godfather: `${doer} stood godfather to ${you ? 'your' : his(holder)} child in ${yr}.`,
     // a save from before the teacher's side had its own line holds the same act with the boy as both doer and victim
     mentored: victim && victim.id === subj.id ? `${doer} came to ${you ? 'you' : him(holder)} to learn in ${yr}, and listened.` : `${doer} took ${vref} under ${his(subj)} wing in ${yr}.`,

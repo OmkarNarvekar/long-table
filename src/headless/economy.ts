@@ -2,14 +2,18 @@
 // Part A  the payoffs were cut: small jobs by half, middling ones by two thirds or more, the big scores by four fifths or more.
 // Usage: npx tsx src/headless/economy.ts [seed=4242]
 import { newWorld } from '../sim/gen';
-import { ctxOf, ensureIndex, isInside, nid, skill } from '../sim/world';
-import { advanceDay } from '../sim/tick';
+import { ctxOf, ensureIndex, isAlive, isInside, nid, rel, remember, skill } from '../sim/world';
+import { advanceDay, livingCost } from '../sim/tick';
+import { buy, dayHours, letGo, owns, putOnWeekly, spendMonthly, spendView, weeklyMen } from '../sim/spend';
+import { kitAfterJob } from '../sim/kit';
+import { pinch } from '../sim/jobs';
+import { sentiment } from '../sim/street';
 import { members } from '../sim/outfits';
 import { JOB, JOBS } from '../sim/data/jobs';
-import { jobCapacity, jobLoad, oddsOf, planJob } from '../sim/jobs';
-import { livingCost } from '../sim/tick';
+import { boardOf, jobCapacity, jobLoad, oddsOf, offerJobsMonthly, planJob, willCome } from '../sim/jobs';
+import { memoryLine } from '../sim/text';
 import { wire } from '../sim/wire';
-import type { Job, World } from '../sim/types';
+import type { Job, Person, World } from '../sim/types';
 
 const seed = Number(process.argv[2] ?? 4242);
 wire();
@@ -173,6 +177,212 @@ console.log('D. the rest of the city works too');
   const heat = w.hoodState.reduce((n, h) => n + h.heat, 0) / w.hoodState.length;
   say(heat <= 30, 'and the city is not on fire: neighbourhood heat stays where the old city kept it', `mean ${heat.toFixed(1)}`);
   say(worstRed <= 0.15, 'no more than one outfit in seven is ever in the red', `${(worstRed * 100).toFixed(0)}% at worst`);
+}
+
+// ---------------------------------------------------------------- E. where the money goes
+console.log('E. where the money goes');
+{
+  /** A fresh city, the player set up to spend: some years in if the thing is not on sale in 1920, flush, with hours to spare. */
+  const fresh = (rank: 'associate' | 'soldier' = 'associate', years = 0, s = seed) => {
+    const w = newWorld({ seed: s });
+    const c = ctxOf(w);
+    const pl = w.people[w.player.charId];
+    pl.rank = rank; pl.wealth = 100000;
+    w.day += years * 365;
+    w.player.ap = 12;
+    return { w, c, pl };
+  };
+  const jobOf = (w: World, key: string): Job => {
+    const pl = w.people[w.player.charId];
+    return { id: nid(w), def: key, leader: pl.id, crew: [], outfit: pl.outfitId, hood: pl.hood, source: 'own', offered: w.day, expires: w.day + 40, player: true, approach: JOB[key].approaches[0].key } as unknown as Job;
+  };
+  const oddsP = (w: World, key: string) => oddsOf(w, jobOf(w, key), JOB[key].approaches[0].key, [], 'even', []).p;
+  const price = (w: World, key: string) => spendView(w).groups.flatMap((g) => g.cards).find((x) => x.key === key)?.price ?? NaN;
+  const mateOf = (w: World, pl: Person) => Object.values(w.people).find((x) => x.outfitId === pl.outfitId && x.id !== pl.id && x.rank === 'associate' && isAlive(x) && !isInside(w, x))
+    ?? Object.values(w.people).find((x) => x.outfitId === pl.outfitId && x.id !== pl.id && x.rank !== 'boss' && isAlive(x) && !isInside(w, x))!;
+
+  // the catalogue
+  {
+    const { w } = fresh();
+    const v = spendView(w);
+    say(['party', 'men', 'kit', 'home'].every((k) => v.groups.some((g) => g.key === k && g.cards.length > 0)), 'there is somewhere to spend it on parties, on men, on kit and on the house', v.groups.map((g) => `${g.key} ${g.cards.length}`).join(', '));
+    const cards = v.groups.flatMap((g) => g.cards);
+    say(cards.length >= 22, 'and a good deal of it', `${cards.length} things`);
+    const p20 = price(w, 'shotgun');
+    w.day += 70 * 365;
+    say(price(w, 'shotgun') / p20 >= 1.7, 'prices move with the money', `$${p20} then, $${price(w, 'shotgun')} in the 1990s`);
+  }
+  // buying kit
+  {
+    const { w, c, pl } = fresh();
+    const before = pl.wealth;
+    const p = price(w, 'shotgun');
+    const r = buy(c, 'shotgun');
+    say(r.ok && owns(w, 'shotgun') && before - pl.wealth === p, 'a gun is bought, paid for and written in the book', `${r.text.slice(0, 50)} / paid ${before - pl.wealth} of ${p}`);
+    say((w.ledger ?? []).some((l) => l.amount === -p), 'the ledger shows what it cost');
+    const again = buy(c, 'shotgun');
+    say(!again.ok, 'and the same gun is not bought twice', again.text.slice(0, 60));
+    pl.wealth = 10;
+    const poor = buy(c, 'automatic');
+    say(!poor.ok && pl.wealth === 10 && !owns(w, 'automatic') && /do not have it/.test(poor.text), 'a man without the money does not get the Colt', poor.text.slice(0, 70));
+    pl.wealth = 100000;
+    const early = buy(c, 'tommy');
+    say(!early.ok && !owns(w, 'tommy') && /selling/.test(early.text), 'and nobody is selling a Thompson in 1920', early.text.slice(0, 60));
+    const w1 = pl.wealth;
+    buy(c, 'automatic');
+    say(w1 - pl.wealth === price(w, 'automatic') - Math.round(0.4 * p) && !owns(w, 'shotgun') && owns(w, 'automatic'), 'a better gun takes the old one in part payment, four-tenths of what it cost', `${w1 - pl.wealth}`);
+    const w2 = pl.wealth;
+    const sold = letGo(c, 'automatic');
+    say(sold.ok && !owns(w, 'automatic') && pl.wealth - w2 === Math.round(0.4 * price(w, 'automatic')), 'a gun can be sold again, for four-tenths', `+${pl.wealth - w2}`);
+  }
+  // what kit does to the odds
+  {
+    const { w, c } = fresh('associate', 5);
+    const hit0 = oddsP(w, 'war_hit'), coll0 = oddsP(w, 'collect'), jew0 = oddsP(w, 'jeweller'), cars0 = oddsP(w, 'cars');
+    const t = buy(c, 'tommy');
+    say(t.ok && oddsP(w, 'war_hit') - hit0 >= 0.07 && oddsP(w, 'collect') - coll0 >= 0.07, 'a Thompson helps with work that wants a gun or muscle', `+${(oddsP(w, 'war_hit') - hit0).toFixed(2)}, +${(oddsP(w, 'collect') - coll0).toFixed(2)}`);
+    say(Math.abs(oddsP(w, 'jeweller') - jew0) < 0.001 && Math.abs(oddsP(w, 'cars') - cars0) < 0.001, 'and does nothing for a jeweller or a stolen car');
+    const f = buy(c, 'fast');
+    say(f.ok && oddsP(w, 'cars') - cars0 >= 0.06 && Math.abs(oddsP(w, 'jeweller') - jew0) < 0.001, 'a fast car helps the wheelman\'s work, and only that', `+${(oddsP(w, 'cars') - cars0).toFixed(2)}`);
+    const o = oddsOf(w, jobOf(w, 'cars'), JOB.cars.approaches[0].key, [], 'even', []);
+    say(o.notes.some((n) => /fast car/.test(n)), 'and the job card says so', o.notes.join('; '));
+  }
+  // kit is lost
+  {
+    let seized = 0, wrecked = 0;
+    const N = 300;
+    const { w, c, pl } = fresh('associate', 5);
+    const stock = () => { pl.wealth = 100000; w.player.spend = {}; buy(c, 'tommy'); buy(c, 'fast'); };
+    for (let i = 0; i < N; i++) {
+      stock();
+      kitAfterJob(c, pl, JOB.bank, 'busted');
+      seized += 2 - Number(owns(w, 'tommy')) - Number(owns(w, 'fast'));
+      stock();
+      kitAfterJob(c, pl, JOB.bank, 'messy');
+      if (!owns(w, 'tommy') || !owns(w, 'fast')) wrecked++;
+    }
+    say(seized / (2 * N) >= 0.35 && seized / (2 * N) <= 0.65, 'when the police are waiting, about half of a man\'s kit goes to the evidence room', `${Math.round((100 * seized) / (2 * N))}%`);
+    say(wrecked > 0 && wrecked / N <= 0.35, 'a messy night sometimes costs a car or a gun, not often', `${Math.round((100 * wrecked) / N)}% of nights`);
+  }
+  // the house
+  {
+    const { w, c, pl } = fresh('soldier');
+    const nerve = skill(pl, 'nerve');
+    const r = buy(c, 'gym');
+    say(r.ok && skill(pl, 'nerve') === nerve + 1, 'a gym in the cellar is one point of nerve, as long as you have it', `${nerve} to ${skill(pl, 'nerve')}`);
+    buy(c, 'driver');
+    say(dayHours(w) === 7, 'a man to drive you gives back an hour a day', `${dayHours(w)} hours`);
+    advanceDay(c);
+    say(w.player.ap === 7, 'and the day really has seven in it', `${w.player.ap}`);
+    pl.wealth = 2000;
+    const lc0 = livingCost(w, pl);
+    pl.wealth = 100000;
+    buy(c, 'address1');
+    pl.wealth = 2000;
+    const lc1 = livingCost(w, pl);
+    say(lc1 / lc0 >= 1.25 && lc1 / lc0 <= 1.4, 'a better address costs a third more to live at', `$${lc0} to $${lc1} a month`);
+    pl.wealth = 100000;
+    const monthly = spendView(w).monthly;
+    const w0 = pl.wealth;
+    spendMonthly(c);
+    say(monthly > 0 && Math.abs(w0 - pl.wealth - monthly) <= 1, 'the upkeep of all of it is charged each month, as the book says it will be', `$${monthly} against $${Math.round(w0 - pl.wealth)}`);
+    pl.wealth = 0;
+    spendMonthly(c);
+    say(!owns(w, 'driver') && skill(pl, 'nerve') === nerve, 'a man who cannot pay loses the driver and the gym, and the stat goes with them', `driver ${owns(w, 'driver')}, nerve ${skill(pl, 'nerve')}`);
+    say(w.chronicle.some((e) => /could not pay this month/.test(e.text ?? '')), 'and the book says why');
+  }
+  // a telephone
+  {
+    const board = (phone: boolean) => {
+      let n = 0;
+      const T = 80;
+      const { w, c, pl } = fresh('soldier');
+      if (phone) buy(c, 'telephone');
+      for (let i = 0; i < T; i++) { w.jobs = []; w.day += 30; w.player.ap = 12; offerJobsMonthly(c); n += boardOf(w).length; }
+      return n / T;
+    };
+    const without = board(false), withPhone = board(true);
+    say(withPhone - without >= 0.3, 'a telephone in the hall brings more offers', `${without.toFixed(2)} a month without, ${withPhone.toFixed(2)} with`);
+  }
+  // parties
+  {
+    const { w, c, pl } = fresh('soldier');
+    const o = pl.outfitId!;
+    const s0 = sentiment(w, pl.hood, o).respect;
+    const w0 = pl.wealth;
+    const r = buy(c, 'feast', 'proper');
+    say(r.ok && sentiment(w, pl.hood, o).respect - s0 >= 4 && w0 > pl.wealth, 'a feast day for the block is paid for, and the block thinks well of you for it', `${r.text.slice(0, 50)} / respect +${(sentiment(w, pl.hood, o).respect - s0).toFixed(1)}`);
+    const again = buy(c, 'feast', 'proper');
+    say(!again.ok && /only just|weeks ago/.test(again.text), 'but not twice in the same month', again.text.slice(0, 70));
+    w.day += 70;
+    say(buy(c, 'feast', 'modest').ok, 'and it can be done again in a couple of months');
+    const grand = buy(c, 'party', 'grand');
+    say(!grand.ok, 'the grandest party is not for a soldier in a flat', grand.text.slice(0, 60));
+    const t0 = price(w, 'table');
+    buy(c, 'kitchen');
+    say(Math.abs(price(w, 'table') - 0.75 * t0) <= 2, 'a proper kitchen takes a quarter off every table', `$${t0} to $${price(w, 'table')}`);
+  }
+  // men on a weekly
+  {
+    const { w, c, pl } = fresh('soldier');
+    const mate = mateOf(w, pl);
+    const x = JOB.cars;
+    const will0 = willCome(w, pl, mate, x).will;
+    const nothing = putOnWeekly(c, mate.id, true);
+    say(!nothing.ok && /not one of yours/.test(nothing.text), 'a stranger cannot be put on the weekly', nothing.text.slice(0, 50));
+    mate.capo = pl.id;
+    const m0 = spendView(w).monthly;
+    const r = putOnWeekly(c, mate.id, true);
+    say(r.ok && weeklyMen(w).includes(mate.id) && spendView(w).monthly > m0, 'a man put on a weekly is on the book, and it costs by the month', r.text.slice(0, 60));
+    say(willCome(w, pl, mate, x).will - will0 >= 10, 'he comes quicker when he is called', `${will0} to ${willCome(w, pl, mate, x).will}`);
+    say(rel(w, mate.id, pl.id).mems.some((m) => m.act === 'on_the_weekly') && memoryLine(w, mate, rel(w, mate.id, pl.id).mems.find((m) => m.act === 'on_the_weekly')!, false).includes('weekly'), 'and he remembers it, in words');
+    const w0 = pl.wealth;
+    spendMonthly(c);
+    say(w0 > pl.wealth, 'the weekly is paid');
+    let brought = 0;
+    for (let i = 0; i < 120; i++) { w.jobs = []; spendMonthly(c); if (boardOf(w).some((j) => j.giver === mate.id)) brought++; }
+    say(brought >= 8 && brought <= 50, 'now and then he brings a piece of work to the table', `${brought} months in 120`);
+    putOnWeekly(c, mate.id, false);
+    say(!weeklyMen(w).includes(mate.id), 'and he can be taken off it');
+  }
+  // looking after the men
+  {
+    const { w, c, pl } = fresh('soldier');
+    const man = mateOf(w, pl);
+    man.capo = pl.id;
+    buy(c, 'families');
+    man.prisonUntil = w.day + 400;
+    spendMonthly(c);
+    const m = rel(w, man.id, pl.id).mems.find((x) => x.act === 'looked_after');
+    say(!!m && memoryLine(w, man, m, false).includes('inside'), 'the families of men inside are fed, and the man inside is told', m ? memoryLine(w, man, m, false) : 'no memory');
+    const m2 = remember(w, man.id, pl.id, { kind: 'debt', act: 'bailed_out', w: 12 });
+    say(!!m2 && /lawyer/.test(memoryLine(w, man, m2, false)), 'and a lawyer at the station is remembered too');
+    const m3 = remember(w, man.id, pl.id, { kind: 'esteem', act: 'hosted', w: 5 });
+    say(!!m3 && /table/.test(memoryLine(w, man, m3, false)), 'and so is a dinner');
+  }
+  // a bail fund
+  {
+    const worlds = 14;
+    const count = (fund: boolean) => {
+      let inside = 0, n = 0;
+      for (let k = 0; k < worlds; k++) {
+        const { w, c, pl } = fresh('soldier', 0, seed + k);
+        const o = w.outfits[pl.outfitId!];
+        o.cash = 0;
+        if (fund) buy(c, 'bail');
+        const men = Object.values(w.people).filter((x) => x.outfitId === pl.outfitId && x.id !== pl.id && x.rank !== 'boss' && isAlive(x) && !isInside(w, x)).slice(0, 30);
+        for (const man of men) {
+          man.capo = pl.id;
+          pinch(c, man, JOB.cars, jobOf(w, 'cars'));
+          n++;
+          if (isInside(w, man)) inside++;
+        }
+      }
+      return inside / n;
+    };
+    const without = count(false), withFund = count(true);
+    say(withFund < without * 0.55, 'a bail fund keeps the men out of Halloran: a man you look after gets a lawyer before he gets a cell', `${Math.round(without * 100)}% inside without, ${Math.round(withFund * 100)}% with`);
+  }
 }
 
 console.log(failures ? `\n${failures} FAILED` : '\nall ok');

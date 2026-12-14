@@ -75,6 +75,15 @@ export interface Reasoning { day: number; act: string; target?: number; score: n
 
 export interface Vendetta { target: number; since: number; origin: string; plan: 'kill' | 'ruin' | 'humiliate'; inheritedFrom?: number }
 
+/** What the player has bought and keeps up (see kit.ts and spend.ts). */
+export interface SpendState {
+  gun?: string; car?: string;
+  home?: string[];
+  funds?: string[];
+  weekly?: number[];
+  cool?: Record<string, number>;
+}
+
 export interface Person {
   id: number;
   first: string; last: string; nick?: string; sex: Sex;
@@ -111,6 +120,7 @@ export interface Person {
   // layer 3
   heat?: number;            // how much attention they draw, 0 to 100
   heatGain?: number;        // share of new heat that sticks to this man; below 1 while precautions are paid for (kept up by precautions.ts)
+  boost?: Partial<Record<SkillKey, number>>;   // points the house adds to his skills while he keeps it up (kept by kit.ts)
   inside?: Inmate;          // serving time, or held for trial
   career?: Career;          // a sponsored path into a seat of power
   legit?: boolean;          // kept out of the life: never asked in, never handed a crime role
@@ -555,6 +565,8 @@ export interface World {
   schemes: Scheme[];
   chronicle: ChronicleEntry[];
   player: { precautions?: string[]; houseId: number; charId: number; fog: boolean; started: number; tellingKept: boolean; cheatsUsed: boolean; hideCheats: boolean; auto?: boolean; regencyUntil?: number; path?: string; bookmark?: number; fromOutfit?: number; ironman?: boolean; ap?: number; freeUsed?: Record<number, 1>; delegate?: Delegation; insideSaved?: Delegation; set?: Record<number, number>; cool?: Record<string, number>; marks?: Record<string, number>; line?: { id: number; from: number; to?: number }[]; stand?: { id: number; last: number; from: number; got: number; carry: number };
+    /** What the player owns and keeps up: guns, cars, the house, the men on his weekly, the funds, and when he last put on a table. */
+    spend?: SpendState;
     /** The men who run with the player: peers who agreed to, besides the associates he sponsors. */
     guys?: number[];
     /** The last day a skill was taught to someone, by `person:skill`, so a lesson takes time to sink in. */
