@@ -21,16 +21,31 @@ import { booksShut, madeChecks, voucherFor } from './oath';
 const me = (w: World) => w.people[w.player.charId];
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** Outfits get a stable pattern index for the map: the player's own is always 0 (oxblood). */
+/** How many colours there are besides the player's own. */
+export const HUES = 11;
+
+/** Every outfit is drawn in a colour and a hatching that stay with it for good. The player's own outfit is always 0 (oxblood).
+ *  The others take the first colour nobody living has, and keep it; only when more than eleven are standing do two share one. */
 export function patternOf(w: World): Map<number, number> {
   const pl = me(w);
   const out = new Map<number, number>();
-  let i = 1;
   const all = Object.values(w.outfits).sort((a, b) => a.id - b.id);
-  for (const o of all) {
-    if (pl && pl.outfitId === o.id) out.set(o.id, 0);
-    else out.set(o.id, ((i++ - 1) % 7) + 1);
+  const live = all.filter((o) => !o.dissolved);
+  const used = new Map<number, number>();
+  for (const o of live) if (pl && pl.outfitId === o.id) out.set(o.id, 0);
+  for (const o of live) {
+    if (out.has(o.id)) continue;
+    let h = o.hue;
+    if (h === undefined || h < 1 || h > HUES || used.has(h)) {
+      let free = 1;
+      while (free <= HUES && used.has(free)) free++;
+      h = free <= HUES ? free : 1 + (o.id % HUES);
+      o.hue = h;
+    }
+    used.set(h, (used.get(h) ?? 0) + 1);
+    out.set(o.id, h);
   }
+  for (const o of all) if (o.dissolved) out.set(o.id, o.hue ?? 1);
   return out;
 }
 

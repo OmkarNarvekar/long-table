@@ -27,6 +27,7 @@
   --type: 'Courier Prime', 'Courier New', monospace;
   --scale: 1;
   --shadow: 0 1px 0 rgba(28, 25, 21, .06), 0 10px 30px -18px rgba(28, 25, 21, .45);
+  --oc0: #7b1e1e; --oc1: #3f5f8a; --oc2: #3e6b4b; --oc3: #a5731c; --oc4: #6e3f6e; --oc5: #2f7777; --oc6: #b0562b; --oc7: #6e7a2c; --oc8: #a64d6c; --oc9: #6a4b30; --oc10: #5f6872; --oc11: #6f6c92;
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
@@ -44,13 +45,16 @@
   --law: #93a3cf;
   --law-soft: #262b3a;
   --shadow: 0 10px 30px -18px rgba(0, 0, 0, .8);
+  --oc0: #cf6656; --oc1: #7fa2d6; --oc2: #7fb68c; --oc3: #dba94a; --oc4: #bd8cbd; --oc5: #6fc0c0; --oc6: #e08f62; --oc7: #b5c45e; --oc8: #dc8fae; --oc9: #bd9468; --oc10: #a7b0ba; --oc11: #aeabd6;
 }
 :root[data-contrast='high'] {
   --paper: #fffdf8; --paper-2: #f3efe4; --paper-3: #e7e1d2; --card: #ffffff;
   --ink: #000; --ink-2: #1e1b16; --ink-3: #3c372e; --rule: #6c6555; --rule-2: #3c372e; --blood: #8c0000; --law: #1f2f6b;
+  --oc0: #8c0000; --oc1: #1f3d66; --oc2: #1f5430; --oc3: #7a4f00; --oc4: #55224f; --oc5: #115c5c; --oc6: #8a3a14; --oc7: #4f5a10; --oc8: #8a2f55; --oc9: #4b2f17; --oc10: #3c444d; --oc11: #4b4a78;
 }
 :root[data-theme='dark'][data-contrast='high'] {
   --paper: #000; --paper-2: #0d0c0a; --paper-3: #1a1813; --card: #0d0c0a; --ink: #fff; --ink-2: #eee6d4; --ink-3: #cfc6b2; --rule: #8d8471; --rule-2: #cfc6b2; --blood: #ff8a78; --law: #b7c6ff;
+  --oc0: #ff8a78; --oc1: #a9c7ff; --oc2: #a3e0b0; --oc3: #ffcb5e; --oc4: #e5b4e5; --oc5: #90ecec; --oc6: #ffb088; --oc7: #d6e57a; --oc8: #ffb3cd; --oc9: #e2b98e; --oc10: #cfd6dd; --oc11: #cecbff;
 }
 
 * { box-sizing: border-box; min-width: 0; }
@@ -335,10 +339,49 @@ aside.paper h3 { font-size: 15px; color: var(--ink-3); font-weight: 500; letter-
 .citymap .ring-sea { fill: none; stroke: var(--paper-2); stroke-linejoin: round; }
 pattern .w { stroke: var(--rule); stroke-width: .6; fill: none; }
 pattern .h { stroke: var(--ink-2); stroke-width: 1.05; fill: none; }
-pattern .mine { stroke: var(--blood); stroke-width: 1.6; fill: none; }
+pattern .h.heavy { stroke-width: 1.6; }
+pattern .mine { stroke-width: 1.6; }
 pattern .mine-bg { fill: var(--blood-soft); }
 pattern .dot { fill: var(--ink-3); }
 pattern .dotf { fill: var(--ink-2); }
+pattern .h.c0 { stroke: var(--oc0); }
+pattern .dotf.c0 { fill: var(--oc0); }
+pattern .h.c1 { stroke: var(--oc1); }
+pattern .dotf.c1 { fill: var(--oc1); }
+pattern .h.c2 { stroke: var(--oc2); }
+pattern .dotf.c2 { fill: var(--oc2); }
+pattern .h.c3 { stroke: var(--oc3); }
+pattern .dotf.c3 { fill: var(--oc3); }
+pattern .h.c4 { stroke: var(--oc4); }
+pattern .dotf.c4 { fill: var(--oc4); }
+pattern .h.c5 { stroke: var(--oc5); }
+pattern .dotf.c5 { fill: var(--oc5); }
+pattern .h.c6 { stroke: var(--oc6); }
+pattern .dotf.c6 { fill: var(--oc6); }
+pattern .h.c7 { stroke: var(--oc7); }
+pattern .dotf.c7 { fill: var(--oc7); }
+pattern .h.c8 { stroke: var(--oc8); }
+pattern .dotf.c8 { fill: var(--oc8); }
+pattern .h.c9 { stroke: var(--oc9); }
+pattern .dotf.c9 { fill: var(--oc9); }
+pattern .h.c10 { stroke: var(--oc10); }
+pattern .dotf.c10 { fill: var(--oc10); }
+pattern .h.c11 { stroke: var(--oc11); }
+pattern .dotf.c11 { fill: var(--oc11); }
+.wash { stroke: none; }
+.swatch .wash { opacity: .17; }
+.wash.w0 { fill: var(--oc0); }
+.wash.w1 { fill: var(--oc1); }
+.wash.w2 { fill: var(--oc2); }
+.wash.w3 { fill: var(--oc3); }
+.wash.w4 { fill: var(--oc4); }
+.wash.w5 { fill: var(--oc5); }
+.wash.w6 { fill: var(--oc6); }
+.wash.w7 { fill: var(--oc7); }
+.wash.w8 { fill: var(--oc8); }
+.wash.w9 { fill: var(--oc9); }
+.wash.w10 { fill: var(--oc10); }
+.wash.w11 { fill: var(--oc11); }
 pattern .g-rule { stroke: var(--rule-2); stroke-width: .38; fill: none; }
 pattern .g-tree { fill: none; stroke: var(--ink-3); stroke-width: .45; }
 pattern .g-tuft { fill: none; stroke: var(--ink-3); stroke-width: .42; stroke-linecap: round; }

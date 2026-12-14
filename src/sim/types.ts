@@ -221,6 +221,7 @@ export type StandingOrder = 'expand' | 'quiet' | 'no_narcotics' | 'hunt' | 'earn
 export interface Outfit {
   id: number;
   booksShut?: number;       // the books are closed to new men until this day (after an oath, unless the outfit is short of made men)
+  hue?: number;             // the colour it is drawn in on the map, 1 to 11, kept for good once chosen (the player's own outfit is always drawn in 0)
   name: string;
   heritage: Heritage;
   boss?: number;
