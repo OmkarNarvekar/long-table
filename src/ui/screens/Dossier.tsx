@@ -75,6 +75,7 @@ export function DossierScreen({ id }: { id?: number }) {
               : <div key={k} className="meter"><span className="lab">{SKILL_LABEL[k]}</span><span className="small ink2"><i>{d.skillWords![k as keyof typeof d.skillWords]}</i></span><span /></div>)}
           </div>
         )}
+        {d.knownFor && <div className="roles small" style={{ marginTop: 10, marginBottom: 0, alignItems: 'baseline' }}><b className="cond">Known for.</b>{d.knownFor.length ? d.knownFor.map((k) => <Hover key={k.label} tip={<div className="small">{k.desc}</div>}><span className="role">{k.label}</span></Hover>) : <span className="muted">nothing in particular.</span>}</div>}
         {(d.ambition || d.fear) && <p className="small" style={{ marginTop: 8 }}>{d.ambition && <><b className="cond">Ambition.</b> {d.ambition}. </>}{d.fear && <><b className="cond">Fears.</b> {d.fear}.</>}</p>}
         </Fold>
 

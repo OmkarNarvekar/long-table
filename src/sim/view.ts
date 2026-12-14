@@ -5,6 +5,8 @@ import { eraKey } from './era';
 import { fmtDate, fmtLong, fmtMonth, MONTHS, dateOf, yearOf } from './calendar';
 import { TRAITS } from './data/traits';
 import { ROLES } from './data/places';
+import { ROLE_DESC, ROLE_LABEL } from './data/jobs';
+import { specialities } from './jobs';
 import type { ChronicleEntry, FeelingKey, Feelings, Person, Rel, SkillKey, World } from './types';
 import { FEELINGS, SKILLS } from './types';
 import type { BoardView, ChronicleView, CityView, Dossier, FeelingView, HouseView, MemoryView, PersonRef, Summary, TreeNode } from './viewtypes';
@@ -124,6 +126,7 @@ export function dossier(w: World, id: number): Dossier | undefined {
   if (L >= 1) {
     d.skillWords = {} as Record<SkillKey, string>;
     for (const k of SKILLS) d.skillWords[k] = SKILL_WORDS(skill(p, k));
+    d.knownFor = specialities(p, 3).map((r) => ({ label: ROLE_LABEL[r], desc: ROLE_DESC[r] }));
   }
   if (L >= 2) {
     d.skills = {} as Record<SkillKey, number>;

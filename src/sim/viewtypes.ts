@@ -21,6 +21,8 @@ export interface Dossier {
   intelSource?: string;
   skills?: Record<SkillKey, number>;
   skillWords?: Record<SkillKey, string>;
+  /** What he is known for in a crew (a talker, muscle, a gun...), to anyone who knows him at all. */
+  knownFor?: { label: string; desc: string }[];
   traits: { key: string; label: string; desc: string; group: string }[];
   hiddenTraits: number;
   ambition?: string;
