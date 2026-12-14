@@ -67,9 +67,28 @@ export function roleScore(p: Person, r: Role): number {
   if (r === 'gun') s += Math.min(4, p.kills);
   return s;
 }
-/** The one or two things a man is known for. */
+/** What a man's roles are worked out from, boiled down to one number: his five skills, what has been added to them, his kills
+ *  and his traits. When it has not changed, neither has what he is known for. */
+const traitNo = new Map<string, number>();
+function roleSig(p: Person): number {
+  let h = p.kills | 0;
+  for (const k of SKILLS) h = (Math.imul(h, 31) + p.skills[k]) | 0;
+  const b = p.boost;
+  if (b) for (const k of SKILLS) h = (Math.imul(h, 31) + (b[k] ?? 0)) | 0;
+  for (const t of p.traits) { let n = traitNo.get(t); if (n === undefined) traitNo.set(t, (n = traitNo.size + 1)); h = (Math.imul(h, 31) + n) | 0; }
+  return h;
+}
+const knownFor = new WeakMap<Person, { sig: number; ranked: Role[] }>();
+/** The one or two things a man is known for. A crew's worth of men is asked about for every way a job could be done, so the
+ *  answer is kept for as long as it holds. */
 export function specialities(p: Person, n = 2): Role[] {
-  return ALL_ROLES.map((r) => [r, roleScore(p, r)] as const).filter(([, s]) => s >= 11).sort((a, b) => b[1] - a[1]).slice(0, n).map(([r]) => r);
+  const sig = roleSig(p);
+  let e = knownFor.get(p);
+  if (!e || e.sig !== sig) {
+    e = { sig, ranked: ALL_ROLES.map((r) => [r, roleScore(p, r)] as const).filter(([, s]) => s >= 11).sort((a, b) => b[1] - a[1]).map(([r]) => r) };
+    knownFor.set(p, e);
+  }
+  return e.ranked.slice(0, n);
 }
 
 export type Archetype = 'tough' | 'brain' | 'suit' | 'charmer' | 'ghost';
@@ -91,10 +110,11 @@ const CAT_PREF: Record<Archetype, Partial<Record<JobDef['cat'], number>>> = {
 };
 
 /** How well the job suits the man leading it: his traits and his own skills. Roughly -0.15 to +0.3. */
-export function leaderFit(p: Person, def: JobDef): number {
+export function leaderFit(p: Person, def: JobDef, sk?: Record<SkillKey, number>): number {
   let f = 0;
   for (const t of p.traits) f += def.fits[t] ?? 0;
-  for (const [k, wt] of Object.entries(def.lead)) f += (skill(p, k as SkillKey) - 10) * 0.012 * (wt ?? 0);
+  // sk: his five skills, when the caller is going down the whole list of jobs for the same man
+  for (const k in def.lead) f += ((sk ? sk[k as SkillKey] : skill(p, k as SkillKey)) - 10) * 0.012 * (def.lead[k as SkillKey] ?? 0);
   return f;
 }
 
@@ -229,10 +249,12 @@ function makeJob(c: Ctx, def: JobDef, leader: Person, hood: number, source: Job[
 }
 
 /** The jobs a man like this would be offered, or think of, around here. */
-function weightedDefs(w: World, p: Person, hoods: number[], o?: Outfit): { def: JobDef; hood: number; wt: number }[] {
+function weightedDefs(w: World, p: Person, hoods: number[], o?: Outfit, left?: (def: JobDef) => boolean): { def: JobDef; hood: number; wt: number }[] {
   const arch = archetype(p);
+  const sk = { nerve: skill(p, 'nerve'), cunning: skill(p, 'cunning'), acumen: skill(p, 'acumen'), presence: skill(p, 'presence'), discretion: skill(p, 'discretion') };
   const out: { def: JobDef; hood: number; wt: number }[] = [];
   for (const def of JOBS) {
+    if (left && !left(def)) continue;
     if (!liveDef(w, def, o)) continue;
     if (def.rank && !rankAt(p, def.rank)) continue;
     if (def.key === 'driver' && !(o && P(w, o.boss) && o.boss !== p.id && (p.rank === 'associate' || p.rank === 'soldier'))) continue;
@@ -246,7 +268,7 @@ function weightedDefs(w: World, p: Person, hoods: number[], o?: Outfit): { def: 
     let best = 0, bh = hoods[0];
     for (const h of hoods) { const f = placeFit(w, def, h, o); if (f > best) { best = f; bh = h; } }
     if (best <= 0) continue;
-    const wt = best * Math.max(0.15, 1 + leaderFit(p, def) * 4) * (CAT_PREF[arch][def.cat] ?? 1);
+    const wt = best * Math.max(0.15, 1 + leaderFit(p, def, sk) * 4) * (CAT_PREF[arch][def.cat] ?? 1);
     out.push({ def, hood: bh, wt });
   }
   return out;
@@ -511,16 +533,16 @@ export function oddsOf(w: World, job: Job, approachKey?: string, crewIds?: numbe
 
 function coverIn(w: World, oid: number | null, hood: number): number {
   if (oid === null) return 0;
-  const seats = (w.seats ?? []).filter((s) => (s.kind === 'captain' && s.hoods.includes(hood)) || s.kind === 'commissioner' || s.kind === 'detectives');
   let best = 0;
-  for (const s of seats) {
-    const pay = s.payroll?.[oid];
-    if (pay) best = Math.max(best, s.kind === 'captain' ? 1 : 0.6);
+  for (const s of w.seats ?? []) {
+    if (!((s.kind === 'captain' && s.hoods.includes(hood)) || s.kind === 'commissioner' || s.kind === 'detectives')) continue;
+    if (s.payroll?.[oid]) best = Math.max(best, s.kind === 'captain' ? 1 : 0.6);
   }
   return best;
 }
 function crusaderIn(w: World, hood: number, oid: number | null): boolean {
-  return (w.seats ?? []).some((s) => s.kind === 'captain' && s.hoods.includes(hood) && s.crusade && (oid === null || s.crusade.against === oid));
+  for (const s of w.seats ?? []) if (s.kind === 'captain' && s.hoods.includes(hood) && s.crusade && (oid === null || s.crusade.against === oid)) return true;
+  return false;
 }
 
 // ---------------------------------------------------------------- precautions
@@ -881,14 +903,14 @@ export function pinch(c: Ctx, p: Person, def: JobDef, job: Job) {
 }
 
 /** The job happens. Returns the story. */
-export function finishJob(c: Ctx, job: Job, fromBeat = false): string {
+export function finishJob(c: Ctx, job: Job, fromBeat = false, worked?: Odds): string {
   const { w, rng } = c;
   const def = JOB[job.def];
   const leader = w.people[job.leader];
   const crew = job.crew.map((id) => w.people[id]).filter((x) => isAlive(x) && !isInside(w, x));
   const all = [leader, ...crew];
   const o = job.outfit !== null ? w.outfits[job.outfit] : undefined;
-  const odds = oddsOf(w, job);
+  const odds = worked ?? oddsOf(w, job);
   const a = def.approaches.find((x) => x.key === job.approach) ?? def.approaches[0];
   job.done = true;
   freeCrew(w, job);
@@ -914,12 +936,14 @@ export function finishJob(c: Ctx, job: Job, fromBeat = false): string {
     for (const x of crew) gainStanding(c, x, Math.max(1, Math.round(def.respect / 2)));
     if (a.menace) leader.rep.menace = Math.min(100, leader.rep.menace + a.menace);
     if (a.honour) leader.rep.honour = Math.max(-100, leader.rep.honour + a.honour);
-    // the crew: men who pulled something off together
+    // the crew: men who pulled something off together. Other men's crews work together month after month: what they feel for
+    // one another is one bond that grows, kept between the leader and each man, and never a page of memories for every pair
+    const habit = mine ? 0 : 5 * YEAR;
     for (const x of crew) {
-      remember(w, x.id, leader.id, { kind: 'esteem', act: 'pulled_off_job', w: 6 + def.respect * 1.5 });
-      remember(w, x.id, leader.id, { kind: 'bond', act: 'worked_together', w: 5 });
-      remember(w, leader.id, x.id, { kind: 'bond', act: 'worked_together', w: 4 });
-      for (const y of crew) if (y.id !== x.id) remember(w, x.id, y.id, { kind: 'bond', act: 'worked_together', w: 3 });
+      remember(w, x.id, leader.id, { kind: 'esteem', act: 'pulled_off_job', w: 6 + def.respect * 1.5, stack: habit });
+      remember(w, x.id, leader.id, { kind: 'bond', act: 'worked_together', w: 5, stack: habit });
+      remember(w, leader.id, x.id, { kind: 'bond', act: 'worked_together', w: 4, stack: habit });
+      if (mine) for (const y of crew) if (y.id !== x.id) remember(w, x.id, y.id, { kind: 'bond', act: 'worked_together', w: 3 });
     }
     const giver = P(w, job.giver);
     if (giver && isAlive(giver) && giver.id !== leader.id && !crew.includes(giver)) remember(w, giver.id, leader.id, { kind: 'esteem', act: job.source === 'capo' ? 'kicked_up' : 'pulled_off_job', w: 6 });
@@ -1041,8 +1065,10 @@ function publicStory(w: World, job: Job, def: JobDef, take: number, result: Job[
 
 // ---------------------------------------------------------------- the rest of the city works too
 
-/** Jobs a month, across all the rival outfits, at most: the rest of the city works at a pace the player can feel, not all at once. */
-const NPC_BUDGET = 50;
+/** Men who go looking for a job in a month, across all the rival outfits, at most. About a third of them look the work over and
+ *  pass on it (the odds are not good enough), so the city does about two thirds of this a month: a pace the player can feel, and
+ *  that the world can afford to keep up for a hundred years. */
+const NPC_BUDGET = 30;
 /** How much of a job's heat reaches the street when it is somebody else's. */
 const NPC_HEAT = 0.12;
 const NPC_RATE: Record<string, number> = { associate: 0.2, soldier: 0.24, capo: 0.2, underboss: 0.05, consigliere: 0.03, boss: 0.02 };
@@ -1057,8 +1083,9 @@ function npcRate(w: World, x: Person, o: Outfit): number {
   if (a > 55) r *= a > 65 ? 0.2 : 0.6;
   for (const t of x.traits) r *= EAGER[t] ?? 1;
   const avg = SKILLS.reduce((n, k) => n + skill(x, k), 0) / SKILLS.length;
-  // the budget goes to the men who are good at it: a sharp, hungry soldier is out several times a year, a clumsy one hardly at all
-  r *= Math.pow(0.55 + Math.max(0, avg - 3) * 0.17, 2.5);
+  // the budget goes to the men who are good at it: a sharp, hungry soldier is out several times a year, a clumsy one hardly at all.
+  // (A steep curve, so the looking goes to the men who will say yes: a few names do most of the work, as they do in a real city.)
+  r *= Math.pow(0.55 + Math.max(0, avg - 3) * 0.17, 4);
   if (o.cash < 1500) r *= 1.35;
   if ((x.heat ?? 0) > 40) r *= 0.6;
   return r;
@@ -1101,7 +1128,8 @@ export function aiScoresMonthly(c: Ctx) {
 function npcJob(c: Ctx, leader: Person, o: Outfit, men: Person[]) {
   const { w, rng } = c;
   const hoods = [leader.hood, ...(o.turf.length ? rng.shuffle(o.turf.slice()).slice(0, 2) : [])];
-  const defs = weightedDefs(w, leader, hoods, o).filter((x) => x.def.cat !== 'family' && x.def.cat !== 'politics' && !x.def.war);
+  // the work a man does for himself: not the family's, not politics, not the work that only exists in a war
+  const defs = weightedDefs(w, leader, hoods, o, (d) => d.cat !== 'family' && d.cat !== 'politics' && !d.war);
   const pick = rng.weighted(defs, (x) => x.wt);
   if (!pick) return;
   const job = makeJob(c, pick.def, leader, pick.hood, 'own', undefined, true);
@@ -1110,13 +1138,13 @@ function npcJob(c: Ctx, leader: Person, o: Outfit, men: Person[]) {
   job.crew = rng.shuffle(mates).slice(0, rng.int(pick.def.crew[0], pick.def.crew[1])).map((x) => x.id);
   const aps = pick.def.approaches.filter((a) => !a.need && !(a.from && yearOf(w.day) < a.from));
   // a man picks the way he has the best chance with, and passes on a job he would probably lose
-  let best = aps[0] ?? pick.def.approaches[0], bp = -1;
-  for (const a of aps) { const p = oddsOf(w, job, a.key, job.crew, 'even', []).p; if (p > bp) { bp = p; best = a; } }
+  let best = aps[0] ?? pick.def.approaches[0], bp = -1, bo: Odds | undefined;
+  for (const a of aps) { const o2 = oddsOf(w, job, a.key, job.crew, 'even', []); if (o2.p > bp) { bp = o2.p; best = a; bo = o2; } }
   if (bp >= 0 && bp < 0.55) { const i = (w.jobs ?? []).lastIndexOf(job); if (i >= 0) w.jobs!.splice(i, 1); return; }
   job.approach = best.key;
   job.started = w.day; job.due = w.day; job.cut = 'even';
   w.metrics.aiScores++;
-  finishJob(c, job);
+  finishJob(c, job, false, bo);
   const i = (w.jobs ?? []).lastIndexOf(job);
   if (i >= 0) w.jobs!.splice(i, 1);
 }

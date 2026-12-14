@@ -1,7 +1,7 @@
 // The character mind. Each month a person weighs what they could do, by their own lights, and does one thing.
 import { lean } from './data/traits';
 import type { Person, Reasoning, World } from './types';
-import { age, ensureIndex, feel, getRel, has, hatred, isAlive, loyalty, P, remember, skill, type Ctx } from './world';
+import { age, ensureIndex, feel, getRel, has, hatred, hatredOf, isAlive, loyalty, P, remember, skill, type Ctx } from './world';
 import { yearOf } from './calendar';
 import { activeScheme, startScheme } from './schemes';
 import { befriend, doFavour, gift, insult, reconcile, slap, threaten } from './acts';
@@ -13,6 +13,8 @@ import { memoryLine } from './text';
 interface Option { act: string; target: number; score: number; why: string[]; run: () => void }
 
 const ACTIVITY = 0.36;
+/** What a man feels about somebody he has no history with. Read, never written. */
+const NO_FEELING = { affection: 0, respect: 0, fear: 0, trust: 0 };
 const HOSTILE = new Set(['insult', 'slap', 'threaten', 'plot_beating', 'plot_murder', 'plot_ruin', 'press']);
 
 export function think(c: Ctx, p: Person) {
@@ -30,7 +32,9 @@ export function think(c: Ctx, p: Person) {
   if (p.vendetta && isAlive(w.people[p.vendetta.target]) && !targets.includes(p.vendetta.target)) targets.push(p.vendetta.target);
   const busy = activeScheme(w, p.id);
   const nerve = skill(p, 'nerve'), cunning = skill(p, 'cunning');
-  const L = (k: Parameters<typeof lean>[1]) => lean(p.traits, k);
+  // what his traits make of each leaning is the same for every man he thinks about: work it out once, not once a target
+  const Lm: Partial<Record<Parameters<typeof lean>[1], number>> = {};
+  const L = (k: Parameters<typeof lean>[1]) => Lm[k] ?? (Lm[k] = lean(p.traits, k));
   const rising = p.ambition.kind === 'rise' || p.ambition.kind === 'chair';
   const boss = p.outfitId !== null ? P(w, w.outfits[p.outfitId]?.boss) : undefined;
   const yr = yearOf(w.day);
@@ -41,8 +45,9 @@ export function think(c: Ctx, p: Person) {
   for (const tid of targets) {
     const t = w.people[tid];
     if (age(w, t) < 14) continue;
-    const f = feel(w, p.id, tid);
-    const h = hatred(w, p.id, tid);
+    const rl = getRel(w, p.id, tid);
+    const f = rl ? rl.f : NO_FEELING;
+    const h = rl ? hatredOf(rl) : 0;
     const kin = t.houseId === p.houseId;
     const sameOutfit = p.outfitId !== null && t.outfitId === p.outfitId;
     const isVend = p.vendetta?.target === tid;
