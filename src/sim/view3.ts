@@ -38,6 +38,8 @@ export interface WorkView {
   set: { ref: PersonRef; jobs: number; roles: string[] }[];
   deniables: { ref: PersonRef; line: string; nerves: number; jobs: number; caught: boolean; busy: boolean; actions: BizView[] }[];
   turned: { ref: PersonRef; outfit: string; since: number }[];
+  /** The men of the player's own outfit who are at the same game: his rank and the one above, busiest first. */
+  peers: { ref: PersonRef; rank: string; scores: number; roles: string[]; inside: boolean }[];
 }
 export interface CautionView { key: string; label: string; hint: string; enabled: boolean; reason?: string; cost: number; days: number; hours: number; heat: number; odds: number; pay: number }
 export interface JobPlanView {
@@ -112,9 +114,22 @@ export function workView(w: World): WorkView | undefined {
     set: Object.entries(w.player.set ?? {}).map(([id, n]) => ({ p: P(w, Number(id)), n })).filter((x): x is { p: Person; n: number } => !!x.p && isAlive(x.p)).sort((a, b) => b.n - a.n).slice(0, 12)
       .map((x) => ({ ref: ref(w, x.p, src), jobs: x.n, roles: specialities(x.p, 2).map((r) => ROLE_LABEL[r as Role]) })),
     deniables: deniablesOf(w, pl.id).map((x) => ({ ref: ref(w, x, src), line: deniableLine(w, x), nerves: Math.round(x.cutout!.nerves), jobs: x.cutout!.jobs, caught: !!x.cutout!.caught, busy: !!x.cutout!.busy, actions: deniableActions(w, pl, x) })),
+    peers: peersOf(w, pl).map((x) => ({ ref: ref(w, x, src), rank: x.rank, scores: x.scores ?? 0, roles: specialities(x, 2).map((r) => ROLE_LABEL[r as Role]), inside: isInside(w, x) })),
     turned: Object.values(w.people).filter((p) => p.turned?.by === pl.id && isAlive(p)).map((p) => ({ ref: ref(w, p, src), outfit: p.outfitId !== null ? w.outfits[p.outfitId]?.name ?? '' : '', since: yearOf(p.turned!.since) })),
   };
   return view;
+}
+
+const RANK_ORDER = ['none', 'associate', 'soldier', 'capo', 'consigliere', 'underboss', 'boss'];
+/** The men in the player's outfit who are on the same board: his own rank and the one above, the busiest first. */
+function peersOf(w: World, pl: Person): Person[] {
+  const o = pl.outfitId !== null ? w.outfits[pl.outfitId] : undefined;
+  if (!o) return [];
+  const at = RANK_ORDER.indexOf(pl.rank);
+  return members(w, o)
+    .filter((x) => x.id !== pl.id && isAlive(x) && (x.scores ?? 0) > 0 && RANK_ORDER.indexOf(x.rank) >= at && RANK_ORDER.indexOf(x.rank) <= at + 1)
+    .sort((a, b) => (b.scores ?? 0) - (a.scores ?? 0))
+    .slice(0, 8);
 }
 
 export function deniableActions(w: World, pl: Person, x: Person): BizView[] {

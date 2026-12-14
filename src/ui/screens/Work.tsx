@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { CautionView, JobCard, JobPlanView, WorkView } from '../../sim/view3';
 import type { BizView } from '../../sim/viewtypes';
-import { Hover, Loading, money, PersonLink, useNav } from '../components';
+import { Fold, Hover, Loading, money, PersonLink, useNav } from '../components';
 import { useQuery } from '../hooks';
 import { sim } from '../client';
 import { JOB_ART, Vignette } from '../art';
@@ -116,6 +116,15 @@ export function WorkScreen() {
           ))}
         </div>
       </div>
+
+      {v.peers.length > 0 && (
+        <Fold id="work-peers" title="THE OTHERS" aside={`${v.peers.length} of your rank and the next up, in your outfit`}>
+          <p className="small muted">You are not the only man in the outfit with work on the table. These are the men of your rank and the rank above, and how many scores each has behind him. You have {v.you.scores}.</p>
+          {v.peers.map((x) => (
+            <div key={x.ref.id} className="mem"><span><PersonLink p={x.ref} /> <span className="muted small">{x.rank}{x.roles.length ? `, ${x.roles.join(', ')}` : ''}{x.inside ? ', inside' : ''}</span></span><span className="wt">{x.scores} {x.scores === 1 ? 'score' : 'scores'}</span></div>
+          ))}
+        </Fold>
+      )}
 
       <Deniables v={v} />
       {planning && <PlanJob j={planning} onClose={() => { setPlan(undefined); setPendingOwn(undefined); }} />}

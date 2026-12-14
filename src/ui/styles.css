@@ -616,7 +616,7 @@ pattern .g-cross { fill: none; stroke: var(--ink-3); stroke-width: .45; }
 .verb .btn { min-height: 32px; padding: 3px 12px; }
 
 /* ---------------------------------------------------------------- the work */
-.you-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--rule); background: var(--card); margin: 12px 0 4px; }
+.you-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border: 1px solid var(--rule); background: var(--card); margin: 12px 0 4px; }
 .you-strip > div { padding: 9px 14px; border-right: 1px solid var(--rule); display: grid; }
 .you-strip > div:last-child { border-right: 0; }
 .you-strip .k { font-family: var(--cond); font-size: 13.5px; color: var(--ink-3); }

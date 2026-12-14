@@ -13,6 +13,7 @@ import { members } from '../sim/outfits';
 import { JOB, JOBS } from '../sim/data/jobs';
 import { boardOf, jobCapacity, jobLoad, oddsOf, offerJobsMonthly, planJob, willCome } from '../sim/jobs';
 import { memoryLine } from '../sim/text';
+import { workView } from '../sim/view3';
 import { wire } from '../sim/wire';
 import type { Job, Person, World } from '../sim/types';
 
@@ -166,9 +167,9 @@ console.log('D. the rest of the city works too');
   say(perYear >= 120 && perYear <= 700, 'the other crews pull a couple of hundred jobs a year between them, not a handful', `${perYear.toFixed(0)} a year`);
   const alive = [...ensureIndex(w).alive].map((id) => w.people[id]).filter((p) => p.outfitId !== null && p.id !== w.player.charId);
   const byScores = alive.slice().sort((a, b) => (b.scores ?? 0) - (a.scores ?? 0));
-  say((byScores[0]?.scores ?? 0) >= 25, 'the busiest rival man has pulled five jobs a year or more, a peer who keeps up', `${byScores[0]?.first} ${byScores[0]?.last}, ${byScores[0]?.scores ?? 0} in ${years} years`);
+  say((byScores[0]?.scores ?? 0) >= 40, 'the busiest rival man has pulled eight jobs a year or more, a peer who keeps up', `${byScores[0]?.first} ${byScores[0]?.last}, ${byScores[0]?.scores ?? 0} in ${years} years`);
   const bench = alive.filter((p) => (p.scores ?? 0) >= 8).length;
-  say(bench >= 12, 'there is a bench of them: a dozen men with eight or more scores', `${bench} men`);
+  say(bench >= 40, 'there is a bench of them: forty men with eight or more scores', `${bench} men`);
   const men = Object.values(w.outfits).filter((o) => !o.dissolved).flatMap((o) => members(w, o));
   const high = men.filter((m) => m.rank !== 'boss' && m.rank !== 'underboss' && m.standing >= 80).length;
   say(high <= 5, 'standing does not run away with all the jobs: almost nobody below the chair is past eighty', `${high} men`);
@@ -428,6 +429,24 @@ console.log('F. the outfits\' books');
     const net = (o2.cash + o2.clean) - b2;
     say(kept < 2 || net > -(members(w2, o2).length * 18 * 12), 'and one with rackets still keeps its men', `${members(w2, o2).length} men, ${kept} rackets, net $${Math.round(net)}, took in $${Math.round(income() - i0)}`);
   }
+}
+
+// ---------------------------------------------------------------- G. the others are on the board too
+console.log('G. the others');
+{
+  const w = newWorld({ seed });
+  const c = ctxOf(w);
+  w.player.auto = true;
+  for (let i = 0; i < 365 * 3; i++) advanceDay(c);
+  w.player.auto = false;
+  w.pending = [];
+  const pl = w.people[w.player.charId];
+  const v = workView(w);
+  const peers = v?.peers ?? [];
+  say(peers.length >= 3 && peers.length <= 8, 'the Work screen shows the men of your own outfit who are at it too', `${peers.length} men`);
+  say(peers.every((x) => x.ref.id !== pl.id), 'not counting you');
+  say(peers.every((x, i) => i === 0 || peers[i - 1].scores >= x.scores), 'busiest first', peers.map((x) => x.scores).join(', '));
+  say(peers.length > 0 && peers[0].scores >= 3, 'and the busiest of them has real scores behind him', `${peers[0]?.scores ?? 0} scores`);
 }
 
 console.log(failures ? `\n${failures} FAILED` : '\nall ok');

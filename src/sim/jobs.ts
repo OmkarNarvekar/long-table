@@ -1041,8 +1041,8 @@ function publicStory(w: World, job: Job, def: JobDef, take: number, result: Job[
 
 // ---------------------------------------------------------------- the rest of the city works too
 
-/** Jobs a month, across all the rival outfits, at most: the rest of the city works at the player's pace, not all at once. */
-const NPC_BUDGET = 34;
+/** Jobs a month, across all the rival outfits, at most: the rest of the city works at a pace the player can feel, not all at once. */
+const NPC_BUDGET = 50;
 /** How much of a job's heat reaches the street when it is somebody else's. */
 const NPC_HEAT = 0.12;
 const NPC_RATE: Record<string, number> = { associate: 0.2, soldier: 0.24, capo: 0.2, underboss: 0.05, consigliere: 0.03, boss: 0.02 };
@@ -1057,7 +1057,8 @@ function npcRate(w: World, x: Person, o: Outfit): number {
   if (a > 55) r *= a > 65 ? 0.2 : 0.6;
   for (const t of x.traits) r *= EAGER[t] ?? 1;
   const avg = SKILLS.reduce((n, k) => n + skill(x, k), 0) / SKILLS.length;
-  r *= 0.55 + Math.max(0, avg - 3) * 0.17;
+  // the budget goes to the men who are good at it: a sharp, hungry soldier is out several times a year, a clumsy one hardly at all
+  r *= Math.pow(0.55 + Math.max(0, avg - 3) * 0.17, 2.5);
   if (o.cash < 1500) r *= 1.35;
   if ((x.heat ?? 0) > 40) r *= 0.6;
   return r;
