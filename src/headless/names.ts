@@ -8,7 +8,7 @@ import { SimHost } from '../sim/host';
 import { age, isAlive } from '../sim/world';
 import { BOOKMARKS, heritagesFor, PATHS } from '../sim/paths';
 import { wire } from '../sim/wire';
-import { ctxOf } from '../sim/world';
+import { ctxOf, ensureIndex } from '../sim/world';
 import { makePerson } from '../sim/gen';
 import { FIRST, LAST } from '../sim/data/names';
 import type { Heritage } from '../sim/types';
@@ -53,6 +53,7 @@ console.log(`\n${failures ? `${failures} of ${runs} starts have a twin` : `every
   host.command({ c: 'new', opts: { seed, houseName: 'Crane', firstName: 'Vincent', path: 'soldier', heritage: 'italian', startYear: 1920 } as never });
   const w = host.w!;
   const c = ctxOf(w);
+  const idx = ensureIndex(w);
   const house = Object.values(w.houses)[0];
   let made = 0, doubled = 0;
   const seen: string[] = [];
@@ -63,6 +64,8 @@ console.log(`\n${failures ? `${failures} of ${runs} starts have a twin` : `every
       const p = makePerson(c, { sex, age: 30, heritage: h, houseId: house.id, hood: 0, tier: 'light', last });
       made++;
       if (p.first === p.last) { doubled++; if (seen.length < 3 && !seen.includes(`${p.first} ${p.last}`)) seen.push(`${p.first} ${p.last}`); }
+      // take the stranger out again: a first name is picked against everyone alive in the house, so a growing crowd would slow every draw
+      delete w.people[p.id]; idx.alive.delete(p.id);
     }
   }
   const bad = doubled > 0;
