@@ -129,7 +129,7 @@ export function raise(c: Ctx, kind: string, ctx: Ctxt, force = false) {
     const opt = spec.options(c, ctx).find((o) => o.key === key);
     const out = key ? spec.resolve(c, ctx, key) : undefined;
     const who = dom === 'notices' ? undefined : standIn(c, dom);
-    const said = opt && opt.key !== 'ok' ? opt.label.replace(/^"|"$/g, '').replace(/^\([^)]*\)\s*/, '') : '';
+    const said = opt && opt.key !== 'ok' ? optionWords(opt.label).text : '';
     const line = dom === 'notices'
       ? `${title.replace(/[.!?]$/, '')}. ${text.replace(/^[A-Z][a-z]+ \d{4}\. /, '')}`
       : `${title.replace(/[.!?]$/, '')}. ${who ? `${nm(who)} answered for you` : 'Your people answered for you'}${said ? `: “${said}”` : ''}.${out ? ' ' + out : ''}`;
@@ -154,6 +154,35 @@ export function sweepDelegated(c: Ctx) {
   for (const d of moving) raise(c, d.kind, d.ctx);
 }
 
+/** What an option says, for the paper: a spoken line, or (when the label is a stage direction in brackets) a thing done. */
+export function optionWords(label: string): { say: boolean; text: string } {
+  const unquote = (x: string) => x.trim().replace(/^["“]\s*/, '').replace(/\s*["”]$/, '');
+  // a price or a note after the closing quote ("I will take the one." ($1,200)) is not part of what was said
+  const s0 = label.trim().replace(/(["”])\s*\([^)]*\)$/, '$1');
+  const spoken = /^["“]/.test(s0);
+  const s = unquote(s0);
+  const m = /^\(([^)]*)\)\s*([\s\S]*)$/.exec(s);
+  if (!m) return { say: true, text: s };
+  const [, tag, rest] = m;
+  if (spoken || /^(Cunning|Nerve|Acumen|Presence|Discretion)\b/.test(tag)) return { say: true, text: unquote(rest) };
+  return { say: false, text: unquote(rest) || tag.trim() };
+}
+/** How the paper writes up what the player chose. */
+export function choiceLine(label: string): string {
+  const { say, text } = optionWords(label);
+  return say ? `You answered, “${text}”` : `You chose to ${text.charAt(0).toLowerCase()}${text.slice(1)}`;
+}
+/** True when the paper has run these words lately, so a report is not printed twice. */
+function printed(w: World, body: string): boolean {
+  const key = body.slice(0, 50);
+  for (let i = w.chronicle.length - 1; i >= 0 && i > w.chronicle.length - 80; i--) {
+    const e = w.chronicle[i];
+    if (w.day - e.day > 5) break;
+    if (e.text.includes(key)) return true;
+  }
+  return false;
+}
+
 export function resolveDecision(c: Ctx, id: number, key: string): string | void {
   const { w } = c;
   const d = w.pending.find((x) => x.id === id);
@@ -164,12 +193,17 @@ export function resolveDecision(c: Ctx, id: number, key: string): string | void 
   const out = typeof raw0 === 'string' ? tidy(raw0) : raw0;
   const opt = d.options.find((o) => o.key === key);
   if (opt && d.kind !== 'succession') {
-    const raw = opt.label.replace(/^"|"$/g, '');
-    const tag = /^\(([^)]*)\)\s*/.exec(raw)?.[1];
-    const inner = raw.replace(/^\([^)]*\)\s*/, '');
-    const said = tag && !/^(Cunning|Nerve|Acumen|Presence|Discretion)/.test(tag)
-      ? `You chose to ${inner.charAt(0).toLowerCase()}${inner.slice(1)}` : `You answered, “${inner}”`;
-    chron(w, { kind: 'choice', text: `${d.title.replace(/[.!?]$/, '')}. ${said}${out ? ' ' + out : ''}`, people: [w.player.charId], houses: [w.player.houseId], weight: 1, public: false });
+    const head = d.title.replace(/[.!?]$/, '');
+    const who = { people: [w.player.charId], houses: [w.player.houseId], weight: 1, public: false };
+    if (d.options.length > 1) {
+      chron(w, { kind: 'choice', text: `${head}. ${choiceLine(opt.label)}${out ? ' ' + out : ''}`, ...who });
+    } else {
+      // a letter with one button asks nothing, so there is no answer to write down. News goes in the paper as news, the same
+      // way it does when the player has handed notices to the family; a scene with nothing to report goes in no paper at all
+      const news = DOMAIN[d.kind] === 'notices' ? d.text.replace(/^[A-Z][a-z]+ \d{4}\. /, '') : '';
+      const body = [news, typeof out === 'string' ? out : ''].filter(Boolean).join(' ');
+      if (body && !printed(w, body)) chron(w, { kind: 'notice', text: `${head}. ${body}`, ...who });
+    }
   }
   return out;
 }

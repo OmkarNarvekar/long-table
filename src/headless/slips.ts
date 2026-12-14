@@ -10,6 +10,8 @@ export const SLIPS: [string, RegExp][] = [
   ['a word the machine left in', /undefined|NaN|\[object|\{[a-z]+\}|\bnull\b/],
   ['a double space', /  +/],
   ['"the the"', /\bthe the\b|\ba the\b|\bthe a\b/i],
+  ['a button written up as an answer', /You answered, “(?:Go on|Continue|Carry on|Read it)\.?”/i],
+  ['a choice written up with nothing chosen', /You chose to\s*(?:$|[.,;])/],
 ];
 
 export type Slips = Map<string, { n: number; ex: string[] }>;
