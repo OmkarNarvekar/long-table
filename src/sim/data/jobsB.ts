@@ -59,7 +59,7 @@ export const KINDS_B: JobDef[] = [
     ], beats: ['crooked_clerk', 'inspector_early', 'press', 'honest_man'] },
 
   // ---------------------------------------------------------------- muscle
-  { key: 'show', label: 'Mind a singer\'s room', cat: 'muscle', from: 1925, to: 2019, crew: [1, 3], roles: ['muscle', 'eyes', 'talker'], lead: { nerve: 0.5, presence: 0.5 },
+  { key: 'show', label: 'Mind a singer\'s room', cat: 'muscle', from: 1920, to: 2019, crew: [1, 3], roles: ['muscle', 'eyes', 'talker'], lead: { nerve: 0.5, presence: 0.5 },
     fits: { robust: 0.05, handsome: 0.04, hotblooded: 0.03 }, pay: [600, 4500], heat: 4, danger: 0.12, base: 0.68, respect: 3,
     place: { night: true }, noun: 'the singer',
     blurb: 'A singer who fills {place} three nights a week has had a note under her door, and her manager wants to know who is going to be at the end of the bar when she goes on.',
