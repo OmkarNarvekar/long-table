@@ -5,7 +5,8 @@ import type { BizView, PersonRef } from './viewtypes';
 import { age, has, isAlive, isAway, isInside, P, skill } from './world';
 import { ref, sources } from './view';
 import { CAT_LABEL, JOB, ROLE_DESC, ROLE_LABEL, type Role } from './data/jobs';
-import { approachOk, archetype, ARCHETYPE_WORD, boardOf, crewCandidates, jobNoun, leaderFit, oddsOf, ownIdeas, runningJobs, specialities } from './jobs';
+import { PRECAUTIONS, priceOf, whyNot } from './precautions';
+import { approachOk, archetype, ARCHETYPE_WORD, boardOf, cautionCost, cautionsFor, cautionWhy, crewCandidates, jobNoun, leaderFit, oddsOf, ownIdeas, paceWord, runningJobs, specialities } from './jobs';
 import { deniableLine, deniablesOf } from './deniables';
 import { HOLD_LABEL, holdOf, holderOf, ownerOf, payFor, seatOpen, seatsOf, policeCover, courtCover, fedCover, pressCover, prisonCover } from './seats';
 import { INSTITUTIONS, SEAT_DEFS } from './data/seats';
@@ -23,7 +24,7 @@ export interface ApproachCard { key: string; label: string; hint: string; skill:
 export interface JobCard {
   id: number; key: string; label: string; cat: string; catLabel: string; blurb: string; hood: string; hoodId: number; venue?: string; source: Job['source']; sourceLine: string;
   giver?: PersonRef; target?: PersonRef; expires: string; crew: [number, number]; roles: { role: string; label: string; desc: string }[]; fit: string;
-  approaches: ApproachCard[]; def: string; danger: string;
+  approaches: ApproachCard[]; def: string; danger: string; takes: string;
 }
 export interface WorkView {
   you: { archetype: string; word: string; specialities: string[]; rank: string; hours: number; scores: number; canLead: boolean; why?: string };
@@ -35,8 +36,11 @@ export interface WorkView {
   deniables: { ref: PersonRef; line: string; nerves: number; jobs: number; caught: boolean; busy: boolean; actions: BizView[] }[];
   turned: { ref: PersonRef; outfit: string; since: number }[];
 }
+export interface CautionView { key: string; label: string; hint: string; enabled: boolean; reason?: string; cost: number; days: number; hours: number; heat: number; odds: number; pay: number }
 export interface JobPlanView {
   odds: { p: number; word: string; pay: [number, number]; heat: number; danger: string; notes: string[]; missing: string[] };
+  /** What can be done at the table to keep it quiet, with what each costs and what it buys, as percentages. */
+  cautions: CautionView[];
   candidates: { ref: PersonRef; roles: string[]; will: number; word: string; why: string; rel: string; jobs: number }[];
 }
 
@@ -77,7 +81,7 @@ function card(w: World, job: Job): JobCard {
     target: job.target !== undefined && P(w, job.target) ? ref(w, P(w, job.target)!, src) : undefined,
     expires: fmtMonth(job.expires), crew: def.crew, roles: def.roles.map((r) => ({ role: r, label: ROLE_LABEL[r], desc: ROLE_DESC[r] })),
     fit: lf >= 0.12 ? 'Made for you' : lf >= 0.05 ? 'Suits you' : lf <= -0.06 ? 'Not your kind of work' : '',
-    approaches: aps, def: best?.key ?? aps[0]?.key ?? '', danger: oddsOf(w, job, best?.key, [], 'even').danger,
+    approaches: aps, def: best?.key ?? aps[0]?.key ?? '', danger: oddsOf(w, job, best?.key, [], 'even').danger, takes: paceWord(job.def, JOB[job.def].months ?? 0),
   };
 }
 
@@ -126,13 +130,19 @@ export function deniableActions(w: World, pl: Person, x: Person): BizView[] {
   return out;
 }
 
-export function jobPlanView(w: World, id: number, approach?: string, crew?: number[], cut?: Job['cut']): JobPlanView | undefined {
+export function jobPlanView(w: World, id: number, approach?: string, crew?: number[], cut?: Job['cut'], cautions?: string[]): JobPlanView | undefined {
   const job = (w.jobs ?? []).find((j) => j.id === id);
   if (!job) return undefined;
   const src = sources(w);
-  const o = oddsOf(w, job, approach, crew ?? [], cut ?? 'even');
+  const pl = me(w);
+  const o = oddsOf(w, job, approach, crew ?? [], cut ?? 'even', cautions ?? []);
   return {
     odds: { ...o, missing: o.missing.map((r) => ROLE_LABEL[r]) },
+    cautions: cautionsFor(job).map((c) => {
+      const reason = pl ? cautionWhy(w, job, c, pl) : undefined;
+      return { key: c.key, label: c.label, hint: c.hint, enabled: !reason, reason, cost: cautionCost(w, job, c), days: c.days ?? 0, hours: c.hours ?? 0,
+        heat: Math.round((c.heat - 1) * 100), odds: Math.round((c.odds ?? 0) * 100), pay: Math.round(((c.pay ?? 1) - 1) * 100) };
+    }),
     candidates: crewCandidates(w, job, cut ?? 'even').map((c) => ({ ref: ref(w, w.people[c.id], src), roles: c.roles.map((r) => ROLE_LABEL[r]), will: c.will, word: c.word, why: c.why, rel: c.rel, jobs: c.jobs })),
   };
 }
@@ -217,7 +227,9 @@ export interface LawView {
   outrage: number; outrageWord: string; reform?: string; fed?: string; heat: number; heatWord: string; outfitHeat?: number;
   cases: CaseRow[]; rats: { ref: PersonRef; outfit: string; status: string }[]; scandals: { date: string; text: string }[];
   cover: { label: string; word: string }[]; trouble: string[];
+  precautions: PrecautionView[];
 }
+export interface PrecautionView { key: string; label: string; blurb: string; effect: string; price: number; on: boolean; enabled: boolean; reason?: string }
 const AGENCY: Record<string, string> = { police: 'Police detective bureau', da: "District Attorney's office", tax: 'Revenue agents', narcotics: 'Federal narcotics bureau', federal: 'Federal bureau' };
 const PHASE: Record<string, string> = { surveillance: 'Watching', sources: 'Working sources', grand_jury: 'Before a grand jury', indicted: 'Indictments handed down', closed: 'Closed' };
 const heatWord = (h: number) => h >= 70 ? 'every cop in the city knows your face' : h >= 45 ? 'hot' : h >= 20 ? 'warm' : 'cool';
@@ -254,6 +266,7 @@ export function lawView(w: World): LawView {
     cases: cases.sort((a, b) => Number(b.you) - Number(a.you)), rats, scandals: law.scandals.slice(-6).reverse().map((s) => ({ date: fmtMonth(s.day), text: s.text })),
     cover: [{ label: 'Police', word: coverWord(policeCover(w, oid, pl?.hood)) }, { label: 'Courts', word: coverWord(courtCover(w, oid)) }, { label: 'Federal', word: coverWord(fedCover(w, oid)) }],
     trouble,
+    precautions: PRECAUTIONS.map((p) => { const reason = whyNot(w, p); return { key: p.key, label: p.label, blurb: p.blurb, effect: p.effect, price: priceOf(w, p), on: (w.player.precautions ?? []).includes(p.key), enabled: !reason, reason }; }),
   };
 }
 

@@ -243,6 +243,11 @@ export function tickSecrets(c: Ctx, people: Person[]) {
         if (!isAlive(sp)) { if (rng.chance(0.05)) p.secrets = p.secrets.filter((x) => x !== s); continue; }
         pr += skill(sp, 'cunning') * 0.001;
       }
+      if (s.kind === 'romance') {
+        const lover = P(w, s.about);
+        if (!isAlive(lover) || isAlive(P(w, p.spouse))) { p.secrets = p.secrets.filter((x) => x !== s); continue; }
+        pr += 0.02;
+      }
       if (rng.chance(pr)) revealSecret(c, p, s, undefined, rng.chance(0.35));
     }
   }

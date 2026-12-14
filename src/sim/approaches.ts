@@ -30,7 +30,7 @@ export interface AX {
   kin: boolean;
 }
 
-interface Ap {
+export interface Ap {
   key: string;
   label: string | ((x: AX) => string);
   hint: string | ((x: AX) => string);
@@ -42,7 +42,7 @@ interface Ap {
   odds?: (x: AX) => number;
   run: (c: Ctx, x: AX, good: boolean) => string;
 }
-interface Verb {
+export interface Verb {
   key: string; group: Group; hours: number;
   label: string | ((x: AX) => string); hint: string | ((x: AX) => string);
   show: (x: AX) => boolean;
@@ -52,7 +52,7 @@ interface Verb {
 }
 
 const S = (v: string | ((x: AX) => string), x: AX) => (typeof v === 'function' ? v(x) : v);
-const clamp = (v: number, lo = 0.05, hi = 0.96) => Math.max(lo, Math.min(hi, v));
+export const clamp = (v: number, lo = 0.05, hi = 0.96) => Math.max(lo, Math.min(hi, v));
 const t2 = (p: Person, m: string, f: string) => (p.sex === 'm' ? m : f);
 
 // ---------------------------------------------------------------- the city at night, by era and by people
@@ -106,13 +106,13 @@ function evening(c: Ctx, x: AX, kind: string, stat: SkillKey, act: string, place
 function eveningOdds(x: AX, kind: string, stat: SkillKey): number { return clamp(0.4 + (taste(x, kind) - 1) * 0.45 + (skill(x.pl, stat) - 9) * 0.03); }
 
 /** A secret of theirs the player does not know yet. */
-const unknownSecret = (x: AX) => x.t.secrets.find((s) => !s.knownBy.includes(x.pl.id) && s.kind !== 'informant');
+export const unknownSecret = (x: AX) => x.t.secrets.find((s) => !s.knownBy.includes(x.pl.id) && s.kind !== 'informant');
 const knownSecret = (x: AX) => x.t.secrets.find((s) => s.knownBy.includes(x.pl.id));
 const married = (p: Person, w: World) => isAlive(P(w, p.spouse));
 
 // ---------------------------------------------------------------- the verbs
 
-const VERBS: Verb[] = [
+export const VERBS: Verb[] = [
   // ================================================================ kindness and debt
   {
     key: 'evening', group: 'kind', hours: 3, label: 'Spend an evening together', hint: 'Somewhere to go, something to do. The kind of evening decides how it goes.',
@@ -516,7 +516,7 @@ function digRun(c: Ctx, x: AX, tries: number): string {
 // ---------------------------------------------------------------- who, for the approaches
 
 /** Someone who has it in for the target: the rival you could stand up to. */
-function enemyOf(x: AX): Person | undefined {
+export function enemyOf(x: AX): Person | undefined {
   const idx = x.w.idx;
   if (!idx) return undefined;
   let best: Person | undefined, bh = 25;
@@ -530,8 +530,8 @@ function enemyOf(x: AX): Person | undefined {
   }
   return best;
 }
-const ambitionWords = (p: Person) => (p.ambition as { kind?: string })?.kind ? String((p.ambition as { kind: string }).kind).replace(/_/g, ' ') : 'to be left alone';
-const fearWords = (p: Person) => ({ prison: 'prison', poverty: 'being poor again', bullet: 'a bullet in a parked car', disgrace: 'disgrace', god: 'God', children: 'something happening to the children' } as Record<string, string>)[p.fear] ?? 'nothing he will name';
+export const ambitionWords = (p: Person) => (p.ambition as { kind?: string })?.kind ? String((p.ambition as { kind: string }).kind).replace(/_/g, ' ') : 'to be left alone';
+export const fearWords = (p: Person) => ({ prison: 'prison', poverty: 'being poor again', bullet: 'a bullet in a parked car', disgrace: 'disgrace', god: 'God', children: 'something happening to the children' } as Record<string, string>)[p.fear] ?? 'nothing he will name';
 function grievanceUp(x: AX): number {
   const o = x.t.outfitId !== null ? x.w.outfits[x.t.outfitId] : undefined;
   if (!o) return 0;
@@ -559,7 +559,7 @@ const eligibleCutout = (w: World, p: Person) => denHooks.eligible?.(w, p) ?? fal
 const pullHook = (c: Ctx, by: Person, x: Person, hold: 'debt' | 'fear' | 'blackmail', via?: Person) => denHooks.pull?.(c, by, x, hold, via) ?? '';
 const freeDeniable = (x: AX) => denHooks.free?.(x.w, x.pl);
 const proxyHook = (c: Ctx, by: Person, t: Person, kind: 'beat' | 'kill') => denHooks.proxy?.(c, by, t, kind) ?? '';
-const secretWords = (w: World, owner: Person, kind: string, about?: number) => denHooks.secret?.(w, owner, kind, about) ?? 'something';
+export const secretWords = (w: World, owner: Person, kind: string, about?: number) => denHooks.secret?.(w, owner, kind, about) ?? 'something';
 /** Someone in the target's family who could be pulled into the work: the target, or a son or daughter. */
 function pullCandidate(x: AX): Person | undefined {
   const fam = [x.t, ...x.t.children.map((id) => x.w.people[id]), ...siblings(x.w, x.t)].filter((p): p is Person => !!p && eligibleCutout(x.w, p) && p.houseId !== x.pl.houseId);
@@ -569,7 +569,7 @@ function pullCandidate(x: AX): Person | undefined {
 // ---------------------------------------------------------------- building and running
 
 /** How many times the player has done this with this person in the last month. */
-function recentCount(w: World, tid: number, verb: string): number {
+export function recentCount(w: World, tid: number, verb: string): number {
   const r = (w.player as { recent?: Record<string, number[]> }).recent?.[`${tid}:${verb}`];
   return r ? r.filter((d) => w.day - d < 30).length : 0;
 }

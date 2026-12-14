@@ -129,7 +129,7 @@ export function raise(c: Ctx, kind: string, ctx: Ctxt, force = false) {
     const opt = spec.options(c, ctx).find((o) => o.key === key);
     const out = key ? spec.resolve(c, ctx, key) : undefined;
     const who = dom === 'notices' ? undefined : standIn(c, dom);
-    const said = opt && opt.key !== 'ok' ? opt.label.replace(/^"|"$/g, '').replace(/^\([^)]*\)\s*/, '') : '';
+    const said = opt && opt.key !== 'ok' ? optionWords(opt.label).text : '';
     const line = dom === 'notices'
       ? `${title.replace(/[.!?]$/, '')}. ${text.replace(/^[A-Z][a-z]+ \d{4}\. /, '')}`
       : `${title.replace(/[.!?]$/, '')}. ${who ? `${nm(who)} answered for you` : 'Your people answered for you'}${said ? `: “${said}”` : ''}.${out ? ' ' + out : ''}`;
@@ -154,6 +154,35 @@ export function sweepDelegated(c: Ctx) {
   for (const d of moving) raise(c, d.kind, d.ctx);
 }
 
+/** What an option says, for the paper: a spoken line, or (when the label is a stage direction in brackets) a thing done. */
+export function optionWords(label: string): { say: boolean; text: string } {
+  const unquote = (x: string) => x.trim().replace(/^["“]\s*/, '').replace(/\s*["”]$/, '');
+  // a price or a note after the closing quote ("I will take the one." ($1,200)) is not part of what was said
+  const s0 = label.trim().replace(/(["”])\s*\([^)]*\)$/, '$1');
+  const spoken = /^["“]/.test(s0);
+  const s = unquote(s0);
+  const m = /^\(([^)]*)\)\s*([\s\S]*)$/.exec(s);
+  if (!m) return { say: true, text: s };
+  const [, tag, rest] = m;
+  if (spoken || /^(Cunning|Nerve|Acumen|Presence|Discretion)\b/.test(tag)) return { say: true, text: unquote(rest) };
+  return { say: false, text: unquote(rest) || tag.trim() };
+}
+/** How the paper writes up what the player chose. */
+export function choiceLine(label: string): string {
+  const { say, text } = optionWords(label);
+  return say ? `You answered, “${text}”` : `You chose to ${text.charAt(0).toLowerCase()}${text.slice(1)}`;
+}
+/** True when the paper has run these words lately, so a report is not printed twice. */
+function printed(w: World, body: string): boolean {
+  const key = body.slice(0, 50);
+  for (let i = w.chronicle.length - 1; i >= 0 && i > w.chronicle.length - 80; i--) {
+    const e = w.chronicle[i];
+    if (w.day - e.day > 5) break;
+    if (e.text.includes(key)) return true;
+  }
+  return false;
+}
+
 export function resolveDecision(c: Ctx, id: number, key: string): string | void {
   const { w } = c;
   const d = w.pending.find((x) => x.id === id);
@@ -164,12 +193,17 @@ export function resolveDecision(c: Ctx, id: number, key: string): string | void 
   const out = typeof raw0 === 'string' ? tidy(raw0) : raw0;
   const opt = d.options.find((o) => o.key === key);
   if (opt && d.kind !== 'succession') {
-    const raw = opt.label.replace(/^"|"$/g, '');
-    const tag = /^\(([^)]*)\)\s*/.exec(raw)?.[1];
-    const inner = raw.replace(/^\([^)]*\)\s*/, '');
-    const said = tag && !/^(Cunning|Nerve|Acumen|Presence|Discretion)/.test(tag)
-      ? `You chose to ${inner.charAt(0).toLowerCase()}${inner.slice(1)}` : `You answered, “${inner}”`;
-    chron(w, { kind: 'choice', text: `${d.title.replace(/[.!?]$/, '')}. ${said}${out ? ' ' + out : ''}`, people: [w.player.charId], houses: [w.player.houseId], weight: 1, public: false });
+    const head = d.title.replace(/[.!?]$/, '');
+    const who = { people: [w.player.charId], houses: [w.player.houseId], weight: 1, public: false };
+    if (d.options.length > 1) {
+      chron(w, { kind: 'choice', text: `${head}. ${choiceLine(opt.label)}${out ? ' ' + out : ''}`, ...who });
+    } else {
+      // a letter with one button asks nothing, so there is no answer to write down. News goes in the paper as news, the same
+      // way it does when the player has handed notices to the family; a scene with nothing to report goes in no paper at all
+      const news = DOMAIN[d.kind] === 'notices' ? d.text.replace(/^[A-Z][a-z]+ \d{4}\. /, '') : '';
+      const body = [news, typeof out === 'string' ? out : ''].filter(Boolean).join(' ');
+      if (body && !printed(w, body)) chron(w, { kind: 'notice', text: `${head}. ${body}`, ...who });
+    }
   }
   return out;
 }
@@ -186,6 +220,7 @@ import type { PetitionKind } from './family';
 import * as schemes from './schemes';
 import * as hostility from './hostility';
 import * as favours from './favours';
+import * as precautions from './precautions';
 import * as seats from './seats';
 import * as law from './law';
 import * as informants from './informants';
@@ -362,6 +397,53 @@ const SPECS: Record<string, Spec> = {
     },
   },
 
+  romance_found: {
+    title: (c, x) => `${first(per(c, x.lover))} and you, found out`,
+    text: (c, x) => {
+      const l = per(c, x.lover)!, k = per(c, x.kin);
+      return `${months(c)}. It is out. ${k ? `${nm(k)} knows` : 'The family knows'} about you and ${first(l)}${Number(x.pub) ? ', and so, by now, does half the neighbourhood' : ''}. ${k ? `${He(k)} has not said a word to you. ` : ''}That is how you know it is serious.`;
+    },
+    options: () => [
+      opt('marry', '"I will go to the father, hat in hand."', 'Do it properly, while it can still be made into a marriage. Standing and presence decide it.'),
+      opt('end', '"It is over. I will send word."', 'Pride, for peace. It will cost a little of both.'),
+      opt('brazen', '(Nerve) "I will say it to their faces."', 'If you carry it they will respect the nerve. If you do not, you will carry something else home.'),
+    ],
+    auto: () => 'end',
+    resolve: (c, x, k) => {
+      const { w, rng } = c; const p = me(c); const l = per(c, x.lover)!;
+      if (!isAlive(l)) return 'There is nobody left to answer for it.';
+      const her = p.sex === 'f' ? p : l;
+      const men = closeKin(w, her).filter((m) => isAlive(m) && m.sex === 'm' && m.id !== p.id && m.id !== l.id && age(w, m) >= 16);
+      const soften = (f: number) => { for (const m of men) { const r = rel(w, m.id, p.id); for (const mem of r.mems) if (mem.act === 'courted_my_daughter') mem.w *= f; recompute(r); } };
+      if (k === 'marry') {
+        const e = isAlive(P(w, her.father)) ? P(w, her.father) : men[0];
+        const f = e ? rel(w, e.id, p.id).f : { affection: 0, respect: 0, fear: 0, trust: 0 };
+        const score = f.affection * 0.4 + f.respect * 0.4 + p.standing * 0.3 + skill(p, 'presence') + (hostility.activeFeud(w, p.houseId, her.houseId) ? -10 : 0) + (Number(x.pub) ? 6 : 0) + rng.gauss() * 10;
+        const free = !isAlive(P(w, p.spouse)) && !isAlive(P(w, l.spouse));
+        if (free && score > 8) {
+          const [g, b] = p.sex === 'm' ? [p, l] : [l, p];
+          lifeWedding(c, g, b);
+          return `${e ? nm(e) : 'The family'} heard you out in the front room with the door shut, and said yes in the end, and not warmly. The banns will be read on Sunday. Nobody will say a word to you at the wedding that is not a toast.`;
+        }
+        if (e) remember(w, p.id, e.id, { kind: 'humiliation', act: 'refused_hand', w: 8 });
+        return `${e ? nm(e) : 'The family'} heard you out, and said no. It was polite, which was worse. It is not finished, but it is closed to you for now.`;
+      }
+      if (k === 'brazen') {
+        if (rng.chance(Math.max(0.1, Math.min(0.85, 0.35 + (skill(p, 'nerve') - 8) * 0.04 + p.standing / 300)))) {
+          soften(0.4);
+          for (const m of men) remember(w, m.id, p.id, { kind: 'esteem', act: 'stood_by_her', w: 6 });
+          return `You went to the house yourself, in daylight, and said it to their faces. Nobody offered you a chair. Nobody put a hand on you either, and when you left, the old man said to the others, quietly, that at least the boy had come.`;
+        }
+        p.health = Math.max(10, p.health - 15);
+        for (const m of men) remember(w, p.id, m.id, { kind: 'humiliation', act: 'beaten_at_door', w: 9, witnesses: 6 });
+        return `You said it on their step. They heard you out, and then they put you on the pavement, and the street watched. You will walk differently for a week, and you will not forget which brother.`;
+      }
+      soften(0.5);
+      p.rep.honour = Math.max(0, p.rep.honour - 2);
+      return `You sent word that it was over, by a woman they trust. It was received, and nothing was sent back, which is the family's way of accepting. It will be a long time before anybody forgets.`;
+    },
+  },
+
   skim_found: {
     title: (c, x) => `${per(c, x.boss)!.first} ${per(c, x.boss)!.last} knows`,
     text: (c, x) => `${months(c)}. A man you know from the club says ${nm(per(c, x.boss))} has been counting your envelopes twice. ${He(per(c, x.boss)!)} has not said anything to you. That is the worst part.`,
@@ -449,7 +531,7 @@ const SPECS: Record<string, Spec> = {
 
   favour_called: {
     title: (c, x) => `${per(c, x.creditor)!.first} ${per(c, x.creditor)!.last} calls in a debt`,
-    text: (c, x) => { const f = c.w.favours.find((ff) => ff.id === Number(x.favour))!; const cr = per(c, x.creditor)!; const orig = per(c, f.creditor); return `${months(c)}. In ${yearOfDay(f.day)}, ${orig ? nm(orig) : 'his family'} ${f.what.replace(/\bhis\b/g, 'your family\'s')}. ${orig && orig.id !== cr.id ? `${nm(orig)} is dead. The debt is not.` : ''}\n\n${variety.creditorLine(c.w, cr)}`; },
+    text: (c, x) => { const f = c.w.favours.find((ff) => ff.id === Number(x.favour))!; const cr = per(c, x.creditor)!; const orig = per(c, f.creditor); return `${months(c)}. In ${yearOfDay(f.day)}, ${orig ? nm(orig) : 'his family'} ${f.what.replace(/\bhis\b/g, 'your family\'s')}. ${orig && orig.id !== cr.id ? (isAlive(orig) ? `${orig.first} has sent ${cr.first} in ${his(orig)} place.` : `${nm(orig)} is dead. The debt is not.`) : ''}\n\n${variety.creditorLine(c.w, cr)}`; },
     options: (c, x) => { const f = c.w.favours.find((ff) => ff.id === Number(x.favour))!; const cost = f.size === 'small' ? 200 : f.size === 'large' ? 1200 : 3000; return [opt('honour', '"A debt is a debt."', `Costs about $${cost.toLocaleString()} in money or trouble.`), opt('refuse', '"Not this time."', 'A refused debt is a betrayal. It will be written down.'), opt('time', '"Ask for time."', 'He will give it to you. He will not like it.')]; },
     auto: () => 'honour',
     resolve: (c, x, k) => {
@@ -499,7 +581,14 @@ const SPECS: Record<string, Spec> = {
   },
   made: {
     title: () => 'The oath',
-    text: (c, x) => `${months(c)}. A back room, a card with a saint on it, a pin for your finger. ${nm(per(c, x.boss))} said the words and you said them back. You are a made man. Nobody can touch you now without asking first.`,
+    text: (c, x) => {
+      const p = me(c), spoke = per(c, x.spoke);
+      const n = p.joined !== undefined ? (c.w.day - p.joined) / 365 : 0;
+      const took = n >= 1.5 ? `It took you ${numberWord(Math.round(n))} years.` : n > 0 ? 'It took you a year, give or take.' : '';
+      const deed = p.kills >= 1 ? 'There was the night nobody speaks about, and the old men had not forgotten it.' : (p.scores ?? 0) >= 3 ? 'There were the jobs, and the way they had been done.' : '';
+      const sponsor = spoke ? `${nm(spoke)} had put your name up, and stood behind you while it was done.` : '';
+      return `${months(c)}. A back room, a card with a saint on it, a pin for your finger. ${nm(per(c, x.boss))} said the words and you said them back. ${sponsor} ${took} ${deed} You are a made man. Nobody can touch you now without asking first.`.replace(/\s+/g, ' ');
+    },
     options: () => [opt('ok', '"Burn the card in your palm and do not flinch."')],
     resolve: (c) => { const p = me(c); const o = p.outfitId !== null ? c.w.outfits[p.outfitId] : undefined; if ((!o || o.kind === 'family') && !p.traits.includes('made')) p.traits.push('made'); if (p.rank === 'associate') p.rank = 'soldier'; },
   },
@@ -814,7 +903,7 @@ Your lawyer has seen the papers. ${s >= 40 ? 'He says they have a great deal.' :
       const purse = p.wealth + (o && (p.rank === 'boss' || p.rank === 'underboss') ? o.cash + o.clean : 0);
       return [
         opt('court', '"The court can give me one."', 'Free. He will have read the file in the hallway.'),
-        opt('local', '"Get the lawyer from the neighbourhood."', '$800. He knows the judges by their first names.', purse < 800 ? '$800' : undefined),
+        precautions.lawyerKept(c.w) ? opt('local', '"Call my man."', 'Your lawyer, on retainer. Already paid for. He knows the judges by their first names.') : opt('local', '"Get the lawyer from the neighbourhood."', '$800. He knows the judges by their first names.', purse < 800 ? '$800' : undefined),
         opt('best', `"Get ${law.bestLawyer(c.w)}."`, '$4,000. The best there is.', purse < 4000 ? '$4,000' : undefined),
         ...(skill(p, 'cunning') >= 11 || seats.cover(c.w, p.outfitId, ['clerk']) > 0.4 ? [opt('juror', '"The best lawyer, and somebody talks to a juror."', '$6,000. If it comes out, it is a second charge.', purse < 6000 ? '$6,000' : undefined)] : []),
       ];
@@ -825,7 +914,7 @@ Your lawyer has seen the papers. ${s >= 40 ? 'He says they have a great deal.' :
       const p = me(c);
       const d = inv ? law.defendantOf(inv, p.id) : undefined;
       if (!inv || !d) return;
-      const cost = { court: 0, local: 800, best: 4000, juror: 6000 }[k] ?? 0;
+      const cost = { court: 0, local: precautions.lawyerPrice(c.w, 800), best: 4000, juror: 6000 }[k] ?? 0;
       payFromPurse(c, p, cost);
       d.lawyer = k === 'court' ? 0 : k === 'local' ? 1 : 2;
       if (k === 'juror') { if (c.rng.chance(0.2)) { d.tamper = -0.12; addHeatTo(p, 20); return 'Somebody talked to the juror. The juror talked to the judge.'; } d.tamper = (d.tamper ?? 0) + 0.12; }

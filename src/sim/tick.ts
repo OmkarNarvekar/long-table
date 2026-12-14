@@ -1,5 +1,6 @@
 // The clock. Days pass; most decisions land monthly; the wider city moves quarterly.
 import { dateOf } from './calendar';
+import { ensureProprietors } from './proprietors';
 import type { Person, World } from './types';
 import { age, ensureIndex, has, houseMembers, isAlive, pruneRels, type Ctx } from './world';
 import { comingOfAge, immigration, lifeTick, marriageTick } from './life';
@@ -37,8 +38,11 @@ export function advanceDay(c: Ctx): boolean {
   proxyDaily(c);
   directorDaily(c, (k, x) => raise(c, k, x, true));
   const t = dateOf(w.day);
-  if (t.d === 1) { monthly(c, t.m); return true; }
-  return false;
+  const monthStart = t.d === 1;
+  if (monthStart) monthly(c, t.m);
+  // what the street thinks of the player is measured once the day is done
+  governStanding(w);
+  return monthStart;
 }
 
 export function monthly(c: Ctx, month: number) {
@@ -74,6 +78,7 @@ export function monthly(c: Ctx, month: number) {
   tickFeuds(c);
   layerTwoMonthly(c, month);
   layerThreeMonthly(c, month);
+  if (month % 3 === 2) ensureProprietors(w);   // a shop whose keeper has died passes to his house
   if (month % 3 === 0) { outfitTick(c); layerTwoQuarterly(c); layerThreeQuarterly(c); }
   if (month === 0) { yearly(c); layerTwoYearly(c); layerThreeYearly(c); settleStanding(w); }
 
@@ -103,6 +108,7 @@ function livingCost(p: Person) {
 export { actionPoints } from './world';
 import { DAY_HOURS, isAway } from './world';
 import { jobsDaily } from './jobs';
+import { governStanding } from './standing';
 import { proxyDaily } from './deniables';
 import { wire } from './wire';
 
@@ -131,11 +137,16 @@ function yearly(c: Ctx) {
   for (const j of w.jobs ?? []) if (!j.done) { protectedIds.add(j.leader); for (const x of j.crew) protectedIds.add(x); if (j.target !== undefined) protectedIds.add(j.target); if (j.giver !== undefined) protectedIds.add(j.giver); }
   for (const id of Object.keys(w.player.set ?? {})) protectedIds.add(Number(id));
   for (const id of idx.full) if (w.people[id].turned) protectedIds.add(id);
+  // a faction that is still alive keeps its leader and its men in detail
+  for (const f of w.factions ?? []) if (f.ended === undefined) { protectedIds.add(f.leader); for (const m of f.members) protectedIds.add(m); }
+  const mine = w.people[w.player.charId]?.outfitId ?? null;
   const scored: { id: number; score: number }[] = [];
   for (const id of idx.full) {
     const p = w.people[id];
     if (p.houseId === w.player.houseId || protectedIds.has(id)) continue;
-    if (p.outfitId !== null && p.rank !== 'none' && p.rank !== 'associate') continue;
+    // the men at the top of any outfit stay in detail, and so do the made men of the one the player lives in. A rival's
+    // soldiers go back to being a name, a face and a crew when the city needs the room, as they were when it began.
+    if (p.outfitId !== null && (p.rank === 'boss' || p.rank === 'underboss' || p.rank === 'consigliere' || p.rank === 'capo' || (p.rank === 'soldier' && p.outfitId === mine))) continue;
     // relevance: standing, what they carry, what is carried about them
     let weight = 0;
     const bs = idx.rm.get(id);

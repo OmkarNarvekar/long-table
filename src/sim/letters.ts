@@ -2,6 +2,7 @@
 // moment an evening turns, a christening, a neighbour at the door, the priest. Registered with the event system at
 // startup (see wire.ts).
 import { YEAR, yearOf } from './calendar';
+import * as precautions from './precautions';
 import type { Delegation, Job, Person, World } from './types';
 import { age, chron, closeKin, feel, has, hatred, houseMembers, isAlive, isInside, P, remember, siblings, skill, type Ctx } from './world';
 import { evMonth, evOpt as opt, type EventCtx, type EventSpec } from './events';
@@ -33,7 +34,7 @@ const work: Record<string, EventSpec> = {
     options: (c, x) => {
       const j = jobOf(c, x);
       if (!j || !j.beat || j.done) return [opt('ok', 'Go on')];
-      return beatText(c.w, j).opts.map((o) => off(o.key, o.label, o.hint, o.why));
+      return beatText(c.w, j).opts.map((o) => ({ ...off(o.key, o.label, o.hint, o.why), facts: o.facts }));
     },
     auto: (c, x) => { const j = jobOf(c, x); const os = j && j.beat ? beatText(c.w, j).opts.filter((o) => !o.why) : []; return os[0]?.key ?? 'ok'; },
     resolve: (c, x, k) => {
@@ -62,7 +63,7 @@ const work: Record<string, EventSpec> = {
       const j = jobOf(c, x);
       const owed = p.outfitId !== null && j ? civicDebts(c.w, p.outfitId, j.hood).length : 0;
       return [
-        off('local', '"Get me the lawyer from the neighbourhood."', '$600. He knows the judges by their first names.', p.wealth < 600 ? '$600' : undefined),
+        precautions.lawyerKept(c.w) ? off('local', '"Call my man."', 'Your lawyer, on retainer. Already paid for. He knows the judges by their first names.', undefined) : off('local', '"Get me the lawyer from the neighbourhood."', '$600. He knows the judges by their first names.', p.wealth < 600 ? '$600' : undefined),
         off('best', '"Get me the best there is."', '$2,500. Juries listen to him.', p.wealth < 2500 ? '$2,500' : undefined),
         off('alibi', '"Somebody on the block saw me somewhere else."', 'A family that owes yours swears to it. If the jury believes them, you walk.', owed ? undefined : 'nobody owes you there'),
         opt('plea', '"Take whatever they offer."', 'Half the time, for certain. The men will understand.'),
@@ -76,7 +77,7 @@ const work: Record<string, EventSpec> = {
       const years = Math.max(1, Number(x.years) || 1);
       let odds = 0.62 + (p.heat ?? 0) / 300 - (has(p, 'didtime') ? 0 : 0.04) - cover(w, p.outfitId, ['judge', 'da'], j?.hood) * 0.3;
       if (k === 'plea') { const y = Math.max(1, Math.round(years / 2)); jail(c, p, y, j ? jobNoun(j.def).replace(/^the /, '') : 'a job'); return `You stood up and said the word. ${y} ${y === 1 ? 'year' : 'years'}.`; }
-      if (k === 'local') { p.wealth -= 600; odds -= 0.15; }
+      if (k === 'local') { p.wealth -= precautions.lawyerPrice(w, 600); odds -= 0.15; }
       if (k === 'best') { p.wealth -= 2500; odds -= 0.3; }
       let alibi: Person | undefined;
       if (k === 'alibi' && p.outfitId !== null) { alibi = callCivicDebt(c, p.outfitId, j?.hood, 'gave_alibi'); odds -= alibi ? 0.4 : 0; }

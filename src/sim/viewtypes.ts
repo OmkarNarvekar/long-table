@@ -1,5 +1,9 @@
 // Shapes the simulation hands to the screens. Everything here has already been filtered through the fog.
 import type { ChronicleEntry, Decision, FeelingKey, Feelings, Rank, SkillKey } from './types';
+import type { NamedRef } from './who';
+
+/** A letter as the screen sees it: with the people it names, and who they are to the player. */
+export type DecisionView = Decision & { who?: NamedRef[] };
 
 export interface PersonRef {
   id: number; name: string; first: string; last: string; nick?: string; sex: 'm' | 'f'; age: number; alive: boolean;
@@ -17,6 +21,8 @@ export interface Dossier {
   intelSource?: string;
   skills?: Record<SkillKey, number>;
   skillWords?: Record<SkillKey, string>;
+  /** What he is known for in a crew (a talker, muscle, a gun...), to anyone who knows him at all. */
+  knownFor?: { label: string; desc: string }[];
   traits: { key: string; label: string; desc: string; group: string }[];
   hiddenTraits: number;
   ambition?: string;
@@ -41,9 +47,9 @@ export interface Dossier {
 
 /** One way of doing a thing: dinner or the cabaret, a quiet word or a dead canary. */
 export interface ActionOpt { key: string; label: string; hint: string; enabled: boolean; reason?: string; odds?: string; oddsN?: number; stat?: string }
-export interface ActionView { key: string; label: string; hint: string; enabled: boolean; reason?: string; group: 'kind' | 'hard' | 'scheme' | 'family'; free?: boolean; opts?: ActionOpt[]; def?: string; hours?: number }
+export interface ActionView { key: string; label: string; hint: string; enabled: boolean; reason?: string; group: 'kind' | 'hard' | 'scheme' | 'family' | 'home' | 'crew'; free?: boolean; opts?: ActionOpt[]; def?: string; hours?: number }
 
-export interface ChronicleView extends ChronicleEntry { date: string; mine: boolean }
+export interface ChronicleView extends ChronicleEntry { date: string; mine: boolean; who?: NamedRef[] }
 
 export interface HouseView {
   id: number; name: string; heritage: string; founded: number; motto?: string; telling: boolean; headId?: number;
@@ -67,14 +73,61 @@ export interface CityView {
   boroughs: { name: string; hoods: { id: number; name: string; heritage: string[]; outfits: string[]; wealth: number }[] }[];
   outfits: { id: number; name: string; boss?: PersonRef; heritage: string; members: number; turf: string[]; dissolved?: boolean }[];
   feuds: { a: string; b: string; started: number; deaths: number; heat: number }[];
-  houses: { id: number; name: string; members: number; head?: PersonRef; civilian: boolean; heritage: string }[];
+  houses: CityHouse[];
+}
+
+/** A family of note. `heads` run an outfit, `tied` have men in one, `civilian` are everybody else (the people the shops, the parish and the precinct are made of). */
+export interface CityHouse {
+  id: number; name: string; members: number; head?: PersonRef; civilian: boolean; heritage: string;
+  group: 'heads' | 'tied' | 'civilian';
+  /** The outfits the family has living men in (the outfit it heads, first). */
+  outfits: string[];
+  /** The neighbourhoods its living people are based in. */
+  hoods: number[];
+  /** The shops it keeps. */
+  shops: string[];
+}
+
+/** One neighbourhood, in full: the City screen's hub. */
+export interface HoodHub {
+  id: number; name: string; borough: string;
+  law: {
+    /** How far the precinct here is in the player's pocket. */
+    cover: { value: number; word: string };
+    /** Officials whose seat covers this ground, and whose pocket they are in. */
+    seats: { id: number; title: string; holder: PersonRef; take: 'yours' | 'theirs' | 'nobody'; by?: string; pay?: number }[];
+    /** The patrolmen who walk the beat: all counted, a few named. */
+    beat: { count: number; named: PersonRef[] };
+  };
+  /** Every outfit with a stake here: a place held, turf, or men based on the spot. */
+  outfits: HubOutfit[];
+  /** People based here who hold something against the player, as far as the player could know it. */
+  opps: { ref: PersonRef; level: 'nemesis' | 'rival' | 'grudge'; line?: string }[];
+  shops: HubShop[];
+}
+export interface HubOutfit {
+  id: number; name: string; mine: boolean; pattern: number;
+  /** Places this outfit holds here. */
+  venues: number;
+  /** Men of this outfit who live here: all of them counted, as many as the player could know named. */
+  based: number;
+  /** The boss, the underboss, the consigliere and the capos based here: always named. */
+  leaders: PersonRef[];
+  men: PersonRef[];
+  hidden: number;
+}
+export interface HubShop {
+  id: number; name: string; street: string; kindLabel: string; closed: boolean;
+  proprietor?: PersonRef; family?: { id: number; name: string };
+  /** The outfit it pays, if it pays one. */
+  pays?: string; ours: boolean;
 }
 
 export interface Summary {
   day: number; dateLong: string; speed: number; paused: boolean; seed: number;
   player?: PersonRef & { wealth: number; health: number; ap: number; apMax: number; delegate: import('./types').Delegation };
   houseName: string;
-  pending: Decision[];
+  pending: DecisionView[];
   chronCount: number;
   lastEntries: ChronicleView[];
   version: number;
@@ -125,28 +178,100 @@ export interface MapView {
 /** The era the city is in, what it changed, and how each outfit has chosen to meet it. */
 export interface TimesView {
   key: string; name: string; from: number; to: number; line: string; changes: string[];
-  stances: { outfit: number; name: string; label: string; short: string; mine: boolean; since: number }[];
+  stances: { outfit: number; name: string; key: string; label: string; short: string; hint: string; gloss: string; mine: boolean; since: number }[];
   /** The player's own outfit, era by era: what it chose, and, for eras that are over, whether it read the times right. */
   past: { era: string; name: string; label: string; misread: boolean; year: number }[];
 }
+
+/** A faction as the player is told about it: the more of a seat he has, the more of this is filled in. */
+export interface FactionView {
+  id: number; label: string; kind: string; since: number; yours: boolean;
+  /** 0 hears the talk, 1 is a made man, 2 is at the top or one of them. */
+  detail: 0 | 1 | 2;
+  /** What they say they are about. */
+  why: string;
+  /** What the leader wants for himself. Only at the top. */
+  behind?: string;
+  leader?: PersonRef;
+  /** How big they look, in words. */
+  size: string;
+  /** The head count: a made man and above. */
+  members?: number;
+  /** The men in it that this man can put a name to (the leader is not repeated here). */
+  known: PersonRef[];
+  /** What they asked the boss for, once they have asked. */
+  demand?: string;
+  stage: string;
+  stageKey: 'talking' | 'demanded' | 'refused' | 'ultimatum';
+  ultimatum: boolean;
+  /** What has been said about them, newest first. */
+  news: { date: string; text: string }[];
+}
+export interface PastFaction { label: string; since: number; ended: number; outcome: string }
 
 export interface FamilyView {
   outfit?: {
     id: number; name: string; kind: string; kind_label: string; heritage: string; founded: number;
     boss?: PersonRef; underboss?: PersonRef; consigliere?: PersonRef;
-    capos: { ref: PersonRef; crew: PersonRef[]; venues: number }[];
-    unassigned: PersonRef[];
     members: number; made: number; kickup: number; cash?: number; clean?: number; income?: number[]; goal?: string;
     narcotics: boolean; booksOpen: boolean; seat: boolean; venues: number; mattresses: boolean;
-    factions: { id: number; label: string; kind: string; leader: PersonRef; members: number; demand?: string; since: number; ultimatum: boolean; yours: boolean }[];
+    factions: FactionView[];
+    /** Factions that have run their course lately, and how each came out. */
+    past: PastFaction[];
     wars: { id: number; other: string; otherId: number; since: string; ours: number; theirs: number; cause: string }[];
     ops: { id: number; text: string; progress: number; mine: boolean }[];
     you: { rank: string; capo?: PersonRef; faction?: number };
+    /** An associate of a Family sees what the oath asks of him, and what he still lacks. */
+    oath?: { checks: { key: string; label: string; ok: boolean; note: string }[]; ready: boolean; voucher?: PersonRef };
   };
   others: OutfitRow[];
   business: BizView[];
   dead: { name: string; founded: number; ended: number }[];
   commission?: { formed: number; booksOpen: boolean; narcotics: string; seats: { id: number; name: string; chair: boolean }[]; votes: { year: number; motion: string; ayes: number; nays: number; passed: boolean }[] };
+}
+
+/** One man on an outfit's chart. */
+export interface OrgMan {
+  ref: PersonRef;
+  /** An associate the soldier leans on: the one with a name, most likely to be put up next. */
+  senior?: boolean;
+  /** One of the men who run with you. */
+  yours?: boolean;
+}
+/** A made man and the associates he sponsors. */
+export interface OrgSoldier extends OrgMan { guys: OrgMan[] }
+export interface OrgCrew {
+  capo: PersonRef;
+  soldiers: OrgSoldier[];
+  /** Associates who answer to the capo directly, because they have no made man of their own to be with. */
+  loose: OrgMan[];
+  /** Everyone in the crew but the capo. */
+  men: number;
+  /** Of those, the ones you cannot put a name to. */
+  hidden: number;
+  venues: number;
+  yours: boolean;
+}
+export interface OrgLine { ref: PersonRef; as: string; note: string }
+/** Who answers to whom in one outfit, as far as the player can see. */
+export interface OrgChart {
+  id: number; name: string; kind: string; kindLabel: string; heritage: string; pattern: number; mine: boolean;
+  /** The player's own id, so the page can find him. */
+  you: number;
+  boss?: PersonRef; underboss?: PersonRef; consigliere?: PersonRef;
+  crews: OrgCrew[];
+  /** Men whose capo is dead or gone: they answer to nobody in particular. */
+  stray: { soldiers: OrgMan[]; associates: OrgMan[]; hidden: number };
+  counts: { men: number; capos: number; soldiers: number; associates: number; made: number };
+  /** From the man the player answers to, up to the boss. Empty for another outfit, and for the boss. */
+  line: OrgLine[];
+  /** The men who run with the player. */
+  guys: PersonRef[];
+}
+export interface OrgView {
+  chart?: OrgChart;
+  /** Every outfit still standing, the player's own first. */
+  choices: { id: number; name: string; kind: string; mine: boolean; pattern: number; members: number; atWar: boolean }[];
 }
 
 export interface LedgerView {

@@ -1,12 +1,15 @@
 // What the player can see. Information is the scarce resource; this is where the fog lives.
 import { ERA } from './data/eras';
+import { whoIn, whoInClip } from './who';
 import { eraKey } from './era';
 import { fmtDate, fmtLong, fmtMonth, MONTHS, dateOf, yearOf } from './calendar';
 import { TRAITS } from './data/traits';
 import { ROLES } from './data/places';
+import { ROLE_DESC, ROLE_LABEL } from './data/jobs';
+import { specialities } from './jobs';
 import type { ChronicleEntry, FeelingKey, Feelings, Person, Rel, SkillKey, World } from './types';
 import { FEELINGS, SKILLS } from './types';
-import type { BoardView, ChronicleView, CityView, Dossier, FeelingView, HouseView, MemoryView, PersonRef, Summary, TreeNode } from './viewtypes';
+import type { BoardView, ChronicleView, CityHouse, CityView, Dossier, FeelingView, HouseView, MemoryView, PersonRef, Summary, TreeNode } from './viewtypes';
 import { actionPoints, age, ensureIndex, getRel, grudgeLevel, hatred, houseMembers, isAlive, kindVec, kinLabel, loyalty, P, skill } from './world';
 import { feelingWord, memoryLine, nm, roleLabel } from './text';
 import { favoursOwedBy, favoursOwedTo } from './favours';
@@ -86,8 +89,9 @@ function feelingView(w: World, a: Person, b: Person, you: boolean): FeelingView 
   const base: Feelings = r ? r.base : value;
   const word = {} as Record<FeelingKey, string>;
   for (const k of FEELINGS) word[k] = feelingWord(value[k], k);
+  const whole = (f: Feelings): Feelings => ({ affection: Math.round(f.affection), respect: Math.round(f.respect), fear: Math.round(f.fear), trust: Math.round(f.trust) });
   return {
-    value, base: { ...base, affection: Math.round(base.affection), respect: Math.round(base.respect), fear: Math.round(base.fear), trust: Math.round(base.trust) },
+    value: whole(value), base: whole(base),
     memories: r ? memView(w, a, r, you) : [], word, loyalty: loyalty(w, a.id, b.id), hostility: grudgeLevel(w, a.id, b.id), hatred: Math.round(hatred(w, a.id, b.id)),
   };
 }
@@ -122,6 +126,7 @@ export function dossier(w: World, id: number): Dossier | undefined {
   if (L >= 1) {
     d.skillWords = {} as Record<SkillKey, string>;
     for (const k of SKILLS) d.skillWords[k] = SKILL_WORDS(skill(p, k));
+    d.knownFor = specialities(p, 3).map((r) => ({ label: ROLE_LABEL[r], desc: ROLE_DESC[r] }));
   }
   if (L >= 2) {
     d.skills = {} as Record<SkillKey, number>;
@@ -195,6 +200,7 @@ export function entryVisible(w: World, e: ChronicleEntry, houseIds?: Set<number>
   if (!w.player.fog) return true;
   if (e.cheat && w.player.hideCheats) return false;
   if (e.public) return true;
+  if (e.outfit !== undefined && e.outfit === w.people[w.player.charId]?.outfitId) return true;
   if (e.houses.includes(w.player.houseId)) return true;
   const hs = houseIds ?? new Set(houseMembers(w, w.player.houseId, false).map((m) => m.id));
   return e.people.some((id) => hs.has(id));
@@ -212,7 +218,7 @@ export function visibleChronicle(w: World, o: { person?: number; house?: number;
     if (!entryVisible(w, e, hs)) continue;
     const mine = e.houses.includes(w.player.houseId) || e.people.some((id) => hs.has(id));
     if (o.mineOnly && !mine) continue;
-    out.push({ ...e, date: fmtMonth(e.day), mine });
+    out.push({ ...e, date: fmtMonth(e.day), mine, who: whoInClip(w, e.text, e.people) });
   }
   return out;
 }
@@ -334,6 +340,34 @@ export function boardView(w: World, centreId?: number): BoardView {
 
 // ---------------------------------------------------------------- city
 
+/** The families of note, in three groups: the ones that head an outfit, the ones with men in an outfit, and everybody else (the shopkeepers, the parish, the precinct). */
+function familiesOfNote(w: World, src: Set<number>): CityHouse[] {
+  const live = Object.values(w.outfits).filter((o) => !o.dissolved);
+  const heads = new Map<number, string>();
+  for (const o of live) { const b = P(w, o.boss); if (b) heads.set(b.houseId, o.name); }
+  const shopsBy = new Map<number, string[]>();
+  for (const v of w.venues) {
+    const k = P(w, v.proprietor);
+    if (k && isAlive(k)) { const a = shopsBy.get(k.houseId); if (a) a.push(v.name); else shopsBy.set(k.houseId, [v.name]); }
+  }
+  const out: CityHouse[] = [];
+  for (const h of Object.values(w.houses)) {
+    const m = houseMembers(w, h.id);
+    if (!m.length) continue;
+    if (h.civilian && !shopsBy.has(h.id) && !m.some((p) => p.tier === 'full')) continue;
+    const names: string[] = [];
+    const runs = heads.get(h.id);
+    if (runs) names.push(runs);
+    for (const p of m) if (p.outfitId !== null) { const o = w.outfits[p.outfitId]; if (o && !o.dissolved && !names.includes(o.name)) names.push(o.name); }
+    const head = P(w, h.head);
+    out.push({
+      id: h.id, name: h.name, members: m.length, head: head ? ref(w, head, src) : undefined, civilian: h.civilian, heritage: h.heritage,
+      group: runs ? 'heads' : names.length ? 'tied' : 'civilian', outfits: names, hoods: [...new Set(m.map((p) => p.hood))].sort((x, y) => x - y), shops: shopsBy.get(h.id) ?? [],
+    });
+  }
+  return out.sort((a, b) => b.members - a.members || a.id - b.id);
+}
+
 export function cityView(w: World): CityView {
   const src = sources(w);
   const outfits = Object.values(w.outfits);
@@ -345,10 +379,7 @@ export function cityView(w: World): CityView {
     boroughs,
     outfits: outfits.map((o) => ({ id: o.id, name: o.name, heritage: o.heritage, boss: P(w, o.boss) ? ref(w, P(w, o.boss)!, src) : undefined, members: members(w, o).length, turf: o.turf.map((t) => w.hoods[t]?.name), dissolved: !!o.dissolved })),
     feuds: w.feuds.filter((f) => !f.ended).map((f) => ({ a: w.houses[f.a].name, b: w.houses[f.b].name, started: yearOf(f.started), deaths: f.deaths.a + f.deaths.b, heat: Math.round(f.heat) })),
-    houses: Object.values(w.houses).filter((h) => !h.civilian || houseMembers(w, h.id).some((p) => p.tier === 'full')).map((h) => {
-      const m = houseMembers(w, h.id);
-      return { id: h.id, name: h.name, members: m.length, head: P(w, h.head) ? ref(w, P(w, h.head)!, src) : undefined, civilian: h.civilian, heritage: h.heritage };
-    }).filter((h) => h.members > 0).sort((a, b) => b.members - a.members),
+    houses: familiesOfNote(w, src),
   };
 }
 
@@ -363,7 +394,7 @@ export function summary(w: World, speed: number, paused: boolean): Summary {
     day: w.day, dateLong: fmtLong(w.day), speed, paused, seed: w.seed,
     player: pr && p ? { ...pr, wealth: Math.round(p.wealth), health: Math.round(p.health), ap: w.player.ap ?? 0, apMax: actionPoints(w), delegate: w.player.delegate ?? {} } : undefined,
     houseName: w.houses[w.player.houseId]?.name ?? '',
-    pending: w.pending,
+    pending: w.pending.map((d) => ({ ...d, who: whoIn(w, d) })),
     chronCount: w.chronicle.length,
     lastEntries: visibleChronicle(w, { limit: 6 }),
     version,

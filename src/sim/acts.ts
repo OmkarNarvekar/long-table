@@ -279,7 +279,8 @@ export function mentor(c: Ctx, m: Person, y: Person) {
   const { w, rng } = c;
   y.mentor = m.id;
   remember(w, y.id, m.id, { kind: 'bond', act: 'mentored', w: 22 });
-  remember(w, m.id, y.id, { kind: 'bond', act: 'mentored', w: 14, victim: y.id });
+  // the teacher's own memory of the boy is that he came to learn, never that the boy took anybody under a wing
+  remember(w, m.id, y.id, { kind: 'bond', act: 'took_a_pupil', w: 14 });
   chron(w, {
     kind: 'mentor', text: rng.pick([
       `${nm(m)} has taken ${nm(y)} under ${his(m)} wing. The boy runs ${his(m)} errands and keeps his mouth shut, which is the whole of the first lesson.`,
@@ -352,6 +353,20 @@ export function revealSecret(c: Ctx, owner: Person, s: Secret, by: Person | unde
       if (spouse.id === w.player.charId) raise(c, 'betrayed_spouse', { lover: lover.id, spouse: owner.id });
       else if (lover.id === w.player.charId || owner.id === w.player.charId) raise(c, 'affair_found', { spouse: spouse.id });
     }
+  } else if (s.kind === 'romance') {
+    const lover = P(w, s.about);
+    if (lover && isAlive(lover)) {
+      const [her, him_] = owner.sex === 'f' ? [owner, lover] : [lover, owner];
+      const men = closeKin(w, her).filter((k) => isAlive(k) && k.sex === 'm' && k.id !== him_.id && age(w, k) >= 16);
+      for (const k of men) remember(w, k.id, him_.id, { kind: 'wound', act: 'courted_my_daughter', w: 38, victim: her.id });
+      chron(w, {
+        kind: 'romance', head: publicly ? 'A scandal on the avenue' : undefined, text: rng.pick([
+          `${nm(him_)} and ${nm(her)} were seen together where nobody was supposed to be looking. The men of ${her.last}'s house have been told. ${publicly ? 'So has everybody else.' : 'For now, only the family knows.'}`,
+          `Somebody's aunt saw ${nm(her)} on the pier with ${nm(him_)}, and a piece of news does not stay in an aunt. ${publicly ? 'By Sunday it was in the church porch.' : 'It is being kept inside the house, for the moment.'}`,
+        ]), people: [owner.id, lover.id], houses: [owner.houseId, lover.houseId], weight: publicly ? 3 : 2, public: publicly,
+      });
+      if (owner.id === w.player.charId || lover.id === w.player.charId) raise(c, 'romance_found', { lover: owner.id === w.player.charId ? lover.id : owner.id, kin: men[0]?.id ?? her.id, pub: publicly ? 1 : 0 });
+    }
   } else if (s.kind === 'skim') {
     const boss = P(w, s.about);
     if (isAlive(boss)) {
@@ -370,7 +385,7 @@ export function revealSecret(c: Ctx, owner: Person, s: Secret, by: Person | unde
     owner.rep.honour -= 8;
   }
   owner.secrets = owner.secrets.filter((x) => x.id !== s.id);
-  if (s.kind === 'affair') { const lover = P(w, s.about); if (lover) lover.secrets = lover.secrets.filter((x) => !(x.kind === 'affair' && x.about === owner.id)); }
+  if (s.kind === 'affair' || s.kind === 'romance') { const lover = P(w, s.about); if (lover) lover.secrets = lover.secrets.filter((x) => !(x.kind === s.kind && x.about === owner.id)); }
   void by;
 }
 const he2 = (p: Person) => (p.sex === 'm' ? 'he' : 'she');

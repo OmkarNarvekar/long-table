@@ -3,7 +3,7 @@
 import { die, wedding } from '../life';
 import { enlist } from '../family';
 import { addHeat } from '../law';
-import { first, He, he, him, His, his, nm } from '../text';
+import { an, first, He, he, him, His, his, nm } from '../text';
 import type { Person } from '../types';
 import { isJailed, remember } from '../world';
 import {
@@ -251,8 +251,8 @@ export const FAMILY: Story[] = stories([
       switch (String(x.kind)) {
         case 'cop': return `${intro} He has good manners and a firm handshake, and he is a ${s.role === 'detective' ? 'detective' : 'patrolman'} out of the ${w.hoods[s.hood]?.name ?? 'local'} precinct. He looked at your hands when he shook one of them.`;
         case 'rival': return `${intro} He is ${o ? `with ${o.name}` : 'in the life'}, which ${d.first} knows, because everybody knows. His people and yours have done business, and the other thing, for years.`;
-        case 'outsider': return `${intro} He is not one of us. He works ${s.role === 'clerk' ? 'in an office' : `as a ${s.role}`}, speaks well, and called ${p.sex === 'm' && spouseOf(w, p) ? spouseOf(w, p)!.first : 'the old women'} "ma'am", which nobody here has ever done.`;
-        default: return `${intro} He is from the block. He works ${s.role === 'dockworker' ? 'on the piers' : `as a ${s.role}`}, he has nothing, and he does not pretend otherwise. He brought flowers he could not afford.`;
+        case 'outsider': return `${intro} He is not one of us. He works ${s.role === 'clerk' ? 'in an office' : `as ${an(s.role)} ${s.role}`}, speaks well, and called ${p.sex === 'm' && spouseOf(w, p) ? spouseOf(w, p)!.first : 'the old women'} "ma'am", which nobody here has ever done.`;
+        default: return `${intro} He is from the block. He works ${s.role === 'dockworker' ? 'on the piers' : `as ${an(s.role)} ${s.role}`}, he has nothing, and he does not pretend otherwise. He brought flowers he could not afford.`;
       }
     },
     options: () => [
@@ -438,7 +438,7 @@ export const FAMILY: Story[] = stories([
     text: (c, x) => {
       const s = per(c, x.son)!, m = per(c, x.man);
       return vary(x, [
-        `${s.first} came home with a split lip and his shirt torn at the collar, and went straight to the bathroom, and would not say who. You got it out of his little friend on the stoop for a nickel: ${m ? `the ${m.last} boy, whose father ${m.role === 'dockworker' ? 'works the piers' : `is a ${m.role}`},` : 'a bigger boy from the next block'} said something about you. ${s.first} hit him first. The other boy hit him last.`,
+        `${s.first} came home with a split lip and his shirt torn at the collar, and went straight to the bathroom, and would not say who. You got it out of his little friend on the stoop for a nickel: ${m ? `the ${m.last} boy, whose father ${m.role === 'dockworker' ? 'works the piers' : `is ${an(m.role)} ${m.role}`},` : 'a bigger boy from the next block'} said something about you. ${s.first} hit him first. The other boy hit him last.`,
         `The school sent a note home. ${s.first} fought a boy in the yard ${m ? `(the ${m.last} boy)` : ''} and lost, and then fought him again at three o'clock and lost again, and is going to fight him tomorrow. When you asked him why, he said: because of what he said about you. When you asked what he said, he would not tell you.`,
       ]);
     },

@@ -144,6 +144,8 @@ for (let s = 0; s < seeds; s++) {
     errors++;
     console.error(`seed ${seed} year ${yearOf(w.day)}:`, e);
   }
+  // what the paper on the right says about the player's own answers: never "You answered, Continue", never "You chose to ."
+  for (const e of w.chronicle) if (e.kind === 'choice' || e.kind === 'notice') lint(slips, `clip:${e.kind}`, e.text);
   const m = w.metrics;
   console.log(`  wars ${m.wars} skirmishes ${m.skirmishes} fronts won ${m.frontsWon} hidden ${m.hidden} found ${m.found}; crackdowns ${m.crackdownsStarted} raids ${m.crackdownRaids} shootouts ${m.lawShootouts} inside ${m.insideMen} fed ${m.rivalsFed} bottlenecks ${m.bottlenecks}; war letters ${m.warLetters} war jobs ${m.warJobs}`);
   console.log(`  path ${w.player.path ?? 'soldier'}; the director held ${m.directorHeld} letters and delivered ${m.directorReleased}; ${m.quietMonths} quiet months, longest quiet ${w.director?.longestQuiet ?? 0} days (${freeQuiet} while free); playing ${w.people[w.player.charId]?.first} (${w.people[w.player.charId] ? Math.floor((w.day - w.people[w.player.charId].born) / 365.25) : '?'}${w.player.charId !== firstChar ? ', an heir' : ''}); other side: ${m.playerSponsored ?? 0} careers paid for, ${m.politicalMatches ?? 0} matches, ${m.keptOut ?? 0} kept out`);

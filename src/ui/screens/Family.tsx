@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import type { BizView, FamilyView, OutfitRow } from '../../sim/viewtypes';
 import type { Delegation } from '../../sim/types';
-import { Hover, Loading, money, PersonLink, T, useNav } from '../components';
+import { Fold, Hover, Loading, money, PersonLink, T, useNav } from '../components';
 import { sim } from '../client';
 import { useQuery } from '../hooks';
 import { Swatch } from '../citymap';
+import { Organisation } from './OrgChart';
+import { Factions } from './Factions';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const RANK: Record<string, string> = { boss: 'the boss', underboss: 'the underboss', consigliere: 'the consigliere', capo: 'a capo', soldier: 'a soldier', associate: 'an associate', none: 'not in the life' };
@@ -56,8 +58,7 @@ export function Autopilot({ rank }: { rank: string }) {
     nav.refresh();
   };
   return (
-    <div className="panel autopilot">
-      <h3>Who runs what</h3>
+    <div className="autopilot">
       <p className="small ink2">Hand parts of the business to your people. They decide as the AI would decide for a man of your temperament, and the chronicle records who answered in your name. You can take anything back at any time.</p>
       <div className="presets" style={{ marginBottom: 10 }}>
         {PRESETS.map((p) => <button key={p.label} className="btn" onClick={() => set(p.set)}>{p.label}</button>)}
@@ -80,6 +81,7 @@ export function FamilyScreen() {
   const f = useQuery<FamilyView>({ q: 'family' });
   if (!f) return <Loading what="Counting heads" />;
   const o = f.outfit;
+  const handedOff = Object.values(sim.latest?.player?.delegate ?? {}).filter(Boolean).length;
   return (
     <div>
       {o ? (
@@ -103,29 +105,32 @@ export function FamilyScreen() {
             {o.income && o.income.length > 1 && <Spark values={o.income} />}
           </div>
 
+          {o.oath && (
+            <Fold id="f.oath" title="THE OATH" aside={o.oath.ready ? 'you are ready' : `${o.oath.checks.filter((k) => !k.ok).length} still wanting`}>
+              <p className="small ink2">Nobody is made because a number got high enough. Five things have to be true on the night.{o.oath.voucher && <> {o.oath.checks.find((k) => k.key === 'sponsor')?.ok ? 'Speaking for you:' : 'The man who would have to speak for you:'} <PersonLink p={o.oath.voucher} />.</>}</p>
+              <div className="oath">
+                {o.oath.checks.map((k) => (
+                  <div key={k.key} className={`oath-row${k.ok ? ' ok' : ''}`}>
+                    <span className="tick" role="img" aria-label={k.ok ? 'done' : 'not yet'}>{k.ok ? '✓' : '·'}</span>
+                    <b>{k.label}</b>
+                    <span className="small ink2">{k.note}</span>
+                  </div>
+                ))}
+              </div>
+            </Fold>
+          )}
+
+          <Fold id="f.org" title="THE ORGANISATION" aside={`${o.members} men`}>
+            <Organisation />
+          </Fold>
+
           {f.business.length > 0 && <><div className="tab-label"><span>THE BUSINESS</span><span>evenings left this month: {sim.latest?.player?.ap ?? 0}</span></div><BizButtons list={f.business} /></>}
 
-          <Autopilot rank={o.you.rank} />
+          <Fold id="f.auto" title="WHO RUNS WHAT" shut aside={handedOff ? `${handedOff} handed off` : 'all yours'}>
+            <Autopilot rank={o.you.rank} />
+          </Fold>
 
-          <div className="tab-label"><span>THE CREWS</span></div>
-          <div className="crews">
-            {o.capos.map((k) => (
-              <div key={k.ref.id} className="crew">
-                <div className="crew-head"><PersonLink p={k.ref} /><span className="small muted">{k.crew.length} men · {k.venues} places</span></div>
-                <div className="crew-men">{k.crew.map((p, i) => <span key={p.id}>{i ? ', ' : ''}<PersonLink p={p} /></span>)}{!k.crew.length && <i className="muted">nobody yet</i>}</div>
-              </div>
-            ))}
-            {o.unassigned.length > 0 && <div className="crew"><div className="crew-head"><b>Answering to nobody in particular</b></div><div className="crew-men">{o.unassigned.map((p, i) => <span key={p.id}>{i ? ', ' : ''}<PersonLink p={p} /></span>)}</div></div>}
-          </div>
-
-          {o.factions.length > 0 && (
-            <>
-              <div className="tab-label"><span>FACTIONS</span></div>
-              {o.factions.map((x) => (
-                <div key={x.id} className="ledger-row"><span className="yr">{x.since}</span><span>{cap(x.label)}, led by <PersonLink p={x.leader} />: {x.members} men.{x.ultimatum ? ' They have given the boss an ultimatum.' : x.demand ? ' They have made their demands.' : ''}{x.yours ? ' You are one of them.' : ''}</span><span className="sz">{x.kind.replace('_', ' ')}</span></div>
-              ))}
-            </>
-          )}
+          <Factions list={o.factions} past={o.past} />
 
           {o.wars.length > 0 && (
             <>
@@ -145,6 +150,9 @@ export function FamilyScreen() {
         <>
           <h1>Outside the life</h1>
           <p className="ink2">You answer to nobody, which also means nobody answers for you.</p>
+          <Fold id="f.org" title="THE ORGANISATIONS" aside={`${f.others.length} outfits`}>
+            <Organisation />
+          </Fold>
           {f.business.length > 0 && <BizButtons list={f.business} />}
         </>
       )}

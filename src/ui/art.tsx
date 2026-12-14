@@ -315,7 +315,7 @@ export function Vignette({ k, className }: { k: ArtKey | string | undefined; cla
 
 /** Which engraving heads which letter. */
 export const LETTER_ART: Record<string, ArtKey> = {
-  kin_killed: 'church', survived_attempt: 'car', beaten: 'alley', insulted: 'table', betrayed_spouse: 'door', affair_found: 'door', skim_found: 'envelope',
+  kin_killed: 'church', survived_attempt: 'car', beaten: 'alley', insulted: 'table', betrayed_spouse: 'door', affair_found: 'door', romance_found: 'door', skim_found: 'envelope',
   plot_found: 'telephone', warned_of_plot: 'telephone', plot_betrayed: 'telephone', asked_to_join: 'alley', scheme_ready: 'car', favour_called: 'envelope',
   favour_asked: 'envelope', peace_offered: 'table', new_boss: 'table', promoted: 'table', made: 'church', passed_over: 'table', succession: 'church', came_of_age: 'church',
   house_ended: 'church', telling: 'table', upbringing: 'font', marriage_offer: 'church', notice: 'paper', petition: 'table', racket_given: 'street',
@@ -345,11 +345,18 @@ export function actionArt(verb: string, opt?: string): ArtKey {
     funeral: 'church', christening: 'font', canary: 'door', car: 'fire', men: 'street', kids: 'street', torch: 'fire', frame: 'court', smear: 'paper', secret: 'paper',
     lure: 'table', deniable: 'alley', horses: 'track', priest: 'church', tail: 'street', file: 'court', fists: 'alley', hand: 'table', mock: 'table', spouse: 'table',
     oldcountry: 'table', wait: 'table', drink: 'bar', dressdown: 'table', blood: 'envelope', apologise: 'table', pull_in: 'door', hide: 'door', introduce: 'church',
+    // at home, with the crew, between the families
+    kitchen: 'table', stories: 'table', bedtime: 'door', stayin: 'table', shore: 'piers', pictures: 'stage', feast: 'church', graves: 'church',
+    coat: 'envelope', rent: 'door', schooling: 'paper', present: 'envelope', card: 'envelope', party: 'table', sitdown: 'table',
+    afternoon: 'cards', round: 'bar', shift: 'street', alibi: 'court', carry: 'envelope', quiet: 'table', release: 'door',
+    openly: 'church', secretly: 'alley', visit: 'door', respects: 'church',
   };
   const byVerb: Record<string, ArtKey> = {
     evening: 'table', gift: 'envelope', favour: 'envelope', callin: 'envelope', askfavour: 'envelope', reconcile: 'church', insult: 'table', slap: 'table',
     threaten: 'street', squeeze: 'street', blackmail: 'envelope', standup: 'alley', dig: 'telephone', plot_beating: 'alley', plot_murder: 'car', plot_ruin: 'paper',
     plot_rig: 'cards', plot_turn: 'telephone', seduce: 'stage', mentor: 'table', propose: 'church', vendetta: 'church', job_with: 'paper', order_hit: 'car', bring_in: 'table', propose_made: 'church',
+    athome: 'table', daysout: 'piers', provide: 'envelope', birthday: 'table', lessons: 'table', knock: 'table', club: 'cards', cover: 'door', vouch: 'table',
+    runwith: 'car', ropes: 'street', elders: 'table', errand: 'envelope', court: 'stage', go_between: 'door', wake: 'church',
   };
   return (opt && byOpt[opt]) || byVerb[verb] || (verb.startsWith('match:') ? 'church' : 'paper');
 }

@@ -5,6 +5,8 @@ import type { ActionView } from './viewtypes';
 import { chron, feel, hoursFor, isAlive, noHours, P, spendHours, type Ctx } from './world';
 import { executeScheme } from './schemes';
 import { approachActions, familyActions, runApproach, runFamily } from './approaches';
+import './approaches2';   // more verbs, added to the list in approaches.ts
+import './approaches3';   // the slice of life: at home, with the crew, between the families
 import { his, he, nm } from './text';
 import { performPersonBusiness, personBusiness } from './table';
 
@@ -73,6 +75,7 @@ export function secretPhrase(w: World, owner: Person, kind: string, about?: numb
     case 'debt': return `${owner.first} owes money to ${a ? nm(a) : 'the wrong people'}`;
     case 'informant': return `${owner.first} has been talking to the police`;
     case 'second_family': return `${owner.first} keeps a second family across the river`;
+    case 'romance': return `${owner.first} has been meeting ${a ? nm(a) : 'someone'} in secret`;
     case 'vice': return `${owner.first} has a habit ${he(owner)} cannot afford`;
     default: return `${owner.first} has a sealed record`;
   }

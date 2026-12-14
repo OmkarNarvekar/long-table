@@ -64,7 +64,7 @@ export interface Rel {
 
 export interface Secret {
   id: number;
-  kind: 'skim' | 'affair' | 'body' | 'debt' | 'second_family' | 'informant' | 'record' | 'vice';
+  kind: 'skim' | 'affair' | 'body' | 'debt' | 'second_family' | 'informant' | 'record' | 'vice' | 'romance';
   about?: number;           // the other party (lover, victim, creditor)
   day: number;
   severity: number;         // 1-3
@@ -106,9 +106,11 @@ export interface Person {
   cheat?: { immortal?: boolean; unflippable?: boolean; healthy?: boolean };
   prisonUntil?: number;     // (layer 3 fills this in; layer 1 uses it for short stretches)
   capo?: number;            // whose crew they work in (layer 2)
+  sponsor?: number;         // an associate's made man: the soldier who vouched for him and takes his cut
   faction?: number;         // the faction inside their outfit they have joined (layer 2)
   // layer 3
   heat?: number;            // how much attention they draw, 0 to 100
+  heatGain?: number;        // share of new heat that sticks to this man; below 1 while precautions are paid for (kept up by precautions.ts)
   inside?: Inmate;          // serving time, or held for trial
   career?: Career;          // a sponsored path into a seat of power
   legit?: boolean;          // kept out of the life: never asked in, never handed a crime role
@@ -122,6 +124,7 @@ export interface Person {
   // the century
   away?: Away;              // in uniform, overseas: out of reach until he comes home (or does not)
   noMakeUntil?: number;     // an outsider who cannot be made before this day
+  joined?: number;           // the day he came into the outfit as an associate (the years he has served are counted from it)
   island?: number;          // a personal piece of a casino on the island
 }
 
@@ -173,6 +176,7 @@ export interface Job {
   mod?: number;             // success, adjusted by how the complication went
   payMod?: number;
   heatMod?: number;
+  cautions?: string[];      // what was done at the planning table to keep it quiet
   done?: boolean;
   result?: 'clean' | 'messy' | 'failed' | 'busted' | 'called_off' | 'lapsed';
   take?: number;
@@ -216,6 +220,8 @@ export type StandingOrder = 'expand' | 'quiet' | 'no_narcotics' | 'hunt' | 'earn
 
 export interface Outfit {
   id: number;
+  booksShut?: number;       // the books are closed to new men until this day (after an oath, unless the outfit is short of made men)
+  hue?: number;             // the colour it is drawn in on the map, 1 to 11, kept for good once chosen (the player's own outfit is always drawn in 0)
   name: string;
   heritage: Heritage;
   boss?: number;
@@ -252,6 +258,8 @@ export interface Venue {
   street: string;
   owner?: number;           // the outfit that holds it
   manager?: number;         // the person who runs it
+  partner?: number;         // a man the manager went partners with: he minds the place too, and takes part of the manager's end
+  proprietor?: number;      // the civilian who keeps the shop, if it is a shop: a bakery, a candy store, a bar (see proprietors.ts)
   racket?: RacketKind;
   tier: number;             // 1 to 3
   front: boolean;           // a working business that can wash money
@@ -350,6 +358,12 @@ export interface Faction {
   ultimatum?: number;       // day the ultimatum was given
   ended?: number;
   outcome?: string;
+  /** What they say they are about: the grievance the whole outfit has heard, set when the faction formed. */
+  why?: string;
+  /** What the leader wants for himself: only the people at the top are told. */
+  behind?: string;
+  /** What has been said about them in the outfit, oldest first: the talk that reaches the bottom. */
+  talk?: { day: number; text: string }[];
 }
 
 export type OpKind = 'takeover' | 'shakedown' | 'hit' | 'hijack' | 'bombing' | 'recruit' | 'absorb' | 'generosity' | 'front';
@@ -449,10 +463,13 @@ export interface ChronicleEntry {
   houses: number[];
   weight: number;           // 1 (small) to 5 (front page)
   public: boolean;          // would the street know
+  outfit?: number;          // talk that goes round one outfit: every man in it hears it, whoever it is about
   cheat?: boolean;
 }
 
-export interface DecisionOption { key: string; label: string; hint?: string; req?: string; off?: boolean }
+/** What the player may know before choosing: how likely it is, what it leans on, and what comes of it either way. */
+export interface DecisionFacts { odds?: number; basis?: string; good?: string; bad?: string; because?: string }
+export interface DecisionOption { key: string; label: string; hint?: string; req?: string; off?: boolean; facts?: DecisionFacts }
 export interface Decision {
   id: number;
   day: number;
@@ -536,7 +553,11 @@ export interface World {
   deeds: Deed[];
   schemes: Scheme[];
   chronicle: ChronicleEntry[];
-  player: { houseId: number; charId: number; fog: boolean; started: number; tellingKept: boolean; cheatsUsed: boolean; hideCheats: boolean; auto?: boolean; regencyUntil?: number; path?: string; bookmark?: number; fromOutfit?: number; ironman?: boolean; ap?: number; freeUsed?: Record<number, 1>; delegate?: Delegation; insideSaved?: Delegation; set?: Record<number, number>; cool?: Record<string, number>; marks?: Record<string, number>; line?: { id: number; from: number; to?: number }[] };
+  player: { precautions?: string[]; houseId: number; charId: number; fog: boolean; started: number; tellingKept: boolean; cheatsUsed: boolean; hideCheats: boolean; auto?: boolean; regencyUntil?: number; path?: string; bookmark?: number; fromOutfit?: number; ironman?: boolean; ap?: number; freeUsed?: Record<number, 1>; delegate?: Delegation; insideSaved?: Delegation; set?: Record<number, number>; cool?: Record<string, number>; marks?: Record<string, number>; line?: { id: number; from: number; to?: number }[]; stand?: { id: number; last: number; from: number; got: number; carry: number };
+    /** The men who run with the player: peers who agreed to, besides the associates he sponsors. */
+    guys?: number[];
+    /** The last day a skill was taught to someone, by `person:skill`, so a lesson takes time to sink in. */
+    taught?: Record<string, number> };
   pending: Decision[];
   metrics: Metrics;
   // layer 2

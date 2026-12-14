@@ -259,8 +259,10 @@ export function runCheat(c: Ctx, cmd: CheatCmd): CheatResult {
       const pl = w.people[w.player.charId];
       const o = pl && pl.outfitId !== null ? w.outfits[pl.outfitId] : undefined;
       if (!o) return { ok: false, msg: 'You have no outfit, so no outfit money.' };
-      if (cmd.dirty !== undefined) o.cash = Math.max(0, o.cash + cmd.dirty);
-      if (cmd.clean !== undefined) o.clean = Math.max(0, o.clean + cmd.clean);
+      // adding money adds exactly that much, even to a stash that is in the red; taking it away stops at nothing
+      const stash = (have: number, by: number) => (by >= 0 ? have + by : Math.max(Math.min(have, 0), have + by));
+      if (cmd.dirty !== undefined) o.cash = stash(o.cash, cmd.dirty);
+      if (cmd.clean !== undefined) o.clean = stash(o.clean, cmd.clean);
       mark(c, cap(`${o.name} came into money nobody can explain.`), []);
       return ok(`${o.name}: $${Math.round(o.cash).toLocaleString()} dirty, $${Math.round(o.clean).toLocaleString()} clean.`);
     }

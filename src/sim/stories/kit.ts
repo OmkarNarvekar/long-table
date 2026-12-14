@@ -30,6 +30,8 @@ export interface Story {
   /** The letter, without the date; the kit puts the month in front. */
   text: (c: Ctx, x: X) => string;
   options: (c: Ctx, x: X) => DecisionOption[];
+  /** Scenes with a lane of their own (see orders.ts): picked on their own roll each month, not against the rest. */
+  lane?: 'orders';
   /** What the autopilot answers (default: the last option that can be chosen, which is the careful one). */
   auto?: (c: Ctx, x: X) => string;
   resolve: (c: Ctx, x: X, key: string) => string | void;

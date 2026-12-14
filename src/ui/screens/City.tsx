@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import type { CityView, MapHood, MapView, OutfitRow, TimesView, VenueView } from '../../sim/viewtypes';
-import { Hover, Loading, PersonLink, T, useNav } from '../components';
+import type { CityHouse, CityView, HoodHub, HubOutfit, HubShop, MapHood, MapView, OutfitRow, PersonRef, TimesView, VenueView } from '../../sim/viewtypes';
+import { Fold, Hover, Loading, PersonLink, T, useNav } from '../components';
 import { useQuery } from '../hooks';
 import { CityMap, LEVEL_WORD, Swatch, WEALTH } from '../citymap';
 import { BizButtons } from './Family';
@@ -10,17 +10,17 @@ import type { Heritage } from '../../sim/types';
 const TIER = ['', 'I', 'II', 'III'];
 
 export function CityScreen() {
-  const nav = useNav();
   const m = useQuery<MapView>({ q: 'map' });
   const c = useQuery<CityView>({ q: 'city' });
   const [sel, setSel] = useState<number>();
+  const hub = useQuery<HoodHub>(sel !== undefined ? { q: 'hood', id: sel } : null);
   if (!m) return <Loading what="Unfolding the map" />;
   const byId = new Map(m.outfits.map((o) => [o.id, o]));
   const hood = sel !== undefined ? m.hoods[sel] : undefined;
   return (
     <div>
       <h1>New Harrow</h1>
-      <p className="ink2">Five boroughs, {m.hoods.length} neighbourhoods, and who holds them in {m.year}. Hatching shows the strongest outfit in each; the darker it is, the tighter their grip. Click a neighbourhood for its rackets.</p>
+      <p className="ink2">Five boroughs, {m.hoods.length} neighbourhoods, and who holds them in {m.year}. Each outfit has its own colour, and the darker the hatching, the tighter its grip. Click a neighbourhood to see who matters there: the law, the outfits and their men, the people who mean you harm, and the shops and the families behind them.</p>
       <div className="map-layout">
         <div className="map-wrap">
           <CityMap m={m} byId={byId} sel={sel} onSel={setSel} />
@@ -29,6 +29,9 @@ export function CityScreen() {
           {hood ? <HoodPanel h={hood} venues={m.venuesByHood[hood.id] ?? []} byId={byId} onClose={() => setSel(undefined)} /> : <Legend m={m} />}
         </div>
       </div>
+
+      {hood && hub && hub.id === hood.id && <HoodHubView hub={hub} />}
+      {hood && (!hub || hub.id !== hood.id) && <p className="muted small" style={{ marginTop: 18 }}>Asking around {hood.name}…</p>}
 
       {m.times && <Times t={m.times} />}
 
@@ -44,15 +47,7 @@ export function CityScreen() {
           <div className="tab-label"><span><T k="feud">OPEN BLOOD FEUDS</T></span></div>
           {c.feuds.length === 0 && <p className="muted">The city is, for the moment, at peace with itself.</p>}
           {c.feuds.map((f, i) => <div key={i} className="ledger-row"><span className="yr">{f.started}</span><span>The {f.a}s and the {f.b}s{f.deaths ? `, ${f.deaths} dead` : ''}</span><span className="sz large">heat {f.heat}</span></div>)}
-          <div className="tab-label"><span>THE FAMILIES OF NOTE</span></div>
-          <div className="grid2">
-            {c.houses.slice(0, 30).map((h) => (
-              <button key={h.id} className="outfit-card" style={{ textAlign: 'left' }} onClick={() => nav.go('house', h.id)}>
-                <b className="cond" style={{ fontSize: 18 }}>The {h.name}s</b>
-                <span className="small muted">{h.members} living{h.civilian ? ' · outside the life' : ''}{h.head ? ` · head: ${h.head.first} ${h.head.last}` : ''}</span>
-              </button>
-            ))}
-          </div>
+          <Families houses={c.houses} sel={sel} hoodName={hood?.name} hoodNames={m.hoods.map((x) => x.name)} onAll={() => setSel(undefined)} />
         </>
       )}
     </div>
@@ -63,24 +58,47 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** The era, what it changed, and how every outfit in the city has chosen to meet it. */
 function Times({ t }: { t: TimesView }) {
+  const seen = new Set<string>();
+  const glossed = new Set<string>();
+  const words = t.stances.filter((x) => { if (seen.has(x.key) || !x.gloss) return false; seen.add(x.key); return true; });
   return (
     <section className="times" aria-label="The times">
-      <div className="tab-label"><span>THE TIMES</span><span>{t.name}, {t.from} to {t.to}</span></div>
-      <p className="times-line">{t.line}</p>
-      <ul className="times-changes">{t.changes.map((c, i) => <li key={i}>{c}</li>)}</ul>
-      <div className="small muted" style={{ margin: '12px 0 2px' }}>How each outfit means to meet them</div>
-      {t.stances.map((x) => (
-        <div key={x.outfit} className={`ledger-row${x.mine ? ' mine' : ''}`}>
-          <span className="yr">{x.since}</span>
-          <span>{x.mine ? <b>{cap(x.name)}</b> : cap(x.name)}</span>
-          <span className="ink2 times-stance">{x.short}</span>
-        </div>
-      ))}
-      {t.past.length > 1 && (
-        <p className="small ink2" style={{ marginTop: 10 }}>
-          Your family, era by era: {t.past.map((p, i) => <span key={p.era}>{i ? '; ' : ''}{p.name}, <i>{p.label}</i>{p.misread ? <span className="blood"> (misread)</span> : ''}</span>)}.
-        </p>
-      )}
+      <Fold id="c.times" title="THE TIMES" aside={`${t.name}, ${t.from} to ${t.to}`}>
+        <p className="times-line">{t.line}</p>
+        <ul className="times-changes">{t.changes.map((c, i) => <li key={i}>{c}</li>)}</ul>
+        <div className="small muted" style={{ margin: '12px 0 2px' }}>How each outfit means to meet them</div>
+        {t.stances.map((x) => {
+          // the plain-English line is said once, under the first outfit that holds the stance; the fold below says it all
+          const first = !glossed.has(x.key);
+          glossed.add(x.key);
+          return (
+          <div key={x.outfit} className="stance">
+          <div className={`ledger-row${x.mine ? ' mine' : ''}`}>
+            <span className="yr">{x.since}</span>
+            <span>{x.mine ? <b>{cap(x.name)}</b> : cap(x.name)}</span>
+            <Hover className="ink2 times-stance term" tip={<><h5>{cap(x.short)}</h5><div className="small"><i>{x.label}</i></div><div style={{ marginTop: 6 }}>{x.gloss}</div><div className="small muted" style={{ marginTop: 6 }}>In the game: {x.hint}</div></>}>{x.short}</Hover>
+          </div>
+          {x.gloss && first && <p className="small muted stance-gloss">{firstSentence(x.gloss)}</p>}
+          </div>
+          );
+        })}
+        {words.length > 0 && (
+          <Fold id="c.words" title="WHAT THE WORDS MEAN" aside="in plain English">
+            {words.map((x) => (
+              <div key={x.key} className="gloss-row">
+                <b className="cond">{cap(x.short)}</b>
+                <p>{x.gloss}</p>
+                <p className="small muted">In the game: {x.hint}</p>
+              </div>
+            ))}
+          </Fold>
+        )}
+        {t.past.length > 1 && (
+          <p className="small ink2" style={{ marginTop: 10 }}>
+            Your family, era by era: {t.past.map((p, i) => <span key={p.era}>{i ? '; ' : ''}{p.name}, <i>{p.label}</i>{p.misread ? <span className="blood"> (misread)</span> : ''}</span>)}.
+          </p>
+        )}
+      </Fold>
     </section>
   );
 }
@@ -112,10 +130,149 @@ function HoodPanel({ h, venues, byId, onClose }: { h: MapHood; venues: VenueView
       <div className="facts" style={{ marginTop: 10 }}>
         <dt>Heat</dt><dd><span className={h.heat > 55 ? 'blood' : ''}>{h.heat > 55 ? 'raids coming' : h.heat > 30 ? 'watched' : h.heat > 10 ? 'noticed' : 'quiet'}</span></dd>
         {h.sentiment && <><dt>The street</dt><dd>{h.sentiment.respect > 15 ? 'respects you' : h.sentiment.respect < -15 ? 'resents you' : 'neither loves nor hates you'}{h.sentiment.fear > 25 ? ', and fears you' : ''}</dd></>}
-        <dt>Held by</dt><dd>{h.control.length ? h.control.map((x) => `${byId.get(x.outfit)?.name ?? 'an outfit'} (${LEVEL_WORD[x.level]})`).join('; ') : 'nobody'}</dd>
+        <dt>Held by</dt><dd>{h.control.length ? h.control.map((x, i) => { const o = byId.get(x.outfit); return <span key={x.outfit} className="held">{i > 0 && ' '}{o && <Swatch pattern={o.pattern} />} {o?.name ?? 'an outfit'} ({LEVEL_WORD[x.level]})</span>; }) : 'nobody'}</dd>
       </div>
       <div className="tab-label"><span>PLACES OF BUSINESS</span><span>{venues.length}</span></div>
       {venues.map((v) => <VenueRow key={v.id} v={v} />)}
+    </div>
+  );
+}
+
+/** The first sentence of a longer explanation: enough to tell a player what a period word means without opening anything. */
+const firstSentence = (t: string) => { const m = /^(.+?[.!?])(\s|$)/.exec(t); return m ? m[1] : t; };
+
+/** A run of names, the first few shown and the rest a click away. */
+function Names({ list, limit = 6 }: { list: PersonRef[]; limit?: number }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? list : list.slice(0, limit);
+  return (
+    <>
+      {shown.map((p, i) => <span key={p.id}>{i > 0 && ', '}<PersonLink p={p} /></span>)}
+      {list.length > limit && <> <button type="button" className="plink" onClick={() => setAll(!all)}>{all ? 'fewer' : `and ${list.length - limit} more`}</button></>}
+    </>
+  );
+}
+
+const TAKE_WORD = { yours: 'in your pocket', theirs: 'on another\'s payroll', nobody: 'nobody\'s' } as const;
+
+function Stake({ o }: { o: HubOutfit }) {
+  return (
+    <div className={`stake${o.mine ? ' mine' : ''}`}>
+      <div className="stake-head">
+        <Swatch pattern={o.pattern} />
+        <span><b>{cap(o.name)}</b>{o.mine && <span className="small muted"> (yours)</span>}<br />
+          <span className="small muted">{o.venues > 0 ? `${o.venues} ${o.venues === 1 ? 'place' : 'places'} held here` : 'holds nothing here'} · {o.based > 0 ? `${o.based} ${o.based === 1 ? 'man lives' : 'men live'} here` : 'nobody lives here'}</span></span>
+      </div>
+      {o.leaders.length > 0 && <p className="small stake-line"><b className="cond">The big men.</b> <Names list={o.leaders} /></p>}
+      {o.men.length > 0 && <p className="small stake-line"><b className="cond">{o.mine ? 'Your men.' : 'Men you know of.'}</b> <Names list={o.men} /></p>}
+      {o.hidden > 0 && <p className="small muted stake-line">{o.men.length + o.leaders.length > 0 ? `And ${o.hidden} more` : `${o.hidden} ${o.hidden === 1 ? 'man' : 'men'}`}, nobody you could put a name to.</p>}
+    </div>
+  );
+}
+
+function ShopRow({ s }: { s: HubShop }) {
+  const nav = useNav();
+  return (
+    <div className={`shop${s.closed ? ' closed' : ''}`}>
+      <div className="venue-top"><span className="vname">{cap(s.name)}</span></div>
+      <div className="small ink2">{cap(s.kindLabel)} on {s.street}{s.closed ? ' · padlocked' : ''}</div>
+      <div className="small muted">
+        {s.proprietor ? <>Kept by <PersonLink p={s.proprietor} />{s.family && <>, of <button type="button" className="plink" onClick={() => nav.go('house', s.family!.id)}>the {s.family.name}s</button></>}</> : 'Nobody keeps it just now'}
+        {' · '}{s.pays ? <>{s.ours ? <b className="blood">pays you</b> : <>pays {s.pays}</>}</> : 'pays nobody'}
+      </div>
+    </div>
+  );
+}
+
+/** Click a neighbourhood and see who matters in it: the law, the outfits and their men, the people who mean you harm, the shops and the families behind them. */
+function HoodHubView({ hub }: { hub: HoodHub }) {
+  const here = hub.outfits.length;
+  return (
+    <section className="hub" aria-label={`Who matters in ${hub.name}`}>
+      <div className="hub-head"><h2>Who matters in {hub.name}</h2><span className="small muted">{hub.borough}</span></div>
+      <div className="hub-grid">
+        <div className="hub-col">
+          <div className="tab-label"><span>THE LAW HERE</span><span>the precinct is {hub.law.cover.word}</span></div>
+          {hub.law.seats.length === 0 && <p className="muted small">No official sits for these streets alone. The city\'s big seats cover them all the same.</p>}
+          {hub.law.seats.map((x) => (
+            <div key={x.id} className="law-row">
+              <div><span className="small muted">{x.title}</span><br /><PersonLink p={x.holder} /></div>
+              <span className={`take ${x.take}`}>{x.take === 'yours' ? `yours${x.pay ? `, $${x.pay.toLocaleString()} a month` : ''}` : x.take === 'theirs' ? `${x.by ?? 'another outfit'}\'s` : TAKE_WORD.nobody}</span>
+            </div>
+          ))}
+          <p className="small" style={{ marginTop: 8 }}>
+            <b className="cond">The beat.</b>{' '}
+            {hub.law.beat.count === 0 ? 'No patrolman lives on these streets.' : <>{hub.law.beat.count} {hub.law.beat.count === 1 ? 'patrolman walks' : 'patrolmen walk'} it{hub.law.beat.named.length > 0 && <>: <Names list={hub.law.beat.named} limit={4} />{hub.law.beat.count > hub.law.beat.named.length ? ' and others' : ''}</>}.</>}
+          </p>
+        </div>
+        <div className="hub-col">
+          <div className="tab-label"><span>WHO HAS A STAKE</span><span>{here} {here === 1 ? 'outfit' : 'outfits'}</span></div>
+          {here === 0 && <p className="muted small">Nobody has a stake here yet. It is up for anyone with the nerve.</p>}
+          {hub.outfits.map((o) => <Stake key={o.id} o={o} />)}
+        </div>
+        <div className="hub-col">
+          <div className="tab-label"><span>WHO MEANS YOU HARM HERE</span><span>{hub.opps.length}</span></div>
+          {hub.opps.length === 0 && <p className="muted small">Nobody who lives here has anything against you that you know of.</p>}
+          {hub.opps.map((x) => (
+            <div key={x.ref.id} className="opp">
+              <div><PersonLink p={x.ref} /> <span className={`take ${x.level === 'grudge' ? 'nobody' : 'theirs'}`}>{x.level === 'nemesis' ? 'sworn against you' : x.level === 'rival' ? 'a rival' : 'a grudge'}</span></div>
+              {x.line && <div className="small ink2">{x.line}</div>}
+              <div className="small muted">{x.ref.role}, {x.ref.house} house</div>
+            </div>
+          ))}
+        </div>
+      </div>
+      <Fold id="c.shops" title={`SHOPS AND THE FAMILIES BEHIND THEM`} aside={`${hub.shops.length} in ${hub.name}`}>
+        {hub.shops.length === 0 && <p className="muted small">No shops to speak of.</p>}
+        <div className="grid2">{hub.shops.map((x) => <ShopRow key={x.id} s={x} />)}</div>
+      </Fold>
+    </section>
+  );
+}
+
+const GROUPS = [
+  { key: 'heads', title: 'HEADS OF OUTFITS', blurb: 'The house of the man who runs each outfit.' },
+  { key: 'tied', title: 'FAMILIES WITH MEN IN AN OUTFIT', blurb: 'Brothers, sons and cousins in somebody\'s outfit, whoever heads it.' },
+  { key: 'civilian', title: 'CIVILIAN FAMILIES', blurb: 'Outside the life: the shopkeepers, the parish, the precinct. They keep the places that pay the envelopes.' },
+] as const;
+
+/** The families of note, in three groups, narrowed to the neighbourhood that is open on the map. */
+function Families({ houses, sel, hoodName, hoodNames, onAll }: { houses: CityHouse[]; sel?: number; hoodName?: string; hoodNames: string[]; onAll: () => void }) {
+  const [more, setMore] = useState<Record<string, number>>({});
+  const here = sel === undefined ? houses : houses.filter((h) => h.hoods.includes(sel));
+  return (
+    <>
+      <div className="tab-label"><span>THE FAMILIES OF NOTE</span><span>{sel === undefined ? `${houses.length} in the city` : `${here.length} living in ${hoodName}`}</span></div>
+      {sel !== undefined && <p className="small muted" style={{ marginTop: 0 }}>Only the families with people living in {hoodName}. <button type="button" className="plink" onClick={onAll}>Show the whole city</button></p>}
+      {GROUPS.map((g) => {
+        const list = here.filter((h) => h.group === g.key);
+        const limit = more[g.key] ?? 24;
+        return (
+          <Fold key={g.key} id={`c.fam.${g.key}`} title={g.title} aside={list.length}>
+            <p className="small muted" style={{ marginTop: 0 }}>{g.blurb}</p>
+            {list.length === 0 && <p className="muted small">{sel === undefined ? 'None.' : `None live in ${hoodName}.`}</p>}
+            <FamilyCards list={list.slice(0, limit)} hoodNames={hoodNames} showHoods={sel === undefined} />
+            {list.length > limit && <button type="button" className="btn" style={{ marginTop: 10 }} onClick={() => setMore({ ...more, [g.key]: limit + 24 })}>Show {Math.min(24, list.length - limit)} more of {list.length - limit}</button>}
+          </Fold>
+        );
+      })}
+    </>
+  );
+}
+
+function FamilyCards({ list, hoodNames, showHoods }: { list: CityHouse[]; hoodNames: string[]; showHoods: boolean }) {
+  const nav = useNav();
+  return (
+    <div className="grid2">
+      {list.map((h) => (
+        <button key={h.id} className="outfit-card" style={{ textAlign: 'left' }} onClick={() => nav.go('house', h.id)}>
+          <b className="cond" style={{ fontSize: 18 }}>The {h.name}s</b>
+          <span className="small muted">{h.members} living{h.head ? ` · head: ${h.head.first} ${h.head.last}` : ''}</span>
+          {h.outfits.length > 0 && <span className="small ink2">{h.group === 'heads' ? `Runs ${h.outfits[0]}` : `With ${h.outfits.join(', ')}`}{h.group === 'heads' && h.outfits.length > 1 ? `; also with ${h.outfits.slice(1).join(', ')}` : ''}</span>}
+          {h.shops.length > 0 && <span className="small ink2">Keeps {h.shops.slice(0, 2).join(' and ')}{h.shops.length > 2 ? ` and ${h.shops.length - 2} more` : ''}</span>}
+          {showHoods && h.hoods.length > 0 && <span className="small muted">Lives in {h.hoods.slice(0, 2).map((x) => hoodNames[x]).filter(Boolean).join(' and ')}{h.hoods.length > 2 ? ' and elsewhere' : ''}</span>}
+        </button>
+      ))}
     </div>
   );
 }

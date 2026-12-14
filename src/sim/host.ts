@@ -1,14 +1,17 @@
 // The host owns the world and its clock. It runs inside a Web Worker, or on the main thread as a fallback.
 import type { Delegation, World } from './types';
+import { setPrecaution } from './precautions';
 import { ctxOf, type Ctx } from './world';
 import { newWorld, type NewGameOpts } from './gen';
 import { advanceDay } from './tick';
 import { boardView, cityView, dossier, houseView, search, summary, visibleChronicle } from './view';
 import { performAction } from './player';
 import { resolveDecision, sweepDelegated } from './events';
+import { forgetStanding, governStanding } from './standing';
 import { CONSOLE_HELP, parseConsole, runCheat, type CheatCmd, type CheatResult } from './cheats';
 import type { Summary } from './viewtypes';
 import { familyView, ledgerView, mapView, venueDetail } from './view2';
+import { orgView } from './orgview';
 import { performBusiness } from './table';
 import { migrate } from './migrate';
 import { wire } from './wire';
@@ -21,6 +24,7 @@ import { beginLife } from './paths';
 import { otherSideView } from './legit';
 import { dayOf, fmtDate, yearOf } from './calendar';
 import { bookView, epilogueView } from './epilogue';
+import { hoodView } from './hoodview';
 
 export const SPEEDS = [0, 1, 3, 8, 20, 60]; // days per second
 
@@ -30,6 +34,7 @@ export type Query =
   | { q: 'dossier'; id: number }
   | { q: 'house'; id?: number }
   | { q: 'board'; id?: number }
+  | { q: 'org'; id?: number }
   | { q: 'chronicle'; person?: number; house?: number; limit?: number; minWeight?: number; mineOnly?: boolean; before?: number }
   | { q: 'city' }
   | { q: 'search'; text: string }
@@ -37,10 +42,11 @@ export type Query =
   | { q: 'family' }
   | { q: 'ledger' }
   | { q: 'venue'; id: number }
+  | { q: 'hood'; id: number }
   | { q: 'save' }
   | { q: 'help' }
   | { q: 'work' }
-  | { q: 'job'; id: number; approach?: string; crew?: number[]; cut?: Job['cut'] }
+  | { q: 'job'; id: number; approach?: string; crew?: number[]; cut?: Job['cut']; cautions?: string[] }
   | { q: 'seats' }
   | { q: 'law' }
   | { q: 'yard' }
@@ -60,7 +66,8 @@ export type Command =
   | { c: 'epilogue_seen' }
   | { c: 'decide'; id: number; key: string }
   | { c: 'act'; key: string; target: number; opt?: string }
-  | { c: 'job_plan'; job: number; approach: string; crew: number[]; cut: Job['cut'] }
+  | { c: 'precaution'; key: string; on: boolean }
+  | { c: 'job_plan'; job: number; approach: string; crew: number[]; cut: Job['cut']; cautions?: string[] }
   | { c: 'job_own'; key: string; hood: number }
   | { c: 'job_drop'; job: number }
   | { c: 'cutout'; key: string; target: number }
@@ -156,12 +163,14 @@ export class SimHost {
       case 'search': return search(w, q.text);
       case 'map': return mapView(w);
       case 'family': return familyView(w);
+      case 'org': return orgView(w, q.id);
       case 'ledger': return ledgerView(w);
       case 'venue': return venueDetail(w, q.id);
+      case 'hood': return hoodView(w, q.id);
       case 'save': return JSON.parse(JSON.stringify(w));
       case 'help': return CONSOLE_HELP;
       case 'work': return workView(w);
-      case 'job': return jobPlanView(w, q.id, q.approach, q.crew, q.cut);
+      case 'job': return jobPlanView(w, q.id, q.approach, q.crew, q.cut, q.cautions);
       case 'seats': return seatsView(w);
       case 'law': return lawView(w);
       case 'yard': return yardView(w);
@@ -174,6 +183,12 @@ export class SimHost {
   }
 
   command(cmd: Command): unknown {
+    const r = this.dispatch(cmd);
+    if (this.w) governStanding(this.w);
+    return r;
+  }
+
+  private dispatch(cmd: Command): unknown {
     switch (cmd.c) {
       case 'new': this.newGame(cmd.opts); this.kept = undefined; return true;
       case 'history': return this.history();
@@ -185,9 +200,11 @@ export class SimHost {
     }
     if (!this.w || !this.c) return undefined;
     switch (cmd.c) {
-      case 'decide': return resolveDecision(this.c, cmd.id, cmd.key) ?? '';
+      // a letter answered: the clock goes back to the slowest speed, so the next month does not arrive before it is read
+      case 'decide': { const open = this.w.pending.some((d) => d.id === cmd.id); const r = resolveDecision(this.c, cmd.id, cmd.key) ?? ''; if (open) this.speed = 1; return r; }
       case 'act': return performAction(this.c, cmd.key, cmd.target, cmd.opt);
-      case 'job_plan': return cmdPlanJob(this.c, cmd.job, cmd.approach, cmd.crew, cmd.cut);
+      case 'precaution': return setPrecaution(this.c, cmd.key, cmd.on);
+      case 'job_plan': return cmdPlanJob(this.c, cmd.job, cmd.approach, cmd.crew, cmd.cut, cmd.cautions);
       case 'job_own': return cmdOwnJob(this.c, cmd.key, cmd.hood);
       case 'job_drop': return cmdDropJob(this.c, cmd.job);
       case 'cutout': return cmdCutout(this.c, cmd.key, cmd.target);
@@ -195,7 +212,7 @@ export class SimHost {
       case 'inside': return performPrisonAction(this.c, cmd.key, cmd.target);
       case 'biz': return performBusiness(this.c, cmd.key, cmd.target);
       case 'war': return cmdWar(this.c, cmd.key, cmd.target, cmd.arg);
-      case 'cheat': this.snapshot(); return runCheat(this.c, cmd.cmd);
+      case 'cheat': { this.snapshot(); const r = runCheat(this.c, cmd.cmd); forgetStanding(this.w); return r; }
       case 'keep': return this.keep();
       case 'rollback': return this.rollback();
       case 'console': {
@@ -205,7 +222,9 @@ export class SimHost {
         const parsed = parseConsole(this.w, cmd.line);
         if ('error' in parsed) return { ok: false, msg: cmd.line.trim() === 'help' ? CONSOLE_HELP.join('\n') : parsed.error };
         this.snapshot();
-        return runCheat(this.c, parsed);
+        const r = runCheat(this.c, parsed);
+        forgetStanding(this.w);
+        return r;
       }
       case 'snapshot': this.snapshot(); return true;
       case 'delegate': {

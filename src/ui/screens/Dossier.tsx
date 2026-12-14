@@ -3,12 +3,13 @@ import { HERITAGE_LABEL } from '../../sim/data/names';
 import type { Heritage } from '../../sim/types';
 import type { ActionView, Dossier, FeelingView, MemoryView } from '../../sim/viewtypes';
 import type { FeelingKey } from '../../sim/types';
-import { Hover, Loading, Meter, money, PersonLink, Portrait, T, TraitChip, useNav } from '../components';
+import { Fold, FoldAll, Hover, Loading, Meter, money, PersonLink, Portrait, T, TraitChip, useNav } from '../components';
 import { useQuery } from '../hooks';
 import { sim } from '../client';
 import { Clip } from './Chronicle';
 import { actionArt } from '../art';
 
+const DOSSIER_FOLDS = ['d.rep', 'd.character', 'd.feel.them', 'd.feel.you', 'd.grudges', 'd.bonds', 'd.secrets', 'd.book', 'd.act.kind', 'd.act.hard', 'd.act.scheme', 'd.act.home', 'd.act.crew', 'd.act.family', 'd.why', 'd.family', 'd.record'];
 const FEEL_LABEL: Record<FeelingKey, string> = { affection: 'Affection', respect: 'Respect', fear: 'Fear', trust: 'Trust' };
 const SKILL_LABEL: Record<string, string> = { nerve: 'Nerve', cunning: 'Cunning', acumen: 'Acumen', presence: 'Presence', discretion: 'Discretion' };
 const SKILL_DESC: Record<string, string> = {
@@ -47,11 +48,12 @@ export function DossierScreen({ id }: { id?: number }) {
           {d.health !== undefined && <><dt>Health</dt><dd>{d.health}</dd></>}
         </dl>
         <div>
-          <div className="tab-label"><span>REPUTATION</span></div>
+          <Fold id="d.rep" title="REPUTATION">
           <Meter label="Honour" value={d.rep.honour} tip="Keeps their word. Built from what people saw and heard." />
           <Meter label="Menace" value={d.rep.menace} tip="How frightening the street finds them." />
           <Meter label="Generosity" value={d.rep.generosity} tip="Paid funerals, Christmas turkeys, envelopes." />
           <Meter label="Cunning" value={d.rep.cunning} tip="A reputation for schemes that worked." />
+          </Fold>
         </div>
         <IntelNote d={d} />
       </div>
@@ -63,7 +65,8 @@ export function DossierScreen({ id }: { id?: number }) {
           <p className="ink2" style={{ marginTop: 8 }}>{d.bio}</p>
         </div>
 
-        <div className="tab-label"><span>CHARACTER</span>{d.hiddenTraits > 0 && <span>{d.hiddenTraits} trait{d.hiddenTraits > 1 ? 's' : ''} unknown</span>}</div>
+        <FoldAll ids={DOSSIER_FOLDS} />
+        <Fold id="d.character" title="CHARACTER" aside={d.hiddenTraits > 0 ? `${d.hiddenTraits} trait${d.hiddenTraits > 1 ? 's' : ''} unknown` : undefined}>
         <div>{d.traits.map((t) => <TraitChip key={t.key} k={t.key} />)}{d.hiddenTraits > 0 && Array.from({ length: d.hiddenTraits }, (_, i) => <span key={i} className="chip hidden">unknown</span>)}</div>
         {(d.skills || d.skillWords) && (
           <div style={{ marginTop: 10 }}>
@@ -72,7 +75,9 @@ export function DossierScreen({ id }: { id?: number }) {
               : <div key={k} className="meter"><span className="lab">{SKILL_LABEL[k]}</span><span className="small ink2"><i>{d.skillWords![k as keyof typeof d.skillWords]}</i></span><span /></div>)}
           </div>
         )}
+        {d.knownFor && <div className="roles small" style={{ marginTop: 10, marginBottom: 0, alignItems: 'baseline' }}><b className="cond">Known for.</b>{d.knownFor.length ? d.knownFor.map((k) => <Hover key={k.label} tip={<div className="small">{k.desc}</div>}><span className="role">{k.label}</span></Hover>) : <span className="muted">nothing in particular.</span>}</div>}
         {(d.ambition || d.fear) && <p className="small" style={{ marginTop: 8 }}>{d.ambition && <><b className="cond">Ambition.</b> {d.ambition}. </>}{d.fear && <><b className="cond">Fears.</b> {d.fear}.</>}</p>}
+        </Fold>
 
         {!you && d.towardYou && <FeelingBlock title="WHAT THEY FEEL ABOUT YOU" f={d.towardYou} />}
         {!you && !d.towardYou && <><div className="tab-label"><span>WHAT THEY FEEL ABOUT YOU</span></div><div className="fogged">You have no one close enough to {p.sex === 'm' ? 'him' : 'her'} to know what {p.sex === 'm' ? 'he' : 'she'} remembers about you. <T k="intel">Why?</T></div></>}
@@ -82,39 +87,46 @@ export function DossierScreen({ id }: { id?: number }) {
         {d.nemesisOf && <><div className="tab-label"><span>SWORN AGAINST {you ? 'YOU' : p.sex === 'm' ? 'HIM' : 'HER'}</span></div><p className="blood">{d.nemesisOf.map((n, i) => <span key={n.id}>{i > 0 && ', '}<PersonLink p={n} /></span>)}</p></>}
 
         {d.grudges && d.grudges.length > 0 && <>
-          <div className="tab-label"><span>WHAT {you ? 'YOU CARRY' : p.sex === 'm' ? 'HE CARRIES' : 'SHE CARRIES'}</span><span><T k="grudge">grudge · rival · nemesis</T></span></div>
+          <Fold id="d.grudges" title={`WHAT ${you ? 'YOU CARRY' : p.sex === 'm' ? 'HE CARRIES' : 'SHE CARRIES'}`} aside={<T k="grudge">grudge · rival · nemesis</T>}>
           {d.grudges.map((g) => <div key={g.who.id} className="mem wound"><span><PersonLink p={g.who} /> <span className="muted small">{g.level}</span><br /><span className="small ink2">{g.line}</span></span><span className="wt">{g.hatred}</span></div>)}
+          </Fold>
         </>}
         {d.bonds && d.bonds.length > 0 && <>
-          <div className="tab-label"><span>CLOSE TO</span></div>
+          <Fold id="d.bonds" title="CLOSE TO">
           <p>{d.bonds.map((b, i) => <span key={b.who.id}>{i > 0 && ' · '}<PersonLink p={b.who} /></span>)}</p>
+          </Fold>
         </>}
 
         {d.secrets && d.secrets.length > 0 && <>
-          <div className="tab-label"><span>SECRETS IN YOUR POSSESSION</span></div>
+          <Fold id="d.secrets" title="SECRETS IN YOUR POSSESSION">
           {d.secrets.map((s, i) => <p key={i} className="small"><span className="type blood">{s.kind.toUpperCase().replace('_', ' ')}</span> {secretLine(s.kind, p.first)}{s.about ? <> · <PersonLink p={s.about} /></> : null} <span className="muted">({s.year})</span></p>)}
+          </Fold>
         </>}
 
         {d.favours.length > 0 && <>
-          <div className="tab-label"><span><T k="favour">THE BOOK</T></span></div>
+          <Fold id="d.book" title={<T k="favour">THE BOOK</T>}>
           {d.favours.map((f) => <div key={f.id} className="ledger-row"><span className="yr">{f.year}</span><span>{f.direction === 'owes_you' ? 'Owes your house: ' : 'Your house owes: '}{f.what}</span><span className={`sz ${f.size}`}>{f.size}</span></div>)}
+          </Fold>
         </>}
 
         {!you && d.actions.length > 0 && <Actions d={d} />}
 
         {d.why && d.why.length > 0 && <>
-          <div className="tab-label"><span>WHY DID {p.sex === 'm' ? 'HE' : 'SHE'} DO THAT?</span><span>{you ? '' : 'from your sources'}</span></div>
+          <Fold id="d.why" title={`WHY DID ${p.sex === 'm' ? 'HE' : 'SHE'} DO THAT?`} aside={you ? undefined : 'from your sources'}>
           {d.why.map((w, i) => (
             <div key={i} className="why"><span className="muted">{w.month} {w.year}.</span> <b>{p.first} {ACT_LABEL[w.act] ?? w.act}</b> {w.target && <PersonLink p={w.target} />}. <span className="small ink2">{w.why.join('; ')}.</span></div>
           ))}
+          </Fold>
         </>}
 
-        <div className="tab-label"><span>FAMILY</span></div>
+        <Fold id="d.family" title="FAMILY">
         <p>{d.family.map((f, i) => <span key={f.who.id + f.rel}>{i > 0 && ' · '}<span className="muted small">{f.rel}</span> <PersonLink p={f.who} /></span>)}</p>
+        </Fold>
 
         {d.chronicle.length > 0 && <>
-          <div className="tab-label"><span>IN THE RECORD</span></div>
+          <Fold id="d.record" title="IN THE RECORD">
           {d.chronicle.slice(0, 12).map((e) => <Clip key={e.id} e={e} />)}
+          </Fold>
         </>}
       </div>
     </div>
@@ -128,8 +140,7 @@ function IntelNote({ d }: { d: Dossier }) {
 
 function FeelingBlock({ title, f, you }: { title: string; f: FeelingView; you?: boolean }) {
   return (
-    <>
-      <div className="tab-label"><span>{title}</span><span><T k="loyalty">loyalty</T> {f.loyalty}{f.hostility !== 'none' ? ` · ${f.hostility}` : ''}</span></div>
+    <Fold id={you ? 'd.feel.you' : 'd.feel.them'} title={title} aside={<><T k="loyalty">loyalty</T> {f.loyalty}{f.hostility !== 'none' ? ` · ${f.hostility}` : ''}</>}>
       <div className="feelings">
         {(['affection', 'respect', 'fear', 'trust'] as FeelingKey[]).map((k) => (
           <Hover key={k} as="div" className="feel" tip={() => <FeelingTip k={k} f={f} />}>
@@ -140,7 +151,7 @@ function FeelingBlock({ title, f, you }: { title: string; f: FeelingView; you?: 
         ))}
       </div>
       {f.memories.length > 0 && <div style={{ marginTop: 6 }}>{f.memories.slice(0, 6).map((m) => <MemoryRow key={m.id} m={m} you={you} />)}</div>}
-    </>
+    </Fold>
   );
 }
 
@@ -166,11 +177,11 @@ function MemoryRow({ m, you }: { m: MemoryView; you?: boolean }) {
   void you;
 }
 
-const GROUP_STAMP: Record<ActionView['group'], string> = { kind: 'KINDNESS AND DEBT', hard: 'PRESSURE', scheme: 'A SCHEME', family: 'THE FAMILY' };
+const GROUP_STAMP: Record<ActionView['group'], string> = { kind: 'KINDNESS AND DEBT', hard: 'PRESSURE', scheme: 'A SCHEME', family: 'THE FAMILY', home: 'AT HOME', crew: 'THE CREW' };
 
 function Actions({ d }: { d: Dossier }) {
   const nav = useNav();
-  const groups: [ActionView['group'], string][] = [['kind', 'KINDNESS AND DEBT'], ['hard', 'PRESSURE'], ['scheme', 'SCHEMES'], ['family', 'FAMILY']];
+  const groups: [ActionView['group'], string][] = [['home', 'AT HOME'], ['crew', 'THE CREW'], ['kind', 'KINDNESS AND DEBT'], ['hard', 'PRESSURE'], ['scheme', 'SCHEMES'], ['family', 'FAMILY']];
   const hours = sim.latest?.player?.ap ?? 0;
   const run = async (a: ActionView, opt?: string) => {
     const r = await sim.command<{ ok: boolean; text: string } | string>({ c: 'act', key: a.key, target: d.ref.id, opt });
@@ -190,8 +201,7 @@ function Actions({ d }: { d: Dossier }) {
         const list = d.actions.filter((a) => a.group === g);
         if (!list.length) return null;
         return (
-          <div key={g}>
-            <div className="tab-label"><span>{label}</span></div>
+          <Fold key={g} id={`d.act.${g}`} title={label}>
             <div className="verbs">
               {list.map((a) => (a.opts?.length ? <VerbCard key={a.key} a={a} run={run} /> : (
                 <div key={a.key} className={`verb ${a.group}${a.enabled ? '' : ' off'}`}>
@@ -201,7 +211,7 @@ function Actions({ d }: { d: Dossier }) {
                 </div>
               )))}
             </div>
-          </div>
+          </Fold>
         );
       })}
     </>
@@ -237,6 +247,7 @@ function secretLine(kind: string, first: string) {
     case 'skim': return `${first} has been skimming.`;
     case 'body': return `${first} knows where a body is buried.`;
     case 'debt': return `${first} owes money to the wrong people.`;
+    case 'romance': return `${first} has been seeing someone in secret.`;
     default: return `${first} is hiding something.`;
   }
 }

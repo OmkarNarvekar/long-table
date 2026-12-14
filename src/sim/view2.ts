@@ -2,32 +2,50 @@
 import { fmtDate, fmtMonth, yearOf } from './calendar';
 import { RACKETS, VENUE_KINDS } from './data/rackets';
 import type { Outfit, Person, Venue, World } from './types';
+import { STANCE_GLOSS } from './data/gloss';
 import type { FamilyView, LedgerView, MapView, OutfitRow, TimesView, VenueView } from './viewtypes';
 import { ERA, stanceOf } from './data/eras';
 import { ensureEras } from './eras';
 import { ensureIndex, isAlive, P } from './world';
 import { members } from './outfits';
 import { controlLevel, hoodShares, venuesOf } from './street';
-import { booksOpen, crewOf, factionLabel, liveOutfits, outfitStrength } from './family';
+import { booksOpen, liveOutfits, outfitStrength } from './family';
+import { factionViews, pastFactions } from './factionview';
 import { atWar, describeOp, warsOf } from './ops';
 import { GOAL_WORDS } from './orgbrain';
 import { businessActions, outfitActions, venueActions } from './table';
 import { ref, sources } from './view';
 import { favoursOwedBy, favoursOwedTo, holderOf } from './favours';
+import { booksShut, madeChecks, voucherFor } from './oath';
 
 const me = (w: World) => w.people[w.player.charId];
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** Outfits get a stable pattern index for the map: the player's own is always 0 (oxblood). */
+/** How many colours there are besides the player's own. */
+export const HUES = 11;
+
+/** Every outfit is drawn in a colour and a hatching that stay with it for good. The player's own outfit is always 0 (oxblood).
+ *  The others take the first colour nobody living has, and keep it; only when more than eleven are standing do two share one. */
 export function patternOf(w: World): Map<number, number> {
   const pl = me(w);
   const out = new Map<number, number>();
-  let i = 1;
   const all = Object.values(w.outfits).sort((a, b) => a.id - b.id);
-  for (const o of all) {
-    if (pl && pl.outfitId === o.id) out.set(o.id, 0);
-    else out.set(o.id, ((i++ - 1) % 7) + 1);
+  const live = all.filter((o) => !o.dissolved);
+  const used = new Map<number, number>();
+  for (const o of live) if (pl && pl.outfitId === o.id) out.set(o.id, 0);
+  for (const o of live) {
+    if (out.has(o.id)) continue;
+    let h = o.hue;
+    if (h === undefined || h < 1 || h > HUES || used.has(h)) {
+      let free = 1;
+      while (free <= HUES && used.has(free)) free++;
+      h = free <= HUES ? free : 1 + (o.id % HUES);
+      o.hue = h;
+    }
+    used.set(h, (used.get(h) ?? 0) + 1);
+    out.set(o.id, h);
   }
+  for (const o of all) if (o.dissolved) out.set(o.id, o.hue ?? 1);
   return out;
 }
 
@@ -79,7 +97,7 @@ export function timesView(w: World): TimesView {
   const sinceOf = (oid: number) => { for (let i = st.history.length - 1; i >= 0; i--) { const h = st.history[i]; if (h.outfit === oid && h.era === st.key) return yearOf(h.day); } return yearOf(st.since); };
   const stances = liveOutfits(w).map((o) => {
     const sd = stanceOf(st.key, st.stance[o.id]);
-    return sd ? { outfit: o.id, name: o.name, label: sd.label, short: sd.short, mine: o.id === mine, since: sinceOf(o.id) } : undefined;
+    return sd ? { outfit: o.id, name: o.name, key: sd.key, label: sd.label, short: sd.short, hint: sd.hint, gloss: STANCE_GLOSS[sd.key] ?? '', mine: o.id === mine, since: sinceOf(o.id) } : undefined;
   }).filter(Boolean) as TimesView['stances'];
   stances.sort((a, b) => Number(b.mine) - Number(a.mine) || a.name.localeCompare(b.name));
   const past: TimesView['past'] = [];
@@ -111,6 +129,13 @@ function outfitRow(w: World, o: Outfit, pat: Map<number, number>, src: Set<numbe
   };
 }
 
+/** What the oath asks of the player, and who would put his name up. */
+function oathView(w: World, o: Outfit, pl: Person, src: Set<number>) {
+  const checks = madeChecks(w, o, pl);
+  const v = voucherFor(w, o, pl);
+  return { checks: checks.map((k) => ({ key: k.key, label: k.label, ok: k.ok, note: k.note })), ready: checks.every((k) => k.ok), voucher: v ? ref(w, v, src) : undefined };
+}
+
 export function familyView(w: World): FamilyView {
   const pl = me(w);
   const src = sources(w);
@@ -125,21 +150,17 @@ export function familyView(w: World): FamilyView {
   if (o && !o.dissolved && pl) {
     const m = members(w, o);
     const by = (r: string) => m.filter((p) => p.rank === r).map((p) => ref(w, p, src));
-    const capos = m.filter((p) => p.rank === 'capo');
     out.outfit = {
       id: o.id, name: o.name, kind: o.kind, heritage: o.heritage, founded: yearOf(o.founded),
       boss: P(w, o.boss) && isAlive(P(w, o.boss)) ? ref(w, P(w, o.boss)!, src) : undefined,
       underboss: by('underboss')[0], consigliere: by('consigliere')[0],
-      capos: capos.map((k) => ({ ref: ref(w, k, src), crew: crewOf(w, k.id).filter((p) => p.id !== k.id).map((p) => ref(w, p, src)), venues: w.venues.filter((v) => v.owner === o.id && (v.manager === k.id || P(w, v.manager)?.capo === k.id)).length })),
-      unassigned: m.filter((p) => (p.rank === 'soldier' || p.rank === 'associate') && (p.capo === undefined || !capos.some((k) => k.id === p.capo))).map((p) => ref(w, p, src)),
       members: m.length, made: m.filter((p) => p.traits.includes('made')).length,
       kickup: Math.round(o.kickup * 100), cash: high ? Math.round(o.cash) : undefined, clean: high ? Math.round(o.clean) : undefined,
       income: high ? (o.income ?? []).slice() : undefined, goal: high && o.goal ? GOAL_WORDS[o.goal.kind] : undefined,
-      narcotics: o.narcotics, booksOpen: booksOpen(w, o), seat: !!w.commission?.seats.includes(o.id), venues: venuesOf(w, o).length,
+      narcotics: o.narcotics, booksOpen: !booksShut(w, o), seat: !!w.commission?.seats.includes(o.id), venues: venuesOf(w, o).length,
       mattresses: !!(o.mattresses && o.mattresses > w.day),
-      factions: w.factions.filter((f) => f.outfit === o.id && !f.ended && (high || f.members.includes(pl.id) || f.members.some((id) => src.has(id)))).map((f) => ({
-        id: f.id, label: factionLabel(f, w), kind: f.kind, leader: ref(w, w.people[f.leader], src), members: f.members.length, demand: f.demand, since: yearOf(f.since), ultimatum: !!f.ultimatum, yours: pl.faction === f.id,
-      })),
+      factions: factionViews(w, o, pl, src),
+      past: pastFactions(w, o),
       wars: warsOf(w, o.id).map((x) => {
         const other = w.outfits[x.a === o.id ? x.b : x.a];
         const ours = x.a === o.id ? x.losses.a : x.losses.b, theirs = x.a === o.id ? x.losses.b : x.losses.a;
@@ -147,6 +168,7 @@ export function familyView(w: World): FamilyView {
       }),
       ops: w.ops.filter((x) => !x.done && x.outfit === o.id && (high || x.leader === pl.id || x.team.includes(pl.id) || P(w, x.leader)?.capo === pl.capo)).map((x) => ({ id: x.id, text: describeOp(w, x), progress: Math.min(100, Math.round(x.progress)), mine: x.leader === pl.id || !!x.player })),
       you: { rank: pl.rank, capo: P(w, pl.capo) ? ref(w, P(w, pl.capo)!, src) : undefined, faction: pl.faction },
+      oath: o.kind === 'family' && pl.rank === 'associate' && !pl.traits.includes('made') ? oathView(w, o, pl, src) : undefined,
       kind_label: o.kind === 'family' ? 'a Family' : o.kind === 'crew' ? 'a crew' : o.kind === 'syndicate' ? 'a syndicate' : 'a street gang',
     };
   }

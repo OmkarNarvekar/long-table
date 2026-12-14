@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { JobCard, JobPlanView, WorkView } from '../../sim/view3';
+import type { CautionView, JobCard, JobPlanView, WorkView } from '../../sim/view3';
 import type { BizView } from '../../sim/viewtypes';
 import { Hover, Loading, money, PersonLink, useNav } from '../components';
 import { useQuery } from '../hooks';
@@ -9,10 +9,20 @@ import { JOB_ART, Vignette } from '../art';
 type Cut = 'even' | 'big' | 'small';
 const CUTS: { key: Cut; label: string; hint: string }[] = [
   { key: 'even', label: 'An even split', hint: 'Everyone takes the same share. Nobody complains.' },
-  { key: 'big', label: 'The lion\'s share for you', hint: 'More money for you. The crew will remember who counted it.' },
-  { key: 'small', label: 'Generous to the crew', hint: 'Less for you. Men line up to work with a man who pays.' },
+  // in the sim "big" is the crew's big end and "small" is the leader's lion's share; the list is in the order the player reads it
+  { key: 'small', label: 'The lion\'s share for you', hint: 'More money for you, a small end for them. The crew will remember who counted it, and fewer will come.' },
+  { key: 'big', label: 'Generous to the crew', hint: 'Less for you, a big end for them. Men line up to work with a man who pays.' },
 ];
 const heatWord = (h: number) => (h <= 3 ? 'quiet' : h <= 8 ? 'some heat' : h <= 16 ? 'heat' : 'a lot of heat');
+/** What a precaution does, in a line: the heat it takes off, and what it asks in return. */
+const cautionFx = (x: CautionView) => [
+  `${x.heat}% heat`.replace('-', '\u2212'),
+  x.odds ? `${x.odds > 0 ? '+' : '\u2212'}${Math.abs(x.odds)} odds` : '',
+  x.pay ? `${x.pay > 0 ? '+' : '\u2212'}${Math.abs(x.pay)}% take` : '',
+  x.cost ? money(x.cost) : '',
+  x.days ? `+${x.days} days` : '',
+  x.hours ? `${x.hours} hour${x.hours > 1 ? 's' : ''} of yours` : '',
+].filter(Boolean).join(' \u00b7 ');
 const payLine = (p: [number, number]) => (p[1] <= 0 ? 'no money in it' : `${money(p[0])} to ${money(p[1])}`);
 
 export function WorkScreen() {
@@ -124,6 +134,7 @@ function Job({ j, canLead, onPlan, onDrop }: { j: JobCard; canLead: boolean; onP
         {best && <><dt>Best way</dt><dd>{best.label.toLowerCase()}, {best.odds}</dd></>}
         {best && <><dt>Pays</dt><dd>{payLine(best.pay)}</dd></>}
         <dt>Risk</dt><dd>{j.danger}</dd>
+        <dt>Takes</dt><dd>{j.takes}</dd>
         {best && <><dt>Heat</dt><dd>{heatWord(best.heat)}</dd></>}
         <dt>Until</dt><dd>{j.expires}</dd>
       </dl>
@@ -152,15 +163,18 @@ function PlanJob({ j, onClose }: { j: JobCard; onClose: () => void }) {
   const [approach, setApproach] = useState(j.def);
   const [crew, setCrew] = useState<number[]>([]);
   const [cut, setCut] = useState<Cut>('even');
-  const p = useQuery<JobPlanView>({ q: 'job', id: j.id, approach, crew, cut });
+  const [cautions, setCautions] = useState<string[]>([]);
+  const p = useQuery<JobPlanView>({ q: 'job', id: j.id, approach, crew, cut, cautions });
   const a = j.approaches.find((x) => x.key === approach) ?? j.approaches[0];
   const toggle = (id: number) => setCrew((c) => (c.includes(id) ? c.filter((x) => x !== id) : c.length >= j.crew[1] ? c : [...c, id]));
+  const toggleCaution = (k: string) => setCautions((c) => (c.includes(k) ? c.filter((x) => x !== k) : c.length >= 3 ? c : [...c, k]));
   const go = async () => {
-    const r = await sim.command<string>({ c: 'job_plan', job: j.id, approach, crew, cut });
+    const r = await sim.command<string>({ c: 'job_plan', job: j.id, approach, crew, cut, cautions });
     onClose();
     nav.letter({ title: j.label, text: r || 'It is set.', art: JOB_ART[j.cat] ?? 'paper', stamp: 'THE WORK' });
   };
   const hours = sim.latest?.player?.ap ?? 0;
+  const need = 3 + (p?.cautions ?? []).filter((x) => cautions.includes(x.key)).reduce((n, x) => n + x.hours, 0);
   return (
     <div className="veil" role="dialog" aria-modal="true" aria-labelledby="plan-title" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="letter plan">
@@ -191,7 +205,7 @@ function PlanJob({ j, onClose }: { j: JobCard; onClose: () => void }) {
                 <div className="small muted">about {Math.round(p.odds.p * 100)} in 100</div>
                 <dl className="facts small">
                   <dt>Your end</dt><dd>{payLine(p.odds.pay)}</dd>
-                  <dt>Heat</dt><dd>{heatWord(p.odds.heat)}</dd>
+                  <dt>Heat</dt><dd>{heatWord(p.odds.heat)}{cautions.length > 0 && a.heat !== p.odds.heat && <span className="muted"> ({a.heat} down to {p.odds.heat})</span>}</dd>
                   <dt>Risk</dt><dd>{p.odds.danger}</dd>
                 </dl>
                 {p.odds.notes.length > 0 && <ul className="notes">{p.odds.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>}
@@ -215,12 +229,29 @@ function PlanJob({ j, onClose }: { j: JobCard; onClose: () => void }) {
                 </label>
               ))}
             </div>
+            {p && p.cautions.length > 0 && (
+              <>
+                <div className="tab-label"><span>KEEP IT QUIET</span><span>{cautions.length} of 3 · nothing here is free</span></div>
+                <div className="cautions">
+                  {p.cautions.map((x) => (
+                    <label key={x.key} className={`caution${cautions.includes(x.key) ? ' on' : ''}${x.enabled ? '' : ' off'}`}>
+                      <input type="checkbox" checked={cautions.includes(x.key)} disabled={!x.enabled || (!cautions.includes(x.key) && cautions.length >= 3)} onChange={() => toggleCaution(x.key)} />
+                      <span>
+                        <b>{x.label}</b>
+                        <span className="small block muted">{x.enabled ? x.hint : x.reason}</span>
+                        <span className="fx small">{cautionFx(x)}</span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </>
+            )}
           </div>
         </div>
         <div className="plan-foot">
-          <span className="muted small">{hours < 3 ? 'Planning takes three hours. You do not have them today.' : 'Planning takes three hours of today.'}</span>
+          <span className="muted small">{hours < need ? `Planning takes ${need === 3 ? 'three' : need} hours${need === 3 ? '' : ' with what you have asked for'}. You do not have them today.` : `Planning takes ${need === 3 ? 'three' : need} hours of today.`}</span>
           <button className="btn" onClick={onClose}>Not yet</button>
-          <button className="btn primary" disabled={!a.enabled || hours < 3} onClick={go}>Set it in motion</button>
+          <button className="btn primary" disabled={!a.enabled || hours < need} onClick={go}>Set it in motion</button>
         </div>
       </div>
     </div>

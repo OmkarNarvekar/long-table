@@ -77,6 +77,16 @@ const ours = () => members(W(), outfit()).filter((m) => m.id !== me().id && isAl
 
 // ---------------------------------------------------------------- money
 {
+  // adding money adds exactly that much, even to a stash that is in the red, and taking it away stops at nothing
+  outfit().cash = -8000;
+  const red = say('dirty 5000');
+  check(okOf(red) && Math.round(outfit().cash) === -3000, 'dirty 5000 on a stash that owes 8000 leaves it owing 3000', msg(red));
+  const leave = say('dirty -999999');
+  check(okOf(leave) && Math.round(outfit().cash) === -3000, 'taking money away from a stash in the red leaves it alone', msg(leave));
+  outfit().cash = 800;
+  const gone = say('dirty -999999');
+  check(okOf(gone) && Math.round(outfit().cash) === 0, 'and taking it all away from one in the black stops at nothing', msg(gone));
+  outfit().cash = 800;
   const before = { cash: outfit().cash, clean: outfit().clean };
   const d = say('dirty 5000');
   check(okOf(d) && Math.round(outfit().cash - before.cash) === 5000, 'dirty 5000', msg(d));

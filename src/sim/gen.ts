@@ -6,8 +6,9 @@ import { HOODS, VENUES } from './data/places';
 import { CODES, INHERITED, TEMPERAMENT, TRAITS, VICES } from './data/traits';
 import type { AmbitionKind, FearKind, Heritage, House, Outfit, OutfitKind, Person, Rank, Sex, Skills, World } from './types';
 import { claimVenue, refreshTurf, seedHoldings, seedStreet } from './street';
+import { ensureProprietors } from './proprietors';
 import { assignCrews, outfitName } from './family';
-import { chron, ensureIndex, newMetrics, nid, P, rel, remember, type Ctx } from './world';
+import { age, chron, ensureIndex, newMetrics, nid, P, rel, remember, type Ctx } from './world';
 
 export interface PersonOpts {
   sex?: Sex; age: number; heritage: Heritage; houseId: number; last?: string; hood: number; tier: 'full' | 'light';
@@ -78,6 +79,9 @@ export function makePerson(c: Ctx, o: PersonOpts): Person {
     standing: 0, rep: { honour: 0, menace: 0, generosity: 0, cunning: 0 }, kills: 0, secrets: [], why: [],
   };
   if (traits.includes('sickly')) p.health -= 25;
+  // A first name drawn off the same list a surname comes from can match it ("Leka Leka"). Take the next name down the
+  // list instead. No dice are rolled for it, so nothing else in the world shifts.
+  if (!o.first && p.first === p.last) p.first = nextOther(FIRST[o.heritage][sex], p.first, p.last);
   w.people[p.id] = p;
   for (const par of parents) par.children.push(p.id);
   p.ambition = rollAmbition(rng, p, w.day);
@@ -85,6 +89,12 @@ export function makePerson(c: Ctx, o: PersonOpts): Person {
   idx.alive.add(p.id);
   if (p.tier === 'full') idx.full.add(p.id);
   return p;
+}
+
+function nextOther(list: string[], name: string, not: string): string {
+  const i = list.indexOf(name);
+  for (let k = 1; k <= list.length; k++) { const n = list[(i + k + list.length) % list.length]; if (n !== not) return n; }
+  return name;
 }
 
 /** A first name. The old custom names a first son for his father's father when the old man is gone;
@@ -157,16 +167,17 @@ function makeFamily(c: Ctx, house: House, headAge: number, tier: 'full' | 'light
   return out;
 }
 
-interface OutfitPlan { heritage: Heritage; hoods: string[]; houses: number; kind: OutfitKind }
+/** `men` is the size of the rank and file the outfit starts with: the founding houses are fully played, the rest are kept light. */
+interface OutfitPlan { heritage: Heritage; hoods: string[]; houses: number; kind: OutfitKind; men: number }
 
 const OUTFIT_PLANS: OutfitPlan[] = [
-  { heritage: 'italian', hoods: ['Mulberry Wards', 'Red Hook Basin', 'Bensonhollow'], houses: 4, kind: 'family' },
-  { heritage: 'italian', hoods: ['East Harlan', 'Belmont Arthur', 'Corona Flats'], houses: 3, kind: 'family' },
-  { heritage: 'italian', hoods: ['Gull Strand', 'Shellbank Bay', 'Todt Hill'], houses: 2, kind: 'family' },
-  { heritage: 'irish', hoods: ['The Rookery', 'Navy Yard', 'Furnace Ward', 'Mott Haven'], houses: 3, kind: 'crew' },
-  { heritage: 'jewish', hoods: ['Hester Flats', 'Calder Park', 'Grand Concourse', 'Gaslight Row'], houses: 3, kind: 'syndicate' },
-  { heritage: 'black', hoods: ['Sugar Hill', 'Bethel Heights'], houses: 2, kind: 'syndicate' },
-  { heritage: 'chinese', hoods: ['Lantern Square'], houses: 1, kind: 'gang' },
+  { heritage: 'italian', hoods: ['Mulberry Wards', 'Red Hook Basin', 'Bensonhollow'], houses: 4, kind: 'family', men: 46 },
+  { heritage: 'italian', hoods: ['East Harlan', 'Belmont Arthur', 'Corona Flats'], houses: 3, kind: 'family', men: 38 },
+  { heritage: 'italian', hoods: ['Gull Strand', 'Shellbank Bay', 'Todt Hill'], houses: 2, kind: 'family', men: 30 },
+  { heritage: 'irish', hoods: ['The Rookery', 'Navy Yard', 'Furnace Ward', 'Mott Haven'], houses: 3, kind: 'crew', men: 32 },
+  { heritage: 'jewish', hoods: ['Hester Flats', 'Calder Park', 'Grand Concourse', 'Gaslight Row'], houses: 3, kind: 'syndicate', men: 32 },
+  { heritage: 'black', hoods: ['Sugar Hill', 'Bethel Heights'], houses: 2, kind: 'syndicate', men: 22 },
+  { heritage: 'chinese', hoods: ['Lantern Square'], houses: 1, kind: 'gang', men: 16 },
 ];
 
 const CIVILIAN_PLANS: { heritage: Heritage; hood: string; role: string }[] = [
@@ -178,6 +189,34 @@ const CIVILIAN_PLANS: { heritage: Heritage; hood: string; role: string }[] = [
   { heritage: 'italian', hood: 'Gannet Point', role: 'baker' },
   { heritage: 'italian', hood: 'Mulberry Wards', role: 'priest' },
 ];
+
+/** The rank and file of an outfit: more households under the founding ones. A few more capos, played in full; the rest
+ *  are made men and associates kept light (a name, a face, a family and a crew, but no mind of their own until
+ *  something happens to them). A capo's crew is his own sons and his friends' sons, the way it was. */
+function padOutfit(c: Ctx, o: Outfit, plan: OutfitPlan, turf: number[], founders: Person[], surname: (h: Heritage) => string, crimeRole: (p: Person) => string) {
+  const { w, rng } = c;
+  const inLife = (ps: Person[]) => ps.filter((p) => p.outfitId === o.id && p.rank !== 'none');
+  let men = inLife(founders).length;
+  const capoTarget = Math.max(2, Math.round(plan.men / 9));
+  let capos = founders.filter((p) => p.rank === 'capo' || p.rank === 'consigliere').length;
+  let guard = 0;
+  while (men < plan.men && guard++ < 60) {
+    const wantCapo = capos < capoTarget;
+    const h = newHouse(c, surname(plan.heritage), plan.heritage, rng.pick(turf), false, rng.int(1880, 1912));
+    const fam = makeFamily(c, h, wantCapo ? rng.int(44, 58) : rng.int(34, 60), wantCapo ? 'full' : 'light', o,
+      (p, gen) => {
+        if (p.sex === 'f') return 'none';
+        if (gen === 0) return wantCapo ? 'capo' : 'soldier';
+        return age(w, p) >= 24 && rng.chance(0.4) ? 'soldier' : 'associate';
+      }, crimeRole);
+    if (wantCapo) capos++;
+    for (const p of inLife(fam)) {
+      p.standing = { boss: 90, underboss: 70, consigliere: 60, capo: 50, soldier: 25, associate: 10, none: 0 }[p.rank] + rng.int(0, 10);
+      if (p.rank !== 'associate' && p.sex === 'm' && plan.kind === 'family') p.traits.push('made');
+      men++;
+    }
+  }
+}
 
 export interface NewGameOpts {
   seed: number; houseName?: string; firstName?: string; lightPopulation?: number;
@@ -198,7 +237,11 @@ export function newWorld(opts: NewGameOpts): World {
   const c: Ctx = { w, rng: new Rng(w.rng) };
   const { rng } = c;
   const hoodIdx = (name: string) => w.hoods.findIndex((h) => h.name === name);
-  const usedNames = new Set<string>();
+  // The house the city is built with is the player's only on the soldier's-son start in 1920. On every other start it is
+  // one more family in the outfit, and it must not borrow the names the player chose: the new game would open with two
+  // of the player at sixteen and twenty, and a father who is nobody's.
+  const defaultStart = (opts.path ?? 'soldier') === 'soldier' && (opts.heritage ?? 'italian') === 'italian' && !(opts.startYear && opts.startYear > 1920);
+  const usedNames = new Set<string>(opts.houseName?.trim() ? [opts.houseName.trim()] : []);
   const surname = (h: Heritage) => { let n = rng.pick(LAST[h]); for (let i = 0; i < 20 && usedNames.has(n); i++) n = rng.pick(LAST[h]); usedNames.add(n); return n; };
 
   // ---- the outfits and their houses
@@ -228,6 +271,7 @@ export function newWorld(opts: NewGameOpts): World {
       p.standing = { boss: 90, underboss: 70, consigliere: 60, capo: 50, soldier: 25, associate: 10, none: 0 }[p.rank] + rng.int(0, 10);
       if (p.rank !== 'none' && p.rank !== 'associate' && p.sex === 'm' && plan.kind === 'family') p.traits.push('made');
     }
+    padOutfit(c, o, plan, turf, members, surname, crimeRole);
   }
 
   // ---- civilian houses that matter: a cop's family, a reporter's, a ward boss's
@@ -238,7 +282,7 @@ export function newWorld(opts: NewGameOpts): World {
 
   // ---- the player's house: small, Italian, on the Kingsferry piers, attached as associates to the first outfit
   const firstOutfit = Object.values(w.outfits)[0];
-  const ph = newHouse(c, opts.houseName || surname('italian'), 'italian', hoodIdx('Gannet Point'), false, 1904);
+  const ph = newHouse(c, defaultStart && opts.houseName?.trim() ? opts.houseName.trim() : surname('italian'), 'italian', hoodIdx('Gannet Point'), false, 1904);
   ph.motto = 'We remember.';
   const father = makePerson(c, { sex: 'm', age: 48, heritage: 'italian', houseId: ph.id, last: ph.name, hood: ph.seat, tier: 'full', outfitId: firstOutfit.id, rank: 'soldier', role: 'enforcer' });
   father.traits = father.traits.filter((t) => t !== 'made'); father.traits.push('made');
@@ -246,8 +290,9 @@ export function newWorld(opts: NewGameOpts): World {
   const mother = makePerson(c, { sex: 'f', age: 44, heritage: 'italian', houseId: ph.id, hood: ph.seat, tier: 'full', role: 'homemaker' });
   marry(c, father, mother);
   ph.head = father.id;
-  const hero = makePerson(c, { sex: 'm', age: 20, heritage: 'italian', houseId: ph.id, last: ph.name, hood: ph.seat, tier: 'full', outfitId: firstOutfit.id, rank: 'associate', role: 'runner', father: father.id, mother: mother.id, first: opts.firstName || undefined });
+  const hero = makePerson(c, { sex: 'm', age: 20, heritage: 'italian', houseId: ph.id, last: ph.name, hood: ph.seat, tier: 'full', outfitId: firstOutfit.id, rank: 'associate', role: 'runner', father: father.id, mother: mother.id, first: defaultStart ? opts.firstName || undefined : undefined });
   hero.standing = 8;
+  hero.joined = w.day;
   hero.ambition = { kind: 'rise', since: 0 };
   const sib1 = makePerson(c, { sex: 'm', age: 16, heritage: 'italian', houseId: ph.id, last: ph.name, hood: ph.seat, tier: 'full', role: 'runner', father: father.id, mother: mother.id });
   const sib2 = makePerson(c, { sex: 'f', age: 23, heritage: 'italian', houseId: ph.id, last: ph.name, hood: ph.seat, tier: 'full', role: 'seamstress', father: father.id, mother: mother.id });
@@ -300,11 +345,13 @@ export function newWorld(opts: NewGameOpts): World {
   if (wharf) { claimVenue(c, wharf, firstOutfit, true); wharf.manager = father.id; }
   refreshTurf(w, firstOutfit);
   for (const o of Object.values(w.outfits)) assignCrews(c, o);
-  openingPages(c, ph.id, hero.id);
+  openingPages(c, ph.id, hero.id, defaultStart);
   // the seats of power, the law and the prisons
   ensureLaw(w);
   ensurePrisons(w);
   seedSeats(c);
+  // every shop on the street has a family behind its counter
+  ensureProprietors(w);
   // the Dry Years: every outfit has already decided where it stands on liquor
   seedStances(c);
 
@@ -382,7 +429,7 @@ function seedOldGrievances(c: Ctx, playerHouse: number, uncleId: number) {
 }
 
 /** The first clippings in the book, so the paper is not blank the morning the game begins. */
-function openingPages(c: Ctx, playerHouse: number, heroId: number) {
+function openingPages(c: Ctx, playerHouse: number, heroId: number, theirs = true) {
   const { w, rng } = c;
   const hero = w.people[heroId];
   const ph = w.houses[playerHouse];
@@ -406,13 +453,13 @@ function openingPages(c: Ctx, playerHouse: number, heroId: number) {
   }
   const old = Object.values(w.people).find((p) => p.died !== undefined && p.houseId === playerHouse && p.cause === 'murder');
   const killer = old ? P(w, old.killer) : undefined;
-  if (old && killer) {
+  if (theirs && old && killer) {
     chron(w, {
       kind: 'telling', text: `In the ${ph.name} house they still set out a glass for ${old.first} at Christmas. ${killer.first} ${killer.last} killed him in ${yearOf(old.died!)}, and is still alive, and still walks to Mass on Sundays.`,
       people: [old.id, killer.id], houses: [playerHouse, killer.houseId], weight: 2, public: false, day: w.day - 3,
     });
   }
-  if (father) {
+  if (theirs && father) {
     chron(w, {
       kind: 'family', text: `${father.first} ${father.last} put his son ${hero.first} to work running numbers in ${w.hoods[ph.seat].name}. "Count twice," he told him. "Talk once."`,
       people: [father.id, hero.id], houses: [playerHouse], weight: 1, public: false, day: w.day,
