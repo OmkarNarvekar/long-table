@@ -64,10 +64,10 @@ sim/text.ts [582] The prose. Short sentences, concrete, quiet. Never winks.
 sim/tick.ts [192] The clock. Days pass; most decisions land monthly; the wider city moves quarterly.
 sim/types.ts [755] Every shape in the game: Person, World, Job, Thread, Metrics and the rest
 sim/variety.ts [87] More than one way to tell the letters that come most often: the slap in public, the beating, the offer of peace,
-sim/view.ts [427] What the player can see. Information is the scarce resource; this is where the fog lives.
+sim/view.ts [436] What the player can see. Information is the scarce resource; this is where the fog lives.
 sim/view2.ts [214] Layer 2 views: the street map, the Family, the Ledger. Filtered through the fog like everything else.
 sim/view3.ts [342] Views for the work, the seats of power, the law and the yard. Filtered through the fog like everything else.
-sim/viewtypes.ts [293] Shapes the simulation hands to the screens. Everything here has already been filtered through the fog.
+sim/viewtypes.ts [295] Shapes the simulation hands to the screens. Everything here has already been filtered through the fog.
 sim/war.ts [330] Wars as campaigns: the neighbourhoods fought over and the skirmishes in them, how each side means to fight, the men
 sim/warletters.ts [260] Letters a war or a crackdown puts on the player's desk: the night the task force was announced, the agent with a
 sim/warroom.ts [428] The War Room: the wars your outfit is fighting and the state's war on it, seen from your chair, with what a man of
@@ -129,7 +129,7 @@ sim/threads/plan.ts [220] Plan: a campaign against another outfit, told as the m
 sim/threads/rivalry.ts [267] Rivalry: two men of the same outfit who cannot stand each other, or cannot stop competing. A thing is said, the crew
 sim/threads/skirmish.ts [175] Skirmish: two crews from different outfits who keep running into each other. A truck is taken, a bar pays two masters,
 sim/threads/vendetta.ts [249] Vendetta: a wrong that will not be let go, kept like a ledger. The player's own is told in the second person, a choice at
-sim/threads/view.ts [126] What the Threads page shows: the player's own schemes, the road up, the stories he is in, the ones he hears of, and the
+sim/threads/view.ts [130] What the Threads page shows: the player's own schemes, the road up, the stories he is in, the ones he hears of, and the
 
 ## src/ui (React UI and the client that talks to the worker)
 ui/App.tsx [226] App shell: nav, which screen shows, save and export
@@ -151,7 +151,7 @@ ui/screens/Board.tsx [93] The Board: the investigator's wall, your family and th
 ui/screens/Chronicle.tsx [187] The Chronicle (N): the house as a book, with the last chapter
 ui/screens/City.tsx [297] New Harrow: the city and the Times page
 ui/screens/Decision.tsx [118] The letter on the desk: title, text, options
-ui/screens/Dossier.tsx [269] One person: reputation, what you know, the actions you can take
+ui/screens/Dossier.tsx [274] One person: reputation, what you know, the actions you can take
 ui/screens/Epilogue.tsx [116] The last chapter: what the century made of the house, set as the final pages of a book.
 ui/screens/Factions.tsx [58] Factions inside the outfit and their demands
 ui/screens/Family.tsx [203] The family: orders, wars, handing parts of the house to your people

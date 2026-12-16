@@ -9,7 +9,7 @@ import { sim } from '../client';
 import { Clip } from './Chronicle';
 import { actionArt } from '../art';
 
-const DOSSIER_FOLDS = ['d.stories', 'd.rep', 'd.character', 'd.feel.them', 'd.feel.you', 'd.grudges', 'd.bonds', 'd.secrets', 'd.book', 'd.act.kind', 'd.act.hard', 'd.act.scheme', 'd.act.home', 'd.act.crew', 'd.act.family', 'd.why', 'd.family', 'd.record'];
+const DOSSIER_FOLDS = ['d.stories', 'd.rep', 'd.character', 'd.feel.them', 'd.feel.you', 'd.grudges', 'd.bonds', 'd.assoc', 'd.secrets', 'd.book', 'd.act.kind', 'd.act.hard', 'd.act.scheme', 'd.act.home', 'd.act.crew', 'd.act.family', 'd.why', 'd.family', 'd.record'];
 const FEEL_LABEL: Record<FeelingKey, string> = { affection: 'Affection', respect: 'Respect', fear: 'Fear', trust: 'Trust' };
 const SKILL_LABEL: Record<string, string> = { nerve: 'Nerve', cunning: 'Cunning', acumen: 'Acumen', presence: 'Presence', discretion: 'Discretion' };
 const SKILL_DESC: Record<string, string> = {
@@ -103,13 +103,18 @@ export function DossierScreen({ id }: { id?: number }) {
         {d.nemesisOf && <><div className="tab-label"><span>SWORN AGAINST {you ? 'YOU' : p.sex === 'm' ? 'HIM' : 'HER'}</span></div><p className="blood">{d.nemesisOf.map((n, i) => <span key={n.id}>{i > 0 && ', '}<PersonLink p={n} /></span>)}</p></>}
 
         {d.grudges && d.grudges.length > 0 && <>
-          <Fold id="d.grudges" title={`WHAT ${you ? 'YOU CARRY' : p.sex === 'm' ? 'HE CARRIES' : 'SHE CARRIES'}`} aside={<T k="grudge">grudge · rival · nemesis</T>}>
-          {d.grudges.map((g) => <div key={g.who.id} className="mem wound"><span><PersonLink p={g.who} /> <span className="muted small">{g.level}</span><br /><span className="small ink2">{g.line}</span></span><span className="wt">{g.hatred}</span></div>)}
+          <Fold id="d.grudges" title={`KNOWN RIVALS AND ENEMIES · WHAT ${you ? 'YOU CARRY' : p.sex === 'm' ? 'HE CARRIES' : 'SHE CARRIES'}`} aside={<T k="grudge">grudge · rival · nemesis</T>}>
+          {d.grudges.map((g) => <div key={g.who.id} className="mem wound"><span><PersonLink p={g.who} /> <span className="muted small">{g.level}{g.quarrel ? ` · a ${g.quarrel} between them` : ''}</span><br /><span className="small ink2">{g.line}</span></span><span className="wt">{g.hatred}</span></div>)}
           </Fold>
         </>}
         {d.bonds && d.bonds.length > 0 && <>
-          <Fold id="d.bonds" title="CLOSE TO">
-          <p>{d.bonds.map((b, i) => <span key={b.who.id}>{i > 0 && ' · '}<PersonLink p={b.who} /></span>)}</p>
+          <Fold id="d.bonds" title="FRIENDS · THOSE HE IS CLOSE TO" aside={`${d.bonds.length}`}>
+          {d.bonds.map((b) => <div key={b.who.id} className="mem bond"><span><PersonLink p={b.who} />{b.quarrel && <span className="muted small"> · a {b.quarrel} between them</span>}<br /><span className="small ink2">{b.line ?? `${p.first} is easy in ${b.who.first}'s company, and it has been noticed.`}</span></span><span className="wt">{b.affection}</span></div>)}
+          </Fold>
+        </>}
+        {d.associates && d.associates.length > 0 && <>
+          <Fold id="d.assoc" title="KNOWN ASSOCIATES" aside={`${d.associates.length}`}>
+          <p>{d.associates.map((a, i) => <span key={a.who.id}>{i > 0 && ' · '}<span className="muted small">{a.rel}</span> <PersonLink p={a.who} /></span>)}</p>
           </Fold>
         </>}
 

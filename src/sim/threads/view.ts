@@ -121,6 +121,10 @@ export function withStories(d: Dossier | undefined, w: World): Dossier | undefin
     .sort((x, y) => y.heat - x.heat).slice(0, 5)
     .map((t) => { const arc = ARCS[t.kind]!; return { id: t.id, noun: arc.noun, name: arc.name(c, t), line: arc.line(c, t), heat: heatWord(t.heat), mine: !!arc.mine?.(c, t) }; });
   if (rows.length) d.stories = rows;
+  // name the quarrel or the friendship that is running behind a grudge or a bond
+  const tag = (q: number) => { const t = live(w).filter((x) => ARCS[x.kind] && ((x.a === id && x.b === q) || (x.b === id && x.a === q)) && heardOf(p, circle, x)).sort((x, y) => y.heat - x.heat)[0]; return t ? ARCS[t.kind]!.noun : undefined; };
+  for (const g of d.grudges ?? []) g.quarrel = tag(g.who.id);
+  for (const b of d.bonds ?? []) b.quarrel = tag(b.who.id);
   if (id !== p.id) { const s = w.schemes.find((x) => !x.done && x.owner === p.id && x.target === id); if (s) d.scheme = schemeLine(w, s); }
   return d;
 }

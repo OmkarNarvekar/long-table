@@ -10,6 +10,7 @@ import { specialities } from './jobs';
 import type { ChronicleEntry, FeelingKey, Feelings, Person, Rel, SkillKey, World } from './types';
 import { FEELINGS, SKILLS } from './types';
 import type { BoardView, ChronicleView, CityHouse, CityView, Dossier, FeelingView, HouseView, MemoryView, PersonRef, Summary, TreeNode } from './viewtypes';
+import { crewOf } from './family';
 import { age, ensureIndex, getRel, grudgeLevel, hatred, houseMembers, isAlive, kindVec, kinLabel, loyalty, P, skill } from './world';
 import { dayHours } from './kit';
 import { feelingWord, memoryLine, nm, roleLabel } from './text';
@@ -128,6 +129,14 @@ export function dossier(w: World, id: number): Dossier | undefined {
     d.skillWords = {} as Record<SkillKey, string>;
     for (const k of SKILLS) d.skillWords[k] = SKILL_WORDS(skill(p, k));
     d.knownFor = specialities(p, 3).map((r) => ({ label: ROLE_LABEL[r], desc: ROLE_DESC[r] }));
+    const assoc: { rel: string; q: Person }[] = [];
+    const seen = new Set<number>([p.id]);
+    const add = (q: Person | undefined, rel: string) => { if (q && isAlive(q) && !seen.has(q.id) && assoc.length < 8) { seen.add(q.id); assoc.push({ rel, q }); } };
+    add(P(w, p.capo), 'answers to');
+    if (p.outfitId !== null && w.outfits[p.outfitId]) add(P(w, w.outfits[p.outfitId].boss), 'the boss');
+    for (const q of crewOf(w, p.id)) add(q, 'in his crew');
+    if (p.capo !== undefined) for (const q of crewOf(w, p.capo)) add(q, 'runs with');
+    if (assoc.length) d.associates = assoc.map((a) => ({ who: ref(w, a.q, src), rel: a.rel }));
   }
   if (L >= 2) {
     d.skills = {} as Record<SkillKey, number>;

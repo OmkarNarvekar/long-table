@@ -39,8 +39,10 @@ export interface Dossier {
   rep: { honour: number; menace: number; generosity: number; cunning: number };
   towardYou?: FeelingView;      // their feelings toward the player
   youToward?: FeelingView;      // the player's feelings toward them
-  grudges?: { who: PersonRef; level: string; hatred: number; line?: string }[];
-  bonds?: { who: PersonRef; affection: number; line?: string }[];
+  grudges?: { who: PersonRef; level: string; hatred: number; line?: string; quarrel?: string }[];
+  bonds?: { who: PersonRef; affection: number; line?: string; quarrel?: string }[];
+  /** Men he answers to, runs with or has under him, as the police would list them: known associates. */
+  associates?: { who: PersonRef; rel: string }[];
   nemesis?: { who: PersonRef; since: number; origin: string };
   nemesisOf?: PersonRef[];
   secrets?: { kind: string; about?: PersonRef; year: number; severity: number }[];
