@@ -13,7 +13,7 @@ const CUTS: { key: Cut; label: string; hint: string }[] = [
   { key: 'small', label: 'The lion\'s share for you', hint: 'More money for you, a small end for them. The crew will remember who counted it, and fewer will come.' },
   { key: 'big', label: 'Generous to the crew', hint: 'Less for you, a big end for them. Men line up to work with a man who pays.' },
 ];
-const heatWord = (h: number) => (h <= 3 ? 'quiet' : h <= 8 ? 'some heat' : h <= 16 ? 'heat' : 'a lot of heat');
+const heatWord = (h: number) => (h <= 3 ? 'quiet' : h <= 8 ? 'a little heat' : h <= 16 ? 'some heat' : 'a lot of heat');
 /** What a precaution does, in a line: the heat it takes off, and what it asks in return. */
 const cautionFx = (x: CautionView) => [
   `${x.heat}% heat`.replace('-', '\u2212'),
