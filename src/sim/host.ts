@@ -3,7 +3,7 @@ import type { Delegation, World } from './types';
 import { setPrecaution } from './precautions';
 import { ctxOf, type Ctx } from './world';
 import { newWorld, type NewGameOpts } from './gen';
-import { advanceDay } from './tick';
+import { advanceDay, livingCost } from './tick';
 import { boardView, cityView, dossier, houseView, search, summary, visibleChronicle } from './view';
 import { performAction } from './player';
 import { resolveDecision, sweepDelegated } from './events';
@@ -16,6 +16,9 @@ import { performBusiness } from './table';
 import { migrate } from './migrate';
 import { wire } from './wire';
 import { jobPlanView, lawView, seatsView, workView, yardView } from './view3';
+import { callOffScheme, performThreadAct } from './threads';
+import { threadsView, withStories } from './threads/view';
+import { startPlan } from './threads/plan';
 import { cmdCutout, cmdDropJob, cmdOwnJob, cmdPlanJob, cmdSeat } from './playercmds';
 import { performPrisonAction } from './prison';
 import type { Job } from './types';
@@ -25,6 +28,7 @@ import { otherSideView } from './legit';
 import { dayOf, fmtDate, yearOf } from './calendar';
 import { bookView, epilogueView } from './epilogue';
 import { hoodView } from './hoodview';
+import { buy, letGo, putOnWeekly, spendView } from './spend';
 
 export const SPEEDS = [0, 1, 3, 8, 20, 60]; // days per second
 
@@ -41,6 +45,7 @@ export type Query =
   | { q: 'map' }
   | { q: 'family' }
   | { q: 'ledger' }
+  | { q: 'spend' }
   | { q: 'venue'; id: number }
   | { q: 'hood'; id: number }
   | { q: 'save' }
@@ -50,6 +55,7 @@ export type Query =
   | { q: 'seats' }
   | { q: 'law' }
   | { q: 'yard' }
+  | { q: 'threads' }
   | { q: 'war' }
   | { q: 'otherside' }
   | { q: 'epilogue' }
@@ -67,12 +73,18 @@ export type Command =
   | { c: 'decide'; id: number; key: string }
   | { c: 'act'; key: string; target: number; opt?: string }
   | { c: 'precaution'; key: string; on: boolean }
+  | { c: 'spend'; key: string; opt?: string }
+  | { c: 'weekly'; target: number; on: boolean }
+  | { c: 'letgo'; key: string }
   | { c: 'job_plan'; job: number; approach: string; crew: number[]; cut: Job['cut']; cautions?: string[] }
   | { c: 'job_own'; key: string; hood: number }
   | { c: 'job_drop'; job: number }
   | { c: 'cutout'; key: string; target: number }
   | { c: 'seat'; key: string; target: number }
   | { c: 'inside'; key: string; target: number }
+  | { c: 'thread'; id: number; key: string }
+  | { c: 'scheme_off'; id: number }
+  | { c: 'plan'; target: number }
   | { c: 'biz'; key: string; target: number }
   | { c: 'war'; key: string; target: number; arg?: number }
   | { c: 'cheat'; cmd: CheatCmd }
@@ -155,7 +167,7 @@ export class SimHost {
     const w = this.w;
     if (!w) return undefined;
     switch (q.q) {
-      case 'dossier': return dossier(w, q.id);
+      case 'dossier': return withStories(dossier(w, q.id), w);
       case 'house': return houseView(w, q.id ?? w.player.houseId);
       case 'board': return boardView(w, q.id);
       case 'chronicle': return visibleChronicle(w, q);
@@ -165,6 +177,7 @@ export class SimHost {
       case 'family': return familyView(w);
       case 'org': return orgView(w, q.id);
       case 'ledger': return ledgerView(w);
+      case 'spend': { const v = spendView(w); const pl = w.people[w.player.charId]; if (pl) v.living = livingCost(w, pl); return v; }
       case 'venue': return venueDetail(w, q.id);
       case 'hood': return hoodView(w, q.id);
       case 'save': return JSON.parse(JSON.stringify(w));
@@ -174,6 +187,7 @@ export class SimHost {
       case 'seats': return seatsView(w);
       case 'law': return lawView(w);
       case 'yard': return yardView(w);
+      case 'threads': return threadsView(w);
       case 'war': return warRoomView(w);
       case 'otherside': return otherSideView(w);
       case 'epilogue': return epilogueView(w);
@@ -204,12 +218,18 @@ export class SimHost {
       case 'decide': { const open = this.w.pending.some((d) => d.id === cmd.id); const r = resolveDecision(this.c, cmd.id, cmd.key) ?? ''; if (open) this.speed = 1; return r; }
       case 'act': return performAction(this.c, cmd.key, cmd.target, cmd.opt);
       case 'precaution': return setPrecaution(this.c, cmd.key, cmd.on);
+      case 'spend': return buy(this.c, cmd.key, cmd.opt);
+      case 'weekly': return putOnWeekly(this.c, cmd.target, cmd.on);
+      case 'letgo': return letGo(this.c, cmd.key);
       case 'job_plan': return cmdPlanJob(this.c, cmd.job, cmd.approach, cmd.crew, cmd.cut, cmd.cautions);
       case 'job_own': return cmdOwnJob(this.c, cmd.key, cmd.hood);
       case 'job_drop': return cmdDropJob(this.c, cmd.job);
       case 'cutout': return cmdCutout(this.c, cmd.key, cmd.target);
       case 'seat': return cmdSeat(this.c, cmd.key, cmd.target);
       case 'inside': return performPrisonAction(this.c, cmd.key, cmd.target);
+      case 'thread': return performThreadAct(this.c, cmd.id, cmd.key);
+      case 'scheme_off': return callOffScheme(this.c, cmd.id);
+      case 'plan': { const x = this.w.outfits[cmd.target]; return x ? startPlan(this.c, x) : 'There is nobody to plan against.'; }
       case 'biz': return performBusiness(this.c, cmd.key, cmd.target);
       case 'war': return cmdWar(this.c, cmd.key, cmd.target, cmd.arg);
       case 'cheat': { this.snapshot(); const r = runCheat(this.c, cmd.cmd); forgetStanding(this.w); return r; }

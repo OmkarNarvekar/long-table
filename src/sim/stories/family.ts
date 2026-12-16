@@ -249,7 +249,7 @@ export const FAMILY: Story[] = stories([
       const o = outfitOf(w, s);
       const intro = `${d.first} brought a young man to the stoop on Sunday and introduced him to you as if it were nothing, which is how you knew it was something. His name is ${s.first} ${s.last}.`;
       switch (String(x.kind)) {
-        case 'cop': return `${intro} He has good manners and a firm handshake, and he is a ${s.role === 'detective' ? 'detective' : 'patrolman'} out of the ${w.hoods[s.hood]?.name ?? 'local'} precinct. He looked at your hands when he shook one of them.`;
+        case 'cop': return `${intro} He has good manners and a firm handshake, and he is a ${s.role === 'detective' ? 'detective' : 'patrolman'} out of the ${(w.hoods[s.hood]?.name ?? 'local').replace(/^The /, '')} precinct. He looked at your hands when he shook one of them.`;
         case 'rival': return `${intro} He is ${o ? `with ${o.name}` : 'in the life'}, which ${d.first} knows, because everybody knows. His people and yours have done business, and the other thing, for years.`;
         case 'outsider': return `${intro} He is not one of us. He works ${s.role === 'clerk' ? 'in an office' : `as ${an(s.role)} ${s.role}`}, speaks well, and called ${p.sex === 'm' && spouseOf(w, p) ? spouseOf(w, p)!.first : 'the old women'} "ma'am", which nobody here has ever done.`;
         default: return `${intro} He is from the block. He works ${s.role === 'dockworker' ? 'on the piers' : `as ${an(s.role)} ${s.role}`}, he has nothing, and he does not pretend otherwise. He brought flowers he could not afford.`;

@@ -15,8 +15,17 @@ export interface MemoryView { id: number; line: string; kind: string; weight: nu
 
 export interface FeelingView { value: Feelings; base: Feelings; memories: MemoryView[]; word: Record<FeelingKey, string>; loyalty: number; hostility: 'none' | 'grudge' | 'rival' | 'nemesis'; hatred: number }
 
+/** One story a man is in, as his file mentions it. */
+export interface DossierStory { id: number; noun: string; name: string; line: string; heat: string; mine: boolean }
+/** The scheme the player has running against this man. */
+export interface DossierScheme { id: number; label: string; word: string; risk: string; ready: boolean }
+
 export interface Dossier {
   ref: PersonRef;
+  /** The stories (The Threads) he is in that you would know of. */
+  stories?: DossierStory[];
+  /** Your own scheme against him, if you have one running. */
+  scheme?: DossierScheme;
   intel: number;
   intelSource?: string;
   skills?: Record<SkillKey, number>;

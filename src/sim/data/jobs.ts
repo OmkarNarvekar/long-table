@@ -2,6 +2,8 @@
 // A job is shaped by where it happens, who the crew are, and who is leading it. A man raised on the docks and a man
 // with a law degree get different offers, different odds and different stories.
 import type { RacketKind, SkillKey, VenueKind } from '../types';
+import { TWISTS, LEADS } from './twists';
+import { MORE_JOBS, MORE_BEATS } from './jobs2';
 
 export type JobCat = 'heist' | 'theft' | 'hustle' | 'fix' | 'muscle' | 'paper' | 'smuggling' | 'politics' | 'family';
 /** What a man brings to a crew. Derived from his skills, his traits and his history. */
@@ -25,12 +27,46 @@ export interface JobApproach {
   key: string; label: string; hint: string; skill: SkillKey;
   odds?: number; pay?: number; heat?: number; cost?: number; roles?: Role[];
   need?: 'tip' | 'debt' | 'cover'; from?: number; menace?: number; honour?: number; trait?: string; months?: number;
+  /** A way in that only one premise of the kind has (the key of a Twist). Put there from the twist, never written by hand. */
+  twist?: string;
 }
 
 export interface PlaceRule {
   venues?: VenueKind[]; docks?: boolean; night?: boolean; wealthMin?: number; wealthMax?: number; hoods?: string[];
   heritage?: string[]; racket?: RacketKind; seat?: 'union'; months?: number[]; electionYear?: boolean;
 }
+
+/** One premise a kind of job turns up as: the payroll of an ice yard in a hard winter, the payroll of a shipyard on the pier.
+ *  The same kind of work with a different story, a different place, and sometimes a different way in. */
+export interface Twist {
+  key: string;
+  /** What the job is, in a sentence or two. Fills {street} {place} {hood} {owner} {giver} {victim}. */
+  blurb: string;
+  /** A title for this premise, when the plain one does not fit it. */
+  label?: string;
+  from?: number; to?: number;
+  /** The months of the year it can come up in, 0 (January) to 11. */
+  months?: number[];
+  wealthMin?: number; wealthMax?: number; docks?: boolean; night?: boolean;
+  /** The places it is set in. The job is put in one of them, and the neighbourhood must have one. */
+  venues?: VenueKind[];
+  /** How often it comes up beside the others of its kind. 1 when it is not said. */
+  wt?: number;
+  /** What it does to the odds (added), the pay (multiplied) and the heat (added); and a line for the plan screen. */
+  odds?: number; pay?: number; heat?: number; note?: string;
+  /** A way in that only this premise has. */
+  approach?: JobApproach;
+  /** Complications that only this premise raises, besides the kind's own. */
+  beats?: string[];
+  /** More lines for how it ends, mixed in with the kind's own. */
+  win?: string[]; mess?: string[]; fail?: string[];
+}
+
+/** How a kind of job ends, in its own words. `win` is by the way in that was taken ('*' for any); {where} {crew} {leader} {owner} {street} are filled. */
+export interface Tale { win: Record<string, string[]>; mess: string[]; fail: string[] }
+
+/** A loose end a finished job can leave: another job, on the board, with a line that says where it came from. */
+export interface Lead { def: string; chance: number; on?: 'clean' | 'any'; note: string }
 
 export interface JobDef {
   key: string; label: string; cat: JobCat;
@@ -53,6 +89,16 @@ export interface JobDef {
   blurb: string;
   approaches: JobApproach[];
   beats: string[];
+  /** The premises it turns up as (put here from data/twists.ts). */
+  twists?: Twist[];
+  /** The loose ends it can leave. */
+  leads?: Lead[];
+  /** What it is called once it has happened ('the payroll'), and the clipping if it made the papers ('Payroll taken in {hood}'). */
+  noun?: string; head?: string;
+  /** How long it takes, when it is not a month's work: an errand ('quick') or a week's. */
+  pace?: 'quick' | 'week';
+  /** What is being moved, when it is one thing. */
+  cargo?: string;
 }
 
 const J = (d: JobDef) => d;
@@ -245,7 +291,7 @@ export const JOBS: JobDef[] = [
   J({ key: 'strike', label: 'Break a strike', cat: 'muscle', from: 1920, to: 1960, crew: [2, 4], roles: ['muscle', 'muscle'], lead: { nerve: 0.8, presence: 0.2 },
     fits: { hotblooded: 0.05, veteran: 0.04, robust: 0.05, devout: -0.03 }, pay: [1500, 5000], heat: 8, danger: 0.25, base: 0.6, respect: 3,
     place: { venues: ['warehouse', 'yard', 'pier', 'garage'] },
-    blurb: 'The men at the {place} have walked out, and the owner will pay to have them walk back in.',
+    blurb: 'The men at {place} have walked out, and the owner will pay to have them walk back in.',
     approaches: [
       { key: 'clubs', label: 'Ax handles on the picket line', hint: 'It ends the strike. The union will not forget who did it.', skill: 'nerve', menace: 4 },
       { key: 'leaders', label: 'Pay the strike leaders to sell it', hint: '$500 for three men who will say the deal is good.', skill: 'presence', cost: 500, odds: 0.05, roles: ['fixer'] },
@@ -551,9 +597,48 @@ export const JOBS: JobDef[] = [
       { key: 'collect', label: 'Call in every debt on the street at once', hint: 'Fast. The street will remember being squeezed.', skill: 'nerve', menace: 3, heat: 3 },
       { key: 'parish', label: 'A collection at the parish, for the families', hint: 'The priest passes the plate. People give.', skill: 'presence', honour: 3 },
     ], beats: ['brawl', 'cheat_caught'] }),
+  ...MORE_JOBS,
 ];
 
 export const JOB = Object.fromEntries(JOBS.map((j) => [j.key, j])) as Record<string, JobDef>;
+
+// The premises and the loose ends are written apart from the kinds, and put on them here. A premise's own way in joins the kind's
+// approaches, marked as the premise's, so that a job of another premise never shows it. (A kind that is not there is for the
+// jobs check to find; the game goes on without it.)
+for (const [key, list] of Object.entries(TWISTS)) {
+  const def = JOB[key];
+  if (!def) continue;
+  def.twists = list;
+  for (const tw of list) if (tw.approach) def.approaches.push({ ...tw.approach, twist: tw.key });
+}
+for (const [key, list] of Object.entries(LEADS)) if (JOB[key]) JOB[key].leads = list;
+
+/** The money was too easy. Against what the data above says a job is worth, small work pays about half, the middling a third
+ *  or less, and the big scores a fifth down to a tenth. Smooth along the log of the job's own middle, so no job sits on a cliff. */
+const PAY_CURVE: [number, number][] = [[2.9, 0.5], [3.5, 0.3], [4.0, 0.19], [4.7, 0.1]];
+export function payScale(def: JobDef): number {
+  const mid = (def.pay[0] + def.pay[1]) / 2;
+  if (mid <= 0) return 1;
+  const x = Math.log10(mid);
+  if (x <= PAY_CURVE[0][0]) return PAY_CURVE[0][1];
+  for (let i = 1; i < PAY_CURVE.length; i++) {
+    const [x1, y1] = PAY_CURVE[i];
+    if (x <= x1) { const [x0, y0] = PAY_CURVE[i - 1]; return y0 + ((y1 - y0) * (x - x0)) / (x1 - x0); }
+  }
+  return PAY_CURVE[PAY_CURVE.length - 1][1];
+}
+
+// What a man has to put up front for an approach shrinks with what the job pays, or the dearer ways in would never be worth it.
+for (const def of JOBS) {
+  const k = payScale(def);
+  if (k >= 1) continue;
+  for (const a of def.approaches) {
+    if (!a.cost || a.cost <= 1) continue;
+    const old = a.cost;
+    a.cost = Math.max(10, Math.round((old * k) / 10) * 10);
+    a.hint = a.hint.split('$' + old.toLocaleString('en-US')).join('$' + a.cost.toLocaleString('en-US'));
+  }
+}
 
 // ---------------------------------------------------------------- complications
 
@@ -785,6 +870,7 @@ export const BEATS: Record<string, BeatDef> = Object.fromEntries([
     { key: 'walk', label: 'Do it on foot', hint: 'Slower out. Riskier.', base: 0.6, ok: { mod: -0.03 }, bad: { mod: -0.1 }, okText: 'You walked out with it in a laundry bag, past two policemen who wished you good evening.', badText: 'It is a long way on foot when everybody is looking for you.' },
     { key: 'wait', label: 'Fix it and come back', hint: 'Another night.', ok: { fx: 'delay' }, okText: 'You came back a week later with two spares.' },
   ] }),
+  ...MORE_BEATS,
 ].map((b) => [b.key, b]));
 
 /** Complications that can come up on any job, whatever it is. */

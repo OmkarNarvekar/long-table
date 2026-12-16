@@ -1,5 +1,5 @@
 // The clock. Days pass; most decisions land monthly; the wider city moves quarterly.
-import { dateOf } from './calendar';
+import { dateOf, yearOf } from './calendar';
 import { ensureProprietors } from './proprietors';
 import type { Person, World } from './types';
 import { age, ensureIndex, has, houseMembers, isAlive, pruneRels, type Ctx } from './world';
@@ -27,7 +27,7 @@ export function advanceDay(c: Ctx): boolean {
   trackLine(w);
   checkEnd(w);
   // overseas in uniform, there are no hours in the day for the life back home
-  w.player.ap = isAway(w, w.people[w.player.charId]) ? 0 : DAY_HOURS;
+  w.player.ap = isAway(w, w.people[w.player.charId]) ? 0 : dayHours(w);
   // a regency ends when the child is grown: the player takes the house back
   if (w.player.regencyUntil !== undefined && w.day >= w.player.regencyUntil) {
     w.player.regencyUntil = undefined;
@@ -96,17 +96,33 @@ export function monthly(c: Ctx, month: number) {
   // the street names people after what they've done
   for (let i = 0; i < 6; i++) { const p = full[Math.floor(rng.next() * full.length)]; if (p) maybeNickname(c, p); }
   // living costs
-  for (const p of full) if (isAlive(p) && age(w, p) >= 18) p.wealth = Math.max(-2000, p.wealth - livingCost(p));
- 
+  for (const p of full) {
+    if (!isAlive(p) || age(w, p) < 18) continue;
+    const cost = livingCost(w, p);
+    p.wealth = Math.max(-2000, p.wealth - cost);
+    if (p.id === w.player.charId && cost > 0) (w.ledger ??= []).push({ day: w.day, line: 'the house, the table and the tailor', amount: -cost });
+  }
 }
 
-function livingCost(p: Person) {
+/** What the money has to be worth before the better life starts to eat it, in 1945 dollars. */
+const LIFESTYLE_FLOOR = 5000;
+/** The share of a month's surplus wealth it takes to be the man you are: the bigger house, the cousins, the church, the tailor. */
+const LIFESTYLE_RATE = 0.008;
+
+/** What a month costs a man: the table and the rent, more for the rank he has to keep up, more as the money inflates, and
+ *  more the more of it he has lying about, because a man with money is expected to look like one. */
+export function livingCost(w: World, p: Person): number {
   const base = { boss: 300, underboss: 160, consigliere: 140, capo: 120, soldier: 80, associate: 50, none: p.role === 'homemaker' ? 0 : 40 }[p.rank];
-  return base + (has(p, 'spendthrift') ? 50 : 0) + (has(p, 'gambler') ? 35 : 0);
+  const infl = 1 + Math.max(0, yearOf(w.day) - 1945) / 60;
+  const creep = Math.max(0, p.wealth - LIFESTYLE_FLOOR * infl) * LIFESTYLE_RATE;
+  // a better address is dearer to live at, and the player is the only one of them with an address to choose
+  const address = p.id === w.player.charId ? livingMult(w) : 1;
+  return Math.round(((base + (has(p, 'spendthrift') ? 50 : 0) + (has(p, 'gambler') ? 35 : 0)) * infl * address + creep));
 }
 
 export { actionPoints } from './world';
-import { DAY_HOURS, isAway } from './world';
+import { isAway } from './world';
+import { dayHours, livingMult } from './kit';
 import { jobsDaily } from './jobs';
 import { governStanding } from './standing';
 import { proxyDaily } from './deniables';

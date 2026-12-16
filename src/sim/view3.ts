@@ -3,10 +3,11 @@ import { fmtMonth, YEAR, yearOf } from './calendar';
 import type { Hold, Institution, Job, Person, Seat, World } from './types';
 import type { BizView, PersonRef } from './viewtypes';
 import { age, has, isAlive, isAway, isInside, P, skill } from './world';
+import { dayHours } from './kit';
 import { ref, sources } from './view';
 import { CAT_LABEL, JOB, ROLE_DESC, ROLE_LABEL, type Role } from './data/jobs';
 import { PRECAUTIONS, priceOf, whyNot } from './precautions';
-import { approachOk, archetype, ARCHETYPE_WORD, boardOf, cautionCost, cautionsFor, cautionWhy, crewCandidates, jobNoun, leaderFit, oddsOf, ownIdeas, paceWord, runningJobs, specialities } from './jobs';
+import { approachOk, archetype, ARCHETYPE_WORD, boardOf, cautionCost, cautionsFor, cautionWhy, crewCandidates, jobCapacity, jobLoad, jobNoun, leaderFit, loadOf, oddsOf, ownIdeas, paceWord, runningJobs, specialities } from './jobs';
 import { deniableLine, deniablesOf } from './deniables';
 import { HOLD_LABEL, holdOf, holderOf, ownerOf, payFor, seatOpen, seatsOf, policeCover, courtCover, fedCover, pressCover, prisonCover } from './seats';
 import { INSTITUTIONS, SEAT_DEFS } from './data/seats';
@@ -15,6 +16,7 @@ import { ensurePrisons, inmates, prisonActions, PRISON_NAME } from './prison';
 import { members } from './outfits';
 import { nm } from './text';
 import { jobLead, jobRival } from './warwork';
+import { groundOf, keeperName, labelOf, twistOf } from './jobs';
 
 const me = (w: World) => w.people[w.player.charId];
 
@@ -25,9 +27,13 @@ export interface JobCard {
   id: number; key: string; label: string; cat: string; catLabel: string; blurb: string; hood: string; hoodId: number; venue?: string; source: Job['source']; sourceLine: string;
   giver?: PersonRef; target?: PersonRef; expires: string; crew: [number, number]; roles: { role: string; label: string; desc: string }[]; fit: string;
   approaches: ApproachCard[]; def: string; danger: string; takes: string;
+  /** Whose ground it is, when it is not the man's own: another outfit's, or nobody's. */
+  ground?: string;
+  /** What it weighs on a man, in the units of what he can carry; and whether it fits on top of what he has. */
+  load: number; loadWord: string; fits: boolean; noFit?: string;
 }
 export interface WorkView {
-  you: { archetype: string; word: string; specialities: string[]; rank: string; hours: number; scores: number; canLead: boolean; why?: string };
+  you: { archetype: string; word: string; specialities: string[]; rank: string; hours: number; dayHours: number; scores: number; canLead: boolean; why?: string; load: number; capacity: number };
   board: JobCard[];
   ideas: { key: string; label: string; cat: string; hood: string; hoodId: number; blurb: string; fit: string }[];
   running: { id: number; label: string; hood: string; crew: PersonRef[]; approach: string; due: string; leader: PersonRef; mine: boolean }[];
@@ -35,6 +41,8 @@ export interface WorkView {
   set: { ref: PersonRef; jobs: number; roles: string[] }[];
   deniables: { ref: PersonRef; line: string; nerves: number; jobs: number; caught: boolean; busy: boolean; actions: BizView[] }[];
   turned: { ref: PersonRef; outfit: string; since: number }[];
+  /** The men of the player's own outfit who are at the same game: his rank and the one above, busiest first. */
+  peers: { ref: PersonRef; rank: string; scores: number; roles: string[]; inside: boolean }[];
 }
 export interface CautionView { key: string; label: string; hint: string; enabled: boolean; reason?: string; cost: number; days: number; hours: number; heat: number; odds: number; pay: number }
 export interface JobPlanView {
@@ -57,16 +65,25 @@ function fillBlurb(w: World, job: Job, s: string): string {
   const t = P(w, job.target);
   const out = s.replace(/\{street\}/g, v?.street ?? streetIn(w, job.hood)).replace(/\{place\}/g, v?.name ?? 'the place')
     .replace(/\{hood\}/g, w.hoods[job.hood]?.name ?? 'the neighbourhood').replace(/\{victim\}/g, t ? nm(t) : 'a man')
+    .replace(/\{owner\}/g, keeperName(w, v)).replace(/\{giver\}/g, () => (P(w, job.giver) ? nm(P(w, job.giver)!) : 'a friend'))
     .replace(/\{rival\}/g, () => jobRival(w, job)).replace(/\{lead\}/g, () => jobLead(w, job)).replace(/\{[a-z0-9]+\}/g, '');
   // a name dropped in at the start of a sentence ('the Garrity crew wants...') still starts the sentence
   return out.replace(/(^|[.!?] )([a-z])/g, (_m, a: string, b: string) => a + b.toUpperCase());
+}
+
+/** Whose ground a job is on, when that matters: another outfit's ground is where a loud night is remembered. */
+function groundWord(w: World, job: Job): string | undefined {
+  const o = job.outfit !== null ? w.outfits[job.outfit] : undefined;
+  if (!o || o.turf.includes(job.hood)) return undefined;
+  const owner = groundOf(w, job.hood, o.id);
+  return owner ? `${owner.name}'s. They will hear about a loud night.` : 'nobody\'s. No one will mind.';
 }
 
 function card(w: World, job: Job): JobCard {
   const def = JOB[job.def];
   const pl = me(w);
   const src = sources(w);
-  const aps: ApproachCard[] = def.approaches.map((a) => {
+  const aps: ApproachCard[] = def.approaches.filter((a) => !a.twist || a.twist === job.twist).map((a) => {
     const why = approachOk(w, job, a, pl);
     const o = oddsOf(w, job, a.key, [], 'even');
     return { key: a.key, label: a.label, hint: a.hint, skill: `${a.skill} ${skill(pl, a.skill)}`, enabled: !why, reason: why, odds: o.word, oddsN: Math.round(o.p * 100), pay: o.pay, heat: o.heat, cost: a.cost };
@@ -74,14 +91,20 @@ function card(w: World, job: Job): JobCard {
   const best = aps.filter((a) => a.enabled).sort((a, b) => b.oddsN - a.oddsN)[0];
   const lf = leaderFit(pl, def);
   const v = job.venue !== undefined ? w.venues.find((x) => x.id === job.venue) : undefined;
+  // what the job is, told as the premise it is: a loose end has its own words, a premise its own, and a kind its plain account
+  const tw = twistOf(job);
+  const told = job.note ?? tw?.blurb ?? def.blurb;
+  const load = jobLoad(def), carrying = loadOf(w, pl), room = jobCapacity(w, pl);
+  const fits = carrying === 0 || carrying + load <= room;
   return {
-    id: job.id, key: def.key, label: def.label, cat: def.cat, catLabel: CAT_LABEL[def.cat], blurb: fillBlurb(w, job, def.blurb), hood: w.hoods[job.hood]?.name ?? '', hoodId: job.hood,
-    venue: def.place.venues || def.victim === 'rival' || def.victim === 'shop' || def.blurb.includes('{place}') ? v?.name : undefined,
-    source: job.source, sourceLine: SOURCE_LINE[job.source], giver: job.giver !== undefined && P(w, job.giver) ? ref(w, P(w, job.giver)!, src) : undefined,
+    id: job.id, key: def.key, label: labelOf(job), cat: def.cat, catLabel: CAT_LABEL[def.cat], blurb: fillBlurb(w, job, told), hood: w.hoods[job.hood]?.name ?? '', hoodId: job.hood, ground: groundWord(w, job),
+    venue: def.place.venues || tw?.venues || def.victim === 'rival' || def.victim === 'shop' || told.includes('{place}') ? v?.name : undefined,
+    source: job.source, sourceLine: job.note ? 'a loose end from your last job' : SOURCE_LINE[job.source], giver: job.giver !== undefined && P(w, job.giver) ? ref(w, P(w, job.giver)!, src) : undefined,
     target: job.target !== undefined && P(w, job.target) ? ref(w, P(w, job.target)!, src) : undefined,
     expires: fmtMonth(job.expires), crew: def.crew, roles: def.roles.map((r) => ({ role: r, label: ROLE_LABEL[r], desc: ROLE_DESC[r] })),
     fit: lf >= 0.12 ? 'Made for you' : lf >= 0.05 ? 'Suits you' : lf <= -0.06 ? 'Not your kind of work' : '',
     approaches: aps, def: best?.key ?? aps[0]?.key ?? '', danger: oddsOf(w, job, best?.key, [], 'even').danger, takes: paceWord(job.def, JOB[job.def].months ?? 0),
+    load, loadWord: load === 1 ? 'an errand' : load === 2 ? 'a week\'s work' : 'a month of your time', fits, noFit: fits ? undefined : `That would be ${load} more on top of the ${carrying} you are carrying, and you can carry ${room}.`,
   };
 }
 
@@ -91,23 +114,37 @@ export function workView(w: World): WorkView | undefined {
   const src = sources(w);
   const arch = archetype(pl);
   const running = runningJobs(w).filter((j) => j.leader === pl.id || j.crew.includes(pl.id));
-  const busy = running.some((j) => j.leader === pl.id) && !['capo', 'consigliere', 'underboss', 'boss'].includes(pl.rank);
+  const load = loadOf(w, pl), capacity = jobCapacity(w, pl);
+  const busy = load >= capacity;
   const inside = isInside(w, pl);
   const view: WorkView = {
     you: {
-      archetype: arch, word: ARCHETYPE_WORD[arch], specialities: specialities(pl, 3).map((r) => ROLE_LABEL[r as Role]), rank: pl.rank, hours: w.player.ap ?? 0, scores: pl.scores ?? 0,
-      canLead: !inside && !busy && age(w, pl) >= 16, why: inside ? (isAway(w, pl) ? 'You are overseas, in uniform. The work waits.' : 'You are inside. The work waits.') : busy ? 'You already have a job in hand. Finish it first.' : age(w, pl) < 16 ? 'Too young for this.' : undefined,
+      archetype: arch, word: ARCHETYPE_WORD[arch], specialities: specialities(pl, 3).map((r) => ROLE_LABEL[r as Role]), rank: pl.rank, hours: w.player.ap ?? 0, dayHours: dayHours(w), scores: pl.scores ?? 0,
+      canLead: !inside && !busy && age(w, pl) >= 16, why: inside ? (isAway(w, pl) ? 'You are overseas, in uniform. The work waits.' : 'You are inside. The work waits.') : busy ? `You are carrying all the work you can (${load} of ${capacity}). Finish something first.` : age(w, pl) < 16 ? 'Too young for this.' : undefined, load, capacity,
     },
     board: boardOf(w).map((j) => card(w, j)),
     ideas: inside ? [] : ownIdeas(w).map((x) => ({ key: x.def.key, label: x.def.label, cat: CAT_LABEL[x.def.cat], hood: w.hoods[x.hood]?.name ?? '', hoodId: x.hood, blurb: x.def.blurb.replace(/\{[a-z0-9]+\}/g, (m) => (m === '{street}' ? streetIn(w, x.hood) : m === '{hood}' ? w.hoods[x.hood]?.name ?? '' : m === '{place}' ? 'a place' : 'someone')), fit: leaderFit(pl, x.def) >= 0.05 ? 'Suits you' : '' })),
-    running: running.map((j) => ({ id: j.id, label: JOB[j.def].label, hood: w.hoods[j.hood]?.name ?? '', crew: j.crew.map((id) => P(w, id)).filter((x): x is Person => !!x).map((x) => ref(w, x, src)), approach: JOB[j.def].approaches.find((a) => a.key === j.approach)?.label ?? '', due: j.due !== undefined ? (j.due - w.day <= 7 ? 'any day now' : `by ${fmtMonth(j.due)}`) : '', leader: ref(w, w.people[j.leader], src), mine: j.leader === pl.id })),
-    done: (w.jobs ?? []).filter((j) => j.done && j.player && j.result !== 'lapsed').slice(-12).reverse().map((j) => ({ id: j.id, label: JOB[j.def].label, result: j.result ?? '', take: j.take, text: j.text ?? '', date: fmtMonth(j.due ?? j.offered) })),
+    running: running.map((j) => ({ id: j.id, label: labelOf(j), hood: w.hoods[j.hood]?.name ?? '', crew: j.crew.map((id) => P(w, id)).filter((x): x is Person => !!x).map((x) => ref(w, x, src)), approach: JOB[j.def].approaches.find((a) => a.key === j.approach)?.label ?? '', due: j.due !== undefined ? (j.due - w.day <= 7 ? 'any day now' : `by ${fmtMonth(j.due)}`) : '', leader: ref(w, w.people[j.leader], src), mine: j.leader === pl.id })),
+    done: (w.jobs ?? []).filter((j) => j.done && j.player && j.result !== 'lapsed').slice(-12).reverse().map((j) => ({ id: j.id, label: labelOf(j), result: j.result ?? '', take: j.take, text: j.text ?? '', date: fmtMonth(j.due ?? j.offered) })),
     set: Object.entries(w.player.set ?? {}).map(([id, n]) => ({ p: P(w, Number(id)), n })).filter((x): x is { p: Person; n: number } => !!x.p && isAlive(x.p)).sort((a, b) => b.n - a.n).slice(0, 12)
       .map((x) => ({ ref: ref(w, x.p, src), jobs: x.n, roles: specialities(x.p, 2).map((r) => ROLE_LABEL[r as Role]) })),
     deniables: deniablesOf(w, pl.id).map((x) => ({ ref: ref(w, x, src), line: deniableLine(w, x), nerves: Math.round(x.cutout!.nerves), jobs: x.cutout!.jobs, caught: !!x.cutout!.caught, busy: !!x.cutout!.busy, actions: deniableActions(w, pl, x) })),
+    peers: peersOf(w, pl).map((x) => ({ ref: ref(w, x, src), rank: x.rank, scores: x.scores ?? 0, roles: specialities(x, 2).map((r) => ROLE_LABEL[r as Role]), inside: isInside(w, x) })),
     turned: Object.values(w.people).filter((p) => p.turned?.by === pl.id && isAlive(p)).map((p) => ({ ref: ref(w, p, src), outfit: p.outfitId !== null ? w.outfits[p.outfitId]?.name ?? '' : '', since: yearOf(p.turned!.since) })),
   };
   return view;
+}
+
+const RANK_ORDER = ['none', 'associate', 'soldier', 'capo', 'consigliere', 'underboss', 'boss'];
+/** The men in the player's outfit who are on the same board: his own rank and the one above, the busiest first. */
+function peersOf(w: World, pl: Person): Person[] {
+  const o = pl.outfitId !== null ? w.outfits[pl.outfitId] : undefined;
+  if (!o) return [];
+  const at = RANK_ORDER.indexOf(pl.rank);
+  return members(w, o)
+    .filter((x) => x.id !== pl.id && isAlive(x) && (x.scores ?? 0) > 0 && RANK_ORDER.indexOf(x.rank) >= at && RANK_ORDER.indexOf(x.rank) <= at + 1)
+    .sort((a, b) => (b.scores ?? 0) - (a.scores ?? 0))
+    .slice(0, 8);
 }
 
 export function deniableActions(w: World, pl: Person, x: Person): BizView[] {

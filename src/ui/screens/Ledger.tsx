@@ -3,6 +3,7 @@ import { Loading, money, PersonLink, T } from '../components';
 import { useQuery } from '../hooks';
 import { VenueRow } from './City';
 import { Spark } from './Family';
+import { SpendSection } from './Spend';
 
 export function LedgerScreen() {
   const l = useQuery<LedgerView>({ q: 'ledger' });
@@ -31,6 +32,8 @@ export function LedgerScreen() {
           <p className="small muted">Dirty money pays the men and the envelopes. Clean money buys businesses, pays the lawyers, and survives an audit. Whatever the fronts cannot wash goes down the ranks at Christmas.</p>
         </>
       )}
+
+      <SpendSection />
 
       <div className="tab-label"><span>YOUR LINES</span></div>
       {l.lines.length === 0 && <p className="muted">Nothing has come in yet. Ask your capo for something to run.</p>}

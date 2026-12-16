@@ -16,6 +16,7 @@ import { nm, he, his, him, He, first, Cap } from './text';
 import { raise } from './events';
 import { declareWar, startOp } from './ops';
 import { startScheme } from './schemes';
+import { bossHearsOf, courtViaThread } from './threads/courting';
 
 // ---------------------------------------------------------------- names and strength
 
@@ -122,7 +123,7 @@ export function recruitQuarterly(c: Ctx) {
   for (const o of liveOutfits(w)) {
     const m = members(w, o);
     const vs = venuesOf(w, o).length;
-    const want = Math.min(o.kind === 'gang' ? 24 : 90, 8 + Math.round(vs * 1.5));
+    const want = Math.min(o.kind === 'gang' ? 24 : 90, (vs ? 8 : 5) + Math.round(vs * 1.5));
     if (m.length >= want || o.cash < 150) continue;
     const rec = eraMod(w, o.id, 'recruit');
     const n = Math.min(Math.floor(rng.int(1, 3) * rec + rng.next() * Math.min(1, rec)), want - m.length);
@@ -356,7 +357,7 @@ export function aiRuling(w: World, o: Outfit, boss: Person, pet: Petition): bool
     case 'dispute': return la > lb + (has(boss, 'just') ? 15 : 5);
     case 'sanction': return (has(boss, 'hotblooded') || has(boss, 'ruthless') || la > 30) && !has(boss, 'cautious') && !(b && b.traits.includes('made') && b.outfitId !== o.id);
     case 'marry_out': return !has(boss, 'oldschool') || la > 25;
-    case 'widow': return o.cash > 3000 && !has(boss, 'greedy') || has(boss, 'generous') || has(boss, 'familyman');
+    case 'widow': return o.cash >= 1500 && (o.cash > 3000 && !has(boss, 'greedy') || has(boss, 'generous') || has(boss, 'familyman'));   // never out of an empty stash
     case 'made': return la > -5 && !((a.noMakeUntil ?? 0) > w.day) && madeChecks(w, o, a).every((k) => k.ok);
     case 'loan': return o.cash > 5000 && la > 10;
     case 'complaint': return has(boss, 'just') ? la > lb - 10 : la > lb + 15;
@@ -458,7 +459,7 @@ export function factionsQuarterly(c: Ctx) {
         if ((kind === 'claimant' || loyalty(w, p.id, fl.id) > loyalty(w, p.id, boss.id) - 20) && rng.chance(0.6)) { leaveFaction(w, p); p.faction = f.id; f.members.push(p.id); }
       }
       const pl = w.people[w.player.charId];
-      if (pl && isAlive(pl) && pl.outfitId === o.id && pl.faction === undefined && people.includes(pl) && rng.chance(0.3)) raise(c, 'faction_invite', { faction: f.id });
+      if (pl && isAlive(pl) && pl.outfitId === o.id && pl.faction === undefined && people.includes(pl) && rng.chance(0.3) && !courtViaThread(c, f)) raise(c, 'faction_invite', { faction: f.id });
     }
     // demands, ultimatums and what follows
     for (const f of mine) {
@@ -714,6 +715,7 @@ export function startFaction(c: Ctx, o: Outfit, kind: FactionKind, leader: Perso
   leader.faction = f.id;
   w.metrics.factionsFormed++;
   talk(w, f, o, `${factionBirthLine(w, f, o)} ${r.why}`);
+  bossHearsOf(c, o, f);
   return f;
 }
 
@@ -848,7 +850,7 @@ export function familyYearly(c: Ctx) {
     if (!m.length) { dissolveOutfit(c, o, 'The last of its men are dead, inside, or gone straight.'); continue; }
     if (m.length <= 3 && !vs.length && o.cash < 500) { dissolveOutfit(c, o, 'There was no money left to pay anyone, and nobody left to pay.'); continue; }
     if (o.kind === 'gang' && m.length <= 2 && rng.chance(0.4)) { dissolveOutfit(c, o, 'The boys grew up, or went away, or were put away.'); continue; }
-    if (vs.length <= 1 && o.cash + o.clean < 0 && o.boss !== w.player.charId && rng.chance(0.5)) {
+    if (vs.length <= 1 && o.cash + o.clean < 0 && o.boss !== w.player.charId && rng.chance(vs.length ? 0.5 : 0.8)) {
       const taker = liveOutfits(w).filter((x) => x !== o && x.heritage === o.heritage).sort((a, b) => outfitStrength(w, b) - outfitStrength(w, a))[0];
       dissolveOutfit(c, o, 'It owed more than it earned, and the men stopped coming to the club.', taker && rng.chance(0.5) ? taker : undefined);
       continue;

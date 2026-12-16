@@ -83,7 +83,9 @@ if (!job) { say(false, 'a job with a precaution that costs money and one that co
 
 // ---- 3. limits: three at most, only what exists, and the ones that need a skill need it
 {
-  const j = jobs.find((x) => optionsOf(x).filter((o) => o.enabled).length >= 4);
+  // (a job whose first way in he can take: nobody can plan what he has no tip for, and then the number of precautions is never reached)
+  const canPlan = (q: Job) => { const t = clone(w); planJob(ctxOf(t), q.id, '', [], 'even', []); return !!t.jobs!.find((z) => z.id === q.id)?.started; };
+  const j = jobs.find((x) => optionsOf(x).filter((o) => o.enabled).length >= 4 && canPlan(x));
   if (!j) say(false, 'a job with four precautions to choose from');
   else {
     const keys = optionsOf(j).filter((o) => o.enabled).map((o) => o.key);

@@ -1,0 +1,82 @@
+# The Long Table: handoff
+
+Written 16 December 2026, for Omi and for any new Claude thread that picks the project up.
+
+Three files carry the project, so a new thread does not have to explore: `CLAUDE.md` (commands, test policy, architecture, writing rules; Claude Code loads it by itself), `docs/FILEMAP.md` (every file with a one-line purpose; grep it, do not read it) and this file (how to ask, recipes, state of play). Until PR #5 is merged the main branch has none of them, so copies sit in `/mnt/project-files/handoff/`. After the merge, trust the repo's copies.
+
+## 1. Asking so that less is read (for Omi)
+
+Every message makes Claude read the whole thread again from the top, mostly at a cheaper cached rate but still all of it, and everything Claude has read or run in that thread stays in it. So the same message costs far more in a long thread than in a new one. In this project the thread grew with whole-folder scans, long test runs and big files, which is why it got expensive. What helps most, in order:
+
+1. **One thread per feature or fix.** When a pull request is merged or the topic changes, ask in the project chat for a new thread instead of carrying on. A fresh thread starts small and starts with the three files above.
+2. **Send the whole brief in one message.** Six one-line messages read the thread six times; one eight-line message reads it once.
+   - Goal: one sentence.
+   - Where: the screen, file or system if you know it ("the Dossier screen", "jobs.ts").
+   - Behaviour: what should happen, with one example.
+   - Done when: what you would see, and on which screen.
+   - Leave alone: anything not to touch.
+3. **Batch playtest notes.** Keep a list while you play and send it once, each with a line on how to see it, rather than one message per bug.
+4. **Say how big it is.** "Small edit" needs no exploring and little thinking (thinking is billed as output; Anthropic's cost guidance is to lower the effort or use a smaller model for simple work). "Plan first, no code yet" costs a fraction of a wrong build.
+5. **Put whole-codebase questions in a fresh thread** ("how is it structured", counts, scans). They read the most. Add "answer from docs/ if you can".
+6. **Keep the testing cap.** The standing rule (typecheck, the one area check, then five 100-year worlds once before a PR) is already the cheap path. Ask for more only when a release needs it.
+7. **Stop early.** If it is heading the wrong way, say so at once. After two corrections that do not land, start a fresh thread with a better brief rather than a third try.
+
+If you use Claude Code directly, the same advice appears as `/clear` between unrelated tasks, `/compact <what to keep>` sparingly (it is itself a large request), plan mode for big work, and `/rewind` to back out a wrong turn. Sources: [Manage costs](https://code.claude.com/docs/en/costs) and [Best practices](https://code.claude.com/docs/en/best-practices).
+
+## 2. Recipes
+
+Each is the shortest path to a change, checked against the code on 16 December 2026. Run the check named; the policy is in `CLAUDE.md`.
+
+**A storylet (a one-off scene).** Add a `Story` object to the `stories([...])` list in the file that fits (`src/sim/stories/`: family, kin, street, table, law, inside, times; `orders.ts` for the orders lane). The shape is `Story` in `stories/kit.ts`: `cast` returns undefined when the scene cannot happen now, `auto` is what the autopilot picks, `resolve` returns the result line. The files are imported for their side effect in `stories/index.ts`, so nothing else needs wiring. Check: `npm run check:stories`.
+
+**Job content.** The tables are in `src/sim/data/`: `jobs.ts` (`JOBS`, `JobDef`, mid-job `BEATS`), `jobsA.ts` and `jobsB.ts` (more kinds, joined in `jobs2.ts`), `twists*.ts` (premises), `tales*.ts` (endings), `beatsMore.ts`, `beattraits.ts`, `cautions.ts`. The code that picks, prices and plays jobs is `src/sim/jobs.ts`; touch it only to change how jobs work. Check: `npm run check:jobs`, and `check:economy` if pay moved. Pay was cut 50 to 90 percent at the owner's request, so do not loosen it unasked.
+
+**A thread arc (a story over months).** Add the kind to `ThreadKind` in `types.ts`. Write `threads/<kind>.ts` exporting an `Arc` (`threads/kit.ts`: `kind`, `noun`, `name`, `line`, `beat`, and optional `over`, `acts`, `seed`, `mine`, `cap`) and call `registerArc` at the bottom, as `bond.ts` does. Import it in `threads/index.ts`. Give it a vignette in `ART` in `ui/screens/Threads.tsx` (without one it falls back to the table). Every stage that remembers an act needs a `memoryLine`. For the check, add the kind to `KINDS` and `FILES` in `src/headless/threads.ts` and a set-up case in its `begin`, so the check can start one. Checks: `npm run check:threads`, then a five-world century, because threads feed the violence numbers.
+
+**A letter.** Add an `EventSpec` to `LETTERS` in `letters.ts` (era, war and entry-path letters are in `eraletters.ts`, `warletters.ts` and `paths.ts`; the core kinds are `SPECS` in `events.ts`) and open it with `raise(c, 'kind', ctx)` where it happens. `LETTER_DOMAINS` and `LETTER_CHOOSERS` in `letters.ts` say who answers it once the player has handed that part of the house to someone. Check: `npm run playtest` (a robot answers every letter).
+
+**A dossier action.** Add a `Verb` to `VERBS` in `approaches.ts`, or a `VERBS.push({...})` block in `approaches3.ts` (`approaches2.ts` extends the favour verb). `Verb`, `Ap` and `AX` are at the top of `approaches.ts`; `approachActions` lists what the dossier shows and `runApproach` plays it. Family actions are separate (`familyActions`, `runFamily`). Checks: `npm run check:home`, `check:favours`.
+
+**A screen.** Add the key to the `Screen` union in `ui/components.tsx`, a file in `ui/screens/`, a NAV entry and a `{screen === 'x' && <XScreen />}` line in `ui/App.tsx`. Its data is a `Query` in `sim/host.ts` answered by a function in `sim/view*.ts` with its shape in `viewtypes.ts`; the screen reads it with `useQuery({ q: '...' })`. Writes are `Command`s sent with `sim.command({ c: '...' })`. The UI has no automated test: build and look (Playwright and Chromium are preinstalled).
+
+**A cheat.** Add a variant to `CheatCmd` and handle it in `runCheat` (`cheats.ts`). For the console add its verb in `parseConsole` and a line in `CONSOLE_HELP`; for a button, `ui/screens/BackRoom.tsx`. Check: `npm run check:backroom` pulls every lever.
+
+**A remembered act.** Write it with `remember(...)` (`world.ts`) under a new `act` name, weighted like its neighbours in `acts.ts`. Add its line to `memoryLine` in `text.ts`. If NPCs can do it to each other, read the "Acts leave memories" paragraph in `CLAUDE.md` first. Checks: `npm run check:memories`, then a five-world century.
+
+**A check.** Copy a small file in `src/headless/` (`favours.ts` is 94 lines), add `"check:<name>": "tsx src/headless/<name>.ts 4242"` to package.json, run `node scripts/filemap.mjs`. `slips.ts` exports `lint` and `report` for any text it produces.
+
+**A wording change only.** Edit the string in place and keep every `${...}` fill-in and he/his/him helper exactly as it was. Run the check for that area; it lints the text.
+
+## 3. Rules the owner has set
+
+- Immersion and flavour come first. It must not read dry or sparse.
+- Fun over realism, and growth should not be too realistic.
+- Violence is restrained and literary, in the way Puzo writes it.
+- Rank comes before standing. Nobody jumps to boss on standing alone, and each rank promotes its own replacement (the consigliere and underboss choose theirs; a new capo comes from the high-standing senior associates).
+- A letter never goes away until an option is clicked.
+- Stories must not make the city more violent. The 20-world baseline before the Threads layer was about 380 murders per century (range 270 to 520, bar 600) and about 39 wars.
+- Names are final. Portraits wait until the owner says go.
+- The owner does not use git. Do the git work, and explain approvals plainly: the green "Merge pull request" button, then "Confirm merge".
+
+## 4. State of play, 16 December 2026
+
+- Merged: PRs #1 to #4 (layers 1 to 4 and the immersion pass).
+- Open: PR #5, "The economy, varied work, work across the city, and stories that run for months", on branch `claude/project-thread-ktwyyr`. It holds the economy pass, varied jobs, work from across the city (reach falls with distance; rival ground is a risk), the Threads layer and its page (key T), schemes made visible, the trims that stopped stories inflating violence, and these docs. Until it is merged, `main` has none of it.
+- Preview: a private artifact, slug `73313bb4-7dd0-4fc0-a129-82375ca2951a` (https://claude.ai/artifact/FE21daZwQeRhm9aqpS86XK), built from the game code at `f0f25cc`. To republish: `npm run build`, copy `dist/index.html` under `/home/user/` (files under `/tmp` cannot be attached), read the live version with `get_artifact`, then `publish_files` with that slug, `base_version`, `mode: "patch"` and a label, and confirm the size with `list_files`.
+- Last numbers (five worlds of 100 years, code at `f0f25cc`): all 42 criteria pass; murders 240 to 493 (mean 387); wars 18 to 57 (mean 38); a month's tick 44 to 63 ms against a bar of 65.
+- Parked: portraits (work in progress at `/mnt/project-files/portraits-wip/` and in the git stash "portraits wip").
+- Open items:
+  - Richer weddings and births (its own PR when asked).
+  - More civilian shops.
+  - A "delegate to someone outside" box for prison.
+  - The courting "break" stage is never reached in the play check.
+  - The phone says "couldn't save the file" when downloading the preview. Size is the suspected cause (the page is 4.27 MB; a build without the worker fallback is 2.54 MB, at `/mnt/project-files/previews/`). Unconfirmed, waiting on the owner.
+  - The single-file build carries the sim twice, about 1.7 MB, because of the worker fallback.
+  - A writer's pack for handing the dialogue to a consultant (a full export of the text with where each line fires, a voice guide, and a script to put edits back). Offered, not started.
+
+## 5. Environment notes
+
+- The shell's working directory can reset between calls: use absolute paths.
+- Files for Omi go in a subfolder of `/mnt/project-files/` and are attached to the reply. It is a network mount: use a trailing slash and wait about ten seconds before reading back a file just written.
+- The artifact viewer refuses downloads that the page starts itself. The game's own "Export save" button therefore goes through the host download capability, with a clipboard fallback.
+- Machine timing drifts about 15% between runs. A single tick miss is noise; compare inside one run.

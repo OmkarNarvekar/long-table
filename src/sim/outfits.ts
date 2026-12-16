@@ -10,6 +10,7 @@ import { swearVendetta, definingMemory } from './hostility';
 import { booksOpen, makeMan, outfitName, splitOutfit } from './family';
 import { madeChecks, OATH_AGE, voucherFor } from './oath';
 import { promote } from './gen';
+import { holdsSeat } from './threads/ladder';
 
 let memberKey = '';
 let memberIdx: object | undefined;
@@ -37,25 +38,32 @@ export function members(w: World, o: Outfit): Person[] {
 const RANK_ORDER: Rank[] = ['boss', 'underboss', 'consigliere', 'capo', 'soldier', 'associate', 'none'];
 export const rankValue = (r: Rank) => 6 - RANK_ORDER.indexOf(r);
 
-/** Succession is consent backed by force. Senior men back a claimant; the losers remember. */
+/** What a seat at the top table is worth when the chair falls empty: rank first, and standing only decides among equals. */
+const CHAIR_PULL: Partial<Record<Rank, number>> = { underboss: 80, consigliere: 50, capo: 20 };
+
+/** Succession is consent backed by force. Rank comes first: the underboss, the consigliere and the capos stand for the
+ *  chair, and standing, backing and blood decide among them. A soldier, however well liked, does not jump the men above
+ *  him; he stands only when there is nobody above him left. The losers remember. */
 export function outfitSuccession(c: Ctx, o: Outfit, dead: Person) {
   const { w, rng } = c;
   if (!o || o.dissolved) return;
   const m = members(w, o).filter((p) => p.id !== dead.id && age(w, p) >= 21 && (p.sex === 'm' || womenRun(w, o)));
-  const claimants = m.filter((p) => ['underboss', 'consigliere', 'capo'].includes(p.rank) || (p.standing >= 45 && p.traits.includes('made')));
+  let claimants = m.filter((p) => p.rank in CHAIR_PULL);
+  // nobody at the top table: the best of the made men, then the best of whoever is left
+  if (!claimants.length) claimants = m.filter((p) => p.rank === 'soldier' && p.standing >= 45 && p.traits.includes('made'));
   if (!claimants.length) {
-    const any = m.sort((a, b) => b.standing - a.standing)[0];
+    const any = m.sort((a, b) => rankValue(b.rank) - rankValue(a.rank) || b.standing - a.standing)[0];
     if (!any) { o.dissolved = w.day; chron(w, { kind: 'outfit_end', text: `With ${nm(dead)} gone there is nobody left to run ${o.name}. Its rackets are being divided by people who were not invited to the funeral.`, people: [dead.id], houses: [dead.houseId], weight: 4, public: true }); return; }
     claimants.push(any);
   }
   // the boss may have named someone; the underboss is heir by default
   const support = new Map<number, number>();
-  for (const cl of claimants) support.set(cl.id, cl.standing * 1.2 + (cl.rank === 'underboss' ? 25 : 0) + skill(cl, 'presence') * 2 + (cl.heritage === o.heritage ? 20 : -45));
+  for (const cl of claimants) support.set(cl.id, (CHAIR_PULL[cl.rank] ?? 0) + cl.standing * 1.0 + skill(cl, 'presence') * 2 + (cl.heritage === o.heritage ? 20 : -45));
   for (const voter of m) {
     if (!voter.traits.includes('made')) continue;
     let bestId = -1, best = -1e9;
     for (const cl of claimants) {
-      const v = cl.id === voter.id ? 30 : loyalty(w, voter.id, cl.id) + (cl.houseId === voter.houseId ? 25 : 0) + (cl.heritage === voter.heritage ? 10 : -10) + rng.gauss() * 6;
+      const v = cl.id === voter.id ? 30 : loyalty(w, voter.id, cl.id) + rankValue(cl.rank) * 8 + (cl.houseId === voter.houseId ? 25 : 0) + (cl.heritage === voter.heritage ? 10 : -10) + rng.gauss() * 6;
       if (v > best) { best = v; bestId = cl.id; }
     }
     support.set(bestId, (support.get(bestId) ?? 0) + 10 + voter.standing / 5);
@@ -93,31 +101,48 @@ export function outfitSuccession(c: Ctx, o: Outfit, dead: Person) {
     if (backers.length >= 2) splitOutfit(c, o, runnerUp, backers, 'the succession');
   }
   const pl = w.people[w.player.charId];
-  if (isAlive(pl) && pl.outfitId === o.id) raise(c, 'new_boss', { boss: winner.id, dead: dead.id });
+  if (isAlive(pl) && pl.outfitId === o.id) raise(c, 'new_boss', { boss: winner.id, dead: dead.id, lost: losers.slice(0, 3).map((l) => l.id).join(',') });
 }
 const he = (p: Person) => (p.sex === 'm' ? 'he' : 'she');
 /** From the seventies a crew, a gang or a syndicate is run by whoever can run it. The old families are slower. */
 export const womenRun = (w: World, o: Outfit) => o.kind !== 'family' && yearOf(w.day) >= 1970;
 
-function fillSeat(c: Ctx, o: Outfit, seat: Rank) {
+/** A capo for every five or six made men, and never fewer than two. */
+export function capoWant(m: Person[]): number { return Math.max(2, Math.floor(m.filter((p) => p.rank === 'soldier' || p.rank === 'capo').length / 5.5)); }
+
+/** Who is looked at for a seat, nearest rank first: a capo's seat goes to a soldier, an underboss's to a capo. A man two
+ *  ranks down is looked at only when nobody nearer is left, so standing alone never carries a soldier past the capos. */
+const FEEDERS: Partial<Record<Rank, Rank[]>> = { underboss: ['capo', 'consigliere', 'soldier'], consigliere: ['capo', 'soldier'], capo: ['soldier'] };
+
+/** Fill a seat from the men below it. `forced` names the man the thing has already been decided for (a contest the player
+ *  was in, see threads/ladder.ts); `quiet` leaves the letters to whoever decided it. */
+export function fillSeat(c: Ctx, o: Outfit, seat: Rank, forced?: Person, quiet = false) {
   const { w, rng } = c;
   const m = members(w, o).filter((p) => (p.sex === 'm' || womenRun(w, o)) && age(w, p) >= 21);
-  const below = m.filter((p) => rankValue(p.rank) < rankValue(seat) && rankValue(p.rank) >= rankValue('soldier') && (o.kind === 'family' ? p.traits.includes('made') : p.heritage === o.heritage || rng.chance(0.2))).sort((a, b) => scoreFor(w, o, b) - scoreFor(w, o, a));
-  const chosen = below[0];
+  const fit = new Map<number, boolean>();
+  for (const p of m) fit.set(p.id, o.kind === 'family' ? p.traits.includes('made') : p.heritage === o.heritage || rng.chance(0.2));
+  let below: Person[] = [];
+  for (const rank of FEEDERS[seat] ?? []) {
+    below = m.filter((p) => p.rank === rank && fit.get(p.id)).sort((a, b) => scoreFor(w, o, b) - scoreFor(w, o, a));
+    if (below.length) break;
+  }
+  const chosen = forced ?? below[0];
   if (!chosen) return;
-  const passed = below.slice(1, 3).filter((p) => p.standing > chosen.standing - 5 && age(w, p) > age(w, chosen));
+  const passed = below.filter((p) => p.id !== chosen.id).slice(0, forced ? 3 : 2).filter((p) => forced || (p.standing > chosen.standing - 5 && age(w, p) > age(w, chosen)));
   chosen.rank = seat;
   promote(c, chosen);
   chosen.standing = Math.max(chosen.standing, seat === 'underboss' ? 70 : seat === 'consigliere' ? 60 : 50);
   if (chosen.sex === 'f') w.metrics.womenLeaders = (w.metrics.womenLeaders ?? 0) + 1;
   passOver(c, chosen, passed, seat);
-  if (chosen.id === w.player.charId) raise(c, 'promoted', { seat });
-  for (const p of passed) if (p.id === w.player.charId) raise(c, 'passed_over', { chosen: chosen.id, seat });
+  if (chosen.id === w.player.charId && !quiet) raise(c, 'promoted', { seat });
+  for (const p of passed) if (p.id === w.player.charId && !quiet) raise(c, 'passed_over', { chosen: chosen.id, seat });
 }
 
-function scoreFor(w: World, o: Outfit, p: Person): number {
+/** Among men of the same rank: standing first, then the boss's own regard, then the years he has served. */
+export function scoreFor(w: World, o: Outfit, p: Person): number {
   const boss = P(w, o.boss);
-  return p.standing + (boss ? loyalty(w, boss.id, p.id) * 0.4 : 0) + (boss && boss.houseId === p.houseId ? 15 : 0) + skill(p, 'acumen') + skill(p, 'presence');
+  const served = p.joined !== undefined ? Math.min(8, Math.max(0, (w.day - p.joined) / 365)) : 0;
+  return p.standing + (boss ? loyalty(w, boss.id, p.id) * 0.4 : 0) + (boss && boss.houseId === p.houseId ? 15 : 0) + skill(p, 'acumen') + skill(p, 'presence') + served * 1.5;
 }
 
 const STANDING_BASE: Record<Rank, number> = { boss: 82, underboss: 66, consigliere: 62, capo: 52, soldier: 30, associate: 14, none: 6 };
@@ -146,9 +171,12 @@ export function outfitTick(c: Ctx) {
     const madeMen = m.filter((p) => p.rank === 'soldier' || p.rank === 'capo').length;
     const boys = m.filter((p) => p.rank === 'associate').length;
     // a capo for every five or six made men
-    const want = Math.max(2, Math.floor(madeMen / 5.5));
-    if (capos < want) fillSeat(c, o, 'capo');
+    const want = capoWant(m);
+    // a chair the player is in the running for is not filled behind his back: the contest decides it (threads/ladder.ts)
+    if (capos < want && !holdsSeat(c, o, capos, want)) fillSeat(c, o, 'capo');
     if (!m.some((p) => p.rank === 'underboss') && rng.chance(0.5)) fillSeat(c, o, 'underboss');
+    // the old men keep a counsellor at the table: when the consigliere's chair is empty, one of the capos is given it
+    if (o.kind === 'family' && capos >= 3 && !m.some((p) => p.rank === 'consigliere') && rng.chance(0.3)) fillSeat(c, o, 'consigliere');
     // making men: the books are open, two or three a year; a big outfit with too few made men for its boys makes them
     // faster (crews and gangs just promote their best)
     // the books shut behind an oath for the better part of a year, unless the outfit is short of made men

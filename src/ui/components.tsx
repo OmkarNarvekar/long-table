@@ -5,7 +5,7 @@ import { TRAITS } from '../sim/data/traits';
 
 // ---------------------------------------------------------------- navigation
 
-export type Screen = 'house' | 'board' | 'dossier' | 'city' | 'family' | 'work' | 'seats' | 'law' | 'war' | 'yard' | 'ledger' | 'chronicle' | 'backroom';
+export type Screen = 'house' | 'board' | 'dossier' | 'city' | 'family' | 'work' | 'seats' | 'law' | 'war' | 'yard' | 'threads' | 'ledger' | 'chronicle' | 'backroom';
 /** The story of something the player just did, shown as a letter in the middle of the page. */
 export interface StoryLetter { title: string; text: string; art?: string; stamp?: string }
 export interface Nav { screen: Screen; person?: number; go: (s: Screen, person?: number) => void; toast: (msg: string) => void; refresh: () => void; tick: number; letter: (l: StoryLetter) => void; epilogue: () => void }

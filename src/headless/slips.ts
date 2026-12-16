@@ -1,6 +1,7 @@
 // The usual sloppy-prose slips, looked for by the headless checks in anything the game writes: clippings, letters, scenes.
 export const SLIPS: [string, RegExp][] = [
-  ['a count of one with a plural noun', /\b1 (?!was\b|in\b|of\b|to\b|per\b|more\b|less\b|and\b|or\b|st\b|at\b|on\b|a\b|the\b)[a-z]+s\b/],
+  // a numeral that is part of a name ("Pier 1 goes to the Fogarty crew") is not a count
+  ['a count of one with a plural noun', /(?<![A-Z][a-z]+ )\b1 (?!was\b|in\b|of\b|to\b|per\b|more\b|less\b|and\b|or\b|st\b|at\b|on\b|a\b|the\b)[a-z]+s\b/],
   ['a doubled word', /\b(\w{2,}) \1\b(?<!\bhad had\b)(?<!\bthat that\b)/i],
   ['a space before punctuation', / [,.;:!?]/],
   ['doubled punctuation', /[,;:]{2,}|\.\.(?!\.)|,\./],

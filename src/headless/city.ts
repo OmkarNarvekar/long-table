@@ -63,8 +63,13 @@ say(run.every((v) => w.houses[P(w, v.proprietor)!.houseId]?.civilian && P(w, v.p
 say(new Set(run.map((v) => v.proprietor)).size === run.length, 'nobody keeps two shops');
 say(run.every((v) => ['baker', 'shopkeeper'].includes(P(w, v.proprietor)!.role)), 'and shopkeeping is their trade');
 say(w.venues.filter((v) => !SHOPS.has(v.kind)).every((v) => v.proprietor === undefined), 'clubs, piers and yards have no shopkeeper');
-const named = run.filter((v) => /'s (bakery|candy store)$/.test(v.name));
-say(named.every((v) => v.name.startsWith(`${P(w, v.proprietor)!.last}'s`)), 'the bakery bears the name of the family that bakes', `${named.length} checked`);
+// "Doyle's bakery" is the Doyles'. A shop that passes to another family keeps the name it has (a keeper who marries and moves away
+// leaves the bakery to a neighbour and takes only her new name with her), so the rule is looked at on a fresh city, where every shop
+// has just been given its first keeper.
+const fresh: World = newWorld({ seed });
+ensureProprietors(fresh);
+const named = fresh.venues.filter((v) => v.proprietor !== undefined && /'s (bakery|candy store)$/.test(v.name));
+say(named.length > 0 && named.every((v) => v.name.startsWith(`${P(fresh, v.proprietor)!.last}'s`)), 'the bakery bears the name of the family that bakes', `${named.length} checked`);
 const snap = JSON.stringify(w.venues.map((v) => [v.id, v.proprietor, v.name]));
 ensureProprietors(w);
 say(JSON.stringify(w.venues.map((v) => [v.id, v.proprietor, v.name])) === snap, 'asking again changes nothing');

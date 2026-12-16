@@ -1,7 +1,7 @@
 // From grudge to rival to nemesis; and blood feuds between houses.
 import { YEAR } from './calendar';
 import type { BloodFeud, Memory, Person, World } from './types';
-import { age, chron, ensureIndex, getRel, has, hatred, houseMembers, isAlive, nid, P, skill, type Ctx } from './world';
+import { age, chron, ensureIndex, getRel, has, hatred, hatredOf, houseMembers, isAlive, nid, P, skill, type Ctx } from './world';
 import { grudgeHeir } from './memory';
 import { nm, he, his, him, He, yearOfDay, first } from './text';
 
@@ -118,8 +118,8 @@ export function tickHostility(c: Ctx, people: Person[]) {
     let worst: { id: number; h: number } | undefined;
     for (const b of bs) {
       if (!idx.alive.has(b)) continue;
-      const h = hatred(w, p.id, b);
       const r = getRel(w, p.id, b)!;
+      const h = hatredOf(r);
       if (h >= 60 && r.lvl !== 'rival') {
         r.lvl = 'rival';
         w.metrics.rivalsFormed++;

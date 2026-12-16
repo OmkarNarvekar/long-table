@@ -616,7 +616,7 @@ pattern .g-cross { fill: none; stroke: var(--ink-3); stroke-width: .45; }
 .verb .btn { min-height: 32px; padding: 3px 12px; }
 
 /* ---------------------------------------------------------------- the work */
-.you-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--rule); background: var(--card); margin: 12px 0 4px; }
+.you-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border: 1px solid var(--rule); background: var(--card); margin: 12px 0 4px; }
 .you-strip > div { padding: 9px 14px; border-right: 1px solid var(--rule); display: grid; }
 .you-strip > div:last-child { border-right: 0; }
 .you-strip .k { font-family: var(--cond); font-size: 13.5px; color: var(--ink-3); }
@@ -646,6 +646,19 @@ pattern .g-cross { fill: none; stroke: var(--ink-3); stroke-width: .45; }
 .prec .h { font-size: 15px; line-height: 1.42; }
 .prec .fx { font-family: var(--cond); color: var(--ink); letter-spacing: .02em; }
 .prec .foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 4px; }
+.prec.spend.on { border-top-color: var(--ink); }
+.tiers { display: flex; flex-direction: column; gap: 8px; margin-top: 2px; }
+.tier { border-top: 1px dotted var(--rule-2); padding-top: 7px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; }
+.tier.off { opacity: .66; }
+.tier .nm { font-family: var(--cond); font-size: 17px; font-weight: 600; line-height: 1.1; }
+.tier .go { display: inline-flex; align-items: center; gap: 8px; }
+.tier .go .price { font-family: var(--cond); font-size: 15px; color: var(--ink-2); white-space: nowrap; }
+.tier .go .btn { min-height: 30px; padding: 0 10px; }
+.tier .hint { grid-column: 1 / -1; font-size: 13.5px; color: var(--ink-3); line-height: 1.35; }
+.tier .why { grid-column: 1 / -1; font-size: 13px; color: var(--ink-3); font-style: italic; }
+.wk-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px dotted var(--rule); font-size: 16px; }
+.wk-row > span:first-child { flex: 1; min-width: 0; }
+.wk-row .btn { min-height: 30px; padding: 0 10px; }
 .run-row { padding: 7px 0; border-bottom: 1px dotted var(--rule); font-size: 15.5px; }
 .run-row b { font-family: var(--cond); font-weight: 600; font-size: 17px; }
 .done-row { display: grid; grid-template-columns: 86px minmax(0, 1fr) auto; gap: 10px; padding: 5px 0; border-bottom: 1px dotted var(--rule); font-size: 15px; cursor: help; }

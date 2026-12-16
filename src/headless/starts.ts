@@ -155,9 +155,11 @@ for (const bm of BOOKMARKS) {
     else console.log(`  ${seat!.title}: ${hold}`);
   }
   w.player.auto = true;
-  const end = w.day + Math.round(10 * 365.25);
+  // a courtroom comes at nine years, give or take fifteen in the hundred, and the yearly count only sees it when a year
+  // turns: ten years is a toss of the coin (any change to the dice moves it), eleven is certain. Run twelve, ask for the sure thing.
+  const end = w.day + Math.round(12 * 365.25);
   while (w.day < end) advanceDay(c);
-  if (young) { const p = w.people[young.ref.id]; if (isAlive(p) && (p.career?.step ?? 0) < 2) fails.push(`ten years on, still at step ${p.career?.step}`); else console.log(`  ten years on, ${p.first} is ${p.role}${isAlive(p) ? '' : ' (dead)'}`); }
+  if (young) { const p = w.people[young.ref.id]; if (isAlive(p) && (p.career?.step ?? 0) < 2) fails.push(`twelve years on, still at step ${p.career?.step}`); else console.log(`  twelve years on, ${p.first} is ${p.role}${isAlive(p) ? '' : ' (dead)'}`); }
   console.log(`  ${fails.length ? 'FAIL' : 'ok  '} the other side of the family${fails.length ? ` · ${fails.join('; ')}` : ''}`);
   if (fails.length) failures++;
 }

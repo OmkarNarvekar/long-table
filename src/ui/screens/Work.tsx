@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { CautionView, JobCard, JobPlanView, WorkView } from '../../sim/view3';
 import type { BizView } from '../../sim/viewtypes';
-import { Hover, Loading, money, PersonLink, useNav } from '../components';
+import { Fold, Hover, Loading, money, PersonLink, useNav } from '../components';
 import { useQuery } from '../hooks';
 import { sim } from '../client';
 import { JOB_ART, Vignette } from '../art';
@@ -13,7 +13,7 @@ const CUTS: { key: Cut; label: string; hint: string }[] = [
   { key: 'small', label: 'The lion\'s share for you', hint: 'More money for you, a small end for them. The crew will remember who counted it, and fewer will come.' },
   { key: 'big', label: 'Generous to the crew', hint: 'Less for you, a big end for them. Men line up to work with a man who pays.' },
 ];
-const heatWord = (h: number) => (h <= 3 ? 'quiet' : h <= 8 ? 'some heat' : h <= 16 ? 'heat' : 'a lot of heat');
+const heatWord = (h: number) => (h <= 3 ? 'quiet' : h <= 8 ? 'a little heat' : h <= 16 ? 'some heat' : 'a lot of heat');
 /** What a precaution does, in a line: the heat it takes off, and what it asks in return. */
 const cautionFx = (x: CautionView) => [
   `${x.heat}% heat`.replace('-', '\u2212'),
@@ -51,7 +51,10 @@ export function WorkScreen() {
         <div><span className="k">What you are</span><span className="v">{v.you.word}</span></div>
         <div><span className="k">Good at</span><span className="v">{v.you.specialities.join(', ') || 'nothing yet'}</span></div>
         <div><span className="k">Scores</span><span className="v">{v.you.scores}</span></div>
-        <div><span className="k">Hours today</span><span className="v">{v.you.hours} of 6</span></div>
+        <div><span className="k">Hours today</span><span className="v">{v.you.hours} of {v.you.dayHours}</span></div>
+        <Hover as="div" tip={<div className="small">What you can carry at once. An errand weighs one, a week's work two, a month of getting ready three. A better hand, a made man's place and men who run with you all raise it. You can always take one job, however big.</div>}>
+          <span className="k">On your plate</span><span className="v">{v.you.load} of {v.you.capacity}</span>
+        </Hover>
       </div>
       {!v.you.canLead && v.you.why && <div className="notice">{v.you.why}</div>}
 
@@ -114,6 +117,15 @@ export function WorkScreen() {
         </div>
       </div>
 
+      {v.peers.length > 0 && (
+        <Fold id="work-peers" title="THE OTHERS" aside={`${v.peers.length} of your rank and the next up, in your outfit`}>
+          <p className="small muted">You are not the only man in the outfit with work on the table. These are the men of your rank and the rank above, and how many scores each has behind him. You have {v.you.scores}.</p>
+          {v.peers.map((x) => (
+            <div key={x.ref.id} className="mem"><span><PersonLink p={x.ref} /> <span className="muted small">{x.rank}{x.roles.length ? `, ${x.roles.join(', ')}` : ''}{x.inside ? ', inside' : ''}</span></span><span className="wt">{x.scores} {x.scores === 1 ? 'score' : 'scores'}</span></div>
+          ))}
+        </Fold>
+      )}
+
       <Deniables v={v} />
       {planning && <PlanJob j={planning} onClose={() => { setPlan(undefined); setPendingOwn(undefined); }} />}
     </div>
@@ -130,17 +142,19 @@ function Job({ j, canLead, onPlan, onDrop }: { j: JobCard; canLead: boolean; onP
       <div className="h">{j.blurb}</div>
       <div className="src small">{sourceLine(j)}{j.target && <> The mark: <PersonLink p={j.target} />.</>}</div>
       <dl className="facts small">
+        {j.ground && <><dt>Ground</dt><dd>{j.ground}</dd></>}
         <dt>Crew</dt><dd>{j.crew[0] === j.crew[1] ? j.crew[0] : `${j.crew[0]} to ${j.crew[1]}`}{j.roles.length ? `: ${j.roles.map((r) => r.label).join(', ')}` : ''}</dd>
         {best && <><dt>Best way</dt><dd>{best.label.toLowerCase()}, {best.odds}</dd></>}
         {best && <><dt>Pays</dt><dd>{payLine(best.pay)}</dd></>}
         <dt>Risk</dt><dd>{j.danger}</dd>
         <dt>Takes</dt><dd>{j.takes}</dd>
+        <dt>Weighs</dt><dd>{j.loadWord}</dd>
         {best && <><dt>Heat</dt><dd>{heatWord(best.heat)}</dd></>}
         <dt>Until</dt><dd>{j.expires}</dd>
       </dl>
       <div className="foot">
         <button className="btn" onClick={onDrop} title="Turn it down. Whoever brought it will take it as a small slight.">Let it go</button>
-        <button className="btn primary" disabled={!canLead} onClick={onPlan}>Plan it</button>
+        <button className="btn primary" disabled={!canLead || !j.fits} title={j.fits ? undefined : j.noFit} onClick={onPlan}>Plan it</button>
       </div>
     </div>
   );

@@ -43,9 +43,23 @@ export const he = (p: Person) => (p.sex === 'm' ? 'he' : 'she');
 export const him = (p: Person) => (p.sex === 'm' ? 'him' : 'her');
 export const his = (p: Person) => (p.sex === 'm' ? 'his' : 'her');
 
+/** What a man's traits add to each of his skills: worked out once for the traits he has, and again when he gains or loses one.
+ *  (Whole numbers all of them, so adding them up first changes nothing.) */
+const traitAdds = new WeakMap<string[], { n: number; add: Record<SkillKey, number> }>();
+function addsOf(traits: string[]): Record<SkillKey, number> {
+  let e = traitAdds.get(traits);
+  if (!e || e.n !== traits.length) {
+    const add: Record<SkillKey, number> = { nerve: 0, cunning: 0, acumen: 0, presence: 0, discretion: 0 };
+    for (const t of traits) { const s = TRAITS[t]?.skills; if (s) for (const k of SKILL_KEYS) add[k] += s[k] ?? 0; }
+    e = { n: traits.length, add };
+    traitAdds.set(traits, e);
+  }
+  return e.add;
+}
+const SKILL_KEYS: SkillKey[] = ['nerve', 'cunning', 'acumen', 'presence', 'discretion'];
+
 export function skill(p: Person, k: SkillKey): number {
-  let v = p.skills[k];
-  for (const t of p.traits) v += TRAITS[t]?.skills?.[k] ?? 0;
+  const v = p.skills[k] + (p.boost?.[k] ?? 0) + addsOf(p.traits)[k];
   return Math.max(0, Math.min(20, v));
 }
 
@@ -179,7 +193,10 @@ export function feel(w: World, a: number, b: number): Feelings {
 /** How badly a wants b harmed. */
 export function hatred(w: World, a: number, b: number): number {
   const r = getRel(w, a, b);
-  if (!r) return 0;
+  return r ? hatredOf(r) : 0;
+}
+/** The same, from the relationship itself, for the loops that already hold it. */
+export function hatredOf(r: Rel): number {
   let h = 0;
   for (const m of r.mems) {
     if (m.kind === 'wound') h += m.w;
@@ -211,6 +228,9 @@ export function grudgeLevel(w: World, a: number, b: number): 'none' | 'grudge' |
 
 export interface MemSpec {
   kind: MemoryKind; act: string; w: number; victim?: number; place?: string; witnesses?: number; deed?: number; inherited?: number; day?: number; w0?: number;
+  /** A habit, not an event: when the same act is already remembered from within this many days, make that memory stronger
+   *  (up to three times what one would be) instead of carrying another entry. Men who work together every month are one bond. */
+  stack?: number;
 }
 
 /** Write a memory into `holder` about `subject` and update feelings. */
@@ -227,6 +247,10 @@ export function remember(w: World, holder: number, subject: number, spec: MemSpe
   }
   if (spec.kind === 'wound' && has(h, 'familyman') && spec.victim !== undefined && spec.victim !== holder) weight *= 1.3;
   const r = rel(w, holder, subject);
+  if (spec.stack) {
+    const old = r.mems.find((m) => m.act === spec.act && m.victim === spec.victim && w.day - m.day < spec.stack!);
+    if (old) { old.w = Math.min(spec.w * 3, old.w + weight); old.w0 = Math.max(old.w0, old.w); old.day = w.day; r.contact = w.day; recompute(r); return old; }
+  }
   // the same act on the same day folds into one memory
   const same = r.mems.find((m) => m.act === spec.act && m.day === (spec.day ?? w.day) && m.victim === spec.victim);
   if (same) { same.w = Math.max(same.w, weight); same.w0 = Math.max(same.w0, weight); recompute(r); return same; }

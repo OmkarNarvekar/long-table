@@ -75,6 +75,15 @@ export interface Reasoning { day: number; act: string; target?: number; score: n
 
 export interface Vendetta { target: number; since: number; origin: string; plan: 'kill' | 'ruin' | 'humiliate'; inheritedFrom?: number }
 
+/** What the player has bought and keeps up (see kit.ts and spend.ts). */
+export interface SpendState {
+  gun?: string; car?: string;
+  home?: string[];
+  funds?: string[];
+  weekly?: number[];
+  cool?: Record<string, number>;
+}
+
 export interface Person {
   id: number;
   first: string; last: string; nick?: string; sex: Sex;
@@ -111,6 +120,7 @@ export interface Person {
   // layer 3
   heat?: number;            // how much attention they draw, 0 to 100
   heatGain?: number;        // share of new heat that sticks to this man; below 1 while precautions are paid for (kept up by precautions.ts)
+  boost?: Partial<Record<SkillKey, number>>;   // points the house adds to his skills while he keeps it up (kept by kit.ts)
   inside?: Inmate;          // serving time, or held for trial
   career?: Career;          // a sponsored path into a seat of power
   legit?: boolean;          // kept out of the life: never asked in, never handed a crime role
@@ -119,6 +129,7 @@ export interface Person {
   cutout?: Cutout;          // a deniable: works for someone off the books
   turned?: { by: number; outfit: number | null; since: number }; // secretly working for another outfit's man
   scores?: number;          // jobs pulled in a lifetime
+  sg?: [number, number];    // standing earned by jobs this month: [month, amount], so a rival's rise is eased like the player's
   // wars and crackdowns
   hiding?: number;          // day until which he sleeps at a safe house and is hard to find
   // the century
@@ -126,6 +137,8 @@ export interface Person {
   noMakeUntil?: number;     // an outsider who cannot be made before this day
   joined?: number;           // the day he came into the outfit as an associate (the years he has served are counted from it)
   island?: number;          // a personal piece of a casino on the island
+  /** The day he did the thing they point to: a night, or a job nobody forgets. It is what the oath's second question asks for. */
+  proved?: number;
 }
 
 /** A man the draft took. */
@@ -182,6 +195,8 @@ export interface Job {
   take?: number;
   text?: string;
   player?: boolean;
+  twist?: string;           // which premise of the kind it is (see Twist in data/jobs.ts), chosen when it was made
+  note?: string;            // a premise written for this one job alone: the loose end a finished job left
 }
 
 /** A sponsored career: a relative put through the academy, law school or the ward club, years before it pays. */
@@ -467,6 +482,29 @@ export interface ChronicleEntry {
   cheat?: boolean;
 }
 
+/** A story that runs for months or years between people. Each one has a stage, a day the next thing happens, and a log of what has been said. */
+export type ThreadKind = 'rivalry' | 'skirmish' | 'bond' | 'vendetta' | 'plan' | 'courting' | 'oath' | 'race';
+export interface Thread {
+  id: number;
+  kind: ThreadKind;
+  /** The person it is about: the player in the ones that are his own, else the first of the two. */
+  a: number;
+  /** The other principal. */
+  b?: number;
+  /** A third man: a sponsor, a patron, a go-between. */
+  c?: number;
+  outfit?: number;          // the outfit it happens inside, or the one it is for
+  other?: number;           // the other outfit, when it crosses
+  stage: string;
+  since: number;
+  next: number;             // the day the next thing happens
+  heat: number;             // 0 to 100: how near it is to breaking
+  vars: Record<string, number | string>;
+  log: { day: number; text: string }[];
+  done?: number;
+  outcome?: string;
+}
+
 /** What the player may know before choosing: how likely it is, what it leans on, and what comes of it either way. */
 export interface DecisionFacts { odds?: number; basis?: string; good?: string; bad?: string; because?: string }
 export interface DecisionOption { key: string; label: string; hint?: string; req?: string; off?: boolean; facts?: DecisionFacts }
@@ -509,6 +547,10 @@ export interface Metrics {
   eraTurns: number; stances: number; misreads: number; drafted: number; warDead: number; veterans: number; islandStakes: number;
   islandLost: number; summitTaken: number; hearings: number; famousRats: number; burned: number; newOutfits: number; deeds: number;
   directorHeld: number; directorReleased: number; quietMonths: number;
+  // threads
+  threadsOpened?: number; threadsClosed?: number; threadBeats?: number; threadScenes?: number;
+  /** Milliseconds spent in the monthly pass of the stories, over the whole run. */
+  threadMs?: number;
 }
 
 export type EraKey = 'dry' | 'hard' | 'war' | 'boom' | 'exposure' | 'bad' | 'reckoning' | 'shadow';
@@ -554,10 +596,14 @@ export interface World {
   schemes: Scheme[];
   chronicle: ChronicleEntry[];
   player: { precautions?: string[]; houseId: number; charId: number; fog: boolean; started: number; tellingKept: boolean; cheatsUsed: boolean; hideCheats: boolean; auto?: boolean; regencyUntil?: number; path?: string; bookmark?: number; fromOutfit?: number; ironman?: boolean; ap?: number; freeUsed?: Record<number, 1>; delegate?: Delegation; insideSaved?: Delegation; set?: Record<number, number>; cool?: Record<string, number>; marks?: Record<string, number>; line?: { id: number; from: number; to?: number }[]; stand?: { id: number; last: number; from: number; got: number; carry: number };
+    /** What the player owns and keeps up: guns, cars, the house, the men on his weekly, the funds, and when he last put on a table. */
+    spend?: SpendState;
     /** The men who run with the player: peers who agreed to, besides the associates he sponsors. */
     guys?: number[];
     /** The last day a skill was taught to someone, by `person:skill`, so a lesson takes time to sink in. */
-    taught?: Record<string, number> };
+    taught?: Record<string, number>;
+    /** The last jobs the board showed him, newest last, as `kind` or `kind:premise`: what he has just seen, he is not shown again. */
+    boardSeen?: string[] };
   pending: Decision[];
   metrics: Metrics;
   // layer 2
@@ -586,6 +632,8 @@ export interface World {
   // the century
   eras?: EraState;
   director?: DirectorState;
+  /** The stories that run between people for months or years: quarrels, vendettas, plans, the road up (see threads/). */
+  threads?: Thread[];
   /** The book is closed: the hundred years are up, or the last of the house is dead. `shown` once the last chapter has been put in front of the player. */
   ended?: { day: number; kind: 'century' | 'house'; shown?: boolean };
   /** indexes rebuilt on load; not serialised */

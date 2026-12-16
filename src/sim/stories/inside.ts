@@ -5,7 +5,7 @@ import type { Person } from '../types';
 import { isJailed, P, remember, type Ctx } from '../world';
 import { yearOf } from '../calendar';
 import {
-  ageOf, alive, bond, bossOf, esteem, isAlive, kids, me, money, note, off, opt, owes, pay, per, pickFrom, price, rep, short, slight, spouseOf,
+  above, ageOf, alive, bond, bossOf, crew, esteem, inLife, isAlive, kids, me, money, note, off, opt, owes, pay, per, pickFrom, price, rep, short, slight, spouseOf,
   standing, stories, variant, vary, wound, type Story,
 } from './kit';
 import { gran } from './flavor';
@@ -70,7 +70,7 @@ export const INSIDE: Story[] = stories([
       const kid = pickFrom(c, kids(w, p).filter((k) => ageOf(w, k) >= 8 && ageOf(w, k) <= 18));
       const from = sp ?? P(w, p.mother);
       if (!from || !isAlive(from)) return;
-      const kinds = ['money', ...(kid ? ['kid'] : []), 'love'];
+      const kinds = [...(inLife(p) ? ['money'] : []), ...(kid ? ['kid'] : []), 'love'];
       return { from: from.id, kid: kid?.id ?? '', kind: c.rng.pick(kinds), cost: price(w, 400) };
     },
     title: (c, x) => `A letter from ${per(c, x.from)!.first}`,
@@ -116,18 +116,33 @@ export const INSIDE: Story[] = stories([
   // ------------------------------------------------------------- visiting day
   {
     key: 'visiting_day', where: 'inside', stamp: 'VISITING DAY', art: 'bars', every: 12, weight: 2,
-    cast: (c, p) => { const sp = spouseOf(c.w, p); return { wife: sp?.id ?? '', kids: kids(c.w, p).filter((k) => ageOf(c.w, k) < 14).length, v: variant(c, 2) }; },
+    cast: (c, p) => {
+      const sp = spouseOf(c.w, p);
+      // a man from the outfit comes for a man who has one, and for nobody else
+      const up = above(c.w, p);
+      const man = inLife(p) ? (up && !isJailed(c.w, up) ? up : crew(c.w, p, (q) => q.rank === 'underboss' || q.rank === 'consigliere')[0] ?? crew(c.w, p)[0]) : undefined;
+      return { wife: sp?.id ?? '', man: man?.id ?? '', kids: kids(c.w, p).filter((k) => ageOf(c.w, k) < 14).length, v: variant(c, 2) };
+    },
     title: () => 'Visiting day',
     text: (c, x) => {
-      const sp = per(c, x.wife), n = Number(x.kids);
-      if (!sp) return `Visiting day. Every other man on the tier has somebody coming: a mother, a girl, a lawyer at least. ${gran(me(c).heritage)} used to come, before. Today a man from your outfit has put his name on the list, somebody you hardly know, with a message he will not trust to a letter.`;
+      const sp = per(c, x.wife), n = Number(x.kids), man = per(c, x.man);
+      if (!sp) return man
+        ? `Visiting day. Every other man on the tier has somebody coming: a mother, a girl, a lawyer at least. ${gran(me(c).heritage)} used to come, before. Today a man from your outfit has put his name on the list, somebody you hardly know, with a message he will not trust to a letter.`
+        : `Visiting day. Every other man on the tier has somebody coming: a mother, a girl, a lawyer at least. ${gran(me(c).heritage)} used to come, before. Nobody has put your name on the list this month, and nobody will. The chaplain, who sees the men that nobody sees, sits down across the glass anyway and asks whether you need anything.`;
       return vary(x, [
-        `Visiting day. ${sp.first} is coming on the bus, two hours each way, ${n ? `with the ${n === 1 ? 'child' : 'children'}, who have been told you are working on a big job upstate` : 'alone, in the good coat'}. There is a sheet of glass and a telephone and twenty minutes. A man from your outfit has also asked to come, the same day, with a message.`,
-        `Visiting day. ${sp.first} wrote that ${he(sp)} is coming, and that ${he(sp)} has something to tell you, and that it is not bad, and that you are not to worry. You have been worrying for a week. A man from your outfit has also asked to come, the same day.`,
+        `Visiting day. ${sp.first} is coming on the bus, two hours each way, ${n ? `with the ${n === 1 ? 'child' : 'children'}, who have been told you are working on a big job upstate` : 'alone, in the good coat'}. There is a sheet of glass and a telephone and twenty minutes.${man ? ' A man from your outfit has also asked to come, the same day, with a message.' : ''}`,
+        `Visiting day. ${sp.first} wrote that ${he(sp)} is coming, and that ${he(sp)} has something to tell you, and that it is not bad, and that you are not to worry. You have been worrying for a week.${man ? ' A man from your outfit has also asked to come, the same day.' : ''}`,
       ]);
     },
     options: (c, x) => {
-      const sp = per(c, x.wife);
+      const sp = per(c, x.wife), man = per(c, x.man);
+      if (!man) {
+        return [
+          ...(sp ? [opt('family', `"The twenty minutes are all ${sp.first}'s."`, 'The family gets all of you.')] : [opt('chaplain', '"Sit down. Talk to the chaplain."', 'Nobody else is coming. A man can say a good deal to a priest.')]),
+          ...(sp && Number(x.kids) ? [opt('nokids', `"Tell ${sp.first} not to bring the children here. Ever."`, 'They will not see you behind glass. They will not see you at all.')] : []),
+          ...(sp ? [opt('skip', `"Tell ${sp.first} to save the bus fare this month."`, `It costs ${sp.first} two days and the good coat. It costs you the twenty minutes.`)] : [opt('cell', '(Stay on the tier and let the day go by.)', 'Visiting day is for the men who have somebody.')]),
+        ];
+      }
       return [
         ...(sp ? [opt('family', `"The twenty minutes are ${sp.first}'s. Tell the other man to come next month."`, 'The family gets all of you. The message waits.')] : []),
         opt('business', '"The business first. It cannot wait."', 'You hear the message. Your family gets what is left of the twenty minutes.'),
@@ -139,6 +154,9 @@ export const INSIDE: Story[] = stories([
       const p = me(c), sp = per(c, x.wife);
       if (k === 'family' && sp && isAlive(sp)) { bond(w, sp, p, 'was_there', 10); for (const kd of kids(w, p).filter((q) => ageOf(w, q) < 14)) bond(w, kd, p, 'was_there', 6); return `For twenty minutes there was nothing in the world but the glass and the telephone and ${sp.first}'s face. ${Number(x.kids) ? 'The youngest pressed a drawing against the glass: the house, with you in the window. ' : ''}When the guard called time ${sp.first} put ${his(sp)} hand flat on the glass, and you put yours on the other side, the way everybody does, the way you swore you never would.`; }
       if (k === 'nokids' && sp) { slight(w, sp, p, 'not_there', 6); for (const kd of kids(w, p).filter((q) => ageOf(w, q) < 14)) slight(w, kd, p, 'not_there', 8); return `${sp.first} came alone after that, every month, and did not argue, and brought photographs. The children are getting taller in the photographs. They have stopped asking when you are coming home, ${sp.first} says. You are not sure that is better.`; }
+      if (k === 'skip' && sp) { slight(w, sp, p, 'not_there', 4); return `${sp.first} wrote back that ${he(sp)} understood. ${He(sp)} did not say anything else, and the letter was short.`; }
+      if (k === 'chaplain') { rep(p, 'honour', 1); return 'The chaplain brought nothing and asked for nothing, which in that building is a kind of luxury. He listened for the whole twenty minutes, and said he would be back next month, and was. Some of the men on the tier think less of you for it. Most of them think more.'; }
+      if (k === 'cell') return 'You stayed on the tier. Down the corridor the other men came back from the visiting room one at a time, quiet, and ate their dinners without talking. You were not the only one who had stayed behind.';
       standing(p, 2);
       const b = bossOf(w, p);
       if (sp && isAlive(sp)) slight(w, sp, p, 'put_family_first', 2);
@@ -163,7 +181,7 @@ export const INSIDE: Story[] = stories([
       const p = me(c);
       if (p.inside) p.inside.job = k;
       if (k === 'library') { p.skills.acumen = Math.min(20, p.skills.acumen + 2); p.skills.cunning = Math.min(20, p.skills.cunning + 1); return `You read everything in the library in eighteen months: the history, the law, the poetry, a book about the Roman emperors that you read three times. Men inside started bringing you their legal papers. You will come out talking differently. People will notice.`; }
-      if (k === 'kitchen') { if (rng.chance(0.75)) { p.wealth += price(w, 600); standing(p, 2); return 'Within three months you ran the cigarettes on two tiers and the raisin wine on one, through a guard whose wife likes good shoes. It is not much money, by outside standards. Inside, it makes you a king of a very small, very loyal country.'; } addHeat(p, 6); if (p.inside) p.inside.until = (p.inside.until ?? w.day) + 180; return 'The guard whose wife likes good shoes turned out to like a promotion more. Six months were added for the raisin wine. The men on the tier say it was the best raisin wine anybody ever made in that place.'; }
+      if (k === 'kitchen') { if (rng.chance(0.75)) { p.wealth += price(w, 200); standing(p, 2); return 'Within three months you ran the cigarettes on two tiers and the raisin wine on one, through a guard whose wife likes good shoes. It is not much money, by outside standards. Inside, it makes you a king of a very small, very loyal country.'; } addHeat(p, 6); if (p.inside) p.inside.until = (p.inside.until ?? w.day) + 180; return 'The guard whose wife likes good shoes turned out to like a promotion more. Six months were added for the raisin wine. The men on the tier say it was the best raisin wine anybody ever made in that place.'; }
       const q = pickFrom(c, inmatesNear(c, p, (z) => z.outfitId !== null && z.outfitId !== p.outfitId));
       if (q) { remember(w, p.id, q.id, { kind: 'dread', act: 'his_past', w: 6 }); return `You folded sheets and listened. In a month you knew which guards were sleeping with whose wives, who was getting out early and why, and that ${nm(q)} of another outfit has been telling people things about his own people that they would very much like to know he has been telling.`; }
       return 'You folded sheets and listened. You know which guards are honest, which are for sale, and the exact price of every one of them, which is worth more than money in a place like this.';
@@ -230,7 +248,7 @@ export const INSIDE: Story[] = stories([
     title: (c, x) => `Officer ${String(x.name)}`,
     text: (c, x) => `Officer ${String(x.name)} has three children, a mortgage, and a wife who wants a car. He has let it be known, the way they do, by standing near you in the yard and talking to nobody about his mortgage, that a man with friends outside could have things: letters that are not read, a radio, steaks, the newspaper on the day it comes out. For ${money(Number(x.cost))} a month.`,
     options: (c, x) => [
-      off('yes', '"Have my people take care of the officer\'s mortgage."', `${money(Number(x.cost))}. A guard of your own. Letters out that nobody reads.`, short(me(c), Number(x.cost))),
+      off('yes', inLife(me(c)) ? '"Have my people take care of the officer\'s mortgage."' : '"Have my family take care of the officer\'s mortgage."', `${money(Number(x.cost))}. A guard of your own. Letters out that nobody reads.`, short(me(c), Number(x.cost))),
       opt('no', '(Look at the sky until he goes away.)', 'You do your time the way it comes.'),
     ],
     resolve: (c, x, k) => {
