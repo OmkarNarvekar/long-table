@@ -16,6 +16,9 @@ import { performBusiness } from './table';
 import { migrate } from './migrate';
 import { wire } from './wire';
 import { jobPlanView, lawView, seatsView, workView, yardView } from './view3';
+import { callOffScheme, performThreadAct } from './threads';
+import { threadsView, withStories } from './threads/view';
+import { startPlan } from './threads/plan';
 import { cmdCutout, cmdDropJob, cmdOwnJob, cmdPlanJob, cmdSeat } from './playercmds';
 import { performPrisonAction } from './prison';
 import type { Job } from './types';
@@ -52,6 +55,7 @@ export type Query =
   | { q: 'seats' }
   | { q: 'law' }
   | { q: 'yard' }
+  | { q: 'threads' }
   | { q: 'war' }
   | { q: 'otherside' }
   | { q: 'epilogue' }
@@ -78,6 +82,9 @@ export type Command =
   | { c: 'cutout'; key: string; target: number }
   | { c: 'seat'; key: string; target: number }
   | { c: 'inside'; key: string; target: number }
+  | { c: 'thread'; id: number; key: string }
+  | { c: 'scheme_off'; id: number }
+  | { c: 'plan'; target: number }
   | { c: 'biz'; key: string; target: number }
   | { c: 'war'; key: string; target: number; arg?: number }
   | { c: 'cheat'; cmd: CheatCmd }
@@ -160,7 +167,7 @@ export class SimHost {
     const w = this.w;
     if (!w) return undefined;
     switch (q.q) {
-      case 'dossier': return dossier(w, q.id);
+      case 'dossier': return withStories(dossier(w, q.id), w);
       case 'house': return houseView(w, q.id ?? w.player.houseId);
       case 'board': return boardView(w, q.id);
       case 'chronicle': return visibleChronicle(w, q);
@@ -180,6 +187,7 @@ export class SimHost {
       case 'seats': return seatsView(w);
       case 'law': return lawView(w);
       case 'yard': return yardView(w);
+      case 'threads': return threadsView(w);
       case 'war': return warRoomView(w);
       case 'otherside': return otherSideView(w);
       case 'epilogue': return epilogueView(w);
@@ -219,6 +227,9 @@ export class SimHost {
       case 'cutout': return cmdCutout(this.c, cmd.key, cmd.target);
       case 'seat': return cmdSeat(this.c, cmd.key, cmd.target);
       case 'inside': return performPrisonAction(this.c, cmd.key, cmd.target);
+      case 'thread': return performThreadAct(this.c, cmd.id, cmd.key);
+      case 'scheme_off': return callOffScheme(this.c, cmd.id);
+      case 'plan': { const x = this.w.outfits[cmd.target]; return x ? startPlan(this.c, x) : 'There is nobody to plan against.'; }
       case 'biz': return performBusiness(this.c, cmd.key, cmd.target);
       case 'war': return cmdWar(this.c, cmd.key, cmd.target, cmd.arg);
       case 'cheat': { this.snapshot(); const r = runCheat(this.c, cmd.cmd); forgetStanding(this.w); return r; }

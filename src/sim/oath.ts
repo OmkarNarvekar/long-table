@@ -14,7 +14,7 @@ export const OATH_AGE = 21;
 const YEAR = 365;
 
 /** Something to point to: blood, or a few jobs pulled clean, or a stretch inside that he did not talk through. */
-export const proved = (p: Person) => p.kills >= 1 || (p.scores ?? 0) >= 3 || has(p, 'didtime') || has(p, 'hero') || p.rep.menace >= 35;
+export const proved = (p: Person) => p.proved !== undefined || p.kills >= 1 || (p.scores ?? 0) >= 3 || has(p, 'didtime') || has(p, 'hero') || p.rep.menace >= 35;
 
 /** Years a man serves before the oath: three for the player, two if he has already made his bones, two for the rest. */
 export function yearsToServe(p: Person, mine: boolean): number {
@@ -33,6 +33,9 @@ export function voucherFor(w: World, o: Outfit, p: Person): Person | undefined {
 
 /** Closed by the Commission, or shut a while after the last oath. */
 export const booksShut = (w: World, o: Outfit) => !booksOpen(w, o) || (o.booksShut ?? 0) > w.day;
+
+/** "One month", "seven months": how long a man has been in the crew, in words. */
+const monthsIn = (days: number) => { const m = Math.floor(days / 30.4); return m < 1 ? 'Not yet a month' : m === 1 ? 'One month' : `${m} months`; };
 
 export function madeChecks(w: World, o: Outfit, p: Person): MadeCheck[] {
   const mine = p.id === w.player.charId;
@@ -66,7 +69,7 @@ export function madeChecks(w: World, o: Outfit, p: Person): MadeCheck[] {
   out.push({
     key: 'years', label: 'Years served', ok: grown && served >= need * YEAR,
     note: served >= need * YEAR && grown ? 'You have served your time.'
-      : `${!grown ? `You are ${age(w, p)}, and nobody is made under ${OATH_AGE}. ` : ''}${served >= need * YEAR ? '' : `${Math.floor(served / 30.4)} months in the crew. ${need === 3 ? 'Three years is the custom, two for a man who has made his bones.' : 'Two years, for a man who has made his bones.'} ${months} to go.`}`.trim(),
+      : `${!grown ? `You are ${age(w, p)}, and nobody is made under ${OATH_AGE}. ` : ''}${served >= need * YEAR ? '' : `${monthsIn(served)} in the crew. ${need === 3 ? 'Three years is the custom, two for a man who has made his bones.' : 'Two years, for a man who has made his bones.'} ${months} to go.`}`.trim(),
   });
 
   const shut = booksShut(w, o);

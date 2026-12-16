@@ -22,6 +22,7 @@ import { warJob, warLive, warTarget } from './warwork';
 import { WAR_CHOOSERS, WAR_DOMAINS, WAR_LETTERS } from './warletters';
 import { ERA_CHOOSERS, ERA_DOMAINS, ERA_LETTERS } from './eraletters';
 import { wireStories } from './stories';
+import { wireThreads } from './threads';
 
 let done = false;
 
@@ -74,4 +75,5 @@ export function wire() {
   registerSpecs(ERA_LETTERS, ERA_DOMAINS, ERA_CHOOSERS);
   registerSpecs(PATH_LETTERS, {}, {});
   wireStories();
+  wireThreads();
 }

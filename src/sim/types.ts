@@ -137,6 +137,8 @@ export interface Person {
   noMakeUntil?: number;     // an outsider who cannot be made before this day
   joined?: number;           // the day he came into the outfit as an associate (the years he has served are counted from it)
   island?: number;          // a personal piece of a casino on the island
+  /** The day he did the thing they point to: a night, or a job nobody forgets. It is what the oath's second question asks for. */
+  proved?: number;
 }
 
 /** A man the draft took. */
@@ -480,6 +482,29 @@ export interface ChronicleEntry {
   cheat?: boolean;
 }
 
+/** A story that runs for months or years between people. Each one has a stage, a day the next thing happens, and a log of what has been said. */
+export type ThreadKind = 'rivalry' | 'skirmish' | 'bond' | 'vendetta' | 'plan' | 'courting' | 'oath' | 'race';
+export interface Thread {
+  id: number;
+  kind: ThreadKind;
+  /** The person it is about: the player in the ones that are his own, else the first of the two. */
+  a: number;
+  /** The other principal. */
+  b?: number;
+  /** A third man: a sponsor, a patron, a go-between. */
+  c?: number;
+  outfit?: number;          // the outfit it happens inside, or the one it is for
+  other?: number;           // the other outfit, when it crosses
+  stage: string;
+  since: number;
+  next: number;             // the day the next thing happens
+  heat: number;             // 0 to 100: how near it is to breaking
+  vars: Record<string, number | string>;
+  log: { day: number; text: string }[];
+  done?: number;
+  outcome?: string;
+}
+
 /** What the player may know before choosing: how likely it is, what it leans on, and what comes of it either way. */
 export interface DecisionFacts { odds?: number; basis?: string; good?: string; bad?: string; because?: string }
 export interface DecisionOption { key: string; label: string; hint?: string; req?: string; off?: boolean; facts?: DecisionFacts }
@@ -522,6 +547,8 @@ export interface Metrics {
   eraTurns: number; stances: number; misreads: number; drafted: number; warDead: number; veterans: number; islandStakes: number;
   islandLost: number; summitTaken: number; hearings: number; famousRats: number; burned: number; newOutfits: number; deeds: number;
   directorHeld: number; directorReleased: number; quietMonths: number;
+  // threads
+  threadsOpened?: number; threadsClosed?: number; threadBeats?: number; threadScenes?: number;
 }
 
 export type EraKey = 'dry' | 'hard' | 'war' | 'boom' | 'exposure' | 'bad' | 'reckoning' | 'shadow';
@@ -603,6 +630,8 @@ export interface World {
   // the century
   eras?: EraState;
   director?: DirectorState;
+  /** The stories that run between people for months or years: quarrels, vendettas, plans, the road up (see threads/). */
+  threads?: Thread[];
   /** The book is closed: the hundred years are up, or the last of the house is dead. `shown` once the last chapter has been put in front of the player. */
   ended?: { day: number; kind: 'century' | 'house'; shown?: boolean };
   /** indexes rebuilt on load; not serialised */

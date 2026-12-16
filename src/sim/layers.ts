@@ -16,6 +16,7 @@ import { aiScoresMonthly, offerJobsMonthly } from './jobs';
 import { deniablesMonthly, turnedMonthly } from './deniables';
 import { lifeLettersMonthly } from './letters';
 import { storiesMonthly } from './stories';
+import { threadsMonthly } from './threads';
 import { crackdownsMonthly } from './crackdown';
 import { erasMonthly } from './eras';
 
@@ -62,6 +63,7 @@ export function layerThreeMonthly(c: Ctx, month: number) {
   turnedMonthly(c);
   lifeLettersMonthly(c, month);
   storiesMonthly(c);
+  threadsMonthly(c);
 }
 
 /** Layer 3, quarterly: the outfits buy what they can, and look hard at the men they suspect. */

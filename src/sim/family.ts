@@ -16,6 +16,7 @@ import { nm, he, his, him, He, first, Cap } from './text';
 import { raise } from './events';
 import { declareWar, startOp } from './ops';
 import { startScheme } from './schemes';
+import { bossHearsOf, courtViaThread } from './threads/courting';
 
 // ---------------------------------------------------------------- names and strength
 
@@ -458,7 +459,7 @@ export function factionsQuarterly(c: Ctx) {
         if ((kind === 'claimant' || loyalty(w, p.id, fl.id) > loyalty(w, p.id, boss.id) - 20) && rng.chance(0.6)) { leaveFaction(w, p); p.faction = f.id; f.members.push(p.id); }
       }
       const pl = w.people[w.player.charId];
-      if (pl && isAlive(pl) && pl.outfitId === o.id && pl.faction === undefined && people.includes(pl) && rng.chance(0.3)) raise(c, 'faction_invite', { faction: f.id });
+      if (pl && isAlive(pl) && pl.outfitId === o.id && pl.faction === undefined && people.includes(pl) && rng.chance(0.3) && !courtViaThread(c, f)) raise(c, 'faction_invite', { faction: f.id });
     }
     // demands, ultimatums and what follows
     for (const f of mine) {
@@ -714,6 +715,7 @@ export function startFaction(c: Ctx, o: Outfit, kind: FactionKind, leader: Perso
   leader.faction = f.id;
   w.metrics.factionsFormed++;
   talk(w, f, o, `${factionBirthLine(w, f, o)} ${r.why}`);
+  bossHearsOf(c, o, f);
   return f;
 }
 

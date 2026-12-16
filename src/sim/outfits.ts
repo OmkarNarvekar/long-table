@@ -10,6 +10,7 @@ import { swearVendetta, definingMemory } from './hostility';
 import { booksOpen, makeMan, outfitName, splitOutfit } from './family';
 import { madeChecks, OATH_AGE, voucherFor } from './oath';
 import { promote } from './gen';
+import { holdsSeat } from './threads/ladder';
 
 let memberKey = '';
 let memberIdx: object | undefined;
@@ -106,11 +107,16 @@ const he = (p: Person) => (p.sex === 'm' ? 'he' : 'she');
 /** From the seventies a crew, a gang or a syndicate is run by whoever can run it. The old families are slower. */
 export const womenRun = (w: World, o: Outfit) => o.kind !== 'family' && yearOf(w.day) >= 1970;
 
+/** A capo for every five or six made men, and never fewer than two. */
+export function capoWant(m: Person[]): number { return Math.max(2, Math.floor(m.filter((p) => p.rank === 'soldier' || p.rank === 'capo').length / 5.5)); }
+
 /** Who is looked at for a seat, nearest rank first: a capo's seat goes to a soldier, an underboss's to a capo. A man two
  *  ranks down is looked at only when nobody nearer is left, so standing alone never carries a soldier past the capos. */
 const FEEDERS: Partial<Record<Rank, Rank[]>> = { underboss: ['capo', 'consigliere', 'soldier'], consigliere: ['capo', 'soldier'], capo: ['soldier'] };
 
-function fillSeat(c: Ctx, o: Outfit, seat: Rank) {
+/** Fill a seat from the men below it. `forced` names the man the thing has already been decided for (a contest the player
+ *  was in, see threads/ladder.ts); `quiet` leaves the letters to whoever decided it. */
+export function fillSeat(c: Ctx, o: Outfit, seat: Rank, forced?: Person, quiet = false) {
   const { w, rng } = c;
   const m = members(w, o).filter((p) => (p.sex === 'm' || womenRun(w, o)) && age(w, p) >= 21);
   const fit = new Map<number, boolean>();
@@ -120,20 +126,20 @@ function fillSeat(c: Ctx, o: Outfit, seat: Rank) {
     below = m.filter((p) => p.rank === rank && fit.get(p.id)).sort((a, b) => scoreFor(w, o, b) - scoreFor(w, o, a));
     if (below.length) break;
   }
-  const chosen = below[0];
+  const chosen = forced ?? below[0];
   if (!chosen) return;
-  const passed = below.slice(1, 3).filter((p) => p.standing > chosen.standing - 5 && age(w, p) > age(w, chosen));
+  const passed = below.filter((p) => p.id !== chosen.id).slice(0, forced ? 3 : 2).filter((p) => forced || (p.standing > chosen.standing - 5 && age(w, p) > age(w, chosen)));
   chosen.rank = seat;
   promote(c, chosen);
   chosen.standing = Math.max(chosen.standing, seat === 'underboss' ? 70 : seat === 'consigliere' ? 60 : 50);
   if (chosen.sex === 'f') w.metrics.womenLeaders = (w.metrics.womenLeaders ?? 0) + 1;
   passOver(c, chosen, passed, seat);
-  if (chosen.id === w.player.charId) raise(c, 'promoted', { seat });
-  for (const p of passed) if (p.id === w.player.charId) raise(c, 'passed_over', { chosen: chosen.id, seat });
+  if (chosen.id === w.player.charId && !quiet) raise(c, 'promoted', { seat });
+  for (const p of passed) if (p.id === w.player.charId && !quiet) raise(c, 'passed_over', { chosen: chosen.id, seat });
 }
 
 /** Among men of the same rank: standing first, then the boss's own regard, then the years he has served. */
-function scoreFor(w: World, o: Outfit, p: Person): number {
+export function scoreFor(w: World, o: Outfit, p: Person): number {
   const boss = P(w, o.boss);
   const served = p.joined !== undefined ? Math.min(8, Math.max(0, (w.day - p.joined) / 365)) : 0;
   return p.standing + (boss ? loyalty(w, boss.id, p.id) * 0.4 : 0) + (boss && boss.houseId === p.houseId ? 15 : 0) + skill(p, 'acumen') + skill(p, 'presence') + served * 1.5;
@@ -165,8 +171,9 @@ export function outfitTick(c: Ctx) {
     const madeMen = m.filter((p) => p.rank === 'soldier' || p.rank === 'capo').length;
     const boys = m.filter((p) => p.rank === 'associate').length;
     // a capo for every five or six made men
-    const want = Math.max(2, Math.floor(madeMen / 5.5));
-    if (capos < want) fillSeat(c, o, 'capo');
+    const want = capoWant(m);
+    // a chair the player is in the running for is not filled behind his back: the contest decides it (threads/ladder.ts)
+    if (capos < want && !holdsSeat(c, o, capos, want)) fillSeat(c, o, 'capo');
     if (!m.some((p) => p.rank === 'underboss') && rng.chance(0.5)) fillSeat(c, o, 'underboss');
     // the old men keep a counsellor at the table: when the consigliere's chair is empty, one of the capos is given it
     if (o.kind === 'family' && capos >= 3 && !m.some((p) => p.rank === 'consigliere') && rng.chance(0.3)) fillSeat(c, o, 'consigliere');

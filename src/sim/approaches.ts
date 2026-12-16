@@ -5,7 +5,7 @@ import type { Favour, Feelings, Outfit, Person, SkillKey, World } from './types'
 import type { ActionOpt, ActionView } from './viewtypes';
 import { age, chron, closeKin, feel, has, hatred, houseMembers, isAlive, isInside, P, remember, siblings, skill, type Ctx } from './world';
 import { befriend, doFavour, gift, insult, mentor, slap, threaten, beating, addSecret, reconcile } from './acts';
-import { activeScheme, startScheme } from './schemes';
+import { activeScheme, describeScheme, startScheme } from './schemes';
 import { dig } from './mind';
 import { decideCallIn, grantFavour, owedBy, settleFavour } from './favours';
 import { activeFeud, definingMemory, swearVendetta } from './hostility';
@@ -15,6 +15,7 @@ import { members } from './outfits';
 import { addHeat as hoodHeat } from './street';
 import { PARISHES } from './data/seats';
 import { raise } from './events';
+import { openOwnVendetta } from './threads/vendetta';
 
 export type Group = ActionView['group'];
 
@@ -314,7 +315,7 @@ export const VERBS: Verb[] = [
   },
   {
     key: 'plot_beating', group: 'scheme', hours: 2, label: 'Have them beaten', hint: 'Who does it changes everything: who is seen, who is blamed, who is caught.', show: (x) => x.a >= 16,
-    block: (x) => x.busy ? 'You are already running a scheme.' : undefined,
+    block: (x) => x.busy ? busyWord(x) : undefined,
     opts: [
       { key: 'crew', label: 'By your men', hint: 'A scheme: takes weeks, needs men, and can leak.', show: (x) => !!x.o, run: (c, x) => { startScheme(c, 'beating', x.pl, x.t, 'your order'); return 'Your men are finding out where he drinks.'; } },
       { key: 'self', label: 'Do it yourself, tonight', hint: (x) => `Nerve ${skill(x.pl, 'nerve')} against theirs. Immediate, personal, and everybody will know it was you.`, stat: 'nerve', odds: (x) => clamp(0.5 + (skill(x.pl, 'nerve') - skill(x.t, 'nerve')) * 0.04 + (has(x.pl, 'robust') ? 0.08 : 0)),
@@ -325,7 +326,7 @@ export const VERBS: Verb[] = [
   },
   {
     key: 'plot_murder', group: 'scheme', hours: 3, label: 'Have them killed', hint: 'Their family will want blood. The only question is whose.', show: (x) => x.a >= 16,
-    block: (x) => x.busy ? 'You are already running a scheme.' : undefined,
+    block: (x) => x.busy ? busyWord(x) : undefined,
     opts: [
       { key: 'crew', label: 'Your men do it', hint: 'A murder scheme. Takes months; every man you ask is a leak.', run: (c, x) => { const s = startScheme(c, 'murder', x.pl, x.t, 'your order'); return s.accomplices.length ? `${s.accomplices.map((id) => c.w.people[id].first).join(' and ')} said yes. Every man who says yes is a man who knows.` : 'Nobody you asked would do it. You will do it yourself.'; } },
       { key: 'lure', label: 'Invite them to dinner', hint: 'They come because they trust you. Better odds; the worst kind of name if it is ever known.', show: (x) => x.f.trust >= 10,
@@ -337,7 +338,7 @@ export const VERBS: Verb[] = [
   },
   {
     key: 'plot_ruin', group: 'scheme', hours: 2, label: 'Ruin them', hint: 'Take away their name, their freedom or their living.', show: (x) => x.a >= 16,
-    block: (x) => x.busy ? 'You are already running a scheme.' : undefined,
+    block: (x) => x.busy ? busyWord(x) : undefined,
     opts: [
       { key: 'secret', label: 'Let the street know what they hide', hint: 'Their secret, everywhere at once.', show: (x) => !!knownSecret(x), run: (c, x) => { startScheme(c, 'ruin', x.pl, x.t, 'your order', { noRecruit: true }); return 'You have begun to let it be known.'; } },
       { key: 'smear', label: 'Spread a lie about them', hint: (x) => `No secret needed. Cunning ${skill(x.pl, 'cunning')}; if it is traced back to you, it is your name that suffers.`, run: (c, x) => { startScheme(c, 'smear', x.pl, x.t, 'your order', { noRecruit: true }); return `You told a barber something in confidence. By Friday it will be all over ${x.w.hoods[x.t.hood]?.name ?? 'the neighbourhood'}.`; } },
@@ -350,7 +351,7 @@ export const VERBS: Verb[] = [
   },
   {
     key: 'plot_rig', group: 'scheme', hours: 2, label: 'Get them in over their head', hint: 'A debtor is an asset. Gamblers and drinkers go under fastest.', show: (x) => x.a >= 18,
-    block: (x) => x.busy ? 'You are already running a scheme.' : undefined,
+    block: (x) => x.busy ? busyWord(x) : undefined,
     opts: [
       { key: 'cards', label: 'A rigged card game', hint: (x) => `A mechanic deals, they lose, you lend them the money to keep playing. ${has(x.t, 'gambler') || has(x.t, 'drinker') ? 'They will sit down.' : 'They may not sit down.'}`, stat: 'cunning',
         run: (c, x) => { const s = startScheme(c, 'rig', x.pl, x.t, 'your order', { noRecruit: true }); s.how = 'cards'; return `There is a game on Thursday, and ${first(x.t)} has been invited.`; } },
@@ -361,7 +362,7 @@ export const VERBS: Verb[] = [
   {
     key: 'plot_turn', group: 'scheme', hours: 2, label: 'Turn them', hint: 'Make them yours inside their own outfit. They tell you what is coming. If they are found out, they die.',
     show: (x) => !!x.o && x.t.outfitId !== null && x.t.outfitId !== x.pl.outfitId && x.t.rank !== 'boss' && !x.t.turned && x.a >= 18,
-    block: (x) => x.busy ? 'You are already running a scheme.' : undefined,
+    block: (x) => x.busy ? busyWord(x) : undefined,
     opts: [
       { key: 'grievance', label: 'Through their grievance', hint: 'They hate someone above them. Give it somewhere to go.', show: (x) => grievanceUp(x) > 20, run: (c, x) => { const s = startScheme(c, 'turn', x.pl, x.t, 'your order', { noRecruit: true }); s.how = 'grievance'; return `You let ${first(x.t)} know, through a friend of a friend, that some people understand how ${he(x.t)} has been treated.`; } },
       { key: 'money', label: 'With money ($1,500)', hint: 'Greedy men are cheap. Others are expensive, or not for sale.', cost: 1500, run: (c, x) => { const s = startScheme(c, 'turn', x.pl, x.t, 'your order', { noRecruit: true }); s.how = 'money'; return `An envelope is on its way to ${first(x.t)}, by a careful route.`; } },
@@ -370,7 +371,7 @@ export const VERBS: Verb[] = [
   },
   {
     key: 'seduce', group: 'scheme', hours: 3, label: 'Seduce them', hint: 'A secret, and a betrayal, if anyone finds out.', show: (x) => x.t.sex !== x.pl.sex && x.a >= 18 && x.t.spouse !== x.pl.id && (x.t.spouse !== undefined || x.pl.spouse !== undefined),
-    block: (x) => x.busy ? 'You are already running a scheme.' : undefined,
+    block: (x) => x.busy ? busyWord(x) : undefined,
     opts: [
       { key: 'charm', label: 'Charm', hint: (x) => `Presence ${skill(x.pl, 'presence')}. It begins with a look across a room.`, run: (c, x) => { startScheme(c, 'seduce', x.pl, x.t, 'desire', { noRecruit: true }); return 'It begins with a look across a room.'; } },
       { key: 'gifts', label: 'Gifts ($300)', hint: 'Flowers, a bracelet, a dinner somewhere nobody knows you.', cost: 300, run: (c, x) => { const s = startScheme(c, 'seduce', x.pl, x.t, 'desire', { noRecruit: true }); s.progress = 25; return 'Flowers with no card, and then a bracelet with one.'; } },
@@ -582,6 +583,12 @@ function noteRecent(w: World, tid: number, verb: string) {
   if (Object.keys(pl.recent).length > 400) for (const key of Object.keys(pl.recent)) if (!pl.recent[key].some((d) => w.day - d < 30)) delete pl.recent[key];
 }
 
+/** Why a second scheme cannot be started: names the one that is running, and says where it can be seen. */
+function busyWord(x: AX): string {
+  const s = activeScheme(x.w, x.pl.id);
+  return s ? `You already have a scheme going: ${describeScheme(x.w, s)}. It is on The Threads page, where you can see how far it has come or call it off.` : 'You are already running a scheme.';
+}
+
 export function axFor(w: World, pl: Person, t: Person, verb = ''): AX {
   const o = pl.outfitId !== null ? w.outfits[pl.outfitId] : undefined;
   const n = verb ? recentCount(w, t.id, verb) : 0;
@@ -678,7 +685,7 @@ export function runFamily(c: Ctx, key: string, t: Person, discount: number): { o
   w.player.ap = (w.player.ap ?? 0) - need;
   let msg = '';
   if (key === 'mentor') { mentor(c, pl, t); msg = `${t.first} will learn from you now.`; }
-  else if (key === 'vendetta') { swearVendetta(c, pl, t, definingMemory(w, pl.id, t.id)); msg = `You said it in front of the family. ${nm(t)}.`; }
+  else if (key === 'vendetta') { swearVendetta(c, pl, t, definingMemory(w, pl.id, t.id)); openOwnVendetta(c, pl, t); msg = `You said it in front of the family. ${nm(t)}. It is a story now, and it will be on the Threads page.`; }
   else if (key === 'job_with') { msg = denHooks.jobWith?.(c, t) ?? ''; }
   else {
     const groom = key.startsWith('match:') ? w.people[Number(key.split(':')[1])] : pl;
