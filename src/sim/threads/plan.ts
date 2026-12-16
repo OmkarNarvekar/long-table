@@ -17,7 +17,8 @@ import { bump, close, go, heatBy, isMe, live, me, news, num, openThread, per, re
 const pct = (x: number) => Math.round(Math.max(0.12, Math.min(0.92, x)) * 100);
 const dice = (c: Ctx, p: number) => c.rng.chance(p / 100);
 const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
-const grudge = (from: Outfit | undefined, to: Outfit | undefined, n: number) => { if (from && to) (from.grudges ??= {})[to.id] = Math.max(0, (from.grudges[to.id] ?? 0) + n); };
+/** Kept small on purpose: a plan is the story of how a war comes about, and must not push the city towards one on its own. */
+const grudge = (from: Outfit | undefined, to: Outfit | undefined, n: number) => { if (from && to) (from.grudges ??= {})[to.id] = Math.max(0, (from.grudges[to.id] ?? 0) + (n > 0 ? Math.ceil(n * 0.4) : Math.floor(n * 0.8))); };
 
 const sides = (c: Ctx, t: Thread): { o: Outfit; x: Outfit; a?: Person; b?: Person } | undefined => {
   const o = t.outfit !== undefined ? c.w.outfits[t.outfit] : undefined, x = t.other !== undefined ? c.w.outfits[t.other] : undefined;
@@ -79,13 +80,13 @@ const plan: Arc = {
       for (const k in o.grudges ?? {}) {
         const x = w.outfits[Number(k)];
         const g = o.grudges![Number(k)];
-        if (!x || x.dissolved || g < 35 || atWar(w, o.id, x.id) || inTruce(w, o.id, x.id)) continue;
+        if (!x || x.dissolved || g < 45 || atWar(w, o.id, x.id) || inTruce(w, o.id, x.id)) continue;
         if (live(w, 'plan').some((t) => (t.outfit === o.id && t.other === x.id) || (t.outfit === x.id && t.other === o.id))) continue;
         pairs.push({ o, x, s: g / 20 + (has(boss, 'ruthless') || has(boss, 'hotblooded') ? 2 : 0) });
       }
     }
     const pick = rng.weighted(pairs, (q) => q.s);
-    if (!pick || !rng.chance(0.3)) return;
+    if (!pick || !rng.chance(0.1)) return;
     const { o, x } = pick;
     const t = openThread(c, 'plan', { a: o.boss!, b: x.boss, outfit: o.id, other: x.id, stage: 'scout', wait: [30, 70], heat: 20, vars: { intel: 0, inside: 0, cover: 0, reason: 0 } });
     say(c, t, `${nm(per(w, o.boss)!)} has begun, quietly, to ask what ${x.name} has and where it keeps it.`);
@@ -98,7 +99,7 @@ const plan: Arc = {
     const P = me(c);
     const boss = per(w, o.boss), foe = per(w, x.boss);
     const r = readiness(w, t, o, x);
-    const known = `${x.name}: ${members(w, x).length} men, ${venuesOf(w, x).length} places, ${foe ? `led by ${nm(foe)}` : 'with nobody at the head'}. By the old men's reckoning ${ratioOf(w, o, x) >= 1.15 ? 'you are stronger' : ratioOf(w, o, x) >= 0.85 ? 'you are about even' : 'they are stronger'}.`;
+    const known = `${x.name}: ${members(w, x).length === 1 ? 'one man' : `${members(w, x).length} men`}, ${venuesOf(w, x).length === 1 ? 'one place' : `${venuesOf(w, x).length} places`}, ${foe ? `led by ${nm(foe)}` : 'with nobody at the head'}. By the old men's reckoning ${ratioOf(w, o, x) >= 1.15 ? 'you are stronger' : ratioOf(w, o, x) >= 0.85 ? 'you are about even' : 'they are stronger'}.`;
 
     // ------------------------------------------------ the player's own plan
     if (t.vars.player && P && isMe(c, per(w, t.a))) {
@@ -204,9 +205,9 @@ const plan: Arc = {
     ] };
     const warned = num(t, 'warned') === 1;
     return { stamp: 'THE PLAN', art: 'car', title: 'The blow', text: '', opts: [
-      mk('war', `${A} declares war`, (readiness(w, t, o, x) >= 45 ? 3 : 1) * (warned ? 0.4 : 1), (c2) => { const wr = declareWar(c2, o, x, 'what was said, and what has been seen'); close(c2, t, wr ? 'war' : 'blocked'); return wr ? `${A} has gone to war with ${Xn}.` : `${A} wanted war and could not have it.`; }, 'done', [1, 1]),
-      mk('hit', `${A} takes a man first`, 1, (c2) => { const ld = leaderFor(c2, o), tg = members(c2.w, x).filter((q) => q.rank === 'capo' || q.rank === 'underboss')[0]; if (ld && tg) startOp(c2, o, 'hit', ld, { target: tg.id }); close(c2, t, 'hit'); return ld && tg ? `${nm(tg)} of ${Xn} has been marked.` : `${A} found nobody to send.`; }, 'done', [1, 1]),
-      mk('stop', `${A} thinks better of it`, warned ? 3 : 1, (c2) => { grudge(o, x, -10); close(c2, t, 'called off'); return `${A} thought better of it. Nobody knows why, and ${Xn} will not ask.`; }, 'done', [1, 1]),
+      mk('war', `${A} declares war`, (readiness(w, t, o, x) >= 45 ? 0.7 : 0.2) * (warned ? 0.4 : 1), (c2) => { const wr = declareWar(c2, o, x, 'what was said, and what has been seen'); close(c2, t, wr ? 'war' : 'blocked'); return wr ? `${A} has gone to war with ${Xn}.` : `${A} wanted war and could not have it.`; }, 'done', [1, 1]),
+      mk('hit', `${A} takes a man first`, 0.25, (c2) => { const ld = leaderFor(c2, o), tg = members(c2.w, x).filter((q) => q.rank === 'capo' || q.rank === 'underboss')[0]; if (ld && tg) startOp(c2, o, 'hit', ld, { target: tg.id }); close(c2, t, 'hit'); return ld && tg ? `${nm(tg)} of ${Xn} has been marked.` : `${A} found nobody to send.`; }, 'done', [1, 1]),
+      mk('stop', `${A} thinks better of it`, warned ? 4 : 2, (c2) => { grudge(o, x, -10); close(c2, t, 'called off'); return `${A} thought better of it. Nobody knows why, and ${Xn} will not ask.`; }, 'done', [1, 1]),
     ] };
   },
   acts: (c, t) => {

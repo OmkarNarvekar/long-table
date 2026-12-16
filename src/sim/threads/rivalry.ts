@@ -4,7 +4,7 @@
 import type { Outfit, Person, Thread, World } from '../types';
 import { age, getRel, has, hatred, isAlive, isJailed, loyalty, remember, skill, type Ctx } from '../world';
 import { first, nm } from '../text';
-import { beating, reconcile, slap } from '../acts';
+import { beating, reconcile } from '../acts';
 import { startScheme } from '../schemes';
 import { members } from '../outfits';
 import { esteem, slight, bond } from '../stories/kit';
@@ -18,7 +18,7 @@ const SPARKS: Spark[] = [
   { key: 'split', act: 'short_split', kind: 'slight', w: 9,
     third: (a, b) => `${nm(a)} says ${nm(b)} shorted him on the split after a job, by a hundred dollars or so. ${nm(b)} says the count was the count.`,
     second: (b) => `${nm(b)} shorted you on the split after the last job. A hundred dollars, or what he calls a count.` },
-  { key: 'words', act: 'called_out', kind: 'humiliation', w: 14,
+  { key: 'words', act: 'called_out', kind: 'humiliation', w: 7,
     third: (a, b) => `${nm(b)} called ${nm(a)} a name in front of the whole club, and ${nm(a)} did not answer. That is being talked about too.`,
     second: (b) => `${nm(b)} called you a name in front of the whole club, and you did not answer, because you had not yet decided what you would do.` },
   { key: 'job', act: 'took_his_job', kind: 'slight', w: 10,
@@ -36,7 +36,7 @@ const SPARKS: Spark[] = [
   { key: 'cards', act: 'dealt_from_the_bottom', kind: 'slight', w: 9,
     third: (a, b) => `${nm(a)} says ${nm(b)} deals from the bottom. He said so across the table, with the money still down.`,
     second: (b) => `You saw ${nm(b)} deal from the bottom, and you said so across the table, with the money still down. Nobody has forgotten that you said it.` },
-  { key: 'mother', act: 'insulted', kind: 'humiliation', w: 14,
+  { key: 'mother', act: 'insulted', kind: 'humiliation', w: 7,
     third: (a, b) => `${nm(b)} made a remark about ${nm(a)}'s mother at a christening, and the priest was standing there.`,
     second: (b) => `${nm(b)} made a remark about your mother at a christening, and the priest was standing right there.` },
 ];
@@ -60,6 +60,13 @@ function asked(c: Ctx, t: Thread): boolean {
 }
 const toneOf = (t: Thread) => String(t.vars.tone ?? 'bitter');
 const traitPush = (p: Person, ...ts: string[]) => ts.some((x) => has(p, x)) ? 2 : 0;
+/** Blows between two men of one outfit, out the back: a week in bed and a long memory. It is not a deed the whole street answers for,
+ *  because the street's own rules for a slap or a beating make a murderous grudge of it, and a quarrel in a crew is not that. */
+function scuffle(c: Ctx, x: Person, y: Person, hard: boolean) {
+  y.health = Math.max(5, y.health - c.rng.int(hard ? 8 : 2, hard ? 20 : 6));
+  remember(c.w, y.id, x.id, { kind: 'wound', act: 'scuffled', w: hard ? 14 : 8 });
+  remember(c.w, x.id, y.id, { kind: 'wound', act: 'scuffled', w: hard ? 6 : 4 });
+}
 
 const rivalry: Arc = {
   kind: 'rivalry', noun: 'A rivalry', cap: 7,
@@ -90,7 +97,7 @@ const rivalry: Arc = {
     const picks: Outfit[] = [];
     if (mine && rng.chance(0.4)) picks.push(mine);
     const other = live1.filter((o) => o.id !== mine?.id);
-    if (other.length && rng.chance(0.4)) picks.push(rng.pick(other));
+    if (other.length && rng.chance(0.12)) picks.push(rng.pick(other));
     for (const o of picks) {
       const here = live(w, 'rivalry').filter((t) => t.outfit === o.id).length;
       if (here >= (o.id === mine?.id ? 3 : 1)) continue;
@@ -115,7 +122,7 @@ const rivalry: Arc = {
       const sp = friendly ? undefined : rng.weighted(SPARKS, (s) => s.w);
       const over = (a.capo !== undefined && w.people[a.capo] && isAlive(w.people[a.capo]) ? a.capo : o.boss);
       const t = openThread(c, 'rivalry', { a: a.id, b: b.id, c: over, outfit: o.id, stage: friendly ? 'contest' : 'spark', wait: [25, 70], heat: friendly ? 6 : 14, vars: { tone: friendly ? 'friendly' : 'bitter', cause: sp?.key ?? 'contest', sa: 0, sb: 0 } });
-      if (sp) { remember(w, a.id, b.id, { kind: sp.kind, act: sp.act, w: sp.w, witnesses: sp.kind === 'humiliation' ? 6 : 0 }); say(c, t, isMe(c, a) ? sp.second(b) : sp.third(a, b)); }
+      if (sp) { remember(w, a.id, b.id, { kind: sp.kind, act: sp.act, w: sp.w, witnesses: sp.kind === 'humiliation' ? 3 : 0 }); say(c, t, isMe(c, a) ? sp.second(b) : sp.third(a, b)); }
       else { remember(w, a.id, b.id, { kind: 'esteem', act: 'rivalled', w: 6 }); remember(w, b.id, a.id, { kind: 'esteem', act: 'rivalled', w: 6 }); say(c, t, rng.pick(FRIENDLY)(a, b, isMe(c, a))); }
     }
   },
@@ -235,7 +242,7 @@ const rivalry: Arc = {
       mk('fester', 'Nothing is done, and it festers', 2 + Math.round(t.heat / 25), () => { heatBy(t, 14); return 'Nothing was done, and everyone saw that nothing was done. It will come out in its own time.'; }, 'break', [25, 50]),
     ] };
     return { stamp: 'THE CREW', art: 'alley', title: 'It comes to a head', text: '', opts: [
-      mk('fight', 'They have it out', 1 + Math.round(t.heat / 20) + hot(a) + hot(b), (c2) => { const x = hot(a) >= hot(b) ? a : b, y = x === a ? b : a; const hard = skill(x, 'nerve') + skill(y, 'nerve') >= 22; if (hard) beating(c2, x, y); else slap(c2, x, y); close(c2, t, 'blows', 'They came to blows.'); news(c2, t, `${nm(x)} and ${nm(y)} settled it behind the club the old way, and the capo had to hear of it from someone else.`, 2); return `${nm(x)} and ${nm(y)} had it out behind the club on a Saturday. ${hard ? `${nm(y)} was a week in bed.` : `Nobody was much hurt, but a good deal was said.`}`; }, 'done', [1, 1]),
+      mk('fight', 'They have it out', 1 + Math.round(t.heat / 20) + hot(a) + hot(b), (c2) => { const x = hot(a) >= hot(b) ? a : b, y = x === a ? b : a; const hard = skill(x, 'nerve') + skill(y, 'nerve') >= 26; scuffle(c2, x, y, hard); close(c2, t, 'blows', 'They came to blows.'); news(c2, t, `${nm(x)} and ${nm(y)} settled it behind the club the old way, and the capo had to hear of it from someone else.`, 2); return `${nm(x)} and ${nm(y)} had it out behind the club on a Saturday. ${hard ? `${nm(y)} was a week in bed.` : `Nobody was much hurt, but a good deal was said.`}`; }, 'done', [1, 1]),
       mk('cold', 'It goes cold', 2 + cool(a) + cool(b), (c2) => { remember(c2.w, a.id, b.id, { kind: 'slight', act: 'cold_shoulder', w: 4 }); close(c2, t, 'cold', 'It went cold.'); return `${nm(a)} and ${nm(b)} stopped speaking. They are polite at the table and do not sit together.`; }, 'done', [1, 1]),
       mk('plot', 'One of them decides to settle it for good', t.heat >= 70 && (has(a, 'ruthless') || has(a, 'vindictive')) && hatred(w, a.id, b.id) >= 40 ? 2 : 0, (c2) => { startScheme(c2, 'beating', a, b, 'the quarrel', { noRecruit: true }); close(c2, t, 'plot', 'One of them decided.'); return `${nm(a)} has been asking where ${nm(b)} drinks. It will not be a handshake.`; }, 'done', [1, 1]),
     ] };

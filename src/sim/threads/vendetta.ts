@@ -52,7 +52,7 @@ const vendetta: Arc = {
   seed: (c, circle) => {
     const { w, rng } = c;
     const n = live(w, 'vendetta').length;
-    if (n >= 8) return;
+    if (n >= 8 || !rng.chance(0.3)) return;   // the cheap question first: the search below walks everybody alive
     const have = new Set(live(w, 'vendetta').map((t) => `${t.a}>${t.b}`));
     const cands: Person[] = [];
     for (const id of circle) {
@@ -66,7 +66,7 @@ const vendetta: Arc = {
       if (circle.has(q.vendetta.target) && !cands.includes(q)) cands.push(q);
       if (cands.length > 24) break;
     }
-    if (!cands.length || !rng.chance(0.6)) return;
+    if (!cands.length) return;
     const q = rng.pick(cands), v = q.vendetta!;
     const t = openThread(c, 'vendetta', { a: q.id, b: v.target, outfit: q.outfitId ?? undefined, stage: 'ledger', wait: [25, 70], heat: 25, vars: { origin: v.origin, plan: v.plan, leads: 0, allies: 0, loops: 0 } });
     say(c, t, `${nm(q)} has sworn it against ${nm(w.people[v.target])}, for ${whyOf(v.origin)}. Those who know ${him(q)} say it will not be quick.`);
@@ -221,8 +221,8 @@ const vendetta: Arc = {
       mk('alone', 'He goes alone', 1, () => `${A} told nobody. It is what a careful man does.`, 'day', [30, 60]),
     ] };
     if (t.stage === 'day') return { stamp: 'THE LEDGER', art: 'alley', title: 'The day', text: '', opts: [
-      mk('strike', 'He moves', plan === 'kill' ? 3 : 1, (c2) => { if (!b || activeScheme(c2.w, a.id)) return `${A} waited, and it was not the day.`; const sc = startScheme(c2, plan === 'kill' ? 'murder' : 'ruin', a, b, 'the old wrong', { noRecruit: true }); sc.progress = Math.min(70, 20 + num(t, 'leads') * 12 + num(t, 'allies') * 6); t.vars.scheme = sc.id; return plan === 'kill' ? `${A} has stopped asking and started doing. Whatever it is, it has begun.` : `${A} has begun to take things away from ${Bn}, one at a time.`; }, 'reckoning', [40, 90]),
-      mk('wait', 'He waits again', 1, () => `${A} looked at it, and put it back in the drawer.`, 'patience', [50, 100]),
+      mk('strike', 'He moves', plan === 'kill' ? 1.2 : 0.5, (c2) => { if (!b || activeScheme(c2.w, a.id)) return `${A} waited, and it was not the day.`; const sc = startScheme(c2, plan === 'kill' ? 'murder' : 'ruin', a, b, 'the old wrong', { noRecruit: true }); sc.progress = Math.min(70, 20 + num(t, 'leads') * 12 + num(t, 'allies') * 6); t.vars.scheme = sc.id; return plan === 'kill' ? `${A} has stopped asking and started doing. Whatever it is, it has begun.` : `${A} has begun to take things away from ${Bn}, one at a time.`; }, 'reckoning', [40, 90]),
+      mk('wait', 'He waits again', 2, () => `${A} looked at it, and put it back in the drawer.`, 'patience', [50, 100]),
       mk('mercy', 'He lets it go', has(a, 'merciful') || has(a, 'forgiving') ? 2 : 0.1, (c2) => { a.vendetta = undefined; close(c2, t, 'mercy'); return `${A} let it go. Nobody knows why, and nobody will ask.`; }, 'reckoning', [10, 20]),
     ] };
     // reckoning, narrated

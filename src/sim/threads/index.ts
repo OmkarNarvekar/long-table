@@ -77,8 +77,13 @@ export function circleOf(c: Ctx): Set<number> {
   return out;
 }
 
-/** Monthly: stories that are due have their turn; then new ones begin. */
+/** Monthly: stories that are due have their turn; then new ones begin. The time it takes is counted, so that the cost of the layer can be read. */
 export function threadsMonthly(c: Ctx) {
+  const t0 = performance.now();
+  try { threadsPass(c); } finally { c.w.metrics.threadMs = (c.w.metrics.threadMs ?? 0) + (performance.now() - t0); }
+}
+
+function threadsPass(c: Ctx) {
   const { w, rng } = c;
   const all = threadsOf(w);
   const pl = me(c);

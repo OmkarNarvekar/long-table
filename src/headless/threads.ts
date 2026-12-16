@@ -340,7 +340,7 @@ for (let s = 0; s < seeds; s++) {
   for (const e of w.chronicle.filter((x) => x.kind === 'thread')) text('news', e.text);
   const m = w.metrics;
   const pe = w.people[w.player.charId];
-  console.log(`seed ${seed} (${path}): ${yearOf(w.day)}, ${pe && isAlive(pe) ? `${pe.rank} of outfit ${pe.outfitId}` : 'the player is dead'}, in ${((Date.now() - t0) / 1000).toFixed(1)}s; stories ${all.length} (${Object.entries(byKind).map(([k, n]) => `${k} ${n}`).join(', ') || 'none'}); opened ${m.threadsOpened ?? 0} closed ${m.threadsClosed ?? 0} turns ${m.threadBeats ?? 0} scenes ${m.threadScenes ?? 0}; ${audits} audits`);
+  console.log(`seed ${seed} (${path}): ${yearOf(w.day)}, ${pe && isAlive(pe) ? `${pe.rank} of outfit ${pe.outfitId}` : 'the player is dead'}, in ${((Date.now() - t0) / 1000).toFixed(1)}s; stories ${all.length} (${Object.entries(byKind).map(([k, n]) => `${k} ${n}`).join(', ') || 'none'}); opened ${m.threadsOpened ?? 0} closed ${m.threadsClosed ?? 0} turns ${m.threadBeats ?? 0} scenes ${m.threadScenes ?? 0}; the monthly pass of the stories took ${((m.threadMs ?? 0) / Math.max(1, (w.day - start) / 30.4)).toFixed(2)} ms a month; ${audits} audits`);
   sane(w, `seed ${seed} end`);
 }
 

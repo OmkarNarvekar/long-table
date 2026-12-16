@@ -14,7 +14,9 @@ import { close, go, heatBy, isMe, live, me, news, num, openThread, per, register
 
 const pct = (x: number) => Math.round(Math.max(0.12, Math.min(0.92, x)) * 100);
 const dice = (c: Ctx, p: number) => c.rng.chance(p / 100);
-const grudge = (from: Outfit | undefined, to: Outfit | undefined, n: number) => { if (from && to) { (from.grudges ??= {})[to.id] = Math.max(0, (from.grudges[to.id] ?? 0) + n); } };
+/** What the street's quarrels do to the old accounts between outfits. Kept small on purpose: these are the stories of what is already
+ *  happening, and must not push the city towards war on their own. Blows add a little, sit-downs take away. */
+const grudge = (from: Outfit | undefined, to: Outfit | undefined, n: number) => { if (from && to) { (from.grudges ??= {})[to.id] = Math.max(0, (from.grudges[to.id] ?? 0) + (n > 0 ? Math.ceil(n * 0.4) : Math.floor(n * 0.8))); } };
 
 interface Cause { key: string; third: (a: Person, b: Person, oa: Outfit, ob: Outfit) => string; hurt: number }
 const CAUSES: Cause[] = [
@@ -40,7 +42,7 @@ function invited(c: Ctx, t: Thread, a: Person): boolean {
 }
 
 const skirmish: Arc = {
-  kind: 'skirmish', noun: 'A skirmish', cap: 6,
+  kind: 'skirmish', noun: 'A skirmish', cap: 3,
   name: (c, t) => { const s = sides(c, t); return s ? `${s.oa.name} and ${s.ob.name}` : 'A skirmish'; },
   line: (c, t) => {
     const s = sides(c, t);
@@ -75,7 +77,7 @@ const skirmish: Arc = {
       }
     }
     const pick = rng.weighted(pairs, (x) => x.s);
-    if (!pick || !rng.chance(0.4)) return;
+    if (!pick || !rng.chance(0.15)) return;
     const { oa, ob } = pick;
     const pa = members(w, oa).filter((q) => q.tier === 'full' && q.sex === 'm' && q.rank !== 'boss' && !isJailed(w, q) && age(w, q) >= 18);
     const pb = members(w, ob).filter((q) => q.tier === 'full' && q.sex === 'm' && q.rank !== 'boss' && !isJailed(w, q) && age(w, q) >= 18);
@@ -151,9 +153,9 @@ const skirmish: Arc = {
     }
     // blood
     return { stamp: 'THE STREET', art: 'alley', title: 'Blood', text: '', opts: [
-      mk('beating', 'A man is badly hurt', 2, (c2) => { beating(c2, has(a, 'hotblooded') || t.heat > 60 ? a : b, has(a, 'hotblooded') || t.heat > 60 ? b : a); grudge(oa, ob, 14); grudge(ob, oa, 14); close(c2, t, 'blood', 'Blood was drawn.'); news(c2, t, `A man of ${ob.name} was beaten almost to death behind a club on the south side, and the street says it is ${oa.name}'s doing, and the street is rarely wrong about such things.`, 2, true); return `A man was beaten half to death on a Sunday night, and it is understood by everyone that the matter between ${oa.name} and ${ob.name} is no longer a matter between two crews.`; }, undefined),
+      mk('beating', 'A man is badly hurt', 1, (c2) => { beating(c2, has(a, 'hotblooded') || t.heat > 60 ? a : b, has(a, 'hotblooded') || t.heat > 60 ? b : a); grudge(oa, ob, 14); grudge(ob, oa, 14); close(c2, t, 'blood', 'Blood was drawn.'); news(c2, t, `A man of ${ob.name} was beaten almost to death behind a club on the south side, and the street says it is ${oa.name}'s doing, and the street is rarely wrong about such things.`, 2, true); return `A man was beaten half to death on a Sunday night, and it is understood by everyone that the matter between ${oa.name} and ${ob.name} is no longer a matter between two crews.`; }, undefined),
       mk('kill', 'A man is killed', t.heat >= 75 && (has(a, 'ruthless') || has(b, 'ruthless')) ? 1 : 0, (c2) => { startScheme(c2, 'murder', a, b, 'the skirmish', { noRecruit: true }); grudge(oa, ob, 20); grudge(ob, oa, 20); close(c2, t, 'killing', 'It ended in a killing.'); return `${nm(a)} has made up his mind about ${nm(b)}, and the men who know him have stopped asking.`; }, undefined),
-      mk('stand', 'Both sides stand down', 1, (c2) => { heatBy(t, -25); grudge(oa, ob, -6); close(c2, t, 'put away', 'They stood down.'); return 'Both sides stood down in the same week. Nobody was sure which of them blinked first, and nobody will say.'; }, undefined),
+      mk('stand', 'Both sides stand down', 1.5, (c2) => { heatBy(t, -25); grudge(oa, ob, -6); close(c2, t, 'put away', 'They stood down.'); return 'Both sides stood down in the same week. Nobody was sure which of them blinked first, and nobody will say.'; }, undefined),
     ] };
   },
   acts: (c, t) => {

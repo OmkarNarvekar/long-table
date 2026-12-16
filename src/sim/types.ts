@@ -549,6 +549,8 @@ export interface Metrics {
   directorHeld: number; directorReleased: number; quietMonths: number;
   // threads
   threadsOpened?: number; threadsClosed?: number; threadBeats?: number; threadScenes?: number;
+  /** Milliseconds spent in the monthly pass of the stories, over the whole run. */
+  threadMs?: number;
 }
 
 export type EraKey = 'dry' | 'hard' | 'war' | 'boom' | 'exposure' | 'bad' | 'reckoning' | 'shadow';

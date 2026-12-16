@@ -371,6 +371,7 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     brought_him_something: `${doer} brought ${vref} something worth knowing in ${yr}.`,
     talked_about: `${doer} was the subject of talk in ${yr}, and the talk had come from ${his(subj)} own family.`,
     could_not_settle: `${doer} asked ${vref} to sit a quarrel down in ${yr}, and could not make it hold.`,
+    scuffled: `${doer} had it out with ${vref} behind the club in ${yr}.`,
     fought_in_the_yard: `${doer} fought ${vref} in the yard in ${yr}, in front of the whole tier.`,
     wrote_from_inside: `${doer} wrote from inside in ${yr}, and the letter was kept.`,
     threatened: `${doer} threatened ${vref}${at} in ${yr}.`,
