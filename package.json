@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:play": "vite build && cp dist/index.html play.html",
     "preview": "vite preview",
     "typecheck": "tsc -p .",
     "century": "tsx src/headless/century.ts",
