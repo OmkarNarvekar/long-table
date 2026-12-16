@@ -11,6 +11,7 @@ import type { ChronicleEntry, FeelingKey, Feelings, Person, Rel, SkillKey, World
 import { FEELINGS, SKILLS } from './types';
 import type { BoardView, ChronicleView, CityHouse, CityView, Dossier, FeelingView, HouseView, MemoryView, PersonRef, Summary, TreeNode } from './viewtypes';
 import { crewOf } from './family';
+import { friendsOf, rivalsOf, tieOf } from './ties';
 import { age, ensureIndex, getRel, grudgeLevel, hatred, houseMembers, isAlive, kindVec, kinLabel, loyalty, P, skill } from './world';
 import { dayHours } from './kit';
 import { feelingWord, memoryLine, nm, roleLabel } from './text';
@@ -30,6 +31,8 @@ export function sources(w: World): Set<number> {
     const p = w.people[id];
     if (p.houseId === w.player.houseId) { s.add(id); continue; }
   }
+  // sworn friends tell you things
+  for (const f of w.people[w.player.charId]?.friends ?? []) if (idx.alive.has(f)) s.add(f);
   // friends who would tell you things
   const bs = idx.relsBy.get(w.player.charId);
   if (bs) for (const b of bs) {
@@ -47,6 +50,7 @@ export function intelOn(w: World, id: number, src?: Set<number>): Intel {
   if (id === w.player.charId || p.houseId === w.player.houseId) return { level: 3 };
   const S = src ?? sources(w);
   if (S.has(id)) return { level: 2, source: 'a friend' };
+  if (w.people[w.player.charId]?.rivals?.includes(id)) return { level: 2, source: 'you keep a close watch on him' };
   const idx = ensureIndex(w);
   for (const s of S) {
     const r = getRel(w, s, id);
@@ -73,6 +77,7 @@ export function ref(w: World, p: Person, src?: Set<number>, intel?: number): Per
     died: p.died !== undefined ? fmtDate(p.died) : undefined, heritage: p.heritage, standing: Math.round(p.standing),
     portraitSeed: p.id * 7919 + p.born, traits: lvl >= 1 ? p.traits.filter((t) => TRAITS[t]?.group === 'earned' || lvl >= 2) : [],
     kin: pl && pl.id !== p.id ? kinLabel(w, pl, p) : undefined,
+    tie: pl && pl.id !== p.id ? tieOf(w, pl.id, p.id) : undefined,
   };
 }
 
@@ -135,7 +140,8 @@ export function dossier(w: World, id: number): Dossier | undefined {
     add(P(w, p.capo), 'answers to');
     if (p.outfitId !== null && w.outfits[p.outfitId]) add(P(w, w.outfits[p.outfitId].boss), 'the boss');
     for (const q of crewOf(w, p.id)) add(q, 'in his crew');
-    if (p.capo !== undefined) for (const q of crewOf(w, p.capo)) add(q, 'runs with');
+    // runs with: only the men who have done several jobs with him. The game counts that for the player alone.
+    if (p.id === w.player.charId) for (const [sid, n] of Object.entries(w.player.set ?? {}).sort((x, y) => y[1] - x[1])) if (n >= 2) add(P(w, Number(sid)), `runs with, ${n} jobs`);
     if (assoc.length) d.associates = assoc.map((a) => ({ who: ref(w, a.q, src), rel: a.rel }));
   }
   if (L >= 2) {
@@ -155,8 +161,15 @@ export function dossier(w: World, id: number): Dossier | undefined {
       const rr = getRel(w, p.id, b)!;
       const top = rr.mems.slice().sort((x, y) => y.w - x.w)[0];
       if (h >= 22) grudges.push({ who: ref(w, q, src), level: grudgeLevel(w, p.id, b), hatred: Math.round(h), line: top ? memoryLine(w, p, top, false) : undefined });
-      else if (rr.f.affection >= 30 && q.houseId !== p.houseId) bonds.push({ who: ref(w, q, src), affection: rr.f.affection, line: top && (top.kind === 'bond' || top.kind === 'debt') ? memoryLine(w, p, top, false) : undefined });
+      else if (rr.f.affection >= 30 && q.houseId !== p.houseId && !p.friends?.includes(q.id)) bonds.push({ who: ref(w, q, src), affection: rr.f.affection, line: top && (top.kind === 'bond' || top.kind === 'debt') ? memoryLine(w, p, top, false) : undefined });
     }
+    const row = (q: Person) => {
+      const top = getRel(w, p.id, q.id)?.mems.slice().sort((x, y) => y.w - x.w)[0];
+      return { who: ref(w, q, src), line: top ? memoryLine(w, p, top, false) : undefined };
+    };
+    const fr = friendsOf(w, p), ri = rivalsOf(w, p);
+    if (fr.length) d.friends = fr.map(row);
+    if (ri.length) d.rivalry = ri.map(row);
     d.grudges = grudges.sort((a, b) => b.hatred - a.hatred).slice(0, 8);
     d.bonds = bonds.sort((a, b) => b.affection - a.affection).slice(0, 8);
     if (p.vendetta && P(w, p.vendetta.target)) d.nemesis = { who: ref(w, P(w, p.vendetta.target)!, src), since: yearOf(p.vendetta.since), origin: p.vendetta.origin };

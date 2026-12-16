@@ -5,6 +5,7 @@ import { dayOf, YEAR, yearOf } from './calendar';
 import { ensureProprietors } from './proprietors';
 import { LAST } from './data/names';
 import type { Heritage, House, Outfit, Person, World } from './types';
+import { seedFriends } from './ties';
 import { age, chron, DAY_HOURS, ensureIndex, has, isAlive, nid, P, rel, remember, type Ctx } from './world';
 import { makePerson, marry, promote } from './gen';
 import { assignCrews, enlist, liveOutfits, makeMan, outfitStrength } from './family';
@@ -159,6 +160,8 @@ const BUILD: Record<PathKey, Builder> = {
     friends[0].skills.nerve = Math.max(friends[0].skills.nerve, 12); friends[1].skills.cunning = Math.max(friends[1].skills.cunning, 12); friends[2].skills.presence = Math.max(friends[2].skills.presence, 12);
     for (const f of friends) { remember(w, hero.id, f.id, { kind: 'bond', act: 'grew_up_together', w: 28 }); remember(w, f.id, hero.id, { kind: 'bond', act: 'grew_up_together', w: 30 }); }
     for (const a of friends) for (const b of friends) if (a !== b) remember(w, a.id, b.id, { kind: 'bond', act: 'grew_up_together', w: 18 });
+    // the boys from the stoop are his friends in fact, not only in feeling (ties.ts)
+    for (const f of friends) seedFriends(w, hero, f);
     knit(c, [hero, mother], out ? members(w, out) : [], 0.05);
     giveDrop(c, hero, out, hood);
     if (out) assignCrews(c, out);
