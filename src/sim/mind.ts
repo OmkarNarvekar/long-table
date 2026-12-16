@@ -47,7 +47,7 @@ export function think(c: Ctx, p: Person) {
     if (age(w, t) < 14) continue;
     const rl = getRel(w, p.id, tid);
     const f = rl ? rl.f : NO_FEELING;
-    const h = rl ? hatredOf(rl) : 0;
+    const h = rl && !p.friends?.includes(tid) ? hatredOf(rl) : 0;   // a sworn friend is not plotted against
     const kin = t.houseId === p.houseId;
     const sameOutfit = p.outfitId !== null && t.outfitId === p.outfitId;
     const isVend = p.vendetta?.target === tid;

@@ -3,7 +3,8 @@
 // This file is the kit the stories are written with. It imports nothing that imports it back, so the stories can register
 // themselves here when they are loaded (the engine is in index.ts).
 import type { DecisionFacts, Person, Thread, ThreadKind, World } from '../types';
-import { chron, isAlive, isJailed, nid, P, type Ctx } from '../world';
+import { chron, hatred, isAlive, isJailed, nid, P, type Ctx } from '../world';
+import { considerFriends, considerRivals, endRivals } from '../ties';
 import { first, nm } from '../text';
 import { tidy } from '../prose';
 
@@ -66,7 +67,14 @@ export function openThread(c: Ctx, kind: ThreadKind, o: Open): Thread {
 }
 
 /** Move to the next stage and say when it happens. */
-export function go(c: Ctx, t: Thread, stage: string, wait: [number, number]) { t.stage = stage; t.next = c.w.day + c.rng.int(wait[0], wait[1]); }
+export function go(c: Ctx, t: Thread, stage: string, wait: [number, number]) {
+  t.stage = stage; t.next = c.w.day + c.rng.int(wait[0], wait[1]);
+  // a quarrel that has come to a break is a rivalry in the engine's sense: both men are marked (ties.ts)
+  if (t.kind === 'rivalry' && stage === 'break' && t.vars.tone !== 'friendly') {
+    const a = P(c.w, t.a), b = P(c.w, t.b);
+    if (a && b && hatred(c.w, a.id, b.id) + hatred(c.w, b.id, a.id) >= 30) considerRivals(c, a, b);
+  }
+}
 export function say(c: Ctx, t: Thread, text: string) { t.log.push({ day: c.w.day, text: tidy(text) }); if (t.log.length > 30) t.log.shift(); }
 /** Put it in the paper, too: for the turns the whole street would hear of. */
 export function news(c: Ctx, t: Thread, text: string, weight = 1, pub = false) {
@@ -77,6 +85,11 @@ export function close(c: Ctx, t: Thread, outcome: string, line?: string) {
   t.done = c.w.day; t.outcome = outcome;
   if (line) say(c, t, line);
   c.w.metrics.threadsClosed = (c.w.metrics.threadsClosed ?? 0) + 1;
+  // a contest that ended well, or a quarrel that was put right, can leave two men friends (ties.ts)
+  if (t.kind === 'rivalry' && (outcome === 'a won' || outcome === 'b won' || outcome === 'settled')) {
+    const a = P(c.w, t.a), b = P(c.w, t.b);
+    if (a && b) { endRivals(c, a, b); considerFriends(c, a, b); }
+  }
 }
 export const heatBy = (t: Thread, n: number) => { t.heat = Math.max(0, Math.min(100, t.heat + n)); };
 export const num = (t: Thread, k: string, d = 0) => { const v = t.vars[k]; return typeof v === 'number' ? v : d; };

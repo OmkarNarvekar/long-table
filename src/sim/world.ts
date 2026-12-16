@@ -214,7 +214,8 @@ export function loyalty(w: World, a: number, b: number): number {
   const f = feel(w, a, b);
   const pb = w.people[b];
   const interest = pb ? Math.min(20, pb.standing / 5) : 0;
-  return Math.round(f.affection * 0.3 + f.respect * 0.25 + f.fear * 0.25 + f.trust * 0.3 + interest);
+  const tie = pb?.friends?.includes(a) ? 10 : 0;   // a sworn friend (ties.ts)
+  return Math.round(f.affection * 0.3 + f.respect * 0.25 + f.fear * 0.25 + f.trust * 0.3 + interest + tie);
 }
 
 export function grudgeLevel(w: World, a: number, b: number): 'none' | 'grudge' | 'rival' | 'nemesis' {

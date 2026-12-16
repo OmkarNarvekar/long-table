@@ -9,6 +9,8 @@ export interface PersonRef {
   id: number; name: string; first: string; last: string; nick?: string; sex: 'm' | 'f'; age: number; alive: boolean;
   house: string; houseId: number; rank: Rank; role: string; intel: number; died?: string; heritage: string;
   standing: number; portraitSeed: number; traits: string[]; kin?: string;
+  /** Your sworn friend, or your named rival, wherever he appears. */
+  tie?: 'friend' | 'rival';
 }
 
 export interface MemoryView { id: number; line: string; kind: string; weight: number; w0: number; year: number; inherited: boolean; told: number; contrib: Partial<Record<FeelingKey, number>> }
@@ -43,6 +45,9 @@ export interface Dossier {
   bonds?: { who: PersonRef; affection: number; line?: string; quarrel?: string }[];
   /** Men he answers to, runs with or has under him, as the police would list them: known associates. */
   associates?: { who: PersonRef; rel: string }[];
+  /** His sworn friends (at most three) and his named rivals (at most two): statuses, not feelings (ties.ts). */
+  friends?: { who: PersonRef; line?: string }[];
+  rivalry?: { who: PersonRef; line?: string }[];
   nemesis?: { who: PersonRef; since: number; origin: string };
   nemesisOf?: PersonRef[];
   secrets?: { kind: string; about?: PersonRef; year: number; severity: number }[];

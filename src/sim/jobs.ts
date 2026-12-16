@@ -528,6 +528,8 @@ export function willCome(w: World, pl: Person, x: Person, def: JobDef, cut: Job[
   const why: string[] = [];
   if (runsWith(w, pl, x)) { s += 18; why.push('runs with you'); }
   if (onWeekly(w, x.id)) { s += 10; why.push('on your weekly'); }
+  if (pl.friends?.includes(x.id)) { s += 15; why.push('a friend'); }
+  if (pl.rivals?.includes(x.id)) { s -= 60; why.push('your rival'); }
   const jobs = w.player.set?.[x.id] ?? 0;
   if (jobs) { s += Math.min(5, jobs) * 6; why.push(`${numberWord(jobs)} ${jobs === 1 ? 'job' : 'jobs'} together`); }
   const kin = closeKin(w, pl).some((k) => k.id === x.id);
@@ -628,6 +630,8 @@ export function oddsOf(w: World, job: Job, approachKey?: string, crewIds?: numbe
   const short = def.crew[0] - crew.length;
   if (short > 0) { p -= short * 0.12; notes.push(`${numberWord(short)} short`); }
   const set = crew.reduce((n, x) => n + Math.min(4, w.player.set?.[x.id] ?? 0), 0) / Math.max(1, crew.length);
+  const friends = leader.id === w.player.charId ? crew.filter((x) => leader.friends?.includes(x.id)).length : 0;
+  if (friends) { p += Math.min(0.06, friends * 0.03); notes.push(friends === 1 ? 'a friend at your back' : 'friends at your back'); }
   if (leader.id === w.player.charId && crew.length && set >= 1) { p += Math.min(0.08, set * 0.02); notes.push('a crew that knows each other'); }
   if (job.source === 'tip' || job.source === 'crew') { p += 0.05; notes.push('inside information'); }
   const heatH = w.hoodState[job.hood]?.heat ?? 0;

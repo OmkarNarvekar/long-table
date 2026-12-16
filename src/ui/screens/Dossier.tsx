@@ -9,7 +9,7 @@ import { sim } from '../client';
 import { Clip } from './Chronicle';
 import { actionArt } from '../art';
 
-const DOSSIER_FOLDS = ['d.stories', 'd.rep', 'd.character', 'd.feel.them', 'd.feel.you', 'd.grudges', 'd.bonds', 'd.assoc', 'd.secrets', 'd.book', 'd.act.kind', 'd.act.hard', 'd.act.scheme', 'd.act.home', 'd.act.crew', 'd.act.family', 'd.why', 'd.family', 'd.record'];
+const DOSSIER_FOLDS = ['d.stories', 'd.rep', 'd.character', 'd.feel.them', 'd.feel.you', 'd.grudges', 'd.friends', 'd.rivalry', 'd.bonds', 'd.assoc', 'd.secrets', 'd.book', 'd.act.kind', 'd.act.hard', 'd.act.scheme', 'd.act.home', 'd.act.crew', 'd.act.family', 'd.why', 'd.family', 'd.record'];
 const FEEL_LABEL: Record<FeelingKey, string> = { affection: 'Affection', respect: 'Respect', fear: 'Fear', trust: 'Trust' };
 const SKILL_LABEL: Record<string, string> = { nerve: 'Nerve', cunning: 'Cunning', acumen: 'Acumen', presence: 'Presence', discretion: 'Discretion' };
 const SKILL_DESC: Record<string, string> = {
@@ -61,7 +61,7 @@ export function DossierScreen({ id }: { id?: number }) {
       <div>
         <div className="name">
           {p.nick && <div className="nick">“{p.nick}”</div>}
-          <h1>{p.first} {p.last}</h1>
+          <h1>{p.first} {p.last}{p.tie && <span className={`tie ${p.tie}`} style={{ fontSize: '.4em' }}>your {p.tie}</span>}</h1>
           <p className="ink2" style={{ marginTop: 8 }}>{d.bio}</p>
         </div>
 
@@ -107,8 +107,18 @@ export function DossierScreen({ id }: { id?: number }) {
           {d.grudges.map((g) => <div key={g.who.id} className="mem wound"><span><PersonLink p={g.who} /> <span className="muted small">{g.level}{g.quarrel ? ` · a ${g.quarrel} between them` : ''}</span><br /><span className="small ink2">{g.line}</span></span><span className="wt">{g.hatred}</span></div>)}
           </Fold>
         </>}
+        {d.friends && d.friends.length > 0 && <>
+          <Fold id="d.friends" title={`FRIENDS · ${you ? 'YOUR' : p.sex === 'm' ? 'HIS' : 'HER'} SWORN FRIENDS`} aside={<T k="friend">{d.friends.length} of 4</T>}>
+          {d.friends.map((b) => <div key={b.who.id} className="mem bond"><span><PersonLink p={b.who} /><br /><span className="small ink2">{b.line ?? `${p.first} and ${b.who.first} have given each other their word.`}</span></span></div>)}
+          </Fold>
+        </>}
+        {d.rivalry && d.rivalry.length > 0 && <>
+          <Fold id="d.rivalry" title={`RIVALS · NAMED, NOT ONLY DISLIKED`} aside={<T k="rival">{d.rivalry.length} of 2</T>}>
+          {d.rivalry.map((b) => <div key={b.who.id} className="mem wound"><span><PersonLink p={b.who} /><br /><span className="small ink2">{b.line ?? `${p.first} and ${b.who.first} are known to be rivals.`}</span></span></div>)}
+          </Fold>
+        </>}
         {d.bonds && d.bonds.length > 0 && <>
-          <Fold id="d.bonds" title="FRIENDS · THOSE HE IS CLOSE TO" aside={`${d.bonds.length}`}>
+          <Fold id="d.bonds" title="WARMLY REGARDED · NOT SWORN FRIENDS" aside={`${d.bonds.length}`}>
           {d.bonds.map((b) => <div key={b.who.id} className="mem bond"><span><PersonLink p={b.who} />{b.quarrel && <span className="muted small"> · a {b.quarrel} between them</span>}<br /><span className="small ink2">{b.line ?? `${p.first} is easy in ${b.who.first}'s company, and it has been noticed.`}</span></span><span className="wt">{b.affection}</span></div>)}
           </Fold>
         </>}

@@ -135,6 +135,8 @@ export const GLOSSARY: Record<string, { title: string; body: ReactNode }> = {
   fear: { title: 'Fear', body: <>Do they think you'd hurt them? A capo who hates you but fears you stays <T k="loyalty">loyal</T> while the fear holds.</> },
   trust: { title: 'Trust', body: <>Do they believe what you say? <T k="betrayal">Betrayal</T> destroys it.</> },
   loyalty: { title: 'Loyalty', body: <>Calculated from all four feelings (<T k="affection">affection</T>, <T k="respect">respect</T>, <T k="fear">fear</T>, <T k="trust">trust</T>) plus self-interest. It decides who warns you, who joins your schemes, and who sells you.</> },
+  friend: { title: 'Friends', body: <>A friend is a status, not a feeling. It takes liking, trust and a history together, an offer and an answer, and a man can keep only four. A friend will not plot against you, will tell you what he hears, and works better at your side. It can be lost.</> },
+  rival: { title: 'Rivals', body: <>A rival is named, not only disliked: real hatred between two men who are after the same thing. A man keeps two at most. Rivals watch each other closely and will not work in each other's crews. Naming a rival makes no blood by itself.</> },
   grudge: { title: 'Grudge, rival, nemesis', body: <>Hostility climbs in steps. A grudge, then a rival, then, rarely, a <T k="nemesis">nemesis</T>. Each step needs heavier memories.</> },
   nemesis: { title: 'Nemesis', body: <>Each person has at most one. A nemesis has a long plan, a vendetta, that they pursue for years and hand to their children if they die first. A nemesis isn't always a gangster.</> },
   feud: { title: 'Blood feud', body: <>Blood between houses, tracked apart from personal grudges. It ends only four ways: a sit-down with reparations, a marriage, one side's extinction, or a deathbed forgiveness from the elder who carries it.</> },
@@ -229,11 +231,12 @@ export function HalftoneDefs() {
 export function PersonLink({ p, plain }: { p: PersonRef; plain?: boolean }) {
   const nav = useNav();
   const label = p.nick ? <>{p.first} <i>“{p.nick}”</i> {p.last}</> : <>{p.first} {p.last}</>;
-  if (plain) return <>{label}</>;
+  const mark = p.tie && p.alive ? <span className={`tie ${p.tie}`} title={p.tie === 'friend' ? 'Your friend' : 'Your rival'}>{p.tie}</span> : null;
+  if (plain) return <>{label}{mark}</>;
   return (
-    <Hover tip={() => <PersonCardTip p={p} />}>
+    <><Hover tip={() => <PersonCardTip p={p} />}>
       <button className={`plink ${p.alive ? '' : 'dead'}`} onClick={() => nav.go('dossier', p.id)}>{label}</button>
-    </Hover>
+    </Hover>{mark}</>
   );
 }
 
@@ -244,7 +247,7 @@ function PersonCardTip({ p }: { p: PersonRef }) {
       <div>
         <h5>{p.first} {p.last}</h5>
         <div className="small">{p.alive ? `${p.age}, ` : `Died ${p.died}. `}{p.role}</div>
-        <div className="small muted">The {p.house} house{p.kin ? ` · your ${p.kin}` : ''}</div>
+        <div className="small muted">The {p.house} house{p.kin ? ` · your ${p.kin}` : ''}{p.tie ? ` · your ${p.tie}` : ''}</div>
         {p.intel <= 0 && <div className="small muted"><i>You know only what the street knows.</i></div>}
       </div>
     </div>

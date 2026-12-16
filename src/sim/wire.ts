@@ -23,6 +23,7 @@ import { WAR_CHOOSERS, WAR_DOMAINS, WAR_LETTERS } from './warletters';
 import { ERA_CHOOSERS, ERA_DOMAINS, ERA_LETTERS } from './eraletters';
 import { wireStories } from './stories';
 import { wireThreads } from './threads';
+import { wireTies } from './tieletters';
 
 let done = false;
 
@@ -76,4 +77,5 @@ export function wire() {
   registerSpecs(PATH_LETTERS, {}, {});
   wireStories();
   wireThreads();
+  wireTies();
 }

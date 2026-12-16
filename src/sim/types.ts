@@ -103,6 +103,8 @@ export interface Person {
   father?: number; mother?: number; spouse?: number; exSpouses?: number[];
   children: number[];
   mentor?: number;
+  /** Sworn friends and named rivals: a short, explicit list (see ties.ts). Always both ways round. */
+  friends?: number[]; rivals?: number[];
   upbringing?: string;
   health: number;           // 0-100
   wealth: number;           // dollars, abstract

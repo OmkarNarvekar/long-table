@@ -939,3 +939,8 @@ pattern .g-cross { fill: none; stroke: var(--ink-3); stroke-width: .45; }
 .shop .vname { font-family: var(--cond); font-weight: 600; font-size: 16.5px; line-height: 1.15; }
 @media (max-width: 1180px) { .hub-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 760px) { .hub-grid { grid-template-columns: minmax(0, 1fr); } .stance-gloss { margin-left: 0; } }
+
+/* friends and rivals: a small mark after a name wherever he appears */
+.tie { font-variant: small-caps; letter-spacing: .04em; font-size: .78em; margin-left: 5px; padding: 0 4px; border: 1px solid var(--rule-2); color: var(--ink-3); vertical-align: 1px; }
+.tie.friend { color: var(--ink); border-color: var(--ink-3); }
+.tie.rival { color: var(--blood); border-color: var(--blood); }

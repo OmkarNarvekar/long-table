@@ -14,6 +14,7 @@ import { members } from './outfits';
 import { moveSentiment } from './street';
 import { atWar } from './ops';
 import { first, He, he, him, his, His, nm } from './text';
+import { breakFriends, endRivals, friendBar, isFriend, isRival, makeFriends, nameRivals, rivalBar } from './ties';
 import { clamp, secretWords, VERBS, type Ap, type AX, type Verb } from './approaches';
 
 const RANKS = ['none', 'associate', 'soldier', 'capo', 'consigliere', 'underboss', 'boss'];
@@ -639,4 +640,44 @@ VERBS.push({
       return `You came in your good black ${x.pl.sex === 'f' ? 'dress' : 'suit'}, signed the book, and knelt at the rail. ${first(x.t)} took your hand in both of hers, in front of everybody, and said that ${first(dead)} would have appreciated it. Nobody said a word against it. Everyone saw.`;
     },
   }],
+});
+
+// ---------------------------------------------------------------- friends and rivals (ties.ts)
+VERBS.push({
+  key: 'ties', group: 'kind', hours: 1, label: (x) => (isFriend(x.w, x.pl.id, x.t.id) ? 'Your friend' : isRival(x.w, x.pl.id, x.t.id) ? 'Your rival' : 'Friend or rival'),
+  show: (x) => !x.kin && x.t.tier === 'full' && x.t.id !== x.pl.id,
+  hint: 'A friend is a thing you ask for and are given, and a man can keep only a few. A rival is a thing you name. Both can be lost.',
+  opts: [
+    {
+      key: 'ask', label: (x) => `Ask ${him(x.t)} to stand with you as a friend`, stat: 'presence',
+      show: (x) => !isFriend(x.w, x.pl.id, x.t.id) && !isRival(x.w, x.pl.id, x.t.id),
+      hint: 'He has to like you, and trust you, and have been through something with you. If he says yes you will both know what it means.',
+      block: (x) => friendBar(x.w, x.pl, x.t) ?? (cooling(x.w, `tie:${x.t.id}`) ? `${He(x.t)} said ${he(x.t)} would think about it. Let ${him(x.t)}.` : undefined),
+      odds: (x) => clamp(0.55 + (x.f.affection - 35) / 120 + (x.f.trust - 15) / 150, 0.3, 0.92),
+      run: (c, x, good) => {
+        if (!good) { cool(c.w, `tie:${x.t.id}`, 12); return `${first(x.t)} said ${he(x.t)} was glad to be asked, and that ${he(x.t)} needed some time. Both of you understood that it was not about time.`; }
+        makeFriends(c, x.pl, x.t);
+        return `${first(x.t)} did not make a speech. ${He(x.t)} said "yes," and then, because that seemed small, ${he(x.t)} said it again. Everybody who matters will know by the end of the week.`;
+      },
+    },
+    {
+      key: 'part', label: (x) => `Let the friendship with ${first(x.t)} lapse`,
+      show: (x) => isFriend(x.w, x.pl.id, x.t.id),
+      hint: 'It frees a place. It is not forgotten, by him or by anyone who knew.',
+      run: (c, x) => { breakFriends(c, x.pl, x.t, 'You said so, in the way such things are said.'); return `You and ${first(x.t)} spoke for a minute in the doorway, and it was over. Neither of you raised your voice, which is how you know it was real.`; },
+    },
+    {
+      key: 'name', label: (x) => `Make it known that ${first(x.t)} is your rival`,
+      show: (x) => !isRival(x.w, x.pl.id, x.t.id) && !isFriend(x.w, x.pl.id, x.t.id) && hatred(x.w, x.pl.id, x.t.id) >= 22,
+      hint: 'You will watch each other, and neither of you will work in the other\'s crew. It makes no blood. It is only said.',
+      block: (x) => rivalBar(x.w, x.pl, x.t),
+      run: (c, x) => { nameRivals(c, x.pl, x.t); return `Nothing was done, and nothing needed to be. You let it be understood, at two tables, that you and ${first(x.t)} are not on the same side of the room.`; },
+    },
+    {
+      key: 'bury', label: (x) => `Put the rivalry with ${first(x.t)} aside`,
+      show: (x) => isRival(x.w, x.pl.id, x.t.id),
+      hint: 'You lose the watch you keep on him, and he on you.',
+      run: (c, x) => { endRivals(c, x.pl, x.t); return `You sent word to ${first(x.t)} that as far as you were concerned it was over. ${He(x.t)} sent word back that ${he(x.t)} would see.`; },
+    },
+  ],
 });
