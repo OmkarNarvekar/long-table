@@ -335,7 +335,8 @@ function weightedDefs(w: World, p: Person, hoods: number[] | Reach, o?: Outfit, 
   const arch = archetype(p);
   const sk = { nerve: skill(p, 'nerve'), cunning: skill(p, 'cunning'), acumen: skill(p, 'acumen'), presence: skill(p, 'presence'), discretion: skill(p, 'discretion') };
   const out: { def: JobDef; hood: number; wt: number }[] = [];
-  const reach: [number, number][] = Array.isArray(hoods) ? hoods.map((h) => [h, 1]) : [...hoods];
+  // his own ground first and the rest of the city after, so that the search can stop when nothing further out could beat what it has
+  const reach: [number, number][] = Array.isArray(hoods) ? hoods.map((h) => [h, 1]) : [...hoods].sort((a, b) => b[1] - a[1]);
   const month = Math.floor(w.day / 30);
   for (const def of JOBS) {
     if (left && !left(def)) continue;
@@ -351,6 +352,8 @@ function weightedDefs(w: World, p: Person, hoods: number[] | Reach, o?: Outfit, 
     }
     let best = 0, bh = reach[0]?.[0] ?? 0, bs = 0;
     for (const [h, r] of reach) {
+      // no place is worth more than 1.45 of a neighbourhood (a rich one, for a heist), and the month's drift can add two fifths
+      if (r * 1.5 <= best && r * 1.5 * (spread ? 1.4 : 1) <= bs) break;
       const f = placeFit(w, def, h, o) * r;
       if (f <= 0) continue;
       if (f > best) best = f;
