@@ -357,6 +357,7 @@ export function actionArt(verb: string, opt?: string): ArtKey {
     plot_rig: 'cards', plot_turn: 'telephone', seduce: 'stage', mentor: 'table', propose: 'church', vendetta: 'church', job_with: 'paper', order_hit: 'car', bring_in: 'table', propose_made: 'church',
     athome: 'table', daysout: 'piers', provide: 'envelope', birthday: 'table', lessons: 'table', knock: 'table', club: 'cards', cover: 'door', vouch: 'table',
     runwith: 'car', ropes: 'street', elders: 'table', errand: 'envelope', court: 'stage', go_between: 'door', wake: 'church',
+    in_share: 'bars', in_back: 'bars', in_lean: 'alley', in_ask: 'telephone', in_bring: 'bars', in_tier: 'cards', in_letter: 'envelope',
   };
   return (opt && byOpt[opt]) || byVerb[verb] || (verb.startsWith('match:') ? 'church' : 'paper');
 }

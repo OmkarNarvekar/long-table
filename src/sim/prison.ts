@@ -156,7 +156,7 @@ export function prisonMonthly(c: Ctx) {
       const prevK = ps.kitchen, prevL = ps.laundry;
       ps.kitchen = ranked[0]?.oid;
       ps.laundry = ranked[1]?.oid ?? ranked[0]?.oid;
-      for (const [job, oid, pay] of [['kitchen', ps.kitchen, 140], ['laundry', ps.laundry, 90]] as [string, number | undefined, number][]) {
+      for (const [job, oid, pay] of [['kitchen', ps.kitchen, 55], ['laundry', ps.laundry, 35]] as [string, number | undefined, number][]) {
         if (oid === undefined) continue;
         const o = w.outfits[oid];
         if (o) { o.cash += pay; }
@@ -311,7 +311,8 @@ export function prisonActions(w: World): BizView[] {
   const ap = w.player.ap ?? 0;
   const no = ap < 2 ? 'Not enough hours left today.' : '';
   out.push({ key: 'yard', target: 0, label: 'Hold court in the yard', hint: 'Juice comes from being seen, and from what you do with it.', enabled: !no, reason: no });
-  out.push({ key: 'job', target: 0, label: ins.job ? `Work the ${ins.job}` : 'Get a job in the kitchen', hint: 'The kitchen and the laundry are where things move inside.', enabled: !no && ins.juice >= 25, reason: no || 'You need more juice first.' });
+  const worked = (w.player.cool?.['prison_job'] ?? 0) > w.day;
+  out.push({ key: 'job', target: 0, label: ins.job ? `Work the ${ins.job}` : 'Get a job in the kitchen', hint: 'The kitchen and the laundry are where things move inside. A man is given one shift in five days, and paid for it like a prisoner.', enabled: !no && ins.juice >= 25 && !worked, reason: no || (ins.juice < 25 ? 'You need more juice first.' : 'You worked a shift this week. The guard on the door is not paid to look the other way twice.') });
   for (const u of here.filter((x) => x.outfitId === null && x.sex === 'm').slice(0, 3)) out.push({ key: 'recruit', target: u.id, label: `Bring ${u.first} ${u.last} in`, hint: `Doing time for ${u.inside!.crime}. Somebody will sign him if you don't.`, enabled: !no && p.outfitId !== null && ins.juice >= 20, reason: no || 'You have nobody to bring him to, or not enough juice.' });
   const enemies = here.filter((x) => x.outfitId !== null && x.outfitId !== p.outfitId && p.outfitId !== null && (atWar(w, p.outfitId, x.outfitId!) || (w.outfits[p.outfitId]?.grudges?.[x.outfitId!] ?? 0) > 40));
   for (const e of enemies.slice(0, 2)) out.push({ key: 'hit_inside', target: e.id, label: `Have ${e.first} ${e.last} taken care of`, hint: 'It can be done in here in ways it cannot be done outside.', enabled: !no && crew.length > 0, reason: no || 'You need your own people in here for that.' });
@@ -340,11 +341,12 @@ export function performPrisonAction(c: Ctx, key: string, target: number): string
     }
     case 'job': {
       ins.job = ins.job ?? 'kitchen';
-      ins.juice = Math.min(100, ins.juice + 3);
+      ins.juice = Math.min(100, ins.juice + 2);
       const o = p.outfitId !== null ? w.outfits[p.outfitId] : undefined;
-      if (o) o.cash += 200;
-      p.wealth += 60;
-      msg = `Sugar, yeast, cigarettes and messages go through the ${ins.job}. You take a piece of all of it.`;
+      if (o) o.cash += 25;
+      p.wealth += 6;
+      (w.player.cool ??= {})['prison_job'] = w.day + 5;
+      msg = `Sugar, yeast, cigarettes and messages go through the ${ins.job}. You take a small piece of all of it, which is all there is to take. It is a prison job, and it pays like one.`;
       break;
     }
     case 'recruit': {

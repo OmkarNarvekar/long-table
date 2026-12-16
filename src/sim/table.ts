@@ -5,7 +5,7 @@ import { yearOf } from './calendar';
 import { RACKETS } from './data/rackets';
 import type { Outfit, Person, Venue, World } from './types';
 import type { ActionView } from './viewtypes';
-import { age, chron, hoursFor, isAlive, loyalty, noHours, P, remember, skill, spendHours, type Ctx } from './world';
+import { age, chron, hoursFor, isAlive, isInside, loyalty, noHours, P, remember, skill, spendHours, type Ctx } from './world';
 import { members } from './outfits';
 import { aiRuling, booksOpen, crewOf, enlist, makeMan, petitionsFor, rulePetition } from './family';
 import { atWar, declareWar, startOp, warsOf } from './ops';
@@ -41,8 +41,19 @@ import type { BizView } from './viewtypes';
 const capFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export type { BizView };
 
+/** A man in a cell cannot go to the club, shake down a corner or sit at the head of a table. */
+const lockedWhy = (p: Person) => (p.inside ? 'You are locked up. It will wait until you are out. If it cannot wait, send word through the yard.' : 'You are away. It will wait until you are home.');
+/** Everything on a list is shut for a man who is locked up, and says why. */
+function frozen(w: World, list: BizView[]): BizView[] {
+  const p = me(w);
+  if (p && isAlive(p) && isInside(w, p)) for (const a of list) { a.enabled = false; a.reason = lockedWhy(p); }
+  return list;
+}
+
 /** What the player can do about the family's business, given their rank. */
-export function businessActions(w: World): BizView[] {
+export function businessActions(w: World): BizView[] { return frozen(w, openBusinessActions(w)); }
+
+function openBusinessActions(w: World): BizView[] {
   const p = me(w);
   const out: BizView[] = [];
   if (!p || !isAlive(p)) return out;
@@ -69,7 +80,9 @@ export function businessActions(w: World): BizView[] {
 }
 
 /** What the player can do about a venue, from the street map or the ledger. */
-export function venueActions(w: World, v: Venue): BizView[] {
+export function venueActions(w: World, v: Venue): BizView[] { return frozen(w, openVenueActions(w, v)); }
+
+function openVenueActions(w: World, v: Venue): BizView[] {
   const p = me(w);
   const out: BizView[] = [];
   if (!p || !isAlive(p) || p.outfitId === null) return out;
@@ -91,7 +104,9 @@ export function venueActions(w: World, v: Venue): BizView[] {
 }
 
 /** What the player, as a boss, can do about another outfit. */
-export function outfitActions(w: World, other: Outfit): BizView[] {
+export function outfitActions(w: World, other: Outfit): BizView[] { return frozen(w, openOutfitActions(w, other)); }
+
+function openOutfitActions(w: World, other: Outfit): BizView[] {
   const p = me(w);
   const out: BizView[] = [];
   if (!p || !isAlive(p) || p.outfitId === null || p.rank !== 'boss' || other.id === p.outfitId || other.dissolved) return out;

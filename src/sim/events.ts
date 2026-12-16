@@ -18,6 +18,8 @@ interface Spec {
 
 const me = (c: Ctx) => c.w.people[c.w.player.charId];
 const per = (c: Ctx, id: number | string | undefined) => (id === undefined ? undefined : c.w.people[Number(id)]);
+/** The men who stood for a chair and did not get it, as the event was told them (a comma list of ids). */
+const lostClaimants = (c: Ctx, x: Ctxt): Person[] => String(x.lost ?? '').split(',').filter((v) => v !== '').map((v) => c.w.people[Number(v)]).filter((q): q is Person => !!q && isAlive(q));
 
 /** Which part of the business a decision belongs to, for the autopilot. */
 const DOMAIN: Record<string, keyof Delegation> = {
@@ -566,11 +568,41 @@ const SPECS: Record<string, Spec> = {
   },
 
   new_boss: {
-    title: (c, x) => `${per(c, x.boss)!.first} ${per(c, x.boss)!.last} takes the chair`,
-    text: (c, x) => { const b = per(c, x.boss)!, d = per(c, x.dead)!; return `${months(c)}. ${nm(d)} is in the ground and ${nm(b)} sits at the head of the table. Every man in the outfit is deciding, quietly, what that means for him. So are you.`; },
-    options: (c, x) => [opt('kiss', '"Kiss his ring."', 'A bond with the new boss. Some will call it fast.'), opt('distance', '"Wait and see."', 'Nothing gained, nothing given.'), ...(c.rng.chance(1) && skill(me(c), 'presence') >= 12 ? [opt('speak', '"(Presence) Speak for him at the table."', 'He will remember who spoke first.', 'Presence 12')] : [])],
-    auto: () => 'kiss',
-    resolve: (c, x, k) => { const b = per(c, x.boss)!; const p = me(c); if (k === 'kiss') { remember(c.w, b.id, p.id, { kind: 'esteem', act: 'spoke_for', w: 8 }); remember(c.w, p.id, b.id, { kind: 'bond', act: 'friends', w: 6 }); } if (k === 'speak') { remember(c.w, b.id, p.id, { kind: 'debt', act: 'spoke_for', w: 18 }); p.standing += 5; } },
+    title: (c, x) => (Number(x.boss) === me(c).id ? 'The chair is yours' : `${per(c, x.boss)!.first} ${per(c, x.boss)!.last} takes the chair`),
+    text: (c, x) => {
+      const b = per(c, x.boss)!, d = per(c, x.dead)!;
+      // the chair came to the player: nobody kisses anybody's ring but theirs
+      if (b.id === me(c).id) {
+        const lost = lostClaimants(c, x);
+        const names = lost.map((l) => nm(l));
+        const who = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0];
+        return `${months(c)}. ${nm(d)} is in the ground, and the table has given the chair to you. ${lost.length ? `${who} stood for it and lost, and shook your hand at the funeral with the right face on. ` : ''}Every man in the outfit is deciding, quietly, what that means for him. You have the head of the table now, and everything that goes with it.`;
+      }
+      return `${months(c)}. ${nm(d)} is in the ground and ${nm(b)} sits at the head of the table. Every man in the outfit is deciding, quietly, what that means for him. So are you.`;
+    },
+    options: (c, x) => {
+      if (Number(x.boss) === me(c).id) {
+        const lost = lostClaimants(c, x);
+        return [
+          opt('mercy', '"Every man keeps his seat."', lost.length ? 'The men who stood against you will remember it. Some will call it weakness.' : 'The table will remember that you began with a quiet hand.'),
+          opt('iron', '"Let them see who sits here."', 'They will think twice. They will also remember it.'),
+          opt('quiet', '"Say nothing. Let the chair speak."', 'Nothing gained, nothing given.'),
+        ];
+      }
+      return [opt('kiss', '"Kiss his ring."', 'A bond with the new boss. Some will call it fast.'), opt('distance', '"Wait and see."', 'Nothing gained, nothing given.'), ...(c.rng.chance(1) && skill(me(c), 'presence') >= 12 ? [opt('speak', '"(Presence) Speak for him at the table."', 'He will remember who spoke first.', 'Presence 12')] : [])];
+    },
+    auto: (c, x) => (Number(x.boss) === me(c).id ? 'mercy' : 'kiss'),
+    resolve: (c, x, k) => {
+      const b = per(c, x.boss)!; const p = me(c);
+      if (b.id === p.id) {
+        const lost = lostClaimants(c, x);
+        if (k === 'mercy') for (const l of lost) remember(c.w, l.id, p.id, { kind: 'esteem', act: 'kept_his_seat', w: 8 });
+        if (k === 'iron') for (const l of lost) remember(c.w, l.id, p.id, { kind: 'dread', act: 'laid_down_the_law', w: 10 });
+        return;
+      }
+      if (k === 'kiss') { remember(c.w, b.id, p.id, { kind: 'esteem', act: 'spoke_for', w: 8 }); remember(c.w, p.id, b.id, { kind: 'bond', act: 'friends', w: 6 }); }
+      if (k === 'speak') { remember(c.w, b.id, p.id, { kind: 'debt', act: 'spoke_for', w: 18 }); p.standing += 5; }
+    },
   },
 
   promoted: {
@@ -1164,6 +1196,10 @@ function resolvePlotAgainst(c: Ctx, plotter: Person, k: string): string | void {
 
 import { wedding as lifeWedding } from './life';
 
+/** Fathers bring their daughters to a man the street has heard of: some standing in the outfit, and a reputation to go with it.
+ *  A son is weighed by his father's name. */
+export const hasAName = (p: Person) => p.standing >= 26 && p.rep.honour + p.rep.menace + p.rep.generosity + p.rep.cunning >= 8;
+
 /** Seasonal player events: the Telling at Easter and Christmas, schooling, matches. */
 export function seasonalPlayerEvents(c: Ctx) {
   const { w, rng } = c;
@@ -1188,8 +1224,8 @@ export function seasonalPlayerEvents(c: Ctx) {
     if (!isAlive(k)) continue;
     if (age(w, k) === 8 && !k.upbringing && rng.chance(0.25)) raise(c, 'upbringing', { child: k.id });
   }
-  // a match, now and then, for the player or the player's sons
-  if (rng.chance(0.05)) {
+  // a match, now and then, for the player or the player's sons: but a father does not bring his daughter to a nobody
+  if (rng.chance(0.05) && hasAName(p)) {
     const grooms = [p, ...p.children.map((id) => w.people[id])].filter((g) => isAlive(g) && g.sex === 'm' && age(w, g) >= 19 && age(w, g) <= 40 && !isAlive(P(w, g.spouse)));
     const groom = grooms[0];
     if (groom) {
