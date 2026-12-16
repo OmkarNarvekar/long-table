@@ -15,6 +15,7 @@ import { WorkScreen } from './screens/Work';
 import { SeatsScreen } from './screens/Seats';
 import { LawScreen } from './screens/Law';
 import { YardScreen } from './screens/Yard';
+import { ThreadsScreen } from './screens/Threads';
 import { WarRoomScreen } from './screens/WarRoom';
 import { StartScreen } from './screens/Start';
 import { EpilogueBook, type EpilogueAct } from './screens/Epilogue';
@@ -32,6 +33,7 @@ const NAV: { key: Screen; label: string; kbd: string }[] = [
   { key: 'seats', label: 'Seats of Power', kbd: 'S' },
   { key: 'war', label: 'The War Room', kbd: 'X' },
   { key: 'law', label: 'The Law', kbd: 'W' },
+  { key: 'threads', label: 'The Threads', kbd: 'T' },
   { key: 'yard', label: 'The Yard', kbd: 'Y' },
   { key: 'ledger', label: 'The Ledger', kbd: 'L' },
   { key: 'chronicle', label: 'The Chronicle', kbd: 'N' },
@@ -189,6 +191,7 @@ export function App() {
             {screen === 'seats' && <SeatsScreen />}
             {screen === 'war' && <WarRoomScreen />}
             {screen === 'law' && <LawScreen />}
+            {screen === 'threads' && <ThreadsScreen />}
             {screen === 'yard' && <YardScreen />}
             {screen === 'ledger' && <LedgerScreen />}
             {screen === 'chronicle' && <ChronicleScreen />}

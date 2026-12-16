@@ -9,7 +9,7 @@ import { sim } from '../client';
 import { Clip } from './Chronicle';
 import { actionArt } from '../art';
 
-const DOSSIER_FOLDS = ['d.rep', 'd.character', 'd.feel.them', 'd.feel.you', 'd.grudges', 'd.bonds', 'd.secrets', 'd.book', 'd.act.kind', 'd.act.hard', 'd.act.scheme', 'd.act.home', 'd.act.crew', 'd.act.family', 'd.why', 'd.family', 'd.record'];
+const DOSSIER_FOLDS = ['d.stories', 'd.rep', 'd.character', 'd.feel.them', 'd.feel.you', 'd.grudges', 'd.bonds', 'd.secrets', 'd.book', 'd.act.kind', 'd.act.hard', 'd.act.scheme', 'd.act.home', 'd.act.crew', 'd.act.family', 'd.why', 'd.family', 'd.record'];
 const FEEL_LABEL: Record<FeelingKey, string> = { affection: 'Affection', respect: 'Respect', fear: 'Fear', trust: 'Trust' };
 const SKILL_LABEL: Record<string, string> = { nerve: 'Nerve', cunning: 'Cunning', acumen: 'Acumen', presence: 'Presence', discretion: 'Discretion' };
 const SKILL_DESC: Record<string, string> = {
@@ -66,6 +66,22 @@ export function DossierScreen({ id }: { id?: number }) {
         </div>
 
         <FoldAll ids={DOSSIER_FOLDS} />
+        {(d.scheme || (d.stories && d.stories.length > 0)) && (
+          <Fold id="d.stories" title={you ? 'THE STORIES YOU ARE IN' : 'WHAT IS RUNNING BETWEEN YOU'} aside={`${(d.stories?.length ?? 0) + (d.scheme ? 1 : 0)}`}>
+            {d.scheme && (
+              <div className="mem">
+                <span><b>Your scheme:</b> {d.scheme.label}. <span className="ink2">{d.scheme.word.charAt(0).toUpperCase() + d.scheme.word.slice(1)}. {d.scheme.risk.charAt(0).toUpperCase() + d.scheme.risk.slice(1)}.</span></span>
+                <button className="plink" onClick={() => nav.go('threads')}>The Threads</button>
+              </div>
+            )}
+            {d.stories?.map((x) => (
+              <div key={x.id} className="mem">
+                <span><b>{x.name}</b> <span className="muted small">{x.noun !== x.name ? `${x.noun}, ` : ''}{x.heat}</span><div className="small ink2">{x.line}</div></span>
+                <button className="plink" onClick={() => nav.go('threads')}>{x.mine ? 'Yours' : 'See'}</button>
+              </div>
+            ))}
+          </Fold>
+        )}
         <Fold id="d.character" title="CHARACTER" aside={d.hiddenTraits > 0 ? `${d.hiddenTraits} trait${d.hiddenTraits > 1 ? 's' : ''} unknown` : undefined}>
         <div>{d.traits.map((t) => <TraitChip key={t.key} k={t.key} />)}{d.hiddenTraits > 0 && Array.from({ length: d.hiddenTraits }, (_, i) => <span key={i} className="chip hidden">unknown</span>)}</div>
         {(d.skills || d.skillWords) && (
