@@ -1,0 +1,46 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+A browser crime-dynasty game (Crusader Kings style, Puzo in tone), 1920 to 2019, in the made-up city of New Harrow. No server. README.md covers the game, the screens and the keys. The owner does not use git: do the git work and explain any approval step plainly.
+
+## Finding things without reading the repo
+
+- `docs/FILEMAP.md` lists every file with its size and a one-line purpose. Use `grep -n -i <word> docs/FILEMAP.md`, then read only the range you need. After adding or moving files, run `node scripts/filemap.mjs`.
+- `docs/HANDOFF.md` has step-by-step recipes for the usual additions (job, storylet, thread arc, letter, dossier action, screen, cheat, remembered act, check) and the state of play. Read only the recipe you need.
+- Do not open `src/sim/data/` (about 51k words of content tables), `dist/`, `package-lock.json` or `src/headless/` unless the task is about them.
+
+## Commands
+
+- `npm run dev` starts Vite. `npm run build` writes the single-file `dist/index.html` (about 4.3 MB, under a second).
+- `npx tsc -p .` (also `npm run typecheck`) takes about 3 s. The repo's `typescript` is v7 (native) and has no JS compiler API; a script that needs an AST must use the global TypeScript (`$(npm root -g)/typescript`).
+- There are no unit tests (`npm test` is vitest with no test files). The tests are the headless scripts in `src/headless/`: each builds worlds, plays them and lints the text. `npm run check:<name>` runs one (list and arguments: docs/FILEMAP.md "Checks" and package.json).
+- `./scripts/check-centuries.sh N YEARS` plays N seeded worlds in parallel and checks 42 balance and health criteria (for example murders per century under 600, a month's tick under 65 ms). `npm run check:centuries` is 20 worlds of 100 years.
+- Timing on this machine drifts about 15% between runs. Compare tick times inside one run.
+
+## Test policy (the owner's standing rule)
+
+Do not run the whole battery or repeat runs. After a change: `npx tsc -p .` and the one `check:<area>` for what you touched. Once, at the very end before a PR: `./scripts/check-centuries.sh 5 100`. Re-run only what failed, and nothing that passed with no code change since.
+
+## Architecture
+
+**Sim and UI are separate.** `src/sim` is pure, deterministic TypeScript: all randomness goes through the seeded `Rng`, and there is no DOM. `src/ui` is React. The sim runs in a Web Worker: `SimHost` (`sim/host.ts`) owns the World and the clock. The UI reaches it through `ui/client.ts`, which falls back to running the host on the main thread when the browser refuses workers, so the single-file build contains the sim twice (about 1.7 MB). Reads are `{ q: ... }` queries answered by `sim/view*.ts`, which show only what the player's character could know (shapes in `viewtypes.ts`). Writes are `{ c: ... }` commands.
+
+**The World is plain JSON** (`sim/types.ts`). New fields are optional, and there is no save migration. `w.idx` holds Maps and must be detached before `structuredClone` or saving. `ctxOf(w)` returns the `{ w, rng }` that nearly every sim function takes.
+
+**Time** is `sim/tick.ts`. Most decisions land monthly: life and marriage, then every person `think`s (`mind.ts`) in a shuffled order, then schemes, secrets, rumours, memory fading, hostility and feuds, then `layerTwoMonthly` and `layerThreeMonthly` (`layers.ts` holds the hooks for the systems built on the people engine: the street, outfits and wars, then the law, jobs and letters), with quarterly and yearly passes. `director.ts` paces the letters.
+
+**Letters are how a decision reaches the player.** `raise(c, kind, ctx)` (`events.ts`) opens a letter from an `EventSpec` (title, text, options, `auto` for the autopilot, `resolve`). The core `SPECS` live in `events.ts`; `wire.ts` adds the rest once at startup with `registerSpecs`: `letters.ts`, `eraletters.ts`, `warletters.ts`, `paths.ts`, then the storylets (`stories/`) and the thread beat (`threads/`).
+
+**Two kinds of story content.** Storylets (`sim/stories/*.ts`, shape `Story` in `stories/kit.ts`) are one-off scenes that get a chance each month. Threads (`sim/threads/`, shape `Arc` in `threads/kit.ts`, state in `w.threads`) run for months through stages, and each turn raises a `thread_beat` letter. `ladder.ts` holds the oath and the race; the others are rivalry, skirmish, bond, vendetta, plan and courting.
+
+**Acts leave memories, and memories drive the AI.** `acts.ts` (`slap`, `beating`, `murder`, `doFavour`) writes weighted memories (`remember` in `world.ts`). `hatredOf` reads them and `mind.ts` turns hatred into plots (a beating above 25, a murder above 45), feuds and wars. So anything that writes a wound or humiliation memory moves violence across the whole city. Story AI quarrels must use `scuffle` (`threads/rivalry.ts`), never `slap` or `beating`. Every remembered `act` needs a line in `memoryLine` (`text.ts`); `npm run check:memories` fails without it.
+
+**Jobs** are logic in `jobs.ts` (reach by distance, crew roles, odds, mid-job beats) over content in `sim/data/jobs*.ts`, `twists*.ts` and `tales*.ts`. Dossier actions are `Verb`s in `approaches.ts`; `approaches3.ts` adds more with `VERBS.push`.
+
+## Writing and look
+
+- Game text uses British spelling, no em or en dashes, and short concrete declaratives in a quiet Puzo-like voice. The city and its names are final and original: no real mob, Godfather or triad names.
+- `src/headless/slips.ts` lints generated text for slips such as "1 things", doubled words, a/an, and leftover `undefined` or `{x}`. The headless checks run it, so new text is covered by the check for its area.
+- The look is a restrained period ledger: no gradients, neon, gloss or cartoon styling, and no stock mafia fonts.
+- Portraits are parked (git stash "portraits wip"). Do not start them unless the owner says go.
