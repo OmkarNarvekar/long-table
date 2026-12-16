@@ -7,7 +7,11 @@ It runs entirely in the browser. There is no server.
 
 ## Playing it
 
-The build is a single file: `dist/index.html`. Open it in any modern browser.
+To play, download `play.html` from the top of this repository and double-click it. It opens in your browser and needs
+nothing else (no install, no internet). Do not open `index.html`: that is the source page and browsers refuse to run it
+from disk.
+
+`play.html` is a copy of the build. After changing the game, refresh it with `npm run build:play`.
 
 To build it yourself:
 
