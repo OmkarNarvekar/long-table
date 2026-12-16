@@ -11,7 +11,7 @@ import { age, chron, closeKin, ensureIndex, feel, has, isAlive, isInside, loyalt
 import { allowance, windfall, worth } from './standing';
 import { fundCovers, kitAfterJob, kitEffect, onWeekly, owns } from './kit';
 import { CAUTION, MAX_CAUTIONS, stack, type Caution } from './data/cautions';
-import { members } from './outfits';
+import { members, rankValue } from './outfits';
 import { nm, first, he, him, his, He, numberWord, Cap } from './text';
 
 const me = (w: World) => w.people[w.player.charId];
@@ -289,11 +289,54 @@ export function makeJob(c: Ctx, def: JobDef, leader: Person, hood: number, sourc
   return job;
 }
 
-/** The jobs a man like this would be offered, or think of, around here. */
-function weightedDefs(w: World, p: Person, hoods: number[], o?: Outfit, left?: (def: JobDef) => boolean): { def: JobDef; hood: number; wt: number }[] {
+/** Reach: how near each neighbourhood of the city is to a man, from 1 (his own corner and his outfit's ground) down to the far
+ *  side of the river. Work comes up anywhere in the city, thickest where he lives; the further he goes the less of it he is
+ *  offered, and the higher his place the further he is known. */
+export type Reach = Map<number, number>;
+export function reachOf(w: World, p: Person): Reach {
+  const o = p.outfitId !== null ? w.outfits[p.outfitId] : undefined;
+  const own = new Set<number>([p.hood, ...(o ? o.turf : [])]);
+  const home = [...own].map((h) => w.hoods[h]).filter(Boolean);
+  const boroughs = new Set(home.map((h) => h.borough));
+  const far = 0.05 + rankValue(p.rank) * 0.02;
+  const out: Reach = new Map();
+  for (const h of w.hoods) {
+    if (own.has(h.id)) { out.set(h.id, 1); continue; }
+    let d = Infinity;
+    for (const x of home) d = Math.min(d, Math.hypot(x.x - h.x, x.y - h.y));
+    out.set(h.id, d <= 90 ? 0.35 : boroughs.has(h.borough) ? 0.15 : far);
+  }
+  return out;
+}
+
+/** Who holds a neighbourhood other than the man's own outfit: the one with the most places in it. */
+export function groundOf(w: World, hood: number, mine?: number | null): Outfit | undefined {
+  let best: Outfit | undefined, bn = 0;
+  for (const o of Object.values(w.outfits)) {
+    if (o.dissolved || o.id === mine || !o.turf.includes(hood)) continue;
+    let n = 0;
+    for (const v of w.venues) if (v.owner === o.id && v.hood === hood) n++;
+    if (n > bn) { bn = n; best = o; }
+  }
+  return best;
+}
+
+/** A number between 0 and 1 that is the same all month for the same kind of work in the same place, and different next month. */
+function jit(key: string, hood: number, month: number): number {
+  let h = 2166136261 ^ (hood * 7919) ^ (month * 104729);
+  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
+  return ((h >>> 0) % 1000) / 1000;
+}
+
+/** The jobs a man like this would be offered, or think of, around here. `hoods` is a list of his own ground (every place equal)
+ *  or his reach over the whole city. With `spread`, the place each kind is set in drifts from month to month rather than
+ *  always being the single best one. */
+function weightedDefs(w: World, p: Person, hoods: number[] | Reach, o?: Outfit, left?: (def: JobDef) => boolean, spread = false): { def: JobDef; hood: number; wt: number }[] {
   const arch = archetype(p);
   const sk = { nerve: skill(p, 'nerve'), cunning: skill(p, 'cunning'), acumen: skill(p, 'acumen'), presence: skill(p, 'presence'), discretion: skill(p, 'discretion') };
   const out: { def: JobDef; hood: number; wt: number }[] = [];
+  const reach: [number, number][] = Array.isArray(hoods) ? hoods.map((h) => [h, 1]) : [...hoods];
+  const month = Math.floor(w.day / 30);
   for (const def of JOBS) {
     if (left && !left(def)) continue;
     if (!liveDef(w, def, o)) continue;
@@ -306,8 +349,15 @@ function weightedDefs(w: World, p: Person, hoods: number[], o?: Outfit, left?: (
       const lately = (w.jobs ?? []).some((j) => j.def === 'windows' && j.leader === p.id && w.day - j.offered < 150);
       if (!friction || lately) continue;
     }
-    let best = 0, bh = hoods[0];
-    for (const h of hoods) { const f = placeFit(w, def, h, o); if (f > best) { best = f; bh = h; } }
+    let best = 0, bh = reach[0]?.[0] ?? 0, bs = 0;
+    for (const [h, r] of reach) {
+      const f = placeFit(w, def, h, o) * r;
+      if (f <= 0) continue;
+      if (f > best) best = f;
+      // the place is the best one, or with `spread` a good one this month: his own ground first, the rest of the city when it has what the work needs
+      const s = spread ? f * (0.6 + 0.8 * jit(def.key, h, month)) : f;
+      if (s > bs) { bs = s; bh = h; }
+    }
     if (best <= 0) continue;
     const wt = best * Math.max(0.15, 1 + leaderFit(p, def, sk) * 4) * (CAT_PREF[arch][def.cat] ?? 1);
     out.push({ def, hood: bh, wt });
@@ -315,11 +365,28 @@ function weightedDefs(w: World, p: Person, hoods: number[], o?: Outfit, left?: (
   return out;
 }
 
+/** His own ground and what lies close to it. */
 function playerHoods(w: World, p: Person): number[] {
-  const o = p.outfitId !== null ? w.outfits[p.outfitId] : undefined;
-  const set = new Set<number>([p.hood]);
-  if (o) for (const h of o.turf.slice(0, 6)) set.add(h);
-  return [...set];
+  return [...reachOf(w, p)].filter(([, r]) => r >= 0.35).map(([h]) => h);
+}
+
+/** Where a piece of work is set once the kind is chosen: anywhere in his reach that suits it, and near whoever brought it
+ *  (a tip from a man who owes him is a job close to where that man lives; a capo's is on ground the capo knows). */
+function sampleHood(c: Ctx, def: JobDef, o: Outfit | undefined, reach: Reach, giver?: Person): number | undefined {
+  const { w, rng } = c;
+  const gOutfit = giver && giver.outfitId !== null ? w.outfits[giver.outfitId] : undefined;
+  const cands: { h: number; wt: number }[] = [];
+  for (const [h, r] of reach) {
+    const f = placeFit(w, def, h, o);
+    if (f <= 0) continue;
+    let wt = f * r;
+    if (giver) {
+      if (giver.hood === h) wt *= 4;
+      else if (gOutfit && gOutfit.turf.includes(h)) wt *= 1.5;
+    }
+    cands.push({ h, wt });
+  }
+  return cands.length ? rng.weighted(cands, (x) => x.wt)?.h : undefined;
 }
 
 /** Monthly: new work comes onto the player's board. */
@@ -338,7 +405,8 @@ export function offerJobsMonthly(c: Ctx) {
   const board = boardOf(w);
   if (board.length >= 5) return;
   const o = p.outfitId !== null ? w.outfits[p.outfitId] : undefined;
-  let pool = weightedDefs(w, p, playerHoods(w, p), o).filter((x) => !board.some((j) => j.def === x.def.key));
+  const reach = reachOf(w, p);
+  let pool = weightedDefs(w, p, reach, o).filter((x) => !board.some((j) => j.def === x.def.key));
   if (!pool.length) return;
   // a man who has just been shown a kind of work is not shown it again: not one of the last eight
   const lastKinds = new Set((w.player.boardSeen ?? []).slice(-8).map((x) => x.split(':')[0]));
@@ -363,7 +431,8 @@ export function offerJobsMonthly(c: Ctx) {
     for (const k of (w.player.boardSeen ?? []).slice(-6)) { const cat = JOB[k.split(':')[0]]?.cat; if (cat) sorts[cat] = (sorts[cat] ?? 0) + 1; }
     const pick = rng.weighted(pool, (x) => x.wt / (1 + 0.35 * (sorts[x.def.cat] ?? 0)) * (source === 'capo' && (x.def.cat === 'family' || x.def.cat === 'muscle') ? 1.5 : 1) * (source === 'tip' && x.def.approaches.some((a) => a.need === 'tip') ? 2 : 1) * (x.def.war ? (source === 'capo' ? 4 : 1.5) : 1));
     if (!pick) break;
-    noteSeen(w, makeJob(c, pick.def, p, pick.hood, source, giver));
+    const hood = sampleHood(c, pick.def, o, reach, giver !== undefined ? P(w, giver) : undefined) ?? pick.hood;
+    noteSeen(w, makeJob(c, pick.def, p, hood, source, giver));
     pool.splice(pool.indexOf(pick), 1);
   }
 }
@@ -375,7 +444,7 @@ export function offerWarJob(c: Ctx, kind: 'war' | 'crackdown', only?: string, ta
   if (!p || !isAlive(p)) return undefined;
   const o = p.outfitId !== null ? w.outfits[p.outfitId] : undefined;
   const board = boardOf(w);
-  const pool = weightedDefs(w, p, playerHoods(w, p), o).filter((x) => x.def.war === kind && (only ? x.def.key === only : !board.some((j) => j.def === x.def.key)));
+  const pool = weightedDefs(w, p, reachOf(w, p), o).filter((x) => x.def.war === kind && (only ? x.def.key === only : !board.some((j) => j.def === x.def.key)));
   const pick = rng.weighted(pool, (x) => x.wt);
   if (!pick) return undefined;
   const capo = P(w, p.capo) ?? (o && o.boss !== p.id ? P(w, o.boss) : undefined);
@@ -397,7 +466,7 @@ export function ownIdeas(w: World): { def: JobDef; hood: number; fit: number }[]
   const p = me(w);
   if (!p || !isAlive(p)) return [];
   const o = p.outfitId !== null ? w.outfits[p.outfitId] : undefined;
-  const pool = weightedDefs(w, p, playerHoods(w, p), o).filter((x) => x.def.cat !== 'family' && x.def.key !== 'union_vote' && x.def.key !== 'ballots');
+  const pool = weightedDefs(w, p, reachOf(w, p), o, undefined, true).filter((x) => x.def.cat !== 'family' && x.def.key !== 'union_vote' && x.def.key !== 'ballots');
   return pool.sort((a, b) => b.wt - a.wt).slice(0, 8).map((x) => ({ def: x.def, hood: x.hood, fit: x.wt }));
 }
 
@@ -421,10 +490,11 @@ export function jobWith(c: Ctx, other: Person): Job | undefined {
   if (existing) return existing;
   if (boardOf(w).length >= 8) return undefined;
   const o = p.outfitId !== null ? w.outfits[p.outfitId] : undefined;
-  const pool = weightedDefs(w, p, playerHoods(w, p), o).filter((x) => x.def.crew[1] >= 1 && x.def.cat !== 'family');
+  const reach = reachOf(w, p);
+  const pool = weightedDefs(w, p, reach, o).filter((x) => x.def.crew[1] >= 1 && x.def.cat !== 'family');
   const pick = rng.weighted(pool, (x) => x.wt * (1 + Math.max(0, roleBest(other, x.def)) * 0.3));
   if (!pick) return undefined;
-  const job = makeJob(c, pick.def, p, pick.hood, 'crew', other.id);
+  const job = makeJob(c, pick.def, p, sampleHood(c, pick.def, o, reach, other) ?? pick.hood, 'crew', other.id);
   noteSeen(w, job);
   return job;
 }
@@ -1037,6 +1107,7 @@ export function finishJob(c: Ctx, job: Job, fromBeat = false, worked?: Odds): st
     if (def.danger > 0.1 && rng.chance(def.danger * 0.6 * care.hurt)) { const x = rng.pick(all); x.health -= rng.int(10, 40); lines.push(`${x.id === w.player.charId ? 'You' : first(x)} came home hurt.`); if (x.health <= 0) hooks.die?.(c, x, 'killed on a job'); }
   }
   if (mine) for (const x of crew) (w.player.set ??= {})[x.id] = (w.player.set?.[x.id] ?? 0) + 1;
+  if (mine && o) { const t = trespass(c, job, def, result, leader, o); if (t) lines.push(t); }
   if (mine) leaveLead(c, job, def, result, leader, crew);
   // the police keep what they find in the car and under the seat; a bad night costs a car now and then
   if (mine) for (const l of kitAfterJob(c, leader, def, result)) lines.push(l);
@@ -1050,6 +1121,20 @@ export function finishJob(c: Ctx, job: Job, fromBeat = false, worked?: Odds): st
     if (!fromBeat && raiseFn) raiseFn(c, 'job_done', { job: job.id, cat: JOB[job.def].cat });
   }
   return text;
+}
+
+/** Work on ground another outfit holds. A quiet night goes unremarked; a loud one gets about, and the men who hold the ground keep the account. */
+function trespass(c: Ctx, job: Job, def: JobDef, result: Job['result'], leader: Person, o: Outfit): string | undefined {
+  const { w, rng } = c;
+  if (def.victim === 'rival' || def.war || o.turf.includes(job.hood)) return undefined;
+  const owner = groundOf(w, job.hood, o.id);
+  if (!owner) return undefined;
+  if (!rng.chance(result === 'clean' ? 0.1 : result === 'messy' ? 0.5 : 0.35)) return undefined;
+  const loud = result === 'messy';
+  (owner.grudges ??= {})[o.id] = (owner.grudges[o.id] ?? 0) + (loud ? 9 : 5);
+  const boss = P(w, owner.boss);
+  if (boss && isAlive(boss)) remember(w, boss.id, leader.id, { kind: 'slight', act: 'worked_our_ground', w: loud ? 9 : 5 });
+  return `${cap(owner.name)} hold ${w.hoods[job.hood]?.name ?? 'that ground'}, and word of the work reached them. They have said nothing yet.`;
 }
 
 /** A loose end: a job of his that came off can leave another on the board, with its own account of where it came from. */

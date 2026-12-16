@@ -296,6 +296,7 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     laid_down_the_law: `${doer} laid down the law at the first table after the funeral, in ${yr}, and looked at ${vref} while ${he(subj)} did it.`,
     shared_commissary: `${doer} shared ${his(subj)} commissary with ${vref} in ${yr}, and asked for nothing.`,
     took_his_cut: `${doer} took a cut of ${vref}'s commissary in ${yr}, and called it protection.`,
+    worked_our_ground: `${doer} had men working ${you ? 'your' : his(holder)} ground in ${yr}, and did not ask.`,
     fought_in_the_yard: `${doer} fought ${vref} in the yard in ${yr}, in front of the whole tier.`,
     wrote_from_inside: `${doer} wrote from inside in ${yr}, and the letter was kept.`,
     threatened: `${doer} threatened ${vref}${at} in ${yr}.`,

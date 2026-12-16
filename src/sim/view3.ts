@@ -16,7 +16,7 @@ import { ensurePrisons, inmates, prisonActions, PRISON_NAME } from './prison';
 import { members } from './outfits';
 import { nm } from './text';
 import { jobLead, jobRival } from './warwork';
-import { keeperName, labelOf, twistOf } from './jobs';
+import { groundOf, keeperName, labelOf, twistOf } from './jobs';
 
 const me = (w: World) => w.people[w.player.charId];
 
@@ -27,6 +27,8 @@ export interface JobCard {
   id: number; key: string; label: string; cat: string; catLabel: string; blurb: string; hood: string; hoodId: number; venue?: string; source: Job['source']; sourceLine: string;
   giver?: PersonRef; target?: PersonRef; expires: string; crew: [number, number]; roles: { role: string; label: string; desc: string }[]; fit: string;
   approaches: ApproachCard[]; def: string; danger: string; takes: string;
+  /** Whose ground it is, when it is not the man's own: another outfit's, or nobody's. */
+  ground?: string;
   /** What it weighs on a man, in the units of what he can carry; and whether it fits on top of what he has. */
   load: number; loadWord: string; fits: boolean; noFit?: string;
 }
@@ -69,6 +71,14 @@ function fillBlurb(w: World, job: Job, s: string): string {
   return out.replace(/(^|[.!?] )([a-z])/g, (_m, a: string, b: string) => a + b.toUpperCase());
 }
 
+/** Whose ground a job is on, when that matters: another outfit's ground is where a loud night is remembered. */
+function groundWord(w: World, job: Job): string | undefined {
+  const o = job.outfit !== null ? w.outfits[job.outfit] : undefined;
+  if (!o || o.turf.includes(job.hood)) return undefined;
+  const owner = groundOf(w, job.hood, o.id);
+  return owner ? `${owner.name}'s. They will hear about a loud night.` : 'nobody\'s. No one will mind.';
+}
+
 function card(w: World, job: Job): JobCard {
   const def = JOB[job.def];
   const pl = me(w);
@@ -87,7 +97,7 @@ function card(w: World, job: Job): JobCard {
   const load = jobLoad(def), carrying = loadOf(w, pl), room = jobCapacity(w, pl);
   const fits = carrying === 0 || carrying + load <= room;
   return {
-    id: job.id, key: def.key, label: labelOf(job), cat: def.cat, catLabel: CAT_LABEL[def.cat], blurb: fillBlurb(w, job, told), hood: w.hoods[job.hood]?.name ?? '', hoodId: job.hood,
+    id: job.id, key: def.key, label: labelOf(job), cat: def.cat, catLabel: CAT_LABEL[def.cat], blurb: fillBlurb(w, job, told), hood: w.hoods[job.hood]?.name ?? '', hoodId: job.hood, ground: groundWord(w, job),
     venue: def.place.venues || tw?.venues || def.victim === 'rival' || def.victim === 'shop' || told.includes('{place}') ? v?.name : undefined,
     source: job.source, sourceLine: job.note ? 'a loose end from your last job' : SOURCE_LINE[job.source], giver: job.giver !== undefined && P(w, job.giver) ? ref(w, P(w, job.giver)!, src) : undefined,
     target: job.target !== undefined && P(w, job.target) ? ref(w, P(w, job.target)!, src) : undefined,
