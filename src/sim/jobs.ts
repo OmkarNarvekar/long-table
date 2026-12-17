@@ -556,7 +556,7 @@ export function crewCandidates(w: World, job: Job, cut: Job['cut'] = 'even'): Cr
   const busy = new Set<number>();
   for (const j of runningJobs(w)) { busy.add(j.leader); for (const id of j.crew) busy.add(id); }
   const pool = new Map<number, Person>();
-  const okP = (x: Person | undefined): x is Person => !!x && isAlive(x) && x.id !== pl.id && !isInside(w, x) && !busy.has(x.id) && !((x.tiedUntil ?? 0) > w.day) && age(w, x) >= 16 && age(w, x) <= 70;
+  const okP = (x: Person | undefined): x is Person => !!x && isAlive(x) && x.id !== pl.id && x.id !== pl.mother && x.id !== pl.spouse && !isInside(w, x) && !busy.has(x.id) && !((x.tiedUntil ?? 0) > w.day) && age(w, x) >= 16 && age(w, x) <= 70;
   if (o) {
     const high = pl.rank === 'boss' || pl.rank === 'underboss' || pl.rank === 'consigliere';
     for (const x of members(w, o)) {
