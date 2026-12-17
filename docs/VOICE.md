@@ -21,6 +21,19 @@ Plain, confident, worldly, a little gossipy. He has been in the neighbourhood fo
 
 British spelling stays (colour, neighbourhood, tyre, grey). No em or en dashes anywhere. No real mob names, no film or book lines, quoted or lightly changed.
 
+## 2b. Variety and colour (added after the first review)
+
+The first sample was in the right direction but still too even. Turn the dial up:
+
+- **Vary the register scene to scene.** A wake is loud and sentimental. A sit-down is quiet and polite. A card game is all insults. A killing is flat. If two neighbouring letters could swap openings, rewrite one.
+- **Vary the opening.** Not every letter starts with the date and a place. Start on a line of speech, a price, a smell, a complaint, a rumour ("By Tuesday everybody had it that...").
+- **More gossip in the narrator.** Let him report what the street says, wrongly: the butcher's version, the barber's version.
+- **More colour in nouns.** Every scene gets at least one specific, slightly absurd object or habit: the cousin who sells ice and talks about opera, the capo's pink Packard, the saint's medal on a rear-view mirror, the bookie who only takes bets in pencil.
+- **Let people be petty.** Fights over the cheque, the seating, who got the bigger cannoli, who wasn't invited. Most feuds start there.
+- **Let people lie and brag.** A man's account of a night is not the narrator's account. Show both when it is funny.
+- **Swearing:** a short, period-flavoured oath now and then in speech ("Christ", "for the love of God", "the son of a...", "bastard", "mook" later on). Never in every line.
+- **Fear.** These are scared men. A hard man sweats at a jury summons and sleeps with a light on. Use it.
+
 ## 3. The blacklist (what a machine does)
 
 `node scripts/voice-lint.mjs` counts these. HARD rules should be at or near zero in any file you touch; soft rules are a smell only in bulk.
