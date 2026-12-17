@@ -4,6 +4,7 @@ import type { NamedRef } from './who';
 
 /** A letter as the screen sees it: with the people it names, and who they are to the player. */
 export type DecisionView = Decision & { who?: NamedRef[] };
+import type { FaceView } from './face';
 
 export interface PersonRef {
   id: number; name: string; first: string; last: string; nick?: string; sex: 'm' | 'f'; age: number; alive: boolean;
@@ -11,6 +12,7 @@ export interface PersonRef {
   standing: number; portraitSeed: number; traits: string[]; kin?: string;
   /** Your sworn friend, or your named rival, wherever he appears. */
   tie?: 'friend' | 'rival';
+  face?: FaceView;
 }
 
 export interface MemoryView { id: number; line: string; kind: string; weight: number; w0: number; year: number; inherited: boolean; told: number; contrib: Partial<Record<FeelingKey, number>> }
@@ -57,6 +59,7 @@ export interface Dossier {
   actions: ActionView[];
   freeEvening?: string;         // why this person makes time for you: everything with them costs an hour less
   bio: string;
+  likeness?: string;            // "He has his father's nose and his mother's eyes."
   health?: number; wealth?: number; kills?: number; outfit?: string; hood: string;
   chronicle: ChronicleView[];
 }

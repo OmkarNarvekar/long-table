@@ -165,44 +165,9 @@ const groupName = (g: string) => ({ temperament: 'Temperament', code: 'Code', vi
 
 // ---------------------------------------------------------------- portraits
 
-function hash(n: number) { let x = (n | 0) ^ 0x9e3779b9; x = Math.imul(x ^ (x >>> 16), 0x85ebca6b); x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35); return ((x ^ (x >>> 16)) >>> 0) / 4294967296; }
-
-/** Halftone press-photograph silhouettes, built from the person's seed. They grey with age. */
-export function Portrait({ p, size = 64, x, y }: { p: Pick<PersonRef, 'portraitSeed' | 'sex' | 'age' | 'alive' | 'intel'>; size?: number; x?: number; y?: number }) {
-  const s = p.portraitSeed;
-  const r = (i: number) => hash(s * 31 + i);
-  const unknown = p.intel <= 0;
-  const old = p.age >= 58;
-  const child = p.age < 14;
-  const headRx = (child ? 12 : 15) + r(1) * 3;
-  const headRy = headRx * (1.2 + r(2) * 0.12);
-  const cx = 50 + (r(3) - 0.5) * 4;
-  const headCy = child ? 56 : 50;
-  const shoulderW = (child ? 26 : p.sex === 'm' ? 38 : 32) + r(4) * 8;
-  const neckY = headCy + headRy - 3;
-  const sy = neckY + 10;
-  const hat = p.sex === 'm' && !child && r(5) < 0.42 && !unknown;
-  const bun = p.sex === 'f' && r(6) < 0.5;
-  const tone = unknown ? 'url(#ht-light)' : old ? 'url(#ht-mid)' : 'url(#ht-dark)';
-  const body = `M ${cx - shoulderW} 122 C ${cx - shoulderW} ${sy + 8}, ${cx - shoulderW * 0.6} ${sy}, ${cx - 9} ${sy - 2} L ${cx - 7} ${neckY} L ${cx + 7} ${neckY} L ${cx + 9} ${sy - 2} C ${cx + shoulderW * 0.6} ${sy}, ${cx + shoulderW} ${sy + 8}, ${cx + shoulderW} 122 Z`;
-  return (
-    <svg className="portrait" x={x} y={y} width={size} height={size * 1.2} viewBox="0 0 100 120" aria-hidden="true" style={{ filter: p.alive ? undefined : 'sepia(.5) contrast(.85)' }}>
-      <rect width="100" height="120" fill="var(--paper-3)" />
-      <rect width="100" height="120" fill="url(#ht-ground)" />
-      <path d={body} fill={tone} />
-      {p.sex === 'm' && !child && !unknown && <path d={`M ${cx - 6} ${sy - 1} L ${cx} ${sy + 16} L ${cx + 6} ${sy - 1} Z`} fill="var(--paper-3)" />}
-      {bun && <circle cx={cx + (r(7) - 0.5) * 6} cy={headCy - headRy + 2} r={headRx * 0.55} fill={tone} />}
-      {p.sex === 'f' && !bun && <path d={`M ${cx - headRx - 3} ${headCy + headRy * 0.5} Q ${cx - headRx - 4} ${headCy - headRy - 4} ${cx} ${headCy - headRy - 3} Q ${cx + headRx + 4} ${headCy - headRy - 4} ${cx + headRx + 3} ${headCy + headRy * 0.5} Z`} fill={tone} />}
-      <ellipse cx={cx} cy={headCy} rx={headRx} ry={headRy} fill={tone} />
-      {hat && <>
-        <ellipse cx={cx} cy={headCy - headRy * 0.55} rx={headRx + 9 + r(8) * 3} ry={3.2} fill="url(#ht-dark)" />
-        <path d={`M ${cx - headRx + 1} ${headCy - headRy * 0.55} Q ${cx - headRx} ${headCy - headRy - 9} ${cx} ${headCy - headRy - 8} Q ${cx + headRx} ${headCy - headRy - 9} ${cx + headRx - 1} ${headCy - headRy * 0.55} Z`} fill="url(#ht-dark)" />
-      </>}
-      {unknown && <text x="50" y="62" textAnchor="middle" fontFamily="var(--cond)" fontSize="26" fill="var(--ink-3)">?</text>}
-      {!p.alive && <path d="M 72 0 L 100 0 L 100 28 Z" fill="var(--ink)" opacity=".85" />}
-    </svg>
-  );
-}
+import { Portrait } from './portrait';
+export { Portrait, EngravingDefs };
+import { EngravingDefs } from './portrait';
 
 /** Shared halftone patterns, defined once. */
 export function HalftoneDefs() {
