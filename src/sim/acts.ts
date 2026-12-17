@@ -115,6 +115,7 @@ export function murder(c: Ctx, actor: Person, target: Person, o: MurderOpts = {}
   for (const a of o.accomplices ?? []) deed.known[a.id] = actor.id;
   for (const wi of witnesses) deed.known[wi.id] = rng.chance(0.6) ? actor.id : suspect(c, deed, wi);
   w.metrics.murders++;
+  if (w.hoodState?.[target.hood]) w.hoodState[target.hood].blood = (w.hoodState[target.hood].blood ?? 0) + 1;
   actor.kills++;
   if (actor.houseId === target.houseId) {
     if (!actor.traits.includes('kinslayer')) actor.traits.push('kinslayer');
