@@ -22,31 +22,31 @@ const suitorAnswer: Story = {
   title: (c, x) => `${per(c, x.daughter)!.first} is waiting for an answer`,
   text: (c, x) => {
     const d = per(c, x.daughter)!, s = per(c, x.man)!;
-    return `${String(x.found)} ${d.first} knows you have been asking about ${s.first}. She has not said a word about it, which is how you know she knows.`;
+    return `${String(x.found)} ${d.first} knows you have been asking about ${s.first}. She has not said a word. She has ironed the same blouse three times.`;
   },
-  options: () => [opt('bless', '"Tell him to come to dinner on Sunday."', 'Your blessing. A wedding by the spring.'), opt('forbid', '"No. And that is the end of it."', 'She may obey. She may not.')],
+  options: () => [opt('bless', '"Tell him to come to dinner on Sunday. Tell him to wear a tie."', 'Your blessing. A wedding by the spring.'), opt('forbid', '"No. Not him. I don\'t want to hear his name in this house."', 'She may obey. She may climb out a window.')],
   resolve: (c, x, k) => suitorResolve(c, x, k),
 };
 
 function suitorResolve(c: Ctx, x: X, k: string): string {
   const { w, rng } = c;
   const p = me(c), d = per(c, x.daughter), s = per(c, x.man);
-  if (!d || !s || !isAlive(d) || !isAlive(s) || d.spouse !== undefined || s.spouse !== undefined) return 'By the time you had decided, it had decided itself.';
+  if (!d || !s || !isAlive(d) || !isAlive(s) || d.spouse !== undefined || s.spouse !== undefined) return 'While you were making up your mind, the two of them made it up for you.';
   if (k === 'bless') {
     wedding(c, s, d);
     bond(w, d, p, 'blessed', 16); bond(w, s, p, 'blessed', 10);
-    if (x.kind === 'cop') { addHeat(p, -4); return `${s.first} came to Sunday dinner in his good suit and called you sir all afternoon. They were married at ${parish(w, p)} in the spring. There is a policeman in the family now; a window, and windows open both ways.`; }
-    if (x.kind === 'rival') { const o = outfitOf(w, s); return `They were married in the spring, and both families sat on their own side of the aisle. ${o ? `The men from ${o.name} kissed the bride and left envelopes like everybody else.` : ''} It will be harder, now, for anybody to start anything.`; }
-    return `${s.first} came to dinner and ate everything that was put in front of him, twice, which counted for more than anything he said. They were married in the spring. ${d.first} cried at the door of the church, and so did you, a little, where nobody could see.`;
+    if (x.kind === 'cop') { addHeat(p, -4); return `${s.first} came to Sunday dinner in his good suit and called you sir eleven times, and refused a second helping in case it counted as a bribe. They were married at ${parish(w, p)} in the spring. There is a cop in the family now. The uncles sat him at the table nearest the door, and nobody said it was on purpose.`; }
+    if (x.kind === 'rival') { const o = outfitOf(w, s); return `They were married in the spring, and the two families sat on opposite sides of the aisle like armies waiting for the priest to leave. ${o ? `The men from ${o.name} kissed the bride and left envelopes like everybody else.` : ''} It is a lot harder to shoot a man at his own wife's christening party. Not impossible. Harder.`; }
+    return `${s.first} came to dinner and ate everything that was put in front of him, twice, and asked for the recipe, which counted for more than anything he said. They were married in the spring. ${d.first} cried at the door of the church, and so did you, behind a pillar, where nobody could see. A cousin saw. A cousin always sees.`;
   }
   wound(w, d, p, 'forbade', has(d, 'proud') ? 22 : 14);
   if (rng.chance(has(d, 'proud') || has(d, 'modern') ? 0.45 : 0.25)) {
     wedding(c, s, d);
     wound(w, d, p, 'forbade', 10);
     note(c, p, `${nm(d)} married ${nm(s)} at City Hall without ${p.sex === 'm' ? 'her father' : 'her mother'}'s blessing.`, [d.id, s.id], 1, true);
-    return `Three weeks later ${d.first} married ${s.first} at City Hall, with two of his friends for witnesses and nobody from her family. She sent a photograph. ${p.sex === 'm' && spouseOf(w, p) ? `${spouseOf(w, p)!.first} keeps it in her apron pocket.` : 'You keep it in a drawer.'}`;
+    return `Three weeks later ${d.first} married ${s.first} at City Hall, with two of his friends for witnesses and nobody from her family. She sent a photograph, in a borrowed hat, grinning like she had robbed a bank. ${p.sex === 'm' && spouseOf(w, p) ? `${spouseOf(w, p)!.first} keeps it in her apron pocket.` : 'You keep it in a drawer.'}`;
   }
-  return `${d.first} stopped seeing ${s.first}. She stopped a good many other things too: singing in the kitchen, coming to the table when she was called. She will get over it, everybody says. Everybody is not her.`;
+  return `${d.first} stopped seeing ${s.first}. She stopped a good many other things too. She stopped singing in the kitchen. She stopped coming to the table when she was called, and ate standing at the sink like a boarder. She'll get over it, everybody says. Everybody isn't her.`;
 }
 
 export const FAMILY: Story[] = stories([
@@ -68,16 +68,16 @@ export const FAMILY: Story[] = stories([
       const p = me(c), k = per(c, x.kid)!, r = rite(p.heritage)!;
       const sp = spouseOf(w, p);
       return vary(x, [
-        `${k.first} has been practising for a month: the walk, the words, where to put ${his(k)} hands. ${sp ? `${sp.first} has` : 'You have'} bought ${r.dress}. The question at the kitchen table is the party. In this neighbourhood a ${r.name} is also a census: who comes, who sends an envelope, and who sends nothing.`,
-        `The ${r.name} is on Sunday at the ${r.place}. ${k.first} is frightened of getting the words wrong and pretending not to be. ${gran(p.heritage)} has asked twice where the party will be, in the voice that means she has an opinion about it.`,
-        `${k.first} came home from the last lesson with ${r.place === 'synagogue' ? 'a new prayer book' : 'a holy card'}, a stomach ache, and a list of the children whose fathers are renting halls. ${He(k)} did not ask for anything. ${He(k)} did not have to.`,
+        `${k.first} has been practising for a month: the walk, the words, where to put ${his(k)} hands. ${sp ? `${sp.first} has` : 'You have'} bought ${r.dress}. The question at the kitchen table is the party. In this neighbourhood a ${r.name} is also an audit. Everybody counts the envelopes, and everybody remembers who sent a card with nothing in it.`,
+        `The ${r.name} is on Sunday at the ${r.place}. ${k.first} is terrified of getting the words wrong and walks round the apartment whispering them like a bookie reciting the card at Belmont. ${gran(p.heritage)} has asked twice where the party will be, in the voice that means she has already picked the hall and is waiting to see if you are smart enough to agree.`,
+        `${k.first} came home from the last lesson with ${r.place === 'synagogue' ? 'a new prayer book' : 'a holy card'}, a stomach ache, and the names of every child whose father has rented a hall. ${He(k)} didn't ask for anything. ${He(k)} just read the names out at dinner, slowly.`,
       ]);
     },
     options: (c, x) => {
       const p = me(c), r = rite(p.heritage)!, cost = Number(x.cost), b = bossOf(c.w, p);
       const os = [
         off('hall', `"${r.party.charAt(0).toUpperCase() + r.party.slice(1)}. Everybody comes."`, `${money(cost)}. The men will come with envelopes, and the neighbourhood will see who sits where.`, short(p, cost)),
-        off('home', '"Family only, at the house."', `${money(cost / 7)}. Small and warm, and nobody keeps count.`, short(p, cost / 7)),
+        off('home', '"Family, at the house. We don\'t need a band."', `${money(cost / 7)}. Small and warm. Some uncle will say it was cheap, but only to his wife.`, short(p, cost / 7)),
       ];
       if (p.wealth < cost / 7) os.push(opt('mass', '"The Mass, and cake at home after."', 'Free. The neighbours will bring a dish each, the way they do.'));
       if (b && inLife(p)) os.push(off('boss', `"Ask ${b.first} ${b.last} to come."`, 'An honour if he comes. A message if he does not.', short(p, cost)));
@@ -134,13 +134,13 @@ export const FAMILY: Story[] = stories([
       const lead = ill === 'polio'
         ? `It is the summer of the polio. The pools are closed and the mothers keep the children off the stoops. On Thursday ${k.first} said ${his(k)} neck was stiff, and on Friday ${he(k)} could not lift ${his(k)} leg out of bed.`
         : `${k.first} has had a fever since Thursday. Tonight it went up again, and ${he(k)} does not know where ${he(k)} is.`;
-      return `${lead} ${sp ? `${sp.first} has been` : 'You have been'} sitting on the edge of the bed with a basin and a cloth since dinner. The doctor from the corner came, listened, and said the words ${ill === 'a fever nobody can name' ? '"we will have to see"' : `"${ill}"`} quietly in the hall, so the child would not hear.`;
+      return `${lead} ${sp ? `${sp.first} has been` : 'You have been'} sitting on the edge of the bed with a basin and a cloth since dinner. The doctor from the corner came with his bag and his cold hands, listened to the chest, kept his coat on, and said the words ${ill === 'a fever nobody can name' ? '"we will have to see"' : `"${ill}"`} low, out in the hall, so the child would not hear.`;
     },
     options: (c, x) => {
       const p = me(c), cost = Number(x.cost);
       return [
-        off('best', '"Get the best man in the city, tonight. I do not care what he costs."', `${money(cost)}. The professor from the hospital on Fifth Parade, who does not make house calls.`, short(p, cost)),
-        opt('sit', '"Cancel everything. I am sitting with the child."', 'The corner doctor, and you, all night, every night. The men will have to wait for you. Some of them will not like it.'),
+        off('best', '"Get me the best man in the city. Tonight. I don\'t care what he costs."', `${money(cost)}. The professor from the hospital on Fifth Parade, who does not make house calls and will make this one.`, short(p, cost)),
+        opt('sit', '"Cancel everything. Tell them I\'m sitting with my kid."', 'The corner doctor, and you, all night, every night. The men will have to wait for you. Some of them will not like it.'),
         off('doctor', '"Pay the corner doctor to stay."', `${money(cost / 5)}. He is a good doctor. He is a tired one.`, short(p, cost / 5)),
         opt('pray', '"Light the candles. It is in God\'s hands."', 'Free. The women of the house will pray with you, and the neighbours will bring food.'),
       ];
@@ -182,9 +182,9 @@ export const FAMILY: Story[] = stories([
       const p = me(c), sp = per(c, x.wife)!;
       const kid = kids(c.w, p).find((k) => ageOf(c.w, k) >= 5 && ageOf(c.w, k) <= 14);
       return vary(x, [
-        `It was four in the morning when you came in, and the kitchen light was on. ${sp.first} was at the table in ${his(sp)} coat, as if ${he(sp)} had been about to go somewhere and could not think where. ${He(sp)} did not ask where you had been. ${He(sp)} asked whether you were going to keep doing this until one night you did not come in at all.`,
+        `It was four in the morning when you came in, and the kitchen light was on. ${sp.first} was at the table in ${his(sp)} coat, with ${his(sp)} handbag in ${his(sp)} lap, like somebody waiting for a bus that stopped running years ago. ${He(sp)} did not ask where you had been. ${He(sp)} asked, very evenly, whether you planned to keep this up until the night you didn't come in at all.`,
         `The roast went cold again on Sunday. ${sp.first} put it back in the oven, and then put it on the table, and then sat and watched it, and then put it in the icebox. When you came in at nine ${he(sp)} said only that the children had waited.${kid ? ` ${kid.first} had asked whether you still lived there.` : ''}`,
-        `${sp.first} found a matchbook from a club on Gaslight Row in your jacket. It was nothing; it was business. ${He(sp)} put it on the kitchen table without a word and went to bed, and in the morning it was still there.`,
+        `${sp.first} found a matchbook from a club on Gaslight Row in your jacket. It was nothing. It was business. It also had a girl in a feathered hat on the cover, which did not help. ${He(sp)} set it on the kitchen table without a word and went to bed. In the morning it was still there, square in the middle, next to the sugar bowl.`,
       ]);
     },
     options: (c, x) => {
@@ -192,7 +192,7 @@ export const FAMILY: Story[] = stories([
       return [
         off('night', '"Saturday, just the two of us. A real dinner, downtown."', `${money(cost)}, and a Saturday the men will have to do without you.`, short(p, cost)),
         off('gift', '"Bring home something from the good jeweller\'s."', `${money(cost * 2)}. It will be worn. It will not be mistaken for an answer.`, short(p, cost * 2)),
-        opt('truth', '"Tell the truth, some of it."', 'Closer. Also one more person who knows a little of what you do.'),
+        opt('truth', '"Sit down. I\'ll tell you some of it."', 'Closer. Also one more person who knows a little of what you do.'),
         opt('business', '"This is the business. You knew who you married."', 'True. It will be remembered that you said it.'),
       ];
     },
@@ -209,7 +209,7 @@ export const FAMILY: Story[] = stories([
         return `You told ${him(sp)} some of it: not names, not places. ${He(sp)} listened without interrupting, and at the end ${he(sp)} said, "All right," and put on the coffee. You have not been that close in years.`;
       }
       slight(w, sp, p, 'not_there', 12);
-      return `${sp.first} nodded, as if you had told ${him(sp)} the price of something. ${He(sp)} has not waited up since. You told yourself that this was what you wanted.`;
+      return `${sp.first} nodded, the way you nod at a butcher who has told you the price of veal. ${He(sp)} has not waited up since. The kitchen light is off when you come in. You tell yourself that's what you wanted.`;
     },
   },
 
@@ -247,18 +247,18 @@ export const FAMILY: Story[] = stories([
       const { w } = c;
       const p = me(c), d = per(c, x.daughter)!, s = per(c, x.man)!;
       const o = outfitOf(w, s);
-      const intro = `${d.first} brought a young man to the stoop on Sunday and introduced him to you as if it were nothing, which is how you knew it was something. His name is ${s.first} ${s.last}.`;
+      const intro = `${d.first} brought a young man to the stoop on Sunday and introduced him in the offhand voice of a girl who has rehearsed it in the mirror all week. His name is ${s.first} ${s.last}.`;
       switch (String(x.kind)) {
-        case 'cop': return `${intro} He has good manners and a firm handshake, and he is a ${s.role === 'detective' ? 'detective' : 'patrolman'} out of the ${(w.hoods[s.hood]?.name ?? 'local').replace(/^The /, '')} precinct. He looked at your hands when he shook one of them.`;
+        case 'cop': return `${intro} He has good manners and a firm handshake, and he is a ${s.role === 'detective' ? 'detective' : 'patrolman'} out of the ${(w.hoods[s.hood]?.name ?? 'local').replace(/^The /, '')} precinct. He looked at your hands when he shook one of them. By Tuesday the butcher had it that he was a federal man in disguise, and the barber was sure he was Vice.`;
         case 'rival': return `${intro} He is ${o ? `with ${o.name}` : 'in the life'}, which ${d.first} knows, because everybody knows. His people and yours have done business, and the other thing, for years.`;
-        case 'outsider': return `${intro} He is not one of us. He works ${s.role === 'clerk' ? 'in an office' : `as ${an(s.role)} ${s.role}`}, speaks well, and called ${p.sex === 'm' && spouseOf(w, p) ? spouseOf(w, p)!.first : 'the old women'} "ma'am", which nobody here has ever done.`;
+        case 'outsider': return `${intro} He is not one of us. He works ${s.role === 'clerk' ? 'in an office' : `as ${an(s.role)} ${s.role}`}, speaks well, and called ${p.sex === 'm' && spouseOf(w, p) ? spouseOf(w, p)!.first : 'the old women'} "ma'am", which nobody here has ever done. By Tuesday the butcher had decided his people were Lutherans and the barber had decided they were Communists.`;
         default: return `${intro} He is from the block. He works ${s.role === 'dockworker' ? 'on the piers' : `as ${an(s.role)} ${s.role}`}, he has nothing, and he does not pretend otherwise. He brought flowers he could not afford.`;
       }
     },
     options: () => [
-      opt('bless', '"Tell him to come to dinner on Sunday."', 'Your blessing. A wedding by the spring.'),
-      opt('look', '"Find out who he is first."', 'A week of asking. Then you decide.'),
-      opt('forbid', '"No. And that is the end of it."', 'She may obey. She may not.'),
+      opt('bless', '"Tell him to come to dinner on Sunday. Tell him to wear a tie."', 'Your blessing. A wedding by the spring.'),
+      opt('look', '"Somebody find out who his people are. Then we\'ll see."', 'A week of asking. Then you decide.'),
+      opt('forbid', '"No. Not him. I don\'t want to hear his name in this house."', 'She may obey. She may climb out a window.'),
     ],
     auto: () => 'look',
     resolve: (c, x, k) => {
@@ -271,7 +271,7 @@ export const FAMILY: Story[] = stories([
       const found = kind === 'cop'
         ? (good ? `The word on ${s.first} is that he is straight, and stubborn about it, and that he does not take envelopes. His captain thinks he will make sergeant.` : `The word on ${s.first} is that he takes envelopes like everybody else, and that he has asked around about your family, and not only about your daughter.`)
         : kind === 'rival'
-          ? (good ? `${s.first} is well liked in his own outfit and nobody has a bad word to say about him, which in his line of work is a kind of miracle.` : `${s.first} owes money to three different people and has a temper when he drinks. His own capo is said to be tired of him.`)
+          ? (good ? `${s.first} is well liked in his own outfit and nobody has a bad word to say about him, which in his line of work is close to a miracle.` : `${s.first} owes money to three different people and has a temper when he drinks. His own capo is said to be tired of him.`)
           : kind === 'outsider'
             ? (good ? `${s.first}'s people are respectable and a little frightened of yours. He has a job with a future and a mother who goes to Mass every day.` : `${s.first}'s people have been asking about your family too, and do not like what they have heard. His mother has already told him to stop.`)
             : (good ? `${s.first} works hard and gives half his wages to his mother. The foreman says he is the best man on the shift. The priest says the same, which is rarer.` : `${s.first} plays cards for money he does not have, and has done since he was fifteen. He owes somebody on the avenue.`);
@@ -306,10 +306,10 @@ export const FAMILY: Story[] = stories([
     options: (c, x) => {
       const p = me(c), cost = Number(x.cost);
       return [
-        opt('in', '"All right. But you work for me, and you do what I say."', 'He becomes an associate of your outfit. He will be proud. He will be in it.'),
-        opt('test', '"Do one thing for me first. Then we will see."', 'A small errand with real risk. If he does well, he is in, and the men will have seen it.'),
-        off('school', '"You are going to college. I am paying for it, and that is the end of it."', `${money(cost)}. He is kept out of the life for good. He may thank you, in twenty years.`, short(p, cost)),
-        opt('no', '"Not while I am alive."', 'He stays out, for now. Boys who are told no do not always stay told.'),
+        opt('in', '"All right. But you do what you\'re told, and you don\'t breathe a word to your mother."', 'He becomes an associate of your outfit. He will be proud. He will be in it.'),
+        opt('test', '"Do one thing for me first. Then we\'ll see what you\'re made of."', 'A small errand with real risk. If he does well, he is in, and the men will have seen it.'),
+        off('school', '"You\'re going to college. I\'m paying, and you\'re going, and you can hate me from a dormitory."', `${money(cost)}. He is kept out of the life for good. He may thank you, in twenty years.`, short(p, cost)),
+        opt('no', '"Over my dead body. And in this business that is closer than you think."', 'He stays out, for now. Boys who are told no do not always stay told.'),
       ];
     },
     auto: () => 'no',
@@ -326,7 +326,7 @@ export const FAMILY: Story[] = stories([
         note(c, p, `${nm(s)} came into the life under ${his(p)} father.`, [s.id], 1, false);
         return k === 'test'
           ? `You sent ${s.first} to collect from a man who does not like to pay. He came back with all of it and a cut on his knuckle he would not explain. The men at the club had already heard. He is in.${sp ? ` ${sp.first} did not speak to you for a week.` : ''}`
-          : `${s.first} kissed your hand, which he has never done, and went out to tell his friends. ${sp ? `${sp.first} heard it from the kitchen. ${He(sp)} did not say anything. ${He(sp)} did not have to.` : ''}`;
+          : `${s.first} kissed your hand, which he has never done, and went out to tell his friends. ${sp ? `${sp.first} heard it from the kitchen. ${He(sp)} put down the pot and did not pick it up again for an hour.` : ''}`;
       }
       if (k === 'test') { addHeat(s, 6); bond(w, s, p, 'was_there', 4); return `You sent ${s.first} to collect from a man who does not like to pay. The man did not pay, and ${s.first} came home with a black eye and nothing else, and could not look at you. "Next year," you said. He heard what you meant.`; }
       if (k === 'school') { pay(p, Number(x.cost)); s.legit = true; s.role = 'student'; s.skills.acumen = Math.min(20, s.skills.acumen + 2); if (sp) bond(w, sp, p, 'kept_out', 18); slight(w, s, p, 'kept_out', 10); return `${s.first} went upstate to the college in September, angry, in the suit you bought him. ${sp ? `${sp.first} cried on the platform, and then laughed.` : ''} He writes every second week. The letters are getting longer.`; }
@@ -370,7 +370,7 @@ export const FAMILY: Story[] = stories([
       if (sp) bond(w, sp, p, 'kept_out', 10);
       note(c, p, `${nm(s)} left the life, with ${his(p)} father's blessing.`, [s.id]);
       if (k === 'half') { s.legit = false; return `${s.first} took the job. Once a month he has dinner at the house, and after dinner the two of you take a walk, and he tells you what he has heard. He is good at it. He hates that he is good at it.`; }
-      return `${s.first} left on a Saturday. He shook hands with the men at the club as if he were going to the war. Some of them said he was lucky. Some of them said it in a way that meant something else. He sends a card at ${feastDay(p.heritage)}.`;
+      return `${s.first} left on a Saturday. He shook hands with the men at the club like a man shipping out. Some of them said he was lucky. Others said it the way you say it to a man going into the hospital. He sends a card at ${feastDay(p.heritage)}.`;
     },
   },
 
@@ -402,9 +402,9 @@ export const FAMILY: Story[] = stories([
     options: (c, x) => {
       const p = me(c), cost = Number(x.cost);
       return [
-        off('yes', '"Go. I will pay for it."', `${money(cost)}. She goes with your blessing.`, short(p, cost)),
-        opt('wait', '"After you are married. Then we will see."', 'The answer every father in the neighbourhood gives. She knows what it means.'),
-        opt('no', '"No daughter of mine."', 'She stays home. She will not forget.'),
+        off('yes', '"Go. I\'ll pay for it. Don\'t tell your brothers what it costs."', `${money(cost)}. She goes with your blessing.`, short(p, cost)),
+        opt('wait', '"After you\'re married. Then we\'ll see."', 'The answer every father in the neighbourhood gives. She knows what it means.'),
+        opt('no', '"No daughter of mine is doing that. End of discussion."', 'She stays home. She will not forget.'),
       ];
     },
     auto: () => 'wait',
@@ -446,7 +446,7 @@ export const FAMILY: Story[] = stories([
       const m = per(c, x.man);
       const os = [
         opt('teach', '"Come down to the cellar. I will show you how."', 'He learns to fight. He learns who taught him.'),
-        opt('walk', '"Next time you walk away. Words are only words."', 'A lesson the street will not teach him.'),
+        opt('walk', '"Next time, walk away. Words are only words. Let him talk."', 'A lesson the street will not teach him.'),
       ];
       if (m && isAlive(m)) os.splice(1, 0, opt('father', `"I will have a word with ${m.first} ${m.last}."`, 'The boy will apologise. The whole block will know why.'));
       return os;
@@ -509,7 +509,7 @@ export const FAMILY: Story[] = stories([
     },
     options: () => [
       opt('move', '"You are right. It goes to the club tonight."', 'The house stays clean. You keep less near you.'),
-      opt('keep', '"It stays. It is there for you and the children."', 'You keep it close. So does the fear in this house.'),
+      opt('keep', '"It stays. It\'s there to protect you and the kids."', 'You keep it close, and the house gets quieter.'),
       opt('show', '"Then you had better learn how to use it."', 'An unusual answer. Some wives in this life have been very glad of it.'),
     ],
     resolve: (c, x, k) => {
@@ -517,9 +517,9 @@ export const FAMILY: Story[] = stories([
       const p = me(c), sp = per(c, x.wife);
       if (!sp || !isAlive(sp)) return;
       if (k === 'move') { bond(w, sp, p, 'listened', 10); return `It went to the club that night, in a paper bag. ${sp.first} washed the dish towel twice. The angel went on top of the tree as usual, and nobody else in the family ever knew.`; }
-      if (k === 'keep') { dread(w, sp, p, 'frightened_me', 8); return `${sp.first} looked at you for a long moment and then put it back in the box, under the angel, ${him(sp)}self. Every Christmas since, ${he(sp)} has been the one to get the ornaments down. ${He(sp)} does not let the children help.`; }
+      if (k === 'keep') { dread(w, sp, p, 'frightened_me', 8); return `${sp.first} looked at you the way you look at a bill you cannot pay, and then put it back in the box, under the angel, ${him(sp)}self. Every Christmas since, ${he(sp)} has been the one to get the ornaments down. ${He(sp)} does not let the children help.`; }
       sp.skills.nerve = Math.min(20, sp.skills.nerve + 3); bond(w, sp, p, 'trusted_me', 12);
-      return `You took ${him(sp)} out to the marshes past the airfield on a Sunday and set up bottles on a fence. ${sp.first} hit four out of six, and then put the gun down and laughed, and then cried, and then hit six out of six. You are a little afraid of ${him(sp)} now, in a way you like.`;
+      return `You took ${him(sp)} out to the marshes past the airfield on a Sunday and set up bottles on a fence. ${sp.first} hit four out of six, and then put the gun down and laughed, and then cried, and then hit six out of six. You are afraid of ${him(sp)} now, and you like it.`;
     },
   },
 
@@ -550,7 +550,7 @@ export const FAMILY: Story[] = stories([
       const city = String(x.city);
       if (k === 'find') { slight(w, kid, p, 'forbade', 10); return `By nine that night two men in good coats were sitting on either side of ${kid.first} in a bus station in ${city}, very politely. ${He(kid)} was home by morning. ${He(kid)} has not run again. ${He(kid)} has not forgiven the two men in good coats, either, or the man who sent them.`; }
       if (k === 'self') { bond(w, kid, p, 'was_there', 18); standing(p, -2); return `You found ${him(kid)} in ${city} on the second day, in a diner, counting ${his(kid)} money. You did not shout. You sat down and ordered two pieces of pie and asked what ${he(kid)} was running from. ${He(kid)} told you. You came home together on the train, and talked the whole way.`; }
-      if (rng.chance(0.6)) return `${kid.first} came home eleven days later, thinner, and walked in during dinner and sat down at ${his(kid)} place as if ${he(kid)} had been to the store. Nobody said anything. ${gran(p.heritage)} put a plate in front of ${him(kid)}.`;
+      if (rng.chance(0.6)) return `${kid.first} came home eleven days later, thinner, and strolled in during dinner and sat down at ${his(kid)} place like ${he(kid)} had been to the store. Nobody said anything. ${gran(p.heritage)} put a plate in front of ${him(kid)}.`;
       wound(w, kid, p, 'not_there', 12);
       return `${kid.first} did not come back for a year. A postcard came at ${feastDay(p.heritage)}, from ${city}, with no return address: ${he(kid)} is working, ${he(kid)} is fine, ${he(kid)} is sorry. When ${he(kid)} did come home, ${he(kid)} was taller and polite, the way a guest is polite. ${spouseOf(w, p)?.first ?? 'Somebody'} still keeps the postcard on the icebox under a magnet.`;
     },

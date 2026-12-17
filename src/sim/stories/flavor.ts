@@ -82,7 +82,7 @@ const RITES: Partial<Record<H, Rite>> = {
   puertorican: { name: 'First Communion', ages: [7, 8], place: 'church', dress: 'white, head to toe, with a rosary', party: 'the community hall with a cake shaped like a Bible' },
   dominican: { name: 'First Communion', ages: [7, 8], place: 'church', dress: 'white lace, and new shoes that pinch', party: 'the basement of the church and then the apartment until morning' },
   colombian: { name: 'First Communion', ages: [7, 8], place: 'church', dress: 'white, with gloves', party: 'a rented room above a bakery' },
-  albanian: { name: 'First Communion', ages: [7, 8], place: 'church', dress: 'white, with a little gold cross', party: 'the social club with the old men dancing in a line' },
+  albanian: { name: 'First Communion', ages: [7, 8], place: 'church', dress: 'white, with a small gold cross', party: 'the social club with the old men dancing in a line' },
   jewish: { name: 'bar mitzvah', ages: [13, 13], sons: true, place: 'synagogue', dress: 'a new blue suit and a borrowed prayer shawl', party: 'a catering hall with a band and a sweet table' },
   russian: { name: 'bar mitzvah', ages: [13, 13], sons: true, place: 'synagogue', dress: 'a new suit with the price still in the pocket', party: 'a restaurant on the boardwalk' },
   black: { name: 'baptism', ages: [11, 13], place: 'church', dress: 'a white robe', party: 'the church hall, with the deaconesses serving' },
