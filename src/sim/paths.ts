@@ -485,29 +485,29 @@ const friendsOf = (c: Ctx) => { const p = me(c); const r = ensureIndex(c.w).rels
 export const PATH_LETTERS: Record<string, EventSpec> = {
   pl_soldier: {
     title: () => 'Count twice',
-    text: (c) => { const p = me(c); const f = P(c.w, p.father); return `${evMonth(c)}. ${f ? `${nm(f)} put you to work on the numbers this spring. "Count twice," he told you. "Talk once."` : 'You run the numbers on the corner.'} Tonight the drop is heavy: a dockworker hit for three hundred dollars, and the bank on Mulberry Wards will not pay out until somebody carries it the money first. Your father is at the club. The money is in a cigar box under the counter, and the boys on the stoop know it is there.`; },
-    options: () => [opt('carry', '"Carry it yourself, tonight."', 'Nerve. The streets between here and the bank are dark, and everybody knows what you are carrying.'), opt('father', '"Wait for your father."', 'Safe. He will wonder why you waited.'), opt('stoop', '"Ask the boys on the stoop to walk with you."', 'Company, and witnesses, and a favour owed.')],
+    text: (c) => { const p = me(c); const f = P(c.w, p.father); return `${evMonth(c)}. ${f ? `${nm(f)} put you to work on the numbers this spring. "Count twice," he told you. "Talk never." Then he smacked the back of your head so you would remember it.` : 'You run the numbers on the corner.'} Tonight the drop is heavy: a longshoreman hit for three hundred dollars, and the bank on Mulberry Wards will not pay out till somebody carries it the money first. Your father is at the club, losing at cards. The money is in a cigar box under the counter, and every kid on the stoop knows it.`; },
+    options: () => [opt('carry', '"Carry it yourself, tonight. Who robs a kid?"', 'Nerve. The streets between here and the bank are dark, and everybody knows what is in the box.'), opt('father', '"Wait for your father."', 'Safe. He will want to know why you needed him.'), opt('stoop', '"Get the boys off the stoop to walk with you."', 'Company, witnesses, and a favour you will owe.')],
     auto: () => 'carry',
     resolve: (c, _x, k) => {
       const p = me(c); const f = P(c.w, p.father);
-      if (k === 'carry') { p.skills.nerve = Math.min(18, p.skills.nerve + 1); p.standing += 2; if (f) remember(c.w, f.id, p.id, { kind: 'esteem', act: 'stood_up', w: 8 }); return 'Two boys followed you from Front Street to the river and lost their nerve at the corner. The bank paid out by midnight. Your father heard about it before you got home, and said nothing, which is how you knew.'; }
-      if (k === 'father') { if (f) remember(c.w, f.id, p.id, { kind: 'slight', act: 'waited', w: 4 }); return 'Your father came in at eleven, looked at the box, looked at you, and carried it himself.'; }
-      return 'The three of you walked it over together, laughing too loudly. The boys will want something for it one day.';
+      if (k === 'carry') { p.skills.nerve = Math.min(18, p.skills.nerve + 1); p.standing += 2; if (f) remember(c.w, f.id, p.id, { kind: 'esteem', act: 'stood_up', w: 8 }); return 'Two boys followed you from Front Street to the river and lost their nerve at the corner. You could hear them arguing about it behind you. The bank paid out by midnight. Your father had heard before you were through the door. He looked you over like a used car and told your mother to feed you.'; }
+      if (k === 'father') { if (f) remember(c.w, f.id, p.id, { kind: 'slight', act: 'waited', w: 4 }); return 'Your father came in at eleven, looked at the box, looked at you, and carried it himself. On the way out he shut the door very gently, which was worse than slamming it.'; }
+      return 'The three of you walked it over together, laughing too loud, each with a hand on the box like it was a baby. The boys will want something for this one day.';
     },
   },
   pl_street: {
     title: () => 'The first envelope',
-    text: (c) => { const fr = friendsOf(c); return `${evMonth(c)}. The man who runs the numbers bank gave you the day's take to carry: a hundred and forty dollars in an envelope, more money than you have ever held. ${fr.length ? `${list(fr.map((f) => first(f)))} are waiting for you on the stoop.` : ''} Nobody counted it in front of you.`; },
-    options: () => [opt('deliver', '"Deliver every cent."', 'They will count it. They always count it. Trust is the only capital you have.'), opt('skim', '"Ten dollars will not be missed."', 'Money of your own. If they count it, you will be beaten in front of the block.'), opt('share', '"Ten dollars, and the boys share it."', 'Your friends will remember. So, if it is missed, will the bank.')],
+    text: (c) => { const fr = friendsOf(c); return `${evMonth(c)}. The man who runs the numbers bank hands you the day's take to carry: a hundred and forty dollars in a greasy envelope, more money than you have ever held. He doesn't count it in front of you. He doesn't tell you what happens if it comes up short. He just looks at you, chewing his cigar, and that is the whole speech. ${fr.length ? `${list(fr.map((f) => first(f)))} are waiting on the stoop, pretending not to watch the door.` : ''}`; },
+    options: () => [opt('deliver', '"Every cent. What am I, stupid?"', 'They will count it. They always count it. Being trusted is all you have.'), opt('skim', '"Ten bucks. Who misses ten bucks?"', 'Money of your own. If they count it, you get beaten in front of the whole block.'), opt('share', '"Ten bucks, and the boys get a cut."', 'Your friends will remember. So will the bank, if it is missed.')],
     auto: () => 'deliver',
     resolve: (c, _x, k) => {
       const { w, rng } = c; const p = me(c); const o = outfitOf(c); const capo = capoOf(c) ?? bossOf(c);
-      if (k === 'deliver') { p.standing += 3; p.rep.honour = Math.min(100, p.rep.honour + 3); if (capo) remember(w, capo.id, p.id, { kind: 'esteem', act: 'kicked_up', w: 8 }); return `They counted it in front of you, slowly, twice. Then the man behind the counter gave you a dollar for yourself and said ${o ? `${o.name} would remember your face` : 'he would remember your face'}.`; }
+      if (k === 'deliver') { p.standing += 3; p.rep.honour = Math.min(100, p.rep.honour + 3); if (capo) remember(w, capo.id, p.id, { kind: 'esteem', act: 'kicked_up', w: 8 }); return `They counted it in front of you, slowly, with a wet thumb, and then counted it again. Then the man behind the counter slid you a dollar and said ${o ? `${o.name} would remember your face` : 'he would remember your face'}. It did not sound like a compliment.`; }
       const caught = rng.chance(0.3);
-      if (caught) { p.health = Math.max(20, p.health - 12); p.standing = Math.max(0, p.standing - 2); return 'They counted it twice. The second time, the man behind the counter came round it. You walked home holding your ribs, and the whole block watched you do it.'; }
+      if (caught) { p.health = Math.max(20, p.health - 12); p.standing = Math.max(0, p.standing - 2); return 'They counted it twice, and the second time the man behind the counter came out from behind it with the cigar still in his mouth. You walked home holding your ribs. Every window on the block had a face in it.'; }
       p.wealth += 10; ledger(c, 'ten dollars from the envelope', 10);
-      if (k === 'share') { for (const f of friendsOf(c)) remember(w, f.id, p.id, { kind: 'debt', act: 'favour', w: 6 }); return 'You bought the boys sodas and cigarettes and a meal at the Greek\'s. Nobody counted.'; }
-      return 'Nobody counted. You kept the ten dollars in your shoe for a week before you believed it.';
+      if (k === 'share') { for (const f of friendsOf(c)) remember(w, f.id, p.id, { kind: 'debt', act: 'favour', w: 6 }); return 'You bought sodas and cigarettes for everybody, and eggs all round at the Greek\'s. The boys ate like you had robbed a bank, which in a small way you had.'; }
+      return 'Nobody counted. You kept the ten dollars in your shoe for a week, and every time the counter man looked at you your foot started to sweat.';
     },
   },
   pl_born: {

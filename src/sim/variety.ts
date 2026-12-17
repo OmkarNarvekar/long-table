@@ -18,51 +18,51 @@ export const vpick = <T>(seed: number, xs: readonly T[]): T => xs[Math.abs(Math.
 export function insultText(w: World, by: Person, place: string, n: number): string {
   const N = cap(numberWord(n)), lower = numberWord(n);
   return vpick(w.day * 7 + by.id, [
-    `${cap(place)}. ${N} people watched ${nm(by)} put ${his(by)} hand on your face. The room has gone quiet and is waiting to see what you are.`,
-    `${cap(place)}. ${nm(by)} said it loud enough for the whole room: that you are an errand boy with a good tailor, and everybody knows who does your thinking. ${N} people laughed, and then stopped laughing, and looked at you.`,
-    `${cap(place)}. ${nm(by)} would not take your hand. ${He(by)} let it hang in the air between you in front of ${lower} people until you took it back, then turned and said something to the man beside ${him(by)}, who looked at your shoes.`,
-    `${cap(place)}. ${nm(by)} poured ${his(by)} drink on the floor at your feet, slowly, the old way, the way they do it in the villages to say that a man is already dead. ${N} people saw it. The old ones know what it means.`,
-    `${cap(place)}. ${nm(by)} called you by the name the boys on the block called you when you were twelve, the one you broke a nose over, and asked whether you were going to cry about it. ${N} people heard ${him(by)} ask.`,
+    `${cap(place)}. ${nm(by)} pats your cheek, twice, the way you'd pat a kid who recited his piece, and ${lower} people watch ${him(by)} do it. Nobody is eating any more. Everybody wants to see what you've got in you.`,
+    `${cap(place)}. ${nm(by)} says it loud enough for the back tables to get it too: you're an errand boy in a good suit, and everybody knows whose brains are in the suit. ${N} people laugh. Then they look at your face and stop, and start studying the tablecloth.`,
+    `${cap(place)}. ${nm(by)} looks at your hand like there's something on it. ${He(by)} lets it hang there in front of ${lower} people until you take it back, then turns and mutters to the man beside ${him(by)}, who looks at your shoes and grins.`,
+    `${cap(place)}. ${nm(by)} tips ${his(by)} glass out on the floor at your feet, slowly, the old village way, which means a man is already in the ground. ${N} people see it. The old men look at their hands.`,
+    `${cap(place)}. ${nm(by)} calls you by the name the kids on the block used when you were twelve, the one you broke a nose over, and asks if you're going to cry about it. ${N} people hear ${him(by)} ask. Somebody at the bar laughs into his glass.`,
   ]);
 }
 
 export function beatenText(w: World, p: Person, by: Person): string {
   const street = HOODS[p.hood]?.streets[0] ?? 'the avenue';
   return vpick(w.day * 3 + by.id, [
-    `You can breathe through one side of your nose. The doctor says the ribs will knit by spring. ${nm(by)} did not even come ${self(by)}.`,
-    `They caught you in the vestibule of your own building, three of them, with the light bulb unscrewed. It was over in a minute. You lay on the tiles and listened to them walk away, unhurried, one of them whistling. They were ${nm(by)}'s men. They made sure you knew it.`,
-    `Two men waited for you behind the club with a tyre iron. You will walk with a cane until summer. Before they left, one of them crouched down and told you who had sent them, very clearly, twice: ${nm(by)}.`,
-    `You woke up in the hospital with your jaw wired and your mother at the bedside with her rosary. You were found in the gutter on ${street}, the nurse says. The men who did it said a name while they did it, over and over, so that you would remember it: ${nm(by)}.`,
+    `You can breathe through one side of your nose. The doctor, a little Greek with cold hands, says the ribs will knit by spring. ${nm(by)} didn't even come ${self(by)}. Sent the boys, like you were a delivery.`,
+    `They got you in the vestibule of your own building, three of them, with the bulb unscrewed. It took a minute. You lay on the tiles and listened to them go, nice and slow, one of them whistling. They were ${nm(by)}'s boys, and they made sure you knew it.`,
+    `Two guys waited behind the club with a tyre iron. You'll be walking with a cane till summer. Before they left, one of them crouched down, close enough for you to smell his breakfast, and told you who sent them. He said it twice, nice and clear: ${nm(by)}.`,
+    `You woke up in the hospital with your jaw wired and your mother in the chair with her rosary going. The nurse says a milkman found you in the gutter on ${street}. The men who did it kept saying a name while they worked, so you'd have it for later: ${nm(by)}.`,
   ]);
 }
 
 export function peaceText(w: World, f: Person): string {
   return vpick(w.day + f.id, [
-    `A priest brings the message: ${nm(f)} would like to put things right between you.`,
-    `${nm(f)}'s sister came to your door with a cake and a message, and would not come in: ${he(f)} would like to put things right between you, before it is too late for both of you.`,
-    `A lawyer you have never met telephoned the club. His client, ${nm(f)}, would like to meet: neutral ground, no guns, two people each, and the old business finished.`,
-    `At a funeral, at the graveside, ${nm(f)} came and stood beside you and said, without looking at you, that this has gone on long enough.`,
-    `A note came under the door, in a careful hand, unsigned. You knew the hand. ${nm(f)} would like to talk.`,
+    `A priest comes to the door with his hat in his hands, like he's the one in trouble. ${nm(f)} wants to put things right between you.`,
+    `${nm(f)}'s sister came to your door with a cake in a box and wouldn't come in. She said ${he(f)} wanted to put things right between you, before it was too late for both of you. She said it twice, in case you missed it the first time.`,
+    `A lawyer you never met telephoned the club, very polite and very expensive. His client, ${nm(f)}, wants a sit-down: neutral ground, no guns, two men each, and the old business finished.`,
+    `At a funeral, at the graveside, ${nm(f)} came and stood next to you and said, to the hole in the ground and not to you, that this had gone on long enough.`,
+    `A note came under the door, in careful handwriting, no signature, on the back of a racing form. You knew the hand. ${nm(f)} wants to talk.`,
   ]);
 }
 
 export function creditorLine(w: World, cr: Person): string {
   return vpick(w.day + cr.id, [
-    `${nm(cr)} is sitting in your kitchen. ${He(cr)} would like something in return.`,
-    `${nm(cr)} is sitting in your kitchen with ${his(cr)} hat on ${his(cr)} knee, admiring the children. ${He(cr)} would like something in return.`,
-    `${nm(cr)} sent word by ${his(cr)} youngest, who is waiting on the stoop for an answer. ${He(cr)} would like something in return.`,
-    `${nm(cr)} stopped you outside Mass, took your arm, and walked you to the corner as if you were old friends. ${He(cr)} would like something in return.`,
-    `${nm(cr)} telephoned the club, which ${he(cr)} has never done. ${He(cr)} would like something in return, and ${he(cr)} would like it soon.`,
+    `${nm(cr)} is sitting in your kitchen, and ${he(cr)} wants something in return.`,
+    `${nm(cr)} is sitting in your kitchen with ${his(cr)} hat on ${his(cr)} knee, eating your bread and telling your kids they're the spit of you. ${He(cr)} wants something in return.`,
+    `${nm(cr)} sent word by ${his(cr)} youngest, who's waiting on the stoop with a lollipop for an answer. ${He(cr)} wants something in return.`,
+    `${nm(cr)} caught you outside Mass, took your arm, and walked you round the corner like you were old pals. Bay rum and a big smile. ${He(cr)} wants something in return.`,
+    `${nm(cr)} telephoned the club, which ${he(cr)} has never done, and asked for you by name. ${He(cr)} wants something in return, and ${he(cr)} wants it soon.`,
   ]);
 }
 
 export function readyLine(w: World, seed: number): string {
   return vpick(w.day + seed, [
-    'Everything is in place.',
+    'It\'s all set.',
     'The car is gassed and parked two streets away, with the keys under the mat.',
-    'It is set. The man who will open the back door has been paid half.',
-    'All it needs now is a word from you.',
-    'The last piece fell into place this morning, over coffee, with a nod.',
+    'The man with the back door has half his money and a very short memory for the other half.',
+    'All it wants now is a word from you.',
+    'The last piece went into place this morning, over coffee, with one nod and a ten-dollar tip.',
   ]);
 }
 

@@ -70,9 +70,10 @@ const MOMENTS = [
   'while his coffee was still too hot to drink', 'tying his shoe', 'counting the day\'s envelopes', 'reading the racing results',
 ];
 const AFTERMATH = [
-  'The patrolman on the beat heard nothing.', 'The barber said he had been in the back.', 'Nobody on the block saw a thing, which is to say everyone did.',
+  'The patrolman on the beat heard nothing, and was very firm about it.', 'The barber, who has a window on the whole street, said he had been in the back.', 'Nobody on the block saw a thing. Forty people could have drawn you the car.',
   'His hat was found a little way off, as if he had set it down.', 'The newspapers gave it four lines on page nine.', 'His wife was told by a priest before the police arrived.',
   'The car was found burned on the landfill road two days later.', 'Somebody left the radio playing.',
+  'By lunch the butcher had it that he owed money, and the baker had it that he owed a woman.',
 ];
 
 export function murderText(w: World, rng: Rng, victim: Person, believed: Person | undefined, place: string, publicKnown: boolean, truth: Person): string {
@@ -85,33 +86,33 @@ export function murderText(w: World, rng: Rng, victim: Person, believed: Person 
   ]);
   const after = rng.pick(AFTERMATH).replace(/\bHis\b/g, His(victim)).replace(/\bhis\b/g, his(victim));
   let blame: string;
-  if (publicKnown) blame = `Everyone knows it was ${nm(truth)}. Knowing is not the same as saying.`;
-  else if (believed && believed.id !== truth.id) blame = `On ${rng.pick(['the street', 'the piers', 'the avenue', 'the stoops'])} they say it was ${nm(believed)}'s doing.`;
-  else if (believed) blame = `On the street they say ${nm(believed)}. Nobody says it twice.`;
-  else blame = 'Nobody will say whose men they were.';
+  if (publicKnown) blame = `Everybody knows it was ${nm(truth)}. Try getting anybody to say so to a cop.`;
+  else if (believed && believed.id !== truth.id) blame = `On ${rng.pick(['the street', 'the piers', 'the avenue', 'the stoops'])} they are saying it was ${nm(believed)}'s doing, and ${nm(believed)} is not saying different.`;
+  else if (believed) blame = `On the street they say ${nm(believed)}, and then they look at their shoes.`;
+  else blame = 'Nobody will say whose men they were. Nobody asks.';
   return `${opener} ${after} ${blame}`;
 }
 
 export function failedHitText(rng: Rng, target: Person, place: string): string {
   return rng.pick([
-    `Two men fired at ${nm(target)} ${place}. ${He(target)} lived. ${He(target)} went back to work the following week, and the street started calling ${him(target)} lucky.`,
-    `Someone tried to kill ${nm(target)} ${place}. The first shot went into the doorframe and the second went nowhere. ${He(target)} has not sat with ${his(target)} back to a door since.`,
+    `Two men fired at ${nm(target)} ${place}. ${He(target)} lived. ${He(target)} was back at work the following week with ${his(target)} arm in a sling, and the street was calling ${him(target)} lucky. By Saturday ${he(target)} believed it.`,
+    `Someone tried to kill ${nm(target)} ${place}. The first shot took a piece out of the doorframe and the second took the window of a dry cleaner's. ${He(target)} has not sat with ${his(target)} back to a door since.`,
   ]);
 }
 
 export function slapText(rng: Rng, actor: Person, target: Person, place: string, n: number): string {
   return rng.pick([
-    `${nm(actor)} slapped ${nm(target)} across the face ${place}. ${Cap(numberWord(n))} people saw it. By Sunday the whole neighbourhood knew.`,
-    `${Cap(place)}, in front of ${numberWord(n)} people, ${nm(actor)} told ${nm(target)} exactly what ${he(actor)} thought of ${him(target)}. ${first(target)} said nothing. People noticed that ${he(target)} said nothing.`,
-    `${nm(actor)} took ${nm(target)} by the collar ${place} and spoke to ${him(target)} like a child. ${Cap(numberWord(n))} people pretended not to listen.`,
+    `${nm(actor)} slapped ${nm(target)} across the face ${place}, hard enough to hear from the street. ${Cap(numberWord(n))} people saw it, and by Sunday so had the rest of the neighbourhood, with improvements.`,
+    `${Cap(place)}, in front of ${numberWord(n)} people, ${nm(actor)} told ${nm(target)} what ${he(actor)} thought of ${him(target)}, and then what ${he(actor)} thought of ${his(target)} mother. ${first(target)} said nothing. Everybody noticed ${he(target)} said nothing.`,
+    `${nm(actor)} took ${nm(target)} by the collar ${place} and talked to ${him(target)} like a child who had wet the bed. ${Cap(numberWord(n))} people pretended to be deaf.`,
   ]);
 }
 
 export function beatingText(rng: Rng, actor: Person, target: Person, place: string): string {
   const hurt = rng.pick(['broke three of his ribs', 'broke his hand in a car door', 'broke his jaw', 'put him in St. Vincent\'s for a month', 'cracked his skull against a bumper']).replace(/\bhis\b/g, his(target)).replace(/\bhim\b/g, him(target));
   return rng.pick([
-    `${nm(actor)}'s people caught ${nm(target)} ${place} and ${hurt}.`,
-    `${nm(target)} was beaten ${place}. The men who did it ${hurt}. Everyone knows whose men they were.`,
+    `${nm(actor)}'s boys caught ${nm(target)} ${place} and ${hurt}. They left ${his(target)} wallet in ${his(target)} pocket, so nobody would mistake it for a robbery.`,
+    `${nm(target)} was beaten ${place}. The men who did it ${hurt}, and one of them stopped to straighten ${his(target)} hat. Everybody knows whose men they were.`,
   ]);
 }
 

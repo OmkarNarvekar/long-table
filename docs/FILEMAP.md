@@ -60,8 +60,10 @@ sim/spend.ts [481] Where the money goes. A man who makes it has to spend it on s
 sim/standing.ts [51] Standing is what the street thinks of a man. It comes quickly to a man with no name and slowly to a man who has one,
 sim/street.ts [494] The street: venues, the rackets run from them, the money that comes off them, the heat they draw,
 sim/table.ts [285] The player's side of the Family: the Sunday table when they sit at the head of it, and the business they can
-sim/text.ts [585] The prose. Short sentences, concrete, quiet. Never winks.
+sim/text.ts [586] The prose. Short sentences, concrete, quiet. Never winks.
 sim/tick.ts [192] The clock. Days pass; most decisions land monthly; the wider city moves quarterly.
+sim/tieletters.ts [55] The letters of friends and rivals: a man offers his hand, and the news when a friendship ends, a rival is named, or a friend dies.
+sim/ties.ts [228] Friends and rivals: two explicit, limited statuses between men, kept on the men themselves (`friends`, `rivals`).
 sim/types.ts [757] Every shape in the game: Person, World, Job, Thread, Metrics and the rest
 sim/variety.ts [87] More than one way to tell the letters that come most often: the slap in public, the beating, the offer of peace,
 sim/view.ts [449] What the player can see. Information is the scarce resource; this is where the fog lives.
@@ -199,5 +201,6 @@ npm run check:starts | headless/starts.ts [202] Every way into the life, at ever
 npm run check:stories | headless/stories.ts [122] Every storylet, many times over: lets one city run from 1920 to 2016, stopping in every decade to try each scene
 (no npm script) | headless/summarise.ts [20] Aggregates per-seed century reports written by scripts/check-centuries.sh
 npm run check:threads | headless/threads.ts [360] The Threads layer, end to end. A robot plays a few manual games (answering every letter at random, using the Threads
+npm run check:ties | headless/ties.ts [59] Friends and rivals: they form through history, they are limited, they break, they are marked, and the stoop boys start as friends.
 npm run check:who | headless/who.ts [70] "Who is this?" Every letter and every clipping that names someone the player should be able to place says who they are
 ./scripts/check-centuries.sh N YEARS | N seeds of a YEARS-year world in parallel, against the 42 criteria (npm run check:centuries is 20 x 100)
