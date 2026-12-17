@@ -155,7 +155,12 @@ export function think(c: Ctx, p: Person) {
 
 function tryReconcile(c: Ctx, p: Person, t: Person) {
   const { w, rng } = c;
-  if (t.id === w.player.charId) { raise(c, 'peace_offered', { from: p.id }); return; }
+  if (t.id === w.player.charId) {
+    // only somebody the player actually knows may send a priest: same outfit, same house, or a shared history of acts
+    const known = (p.outfitId !== null && p.outfitId === t.outfitId) || p.houseId === t.houseId || (getRel(w, t.id, p.id)?.mems.length ?? 0) > 0;
+    if (known) raise(c, 'peace_offered', { from: p.id });
+    return;
+  }
   const back = hatred(w, t.id, p.id);
   const accept = back < 50 || (has(t, 'forgiving') || has(t, 'merciful')) && back < 80 || rng.chance(0.15);
   if (t.vendetta?.target === p.id && has(t, 'vindictive')) return;
