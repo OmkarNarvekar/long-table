@@ -47,7 +47,7 @@ export function YardScreen() {
           )}
         </div>
       )}
-      {!v.you && <div className="fogged">You are on the outside. Keep it that way. The people below are the ones the city put away; some of them are yours.</div>}
+      {!v.you && <div className="fogged">You are on the outside. Keep it that way, and say a prayer for the lawyer. The people below are the ones the city put away; some of them are yours.</div>}
 
       <div className="tab-label"><span>THE PRISONS</span></div>
       <div className="grid2">

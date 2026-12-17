@@ -48,7 +48,7 @@ const SPEC: EventSpec = {
   },
   resolve: (c, x, k) => {
     const f = beatFor(c, x);
-    if (!f) return 'It had been settled without you, and nobody thought to say.';
+    if (!f) return 'It got settled without you, and nobody thought to mention it.';
     const o = f.b.opts.find((y) => y.key === k && !y.off);
     if (!o) return undefined;
     c.w.metrics.threadScenes = (c.w.metrics.threadScenes ?? 0) + 1;
@@ -95,7 +95,7 @@ function threadsPass(c: Ctx) {
     if (!arc) { close(c, t, 'lost'); continue; }
     const reason = arc.over?.(c, t);
     if (reason) { close(c, t, reason); continue; }
-    if (w.day - t.since > 6 * 365) { close(c, t, 'faded', 'It has been years. Nobody speaks of it now.'); continue; }
+    if (w.day - t.since > 6 * 365) { close(c, t, 'faded', 'It has been years. Nobody brings it up now, except the old women.'); continue; }
     if (t.next > w.day || waiting(w, t)) continue;
     const b = arc.beat(c, t);
     if (!b) { t.next = w.day + 30; continue; }
@@ -131,7 +131,7 @@ export function performThreadAct(c: Ctx, id: number, key: string): string {
   const arc = t && ARCS[t.kind];
   if (!t || !arc || t.done) return 'That is over and done with.';
   const a = arc.acts?.(c, t).find((x) => x.key === key);
-  if (!a) return 'There is nothing to be done about that now.';
+  if (!a) return 'There is nothing to be done about that now. Go home.';
   if (a.off) return a.req ?? 'Not now.';
   const h = a.hours ?? 2;
   if (hoursLeft(w) < h) return noHours(h);
@@ -146,7 +146,7 @@ export function callOffScheme(c: Ctx, id: number): string {
   const s = c.w.schemes.find((x) => x.id === id && !x.done && x.owner === c.w.player.charId);
   if (!s) return 'There was nothing to call off.';
   s.done = true;
-  return 'You told them it was finished. Whatever was said about it stays where it was said, and the men go back to their own business.';
+  return 'You told them it was finished. Whatever got said stays where it was said, and the men go back to their coffee and their own business.';
 }
 
 export { live, threadsOf };

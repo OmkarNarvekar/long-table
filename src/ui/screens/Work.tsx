@@ -59,7 +59,7 @@ export function WorkScreen() {
       {!v.you.canLead && v.you.why && <div className="notice">{v.you.why}</div>}
 
       <div className="tab-label"><span>ON THE TABLE</span><span>{v.board.length ? 'planning takes three hours' : ''}</span></div>
-      {v.board.length === 0 && <div className="fogged">Nothing on the table. Your capo hands out work every few weeks; your crew and the street bring the rest. Or start something of your own, below.</div>}
+      {v.board.length === 0 && <div className="fogged">Nothing on the table. Sit tight and look hungry. Your capo hands out work every few weeks; your crew and the street bring the rest. Or start something of your own, below.</div>}
       <div className="jobs">
         {v.board.map((j) => <Job key={j.id} j={j} canLead={v.you.canLead} onPlan={() => setPlan(j.id)} onDrop={() => drop(j.id)} />)}
       </div>

@@ -52,7 +52,7 @@ export function BackRoomScreen() {
 
       <div className="tab-label"><span>LEGEND PRESETS</span><span>applied to you</span></div>
       <div className="presets">
-        {([['legend', 'The Living Legend', 'Every skill at 20, Hero of the Street, feared across the city.'], ['untouchable', 'The Untouchable', 'No bullet finds you, no case survives, and nobody around you will talk.'], ['patriarch', 'The Patriarch', 'A long life, strong children, a house that will not cross you.'], ['owns_city', 'Owns the City', 'Every boss fears you, and every seat of power is on your payroll.'], ['feared', 'Feared', 'Everyone of note is afraid of you.'], ['beloved', 'Beloved', 'Everyone of note likes and trusts you.']] as const).map(([k, l, h]) => (
+        {([['legend', 'The Living Legend', 'Every skill at 20, Hero of the Street, feared across the city.'], ['untouchable', 'The Untouchable', 'No bullet finds you, no case survives, and nobody around you will talk.'], ['patriarch', 'The Patriarch', 'A long life, strong children, a house that will not cross you.'], ['owns_city', 'Owns the City', 'Every boss fears you, and every seat of power is on your payroll, down to the man who sweeps the courthouse.'], ['feared', 'Feared', 'Everyone of note is afraid of you.'], ['beloved', 'Beloved', 'Everyone of note likes and trusts you.']] as const).map(([k, l, h]) => (
           <button key={k} className="act" onClick={() => run({ op: 'preset', name: k })}><span className="l">{l}</span><span className="h">{h}</span></button>
         ))}
       </div>

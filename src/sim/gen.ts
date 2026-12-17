@@ -436,11 +436,11 @@ function openingPages(c: Ctx, playerHouse: number, heroId: number, theirs = true
   const father = P(w, hero.father);
   chron(w, { kind: 'era', head: ERA.dry.head, text: ERA.dry.chapter, people: [], houses: [], weight: 5, public: true, day: w.day });
   const openers = rng.shuffle([
-    (b: Person, hood: string, o: Outfit) => `${b.first} ${b.last} has kept ${hood} since ${yearOf(o.founded)}. Nothing is unloaded on its piers or sold from its pushcarts without somebody's nephew being paid.`,
-    (b: Person, hood: string) => `They say ${b.first} ${b.last} still eats lunch at the same table in ${hood} every day at one, and that nobody has sat in his chair in twenty years.`,
-    (b: Person, hood: string, o: Outfit) => `${b.first} ${b.last} sent word through the parish that the ${o.name.replace(/^the /, '').replace(/ outfit$/, '')} people would see to the widows this winter. In ${hood} that is called a promise and a warning.`,
-    (b: Person, hood: string) => `Nobody in ${hood} calls ${b.first} ${b.last} anything but Mr. ${b.last}. Nobody in ${hood} has needed to call the police in years, either.`,
-    (b: Person, hood: string) => `${b.first} ${b.last}'s people collect on Fridays in ${hood}. The grocers keep the envelope by the register, next to the saint.`,
+    (b: Person, hood: string, o: Outfit) => `${b.first} ${b.last} has kept ${hood} since ${yearOf(o.founded)}. Nothing is unloaded on its piers or sold from its pushcarts without somebody's nephew being paid, and the nephew is always called Sal.`,
+    (b: Person, hood: string) => `They say ${b.first} ${b.last} still eats lunch at the same table in ${hood} every day at one, and that nobody has sat in his chair in twenty years, not even the dog, and the dog is a brave dog.`,
+    (b: Person, hood: string, o: Outfit) => `${b.first} ${b.last} sent word through the parish that the ${o.name.replace(/^the /, '').replace(/ outfit$/, '')} people would see to the widows this winter. In ${hood} the old women crossed themselves, and the grocers marked up the candles.`,
+    (b: Person, hood: string) => `Nobody in ${hood} calls ${b.first} ${b.last} anything but Mr. ${b.last}. Nobody in ${hood} has needed to call the police in years, either. The police have noticed, and are grateful, and are not asking why.`,
+    (b: Person, hood: string) => `${b.first} ${b.last}'s people collect on Fridays in ${hood}. The grocers keep the envelope by the register, next to the saint, and nobody has ever once been short, or dared to say they were.`,
   ]);
   let oi = 0;
   for (const o of Object.values(w.outfits)) {

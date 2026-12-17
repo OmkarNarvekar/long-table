@@ -93,7 +93,7 @@ export function ThreadsScreen() {
       )}
 
       <Fold id="t.schemes" title="YOUR SCHEMES" aside={v.schemes.length ? `${v.schemes.length} running` : 'none'}>
-        {v.schemes.length === 0 && <div className="fogged">You have nothing set moving. Schemes are started from a man's dossier: a beating, a ruin, a seduction, a skim, worse. One at a time.</div>}
+        {v.schemes.length === 0 && <div className="fogged">You have nothing set moving. Everything good starts with a quiet word. Schemes are started from a man's dossier: a beating, a ruin, a seduction, a skim, worse. One at a time.</div>}
         <div className="grid2">
           {v.schemes.map((s) => (
             <div key={s.id} className="outfit-card">
@@ -115,7 +115,7 @@ export function ThreadsScreen() {
       </Fold>
 
       <Fold id="t.mine" title="STORIES YOU ARE IN" aside={v.mine.length ? `${v.mine.length}` : 'none'}>
-        {v.mine.length === 0 && <div className="fogged">Nothing is running that touches you directly. It will not stay that way. Be at the club, be useful, make an enemy or a friend.</div>}
+        {v.mine.length === 0 && <div className="fogged">Nothing is running that touches you directly. It will not stay that way. Be at the club, be useful, make an enemy or a friend, and keep your hat on a hook near the door.</div>}
         <div className="grid2">{v.mine.map((t) => <ThreadCard key={t.id} t={t} />)}</div>
       </Fold>
 

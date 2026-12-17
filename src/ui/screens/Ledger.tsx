@@ -11,7 +11,7 @@ export function LedgerScreen() {
   return (
     <div>
       <h1>The Ledger</h1>
-      <p className="ink2">Your money, line by line; the places you answer for; and the favour book, which is worth more than either.</p>
+      <p className="ink2">Your money, line by line; the places you answer for; and the favour book, which is worth more than the first two and gets balanced less often.</p>
       <div className="ledger-top">
         <div className="big-number"><span className="k">In your pocket</span><span className="v">{money(l.wealth)}</span></div>
         <div className="big-number"><span className="k">Came in last month</span><span className="v">{money(l.lastMonth)}</span></div>
@@ -36,7 +36,7 @@ export function LedgerScreen() {
       <SpendSection />
 
       <div className="tab-label"><span>YOUR LINES</span></div>
-      {l.lines.length === 0 && <p className="muted">Nothing has come in yet. Ask your capo for something to run.</p>}
+      {l.lines.length === 0 && <p className="muted">Nothing has come in yet. Ask your capo for something to run, and bring a hat to say thank you with.</p>}
       {l.lines.map((x, i) => <div key={i} className="ledger-row dated"><span className="yr">{x.date}</span><span>{x.line}</span><span className={`amt${x.amount < 0 ? ' neg' : ''}`}>{money(x.amount)}</span></div>)}
 
       {l.mine.length > 0 && <><div className="tab-label"><span>WHAT YOU RUN</span></div><div className="venues">{l.mine.map((v) => <VenueRow key={v.id} v={v} showHood />)}</div></>}
