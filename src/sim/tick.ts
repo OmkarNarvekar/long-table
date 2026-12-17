@@ -16,6 +16,7 @@ import { raise, seasonalPlayerEvents } from './events';
 import { directorDaily, directorMonthly } from './director';
 import { checkEnd, trackLine } from './ending';
 import { layerThreeMonthly, layerThreeQuarterly, layerThreeYearly, layerTwoMonthly, layerTwoQuarterly, layerTwoYearly } from './layers';
+import { doRounds } from './rounds';
 
 export const LIGHT_TARGET = 2400;
 
@@ -23,6 +24,7 @@ export const LIGHT_TARGET = 2400;
 export function advanceDay(c: Ctx): boolean {
   const { w } = c;
   wire();
+  if (w.player.rounds?.on) doRounds(c);
   w.day++;
   trackLine(w);
   checkEnd(w);

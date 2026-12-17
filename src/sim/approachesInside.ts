@@ -9,6 +9,7 @@ import { dig } from './mind';
 import { enlist } from './family';
 import { first } from './text';
 import { clamp, secretWords, VERBS, type AX } from './approaches';
+import { seatsOf } from './seats';
 
 const SHORT: Record<string, string> = { halloran: 'Halloran', coldwater: 'Coldwater', federal: 'Marlow Creek' };
 /** Where the player is locked up, for the line that says why most of the dossier is closed. */
@@ -25,6 +26,8 @@ const weight = (x: AX) => Math.max(-1, Math.min(1, (juice(x.pl) - juice(x.t)) / 
 
 /** A man locked up in the same place as the player. */
 export const onTheTier = (x: AX) => !!x.pl.inside && !!x.t.inside && x.t.inside.prison === x.pl.inside.prison && x.t.id !== x.pl.id;
+/** The man who holds the guards' seat at the prison the player is in. */
+export const withTheGuard = (x: AX) => !!x.pl.inside && x.t.id !== x.pl.id && seatsOf(x.w).some((s) => s.kind === 'guards' && s.key === x.pl.inside!.prison && s.holder === x.t.id);
 const ours = (x: AX) => onTheTier(x) && x.pl.outfitId !== null && x.t.outfitId === x.pl.outfitId;
 /** Somebody a man in a cell can still reach: by letter, by the visiting room, by his people. */
 const reachable = (x: AX) => !!x.pl.inside && x.t.id !== x.pl.id && !onTheTier(x) && x.a >= 8;
@@ -34,7 +37,7 @@ const reachable = (x: AX) => !!x.pl.inside && x.t.id !== x.pl.id && !onTheTier(x
 VERBS.push({
   key: 'in_share', group: 'kind', hours: 1, label: 'Share what you have',
   hint: 'Cigarettes, a candy bar, a newspaper two days old. Inside, a small kindness is a large debt.',
-  show: onTheTier,
+  show: (x) => onTheTier(x) || withTheGuard(x),
   opts: [
     {
       key: 'smokes', label: 'A carton of cigarettes', cost: (x) => price(x, 30),
@@ -47,7 +50,7 @@ VERBS.push({
       },
     },
     {
-      key: 'table', label: 'A place at your table in the mess hall', stat: 'presence',
+      key: 'table', label: 'A place at your table in the mess hall', stat: 'presence', show: onTheTier,
       hint: 'Where a man sits at meals says whose he is. Give him a seat and the tier will say he is yours.',
       odds: (x) => clamp(0.55 + weight(x) * 0.15 + warm(x) * 0.2 + (skill(x.pl, 'presence') - 8) * 0.02),
       run: (c, x, good) => {
@@ -59,7 +62,7 @@ VERBS.push({
       },
     },
     {
-      key: 'papers', label: 'Read his legal papers', stat: 'acumen',
+      key: 'papers', label: 'Read his legal papers', stat: 'acumen', show: onTheTier,
       hint: 'Half the men in here are doing time on a sentence nobody explained to them. A man who can read the small print is worth a great deal.',
       odds: (x) => clamp(0.5 + (skill(x.pl, 'acumen') - 8) * 0.04),
       run: (c, x, good) => {
@@ -87,6 +90,41 @@ VERBS.push({
         bump(x.t, 3); bump(x.pl, 1);
         x.pl.rep.honour = Math.min(100, x.pl.rep.honour + 1);
         return `You walked out into the yard and stood next to ${first(x.t)}, close enough to touch, and said nothing. Two men who had been watching him found something else to look at, very fast. He has not stopped thanking you with his eyes since, like a dog.`;
+      },
+    },
+  ],
+});
+
+// ---------------------------------------------------------------- the quiet ways
+
+VERBS.push({
+  key: 'in_pass', group: 'kind', hours: 1, label: (x) => `Pass the time with ${first(x.t)}`,
+  hint: 'No favour asked and none given. A word on the stairs, a cup of tea, the weather. Most of what keeps a man alive in here is this.',
+  show: (x) => onTheTier(x) || withTheGuard(x),
+  opts: [
+    {
+      key: 'word', label: 'A word on the tier',
+      hint: 'It costs an hour, and it is remembered longer than it was worth.',
+      run: (c, x) => {
+        if (withTheGuard(x)) return `You said good morning to ${first(x.t)} and he said it back. In a place like this, that is a conversation.`;
+        remember(c.w, x.t.id, x.pl.id, { kind: 'bond', act: 'did_time_together', w: Math.max(1, 3 * x.dim) });
+        return `You and ${first(x.t)} stood at the rail for an hour and talked about the food, the weather and a man you both used to know. Neither of you asked for anything. It was the best hour of the week.`;
+      },
+    },
+  ],
+});
+
+VERBS.push({
+  key: 'in_aloof', group: 'kind', hours: 1, label: (x) => `Keep clear of ${first(x.t)}`,
+  hint: 'A man who wants nothing from anybody is hard to hurt. Be seen to keep your distance, and be polite about it.',
+  show: onTheTier,
+  opts: [
+    {
+      key: 'distance', label: 'Keep your distance',
+      hint: 'You eat at the other end of the room and say nothing. Nobody can say you gave offence.',
+      run: (_c, x) => {
+        bump(x.pl, 0.5);
+        return `You ate at the far end of the hall and let ${first(x.t)} have the near one. Nothing was said. A man who wants nothing is a man nobody has to deal with.`;
       },
     },
   ],
@@ -265,6 +303,6 @@ VERBS.push({
 });
 
 /** Every verb a man in a cell has of his own. */
-export const INSIDE_VERBS = new Set(['in_share', 'in_back', 'in_lean', 'in_ask', 'in_bring', 'in_tier', 'in_letter']);
+export const INSIDE_VERBS = new Set(['in_pass', 'in_aloof', 'in_share', 'in_back', 'in_lean', 'in_ask', 'in_bring', 'in_tier', 'in_letter']);
 /** The old verbs that still reach through a wall: a parcel through the visiting room, a debt called in by post. */
 export const REACHES_OUT = new Set(['gift', 'callin']);

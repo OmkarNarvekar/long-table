@@ -93,7 +93,10 @@ function enterPlayerPrison(c: Ctx, p: Person) {
 function leavePlayerPrison(c: Ctx, p: Person, how: string) {
   const { w } = c;
   if (w.player.insideSaved) { w.player.delegate = w.player.insideSaved; w.player.insideSaved = undefined; }
-  void p; void how;
+  // the rounds are over when the gate opens
+  const r = w.player.rounds;
+  if (r?.on) { r.on = false; r.halt = how === 'escape' ? 'You are over the wall.' : 'You are out. The rounds are over.'; r.log.push({ d: w.day, stop: r.halt }); }
+  void p;
 }
 
 // ---------------------------------------------------------------- the monthly round inside

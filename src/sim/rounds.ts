@@ -1,0 +1,262 @@
+// Rounds: an auto mode for the days inside, for the player who plays prison on fast forward.
+// Each day, with the hours the player has not spent himself, it does one thing for the man (hold court, work a shift)
+// and one thing with one other man (a word, a stand, a carton), then writes one short line in a log.
+// It uses the same actions and the same hours as the buttons do, so it can never do more than a player could by hand,
+// and it only ever picks from a short list of safe ones: never a fight, a killing, an escape or a recruit.
+// It stops the clock, and hands the day back, for anything that is a decision.
+import { dateOf, MONTHS, yearOf } from './calendar';
+import { atWar } from './ops';
+import { approachActions, runApproach } from './approaches';
+import { inmates, performPrisonAction, prisonActions, prisonShort } from './prison';
+import { seatsOf } from './seats';
+import { numberWord } from './text';
+import { feel, hatred, isAlive, type Ctx } from './world';
+import type { Person, RoundsEntry, RoundsFocus, RoundsState, RoundsTreat, World } from './types';
+
+export const FOCUS: { key: RoundsFocus; label: string; hint: string }[] = [
+  { key: 'balanced', label: 'Balanced', hint: 'A little of everything, whatever the day calls for.' },
+  { key: 'quiet', label: 'Keep your head down', hint: 'Steady work, no show, and the parole board in mind.' },
+  { key: 'standing', label: 'Build standing', hint: 'Be seen. Juice is what keeps a man safe in here.' },
+  { key: 'earn', label: 'Earn', hint: 'Shifts first. It is a prison wage, but it adds up.' },
+  { key: 'safe', label: 'Stay safe', hint: 'Spend the day where it protects you most.' },
+];
+export const TREATS: { key: RoundsTreat; label: string }[] = [
+  { key: 'protect', label: 'Protective' },
+  { key: 'neutral', label: 'Neutral' },
+  { key: 'fawn', label: 'Fawning' },
+  { key: 'aloof', label: 'Standoffish' },
+  { key: 'threaten', label: 'Threatening' },
+  { key: 'leave', label: 'Leave alone' },
+];
+export const PRIORITY_WORD: Record<number, string> = { 3: 'high', 2: 'normal', 1: 'low' };
+
+export function ensureRounds(w: World): RoundsState {
+  return (w.player.rounds ??= { on: false, focus: 'balanced', treat: {}, last: {}, log: [] });
+}
+
+/** Everyone the rounds can deal with: the men on the tier, and the man who holds the guards. */
+export function rosterOf(w: World): { p: Person; guard: boolean }[] {
+  const pl = w.people[w.player.charId];
+  if (!pl?.inside) return [];
+  const out = inmates(w, pl.inside.prison).filter((x) => x.id !== pl.id && isAlive(x)).sort((a, b) => b.inside!.juice - a.inside!.juice).slice(0, 24).map((p) => ({ p, guard: false }));
+  const seat = seatsOf(w).find((s) => s.kind === 'guards' && s.key === pl.inside!.prison && s.holder !== undefined);
+  const g = seat ? w.people[seat.holder!] : undefined;
+  if (g && isAlive(g) && !out.some((x) => x.p.id === g.id)) out.push({ p: g, guard: true });
+  return out;
+}
+
+/** What a man gets until the player says otherwise: friends are looked after, rivals are given room, guards are civil. */
+export function defaultTreat(w: World, pl: Person, t: Person, guard: boolean): RoundsTreat {
+  if (guard) return 'neutral';
+  const f = feel(w, pl.id, t.id);
+  const mine = pl.outfitId !== null && t.outfitId === pl.outfitId;
+  if (mine || t.houseId === pl.houseId || f.affection + f.trust >= 40) return 'protect';
+  const rival = pl.outfitId !== null && t.outfitId !== null && t.outfitId !== pl.outfitId && (atWar(w, pl.outfitId, t.outfitId) || (w.outfits[pl.outfitId]?.grudges?.[t.outfitId] ?? 0) > 40);
+  if (rival || hatred(w, pl.id, t.id) >= 20) return 'aloof';
+  return 'leave';
+}
+
+export function treatOf(w: World, pl: Person, t: Person, guard: boolean): { t: RoundsTreat; pri: 1 | 2 | 3; custom: boolean } {
+  const r = w.player.rounds?.treat[t.id];
+  return r ? { ...r, custom: true } : { t: defaultTreat(w, pl, t, guard), pri: 2, custom: false };
+}
+
+// ---------------------------------------------------------------- the commands
+
+export interface RoundsCmd { on?: boolean; focus?: RoundsFocus; who?: number; treat?: RoundsTreat | 'default'; pri?: 1 | 2 | 3 }
+
+export function cmdRounds(w: World, cmd: RoundsCmd): boolean {
+  const r = ensureRounds(w);
+  if (cmd.on !== undefined) { r.on = cmd.on; r.halt = undefined; if (cmd.on) r.health = w.people[w.player.charId]?.health; }
+  if (cmd.focus && FOCUS.some((f) => f.key === cmd.focus)) r.focus = cmd.focus;
+  if (cmd.who !== undefined && w.people[cmd.who]) {
+    if (cmd.treat === 'default') delete r.treat[cmd.who];
+    else {
+      const pl = w.people[w.player.charId];
+      const t = w.people[cmd.who];
+      const cur = pl ? treatOf(w, pl, t, rosterOf(w).some((x) => x.guard && x.p.id === t.id)) : { t: 'leave' as RoundsTreat, pri: 2 as const };
+      const next = { t: (cmd.treat && TREATS.some((x) => x.key === cmd.treat) ? cmd.treat : cur.t) as RoundsTreat, pri: (cmd.pri ?? cur.pri) as 1 | 2 | 3 };
+      r.treat[cmd.who] = next;
+    }
+  }
+  return true;
+}
+
+/** The player starts the clock again: whatever stopped it has been seen. */
+export function clearHalt(w: World) { if (w.player.rounds?.halt) w.player.rounds.halt = undefined; }
+
+// ---------------------------------------------------------------- a day of rounds
+
+const OVERALL = ['yard', 'job', 'word_out', 'parole'];
+const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
+
+const WEIGHTS: Record<RoundsFocus, Record<string, number>> = {
+  balanced: { yard: 1, job: 1, word_out: 0.25, parole: 0 },
+  quiet: { yard: 0.5, job: 1.2, word_out: 0.1, parole: 0 },
+  standing: { yard: 1.6, job: 0.5, word_out: 0.2, parole: 0 },
+  earn: { yard: 0.5, job: 1.7, word_out: 0.15, parole: 0 },
+  safe: { yard: 1.3, job: 0.7, word_out: 0.1, parole: 0 },
+};
+
+/** Which of the day's actions is worth the hours, by the focus and by what the man needs. */
+function chooseOverall(c: Ctx, pl: Person, r: RoundsState): string | undefined {
+  const { w, rng } = c;
+  const ins = pl.inside!;
+  const acts = prisonActions(w);
+  const ps = w.prisons?.find((x) => x.key === ins.prison);
+  const scale = 1 + Math.max(0, yearOf(w.day) - 1945) / 60;
+  const standingNeed = clamp01((70 - ins.juice) / 70);
+  const safetyNeed = clamp01((45 - ins.juice) / 45) + ((ps?.tension ?? 0) > 60 ? 0.3 : 0);
+  const moneyNeed = clamp01(1 - pl.wealth / (300 * scale));
+  const recent = new Map<string, number>();
+  for (const e of r.log) if (e.a && w.day - e.d < 6) recent.set(e.a, (recent.get(e.a) ?? 0) + 1);
+  let best: { k: string; s: number } | undefined;
+  for (const k of OVERALL) {
+    const a = acts.find((x) => x.key === k && x.target === 0);
+    if (!a || !a.enabled) continue;
+    let s = WEIGHTS[r.focus][k] ?? 0;
+    if (k === 'yard') s += standingNeed * 0.9 + safetyNeed * 0.9 + (ins.juice >= 90 ? -1 : 0);
+    if (k === 'job') s += moneyNeed * 0.9 + (r.focus === 'quiet' ? 0.2 : 0);
+    if (k === 'word_out') s += pl.rank === 'boss' ? 0.6 : 0;
+    // the parole board: only after the clock has been stopped for it once, so the player has been told
+    if (k === 'parole') { if (r.paroleSeen !== ins.parole) continue; s = 3; }
+    s -= (recent.get(k) ?? 0) * 0.4;
+    s += rng.next() * 0.15;
+    if (!best || s > best.s) best = { k, s };
+  }
+  return best && best.s >= 0.25 ? best.k : undefined;
+}
+
+/** For each treatment, what the rounds are willing to do, in order of preference, and how sure it must be. */
+const PLAN: Record<Exclude<RoundsTreat, 'leave'>, { verb: string; opt: string; min: number }[]> = {
+  protect: [{ verb: 'in_tier', opt: 'cards', min: 0 }, { verb: 'in_tier', opt: 'cover', min: 0.6 }, { verb: 'in_back', opt: 'stand', min: 0.6 }],
+  neutral: [{ verb: 'in_pass', opt: 'word', min: 0 }],
+  fawn: [{ verb: 'in_share', opt: 'table', min: 0.6 }, { verb: 'in_share', opt: 'smokes', min: 0 }],
+  aloof: [{ verb: 'in_aloof', opt: 'distance', min: 0 }],
+  threaten: [{ verb: 'in_lean', opt: 'stare', min: 0.55 }, { verb: 'in_lean', opt: 'cut', min: 0.65 }],
+};
+
+const PRI_RANK: Record<number, number> = { 3: 3, 2: 2, 1: 1 };
+
+function chooseOne(c: Ctx, pl: Person, r: RoundsState): { t: Person; verb: string; opt: string } | undefined {
+  const { w, rng } = c;
+  const hours = w.player.ap ?? 0;
+  if (hours < 1) return undefined;
+  const limit = Math.max(0, Math.min(pl.wealth * 0.25, pl.wealth - 20));
+  const cands: { p: Person; pri: number; last: number; options: { verb: string; opt: string }[] }[] = [];
+  for (const { p, guard } of rosterOf(w)) {
+    const tr = treatOf(w, pl, p, guard);
+    if (tr.t === 'leave') continue;
+    // never lean on a man with more weight than you: that is how a fight starts
+    if (tr.t === 'threaten' && (p.inside?.juice ?? 0) > (pl.inside?.juice ?? 0) + 15) continue;
+    if (tr.t === 'threaten' && guard) continue;
+    const acts = approachActions(w, pl, p, hours, 0);
+    const options: { verb: string; opt: string }[] = [];
+    for (const step of PLAN[tr.t]) {
+      const v = acts.find((a) => a.key === step.verb);
+      const o = v?.opts?.find((x) => x.key === step.opt);
+      if (!v || !o || !o.enabled) continue;
+      if ((o.oddsN ?? 100) / 100 < step.min) continue;
+      const cost = Number(/\$([\d,]+)/.exec(o.stat ?? '')?.[1]?.replace(/,/g, '') ?? 0);
+      if (cost > limit) continue;
+      options.push({ verb: step.verb, opt: step.opt });
+    }
+    if (options.length) cands.push({ p, pri: PRI_RANK[tr.pri] ?? 2, last: r.last[p.id] ?? -1e9, options });
+  }
+  if (!cands.length) return undefined;
+  // highest priority first; among equals, the one the rounds have not dealt with for longest
+  cands.sort((a, b) => b.pri - a.pri || a.last - b.last || a.p.id - b.p.id);
+  const top = cands[0];
+  const o = rng.pick(top.options);
+  return { t: top.p, ...o };
+}
+
+function stop(w: World, r: RoundsState, why: string) {
+  r.halt = why;
+  r.log.push({ d: w.day, stop: why });
+}
+
+/** Called at the end of each day, before the next one starts: spends the hours the player left. */
+export function doRounds(c: Ctx) {
+  const { w } = c;
+  const r = w.player.rounds;
+  if (!r?.on || w.player.auto) return;
+  const pl = w.people[w.player.charId];
+  if (!pl || !isAlive(pl) || !pl.inside) return;
+  const ins = pl.inside;
+  // the things that are a decision are not the rounds' to make
+  if (r.health !== undefined && pl.health <= r.health - 8) { r.health = pl.health; stop(w, r, 'You were hurt. Somebody has made a point of you.'); return; }
+  r.health = pl.health;
+  const ps = w.prisons?.find((x) => x.key === ins.prison);
+  if (ps?.lastRiot !== undefined && w.day - ps.lastRiot <= 1) { stop(w, r, `There is a riot at ${prisonShort(ins.prison)}.`); return; }
+  if (!ins.pretrial && ins.parole !== undefined && w.day >= ins.parole && r.paroleSeen !== ins.parole) { r.paroleSeen = ins.parole; stop(w, r, 'The parole board will hear you now. Work on it yourself, or let the rounds try.'); return; }
+
+  const entry: RoundsEntry = { d: w.day };
+  const k = chooseOverall(c, pl, r);
+  if (k) { performPrisonAction(c, k, 0); entry.a = k; }
+  const pick = chooseOne(c, pl, r);
+  if (pick && pl.inside) {
+    const res = runApproach(c, pick.verb, pick.opt, pick.t, 0);
+    if (res.ok) { entry.p = { id: pick.t.id, k: `${pick.verb}:${pick.opt}` }; r.last[pick.t.id] = w.day; }
+  }
+  if (entry.a || entry.p) r.log.push(entry);
+  if (r.log.length > 150) r.log.splice(0, r.log.length - 150);
+}
+
+// ---------------------------------------------------------------- what the log says
+
+const ACT: Record<string, (job?: string) => string> = {
+  yard: () => 'Held court in the yard',
+  job: (job) => `Worked the ${job ?? 'kitchen'}`,
+  word_out: () => 'Sent word out',
+  parole: () => 'Worked on the parole board',
+};
+const WITH: Record<string, (n: string) => string> = {
+  'in_lean:cut': (n) => `Took a cut from ${n}`,
+  'in_lean:stare': (n) => `Let ${n} see you looking`,
+  'in_back:stand': (n) => `Stood with ${n}`,
+  'in_tier:cover': (n) => `Watched ${n}'s back`,
+  'in_tier:cards': (n) => `Played cards with ${n}`,
+  'in_aloof:distance': (n) => `Kept clear of ${n}`,
+  'in_pass:word': (n) => `Passed the time with ${n}`,
+  'in_share:table': (n) => `Gave ${n} a seat at your table`,
+  'in_share:smokes': (n) => `Gave ${n} a carton`,
+};
+const times = (n: number) => (n === 1 ? '' : n === 2 ? ' twice' : ` ${numberWord(n)} times`);
+const short = (d: number) => { const t = dateOf(d); return `${MONTHS[t.m].slice(0, 3)} ${t.d}`; };
+
+export interface RoundsLogLine { head: string; text: string }
+
+/** The last week day by day, and everything before that a week at a time. */
+export function roundsLog(w: World, job?: string): RoundsLogLine[] {
+  const r = w.player.rounds;
+  if (!r) return [];
+  const name = (id: number) => w.people[id]?.last ?? 'a man';
+  const lines: RoundsLogLine[] = [];
+  const recent = r.log.filter((e) => w.day - e.d < 7);
+  for (const e of recent.slice().reverse()) {
+    const bits: string[] = [];
+    if (e.stop) bits.push(e.stop);
+    if (e.a && ACT[e.a]) bits.push(`${ACT[e.a](job)}.`);
+    if (e.p && WITH[e.p.k]) bits.push(`${WITH[e.p.k](name(e.p.id))}.`);
+    if (bits.length) lines.push({ head: short(e.d), text: bits.join(' ') });
+  }
+  const older = r.log.filter((e) => w.day - e.d >= 7);
+  const weeks = new Map<number, RoundsEntry[]>();
+  for (const e of older) { const k = Math.floor(e.d / 7); let a = weeks.get(k); if (!a) weeks.set(k, (a = [])); a.push(e); }
+  for (const k of [...weeks.keys()].sort((a, b) => b - a).slice(0, 8)) {
+    const es = weeks.get(k)!;
+    const acts = new Map<string, number>();
+    const people = new Map<string, number>();
+    const stops: string[] = [];
+    for (const e of es) {
+      if (e.stop) stops.push(e.stop);
+      if (e.a && ACT[e.a]) acts.set(ACT[e.a](job), (acts.get(ACT[e.a](job)) ?? 0) + 1);
+      if (e.p && WITH[e.p.k]) { const t = WITH[e.p.k](name(e.p.id)); people.set(t, (people.get(t) ?? 0) + 1); }
+    }
+    const part = (m: Map<string, number>) => [...m].map(([t, n]) => `${t}${times(n)}`).join(', ');
+    const text = [part(acts), part(people), ...stops].filter(Boolean).join('. ');
+    if (text) lines.push({ head: `Week of ${short(Math.min(...es.map((e) => e.d)))}`, text: `${text}.` });
+  }
+  return lines;
+}

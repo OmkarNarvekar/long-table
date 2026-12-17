@@ -16,6 +16,7 @@ import { orgView } from './orgview';
 import { performBusiness } from './table';
 import { migrate } from './migrate';
 import { wire } from './wire';
+import { clearHalt, cmdRounds, type RoundsCmd } from './rounds';
 import { jobPlanView, lawView, seatsView, workView, yardView } from './view3';
 import { callOffScheme, performThreadAct } from './threads';
 import { threadsView, withStories } from './threads/view';
@@ -84,6 +85,7 @@ export type Command =
   | { c: 'cutout'; key: string; target: number }
   | { c: 'seat'; key: string; target: number }
   | { c: 'inside'; key: string; target: number }
+  | ({ c: 'rounds' } & RoundsCmd)
   | { c: 'thread'; id: number; key: string }
   | { c: 'scheme_off'; id: number }
   | { c: 'plan'; target: number }
@@ -149,6 +151,8 @@ export class SimHost {
       advanceDay(this.c);
       moved = true;
       if (this.w.pending.length) { this.acc = 0; break; }
+      // the rounds hand the day back: a hearing, a hurt, a riot, a release
+      if (this.w.player.rounds?.halt) { this.paused = true; this.acc = 0; break; }
       // the book is full, or the house is finished: stop the clock once, so the last chapter can be read
       if (this.w.ended && this.w.ended.day !== this.noticedEnd) { this.noticedEnd = this.w.ended.day; this.paused = true; this.acc = 0; break; }
       const pl = this.w.people[this.w.player.charId];
@@ -160,7 +164,7 @@ export class SimHost {
 
   step(days: number) {
     if (!this.w || !this.c) return;
-    for (let i = 0; i < days; i++) { advanceDay(this.c); if (this.w.pending.length) break; }
+    for (let i = 0; i < days; i++) { advanceDay(this.c); if (this.w.pending.length || this.w.player.rounds?.halt) break; }
   }
 
   summary(): Summary | undefined { return this.w ? summary(this.w, this.speed, this.paused) : undefined; }
@@ -209,8 +213,8 @@ export class SimHost {
       case 'new': this.newGame(cmd.opts); this.kept = undefined; return true;
       case 'history': return this.history();
       case 'load': this.load(cmd.world); this.kept = undefined; return true;
-      case 'speed': this.speed = Math.max(1, Math.min(5, cmd.speed)); this.paused = false; return true;
-      case 'pause': this.paused = cmd.paused; return true;
+      case 'speed': this.speed = Math.max(1, Math.min(5, cmd.speed)); this.paused = false; clearHalt(this.w!); return true;
+      case 'pause': this.paused = cmd.paused; if (!cmd.paused) clearHalt(this.w!); return true;
       case 'step': this.step(cmd.days); return true;
       case 'epilogue_seen': if (this.w?.ended) this.w.ended.shown = true; return true;
     }
@@ -230,6 +234,7 @@ export class SimHost {
       case 'cutout': return cmdCutout(this.c, cmd.key, cmd.target);
       case 'seat': return cmdSeat(this.c, cmd.key, cmd.target);
       case 'inside': return performPrisonAction(this.c, cmd.key, cmd.target);
+      case 'rounds': return cmdRounds(this.w, cmd);
       case 'thread': return performThreadAct(this.c, cmd.id, cmd.key);
       case 'scheme_off': return callOffScheme(this.c, cmd.id);
       case 'plan': { const x = this.w.outfits[cmd.target]; return x ? startPlan(this.c, x) : 'There is nobody to plan against.'; }

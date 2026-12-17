@@ -13,6 +13,7 @@ import { HOLD_LABEL, holdOf, holderOf, ownerOf, payFor, seatOpen, seatsOf, polic
 import { INSTITUTIONS, SEAT_DEFS } from './data/seats';
 import { ensureLaw, caseStrength } from './law';
 import { ensurePrisons, inmates, prisonActions, PRISON_NAME } from './prison';
+import { FOCUS, rosterOf, roundsLog, TREATS, treatOf } from './rounds';
 import { members } from './outfits';
 import { nm } from './text';
 import { jobLead, jobRival } from './warwork';
@@ -309,10 +310,37 @@ export function lawView(w: World): LawView {
 
 // ---------------------------------------------------------------- the yard
 
+export interface RoundsView {
+  on: boolean; focus: string; halt?: string;
+  focuses: { key: string; label: string; hint: string }[];
+  treats: { key: string; label: string }[];
+  people: { ref: PersonRef; guard: boolean; treat: string; pri: number; custom: boolean; note: string }[];
+  log: { head: string; text: string }[];
+}
+
 export interface YardView {
-  you?: { prison: string; since: string; until: string; pretrial: boolean; juice: number; job?: string; crime: string; parole?: string; actions: BizView[]; inmates: { ref: PersonRef; crime: string; until: string; juice: number; side: string }[] };
+  you?: { prison: string; since: string; until: string; pretrial: boolean; juice: number; job?: string; crime: string; parole?: string; actions: BizView[]; inmates: { ref: PersonRef; crime: string; until: string; juice: number; side: string; tag?: string }[]; rounds: RoundsView };
   prisons: { key: string; name: string; tension: number; kitchen?: string; laundry?: string; riots: number; ours: number; total: number }[];
   ours: { ref: PersonRef; prison: string; crime: string; until: string; pretrial: boolean }[];
+}
+
+const TAG_WORD: Record<string, string> = { protect: 'protective', neutral: 'neutral', fawn: 'fawning', aloof: 'standoffish', threaten: 'threatening' };
+function roundsTag(w: World, pl: Person, x: Person): string | undefined {
+  if (!w.player.rounds?.on) return undefined;
+  const t = treatOf(w, pl, x, false);
+  return t.t === 'leave' ? undefined : `${TAG_WORD[t.t]}${t.pri === 3 ? ', high' : t.pri === 1 ? ', low' : ''}`;
+}
+
+function roundsView(w: World, pl: Person, src: ReturnType<typeof sources>): RoundsView {
+  const r = w.player.rounds;
+  return {
+    on: !!r?.on, focus: r?.focus ?? 'balanced', halt: r?.halt, focuses: FOCUS, treats: TREATS,
+    people: rosterOf(w).map(({ p, guard }) => {
+      const t = treatOf(w, pl, p, guard);
+      return { ref: ref(w, p, src), guard, treat: t.t, pri: t.pri, custom: t.custom, note: guard ? 'the guard' : p.outfitId !== null && p.outfitId === pl.outfitId ? 'one of ours' : p.outfitId !== null ? (w.outfits[p.outfitId]?.name ?? '') : '' };
+    }),
+    log: roundsLog(w, pl.inside?.job),
+  };
 }
 
 export function yardView(w: World): YardView {
@@ -334,7 +362,8 @@ export function yardView(w: World): YardView {
     view.you = {
       prison: PRISON_NAME(ins.prison), since: fmtMonth(ins.since), until: fmtMonth(ins.until), pretrial: !!ins.pretrial, juice: Math.round(ins.juice), job: ins.job, crime: ins.crime,
       parole: ins.parole !== undefined ? fmtMonth(ins.parole) : undefined, actions: prisonActions(w),
-      inmates: here.sort((a, b) => b.inside!.juice - a.inside!.juice).slice(0, 24).map((x) => ({ ref: ref(w, x, src), crime: x.inside!.crime, until: fmtMonth(x.inside!.until), juice: Math.round(x.inside!.juice), side: oid !== null && x.outfitId === oid ? 'ours' : x.outfitId !== null ? (w.outfits[x.outfitId]?.name ?? 'another outfit') : '' })),
+      rounds: roundsView(w, pl, src),
+      inmates: here.sort((a, b) => b.inside!.juice - a.inside!.juice).slice(0, 24).map((x) => ({ ref: ref(w, x, src), crime: x.inside!.crime, until: fmtMonth(x.inside!.until), juice: Math.round(x.inside!.juice), side: oid !== null && x.outfitId === oid ? 'ours' : x.outfitId !== null ? (w.outfits[x.outfitId]?.name ?? 'another outfit') : '', tag: roundsTag(w, pl, x) })),
     };
   }
   return view;

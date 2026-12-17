@@ -620,7 +620,7 @@ export interface World {
   deeds: Deed[];
   schemes: Scheme[];
   chronicle: ChronicleEntry[];
-  player: { precautions?: string[]; houseId: number; charId: number; fog: boolean; started: number; tellingKept: boolean; cheatsUsed: boolean; hideCheats: boolean; auto?: boolean; regencyUntil?: number; path?: string; bookmark?: number; fromOutfit?: number; ironman?: boolean; ap?: number; freeUsed?: Record<number, 1>; delegate?: Delegation; insideSaved?: Delegation; set?: Record<number, number>; cool?: Record<string, number>; marks?: Record<string, number>; line?: { id: number; from: number; to?: number }[]; stand?: { id: number; last: number; from: number; got: number; carry: number };
+  player: { precautions?: string[]; houseId: number; charId: number; fog: boolean; started: number; tellingKept: boolean; cheatsUsed: boolean; hideCheats: boolean; auto?: boolean; regencyUntil?: number; path?: string; bookmark?: number; fromOutfit?: number; ironman?: boolean; ap?: number; freeUsed?: Record<number, 1>; delegate?: Delegation; insideSaved?: Delegation; rounds?: RoundsState; set?: Record<number, number>; cool?: Record<string, number>; marks?: Record<string, number>; line?: { id: number; from: number; to?: number }[]; stand?: { id: number; last: number; from: number; got: number; carry: number };
     /** What the player owns and keeps up: guns, cars, the house, the men on his weekly, the funds, and when he last put on a table. */
     spend?: SpendState;
     /** The men who run with the player: peers who agreed to, besides the associates he sponsors. */
@@ -779,4 +779,23 @@ export interface LawState {
   suspicion: Record<number, Record<number, number>>;   // outfit -> person -> how much they are suspected
   tests: { id: number; outfit: number; by: number; suspects: { id: number; story: string }[]; day: number; due: number; done?: boolean; result?: string }[];
   scandals: { day: number; text: string; seat?: number }[];
+}
+
+// ---------------------------------------------------------------- the rounds (an auto mode for the days inside)
+
+export type RoundsFocus = 'quiet' | 'standing' | 'earn' | 'safe' | 'balanced';
+export type RoundsTreat = 'threaten' | 'protect' | 'aloof' | 'neutral' | 'fawn' | 'leave';
+export interface RoundsEntry { d: number; a?: string; p?: { id: number; k: string }; stop?: string }
+export interface RoundsState {
+  on: boolean;
+  focus: RoundsFocus;
+  /** What the player chose for a man; anybody not here gets the default for how the player stands with him. */
+  treat: Record<number, { t: RoundsTreat; pri: 1 | 2 | 3 }>;
+  /** The last day the rounds dealt with a man. */
+  last: Record<number, number>;
+  log: RoundsEntry[];
+  /** Why the clock was stopped; cleared when the player starts it again. */
+  halt?: string;
+  health?: number;
+  paroleSeen?: number;
 }
