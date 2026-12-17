@@ -63,7 +63,7 @@ sim/spend.ts [481] Where the money goes. A man who makes it has to spend it on s
 sim/standing.ts [51] Standing is what the street thinks of a man. It comes quickly to a man with no name and slowly to a man who has one,
 sim/street.ts [494] The street: venues, the rackets run from them, the money that comes off them, the heat they draw,
 sim/table.ts [285] The player's side of the Family: the Sunday table when they sit at the head of it, and the business they can
-sim/text.ts [588] The prose. Short sentences, concrete, quiet. Never winks.
+sim/text.ts [589] The prose. Short sentences, concrete, quiet. Never winks.
 sim/tick.ts [192] The clock. Days pass; most decisions land monthly; the wider city moves quarterly.
 sim/tieletters.ts [55] The letters of friends and rivals: a man offers his hand, and the news when a friendship ends, a rival is named, or a friend dies.
 sim/ties.ts [228] Friends and rivals: two explicit, limited statuses between men, kept on the men themselves (`friends`, `rivals`).
@@ -152,8 +152,6 @@ ui/portrait.tsx [1518] Engraved portraits.
 ui/save.ts [108] Saves live in the browser's IndexedDB, with export and import as a file.
 ui/sound.ts [143] A very little sound, off by default. Everything is made in the browser out of noise and a few sine waves: a sheet of
 ui/styles.css [1025] The Long Table. The paper world of the period: ledgers, case files, the newspaper morgue.
-ui/styles.css [1025] The Long Table. The paper world of the period: ledgers, case files, the newspaper morgue.
-ui/styles.css [1025] The Long Table. The paper world of the period: ledgers, case files, the newspaper morgue.
 
 ## src/ui/screens (one file per screen)
 ui/screens/BackRoom.tsx [292] The Back Room (R): cheats and sandbox, closed in ironman books
@@ -180,6 +178,7 @@ ui/screens/Yard.tsx [70] The Yard: prison (Halloran Island, Coldwater, the feder
 ## scripts
 scripts/check-centuries.sh [8] Runs the 100-year check across N seeds in parallel and summarises.
 scripts/filemap.mjs [126] Writes docs/FILEMAP.md: every source file with its size and the one-line purpose from its header comment, and every
+scripts/voice-lint.mjs [75] The blacklist from docs/VOICE.md, as a grep. It reads the game's text (src/sim, src/ui) and counts the tics
 
 ## Checks (src/headless: tsx scripts that build worlds, play them and lint the text; there are no unit tests)
 npm run check:backroom | headless/backroom.ts [290] The Back Room, every lever once: builds a game, lets some years pass, then pulls each cheat by the screen's command

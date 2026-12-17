@@ -40,6 +40,7 @@ Do not run the whole battery or repeat runs. After a change: `npx tsc -p .` and 
 
 ## Writing and look
 
+- Read `docs/VOICE.md` before writing or rewriting any game text; `node scripts/voice-lint.mjs --files <files>` is its blacklist.
 - Game text uses British spelling, no em or en dashes, and short concrete declaratives in a quiet Puzo-like voice. The city and its names are final and original: no real mob, Godfather or triad names.
 - `src/headless/slips.ts` lints generated text for slips such as "1 things", doubled words, a/an, and leftover `undefined` or `{x}`. The headless checks run it, so new text is covered by the check for its area.
 - The look is a restrained period ledger: no gradients, neon, gloss or cartoon styling, and no stock mafia fonts.

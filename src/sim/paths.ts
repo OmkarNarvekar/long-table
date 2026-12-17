@@ -485,29 +485,29 @@ const friendsOf = (c: Ctx) => { const p = me(c); const r = ensureIndex(c.w).rels
 export const PATH_LETTERS: Record<string, EventSpec> = {
   pl_soldier: {
     title: () => 'Count twice',
-    text: (c) => { const p = me(c); const f = P(c.w, p.father); return `${evMonth(c)}. ${f ? `${nm(f)} put you to work on the numbers this spring. "Count twice," he told you. "Talk once."` : 'You run the numbers on the corner.'} Tonight the drop is heavy: a dockworker hit for three hundred dollars, and the bank on Mulberry Wards will not pay out until somebody carries it the money first. Your father is at the club. The money is in a cigar box under the counter, and the boys on the stoop know it is there.`; },
-    options: () => [opt('carry', '"Carry it yourself, tonight."', 'Nerve. The streets between here and the bank are dark, and everybody knows what you are carrying.'), opt('father', '"Wait for your father."', 'Safe. He will wonder why you waited.'), opt('stoop', '"Ask the boys on the stoop to walk with you."', 'Company, and witnesses, and a favour owed.')],
+    text: (c) => { const p = me(c); const f = P(c.w, p.father); return `${evMonth(c)}. ${f ? `${nm(f)} put you to work on the numbers this spring. "Count twice," he told you. "Talk never." Then he smacked the back of your head so you would remember it.` : 'You run the numbers on the corner.'} Tonight the drop is heavy: a longshoreman hit for three hundred dollars, and the bank on Mulberry Wards will not pay out till somebody carries it the money first. Your father is at the club, losing at cards. The money is in a cigar box under the counter, and every kid on the stoop knows it.`; },
+    options: () => [opt('carry', '"Carry it yourself, tonight. Who robs a kid?"', 'Nerve. The streets between here and the bank are dark, and everybody knows what is in the box.'), opt('father', '"Wait for your father."', 'Safe. He will want to know why you needed him.'), opt('stoop', '"Get the boys off the stoop to walk with you."', 'Company, witnesses, and a favour you will owe.')],
     auto: () => 'carry',
     resolve: (c, _x, k) => {
       const p = me(c); const f = P(c.w, p.father);
-      if (k === 'carry') { p.skills.nerve = Math.min(18, p.skills.nerve + 1); p.standing += 2; if (f) remember(c.w, f.id, p.id, { kind: 'esteem', act: 'stood_up', w: 8 }); return 'Two boys followed you from Front Street to the river and lost their nerve at the corner. The bank paid out by midnight. Your father heard about it before you got home, and said nothing, which is how you knew.'; }
-      if (k === 'father') { if (f) remember(c.w, f.id, p.id, { kind: 'slight', act: 'waited', w: 4 }); return 'Your father came in at eleven, looked at the box, looked at you, and carried it himself.'; }
-      return 'The three of you walked it over together, laughing too loudly. The boys will want something for it one day.';
+      if (k === 'carry') { p.skills.nerve = Math.min(18, p.skills.nerve + 1); p.standing += 2; if (f) remember(c.w, f.id, p.id, { kind: 'esteem', act: 'stood_up', w: 8 }); return 'Two boys followed you from Front Street to the river and lost their nerve at the corner. You could hear them arguing about it behind you. The bank paid out by midnight. Your father had heard before you were through the door. He looked you over like a used car and told your mother to feed you.'; }
+      if (k === 'father') { if (f) remember(c.w, f.id, p.id, { kind: 'slight', act: 'waited', w: 4 }); return 'Your father came in at eleven, looked at the box, looked at you, and carried it himself. On the way out he shut the door very gently, which was worse than slamming it.'; }
+      return 'The three of you walked it over together, laughing too loud, each with a hand on the box like it was a baby. The boys will want something for this one day.';
     },
   },
   pl_street: {
     title: () => 'The first envelope',
-    text: (c) => { const fr = friendsOf(c); return `${evMonth(c)}. The man who runs the numbers bank gave you the day's take to carry: a hundred and forty dollars in an envelope, more money than you have ever held. ${fr.length ? `${list(fr.map((f) => first(f)))} are waiting for you on the stoop.` : ''} Nobody counted it in front of you.`; },
-    options: () => [opt('deliver', '"Deliver every cent."', 'They will count it. They always count it. Trust is the only capital you have.'), opt('skim', '"Ten dollars will not be missed."', 'Money of your own. If they count it, you will be beaten in front of the block.'), opt('share', '"Ten dollars, and the boys share it."', 'Your friends will remember. So, if it is missed, will the bank.')],
+    text: (c) => { const fr = friendsOf(c); return `${evMonth(c)}. The man who runs the numbers bank hands you the day's take to carry: a hundred and forty dollars in a greasy envelope, more money than you have ever held. He doesn't count it in front of you. He doesn't tell you what happens if it comes up short. He just looks at you, chewing his cigar, and that is the whole speech. ${fr.length ? `${list(fr.map((f) => first(f)))} are waiting on the stoop, pretending not to watch the door.` : ''}`; },
+    options: () => [opt('deliver', '"Every cent. What am I, stupid?"', 'They will count it. They always count it. Being trusted is all you have.'), opt('skim', '"Ten bucks. Who misses ten bucks?"', 'Money of your own. If they count it, you get beaten in front of the whole block.'), opt('share', '"Ten bucks, and the boys get a cut."', 'Your friends will remember. So will the bank, if it is missed.')],
     auto: () => 'deliver',
     resolve: (c, _x, k) => {
       const { w, rng } = c; const p = me(c); const o = outfitOf(c); const capo = capoOf(c) ?? bossOf(c);
-      if (k === 'deliver') { p.standing += 3; p.rep.honour = Math.min(100, p.rep.honour + 3); if (capo) remember(w, capo.id, p.id, { kind: 'esteem', act: 'kicked_up', w: 8 }); return `They counted it in front of you, slowly, twice. Then the man behind the counter gave you a dollar for yourself and said ${o ? `${o.name} would remember your face` : 'he would remember your face'}.`; }
+      if (k === 'deliver') { p.standing += 3; p.rep.honour = Math.min(100, p.rep.honour + 3); if (capo) remember(w, capo.id, p.id, { kind: 'esteem', act: 'kicked_up', w: 8 }); return `They counted it in front of you, slowly, with a wet thumb, and then counted it again. Then the man behind the counter slid you a dollar and said ${o ? `${o.name} would remember your face` : 'he would remember your face'}. It did not sound like a compliment.`; }
       const caught = rng.chance(0.3);
-      if (caught) { p.health = Math.max(20, p.health - 12); p.standing = Math.max(0, p.standing - 2); return 'They counted it twice. The second time, the man behind the counter came round it. You walked home holding your ribs, and the whole block watched you do it.'; }
+      if (caught) { p.health = Math.max(20, p.health - 12); p.standing = Math.max(0, p.standing - 2); return 'They counted it twice, and the second time the man behind the counter came out from behind it with the cigar still in his mouth. You walked home holding your ribs. Every window on the block had a face in it.'; }
       p.wealth += 10; ledger(c, 'ten dollars from the envelope', 10);
-      if (k === 'share') { for (const f of friendsOf(c)) remember(w, f.id, p.id, { kind: 'debt', act: 'favour', w: 6 }); return 'You bought the boys sodas and cigarettes and a meal at the Greek\'s. Nobody counted.'; }
-      return 'Nobody counted. You kept the ten dollars in your shoe for a week before you believed it.';
+      if (k === 'share') { for (const f of friendsOf(c)) remember(w, f.id, p.id, { kind: 'debt', act: 'favour', w: 6 }); return 'You bought sodas and cigarettes for everybody, and eggs all round at the Greek\'s. The boys ate like you had robbed a bank, which in a small way you had.'; }
+      return 'Nobody counted. You kept the ten dollars in your shoe for a week, and every time the counter man looked at you your foot started to sweat.';
     },
   },
   pl_born: {
@@ -526,20 +526,20 @@ export const PATH_LETTERS: Record<string, EventSpec> = {
   },
   pl_married: {
     title: () => 'The envelope at the wedding',
-    text: (c) => { const capo = capoOf(c); const sp = P(c.w, me(c).spouse); return `${evMonth(c)}. At the wedding, after the dancing, ${capo ? nm(capo) : 'your father-in-law'} pressed an envelope into your hand: five hundred dollars, a wedding present, and a test. ${sp ? `${first(sp)} watched you take it.` : ''} Her brothers watched too.`; },
-    options: () => [opt('back', '"Give it back. Tell him you would rather earn it."', 'Pride and respect. Her brothers will not know what to make of you.'), opt('keep', '"Thank him, and keep it."', '$500, and nothing proven either way.'), opt('church', '"Give it to the church, in her name."', 'Her mother will love you. The capo will think about it.')],
+    text: (c) => { const capo = capoOf(c); const sp = P(c.w, me(c).spouse); return `${evMonth(c)}. At the wedding, between the dancing and the cake, ${capo ? nm(capo) : 'your father-in-law'} pressed an envelope into your hand, fat as a sandwich: five hundred dollars, a wedding present, and a test. ${sp ? `${first(sp)} watched you take it.` : ''} Her brothers watched too, from the bar, with their arms folded and their cheeks full of free ham.`; },
+    options: () => [opt('back', '"Give it back. Tell him I would rather earn it."', 'Pride and respect. Her brothers will not know what to make of you.'), opt('keep', '"Thank him, and keep it."', '$500, and nothing proven either way.'), opt('church', '"Give it to the church, in her name."', 'Her mother will love you. The capo will think about it.')],
     auto: () => 'keep',
     resolve: (c, _x, k) => {
       const { w } = c; const p = me(c); const capo = capoOf(c);
-      if (k === 'back') { if (capo) remember(w, capo.id, p.id, { kind: 'esteem', act: 'proud', w: 10 }); p.rep.honour = Math.min(100, p.rep.honour + 4); return 'He looked at you for a long time and put it back in his jacket. Then he poured you a drink with his own hand, which he does not do.'; }
-      if (k === 'keep') { p.wealth += 500; ledger(c, 'a wedding envelope', 500); return 'Five hundred dollars. You bought furniture.'; }
+      if (k === 'back') { if (capo) remember(w, capo.id, p.id, { kind: 'esteem', act: 'proud', w: 10 }); p.rep.honour = Math.min(100, p.rep.honour + 4); return 'He looked at you a long while and put it back in his jacket. Then he poured you a drink with his own hand, which in thirty years he has not done for his own brothers.'; }
+      if (k === 'keep') { p.wealth += 500; ledger(c, 'a wedding envelope', 500); return 'Five hundred dollars. You bought a sofa the colour of an orange, and a radio with a wooden face, and her mother said it was too much and sat on the sofa all night.'; }
       p.rep.generosity = Math.min(100, p.rep.generosity + 4); const sp = P(w, p.spouse); if (sp) remember(w, sp.id, p.id, { kind: 'esteem', act: 'generous', w: 10 });
-      return 'The priest read her name out at Mass. Her mother cried. Her father said nothing, and the next week sent you a man who owed him money.';
+      return 'The priest read her name out at Mass, twice, and spelled it wrong the second time. Her mother cried into a handkerchief the size of a pillowcase. Her father said nothing, and the next week sent you a man who owed him money.';
     },
   },
   pl_godson: {
     title: () => 'A promise',
-    text: (c) => { const m = P(c.w, me(c).mentor); return `${evMonth(c)}. ${m ? nm(m) : 'Your godfather'} took you out to the end of the pier where nobody could hear, as ${m ? he(m) : 'he'} used to when you were a boy, and asked you for a promise. ${m ? He(m) : 'He'} is not young. ${m ? He(m) : 'He'} has a daughter, and a man who did ${m ? him(m) : 'him'} a wrong that was never paid for.`; },
+    text: (c) => { const m = P(c.w, me(c).mentor); return `${evMonth(c)}. ${m ? nm(m) : 'Your godfather'} walked you out to the end of the pier where the gulls are the only ones listening, the way ${m ? he(m) : 'he'} did when you were a boy and you'd broken something. ${m ? He(m) : 'He'} is not young, and ${m ? he(m) : 'he'} coughs more than ${m ? he(m) : 'he'} used to. ${m ? He(m) : 'He'} has a daughter, and a man who did ${m ? him(m) : 'him'} a wrong that was never paid for, and ${m ? he(m) : 'he'} wants a promise about one or the other.`; },
     options: () => [opt('daughter', '"I will look after your daughter, whatever happens."', 'A family of your own, of a kind. A promise is a debt.'), opt('account', '"I will settle your account, when the time comes."', 'His enemy becomes your purpose.'), opt('none', '"I promise to be the man you raised."', 'Nothing in particular, and everything.')],
     auto: () => 'none',
     resolve: (c, _x, k) => {
@@ -547,79 +547,79 @@ export const PATH_LETTERS: Record<string, EventSpec> = {
       if (!m) return '';
       remember(w, m.id, p.id, { kind: 'bond', act: 'promised', w: 12 });
       if (k === 'account') { const r = ensureIndex(w).relsBy.get(p.id); let worst: { id: number; w: number } | undefined; for (const b of r ?? []) { const g = w.rels[`${p.id}>${b}`]; const x = g?.mems.find((mm) => mm.inherited && (mm.kind === 'wound' || mm.kind === 'humiliation' || mm.kind === 'betrayal')); if (x && isAlive(w.people[b]) && (!worst || x.w > worst.w)) worst = { id: b, w: x.w }; } if (worst) { p.ambition = { kind: 'avenge', since: w.day, target: worst.id }; return `You promised. ${nm(w.people[worst.id])} does not know your face yet.`; } return 'You promised. He did not say the name. He said you would know it when the time came.'; }
-      if (k === 'daughter') { const d = Object.values(w.people).find((q) => q.father === m.id && q.sex === 'f' && isAlive(q)); if (d) { remember(w, d.id, p.id, { kind: 'bond', act: 'promised', w: 15 }); remember(w, p.id, d.id, { kind: 'bond', act: 'promised_to', w: 15 }); } return `You promised. ${d ? `${first(d)} was told that night. She did not say anything; she just looked at you differently.` : 'He did not say anything else. He did not need to.'}`; }
-      return 'He laughed, and coughed, and put his hand on the back of your neck the way he did when you were small.';
+      if (k === 'daughter') { const d = Object.values(w.people).find((q) => q.father === m.id && q.sex === 'f' && isAlive(q)); if (d) { remember(w, d.id, p.id, { kind: 'bond', act: 'promised', w: 15 }); remember(w, p.id, d.id, { kind: 'bond', act: 'promised_to', w: 15 }); } return `You promised. ${d ? `${first(d)} was told that night. She said nothing. The next Sunday she ironed your collar without being asked, and your cousin had a lot of jokes about it.` : 'He did not say anything else. He did not need to.'}`; }
+      return 'He laughed until he coughed, and then he put his hand on the back of your neck, hard, the way he did when you were small, and said you were a sentimental fool. He kept his hand there a good while.';
     },
   },
   pl_recognised: {
     title: () => 'What the boss owes',
-    text: (c) => { const b = bossOf(c); return `${evMonth(c)}. ${b ? nm(b) : 'The boss'} has not forgotten what you did. He has asked you to the club on a Tuesday, when it is quiet, to ask what you would like for it. The men at the bar are pretending not to listen. Some of them have waited ten years for a Tuesday like this.`; },
+    text: (c) => { const b = bossOf(c); return `${evMonth(c)}. ${b ? nm(b) : 'The boss'} has not forgotten what you did. He has asked you to the club on a Tuesday, when it is empty and the floor smells of ammonia, to ask what you would like for it. The men at the bar are pretending to read the racing results. Some of them have waited ten years for a Tuesday like this, and one of them is holding his paper upside down.`; },
     options: () => [opt('made', '"A seat at the table, when the books open."', 'A soldier\'s chair, sooner than anybody your age. The men who waited will hate you for it.'), opt('racket', '"A racket of my own."', 'Money, and something to run.'), opt('owe', '"Nothing yet. Owe me."', 'A boss\'s debt is worth more than anything he can give you today.')],
     auto: () => 'owe',
     resolve: (c, _x, k) => {
       const { w, rng } = c; const p = me(c); const o = outfitOf(c); const b = bossOf(c);
       if (!o || !b) return '';
-      if (k === 'made') { makeMan(c, o, p, b); for (const m of members(w, o)) if ((m.rank === 'soldier' || m.rank === 'associate') && m.id !== p.id && rng.chance(0.3)) remember(w, m.id, p.id, { kind: 'humiliation', act: 'jumped_the_line', w: 14 }); const f = w.favours.find((x) => x.creditor === p.id && x.debtor === b.id && x.status === 'open'); if (f) { f.status = 'paid'; f.closed = w.day; } return 'You were made that Thursday, in a back room, with men who had waited longer than you watching you burn the card.'; }
+      if (k === 'made') { makeMan(c, o, p, b); for (const m of members(w, o)) if ((m.rank === 'soldier' || m.rank === 'associate') && m.id !== p.id && rng.chance(0.3)) remember(w, m.id, p.id, { kind: 'humiliation', act: 'jumped_the_line', w: 14 }); const f = w.favours.find((x) => x.creditor === p.id && x.debtor === b.id && x.status === 'open'); if (f) { f.status = 'paid'; f.closed = w.day; } return 'You were made that Thursday, in a back room that smelled of cigars and fried onions, with men who had waited longer than you watching you burn the card. One of them held his smile like a man holding a hot plate.'; }
       if (k === 'racket') { const v = rng.pick(venuesOf(w, o).filter((x) => !x.manager || x.manager === b.id)); if (v) { v.manager = p.id; } const f = w.favours.find((x) => x.creditor === p.id && x.debtor === b.id && x.status === 'open'); if (f) { f.status = 'paid'; f.closed = w.day; } return v ? `${v.name} is yours to run. The man who ran it before you is not happy.` : 'There was nothing free. He said he would remember.'; }
       remember(w, b.id, p.id, { kind: 'esteem', act: 'patient', w: 8 });
-      return 'He smiled, which he does not often do, and said that was the right answer.';
+      return 'He smiled, which he does not often do, and said you had more sense than half the men at the bar put together. Half the men at the bar heard him say it.';
     },
   },
   pl_professional: {
     title: () => 'The first errand',
-    text: (c) => { const p = me(c); const b = bossOf(c); return `${evMonth(c)}. ${b ? nm(b) : 'A man from the club'} has sent for you. ${p.role === 'detective' ? 'A man of theirs is being held at the precinct on a gun charge, and the gun is in the property room, where you have a key.' : p.role === 'lawyer' ? 'A man of theirs needs an alibi, and a witness who will swear to it in front of a judge you play handball with.' : 'Their books need a second set, the kind a tax examiner will believe.'} It is a small thing. It is also the first thing, and you both know what the first thing means.`; },
+    text: (c) => { const p = me(c); const b = bossOf(c); return `${evMonth(c)}. ${b ? nm(b) : 'A man from the club'} has sent for you. ${p.role === 'detective' ? 'A man of theirs is being held at the precinct on a gun charge, and the gun is in the property room, where you have a key.' : p.role === 'lawyer' ? 'A man of theirs needs an alibi, and a witness who will swear to it in front of a judge you play handball with.' : 'Their books need a second set, the kind a tax examiner will believe.'} It is a small thing. It is the first thing, and the first thing is the cheapest, like the first drink at a bar that is going to own you.`; },
     options: (c) => { const p = me(c); return [opt('do', p.role === 'detective' ? '"The gun goes missing."' : p.role === 'lawyer' ? '"I will find him a witness."' : '"I will write the books."', 'You are in. There is no paper that says so, and no way out that does not go through them.'), opt('price', '"It will cost more than they think."', 'Money now. They will remember the price.'), opt('refuse', '"Not this. Ask me something else."', 'Your hands stay cleaner, for now. Their trust stays smaller.')]; },
     auto: () => 'do',
     resolve: (c, _x, k) => {
       const { w } = c; const p = me(c); const b = bossOf(c);
-      if (k === 'do') { p.standing += 3; if (b) remember(w, b.id, p.id, { kind: 'esteem', act: 'kicked_up', w: 8 }); p.secrets.push({ id: nid(w), kind: 'record', day: w.day, severity: 2, knownBy: b ? [b.id] : [] }); return 'It was done by Friday. Nobody thanked you; an envelope arrived at your office, and that was the thanks.'; }
-      if (k === 'price') { p.wealth += 800; ledger(c, 'your fee for the first errand', 800); if (b) remember(w, b.id, p.id, { kind: 'slight', act: 'greedy', w: 5 }); return 'They paid. The man who brought the money counted it out on your desk in singles, slowly, so that you would understand something.'; }
+      if (k === 'do') { p.standing += 3; if (b) remember(w, b.id, p.id, { kind: 'esteem', act: 'kicked_up', w: 8 }); p.secrets.push({ id: nid(w), kind: 'record', day: w.day, severity: 2, knownBy: b ? [b.id] : [] }); return 'It was done by Friday. Nobody thanked you. An envelope arrived at your office, with no name on it and a smell of cigars, and that was the thanks.'; }
+      if (k === 'price') { p.wealth += 800; ledger(c, 'your fee for the first errand', 800); if (b) remember(w, b.id, p.id, { kind: 'slight', act: 'greedy', w: 5 }); return 'They paid. The man who brought the money counted it out on your desk in singles, slowly, licking his thumb, so you would know what a man like you costs in the currency of the neighbourhood.'; }
       if (b) remember(w, b.id, p.id, { kind: 'slight', act: 'refused_favour', w: 6 });
-      return 'They said they understood. They will ask again, and next time they will not ask the same way.';
+      return 'They said they understood. They were very nice about it. They will ask again, and next time they will bring a friend.';
     },
   },
   pl_boat: {
     title: () => 'A letter of introduction',
-    text: (c) => { const her = me(c).heritage; const o = outfitFor(c.w, her); const b = o ? P(c.w, o.boss) : undefined; const came = her === 'black' ? 'came up from the South on the train' : her === 'anglo' ? 'came down from the mill towns upstate' : 'came over'; const priest = her === 'black' ? 'the pastor of your church back home' : her === 'anglo' ? 'the foreman who fired you' : her === 'jewish' || her === 'russian' ? 'the rabbi of your town' : her === 'chinese' ? 'the elders of your village association' : 'the priest of your village'; return `${evMonth(c)}. You ${came} a month ago, and you have been sleeping on your cousin's floor and unloading bananas on the piers for less than the men beside you. In your coat you have a letter from ${priest}, addressed to ${b ? nm(b) : 'a man in the city'}, who grew up three streets from your father. ${b ? `Everybody on the piers knows who ${nm(b)} is.` : ''}`; },
+    text: (c) => { const her = me(c).heritage; const o = outfitFor(c.w, her); const b = o ? P(c.w, o.boss) : undefined; const came = her === 'black' ? 'came up from the South on the train' : her === 'anglo' ? 'came down from the mill towns upstate' : 'came over'; const priest = her === 'black' ? 'the pastor of your church back home' : her === 'anglo' ? 'the foreman who fired you' : her === 'jewish' || her === 'russian' ? 'the rabbi of your town' : her === 'chinese' ? 'the elders of your village association' : 'the priest of your village'; return `${evMonth(c)}. You ${came} a month ago, and you have been sleeping on your cousin's floor, between his boots and his baby, and unloading bananas on the piers for less than the men beside you, who say you eat too much. In your coat you have a letter from ${priest}, addressed to ${b ? nm(b) : 'a man in the city'}, who grew up three streets from your father. ${b ? `Everybody on the piers knows who ${nm(b)} is.` : ''}`; },
     options: () => [opt('deliver', '"Take the letter to him."', 'Work, and a name to stand behind. You will owe him, and he will know it.'), opt('keep', '"Keep it. Make your own way first."', 'Nobody owns you. Nobody protects you, either.'), opt('sell', '"There is a man on the piers who would pay for that letter."', '$200, and a stranger walks in your place.')],
     auto: () => 'deliver',
     resolve: (c, _x, k) => {
       const { w } = c; const p = me(c);
-      if (k === 'deliver') { const o = outfitFor(w, p.heritage); const b = o ? P(w, o.boss) : undefined; if (o && b) { enlist(c, o, p); p.role = 'runner'; remember(w, b.id, p.id, { kind: 'bond', act: 'brought_a_letter', w: 12 }); remember(w, p.id, b.id, { kind: 'debt', act: 'took_me_in', w: 18 }); assignCrews(c, o); return `${nm(b)} read the letter twice, asked about your father, and gave you to one of his capos. "He works," he said. "We will see."`; } return 'The man the letter was for is dead. You keep it anyway.'; }
-      if (k === 'sell') { p.wealth += 200; ledger(c, 'sold a letter of introduction', 200); return 'Two hundred dollars. The man who bought it had your name by the end of the week, and a job you will never have.'; }
+      if (k === 'deliver') { const o = outfitFor(w, p.heritage); const b = o ? P(w, o.boss) : undefined; if (o && b) { enlist(c, o, p); p.role = 'runner'; remember(w, b.id, p.id, { kind: 'bond', act: 'brought_a_letter', w: 12 }); remember(w, p.id, b.id, { kind: 'debt', act: 'took_me_in', w: 18 }); assignCrews(c, o); return `${nm(b)} read the letter twice, asked after your father, asked after your father's goat, and gave you to one of his capos. "He looks hungry," he said. "Good. We will see."`; } return 'The man the letter was for is dead. You keep it anyway.'; }
+      if (k === 'sell') { p.wealth += 200; ledger(c, 'sold a letter of introduction', 200); return 'Two hundred dollars. By the end of the week the man who bought it had your name, your cousin\'s address and a job you will never have, and you had a new coat that did not fit.'; }
       p.skills.nerve = Math.min(18, p.skills.nerve + 1);
-      return 'You put the letter in the bottom of your suitcase. The piers will do for now.';
+      return 'You put the letter at the bottom of your suitcase, under the socks your mother knitted. The piers will do for now. The bananas, you are beginning to think, are the least of it.';
     },
   },
   pl_inside: {
     title: () => 'The parole board',
-    text: (c) => { const p = me(c); const months = p.inside ? Math.max(1, Math.round((p.inside.until - c.w.day) / 30)) : 6; return `${evMonth(c)}. You have ${months} months left at Coldwater. The parole board sits next month: three old men at a long table who will ask you whether you are sorry. The men in the yard have their own ideas about what you should do with your last months.`; },
+    text: (c) => { const p = me(c); const months = p.inside ? Math.max(1, Math.round((p.inside.until - c.w.day) / 30)) : 6; return `${evMonth(c)}. You have ${months} months left at Coldwater. The parole board sits next month: three old men at a long table, with one pen between them, who will ask you whether you are sorry. The men in the yard have their own ideas about what you should do with your last months, and they have been giving you those ideas for free.`; },
     options: () => [opt('humble', '"Tell the board you are sorry. Mean it, or look like you do."', 'Out early, if they believe you. The yard will hear what you said.'), opt('serve', '"Serve every day, and owe nobody."', 'Out when you are out. Respect in the yard.'), opt('recruit', '"Use the months. Find the men worth knowing."', 'Friends for when you are out, and longer to wait for it.')],
     auto: () => 'serve',
     resolve: (c, _x, k) => {
       const { w, rng } = c; const p = me(c);
       if (!p.inside) return '';
-      if (k === 'humble') { if (rng.chance(0.6)) { p.inside.until = Math.min(p.inside.until, w.day + 60); p.prisonUntil = p.inside.until; return 'One of the old men nodded. Two months, and you are out.'; } return 'The old man in the middle did not believe a word of it. Neither did the yard.'; }
-      if (k === 'serve') { p.inside.juice = Math.min(100, p.inside.juice + 10); p.rep.honour = Math.min(100, p.rep.honour + 3); return 'You told the board you had nothing to say. The yard heard about it by supper.'; }
+      if (k === 'humble') { if (rng.chance(0.6)) { p.inside.until = Math.min(p.inside.until, w.day + 60); p.prisonUntil = p.inside.until; return 'One of the old men nodded, and another coughed, and the third looked at his watch. Two months, and you are out.'; } return 'The old man in the middle did not believe a word of it, and neither did the yard, which had a bet going on how long you would last.'; }
+      if (k === 'serve') { p.inside.juice = Math.min(100, p.inside.juice + 10); p.rep.honour = Math.min(100, p.rep.honour + 3); return 'You told the board you had nothing to say. The yard had it by supper, and a man you never spoke to gave you his dessert.'; }
       const men = Object.values(w.people).filter((q) => q.inside?.prison === p.inside!.prison && isAlive(q) && q.id !== p.id && q.outfitId !== null).slice(0, 3);
       for (const q of men) { remember(w, q.id, p.id, { kind: 'bond', act: 'did_time_together', w: 18 }); remember(w, p.id, q.id, { kind: 'bond', act: 'did_time_together', w: 14 }); }
       p.inside.until += 60; p.prisonUntil = p.inside.until;
-      return men.length ? `You spent the months with ${list(men.map((q) => nm(q)))}. When you get out, you will have somewhere to go.` : 'There was nobody worth knowing. You read a great deal.';
+      return men.length ? `You spent the months with ${list(men.map((q) => nm(q)))}. When you get out, you will have somewhere to go.` : 'There was nobody worth knowing. You read a great deal, and learned to play cards badly against yourself.';
     },
   },
   pl_defector: {
     title: () => 'The price of a new family',
-    text: (c) => { const b = bossOf(c); const old = oldFamily(c); return `${evMonth(c)}. ${b ? nm(b) : 'Your new boss'} took you in when ${old ? old.name : 'your old family'} wanted you dead, and has not yet said why. Tonight, at a table in the back of a restaurant with nobody else in it, he tells you. Everybody who crosses over pays something. He wants to know what you will pay.`; },
+    text: (c) => { const b = bossOf(c); const old = oldFamily(c); return `${evMonth(c)}. ${b ? nm(b) : 'Your new boss'} took you in when ${old ? old.name : 'your old family'} wanted you dead, and has not yet said why. Tonight, at a table in the back of a restaurant with the chairs up on every other table, he tells you. Everybody who crosses over pays something, he says, and cuts his veal very small. He wants to know what you will pay.`; },
     options: () => [opt('talk', '"Everything I know about them. Names, places, money."', 'Your new family gets their secrets. Your old one will find out how.'), opt('racket', '"I will bring you one of their rackets."', 'A venue changes hands, and the war you walked out of comes looking for you.'), opt('nothing', '"I am a soldier. I came to work."', 'He will trust you less. Your old family may hate you a little less.')],
     auto: () => 'talk',
     resolve: (c, _x, k) => {
       const { w, rng } = c; const p = me(c); const o = outfitOf(c); const b = bossOf(c); const old = oldFamily(c);
       if (!o || !b) return '';
-      if (k === 'talk') { p.standing += 4; remember(w, b.id, p.id, { kind: 'esteem', act: 'kicked_up', w: 12 }); if (old) { (o.grudges ??= {}); for (const m of members(w, old)) for (const sec of m.secrets) if (!sec.knownBy.includes(b.id) && rng.chance(0.5)) sec.knownBy.push(b.id); const ob = P(w, old.boss); if (ob && isAlive(ob)) remember(w, ob.id, p.id, { kind: 'betrayal', act: 'turncoat', w: 25 }); } return 'You talked for three hours. He did not write anything down. At the end he said that you had paid enough.'; }
+      if (k === 'talk') { p.standing += 4; remember(w, b.id, p.id, { kind: 'esteem', act: 'kicked_up', w: 12 }); if (old) { (o.grudges ??= {}); for (const m of members(w, old)) for (const sec of m.secrets) if (!sec.knownBy.includes(b.id) && rng.chance(0.5)) sec.knownBy.push(b.id); const ob = P(w, old.boss); if (ob && isAlive(ob)) remember(w, ob.id, p.id, { kind: 'betrayal', act: 'turncoat', w: 25 }); } return 'You talked for three hours, through two pots of coffee. He did not write anything down. At the end he wiped his mouth and said that you had paid enough, and that you should never say that name in his house again.'; }
       if (k === 'racket' && old) { const v = rng.pick(venuesOf(w, old).filter((x) => x.manager === undefined || x.manager !== old.boss)); if (v) { claimVenue(c, v, o); v.manager = p.id; (old.grudges ??= {})[o.id] = (old.grudges[o.id] ?? 0) + 30; return `${v.name} is your new family's now, and yours to run. Your old family found out on Monday.`; } return 'There was nothing you could take. He said he would remember the offer.'; }
       if (old) { const ob = P(w, old.boss); if (ob?.vendetta?.target === p.id && rng.chance(0.4)) ob.vendetta = undefined; }
       remember(w, b.id, p.id, { kind: 'slight', act: 'refused_favour', w: 6 });
-      return 'He looked at you for a long moment, and then he said that a man who would not sell his old family might not sell his new one. He did not sound sure.';
+      return 'He looked at you over his glasses, and then said that a man who would not sell his old family might not sell his new one either. He said it like a man doing a sum. He did not sound sure of the answer.';
     },
   },
 };
