@@ -64,20 +64,20 @@ const kitchen: Ap = {
       bond(c, x, 'kitchen_table', 2);
       return rng.pick([
         `${first(x.t)} was tired, and said so. You drank your coffee while the clock did most of the talking, and the radiator banged like an argument next door.`,
-        `It began well and turned, the way it does, into an argument about something that happened years ago. You both let it go. Neither of you finished the cake.`,
-        `${first(x.t)} had somewhere to be, and you sat a while anyway.`,
+        `It began well and turned, the way it does, into an argument about who said what at a wedding years ago. You both let it go. Neither of you finished the cake, which in that kitchen is a sign of war.`,
+        `${first(x.t)} had somewhere to be, and you sat a while anyway, with the cat on your lap, saying nothing.`,
       ]);
     }
     bond(c, x, 'kitchen_table', 6);
     const s = x.t.secrets.find((q) => !q.knownBy.includes(x.pl.id) && q.kind !== 'informant');
     if (s && rng.chance(0.12 + skill(x.pl, 'cunning') * 0.012 + (has(x.t, 'trusting') ? 0.08 : 0))) {
       s.knownBy.push(x.pl.id);
-      return `It was past eleven when ${first(x.t)} told you, quietly, looking into the cup: ${secretWords(w, x.t, s.kind, s.about)}. ${He(x.t)} did not ask you to keep it. ${He(x.t)} did not have to.`;
+      return `It was past eleven when ${first(x.t)} told you, quietly, looking into the cup: ${secretWords(w, x.t, s.kind, s.about)}. ${He(x.t)} did not ask you to keep it. You both heard the clock.`;
     }
     return rng.pick([
-      `${first(x.t)} put the pot on and talked for an hour: the landlord, a cousin's christening, which neighbour is ill. Nobody asked you for anything, and you found that you stayed.`,
-      `You sat at the table with a cup that was never allowed to empty. ${first(x.t)} told you how things are on the street, which is not how they are said to be.`,
-      `${first(x.t)} wanted to talk about the old neighbourhood, and then about the new one, and then about what you ought to do with yourself. You listened to all of it.`,
+      `${first(x.t)} put the pot on and talked for an hour: the landlord, a cousin's christening, which neighbour is ill. Nobody asked you for anything, and a plate of anise cookies appeared at your elbow without anyone seeing it arrive, and you found that you stayed.`,
+      `You sat at the table with a cup that was never allowed to empty. ${first(x.t)} told you how things are on the street, which is not how the newspapers say they are, and not how your capo says.`,
+      `${first(x.t)} wanted to talk about the old neighbourhood, and then about the new one, and then about what you ought to do with yourself. You listened to all of it. You had the sense of being measured for a coat.`,
     ]);
   },
 };
@@ -138,8 +138,8 @@ VERBS.push({
         crowd(c, x, 'shore_day', 3);
         if (!cooling(c.w, 'shore')) { addHeat(x.pl, -2); cool(c.w, 'shore', 20); }
         return c.rng.pick([
-          `The 8:10 out, the boardwalk, a paper cone of fried clams. ${first(x.t)} went in to the knees and came out laughing. Nobody on the sand knew who you were, and it was the best afternoon of the summer.`,
-          `You took the whole house on the train. It rained for an hour and then it did not, and ${first(x.t)} said the sea was the only thing in the city that had never asked anyone for money.`,
+          `The 8:10 out, the boardwalk, a paper cone of fried clams, and a man selling saltwater taffy by the pound. ${first(x.t)} went in to the knees and came out laughing. Nobody on the sand knew who you were, and it was the best afternoon of the summer.`,
+          `You took the whole house on the train. It rained for an hour and then it did not, and ${first(x.t)} said the sea was the only thing in the city that had never asked anyone for money, and then asked you for a quarter for the taffy.`,
         ]);
       },
     },
@@ -149,7 +149,7 @@ VERBS.push({
       run: (c, x) => {
         bond(c, x, 'pictures_night', 6);
         const what = x.yr < 1930 ? 'a silent picture, with a man at the piano doing the horses' : x.yr < 1960 ? 'a double bill and a newsreel' : x.yr < 1990 ? 'the new one everybody was talking about' : 'a late show, and the good seats';
-        return `You took ${first(x.t)} to ${what}. ${He(x.t)} cried at the wrong place and laughed at the right one, and afterwards you walked home the long way.`;
+        return `You took ${first(x.t)} to ${what}. ${He(x.t)} cried at the wrong place and laughed at the right one, loud enough that an usher came, and afterwards you walked home the long way.`;
       },
     },
     {
@@ -159,7 +159,7 @@ VERBS.push({
         bond(c, x, 'street_feast', 7);
         if (x.pl.outfitId !== null) moveSentiment(c.w, x.pl.hood, x.pl.outfitId, 1.5, 0);
         x.pl.rep.generosity = Math.min(100, x.pl.rep.generosity + 0.5);
-        return `The whole street was out. ${first(x.t)} pinned a dollar to the saint and made you do the same, and three old women told you that you looked well and that your mother would be proud. Every one of them will mention it.`;
+        return `The whole street was out. ${first(x.t)} pinned a dollar to the saint and made you do the same, and three old women told you that you looked thin and that your mother would be proud, and one of them pinched your cheek. Every one of them will mention it.`;
       },
     },
     {
@@ -185,7 +185,7 @@ VERBS.push({
     {
       key: 'coat', label: (x) => (x.a < 16 ? 'New shoes and a winter coat' : x.t.sex === 'f' ? 'A good winter coat' : 'A suit of clothes that fits'), cost: (x) => price(x, 40),
       hint: 'Nobody asked. That is what makes it count.',
-      run: (c, x) => { bond(c, x, 'new_coat', 5, 0); return c.rng.pick([`${first(x.t)} put it on in the hall and looked in the mirror for longer than ${he(x.t)} would admit.`, `${first(x.t)} said it was too much and wore it out of the shop. Your mother is going to hear about it by Sunday.`]); },
+      run: (c, x) => { bond(c, x, 'new_coat', 5, 0); return c.rng.pick([`${first(x.t)} put it on in the hall and looked in the mirror for longer than ${he(x.t)} would admit, turning to see the back.`, `${first(x.t)} said it was too much and wore it out of the shop. Your mother is going to hear about it by Sunday, from three different women, each with a different price.`]); },
     },
     {
       key: 'rent', label: 'Pay the rent for the year', cost: (x) => price(x, 360), show: (x) => x.a >= 18 && x.t.wealth < price(x, 300),
@@ -194,7 +194,7 @@ VERBS.push({
         bond(c, x, 'paid_the_rent', 11, 0);
         x.t.wealth += Math.round(price(x, 360) * 0.4);
         x.pl.rep.generosity = Math.min(100, x.pl.rep.generosity + 1.5);
-        return `The landlord was surprised to see the whole year on the table at once, and wrote the receipt twice. ${first(x.t)} did not say thank you. ${He(x.t)} put a hand on your sleeve, and left it there a moment.`;
+        return `The landlord was surprised to see the whole year on the table at once, and wrote the receipt twice, and then a third time, in case. ${first(x.t)} did not say thank you. ${He(x.t)} put a hand on your sleeve, and left it there a moment.`;
       },
     },
     {
@@ -227,7 +227,7 @@ VERBS.push({
     {
       key: 'present', label: 'A present at the holidays', cost: (x) => price(x, 50), show: winterFeast,
       hint: 'Wrapped, and with a card. Everyone in the house will see what was given to whom.',
-      run: (c, x) => { bond(c, x, 'holiday_present', 7, 0); return x.a < 14 ? `${first(x.t)} was awake at four to see whether it had been left. It had. You heard about nothing else for a week.` : `${first(x.t)} turned it over twice before opening it, and then said it was exactly right, which it was not, and which did not matter.`; },
+      run: (c, x) => { bond(c, x, 'holiday_present', 7, 0); return x.a < 14 ? `${first(x.t)} was awake at four to see whether it had been left. It had, and the whole stairwell heard about nothing else for a week.` : `${first(x.t)} turned it over twice before opening it, and then said it was exactly right, which it was not, and which did not matter. It went on the shelf next to the saint.`; },
     },
   ],
 });
@@ -396,12 +396,12 @@ VERBS.push({
 VERBS.push({
   key: 'vouch', group: 'crew', hours: 1, label: 'Put in a good word', show: (x) => crewmate(x) && junior(x) && x.t.standing <= x.pl.standing - 2 && x.t.standing < 75,
   hint: 'A man is as big as what is said of him in rooms he is not in. Your word counts for as much as your own name.',
-  block: (x) => cooling(x.w, `vouch:${x.t.id}`) ? `You spoke for ${him(x.t)} not long ago. A word spent twice is worth nothing.` : undefined,
+  block: (x) => cooling(x.w, `vouch:${x.t.id}`) ? `You spoke for ${him(x.t)} not long ago. A word spent twice is worth nothing, like a coin you have to bite.` : undefined,
   opts: [
     {
       key: 'capo', label: (x) => `To ${his(x.t)} capo`, show: (x) => x.t.capo !== undefined && x.t.capo !== x.pl.id && isAlive(P(x.w, x.t.capo)),
       hint: (x) => `A quiet word: ${he(x.t)} is steady, ${he(x.t)} is reliable, ${he(x.t)} can be given more. It goes where it counts.`,
-      run: (c, x) => { vouch(c, x, 2); return `You found ${his(x.t)} capo at the club and said, as if in passing, that ${first(x.t)} is a man to be given more. ${first(P(c.w, x.t.capo))} nodded once. It will be remembered at the next handing-out.`; },
+      run: (c, x) => { vouch(c, x, 2); return `You found ${his(x.t)} capo at the club and said, as if in passing, that ${first(x.t)} is a man to be given more. ${first(P(c.w, x.t.capo))} nodded once and went on picking at a tooth. It will be remembered at the next handing-out.`; },
     },
     {
       key: 'table', label: 'At the club, where the men can hear',
@@ -432,7 +432,7 @@ VERBS.push({
           remember(c.w, x.t.id, x.pl.id, { kind: 'slight', act: 'fumbled_errand', w: 5 });
           // a man who has just watched you fumble one does not hand you another the next morning
           cool(c.w, `errand:${x.t.id}`, 10);
-          return `You were forty minutes late, and the man at the other end had noticed. ${first(x.t)} did not say a word about it. ${He(x.t)} did not need to.`;
+          return `You were forty minutes late, in the rain, and the man at the other end had been looking at his watch for thirty-nine. ${first(x.t)} did not say a word about it. ${He(x.t)} did not need to.`;
         }
         remember(c.w, x.t.id, x.pl.id, { kind: 'esteem', act: 'carried_envelope', w: Math.max(2, 6 * x.dim) });
         cool(c.w, `errand:${x.t.id}`, 10);
@@ -445,7 +445,7 @@ VERBS.push({
       hint: 'The older men like a young man who knows when to be quiet. Sometimes they talk, if you are quiet enough.',
       odds: (x) => clamp(0.6 + (skill(x.pl, 'discretion') - 8) * 0.04 + warm(x) * 0.15, 0.2, 0.9),
       run: (c, x, good) => {
-        if (!good) return `You tried to be quiet and filled the silences, which is the other thing. ${first(x.t)} read ${his(x.t)} paper, and let you know it.`;
+        if (!good) return `You tried to be quiet and filled the silences, which is the other thing. ${first(x.t)} read ${his(x.t)} paper, and turned the page loudly, and let you know it.`;
         remember(c.w, x.t.id, x.pl.id, { kind: 'esteem', act: 'kept_company', w: Math.max(2, 5 * x.dim) });
         return `You sat with ${first(x.t)} through the afternoon and said almost nothing. ${clubTalk(c, x)}`;
       },
@@ -486,7 +486,7 @@ VERBS.push({
       run: (c, x) => {
         c.w.player.guys = (c.w.player.guys ?? []).filter((id) => id !== x.t.id);
         if (c.rng.chance(0.4)) remember(c.w, x.t.id, x.pl.id, { kind: 'slight', act: 'cut_loose_quietly', w: 3 });
-        return `You told ${first(x.t)} that you would not be calling on ${him(x.t)} as much, and that you wished ${him(x.t)} luck. ${He(x.t)} said that was all right. It was not entirely.`;
+        return `You told ${first(x.t)} that you would not be calling on ${him(x.t)} as much, and that you wished ${him(x.t)} luck. ${He(x.t)} said that was all right, and shook your hand a bit too hard.`;
       },
     },
   ],
@@ -509,7 +509,7 @@ VERBS.push({
     odds: (x) => clamp(0.5 + warm(x) * 0.15 + (skill(x.pl, 'presence') - 8) * 0.02 + (skill(x.pl, k) - skill(x.t, k) - 3) * 0.015, 0.25, 0.85),
     run: (c, x, good) => {
       const tk = taught(c.w);
-      if (!good) { tk[`${x.t.id}:${k}`] = c.w.day + 8; return `${first(x.t)} nodded the whole time and did the opposite when it counted. You will have to say it again, and differently.`; }
+      if (!good) { tk[`${x.t.id}:${k}`] = c.w.day + 8; return `${first(x.t)} nodded the whole time and did the opposite when it counted. You have been nodded at before, by experts. Say it again, and louder.`; }
       tk[`${x.t.id}:${k}`] = c.w.day + 110;
       tk[`>${x.t.id}`] = (tk[`>${x.t.id}`] ?? 0) + 1;
       x.t.skills[k] = Math.min(20, x.t.skills[k] + 1);
@@ -574,10 +574,10 @@ VERBS.push({
         bond(c, x, 'courted_in_secret', 11, 9);
         if (rng.chance(clamp(0.05 + (10 - skill(x.pl, 'discretion')) * 0.012 + before * 0.03, 0.03, 0.4))) {
           revealSecret(c, x.pl, mine, undefined, true);
-          return `You met ${first(x.t)} where nobody would look, and somebody looked. By the end of the week there was not a kitchen in two neighbourhoods that had not heard it.`;
+          return `You met ${first(x.t)} where nobody would look, and a boy with a paper route looked. By the end of the week there was not a kitchen in two neighbourhoods that had not heard it.`;
         }
         return rng.pick([
-          `A bench on the pier after dark, a coat around ${first(x.t)}'s shoulders, and an hour in which nothing was asked of either of you. ${He(x.t)} went home first. You waited, and then you did.`,
+          `A bench on the pier after dark, a coat around ${first(x.t)}'s shoulders, a bag of peanuts, and an hour in which nothing was asked of either of you. ${He(x.t)} went home first. You waited, and then you did.`,
           `The back pew at the early Mass, where nobody goes. ${first(x.t)} slid a folded note across the wood. You read it in the street. You have read it since.`,
         ]);
       },
