@@ -209,7 +209,7 @@ export const VERBS: Verb[] = [
     ],
   },
   {
-    key: 'askfavour', group: 'kind', hours: 1, label: 'Ask for a favour', hint: 'Ask them to help you. If they do, you will owe them.', show: (x) => x.t.standing > x.pl.standing + 10 || x.t.wealth > x.pl.wealth * 3 + 1000,
+    key: 'askfavour', group: 'kind', hours: 1, label: 'Ask for a favour', hint: 'Ask them to help you. If they do, you will owe them.', show: (x) => x.t.id !== x.pl.mother && x.t.id !== x.pl.spouse && (x.t.standing > x.pl.standing + 10 || x.t.wealth > x.pl.wealth * 3 + 1000),
     opts: [
       { key: 'word', label: 'Ask them to put in a word for you', hint: 'With the men above you. Standing, if they do it.', stat: 'presence', odds: (x) => clamp(0.3 + x.f.affection / 100 + x.f.respect / 200 + (has(x.t, 'generous') ? 0.15 : 0) + skill(x.pl, 'presence') * 0.015),
         run: (c, x, good) => { if (!good) { remember(c.w, x.pl.id, x.t.id, { kind: 'slight', act: 'refused_favour', w: 6 }); return `${first(x.t)} said ${he(x.t)} would see what ${he(x.t)} could do. That is what they say when the answer is no and the lunch is paid.`; } doFavour(c, x.t, x.pl, 'small', 'put in a word'); x.pl.standing = Math.min(100, x.pl.standing + 3); return `${first(x.t)} said your name at the right table. You owe ${him(x.t)}.`; } },
