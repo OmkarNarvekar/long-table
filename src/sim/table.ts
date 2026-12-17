@@ -61,8 +61,7 @@ function openBusinessActions(w: World): BizView[] {
   const o = p.outfitId !== null ? w.outfits[p.outfitId] : undefined;
   const add = (key: string, label: string, hint: string, target: number, ok = true, reason?: string) => { const h = hoursFor(key); out.push({ key, label, hint, target, enabled: ok && ap >= h, reason: ok && ap < h ? noHours(h) : reason, hours: h }); };
   if (!o || o.dissolved) {
-    const want = outfitToAsk(w, p);
-    if (want && age(w, p) >= 16 && (p.sex === 'm' || yearOf(w.day) >= 1975)) add('ask_in', `Ask ${want.name} for work`, `Go to the club and ask to be put to work. ${want.boss !== undefined ? 'They will look at who your people are, and what you have done.' : ''}`, want.id);
+    if (age(w, p) >= 16 && (p.sex === 'm' || yearOf(w.day) >= 1975)) for (const want of outfitsToAsk(w, p)) add('ask_in', `Ask ${want.name} for work`, `Go to the club and ask to be put to work. ${want.boss !== undefined ? 'They will look at who your people are, and what you have done.' : ''}`, want.id);
     return out;
   }
   const running = w.venues.filter((v) => v.manager === p.id);
@@ -119,14 +118,14 @@ function openOutfitActions(w: World, other: Outfit): BizView[] {
   return out;
 }
 
-/** The outfit a man outside the life would go to first: his father's, else the strongest in his neighbourhood. */
-function outfitToAsk(w: World, p: Person): Outfit | undefined {
+/** The outfits a man outside the life can go and ask, best first: his father's, then those on his own streets, then
+ *  his own people, then the rest of the city: every live outfit. Any of them may turn him away. */
+function outfitsToAsk(w: World, p: Person): Outfit[] {
   const dad = P(w, p.father);
-  const theirs = dad && dad.outfitId !== null ? w.outfits[dad.outfitId] : undefined;
-  if (theirs && !theirs.dissolved) return theirs;
   const live = Object.values(w.outfits).filter((o) => !o.dissolved);
-  return live.filter((o) => o.turf.includes(p.hood)).sort((a, b) => members(w, b).length - members(w, a).length)[0]
-    ?? live.filter((o) => o.heritage === p.heritage).sort((a, b) => members(w, b).length - members(w, a).length)[0];
+  const size = (o: Outfit) => members(w, o).length;
+  const rank = (o: Outfit) => (dad && dad.outfitId === o.id ? 0 : o.turf.includes(p.hood) ? 1 : o.heritage === p.heritage ? 2 : 3);
+  return live.sort((a, b) => rank(a) - rank(b) || size(b) - size(a) || a.id - b.id);
 }
 
 export function performBusiness(c: Ctx, key: string, target: number): string {
