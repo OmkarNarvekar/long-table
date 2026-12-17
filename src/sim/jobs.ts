@@ -448,9 +448,8 @@ export function offerWarJob(c: Ctx, kind: 'war' | 'crackdown', only?: string, ta
   const o = p.outfitId !== null ? w.outfits[p.outfitId] : undefined;
   const board = boardOf(w);
   const pool = weightedDefs(w, p, reachOf(w, p), o).filter((x) => x.def.war === kind && (only ? x.def.key === only : !board.some((j) => j.def === x.def.key)));
-  // flatten the odds so one rich piece of work (the satchel) does not crowd out the rest, and lean away from what was just offered
-  const seen = (w.player.boardSeen ?? []).slice(-8).map((k) => k.split(':')[0]);
-  const pick = rng.weighted(pool, (x) => Math.sqrt(x.wt) / (1 + 0.8 * seen.filter((k) => k === x.def.key).length));
+  // war does not care what a man is good at: whatever the war has on offer, any of it is as likely as the next
+  const pick = rng.pick(pool);
   if (!pick) return undefined;
   const capo = P(w, p.capo) ?? (o && o.boss !== p.id ? P(w, o.boss) : undefined);
   const job = makeJob(c, pick.def, p, pick.hood, capo && isAlive(capo) ? 'capo' : 'own', capo?.id);
