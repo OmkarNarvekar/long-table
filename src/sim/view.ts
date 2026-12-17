@@ -231,7 +231,7 @@ export function entryVisible(w: World, e: ChronicleEntry, houseIds?: Set<number>
   return e.people.some((id) => hs.has(id));
 }
 
-export function visibleChronicle(w: World, o: { person?: number; house?: number; limit?: number; minWeight?: number; before?: number; mineOnly?: boolean } = {}): ChronicleView[] {
+export function visibleChronicle(w: World, o: { person?: number; house?: number; limit?: number; minWeight?: number; before?: number; mineOnly?: boolean; noJobs?: boolean } = {}): ChronicleView[] {
   const hs = new Set(houseMembers(w, w.player.houseId, false).map((m) => m.id));
   const out: ChronicleView[] = [];
   for (let i = w.chronicle.length - 1; i >= 0 && out.length < (o.limit ?? 200); i--) {
@@ -240,6 +240,7 @@ export function visibleChronicle(w: World, o: { person?: number; house?: number;
     if (o.person !== undefined && !e.people.includes(o.person)) continue;
     if (o.house !== undefined && !e.houses.includes(o.house)) continue;
     if (o.minWeight !== undefined && e.weight < o.minWeight) continue;
+    if (o.noJobs && e.kind === 'action') continue;
     if (!entryVisible(w, e, hs)) continue;
     const mine = e.houses.includes(w.player.houseId) || e.people.some((id) => hs.has(id));
     if (o.mineOnly && !mine) continue;
