@@ -65,7 +65,7 @@ const fresh: Ap[] = [
     run: (c, x, good) => {
       if (!good) { hoodHeat(c.w, x.t.hood, 3); return `The inspector wrote down the envelope, and your name, and what you said. ${first(x.t)}'s fine is double now.`; }
       doFavour(c, x.pl, x.t, 'small', 'squared an inspector');
-      return `The inspector found nothing wrong with ${first(x.t)}'s ${x.t.role === 'baker' ? 'ovens' : 'shop'}, and said so on paper. ${first(x.t)} is not a man who forgets a thing like that.`;
+      return `The inspector found nothing wrong with ${first(x.t)}'s ${x.t.role === 'baker' ? 'ovens' : 'shop'}, said so on paper, and asked for a loaf to take home. ${first(x.t)} is not a man who forgets a thing like that.`;
     },
   }),
   mk({
@@ -73,16 +73,16 @@ const fresh: Ap[] = [
     stat: 'nerve', odds: (x) => clamp(0.55 + (skill(x.pl, 'nerve') - 8) * 0.04),
     need: (x) => SHOP.has(x.t.role) && !top(x) && stir(x, 'supplier', 12),
     run: (c, x, good) => {
-      if (!good) { hoodHeat(c.w, x.t.hood, 4); x.pl.rep.menace = Math.max(0, x.pl.rep.menace - 1); return `The supplier has a cousin on the force and a brother-in-law at the Brewers. You were politely shown out, and everyone on the avenue saw it.`; }
+      if (!good) { hoodHeat(c.w, x.t.hood, 4); x.pl.rep.menace = Math.max(0, x.pl.rep.menace - 1); return `The supplier has a cousin on the force and a brother-in-law at the Brewers. You were politely shown out, with a bag of pretzels for the road, and everyone on the avenue saw it.`; }
       doFavour(c, x.pl, x.t, 'small', 'leaned on a supplier');
       x.pl.rep.menace = Math.min(100, x.pl.rep.menace + 1);
-      return `The price went back to what it was before the war. ${first(x.t)} did not ask how. ${first(x.t)} sent over a box of ${x.t.role === 'baker' ? 'pastry' : 'cigars'} on Sunday.`;
+      return `The price went back to what it was before the war. ${first(x.t)} did not ask how. ${first(x.t)} sent over a box of ${x.t.role === 'baker' ? 'pastry' : 'cigars'} on Sunday, tied with string, enough for a wedding.`;
     },
   }),
   mk({
     key: 'protect', label: 'Have a man stand in their doorway for a week', hint: 'Kids from another street have been breaking things. Your people can be seen.', hours: 1,
     need: (x) => (SHOP.has(x.t.role) || x.t.role === 'seamstress') && !top(x) && !!x.o && stir(x, 'protect', 10),
-    run: (c, x) => { doFavour(c, x.pl, x.t, 'small', 'put a man in the doorway'); if (x.o) moveSentiment(c.w, x.t.hood, x.o.id, 2, 1); return `One of yours leaned on ${first(x.t)}'s doorframe for a week and ate an apple every morning. The kids found somewhere else to be.`; },
+    run: (c, x) => { doFavour(c, x.pl, x.t, 'small', 'put a man in the doorway'); if (x.o) moveSentiment(c.w, x.t.hood, x.o.id, 2, 1); return `One of yours leaned on ${first(x.t)}'s doorframe for a week and ate an apple every morning, slowly, with a knife. The kids found somewhere else to be.`; },
   }),
   mk({
     key: 'lawyer', label: (x) => `A proper lawyer for ${first(inTrouble(x) ?? x.t)} ($${price(x, 500)})`, hint: 'Not the one the court gives you. A man who knows which judge, which week.',
@@ -94,7 +94,7 @@ const fresh: Ap[] = [
       if (m.inside && !m.inside.pretrial && m.inside.until - c.w.day > 90) { m.inside.until -= Math.min(m.inside.until - c.w.day - 60, c.rng.int(60, 200)); more = ` The appeal took months off the sentence.`; }
       grantFavour(c, x.pl, x.t, 'large', `got ${m.first} a proper lawyer`);
       x.pl.wealth += 150;
-      return `${nm(m)} has a lawyer who wears a better suit than the judge.${more} ${first(x.t)}'s house owes yours a great deal.`;
+      return `${nm(m)} has a lawyer who wears a better suit than the judge, and knows it, and lets the judge know.${more} ${first(x.t)}'s house owes yours a great deal.`;
     },
   }),
   mk({
@@ -106,14 +106,14 @@ const fresh: Ap[] = [
       doFavour(c, x.pl, x.t, 'small', 'paid for a child\'s schooling');
       if (c.rng.chance(0.5)) m.skills.acumen = Math.min(20, m.skills.acumen + 1);
       remember(c.w, x.t.id, x.pl.id, { kind: 'debt', act: 'paid_for_school', w: 12 * x.dim });
-      return `${m.first} starts at the Brothers' school in September, in a jacket that was somebody else's. ${first(x.t)} did not say thank you. ${first(x.t)} looked at you for a long time.`;
+      return `${m.first} starts at the Brothers' school in September, in a jacket that was somebody else's and two sizes big. ${first(x.t)} did not say thank you. ${first(x.t)} looked at you for a long time, and went to find a dishcloth.`;
     },
   }),
   mk({
     key: 'dowry', label: (x) => `Help with ${first(bride(x) ?? x.t)}'s wedding ($${price(x, 350)})`, hint: 'The hall, the band, the dress. A family does not forget who paid for the cake.',
     cost: (x) => price(x, 350),
     need: (x) => !!bride(x) && x.t.wealth < price(x, 500) && stir(x, 'dowry', 14),
-    run: (c, x) => { const b = bride(x)!; doFavour(c, x.pl, x.t, 'small', 'paid for a wedding'); return `The band was good. ${b.first}'s mother cried twice and then asked you to dance. Somebody will remember for years that your name was not on the invitation and your envelope was.`; },
+    run: (c, x) => { const b = bride(x)!; doFavour(c, x.pl, x.t, 'small', 'paid for a wedding'); return `The band was good, loud and a little flat. ${b.first}'s mother cried twice and then asked you to dance. Somebody will remember for years that your name was not on the invitation and your envelope was.`; },
   }),
   mk({
     key: 'funeral', label: (x) => `Pay for ${first(lately(x) ?? x.t)}'s funeral ($${price(x, 250)})`, hint: 'They are burying someone and cannot afford it. A man who does this is not forgotten.',
@@ -123,7 +123,7 @@ const fresh: Ap[] = [
       const d = lately(x)!;
       doFavour(c, x.pl, x.t, 'small', `paid for ${d.first}'s funeral`);
       remember(c.w, x.t.id, x.pl.id, { kind: 'debt', act: 'paid_for_funeral', w: 22 * x.dim });
-      return `The horses, the Mass, the flowers on the casket and the lunch afterward: all paid before ${first(x.t)} could ask the price. ${first(x.t)} took your hand in both of his and held it too long.`;
+      return `The horses, the Mass, the flowers on the casket and the lunch afterward: all paid before ${first(x.t)} could ask the price. ${first(x.t)} took your hand in both of his and held it too long, and then kissed it, which was more than you wanted.`;
     },
   }),
   mk({

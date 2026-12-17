@@ -42,7 +42,7 @@ export function LawScreen() {
       </div>
 
       <div className="tab-label"><span>OPEN FILES</span><span>{v.cases.length ? 'what your sources can see' : ''}</span></div>
-      {v.cases.length === 0 && <div className="fogged">No investigation your people know about. That is not the same as none.</div>}
+      {v.cases.length === 0 && <div className="fogged">No investigation your people know about. Ask your lawyer, and then ask the lawyer's lawyer.</div>}
       {v.cases.map((c) => (
         <div key={c.id} className={`case${c.you ? ' you' : ''}`}>
           <div className="case-head">

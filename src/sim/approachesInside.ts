@@ -43,7 +43,7 @@ VERBS.push({
         remember(c.w, x.t.id, x.pl.id, { kind: 'debt', act: 'shared_commissary', w: Math.max(2, 8 * x.dim) });
         bump(x.pl, 1);
         x.pl.rep.generosity = Math.min(100, x.pl.rep.generosity + 1);
-        return `${first(x.t)} took the carton the way men take things in here, without a word and without looking at you. By supper half the tier knew where it had come from.`;
+        return `${first(x.t)} took the carton the way men take things in here, without a word and without looking at you. Cigarettes are money inside, and a carton is a fortune. By supper half the tier knew where it had come from.`;
       },
     },
     {
@@ -51,7 +51,7 @@ VERBS.push({
       hint: 'Where a man sits at meals says whose he is. Give him a seat and the tier will say he is yours.',
       odds: (x) => clamp(0.55 + weight(x) * 0.15 + warm(x) * 0.2 + (skill(x.pl, 'presence') - 8) * 0.02),
       run: (c, x, good) => {
-        if (!good) return `${first(x.t)} thanked you and said he was fine where he was. He ate with his own people. It was polite, and the whole room saw it.`;
+        if (!good) return `${first(x.t)} thanked you and said he was fine where he was. He ate with his own people. It was polite. The whole room saw it, and a man at the end of the table laughed into his beans.`;
         remember(c.w, x.t.id, x.pl.id, { kind: 'bond', act: 'did_time_together', w: Math.max(2, 8 * x.dim) });
         remember(c.w, x.pl.id, x.t.id, { kind: 'bond', act: 'did_time_together', w: Math.max(1, 4 * x.dim) });
         bump(x.t, 2); bump(x.pl, 1);
@@ -135,7 +135,7 @@ VERBS.push({
           x.pl.health = Math.max(5, x.pl.health - rng.int(8, 22));
           bump(x.pl, -8);
           remember(w, x.t.id, x.pl.id, { kind: 'esteem', act: 'fought_in_the_yard', w: 5 });
-          return `${first(x.t)} was bigger than he looked, or you were smaller. You went down in the second minute and stayed down until the guards came. The yard watched all of it, and it will not be forgotten for a while.`;
+          return `${first(x.t)} was bigger than he looked, or you were smaller. You went down in the second minute and stayed down until the guards came. The yard watched all of it, and a man on the wall was taking bets before you hit the ground.`;
         }
         x.t.health = Math.max(5, x.t.health - rng.int(8, 25));
         remember(w, x.t.id, x.pl.id, { kind: 'humiliation', act: 'fought_in_the_yard', w: 14, witnesses: 20 });
@@ -244,7 +244,7 @@ VERBS.push({
       hint: 'Ten pages, most of them crossed out. What is left is kept.',
       odds: (x) => clamp(0.6 + warm(x) * 0.2 + (skill(x.pl, 'presence') - 8) * 0.015),
       run: (c, x, good) => {
-        if (!good) return `You wrote ten pages and tore up nine. The one you sent was polite. If ${first(x.t)} answers, it will be with the same.`;
+        if (!good) return `You wrote ten pages and tore up nine, and ate the last of the pencil. The one you sent was polite. If ${first(x.t)} answers, it will be with the same.`;
         remember(c.w, x.t.id, x.pl.id, { kind: 'bond', act: 'told_truth', w: Math.max(2, 8 * x.dim) });
         remember(c.w, x.pl.id, x.t.id, { kind: 'bond', act: 'told_truth', w: Math.max(1, 4 * x.dim) });
         return `You wrote ten pages and tore up six, and sent what was left. ${first(x.t)} will read it more than once. People keep a letter from a man in prison in a place they do not show anybody.`;

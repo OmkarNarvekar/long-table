@@ -63,7 +63,7 @@ const kitchen: Ap = {
     if (!good) {
       bond(c, x, 'kitchen_table', 2);
       return rng.pick([
-        `${first(x.t)} was tired, and said so. You drank your coffee while the clock did most of the talking.`,
+        `${first(x.t)} was tired, and said so. You drank your coffee while the clock did most of the talking, and the radiator banged like an argument next door.`,
         `It began well and turned, the way it does, into an argument about something that happened years ago. You both let it go. Neither of you finished the cake.`,
         `${first(x.t)} had somewhere to be, and you sat a while anyway.`,
       ]);
@@ -90,8 +90,8 @@ const stories: Ap = {
     x.pl.rep.honour = Math.min(100, x.pl.rep.honour + 0.5 * x.dim);
     const owed = favoursOwedTo(w, x.pl.houseId).filter((f) => f.debtorHouse !== x.pl.houseId && w.houses[f.debtorHouse]);
     const f = owed.length && rng.chance(0.4) ? rng.pick(owed) : undefined;
-    const tail = f ? ` And as though it were nothing, ${he(x.t)} reminded you that the ${w.houses[f.debtorHouse].name}s still owe this family, for ${f.what}.` : '';
-    return `${first(x.t)} told it from the beginning: ${origin(x.t.heritage)}, the first rent, the first funeral, who stood up and who sat down. You had heard some of it before. It was not the same story.${tail}`;
+    const tail = f ? ` Then, with a wave of the hand, ${he(x.t)} reminded you that the ${w.houses[f.debtorHouse].name}s still owe this family, for ${f.what}.` : '';
+    return `${first(x.t)} told it from the beginning: ${origin(x.t.heritage)}, the first rent, the first funeral, who stood up and who sat down. You had heard some of it before. This time the uncle was a hero and the priest was a thief.${tail}`;
   },
 };
 const bedtime: Ap = {
@@ -248,7 +248,7 @@ VERBS.push({
     {
       key: 'card', label: 'A card, with something in it', cost: (x) => price(x, 10), block: bdayBlock,
       hint: 'A few dollars and a line in your own hand. It does not have to be much.',
-      run: (c, x) => { cool(c.w, bdayKey(x), 330); bond(c, x, 'remembered_birthday', x.a >= 60 ? 10 : 7, 0); return x.a >= 60 ? `${first(x.t)} read the card at the window, and then again at the table, and put it in the drawer with the others. Nobody else had remembered.` : `${first(x.t)} said you did not have to, and propped it on the mantel where everyone would see.`; },
+      run: (c, x) => { cool(c.w, bdayKey(x), 330); bond(c, x, 'remembered_birthday', x.a >= 60 ? 10 : 7, 0); return x.a >= 60 ? `${first(x.t)} read the card at the window, and then again at the table, and put it in the drawer with the others. Nobody else had remembered.` : `${first(x.t)} said you did not have to, and propped it on the mantel between the saint and the wedding photograph, where everyone would see.`; },
     },
     {
       key: 'party', label: 'A party, with the whole house', hours: 3, cost: (x) => price(x, 80), block: bdayBlock,
@@ -257,7 +257,7 @@ VERBS.push({
         cool(c.w, bdayKey(x), 330);
         bond(c, x, 'birthday_party', 12, 0);
         crowd(c, x, 'birthday_party', 4);
-        return `Eleven people in a room for six. Somebody's uncle sang, badly, and the cake came out of the oven an hour late and was eaten anyway. ${first(x.t)} cried at the candles and blamed the smoke.`;
+        return `Eleven people in a room for six. Somebody's uncle sang, badly, and somebody's wife told him so, and the cake came out of the oven an hour late and was eaten anyway. ${first(x.t)} cried at the candles and blamed the smoke.`;
       },
     },
   ],
@@ -324,7 +324,7 @@ VERBS.push({
       reconcile(c, x.t, q, 'at the family table');
       remember(c.w, x.t.id, x.pl.id, { kind: 'debt', act: 'made_us_talk', w: 8 * x.dim });
       remember(c.w, q.id, x.pl.id, { kind: 'debt', act: 'made_us_talk', w: 8 * x.dim });
-      return `You sat ${first(x.t)} and ${first(q)} down and would not let either of them get up. It took until the coffee was cold. ${first(x.t)} said the first word, and it was not an apology, but it was nearly one.`;
+      return `You sat ${first(x.t)} and ${first(q)} down and would not let either of them get up. It took until the coffee was cold. ${first(x.t)} said the first word, and it was nearly an apology, the way a cat is nearly a dog.`;
     },
   }],
 });
@@ -374,7 +374,7 @@ VERBS.push({
       hint: (x) => `${His(x.t)} collections, ${his(x.t)} stops, ${his(x.t)} cup of coffee at every one. ${He(x.t)} has something at home that cannot wait.`,
       odds: (x) => clamp(0.62 + (skill(x.pl, 'discretion') - 8) * 0.03 + (skill(x.pl, 'acumen') - 8) * 0.02),
       run: (c, x, good) => {
-        if (!good) { remember(c.w, x.t.id, x.pl.id, { kind: 'slight', act: 'botched_my_round', w: 3 }); return `You got two doors wrong and a baker complained to somebody who complained to the capo. ${first(x.t)} will hear about it before ${he(x.t)} hears about the thanks.`; }
+        if (!good) { remember(c.w, x.t.id, x.pl.id, { kind: 'slight', act: 'botched_my_round', w: 3 }); return `You got two doors wrong, called a baker by the butcher's name, and the baker complained to somebody who complained to the capo. ${first(x.t)} will hear about it before ${he(x.t)} hears about the thanks.`; }
         remember(c.w, x.t.id, x.pl.id, { kind: 'debt', act: 'covered_my_shift', w: Math.max(2, 10 * x.dim) });
         return `You walked ${first(x.t)}'s round: the tailor, the fruit man, the place with the back room. Nobody noticed a different face, and the envelopes were all there. ${first(x.t)} will not say thank you out loud. ${He(x.t)} will remember it.`;
       },
@@ -468,7 +468,7 @@ VERBS.push({
       odds: (x) => clamp(0.14 + loyalty(x.w, x.t.id, x.pl.id) / 140 + Math.min(5, x.w.player.set?.[x.t.id] ?? 0) * 0.05 + (x.pl.capo !== undefined && x.t.capo === x.pl.capo ? 0.1 : 0) + (x.pl.standing - x.t.standing) / 400, 0.05, 0.9),
       run: (c, x, good) => {
         const { w, rng } = c;
-        if (!good) { cool(w, `ask:${x.t.id}`, 6); return `${first(x.t)} said ${he(x.t)} had ${his(x.t)} own plans for the year, and that it was nothing against you. ${He(x.t)} said it kindly, which is how you know.`; }
+        if (!good) { cool(w, `ask:${x.t.id}`, 6); return `${first(x.t)} said ${he(x.t)} had ${his(x.t)} own plans for the year, and that it was nothing against you. ${He(x.t)} said it kindly. Kind is how a man says no when he means it.`; }
         const g = (w.player.guys ??= []).filter((id) => guysOf(w, x.pl).some((m) => m.id === id));
         g.push(x.t.id); w.player.guys = g;
         bond(c, x, 'ran_with', 9, 7);
@@ -567,7 +567,7 @@ VERBS.push({
       run: (c, x, good) => {
         const { w, rng } = c;
         cool(w, `court:${x.t.id}`, 6);
-        if (!good) return `${first(x.t)} did not come. A cousin was watching the door, or somebody was, and ${he(x.t)} thought better of it. It is not over, but it is quieter.`;
+        if (!good) return `${first(x.t)} did not come. A cousin was watching the door, or somebody was, and ${he(x.t)} thought better of it. It is quiet, which in your business is worse than over.`;
         let mine = secretsWith(x);
         if (!mine) { mine = addSecret(w, x.pl, { kind: 'romance', about: x.t.id, severity: 2 }); addSecret(w, x.t, { kind: 'romance', about: x.pl.id, severity: 2 }); }
         const before = metInSecret(x);
@@ -611,7 +611,7 @@ VERBS.push({
         s.knownBy.push(x.pl.id);
         return `You sat in ${first(x.t)}'s kitchen for an hour, with the children's biscuits between you. She did not say a word against anyone. She did say, looking at the window, that ${secretWords(w, owner, s.kind, s.about)}. Then she asked if you would stay for coffee.`;
       }
-      return `${first(x.t)} gave you coffee, and asked after your mother, and told you what the children were studying. She did not ask why you had come. At the door she said that her husband was not so hard a man as people thought. It was meant, and it was a kindness.`;
+      return `${first(x.t)} gave you coffee, and asked after your mother, and told you what the children were studying. She did not ask why you had come. At the door she said that her husband was softer than people thought, and that he cried at the pictures. She meant it as a kindness. You will never tell him.`;
     },
   }],
 });
@@ -664,7 +664,7 @@ VERBS.push({
       key: 'part', label: (x) => `Let the friendship with ${first(x.t)} lapse`,
       show: (x) => isFriend(x.w, x.pl.id, x.t.id),
       hint: 'It frees a place. It is not forgotten, by him or by anyone who knew.',
-      run: (c, x) => { breakFriends(c, x.pl, x.t, 'You said so, in the way such things are said.'); return `You and ${first(x.t)} spoke for a minute in the doorway, and it was over. Neither of you raised your voice, which is how you know it was real.`; },
+      run: (c, x) => { breakFriends(c, x.pl, x.t, 'You said so, in the way such things are said.'); return `You and ${first(x.t)} spoke for a minute in the doorway, and it was over. Neither of you raised your voice. Someone down the hall turned the radio up, to be polite.`; },
     },
     {
       key: 'name', label: (x) => `Make it known that ${first(x.t)} is your rival`,

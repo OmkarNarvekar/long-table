@@ -175,7 +175,7 @@ export function App() {
               <button onClick={exportSave}>Export save</button>
               <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? 'Day paper' : 'Night paper'}</button>
               <button onClick={() => setContrast(contrast === 'high' ? 'normal' : 'high')}>{contrast === 'high' ? 'Normal contrast' : 'High contrast'}</button>
-              <button onClick={() => { setSoundEnabled(!sound); setSound(!sound); }} aria-pressed={sound} title="A paper sliding, a pen, a distant bell. Off unless you turn it on.">{sound ? 'Sound on' : 'Sound off'}</button>
+              <button onClick={() => { setSoundEnabled(!sound); setSound(!sound); }} aria-pressed={sound} title="A paper sliding, a pen scratching, a bell somewhere down the avenue. Off unless you turn it on.">{sound ? 'Sound on' : 'Sound off'}</button>
               <button onClick={() => setScale(scale >= 1.2 ? 0.9 : Math.round((scale + 0.1) * 10) / 10)}>Text size {Math.round(scale * 100)}%</button>
               <button onClick={() => { setStarted(false); sim.command({ c: 'pause', paused: true }); }}>Title page</button>
             </div>
@@ -200,7 +200,7 @@ export function App() {
           <aside className="paper" aria-label="Latest news">
             <h3>THE MORNING PAPER</h3>
             {s?.lastEntries.map((e) => <Clip key={e.id} e={e} />)}
-            {s?.gameOver && <div className="notice">Your house has no one left in the life. The book is closed. <button className="plink" onClick={openEpilogue}>Read the last chapter</button></div>}
+            {s?.gameOver && <div className="notice">Your house has no one left in the life. The phone has stopped ringing, and the book is closed. <button className="plink" onClick={openEpilogue}>Read the last chapter</button></div>}
           </aside>
         </div>
         {story ? <StoryCard l={story} onClose={closeStory} /> : decision && <DecisionCard d={decision} />}

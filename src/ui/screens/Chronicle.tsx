@@ -55,7 +55,7 @@ function Record() {
   return (
     <div>
       <h1>The Record</h1>
-      <p className="ink2">The city's record, newest first, as far as it reaches you: clippings, obituaries, wedding notices, and the things your own family knows.</p>
+      <p className="ink2">The city's record, newest first, as far as it reaches you: clippings, obituaries, wedding notices, and the things your own family knows and would rather the neighbours didn't.</p>
       <div className="filters">
         {([['all', 'Everything you know'], ['mine', 'Your family'], ['front', 'Front page']] as [Filter, string][]).map(([k, l]) => (
           <button key={k} className={filter === k ? 'on' : ''} onClick={() => setFilter(k)}>{l}</button>

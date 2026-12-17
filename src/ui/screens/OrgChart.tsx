@@ -147,7 +147,7 @@ function Chain({ ch }: { ch: OrgChart }) {
   return (
     <Fold id="f.chain" title="WHO YOU ANSWER TO" aside={ch.line.length ? `${plural(ch.line.length, 'step')} to the boss` : 'nobody'}>
       {ch.line.length === 0 ? (
-        <p className="ink2">Nobody stands above you. Everything the outfit does is done in your name.</p>
+        <p className="ink2">Nobody stands above you. Everything the outfit does is done in your name, and so is every mistake.</p>
       ) : (
         <ol className="org-chain">
           {ch.line.map((l) => (

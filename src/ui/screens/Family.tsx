@@ -149,7 +149,7 @@ export function FamilyScreen() {
       ) : (
         <>
           <h1>Outside the life</h1>
-          <p className="ink2">You answer to nobody, which also means nobody answers for you.</p>
+          <p className="ink2">You answer to nobody, which also means nobody takes the bullet for you.</p>
           <Fold id="f.org" title="THE ORGANISATIONS" aside={`${f.others.length} outfits`}>
             <Organisation />
           </Fold>
@@ -169,7 +169,7 @@ export function FamilyScreen() {
       <div className="outfits">
         {f.others.map((x) => <OutfitCard key={x.id} o={x} />)}
       </div>
-      {f.dead.length > 0 && <p className="small muted" style={{ marginTop: 12 }}>Gone: {f.dead.map((d) => `${d.name} (${d.founded}–${d.ended})`).join(', ')}.</p>}
+      {f.dead.length > 0 && <p className="small muted" style={{ marginTop: 12 }}>Gone: {f.dead.map((d) => `${d.name} (${d.founded} to ${d.ended})`).join(', ')}.</p>}
       <p className="small muted" style={{ marginTop: 12 }}><button className="plink" onClick={() => nav.go('city')}>See the map</button> for who holds which streets.</p>
     </div>
   );

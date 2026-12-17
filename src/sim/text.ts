@@ -65,15 +65,15 @@ export function numberWord(n: number): string {
 export const Cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 const MOMENTS = [
-  'waiting for a shave', 'buying bread for his mother', 'between the soup and the meat', 'after the photographs at a christening',
-  'paying for his newspaper', 'coming out of early Mass', 'on his way home from the piers', 'in the middle of a card game he was winning',
-  'while his coffee was still too hot to drink', 'tying his shoe', 'counting the day\'s envelopes', 'reading the racing results',
+  'with a hot towel on his face', 'buying bread for his mother', 'between the soup and the veal', 'after the photographs at a christening, still holding the cake',
+  'paying a nickel for his newspaper', 'coming out of early Mass with a candle stub in his pocket', 'on his way home from the piers, humming', 'in the middle of a card game he was winning, which nobody forgave',
+  'while his coffee was still too hot to drink', 'bent over, tying his shoe', 'counting the day\'s envelopes with a wet thumb', 'arguing about a horse that had already run',
 ];
 const AFTERMATH = [
-  'The patrolman on the beat heard nothing, and was very firm about it.', 'The barber, who has a window on the whole street, said he had been in the back.', 'Nobody on the block saw a thing. Forty people could have drawn you the car.',
-  'His hat was found a little way off, as if he had set it down.', 'The newspapers gave it four lines on page nine.', 'His wife was told by a priest before the police arrived.',
-  'The car was found burned on the landfill road two days later.', 'Somebody left the radio playing.',
-  'By lunch the butcher had it that he owed money, and the baker had it that he owed a woman.',
+  'The patrolman on the beat heard nothing, and was very firm about it.', 'The barber, who has a window on the whole street, said he had been in the back, doing a customer. Nobody asked which customer.', 'Nobody on the block saw a thing. Forty people could have drawn you the car.',
+  'His hat was found a little way off, brim up, like he had set it down to rest.', 'The newspapers gave it four lines on page nine, under a sale on mattresses.', 'His wife was told by a priest before the police arrived, which tells you who got there first.',
+  'The car was found burned on the landfill road two days later, and the radio still worked.', 'Somebody left the radio playing, and a ballgame went on over him till the ninth.',
+  'By lunch the butcher had it that he owed money, and the baker had it that he owed a woman. Both of them were selling it by the pound.',
 ];
 
 export function murderText(w: World, rng: Rng, victim: Person, believed: Person | undefined, place: string, publicKnown: boolean, truth: Person): string {
@@ -81,38 +81,38 @@ export function murderText(w: World, rng: Rng, victim: Person, believed: Person 
   const moment = momentAt(rng, place, victim);
   const opener = rng.pick([
     `${nm(victim)}, ${a}, was shot ${place}, ${moment}.`,
-    `${nm(victim)} was killed ${place}, ${moment}. It was over before anyone stood up.`,
-    `They found ${nm(victim)} ${place} on a ${rng.pick(['Monday', 'Tuesday', 'Thursday', 'Sunday'])} morning. ${He(victim)} was ${a}.`,
+    `${nm(victim)} was killed ${place}, ${moment}. It was over before anybody got out of a chair.`,
+    `They found ${nm(victim)} ${place} on a ${rng.pick(['Monday', 'Tuesday', 'Thursday', 'Sunday'])} morning, with one shoe off. ${He(victim)} was ${a}.`,
   ]);
   const after = rng.pick(AFTERMATH).replace(/\bHis\b/g, His(victim)).replace(/\bhis\b/g, his(victim));
   let blame: string;
   if (publicKnown) blame = `Everybody knows it was ${nm(truth)}. Try getting anybody to say so to a cop.`;
-  else if (believed && believed.id !== truth.id) blame = `On ${rng.pick(['the street', 'the piers', 'the avenue', 'the stoops'])} they are saying it was ${nm(believed)}'s doing, and ${nm(believed)} is not saying different.`;
-  else if (believed) blame = `On the street they say ${nm(believed)}, and then they look at their shoes.`;
-  else blame = 'Nobody will say whose men they were. Nobody asks.';
+  else if (believed && believed.id !== truth.id) blame = `On ${rng.pick(['the street', 'the piers', 'the avenue', 'the stoops'])} they are saying it was ${nm(believed)}'s doing, and ${nm(believed)}, who is no fool, is not saying different.`;
+  else if (believed) blame = `On the street they say ${nm(believed)}, and then they find something interesting to look at on the pavement.`;
+  else blame = 'Nobody will say whose men they were. Ask around and see how fast the street gets deaf.';
   return `${opener} ${after} ${blame}`;
 }
 
 export function failedHitText(rng: Rng, target: Person, place: string): string {
   return rng.pick([
-    `Two men fired at ${nm(target)} ${place}. ${He(target)} lived. ${He(target)} was back at work the following week with ${his(target)} arm in a sling, and the street was calling ${him(target)} lucky. By Saturday ${he(target)} believed it.`,
-    `Someone tried to kill ${nm(target)} ${place}. The first shot took a piece out of the doorframe and the second took the window of a dry cleaner's. ${He(target)} has not sat with ${his(target)} back to a door since.`,
+    `Two men fired at ${nm(target)} ${place}. ${He(target)} lived. ${He(target)} was back at work the following week with ${his(target)} arm in a sling, and the street was calling ${him(target)} lucky. By Saturday ${he(target)} believed it, and was buying drinks on the strength of it.`,
+    `Someone tried to kill ${nm(target)} ${place}. The first shot took a piece out of the doorframe and the second took the window of a dry cleaner's. ${He(target)} has not sat with ${his(target)} back to a door since, and sleeps with the light on, and tells people it is the cat.`,
   ]);
 }
 
 export function slapText(rng: Rng, actor: Person, target: Person, place: string, n: number): string {
   return rng.pick([
     `${nm(actor)} slapped ${nm(target)} across the face ${place}, hard enough to hear from the street. ${Cap(numberWord(n))} people saw it, and by Sunday so had the rest of the neighbourhood, with improvements.`,
-    `${Cap(place)}, in front of ${numberWord(n)} people, ${nm(actor)} told ${nm(target)} what ${he(actor)} thought of ${him(target)}, and then what ${he(actor)} thought of ${his(target)} mother. ${first(target)} said nothing. Everybody noticed ${he(target)} said nothing.`,
-    `${nm(actor)} took ${nm(target)} by the collar ${place} and talked to ${him(target)} like a child who had wet the bed. ${Cap(numberWord(n))} people pretended to be deaf.`,
+    `${Cap(place)}, in front of ${numberWord(n)} people, ${nm(actor)} told ${nm(target)} what ${he(actor)} thought of ${him(target)}, and then what ${he(actor)} thought of ${his(target)} mother. ${first(target)} said nothing. Everybody noticed ${he(target)} said nothing, and everybody will be waiting to see what ${he(target)} says later.`,
+    `${nm(actor)} took ${nm(target)} by the collar ${place} and talked to ${him(target)} like a child who had wet the bed. ${Cap(numberWord(n))} people pretended to be deaf, and one of them went on stirring a cup of coffee for a full minute after the sugar was gone.`,
   ]);
 }
 
 export function beatingText(rng: Rng, actor: Person, target: Person, place: string): string {
   const hurt = rng.pick(['broke three of his ribs', 'broke his hand in a car door', 'broke his jaw', 'put him in St. Vincent\'s for a month', 'cracked his skull against a bumper']).replace(/\bhis\b/g, his(target)).replace(/\bhim\b/g, him(target));
   return rng.pick([
-    `${nm(actor)}'s boys caught ${nm(target)} ${place} and ${hurt}. They left ${his(target)} wallet in ${his(target)} pocket, so nobody would mistake it for a robbery.`,
-    `${nm(target)} was beaten ${place}. The men who did it ${hurt}, and one of them stopped to straighten ${his(target)} hat. Everybody knows whose men they were.`,
+    `${nm(actor)}'s boys caught ${nm(target)} ${place} and ${hurt}. They left ${his(target)} wallet in ${his(target)} pocket, with the money still in it, so nobody would mistake it for a robbery. It was a message, and the post office had nothing to do with it.`,
+    `${nm(target)} was beaten ${place}. The men who did it ${hurt}, and one of them stopped to straighten ${his(target)} hat, like a valet. Everybody knows whose men they were. Nobody is going to say it out loud.`,
   ]);
 }
 
@@ -133,12 +133,12 @@ export function favourText(rng: Rng, giver: Person, receiver: Person, what: stri
   const theirs = what.replace(/\bhis\b/g, his(receiver)).replace(/\bhim\b/g, him(receiver));
   const named = what.replace(/\bhis\b/g, `${first(receiver)}'s`).replace(/\bhim\b/g, first(receiver));
   return rng.pick([
-    `${nm(receiver)} came to ${nm(giver)} with ${his(receiver)} hat in ${his(receiver)} hands. ${nm(giver)} ${theirs}. Nothing was said about payment, which is how everyone knew there would be one.`,
-    `${nm(receiver)} needed something done, and ${nm(giver)} did it: ${theirs}. ${first(receiver)} kissed ${his(giver)} hand. The debt went into the book.`,
-    `${nm(giver)} ${named.replace(`${first(receiver)}'s`, `${nm(receiver)}'s`)}. ${He(giver)} would not take the envelope ${first(receiver)} brought round. That was worse.`,
-    `It cost ${nm(giver)} one telephone call: ${he(giver)} ${named}. ${nm(receiver)} owes ${him(giver)} now, and both of them know the size of it.`,
-    `A word in the right ear. ${nm(giver)} ${named}, and ${nm(receiver)} sent a ham at Easter. One day ${he(receiver)} will be asked for more than a ham.`,
-    `${nm(receiver)} asked once, quietly, after Mass. By Friday it was done: ${nm(giver)} ${theirs}. Nobody wrote anything down. Nobody needed to.`,
+    `${nm(receiver)} came to ${nm(giver)} with ${his(receiver)} hat in ${his(receiver)} hands. ${nm(giver)} ${theirs}. Nothing was said about payment. Everybody who has ever been done a favour on this street can do that sum.`,
+    `${nm(receiver)} needed something done, and ${nm(giver)} did it: ${theirs}. ${first(receiver)} grabbed ${his(giver)} hand and kissed it, and ${nm(giver)} let ${him(receiver)}, which was the second favour. The debt went into the book.`,
+    `${nm(giver)} ${named.replace(`${first(receiver)}'s`, `${nm(receiver)}'s`)}. ${He(giver)} would not take the envelope ${first(receiver)} brought round. That was worse, and ${first(receiver)} knew it. A man who takes no money wants something money can't buy.`,
+    `It cost ${nm(giver)} one telephone call, and a nickel for the phone: ${he(giver)} ${named}. ${nm(receiver)} owes ${him(giver)} now, and both of them can see the size of it from here.`,
+    `A word in the right ear. ${nm(giver)} ${named}, and ${nm(receiver)} sent a ham at Easter, a big one, with a ribbon. One day ${he(receiver)} will be asked for more than a ham.`,
+    `${nm(receiver)} asked once, quietly, after Mass. By Friday it was done: ${nm(giver)} ${theirs}. Nobody wrote anything down. The only book that matters in this business is in the head of the man who did the favour.`,
   ]);
 }
 
@@ -162,15 +162,15 @@ export const weddingPlace = (rng: Rng, h: string) => rng.pick(CHURCH[h] ?? CHURC
 export function obituary(w: World, rng: Rng, p: Person, cause: string): string {
   const a = age(w, p);
   const where = hoodName(w, p.hood);
-  if (cause === 'war') return `${nm(p)} of ${where} was killed in the war, aged ${a}. ${rng.pick([`${His(p)} mother keeps the flag on the piano.`, `${His(p)} name is on the plaque at the parish hall.`, `${He(p)} is buried overseas, with the men ${he(p)} served with.`])}`;
+  if (cause === 'war') return `${nm(p)} of ${where} was killed in the war, aged ${a}. ${rng.pick([`${His(p)} mother keeps the flag on the piano and dusts it before the saints.`, `${His(p)} name is on the plaque at the parish hall.`, `${He(p)} is buried overseas, among the men ${he(p)} served with, and a long way from a decent plate of macaroni.`])}`;
   const what = p.rank !== 'none' && p.outfitId !== null
-    ? rng.pick([`${He(p)} had been ${p.rank === 'boss' ? 'at the head of the table' : 'with the ' + (w.outfits[p.outfitId]?.name.replace(/^the /, '') ?? 'outfit')} for many years.`, `${He(p)} was ${roleLabel(p)} to the end.`])
+    ? rng.pick([`${He(p)} had been ${p.rank === 'boss' ? 'at the head of the table' : 'with the ' + (w.outfits[p.outfitId]?.name.replace(/^the /, '') ?? 'outfit')} for many years.`, `${He(p)} was ${roleLabel(p)} to the end, and never once missed a Sunday.`])
     : p.role === 'homemaker' ? `${He(p)} kept house on ${street(w, rng, p.hood)} for ${numberWord(Math.min(20, Math.max(2, Math.floor(a / 3))))} years.`
       : p.role === 'retired' || p.role === 'child' ? `${He(p)} lived on ${street(w, rng, p.hood)}.`
         : rng.pick([`${He(p)} was ${an(roleLabel(p))} ${roleLabel(p)}.`, `${He(p)} was ${an(roleLabel(p))} ${roleLabel(p)} on ${street(w, rng, p.hood)} for many years.`]);
-  const causeLine = cause === 'illness' ? rng.pick(['after a long illness', 'of a fever that would not break', 'of his heart, in his sleep'])
-    : cause === 'age' ? rng.pick(['in his sleep', 'in his chair by the window', 'surrounded by his family'])
-    : cause === 'accident' ? rng.pick(['in a fall on the pier', 'when a truck lost its brakes on the hill', 'in a fire on the third floor'])
+  const causeLine = cause === 'illness' ? rng.pick(['after a long illness, and a longer argument with the doctor', 'of a fever that would not break, with the priest in the kitchen', 'of his heart, in his sleep, with the radio on'])
+    : cause === 'age' ? rng.pick(['in his sleep', 'in his chair by the window, with the paper on his knee', 'surrounded by his family, who were arguing about the will'])
+    : cause === 'accident' ? rng.pick(['in a fall on the pier, off a plank he had been warned about', 'when a bread truck lost its brakes on the hill', 'in a fire on the third floor, where the landlord had nailed the stairs shut'])
     : 'suddenly';
   const kids = p.children.filter((id) => { const k = w.people[id]; return !!k && isAlive(k); }).length;
   const survivors = kids ? `${He(p)} leaves ${numberWord(kids)} ${kids === 1 ? 'child' : 'children'}.` : '';
@@ -191,38 +191,38 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
   const tbl: Record<string, string> = {
     killed_kin: `${doer} killed ${vref}${at} in ${yr}.`,
     crippled_kin: `${doer} crippled ${vref} over a debt in ${yr}.`,
-    stole_racket: `${doer} took a living away from ${vref} in ${yr}.`,
+    stole_racket: `${doer} took the bread out of ${vref}'s mouth in ${yr}, and has been seen eating it.`,
     slapped_public: `${doer} humiliated ${vref}${at} in front of ${numberWord(Math.max(1, m.witnesses))} people in ${yr}.`,
-    insulted: `${doer} insulted ${vref} in ${yr}.`,
+    insulted: `${doer} said something about ${vref} in ${yr} that got repeated at every table in the neighbourhood.`,
     beat: `${doer} had ${vref} beaten${at} in ${yr}.`,
     beat_kin: `${doer} had ${vref} beaten${at} in ${yr}.`,
     plotted_murder: `${doer} plotted to kill ${vref} in ${yr}.`,
     tried_to_kill: `${doer} tried to kill ${vref}${at} in ${yr}.`,
     gave_up_plot: `${doer} warned the intended victim of ${you ? 'your' : his(holder)} plan in ${yr}.`,
     warned: `${doer} warned ${vref} of a plot against ${you ? 'your' : his(holder)} life in ${yr}.`,
-    favour: `${doer} did ${vref} a favour in ${yr}.`,
+    favour: `${doer} did ${vref} a favour in ${yr}. It is on the books, and so is the interest.`,
     favour_large: `${doer} did ${vref} a great service in ${yr}.`,
     saved_life: `${doer} saved ${vref}'s life in ${yr}.`,
-    gift: `${doer} sent ${vref} a generous envelope in ${yr}.`,
-    hosted: `${doer} had ${vref} to ${his(subj)} table in ${yr}, and paid for every bottle.`,
+    gift: `${doer} sent ${vref} an envelope in ${yr} fat enough to shut a door with.`,
+    hosted: `${doer} sat ${vref} at ${his(subj)} own table in ${yr} and paid for every bottle, the good wine too.`,
     on_the_weekly: `${doer} put ${vref} on a weekly in ${yr}: an envelope on the first Friday, with no name on it.`,
     bailed_out: `${doer} had a lawyer at the station before ${vref} had been booked, in ${yr}.`,
     looked_after: `${doer} kept ${you ? 'your' : his(holder)} family fed while ${you ? 'you were' : he(holder) + ' was'} inside, in ${yr}.`,
-    godfather: `${doer} stood godfather to ${you ? 'your' : his(holder)} child in ${yr}.`,
+    godfather: `${doer} stood godfather to ${you ? 'your' : his(holder)} child in ${yr}, and held the baby like it might go off.`,
     // a save from before the teacher's side had its own line holds the same act with the boy as both doer and victim
     mentored: victim && victim.id === subj.id ? `${doer} came to ${you ? 'you' : him(holder)} to learn in ${yr}, and listened.` : `${doer} took ${vref} under ${his(subj)} wing in ${yr}.`,
     friends: `${doer} and ${vref} have spent long evenings together since ${yr}.`,
-    skimmed: `${doer} skimmed from ${vref} in ${yr}.`,
+    skimmed: `${doer} skimmed from ${vref} in ${yr}, a little at a time, like a man shaving.`,
     affair: `${doer} carried on with ${vref}'s ${victim && victim.sex === 'f' ? 'wife' : 'husband'} in ${yr}.`,
     affair_spouse: `${doer} was unfaithful to ${you ? 'you' : him(holder)} in ${yr}.`,
     refused_favour: `${doer} refused to honour a debt owed to ${you ? 'your' : his(holder)} family in ${yr}.`,
-    kept_down: `${doer} kept ${you ? 'you' : holder.first} down while the old men ran things, in ${yr}.`,
-    overruled: `${doer} overruled ${you ? 'you' : holder.first} at the table in ${yr}.`,
-    came_home: `${doer} came home from the war in ${yr}.`,
+    kept_down: `${doer} kept ${you ? 'you' : holder.first} down while the old men ran things, and called it patience, in ${yr}.`,
+    overruled: `${doer} overruled ${you ? 'you' : holder.first} at the table in ${yr}, in front of the soup.`,
+    came_home: `${doer} came home from the war in ${yr}, thinner, and did not sit with ${his(subj)} back to a window again.`,
     stood_with: `${doer} gave ${vref} ${his(subj)} word as a friend in ${yr}, and has kept it.`,
-    fell_out: `${doer} fell out with ${vref} in ${yr}. It was not shouted.`,
+    fell_out: `${doer} fell out with ${vref} in ${yr}. There was no shouting, and the two of them have used different doors ever since.`,
     turned_down: `${doer} turned down ${you ? 'your' : his(holder)} offer of friendship in ${yr}.`,
-    grew_up_together: `${doer} grew up on the same stoop as ${you ? 'you' : him(holder)}.`,
+    grew_up_together: `${doer} grew up on the same stoop as ${you ? 'you' : him(holder)}, and knows which of you cried when the ice man came.`,
     looked_up_to: `${doer} is the one ${you ? 'you have' : he(holder) + ' has'} looked up to since ${you ? 'you were' : he(holder) + ' was'} small.`,
     looks_after: `${doer} is ${you ? 'yours' : his(holder)} to look after, and always has been.`,
     raised_me: `${doer} raised ${you ? 'you' : him(holder)} when nobody else would.`,
@@ -234,18 +234,18 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     forbade: `${doer} forbade ${vref} the thing ${you ? 'you' : he(holder)} wanted most, in ${yr}.`,
     brought_in: `${doer} brought ${vref} into the life in ${yr}.`,
     kept_out: `${doer} kept ${vref} out of the life in ${yr}.`,
-    told_truth: `${doer} told ${vref} the truth in ${yr}, when a lie would have been easier.`,
-    lied_to: `${doer} lied to ${vref} in ${yr}, and ${you ? 'you' : he(holder)} knew it.`,
+    told_truth: `${doer} told ${vref} the truth in ${yr}, when a lie was right there on the table and cost nothing.`,
+    lied_to: `${doer} lied to ${vref} in ${yr}, straight to ${his(victim ?? subj)} face, and ${you ? 'you' : he(holder)} could tell by the ears.`,
     frightened_me: `${doer} frightened ${vref} in ${yr}, without meaning to.`,
     trusted_me: `${doer} trusted ${vref} with something dangerous in ${yr}.`,
     put_family_first: `${doer} put ${his(subj)} family before the work, in ${yr}.`,
     sent_regrets: `${doer} sent regrets instead of coming, in ${yr}.`,
     honoured_me: `${doer} honoured ${vref} with ${his(subj)} presence in ${yr}.`,
-    took_the_fall: `${doer} took the fall for ${vref} in ${yr}.`,
-    let_me_fall: `${doer} let ${vref} take the fall in ${yr}.`,
+    took_the_fall: `${doer} took the fall for ${vref} in ${yr}, did the time, and has never once sent a bill.`,
+    let_me_fall: `${doer} let ${vref} take the fall in ${yr} and sent a fruit basket to the courthouse.`,
     covered_for: `${doer} covered for ${vref} in ${yr}, and never said a word about it.`,
     turned_away: `${doer} turned ${vref} away from the door in ${yr}.`,
-    paid_debts: `${doer} paid ${vref}'s debts in ${yr}.`,
+    paid_debts: `${doer} paid off ${vref}'s debts in ${yr}, all of them, including the one to the tailor.`,
     nursed: `${doer} sat up nights with ${vref} through a sickness in ${yr}.`,
     kept_secret: `${doer} kept ${vref}'s secret in ${yr}.`,
     shamed: `${doer} shamed ${vref} in front of people in ${yr}.`,
@@ -290,7 +290,7 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     saw_kill: `${holder.first === subj.first ? '' : ''}${you ? 'You' : He(holder)} saw what ${nm(subj)} did${at} in ${yr}.`,
     saw_beating: `${you ? 'You' : He(holder)} watched ${nm(subj)}'s people work${at} in ${yr}.`,
     reputation: `${you ? 'You have' : He(holder) + ' has'} heard what ${nm(subj)} did in ${yr}.`,
-    paid_funeral: `${doer} paid for ${vref}'s funeral in ${yr}.`,
+    paid_funeral: `${doer} paid for ${vref}'s funeral in ${yr}, flowers, band and the good casket.`,
     stayed_away: `${doer} stayed away from ${vref}'s funeral in ${yr}.`,
     attended_funeral: `${doer} stood with the family at ${vref}'s funeral in ${yr}.`,
     married_in: `${doer} married into ${you ? 'your' : his(holder)} family in ${yr}.`,
@@ -307,7 +307,7 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     asked_too_soon: `${doer} asked ${vref} for something before the time was right, in ${yr}.`,
     did_the_job: `${doer} did what ${vref} set ${him(subj)} to do, and did it well, in ${yr}.`,
     put_name_up: `${doer} put ${you ? 'your' : his(holder)} name up for the oath in ${yr}, and has not let ${you ? 'you' : him(holder)} forget it.`,
-    a_favour: `${doer} did ${vref} a service without being asked, in ${yr}.`,
+    a_favour: `${doer} did ${vref} a service without being asked, in ${yr}, and dropped a hint about it a week later.`,
     useful: `${doer} took the long errand nobody wanted for ${vref} in ${yr}.`,
     pressed: `${doer} pressed ${vref} about the oath in ${yr}.`,
     angled_for_chair: `${doer} put ${his(subj)} name about for a chair in ${yr}, and ${vref} noticed.`,
@@ -318,19 +318,19 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     stood_aside: `${doer} stood aside for ${vref} when the chair was given, in ${yr}.`,
     short_split: `${doer} shorted ${vref} on a split in ${yr}.`,
     called_out: `${doer} called ${vref} a name in front of the club in ${yr}.`,
-    took_his_job: `${doer} got the job that was meant for ${vref} in ${yr}.`,
+    took_his_job: `${doer} got the job that was meant for ${vref} in ${yr}, and sent the other man a cigar.`,
     courted_his_girl: `${doer} danced twice with ${you ? 'your' : his(holder)} girl in ${yr}, and she did not mind.`,
     ducked_a_debt: `${doer} ducked a debt to ${vref} in ${yr}.`,
-    dealt_from_the_bottom: `${doer} was said by ${vref} to deal from the bottom, across a table, in ${yr}.`,
+    dealt_from_the_bottom: `${doer} was called a bottom-dealer by ${vref}, across a table, in ${yr}, and the chairs went back very fast.`,
     rivalled: `${doer} and ${vref} have been running each other hard since ${yr}.`,
-    out_earned_him: `${doer} out-earned ${vref} one month in ${yr}, and let it be known.`,
+    out_earned_him: `${doer} out-earned ${vref} one month in ${yr}, and showed the book to anybody who stood still.`,
     ran_each_other_hard: `${doer} and ${vref} ran each other hard for years, and enjoyed it.`,
     fudged_the_count: `${doer} was said to have fudged the count against ${vref} in ${yr}.`,
     earned_it: `${doer} was given the better piece in ${yr}, and ${vref} clapped.`,
     answered_back: `${doer} answered ${vref} in front of the room in ${yr}.`,
     complained: `${doer} went to the capo about ${vref} in ${yr}.`,
     kept_his_head: `${doer} kept ${his(subj)} head on a job with ${vref} in ${yr}.`,
-    worked_the_job: `${doer} and ${vref} worked a job together in ${yr} as if nothing were wrong.`,
+    worked_the_job: `${doer} and ${vref} worked a job together in ${yr} with a smile on, and a knife in each pocket, as the saying goes.`,
     caught_out: `${doer} was caught trying to make ${vref} look bad in ${yr}.`,
     refused_orders: `${doer} refused the capo's orders about ${vref} in ${yr}.`,
     walked_away: `${doer} walked out on ${vref} in front of the club in ${yr}.`,
@@ -448,7 +448,7 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     ballgame: `${doer} took ${vref} to a ball game in ${yr}.`,
     talked_business: `${doer} showed ${vref} how the money moves, in ${yr}.`,
     asked_advice: `${doer} came to ${vref} for advice in ${yr}.`,
-    wine: `${doer} sent ${vref} a case of wine in ${yr}.`,
+    wine: `${doer} sent ${vref} a case of wine in ${yr}, the red with the cork, not the screw top.`,
     toys: `${doer} sent toys for ${you ? 'your' : his(holder)} children at Christmas, ${yr}.`,
     paid_doctor: `${doer} paid the doctor's bills for ${you ? 'your' : his(holder)} family in ${yr}.`,
     gold_cross: `${doer} sent a gold cross for ${you ? 'your' : his(holder)} baby in ${yr}.`,
@@ -465,21 +465,21 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     refused_hand: `${doer} refused ${you ? 'your' : his(holder)} hand in front of people in ${yr}.`,
     insulted_spouse: `${doer} said something about ${you ? 'your' : his(holder)} ${holder.sex === 'm' ? 'wife' : 'husband'} in ${yr}.`,
     old_country_insult: `${doer} insulted ${vref} in the old language, in front of the old men, in ${yr}.`,
-    made_wait: `${doer} kept ${vref} waiting three hours on a hard chair in ${yr}.`,
-    threw_drink: `${doer} threw a drink in ${you ? 'your' : his(holder)} face in ${yr}.`,
-    dressed_down: `${doer} dressed ${vref} down in front of the whole crew in ${yr}.`,
+    made_wait: `${doer} kept ${vref} three hours on a hard chair in ${yr}, with a clock on the wall and no coffee.`,
+    threw_drink: `${doer} threw a drink in ${you ? 'your' : his(holder)} face in ${yr}. It was a good whiskey, which made it worse.`,
+    dressed_down: `${doer} dressed ${vref} down in front of the whole crew in ${yr}, with the language of a longshoreman and the volume of a church bell.`,
     sent_men: `${doer} sent men to stand outside ${you ? 'your' : his(holder)} door in ${yr}.`,
-    dead_canary: `${doer} left a dead canary in ${you ? 'your' : his(holder)} mailbox in ${yr}.`,
-    burned_car: `${doer} burned ${you ? 'your' : his(holder)} car in the street in ${yr}.`,
+    dead_canary: `${doer} left a dead canary in ${you ? 'your' : his(holder)} mailbox in ${yr}, with a ribbon on it.`,
+    burned_car: `${doer} burned ${you ? 'your' : his(holder)} car in the street in ${yr}. The whole block came out to watch, and a kid sold lemonade.`,
     shakedown: `${doer} leaned on ${you ? 'your' : his(holder)} business in ${yr}.`,
     squeezed: `${doer} put ${vref} on an envelope in ${yr}.`,
     lent_vig: `${doer} lent ${vref} money at the vig in ${yr}.`,
     blackmailed: `${doer} used what ${he(subj)} knew against ${vref} in ${yr}.`,
     stood_up_for: `${doer} stood up for ${vref} in ${yr}.`,
     introduced: `${doer} was brought to ${vref} as a friend of the family in ${yr}.`,
-    won_at_cards: `${doer} took ${vref}'s money at cards in ${yr}.`,
-    lost_at_cards: `${doer} lost to ${vref} at cards in ${yr}, and paid like a gentleman.`,
-    smeared: `${doer} spread a lie about ${vref} in ${yr}.`,
+    won_at_cards: `${doer} took ${vref}'s money at cards in ${yr}, and counted it twice, slowly, in front of ${him(victim ?? subj)}.`,
+    lost_at_cards: `${doer} lost to ${vref} at cards in ${yr}, paid on the spot, and made a joke of it. The joke cost ${him(subj)} a week of sleep.`,
+    smeared: `${doer} spread a lie about ${vref} in ${yr}, and by Friday it had a second half.`,
     framed: `${doer} framed ${vref} for the police in ${yr}.`,
     burned_out: `${doer} burned ${you ? 'your' : his(holder)} business to the ground in ${yr}.`,
     rigged: `${doer} sat ${vref} down at a rigged game in ${yr}.`,
@@ -521,7 +521,7 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     took_the_boy: `${doer} took ${vref}'s boy in hand when nobody else would, in ${yr}.`,
     carried_envelope: `${doer} carried an envelope across town for ${vref} and asked nothing, in ${yr}.`,
     opened_envelope: `${doer} opened an envelope that ${vref} had sealed, in ${yr}.`,
-    christening_gift: `${doer} came to the christening with a gift that was noticed, in ${yr}.`,
+    christening_gift: `${doer} came to the christening in ${yr} with a silver spoon in a velvet box, and the whole room saw the box before they saw the baby.`,
     skipped_christening: `${doer} was not at the christening, in ${yr}, and everybody saw the empty place.`,
     outshone: `${doer} gave more at a christening than ${vref} could, in ${yr}, and made sure it showed.`,
     lawyers_fund: `${doer} gave to the lawyers' fund without being chased, in ${yr}.`,
@@ -538,7 +538,7 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     street_feast: `${doer} and ${vref} walked the feast together in ${yr}, and were seen.`,
     graves_visit: `${doer} and ${vref} went to the graves together in ${yr}, and said the names.`,
     new_coat: `${doer} bought ${vref} a coat that fit, in ${yr}.`,
-    paid_the_rent: `${doer} paid ${you ? 'your' : his(holder)} rent for the year, in ${yr}, and would not hear of it again.`,
+    paid_the_rent: `${doer} paid ${you ? 'your' : his(holder)} rent for the year, in ${yr}, and walked out of the room when anybody tried to say thank you.`,
     holiday_present: `${doer} remembered ${vref} at the holidays in ${yr}.`,
     remembered_birthday: `${doer} remembered ${you ? 'your' : his(holder)} birthday in ${yr}, when nobody else did.`,
     birthday_party: `${doer} gave ${vref} a birthday party in ${yr}, with too many people in the room.`,

@@ -86,15 +86,15 @@ function funeral(c: Ctx, p: Person, cause: string) {
   if (!important && cause !== 'murder') return;
   if (cause === 'murder') {
     if (mourners.length >= 3 || absent.length) chron(w, {
-      kind: 'funeral', text: `${numberWord(Math.min(20, 6 + mourners.length * 2)).replace(/^./, (x) => x.toUpperCase())} cars followed ${nm(p)}'s hearse. ${absent.length ? `${absent.slice(0, 2).map(nm).join(' and ')} sent no flowers. It was noticed.` : 'Every family that mattered sent flowers.'}`,
+      kind: 'funeral', text: `${numberWord(Math.min(20, 6 + mourners.length * 2)).replace(/^./, (x) => x.toUpperCase())} cars followed ${nm(p)}'s hearse, and a man with a trumpet walked behind them all the way to the gate. ${absent.length ? `${absent.slice(0, 2).map(nm).join(' and ')} sent no flowers. The florist on the corner kept a list.` : 'Every family that mattered sent flowers, and every one of them sent more than the last.'}`,
       people: [p.id, ...absent.map((a) => a.id)], houses: [p.houseId], weight: 2, public: true,
     });
     return;
   }
   const line = absent.length && rng.chance(0.7)
-    ? ` ${absent.slice(0, 2).map(nm).join(' and ')} stayed away from the Mass. People noticed.`
-    : mourners.length >= 4 ? ` The church was full; men stood in the aisle.` : '';
-  chron(w, { kind: 'death', head: `${p.first} ${p.last}, ${yearOf(p.born)}–${yearOf(w.day)}`, text: obituary(w, rng, p, cause) + line, people: [p.id, ...absent.map((a) => a.id)], houses: [p.houseId], weight: p.standing >= 50 ? 3 : 2, public: true });
+    ? ` ${absent.slice(0, 2).map(nm).join(' and ')} stayed away from the Mass. The empty pew was discussed at three different kitchen tables by supper.`
+    : mourners.length >= 4 ? ` The church was full. Men stood in the aisle with their hats in their hands, and a few of them were crying into them, loudly.` : '';
+  chron(w, { kind: 'death', head: `${p.first} ${p.last}, ${yearOf(p.born)} to ${yearOf(w.day)}`, text: obituary(w, rng, p, cause) + line, people: [p.id, ...absent.map((a) => a.id)], houses: [p.houseId], weight: p.standing >= 50 ? 3 : 2, public: true });
 }
 
 /** An elder who carries a blood feud may forgive it at the end. Or may not. */

@@ -207,12 +207,12 @@ function HoodHubView({ hub }: { hub: HoodHub }) {
         </div>
         <div className="hub-col">
           <div className="tab-label"><span>WHO HAS A STAKE</span><span>{here} {here === 1 ? 'outfit' : 'outfits'}</span></div>
-          {here === 0 && <p className="muted small">Nobody has a stake here yet. It is up for anyone with the nerve.</p>}
+          {here === 0 && <p className="muted small">Nobody has a stake here yet. It is up for anyone with the nerve, and a few friends with bats.</p>}
           {hub.outfits.map((o) => <Stake key={o.id} o={o} />)}
         </div>
         <div className="hub-col">
           <div className="tab-label"><span>WHO MEANS YOU HARM HERE</span><span>{hub.opps.length}</span></div>
-          {hub.opps.length === 0 && <p className="muted small">Nobody who lives here has anything against you that you know of.</p>}
+          {hub.opps.length === 0 && <p className="muted small">Nobody who lives here has anything against you that you know of. Give it a month.</p>}
           {hub.opps.map((x) => (
             <div key={x.ref.id} className="opp">
               <div><PersonLink p={x.ref} /> <span className={`take ${x.level === 'grudge' ? 'nobody' : 'theirs'}`}>{x.level === 'nemesis' ? 'sworn against you' : x.level === 'rival' ? 'a rival' : 'a grudge'}</span></div>
