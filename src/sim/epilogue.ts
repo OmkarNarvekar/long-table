@@ -441,7 +441,7 @@ function memoriam(w: World, reveal: boolean, opened: number): MemoriamRow[] {
 }
 
 /** The Chronicle as a book: the front pages and everything of the house, era by era, with the line and the dead. */
-export function bookView(w: World, o: { level?: 'front' | 'news' | 'all' } = {}): BookView {
+export function bookView(w: World, o: { level?: 'front' | 'news' | 'all'; noJobs?: boolean } = {}): BookView {
   const floor = o.level === 'all' ? 0 : o.level === 'news' ? 3 : 4;
   const hid = w.player.houseId;
   const house = w.houses[hid];
@@ -461,6 +461,7 @@ export function bookView(w: World, o: { level?: 'front' | 'news' | 'all' } = {})
     for (const e of w.chronicle) {
       if (e.day < s.from || e.day >= s.to || !entryVisible(w, e as ChronicleEntry, memberIds)) continue;
       if (e.kind === 'era' && e.head === s.e.head) continue; // the chapter opens with it already
+      if (o.noJobs && e.kind === 'action') continue;
       const mine = e.houses.includes(hid) || e.people.some((id) => memberIds.has(id));
       allN++;
       if (!mine && e.weight < floor) continue;

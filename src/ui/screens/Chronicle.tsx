@@ -17,6 +17,16 @@ export function Clip({ e }: { e: ChronicleView }) {
 
 type View = 'book' | 'record';
 
+// the routine write-ups of your own jobs are the bulk of the clutter, so they start hidden
+const JOBS_KEY = 'longtable.chronicle.jobnotes';
+function useJobNotes(): [boolean, (v: boolean) => void] {
+  const [on, setOn] = useState(() => { try { return localStorage.getItem(JOBS_KEY) === '1'; } catch { return false; } });
+  return [on, (v) => { setOn(v); try { localStorage.setItem(JOBS_KEY, v ? '1' : '0'); } catch { /* private mode */ } }];
+}
+function JobToggle({ on, set }: { on: boolean; set: (v: boolean) => void }) {
+  return <button className={on ? 'on' : ''} aria-pressed={on} title="The routine write-up of each ordinary job. Big scores still make the paper." onClick={() => set(!on)}>{on ? 'Job notes: shown' : 'Job notes: hidden'}</button>;
+}
+
 export function ChronicleScreen() {
   const [view, setView] = useState<View>('book');
   const nav = useNav();
@@ -44,7 +54,8 @@ type Filter = 'all' | 'mine' | 'front';
 function Record() {
   const [filter, setFilter] = useState<Filter>('all');
   const [limit, setLimit] = useState(150);
-  const entries = useQuery<ChronicleView[]>({ q: 'chronicle', limit, mineOnly: filter === 'mine', minWeight: filter === 'front' ? 3 : undefined }, [filter, limit]);
+  const [jobs, setJobs] = useJobNotes();
+  const entries = useQuery<ChronicleView[]>({ q: 'chronicle', limit, mineOnly: filter === 'mine', minWeight: filter === 'front' ? 3 : undefined, noJobs: !jobs }, [filter, limit, jobs]);
   if (!entries) return <Loading what="Pulling the clippings" />;
   const byYear = new Map<number, ChronicleView[]>();
   for (const e of entries) {
@@ -60,6 +71,7 @@ function Record() {
         {([['all', 'Everything you know'], ['mine', 'Your family'], ['front', 'Front page']] as [Filter, string][]).map(([k, l]) => (
           <button key={k} className={filter === k ? 'on' : ''} onClick={() => setFilter(k)}>{l}</button>
         ))}
+        <JobToggle on={jobs} set={setJobs} />
       </div>
       {entries.length === 0 && <div className="empty">Nothing yet. The year is young.</div>}
       {[...byYear.entries()].map(([y, list]) => (
@@ -85,7 +97,8 @@ const LEVELS: { key: Level; label: string; hint: string }[] = [
 
 function Book() {
   const [level, setLevel] = useState<Level>('front');
-  const b = useQuery<BookView>({ q: 'book', level }, [level]);
+  const [jobs, setJobs] = useJobNotes();
+  const b = useQuery<BookView>({ q: 'book', level, noJobs: !jobs }, [level, jobs]);
   const h = useQuery<HouseView>({ q: 'house' });
   const nav = useNav();
   if (!b) return <Loading what="Binding the book" />;
@@ -110,6 +123,7 @@ function Book() {
         </ol>
         <div className="book-level no-print" role="group" aria-label="How much of the news to set">
           {LEVELS.map((l) => <button key={l.key} className={level === l.key ? 'on' : ''} title={l.hint} onClick={() => setLevel(l.key)}>{l.label}</button>)}
+          <JobToggle on={jobs} set={setJobs} />
           <span className="small muted">{b.counts.shown} clippings set, of {b.counts.all} the house has seen</span>
         </div>
       </nav>

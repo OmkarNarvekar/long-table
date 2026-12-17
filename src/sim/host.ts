@@ -41,7 +41,7 @@ export type Query =
   | { q: 'house'; id?: number }
   | { q: 'board'; id?: number }
   | { q: 'org'; id?: number }
-  | { q: 'chronicle'; person?: number; house?: number; limit?: number; minWeight?: number; mineOnly?: boolean; before?: number }
+  | { q: 'chronicle'; person?: number; house?: number; limit?: number; minWeight?: number; mineOnly?: boolean; noJobs?: boolean; before?: number }
   | { q: 'city' }
   | { q: 'search'; text: string }
   | { q: 'map' }
@@ -61,7 +61,7 @@ export type Query =
   | { q: 'war' }
   | { q: 'otherside' }
   | { q: 'epilogue' }
-  | { q: 'book'; level?: 'front' | 'news' | 'all' }
+  | { q: 'book'; level?: 'front' | 'news' | 'all'; noJobs?: boolean }
   | { q: 'kept' };
 
 export type Command =
@@ -197,7 +197,7 @@ export class SimHost {
       case 'war': return warRoomView(w);
       case 'otherside': return otherSideView(w);
       case 'epilogue': return epilogueView(w);
-      case 'book': return bookView(w, { level: q.level });
+      case 'book': return bookView(w, { level: q.level, noJobs: q.noJobs });
       case 'kept': return this.kept ? { day: this.kept.day, label: fmtDate(this.kept.day) } : null;
     }
   }
