@@ -42,7 +42,7 @@ export function HouseScreen({ id }: { id?: number }) {
       <div className="columns">
         <div>
           <div className="tab-label"><span>WHAT THE HOUSE REMEMBERS</span><span><T k="wound">grievances</T></span></div>
-          {h.grievances.length === 0 && <p className="muted">Nothing that keeps anyone up at night. Yet.</p>}
+          {h.grievances.length === 0 && <p className="muted">Nothing that keeps anyone up at night. Yet. Give the youngest a year.</p>}
           {h.grievances.slice(0, 14).map((g, i) => (
             <div key={i} className="mem wound">
               <span><PersonLink p={g.holder} /> remembers: <span className="ink2">{g.line}</span>{g.inherited && <span className="heard"> (handed down)</span>}</span>
@@ -64,7 +64,7 @@ export function HouseScreen({ id }: { id?: number }) {
             {(f) => <div key={f.id} className="ledger-row"><span className="yr">{f.year}</span><span>{f.debtor ? <PersonLink p={f.debtor} /> : `The ${f.debtorHouse}s`}: {f.what}</span><span className={`sz ${f.size}`}>{f.size}</span></div>}
           </Capped>
           <div className="tab-label"><span>OWED BY THE HOUSE</span></div>
-          {h.owes.length === 0 && <p className="muted">You owe nobody. That is rarer than it sounds.</p>}
+          {h.owes.length === 0 && <p className="muted">You owe nobody. That is rarer than it sounds, and a good deal lonelier.</p>}
           <Capped items={byWeight(h.owes)} noun="favours the house owes">
             {(f) => <div key={f.id} className="ledger-row"><span className="yr">{f.year}</span><span>{f.creditor ? <PersonLink p={f.creditor} /> : `The ${f.creditorHouse}s`}: {f.what}</span><span className={`sz ${f.size}`}>{f.size}</span></div>}
           </Capped>

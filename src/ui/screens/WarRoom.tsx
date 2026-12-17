@@ -60,7 +60,7 @@ export function WarRoomScreen() {
         </div>
         <div>
           <div className="tab-label"><span>THE STATE'S OTHER WARS</span></div>
-          {v.city.crackdowns.length === 0 && <div className="muted small">Nobody downtown has anyone else's name on a door.</div>}
+          {v.city.crackdowns.length === 0 && <div className="muted small">Nobody downtown has anyone else's name on a door, or a brick through a window.</div>}
           {v.city.crackdowns.map((x, i) => (
             <div key={i} className="mem"><span><b className="cond">{x.name}</b> against {x.target}<div className="small muted">{x.level === 'federal' ? 'Federal.' : 'The city.'} Its will: {x.will}.</div></span><span className="wt">since {x.since}</span></div>
           ))}
@@ -170,7 +170,7 @@ function Crackdown({ cd, onAct }: { cd: CrackCard; onAct: (a: WarAct) => void })
             </div>
           ))}
           <div className="tab-label"><span>WITNESSES</span></div>
-          {cd.witnesses.length === 0 && <div className="muted small">Nobody is talking to them that you know of.</div>}
+          {cd.witnesses.length === 0 && <div className="muted small">Nobody is talking to them that you know of. Silence in this city is never empty.</div>}
           {cd.witnesses.map((x) => (
             <div key={x.ref.id} className="hunt-row">
               <div><PersonLink p={x.ref} /> <span className="small muted">{x.ref.role}</span></div>
