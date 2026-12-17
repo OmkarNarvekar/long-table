@@ -5,12 +5,12 @@ import { useQuery } from '../hooks';
 import { sim } from '../client';
 
 const HOLD_TIP: Record<string, string> = {
-  owned: 'On your payroll. They do what they are paid to do, mostly.',
-  compromised: 'You know something about them. Cheaper than an envelope, and they hate you for it.',
+  owned: 'On your payroll. They do what they are paid to do, mostly, and they never miss a Friday.',
+  compromised: 'You know something about them. Cheaper than an envelope, and they would love to see you dead for it.',
   indebted: 'Their family owes yours. A debt can be called in.',
-  friendly: 'Well disposed to your people. Not bought, not yet.',
+  friendly: 'Well disposed to your people. Not bought, not yet. They take the free lunch and call it a coincidence.',
   neutral: 'Nobody has reached them, or nobody you know.',
-  crusader: 'An honest one, with a cause. Money is an insult to them, and a threat is a headline.',
+  crusader: 'An honest one, with a cause. Money is an insult to them, and a threat is a headline. Give them a wide berth, and a very wide funeral.',
 };
 const ART: Record<string, string> = { drop: 'envelope', envelope: 'envelope', secret: 'paper', favour: 'envelope', threat: 'street', dig: 'telephone' };
 

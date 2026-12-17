@@ -45,7 +45,7 @@ export function Factions({ list, past }: { list: FactionView[]; past: PastFactio
   const hot = list.filter((x) => x.ultimatum).length;
   return (
     <Fold id="f.factions" title="FACTIONS" aside={list.length ? `${list.length} in the outfit${hot ? `, ${hot} with an ultimatum out` : ''}` : 'none just now'}>
-      {list.length === 0 && <p className="ink2">Nobody is organising against the way things are run. For now.</p>}
+      {list.length === 0 && <p className="ink2">Nobody is organising against the way things are run. Everybody is complaining, which is different, and cheaper.</p>}
       <div className="facs">{list.map((x) => <Faction key={x.id} x={x} />)}</div>
       {past.length > 0 && (
         <>

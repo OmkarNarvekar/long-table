@@ -108,7 +108,7 @@ export function EpilogueBook({ onAct }: { onAct: (a: EpilogueAct) => void }) {
 
         <footer className="epi-foot">
           <div className="epi-orn" aria-hidden>◆</div>
-          <p className="small muted">{v.mode === 'century' ? 'The hundred years are up. The people go on, and the book can too, but the eras have no more chapters written.' : v.mode === 'house' ? 'The book is closed.' : 'The book is still open.'}</p>
+          <p className="small muted">{v.mode === 'century' ? 'The hundred years are up. The people go on, and the book can too, but the eras have no more chapters written. After this you are on your own, as everyone always is.' : v.mode === 'house' ? 'The book is closed.' : 'The book is still open.'}</p>
         </footer>
       </article>
     </div>

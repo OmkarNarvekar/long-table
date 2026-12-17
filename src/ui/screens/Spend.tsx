@@ -52,7 +52,7 @@ export function SpendSection() {
               {v.crew.map((x) => (
                 <div key={x.ref.id} className="wk-row"><span><PersonLink p={x.ref} /></span><span className="muted small">{money(x.price)} a month</span><button className="btn" onClick={() => weekly(x.ref.id, true)}>Put him on a weekly</button></div>
               ))}
-              {v.crew.length === 0 && v.weekly.length === 0 && <p className="muted small">You have no men of your own yet. Run a few jobs with the same hands and they will be.</p>}
+              {v.crew.length === 0 && v.weekly.length === 0 && <p className="muted small">You have no men of your own yet. Run a few jobs with the same hands and they will be, and they will expect to be fed.</p>}
             </>
           )}
         </Fold>
