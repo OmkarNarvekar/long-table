@@ -56,7 +56,7 @@ const work: Record<string, EventSpec> = {
       const j = jobOf(c, x);
       const def = j ? JOB[j.def] : undefined;
       const years = Number(x.years);
-      return `${evMonth(c)}. They took you out of ${def ? 'a car on ' + (c.w.hoods[j!.hood]?.name ?? 'the avenue') : 'your own kitchen'} in handcuffs, for ${def ? jobNoun(def.key) : 'the job'}. The detective says the district attorney is talking about ${years} ${years === 1 ? 'year' : 'years'}. Your lawyer says the district attorney talks about a lot of things.`;
+      return `${evMonth(c)}. They pulled you out of ${def ? 'a car on ' + (c.w.hoods[j!.hood]?.name ?? 'the avenue') : 'your own kitchen, in your undershirt'} and put the bracelets on, for ${def ? jobNoun(def.key) : 'the job'}. The detective, who has a toothpick and a lot of opinions, says the district attorney is talking about ${years} ${years === 1 ? 'year' : 'years'}. Your lawyer says the district attorney talks about a lot of things, and so does the detective.`;
     },
     options: (c, x) => {
       const p = me(c);
@@ -76,15 +76,15 @@ const work: Record<string, EventSpec> = {
       const j = jobOf(c, x);
       const years = Math.max(1, Number(x.years) || 1);
       let odds = 0.62 + (p.heat ?? 0) / 300 - (has(p, 'didtime') ? 0 : 0.04) - cover(w, p.outfitId, ['judge', 'da'], j?.hood) * 0.3;
-      if (k === 'plea') { const y = Math.max(1, Math.round(years / 2)); jail(c, p, y, j ? jobNoun(j.def).replace(/^the /, '') : 'a job'); return `You stood up and said the word. ${y} ${y === 1 ? 'year' : 'years'}.`; }
+      if (k === 'plea') { const y = Math.max(1, Math.round(years / 2)); jail(c, p, y, j ? jobNoun(j.def).replace(/^the /, '') : 'a job'); return `You stood up in front of the judge, who was eating a sandwich, and said the word. ${y} ${y === 1 ? 'year' : 'years'}.`; }
       if (k === 'local') { p.wealth -= precautions.lawyerPrice(w, 600); odds -= 0.15; }
       if (k === 'best') { p.wealth -= 2500; odds -= 0.3; }
       let alibi: Person | undefined;
       if (k === 'alibi' && p.outfitId !== null) { alibi = callCivicDebt(c, p.outfitId, j?.hood, 'gave_alibi'); odds -= alibi ? 0.4 : 0; }
-      if (rng.chance(Math.max(0.08, Math.min(0.9, odds)))) { jail(c, p, years, j ? jobNoun(j.def).replace(/^the /, '') : 'a job'); return `The jury was out for an afternoon. ${years} ${years === 1 ? 'year' : 'years'}.${k === 'alibi' && !alibi ? ' The family that owed you did not come to court.' : ''}`; }
+      if (rng.chance(Math.max(0.08, Math.min(0.9, odds)))) { jail(c, p, years, j ? jobNoun(j.def).replace(/^the /, '') : 'a job'); return `The jury was out one afternoon, long enough to get a free lunch. ${years} ${years === 1 ? 'year' : 'years'}.${k === 'alibi' && !alibi ? ' The family that owed you did not come to court.' : ''}`; }
       addHeat(p, 15);
-      if (alibi) { remember(w, p.id, alibi.id, { kind: 'debt', act: 'gave_alibi', w: 14 }); return `${nm(alibi)} took the stand and swore you were at ${his(alibi)} kitchen table all night, eating ${his(alibi)} wife's lasagne. The jury believed every word. You walked out into the sunshine.`; }
-      return 'Not guilty. You walked out into the sunshine with your coat over your arm. The detective watched you go.';
+      if (alibi) { remember(w, p.id, alibi.id, { kind: 'debt', act: 'gave_alibi', w: 14 }); return `${nm(alibi)} took the stand and swore you were at ${his(alibi)} kitchen table all night, eating ${his(alibi)} wife's cooking. ${He(alibi)} knew the menu, the brand of the wine and the colour of the tablecloth. The jury believed every word, and two of them asked for the recipe. You walked out into the sunshine.`; }
+      return 'Not guilty. You walked out into the sunshine with your coat over your arm. The detective watched you go, working the toothpick from one side of his mouth to the other.';
     },
   },
 };
@@ -100,7 +100,7 @@ const deniable: Record<string, EventSpec> = {
   },
   deniable_caught: {
     title: (c, x) => `${per(c, x.man)?.first ?? 'Your man'} is held at Halloran`,
-    text: (c, x) => { const m = per(c, x.man)!; return `${evMonth(c)}. ${nm(m)} is on Halloran Island, held for trial. Nobody knows ${he(m)} works for you. ${He(m)} knows. A frightened man in a cell does arithmetic, and the district attorney has a pencil.`; },
+    text: (c, x) => { const m = per(c, x.man)!; return `${evMonth(c)}. ${nm(m)} is on Halloran Island, held for trial. Nobody knows ${he(m)} works for you. ${He(m)} knows. A frightened man in a cell does arithmetic all night, and the district attorney has a sharp pencil and all the time in the world.`; },
     options: (c) => {
       const p = me(c);
       return [
@@ -119,12 +119,12 @@ const deniable: Record<string, EventSpec> = {
       if (k === 'silence') return silence(c, p, m);
       m.cutout.nerves = Math.min(100, m.cutout.nerves + 15);
       remember(c.w, m.id, p.id, { kind: 'slight', act: 'hung_out', w: 10 });
-      return `${first(m)} got the lawyer the court gave ${him(m)}. ${He(m)} has a lot of time to think.`;
+      return `${first(m)} got the lawyer the court gave ${him(m)}, a kid with a briefcase and a cold. ${He(m)} has a lot of time to think, and nobody to think it to.`;
     },
   },
   deniable_cracking: {
     title: (c, x) => `${per(c, x.man)?.first ?? 'Your man'} is coming apart`,
-    text: (c, x) => { const m = per(c, x.man)!; return `${evMonth(c)}. ${nm(m)} is not sleeping. ${He(m)} has been drinking in the wrong bars and saying things that are nearly sentences, and ${his(m)} mother has been to see the priest twice this month. A man like that is one bad night from walking into a precinct.`; },
+    text: (c, x) => { const m = per(c, x.man)!; return `${evMonth(c)}. ${nm(m)} is not sleeping. ${He(m)} has been drinking in the wrong bars and saying things that are nearly sentences, and ${his(m)} mother has been to see the priest twice this month, and the priest has been to see nobody, which is the only good news. A man like that is one bad night from walking into a precinct with his hat in his hands.`; },
     options: (c) => {
       const p = me(c);
       const o = p.outfitId !== null ? c.w.outfits[p.outfitId] : undefined;
@@ -150,7 +150,7 @@ const deniable: Record<string, EventSpec> = {
   },
   deniable_flipped: {
     title: (c, x) => `${per(c, x.man)?.first ?? 'Your man'} is talking`,
-    text: (c, x) => { const m = per(c, x.man)!; return `${evMonth(c)}. Word from the courthouse: ${nm(m)} asked to see the district attorney, and was with him for six hours. Your name will be in the transcript. Whatever was deniable is not anymore.`; },
+    text: (c, x) => { const m = per(c, x.man)!; return `${evMonth(c)}. Word from the courthouse: ${nm(m)} asked to see the district attorney, and was with him six hours, and came out with a sandwich. Your name will be in the transcript. Whatever was deniable is not deniable any more.`; },
     options: () => [
       opt('silence', '"He does not get to the courthouse."', 'He is in protective custody. It can be done. It is very hard, and if it fails it is a second case.'),
       opt('ride', '"Let him talk. Get the lawyers ready."', 'A jury may not believe a frightened man. Then again, it may.'),
@@ -163,9 +163,9 @@ const deniable: Record<string, EventSpec> = {
         if (m.cutout) m.cutout.done = undefined;
         if (c.rng.chance(0.4)) { m.cutout && (m.cutout.done = undefined); return silence(c, p, m); }
         addHeat(p, 25);
-        return 'The marshals moved him the night before. Somebody told them to.';
+        return 'The marshals moved him the night before, at three in the morning, in a laundry truck. Somebody told them to.';
       }
-      return 'Your lawyer has started reading everything ever written about frightened witnesses.';
+      return 'Your lawyer has started reading everything ever written about frightened witnesses, and has asked you, twice, for the rest of his fee.';
     },
   },
 };
@@ -178,10 +178,10 @@ const moment: Record<string, EventSpec> = {
     text: (c, x) => {
       const t = per(c, x.t)!;
       switch (String(x.kind)) {
-        case 'brawl': return `${evMonth(c)}. Past midnight, ${String(x.place)}. A longshoreman at the bar has been looking at ${first(t)} all night, and now he says it out loud: something about ${his(t)} ${t.sex === 'm' ? 'mother' : 'husband'}. The room goes quiet. ${first(t)} looks at you.`;
-        case 'dancer': return `${evMonth(c)}. The last show is over. ${first(t)} has had a great deal of champagne and is putting on ${his(t)} coat to leave with one of the dancers. ${His(t)} ${t.sex === 'm' ? 'wife' : 'husband'} is at home. You are the only one at the table who knows ${him(t)}.`;
-        case 'dealer': return `${evMonth(c)}. Three in the morning, the room over the social club. You have been watching the dealer, and he is dealing ${first(t)} seconds: slowly, carefully, all night. ${first(t)} is down six hundred dollars and does not know why. The game belongs to ${String(x.house)}.`;
-        case 'cells': return `${evMonth(c)}. The patrol wagon is outside, and two patrolmen are coming in with their sticks out. You and ${first(t)} are standing in the middle of what used to be a bar.`;
+        case 'brawl': return `${evMonth(c)}. Past midnight, ${String(x.place)}. A longshoreman at the bar, with forearms like hams and half a bottle in him, has been looking at ${first(t)} all night, and now he says it out loud: something about ${his(t)} ${t.sex === 'm' ? 'mother' : 'husband'}, and something about a goat. The room goes quiet. The bartender picks up a bottle he does not need. ${first(t)} looks at you.`;
+        case 'dancer': return `${evMonth(c)}. The last show is over. ${first(t)} has had a great deal of champagne, none of it paid for, and is putting on ${his(t)} coat with one arm in the wrong sleeve to leave with one of the dancers. ${His(t)} ${t.sex === 'm' ? 'wife' : 'husband'} is at home. You are the only one at the table who knows ${him(t)}.`;
+        case 'dealer': return `${evMonth(c)}. Three in the morning, the room over the social club. You have been watching the dealer, and he is dealing ${first(t)} seconds: slowly, carefully, from the bottom, all night. ${first(t)} is down six hundred dollars and keeps saying it is not his night. The game belongs to ${String(x.house)}.`;
+        case 'cells': return `${evMonth(c)}. The patrol wagon is outside, and two patrolmen are coming in with their sticks out, a big one and a bigger one. You and ${first(t)} are standing in the middle of what used to be a bar. Somebody's bridgework is on the floor.`;
       }
       return `${evMonth(c)}.`;
     },
