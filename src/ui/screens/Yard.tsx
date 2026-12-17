@@ -1,10 +1,55 @@
-import type { YardView } from '../../sim/view3';
+import type { RoundsView, YardView } from '../../sim/view3';
 import type { BizView } from '../../sim/viewtypes';
 import { Loading, PersonLink, useNav } from '../components';
 import { useQuery } from '../hooks';
 import { sim } from '../client';
 
 const ART: Record<string, string> = { yard: 'bars', job: 'bars', recruit: 'bars', hit_inside: 'alley', word_out: 'telephone', parole: 'court', escape: 'bars' };
+
+/** Rounds: the days inside on their own. Everything it does is set here. */
+function Rounds({ r, refresh }: { r: RoundsView; refresh: () => void }) {
+  const set = async (c: Record<string, unknown>) => { await sim.command({ c: 'rounds', ...c } as never); refresh(); };
+  return (
+    <div className="rounds">
+      <div className="tab-label"><span>ROUNDS</span><span>{r.on ? 'on' : 'off'}</span></div>
+      <p className="ink2 small">With the rounds on, each day the hours you have not spent are spent for you: one thing for yourself and one with one other man. It never fights, never goes over the wall, and hands the day back when something needs you: a letter, a hurt, a riot, the parole board, the gate.</p>
+      {r.halt && <div className="fogged">{r.halt}</div>}
+      <div className="actions" style={{ marginTop: 6 }}>
+        <button className="act" onClick={() => set({ on: !r.on })}><span className="l">{r.on ? 'Rounds on. Turn them off' : 'Rounds off. Turn them on'}</span><span className="h">{r.on ? 'You take the days back.' : 'The days will be spent for you when the clock runs.'}</span></button>
+      </div>
+      <dl className="facts small" style={{ marginTop: 8 }}>
+        <dt>Days go to</dt>
+        <dd>
+          <select className="btn" value={r.focus} onChange={(e) => set({ focus: e.target.value })} aria-label="Focus">
+            {r.focuses.map((f) => <option key={f.key} value={f.key}>{f.label}</option>)}
+          </select>
+          <span className="muted"> {r.focuses.find((f) => f.key === r.focus)?.hint}</span>
+        </dd>
+      </dl>
+      <div className="tab-label"><span>HOW YOU TREAT THEM</span><span>treatment · priority</span></div>
+      {r.people.map((x) => (
+        <div key={x.ref.id} className="mem">
+          <span><PersonLink p={x.ref} /> <span className="muted small">{x.note}{x.custom ? '' : ', as it stands'}</span></span>
+          <span>
+            <select className="btn" value={x.treat} onChange={(e) => set({ who: x.ref.id, treat: e.target.value })} aria-label={`Treatment of ${x.ref.name}`}>
+              {r.treats.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
+            </select>{' '}
+            <select className="btn" value={x.pri} onChange={(e) => set({ who: x.ref.id, pri: Number(e.target.value) })} aria-label={`Priority of ${x.ref.name}`} disabled={x.treat === 'leave'}>
+              <option value={3}>High</option><option value={2}>Normal</option><option value={1}>Low</option>
+            </select>
+          </span>
+        </div>
+      ))}
+      {r.people.length === 0 && <div className="muted small">Nobody else is in here with you.</div>}
+      {r.log.length > 0 && (
+        <>
+          <div className="tab-label"><span>WHAT THE ROUNDS DID</span></div>
+          {r.log.map((l, i) => <div key={i} className="mem"><span>{l.text}</span><span className="wt">{l.head}</span></div>)}
+        </>
+      )}
+    </div>
+  );
+}
 
 export function YardScreen() {
   const nav = useNav();
@@ -37,11 +82,12 @@ export function YardScreen() {
               </button>
             ))}
           </div>
+          <Rounds r={v.you.rounds} refresh={nav.refresh} />
           {v.you.inmates.length > 0 && (
             <>
               <div className="tab-label"><span>IN HERE WITH YOU</span><span>by juice</span></div>
               {v.you.inmates.map((x) => (
-                <div key={x.ref.id} className="mem"><span><PersonLink p={x.ref} /> <span className="muted small">{x.crime}{x.side ? `, ${x.side === 'ours' ? 'one of ours' : x.side}` : ''}</span></span><span className="wt">juice {x.juice}</span></div>
+                <div key={x.ref.id} className="mem"><span><PersonLink p={x.ref} /> <span className="muted small">{x.crime}{x.side ? `, ${x.side === 'ours' ? 'one of ours' : x.side}` : ''}{x.tag ? `, ${x.tag}` : ''}</span></span><span className="wt">juice {x.juice}</span></div>
               ))}
             </>
           )}
