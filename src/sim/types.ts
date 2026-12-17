@@ -141,6 +141,8 @@ export interface Person {
   island?: number;          // a personal piece of a casino on the island
   /** The day he did the thing they point to: a night, or a job nobody forgets. It is what the oath's second question asks for. */
   proved?: number;
+  // portraits
+  marks?: string[];         // what the life has left on the face that the traits do not say: a broken nose, an ear
 }
 
 /** A man the draft took. */

@@ -26,11 +26,13 @@
   --cond: 'Barlow Condensed', 'Arial Narrow', 'Helvetica Neue', sans-serif;
   --type: 'Courier Prime', 'Courier New', monospace;
   --scale: 1;
+  --pt-paper: #efe9dc; --pt-ink: #221d17;
   --shadow: 0 1px 0 rgba(28, 25, 21, .06), 0 10px 30px -18px rgba(28, 25, 21, .45);
   --oc0: #7b1e1e; --oc1: #3f5f8a; --oc2: #3e6b4b; --oc3: #a5731c; --oc4: #6e3f6e; --oc5: #2f7777; --oc6: #b0562b; --oc7: #6e7a2c; --oc8: #a64d6c; --oc9: #6a4b30; --oc10: #5f6872; --oc11: #6f6c92;
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
+  --pt-paper: #b7ac95; --pt-ink: #1b1712;
   --paper: #1b1915;
   --paper-2: #23201b;
   --paper-3: #2c2821;
@@ -140,7 +142,7 @@ aside.paper h3 { font-size: 15px; color: var(--ink-3); font-weight: 500; letter-
 .plink:hover { text-decoration-color: var(--blood); color: var(--blood); }
 .plink.dead { font-style: italic; color: var(--ink-3); }
 
-.portrait { display: block; background: var(--paper-3); }
+.portrait { display: block; background: var(--pt-paper); }
 .chip { display: inline-flex; align-items: baseline; gap: 4px; padding: 1px 8px 2px; border: 1px solid var(--rule-2); font-family: var(--cond); font-size: 15px; background: var(--card); margin: 0 5px 5px 0; cursor: help; }
 .chip.earned { border-color: var(--blood); color: var(--blood); }
 .chip.code { border-style: dashed; }
@@ -944,3 +946,4 @@ pattern .g-cross { fill: none; stroke: var(--ink-3); stroke-width: .45; }
 .tie { font-variant: small-caps; letter-spacing: .04em; font-size: .78em; margin-left: 5px; padding: 0 4px; border: 1px solid var(--rule-2); color: var(--ink-3); vertical-align: 1px; }
 .tie.friend { color: var(--ink); border-color: var(--ink-3); }
 .tie.rival { color: var(--blood); border-color: var(--blood); }
+.likeness { font: italic 13px Georgia, serif; color: var(--ink-2); margin: 6px 0 2px; max-width: 220px; line-height: 1.35; }
