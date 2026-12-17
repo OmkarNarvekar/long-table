@@ -119,13 +119,13 @@ function openOutfitActions(w: World, other: Outfit): BizView[] {
 }
 
 /** The outfits a man outside the life can go and ask, best first: his father's, then those on his own streets, then
- *  his own people, then the rest of the city. Any of them may turn him away. */
+ *  his own people, then the rest of the city: every live outfit. Any of them may turn him away. */
 function outfitsToAsk(w: World, p: Person): Outfit[] {
   const dad = P(w, p.father);
   const live = Object.values(w.outfits).filter((o) => !o.dissolved);
   const size = (o: Outfit) => members(w, o).length;
   const rank = (o: Outfit) => (dad && dad.outfitId === o.id ? 0 : o.turf.includes(p.hood) ? 1 : o.heritage === p.heritage ? 2 : 3);
-  return live.sort((a, b) => rank(a) - rank(b) || size(b) - size(a) || a.id - b.id).slice(0, 6);
+  return live.sort((a, b) => rank(a) - rank(b) || size(b) - size(a) || a.id - b.id);
 }
 
 export function performBusiness(c: Ctx, key: string, target: number): string {
