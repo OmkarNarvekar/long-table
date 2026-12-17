@@ -16,6 +16,7 @@ import { GOAL_WORDS } from './orgbrain';
 import { businessActions, outfitActions, venueActions } from './table';
 import { ref, sources } from './view';
 import { favoursOwedBy, favoursOwedTo, holderOf } from './favours';
+import { mapIntel } from './mapintel';
 import { booksShut, madeChecks, voucherFor } from './oath';
 
 const me = (w: World) => w.people[w.player.charId];
@@ -80,7 +81,9 @@ export function mapView(w: World): MapView {
     };
   });
   const outfits = Object.values(w.outfits).filter((o) => !o.dissolved).map((o) => outfitRow(w, o, pat, src));
+  const intel = mapIntel(w, hoods);
   return {
+    ...intel,
     hoods, outfits, playerHood: pl?.hood ?? 0, playerOutfit: pl?.outfitId ?? undefined, year: yearOf(w.day),
     wars: w.wars.filter((x) => !x.ended).map((x) => ({ id: x.id, a: x.a, b: x.b, aName: w.outfits[x.a]?.name ?? '', bName: w.outfits[x.b]?.name ?? '', started: yearOf(x.started), losses: x.losses.a + x.losses.b, cause: x.cause })),
     venuesByHood: Object.fromEntries(w.hoods.map((h) => [h.id, w.venues.filter((v) => v.hood === h.id).map((v) => venueView(w, v, src))])),

@@ -35,6 +35,7 @@ export function DossierScreen({ id }: { id?: number }) {
     <div className="file">
       <div className="side">
         <Portrait p={p} size={220} />
+        {d.likeness && <div className="likeness">{d.likeness}</div>}
         <div className="type">FILE NO. {String(p.id).padStart(5, '0')} · {(HERITAGE_LABEL[p.heritage as Heritage] ?? p.heritage).toUpperCase()}</div>
         <dl className="facts">
           <dt>Age</dt><dd>{p.alive ? p.age : `died ${p.died}`}</dd>
