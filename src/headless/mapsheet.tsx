@@ -31,7 +31,7 @@ const m = {
 } as unknown as MapView;
 
 const byId = new Map(m.outfits.map((o) => [o.id, o]));
-const svg = renderToStaticMarkup(<CityMap m={m} byId={byId} onSel={() => {}} sel={dark ? undefined : 5} />);
+const svg = renderToStaticMarkup(<CityMap m={m} byId={byId} onSel={() => {}} sel={dark ? undefined : 5} mode="control" onMode={() => {}} onMark={() => {}} />);
 const root = resolve(import.meta.dirname, '../..');
 const css = readFileSync(resolve(root, 'src/ui/styles.css'), 'utf8').replaceAll("url('@fontsource/", `url('file://${root}/node_modules/@fontsource/`);
 writeFileSync(out, `<!doctype html><html${dark ? " data-theme='dark'" : ''}><head><meta charset="utf-8"><style>${css}\nbody{padding:16px;background:var(--paper)} .map-wrap{width:1080px}</style></head><body><div class="map-wrap">${svg}</div></body></html>`);

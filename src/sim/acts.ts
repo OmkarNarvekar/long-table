@@ -1,5 +1,6 @@
 // What people do to each other. Each act writes memories, deeds, reputation and a line in the record.
 import type { Deed, FavourSize, Person, Secret, World } from './types';
+import { markBeating } from './face';
 import {
   age, chron, closeKin, ensureIndex, has, houseMembers, isAlive, lately, nid, P, recompute, rel, remember, skill, type Ctx,
 } from './world';
@@ -115,6 +116,7 @@ export function murder(c: Ctx, actor: Person, target: Person, o: MurderOpts = {}
   for (const a of o.accomplices ?? []) deed.known[a.id] = actor.id;
   for (const wi of witnesses) deed.known[wi.id] = rng.chance(0.6) ? actor.id : suspect(c, deed, wi);
   w.metrics.murders++;
+  if (w.hoodState?.[target.hood]) w.hoodState[target.hood].blood = (w.hoodState[target.hood].blood ?? 0) + 1;
   actor.kills++;
   if (actor.houseId === target.houseId) {
     if (!actor.traits.includes('kinslayer')) actor.traits.push('kinslayer');
@@ -183,6 +185,7 @@ export function beating(c: Ctx, actor: Person, target: Person, place?: string) {
   w.metrics.beatings++;
   addHeat(w, target.hood, 4);
   target.health -= rng.int(10, 35);
+  markBeating(w, target);
   learn(c, deed, target, actor.id);
   remember(w, target.id, actor.id, { kind: 'wound', act: 'beat', w: 30 + (has(target, 'proud') ? 10 : 0), place: pl, witnesses: witnesses.length, deed: deed.id });
   if (witnesses.length) remember(w, target.id, actor.id, { kind: 'humiliation', act: 'slapped_public', w: 10, place: pl, witnesses: witnesses.length, deed: deed.id });

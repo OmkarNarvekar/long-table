@@ -3,6 +3,7 @@ import { ERA } from './data/eras';
 import { whoIn, whoInClip } from './who';
 import { eraKey } from './era';
 import { fmtDate, fmtLong, fmtMonth, MONTHS, dateOf, yearOf } from './calendar';
+import { faceOf, likeness } from './face';
 import { TRAITS } from './data/traits';
 import { ROLES } from './data/places';
 import { ROLE_DESC, ROLE_LABEL } from './data/jobs';
@@ -78,6 +79,7 @@ export function ref(w: World, p: Person, src?: Set<number>, intel?: number): Per
     portraitSeed: p.id * 7919 + p.born, traits: lvl >= 1 ? p.traits.filter((t) => TRAITS[t]?.group === 'earned' || lvl >= 2) : [],
     kin: pl && pl.id !== p.id ? kinLabel(w, pl, p) : undefined,
     tie: pl && pl.id !== p.id ? tieOf(w, pl.id, p.id) : undefined,
+    face: lvl > 0 ? faceOf(w, p) : undefined,
   };
 }
 
@@ -127,7 +129,7 @@ export function dossier(w: World, id: number): Dossier | undefined {
     traits: visibleTraits.map((t) => ({ key: t, label: TRAITS[t]?.label ?? t, desc: TRAITS[t]?.desc ?? '', group: TRAITS[t]?.group ?? '' })),
     hiddenTraits: p.traits.length - visibleTraits.length,
     rep: { honour: Math.round(p.rep.honour), menace: Math.round(p.rep.menace), generosity: Math.round(p.rep.generosity), cunning: Math.round(p.rep.cunning) },
-    family: [], favours: [], actions: [], bio: bio(w, p), hood: w.hoods[p.hood]?.name ?? '', chronicle: [],
+    family: [], favours: [], actions: [], bio: bio(w, p), hood: w.hoods[p.hood]?.name ?? '', chronicle: [], likeness: L >= 1 ? likeness(w, p) : undefined,
     outfit: p.outfitId !== null ? w.outfits[p.outfitId]?.name : undefined,
   };
   if (L >= 1) {

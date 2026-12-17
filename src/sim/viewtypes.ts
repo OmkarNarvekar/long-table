@@ -4,6 +4,7 @@ import type { NamedRef } from './who';
 
 /** A letter as the screen sees it: with the people it names, and who they are to the player. */
 export type DecisionView = Decision & { who?: NamedRef[] };
+import type { FaceView } from './face';
 
 export interface PersonRef {
   id: number; name: string; first: string; last: string; nick?: string; sex: 'm' | 'f'; age: number; alive: boolean;
@@ -11,6 +12,7 @@ export interface PersonRef {
   standing: number; portraitSeed: number; traits: string[]; kin?: string;
   /** Your sworn friend, or your named rival, wherever he appears. */
   tie?: 'friend' | 'rival';
+  face?: FaceView;
 }
 
 export interface MemoryView { id: number; line: string; kind: string; weight: number; w0: number; year: number; inherited: boolean; told: number; contrib: Partial<Record<FeelingKey, number>> }
@@ -57,6 +59,7 @@ export interface Dossier {
   actions: ActionView[];
   freeEvening?: string;         // why this person makes time for you: everything with them costs an hour less
   bio: string;
+  likeness?: string;            // "He has his father's nose and his mother's eyes."
   health?: number; wealth?: number; kills?: number; outfit?: string; hood: string;
   chronicle: ChronicleView[];
 }
@@ -178,9 +181,33 @@ export interface MapHood {
   id: number; name: string; borough: string; x: number; y: number; wealth: number; heritage: string[]; docks: boolean; night: boolean;
   heat: number; control: { outfit: number; share: number; level: string; pattern: number }[]; venues: number;
   sentiment?: { respect: number; fear: number };
+  /** How well the player's outfit holds it, and so how much it hears of what happens there (see watch.ts). */
+  ears?: { grade: 'dominion' | 'medium' | 'foothold' | 'thin' | 'none'; word: string; share: number; why: string[]; canAct: boolean };
+  /** What the player's own places here took last month, and what the other outfits' are reckoned at, if he is close enough to know. */
+  income?: number; rivalIncome?: number;
+  /** Friends and rivals of the player's who live here or keep a place here. */
+  friends?: PersonRef[]; rivals?: PersonRef[];
+  /** Places padlocked after a raid, and recent killings, as far as anybody could count them. */
+  closed?: number; blood?: number;
 }
 
+/** Something on the map: an operation the player has heard of, one of his own jobs, a raid, a killing. */
+export interface MapMark {
+  id: string; hood: number; kind: 'takeover' | 'shakedown' | 'hit' | 'hijack' | 'bombing' | 'job' | 'raid' | 'blood' | 'spoiled' | 'retaliation';
+  /** Solid when known for certain, dotted when it is only talk. */
+  sure: boolean; stage: string; text: string; fresh: boolean; against?: boolean; who?: string; op?: number; ageDays: number;
+}
+export interface MapTick { day: number; hood: number; text: string; sure: boolean; kind: string; op?: number }
+export interface FavourOptionView { key: 'break' | 'spoil' | 'tip' | 'cut'; label: string; blurb: string; odds: 'good' | 'fair' | 'long'; men: number; ok: boolean; why?: string }
+export interface FavourBox { op: number; left: number; window: number; options: FavourOptionView[]; reason?: string }
+
 export interface MapView {
+  day: number;
+  marks: MapMark[];
+  ticker: MapTick[];
+  favours: Record<number, FavourBox>;
+  /** Favours the player may still do this month, out of how many. */
+  favourLeft: number; favourMax: number;
   hoods: MapHood[];
   outfits: OutfitRow[];
   wars: { id: number; a: number; b: number; aName: string; bName: string; started: number; losses: number; cause: string }[];
