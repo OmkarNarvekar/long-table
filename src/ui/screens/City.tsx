@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { CityHouse, CityView, HoodHub, HubOutfit, HubShop, MapHood, MapView, OutfitRow, PersonRef, TimesView, VenueView } from '../../sim/viewtypes';
 import { Fold, Hover, Loading, PersonLink, T, useNav } from '../components';
 import { useQuery } from '../hooks';
-import { CityMap, LEVEL_WORD, Swatch, WEALTH } from '../citymap';
+import { CityMap, LEVEL_WORD, Swatch, WEALTH, type MapMode } from '../citymap';
+import { OpBox, Ticker } from '../mapops';
 import { BizButtons } from './Family';
 import { HERITAGE_LABEL } from '../../sim/data/names';
 import type { Heritage } from '../../sim/types';
@@ -13,6 +14,12 @@ export function CityScreen() {
   const m = useQuery<MapView>({ q: 'map' });
   const c = useQuery<CityView>({ q: 'city' });
   const [sel, setSel] = useState<number>();
+  const [mode, setMode] = useState<MapMode>(() => { try { return (localStorage.getItem('lt-mapmode') as MapMode) || 'control'; } catch { return 'control'; } });
+  const [focus, setFocus] = useState<{ hood: number; n: number }>();
+  const [marked, setMarked] = useState<string>();
+  const pickMode = (x: MapMode) => { setMode(x); try { localStorage.setItem('lt-mapmode', x); } catch { /* private mode */ } };
+  const go = (hood: number, mark?: string) => { setSel(hood); setMarked(mark); setFocus({ hood, n: (focus?.n ?? 0) + 1 }); };
+  useEffect(() => { if (sel !== undefined && window.innerWidth < 1300) document.querySelector('.map-side')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, [sel]);
   const hub = useQuery<HoodHub>(sel !== undefined ? { q: 'hood', id: sel } : null);
   if (!m) return <Loading what="Unfolding the map" />;
   const byId = new Map(m.outfits.map((o) => [o.id, o]));
@@ -20,13 +27,14 @@ export function CityScreen() {
   return (
     <div>
       <h1>New Harrow</h1>
-      <p className="ink2">Five boroughs, {m.hoods.length} neighbourhoods, and who holds them in {m.year}. Each outfit has its own colour, and the darker the hatching, the tighter its grip. Click a neighbourhood to see who matters there: the law, the outfits and their men, the people who mean you harm, and the shops and the families behind them.</p>
+      <p className="ink2">Five boroughs, {m.hoods.length} neighbourhoods, and who holds them in {m.year}. Drag to move, scroll or pinch to come closer, and change the mode to see heat, money, what is happening and who your friends are. The more of a neighbourhood you hold, the more of what goes on in it reaches you. Click one to see who matters there.</p>
       <div className="map-layout">
         <div className="map-wrap">
-          <CityMap m={m} byId={byId} sel={sel} onSel={setSel} />
+          <CityMap m={m} byId={byId} sel={sel} onSel={setSel} mode={mode} onMode={pickMode} focus={focus} marked={marked} onMark={(id, h) => go(h, id)} />
+          <Ticker m={m} onGo={(t) => go(t.hood, t.op !== undefined ? `op${t.op}` : undefined)} />
         </div>
         <div className="map-side">
-          {hood ? <HoodPanel h={hood} venues={m.venuesByHood[hood.id] ?? []} byId={byId} onClose={() => setSel(undefined)} /> : <Legend m={m} />}
+          {hood ? <HoodPanel h={hood} m={m} venues={m.venuesByHood[hood.id] ?? []} byId={byId} marked={marked} onClose={() => { setSel(undefined); setMarked(undefined); }} /> : <Legend m={m} />}
         </div>
       </div>
 
@@ -115,11 +123,14 @@ function Legend({ m }: { m: MapView }) {
         </div>
       ))}
       <p className="small muted" style={{ marginTop: 10 }}>A dashed red edge means the precinct is under pressure there. Raids follow.</p>
+      <div className="tab-label"><span>THE SIGNS</span></div>
+      <p className="small muted" style={{ margin: 0 }}>A solid sign is something you know. A dotted sign with a ? is only talk. A red ring means it is aimed at you. Signs that have just appeared pulse once.</p>
     </div>
   );
 }
 
-function HoodPanel({ h, venues, byId, onClose }: { h: MapHood; venues: VenueView[]; byId: Map<number, OutfitRow>; onClose: () => void }) {
+function HoodPanel({ h, m, venues, byId, marked, onClose }: { h: MapHood; m: MapView; venues: VenueView[]; byId: Map<number, OutfitRow>; marked?: string; onClose: () => void }) {
+  const here = m.marks.filter((k) => k.hood === h.id && k.kind !== 'raid' && k.kind !== 'blood');
   return (
     <div className="hood-panel">
       <div className="hood-head">
@@ -130,8 +141,17 @@ function HoodPanel({ h, venues, byId, onClose }: { h: MapHood; venues: VenueView
       <div className="facts" style={{ marginTop: 10 }}>
         <dt>Heat</dt><dd><span className={h.heat > 55 ? 'blood' : ''}>{h.heat > 55 ? 'raids coming' : h.heat > 30 ? 'watched' : h.heat > 10 ? 'noticed' : 'quiet'}</span></dd>
         {h.sentiment && <><dt>The street</dt><dd>{h.sentiment.respect > 15 ? 'respects you' : h.sentiment.respect < -15 ? 'resents you' : 'neither loves nor hates you'}{h.sentiment.fear > 25 ? ', and fears you' : ''}</dd></>}
+        {h.ears && <><dt>Your hold</dt><dd>{h.ears.word}{h.ears.why.length ? <span className="small muted"> ({h.ears.why.join(', ')})</span> : ''}<br /><span className="small muted">{h.ears.grade === 'dominion' ? 'You hear of plans while they are made, and can get in their way.' : h.ears.grade === 'medium' ? 'You hear most things while they happen, and can get in their way.' : h.ears.grade === 'foothold' ? 'You hear after the fact, and not always right. You cannot lift a hand here.' : h.ears.grade === 'thin' ? 'Only talk reaches you.' : 'Only the big things reach you, as news.'}</span></dd></>}
+        {h.income !== undefined && <><dt>Your takings</dt><dd>${h.income.toLocaleString()} last month</dd></>}
+        {h.rivalIncome !== undefined && <><dt>Theirs</dt><dd>about ${h.rivalIncome.toLocaleString()}</dd></>}
+        {h.friends && <><dt>Friends</dt><dd>{h.friends.map((f, i) => <span key={f.id}>{i > 0 && ', '}<PersonLink p={f} /></span>)}</dd></>}
+        {h.rivals && <><dt>Rivals</dt><dd>{h.rivals.map((f, i) => <span key={f.id}>{i > 0 && ', '}<PersonLink p={f} /></span>)}</dd></>}
         <dt>Held by</dt><dd>{h.control.length ? h.control.map((x, i) => { const o = byId.get(x.outfit); return <span key={x.outfit} className="held">{i > 0 && ' '}{o && <Swatch pattern={o.pattern} />} {o?.name ?? 'an outfit'} ({LEVEL_WORD[x.level]})</span>; }) : 'nobody'}</dd>
       </div>
+      <div className="tab-label"><span>WHAT IS HAPPENING HERE</span><span>{here.length}</span></div>
+      {here.length === 0 && <p className="small muted" style={{ margin: 0 }}>{h.ears && (h.ears.grade === 'none' || h.ears.grade === 'thin') ? 'Nothing has reached you from here. That is not the same as nothing happening.' : 'Nothing you know of.'}</p>}
+      {here.map((k) => <OpBox key={k.id} mk={k} box={k.op !== undefined ? m.favours[k.op] : undefined} picked={marked === k.id} />)}
+      {here.some((k) => m.favours[k.op ?? -1]?.options.length) && <p className="small muted" style={{ marginTop: 6 }}>Men sent on a favour are tied up for a month. Rivals can do the same to you.</p>}
       <div className="tab-label"><span>PLACES OF BUSINESS</span><span>{venues.length}</span></div>
       {venues.map((v) => <VenueRow key={v.id} v={v} />)}
     </div>

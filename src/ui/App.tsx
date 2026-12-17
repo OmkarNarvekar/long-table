@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Summary } from '../sim/viewtypes';
 import { sim } from './client';
-import { HalftoneDefs, money, NavCtx, type Nav, type Screen, type StoryLetter, TipProvider } from './components';
+import { EngravingDefs, HalftoneDefs, money, NavCtx, type Nav, type Screen, type StoryLetter, TipProvider } from './components';
 import { DossierScreen } from './screens/Dossier';
 import { HouseScreen } from './screens/House';
 import { BoardScreen } from './screens/Board';
@@ -151,14 +151,14 @@ export function App() {
   }, [started, go]);
 
   if (!ready) return <div className="loading">Setting the table…</div>;
-  if (!started) return <><HalftoneDefs /><TipProvider><StartScreen onStarted={() => { setStarted(true); go('house'); }} /></TipProvider></>;
+  if (!started) return <><HalftoneDefs /><EngravingDefs /><TipProvider><StartScreen onStarted={() => { setStarted(true); go('house'); }} /></TipProvider></>;
 
   const s = summary;
   const decision = s?.pending[0];
   return (
     <NavCtx.Provider value={nav}>
       <TipProvider>
-        <HalftoneDefs />
+        <HalftoneDefs /><EngravingDefs />
         <div className="app" inert={epiOpen && !decision && !story ? true : undefined}>
           <header className="masthead">
             <div className="title">The Long Table<small>the {s?.houseName} house</small></div>

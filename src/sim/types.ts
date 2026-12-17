@@ -115,6 +115,7 @@ export interface Person {
   vendetta?: Vendetta;      // the nemesis plan; a person has at most one
   why: Reasoning[];         // the last few decisions and their reasons
   cheat?: { immortal?: boolean; unflippable?: boolean; healthy?: boolean };
+  tiedUntil?: number;       // his hands are full with a favour on the map (see watch.ts): not free for a job until this day
   prisonUntil?: number;     // (layer 3 fills this in; layer 1 uses it for short stretches)
   capo?: number;            // whose crew they work in (layer 2)
   sponsor?: number;         // an associate's made man: the soldier who vouched for him and takes his cut
@@ -141,6 +142,8 @@ export interface Person {
   island?: number;          // a personal piece of a casino on the island
   /** The day he did the thing they point to: a night, or a job nobody forgets. It is what the oath's second question asks for. */
   proved?: number;
+  // portraits
+  marks?: string[];         // what the life has left on the face that the traits do not say: a broken nose, an ear
 }
 
 /** A man the draft took. */
@@ -287,7 +290,7 @@ export interface Venue {
   earned?: number;          // last month's take
 }
 
-export interface HoodState { heat: number; sent: Record<number, { respect: number; fear: number }> }
+export interface HoodState { heat: number; sent: Record<number, { respect: number; fear: number }>; blood?: number }
 
 /** What the player has handed to their own people to run. Each part runs as the AI would run it,
  *  in the player's name, and the chronicle says who decided. */
@@ -383,6 +386,23 @@ export interface Faction {
   talk?: { day: number; text: string }[];
 }
 
+/** How much of an operation the player's outfit has been told of, and when. */
+export interface OpIntel {
+  op: number; hood: number; kind: OpKind; learned: number; stage: 'planned' | 'underway' | 'rumour' | 'after' | 'news';
+  /** The outfit the player has been told is behind it: may be wrong when the news is thin. */
+  culprit?: number; certain: boolean;
+  /** The venue or man it is about, as the player was told. */
+  venue?: number; against?: boolean; result?: string;
+}
+export interface WatchFeed { day: number; hood: number; kind: OpKind | 'raid' | 'violence' | 'spoiled' | 'retaliation' | 'cut' | 'rat'; text: string; sure: boolean; op?: number }
+export interface WatchState {
+  seen: Record<number, OpIntel>;
+  feed: WatchFeed[];
+  /** Favours done this month: `m` is the month number, `n` how many. */
+  used?: { m: number; n: number };
+  /** How often the player has got in the way of each outfit lately: outfit id -> { n, last }. */
+  crossed?: Record<number, { n: number; last: number }>;
+}
 export type OpKind = 'takeover' | 'shakedown' | 'hit' | 'hijack' | 'bombing' | 'recruit' | 'absorb' | 'generosity' | 'front';
 export interface Operation {
   id: number;
@@ -399,6 +419,9 @@ export interface Operation {
   result?: string;
   war?: number;
   player?: boolean;         // ordered or led by the player
+  spoiled?: boolean;        // somebody got at it: it will fail, or pay less (see watch.ts)
+  cut?: boolean;            // somebody was paid to look the other way
+  noted?: boolean;          // the watch has had its say about how it ended
 }
 
 export interface CommissionVote { day: number; motion: string; ayes: number[]; nays: number[]; passed: boolean; about?: number }
@@ -614,6 +637,8 @@ export interface World {
   wars: War[];
   factions: Faction[];
   ops: Operation[];
+  /** What the player's outfit has heard of other outfits' operations, and what it has done about them (see watch.ts). */
+  watch?: WatchState;
   commission?: Commission;
   venueCap?: number;
   ledger?: { day: number; line: string; amount: number }[]; // the player's own money, line by line
