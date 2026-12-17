@@ -1,4 +1,5 @@
 // The host owns the world and its clock. It runs inside a Web Worker, or on the main thread as a fallback.
+import { cmdInterfere } from './watch';
 import type { Delegation, World } from './types';
 import { setPrecaution } from './precautions';
 import { ctxOf, type Ctx } from './world';
@@ -72,6 +73,7 @@ export type Command =
   | { c: 'epilogue_seen' }
   | { c: 'decide'; id: number; key: string }
   | { c: 'act'; key: string; target: number; opt?: string }
+  | { c: 'interfere'; op: number; key: 'break' | 'spoil' | 'tip' | 'cut' }
   | { c: 'precaution'; key: string; on: boolean }
   | { c: 'spend'; key: string; opt?: string }
   | { c: 'weekly'; target: number; on: boolean }
@@ -217,6 +219,7 @@ export class SimHost {
       // a letter answered: the clock goes back to the slowest speed, so the next month does not arrive before it is read
       case 'decide': { const open = this.w.pending.some((d) => d.id === cmd.id); const r = resolveDecision(this.c, cmd.id, cmd.key) ?? ''; if (open) this.speed = 1; return r; }
       case 'act': return performAction(this.c, cmd.key, cmd.target, cmd.opt);
+      case 'interfere': return cmdInterfere(this.c, cmd.op, cmd.key);
       case 'precaution': return setPrecaution(this.c, cmd.key, cmd.on);
       case 'spend': return buy(this.c, cmd.key, cmd.opt);
       case 'weekly': return putOnWeekly(this.c, cmd.target, cmd.on);

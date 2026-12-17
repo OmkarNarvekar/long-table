@@ -12,6 +12,7 @@ import { nm, he, his, him, He, first } from './text';
 import { delegated, raise } from './events';
 import { liveOutfits, outfitStrength } from './family';
 import { wedding } from './life';
+import { spoiledResolve, spoiledShare } from './watch';
 import { endCampaign, hidingPenalty, initFronts, isHiding, POSTURE_AGGRESSION, postureOf, warCampaign } from './war';
 
 const OP_LABEL: Record<OpKind, string> = {
@@ -37,7 +38,7 @@ export function startOp(c: Ctx, o: Outfit, kind: OpKind, leader: Person, opts: O
   return op;
 }
 
-const OP_SPEED: Record<OpKind, number> = { takeover: 18, shakedown: 34, hit: 30, hijack: 40, bombing: 22, recruit: 50, absorb: 14, generosity: 60, front: 45 };
+export const OP_SPEED: Record<OpKind, number> = { takeover: 18, shakedown: 34, hit: 30, hijack: 40, bombing: 22, recruit: 50, absorb: 14, generosity: 60, front: 45 };
 
 /** Monthly: operations advance, leak, and resolve. */
 export function opsMonthly(c: Ctx) {
@@ -87,6 +88,7 @@ function leak(c: Ctx, op: Operation, o: Outfit) {
 
 function resolveOp(c: Ctx, op: Operation, o: Outfit, leader: Person, v: Venue | undefined, t: Person | undefined) {
   const { w, rng } = c;
+  if (spoiledResolve(c, op)) return;
   const team = op.team.map((id) => w.people[id]).filter(isAlive);
   const pl = w.people[w.player.charId];
   const mine = op.player || leader.id === pl?.id || team.includes(pl);
@@ -166,7 +168,7 @@ function resolveOp(c: Ctx, op: Operation, o: Outfit, leader: Person, v: Venue | 
       break;
     }
     case 'hijack': {
-      const take = Math.round((800 + rng.next() * 3500) * (yearOf(w.day) >= 1946 ? 1.4 : 1));
+      const take = Math.round((800 + rng.next() * 3500) * (yearOf(w.day) >= 1946 ? 1.4 : 1) * spoiledShare(op));
       const caught = rng.chance(0.12 + Math.max(0, (8 - skill(leader, 'cunning'))) * 0.02);
       if (caught) {
         leader.prisonUntil = w.day + rng.int(60, 360);
