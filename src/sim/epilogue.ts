@@ -373,7 +373,7 @@ function clipping(x: X): EpilogueView['clipping'] {
     ]) };
     case 'begun': return { date, paper, head: `A QUIET WEEK ON ${street.toUpperCase()}`, text: `Nothing was reported on ${street} this week. Police said they were pleased. Residents said they had not noticed, and went back to their stoops.` };
     case 'scattered': return { date, paper, head: `BUILDING ON ${street.toUpperCase()} SOLD`, text: `The three-storey building on ${street}, owned by the ${H} family since ${yearOf(x.first.born + 25 * YEAR)}, was sold last week to a developer for an undisclosed sum, said to be forty dollars a brick. Neighbours remembered a bakery on the ground floor, a club in the back, and a staircase nobody liked to use after dark.` };
-    default: return { date, paper, head: `${nm(cur).toUpperCase()}, ${yearOf(cur.born)} TO ${yearOf(cur.died ?? x.day)}`, text: `${obituary(w, rng, cur, cur.cause ?? 'illness')} The ${H} name ends with ${him(cur)}, and the dog that sat outside the club all those years has gone too.` };
+    default: return { date, paper, head: `${nm(cur).toUpperCase()}, ${yearOf(cur.born)} TO ${yearOf(cur.died ?? x.day)}`, text: `${obituary(w, rng, cur, cur.cause ?? 'illness')} The ${H} name ends with ${him(cur)}. The neighbours will tell you the funeral was lovely, and that the sandwiches were dry.` };
   }
 }
 
