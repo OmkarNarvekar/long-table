@@ -120,11 +120,11 @@ const CAT_PREF: Record<Archetype, Partial<Record<JobDef['cat'], number>>> = {
 };
 
 /** How well the job suits the man leading it: his traits and his own skills. Roughly -0.15 to +0.3. */
-export function leaderFit(p: Person, def: JobDef, sk?: Record<SkillKey, number>): number {
+export function leaderFit(p: Person, def: JobDef, sk?: Record<SkillKey, number>, base = 10): number {
   let f = 0;
   for (const t of p.traits) f += def.fits[t] ?? 0;
   // sk: his five skills, when the caller is going down the whole list of jobs for the same man
-  for (const k in def.lead) f += ((sk ? sk[k as SkillKey] : skill(p, k as SkillKey)) - 10) * 0.012 * (def.lead[k as SkillKey] ?? 0);
+  for (const k in def.lead) f += ((sk ? sk[k as SkillKey] : skill(p, k as SkillKey)) - base) * 0.012 * (def.lead[k as SkillKey] ?? 0);
   return f;
 }
 
@@ -334,6 +334,8 @@ function jit(key: string, hood: number, month: number): number {
 function weightedDefs(w: World, p: Person, hoods: number[] | Reach, o?: Outfit, left?: (def: JobDef) => boolean, spread = false): { def: JobDef; hood: number; wt: number }[] {
   const arch = archetype(p);
   const sk = { nerve: skill(p, 'nerve'), cunning: skill(p, 'cunning'), acumen: skill(p, 'acumen'), presence: skill(p, 'presence'), discretion: skill(p, 'discretion') };
+  // which work is offered turns on what he is best at, measured against his own average: a man who is good at everything is not offered one sort of work
+  const mean = (sk.nerve + sk.cunning + sk.acumen + sk.presence + sk.discretion) / 5;
   const out: { def: JobDef; hood: number; wt: number }[] = [];
   // his own ground first and the rest of the city after, so that the search can stop when nothing further out could beat what it has
   const reach: [number, number][] = Array.isArray(hoods) ? hoods.map((h) => [h, 1]) : [...hoods].sort((a, b) => b[1] - a[1]);
@@ -362,7 +364,7 @@ function weightedDefs(w: World, p: Person, hoods: number[] | Reach, o?: Outfit, 
       if (s > bs) { bs = s; bh = h; }
     }
     if (best <= 0) continue;
-    const wt = best * Math.max(0.15, 1 + leaderFit(p, def, sk) * 4) * (CAT_PREF[arch][def.cat] ?? 1);
+    const wt = best * Math.max(0.15, 1 + leaderFit(p, def, sk, mean) * 4) * (CAT_PREF[arch][def.cat] ?? 1);
     out.push({ def, hood: bh, wt });
   }
   return out;
