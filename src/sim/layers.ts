@@ -2,6 +2,7 @@
 import type { Ctx } from './world';
 import { booksYearly, recordHistory, streetMonthly, streetYearly } from './street';
 import { opsMonthly, warsMonthly } from './ops';
+import { watchMonthly } from './watch';
 import { familyQuarterly, familyYearly } from './family';
 import { orgBrainQuarterly } from './orgbrain';
 import { commissionYearly, maybeFormCommission } from './commission';
@@ -25,6 +26,7 @@ import { erasMonthly } from './eras';
 export function layerTwoMonthly(c: Ctx, month: number) {
   streetMonthly(c);
   opsMonthly(c);
+  watchMonthly(c);
   warsMonthly(c);
   playerTable(c, month);
   if (month === 9 && c.w.commission) commissionYearly(c);

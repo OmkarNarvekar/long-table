@@ -25,6 +25,7 @@ const CAUSES: Cause[] = [
   { key: 'beaten', hurt: 12, third: (a, b) => `One of ${nm(a)}'s boys was beaten leaving a club in ${nm(b)}'s part of town. He says he did not start it, and nobody believes him less for that.` },
   { key: 'runner', hurt: 8, third: (a, b) => `${nm(b)}'s men have been taking bets on ${nm(a)}'s corner. A runner was told to move along, and moved along to a phone.` },
   { key: 'funeral', hurt: 6, third: (a, b, oa, ob) => `At a funeral on the south side the cars of ${oa.name} and ${ob.name} blocked each other in for twenty minutes, and neither driver would back up. ${nm(a)} and ${nm(b)} were both at the church door.` },
+  { key: 'job', hurt: 8, third: (a, b, oa, ob) => `${nm(b)} of ${ob.name} had a job planned, and ${nm(a)} of ${oa.name} would not let it stand. The street has heard both versions, and each is kinder to its teller.` },
   { key: 'cop', hurt: 10, third: (a, b) => `The sergeant who used to look away for ${nm(a)} has started looking at ${nm(a)}'s corners instead. Somebody is paying him more, and ${nm(a)} thinks it is ${nm(b)}.` },
 ];
 
@@ -84,7 +85,7 @@ const skirmish: Arc = {
     if (!pa.length || !pb.length) return;
     const a = oa.id === o1?.id && isAlive(p) && p.rank !== 'boss' && rng.chance(0.5) ? p : rng.pick(pa);
     const b = rng.pick(pb);
-    const cause = rng.pick(CAUSES);
+    const cause = rng.pick(CAUSES.filter((x) => x.key !== 'job'));
     const t = openThread(c, 'skirmish', { a: a.id, b: b.id, c: a.capo ?? oa.boss, outfit: oa.id, other: ob.id, stage: 'incident', wait: [20, 55], heat: 18, vars: { cause: cause.key } });
     grudge(oa, ob, cause.hurt);
     remember(w, a.id, b.id, { kind: 'slight', act: 'crossed_his_crew', w: cause.hurt });
