@@ -62,7 +62,7 @@ const toneOf = (t: Thread) => String(t.vars.tone ?? 'bitter');
 const traitPush = (p: Person, ...ts: string[]) => ts.some((x) => has(p, x)) ? 2 : 0;
 /** Blows between two men of one outfit, out the back: a week in bed and a long memory. It is not a deed the whole street answers for,
  *  because the street's own rules for a slap or a beating make a murderous grudge of it, and a quarrel in a crew is not that. */
-function scuffle(c: Ctx, x: Person, y: Person, hard: boolean) {
+export function scuffle(c: Ctx, x: Person, y: Person, hard: boolean) {
   y.health = Math.max(5, y.health - c.rng.int(hard ? 8 : 2, hard ? 20 : 6));
   remember(c.w, y.id, x.id, { kind: 'wound', act: 'scuffled', w: hard ? 14 : 8 });
   remember(c.w, x.id, y.id, { kind: 'wound', act: 'scuffled', w: hard ? 6 : 4 });

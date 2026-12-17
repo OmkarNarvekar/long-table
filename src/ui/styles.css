@@ -26,11 +26,13 @@
   --cond: 'Barlow Condensed', 'Arial Narrow', 'Helvetica Neue', sans-serif;
   --type: 'Courier Prime', 'Courier New', monospace;
   --scale: 1;
+  --pt-paper: #efe9dc; --pt-ink: #221d17;
   --shadow: 0 1px 0 rgba(28, 25, 21, .06), 0 10px 30px -18px rgba(28, 25, 21, .45);
   --oc0: #7b1e1e; --oc1: #3f5f8a; --oc2: #3e6b4b; --oc3: #a5731c; --oc4: #6e3f6e; --oc5: #2f7777; --oc6: #b0562b; --oc7: #6e7a2c; --oc8: #a64d6c; --oc9: #6a4b30; --oc10: #5f6872; --oc11: #6f6c92;
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
+  --pt-paper: #b7ac95; --pt-ink: #1b1712;
   --paper: #1b1915;
   --paper-2: #23201b;
   --paper-3: #2c2821;
@@ -140,7 +142,7 @@ aside.paper h3 { font-size: 15px; color: var(--ink-3); font-weight: 500; letter-
 .plink:hover { text-decoration-color: var(--blood); color: var(--blood); }
 .plink.dead { font-style: italic; color: var(--ink-3); }
 
-.portrait { display: block; background: var(--paper-3); }
+.portrait { display: block; background: var(--pt-paper); }
 .chip { display: inline-flex; align-items: baseline; gap: 4px; padding: 1px 8px 2px; border: 1px solid var(--rule-2); font-family: var(--cond); font-size: 15px; background: var(--card); margin: 0 5px 5px 0; cursor: help; }
 .chip.earned { border-color: var(--blood); color: var(--blood); }
 .chip.code { border-style: dashed; }
@@ -331,7 +333,7 @@ aside.paper h3 { font-size: 15px; color: var(--ink-3); font-weight: 500; letter-
 .loading { padding: 40px; text-align: center; color: var(--ink-3); font-style: italic; }
 
 /* ---------------------------------------------------------------- the street map */
-.map-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 22px; align-items: start; margin-top: 14px; }
+.map-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 22px; align-items: start; margin-top: 14px; }
 .map-wrap { background: var(--paper-2); box-shadow: var(--shadow); }
 .citymap { display: block; width: 100%; height: auto; }
 .citymap .sea { fill: var(--paper-2); }
@@ -561,7 +563,7 @@ pattern .g-cross { fill: none; stroke: var(--ink-3); stroke-width: .45; }
   .app { grid-template-columns: 180px minmax(0, 1fr); }
   aside.paper { display: none; }
 }
-@media (max-width: 1400px) {
+@media (max-width: 1300px) {
   .map-layout { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 760px) {
@@ -944,3 +946,80 @@ pattern .g-cross { fill: none; stroke: var(--ink-3); stroke-width: .45; }
 .tie { font-variant: small-caps; letter-spacing: .04em; font-size: .78em; margin-left: 5px; padding: 0 4px; border: 1px solid var(--rule-2); color: var(--ink-3); vertical-align: 1px; }
 .tie.friend { color: var(--ink); border-color: var(--ink-3); }
 .tie.rival { color: var(--blood); border-color: var(--blood); }
+
+/* ---- the map as a place to work: pan and zoom, modes, markers, the month's ticker ---- */
+.map-wrap { position: relative; }
+.map-stage { position: relative; height: clamp(480px, 76vh, 860px); overflow: hidden; touch-action: none; cursor: grab; user-select: none; background: var(--paper-2); }
+.map-stage:active { cursor: grabbing; }
+.map-stage .citymap { position: absolute; inset: 0; width: 100%; height: 100%; }
+.map-ui { position: absolute; z-index: 2; cursor: default; }
+.map-modes { top: 10px; left: 10px; display: flex; gap: 4px; flex-wrap: wrap; background: color-mix(in srgb, var(--paper) 88%, transparent); padding: 4px; border: 1px solid var(--rule-2); }
+.map-modes .btn.mode { padding: 4px 10px; font-size: 13px; }
+.map-modes .btn.mode.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.map-zoom { top: 10px; right: 10px; display: flex; flex-direction: column; gap: 4px; }
+.map-zoom .btn { width: 34px; height: 34px; padding: 0; font-size: 18px; line-height: 1; background: color-mix(in srgb, var(--paper) 90%, transparent); }
+.map-key { left: 10px; bottom: 10px; max-width: min(560px, 70%); display: flex; flex-direction: column; gap: 3px; background: color-mix(in srgb, var(--paper) 88%, transparent); padding: 5px 9px; border: 1px solid var(--rule); }
+.map-key .key-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.kswatch { display: inline-block; width: 14px; height: 10px; border: 1px solid var(--rule-2); }
+.kswatch.m-heat { background: var(--blood); } .kswatch.m-own { background: var(--oc2); } .kswatch.m-their { background: var(--oc3); }
+.kswatch.m-act { background: var(--ink); } .kswatch.m-friend { background: var(--oc2); } .kswatch.m-rival { background: var(--blood); }
+.citymap .m-heat { fill: var(--blood); } .citymap .m-own { fill: var(--oc2); } .citymap .m-their { fill: var(--oc3); }
+.citymap .m-act { fill: var(--ink); } .citymap .m-friend { fill: var(--oc2); } .citymap .m-rival { fill: var(--blood); }
+.citymap .m-heat, .citymap .m-own, .citymap .m-their, .citymap .m-act, .citymap .m-friend, .citymap .m-rival { pointer-events: none; }
+.citymap .borough-label { font-family: var(--serif); font-style: italic; letter-spacing: .3em; text-anchor: middle; fill: var(--ink-2); pointer-events: none; paint-order: stroke; stroke: var(--paper); stroke-width: 3px; }
+.citymap .hood-label.sel { fill: var(--blood); }
+.citymap .money-label, .citymap .heat-label, .citymap .friend-label, .citymap .rival-label { font-family: var(--cond); text-anchor: middle; pointer-events: none; paint-order: stroke; stroke: var(--paper); stroke-linejoin: round; }
+.citymap .money-label { fill: var(--oc2); } .citymap .heat-label, .citymap .rival-label { fill: var(--blood); } .citymap .friend-label { fill: var(--oc2); }
+.citymap .vi { stroke: var(--ink); stroke-width: .6; fill: var(--paper); }
+.citymap .vi.front { fill: var(--paper); stroke-width: .9; }
+.citymap .venue-icon { cursor: pointer; }
+.citymap .venue-icon.closed { opacity: .45; }
+.citymap .venue-icon.ours .vi { stroke: var(--blood); stroke-width: 1; }
+.citymap .vi.c0 { fill: var(--oc0); } .citymap .vi.c1 { fill: var(--oc1); } .citymap .vi.c2 { fill: var(--oc2); } .citymap .vi.c3 { fill: var(--oc3); }
+.citymap .vi.c4 { fill: var(--oc4); } .citymap .vi.c5 { fill: var(--oc5); } .citymap .vi.c6 { fill: var(--oc6); } .citymap .vi.c7 { fill: var(--oc7); }
+.citymap .vi.c8 { fill: var(--oc8); } .citymap .vi.c9 { fill: var(--oc9); } .citymap .vi.c10 { fill: var(--oc10); } .citymap .vi.c11 { fill: var(--oc11); }
+.citymap .vi.front { fill-opacity: .25; }
+.citymap .venue-name { font-family: var(--serif); font-style: italic; text-anchor: middle; fill: var(--ink-2); pointer-events: none; paint-order: stroke; stroke: var(--paper); }
+.citymap .pin { cursor: pointer; }
+.citymap .pin .roundel { fill: var(--paper); stroke: var(--ink); stroke-width: 1.6px; vector-effect: non-scaling-stroke; }
+.citymap .pin .glyph { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.citymap .pin.k-bombing .glyph, .citymap .pin.k-hit .glyph, .citymap .pin.k-blood .glyph, .citymap .pin.k-raid .glyph { stroke: var(--blood); }
+.citymap .pin.k-blood .glyph, .citymap .pin.k-bombing .glyph { fill: var(--blood); fill-opacity: .25; }
+.citymap .pin.k-job .roundel { fill: var(--blood-soft); stroke: var(--blood); }
+.citymap .pin.k-job .glyph { stroke: var(--blood); }
+.citymap .pin.k-raid .roundel { fill: var(--law-soft); stroke: var(--law); }
+.citymap .pin.k-raid .glyph { stroke: var(--law); }
+.citymap .pin.rumour .roundel { stroke-dasharray: 2.4 2.2; fill: color-mix(in srgb, var(--paper) 70%, transparent); }
+.citymap .pin.rumour .glyph { opacity: .35; }
+.citymap .pin .qmark { text-anchor: middle; font-family: var(--serif); font-weight: 700; fill: var(--ink); pointer-events: none; }
+.citymap .pin.against .roundel { stroke: var(--blood); }
+.citymap .pin .against-ring { fill: none; stroke: var(--blood); stroke-width: 1.2px; stroke-dasharray: 3 2; vector-effect: non-scaling-stroke; }
+.citymap .pin.picked .roundel { stroke-width: 3px; fill: var(--card); }
+.citymap .pin:hover .roundel { fill: var(--card); }
+.citymap .pin .ping { fill: none; stroke: var(--blood); stroke-width: 2px; vector-effect: non-scaling-stroke; transform-box: fill-box; transform-origin: center; animation: pin-ping 1.8s ease-out 3; }
+.citymap .pin.fresh .roundel { animation: pin-pop .5s ease-out; transform-box: fill-box; transform-origin: center; }
+@keyframes pin-ping { from { transform: scale(1); opacity: .9; } to { transform: scale(2.8); opacity: 0; } }
+@keyframes pin-pop { from { transform: scale(.2); } 70% { transform: scale(1.25); } to { transform: scale(1); } }
+.opbox { border: 1px solid var(--rule); border-left: 3px solid var(--ink-3); padding: 6px 9px; margin: 6px 0; background: var(--card); }
+.opbox.against { border-left-color: var(--blood); }
+.opbox.rumour { border-left-style: dotted; }
+.opbox.picked { box-shadow: 0 0 0 2px var(--blood); }
+.opbox-acts { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.opbox-acts .btn { font-size: 13px; padding: 4px 8px; }
+.map-ticker { padding: 8px 10px 10px; border-top: 1px solid var(--rule-2); background: var(--paper); }
+.map-ticker .tick-label { margin: 0 0 4px; }
+.map-ticker ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.map-ticker li button { all: unset; cursor: pointer; font-size: 14px; line-height: 1.35; display: block; padding: 2px 4px; }
+.map-ticker li button:hover, .map-ticker li button:focus-visible { background: var(--paper-3); }
+.map-ticker li .where { font-family: var(--cond); font-weight: 600; margin-right: 4px; }
+.map-ticker li.rumour button { color: var(--ink-2); font-style: italic; }
+.map-ticker li.fresh button { border-left: 2px solid var(--blood); animation: tick-in .6s ease-out; }
+@keyframes tick-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .citymap .pin .ping, .citymap .pin.fresh .roundel, .map-ticker li.fresh button { animation: none; } }
+@media (max-width: 760px) { .map-stage { height: 62vh; } .map-key { display: none; } }
+
+.citymap .cell-line { vector-effect: non-scaling-stroke; stroke-width: 1px; stroke-dasharray: 5 2 1 2; }
+.citymap .cell:hover .cell-line { stroke-width: 2px; }
+.citymap .cell.sel .cell-line { stroke-width: 3px; }
+.citymap .cell.hot .cell-line { stroke-width: 1.6px; }
+.likeness { font: italic 13px Georgia, serif; color: var(--ink-2); margin: 6px 0 2px; max-width: 220px; line-height: 1.35; }

@@ -56,7 +56,7 @@ const work: Record<string, EventSpec> = {
       const j = jobOf(c, x);
       const def = j ? JOB[j.def] : undefined;
       const years = Number(x.years);
-      return `${evMonth(c)}. They took you out of ${def ? 'a car on ' + (c.w.hoods[j!.hood]?.name ?? 'the avenue') : 'your own kitchen'} in handcuffs, for ${def ? jobNoun(def.key) : 'the job'}. The detective says the district attorney is talking about ${years} ${years === 1 ? 'year' : 'years'}. Your lawyer says the district attorney talks about a lot of things.`;
+      return `${evMonth(c)}. They pulled you out of ${def ? 'a car on ' + (c.w.hoods[j!.hood]?.name ?? 'the avenue') : 'your own kitchen, in your undershirt'} and put the bracelets on, for ${def ? jobNoun(def.key) : 'the job'}. The detective, who has a toothpick and a lot of opinions, says the district attorney is talking about ${years} ${years === 1 ? 'year' : 'years'}. Your lawyer says the district attorney talks about a lot of things, and so does the detective.`;
     },
     options: (c, x) => {
       const p = me(c);
@@ -76,15 +76,15 @@ const work: Record<string, EventSpec> = {
       const j = jobOf(c, x);
       const years = Math.max(1, Number(x.years) || 1);
       let odds = 0.62 + (p.heat ?? 0) / 300 - (has(p, 'didtime') ? 0 : 0.04) - cover(w, p.outfitId, ['judge', 'da'], j?.hood) * 0.3;
-      if (k === 'plea') { const y = Math.max(1, Math.round(years / 2)); jail(c, p, y, j ? jobNoun(j.def).replace(/^the /, '') : 'a job'); return `You stood up and said the word. ${y} ${y === 1 ? 'year' : 'years'}.`; }
+      if (k === 'plea') { const y = Math.max(1, Math.round(years / 2)); jail(c, p, y, j ? jobNoun(j.def).replace(/^the /, '') : 'a job'); return `You stood up in front of the judge, who was eating a sandwich, and said the word. ${y} ${y === 1 ? 'year' : 'years'}.`; }
       if (k === 'local') { p.wealth -= precautions.lawyerPrice(w, 600); odds -= 0.15; }
       if (k === 'best') { p.wealth -= 2500; odds -= 0.3; }
       let alibi: Person | undefined;
       if (k === 'alibi' && p.outfitId !== null) { alibi = callCivicDebt(c, p.outfitId, j?.hood, 'gave_alibi'); odds -= alibi ? 0.4 : 0; }
-      if (rng.chance(Math.max(0.08, Math.min(0.9, odds)))) { jail(c, p, years, j ? jobNoun(j.def).replace(/^the /, '') : 'a job'); return `The jury was out for an afternoon. ${years} ${years === 1 ? 'year' : 'years'}.${k === 'alibi' && !alibi ? ' The family that owed you did not come to court.' : ''}`; }
+      if (rng.chance(Math.max(0.08, Math.min(0.9, odds)))) { jail(c, p, years, j ? jobNoun(j.def).replace(/^the /, '') : 'a job'); return `The jury was out one afternoon, long enough to get a free lunch. ${years} ${years === 1 ? 'year' : 'years'}.${k === 'alibi' && !alibi ? ' The family that owed you did not come to court.' : ''}`; }
       addHeat(p, 15);
-      if (alibi) { remember(w, p.id, alibi.id, { kind: 'debt', act: 'gave_alibi', w: 14 }); return `${nm(alibi)} took the stand and swore you were at ${his(alibi)} kitchen table all night, eating ${his(alibi)} wife's lasagne. The jury believed every word. You walked out into the sunshine.`; }
-      return 'Not guilty. You walked out into the sunshine with your coat over your arm. The detective watched you go.';
+      if (alibi) { remember(w, p.id, alibi.id, { kind: 'debt', act: 'gave_alibi', w: 14 }); return `${nm(alibi)} took the stand and swore you were at ${his(alibi)} kitchen table all night, eating ${his(alibi)} wife's cooking. ${He(alibi)} knew the menu, the brand of the wine and the colour of the tablecloth. The jury believed every word, and two of them asked for the recipe. You walked out into the sunshine.`; }
+      return 'Not guilty. You walked out into the sunshine with your coat over your arm. The detective watched you go, working the toothpick from one side of his mouth to the other.';
     },
   },
 };
@@ -100,7 +100,7 @@ const deniable: Record<string, EventSpec> = {
   },
   deniable_caught: {
     title: (c, x) => `${per(c, x.man)?.first ?? 'Your man'} is held at Halloran`,
-    text: (c, x) => { const m = per(c, x.man)!; return `${evMonth(c)}. ${nm(m)} is on Halloran Island, held for trial. Nobody knows ${he(m)} works for you. ${He(m)} knows. A frightened man in a cell does arithmetic, and the district attorney has a pencil.`; },
+    text: (c, x) => { const m = per(c, x.man)!; return `${evMonth(c)}. ${nm(m)} is on Halloran Island, held for trial. Nobody knows ${he(m)} works for you. ${He(m)} knows. A frightened man in a cell does arithmetic all night, and the district attorney has a sharp pencil and all the time in the world.`; },
     options: (c) => {
       const p = me(c);
       return [
@@ -119,12 +119,12 @@ const deniable: Record<string, EventSpec> = {
       if (k === 'silence') return silence(c, p, m);
       m.cutout.nerves = Math.min(100, m.cutout.nerves + 15);
       remember(c.w, m.id, p.id, { kind: 'slight', act: 'hung_out', w: 10 });
-      return `${first(m)} got the lawyer the court gave ${him(m)}. ${He(m)} has a lot of time to think.`;
+      return `${first(m)} got the lawyer the court gave ${him(m)}, a kid with a briefcase and a cold. ${He(m)} has a lot of time to think, and nobody to think it to.`;
     },
   },
   deniable_cracking: {
     title: (c, x) => `${per(c, x.man)?.first ?? 'Your man'} is coming apart`,
-    text: (c, x) => { const m = per(c, x.man)!; return `${evMonth(c)}. ${nm(m)} is not sleeping. ${He(m)} has been drinking in the wrong bars and saying things that are nearly sentences, and ${his(m)} mother has been to see the priest twice this month. A man like that is one bad night from walking into a precinct.`; },
+    text: (c, x) => { const m = per(c, x.man)!; return `${evMonth(c)}. ${nm(m)} is not sleeping. ${He(m)} has been drinking in the wrong bars and saying things that are nearly sentences, and ${his(m)} mother has been to see the priest twice this month, and the priest has been to see nobody, which is the only good news. A man like that is one bad night from walking into a precinct with his hat in his hands.`; },
     options: (c) => {
       const p = me(c);
       const o = p.outfitId !== null ? c.w.outfits[p.outfitId] : undefined;
@@ -150,7 +150,7 @@ const deniable: Record<string, EventSpec> = {
   },
   deniable_flipped: {
     title: (c, x) => `${per(c, x.man)?.first ?? 'Your man'} is talking`,
-    text: (c, x) => { const m = per(c, x.man)!; return `${evMonth(c)}. Word from the courthouse: ${nm(m)} asked to see the district attorney, and was with him for six hours. Your name will be in the transcript. Whatever was deniable is not anymore.`; },
+    text: (c, x) => { const m = per(c, x.man)!; return `${evMonth(c)}. Word from the courthouse: ${nm(m)} asked to see the district attorney, and was with him six hours, and came out with a sandwich. Your name will be in the transcript. Whatever was deniable is not deniable any more.`; },
     options: () => [
       opt('silence', '"He does not get to the courthouse."', 'He is in protective custody. It can be done. It is very hard, and if it fails it is a second case.'),
       opt('ride', '"Let him talk. Get the lawyers ready."', 'A jury may not believe a frightened man. Then again, it may.'),
@@ -163,9 +163,9 @@ const deniable: Record<string, EventSpec> = {
         if (m.cutout) m.cutout.done = undefined;
         if (c.rng.chance(0.4)) { m.cutout && (m.cutout.done = undefined); return silence(c, p, m); }
         addHeat(p, 25);
-        return 'The marshals moved him the night before. Somebody told them to.';
+        return 'The marshals moved him the night before, at three in the morning, in a laundry truck. Somebody told them to.';
       }
-      return 'Your lawyer has started reading everything ever written about frightened witnesses.';
+      return 'Your lawyer has started reading everything ever written about frightened witnesses, and has asked you, twice, for the rest of his fee.';
     },
   },
 };
@@ -178,10 +178,10 @@ const moment: Record<string, EventSpec> = {
     text: (c, x) => {
       const t = per(c, x.t)!;
       switch (String(x.kind)) {
-        case 'brawl': return `${evMonth(c)}. Past midnight, ${String(x.place)}. A longshoreman at the bar has been looking at ${first(t)} all night, and now he says it out loud: something about ${his(t)} ${t.sex === 'm' ? 'mother' : 'husband'}. The room goes quiet. ${first(t)} looks at you.`;
-        case 'dancer': return `${evMonth(c)}. The last show is over. ${first(t)} has had a great deal of champagne and is putting on ${his(t)} coat to leave with one of the dancers. ${His(t)} ${t.sex === 'm' ? 'wife' : 'husband'} is at home. You are the only one at the table who knows ${him(t)}.`;
-        case 'dealer': return `${evMonth(c)}. Three in the morning, the room over the social club. You have been watching the dealer, and he is dealing ${first(t)} seconds: slowly, carefully, all night. ${first(t)} is down six hundred dollars and does not know why. The game belongs to ${String(x.house)}.`;
-        case 'cells': return `${evMonth(c)}. The patrol wagon is outside, and two patrolmen are coming in with their sticks out. You and ${first(t)} are standing in the middle of what used to be a bar.`;
+        case 'brawl': return `${evMonth(c)}. Past midnight, ${String(x.place)}. A longshoreman at the bar, with forearms like hams and half a bottle in him, has been looking at ${first(t)} all night, and now he says it out loud: something about ${his(t)} ${t.sex === 'm' ? 'mother' : 'husband'}, and something about a goat. The room goes quiet. The bartender picks up a bottle he does not need. ${first(t)} looks at you.`;
+        case 'dancer': return `${evMonth(c)}. The last show is over. ${first(t)} has had a great deal of champagne, none of it paid for, and is putting on ${his(t)} coat with one arm in the wrong sleeve to leave with one of the dancers. ${His(t)} ${t.sex === 'm' ? 'wife' : 'husband'} is at home. You are the only one at the table who knows ${him(t)}.`;
+        case 'dealer': return `${evMonth(c)}. Three in the morning, the room over the social club. You have been watching the dealer, and he is dealing ${first(t)} seconds: slowly, carefully, from the bottom, all night. ${first(t)} is down six hundred dollars and keeps saying it is not his night. The game belongs to ${String(x.house)}.`;
+        case 'cells': return `${evMonth(c)}. The patrol wagon is outside, and two patrolmen are coming in with their sticks out, a big one and a bigger one. You and ${first(t)} are standing in the middle of what used to be a bar. Somebody's bridgework is on the floor.`;
       }
       return `${evMonth(c)}.`;
     },
@@ -204,35 +204,35 @@ const moment: Record<string, EventSpec> = {
         case 'brawl': {
           if (k === 'fight') {
             hoodHeat(w, p.hood, 3);
-            if (rng.chance(0.4 + (skill(p, 'nerve') - 10) * 0.04 + (has(p, 'robust') ? 0.1 : 0))) { remember(w, t.id, p.id, { kind: 'esteem', act: 'stood_up_for', w: 14 }); remember(w, t.id, p.id, { kind: 'bond', act: 'raised_hell', w: 8 }); p.rep.menace = Math.min(100, p.rep.menace + 2); return `The longshoreman went through the front window and lay on the sidewalk thinking about it. ${first(t)} has told the story at every table since.`; }
+            if (rng.chance(0.4 + (skill(p, 'nerve') - 10) * 0.04 + (has(p, 'robust') ? 0.1 : 0))) { remember(w, t.id, p.id, { kind: 'esteem', act: 'stood_up_for', w: 14 }); remember(w, t.id, p.id, { kind: 'bond', act: 'raised_hell', w: 8 }); p.rep.menace = Math.min(100, p.rep.menace + 2); return `The longshoreman went through the front window and lay on the sidewalk in the glass, thinking it over. The owner wanted to know who was paying for the window. ${first(t)} has told the story at every table since, and the longshoreman gets bigger every time.`; }
             p.health = Math.max(5, p.health - rng.int(5, 15)); remember(w, t.id, p.id, { kind: 'bond', act: 'stood_up_for', w: 6 });
-            return `The longshoreman was bigger than he looked from across the room. You woke up on the sidewalk with ${first(t)} holding a handkerchief to your face. ${He(t)} did not think less of you for it.`;
+            return `The longshoreman was bigger up close than he was across the room, and he had a friend. You woke up on the sidewalk with ${first(t)} holding a handkerchief to your face. ${He(t)} said you hit the friend, at least. ${He(t)} may be lying.`;
           }
           if (k === 'laugh') {
-            if (rng.chance(0.45 + (skill(p, 'presence') - 10) * 0.04)) { remember(w, t.id, p.id, { kind: 'esteem', act: 'night_out', w: 6 }); return 'You bought the longshoreman a whiskey and told him a story about a priest and a mule. By closing time he had his arm around your shoulders.'; }
-            remember(w, t.id, p.id, { kind: 'slight', act: 'night_out', w: 6 }); return `The longshoreman laughed at you, and so did half the bar. ${first(t)} walked home ahead of you.`;
+            if (rng.chance(0.45 + (skill(p, 'presence') - 10) * 0.04)) { remember(w, t.id, p.id, { kind: 'esteem', act: 'night_out', w: 6 }); return 'You bought the longshoreman a whiskey and told him the one about the priest and the mule, which you did not remember well and ruined. He laughed anyway. By closing time he had his arm round your neck and was crying about his mother.'; }
+            remember(w, t.id, p.id, { kind: 'slight', act: 'night_out', w: 6 }); return `The longshoreman laughed at you, and so did half the bar, and somebody at the back did the voice. ${first(t)} walked home ahead of you, fast, so nobody would think you were together.`;
           }
-          return `You took ${first(t)} out by the elbow. On the street ${he(t)} said nothing, which was its own kind of thanks.`;
+          return `You took ${first(t)} out by the elbow. On the street ${he(t)} said nothing for a whole block. Then ${he(t)} said you had a lot of nerve, and that ${he(t)} would remember it.`;
         }
         case 'dancer': {
           const sec = t.secrets.find((s) => s.kind === 'vice') ?? addSecret(w, t, { kind: 'vice', severity: 2 });
           if (!sec.knownBy.includes(p.id)) sec.knownBy.push(p.id);
           if (k === 'cover') { grantFavour(c, p, t, 'small', 'covered for a night at the club'); return `${first(t)} left with the dancer. Two days later ${his(t)} ${t.sex === 'm' ? 'wife' : 'husband'} asked you where you had both been, and you told the story you had agreed. ${first(t)} owes you, and you know something.`; }
-          if (k === 'home') { const sp = P(w, t.spouse); if (sp && isAlive(sp)) remember(w, sp.id, p.id, { kind: 'debt', act: 'night_out', w: 10 }); remember(w, t.id, p.id, { kind: 'slight', act: 'night_out', w: 5 }); sec.knownBy = sec.knownBy.filter((id) => id === p.id); return `You put ${first(t)} in a taxi and rode home with ${him(t)}. ${He(t)} did not speak to you for a week. ${His(t)} ${t.sex === 'm' ? 'wife' : 'husband'} sent you a cake.`; }
-          return `${first(t)} left with the dancer, and you finished your drink. You saw it. That is worth something, some day.`;
+          if (k === 'home') { const sp = P(w, t.spouse); if (sp && isAlive(sp)) remember(w, sp.id, p.id, { kind: 'debt', act: 'night_out', w: 10 }); remember(w, t.id, p.id, { kind: 'slight', act: 'night_out', w: 5 }); sec.knownBy = sec.knownBy.filter((id) => id === p.id); return `You put ${first(t)} in a taxi and rode home with ${him(t)}. ${He(t)} did not speak to you for a week. ${His(t)} ${t.sex === 'm' ? 'wife' : 'husband'} sent you a cake with a note, and the note said thank you, and the cake was too good to be a coincidence.`; }
+          return `${first(t)} left with the dancer, and you finished your drink. You saw it, and the dancer saw you see it. That is worth something, some day. Possibly a lot.`;
         }
         case 'dealer': {
           const houseOutfit = Number(x.oid);
-          if (k === 'call') { remember(w, t.id, p.id, { kind: 'debt', act: 'stood_up_for', w: 16 }); t.wealth += 600; if (houseOutfit >= 0 && w.outfits[houseOutfit] && p.outfitId !== houseOutfit && p.outfitId !== null) (w.outfits[houseOutfit].grudges ??= {})[p.outfitId] = (w.outfits[houseOutfit].grudges?.[p.outfitId] ?? 0) + 6; return `You put your hand flat on the dealer's and turned it over. There was a card in his palm. ${first(t)} got ${his(t)} money back, and the house got a very bad night.`; }
-          if (k === 'quiet') { remember(w, t.id, p.id, { kind: 'debt', act: 'stood_up_for', w: 10 }); return `You told ${first(t)} on the stairs. ${He(t)} went white, then red, and then shook your hand for a long time.`; }
+          if (k === 'call') { remember(w, t.id, p.id, { kind: 'debt', act: 'stood_up_for', w: 16 }); t.wealth += 600; if (houseOutfit >= 0 && w.outfits[houseOutfit] && p.outfitId !== houseOutfit && p.outfitId !== null) (w.outfits[houseOutfit].grudges ??= {})[p.outfitId] = (w.outfits[houseOutfit].grudges?.[p.outfitId] ?? 0) + 6; return `You put your hand flat on the dealer's and turned it over, and there was the ace in his palm like a pimple. The room went very still. ${first(t)} got ${his(t)} money back, and the house got a very bad night, and the dealer got a ride in a car.`; }
+          if (k === 'quiet') { remember(w, t.id, p.id, { kind: 'debt', act: 'stood_up_for', w: 10 }); return `You told ${first(t)} on the stairs. ${He(t)} went white, then red, then a colour you did not know a man could go, and then shook your hand for a long time, like a man trying to get water out of a pump.`; }
           p.wealth += 300;
           if (rng.chance(0.25)) { remember(w, t.id, p.id, { kind: 'betrayal', act: 'rigged', w: 30 }); return `The dealer gave you three hundred. A month later ${first(t)} heard the whole story from a waiter, and has not spoken to you since.`; }
-          return 'The dealer gave you three hundred dollars in the alley, and his word that he had never seen you.';
+          return 'The dealer gave you three hundred dollars in the alley, folded small, and his word that he had never seen you, which he repeated three times. You counted it under a lamp.';
         }
         case 'cells': {
-          if (k === 'run') { if (rng.chance(0.55)) { remember(w, t.id, p.id, { kind: 'bond', act: 'raised_hell', w: 6 }); return `You went out through the kitchen and over two fences, and ended up laughing in a doorway on Mulberry Bend with ${first(t)}, both of you out of breath.`; } w.metrics.arrests++; addHeat(p, 6); return 'The back door opened onto a patrolman. You spent the night in the cells.'; }
-          if (k === 'talk') { if (rng.chance(0.4 + (skill(p, 'presence') - 10) * 0.04 + cover(w, p.outfitId, ['captain'], p.hood) * 0.3)) return 'The sergeant knew your name, or knew someone who did. You paid for the window and walked home.'; w.metrics.arrests++; addHeat(p, 6); return 'The sergeant was not interested in talking. A night in the cells, and your name in the blotter.'; }
-          w.metrics.arrests++; addHeat(p, 8); remember(w, t.id, p.id, { kind: 'debt', act: 'stood_up_for', w: 16 }); return `You held out your wrists. ${first(t)} walked home. ${He(t)} was waiting outside the precinct in the morning with coffee.`;
+          if (k === 'run') { if (rng.chance(0.55)) { remember(w, t.id, p.id, { kind: 'bond', act: 'raised_hell', w: 6 }); return `You went out through the kitchen and over two fences, and ended up laughing in a doorway on Mulberry Bend with ${first(t)}, both of you out of breath.`; } w.metrics.arrests++; addHeat(p, 6); return 'The back door opened onto a patrolman eating an apple. You spent the night in the cells, on a bench with a man who sang.'; }
+          if (k === 'talk') { if (rng.chance(0.4 + (skill(p, 'presence') - 10) * 0.04 + cover(w, p.outfitId, ['captain'], p.hood) * 0.3)) return 'The sergeant knew your name, or knew someone who did. You paid for the window, and a fine that was not written down, and walked home.'; w.metrics.arrests++; addHeat(p, 6); return 'The sergeant was not interested in talking. A night in the cells, and your name in the blotter.'; }
+          w.metrics.arrests++; addHeat(p, 8); remember(w, t.id, p.id, { kind: 'debt', act: 'stood_up_for', w: 16 }); return `You held out your wrists. ${first(t)} walked home. ${He(t)} was waiting outside the precinct in the morning with coffee and a roll, and a face like a man whose bill has been paid.`;
         }
       }
     },
@@ -244,13 +244,13 @@ const moment: Record<string, EventSpec> = {
 const life: Record<string, EventSpec> = {
   christening: {
     title: (c, x) => `${per(c, x.kid)?.first ?? 'The baby'} is christened`,
-    text: (c, x) => { const k = per(c, x.kid)!; return `${evMonth(c)}. The christening is on Sunday at ${parish(c.w, me(c))}, and the baby needs a godfather. It is the oldest honour there is: the man you choose is family now, in the way that counts. Everybody at the party will know what the choice means.`; },
+    text: (c, x) => { const k = per(c, x.kid)!; return `${evMonth(c)}. The christening is on Sunday at ${parish(c.w, me(c))}, and the baby needs a godfather. Your mother has opinions. Your wife's mother has more. It is the oldest honour there is: the man you choose is family now, in the way that counts, and every guest at the party will do the arithmetic before the cake is cut.`; },
     options: (c, x) => godCands(c).map((g) => opt(`g${g.p.id}`, `"${nm(g.p)}."`, g.why)).concat([opt('none', '"My wife\'s brother. Keep it in the family."', 'Nobody outside is honoured, and nobody outside is owed.')]),
     auto: (c) => { const g = godCands(c)[0]; return g ? `g${g.p.id}` : 'none'; },
     resolve: (c, x, k) => {
       const { w, rng } = c;
       const p = me(c); const kid = per(c, x.kid);
-      if (!kid || k === 'none') return 'Your brother-in-law held the baby and cried, which nobody expected.';
+      if (!kid || k === 'none') return 'Your brother-in-law held the baby and cried like a pipe had burst, which nobody expected, and asked three times if he was holding her right.';
       const god = w.people[Number(k.slice(1))];
       if (!god || !isAlive(god)) return;
       const cand = godCands(c).find((g) => g.p.id === god.id);
@@ -268,11 +268,11 @@ const life: Record<string, EventSpec> = {
     title: (c, x) => `${per(c, x.who)?.first ?? 'A neighbour'} at the door`,
     text: (c, x) => {
       const n = per(c, x.who)!;
-      const intro = `${evMonth(c)}. ${nm(n)} from ${c.w.hoods[n.hood]?.name ?? 'the block'} is at your door with ${his(n)} hat in ${his(n)} hands. ${He(n)} has never asked you for anything before.`;
+      const intro = `${evMonth(c)}. ${nm(n)} from ${c.w.hoods[n.hood]?.name ?? 'the block'} is at your door with ${his(n)} hat in ${his(n)} hands, turning it round and round by the brim. ${He(n)} has never asked you for anything before, and ${he(n)} has been practising this on the stairs.`;
       switch (String(x.kind)) {
-        case 'landlord': return `${intro} The landlord wants the family out by Friday. They are two months behind, because ${his(n)} husband${n.sex === 'm' ? '\'s' : ''} hours at the plant were cut.`.replace("his husband's", 'his');
+        case 'landlord': return `${intro} The landlord, who has a new Buick, wants the family out by Friday. They are two months behind, because ${his(n)} husband${n.sex === 'm' ? '\'s' : ''} hours at the plant were cut.`.replace("his husband's", 'his');
         case 'son': return `${intro} ${His(n)} boy was picked up last night for taking a car for a joyride. He is seventeen. The detective says it will be Halloran.`;
-        case 'shylock': return `${intro} ${He(n)} borrowed from a shylock to pay for ${his(n)} mother's operation, and now the shylock's men come every Friday. Last Friday they broke ${his(n)} front window.`;
+        case 'shylock': return `${intro} ${He(n)} borrowed from a shylock to pay for ${his(n)} mother's operation, and now the shylock's men come every Friday. Last Friday they broke ${his(n)} front window, and then asked for the money again with glass in their hair.`;
         case 'daughter': return `${intro} ${His(n)} daughter is seeing a man who hits her. Everybody on the block knows it. Nobody does anything.`;
       }
       return intro;
@@ -295,39 +295,39 @@ const life: Record<string, EventSpec> = {
       if (!n || !isAlive(n)) return;
       const hood = n.hood;
       const kind = String(x.kind);
-      if (k === 'no') { remember(w, n.id, p.id, { kind: 'slight', act: 'refused_favour', w: 8 }); if (p.outfitId !== null) moveSentiment(w, hood, p.outfitId, -1, 0); return `${first(n)} thanked you for your time and went home. By Sunday the whole block knew.`; }
+      if (k === 'no') { remember(w, n.id, p.id, { kind: 'slight', act: 'refused_favour', w: 8 }); if (p.outfitId !== null) moveSentiment(w, hood, p.outfitId, -1, 0); return `${first(n)} thanked you for your time and went home. By Sunday the whole block knew, and the butcher gave you very thin slices.`; }
       if (p.outfitId !== null) moveSentiment(w, hood, p.outfitId, 2, 0);
       if (kind === 'landlord') {
         if (k === 'pay') { p.wealth -= 200; doFavour(c, p, n, 'small', 'paid the rent when the plant cut hours'); return `${first(n)} paid the landlord with your money and told him whose it was. The landlord has been very polite to the family since. They owe your house.`; }
-        if (rng.chance(0.55 + (skill(p, 'nerve') - 10) * 0.04)) { grantFavour(c, p, n, 'large', 'straightened out the landlord'); p.rep.menace = Math.min(100, p.rep.menace + 1); return `You visited the landlord at his office. He found that the family was not behind after all, and apologised for the confusion. ${first(n)}'s family owes yours a great deal.`; }
+        if (rng.chance(0.55 + (skill(p, 'nerve') - 10) * 0.04)) { grantFavour(c, p, n, 'large', 'straightened out the landlord'); p.rep.menace = Math.min(100, p.rep.menace + 1); return `You visited the landlord at his office. He found that the family was not behind after all, and apologised for the confusion, and offered you a cigar, and a second cigar for the road. ${first(n)}'s family owes yours a great deal.`; }
         hoodHeat(w, hood, 4); doFavour(c, p, n, 'small', 'tried to straighten out the landlord'); return 'The landlord\'s brother-in-law is a desk sergeant. The family stayed, but the precinct knows your name now.';
       }
       if (kind === 'son') {
         if (k === 'precinct') { grantFavour(c, p, n, 'large', 'got the boy out of the precinct'); return `The boy walked out of the precinct at midnight with his shoelaces in his hand and no charge. ${first(n)} kissed your hand. ${His(n)} family owes yours a great deal.`; }
         p.wealth -= 300; doFavour(c, p, n, 'small', 'paid the boy\'s lawyer');
-        return rng.chance(0.6) ? 'The lawyer got the charge reduced to a fine. The boy has started saying hello to you on the street, in a particular way.' : 'The lawyer did what he could. The boy got six months at Halloran. The family thanks you anyway; they know you tried.';
+        return rng.chance(0.6) ? 'The lawyer got the charge reduced to a fine. The boy has started saying hello to you on the street, standing up very straight, in a particular way.' : 'The lawyer did what he could. The boy got six months at Halloran. The family thanks you anyway; they know you tried.';
       }
       if (kind === 'shylock') {
         if (k === 'pay') { p.wealth -= 500; grantFavour(c, p, n, 'large', 'paid off the shylock'); return `You paid the shylock in full and told him to forget the address. ${first(n)}'s family owes yours instead now, and you are a gentler creditor.`; }
-        if (rng.chance(0.5 + (skill(p, 'nerve') - 10) * 0.04)) { grantFavour(c, p, n, 'large', 'called off the shylock'); p.rep.menace = Math.min(100, p.rep.menace + 1); return `You found the shylock in a diner and sat down across from him without being asked. After that, he stopped coming on Fridays. ${first(n)}'s family owes yours a great deal.`; }
+        if (rng.chance(0.5 + (skill(p, 'nerve') - 10) * 0.04)) { grantFavour(c, p, n, 'large', 'called off the shylock'); p.rep.menace = Math.min(100, p.rep.menace + 1); return `You found the shylock in a diner and sat down across from him without being asked, and ordered the pie. You did not say much. After that, he stopped coming on Fridays. ${first(n)}'s family owes yours a great deal.`; }
         slap(c, p, p); return 'The shylock works for people who did not appreciate the conversation. Your boss has heard about it. The family still owes you, for trying.';
       }
       if (kind === 'daughter') {
         const brute = { first: 'the man' };
         void brute;
-        if (k === 'beat') { hoodHeat(w, hood, 4); addHeat(p, 4); grantFavour(c, p, n, 'life', 'dealt with the man who hit the daughter'); p.rep.menace = Math.min(100, p.rep.menace + 2); return `The man was found at the bottom of his own stairs with both arms broken. He moved to another borough when they came out of the plaster. ${first(n)}'s family will owe yours for as long as anybody remembers.`; }
-        grantFavour(c, p, n, 'large', 'had a word with the man who hit the daughter'); return 'You had a word with him outside his work, with two of your friends standing behind you. He listened very carefully. The girl has stopped wearing long sleeves in summer.';
+        if (k === 'beat') { hoodHeat(w, hood, 4); addHeat(p, 4); grantFavour(c, p, n, 'life', 'dealt with the man who hit the daughter'); p.rep.menace = Math.min(100, p.rep.menace + 2); return `The man was found at the bottom of his own stairs with both arms broken. He moved to another borough when they came off the plaster, and has been very quiet at his new job. ${first(n)}'s family will owe yours for as long as anybody remembers.`; }
+        grantFavour(c, p, n, 'large', 'had a word with the man who hit the daughter'); return 'You had a word with him outside his work, with two of your friends standing behind you. He listened very carefully, with his mouth a little open. The girl has stopped wearing long sleeves in summer.';
       }
     },
   },
   priest_visit: {
     title: (c) => `The priest from ${parish(c.w, me(c))}`,
     text: (c, x) => {
-      const intro = `${evMonth(c)}. ${String(x.father)} from ${parish(c.w, me(c))} came to the house after the eleven o'clock, took his coffee black, and admired the children.`;
+      const intro = `${evMonth(c)}. ${String(x.father)} from ${parish(c.w, me(c))} came to the house after the eleven o'clock, took his coffee black with three sugars, and admired the children and then the furniture, in that order.`;
       switch (String(x.kind)) {
-        case 'roof': return `${intro} Then he talked about the roof. The roof is the parish's cross to bear; it leaks over the altar of Our Lady, and the diocese has no money.`;
-        case 'feast': return `${intro} The feast is next month. The band, the lights over the street, the statue carried through the neighbourhood with money pinned to her robes: somebody has to pay for it, and somebody has to be seen to.`;
-        case 'confession': return `${intro} Then he put down his cup and said that he hears things, in his work, and that he has heard things about you. He asked you, as a friend of the family, to think about your soul while there is time.`;
+        case 'roof': return `${intro} Then he talked about the roof, for twenty minutes, with a bucket in his voice. The roof leaks over the altar of Our Lady, and last Sunday it dripped on the Monsignor, and the diocese says it has no money, and everybody in the parish knows the diocese has money.`;
+        case 'feast': return `${intro} The feast is next month. The band, the lights over the street, the sausage stands, the statue carried through the neighbourhood with money pinned to her robes: somebody has to pay for it, and somebody has to be seen to, and there is a long list of men who would like to be the second one.`;
+        case 'confession': return `${intro} Then he put down his cup and said that he hears things, in his work, and that lately he has heard a few of them about you, and he is not a man who is easily shocked. He asked you, as a friend of the family, to think about your soul while there is time. He asked it twice, and he looked at the ham while he did.`;
       }
       return intro;
     },
@@ -347,21 +347,21 @@ const life: Record<string, EventSpec> = {
       const devout = houseMembers(w, p.houseId).filter((m) => has(m, 'devout') && m.id !== p.id);
       const kind = String(x.kind);
       if (kind === 'roof') {
-        if (k === 'big') { p.wealth -= 800; p.rep.honour = Math.min(100, p.rep.honour + 4); p.rep.generosity = Math.min(100, p.rep.generosity + 4); if (p.outfitId !== null) moveSentiment(w, p.hood, p.outfitId, 5, 0); for (const m of devout) remember(w, m.id, p.id, { kind: 'esteem', act: 'at_mass', w: 8 }); return 'The roof was finished by Easter. There is a small brass plate by the door of the sacristy with your family\'s name on it.'; }
-        if (k === 'some') { p.wealth -= 100; return 'Father thanked you, and put it in his pocket without looking at it, which is what good priests do.'; }
+        if (k === 'big') { p.wealth -= 800; p.rep.honour = Math.min(100, p.rep.honour + 4); p.rep.generosity = Math.min(100, p.rep.generosity + 4); if (p.outfitId !== null) moveSentiment(w, p.hood, p.outfitId, 5, 0); for (const m of devout) remember(w, m.id, p.id, { kind: 'esteem', act: 'at_mass', w: 8 }); return 'The roof was finished by Easter, and it hasn\'t leaked since, and the Monsignor says so every Sunday. There is a small brass plate by the door of the sacristy with your family\'s name on it. Your mother polishes it herself.'; }
+        if (k === 'some') { p.wealth -= 100; return 'Father thanked you, and put it in his pocket without looking at it, which is what good priests do, and which they do very fast.'; }
         for (const m of devout) remember(w, m.id, p.id, { kind: 'slight', act: 'at_mass', w: 5 });
-        return 'He finished his coffee and left. Your mother did not speak to you at dinner.';
+        return 'He finished his coffee and left. Your mother did not speak to you at dinner, and passed you the potatoes like a woman handing over a prisoner.';
       }
       if (kind === 'feast') {
         if (k === 'pay') { p.wealth -= 600; p.standing = Math.min(100, p.standing + 3); p.rep.generosity = Math.min(100, p.rep.generosity + 3); if (p.outfitId !== null) moveSentiment(w, p.hood, p.outfitId, 6, 1); chron(w, { kind: 'action', text: `${nm(p)} carried the Madonna through ${w.hoods[p.hood]?.name ?? 'the neighbourhood'} at the feast, under lights ${he(p)} had paid for.`, people: [p.id], houses: [p.houseId], weight: 1, public: true }); return 'You carried the front of the statue up the avenue with the band behind you and the whole neighbourhood on the fire escapes. Old women touched your sleeve as you passed.'; }
-        if (k === 'pin') { p.wealth -= 100; return 'You pinned a hundred-dollar bill to her robe as she passed. People noticed the size of it.'; }
-        return 'The Morrone brothers paid for the band this year, and carried the statue, and were seen to.';
+        if (k === 'pin') { p.wealth -= 100; return 'You pinned a hundred-dollar bill to her robe as she passed. People noticed the size of it. A man behind you said it was too much, and a man behind him said it was too little.'; }
+        return 'The Morrone brothers paid for the band this year, and carried the statue, and were seen to, and they will not let anybody forget it. One of them wept in front of the cameras.';
       }
-      if (k === 'promise') { p.rep.honour = Math.min(100, p.rep.honour + 2); return 'Father blessed you at the door. You have thought about it since, now and then, late at night.'; }
-      if (k === 'envelope') { p.wealth -= 300; return 'He took the envelope for the poor box. He looked at you for a long moment before he put it away.'; }
+      if (k === 'promise') { p.rep.honour = Math.min(100, p.rep.honour + 2); return 'Father blessed you at the door, with two fingers, like a man testing a stove. You have thought about it since, now and then, late at night, and then you have turned the radio on.'; }
+      if (k === 'envelope') { p.wealth -= 300; return 'He took the envelope for the poor box. He looked at you a good while before he put it away, then asked if you would stay for dinner. You did not.'; }
       p.rep.menace = Math.min(100, p.rep.menace + 2); p.rep.honour = Math.max(-100, p.rep.honour - 8);
       for (const m of devout) remember(w, m.id, p.id, { kind: 'wound', act: 'threatened', w: 14 });
-      return 'Father put on his hat and left without finishing his coffee. By the evening Mass, your mother knew.';
+      return 'Father put on his hat and left without finishing his coffee. By the evening Mass your mother knew, and the Altar Society knew, and a woman you had never met crossed the street to avoid you.';
     },
   },
 };
