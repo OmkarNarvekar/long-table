@@ -131,3 +131,41 @@ export function registerMove(d: Move) {
   MOVES.push(d);
 }
 export const moveDef = (key: string) => MOVES.find((m) => m.key === key);
+
+// ---------------------------------------------------------------- schemes
+
+export interface SchemeStage {
+  label: string;
+  hint: string;
+  /** Days the stage takes to ripen after the one before it. */
+  days: number;
+  hours: number;
+  hard?: boolean;
+  /** Why the stage cannot be taken just now, if it cannot. */
+  needs?(m: Mv, who?: Person): string | undefined;
+  odds?(m: Mv, who?: Person): number;
+  win(m: Mv, who?: Person): Branch[];
+  lose?(m: Mv, who?: Person): Branch[];
+  /** A failure here burns the whole scheme. */
+  burns?: boolean;
+}
+
+export interface SchemeDef {
+  key: string;
+  name: string;
+  blurb: string;
+  /** Who it can be run on, if anybody. */
+  who?(m: Mv): Person[];
+  /** Why it cannot be begun, if it cannot. */
+  can?(m: Mv): string | undefined;
+  stages: SchemeStage[];
+  /** What happens when the last stage is won. */
+  done?(m: Mv, who?: Person): string;
+}
+
+export const SCHEMES: SchemeDef[] = [];
+export function registerScheme(d: SchemeDef) {
+  if (SCHEMES.some((s) => s.key === d.key)) throw new Error(`scheme ${d.key} is registered twice`);
+  SCHEMES.push(d);
+}
+export const schemeDef = (key: string) => SCHEMES.find((s) => s.key === key);

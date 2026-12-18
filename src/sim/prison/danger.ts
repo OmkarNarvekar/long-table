@@ -73,7 +73,16 @@ function pressure(c: Ctx, ps: PrisonState, me: Person): { by: Person; kind: Thre
     const why = war ? 'The war outside has come in with the new fish.' : h >= 25 ? 'He has not forgotten what you did to him.' : 'A grudge between your people has found its way inside.';
     if (!best || p > best.p) best = { by: x, kind, why, p: p + skill(x, 'nerve') / 4000 };
   }
-  void my;
+  // a debt that has gone bad belongs to whoever you owe it to
+  for (const o of my.owes) {
+    const late = w.day - o.day - 30;
+    const car = cars.find((x) => x.key === o.to);
+    const b = car?.boss;
+    if (late > 0 && b && b.id !== me.id) {
+      const p = 0.02 + late / 3000;
+      if (!best || p > best.p) best = { by: b, kind: 'beat', why: 'You owe them, and it is late.', p };
+    }
+  }
   return best;
 }
 

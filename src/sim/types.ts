@@ -816,9 +816,14 @@ export interface InsideMe {
   hurtUntil?: number;                   // day you are out of the infirmary
   warned?: number;                      // day of the newest warning, for Rounds to stop on
   record?: number;                      // fights and contraband on your record, for the board
+  schemes?: SchemeRun[];                // plans in hand, staged
+  pipe?: { good: string; until: number; via: string };   // a standing supply line
   warnedOff?: boolean;                  // you have put the word about, and it is working
   news?: string[];                      // what the block has told you lately, newest last
 }
+
+/** A plan the player has under way: which, against whom, how far on, and when the next step can be taken. */
+export interface SchemeRun { key: string; who?: number; stage: number; ready: number; since: number; note?: string }
 
 /** A promise of harm: word reaches a man a few days before it is kept. */
 export interface Threat { by: number; kind: 'shank' | 'beat'; due: number; sec?: string; why: string }

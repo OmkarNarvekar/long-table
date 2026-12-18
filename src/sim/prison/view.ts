@@ -3,7 +3,7 @@
 import { yearOf } from '../calendar';
 import type { Person, World } from '../types';
 import { isAlive } from '../world';
-import { GOODS, SECTIONS, goodDef, sectionDef, sectionName, sectionsOf } from './kit';
+import { GOODS, SECTIONS, goodDef, schemeDef, sectionDef, sectionName, sectionsOf } from './kit';
 import { juiceWord } from './juice';
 import { shut } from './play';
 import { carOf, carsOf, hereIn, holderOf, meOf, staffAt } from './state';
@@ -19,6 +19,7 @@ export interface PrisonPanel {
   at: string; atName: string; blurb: string; juice: number; juiceWord: string; fear: number; scrut: number; lock: number; tension: number;
   sections: SectionView[]; cars: CarView[]; staff: StaffView[]; here: Person[];
   hole?: number;
+  schemes: { name: string; step: string; wait: string }[]; owes: string[]; owed: string[]; pipe?: string; prices: { name: string; word: string }[];
   news: string[]; threats: string[]; marks: { name: string; by: string; saved: boolean }[];
 }
 
@@ -57,6 +58,11 @@ export function prisonPanel(w: World, pl: Person): PrisonPanel | undefined {
     staff: (ps.staff ?? []).map((g) => ({ name: g.name, trait: g.trait, post: sectionName(sectionDef(g.post)!, ps.key), owner: g.owner ? cars.find((x) => x.key === g.owner)?.name : undefined, price: g.price })),
     here: hereIn(w, ps, at).filter((x) => isAlive(x) && x.id !== pl.id),
     hole: my.hole && my.hole > w.day ? my.hole : undefined,
+    schemes: (my.schemes ?? []).map((r) => { const d = schemeDef(r.key)!; const wo = r.who ? w.people[r.who] : undefined; return { name: `${d.name}${wo ? `, ${wo.first} ${wo.last}` : ''}`, step: d.stages[r.stage].label, wait: w.day < r.ready ? `ready in ${Math.ceil(r.ready - w.day)} days` : 'ready' }; }),
+    owes: my.owes.map((o) => `$${o.amt} to ${cars.find((x) => x.key === o.to)?.name ?? 'the tier'}${w.day - o.day > 30 ? ', late' : ''}`),
+    owed: my.owed.map((o) => `${w.people[o.from] ? `${w.people[o.from].first} ${w.people[o.from].last}` : 'a man'} owes you $${o.amt}`),
+    pipe: my.pipe && my.pipe.until > w.day ? `${my.pipe.good} through ${my.pipe.via}, until ${Math.ceil((my.pipe.until - w.day) / 30)} months from now` : undefined,
+    prices: GOODS.filter((g) => (!g.since || year >= g.since) && (!g.has || g.has(ps.key, year))).map((g) => ({ name: g.name, word: priceWord(ps.market?.[g.key] ?? 1) })),
     news: (my.news ?? []).slice(-4).reverse(),
     threats: (my.threats ?? []).map((t) => { const x = w.people[t.by]; const d = Math.max(0, Math.ceil(t.due - w.day)); return `${x ? `${x.first} ${x.last}` : 'Somebody'} means to ${t.kind === 'shank' ? 'cut you' : 'beat you'}, ${d <= 1 ? 'any hour now' : `within ${d} days`}.`; }),
     marks: (ps.marks ?? []).filter((k) => w.people[k.id]).map((k) => ({ name: `${w.people[k.id].first} ${w.people[k.id].last}`, by: cars.find((x) => x.key === k.by)?.name ?? 'somebody', saved: !!k.prot })),

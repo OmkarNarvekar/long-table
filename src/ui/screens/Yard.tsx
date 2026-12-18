@@ -106,6 +106,13 @@ function Place({ v, act, go }: { v: NonNullable<YardView['you']>; act: (b: BizVi
         )}
       </div>
       {pl.marks.length > 0 && <Fold id="yard-marks" title="MARKED MEN" aside="who is about to be made an example of" shut>{pl.marks.map((k) => <div key={k.name} className="mem"><span>{k.name} <span className="muted small">{k.saved ? 'somebody stood beside him' : `${k.by} mean to make an example of him`}</span></span></div>)}</Fold>}
+      <Fold id="yard-books" title="THE BOOKS" aside="schemes, debts and what things cost" shut>
+        {pl.pipe && <div className="mem"><span>A line in: {pl.pipe}</span></div>}
+        {pl.schemes.map((s) => <div key={s.name} className="mem"><span>{s.name} <span className="muted small">next: {s.step}</span></span><span className="wt">{s.wait}</span></div>)}
+        {pl.owes.map((t) => <div key={t} className="mem"><span>You owe {t}</span></div>)}
+        {pl.owed.map((t) => <div key={t} className="mem"><span>{t}</span></div>)}
+        <div className="small muted" style={{ marginTop: 6 }}>Prices today: {pl.prices.map((p) => `${p.name} ${p.word}`).join(', ')}.</div>
+      </Fold>
       <Fold id="yard-cars" title="THE CARS" aside="who runs what" shut>
         {pl.cars.map((c) => (
           <div key={c.key} className="mem"><span>{c.name}{c.mine ? ' (yours)' : ''} <span className="muted small">{c.boss ? `shot caller ${c.boss}` : ''}{c.holds.length ? `, holds ${c.holds.join(', ')}` : ', holds nothing'}</span></span><span className="wt">{c.men} {c.men === 1 ? 'man' : 'men'}, weight {c.power}</span></div>
