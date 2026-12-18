@@ -4,7 +4,7 @@
 import { newWorld } from '../sim/gen';
 import { ctxOf, isAlive } from '../sim/world';
 import { advanceDay } from '../sim/tick';
-import { inmates, sendToPrison, prisonMonthly, prisonActions } from '../sim/prison';
+import { inmates, sendToPrison, prisonMonthly, prisonActions, performPrisonAction } from '../sim/prison';
 import { goTo, play, mvOf } from '../sim/prison/play';
 import { dangerDaily, promise } from '../sim/prison/danger';
 import { cmdRounds, doRounds } from '../sim/rounds';
@@ -60,6 +60,13 @@ say(goTo(c, 'yard') === '', 'he can walk to the yard');
 const acts0 = prisonActions(w);
 say(acts0.length >= 1, 'something is offered in the yard', acts0.map((a) => a.key).join(','));
 say(goTo(c, 'visiting') === '' && prisonActions(w).some((a) => a.key === 'word_out'), 'word out is a visiting room move');
+{
+  const o = w.outfits[pl.outfitId!]; const cash0 = o.cash; o.cash = Math.max(o.cash, 1000); const before = o.cash;
+  const parcel = prisonActions(w).find((a) => a.key === 'orders');
+  say(!!parcel, 'orders are a visiting room move for a man with an outfit');
+  if (parcel) { w.player.ap = 6; for (let i = 0; i < 6 && o.cash >= before; i++) { w.player.cool = {}; w.player.ap = 6; performPrisonAction(c, 'orders', 0, true); } say(o.cash < before, 'a parcel costs the outfit'); }
+  o.cash = cash0; goTo(c, 'visiting');
+}
 say(goTo(c, 'hole') !== '', 'he cannot walk into the hole');
 
 console.log('juice is not farmable');

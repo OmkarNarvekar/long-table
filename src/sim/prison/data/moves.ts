@@ -163,7 +163,7 @@ registerMove({
   odds: (m) => {
     const board = seatsOf(m.w).find((s) => s.kind === 'parole');
     const f = board ? HOLD_FACTOR[holdOf(m.w, board, m.me.outfitId)] : 0;
-    return clamp(0.15 + Math.max(0, f) * 0.5 + (m.me.inside!.juice < 40 ? 0.05 : 0) - Math.min(0.15, meOf(m.me.inside!).scrut / 400));
+    return clamp(0.15 + Math.max(0, f) * 0.5 + (m.me.inside!.juice < 40 ? 0.05 : 0) - Math.min(0.15, meOf(m.me.inside!).scrut / 400) - Math.min(0.3, (meOf(m.me.inside!).record ?? 0) * 0.08));
   },
   win: () => [{ w: 1, text: 'The board read the letters, looked at you for a long time, and signed.', fx: [{ k: 'do', run: (x) => { x.w.metrics.paroles++; releaseFromPrison(x.c, x.me, 'parole'); } }] }],
   lose: (m) => [{ w: 1, text: 'The board read the letters and denied you. Try again in the new year.', fx: [{ k: 'do', run: (x) => { x.me.inside!.parole = x.w.day + 180; } }] }],

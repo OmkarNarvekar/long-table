@@ -8,6 +8,7 @@ import './data/cooling';
 import './data/threads';
 import './data/events';
 import './data/riot';
+import './data/outside';
 import './data/schemes';
 import './story';
 export * from './kit';

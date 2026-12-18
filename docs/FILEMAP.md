@@ -183,21 +183,25 @@ scripts/voice-lint.mjs [75] The blacklist from docs/VOICE.md, as a grep. It read
 
 ## src/sim/prison
 sim/prison/danger.ts [161] Danger inside. A man does not get stabbed out of nowhere: word reaches him first, from somebody who owes him or
-sim/prison/index.ts [13] The prison, declared as data. Importing this registers every section, good and move.
+sim/prison/index.ts [14] The prison, declared as data. Importing this registers every section, good and move.
 sim/prison/juice.ts [58] Juice is standing inside, and it is not a score that only goes up. It is earned only by an act with a stake in it,
 sim/prison/kit.ts [224] The prison kit: the shapes and the registries every part of the prison is declared in. A section, a good, a move is
 sim/prison/pass.ts [138] The passes that move the prison: a month of influence, rake and guards for every prison (cheap, and all the NPC
 sim/prison/play.ts [146] The one resolver. Every move, whoever wrote it, is offered and played here: it spends the hours, rolls the odds,
 sim/prison/state.ts [133] What the prison is made of at any moment: the sections as turf, the cars that hold them, the guards who walk them,
+sim/prison/story.ts [98] The drivers for storylines and days: what begins, what is answered for him when he does not answer, and what the
 sim/prison/view.ts [92] What the player sees of the prison: the sections as neighbourhoods, who holds them, who is in them, what is for
 
 ## src/sim/prison/data
 sim/prison/data/cooling.ts [66] Ways to cool the heat. A man who is watched cannot trade, scheme or sleep, so there is always a price at which the
+sim/prison/data/events.ts [105] Days on the block. Most of them are weather: a fight, a bad meal, a bus from the city. Each one leaves something
 sim/prison/data/goods.ts [10] What moves inside. Prices are 1920 dollars a measure and scale with the year the way every price in the game does.
 sim/prison/data/moves.ts [185] The moves a man can make inside, declared as data. Each reads where he stands, who holds it and who is with him, so
 sim/prison/data/moves2.ts [176] More moves: the guards, the weak, the blade, the threats. Each of them reads what the block is doing and costs
+sim/prison/data/riot.ts [68] The days a prison burns. For three days the sections are shut, the guards are outnumbered, and every man in the place
 sim/prison/data/schemes.ts [306] Schemes: things a man cannot do in an afternoon. Each is a short chain of stages that ripen over days, can be burned
 sim/prison/data/sections.ts [64] The places inside. Each is held like turf: whoever has the men there, and the guard who walks it, runs what moves
+sim/prison/data/threads.ts [227] Storylines inside: the new fish, the debt that goes bad, a guard with a grudge, the car war, a lifer's last favour,
 sim/prison/data/trade.ts [101] The money inside: what is moved through a section, what is lent, what is owed and what is called in. A car that
 
 ## Checks (src/headless: tsx scripts that build worlds, play them and lint the text; there are no unit tests)
@@ -223,7 +227,7 @@ npm run check:orders | headless/orders.ts [103] Orders from above. A man in the 
 npm run check:org | headless/org.ts [243] The shape of an outfit as the player is allowed to see it: who runs it, who answers to whom, which men are in which crew,
 npm run playtest | headless/playtest.ts [158] A robot player: makes a new game in manual mode and plays it badly but busily for years, using every screen's
 npm run check:precautions | headless/precautions.ts [133] The Law: ways to keep your head down that you can pay for and leave running. Each one has a monthly price, gets dearer as
-npm run check:prison | headless/prison.ts [333] The prison as a small city. Sections held like turf, cars, guards, juice that cannot be farmed, and the resolver
+npm run check:prison | headless/prison.ts [340] The prison as a small city. Sections held like turf, cars, guards, juice that cannot be farmed, and the resolver
 npm run check:roles | headless/roles.ts [65] What a man is known for. The crew roles (a talker, muscle, a gun...) come from his skills and traits, and the Work screen
 npm run check:rounds | headless/rounds.ts [101] The rounds: the auto mode for days inside. A day spends only the hours a man has; it picks from a short list of safe
 (no npm script) | headless/slips.ts [41] The usual sloppy-prose slips, looked for by the headless checks in anything the game writes: clippings, letters, scenes.
