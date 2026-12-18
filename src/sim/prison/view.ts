@@ -3,9 +3,11 @@
 import { yearOf } from '../calendar';
 import type { Person, World } from '../types';
 import { isAlive } from '../world';
-import { GOODS, SECTIONS, goodDef, schemeDef, sectionDef, sectionName, sectionsOf } from './kit';
+import { GOODS, SECTIONS, goodDef, schemeDef, threadDef, sectionDef, sectionName, sectionsOf } from './kit';
 import { juiceWord } from './juice';
-import { shut } from './play';
+import { mvOf, shut } from './play';
+import { cardTarget } from './story';
+import { ctxOf } from '../world';
 import { carOf, carsOf, hereIn, holderOf, meOf, staffAt } from './state';
 
 export interface SectionView {
@@ -20,7 +22,24 @@ export interface PrisonPanel {
   sections: SectionView[]; cars: CarView[]; staff: StaffView[]; here: Person[];
   hole?: number;
   schemes: { name: string; step: string; wait: string }[]; owes: string[]; owed: string[]; pipe?: string; prices: { name: string; word: string }[];
+  cards: { name: string; text: string; due: string; options: { label: string; hint: string; target: number; hard?: boolean; enabled: boolean; reason: string }[] }[]; riot: boolean;
   news: string[]; threats: string[]; marks: { name: string; by: string; saved: boolean }[];
+}
+
+function cardsOf(w: World, pl: Person) {
+  const c = ctxOf(w);
+  const m = mvOf(c);
+  const my = meOf(pl.inside!);
+  if (!m) return [];
+  return (my.threads ?? []).flatMap((r, i) => {
+    const def = threadDef(r.key); const st = def?.stages[r.stage];
+    if (!def || !st) return [];
+    const who = r.who !== undefined ? w.people[r.who] : undefined;
+    return [{
+      name: def.name, text: st.text(m, who), due: r.due - w.day <= 1 ? 'it will be answered for you today' : `answered for you in ${Math.ceil(r.due - w.day)} days`,
+      options: st.opts.map((o, j) => { const no = o.needs?.(m, who); return { label: o.label, hint: o.hint, target: cardTarget(i, j), hard: o.hard, enabled: !no, reason: no ?? '' }; }),
+    }];
+  });
 }
 
 const scrutWord = (n: number) => (n >= 70 ? 'guards on every door' : n >= 45 ? 'watched' : n >= 25 ? 'a guard now and then' : 'nobody is looking');
@@ -63,6 +82,8 @@ export function prisonPanel(w: World, pl: Person): PrisonPanel | undefined {
     owed: my.owed.map((o) => `${w.people[o.from] ? `${w.people[o.from].first} ${w.people[o.from].last}` : 'a man'} owes you $${o.amt}`),
     pipe: my.pipe && my.pipe.until > w.day ? `${my.pipe.good} through ${my.pipe.via}, until ${Math.ceil((my.pipe.until - w.day) / 30)} months from now` : undefined,
     prices: GOODS.filter((g) => (!g.since || year >= g.since) && (!g.has || g.has(ps.key, year))).map((g) => ({ name: g.name, word: priceWord(ps.market?.[g.key] ?? 1) })),
+    cards: cardsOf(w, pl),
+    riot: (ps.riotUntil ?? 0) > w.day,
     news: (my.news ?? []).slice(-4).reverse(),
     threats: (my.threats ?? []).map((t) => { const x = w.people[t.by]; const d = Math.max(0, Math.ceil(t.due - w.day)); return `${x ? `${x.first} ${x.last}` : 'Somebody'} means to ${t.kind === 'shank' ? 'cut you' : 'beat you'}, ${d <= 1 ? 'any hour now' : `within ${d} days`}.`; }),
     marks: (ps.marks ?? []).filter((k) => w.people[k.id]).map((k) => ({ name: `${w.people[k.id].first} ${w.people[k.id].last}`, by: cars.find((x) => x.key === k.by)?.name ?? 'somebody', saved: !!k.prot })),

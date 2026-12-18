@@ -169,3 +169,56 @@ export function registerScheme(d: SchemeDef) {
   SCHEMES.push(d);
 }
 export const schemeDef = (key: string) => SCHEMES.find((s) => s.key === key);
+
+// ---------------------------------------------------------------- storylines
+
+export interface ThreadOpt {
+  key: string;
+  label: string;
+  hint: string;
+  hard?: boolean;
+  needs?(m: Mv, who?: Person): string | undefined;
+  odds?(m: Mv, who?: Person): number;
+  win(m: Mv, who?: Person): Branch[];
+  lose?(m: Mv, who?: Person): Branch[];
+  /** The stage it leads to. Absent: the storyline ends. */
+  next?: number;
+}
+export interface ThreadStage {
+  text(m: Mv, who?: Person): string;
+  /** Days before it is answered for him. */
+  days: number;
+  opts: ThreadOpt[];
+  /** The option taken if he does nothing. */
+  auto: string;
+}
+export interface ThreadDef {
+  key: string;
+  name: string;
+  /** Chance each day that it begins, when `begin` finds a way. */
+  rate: number;
+  /** Whether it can begin now, and with whom. */
+  begin(m: Mv): { who?: number; note?: string } | undefined;
+  stages: ThreadStage[];
+}
+export const THREADS: ThreadDef[] = [];
+export function registerThread(d: ThreadDef) {
+  if (THREADS.some((t) => t.key === d.key)) throw new Error(`thread ${d.key} is registered twice`);
+  THREADS.push(d);
+}
+export const threadDef = (key: string) => THREADS.find((t) => t.key === key);
+
+// ---------------------------------------------------------------- days
+
+export interface EventDef {
+  key: string;
+  /** How often it happens, given the state of the prison. 0 means not now. */
+  weight(m: Mv): number;
+  /** What happens. It returns the line the block hears, and may change anything. */
+  run(m: Mv): string;
+}
+export const EVENTS: EventDef[] = [];
+export function registerEvent(d: EventDef) {
+  if (EVENTS.some((e) => e.key === d.key)) throw new Error(`event ${d.key} is registered twice`);
+  EVENTS.push(d);
+}

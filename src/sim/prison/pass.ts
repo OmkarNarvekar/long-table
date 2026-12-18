@@ -7,6 +7,9 @@ import { inmates } from '../prison';
 import { GOODS, sectionDef } from './kit';
 import { carOf, carsOf, ensureSections, ensureStaff, holderOf, meOf, postOf, staffAt } from './state';
 import { fadeJuice } from './juice';
+import { storyDaily, eventDaily } from './story';
+import { aftermath } from './data/riot';
+import { mvOf } from './play';
 import { dangerDaily, shakedown, tell } from './danger';
 import { beating } from '../acts';
 
@@ -120,11 +123,15 @@ export function prisonDaily(c: Ctx) {
   ensureStaff(c, ps);
   const my = meOf(me.inside);
   const locked = (ps.lockdownUntil ?? 0) > w.day;
-  ps.lock = locked ? 2 : ps.tension > 72 ? 1 : 0;
+  const burning = (ps.riotUntil ?? 0) > w.day;
+  ps.lock = burning ? 3 : locked ? 2 : ps.tension > 72 ? 1 : 0;
   if (my.hole !== undefined && my.hole <= w.day) { my.hole = undefined; if (my.at === 'hole') my.at = 'yard'; }
   for (const [k, s] of Object.entries(sec)) { const d = sectionDef(k); if (d) s.scrut += (d.scrut * (1 + ps.lock * 0.2) - s.scrut) * 0.03; }
   my.scrut = Math.max(0, my.scrut - 0.8);
   for (const g of ps.market ? Object.keys(ps.market) : []) ps.market![g] += (1 + ps.lock * 0.35 + ps.tension / 300 - ps.market![g]) * 0.1;
+  if (!w.player.auto && burning && !(my.riotActs ?? []).includes('hide') && c.rng.chance(0.12)) { me.health = Math.max(6, me.health - c.rng.int(6, 16)); tell(me, 'Something came over the rail and caught you across the shoulder. You did not see who threw it.'); }
+  if (!w.player.auto && !burning && my.riotActs?.length) { const mv = mvOf(c); if (mv) aftermath(mv); }
+  if (!w.player.auto) { storyDaily(c, ps, me); eventDaily(c, ps, me); }
   if (!w.player.auto) { dangerDaily(c, ps, me); if (!(my.hole && my.hole > w.day) && c.rng.chance(0.004 + ps.tension / 4000 + (my.scrut / 100) * 0.01 + ps.lock * 0.01)) shakedown(c, ps, me); }
   ps.seen = w.day;
   void inmates;
