@@ -109,7 +109,7 @@ export function play(c: Ctx, key: string, target: number, auto = false): string 
   if (auto && mv.home) { const h = mv.home(m); if (h && m.ps.sec![h] && !shut(m.ps, h)) { my.at = h; m = mvOf(c, target)!; } }
   if (mv.group === 'guards') m.guard = m.ps.staff?.find((g) => g.id === target);
   if (mv.where && !mv.where.includes(m.sec)) return 'Not here.';
-  if (shut(m.ps, m.sec)) return 'It is shut. The lockdown has it.';
+  if (mv.group !== 'riot' && shut(m.ps, m.sec)) return 'It is shut. The lockdown has it.';
   const o = mv.offers(m).find((x) => (x.target ?? 0) === target);
   if (!o || o.enabled === false) return o?.reason ?? 'Not possible.';
   if ((w.player.ap ?? 0) < mv.hours) return 'Not enough hours left today.';

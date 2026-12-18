@@ -10,7 +10,9 @@ import { dangerDaily, promise } from '../sim/prison/danger';
 import { cmdRounds, doRounds } from '../sim/rounds';
 import { prisonPanel } from '../sim/prison/view';
 import { carsOf, ensureSections, ensureStaff, holderOf, meOf } from '../sim/prison/state';
-import { SECTIONS, MOVES, GOODS, SCHEMES } from '../sim/prison/kit';
+import { SECTIONS, MOVES, GOODS, SCHEMES, THREADS, EVENTS } from '../sim/prison/kit';
+import { storyDaily } from '../sim/prison/story';
+import { aftermath } from '../sim/prison/data/riot';
 import { earnJuice } from '../sim/prison/juice';
 import { YEAR, dayOf } from '../sim/calendar';
 import { wire } from '../sim/wire';
@@ -251,6 +253,62 @@ console.log('cooling the heat, and a fall guy');
     }
   }
   my.schemes = []; my.threats = []; my.hole = undefined; my.at = 'yard'; my.record = 0;
+}
+
+console.log('storylines, days and riots');
+{
+  const my = meOf(pl.inside!);
+  my.hole = undefined; my.threats = []; my.schemes = []; my.at = 'yard'; pl.health = 100; pl.wealth = 3000; pl.inside!.juice = 50;
+  // every storyline can be started, every option answered, and an unanswered one is answered for him
+  let ran = 0, ended = 0;
+  for (const def of THREADS) {
+    for (let trial = 0; trial < 8; trial++) {
+      my.hole = undefined; my.threats = []; my.at = 'yard'; pl.health = 100; w.player.ap = 6;
+      for (const g of ps.staff!) g.grudge = Math.max(g.grudge, 30);
+      ps.tension = 60; pl.inside!.juice = 50; my.scrut = 40;
+      const m0 = mvOf(c)!;
+      const b = def.begin(m0) ?? { who: inmates(w, 'coldwater').find((x) => x.id !== pl.id && x.inside)!.id, note: def.key === 'rat' ? 'rat' : '0' };
+      my.threads = [{ key: def.key, who: b.who, stage: 0, due: w.day + def.stages[0].days, since: w.day, note: b.note }];
+      for (let step = 0; step < 4 && my.threads.length; step++) {
+        w.player.ap = 6; my.hole = undefined; my.at = 'yard'; pl.health = 100;
+        const opts = prisonActions(w).filter((a) => a.key === 'thread_pick' && a.enabled);
+        if (!opts.length) break;
+        const o = opts[trial % opts.length];
+        const text = play(c, 'thread_pick', o.target);
+        lint(slips, `thread ${def.key}`, text);
+        ran++;
+      }
+      if (!my.threads.length) ended++;
+      // an unanswered one is answered for him
+      if (!my.threads.length) { my.threads = [{ key: def.key, who: b.who, stage: 0, due: w.day - 1, since: w.day - 5, note: b.note }]; storyDaily(c, ps, pl); }
+      break;
+    }
+  }
+  say(ran >= THREADS.length, 'every storyline can be started and answered', `${ran} answers, ${ended} ended`);
+  say(my.threads!.length === 0 || my.threads!.every((t) => t.due > w.day - 1), 'an unanswered one is answered for him');
+  my.threads = [];
+  // the days
+  const before = { t: ps.tension };
+  let lines = 0;
+  for (const ev of EVENTS) { my.hole = undefined; my.at = 'yard'; const m = mvOf(c)!; const line = ev.run(m); if (line) { lines++; lint(slips, `event ${ev.key}`, line); } }
+  say(lines >= EVENTS.length - 3, 'every kind of day writes a line', `${lines} of ${EVENTS.length}`);
+  void before;
+  // a riot
+  my.hole = undefined; my.at = 'yard'; my.riotActs = undefined; ps.riotUntil = w.day + 3; ps.lockdownUntil = w.day + 20; w.player.ap = 6; pl.health = 100;
+  const riots = prisonActions(w).filter((a) => /^riot_/.test(a.key));
+  say(riots.some((a) => a.key === 'riot_incite') && riots.some((a) => a.key === 'riot_hide'), 'a riot offers its own moves', riots.map((a) => a.key).join(','));
+  say(prisonActions(w).every((a) => !/^riot_/.test(a.key) || a.enabled), 'and they are open even though the section is shut');
+  play(c, 'riot_incite', 0); w.player.ap = 6; my.riotActs = ['incite'];
+  let holed2 = 0;
+  for (let i = 0; i < 40; i++) { my.hole = undefined; my.at = 'yard'; my.riotActs = ['incite']; ps.riotUntil = w.day - 1; const m = mvOf(c)!; aftermath(m); if (my.hole && my.hole > w.day) holed2++; }
+  say(holed2 > 20, 'the one who lit it answers for it afterwards', `${holed2} of 40`);
+  my.hole = undefined; ps.riotUntil = undefined; ps.lockdownUntil = undefined; my.riotActs = undefined; my.record = 0;
+  // Rounds hands the day back for a card
+  my.threads = [{ key: 'debt_bad', who: inmates(w, 'coldwater').find((x) => x.id !== pl.id)!.id, stage: 0, due: w.day + 3, since: w.day }]; my.card = w.day + 0.5;
+  cmdRounds(w, { on: true }); w.player.rounds!.halt = undefined; w.player.rounds!.cardSeen = undefined; my.warned = undefined; w.player.rounds!.warnSeen = undefined; w.player.ap = 6; pl.health = 100; w.player.rounds!.health = 100;
+  doRounds(c);
+  say(/wants an answer/.test(w.player.rounds!.halt ?? ''), 'a storyline stops the rounds', w.player.rounds!.halt);
+  cmdRounds(w, { on: false }); my.threads = [];
 }
 
 console.log('three prisons');

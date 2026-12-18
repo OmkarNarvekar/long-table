@@ -58,9 +58,24 @@ const Meter = ({ label, n, word }: { label: string; n: number; word?: string }) 
 /** The prison as a place: a strip of sections, the one you are standing in, and what is live there. */
 function Place({ v, act, go }: { v: NonNullable<YardView['you']>; act: (b: BizView) => void; go: (sec: string) => void }) {
   const pl = v.place!;
-  const here = v.actions;
+  const here = v.actions.filter((b) => b.key !== 'thread_pick');
   return (
     <>
+      {pl.riot && <div className="fogged">The place is on fire. Every section is shut and every man in here is doing one of five things.</div>}
+      {pl.cards.map((cd) => (
+        <div key={cd.name} className="panel card">
+          <h3>{cd.name}</h3>
+          <p className="ink2 small">{cd.text}</p>
+          <div className="muted small">{cd.due}</div>
+          <div className="actions" style={{ marginTop: 6 }}>
+            {cd.options.map((o) => (
+              <button key={o.target} className={`act${o.hard ? ' hard' : ''}`} disabled={!o.enabled} onClick={() => act({ key: 'thread_pick', target: o.target, label: cd.name, hint: o.hint, enabled: true })} title={o.enabled ? o.hint : o.reason}>
+                <span className="l">{o.label}</span><span className="h">{o.enabled ? o.hint : o.reason}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
       {pl.threats.length > 0 && <div className="fogged">{pl.threats.map((t, i) => <div key={i}>{t}</div>)}</div>}
       {pl.news.length > 0 && <div className="small ink2" style={{ margin: '6px 0' }}>{pl.news.map((t, i) => <div key={i} style={{ opacity: i === 0 ? 1 : 0.65 }}>{t}</div>)}</div>}
       <div className="meters">

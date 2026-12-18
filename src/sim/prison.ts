@@ -247,7 +247,7 @@ export function prisonMonthly(c: Ctx) {
   if (!w.player.auto) playerInsideEvents(c);
 }
 
-function newConvict(c: Ctx, key: PrisonKey) {
+export function newConvict(c: Ctx, key: PrisonKey) {
   const { w, rng } = c;
   const hood = rng.int(0, w.hoods.length - 1);
   const her = rng.pick(w.hoods[hood].heritage);
@@ -263,7 +263,8 @@ function newConvict(c: Ctx, key: PrisonKey) {
 function riot(c: Ctx, ps: PrisonState, here: Person[]) {
   const { w, rng } = c;
   ps.riots++; ps.lastRiot = w.day;
-  ps.lockdownUntil = w.day + rng.int(60, 120);
+  ps.lockdownUntil = w.day + (inmates(w, ps.key).some((x) => x.id === w.player.charId && !w.player.auto) ? rng.int(14, 30) : rng.int(60, 120));
+  ps.riotUntil = w.day + 3;
   ps.tension *= 0.4;
   w.metrics.riots++;
   const hurt = rng.shuffle(here.filter((p) => isAlive(p) && p.inside)).slice(0, rng.int(1, 3));

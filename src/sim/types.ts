@@ -777,7 +777,8 @@ export interface PrisonState {
   lock?: 0 | 1 | 2 | 3;                 // 0 normal, 1 restricted, 2 lockdown, 3 full lockdown
   market?: Record<string, number>;      // price index by good, 1 is the usual
   seen?: number;                        // last day the daily pass ran here
-  marks?: { id: number; by: string; due: number; prot?: boolean }[];   // weak men a car means to make an example of
+  marks?: { id: number; by: string; due: number; prot?: boolean }[];
+  riotUntil?: number;                   // the last day of a riot in progress   // weak men a car means to make an example of
 }
 
 /** A section of a prison, held like turf: who has influence in it, how closely it is watched, what moves through it. */
@@ -816,11 +817,17 @@ export interface InsideMe {
   hurtUntil?: number;                   // day you are out of the infirmary
   warned?: number;                      // day of the newest warning, for Rounds to stop on
   record?: number;                      // fights and contraband on your record, for the board
+  threads?: ThreadRun[];                // storylines under way, each waiting on an answer
+  card?: number;                        // day a storyline last asked something of you
+  riotActs?: string[];                  // what you did while it burned, answered for afterwards
   schemes?: SchemeRun[];                // plans in hand, staged
   pipe?: { good: string; until: number; via: string };   // a standing supply line
   warnedOff?: boolean;                  // you have put the word about, and it is working
   news?: string[];                      // what the block has told you lately, newest last
 }
+
+/** A storyline inside: where it stands, and by when it will be answered for you. */
+export interface ThreadRun { key: string; who?: number; stage: number; due: number; since: number; note?: string }
 
 /** A plan the player has under way: which, against whom, how far on, and when the next step can be taken. */
 export interface SchemeRun { key: string; who?: number; stage: number; ready: number; since: number; note?: string }
@@ -845,6 +852,7 @@ export interface RoundsEntry { d: number; a?: string; p?: { id: number; k: strin
 export interface RoundsState {
   on: boolean;
   warnSeen?: number;
+  cardSeen?: number;
   holeSeen?: number;
   lockSeen?: number;
   focus: RoundsFocus;
