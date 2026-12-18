@@ -299,6 +299,7 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     kept_his_seat: `${doer} let ${vref} keep ${you ? 'your' : his(holder)} seat when the chair changed hands, in ${yr}, and never mentioned it, except to the priest.`,
     laid_down_the_law: `${doer} laid down the law at the first table after the funeral, in ${yr}, and looked at ${vref} while ${he(subj)} did it, with a toothpick.`,
     shared_commissary: `${doer} shared ${his(subj)} commissary with ${vref} in ${yr}, and asked for nothing: candy bars, cigarettes, a bar of good soap.`,
+    leaned_on: `${doer} leaned on ${vref} in ${yr}, in front of the tier, for a carton and a lesson.`,
     took_his_cut: `${doer} took a cut of ${vref}'s commissary in ${yr}, and called it protection, with a straight face.`,
     worked_our_ground: `${doer} had men working ${you ? 'your' : his(holder)} ground in ${yr}, and did not ask, and the men had good manners and no idea whose ground it was.`,
     // the Threads: the ladder, the crew, the family, the ledger, the plan

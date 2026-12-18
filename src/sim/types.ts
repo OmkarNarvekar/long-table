@@ -777,6 +777,7 @@ export interface PrisonState {
   lock?: 0 | 1 | 2 | 3;                 // 0 normal, 1 restricted, 2 lockdown, 3 full lockdown
   market?: Record<string, number>;      // price index by good, 1 is the usual
   seen?: number;                        // last day the daily pass ran here
+  marks?: { id: number; by: string; due: number; prot?: boolean }[];   // weak men a car means to make an example of
 }
 
 /** A section of a prison, held like turf: who has influence in it, how closely it is watched, what moves through it. */
@@ -811,7 +812,16 @@ export interface InsideMe {
   at?: string;                          // the section you are standing in
   log: Record<string, { n: number; d: number }>;      // earned-juice acts, recent counts by kind
   hole?: number;                        // day you are out of the Hole
+  threats?: Threat[];                   // what has been promised you, and when
+  hurtUntil?: number;                   // day you are out of the infirmary
+  warned?: number;                      // day of the newest warning, for Rounds to stop on
+  record?: number;                      // fights and contraband on your record, for the board
+  warnedOff?: boolean;                  // you have put the word about, and it is working
+  news?: string[];                      // what the block has told you lately, newest last
 }
+
+/** A promise of harm: word reaches a man a few days before it is kept. */
+export interface Threat { by: number; kind: 'shank' | 'beat'; due: number; sec?: string; why: string }
 
 export interface LawState {
   outrage: number;                       // the public's patience, 0 to 100
@@ -829,6 +839,9 @@ export type RoundsTreat = 'threaten' | 'protect' | 'aloof' | 'neutral' | 'fawn' 
 export interface RoundsEntry { d: number; a?: string; p?: { id: number; k: string }; stop?: string }
 export interface RoundsState {
   on: boolean;
+  warnSeen?: number;
+  holeSeen?: number;
+  lockSeen?: number;
   focus: RoundsFocus;
   /** What the player chose for a man; anybody not here gets the default for how the player stands with him. */
   treat: Record<number, { t: RoundsTreat; pri: 1 | 2 | 3 }>;

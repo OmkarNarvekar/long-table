@@ -5,8 +5,10 @@ import type { Person, PrisonState } from '../types';
 import { isAlive, type Ctx } from '../world';
 import { inmates } from '../prison';
 import { sectionDef } from './kit';
-import { carsOf, ensureSections, ensureStaff, holderOf, meOf, postOf, staffAt } from './state';
+import { carOf, carsOf, ensureSections, ensureStaff, holderOf, meOf, postOf, staffAt } from './state';
 import { fadeJuice } from './juice';
+import { dangerDaily, shakedown } from './danger';
+import { beating } from '../acts';
 
 const RAKE = 0.4;
 
@@ -66,6 +68,22 @@ export function settleMonth(c: Ctx, ps: PrisonState, here: Person[]) {
       if (bid) { g.owner = bid.key; w.outfits[bid.oid!].cash -= g.price * 2; }
     } else if (g.owner && g.trait === 'bent' && rng.chance(0.02)) g.owner = undefined;
   }
+  // marked men: a car means to make an example of one of the weak, and somebody can stand beside him
+  const marks = (ps.marks ??= []);
+  for (const k of marks.slice()) {
+    if (k.due > w.day) continue;
+    marks.splice(marks.indexOf(k), 1);
+    const x = w.people[k.id];
+    const by = cars.find((y) => y.key === k.by);
+    if (!x?.inside || !isAlive(x) || !by?.boss) continue;
+    if (k.prot) { if (sec.yard) sec.yard.inf[k.by] = Math.max(0, (sec.yard.inf[k.by] ?? 0) - 6); ps.tension = Math.max(0, ps.tension - 2); continue; }
+    if (by.boss.id !== w.player.charId) { beating(c, by.boss, x, 'in the yard'); if (x.inside) x.inside.juice = Math.max(0, x.inside.juice - 6); ps.tension = Math.min(100, ps.tension + 2); }
+  }
+  if (marks.length < 2 && rng.chance(0.15)) {
+    const strong = cars.filter((x) => x.kind !== 'loners').sort((a, b) => b.power - a.power)[0];
+    const weak = here.filter((x) => isAlive(x) && x.inside && x.inside.juice < 22 && x.id !== w.player.charId && x.sex === 'm' && !marks.some((k) => k.id === x.id) && carOf(cars, x) !== strong && (carOf(cars, x)?.men.length ?? 1) < 3);
+    if (strong && weak.length && strong.boss?.id !== w.player.charId) marks.push({ id: rng.pick(weak).id, by: strong.key, due: w.day + rng.int(12, 24) });
+  }
   // standing fades unless it is kept up
   for (const m of here) { if (!isAlive(m) || !m.inside) continue; if (m.id === w.player.charId) fadeJuice(w, m); else m.inside.juice = Math.max(0, m.inside.juice - (0.3 + m.inside.juice * 0.012)); }
   void yearOf;
@@ -87,6 +105,7 @@ export function prisonDaily(c: Ctx) {
   for (const [k, s] of Object.entries(sec)) { const d = sectionDef(k); if (d) s.scrut += (d.scrut * (1 + ps.lock * 0.2) - s.scrut) * 0.03; }
   my.scrut = Math.max(0, my.scrut - 0.8);
   for (const g of ps.market ? Object.keys(ps.market) : []) ps.market![g] += (1 + ps.lock * 0.35 + ps.tension / 300 - ps.market![g]) * 0.1;
+  if (!w.player.auto) { dangerDaily(c, ps, me); if (!(my.hole && my.hole > w.day) && c.rng.chance(0.004 + ps.tension / 4000 + (my.scrut / 100) * 0.01 + ps.lock * 0.01)) shakedown(c, ps, me); }
   ps.seen = w.day;
   void inmates;
 }

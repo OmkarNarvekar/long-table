@@ -6,6 +6,8 @@ import { ctxOf, isAlive } from '../sim/world';
 import { advanceDay } from '../sim/tick';
 import { inmates, sendToPrison, prisonMonthly, prisonActions } from '../sim/prison';
 import { goTo, play, mvOf } from '../sim/prison/play';
+import { dangerDaily, promise } from '../sim/prison/danger';
+import { cmdRounds, doRounds } from '../sim/rounds';
 import { prisonPanel } from '../sim/prison/view';
 import { carsOf, ensureSections, ensureStaff, holderOf, meOf } from '../sim/prison/state';
 import { SECTIONS, MOVES, GOODS } from '../sim/prison/kit';
@@ -93,6 +95,62 @@ const myKey = carsOf(w, ps).find((x) => x.men.includes(pl))?.key ?? 'loners';
 const before0 = sy.inf[myKey] ?? 0;
 for (let i = 0; i < 6; i++) { w.player.ap = 6; w.day++; const a = prisonActions(w).find((x) => x.key === 'yard' || x.key === 'contest'); if (a) play(c, a.key, 0); pl.health = 100; meOf(pl.inside!).log = {}; }
 say((sy.inf[myKey] ?? 0) !== before0 || !!sy.held, 'working a section moves influence', `${Math.round(before0)} to ${Math.round(sy.inf[myKey] ?? 0)}`);
+
+console.log('danger');
+{
+  const foe = inmates(w, 'coldwater').find((x) => x.id !== pl.id && x.inside)!;
+  const my = meOf(pl.inside!);
+  const run = (n: number, setup: () => void) => {
+    let hit = 0;
+    for (let i = 0; i < n; i++) {
+      setup(); pl.health = 100; foe.health = 100; pl.inside!.juice = 40; my.threats = [{ by: foe.id, kind: 'beat', due: w.day, sec: 'showers', why: '' }]; my.hole = undefined; my.hurtUntil = undefined; my.at = 'yard';
+      const h0 = pl.health; dangerDaily(c, ps, pl); if (pl.health < h0 || my.hurtUntil) hit++;
+      my.news = [];
+    }
+    return hit / n;
+  };
+  const bare = run(200, () => { my.stash.blades = 0; my.fear = 0; });
+  const ready = run(200, () => { my.stash.blades = 1; my.fear = 60; });
+  say(bare > 0.5, 'a man with nothing is usually reached', bare.toFixed(2));
+  say(ready < bare - 0.12, 'a blade and a name make it harder to reach him', ready.toFixed(2));
+  my.threats = [{ by: foe.id, kind: 'shank', due: w.day + 3, sec: 'block', why: 'He has not forgotten.' }]; my.warned = w.day;
+  say(prisonPanel(w, pl)!.threats.length === 1, 'a threat is shown to him in words', prisonPanel(w, pl)!.threats[0]);
+  my.threats = [];
+  // the guards
+  goTo(c, 'yard');
+  const g = ps.staff!.find((x) => x.trait === 'bent')!; g.post = 'yard'; g.owner = undefined;
+  pl.wealth = 5000; w.player.ap = 6;
+  const b = prisonActions(w).find((a) => a.key === 'bribe' && a.target === g.id);
+  say(!!b?.enabled, 'a bent guard can be bought', b?.label);
+  for (let i = 0; i < 6 && !g.owner; i++) { w.player.ap = 6; play(c, 'bribe', g.id); my.hole = undefined; my.at = 'yard'; }
+  say(!!g.owner, 'and once bought he is paid by a car', g.owner);
+  const sy = staffAtCheck(); function staffAtCheck() { return ps.staff!.filter((x) => x.post === 'yard' && x.owner).length; }
+  say(sy >= 1, 'a paid guard walks the yard');
+  // the hole
+  my.hole = undefined; my.at = 'yard'; my.record = 0; my.stash.blades = 1; w.player.ap = 6;
+  let holed = 0;
+  for (let i = 0; i < 40; i++) { my.hole = undefined; my.at = 'yard'; w.player.ap = 6; pl.health = 100; for (const q of inmates(w, 'coldwater')) q.health = 100; my.stash.blades = 1; w.day++; let t; for (const k of ['yard', 'block', 'showers']) { goTo(c, k); t = prisonActions(w).find((x) => x.key === 'shank' && x.enabled); if (t) break; } if (!t) continue; play(c, 'shank', t.target); if (my.hole && my.hole > w.day) holed++; }
+  say(holed > 0, 'a man who uses a blade ends up in the hole sometimes', String(holed));
+  my.hole = w.day + 20; goTo(c, 'yard');
+  say(mvOf(c)!.sec === 'hole' && !prisonActions(w).some((a) => a.enabled && a.key === 'yard'), 'in the hole he can do nothing else');
+  my.hole = undefined; my.at = 'yard'; my.threats = []; my.record = 0;
+  // marked men
+  ps.marks = [{ id: foe.id, by: carsOf(w, ps)[0].key, due: w.day + 5 }];
+  say(prisonActions(w).some((a) => a.key === 'shield'), 'a marked man can be stood beside');
+}
+
+console.log('rounds stop for danger');
+{
+  const my = meOf(pl.inside!);
+  const foe = inmates(w, 'coldwater').find((x) => x.id !== pl.id && x.inside)!;
+  cmdRounds(w, { on: true }); w.player.rounds!.halt = undefined;
+  my.hole = undefined; my.warned = undefined; w.player.rounds!.warnSeen = undefined;
+  promise(c, ps, foe, pl, 'shank', 'He has not forgotten.');
+  w.player.ap = 6; pl.health = 100; w.player.rounds!.health = 100;
+  doRounds(c);
+  say(/means to hurt you/.test(w.player.rounds!.halt ?? ''), 'a threat stops the clock', w.player.rounds!.halt);
+  cmdRounds(w, { on: false });
+}
 
 console.log('three prisons');
 for (const [k, year] of [['halloran', 1935], ['coldwater', 1955], ['federal', 1985]] as const) {
