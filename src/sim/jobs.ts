@@ -444,7 +444,7 @@ export function offerJobsMonthly(c: Ctx) {
 export function offerWarJob(c: Ctx, kind: 'war' | 'crackdown', only?: string, target?: number): Job | undefined {
   const { w, rng } = c;
   const p = me(w);
-  if (!p || !isAlive(p)) return undefined;
+  if (!p || !isAlive(p) || isInside(w, p)) return undefined;
   const o = p.outfitId !== null ? w.outfits[p.outfitId] : undefined;
   const board = boardOf(w);
   const pool = weightedDefs(w, p, reachOf(w, p), o).filter((x) => x.def.war === kind && (only ? x.def.key === only : !board.some((j) => j.def === x.def.key)));
@@ -469,7 +469,7 @@ function tipsterFor(w: World, p: Person): Person | undefined {
 /** Work the player can think up for himself, around here, today. */
 export function ownIdeas(w: World): { def: JobDef; hood: number; fit: number }[] {
   const p = me(w);
-  if (!p || !isAlive(p)) return [];
+  if (!p || !isAlive(p) || isInside(w, p)) return [];
   const o = p.outfitId !== null ? w.outfits[p.outfitId] : undefined;
   const pool = weightedDefs(w, p, reachOf(w, p), o, undefined, true).filter((x) => x.def.cat !== 'family' && x.def.key !== 'union_vote' && x.def.key !== 'ballots');
   return pool.sort((a, b) => b.wt - a.wt).slice(0, 8).map((x) => ({ def: x.def, hood: x.hood, fit: x.wt }));
@@ -478,7 +478,7 @@ export function ownIdeas(w: World): { def: JobDef; hood: number; fit: number }[]
 export function startOwnIdea(c: Ctx, key: string, hood: number): Job | undefined {
   const p = me(c.w);
   const def = JOB[key];
-  if (!p || !def) return undefined;
+  if (!p || !def || isInside(c.w, p)) return undefined;
   const ok = ownIdeas(c.w).find((x) => x.def.key === key);
   if (!ok) return undefined;
   const job = makeJob(c, def, p, hood ?? ok.hood, 'own');
@@ -490,7 +490,7 @@ export function startOwnIdea(c: Ctx, key: string, hood: number): Job | undefined
 export function jobWith(c: Ctx, other: Person): Job | undefined {
   const { w, rng } = c;
   const p = me(w);
-  if (!p) return undefined;
+  if (!p || isInside(w, p)) return undefined;
   const existing = boardOf(w).find((j) => j.giver === other.id);
   if (existing) return existing;
   if (boardOf(w).length >= 8) return undefined;
