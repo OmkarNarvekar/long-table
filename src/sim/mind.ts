@@ -59,7 +59,8 @@ export function think(c: Ctx, p: Person) {
     if (h < 25 && !isVend && t.vendetta?.target !== p.id) {
       let s = 3 * L('social') + Math.max(0, f.affection) * 0.04 + (rising ? Math.max(0, tStand) * 0.12 : 0) - h * 0.2 + (kin ? -1.5 : 0);
       opts.push({ act: 'befriend', target: tid, score: s, why: [rising && tStand > 0 ? 'wants friends above him' : 'enjoys the company'], run: () => befriend(c, p, t) });
-      if (p.wealth > 150) {
+      // a man behind a wall cannot be helped with a landlord or a doctor: no favours pile up on the inmates
+      if (p.wealth > 150 && !t.inside && !(t.prisonUntil && t.prisonUntil > w.day)) {
         s = 2.2 * L('favour') * L('kindness') + (tStand > 10 ? 3 + (rising ? 3 : 0) : 0) + f.affection * 0.03 - h * 0.3 + (t.wealth < 80 ? 2 : 0) - (has(p, 'greedy') ? 2 : 0) - (kin ? 3 : 0);
         const big = p.wealth > 2500 && tStand > 20;
         opts.push({ act: 'favour', target: tid, score: s, why: [tStand > 10 ? 'a favour to a man who can repay it' : 'helping someone in need', ...(has(p, 'generous') ? ['Generous'] : [])], run: () => doFavour(c, p, t, big ? 'large' : 'small') });
