@@ -5,7 +5,7 @@ import { yearOf } from './calendar';
 import { RACKETS } from './data/rackets';
 import type { Outfit, Person, Venue, World } from './types';
 import type { ActionView } from './viewtypes';
-import { age, chron, hoursFor, isAlive, isInside, loyalty, noHours, P, remember, skill, spendHours, type Ctx } from './world';
+import { age, chron, hoursFor, isAlive, isInside, isLawman, loyalty, noHours, P, remember, skill, spendHours, type Ctx } from './world';
 import { members } from './outfits';
 import { aiRuling, booksOpen, crewOf, enlist, makeMan, petitionsFor, rulePetition } from './family';
 import { atWar, declareWar, startOp, warsOf } from './ops';
@@ -244,7 +244,7 @@ export function personBusiness(w: World, pl: Person, t: Person, hours?: number, 
     const sanctioned = w.commission?.sanctioned.includes(t.id);
     add('order_hit', 'Give the contract to your men', `Your crew does it; you are insulated. ${made && !sanctioned && w.commission?.seats.includes(t.outfitId) ? 'He is a made man of a Commission family. Killing him without the table\'s say is a crime against all of them.' : 'His people will want to know who.'}`, !w.ops.some((x) => !x.done && x.target === t.id && x.outfit === o.id), 'Your men already have that contract.');
   }
-  if ((pl.rank !== 'associate' || o.kind !== 'family') && t.outfitId === null && t.sex === 'm' && age(w, t) >= 17 && age(w, t) <= 34) add('bring_in', 'Bring him in', `Vouch for him. He will work for ${o.name}, and if he turns out wrong, it is on you.`);
+  if ((pl.rank !== 'associate' || o.kind !== 'family') && t.outfitId === null && t.sex === 'm' && age(w, t) >= 17 && age(w, t) <= 34) add('bring_in', 'Bring him in', `Vouch for him. He will work for ${o.name}, and if he turns out wrong, it is on you.`, !isLawman(w, t), 'He carries a badge, or answers to one. Nobody swears in a man like that.');
   if (senior && o.kind === 'family' && t.outfitId === pl.outfitId && t.rank === 'associate' && age(w, t) >= 19) add('propose_made', pl.rank === 'boss' ? 'Make him' : 'Put him up to be made', booksOpen(w, o) ? 'The oath. A made man cannot be touched without the table\'s say.' : 'The books are closed.', booksOpen(w, o), 'The books are closed.');
   return out;
 }
@@ -265,6 +265,7 @@ export function performPersonBusiness(c: Ctx, key: string, t: Person): string {
       return `${nm(leader)} has the contract. You will not hear about it again until it is done, or until it goes wrong.`;
     }
     case 'bring_in': {
+      if (isLawman(w, t)) return `${nm(t)} is sworn to the state. Nobody at ${o.name} will have him, and you cannot ask.`;
       enlist(c, o, t, pl);
       return `${nm(t)} works for ${o.name} now. You vouched for him. Whatever he turns out to be, he is partly yours.`;
     }

@@ -330,6 +330,16 @@ export function isPlayer(w: World, id: number) { return w.player.charId === id; 
 /** Out of reach: serving time, held for trial, or away at the war. Most of the city only needs to know a man cannot be
  *  used; for the prison itself, see isJailed. */
 export function isInside(w: World, p: Person | undefined): boolean { return !!p && ((p.inside !== undefined) || (p.prisonUntil !== undefined && p.prisonUntil > w.day) || (p.away !== undefined && p.away.until > w.day)); }
+/** Sworn to the state: a badge, a bench, a prosecutor's desk, a seat at City Hall, or a name on a crackdown's roster. Such a
+ *  man cannot be signed up by an outfit, whatever he owes. (The federal agent the feds plant is the one exception,
+ *  and his own code enlists him.) */
+const LAW_ROLES = new Set(['patrolman', 'detective', 'captain', 'agent', 'prosecutor', 'judge', 'politician', 'official']);
+export function isLawman(w: World, p: Person | undefined): boolean {
+  if (!p) return false;
+  if (LAW_ROLES.has(p.role) || w.houses[p.houseId]?.law) return true;
+  if ((w.seats ?? []).some((s) => s.holder === p.id)) return true;
+  return (w.crackdowns ?? []).some((cd) => !cd.ended && (cd.lead === p.id || cd.force.includes(p.id)));
+}
 /** Behind walls, and only that. */
 export function isJailed(w: World, p: Person | undefined): boolean { return !!p && ((p.inside !== undefined) || (p.prisonUntil !== undefined && p.prisonUntil > w.day)); }
 /** In uniform, overseas. */
