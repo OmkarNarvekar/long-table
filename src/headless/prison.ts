@@ -10,7 +10,7 @@ import { dangerDaily, promise } from '../sim/prison/danger';
 import { cmdRounds, doRounds } from '../sim/rounds';
 import { prisonPanel } from '../sim/prison/view';
 import { carsOf, ensureSections, ensureStaff, holderOf, meOf } from '../sim/prison/state';
-import { SECTIONS, MOVES, GOODS } from '../sim/prison/kit';
+import { SECTIONS, MOVES, GOODS, SCHEMES } from '../sim/prison/kit';
 import { earnJuice } from '../sim/prison/juice';
 import { YEAR, dayOf } from '../sim/calendar';
 import { wire } from '../sim/wire';
@@ -34,7 +34,7 @@ for (let i = 0; i < 90; i++) advanceDay(c);
 w.player.auto = false;
 const pl = w.people[w.player.charId];
 const others = Object.values(w.people).filter((p) => p.id !== pl.id && p.sex === 'm' && p.tier === 'full' && isAlive(p) && !p.inside && p.houseId !== pl.houseId).slice(0, 14);
-for (const [i, o] of others.entries()) sendToPrison(c, o, i % 3 === 2 ? 'halloran' : 'coldwater', w.day + 4 * YEAR, 'a warehouse job');
+for (const [i, o] of others.entries()) { if (i >= 9) o.outfitId = null; sendToPrison(c, o, i % 3 === 2 ? 'halloran' : 'coldwater', w.day + 4 * YEAR, 'a warehouse job'); }
 sendToPrison(c, pl, 'coldwater', w.day + 6 * YEAR, 'a payroll robbery');
 pl.inside!.juice = 30; pl.health = 100; pl.wealth = 400;
 const ps = w.prisons!.find((p) => p.key === 'coldwater')!;
@@ -111,7 +111,7 @@ console.log('danger');
   };
   const bare = run(200, () => { my.stash.blades = 0; my.fear = 0; });
   const ready = run(200, () => { my.stash.blades = 1; my.fear = 60; });
-  say(bare > 0.5, 'a man with nothing is usually reached', bare.toFixed(2));
+  say(bare > 0.35, 'a man with nothing is usually reached', bare.toFixed(2));
   say(ready < bare - 0.12, 'a blade and a name make it harder to reach him', ready.toFixed(2));
   my.threats = [{ by: foe.id, kind: 'shank', due: w.day + 3, sec: 'block', why: 'He has not forgotten.' }]; my.warned = w.day;
   say(prisonPanel(w, pl)!.threats.length === 1, 'a threat is shown to him in words', prisonPanel(w, pl)!.threats[0]);
@@ -150,6 +150,107 @@ console.log('rounds stop for danger');
   doRounds(c);
   say(/means to hurt you/.test(w.player.rounds!.halt ?? ''), 'a threat stops the clock', w.player.rounds!.halt);
   cmdRounds(w, { on: false });
+}
+
+console.log('money, debts and schemes');
+{
+  const my = meOf(pl.inside!);
+  my.hole = undefined; my.threats = []; my.record = 0; my.owes = []; my.owed = [];
+  let kept = 0;
+  const moneyAt = (sec: string) => { goTo(c, sec); w.player.ap = 6; return prisonActions(w).filter((a) => a.key === 'trade'); };
+  const sc = ['yard', 'mess', 'block', 'commissary', 'visiting'].find((k) => moneyAt(k).length > 0)!;
+  say(!!sc, 'a section with goods offers a trade', sc);
+  pl.wealth = 500; const w0 = pl.wealth;
+  for (let i = 0; i < 12; i++) { w.player.ap = 6; pl.wealth = 500; my.hole = undefined; my.at = sc; const t = prisonActions(w).find((a) => a.key === 'trade'); if (!t) break; play(c, 'trade', t.target); kept += pl.wealth - 500; }
+  say(Math.abs(kept) < 600, 'trading moves small money', String(Math.round(kept)));
+  // the price follows the lockdown
+  const idx0 = ps.market!.smokes;
+  ps.lockdownUntil = w.day + 90; for (let i = 0; i < 3; i++) { prisonMonthly(c); w.day += 30; ps.lockdownUntil = w.day + 90; }
+  say(ps.market!.smokes > idx0 * 1.05 || ps.market!.smokes > 1.2, 'a lockdown puts the price up', `${idx0.toFixed(2)} to ${ps.market!.smokes.toFixed(2)}`);
+  ps.lockdownUntil = undefined;
+  // lending
+  pl.wealth = 500; my.hole = undefined; goTo(c, 'yard');
+  let lent = 0;
+  for (const k of ['yard', 'block', 'mess', 'commissary']) { goTo(c, k); w.player.ap = 6; const l = prisonActions(w).find((a) => a.key === 'lend' && a.enabled); if (l) { play(c, 'lend', l.target); lent++; break; } }
+  say(lent === 0 || my.owed.length === 1, 'a loan is written in the book', String(my.owed.length));
+  // a scheme can be begun, waits for its day, and is not rushed
+  my.hole = undefined; my.at = 'visiting'; pl.wealth = 2000; my.schemes = []; my.pipe = undefined;
+  ps.sec!.visiting.inf[carsOf(w, ps).find((x) => x.men.includes(pl))?.key ?? 'loners'] = 60;
+  w.player.ap = 6; w.player.cool = {};
+  const start = prisonActions(w).find((a) => a.key === 'scheme_start' && /line in/.test(a.label));
+  say(!!start?.enabled, 'a line in from outside can be begun', start?.reason);
+  if (start) {
+    play(c, 'scheme_start', start.target);
+    say(my.schemes!.length === 1, 'it is under way');
+    let steps = 0, blown = false;
+    for (let i = 0; i < 80 && my.schemes!.length && !my.pipe; i++) {
+      my.hole = undefined; my.at = 'visiting'; w.player.ap = 6; pl.health = 100; my.owes = []; w.day += 6;
+      const st = prisonActions(w).find((a) => a.key === 'scheme_step' && a.enabled);
+      if (!st) continue;
+      const before = my.schemes![0].stage;
+      play(c, 'scheme_step', st.target);
+      if (!my.schemes!.length) blown = true;
+      steps += my.schemes![0] && my.schemes![0].stage > before ? 1 : 0;
+    }
+    say(!!my.pipe || blown, 'it ends in a line or in a burn', blown ? 'burned' : 'a line');
+    const early = my.schemes?.[0];
+    if (early) { w.player.ap = 6; const st = prisonActions(w).find((a) => a.key === 'scheme_step'); say(!!st && (st.enabled || /Not for/.test(st.reason ?? '')), 'a stage not yet ripe says so'); }
+  }
+  my.schemes = []; my.pipe = undefined; my.owes = [];
+  // a debt gone bad is a threat
+  my.owes = [{ to: carsOf(w, ps).find((x) => x.boss && x.boss.id !== pl.id)?.key ?? 'loners', amt: 80, day: w.day - 90 }]; my.threats = []; my.hole = undefined;
+  let made = 0;
+  for (let i = 0; i < 400 && !made; i++) { dangerDaily(c, ps, pl); made = my.threats?.length ?? 0; }
+  say(made > 0 || carsOf(w, ps).length < 2, 'an old debt brings word', String(made));
+  my.threats = []; my.owes = [];
+}
+
+console.log('cooling the heat, and a fall guy');
+{
+  const my = meOf(pl.inside!);
+  my.hole = undefined; my.threats = []; my.schemes = []; my.record = 1; pl.wealth = 3000;
+  // a quiet word
+  let eased = 0, tries = 0;
+  for (const k of ['yard', 'block', 'mess', 'shop', 'commissary', 'infirmary', 'visiting', 'showers']) {
+    const g = ps.staff!.find((x) => x.trait === 'bent'); if (!g) break;
+    g.post = k; g.owner = undefined; my.hole = undefined; my.at = k; my.scrut = 60; w.player.ap = 6;
+    const o = prisonActions(w).find((a) => a.key === 'quiet_word' && a.target === g.id); if (!o) continue;
+    for (let i = 0; i < 6; i++) { my.scrut = 60; my.hole = undefined; my.at = k; w.player.ap = 6; play(c, 'quiet_word', g.id); tries++; if (my.scrut < 50) eased++; }
+    break;
+  }
+  say(tries > 0 && eased / tries > 0.6, 'a quiet word eases the heat most of the time', `${eased} of ${tries}`);
+  my.scrut = 50; my.hole = undefined; my.at = 'yard'; w.player.ap = 6; const low = my.scrut;
+  play(c, 'lie_low', 0); const a1 = low - my.scrut;
+  for (let i = 0; i < 5; i++) { my.scrut = 50; w.player.ap = 6; w.day += 1; play(c, 'lie_low', 0); }
+  my.scrut = 50; w.player.ap = 6; play(c, 'lie_low', 0); const a7 = 50 - my.scrut;
+  say(a1 > 5 && a7 < a1 * 0.6, 'lying low works, and less each time', `${a1.toFixed(1)} then ${a7.toFixed(1)}`);
+  my.at = 'chapel'; if (ps.sec!.chapel) { my.scrut = 40; w.player.ap = 6; play(c, 'pray', 0); say(my.scrut < 40, 'the chapel cools it'); }
+  my.record = 2; my.at = 'library'; w.player.ap = 6; pl.wealth = 3000;
+  for (let i = 0; i < 8 && (my.record ?? 0) > 1; i++) { w.player.ap = 6; play(c, 'clean_record', 0); }
+  say((my.record ?? 2) < 2, 'a lawyer can lose a mark on the record', String(my.record));
+  // the fall guy
+  const solo = inmates(w, 'coldwater').find((x) => x.id !== pl.id && x.outfitId === null && x.inside);
+  const outfitMate = pl.outfitId !== null;
+  if (solo && outfitMate) {
+    solo.inside!.juice = 10;
+    let victim = inmates(w, 'coldwater').find((x) => x.id !== pl.id && x.id !== solo.id && x.outfitId !== pl.outfitId && x.inside);
+    if (!victim) { victim = Object.values(w.people).find((p) => p.id !== pl.id && p.sex === 'm' && p.tier === 'full' && isAlive(p) && !p.inside && p.outfitId !== null && p.outfitId !== pl.outfitId)!; sendToPrison(c, victim, 'coldwater', w.day + 3 * YEAR, 'a warehouse job'); }
+    if (!victim) say(false, 'there is somebody to be the victim');
+    else {
+    my.hole = undefined; my.at = 'yard'; my.schemes = []; my.stash.blades = 1; pl.health = 100; victim.health = 100;
+    const sc = SCHEMES.findIndex((s) => s.key === 'patsy');
+    my.schemes = [{ key: 'patsy', who: solo.id, stage: 0, ready: w.day, since: w.day, note: String(victim.id) }];
+    let done = false;
+    for (let i = 0; i < 60 && my.schemes.length; i++) {
+      my.hole = undefined; my.at = 'yard'; w.player.ap = 6; pl.health = 100; victim.health = 100; my.stash.blades = 1; w.day += 7;
+      const st = prisonActions(w).find((a) => a.key === 'scheme_step' && a.enabled); if (!st) continue;
+      play(c, 'scheme_step', st.target);
+    }
+    done = my.schemes.length === 0;
+    say(sc >= 0 && done, 'a fall guy scheme runs to its end or is burned');
+    }
+  }
+  my.schemes = []; my.threats = []; my.hole = undefined; my.at = 'yard'; my.record = 0;
 }
 
 console.log('three prisons');

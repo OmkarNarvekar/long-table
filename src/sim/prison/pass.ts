@@ -4,10 +4,10 @@ import { yearOf } from '../calendar';
 import type { Person, PrisonState } from '../types';
 import { isAlive, type Ctx } from '../world';
 import { inmates } from '../prison';
-import { sectionDef } from './kit';
+import { GOODS, sectionDef } from './kit';
 import { carOf, carsOf, ensureSections, ensureStaff, holderOf, meOf, postOf, staffAt } from './state';
 import { fadeJuice } from './juice';
-import { dangerDaily, shakedown } from './danger';
+import { dangerDaily, shakedown, tell } from './danger';
 import { beating } from '../acts';
 
 const RAKE = 0.4;
@@ -67,6 +67,26 @@ export function settleMonth(c: Ctx, ps: PrisonState, here: Person[]) {
       const bid = cars.filter((x) => x.kind === 'outfit' && x.oid !== undefined && (w.outfits[x.oid]?.cash ?? 0) > g.price * 8 && (sec[g.post]?.inf[x.key] ?? 0) > 10).sort((a, b) => (sec[g.post]?.inf[b.key] ?? 0) - (sec[g.post]?.inf[a.key] ?? 0))[0];
       if (bid) { g.owner = bid.key; w.outfits[bid.oid!].cash -= g.price * 2; }
     } else if (g.owner && g.trait === 'bent' && rng.chance(0.02)) g.owner = undefined;
+  }
+  // the market: what is held and who is paid decide what comes in, the crowd and the mood decide what it fetches
+  const pipe = here.find((x) => x.id === w.player.charId)?.inside?.me?.pipe;
+  for (const gd of GOODS) {
+    if (gd.since && yearOf(w.day) < gd.since) continue;
+    let S = 0;
+    for (const [k, s] of Object.entries(sec)) { const sh = sectionDef(k)?.goods[gd.key]; if (sh) S += sh * (s.held ? 1 : 0.55) * (k === 'hole' ? 0 : 1); }
+    S += 0.3 * (ps.staff ?? []).filter((g) => g.owner).length + (pipe && pipe.good === gd.key && pipe.until > w.day ? 0.8 : 0);
+    S *= 1 - (locked ? Math.max(2, ps.lock ?? 0) : ps.lock ?? 0) * 0.22;
+    const target = Math.max(0.5, Math.min(2.8, 0.6 + (here.length / 12) * 0.5 * (1 + ps.tension / 120) / Math.max(0.35, S)));
+    ps.market![gd.key] = (ps.market![gd.key] ?? 1) + (target - (ps.market![gd.key] ?? 1)) * 0.5;
+  }
+  // a line in from outside pays, and wears thin
+  for (const m of here) {
+    const my = m.inside?.me;
+    if (!my?.pipe || m.id !== w.player.charId) continue;
+    if (my.pipe.until <= w.day) { my.pipe = undefined; tell(m, 'The line has run its course. The man outside has stopped answering, which is how these things end.'); continue; }
+    m.wealth += Math.round(35 * (1 + Math.max(0, yearOf(w.day) - 1945) / 60));
+    if (m.outfitId !== null && w.outfits[m.outfitId]) w.outfits[m.outfitId].cash += 30;
+    if (rng.chance(0.03 + (my.scrut / 100) * 0.08 + (sec.visiting?.scrut ?? 40) / 2500)) { my.pipe = undefined; my.scrut = Math.min(100, my.scrut + 15); tell(m, 'The line was blown. A visitor was searched, then another, and by Friday the room was full of guards. Whatever you had coming has stopped.'); }
   }
   // marked men: a car means to make an example of one of the weak, and somebody can stand beside him
   const marks = (ps.marks ??= []);
