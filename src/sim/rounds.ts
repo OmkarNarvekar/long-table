@@ -7,7 +7,8 @@
 import { dateOf, MONTHS, yearOf } from './calendar';
 import { atWar } from './ops';
 import { approachActions, runApproach } from './approaches';
-import { inmates, performPrisonAction, prisonActions, prisonShort } from './prison';
+import { inmates, performPrisonAction, prisonShort } from './prison';
+import { prisonActionsAuto } from './prison/play';
 import { seatsOf } from './seats';
 import { numberWord } from './text';
 import { feel, hatred, isAlive, type Ctx } from './world';
@@ -102,7 +103,7 @@ const WEIGHTS: Record<RoundsFocus, Record<string, number>> = {
 function chooseOverall(c: Ctx, pl: Person, r: RoundsState): string | undefined {
   const { w, rng } = c;
   const ins = pl.inside!;
-  const acts = prisonActions(w);
+  const acts = prisonActionsAuto(c);
   const ps = w.prisons?.find((x) => x.key === ins.prison);
   const scale = 1 + Math.max(0, yearOf(w.day) - 1945) / 60;
   const standingNeed = clamp01((70 - ins.juice) / 70);
@@ -193,7 +194,7 @@ export function doRounds(c: Ctx) {
 
   const entry: RoundsEntry = { d: w.day };
   const k = chooseOverall(c, pl, r);
-  if (k) { performPrisonAction(c, k, 0); entry.a = k; }
+  if (k) { performPrisonAction(c, k, 0, true); entry.a = k; }
   const pick = chooseOne(c, pl, r);
   if (pick && pl.inside) {
     const res = runApproach(c, pick.verb, pick.opt, pick.t, 0);

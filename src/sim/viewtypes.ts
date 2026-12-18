@@ -164,7 +164,7 @@ export interface Summary {
 
 // ---------------------------------------------------------------- layer 2
 
-export interface BizView { key: string; label: string; hint: string; enabled: boolean; reason?: string; target: number; hours?: number }
+export interface BizView { key: string; label: string; hint: string; enabled: boolean; reason?: string; target: number; hours?: number; hard?: boolean; art?: string }
 
 export interface VenueView {
   id: number; hood: number; hoodName: string; kind: string; kindLabel: string; name: string; street: string;

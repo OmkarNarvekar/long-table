@@ -13,6 +13,7 @@ import { HOLD_LABEL, holdOf, holderOf, ownerOf, payFor, seatOpen, seatsOf, polic
 import { INSTITUTIONS, SEAT_DEFS } from './data/seats';
 import { ensureLaw, caseStrength } from './law';
 import { ensurePrisons, inmates, prisonActions, PRISON_NAME } from './prison';
+import { lockWord, prisonPanel, type CarView, type SectionView, type StaffView } from './prison/view';
 import { FOCUS, rosterOf, roundsLog, TREATS, treatOf } from './rounds';
 import { members } from './outfits';
 import { nm } from './text';
@@ -318,8 +319,13 @@ export interface RoundsView {
   log: { head: string; text: string }[];
 }
 
+export interface PlaceView {
+  at: string; atName: string; blurb: string; juice: number; juiceWord: string; fear: number; scrut: number; lock: string; tension: number; holeUntil?: string;
+  sections: SectionView[]; cars: CarView[]; staff: StaffView[]; here: { ref: PersonRef; crime: string; juice: number; side: string }[];
+}
+
 export interface YardView {
-  you?: { prison: string; since: string; until: string; pretrial: boolean; juice: number; job?: string; crime: string; parole?: string; actions: BizView[]; inmates: { ref: PersonRef; crime: string; until: string; juice: number; side: string; tag?: string }[]; rounds: RoundsView };
+  you?: { prison: string; since: string; until: string; pretrial: boolean; juice: number; job?: string; crime: string; parole?: string; actions: BizView[]; inmates: { ref: PersonRef; crime: string; until: string; juice: number; side: string; tag?: string }[]; rounds: RoundsView; place?: PlaceView };
   prisons: { key: string; name: string; tension: number; kitchen?: string; laundry?: string; riots: number; ours: number; total: number }[];
   ours: { ref: PersonRef; prison: string; crime: string; until: string; pretrial: boolean }[];
 }
@@ -343,6 +349,17 @@ function roundsView(w: World, pl: Person, src: ReturnType<typeof sources>): Roun
   };
 }
 
+function placeView(w: World, pl: Person, src: ReturnType<typeof sources>): PlaceView | undefined {
+  const pn = prisonPanel(w, pl);
+  if (!pn) return undefined;
+  const oid = pl.outfitId;
+  return {
+    at: pn.at, atName: pn.atName, blurb: pn.blurb, juice: pn.juice, juiceWord: pn.juiceWord, fear: pn.fear, scrut: pn.scrut, lock: lockWord(pn.lock), tension: pn.tension,
+    holeUntil: pn.hole ? fmtMonth(pn.hole) : undefined, sections: pn.sections, cars: pn.cars, staff: pn.staff,
+    here: pn.here.sort((a, b) => b.inside!.juice - a.inside!.juice).slice(0, 14).map((x) => ({ ref: ref(w, x, src), crime: x.inside!.crime, juice: Math.round(x.inside!.juice), side: oid !== null && x.outfitId === oid ? 'ours' : x.outfitId !== null ? (w.outfits[x.outfitId]?.name ?? '') : '' })),
+  };
+}
+
 export function yardView(w: World): YardView {
   const pl = me(w);
   const src = sources(w);
@@ -363,6 +380,7 @@ export function yardView(w: World): YardView {
       prison: PRISON_NAME(ins.prison), since: fmtMonth(ins.since), until: fmtMonth(ins.until), pretrial: !!ins.pretrial, juice: Math.round(ins.juice), job: ins.job, crime: ins.crime,
       parole: ins.parole !== undefined ? fmtMonth(ins.parole) : undefined, actions: prisonActions(w),
       rounds: roundsView(w, pl, src),
+      place: placeView(w, pl, src),
       inmates: here.sort((a, b) => b.inside!.juice - a.inside!.juice).slice(0, 24).map((x) => ({ ref: ref(w, x, src), crime: x.inside!.crime, until: fmtMonth(x.inside!.until), juice: Math.round(x.inside!.juice), side: oid !== null && x.outfitId === oid ? 'ours' : x.outfitId !== null ? (w.outfits[x.outfitId]?.name ?? 'another outfit') : '', tag: roundsTag(w, pl, x) })),
     };
   }
