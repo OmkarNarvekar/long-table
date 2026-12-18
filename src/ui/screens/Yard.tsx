@@ -61,6 +61,8 @@ function Place({ v, act, go }: { v: NonNullable<YardView['you']>; act: (b: BizVi
   const here = v.actions;
   return (
     <>
+      {pl.threats.length > 0 && <div className="fogged">{pl.threats.map((t, i) => <div key={i}>{t}</div>)}</div>}
+      {pl.news.length > 0 && <div className="small ink2" style={{ margin: '6px 0' }}>{pl.news.map((t, i) => <div key={i} style={{ opacity: i === 0 ? 1 : 0.65 }}>{t}</div>)}</div>}
       <div className="meters">
         <Meter label="Juice" n={pl.juice} word={pl.juiceWord} />
         <Meter label="Fear" n={pl.fear} />
@@ -103,6 +105,7 @@ function Place({ v, act, go }: { v: NonNullable<YardView['you']>; act: (b: BizVi
           </>
         )}
       </div>
+      {pl.marks.length > 0 && <Fold id="yard-marks" title="MARKED MEN" aside="who is about to be made an example of" shut>{pl.marks.map((k) => <div key={k.name} className="mem"><span>{k.name} <span className="muted small">{k.saved ? 'somebody stood beside him' : `${k.by} mean to make an example of him`}</span></span></div>)}</Fold>}
       <Fold id="yard-cars" title="THE CARS" aside="who runs what" shut>
         {pl.cars.map((c) => (
           <div key={c.key} className="mem"><span>{c.name}{c.mine ? ' (yours)' : ''} <span className="muted small">{c.boss ? `shot caller ${c.boss}` : ''}{c.holds.length ? `, holds ${c.holds.join(', ')}` : ', holds nothing'}</span></span><span className="wt">{c.men} {c.men === 1 ? 'man' : 'men'}, weight {c.power}</span></div>

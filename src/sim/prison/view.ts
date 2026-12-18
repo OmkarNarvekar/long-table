@@ -19,6 +19,7 @@ export interface PrisonPanel {
   at: string; atName: string; blurb: string; juice: number; juiceWord: string; fear: number; scrut: number; lock: number; tension: number;
   sections: SectionView[]; cars: CarView[]; staff: StaffView[]; here: Person[];
   hole?: number;
+  news: string[]; threats: string[]; marks: { name: string; by: string; saved: boolean }[];
 }
 
 const scrutWord = (n: number) => (n >= 70 ? 'guards on every door' : n >= 45 ? 'watched' : n >= 25 ? 'a guard now and then' : 'nobody is looking');
@@ -56,6 +57,9 @@ export function prisonPanel(w: World, pl: Person): PrisonPanel | undefined {
     staff: (ps.staff ?? []).map((g) => ({ name: g.name, trait: g.trait, post: sectionName(sectionDef(g.post)!, ps.key), owner: g.owner ? cars.find((x) => x.key === g.owner)?.name : undefined, price: g.price })),
     here: hereIn(w, ps, at).filter((x) => isAlive(x) && x.id !== pl.id),
     hole: my.hole && my.hole > w.day ? my.hole : undefined,
+    news: (my.news ?? []).slice(-4).reverse(),
+    threats: (my.threats ?? []).map((t) => { const x = w.people[t.by]; const d = Math.max(0, Math.ceil(t.due - w.day)); return `${x ? `${x.first} ${x.last}` : 'Somebody'} means to ${t.kind === 'shank' ? 'cut you' : 'beat you'}, ${d <= 1 ? 'any hour now' : `within ${d} days`}.`; }),
+    marks: (ps.marks ?? []).filter((k) => w.people[k.id]).map((k) => ({ name: `${w.people[k.id].first} ${w.people[k.id].last}`, by: cars.find((x) => x.key === k.by)?.name ?? 'somebody', saved: !!k.prot })),
   };
 }
 void SECTIONS; void GOODS; void staffAt;

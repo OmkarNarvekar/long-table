@@ -107,6 +107,7 @@ export function play(c: Ctx, key: string, target: number, auto = false): string 
   if (!mv || !m) return 'You are not inside.';
   const my = meOf(m.me.inside!);
   if (auto && mv.home) { const h = mv.home(m); if (h && m.ps.sec![h] && !shut(m.ps, h)) { my.at = h; m = mvOf(c, target)!; } }
+  if (mv.group === 'guards') m.guard = m.ps.staff?.find((g) => g.id === target);
   if (mv.where && !mv.where.includes(m.sec)) return 'Not here.';
   if (shut(m.ps, m.sec)) return 'It is shut. The lockdown has it.';
   const o = mv.offers(m).find((x) => (x.target ?? 0) === target);
@@ -117,9 +118,11 @@ export function play(c: Ctx, key: string, target: number, auto = false): string 
   const won = rng.chance(p);
   const b = pick(c, won ? mv.win(m, target) : mv.lose?.(m, target) ?? []);
   if (!b) return 'Nothing came of it.';
+  const seen = my.news?.length ?? 0;
   apply(m, b.fx);
+  const extra = (my.news ?? []).slice(seen).join(' ');
   chron(w, { kind: 'action', text: b.text, people: [m.me.id], houses: [m.me.houseId], weight: 1, public: false });
-  return b.text;
+  return extra ? `${b.text} ${extra}` : b.text;
 }
 
 /** Everyone in the same prison, alive and free to be dealt with. */

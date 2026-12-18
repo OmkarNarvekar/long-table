@@ -2,4 +2,5 @@
 import './data/goods';
 import './data/sections';
 import './data/moves';
+import './data/moves2';
 export * from './kit';

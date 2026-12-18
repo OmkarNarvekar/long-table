@@ -322,6 +322,7 @@ export interface RoundsView {
 export interface PlaceView {
   at: string; atName: string; blurb: string; juice: number; juiceWord: string; fear: number; scrut: number; lock: string; tension: number; holeUntil?: string;
   sections: SectionView[]; cars: CarView[]; staff: StaffView[]; here: { ref: PersonRef; crime: string; juice: number; side: string }[];
+  news: string[]; threats: string[]; marks: { name: string; by: string; saved: boolean }[];
 }
 
 export interface YardView {
@@ -355,7 +356,7 @@ function placeView(w: World, pl: Person, src: ReturnType<typeof sources>): Place
   const oid = pl.outfitId;
   return {
     at: pn.at, atName: pn.atName, blurb: pn.blurb, juice: pn.juice, juiceWord: pn.juiceWord, fear: pn.fear, scrut: pn.scrut, lock: lockWord(pn.lock), tension: pn.tension,
-    holeUntil: pn.hole ? fmtMonth(pn.hole) : undefined, sections: pn.sections, cars: pn.cars, staff: pn.staff,
+    holeUntil: pn.hole ? fmtMonth(pn.hole) : undefined, news: pn.news, threats: pn.threats, marks: pn.marks, sections: pn.sections, cars: pn.cars, staff: pn.staff,
     here: pn.here.sort((a, b) => b.inside!.juice - a.inside!.juice).slice(0, 14).map((x) => ({ ref: ref(w, x, src), crime: x.inside!.crime, juice: Math.round(x.inside!.juice), side: oid !== null && x.outfitId === oid ? 'ours' : x.outfitId !== null ? (w.outfits[x.outfitId]?.name ?? '') : '' })),
   };
 }

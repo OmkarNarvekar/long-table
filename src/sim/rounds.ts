@@ -9,6 +9,7 @@ import { atWar } from './ops';
 import { approachActions, runApproach } from './approaches';
 import { inmates, performPrisonAction, prisonShort } from './prison';
 import { prisonActionsAuto } from './prison/play';
+import { meOf } from './prison/state';
 import { seatsOf } from './seats';
 import { numberWord } from './text';
 import { feel, hatred, isAlive, type Ctx } from './world';
@@ -189,6 +190,12 @@ export function doRounds(c: Ctx) {
   if (r.health !== undefined && pl.health <= r.health - 8) { r.health = pl.health; stop(w, r, 'You were hurt. Somebody has made a point of you.'); return; }
   r.health = pl.health;
   const ps = w.prisons?.find((x) => x.key === ins.prison);
+  const my = meOf(ins);
+  // danger is a decision: word of a threat, the hole, the block shutting
+  if (my.warned !== undefined && my.warned !== r.warnSeen) { r.warnSeen = my.warned; stop(w, r, 'Word has reached you that somebody means to hurt you. The rounds will not answer that for you.'); return; }
+  if (my.hole && my.hole > w.day && r.holeSeen !== my.hole) { r.holeSeen = my.hole; stop(w, r, 'You are in the hole.'); return; }
+  if ((ps?.lock ?? 0) > (r.lockSeen ?? 0)) { r.lockSeen = ps?.lock; stop(w, r, 'The block is on lockdown.'); return; }
+  r.lockSeen = ps?.lock ?? 0;
   if (ps?.lastRiot !== undefined && w.day - ps.lastRiot <= 1) { stop(w, r, `There is a riot at ${prisonShort(ins.prison)}.`); return; }
   if (!ins.pretrial && ins.parole !== undefined && w.day >= ins.parole && r.paroleSeen !== ins.parole) { r.paroleSeen = ins.parole; stop(w, r, 'The parole board will hear you now. Work on it yourself, or let the rounds try.'); return; }
 
