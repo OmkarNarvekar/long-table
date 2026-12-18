@@ -3,7 +3,7 @@
 // until one of them is caught. Then everybody can.
 import { favoursOwedTo } from './favours';
 import type { Outfit, Person, ProxyJob, ProxyKind, World } from './types';
-import { age, chron, ensureIndex, has, hatred as hatredOf, isAlive, isInside, loyalty, nid, P, remember, skill, type Ctx } from './world';
+import { age, chron, ensureIndex, has, hatred as hatredOf, isAlive, isInside, isLawman, loyalty, nid, P, remember, skill, type Ctx } from './world';
 import { first, nm, he, him, his, He, His } from './text';
 import { members } from './outfits';
 import { beating, failedHit, murder } from './acts';
@@ -23,6 +23,7 @@ export function eligibleCutout(w: World, p: Person | undefined): boolean {
   if (a < 16 || a > 58) return false;
   if (p.rank !== 'none' || p.outfitId !== null || isInside(w, p) || p.turned) return false;
   if (p.cutout && !p.cutout.done) return false;
+  if (isLawman(w, p)) return false;
   if (p.houseId === w.player.houseId || NOT_FOR_HIRE.has(p.role)) return false;
   if ((w.seats ?? []).some((s) => s.holder === p.id)) return false;
   return true;

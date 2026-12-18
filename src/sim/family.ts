@@ -143,6 +143,13 @@ export function recruitQuarterly(c: Ctx) {
 export function enlist(c: Ctx, o: Outfit, p: Person, vouch?: Person, light = false) {
   const { w, rng } = c;
   if (!light) promote(c, p);
+  // whoever signs a man off a task force takes him off its roster: he is a member of one side or the other, never both
+  for (const cd of w.crackdowns ?? []) {
+    if (cd.ended || !cd.force.includes(p.id)) continue;
+    cd.force = cd.force.filter((id) => id !== p.id);
+    if (cd.inside === p.id) cd.inside = undefined;
+    cd.log.push({ day: w.day, front: 'shadow', text: `${p.first} ${p.last} left ${cd.name} and was not seen at the office again.` });
+  }
   p.outfitId = o.id; p.rank = 'associate'; p.standing = Math.max(p.standing, 4); p.joined = w.day;
   bumpGen(w);
   if (p.sex === 'f') w.metrics.womenInLife = (w.metrics.womenInLife ?? 0) + 1;
