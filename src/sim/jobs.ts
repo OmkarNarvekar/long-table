@@ -558,7 +558,7 @@ export function crewCandidates(w: World, job: Job, cut: Job['cut'] = 'even'): Cr
   const busy = new Set<number>();
   for (const j of runningJobs(w)) { busy.add(j.leader); for (const id of j.crew) busy.add(id); }
   const pool = new Map<number, Person>();
-  const okP = (x: Person | undefined): x is Person => !!x && isAlive(x) && x.id !== pl.id && x.id !== pl.mother && x.id !== pl.spouse && !isInside(w, x) && !busy.has(x.id) && !((x.tiedUntil ?? 0) > w.day) && age(w, x) >= 16 && age(w, x) <= 70;
+  const okP = (x: Person | undefined): x is Person => !!x && isAlive(x) && x.id !== pl.id && x.id !== pl.mother && x.id !== pl.spouse && !(closeKin(w, pl).some((k) => k.id === x.id) && !(x.sex === 'm' && x.outfitId !== null && x.outfitId === pl.outfitId)) && !isInside(w, x) && !busy.has(x.id) && !((x.tiedUntil ?? 0) > w.day) && age(w, x) >= 16 && age(w, x) <= 70;
   if (o) {
     const high = pl.rank === 'boss' || pl.rank === 'underboss' || pl.rank === 'consigliere';
     for (const x of members(w, o)) {
@@ -566,7 +566,7 @@ export function crewCandidates(w: World, job: Job, cut: Job['cut'] = 'even'): Cr
       if (high ? x.rank === 'soldier' || x.rank === 'associate' || x.rank === 'capo' : x.capo === pl.id || (pl.capo !== undefined && x.capo === pl.capo) || (w.player.set?.[x.id] ?? 0) > 0 || x.id === pl.capo) pool.set(x.id, x);
     }
   }
-  for (const k of [...siblings(w, pl), ...pl.children.map((id) => w.people[id]), ...closeKin(w, pl)]) if (okP(k) && (k.outfitId === null || k.outfitId === pl.outfitId) && age(w, k) >= 17 && age(w, k) <= 55) pool.set(k.id, k);
+  for (const k of [...siblings(w, pl), ...pl.children.map((id) => w.people[id]), ...closeKin(w, pl)]) if (okP(k) && k.sex === 'm' && k.outfitId !== null && k.outfitId === pl.outfitId && age(w, k) >= 17 && age(w, k) <= 55) pool.set(k.id, k);
   for (const id of Object.keys(w.player.set ?? {})) { const x = P(w, Number(id)); if (okP(x) && (x.outfitId === null || x.outfitId === pl.outfitId)) pool.set(x.id, x); }
   for (const id of w.player.guys ?? []) { const x = P(w, id); if (okP(x) && runsWith(w, pl, x)) pool.set(x.id, x); }
   for (const id of w.deniables ?? []) { const x = P(w, id); if (okP(x) && x.cutout && x.cutout.by === pl.id && !x.cutout.done && !x.cutout.busy) pool.set(x.id, x); }
