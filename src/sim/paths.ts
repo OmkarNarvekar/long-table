@@ -18,6 +18,7 @@ import { evMonth, evOpt as opt, raise, type EventCtx, type EventSpec } from './e
 import { first, He, him, his, nm } from './text';
 
 import { type PathKey, type StartOpts } from './data/paths';
+import { earnJuice } from './prison/juice';
 export { PATH, PATHS, heritagesFor, BOOKMARKS, type PathKey, type PathDef, type StartOpts } from './data/paths';
 
 
@@ -600,7 +601,7 @@ export const PATH_LETTERS: Record<string, EventSpec> = {
       const { w, rng } = c; const p = me(c);
       if (!p.inside) return '';
       if (k === 'humble') { if (rng.chance(0.6)) { p.inside.until = Math.min(p.inside.until, w.day + 60); p.prisonUntil = p.inside.until; return 'One of the old men nodded, and another coughed, and the third looked at his watch. Two months, and you are out.'; } return 'The old man in the middle did not believe a word of it, and neither did the yard, which had a bet going on how long you would last.'; }
-      if (k === 'serve') { p.inside.juice = Math.min(100, p.inside.juice + 10); p.rep.honour = Math.min(100, p.rep.honour + 3); return 'You told the board you had nothing to say. The yard had it by supper, and a man you never spoke to gave you his dessert.'; }
+      if (k === 'serve') { earnJuice(w, p, 'kept_quiet', 10); p.rep.honour = Math.min(100, p.rep.honour + 3); return 'You told the board you had nothing to say. The yard had it by supper, and a man you never spoke to gave you his dessert.'; }
       const men = Object.values(w.people).filter((q) => q.inside?.prison === p.inside!.prison && isAlive(q) && q.id !== p.id && q.outfitId !== null).slice(0, 3);
       for (const q of men) { remember(w, q.id, p.id, { kind: 'bond', act: 'did_time_together', w: 18 }); remember(w, p.id, q.id, { kind: 'bond', act: 'did_time_together', w: 14 }); }
       p.inside.until += 60; p.prisonUntil = p.inside.until;

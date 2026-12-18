@@ -23,6 +23,7 @@ import { threadsView, withStories } from './threads/view';
 import { startPlan } from './threads/plan';
 import { cmdCutout, cmdDropJob, cmdOwnJob, cmdPlanJob, cmdSeat } from './playercmds';
 import { performPrisonAction } from './prison';
+import { goTo } from './prison/play';
 import type { Job } from './types';
 import { cmdWar, warRoomView } from './warroom';
 import { beginLife } from './paths';
@@ -85,6 +86,7 @@ export type Command =
   | { c: 'cutout'; key: string; target: number }
   | { c: 'seat'; key: string; target: number }
   | { c: 'inside'; key: string; target: number }
+  | { c: 'prisonGo'; sec: string }
   | ({ c: 'rounds' } & RoundsCmd)
   | { c: 'thread'; id: number; key: string }
   | { c: 'scheme_off'; id: number }
@@ -234,6 +236,7 @@ export class SimHost {
       case 'cutout': return cmdCutout(this.c, cmd.key, cmd.target);
       case 'seat': return cmdSeat(this.c, cmd.key, cmd.target);
       case 'inside': return performPrisonAction(this.c, cmd.key, cmd.target);
+      case 'prisonGo': return goTo(this.c, cmd.sec);
       case 'rounds': return cmdRounds(this.w, cmd);
       case 'thread': return performThreadAct(this.c, cmd.id, cmd.key);
       case 'scheme_off': return callOffScheme(this.c, cmd.id);

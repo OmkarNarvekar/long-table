@@ -10,6 +10,7 @@ import { enlist } from './family';
 import { first } from './text';
 import { clamp, secretWords, VERBS, type AX } from './approaches';
 import { seatsOf } from './seats';
+import { earnJuice } from './prison/juice';
 
 const SHORT: Record<string, string> = { halloran: 'Halloran', coldwater: 'Coldwater', federal: 'Marlow Creek' };
 /** Where the player is locked up, for the line that says why most of the dossier is closed. */
@@ -18,7 +19,12 @@ export const insideName = (key: string | undefined) => SHORT[key ?? ''] ?? 'pris
 /** The price of a thing in the year it is bought. */
 const price = (x: AX, n: number) => Math.max(5, Math.round((n * (1 + Math.max(0, x.yr - 1945) / 60)) / 5) * 5);
 const juice = (p: AX['t']) => p.inside?.juice ?? 0;
-const bump = (p: AX['t'], n: number) => { if (p.inside) p.inside.juice = Math.max(0, Math.min(100, p.inside.juice + n)); };
+/** Standing moves, but only what the act is worth: a kindness earns almost nothing, and the same kindness again earns less. */
+const bump = (w: AX['w'], p: AX['t'], n: number) => {
+  if (!p.inside) return;
+  if (n > 0 && p.id === w.player.charId) earnJuice(w, p, 'tier', n * 0.8);
+  else p.inside.juice = Math.max(0, Math.min(100, p.inside.juice + n));
+};
 /** What they think of you, from -1 to 1. */
 const warm = (x: AX) => Math.max(-1, Math.min(1, (x.f.affection + x.f.trust) / 200));
 /** How much more weight you carry in here than he does, from -1 to 1. */
@@ -44,7 +50,7 @@ VERBS.push({
       hint: 'Cigarettes are money in here. A man who is handed a carton remembers who handed it.',
       run: (c, x) => {
         remember(c.w, x.t.id, x.pl.id, { kind: 'debt', act: 'shared_commissary', w: Math.max(2, 8 * x.dim) });
-        bump(x.pl, 1);
+        bump(x.w, x.pl, 1);
         x.pl.rep.generosity = Math.min(100, x.pl.rep.generosity + 1);
         return `${first(x.t)} took the carton the way men take things in here, without a word and without looking at you. Cigarettes are money inside, and a carton is a fortune. By supper half the tier knew where it had come from.`;
       },
@@ -57,7 +63,7 @@ VERBS.push({
         if (!good) return `${first(x.t)} thanked you and said he was fine where he was. He ate with his own people. It was polite. The whole room saw it, and a man at the end of the table laughed into his beans.`;
         remember(c.w, x.t.id, x.pl.id, { kind: 'bond', act: 'did_time_together', w: Math.max(2, 8 * x.dim) });
         remember(c.w, x.pl.id, x.t.id, { kind: 'bond', act: 'did_time_together', w: Math.max(1, 4 * x.dim) });
-        bump(x.t, 2); bump(x.pl, 1);
+        bump(x.w, x.t, 2); bump(x.w, x.pl, 1);
         return `${first(x.t)} sat down at your table at supper with his tray held in both hands, like a man carrying something that might spill. Nobody has bothered him since. The men at the next table noticed who he sits with now.`;
       },
     },
@@ -85,9 +91,9 @@ VERBS.push({
       hint: 'You say nothing. You only let it be seen.',
       odds: (x) => clamp(0.62 + (skill(x.pl, 'nerve') - 8) * 0.03 + weight(x) * 0.1),
       run: (c, x, good) => {
-        if (!good) { bump(x.pl, -3); return `You stood where the yard could see you, and the yard saw that you were not as big as you looked. ${first(x.t)} studied his shoes, and a man on the bench laughed into his hand.`; }
+        if (!good) { bump(x.w, x.pl, -3); return `You stood where the yard could see you, and the yard saw that you were not as big as you looked. ${first(x.t)} studied his shoes, and a man on the bench laughed into his hand.`; }
         remember(c.w, x.t.id, x.pl.id, { kind: 'bond', act: 'was_there', w: Math.max(2, 10 * x.dim) });
-        bump(x.t, 3); bump(x.pl, 1);
+        bump(x.w, x.t, 3); bump(x.w, x.pl, 1);
         x.pl.rep.honour = Math.min(100, x.pl.rep.honour + 1);
         return `You walked out into the yard and stood next to ${first(x.t)}, close enough to touch, and said nothing. Two men who had been watching him found something else to look at, very fast. He has not stopped thanking you with his eyes since, like a dog.`;
       },
@@ -123,7 +129,7 @@ VERBS.push({
       key: 'distance', label: 'Keep your distance',
       hint: 'You eat at the other end of the room and say nothing. Nobody can say you gave offence.',
       run: (_c, x) => {
-        bump(x.pl, 0.5);
+        bump(x.w, x.pl, 0.5);
         return `You ate at the far end of the hall and let ${first(x.t)} have the near one. Nothing was said. A man who wants nothing is a man nobody has to deal with.`;
       },
     },
@@ -142,12 +148,12 @@ VERBS.push({
       hint: 'A man with a standing order from his people has something to take. The tier calls it protection.',
       odds: (x) => clamp(0.5 + weight(x) * 0.3 + (skill(x.pl, 'nerve') - 8) * 0.02),
       run: (c, x, good) => {
-        if (!good) { bump(x.pl, -3); return `${first(x.t)} looked at you for a long time and said you could have what was in his pocket and no more. Two friends of his were leaning on the wall behind him. You walked back to your own tier slowly, with your hands out of your pockets, which was noticed.`; }
+        if (!good) { bump(x.w, x.pl, -3); return `${first(x.t)} looked at you for a long time and said you could have what was in his pocket and no more. Two friends of his were leaning on the wall behind him. You walked back to your own tier slowly, with your hands out of your pockets, which was noticed.`; }
         const take = Math.max(5, Math.round(price(x, 20) * x.dim));
         x.pl.wealth += take;
         remember(c.w, x.t.id, x.pl.id, { kind: 'dread', act: 'threatened', w: Math.max(2, 8 * x.dim) });
         remember(c.w, x.t.id, x.pl.id, { kind: 'wound', act: 'took_his_cut', w: Math.max(2, 6 * x.dim) });
-        bump(x.pl, 2); bump(x.t, -3);
+        bump(x.w, x.pl, 2); bump(x.w, x.t, -3);
         x.pl.rep.menace = Math.min(100, x.pl.rep.menace + 1);
         return `${first(x.t)} slid the cigarettes across without being asked twice, and did not look at you while he did it. It came to about $${take}, which is not much, and was never the point. The tier watched it done, and somebody started a rumour about your mother.`;
       },
@@ -159,7 +165,7 @@ VERBS.push({
       run: (c, x, good) => {
         if (!good) return `You stood at the end of his tier for an hour. ${first(x.t)} read a magazine and did not look up once. It was worse than being laughed at, because nobody had the decency to laugh.`;
         remember(c.w, x.t.id, x.pl.id, { kind: 'dread', act: 'threatened', w: Math.max(2, 5 * x.dim) });
-        bump(x.pl, 1);
+        bump(x.w, x.pl, 1);
         return `You stood at the end of his tier for the better part of an hour and did nothing at all, which in this building counts as a long conversation. ${first(x.t)} kept his eyes on the floor, and went round you the next morning the wide way.`;
       },
     },
@@ -171,14 +177,14 @@ VERBS.push({
         const { w, rng } = c;
         if (!good) {
           x.pl.health = Math.max(5, x.pl.health - rng.int(8, 22));
-          bump(x.pl, -8);
+          bump(x.w, x.pl, -8);
           remember(w, x.t.id, x.pl.id, { kind: 'esteem', act: 'fought_in_the_yard', w: 5 });
           return `${first(x.t)} was bigger than he looked, or you were smaller. You went down in the second minute and stayed down until the guards came. The yard watched all of it, and a man on the wall was taking bets before you hit the ground.`;
         }
         x.t.health = Math.max(5, x.t.health - rng.int(8, 25));
         remember(w, x.t.id, x.pl.id, { kind: 'humiliation', act: 'fought_in_the_yard', w: 14, witnesses: 20 });
         remember(w, x.t.id, x.pl.id, { kind: 'dread', act: 'fought_in_the_yard', w: 10 });
-        bump(x.pl, 5); bump(x.t, -8);
+        bump(x.w, x.pl, 5); bump(x.w, x.t, -8);
         x.pl.rep.menace = Math.min(100, x.pl.rep.menace + 2);
         const caught = rng.chance(0.3) && !!x.pl.inside && !x.pl.inside.pretrial;
         if (caught && x.pl.inside) { x.pl.inside.until += 30; x.pl.prisonUntil = x.pl.inside.until; }
@@ -244,7 +250,7 @@ VERBS.push({
       run: (c, x) => {
         remember(c.w, x.t.id, x.pl.id, { kind: 'bond', act: 'did_time_together', w: Math.max(1, 6 * x.dim) });
         remember(c.w, x.pl.id, x.t.id, { kind: 'bond', act: 'did_time_together', w: Math.max(1, 4 * x.dim) });
-        bump(x.pl, 1); bump(x.t, 1);
+        bump(x.w, x.pl, 1); bump(x.w, x.t, 1);
         return `Cards after lock-up, by the light from the corridor, for matches. ${first(x.t)} lost four hands on purpose and you both pretended not to notice. The tier has noticed who sits with whom.`;
       },
     },
@@ -255,7 +261,7 @@ VERBS.push({
       run: (c, x, good) => {
         if (!good) return `You were late. Nothing came of it, this time. ${first(x.t)} did not say a word, and the not-saying was loud enough to hear down the tier.`;
         remember(c.w, x.t.id, x.pl.id, { kind: 'bond', act: 'covered_for', w: Math.max(2, 10 * x.dim) });
-        bump(x.t, 2);
+        bump(x.w, x.t, 2);
         return `You stood at the end of the shower block with a towel over your shoulder and watched the door. Nobody came in who should not have. ${first(x.t)} knew exactly what you had done, and will not say it out loud.`;
       },
     },

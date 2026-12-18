@@ -1,6 +1,6 @@
 import type { RoundsView, YardView } from '../../sim/view3';
 import type { BizView } from '../../sim/viewtypes';
-import { Loading, PersonLink, useNav } from '../components';
+import { Fold, Loading, PersonLink, useNav } from '../components';
 import { useQuery } from '../hooks';
 import { sim } from '../client';
 
@@ -51,10 +51,77 @@ function Rounds({ r, refresh }: { r: RoundsView; refresh: () => void }) {
   );
 }
 
+const Meter = ({ label, n, word }: { label: string; n: number; word?: string }) => (
+  <div className="meter"><span className="muted small">{label}</span><span className="juice"><i style={{ width: `${Math.min(100, n)}%` }} /></span><span className="small">{word ?? Math.round(n)}</span></div>
+);
+
+/** The prison as a place: a strip of sections, the one you are standing in, and what is live there. */
+function Place({ v, act, go }: { v: NonNullable<YardView['you']>; act: (b: BizView) => void; go: (sec: string) => void }) {
+  const pl = v.place!;
+  const here = v.actions;
+  return (
+    <>
+      <div className="meters">
+        <Meter label="Juice" n={pl.juice} word={pl.juiceWord} />
+        <Meter label="Fear" n={pl.fear} />
+        <Meter label="Watched" n={pl.scrut} />
+        <Meter label="Block tension" n={pl.tension} word={pl.lock !== 'normal' ? pl.lock : undefined} />
+      </div>
+      <div className="tab-label"><span>THE PRISON</span><span>{pl.holeUntil ? `in the hole until ${pl.holeUntil}` : 'where you are is where you act'}</span></div>
+      <div className="secstrip">
+        {pl.sections.map((s) => (
+          <button key={s.key} type="button" className={`secbtn${s.you ? ' here' : ''}${s.mine ? ' ours' : ''}${s.shut ? ' shut' : ''}`} disabled={s.shut || s.key === 'hole' || !!pl.holeUntil} onClick={() => go(s.key)} title={s.blurb}>
+            <span className="l">{s.name}</span>
+            <span className="h">{s.shut ? 'shut' : s.holder ? (s.mine ? 'yours' : s.holder) : 'nobody holds it'} · {s.here} here</span>
+          </button>
+        ))}
+      </div>
+      <div className="panel secpanel">
+        <h3>{pl.atName}</h3>
+        <p className="ink2 small">{pl.blurb}</p>
+        {(() => { const s = pl.sections.find((x) => x.you); return s && (
+          <dl className="facts small">
+            <dt>Held by</dt><dd>{s.holder ? (s.mine ? 'your people' : s.holder) : 'nobody'}{s.mine || !s.holder ? ` · your weight here ${s.yours}` : ''}</dd>
+            <dt>The guards</dt><dd>{s.scrut}</dd>
+            {s.goods.length > 0 && <><dt>What moves</dt><dd>{s.goods.map((g) => `${g.name} (${g.price})`).join(', ')}</dd></>}
+          </dl>
+        ); })()}
+        <div className="actions" style={{ marginTop: 8 }}>
+          {here.length === 0 && <div className="muted small">Nothing to do here but be seen.</div>}
+          {here.map((b) => (
+            <button key={`${b.key}-${b.target}`} className={`act${b.hard ? ' hard' : ''}`} disabled={!b.enabled} onClick={() => act(b)} title={b.enabled ? b.hint : b.reason}>
+              <span className="l">{b.label}</span><span className="h">{b.enabled ? b.hint : b.reason}</span>
+            </button>
+          ))}
+        </div>
+        {pl.here.length > 0 && (
+          <>
+            <div className="tab-label"><span>IN HERE NOW</span><span>by juice</span></div>
+            {pl.here.map((x) => (
+              <div key={x.ref.id} className="mem"><span><PersonLink p={x.ref} /> <span className="muted small">{x.crime}{x.side ? `, ${x.side === 'ours' ? 'one of ours' : x.side}` : ''}</span></span><span className="wt">juice {x.juice}</span></div>
+            ))}
+          </>
+        )}
+      </div>
+      <Fold id="yard-cars" title="THE CARS" aside="who runs what" shut>
+        {pl.cars.map((c) => (
+          <div key={c.key} className="mem"><span>{c.name}{c.mine ? ' (yours)' : ''} <span className="muted small">{c.boss ? `shot caller ${c.boss}` : ''}{c.holds.length ? `, holds ${c.holds.join(', ')}` : ', holds nothing'}</span></span><span className="wt">{c.men} {c.men === 1 ? 'man' : 'men'}, weight {c.power}</span></div>
+        ))}
+      </Fold>
+      <Fold id="yard-staff" title="THE GUARDS" aside="who walks which door" shut>
+        {pl.staff.map((g) => (
+          <div key={g.name} className="mem"><span>{g.name} <span className="muted small">{g.trait}, walks {g.post}{g.owner ? `, paid by ${g.owner}` : ''}</span></span></div>
+        ))}
+      </Fold>
+    </>
+  );
+}
+
 export function YardScreen() {
   const nav = useNav();
   const v = useQuery<YardView>({ q: 'yard' });
   if (!v) return <Loading what="Counting heads" />;
+  const go = async (sec: string) => { await sim.command({ c: 'prisonGo', sec } as never); nav.refresh(); };
   const act = async (b: BizView) => {
     const r = await sim.command<string>({ c: 'inside', key: b.key, target: b.target });
     if (!r) { nav.refresh(); return; }
@@ -75,21 +142,14 @@ export function YardScreen() {
             <dt>Juice</dt><dd><span className="juice"><i style={{ width: `${Math.min(100, v.you.juice)}%` }} /></span> {v.you.juice}</dd>
             {v.you.job && <><dt>Works</dt><dd>the {v.you.job}</dd></>}
           </dl>
-          <div className="actions" style={{ marginTop: 10 }}>
-            {v.you.actions.map((b) => (
-              <button key={`${b.key}-${b.target}`} className={`act${b.key === 'hit_inside' || b.key === 'escape' ? ' hard' : ''}`} disabled={!b.enabled} onClick={() => act(b)} title={b.enabled ? b.hint : b.reason}>
-                <span className="l">{b.label}</span><span className="h">{b.enabled ? b.hint : b.reason}</span>
-              </button>
-            ))}
-          </div>
-          <Rounds r={v.you.rounds} refresh={nav.refresh} />
+          {v.you.place && <Place v={v.you} act={act} go={go} />}
+          <Fold id="yard-rounds" title="ROUNDS" aside={v.you.rounds.on ? 'on' : 'off'} shut><Rounds r={v.you.rounds} refresh={nav.refresh} /></Fold>
           {v.you.inmates.length > 0 && (
-            <>
-              <div className="tab-label"><span>IN HERE WITH YOU</span><span>by juice</span></div>
+            <Fold id="yard-all" title="EVERYONE IN HERE WITH YOU" aside="by juice" shut>
               {v.you.inmates.map((x) => (
                 <div key={x.ref.id} className="mem"><span><PersonLink p={x.ref} /> <span className="muted small">{x.crime}{x.side ? `, ${x.side === 'ours' ? 'one of ours' : x.side}` : ''}{x.tag ? `, ${x.tag}` : ''}</span></span><span className="wt">juice {x.juice}</span></div>
               ))}
-            </>
+            </Fold>
           )}
         </div>
       )}

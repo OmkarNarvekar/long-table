@@ -218,6 +218,8 @@ export interface Inmate {
   crime: string;            // what they are in for
   parole?: number;          // first day they can be paroled
   inv?: number;             // the case that put them here
+  me?: InsideMe;            // the player's own inside ledger (fear, stash, debts)
+  post?: string;            // the section a man works in
 }
 
 export interface House {
@@ -770,6 +772,45 @@ export interface PrisonState {
   laundry?: number;         // outfit that runs the laundry
   riots: number;
   lastRiot?: number;
+  sec?: Record<string, SectionState>;   // the sections of the prison, by SECTIONS key
+  staff?: Screw[];                      // the guards, small named records
+  lock?: 0 | 1 | 2 | 3;                 // 0 normal, 1 restricted, 2 lockdown, 3 full lockdown
+  market?: Record<string, number>;      // price index by good, 1 is the usual
+  seen?: number;                        // last day the daily pass ran here
+}
+
+/** A section of a prison, held like turf: who has influence in it, how closely it is watched, what moves through it. */
+export interface SectionState {
+  inf: Record<string, number>;          // influence by car key, 0 to 100
+  scrut: number;                        // guard attention, 0 to 100
+  flow: number;                         // goods moved through it this month
+  held?: string;                        // the car that holds it, if one does
+  since?: number;                       // day it changed hands
+}
+
+export type ScrewTrait = 'straight' | 'bent' | 'sadistic' | 'lazy' | 'green' | 'oldhand';
+/** A guard. Not a full Person, so a century stays cheap. */
+export interface Screw {
+  id: number;
+  name: string;
+  trait: ScrewTrait;
+  post: string;                         // the section he walks
+  price: number;                        // what he costs in 1920 dollars a month
+  grudge: number;                       // against the player, 0 to 100
+  owner?: string;                       // the car that pays him
+  turned?: boolean;
+}
+
+/** What a man inside carries that is not his sentence: what he is owed, what he owes, what he has hidden. */
+export interface InsideMe {
+  fear: number;                         // what they expect from you, 0 to 100
+  scrut: number;                        // how closely the guards watch you, 0 to 100
+  stash: Record<string, number>;        // contraband by good
+  owes: { to: string; amt: number; day: number }[];   // debts you carry, to a car key
+  owed: { from: number; amt: number; day: number }[]; // debts men carry to you
+  at?: string;                          // the section you are standing in
+  log: Record<string, { n: number; d: number }>;      // earned-juice acts, recent counts by kind
+  hole?: number;                        // day you are out of the Hole
 }
 
 export interface LawState {

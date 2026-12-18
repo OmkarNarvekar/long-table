@@ -1129,11 +1129,11 @@ Your lawyer has seen the papers. ${s >= 40 ? 'He says they have a great deal, an
     auto: () => 'pay',
     resolve: (c, x, k) => {
       const p = me(c); const o = per(c, x.other); if (!p.inside || !o) return;
-      if (k === 'fight') { if (c.rng.chance(0.35 + (skill(p, 'nerve') - skill(o, 'nerve')) * 0.04)) { p.inside.juice = Math.min(100, p.inside.juice + 15); remember(c.w, o.id, p.id, { kind: 'dread', act: 'beat_me', w: 20 }); return `${o.first} went down and stayed down. The bench is yours.`; } p.health = Math.max(5, p.health - 20); p.inside.juice = Math.max(0, p.inside.juice - 10); return 'You woke up in the infirmary.'; }
+      if (k === 'fight') { if (c.rng.chance(0.35 + (skill(p, 'nerve') - skill(o, 'nerve')) * 0.04)) { earnJuice(c.w, p, 'face_down', 14); remember(c.w, o.id, p.id, { kind: 'dread', act: 'beat_me', w: 20 }); return `${o.first} went down and stayed down. The bench is yours.`; } p.health = Math.max(5, p.health - 20); p.inside.juice = Math.max(0, p.inside.juice - 10); return 'You woke up in the infirmary.'; }
       if (k === 'pay') { p.wealth -= 60; p.inside.juice = Math.max(0, p.inside.juice - 5); return 'A carton of cigarettes changed hands.'; }
       const crew = prison.inmates(c.w, p.inside.prison).filter((m) => m.outfitId === p.outfitId && m.id !== p.id);
       if (crew.length) acts.beating(c, crew[0], o, 'in the yard');
-      p.inside.juice = Math.min(100, p.inside.juice + 4);
+      earnJuice(c.w, p, 'crew_cover', 2);
       return `${o.first} learned who your friends are.`;
     },
   },
@@ -1169,6 +1169,7 @@ function payFromPurse(c: Ctx, p: Person, cost: number) {
 }
 function addHeatTo(p: Person, n: number) { p.heat = Math.min(100, (p.heat ?? 0) + n); }
 import { bumpGen } from './world';
+import { earnJuice } from './prison/juice';
 
 function booksOpenFor(c: Ctx): boolean { const p = me(c); const o = p.outfitId !== null ? c.w.outfits[p.outfitId] : undefined; return !o || family.booksOpen(c.w, o); }
 
