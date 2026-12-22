@@ -5,7 +5,8 @@ import { newWorld } from '../sim/gen';
 import { ctxOf, isAlive } from '../sim/world';
 import { advanceDay } from '../sim/tick';
 import { members } from '../sim/outfits';
-import { dossier } from '../sim/view';
+import { dossier, tradeViews } from '../sim/view';
+import { beginLife, PATHS } from '../sim/paths';
 import { jobPlanView, workView } from '../sim/view3';
 import { makeJob, oddsOf, specialities } from '../sim/jobs';
 import { cmdTrade, learnFromJob, practise, settle, tradeLevel, tradesOf } from '../sim/trades';
@@ -50,9 +51,9 @@ console.log('A. where trades come from');
   say(some > 0.6, 'most of them can do something', `${Math.round(some * 100)} per cent`);
   const v = mates[0];
   blank(v, { wheelman: 5 });
-  const nerve = v.skills.nerve = 9;
+  const cunning = v.skills.cunning = 9;
   read(practise(c, v, 'wheelman', 2, 'on the truck, 1920'));
-  say(tradeLevel(v, 'wheelman') === 1 && v.skills.nerve === nerve + 1, 'enough practice makes him able, and adds a point of nerve');
+  say(tradeLevel(v, 'wheelman') === 1 && v.skills.cunning === cunning + 1, 'enough practice makes him able, and adds a point of cunning');
   blank(v, { wheelman: 30, muscle: 30, books: 30 });
   practise(c, v, 'eyes', 2, 'x');
   say(tradesOf(v).eyes === undefined, 'a fourth trade does not stick');
@@ -129,7 +130,17 @@ console.log('E. what the page says');
   if (stranger) { settle(stranger); const s = dossier(w, stranger.id)!; say(s.intel >= 1 || s.knownFor === undefined, 'a man you know nothing about shows no trades'); }
 }
 
-console.log('F. the words');
+console.log('F. every way in');
+for (const p of PATHS) {
+  const sw = newWorld({ seed: seed + 1, path: p.key, heritage: 'italian' });
+  const sc = ctxOf(sw);
+  beginLife(sc, { path: p.key, heritage: 'italian', houseName: 'Test', firstName: 'Sal' } as Parameters<typeof beginLife>[1]);
+  const v = tradeViews(sw, sw.people[sw.player.charId]);
+  v.forEach((x) => read(x.from.charAt(0).toUpperCase() + x.from.slice(1)));
+  say(v.length >= 1 && v[0].level === 1, `${p.label}: starts able in a trade`, v.map((x) => `${x.name} ${x.word}, ${x.from}`).join('; '));
+}
+
+console.log('G. the words');
 const slips: Slips = new Map();
 for (const s of seen) lint(slips, 'roles', s);
 say(report(slips) === 0, 'no slips in the text', `${seen.length} lines`);
