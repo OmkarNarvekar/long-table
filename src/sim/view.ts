@@ -6,11 +6,14 @@ import { fmtDate, fmtLong, fmtMonth, MONTHS, dateOf, yearOf } from './calendar';
 import { faceOf, likeness } from './face';
 import { TRAITS } from './data/traits';
 import { ROLES } from './data/places';
-import { ROLE_DESC, ROLE_LABEL } from './data/jobs';
-import { specialities } from './jobs';
+import { ROLE_LABEL, type Role } from './data/jobs';
+import { LEVELS, TRADE } from './data/trades';
+import { ahead } from './turnings';
+import { traitDoes, traitFrom } from './traitinfo';
+import { levelAt, tradesOf } from './trades';
 import type { ChronicleEntry, FeelingKey, Feelings, Person, Rel, SkillKey, World } from './types';
 import { FEELINGS, SKILLS } from './types';
-import type { BoardView, ChronicleView, CityHouse, CityView, Dossier, FeelingView, HouseView, MemoryView, PersonRef, Summary, TreeNode } from './viewtypes';
+import type { BoardView, ChronicleView, CityHouse, CityView, Dossier, TradeView, FeelingView, HouseView, MemoryView, PersonRef, Summary, TreeNode } from './viewtypes';
 import { crewOf } from './family';
 import { friendsOf, rivalsOf, tieOf } from './ties';
 import { age, ensureIndex, getRel, grudgeLevel, hatred, houseMembers, isAlive, kindVec, kinLabel, loyalty, P, skill } from './world';
@@ -115,6 +118,15 @@ const FEAR_TEXT: Record<string, string> = { prison: 'Prison', poverty: 'Dying po
 
 // ---------------------------------------------------------------- dossier
 
+/** His trades, best first, the ones he is only starting on included. */
+export function tradeViews(p: Person): TradeView[] {
+  const t = tradesOf(p);
+  return (Object.keys(t) as Role[]).sort((a, b) => t[b]! - t[a]!).map((r) => {
+    const l = levelAt(t[r]!);
+    return { role: r, name: TRADE[r].name, label: ROLE_LABEL[r], level: l, word: LEVELS[l].word, use: TRADE[r].use, from: p.got?.[`t:${r}`]?.w ?? 'before you knew him', practice: t[r]!, next: LEVELS[l + 1]?.at, skill: TRADE[r].skill };
+  });
+}
+
 export function dossier(w: World, id: number): Dossier | undefined {
   const p = w.people[id];
   if (!p) return undefined;
@@ -126,7 +138,7 @@ export function dossier(w: World, id: number): Dossier | undefined {
   const visibleTraits = p.traits.filter((t) => L >= 2 || TRAITS[t]?.group === 'earned' || TRAITS[t]?.group === 'inherited' || (L >= 1 && TRAITS[t]?.group === 'temperament' && p.traits.indexOf(t) === p.traits.findIndex((x) => TRAITS[x]?.group === 'temperament')));
   const d: Dossier = {
     ref: r, intel: L, intelSource: intel.source,
-    traits: visibleTraits.map((t) => ({ key: t, label: TRAITS[t]?.label ?? t, desc: TRAITS[t]?.desc ?? '', group: TRAITS[t]?.group ?? '' })),
+    traits: visibleTraits.map((t) => ({ key: t, label: TRAITS[t]?.label ?? t, desc: TRAITS[t]?.desc ?? '', group: TRAITS[t]?.group ?? '', does: traitDoes(t, p.id === w.player.charId), from: traitFrom(w, p, t) })),
     hiddenTraits: p.traits.length - visibleTraits.length,
     rep: { honour: Math.round(p.rep.honour), menace: Math.round(p.rep.menace), generosity: Math.round(p.rep.generosity), cunning: Math.round(p.rep.cunning) },
     family: [], favours: [], actions: [], bio: bio(w, p), hood: w.hoods[p.hood]?.name ?? '', chronicle: [], likeness: L >= 1 ? likeness(w, p) : undefined,
@@ -135,7 +147,9 @@ export function dossier(w: World, id: number): Dossier | undefined {
   if (L >= 1) {
     d.skillWords = {} as Record<SkillKey, string>;
     for (const k of SKILLS) d.skillWords[k] = SKILL_WORDS(skill(p, k));
-    d.knownFor = specialities(p, 3).map((r) => ({ label: ROLE_LABEL[r], desc: ROLE_DESC[r] }));
+    d.knownFor = tradeViews(p);
+    if (p.course && (p.id === w.player.charId || p.houseId === w.player.houseId || L >= 2)) d.course = `Learning ${TRADE[p.course.role].name.toLowerCase()}, until ${fmtMonth(p.course.until)}.`;
+    if (p.id === w.player.charId) d.ahead = ahead(w, p);
     const assoc: { rel: string; q: Person }[] = [];
     const seen = new Set<number>([p.id]);
     const add = (q: Person | undefined, rel: string) => { if (q && isAlive(q) && !seen.has(q.id) && assoc.length < 8) { seen.add(q.id); assoc.push({ rel, q }); } };

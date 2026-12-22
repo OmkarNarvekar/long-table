@@ -20,6 +20,8 @@ export interface MemoryView { id: number; line: string; kind: string; weight: nu
 export interface FeelingView { value: Feelings; base: Feelings; memories: MemoryView[]; word: Record<FeelingKey, string>; loyalty: number; hostility: 'none' | 'grudge' | 'rival' | 'nemesis'; hatred: number }
 
 /** One story a man is in, as his file mentions it. */
+/** One of the nine trades, as a man has it. */
+export interface TradeView { role: string; name: string; label: string; level: number; word: string; use: string; from: string; practice: number; next?: number; skill: string }
 export interface DossierStory { id: number; noun: string; name: string; line: string; heat: string; mine: boolean }
 /** The scheme the player has running against this man. */
 export interface DossierScheme { id: number; label: string; word: string; risk: string; ready: boolean }
@@ -35,8 +37,11 @@ export interface Dossier {
   skills?: Record<SkillKey, number>;
   skillWords?: Record<SkillKey, string>;
   /** What he is known for in a crew (a talker, muscle, a gun...), to anyone who knows him at all. */
-  knownFor?: { label: string; desc: string }[];
-  traits: { key: string; label: string; desc: string; group: string }[];
+  knownFor?: TradeView[];
+  course?: string;
+  traits: { key: string; label: string; desc: string; group: string; does: string; from: string }[];
+  /** What changes a man, and how far along he is. The player's own page only. */
+  ahead?: { cause: string; now: number; of: number; to: string[] }[];
   hiddenTraits: number;
   ambition?: string;
   fear?: string;
