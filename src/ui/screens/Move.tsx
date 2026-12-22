@@ -42,7 +42,7 @@ export function PlanMove({ move, venue, onClose }: { move: string; venue: number
                 <div className="tab-label"><span>THE ODDS</span></div>
                 <div className="odds-box">
                   <div className="big">{m.odds.word}</div>
-                  <div className="small muted">about {Math.round(m.odds.p * 100)} in 100</div>
+                  <div className="small muted">about {Math.round(m.odds.p * 100)} in 100{m.men.some((x) => x.word !== 'yes' && (parts.front === x.ref.id || parts.door === x.ref.id || (parts.stay === x.ref.id && x.stayWord !== 'yes'))) ? ', if they all come' : ''}</div>
                   <dl className="facts small">
                     <dt>Talk</dt><dd>{m.odds.talk}</dd>
                     <dt>Heat</dt><dd>{m.odds.heat}</dd>

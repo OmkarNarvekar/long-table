@@ -22,7 +22,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** How hard a place is run: what it makes, and what it costs in heat and in what the street thinks of you. */
 export const PACE = {
-  quiet: { take: 0.75, heat: 0.4, respect: 0.1, label: 'Quiet', hint: 'A quarter less money, and less than half the heat.' },
+  quiet: { take: 0.75, heat: 0.4, respect: 0.1, label: 'Quiet', hint: 'Three quarters of the money, and hardly any heat.' },
   steady: { take: 1, heat: 1, respect: 0, label: 'Steady', hint: 'What a place like this makes.' },
   squeeze: { take: 1.3, heat: 1.9, respect: -0.5, label: 'Squeezed', hint: 'A third more money, twice the heat, and the street resents it.' },
 } as const;

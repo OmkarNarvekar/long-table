@@ -86,7 +86,7 @@ export function wireCrews() {
       text: (c, x) => { const m = who(c, x); return `${nm(m)} is in a cell, and ${he(m)} gave them your name, only as the person to telephone. A man who's with you has a right to expect something. A lawyer named Pinsker will take it on for $${era(c, 250)}, and he's awake at this hour, which is most of what you're paying for.`; },
       options: (c, x) => {
         const n = era(c, 250), short = me(c).wealth < n;
-        return [{ ...opt('lawyer', `Send Pinsker ($${n})`, 'He is out sooner, or at least not alone in there. The others will see it.', short ? 'You do not have it.' : undefined), off: short }, opt('home', `Send something round to ${his(who(c, x))} people ($${era(c, 40)})`, 'It is not a lawyer. It is not nothing.'), opt('leave', 'Let him sit', 'He knew what the work was. So do the rest of them, now.')];
+        return [{ ...opt('lawyer', `Send Pinsker ($${n})`, 'He is out sooner, or at least not alone in there. The others will see it.', short ? 'You do not have it.' : undefined), off: short }, opt('home', `Send something round to ${his(who(c, x))} people ($${era(c, 40)})`, 'He asked for a lawyer and got a ham.'), opt('leave', 'Let him sit', 'He knew what the work was. So do the rest of them, now.')];
       },
       auto: (c) => (me(c).wealth > era(c, 700) ? 'lawyer' : 'home'),
       resolve: (c, x, k) => {
