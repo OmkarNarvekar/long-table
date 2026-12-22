@@ -8,7 +8,7 @@ import { ERA, ERAS, eraAt, ISLAND, stanceOf, SUMMIT_TOWN, type EraDef, type FitC
 import { HOODS } from './data/places';
 import type { EraState, Heritage, House, Outfit, Person, RacketKind, World } from './types';
 import { LAST } from './data/names';
-import { age, chron, ensureIndex, has, isAlive, isAway, isInside, nid, P, remember, type Ctx } from './world';
+import { age, chron, ensureIndex, gainTrait, has, isAlive, isAway, isInside, nid, P, remember, type Ctx } from './world';
 import { members } from './outfits';
 import { foundOutfit, liveOutfits, outfitStrength } from './family';
 import { venuesOf } from './street';
@@ -19,6 +19,7 @@ import { addEvidence, addHeat, addOutfitHeat, ensureLaw, openCase, witnessProtec
 import { activeInformant } from './informants';
 import { jail, releaseFromPrison } from './prison';
 import { makePerson } from './gen';
+import { practiseQuietly } from './trades';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const list = (xs: string[]) => xs.length <= 1 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`;
@@ -609,14 +610,15 @@ export function homecoming(c: Ctx, p: Person) {
   const { w, rng } = c;
   const where = p.away?.where ?? 'the war';
   p.away = undefined;
-  if (!has(p, 'veteran')) p.traits.push('veteran');
+  gainTrait(w, p, 'veteran', `came home from ${where}, ${yearOf(w.day)}`);
+  practiseQuietly(c, p, 'gun', 8, where === 'the war' ? 'in the army' : `in the army, ${where}`);
   p.skills.nerve = Math.min(18, p.skills.nerve + rng.int(1, 2));
   p.standing += 4;
   w.metrics.veterans++;
   const scarred = rng.chance(0.15) && !has(p, 'scarred');
-  if (scarred) p.traits.push('scarred');
+  if (scarred) gainTrait(w, p, 'scarred', where === 'the war' ? 'in the war' : `in the war, ${where}`);
   const drinking = rng.chance(0.1) && !has(p, 'drinker');
-  if (drinking) p.traits.push('drinker');
+  if (drinking) gainTrait(w, p, 'drinker', 'since the war');
   if (p.id === w.player.charId) { raise(c, 'home_from_war', { where }); return; }
   if (p.houseId === w.player.houseId || p.standing >= 30) chron(w, { kind: 'war', text: `${nm(p)} came home from ${where}${scarred ? ' with a scar he would not explain' : ''}${drinking ? ', and started drinking at ten in the morning' : ''}. ${rng.pick(['He did not talk about it.', 'He talked about it once, at a wedding, and then never again.', 'He brought his mother a rosary from Rome.', 'He slept with the light on for a year.'])}`, people: [p.id], houses: [p.houseId], weight: 1, public: true });
 }

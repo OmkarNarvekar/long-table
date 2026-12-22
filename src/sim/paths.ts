@@ -17,6 +17,8 @@ import { seatsOf } from './seats';
 import { evMonth, evOpt as opt, raise, type EventCtx, type EventSpec } from './events';
 import { first, He, him, his, nm } from './text';
 
+import type { Role } from './data/jobs';
+import { settle, specialities } from './trades';
 import { type PathKey, type StartOpts } from './data/paths';
 import { earnJuice } from './prison/juice';
 export { PATH, PATHS, heritagesFor, BOOKMARKS, type PathKey, type PathDef, type StartOpts } from './data/paths';
@@ -455,11 +457,31 @@ export function placePlayer(c: Ctx, s: StartOpts): Person {
 
 /** Begin the player's life. The soldier's son of an Italian house in 1920 keeps the house the city was built with;
  *  every other start, and every later bookmark, builds its own. */
+/** Whatever road he came by, it taught him one trade: he starts able in it, and jobs have a place for him from the first week. */
+const FIRST_TRADE: Record<PathKey, [Role, string]> = {
+  soldier: ['muscle', 'at your father\'s elbow, as a boy'], street: ['eyes', 'keeping watch for the crap game'], born: ['talker', 'at your uncle\'s parties'],
+  married: ['wheelman', 'driving the wedding cars, and then the others'], godson: ['inside', 'running messages for your godfather'], recognised: ['gun', 'the service you did the boss'],
+  professional: ['books', 'the office, and the second set of books'], boat: ['muscle', 'loading ships in the old port'], inside: ['mechanic', 'your cellmate at Coldwater'], defector: ['fixer', 'the family you left'],
+};
+function firstTrade(c: Ctx, path: PathKey) {
+  const { w } = c;
+  const p = w.people[w.player.charId];
+  let [role, why] = FIRST_TRADE[path];
+  const f = P(w, p.father);
+  if (path === 'soldier' && f) role = specialities(f, 1)[0] ?? role;
+  if (path === 'professional' && has(p, 'crooked')) { role = 'inside'; why = 'eleven years with a badge'; }
+  // that one, and at most one other he is only starting on
+  const other = Object.entries(settle(p)).filter(([r]) => r !== role).sort((a, b) => b[1] - a[1])[0];
+  p.trades = { [role]: 9, ...(other ? { [other[0]]: Math.min(4, other[1]) } : {}) };
+  p.got = { ...p.got, [`t:${role}`]: { d: w.day, w: why } };
+}
+
 export function beginLife(c: Ctx, s: StartOpts, bookmark?: number) {
   const { w } = c;
   if (s.path === 'soldier' && s.heritage === 'italian' && !bookmark && w.day === 0) w.player.path = 'soldier';
   else placePlayer(c, s);
   if (bookmark) w.player.bookmark = bookmark;
+  firstTrade(c, s.path);
   prologue(c, s.path);
   ensureProprietors(w);   // the player may have taken a place in a civilian house; the shops are kept by somebody else
 }

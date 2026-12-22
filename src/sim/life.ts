@@ -2,7 +2,7 @@
 import { YEAR, yearOf } from './calendar';
 import { LAST } from './data/names';
 import type { Heritage, House, Person, World } from './types';
-import { bumpGen,
+import { bumpGen, gainTrait,
   age, chron, closeKin, ensureIndex, getRel, has, hatred, houseMembers, isAlive, nid, P, rel, remember, skill, type Ctx,
 } from './world';
 import { inheritGrievances, performTelling } from './memory';
@@ -13,6 +13,9 @@ import { outfitSuccession } from './outfits';
 import { raise } from './events';
 import { mentor } from './acts';
 import { endHouse } from './ending';
+import { TRADE } from './data/trades';
+import { fathersTrade, specialities } from './trades';
+import { turningsFor } from './turnings';
 
 export function die(c: Ctx, p: Person, cause: string, killer?: number) {
   const { w, rng } = c;
@@ -22,7 +25,7 @@ export function die(c: Ctx, p: Person, cause: string, killer?: number) {
   idx.alive.delete(p.id); idx.full.delete(p.id);
   w.metrics.deaths++;
   const sp = P(w, p.spouse);
-  if (isAlive(sp) && !sp.traits.includes('widower')) sp.traits.push('widower');
+  if (isAlive(sp) && !sp.traits.includes('widower')) gainTrait(w, sp, 'widower', `buried ${p.first}, ${yearOf(w.day)}`);
   // schemes end with their owner, or their target
   for (const s of w.schemes) if (!s.done && (s.owner === p.id || s.target === p.id)) s.done = true;
   if (p.tier === 'full' && cause !== 'witsec') {
@@ -229,8 +232,8 @@ export function comingOfAge(c: Ctx, p: Person) {
     const ment = P(w, p.mentor);
     if (ment) for (const k of ['nerve', 'cunning', 'acumen', 'presence', 'discretion'] as const) p.skills[k] += Math.round((skill(ment, k) - 8) / 4);
     if (p.upbringing === 'street') { p.skills.nerve += 2; p.skills.presence += 1; }
-    if (p.upbringing === 'seminary') { p.skills.discretion += 2; if (!p.traits.includes('devout') && !p.traits.includes('godless')) p.traits.push('devout'); }
-    if (p.upbringing === 'college') { p.skills.acumen += 3; if (!p.traits.includes('collegeman')) p.traits.push('collegeman'); }
+    if (p.upbringing === 'seminary') { p.skills.discretion += 2; if (!p.traits.includes('devout') && !p.traits.includes('godless')) gainTrait(w, p, 'devout', 'raised by the fathers'); }
+    if (p.upbringing === 'college') { p.skills.acumen += 3; gainTrait(w, p, 'collegeman', 'sent to college by the family'); }
     if (!p.legit && p.sex === 'm' && crimeHouse && p.houseId !== w.player.houseId && !p.upbringing && father!.rank !== 'associate' && p.skills.cunning + p.skills.acumen >= 15) {
       const o = w.outfits[father!.outfitId!];
       if (o && !o.dissolved && o.clean >= 5000 && rng.chance(0.25)) p.legit = true;
@@ -244,6 +247,7 @@ export function comingOfAge(c: Ctx, p: Person) {
     else if (house.civilian && father) p.role = rng.chance(0.5) ? father.role : rng.pick(['clerk', 'dockworker', 'shopkeeper', 'patrolman']);
     else p.role = p.sex === 'f' ? rng.pick(['seamstress', 'clerk', 'teacher', 'homemaker']) : rng.pick(['dockworker', 'clerk', 'shopkeeper']);
     if (p.role === 'child') p.role = 'clerk';
+    if (p.sex === 'm' && crimeHouse && !p.legit) fathersTrade(c, p);
     p.ambition = rollAmbition(rng, p, w.day);
   }
   // the young keep learning from their mentor
@@ -255,8 +259,11 @@ export function comingOfAge(c: Ctx, p: Person) {
     }
   }
   // adults grow a little with experience
-  if (a >= 17 && a <= 45 && rng.chance(0.35)) {
-    const k = rng.pick(['nerve', 'cunning', 'acumen', 'presence', 'discretion'] as const);
+  // a man grows in what he does for a living, most of the time
+  const does = p.trades ? specialities(p, 1)[0] : undefined;
+  // (less by the calendar for a man with a trade: he gets the rest by working at it, see trades.ts)
+  if (a >= 17 && a <= 45 && rng.chance(does ? 0.2 : 0.35)) {
+    const k = does && rng.chance(0.4) ? TRADE[does].skill : rng.pick(['nerve', 'cunning', 'acumen', 'presence', 'discretion'] as const);
     if (p.skills[k] < 18) p.skills[k]++;
   }
   if (a >= 62 && rng.chance(0.3)) { const k = rng.pick(['nerve', 'presence'] as const); if (p.skills[k] > 2) p.skills[k]--; }
@@ -267,6 +274,7 @@ export function comingOfAge(c: Ctx, p: Person) {
     const m = cands.sort((x, y) => skill(y, 'presence') + y.standing / 5 - (skill(x, 'presence') + x.standing / 5))[0];
     if (m) mentor(c, m, p);
   }
+  turningsFor(c, p);
   if (p.ambition.kind === 'avenge' && p.ambition.target !== undefined && !isAlive(P(w, p.ambition.target))) p.ambition = rollAmbition(rng, p, w.day);
 }
 
@@ -397,7 +405,7 @@ export function immigration(c: Ctx, target: number) {
     w.houses[house.id] = house;
     const a = rng.int(18, 34);
     const m = makePerson(c, { sex: 'm', age: a, heritage: her, houseId: house.id, last: house.name, hood, tier: 'light', role: rng.pick(['dockworker', 'shopkeeper', 'clerk', 'baker']) });
-    if (!m.traits.includes('offtheboat') && rng.chance(0.5)) m.traits.push('offtheboat');
+    if (!m.traits.includes('offtheboat') && rng.chance(0.5)) gainTrait(w, m, 'offtheboat', `landed in ${yearOf(w.day)}`);
     house.head = m.id;
     if (rng.chance(0.6)) {
       const f = makePerson(c, { sex: 'f', age: a - rng.int(0, 5), heritage: her, houseId: house.id, hood, tier: 'light', role: 'homemaker' });

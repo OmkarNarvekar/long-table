@@ -24,6 +24,7 @@ import { ERA_CHOOSERS, ERA_DOMAINS, ERA_LETTERS } from './eraletters';
 import { wireStories } from './stories';
 import { wireThreads } from './threads';
 import { wireTies } from './tieletters';
+import { wireTurnings } from './turnings';
 
 let done = false;
 
@@ -78,4 +79,5 @@ export function wire() {
   wireStories();
   wireThreads();
   wireTies();
+  wireTurnings();
 }

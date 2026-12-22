@@ -15,6 +15,9 @@ import { moveSentiment } from './street';
 import { atWar } from './ops';
 import { first, He, he, him, his, His, nm } from './text';
 import { breakFriends, endRivals, friendBar, isFriend, isRival, makeFriends, nameRivals, rivalBar } from './ties';
+import type { Role } from './data/jobs';
+import { LEVELS, TRADE, TRADE_KEYS } from './data/trades';
+import { aptitude, hasRoom, practise, schoolBar, schoolCost, startCourse, tradeLevel, tradesOf } from './trades';
 import { clamp, secretWords, VERBS, type Ap, type AX, type Verb } from './approaches';
 
 const RANKS = ['none', 'associate', 'soldier', 'capo', 'consigliere', 'underboss', 'boss'];
@@ -521,6 +524,67 @@ VERBS.push({
 });
 VERBS.push(learnFrom('crew', 'elders', 'Learn from an old hand', 'A man in the outfit who is better at something than you are. Men are proud of what they know, and they will show it to someone who asks the right way.', (x) => crewmate(x) && rk(x.t) >= rk(x.pl) && x.a >= 28,
   (x) => x.f.respect + x.f.affection < -5 ? `${first(x.t)} does not think enough of you to teach you anything.` : undefined));
+
+// ---------------------------------------------------------------- the trades: showing one, asking for one, paying for one
+const LESSON_XP = 6;
+/** Can `a` show this trade to `b`? He has to be good at it, and a level above. */
+const canShow = (a: Person, b: Person, r: Role) => tradeLevel(a, r) >= 2 && tradeLevel(a, r) > tradeLevel(b, r) && hasRoom(b, r);
+const lvl = (p: Person, r: Role) => LEVELS[tradeLevel(p, r)].word;
+/** The same three for the men of the crew and for the sons of the house: only the heading they stand under differs. */
+function tradeVerbs(group: 'home' | 'crew', suffix: string, mine: (x: AX) => boolean): Verb[] {
+  const out: Verb[] = [];
+  out.push({
+    key: `teachtrade${suffix}`, group, hours: 3, label: (x) => `Teach ${him(x.t)} a trade`, show: (x) => mine(x) && (x.kin || junior(x)) && TRADE_KEYS.some((r) => canShow(x.pl, x.t, r)),
+    hint: 'You have to be good at it to teach it. Jobs ask for trades by name, and a man you taught is one you do not have to go looking for.',
+    opts: TRADE_KEYS.map((r): Ap => ({
+      key: r, label: TRADE[r].name, stat: TRADE[r].skill, show: (x) => canShow(x.pl, x.t, r),
+      hint: (x) => `${TRADE[r].use} You are ${lvl(x.pl, r)} at it, and ${tradesOf(x.t)[r] ? `${he(x.t)} is ${lvl(x.t, r)}` : `${he(x.t)} has never tried`}.`,
+      block: (x) => (taught(x.w)[`${x.t.id}:trade`] ?? 0) > x.w.day ? `${He(x.t)} is still practising what you showed ${him(x.t)}. Give it two months.` : undefined,
+      odds: (x) => clamp(0.6 + warm(x) * 0.15 + (aptitude(x.t, r) - 8) * 0.03, 0.3, 0.95),
+      run: (c, x, good) => {
+        taught(c.w)[`${x.t.id}:trade`] = c.w.day + (good ? 60 : 12);
+        if (!good) return `You showed ${first(x.t)} twice, and the second time was worse. ${He(x.t)} blamed the light.`;
+        remember(c.w, x.t.id, x.pl.id, { kind: 'esteem', act: 'showed_the_ropes', w: Math.max(2, 6 * x.dim) });
+        const up = practise(c, x.t, r, LESSON_XP, `shown by ${nm(x.pl)}, ${x.yr}`);
+        return `You gave ${first(x.t)} three hours and told ${him(x.t)} to forget what ${his(x.t)} cousin had told ${him(x.t)} about it. ${up ?? `${He(x.t)} is coming along.`}`;
+      },
+    })),
+  });
+  out.push({
+    key: `asktrade${suffix}`, group, hours: 3, label: (x) => `Ask ${him(x.t)} to teach you ${his(x.t)} trade`, show: (x) => mine(x) && TRADE_KEYS.some((r) => canShow(x.t, x.pl, r)),
+    hint: 'A man who is good at something likes to be asked. It costs you an evening and a bit of pride.',
+    block: (x) => x.f.respect + x.f.affection < -5 ? `${first(x.t)} does not think enough of you to teach you anything.` : undefined,
+    opts: TRADE_KEYS.map((r): Ap => ({
+      key: r, label: TRADE[r].name, stat: TRADE[r].skill, show: (x) => canShow(x.t, x.pl, r),
+      hint: (x) => `${TRADE[r].use} ${He(x.t)} is ${lvl(x.t, r)} at it. ${tradesOf(x.pl)[r] ? `You are ${lvl(x.pl, r)}` : 'You have never tried'}.`,
+      block: (x) => (taught(x.w)['me:trade'] ?? 0) > x.w.day ? 'You are still practising the last lesson. Give it two months.' : undefined,
+      odds: (x) => clamp(0.55 + warm(x) * 0.2 + (aptitude(x.pl, r) - 8) * 0.03, 0.3, 0.95),
+      run: (c, x, good) => {
+        taught(c.w)['me:trade'] = c.w.day + (good ? 60 : 12);
+        if (!good) return `${first(x.t)} said it was simple and then did it too fast to see. When you asked again ${he(x.t)} looked at the clock.`;
+        remember(c.w, x.t.id, x.pl.id, { kind: 'bond', act: 'took_a_pupil', w: 5 });
+        const up = practise(c, x.pl, r, LESSON_XP, `shown by ${nm(x.t)}, ${x.yr}`);
+        return `${first(x.t)} kept you at it until your hands hurt, and told you about every man ${he(x.t)} ever knew who did it wrong, and which cemetery. ${up ?? 'You are getting there.'}`;
+      },
+    })),
+  });
+  out.push({
+    key: `schooltrade${suffix}`, group, hours: 1, label: (x) => `Pay for ${him(x.t)} to learn a trade`, show: (x) => mine(x) && (x.kin || junior(x)) && TRADE_KEYS.some((r) => !schoolBar(x.w, x.t, r)),
+    hint: 'Two or three months of evenings with somebody who knows. It makes a beginner able. Only the work makes him good.',
+    opts: TRADE_KEYS.map((r): Ap => ({
+      key: r, label: `${TRADE[r].name}: ${TRADE[r].school.label.charAt(0).toLowerCase()}${TRADE[r].school.label.slice(1)}`, cost: (x) => schoolCost(x.w, r), show: (x) => tradeLevel(x.t, r) < 1 && hasRoom(x.t, r),
+      hint: (x) => `${TRADE[r].school.hint} ${aptitude(x.t, r) >= 11 ? `${He(x.t)} would take to it.` : ''}`.trim(),
+      block: (x) => schoolBar(x.w, x.t, r),
+      run: (c, x) => {
+        startCourse(c.w, x.t, r);
+        remember(c.w, x.t.id, x.pl.id, { kind: 'debt', act: 'paid_for_school', w: Math.max(2, 7 * x.dim) });
+        return `You paid for ${TRADE[r].school.label.charAt(0).toLowerCase()}${TRADE[r].school.label.slice(1)}. ${first(x.t)} asked whether there would be a test.`;
+      },
+    })),
+  });
+  return out;
+}
+VERBS.push(...tradeVerbs('crew', '', crewmate), ...tradeVerbs('home', '_home', (x) => homeKin(x) && x.t.sex === 'm' && x.a >= 14));
 
 // ================================================================ between the families
 const rivalMan = (x: AX): Person | undefined => houseMembers(x.w, x.t.houseId).find((m) => m.outfitId !== null && m.outfitId !== x.pl.outfitId && m.rank !== 'none');

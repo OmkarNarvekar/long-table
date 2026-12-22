@@ -36,7 +36,7 @@ Do not run the whole battery or repeat runs. After a change: `npx tsc -p .` and 
 
 **Acts leave memories, and memories drive the AI.** `acts.ts` (`slap`, `beating`, `murder`, `doFavour`) writes weighted memories (`remember` in `world.ts`). `hatredOf` reads them and `mind.ts` turns hatred into plots (a beating above 25, a murder above 45), feuds and wars. So anything that writes a wound or humiliation memory moves violence across the whole city. Story AI quarrels must use `scuffle` (`threads/rivalry.ts`), never `slap` or `beating`. Every remembered `act` needs a line in `memoryLine` (`text.ts`); `npm run check:memories` fails without it.
 
-**Jobs** are logic in `jobs.ts` (reach by distance, crew roles, odds, mid-job beats) over content in `sim/data/jobs*.ts`, `twists*.ts` and `tales*.ts`. Dossier actions are `Verb`s in `approaches.ts`; `approaches3.ts` adds more with `VERBS.push`.
+**Jobs** are logic in `jobs.ts` (reach by distance, crew roles, odds, mid-job beats) over content in `sim/data/jobs*.ts`, `twists*.ts` and `tales*.ts`. The crew roles are trades a man earns (`trades.ts`), and his nature changes at turnings (`turnings.ts`): see "Traits and trades" in docs/HANDOFF.md. Dossier actions are `Verb`s in `approaches.ts`; `approaches3.ts` adds more with `VERBS.push`.
 
 ## Writing and look
 

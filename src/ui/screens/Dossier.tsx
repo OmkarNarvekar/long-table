@@ -3,7 +3,7 @@ import { HERITAGE_LABEL } from '../../sim/data/names';
 import type { Heritage } from '../../sim/types';
 import type { ActionView, Dossier, FeelingView, MemoryView } from '../../sim/viewtypes';
 import type { FeelingKey } from '../../sim/types';
-import { Fold, FoldAll, Hover, Loading, Meter, money, PersonLink, Portrait, T, TraitChip, useNav } from '../components';
+import { Fold, FoldAll, Hover, Loading, Meter, money, PersonLink, Portrait, T, TradeRow, TraitChip, useNav } from '../components';
 import { useQuery } from '../hooks';
 import { sim } from '../client';
 import { Clip } from './Chronicle';
@@ -84,7 +84,20 @@ export function DossierScreen({ id }: { id?: number }) {
           </Fold>
         )}
         <Fold id="d.character" title="CHARACTER" aside={d.hiddenTraits > 0 ? `${d.hiddenTraits} trait${d.hiddenTraits > 1 ? 's' : ''} unknown` : undefined}>
-        <div>{d.traits.map((t) => <TraitChip key={t.key} k={t.key} />)}{d.hiddenTraits > 0 && Array.from({ length: d.hiddenTraits }, (_, i) => <span key={i} className="chip hidden">unknown</span>)}</div>
+        {d.knownFor && <>
+          <h4 className="who-h">What {you ? 'you can' : p.sex === 'm' ? 'he can' : 'she can'} do <span className="muted small">the trades jobs ask for</span></h4>
+          {d.knownFor.length === 0 && <p className="muted small">Nothing in particular.</p>}
+          {d.knownFor.map((k) => <TradeRow key={k.role} k={k} />)}
+          {d.course && <p className="small ink2">{d.course}</p>}
+        </>}
+        {d.traits.length + d.hiddenTraits > 0 && <h4 className="who-h">What {you ? 'you are' : p.sex === 'm' ? 'he is' : 'she is'} like, and why</h4>}
+        {d.traits.map((t) => (
+          <div key={t.key} className="trait-row">
+            <TraitChip k={t.key} />
+            <span><span className="small">{t.does || t.desc}</span>{t.from && <span className="muted small"> · {t.from}</span>}</span>
+          </div>
+        ))}
+        {d.hiddenTraits > 0 && <p className="muted small">{d.hiddenTraits === 1 ? 'One more thing' : `${d.hiddenTraits} more things`} about {p.sex === 'm' ? 'him' : 'her'} you do not know yet. <T k="intel">Why?</T></p>}
         {(d.skills || d.skillWords) && (
           <div style={{ marginTop: 10 }}>
             {Object.keys(SKILL_LABEL).map((k) => d.skills
@@ -92,7 +105,13 @@ export function DossierScreen({ id }: { id?: number }) {
               : <div key={k} className="meter"><span className="lab">{SKILL_LABEL[k]}</span><span className="small ink2"><i>{d.skillWords![k as keyof typeof d.skillWords]}</i></span><span /></div>)}
           </div>
         )}
-        {d.knownFor && <div className="roles small" style={{ marginTop: 10, marginBottom: 0, alignItems: 'baseline' }}><b className="cond">Known for.</b>{d.knownFor.length ? d.knownFor.map((k) => <Hover key={k.label} tip={<div className="small">{k.desc}</div>}><span className="role">{k.label}</span></Hover>) : <span className="muted">nothing in particular.</span>}</div>}
+        {d.ahead && d.ahead.length > 0 && <>
+          <h4 className="who-h">What could change you</h4>
+          {d.ahead.map((x) => (
+            <div key={x.cause} className="ahead-row small"><span>{x.cause}</span><span className="muted">{x.now >= x.of ? 'any day now' : x.of > 1 ? (x.of > 1000 ? `${money(x.now)} of ${money(x.of)}` : `${x.now} of ${x.of}`) : 'not yet'}</span><span className="ink2">{x.to.join(', or ')}</span></div>
+          ))}
+          <p className="muted small">When one of these comes, you get a letter and you choose which way it takes you.</p>
+        </>}
         {(d.ambition || d.fear) && <p className="small" style={{ marginTop: 8 }}>{d.ambition && <><b className="cond">Ambition.</b> {d.ambition}. </>}{d.fear && <><b className="cond">Fears.</b> {d.fear}.</>}</p>}
         </Fold>
 

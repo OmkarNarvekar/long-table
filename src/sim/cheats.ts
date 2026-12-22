@@ -1,4 +1,7 @@
 // The Back Room. Bend the city; then watch how it reacts to someone it cannot stop.
+import type { Role } from './data/jobs';
+import { LEVELS, TRADE } from './data/trades';
+import { settle } from './trades';
 import { activeInformant, flip } from './informants';
 import { closeCase, openCase, trial } from './law';
 import { releaseFromPrison } from './prison';
@@ -50,6 +53,7 @@ const find = (w: World, q: string | number | undefined): Person | undefined => {
 export type CheatCmd =
   | { op: 'skill'; id?: number; skill: SkillKey; value: number }
   | { op: 'trait'; id?: number; trait: string; on: boolean }
+  | { op: 'trade'; id?: number; role: string; level: number }
   | { op: 'age'; id?: number; years: number }
   | { op: 'health'; id?: number; value: number }
   | { op: 'immortal'; id?: number; on: boolean }
@@ -113,6 +117,12 @@ export function runCheat(c: Ctx, cmd: CheatCmd): CheatResult {
   const who = (id?: number) => (id === undefined ? w.people[w.player.charId] : w.people[id]);
   switch (cmd.op) {
     case 'skill': { const p = who(cmd.id); if (!p) break; p.skills[cmd.skill] = clamp(cmd.value, 0, 20); mark(c, `${nm(p)}: ${cmd.skill} set to ${cmd.value}.`, [p.id]); return ok(`${cmd.skill} is now ${cmd.value}.`); }
+    case 'trade': {
+      const p = who(cmd.id), r = cmd.role as Role; if (!p || !TRADE[r]) break;
+      const t = settle(p); const lv = Math.max(-1, Math.min(3, cmd.level));
+      if (lv < 0) delete t[r]; else t[r] = LEVELS[lv].at + (lv ? 0 : 1);
+      mark(c, `${nm(p)}: ${TRADE[r].name} set to ${lv < 0 ? 'nothing' : LEVELS[lv].word}.`, [p.id]); return ok(`${TRADE[r].name}: ${lv < 0 ? 'forgotten' : LEVELS[lv].word}.`);
+    }
     case 'trait': {
       const p = who(cmd.id); if (!p || !TRAITS[cmd.trait]) break;
       if (cmd.on) { const opp = TRAITS[cmd.trait].opposite; p.traits = p.traits.filter((t) => t !== opp); if (!p.traits.includes(cmd.trait)) p.traits.push(cmd.trait); }
@@ -499,6 +509,7 @@ export function parseConsole(w: World, line: string): CheatCmd | { error: string
   if (SKILLS.includes(v as SkillKey)) return { op: 'skill', skill: v as SkillKey, value: Number(rest[0]), id: target(rest.slice(1).join(' ') || undefined) };
   if (v === 'add' && rest[0] === 'trait') return { op: 'trait', trait: keyOfTrait(rest[1]), on: true, id: target(rest.slice(2).join(' ') || undefined) };
   if (v === 'remove' && rest[0] === 'trait') return { op: 'trait', trait: keyOfTrait(rest[1]), on: false, id: target(rest.slice(2).join(' ') || undefined) };
+  if (v === 'trade') { const r = Object.values(TRADE).find((x) => x.name.toLowerCase().startsWith((rest[0] ?? '?').toLowerCase()) || x.key === rest[0]); if (!r) return { error: `No such trade. Try: ${Object.values(TRADE).map((x) => x.name.toLowerCase().split(' ')[0]).join(', ')}` }; return { op: 'trade', role: r.key, level: Number(rest[1] ?? 1), id: target(rest.slice(2).join(' ') || undefined) }; }
   if (v === 'trait') return { op: 'trait', trait: keyOfTrait(rest[0]), on: true, id: target(rest.slice(1).join(' ') || undefined) };
   if (v === 'money' || v === 'cash') return { op: 'money', amount: Number(rest[0]), id: target(rest.slice(1).join(' ') || undefined) };
   if (v === 'age') return { op: 'age', years: Number(rest[0]), id: target(rest.slice(1).join(' ') || undefined) };
@@ -565,6 +576,7 @@ function keyOfTrait(s: string): string {
 
 export const CONSOLE_HELP = [
   'nerve 20 · cunning 18 [name]          set a skill (yours, or someone\'s)',
+  'trade driving 0 to 3 [name]  how good he is at one of the nine trades',
   'trait cruel [name] · remove trait proud  add or remove a trait',
   'money 5000 · age 30 · immortal [off]   yourself, unless a name follows',
   'nemesis "Tommaso Ferrante"            swear vengeance on someone',

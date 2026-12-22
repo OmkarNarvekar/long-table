@@ -6,12 +6,12 @@ import { TWISTS, LEADS } from './twists';
 import { MORE_JOBS, MORE_BEATS } from './jobs2';
 
 export type JobCat = 'heist' | 'theft' | 'hustle' | 'fix' | 'muscle' | 'paper' | 'smuggling' | 'politics' | 'family';
-/** What a man brings to a crew. Derived from his skills, his traits and his history. */
+/** What a man brings to a crew: the nine trades (data/trades.ts, trades.ts). */
 export type Role = 'wheelman' | 'muscle' | 'gun' | 'talker' | 'mechanic' | 'books' | 'inside' | 'fixer' | 'eyes';
 
 export const ROLE_LABEL: Record<Role, string> = {
-  wheelman: 'wheelman', muscle: 'muscle', gun: 'a gun', talker: 'a talker', mechanic: 'locks and cards', books: 'books',
-  inside: 'knows people', fixer: 'a fixer', eyes: 'eyes',
+  wheelman: 'driver', muscle: 'muscle', gun: 'gunman', talker: 'talker', mechanic: 'locks man', books: 'bookkeeper',
+  inside: 'insider', fixer: 'fixer', eyes: 'lookout',
 };
 export const ROLE_DESC: Record<Role, string> = {
   wheelman: 'Drives like the car owes him money.', muscle: 'Big, and nobody has ever had to ask him twice.', gun: 'Steady with a pistol, and has used it. Do not ask where.',
