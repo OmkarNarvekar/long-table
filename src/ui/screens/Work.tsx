@@ -181,6 +181,7 @@ function Job({ j, canLead, onPlan, onDrop }: { j: JobCard; canLead: boolean; onP
       <div className="l">{j.label}</div>
       <div className="where muted small">{j.venue ? `${j.venue}, ` : ''}{j.hood}</div>
       <div className="h">{j.blurb}</div>
+      {j.mark && <div className="job-mark small">{j.mark}</div>}
       <div className="src small">{sourceLine(j)}{j.target && <> The mark: <PersonLink p={j.target} />.</>}</div>
       <dl className="facts small">
         {j.ground && <><dt>Ground</dt><dd>{j.ground}</dd></>}
@@ -237,6 +238,7 @@ function PlanJob({ j, onClose }: { j: JobCard; onClose: () => void }) {
         <div className="stamp"><span>THE WORK · {j.catLabel.toUpperCase()}</span><span>{sim.latest?.dateLong}</span></div>
         <h2 id="plan-title">{j.label}</h2>
         <p className="ink2">{j.blurb}</p>
+        {j.mark && <p className="job-mark small">{j.mark}</p>}
 
         <div className="plan-grid">
           <div>

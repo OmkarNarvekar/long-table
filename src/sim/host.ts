@@ -2,7 +2,7 @@
 import type { Role } from './data/jobs';
 import { cmdTrade } from './trades';
 import { cmdInterfere } from './watch';
-import type { Delegation, World } from './types';
+import type { Delegation, MoveParts, World } from './types';
 import { setPrecaution } from './precautions';
 import { ctxOf, type Ctx } from './world';
 import { newWorld, type NewGameOpts } from './gen';
@@ -16,6 +16,8 @@ import type { Summary } from './viewtypes';
 import { familyView, ledgerView, mapView, venueDetail } from './view2';
 import { orgView } from './orgview';
 import { performBusiness } from './table';
+import { moveView, planMove } from './moves';
+import { setPlace, type PlaceSetting } from './ground';
 import { migrate } from './migrate';
 import { wire } from './wire';
 import { clearHalt, cmdRounds, type RoundsCmd } from './rounds';
@@ -57,6 +59,7 @@ export type Query =
   | { q: 'help' }
   | { q: 'work' }
   | { q: 'job'; id: number; approach?: string; crew?: number[]; cut?: Job['cut']; cautions?: string[] }
+  | { q: 'move'; key: string; venue: number; parts: MoveParts }
   | { q: 'seats' }
   | { q: 'law' }
   | { q: 'yard' }
@@ -95,6 +98,8 @@ export type Command =
   | { c: 'scheme_off'; id: number }
   | { c: 'plan'; target: number }
   | { c: 'biz'; key: string; target: number }
+  | { c: 'move'; key: string; venue: number; parts: MoveParts }
+  | { c: 'place'; id: number; set: PlaceSetting; value?: string | number }
   | { c: 'war'; key: string; target: number; arg?: number }
   | { c: 'cheat'; cmd: CheatCmd }
   | { c: 'console'; line: string }
@@ -195,6 +200,7 @@ export class SimHost {
       case 'help': return CONSOLE_HELP;
       case 'work': return workView(w);
       case 'job': return jobPlanView(w, q.id, q.approach, q.crew, q.cut, q.cautions);
+      case 'move': return moveView(w, q.key, q.venue, q.parts);
       case 'seats': return seatsView(w);
       case 'law': return lawView(w);
       case 'yard': return yardView(w);
@@ -246,6 +252,8 @@ export class SimHost {
       case 'scheme_off': return callOffScheme(this.c, cmd.id);
       case 'plan': { const x = this.w.outfits[cmd.target]; return x ? startPlan(this.c, x) : 'There is nobody to plan against.'; }
       case 'biz': return performBusiness(this.c, cmd.key, cmd.target);
+      case 'move': return planMove(this.c, cmd.key, cmd.venue, cmd.parts);
+      case 'place': return setPlace(this.c, cmd.id, cmd.set, cmd.value);
       case 'war': return cmdWar(this.c, cmd.key, cmd.target, cmd.arg);
       case 'cheat': { this.snapshot(); const r = runCheat(this.c, cmd.cmd); forgetStanding(this.w); return r; }
       case 'keep': return this.keep();

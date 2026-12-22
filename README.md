@@ -43,6 +43,12 @@ offered depends on the neighbourhood, the places in it, and what kind of man you
 see different work. You pick the approach, the crew and the split, and the job comes back to you mid-way with a choice.
 Men who come through jobs with you become your set.
 
+Before you move on a place you sit down and say who goes in first, who watches the street, and who stays to run it. Men are
+in one place at a time, so a good man out on your work is not minding his own place. Once you are made you can have up to
+five associates of your own, won over, asked for or taken from other soldiers, and they come with you when you make capo. A
+crew gets tighter or looser with how its men are treated. Each place you have a say in can be run quietly or squeezed, handed
+to another man, turned to another trade or let go, and a job done there leaves its mark on it for a season.
+
 Families who owe yours can be called on to put one of theirs to work for you off the books: a deniable, who carries,
 watches, drives, burns and takes the fall, until their nerves go.
 

@@ -1,4 +1,5 @@
 // Layer 2 views: the street map, the Family, the Ledger. Filtered through the fog like everything else.
+import { placeNotes, placeView } from './ground';
 import { fmtDate, fmtMonth, yearOf } from './calendar';
 import { RACKETS, VENUE_KINDS } from './data/rackets';
 import type { Outfit, Person, Venue, World } from './types';
@@ -61,7 +62,7 @@ export function venueView(w: World, v: Venue, src?: Set<number>): VenueView {
     owner: o?.id, ownerName: o?.name, manager: mgr && (mineOutfit || !w.player.fog || (src ?? sources(w)).has(mgr.id)) ? ref(w, mgr, src) : undefined,
     racket: v.racket, racketLabel: v.racket ? RACKETS[v.racket].label : undefined, tier: v.tier, front: v.front,
     heat: Math.round(v.heat), closed: !!(v.closedUntil && v.closedUntil > w.day), earned: knowsBooks ? v.earned ?? 0 : undefined,
-    mine: !!pl && v.manager === pl.id, ours: mineOutfit, actions: venueActions(w, v),
+    mine: !!pl && v.manager === pl.id, ours: mineOutfit, actions: venueActions(w, v), notes: placeNotes(w, v), run: placeView(w, v, src),
   };
 }
 

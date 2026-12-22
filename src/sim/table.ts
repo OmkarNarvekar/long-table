@@ -9,6 +9,7 @@ import { age, chron, hoursFor, isAlive, isInside, isLawman, loyalty, noHours, P,
 import { members } from './outfits';
 import { aiRuling, booksOpen, crewOf, enlist, makeMan, petitionsFor, rulePetition } from './family';
 import { atWar, declareWar, startOp, warsOf } from './ops';
+import { autoParts, MOVES, planMove } from './moves';
 import { claimVenue } from './street';
 import { raise } from './events';
 import { nm, first } from './text';
@@ -89,7 +90,8 @@ function openVenueActions(w: World, v: Venue): BizView[] {
   const ap = w.player.ap ?? 0;
   const add = (key: string, label: string, hint: string, ok = true, reason?: string) => { const h = hoursFor(key); out.push({ key, label, hint, target: v.id, enabled: ok && ap >= h, reason: ok && ap < h ? noHours(h) : reason, hours: h }); };
   const busy = w.ops.some((x) => !x.done && x.leader === p.id);
-  if (v.owner === undefined) add('shakedown', 'Shake it down', `Nerve ${skill(p, 'nerve')}. Put the place on an envelope for ${o.name}. It will be yours to run.`, !busy, 'You are already running an operation.');
+  if (v.owner === undefined && v.owes && v.owes.outfit === o.id && v.owes.until > w.day) out.push({ key: 'callin', label: 'Bring him in with you', hint: 'He owes you a good turn. No leaning, no heat.', target: v.id, enabled: ap >= 1, reason: ap < 1 ? noHours(1) : undefined, hours: 1 });
+  if (v.owner === undefined) add('shakedown', 'Shake it down', `Nerve ${skill(p, 'nerve')}. Put the place on an envelope for ${o.name}. You choose who goes, and who runs it after.`, !busy, 'You are already running an operation.');
   else if (v.owner !== o.id) {
     const rank = p.rank === 'associate' ? 'Your capo has to approve it.' : p.rank === 'boss' ? 'Your word is enough.' : 'You will tell your capo after.';
     add('takeover', 'Take it from them', `${rank} ${w.outfits[v.owner]?.name ?? 'They'} will remember it, and may answer it.`, !busy, 'You are already running an operation.');
@@ -152,6 +154,8 @@ export function performBusiness(c: Ctx, key: string, target: number): string {
   const list = v && !['kickup', 'ask_racket', 'ask_made', 'kickup_up', 'kickup_down', 'mattresses', 'mattresses_off', 'narcotics'].includes(key) ? venueActions(w, v) : other && (key === 'declare_war' || key === 'ask_sitdown') ? outfitActions(w, other) : businessActions(w);
   const a = list.find((x) => x.key === key);
   if (!a || !a.enabled) return a?.reason ?? 'Not possible.';
+  // asked for without sitting down to plan it: the best of the men who would come
+  if (v && MOVES.has(key)) return planMove(c, key, v.id, autoParts(w, key, v));
   spendHours(w, hoursFor(key));
   const capo = P(w, p.capo) ?? P(w, o.boss);
   const boss = P(w, o.boss);
@@ -193,12 +197,6 @@ export function performBusiness(c: Ctx, key: string, target: number): string {
       if (!o.narcotics) for (const x of w.venues) if (x.owner === o.id && x.racket === 'narcotics') x.racket = undefined;
       for (const k of members(w, o)) if (age(w, k) >= 50) remember(w, k.id, p.id, { kind: o.narcotics ? 'slight' : 'esteem', act: o.narcotics ? 'allowed_narcotics' : 'forbade_narcotics', w: 8 });
       msg = o.narcotics ? 'The family will deal. The old men at the table looked at their plates.' : 'No narcotics. You said it at the table, so it is a rule.';
-      break;
-    }
-    case 'shakedown': case 'takeover': case 'hijack': case 'bombing': {
-      const op = startOp(c, o, key, p, { venue: v?.id, player: true });
-      msg = op ? `${key === 'hijack' ? 'You have a man inside the terminal who knows which truck.' : key === 'bombing' ? 'A man who knows about these things has been sent for.' : `You and ${op.team.length ? op.team.map((id) => first(w.people[id])).join(' and ') : 'nobody else'} will go and see about ${v?.name}.`}` : 'It is already in hand.';
-      if (key === 'takeover' && p.rank === 'associate' && capo && loyalty(w, capo.id, p.id) < 0) { if (op) op.done = true; msg = `${first(capo)} told you to stay in your lane.`; }
       break;
     }
     case 'take_over_running': {

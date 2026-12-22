@@ -69,7 +69,7 @@ export function hasRoom(p: Person, r: Role): boolean {
 }
 
 /** Is he one of the player's people, whose progress the player would hear about? */
-const watched = (w: World, p: Person) => p.id === w.player.charId || p.houseId === w.player.houseId || p.capo === w.player.charId || (w.player.guys ?? []).includes(p.id);
+const watched = (w: World, p: Person) => p.id === w.player.charId || p.houseId === w.player.houseId || p.capo === w.player.charId || p.pledge?.to === w.player.charId || (w.player.guys ?? []).includes(p.id);
 
 /** Practice. `why` is how he came by it, kept for his page. Returns a line when he has stepped up, for the story of the day. */
 export function practise(c: Ctx, p: Person, r: Role, pts: number, why: string): string | undefined {

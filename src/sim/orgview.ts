@@ -1,6 +1,8 @@
 // Who answers to whom, as far as the player is allowed to see. The boss, the underboss, the consigliere and every capo of any
 // outfit are common knowledge; below them a man is named only if the player could know him (a man of his own outfit, a man
 // from his own streets, a man he has dealt with or a man with a name). The rest are counted, never named.
+import { aimLine, aimProgress, canHold, crewState, isOwn, knownFor, knownName, MAX_OWN, ownMen, TIGHT_NOTE, tightWord } from './crews';
+import { monthYear } from './text';
 import { YEAR } from './calendar';
 import { atWar } from './ops';
 import { liveOutfits, outfitStrength } from './family';
@@ -51,6 +53,17 @@ function lineView(w: World, pl: Person, src: Set<number>): OrgLine[] {
   });
 }
 
+/** How a crew of the player's outfit stands: how tight, what it is known for, and (in his own) what it has been asked for. */
+function standing(w: World, lead: number, own: boolean): Pick<OrgCrew, 'tight' | 'known' | 'aim'> {
+  const s = crewState(w, lead);
+  if (!s) return {};
+  const word = tightWord(s.tight), k = knownFor(w, lead);
+  return {
+    tight: { word, note: TIGHT_NOTE[word], n: Math.round(s.tight) }, known: k ? knownName(k) : undefined,
+    aim: own && s.aim ? { line: aimLine(w, s.aim), so: aimProgress(w, s.aim), until: monthYear(s.aim.until) } : undefined,
+  };
+}
+
 export function chartOf(w: World, o: Outfit, src: Set<number>, pat: Map<number, number>): OrgChart {
   const pl = me(w);
   const mine = !!pl && pl.outfitId === o.id;
@@ -61,7 +74,8 @@ export function chartOf(w: World, o: Outfit, src: Set<number>, pat: Map<number, 
   const guysOf = new Set(mine ? (w.player.guys ?? []) : []);
   const man = (p: Person): OrgMan => {
     const x: OrgMan = { ref: ref(w, p, src) };
-    if (guysOf.has(p.id)) x.yours = true;
+    if (mine && isOwn(w, p) && p.rank === 'associate') x.own = true;
+    else if (guysOf.has(p.id)) x.yours = true;
     return x;
   };
 
@@ -106,6 +120,7 @@ export function chartOf(w: World, o: Outfit, src: Set<number>, pat: Map<number, 
       capo: ref(w, k, src), soldiers: placed.shown, loose: placed.loose, men: list.length, hidden: placed.hidden,
       venues: w.venues.filter((v) => v.owner === o.id && (v.manager === k.id || P(w, v.manager)?.capo === k.id)).length,
       yours: !!pl && mine && (pl.capo === k.id || pl.id === k.id),
+      ...(mine ? standing(w, k.id, !!pl && (pl.capo === k.id || pl.id === k.id)) : {}),
     };
   });
   crews.sort((a, b) => Number(b.yours) - Number(a.yours) || b.men - a.men || a.capo.id - b.capo.id);
@@ -130,6 +145,7 @@ export function chartOf(w: World, o: Outfit, src: Set<number>, pat: Map<number, 
     },
     line: mine && pl ? lineView(w, pl, src) : [],
     guys: mine ? (w.player.guys ?? []).map((id) => P(w, id)).filter((p): p is Person => !!p && isAlive(p) && p.outfitId === o.id).map((p) => ref(w, p, src)) : [],
+    own: mine && pl && canHold(pl) ? { men: ownMen(w).filter((p) => p.rank === 'associate').map((p) => ref(w, p, src)), max: MAX_OWN } : undefined,
   };
 }
 

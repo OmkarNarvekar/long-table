@@ -13,6 +13,9 @@ import { delegated, raise } from './events';
 import { liveOutfits, outfitStrength } from './family';
 import { wedding } from './life';
 import { spoiledResolve, spoiledShare } from './watch';
+import { tightOf, towardAim } from './crews';
+import { groundDef, isOut } from './out';
+import { doorLeak, resolveMove } from './moves';
 import { endCampaign, hidingPenalty, initFronts, isHiding, POSTURE_AGGRESSION, postureOf, warCampaign } from './war';
 
 const OP_LABEL: Record<OpKind, string> = {
@@ -21,17 +24,17 @@ const OP_LABEL: Record<OpKind, string> = {
 };
 export const opLabel = (k: OpKind) => OP_LABEL[k];
 
-export interface OpOpts { venue?: number; target?: number; war?: number; team?: Person[]; player?: boolean }
+export interface OpOpts { venue?: number; target?: number; war?: number; team?: Person[]; player?: boolean; parts?: Operation['parts'] }
 
 /** Starts an operation. The leader picks a team from his crew. */
 export function startOp(c: Ctx, o: Outfit, kind: OpKind, leader: Person, opts: OpOpts = {}): Operation | undefined {
   const { w, rng } = c;
   if (w.ops.some((x) => !x.done && x.leader === leader.id && x.kind === kind && x.target === opts.target && x.venue === opts.venue)) return undefined;
-  const crew = members(w, o).filter((p) => p.id !== leader.id && (p.capo === leader.id || (leader.capo !== undefined && p.capo === leader.capo)) && !(p.prisonUntil && p.prisonUntil > w.day));
+  const crew = members(w, o).filter((p) => p.id !== leader.id && (p.capo === leader.id || (leader.capo !== undefined && p.capo === leader.capo)) && !(p.prisonUntil && p.prisonUntil > w.day) && !w.ops.some((x) => !x.done && x.parts && x.team.includes(p.id)));
   const team = opts.team ?? rng.shuffle(crew).slice(0, kind === 'hit' ? rng.int(1, 2) : kind === 'recruit' || kind === 'generosity' || kind === 'front' ? 0 : rng.int(1, 3));
   const op: Operation = {
     id: nid(w), kind, outfit: o.id, leader: leader.id, team: team.map((p) => p.id), venue: opts.venue, target: opts.target,
-    progress: 0, started: w.day, war: opts.war, player: opts.player,
+    progress: 0, started: w.day, war: opts.war, player: opts.player, ...(opts.parts ? { parts: opts.parts } : {}),
   };
   w.ops.push(op);
   w.metrics.opsLaunched++;
@@ -58,7 +61,7 @@ export function opsMonthly(c: Ctx) {
     op.progress += pace * (0.7 + rng.next() * 0.6) * (hidden > 0 ? 0.35 : 1);
     // every man who knows is a man who can talk
     const talkers = op.team.length + 1;
-    if (!op.leaked && (op.kind === 'takeover' || op.kind === 'hit' || op.kind === 'bombing') && rng.chance(0.025 * talkers * (1.3 - skill(leader, 'discretion') / 25))) leak(c, op, o);
+    if (!op.leaked && (op.kind === 'takeover' || op.kind === 'hit' || op.kind === 'bombing') && rng.chance(0.025 * talkers * (1.3 - (op.parts ? doorLeak(w, op) : skill(leader, 'discretion')) / 25))) leak(c, op, o);
     if (op.progress >= 100) resolveOp(c, op, o, leader, v, t);
   }
   if (w.ops.length > 300) w.ops = w.ops.filter((x) => !x.done || w.day - x.started < 3 * 365);
@@ -89,6 +92,7 @@ function leak(c: Ctx, op: Operation, o: Outfit) {
 function resolveOp(c: Ctx, op: Operation, o: Outfit, leader: Person, v: Venue | undefined, t: Person | undefined) {
   const { w, rng } = c;
   if (spoiledResolve(c, op)) return;
+  if (op.parts && resolveMove(c, op, o, leader, v)) return;
   const team = op.team.map((id) => w.people[id]).filter(isAlive);
   const pl = w.people[w.player.charId];
   const mine = op.player || leader.id === pl?.id || team.includes(pl);
@@ -107,6 +111,7 @@ function resolveOp(c: Ctx, op: Operation, o: Outfit, leader: Person, v: Venue | 
       }
       claimVenue(c, v, o);
       v.manager = leader.id;
+      towardAim(w, leader, 'take', 1, v.hood);
       leader.standing = Math.min(100, leader.standing + 2);
       moveSentiment(w, v.hood, o.id, -2, 4);
       addHeat(w, v.hood, 3);
@@ -120,7 +125,7 @@ function resolveOp(c: Ctx, op: Operation, o: Outfit, leader: Person, v: Venue | 
       if (!defender || defender.dissolved || defender === o) { op.kind = 'shakedown'; resolveOp(c, op, o, leader, v, t); return; }
       const dm = P(w, v.manager);
       const att = skill(leader, 'nerve') + team.length * 3 + outfitStrength(w, o) / 6 + (op.leaked ? -4 : 0);
-      const def = (dm && isAlive(dm) ? skill(dm, 'nerve') : 4) + outfitStrength(w, defender) / 6 + (defender.mattresses && defender.mattresses > w.day ? 3 : 0);
+      const def = (dm && isAlive(dm) && !isOut(w, dm.id) ? skill(dm, 'nerve') : 4) + groundDef(w, v, o.id) + (dm && isAlive(dm) ? (tightOf(w, dm) - 50) / 12 : 0) + outfitStrength(w, defender) / 6 + (defender.mattresses && defender.mattresses > w.day ? 3 : 0);
       const win = rng.chance(Math.max(0.15, Math.min(0.85, 0.5 + (att - def) / 30)));
       (defender.grudges ??= {})[o.id] = (defender.grudges[o.id] ?? 0) + (win ? 26 : 12);
       if (win) {
@@ -130,6 +135,7 @@ function resolveOp(c: Ctx, op: Operation, o: Outfit, leader: Person, v: Venue | 
         }
         claimVenue(c, v, o);
         v.manager = leader.id;
+        towardAim(w, leader, 'take', 1, v.hood);
         leader.standing = Math.min(100, leader.standing + 4);
         w.metrics.takeovers++;
         addHeat(w, v.hood, 6);

@@ -38,7 +38,7 @@ const rich = (w: World) => Math.round(25000 * (1 + Math.max(0, yearOf(w.day) - 1
 const VICES = ['drinker', 'gambler', 'addict'];
 const wounds = (w: World, p: Person) => {
   let n = 0;
-  for (const id of ensureIndex(w).relsBy.get(p.id) ?? []) for (const m of rel(w, p.id, id).mems) if (!m.inherited && (m.kind === 'betrayal' || m.act === 'tried_to_kill') && ++n >= 2) return n;
+  for (const r of ensureIndex(w).rm.get(p.id)?.values() ?? []) for (const m of r.mems) if (!m.inherited && (m.kind === 'betrayal' || m.act === 'tried_to_kill') && ++n >= 2) return n;
   return n;
 };
 

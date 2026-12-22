@@ -2,7 +2,7 @@
 // that each thing costs and pays what it says, that it cannot be ground out, and that every scene reads cleanly.
 // Usage: npx tsx src/headless/home.ts [seed=4242]
 import { newWorld } from '../sim/gen';
-import { age, closeKin, ctxOf, ensureIndex, feel, houseMembers, isAlive, isInside, P, rel, remember } from '../sim/world';
+import { age, closeKin, ctxOf, ensureIndex, feel, houseMembers, isAlive, isInside, P, recompute, rel, remember } from '../sim/world';
 import { dateOf, dayOf, yearOf } from '../sim/calendar';
 import { advanceDay } from '../sim/tick';
 import { performAction, playerActions } from '../sim/player';
@@ -172,6 +172,8 @@ const bd = adults[0];
 bd.born = dayOf(yearOf(w.day) - 50, dateOf(w.day).m, dateOf(w.day).d);
 w.day = dayOf(yearOf(w.day), dateOf(w.day).m, dateOf(w.day).d);
 say(!!opt(bd, 'birthday', 'card'), 'on the day itself, a birthday is there to be remembered');
+// a relative who already thinks the world of you has no room to think better: start from a plain regard
+{ const r = rel(w, bd.id, pl.id); r.mems = []; recompute(r); }
 const bday = run(bd, 'birthday', 'card');
 say(bday.r.ok && bday.d > 0, 'remembering it brings you closer', `+${bday.d.toFixed(1)}`);
 w.day += 1; clean();
