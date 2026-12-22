@@ -1064,3 +1064,11 @@ pattern .g-cross { fill: none; stroke: var(--ink-3); stroke-width: .45; }
 .venue-notes { color: var(--ink-2); font-style: italic; }
 .org-aim { margin: 0 0 8px; padding-bottom: 6px; border-bottom: 1px dotted var(--rule); }
 .job-mark { margin: 4px 0; padding-left: 9px; border-left: 2px solid var(--blood); color: var(--ink-2); }
+
+/* iPhone Safari: no text inflation, notch and home-bar safe areas, dynamic toolbar height */
+html { -webkit-text-size-adjust: 100%; }
+@media (max-width: 760px) {
+  main.page { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); padding-bottom: max(60px, calc(env(safe-area-inset-bottom) + 24px)); }
+  .toast { bottom: max(18px, calc(env(safe-area-inset-bottom) + 10px)); }
+  .map-stage { height: 62dvh; }
+}
