@@ -209,9 +209,7 @@ for (const m of crew) { const h = crewOf(m); for (const a of h) crewUnion.add(a.
 console.log(`  with the crew, offered somewhere: ${[...crewUnion].join(', ') || 'nothing'}`);
 say(crew.length >= 10 && thinCrew <= crew.length * 0.1, 'nearly every man in the outfit has at least two kinds of dealing on offer', `${thinCrew} of ${crew.length} have fewer`);
 say(crewUnion.size >= 5, 'there is variety in the crew: five kinds or more', `${crewUnion.size}`);
-// a relative can be taught a trade, or teach one; nothing else that belongs to the crew is for the family
-const TRADE_TALK = ['teachtrade', 'asktrade', 'schooltrade'];
-say(!!stranger && crewOf(stranger).length === 0 && !!mate && crewOf(mate).every((a) => TRADE_TALK.includes(a.key)), 'outsiders and your own family are not the crew', '');
+say(!!stranger && crewOf(stranger).length === 0 && !!mate && crewOf(mate).length === 0, 'outsiders and your own family are not the crew', '');
 
 const pal = peers.find((m) => !!opt(m, 'runwith', 'ask')) ?? peers[0];
 const boss = seniors.find((m) => m.rank === 'boss') ?? seniors[0];

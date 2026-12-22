@@ -5,7 +5,8 @@ import { newWorld } from '../sim/gen';
 import { ctxOf, isAlive } from '../sim/world';
 import { advanceDay } from '../sim/tick';
 import { members } from '../sim/outfits';
-import { dossier } from '../sim/view';
+import { dossier, tradeViews } from '../sim/view';
+import { beginLife, PATHS } from '../sim/paths';
 import { jobPlanView, workView } from '../sim/view3';
 import { makeJob, oddsOf, specialities } from '../sim/jobs';
 import { cmdTrade, learnFromJob, practise, settle, tradeLevel, tradesOf } from '../sim/trades';
@@ -129,7 +130,17 @@ console.log('E. what the page says');
   if (stranger) { settle(stranger); const s = dossier(w, stranger.id)!; say(s.intel >= 1 || s.knownFor === undefined, 'a man you know nothing about shows no trades'); }
 }
 
-console.log('F. the words');
+console.log('F. every way in');
+for (const p of PATHS) {
+  const sw = newWorld({ seed: seed + 1, path: p.key, heritage: 'italian' });
+  const sc = ctxOf(sw);
+  beginLife(sc, { path: p.key, heritage: 'italian', houseName: 'Test', firstName: 'Sal' } as Parameters<typeof beginLife>[1]);
+  const v = tradeViews(sw, sw.people[sw.player.charId]);
+  v.forEach((x) => read(x.from.charAt(0).toUpperCase() + x.from.slice(1)));
+  say(v.length >= 1 && v[0].level === 1, `${p.label}: starts able in a trade`, v.map((x) => `${x.name} ${x.word}, ${x.from}`).join('; '));
+}
+
+console.log('G. the words');
 const slips: Slips = new Map();
 for (const s of seen) lint(slips, 'roles', s);
 say(report(slips) === 0, 'no slips in the text', `${seen.length} lines`);

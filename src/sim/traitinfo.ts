@@ -64,5 +64,5 @@ export function traitFrom(w: World, p: Person, key: string): string {
     if (m?.traits.includes(key)) return `from his mother, ${first(m)}`.replace('his', p.sex === 'm' ? 'his' : 'her');
     return 'born that way';
   }
-  return grp === 'background' ? 'from before you knew him' : grp === 'vice' || grp === 'code' ? 'the life he has led' : '';
+  return grp === 'background' ? (p.id === w.player.charId ? 'before the story starts' : 'from before you knew him') : grp === 'vice' || grp === 'code' ? 'the life he has led' : '';
 }

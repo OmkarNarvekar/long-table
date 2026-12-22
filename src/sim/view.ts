@@ -119,11 +119,11 @@ const FEAR_TEXT: Record<string, string> = { prison: 'Prison', poverty: 'Dying po
 // ---------------------------------------------------------------- dossier
 
 /** His trades, best first, the ones he is only starting on included. */
-export function tradeViews(p: Person): TradeView[] {
+export function tradeViews(w: World, p: Person): TradeView[] {
   const t = tradesOf(p);
   return (Object.keys(t) as Role[]).sort((a, b) => t[b]! - t[a]!).map((r) => {
     const l = levelAt(t[r]!);
-    return { role: r, name: TRADE[r].name, label: ROLE_LABEL[r], level: l, word: LEVELS[l].word, use: TRADE[r].use, from: p.got?.[`t:${r}`]?.w ?? 'before you knew him', practice: t[r]!, next: LEVELS[l + 1]?.at, skill: TRADE[r].skill };
+    return { role: r, name: TRADE[r].name, label: ROLE_LABEL[r], level: l, word: LEVELS[l].word, use: TRADE[r].use, from: p.got?.[`t:${r}`]?.w ?? (p.id === w.player.charId ? 'something you picked up growing up' : 'before you knew him'), practice: t[r]!, next: LEVELS[l + 1]?.at, skill: TRADE[r].skill };
   });
 }
 
@@ -147,7 +147,7 @@ export function dossier(w: World, id: number): Dossier | undefined {
   if (L >= 1) {
     d.skillWords = {} as Record<SkillKey, string>;
     for (const k of SKILLS) d.skillWords[k] = SKILL_WORDS(skill(p, k));
-    d.knownFor = tradeViews(p);
+    d.knownFor = tradeViews(w, p);
     if (p.course && (p.id === w.player.charId || p.houseId === w.player.houseId || L >= 2)) d.course = `Learning ${TRADE[p.course.role].name.toLowerCase()}, until ${fmtMonth(p.course.until)}.`;
     if (p.id === w.player.charId) d.ahead = ahead(w, p);
     const assoc: { rel: string; q: Person }[] = [];

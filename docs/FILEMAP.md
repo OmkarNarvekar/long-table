@@ -7,7 +7,7 @@ Find a file with `grep -n -i <word> docs/FILEMAP.md`. Paths are under `src/` unl
 sim/acts.ts [439] What people do to each other. Each act writes memories, deeds, reputation and a line in the record.
 sim/approaches.ts [705] What the player can do with a person, and the different ways of doing it. Every verb has approaches; the odds
 sim/approaches2.ts [204] More to do with people than the first set of verbs: favours with a reason behind them, and (further down) the slice of life
-sim/approaches3.ts [742] The slice of life: time at home with the family, the men of the crew at the club, and the quiet dealings between
+sim/approaches3.ts [747] The slice of life: time at home with the family, the men of the crew at the club, and the quiet dealings between
 sim/approachesInside.ts [314] Inside: what a man can do about the men he is locked up with, and how little he can do about anybody else. A cell has
 sim/calendar.ts [30] Days are counted from 1 January 1920.
 sim/cheats.ts [600] The Back Room. Bend the city; then watch how it reacts to someone it cannot stop.
@@ -53,7 +53,7 @@ sim/orgbrain.ts [153] The organisation brain. Each season every AI outfit scores
 sim/orgview.ts [168] Who answers to whom, as far as the player is allowed to see. The boss, the underboss, the consigliere and every capo of any
 sim/out.ts [22] Men are in one place at a time. A man who is out on the player's work is not minding his place, and is not free for anything else.
 sim/outfits.ts [223] Outfits: the organisations people belong to. Layer 1 runs ranks, making men and succession;
-sim/paths.ts [630] Every way into the life. Each entry path builds the player's first house, first relationships and first debts in
+sim/paths.ts [652] Every way into the life. Each entry path builds the player's first house, first relationships and first debts in
 sim/player.ts [108] What the player can do to another person: the verbs and their approaches live in approaches.ts; family business
 sim/playercmds.ts [79] The player's hand on the work, the seats and the deniables: what the screens send, checked and paid for in hours.
 sim/precautions.ts [127] Keeping your head down, on retainer. Arrangements you pay for by the month and leave running: they cost more the grander you
@@ -230,7 +230,7 @@ npm run check:factions | headless/factions.ts [174] Factions as a foot soldier m
 npm run check:favours | headless/favours.ts [94] "Do them a favour": not everyone needs help with a landlord, a boss does not, and the same good turn cannot be
 (no npm script) | headless/gallery.tsx [106] A sheet of portraits for looking at: every decade, station, age and mark, at every size, on both papers.
 (no npm script) | headless/galleryworld.ts [40] Real families from a simulated world, for the portrait gallery: a grandfather, his sons and their sons, side by side.
-npm run check:home | headless/home.ts [429] At home, with the crew, and between families: what the dossier offers besides "pull a job". Checks who is offered what,
+npm run check:home | headless/home.ts [427] At home, with the crew, and between families: what the dossier offers besides "pull a job". Checks who is offered what,
 npm run check:jobs | headless/jobs.ts [363] The work: is there enough of it, and does the board show the same thing twice?
 npm run map:sheet | headless/mapsheet.tsx [38] Renders the street map to a standalone HTML page, for looking at the engraving without starting a game.
 npm run check:memories | headless/memories.ts [82] Memories are read aloud on a dossier, so each one has to say who did what to whom and never the same person twice.
@@ -241,7 +241,7 @@ npm run check:org | headless/org.ts [243] The shape of an outfit as the player i
 npm run playtest | headless/playtest.ts [158] A robot player: makes a new game in manual mode and plays it badly but busily for years, using every screen's
 npm run check:precautions | headless/precautions.ts [133] The Law: ways to keep your head down that you can pay for and leave running. Each one has a monthly price, gets dearer as
 npm run check:prison | headless/prison.ts [340] The prison as a small city. Sections held like turf, cars, guards, juice that cannot be farmed, and the resolver
-npm run check:roles | headless/roles.ts [138] What a man can do and what he is like: the nine trades (seeded from his history, practised on jobs, taught, paid for, carried
+npm run check:roles | headless/roles.ts [149] What a man can do and what he is like: the nine trades (seeded from his history, practised on jobs, taught, paid for, carried
 npm run check:rounds | headless/rounds.ts [101] The rounds: the auto mode for days inside. A day spends only the hours a man has; it picks from a short list of safe
 (no npm script) | headless/slips.ts [41] The usual sloppy-prose slips, looked for by the headless checks in anything the game writes: clippings, letters, scenes.
 npm run check:standing | headless/standing.ts [246] Standing and the oath. Standing is slow to earn once a man has a name, and being made is something a man earns.
