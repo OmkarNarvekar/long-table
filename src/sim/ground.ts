@@ -12,6 +12,7 @@ import { delegated } from './events';
 import { atWar } from './ops';
 import { bump, helpedCool, isOwn, leadOf, sawHim } from './crews';
 import { outNow } from './out';
+import { earsIn } from './watch';
 import { first, nm } from './text';
 import { ref } from './view';
 
@@ -116,7 +117,8 @@ export function placeNotes(w: World, v: Venue): string[] {
     if ((v.guardUntil ?? 0) > w.day) out.push('watched, for now');
     if ((v.boostUntil ?? 0) > w.day) out.push('trade is up');
     if (mayRun(w, v) && v.skim) out.push('takes in less than it should');
-  } else if (v.weak && v.weak.by === o && v.weak.until > w.day) out.push('softened up: easier to take, for now');
+  } else if (manOutKnown(w, v)) out.push(`${first(manOut(w, v)!)}, who runs it, is out on a job. Nobody is minding it tonight`);
+  else if (v.weak && v.weak.by === o && v.weak.until > w.day) out.push('softened up: easier to take, for now');
   else if (v.owes && v.owes.outfit === o && v.owes.until > w.day) out.push('the owner owes you a good turn');
   return out;
 }
@@ -260,6 +262,18 @@ export function applyMark(c: Ctx, job: Job, leader: Person): string | undefined 
   if (loud) return undefined;
   v.weak = undefined; v.guardUntil = until;
   return `They know at ${v.name} who it was, and there are two men on the door now.`;
+}
+
+/** The man who runs a place, when he is out on other work tonight and not in it. */
+export function manOut(w: World, v: Venue): Person | undefined {
+  const m = P(w, v.manager);
+  return m && isAlive(m) && !isInside(w, m) && outNow(w).has(m.id) ? m : undefined;
+}
+/** The same, for another outfit's place, when the player would have heard: he lives there, or has anybody there at all. */
+export function manOutKnown(w: World, v: Venue): Person | undefined {
+  if (v.owner === undefined || v.owner === me(w)?.outfitId) return undefined;
+  const m = manOut(w, v);
+  return m && (!w.player.fog || v.hood === me(w)?.hood || (me(w)?.outfitId != null && w.outfits[me(w).outfitId!].turf.includes(v.hood)) || earsIn(w, v.hood).score >= 0.05) ? m : undefined;
 }
 
 /** The places of the player's that are in trouble, and the sort of work that would help: the board leans that way. */

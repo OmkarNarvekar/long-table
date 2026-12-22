@@ -406,7 +406,7 @@ export function crewsMonthly(c: Ctx, month: number) {
     if (held && !x.pledge!.held) {
       x.pledge!.held = true;
       if (fundCovers(w, x) || onWeekly(w, x.id)) { remember(w, x.id, pl.id, { kind: 'debt', act: 'looked_after_inside', w: 8 }); chron(w, { kind: 'notice', text: `${nm(x)}, who's with you, has been locked up. There was a lawyer in the corridor before ${he(x)} had ${his(x)} belt off, because you pay for that sort of thing.`, people: [x.id], houses: [w.player.houseId], weight: 1, public: false }); }
-      else crewHooks.raise?.(c, 'man_inside', { who: x.id });
+      else if (x.held !== w.day) crewHooks.raise?.(c, 'man_inside', { who: x.id });   // he knows things: knows.ts has already sent word
     } else if (!held) x.pledge!.held = undefined;
   }
   const last = w.player.cool?.['own:drift'] ?? 0;

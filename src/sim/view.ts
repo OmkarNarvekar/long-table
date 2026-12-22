@@ -16,7 +16,8 @@ import { FEELINGS, SKILLS } from './types';
 import type { BoardView, ChronicleView, CityHouse, CityView, Dossier, TradeView, FeelingView, HouseView, MemoryView, PersonRef, Summary, TreeNode } from './viewtypes';
 import { crewOf } from './family';
 import { friendsOf, rivalsOf, tieOf } from './ties';
-import { age, ensureIndex, getRel, grudgeLevel, hatred, houseMembers, isAlive, kindVec, kinLabel, loyalty, P, skill } from './world';
+import { knowsView } from './knows';
+import { age, ctxOf, ensureIndex, getRel, grudgeLevel, hatred, houseMembers, isAlive, kindVec, kinLabel, loyalty, P, skill } from './world';
 import { dayHours } from './kit';
 import { feelingWord, memoryLine, nm, roleLabel } from './text';
 import { favoursOwedBy, favoursOwedTo } from './favours';
@@ -215,6 +216,7 @@ export function dossier(w: World, id: number): Dossier | undefined {
     if (f.creditorHouse === w.player.houseId && (f.debtor === id || f.debtorHouse === p.houseId)) d.favours.push({ id: f.id, direction: 'owes_you', what: f.what, size: f.size, year: yearOf(f.day), status: f.status });
     else if (f.debtorHouse === w.player.houseId && (f.creditor === id || f.creditorHouse === p.houseId)) d.favours.push({ id: f.id, direction: 'you_owe', what: f.what, size: f.size, year: yearOf(f.day), status: f.status });
   }
+  if (pl && isAlive(pl) && p.id !== pl.id && L >= 1) d.knows = knowsView(ctxOf(w), p);
   d.actions = pl && isAlive(pl) && isAlive(p) && pl.id !== p.id ? playerActions(w, pl, p) : [];
   if (pl && isAlive(pl) && isAlive(p) && pl.id !== p.id) { const why = freeEvening(w, pl, p); if (why) d.freeEvening = FREE_WORDS[why]; }
   d.chronicle = visibleChronicle(w, { person: id, limit: 30 });

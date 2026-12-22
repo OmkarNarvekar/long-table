@@ -15,6 +15,7 @@ import { addEvidence, addHeat as personHeat, addOutfitHeat, addOutrage, casesAga
 import { crusading, fedCover, HOLD_FACTOR, holdOf, holderOf, officeName, policeCover, seatOpen, seatsOf, touchHolds } from './seats';
 import { addHeat as hoodHeat, claimVenue, moveSentiment, venuesOf } from './street';
 import { delegated, raise } from './events';
+import { brew } from './brew';
 import { die } from './life';
 import { failedHit, murder } from './acts';
 import { releaseFromPrison, sendToPrison } from './prison';
@@ -248,7 +249,10 @@ function maybeStart(c: Ctx) {
     p *= Math.max(0.3, 1 - Math.max(0, policeCover(w, o.id)) * 0.3 - Math.max(0, fedCover(w, o.id)) * 0.3);
     if (!rng.chance(p)) continue;
     const fed = fedSerious(w) && (heat > 55 || o.narcotics || !!w.commission?.seats.includes(o.id)) && rng.chance(0.65);
-    startCrackdown(c, o, fed ? 'federal' : 'city', reasonFor(c, o));
+    const level = fed ? 'federal' : 'city', why = reasonFor(c, o);
+    // the player's own outfit gets word first, and a while to do something about it
+    if (brew(c, o, level, why)) continue;
+    startCrackdown(c, o, level, why);
     return;
   }
 }

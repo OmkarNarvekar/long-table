@@ -3,7 +3,7 @@
 // shows are the odds the move is settled by. Moves other people order are still picked and settled in ops.ts.
 import type { MoveParts, OpKind, Operation, Outfit, Person, Venue, World } from './types';
 import type { PersonRef } from './viewtypes';
-import { chron, hoursFor, isAlive, isInside, loyalty, P, getRel, remember, skill, spendHours, type Ctx } from './world';
+import { chron, ctxOf, hoursFor, isAlive, isInside, loyalty, P, getRel, remember, skill, spendHours, type Ctx } from './world';
 import { atWar, startOp } from './ops';
 import { outfitStrength } from './family';
 import { addHeat, claimVenue, moveSentiment, venuesOf } from './street';
@@ -13,6 +13,8 @@ import { bump, crewOdds, leadOf, sawHim, towardAim } from './crews';
 import { practise } from './trades';
 import { yearOf } from './calendar';
 import { groundDef, outNow } from './out';
+import { manOut, manOutKnown } from './ground';
+import { knowsView, noteMove, type KnowsView } from './knows';
 import { RACKETS } from './data/rackets';
 import { ref, sources } from './view';
 import { venueActions } from './table';
@@ -49,7 +51,7 @@ function known(w: World, men: Person[]): number {
   return pairs ? n / pairs : 0;
 }
 
-export function moveOdds(w: World, o: Outfit, key: OpKind, v: Venue, parts: MoveParts, leaked = false): MoveOdds {
+export function moveOdds(w: World, o: Outfit, key: OpKind, v: Venue, parts: MoveParts, leaked = false, tonight = false): MoveOdds {
   const { front, door, stay } = hands(w, parts);
   const men = [front, door, stay].filter((x): x is Person => !!x);
   const notes: string[] = [];
@@ -69,10 +71,13 @@ export function moveOdds(w: World, o: Outfit, key: OpKind, v: Venue, parts: Move
     const d = v.owner !== undefined ? w.outfits[v.owner] : undefined;
     const dm = P(w, v.manager);
     const ground = groundDef(w, v, o.id);
-    const att = nerve + team + outfitStrength(w, o) / 6 - (leaked ? 4 : 0);
-    const def = (dm && isAlive(dm) && !isInside(w, dm) ? skill(dm, 'nerve') : 4) + ground + (d ? outfitStrength(w, d) / 6 : 0) + (d?.mattresses && d.mattresses > w.day ? 3 : 0);
+    const gone = tonight ? manOut(w, v) : undefined;
+    // going tonight means going without looking the place over, but nobody who matters is in it
+    const att = nerve + team + outfitStrength(w, o) / 6 - (leaked ? 4 : 0) - (tonight ? 2 : 0);
+    const def = (dm && isAlive(dm) && !isInside(w, dm) && !gone ? skill(dm, 'nerve') : 2) + ground + (d ? outfitStrength(w, d) / 6 : 0) + (d?.mattresses && d.mattresses > w.day ? 3 : 0);
     p = clamp(0.5 + (att - def) / 30, 0.12, 0.88);
     if (dm && isInside(w, dm)) notes.push('the man who runs it is locked up');
+    if (gone) notes.push(`${first(gone)} is out, and nobody is minding it`, 'nobody has looked it over');
     if (ground > 0) notes.push('they are guarding it');
     if (ground < 0) notes.push('it has been softened up');
   } else if (key === 'shakedown') {
@@ -133,8 +138,10 @@ export interface MoveView {
   key: MoveKey; venue: number; title: string; place: string; line: string; hours: number; enabled: boolean; reason?: string;
   parts: { key: Part; label: string; hint: string }[];
   you: { ref: PersonRef; nerve: number; discretion: number; acumen: number };
-  men: { ref: PersonRef; word: CrewCand['word']; stayWord: CrewCand['word']; why: string; rel: string; jobs: number; nerve: number; discretion: number; acumen: number; minds?: string }[];
+  men: { ref: PersonRef; word: CrewCand['word']; stayWord: CrewCand['word']; why: string; rel: string; jobs: number; nerve: number; discretion: number; acumen: number; minds?: string; knows?: KnowsView }[];
   odds: MoveOdds;
+  /** The man who runs it is out on other work, and the player has heard: it can be done tonight. */
+  tonight?: { name: string; line: string };
 }
 const PART_TEXT: Record<Part, { label: string; hint: string }> = {
   front: { label: 'Goes in first', hint: 'Needs nerve. If it turns ugly, it turns ugly on him.' },
@@ -143,7 +150,7 @@ const PART_TEXT: Record<Part, { label: string; hint: string }> = {
 };
 const TITLE: Record<MoveKey, string> = { shakedown: 'Shake it down', takeover: 'Take it from them', hijack: 'Take a truck off it', bombing: 'Send a message to it' };
 
-export function moveView(w: World, key: string, venue: number, parts: MoveParts): MoveView | undefined {
+export function moveView(w: World, key: string, venue: number, parts: MoveParts, tonight = false): MoveView | undefined {
   const v = placeOf(w, venue), pl = me(w);
   if (!v || !pl || pl.outfitId === null || !MOVES.has(key)) return undefined;
   const o = w.outfits[pl.outfitId];
@@ -153,26 +160,31 @@ export function moveView(w: World, key: string, venue: number, parts: MoveParts)
   const k = key as MoveKey;
   const line = k === 'takeover' ? `${owner ? `It belongs to ${owner.name}` : 'It belongs to somebody else'}. They will remember it, and may answer it.${owner && atWar(w, o.id, owner.id) ? ' You are at war with them already.' : ''}`
     : k === 'shakedown' ? 'It pays nobody. The owner will need it explained to him.' : k === 'hijack' ? 'Fast money in a lump, if the truck holds what they say it holds.' : 'In the small hours, with nobody inside. The whole street will understand it.';
+  const gone = k === 'takeover' ? manOutKnown(w, v) : undefined;
+  const c = ctxOf(w);
   return {
+    ...(gone ? { tonight: { name: first(gone), line: `${nm(gone)}, who runs it, is out on a job and won't be back for a few days. Go tonight and there is nobody to stand in the door, but nobody will have looked the place over first.` } } : {}),
     key: k, venue, title: TITLE[k], place: `${v.name} on ${v.street}`, line, hours: hoursFor(key), enabled: !!act?.enabled, reason: act ? act.reason : 'It is too late for that.',
     parts: partsOf(key).map((p) => ({ key: p, ...PART_TEXT[p] })),
     you: { ref: ref(w, pl, src), nerve: skill(pl, 'nerve'), discretion: skill(pl, 'discretion'), acumen: skill(pl, 'acumen') },
     men: moveCandidates(w, v).map((x) => {
       const minds = w.venues.find((y) => y.manager === x.id && y.owner === o.id);
-      return { ref: ref(w, w.people[x.id], src), word: x.word, stayWord: wordFor(x.will + PLACE), why: x.why, rel: x.rel, jobs: x.jobs, nerve: x.nerve, discretion: x.discretion, acumen: x.acumen, ...(minds ? { minds: minds.name } : {}) };
+      return { ref: ref(w, w.people[x.id], src), word: x.word, stayWord: wordFor(x.will + PLACE), why: x.why, rel: x.rel, jobs: x.jobs, nerve: x.nerve, discretion: x.discretion, acumen: x.acumen, ...(minds ? { minds: minds.name } : {}), knows: knowsView(c, w.people[x.id]) };
     }),
-    odds: moveOdds(w, o, k, v, parts),
+    odds: moveOdds(w, o, k, v, parts, false, tonight && !!gone),
   };
 }
 
 /** It is settled at the table: the men are asked, and what is left of the plan goes ahead. */
-export function planMove(c: Ctx, key: string, venue: number, want: MoveParts): string {
+export function planMove(c: Ctx, key: string, venue: number, want: MoveParts, tonight = false): string {
   const { w, rng } = c;
   const v = placeOf(w, venue), pl = me(w);
   if (!v || !pl || pl.outfitId === null || !MOVES.has(key)) return 'Not possible.';
   const o = w.outfits[pl.outfitId];
   const a = venueActions(w, v).find((x) => x.key === key);
   if (!a || !a.enabled) return a?.reason ?? 'Not possible.';
+  const now = tonight && key === 'takeover' && !!manOutKnown(w, v);
+  if (tonight && !now) return 'He is back already. It will have to be done the long way.';
   spendHours(w, hoursFor(key));
   const capo = P(w, pl.capo) ?? P(w, o.boss);
   const say = (msg: string) => { chron(w, { kind: 'action', text: msg, people: [pl.id], houses: [pl.houseId], weight: 1, public: false }); return msg; };
@@ -197,12 +209,19 @@ export function planMove(c: Ctx, key: string, venue: number, want: MoveParts): s
   const team = [...used].filter((id) => id !== pl.id).map((id) => w.people[id]);
   const op = startOp(c, o, key as OpKind, pl, { venue: v.id, player: true, team, parts });
   if (!op) return 'It is already in hand.';
+  if (now) op.tonight = true;
   for (const x of team) sawHim(w, x);
   const refused = no.length ? ` ${crewmatesLine(no.map(first))} said no.${stepped ? ' So you will go in first yourself.' : ''}` : '';
   const names = team.length ? crewmatesLine(team.map(first)) : '';
   const msg = key === 'hijack' ? `You have a man inside the terminal who knows which truck.${names ? ` ${names} will be with you.` : ' You will do it alone.'}`
     : key === 'bombing' ? `A man who knows about these things has been sent for.${names ? ` ${names} will see to the rest.` : ''}`
       : `${names ? `You and ${names}` : 'You, and nobody else,'} will go and see about ${v.name}.`;
+  if (now) {
+    // it is settled before anybody is home
+    let how = '';
+    resolveMove(c, op, o, pl, v, (t) => { how = t; });
+    return say(`${names ? `You and ${names}` : 'You, by yourself,'} went over to ${v.name} the same night.${refused} ${how}`);
+  }
   return say(msg + refused);
 }
 
@@ -211,7 +230,7 @@ export function planMove(c: Ctx, key: string, venue: number, want: MoveParts): s
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Settles a move the player planned. False when it is no longer the thing that was planned, and ops.ts should see to it. */
-export function resolveMove(c: Ctx, op: Operation, o: Outfit, leader: Person, v: Venue | undefined): boolean {
+export function resolveMove(c: Ctx, op: Operation, o: Outfit, leader: Person, v: Venue | undefined, tell?: (text: string) => void): boolean {
   const { w, rng } = c;
   if (!op.parts || !MOVES.has(op.kind)) return false;
   if (!v) { op.done = true; op.result = 'abandoned'; return true; }
@@ -225,7 +244,7 @@ export function resolveMove(c: Ctx, op: Operation, o: Outfit, leader: Person, v:
   const men = [front, door, stay].filter((x): x is Person => !!x);
   const pl = leader;
   const f = front ?? pl;
-  const odds = moveOdds(w, o, key, v, op.parts, op.leaked);
+  const odds = moveOdds(w, o, key, v, op.parts, op.leaked, op.tonight);
   const win = rng.chance(odds.p);
   const loud = clamp(1.35 - odds.quiet / 30, 0.75, 1.3);
   const fYou = f.id === pl.id;
@@ -310,10 +329,11 @@ export function resolveMove(c: Ctx, op: Operation, o: Outfit, leader: Person, v:
   const got = win && (key === 'shakedown' || key === 'takeover');
   if (got) text += ` ${settle(c, v, pl, men, stay)}`;
   afterwards(c, pl, men, win);
+  if (win) noteMove(w, op, men, v.name, v.hood);
   // the door teaches a man to stand in doors, and the street teaches him to watch it
   const learnt = ([[front, 'muscle'], [door, 'eyes'], [stay, 'books']] as const).map(([x, role]) => (x && isAlive(x) ? practise(c, x, role, (win ? 2 : 1) + (role === 'muscle' && key === 'takeover' ? 1 : 0), `at ${v.name}, ${yearOf(w.day)}`) : undefined)).filter(Boolean);
   if (learnt.length) text += ` ${learnt.join(' ')}`;
-  raise(c, 'op_result', { title: key === 'shakedown' ? 'A shakedown' : key === 'takeover' ? 'A takeover' : key === 'hijack' ? 'A hijacking' : 'A bombing', text });
+  if (tell) tell(text); else raise(c, 'op_result', { title: key === 'shakedown' ? 'A shakedown' : key === 'takeover' ? 'A takeover' : key === 'hijack' ? 'A hijacking' : 'A bombing', text });
   return true;
 }
 

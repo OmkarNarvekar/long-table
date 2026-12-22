@@ -353,6 +353,7 @@ function heatMonthly(c: Ctx) {
     const capt = captainOf(w, h);
     const crusade = capt?.crusade !== undefined;
     const lord = topOutfit(w, h);
+    st.heat += moodOf(w, h, lord).sour * 1.5;   // somebody rings the precinct
     const covered = Math.min(1, (lord !== undefined ? Math.max(0, policeCover(w, lord, h)) : 0) + beatCover(w, h));
     const reform = (w.law?.reformUntil ?? 0) > w.day ? 1.4 : 1;
     if (st.heat > (crusade ? 40 : 55) && rng.chance((st.heat - (crusade ? 40 : 55)) / 160 * (1 - covered * 0.55) * reform)) crackdown(c, h);
@@ -372,6 +373,7 @@ export function crackdown(c: Ctx, hood: number) {
     if (capt?.crusade?.against === v.owner) return true;
     if (f >= 0.45 && rng.chance(f * 0.75)) { tipped.push(v.name); return false; }
     if (civicDebts(w, v.owner!, hood).length >= 2 && rng.chance(0.3)) { tipped.push(v.name); return false; }
+    if (rng.chance(moodOf(w, hood, v.owner).warm * 0.5)) { tipped.push(v.name); return false; }
     return true;
   });
   if (!raided.length) { const cand = hit.filter((v) => !tipped.includes(v.name)); if (!cand.length) { st.heat *= 0.5; return; } raided.push(rng.pick(cand)); }
@@ -515,5 +517,6 @@ import { clearPlace, paceOfPlace, placeFactors, SKIM, skims } from './ground';
 import { outNow, UNMINDED } from './out';
 import { policeCover, racketBoost } from './seats';
 import { civicDebts } from './favours';
+import { moodOf } from './mood';
 const TILL_ROLES = new Set(['shopkeeper', 'baker', 'clerk', 'lawyer']);
 import { addHeat as addPersonHeat } from './law';
