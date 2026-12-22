@@ -22,7 +22,7 @@ sim/epilogue.ts [489] The last chapter, and the Chronicle bound as a book. Both 
 sim/era.ts [61] How the era, and each outfit's stance toward it, bends the rules. Pure lookups with no side effects, so that the
 sim/eraletters.ts [280] Letters the century puts on the player's desk: the new times and how to meet them, the draft board, the Navy's
 sim/eras.ts [662] The century turns. The era engine keeps which era the city is in and how every outfit chose to meet it, writes
-sim/events.ts [1274] Decisions put in front of the player. Two to four options; none obviously right; costs visible, outcomes not.
+sim/events.ts [1272] Decisions put in front of the player. Two to four options; none obviously right; costs visible, outcomes not.
 sim/face.ts [219] Faces. What a person looks like comes from the blood and from the life.
 sim/facegenes.ts [4] The order of a face's genes, shared by the simulation (which works them out) and the screens (which draw them).
 sim/factionview.ts [78] What a man in the outfit is told about its factions. The street hears what a faction says it is about, whose crowd it is,
@@ -34,9 +34,7 @@ sim/hoodview.ts [99] One neighbourhood, in full: the law and whose pocket it is 
 sim/host.ts [314] The host owns the world and its clock. It runs inside a Web Worker, or on the main thread as a fallback.
 sim/hostility.ts [213] From grudge to rival to nemesis; and blood feuds between houses.
 sim/informants.ts [323] Informants. Anyone can flip; whether they do depends on pressure. A flipped man acts exactly as before, and leaks.
-sim/jobs.ts [1358] The work. Jobs come down from the capo, in as tips from people who owe you, or out of your own head. Who leads,
-sim/jobs.ts [1358] The work. Jobs come down from the capo, in as tips from people who owe you, or out of your own head. Who leads,
-sim/jobs.ts [1358] The work. Jobs come down from the capo, in as tips from people who owe you, or out of your own head. Who leads,
+sim/jobs.ts [1375] The work. Jobs come down from the capo, in as tips from people who owe you, or out of your own head. Who leads,
 sim/kit.ts [184] What a man owns: the guns and the cars that tip a job his way, and the things about the house that quietly make him better
 sim/law.ts [537] The law: an opponent with its own people and plans. Heat feeds cases; cases gather evidence through watchers,
 sim/layers.ts [92] Hooks for the systems layered on top of the people engine.
@@ -46,7 +44,7 @@ sim/life.ts [419] People age, marry, have children, sicken and die. Every death 
 sim/mapintel.ts [78] What the map adds to the street view: how well the player hears in each neighbourhood, who he knows there, where the money is,
 sim/memory.ts [189] Memories fade, grievances pass to heirs, the Telling
 sim/migrate.ts [60] Saves from earlier layers are brought forward: a layer 1 city gets its street.
-sim/mind.ts [219] The character mind. Each month a person weighs what they could do, by their own lights, and does one thing.
+sim/mind.ts [222] The character mind. Each month a person weighs what they could do, by their own lights, and does one thing.
 sim/moves.ts [349] A move on a place: a shakedown, a takeover, a truck off the pier, or a message. The player sits down first and says who does what.
 sim/oath.ts [87] The oath. A man is not made because a number got high enough: he is made because the street knows his name, he has
 sim/ops.ts [434] Operations, not armies: takeovers, shakedowns, hits, hijackings, bombings and recruiting drives, carried out
@@ -91,10 +89,8 @@ sim/warwork.ts [267] The work a war or a crackdown puts on the board: a hit, a f
 sim/watch.ts [490] The watch: what the player's outfit hears of other outfits' operations, how soon it hears, and what it can do about them.
 sim/who.ts [120] Who is this? A letter that names the capo, the boss or somebody's father should say which is which, because the names of
 sim/wire.ts [85] Startup wiring. Several modules need pieces of others that would make the import graph circular if imported at
-sim/wire.ts [85] Startup wiring. Several modules need pieces of others that would make the import graph circular if imported at
-sim/wire.ts [85] Startup wiring. Several modules need pieces of others that would make the import graph circular if imported at
 sim/worker.ts [40] The simulation thread. The UI never stutters during a monthly tick.
-sim/world.ts [378] Ctx ({ w, rng }), ids, the world index, remember() for memories
+sim/world.ts [379] Ctx ({ w, rng }), ids, the world index, remember() for memories
 
 ## src/sim/data (content tables of text and numbers. Open only when the task is about what they say)
 sim/data/beatsMore.ts [96] More things that go wrong, or oddly right, in the middle of the work. They belong to the new kinds of work and to the premises

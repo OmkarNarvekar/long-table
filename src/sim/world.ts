@@ -80,19 +80,20 @@ export function skill(p: Person, k: SkillKey): number {
 export function aliveIds(w: World): number[] { return [...ensureIndex(w).alive]; }
 export function fullIds(w: World): number[] { return [...ensureIndex(w).full]; }
 
-let hmCache: { key: string; idx: object; map: Map<number, Person[]> } | undefined;
+let hmCache: { seed: number; day: number; births: number; deaths: number; marriages: number; alive: number; you: number; idx: object; map: Map<number, Person[]> } | undefined;
 /** For the rare move between houses that is not a wedding or a birth (the Back Room's adoption). */
 export function forgetHouseMembers() { hmCache = undefined; }
 /** Living members of a house. Cached until someone is born, dies, marries or arrives. */
 export function houseMembers(w: World, houseId: number, aliveOnly = true): Person[] {
   const idx = ensureIndex(w);
-  const key = `${w.seed}|${w.day}|${w.metrics.births}|${w.metrics.deaths}|${w.metrics.marriages}|${idx.alive.size}|${w.player.charId}`;
-  if (!hmCache || hmCache.key !== key || hmCache.idx !== idx) {
+  const { births, deaths, marriages } = w.metrics, h = hmCache;
+  // asked thousands of times a month, so the check is plain numbers and not a string built each time
+  if (!h || h.idx !== idx || h.day !== w.day || h.births !== births || h.deaths !== deaths || h.marriages !== marriages || h.alive !== idx.alive.size || h.you !== w.player.charId || h.seed !== w.seed) {
     const map = new Map<number, Person[]>();
     for (const id of idx.alive) { const p = w.people[id]; let a = map.get(p.houseId); if (!a) map.set(p.houseId, (a = [])); a.push(p); }
-    hmCache = { key, idx, map };
+    hmCache = { seed: w.seed, day: w.day, births, deaths, marriages, alive: idx.alive.size, you: w.player.charId, idx, map };
   }
-  const out: Person[] = (hmCache.map.get(houseId) ?? []).slice();
+  const out: Person[] = (hmCache!.map.get(houseId) ?? []).slice();
   if (!aliveOnly) for (const k in w.people) { const p = w.people[k]; if (p.houseId === houseId && p.died !== undefined) out.push(p); }
   return out;
 }

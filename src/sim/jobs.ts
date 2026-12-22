@@ -91,8 +91,13 @@ export function leaderFit(p: Person, def: JobDef, sk?: Record<SkillKey, number>)
 
 // the places in a neighbourhood, remembered for the day: a month of other men's jobs asks the same question hundreds of times
 let hvWorld: World | undefined, hvDay = -1, hvLen = -1, hvMap = new Map<number, Venue[]>();
+// and how good each place is for each kind of work, asked for by every man who goes looking
+let fits = new Map<JobDef, number[]>();
+function freshPlaces(w: World) {
+  if (hvWorld !== w || hvDay !== w.day || hvLen !== w.venues.length) { hvWorld = w; hvDay = w.day; hvLen = w.venues.length; hvMap = new Map(); fits = new Map(); }
+}
 function hoodVenues(w: World, hood: number): Venue[] {
-  if (hvWorld !== w || hvDay !== w.day || hvLen !== w.venues.length) { hvWorld = w; hvDay = w.day; hvLen = w.venues.length; hvMap = new Map(); }
+  freshPlaces(w);
   let list = hvMap.get(hood);
   if (!list) { list = w.venues.filter((v) => v.hood === hood && !(v.closedUntil && v.closedUntil > w.day)); hvMap.set(hood, list); }
   return list;
@@ -102,18 +107,27 @@ function hoodVenues(w: World, hood: number): Venue[] {
 export function placeFit(w: World, def: JobDef, hood: number, o?: Outfit): number {
   const h = w.hoods[hood];
   if (!h) return 0;
+  if (!cityFit(w, def, o)) return 0;
+  return hoodFit(w, def, hood, h, yearOf(w.day));
+}
+/** The part of it that is the same all over the city: the season, an election on, and what the outfit already has. */
+function cityFit(w: World, def: JobDef, o?: Outfit): boolean {
   const pl = def.place;
-  const yr = yearOf(w.day);
+  if (pl.months && !pl.months.includes(Math.floor(((w.day % YEAR) / YEAR) * 12))) return false;
+  if (pl.electionYear && !(w.elections ?? []).some((e) => e.winner === -1)) return false;
+  if (pl.racket && !(o && w.venues.some((v) => v.owner === o.id && v.racket === pl.racket))) return false;
+  if (pl.seat === 'union' && !(o && (w.seats ?? []).some((s) => s.kind === 'union' && s.payroll?.[o.id]))) return false;
+  return true;
+}
+/** The part that belongs to the neighbourhood. */
+function hoodFit(w: World, def: JobDef, hood: number, h: World['hoods'][number], yr: number): number {
+  const pl = def.place;
   if (pl.docks && !h.docks) return 0;
   if (pl.night && !h.night && !hoodVenues(w, hood).some((v) => v.kind === 'nightclub')) return 0;
   if (pl.wealthMin && h.wealth < pl.wealthMin) return 0;
   if (pl.wealthMax && h.wealth > pl.wealthMax) return 0;
   if (pl.hoods && !pl.hoods.includes(h.name)) return 0;
   if (pl.heritage && !pl.heritage.some((x) => h.heritage.includes(x as never))) return 0;
-  if (pl.months && !pl.months.includes(Math.floor(((w.day % YEAR) / YEAR) * 12))) return 0;
-  if (pl.electionYear && !(w.elections ?? []).some((e) => e.winner === -1)) return 0;
-  if (pl.racket && !(o && w.venues.some((v) => v.owner === o.id && v.racket === pl.racket))) return 0;
-  if (pl.seat === 'union' && !(o && (w.seats ?? []).some((s) => s.kind === 'union' && s.payroll?.[o.id]))) return 0;
   if (pl.venues && !hoodVenues(w, hood).some((v) => pl.venues!.includes(v.kind))) return 0;
   let f = 1;
   if (def.cat === 'heist' || def.cat === 'theft') f *= 0.7 + h.wealth * 0.15;
@@ -296,7 +310,8 @@ function weightedDefs(w: World, p: Person, hoods: number[] | Reach, o?: Outfit, 
   const out: { def: JobDef; hood: number; wt: number }[] = [];
   // his own ground first and the rest of the city after, so that the search can stop when nothing further out could beat what it has
   const reach: [number, number][] = Array.isArray(hoods) ? hoods.map((h) => [h, 1]) : [...hoods].sort((a, b) => b[1] - a[1]);
-  const month = Math.floor(w.day / 30);
+  freshPlaces(w);
+  const month = Math.floor(w.day / 30), yr = yearOf(w.day);
   for (const def of JOBS) {
     if (left && !left(def)) continue;
     if (!liveDef(w, def, o)) continue;
@@ -309,11 +324,13 @@ function weightedDefs(w: World, p: Person, hoods: number[] | Reach, o?: Outfit, 
       const lately = (w.jobs ?? []).some((j) => j.def === 'windows' && j.leader === p.id && w.day - j.offered < 150);
       if (!friction || lately) continue;
     }
+    if (!cityFit(w, def, o)) continue;   // asked once a job, not once a neighbourhood
     let best = 0, bh = reach[0]?.[0] ?? 0, bs = 0;
+    let known = fits.get(def); if (!known) fits.set(def, (known = []));
     for (const [h, r] of reach) {
       // no place is worth more than 1.45 of a neighbourhood (a rich one, for a heist), and the month's drift can add two fifths
       if (r * 1.5 <= best && r * 1.5 * (spread ? 1.4 : 1) <= bs) break;
-      const f = placeFit(w, def, h, o) * r;
+      const f = (known[h] ??= w.hoods[h] ? hoodFit(w, def, h, w.hoods[h], yr) : 0) * r;
       if (f <= 0) continue;
       if (f > best) best = f;
       // the place is the best one, or with `spread` a good one this month: his own ground first, the rest of the city when it has what the work needs

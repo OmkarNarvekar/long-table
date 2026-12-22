@@ -4,7 +4,7 @@ import { specialities } from './trades';
 import { directorHolds, directorShown } from './director';
 import { fmtMonth, YEAR } from './calendar';
 import type { Decision, DecisionOption, Delegation, Person, World } from './types';
-import { age, chron, closeKin, getRel, has, houseMembers, isAlive, kinLabel, nid, P, recompute, rel, remember, skill, type Ctx } from './world';
+import { ensureIndex, age, chron, closeKin, getRel, has, houseMembers, isAlive, kinLabel, nid, P, recompute, rel, remember, skill, type Ctx } from './world';
 import { nm, he, his, him, He, His, first, numberWord, yearOfDay, Cap, memoryLine } from './text';
 import { tidy } from './prose';
 
@@ -1245,12 +1245,10 @@ export function seasonalPlayerEvents(c: Ctx) {
 
 function elderGrievance(c: Ctx, elder: Person) {
   const { w } = c;
-  const list = [] as ReturnType<typeof getRel>[];
-  void list;
   let best: import('./types').Memory | undefined;
-  for (const k in w.rels) {
-    const r = w.rels[k];
-    if (r.a !== elder.id) continue;
+  for (const b of ensureIndex(w).relsBy.get(elder.id) ?? []) {
+    const r = getRel(w, elder.id, b);
+    if (!r) continue;
     for (const m of r.mems) if ((m.kind === 'wound' || m.kind === 'humiliation' || m.kind === 'betrayal') && m.w0 >= 25 && (!best || m.w > best.w)) best = m;
   }
   return best;

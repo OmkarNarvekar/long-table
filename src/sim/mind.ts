@@ -42,9 +42,12 @@ export function think(c: Ctx, p: Person) {
   const veiled = p.sex === 'f' && yr < 1970 && p.rank === 'none';
   const recent = (tid: number) => p.why.some((x) => x.target === tid && w.day - x.day < 180 && HOSTILE.has(x.act));
 
+  // and so is his nature
+  const isCruel = has(p, 'cruel'), isDevout = has(p, 'devout'), isGenerous = has(p, 'generous'), isGreedy = has(p, 'greedy'), isParanoid = has(p, 'paranoid'), isPatient = has(p, 'patient'), isPhilanderer = has(p, 'philanderer'), isProud = has(p, 'proud'), isVindictive = has(p, 'vindictive');
   for (const tid of targets) {
     const t = w.people[tid];
-    if (age(w, t) < 14) continue;
+    const ta = age(w, t);
+    if (ta < 14) continue;
     const rl = getRel(w, p.id, tid);
     const f = rl ? rl.f : NO_FEELING;
     const h = rl && !p.friends?.includes(tid) ? hatredOf(rl) : 0;   // a sworn friend is not plotted against
@@ -61,9 +64,9 @@ export function think(c: Ctx, p: Person) {
       opts.push({ act: 'befriend', target: tid, score: s, why: [rising && tStand > 0 ? 'wants friends above him' : 'enjoys the company'], run: () => befriend(c, p, t) });
       // a man behind a wall cannot be helped with a landlord or a doctor: no favours pile up on the inmates
       if (p.wealth > 150 && !t.inside && !(t.prisonUntil && t.prisonUntil > w.day)) {
-        s = 2.2 * L('favour') * L('kindness') + (tStand > 10 ? 3 + (rising ? 3 : 0) : 0) + f.affection * 0.03 - h * 0.3 + (t.wealth < 80 ? 2 : 0) - (has(p, 'greedy') ? 2 : 0) - (kin ? 3 : 0);
+        s = 2.2 * L('favour') * L('kindness') + (tStand > 10 ? 3 + (rising ? 3 : 0) : 0) + f.affection * 0.03 - h * 0.3 + (t.wealth < 80 ? 2 : 0) - (isGreedy ? 2 : 0) - (kin ? 3 : 0);
         const big = p.wealth > 2500 && tStand > 20;
-        opts.push({ act: 'favour', target: tid, score: s, why: [tStand > 10 ? 'a favour to a man who can repay it' : 'helping someone in need', ...(has(p, 'generous') ? ['Generous'] : [])], run: () => doFavour(c, p, t, big ? 'large' : 'small') });
+        opts.push({ act: 'favour', target: tid, score: s, why: [tStand > 10 ? 'a favour to a man who can repay it' : 'helping someone in need', ...(isGenerous ? ['Generous'] : [])], run: () => doFavour(c, p, t, big ? 'large' : 'small') });
       }
       if (p.wealth > 600 && t.wealth < 100) opts.push({ act: 'gift', target: tid, score: 1.5 * L('kindness') - 1, why: ['a family in need'], run: () => gift(c, p, t, 100 + Math.round(p.wealth * 0.05)) });
     }
@@ -71,16 +74,16 @@ export function think(c: Ctx, p: Person) {
     // --- hostility
     if (veiled && h > 30) {
       const men = closeKinMen(w, p);
-      if (men.length) opts.push({ act: 'press', target: tid, score: h * 0.08 + (has(p, 'vindictive') ? 3 : 0) - 3, why: [hWhy, 'will not let the men forget'], run: () => pressKin(c, p, t, men) });
+      if (men.length) opts.push({ act: 'press', target: tid, score: h * 0.08 + (isVindictive ? 3 : 0) - 3, why: [hWhy, 'will not let the men forget'], run: () => pressKin(c, p, t, men) });
     }
     if (h > 12 && !veiled) {
       const fearT = f.fear * 0.1 + (recent(tid) ? 6 : 0);
-      const insultS = (h * 0.16 + (has(p, 'proud') && tStand > -15 ? 2.5 : 0)) * L('insult') - fearT - 6 - (kin ? 4 : 0);
+      const insultS = (h * 0.16 + (isProud && tStand > -15 ? 2.5 : 0)) * L('insult') - fearT - 6 - (kin ? 4 : 0);
       opts.push({ act: 'insult', target: tid, score: insultS, why: [hWhy], run: () => insult(c, p, t) });
       const slapS = h * 0.13 * L('insult') * L('violence') + nerve * 0.18 - fearT * 1.4 - 8.5 - (kin ? 6 : 0) - (t.traits.includes('made') && !p.traits.includes('made') ? 5 : 0);
       opts.push({ act: 'slap', target: tid, score: slapS, why: [hWhy, `Nerve ${nerve}`], run: () => slap(c, p, t) });
-      const thrS = h * 0.1 + (has(p, 'cruel') ? 2.5 : 0) + nerve * 0.12 - fearT - 7 - (kin ? 5 : 0);
-      opts.push({ act: 'threaten', target: tid, score: thrS, why: [hWhy], run: () => threaten(c, p, t, has(p, 'cruel') && t.children.length > 0) });
+      const thrS = h * 0.1 + (isCruel ? 2.5 : 0) + nerve * 0.12 - fearT - 7 - (kin ? 5 : 0);
+      opts.push({ act: 'threaten', target: tid, score: thrS, why: [hWhy], run: () => threaten(c, p, t, isCruel && t.children.length > 0) });
     }
     if (!busy && h > 25 && !veiled) {
       const prot = (t.traits.includes('made') && !(sameOutfit && boss?.id === p.id) ? 5 : 0) + (t.rank === 'boss' ? 8 : 0);
@@ -89,22 +92,22 @@ export function think(c: Ctx, p: Person) {
     }
     if (!busy && !veiled && (h > 45 || isVend || (feud && feud.heat > 30))) {
       let killS = (h * 0.24 + (isVend ? 22 : 0) + (feud ? feud.heat * 0.18 : 0)) * L('violence') * (0.45 + nerve / 18) - 20
-        - (p.fear === 'bullet' ? 4 : 0) - (p.fear === 'prison' ? 3 : 0) - (has(p, 'devout') ? 3 : 0) - (t.rank === 'boss' ? 8 : 0) - (kin ? 25 : 0) - f.fear * 0.06 - (sameOutfit && t.traits.includes('made') ? 6 : 0);
-      if (isVend && has(p, 'patient') && !rng.chance(0.35)) killS -= 15; // waits for the right moment
-      if (t.sex === 'f' || age(w, t) < 16) killS -= 30;
+        - (p.fear === 'bullet' ? 4 : 0) - (p.fear === 'prison' ? 3 : 0) - (isDevout ? 3 : 0) - (t.rank === 'boss' ? 8 : 0) - (kin ? 25 : 0) - f.fear * 0.06 - (sameOutfit && t.traits.includes('made') ? 6 : 0);
+      if (isVend && isPatient && !rng.chance(0.35)) killS -= 15; // waits for the right moment
+      if (t.sex === 'f' || ta < 16) killS -= 30;
       if (recent(tid)) killS -= 4;
       opts.push({ act: 'plot_murder', target: tid, score: killS, why: [isVend ? 'nemesis' : hWhy, ...(feud ? [`blood feud with the ${w.houses[t.houseId].name}s`] : []), `Nerve ${nerve}`], run: () => startScheme(c, 'murder', p, t, isVend ? 'vendetta' : feud ? 'feud' : 'hatred') });
     }
     if (!busy && h > 30 && t.secrets.some((s) => s.knownBy.includes(p.id))) {
       opts.push({ act: 'plot_ruin', target: tid, score: h * 0.2 * L('scheme') + cunning * 0.25 - 6, why: [hWhy, 'knows a secret'], run: () => startScheme(c, 'ruin', p, t, 'exposure') });
     }
-    if (h > 20 || (has(p, 'paranoid') && f.trust < 0)) {
-      opts.push({ act: 'dig', target: tid, score: h * 0.07 * L('scheme') + cunning * 0.18 - 4 + (has(p, 'paranoid') ? 2 : 0), why: [hWhy, `Cunning ${cunning}`], run: () => dig(c, p, t) });
+    if (h > 20 || (isParanoid && f.trust < 0)) {
+      opts.push({ act: 'dig', target: tid, score: h * 0.07 * L('scheme') + cunning * 0.18 - 4 + (isParanoid ? 2 : 0), why: [hWhy, `Cunning ${cunning}`], run: () => dig(c, p, t) });
     }
     // --- appetite and greed
-    if (!busy && t.sex !== p.sex && age(w, t) >= 18 && Math.abs(age(w, t) - a) < 18 && (p.spouse !== undefined || t.spouse !== undefined) && t.spouse !== p.id && !kin) {
-      const s = L('affair') * 1.6 + f.affection * 0.04 + (has(t, 'handsome') ? 1 : 0) - 6.5 - (has(p, 'devout') ? 2 : 0);
-      opts.push({ act: 'seduce', target: tid, score: s, why: ['desire', ...(has(p, 'philanderer') ? ['Philanderer'] : [])], run: () => startScheme(c, 'seduce', p, t, 'desire', { noRecruit: true }) });
+    if (!busy && t.sex !== p.sex && ta >= 18 && Math.abs(ta - a) < 18 && (p.spouse !== undefined || t.spouse !== undefined) && t.spouse !== p.id && !kin) {
+      const s = L('affair') * 1.6 + f.affection * 0.04 + (has(t, 'handsome') ? 1 : 0) - 6.5 - (isDevout ? 2 : 0);
+      opts.push({ act: 'seduce', target: tid, score: s, why: ['desire', ...(isPhilanderer ? ['Philanderer'] : [])], run: () => startScheme(c, 'seduce', p, t, 'desire', { noRecruit: true }) });
     }
     if (!busy && boss && boss.id === tid && ['soldier', 'capo', 'underboss'].includes(p.rank) && !p.secrets.some((s) => s.kind === 'skim')) {
       const s = L('greed') * 1.6 + L('betray') * 1.2 - loyalty(w, p.id, tid) * 0.06 - 5.5 + (p.wealth < 100 ? 2 : 0);
