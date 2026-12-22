@@ -7,5 +7,5 @@ export default defineConfig({
   base: './',
   plugins: [react(), viteSingleFile()],
   worker: { format: 'es' },
-  build: { target: 'es2022', assetsInlineLimit: 100_000_000, cssCodeSplit: false, chunkSizeWarningLimit: 4000 },
+  build: { target: ['es2020', 'safari14'], assetsInlineLimit: 100_000_000, cssCodeSplit: false, chunkSizeWarningLimit: 4000 },
 });
