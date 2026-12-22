@@ -98,6 +98,14 @@ export interface Person {
   tier: Tier;
   skills: Skills;
   traits: string[];
+  /** Practice in each trade he has taken up (trades.ts). Missing until he joins an outfit or first practises: then it is worked out from his history. */
+  trades?: Partial<Record<import('./data/jobs').Role, number>>;
+  /** Being taught a trade, paid for. */
+  course?: { role: import('./data/jobs').Role; until: number };
+  /** How and when he came by a trait or a trade ('t:' and its key), when it was something that happened to him. */
+  got?: Record<string, { d: number; w: string }>;
+  /** The turnings his life has already taken (turnings.ts). */
+  turns?: string[];
   ambition: Ambition;
   fear: FearKind;
   father?: number; mother?: number; spouse?: number; exSpouses?: number[];

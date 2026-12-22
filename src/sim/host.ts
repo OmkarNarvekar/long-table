@@ -1,4 +1,6 @@
 // The host owns the world and its clock. It runs inside a Web Worker, or on the main thread as a fallback.
+import type { Role } from './data/jobs';
+import { cmdTrade } from './trades';
 import { cmdInterfere } from './watch';
 import type { Delegation, MoveParts, World } from './types';
 import { setPrecaution } from './precautions';
@@ -86,6 +88,7 @@ export type Command =
   | { c: 'job_plan'; job: number; approach: string; crew: number[]; cut: Job['cut']; cautions?: string[] }
   | { c: 'job_own'; key: string; hood: number }
   | { c: 'job_drop'; job: number }
+  | { c: 'trade'; op: 'learn' | 'drop'; role: Role }
   | { c: 'cutout'; key: string; target: number }
   | { c: 'seat'; key: string; target: number }
   | { c: 'inside'; key: string; target: number }
@@ -238,6 +241,7 @@ export class SimHost {
       case 'letgo': return letGo(this.c, cmd.key);
       case 'job_plan': return cmdPlanJob(this.c, cmd.job, cmd.approach, cmd.crew, cmd.cut, cmd.cautions);
       case 'job_own': return cmdOwnJob(this.c, cmd.key, cmd.hood);
+      case 'trade': return cmdTrade(this.c, cmd.op, cmd.role);
       case 'job_drop': return cmdDropJob(this.c, cmd.job);
       case 'cutout': return cmdCutout(this.c, cmd.key, cmd.target);
       case 'seat': return cmdSeat(this.c, cmd.key, cmd.target);

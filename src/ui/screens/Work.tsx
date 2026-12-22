@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { CautionView, JobCard, JobPlanView, WorkView } from '../../sim/view3';
 import type { BizView } from '../../sim/viewtypes';
-import { Fold, Hover, Loading, money, PersonLink, useNav } from '../components';
+import { Fold, Hover, Loading, money, PersonLink, Pips, T, useNav } from '../components';
 import { useQuery } from '../hooks';
 import { sim } from '../client';
 import { JOB_ART, Vignette } from '../art';
@@ -92,6 +92,8 @@ export function WorkScreen() {
         </>
       )}
 
+      <Trades v={v} />
+
       <div className="columns" style={{ marginTop: 6 }}>
         <div>
           <div className="tab-label"><span>YOUR SET</span><span>men you have worked with</span></div>
@@ -129,6 +131,45 @@ export function WorkScreen() {
       <Deniables v={v} />
       {planning && <PlanJob j={planning} onClose={() => { setPlan(undefined); setPendingOwn(undefined); }} />}
     </div>
+  );
+}
+
+/** The nine trades: what jobs ask for, how the player stands in each, and every way of getting one. */
+function Trades({ v }: { v: WorkView }) {
+  const nav = useNav();
+  const [open, setOpen] = useState<string>();
+  const run = async (op: 'learn' | 'drop', role: string, title: string) => {
+    const r = await sim.command<string>({ c: 'trade', op, role: role as never });
+    if (r) nav.letter({ title, text: r, art: 'paper', stamp: 'THE TRADES' });
+    nav.refresh();
+  };
+  const held = v.trades.filter((t) => t.held).length;
+  return (
+    <Fold id="work-trades" title={<T k="trades">THE NINE TRADES</T>} aside={`you hold ${held} of 3`}>
+      <p className="small ink2">Every job asks for one or more of these by name. The better the man in the place, the better the odds; an empty place costs you. A man learns by doing the work, by minding a place that runs on it, by being taught, or by paying for lessons.</p>
+      {v.course && <div className="notice">{v.course}</div>}
+      <div className="trades">
+        {v.trades.map((t) => (
+          <div key={t.role} className={`trade${t.held ? ' own' : ''}`}>
+            <div className="top"><b>{t.name}</b><span className="small">{t.held ? <><Pips level={t.level} /> {t.word}</> : <span className="muted">not yours</span>}</span></div>
+            <div className="small">{t.use}</div>
+            <div className="small muted">{t.held && t.next ? `Practice ${t.practice} of ${t.next}. ` : ''}{t.best ? <>Best near you: <PersonLink p={t.best.ref} />, {t.best.word}. </> : 'Nobody near you has it. '}{t.wanted > 0 && <span className="blood">{t.wanted === 1 ? 'One job on the table wants it.' : `${t.wanted} jobs on the table want it.`}</span>}</div>
+            <button className="plink small" aria-expanded={open === t.role} onClick={() => setOpen(open === t.role ? undefined : t.role)}>{t.level > 0 ? 'How to get better' : 'How to get it'}</button>
+            {open === t.role && (
+              <div className="how small">
+                <div>Picked up from {t.from}.{t.natural ? ' You would take to it quickly.' : ''} Each step up adds a point of {t.skill}.</div>
+                {t.level === 0 && <div><i>{t.learn.label}.</i> {t.learn.hint}</div>}
+                <div className="foot">
+                  {t.level === 0 && <button className="btn" disabled={!!t.learn.bar || v.you.hours < 2} title={t.learn.bar ?? (v.you.hours < 2 ? 'It takes two hours to arrange.' : undefined)} onClick={() => run('learn', t.role, t.name)}>Pay for lessons, {money(t.learn.cost)}</button>}
+                  {t.held && held > 1 && <button className="btn" title="Makes room for another trade. The practice is lost." onClick={() => run('drop', t.role, t.name)}>Give it up</button>}
+                </div>
+                {t.level === 0 && t.learn.bar && <div className="muted">{t.learn.bar}</div>}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </Fold>
   );
 }
 
@@ -230,7 +271,15 @@ function PlanJob({ j, onClose }: { j: JobCard; onClose: () => void }) {
           </div>
           <div>
             <div className="tab-label"><span>WHO COMES</span><span>{crew.length} of {j.crew[1]}{j.crew[0] > 0 ? `, needs ${j.crew[0]}` : ''}</span></div>
-            {j.roles.length > 0 && <div className="roles small">{j.roles.map((r) => <Hover key={r.role} tip={<div className="small">{r.desc}</div>}><span className={`role${p?.odds.missing.includes(r.label) ? ' missing' : ''}`}>{r.label}</span></Hover>)}</div>}
+            {p && p.parts.length > 0 && <div className="parts small">
+              {p.parts.map((r) => (
+                <div key={r.role} className={`part${r.level === 0 ? ' missing' : ''}`}>
+                  <Hover tip={<div className="small">{r.use}</div>}><span className="role">{r.label}</span></Hover>
+                  {r.level > 0 ? <span>{r.who} <Pips level={r.level} /> <span className="muted">{r.word}</span></span>
+                    : <span><span className="blood">Nobody yet.</span> <span className="muted">{r.who ? `${r.who} will be learning it as you go.` : 'Worse odds without one.'}</span></span>}
+                </div>
+              ))}
+            </div>}
             <div className="cands">
               {!p && <div className="muted">Asking around…</div>}
               {p && p.candidates.length === 0 && <div className="muted small">Nobody you can ask. Men come to work with you through your crew, your family, your set and the people who owe you.</div>}
@@ -239,7 +288,7 @@ function PlanJob({ j, onClose }: { j: JobCard; onClose: () => void }) {
                   <input type="checkbox" checked={crew.includes(c.ref.id)} onChange={() => toggle(c.ref.id)} disabled={!crew.includes(c.ref.id) && crew.length >= j.crew[1]} />
                   <span>
                     <b>{c.ref.first} {c.ref.last}</b> <span className="muted small">{c.rel}{c.jobs ? `, ${c.jobs} ${c.jobs === 1 ? 'job' : 'jobs'} with you` : ''}</span>
-                    <span className="small block">{c.roles.join(', ') || 'no speciality'}</span>
+                    <span className="small block">{c.roles.join(', ') || 'no trade yet'}</span>
                     <span className={`will small ${c.word}`}>{c.word === 'yes' ? 'Will come' : c.word === 'maybe' ? 'Might come' : 'Will not come'}: {c.why}</span>
                   </span>
                 </label>

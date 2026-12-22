@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import type { PersonRef } from '../sim/viewtypes';
+import type { TradeView, PersonRef } from '../sim/viewtypes';
 import type { NamedRef } from '../sim/who';
 import { TRAITS } from '../sim/data/traits';
 
@@ -123,6 +123,7 @@ export function FoldAll({ ids }: { ids: string[] }) {
 // ---------------------------------------------------------------- glossary
 
 export const GLOSSARY: Record<string, { title: string; body: ReactNode }> = {
+  trades: { title: 'Trades', body: <>What a man can do. Jobs ask for nine trades by name: a driver, a locks man, a bookkeeper. A man holds up to three, and is able, good or a master at each. Nobody is born with one. He gets it by doing the work, minding a place that runs on it, being taught, or paying for lessons.</> },
   telling: { title: 'The Telling', body: <>At Easter, Christmas, weddings and wakes, the old people retell the family's grievances. Each telling gives the young a little more of the <T k="wound">wound</T>, so a family that tells the story of 1931 every Easter will still want blood in 1975.</> },
   wound: { title: 'Wound', body: <>An insult, a beating, a killed relative, a stolen living. Feeds hatred and the wish for revenge. Heavy wounds pass to children when the holder dies, and live on through <T k="telling">the Telling</T>.</> },
   betrayal: { title: 'Betrayal', body: <>A broken word, a skim found out, a lover taken, a <T k="favour">favour</T> refused. Ruins <T k="trust">trust</T> far faster than anything rebuilds it.</> },
@@ -161,6 +162,21 @@ export function TraitChip({ k }: { k: string }) {
     </Hover>
   );
 }
+const LEVEL_WORD = ['Learning', 'Able', 'Good', 'Master'];
+const cap1 = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** Three pips: how good a man is at a trade. */
+export function Pips({ level }: { level: number }) {
+  return <span className="pips" role="img" aria-label={LEVEL_WORD[level]}>{[1, 2, 3].map((n) => <i key={n} className={n <= level ? 'on' : ''} />)}</span>;
+}
+export function TradeRow({ k }: { k: TradeView }) {
+  return (
+    <div className="trade-row">
+      <Hover className="chip" tip={<><h5>{k.name}</h5><div>{k.use}</div><div className="muted small" style={{ marginTop: 4 }}>{k.next ? `Practice: ${k.practice} of the ${k.next} it takes to be ${LEVEL_WORD[k.level + 1].toLowerCase()}. ` : ''}Each step up adds a point of {k.skill}.</div></>}>{k.name}</Hover>
+      <span className="small"><Pips level={k.level} /> {LEVEL_WORD[k.level]} <span className="muted">· {k.from}</span></span>
+    </div>
+  );
+}
+export { cap1 };
 const groupName = (g: string) => ({ temperament: 'Temperament', code: 'Code', vice: 'Vice', background: 'Background', earned: 'Earned over time', inherited: 'Inherited' } as Record<string, string>)[g] ?? g;
 
 // ---------------------------------------------------------------- portraits

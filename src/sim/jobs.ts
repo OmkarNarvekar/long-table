@@ -9,6 +9,8 @@ import { ANY_BEATS, BEATS, GOODS, JOB, JOBS, PAPERS, payScale, ROLE_LABEL, WRONG
 import { TALES } from './data/tales';
 import { TRAIT_BEATS } from './data/beattraits';
 import { TRAITS } from './data/traits';
+import { LEVEL_BEAT, LEVEL_ODDS, LEVEL_ODDS_OTHERS } from './data/trades';
+import { aRole, learnFromJob, levelAt, partsOf, specialities, tradesOf, type Part } from './trades';
 import { SKILLS, type DecisionFacts, type Job, type Outfit, type Person, type SkillKey, type Venue, type World } from './types';
 import { age, chron, closeKin, ensureIndex, feel, has, isAlive, isInside, loyalty, nid, P, remember, siblings, skill, type Ctx } from './world';
 import { allowance, windfall, worth } from './standing';
@@ -53,56 +55,10 @@ export function keeperName(w: World, v?: Venue): string { const k = v ? P(w, v.p
 
 // ---------------------------------------------------------------- who a man is, for the work
 
-const ROLE_TRAITS: Record<Role, Record<string, number>> = {
-  wheelman: { orphan: 2, excop: 2, robust: 1, veteran: 1 },
-  muscle: { robust: 3, hotblooded: 2, raisedinside: 2, hardened: 2, scarred: 1, cruel: 1 },
-  gun: { veteran: 4, cruel: 2, hardened: 2, raisedinside: 1 },
-  talker: { handsome: 3, collegeman: 1, humble: -1, plain: -2 },
-  mechanic: { patient: 3, sharp: 2, didtime: 2, orphan: 1 },
-  books: { collegeman: 4, sharp: 2, greedy: 1, slow: -3 },
-  inside: { connected: 4, excop: 3, offtheboat: 1, didtime: 1 },
-  fixer: { connected: 2, collegeman: 2, crooked: 2, oldschool: 1 },
-  eyes: { plain: 3, paranoid: 2, patient: 1, drinker: -2 },
-};
-const ROLE_SKILLS: Record<Role, Partial<Record<SkillKey, number>>> = {
-  wheelman: { nerve: 0.5, cunning: 0.5 }, muscle: { nerve: 1 }, gun: { nerve: 0.8, discretion: 0.2 }, talker: { presence: 0.8, cunning: 0.2 },
-  mechanic: { cunning: 1 }, books: { acumen: 1 }, inside: { presence: 0.5, cunning: 0.5 }, fixer: { presence: 0.5, acumen: 0.5 }, eyes: { discretion: 0.7, cunning: 0.3 },
-};
-const ALL_ROLES = Object.keys(ROLE_TRAITS) as Role[];
-
 /** 'A, B and C'. */
 const listNames = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 
-export function roleScore(p: Person, r: Role): number {
-  let s = 0;
-  for (const [k, wt] of Object.entries(ROLE_SKILLS[r])) s += skill(p, k as SkillKey) * (wt ?? 0);
-  for (const t of p.traits) s += ROLE_TRAITS[r][t] ?? 0;
-  if (r === 'gun') s += Math.min(4, p.kills);
-  return s;
-}
-/** What a man's roles are worked out from, boiled down to one number: his five skills, what has been added to them, his kills
- *  and his traits. When it has not changed, neither has what he is known for. */
-const traitNo = new Map<string, number>();
-function roleSig(p: Person): number {
-  let h = p.kills | 0;
-  for (const k of SKILLS) h = (Math.imul(h, 31) + p.skills[k]) | 0;
-  const b = p.boost;
-  if (b) for (const k of SKILLS) h = (Math.imul(h, 31) + (b[k] ?? 0)) | 0;
-  for (const t of p.traits) { let n = traitNo.get(t); if (n === undefined) traitNo.set(t, (n = traitNo.size + 1)); h = (Math.imul(h, 31) + n) | 0; }
-  return h;
-}
-const knownFor = new WeakMap<Person, { sig: number; ranked: Role[] }>();
-/** The one or two things a man is known for. A crew's worth of men is asked about for every way a job could be done, so the
- *  answer is kept for as long as it holds. */
-export function specialities(p: Person, n = 2): Role[] {
-  const sig = roleSig(p);
-  let e = knownFor.get(p);
-  if (!e || e.sig !== sig) {
-    e = { sig, ranked: ALL_ROLES.map((r) => [r, roleScore(p, r)] as const).filter(([, s]) => s >= 11).sort((a, b) => b[1] - a[1]).map(([r]) => r) };
-    knownFor.set(p, e);
-  }
-  return e.ranked.slice(0, n);
-}
+export { specialities };
 
 export type Archetype = 'tough' | 'brain' | 'suit' | 'charmer' | 'ghost';
 /** How a man goes about things, which colours how the story is told. */
@@ -624,6 +580,21 @@ export const paceWord = (key: string, months = 0): string => {
   return p === 'quick' ? 'a day or two' : p === 'week' ? 'about a week' : 'a month of getting ready';
 };
 
+/** The trades a job wants done this way. */
+export const needOf = (def: JobDef, a: JobApproach): Role[] => [...new Set([...def.roles, ...(a.roles ?? [])])];
+/** How good the best man for a place is, of the men who are going. */
+function bestLevel(r: Role, leader: Person, crew: Person[]): number {
+  let xp = tradesOf(leader)[r] ?? 0;
+  for (const x of crew) xp = Math.max(xp, tradesOf(x)[r] ?? 0);
+  return levelAt(xp);
+}
+/** Who does what, for the planning table. */
+export function jobParts(w: World, job: Job, approachKey: string | undefined, crewIds: number[]): Part[] {
+  const def = JOB[job.def];
+  const a = def.approaches.find((x) => x.key === (approachKey ?? job.approach)) ?? def.approaches[0];
+  return partsOf(needOf(def, a), w.people[job.leader], crewIds.map((id) => w.people[id]).filter(isAlive));
+}
+
 export function oddsOf(w: World, job: Job, approachKey?: string, crewIds?: number[], cut?: Job['cut'], cautions?: string[]): Odds {
   const def = JOB[job.def];
   const leader = w.people[job.leader];
@@ -639,11 +610,9 @@ export function oddsOf(w: World, job: Job, approachKey?: string, crewIds?: numbe
   if (lf <= -0.04) notes.push(`not ${leader.id === w.player.charId ? 'your' : his(leader)} kind of work`);
   p += (skill(leader, a.skill) - 10) * 0.015;
   if (a.trait && has(leader, a.trait)) { p += 0.06; notes.push('made for it'); }
-  const need = [...new Set([...def.roles, ...(a.roles ?? [])])];
-  const have = new Set<Role>();
-  for (const x of [leader, ...crew]) for (const r of specialities(x, 3)) have.add(r);
   const missing: Role[] = [];
-  for (const r of need) { if (have.has(r)) p += 0.05; else { p -= 0.05; missing.push(r); } }
+  const worthOf = leader.id === w.player.charId ? LEVEL_ODDS : LEVEL_ODDS_OTHERS;
+  for (const r of needOf(def, a)) { const l = bestLevel(r, leader, crew); p += worthOf[l]; if (!l) missing.push(r); }
   if (missing.length) notes.push(`no ${missing.map((r) => ROLE_LABEL[r]).join(', no ')}`);
   const short = def.crew[0] - crew.length;
   if (short > 0) { p -= short * 0.12; notes.push(`${numberWord(short)} short`); }
@@ -865,7 +834,7 @@ function beatChance(w: World, job: Job, o: BeatOpt): number {
   const crew = job.crew.map((id) => w.people[id]).filter(isAlive);
   let chance = o.base ?? 1;
   if (o.skill) chance += (Math.max(skill(pl, o.skill), ...crew.map((x) => skill(x, o.skill!))) - 10) * 0.025;
-  if (o.role) chance += [pl, ...crew].some((x) => specialities(x, 3).includes(o.role!)) ? 0.2 : -0.1;
+  if (o.role) chance += LEVEL_BEAT[bestLevel(o.role, pl, crew)];
   if (o.need === 'cover') chance += coverIn(w, job.outfit, job.hood) * 0.3;
   return Math.max(0.05, Math.min(0.97, chance));
 }
@@ -878,7 +847,7 @@ function beatBasis(w: World, job: Job, o: BeatOpt): string {
     const best = [pl, ...crew].reduce((b, x) => (skill(x, o.skill!) > skill(b, o.skill!) ? x : b), pl);
     parts.push(`leans on ${SKILL_NAME[o.skill] ?? o.skill}, ${best.id === pl.id ? `yours is ${skill(pl, o.skill)}` : `${first(best)}'s ${skill(best, o.skill)} is the best on the job`}`);
   }
-  if (o.role) parts.push([pl, ...crew].some((x) => specialities(x, 3).includes(o.role!)) ? `you have ${ROLE_LABEL[o.role]}` : `you have no ${ROLE_LABEL[o.role]}`);
+  if (o.role) parts.push(bestLevel(o.role, pl, crew) ? `you have ${aRole(o.role)}` : `you have no ${ROLE_LABEL[o.role]}`);
   if (o.need === 'cover') parts.push(coverIn(w, job.outfit, job.hood) > 0 ? 'a man on the payroll helps' : 'nobody on the payroll to go to');
   return parts.join('; ');
 }
@@ -1137,6 +1106,9 @@ export function finishJob(c: Ctx, job: Job, fromBeat = false, worked?: Odds): st
   if (mine) for (const x of crew) (w.player.set ??= {})[x.id] = (w.player.set?.[x.id] ?? 0) + 1;
   crewAfter(c, job, def, result, leader, crew, take);
   if (mine) { const t = applyMark(c, job, leader); if (t) lines.push(t); }
+  // the work is where a man learns the work
+  const taught = learnFromJob(c, def, needOf(def, a), leader, crew, result === 'clean' || result === 'messy', jobNoun(def.key));
+  if (mine) lines.push(...taught);
   if (mine && o) { const t = trespass(c, job, def, result, leader, o); if (t) lines.push(t); }
   if (mine) leaveLead(c, job, def, result, leader, crew);
   // the police keep what they find in the car and under the seat; a bad night costs a car now and then

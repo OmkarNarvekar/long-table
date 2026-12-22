@@ -5,7 +5,7 @@ import { newWorld } from '../sim/gen';
 import { ctxOf, ensureIndex, isAlive, isInside, nid, rel, remember, skill } from '../sim/world';
 import { advanceDay, livingCost } from '../sim/tick';
 import { buy, dayHours, letGo, owns, putOnWeekly, spendMonthly, spendView, weeklyMen } from '../sim/spend';
-import { kitAfterJob } from '../sim/kit';
+import { isCrewOf, kitAfterJob } from '../sim/kit';
 import { pinch } from '../sim/jobs';
 import { releaseVenue, sentiment, streetMonthly, venuesOf } from '../sim/street';
 import { aiRuling, type Petition } from '../sim/family';
@@ -203,7 +203,7 @@ console.log('E. where the money goes');
   };
   const oddsP = (w: World, key: string) => oddsOf(w, jobOf(w, key), JOB[key].approaches[0].key, [], 'even', []).p;
   const price = (w: World, key: string) => spendView(w).groups.flatMap((g) => g.cards).find((x) => x.key === key)?.price ?? NaN;
-  const mateOf = (w: World, pl: Person) => Object.values(w.people).find((x) => x.outfitId === pl.outfitId && x.id !== pl.id && x.rank === 'associate' && isAlive(x) && !isInside(w, x))
+  const mateOf = (w: World, pl: Person) => Object.values(w.people).find((x) => x.outfitId === pl.outfitId && x.id !== pl.id && x.rank === 'associate' && isAlive(x) && !isInside(w, x) && !isCrewOf(w, pl, x))
     ?? Object.values(w.people).find((x) => x.outfitId === pl.outfitId && x.id !== pl.id && x.rank !== 'boss' && isAlive(x) && !isInside(w, x))!;
 
   // the catalogue

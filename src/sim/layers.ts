@@ -1,4 +1,6 @@
 // Hooks for the systems layered on top of the people engine.
+import { tradesMonthly } from './trades';
+import { myTurnings } from './turnings';
 import type { Ctx } from './world';
 import { booksYearly, recordHistory, streetMonthly, streetYearly } from './street';
 import { opsMonthly, warsMonthly } from './ops';
@@ -56,6 +58,8 @@ export function layerThreeMonthly(c: Ctx, month: number) {
   seatsMonthly(c);
   lawMonthly(c);
   precautionsMonthly(c);
+  tradesMonthly(c, month);
+  myTurnings(c);
   spendMonthly(c);
   crackdownsMonthly(c);
   informantsMonthly(c);

@@ -39,6 +39,20 @@ export const shortName = (p: Person) => `${p.first} ${p.last}`;
 /** Older code asks after temperaments by other names; they map onto the traits a person can actually have. */
 const TRAIT_ALIAS: Record<string, string> = { cautious: 'patient', ruthless: 'cruel', vengeful: 'vindictive' };
 export const has = (p: Person, t: string) => p.traits.includes(TRAIT_ALIAS[t] ?? t);
+/** Something that happened to him leaves a mark, and he remembers what it was. An opposite goes when its opposite comes. */
+export function gainTrait(w: World, p: Person, t: string, why: string): boolean {
+  if (p.traits.includes(t)) return false;
+  const opp = TRAITS[t]?.opposite;
+  if (opp && p.traits.includes(opp)) loseTrait(p, opp);
+  p.traits.push(t);
+  (p.got ??= {})[t] = { d: w.day, w: why };
+  return true;
+}
+export function loseTrait(p: Person, t: string) {
+  // a new list, so what was worked out from the old one is worked out again
+  if (p.traits.includes(t)) p.traits = p.traits.filter((x) => x !== t);
+  if (p.got) delete p.got[t];
+}
 export const he = (p: Person) => (p.sex === 'm' ? 'he' : 'she');
 export const him = (p: Person) => (p.sex === 'm' ? 'him' : 'her');
 export const his = (p: Person) => (p.sex === 'm' ? 'his' : 'her');

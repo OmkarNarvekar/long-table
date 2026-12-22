@@ -26,18 +26,45 @@ function rollSkills(rng: Rng, age: number, parents: Person[]): Skills {
   return s;
 }
 
-function rollTraits(rng: Rng, parents: Person[], adult: boolean): string[] {
+/** What leans a man toward each thing in his nature: his own attributes (above or below an ordinary 7), and what else he is. */
+const NATURE: Record<string, (s: Skills, has: (k: string) => boolean) => number> = {
+  hotblooded: (s) => (s.nerve - s.discretion) * 0.05, patient: (s) => (s.discretion + s.cunning - 14) * 0.08,
+  cruel: (s) => (s.nerve - s.presence) * 0.04, merciful: (s) => (7 - s.nerve) * 0.12,
+  proud: (s) => (s.presence - 7) * 0.14, humble: (s) => (7 - s.presence) * 0.14,
+  greedy: (s) => (s.acumen - 7) * 0.14, generous: (s) => (7 - s.acumen) * 0.12,
+  paranoid: (s) => (s.discretion - s.presence) * 0.12, trusting: (s) => (7 - s.cunning) * 0.14,
+  vindictive: (s) => (s.cunning - s.presence) * 0.09, forgiving: (s) => (s.presence - s.cunning) * 0.09,
+  gambler: (_s, h) => (h('greedy') ? 1 : 0) + (h('hotblooded') ? 0.6 : 0) - (h('patient') ? 0.6 : 0),
+  drinker: (_s, h) => (h('hotblooded') ? 0.8 : 0) + (h('trusting') ? 0.4 : 0) - (h('devout') ? 0.4 : 0),
+  philanderer: (_s, h) => (h('handsome') ? 1.4 : 0) + (h('proud') ? 0.7 : 0) - (h('familyman') ? 1 : 0) - (h('devout') ? 0.6 : 0),
+  spendthrift: (_s, h) => (h('generous') ? 0.9 : 0) + (h('proud') ? 0.5 : 0) - (h('greedy') ? 1 : 0),
+  addict: (_s, h) => (h('sickly') ? 0.6 : 0) - 0.7,
+  devout: (_s, h) => (h('merciful') ? 0.6 : 0) + (h('forgiving') ? 0.5 : 0) - (h('cruel') ? 0.8 : 0), godless: (_s, h) => (h('cruel') ? 0.8 : 0),
+  oldschool: (_s, h) => (h('proud') || h('patient') ? 0.5 : 0), modern: (_s, h) => (h('greedy') ? 0.7 : 0),
+  familyman: (_s, h) => (h('merciful') || h('generous') ? 0.5 : 0), lonewolf: (_s, h) => (h('paranoid') ? 0.9 : 0),
+};
+
+/** What a man is like. His body and most of his temper come from his parents, the rest follows from what he is good and bad at,
+ *  so a hothead is a man with more nerve than sense. One or two things show in him, not five. What a grown man has picked up by
+ *  the time we meet him (a code, a vice) follows from his nature; everybody born in the game has to come by those (turnings.ts). */
+function rollTraits(rng: Rng, parents: Person[], age: number, skills: Skills): string[] {
   const t: string[] = [];
-  const add = (k: string) => { const opp = TRAITS[k].opposite; if (!t.includes(k) && !(opp && t.includes(opp))) t.push(k); };
-  // inherited traits
-  for (const par of parents) for (const pt of par.traits) { const h = TRAITS[pt]?.heritable; if (h && rng.chance(h)) add(pt); }
-  if (rng.chance(0.25)) add(rng.pick(INHERITED));
-  const temperCount = rng.chance(0.5) ? 2 : rng.chance(0.6) ? 1 : 3;
-  for (let i = 0; i < temperCount; i++) add(rng.pick(TEMPERAMENT));
-  if (adult) {
-    if (rng.chance(0.55)) add(rng.pick(CODES));
-    if (rng.chance(0.35)) add(rng.pick(VICES));
-  }
+  const has = (k: string) => t.includes(k);
+  const free = (k: string) => { const opp = TRAITS[k].opposite; return !has(k) && !(opp && has(opp)); };
+  for (const par of parents) for (const pt of par.traits) { const h = TRAITS[pt]?.heritable; if (h && rng.chance(h) && free(pt)) t.push(pt); }
+  const take = (pool: string[]) => {
+    const open = pool.filter(free);
+    const k = rng.weighted(open, (x) => {
+      const kin = parents.filter((p) => p.traits.includes(x)).length, against = parents.filter((p) => TRAITS[x].opposite && p.traits.includes(TRAITS[x].opposite!)).length;
+      return Math.exp(Math.max(-1.6, Math.min(1.6, NATURE[x]?.(skills, has) ?? 0))) * (1 + kin * 3) / (1 + against);
+    });
+    if (k) t.push(k);
+  };
+  if (!t.length && rng.chance(0.2)) take(INHERITED);
+  take(TEMPERAMENT);
+  if (rng.chance(0.5)) take(TEMPERAMENT);
+  if (age >= 25 && rng.chance(0.5)) take(CODES);
+  if (age >= 21 && rng.chance(0.28)) take(VICES);
   return t;
 }
 
@@ -69,12 +96,18 @@ export function makePerson(c: Ctx, o: PersonOpts): Person {
   const parents = [P(w, o.father), P(w, o.mother)].filter(Boolean) as Person[];
   const first = o.first ?? pickFirst(c, o.heritage, sex, parents, o.houseId);
   const born = w.day - Math.floor(o.age * YEAR) - rng.int(0, 364);
-  const traits = rollTraits(rng, parents, o.age >= 16);
+  const skills = rollSkills(rng, o.age, parents);
+  // a child is judged by the man he will grow into: his attributes as they would stand at thirty
+  const grown = { ...skills };
+  for (const k of ['nerve', 'cunning', 'acumen', 'presence', 'discretion'] as const) grown[k] = o.age >= 12 ? Math.round(skills[k] / Math.min(1, o.age / 30)) : 7;
+  const traits = rollTraits(rng, parents, o.age, grown);
   const p: Person = {
     id: nid(w), first, last: o.last ?? rng.pick(LAST[o.heritage]), sex, born, heritage: o.heritage,
     houseId: o.houseId, birthHouse: o.houseId, outfitId: o.outfitId ?? null, rank: o.rank ?? 'none',
     role: o.role ?? (o.age < 16 ? 'child' : 'clerk'), hood: o.hood, tier: o.tier,
-    skills: rollSkills(rng, o.age, parents), traits, ambition: { kind: 'wealth', since: w.day }, fear: rollFear(rng, traits),
+    // named here, though empty, so every person has the same shape and the hot loops stay quick
+    trades: undefined, course: undefined, got: undefined, turns: undefined,
+    skills, traits, ambition: { kind: 'wealth', since: w.day }, fear: rollFear(rng, traits),
     father: o.father, mother: o.mother, children: [], health: 70 + rng.int(0, 30), wealth: rng.int(20, 300),
     standing: 0, rep: { honour: 0, menace: 0, generosity: 0, cunning: 0 }, kills: 0, secrets: [], why: [],
   };

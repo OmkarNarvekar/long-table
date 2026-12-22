@@ -1,6 +1,8 @@
 // What people do to each other. Each act writes memories, deeds, reputation and a line in the record.
 import type { Deed, FavourSize, Person, Secret, World } from './types';
 import { markBeating } from './face';
+import { yearOf } from './calendar';
+import { gainTrait } from './world';
 import {
   age, chron, closeKin, ensureIndex, has, houseMembers, isAlive, lately, nid, P, recompute, rel, remember, skill, type Ctx,
 } from './world';
@@ -119,7 +121,7 @@ export function murder(c: Ctx, actor: Person, target: Person, o: MurderOpts = {}
   if (w.hoodState?.[target.hood]) w.hoodState[target.hood].blood = (w.hoodState[target.hood].blood ?? 0) + 1;
   actor.kills++;
   if (actor.houseId === target.houseId) {
-    if (!actor.traits.includes('kinslayer')) actor.traits.push('kinslayer');
+    gainTrait(w, actor, 'kinslayer', `killed ${first(target)}, his own blood`.replace('his', actor.sex === 'm' ? 'his' : 'her'));
   }
   die(c, target, 'murder', actor.id);
   // the family learns at the wake; what they believe is what matters
@@ -169,7 +171,7 @@ export function failedHit(c: Ctx, actor: Person, target: Person, place?: string)
   learn(c, deed, target, b);
   remember(w, target.id, b, { kind: 'wound', act: 'tried_to_kill', w: 55, place: pl, deed: deed.id });
   for (const k of closeKin(w, target)) if (isAlive(k)) learn(c, deed, k, suspect(c, deed, k));
-  if (!target.traits.includes('scarred') && rng.chance(0.4)) target.traits.push('scarred');
+  if (!target.traits.includes('scarred') && rng.chance(0.4)) gainTrait(w, target, 'scarred', `lived through a try at ${pl}, ${yearOf(w.day)}`);
   if (!target.nick && rng.chance(0.3)) target.nick = rng.pick(NICKS.survivor);
   chron(w, { kind: 'attempt', head: `${target.first} ${target.last} survives`, text: failedHitText(rng, target, pl), people: [target.id, actor.id], houses: [target.houseId], weight: 3, public: true });
   if (target.id === w.player.charId) raise(c, 'survived_attempt', { believed: b, deed: deed.id });

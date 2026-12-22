@@ -1,4 +1,6 @@
 // Decisions put in front of the player. Two to four options; none obviously right; costs visible, outcomes not.
+import { TRADE } from './data/trades';
+import { specialities } from './trades';
 import { directorHolds, directorShown } from './director';
 import { fmtMonth, YEAR } from './calendar';
 import type { Decision, DecisionOption, Delegation, Person, World } from './types';
@@ -682,7 +684,7 @@ const SPECS: Record<string, Spec> = {
   upbringing: {
     title: (c, x) => `${per(c, x.child)!.first}'s schooling`,
     text: (c, x) => { const k = per(c, x.child)!; return `${months(c)}. ${k.first} is ${age(c.w, k)}. ${He(k)} ${c.rng.pick(['asks questions about where the money comes from', 'has started running errands for men on the corner, and comes home with quarters', 'reads everything in the house twice, the almanac and the gas bills included', 'fights in the schoolyard and wins, and then explains why to the nun'])}. Where ${he(k)} grows up will decide what ${he(k)} becomes.`; },
-    options: (c) => { const p = me(c); return [opt('home', '"Home. Under my roof, at my table."', 'Family first. A balanced child.'), opt('street', '"The street will teach what I cannot."', 'Nerve and presence. And the life.'), opt('seminary', '"Send him to the fathers. A priest in the family never hurt anybody."', 'Discretion, faith. Out of the life, maybe.'), opt('college', `"College. Whatever it costs."`, `$2,000. Acumen, law, the legitimate branch.${p.wealth < 2000 ? ' You cannot afford it yet.' : ''}`)]; },
+    options: (c) => { const p = me(c); return [opt('home', '"Home. Under my roof, at my table."', 'Family first. A balanced child.'), opt('street', '"The street will teach what I cannot."', 'Nerve and presence. And the life.'), opt('trade', '"Beside me. He will learn what I do."', `He grows up at your elbow and starts out able in your best trade${p.id && specialities(p, 1)[0] ? `, ${TRADE[specialities(p, 1)[0]].name.toLowerCase()}` : ''}.`), opt('seminary', '"Send him to the fathers. A priest in the family never hurt anybody."', 'Discretion, faith. Out of the life, maybe.'), opt('college', `"College. Whatever it costs."`, `$2,000. Acumen, law, the legitimate branch.${p.wealth < 2000 ? ' You cannot afford it yet.' : ''}`)]; },
     auto: (c) => (c.rng.chance(0.2) ? 'college' : 'street'),
     resolve: (c, x, k) => { const kid = per(c, x.child)!; if (k === 'college') { if (me(c).wealth < 2000 && !c.w.player.auto) return 'There is not the money. He stays home, and does not speak to you at supper.'; me(c).wealth -= 2000; } kid.upbringing = k; },
   },

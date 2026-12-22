@@ -45,6 +45,7 @@ function game(rank: 'soldier' | 'capo') {
     assignCrews(c, o);
   }
   w.player.ap = 6;
+  pl.cheat = { immortal: true };
   return { host, w, c, pl, o };
 }
 

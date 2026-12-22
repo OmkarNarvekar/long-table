@@ -10,6 +10,8 @@ import { addHeat, claimVenue, moveSentiment, venuesOf } from './street';
 import { beating } from './acts';
 import { crewCandidates, type CrewCand } from './jobs';
 import { bump, crewOdds, leadOf, sawHim, towardAim } from './crews';
+import { practise } from './trades';
+import { yearOf } from './calendar';
 import { groundDef, outNow } from './out';
 import { RACKETS } from './data/rackets';
 import { ref, sources } from './view';
@@ -308,6 +310,9 @@ export function resolveMove(c: Ctx, op: Operation, o: Outfit, leader: Person, v:
   const got = win && (key === 'shakedown' || key === 'takeover');
   if (got) text += ` ${settle(c, v, pl, men, stay)}`;
   afterwards(c, pl, men, win);
+  // the door teaches a man to stand in doors, and the street teaches him to watch it
+  const learnt = ([[front, 'muscle'], [door, 'eyes'], [stay, 'books']] as const).map(([x, role]) => (x && isAlive(x) ? practise(c, x, role, (win ? 2 : 1) + (role === 'muscle' && key === 'takeover' ? 1 : 0), `at ${v.name}, ${yearOf(w.day)}`) : undefined)).filter(Boolean);
+  if (learnt.length) text += ` ${learnt.join(' ')}`;
   raise(c, 'op_result', { title: key === 'shakedown' ? 'A shakedown' : key === 'takeover' ? 'A takeover' : key === 'hijack' ? 'A hijacking' : 'A bombing', text });
   return true;
 }

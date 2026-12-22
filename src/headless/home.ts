@@ -2,7 +2,7 @@
 // that each thing costs and pays what it says, that it cannot be ground out, and that every scene reads cleanly.
 // Usage: npx tsx src/headless/home.ts [seed=4242]
 import { newWorld } from '../sim/gen';
-import { age, closeKin, ctxOf, ensureIndex, feel, houseMembers, isAlive, isInside, P, rel, remember } from '../sim/world';
+import { age, closeKin, ctxOf, ensureIndex, feel, houseMembers, isAlive, isInside, P, recompute, rel, remember } from '../sim/world';
 import { dateOf, dayOf, yearOf } from '../sim/calendar';
 import { advanceDay } from '../sim/tick';
 import { performAction, playerActions } from '../sim/player';
@@ -172,6 +172,8 @@ const bd = adults[0];
 bd.born = dayOf(yearOf(w.day) - 50, dateOf(w.day).m, dateOf(w.day).d);
 w.day = dayOf(yearOf(w.day), dateOf(w.day).m, dateOf(w.day).d);
 say(!!opt(bd, 'birthday', 'card'), 'on the day itself, a birthday is there to be remembered');
+// a relative who already thinks the world of you has no room to think better: start from a plain regard
+{ const r = rel(w, bd.id, pl.id); r.mems = []; recompute(r); }
 const bday = run(bd, 'birthday', 'card');
 say(bday.r.ok && bday.d > 0, 'remembering it brings you closer', `+${bday.d.toFixed(1)}`);
 w.day += 1; clean();
@@ -207,7 +209,9 @@ for (const m of crew) { const h = crewOf(m); for (const a of h) crewUnion.add(a.
 console.log(`  with the crew, offered somewhere: ${[...crewUnion].join(', ') || 'nothing'}`);
 say(crew.length >= 10 && thinCrew <= crew.length * 0.1, 'nearly every man in the outfit has at least two kinds of dealing on offer', `${thinCrew} of ${crew.length} have fewer`);
 say(crewUnion.size >= 5, 'there is variety in the crew: five kinds or more', `${crewUnion.size}`);
-say(!!stranger && crewOf(stranger).length === 0 && !!mate && crewOf(mate).length === 0, 'outsiders and your own family are not the crew', '');
+// a relative can be taught a trade, or teach one; nothing else that belongs to the crew is for the family
+const TRADE_TALK = ['teachtrade', 'asktrade', 'schooltrade'];
+say(!!stranger && crewOf(stranger).length === 0 && !!mate && crewOf(mate).every((a) => TRADE_TALK.includes(a.key)), 'outsiders and your own family are not the crew', '');
 
 const pal = peers.find((m) => !!opt(m, 'runwith', 'ask')) ?? peers[0];
 const boss = seniors.find((m) => m.rank === 'boss') ?? seniors[0];

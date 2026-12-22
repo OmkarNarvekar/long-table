@@ -4,7 +4,7 @@ import { YEAR, yearOf } from './calendar';
 import { PRISONS } from './data/seats';
 import type { BizView } from './viewtypes';
 import type { Delegation, Outfit, Person, PrisonKey, PrisonState, World } from './types';
-import { age, chron, ctxOf, ensureIndex, has, isAlive, nid, P, remember, skill, type Ctx } from './world';
+import { age, chron, ctxOf, ensureIndex, gainTrait, has, isAlive, nid, P, remember, skill, type Ctx } from './world';
 import { first, nm, numberWord } from './text';
 import { members } from './outfits';
 import { HOLD_FACTOR, holdOf, prisonCover, seatsOf } from './seats';
@@ -67,10 +67,10 @@ export function releaseFromPrison(c: Ctx, p: Person, how: 'served' | 'parole' | 
   if (!ins.pretrial && how !== 'escape') {
     w.metrics.releases++;
     const changed: string[] = [];
-    if (years >= 1 && !has(p, 'didtime')) p.traits.push('didtime');
-    if (!has(p, 'hardened') && (ins.juice >= 55 || p.kills > 0) && rng.chance(0.4)) { p.traits.push('hardened'); changed.push('harder'); }
-    if (!has(p, 'institutionalised') && years >= 7 && rng.chance(0.5)) { p.traits.push('institutionalised'); changed.push('slower, and lost in a city that had moved'); }
-    if (!has(p, 'connected') && years >= 2 && rng.chance(0.45)) { p.traits.push('connected'); changed.push('with friends from every borough'); }
+    if (years >= 1 && !has(p, 'didtime')) gainTrait(w, p, 'didtime', `${Math.round(years)} ${Math.round(years) === 1 ? 'year' : 'years'} in ${prisonShort(ins.prison)}`);
+    if (!has(p, 'hardened') && (ins.juice >= 55 || p.kills > 0) && rng.chance(0.4)) { gainTrait(w, p, 'hardened', `in ${prisonShort(ins.prison)}`); changed.push('harder'); }
+    if (!has(p, 'institutionalised') && years >= 7 && rng.chance(0.5)) { gainTrait(w, p, 'institutionalised', `${Math.round(years)} years in ${prisonShort(ins.prison)}`); changed.push('slower, and lost in a city that had moved'); }
+    if (!has(p, 'connected') && years >= 2 && rng.chance(0.45)) { gainTrait(w, p, 'connected', `the men he met in ${prisonShort(ins.prison)}`); changed.push('with friends from every borough'); }
     if (p.standing >= 25 || p.houseId === w.player.houseId) chron(w, {
       kind: 'release', text: `${nm(p)} came home from ${prisonShort(ins.prison)} ${how === 'parole' ? 'on parole' : how === 'pardon' ? 'with a governor\'s pardon' : ''} after ${years >= 1 ? `${numberWord(Math.round(years))} ${Math.round(years) === 1 ? 'year' : 'years'}` : 'some months'}.${changed.length ? ` ${cap(p.sex === 'm' ? 'he' : 'she')} came back ${changed.join(', ')}.` : ''}`.replace(/\s+/g, ' '),
       people: [p.id], houses: [p.houseId], weight: p.standing >= 50 ? 3 : 2, public: true,
