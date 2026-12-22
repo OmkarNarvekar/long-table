@@ -1,4 +1,5 @@
 // People age, marry, have children, sicken and die. Every death opens a seat, a grudge or an inheritance.
+import { bump, leadOf } from './crews';
 import { YEAR, yearOf } from './calendar';
 import { LAST } from './data/names';
 import type { Heritage, House, Person, World } from './types';
@@ -18,6 +19,7 @@ export function die(c: Ctx, p: Person, cause: string, killer?: number) {
   const { w, rng } = c;
   if (p.died !== undefined) return;
   p.died = w.day; p.cause = cause; p.killer = killer;
+  if (killer !== undefined) bump(w, leadOf(p), -4);   // a crew that loses a man to somebody feels it (see crews.ts)
   const idx = ensureIndex(w);
   idx.alive.delete(p.id); idx.full.delete(p.id);
   w.metrics.deaths++;

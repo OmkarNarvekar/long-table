@@ -98,6 +98,7 @@ function Man({ m, you }: { m: OrgMan; you: number }) {
     <span className="org-man">
       <PersonLink p={m.ref} />
       {me && <b className="otag you">you</b>}
+      {m.own && <Hover tip={<><h5>With you</h5><div>Your own man. He comes before anybody else calls, you take a small piece of what he earns, and his trouble is yours.</div></>}><b className="otag mine">with you</b></Hover>}
       {m.yours && <Hover tip={<><h5>Runs with you</h5><div>Comes when you call, without going through the capo.</div></>}><b className="otag mine">runs with you</b></Hover>}
       {m.senior && <Hover tip={SR}><b className="otag">sr. associate</b></Hover>}
     </span>
@@ -113,11 +114,18 @@ function Crew({ k, chart, shut, onToggle }: { k: OrgCrew; chart: OrgChart; shut:
         <div>
           <div className="stamp">Capo{k.yours ? ' · your crew' : ''}{k.capo.id === chart.you ? ' · you' : ''}</div>
           <div className="nm"><PersonLink p={k.capo} /></div>
+          {(k.tight || k.known) && (
+            <div className="small ink2">
+              {k.tight && <Hover tip={<><h5>{cap(k.tight.word)}</h5><div>{k.tight.note}</div><div>Work done together and fair splits bring a crew closer. So does a lawyer for a man inside, and standing up for one who was wronged. Losses, small ends and insults nobody answers pull it apart.</div></>}><span className="term">{k.tight.word}</span></Hover>}
+              {k.known && <>{k.tight ? ' · ' : ''}<Hover tip={<><h5>Known for it</h5><div>Most of what they have done lately is one kind of work. More of it comes their way and they are better at it, and the police know it too.</div></>}><span className="term">known for {k.known}</span></Hover></>}
+            </div>
+          )}
         </div>
         <span className="small muted">{plural(k.men, 'man', 'men')} · {plural(k.venues, 'place')}</span>
       </div>
       {!shut && (
         <div className="org-crew-body">
+          {k.aim && <p className="org-aim"><b className="cond">This season.</b> {k.aim.line}. <span className="muted">{cap(k.aim.so)}, until {k.aim.until}.</span></p>}
           {k.soldiers.length > 0 && (
             <ul className="org-list">
               {k.soldiers.map((s) => (
@@ -158,6 +166,16 @@ function Chain({ ch }: { ch: OrgChart }) {
             </li>
           ))}
         </ol>
+      )}
+      {ch.own && (
+        <>
+          <div className="org-label">Your own men, {ch.own.men.length} of {ch.own.max}</div>
+          {ch.own.men.length ? (
+            <p>{ch.own.men.map((g, i) => <span key={g.id}>{i ? ', ' : ''}<PersonLink p={g} /></span>)}. They come first when you call, and go with you if you are given a crew. Leave one alone too long and somebody else will have him.</p>
+          ) : (
+            <p className="small muted">Nobody yet. Bring a man in off the street, or win an associate from another soldier: open his page and look under Run together.</p>
+          )}
+        </>
       )}
       <div className="org-label">The men who run with you</div>
       {ch.guys.length ? (

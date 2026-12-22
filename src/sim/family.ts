@@ -1,5 +1,6 @@
 // The Family: crews and kick-ups, recruiting, the Sunday table, factions, splits, and the birth and death
 // of outfits. Layer 2.
+import { keepMen, makeOwn, roomForOwn } from './crews';
 import { liveIn, yearOf } from './calendar';
 import { eraMod } from './era';
 import { HOODS } from './data/places';
@@ -77,10 +78,11 @@ export function assignCrews(c: Ctx, o: Outfit) {
     const big = sorted[0], small = sorted[sorted.length - 1];
     if ((size.get(big.id) ?? 0) <= (size.get(small.id) ?? 0) * 2 + 3) break;
     // the ones he is least bound to go first, and never a man of the capo's own house or the player
-    const mover = m.filter((p) => p.capo === big.id && p.id !== w.player.charId && p.houseId !== big.houseId).sort((a, b) => loyalty(w, a.id, big.id) - loyalty(w, b.id, big.id) || Number(b.rank === 'associate') - Number(a.rank === 'associate'))[0];
+    const mover = m.filter((p) => p.capo === big.id && p.id !== w.player.charId && p.houseId !== big.houseId && !p.pledge).sort((a, b) => loyalty(w, a.id, big.id) - loyalty(w, b.id, big.id) || Number(b.rank === 'associate') - Number(a.rank === 'associate'))[0];
     if (!mover) break;
     mover.capo = small.id; size.set(big.id, (size.get(big.id) ?? 1) - 1); size.set(small.id, (size.get(small.id) ?? 0) + 1);
   }
+  keepMen(w, o);
   assignSponsors(c, o);
   // venues need a man on the premises
   const load = new Map<number, number>();
@@ -155,9 +157,12 @@ export function enlist(c: Ctx, o: Outfit, p: Person, vouch?: Person, light = fal
   if (p.sex === 'f') w.metrics.womenInLife = (w.metrics.womenInLife ?? 0) + 1;
   p.role = rng.pick(['runner', 'enforcer', 'earner', 'runner']);
   const capos = members(w, o).filter((q) => q.rank === 'capo');
-  const capo = capos.length ? rng.pick(capos) : P(w, o.boss);
+  // a man you vouch for works beside you, and stands under your name if you are the one who found him
+  const beside = vouch && vouch.outfitId === o.id ? (vouch.rank === 'capo' ? vouch : P(w, vouch.capo)) : undefined;
+  const capo = beside && isAlive(beside) ? beside : capos.length ? rng.pick(capos) : P(w, o.boss);
   if (capo && isAlive(capo)) { p.capo = capo.id; remember(w, p.id, capo.id, { kind: 'bond', act: 'vouched', w: 10 }); }
   if (vouch) remember(w, p.id, vouch.id, { kind: 'bond', act: 'vouched', w: 12 });
+  if (vouch && vouch.id === w.player.charId && roomForOwn(w)) makeOwn(w, p);
   w.metrics.recruits++;
 }
 

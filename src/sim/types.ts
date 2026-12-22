@@ -119,6 +119,7 @@ export interface Person {
   prisonUntil?: number;     // (layer 3 fills this in; layer 1 uses it for short stretches)
   capo?: number;            // whose crew they work in (layer 2)
   sponsor?: number;         // an associate's made man: the soldier who vouched for him and takes his cut
+  pledge?: { to: number; since: number; last: number; warned?: number; held?: boolean }; // whose man he chose to be, and the last day they worked together (see crews.ts)
   faction?: number;         // the faction inside their outfit they have joined (layer 2)
   // layer 3
   heat?: number;            // how much attention they draw, 0 to 100
@@ -262,6 +263,7 @@ export interface Outfit {
   orders?: Record<number, { order: StandingOrder; target?: number }>; // per capo
   lastTable?: number;       // last Sunday table
   income?: number[];        // the last twelve months of gross income
+  crews?: Record<number, CrewState>;
   grudges?: Record<number, number>; // other outfit id -> accumulated grievance between the organisations
   heat?: number;            // state and federal interest, 0 to 100 (layer 3)
 }
@@ -290,6 +292,15 @@ export interface Venue {
   heat: number;             // 0 to 100
   closedUntil?: number;     // padlocked after a raid
   earned?: number;          // last month's take
+  // how it is run, and what the work around it has done to it (see ground.ts); all optional
+  pace?: 'quiet' | 'squeeze';               // absent: steady
+  turning?: number;                         // day until which it earns nothing, while it is turned to another racket
+  guardUntil?: number;                      // men are watching it
+  boostUntil?: number;                      // trade is up
+  weak?: { by: number; until: number };     // softened up by that outfit
+  owes?: { outfit: number; until: number }; // the owner owes that outfit a good turn, and can be brought in for the asking
+  skim?: number;                            // what the man who runs it kept back last month
+  won?: { day: number; by: number[] };      // who went when it was taken
 }
 
 export interface HoodState { heat: number; sent: Record<number, { respect: number; fear: number }>; blood?: number }
@@ -424,7 +435,20 @@ export interface Operation {
   spoiled?: boolean;        // somebody got at it: it will fail, or pay less (see watch.ts)
   cut?: boolean;            // somebody was paid to look the other way
   noted?: boolean;          // the watch has had its say about how it ended
+  parts?: MoveParts;        // who the player gave each part to (see moves.ts); absent when somebody else picked the men
 }
+
+/** The parts in a move on a place: who goes in first, who watches the street, and who stays behind to run it. */
+export interface MoveParts { front?: number; door?: number; stay?: number }
+
+/** How a crew stands with itself (see crews.ts). Kept for the crews of the player's outfit, by capo. */
+export interface CrewState {
+  tight: number;            // 0 strangers, 100 brothers
+  aim?: CrewAim;
+  known?: Record<string, number>;   // kinds of work it has done lately, fading
+  wrongAt?: number;         // the last day it had to answer an insult to one of its own
+}
+export interface CrewAim { kind: 'cash' | 'cool' | 'take' | 'work'; goal: number; got: number; since: number; until: number; hood?: number; mine: number }
 
 export interface CommissionVote { day: number; motion: string; ayes: number[]; nays: number[]; passed: boolean; about?: number }
 export interface Commission {

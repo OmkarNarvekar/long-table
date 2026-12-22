@@ -1,0 +1,424 @@
+// The crew as a unit, and the men in it who are yours. A crew is tight or loose according to how its men are treated; the capo
+// sets it one aim a season; it answers, or does not, when one of its own is wronged; and it gets a name for one kind of work.
+// Inside it, a made man has associates of his own (Person.pledge), who are won, asked for or taken from other soldiers, and lost the same way.
+// All of this is kept for the player's outfit alone: nobody could see it in a rival's, and it would be a month of sums for nothing.
+import { YEAR } from './calendar';
+import type { CrewAim, CrewState, Outfit, Person, Venue, World } from './types';
+import { chron, ensureIndex, getRel, hatred, isAlive, isInside, loyalty, P, recompute, remember, skill, has, siblings, type Ctx } from './world';
+import { members } from './outfits';
+import { fundCovers, infl, onWeekly } from './kit';
+import { first, He, he, his, nm } from './text';
+
+const me = (w: World): Person | undefined => w.people[w.player.charId];
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+
+/** Bound at startup (see crewletters.ts), so this file does not have to import the letters. */
+export const crewHooks: { raise?: (c: Ctx, kind: string, ctx: Record<string, string | number>) => void } = {};
+
+// ---------------------------------------------------------------- how tight it is
+
+/** Whose crew a man is in, named by its capo. A capo is in his own. */
+export const leadOf = (p: Person): number | undefined => (p.rank === 'capo' ? p.id : p.rank === 'soldier' || p.rank === 'associate' ? p.capo : undefined);
+/** The men of one crew, the capo not counted. */
+export const crewMen = (w: World, lead: number): Person[] => {
+  const k = P(w, lead);
+  const o = k && k.outfitId !== null ? w.outfits[k.outfitId] : undefined;
+  return o ? members(w, o).filter((x) => x.capo === lead && (x.rank === 'soldier' || x.rank === 'associate')) : [];
+};
+
+function outfitOf(w: World): Outfit | undefined { const p = me(w); return p && p.outfitId !== null ? w.outfits[p.outfitId] : undefined; }
+
+export function crewState(w: World, lead: number | undefined): CrewState | undefined {
+  return lead === undefined ? undefined : outfitOf(w)?.crews?.[lead];
+}
+/** How tight the crew a man works in is, 0 to 100. Fifty when nobody is counting. */
+export const tightOf = (w: World, p: Person): number => crewState(w, leadOf(p))?.tight ?? 50;
+export const tightWord = (n: number): string => (n < 25 ? 'strangers' : n < 45 ? 'loose' : n < 65 ? 'a crew' : n < 82 ? 'tight' : 'brothers');
+export const TIGHT_NOTE: Record<string, string> = {
+  strangers: 'They share a capo and not much else. They say no more often, keep money back, and talk when they are squeezed.',
+  loose: 'They turn up when it suits them. Some of what they earn does not reach the table.',
+  'a crew': 'They do the work and split the money. Nobody has asked more of them than that.',
+  tight: 'They come when they are called and work better side by side. A man who is squeezed thinks of the others first.',
+  brothers: 'They would go through a wall for one another. The police get nothing out of men like these.',
+};
+
+export function bump(w: World, lead: number | undefined, n: number) {
+  const s = crewState(w, lead);
+  if (s) s.tight = clamp(s.tight + n, 0, 100);
+}
+
+/** What a tight crew, or a loose one, does to the odds of work its men do together. */
+export function crewOdds(w: World, men: Person[]): { odds: number; note?: string } {
+  if (men.length < 2) return { odds: 0 };
+  const lead = leadOf(men[0]);
+  const s = crewState(w, lead);
+  if (!s || men.filter((x) => leadOf(x) === lead).length < 2) return { odds: 0 };
+  const odds = clamp((s.tight - 50) / 50, -1, 1) * 0.04;
+  return { odds, note: odds >= 0.012 ? 'the crew is tight' : odds <= -0.012 ? 'the crew is loose' : undefined };
+}
+
+// ---------------------------------------------------------------- what it is known for
+
+const WORK_NAME: Record<string, string> = {
+  heist: 'big scores', theft: 'things that go missing', hustle: 'cards and dice', fix: 'putting trouble right', muscle: 'strong-arm work', paper: 'paper', smuggling: 'loads that come in at night', politics: 'votes', family: 'errands for the table',
+};
+/** The kind of work the crew has a name for: most of what it has done lately, and enough of it. */
+export function knownFor(w: World, lead: number | undefined): string | undefined {
+  const k = crewState(w, lead)?.known;
+  if (!k) return undefined;
+  let sum = 0, best: string | undefined, bv = 0;
+  for (const c in k) { sum += k[c]; if (k[c] > bv) { bv = k[c]; best = c; } }
+  return bv >= 5 && bv / sum >= 0.45 ? best : undefined;
+}
+export const knownName = (cat: string): string => WORK_NAME[cat] ?? cat;
+export function noteWork(w: World, leader: Person, cat: string, n = 1) {
+  const s = crewState(w, leadOf(leader));
+  if (s) (s.known ??= {})[cat] = (s.known[cat] ?? 0) + n;
+}
+
+// ---------------------------------------------------------------- the season's aim
+
+const SEASON = 100;
+const crewPlaces = (w: World, lead: number): Venue[] => w.venues.filter((v) => { const m = P(w, v.manager); return !!m && isAlive(m) && (m.id === lead || m.capo === lead) && v.owner === m.outfitId; });
+
+/** What a capo could ask of his crew this season. */
+export function aimChoices(w: World, lead: number): CrewAim[] {
+  const places = crewPlaces(w, lead);
+  const base = { got: 0, since: w.day, until: w.day + SEASON, mine: 0 };
+  const month = places.reduce((n, v) => n + (v.earned ?? 0), 0);
+  const out: CrewAim[] = [
+    { ...base, kind: 'cash', goal: Math.max(900, Math.round((month * 3.6 + 600 * infl(w)) / 100) * 100) },
+    { ...base, kind: 'work', goal: 3 + Math.round(crewMen(w, lead).length / 4) },
+  ];
+  const hot = places.map((v) => v.hood).sort((a, b) => w.hoodState[b].heat - w.hoodState[a].heat)[0];
+  if (hot !== undefined && w.hoodState[hot].heat > 30) out.push({ ...base, kind: 'cool', hood: hot, goal: Math.round(Math.max(18, w.hoodState[hot].heat * 0.55)) });
+  const o = outfitOf(w);
+  const near = o?.turf.find((h) => w.venues.some((v) => v.hood === h && v.owner !== o.id));
+  if (near !== undefined) out.push({ ...base, kind: 'take', hood: near, goal: 1 });
+  return out;
+}
+export function aimLine(w: World, a: CrewAim): string {
+  const hood = a.hood !== undefined ? w.hoods[a.hood]?.name ?? 'the neighbourhood' : '';
+  switch (a.kind) {
+    case 'cash': return `Bring in $${a.goal.toLocaleString()} between them`;
+    case 'work': return `Pull off ${a.goal} jobs`;
+    case 'cool': return `Get the police out of ${hood}`;
+    case 'take': return `Take a place in ${hood}`;
+  }
+}
+export function aimProgress(w: World, a: CrewAim): string {
+  switch (a.kind) {
+    case 'cash': return `$${Math.round(a.got).toLocaleString()} so far`;
+    case 'work': return `${Math.floor(a.got)} so far`;
+    case 'cool': { const h = w.hoodState[a.hood ?? 0]?.heat ?? 0; return h > a.goal * 1.6 ? 'a long way to go' : 'nearly there'; }
+    case 'take': return 'not yet';
+  }
+}
+export function setAim(w: World, lead: number, a: CrewAim) { const s = crewState(w, lead); if (s) s.aim = a; }
+
+/** Something a man did that may count toward what his crew was asked for. */
+export function towardAim(w: World, p: Person, kind: CrewAim['kind'], n: number, hood?: number) {
+  const a = crewState(w, leadOf(p))?.aim;
+  if (!a || a.kind !== kind || (kind === 'take' && a.hood !== hood)) return;
+  a.got += n;
+  if (p.id === w.player.charId) a.mine += n;
+}
+/** A man of the player who cooled a neighbourhood did what was asked, whatever the thermometer says at the end. */
+export function helpedCool(w: World, p: Person, hood: number) {
+  const a = crewState(w, leadOf(p))?.aim;
+  if (a?.kind === 'cool' && a.hood === hood && p.id === w.player.charId) a.mine++;
+}
+/** The sorts of work that serve the aim, so the capo hands out more of them. */
+export function aimCats(w: World, lead: number | undefined): string[] {
+  const a = crewState(w, lead)?.aim;
+  return !a ? [] : a.kind === 'cool' ? ['fix'] : a.kind === 'take' ? ['muscle'] : a.kind === 'cash' ? ['hustle', 'smuggling', 'heist'] : [];
+}
+
+function settleAim(c: Ctx, lead: Person, s: CrewState) {
+  const { w } = c;
+  const a = s.aim!;
+  const met = a.kind === 'cool' ? w.hoodState[a.hood ?? 0].heat <= a.goal : a.got >= a.goal;
+  if (!met && w.day < a.until) return;
+  s.aim = undefined;
+  const pl = me(w)!;
+  const mineCrew = leadOf(pl) === lead.id;
+  s.tight = clamp(s.tight + (met ? 8 : -3), 0, 100);
+  if (!mineCrew) return;
+  const what = aimLine(w, a);
+  const low = what.charAt(0).toLowerCase() + what.slice(1);
+  let text: string;
+  if (lead.id === pl.id) {
+    if (met) for (const x of crewMen(w, lead.id)) remember(w, x.id, pl.id, { kind: 'esteem', act: 'met_the_aim', w: 5 });
+    text = met ? `Your crew did what you asked of it this season: ${low}. They drank on it until the bartender put the chairs up.` : `The season's over, and the crew didn't do what you asked: ${low}. Nobody brought it up, and everybody was home by ten.`;
+  } else {
+    const helped = a.mine > 0;
+    if (met && helped) { remember(w, lead.id, pl.id, { kind: 'esteem', act: 'met_the_aim', w: 10 }); pl.standing = Math.min(100, pl.standing + 2); }
+    text = met ? `${nm(lead)} asked one thing of the crew this season: ${low}. It's done. ${helped ? `${He(lead)} knows how much of it was you.` : `${He(lead)} also knows who had nothing to do with it.`}`
+      : `${nm(lead)} asked one thing of the crew this season: ${low}. It didn't happen. ${He(lead)} read the paper through the whole of dinner.`;
+  }
+  chron(w, { kind: 'notice', text, people: [lead.id], houses: [w.player.houseId], weight: 1, public: false });
+}
+
+// ---------------------------------------------------------------- your own men
+
+export const MAX_OWN = 5;
+/** Rank for having men of your own: a made man has associates with him, and a capo keeps the ones he brought. */
+export const canHold = (p: Person) => p.rank === 'soldier' || p.rank === 'capo';
+export const isOwn = (w: World, x: Person): boolean => x.pledge?.to === w.player.charId;
+export function ownMen(w: World): Person[] {
+  const o = outfitOf(w);
+  return o ? members(w, o).filter((x) => isOwn(w, x)) : [];
+}
+const ownAssociates = (w: World) => ownMen(w).filter((x) => x.rank === 'associate');
+
+/** Whose man an associate is now: the soldier he is with, or the capo when he is with nobody. */
+export function ownerOf(w: World, x: Person): Person | undefined {
+  const s = P(w, x.sponsor) ?? P(w, x.capo);
+  return s && isAlive(s) && s.outfitId === x.outfitId ? s : undefined;
+}
+
+/** Has the player room for another man of his own? */
+export const roomForOwn = (w: World): boolean => { const pl = me(w); return !!pl && canHold(pl) && ownAssociates(w).length < MAX_OWN; };
+
+/** Why this man cannot be yours, if he cannot. `asking`: his own capo can be asked for a man who is with nobody, though never robbed of one. */
+export function whyNotOwn(w: World, x: Person, asking = false): string | undefined {
+  const pl = me(w);
+  if (!pl || !canHold(pl)) return 'Only a made man has men of his own.';
+  if (x.rank !== 'associate' || x.outfitId !== pl.outfitId) return 'He is not an associate of the outfit.';
+  if (isOwn(w, x)) return `${He(x)} is already with you.`;
+  if (ownAssociates(w).length >= MAX_OWN) return `You have ${MAX_OWN} men of your own, which is as many as anybody can look after.`;
+  const s = ownerOf(w, x);
+  if (!s || s.id === pl.id) return undefined;
+  if (x.father === s.id || x.mother === s.id) return `${He(x)} is with ${his(x)} own father. You don't come between those.`;
+  if (pl.rank === 'soldier' && s.rank !== 'soldier' && !(asking && s.id === pl.capo)) return `${He(x)} answers to ${nm(s)}, who's above you. Those aren't yours to take.`;
+  return undefined;
+}
+
+/** He is yours from today: he moves to your crew, and stands under your name in it. */
+export function makeOwn(w: World, x: Person) {
+  const pl = me(w)!;
+  x.pledge = { to: pl.id, since: w.day, last: w.day };
+  seat(w, x, pl);
+}
+function seat(w: World, x: Person, holder: Person) {
+  x.capo = holder.rank === 'capo' ? holder.id : holder.capo ?? x.capo;
+  x.sponsor = holder.rank === 'soldier' && x.rank === 'associate' ? holder.id : undefined;
+}
+
+/** Quarterly, and whenever the seats change: a man's own men go where he goes. Pledges to dead men, or by made ones, are over. */
+export function keepMen(w: World, o: Outfit) {
+  for (const x of members(w, o)) {
+    if (x.rank === 'associate' && x.sponsor === w.player.charId && !x.pledge && w.people[x.sponsor]?.rank === 'soldier') x.pledge = { to: x.sponsor, since: w.day, last: w.day };
+    if (!x.pledge) continue;
+    const h = P(w, x.pledge.to);
+    if (!h || !isAlive(h) || h.outfitId !== o.id || !canHold(h) || (x.rank !== 'associate' && !(x.rank === 'soldier' && h.rank === 'capo'))) { x.pledge = undefined; continue; }
+    if (h.capo !== undefined || h.rank === 'capo') seat(w, x, h);
+  }
+}
+
+/** A soldier has been given a crew: the associates who were with him come along, and so do the men who ran with the player. */
+export function followNewCapo(w: World, o: Outfit, chosen: Person) {
+  const guys = chosen.id === w.player.charId ? w.player.guys ?? [] : [];
+  for (const x of members(w, o)) {
+    if (x.id === chosen.id || (x.rank !== 'associate' && x.rank !== 'soldier')) continue;
+    const with_ = x.rank === 'associate' && (x.sponsor === chosen.id || x.pledge?.to === chosen.id);
+    if (!with_ && !guys.includes(x.id)) continue;
+    if (chosen.id === w.player.charId) x.pledge ??= { to: chosen.id, since: w.day, last: w.day };
+    x.capo = chosen.id;
+    x.sponsor = undefined;
+  }
+}
+
+/** He worked with you, or you sat with him: he has nothing to complain about for a while. */
+export function sawHim(w: World, x: Person) { if (isOwn(w, x)) { x.pledge!.last = w.day; x.pledge!.warned = undefined; } }
+
+/** Your piece of what a man of yours earns, and your own soldier's piece of what you do. */
+export const PIECE = 0.1;
+export function pieceTo(w: World, x: Person): Person | undefined {
+  const pl = me(w);
+  if (!pl) return undefined;
+  if (x.id === pl.id) { const s = pl.rank === 'associate' ? P(w, pl.sponsor) : undefined; return s && isAlive(s) && s.outfitId === pl.outfitId ? s : undefined; }
+  return isOwn(w, x) && x.rank === 'associate' && x.outfitId === pl.outfitId ? pl : undefined;
+}
+
+/** The capo, or the boss when it is between crews, is asked whose man he is. */
+export function ruling(c: Ctx, x: Person, old: Person): { how: 'keep' | 'pay' | 'back'; judge: Person | undefined; price: number } {
+  const { w, rng } = c;
+  const pl = me(w)!;
+  const o = outfitOf(w)!;
+  const mine = leadOf(pl), theirs = leadOf(old);
+  const judge = P(w, mine === theirs ? mine : o.boss) ?? P(w, o.boss);
+  const price = Math.round((120 + x.standing * 12) * infl(w) / 10) * 10;
+  if (!judge || judge.id === pl.id) return { how: 'keep', judge, price };
+  const s = (loyalty(w, judge.id, pl.id) - loyalty(w, judge.id, old.id)) * 0.5 + (pl.standing - old.standing) / 3 + (loyalty(w, x.id, pl.id) - loyalty(w, x.id, old.id)) / 4 + skill(pl, 'presence') - 8 + rng.gauss() * 6;
+  return { how: s > 9 ? 'keep' : s > -9 && pl.wealth >= price ? 'pay' : 'back', judge, price };
+}
+
+/** Losing one: he goes to whoever has treated him better. */
+export function loseMan(c: Ctx, x: Person): Person | undefined {
+  const { w } = c;
+  const o = outfitOf(w);
+  x.pledge = undefined; x.sponsor = undefined;
+  if (!o) return undefined;
+  const to = members(w, o).filter((s) => s.rank === 'soldier' && s.id !== w.player.charId && s.capo !== undefined && !isInside(w, s)).sort((a, b) => loyalty(w, x.id, b.id) - loyalty(w, x.id, a.id))[0];
+  if (to) { x.sponsor = to.id; x.capo = to.capo; }
+  return to;
+}
+
+// ---------------------------------------------------------------- one of ours was wronged
+
+export interface Wrong { victim: number; by: number; act: string }
+/** The freshest thing done to a man of the crew by somebody who is not in the outfit. */
+function freshWrong(w: World, men: Person[], days: number): Wrong | undefined {
+  let best: Wrong | undefined, bw = 9;
+  const rm = ensureIndex(w).rm;
+  for (const x of men) {
+    for (const r of rm.get(x.id)?.values() ?? []) {
+      for (const m of r.mems) {
+        if ((m.kind !== 'wound' && m.kind !== 'humiliation') || m.inherited || w.day - m.day > days || m.w <= bw || (m.victim !== undefined && m.victim !== x.id)) continue;
+        const by = P(w, m.subject);
+        if (!by || !isAlive(by) || by.outfitId === x.outfitId || by.houseId === x.houseId || by.houseId === w.player.houseId || isInside(w, by)) continue;
+        best = { victim: x.id, by: by.id, act: m.act }; bw = m.w;
+      }
+    }
+  }
+  return best;
+}
+
+export type Answer = 'money' | 'table' | 'men' | 'nothing';
+export const wrongPrice = (w: World, by: Person) => Math.max(40, Math.round(Math.min(500 * infl(w), by.wealth * 0.25) / 10) * 10);
+
+/** The crew answers for one of its own. Whatever is done, he is less sore for it: standing up for a man settles things more often than it starts them. */
+export function standUp(c: Ctx, wr: { victim: number; by: number }, by: Person, how: Answer): string {
+  const { w, rng } = c;
+  const v = w.people[wr.victim], t = w.people[wr.by];
+  const lead = leadOf(v) ?? leadOf(by);
+  const s = crewState(w, lead);
+  if (s) s.wrongAt = w.day;
+  if (!v || !t || !isAlive(v) || !isAlive(t)) return 'It settled itself before anybody could get to it.';
+  const you = by.id === w.player.charId;
+  const who = you ? 'You' : first(by);
+  const ease = (k: number) => { const r = getRel(w, v.id, t.id); if (r) { for (const m of r.mems) if (m.kind === 'wound' || m.kind === 'humiliation') m.w *= k; recompute(r); } };
+  const grateful = (n: number) => { if (v.id !== by.id) remember(w, v.id, by.id, { kind: 'debt', act: 'answered_for', w: n }); };
+  if (how === 'nothing') {
+    bump(w, lead, -6);
+    if (v.id !== by.id) remember(w, v.id, by.id, { kind: 'slight', act: 'left_to_it', w: 6 });
+    return `${who} let it go. ${first(v)} sat at the end of the bar that week with ${his(v)} coat on, and the others looked at their cards.`;
+  }
+  const pull = skill(by, 'presence') * 0.03 + tightOf(w, v) / 250 + (by.standing - t.standing) / 250;
+  if (how === 'money') {
+    const amt = wrongPrice(w, t);
+    if (t.wealth >= amt && rng.chance(clamp(0.35 + pull, 0.2, 0.92))) {
+      t.wealth -= amt; v.wealth += amt; ease(0.45); grateful(9); bump(w, lead, 4);
+      return `${first(t)} paid. $${amt.toLocaleString()}, in tens, in an envelope from the gas company. ${first(v)} counted it twice in front of everybody.`;
+    }
+    bump(w, lead, 1); grateful(4);
+    return `${who} asked ${nm(t)} for $${amt.toLocaleString()} and got a long story about a sick aunt. ${first(v)} heard that somebody asked, anyway.`;
+  }
+  if (how === 'table') {
+    if (rng.chance(clamp(0.4 + pull, 0.25, 0.94))) {
+      ease(0.35);
+      const back = getRel(w, t.id, v.id);
+      if (back) { for (const m of back.mems) if (m.kind === 'wound' || m.kind === 'humiliation' || m.kind === 'slight') m.w *= 0.6; recompute(back); }
+      grateful(8); bump(w, lead, 4);
+      return `They sat down in a back room over a plate of cold cuts, ${first(v)} on one side and ${first(t)} on the other. ${first(t)} said ${he(t)} was sorry, to the salami mostly. It counted.`;
+    }
+    bump(w, lead, 1); grateful(4);
+    return `${nm(t)} never came to the table. The cold cuts went home in wax paper with ${first(v)}, who at least got asked.`;
+  }
+  // men: a scuffle, and never more than that
+  const crew = lead !== undefined ? crewMen(w, lead).filter((x) => x.id !== v.id && x.id !== w.player.charId && !isInside(w, x)) : [];
+  const hand = crew.sort((a, b) => skill(b, 'nerve') - skill(a, 'nerve'))[0] ?? v;
+  t.health = Math.max(5, t.health - rng.int(2, 8));
+  remember(w, t.id, hand.id, { kind: 'wound', act: 'scuffled', w: 8 });
+  ease(0.4); grateful(10); bump(w, lead, 6);
+  return `${nm(hand)} found ${nm(t)} outside a barber's with the towel still round ${his(t)} neck. ${He(t)} lost a tooth and the argument. ${first(v)} has the towel.`;
+}
+
+function npcAnswer(c: Ctx, k: Person): Answer {
+  const { rng } = c;
+  if (has(k, 'hotblooded') || has(k, 'ruthless')) return rng.chance(0.4) ? 'men' : 'table';
+  if (has(k, 'greedy')) return 'money';
+  if (has(k, 'cautious') || has(k, 'coward')) return rng.chance(0.5) ? 'nothing' : 'table';
+  return rng.chance(0.2) ? 'nothing' : rng.chance(0.5) ? 'table' : 'money';
+}
+
+// ---------------------------------------------------------------- the month
+
+export function crewsMonthly(c: Ctx, month: number) {
+  const { w, rng } = c;
+  const o = outfitOf(w);
+  const pl = me(w);
+  if (!o || !pl || !isAlive(pl) || o.dissolved) return;
+  const crews = (o.crews ??= {});
+  const m = members(w, o);
+  const leads = m.filter((p) => p.rank === 'capo');
+  for (const k in crews) if (!leads.some((p) => p.id === Number(k))) delete crews[k];
+  const mineLead = leadOf(pl);
+  for (const k of leads) {
+    const s = (crews[k.id] ??= { tight: 50 });
+    const men = m.filter((x) => x.capo === k.id && (x.rank === 'soldier' || x.rank === 'associate'));
+    if (s.known) for (const cat in s.known) { s.known[cat] *= 0.95; if (s.known[cat] < 0.2) delete s.known[cat]; }
+    // where it settles, left alone: what the men think of the man they work for
+    if (men.length) {
+      const avg = men.reduce((n, x) => n + loyalty(w, x.id, k.id), 0) / men.length;
+      const rest = clamp(38 + avg * 0.55, 12, 80);
+      s.tight = clamp(s.tight + (rest - s.tight) * 0.06, 0, 100);
+    }
+    // two men in the same crew who cannot be in the same room
+    for (const x of men) if (x.rivals?.some((id) => id > x.id && men.some((y) => y.id === id))) s.tight = Math.max(0, s.tight - 1);
+    for (const x of m) if (x.capo === k.id && isInside(w, x)) s.tight = clamp(s.tight + (k.id === mineLead && (fundCovers(w, x) || onWeekly(w, x.id)) ? 0.5 : -0.4), 0, 100);
+    if (s.aim?.kind === 'cash') { const got = crewPlaces(w, k.id).reduce((n, v) => n + (v.earned ?? 0), 0); s.aim.got += got; for (const v of w.venues) if (v.manager === pl.id && k.id === mineLead) s.aim.mine += v.earned ?? 0; }
+    if (s.aim) settleAim(c, k, s);
+  }
+  keepMen(w, o);
+  const s = mineLead !== undefined ? crews[mineLead] : undefined;
+  if (s && !s.aim && month % 3 === 0) {
+    const all = aimChoices(w, mineLead!);
+    const cool = all.find((a) => a.kind === 'cool');
+    const pick = cool && rng.chance(0.6) ? cool : rng.pick(all);
+    if (mineLead === pl.id) crewHooks.raise?.(c, 'crew_aim', { lead: pl.id });
+    else {
+      s.aim = pick;
+      const k = w.people[mineLead!];
+      chron(w, { kind: 'notice', text: `${nm(k)} had the crew in the back room on Sunday and said there was one thing ${he(k)} wanted by the end of the season. ${aimLine(w, pick)}.`, people: [k.id], houses: [w.player.houseId], weight: 1, public: false });
+    }
+  }
+  if (isInside(w, pl)) return;
+  // one of ours was wronged
+  const own = ownMen(w);
+  if (s && w.day - (s.wrongAt ?? -999) > 130) {
+    const men = m.filter((x) => x.capo === mineLead && x.id !== pl.id);
+    const lead = w.people[mineLead!];
+    const wr = freshWrong(w, lead.id === pl.id ? men : [pl, ...men], 45);
+    if (wr) {
+      if (lead.id === pl.id || own.some((x) => x.id === wr.victim)) { s.wrongAt = w.day; crewHooks.raise?.(c, 'crew_wrong', { who: wr.victim, by: wr.by }); }
+      else if (!isInside(w, lead)) {
+        const v = w.people[wr.victim];
+        const said = standUp(c, wr, lead, npcAnswer(c, lead));
+        chron(w, { kind: 'notice', text: `${nm(w.people[wr.by])} had it coming from the crew, for what was done to ${v.id === pl.id ? 'you' : nm(v)}. ${said}`, people: [v.id, wr.by, lead.id], houses: [w.player.houseId], weight: 1, public: false });
+      }
+    }
+  }
+  // your own men: their trouble is yours, and a man nobody looks after looks around
+  for (const x of own) {
+    const held = isInside(w, x);
+    if (held && !x.pledge!.held) {
+      x.pledge!.held = true;
+      if (fundCovers(w, x) || onWeekly(w, x.id)) { remember(w, x.id, pl.id, { kind: 'debt', act: 'looked_after_inside', w: 8 }); chron(w, { kind: 'notice', text: `${nm(x)}, who's with you, has been locked up. There was a lawyer in the corridor before ${he(x)} had ${his(x)} belt off, because you pay for that sort of thing.`, people: [x.id], houses: [w.player.houseId], weight: 1, public: false }); }
+      else crewHooks.raise?.(c, 'man_inside', { who: x.id });
+    } else if (!held) x.pledge!.held = undefined;
+  }
+  const last = w.player.cool?.['own:drift'] ?? 0;
+  if (last <= w.day) {
+    const adrift = own.filter((x) => x.rank === 'associate' && !isInside(w, x) && w.day - x.pledge!.last > 240 && x.father !== pl.id && x.houseId !== pl.houseId && loyalty(w, x.id, pl.id) < 22 && !onWeekly(w, x.id))[0];
+    if (adrift) { (w.player.cool ??= {})['own:drift'] = w.day + 90; adrift.pledge!.warned = w.day; crewHooks.raise?.(c, 'man_drifting', { who: adrift.id }); }
+  }
+  // and the other way about: somebody else's man who would sooner be yours
+  if (canHold(pl) && ownAssociates(w).length < MAX_OWN && (w.player.cool?.['own:asks'] ?? 0) <= w.day) {
+    const cand = m.filter((x) => x.rank === 'associate' && !isInside(w, x) && (w.player.set?.[x.id] ?? 0) >= 2 && !whyNotOwn(w, x, true)).filter((x) => { const s2 = ownerOf(w, x); const l = loyalty(w, x.id, pl.id); return l >= 22 && (!s2 || l >= loyalty(w, x.id, s2.id) + 10) && !siblings(w, x).some((b) => b.id === s2?.id) && hatred(w, x.id, pl.id) < 10; })
+      .sort((a, b) => loyalty(w, b.id, pl.id) - loyalty(w, a.id, pl.id))[0];
+    if (cand && rng.chance(0.4)) { (w.player.cool ??= {})['own:asks'] = w.day + 150; crewHooks.raise?.(c, 'man_asks', { who: cand.id }); }
+  }
+}
+export const yearsWith = (w: World, x: Person) => Math.floor((w.day - (x.pledge?.since ?? w.day)) / YEAR);

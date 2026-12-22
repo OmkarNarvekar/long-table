@@ -1,5 +1,6 @@
 // Outfits: the organisations people belong to. Layer 1 runs ranks, making men and succession;
 // Layer 2 adds turf, rackets, the Sunday table and the Commission on top.
+import { followNewCapo } from './crews';
 import { yearOf } from './calendar';
 import type { Outfit, Person, Rank, World } from './types';
 import { age, chron, ensureIndex, has, isAlive, loyalty, P, remember, skill, type Ctx } from './world';
@@ -130,6 +131,7 @@ export function fillSeat(c: Ctx, o: Outfit, seat: Rank, forced?: Person, quiet =
   if (!chosen) return;
   const passed = below.filter((p) => p.id !== chosen.id).slice(0, forced ? 3 : 2).filter((p) => forced || (p.standing > chosen.standing - 5 && age(w, p) > age(w, chosen)));
   chosen.rank = seat;
+  if (seat === 'capo') followNewCapo(w, o, chosen);
   promote(c, chosen);
   chosen.standing = Math.max(chosen.standing, seat === 'underboss' ? 70 : seat === 'consigliere' ? 60 : 50);
   if (chosen.sex === 'f') w.metrics.womenLeaders = (w.metrics.womenLeaders ?? 0) + 1;

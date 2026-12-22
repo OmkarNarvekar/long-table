@@ -7,15 +7,22 @@ import { useQuery } from '../hooks';
 import { Swatch } from '../citymap';
 import { Organisation } from './OrgChart';
 import { Factions } from './Factions';
+import { PlanMove } from './Move';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const RANK: Record<string, string> = { boss: 'the boss', underboss: 'the underboss', consigliere: 'the consigliere', capo: 'a capo', soldier: 'a soldier', associate: 'an associate', none: 'not in the life' };
+
+/** Moves on a place are planned first: who goes, and who gets it. */
+const PLANNED = new Set(['shakedown', 'takeover', 'hijack', 'bombing']);
 
 /** Buttons for business actions. They cost an evening, like dealing with a person does. */
 export function BizButtons({ list, compact }: { list: BizView[]; compact?: boolean }) {
   const nav = useNav();
   const [result, setResult] = useState<string>();
+  const [move, setMove] = useState<BizView>();
   const run = async (a: BizView) => {
+    if (PLANNED.has(a.key)) { setMove(a); return; }
+    if (a.key === 'callin') { setResult(await sim.command<string>({ c: 'place', id: a.target, set: 'callin' })); nav.refresh(); return; }
     const msg = await sim.command<string>({ c: 'biz', key: a.key, target: a.target });
     setResult(msg);
     nav.refresh();
@@ -30,6 +37,7 @@ export function BizButtons({ list, compact }: { list: BizView[]; compact?: boole
         ))}
       </div>
       {result && <div className="notice">{result}</div>}
+      {move && <PlanMove move={move.key} venue={move.target} onClose={() => setMove(undefined)} />}
     </>
   );
 }

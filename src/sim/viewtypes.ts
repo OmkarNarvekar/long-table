@@ -1,4 +1,5 @@
 // Shapes the simulation hands to the screens. Everything here has already been filtered through the fog.
+import type { PlaceView } from './ground';
 import type { ChronicleEntry, Decision, FeelingKey, Feelings, Rank, SkillKey } from './types';
 import type { NamedRef } from './who';
 
@@ -170,6 +171,10 @@ export interface VenueView {
   id: number; hood: number; hoodName: string; kind: string; kindLabel: string; name: string; street: string;
   owner?: number; ownerName?: string; manager?: PersonRef; racket?: string; racketLabel?: string; tier: number; front: boolean;
   heat: number; closed: boolean; earned?: number; mine: boolean; ours: boolean; actions: BizView[];
+  /** What stands out about it just now: a man away, trade up, softened up. */
+  notes?: string[];
+  /** How it is run, when that is the player's to settle (see ground.ts). */
+  run?: PlaceView;
 }
 
 export interface OutfitRow {
@@ -280,6 +285,8 @@ export interface OrgMan {
   senior?: boolean;
   /** One of the men who run with you. */
   yours?: boolean;
+  /** One of your own: he is with you, and nobody else. */
+  own?: boolean;
 }
 /** A made man and the associates he sponsors. */
 export interface OrgSoldier extends OrgMan { guys: OrgMan[] }
@@ -294,6 +301,11 @@ export interface OrgCrew {
   hidden: number;
   venues: number;
   yours: boolean;
+  /** How it stands with itself: only for the crews of the player's outfit. */
+  tight?: { word: string; note: string; n: number };
+  known?: string;
+  /** What its capo has asked of it this season: only for the player's own crew. */
+  aim?: { line: string; so: string; until: string };
 }
 export interface OrgLine { ref: PersonRef; as: string; note: string }
 /** Who answers to whom in one outfit, as far as the player can see. */
@@ -310,6 +322,8 @@ export interface OrgChart {
   line: OrgLine[];
   /** The men who run with the player. */
   guys: PersonRef[];
+  /** The associates who are with the player, and how many he can have. Absent until he is a made man. */
+  own?: { men: PersonRef[]; max: number };
 }
 export interface OrgView {
   chart?: OrgChart;

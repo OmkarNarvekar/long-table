@@ -19,11 +19,14 @@ import { lifeLettersMonthly } from './letters';
 import { storiesMonthly } from './stories';
 import { threadsMonthly } from './threads';
 import { tiesMonthly } from './ties';
+import { crewsMonthly } from './crews';
+import { groundMonthly } from './ground';
 import { crackdownsMonthly } from './crackdown';
 import { erasMonthly } from './eras';
 
 /** Layer 2, monthly: the rackets pay, operations move, wars are fought, and the player's table sits. */
 export function layerTwoMonthly(c: Ctx, month: number) {
+  groundMonthly(c);
   streetMonthly(c);
   opsMonthly(c);
   watchMonthly(c);
@@ -68,6 +71,7 @@ export function layerThreeMonthly(c: Ctx, month: number) {
   storiesMonthly(c);
   threadsMonthly(c);
   tiesMonthly(c, month);
+  crewsMonthly(c, month);
 }
 
 /** Layer 3, quarterly: the outfits buy what they can, and look hard at the men they suspect. */

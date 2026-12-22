@@ -25,7 +25,8 @@ export function assignSponsors(c: Ctx, o: Outfit) {
   for (const a of m) if (a.rank !== 'associate' && a.sponsor !== undefined) a.sponsor = undefined;
   for (const a of assoc) {
     a.sponsor = undefined;
-    if (a.capo === undefined) continue;
+    // a man the capo brought with him answers to the capo himself
+    if (a.capo === undefined || (a.pledge && a.pledge.to === a.capo)) continue;
     const sibs = new Set(siblings(w, a).map((x) => x.id));
     let best: Person | undefined, bestScore = -1e9;
     for (const cap of [MAX_GUYS, MOST_GUYS]) {
@@ -34,6 +35,8 @@ export function assignSponsors(c: Ctx, o: Outfit) {
         const n = load.get(s.id) ?? 0;
         if (n >= cap) continue;
         const kin = s.id === a.father ? 40 : sibs.has(s.id) ? 30 : s.houseId === a.houseId ? 22 : 0;
+        // the player's men are the ones he goes out and gets; nobody is handed to him but his own blood
+        if (s.id === w.player.charId && !kin && !w.player.auto) continue;
         const score = kin + (s.hood === a.hood ? 5 : 0) + loyalty(w, a.id, s.id) * 0.15 - n * 4 + rng.next() * 3;
         if (score > bestScore) { bestScore = score; best = s; }
       }

@@ -1,3 +1,4 @@
+import { PlaceRun } from './Place';
 import { useEffect, useState } from 'react';
 import type { CityHouse, CityView, HoodHub, HubOutfit, HubShop, MapHood, MapView, OutfitRow, PersonRef, TimesView, VenueView } from '../../sim/viewtypes';
 import { Fold, Hover, Loading, PersonLink, T, useNav } from '../components';
@@ -308,10 +309,12 @@ export function VenueRow({ v, showHood }: { v: VenueView; showHood?: boolean }) 
       <div className="small muted">
         {v.ownerName ? <>{cap(v.ownerName)}{v.racketLabel ? `: ${v.racketLabel}` : ''}</> : 'Pays nobody.'}
         {v.manager && <> · run by <PersonLink p={v.manager} /></>}
-        {v.earned !== undefined && v.earned > 0 && <> · ${v.earned.toLocaleString()} last month</>}
+        {v.earned !== undefined && v.earned > 0 && <> · ${v.earned.toLocaleString()} last month{v.run?.should ? `, about $${v.run.should.toLocaleString()} in an ordinary one` : ''}</>}
         {v.heat > 30 && <span className="blood"> · hot</span>}
       </div>
-      {v.actions.length > 0 && <BizButtons list={v.actions} compact />}
+      {v.notes && v.notes.length > 0 && <div className="small venue-notes">{cap(v.notes.join(' · '))}</div>}
+      {v.run && <PlaceRun v={v} run={v.run} />}
+      {v.actions.length > 0 && <BizButtons list={v.run ? v.actions.filter((a) => a.key !== 'take_over_running') : v.actions} compact />}
     </div>
   );
 }

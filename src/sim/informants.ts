@@ -1,5 +1,6 @@
 // Informants. Anyone can flip; whether they do depends on pressure. A flipped man acts exactly as before, and leaks.
 // Nobody knows for certain: there are signs, and tests, and a dilemma at the end of every suspicion.
+import { tightOf } from './crews';
 import { YEAR, yearOf } from './calendar';
 import { eraAdd } from './era';
 import type { Informant, Investigation, Person, World } from './types';
@@ -34,6 +35,7 @@ export function pressure(c: Ctx, p: Person, inv?: Investigation): number {
   const boss = o ? P(w, o.boss) : undefined;
   if (boss && boss.id !== p.id && isAlive(boss)) { x -= loyalty(w, p.id, boss.id) * 0.45; x += hatred(w, p.id, boss.id) * 0.35; }
   if (has(p, 'oldschool')) x -= 14;
+  x -= (tightOf(w, p) - 50) * 0.16;   // a man in a tight crew thinks of the others first
   if (has(p, 'made')) x -= 8;
   if (has(p, 'paranoid')) x += 4;
   if (has(p, 'greedy')) x += 5;
