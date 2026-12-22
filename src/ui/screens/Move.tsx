@@ -1,3 +1,4 @@
+// The planning table for a move on a place: who goes in first, who watches the street, who stays to run it, and the odds.
 import { useState } from 'react';
 import type { MoveView, Part } from '../../sim/moves';
 import type { MoveParts } from '../../sim/types';

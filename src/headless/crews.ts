@@ -16,7 +16,8 @@ import { aimLine, crewMen, crewsMonthly, crewState, isOwn, keepMen, knownFor, le
 import { performAction } from '../sim/player';
 import { orgView } from '../sim/orgview';
 import { venueView } from '../sim/view2';
-import { JOBS } from '../sim/data/jobs';
+import { JOB, JOBS } from '../sim/data/jobs';
+import { boardOf, finishJob, makeJob, offerJobsMonthly } from '../sim/jobs';
 import { lint, report, type Slips } from './slips';
 import type { Job, Person, Venue } from '../sim/types';
 
@@ -175,6 +176,18 @@ function game(rank: 'soldier' | 'capo') {
   say(p1 > p0 && p2 < p0, 'a rival\'s place is easier after a clean job, and harder after a bad one', [p0, p1, p2].map((n) => n.toFixed(2)).join(', '));
   read('drop', setPlace(c, v.id, 'drop')); say(v.owner === undefined, 'a place can be let go');
   releaseVenue(w, free);
+
+  console.log('A6. the board and the split');
+  const hot = w.venues.filter((x) => x.owner === o.id && x.kind !== 'track').slice(0, 6); for (const x of hot) { x.heat = 80; x.manager = pl.id; }
+  let lines = 0, all = 0, helps = 0;
+  for (let i = 0; i < 24; i++) { for (const j of boardOf(w)) j.done = true; w.day += 30; for (const x of hot) x.heat = 80; offerJobsMonthly(c); for (const j of boardOf(w)) { all++; const l = groundLine(w, j); if (l) { lines++; read('card', l); } if (JOB[j.def].cat === 'fix' && hot.some((x) => x.id === j.venue)) helps++; } }
+  say(lines > 0 && lines < all, 'some work moves the ground, and the card says which', `${lines} of ${all}, ${helps} to cool a hot place`);
+  const jb = makeJob(c, JOB.cigs ?? JOBS.find((d) => d.cat === 'smuggling')!, pl, pl.hood, 'own');
+  jb.crew = [t.id]; jb.approach = JOB[jb.def].approaches[0].key; jb.started = w.day; jb.due = w.day + 8;
+  t.prisonUntil = undefined; t.inside = undefined; makeOwn(w, t);
+  say(isOut(w, t.id), 'a man on a job is out');
+  const had = pl.wealth; finishJob(c, jb, false, { p: 1.5, word: '', pay: [1000, 1000], heat: 0, danger: '', notes: [], missing: [] });
+  say((w.ledger ?? []).some((l) => l.line.startsWith('your piece of what')) && pl.wealth > had, 'you have a piece of what your man earns');
   void loyalty; void feel;
 }
 

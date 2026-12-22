@@ -1046,3 +1046,4 @@ pattern .g-cross { fill: none; stroke: var(--ink-3); stroke-width: .45; }
 .place-set > .plink { justify-self: start; }
 .venue-notes { color: var(--ink-2); font-style: italic; }
 .org-aim { margin: 0 0 8px; padding-bottom: 6px; border-bottom: 1px dotted var(--rule); }
+.job-mark { margin: 4px 0; padding-left: 9px; border-left: 2px solid var(--blood); color: var(--ink-2); }

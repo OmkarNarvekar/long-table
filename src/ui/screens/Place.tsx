@@ -1,3 +1,4 @@
+// How one of the player's places is run: pace, who minds it, what it runs, and letting it go.
 import { useState } from 'react';
 import type { PlaceSetting, PlaceView } from '../../sim/ground';
 import type { VenueView } from '../../sim/viewtypes';

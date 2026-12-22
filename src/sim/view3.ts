@@ -1,4 +1,5 @@
 // Views for the work, the seats of power, the law and the yard. Filtered through the fog like everything else.
+import { groundLine } from './ground';
 import { fmtMonth, YEAR, yearOf } from './calendar';
 import type { Hold, Institution, Job, Person, Seat, World } from './types';
 import type { BizView, PersonRef } from './viewtypes';
@@ -31,6 +32,8 @@ export interface JobCard {
   approaches: ApproachCard[]; def: string; danger: string; takes: string;
   /** Whose ground it is, when it is not the man's own: another outfit's, or nobody's. */
   ground?: string;
+  /** What it does to the place it happens at, when it does anything (see ground.ts). */
+  mark?: string;
   /** What it weighs on a man, in the units of what he can carry; and whether it fits on top of what he has. */
   load: number; loadWord: string; fits: boolean; noFit?: string;
 }
@@ -99,7 +102,7 @@ function card(w: World, job: Job): JobCard {
   const load = jobLoad(def), carrying = loadOf(w, pl), room = jobCapacity(w, pl);
   const fits = carrying === 0 || carrying + load <= room;
   return {
-    id: job.id, key: def.key, label: labelOf(job), cat: def.cat, catLabel: CAT_LABEL[def.cat], blurb: fillBlurb(w, job, told), hood: w.hoods[job.hood]?.name ?? '', hoodId: job.hood, ground: groundWord(w, job),
+    id: job.id, key: def.key, label: labelOf(job), cat: def.cat, catLabel: CAT_LABEL[def.cat], blurb: fillBlurb(w, job, told), hood: w.hoods[job.hood]?.name ?? '', hoodId: job.hood, ground: groundWord(w, job), mark: groundLine(w, job),
     venue: def.place.venues || tw?.venues || def.victim === 'rival' || def.victim === 'shop' || told.includes('{place}') ? v?.name : undefined,
     source: job.source, sourceLine: job.note ? 'a loose end from your last job' : SOURCE_LINE[job.source], giver: job.giver !== undefined && P(w, job.giver) ? ref(w, P(w, job.giver)!, src) : undefined,
     target: job.target !== undefined && P(w, job.target) ? ref(w, P(w, job.target)!, src) : undefined,
