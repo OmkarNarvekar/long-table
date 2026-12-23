@@ -579,7 +579,7 @@ function warMonthly(c: Ctx, y: number, m: number) {
   }
   for (const id of [...idx.alive]) {
     const p = w.people[id];
-    if (p.sex !== 'm' || p.id === pl?.id || p.away || isInside(w, p) || p.died !== undefined) continue;
+    if (p.sex !== 'm' || p.id === pl?.id || p.away || isInside(w, p) || p.died !== undefined || (p.exempt ?? 0) > w.day) continue;
     const a = age(w, p);
     if (a < 18 || a > 36) continue;
     const inOutfit = p.outfitId !== null && (p.rank === 'soldier' || p.rank === 'associate');

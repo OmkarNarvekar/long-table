@@ -122,33 +122,15 @@ export function beatingText(rng: Rng, actor: Person, target: Person, place: stri
   ]);
 }
 
-export const FAVOURS_SMALL = [
-  'kept his son out of the Halloran lockup', 'found his brother work on the piers', 'paid off the doctor', 'made a landlord reconsider',
-  'found a job for a cousin off the boat', 'settled his debt with a bookmaker', 'spoke to a magistrate about a summons', 'got a liquor licence through',
-  'found a bed at St. Vincent\'s for his mother', 'got his nephew into the seminary', 'had a parking ticket fixed, and then a warrant',
-  'found his daughter a place at the telephone exchange', 'had his pushcart licence renewed', 'made the ice company deliver to his block again',
-  'got his father the pension the city had refused', 'found him a lawyer who would work for nothing', 'had his son\'s name taken off a precinct list',
-  'put in a word for him at the union hall', 'had the gas turned back on in his building', 'got his cousin\'s boy into a good school',
-];
-export const FAVOURS_LARGE = [
-  'made a grand jury summons go away', 'hid him for a month when the Rookery men were looking for him', 'paid for his daughter\'s wedding',
-  'got his brother transferred off the Coldwater tiers', 'lent him four thousand dollars and never asked when', 'kept his name out of a murder inquiry',
-];
-
+/** A good turn, for the record. `what` is about the one who owes, as his and him. */
 export function favourText(rng: Rng, giver: Person, receiver: Person, what: string): string {
-  const theirs = what.replace(/\bhis\b/g, his(receiver)).replace(/\bhim\b/g, him(receiver));
-  const named = what.replace(/\bhis\b/g, `${first(receiver)}'s`).replace(/\bhim\b/g, first(receiver));
+  const named = what.replace(/\bhis\b/g, `${nm(receiver)}'s`).replace(/\bhim\b/g, nm(receiver));
   return rng.pick([
-    `${nm(receiver)} came to ${nm(giver)} with ${his(receiver)} hat in ${his(receiver)} hands. ${nm(giver)} ${theirs}. Nothing was said about payment. Everybody who has ever been done a favour on this street can do that sum.`,
-    `${nm(receiver)} needed something done, and ${nm(giver)} did it: ${theirs}. ${first(receiver)} grabbed ${his(giver)} hand and kissed it, and ${nm(giver)} let ${him(receiver)}, which was the second favour. The debt went into the book.`,
-    `${nm(giver)} ${named.replace(`${first(receiver)}'s`, `${nm(receiver)}'s`)}. ${He(giver)} would not take the envelope ${first(receiver)} brought round. That was worse, and ${first(receiver)} knew it. A man who takes no money wants something money can't buy.`,
-    `It cost ${nm(giver)} one telephone call, and a nickel for the phone: ${he(giver)} ${named}. ${nm(receiver)} owes ${him(giver)} now, and both of them can see the size of it from here.`,
-    `A word in the right ear. ${nm(giver)} ${named}, and ${nm(receiver)} sent a ham at Easter, a big one, with a ribbon. One day ${he(receiver)} will be asked for more than a ham.`,
-    `${nm(receiver)} asked once, quietly, after Mass. By Friday it was done: ${nm(giver)} ${theirs}. Nobody wrote anything down. The only book that matters in this business is in the head of the man who did the favour.`,
+    `${nm(giver)} ${named}. ${He(giver)} would not take the envelope ${first(receiver)} brought round, and ${first(receiver)} walked home with it, thinking.`,
+    `${nm(giver)} ${named}. ${first(receiver)} sent a ham at Easter, a big one, with a ribbon.`,
+    `${nm(giver)} ${named}. Nobody wrote it down. ${first(receiver)} could tell you the date.`,
   ]);
 }
-
-
 
 const CHURCH: Record<string, string[]> = {
   italian: ['St. Agatha\'s', 'Our Lady of the Piers', 'St. Lucy\'s on Mulberry', 'the church of the Holy Rosary'],
