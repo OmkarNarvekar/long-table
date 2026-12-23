@@ -15,7 +15,9 @@ const WILL = { yes: 'will come', maybe: 'might come', no: 'will not come' } as c
 export function PlanMove({ move, venue, onClose }: { move: string; venue: number; onClose: () => void }) {
   const nav = useNav();
   const [parts, setParts] = useState<MoveParts>(() => ({ front: sim.latest?.player?.id }));
-  const m = useQuery<MoveView>({ q: 'move', key: move, venue, parts });
+  const [tonight, setTonight] = useState(false);
+  const m = useQuery<MoveView>({ q: 'move', key: move, venue, parts, tonight });
+  const now = tonight && !!m?.tonight;
   const set = (k: Part, raw: string) => setParts((cur) => {
     const n: MoveParts = { ...cur };
     const id = raw ? Number(raw) : undefined;
@@ -25,7 +27,7 @@ export function PlanMove({ move, venue, onClose }: { move: string; venue: number
     return n;
   });
   const go = async () => {
-    const r = await sim.command<string>({ c: 'move', key: move, venue, parts });
+    const r = await sim.command<string>({ c: 'move', key: move, venue, parts, tonight: now });
     onClose();
     nav.letter({ title: m?.title ?? 'It is set', text: r || 'It is set.', art: 'alley', stamp: 'THE STREET' });
   };
@@ -38,6 +40,12 @@ export function PlanMove({ move, venue, onClose }: { move: string; venue: number
           <>
             <h2 id="move-title">{m.title}: {m.place}</h2>
             <p className="ink2">{m.line}</p>
+            {m.tonight && (
+              <label className="notice tonight">
+                <input type="checkbox" checked={tonight} onChange={(e) => setTonight(e.target.checked)} />
+                <span><b>Go tonight.</b> {m.tonight.line}</span>
+              </label>
+            )}
             <div className="plan-grid">
               <div>
                 <div className="tab-label"><span>THE ODDS</span></div>
@@ -70,6 +78,7 @@ export function PlanMove({ move, venue, onClose }: { move: string; venue: number
                       </label>
                       <div className="oh">{p.hint}</div>
                       {chosen && <div className="small ink2">{chosen.ref.first}: {[chosen.rel, chosen.jobs ? `${chosen.jobs} ${chosen.jobs === 1 ? 'job' : 'jobs'} with you` : '', chosen.why].filter(Boolean).join(', ')}.{chosen.minds ? <> While {chosen.ref.sex === 'f' ? 'she' : 'he'}'s out, {chosen.minds} looks after itself, and earns less.</> : ''}</div>}
+                      {chosen?.knows && <div className={`small ${chosen.knows.tongue === 'talks' ? 'blood' : 'muted'}`}>{chosen.ref.first} knows about {chosen.knows.list}, and {chosen.knows.word}.</div>}
                     </div>
                   );
                 })}
@@ -77,9 +86,9 @@ export function PlanMove({ move, venue, onClose }: { move: string; venue: number
               </div>
             </div>
             <div className="plan-foot">
-              <span className="muted small">{m.enabled ? `It takes ${m.hours} hours of today, and a month or more to come off.` : m.reason}</span>
+              <span className="muted small">{m.enabled ? `It takes ${m.hours} hours of today, ${now ? 'and it will be over by morning' : 'and a month or more to come off'}.` : m.reason}</span>
               <button className="btn" onClick={onClose}>Not yet</button>
-              <button className="btn primary" disabled={!m.enabled || hours < m.hours} onClick={go}>Send them</button>
+              <button className="btn primary" disabled={!m.enabled || hours < m.hours} onClick={go}>{now ? 'Go tonight' : 'Send them'}</button>
             </div>
           </>
         )}

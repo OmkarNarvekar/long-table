@@ -7,13 +7,14 @@ import type { Informant, Investigation, Person, World } from './types';
 import { age, chron, ensureIndex, has, hatred, isAlive, isInside, loyalty, nid, P, remember, skill, type Ctx } from './world';
 import { first, nm, numberWord } from './text';
 import { members } from './outfits';
-import { caseStrength, ensureLaw, AGENCY_LABEL, addHeat, addOutfitHeat } from './law';
+import { caseStrength, ensureLaw, AGENCY_LABEL, addEvidence, addHeat, addOutfitHeat } from './law';
 import { makePerson } from './gen';
 import { enlist, newHouseFor } from './family';
 import { raise, delegated } from './events';
 import { murder } from './acts';
 import { prisonCover } from './seats';
 import { civicDebts } from './favours';
+import { handlersPick } from './knows';
 
 const yearsWord = (n: number) => (n === 1 ? 'a year' : `${numberWord(n)} years`);
 
@@ -117,7 +118,12 @@ export function informantsMonthly(c: Ctx) {
       const crew = members(w, o).filter((m) => m.id !== p.id && (m.capo === p.capo || m.id === p.capo));
       const near = p.rank === 'capo' || p.rank === 'underboss' || p.rank === 'consigliere';
       const target = near && boss && rng.chance(0.45) ? boss : crew.length ? rng.pick(crew) : boss;
-      if (target) {
+      // the thing his handler wants is a night he was there for; failing that, talk
+      const night = inf.kind === 'flipped' && rng.chance(0.5) ? handlersPick(w, p) : undefined;
+      if (night) {
+        (night.x.told ??= []).push(p.id);
+        addEvidence(inv, 'informant', night.against.id, rng.int(4, 9), w.day, `what a man inside said about ${night.x.what}, ${yearOf(night.x.day)}`, p.id);
+      } else if (target) {
         const insulated = target.rank === 'boss' && !inv.enterprise;
         const base = inf.kind === 'undercover' ? rng.int(5, 10) : rng.int(3, 8);
         inv.evidence.push({ kind: 'informant', against: target.id, w: insulated ? Math.round(base * (near ? 0.5 : 0.15)) : base, day: w.day, source: p.id, what: inf.kind === 'undercover' ? 'an undercover agent\'s reports' : 'what a man inside told his handler' });
