@@ -1,16 +1,18 @@
 // The character mind. Each month a person weighs what they could do, by their own lights, and does one thing.
 import { lean } from './data/traits';
 import type { Person, Reasoning, World } from './types';
-import { age, ensureIndex, feel, getRel, has, hatred, hatredOf, isAlive, loyalty, P, remember, skill, type Ctx } from './world';
+import { age, ensureIndex, feel, getRel, has, hatred, hatredOf, isAlive, isInside, loyalty, P, remember, skill, type Ctx } from './world';
 import { yearOf } from './calendar';
 import { activeScheme, startScheme } from './schemes';
 import { marriedTo } from './unions';
-import { befriend, doFavour, gift, insult, reconcile, slap, threaten } from './acts';
+import { befriend, gift, insult, reconcile, slap, threaten } from './acts';
 import { activeFeud, definingMemory } from './hostility';
 import { collects, decideCallIn, favoursOwedTo, holderOf, settleFavour } from './favours';
 import { raise } from './events';
 import { memoryLine } from './text';
 import { heldBack, openWords } from './talk/word';
+import { bestWay, hasHeard, inTrouble, offerHelp, waysToHelp } from './troubles';
+import { needOf } from './troubles/services';
 
 interface Option { act: string; target: number; score: number; why: string[]; run: () => void }
 
@@ -40,6 +42,7 @@ export function think(c: Ctx, p: Person) {
   const rising = p.ambition.kind === 'rise' || p.ambition.kind === 'chair';
   const boss = p.outfitId !== null ? P(w, w.outfits[p.outfitId]?.boss) : undefined;
   const yr = yearOf(w.day);
+  const hurt = inTrouble(w);
   const inlaws = marriedTo(w, p.houseId);   // the houses his is married to: a man thinks twice about them
   // until the 1970s a woman's violence goes through the men of her family
   const veiled = p.sex === 'f' && yr < 1970 && p.rank === 'none';
@@ -69,11 +72,11 @@ export function think(c: Ctx, p: Person) {
     if (h < 25 && !isVend && t.vendetta?.target !== p.id) {
       let s = 3 * L('social') + Math.max(0, f.affection) * 0.04 + (rising ? Math.max(0, tStand) * 0.12 : 0) - h * 0.2 + (kin ? -1.5 : 0);
       opts.push({ act: 'befriend', target: tid, score: s, why: [rising && tStand > 0 ? 'wants friends above him' : 'enjoys the company'], run: () => befriend(c, p, t) });
-      // a man behind a wall cannot be helped with a landlord or a doctor: no favours pile up on the inmates
-      if (p.wealth > 150 && !t.inside && !(t.prisonUntil && t.prisonUntil > w.day)) {
-        s = 2.2 * L('favour') * L('kindness') + (tStand > 10 ? 3 + (rising ? 3 : 0) : 0) + f.affection * 0.03 - h * 0.3 + (t.wealth < 80 ? 2 : 0) - (isGreedy ? 2 : 0) - (kin ? 3 : 0);
-        const big = p.wealth > 2500 && tStand > 20;
-        opts.push({ act: 'favour', target: tid, score: s, why: [tStand > 10 ? 'a favour to a man who can repay it' : 'helping someone in need', ...(isGenerous ? ['Generous'] : [])], run: () => doFavour(c, p, t, big ? 'large' : 'small') });
+      // help is for somebody with something wrong: it has to be true, he has to have heard of it, and he has to have the means
+      const wrong = hurt.get(tid);
+      if (wrong && !wrong.end && !kin && !wrong.asked?.includes(p.id) && hasHeard(w, wrong, p) && bestWay(waysToHelp(w, p, wrong), p)) {
+        s = 4 + 2.2 * L('favour') * L('kindness') + (tStand > 10 ? 3 + (rising ? 3 : 0) : 0) + f.affection * 0.06 - h * 0.3 - (isGreedy ? 2.5 : 0);
+        opts.push({ act: 'favour', target: tid, score: s, why: [tStand > 10 ? 'a good turn to a man who can repay it' : 'somebody in trouble', ...(isGenerous ? ['Generous'] : [])], run: () => offerHelp(c, p, wrong) });
       }
       if (p.wealth > 600 && t.wealth < 100) opts.push({ act: 'gift', target: tid, score: 1.5 * L('kindness') - 1, why: ['a family in need'], run: () => gift(c, p, t, 100 + Math.round(p.wealth * 0.05)) });
     }
@@ -130,19 +133,19 @@ export function think(c: Ctx, p: Person) {
     }
   }
 
-  // --- calling in what is owed
-  const owed = (p.wealth < 120 || rising) && rng.chance(0.3) ? favoursOwedTo(w, p.houseId).filter((f) => collects(w, p, f)) : [];
-  if (owed.length) {
-    const f = rng.pick(owed);
+  // --- calling in what is owed, once there is something he wants that the man who owes him can do. The player's own debts come as letters.
+  const owed = rng.chance(0.4) ? favoursOwedTo(w, p.houseId).filter((f) => collects(w, p, f)) : [];
+  for (const f of owed.length > 1 ? rng.shuffle(owed) : owed) {
     const debtor = holderOf(w, f.debtor, f.debtorHouse);
-    if (isAlive(debtor) && debtor.id !== p.id) {
-      const s = 3 + (p.wealth < 120 ? 3 : 0) + (rising && debtor.standing > p.standing ? 2 : 0);
-      opts.push({ act: 'call_in', target: debtor.id, score: s, why: ['a debt is owed: ' + f.what], run: () => callIn(c, p, debtor, f.id) });
-    }
-  }
-  // --- asking a patron
-  if (rising && a < 40 && boss && isAlive(boss) && boss.id !== p.id && rng.chance(0.15)) {
-    opts.push({ act: 'ask_favour', target: boss.id, score: 2 + skill(p, 'presence') * 0.1, why: ['wants a patron'], run: () => askFavour(c, p, boss) });
+    if (!isAlive(debtor) || debtor.id === p.id || debtor.id === w.player.charId || isInside(w, debtor)) continue;
+    const need = needOf(c, p, debtor, f);
+    if (!need) continue;
+    opts.push({ act: 'call_in', target: debtor.id, score: 4 + (p.wealth < 120 ? 3 : 0) + (rising ? 2 : 0), why: [`${debtor.first} ${debtor.last} owes him one`], run: () => {
+      const yes = decideCallIn(c, f, debtor, p, need.cost);
+      settleFavour(c, f, yes, debtor, p, yes ? need.used : undefined);
+      if (yes) need.run();
+    } });
+    break;
   }
 
   if (!opts.length) return;
@@ -188,25 +191,6 @@ export function dig(c: Ctx, p: Person, t: Person): boolean {
   const odds = 0.15 + (skill(p, 'cunning') - skill(t, 'discretion')) * 0.025;
   if (rng.chance(Math.max(0.04, odds))) { s.knownBy.push(p.id); return true; }
   return false;
-}
-
-function callIn(c: Ctx, p: Person, debtor: Person, fid: number) {
-  const { w } = c;
-  const f = w.favours.find((x) => x.id === fid);
-  if (!f || f.status !== 'open') return;
-  if (debtor.id === w.player.charId) { if (!w.pending.some((d) => d.kind === 'favour_called' && d.ctx.favour === f.id)) raise(c, 'favour_called', { favour: f.id, creditor: p.id }); return; }
-  const cost = 10 + (debtor.wealth < 200 ? 15 : 0);
-  const yes = decideCallIn(c, f, debtor, p, cost);
-  settleFavour(c, f, yes, debtor, p);
-  if (yes) { debtor.wealth -= 100; p.wealth += 100; p.standing = Math.min(100, p.standing + (debtor.standing > p.standing ? 3 : 1)); }
-}
-
-function askFavour(c: Ctx, p: Person, patron: Person) {
-  const { w, rng } = c;
-  if (patron.id === w.player.charId) { raise(c, 'favour_asked', { from: p.id }); return; }
-  const r = getRel(w, patron.id, p.id);
-  const yes = (r?.f.affection ?? 0) + (r?.f.trust ?? 0) * 0.5 + (has(patron, 'generous') ? 15 : 0) + rng.gauss() * 10 > 10;
-  if (yes) doFavour(c, patron, p, 'small');
 }
 
 function closeKinMen(w: World, p: Person): Person[] {

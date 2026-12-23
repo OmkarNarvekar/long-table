@@ -46,16 +46,6 @@ export function peaceText(w: World, f: Person): string {
   ]);
 }
 
-export function creditorLine(w: World, cr: Person): string {
-  return vpick(w.day + cr.id, [
-    `${nm(cr)} is sitting in your kitchen, and ${he(cr)} wants something in return.`,
-    `${nm(cr)} is sitting in your kitchen with ${his(cr)} hat on ${his(cr)} knee, eating your bread and telling your kids they're the spit of you. ${He(cr)} wants something in return.`,
-    `${nm(cr)} sent word by ${his(cr)} youngest, who's waiting on the stoop with a lollipop for an answer. ${He(cr)} wants something in return.`,
-    `${nm(cr)} caught you outside Mass, took your arm, and walked you round the corner like you were old pals. Bay rum and a big smile. ${He(cr)} wants something in return.`,
-    `${nm(cr)} telephoned the club, which ${he(cr)} has never done, and asked for you by name, spelling it for the girl. ${He(cr)} wants something in return, and ${he(cr)} wants it soon.`,
-  ]);
-}
-
 export function readyLine(w: World, seed: number): string {
   return vpick(w.day + seed, [
     'It\'s all set. Don\'t jinx it by talking about it.',

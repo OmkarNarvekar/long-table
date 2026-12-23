@@ -1,6 +1,6 @@
 // On the street: the shops, the stoops, the beat cop, the fire, the feast, the corner. The neighbourhood is the
 // family's other family, and it keeps its own accounts.
-import { beating, doFavour } from '../acts';
+import { beating } from '../acts';
 import { grantFavour } from '../favours';
 import { addHeat } from '../law';
 import { cover } from '../seats';
@@ -416,7 +416,7 @@ export const STREET: Story[] = stories([
         p.wealth += Math.round(cost * 0.5); wound(w, m, p, 'greedy', 10); rep(p, 'menace', 2);
         return `${m.first} paid for six months and then couldn't. Your collector was patient once and less patient twice. In the end ${he(m)} signed the business over, and now you own half a bakery on ${mainStreet(w, p)} and a family that crosses the street when they see you coming. The bread's not as good.`;
       }
-      if (k === 'friend') { pay(p, cost); grantFavour(c, p, m, 'large', 'lent money without interest when the bank would not'); doFavour(c, p, m, 'small'); if (rng.chance(0.8)) { p.wealth += cost; return `${m.first} paid it back in three years, a little at a time, with a card every Christmas and a tin of cookies. ${His(m)} family owes yours a great deal, and they know it, and one day you'll ask.`; } return `${m.first}'s business failed anyway. ${He(m)} came to tell you in person and held out ${his(m)} watch with both hands. You told ${him(m)} to put it back in ${his(m)} pocket. ${His(m)} family owes yours more than ever, and ${he(m)} knows it, and ${he(m)} cried.`; }
+      if (k === 'friend') { pay(p, cost); grantFavour(c, p, m, 'large', 'lent him money without interest when the bank would not'); if (rng.chance(0.8)) { p.wealth += cost; return `${m.first} paid it back in three years, a little at a time, with a card every Christmas and a tin of cookies. ${His(m)} family owes yours a great deal, and they know it, and one day you'll ask.`; } return `${m.first}'s business failed anyway. ${He(m)} came to tell you in person and held out ${his(m)} watch with both hands. You told ${him(m)} to put it back in ${his(m)} pocket. ${His(m)} family owes yours more than ever, and ${he(m)} knows it, and ${he(m)} cried.`; }
       return `${m.first} thanked you for your time and went to the shylock on the avenue instead, the one who works for nobody and wears a bowler. You'll hear how that went.`;
     },
   },

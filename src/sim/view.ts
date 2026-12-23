@@ -21,10 +21,12 @@ import { knowsView } from './knows';
 import { age, ctxOf, ensureIndex, getRel, grudgeLevel, hatred, houseMembers, isAlive, kindVec, kinLabel, loyalty, P, skill } from './world';
 import { dayHours } from './kit';
 import { feelingWord, memoryLine, nm, roleLabel } from './text';
-import { favoursOwedBy, favoursOwedTo } from './favours';
+import { bookOf, debtLine } from './viewfavours';
 import { feudsOf } from './hostility';
 import { FREE_WORDS, freeEvening, playerActions } from './player';
 import { members } from './outfits';
+
+const small = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 // ---------------------------------------------------------------- intel
 
@@ -57,7 +59,7 @@ export function intelOn(w: World, id: number, src?: Set<number>): Intel {
   const S = src ?? sources(w);
   if (S.has(id)) return { level: 2, source: 'a friend' };
   // somebody told you about him, across a table (see talk/)
-  if (w.player.told && w.day - (w.player.told[id] ?? -9999) < 730) return { level: 2, source: 'what you have been told' };
+  if (w.player.hasFile && w.day - (w.player.hasFile[id] ?? -9999) < 730) return { level: 2, source: 'what you have been told' };
   if (w.people[w.player.charId]?.rivals?.includes(id)) return { level: 2, source: 'you keep a close watch on him' };
   const idx = ensureIndex(w);
   for (const s of S) {
@@ -230,8 +232,8 @@ export function dossier(w: World, id: number): Dossier | undefined {
   // favours involving this person or their house and the player's house
   for (const f of w.favours) {
     if (f.status !== 'open') continue;
-    if (f.creditorHouse === w.player.houseId && (f.debtor === id || f.debtorHouse === p.houseId)) d.favours.push({ id: f.id, direction: 'owes_you', what: f.what, size: f.size, year: yearOf(f.day), status: f.status });
-    else if (f.debtorHouse === w.player.houseId && (f.creditor === id || f.creditorHouse === p.houseId)) d.favours.push({ id: f.id, direction: 'you_owe', what: f.what, size: f.size, year: yearOf(f.day), status: f.status });
+    if (f.creditorHouse === w.player.houseId && (f.debtor === id || f.debtorHouse === p.houseId)) d.favours.push({ id: f.id, direction: 'owes_you', what: small(debtLine(w, f)), size: f.size, year: yearOf(f.day), status: f.status });
+    else if (f.debtorHouse === w.player.houseId && (f.creditor === id || f.creditorHouse === p.houseId)) d.favours.push({ id: f.id, direction: 'you_owe', what: small(debtLine(w, f)), size: f.size, year: yearOf(f.day), status: f.status });
   }
   if (pl && isAlive(pl) && p.id !== pl.id && L >= 1) d.knows = knowsView(ctxOf(w), p);
   d.actions = pl && isAlive(pl) && isAlive(p) && pl.id !== p.id ? playerActions(w, pl, p) : [];
@@ -320,8 +322,7 @@ export function houseView(w: World, houseId: number): HouseView | undefined {
   return {
     id: h.id, name: h.name, heritage: h.heritage, founded: yearOf(h.founded), motto: h.motto, telling: h.id === w.player.houseId ? w.player.tellingKept : h.telling, headId: h.head,
     members: nodes, feuds, grievances: grievances.slice(0, 40),
-    owedTo: favoursOwedTo(w, houseId).map((f) => ({ id: f.id, debtor: pref(f.debtor), debtorHouse: w.houses[f.debtorHouse]?.name ?? '', what: f.what, size: f.size, year: yearOf(f.day) })),
-    owes: favoursOwedBy(w, houseId).map((f) => ({ id: f.id, creditor: pref(f.creditor), creditorHouse: w.houses[f.creditorHouse]?.name ?? '', what: f.what, size: f.size, year: yearOf(f.day) })),
+    ...bookOf(w, houseId, src),
     wealth: Math.round(houseMembers(w, houseId).reduce((a, p) => a + Math.max(0, p.wealth), 0)),
   };
 }
@@ -393,7 +394,7 @@ export function boardView(w: World, centreId?: number): BoardView {
   }
   for (const f of w.favours) {
     if (f.status !== 'open') continue;
-    if (nodes.has(f.creditor) && nodes.has(f.debtor)) edges.push({ a: f.debtor, b: f.creditor, kind: 'debt', weight: f.size === 'life' ? 3 : f.size === 'large' ? 2 : 1, label: f.what });
+    if (nodes.has(f.creditor) && nodes.has(f.debtor)) edges.push({ a: f.debtor, b: f.creditor, kind: 'debt', weight: f.size === 'life' ? 3 : f.size === 'large' ? 2 : 1, label: `in ${yearOf(f.day)} ${small(debtLine(w, f)).slice(0, -1)}` });
   }
   return { nodes: [...nodes.values()], edges, centre: centre.id };
 }

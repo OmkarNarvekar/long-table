@@ -128,7 +128,7 @@ export const TIMES: Story[] = stories([
       const p = me(c);
       if (k === 'window') { sentiment(c, p, 4, 0); return `By eight o'clock there were two hundred people on the sidewalk and the street, kids on the fire escapes, old men on kitchen chairs. When the German went down in the first round the whole block roared so loud that people in the next borough opened their windows to see what had happened. Somebody started singing. A baby woke up and joined in. It went on until two.`; }
       if (k === 'book') { p.wealth += price(c.w, 250); return `You took bets on the round, the knockdown, the count, the time. The German went down in the first, at two minutes and four seconds, and nobody had two minutes and four seconds except a ten-year-old boy who had picked it because it was his birthday. You paid him in front of everybody, in coins, and he counted them twice. It was the best money you ever lost.`; }
-      return `You closed the curtains and sat with the family around the radio in the dark. When it was over your father stood up and shook everybody's hand, even the baby's, and went to bed without saying why.`;
+      return `You closed the curtains and sat with the family around the radio in the dark. When it was over ${isAlive(P(c.w, p.father)) ? 'your father' : 'the oldest man in the room'} stood up and shook everybody's hand, even the baby's, and went to bed without saying why.`;
     },
   }),
   // ================================================================ the war
@@ -180,7 +180,7 @@ export const TIMES: Story[] = stories([
     stamp: 'THE BOOM', art: 'stage', weight: 2,
     cast: (c) => ({ cost: price(c.w, 400) }),
     title: () => 'The television set',
-    text: (c, x) => `The appliance store on the avenue has a television set in the window, a wooden cabinet with a screen the size of a dinner plate, and every night a crowd stands on the sidewalk watching the wrestling through the glass. It costs ${money(Number(x.cost))}. Nobody on the block has one. Your children have mentioned this every day for a month, at every meal, in every room, in their sleep.`,
+    text: (c, x) => `The appliance store on the avenue has a television set in the window, a wooden cabinet with a screen the size of a dinner plate, and every night a crowd stands on the sidewalk watching the wrestling through the glass. It costs ${money(Number(x.cost))}. Nobody on the block has one. ${kids(c.w, me(c)).some((q) => ageOf(c.w, q) < 18) ? 'Your children have' : 'Everybody who eats at your table has'} mentioned this every day for a month, at every meal, in every room, in their sleep.`,
     options: (c, x) => [off('buy', '"Buy it. And the antenna for the roof."', `${money(Number(x.cost))}. The first set on the block. Your front room will never be empty again.`, short(me(c), Number(x.cost))), off('club', '"Buy two. One for the club."', `${money(Number(x.cost) * 2)}. The men will watch the fights at the club, and stay later.`, short(me(c), Number(x.cost) * 2)), opt('no', '"It is a fad. Like the radio was."', 'The children will go to the neighbours\' to watch.')],
     resolve: (c, x, k) => {
       const p = me(c), cost = Number(x.cost);
@@ -397,7 +397,7 @@ export const TIMES: Story[] = stories([
       if (k === 'consult') { p.wealth += Number(x.cost); addHeat(p, 4); return `The series ran for five seasons. The man who plays the character who isn't you, and is, is very handsome and talks with an accent from nowhere, and his hair never moves. You watch it on Sunday nights with the grandchildren, who think it's hilarious, and you have to admit some of it is. You laughed at the funeral scene. You told nobody.`; }
       if (k === 'sue') { pay(p, price(c.w, 2000)); addHeat(p, 2); return 'The lawsuit lasted three years and put the book back on the bestseller list twice, which the lawyers say is a funny way to win. In the end the publisher settled for an amount neither side will discuss and a correction on page two hundred and twelve that nobody has ever read, including the lawyers.'; }
       if (r && isAlive(r)) wound(c.w, p, r, 'sold_out', 14);
-      return `You never read it. Your grandchildren did, and your daughter, and the man at the newsstand, and the waiter at the restaurant, who brings your coffee now with a look that says he knows things about you, and some of them are even true. He tips his head at the cake. He's never done that before.`;
+      return `You never read it. ${kids(c.w, p).some((q) => kids(c.w, q).length) ? 'Your grandchildren' : 'The boys at the club'} did, and your ${kids(c.w, p).some((q) => q.sex === 'f') ? 'daughter' : 'barber'}, and the man at the newsstand, and the waiter at the restaurant, who brings your coffee now with a look that says he knows things about you, and some of them are even true. He tips his head at the cake. He's never done that before.`;
     },
   }),
   era('club_closes', 1998, 2019, {

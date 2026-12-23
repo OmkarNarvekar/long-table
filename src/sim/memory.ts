@@ -80,7 +80,7 @@ export function inheritGrievances(c: Ctx, dead: Person) {
         const factor = heir.id === spouse?.id ? 0.4 : 0.55;
         remember(w, heir.id, subject.id, {
           kind: m.kind, act: m.act, w: m.w * factor, w0: m.w0, day: m.day, victim: m.victim ?? dead.id, place: m.place,
-          witnesses: m.witnesses, inherited: (m.inherited ?? 0) + 1, deed: m.deed,
+          witnesses: m.witnesses, inherited: (m.inherited ?? 0) + 1, deed: m.deed, what: m.what,
         });
         const nm = latestMem(w, heir.id, subject.id, m.act);
         if (nm && orig !== undefined) nm.orig = orig;
@@ -139,7 +139,7 @@ export function performTelling(c: Ctx, houseId: number, occasion: string): Telli
       } else {
         const nm = remember(w, y.id, subject.id, {
           kind: m.kind, act: m.act, w: gain * 1.6, w0: m.w0, day: m.day, victim: m.victim ?? (m.inherited ? undefined : elder.id), place: m.place,
-          witnesses: m.witnesses, inherited: (m.inherited ?? 0) + 1, deed: m.deed,
+          witnesses: m.witnesses, inherited: (m.inherited ?? 0) + 1, deed: m.deed, what: m.what,
         });
         if (nm) { nm.told = 1; if (orig !== undefined) nm.orig = orig; }
       }

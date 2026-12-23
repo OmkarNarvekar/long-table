@@ -4,6 +4,7 @@ import type { OtherSideView, OtherSideMember } from '../../sim/legit';
 import { Loading, money, PersonLink, Portrait, T, useNav } from '../components';
 import { useQuery } from '../hooks';
 import { sim } from '../client';
+import { DebtRow } from './Debts';
 import { Kin } from './Kin';
 import { ToSee } from './Between';
 
@@ -66,12 +67,12 @@ export function HouseScreen({ id }: { id?: number }) {
           <div className="tab-label"><span><T k="favour">OWED TO THE HOUSE</T></span></div>
           {h.owedTo.length === 0 && <p className="muted">Nobody owes you anything.</p>}
           <Capped items={byWeight(h.owedTo)} noun="favours owed to the house">
-            {(f) => <div key={f.id} className="ledger-row"><span className="yr">{f.year}</span><span>{f.debtor ? <PersonLink p={f.debtor} /> : `The ${f.debtorHouse}s`}: {f.what}</span><span className={`sz ${f.size}`}>{f.size}</span></div>}
+            {(f) => <DebtRow key={f.id} d={f} />}
           </Capped>
           <div className="tab-label"><span>OWED BY THE HOUSE</span></div>
           {h.owes.length === 0 && <p className="muted">You owe nobody. That is rarer than it sounds, and a good deal lonelier.</p>}
           <Capped items={byWeight(h.owes)} noun="favours the house owes">
-            {(f) => <div key={f.id} className="ledger-row"><span className="yr">{f.year}</span><span>{f.creditor ? <PersonLink p={f.creditor} /> : `The ${f.creditorHouse}s`}: {f.what}</span><span className={`sz ${f.size}`}>{f.size}</span></div>}
+            {(f) => <DebtRow key={f.id} d={f} />}
           </Capped>
         </div>
       </div>

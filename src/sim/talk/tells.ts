@@ -25,7 +25,7 @@ export interface Tell {
 }
 
 /** The player has been told about somebody: for a good while he knows him as a friend of a friend would. */
-export function toldOf(w: World, id: number) { (w.player.told ??= {})[id] = w.day; }
+export function toldOf(w: World, id: number) { (w.player.hasFile ??= {})[id] = w.day; }
 export const knowsPlot = (w: World, s: Scheme) => w.player.plots?.[s.id] !== undefined;
 export function learnPlot(w: World, s: Scheme) { (w.player.plots ??= {})[s.id] = w.day; }
 export function learnSecret(w: World, s: Secret) { const me = w.player.charId; if (!s.knownBy.includes(me)) s.knownBy.push(me); }

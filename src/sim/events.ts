@@ -7,6 +7,7 @@ import type { Decision, DecisionOption, Delegation, Person, World } from './type
 import { ensureIndex, age, chron, closeKin, getRel, has, houseMembers, isAlive, kinLabel, nid, P, recompute, rel, remember, skill, type Ctx } from './world';
 import { nm, he, his, him, He, His, first, numberWord, yearOfDay, Cap, memoryLine } from './text';
 import { tidy } from './prose';
+import { realKin } from './realkin';
 import { offerMatch } from './matches';
 import { heirLine } from './heirs';
 
@@ -146,7 +147,8 @@ export function raise(c: Ctx, kind: string, ctx: Ctxt, force = false) {
   if (w.pending.some((d) => d.kind === kind && JSON.stringify(d.ctx) === JSON.stringify(ctx))) return;
   // the Director keeps what can wait for a quieter morning; it is never dropped, and never changed
   if (!force && directorHolds(c, kind, ctx)) return;
-  const d: Decision = { id: nid(w), day: w.day, kind, title: tidy(spec.title(c, ctx)), text: tidy(spec.text(c, ctx)), options: spec.options(c, ctx), ctx };
+  const say = (s: string) => realKin(w, s);   // nobody in a letter is a relative the player hasn't got
+  const d: Decision = { id: nid(w), day: w.day, kind, title: tidy(say(spec.title(c, ctx))), text: tidy(say(spec.text(c, ctx))), options: spec.options(c, ctx).map((o) => ({ ...o, label: say(o.label), ...(o.hint ? { hint: say(o.hint) } : {}) })), ctx };
   w.pending.push(d);
   directorShown(w, kind);
 }
@@ -196,7 +198,7 @@ export function resolveDecision(c: Ctx, id: number, key: string): string | void 
   w.pending = w.pending.filter((x) => x.id !== id);
   const spec = SPECS[d.kind];
   const raw0 = spec?.resolve(c, d.ctx, key);
-  const out = typeof raw0 === 'string' ? tidy(raw0) : raw0;
+  const out = typeof raw0 === 'string' ? tidy(realKin(w, raw0)) : raw0;
   const opt = d.options.find((o) => o.key === key);
   if (opt && d.kind !== 'succession') {
     const head = d.title.replace(/[.!?]$/, '');
@@ -283,7 +285,7 @@ const SPECS: Record<string, Spec> = {
         const head = per(c, w.houses[b.houseId].head) ?? b;
         const accept = rng.chance(0.4 + (has(head, 'merciful') ? 0.2 : 0) + (has(head, 'proud') ? -0.2 : 0));
         if (!accept) { remember(w, p.id, head.id, { kind: 'humiliation', act: 'slapped_public', w: 20, witnesses: 4 }); return `${nm(head)} would not come to the table. The refusal came by a boy of about fourteen, who had it by heart and was chewing gum.`; }
-        favours.grantFavour(c, head, p, 'large', 'paid blood money for ' + v.first);
+        favours.grantFavour(c, head, p, 'large', `paid him blood money for ${nm(v)}`);
         const f = hostility.activeFeud(w, p.houseId, b.houseId);
         if (f) hostility.endFeud(c, f, 'sitdown', `${nm(p)} and ${nm(head)} sat down over ${nm(v)}'s death. Money changed hands, and a promise neither of them liked.`);
         acts.reconcile(c, p, head, 'in a priest\'s study');
@@ -334,8 +336,8 @@ const SPECS: Record<string, Spec> = {
       if (k === 'answer' && isAlive(by)) { schemes.startScheme(c, 'beating', p, by, 'answer'); return 'Your boys are already looking for him. One of them brought a tyre iron, for conversation.'; }
       if (k === 'boss') {
         const boss = per(c, w.outfits[p.outfitId!]?.boss)!;
-        if (by.outfitId === p.outfitId) { remember(w, by.id, boss.id, { kind: 'humiliation', act: 'slapped_public', w: 15, witnesses: 5 }); favours.grantFavour(c, boss, p, 'small', 'settled a beating at the table'); return `${boss.first} made ${by.first} apologise at the table, in front of the soup. ${by.first} said the words like he was paying for each one. ${by.first} will remember who made him.`; }
-        favours.grantFavour(c, boss, p, 'small', 'spoke to another outfit on your behalf');
+        if (by.outfitId === p.outfitId) { remember(w, by.id, boss.id, { kind: 'humiliation', act: 'slapped_public', w: 15, witnesses: 5 }); favours.grantFavour(c, boss, p, 'small', `made ${nm(by)} apologise to him at the table`); return `${boss.first} made ${by.first} apologise at the table, in front of the soup. ${by.first} said the words like he was paying for each one. ${by.first} will remember who made him.`; }
+        favours.grantFavour(c, boss, p, 'small', `got him an apology out of ${w.outfits[by.outfitId ?? -1]?.name ?? 'another outfit'}`);
         return `${boss.first} made one short phone call, and the other side sent an apology and a ham. You owe him now, too.`;
       }
       p.standing = Math.max(0, p.standing - 4);
@@ -489,7 +491,7 @@ const SPECS: Record<string, Spec> = {
     text: (c, x) => { const pl = per(c, x.plotter)!, inf = per(c, x.informer)!; return `${months(c)}. The knock comes after midnight, soft, the way a man knocks who does not want the neighbours up. It is ${nm(inf)}, with ${his(inf)} hat in ${his(inf)} hands, wringing it like a wet towel. ${nm(pl)} means to kill you. ${inf.first} was asked to help. ${He(inf)} came to you instead.\n\nYou owe ${him(inf)} now. Make it a good one, because you will be paying on it for the rest of your life.`; },
     options: (c, x) => SPECS.plot_found.options(c, x),
     auto: (c) => (skill(me(c), 'nerve') >= 9 ? 'first' : 'boss'),
-    resolve: (c, x, k) => { favours.grantFavour(c, per(c, x.informer)!, me(c), 'life', 'warned you of a plot against your life'); return resolvePlotAgainst(c, per(c, x.plotter)!, k); },
+    resolve: (c, x, k) => { favours.grantFavour(c, per(c, x.informer)!, me(c), 'life', 'warned him of a plot against his life'); return resolvePlotAgainst(c, per(c, x.plotter)!, k); },
   },
 
   plot_betrayed: {
@@ -532,34 +534,6 @@ const SPECS: Record<string, Spec> = {
       if (k === 'go') { return schemes.executeScheme(c, s) || undefined; }
       if (k === 'cancel') { s.done = true; return 'It is off. The men put their coats back on and nobody looks at anybody.'; }
       s.progress = 90; return 'Not yet. You said it twice, the second time to yourself.';
-    },
-  },
-
-  favour_called: {
-    title: (c, x) => `${per(c, x.creditor)!.first} ${per(c, x.creditor)!.last} calls in a debt`,
-    text: (c, x) => { const f = c.w.favours.find((ff) => ff.id === Number(x.favour))!; const cr = per(c, x.creditor)!; const orig = per(c, f.creditor); return `${months(c)}. In ${yearOfDay(f.day)}, ${orig ? nm(orig) : 'his family'} ${f.what.replace(/\bhis\b/g, 'your family\'s')}. ${orig && orig.id !== cr.id ? (isAlive(orig) ? `${orig.first} has sent ${cr.first} in ${his(orig)} place.` : `${nm(orig)} is dead. The debt is not.`) : ''}\n\n${variety.creditorLine(c.w, cr)}`; },
-    options: (c, x) => { const f = c.w.favours.find((ff) => ff.id === Number(x.favour))!; const cost = f.size === 'small' ? 200 : f.size === 'large' ? 1200 : 3000; return [opt('honour', '"A debt is a debt. Name it."', `Costs about $${cost.toLocaleString()} in money or trouble.`), opt('refuse', '"Not this time."', 'A refused debt is a betrayal. It will be written down.'), opt('time', '"Give me till spring. Things are tight."', 'He will give it to you. He will not like it.')]; },
-    auto: () => 'honour',
-    resolve: (c, x, k) => {
-      const { w } = c; const p = me(c); const f = w.favours.find((ff) => ff.id === Number(x.favour)); const cr = per(c, x.creditor)!;
-      if (!f || f.status !== 'open') return;
-      if (k === 'honour') { p.wealth -= f.size === 'small' ? 200 : f.size === 'large' ? 1200 : 3000; cr.wealth += 100; favours.settleFavour(c, f, true, p, cr); return `The book is square. ${cr.first} drew a line under it with a pencil stub.`; }
-      if (k === 'refuse') { favours.settleFavour(c, f, false, p, cr); return `${cr.first} put on ${his(cr)} hat and left without finishing the coffee.`; }
-      remember(w, cr.id, p.id, { kind: 'slight', act: 'refused_favour', w: 6 }); return `${cr.first} gave you time, and a look that charged interest.`;
-    },
-  },
-
-  favour_asked: {
-    title: (c, x) => `${per(c, x.from)!.first} ${per(c, x.from)!.last} asks a favour`,
-    text: (c, x) => { const f = per(c, x.from)!; return `${months(c)}. ${nm(f)} has come to you ${c.rng.pick(['about a nephew who hit his landlord with a ladder', 'about a son who wants work on the piers and has never lifted anything', 'about a debt to a bookmaker who only takes bets in pencil and collects in ink', 'about a summons from a magistrate, which he holds in both hands like a dead bird', 'about a cousin just off the boat, who has been robbed twice already and is delighted with America'])}. ${He(f)} does not ask easily. ${He(f)} has been turning ${his(f)} hat on ${his(f)} knee for ten minutes, and it has lost its shape.`; },
-    options: () => [opt('grant', '"Consider it done."', 'Costs you something. He will owe you.'), opt('price', '"Done. And one day I come to you, and you remember this."', 'He will owe you, and know he owes you.'), opt('refuse', '"Can\'t be done. I am sorry."', 'He will remember who could have.')],
-    auto: () => 'grant',
-    resolve: (c, x, k) => {
-      const { w } = c; const p = me(c); const f = per(c, x.from)!;
-      if (!isAlive(f)) return;
-      if (k === 'grant') { acts.doFavour(c, p, f, 'small'); return; }
-      if (k === 'price') { acts.doFavour(c, p, f, 'small'); remember(w, f.id, p.id, { kind: 'dread', act: 'threatened', w: 6 }); return; }
-      remember(w, f.id, p.id, { kind: 'slight', act: 'refused_favour', w: 12 }); return `${f.first} thanked you anyway, and shook your hand with both of ${his(f)}. That was worse.`;
     },
   },
 
@@ -1189,7 +1163,7 @@ function resolvePlotAgainst(c: Ctx, plotter: Person, k: string): string | void {
   if (k === 'boss') {
     const boss = per(c, w.outfits[p.outfitId ?? -1]?.boss);
     if (boss && isAlive(boss)) {
-      favours.grantFavour(c, boss, p, 'large', 'put you under his protection');
+      favours.grantFavour(c, boss, p, 'large', `called ${nm(plotter)} off him`);
       remember(w, plotter.id, boss.id, { kind: 'dread', act: 'threatened', w: 25 });
       return `${boss.first} sent for ${plotter.first}. Nobody knows what was said. ${plotter.first} came out sweating through a clean shirt and has stopped asking about your barber.`;
     }

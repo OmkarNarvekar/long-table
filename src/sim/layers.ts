@@ -33,6 +33,8 @@ import { unionsMonthly } from './unions';
 import { arrangeYearly, matchesMonthly } from './matches';
 import { heirsMonthly } from './heirs';
 import { talkMonthly } from './talk';
+import { troublesMonthly } from './troubles';
+import { collectMonthly } from './troubles/letters';
 
 /** Layer 2, monthly: the rackets pay, operations move, wars are fought, and the player's table sits. */
 export function layerTwoMonthly(c: Ctx, month: number) {
@@ -81,7 +83,9 @@ export function layerThreeMonthly(c: Ctx, month: number) {
   aiScoresMonthly(c);
   deniablesMonthly(c);
   turnedMonthly(c);
+  troublesMonthly(c);
   lifeLettersMonthly(c, month);
+  collectMonthly(c);
   storiesMonthly(c);
   threadsMonthly(c);
   tiesMonthly(c, month);

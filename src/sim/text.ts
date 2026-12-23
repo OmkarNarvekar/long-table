@@ -3,6 +3,7 @@ import { dateOf, MONTHS, YEAR } from './calendar';
 import { HOODS, ROLES, VENUES } from './data/places';
 import type { Rng } from './rng';
 import type { DeathNote, Memory, Person, World } from './types';
+import { bookWords, whatDone } from './favours';
 import { age, isAlive, kinLabel, P } from './world';
 
 export const monthYear = (day: number) => { const t = dateOf(day); return `${MONTHS[t.m]} ${t.y}`; };
@@ -122,33 +123,15 @@ export function beatingText(rng: Rng, actor: Person, target: Person, place: stri
   ]);
 }
 
-export const FAVOURS_SMALL = [
-  'kept his son out of the Halloran lockup', 'found his brother work on the piers', 'paid off the doctor', 'made a landlord reconsider',
-  'found a job for a cousin off the boat', 'settled his debt with a bookmaker', 'spoke to a magistrate about a summons', 'got a liquor licence through',
-  'found a bed at St. Vincent\'s for his mother', 'got his nephew into the seminary', 'had a parking ticket fixed, and then a warrant',
-  'found his daughter a place at the telephone exchange', 'had his pushcart licence renewed', 'made the ice company deliver to his block again',
-  'got his father the pension the city had refused', 'found him a lawyer who would work for nothing', 'had his son\'s name taken off a precinct list',
-  'put in a word for him at the union hall', 'had the gas turned back on in his building', 'got his cousin\'s boy into a good school',
-];
-export const FAVOURS_LARGE = [
-  'made a grand jury summons go away', 'hid him for a month when the Rookery men were looking for him', 'paid for his daughter\'s wedding',
-  'got his brother transferred off the Coldwater tiers', 'lent him four thousand dollars and never asked when', 'kept his name out of a murder inquiry',
-];
-
+/** A good turn, for the record. `what` is about the one who owes, as his and him. */
 export function favourText(rng: Rng, giver: Person, receiver: Person, what: string): string {
-  const theirs = what.replace(/\bhis\b/g, his(receiver)).replace(/\bhim\b/g, him(receiver));
-  const named = what.replace(/\bhis\b/g, `${first(receiver)}'s`).replace(/\bhim\b/g, first(receiver));
+  const named = what.replace(/\bhis\b/g, `${nm(receiver)}'s`).replace(/\bhim\b/g, nm(receiver));
   return rng.pick([
-    `${nm(receiver)} came to ${nm(giver)} with ${his(receiver)} hat in ${his(receiver)} hands. ${nm(giver)} ${theirs}. Nothing was said about payment. Everybody who has ever been done a favour on this street can do that sum.`,
-    `${nm(receiver)} needed something done, and ${nm(giver)} did it: ${theirs}. ${first(receiver)} grabbed ${his(giver)} hand and kissed it, and ${nm(giver)} let ${him(receiver)}, which was the second favour. The debt went into the book.`,
-    `${nm(giver)} ${named.replace(`${first(receiver)}'s`, `${nm(receiver)}'s`)}. ${He(giver)} would not take the envelope ${first(receiver)} brought round. That was worse, and ${first(receiver)} knew it. A man who takes no money wants something money can't buy.`,
-    `It cost ${nm(giver)} one telephone call, and a nickel for the phone: ${he(giver)} ${named}. ${nm(receiver)} owes ${him(giver)} now, and both of them can see the size of it from here.`,
-    `A word in the right ear. ${nm(giver)} ${named}, and ${nm(receiver)} sent a ham at Easter, a big one, with a ribbon. One day ${he(receiver)} will be asked for more than a ham.`,
-    `${nm(receiver)} asked once, quietly, after Mass. By Friday it was done: ${nm(giver)} ${theirs}. Nobody wrote anything down. The only book that matters in this business is in the head of the man who did the favour.`,
+    `${nm(giver)} ${named}. ${He(giver)} would not take the envelope ${first(receiver)} brought round, and ${first(receiver)} walked home with it, thinking.`,
+    `${nm(giver)} ${named}. ${first(receiver)} sent a ham at Easter, a big one, with a ribbon.`,
+    `${nm(giver)} ${named}. Nobody wrote it down. ${first(receiver)} could tell you the date.`,
   ]);
 }
-
-
 
 const CHURCH: Record<string, string[]> = {
   italian: ['St. Agatha\'s', 'Our Lady of the Piers', 'St. Lucy\'s on Mulberry', 'the church of the Holy Rosary'],
@@ -183,6 +166,7 @@ export function obituary(w: World, rng: Rng, p: Person, cause: string, note?: De
   const what = p.rank !== 'none' && p.outfitId !== null
     ? rng.pick([`${He(p)} had been ${p.rank === 'boss' ? 'at the head of the table' : 'with the ' + (w.outfits[p.outfitId]?.name.replace(/^the /, '') ?? 'outfit')} for many years.`, `${He(p)} was ${roleLabel(p)} to the end, and never once missed a Sunday.`])
     : p.role === 'homemaker' ? `${He(p)} kept house on ${street(w, rng, p.hood)} for ${numberWord(Math.min(20, Math.max(2, Math.floor(a / 3))))} years.`
+      : p.role === 'idle' ? `${He(p)} had been out of work, and was at the hiring hall by six every morning regardless.`
       : p.role === 'retired' || p.role === 'child' ? `${He(p)} lived on ${street(w, rng, p.hood)}.`
         : rng.pick([`${He(p)} was ${an(roleLabel(p))} ${roleLabel(p)}.`, `${He(p)} was ${an(roleLabel(p))} ${roleLabel(p)} on ${street(w, rng, p.hood)} for many years.`]);
   const violent = (note?.scene || cause === 'murder' || cause === 'beating' || cause.startsWith('killed') || cause.startsWith('shot')) ? violentClause(rng, p, cause, note, a) : '';
@@ -217,6 +201,12 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
   const vposs = vref === 'him' ? 'his' : vref === 'her' ? 'her' : vref === 'you' ? 'your' : `${vref}'s`, vnom = vref === 'him' ? 'he' : vref === 'her' ? 'she' : vref;
   const at = m.place ? ` ${m.place}` : '';
   const heard = m.inherited ? (you ? ' You were told this at the family table.' : ` ${He(holder)} was raised on the story.`) : '';
+  // a good turn is remembered in its own words, and by a son in his father's name
+  if (m.what) {
+    const forWhom = victim ?? holder;
+    const said = forWhom.id === holder.id ? bookWords(m.what, holder, you ? holder.id : undefined) : whatDone(m.what, forWhom, undefined, vref);
+    return `${doer} ${said} in ${yr}.${m.act === 'saved_life' ? ` There is no paying that back, and ${you ? 'you know' : `${he(holder)} knows`} it.` : ''}${heard}`;
+  }
   const tbl: Record<string, string> = {
     killed_kin: `${doer} killed ${vref}${at} in ${yr}. The family set a place at the table for the dead, and a long memory for the rest.`,
     crippled_kin: `${doer} crippled ${vref} over a debt in ${yr}.`,
@@ -231,6 +221,8 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     warned: `${doer} warned ${vref} of a plot against ${you ? 'your' : his(holder)} life in ${yr}, by telephone, from a booth, with a handkerchief over the mouthpiece.`,
     favour: `${doer} did ${vref} a favour in ${yr}. It is on the books, and so is the interest.`,
     favour_large: `${doer} did ${vref} a great service in ${yr}. Nobody has been able to pay it off since, and nobody has tried very hard.`,
+    forgave_debt: `${doer} told ${vref} in ${yr} that the debt was forgotten, and has never brought it up since, which is a way of bringing it up.`,
+    put_off: `${doer} asked ${vref} for a little time in ${yr}, when ${he(subj)} was asked for what ${he(subj)} owed.`,
     saved_life: `${doer} saved ${vposs} life in ${yr}, and ever since has been introduced at parties as the man who did it.`,
     gift: `${doer} sent ${vref} an envelope in ${yr} fat enough to shut a door with.`,
     hosted: `${doer} sat ${vref} at ${his(subj)} own table in ${yr} and paid for every bottle, the good wine too.`,
@@ -674,7 +666,7 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     no_regrets: `${doer} told ${hm} in ${yr} that it would be done again the same way.`,
     paid_early: `${doer} paid ${hm} back in ${yr}, before the day. ${Hh} had not known that people did that.`,
     put_a_price_on_it: `${Hh} came to say thank you in ${yr}, and ${dm} told ${hm} what it had cost.`,
-    put_off: `${Hh} asked to see ${dm} in ${yr}, and it had to wait.`,
+    put_him_off: `${Hh} asked to see ${dm} in ${yr}, and it had to wait.`,
     put_out: victim && victim.id !== holder.id ? `${doer} had ${vref} put out in ${yr}. ${Hh} had been ${hisOf(victim)} man.` : `${doer} had ${hm} put out of ${hs} seat in ${yr}, between the soup and the meat.`,
     quick_tongue: `${doer} made ${hm} laugh in ${yr}, at ${hs} own expense.`,
     remembered_mine: `${doer} remembered ${victim ? vref : 'the day'} in ${yr}, without being told what day it was.`,

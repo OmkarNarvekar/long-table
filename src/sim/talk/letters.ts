@@ -166,7 +166,7 @@ export function wireTalkLetters() {
         if (!me || !isAlive(o)) return;
         if (k === 'wait') {
           const up = above(me, o);
-          remember(w, o.id, me.id, { kind: 'slight', act: 'put_off', w: up ? 9 : has(o, 'proud') ? 6 : 3 });
+          remember(w, o.id, me.id, { kind: 'slight', act: 'put_him_off', w: up ? 9 : has(o, 'proud') ? 6 : 3 });
           return up ? `The answer came back by the same road. It was “Is that so.”` : `${He(o)} said it was nothing, it would keep. ${He(o)} said it twice.`;
         }
         const no = openTalk(c, o.id, { came: true, free: true, ...(k === 'here' ? { place: over(me, o) ? 'office' : 'kitchen' } : {}) });
