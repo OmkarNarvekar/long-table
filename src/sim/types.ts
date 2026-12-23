@@ -810,6 +810,8 @@ export interface World {
     /** A sit-down that is open now, the last day with each man, whose wants he knows (by the day the want began), the men he has
      *  been told about, the schemes he has heard of, and the lines he has heard lately (see talk/). */
     talk?: Talk; sat?: Record<number, number>; wants?: Record<number, number>; hasFile?: Record<number, number>; plots?: Record<number, number>; heard?: string[];
+    /** What the city last knew of the man in the chair, so that people who met him years ago can catch up (talk/repute.ts). */
+    seenAs?: { id: number; f: number[] };
     /** Entries of the record that were never public, but that somebody told him about. */
     overheard?: number[];
     /** What he has asked of whom, and been refused, by day (see talk/asks.ts). */

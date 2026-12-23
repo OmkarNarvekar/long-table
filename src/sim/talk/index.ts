@@ -8,6 +8,8 @@ import './topics';
 import './matters';
 import './asks';
 import './plots';
+import './trouble';
+import './police';
 import { wireTalkLetters } from './letters';
 
 export function wireTalk() { wireTalkLetters(); }

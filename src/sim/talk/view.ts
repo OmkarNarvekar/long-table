@@ -8,6 +8,7 @@ import { killOdds, nearHim } from '../schemes';
 import { memoryLine, Cap, first, He, he, him, his, nm } from '../text';
 import { progressWord, riskWord } from '../threads/view';
 import { callOffScheme } from '../threads';
+import { hasHeard, openTroubleOf, troubleLine, troubleTitle, waysToHelp } from '../troubles';
 import { askList, askSheet } from './asks';
 import { brings, couldAsk, countVoices, goNow, leaveOut, myPlot, putToTable, riskOf, seatPlot } from './plots';
 import { payBack } from './letters';
@@ -106,8 +107,9 @@ export function betweenView(w: World, id: number): BetweenView | undefined {
   const m = know ? r?.mems.filter((q) => q.w >= 3).sort((a, b) => b.w - a.w)[0] : undefined;
   const s = myPlot(w), mine = w.schemes.find((q) => !q.done && q.owner === me.id && q.target === x.id && (q.kind === 'murder' || q.kind === 'beating' || q.kind === 'oust'));
   const against = s && s.target !== x.id ? P(w, s.target) : undefined;
-  const sat = w.player.sat?.[x.id];
+  const sat = w.player.sat?.[x.id], bad = openTroubleOf(w, x), wrong = bad && hasHeard(w, bad, me) ? bad : undefined;
   return {
+    trouble: wrong ? { title: troubleTitle(w, wrong), line: troubleLine(w, wrong), can: isInside(w, me) ? 0 : waysToHelp(w, me, wrong).filter((q) => !q.block).length } : undefined,
     stand: standLine(w, me, x, know), loyalty: know ? Math.round(loyalty(w, x.id, me.id)) : undefined,
     mem: m ? { text: memoryLine(w, x, m, false), bad: BAD.has(m.kind) } : undefined,
     want: wantView(w, me, x, src), words: wordRows(w, me, src, x.id), lastSat: sat !== undefined ? fmtMonth(sat) : undefined,

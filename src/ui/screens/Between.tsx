@@ -240,6 +240,12 @@ export function Between({ d }: { d: Dossier }) {
       <p className="stand">{b.stand}{b.loyalty !== undefined && <span className="small muted"> Loyalty {b.loyalty > 0 ? '+' : ''}{b.loyalty}.</span>}</p>
       {b.mem && <p className={`small ${b.mem.bad ? 'blood' : 'ink2'}`}>{b.mem.text}</p>}
       <Want d={d} b={b} />
+      {b.trouble && (
+        <div className="want">
+          <div className="tab-label"><span>WHAT IS WRONG</span><span>{b.trouble.title}</span></div>
+          <p>{b.trouble.line} {b.trouble.can > 0 ? <button className="plink small" onClick={() => setDoor('do')}>You could do something about it</button> : <span className="small muted">There is nothing you can do about it today.</span>}</p>
+        </div>
+      )}
       {b.words.length > 0 && <><div className="tab-label"><span>WHAT HAS BEEN PROMISED</span></div><Words rows={b.words} /></>}
       {b.inIt && <p className="small ink2">{f ? 'She' : 'He'} is with you against <PersonLink p={b.inIt.against} />.</p>}
       {b.join && !b.inIt && <p className="small">You are moving against <PersonLink p={b.join.against} />. <button className="plink" onClick={() => setAsk(true)}>Ask {him} in</button></p>}

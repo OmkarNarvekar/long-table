@@ -118,6 +118,8 @@ export interface BetweenView {
   /** What he holds heaviest, for or against. */
   mem?: { text: string; bad: boolean };
   want?: WantView; words: WordRow[]; lastSat?: string;
+  /** What is really wrong in his life, if the player has heard of it (troubles.ts). */
+  trouble?: { title: string; line: string; can: number };
   /** Why the two cannot sit down, wherever it is. */
   no?: string;
   places: number; asks: number;

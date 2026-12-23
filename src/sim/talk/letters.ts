@@ -10,6 +10,7 @@ import { prisonShort } from '../prison';
 import { rankValue } from '../outfits';
 import { infl } from '../kit';
 import { first, He, he, him, his, memoryLine, nm } from '../text';
+import { keepUp } from './repute';
 import { openWords, wordHooks, wordsMonthly, wordText, endWord, giveWord } from './word';
 import { circleOf, outfitFor, wantsMonthly } from './wants';
 import { startGuard, whyNotSit } from './sitdown';
@@ -371,6 +372,7 @@ export function talkMonthly(c: Ctx) {
   const { w } = c, me = meOf(w);
   if (!me || w.player.auto) return;
   handed(c, me);
+  keepUp(w, me);
   wantsMonthly(c);
   debtors(c, me);
   wordsMonthly(c);
