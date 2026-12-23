@@ -130,15 +130,17 @@ function houseLivingIndex(w: World): Set<number> {
   return s;
 }
 
-/** Calling one in is a strong request that is hard to refuse. Returns whether it was honoured. */
-export function decideCallIn(c: Ctx, f: Favour, debtor: Person, creditor: Person, cost: number): boolean {
-  const { w, rng } = c;
+/** How sure it is that he comes through: what he owes and what kind of man he is, against what it costs him. */
+export function callOdds(w: World, f: Favour, debtor: Person, creditor: Person, cost: number): number {
   const honourish = (debtor.traits.includes('oldschool') ? 25 : 0) + (debtor.traits.includes('greedy') ? -10 : 0) + debtor.rep.honour * 0.3;
   const sizeW = f.size === 'life' ? 60 : f.size === 'large' ? 35 : 20;
   const r = w.rels[`${debtor.id}>${creditor.id}`];
   const lik = r ? r.f.affection * 0.3 + r.f.fear * 0.4 + r.f.trust * 0.2 : 0;
-  const score = 40 + sizeW + honourish + lik - cost + rng.gauss() * 12;
-  return score > 30;
+  return 1 / (1 + Math.exp(-1.7 * ((10 + sizeW + honourish + lik - cost) / 12)));
+}
+/** Calling one in is a strong request that is hard to refuse. Returns whether it was honoured. */
+export function decideCallIn(c: Ctx, f: Favour, debtor: Person, creditor: Person, cost: number): boolean {
+  return c.rng.chance(callOdds(c.w, f, debtor, creditor, cost));
 }
 
 /** The debt is called and answered. `used` says what it went on, in the same words as `what`: about the one who owed it. */

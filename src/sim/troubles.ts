@@ -326,7 +326,7 @@ function askable(c: Ctx, z: Z): Person[] {
 }
 
 /** Which way a helper left to himself would take: the one likeliest to work for the least of his money. */
-const bestWay = (ways: Way[], h: Person) => ways.filter((x) => !x.block && (x.cost ?? 0) <= h.wealth * 0.5).sort((a, b) => score(b, h) - score(a, h))[0];
+export const bestWay = (ways: Way[], h: Person) => ways.filter((x) => !x.block && (x.cost ?? 0) <= h.wealth * 0.5).sort((a, b) => score(b, h) - score(a, h))[0];
 const score = (x: Way, h: Person) => (x.odds ?? 1) * 100 - ((x.cost ?? 0) / Math.max(60, h.wealth)) * 90;
 
 /** How ready somebody is to put himself out for this person. Above 25 he says yes. */
@@ -413,7 +413,7 @@ export function offerHelp(c: Ctx, h: Person, t: Trouble) {
   if (!way) return;
   (t.asked ??= []).push(h.id);
   const pl = w.people[w.player.charId];
-  if (z.who.houseId === w.player.houseId && pl && !w.player.auto) { if (!isInside(w, pl)) raise(c, 'help_offered', { from: h.id, trouble: t.id, way: way.key }); return; }
+  if (z.who.houseId === w.player.houseId && pl && !w.player.auto) { if (!isInside(w, pl)) raise(c, 'help_offered', { from: h.id, trouble: t.id, way: way.key, pay: way.cost ?? price(w, way.size === 'small' ? 90 : 350) }); return; }
   if (hatred(w, z.who.id, h.id) > 18 || (has(z.who, 'proud') && c.rng.chance(0.4))) return;
   helpWith(c, h, t, way.key);
 }
