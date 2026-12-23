@@ -214,6 +214,9 @@ export function owes(w: World, cop: Person) {
 const WT = { small: 1, large: 2, life: 3 } as const;
 export const covers = (size: 'small' | 'large' | 'life') => ({ small: 22, large: 48, life: 100 })[size];
 
+/** A chance, as the dossier says it. */
+export const oddsOf = (p: number): string => (p >= 0.8 ? 'near certain' : p >= 0.62 ? 'good odds' : p >= 0.45 ? 'even odds' : p >= 0.3 ? 'long odds' : 'a long shot');
+
 /** How far he trusts the player, 0 to 100: by their terms if they have any, by how he feels if not. */
 export function trustIn(w: World, cop: Person, s?: Seat): number {
   const d = s && dealOf(w, s);

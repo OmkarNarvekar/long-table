@@ -8,6 +8,8 @@ import { WORDS } from '../talk/kit';
 import { mine } from './kit';
 import { precinctsMonthly } from './precinct';
 import { huntMonthly } from './hunt';
+import { othersMove } from './moves';
+import { chairMonthly, wireChair } from './chair';
 import { wireForceLetters } from './letters';
 
 /** Months a file can sit before the player notices somebody asking about him. */
@@ -16,6 +18,8 @@ const NOTICED = 95;
 export function forceMonthly(c: Ctx, month: number) {
   precinctsMonthly(c, month);
   huntMonthly(c);
+  chairMonthly(c);
+  if (month % 3 === 1) othersMove(c);
   promised(c);
   smell(c);
 }
@@ -42,4 +46,4 @@ function smell(c: Ctx) {
   raise(c, 'fp_smell', { inv: inv.id });
 }
 
-export function wireForce() { wireForceLetters(); }
+export function wireForce() { wireForceLetters(); wireChair(); }

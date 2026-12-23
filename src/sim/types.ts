@@ -1051,6 +1051,7 @@ export interface Precinct {
   blind?: { for: number; until: number };                 // a night he has agreed not to see
   asked?: number;           // the last day he came to the player for something
   met?: boolean;            // he has sent his compliments
+  scared?: boolean;         // he was hurt once, and took it as advice
   fed?: { who: number; by: number; day: number; known?: boolean };   // a man of the player's who was handed to him, and by whom
 }
 /** A man who wants the commissioner's chair, and what has been put behind him: by outfit, in dollars. */
@@ -1084,4 +1085,9 @@ export interface ForceState {
   whisper?: number;         // how much the player's own table wonders about his luck with the police
   deed?: number;            // the last deed looked at
   chair?: number;           // the commissioner the city has got used to
+  careful?: number;         // the captains are looking in their own drawers until this day
+  /** How the last man left a desk, until the new one has been told. */
+  gone?: Record<number, { how: 'papers' | 'tale' | 'moved' | 'race'; by?: number; day: number; from?: number }>;
+  /** Policemen the player put in the newspapers. They have time on their hands. */
+  ruined?: { who: number; day: number; was: number; back?: boolean }[];
 }

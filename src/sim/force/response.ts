@@ -66,7 +66,7 @@ export function spentBlind(c: Ctx, hood: number, outfitId: number | null | undef
   if (outfitId === me(w)?.outfitId && h) note(w, `Captain ${h.last}'s men were looking for a lost child in Tottenville the whole of that night. They found one, which surprised everybody.`, s.id);
 }
 
-export interface Hurt { hood: number; outfit: number | null | undefined; by?: Person | number; cop?: Person; dead: boolean; place?: string; seen?: boolean }
+export interface Hurt { hood: number; outfit: number | null | undefined; by?: Person | number; cop?: Person; dead: boolean; place?: string; seen?: boolean; /** Whoever calls has already told the player. */ told?: boolean }
 /** A policeman was hurt or killed on a job, or anywhere else. Once for each of them. */
 export function lawmanHurt(c: Ctx, o: Hurt) {
   const { w } = c, by = typeof o.by === 'number' ? P(w, o.by) : o.by, oid = o.outfit ?? null;
@@ -77,7 +77,7 @@ export function lawmanHurt(c: Ctx, o: Hurt) {
   if (by) addHeat(by, 8);
   const h = s && holderOf(w, s);
   if (h && by && by.id === w.player.charId) remember(w, h.id, by.id, { kind: 'slight', act: 'hurt_my_man', w: 12 });
-  if (oid !== null && oid === me(w)?.outfitId && s) note(w, `${cap(house9(s))} has a man in ${w.day % 2 ? 'St. Vincent\'s' : 'a hospital bed'} because of you. ${h ? `Captain ${h.last} went to see him, and took his time.` : ''}`.trim(), s.id);
+  if (oid !== null && oid === me(w)?.outfitId && s && !o.told) note(w, `${cap(house9(s))} has a man in ${w.day % 2 ? 'St. Vincent\'s' : 'a hospital bed'} because of you. ${h ? `Captain ${h.last} went to see him, and took his time.` : ''}`.trim(), s.id);
 }
 export const squadOn = (w: Ctx['w'], o: Outfit) => crackdownOn(w, o.id);
 export { nm };

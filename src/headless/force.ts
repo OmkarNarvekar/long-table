@@ -15,6 +15,9 @@ import { give, givesFor } from '../sim/force/collar';
 import { ask, servicesFor } from '../sim/force/services';
 import { answerHunt, copKilled, huntMonthly, huntOn, huntOpts } from '../sim/force/hunt';
 import { policeResponse } from '../sim/force/response';
+import { movesOn, moveOn, othersMove } from '../sim/force/moves';
+import { chairMonthly, chanceOf, raceAct, raceActs, raceOn } from '../sim/force/chair';
+import { fillSeat as fillOffice, vacate } from '../sim/seats';
 import { crackdownOn } from '../sim/crackdown';
 import type { ForceSide, Person, Seat } from '../sim/types';
 import { lint, report, type Slips } from './slips';
@@ -128,10 +131,58 @@ function make(h: Person, side: ForceSide) {
       const p = sv.pays.find((y) => !y.block);
       if (sv.block || !p) { console.log(`       ${x.kind}: ${sv.key} is closed: ${sv.block ?? sv.pays.map((y) => y.block).join(' / ')}`); continue; }
       say(read(`ask ${sv.key}`, ask(c, q, sv.key, p.key, sv.subs?.[0]?.key)).length > 0, `${x.kind}: ${sv.key}`, `${p.label}, size ${sv.size}`);
+      if (sv.key === 'blind') say(policeResponse(w, s.hoods[0], o.id).blind, 'and it is felt when somebody telephones', policeResponse(w, s.hoods[0], o.id).word);
     }
   }
-  say(policeResponse(w, s.hoods[0], o.id).blind, 'and a blind night is felt when somebody telephones', policeResponse(w, s.hoods[0], o.id).word);
   read('needs', needWord(80)); read('trusts', `He ${trustWord(80)}.`);
+}
+
+{
+  console.log('A7. what can be done to a policeman');
+  const kinds = ['captain', 'vice', 'detectives', 'commissioner'] as const;
+  for (const key of ['dig', 'squeeze', 'tale', 'moved', 'ruin', 'shame', 'hurt', 'kill']) for (let i = 0; i < 4; i++) {
+    const g = game('boss', seed + 3 + i); const { w, c, pl, o } = g, m = mine(w)!;
+    const s = kinds[i] === 'captain' ? groundOf(w, m).find((x) => x.places.length)!.s : w.seats!.find((x) => x.kind === kinds[i])!, h = holderOf(w, s)!;
+    make(h, i % 3 === 1 ? 'front' : 'friday');
+    w.crackdowns = []; w.brew = undefined; if (w.force) { w.force.hunt = undefined; w.force.race = undefined; }
+    if (key === 'squeeze' || key === 'ruin') h.secrets.push({ id: 1e6 + i, kind: (['affair', 'second_family', 'debt', 'vice'] as const)[i], day: w.day, severity: 3, knownBy: [pl.id] });
+    if (key === 'moved') { const q = w.seats!.find((x) => x.kind === 'mayor')!; q.payroll[o.id] = 100; }
+    const mv = movesOn(w, s).find((x) => x.key === key);
+    if (!mv) { if (key !== 'squeeze') console.log(`       ${kinds[i]}: ${key} is not offered`); continue; }
+    read('move', mv.label); read('move hint', mv.hint); mv.subs?.forEach((y) => read('sub', y.label));
+    if (mv.block) { console.log(`       ${kinds[i]}: ${key} is closed: ${mv.block}`); continue; }
+    const out = read(`move ${key}`, moveOn(c, s, key, mv.subs?.[0]?.key));
+    say(out.length > 20, `${kinds[i]}: ${key}`, `${mv.odds ?? mv.subs?.[0]?.hint ?? ''}; ${holderOf(w, s)?.id === h.id ? 'he keeps the desk' : `the desk has ${holderOf(w, s) ? sideOf(holderOf(w, s)!) : 'nobody'}`}${w.force!.race ? ', and there is a race' : ''}${huntOn(w) ? ', and a manhunt' : ''}`);
+    for (const e of w.chronicle.slice(-6)) read('paper', e.text);
+    for (let k = 0; k < 3; k++) othersMove(c);
+    read('log', w.force?.log[w.force.log.length - 1]?.text);
+    w.pending = []; g.host.step(35); if (w.pending.some((d) => d.kind === 'fp_newcap')) answer(g, 'fp_newcap', 'wait');
+  }
+}
+{
+  console.log('A8. the fight for the chair');
+  const plays = ['0', '1', '2', 'all', 'out'], turns = ['own', 'rival', 'money', 'buy', 'swap', 'no'];
+  for (const rank of ['boss', 'capo', 'soldier'] as const) for (let i = 0; i < 5; i++) {
+    const g = game(rank, seed + 20 + i); const { w, c } = g, s = w.seats!.find((x) => x.kind === 'commissioner')!;
+    w.pending = []; if (w.force) { w.force.race = undefined; w.force.hunt = undefined; }
+    // a captain he knows is in it, so that a smaller man hears of it too
+    const own = groundOf(w, mine(w)!).find((x) => x.places.length)?.s ?? groundOf(w, mine(w)!)[0].s; make(holderOf(w, own)!, 'friday'); comeToTerms(c, own, g.o, 60, ['blood'], 50); own.since = w.day - 9000; holderOf(w, own)!.skills.presence = 20; holderOf(w, own)!.skills.cunning = 20;
+    vacate(c, s, ['died', 'retired', 'resigned', 'removed', 'jailed'][i]); fillOffice(c, s, 'appointed');
+    const r = raceOn(w);
+    if (!r) { say(false, 'a race opens'); continue; }
+    const letter = w.pending.find((d) => d.kind === 'fp_race') ?? w.director?.held.find((d) => d.kind === 'fp_race');
+    if (!letter) { say(rank !== 'boss', `${rank}: hears of it, and has no part in it`, r.men.map((x) => x.side).join(', ')); continue; }
+    const key = plays[i] === 'all' || plays[i] === 'out' ? plays[i] : `b:${r.men[Math.min(Number(plays[i]), r.men.length - 1)].id}`;
+    const before = r.men.map((x) => Math.round(chanceOf(r, x.id) * 100)).join('/');
+    say(answer(g, 'fp_race', key).length > 0, `${rank}: ${plays[i]}`, `${r.men.map((x) => x.side).join(', ')}; ${before} to ${r.men.map((x) => Math.round(chanceOf(r, x.id) * 100)).join('/')}`);
+    for (const x of r.men) for (const a of raceActs(w, x.id)) { read('race act', a.label); read('race act hint', a.hint); if (!a.block) { w.player.cool = {}; read(`race ${a.key}`, raceAct(c, x.id, a.key)); } }
+    for (let k = 0; k < 5 && raceOn(w); k++) { w.day += 30; w.pending = []; chairMonthly(c); if (w.pending.some((d) => d.kind === 'fp_race_turn')) { const d = w.pending.find((y) => y.kind === 'fp_race_turn')!; const ks = turns.filter((t) => d.options.some((y) => y.key === t && !y.off)); answer(g, 'fp_race_turn', ks[i % ks.length]); } }
+    say(!raceOn(w) && !!holderOf(w, s), `${rank}: somebody has the chair`, `${sideOf(holderOf(w, s)!)}`);
+    const d = w.pending.find((y) => y.kind === 'fp_race_end');
+    if (d) { const ks = d.options.filter((y) => !y.off); answer(g, 'fp_race_end', ks[i % ks.length].key); }
+    for (const e of w.chronicle.slice(-8)) read('paper', e.text);
+    w.pending = []; g.host.step(35); while (w.pending.some((y) => y.kind === 'fp_newcap')) answer(g, 'fp_newcap', 'wait');
+  }
 }
 
 for (const rank of ['soldier', 'boss'] as const) {

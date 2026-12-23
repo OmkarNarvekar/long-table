@@ -67,7 +67,7 @@ export function termsFor(w: Ctx['w'], s: Seat, o: Outfit): { pay: number; rules:
   if (!h) return { pay: 0, rules: [] };
   const side = sideOf(h), places = placesOn(w, o.id, s), loud = places.filter((v) => v.racket === 'narcotics').length;
   const size = lim(0.55 + places.length * 0.13 + loud * 0.25, 0.55, 2.4);
-  const pay = side === 'school' ? 0 : Math.max(10, Math.round((payFor(w, s) * size * (side === 'front' ? 0.6 : 1.05) * (has(h, 'greedy') || has(h, 'spendthrift') ? 1.25 : 1) * WEATHER[chairSide(w)].money * (1 + soreOf(w, o.id) / 130)) / 5) * 5);
+  const pay = side === 'school' ? 0 : Math.max(10, Math.round((payFor(w, s) * size * (side === 'front' ? 0.6 : 1.05) * (has(h, 'greedy') || has(h, 'spendthrift') ? 1.25 : 1) * WEATHER[chairSide(w)].money * (1 + soreOf(w, o.id) / 130) * (seePre(w, s).scared && o.id === me(w)?.outfitId ? 0.6 : 1)) / 5) * 5);
   const wants: ForceRule[] = [];
   if (has(h, 'devout') || has(h, 'oldschool') || side === 'school') wants.push('dope');
   if (has(h, 'proud') || has(h, 'veteran') || has(h, 'hotblooded')) wants.push('badge');
@@ -146,6 +146,7 @@ export function marksOf(w: Ctx['w'], s: Seat, x: Precinct): Mark[] {
     if (x.aim && x.aim.until > w.day && x.aim.at === oid) wt *= 5;
     if (x.deal?.outfit === oid) wt *= x.deal.strikes >= 2 ? 0.8 : x.deal.trust >= 35 ? 0.12 : 0.4;
     if (oid === you && !w.player.auto && (x.shy ?? 0) > w.day) continue;
+    if (oid === you && (w.force?.careful ?? 0) > w.day) wt *= 0.5;       // they are looking in their own drawers (moves.ts)
     if (oid === you && s.hoods.some((i) => beatCover(w, i) > 0)) wt *= 0.65;   // the patrolman on his street is on a retainer (precautions.ts)
     if (wt > 0) out.push({ o, places, wt });
   }
@@ -314,15 +315,18 @@ function terms(c: Ctx, s: Seat, x: Precinct) {
   if (d.strikes && w.day - Math.max(...Object.values(d.broke ?? { a: 0 })) > 900) { d.strikes--; note(w, `Captain ${h.last} has decided to forget one of the things he was holding against you. He mentioned it, so that you would know what he had forgotten.`, s.id); }
 }
 
+/** Nothing else about the police is waiting to be read. */
+const near1 = (c: Ctx, s: Seat) => s.hoods.includes(me(c.w)?.hood ?? -1) || !c.w.pending.some((d) => d.kind === 'fp_newcap');
 /** A different man behind the desk. What was agreed was agreed with the last one. */
 function changed(c: Ctx, s: Seat, was: Precinct) {
   const { w } = c, m = mine(w), h = holderOf(w, s), old = P(w, was.who);
-  const had = was.deal, x = preOf(w, s);
+  const had = was.deal, x = preOf(w, s), g = w.force?.gone?.[s.id];
+  if (g) delete w.force!.gone![s.id];
   if (!m || !h) return;
   const places = placesOn(w, m.o.id, s).filter((v) => answersFor(w, m, v));
   if (!places.length && s.hoods.includes(m.p.hood) === false && !had) return;
   if (h.houseId === w.player.houseId) return;
-  if (handles(w) && (had || places.length)) { x.met = true; raise(c, 'fp_newcap', { seat: s.id, old: old?.id ?? '', had: had && had.outfit === m.o.id ? 1 : 0 }); }
+  if (handles(w) && (had || places.length >= 2 || (places.length && near1(c, s)))) { x.met = true; raise(c, 'fp_newcap', { seat: s.id, old: old?.id ?? '', had: had && had.outfit === m.o.id ? 1 : 0, how: g?.how ?? '', by: g?.by ?? '', from: g?.from ?? '' }); }
   else note(w, `${cap(house9(s))} has a new man behind the desk: ${nm(h)}, ${officeName(s.title)}.`, s.id);
 }
 

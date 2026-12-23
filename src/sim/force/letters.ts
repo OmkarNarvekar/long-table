@@ -10,7 +10,7 @@ import { first, He, he, him, His, his, nm, numberWord } from '../text';
 import { members } from '../outfits';
 import { moveSentiment } from '../street';
 import { addHeat, addOutfitHeat, casesAgainst } from '../law';
-import { digInto, fillSeat, officeName, policeCover, pressCover, touchHolds, vacate } from '../seats';
+import { digInto, fillSeat, policeCover, pressCover, touchHolds, vacate } from '../seats';
 import { registerWords } from '../talk/kit';
 import { grantFavour } from '../favours';
 import {
@@ -20,6 +20,7 @@ import {
 import { comeToTerms, endTerms, felt, known, raidOn, RULE, strike, termsFor } from './precinct';
 import { give, givesFor, handOver, keepCost, others, volunteers, whisper } from './collar';
 import { answerHunt, bossGives, huntLine, huntOn, huntOpts, ours, theFallen } from './hunt';
+import { RACE_SPECS } from './chair';
 
 type X = Record<string, number | string>;
 const seatIn = (c: Ctx, x: X): Seat | undefined => deskById(c.w, x.seat);
@@ -100,7 +101,7 @@ const raidSpec: EventSpec = {
       return rng.pick([
         `They took the door off ${names} at ten sharp and found eleven coffee cups, still warm, and a calendar with the date circled. The photographer took a picture of the calendar.`,
         `By nine there was nothing in ${names} but chairs. ${callHim(h).replace('the captain', 'The captain')} stood in the middle of the floor for some time. A man in the corner was reading a prayer book, upside down.`,
-        `They found your uncle asleep in ${names}, with a hat over his face, and spent an hour looking for something to charge him with. He'd like it known that he slept through the axes.`,
+        `They found your uncle asleep in ${vs[0].name}, with a hat over his face, and spent an hour looking for something to charge him with. He'd like it known that he slept through the axes.`,
       ]);
     }
     if (k === 'leave') {
@@ -278,12 +279,22 @@ const leftHow = (old: Person | undefined, s: Seat | undefined, year: number): st
   if (how === 'jailed') return `${callHim(old)} is in a cell, on the wrong side of a door ${he(old)} used to have the key to.`;
   return `${callHim(old)} has been moved, ${year < 1960 ? 'to the mounted squad, and has never been on a horse' : 'to a desk in Records with no window'}.`;
 };
+/** How he went, when somebody had a hand in it (moves.ts, chair.ts). */
+const sent = (c: Ctx, x: X, old: Person | undefined): string | undefined => {
+  const { w } = c, o = x.by !== undefined && x.by !== '' ? w.outfits[Number(x.by)] : undefined, you = !!o && o.id === mine(w)?.o.id, n = callHim(old).replace('the captain', 'The captain');
+  if (x.how === 'race') return `The new commissioner has been moving his friends in. ${n} has a precinct across the river now, and is said to miss the restaurants.`;
+  if (x.how === 'tale') return `${n} is up on charges, and has a lawyer, and the lawyer has a cough.`;
+  if (x.how === 'papers') return o && !you ? `${n} was in the Clarion with a boat, and has resigned. It was ${o.name} who paid for the photograph.` : `${n} was in the newspapers, and has resigned.`;
+  if (x.how === 'moved' && o) return you ? `${n} has gone, as arranged. There was a small cake.` : `${n} has been moved, and it was ${o.name} who asked for it. They have a friend at City Hall. You had a friend at ${house9(seatIn(c, x)!)}.`;
+  return undefined;
+};
 const newcapSpec: EventSpec = {
-  title: (c, x) => { const s = seatIn(c, x); return s ? `A new man in ${house9(s)}` : 'A new captain'; },
+  title: (c, x) => { const s = seatIn(c, x), h = captain(c, x); return s && h ? (h.sex === 'f' ? `A new captain in ${house9(s)}` : `A new man in ${house9(s)}`) : 'A new captain'; },
   text: (c, x) => {
     const { w } = c, s = seatIn(c, x), h = captain(c, x), old = P(w, x.old === '' ? undefined : Number(x.old));
     if (!s || !h) return gone;
-    return `${leftHow(old, s, yearOf(w.day))} The new man is ${callHim(h)}, ${SIDE[sideOf(h)].one}. ${He(h)} ${quirkOf(h)}. ${Number(x.had) ? `What you had with ${old ? `Captain ${old.last}` : 'the last one'}, you had with ${old ? him(old) : 'him'}. The new one's found the ledger, and knows to the dollar what it was.` : `${He(h)} hasn't met anybody yet. ${He(h)}'s walked the whole precinct twice, on foot, looking up at the windows.`}`.replace('The new man is', h.sex === 'f' ? 'The new captain is a woman,' : 'The new man is').replace(/a woman, Captain/, 'a woman, Captain');
+    const from = x.from !== undefined && x.from !== '' ? deskById(w, x.from) : undefined, knew = from && x.by !== '' && x.by !== undefined ? w.outfits[Number(x.by)] : undefined;
+    return `${sent(c, x, old) ?? leftHow(old, s, yearOf(w.day))} ${h.sex === 'f' ? `The new captain is a woman, ${callHim(h)}, and she's with ${SIDE[sideOf(h)].name}.` : `The new man is ${callHim(h)}, ${SIDE[sideOf(h)].one}.`} ${from ? `${He(h)} used to have ${house9(from)}${knew && knew.id !== mine(w)?.o.id ? `, and was very comfortable there with ${knew.name}` : ''}.` : ''} ${He(h)} ${quirkOf(h)}. ${Number(x.had) ? `What you had with ${old ? `Captain ${old.last}` : 'the last one'}, you had with ${old ? him(old) : 'him'}. The new one's found the ledger, and knows to the dollar what it was.` : `${He(h)} hasn't met anybody yet. ${He(h)}'s walked the whole precinct twice, on foot, looking up at the windows.`}`;
   },
   options: (c, x) => {
     const { w } = c, h = captain(c, x), n = cost(w, 90);
@@ -365,7 +376,7 @@ const overSpec: EventSpec = {
       if (rng.chance(lim(0.35 + skill(m.p, 'presence') * 0.02 + (has(h, 'greedy') ? 0.15 : 0), 0.3, 0.85))) { const t = termsFor(w, s, m.o); comeToTerms(c, s, m.o, Math.round((t.pay * 1.3) / 5) * 5, t.rules, 18); return `${He(h)} weighed the bag in one hand, like a melon. All right, ${he(h)} said. From the beginning, then, and a third more, and ${he(h)}'s got ${his(h)} eye on you. ${He(h)} pointed at which one.`; }
       return `${He(h)} took the bag. ${He(h)} thanked you for the bag. Then ${he(h)} had a man show you out by the front, past everybody.`;
     }
-    if (k === 'above') { vacate(c, s, 'rotated'); fillSeat(c, s, 'appointed', true); touchHolds(); const n = holderOf(w, s); return `It took a lunch. ${callHim(h)} has been put in charge of the department's horses, of which there are nine. ${cap(house9(s))} has ${n ? `${nm(n)}, ${officeName(s.title)}` : 'somebody else'}, who's asked the sergeant what became of the last man, and been told.`; }
+    if (k === 'above') { vacate(c, s, 'rotated'); fillSeat(c, s, 'appointed', true); touchHolds(); const n = holderOf(w, s); return `It took a lunch. ${callHim(h)} has been put in charge of the department's horses, of which there are nine. ${cap(house9(s))} has ${n ? `a Captain ${n.last}` : 'somebody else'} now, who's asked the sergeant what became of the last man, and been told.`; }
     void strike;
     return `You're one more door on the street now. ${callHim(h).replace('the captain', 'The captain')} has asked for the list of streets, and has yours in ${his(h)} own handwriting.`;
   },
@@ -428,7 +439,7 @@ const huntText = (c: Ctx, x: X): string => {
     `They still have ${who}'s photograph on the front desk of every house in the city, with a candle. Nobody can place a bet. A man from another family bought you lunch, and he wanted to know if you'd heard anything, and he asked you three times in three different ways.`,
   ])} ${line}`;
   if (Number(x.n) === 2) return `You know who did it now. ${line} That's worth something to a great many people this week, and some of them would sooner you'd never found out.`;
-  if (h.known && q?.id === m.p.id) return `${who} is dead in ${hood}, and you did it. ${h.kids ? `There ${h.kids === 1 ? 'was a child' : `were ${numberWord(h.kids)} children`} in the newspaper, in a row, by height.` : 'There was a photograph of the mother.'} Four thousand policemen are going to walk behind him in white gloves on Thursday. After that they'll take the gloves off. You've had the coat burned. ${line}`.replace('walk behind him', `walk behind ${P(w, h.dead)?.sex === 'f' ? 'her' : 'him'}`);
+  if (h.known && q?.id === m.p.id) return `${who} is dead in ${hood}, and you did it. ${h.kids ? `There ${h.kids === 1 ? 'was a child' : `were ${numberWord(h.kids)} children`} in the newspaper, in a row, by height.` : `The Ledger has the mother on its front page, holding a photograph of ${P(w, h.dead)?.sex === 'f' ? 'her' : 'him'}.`} Four thousand policemen are going to walk behind him in white gloves on Thursday. After that they'll take the gloves off. You've had the coat burned. ${line}`.replace('walk behind him', `walk behind ${P(w, h.dead)?.sex === 'f' ? 'her' : 'him'}`);
   if (h.known && o?.id === m.o.id) return `${who} is dead in ${hood}, and it was one of yours. ${q ? `${nm(q)} came to tell you ${q.sex === 'f' ? 'herself' : 'himself'}, with ${his(q)} hat on the wrong way round. ${He(q)} says ${he(q)} never saw the uniform.` : ''} They'll bury ${P(w, h.dead)?.sex === 'f' ? 'her' : 'him'} on Thursday, and on Friday they'll start on the doors, everybody's, one house after another, until they're given somebody. ${line}`;
   return rng.pick([
     `Somebody has shot ${who}, in ${hood}. Nobody at your table did it, or nobody's said so. It doesn't matter. The commissioner's cancelled all leave. The bookmakers shut at noon without being asked, and there's a rumour that one of the families is raising the reward itself. Whoever did it has shut the whole city, and the city would like to meet him. ${line}`,
@@ -524,11 +535,12 @@ const smellSpec: EventSpec = {
 };
 
 export function wireForceLetters() {
-  allowWait('fp_newcap', 25); allowWait('fp_terms', 30); allowWait('fp_whisper', 30); allowWait('fp_smell', 40); allowWait('fp_need', 14); allowWait('fp_hunt_end', 8);
+  allowWait('fp_newcap', 25); allowWait('fp_terms', 30); allowWait('fp_whisper', 30); allowWait('fp_smell', 40); allowWait('fp_need', 14); allowWait('fp_hunt_end', 8); allowWait('fp_race', 25); allowWait('fp_race_turn', 12); allowWait('fp_race_end', 20);
   registerSpecs({
     fp_raid: raidSpec, fp_need: needSpec, fp_terms: termsSpec, fp_newcap: newcapSpec, fp_strike: strikeSpec, fp_over: overSpec, fp_whisper: whisperSpec,
-    fp_hunt: huntSpec, fp_hunt_boss: huntBossSpec, fp_hunt_end: huntEndSpec, fp_smell: smellSpec,
+    fp_hunt: huntSpec, fp_hunt_boss: huntBossSpec, fp_hunt_end: huntEndSpec, fp_smell: smellSpec, ...RACE_SPECS,
   }, {
+    fp_race: 'seats', fp_race_turn: 'seats', fp_race_end: 'seats',
     fp_raid: 'seats', fp_need: 'seats', fp_terms: 'seats', fp_newcap: 'seats', fp_strike: 'seats', fp_over: 'seats', fp_hunt_end: 'notices', fp_smell: 'law',
   });
   // an arrest he was promised, by a day he will remember

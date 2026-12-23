@@ -3,13 +3,13 @@
 // always act on a word about somebody worse than you.
 import type { Outfit, Person, Seat } from '../types';
 import { fmtMonth } from '../calendar';
-import { has, isAlive, isInside, P, remember, skill, type Ctx } from '../world';
+import { has, isAlive, P, remember, skill, type Ctx } from '../world';
 import { first, he, He, him, his, nm } from '../text';
 import { settleFavour } from '../favours';
 import { members } from '../outfits';
 import { AGENCY_LABEL, addOutfitHeat, casesAgainst } from '../law';
 import { crackdownOn } from '../crackdown';
-import { fillSeat, officeName, ownerOf, touchHolds, vacate } from '../seats';
+import { fillSeat, ownerOf, touchHolds, vacate } from '../seats';
 import { giveWord, wordOn } from '../talk/word';
 import {
   answersFor, cap, chair, chairSide, cost, covers, dealOf, deskById, desks, groundOf, holderOf, house9, lim, mine, money, note, owes, placesOn, preOf, seatsOf, seePre,
@@ -76,17 +76,17 @@ export function servicesFor(w: Ctx['w'], cop: Person): Service[] {
   }
   if (post === 'captain' && desk) {
     const rs = others(w, desk, m);
-    if (rs.length) add('raid', 34, 'Put his men through somebody else\'s door', clean ? 'He will not do it for you. He might do it because it is true.' : 'This week, and nobody asks him why.', { subs: rs.map((o) => ({ key: String(o.id), label: o.name })), tip: true, block: clean ? undefined : undefined });
+    if (rs.length) add('raid', 34, 'Put his men through somebody else\'s door', clean ? 'He will not do it for you. He might do it because it is true.' : 'This week, and nobody asks him why.', { subs: rs.map((o) => ({ key: String(o.id), label: cap(o.name) })), tip: true });
     add('blind', 26, 'One night with nobody on the street', 'You choose the night, within two months. If a job calls the police, they will be a long time finding their hats.', { block: seePre(w, desk).blind ? 'He has promised you a night already, and is waiting for you to use it.' : clean ? 'He does not have nights like that.' : undefined });
     const cells = cellmates(w, m);
     if (cells.length) add('free', 24, 'Let one of your men go', 'The arresting officer turns out to have been mistaken.', { subs: cells.map(sub) });
     add('quiet', 18, 'Let the neighbourhood cool', 'He walks his men round the other way for a month, and the complaints go in the wrong drawer. Heat in his precinct falls by half.');
     const ps = placesOn(w, m.o.id, desk).filter((v) => answersFor(w, m, v) && !(v.guardUntil && v.guardUntil > w.day));
-    if (ps.length) add('guard', 16, 'A policeman outside one of your places', 'Three months of a man in uniform yawning on the step. Nobody comes to break it up.', { subs: ps.slice(0, 5).map((v) => ({ key: String(v.id), label: v.name })) });
+    if (ps.length) add('guard', 16, 'A policeman outside one of your places', 'Three months of a man in uniform yawning on the step. Nobody comes to break it up.', { subs: ps.slice(0, 5).map((v) => ({ key: String(v.id), label: cap(v.name) })) });
   }
   if (post === 'vice') {
     const rs = Object.values(w.outfits).filter((o) => !o.dissolved && o.id !== m.o.id && w.venues.some((v) => v.owner === o.id && (v.racket === 'gambling' || v.racket === 'numbers' || v.racket === 'narcotics'))).sort((a, b) => (m.o.grudges?.[b.id] ?? 0) - (m.o.grudges?.[a.id] ?? 0) || a.id - b.id).slice(0, 5);
-    add('raid', 40, 'Send the squad to somebody\'s card room', 'Anywhere in the city. They like a long drive.', { subs: rs.map((o) => ({ key: String(o.id), label: o.name })), tip: true });
+    add('raid', 40, 'Send the squad to somebody\'s card room', 'Anywhere in the city. They like a long drive.', { subs: rs.map((o) => ({ key: String(o.id), label: cap(o.name) })), tip: true });
   }
   if (post === 'detectives' || post === 'detective' || post === 'captain') {
     const paper = casesAgainst(w, m.o.id).filter((v) => v.agency === 'police' && v.knownBy.includes(m.o.id) && v.evidence.some((e) => !e.lost));
@@ -229,7 +229,7 @@ export function perform(c: Ctx, m: Mine, cop: Person, key: string, arg: string |
     fillSeat(c, s, 'appointed', true);
     touchHolds();
     const now = holderOf(w, s);
-    return `Captain ${old.last} has been given the harbour launch, which leaks. ${cap(house9(s))} has ${now ? `${nm(now)}, ${officeName(s.title)}, who has` : 'a new man, who has'} already asked the sergeant who had it done.`;
+    return `Captain ${old.last} has been given the harbour launch, which leaks. ${cap(house9(s))} has ${now ? `a Captain ${now.last}` : 'a new man'} now, who has already asked the sergeant who had it done.`;
   }
   return 'He said he would see what he could do.';
 }

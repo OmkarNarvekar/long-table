@@ -19,7 +19,8 @@ import { crackdownOn } from '../crackdown';
 import { pressCover } from '../seats';
 import { brew } from '../brew';
 import {
-  addSore, answersFor, cap, chairSide, cost, dealOf, deskAt, desks, forceOf, groundOf, holderOf, house9, lim, me, mine, money, note, paper, placesOn, preOf, running, short, spend, struck, trustIn, type Mine,
+  addSore, answersFor, cap, chairSide, cost, dealOf, deskAt, desks, forceOf, groundOf, holderOf, lim, me, mine, money, note, paper, placesOn, preOf, running, short, spend,
+  struck, trustIn, type Mine,
 } from './kit';
 import { doors, known, officer, raidOn, visit } from './precinct';
 import { whisper, type Sub } from './collar';
@@ -81,7 +82,7 @@ export function copKilled(c: Ctx, o: Fallen): ForceHunt | undefined {
   paper(w, rng.pick([
     `${what} ${name} was shot dead ${o.place ?? `on ${pickStreet(c, o.hood)}`} in ${place}. ${h.kids ? `He leaves ${h.kids === 1 ? 'a child' : `${numberWord(h.kids)} children`}.` : 'He was to have been married in the spring.'} By midnight there were policemen on that block who don't work in that borough.`,
     `They found ${what} ${name} ${o.place ?? `in a doorway on ${pickStreet(c, o.hood)}`}, in ${place}, with his flashlight still lit. The commissioner told the newspapers there'd be no sleep in this city until somebody answered for it. He meant other people's.`,
-  ]).replace(/\bHe leaves\b/, `${He(cop)} leaves`).replace(/\bHe was to have\b/, `${He(cop)} was to have`).replace(/\bwith his flashlight\b/, `with ${his(cop)} flashlight`), [cop], 5, true, `${what} slain in ${place}`, 'hunt');
+  ]).replace(/\bHe leaves\b/, `${He(cop)} leaves`).replace(/\bHe was to have\b/, `${He(cop)} was to have`).replace(/\bwith his flashlight still lit\b/, what === 'Captain' || what === 'Commissioner' ? `with ${his(cop)} gloves on` : what === 'Detective' ? `with ${his(cop)} notebook out` : `with ${his(cop)} flashlight still lit`), [cop], 5, true, `${what} slain in ${place}`, 'hunt');
   if (m) raise(c, 'fp_hunt', { id: h.id, n: 1 });
   return h;
 }
@@ -206,7 +207,7 @@ export function answerHunt(c: Ctx, key: string, sub?: string): string {
         ? `It cost you a coat and two drinks. It was one of yours. It was ${nm(q)}. ${He(q)} hadn't mentioned it to anybody, and ${he(q)}'d been very quiet at dinner.`
         : `A woman who sells pretzels saw all of it, and she'd like a fur collar. It was ${nm(q)}${o ? `, of ${o.name}` : ''}. ${He(q)} dropped ${his(q)} hat and went back for it.`;
     }
-    return rng.pick(['Eleven people saw nothing, and one of them saw nothing in so much detail that you gave him the money.', 'Everybody you asked asked you back. You\'re out the money, and there\'s a rumour now that you\'re looking.']);
+    return rng.pick(['Eleven people saw nothing, and one of them saw nothing in so much detail that you gave him the money.', 'Everybody you asked wanted to know why you were asking. You\'re out the money, and there\'s a rumour now that you\'re looking.']);
   }
   if (key === 'give' && q) {
     mark(h, 'give');
