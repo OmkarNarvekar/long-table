@@ -18,6 +18,7 @@ import { businessActions, outfitActions, venueActions } from './table';
 import { ref, sources } from './view';
 import { favoursOwedBy, favoursOwedTo, holderOf } from './favours';
 import { mapIntel } from './mapintel';
+import { leansOf, MOOD_LINE, moodOf } from './mood';
 import { booksShut, madeChecks, voucherFor } from './oath';
 
 const me = (w: World) => w.people[w.player.charId];
@@ -78,7 +79,7 @@ export function mapView(w: World): MapView {
     return {
       id: h.id, name: h.name, borough: h.borough, x: h.x, y: h.y, wealth: h.wealth, heritage: h.heritage, docks: h.docks, night: h.night,
       heat: Math.round(st.heat), control, venues: w.venues.filter((v) => v.hood === h.id).length,
-      sentiment: mineS ? { respect: Math.round(mineS.respect), fear: Math.round(mineS.fear) } : undefined,
+      sentiment: mineS ? { respect: Math.round(mineS.respect), fear: Math.round(mineS.fear), does: leansOf(moodOf(w, h.id, pl?.outfitId)).map((l) => MOOD_LINE[l]) } : undefined,
     };
   });
   const outfits = Object.values(w.outfits).filter((o) => !o.dissolved).map((o) => outfitRow(w, o, pat, src));

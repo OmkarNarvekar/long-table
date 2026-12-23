@@ -129,6 +129,8 @@ export interface Person {
   sponsor?: number;         // an associate's made man: the soldier who vouched for him and takes his cut
   pledge?: { to: number; since: number; last: number; warned?: number; held?: boolean }; // whose man he chose to be, and the last day they worked together (see crews.ts)
   faction?: number;         // the faction inside their outfit they have joined (layer 2)
+  held?: number;            // the day he was locked up knowing something about the player (see knows.ts)
+  hush?: { n: number; until: number };  // paid, helped or frightened into keeping it to himself, and until when
   // layer 3
   heat?: number;            // how much attention they draw, 0 to 100
   heatGain?: number;        // share of new heat that sticks to this man; below 1 while precautions are paid for (kept up by precautions.ts)
@@ -443,8 +445,16 @@ export interface Operation {
   spoiled?: boolean;        // somebody got at it: it will fail, or pay less (see watch.ts)
   cut?: boolean;            // somebody was paid to look the other way
   noted?: boolean;          // the watch has had its say about how it ended
+  tonight?: boolean;        // gone in the same night, while the man who minds the place was out
   parts?: MoveParts;        // who the player gave each part to (see moves.ts); absent when somebody else picked the men
 }
+
+/** A piece of work, and who was there (see knows.ts). Any of them can tell somebody about it. */
+export interface Work { id: number; day: number; what: string; hood: number; outfit: number | null; leader: number; men: number[]; wt: number; told?: number[] }
+/** A crackdown the player has had word of, before it lands (see brew.ts). */
+export interface Brew { outfit: number; level: 'city' | 'federal'; why: string; since: number; due: number; heat0: number; did: string[] }
+/** Where a man of another outfit is tonight, when he is not where he should be (see out.ts). */
+export interface Out { from: number; until: number; hood: number }
 
 /** The parts in a move on a place: who goes in first, who watches the street, and who stays behind to run it. */
 export interface MoveParts { front?: number; door?: number; stay?: number }
@@ -609,6 +619,7 @@ export interface Decision {
 }
 
 export interface Metrics {
+  gaveUp?: number; crackdownsAverted?: number;
   murders: number; beatings: number; betrayals: number; insults: number; favours: number; favoursCalled: number;
   favoursRefused: number; feudsStarted: number; feudsEnded: number; nemesesFormed: number; nemesesInherited: number;
   rivalsFormed: number; marriages: number; births: number; deaths: number; tellings: number; schemesExposed: number;
@@ -716,6 +727,10 @@ export interface World {
   seats?: Seat[];
   elections?: Election[];
   cases?: Investigation[];
+  work?: Work[];            // what was done, and who was there
+  brew?: Brew;
+  outs?: Record<number, Out>;
+  upstate?: number[];       // men sent to the country until the heat is off
   informants?: Informant[];
   prisons?: PrisonState[];
   law?: LawState;

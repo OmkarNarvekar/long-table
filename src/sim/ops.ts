@@ -15,7 +15,8 @@ import { outfitHold } from './unions';
 import { treatyMatch } from './matches';
 import { spoiledResolve, spoiledShare } from './watch';
 import { tightOf, towardAim } from './crews';
-import { groundDef, isOut } from './out';
+import { groundDef, isOut, outNow } from './out';
+import { noteMove } from './knows';
 import { doorLeak, resolveMove } from './moves';
 import { endCampaign, hidingPenalty, initFronts, isHiding, POSTURE_AGGRESSION, postureOf, warCampaign } from './war';
 
@@ -31,7 +32,8 @@ export interface OpOpts { venue?: number; target?: number; war?: number; team?: 
 export function startOp(c: Ctx, o: Outfit, kind: OpKind, leader: Person, opts: OpOpts = {}): Operation | undefined {
   const { w, rng } = c;
   if (w.ops.some((x) => !x.done && x.leader === leader.id && x.kind === kind && x.target === opts.target && x.venue === opts.venue)) return undefined;
-  const crew = members(w, o).filter((p) => p.id !== leader.id && (p.capo === leader.id || (leader.capo !== undefined && p.capo === leader.capo)) && !(p.prisonUntil && p.prisonUntil > w.day) && !w.ops.some((x) => !x.done && x.parts && x.team.includes(p.id)));
+  const away = outNow(w);
+  const crew = members(w, o).filter((p) => p.id !== leader.id && (p.capo === leader.id || (leader.capo !== undefined && p.capo === leader.capo)) && !(p.prisonUntil && p.prisonUntil > w.day) && !away.has(p.id));
   const team = opts.team ?? rng.shuffle(crew).slice(0, kind === 'hit' ? rng.int(1, 2) : kind === 'recruit' || kind === 'generosity' || kind === 'front' ? 0 : rng.int(1, 3));
   const op: Operation = {
     id: nid(w), kind, outfit: o.id, leader: leader.id, team: team.map((p) => p.id), venue: opts.venue, target: opts.target,
@@ -233,6 +235,7 @@ function resolveOp(c: Ctx, op: Operation, o: Outfit, leader: Person, v: Venue | 
       break;
     }
   }
+  if (op.result === 'done' && v && (op.kind === 'takeover' || op.kind === 'bombing')) noteMove(w, op, team, v.name, v.hood);
   if (mine && text && op.kind !== 'hit') raise(c, 'op_result', { title: `${cap(OP_LABEL[op.kind])}`, text });
   else if (mine && text) raise(c, 'op_result', { title: 'The contract', text });
 }

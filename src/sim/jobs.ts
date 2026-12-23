@@ -2,7 +2,9 @@
 // who comes along, where it happens and how you go about it decide the odds, the take and the story afterwards.
 import { aimCats, bump, crewOdds, crewState, isOwn, knownFor as crewName, leadOf, noteWork, PIECE, pieceTo, sawHim, tightOf, towardAim } from './crews';
 import { applyMark, helpAt, troubled } from './ground';
-import { outNow } from './out';
+import { outNow, sendOut } from './out';
+import { noteJob } from './knows';
+import { leansOf, moodBust, moodOdds, moodFrom, moodOf, MOOD_NOTE } from './mood';
 import { favoursOwedTo } from './favours';
 import { YEAR, dateOf, liveIn, yearOf } from './calendar';
 import { ANY_BEATS, BEATS, GOODS, JOB, JOBS, PAPERS, payScale, ROLE_LABEL, WRONG_GOODS, type BeatFx, type BeatOpt, type JobApproach, type JobDef, type Role, type Twist } from './data/jobs';
@@ -12,7 +14,7 @@ import { TRAITS } from './data/traits';
 import { LEVEL_BEAT, LEVEL_ODDS, LEVEL_ODDS_OTHERS } from './data/trades';
 import { aRole, learnFromJob, levelAt, partsOf, specialities, tradesOf, type Part } from './trades';
 import { SKILLS, type DecisionFacts, type Job, type Outfit, type Person, type SkillKey, type Venue, type World } from './types';
-import { age, chron, closeKin, ensureIndex, feel, has, isAlive, isInside, loyalty, nid, P, remember, siblings, skill, type Ctx } from './world';
+import { age, chron, closeKin, ensureIndex, feel, has, isAlive, isInside, isLawman, loyalty, nid, P, remember, siblings, skill, type Ctx } from './world';
 import { allowance, windfall, worth } from './standing';
 import { fundCovers, kitAfterJob, kitEffect, onWeekly, owns } from './kit';
 import { CAUTION, MAX_CAUTIONS, stack, type Caution } from './data/cautions';
@@ -444,10 +446,19 @@ export function offerWarJob(c: Ctx, kind: 'war' | 'crackdown', only?: string, ta
   return job;
 }
 
+/** On a street that respects you, somebody behind a counter will pass on what he hears without owing you a thing. */
+function friendlyEar(w: World, p: Person): Person | undefined {
+  if (p.outfitId === null) return undefined;
+  const warm = [...new Set([p.hood, ...w.outfits[p.outfitId].turf])].filter((h) => moodOf(w, h, p.outfitId).warm >= 0.3);
+  if (!warm.length) return undefined;
+  const near = [...ensureIndex(w).alive].filter((id) => { const x = w.people[id]; return warm.includes(x.hood) && x.outfitId === null && x.houseId !== p.houseId && age(w, x) >= 25 && age(w, x) < 75 && !isLawman(w, x) && !isInside(w, x); });
+  return near.length ? w.people[near[Math.floor(w.day / 30) % near.length]] : undefined;
+}
+
 /** Somebody who owes the player's house and lives close enough to hear things. */
 function tipsterFor(w: World, p: Person): Person | undefined {
   for (const f of favoursOwedTo(w, p.houseId)) { const d = P(w, f.debtor); if (isAlive(d) && d.outfitId === null && d.id !== p.id) return d; }
-  return undefined;
+  return friendlyEar(w, p);
 }
 
 /** Work the player can think up for himself, around here, today. */
@@ -648,6 +659,9 @@ export function oddsOf(w: World, job: Job, approachKey?: string, crewIds?: numbe
   p += cover * 0.08;
   if (cover >= 0.4) notes.push('the precinct is ours');
   if (crusaderIn(w, job.hood, job.outfit)) { p -= 0.08; notes.push('an honest captain'); }
+  const mood = moodOf(w, job.hood, job.outfit);
+  p += moodOdds(mood);
+  if (leader.id === w.player.charId) for (const l of leansOf(mood)) notes.push(MOOD_NOTE[l]);
   p += job.mod ?? 0;
   const st = stack(cautionList(cautions ?? job.cautions));
   p += st.odds;
@@ -1058,7 +1072,7 @@ export function finishJob(c: Ctx, job: Job, fromBeat = false, worked?: Odds): st
   const r = rng.next();
   let result: Job['result'] = r < odds.p * 0.72 ? 'clean' : r < odds.p ? 'messy' : 'failed';
   const care = stack(cautionList(job.cautions));
-  if (result === 'failed' && rng.chance(Math.max(0.02, 0.22 + (w.hoodState[job.hood]?.heat ?? 0) / 220 - coverIn(w, job.outfit, job.hood) * 0.2 + (def.danger > 0.2 ? 0.08 : 0) - care.bust - (leader.id === w.player.charId ? 0 : 0.06)))) result = 'busted';
+  if (result === 'failed' && rng.chance(Math.max(0.02, 0.22 + (w.hoodState[job.hood]?.heat ?? 0) / 220 - coverIn(w, job.outfit, job.hood) * 0.2 + (def.danger > 0.2 ? 0.08 : 0) - care.bust + moodBust(moodOf(w, job.hood, job.outfit)) - (leader.id === w.player.charId ? 0 : 0.06)))) result = 'busted';
   job.result = result;
   const mine = leader.id === w.player.charId;
   // other men's jobs make the street warm, not hot: there are a great many more of them than there are of yours
@@ -1122,6 +1136,8 @@ export function finishJob(c: Ctx, job: Job, fromBeat = false, worked?: Odds): st
   }
   if (mine) for (const x of crew) (w.player.set ??= {})[x.id] = (w.player.set?.[x.id] ?? 0) + 1;
   crewAfter(c, job, def, result, leader, crew, take);
+  noteJob(w, job, all);
+  if (mine && job.outfit !== null) { const m = moodFrom(def, a, result); hooks.sentiment?.(w, job.hood, job.outfit, m.respect, m.fear); }
   if (mine) { const t = applyMark(c, job, leader); if (t) lines.push(t); }
   // the work is where a man learns the work
   const taught = learnFromJob(c, def, needOf(def, a), leader, crew, result === 'clean' || result === 'messy', jobNoun(def.key));
@@ -1334,11 +1350,12 @@ function gainStanding(c: Ctx, x: Person, raw: number) {
 export function aiScoresMonthly(c: Ctx) {
   const { w, rng } = c;
   const pool = new Map<number, Person[]>();
+  const away = outNow(w);
   const cands: { x: Person; o: Outfit; r: number }[] = [];
   let total = 0;
   for (const o of Object.values(w.outfits)) {
     if (o.dissolved) continue;
-    const ready = members(w, o).filter((x) => x.id !== w.player.charId && !isInside(w, x) && (x.rank === 'capo' || x.rank === 'soldier' || x.rank === 'associate'));
+    const ready = members(w, o).filter((x) => x.id !== w.player.charId && !isInside(w, x) && !away.has(x.id) && (x.rank === 'capo' || x.rank === 'soldier' || x.rank === 'associate'));
     if (!ready.length) continue;
     pool.set(o.id, ready);
     for (const x of ready) { const r = npcRate(w, x, o); if (r > 0) { cands.push({ x, o, r }); total += r; } }
@@ -1367,6 +1384,9 @@ function npcJob(c: Ctx, leader: Person, o: Outfit, men: Person[]) {
   job.approach = best.key;
   job.started = w.day; job.due = w.day; job.cut = 'even';
   w.metrics.aiScores++;
+  // they are gone for a week or three, and whatever they mind at home is not minded
+  const from = w.day + rng.int(0, 10);
+  if (o.id !== w.people[w.player.charId]?.outfitId && (pick.def.danger > 0.06 || job.crew.length > 1)) sendOut(w, [leader.id, ...job.crew], from, from + rng.int(8, 20), job.hood);
   finishJob(c, job, false, bo);
   const i = (w.jobs ?? []).lastIndexOf(job);
   if (i >= 0) w.jobs!.splice(i, 1);

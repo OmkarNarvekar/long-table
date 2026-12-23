@@ -6,6 +6,9 @@ import { hoodShares } from './street';
 import { eyesOf, earsIn, favourView, GRADE_WORD, markersOf, MONTHLY_LIMIT, watchOf } from './watch';
 import { ref, sources } from './view';
 import { JOB } from './data/jobs';
+import { manOutKnown } from './ground';
+import { outNow } from './out';
+import { nm } from './text';
 import type { MapHood, MapMark, MapTick, MapView, FavourBox } from './viewtypes';
 
 const me = (w: World) => w.people[w.player.charId];
@@ -59,6 +62,16 @@ export function mapIntel(w: World, hoods: MapHood[]): Pick<MapView, 'day' | 'mar
     if (!(pl && (j.leader === pl.id || j.crew.includes(pl.id)))) continue;
     const def = JOB[j.def];
     marks.push({ id: `job${j.id}`, hood: j.hood, kind: 'job', sure: true, stage: 'underway', text: `Your work under way: ${def?.label ?? 'a job'}.`, fresh: false, ageDays: w.day - j.started });
+  }
+  // other outfits' places with nobody in them tonight
+  let gone = 0;
+  const away = outNow(w);
+  for (const v of w.venues) {
+    if (gone >= 4 || v.manager === undefined || v.owner === undefined || v.owner === mine || !away.has(v.manager)) continue;
+    const m = manOutKnown(w, v);
+    if (!m) continue;
+    gone++;
+    marks.push({ id: `out${v.id}`, hood: v.hood, kind: 'takeover', sure: true, stage: 'watch', text: `${nm(m)} of ${w.outfits[v.owner].name} is out on a job. Nobody is minding ${v.name}.`, fresh: true, ageDays: 0 });
   }
   for (const h of hoods) {
     if (h.heat > 55) marks.push({ id: `raid${h.id}`, hood: h.id, kind: 'raid', sure: true, stage: 'watch', text: `The precinct is under pressure in ${h.name}. Raids are coming.`, fresh: false, ageDays: 0 });

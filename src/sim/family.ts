@@ -15,6 +15,7 @@ import { members, rankValue } from './outfits';
 import { claimVenue, refreshTurf, releaseVenue, streetYouth, venuesOf, moveSentiment } from './street';
 import { nm, he, his, him, He, first, Cap } from './text';
 import { raise } from './events';
+import { moodOf } from './mood';
 import { declareWar, startOp } from './ops';
 import { startScheme } from './schemes';
 import { bloodBackers, giveWay } from './heirs';
@@ -132,7 +133,7 @@ export function recruitQuarterly(c: Ctx) {
     const n = Math.min(Math.floor(rng.int(1, 3) * rec + rng.next() * Math.min(1, rec)), want - m.length);
     const hoods = o.turf.length ? o.turf : [P(w, o.boss)?.hood ?? 0];
     for (let i = 0; i < n; i++) {
-      const hood = rng.pick(hoods);
+      const hood = rng.weighted(hoods, (h) => { const m = moodOf(w, h, o.id); return 1 + m.warm * 2 - m.sour * 0.7; }) ?? hoods[0];
       const pool = (youth.get(hood) ?? []).filter((p) => p.outfitId === null && (p.sex === 'm' || (o.kind !== 'family' && rng.chance(0.4))) && (p.heritage === o.heritage || rng.chance(o.kind === 'family' ? 0.15 : 0.1)));
       if (!pool.length) continue;
       const kid = pool.sort((a, b) => (skill(b, 'nerve') + skill(b, 'cunning')) - (skill(a, 'nerve') + skill(a, 'cunning')) + (rng.next() - 0.5) * 8)[0];

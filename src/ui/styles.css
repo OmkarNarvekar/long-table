@@ -1053,6 +1053,8 @@ pattern .g-cross { fill: none; stroke: var(--ink-3); stroke-width: .45; }
 .secpanel h3 { margin-top: 0; }
 
 /* a move on a place, how a place is run, and a crew's season */
+.notice.tonight { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; margin: 0 0 14px; }
+.notice.tonight input { margin-top: 4px; flex: none; }
 .move-part { margin: 0 0 14px; }
 .move-part label b { font-family: var(--cond); font-weight: 600; font-size: 16.5px; display: block; margin-bottom: 3px; }
 .place-run { margin-top: 4px; }

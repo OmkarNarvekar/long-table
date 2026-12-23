@@ -60,7 +60,7 @@ export type Query =
   | { q: 'help' }
   | { q: 'work' }
   | { q: 'job'; id: number; approach?: string; crew?: number[]; cut?: Job['cut']; cautions?: string[] }
-  | { q: 'move'; key: string; venue: number; parts: MoveParts }
+  | { q: 'move'; key: string; venue: number; parts: MoveParts; tonight?: boolean }
   | { q: 'kin' }
   | { q: 'match'; mine: number; other?: number; terms: MatchTerms }
   | { q: 'seats' }
@@ -101,7 +101,7 @@ export type Command =
   | { c: 'scheme_off'; id: number }
   | { c: 'plan'; target: number }
   | { c: 'biz'; key: string; target: number }
-  | { c: 'move'; key: string; venue: number; parts: MoveParts }
+  | { c: 'move'; key: string; venue: number; parts: MoveParts; tonight?: boolean }
   | { c: 'match'; mine: number; other: number; terms: MatchTerms }
   | { c: 'kin'; key: string; target: number }
   | { c: 'heir'; key: string; target: number }
@@ -206,7 +206,7 @@ export class SimHost {
       case 'help': return CONSOLE_HELP;
       case 'work': return workView(w);
       case 'job': return jobPlanView(w, q.id, q.approach, q.crew, q.cut, q.cautions);
-      case 'move': return moveView(w, q.key, q.venue, q.parts);
+      case 'move': return moveView(w, q.key, q.venue, q.parts, q.tonight);
       case 'kin': return kinView(w);
       case 'match': return matchView(w, q.mine, q.other, q.terms);
       case 'seats': return seatsView(w);
@@ -260,7 +260,7 @@ export class SimHost {
       case 'scheme_off': return callOffScheme(this.c, cmd.id);
       case 'plan': { const x = this.w.outfits[cmd.target]; return x ? startPlan(this.c, x) : 'There is nobody to plan against.'; }
       case 'biz': return performBusiness(this.c, cmd.key, cmd.target);
-      case 'move': return planMove(this.c, cmd.key, cmd.venue, cmd.parts);
+      case 'move': return planMove(this.c, cmd.key, cmd.venue, cmd.parts, cmd.tonight);
       case 'match': return cmdMatch(this.c, cmd.mine, cmd.other, cmd.terms);
       case 'kin': return cmdKin(this.c, cmd.key, cmd.target);
       case 'heir': return cmdHeir(this.c, cmd.key, cmd.target);

@@ -41,7 +41,8 @@
     "check:rounds": "tsx src/headless/rounds.ts 4242",
     "check:prison": "tsx src/headless/prison.ts 4242",
     "check:crews": "tsx src/headless/crews.ts 4242 5",
-    "check:kin": "tsx src/headless/kin.ts 4242 25"
+    "check:kin": "tsx src/headless/kin.ts 4242 25",
+    "check:street": "tsx src/headless/street.ts 4242 6"
   },
   "repository": {
     "type": "git",

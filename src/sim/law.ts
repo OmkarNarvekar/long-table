@@ -16,6 +16,8 @@ import { activeInformant, burn, insertUndercover, surfaceUndercover, tryFlip, su
 import { releaseFromPrison, sendToPrison } from './prison';
 import { startScheme } from './schemes';
 import { callCivicDebt, civicDebts, owesOutfit } from './favours';
+import { silenced } from './knows';
+import { moodOf } from './mood';
 import { crackdownPace, onConviction, onLawmanKilled } from './crackdown';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -71,6 +73,7 @@ export function onMurder(c: Ctx, actor: Person, target: Person, deed: Deed) {
     if (casesAgainst(w, o.id).length < 3) openCase(c, target.role === 'agent' ? 'federal' : 'police', o, `the killing of ${nm(target)}`);
     onLawmanKilled(c, o, target);
   }
+  silenced(w, target.id);
   // a dead informant: the case loses its man, and the man who ran him does not forget
   const inf = activeInformant(w, target.id) ?? (w.informants ?? []).find((x) => x.person === target.id && x.testified === false);
   if (inf) {
@@ -94,7 +97,7 @@ export function onMurder(c: Ctx, actor: Person, target: Person, deed: Deed) {
   if (o) {
     // a neighbourhood that owes you sees nothing
     const talkers = deed.witnesses.filter((id) => { const x = w.people[id]; return x && !owesOutfit(w, x, o.id); });
-    const silence = Math.min(0.7, civicDebts(w, o.id, target.hood).length * 0.12);
+    const silence = Math.min(0.75, civicDebts(w, o.id, target.hood).length * 0.12 + moodOf(w, target.hood, o.id).silent * 0.6);
     for (const inv of casesAgainst(w, o.id)) {
       const wit = talkers.length > 0 && rng.chance(0.45 * (1 - silence));
       if (!wit && rng.chance(silence)) continue;
@@ -265,6 +268,8 @@ function tickCase(c: Ctx, inv: Investigation) {
   switch (inv.phase) {
     case 'surveillance': {
       if (rng.chance(0.55 * pace)) { const t = pick(); const boss = w.people[t]?.rank === 'boss' && !inv.enterprise; addEvidence(inv, 'physical', t, boss ? rng.int(1, 2) : rng.int(2, 5), w.day, rng.pick(PHYSICAL)); }
+      // a street that hates them talks to the man in the parked car
+      { const o2 = w.outfits[inv.outfit]; const sour = o2 ? Math.max(0, ...o2.turf.map((h) => moodOf(w, h, o2.id).sour)) : 0; if (sour > 0.2 && rng.chance(0.25 * sour * pace)) addEvidence(inv, 'witness', pick(), rng.int(2, 4), w.day, 'a neighbour who had been keeping a list'); }
       if (inv.agency === 'tax' && rng.chance(0.4 * pace)) addEvidence(inv, 'financial', top, rng.int(3, 7), w.day, 'a house in the boss\'s wife\'s name, and no visible income');
       const total = inv.evidence.reduce((n, e) => n + (e.lost ? 0 : e.w), 0);
       if (months >= 4 + rng.int(0, 4) && total >= 9) setPhase(w, inv, 'sources');

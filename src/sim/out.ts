@@ -7,14 +7,27 @@ export const GUARD = 6;
 /** What a place makes while the man who runs it is out on other work. */
 export const UNMINDED = 0.7;
 
-/** Everybody who is out: the men on the player's moves, and the men on the player's jobs. Errands are over by the next night and do not count. */
+/** The operations that take men out of doors. */
+const STREET: ReadonlySet<string> = new Set(['takeover', 'shakedown', 'hit', 'hijack', 'bombing']);
+
+/** Everybody who is out, on anybody's work: the men on a move, the men on the player's jobs, and the men other outfits have away on
+ *  theirs. Errands are over by the next night and do not count. */
 export function outNow(w: World): Set<number> {
   const out = new Set<number>();
-  for (const op of w.ops) if (!op.done && op.parts) for (const id of op.team) out.add(id);
+  const mine = w.people[w.player.charId]?.outfitId;
+  for (const op of w.ops) if (!op.done && (op.parts || (op.outfit !== mine && STREET.has(op.kind)))) { for (const id of op.team) out.add(id); if (!op.parts) out.add(op.leader); }
+  for (const [id, x] of Object.entries(w.outs ?? {})) { if (x.from <= w.day && x.until > w.day) out.add(Number(id)); }
   for (const j of w.jobs ?? []) if (j.player && !j.done && j.started !== undefined && (j.due ?? 0) - j.started > 3) for (const id of j.crew) out.add(id);
   return out;
 }
 export const isOut = (w: World, id: number): boolean => outNow(w).has(id);
+
+/** Another outfit's men go off to work, and are not back for a week or three. */
+export function sendOut(w: World, ids: number[], from: number, until: number, hood: number) {
+  const s = (w.outs ??= {});
+  for (const id of ids) if (id !== w.player.charId) s[id] = { from, until, hood };
+}
+export function outsMonthly(w: World) { for (const [id, x] of Object.entries(w.outs ?? {})) if (x.until <= w.day) delete w.outs![Number(id)]; }
 
 /** What the state of a place does to somebody who comes for it. */
 export function groundDef(w: World, v: Venue, by: number): number {
