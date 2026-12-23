@@ -670,6 +670,10 @@ export interface Talk {
   warm: number;             // how much of it he has enjoyed
   left: number; turn: number;
   came?: boolean;           // he asked for it
+  again?: boolean;          // they sat down only the other week, so it counts for less
+  tried?: Record<string, number>;   // how shut he was when he last refused to say: there is no use asking again until that has moved
+  refused?: string;         // the last thing he would not say, for leaning on him about
+  near?: number;            // how close the talk has come to what he is after, without anybody saying so
   matter?: TalkMatter;
   lines: TalkLine[];
   said: string[];           // the moves made, so that nothing is said twice
@@ -772,7 +776,9 @@ export interface World {
     heir?: HeirState;
     /** A sit-down that is open now, the last day with each man, whose wants he knows (by the day the want began), the men he has
      *  been told about, the schemes he has heard of, and the lines he has heard lately (see talk/). */
-    talk?: Talk; sat?: Record<number, number>; wants?: Record<number, number>; told?: Record<number, number>; plots?: Record<number, number>; heard?: string[] };
+    talk?: Talk; sat?: Record<number, number>; wants?: Record<number, number>; told?: Record<number, number>; plots?: Record<number, number>; heard?: string[];
+    /** Entries of the record that were never public, but that somebody told him about. */
+    overheard?: number[] };
   pending: Decision[];
   metrics: Metrics;
   // layer 2

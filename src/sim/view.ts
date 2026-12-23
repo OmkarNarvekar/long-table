@@ -56,6 +56,8 @@ export function intelOn(w: World, id: number, src?: Set<number>): Intel {
   if (id === w.player.charId || p.houseId === w.player.houseId) return { level: 3 };
   const S = src ?? sources(w);
   if (S.has(id)) return { level: 2, source: 'a friend' };
+  // somebody told you about him, across a table (see talk/)
+  if (w.player.told && w.day - (w.player.told[id] ?? -9999) < 730) return { level: 2, source: 'what you have been told' };
   if (w.people[w.player.charId]?.rivals?.includes(id)) return { level: 2, source: 'you keep a close watch on him' };
   const idx = ensureIndex(w);
   for (const s of S) {
@@ -258,6 +260,7 @@ export function entryVisible(w: World, e: ChronicleEntry, houseIds?: Set<number>
   if (e.public) return true;
   if (e.outfit !== undefined && e.outfit === w.people[w.player.charId]?.outfitId) return true;
   if (e.houses.includes(w.player.houseId)) return true;
+  if (w.player.overheard?.includes(e.id)) return true;
   const hs = houseIds ?? new Set(houseMembers(w, w.player.houseId, false).map((m) => m.id));
   return e.people.some((id) => hs.has(id));
 }

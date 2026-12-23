@@ -19,7 +19,8 @@ import { shopsOf } from '../proprietors';
 import { definingMemory } from '../hostility';
 import { promised } from '../unions';
 import { Cap, first, He, he, him, his, His, nm, numberWord, yearOfDay } from '../text';
-import { CIRCLE, luck, registerWants, WANTS, type Seed, type WantDef, type WantWay } from './kit';
+import { CIRCLE, luck, registerWants, WANTS, type Seed, type Vars, type WantDef, type WantWay } from './kit';
+import { about } from './voice';
 
 const MADE = new Set(['soldier', 'capo', 'consigliere', 'underboss', 'boss']);
 const TOP = new Set(['capo', 'consigliere', 'underboss', 'boss']);
@@ -77,7 +78,7 @@ const button: WantDef = {
     chron(c.w, { kind: 'made', text: `${nm(x)} was made in the back room of a place that sells hats. ${He(x)} burned the card in ${his(x)} hand and did not blow on it.`, people: [x.id, g.id], houses: [x.houseId], weight: 2, public: false });
     return `${nm(x)} took the oath in the back room. ${He(x)} burned the card and did not flinch.`;
   },
-  did: () => 'got him made',
+  did: (_w, x) => `got ${him(x)} made`,
 };
 
 const crew: WantDef = {
@@ -101,7 +102,7 @@ const crew: WantDef = {
   bar: (w, _g, x) => { const o = outfitFor(w, x); if (!o) return 'There is no crew to give.'; const m = members(w, o); return m.filter((q) => q.rank === 'capo').length > capoWant(m) ? 'There are more captains than crews already.' : undefined; },
   giveLabel: (_w, x) => `Give ${him(x)} a crew`,
   give: (c, _g, x) => { const o = outfitFor(c.w, x); if (!o) return ''; fillSeat(c, o, 'capo', x, true); return `${nm(x)} has a crew. By Sunday ${he(x)} had moved ${his(x)} chair to where ${he(x)} could see all of them.`; },
-  did: () => 'got him his crew',
+  did: (_w, x) => `got ${him(x)} a crew`,
 };
 
 const chair: WantDef = {
@@ -125,7 +126,7 @@ const chair: WantDef = {
   },
   hidden: (_w, _x, t, me) => t.who === me.id,
   word: () => false,
-  did: () => 'helped him to the chair',
+  did: (_w, x) => `helped ${him(x)} to the chair`,
 };
 
 /** The place he would be likeliest to look at: near him, making money, and badly minded. */
@@ -174,7 +175,7 @@ const place: WantDef = {
     if (old && old.id !== x.id) remember(c.w, old.id, x.id, { kind: 'slight', act: 'took_venue', w: 10 });
     return `${Cap(v.name)} is ${first(x)}'s to run.${old ? ` ${first(old)} handed over the keys one at a time.` : ''}`;
   },
-  did: (w, _x, t) => `got him ${placeOf(w, t.venue)?.name ?? 'a place to run'}`,
+  did: (w, x, t) => `got ${him(x)} ${placeOf(w, t.venue)?.name ?? 'a place to run'}`,
 };
 
 const rid: WantDef = {
@@ -228,7 +229,7 @@ const rid: WantDef = {
       },
     }];
   },
-  did: (w, _x, t) => `got ${nm(P(w, t.who))} off his back`,
+  did: (w, x, t) => `got ${nm(P(w, t.who))} off ${his(x)} back`,
 };
 /** How likely two men are to shake hands because the player asked them to. */
 export function tableOdds(w: World, me: Person, x: Person, y: Person): number {
@@ -258,7 +259,7 @@ const blood: WantDef = {
     return `${He(x)} wants ${nm(y)} dead. ${v ? `${Cap(his(x))} ${k ?? 'own'} ${first(v)} was killed in ${yearOfDay(v.died ?? w.day)}, and ${he(x)} knows who did it.` : `${He(x)} does not say it. ${He(x)} asks where the man eats.`}`;
   },
   word: (w, me, _x, t) => { const y = P(w, t.who); return isAlive(y) && (me.outfitId === null || y.outfitId !== me.outfitId) ? 540 : false; },
-  did: (w, _x, t) => `saw to ${nm(P(w, t.who))} for him`,
+  did: (w, x, t) => `saw to ${nm(P(w, t.who))} for ${him(x)}`,
 };
 
 /** A son of his of an age for it. */
@@ -281,7 +282,7 @@ const boyIn: WantDef = {
   bar: (w, _g, _x, t) => { const s = P(w, t.who); return !isAlive(s) ? 'He is gone.' : isInside(w, s) ? 'The boy is not free to come.' : undefined; },
   giveLabel: (w, _x, t) => `Take ${first(P(w, t.who))} on`,
   give: (c, g, x, t) => { const s = P(c.w, t.who), o = outfitFor(c.w, x); if (!s || !o) return ''; enlist(c, o, s, g); return `${nm(s)} started on the Monday, in ${his(s)} father's second-best coat.`; },
-  did: (w, _x, t) => `took his boy ${first(P(w, t.who))} on`,
+  did: (w, x, t) => `took ${his(x)} boy ${first(P(w, t.who))} on`,
 };
 const boyOut: WantDef = {
   kind: 'boy_out', size: 20,
@@ -300,7 +301,7 @@ const boyOut: WantDef = {
   bar: (w, _g, _x, t) => { const s = P(w, t.who); return !isAlive(s) || isMade(s) ? 'It is too late for that.' : undefined; },
   giveLabel: (w, _x, t) => `Let ${first(P(w, t.who))} go`,
   give: (c, _g, x, t) => { const s = P(c.w, t.who); if (!s) return ''; leaveLife(c, s, true); return `${nm(s)} is out. ${He(s)} was told on a corner, in two minutes, and ${his(s)} ${x.sex === 'f' ? 'mother' : 'father'} was told by telephone. There was a long quiet on the line, and then a chair being pulled out.`; },
-  did: (w, _x, t) => `got his boy ${first(P(w, t.who))} out of the life`,
+  did: (w, x, t) => `got ${his(x)} ${P(w, t.who)?.sex === 'f' ? 'girl' : 'boy'} ${first(P(w, t.who))} out of the life`,
 };
 const letIn: WantDef = {
   kind: 'let_in', size: 14,
@@ -326,7 +327,7 @@ const letIn: WantDef = {
     key: 'school', label: `Tell ${him(x)} no, and mean it`, hint: `${He(x)} will be kept out of it for good, and will hold it against you for a while.`,
     run: (c) => { x.legit = true; if (x.want) x.want.settled = true; remember(c.w, x.id, c.w.player.charId, { kind: 'slight', act: 'kept_out', w: 9 }); return `You told ${him(x)} once, and you did not raise your voice. ${He(x)} went up the stairs without taking ${his(x)} plate. You heard the door, and then you heard ${him(x)} open it again and shut it properly.`; },
   }],
-  did: () => 'brought him in',
+  did: (_w, x) => `brought ${him(x)} in`,
 };
 
 /** Single men around the player who could be put in front of somebody's daughter. */
@@ -384,7 +385,7 @@ const match: WantDef = {
       },
     }];
   },
-  did: (w, _x, t) => `found a husband for his girl ${first(P(w, t.who))}`,
+  did: (w, x, t) => `found a husband for ${his(x)} girl ${first(P(w, t.who))}`,
 };
 
 const COOL = new Set(['apologised', 'reconciled', 'made_it_up', 'cleared_the_air']);
@@ -455,7 +456,7 @@ const ease: WantDef = {
     v.pace = 'quiet';
     return `${Cap(v.name)} is to be left in peace, more or less. ${first(x)} found out on the Friday, when the boy took the envelope, opened it, and gave some back.`;
   },
-  did: (w, _x, t) => `got them to go easy on ${placeOf(w, t.venue)?.name ?? 'his shop'}`,
+  did: (w, x, t) => `got them to go easy on ${placeOf(w, t.venue)?.name ?? `${his(x)} shop`}`,
 };
 
 const over: WantDef = {
@@ -477,7 +478,7 @@ const over: WantDef = {
   givers: (w) => { const me = P(w, w.player.charId), o = outfitFor(w, me); return [o?.boss]; },
   giveLabel: (_w, x) => `Take ${him(x)} on`,
   give: (c, g, x) => { crossOver(c, x, g); return `${nm(x)} came over with a suitcase and a list. ${He(x)} kept hold of the suitcase.`; },
-  did: () => 'took him in when he came over',
+  did: (_w, x) => `took ${him(x)} in from the other side`,
 };
 /** A man leaves one outfit for another, and the one he left does not forget it. */
 export function crossOver(c: Ctx, x: Person, to: Person) {
@@ -581,6 +582,19 @@ export function wantsMonthly(c: Ctx) {
   const { w } = c, me = P(w, w.player.charId);
   if (!isAlive(me)) return;
   for (const x of circleOf(w, me)) tendWant(c, x, me);
+}
+
+/** The line he says it with, and what goes into it. */
+export function wantSays(w: World, x: Person, t: Want): { key: string; vars: Vars } {
+  const d = WANTS[t.kind], own = d?.says?.(w, x, t);
+  if (own) return { key: own.key, vars: own.vars ?? {} };
+  const y = P(w, t.who), v = placeOf(w, t.venue), vars: Vars = {};
+  if (y) { Object.assign(vars, about(w, x, y)); vars.kid = first(y); vars.age = age(w, y); vars.boss = first(y); }
+  if (v) vars.v = v.name;
+  if (t.kind === 'blood') vars.dead = first(P(w, t.n));
+  if (t.kind === 'amends') { const m = getRel(w, x.id, w.player.charId)?.mems.find((q) => q.id === t.n); vars.year = m ? yearOfDay(m.day) : undefined; }
+  if (t.kind === 'place' && v) { const m = alive(w, v.manager); if (m) Object.assign(vars, about(w, x, m)); return { key: !m ? 'want_place_open' : m.id === w.player.charId ? 'want_place_yours' : 'want_place', vars }; }
+  return { key: `want_${t.kind}`, vars };
 }
 
 /** The people who could give it to him, alive and reachable. */

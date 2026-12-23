@@ -124,6 +124,8 @@ export interface TopicDef {
   /** Shown, and closed, with the reason. */
   req?: (w: World, me: Person, x: Person, t: Talk) => string | undefined;
   subs?: (w: World, me: Person, x: Person, t: Talk) => TalkMove[];
+  /** How it goes down on the page, when "You" and the label will not do: "You ask him about Sal Moretti." */
+  said?: (w: World, me: Person, x: Person, t: Talk, sub?: string) => string;
   /** May be said more than once in a sitting. */
   again?: boolean;
   run: (c: Ctx, me: Person, x: Person, t: Talk, sub?: string) => void;
