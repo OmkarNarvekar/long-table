@@ -7,6 +7,7 @@ import { Named, type StoryLetter, useNav } from '../components';
 import { JOB_ART, LETTER_ART, MOMENT_ART, Vignette } from '../art';
 
 const STAMPS: Record<string, string> = {
+  match_offer: 'THE FAMILY', match_counter: 'THE FAMILY', match_bolt: 'THE FAMILY', kin_wedding: 'THE FAMILY', kin_asks: 'THE FAMILY', kin_war: 'THE FAMILY', kin_widow: 'THE FAMILY', kin_blood: 'THE FAMILY', heir_passed: 'THE FAMILY', heir_lesson: 'THE FAMILY', heir_brother: 'THE CHAIR',
   kin_killed: 'A DEATH IN THE FAMILY', survived_attempt: 'AN ATTEMPT', beaten: 'A BEATING', insulted: 'IN PUBLIC', betrayed_spouse: 'AT HOME',
   affair_found: 'AT HOME', romance_found: 'FOUND OUT', skim_found: 'THE ENVELOPES', plot_found: 'A WARNING', warned_of_plot: 'A WARNING', plot_betrayed: 'SOLD OUT',
   asked_to_join: 'A REQUEST', scheme_ready: 'READY', favour_called: 'A DEBT CALLED IN', favour_asked: 'A REQUEST', peace_offered: 'AN OFFER OF PEACE',

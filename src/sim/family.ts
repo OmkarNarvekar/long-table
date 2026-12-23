@@ -18,6 +18,7 @@ import { raise } from './events';
 import { moodOf } from './mood';
 import { declareWar, startOp } from './ops';
 import { startScheme } from './schemes';
+import { bloodBackers, giveWay } from './heirs';
 import { bossHearsOf, courtViaThread } from './threads/courting';
 
 // ---------------------------------------------------------------- names and strength
@@ -416,9 +417,9 @@ export function petitionLine(w: World, pet: Petition): string {
 // ---------------------------------------------------------------- factions
 
 const FACTION_LABEL: Record<FactionKind, string> = {
-  young: 'the young men', old_guard: 'the old guard', narcotics: 'the men who want the drug money', claimant: 'a claimant\'s friends', legit: 'the men who want to go straight',
+  young: 'the young men', old_guard: 'the old guard', narcotics: 'the men who want the drug money', claimant: 'a claimant\'s friends', legit: 'the men who want to go straight', blood: 'the passed-over son\'s friends',
 };
-export const factionLabel = (f: Faction, w: World) => f.kind === 'claimant' ? `${nm(w.people[f.leader])}'s friends` : FACTION_LABEL[f.kind];
+export const factionLabel = (f: Faction, w: World) => f.kind === 'claimant' || f.kind === 'blood' ? `${nm(w.people[f.leader])}'s friends` : FACTION_LABEL[f.kind];
 
 function interest(w: World, o: Outfit, p: Person, boss: Person): FactionKind | undefined {
   const a = age(w, p);
@@ -449,12 +450,17 @@ export function factionsQuarterly(c: Ctx) {
     const byKind = new Map<FactionKind, Person[]>();
     for (const p of m) {
       if (p.id === boss.id) continue;
+      // a son with a grievance does not wander off from it, and his friends go only when he does
+      const sore = p.faction !== undefined ? mine.find((f) => f.kind === 'blood' && f.id === p.faction) : undefined;
+      if (sore && (sore.leader === p.id || rng.chance(0.85))) continue;
       const k = interest(w, o, p, boss);
       if (!k) { if (p.faction !== undefined && rng.chance(0.3)) leaveFaction(w, p); continue; }
       let list = byKind.get(k);
       if (!list) byKind.set(k, (list = []));
       list.push(p);
     }
+    // a son who was passed over: his friends are the men who would sooner it had been him
+    for (const f of mine) if (f.kind === 'blood') byKind.set('blood', bloodBackers(w, o, f));
     for (const [kind, people] of byKind) {
       let f = mine.find((x) => x.kind === kind);
       if (!f) {
@@ -469,7 +475,7 @@ export function factionsQuarterly(c: Ctx) {
       const pool = kind === 'claimant' ? m.filter((p) => p.id !== boss.id && p.id !== fl.id && (p.capo === fl.id || loyalty(w, p.id, fl.id) > loyalty(w, p.id, boss.id) - 5)) : people;
       for (const p of pool) {
         if (p.faction === f.id || p.id === w.player.charId) continue;
-        if ((kind === 'claimant' || loyalty(w, p.id, fl.id) > loyalty(w, p.id, boss.id) - 20) && rng.chance(0.6)) { leaveFaction(w, p); p.faction = f.id; f.members.push(p.id); }
+        if ((kind === 'claimant' || kind === 'blood' || loyalty(w, p.id, fl.id) > loyalty(w, p.id, boss.id) - 20) && rng.chance(0.6)) { leaveFaction(w, p); p.faction = f.id; f.members.push(p.id); }
       }
       const pl = w.people[w.player.charId];
       if (pl && isAlive(pl) && pl.outfitId === o.id && pl.faction === undefined && people.includes(pl) && rng.chance(0.3) && !courtViaThread(c, f)) raise(c, 'faction_invite', { faction: f.id });
@@ -542,6 +548,7 @@ function demandFor(f: Faction): string {
     case 'old_guard': return 'no_narcotics';
     case 'claimant': return 'step_aside';
     case 'legit': return 'fronts';
+    case 'blood': return 'name_heir';
   }
 }
 
@@ -552,12 +559,13 @@ export function demandText(f: Faction): string {
     case 'no_narcotics': return 'get the family out of narcotics';
     case 'step_aside': return 'step aside for a younger man';
     case 'fronts': return 'put the family\'s money into honest businesses';
+    case 'name_heir': return 'think again about who comes next';
     default: return 'listen to them';
   }
 }
 
 function ultimatumLine(f: Faction): string {
-  return f.kind === 'claimant' ? 'the chair, or a war for it' : `${demandText(f)}, or they would find a boss who would`;
+  return f.kind === 'claimant' ? 'the chair, or a war for it' : f.kind === 'blood' ? 'the word he should have had, or he would take his friends and go' : `${demandText(f)}, or they would find a boss who would`;
 }
 
 /** concede | refuse | crush */
@@ -583,6 +591,7 @@ export function answerDemand(c: Ctx, o: Outfit, f: Faction, answer: string): str
         talk(w, f, o, stepped, 3, false);
         return stepped;
       }
+      case 'name_heir': giveWay(c, leader); break;
       case 'fronts': for (const v of venuesOf(w, o)) if (!v.front && v.kind !== 'pier' && v.kind !== 'social_club') v.front = true; break;
     }
     for (const id of f.members) remember(w, id, boss.id, { kind: 'esteem', act: 'listened', w: 10 });
@@ -637,7 +646,7 @@ function resolveUltimatum(c: Ctx, o: Outfit, f: Faction, strength: number) {
   const leader = w.people[f.leader];
   const followers = f.members.map((id) => w.people[id]).filter((p) => isAlive(p) && p.id !== leader.id);
   // a coup if the leader wants the chair and has the nerve; otherwise they leave and take what they run
-  const coup = (f.kind === 'claimant' || has(leader, 'ruthless') || has(leader, 'ambitious')) && skill(leader, 'nerve') >= 8 && strength >= 0.34;
+  const coup = f.kind !== 'blood' && (f.kind === 'claimant' || has(leader, 'ruthless') || has(leader, 'ambitious')) && skill(leader, 'nerve') >= 8 && strength >= 0.34;
   if (coup && boss.id !== w.player.charId || (coup && rng.chance(0.5))) {
     const s = startScheme(c, 'murder', leader, boss, 'the chair', { accomplices: followers.slice(0, 3), noRecruit: true });
     s.progress = 40;
@@ -654,7 +663,7 @@ function resolveUltimatum(c: Ctx, o: Outfit, f: Faction, strength: number) {
     return;
   }
   if (followers.length >= 2) {
-    splitOutfit(c, o, leader, followers, f.kind === 'narcotics' ? 'the drug money' : 'the way the family was run');
+    splitOutfit(c, o, leader, followers, f.kind === 'narcotics' ? 'the drug money' : f.kind === 'blood' ? 'who comes next' : 'the way the family was run');
     w.metrics.defections++;
     endFaction(w, f, 'split');
     return;
@@ -707,6 +716,11 @@ export function reasonsFor(w: World, o: Outfit, f: Faction, boss: Person | undef
         behind: `${nm(l)} wants the chair, and has started arriving at the club with men who used to arrive with ${b}.`,
       };
     }
+    case 'blood':
+      return {
+        why: `${b} has said who comes next, and it is not ${nm(l)}. There are men who think ${b} has it the wrong way round.`,
+        behind: `${nm(l)} wants to hear ${his(l)} own name said at the table, in front of the same people.`,
+      };
     case 'legit':
       return {
         why: 'There is more money in restaurants and real estate than in the street, they say, and a great deal less time inside.',
@@ -754,6 +768,7 @@ function factionBirthLine(w: World, f: Faction, o: Outfit): string {
     case 'narcotics': return `${nm(l)} has been telling anyone who will listen how much money the other families are making from powder. More men are listening than the boss would like.`;
     case 'old_guard': return `The old men of ${o.name} met at ${nm(l)}'s house after a funeral and talked about how things used to be done. They meant it as a warning.`;
     case 'claimant': return `${nm(l)} has started arriving at the club with men who used to arrive with the boss.`;
+    case 'blood': return `${nm(l)} has stopped coming to Sunday dinner. ${He(l)} eats at a place by the bridge now, and the table there gets longer every week.`;
     case 'legit': return `${nm(l)} has been talking about restaurants and real estate, and about the day the family will not need the street.`;
   }
 }

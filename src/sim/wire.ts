@@ -28,6 +28,7 @@ import { wireTies } from './tieletters';
 import { wireCrews } from './crewletters';
 import { wireKnows } from './knowletters';
 import { wireTurnings } from './turnings';
+import { wireKin } from './kinletters';
 
 let done = false;
 
@@ -85,4 +86,5 @@ export function wire() {
   wireCrews();
   wireKnows();
   wireTurnings();
+  wireKin();
 }

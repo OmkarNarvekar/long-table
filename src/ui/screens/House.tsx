@@ -4,6 +4,7 @@ import type { OtherSideView, OtherSideMember } from '../../sim/legit';
 import { Loading, money, PersonLink, Portrait, T, useNav } from '../components';
 import { useQuery } from '../hooks';
 import { sim } from '../client';
+import { Kin } from './Kin';
 
 const SIZE_RANK: Record<string, number> = { large: 3, medium: 2, small: 1 };
 /** The weightiest first, then the newest. */
@@ -37,6 +38,7 @@ export function HouseScreen({ id }: { id?: number }) {
       <div className="tab-label"><span>THE FAMILY</span><span>{h.members.filter((m) => m.ref.alive).length} living</span></div>
       <FamilyTree h={h} />
 
+      {mine && <Kin />}
       {mine && <OtherSide />}
 
       <div className="columns">

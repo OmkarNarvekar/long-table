@@ -9,6 +9,7 @@ import { liveOutfits, outfitStrength } from './family';
 import { atWar, considerWar, inTruce, startOp, warsOf } from './ops';
 import { hoodShares, venuesOf } from './street';
 import { delegated } from './events';
+import { outfitHold } from './unions';
 
 export const GOAL_WORDS: Record<OrgGoal, string> = {
   expand: 'expanding', consolidate: 'holding what it has', avenge: 'settling an account', quiet: 'keeping its head down',
@@ -42,7 +43,7 @@ function chooseGoal(c: Ctx, o: Outfit, boss: Person): { kind: OrgGoal; target?: 
   const s: [OrgGoal, number][] = [
     ['expand', (vs.length >= m.length * 1.1 ? 0.2 : 1) + Math.min(2, o.cash / 6000) + (m.length > vs.length * 0.9 ? 0.8 : 0) + (has(boss, 'ambitious') ? 0.8 : 0) + (has(boss, 'greedy') ? 0.5 : 0) + (has(boss, 'hotblooded') ? 0.3 : 0) - (has(boss, 'cautious') ? 0.6 : 0) - wars.length * 0.6],
     ['consolidate', (o.cash < 800 ? 1.4 : 0.2) + (m.length < 6 ? 1 : 0) + (vs.length > m.length * 1.4 ? 0.8 : 0)],
-    ['avenge', (worstGrudge / 45 + (has(boss, 'vengeful') ? 0.6 : 0) + (boss.vendetta ? 0.8 : 0)) * (avengeTarget !== undefined && inTruce(w, o.id, avengeTarget) ? 0.25 : 1)],
+    ['avenge', (worstGrudge / 45 + (has(boss, 'vengeful') ? 0.6 : 0) + (boss.vendetta ? 0.8 : 0)) * (avengeTarget !== undefined && inTruce(w, o.id, avengeTarget) ? 0.25 : 1) * (avengeTarget !== undefined ? 1 - 0.6 * outfitHold(w, o.id, avengeTarget) : 1)],
     ['quiet', heat / 35 + (has(boss, 'cautious') ? 0.6 : 0) + Math.max(0, 1 - eraMod(w, o.id, 'heat')) * 2],
     ['legit', (year >= 1955 ? 0.4 : 0) + (boss.ambition.kind === 'legit' ? 1.4 : 0) + (o.clean > 25000 ? 0.6 : 0) + (o.kind === 'syndicate' ? 0.5 : 0) + eraAdd(w, o.id, 'legit')],
     ['survive', losing ? 2.2 : 0],
@@ -131,6 +132,7 @@ export function expansionTarget(c: Ctx, o: Outfit): Venue | undefined {
   const strength = outfitStrength(w, o);
   const strengths = new Map<number, number>();
   const shares = new Map<number, Map<number, number>>();
+  const kin = new Map<number, number>();
   for (const v of w.venues) {
     if (v.owner === o.id || !near.has(v.hood) || (v.closedUntil && v.closedUntil > w.day)) continue;
     let s = v.tier * 3 + w.hoods[v.hood].wealth + (mine.has(v.hood) ? 4 : 0) + rng.next() * 3;
@@ -145,6 +147,10 @@ export function expansionTarget(c: Ctx, o: Outfit): Venue | undefined {
       let hs = shares.get(v.hood);
       if (!hs) shares.set(v.hood, (hs = hoodShares(w, v.hood)));
       s -= (hs.get(def.id) ?? 0) * 4;
+      // nobody likes to explain to a daughter why her father-in-law has lost a bakery
+      let k = kin.get(def.id);
+      if (k === undefined) kin.set(def.id, (k = outfitHold(w, o.id, def.id)));
+      s -= k * 8;
     }
     if (w.hoodState[v.hood].heat > 70) s -= 5;
     if (s > bestScore) { bestScore = s; best = v; }

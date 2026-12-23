@@ -29,6 +29,9 @@ import { brewMonthly } from './brew';
 import { knowsMonthly } from './knows';
 import { moodMonthly } from './mood';
 import { outsMonthly } from './out';
+import { unionsMonthly } from './unions';
+import { arrangeYearly, matchesMonthly } from './matches';
+import { heirsMonthly } from './heirs';
 
 /** Layer 2, monthly: the rackets pay, operations move, wars are fought, and the player's table sits. */
 export function layerTwoMonthly(c: Ctx, month: number) {
@@ -84,6 +87,10 @@ export function layerThreeMonthly(c: Ctx, month: number) {
   knowsMonthly(c);
   moodMonthly(c);
   crewsMonthly(c, month);
+  // the family: marriages between the houses, the ones being arranged, and who comes next
+  unionsMonthly(c);
+  matchesMonthly(c);
+  heirsMonthly(c);
 }
 
 /** Layer 3, quarterly: the outfits buy what they can, and look hard at the men they suspect. */
@@ -97,4 +104,5 @@ export function layerThreeQuarterly(c: Ctx) {
 export function layerThreeYearly(c: Ctx) {
   seatsYearly(c);
   pardonsYearly(c);
+  arrangeYearly(c);
 }

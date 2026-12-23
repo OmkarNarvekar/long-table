@@ -15,6 +15,8 @@ import { members } from './outfits';
 import { addHeat as hoodHeat } from './street';
 import { PARISHES } from './data/seats';
 import { raise } from './events';
+import { matchBar, NO_TERMS, proposeMatch } from './matches';
+import { promised } from './unions';
 import { openOwnVendetta } from './threads/vendetta';
 
 export type Group = ActionView['group'];
@@ -664,11 +666,11 @@ export function familyActions(w: World, pl: Person, t: Person, hours: number, di
   const need = (h: number) => Math.max(1, h - discount);
   const add = (key: string, label: string, hint: string, h: number, ok = true, reason?: string) => out.push({ key, label, hint: `${hint}`, group: 'family', enabled: ok && hours >= need(h), reason: hours < need(h) ? `Not enough hours left today (${need(h)} needed).` : reason, free: discount > 0, opts: undefined });
   if (age(w, pl) >= 35 && a >= 12 && a <= 22 && t.mentor === undefined) add('mentor', 'Take under your wing', 'Teach them. A bond that lasts, and a young one who owes you. 2h.', 2);
-  if (t.sex !== pl.sex && a >= 17 && a <= 40 && !isAlive(P(w, t.spouse)) && !isAlive(P(w, pl.spouse)) && Math.abs(age(w, pl) - a) <= 16 && t.houseId !== pl.houseId) add('propose', 'Propose marriage', 'To their family, properly, through a priest. 3h.', 3);
+  if (t.sex !== pl.sex && a >= 17 && a <= 40 && !isAlive(P(w, t.spouse)) && !isAlive(P(w, pl.spouse)) && Math.abs(age(w, pl) - a) <= 16 && t.houseId !== pl.houseId) add('propose', 'Propose marriage', 'To their family, properly, through a priest, with nothing on the table. To put something on it, use the House page. 3h.', 3);
   for (const kid of pl.children.map((id) => w.people[id])) {
-    if (!isAlive(kid) || kid.sex === t.sex || isAlive(P(w, kid.spouse)) || isAlive(P(w, t.spouse))) continue;
+    if (!isAlive(kid) || kid.sex === t.sex || isAlive(P(w, kid.spouse)) || isAlive(P(w, t.spouse)) || promised(w, kid.id) || promised(w, t.id)) continue;
     const ka = age(w, kid);
-    if (ka >= 17 && a >= 17 && Math.abs(ka - a) <= 14 && t.houseId !== kid.houseId) add(`match:${kid.id}`, `Propose a match with ${kid.first}`, `Marry ${kid.first} into their family. Alliances, debts, and an end to blood, sometimes. 3h.`, 3);
+    if (ka >= 17 && a >= 17 && Math.abs(ka - a) <= 14 && t.houseId !== kid.houseId) add(`match:${kid.id}`, `Propose a match with ${kid.first}`, `Marry ${kid.first} into their family. Asked plainly, with no money offered. To bargain, use the House page. 3h.`, 3);
   }
   if (!pl.vendetta && hatred(w, pl.id, t.id) >= 40) add('vendetta', 'Swear vengeance on them', 'Make them your nemesis, in front of the family. It cannot be taken back lightly. 1h.', 1);
   const workable = (t.outfitId !== null && t.outfitId === pl.outfitId) || (closeKin(w, pl).some((k) => k.id === t.id) && t.outfitId === null && a >= 17 && a <= 55) || (t.cutout?.by === pl.id && !t.cutout.done);
@@ -689,6 +691,8 @@ export function runFamily(c: Ctx, key: string, t: Person, discount: number): { o
   else if (key === 'job_with') { msg = denHooks.jobWith?.(c, t) ?? ''; }
   else {
     const groom = key.startsWith('match:') ? w.people[Number(key.split(':')[1])] : pl;
+    // a house in the life is asked the way any match is asked for (matches.ts); anybody else just has a father
+    if (!w.houses[t.houseId]?.civilian && t.birthHouse === t.houseId && !matchBar(w, groom, t, NO_TERMS)) return { ok: true, text: proposeMatch(c, groom.id, t.id, NO_TERMS, true) };
     const bride = t;
     const elder = P(w, bride.father) ?? P(w, w.houses[bride.houseId]?.head) ?? bride;
     const f = feel(w, elder.id, pl.id);
