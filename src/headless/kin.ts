@@ -7,15 +7,14 @@ import { murder } from '../sim/acts';
 import { SPEC_KINDS_KIN, wouldBe } from './kinhelp';
 import { enlist, familyQuarterly, startFaction } from '../sim/family';
 import { fillSeat, members } from '../sim/outfits';
-import { afterSuccession, namedHeir, readiness, stances } from '../sim/heirs';
+import { namedHeir, readiness, stances } from '../sim/heirs';
 import { agree, candidatesFor, hold, matchable, NO_TERMS, weigh } from '../sim/matches';
 import type { KinView, MatchView } from '../sim/kinview';
 import { declareWar } from '../sim/ops';
 import { die } from '../sim/life';
 import { makePerson } from '../sim/gen';
 import { raise, resolveDecision } from '../sim/events';
-import { atWar } from '../sim/ops';
-import { liveUnions, mySide, myUnions, outfitHold, outfitOfHouse, theirHouse, unionBetween, unionsMonthly } from '../sim/unions';
+import { liveUnions, mySide, outfitHold, outfitOfHouse, unionBetween, unionsMonthly } from '../sim/unions';
 import { getRel, isAlive, P, remember } from '../sim/world';
 import { memoryLine } from '../sim/text';
 import { lint, report, type Slips } from './slips';
@@ -122,7 +121,6 @@ function game(s = seed, sexes: ('m' | 'f')[] = ['m', 'm', 'f']) {
   const d = g.w.pending.find((x) => x.kind === 'faction_demand');
   say(!!d && f.demand === 'name_heir', 'and they ask for him to be named');
   if (d) { read('demand', d.text); read('answer', resolveDecision(g.c, d.id, 'concede')); say(namedHeir(g.w)?.id === g.kids[0].id, 'giving way names him'); }
-  void afterSuccession;
 }
 
 // ---------------------------------------------------------------- B. every letter, every answer
@@ -152,7 +150,7 @@ console.log('B. every letter, answered every way');
 console.log(`C. ${years} years as the boss`);
 {
   const g = game(seed + 2, ['m', 'm', 'f']);
-  const { host, w, c } = g;
+  const { host, w } = g;
   const seen: Record<string, number> = {}, tally = { asked: 0, agreed: 0, kin: 0 };
   let mark = 0;
   for (let m = 0; m < years * 12 && !w.ended; m++) {
@@ -188,7 +186,6 @@ console.log(`C. ${years} years as the boss`);
   console.log('      letters:', Object.entries(seen).map(([k, x]) => `${k} ${x}`).join(', '));
   const all = liveUnions(w);
   console.log(`      ${all.length} unions in the city, ${all.filter((u) => mySide(w, u)).length} the player's; mean hold ${Math.round(all.reduce((s, u) => s + u.hold, 0) / Math.max(1, all.length))}`);
-  void theirHouse; void myUnions; void atWar;
 }
 
 failures += report(slips) ? 1 : 0;

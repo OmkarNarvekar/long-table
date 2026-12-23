@@ -34,8 +34,6 @@ sim/ground.ts [294] Places, run your way, and the work that changes them. How ha
 sim/heirs.ts [316] Who comes after the player. He names somebody, sends him to learn from one of the men at the table, and brings him round
 sim/hoodview.ts [99] One neighbourhood, in full: the law and whose pocket it is in, every outfit with a stake and the men based on the spot (as much
 sim/host.ts [325] The host owns the world and its clock. It runs inside a Web Worker, or on the main thread as a fallback.
-sim/host.ts [325] The host owns the world and its clock. It runs inside a Web Worker, or on the main thread as a fallback.
-sim/host.ts [325] The host owns the world and its clock. It runs inside a Web Worker, or on the main thread as a fallback.
 sim/hostility.ts [213] From grudge to rival to nemesis; and blood feuds between houses.
 sim/informants.ts [329] Informants. Anyone can flip; whether they do depends on pressure. A flipped man acts exactly as before, and leaks.
 sim/jobs.ts [1395] The work. Jobs come down from the capo, in as tips from people who owe you, or out of your own head. Who leads,
@@ -45,8 +43,6 @@ sim/kit.ts [184] What a man owns: the guns and the cars that tip a job his way, 
 sim/knowletters.ts [150] Letters about what men know and who is talking: a man in a cell who was on your jobs, one who feels cheated and has worked out...
 sim/knows.ts [201] What men know. Every man remembers the work he was on: the job, the place, and who else was standing there. While he is content
 sim/law.ts [542] The law: an opponent with its own people and plans. Heat feeds cases; cases gather evidence through watchers,
-sim/layers.ts [108] Hooks for the systems layered on top of the people engine.
-sim/layers.ts [108] Hooks for the systems layered on top of the people engine.
 sim/layers.ts [108] Hooks for the systems layered on top of the people engine.
 sim/legit.ts [210] The other side of the family. Children kept out of the life, careers paid for years before they pay, the seats those
 sim/letters.ts [437] Letters that open in the middle of the screen: complications in the middle of a job, word from a deniable, the
@@ -246,7 +242,7 @@ npm run check:favours | headless/favours.ts [94] "Do them a favour": not everyon
 (no npm script) | headless/galleryworld.ts [40] Real families from a simulated world, for the portrait gallery: a grandfather, his sons and their sons, side by side.
 npm run check:home | headless/home.ts [427] At home, with the crew, and between families: what the dossier offers besides "pull a job". Checks who is offered what,
 npm run check:jobs | headless/jobs.ts [363] The work: is there enough of it, and does the board show the same thing twice?
-npm run check:kin | headless/kin.ts [196] Marriages between houses and the choosing of an heir. Part A sets each thing up by hand and checks it does what it says; part B
+npm run check:kin | headless/kin.ts [193] Marriages between houses and the choosing of an heir. Part A sets each thing up by hand and checks it does what it says; part B
 (no npm script) | headless/kinhelp.ts [45] For kin.ts: a situation for each letter of the family, so that every one can be raised and answered every way.
 npm run map:sheet | headless/mapsheet.tsx [38] Renders the street map to a standalone HTML page, for looking at the engraving without starting a game.
 npm run check:memories | headless/memories.ts [82] Memories are read aloud on a dossier, so each one has to say who did what to whom and never the same person twice.
