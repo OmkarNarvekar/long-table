@@ -17,6 +17,7 @@ import {
 } from './text';
 import { raise } from './events';
 import { afterKilling } from './ops';
+import { killedAcross } from './unions';
 import { addHeat } from './street';
 
 export function makeDeed(c: Ctx, act: string, actor: Person, target: Person, severity: number, place: string, witnesses: Person[], pub: boolean): Deed {
@@ -147,6 +148,7 @@ export function murder(c: Ctx, actor: Person, target: Person, o: MurderOpts = {}
   standingGain(actor, 6);
   if (believed && believed.houseId !== target.houseId) feedFeud(c, target.houseId, believed.houseId, `the killing of ${nm(target)} in ${yearOfDay(w.day)}`, true);
   afterKilling(c, actor, target, believed);
+  killedAcross(c, actor, target, believed);
   onMurder(c, actor, target, deed);
   chron(w, {
     kind: 'murder', head: rng.pick([`${target.first} ${target.last} killed`, `Death in ${w.hoods[target.hood]?.name ?? 'the city'}`, `A shooting on a quiet morning`]),

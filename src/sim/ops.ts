@@ -11,7 +11,8 @@ import { addHeat, claimVenue, moveSentiment, releaseVenue, venuesOf } from './st
 import { nm, he, his, him, He, first } from './text';
 import { delegated, raise } from './events';
 import { liveOutfits, outfitStrength } from './family';
-import { wedding } from './life';
+import { outfitHold } from './unions';
+import { treatyMatch } from './matches';
 import { spoiledResolve, spoiledShare } from './watch';
 import { tightOf, towardAim } from './crews';
 import { groundDef, isOut } from './out';
@@ -374,11 +375,8 @@ export function sitDown(c: Ctx, war: War, forced?: string): string {
   }
   // or a marriage that makes it hard to start again
   else if (wb && lb && rng.chance(0.3)) {
-    const groom = members(w, winner).map((p) => p).find((p) => p.sex === 'm' && !isAlive(P(w, p.spouse)) && age(w, p) >= 20 && age(w, p) <= 35);
-    const brideHouse = lb.houseId;
-    let bride: Person | undefined;
-    for (const id of lb.children) { const k = w.people[id]; if (isAlive(k) && k.sex === 'f' && !isAlive(P(w, k.spouse)) && age(w, k) >= 17 && age(w, k) <= 30) { bride = k; break; } }
-    if (groom && bride) { wedding(c, groom, bride); terms.push(`${nm(groom)} marries ${lb.first}'s daughter ${bride.first}`); void brideHouse; }
+    const match = treatyMatch(c, winner, loser);
+    if (match) terms.push(match);
   }
   war.ended = w.day; war.winner = winner.id; war.terms = terms.join('; ') || 'nothing anybody would write down';
   war.truce = w.day + rng.int(3, 7) * 365;
@@ -412,7 +410,7 @@ export function considerWar(c: Ctx, o: Outfit) {
   if (!worst || worst.dissolved || atWar(w, o.id, worst.id)) return;
   const truce = inTruce(w, o.id, worst.id);
   if (truce && !(wv >= 160 && (has(boss, 'hotblooded') || has(boss, 'vindictive')) && rng.chance(0.25))) return;
-  const threshold = (60 + (has(boss, 'patient') ? 30 : 0) - (has(boss, 'hotblooded') ? 18 : 0) - (has(boss, 'vindictive') ? 10 : 0)) / eraMod(w, o.id, 'war');
+  const threshold = (60 + (has(boss, 'patient') ? 30 : 0) - (has(boss, 'hotblooded') ? 18 : 0) - (has(boss, 'vindictive') ? 10 : 0)) / eraMod(w, o.id, 'war') * (1 + 1.2 * outfitHold(w, o.id, worst.id));
   const ratio = outfitStrength(w, o) / Math.max(1, outfitStrength(w, worst));
   if (wv >= threshold && ratio >= 0.7 && rng.chance(0.5)) declareWar(c, o, worst, warCause(w, o, worst));
 }

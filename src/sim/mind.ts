@@ -4,6 +4,7 @@ import type { Person, Reasoning, World } from './types';
 import { age, ensureIndex, feel, getRel, has, hatred, hatredOf, isAlive, loyalty, P, remember, skill, type Ctx } from './world';
 import { yearOf } from './calendar';
 import { activeScheme, startScheme } from './schemes';
+import { marriedTo } from './unions';
 import { befriend, doFavour, gift, insult, reconcile, slap, threaten } from './acts';
 import { activeFeud, definingMemory } from './hostility';
 import { collects, decideCallIn, favoursOwedTo, holderOf, settleFavour } from './favours';
@@ -38,6 +39,7 @@ export function think(c: Ctx, p: Person) {
   const rising = p.ambition.kind === 'rise' || p.ambition.kind === 'chair';
   const boss = p.outfitId !== null ? P(w, w.outfits[p.outfitId]?.boss) : undefined;
   const yr = yearOf(w.day);
+  const inlaws = marriedTo(w, p.houseId);   // the houses his is married to: a man thinks twice about them
   // until the 1970s a woman's violence goes through the men of her family
   const veiled = p.sex === 'f' && yr < 1970 && p.rank === 'none';
   const recent = (tid: number) => p.why.some((x) => x.target === tid && w.day - x.day < 180 && HOSTILE.has(x.act));
@@ -55,6 +57,7 @@ export function think(c: Ctx, p: Person) {
     const sameOutfit = p.outfitId !== null && t.outfitId === p.outfitId;
     const isVend = p.vendetta?.target === tid;
     const feud = activeFeud(w, p.houseId, t.houseId);
+    const held = inlaws ? (inlaws.get(t.houseId)?.hold ?? 0) / 100 : 0;
     const hWhy = `hatred:${tid}:${Math.round(h)}`;
     const tStand = t.standing - p.standing;
 
@@ -87,7 +90,7 @@ export function think(c: Ctx, p: Person) {
     }
     if (!busy && h > 25 && !veiled) {
       const prot = (t.traits.includes('made') && !(sameOutfit && boss?.id === p.id) ? 5 : 0) + (t.rank === 'boss' ? 8 : 0);
-      const beatS = h * 0.17 * L('violence') * (0.4 + nerve / 16) - 8 - f.fear * 0.1 - prot - (kin ? 10 : 0) - (sameOutfit ? 3 : 0) - (t.sex === 'f' ? 12 : 0) - (recent(tid) ? 6 : 0);
+      const beatS = h * 0.17 * L('violence') * (0.4 + nerve / 16) - 8 - f.fear * 0.1 - prot - (kin ? 10 : 0) - (sameOutfit ? 3 : 0) - (t.sex === 'f' ? 12 : 0) - (recent(tid) ? 6 : 0) - held * 6;
       opts.push({ act: 'plot_beating', target: tid, score: beatS, why: [hWhy, `Nerve ${nerve}`], run: () => startScheme(c, 'beating', p, t, 'an answer for what he did') });
     }
     if (!busy && !veiled && (h > 45 || isVend || (feud && feud.heat > 30))) {
@@ -96,6 +99,7 @@ export function think(c: Ctx, p: Person) {
       if (isVend && isPatient && !rng.chance(0.35)) killS -= 15; // waits for the right moment
       if (t.sex === 'f' || ta < 16) killS -= 30;
       if (recent(tid)) killS -= 4;
+      killS -= held * (isVend ? 7 : 14);
       opts.push({ act: 'plot_murder', target: tid, score: killS, why: [isVend ? 'nemesis' : hWhy, ...(feud ? [`blood feud with the ${w.houses[t.houseId].name}s`] : []), `Nerve ${nerve}`], run: () => startScheme(c, 'murder', p, t, isVend ? 'vendetta' : feud ? 'feud' : 'hatred') });
     }
     if (!busy && h > 30 && t.secrets.some((s) => s.knownBy.includes(p.id))) {
@@ -116,6 +120,7 @@ export function think(c: Ctx, p: Person) {
     // --- peace
     if (h > 15 && h < 95 && !p.why.some((x) => x.target === tid && x.act === 'reconcile' && w.day - x.day < 730)) {
       let s = 3 * L('forgive') + (p.ambition.kind === 'peace' ? 5 : 0) - h * 0.05 - (isVend ? 30 : 0) - 3;
+      s += held * 5;
       if (feud && w.houses[p.houseId].head === p.id && feud.deaths.a + feud.deaths.b >= 2) s += 4 + (feud.deaths.a + feud.deaths.b);
       opts.push({ act: 'reconcile', target: tid, score: s, why: [hWhy, 'wants it over'], run: () => tryReconcile(c, p, t) });
     }

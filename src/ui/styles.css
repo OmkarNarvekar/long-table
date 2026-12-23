@@ -1072,3 +1072,22 @@ html { -webkit-text-size-adjust: 100%; }
   .toast { bottom: max(18px, calc(env(safe-area-inset-bottom) + 10px)); }
   .map-stage { height: 62dvh; }
 }
+
+/* the House page: who comes after the player, and the families his is married to */
+.heir-do { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 26px; margin: 8px 0 12px; }
+.heir-do b { font-family: var(--cond); font-weight: 600; font-size: 16.5px; display: block; margin-bottom: 3px; }
+.heir-do .row { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.heir-do .row select { min-width: 0; flex: 1; }
+.heir-do .row .btn { white-space: nowrap; }
+.heir-table .ledger-row { grid-template-columns: 92px minmax(0, 1fr) auto; }
+.heir-table .plink:disabled, .ledger-row .plink:disabled { color: var(--ink-3); cursor: default; text-decoration: none; }
+.other-row .hold { height: 4px; background: var(--rule); margin: 6px 0; max-width: 220px; }
+.other-row .hold i { display: block; height: 100%; background: var(--ink-3); }
+.other-row .do .off { grid-column: 1; justify-self: start; }
+.kin-match { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
+.move-part .lab { font-family: var(--cond); font-weight: 600; font-size: 16.5px; display: block; margin-bottom: 3px; }
+.cash-row { display: flex; gap: 6px; align-items: center; }
+.cash-row .n { flex: 1; text-align: center; }
+.term-row { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 12px; }
+.term-row .small { display: block; }
+@media (max-width: 760px) { .heir-do { grid-template-columns: 1fr; } .heir-table .ledger-row { grid-template-columns: 84px minmax(0, 1fr); } .heir-table .ledger-row .plink:last-child { grid-column: 2; justify-self: start; } }

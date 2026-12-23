@@ -17,6 +17,9 @@ import { endHouse } from './ending';
 import { TRADE } from './data/trades';
 import { fathersTrade, specialities } from './trades';
 import { turningsFor } from './turnings';
+import { noteUnion } from './unions';
+import { mineToMatch } from './matches';
+import { afterSuccession, namedHeir } from './heirs';
 
 export function die(c: Ctx, p: Person, cause: string, killer?: number) {
   const { w, rng } = c;
@@ -133,11 +136,16 @@ function playerSuccession(c: Ctx, dead: Person) {
   w.player.charId = heir.id;
   // the chair has passed through a marriage: the house the player belongs to is now the heir's
   if (heir.houseId !== w.player.houseId) w.player.houseId = heir.houseId;
-  raise(c, 'succession', { dead: prev, heir: heir.id });
+  // whoever was named had to be able to answer to it: the letter says whether the table did as it was told
+  const named = w.player.heir?.id === heir.id;
+  raise(c, 'succession', { dead: prev, heir: heir.id, named: named ? 1 : 0 });
+  afterSuccession(c, dead, heir, named);
 }
 
-/** Who takes the chair: the best of what is left of the player's own house, and failing that, of the house the dead one married into. */
+/** Who the player goes on as: the one he named, if there is one, or else the best of what is left of the player's own house, and failing that, of the house the dead one married into. */
 export function playerHeir(w: World, dead: Person): Person | undefined {
+  const said = dead.id === w.player.charId || w.people[w.player.charId]?.died !== undefined ? namedHeir(w) : undefined;
+  if (said && said.id !== dead.id) return said;
   const best = (house: number) => {
     const pref = (p: Person) => (p.father === dead.id || p.mother === dead.id ? 100 : 0) + (p.sex === 'm' ? 20 : 0) + (age(w, p) >= 16 ? 50 : 0) + Math.min(30, age(w, p)) / 3 + (p.birthHouse === house ? 10 : 0);
     return houseMembers(w, house).filter((p) => p.id !== dead.id).sort((a, b) => pref(b) - pref(a))[0];
@@ -295,7 +303,7 @@ export function marriageTick(c: Ctx, people: Person[], months: number) {
     if (isAlive(sp)) continue;
     if (sp && !rng.chance(0.3 * months / 12)) continue; // widowers take their time
     if (!rng.chance(0.28 * months / 12)) continue;
-    if (p.id === w.player.charId) continue; // the player chooses
+    if (p.id === w.player.charId || mineToMatch(w, p)) continue; // the player chooses, for himself and for his children
     const bride = findBride(c, p);
     if (!bride) continue;
     wedding(c, p, bride);
@@ -317,7 +325,7 @@ function findBride(c: Ctx, groom: Person): Person | undefined {
   for (let i = 0; i < 60; i++) {
     const q = w.people[pool[Math.floor(rng.next() * pool.length)]];
     if (!q || q.sex !== 'f' || q.died !== undefined) continue;
-    if (isAlive(P(w, q.spouse))) continue;
+    if (isAlive(P(w, q.spouse)) || mineToMatch(w, q)) continue;
     const qa = age(w, q);
     if (qa < 17 || qa > 40 || Math.abs(ga - qa) > 15) continue;
     if (q.houseId === groom.houseId && q.birthHouse === groom.birthHouse) continue;
@@ -374,6 +382,7 @@ export function wedding(c: Ctx, groom: Person, bride: Person) {
         `The ${w.houses[groom.houseId].name}s and the ${w.houses[brideHouse]?.name ?? bride.last}s are family now. ${nm(groom)} and ${bride.first} were married at ${weddingPlace(rng, groom.heritage)}, and the band played until the police asked them politely to stop.`,
       ]), people: [groom.id, bride.id], houses: [groom.houseId, brideHouse], weight: 2, public: true,
     });
+    noteUnion(c, groom, bride, brideHouse);
     // a wedding is also a Telling
     if (rng.chance(0.3)) performTelling(c, groom.houseId, 'wedding');
   }
