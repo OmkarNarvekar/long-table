@@ -172,15 +172,18 @@ function raiseMatter(c: Ctx, me: Person, x: Person, t: Talk, least: number): boo
   const { w } = c;
   if (t.raised.length >= 1 + Math.floor((t.left + t.turn) / 3)) return false;
   let best: string | undefined, bv = least;
+  const said = (w.player.raised ??= {}), called = t.came && t.turn === 0;
   for (const k in MATTERS) {
-    if (t.raised.includes(k)) continue;
+    if (t.raised.includes(k) || (!called && w.day - (said[`${x.id}:${k}`] ?? -9e9) < (MATTERS[k].rest ?? 200))) continue;
     const v = MATTERS[k].weight(w, me, x, t) * (0.7 + 0.6 * luck(w, x, `m:${k}`, 11));
     if (v > bv) { bv = v; best = k; }
   }
   if (!best) return false;
   t.raised.push(best);
+  said[`${x.id}:${best}`] = w.day;
+  if (Object.keys(said).length > 500) for (const k in said) if (w.day - said[k] > 4000) delete said[k];
   const m = MATTERS[best].open(c, me, x, t);
-  if (m) t.matter = { k: best, ...m };
+  if (m) { t.matter = { k: best, ...m }; if (m.text) room(t, m.text); }
   return true;
 }
 

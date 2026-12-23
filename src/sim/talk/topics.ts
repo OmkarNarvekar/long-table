@@ -200,6 +200,7 @@ function tellIt(c: Ctx, x: Person, t: Talk, q: Tell, key: string) {
   q.learn?.(c);
   if (q.got) got(t, q.got);
   t.said.push(q.key);
+  if (q.once) (c.w.player.marks ??= {})[q.once] = c.w.day;
 }
 function holding(c: Ctx, x: Person, t: Talk) {
   room(t, !isPrivate(t) ? c.rng.pick([`${He(x)} looked round the room before ${he(x)} answered. There is more, and it is not going to be said in here.`, `${He(x)} stopped, and looked at who was near. Another place, and ${he(x)} might have gone on.`])

@@ -27,7 +27,7 @@ const pay = (w: World, me: Person, n: number, what: string) => { me.wealth = Mat
 // ---------------------------------------------------------------- what he wants
 
 const want: MatterDef = {
-  k: 'want',
+  k: 'want', rest: 90,
   weight: (w, me, x, t) => {
     const q = x.want, d = q ? WANTS[q.kind] : undefined;
     if (!q || !d || knowsWant(w, x) || d.hidden?.(w, x, q, me) || t.guard > 58) return 0;
@@ -83,7 +83,7 @@ const want: MatterDef = {
 // ---------------------------------------------------------------- what he has against you
 
 const grudge: MatterDef = {
-  k: 'grudge',
+  k: 'grudge', rest: 300,
   weight: (w, me, x, t) => { const m = sorest(w, x, me); return !m || m.w < 8 || t.said.includes('square') ? 0 : 0.6 + m.w * 0.07 + (has(x, 'hotblooded') ? 1.4 : 0) + (has(x, 'proud') ? 0.3 : 0) - (has(x, 'sharp') || has(x, 'patient') ? 0.8 : 0) + (t.came ? 1 : 0); },
   open: (c, me, x, t) => {
     const m = sorest(c.w, x, me);
@@ -100,7 +100,7 @@ const grudge: MatterDef = {
 // ---------------------------------------------------------------- whose side
 
 const side: MatterDef = {
-  k: 'side',
+  k: 'side', rest: 500,
   weight: (w, me, x) => { const f = worstEnemy(w, x, [me.id]); return f && f.h >= 32 && (getRel(w, me.id, f.who.id) || f.who.outfitId === me.outfitId) && !wordOn(w, me.id, 'join', { to: x.id }) ? 1.2 + f.h * 0.014 : 0; },
   open: (c, me, x, t) => {
     const f = worstEnemy(c.w, x, [me.id]);
@@ -261,7 +261,7 @@ const loan: MatterDef = {
 /** A son of his, old enough to have ideas. */
 const boyOf = (w: World, x: Person): Person | undefined => x.children.map((id) => P(w, id)).find((q): q is Person => isAlive(q) && q.sex === 'm' && age(w, q) >= 16 && age(w, q) <= 22 && q.outfitId === null && !q.legit && !isInside(w, q) && q.id !== w.player.charId);
 const boy: MatterDef = {
-  k: 'boy',
+  k: 'boy', rest: 700,
   weight: (w, me, x, t) => (boyOf(w, x) && isMade(x) && outfitFor(w, me)?.id === x.outfitId && t.guard < 60 && x.want?.kind !== 'boy_in' ? 1.7 : 0),
   open: (c, me, x, t) => { const s = boyOf(c.w, x); if (!s) return; hear(t, line(c, x, 'm_boy', { kid: `${x.children.includes(me.id) ? 'Your brother' : 'My'} ${first(s)}` })); return { who: s.id }; },
   answers: (w, me, x, _t, q) => { const s = P(w, q.who); return [
@@ -288,9 +288,9 @@ const boy: MatterDef = {
 };
 
 const fear: MatterDef = {
-  k: 'fear',
+  k: 'fear', rest: 4000,
   weight: (_w, _me, _x, t) => (t.guard <= 24 && t.warm >= 16 && t.turn >= 2 ? 1.9 : 0),
-  open: (c, _me, x, t) => { hear(t, line(c, x, 'm_fear')); toldOf(c.w, x.id); got(t, `What ${first(x)} is afraid of is ${fearOf(x)}.`); return { text: `It is ${fearOf(x)}. ${He(x)} said it to the tablecloth.` }; },
+  open: (c, _me, x, t) => { hear(t, line(c, x, 'm_fear')); toldOf(c.w, x.id); (c.w.player.marks ??= {})[`fear${x.id}`] = c.w.day; got(t, `What ${first(x)} is afraid of is ${fearOf(x)}.`); return { text: `It is ${fearOf(x)}. ${He(x)} said it to the tablecloth.` }; },
   answers: (_w, _me, x) => [mv('yours', `Tell ${him(x)} yours`, `Then each of you would have one of the other's.`), mv('keep', 'Say it will go no further', undefined), mv('quiet', 'Say nothing, and fill the cups', undefined)],
   run: (c, me, x, t, _q, key) => {
     const { w } = c;
@@ -301,7 +301,7 @@ const fear: MatterDef = {
 };
 const spokeFear = (t: Talk, me: Person, x: Person) => room(t, `You told ${him(x)} it was ${fearOf(me)}. You had not said that to anybody.`);
 
-const kindness = (w: World, me: Person, x: Person) => getRel(w, x.id, me.id)?.mems.filter((m) => (m.kind === 'debt' || m.kind === 'bond') && m.w >= 12 && w.day - m.day < 3 * YEAR && !['sat_with', 'friends', 'confided_in', 'mentored', 'took_a_pupil'].includes(m.act)).sort((a, b) => b.w - a.w)[0];
+const kindness = (w: World, me: Person, x: Person) => getRel(w, x.id, me.id)?.mems.filter((m) => (m.kind === 'debt' || m.kind === 'bond') && m.w >= 12 && w.day - m.day > 40 && w.day - m.day < 3 * YEAR && !['sat_with', 'friends', 'confided_in', 'mentored', 'took_a_pupil'].includes(m.act)).sort((a, b) => b.w - a.w)[0];
 const thanks: MatterDef = {
   k: 'thanks',
   weight: (w, me, x, t) => { const m = kindness(w, me, x); return m && !(t.tried?.[`thanked${m.id}`]) && w.player.marks?.[`thx${m.id}`] === undefined ? 1.6 : 0; },
@@ -316,7 +316,7 @@ const thanks: MatterDef = {
 
 const mourned = (w: World, me: Person, x: Person) => closeKin(w, x).find((q) => q.died !== undefined && w.day - q.died < 420 && q.killer !== me.id && q.id !== me.id);
 const dead: MatterDef = {
-  k: 'dead',
+  k: 'dead', rest: 420,
   weight: (w, me, x, t) => (mourned(w, me, x) && t.guard < 64 ? 2.1 : 0),
   open: (c, me, x, t) => { const d = mourned(c.w, me, x); if (!d) return; hear(t, line(c, x, 'm_dead', { dead: first(d) })); return { who: d.id }; },
   answers: (w, me, x, _t, q) => { const d = P(w, q.who); const knew = getRel(w, me.id, d?.id ?? -1) || d?.houseId === me.houseId; return [

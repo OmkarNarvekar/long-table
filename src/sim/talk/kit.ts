@@ -142,6 +142,8 @@ export function registerTopics(list: TopicDef[]) { TOPICS.push(...list); }
 /** Something he puts to the player. It waits for an answer. */
 export interface MatterDef {
   k: string;
+  /** How long before the same man brings the same thing up again, in days. */
+  rest?: number;
   /** How much it is on his mind: 0 is not at all, 1 an ordinary thing, 5 what he came for. */
   weight: (w: World, me: Person, x: Person, t: Talk) => number;
   /** He says it. Return the particulars the answers will need. */

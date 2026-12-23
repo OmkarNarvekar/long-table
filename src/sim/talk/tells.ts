@@ -22,7 +22,10 @@ export interface Tell {
   /** The line for the list of what the player came away with. */
   got?: string;
   learn?: (c: Ctx) => void;
+  /** Something that need only be said once: nobody else tells the player this for three years. */
+  once?: string;
 }
+const isNews = (w: World, k: string) => w.day - (w.player.marks?.[k] ?? -9e9) > 3 * YEAR;
 
 /** The player has been told about somebody: for a good while he knows him as a friend of a friend would. */
 export function toldOf(w: World, id: number) { (w.player.hasFile ??= {})[id] = w.day; }
@@ -84,13 +87,13 @@ export function tellsAbout(w: World, me: Person, x: Person, y: Person): Tell[] {
     if (d) out.push({ key: 'want', guard: 50, weight: 4, text: d.line(w, y, y.want), got: `${first(y)} wants ${d.what(w, y, y.want)}.`, learn: () => { learnWant(w, y); toldOf(w, y.id); } });
   }
   const you = topAgainst(w, y.id, me.id);
-  if (you && you.w >= 8) out.push({ key: 'you', guard: 56, weight: 5, text: `${first(y)} has something against you, and ${he(x)} knows what it is. ${memoryLine(w, y, you, false)}`, got: `${first(y)} holds ${yearOfDay(you.day)} against you.`, learn: () => toldOf(w, y.id) });
+  if (you && you.w >= 8 && isNews(w, `you${y.id}:${you.id}`)) out.push({ key: 'you', once: `you${y.id}:${you.id}`, guard: 56, weight: 5, text: `${first(y)} has something against you, and ${he(x)} knows what it is. ${memoryLine(w, y, you, false)}`, got: `${first(y)} holds ${yearOfDay(you.day)} against you.`, learn: () => toldOf(w, y.id) });
   const foe = worstEnemy(w, y, [me.id, x.id]);
-  if (foe) { const m = topAgainst(w, y.id, foe.who.id); out.push({ key: `foe:${foe.who.id}`, guard: 62, weight: 3, text: `${first(y)} cannot be put in a room with ${nm(foe.who)}. ${m ? memoryLine(w, y, m, false) : ''}`, got: `${first(y)} and ${nm(foe.who)} are not to be seated together.`, learn: () => toldOf(w, y.id) }); }
-  if (near) out.push({ key: 'fear', guard: 36, weight: 1.6, text: `What ${first(y)} is afraid of, ${he(x)} says, is ${fearOf(y)}.`, got: `What frightens ${first(y)} is ${fearOf(y)}.`, learn: () => toldOf(w, y.id) });
+  if (foe && isNews(w, `foe${y.id}:${foe.who.id}`)) { const m = topAgainst(w, y.id, foe.who.id); out.push({ key: `foe:${foe.who.id}`, once: `foe${y.id}:${foe.who.id}`, guard: 62, weight: 3, text: `${first(y)} cannot be put in a room with ${nm(foe.who)}. ${m ? memoryLine(w, y, m, false) : ''}`, got: `${first(y)} and ${nm(foe.who)} are not to be seated together.`, learn: () => toldOf(w, y.id) }); }
+  if (near && isNews(w, `fear${y.id}`)) out.push({ key: 'fear', once: `fear${y.id}`, guard: 36, weight: 1.6, text: `What ${first(y)} is afraid of, ${he(x)} says, is ${fearOf(y)}.`, got: `What frightens ${first(y)} is ${fearOf(y)}.`, learn: () => toldOf(w, y.id) });
   if (intelOn(w, y.id).level < 2) {
     const tr = y.traits.map((k) => TRAITS[k]).filter((d) => d && (d.group === 'temperament' || d.group === 'vice' || d.group === 'code'));
-    if (tr.length) { const d = tr[Math.floor(luck(w, x, `nature:${y.id}`, 1e7) * tr.length)]; out.push({ key: 'nature', guard: 66, weight: 1.2, text: `${first(y)} is ${d.label.toLowerCase()}, as ${he(x)} tells it. ${agree(d.desc, y)}`, got: `${first(y)} is ${d.label.toLowerCase()}.`, learn: () => toldOf(w, y.id) }); }
+    if (tr.length && isNews(w, `nature${y.id}`)) { const d = tr[Math.floor(luck(w, x, `nature:${y.id}`, 1e7) * tr.length)]; out.push({ key: 'nature', once: `nature${y.id}`, guard: 66, weight: 1.2, text: `${first(y)} is ${d.label.toLowerCase()}, as ${he(x)} tells it. ${agree(d.desc, y)}`, got: `${first(y)} is ${d.label.toLowerCase()}.`, learn: () => toldOf(w, y.id) }); }
   }
   return out.sort((a, b) => b.weight - a.weight);
 }
