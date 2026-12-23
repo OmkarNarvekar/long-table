@@ -3,7 +3,7 @@
 // until some house gives up some man. It can't be won, and nobody is asked to win it. It can be ended, by about eight roads,
 // and there's a toll on each of them. It ends by itself in eight months, because they have other work, and they keep his name.
 import type { ForceHunt, Outfit, Person } from '../types';
-import { yearOf } from '../calendar';
+import { YEAR, yearOf } from '../calendar';
 import { chron, closeKin, has, isAlive, isInside, isJailed, P, remember, skill, type Ctx } from '../world';
 import { first, He, he, him, his, nm, numberWord } from '../text';
 import { raise } from '../events';
@@ -15,7 +15,7 @@ import { outfitStrength } from '../family';
 import { atWar } from '../ops';
 import { grantFavour } from '../favours';
 import { addEvidence, addHeat, addOutfitHeat, addOutrage, casesAgainst, openCase } from '../law';
-import { crackdownOn } from '../crackdown';
+import { activeCrackdowns, crackdownOn, startCrackdown } from '../crackdown';
 import { pressCover } from '../seats';
 import { brew } from '../brew';
 import {
@@ -106,6 +106,14 @@ function answerFor(c: Ctx, q: Person, h: ForceHunt, alive = 0.8) {
   return ` ${He(q)} never got to the precinct. The report says ${he(q)} reached for something, and that ${his(q)} hands were cuffed at the time isn't in it.`;
 }
 
+/** The house that hid him is not forgiven: the one road out of a manhunt that leads to a squad. The player's house has word of it first (brew.ts). */
+function squadFor(c: Ctx, o: Outfit, why: string) {
+  const { w } = c;
+  if (w.brew || members(w, o).length < 4 || activeCrackdowns(w).length >= (yearOf(w.day) < 1935 ? 1 : 2)) return;
+  if ((w.crackdowns ?? []).some((x) => x.target === o.id && w.day - (x.ended ?? w.day) < 4 * YEAR)) return;
+  if (!brew(c, o, 'city', why)) startCrackdown(c, o, 'city', why);
+}
+
 /** It is over. What it leaves behind depends on who ended it and how. */
 export function endHunt(c: Ctx, how: NonNullable<ForceHunt['how']>, to?: number, say = true): string {
   const { w, rng } = c, f = forceOf(w), h = huntOn(w), m = mine(w);
@@ -119,15 +127,15 @@ export function endHunt(c: Ctx, how: NonNullable<ForceHunt['how']>, to?: number,
   let text = '';
   const fate = (how === 'given' || how === 'found') && q ? answerFor(c, q, h, how === 'given' ? 0.75 : 0.6) : '';
   if (how === 'given') { if (o) { f.sore[o.id] = (f.sore[o.id] ?? 0) * 0.4; addOutfitHeat(o, 4); } text = `${q ? nm(q) : 'A man'} was left on ${rng.pick(GAVE)} with ${q ? his(q) : 'his'} name pinned to ${q ? his(q) : 'his'} coat.${fate} The raids stopped the same night, all over the city, like a tap being turned off.`; }
-  if (how === 'found') { if (o) { addSore(w, o.id, 12); addOutfitHeat(o, 14); } text = `They found ${q ? nm(q) : 'him'} ${rng.pick(['in a rooming house by the ferry', 'at his sister\'s, under the sink', 'asleep in a cinema', 'on a train that hadn\'t left yet'])}.${fate} ${o ? `${cap(o.name)} will be paying for ${theFallen(h)} for some time.` : ''}`.replace('his sister', `${q ? his(q) : 'his'} sister`); }
+  if (how === 'found') { if (o) { addSore(w, o.id, 12); addOutfitHeat(o, 14); if (rng.chance(0.4)) squadFor(c, o, `${theFallen(h)}, and the house that hid the man who did it`); } text = `They found ${q ? nm(q) : 'him'} ${rng.pick(['in a rooming house by the ferry', 'at his sister\'s, under the sink', 'asleep in a cinema', 'on a train that hadn\'t left yet'])}.${fate} ${o ? `${cap(o.name)} will be paying for ${theFallen(h)} for some time.` : ''}`.replace('his sister', `${q ? his(q) : 'his'} sister`); }
   if (how === 'stand_in') { if (o) f.sore[o.id] = (f.sore[o.id] ?? 0) * 0.7; text = `A man named ${rng.pick(['Dugan', 'Pratt', 'Lonergan', 'Weems', 'Kubiak'])}, with a cough and four daughters, walked into the precinct and said it was him. He had the street right and the coat wrong. They took the confession anyway. It was a long time since anybody had been home for dinner.`; }
   if (how === 'dirt') text = `Nobody at headquarters wants to talk about ${theFallen(h)} any more. The paper printed the name of his boat. The raids got shorter, and then there was a week with none in it.`;
   if (how === 'dead') { if (o) addOutfitHeat(o, 4); text = `${q ? nm(q) : 'The man they wanted'} is dead, and they can't do any more to him than that. A detective went to the funeral to be sure. ${theFallen(h)}'s file was tied up with string.`.replace('to him', `to ${q ? him(q) : 'him'}`); }
   if (how === 'cold') {
     text = `It's eight months. ${theFallen(h)} has a brass plate on the wall at headquarters with his name on it and no other name. They've gone back to stealing apples. Nobody has forgotten it, they say, and they say it to you.`;
     for (const k of Object.keys(h.eyes)) { const x = w.outfits[Number(k)]; if (x && !x.dissolved && h.eyes[Number(k)] >= 45) { addSore(w, x.id, 10); addOutfitHeat(x, h.eyes[Number(k)] >= 65 ? 16 : 7); } }
-    // they never proved it, and they know: the one road out of a manhunt that leads to a squad
-    if (o && h.eyes[o.id] >= 70 && m?.o.id === o.id && !w.brew && !crackdownOn(w, o.id)) brew(c, o, 'city', `${theFallen(h)}, whom nobody has answered for`);
+    // they never proved it, and they know
+    if (o && h.eyes[o.id] >= 70) squadFor(c, o, `${theFallen(h)}, whom nobody has answered for`);
   }
   if (how === 'worn' && who) {
     const man = members(w, who).filter((x) => (x.rank === 'associate' || x.rank === 'soldier') && !isInside(w, x) && x.id !== w.player.charId).sort((a, b) => (b.heat ?? 0) - (a.heat ?? 0))[0];
