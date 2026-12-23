@@ -290,7 +290,7 @@ export function mentor(c: Ctx, m: Person, y: Person) {
   remember(w, m.id, y.id, { kind: 'bond', act: 'took_a_pupil', w: 14 });
   chron(w, {
     kind: 'mentor', text: rng.pick([
-      `${nm(m)} has taken ${nm(y)} under ${his(m)} wing. The boy runs ${his(m)} errands and keeps his mouth shut, which is the whole of the first lesson.`,
+      `${nm(m)} has taken ${nm(y)} under ${his(m)} wing. ${y.sex === 'm' ? 'The boy' : 'The girl'} runs ${his(m)} errands and keeps ${his(y)} mouth shut, which is the whole of the first lesson.`,
       `${nm(y)} has started sitting at ${nm(m)}'s elbow at the club. ${nm(m)} talks; the young one listens.`,
     ]).replace(/the boy/g, y.sex === 'm' ? 'the boy' : 'the girl').replace(/his mouth/g, `${his(y)} mouth`),
     people: [m.id, y.id], houses: [m.houseId, y.houseId], weight: 1, public: false,

@@ -72,7 +72,7 @@ export function DossierScreen({ id }: { id?: number }) {
         <FoldAll ids={DOSSIER_FOLDS} />
         {!you && d.towardYou && <FeelingBlock title={p.sex === 'm' ? 'WHAT HE FEELS ABOUT YOU' : 'WHAT SHE FEELS ABOUT YOU'} f={d.towardYou} />}
         {!you && !d.towardYou && <><div className="tab-label"><span>{p.sex === 'm' ? 'WHAT HE FEELS ABOUT YOU' : 'WHAT SHE FEELS ABOUT YOU'}</span></div><div className="fogged">You have no one close enough to {p.sex === 'm' ? 'him' : 'her'} to know what {p.sex === 'm' ? 'he' : 'she'} remembers about you. <T k="intel">Why?</T></div></>}
-        {!you && d.youToward && <FeelingBlock title="WHAT YOU FEEL ABOUT THEM" f={d.youToward} you />}
+        {!you && d.youToward && <FeelingBlock title={p.sex === 'm' ? 'WHAT YOU FEEL ABOUT HIM' : 'WHAT YOU FEEL ABOUT HER'} f={d.youToward} you />}
         {((d.scheme && !d.between?.plot) || (d.stories && d.stories.length > 0)) && (
           <Fold id="d.stories" title={you ? 'THE STORIES YOU ARE IN' : 'WHAT IS RUNNING BETWEEN YOU'} aside={`${(d.stories?.length ?? 0) + (d.scheme && !d.between?.plot ? 1 : 0)}`}>
             {d.scheme && !d.between?.plot && (
