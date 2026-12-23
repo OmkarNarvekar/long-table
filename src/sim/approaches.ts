@@ -330,7 +330,7 @@ export const VERBS: Verb[] = [
     ],
   },
   {
-    key: 'seduce', group: 'scheme', hours: 3, label: 'Seduce them', hint: 'A secret, and a betrayal, if anyone finds out.', show: (x) => x.t.sex !== x.pl.sex && x.a >= 18 && x.t.spouse !== x.pl.id && (x.t.spouse !== undefined || x.pl.spouse !== undefined),
+    key: 'seduce', group: 'scheme', hours: 3, label: 'Seduce them', hint: 'A secret, and a betrayal, if anyone finds out.', show: (x) => x.t.sex !== x.pl.sex && x.a >= 18 && !x.kin && x.t.houseId !== x.pl.houseId && !closeKin(x.w, x.pl).some((k) => k.id === x.t.id) && x.t.spouse !== x.pl.id && (x.t.spouse !== undefined || x.pl.spouse !== undefined),
     block: (x) => x.busy ? busyWord(x) : undefined,
     opts: [
       { key: 'charm', label: 'Charm', hint: (x) => `Presence ${skill(x.pl, 'presence')}. It begins with a look across a room.`, run: (c, x) => { startScheme(c, 'seduce', x.pl, x.t, 'desire', { noRecruit: true }); return 'It begins with a look across a room.'; } },

@@ -1115,9 +1115,8 @@ html { -webkit-text-size-adjust: 100%; }
 .vgroup.open .vhead .chev { transform: rotate(45deg) translate(-2px, -2px); }
 .word-row { display: flex; justify-content: space-between; gap: 14px; align-items: center; padding: 6px 0 6px 11px; border-left: 2px solid var(--rule-2); margin: 5px 0; font-size: 16px; }
 .word-row.soon { border-left-color: var(--blood); }
-.doors { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 20px; border: 1px solid var(--rule-2); background: var(--card); }
-.door { background: none; border: 0; border-right: 1px solid var(--rule); padding: 12px 14px 13px; text-align: left; color: inherit; cursor: pointer; min-height: 66px; }
-.door:last-child { border-right: 0; }
+.doors { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1px; margin-top: 20px; border: 1px solid var(--rule-2); background: var(--rule); }
+.door { background: var(--card); border: 0; padding: 11px 14px 12px; text-align: left; color: inherit; cursor: pointer; display: flex; flex-direction: column; }
 .door .l { display: block; font-family: var(--cond); font-size: 18.5px; font-weight: 600; line-height: 1.12; }
 .door .h { display: block; font-size: 13.5px; color: var(--ink-3); margin-top: 3px; line-height: 1.3; }
 .door.hard .l { color: var(--blood); }
@@ -1126,12 +1125,12 @@ html { -webkit-text-size-adjust: 100%; }
 .door.on .l, .door.on .h { color: inherit; }
 .door-body { border: 1px solid var(--rule-2); border-top: 0; padding: 4px 18px 16px; background: var(--card); }
 .door-body .hours-line { margin: 10px 0 4px; }
-.places { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
-.place { background: var(--paper); }
-.place .lab { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; font-family: var(--cond); font-size: 17.5px; font-weight: 600; }
-.place.likes { border-color: var(--ink-3); }
-.place .hint b { font-weight: 500; color: var(--ink-2); }
-.place.hates .hint b { color: var(--blood); }
+.place { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: baseline; width: 100%; background: none; border: 0; border-bottom: 1px dotted var(--rule); padding: 8px 0; text-align: left; color: inherit; font-size: 16px; cursor: pointer; }
+.place b.cond { font-family: var(--cond); font-size: 17.5px; font-weight: 600; }
+.place:hover b.cond { color: var(--blood); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.place .small b { font-weight: 500; color: var(--ink-2); }
+.place .small b.blood { color: var(--blood); }
+.vhead .stat { font-family: var(--type); font-size: 11.5px; color: var(--ink-3); white-space: nowrap; }
 
 .plot { border: 1px solid var(--rule-2); border-left: 3px solid var(--blood); padding: 14px 18px 16px; margin: 12px 0 16px; background: var(--card); }
 .door-body .plot { background: var(--paper); }
@@ -1176,9 +1175,9 @@ html { -webkit-text-size-adjust: 100%; }
 @keyframes said { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 .talk-ask { margin: 11px 0 -2px; display: flex; justify-content: space-between; align-items: baseline; font-size: 17px; }
 .talk-moves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; max-height: 38vh; overflow-y: auto; }
-.talk-moves .opt { position: relative; padding: 8px 12px 9px; font-size: 16.5px; min-height: 44px; }
+.talk-moves .opt { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 10px; align-content: start; align-items: baseline; padding: 8px 12px 9px; font-size: 16.5px; line-height: 1.35; min-height: 44px; }
+.talk-moves .opt .hint { grid-column: 1 / -1; }
 .talk-moves .opt.hard { border-color: var(--rule-2); border-style: dashed; }
-.talk-moves .opt .tone { float: right; margin: 3px 0 0 8px; }
 .talk-moves .opt.hard .tone { color: var(--blood); }
 .talk-foot { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-top: 14px; }
 .talk-end .big { font-size: 22px; margin: 14px 0 4px; }
@@ -1201,8 +1200,7 @@ html { -webkit-text-size-adjust: 100%; }
 .sweet .small { display: block; }
 .sweet.off { opacity: .55; cursor: default; }
 @media (max-width: 760px) {
-  .doors, .places, .talk-grid, .talk-moves, .see { grid-template-columns: minmax(0, 1fr); }
-  .door { border-right: 0; border-bottom: 1px solid var(--rule); }
+  .talk-grid, .talk-moves, .see { grid-template-columns: minmax(0, 1fr); }
 }
 /* the book of debts */
 .ledger-row .debt-does { display: block; margin-top: 3px; }

@@ -425,7 +425,7 @@ const LIST: AskDef[] = [
     key: 'loan', again: 200,
     label: () => 'Lend you some money',
     asked: (_w, _m, _x, sub) => `lend you ${cash$(Number(sub ?? 0))}`,
-    hint: () => 'Your word that he has it back in ten months.',
+    hint: (_w, _m, x) => `Your word that ${he(x)} has it back in ten months.`,
     fits: (w, me, x) => x.wealth >= 60 * infl(w) && !wordOn(w, me.id, 'money', { to: x.id }) && !isLawman(w, x),
     subs: (w, _m, x) => [0.08, 0.2, 0.4].map((k) => round(Math.min(x.wealth * k, 1500 * infl(w)))).filter((n, i, a) => n >= 10 && a.indexOf(n) === i).map((n) => ({ key: String(n), label: cash$(n) })),
     size: (_w, _m, x, sub) => 12 + (Number(sub ?? 0) / Math.max(1, x.wealth)) * 70,

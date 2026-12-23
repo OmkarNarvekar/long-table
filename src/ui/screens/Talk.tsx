@@ -85,7 +85,7 @@ export function TalkCard() {
                 <div className="talk-moves">
                   {picking.subs!.map((s) => (
                     <button key={s.key} className="opt" disabled={s.off || busy} onClick={() => say(picking.key, s.key)}>
-                      {s.label}{s.req && <span className="req">{s.req}</span>}{s.hint && <span className="hint">{s.hint}</span>}
+                      <span>{s.label}{s.req && <span className="req">{s.req}</span>}</span>{s.hint && <span className="hint">{s.hint}</span>}
                     </button>
                   ))}
                 </div>
@@ -96,8 +96,7 @@ export function TalkCard() {
                 <div className="talk-moves">
                   {v.offer.map((m) => (
                     <button key={m.key} className={`opt${m.tone === 'hard' ? ' hard' : ''}`} disabled={m.off || busy} onClick={() => move(m)}>
-                      {!v.waiting && m.tone && TONE[m.tone] && <span className="tone">{TONE[m.tone]}</span>}
-                      {m.label}{m.req && <span className="req">{m.req}</span>}{m.hint && <span className="hint">{m.hint}</span>}
+                      <span>{m.label}{m.req && <span className="req">{m.req}</span>}</span>{!v.waiting && m.tone && TONE[m.tone] && <span className="tone">{TONE[m.tone]}</span>}{m.hint && <span className="hint">{m.hint}</span>}
                     </button>
                   ))}
                 </div>

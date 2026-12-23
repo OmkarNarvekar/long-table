@@ -195,6 +195,8 @@ const rid: WantDef = {
       if (id === me.id) continue;
       const y = w.people[id];
       if (!isAlive(y) || y.houseId === x.houseId || outOfTheWay(w, y) || y.tier !== 'full') continue;
+      // one of a family says it for all of them
+      if (houseMembers(w, x.houseId).some((q) => q.id !== x.id && q.want?.kind === 'rid' && q.want.who === id)) continue;
       const h = hatred(w, x.id, id) + (x.rivals?.includes(id) ? 12 : 0);
       if (h > bv) { bv = h; best = y; }
     }
@@ -202,7 +204,7 @@ const rid: WantDef = {
   },
   weight: (_w, x, s) => 0.4 + (s.bad ?? 1) * 0.65 + Number(has(x, 'vindictive')),
   met: (w, x, t) => outOfTheWay(w, P(w, t.who)) || hatred(w, x.id, t.who ?? -1) < 12 || (w.day - t.since > 60 && P(w, t.who)?.outfitId === null),
-  what: (w, _x, t) => `${nm(P(w, t.who))} off his back`,
+  what: (w, x, t) => `${nm(P(w, t.who))} off ${his(x)} back`,
   line: (w, x, t) => {
     const y = P(w, t.who), m = y ? definingMemory(w, x.id, y.id) : undefined;
     return `${He(x)} wants ${nm(y)} off ${his(x)} back. ${m ? `It goes back to ${yearOfDay(m.day)}, and ${he(x)} has not got tired of telling it.` : 'It started small, and the two of them have fed it.'}`;

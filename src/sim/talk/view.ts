@@ -168,8 +168,8 @@ export function toSee(w: World, max = 7): SeeRow[] {
     const close = x.houseId === me.houseId || x.capo === me.id || !!me.friends?.includes(x.id) || (outfitFor(w, me)?.boss === me.id && isMade(x));
     const q = x.want, d = q ? WANTS[q.kind] : undefined;
     if (q && d && knowsWant(w, x) && !wordOn(w, me.id, 'want', { to: x.id })) {
-      const can = waysFor(w, me, x).some((y) => !y.block);
-      add(18 * q.bad + (can ? 14 : 0) + (close ? 10 : 0), x, `Wants ${d.what(w, x, q)}. ${can ? 'There is something you could do about it.' : agree(x, BADWORD[q.bad])}`, 'want', q.bad >= 3);
+      const y = waysFor(w, me, x).find((z) => !z.block && (z.cost ?? 0) <= me.wealth), g = y ? undefined : giversOf(w, x, q).find((z) => z.id !== me.id && !d.bar?.(w, z, x, q));
+      add(18 * q.bad + (y ? 14 : 0) + (close ? 10 : 0), x, `Wants ${d.what(w, x, q)}. ${y ? `You could ${y.label.charAt(0).toLowerCase()}${y.label.slice(1)}.` : g ? `It is ${nm(g)}'s to give.` : agree(x, BADWORD[q.bad])}`, 'want', q.bad >= 3);
       continue;
     }
     const h = knows(w, x) ? hatred(w, x.id, me.id) : 0;
