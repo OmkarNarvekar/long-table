@@ -14,11 +14,11 @@ import { standingGain } from './acts';
 import { raise } from './events';
 import { seatsOf } from './seats';
 import { moveSentiment } from './street';
-import { first, He, his as hisOf, nm } from './text';
-import { BLOCK_KINDS } from './troubles/block';
+import { first, He, His, his as hisOf, nm } from './text';
+import { ANY_SHOP, BLOCK_KINDS } from './troubles/block';
 import { HOME_KINDS, wed } from './troubles/home';
 import { MORE_KINDS } from './troubles/more';
-import { CITY, civilian, CLERGY, free, GROWN, houseMoney, inLife, money, pick, POLICE, price, titled, turfOf, type Found, type KindDef, type WayDef, type Z } from './troubles/kit';
+import { CITY, civilian, CLERGY, free, GROWN, houseMoney, inLife, isYou, kinWord, money, pick, POLICE, price, titled, turfOf, type Found, type KindDef, type WayDef, type Z } from './troubles/kit';
 
 export const KINDS = Object.fromEntries([...HOME_KINDS, ...BLOCK_KINDS, ...MORE_KINDS].map((k) => [k.key, k])) as Record<TroubleKind, KindDef>;
 
@@ -66,14 +66,36 @@ function ours(z: Z, s: string): string {
   const full = `${z.other.first} ${z.other.last}`;
   return s.split(full).reduce((out, part, i) => (i ? `${out}${/(^|[.!?"]\s+|\n)$/.test(out) ? 'Your' : 'your'} ${k} ${z.other!.first}${part}` : part));
 }
-/** One sentence of what is wrong: "His boy Paul has been in the Halloran lockup since Tuesday, over a car that belongs to Edward Fogarty." */
-export function troubleLine(w: World, t: Trouble): string { const z = zOf(w, t); return z ? ours(z, pick(def(t).line(z), t.v)) : ''; }
+const HOUSEHOLD = new Set<TroubleKind>(['rent', 'shop', 'robbed', 'quarrel']);   // a wife says "we"
+const OF_HIMSELF = new Set<TroubleKind>(['sick', 'work', 'papers']);              // the one it is about can tell it himself
+/** A trouble as one particular person would tell it: his own, or the one he shares with the house he lives in. Undefined when it is
+ *  not his to tell. */
+export function zBy(w: World, t: Trouble, by: Person): Z | undefined {
+  const z = zOf(w, t);
+  if (!z || by.id === z.who.id) return z;
+  if (by.id === z.about.id) return OF_HIMSELF.has(t.kind) ? { ...z, who: by, about: by, self: true } : undefined;
+  if (z.who.spouse !== by.id) return undefined;
+  if (HOUSEHOLD.has(t.kind)) return { ...z, who: by, about: by, self: true };
+  if (z.self) return OF_HIMSELF.has(t.kind) ? { ...z, who: by, self: false } : undefined;
+  return kinWord(w, by, z.about) ? { ...z, who: by } : undefined;
+}
+/** One sentence of what is wrong: "His boy Paul has been in the Halloran lockup since Tuesday, over a car that belongs to Edward Fogarty."
+ *  On somebody's page it is told about that person: on Paul's own, "Paul has been in the Halloran lockup". */
+export function troubleLine(w: World, t: Trouble, page?: Person): string {
+  const z = zOf(w, t);
+  if (!z) return '';
+  const own = page ? zBy(w, t, page) : z;
+  if (own) return ours(own, pick(def(t).line(own), t.v));
+  if (page!.id === z.about.id) return ours(z, pick(def(t).line({ ...z, named: true }), t.v));
+  const line = ours(z, pick(def(t).line(z), t.v)), mate = `${His(page!)} ${z.who.sex === 'm' ? 'husband' : 'wife'} ${z.who.first}`;
+  return /^(He|She) /.test(line) ? line.replace(/^(He|She)/, mate) : `${mate} is in trouble. ${line}`;
+}
 /** The same in four or five words, for a list. */
 export function troubleTitle(w: World, t: Trouble): string { const z = zOf(w, t); return z ? def(t).title(z) : ''; }
 /** What he comes about: "his boy Paul", "the rent". */
 export function troubleTopic(w: World, t: Trouble): string { const z = zOf(w, t); return z ? def(t).topic(z) : ''; }
-/** As he tells it himself, on the doorstep or across a table. */
-export function troubleAsk(w: World, t: Trouble): string { const z = zOf(w, t); return z ? ours(z, pick(def(t).ask(z), t.n ?? t.v + t.id)) : ''; }
+/** As he tells it himself, on the doorstep or across a table; or as his wife does, when it is she who has come. */
+export function troubleAsk(w: World, t: Trouble, by?: Person): string { const z = by ? zBy(w, t, by) : zOf(w, t); return z ? ours(z, pick(def(t).ask(z), t.n ?? t.v + t.id)) : ''; }
 /** As it is told in the player's own house. */
 export function troubleHome(w: World, t: Trouble): string { const z = zOf(w, t); if (!z) return ''; const h = def(t).home?.(z); return h?.length ? ours(z, pick(h, t.n ?? t.v + t.id)) : troubleLine(w, t); }
 
@@ -94,8 +116,9 @@ export function hasHeard(w: World, t: Trouble, p: Person): boolean {
 // ---------------------------------------------------------------- who can do what
 
 const ITS_OWN = new Set(['landlord', 'lender', 'slide']);   // the ways that belong to the other party himself
-/** What this helper could do about it. Empty when he has neither the money, the office nor the standing for any of it. */
-export function waysToHelp(w: World, h: Person, t: Trouble): Way[] {
+/** What this helper could do about it. Empty when he has neither the money, the office nor the standing for any of it. The city
+ *  asks this of a great many people every day and reads none of the words, so it asks for them left out. */
+export function waysToHelp(w: World, h: Person, t: Trouble, words = true): Way[] {
   const z = zOf(w, t);
   if (!z || t.end || !free(w, h) || age(w, h) < 16 || h.id === t.about) return [];
   const out: Way[] = [];
@@ -105,7 +128,9 @@ export function waysToHelp(w: World, h: Person, t: Trouble): Way[] {
     if (can === false) continue;
     const cost = d.cost?.(z, h);
     const block = typeof can === 'string' ? can : cost !== undefined && cost > h.wealth ? `it takes ${money(cost)}` : undefined;
-    out.push({ key: d.key, label: d.label(z, h), hint: d.hint(z, h), cost, block, odds: d.odds?.(z, h), stat: d.stat, size: d.size, able: d.able(z, h) });
+    const y = { key: d.key, cost, block, odds: d.odds?.(z, h), stat: d.stat, size: d.size };
+    // said to somebody else, he has a name: "will pay the doctor for Cosimo"
+    out.push(words ? { ...y, label: d.label(z, h), hint: ours(z, d.hint(z, h)), able: ours(z, d.able(z.self && !isYou(z) ? { ...z, self: false } : z, h)) } : { ...y, label: '', hint: '', able: '' });
   }
   return out;
 }
@@ -117,7 +142,7 @@ export function brokersFor(w: World, h: Person, t: Trouble): { favour: Favour; b
     if (f.creditor !== h.id && isAlive(P(w, f.creditor))) continue;
     const by = holderOf(w, f.debtor, f.debtorHouse);
     if (!by || by.id === h.id || by.id === t.who || !free(w, by)) continue;
-    const way = waysToHelp(w, by, t).filter((x) => !x.block && FAVOUR_WEIGHT[x.size] <= FAVOUR_WEIGHT[f.size] * 2.4).sort((a, b) => (b.odds ?? 1) - (a.odds ?? 1))[0];
+    const way = waysToHelp(w, by, t, by.id !== w.player.charId && (h.id === w.player.charId || h.houseId === w.player.houseId)).filter((x) => !x.block && FAVOUR_WEIGHT[x.size] <= FAVOUR_WEIGHT[f.size] * 2.4).sort((a, b) => (b.odds ?? 1) - (a.odds ?? 1))[0];
     if (way) out.push({ favour: f, by, way });
   }
   return out.sort((a, b) => (b.way.odds ?? 1) - (a.way.odds ?? 1));
@@ -154,7 +179,7 @@ export function helpWith(c: Ctx, h: Person, t: Trouble, key: string, o: HelpOpts
   const good = o.good ?? (d.odds ? rng.chance(d.odds(z, h)) : true);
   const mine = h.id === w.player.charId;
   if (good) {
-    const text = mine ? pick(d.told(z, h), t.id + w.day) : '';
+    const text = mine ? ours(z, pick(d.told(z, h), t.id + w.day)) : '';
     d.good(c, z, h);
     shutTrouble(w, t, 'helped', h.id, key);
     if (t.kind === 'wedding') t.after = Math.max(t.due, w.day + 10);
@@ -165,22 +190,22 @@ export function helpWith(c: Ctx, h: Person, t: Trouble, key: string, o: HelpOpts
     return { good, over: true, text: mine ? text : debtor.id === w.player.charId ? received(c, z, h, what) : '', what };
   }
   const over = d.bad?.(c, z, h) ?? true;
-  const text = mine && d.missed ? pick(d.missed(z, h), t.id) : '';
+  const text = mine && d.missed ? ours(z, pick(d.missed(z, h), t.id)) : '';
   if (over) shutTrouble(w, t, 'bad', h.id, key);
   // money was spent and he knows it: he owes for the trying, and no more than that
   if (over && tried && !o.noDebt) grantFavour(c, h, debtor, 'small', tried);
   if (!over) (t.asked ??= []).push(h.id);
-  return { good, over, text: mine ? text : debtor.id === w.player.charId ? `${nm(h)} tried. ${tried && over ? `${He(h)} ${bookWords(tried, debtor, w.player.charId)}, and it was not enough.` : 'It did not come off.'}` : '', what: tried };
+  return { good, over, text: mine ? text : debtor.id === w.player.charId ? `${titled({ p: h })} tried. ${tried && over ? `${He(h)} ${bookWords(tried, debtor, w.player.charId)}, and it was not enough.` : 'It did not come off.'}` : '', what: tried };
 }
 
 /** What the player reads when somebody has mended something of his. */
 function received(c: Ctx, z: Z, h: Person, what: string): string {
-  const y = bookWords(what, z.w.people[z.w.player.charId], z.w.player.charId);
+  const y = bookWords(what, z.w.people[z.w.player.charId], z.w.player.charId), by = titled({ p: h });
   return c.rng.pick([
-    `${nm(h)} ${y}. You brought ${him(h)} an envelope and ${he(h)} pushed it back across the table with one finger.`,
-    `${nm(h)} ${y}. ${He(h)} said it was nothing. ${He(h)} said it twice, and asked after your health.`,
-    `${nm(h)} ${y}. By Sunday the butcher knew about it, and what he knew was mostly right.`,
-    `${nm(h)} ${y}, and rang you ${he(h) === 'he' ? 'himself' : 'herself'} to say so.`,
+    `${by} ${y}. You brought ${him(h)} an envelope and ${he(h)} pushed it back across the table with one finger.`,
+    `${by} ${y}. ${He(h)} said it was nothing. ${He(h)} said it twice, and asked after your health.`,
+    `${by} ${y}. By Sunday the butcher knew about it, and what he knew was mostly right.`,
+    `${by} ${y}, and rang you ${he(h) === 'he' ? 'himself' : 'herself'} to say so.`,
   ]);
 }
 
@@ -225,7 +250,7 @@ export function sendBroker(c: Ctx, h: Person, t: Trouble, favourId: number, mine
 
 // ---------------------------------------------------------------- what the player has been told lately
 
-/** Nothing of this kind has come to his door in the last year or so, and not about the same person in the last five. */
+/** Nothing of this kind has come to his door in the last three years or so, and not about the same person in the last five. */
 function newToHim(w: World, kind: TroubleKind, about?: number): boolean {
   const cool = w.player.cool;
   return (cool?.[`told:${kind}`] ?? 0) <= w.day && (about === undefined || (cool?.[`told:${kind}:${about}`] ?? 0) <= w.day);
@@ -237,10 +262,11 @@ function tell(w: World, t: Trouble): number {
   const cool = (w.player.cool ??= {}), told = (w.player.told ??= {});
   const n = told[t.kind] ?? 0;
   if (!t.heard && ANY_WORDS.has(t.kind)) t.v = n;
+  if (!t.heard && t.kind === 'shop' && ANY_SHOP.includes(t.v)) t.v = pick(ANY_SHOP, n);
   t.n = n;
   told[t.kind] = n + 1;
   t.heard = true;
-  cool[`told:${t.kind}`] = w.day + 420;
+  cool[`told:${t.kind}`] = w.day + 1000;
   if (t.about !== undefined) cool[`told:${t.kind}:${t.about}`] = w.day + 1900;
   return (told.all = (told.all ?? 0) + 1);
 }
@@ -248,7 +274,7 @@ function tell(w: World, t: Trouble): number {
 // ---------------------------------------------------------------- how one starts
 
 type Weights = Partial<Record<TroubleKind, number>>;
-const OF_THE_STREET: Weights = { pinched: 3, sick: 1.5, rent: 3, shylock: 2, work: 3, shop: 5, school: 2, wedding: 2, draft: 5, husband: 1.5, locked_up: 1, robbed: 2.5, gone: 3, cards: 4, quarrel: 2.5, papers: 3 };
+const OF_THE_STREET: Weights = { pinched: 3, sick: 1.5, rent: 3, shylock: 2, work: 3, shop: 5, school: 2, wedding: 2, draft: 5, husband: 1.5, locked_up: 1, robbed: 2, gone: 3, cards: 4, quarrel: 2, papers: 3 };
 const OF_THE_LIFE: Weights = { pinched: 3, sick: 1.5, shylock: 1.5, short: 4, locked_up: 3, husband: 1, hunted: 3, school: 1, wedding: 1, draft: 3, gone: 1.5, papers: 1 };
 const OF_AN_OFFICE: Weights = { campaign: 9, steeple: 9, post: 7, column: 7, shylock: 2.5, sick: 1.5, pinched: 3, school: 1, wedding: 1, husband: 0.5, gone: 1.5 };
 const OF_MY_HOUSE: Weights = { pinched: 3, sick: 2, work: 2, school: 2, draft: 6, husband: 2, locked_up: 1.5, robbed: 1.5, gone: 2.5, cards: 3, quarrel: 1.5, papers: 2 };
@@ -257,6 +283,9 @@ const PRESS = new Set(['editor', 'reporter']);
 export const inOffice = (w: World, p: Person) => CITY.has(p.role) || POLICE.has(p.role) || CLERGY.has(p.role) || PRESS.has(p.role) || seatsOf(w).some((s) => s.holder === p.id);
 /** The thirties are hard on a rent book. */
 const hardTimes = (yr: number, k: TroubleKind) => (yr >= 1930 && yr <= 1939 && (k === 'work' || k === 'rent') ? 2.5 : yr >= 1975 && yr <= 1983 && k === 'work' ? 1.7 : 1);
+
+/** For a trouble that is on its way to the player: the kinds he has had least of come first. */
+const fresh = (w: World, ws: Weights): Weights => Object.fromEntries(Object.entries(ws).map(([k, n]) => [k, n / (1 + (w.player.told?.[k] ?? 0)) ** 1.5]));
 
 /** Finds something that could truly be wrong with this person, and starts it. */
 export function beginFor(c: Ctx, p: Person, weights: Weights, ok?: (k: TroubleKind, f: Found) => boolean): Trouble | undefined {
@@ -350,7 +379,7 @@ function myOwnMonthly(c: Ctx) {
   const olds = houseMembers(w, pl.houseId).filter((p) => free(w, p) && age(w, p) >= 35 && p.hood === pl.hood && p.id !== pl.id);
   const heads = [P(w, w.houses[pl.houseId]?.head), ...olds, pl].filter((p, i, a): p is Person => free(w, p) && a.indexOf(p) === i);
   for (const p of heads) {
-    const t = beginFor(c, p, OF_MY_HOUSE, (k, f) => newToHim(w, k, f.about));
+    const t = beginFor(c, p, fresh(w, OF_MY_HOUSE), (k, f) => newToHim(w, k, f.about));
     if (!t) continue;
     cool['trouble:home'] = w.day + 300;
     t.next = w.day + 25;   // his father waits to see what he does about it
@@ -366,14 +395,26 @@ export function knock(c: Ctx): Trouble | undefined {
   const pl = w.people[w.player.charId];
   if (!pl || (w.player.cool?.['trouble:ask'] ?? 0) > w.day) return undefined;
   // something already going round the block first; otherwise something that began this week
-  const known = openTroubles(w).find((t) => { const p = P(w, t.who); return free(w, p) && civilian(w, p) && p.hood === pl.hood && !t.asked?.includes(pl.id) && t.due > w.day + 6 && newToHim(w, t.kind, t.about) && waysToHelp(w, pl, t).some((x) => !x.block); });
+  const known = openTroubles(w).filter((t) => { const p = P(w, t.who); return free(w, p) && civilian(w, p) && p.hood === pl.hood && !t.asked?.includes(pl.id) && t.due > w.day + 6 && newToHim(w, t.kind, t.about) && waysToHelp(w, pl, t, false).some((x) => !x.block); })
+    .sort((a, b) => (w.player.told?.[a.kind] ?? 0) - (w.player.told?.[b.kind] ?? 0) || a.id - b.id)[0];
   if (known) return known;
   for (let i = 0; i < 5; i++) {
     const p = doorIn(c, pl.hood);
-    const t = p && beginFor(c, p, OF_THE_STREET, (k, f) => newToHim(w, k, f.about));
+    const t = p && beginFor(c, p, fresh(w, OF_THE_STREET), (k, f) => newToHim(w, k, f.about));
     if (t) return t;
   }
   return undefined;
+}
+
+/** The parish priest, about the church itself, if it is long enough since the last time. */
+export function churchAsks(c: Ctx, fr: Person): boolean {
+  const { w } = c;
+  const old = openTroubles(w).find((t) => t.kind === 'steeple' && t.who === fr.id && !t.asked?.includes(w.player.charId));
+  const f = old || !newToHim(w, 'steeple') || houseHas(w, fr.houseId) ? undefined : KINDS.steeple.find(c, fr);
+  const t = old ?? (f && begin(c, fr, 'steeple', f));
+  if (!t) return false;
+  askPlayer(c, t);
+  return true;
 }
 
 // ---------------------------------------------------------------- whom he asks
@@ -438,7 +479,7 @@ function seek(c: Ctx, t: Trouble) {
     const f = getRel(w, who.id, p.id)?.f;
     const h = hatred(w, who.id, p.id);
     if (h > 20) continue;
-    const way = bestWay(waysToHelp(w, p, t), p);
+    const way = bestWay(waysToHelp(w, p, t, false), p);
     if (!way) continue;
     const kin = closeKin(w, who).some((q) => q.id === p.id);
     cands.push({ p, way, s: (f ? f.affection * 0.5 + f.respect * 0.12 + f.trust * 0.2 : 0) + (kin ? 25 : 0) + (p.outfitId !== null && p.outfitId === who.outfitId ? 14 : 0) + (p.hood === who.hood ? 10 : 0) + p.rep.generosity * 0.15 + p.standing * 0.12 + (way.odds ?? 1) * 18 - h + rng.gauss() * 9 });
@@ -479,7 +520,7 @@ export function offerHelp(c: Ctx, h: Person, t: Trouble) {
   const { w } = c;
   const z = zOf(w, t);
   if (!z || t.end || t.asked?.includes(h.id)) return;
-  const way = bestWay(waysToHelp(w, h, t), h);
+  const way = bestWay(waysToHelp(w, h, t, false), h);
   if (!way) return;
   (t.asked ??= []).push(h.id);
   const pl = w.people[w.player.charId];

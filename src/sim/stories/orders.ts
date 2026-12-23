@@ -210,7 +210,7 @@ export const ORDERS: Story[] = stories([
       if (k === 'late') { slight(w, up, p, 'waited', 6); if (rng.chance(0.15)) slight(w, m, p, 'waited', 6); return `It went across town the next afternoon. ${up.first} said "Good" in a voice that was saving a different word for later, in private, with the door shut.`; }
       if (rng.chance(0.55 + (skill(p, 'discretion') - 10) * 0.03)) { rep(p, 'cunning', 1); return `Five thousand dollars in used bills, and a name written on a slip of paper that was not the name on the envelope. You sealed it again with steam from your mother's kettle and a pencil eraser, and handed it over. Nobody will ever know that you know. You will not forget who was getting paid, or who was paying.`; }
       dread(w, up, p, 'opened_envelope', 12); slight(w, up, p, 'opened_envelope', 16);
-      return `The flap had been sealed with the wrong glue. ${m.first} looked at it, then at you, and said nothing, and by evening ${up.first} had heard. He didn't shout. He asked how your wife was. He asked where the children go to school. He asked what time they get out.`;
+      return `The flap had been sealed with the wrong glue. ${m.first} looked at it, then at you, and said nothing, and by evening ${up.first} had heard. He didn't shout. He asked how your wife was. ${p.children.some((id) => { const k = w.people[id]; return !!k && k.died === undefined && ageOf(w, k) >= 5 && ageOf(w, k) < 18; }) ? 'He asked where the children go to school. He asked what time they get out.' : 'He asked which side of the street you walk home on. He asked if it was well lit.'}`;
     },
   },
 

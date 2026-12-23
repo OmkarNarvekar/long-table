@@ -10,7 +10,7 @@ import { die, wedding } from '../life';
 import { inmates, prisonShort } from '../prison';
 import { addHeat as hoodHeat } from '../street';
 import { He, His } from '../text';
-import { booked, CITY, civilian, CLERGY, free, friendIn, GROWN, hoodOf, houseMoney, inLife, kinWord, money, oddsOf, onWhen, overHisHead, pick, placeOf, POLICE, price, sinceWhen, theirs, Theirs, titled, Yours, yours, type KindDef, type Z } from './kit';
+import { booked, CITY, civilian, CLERGY, free, friendIn, houseMoney, inLife, isYou, kinWord, money, oddsOf, onWhen, ourHouse, overHisHead, pick, placeOf, POLICE, price, sinceWhen, theirs, Theirs, titled, Yours, yours, type KindDef, type Z } from './kit';
 
 const adultKin = (c: Ctx, p: Person, ok: (k: Person) => boolean) => closeKin(c.w, p).filter((k) => isAlive(k) && k.id !== p.id && ok(k));
 const jailMonths = (d: number) => `${['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven'][Math.min(11, Math.max(1, Math.round(d / 30.4)))]} months`;
@@ -70,8 +70,8 @@ const pinched: KindDef = {
       good: (c, z) => freed(z),
       bad: (c, z) => { sentence(c, z, 60, 120); return true; },
       told: (z) => [
-        `${z.about.first} walked out of the precinct at midnight with his shoelaces in his hand. The desk sergeant had found something to read. ${z.who.first} was waiting across the street in ${his(z.who)} good coat, and did not know whether to kiss him or hit him, and did both.`,
-        `One telephone call. The sheet of paper with ${z.about.first}'s name on it went under a blotter and has not been seen since. ${z.who.first} came round the next morning with a ricotta pie still warm in the dish, and wants the dish back.`,
+        `${z.about.first} walked out of the precinct at midnight with his shoelaces in his hand. The desk sergeant had found something to read. ${isYou(z) ? 'You were waiting across the street. He asked if you were angry. He asked it from about six feet away.' : `${z.who.first} was waiting across the street in ${his(z.who)} good coat, and did not know whether to kiss him or hit him, and did both.`}`,
+        `One telephone call. The sheet of paper with ${z.about.first}'s name on it went under a blotter and has not been seen since. ${ourHouse(z) ? `${z.about.first} slept for fourteen hours, and then ate everything in the icebox standing up.` : `${z.who.first} came round the next morning with a ricotta pie still warm in the dish, and wants the dish back.`}`,
       ],
       missed: (z) => [`There was a new man on the desk, very clean, who wrote everything down. ${z.about.first} got two months, and the sergeant is sorry, and asked you to say so.`],
     },
@@ -87,7 +87,7 @@ const pinched: KindDef = {
       bad: (c, z) => { sentence(c, z, 60, 150); return true; },
       told: (z) => [
         `The magistrate looked at ${z.about.first}, looked at the clerk, and found that the arresting officer had spelled the name wrong. Dismissed. It took four minutes. The man ahead of him got ninety days for spitting.`,
-        `Ten dollars and costs, and a talk about the company he keeps. ${z.about.first} said yes sir eleven times. ${z.who.first} counted.`,
+        `Ten dollars and costs, and a talk about the company he keeps. ${z.about.first} said yes sir eleven times. ${isYou(z) ? 'You counted.' : `${z.who.first} counted.`}`,
       ],
       missed: (z) => [`It was the wrong magistrate, an old one with a bad stomach, and he does not have friends before lunch. ${z.about.first} got a few months. It would have been more.`],
     },
@@ -104,9 +104,9 @@ const pinched: KindDef = {
       bad: (c, z) => { sentence(c, z, 60, 110); return true; },
       told: (z) => [
         `The lawyer called the magistrate by his first name and asked after his boat. A twenty-dollar fine. ${z.about.first} came home in the clothes he was taken in, and they were burned in the yard.`,
-        `The lawyer had egg on his tie and won anyway. ${z.about.first} has started saying good morning to you on the street, very loud, standing up straight.`,
+        `The lawyer had egg on his tie and won anyway. ${ourHouse(z) ? `${z.about.first} has been told what it cost, and has offered to pay it back at a dollar a week.` : `${z.about.first} has started saying good morning to you on the street, very loud, standing up straight.`}`,
       ],
-      missed: (z) => [`The lawyer took the money and stood next to ${z.about.first} looking sorry. He got a few months at Halloran, where it might have been nine. ${z.who.first} shook your hand all the same.`],
+      missed: (z) => [`The lawyer took the money and stood next to ${z.about.first} looking sorry. He got a few months at Halloran, where it might have been nine. ${isYou(z) ? 'You drove home with his coat on the seat beside you.' : `${z.who.first} shook your hand all the same.`}`],
     },
     {
       key: 'victim', size: 'large', stat: 'nerve',
@@ -124,7 +124,7 @@ const pinched: KindDef = {
       missed: (z) => [`${z.other!.first} ${z.other!.last} listened to you, shut the door, and rang the District Attorney's office. He described your coat. ${z.about.first} got six months, and there is a detective who knows your name.`],
     },
   ],
-  worse: (c, z) => { const d = sentence(c, z, 120, 270); return `${z.about.first} ${z.about.last} got ${jailMonths(d)} at Halloran ${deed(z).over(z)}. ${z.who.first} takes the ferry out on Sundays with a pie in ${his(z.who)} lap.`; },
+  worse: (c, z) => { const d = sentence(c, z, 120, 270); return `${z.about.first} ${z.about.last} got ${jailMonths(d)} at Halloran ${deed(z).over(z)}. ${isYou(z) ? 'Visiting is on Sundays, and the ferry is always full.' : `${z.who.first} takes the ferry out on Sundays with a pie in ${his(z.who)} lap.`}`; },
 };
 
 /** Somebody ordinary from a neighbourhood. */
@@ -190,11 +190,11 @@ const locked: KindDef = {
       tried: (z) => `paid for ${booked(z)}'s appeal`,
       good: (c, z) => { const i = z.about.inside; if (i) { const off = Math.min(i.until - c.w.day - 45, c.rng.int(90, 260)); if (off > 0) { i.until -= off; z.about.prisonUntil = i.until; } } },
       bad: () => true,
-      told: (z) => [`The lawyer found a juror who was the arresting officer's landlord. Months came off ${z.about.first}'s sentence. ${z.who.first} had the letter framed, and it hangs in the hall next to the Sacred Heart.`],
-      missed: (z) => [`The appeal ran to sixty pages and the judge's answer ran to one. ${z.about.first} serves it out. ${z.who.first} says you did what you could, and has said it to other people too.`],
+      told: (z) => [`The lawyer found a juror who was the arresting officer's landlord. Months came off ${z.about.first}'s sentence. ${isYou(z) ? 'The lawyer has asked if he may tell people.' : `${z.who.first} had the letter framed, and it hangs in the hall next to the Sacred Heart.`}`],
+      missed: (z) => [`The appeal ran to sixty pages and the judge's answer ran to one. ${z.about.first} serves it out. ${isYou(z) ? 'You have read the one page several times.' : `${z.who.first} says you did what you could, and has said it to other people too.`}`],
     },
   ],
-  worse: (c, z) => { z.about.health = Math.max(20, z.about.health - c.rng.int(8, 20)); return `${z.about.first} ${z.about.last} spent a week in the infirmary at ${gaol(z)}. He told ${z.who.first} he had walked into a door, and there are no doors on that tier.`; },
+  worse: (c, z) => { z.about.health = Math.max(20, z.about.health - c.rng.int(8, 20)); return `${z.about.first} ${z.about.last} spent a week in the infirmary at ${gaol(z)}. He told ${isYou(z) ? 'you' : z.who.first} he had walked into a door, and there are no doors on that tier.`; },
 };
 const nmOf = (p: Person) => `${p.first} ${p.last}`;
 
@@ -229,7 +229,8 @@ const sick: KindDef = {
     if (!near.length) return undefined;
     const low = near.find((k) => k.health < 42);
     const k = low ?? rng.weighted(near, (x) => 1 + (age(w, x) > 55 ? 2 : 0) + (age(w, x) < 10 ? 1.5 : 0) + (has(x, 'sickly') ? 3 : 0) - (x.id === p.id ? 0.7 : 0));
-    return k ? { about: k.id === p.id ? undefined : k.id, cost: price(w, 180) } : undefined;
+    if (!k || (!low && p.houseId !== w.player.houseId && houseMoney(w, p) > price(w, 540) && rng.chance(0.7))) return undefined;   // a house with money has it seen to before anybody hears
+    return { about: k.id === p.id ? undefined : k.id, cost: price(w, 180) };
   },
   start: (c, z) => { z.about.health = Math.min(z.about.health, c.rng.int(24, 38)); },
   over: (z) => !isAlive(z.about) || z.about.health >= 60,
@@ -247,7 +248,7 @@ const sick: KindDef = {
       good: (c, z) => cured(z, 45),
       bad: (c, z) => { fail(c, z, 0.3); return true; },
       told: (z) => [`A bed by the window, a doctor with clean cuffs, and a nun who does not let the relatives stay past eight. ${z.about.first} was home in two weeks and complaining about the pudding.`],
-      missed: (z) => [`They took ${him(z.about)} in the same night and did what they do. ${lives(z) ? `${z.about.first} came home thinner and does not do the stairs any more.` : `${z.about.first} died on the ward with a priest there and a clean sheet. ${z.who.first} says it was a decent place for it.`}`],
+      missed: (z) => [`They took ${him(z.about)} in the same night and did what they do. ${lives(z) ? `${z.about.first} came home thinner and does not do the stairs any more.` : `${z.about.first} died on the ward with a priest there and a clean sheet. ${z.self || isYou(z) ? 'The sister had written down the time, and what the weather was.' : `${z.who.first} says it was a decent place for it.`}`}`],
     },
     {
       key: 'doctor', size: 'small', cost: (z) => z.t.cost,
@@ -262,9 +263,9 @@ const sick: KindDef = {
       bad: (c, z) => { fail(c, z, 0.25); return true; },
       told: (z) => [
         `The doctor came in a black car, stayed forty minutes and washed his hands twice. ${z.about.first} was up by the second Sunday. The street is still talking about the car.`,
-        `He looked at the brown bottle from the clinic, smelled it, and poured it down the sink. ${z.about.first} is eating again. ${z.who.first} sent you a jar of something in oil.`,
+        `The doctor looked at the brown bottle from the clinic, smelled it, and poured it down the sink. ${z.about.first} is eating again${ourHouse(z) ? ', and sending things back.' : z.self ? `, and has sent you a jar of something in oil.` : `. ${z.who.first} sent you a jar of something in oil.`}`,
       ],
-      missed: (z) => [`The doctor came twice and the second time he sat down, which they do not do. ${lives(z) ? `${z.about.first} will live, he says, but not the way ${he(z.about)} did.` : `${z.about.first} died on the Thursday. ${z.who.first} kissed your hand at the funeral.`}`],
+      missed: (z) => [`The doctor came twice and the second time he sat down, which they do not do. ${lives(z) ? `${z.about.first} will live, he says, but not the way ${he(z.about)} did.` : `${z.about.first} died on the Thursday. ${z.self || isYou(z) ? 'The doctor sent back half of the money, which they do not do either.' : `${z.who.first} kissed your hand at the funeral.`}`}`],
     },
   ],
   worse: (c, z) => {
@@ -371,7 +372,7 @@ const school: KindDef = {
       able: (z) => `will pay ${z.about.first}'s school fees`,
       what: (z) => `paid ${booked(z)}'s school fees`,
       good: (c, z, h) => { learned(c, z); remember(c.w, z.who.id, h.id, { kind: 'debt', act: 'paid_for_school', w: 10 }); },
-      told: (z) => [`${z.about.first} starts in September in a jacket two sizes big, to last. ${z.who.first} said nothing at all. ${He(z.who)} went and found you the good chair.`],
+      told: (z) => [`${z.about.first} starts in September in a jacket two sizes big, to last. ${ourHouse(z) ? `${He(z.about)} has corrected your grammar once already.` : `${z.who.first} said nothing at all. ${He(z.who)} went and found you the good chair.`}`],
     },
   ],
   worse: (c, z) => { z.about.upbringing = 'street'; return `${z.about.first} ${z.about.last} left school and went to work on the ice wagon. The driver says ${he(z.about)} adds up faster than the office.`; },
@@ -478,8 +479,8 @@ const drafted: KindDef = {
       what: (z) => `kept ${booked(z)} out of the war`,
       good: (c, z) => { z.about.exempt = dayOf(1946); },
       bad: (c, z) => { draft(c, z.about); return true; },
-      told: (z) => [`The folder with ${z.about.first}'s name on it has gone to a warehouse in another state. ${He(z.about)} does not know it yet. ${z.who.first} says ${he(z.who)} will tell him when he stops doing push-ups.`],
-      missed: (z) => [`${z.about.first} found out. He put his jacket on, walked down to the induction centre and stood in line with everybody else. ${z.who.first} does not blame you. ${He(z.who)} does not say much at all.`],
+      told: (z) => [`The folder with ${z.about.first}'s name on it has gone to a warehouse in another state. ${He(z.about)} does not know it yet. ${isYou(z) ? 'You will tell him when he stops doing push-ups.' : `${z.who.first} says ${he(z.who)} will tell him when he stops doing push-ups.`}`],
+      missed: (z) => [`${z.about.first} found out. He put his jacket on, walked down to the induction centre and stood in line with everybody else. ${isYou(z) ? 'He shook your hand first. He had never done that before.' : `${z.who.first} does not blame you. ${He(z.who)} does not say much at all.`}`],
     },
     {
       key: 'pier', size: 'large',
@@ -505,11 +506,11 @@ const drafted: KindDef = {
       tried: (z) => `paid a doctor to keep ${booked(z)} home`,
       good: (c, z) => { z.about.exempt = dayOf(1946); },
       bad: (c, z) => { draft(c, z.about); return true; },
-      told: (z) => [`The doctor listened to ${z.about.first}'s chest with his eyes shut and heard ${money(z.t.cost)} worth of murmur. He is staying home. ${z.who.first} lit a candle, and then a second one for the boys who are going.`],
+      told: (z) => [`The doctor listened to ${z.about.first}'s chest with his eyes shut and heard ${money(z.t.cost)} worth of murmur. He is staying home. ${isYou(z) ? 'You lit a candle, and then a second one for the boys who are going.' : `${z.who.first} lit a candle, and then a second one for the boys who are going.`}`],
       missed: (z) => [`The Army has its own doctor. He read the letter, laughed, and passed ${z.about.first} fit for anything. The money is gone.`],
     },
   ],
-  worse: (c, z) => { draft(c, z.about); return `${z.about.first} ${z.about.last} went to the induction centre with a paper bag of sandwiches. ${z.who.first} walked him as far as the trolley.`; },
+  worse: (c, z) => { draft(c, z.about); return `${z.about.first} ${z.about.last} went to the induction centre with a paper bag of sandwiches. ${isYou(z) ? 'You' : z.who.first} walked him as far as the trolley.`; },
 };
 
 // ---------------------------------------------------------------- a husband with a temper
@@ -587,4 +588,3 @@ function tamed(z: Z, hurt: number) {
 }
 
 export const HOME_KINDS: KindDef[] = [pinched, locked, sick, burial, school, nuptials, drafted, husband];
-void hoodOf; void houseMoney; void GROWN;

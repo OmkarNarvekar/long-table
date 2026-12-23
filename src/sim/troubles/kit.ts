@@ -15,6 +15,7 @@ export interface Z {
   who: Person;              // whose trouble it is
   about: Person;            // whom it is about: a relative, or himself
   self: boolean;
+  named?: boolean;          // told on the page of the one it is about: he is Paul, and not "his boy Paul"
   other?: Person;           // the landlord, the lender, the husband, the groom, the man who wants him dead
   venue?: Venue;
 }
@@ -90,6 +91,11 @@ export function sinceWhen(w: World, day: number): string {
   const gone = w.day - day;
   return gone <= 0 ? 'since this morning' : gone <= 6 ? `since ${wd}` : gone <= 26 ? `since the ${nth(dd)}` : `since ${MONTHS[m]}`;
 }
+/** When it happened: "this morning", "on Sunday", "on the 14th", "in March". */
+export function backWhen(w: World, day: number): string {
+  const s = sinceWhen(w, day).slice(6);
+  return s === 'this morning' ? s : s.startsWith('the ') || s.endsWith('day') ? `on ${s}` : `in ${s}`;
+}
 /** "on Friday", "on the 14th", "in June". */
 export function onWhen(w: World, day: number): string {
   const d = dateOf(day), wd = DAYS[d.wd], dd = d.d, m = d.m;
@@ -105,13 +111,17 @@ export function kinWord(w: World, of: Person, to: Person): string {
   return k === 'son' && a < 25 ? 'boy' : k === 'daughter' && a < 20 ? 'girl' : k;
 }
 /** "his boy Paul"; "him" when the trouble is his own; the whole name when the two are not kin the street has a word for. */
-export const theirs = (z: Z) => { if (z.self) return him(z.who); const k = kinWord(z.w, z.who, z.about); return k ? `${his(z.who)} ${k} ${z.about.first}` : nm(z.about); };
+export const theirs = (z: Z) => { if (z.self) return him(z.who); if (z.named) return z.about.first; const k = kinWord(z.w, z.who, z.about); return k ? `${his(z.who)} ${k} ${z.about.first}` : nm(z.about); };
 export const Theirs = (z: Z) => { const s = theirs(z); return s.charAt(0).toUpperCase() + s.slice(1); };
 /** The same as the book writes it, where the man who owes is always "his" and "him". */
 export const booked = (z: Z) => { if (z.self) return 'him'; const k = kinWord(z.w, z.who, z.about); return k ? `his ${k} ${z.about.first}` : nm(z.about); };
 /** The same from the player's own table: "your brother Paul". */
 export const yours = (z: Z) => { const pl = z.w.people[z.w.player.charId]; const k = pl ? kinLabel(z.w, pl, z.about) : undefined; return z.about.id === pl?.id ? 'you' : k ? `your ${k} ${z.about.first}` : nm(z.about); };
 export const Yours = (z: Z) => { const s = yours(z); return s.charAt(0).toUpperCase() + s.slice(1); };
+/** The trouble is the player's own, and is told to him about himself. */
+export const isYou = (z: Z) => z.who.id === z.w.player.charId;
+/** It is somebody of the player's own house. */
+export const ourHouse = (z: Z) => z.who.houseId === z.w.player.houseId;
 export const hoodOf = (z: Z, p: Person = z.who) => z.w.hoods[p.hood]?.name ?? 'the block';
 
 // ---------------------------------------------------------------- people who could be asked

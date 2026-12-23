@@ -10,6 +10,7 @@ import { advanceDay, livingCost } from './tick';
 import { boardView, cityView, dossier, houseView, search, summary, visibleChronicle } from './view';
 import { performAction } from './player';
 import { resolveDecision, sweepDelegated } from './events';
+import { realKin } from './realkin';
 import { forgetStanding, governStanding } from './standing';
 import { CONSOLE_HELP, parseConsole, runCheat, type CheatCmd, type CheatResult } from './cheats';
 import type { Summary } from './viewtypes';
@@ -224,7 +225,7 @@ export class SimHost {
   command(cmd: Command): unknown {
     const r = this.dispatch(cmd);
     if (this.w) governStanding(this.w);
-    return r;
+    return typeof r === 'string' && this.w ? realKin(this.w, r) : r;   // whatever the player reads back is about people he has
   }
 
   private dispatch(cmd: Command): unknown {

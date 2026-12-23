@@ -2,14 +2,14 @@
 // window, a man who wants him dead, an election he is losing, an envelope he cannot fill. The landlord, the lender and the man
 // with the grudge are all people the city already has.
 import type { Person, Venue } from '../types';
-import { age, closeKin, hatred, has, he, him, his, isAlive, P, remember, skill } from '../world';
+import { age, closeKin, feel, hatred, has, he, him, his, isAlive, kinLabel, P, remember, skill } from '../world';
 import { reconcile } from '../acts';
 import { addHeat } from '../law';
 import { addHeat as hoodHeat, moveSentiment } from '../street';
 import { rankValue } from '../outfits';
 import { SHOP_KINDS } from '../proprietors';
 import { He, His } from '../text';
-import { booked, CITY, civilian, CLERGY, free, friendIn, houseMoney, inLife, landlordOf, lenderOn, mister, money, moveOut, oddsOf, onWhen, overHisHead, pick, placeOf, POLICE, price, theirs, Theirs, titled, tradeAt, turfOf, Yours, type KindDef, type Z } from './kit';
+import { booked, CITY, civilian, CLERGY, free, friendIn, houseMoney, inLife, isYou, landlordOf, lenderOn, mister, money, moveOut, oddsOf, onWhen, ourHouse, overHisHead, pick, placeOf, POLICE, price, theirs, Theirs, titled, tradeAt, turfOf, Yours, type KindDef, type Z } from './kit';
 
 const nmOf = (p: Person) => `${p.first} ${p.last}`;
 const shut = (z: Z, v: Venue | undefined) => !!v?.closedUntil && v.closedUntil > z.w.day;
@@ -146,8 +146,21 @@ const shylock: KindDef = {
       missed: (z) => [`${nmOf(z.other!)} says he has already passed the paper on to somebody over his head and yours. It may even be true.`],
     },
     {
+      key: 'blood', size: 'large', stat: 'presence',
+      can: (z, h) => z.other !== undefined && h.id !== z.other.id && closeKin(z.w, h).some((k) => k.id === z.other!.id) && !(inLife(h) && h.rank !== 'associate' && h.outfitId === z.other.outfitId && rankValue(h.rank) > rankValue(z.other.rank)),
+      label: (z, h) => `"He is my ${kinLabel(z.w, h, z.other!) ?? 'family'}. Let me talk to him."`,
+      hint: (z, h) => `Presence ${skill(h, 'presence')}. ${z.other!.first} does not talk about money with the family. He may make an exception, once.`,
+      able: (z) => `can talk to ${nmOf(z.other!)}, who is family`,
+      odds: (z, h) => oddsOf(h, 'presence', 0.42) + feel(z.w, z.other!.id, h.id).affection / 250,
+      what: (z) => `had ${nmOf(z.other!)} let him off the money`,
+      good: (_c, z) => clearDebt(z),
+      bad: () => false,
+      told: (z) => [`${nmOf(z.other!)} went on eating while you talked. Then he took a paper out of his jacket, put it under the wet bottle, and let the ink run. He says that was your birthday present.`],
+      missed: (z) => [`${nmOf(z.other!)} asked you whose bread you thought you were eating. He asked it nicely, and passed you the bread.`],
+    },
+    {
       key: 'nerve', size: 'large', stat: 'nerve',
-      can: (z, h) => inLife(h) && z.other !== undefined && h.outfitId !== z.other.outfitId,
+      can: (z, h) => inLife(h) && z.other !== undefined && h.outfitId !== z.other.outfitId && !closeKin(z.w, h).some((k) => k.id === z.other!.id),
       label: (z) => `"I will go and see ${nmOf(z.other!)}."`,
       hint: (z, h) => `Nerve ${skill(h, 'nerve')}. He is ${z.w.outfits[z.other!.outfitId ?? -1]?.name ?? 'somebody else'}'s man, and they may not care for the visit.`,
       able: (z) => `will go and see ${nmOf(z.other!)} about it`,
@@ -195,10 +208,11 @@ const work: KindDef = {
   topic: (z) => (z.self ? 'work' : `work for ${theirs(z)}`),
   line: (z) => [`${z.self ? He(z.who) : Theirs(z)} is out of work. ${laid(z)}.`],
   ask: (z) => [
-    `${laid(z)}. ${z.self ? He(z.who) : Theirs(z)} has been getting up at five anyway and going out with ${his(z.about)} lunch, so the neighbours will not know. They know.`,
+    `${z.self ? '' : `It is ${theirs(z)}. `}${laid(z)}. ${He(z.about)} has been getting up at five anyway and going out with ${his(z.about)} lunch, so the neighbours will not know. They know.`,
     `${z.self ? He(z.who) : Theirs(z)} has no work. ${laid(z)}. ${He(z.about)} is ${age(z.w, z.about)} and strong, and ${he(z.who)} would like somebody to say so to somebody.`,
   ],
-  home: (z) => [`${Yours(z)} has no work. ${laid(z)}. ${He(z.about)} still goes out at five every morning with ${his(z.about)} lunch in a bag, and somebody from the block saw ${him(z.about)} eating it in the ferry terminal.`],
+  home: (z) => [`${Yours(z)} has no work. ${laid(z)}. ${He(z.about)} still goes out at five every morning with ${his(z.about)} lunch in a bag, and somebody from the block saw ${him(z.about)} eating it in the ferry terminal.`,
+    `The flat has never been so well mended. ${Yours(z)} has been out of work for five weeks, and has done all the hinges, and is starting on the clock. ${laid(z)}.`],
   find: (c, p) => {
     const { w, rng } = c;
     const mine = p.houseId === w.player.houseId;
@@ -219,7 +233,7 @@ const work: KindDef = {
       able: (z) => `can get ${z.self ? him(z.who) : z.about.first} a union card`,
       what: (z) => `got ${booked(z)} a union card`,
       good: (c, z) => hire(z, 'dockworker', 60),
-      told: (z) => [`${z.about.first} was called out at six on Monday, by name, and did not answer at first, because it was still the other fellow's name. ${z.who.first} sent a cake to the club, and a boy to say that it was not for the whole club.`],
+      told: (z) => [`${z.about.first} was called out at six on Monday, by name, and did not answer at first, because it was still the other fellow's name. ${ourHouse(z) ? `${He(z.about)} came home with splinters and showed them to everybody.` : `${z.who.first} sent a cake to the club, and a boy to say that it was not for the whole club.`}`],
     },
     {
       key: 'cityjob', size: 'large',
@@ -252,8 +266,8 @@ const work: KindDef = {
       tried: () => 'kept his table going when there was no work',
       good: (c, z) => { hire(z, z.t.was ?? 'clerk', z.t.cost); },
       bad: () => true,
-      told: (z) => [`It lasted until ${z.about.first} got taken on again. The first thing out of the first pay was a box of pastry with your name on the string.`],
-      missed: (z) => [`It lasted seven weeks, with a lot of beans. ${z.about.first} still has no work. ${z.who.houseId === z.w.player.houseId ? `${He(z.about)} has started mending things that were not broken.` : `${z.who.first} owes you, and tells you so whenever you meet.`}`],
+      told: (z) => [`It lasted until ${z.about.first} got taken on again. The first thing out of the first pay was a box of pastry${ourHouse(z) ? ' for the whole table. There was none left by the time it got to you.' : ' with your name on the string.'}`],
+      missed: (z) => [`It lasted seven weeks, with a lot of beans. ${z.about.first} still has no work. ${ourHouse(z) ? `${He(z.about)} has started mending things that were not broken.` : `${z.who.first} owes you, and tells you so whenever you meet.`}`],
     },
   ],
   worse: (c, z) => {
@@ -272,13 +286,17 @@ const SHOP: Record<number, { line: (z: Z) => string; ask: (z: Z) => string }> = 
   0: { line: (z) => `Somebody has put a brick through the window of ${place(z)} three Saturdays running.`, ask: (z) => `Boys from another street have been putting a brick through the window of ${place(z)} every Saturday. They come back on Monday to buy gum. The glazier has begun to wave.` },
   1: { line: (z) => `The inspector has written ${place(z)} up for the drains, the ceiling and a cat.`, ask: (z) => `The inspector came to ${place(z)} and wrote up the drains, the ceiling and the cat. ${He(z.who)} says there is no cat. The inspector says he saw a cat, and that ${money(z.t.cost)} would help him forget its face, and that otherwise there will be a padlock.` },
   2: { line: (z) => `There is a police padlock on ${place(z)}.`, ask: (z) => `There is a police padlock on ${place(z)} for something that was going on in the back. The front is what the family lives on. The milk is still in there.` },
+  4: { line: (z) => `A man with a handkerchief over his face has robbed ${place(z)} twice this month.`, ask: (z) => `A man with a handkerchief over his face has been into ${place(z)} twice this month with a pistol. The second time he said good evening. ${He(z.who)} thinks ${he(z.who)} knows the shoes.` },
+  5: { line: (z) => `The delivery truck has stopped coming to ${place(z)}, because somebody across the street pays it not to.`, ask: (z) => `The delivery truck goes past ${place(z)} now and does not stop. A man across the street pays the driver to keep going. The driver waves. ${He(z.who)} has one shelf of tins left, and has spread them out.` },
   3: { line: (z) => `The envelope on ${place(z)} has gone up twice, and the takings have not.`, ask: (z) => `${turfName(z)} has put the envelope on ${place(z)} up twice since the holidays. ${He(z.who)} pays it. ${He(z.who)} has stopped paying the coal man so that ${he(z.who)} can pay it.` },
 };
 const turfName = (z: Z) => { const o = z.w.outfits[z.venue?.owner ?? -1]; return o ? o.name.replace(/^the /, 'The ') : 'Somebody'; };
+/** What can go wrong with any shop: a brick, an inspector, a robber, a truck that does not stop. The other two need a reason. */
+export const ANY_SHOP = [1, 0, 5, 4];
 const reopen = (z: Z) => { const v = z.venue!; v.closedUntil = undefined; v.boostUntil = Math.max(v.boostUntil ?? 0, z.w.day + 60); };
 const shop: KindDef = {
   key: 'shop', days: [16, 30],
-  title: (z) => (z.t.v === 0 ? `Bricks through the window of ${place(z)}` : z.t.v === 1 ? `The inspector and ${place(z)}` : z.t.v === 2 ? `A padlock on ${place(z)}` : `The envelope on ${place(z)}`),
+  title: (z) => [`Bricks through the window of ${place(z)}`, `The inspector and ${place(z)}`, `A padlock on ${place(z)}`, `The envelope on ${place(z)}`, `Two robberies at ${place(z)}`, `No deliveries at ${place(z)}`][z.t.v] ?? place(z),
   topic: place,
   line: (z) => [(SHOP[z.t.v] ?? SHOP[0]).line(z)],
   ask: (z) => [(SHOP[z.t.v] ?? SHOP[0]).ask(z)],
@@ -288,7 +306,7 @@ const shop: KindDef = {
     if (!v) return undefined;
     if (v.closedUntil && v.closedUntil > w.day + 20) return { venue: v.id, cost: price(w, 200), v: 2 };
     if (v.pace === 'squeeze' && v.owner !== undefined) return { venue: v.id, cost: price(w, 120), v: 3 };
-    return { venue: v.id, cost: price(w, 120), v: rng.chance(0.55) ? 1 : 0 };
+    return { venue: v.id, cost: price(w, 120), v: rng.pick(ANY_SHOP) };
   },
   over: (z) => !z.venue || z.venue.proprietor !== z.who.id || (z.t.v === 2 && !shut(z, z.venue)) || (z.t.v === 3 && z.venue.pace !== 'squeeze'),
   ways: [
@@ -317,13 +335,28 @@ const shop: KindDef = {
     },
     {
       key: 'doorway', size: 'small',
-      can: (z, h) => z.t.v === 0 && inLife(h),
+      can: (z, h) => (z.t.v === 0 || z.t.v === 4) && inLife(h),
       label: () => '"One of ours will stand in the door for a week. He likes apples."',
-      hint: () => 'It costs you nothing. Boys can count.',
+      hint: (z) => (z.t.v === 0 ? 'It costs you nothing. Boys can count.' : 'It costs you nothing. He will not have to show anybody anything.'),
       able: (z) => `can have somebody stand in the doorway of ${place(z)}`,
       what: (z) => `put a man in the doorway of ${place(z)}`,
       good: (c, z, h) => { z.venue!.guardUntil = c.w.day + 30; if (h.outfitId !== null) moveSentiment(c.w, z.venue!.hood, h.outfitId, 1.5, 0.5); },
-      told: (z) => [`He leaned on the doorframe of ${place(z)} for a week and ate an apple every morning, slowly, with a knife. The boys have found another street. ${z.who.first} has told him there are always apples.`],
+      told: (z) => [z.t.v === 4
+        ? `He sat by the stove in ${place(z)} for a week with his coat open. On the Thursday a man came in with a handkerchief over his face, looked round, blew his nose with it, and bought matches.`
+        : `He leaned on the doorframe of ${place(z)} for a week and ate an apple every morning, slowly, with a knife. The boys have found another street. ${z.who.first} has told him there are always apples.`],
+    },
+    {
+      key: 'truck', size: 'small', stat: 'nerve',
+      can: (z, h) => z.t.v === 5 && (h.role === 'unionman' || inLife(h)),
+      label: (z, h) => (h.role === 'unionman' ? '"The drivers are ours. It will stop."' : '"It will stop. I will be standing in the road."'),
+      hint: (_z, h) => (h.role === 'unionman' ? 'A word at the hall.' : `Nerve ${skill(h, 'nerve')}. The driver is a big man, and he has been paid.`),
+      able: (z) => `can get the truck to stop at ${place(z)} again`,
+      odds: (_z, h) => (h.role === 'unionman' ? 0.95 : oddsOf(h, 'nerve', 0.76, 0.025)),
+      what: (z) => `got the delivery truck to stop at ${place(z)} again`,
+      good: (c, z, h) => { z.venue!.boostUntil = Math.max(z.venue!.boostUntil ?? 0, c.w.day + 45); if (h.outfitId !== null) moveSentiment(c.w, z.venue!.hood, h.outfitId, 1, 0.5); },
+      bad: () => false,
+      told: (z) => [`You stood in the road with your hands in your pockets until the truck stopped. The driver said he had been meaning to. ${place(z)} had three deliveries on the Thursday, and nowhere to put them.`],
+      missed: (z) => [`You stood in the road. The driver went round you, and waved. ${z.who.first} was watching from the window, and moved a tin.`],
     },
     {
       key: 'word', size: 'large',
@@ -341,17 +374,19 @@ const shop: KindDef = {
     {
       key: 'fine', size: 'small', cost: (z) => z.t.cost,
       can: () => true,
-      label: (z) => (z.t.v === 1 ? `"Pay the man. Here." (${money(z.t.cost)})` : z.t.v === 2 ? `"Pay the fine and get your door open." (${money(z.t.cost)})` : z.t.v === 0 ? `"Put a shutter on it. Here." (${money(z.t.cost)})` : `"Pay the coal man. Here." (${money(z.t.cost)})`),
-      hint: (z) => (z.t.v === 3 ? 'It gets them through the season. The envelope stays where it is.' : 'Money fixes this one.'),
-      able: (z) => (z.t.v === 1 ? 'will pay the inspector' : z.t.v === 2 ? 'will pay the fine' : z.t.v === 0 ? 'will pay for a steel shutter' : 'will lend something until the takings pick up'),
-      what: (z) => (z.t.v === 1 ? `paid the inspector to forget about ${place(z)}` : z.t.v === 2 ? `paid the fine to open ${place(z)} again` : z.t.v === 0 ? `paid for the shutter on ${place(z)}` : `kept ${place(z)} open when the money ran short`),
+      label: (z) => (z.t.v === 1 ? `"Pay the man. Here." (${money(z.t.cost)})` : z.t.v === 4 ? `"Get a dog. A big one." (${money(z.t.cost)})` : z.t.v === 5 ? `"Pay the driver more than the other fellow does." (${money(z.t.cost)})` : z.t.v === 2 ? `"Pay the fine and get your door open." (${money(z.t.cost)})` : z.t.v === 0 ? `"Put a shutter on it. Here." (${money(z.t.cost)})` : `"Pay the coal man. Here." (${money(z.t.cost)})`),
+      hint: (z) => (z.t.v === 3 ? 'It gets them through the season. The envelope stays where it is.' : z.t.v === 4 ? 'And a bell for the door, so that the dog knows.' : 'Money fixes this one.'),
+      able: (z) => (z.t.v === 1 ? 'will pay the inspector' : z.t.v === 4 ? 'will pay for a dog' : z.t.v === 5 ? 'will pay the driver to stop' : z.t.v === 2 ? 'will pay the fine' : z.t.v === 0 ? 'will pay for a steel shutter' : 'will lend something until the takings pick up'),
+      what: (z) => (z.t.v === 1 ? `paid the inspector to forget about ${place(z)}` : z.t.v === 4 ? `paid for the dog at ${place(z)}` : z.t.v === 5 ? `paid the driver to stop at ${place(z)} again` : z.t.v === 2 ? `paid the fine to open ${place(z)} again` : z.t.v === 0 ? `paid for the shutter on ${place(z)}` : `kept ${place(z)} open when the money ran short`),
       good: (c, z) => { if (z.t.v === 1 || z.t.v === 2) reopen(z); z.who.wealth += z.t.v === 3 ? z.t.cost : 0; },
-      told: (z) => [z.t.v === 1 ? `The inspector counted it with his back to the window, tore up the page and bought a stick of gum on the way out. He asked the price of the gum.` : z.t.v === 2 ? `${place(z)} opened again on the Monday. There was a line, because everybody wanted to see what had been in the back.` : z.t.v === 0 ? `It is a good steel shutter and it makes a noise like the end of the world. The whole block now knows what time ${place(z)} closes.` : `The coal man has been paid. ${z.who.first} has stopped looking at the door on Fridays before it opens.`],
+      told: (z) => [z.t.v === 1 ? `The inspector counted it with his back to the window, tore up the page and bought a stick of gum on the way out. He asked the price of the gum.` : z.t.v === 4 ? `The dog is called Bishop and weighs more than ${z.who.first} does. Nobody has been in with a handkerchief. For the first week nobody came in at all.` : z.t.v === 5 ? `The truck stops at ${place(z)} now, and goes past the man across the street. ${z.who.first} waves.` : z.t.v === 2 ? `${place(z)} opened again on the Monday. There was a line, because everybody wanted to see what had been in the back.` : z.t.v === 0 ? `It is a good steel shutter and it makes a noise like the end of the world. The whole block now knows what time ${place(z)} closes.` : `The coal man has been paid. ${z.who.first} has stopped looking at the door on Fridays before it opens.`],
     },
   ],
   worse: (c, z) => {
     const v = z.venue!;
     if (z.t.v === 0) { z.who.wealth = Math.max(0, z.who.wealth - price(c.w, 60)); return `${place(z)} has boards over the window now, and a sign on the boards that says it is open.`; }
+    if (z.t.v === 4) { z.who.wealth = Math.max(0, z.who.wealth - price(c.w, 80)); return `The man with the handkerchief came back to ${place(z)} a third time and took the till as well, with the drawer. He said good night.`; }
+    if (z.t.v === 5) { z.who.wealth = Math.max(0, z.who.wealth - price(c.w, 60)); return `${place(z)} has tins in the window, and behind them more of the same tins.`; }
     if (z.t.v === 3) { if (v.owner !== undefined) moveSentiment(c.w, v.hood, v.owner, -3, 0.5); return `${z.who.first} ${z.who.last} paid the envelope on ${place(z)} out of the burial club money.`; }
     v.closedUntil = Math.max(v.closedUntil ?? 0, c.w.day + c.rng.int(45, 80));
     return `${place(z)} is shut, by order, and the order is glued to the glass. ${z.who.first} ${z.who.last} has gone to work in somebody else's.`;

@@ -8,7 +8,7 @@ import { addHeat, addOutfitHeat } from '../law';
 import { moveSentiment } from '../street';
 import { He, His, nm } from '../text';
 import { pickCivilian } from './home';
-import { booked, brief, CITY, CLERGY, free, friendIn, inLife, money, oddsOf, pick, POLICE, price, sinceWhen, theirs, Theirs, titled, turfOf, yours, Yours, type KindDef, type Z } from './kit';
+import { backWhen, booked, brief, CITY, CLERGY, free, friendIn, inLife, isYou, money, oddsOf, ourHouse, pick, POLICE, price, theirs, Theirs, titled, turfOf, yours, Yours, type KindDef, type Z } from './kit';
 
 const sameRoof = (c: Ctx, p: Person, ok: (k: Person) => boolean) => closeKin(c.w, p).filter((k) => isAlive(k) && k.id !== p.id && k.houseId === p.houseId && k.hood === p.hood && k.id !== c.w.player.charId && free(c.w, k) && ok(k));
 const kidOf = (z: { w: Z['w'] }, p: Person, lo: number, hi: number) => p.children.map((id) => z.w.people[id]).find((k) => isAlive(k) && k.houseId === p.houseId && age(z.w, k) >= lo && age(z.w, k) <= hi);
@@ -17,23 +17,27 @@ const shutUp = (z: { w: Z['w'] }, v: Venue) => !!v.closedUntil && v.closedUntil 
 // ---------------------------------------------------------------- a burglary
 
 const GOODS: { thing: string; from?: number; to?: number }[] = [
-  { thing: 'sewing machine', to: 1965 }, { thing: 'accordion', to: 1972 }, { thing: 'radio', from: 1926, to: 1955 }, { thing: 'good overcoat' },
+  { thing: 'sewing machine', to: 1965 }, { thing: 'accordion', to: 1972 }, { thing: 'radio', from: 1926, to: 1955 }, { thing: 'overcoat' },
   { thing: 'record player', from: 1956, to: 1988 }, { thing: 'television', from: 1952 }, { thing: 'video recorder', from: 1983, to: 2003 }, { thing: 'computer', from: 1994 },
 ];
 const goods = (z: Z) => { const l = GOODS.filter((g) => z.yr >= (g.from ?? 0) && z.yr <= (g.to ?? 9999)); return pick(l, z.t.v).thing; };
 const robbed: KindDef = {
   key: 'robbed', days: [14, 26],
-  title: (z) => `${His(z.who)} ${goods(z)} is gone`,
+  title: (z) => (ourHouse(z) ? `The ${goods(z)} is gone` : `${His(z.who)} ${goods(z)} is gone`),
   topic: () => 'a burglary',
   line: (z) => [`Somebody went through ${his(z.who)} flat in the daytime and took ${his(z.who)} ${goods(z)}.`],
   ask: (z) => [
     `Somebody came in by the airshaft while they were all at Mass, and went out by the front door with ${his(z.who)} ${goods(z)}. Nobody saw a thing. The whole building was very firm about it.`,
     `${His(z.who)} ${goods(z)} is gone. The door was locked and is still locked. ${He(z.who)} has asked on every landing, and on the third floor they answered before ${he(z.who)} had finished the question.`,
   ],
-  home: (z) => [`Somebody came in by the airshaft while you were all at Mass. They took the ${goods(z)}, and the cold chicken, and they shut the window after them.`],
+  home: (z) => [
+    `Somebody came in by the airshaft while you were all at Mass. They took the ${goods(z)}, and the cold chicken, and they shut the window after them.`,
+    `The flat was gone through on Thursday afternoon. They went past the good spoons and took the ${goods(z)}, so it was somebody who could not tell a good spoon.`,
+    `You have been robbed. The ${goods(z)} is gone, and so is the doormat. Nobody can explain the doormat.`,
+  ],
   find: (c, p) => {
-    const { w } = c;
-    if (inLife(p) && p.houseId !== w.player.houseId) return undefined;
+    const { w, rng } = c;
+    if (p.houseId !== w.player.houseId && (inLife(p) || rng.chance(0.55))) return undefined;
     const thief = pickCivilian(c, p.hood, (q) => q.sex === 'm' && q.houseId !== p.houseId && age(w, q) >= 16 && age(w, q) <= 27);
     return thief ? { other: thief.id, cost: price(w, 80) } : undefined;
   },
@@ -50,7 +54,7 @@ const robbed: KindDef = {
       good: (c, z, h) => { remember(c.w, z.other!.id, h.id, { kind: 'dread', act: 'threatened', w: 5 }); },
       bad: () => false,
       told: (z) => [
-        `${nm(z.other!)} carried it back up himself, four floors, with two of your friends behind him giving advice. ${z.who.first} gave him a glass of water. Then ${he(z.who)} remembered who he was, and took back the glass.`,
+        `${nm(z.other!)} carried it back up himself, four floors, with two of your friends behind him giving advice. ${isYou(z) ? 'You gave him a glass of water. Then you remembered who he was, and took back the glass.' : `${z.who.first} gave him a glass of water. Then ${he(z.who)} remembered who he was, and took back the glass.`}`,
         ...(isAlive(P(z.w, z.other!.mother)) ? [`It was in ${z.other!.first}'s mother's front room with a doily on it. She had thought it was a present. She brought it round herself, and she was holding ${z.other!.first} by the ear.`] : []),
       ],
       missed: (z) => [`${nm(z.other!)} had sold it by the Monday, to a man with a van. He showed you his empty hands, both sides, like a conjuror.`],
@@ -65,8 +69,8 @@ const robbed: KindDef = {
       what: (z) => `got his ${goods(z)} out of the property room`,
       good: () => undefined,
       bad: () => false,
-      told: (z) => [`It was on the third shelf. You signed for it, and so did a lieutenant, who wanted to know if ${z.who.first} would sell.`],
-      missed: (z) => [`There were nine of them on the shelf, and none was ${his(z.who)}. The sergeant said to pick one.`],
+      told: (z) => [`It was on the third shelf. You signed for it, and so did a lieutenant, who wanted to know if ${isYou(z) ? 'you' : z.who.first} would sell.`],
+      missed: (z) => [`There were nine of them on the shelf, and none was ${isYou(z) ? 'yours' : his(z.who) === 'her' ? 'hers' : 'his'}. The sergeant said to pick one.`],
     },
     {
       key: 'buy', size: 'small', cost: (z) => z.t.cost,
@@ -76,10 +80,10 @@ const robbed: KindDef = {
       able: () => 'will pay for another',
       what: (z) => `bought him a new ${goods(z)}`,
       good: () => undefined,
-      told: (z) => [`It came in a box with straw in it. ${z.who.first} has kept the box. ${He(z.who)} has kept the straw.`],
+      told: (z) => [`It came in a box with straw in it. ${ourHouse(z) ? 'Nobody in the house will throw away the box. Nobody will throw away the straw.' : `${z.who.first} has kept the box. ${He(z.who)} has kept the straw.`}`],
     },
   ],
-  worse: (_c, z) => `${nm(z.who)}'s ${goods(z)} was in a window on Carver Street for nine dollars, and then one day it was not. ${He(z.who)} used to go past and look at it.`,
+  worse: (_c, z) => (isYou(z) ? `Your ${goods(z)} was in a window on Carver Street for nine dollars. You went back with the nine dollars, and it had been sold.` : `${nm(z.who)}'s ${goods(z)} was in a window on Carver Street for nine dollars, and then one day it was not. ${He(z.who)} used to go past and look at it.`),
 };
 
 // ---------------------------------------------------------------- gone with a suitcase
@@ -89,13 +93,13 @@ const gone: KindDef = {
   key: 'gone', days: [24, 45],
   title: (z) => `${z.about.first} has not come home`,
   topic: theirs,
-  line: (z) => [`${Theirs(z)} went out with a suitcase ${sinceWhen(z.w, z.t.since)} and has not been home.`],
+  line: (z) => [`${Theirs(z)} went out with a suitcase ${backWhen(z.w, z.t.since)} and has not been home.`],
   ask: (z) => [
-    `${Theirs(z)} went out with the good suitcase ${sinceWhen(z.w, z.t.since)} and has not come home. ${He(z.about)} is ${age(z.w, z.about)}. There was a note under the salt. It says not to worry, and it does not say where.`,
+    `${Theirs(z)} went out with the good suitcase ${backWhen(z.w, z.t.since)} and has not come home. ${He(z.about)} is ${age(z.w, z.about)}. There was a note under the salt. It says not to worry, and it does not say where.`,
     `${Theirs(z)} has gone off with ${nm(z.other!)}. There has been one card. It has a hotel on the front, and somebody has put a cross on one of the windows.`,
   ],
   home: (z) => [
-    `${Yours(z)} went out with the good suitcase ${sinceWhen(z.w, z.t.since)} and has not come home. ${He(z.about)} is ${age(z.w, z.about)}. The bed was made. That was how everybody knew.`,
+    `${Yours(z)} went out with the good suitcase ${backWhen(z.w, z.t.since)} and has not come home. ${He(z.about)} is ${age(z.w, z.about)}. The bed was made. That was how everybody knew.`,
     `${Yours(z)} has gone off with ${nm(z.other!)}. There was a note under the salt, and nobody found it until somebody wanted the salt.`,
   ],
   find: (c, p) => {
@@ -118,7 +122,7 @@ const gone: KindDef = {
       what: (z) => `had ${booked(z)} found and brought home`,
       good: (_c, z) => back(z),
       bad: () => false,
-      told: (z) => [`${He(z.about)} was in a rooming house across the river with ${nm(z.other!)}, a gas ring and a cat. ${He(z.about)} came home on condition that the cat came too. It sleeps on ${z.who.first}'s chair.`],
+      told: (z) => [`${He(z.about)} was in a rooming house across the river with ${nm(z.other!)}, a gas ring and a cat. ${He(z.about)} came home on condition that the cat came too. It sleeps on ${isYou(z) ? 'your' : `${z.who.first}'s`} chair.`],
       missed: (z) => [`They had paid until Thursday and left on Wednesday. The man on the desk remembered the suitcase. He did not remember ${z.about.first}.`],
     },
     {
@@ -146,10 +150,10 @@ const gone: KindDef = {
       good: (_c, z) => back(z),
       bad: () => true,
       told: (z) => [`${z.about.first} came home on the Sunday with most of it still in the envelope, put it on the table, and asked what there was to eat.`],
-      missed: (z) => [`${z.about.first} kept it, and wrote to say thank you. There is an address on the letter now. ${z.who.first} has read the address more often than the letter.`],
+      missed: (z) => [`${z.about.first} kept it, and wrote to say thank you. There is an address on the letter now. ${isYou(z) ? 'You have read the address more often than the letter.' : `${z.who.first} has read the address more often than the letter.`}`],
     },
   ],
-  worse: (c, z) => `${nm(z.about)} did not come home. A card came in ${MONTHS[dateOf(c.w.day).m]} to say that the weather was good. ${z.who.first} keeps it behind the clock.`,
+  worse: (c, z) => `${nm(z.about)} did not come home. A card came in ${MONTHS[dateOf(c.w.day).m]} to say that the weather was good. ${isYou(z) ? 'It is behind the clock.' : `${z.who.first} keeps it behind the clock.`}`,
 };
 
 // ---------------------------------------------------------------- a man with a system
@@ -164,7 +168,10 @@ const cards: KindDef = {
     `${Theirs(z)} goes into ${z.venue!.name} on a Friday with the wages in ${his(z.about)} pocket, and comes out without them. That is three Fridays. ${z.about.spouse === z.who.id ? `${He(z.who)} saw ${his(z.who)} own wedding ring in a pawnshop window, with a ticket on it.` : `${His(z.about)} good shoes went last week, and ${he(z.about)} told everybody they were being mended.`}`,
     `It is ${theirs(z)}. ${He(z.about)} has a system. ${He(z.about)} has explained it to everybody in the house, with matches, and it does work with matches. At ${z.venue!.name} they use money.`,
   ],
-  home: (z) => [`${Yours(z)} has a system. ${He(z.about)} explained it at supper with matches, and it does work with matches. At ${z.venue!.name} they use money, and that is three weeks' wages.`],
+  home: (z) => [
+    `${Yours(z)} has a system. ${He(z.about)} explained it at supper with matches, and it does work with matches. At ${z.venue!.name} they use money, and that is three weeks' wages.`,
+    `${Yours(z)} came home from ${z.venue!.name} in somebody else's coat. ${His(z.about)} own is on the table there with three weeks' wages, and ${he(z.about)} expects to have both back on Friday.`,
+  ],
   find: (c, p) => {
     const { w } = c;
     const k = sameRoof(c, p, (q) => age(w, q) >= 18 && has(q, 'gambler') && !inLife(q))[0];
@@ -217,7 +224,7 @@ const cards: KindDef = {
       able: (z) => `will make good what ${z.about.first} lost`,
       what: (z) => `made good what ${booked(z)} had lost at cards`,
       good: (_c, z) => { z.who.wealth += z.t.cost; },
-      told: (z) => [`${z.who.first} put it in a tin, and put the tin where ${z.about.first} would not find it. ${z.about.first} is looking.`],
+      told: (z) => [`It went into a tin, and the tin went where ${z.about.first} would not find it. ${z.about.first} is looking.`],
     },
   ],
   worse: (c, z) => { z.who.wealth = Math.max(0, z.who.wealth - price(c.w, 120)); return `${nm(z.about)} put the last of it on a horse called Patience. It has not come in yet.`; },
@@ -230,14 +237,14 @@ const ROWS: Row[] = [
   { thing: 'the trumpet', ok: (z, o) => !!kidOf(z, o, 8, 16),
     story: (z) => { const k = kidOf(z, z.other!, 8, 17); return `${nm(z.other!)} has bought ${k?.first ?? 'the child'} a trumpet. ${k ? `${k.first} is ${age(z.w, k)} and` : 'The child'} knows the first half of one song.`; },
     end: () => 'The trumpet is played from four until five now, in the cellar, with a sock in it.' },
-  { thing: 'the pigeons', story: (z) => `${nm(z.other!)} keeps forty pigeons on the roof, and there is not a clean sheet in the building. ${He(z.who)} has counted them twice, to be fair.`,
-    end: (z) => `There are eleven pigeons now, and they have names. One of them is called ${z.who.first}.` },
+  { thing: 'the pigeons', story: (z) => `${nm(z.other!)} keeps forty pigeons on the roof, and there is not a clean sheet in the building. ${isYou(z) ? 'You have' : `${He(z.who)} has`} counted them twice, to be fair.`,
+    end: (z) => `There are eleven pigeons now, and they have names. ${isYou(z) ? 'One of them is named after you.' : `One of them is called ${z.who.first}.`}` },
   { thing: 'the hallway', story: (z) => `${nm(z.other!)} has painted half of the hallway green. It is ${z.other!.first}'s half. There is a line down the middle of the ceiling.`,
     end: () => 'The hallway is green on both sides. Nobody likes it, and they are agreed about that.' },
-  { thing: 'the fish', story: (z) => `${nm(z.other!)} fries fish at six in the morning and it comes up through the floor. ${His(z.who)} good coat is followed by cats.`,
+  { thing: 'the fish', story: (z) => `${nm(z.other!)} fries fish at six in the morning and it comes up through the floor. ${isYou(z) ? 'Your' : His(z.who)} good coat is followed by cats.`,
     end: (z) => `The fish is fried at noon. ${z.other!.first} sent up a plate of it, and it turns out to be very good fish.` },
-  { thing: 'the parking place', from: 1952, story: (z) => `There is one place to park in front of the building, and ${nm(z.other!)} keeps it with a kitchen chair. On Tuesday ${nm(z.who)} put a chair there too. There are now four chairs.`,
-    end: () => 'They have it week and week about, and there is a calendar. Each of them says the other one cheats in February.' },
+  { thing: 'the parking place', from: 1952, story: (z) => `There is one place to park in front of the building, and ${nm(z.other!)} keeps it with a kitchen chair. On Tuesday ${isYou(z) ? 'you' : nm(z.who)} put a chair there too. There are now four chairs.`,
+    end: () => 'They have it week and week about, and there is a calendar. Both sides say the other one cheats in February.' },
 ];
 const row = (z: Z): Row => { const l = ROWS.filter((r) => z.yr >= (r.from ?? 0) && (!r.ok || !z.other || r.ok(z, z.other))); return pick(l, z.t.v); };
 const patched = (c: Ctx, z: Z) => { for (const [a, b] of [[z.who, z.other!], [z.other!, z.who]]) { const r = c.w.rels[`${a.id}>${b.id}`]; if (r) for (const m of r.mems) if (m.kind === 'slight' && m.act === 'insulted') m.w *= 0.2; } };
@@ -250,10 +257,10 @@ const quarrel: KindDef = {
     `${row(z).story(z)} They are not speaking to each other. They do it loudly, with the doors open.`,
     `${row(z).story(z)} ${He(z.who)} said something on the stairs that ${he(z.who)} cannot take back. ${He(z.who)} has thought of two more things since.`,
   ],
-  home: (z) => [`${z.who.id === z.w.player.charId ? 'You are' : `${Yours(z)} is`} not speaking to ${nm(z.other!)}. ${row(z).story(z)}`],
+  home: (z) => [`${isYou(z) ? 'You are' : `${Yours(z)} is`} not speaking to ${nm(z.other!)}. ${row(z).story(z)}`],
   find: (c, p) => {
-    const { w } = c;
-    if (inLife(p)) return undefined;
+    const { w, rng } = c;
+    if (inLife(p) || (p.houseId !== w.player.houseId && rng.chance(0.55))) return undefined;
     const o = pickCivilian(c, p.hood, (q) => q.houseId !== p.houseId && age(w, q) >= 26 && age(w, q) <= 74 && !CLERGY.has(q.role));
     return o ? { other: o.id, cost: price(w, 40) } : undefined;
   },
@@ -294,10 +301,10 @@ const quarrel: KindDef = {
       able: () => 'will pay for some peace on that staircase',
       what: (z) => `paid for some peace over ${row(z).thing}`,
       good: patched,
-      told: (z) => [`${z.who.first} bought ${z.other!.first} a cake, and ${z.other!.first} bought ${z.who.first} a cake, and they met on the stairs carrying them.`],
+      told: (z) => [isYou(z) ? `You bought ${z.other!.first} a cake, and ${z.other!.first} bought you a cake, and you met on the stairs carrying them.` : `${z.who.first} bought ${z.other!.first} a cake, and ${z.other!.first} bought ${z.who.first} a cake, and they met on the stairs carrying them.`],
     },
   ],
-  worse: (c, z) => { z.who.wealth = Math.max(0, z.who.wealth - price(c.w, 60)); return `${nm(z.who)} and ${nm(z.other!)} have gone to law over ${row(z).thing}. The lawyer has bought a boat.`; },
+  worse: (c, z) => { z.who.wealth = Math.max(0, z.who.wealth - price(c.w, 60)); return `${isYou(z) ? 'You' : nm(z.who)} and ${nm(z.other!)} have gone to law over ${row(z).thing}. The lawyer has bought a boat.`; },
 };
 
 // ---------------------------------------------------------------- the wrong ship
@@ -305,7 +312,7 @@ const quarrel: KindDef = {
 const whose = (z: Z) => (z.self ? his(z.who) : `${theirs(z)}'s`);
 const papers: KindDef = {
   key: 'papers', days: [30, 50],
-  title: (z) => (z.self ? `${His(z.who)} papers` : `${z.about.first}'s papers`),
+  title: (z) => (z.self ? 'The wrong ship' : `${z.about.first}'s papers`),
   topic: (z) => `${whose(z)} papers`,
   line: (z) => [`The immigration office has asked to see ${whose(z)} papers, and there is something wrong with them.`],
   ask: (z) => [

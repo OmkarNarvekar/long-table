@@ -14,7 +14,7 @@ import { callCivicDebt, civicDebts, grantFavour } from './favours';
 import { reconcile, beating, addSecret } from './acts';
 import { addHeat } from './law';
 import { jail } from './prison';
-import { cover } from './seats';
+import { cover, seatsOf } from './seats';
 import { moveSentiment, addHeat as hoodHeat } from './street';
 import { PARISHES } from './data/seats';
 
@@ -244,13 +244,14 @@ const moment: Record<string, EventSpec> = {
 const life: Record<string, EventSpec> = {
   christening: {
     title: (c, x) => `${per(c, x.kid)?.first ?? 'The baby'} is christened`,
-    text: (c, x) => { const k = per(c, x.kid)!; return `${evMonth(c)}. The christening is on Sunday at ${parish(c.w, me(c))}, and the baby needs a godfather. Your mother has opinions. Your wife's mother has more. It is the oldest honour there is: the man you choose is family now, in the way that counts, and every guest at the party will do the arithmetic before the cake is cut.`; },
-    options: (c, x) => godCands(c).map((g) => opt(`g${g.p.id}`, `"${nm(g.p)}."`, g.why)).concat([opt('none', '"My wife\'s brother. Keep it in the family."', 'Nobody outside is honoured, and nobody outside is owed.')]),
+    text: (c, x) => { const k = per(c, x.kid)!; return `${evMonth(c)}. The christening is on Sunday at ${parish(c.w, me(c))}, and the baby needs a godfather. ${opinions(c.w, me(c))} It is the oldest honour there is: the man you choose is family now, in the way that counts, and every guest at the party will do the arithmetic before the cake is cut.`; },
+    options: (c, x) => godCands(c).map((g) => opt(`g${g.p.id}`, `"${nm(g.p)}."`, g.why)).concat([opt('none', (() => { const u = uncleOf(c.w, me(c)); return u ? `"${u.first}. Keep it in the family."` : '"Somebody of ours. Keep it in the family."'; })(), 'Nobody outside is honoured, and nobody outside is owed.')]),
     auto: (c) => { const g = godCands(c)[0]; return g ? `g${g.p.id}` : 'none'; },
     resolve: (c, x, k) => {
       const { w, rng } = c;
       const p = me(c); const kid = per(c, x.kid);
-      if (!kid || k === 'none') return 'Your brother-in-law held the baby and cried like a pipe had burst, which nobody expected, and asked three times if he was holding her right.';
+      if (!kid) return;
+      if (k === 'none') { const u = uncleOf(w, p); return `${u ? u.first : 'An old man from the parish'} held the baby and cried like a pipe had burst, which nobody expected, and asked three times if he was holding ${him(kid)} right.`; }
       const god = w.people[Number(k.slice(1))];
       if (!god || !isAlive(god)) return;
       const cand = godCands(c).find((g) => g.p.id === god.id);
@@ -265,11 +266,11 @@ const life: Record<string, EventSpec> = {
     },
   },
   priest_visit: {
-    title: (c) => `The priest from ${parish(c.w, me(c))}`,
+    title: (c, x) => { const f = per(c, x.who); return f ? `${titled({ p: f })} comes to the house` : `The priest from ${parish(c.w, me(c))}`; },
     text: (c, x) => {
-      const intro = `${evMonth(c)}. ${String(x.father)} from ${parish(c.w, me(c))} came to the house after the eleven o'clock, took his coffee black with three sugars, and admired the children and then the furniture, in that order.`;
+      const f = per(c, x.who), young = me(c).children.some((id) => { const q = c.w.people[id]; return isAlive(q) && age(c.w, q) < 14; });
+      const intro = `${evMonth(c)}. ${f ? titled({ p: f }) : 'The priest'} from ${parish(c.w, me(c))} came to the house after the eleven o'clock, took his coffee black with three sugars, and admired the ${young ? 'children and then the furniture, in that order' : 'furniture, a chair at a time'}.`;
       switch (String(x.kind)) {
-        case 'roof': return `${intro} Then he talked about the roof, for twenty minutes, with a bucket in his voice. The roof leaks over the altar of Our Lady, and last Sunday it dripped on the Monsignor, and the diocese says it has no money, and everybody in the parish knows the diocese has money.`;
         case 'feast': return `${intro} The feast is next month. The band, the lights over the street, the sausage stands, the statue carried through the neighbourhood with money pinned to her robes: somebody has to pay for it, and somebody has to be seen to, and there is a long list of men who would like to be the second one.`;
         case 'confession': return `${intro} Then he put down his cup and said that he hears things, in his work, and that lately he has heard a few of them about you, and he is not a man who is easily shocked. He asked you, as a friend of the family, to think about your soul while there is time. He asked it twice, and he looked at the ham while he did.`;
       }
@@ -278,7 +279,6 @@ const life: Record<string, EventSpec> = {
     options: (c, x) => {
       const p = me(c);
       switch (String(x.kind)) {
-        case 'roof': return [off('big', '"Fix the roof. Send me the bill."', '$800. The parish will remember. So will the old women, who remember everything.', p.wealth < 800 ? '$800' : undefined), off('some', '"Here is something for the fund."', '$100. Polite.', p.wealth < 100 ? '$100' : undefined), opt('no', '"Times are hard, Father."', 'He understands. The devout in your house may not.')];
         case 'feast': return [off('pay', '"The band, the lights, all of it. And I carry the statue."', '$600. The whole neighbourhood will see you under the Madonna.', p.wealth < 600 ? '$600' : undefined), off('pin', '"I will pin something to her robe."', '$100.', p.wealth < 100 ? '$100' : undefined), opt('no', '"Let somebody else do it this year."', 'Somebody else will, and be seen to.')];
         case 'confession': return [opt('promise', '"I will think about it, Father."', 'Honour, and a priest who will speak well of you.'), off('envelope', '"For the poor box."', '$300. He will take it. He may not forget what he heard.', p.wealth < 300 ? '$300' : undefined), opt('warn', '"Be careful what you hear, Father."', 'A threat to a priest. Some men in your own house will never forgive it.')];
       }
@@ -288,24 +288,19 @@ const life: Record<string, EventSpec> = {
     resolve: (c, x, k) => {
       const { w } = c;
       const p = me(c);
-      const devout = houseMembers(w, p.houseId).filter((m) => has(m, 'devout') && m.id !== p.id);
+      const devout = houseMembers(w, p.houseId).filter((m) => has(m, 'devout') && m.id !== p.id), fr = per(c, x.who), him1 = fr ? titled({ p: fr }) : 'Father';
       const kind = String(x.kind);
-      if (kind === 'roof') {
-        if (k === 'big') { p.wealth -= 800; p.rep.honour = Math.min(100, p.rep.honour + 4); p.rep.generosity = Math.min(100, p.rep.generosity + 4); if (p.outfitId !== null) moveSentiment(w, p.hood, p.outfitId, 5, 0); for (const m of devout) remember(w, m.id, p.id, { kind: 'esteem', act: 'at_mass', w: 8 }); return 'The roof was finished by Easter, and it hasn\'t leaked since, and the Monsignor says so every Sunday. There is a small brass plate by the door of the sacristy with your family\'s name on it. Your mother polishes it herself.'; }
-        if (k === 'some') { p.wealth -= 100; return 'Father thanked you, and put it in his pocket without looking at it, which is what good priests do, and which they do very fast.'; }
-        for (const m of devout) remember(w, m.id, p.id, { kind: 'slight', act: 'at_mass', w: 5 });
-        return 'He finished his coffee and left. Your mother did not speak to you at dinner, and passed you the potatoes like a woman handing over a prisoner.';
-      }
       if (kind === 'feast') {
         if (k === 'pay') { p.wealth -= 600; p.standing = Math.min(100, p.standing + 3); p.rep.generosity = Math.min(100, p.rep.generosity + 3); if (p.outfitId !== null) moveSentiment(w, p.hood, p.outfitId, 6, 1); chron(w, { kind: 'action', text: `${nm(p)} carried the Madonna through ${w.hoods[p.hood]?.name ?? 'the neighbourhood'} at the feast, under lights ${he(p)} had paid for.`, people: [p.id], houses: [p.houseId], weight: 1, public: true }); return 'You carried the front of the statue up the avenue with the band behind you and the whole neighbourhood on the fire escapes. Old women touched your sleeve as you passed.'; }
         if (k === 'pin') { p.wealth -= 100; return 'You pinned a hundred-dollar bill to her robe as she passed. People noticed the size of it. A man behind you said it was too much, and a man behind him said it was too little.'; }
         return 'The Morrone brothers paid for the band this year, and carried the statue, and were seen to, and they will not let anybody forget it. One of them wept in front of the cameras.';
       }
-      if (k === 'promise') { p.rep.honour = Math.min(100, p.rep.honour + 2); return 'Father blessed you at the door, with two fingers, like a man testing a stove. You have thought about it since, now and then, late at night, and then you have turned the radio on.'; }
+      if (k === 'promise') { p.rep.honour = Math.min(100, p.rep.honour + 2); return `${him1} blessed you at the door, with two fingers, like a man testing a stove. You have thought about it since, now and then, late at night, and then you have turned the light on.`; }
       if (k === 'envelope') { p.wealth -= 300; return 'He took the envelope for the poor box. He looked at you a good while before he put it away, then asked if you would stay for dinner. You did not.'; }
       p.rep.menace = Math.min(100, p.rep.menace + 2); p.rep.honour = Math.max(-100, p.rep.honour - 8);
       for (const m of devout) remember(w, m.id, p.id, { kind: 'wound', act: 'threatened', w: 14 });
-      return 'Father put on his hat and left without finishing his coffee. By the evening Mass your mother knew, and the Altar Society knew, and a woman you had never met crossed the street to avoid you.';
+      if (fr) remember(w, fr.id, p.id, { kind: 'dread', act: 'threatened', w: 12 });
+      return `${him1} put on his hat and left without finishing his coffee. By the evening Mass your mother knew, and the Altar Society knew, and a woman you had never met crossed the street to avoid you.`;
     },
   },
 };
@@ -337,7 +332,24 @@ function godCands(c: Ctx): { p: Person; kind: 'friend' | 'great' | 'brother' | '
 }
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-const FATHERS = ['Father Carmody', 'Father Lisi', 'Father Brennan', 'Monsignor Abate', 'Father Kowal', 'Father Doherty'];
+/** Whoever is in the family's own pew when a baby is baptised and nobody outside it is asked: an uncle of the child, if there is one. */
+function uncleOf(w: World, p: Person): Person | undefined {
+  const mate = P(w, p.spouse);
+  return [...(mate ? siblings(w, mate) : []), ...siblings(w, p)].find((q) => isAlive(q) && q.sex === 'm' && age(w, q) >= 16 && !isInside(w, q));
+}
+/** What the grandmothers think. Only the ones who are there to think it. */
+function opinions(w: World, p: Person): string {
+  const mate = P(w, p.spouse), ma = isAlive(P(w, p.mother)), hers = isAlive(mate) && isAlive(P(w, mate.mother));
+  if (ma && hers) return `Your mother has opinions. ${mate!.first}'s mother has more.`;
+  if (ma || hers) return `${ma ? 'Your' : `${mate!.first}'s`} mother has opinions, and has been round twice with them.`;
+  return 'Everybody has an opinion, the butcher included.';
+}
+const CATHOLIC = new Set(['italian', 'irish', 'puertorican', 'colombian', 'dominican']);
+/** The pastor of the player's own parish: a real man, with a church that really leaks. Undefined when the parish has nobody. */
+function pastorOf(w: World, p: Person): Person | undefined {
+  const s = seatsOf(w).find((q) => q.kind === 'priest' && q.hoods.includes(p.hood)), f = s && P(w, s.holder);
+  return isAlive(f) && !isInside(w, f) ? f : undefined;
+}
 
 /** Monthly: a neighbour at the door, the priest after Mass. Only for a player at home. */
 export function lifeLettersMonthly(c: Ctx, month: number) {
@@ -350,12 +362,15 @@ export function lifeLettersMonthly(c: Ctx, month: number) {
   if (rng.chance((0.08 + Math.min(0.08, p.standing / 600)) * lull)) { const t = knock(c); if (t) askPlayer(c, t); }
   const holy = month === 2 || month === 3 || month === 7 || month === 11;
   if (rng.chance((holy ? 0.09 : 0.03) * lull) && p.wealth >= 50) {
-    const crimes = p.kills > 0 || p.rep.menace > 30;
-    raise(c, 'priest_visit', { kind: crimes && rng.chance(0.3) ? 'confession' : month === 7 || month === 8 ? 'feast' : rng.pick(['roof', 'feast']), father: FATHERS[(p.hood + yearOf(w.day)) % FATHERS.length] });
+    const fr = pastorOf(w, p), flock = CATHOLIC.has(p.heritage), crimes = p.kills > 0 || p.rep.menace > 30;
+    if (!fr || (!flock && p.standing < 20)) return;   // he calls on his own people, and on anybody the whole street has heard of
+    const kind = flock && crimes && rng.chance(0.3) ? 'confession' : month === 7 || month === 8 || rng.chance(0.5) ? 'feast' : 'church';
+    if (kind !== 'church' || !churchAsks(c, fr)) raise(c, 'priest_visit', { kind: kind === 'church' ? 'feast' : kind, who: fr.id });
   }
 }
 import { raise } from './events';
-import { askPlayer, knock, lullOf } from './troubles';
+import { askPlayer, churchAsks, knock, lullOf } from './troubles';
+import { titled } from './troubles/kit';
 
 export const LETTERS: Record<string, EventSpec> = { ...work, ...deniable, ...moment, ...life };
 export const LETTER_DOMAINS: Record<string, keyof Delegation> = { job_done: 'notices', deniable_report: 'notices' };

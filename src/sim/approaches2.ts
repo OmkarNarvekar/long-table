@@ -28,7 +28,7 @@ const sizeWord = (x: AX, way: Way) => (way.size === 'small' ? `${He(x.t)} will o
 const help = verb('favour');
 help.show = (x) => x.a >= 14 && (x.t.houseId !== x.pl.houseId || !!heard(x));
 help.label = (x) => { const t = heard(x), z = t && zOf(x.w, t); return !t || !z ? 'Ask how things are at home' : z.who.id === x.t.id ? `Help with ${troubleTopic(x.w, t)}` : `Help ${first(x.t)}`; };
-help.hint = (x) => { const t = heard(x); return t ? troubleLine(x.w, t) : 'People do not put it in the window. If something is wrong and you put it right, you will be owed for it.'; };
+help.hint = (x) => { const t = heard(x); return t ? troubleLine(x.w, t, x.t) : 'People do not put it in the window. If something is wrong and you put it right, you will be owed for it.'; };
 
 const waysOf = (Object.entries(KINDS) as [TroubleKind, (typeof KINDS)[TroubleKind]][]).flatMap(([kind, k]) => k.ways.map((d): Ap => ({
   key: `${kind}:${d.key}`, stat: d.stat,
@@ -68,7 +68,7 @@ const sound: Ap = {
   run: (c, x, good) => {
     const { w } = c, t = openTroubleOf(w, x.t);
     (w.player.cool ??= {})[soundKey(x.t)] = w.day + 35;
-    if (t && good) { t.heard = true; return `${first(x.t)} said everything was fine, and then talked about the weather for a while, and then told you. ${troubleLine(w, t)}`; }
+    if (t && good) { t.heard = true; return `${first(x.t)} said everything was fine, and then talked about the weather for a while, and then told you. ${troubleLine(w, t, x.t)}`; }
     if (t) return c.rng.pick([
       `"Fine," ${first(x.t)} said. "Fine. Everybody is fine." ${He(x.t)} said it before you had finished asking.`,
       `${first(x.t)} said they could not complain. ${He(x.t)} had the door half shut while ${he(x.t)} was saying it.`,
