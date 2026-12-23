@@ -224,8 +224,8 @@ export function trustIn(w: World, cop: Person, s?: Seat): number {
   const warm = f.affection * 0.25 + f.trust * 0.3 + f.respect * 0.1;
   return lim(d ? d.trust + warm * 0.3 : 22 + warm + (owes(w, cop) ? 12 : 0));
 }
-export const trustWord = (n: number) => (n >= 80 ? 'would do most things for you' : n >= 60 ? 'trusts you, with one hand on his wallet' : n >= 40 ? 'does business with you' : n >= 20 ? 'is careful around you' : 'would sell you for a good headline');
-export const needWord = (n: number) => (n >= 80 ? 'He has to have an arrest this month' : n >= 60 ? 'Downtown has started ringing him' : n >= 35 ? 'His numbers are thin' : 'He has all the arrests he needs');
+export const trustWord = (n: number, p?: Person) => { const z = p?.sex === 'f'; return n >= 80 ? 'would do most things for you' : n >= 60 ? `trusts you, with one hand on ${z ? 'her bag' : 'his wallet'}` : n >= 40 ? 'does business with you' : n >= 20 ? 'is careful around you' : 'would sell you for a good headline'; };
+export const needWord = (n: number, p?: Person) => { const z = p?.sex === 'f', H = z ? 'She' : 'He'; return n >= 80 ? `${H} has to have an arrest this month` : n >= 60 ? `Downtown has started ringing ${z ? 'her' : 'him'}` : n >= 35 ? `${z ? 'Her' : 'His'} numbers are thin` : `${H} has all the arrests ${z ? 'she' : 'he'} needs`; };
 
 // ---------------------------------------------------------------- where the player's outfit stands with them
 

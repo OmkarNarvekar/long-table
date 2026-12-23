@@ -32,7 +32,7 @@ const NAV: { key: Screen; label: string; kbd: string }[] = [
   { key: 'work', label: 'The Work', kbd: 'J' },
   { key: 'seats', label: 'Seats of Power', kbd: 'S' },
   { key: 'war', label: 'The War Room', kbd: 'X' },
-  { key: 'law', label: 'The Law', kbd: 'W' },
+  { key: 'law', label: 'The Department', kbd: 'W' },
   { key: 'threads', label: 'The Threads', kbd: 'T' },
   { key: 'yard', label: 'The Yard', kbd: 'Y' },
   { key: 'ledger', label: 'The Ledger', kbd: 'L' },
