@@ -19,7 +19,7 @@ export interface Note { n: number; text: string; /** The player cannot see this 
 // ---------------------------------------------------------------- wants
 
 export type Seed = Partial<Omit<Want, 'kind' | 'since'>>;
-/** Something the player could really do about it. `run` does it and returns what happened. */
+/** Something the player could really do about it, besides asking whoever could give it. `run` does it and returns what happened. */
 export interface WantWay { key: string; label: string; hint?: string; hours?: number; cost?: number; block?: string; subs?: TalkMove[]; run: (c: Ctx, me: Person, x: Person, want: Want, sub?: string) => string }
 export interface WantDef {
   kind: string;
@@ -37,11 +37,23 @@ export interface WantDef {
   line: (w: World, x: Person, want: Want) => string;
   /** The key of the lines he says it with (see lines.ts), and what goes into them. Default `want_<kind>`. */
   says?: (w: World, x: Person, want: Want) => { key: string; vars?: Vars };
-  /** What the player could do about it. */
+  /** Whose it is to give: the boss for a button, the other man for a quarrel let go. The player can go and ask them. */
+  givers?: (w: World, x: Person, want: Want) => (number | undefined)[];
+  /** Why that one cannot give it today. */
+  bar?: (w: World, giver: Person, x: Person, want: Want) => string | undefined;
+  /** What the player would be doing: "Make him", "Give him the bakery". Only shown when the player is one of the givers. */
+  giveLabel?: (w: World, x: Person, want: Want) => string;
+  /** The giver gives it, whoever he is. Do it, and say what happened. */
+  give?: (c: Ctx, giver: Person, x: Person, want: Want) => string;
+  /** What it costs a giver to be asked for it, on the scale of an ask: 10 a small thing, 60 his neck (default 28). */
+  size?: number;
+  /** For the book of favours when the player brought it about: "got him made". */
+  did?: (w: World, x: Person, want: Want) => string;
+  /** Other things the player could do about it. */
   ways?: (w: World, me: Person, x: Person, want: Want) => WantWay[];
-  /** May the player give his word on it, and by when (days)? False: it is not his to promise. */
+  /** May the player give his word on it, and by when (days)? False: it is not his to promise. Default 360. */
   word?: (w: World, me: Person, x: Person, want: Want) => number | false;
-  /** It would be told to the player by somebody else sooner than by the man himself (a captain who wants the boss's chair). */
+  /** He would not own up to it to the player (a captain who wants the player's own chair). */
   hidden?: (w: World, x: Person, want: Want, me: Person) => boolean;
 }
 export const WANTS: Record<string, WantDef> = {};
