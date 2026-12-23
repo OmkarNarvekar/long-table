@@ -67,7 +67,7 @@ type At = { r: string; x: number; y: number };
 export function route(p: Place, from: At, to: At, cost: (d: Door, from: string) => number | undefined): { steps: Step[]; doors: Door[]; len: number } | undefined {
   if (from.r === to.r) return { steps: [{ x: to.x, y: to.y, r: to.r }], doors: [], len: dist(from, to) };
   const bestTo = new Map<string, number>([[from.r, 0]]);
-  const open: { r: string; x: number; y: number; c: number; steps: Step[]; doors: Door[] }[] = [{ r: from.r, x: from.x, y: from.y, c: 0, steps: [], doors: [] }];
+  const open: { r: string; x: number; y: number; c: number; steps: Step[]; doors: Door[]; been: string[] }[] = [{ r: from.r, x: from.x, y: from.y, c: 0, steps: [], doors: [], been: [from.r] }];
   let end: { steps: Step[]; doors: Door[]; len: number } | undefined;
   while (open.length) {
     let bi = 0;
@@ -83,16 +83,17 @@ export function route(p: Place, from: At, to: At, cost: (d: Door, from: string) 
     for (const d of p.doors) {
       const fwd = d.a === cur.r;
       if (!fwd && d.b !== cur.r) continue;
+      const next = fwd ? d.b : d.a;
+      if (cur.been.includes(next)) continue;
       const k = cost(d, cur.r);
       if (k === undefined) continue;
-      const next = fwd ? d.b : d.a;
       const far = d.x2 !== undefined;
       const here = far && !fwd ? { x: d.x2!, y: d.y2! } : { x: d.x, y: d.y };
       const there = far ? (fwd ? { x: d.x2!, y: d.y2! } : { x: d.x, y: d.y }) : here;
       const c = cur.c + dist(cur, here) + (far ? 14 : 0) + k;
       if (c >= (bestTo.get(next) ?? 1e9) + 12) continue;
       if (c < (bestTo.get(next) ?? 1e9)) bestTo.set(next, c);
-      open.push({ r: next, x: there.x, y: there.y, c, doors: [...cur.doors, d], steps: [...cur.steps, { ...here, r: cur.r }, far ? { ...there, r: next, j: 1, w: 3 } : { ...there, r: next }] });
+      open.push({ r: next, x: there.x, y: there.y, c, doors: [...cur.doors, d], been: [...cur.been, next], steps: [...cur.steps, { ...here, r: cur.r }, far ? { ...there, r: next, j: 1, w: 3 } : { ...there, r: next }] });
     }
   }
   return end;

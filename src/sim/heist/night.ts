@@ -146,6 +146,8 @@ export function ways(e: Env, m: Man, id: string): { how: string; secs: number; p
   }
   // a box, or a vault door, which is a box with a room in it
   const hard = lock;
+  const key = open && !e.n.had.nokey ? opener(e) : undefined;
+  if (key && !(f && (f.k === 'case' || f.k === 'boxes' || f.k === 'truck'))) out.push({ how: 'make', secs: 30, p: clamp(chance(e, m, 0.6, 'gun', 'presence') - (key.brave - 9) * 0.03 + (knows(e, 'who') ? 0.14 : 0), 0.05, 0.96) });
   if (f && (f.k === 'case' || f.k === 'boxes' || f.k === 'truck') && lock) { out.push({ how: f.k === 'case' ? 'smash' : 'bar', secs: f.k === 'case' ? 3 : f.k === 'truck' ? 45 : 60, p: 1 }); return out; }
   if (e.s.have.combo) out.push({ how: 'combo', secs: 40, p: 0.96 });
   if (lv > 0) out.push({ how: 'dial', secs: Math.round([0, 22, 15, 9][lv] * 60 * [0, 0.6, 0.9, 1.4][hard]), p: chance(e, m, 0.72 - hard * 0.12, 'mechanic', 'discretion') });
@@ -154,9 +156,11 @@ export function ways(e: Env, m: Man, id: string): { how: string; secs: number; p
   if (hard < 3) out.push({ how: 'peel', secs: Math.round([18, 13, 10, 8][lv] * 60 * [0, 0.6, 1.1, 2][hard]), p: 0.9 });
   return out;
 }
+/** Somebody in the room with the numbers in his head. */
+export const opener = (e: Env): Folk | undefined => e.n.folk.find((f) => f.k === 'boss' && f.from === undefined && (f.st === 'held' || f.st === 'tied' || f.st === 'calm' || f.st === 'bought')) ?? e.n.folk.find((f) => f.k === 'clerk' && f.from === undefined && !!e.p.rooms.find((r) => r.id === f.r) && (f.st === 'held' || f.st === 'tied') && (e.p.t === 'track' || e.p.t === 'rail'));
 const folkNear = (e: Env, d: Door) => e.n.folk.filter((f) => (f.r === d.a || f.r === d.b) && f.st === 'calm' && f.from === undefined);
 /** What each way of opening a thing sounds like, a turn. */
-const RACKET: Record<string, number> = { pick: 0.3, dial: 0, cut: 1, dig: 1.1, drill: 2.3, peel: 1.7, bar: 1.4, force: 0, smash: 0, soup: 0, combo: 0, ask: 0 };
+const RACKET: Record<string, number> = { pick: 0.3, dial: 0, cut: 1, dig: 1.1, drill: 2.3, peel: 1.7, bar: 1.4, force: 0, smash: 0, soup: 0, combo: 0, ask: 0, make: 0 };
 
 /** The door or the box he would start on to get at something worth having. */
 function obstacle(e: Env, m: Man): { id: string; box?: boolean } | undefined {
@@ -223,6 +227,7 @@ export function setTo(e: Env, m: Man, id: string, how?: string): boolean {
   const secs = now.how === pick.how && now.left ? now.left : pick.secs;
   if (now.how !== pick.how) now.left = undefined;
   now.how = pick.how;
+  if (pick.how === 'make') { const b = opener(e), at = beside(e, m, id); if (b && at) { hold(e, b); sendFolk(e, b, { r: at.r, x: at.x + 5, y: at.y }); } }
   return work(e, m, id, { k: f ? 'box' : doorOf(e, id)?.lk === 'safe' ? 'box' : 'door', on: id, how: pick.how, left: secs, of: Math.max(secs, pick.secs) });
 }
 const isBox = (e: Env, id: string) => { const f = fixOf(e, id); return !!f && (f.k === 'safe') || doorOf(e, id)?.lk === 'safe'; };
@@ -250,7 +255,9 @@ function next(e: Env, m: Man) {
   }
   // under a story, somebody has to tell it
   if (n.mode === 'guise' && (m.post === 'lead' || m.post === 'mind')) {
-    const f = needsTalking(e, m);
+    const hands = inside(e).some((o) => o !== m && o.hurt < 2 && o.post !== 'watch' && o.post !== 'wheel' && o.post !== 'mind');
+    const f = hands || n.t - (n.had.talked ?? -999) > 150 ? needsTalking(e, m) : undefined;
+    if (f) n.had.talked = n.t;
     if (f && send(e, m, { r: f.r, x: f.x + (f.x > 50 ? -5 : 5), y: f.y + 3 }, { k: 'line', on: f.id, left: 12, of: 12 })) return;
   }
   const lock = lockman(e);
@@ -331,10 +338,11 @@ function happen(e: Env) {
   if (d.k === 'call') { callLaw(e, 'phone', false); return; }
   // the trouble that belongs to the place, if it still makes sense when its time comes
   if (n.out || n.law.called !== undefined) return;
-  if (ready(e, d.k)) halt(e, d.k); else if (!d.x?.again) n.due.push({ k: d.k, at: n.t + e.rng.int(60, 200), x: { again: 1 } });
+  const cast = ready(e, d.k);
+  if (cast) halt(e, d.k, cast); else if (!d.x?.again) n.due.push({ k: d.k, at: n.t + e.rng.int(60, 200), x: { again: 1 } });
 }
 /** Set by trouble.ts, so the clock does not have to know every kind of trouble there is. */
-let ready: (e: Env, k: string) => boolean = () => false;
+let ready: (e: Env, k: string) => Partial<Stop> | undefined = () => undefined;
 export const bindReady = (f: typeof ready) => { ready = f; };
 
 /** The beat man comes by, and goes on. */
@@ -379,7 +387,7 @@ function people(e: Env, dt: number) {
       case 'tied': case 'down': case 'dead': case 'fled': case 'off': case 'bought': continue;
       case 'asleep': if (n.stir > 58 && e.rng.chance(0.35)) { f.st = f.k === 'dog' ? 'alarmed' : 'look'; f.wait = 20; say(e, pickLine(e, 'wakes', ['{F} is awake.', '{F} has woken up, and is looking for {fhis} shoes.']), 'bad', { f }); if (f.k === 'dog') halt(e, 'dog', { f: f.id }); else if (n.ear) sendFolk(e, f, { r: n.ear, ...spot(e, n.ear) }); } continue;
       case 'busy': if (n.t >= (f.until ?? 0)) { f.st = 'calm'; f.until = undefined; } continue;
-      case 'held': if (n.mode === 'open' && !crewIn(e, f.r).length && !crewIn2(e, f.r) && e.rng.chance(0.05 + f.brave * 0.006)) { bolt(e, f); if (watched(e).has(f.r)) say(e, '{F} is up off the floor.', 'bad', { f }); } continue;
+      case 'held': if (f.path?.length) { stepAlong(f, 5); continue; } if (n.mode === 'open' && !crewIn(e, f.r).length && !crewIn2(e, f.r) && e.rng.chance(0.05 + f.brave * 0.006)) { bolt(e, f); if (watched(e).has(f.r)) say(e, '{F} is up off the floor.', 'bad', { f }); } continue;
     }
     if (n.mode === 'open' && !n.signal && f.k !== 'car') { if (startled(e, f)) continue; }
     if (f.path?.length) { if (stepAlong(f, (f.pace ?? (n.mode === 'open' ? 7 : 3.4)) * (f.st === 'alarmed' ? 1.4 : 1))) arrived(e, f); continue; }
@@ -495,9 +503,9 @@ function labour(e: Env, m: Man, d: Doing, dt: number) {
   if (n.stop) return;
   if (d.how) stir(e, (RACKET[d.how] ?? 0) * (trait(m, 'patient') ? 0.75 : 1) * (dt / 10), m.r);
   // under a story, a man with his hands in something is a man somebody may look at
-  if (n.mode === 'guise' && (d.k === 'door' || d.k === 'box' || d.k === 'bag' || d.k === 'wire') && d.how !== 'ask') {
+  if (n.mode === 'guise' && (d.k === 'door' || d.k === 'box' || d.k === 'bag' || d.k === 'wire') && d.how !== 'ask' && !e.way.cover?.includes(d.k)) {
     const eyes = e.n.folk.filter((f) => f.st === 'calm' && f.from === undefined && openTo(e, f.r, m.r)).length;
-    stir(e, eyes * (e.s.have.uniforms ? 0.9 : 1.6) * (dt / 6) * (1 - (m.sk.discretion - 9) * 0.03));
+    stir(e, Math.min(3, eyes) * (e.s.have.uniforms ? 0.8 : 1.3) * (dt / 6) * (1 - (m.sk.discretion - 9) * 0.03));
   }
   d.left -= dt;
   if ((d.k === 'door' || d.k === 'box') && d.on) (fix ? fixNow(e, d.on) : doorNow(e, d.on)).left = Math.max(0, d.left);
@@ -549,11 +557,13 @@ function done(e: Env, m: Man, d: Doing, fix: Fix | undefined, door: Door | undef
       if (w && !rng.chance(w.p)) {
         now.tried = (now.tried ?? 0) + 1; now.left = undefined; now.how = undefined;
         if (d.how === 'soup') { stir(e, 80, m.r); tell(e, 'bang', 'bad'); say(e, 'And the door is still shut. It has bent in its frame, and nothing will open it now but a week with a torch.', 'bad'); now.off = 1; if (rng.chance(0.3)) { e.m = m; m.hurt = 1; say(e, '{M} {has|have} burned {his} hands.', 'bad', { m }); } return; }
+        if (d.how === 'make') { halt(e, 'wont', { m: m.id, on: d.on, f: opener(e)?.id }); return; }
         halt(e, 'jam', { m: m.id, on: d.on, x: { how: d.how ?? '' } });
         return;
       }
       const was = live(e, d.on!);
-      if (fix) { now.open = 1; if (d.how !== 'dial' && d.how !== 'combo') { now.blown = 1; n.tally.broke++; } } else openDoor(e, d.on!, d.how !== 'dial' && d.how !== 'combo');
+      const neat = d.how === 'dial' || d.how === 'combo' || d.how === 'make';
+      if (fix) { now.open = 1; if (!neat) { now.blown = 1; n.tally.broke++; } } else openDoor(e, d.on!, !neat);
       if (d.how === 'soup') { stir(e, 78, m.r); tell(e, 'bang'); }
       if (d.how === 'smash') { stir(e, n.mode === 'open' ? 8 : 34, m.r); tell(e, 'smashed', undefined, { m, x }); }
       else tell(e, 'boxed', 'good', { m, x });
@@ -580,7 +590,7 @@ function done(e: Env, m: Man, d: Doing, fix: Fix | undefined, door: Door | undef
       if (trait(m, 'greedy') && !m.you && rng.chance(0.16)) { m.pocket = (m.pocket ?? 0) + Math.round(worth * 0.35); m.v += Math.round(worth * 0.65); if (rng.chance(0.4) && !n.had.pocket) halt(e, 'pocket', { m: m.id, on: fix.id }); } else m.v += worth;
       did(m, 'bag');
       if (n.mode === 'quiet') stir(e, 0.8, m.r);
-      if (now.u <= 0) { tell(e, 'emptied', undefined, { m, x }); return; }
+      if (now.u <= 0) { say(e, pickLine(e, `empty_${fix.k}`, EMPTY[fix.k] ?? EMPTY.shelf!), undefined, { m, x }); return; }
       if (m.load + fix.goods.bulk <= canCarry(m)) m.doing = { ...d, left: secsOf(e, fix), of: secsOf(e, fix) + 1 };
       return;
     }
@@ -588,7 +598,7 @@ function done(e: Env, m: Man, d: Doing, fix: Fix | undefined, door: Door | undef
       const c = n.car;
       if (m.load) {
         c.load += m.load; c.v += m.v; m.load = 0; m.v = 0;
-        if (!n.out) tell(e, n.had.loads ? 'loaded' : 'loaded', undefined, { m });
+        if (!n.out) say(e, n.had.loads ? pickLine(e, 'loaded', LOADED) : 'The first load is in the back.', undefined, { m });
         n.had.loads = (n.had.loads ?? 0) + 1;
         if (c.load >= c.cap && once(e, 'full')) say(e, 'The back is full. Anything more goes on somebody\'s knee.');
       }
@@ -609,6 +619,21 @@ function done(e: Env, m: Man, d: Doing, fix: Fix | undefined, door: Door | undef
     default: if (d.on) halt(e, d.k === 'take' ? 'reach' : d.k, { m: m.id, f: d.on });
   }
 }
+const LOADED = ['Another load down. {M} {goes|go} back for more.', '{M} {drops|drop} {his} load in the back and {turns|turn} round.', 'The springs have started to sit down.', '{M} {comes|come} down with {his} arms full and {goes|go} up with {his} hands in {his} pockets.', 'The back is filling up.'];
+const EMPTY: Partial<Record<Fix['k'], string[]>> = {
+  rack: ['There is nothing on {on} but hangers.', 'Bare hangers, and moth paper on the floor.', 'That is the last of {on}. It weighs what a dog weighs.'],
+  till: ['The drawer is empty. {M} {leaves|leave} the pennies.', 'That drawer is done.', '{M} {pulls|pull} the drawer right out and {looks|look} under it.'],
+  case: ['{On} is only velvet now.', 'There is a pale square in {on} where each of them was.'],
+  safe: ['{On} is empty. {M} {pushes|push} the door to, from habit.', 'Nothing left in {on} but a birth certificate.'],
+  sack: ['That is the last of {on}.'],
+  table: ['The table is bare, and there is money on the floor that nobody stops for.', 'That is the last of it off the table.'],
+  boxes: ['{M} {has|have} opened every box {he} {is|are} going to open.', 'The last box has a baby\'s shoe in it. {M} {puts|put} it back.'],
+  crate: ['That crate is empty.', 'Nothing left in it but straw.'],
+  paint: ['There is a clean square on the wall where it hung.', '{M} {has|have} it down. It is smaller than anybody expected.'],
+  cabinet: ['{On} is gone, down to the sugar tongs.'],
+  truck: ['The back of the truck is empty. It booms when {m} {jumps|jump} down.'],
+  shelf: ['That is the last of {on}.', 'There is nothing left on {on}.'],
+};
 const LINE_FOR: Partial<Record<FolkKind | 'any', string[]>> = {
   boss: ['{M} {has|have} {f} talking about {fhis} father, who started the business.', '{F} is showing {m} something, and has {fhis} back to the room.', '{M} {asks|ask} {f} the one question {fhe} likes to be asked.'],
   clerk: ['{M} {has|have} {f} looking for a form that does not exist.', '{F} is reading {ms} paper line by line, with {fhis} lips moving.'],
@@ -720,9 +745,9 @@ function gauge(e: Env, dt: number) {
     if (n.t > n.end + 900 && n.law.called === undefined) callLaw(e, 'phone', false);
   } else if (n.mode === 'guise') {
     stir(e, (n.hush ? -2.2 : -0.35) * (dt / 6) + 0.12);
-    if (n.stir >= 52 && n.t - (n.had.asked ?? -999) > 75) {
+    if (n.stir >= 48 + (n.had.asks ?? 0) * 9 && n.t - (n.had.asked ?? -999) > 110) {
       const f = n.folk.filter((q) => q.st === 'calm' && q.from === undefined && q.k !== 'dog' && inside(e).some((m) => openTo(e, m.r, q.r))).sort((a, b) => b.brave - a.brave)[0];
-      if (f) { n.had.asked = n.t; const m = nearestTo(e, f); halt(e, 'asks', { f: f.id, m: m?.id }); return; }
+      if (f) { n.had.asked = n.t; n.had.asks = (n.had.asks ?? 0) + 1; const m = nearestTo(e, f); halt(e, 'asks', { f: f.id, m: m?.id }); return; }
     }
     if (n.stir >= 99) { const f = n.folk.find((q) => q.st === 'calm' && q.from === undefined); if (f && once(e, `up_${f.id}`)) { bolt(e, f); halt(e, 'finds', { f: f.id, m: nearestTo(e, f)?.id, x: { sign: 'enough' } }); } n.stir = 80; return; }
     if (n.t > n.end && once(e, 'dawn')) { halt(e, 'dawn'); }
@@ -738,12 +763,17 @@ function gauge(e: Env, dt: number) {
         const cap = crewIn(e, r.id).reduce((q, m) => q + (m.doing?.k === 'hold' || m.doing?.k === 'stand' ? 3 : 1.2) + (m.lv.gun ?? 0) * 1.2 + (m.sk.presence > 11 ? 1 : 0), 0);
         over += Math.max(0, held.length - cap);
       }
-      stir(e, (0.16 + ppl * 0.05 + over * 0.5) * (n.had.calmed ? 0.7 : 1));
+      stir(e, (0.14 + ppl * 0.04 + over * 0.34) * (n.had.calmed ? 0.7 : 1));
     }
     const ppl = n.folk.filter((f) => f.st === 'held' && f.k !== 'car' && crewIn(e, f.r).length);
-    if (ppl.length && n.stir >= 44 && n.t - (n.had.restless ?? -99) > 60) { n.had.restless = n.t; halt(e, 'restless', { f: rng.pick(ppl).id }); return; }
+    if (ppl.length && n.stir >= 44 + (n.had.uneasy ?? 0) * 16 && (n.had.uneasy ?? 0) < 3 && n.t - (n.had.restless ?? -99) > 70) { n.had.restless = n.t; n.had.uneasy = (n.had.uneasy ?? 0) + 1; halt(e, 'restless', { f: rng.pick(ppl).id }); return; }
     if (ppl.length && n.stir >= 74 && once(e, 'hero')) { const f = [...ppl].sort((a, b) => b.brave - a.brave)[0]; halt(e, 'hero', { f: f.id, m: nearestTo(e, f)?.id }); return; }
-    if (n.stir >= 99 && ppl.length) { say(e, 'Somebody runs, and then they all run.', 'bad'); for (const f of ppl) bolt(e, f); n.stir = 60; if (n.law.called === undefined) later(e, 'call', 15); }
+    if (n.stir >= 99 && ppl.length) {
+      say(e, once(e, 'broke') ? 'Somebody runs, and then they all run. The door is not wide enough for them.' : 'More of them have got out.', 'bad');
+      for (const f of ppl) if (rng.chance(0.6)) { f.st = 'fled'; seenBy(e, f); }
+      n.stir = 50; shake(e, 6);
+      if (n.law.called === undefined) later(e, 'call', 12); else n.law.known = 1;
+    }
     if (n.t > n.end && n.law.called === undefined && !n.had.dawn) { n.had.dawn = 1; if (e.p.t !== 'street') callLaw(e, 'phone', false); }
   }
   // a man at the end of his nerve
@@ -851,7 +881,7 @@ export function verbsFor(e: Env, m: Man, id: string): Verb[] {
   if (id === 'car' && m.st === 'in') out.push({ key: 'car', label: m.load ? 'Take it to the car' : 'Go to the car' });
   return out;
 }
-export const HOW_LABEL: Record<string, string> = { pick: 'Pick it', force: 'Force it', cut: 'Cut the glass', smash: 'Smash it', dig: 'Dig', dial: 'Work the dial', drill: 'Drill it', soup: 'Blow it', peel: 'Peel the back off', bar: 'Use the bar', combo: 'Use the numbers', ask: 'Knock, and ask' };
+export const HOW_LABEL: Record<string, string> = { pick: 'Pick it', force: 'Force it', cut: 'Cut the glass', smash: 'Smash it', dig: 'Dig', dial: 'Work the dial', drill: 'Drill it', soup: 'Blow it', peel: 'Peel the back off', bar: 'Use the bar', combo: 'Use the numbers', ask: 'Knock, and ask', make: 'Make him open it' };
 const pc = (p: number) => `${Math.round(p * 100)} in 100`;
 export const mins = (s: number) => (s < 90 ? `${Math.round(s / 5) * 5} seconds` : `about ${Math.round(s / 60)} minutes`);
 /** His chance of getting hold of somebody without a sound. */

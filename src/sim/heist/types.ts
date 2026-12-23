@@ -121,6 +121,8 @@ export interface Way {
   posts: Post[];
   /** They are dressed for it. */
   dress?: 1;
+  /** What the story covers: nobody looks twice at a man doing this. */
+  cover?: Act[];
   /** The patrolman's walk, room by room. */
   beat?: string[];
   /** Trouble that belongs to this way in (see trouble.ts). */
@@ -272,6 +274,8 @@ export interface Score {
   until: number;
   place: Place;
   title: string; street: string;
+  /** Who made the safe. */
+  maker?: string;
   known: Partial<Record<Know, 1>>;
   have: Record<string, number>;
   /** How much the place has noticed of men in brown hats, 0 to 100. */

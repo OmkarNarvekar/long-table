@@ -3,7 +3,7 @@
 // it is to the car, whether there is an alley to do it in, and where the policeman has got to.
 import type { Folk, Man } from './types';
 import { best, chance, clamp, dist, inside, lead, type Env } from './env';
-import { did, drop, fixNow, halt, hold, leave, once, send, shake, stir } from './deeds';
+import { did, drop, fixNow, halt, hold, leave, send, shake, stir } from './deeds';
 import { say } from './lines';
 
 export const markOf = (e: Env): Folk | undefined => e.n.folk.find((f) => f.has && f.from === undefined && f.st !== 'off');
@@ -50,6 +50,9 @@ export function now(e: Env) {
   if (!n.signal || n.stop || n.over || !f || !m || !at) return;
   n.signal = undefined; n.had.nowp = Math.round(at.p * 100); n.had.went = n.t;
   for (const o of n.men) if (o !== m) drop(o);
+  // one of the things that belong to this sort of work, soon after, when there is one and the dice say so
+  const pool = e.way.trouble?.filter((k) => k !== 'chain' && k !== 'tug') ?? [];
+  if (pool.length && e.rng.chance(0.8)) n.due.push({ k: e.rng.pick(pool), at: n.t + e.rng.int(5, 14) });
   if (f.k === 'car' || e.way.posts[0] === 'wheel') { grab(e, m, f.id, f.k === 'car' ? 'block' : 'fare'); return; }
   f.path = undefined; f.go = undefined;
   const close = { r: f.r, x: f.x - 3, y: f.y + 1 };
@@ -78,7 +81,6 @@ export function grab(e: Env, m: Man, on: string, how?: string) {
     f.st = 'calm'; f.until = undefined; f.go = [['pn', 97, 30]]; f.ri = undefined;
     say(e, '{F} goes on down the street with {fhis} head up and the wrong case.', 'good', { f, m });
     did(m, 'switch'); n.had.walkaway = n.t;
-    if (once(e, 'pool_now') && e.way.trouble?.length) { const k = rng.pick(e.way.trouble); if (rng.chance(0.6)) { n.due.push({ k, at: n.t + 12 }); } }
     leave(e, false);
     return;
   }

@@ -77,8 +77,6 @@ export const LINES = {
   boxed: ['{On} is open. {M} {holds|hold} the light, and nobody speaks.', 'The handle turns. {M} {stands|stand} back so the others can see.', '{On} swings, heavy and quiet.'],
   // ---------------------------------------------------------- the goods
   bagging: ['{M} {starts|start} on {on}.', '{M} {fills|fill} a sack from {on} and {does|do} not stop to look.'],
-  emptied: ['{On} is bare.', 'There is nothing left on {on} but dust.', 'That is the last of {on}.'],
-  loaded: ['The first load is in the back.', 'Another load down. {M} {goes|go} back for more.', '{M} {drops|drop} {his} load in the back and {turns|turn} round.', 'The springs have started to sit down.'],
   found: ['There is more here than anybody said: {on}.', '{M} {has|have} found {on}.'],
   // ---------------------------------------------------------- the round
   hears: ['{F} has stopped to listen.', '{F} puts down {fhis} cup and turns {fhis} head.', '{F} says, "Who\'s there?" in the voice of a man who hopes nobody is.'],

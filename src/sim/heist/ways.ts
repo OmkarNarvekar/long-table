@@ -65,7 +65,7 @@ export const WAYS: Record<string, Way> = {
   'bank.manager': {
     t: 'bank', mode: 'guise', at: [6, 40], mins: 60, enter: 'alley', car: 'alley', alarm: 'wire', set: { back: 0, bdoor: 0, vdoor: 0, front: 1 }, known: ['alarm', 'box', 'doors', 'who', 'goods'], want: ['v1', 'v3'],
     folk: [{ k: 'boss', r: 'back', x: 22, y: 26 }, { k: 'maid', r: 'hall', n: 'the charwoman' }, { k: 'clerk', r: 'street', from: 26 * M, x: 60, y: 92 }, { k: 'guard', r: 'street', from: 40 * M, armed: 1, tough: 9, brave: 9, x: 80, y: 92 }],
-    posts: ['lead', 'bags', 'mind', 'wheel'], trouble: ['manager_shakes', 'manager_prays', 'early_clerk'],
+    cover: ['bag', 'door', 'box'], posts: ['lead', 'bags', 'mind', 'wheel'], trouble: ['manager_shakes', 'manager_prays', 'early_clerk'],
   },
   'bank.window': {
     t: 'bank', mode: 'guise', at: [14, 10], mins: 14, enter: 'street', car: 'street', alarm: 'wire', set: { front: 0 }, dress: 1, want: ['tw'],
@@ -117,7 +117,7 @@ export const WAYS: Record<string, Way> = {
   'airfield.uniforms': {
     t: 'freight', mode: 'guise', at: [3, 10], mins: 70, enter: 'yard', car: 'yard', alarm: 'wire', set: { sd: 0, cgate: 1, ap: 0, od: 0 }, dress: 1,
     folk: [{ k: 'clerk', r: 'office', n: 'the cargo clerk', x: 78, y: 46 }, { k: 'hand', r: 'shed', n: 'the loader', x: 24, y: 34 }, { k: 'hand', r: 'dock', x: 60, y: 74 }, { k: 'guard', r: 'dock', x: 90, y: 74, armed: 1, tough: 10, brave: 10 }],
-    posts: ['lead', 'bags', 'locks', 'wheel'], trouble: ['clipboard', 'late_flight', 'customs_man', 'forklift'],
+    cover: ['bag'], posts: ['lead', 'bags', 'locks', 'wheel'], trouble: ['clipboard', 'late_flight', 'customs_man', 'forklift'],
   },
   // ------------------------------------------------------------ the messenger
   'bonds.snatch': {
@@ -158,7 +158,7 @@ export const WAYS: Record<string, Way> = {
   'track.after': {
     t: 'track', mode: 'guise', at: [17, 50], mins: 28, enter: 'drive', car: 'srv', alarm: 'wire', set: { cs: 0, ss: 0, bst: 0 }, dress: 1,
     folk: [{ k: 'clerk', r: 'cash', n: 'the head counter', x: 54, y: 22 }, { k: 'clerk', r: 'cash', x: 64, y: 36 }, { k: 'clerk', r: 'cash', x: 78, y: 36 }, { k: 'boss', r: 'cash', n: 'the cash room manager', x: 88, y: 28 }, { k: 'guard', r: 'corr', x: 84, y: 60, armed: 1, tough: 11, brave: 11 }, ...cust('stand', 3)],
-    posts: ['lead', 'mind', 'bags', 'wheel'], trouble: ['password', 'real_guards', 'sleeve_garters', 'lost_child'],
+    cover: ['bag', 'door'], posts: ['lead', 'mind', 'bags', 'wheel'], trouble: ['password', 'real_guards', 'sleeve_garters', 'lost_child'],
   },
   'track.teller': {
     t: 'track', mode: 'open', at: [17, 35], mins: 35, enter: 'srv', car: 'srv', alarm: 'wire', set: { ss: 0, bolt: 0 }, known: ['doors', 'goods', 'who'],
@@ -192,7 +192,7 @@ export const WAYS: Record<string, Way> = {
     t: 'street', mode: 'guise', signal: 1, at: [15, 5], mins: 9, enter: 'pn', car: 'road', alarm: 'none', dress: 1,
     fixes: [{ id: 'bag', r: 'pn', x: 2, y: 29, k: 'sack', say: 'the steel case', goods: { u: 1, each: 1, secs: 4, bulk: 1, what: 'the stones' } }],
     folk: [{ k: 'mark', r: 'pn', n: 'the courier', x: 2, y: 29, go: walk, has: 'bag', pace: 2, from: 40, armed: 1, tough: 10, brave: 11 }, ...passers(4), cop(25)],
-    posts: ['lead', 'watch', 'wheel'], trouble: ['looks_back', 'handcuff', 'thanks_you'],
+    cover: ['bag'], posts: ['lead', 'watch', 'wheel'], trouble: ['looks_back', 'handcuff', 'thanks_you'],
   },
   'gems.cab': {
     t: 'street', mode: 'guise', signal: 1, at: [15, 5], mins: 10, enter: 'road', car: 'road', alarm: 'none', dress: 1,

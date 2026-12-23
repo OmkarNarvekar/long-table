@@ -50,7 +50,8 @@ export function trip(e: Env, what: string, m?: Man) {
   if (N.alarm === 'bell') {
     tell(e, 'bell', 'law');
     callLaw(e, 'bell', true);
-    halt(e, 'bell', { m: m?.id, on: what });
+    // some work is done with the bell going from the start
+    if (N.mode !== 'open') halt(e, 'bell', { m: m?.id, on: what });
   } else {
     callLaw(e, 'wire', false);
     // a man who knows alarms sees it go; the rest find out when they find out
