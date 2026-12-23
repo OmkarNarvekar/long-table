@@ -30,9 +30,11 @@ const has1 = (t: Thread, k: string) => num(t, k) > 0;
 const inBook = (t: Thread) => has1(t, 'paid') || has1(t, 'bought') || has1(t, 'lent');
 const other = (c: Ctx, m: Mine): Outfit | undefined => liveOutfits(c.w).filter((o) => o.id !== m.o.id && venuesOf(c.w, o).some((v) => running(c.w, v) && TILL.has(v.racket!))).sort((a, b) => (m.o.grudges?.[b.id] ?? 0) - (m.o.grudges?.[a.id] ?? 0) || b.cash - a.cash || a.id - b.id)[0];
 
+/** What is on the tables on a Friday: a night's money, never a man's living. */
+const till = (w: Ctx['w'], m: Mine, v: Venue | undefined, share = 1) => Math.round(Math.min(cost(w, 1400), Math.max(cost(w, 60), (m.o.cash * 0.05 + cost(w, 160) * (v?.tier ?? 1)) * share), Math.max(0, m.o.cash)) / 10) * 10;
 /** What they take off the table, and who pays for it. */
 function rob(c: Ctx, m: Mine, t: Thread, share: number): number {
-  const v = room(c, t), n = Math.round(Math.min(Math.max(cost(c.w, 60), (m.o.cash * 0.12 + cost(c.w, 260) * (v?.tier ?? 1)) * share), Math.max(0, m.o.cash)) / 10) * 10;
+  const v = room(c, t), n = till(c.w, m, v, share);
   m.o.cash -= n; t.vars.took = num(t, 'took') + n;
   (c.w.ledger ??= []).push({ day: c.w.day, line: `${cap(v?.name ?? 'a card room')}, robbed by policemen`, amount: -n });
   return n;
@@ -42,8 +44,8 @@ function lend(c: Ctx, m: Mine, o: Outfit, p: Person): string {
   const { w, rng } = c, take = Math.round(Math.min(Math.max(0, o.cash) * 0.2, cost(w, 1500)) / 10) * 10, cut = Math.round((take * 0.4) / 10) * 10;
   o.cash -= take; m.o.cash += cut; whisper(w, 5);
   (w.ledger ??= []).push({ day: w.day, line: 'A present from four detectives', amount: cut });
-  if (rng.chance(0.2)) { (o.grudges ??= {})[m.o.id] = (o.grudges[m.o.id] ?? 0) + 22; return `They did three rooms of ${o.name}'s in one night and brought you ${money(cut)} in a hatbox. It was a good hat, too. On Monday ${o.name} had a word with a doorman who'd held one of the detectives' coats, and it turns out ${p.last} talks when somebody holds ${his(p)} coat.`; }
-  return `They did three rooms of ${o.name}'s in one night and brought you ${money(cut)} in a hatbox. ${p.last} says one of the players had a bad heart, and they'd had to stop and find him his pills. ${He(p)} seemed to want you to know that.`;
+  if (rng.chance(0.2)) { (o.grudges ??= {})[m.o.id] = (o.grudges[m.o.id] ?? 0) + 22; return `They did three of ${o.name}'s rooms in one night and brought you ${money(cut)} in a hatbox. There was a hat in it, too. On Monday ${o.name} had a word with a doorman who'd held one of the detectives' coats, and it turns out ${p.last} talks when somebody holds ${his(p)} coat.`; }
+  return `They did three of ${o.name}'s rooms in one night and brought you ${money(cut)} in a hatbox. ${p.last} says one of the players had a bad heart, and they'd had to stop and find him his pills. ${He(p)} told you that twice.`;
 }
 
 const squad: Arc = {
@@ -62,7 +64,7 @@ const squad: Arc = {
     const { w, rng } = c, m = about(c);
     if (!m || !threadReady(w, 'squad') || bigMatter(w, m.o) || w.pending.length > 1) return;
     const vs = rooms(c, m), side = chairSide(w);
-    if (!vs.length || !rng.chance((side === 'friday' ? 0.013 : side === 'front' ? 0.006 : 0.003) * (m.top ? 1.4 : 1))) return;
+    if (!vs.length || !rng.chance((side === 'friday' ? 0.018 : side === 'front' ? 0.009 : 0.005) * (m.top ? 1.4 : 1))) return;
     const v = rng.pick(vs.slice(0, 4)), s = deskAt(w, v.hood);
     if (!s) return;
     const bend = (p: Person, extra: string) => { p.traits = p.traits.filter((q) => q !== 'honest' && q !== 'crooked' && q !== 'climber'); p.traits.push('crooked'); if (!p.traits.includes(extra)) p.traits.push(extra); return p; };
@@ -88,7 +90,7 @@ const squad: Arc = {
 
 /** They came through the door with badges, and there was no arrest. */
 function taken(c: Ctx, t: Thread, m: Mine, p: Person, v: Venue): Beat {
-  const { w } = c, lost = Math.round(Math.min(Math.max(cost(w, 60), m.o.cash * 0.12 + cost(w, 260) * v.tier), Math.max(0, m.o.cash)) / 10) * 10, s = deskAt(w, v.hood), h = s && holderOf(w, s);
+  const { w } = c, lost = till(w, m, v), s = deskAt(w, v.hood), h = s && holderOf(w, s);
   const g = P(w, v.manager), at = g && isAlive(g) ? (g.id === m.p.id ? 'you' : nm(g)) : 'the man on the door', nerve = skill(m.p, 'nerve'), cun = skill(m.p, 'cunning');
   const nPay = cost(w, 240), nTrap = cost(w, 160), after = (wait: [number, number]) => { t.since = w.day; go(c, t, 'again', wait); };
   return {

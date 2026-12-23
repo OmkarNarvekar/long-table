@@ -292,7 +292,7 @@ export function precinctsMonthly(c: Ctx, month: number) {
     if (x.deal) { terms(c, s, x); watchRules(c, s, x); }
     othersFeed(c, s, x);
     const urge = x.need + (hot - 40) * 0.5 + (s.crusade ? 22 : 0) + (x.aim ? 20 : 0);
-    if (urge > 50 && rng.chance(Math.min(0.28, (urge - 50) / 100 * (near.has(s.id) ? 0.3 : 0.085)))) {
+    if (urge > 50 && rng.chance(Math.min(0.28, (urge - 50) / 100 * (near.has(s.id) ? 0.6 : 0.13)))) {
       const marks = marksOf(w, s, x), pick = rng.weighted(marks, (q) => q.wt);
       if (pick) goFor(c, s, pick); else x.need = lim(x.need - 8);
     }

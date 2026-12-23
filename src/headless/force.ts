@@ -2,7 +2,7 @@
 // what can be done to a man with a badge. Part A sets each up by hand and answers every letter every way; part B plays years as a
 // soldier, a capo and a boss, reads everything that came out, and holds the police to their limits: a breath between blows, never more
 // than a third of the player's places shut, and one large matter at a time.
-// Usage: npx tsx src/headless/force.ts [seed=4242] [years=6] [show]
+// Usage: npx tsx src/headless/force.ts [seed=4242] [years=6] [show] [play: only the years]
 import { SimHost } from '../sim/host';
 import { isAlive, isInside, P } from '../sim/world';
 import { fillSeat, members } from '../sim/outfits';
@@ -19,10 +19,14 @@ import { movesOn, moveOn, othersMove } from '../sim/force/moves';
 import { chairMonthly, chanceOf, raceAct, raceActs, raceOn } from '../sim/force/chair';
 import { fillSeat as fillOffice, vacate } from '../sim/seats';
 import { crackdownOn } from '../sim/crackdown';
+import { addEvidence, openCase } from '../sim/law';
+import { ARCS, live } from '../sim/threads/kit';
+import { forceView, type Choice } from '../sim/force/view';
+import { forceAct } from '../sim/force/cmds';
 import type { ForceSide, Person, Seat } from '../sim/types';
 import { lint, report, type Slips } from './slips';
 
-const seed = Number(process.argv[2] ?? 4242), years = Number(process.argv[3] ?? 6), show = process.argv.includes('show');
+const seed = Number(process.argv[2] ?? 4242), years = Number(process.argv[3] ?? 6), show = process.argv.includes('show'), play = process.argv.includes('play');
 let failures = 0;
 const slips: Slips = new Map();
 const say = (ok: boolean, what: string, detail = '') => { console.log(`${ok ? '  ok  ' : '  FAIL'} ${what}${detail ? ` (${detail})` : ''}`); if (!ok) failures++; };
@@ -64,7 +68,7 @@ function make(h: Person, side: ForceSide) {
   h.traits.push(side === 'school' ? 'honest' : side === 'front' ? 'climber' : 'crooked');
 }
 
-{
+if (!play) {
   const g = game('boss'); const { w, c, pl, o } = g, m = mine(w)!;
   const s = groundOf(w, m).find((x) => x.places.length >= 2)!.s, h = () => holderOf(w, s)!;
   console.log(`A1. the captain, and his terms: ${s.title}, ${placesOn(w, o.id, s).length} places`);
@@ -137,7 +141,7 @@ function make(h: Person, side: ForceSide) {
   read('needs', needWord(80)); read('trusts', `He ${trustWord(80)}.`);
 }
 
-{
+if (!play) {
   console.log('A7. what can be done to a policeman');
   const kinds = ['captain', 'vice', 'detectives', 'commissioner'] as const;
   for (const key of ['dig', 'squeeze', 'tale', 'moved', 'ruin', 'shame', 'hurt', 'kill']) for (let i = 0; i < 4; i++) {
@@ -159,7 +163,7 @@ function make(h: Person, side: ForceSide) {
     w.pending = []; g.host.step(35); if (w.pending.some((d) => d.kind === 'fp_newcap')) answer(g, 'fp_newcap', 'wait');
   }
 }
-{
+if (!play) {
   console.log('A8. the fight for the chair');
   const plays = ['0', '1', '2', 'all', 'out'], turns = ['own', 'rival', 'money', 'buy', 'swap', 'no'];
   for (const rank of ['boss', 'capo', 'soldier'] as const) for (let i = 0; i < 5; i++) {
@@ -185,7 +189,7 @@ function make(h: Person, side: ForceSide) {
   }
 }
 
-for (const rank of ['soldier', 'boss'] as const) {
+if (!play) for (const rank of ['soldier', 'boss'] as const) {
   console.log(`A6. a dead policeman, as a ${rank}`);
   for (const who of ['me', 'mine', 'theirs', 'nobody'] as const) for (const key of ['give', 'lean', 'away', 'stand', 'dirt', 'wear', 'who', 'shut', 'sit']) {
     const g = game(rank, seed + (who === 'me' ? 0 : 1)); const { w, c, pl, o } = g;
@@ -208,6 +212,56 @@ for (const rank of ['soldier', 'boss'] as const) {
   }
 }
 
+if (!play) {
+  console.log('A9. the long stories, every way through them');
+  for (const kind of ['file', 'squad', 'blue'] as const) {
+    const g = game('boss', seed + 60), { w, c, pl, o } = g, arc = ARCS[kind]!, seen = new Set<string>(), all = new Set<string>(), ends = new Set<string>();
+    for (let i = 0; i < 26; i++) {
+      w.threads = []; w.pending = []; w.crackdowns = []; w.brew = undefined; if (w.force) w.force.hunt = undefined; w.player.cool = {}; pl.heat = 40; o.heat = 40; pl.wealth = 30000; o.cash = 60000; pl.hiding = undefined; pl.prisonUntil = undefined; pl.kills = 3;
+      for (const v of w.venues) if (v.owner === o.id) v.closedUntil = undefined;
+      if (kind === 'blue') for (const x of w.seats!) if (x.kind === 'captain' && holderOf(w, x)?.houseId === pl.houseId) fillOffice(c, x, 'appointed', true);
+      for (const k of ['nerve', 'cunning', 'presence'] as const) pl.skills[k] = i % 2 ? 19 : 2;
+      for (let k = 0; k < 6000 && !live(w, kind).length; k++) arc.seed!(c, new Set());
+      const t = live(w, kind)[0];
+      if (!t) { say(false, `${kind}: it begins`); break; }
+      if (kind === 'blue' && i % 5 === 4) t.vars.seen = 7;
+      for (let turn = 0; turn < 14 && !t.done; turn++) {
+        w.day = Math.max(w.day + 1, t.next); pl.prisonUntil = undefined; pl.hiding = undefined; pl.heat = 40;
+        if (arc.over?.(c, t)) { ends.add(`over: ${arc.over(c, t)}`); break; }
+        const b = arc.beat(c, t); if (!b) { say(false, `${kind}: ${t.stage} has a turn`); break; }
+        read(`${kind}: ${t.stage} title`, b.title); read(`${kind}: ${t.stage}`, b.text); read(`${kind} line`, arc.line(c, t)); read(`${kind} name`, arc.name(c, t));
+        const st = b.stamp === 'THE LAW' && kind === 'blue' ? 'caught' : t.stage;
+        for (const x of b.opts) { all.add(`${st}:${x.key}`); read(`${kind}: ${st}: ${x.key} label`, x.label.replace(/^\([A-Z][a-z]+\) /, '').replace(/^[“"]/, '')); read(`${kind}: ${st}: ${x.key} hint`, x.hint); }
+        const open = b.opts.filter((x) => !x.off), fresh = open.filter((x) => !seen.has(`${st}:${x.key}`)), pick = (fresh.length ? fresh : open)[i % (fresh.length || open.length)];
+        seen.add(`${st}:${pick.key}`);
+        const out = pick.run(c); read(`${kind}: ${st} > ${pick.key}`, typeof out === 'string' ? out : undefined);
+        if (typeof out !== 'string' || out.length < 30) say(false, `${kind}: ${st}: ${pick.key} says what came of it`);
+        if (!t.done) for (const a of arc.acts?.(c, t) ?? []) { read(`${kind} act`, a.label); read(`${kind} act hint`, a.hint); if (!a.off && turn % 2) read(`${kind} act > ${a.key}`, a.run(c)); }
+      }
+      if (t.done) ends.add(t.outcome ?? '');
+      for (const e of w.chronicle.slice(-4)) read('paper', e.text);
+    }
+    say([...all].every((k) => seen.has(k)), `${kind}: ${seen.size} of ${all.size} choices tried`, [...all].filter((k) => !seen.has(k)).join(', '));
+    console.log(`       it ended: ${[...ends].join('; ')}`);
+  }
+  // the other gang with badges
+  {
+    const g = game('boss', seed + 5), { w, c, pl, o } = g, top = w.seats!.find((x) => x.kind === 'commissioner')!, s = groundOf(w, mine(w)!)[0].s;
+    make(holderOf(w, s)!, 'friday'); s.payroll = {}; preOf(w, s).deal = undefined; comeToTerms(c, s, o, 100, ['blood'], 80);
+    for (let i = 0; i < 3; i++) { const inv = openCase(c, 'federal', o, 'interstate cheese'); if (inv) { inv.knownBy.push(o.id); addEvidence(inv, 'witness', pl.id, 12, w.day, 'a man with a truck'); if (!i) inv.wiretap = { venue: w.venues.find((v) => v.owner === o.id)!.id, since: w.day } as never; } w.player.cool = {}; say(read('feds', forceAct(c, { key: `ask:${holderOf(w, s)!.id}:feds`, seat: s.id, pay: 'cash' })).length > 30, 'a captain gets in their way'); w.player.ap = 8; }
+    const out = read('feds', forceAct(c, { key: 'move:sell', seat: top.id }));
+    say(out.length > 100 && !(w.cases ?? []).some((v) => v.outfit === o.id && v.agency === 'federal' && v.phase !== 'closed') && !dealOf(w, s) && !!raceOn(w), 'the Friday list: their case is gone, and so are his terms and the commissioner');
+  }
+  // and the page: everything on it that is open can be pressed, and answers
+  for (const rank of ['associate', 'soldier', 'boss'] as const) {
+    const g = game(rank === 'associate' ? 'soldier' : rank), { w, c, pl } = g; if (rank === 'associate') pl.rank = 'associate';
+    const v = forceView(w), press = (x: Choice, seat?: number) => { w.player.ap = 8; w.player.cool = {}; const was = w.pending.length, out = forceAct(c, { key: x.key, seat, arg: x.subs?.[0]?.key, pay: x.pays?.find((q) => !q.block)?.key }); read('page', out); return out.length > 0 || w.pending.length > was; };
+    let n = 0, bad = '';
+    for (const d of [...v.ground, ...v.downtown]) { for (const k of [d.quirk, d.trust?.word, ...d.notes, ...d.rows.map((q) => q.v)]) read('desk', k); for (const q of d.groups) for (const x of q.choices) { if (x.block || x.key === 'move:kill' || x.key === 'move:hurt' || (x.pays?.length && x.pays.every((y) => y.block))) continue; w.pending = []; n++; if (!press(x, d.id)) bad = `${d.house}: ${x.key}`; } }
+    say(!bad, `the page, as ${rank}: ${n} things to do on ${v.ground.length + v.downtown.length} desks`, bad);
+  }
+}
+
 for (const rank of ['soldier', 'capo', 'boss'] as const) {
   const g = game(rank); const { host, w, pl, o } = g;
   console.log(`B. ${years} years as a ${rank}`);
@@ -217,6 +271,7 @@ for (const rank of ['soldier', 'capo', 'boss'] as const) {
     for (let k = 0; k < 60 && w.pending.length; k++) {
       const d = w.pending[0], ours = d.kind.startsWith('fp_');
       if (ours) seen[d.kind] = (seen[d.kind] ?? 0) + 1;
+      if (d.kind === 'thread_beat') { const t = (w.threads ?? []).find((x) => x.id === d.ctx.th); if (t && (t.kind === 'file' || t.kind === 'squad' || t.kind === 'blue')) seen[`th_${t.kind}`] = (seen[`th_${t.kind}`] ?? 0) + 1; }
       if (d.kind === 'fp_raid') { tight = Math.min(tight, d.day - last); last = d.day; blows++; }
       const open = d.options.filter((x) => !x.off);
       const key = (open[(w.day + k * 7 + blows) % open.length] ?? d.options[0]).key;

@@ -47,7 +47,7 @@ export interface ForceView {
 
 // ---------------------------------------------------------------- what he can do
 
-const HARD = new Set(['hurt', 'kill', 'ruin', 'squeeze', 'shame']);
+const HARD = new Set(['hurt', 'kill', 'ruin', 'squeeze', 'shame', 'sell']);
 
 export function termsChoices(w: World, m: Mine, s: Seat, h: Person): Choice[] {
   const out: Choice[] = [], small = tooSmall(m.p, s.kind), d = dealOf(w, s), foe = s.crusade?.against === m.o.id, x = seePre(w, s);

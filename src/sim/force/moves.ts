@@ -25,7 +25,9 @@ import { volunteers, whisper, type Sub } from './collar';
 import { lawmanHurt } from './response';
 import { huntOn } from './hunt';
 
-export type MoveKey = 'dig' | 'squeeze' | 'tale' | 'moved' | 'ruin' | 'shame' | 'hurt' | 'kill';
+import { fedOn, handOverTheDepartment } from './feds';
+
+export type MoveKey = 'dig' | 'squeeze' | 'tale' | 'moved' | 'ruin' | 'shame' | 'hurt' | 'kill' | 'sell';
 export interface Move { key: MoveKey; label: string; hint: string; odds?: string; cost?: number; hours: number; block?: string; subs?: Sub[]; loud?: boolean }
 
 const ready = (w: Ctx['w'], k: string) => (w.player.cool?.[k] ?? 0) <= w.day;
@@ -108,6 +110,7 @@ export function movesOn(w: Ctx['w'], s: Seat): Move[] {
     block: !sec && !(own !== undefined && own !== m.o.id) ? `You've nothing to print. Find out what ${he(h)} hides, or who pays ${him(h)}.` : (n3 ? short(w, n3) : undefined) ?? (ready(w, `fruin:${h.id}`) ? undefined : 'It has been in the paper once. Nobody reads a thing twice.') });
   const n4 = cost(w, 70);
   out.push({ key: 'shame', hours: 2, cost: n4, label: `Make a fool of ${him(h)}`, odds: oddsOf(shameOdds(m, s)), hint: s.kind === 'captain' ? `If the city laughs, ${he(h)} won't go near a door of yours for the better part of a year. ${He(h)} won't forget it either.` : `The city laughs, and ${his(h)} own men laugh loudest. It does ${him(h)} no good downtown, and it does your name no harm on the street.`, block: short(w, n4) ?? (ready(w, 'fshame') ? undefined : 'Not twice in one year. It would stop being funny.') });
+  if (s.kind === 'commissioner' && fedOn(w, m.o)) out.push({ key: 'sell', hours: 4, loud: true, label: 'Give the federal men the Friday list', odds: oddsOf(1), hint: `Whatever they have on you is finished tonight. Every captain in the city is on that list, with the amounts, and every other family's captains too. ${He(h)} goes, and all your terms go, and they'll know whose handwriting it is.`, block: m.top ? undefined : 'Only the head of a family has a list like that.' });
   const hs = hands(w, m), crew = hs[0]?.key === String(m.p.id) ? m.p : P(w, Number(hs[0]?.key)) ?? m.p, sour = m.top ? '' : ' Your boss hasn\'t been asked, and will hear.';
   const loud = small ? 'An associate who hurts a policeman is found by his own side first.' : kin ? 'He is one of ours.' : h.health < 35 ? `${He(h)} is in the hospital already.` : huntOn(w) ? 'They are burying one now. Not this month, for the love of God.' : undefined;
   out.push({ key: 'hurt', hours: 3, loud: true, label: `Have ${him(h)} hurt`, odds: oddsOf(hurtOdds(crew, s)), hint: `Two months in a bed, and nobody comes from ${his(h)} house while ${he(h)}'s in it. ${temper(h)} The whole Department holds it against you for years.${sour}`, subs: hs, block: loud });
@@ -157,6 +160,7 @@ export function moveOn(c: Ctx, s: Seat, key: string, sub?: string): string {
   const arg = mv.subs?.find((x) => x.key === sub)?.key ?? mv.subs?.[0]?.key, who = styled(s, h), x = preOf(w, s), hoods = s.hoods.length ? s.hoods : [m.p.hood];
   if (mv.cost) spend(w, mv.cost, `${key === 'dig' ? 'a man to sit in a car' : key === 'ruin' ? 'a reporter with a mortgage' : key === 'moved' ? 'City Hall' : 'an entertainment'}, over ${who}`);
 
+  if (key === 'sell') return handOverTheDepartment(c, m);
   if (key === 'dig') { rest(w, `fdig:${h.id}`, 60); return digInto(c, m.p, s); }
 
   if (key === 'squeeze') {

@@ -17,6 +17,7 @@ import {
 } from './kit';
 import { others, whisper, type Sub } from './collar';
 import { cool as coolStreets, raidOn } from './precinct';
+import { fedOn, hinder } from './feds';
 
 export type PayKey = 'owed' | 'cash' | 'account' | 'free';
 export interface Pay { key: PayKey; label: string; block?: string }
@@ -94,6 +95,8 @@ export function servicesFor(w: Ctx['w'], cop: Person): Service[] {
     const hid = hidden(w, m);
     if (hid.length) add('find', 28, 'Find a man who does not want to be found', 'He has nine hundred men and a telephone. You have a photograph.', { subs: hid.map(sub) });
   }
+  // for a federal man they'll put themselves out: it's next to nothing, and they'd half do it for the pleasure (feds.ts)
+  if (fedOn(w, m.o)) add('feds', post === 'captain' ? 9 : 13, 'Get in the federal men\'s way', 'They\'ve got an office over the post office, and no manners. It\'d be a pleasure, so it\'s cheap.', { block: clean ? `${He(cop)} doesn't like them either, but ${he(cop)} won't do that.` : undefined });
   if (post === 'commissioner') {
     const cd = crackdownOn(w, m.o.id);
     if (cd) add('calloff', cd.level === 'federal' ? 80 : 55, 'Starve the squad that is on you', cd.level === 'federal' ? 'It is not his squad. He can lose their telephone messages.' : 'He sends its detectives back to their precincts, two at a time, for reasons of economy.', { block: clean ? 'He gave them the office himself.' : undefined });
@@ -167,7 +170,7 @@ export function ask(c: Ctx, cop: Person, key: string, pay: PayKey, arg?: string)
   const target = arg ?? sv.subs?.[0]?.key;
   const no = settle(c, m, cop, sv, pay, at.seat);
   if (no) return no;
-  (w.player.cool ??= {})[`fask:${cop.id}:${key}`] = w.day + ({ raid: 110, blind: 90, free: 30, quiet: 150, guard: 90, ears: 60, ring: 20, file: 150, find: 45, calloff: 120, transfer: 400 }[key] ?? 60);
+  (w.player.cool ??= {})[`fask:${cop.id}:${key}`] = w.day + ({ raid: 110, blind: 90, free: 30, quiet: 150, guard: 90, ears: 60, ring: 20, file: 150, find: 45, calloff: 120, transfer: 400, feds: 75 }[key] ?? 60);
   return perform(c, m, cop, key, target, pay);
 }
 
@@ -216,6 +219,7 @@ export function perform(c: Ctx, m: Mine, cop: Person, key: string, arg: string |
     if (rng.chance(0.12)) { addOutfitHeat(m.o, 5); return `${who} took ${ev.length === 1 ? 'a page' : `${ev.length} pages`} out of the file, and somebody noticed the gap. They don't know whose hand it was. They know whose file it was.`; }
     return `${who} carried the file from one floor to another, and it weighed less when it got there. ${cap(ev[0].what.replace(/ \(it was not.*$/, ''))} is not in it any more.`;
   }
+  if (key === 'feds') return hinder(c, m, cop, who);
   if (key === 'calloff') {
     const cd = crackdownOn(w, m.o.id);
     if (!cd) return 'The squad had packed up already.';

@@ -405,7 +405,7 @@ const endSpec: EventSpec = {
       if (!now) return 'He had gone already.';
       delete forceOf(w).gone?.[s.id];
       preOf(w, s).met = true;
-      if (k.startsWith('soft:')) { const t = termsFor(w, s, m.o); comeToTerms(c, s, m.o, Math.max(10, Math.round((t.pay * 0.75) / 5) * 5), t.rules, 58); return `Captain ${now.last} came to see you on ${his(now)} first day, in a new hat, before ${he(now)}'d seen the precinct. ${He(now)} said ${he(now)}'d been told that you and ${he(now)} were going to be friends. ${money(dealOf(w, s)!.pay)} a month, and ${he(now)} seemed to think that was high.`; }
+      if (k.startsWith('soft:')) { const t = termsFor(w, s, m.o); comeToTerms(c, s, m.o, Math.max(10, Math.round((t.pay * 0.75) / 5) * 5), t.rules, 58); return `Captain ${now.last} came to see you on ${his(now)} first day, in a new hat, before ${he(now)}'d seen the precinct. ${He(now)} said ${he(now)}'d been told that you and ${he(now)} were going to be friends. ${money(dealOf(w, s)!.pay)} a month, and ${he(now)} thought that was high.`; }
       return `Captain ${old.last} is at the pistol range in Tottenville, and there is no bus. ${cap(house9(s))} has a Captain ${now.last}, who took ${his(now)} hat off when ${he(now)} heard your name, and then looked as if ${he(now)} wished ${he(now)} hadn't.`;
     }
     if (k === 'keep') { debt(); for (const s of desks(w)) { const d = dealOf(w, s); if (d) { s.since = w.day; d.trust = lim(d.trust + 9); } } return `${He(p)} drew a line under ${his(p)} list, and another line round it. Nobody you pay is going anywhere. They've all sent hams.`; }

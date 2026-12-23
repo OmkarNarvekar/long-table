@@ -486,7 +486,7 @@ const huntBossSpec: EventSpec = {
     if (k === 'train') { h.asked = undefined; const t = answerHunt(c, 'away'); if (!self) remember(w, boss.id, m.p.id, { kind: 'slight', act: 'cost_the_table', w: 6 }); h.asked = m.o.id; return t; }
     if (k === 'money') { m.p.wealth -= cost(w, 700); m.o.cash += cost(w, 700); (w.ledger ??= []).push({ day: w.day, line: 'what it is costing the table', amount: -cost(w, 700) }); return `${nm(boss)} counted it, and gave you back a twenty that was torn. ${He(boss)} says ${he(boss)} never heard of any policeman.`; }
     if (k === 'stand') {
-      if (rng.chance(lim(0.4 + skill(m.p, 'presence') * 0.025 + m.p.standing / 250, 0.3, 0.92))) { return `${He(boss)} looked at you for as long as it takes to butter bread. All right. Two months. ${He(boss)} had the lamb brought back, and you ate it, and you couldn't tell anybody what it tasted of.`; }
+      if (rng.chance(lim(0.4 + skill(m.p, 'presence') * 0.025 + m.p.standing / 250, 0.3, 0.92))) { (w.player.cool ??= {}).fboss = w.day + 62; return `${He(boss)} looked at you for as long as it takes to butter bread. All right. Two months. ${He(boss)} had the lamb brought back, and you ate it, and you couldn't tell anybody what it tasted of.`; }
       return bossGives(c);
     }
     if (!self) remember(w, q.id, m.p.id, { kind: 'betrayal', act: 'gave_to_the_police', w: 30 });

@@ -363,6 +363,9 @@ export function huntMonthly(c: Ctx) {
   }
   if (o === undefined && h.turns >= 3 && rng.chance(0.3)) { endHunt(c, q ? 'found' : 'cold'); return; }
   if (!m) return;
+  // two months, his boss said, and he can count
+  const due = w.player.cool?.fboss;
+  if (due !== undefined && due <= w.day) { delete w.player.cool!.fboss; if (ours(h, m) && !m.top && q) { if (q.id === m.p.id) addHeat(q, 10); note(w, 'Two months, your boss said, and then it would be done another way. It was two months on Friday.'); endHunt(c, q.id === m.p.id ? 'named' : 'given'); return; } }
   // the player hears about it again: from the other houses, or from his own boss
   if (ours(h, m) && !m.top && q && h.asked === undefined && h.turns >= 2 && (q.id === m.p.id || hisToGive(m, q))) { h.asked = m.o.id; raise(c, 'fp_hunt_boss', { id: h.id }); return; }
   if (h.turns === 3 || h.turns === 6) raise(c, 'fp_hunt', { id: h.id, n: h.turns });
@@ -372,10 +375,11 @@ export function huntMonthly(c: Ctx) {
 export function bossGives(c: Ctx): string {
   const { w } = c, h = huntOn(w), m = mine(w), q = h && byOf(w, h);
   if (!h || !m || !q) return '';
-  if (q.id === m.p.id) { addHeat(q, 10); endHunt(c, 'named', undefined, false); return `He gave them your name. He gave you four hours first, and an envelope with a train ticket in it, which he thought was handsome. There's a warrant. Pinsker says one witness is a coin toss, and that you'd better start being nice to coins.`; }
+  const b = P(w, m.o.boss), B = b ? He(b) : 'He', hb = b ? he(b) : 'he';
+  if (q.id === m.p.id) { addHeat(q, 10); endHunt(c, 'named', undefined, false); return `${B} gave them your name. ${B} gave you four hours first, and an envelope with a train ticket in it, which ${hb} thought was handsome. There's a warrant. Pinsker says one witness is a coin toss, and that you'd better start being nice to coins.`; }
   const t = endHunt(c, 'given', undefined, false);
   paper(w, t, [q], 4, true, 'Arrest in police killing', 'hunt');
-  return `${t} Your boss did it without asking you. He says he's sorry you had to hear it from the paper.`;
+  return `${t} Your boss did it without asking you. ${B} says ${hb}'s sorry you had to hear it from the paper.`;
 }
 
 /** Somebody else's trouble: a robbery that went wrong, a collector who lost his head. Two to four a century. */

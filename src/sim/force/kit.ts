@@ -6,8 +6,10 @@
 //   collar.ts    what a captain can be given, and services.ts what he can be asked for
 //   moves.ts     what can be done to a policeman, and what comes of it; hunt.ts is what comes of a dead one
 //   chair.ts     the fight for the commissioner's chair
+//   feds.ts      the other gang with badges, and what a house can do between the two
+//   arcs.ts      the three long stories (they live in threads/: file, squad, blue)
 //   response.ts  how fast they come when somebody telephones (the work asks this)
-//   letters.ts, view.ts, talk.ts   what the player reads, sees and says
+//   letters.ts, view.ts, cmds.ts   what the player reads, sees and does (the page is ui/screens/Law.tsx)
 //
 // Two rules hold everywhere. The Department cannot be wiped out: a chair that is emptied is filled, by somebody who
 // remembers how. And it may not bury the player: one blow, then a breath (BREATH), never more than a third of his places
@@ -69,7 +71,8 @@ export const house9 = (s: Seat): string => `the ${/(\d+\w\w)/.exec(s.title)?.[1]
 export const chair = (w: World): Seat | undefined => seatsOf(w).find((s) => s.kind === 'commissioner');
 export const POLICE_SEATS = new Set(['commissioner', 'captain', 'vice', 'detectives']);
 
-const settle = (s: Seat, h: Person | undefined, old?: Precinct): Precinct => ({ who: s.holder ?? -1, need: h && has(h, 'climber') ? 52 : 40, beat: old?.beat, sarge: old?.sarge, last: old?.last });
+/** Some of them are comfortable when you meet them, and some have had a bad year already. */
+const settle = (s: Seat, h: Person | undefined, old?: Precinct): Precinct => ({ who: s.holder ?? -1, need: 34 + ((s.holder ?? 0) * 7 + s.id * 13) % 38 + (h && has(h, 'climber') ? 10 : 0), beat: old?.beat, sarge: old?.sarge, last: old?.last });
 /** One precinct's own page, opened afresh when the captain changes. */
 export function preOf(w: World, s: Seat): Precinct {
   const f = forceOf(w), x = f.pre[s.id];

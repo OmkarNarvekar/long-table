@@ -5,9 +5,11 @@ import { raise } from '../events';
 import { casesAgainst } from '../law';
 import { endWord, openWords } from '../talk/word';
 import { WORDS } from '../talk/kit';
-import { mine } from './kit';
+import { seatOfPerson } from '../seats';
+import { forceOf, mine, note, POLICE_SEATS } from './kit';
+import { lawmanHurt } from './response';
 import { precinctsMonthly } from './precinct';
-import { huntMonthly } from './hunt';
+import { huntMonthly, POLICEMEN } from './hunt';
 import { othersMove } from './moves';
 import { chairMonthly, wireChair } from './chair';
 import { wireForceLetters } from './letters';
@@ -21,7 +23,19 @@ export function forceMonthly(c: Ctx, month: number) {
   chairMonthly(c);
   if (month % 3 === 1) othersMove(c);
   promised(c);
+  hurtMen(c);
   smell(c);
+}
+
+/** A policeman who was beaten up any other way, in an alley or from the dossier page, is still a policeman. */
+function hurtMen(c: Ctx) {
+  const { w } = c, f = forceOf(w), from = f.deed ?? w.day - 31;
+  for (const d of w.deeds) {
+    if (d.day <= from || (d.act !== 'beating' && d.act !== 'tried_to_kill')) continue;
+    const q = w.people[d.target], by = w.people[d.actor], s = seatOfPerson(w, d.target);
+    if (q && by && by.outfitId !== null && q.outfitId === null && (POLICEMEN.has(q.role) || (s && POLICE_SEATS.has(s.kind)))) lawmanHurt(c, { hood: q.hood, outfit: by.outfitId, by, cop: q, dead: false });
+  }
+  f.deed = w.day;
 }
 
 /** An arrest promised by a day: kept the moment it is brought, broken when the day goes by. */
@@ -40,8 +54,12 @@ function promised(c: Ctx) {
 function smell(c: Ctx) {
   const { w, rng } = c, m = mine(w);
   if (!m || w.pending.length > 1) return;
-  const inv = casesAgainst(w, m.o.id).find((v) => !v.knownBy.includes(m.o.id) && w.day - v.started >= NOTICED && !(w.player.cool ?? {})[`fsmell:${v.id}`]);
-  if (!inv || !rng.chance(0.5)) return;
+  // a friend downtown who hears his name said (threads/file.ts and blue.ts) does not wait for the butcher
+  const saint = (w.player.cool?.fsaint ?? 0) > w.day;
+  const inv = casesAgainst(w, m.o.id).find((v) => !v.knownBy.includes(m.o.id) && w.day - v.started >= (saint ? 0 : NOTICED) && !(w.player.cool ?? {})[`fsmell:${v.id}`]);
+  if (!inv) return;
+  if (saint) { inv.knownBy.push(m.o.id); (w.player.cool ??= {})[`fsmell:${inv.id}`] = w.day + 3000; note(w, `There is a new file on ${m.o.name}. Your friend downtown came in for coffee and told you so before the ink was dry.`); return; }
+  if (!rng.chance(0.5)) return;
   (w.player.cool ??= {})[`fsmell:${inv.id}`] = w.day + 3000;
   raise(c, 'fp_smell', { inv: inv.id });
 }

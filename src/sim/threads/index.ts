@@ -17,6 +17,7 @@ import './plan';
 import './courting';
 import './file';
 import './squad';
+import './blue';
 
 const MAX_LIVE = 44;
 
