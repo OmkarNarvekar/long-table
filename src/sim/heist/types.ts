@@ -241,6 +241,8 @@ export interface Night {
   over?: 1;
   /** Somebody is behind the car as it pulls out. */
   tail?: number;
+  /** The man whose beat this is, when he is somebody. */
+  walks?: { id: number; n: string; sex: 'm' | 'f' };
 }
 
 // ---------------------------------------------------------------- the getaway

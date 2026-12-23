@@ -356,7 +356,7 @@ function patrol(e: Env) {
   const { n, way, rng } = e;
   const r = roomOf(e, rng.pick(way.beat!));
   const ltr = rng.chance(0.5), y = r.y + r.h * 0.45;
-  const f: Folk = { id: `beat${n.t}`, k: 'cop', n: 'the patrolman', sex: 'm', r: r.id, x: ltr ? r.x + 1 : r.x + r.w - 1, y, st: 'calm', armed: 1, tough: 12, brave: 12, pace: 5, path: [{ x: r.x + r.w / 2, y, r: r.id }, { x: ltr ? r.x + r.w - 1 : r.x + 1, y, r: r.id }] };
+  const f: Folk = { id: `beat${n.t}`, k: 'cop', n: 'the patrolman', sex: n.walks?.sex ?? 'm', ...(n.walks ? { name: n.walks.n, pid: n.walks.id } : {}), r: r.id, x: ltr ? r.x + 1 : r.x + r.w - 1, y, st: 'calm', armed: 1, tough: 12, brave: 12, pace: 5, path: [{ x: r.x + r.w / 2, y, r: r.id }, { x: ltr ? r.x + r.w - 1 : r.x + 1, y, r: r.id }] };
   n.folk = n.folk.filter((q) => !(q.k === 'cop' && q.st === 'off'));
   n.folk.push(f);
   n.due.push({ k: 'beat', at: n.t + rng.int(18, 28) * 60 });

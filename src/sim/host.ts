@@ -39,7 +39,7 @@ import { otherSideView } from './legit';
 import { dayOf, fmtDate, yearOf } from './calendar';
 import { bookView, epilogueView } from './epilogue';
 import { hoodView } from './hoodview';
-import { cmdScore, isNightAct, scoreJob, scoreScreen, type ScoreAct } from './heist';
+import { cmdScore, isNightAct, ordersView, scoreJob, scoreScreen, type ScoreAct } from './heist';
 import { buy, letGo, putOnWeekly, spendView } from './spend';
 
 export const SPEEDS = [0, 1, 3, 8, 20, 60]; // days per second
@@ -64,6 +64,7 @@ export type Query =
   | { q: 'help' }
   | { q: 'work' }
   | { q: 'score'; job: number; look?: string }
+  | { q: 'score_orders'; job: number; man: number }
   | { q: 'job'; id: number; approach?: string; crew?: number[]; cut?: Job['cut']; cautions?: string[] }
   | { q: 'move'; key: string; venue: number; parts: MoveParts; tonight?: boolean }
   | { q: 'kin' }
@@ -214,6 +215,7 @@ export class SimHost {
       case 'help': return CONSOLE_HELP;
       case 'work': return workView(w);
       case 'score': { const j = scoreJob(w, q.job); return j ? scoreScreen(w, j, { map: true, look: q.look }) : undefined; }
+      case 'score_orders': { const j = scoreJob(w, q.job); return j ? ordersView(w, j, q.man) : []; }
       case 'job': return jobPlanView(w, q.id, q.approach, q.crew, q.cut, q.cautions);
       case 'move': return moveView(w, q.key, q.venue, q.parts, q.tonight);
       case 'kin': return kinView(w);

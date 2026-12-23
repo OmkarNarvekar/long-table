@@ -299,7 +299,7 @@ function consequences(c: Ctx, job: Job, s: Score, count: Count | undefined, take
   // the strangers first: they did not ask to be there
   for (const f of n.folk) {
     const by = w.people[f.by ?? n.men.find((m) => m.did[f.st === 'dead' ? 'killed' : 'hurt'])?.id ?? pl.id] ?? pl;
-    if (f.k === 'cop') { if (f.hit) (law.hurt ?? copFallback)(c, { hood: job.hood, outfit: job.outfit, by, dead: f.st === 'dead', place: where, seen: n.tally.faces > 0 || at(s, 'caught').length > 0 }); continue; }
+    if (f.k === 'cop') { if (f.hit) law.hurt(c, { hood: job.hood, outfit: job.outfit, by, cop: P(w, f.pid), dead: f.st === 'dead', place: where, seen: n.tally.faces > 0 || at(s, 'caught').length > 0 }); continue; }
     if (f.k === 'dog' || f.k === 'car') continue;
     const real = P(w, f.pid);
     if (f.st === 'dead') { const v = real && isAlive(real) ? real : strangers.pick?.(c, job.hood); if (v) { hooks.murder?.(c, by, v, { place: where }); hooks.outrage?.(w, 8, job.outfit); } continue; }
@@ -378,14 +378,5 @@ function consequences(c: Ctx, job: Job, s: Score, count: Count | undefined, take
   if (after.length) s.after = after;
   return out;
 }
-/** Before the police had rules of their own for it. */
-function copFallback(c: Ctx, o: { hood: number; outfit: number | null; by?: Person; dead: boolean; place?: string }) {
-  const { w } = c;
-  hooks.outrage?.(w, o.dead ? 18 : 6, o.outfit);
-  if (o.by) hooks.addHeat?.(o.by, o.dead ? 40 : 14);
-  const f = o.outfit !== null ? w.outfits[o.outfit] : undefined;
-  if (f) hooks.outfitHeat?.(f, o.dead ? 15 : 5);
-}
-
 export const lootWord = (n: number) => usd(n);
 export { carOf, first, him, JOB, type Folk };

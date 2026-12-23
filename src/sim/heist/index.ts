@@ -7,6 +7,7 @@ import { approachOk, crewCandidates, jobCapacity, jobLoad, jobNoun, labelOf, loa
 import { seedRng } from '../rng';
 import { first } from '../text';
 import type { Job, Person, World } from '../types';
+import { nm } from '../text';
 import { age, isAlive, isInside, P, remember, type Ctx } from '../world';
 import { yearOf } from '../calendar';
 import { afterNight, afterRoad, countNow, settle, strangers } from './after';
@@ -255,13 +256,14 @@ export function goIn(c: Ctx, job: Job): string {
     law: { mins: r.minutes, men: r.men, shoot: r.shoot }, car: { cap: car.cap, fast: car.fast }, name: namer(w, s, way.t),
   });
   if (r.lead) s.night!.had.lead = r.lead;
+  if (r.beat && isAlive(r.beat)) s.night!.walks = { id: r.beat.id, n: nm(r.beat), sex: r.beat.sex };
   if (r.blind) s.night!.had.blind = 1;
   raise(c, 'score_night', { job: job.id }, true);
   return out.join(' ');
 }
 /** The night is over: the road if there is one, and then the table. */
 function nightDone(c: Ctx, job: Job, s: Score) {
-  if (s.night!.had.blind) law.spent?.(c, job.hood, job.outfit);
+  if (s.night!.had.blind) law.spent(c, job.hood, job.outfit);
   afterNight(c.w, job, s);
   if (!s.road) s.count = countNow(s);
 }
@@ -283,4 +285,4 @@ export function wireScores() {
   scoreHooks.due = scoreDue;
   wireAfterLetters({ goIn, putOff, callOff, letItRun, whyNot });
 }
-export { isScore, labelOf, play, scoreOf, scoreScreen, stageOf };
+export { isScore, labelOf, ordersView, play, scoreOf, scoreScreen, stageOf };

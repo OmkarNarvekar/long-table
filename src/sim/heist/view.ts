@@ -10,15 +10,15 @@ import { tradeLevel } from '../trades';
 import type { Job, Person, World } from '../types';
 import type { PersonRef } from '../viewtypes';
 import { ref, sources } from '../view';
-import { age, has, isAlive, isInside, P, skill } from '../world';
+import { age, isAlive, isInside, P } from '../world';
 import { carOf, law, levelsOf, placeOf, POST, scoreOf, wayOf, waysIn, yearNow, youOf } from './build';
-import { applies, bagFor, BAG_ROOM, dear, factOf, KNOW, LEG, legDone, legHours, legOdds, legsFor, lookers, maxCrew, minCrew, plainPlan, waryWord } from './prep';
+import { applies, bagFor, BAG_ROOM, dear, factOf, KNOW, legDone, legHours, legOdds, legsFor, lookers, maxCrew, minCrew, plainPlan, waryWord } from './prep';
 import { clockFace, hears, manLine, sharesOf, takeOf } from './after';
-import { envOf, HOW_LABEL, mins, wants } from './night';
+import { envOf, verbsFor, wants, type Verb } from './night';
 import { canCarry, unitsIn } from './deeds';
 import { cardOf } from './trouble';
 import { moment } from './kerb';
-import { lookout, middle, openTo, watched, type Env } from './env';
+import { openTo, watched, type Env } from './env';
 import { burstOdds, choices, field, roadOpts, seen as roadSeen, sees, shootOdds, straight } from './road';
 import type { Env4, Know, Man, Mode, NightLine, Place, Plan, Post, Score, Way } from './types';
 
@@ -167,7 +167,7 @@ export interface NightView {
   car: { x: number; y: number; r: string; load: number; v: number; away?: 1; gone?: 1 }; hand: number; worth?: number;
   law?: { s: string; secs?: number; here?: 1; cover?: string[] };
   moment?: { p: number; why: string[] };
-  log: NightLine[]; stop?: CardView; word?: { s: string; ok?: boolean };
+  log: NightLine[]; stop?: CardView; /** where on the plan it is happening */ spot?: [number, number]; word?: { s: string; ok?: boolean };
   over?: 1;
 }
 const DOING: Record<string, string> = { door: 'On the lock', wire: 'On the wire', box: 'On the safe', bag: 'Filling a bag', load: 'Loading', take: 'Closing in', tie: 'Tying knots', talk: 'Talking', hold: 'Holding them', watch: 'Lookout', wheel: 'At the wheel', make: 'Asking for the numbers', line: 'Keeping them talking', help: 'Carrying a man', lie: 'Flat on the floor', stand: 'Waiting', grab: 'Reaching for it' };
@@ -248,10 +248,36 @@ export function nightNow(e: Env): NightView {
     ...(L.here !== undefined ? { law: { s: 'They are outside', here: 1 as const, cover: L.cover ?? [] } } : L.called !== undefined && L.known ? { law: { s: 'On their way', secs: Math.max(0, L.due! - n.t) } } : {}),
     ...(m ? { moment: { p: m.p, why: m.why } } : {}),
     log: n.log.slice(-14), ...(c ? { stop: { k: c.k, title: c.title, text: c.text, opts: c.opts.map((o) => ({ key: o.key, label: o.label, ...(o.hint ? { hint: o.hint } : {}), ...(o.p !== undefined ? { p: o.p } : {}), ...(o.who ? { who: o.who.you ? 'You' : o.who.n } : {}), ...(o.off ? { off: o.off } : {}), ...(o.cost ? { cost: o.cost } : {}) })) } } : {}),
-    ...(n.word ? { word: { s: n.word.s, ...(n.word.ok !== undefined ? { ok: n.word.ok } : {}) } } : {}), ...(n.over ? { over: 1 as const } : {}),
+    ...(c ? { spot: spotOf(e) } : {}), ...(n.word ? { word: { s: n.word.s, ...(n.word.ok !== undefined ? { ok: n.word.ok } : {}) } } : {}), ...(n.over ? { over: 1 as const } : {}),
   };
 }
-void lookout; void middle; void HOW_LABEL; void mins;
+/** Where the eye should go when the clock stops: the stranger it is about, or the man, or the thing. */
+function spotOf(e: Env): [number, number] | undefined {
+  const st = e.n.stop;
+  if (!st) return undefined;
+  const f = st.f !== undefined ? e.n.folk.find((q) => q.id === st.f && q.st !== 'off') : undefined;
+  const m = st.m !== undefined ? e.n.men.find((q) => q.id === st.m) : undefined;
+  const o = st.on !== undefined ? e.p.fixes.find((q) => q.id === st.on) ?? e.p.doors.find((q) => q.id === st.on) : undefined;
+  const at = f ?? m ?? o;
+  return at ? [at.x, at.y] : undefined;
+}
+/** Everything one man could be told to do from where he is, for the drawing to light up. */
+export interface OrderTarget { id: string; k: 'folk' | 'fix' | 'door' | 'room' | 'car'; n: string; x: number; y: number; verbs: Verb[] }
+export function ordersView(w: World, job: Job, man: number): OrderTarget[] {
+  const s = job.score;
+  if (!s || stageOf(s) !== 'night') return [];
+  const e = envOf(s, wayOf(job, job.approach), yearNow(w)), m = e?.n.men.find((q) => q.id === man);
+  if (!e || !m || e.n.stop || e.n.signal || m.hurt >= 2) return [];
+  const out: OrderTarget[] = [];
+  const add = (id: string, k: OrderTarget['k'], n: string, x: number, y: number) => { const verbs = verbsFor(e, m, id); if (verbs.length) out.push({ id, k, n, x, y, verbs }); };
+  for (const r of e.p.rooms) add(r.id, 'room', r.say, r.x + r.w / 2, r.y + r.h / 2);
+  const seen = nightNow(e);
+  for (const d of e.p.doors) if (d.id in seen.doors) add(d.id, 'door', d.say, d.x, d.y);
+  for (const f of e.p.fixes) if (seen.show.includes(f.id)) add(f.id, 'fix', f.say, f.x, f.y);
+  for (const f of seen.folk) if (!f.ghost) add(f.id, 'folk', f.n, f.x, f.y);
+  add('car', 'car', 'the car', e.n.car.x, e.n.car.y);
+  return out;
+}
 
 // ---------------------------------------------------------------- the road
 
@@ -309,4 +335,3 @@ export function scoreScreen(w: World, job: Job, o: { map?: boolean; look?: strin
   const way: Way = wayOf(job, job.approach), e = envOf(s!, way, yearNow(w))!;
   return { ...base, night: nightNow(e), ...(o.map ? { map: nightMap(e) } : {}) };
 }
-void has; void skill; void LEG;

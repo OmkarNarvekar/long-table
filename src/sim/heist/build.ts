@@ -1,6 +1,7 @@
 // From a job on the board to a building a man can walk about in: which plan it is, what is in it and what that is worth, who
 // works there, and the men who are going. All of it comes out of the job's own dice, so the plan somebody studies on Monday is
 // the building he breaks into on Friday, and looking at it changes nothing.
+import { lawmanHurt, policeResponse, spentBlind } from '../force/response';
 import { JOB, type JobApproach, type JobDef, type Role } from '../data/jobs';
 import { TRADE_KEYS } from '../data/trades';
 import { labelOf, oddsOf, streetOf } from '../jobs';
@@ -140,17 +141,8 @@ export function carOf(w: World, s: Score): { cap: number; fast: number; n: strin
 /** What his own gun is worth to him when it is a matter of guns, in hundredths. */
 export const PIECE: Record<string, number> = { shotgun: 8, automatic: 6, tommy: 12, carbine: 10, silenced: 5 };
 
-export interface Response { minutes: number; men: number; blind: boolean; hot: boolean; captain?: number; beat?: number; word: string; shoot: number; lead: number }
-/** How the precinct would answer. The police have their own rules for this (force/response.ts), bound in at the start; without them it is a car and four men. */
-export const law: {
-  response: (w: World, hood: number, outfit: number | null) => Response;
-  /** A policeman was hurt or killed, once for each. */
-  hurt?: (c: Ctx, o: { hood: number; outfit: number | null; by?: Person; dead: boolean; place?: string; seen?: boolean }) => void;
-  /** The quiet night a captain promised has been used. */
-  spent?: (c: Ctx, hood: number, outfit: number | null) => void;
-} = {
-  response: (w, hood) => { const rich = (w.hoods[hood]?.wealth ?? 2) >= 3; const m = rich ? 5 : 7; return { minutes: m, men: 4, blind: false, hot: false, word: `The precinct is about ${m} minutes away, and sends a car with four men in it.`, shoot: 0.35, lead: 0 }; },
-};
+/** How the precinct would answer tonight, a policeman hurt or killed (once for each), and the quiet night a captain promised. */
+export const law = { response: policeResponse, hurt: lawmanHurt, spent: spentBlind };
 
 /** What anybody in the building is called by the men who are robbing it, and who he really is. */
 const BOSS: Record<string, string> = { shop: 'the jeweller', bank: 'the manager', plant: 'the paymaster', house: 'the widow', track: 'the cash room manager', depot: 'the superintendent', loft: 'the furrier', freight: 'the night manager' };
