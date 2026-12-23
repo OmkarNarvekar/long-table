@@ -1066,6 +1066,9 @@ export interface ForceHunt {
   known?: boolean;          // the player knows who did it
   away?: boolean;           // the man is out of town
   hush?: number;            // the player has made it harder to follow until this day
+  dirty?: boolean;          // the dead man had his hand out
+  kids?: number;            // whom he left
+  took?: string[];          // what the player has tried already
   asked?: number;           // the outfit that has come to the player about it
   ended?: number; how?: 'given' | 'found' | 'stand_in' | 'dirt' | 'cold' | 'named' | 'dead' | 'worn'; to?: number;
 }

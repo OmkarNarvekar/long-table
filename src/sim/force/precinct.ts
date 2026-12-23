@@ -192,7 +192,7 @@ export function raidOn(c: Ctx, s: Seat, o: Outfit, places: Venue[], how: { days?
 }
 
 /** Which doors, when he has made up his mind whose. The loudest first. */
-function doors(c: Ctx, s: Seat, places: Venue[]): Venue[] {
+export function doors(c: Ctx, s: Seat, places: Venue[]): Venue[] {
   const n = 1 + (c.rng.chance(0.3) ? 1 : 0) + (s.crusade && c.rng.chance(0.5) ? 1 : 0);
   return places.slice().sort((a, b) => b.heat * b.tier - a.heat * a.tier || a.id - b.id).slice(0, Math.max(3, n)).sort(() => c.rng.next() - 0.5).slice(0, n);
 }
@@ -205,6 +205,9 @@ export function noticeOf(w: Ctx['w'], s: Seat, m: Mine): 'call' | 'beat' | 'smel
   if ((beat && isAlive(beat) && trustIn(w, beat) >= 38) || f >= 0.3 || moodOf(w, s.hoods[0], m.o.id).warm > 0.4) return 'beat';
   return 'smell';
 }
+
+/** Send a captain's men to an outfit, if they may go. The manhunt uses this for the player's side, so that its limits hold. */
+export function visit(c: Ctx, s: Seat, o: Outfit) { const places = placesOn(c.w, o.id, s); if (places.length && mayHit(c.w, o)) goFor(c, s, { o, places, wt: 1 }); }
 
 /** A captain has made up his mind. If it is the player's door, the player is told, one way or another, before the axes. */
 function goFor(c: Ctx, s: Seat, k: Mark) {
