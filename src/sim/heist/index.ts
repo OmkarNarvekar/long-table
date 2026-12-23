@@ -18,7 +18,7 @@ import { now } from './kerb';
 import { finishNight, play } from './robot';
 import { bagFor, BAG_ROOM, dear, legBack, maxCrew, plainPlan, sendLeg } from './prep';
 import { answerRoad, driveTo, robotRoad, shootBack, throwOut, wait } from './road';
-import { bestWay, scoreScreen, stageOf, type ScoreScreen } from './view';
+import { bestWay, ordersView, scoreScreen, stageOf, type ScoreScreen } from './view';
 import type { Env } from './env';
 import type { Count, Env4, Plan, Post, Score } from './types';
 import { wireAfterLetters } from './letters';
