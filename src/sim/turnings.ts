@@ -58,7 +58,7 @@ export const TURNINGS: Turning[] = [
     at: (w, p) => [Math.min(2, wounds(w, p)), 2],
     text: () => 'Somebody knew where you\'d be. Somebody always knows where you\'ll be: the barber, the driver, the kid who gets the coffee, your own cousin. You have started sitting where you can see the kitchen door, and last night you made a man taste his own soup.',
     ways: [
-      { key: 'wary', label: '"From now on nobody knows anything. Not even me."', hint: 'You become Paranoid: more careful, harder to fool, worse company.', gain: 'paranoid', wt: 1.4, push: ['patient', 'lonewolf', 'vindictive'], said: 'You changed the barber, the route home and the telephone. You sleep on the side of the bed away from the window. Your wife says it is like being married to a burglar.' },
+      { key: 'wary', label: '"From now on nobody knows anything. Not even me."', hint: 'You become Paranoid: more careful, harder to fool, worse company.', gain: 'paranoid', wt: 1.4, push: ['patient', 'lonewolf', 'vindictive'], said: 'You changed the barber, the route home and the telephone. You sleep on the side of the bed away from the window, and you have moved the window. It is behind the wardrobe now.' },
       { key: 'go', label: '"I can\'t live like that. Let it go."', hint: 'You become Forgiving: your grudges fade faster.', gain: 'forgiving', wt: 1, push: ['devout', 'merciful', 'trusting', 'generous'], said: 'You went back to the same barber and sat with your back to the door while he stropped the razor. His hand shook more than yours did.' },
       { key: 'nothing', label: 'Finish the soup', hint: 'Nothing changes.', wt: 2, said: 'You finished the soup. It was only soup.' },
     ],
@@ -98,7 +98,7 @@ export const TURNINGS: Turning[] = [
   {
     key: 'children', cause: 'Have two children under your roof', title: 'Supper at six', why: 'with children in the house',
     at: (w, p) => [Math.min(2, youngAtHome(w, p)), 2],
-    text: () => 'The little one asked your wife who the man in the hall was. It was you, in a new hat. Everybody laughed, and your wife laughed last and stopped first.',
+    text: (w, p) => { const m = P(w, p.spouse); return m && m.died === undefined ? `The little one asked ${m.first} who the man in the hall was. It was you, in a new hat. Everybody laughed, and ${m.first} laughed last and stopped first.` : 'The little one asked who the man in the hall was. It was you, in a new hat. Everybody laughed, and then somebody said it was time for bed.'; },
     ways: [
       { key: 'home', label: 'Take off the hat and sit down to supper', hint: 'You become a Family Man.', gain: 'familyman', wt: 1.8, push: ['devout', 'oldschool', 'humble', 'generous'], said: 'Home by six, four nights in the week. The men at the club set a clock by it, and one of them started doing it too, and denies it.' },
       { key: 'out', label: '"I\'ll be late. Don\'t wait up."', hint: 'You become a Philanderer. There is a girl who sings.', gain: 'philanderer', wt: 0.7, push: ['handsome', 'godless', 'proud', 'spendthrift'], said: 'She sings two shows a night at a place with a palm tree in it. The apartment is on the fourth floor. You told the landlord you travel in buttons.' },

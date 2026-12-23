@@ -72,6 +72,8 @@ export function directorDaily(c: Ctx, deliver: (kind: string, ctx: Record<string
   d.held.shift();
   // a letter about somebody who has since died is not delivered: there is nobody left to answer it about
   for (const [k, v] of Object.entries(next.ctx)) if (PERSON_KEYS.has(k) && typeof v === 'number' && w.people[v] && !isAlive(w.people[v])) return;
+  // nor is one about a trouble that has settled itself while it waited
+  if (typeof next.ctx.trouble === 'number' && !w.troubles?.some((t) => t.id === next.ctx.trouble && !t.end)) return;
   w.metrics.directorReleased++;
   deliver(next.kind, next.ctx);
 }

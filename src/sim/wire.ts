@@ -29,6 +29,7 @@ import { wireCrews } from './crewletters';
 import { wireKnows } from './knowletters';
 import { wireTurnings } from './turnings';
 import { wireKin } from './kinletters';
+import { wireTroubles } from './troubles/letters';
 
 let done = false;
 
@@ -44,7 +45,7 @@ export function wire() {
     addHeat: (p: Person, n: number) => addHeat(p, n),
     outfitHeat: (o: Outfit, n: number) => addOutfitHeat(o, n),
     hoodHeat: (w: World, hood: number, n: number) => hoodHeat(w, hood, n),
-    favour: (c: Ctx, giver: Person, receiver: Person, size: 'small' | 'large' = 'small') => doFavour(c, giver, receiver, size),
+    favour: (c: Ctx, giver: Person, receiver: Person, size: 'small' | 'large' = 'small', what = 'did him a good turn on a job') => doFavour(c, giver, receiver, size, what),
     lifeDebt: (c: Ctx, saver: Person, saved: Person) => { grantFavour(c, saver, saved, 'life', 'pulled him out of a job gone wrong'); remember(c.w, saved.id, saver.id, { kind: 'debt', act: 'saved_life', w: 40 }); },
     sendToPrison: (c: Ctx, p: Person, years: number, crime: string) => jail(c, p, years, crime),
     pinched: (c: Ctx, p: Person, job: Job, years: number) => { void p; raise(c, 'pinched', { job: job.id, years }); },
@@ -87,4 +88,5 @@ export function wire() {
   wireKnows();
   wireTurnings();
   wireKin();
+  wireTroubles();
 }

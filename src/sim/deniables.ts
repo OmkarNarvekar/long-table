@@ -301,17 +301,18 @@ function flipOn(c: Ctx, x: Person, by: Person) {
 /** The AI pulls in people who owe it, now and then: a capo with debts owed on his block and a use for them. */
 function aiPullIn(c: Ctx) {
   const { w, rng } = c;
-  if (!rng.chance(0.25)) return;
+  if (!rng.chance(0.13)) return;
   const outfits = Object.values(w.outfits).filter((o) => !o.dissolved);
   if (!outfits.length) return;
   const o: Outfit = rng.pick(outfits);
-  const capos = members(w, o).filter((m) => (m.rank === 'capo' || m.rank === 'soldier') && m.id !== w.player.charId && !isInside(w, m) && deniablesOf(w, m.id).length < 2);
+  const owedTo = (m: Person) => favoursOwedTo(w, m.houseId).filter((f) => w.houses[f.debtorHouse]?.civilian);
+  const capos = members(w, o).filter((m) => (m.rank === 'capo' || m.rank === 'soldier') && m.id !== w.player.charId && !isInside(w, m) && deniablesOf(w, m.id).length < 2 && owedTo(m).length > 0);
   if (!capos.length) return;
   const by = rng.pick(capos);
-  const owed = favoursOwedTo(w, by.houseId).filter((f) => w.houses[f.debtorHouse]?.civilian);
+  const owed = owedTo(by);
   for (const f of owed.slice(0, 4)) {
     const kid = [P(w, f.debtor), ...(P(w, f.debtor)?.children ?? []).map((id) => w.people[id])].find((p) => eligibleCutout(w, p));
-    if (kid) { f.status = 'paid'; f.closed = w.day; pullIn(c, by, kid, 'debt'); return; }
+    if (kid) { f.status = 'paid'; f.closed = w.day; f.used = kid.id === f.debtor ? `went to work for ${nm(by)}, off the books` : `sent ${nm(kid)} to work for ${nm(by)}`; pullIn(c, by, kid, 'debt'); return; }
   }
 }
 

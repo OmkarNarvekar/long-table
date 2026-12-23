@@ -1,12 +1,21 @@
-// "Do them a favour": not everyone needs help with a landlord, a boss does not, and the same good turn cannot be
-// done again and again. Checks who is offered what, that a favour has to be earned a reason for, and the cooldown.
+// Favours: a favour answers a real trouble that a real person has, it is done by somebody who could really do it, and nobody
+// owes anything he did not agree to.
+// Part A lives ten years on the Soldier's Son start as a young man who turns everybody down and asks for nothing.
+// Part B lives four as one who helps whoever comes to him. Part C is who comes to collect: the man himself, or his house when he is
+// dead, and the letter never says a living man is dead. Part D is what a debt can buy, which depends on who owes it.
 // Usage: npx tsx src/headless/favours.ts [seed=4242]
-import { newWorld } from '../sim/gen';
-import { age, ctxOf, ensureIndex, isAlive } from '../sim/world';
-import { advanceDay } from '../sim/tick';
-import { performAction, playerActions } from '../sim/player';
+import { SimHost } from '../sim/host';
+import { yearOf } from '../sim/calendar';
+import { ctxOf, isAlive, kinLabel, P } from '../sim/world';
+import { raise } from '../sim/events';
+import { grantFavour } from '../sim/favours';
+import { hasKin } from '../sim/realkin';
+import { collectMonthly } from '../sim/troubles/letters';
+import { whatCanHeDo } from '../sim/troubles/services';
+import { die } from '../sim/life';
+import { nm } from '../sim/text';
 import { wire } from '../sim/wire';
-import type { Person, World } from '../sim/types';
+import type { Favour, Person, World } from '../sim/types';
 
 const seed = Number(process.argv[2] ?? 4242);
 wire();
@@ -16,78 +25,126 @@ const say = (ok: boolean, what: string, detail = '') => {
   if (!ok) failures++;
 };
 
-const w: World = newWorld({ seed });
-const c = ctxOf(w);
-w.player.auto = true;
-for (let i = 0; i < 150; i++) advanceDay(c);
-w.player.auto = false;
-w.people[w.player.charId].wealth = 20000;
-w.player.ap = 6;
-const pl = w.people[w.player.charId];
+// ---------------------------------------------------------------- the words in the book
 
-/** The favour options on offer for this person, enabled or not. */
-const offered = (t: Person): string[] => {
-  const v = playerActions(w, pl, t).find((a) => a.key === 'favour');
-  return v?.opts?.map((o) => o.key) ?? [];
-};
-
-const strangers = [...ensureIndex(w).full].map((id) => w.people[id])
-  .filter((p) => isAlive(p) && p.houseId !== pl.houseId && age(w, p) >= 16 && p.id !== pl.id);
-const TOP = new Set(['boss', 'underboss', 'consigliere', 'capo']);
-const top = strangers.filter((p) => TOP.has(p.rank));
-const rest = strangers.filter((p) => !TOP.has(p.rank));
-console.log(`${strangers.length} adults to be asked about: ${top.length} bosses and capos, ${rest.length} others`);
-
-// who is offered what
-const seen = new Map<string, number>();
-let any = 0, topAny = 0;
-const topLandlord: string[] = [];
-const topMoney: string[] = [];
-for (const t of strangers) {
-  const o = offered(t);
-  if (o.length) any++;
-  for (const k of o) seen.set(k, (seen.get(k) ?? 0) + 1);
-  if (TOP.has(t.rank) && o.length) topAny++;
-  if (TOP.has(t.rank)) {
-    if (o.includes('landlord')) topLandlord.push(`${t.first} ${t.last}`);
-    if (o.includes('loan') || o.includes('work') || o.includes('papers')) topMoney.push(`${t.first} ${t.last} (${t.rank})`);
+const KIN = /\b(?:his|her|your|a|an) (son|boy|daughter|girl|mother|father|wife|husband|brother|sister|nephew|niece|cousin)\b/g;
+const SAME: Record<string, string> = { boy: 'son', girl: 'daughter' };
+/** The relatives a line in the book speaks of that the man who owes it does not have, living or dead. */
+function inventedKin(w: World, f: Favour): string[] {
+  const d = P(w, f.debtor);
+  if (!d) return [];
+  const out: string[] = [];
+  for (const m of f.what.matchAll(KIN)) {
+    const want = SAME[m[1]] ?? m[1];
+    let real = false;
+    for (const k in w.people) if (Number(k) !== d.id && kinLabel(w, d, w.people[k]) === want) { real = true; break; }
+    if (!real) out.push(`${nm(d)} has no ${want}: "${f.what}"`);
   }
-}
-const share = any / Math.max(1, strangers.length);
-console.log(`  favours offered: ${[...seen.entries()].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(', ') || 'none'}`);
-say(topLandlord.length === 0, 'no boss or capo needs help with a landlord', `${topLandlord.length} do: ${topLandlord.slice(0, 3).join(', ')}`);
-say(topMoney.length === 0, 'no boss or capo is lent money, found work, or given papers', `${topMoney.length} are: ${topMoney.slice(0, 3).join(', ')}`);
-say(share >= 0.1 && share <= 0.6, 'not everyone needs help: between one in ten and six in ten are offered a favour', `${(share * 100).toFixed(0)}%`);
-say(seen.size >= 9, 'there is variety: at least nine different kinds of favour are on offer somewhere', `${seen.size} kinds`);
-say(topAny / Math.max(1, top.length) <= 0.5, 'most bosses and capos need nothing from you', `${((topAny / Math.max(1, top.length)) * 100).toFixed(0)}% do`);
-
-// a good turn is not done twice in a row
-const target = rest.find((t) => offered(t).length > 0);
-if (!target) { say(false, 'someone can be helped at all'); }
-else {
-  const first = playerActions(w, pl, target).find((a) => a.key === 'favour')!;
-  const opt = first.opts!.find((o) => o.enabled)?.key;
-  say(!!opt, 'a person with a need can be helped', `${target.first} ${target.last}: ${opt}`);
-  w.player.ap = 6;
-  const r = performAction(c, 'favour', target.id, opt);
-  say(r.ok, 'the favour is done', r.text.slice(0, 70));
-  w.player.ap = 6;
-  const again = playerActions(w, pl, target).find((a) => a.key === 'favour');
-  say(!again || !again.enabled, 'the same man cannot be done a good turn the next day', again ? (again.reason ?? 'still on offer') : 'not listed at all');
-  for (let i = 0; i < 60; i++) { w.player.auto = true; advanceDay(c); w.player.auto = false; }
-  w.player.ap = 6;
-  const later = playerActions(w, pl, target).find((a) => a.key === 'favour');
-  say(!later || !later.enabled, 'nor two months on: it would look like charity, or a hook', later ? (later.reason ?? 'still on offer') : 'not listed at all');
+  return out;
 }
 
-// a house that already owes three favours is owed, not added to
+// ---------------------------------------------------------------- a run
+
+const NO = new Set(['no', 'refuse', 'decline', 'pass', 'nothing', 'leave', 'ignore', 'wait', 'walk', 'later', 'let_go']);
+interface Run { w: World; mine: Favour[]; ours: Favour[]; to: Favour[]; all: Favour[]; years: number; letters: number; asked: number[]; yes: number; ghosts: string[] }
+/** Letters about troubles and debts. */
+const MINE = new Set(['neighbour', 'favour_asked', 'home_trouble', 'help_offered', 'favour_called']);
+const YOURS = /\byour (mother|father|wife|husband|brother|sister|son|daughter|cousin|uncle|aunt|nephew|niece|children)\b/gi;
+/** Ten years of days, with every letter answered by `answer`, or turned down. */
+function run(years: number, answer?: (w: World, d: World['pending'][number]) => string | undefined): Run {
+  const host = new SimHost();
+  host.command({ c: 'new', opts: { seed, path: 'soldier', heritage: 'italian' } } as never);
+  const w = host.w!;
+  const seen = new Set<number>();
+  const r: Run = { w, mine: [], ours: [], to: [], all: [], years, letters: 0, asked: [], yes: 0, ghosts: [] };
+  const end = w.day + Math.round(years * 365.25);
+  while (w.day < end) {
+    for (let g = 0; w.pending.length && g < 40; g++) {
+      const d = w.pending[0];
+      const open = d.options.filter((o) => !o.off && !o.req), pl = P(w, w.player.charId);
+      r.letters++;
+      if (MINE.has(d.kind)) { r.asked.push(w.day); for (const m of pl ? d.text.replace(/"[^"]*"/g, '').matchAll(YOURS) : []) if (!hasKin(w, pl!, m[1].toLowerCase())) r.ghosts.push(`${d.kind}: ${m[0]}`); }
+      const key = answer?.(w, d) ?? open.find((o) => NO.has(o.key))?.key ?? (open[open.length - 1] ?? d.options[d.options.length - 1])?.key ?? 'ok';
+      if (MINE.has(d.kind) && !NO.has(key)) r.yes++;
+      host.command({ c: 'decide', id: d.id, key } as never);
+    }
+    host.step(1);
+    for (let i = w.favours.length - 1; i >= 0; i--) {
+      const f = w.favours[i];
+      if (seen.has(f.id)) { if (w.day - f.day > 40) break; continue; }
+      seen.add(f.id); r.all.push(f);
+      if (f.debtor === w.player.charId) r.mine.push(f);
+      if (f.debtorHouse === w.player.houseId) r.ours.push(f);
+      if (f.creditorHouse === w.player.houseId) r.to.push(f);
+    }
+  }
+  return r;
+}
+const openOf = (fs: Favour[]) => fs.filter((f) => f.status === 'open');
+const who = (w: World, id: number) => { const p: Person | undefined = P(w, id); return p ? nm(p) : 'nobody'; };
+
+console.log('A. ten years of keeping to himself');
 {
-  const t = rest.find((p) => offered(p).length > 0 && p !== target);
-  if (t) {
-    for (let i = 0; i < 3; i++) w.favours.push({ id: 900000 + i, creditor: pl.id, creditorHouse: pl.houseId, debtor: t.id, debtorHouse: t.houseId, size: 'small', what: 'a favour', day: w.day, status: 'open' } as never);
-    const v = playerActions(w, pl, t).find((a) => a.key === 'favour');
-    say(!v || !v.enabled, 'a house that owes you three times over is owed, not added to', v ? (v.reason ?? 'still on offer') : 'not listed at all');
+  const { w, mine, ours, all, years, ghosts, letters } = run(10);
+  const eg = (fs: Favour[]) => fs.slice(0, 3).map((f) => `${yearOf(f.day)} ${who(w, f.creditor)} ${f.what}`).join('; ');
+  say(mine.length === 0, 'a man who asks for nothing and accepts nothing owes nobody', `${mine.length} debts in his own name${mine.length ? `: ${eg(mine)}` : ''}`);
+  say(openOf(ours).length <= 8, 'his house owes a handful, not a crowd', `${openOf(ours).length} open, ${ours.length} taken on in ${years} years`);
+  const lies = all.filter((f, i) => f.debtorHouse === w.player.houseId || i % Math.max(1, Math.floor(all.length / 400)) === 0).flatMap((f) => inventedKin(w, f));
+  say(lies.length === 0, 'every relative the book speaks of exists', lies.length ? `${lies.length} do not: ${lies.slice(0, 2).join('; ')}` : `${all.length} favours read`);
+  const open = openOf(w.favours).length;
+  say(open <= 450, 'the city keeps a book a man could read', `${open} debts open`);
+  say(all.length / years >= 12 && all.length / years <= 110, 'favours are done, and not by the hundred', `${(all.length / years).toFixed(0)} a year`);
+  say(ghosts.length === 0, 'nobody in a letter is a relative you do not have', ghosts.length ? ghosts.slice(0, 3).join('; ') : `${letters} letters`);
+}
+
+console.log('B. four years of helping whoever comes');
+{
+  const r = run(4, (_w, d) => (MINE.has(d.kind) ? d.options.find((o) => !o.off && !o.req && !NO.has(o.key) && o.key !== 'time')?.key : undefined));
+  const byMe = r.to.filter((f) => f.creditor === r.w.player.charId);
+  say(byMe.length >= 2 && byMe.length <= 24, 'a man who helps is owed for it, and not by everybody', `${byMe.length} owe him after ${r.years} years`);
+  say(r.mine.length <= r.yes, 'he owes only for what he said yes to', `${r.mine.length} debts, ${r.yes} times yes`);
+  say(r.asked.length / r.years <= 9, 'his door is not a counter', `${(r.asked.length / r.years).toFixed(1)} such letters a year`);
+}
+
+console.log('C. who comes to collect');
+{
+  const host = new SimHost();
+  host.command({ c: 'new', opts: { seed, path: 'soldier', heritage: 'italian' } } as never);
+  const w = host.w!, c = ctxOf(w), pl = w.people[w.player.charId];
+  w.pending = [];
+  const seats = (w.seats ?? []).map((s) => P(w, s.holder)).filter((p): p is Person => isAlive(p) && p.houseId !== pl.houseId);
+  const cap = seats.find((p) => isAlive(P(w, p.spouse)))!, wife = P(w, cap.spouse)!;
+  const f = grantFavour(c, cap, pl, 'large', 'kept his brother out of the lockup');
+  const letter = () => { raise(c, 'favour_called', { favour: f.id, creditor: wife.id }, true); const t = w.pending[w.pending.length - 1].text; w.pending = []; return t; };
+  const alive = letter();
+  say(!/\bis dead\b/.test(alive) && alive.includes(cap.first) && alive.includes(wife.first), 'sent by a living man, the letter says who sent her', `"${alive.split('\n')[0].slice(0, 140)}"`);
+  die(c, cap, 'illness');
+  say(/\bis dead\b/.test(letter()), 'after the funeral it says he is dead');
+  for (const p of seats) if (isAlive(p)) grantFavour(c, p, pl, 'large', 'kept his brother out of the lockup');
+  seats.filter((p, i) => i % 3 === 0 && isAlive(p)).forEach((p) => die(c, p, 'illness'));
+  let calls = 0, wrong = 0;
+  for (let m = 0; m < 60; m++) {
+    w.day += 30; w.pending = []; collectMonthly(c);
+    for (const d of w.pending) if (d.kind === 'favour_called') { calls++; const q = w.favours.find((x) => x.id === Number(d.ctx.favour))!, by = P(w, Number(d.ctx.creditor))!, orig = P(w, q.creditor); if (isAlive(orig) ? by.id !== orig.id : by.houseId !== q.creditorHouse) wrong++; }
   }
+  say(calls > 0 && wrong === 0, 'a living man collects his own, a dead man\'s house collects for him', `${calls} came, ${wrong} with no business to`);
+}
+
+console.log('D. what a debt can buy');
+{
+  const host = new SimHost();
+  host.command({ c: 'new', opts: { seed, path: 'soldier', heritage: 'italian' } } as never);
+  const w = host.w!, c = ctxOf(w), pl = w.people[w.player.charId];
+  const what = new Map<string, string[]>();
+  for (const p of Object.values(w.people)) {
+    if (!isAlive(p) || p.houseId === pl.houseId || w.day - p.born < 25 * 365) continue;
+    const role = p.rank === 'boss' ? 'boss' : p.rank === 'none' ? p.role : 'soldier';
+    if (what.has(role) || !['judge', 'priest', 'baker', 'dockworker', 'patrolman', 'boss', 'soldier', 'reporter', 'editor', 'official', 'politician'].includes(role)) continue;
+    grantFavour(c, pl, p, 'large', 'did him a good turn');
+    what.set(role, whatCanHeDo(w, p).filter((s) => s.key !== 'forgive' && s.key !== 'money').map((s) => s.key));
+  }
+  for (const [role, keys] of what) console.log(`     ${role}: ${keys.join(', ') || 'only money'}`);
+  say(new Set([...what.values()].map((k) => k.join())).size >= Math.min(5, what.size - 1), 'it depends on who he is', `${what.size} kinds of people`);
 }
 
 console.log(failures ? `FAILURES: ${failures}` : 'favours: all well');

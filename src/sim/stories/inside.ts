@@ -108,7 +108,7 @@ export const INSIDE: Story[] = stories([
         if (brother) { bond(w, kid, brother, 'raised_me', 10); owes(w, p, brother, 'looked_after_family', 10); return `Your brother ${brother.first} took ${kid.first} to the fights, and to work with him on Saturdays, and once, when it was needed, behind the garage for a conversation with one ear involved. ${f.first} writes that the boy has started calling ${brother.first} by your old nickname, the one you hated.`; }
         return `There is no brother to send. ${f.first} writes that ${kid.first} is staying out later. You read the letter four times and lie on the bunk looking at the ceiling, which is all a man can do in here. It is the entire point of the place.`;
       }
-      if (k === 'write') { bond(w, f, p, 'was_there', 10); return `You wrote ten pages and tore up eight. The two you sent, ${f.first} wrote back, ${he(f)} keeps in ${his(f)} prayer book, between the Saint Anthony card and the one from your father's funeral. ${He(f)} did not say which two. You can guess.`; }
+      if (k === 'write') { bond(w, f, p, 'was_there', 10); return `You wrote ten pages and tore up eight. The two you sent, ${f.first} wrote back, ${he(f)} keeps in ${his(f)} prayer book, between the Saint Anthony card and ${isAlive(P(w, p.father)) ? 'a receipt for candles' : 'the one from your father\'s funeral'}. ${He(f)} did not say which two. You can guess.`; }
       return `"Soon," you wrote, and nothing else, and sent it. ${f.first} wrote back the same word, in ${his(f)} best handwriting, underlined with a ruler.`;
     },
   },

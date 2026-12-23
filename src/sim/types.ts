@@ -51,6 +51,7 @@ export interface Memory {
   deed?: number;
   told?: number;        // times retold at the Telling
   orig?: number;        // the original culprit, when the grudge was handed down onto his heir
+  what?: string;        // a good turn in its own words, about the one it was done for (the victim, or the holder): see Favour.what
 }
 
 export interface Rel {
@@ -150,6 +151,7 @@ export interface Person {
   hiding?: number;          // day until which he sleeps at a safe house and is hard to find
   // the century
   away?: Away;              // in uniform, overseas: out of reach until he comes home (or does not)
+  exempt?: number;          // the draft board has him down as unfit, or needed on the piers, until this day
   noMakeUntil?: number;     // an outsider who cannot be made before this day
   joined?: number;           // the day he came into the outfit as an associate (the years he has served are counted from it)
   island?: number;          // a personal piece of a casino on the island
@@ -529,10 +531,35 @@ export interface Favour {
   creditor: number; creditorHouse: number;
   debtor: number; debtorHouse: number;
   size: FavourSize;
-  what: string;             // "kept his son out of the Halloran lockup"
+  what: string;             // about the debtor as "his" and "him", with everybody else named: "had his boy Paul out of the lockup" (see whatDone)
   day: number;
   status: 'open' | 'paid' | 'refused' | 'forgiven' | 'lapsed';
   closed?: number;
+  used?: string;            // what it was spent on, in the same form
+  waited?: number;          // the day the debtor asked for time; he gets it once
+}
+
+/** Something gone wrong in one person's life that somebody else could put right (see troubles.ts). */
+export type TroubleKind = 'pinched' | 'locked_up' | 'sick' | 'burial' | 'rent' | 'shylock' | 'work' | 'shop' | 'school' | 'wedding'
+  | 'draft' | 'husband' | 'hunted' | 'campaign' | 'short' | 'robbed' | 'gone' | 'cards' | 'quarrel' | 'papers' | 'steeple' | 'post' | 'column';
+export interface Trouble {
+  id: number;
+  kind: TroubleKind;
+  who: number;              // whose trouble it is: the one who would owe for it
+  about?: number;           // the relative it is about, if it is not himself
+  other?: number;           // the landlord, the lender, the husband, the groom, the man who wants him dead
+  venue?: number;           // the shop
+  cost: number;             // what it takes in money, in that year's dollars
+  v: number;                // which way it is told
+  was?: string;             // the trade he had before he lost it
+  since: number;            // the day it began
+  due: number;              // the day it goes bad if nobody has helped
+  next?: number;            // the day he next asks somebody
+  asked?: number[];         // whom he has asked already
+  heard?: boolean;          // word of it has reached the player
+  n?: number;               // how many of this kind he had been told of before it, so that it is told differently
+  end?: { day: number; how: 'helped' | 'managed' | 'over' | 'bad'; by?: number; way?: string };
+  after?: number;           // a day on which something still has to happen: the wedding that was paid for
 }
 
 export interface BloodFeud {
@@ -703,6 +730,9 @@ export interface World {
   hoods: Hood[];
   rels: Record<string, Rel>;
   favours: Favour[];
+  /** What has gone wrong for whom, just now and lately (troubles.ts), and who owns the buildings, by neighbourhood. */
+  troubles?: Trouble[];
+  landlords?: Record<number, number>;
   /** Marriages between houses in the life, and the ones that are arranged but not yet made. */
   unions?: Union[];
   matches?: Betrothal[];
@@ -710,7 +740,7 @@ export interface World {
   deeds: Deed[];
   schemes: Scheme[];
   chronicle: ChronicleEntry[];
-  player: { precautions?: string[]; houseId: number; charId: number; fog: boolean; started: number; tellingKept: boolean; cheatsUsed: boolean; hideCheats: boolean; auto?: boolean; regencyUntil?: number; path?: string; bookmark?: number; fromOutfit?: number; ironman?: boolean; ap?: number; freeUsed?: Record<number, 1>; delegate?: Delegation; insideSaved?: Delegation; rounds?: RoundsState; set?: Record<number, number>; cool?: Record<string, number>; marks?: Record<string, number>; line?: { id: number; from: number; to?: number }[]; stand?: { id: number; last: number; from: number; got: number; carry: number };
+  player: { precautions?: string[]; houseId: number; charId: number; fog: boolean; started: number; tellingKept: boolean; cheatsUsed: boolean; hideCheats: boolean; auto?: boolean; regencyUntil?: number; path?: string; bookmark?: number; fromOutfit?: number; ironman?: boolean; ap?: number; freeUsed?: Record<number, 1>; delegate?: Delegation; insideSaved?: Delegation; rounds?: RoundsState; set?: Record<number, number>; cool?: Record<string, number>; told?: Record<string, number>; marks?: Record<string, number>; line?: { id: number; from: number; to?: number }[]; stand?: { id: number; last: number; from: number; got: number; carry: number };
     /** What the player owns and keeps up: guns, cars, the house, the men on his weekly, the funds, and when he last put on a table. */
     spend?: SpendState;
     /** The men who run with the player: peers who agreed to, besides the associates he sponsors. */
