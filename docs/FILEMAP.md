@@ -48,8 +48,6 @@ sim/layers.ts [108] Hooks for the systems layered on top of the people engine.
 sim/legit.ts [210] The other side of the family. Children kept out of the life, careers paid for years before they pay, the seats those
 sim/letters.ts [437] Letters that open in the middle of the screen: complications in the middle of a job, word from a deniable, the
 sim/life.ts [430] People age, marry, have children, sicken and die. Every death opens a seat, a grudge or an inheritance.
-sim/life.ts [430] People age, marry, have children, sicken and die. Every death opens a seat, a grudge or an inheritance.
-sim/life.ts [430] People age, marry, have children, sicken and die. Every death opens a seat, a grudge or an inheritance.
 sim/mapintel.ts [91] What the map adds to the street view: how well the player hears in each neighbourhood, who he knows there, where the money is,
 sim/matches.ts [307] Arranging a marriage: who could be matched with whom, what the other family makes of it, what is put on the table, and
 sim/memory.ts [189] Memories fade, grievances pass to heirs, the Telling
