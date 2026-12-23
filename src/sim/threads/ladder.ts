@@ -10,6 +10,7 @@ import { capoWant, fillSeat, members, scoreFor } from '../outfits';
 import { booksShut, madeChecks, missing, OATH_AGE, proved, voucherFor } from '../oath';
 import { booksOpen } from '../family';
 import { startScheme } from '../schemes';
+import { endWord, wordOn } from '../talk/word';
 import { addHeat } from '../law';
 import { bond, esteem, owes, price, slight } from '../stories/kit';
 import { bump, close, go, isMe, live, me, num, openThread, per, registerArc, say, vary, type Arc, type Beat, type TOpt } from './kit';
@@ -439,6 +440,8 @@ function decide(c: Ctx, t: Thread, how: 'bow' | 'claim' | 'step'): string {
   const field = [{ q: p, s: scoreFor(w, o, p) + marks + rng.gauss() * 3 }, ...rs.map((r, i) => ({ q: r, s: scoreFor(w, o, r) + num(t, i === 0 ? 'm1' : 'm2') + rng.gauss() * 3 }))].sort((a, b) => b.s - a.s);
   let win = field[0].q;
   if (how === 'step') win = rs[0] ?? win;
+  // he had promised one of them that he would stand behind him, and then he stood for it himself
+  for (const q of rs) { const x = wordOn(w, p.id, 'back', { to: q.id }); if (x && !(how === 'step' && q.id === win.id)) endWord(c, x, 'broken'); }
   const lost = field.map((f) => f.q).filter((q) => q.id !== win.id);
   const last = (w.player.marks ??= {});
   last['race:last'] = w.day;

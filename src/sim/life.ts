@@ -6,7 +6,7 @@ import type { Heritage, House, Person, World } from './types';
 import { bumpGen, gainTrait,
   age, chron, closeKin, ensureIndex, getRel, has, hatred, houseMembers, isAlive, nid, P, rel, remember, skill, type Ctx,
 } from './world';
-import { inheritGrievances, performTelling } from './memory';
+import { inheritFriends, inheritGrievances, performTelling } from './memory';
 import { activeFeud, carriesFeud, endFeud, feudsOf, passVendetta } from './hostility';
 import { makePerson, marry, promote, rollAmbition } from './gen';
 import { obituary, nm, his, He, him, numberWord, first , weddingPlace } from './text';
@@ -38,6 +38,7 @@ export function die(c: Ctx, p: Person, cause: string, killer?: number, at?: Scen
   for (const s of w.schemes) if (!s.done && (s.owner === p.id || s.target === p.id)) s.done = true;
   if (p.tier === 'full' && cause !== 'witsec') {
     inheritGrievances(c, p);
+    inheritFriends(c, p);
     passVendetta(c, p);
     funeral(c, p, cause);
     deathbedForgiveness(c, p, cause);

@@ -97,7 +97,7 @@ const biggest = (fs: Favour[]) => fs.slice().sort((a, b) => FAVOUR_WEIGHT[b.size
 
 const callin = verb('callin');
 callin.show = (x) => callable(x.w, x.pl, x.t).length > 0;
-callin.label = 'Call in what they owe';
+callin.label = 'Call in what {he} owes';
 callin.hint = (x) => { const f = biggest(callable(x.w, x.pl, x.t)); return f ? `${owesLine(x.w, f, x.pl.id)} ${f.size === 'life' ? `${He(x.t)} owes you ${his(x.t)} life.` : f.size === 'large' ? `${He(x.t)} owes you a good deal.` : `${He(x.t)} owes you one.`} It buys one thing, and then you are square.` : ''; };
 const serve = (s: (typeof SERVICES)[number]): Ap => {
   const at = (x: AX) => serviceFor(x.w, x.pl, x.t, s);
@@ -163,7 +163,7 @@ ask.opts = [
     },
   },
   {
-    key: 'word', stat: 'presence', label: 'Ask them to say your name upstairs', hint: (x) => `${He(x.t)} sits nearer the top of the table than you do.`,
+    key: 'word', stat: 'presence', label: 'Ask {him} to say your name upstairs', hint: (x) => `${He(x.t)} sits nearer the top of the table than you do.`,
     show: (x) => !!x.o && x.t.outfitId === x.o.id && upstairs(x.t) && x.t.rank !== 'boss' && rankValue(x.t.rank) > rankValue(x.pl.rank),
     odds: (x) => willing(x, 0),
     run: (c, x, good) => {

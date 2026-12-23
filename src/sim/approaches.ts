@@ -10,7 +10,7 @@ import { dig } from './mind';
 import { grantFavour, owedBy } from './favours';
 import { activeFeud, definingMemory, swearVendetta } from './hostility';
 import { wedding } from './life';
-import { nm, first, he, him, his, He, His } from './text';
+import { nm, first, he, him, his, He, His, whom } from './text';
 import { members } from './outfits';
 import { addHeat as hoodHeat } from './street';
 import { PARISHES } from './data/seats';
@@ -120,52 +120,40 @@ const married = (p: Person, w: World) => isAlive(P(w, p.spouse));
 export const VERBS: Verb[] = [
   // ================================================================ kindness and debt
   {
-    key: 'evening', group: 'kind', hours: 3, label: 'Spend an evening together', hint: 'Somewhere to go, something to do. The kind of evening decides how it goes.',
+    key: 'evening', group: 'kind', hours: 3, label: 'A night out', hint: 'Not for talking. For the company, and for what comes of it.',
     show: (x) => x.a >= 12,
     opts: [
-      { key: 'dinner', label: (x) => `Dinner at ${table(x)}`, hint: 'A good table, a bottle of wine, the waiter who knows your name.', cost: 30, stat: 'presence', odds: (x) => eveningOdds(x, 'dinner', 'presence'), show: (x) => x.a >= 16,
-        run: (c, x, good) => { evening(c, x, 'dinner', 'presence', 'night_out', table(x), good); return good ? `You took ${first(x.t)} to ${table(x)}. The veal was good, the talk was better, and the waiter pretended not to see you slip the headwaiter a ten. ${He(x.t)} stayed until they put the chairs on the tables.` : `Dinner at ${table(x)}. ${first(x.t)} was polite, ate fast, looked at ${his(x.t)} watch twice, and left a quarter on the cloth like a man tipping a stranger.`; } },
       { key: 'drinks', label: 'Go drinking', hint: 'A long night, loose tongues on both sides. Cunning to hear what slips; discretion to keep your own mouth shut. Fights happen.', cost: 20, stat: 'cunning', hours: 4, odds: (x) => eveningOdds(x, 'drinks', 'presence'), show: (x) => x.a >= 16,
         run: (c, x, good) => drinking(c, x, good) },
-      { key: 'cabaret', label: (x) => `A night at ${cabaret(x.yr).split(',')[0]}`, hint: (x) => `${cabaret(x.yr)}. Expensive. Some people come home with secrets.`, cost: 120, stat: 'presence', hours: 5, odds: (x) => eveningOdds(x, 'cabaret', 'presence'), show: (x) => x.a >= 18,
-        run: (c, x, good) => cabaretNight(c, x, good) },
-      { key: 'cards', label: 'Cards in a back room', hint: 'Acumen and cunning against theirs. Win their money and their respect, or lose it and win their affection.', cost: 100, stat: 'acumen', hours: 4, odds: (x) => clamp(0.5 + (skill(x.pl, 'acumen') + skill(x.pl, 'cunning') - skill(x.t, 'acumen') - skill(x.t, 'cunning')) * 0.03), show: (x) => x.a >= 16,
+      { key: 'cards', label: 'Cards for real money', hint: 'Acumen and cunning against {theirs}. Win {his} money and {his} respect, or lose it and win {his} affection.', cost: 100, stat: 'acumen', hours: 4, odds: (x) => clamp(0.5 + (skill(x.pl, 'acumen') + skill(x.pl, 'cunning') - skill(x.t, 'acumen') - skill(x.t, 'cunning')) * 0.03), show: (x) => x.a >= 16,
         run: (c, x, good) => cards(c, x, good) },
-      { key: 'fights', label: 'Ringside at the fights', hint: 'The arena on a Friday night. Hard men like it. A bet, if you want one.', cost: 40, stat: 'nerve', odds: (x) => eveningOdds(x, 'fights', 'nerve'), show: (x) => x.a >= 14 && x.yr < 2000,
-        run: (c, x, good) => { const v = evening(c, x, 'fights', 'nerve', 'ringside', 'the Garrison Arena', good); if (good && v > 1.2) remember(c.w, x.t.id, x.pl.id, { kind: 'esteem', act: 'ringside', w: 5 * x.dim }); const bet = c.rng.chance(0.45 + skill(x.pl, 'acumen') * 0.015) ? c.rng.int(40, 200) : -c.rng.int(40, 120); x.pl.wealth += bet; return `Ringside at the Garrison Arena. A middleweight from ${x.w.hoods[x.pl.hood]?.name ?? 'the neighbourhood'} took a beating for six rounds, spat out a tooth, and won in the seventh. ${good ? `${first(x.t)} was on ${his(x.t)} feet shouting for most of it.` : `${first(x.t)} watched it with ${his(x.t)} arms folded and a face like a closed shop.`} You ${bet > 0 ? `won $${bet} on the side` : `lost $${-bet} on the side`}.`; } },
-      { key: 'track', label: 'A day at the track', hint: 'The Gardens, the fifth race, a tip from a groom. Gamblers love it.', cost: 50, stat: 'acumen', hours: 5, odds: (x) => eveningOdds(x, 'track', 'acumen'), show: (x) => x.a >= 16,
-        run: (c, x, good) => { evening(c, x, 'track', 'acumen', 'the_track', 'the Gardens', good); const win = c.rng.chance(0.38 + skill(x.pl, 'acumen') * 0.02); const amt = win ? c.rng.int(100, 500) : -c.rng.int(50, 200); x.pl.wealth += amt; return `A day at the Gardens with ${first(x.t)}. ${win ? `Your horse came in at six to one, and you bought dinner with it.` : `Your horse is still running. Somewhere. Possibly in another state.`} ${good ? `${He(x.t)} talked about it all week.` : ''}`; } },
-      { key: 'church', label: (x) => `Mass at ${parish(x)}, and coffee after`, hint: 'Free. The devout notice who sits beside them. The godless notice too.', hours: 2, stat: 'presence', odds: (x) => eveningOdds(x, 'church', 'presence'),
+      { key: 'church', show: (x) => x.a < 16, label: (x) => `Mass at ${parish(x)}, and coffee after`, hint: 'Free. The devout notice who sits beside them. The godless notice too.', hours: 2, stat: 'presence', odds: (x) => eveningOdds(x, 'church', 'presence'),
         run: (c, x, good) => { const v = evening(c, x, 'church', 'presence', 'at_mass', parish(x), good); if (v >= 1.5) remember(c.w, x.t.id, x.pl.id, { kind: 'esteem', act: 'at_mass', w: 6 * x.dim }); if (v < 0.5) remember(c.w, x.t.id, x.pl.id, { kind: 'slight', act: 'at_mass', w: 4 }); x.pl.rep.honour = Math.min(100, x.pl.rep.honour + 1); return v >= 1.5 ? `Seven o'clock Mass at ${parish(x)}, and coffee and sfogliatelle after. ${first(x.t)} introduced you to the monsignor.` : v < 0.5 ? `${first(x.t)} sat through Mass like a man waiting for a train, looked at the candles like they owed ${him(x.t)} money, and did not stay for coffee.` : `Mass at ${parish(x)}, and coffee after. It was pleasant.`; } },
-      { key: 'sunday', label: 'Sunday dinner at your table', hint: 'Your family, your mother\'s gravy, your children underfoot. It says: you are one of us.', cost: 20, stat: 'presence', hours: 4, odds: (x) => eveningOdds(x, 'sunday', 'presence'), show: (x) => !x.kin && houseMembers(x.w, x.pl.houseId).some((m) => m.id !== x.pl.id && age(x.w, m) >= 16),
+      { key: 'sunday', label: 'Sunday dinner at your table', hint: 'Your family, your mother\'s gravy, your children underfoot. It says: you are one of us.', cost: 20, stat: 'presence', hours: 4, odds: (x) => eveningOdds(x, 'sunday', 'presence'), show: (x) => x.a < 16 && !x.kin && houseMembers(x.w, x.pl.houseId).some((m) => m.id !== x.pl.id && age(x.w, m) >= 16),
         run: (c, x, good) => { const v = evening(c, x, 'sunday', 'presence', 'sunday_dinner', 'your table', good); remember(c.w, x.t.id, x.pl.id, { kind: 'esteem', act: 'sunday_dinner', w: 4 * v * x.dim }); return good ? `${first(x.t)} came to Sunday dinner and stayed for the whole afternoon. ${v > 1.3 ? `${He(x.t)} held the baby. ${He(x.t)} asked for the recipe.` : 'Nobody argued about anything important.'}` : `${first(x.t)} came to Sunday dinner, sat stiff between your aunts while they asked when ${he(x.t)} was getting married, and left before the coffee.`; } },
       { key: 'ruckus', label: 'Make a ruckus', hint: 'A bar, a crowd, a lot to drink and somebody who looks at you wrong. Nerve. The young and the hot-blooded never forget a night like it. The precinct might not either.', cost: 50, stat: 'nerve', hours: 4, odds: (x) => eveningOdds(x, 'ruckus', 'nerve'), show: (x) => x.a >= 16,
         run: (c, x, good) => ruckus(c, x, good) },
-      { key: 'piers', label: 'A walk along the piers', hint: 'Free, private, and honest. Trust more than fondness. You learn what they want, and what they fear.', hours: 2, stat: 'discretion', odds: (x) => eveningOdds(x, 'piers', 'discretion'),
+      { key: 'piers', show: (x) => x.a < 16, label: 'A walk along the piers', hint: 'Free, private, and honest. Trust more than fondness. You learn what {he} wants, and what {he} fears.', hours: 2, stat: 'discretion', odds: (x) => eveningOdds(x, 'piers', 'discretion'),
         run: (c, x, good) => { const v = evening(c, x, 'piers', 'discretion', 'walk_piers', 'the piers', good); remember(c.w, x.t.id, x.pl.id, { kind: 'bond', act: 'confided', w: 3 * v * x.dim }); return `You walked the length of the piers with ${first(x.t)} while the ferries came in. ${good ? `${He(x.t)} told you what ${he(x.t)} wants: ${ambitionWords(x.t)}. And what ${he(x.t)} is afraid of: ${fearWords(x.t)}.` : `${He(x.t)} said very little, mostly about the weather and the price of coal. It was a start.`}`; } },
-      { key: 'ballgame', label: 'Take them to a ball game', hint: 'Bleachers, hot dogs, nine innings. The young never forget who took them.', cost: 15, stat: 'presence', show: (x) => x.a >= 8 && x.yr >= 1920, odds: (x) => eveningOdds(x, 'ballgame', 'presence'),
+      { key: 'ballgame', label: 'Take {him} to a ball game', hint: 'Bleachers, hot dogs, nine innings. The young never forget who took them.', cost: 15, stat: 'presence', show: (x) => x.a >= 8 && x.yr >= 1920, odds: (x) => eveningOdds(x, 'ballgame', 'presence'),
         run: (c, x, good) => { const v = evening(c, x, 'ballgame', 'presence', 'ballgame', 'the ballpark', good); if (x.a < 18) remember(c.w, x.t.id, x.pl.id, { kind: 'esteem', act: 'ballgame', w: 6 * v * x.dim }); return `Nine innings in the bleachers. ${x.a < 18 ? `${first(x.t)} kept the scorecard and will keep it for the rest of ${his(x.t)} life.` : 'The home side lost, as usual. A man behind you cursed the umpire\'s mother for nine innings and nobody minded.'}`; } },
-      { key: 'business', label: 'Talk business', hint: 'Show them how the money works: the books, the angles, what you are building. Respect, if you are worth respecting.', hours: 2, stat: 'acumen', show: (x) => x.a >= 16, odds: (x) => clamp(0.3 + (skill(x.pl, 'acumen') - 8) * 0.04 + x.pl.standing / 200 + (x.pl.wealth > 3000 ? 0.1 : 0)),
-        run: (c, x, good) => { const v = taste(x, 'business'); if (good) { remember(c.w, x.t.id, x.pl.id, { kind: 'esteem', act: 'talked_business', w: 9 * v * x.dim }); return `You showed ${first(x.t)} how the money moves: where it comes from, where it goes, where it waits. ${He(x.t)} looked at you differently afterwards.`; } remember(c.w, x.t.id, x.pl.id, { kind: 'slight', act: 'talked_business', w: 3 }); return `You talked about money for an hour. ${first(x.t)} nodded in the right places, and ordered a second coffee to get through it, and did not believe a word.`; } },
-      { key: 'advice', label: 'Ask their advice', hint: 'Go to them with a problem. People think better of the ones who come to them, and older ones most of all.', hours: 1, stat: 'presence', show: (x) => x.a >= 25, odds: (x) => clamp(0.55 + (x.a > age(x.w, x.pl) ? 0.2 : -0.1) + (has(x.t, 'proud') ? 0.15 : 0)),
-        run: (c, x, good) => { remember(c.w, x.t.id, x.pl.id, { kind: good ? 'bond' : 'slight', act: 'asked_advice', w: good ? 7 * x.dim : 2 }); if (good) remember(c.w, x.pl.id, x.t.id, { kind: 'esteem', act: 'asked_advice', w: 4 }); return good ? `You took a problem to ${first(x.t)}. ${He(x.t)} thought about it for a long time and gave you an answer you had not thought of, and liked being asked.` : `${first(x.t)} told you what ${he(x.t)} thought you wanted to hear, and kept looking at the clock while ${he(x.t)} did it.`; } },
     ],
   },
   {
     key: 'gift', group: 'kind', hours: 1, label: 'Send a gift', hint: 'A gift with no request attached. What kind, and when, says as much as how much.', show: (x) => x.a >= 12,
     opts: [
-      { key: 'envelope', label: 'An envelope ($150)', hint: 'Cash, by way of their mother.', cost: 150, run: (c, x) => { gift(c, x.pl, x.t, 150 * x.dim); return `The envelope went by way of ${his(x.t)} mother, who put it in her apron without counting it, and that is a good mother. ${first(x.t)} will know who sent it.`; } },
-      { key: 'wine', label: (x) => `A case of ${WINE[x.t.heritage] ?? WINE.default}`, hint: 'Cheaper than money and more personal. Better if it comes from their own old country.', cost: 60,
+      { key: 'envelope', label: 'An envelope ($150)', hint: 'Cash, by way of {his} mother.', cost: 150, run: (c, x) => { gift(c, x.pl, x.t, 150 * x.dim); return `The envelope went by way of ${his(x.t)} mother, who put it in her apron without counting it, and that is a good mother. ${first(x.t)} will know who sent it.`; } },
+      { key: 'wine', label: (x) => `A case of ${WINE[x.t.heritage] ?? WINE.default}`, hint: 'Cheaper than money and more personal. Better if it comes from {his} own old country.', cost: 60,
         run: (c, x) => { remember(c.w, x.t.id, x.pl.id, { kind: 'debt', act: 'wine', w: (x.t.heritage === x.pl.heritage ? 8 : 5) * x.dim }); return `A case of ${WINE[x.t.heritage] ?? WINE.default} went round to ${first(x.t)}'s with your card.`; } },
       { key: 'toys', label: 'Toys for the children at Christmas ($80)', hint: 'The children will remember. So will the parents.', cost: 80, show: (x) => x.t.children.some((k) => isAlive(P(x.w, k)) && age(x.w, P(x.w, k)!) < 13),
         run: (c, x) => { remember(c.w, x.t.id, x.pl.id, { kind: 'debt', act: 'toys', w: (has(x.t, 'familyman') ? 14 : 9) * x.dim }); return `A box of toys went up ${first(x.t)}'s stairs: a fire engine, a doll with real hair. The children wrote you a letter, in pencil, with the doll's name spelled wrong.`; } },
-      { key: 'doctor', label: 'Pay the doctor\'s bills ($300)', hint: 'Somebody in their house is sick. This is the kind of thing nobody forgets.', cost: 300,
+      { key: 'doctor', label: 'Pay the doctor\'s bills ($300)', hint: 'Somebody in {his} house is sick. This is the kind of thing nobody forgets.', cost: 300,
         show: (x) => x.t.health < 60 || houseMembers(x.w, x.t.houseId).some((m) => m.health < 50 || age(x.w, m) >= 72),
         run: (c, x) => { remember(c.w, x.t.id, x.pl.id, { kind: 'debt', act: 'paid_doctor', w: 22 * x.dim }); return `The specialist on Fifth Parade sent his bill to you. ${first(x.t)} found out who paid it from the nurse.`; } },
-      { key: 'funeral', label: 'Pay for the funeral ($400)', hint: 'Somebody in their house died this year. The best thing a man can do for a family, and the most remembered.', cost: 400,
+      { key: 'funeral', label: 'Pay for the funeral ($400)', hint: 'Somebody in {his} house died this year. The best thing a man can do for a family, and the most remembered.', cost: 400,
         show: (x) => houseMembers(x.w, x.t.houseId, false).some((m) => m.died !== undefined && x.w.day - m.died < 200),
         run: (c, x) => { const dead = houseMembers(c.w, x.t.houseId, false).find((m) => m.died !== undefined && c.w.day - m.died < 200); remember(c.w, x.t.id, x.pl.id, { kind: 'debt', act: 'paid_funeral', w: 30 * x.dim, victim: dead?.id }); for (const k of closeKin(c.w, x.t)) if (isAlive(k)) remember(c.w, k.id, x.pl.id, { kind: 'debt', act: 'paid_funeral', w: 14, victim: dead?.id }); return `You paid for ${dead ? nm(dead) : 'the'}'s funeral: the casket, the flowers, the cars. At the cemetery ${first(x.t)} took your hand in both of ${his(x.t)} and could not say anything.`; } },
-      { key: 'christening', label: 'A gold cross for the baby ($80)', hint: 'A child was born in their house this year.', cost: 80,
+      { key: 'christening', label: 'A gold cross for the baby ($80)', hint: 'A child was born in {his} house this year.', cost: 80,
         show: (x) => houseMembers(x.w, x.t.houseId).some((m) => x.w.day - m.born < YEAR),
         run: (c, x) => { remember(c.w, x.t.id, x.pl.id, { kind: 'debt', act: 'gold_cross', w: 12 * x.dim }); return `A gold cross on a fine chain, in a box from the jeweller on the avenue. ${first(x.t)}'s wife cried, and made the man from the jeweller's sit down and eat.`; } },
       { key: 'tribute', label: 'A tribute ($500)', hint: 'For a man above you. Not a bribe: a sign that you know your place, and intend to rise in it.', cost: 500,
@@ -174,11 +162,11 @@ export const VERBS: Verb[] = [
     ],
   },
   // favours: what is wrong and who could mend it, what a debt can be spent on, and what he could ask for himself. Filled in by approaches2.ts.
-  { key: 'favour', group: 'kind', hours: 2, flat: true, label: 'Help them', hint: '', show: (x) => x.a >= 16 && !x.kin, opts: [] },
+  { key: 'favour', group: 'kind', hours: 2, flat: true, label: 'Help {him}', hint: '', show: (x) => x.a >= 16 && !x.kin, opts: [] },
   { key: 'callin', group: 'kind', hours: 1, flat: true, label: 'Call in a debt', hint: '', show: (x) => x.owed.length > 0, opts: [] },
-  { key: 'askfavour', group: 'kind', hours: 1, flat: true, label: 'Ask for help', hint: 'If they say yes, you will owe them.', show: (x) => x.a >= 18 && x.t.houseId !== x.pl.houseId, opts: [] },
+  { key: 'askfavour', group: 'kind', hours: 1, flat: true, label: 'Ask for help', hint: 'If {he} says yes, you will owe {him}.', show: (x) => x.a >= 18 && x.t.houseId !== x.pl.houseId, opts: [] },
   {
-    key: 'reconcile', group: 'kind', hours: 2, label: 'Offer to make peace', hint: 'They may refuse. How you offer it matters.', show: (x) => hatred(x.w, x.pl.id, x.t.id) > 10 || hatred(x.w, x.t.id, x.pl.id) > 10,
+    key: 'reconcile', group: 'kind', hours: 2, label: 'Offer to make peace', hint: '{He} may refuse. How you offer it matters.', show: (x) => hatred(x.w, x.pl.id, x.t.id) > 10 || hatred(x.w, x.t.id, x.pl.id) > 10,
     opts: [
       { key: 'priest', label: 'Send a priest with the message', hint: 'The old way. Hard to refuse a priest.', stat: 'presence', odds: (x) => peaceOdds(x, 0), run: (c, x, good) => peace(c, x, good, 'in a priest\'s study', 'The priest came back alone.') },
       { key: 'dinner', label: 'Sit down over dinner', hint: 'Face to face. Presence decides it.', stat: 'presence', odds: (x) => peaceOdds(x, (skill(x.pl, 'presence') - 10) * 0.03), run: (c, x, good) => peace(c, x, good, `over dinner at ${table(x)}`, `${first(x.t)} came to dinner, ate, and left without shaking your hand.`) },
@@ -190,11 +178,11 @@ export const VERBS: Verb[] = [
   },
   // ================================================================ pressure
   {
-    key: 'insult', group: 'hard', hours: 1, label: 'Insult them', hint: 'A wound, small or not so small. Choose the knife.', show: (x) => x.a >= 16,
+    key: 'insult', group: 'hard', hours: 1, label: 'Insult {him}', hint: 'A wound, small or not so small. Choose the knife.', show: (x) => x.a >= 16,
     opts: [
-      { key: 'mock', label: 'Make a joke at their expense at the club', hint: 'Cunning against their presence. If the room laughs, they lose face. If it doesn\'t, you do.', stat: 'cunning', odds: (x) => clamp(0.5 + (skill(x.pl, 'cunning') - skill(x.t, 'presence')) * 0.04),
+      { key: 'mock', label: 'Make a joke at {his} expense at the club', hint: 'Cunning against {his} presence. If the room laughs, {he} loses face. If it doesn\'t, you do.', stat: 'cunning', odds: (x) => clamp(0.5 + (skill(x.pl, 'cunning') - skill(x.t, 'presence')) * 0.04),
         run: (c, x, good) => { if (good) { remember(c.w, x.t.id, x.pl.id, { kind: 'humiliation', act: 'mocked', w: 12, witnesses: 8 }); x.t.standing = Math.max(0, x.t.standing - 1); return `The whole table laughed. ${first(x.t)} laughed too, a second late, and went on laughing a second too long.`; } x.pl.standing = Math.max(0, x.pl.standing - 1); remember(c.w, x.t.id, x.pl.id, { kind: 'slight', act: 'mocked', w: 6 }); return `Nobody laughed. A fork scraped a plate. ${first(x.t)} looked at you with great patience, and you could hear your joke dying on the floor.`; } },
-      { key: 'hand', label: 'Refuse their hand in front of people', hint: 'Simple, public, and impossible to misunderstand.', run: (c, x) => { remember(c.w, x.t.id, x.pl.id, { kind: 'humiliation', act: 'refused_hand', w: 14, witnesses: 6 }); return `${first(x.t)} held out ${his(x.t)} hand. You looked at it like a fish on a plate until ${he(x.t)} put it away.`; } },
+      { key: 'hand', label: 'Refuse {his} hand in front of people', hint: 'Simple, public, and impossible to misunderstand.', run: (c, x) => { remember(c.w, x.t.id, x.pl.id, { kind: 'humiliation', act: 'refused_hand', w: 14, witnesses: 6 }); return `${first(x.t)} held out ${his(x.t)} hand. You looked at it like a fish on a plate until ${he(x.t)} put it away.`; } },
       { key: 'spouse', label: (x) => `Say something about ${his(x.t)} ${x.t.sex === 'm' ? 'wife' : 'husband'}`, hint: 'A deep wound. Hot-blooded men answer it on the spot.', show: (x) => married(x.t, x.w),
         run: (c, x) => { remember(c.w, x.t.id, x.pl.id, { kind: 'wound', act: 'insulted_spouse', w: 22 }); const sp = P(c.w, x.t.spouse); if (sp) remember(c.w, sp.id, x.pl.id, { kind: 'wound', act: 'insulted', w: 12 }); if (has(x.t, 'hotblooded') && c.rng.chance(0.45)) { slap(c, x.t, x.pl); return `${first(x.t)} did not let you finish the sentence. You ended up on the floor of the club with the whole room watching.`; } return `${first(x.t)} went white and said nothing at all. You have seen that kind of quiet on a man before, and it did not end at the dinner table.`; } },
       { key: 'oldcountry', label: 'An insult from the old country', hint: 'In the old language, in front of the old men. Only works on your own people, and it works very well.', show: (x) => x.t.heritage === x.pl.heritage && x.pl.heritage !== 'anglo',
@@ -202,59 +190,59 @@ export const VERBS: Verb[] = [
     ],
   },
   {
-    key: 'slap', group: 'hard', hours: 1, label: 'Humiliate them in public', hint: 'The room will remember. So will they.', show: (x) => x.a >= 16,
+    key: 'slap', group: 'hard', hours: 1, label: 'Humiliate {him} in public', hint: 'The room will remember. So will {he}.', show: (x) => x.a >= 16,
     opts: [
-      { key: 'slap', label: 'Slap them in a restaurant', hint: (x) => `Nerve ${skill(x.pl, 'nerve')}. Witnesses make it heavier. If they hit back, it is you on the floor.`, stat: 'nerve', odds: (x) => clamp(0.85 - x.mine.fear * 0.004 + (skill(x.pl, 'nerve') - skill(x.t, 'nerve')) * 0.02),
+      { key: 'slap', label: 'Slap {him} in a restaurant', hint: (x) => `Nerve ${skill(x.pl, 'nerve')}. Witnesses make it heavier. If they hit back, it is you on the floor.`, stat: 'nerve', odds: (x) => clamp(0.85 - x.mine.fear * 0.004 + (skill(x.pl, 'nerve') - skill(x.t, 'nerve')) * 0.02),
         run: (c, x, good) => { if (good) { slap(c, x.pl, x.t); return `${first(x.t)} took it. The sound went through the restaurant like a dropped tray, and everybody saw ${him(x.t)} take it.`; } slap(c, x.t, x.pl); return `${first(x.t)} did not take it. It was you who ended up on the floor.`; } },
-      { key: 'wait', label: 'Keep them waiting three hours at the club', hint: 'No violence. A status move: you have to stand higher than them for it to work.', show: (x) => x.pl.standing >= x.t.standing - 5,
+      { key: 'wait', label: 'Keep {him} waiting three hours at the club', hint: 'No violence. A status move: you have to stand higher than {he} does for it to work.', show: (x) => x.pl.standing >= x.t.standing - 5,
         run: (c, x) => { remember(c.w, x.t.id, x.pl.id, { kind: 'humiliation', act: 'made_wait', w: 14, witnesses: 4 }); return `${first(x.t)} sat on a hard chair outside your table for three hours while men walked past ${him(x.t)}. Then you sent word you were busy.`; } },
-      { key: 'drink', label: 'Throw a drink in their face', hint: 'Fast, public, and some men swing.', stat: 'nerve', odds: (x) => clamp(0.8 - (has(x.t, 'hotblooded') ? 0.3 : 0) + (skill(x.pl, 'nerve') - skill(x.t, 'nerve')) * 0.02),
+      { key: 'drink', label: 'Throw a drink in {his} face', hint: 'Fast, public, and some men swing.', stat: 'nerve', odds: (x) => clamp(0.8 - (has(x.t, 'hotblooded') ? 0.3 : 0) + (skill(x.pl, 'nerve') - skill(x.t, 'nerve')) * 0.02),
         run: (c, x, good) => { remember(c.w, x.t.id, x.pl.id, { kind: 'humiliation', act: 'threw_drink', w: 18, witnesses: 10 }); if (!good) { slap(c, x.t, x.pl); return `${first(x.t)} wiped ${his(x.t)} face with a napkin, folded it, and hit you in the mouth.`; } return `${first(x.t)} stood there with gin running off ${his(x.t)} chin while the band kept playing.`; } },
-      { key: 'dressdown', label: 'Dress them down in front of the crew', hint: 'For your own people. Fear and resentment both.', show: (x) => x.t.capo === x.pl.id || (x.pl.rank === 'boss' && x.t.outfitId === x.pl.outfitId),
+      { key: 'dressdown', label: 'Dress {him} down in front of the crew', hint: 'For your own people. Fear and resentment both.', show: (x) => x.t.capo === x.pl.id || (x.pl.rank === 'boss' && x.t.outfitId === x.pl.outfitId),
         run: (c, x) => { remember(c.w, x.t.id, x.pl.id, { kind: 'humiliation', act: 'dressed_down', w: 16, witnesses: 6 }); remember(c.w, x.t.id, x.pl.id, { kind: 'dread', act: 'dressed_down', w: 10 }); if (x.o) for (const m of members(c.w, x.o).filter((y) => y.capo === x.pl.id && y.id !== x.t.id).slice(0, 6)) remember(c.w, m.id, x.pl.id, { kind: 'dread', act: 'dressed_down', w: 4 }); return `You told ${first(x.t)} what you thought of ${his(x.t)} work in front of every man in the crew. Nobody looked at ${him(x.t)} while you did it.`; } },
     ],
   },
   {
-    key: 'threaten', group: 'hard', hours: 1, label: 'Threaten them', hint: 'Fear, which can be pressed on. Resentment, which grows.', show: (x) => x.a >= 16,
+    key: 'threaten', group: 'hard', hours: 1, label: 'Threaten {him}', hint: 'Fear, which can be pressed on. Resentment, which grows.', show: (x) => x.a >= 16,
     opts: [
       { key: 'word', label: 'A quiet word', hint: 'Nothing anyone could repeat in court.', run: (c, x) => { threaten(c, x.pl, x.t, false); return `${first(x.t)} heard you.`; } },
-      { key: 'men', label: 'Send two men to stand outside their house', hint: 'For a week. They do not do anything. They stand.', show: (x) => !!x.o && members(x.w, x.o).some((m) => m.capo === x.pl.id || (x.pl.rank === 'boss' && m.rank === 'soldier')),
+      { key: 'men', label: 'Send two men to stand outside {his} house', hint: 'For a week. They do not do anything. They stand.', show: (x) => !!x.o && members(x.w, x.o).some((m) => m.capo === x.pl.id || (x.pl.rank === 'boss' && m.rank === 'soldier')),
         run: (c, x) => { remember(c.w, x.t.id, x.pl.id, { kind: 'dread', act: 'sent_men', w: 26 * x.dim }); remember(c.w, x.t.id, x.pl.id, { kind: 'wound', act: 'sent_men', w: 10 }); for (const k of houseMembers(c.w, x.t.houseId).filter((m) => m.tier === 'full' && m.id !== x.t.id).slice(0, 4)) remember(c.w, k.id, x.pl.id, { kind: 'dread', act: 'sent_men', w: 10 }); return `Two of your men stood across the street from ${first(x.t)}'s building for a week, in all weathers. ${His(x.t)} children stopped playing on the stoop.`; } },
       { key: 'canary', label: 'A dead canary in the mailbox', hint: 'Everybody in this city knows what it means. Civilians sometimes go to the police.', stat: 'cunning',
         run: (c, x) => { remember(c.w, x.t.id, x.pl.id, { kind: 'dread', act: 'dead_canary', w: 22 * x.dim }); x.pl.rep.menace = Math.min(100, x.pl.rep.menace + 2); if (x.t.outfitId === null && (has(x.t, 'honest') || has(x.t, 'trusting')) && c.rng.chance(0.25)) { hoodHeat(c.w, x.t.hood, 5); return `${first(x.t)} found it in the morning, and took it to the precinct in a shoebox.`; } return `${first(x.t)} found it in the morning with the milk. ${He(x.t)} buried it in the yard and did not tell ${his(x.t)} wife.`; } },
-      { key: 'car', label: 'Burn their car', hint: 'Nerve. A car burning in the street at two in the morning. Heat, fear, and a long memory.', stat: 'nerve', show: (x) => x.yr >= 1915 && (x.t.wealth >= 300 || x.t.rank !== 'none'), odds: (x) => clamp(0.75 + (skill(x.pl, 'nerve') - 10) * 0.02),
+      { key: 'car', label: 'Burn {his} car', hint: 'Nerve. A car burning in the street at two in the morning. Heat, fear, and a long memory.', stat: 'nerve', show: (x) => x.yr >= 1915 && (x.t.wealth >= 300 || x.t.rank !== 'none'), odds: (x) => clamp(0.75 + (skill(x.pl, 'nerve') - 10) * 0.02),
         run: (c, x, good) => { remember(c.w, x.t.id, x.pl.id, { kind: 'dread', act: 'burned_car', w: 30 * x.dim }); remember(c.w, x.t.id, x.pl.id, { kind: 'wound', act: 'burned_car', w: 16 }); x.t.wealth = Math.max(0, x.t.wealth - 300); hoodHeat(c.w, x.t.hood, 8); x.pl.rep.menace = Math.min(100, x.pl.rep.menace + 3); if (!good) { hoodHeat(c.w, x.t.hood, 6); return `It went up beautifully, a column of orange you could see from the river, and a patrolman saw your face in the light of it.`; } return `At two in the morning ${first(x.t)}'s car burned in the street outside ${his(x.t)} building. ${He(x.t)} watched it from the window in ${his(x.t)} undershirt.`; } },
-      { key: 'kids', label: 'Ask after their children', hint: 'A threat that names the children. It works on some. It is never forgotten.', show: (x) => x.t.children.length > 0,
+      { key: 'kids', label: 'Ask after {his} children', hint: 'A threat that names the children. It works on some. It is never forgotten.', show: (x) => x.t.children.length > 0,
         run: (c, x) => { threaten(c, x.pl, x.t, true); return `${first(x.t)} went very pale, and asked if you wanted more coffee, to have something to do with ${his(x.t)} hands.`; } },
-      { key: 'business', label: 'Lean on their business', hint: 'Their shop, their stall, their truck. Money, now, and fear.', stat: 'nerve', show: (x) => x.t.outfitId === null && ['shopkeeper', 'baker', 'barber', 'grocer', 'tailor', 'butcher', 'restaurateur'].includes(x.t.role),
+      { key: 'business', label: 'Lean on {his} business', hint: '{His} shop, {his} stall, {his} truck. Money, now, and fear.', stat: 'nerve', show: (x) => x.t.outfitId === null && ['shopkeeper', 'baker', 'barber', 'grocer', 'tailor', 'butcher', 'restaurateur'].includes(x.t.role),
         run: (c, x) => { const take = Math.max(60, Math.min(Math.max(0, x.t.wealth) * 0.2, 400) | 0); x.t.wealth -= take; x.pl.wealth += take; remember(c.w, x.t.id, x.pl.id, { kind: 'dread', act: 'shakedown', w: 18 * x.dim }); remember(c.w, x.t.id, x.pl.id, { kind: 'wound', act: 'shakedown', w: 8 }); return `${first(x.t)} took $${take} out of the register and put it in your hand without counting it.`; } },
     ],
   },
   {
-    key: 'squeeze', group: 'hard', hours: 2, label: 'Squeeze them', hint: 'For money, or for more than money.', show: (x) => x.a >= 18 && x.t.outfitId !== x.pl.outfitId && (x.t.outfitId === null || x.t.rank === 'associate'),
+    key: 'squeeze', group: 'hard', hours: 2, label: 'Squeeze {him}', hint: 'For money, or for more than money.', show: (x) => x.a >= 18 && x.t.outfitId !== x.pl.outfitId && (x.t.outfitId === null || x.t.rank === 'associate'),
     opts: [
-      { key: 'envelope', label: 'Put them on an envelope', hint: 'A cut of what they make, every week. Nerve. The street notices who squeezes too hard.', stat: 'nerve', odds: (x) => clamp(0.6 + (skill(x.pl, 'nerve') - skill(x.t, 'nerve')) * 0.03 + x.mine.fear * 0),
+      { key: 'envelope', label: 'Put {him} on an envelope', hint: 'A cut of what {he} makes, every week. Nerve. The street notices who squeezes too hard.', stat: 'nerve', odds: (x) => clamp(0.6 + (skill(x.pl, 'nerve') - skill(x.t, 'nerve')) * 0.03 + x.mine.fear * 0),
         run: (c, x, good) => { if (!good) { remember(c.w, x.t.id, x.pl.id, { kind: 'wound', act: 'squeezed', w: 10 }); hoodHeat(c.w, x.t.hood, 3); return `${first(x.t)} told you to go to hell, and the whole block heard ${him(x.t)} say it.`; } const take = Math.round(Math.min(800, Math.max(80, x.t.wealth * 0.25))); x.t.wealth -= take; x.pl.wealth += take; remember(c.w, x.t.id, x.pl.id, { kind: 'dread', act: 'squeezed', w: 16 * x.dim }); remember(c.w, x.t.id, x.pl.id, { kind: 'wound', act: 'squeezed', w: 10 }); (c.w.ledger ??= []).push({ day: c.w.day, line: `squeezed ${nm(x.t)}`, amount: take }); return `$${take}, and the same again next month. ${first(x.t)} did not argue. ${His(x.t)} wife did, after you left, and the neighbours got every word.`; } },
-      { key: 'vig', label: 'Lend to them at the vig ($500)', hint: 'Six for five, by Friday. A debtor is an asset: a recruit, a witness who will not testify, a source.', cost: 500,
+      { key: 'vig', label: 'Lend to {him} at the vig ($500)', hint: 'Six for five, by Friday. A debtor is an asset: a recruit, a witness who will not testify, a source.', cost: 500,
         run: (c, x) => { x.t.wealth += 500; addSecret(c.w, x.t, { kind: 'debt', about: x.pl.id, severity: 2 }).knownBy.push(x.pl.id); grantFavour(c, x.pl, x.t, 'large', 'lent him five hundred dollars at six for five'); remember(c.w, x.t.id, x.pl.id, { kind: 'dread', act: 'lent_vig', w: 10 }); return `${first(x.t)} took the five hundred, and the arithmetic that comes with it: six for five, every Friday, forever. ${He(x.t)} will be paying for a long time, one way or another.`; } },
-      { key: 'pull_in', label: 'Lean on them until they work for you', hint: 'Fear, not debt. A deniable who hates you is still a deniable, for a while.', show: (x) => !!x.o && eligibleCutout(x.w, x.t), block: (x) => x.f.fear >= 30 || skill(x.pl, 'nerve') >= 12 ? undefined : 'They are not afraid enough of you (fear 30, or your nerve 12).',
+      { key: 'pull_in', label: 'Lean on {him} until {he} works for you', hint: 'Fear, not debt. A deniable who hates you is still a deniable, for a while.', show: (x) => !!x.o && eligibleCutout(x.w, x.t), block: (x) => x.f.fear >= 30 || skill(x.pl, 'nerve') >= 12 ? undefined : '{He} is not afraid enough of you (fear 30, or your nerve 12).',
         run: (c, x) => pullHook(c, x.pl, x.t, 'fear') },
     ],
   },
   {
     key: 'blackmail', group: 'hard', hours: 1, label: 'Use what you know', hint: (x) => { const s = knownSecret(x); return s ? `You know their secret. It is worth something, once.` : ''; }, show: (x) => !!knownSecret(x),
     opts: [
-      { key: 'money', label: 'For money', hint: 'A quarter of what they have, in an envelope. They will hate you for it.', odds: (x) => clamp(0.75 - (has(x.t, 'proud') ? 0.15 : 0) - (has(x.t, 'hotblooded') ? 0.1 : 0) + (skill(x.pl, 'nerve') - 10) * 0.02),
+      { key: 'money', label: 'For money', hint: 'A quarter of what {he} has, in an envelope. {He} will hate you for it.', odds: (x) => clamp(0.75 - (has(x.t, 'proud') ? 0.15 : 0) - (has(x.t, 'hotblooded') ? 0.1 : 0) + (skill(x.pl, 'nerve') - 10) * 0.02),
         run: (c, x, good) => blackmail(c, x, good, 'money') },
-      { key: 'favour', label: 'For a favour, when you ask for it', hint: 'Their family owes yours a great deal now, and they know why.', odds: (x) => clamp(0.8 - (has(x.t, 'proud') ? 0.15 : 0)),
+      { key: 'favour', label: 'For a favour, when you ask for it', hint: '{His} family owes yours a great deal now, and they know why.', odds: (x) => clamp(0.8 - (has(x.t, 'proud') ? 0.15 : 0)),
         run: (c, x, good) => blackmail(c, x, good, 'favour') },
-      { key: 'service', label: (x) => x.t.outfitId !== null && x.t.outfitId !== x.pl.outfitId ? 'Make them your man inside their outfit' : 'Put them to work for you', hint: (x) => x.t.outfitId !== null && x.t.outfitId !== x.pl.outfitId ? 'They tell you what their people are planning. If their boss finds out, they die.' : 'A deniable, held by what you know.',
+      { key: 'service', label: (x) => x.t.outfitId !== null && x.t.outfitId !== x.pl.outfitId ? 'Make {him} your man inside {his} outfit' : 'Put {him} to work for you', hint: (x) => x.t.outfitId !== null && x.t.outfitId !== x.pl.outfitId ? '{He} tells you what {his} people are planning. If {his} boss finds out, {he} dies.' : 'A deniable, held by what you know.',
         show: (x) => !!x.o && ((x.t.outfitId !== null && x.t.outfitId !== x.pl.outfitId && x.t.rank !== 'boss') || eligibleCutout(x.w, x.t)), odds: (x) => clamp(0.6 + (skill(x.pl, 'cunning') - 10) * 0.03 - (has(x.t, 'oldschool') ? 0.15 : 0)),
         run: (c, x, good) => blackmail(c, x, good, 'service') },
     ],
   },
   {
-    key: 'standup', group: 'hard', hours: 2, label: 'Stand up for them', hint: (x) => { const e = enemyOf(x); return e ? `${nm(e)} has it in for ${first(x.t)}. Go and see ${him(e)} about it.` : ''; },
+    key: 'standup', group: 'hard', hours: 2, label: 'Stand up for {him}', hint: (x) => { const e = enemyOf(x); return e ? `${nm(e)} has it in for ${first(x.t)}. Go and see ${him(e)} about it.` : ''; },
     show: (x) => x.a >= 14 && !!enemyOf(x) && x.f.affection > -10,
     opts: [
       { key: 'word', label: (x) => `Have a word with ${first(enemyOf(x)!)}`, hint: 'Presence. You make it your business. Respect from the one you stood for, if it works.', stat: 'presence', odds: (x) => clamp(0.45 + (skill(x.pl, 'presence') - skill(enemyOf(x)!, 'presence')) * 0.04 + (x.pl.standing - enemyOf(x)!.standing) / 100),
@@ -265,19 +253,19 @@ export const VERBS: Verb[] = [
   },
   // ================================================================ schemes
   {
-    key: 'dig', group: 'scheme', hours: 2, label: 'Find out what they hide', hint: (x) => `Everyone has something. Cunning ${skill(x.pl, 'cunning')}.`, show: (x) => x.a >= 16,
+    key: 'dig', group: 'scheme', hours: 2, label: 'Find out what {he} hides', hint: (x) => `Everyone has something. Cunning ${skill(x.pl, 'cunning')}.`, show: (x) => x.a >= 16,
     opts: [
-      { key: 'ask', label: 'Ask around', hint: 'Barbers, bartenders, their old friends.', stat: 'cunning', run: (c, x) => digRun(c, x, 1) },
-      { key: 'tail', label: 'Have them followed for a week ($100)', hint: 'A man with a newspaper and a lot of patience. Better odds.', cost: 100, hours: 1, run: (c, x) => digRun(c, x, 2) },
+      { key: 'ask', label: 'Ask around', hint: 'Barbers, bartenders, {his} old friends.', stat: 'cunning', run: (c, x) => digRun(c, x, 1) },
+      { key: 'tail', label: 'Have {him} followed for a week ($100)', hint: 'A man with a newspaper and a lot of patience. Better odds.', cost: 100, hours: 1, run: (c, x) => digRun(c, x, 2) },
       { key: 'buy', label: 'Pay the doorman, the barber and the maid ($250)', hint: 'Money opens mouths. The best odds.', cost: 250, hours: 1, run: (c, x) => digRun(c, x, 3) },
-      { key: 'file', label: 'Pull their file from the precinct', hint: 'If you own a captain, the police already know things.', show: (x) => !!x.o && (x.w.seats ?? []).some((s) => (s.kind === 'captain' || s.kind === 'detectives') && s.payroll?.[x.o!.id]), run: (c, x) => digRun(c, x, 4) },
+      { key: 'file', label: 'Pull {his} file from the precinct', hint: 'If you own a captain, the police already know things.', show: (x) => !!x.o && (x.w.seats ?? []).some((s) => (s.kind === 'captain' || s.kind === 'detectives') && s.payroll?.[x.o!.id]), run: (c, x) => digRun(c, x, 4) },
     ],
   },
   {
-    key: 'plot_beating', group: 'scheme', hours: 2, label: 'Have them beaten', hint: 'Who does it changes everything: who is seen, who is blamed, who is caught.', show: (x) => x.a >= 16,
+    key: 'plot_beating', group: 'scheme', hours: 2, label: 'Have {him} beaten', hint: 'Who does it changes everything: who is seen, who is blamed, who is caught.', show: (x) => x.a >= 16,
     block: (x) => x.busy ? busyWord(x) : undefined,
     opts: [
-      { key: 'crew', label: 'By your men', hint: 'A scheme: takes weeks, needs men, and can leak.', show: (x) => !!x.o, run: (c, x) => { startScheme(c, 'beating', x.pl, x.t, 'your order'); return 'Your men are finding out where he drinks.'; } },
+      { key: 'crew', label: 'Find somebody to do it with you', hint: 'It takes weeks. Every man you ask is a man who knows.', run: (c, x) => { startScheme(c, 'beating', x.pl, x.t, 'your order', { noRecruit: true }); return `You are finding out where ${he(x.t)} drinks, and which way ${he(x.t)} walks home. It would go quicker with somebody else.`; } },
       { key: 'self', label: 'Do it yourself, tonight', hint: (x) => `Nerve ${skill(x.pl, 'nerve')} against theirs. Immediate, personal, and everybody will know it was you.`, stat: 'nerve', odds: (x) => clamp(0.5 + (skill(x.pl, 'nerve') - skill(x.t, 'nerve')) * 0.04 + (has(x.pl, 'robust') ? 0.08 : 0)),
         run: (c, x, good) => { if (good) { beating(c, x.pl, x.t); x.pl.rep.menace = Math.min(100, x.pl.rep.menace + 2); return `You waited for ${first(x.t)} outside ${his(x.t)} building. It did not take long.`; } beating(c, x.t, x.pl); return `${first(x.t)} saw you coming, and had a pipe. You came home with a broken nose and a story you will not be telling.`; } },
       { key: 'deniable', label: (x) => { const d = freeDeniable(x); return d ? `Send ${first(d)}, a deniable` : 'Send a deniable'; }, hint: 'Someone with no connection to you. If they are caught, they know who sent them.', show: (x) => !!freeDeniable(x),
@@ -285,11 +273,11 @@ export const VERBS: Verb[] = [
     ],
   },
   {
-    key: 'plot_murder', group: 'scheme', hours: 3, label: 'Have them killed', hint: 'Their family will want blood. The only question is whose.', show: (x) => x.a >= 16,
+    key: 'plot_murder', group: 'scheme', hours: 3, label: 'Have {him} killed', hint: '{His} family will want blood. The only question is whose.', show: (x) => x.a >= 16,
     block: (x) => x.busy ? busyWord(x) : undefined,
     opts: [
-      { key: 'crew', label: 'Your men do it', hint: 'A murder scheme. Takes months; every man you ask is a leak.', run: (c, x) => { const s = startScheme(c, 'murder', x.pl, x.t, 'your order'); return s.accomplices.length ? `${s.accomplices.map((id) => c.w.people[id].first).join(' and ')} said yes. Every man who says yes is a man who can talk later, to a priest, a wife or a jury.` : 'Nobody you asked would do it. You will do it yourself.'; } },
-      { key: 'lure', label: 'Invite them to dinner', hint: 'They come because they trust you. Better odds; the worst kind of name if it is ever known.', show: (x) => x.f.trust >= 10,
+      { key: 'crew', label: 'Find who will do it with you', hint: 'It takes months. You go round and ask, and every man you ask is a man who knows.', run: (c, x) => { startScheme(c, 'murder', x.pl, x.t, 'your order', { noRecruit: true }); return `You have said it, if only to yourself. ${nm(x.t)}. Now it wants people: somebody with the nerve, and somebody ${he(x.t)} lets in at the door. Who you ask is up to you, and so is who you do not ask.`; } },
+      { key: 'lure', label: 'Invite {him} to dinner', hint: '{He} comes because {he} trusts you. Better odds; the worst kind of name if it is ever known.', show: (x) => x.f.trust >= 10,
         run: (c, x) => { const s = startScheme(c, 'murder', x.pl, x.t, 'your order', { noRecruit: true }); s.how = 'lure'; s.progress = 35; return `You sent word to ${first(x.t)}: dinner, just the two of you, to talk about old times. ${He(x.t)} said yes.`; } },
       { key: 'deniable', label: (x) => { const d = freeDeniable(x); return d ? `Send ${first(d)}, a deniable` : 'Send a deniable'; }, hint: 'Nobody connects them to you, unless they are caught. Then everybody does.', show: (x) => !!freeDeniable(x),
         run: (c, x) => proxyHook(c, x.pl, x.t, 'kill') },
@@ -297,40 +285,40 @@ export const VERBS: Verb[] = [
     ],
   },
   {
-    key: 'plot_ruin', group: 'scheme', hours: 2, label: 'Ruin them', hint: 'Take away their name, their freedom or their living.', show: (x) => x.a >= 16,
+    key: 'plot_ruin', group: 'scheme', hours: 2, label: 'Ruin {him}', hint: 'Take away {his} name, {his} freedom or {his} living.', show: (x) => x.a >= 16,
     block: (x) => x.busy ? busyWord(x) : undefined,
     opts: [
-      { key: 'secret', label: 'Let the street know what they hide', hint: 'Their secret, everywhere at once.', show: (x) => !!knownSecret(x), run: (c, x) => { startScheme(c, 'ruin', x.pl, x.t, 'your order', { noRecruit: true }); return 'You have begun to let it be known.'; } },
-      { key: 'smear', label: 'Spread a lie about them', hint: (x) => `No secret needed. Cunning ${skill(x.pl, 'cunning')}; if it is traced back to you, it is your name that suffers.`, run: (c, x) => { startScheme(c, 'smear', x.pl, x.t, 'your order', { noRecruit: true }); return `You told a barber something in confidence, and then watched him reach for the scissors with a happy face. By Friday it will be all over ${x.w.hoods[x.t.hood]?.name ?? 'the neighbourhood'}.`; } },
-      { key: 'frame', label: 'Frame them for the police', hint: 'A gun in their car, a call to the right detective. Cunning, or a captain who owes you.', show: (x) => x.t.outfitId !== null || x.t.wealth > 500,
+      { key: 'secret', label: 'Let the street know what {he} hides', hint: '{His} secret, everywhere at once.', show: (x) => !!knownSecret(x), run: (c, x) => { startScheme(c, 'ruin', x.pl, x.t, 'your order', { noRecruit: true }); return 'You have begun to let it be known.'; } },
+      { key: 'smear', label: 'Spread a lie about {him}', hint: (x) => `No secret needed. Cunning ${skill(x.pl, 'cunning')}; if it is traced back to you, it is your name that suffers.`, run: (c, x) => { startScheme(c, 'smear', x.pl, x.t, 'your order', { noRecruit: true }); return `You told a barber something in confidence, and then watched him reach for the scissors with a happy face. By Friday it will be all over ${x.w.hoods[x.t.hood]?.name ?? 'the neighbourhood'}.`; } },
+      { key: 'frame', label: 'Frame {him} for the police', hint: 'A gun in {his} car, a call to the right detective. Cunning, or a captain who owes you.', show: (x) => x.t.outfitId !== null || x.t.wealth > 500,
         block: (x) => skill(x.pl, 'cunning') >= 10 || (!!x.o && (x.w.seats ?? []).some((s) => s.kind === 'captain' && s.payroll?.[x.o!.id])) ? undefined : 'Needs cunning 10, or a captain on the payroll.',
         run: (c, x) => { startScheme(c, 'frame', x.pl, x.t, 'your order', { noRecruit: true }); return 'You have a gun nobody can trace, and the name of a detective who likes an easy arrest.'; } },
-      { key: 'torch', label: 'Burn their business', hint: 'The place they run. Gone in a night.', show: (x) => x.w.venues.some((v) => v.manager === x.t.id),
+      { key: 'torch', label: 'Burn {his} business', hint: 'The place {he} runs. Gone in a night.', show: (x) => x.w.venues.some((v) => v.manager === x.t.id),
         run: (c, x) => { startScheme(c, 'torch', x.pl, x.t, 'your order', { noRecruit: true }); return 'A man who knows about fires has been sent for.'; } },
     ],
   },
   {
-    key: 'plot_rig', group: 'scheme', hours: 2, label: 'Get them in over their head', hint: 'A debtor is an asset. Gamblers and drinkers go under fastest.', show: (x) => x.a >= 18,
+    key: 'plot_rig', group: 'scheme', hours: 2, label: 'Get {him} in over {his} head', hint: 'A debtor is an asset. Gamblers and drinkers go under fastest.', show: (x) => x.a >= 18,
     block: (x) => x.busy ? busyWord(x) : undefined,
     opts: [
-      { key: 'cards', label: 'A rigged card game', hint: (x) => `A mechanic deals, they lose, you lend them the money to keep playing. ${has(x.t, 'gambler') || has(x.t, 'drinker') ? 'They will sit down.' : 'They may not sit down.'}`, stat: 'cunning',
+      { key: 'cards', label: 'A rigged card game', hint: (x) => `A mechanic deals, {he} loses, you lend {him} the money to keep playing. ${has(x.t, 'gambler') || has(x.t, 'drinker') ? '{He} will sit down.' : '{He} may not sit down.'}`, stat: 'cunning',
         run: (c, x) => { const s = startScheme(c, 'rig', x.pl, x.t, 'your order', { noRecruit: true }); s.how = 'cards'; return `There is a game on Thursday, and ${first(x.t)} has been invited.`; } },
       { key: 'horses', label: 'A sure thing at the track', hint: 'A tip that goes wrong, a loan to cover it, another tip.', stat: 'acumen',
         run: (c, x) => { const s = startScheme(c, 'rig', x.pl, x.t, 'your order', { noRecruit: true }); s.how = 'horses'; return `${first(x.t)} is going to hear about a horse.`; } },
     ],
   },
   {
-    key: 'plot_turn', group: 'scheme', hours: 2, label: 'Turn them', hint: 'Make them yours inside their own outfit. They tell you what is coming. If they are found out, they die.',
+    key: 'plot_turn', group: 'scheme', hours: 2, label: 'Turn {him}', hint: 'Make {him} yours inside {his} own outfit. {He} tells you what is coming. If {he} is found out, {he} dies.',
     show: (x) => !!x.o && x.t.outfitId !== null && x.t.outfitId !== x.pl.outfitId && x.t.rank !== 'boss' && !x.t.turned && x.a >= 18,
     block: (x) => x.busy ? busyWord(x) : undefined,
     opts: [
-      { key: 'grievance', label: 'Through their grievance', hint: 'They hate someone above them. Give it somewhere to go.', show: (x) => grievanceUp(x) > 20, run: (c, x) => { const s = startScheme(c, 'turn', x.pl, x.t, 'your order', { noRecruit: true }); s.how = 'grievance'; return `You let ${first(x.t)} know, through a friend of a friend, that some people understand how ${he(x.t)} has been treated.`; } },
+      { key: 'grievance', label: 'Through {his} grievance', hint: '{He} hates someone above {him}. Give it somewhere to go.', show: (x) => grievanceUp(x) > 20, run: (c, x) => { const s = startScheme(c, 'turn', x.pl, x.t, 'your order', { noRecruit: true }); s.how = 'grievance'; return `You let ${first(x.t)} know, through a friend of a friend, that some people understand how ${he(x.t)} has been treated.`; } },
       { key: 'money', label: 'With money ($1,500)', hint: 'Greedy men are cheap. Others are expensive, or not for sale.', cost: 1500, run: (c, x) => { const s = startScheme(c, 'turn', x.pl, x.t, 'your order', { noRecruit: true }); s.how = 'money'; return `An envelope is on its way to ${first(x.t)}, by a careful route.`; } },
-      { key: 'secret', label: 'With what you know', hint: 'They do it because the alternative is worse.', show: (x) => !!knownSecret(x), run: (c, x) => { const s = startScheme(c, 'turn', x.pl, x.t, 'your order', { noRecruit: true }); s.how = 'secret'; return `You have asked for a quiet word with ${first(x.t)}, about something ${he(x.t)} would rather nobody knew.`; } },
+      { key: 'secret', label: 'With what you know', hint: '{He} does it because the alternative is worse.', show: (x) => !!knownSecret(x), run: (c, x) => { const s = startScheme(c, 'turn', x.pl, x.t, 'your order', { noRecruit: true }); s.how = 'secret'; return `You have asked for a quiet word with ${first(x.t)}, about something ${he(x.t)} would rather nobody knew.`; } },
     ],
   },
   {
-    key: 'seduce', group: 'scheme', hours: 3, label: 'Seduce them', hint: 'A secret, and a betrayal, if anyone finds out.', show: (x) => x.t.sex !== x.pl.sex && x.a >= 18 && x.t.spouse !== x.pl.id && (x.t.spouse !== undefined || x.pl.spouse !== undefined),
+    key: 'seduce', group: 'scheme', hours: 3, label: 'Seduce {him}', hint: 'A secret, and a betrayal, if anyone finds out.', show: (x) => x.t.sex !== x.pl.sex && x.a >= 18 && !x.kin && x.t.houseId !== x.pl.houseId && !closeKin(x.w, x.pl).some((k) => k.id === x.t.id) && x.t.spouse !== x.pl.id && (x.t.spouse !== undefined || x.pl.spouse !== undefined),
     block: (x) => x.busy ? busyWord(x) : undefined,
     opts: [
       { key: 'charm', label: 'Charm', hint: (x) => `Presence ${skill(x.pl, 'presence')}. It begins with a look across a room.`, run: (c, x) => { startScheme(c, 'seduce', x.pl, x.t, 'desire', { noRecruit: true }); return 'It begins with a look across a room.'; } },
@@ -353,16 +341,6 @@ function drinking(c: Ctx, x: AX, good: boolean): string {
     raise(c, 'moment', { kind: 'brawl', t: x.t.id, place: rng.pick(['the Anchor', 'the Brass Rail', 'the Gaslight', 'the Old Tom']) });
     parts.push('And then, past midnight, somebody said something.');
   }
-  return parts.join(' ');
-}
-
-function cabaretNight(c: Ctx, x: AX, good: boolean): string {
-  const { w, rng } = c;
-  const place = cabaret(x.yr).split(',')[0];
-  const v = evening(c, x, 'cabaret', 'presence', 'night_out', place, good);
-  const parts = [good ? `A table near the stage at ${place}, champagne nobody ordered, and the second show. ${first(x.t)} ${v > 1.4 ? 'knew half the chorus by name before midnight' : 'had a fine time'}.` : `${first(x.t)} sat through the show with a long face, ordered one ginger ale, and went home after the first set to ${his(x.t)} mother.`];
-  if (married(x.t, w) && (has(x.t, 'philanderer') || rng.chance(0.12)) && !x.t.secrets.some((s) => s.kind === 'vice' && s.knownBy.includes(x.pl.id))) { raise(c, 'moment', { kind: 'dancer', t: x.t.id }); parts.push(`At closing time ${first(x.t)} was putting on ${his(x.t)} coat, and not to go home.`); }
-  if (married(x.pl, w) && (has(x.pl, 'philanderer') || rng.chance(0.06)) && !x.pl.secrets.some((s) => s.kind === 'vice')) { const sec = addSecret(w, x.pl, { kind: 'vice', severity: 2 }); sec.knownBy.push(x.t.id); parts.push(`You did not go home alone either, and ${first(x.t)} noticed, and will bring it up at a christening in ten years.`); }
   return parts.join(' ');
 }
 
@@ -537,15 +515,15 @@ export function approachActions(w: World, pl: Person, t: Person, hours: number, 
       const p = a.odds?.(x);
       const kindWord = v.key === 'evening' && ['dinner', 'drinks', 'cabaret', 'fights', 'track', 'church', 'sunday', 'ruckus', 'piers', 'ballgame'].includes(a.key) ? tasteWord(taste(x, a.key)) : undefined;
       opts.push({
-        key: a.key, label: S(a.label, x), hint: S(a.hint, x) + (x.dim < 1 && v.group !== 'scheme' && !v.flat ? ' You have done this with them recently: it will count for less.' : ''),
-        enabled: !why, reason: why, odds: kindWord ?? (p !== undefined ? oddsWord(p) : undefined), oddsN: p !== undefined ? Math.round(p * 100) : undefined,
+        key: a.key, label: whom(S(a.label, x), t), hint: whom(S(a.hint, x) + (x.dim < 1 && v.group !== 'scheme' && !v.flat ? ' You have done this with {him} recently: it will count for less.' : ''), t),
+        enabled: !why, reason: why && whom(why, t), odds: kindWord ?? (p !== undefined ? oddsWord(p) : undefined), oddsN: p !== undefined ? Math.round(p * 100) : undefined,
         stat: `${need}h${cost ? ` · $${cost.toLocaleString()}` : ''}${a.stat ? ` · ${a.stat} ${skill(pl, a.stat)}` : ''}`,
       });
     }
     if (!opts.length) continue;
     const enabled = opts.filter((o) => o.enabled);
     const def = enabled.slice().sort((a, b) => (b.oddsN ?? 50) - (a.oddsN ?? 50))[0]?.key ?? opts[0].key;
-    out.push({ key: v.key, label: S(v.label, x), hint: S(v.hint, x), group: v.group, enabled: !blocked && enabled.length > 0, reason: blocked ?? (enabled.length ? undefined : opts[0].reason), opts, def, free: discount > 0 });
+    out.push({ key: v.key, label: whom(S(v.label, x), t), hint: whom(S(v.hint, x), t), group: v.group, enabled: !blocked && enabled.length > 0, reason: (blocked && whom(blocked, t)) ?? (enabled.length ? undefined : opts[0].reason), opts, def, free: discount > 0 });
   }
   return out;
 }
@@ -569,7 +547,7 @@ export function runApproach(c: Ctx, verbKey: string, optKey: string | undefined,
   const need = Math.max(1, (a.hours ?? v.hours) - discount);
   if ((w.player.ap ?? 0) < need) return { ok: false, text: `Not enough hours left today (${need} needed).`, hours: 0 };
   w.player.ap = (w.player.ap ?? 0) - need;
-  if (cost) { pl.wealth -= cost; (w.ledger ??= []).push({ day: w.day, line: `${S(a.label, x).toLowerCase()}, with ${nm(t)}`, amount: -cost }); }
+  if (cost) { pl.wealth -= cost; (w.ledger ??= []).push({ day: w.day, line: `${whom(S(a.label, x), t).toLowerCase()}, with ${nm(t)}`, amount: -cost }); }
   const good = a.odds ? rng.chance(a.odds(x)) : true;
   const text = a.run(c, x, good);
   noteRecent(w, t.id, v.key);

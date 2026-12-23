@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { ThreadCardView, ThreadsView } from '../../sim/threads/view';
 import { Fold, Loading, PersonLink, useNav } from '../components';
 import { useQuery } from '../hooks';
+import { PlotCard } from './Between';
 import { sim } from '../client';
 
 /** The picture on the letter that comes back after a thing is done, by the kind of story. */
@@ -94,8 +95,9 @@ export function ThreadsScreen() {
 
       <Fold id="t.schemes" title="YOUR SCHEMES" aside={v.schemes.length ? `${v.schemes.length} running` : 'none'}>
         {v.schemes.length === 0 && <div className="fogged">You have nothing set moving. Everything good starts with a quiet word. Schemes are started from a man's dossier: a beating, a ruin, a seduction, a skim, worse. One at a time.</div>}
+        {v.plots?.map((x) => <PlotCard key={x.id} p={x} />)}
         <div className="grid2">
-          {v.schemes.map((s) => (
+          {v.schemes.filter((s) => !v.plots?.some((x) => x.id === s.id)).map((s) => (
             <div key={s.id} className="outfit-card">
               <div className="crew-head"><span>{s.label}</span><span className="muted small">since {s.since}</span></div>
               <div className="small">Against <PersonLink p={s.target} /></div>

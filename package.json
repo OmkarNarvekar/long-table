@@ -19,6 +19,7 @@
     "check:backroom": "tsx src/headless/backroom.ts 4242",
     "check:stories": "tsx src/headless/stories.ts 4242 4",
     "check:threads": "tsx src/headless/threads.ts 3 6",
+    "check:talk": "tsx src/headless/talk.ts 4242 2",
     "check:epilogue": "tsx src/headless/epilogue.ts 4 1",
     "map:sheet": "tsx src/headless/mapsheet.tsx",
     "test": "vitest run",

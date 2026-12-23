@@ -50,6 +50,31 @@ export function grudgeHeir(w: World, dead: Person): Person | undefined {
   return members[0];
 }
 
+/** A man's friends come to the house when he is dead, and some of them go on coming. His children start with a little of what
+ *  was between them, and so do the friends with the children: only the best three, and only where it was real. */
+export function inheritFriends(c: Ctx, dead: Person) {
+  const { w } = c;
+  const kids = dead.children.map((id) => w.people[id]).filter((p) => isAlive(p) && age(w, p) >= 6);
+  if (!kids.length) return;
+  const near: { q: Person; n: number }[] = [];
+  for (const id of ensureIndex(w).relsBy.get(dead.id) ?? []) {
+    const q = w.people[id], r = getRel(w, dead.id, id);
+    if (!r || !isAlive(q) || q.houseId === dead.houseId || q.tier !== 'full') continue;
+    const n = Math.max(0, ...r.mems.filter((m) => m.kind === 'bond' && !m.inherited).map((m) => m.w)) + (dead.friends?.includes(id) ? 14 : 0);
+    // it has to have gone both ways
+    if (n >= 16 && r.f.affection >= 24 && (getRel(w, id, dead.id)?.f.affection ?? 0) >= 24) near.push({ q, n });
+  }
+  near.sort((a, b) => b.n - a.n || a.q.id - b.q.id);
+  for (const { q, n } of near.slice(0, 3)) {
+    for (const k of kids) {
+      const weight = Math.min(18, 6 + n * 0.3);
+      remember(w, k.id, q.id, { kind: 'bond', act: 'fathers_friend', w: weight, victim: dead.id, inherited: 1 });
+      remember(w, q.id, k.id, { kind: 'bond', act: 'friends_child', w: weight, victim: dead.id, inherited: 1 });
+    }
+    if (dead.houseId === w.player.houseId) chron(w, { kind: 'life', text: `${q.first} ${q.last} stayed after the others had gone, and did the washing up, and told ${kids[0].first} a story about ${dead.first} that nobody in the house had heard.`, people: [q.id, kids[0].id, dead.id], houses: [dead.houseId, q.houseId], weight: 1, public: false });
+  }
+}
+
 /** Children (and a spouse) receive a dying person's heaviest grievances at reduced weight. */
 export function inheritGrievances(c: Ctx, dead: Person) {
   const { w } = c;

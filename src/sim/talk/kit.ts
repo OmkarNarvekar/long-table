@@ -19,7 +19,7 @@ export interface Note { n: number; text: string; /** The player cannot see this 
 // ---------------------------------------------------------------- wants
 
 export type Seed = Partial<Omit<Want, 'kind' | 'since'>>;
-/** Something the player could really do about it. `run` does it and returns what happened. */
+/** Something the player could really do about it, besides asking whoever could give it. `run` does it and returns what happened. */
 export interface WantWay { key: string; label: string; hint?: string; hours?: number; cost?: number; block?: string; subs?: TalkMove[]; run: (c: Ctx, me: Person, x: Person, want: Want, sub?: string) => string }
 export interface WantDef {
   kind: string;
@@ -37,11 +37,25 @@ export interface WantDef {
   line: (w: World, x: Person, want: Want) => string;
   /** The key of the lines he says it with (see lines.ts), and what goes into them. Default `want_<kind>`. */
   says?: (w: World, x: Person, want: Want) => { key: string; vars?: Vars };
-  /** What the player could do about it. */
+  /** Whose it is to give: the boss for a button, the other man for a quarrel let go. The player can go and ask them. */
+  givers?: (w: World, x: Person, want: Want) => (number | undefined)[];
+  /** Why that one cannot give it today. */
+  bar?: (w: World, giver: Person, x: Person, want: Want) => string | undefined;
+  /** What the player would be doing: "Make him", "Give him the bakery". Only shown when the player is one of the givers. */
+  giveLabel?: (w: World, x: Person, want: Want) => string;
+  /** The giver gives it, whoever he is. Do it, and say what happened. */
+  give?: (c: Ctx, giver: Person, x: Person, want: Want) => string;
+  /** What it costs a giver to be asked for it, on the scale of an ask: 10 a small thing, 60 his neck (default 28). */
+  size?: number;
+  /** For the book of favours when the player brought it about: "got him made". */
+  did?: (w: World, x: Person, want: Want) => string;
+  /** Other things the player could do about it. */
   ways?: (w: World, me: Person, x: Person, want: Want) => WantWay[];
-  /** May the player give his word on it, and by when (days)? False: it is not his to promise. */
+  /** May the player give his word on it, and by when (days)? False: it is not his to promise. Default 360. */
   word?: (w: World, me: Person, x: Person, want: Want) => number | false;
-  /** It would be told to the player by somebody else sooner than by the man himself (a captain who wants the boss's chair). */
+  /** Nobody but the player can have brought it about, so it counts as his doing without asking how. */
+  only?: boolean;
+  /** He would not own up to it to the player (a captain who wants the player's own chair). */
   hidden?: (w: World, x: Person, want: Want, me: Person) => boolean;
 }
 export const WANTS: Record<string, WantDef> = {};
@@ -59,6 +73,8 @@ export interface WordDef {
   broken?: (w: World, x: Word) => boolean;
   /** Nobody can be held to it now (he is dead, or inside). A death on either side is looked after already. */
   void?: (w: World, x: Word) => boolean;
+  /** When its day comes and nothing has called on it, nobody is the better or the worse for it: a promise to stand behind him when a seat opens, and none did. */
+  lapses?: boolean;
   /** Besides the memory every word leaves. */
   onKept?: (c: Ctx, x: Word) => void;
   onBroken?: (c: Ctx, x: Word) => void;
@@ -72,8 +88,10 @@ export function registerWords(list: WordDef[]) { for (const d of list) WORDS[d.w
 
 export interface AskDef {
   key: string;
-  /** What is being asked, as the player would say it: "Stand behind me when a seat opens". */
+  /** Finishes "Ask him to ...", with a capital: "Stand behind you when a seat opens". */
   label: (w: World, me: Person, x: Person) => string;
+  /** The same once it is known who or what it is about: "leave Sal Moretti alone". Left out: the label, and the name after it. */
+  asked?: (w: World, me: Person, x: Person, sub: string) => string;
   hint?: (w: World, me: Person, x: Person) => string | undefined;
   /** Is this something to ask of him at all? */
   fits: (w: World, me: Person, x: Person) => boolean;
@@ -112,6 +130,8 @@ export interface TopicDef {
   /** Shown, and closed, with the reason. */
   req?: (w: World, me: Person, x: Person, t: Talk) => string | undefined;
   subs?: (w: World, me: Person, x: Person, t: Talk) => TalkMove[];
+  /** How it goes down on the page, when "You" and the label will not do: "You ask him about Sal Moretti." */
+  said?: (w: World, me: Person, x: Person, t: Talk, sub?: string) => string;
   /** May be said more than once in a sitting. */
   again?: boolean;
   run: (c: Ctx, me: Person, x: Person, t: Talk, sub?: string) => void;
@@ -122,6 +142,8 @@ export function registerTopics(list: TopicDef[]) { TOPICS.push(...list); }
 /** Something he puts to the player. It waits for an answer. */
 export interface MatterDef {
   k: string;
+  /** How long before the same man brings the same thing up again, in days. */
+  rest?: number;
   /** How much it is on his mind: 0 is not at all, 1 an ordinary thing, 5 what he came for. */
   weight: (w: World, me: Person, x: Person, t: Talk) => number;
   /** He says it. Return the particulars the answers will need. */

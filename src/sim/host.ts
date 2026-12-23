@@ -40,6 +40,9 @@ import { dayOf, fmtDate, yearOf } from './calendar';
 import { bookView, epilogueView } from './epilogue';
 import { hoodView } from './hoodview';
 import { buy, letGo, putOnWeekly, spendView } from './spend';
+import { askView, betweenView, cmdPlot, cmdWord, mineView, sitPlaces, talkView, takeWay, toSee } from './talk/view';
+import { ask, askList } from './talk/asks';
+import { closeTalk, openSitdown, say } from './talk/sitdown';
 
 export const SPEEDS = [0, 1, 3, 8, 20, 60]; // days per second
 
@@ -75,7 +78,13 @@ export type Query =
   | { q: 'otherside' }
   | { q: 'epilogue' }
   | { q: 'book'; level?: 'front' | 'news' | 'all'; noJobs?: boolean }
-  | { q: 'kept' };
+  | { q: 'kept' }
+  // between two people (talk/)
+  | { q: 'places'; id: number }
+  | { q: 'talk' }
+  | { q: 'asks'; id: number }
+  | { q: 'ask'; id: number; key: string; sub?: string; on?: string[] }
+  | { q: 'tosee' };
 
 export type Command =
   | { c: 'new'; opts: NewGameOpts }
@@ -119,7 +128,15 @@ export type Command =
   | { c: 'snapshot' }
   | { c: 'keep' }
   | { c: 'rollback' }
-  | { c: 'delegate'; set: Partial<Delegation> };
+  | { c: 'delegate'; set: Partial<Delegation> }
+  // between two people (talk/)
+  | { c: 'sit'; who: number; place: string }
+  | { c: 'say'; key: string; sub?: string }
+  | { c: 'talk_close' }
+  | { c: 'ask'; who: number; key: string; sub?: string; on: string[] }
+  | { c: 'way'; who: number; key: string; sub?: string }
+  | { c: 'plot'; op: 'table' | 'go' | 'off' | 'out'; id: number; who?: number }
+  | { c: 'payback'; id: number };
 
 export class SimHost {
   w?: World;
@@ -163,7 +180,8 @@ export class SimHost {
 
   /** Advance by wall-clock time. Pauses itself when a decision is waiting. */
   frame(ms: number): boolean {
-    if (!this.w || !this.c || this.paused || this.w.pending.length) return false;
+    // the clock stands still while the player is sitting down with somebody
+    if (!this.w || !this.c || this.paused || this.w.pending.length || this.w.player.talk) return false;
     this.acc += (ms / 1000) * SPEEDS[this.speed];
     let moved = false;
     let guard = 0;
@@ -171,7 +189,7 @@ export class SimHost {
       this.acc -= 1;
       advanceDay(this.c);
       moved = true;
-      if (this.w.pending.length) { this.acc = 0; break; }
+      if (this.w.pending.length || this.w.player.talk) { this.acc = 0; break; }
       // the rounds hand the day back: a hearing, a hurt, a riot, a release
       if (this.w.player.rounds?.halt) { this.paused = true; this.acc = 0; break; }
       // the book is full, or the house is finished: stop the clock once, so the last chapter can be read
@@ -185,7 +203,7 @@ export class SimHost {
 
   step(days: number) {
     if (!this.w || !this.c) return;
-    for (let i = 0; i < days; i++) { advanceDay(this.c); if (this.w.pending.length || this.w.player.rounds?.halt) break; }
+    for (let i = 0; i < days; i++) { advanceDay(this.c); if (this.w.pending.length || this.w.player.talk || this.w.player.rounds?.halt) break; }
   }
 
   summary(): Summary | undefined { return this.w ? summary(this.w, this.speed, this.paused) : undefined; }
@@ -194,7 +212,7 @@ export class SimHost {
     const w = this.w;
     if (!w) return undefined;
     switch (q.q) {
-      case 'dossier': return withStories(dossier(w, q.id), w);
+      case 'dossier': { const d = withStories(dossier(w, q.id), w); if (d) { d.between = betweenView(w, q.id); if (q.id === w.player.charId) d.mine = mineView(w); } return d; }
       case 'house': return houseView(w, q.id ?? w.player.houseId);
       case 'board': return boardView(w, q.id);
       case 'chronicle': return visibleChronicle(w, q);
@@ -218,11 +236,16 @@ export class SimHost {
       case 'law': return lawView(w);
       case 'force': return forceView(w);
       case 'yard': return yardView(w);
-      case 'threads': return threadsView(w);
+      case 'threads': return { ...threadsView(w), plots: mineView(w).plots };
       case 'war': return warRoomView(w);
       case 'otherside': return otherSideView(w);
       case 'epilogue': return epilogueView(w);
       case 'book': return bookView(w, { level: q.level, noJobs: q.noJobs });
+      case 'places': return sitPlaces(w, q.id);
+      case 'talk': return talkView(w);
+      case 'asks': return askList(w, q.id);
+      case 'ask': return askView(w, q.id, q.key, q.sub, q.on);
+      case 'tosee': return toSee(w);
       case 'kept': return this.kept ? { day: this.kept.day, label: fmtDate(this.kept.day) } : null;
     }
   }
@@ -248,6 +271,13 @@ export class SimHost {
       // a letter answered: the clock goes back to the slowest speed, so the next month does not arrive before it is read
       case 'decide': { const open = this.w.pending.some((d) => d.id === cmd.id); const r = resolveDecision(this.c, cmd.id, cmd.key) ?? ''; if (open) this.speed = 1; return r; }
       case 'act': return performAction(this.c, cmd.key, cmd.target, cmd.opt);
+      case 'sit': return openSitdown(this.c, cmd.who, { place: cmd.place }) ?? '';
+      case 'say': { say(this.c, cmd.key, cmd.sub); return talkView(this.w); }
+      case 'talk_close': closeTalk(this.w); return true;
+      case 'ask': return ask(this.c, cmd.who, cmd.key, cmd.sub, cmd.on);
+      case 'way': return takeWay(this.c, cmd.who, cmd.key, cmd.sub);
+      case 'plot': return cmdPlot(this.c, cmd.op, cmd.id, cmd.who);
+      case 'payback': return cmdWord(this.c, cmd.id);
       case 'interfere': return cmdInterfere(this.c, cmd.op, cmd.key);
       case 'precaution': return setPrecaution(this.c, cmd.key, cmd.on);
       case 'spend': return buy(this.c, cmd.key, cmd.opt);

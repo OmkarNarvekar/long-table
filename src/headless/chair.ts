@@ -139,7 +139,7 @@ console.log('the cell');
   const keys = outside.map((a) => a.key);
   say(outside.every((a) => ['in_letter', 'in_closed', 'gift', 'callin'].includes(a.key)), 'to somebody outside there is a letter, a parcel and a debt, and one card to say the rest is closed', keys.join(','));
   say(outside.some((a) => a.key === 'in_closed' && !a.enabled && !!a.reason), 'the card is shut and gives its reason');
-  const walk = performAction(c, 'evening', outsider.id, 'piers');
+  const walk = performAction(c, 'evening', outsider.id, 'drinks');
   say(!walk.ok, 'a walk along the pier is refused from a cell', walk.text.slice(0, 60));
   say(!performAction(c, 'plot_murder', outsider.id).ok && !performAction(c, 'threaten', outsider.id).ok, 'so are a threat and a murder');
 

@@ -59,7 +59,7 @@ const winterFeast = (x: AX) => { const t = dateOf(x.w.day); return t.m === 11 ||
 
 const kitchen: Ap = {
   key: 'kitchen', label: 'Coffee at the kitchen table', hours: 1, stat: 'presence', show: (x) => x.a >= 10,
-  hint: 'Sit down, ask how they are, and let them talk. People say things at a kitchen table that they say nowhere else.',
+  hint: 'Sit down, ask how {he} is, and let {him} talk. People say things at a kitchen table that they say nowhere else.',
   odds: (x) => clamp(0.58 + warm(x) * 0.25 + (skill(x.pl, 'presence') - 8) * 0.015),
   run: (c, x, good) => {
     const { w, rng } = c;
@@ -182,7 +182,7 @@ VERBS.push({
 // ---------------------------------------------------------------- looking after them
 const SCHOOL_GAINS: Partial<Record<SkillKey, string>> = { acumen: 'quick with figures', cunning: 'noticing more than $he lets on', presence: 'standing a little straighter', discretion: 'keeping what $he hears to $himself' };
 VERBS.push({
-  key: 'provide', group: 'home', hours: 1, label: 'Look after them', show: (x) => homeKin(x) && x.a >= 3,
+  key: 'provide', group: 'home', hours: 1, label: 'Look after {him}', show: (x) => homeKin(x) && x.a >= 3,
   hint: 'A coat, the rent, the doctor. What a family is for, and what a family remembers.',
   opts: [
     {
@@ -192,7 +192,7 @@ VERBS.push({
     },
     {
       key: 'rent', label: 'Pay the rent for the year', cost: (x) => price(x, 360), show: (x) => x.a >= 18 && x.t.wealth < price(x, 300),
-      hint: 'One less thing on the first of the month. They will not forget it, and they will not mention it again.',
+      hint: 'One less thing on the first of the month. {He} will not forget it, and {he} will not mention it again.',
       run: (c, x) => {
         bond(c, x, 'paid_the_rent', 11, 0);
         x.t.wealth += Math.round(price(x, 360) * 0.4);
@@ -218,7 +218,7 @@ VERBS.push({
     },
     {
       key: 'doctor', label: 'The good doctor, on the park side', cost: (x) => price(x, 200), show: (x) => x.t.health < 60,
-      hint: 'Not the clinic. Somebody who sits down and looks at them for an hour.',
+      hint: 'Not the clinic. Somebody who sits down and looks at {him} for an hour.',
       block: (x) => cooling(x.w, `doc:${x.t.id}`) ? 'The doctor has already been, and said to wait and see.' : undefined,
       run: (c, x) => {
         cool(c.w, `doc:${x.t.id}`, 45);
@@ -245,7 +245,7 @@ export function birthdayAgo(w: World, p: Person): number {
 const bdayKey = (x: AX) => `bday:${x.t.id}:${dateOf(x.w.day).y}`;
 const bdayBlock = (x: AX) => cooling(x.w, bdayKey(x)) ? 'You have already remembered it this year.' : undefined;
 VERBS.push({
-  key: 'birthday', group: 'home', hours: 1, label: 'Remember their birthday', show: (x) => homeKin(x) && x.a >= 1 && birthdayAgo(x.w, x.t) >= 0,
+  key: 'birthday', group: 'home', hours: 1, label: 'Remember {his} birthday', show: (x) => homeKin(x) && x.a >= 1 && birthdayAgo(x.w, x.t) >= 0,
   hint: 'The date itself, not the week after. People keep count of who remembered.',
   opts: [
     {
@@ -285,7 +285,7 @@ function learnFrom(group: 'home' | 'crew', key: string, label: string, hint: str
       key: k, label: `${LESSON[k][0]}: ${LESSON[k][1]}`, stat: k, hours: 2,
       hint: (x) => `${first(x.t)} has ${skill(x.t, k)} to your ${skill(x.pl, k)}. It takes months to sink in, and a man can only be taught so much by others.`,
       show: (x) => skill(x.t, k) >= skill(x.pl, k) + 3 && skill(x.pl, k) < 18,
-      block: (x) => refuse?.(x) ?? ((taught(x.w)['*'] ?? 0) >= LIFETIME ? 'You have learned what other men can teach you. The rest is the street.' : (taught(x.w)[`${x.t.id}:${k}`] ?? 0) > x.w.day ? 'They showed you this not long ago. It takes months to sink in.' : undefined),
+      block: (x) => refuse?.(x) ?? ((taught(x.w)['*'] ?? 0) >= LIFETIME ? 'You have learned what other men can teach you. The rest is the street.' : (taught(x.w)[`${x.t.id}:${k}`] ?? 0) > x.w.day ? '{He} showed you this not long ago. It takes months to sink in.' : undefined),
       odds: (x) => clamp(0.5 + warm(x) * 0.2 + (skill(x.t, k) - skill(x.pl, k) - 3) * 0.015 + (skill(x.pl, 'presence') - 8) * 0.01, 0.25, 0.85),
       run: (c, x, good) => {
         const tk = taught(c.w);
@@ -605,7 +605,7 @@ VERBS.push({
   block: (x) => cooling(x.w, `court:${x.t.id}`) ? 'You saw her not long ago. A man who is everywhere is a man who is talked about.' : undefined,
   opts: [
     {
-      key: 'openly', label: 'Walk out with them, openly', cost: (x) => price(x, 60), stat: 'presence',
+      key: 'openly', label: 'Walk out with {him}, openly', cost: (x) => price(x, 60), stat: 'presence',
       hint: (x) => { const e = elderOf(x); return `Flowers, a chaperone, the front door. ${e ? `${nm(e)} will hear of it by supper, and what ${he(e)} thinks will matter.` : 'Everyone will know by Sunday.'} It is how a marriage begins, if it begins.`; },
       odds: (x) => { const e = elderOf(x); const dislike = e ? hatred(x.w, e.id, x.pl.id) : 0; return clamp(0.4 + warm(x) * 0.2 + (skill(x.pl, 'presence') - 8) * 0.025 + (x.pl.standing - 20) / 300 - dislike / 300 - (feudWith(x) ? 0.25 : 0), 0.08, 0.9); },
       run: (c, x, good) => {
@@ -625,7 +625,7 @@ VERBS.push({
       },
     },
     {
-      key: 'secretly', label: 'See them in secret', cost: (x) => price(x, 40), stat: 'discretion', hours: 3,
+      key: 'secretly', label: 'See {him} in secret', cost: (x) => price(x, 40), stat: 'discretion', hours: 3,
       hint: (x) => `A back pew, a bench on the pier, a friend who will say you were with ${him(x.t)}. It is easier, and it ends badly if it comes out. ${secretsWith(x) ? 'It has been going on a while already.' : ''}`,
       odds: (x) => clamp(0.42 + warm(x) * 0.25 + (skill(x.pl, 'discretion') - 8) * 0.04 - (has(x.t, 'devout') ? 0.12 : 0), 0.1, 0.85),
       run: (c, x, good) => {
