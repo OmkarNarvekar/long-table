@@ -29,6 +29,9 @@ import { favoursOwedBy } from '../favours';
 
 export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export const lim = (v: number, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
+const SHE: Record<string, string> = { he: 'she', his: 'her', him: 'her', He: 'She', His: 'Her', Him: 'Her' };
+/** Words about one policeman, for when the policeman is a woman. Only for a line that has no other man in it. */
+export const ofHer = (p: Person, s: string) => (p.sex === 'f' ? s.replace(/\b(he|his|him)\b/gi, (x) => SHE[x] ?? x) : s);
 export const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 export const me = (w: World): Person => w.people[w.player.charId];
 

@@ -243,7 +243,7 @@ export function grudgeLevel(w: World, a: number, b: number): 'none' | 'grudge' |
 }
 
 export interface MemSpec {
-  kind: MemoryKind; act: string; w: number; victim?: number; place?: string; witnesses?: number; deed?: number; inherited?: number; day?: number; w0?: number;
+  kind: MemoryKind; act: string; w: number; victim?: number; place?: string; witnesses?: number; deed?: number; inherited?: number; day?: number; w0?: number; what?: string;
   /** A habit, not an event: when the same act is already remembered from within this many days, make that memory stronger
    *  (up to three times what one would be) instead of carrying another entry. Men who work together every month are one bond. */
   stack?: number;
@@ -273,7 +273,7 @@ export function remember(w: World, holder: number, subject: number, spec: MemSpe
   const m: Memory = {
     id: nid(w), kind: spec.kind, act: spec.act, day: spec.day ?? w.day, w: weight, w0: spec.w0 ?? weight, subject,
     victim: spec.victim, place: spec.place, witnesses: wit, inherited: spec.inherited, deed: spec.deed,
-    told: undefined, orig: undefined,   // fixed shape keeps the fade loop monomorphic
+    told: undefined, orig: undefined, what: spec.what,   // fixed shape keeps the fade loop monomorphic
   };
   r.mems.push(m);
   if (r.mems.length > 12) { r.mems.sort((x, y) => y.w - x.w); r.mems.length = 12; }

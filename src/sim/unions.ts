@@ -319,7 +319,7 @@ export function askKin(c: Ctx, id: number, what: KinAsk): string {
   const n = loan(w, t);
   t.wealth -= n; pl.wealth += n;
   (w.ledger ??= []).push({ day: w.day, line: `from ${nm(t)}, who is family`, amount: n });
-  grantFavour(c, t, pl, 'large', 'a loan between in-laws');
+  grantFavour(c, t, pl, 'large', `lent him $${n.toLocaleString()} and wouldn't hear of a paper`);
   return `${nm(t)} counted out $${n.toLocaleString()} on the kitchen table and wouldn't hear of a paper. ${He(t)} did write it on the calendar, though. You saw ${his(t)} hand move.`;
 }
 

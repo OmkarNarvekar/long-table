@@ -13,6 +13,8 @@ import { huntMonthly, POLICEMEN } from './hunt';
 import { othersMove } from './moves';
 import { chairMonthly, wireChair } from './chair';
 import { wireForceLetters } from './letters';
+import { serviceHooks } from '../troubles/services';
+import { quits } from './services';
 
 /** Months a file can sit before the player notices somebody asking about him. */
 const NOTICED = 95;
@@ -79,4 +81,4 @@ function smell(c: Ctx) {
   raise(c, 'fp_smell', { inv: inv.id });
 }
 
-export function wireForce() { wireForceLetters(); wireChair(); }
+export function wireForce() { wireForceLetters(); wireChair(); serviceHooks.police = quits; }

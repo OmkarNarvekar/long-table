@@ -18,7 +18,7 @@ const STAMPS: Record<string, string> = {
   trial_witness: 'THE TRIAL', verdict: 'THE VERDICT', verdict_news: 'THE VERDICT', law_trouble: 'THE LAW', witness: 'A WITNESS', rat_sign: 'A RAT',
   rat_found: 'A RAT', test_result: 'THE TEST', flip_offer: 'AN OFFER', exposed: 'THE PAPERS', yard_test: 'THE YARD', guard_offer: 'THE YARD', propose_made: 'THE BOOKS',
   job_beat: 'THE WORK', job_done: 'THE WORK', pinched: 'PICKED UP', deniable_report: 'OFF THE BOOKS', deniable_caught: 'OFF THE BOOKS',
-  deniable_cracking: 'OFF THE BOOKS', deniable_flipped: 'OFF THE BOOKS', moment: 'LATER THAT NIGHT', christening: 'THE FONT', neighbour: 'A REQUEST',
+  deniable_cracking: 'OFF THE BOOKS', deniable_flipped: 'OFF THE BOOKS', moment: 'LATER THAT NIGHT', christening: 'THE FONT', neighbour: 'A REQUEST', home_trouble: 'TROUBLE AT HOME', help_offered: 'AN OFFER OF HELP',
   priest_visit: 'THE PARISH',
   crackdown: 'THE CRACKDOWN', cd_inside: 'THE CRACKDOWN', cd_witness: 'THE CRACKDOWN', cd_lead: 'THE CRACKDOWN', cd_feed: 'THE CRACKDOWN', cd_strings: 'THE CRACKDOWN',
   cd_raid: 'A TELEPHONE CALL', cd_squeeze: 'THE CRACKDOWN', cd_end: 'THE CRACKDOWN', war_ambush: 'THE WAR', war_chance: 'THE WAR', war_defector: 'THE WAR',

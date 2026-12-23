@@ -1,5 +1,5 @@
 // Saves from earlier layers are brought forward: a layer 1 city gets its street.
-import type { Outfit, World } from './types';
+import type { Favour, Outfit, World } from './types';
 import { newMetrics, type Ctx } from './world';
 import { seedHoldings, seedStreet } from './street';
 import { assignCrews, outfitName } from './family';
@@ -35,6 +35,33 @@ export function migrate(c: Ctx) {
   }
   // every shop has a family behind its counter, whatever the save was made with
   ensureProprietors(w);
+  forgetUnasked(w);
+}
+
+/** The good turns the game once handed out at random, about landlords and cousins nobody had. Nobody asked for them, so nobody owes. */
+const NEVER_HAPPENED = new Set([
+  'kept his son out of the Halloran lockup', 'found his brother work on the piers', 'paid off the doctor', 'made a landlord reconsider',
+  'found a job for a cousin off the boat', 'settled his debt with a bookmaker', 'spoke to a magistrate about a summons', 'got a liquor licence through',
+  'found a bed at St. Vincent\'s for his mother', 'got his nephew into the seminary', 'had a parking ticket fixed, and then a warrant',
+  'found his daughter a place at the telephone exchange', 'had his pushcart licence renewed', 'made the ice company deliver to his block again',
+  'got his father the pension the city had refused', 'found him a lawyer who would work for nothing', 'had his son\'s name taken off a precinct list',
+  'put in a word for him at the union hall', 'had the gas turned back on in his building', 'got his cousin\'s boy into a good school',
+  'made a grand jury summons go away', 'hid him for a month when the Rookery men were looking for him', 'paid for his daughter\'s wedding',
+  'got his brother transferred off the Coldwater tiers', 'lent him four thousand dollars and never asked when', 'kept his name out of a murder inquiry',
+]);
+/** An old save is let off them, and off the letters that came about them. */
+function forgetUnasked(w: World) {
+  // and one debt stands between two people: the biggest of the old ones
+  const best = new Map<string, Favour>(), rank = { small: 0, large: 1, life: 2 };
+  for (const f of w.favours) { const k = `${f.creditor}>${f.debtor}`, b = best.get(k); if (f.status === 'open' && (!b || rank[f.size] > rank[b.size])) best.set(k, f); }
+  w.favours = w.favours.filter((f) => !NEVER_HAPPENED.has(f.what) && (f.status !== 'open' || best.get(`${f.creditor}>${f.debtor}`) === f));
+  const stands = (kind: string, x: Record<string, unknown>): boolean => {
+    if (kind === 'favour_called') return w.favours.some((f) => f.id === x.favour && f.status === 'open');
+    if (kind === 'neighbour' || kind === 'favour_asked') return x.trouble !== undefined;
+    return kind !== 'priest_visit' || x.who !== undefined;
+  };
+  w.pending = w.pending.filter((d) => stands(d.kind, d.ctx));
+  if (w.director) w.director.held = w.director.held.filter((h) => stands(h.kind, h.ctx));
 }
 
 function migrateTwo(c: Ctx) {

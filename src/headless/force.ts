@@ -12,7 +12,9 @@ import { yearOf } from '../sim/calendar';
 import { dealOf, forceOf, groundOf, holderOf, mine, needWord, placesOn, preOf, seePre, sideOf, shutShare, trustWord, BREATH } from '../sim/force/kit';
 import { comeToTerms, precinctsMonthly, strike, termsFor } from '../sim/force/precinct';
 import { give, givesFor } from '../sim/force/collar';
+import { grantFavour } from '../sim/favours';
 import { ask, servicesFor } from '../sim/force/services';
+import { callFor, whatCanHeDo } from '../sim/troubles/services';
 import { answerHunt, copKilled, huntMonthly, huntOn, huntOpts } from '../sim/force/hunt';
 import { policeResponse } from '../sim/force/response';
 import { movesOn, moveOn, othersMove } from '../sim/force/moves';
@@ -251,6 +253,14 @@ if (!play) {
     for (let i = 0; i < 3; i++) { const inv = openCase(c, 'federal', o, 'interstate cheese'); if (inv) { inv.knownBy.push(o.id); addEvidence(inv, 'witness', pl.id, 12, w.day, 'a man with a truck'); if (!i) inv.wiretap = { venue: w.venues.find((v) => v.owner === o.id)!.id, since: w.day } as never; } w.player.cool = {}; say(read('feds', forceAct(c, { key: `ask:${holderOf(w, s)!.id}:feds`, seat: s.id, pay: 'cash' })).length > 30, 'a captain gets in their way'); w.player.ap = 8; }
     const out = read('feds', forceAct(c, { key: 'move:sell', seat: top.id }));
     say(out.length > 100 && !(w.cases ?? []).some((v) => v.outfit === o.id && v.agency === 'federal' && v.phase !== 'closed') && !dealOf(w, s) && !!raceOn(w), 'the Friday list: their case is gone, and so are his terms and the commissioner');
+  }
+  // a policeman who owes pays in the same things from his own page (troubles/services.ts)
+  {
+    const g = game('soldier', seed + 6), { w, c, pl } = g, s = groundOf(w, mine(w)!)[0].s, cop = holderOf(w, s)!;
+    make(cop, 'friday'); w.favours = w.favours.filter((f) => f.debtor !== cop.id); grantFavour(c, pl, cop, 'large', 'had his boy Paul out of the lockup');
+    const list = whatCanHeDo(w, cop).filter((x) => x.key !== 'forgive'); for (const x of list) read('owed', `${x.label}. ${x.hint} ${x.block ?? ''}`);
+    const open = list.find((x) => !x.block), r = open ? callFor(c, pl, cop, open.key) : { good: false, text: '' };
+    say(r.good && read('owed', r.text).length > 10 && w.favours.some((f) => f.debtor === cop.id && f.status === 'paid' && !!f.used), `a captain who owes pays in police work, from his own page too (${list.length} things)`);
   }
   // and the page: everything on it that is open can be pressed, and answers
   for (const rank of ['associate', 'soldier', 'boss'] as const) {

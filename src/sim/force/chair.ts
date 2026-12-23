@@ -146,12 +146,12 @@ function settleRace(c: Ctx, r: ForceRace, s: Seat) {
   for (const x of r.men) for (const k in x.from) {
     const o = w.outfits[Number(k)], b = o && P(w, o.boss);
     if (!o || o.dissolved || !b || !isAlive(b) || o.id === m?.o.id) continue;
-    if (x === win) grantFavour(c, b, h, 'large', `put $${x.from[Number(k)].toLocaleString('en-US')} behind ${him(h)} when the chair was empty`); else addSore(w, o.id, 7);
+    if (x === win) grantFavour(c, b, h, 'large', `put $${x.from[Number(k)].toLocaleString('en-US')} behind him when the chair was empty`); else addSore(w, o.id, 7);
   }
   const friend = m && (r.mine === win.id || h.houseId === m.p.houseId), foe = m && r.mine !== undefined && r.mine !== win.id && !r.both;
   let how = 'none';
-  if (m && r.both) { how = rng.chance(0.35) ? 'caught' : 'both'; if (how === 'caught') { addSore(w, m.o.id, 7); remember(w, h.id, m.p.id, { kind: 'slight', act: 'backed_them_all', w: 9 }); } else grantFavour(c, m.p, h, 'small', `sent ${him(h)} something when the chair was empty`); }
-  else if (m && friend) { how = 'won'; remember(w, h.id, m.p.id, { kind: 'esteem', act: 'backed_for_the_chair', w: 22 }); grantFavour(c, m.p, h, r.mine === win.id ? stake(w, m).size : 'large', `was with ${him(h)} before the chair was empty`); }
+  if (m && r.both) { how = rng.chance(0.35) ? 'caught' : 'both'; if (how === 'caught') { addSore(w, m.o.id, 7); remember(w, h.id, m.p.id, { kind: 'slight', act: 'backed_them_all', w: 9 }); } else grantFavour(c, m.p, h, 'small', 'sent him something when the chair was empty'); }
+  else if (m && friend) { how = 'won'; remember(w, h.id, m.p.id, { kind: 'esteem', act: 'backed_for_the_chair', w: 22 }); grantFavour(c, m.p, h, r.mine === win.id ? stake(w, m).size : 'large', 'was with him before the chair was empty'); }
   else if (m && foe) { how = 'lost'; addSore(w, m.o.id, m.top ? 15 : 7); remember(w, h.id, m.p.id, { kind: 'slight', act: 'backed_the_other', w: 14 }); }
   shuffle(c, win.side, m && how === 'won' ? new Set(desks(w).filter((x) => dealOf(w, x)).map((x) => x.id)) : new Set());
   touchHolds();

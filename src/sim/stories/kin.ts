@@ -63,7 +63,7 @@ export const KIN: Story[] = stories([
         if (k === 'take') { bond(w, o, p, 'took_me_in', 18); const sp = spouseOf(w, p); if (sp && sp.id !== o.id && !has(sp, 'patient')) slight(w, sp, p, 'not_there', 6); for (const kd of kids(w, p).filter((q) => ageOf(w, q) < 16)) bond(w, kd, o, 'grew_up_with_me', 8); return `${o.first} came with two suitcases and a sewing machine and a picture of a saint. Within a month the children were speaking the old language at the table, the kitchen was run on different lines, and nobody was allowed to touch the thermostat. ${spouseOf(w, p) ? `${spouseOf(w, p)!.first} has opinions about this ${he(spouseOf(w, p)!)} keeps to the bedroom.` : ''}`; }
         if (k === 'nurse') { pay(p, cost / 2); bond(w, o, p, 'generous', 8); return `A widow from the parish comes every morning now and stays until the supper dishes are done. ${o.first} complains about her cooking to everybody and cleans every plate.`; }
         wound(w, o, p, 'turned_away', 14);
-        return `${o.first} went to your sister's. ${He(o)} tells the story of the landing, and the hour, and whose house ${he(o)} could not come to, at every family occasion. ${He(o)} tells it well.`;
+        return `${o.first} went to ${sib(w, p).some((s) => s.sex === 'f') ? 'your sister\'s' : 'the Little Sisters by the river, who take in old people and ask no questions'}. ${He(o)} tells the story of the landing, and the hour, and whose house ${he(o)} could not come to, at every family occasion. ${He(o)} tells it well.`;
       }
       if (kind === 'money') {
         if (k === 'respect') { esteem(w, o, p, 'humble', 10); return `Every Friday a boy from the grocery delivers a box to ${o.first}'s door, paid for in advance, by whom nobody says. ${He(o)} sends the boy back with a tip and a message for you that is always the same: ${he(o)} is praying for you.`; }
@@ -445,7 +445,7 @@ export const KIN: Story[] = stories([
 
   // ------------------------------------------------------------- the house at the shore
   {
-    key: 'shore_house', where: 'family', stamp: 'THE HOUSE', art: 'piers', every: 240, weight: (c, p) => (p.wealth > price(c.w, 6000) && year(c.w) >= 1922 ? 1 : 0),
+    key: 'shore_house', where: 'family', stamp: 'THE HOUSE', art: 'piers', every: 240, weight: (c, p) => (p.wealth > price(c.w, 6000) && year(c.w) >= 1922 && kids(c.w, p).some((q) => ageOf(c.w, q) < 16) ? 1 : 0),
     cast: (c, p) => (marked(c.w, `shore:${p.houseId}`) ? undefined : { cost: price(c.w, 5000), place: year(c.w) < 1950 ? 'a bungalow on the beach at Sorrel Island, with a porch and an outdoor shower' : 'a house on the water out past the airfield, with a dock and a lawn going down to it' }),
     title: () => 'A house by the sea',
     text: (c, x) => `${spouseOf(c.w, me(c))?.first ?? 'Your sister'} has been looking at ${String(x.place)}. It is for sale by a family that has had a bad year, which in this city means somebody lost at the track or at the table. Every summer the men from the club send their families out to the shore for August, and every summer your children come back browner and happier and ask why they cannot go too.`,

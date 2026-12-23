@@ -85,13 +85,25 @@ export interface ActionView { key: string; label: string; hint: string; enabled:
 
 export interface ChronicleView extends ChronicleEntry { date: string; mine: boolean; who?: NamedRef[] }
 
+/** One debt in the book. `who` is the other side as it stands today: the man himself, or whoever has his chair. */
+export interface DebtView {
+  id: number; who?: PersonRef; line: string; size: string; year: number;
+  /** Yours to call in, or yours to pay, and not somebody else's of your house. */
+  mine: boolean;
+  /** The last year it is good in. */
+  until?: number;
+  /** What you could have for it today, in a line, and the action itself. */
+  does?: string; act?: ActionView;
+}
+/** A trouble the player has heard about. */
+export interface TroubleView { id: number; who: PersonRef; line: string; days: number; mine: boolean; act?: ActionView }
+
 export interface HouseView {
   id: number; name: string; heritage: string; founded: number; motto?: string; telling: boolean; headId?: number;
   members: TreeNode[];
   feuds: { id: number; other: string; otherId: number; started: number; cause: string; deaths: number; heat: number; ended?: number; endReason?: string }[];
   grievances: { holder: PersonRef; subject: PersonRef; line: string; weight: number; year: number; inherited: boolean }[];
-  owedTo: { id: number; debtor: PersonRef | null; debtorHouse: string; what: string; size: string; year: number }[];
-  owes: { id: number; creditor: PersonRef | null; creditorHouse: string; what: string; size: string; year: number }[];
+  owedTo: DebtView[]; owes: DebtView[];
   wealth: number;
 }
 
@@ -350,6 +362,7 @@ export interface LedgerView {
   lines: { date: string; line: string; amount: number }[];
   mine: VenueView[]; crew: VenueView[]; family: VenueView[];
   outfit?: { name: string; cash?: number; clean?: number; kickup: number; income?: number[]; washes?: number; fronts?: number };
-  owedTo: { id: number; who?: PersonRef; what: string; size: string; year: number }[];
-  owes: { id: number; who?: PersonRef; what: string; size: string; year: number }[];
+  owedTo: DebtView[]; owes: DebtView[];
+  /** Troubles you have heard about, and what you could do about each. */
+  word: TroubleView[];
 }

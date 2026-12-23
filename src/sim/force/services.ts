@@ -12,10 +12,11 @@ import { crackdownOn } from '../crackdown';
 import { fillSeat, ownerOf, touchHolds, vacate } from '../seats';
 import { giveWord, wordOn } from '../talk/word';
 import {
-  answersFor, cap, chair, chairSide, cost, covers, dealOf, deskById, desks, groundOf, holderOf, house9, lim, mine, money, note, owes, placesOn, preOf, seatsOf, seePre,
+  answersFor, cap, chair, chairSide, cost, covers, dealOf, deskById, desks, groundOf, holderOf, house9, lim, mine, money, note, ofHer, owes, placesOn, preOf, seatsOf, seePre,
   short, SIDE, sideOf, soreOf, spend, tooSmall, trustIn, type Mine,
 } from './kit';
 import { others, whisper, type Sub } from './collar';
+import type { CopHook } from '../troubles/services';
 import { cool as coolStreets, raidOn } from './precinct';
 import { fedOn, hinder } from './feds';
 
@@ -65,7 +66,7 @@ export function servicesFor(w: Ctx['w'], cop: Person): Service[] {
   const out: Service[] = [];
   const add = (key: string, size: number, label: string, hint: string, o: { subs?: Sub[]; block?: string; tip?: boolean } = {}) => {
     const block = small ?? (foe ? `${He(cop)} has made you ${his(cop)} business. ${He(cop)} will not hear it.` : undefined) ?? o.block ?? cooled(w, cop, key) ?? (o.subs && !o.subs.length ? 'There is nobody to ask it for.' : undefined);
-    out.push({ key, size, label, hint, block, pays: paysFor(w, cop, size, seat, o.tip), subs: o.subs });
+    out.push({ key, size, label: ofHer(cop, label), hint: ofHer(cop, hint), block: block && ofHer(cop, block), pays: paysFor(w, cop, size, seat, o.tip), subs: o.subs });
   };
   const clean = sideOf(cop) === 'school';
   if (post === 'beat' || post === 'sarge') {
@@ -127,7 +128,7 @@ function settle(c: Ctx, m: Mine, cop: Person, sv: Service, pay: PayKey, seat?: S
   if (!p) return `${first(cop)} has nothing to gain by it.`;
   if (p.block) return p.block;
   if (p.key === 'cash') { const n = priceOf(w, cop, sv.size, seat); spend(w, n, `${nm(cop)}, for a service`); cop.wealth += n; }
-  else if (p.key === 'owed') { const f = owes(w, cop); if (!f) return `${first(cop)} owes you nothing.`; settleFavour(c, f, true, cop, m.p); }
+  else if (p.key === 'owed') { const f = owes(w, cop); if (!f) return `${first(cop)} owes you nothing.`; settleFavour(c, f, true, cop, m.p, USED[sv.key]); }
   else if (p.key === 'account') giveWord(c, { by: m.p.id, to: cop.id, what: 'fp_arrest', days: 122, ref: seat?.id });
   return undefined;
 }
@@ -170,11 +171,36 @@ export function ask(c: Ctx, cop: Person, key: string, pay: PayKey, arg?: string)
   const target = arg ?? sv.subs?.[0]?.key;
   const no = settle(c, m, cop, sv, pay, at.seat);
   if (no) return no;
-  (w.player.cool ??= {})[`fask:${cop.id}:${key}`] = w.day + ({ raid: 110, blind: 90, free: 30, quiet: 150, guard: 90, ears: 60, ring: 20, file: 150, find: 45, calloff: 120, transfer: 400, feds: 75 }[key] ?? 60);
+  rests(w, cop, key);
   return perform(c, m, cop, key, target, pay);
 }
 
-/** Do it, paid for already. The book of favours calls this too (see troubles/services.ts). */
+/** Days before he would do the same again. */
+const AGAIN: Record<string, number> = { raid: 110, blind: 90, free: 30, quiet: 150, guard: 90, ears: 60, ring: 20, file: 150, find: 45, calloff: 120, transfer: 400, feds: 75 };
+const rests = (w: Ctx['w'], cop: Person, key: string) => { (w.player.cool ??= {})[`fask:${cop.id}:${key}`] = w.day + (AGAIN[key] ?? 60); };
+/** What he did for it, as the book of debts puts it. */
+const USED: Record<string, string> = {
+  ring: 'promised to ring before the wagons came', ears: 'passed on what was being said at headquarters', free: 'lost the paper on a man in the cells', raid: 'took his men through somebody else\'s door',
+  blind: 'promised a night with nobody on the street', quiet: 'let the neighbourhood cool', guard: 'left a policeman on a step', file: 'lost a page out of a file', find: 'found a man who didn\'t want to be found',
+  feds: 'got in the federal men\'s way', calloff: 'starved a squad', transfer: 'had a captain moved',
+};
+/** The same list for the favour book and for his own page (bound in index.ts, read by troubles/services.ts): what he'd do to be quits.
+ *  Where there is a choice of man or place it is the first, by name; the Department page asks which. */
+export const quits: CopHook = {
+  keys: Object.keys(USED),
+  list: (w, cop) => servicesFor(w, cop).flatMap((s) => {
+    const owed = s.pays.find((x) => x.key === 'owed'), one = s.subs?.[0];
+    return owed ? [{ key: s.key, label: one ? `${s.label}: ${one.label}` : s.label, hint: s.hint, block: s.block ?? owed.block, used: USED[s.key] }] : [];
+  }),
+  run: (c, cop, key) => {
+    const m = mine(c.w), s = servicesFor(c.w, cop).find((x) => x.key === key);
+    if (!m || !s) return 'Not now.';
+    rests(c.w, cop, key);
+    return perform(c, m, cop, key, s.subs?.[0]?.key);
+  },
+};
+
+/** Do it, paid for already. */
 export function perform(c: Ctx, m: Mine, cop: Person, key: string, arg: string | undefined, pay: PayKey = 'owed'): string {
   const { w, rng } = c, at = postOf(w, cop), desk = at?.desk, who = at?.post === 'captain' ? `Captain ${cop.last}` : nm(cop);
   if (key === 'ring' && desk) {
