@@ -1046,6 +1046,8 @@ export interface Precinct {
   beat?: number; sarge?: number;                          // the patrolman and the sergeant the player knows by name
   aim?: { at: number; by?: number; until: number; known?: boolean };   // somebody has pointed him at an outfit
   shy?: number;             // his men go round the player's doors until this day
+  gave?: number;            // the last day the player brought him a man
+  ring?: number;            // the man on the beat has promised a word before the wagons, until this day
   blind?: { for: number; until: number };                 // a night he has agreed not to see
   asked?: number;           // the last day he came to the player for something
   met?: boolean;            // he has sent his compliments
