@@ -3,7 +3,7 @@
 // between the two, so the dossier tells the same story the Threads page does.
 import type { Person, Thread, World } from '../types';
 import { age, closeKin, has, isAlive, isJailed, kinLabel, loyalty, remember, skill, type Ctx } from '../world';
-import { first, he, him, his, nm } from '../text';
+import { agree, first, he, him, his, nm } from '../text';
 import { schemesAgainst } from '../schemes';
 import { addHeat } from '../law';
 import { bond, dread, esteem, owes, price, slight, wound } from '../stories/kit';
@@ -73,14 +73,14 @@ const bondArc: Arc = {
         ? `${B}, your ${kin}, came to the house after supper and sat in the kitchen turning ${Hs} hat round and round by the brim. ${Cap(Hz)} owes ${money(sum)} to a man ${Hz} shouldn't owe a nickel, and has till the end of the month. ${Cap(Hz)} ate two plates of your mother's macaroni and never once said why ${Hz} came. ${Cap(Hz)} didn't have to.`
         : ask === 'word'
           ? `${B}, your ${kin}, wants a word put in. ${younger ? `${Cap(Hz)} is young, and wants to be useful, and thinks it's free.` : `${Cap(Hz)} has been passed over twice and says it's no trouble, which is how you know.`} ${Cap(Hz)} figures a man with your ear could do it in a sentence. ${Cap(Hz)} is right. It would be a sentence you'd owe for.`
-          : `${B}, your ${kin}, was somewhere ${Hz} had no business being on Thursday night, and the husband of the woman is going door to door asking questions with a tire iron in his coat. ${Cap(Hz)} wants you to say ${Hz} was with you. It's a small lie. They all start small. So does a snowball.`;
+          : `${B}, your ${kin}, was somewhere ${Hz} had no business being on Thursday night, and ${b.sex === 'm' ? 'the husband of the woman is going door to door asking questions with a tire iron under the seat of his car' : 'the wife of the man is going door to door asking questions with a cast-iron pan in her hand'}. ${Cap(Hz)} wants you to say ${Hz} was with you. It's a small lie. They all start small. So does a snowball.`;
       return {
         stamp: 'THE FAMILY', art: 'door', me: true, title: `${B} has something to ask`, text,
         opts: [
-          outcomeOpt('give', ask === 'money' ? `Pay it, all of it (${money(sum)})` : ask === 'word' ? 'Put the word in, and stand behind it' : 'Say he was with you', ask === 'money' ? 'It costs what it costs. He won\'t forget it.' : ask === 'word' ? 'You spend some of what you have with the capo. He owes you.' : 'It is a lie, and it is yours.', 2, (c2) => {
+          outcomeOpt('give', ask === 'money' ? `Pay it, all of it (${money(sum)})` : ask === 'word' ? 'Put the word in, and stand behind it' : 'Say he was with you', ask === 'money' ? 'It costs what it costs. He won\'t forget it.' : ask === 'word' ? 'You spend some of what you have with the capo. The capo owes you.' : 'It is a lie, and it is yours.', 2, (c2) => {
             if (ask === 'money') p.wealth -= sum; else if (ask === 'word') p.standing -= 1;
             owes(c2.w, b, p, 'came_through', 14); bump(t, 'warm', 10); go(c2, t, 'confidence', [60, 130]);
-            return ask === 'money' ? `You counted the money out on the kitchen table, bill by bill, with the oilcloth showing between. ${B} did not say thank you. ${Cap(Hz)} put ${Hs} hand on yours for a second and took it away, and that was thanks.` : ask === 'word' ? `You said it in a sentence, over a coffee, and it was done by Friday. ${B} will be told how it was done, and by whom, and ${Hz} will tell it for years.` : `You said ${Hz} was with you, at the club, till two, playing gin, and lost. The husband looked at you a long while, tapped his coat once, and went away. ${B} studied the floor like it owed ${Hm} money.`;
+            return ask === 'money' ? `You counted the money out on the kitchen table, bill by bill, with the oilcloth showing between. ${B} did not say thank you. ${Cap(Hz)} put ${Hs} hand on yours for a second and took it away, and that was thanks.` : ask === 'word' ? `You said it in a sentence, over a coffee, and it was done by Friday. ${B} will be told how it was done, and by whom, and ${Hz} will tell it for years.` : `You said ${Hz} was with you, at the club, till two, playing gin, and lost. The husband looked at you a long while, tapped the coat he was wearing once, and went away. ${B} studied the floor like it owed ${Hm} money.`;
           }, { off: ask === 'money' && p.wealth < sum, req: ask === 'money' && p.wealth < sum ? money(sum) : undefined }),
           outcomeOpt('some', ask === 'money' ? `Give him part of it (${money(sum / 2)})` : 'Do a little, and say so', 'Half a favour is not half a favour. It gets remembered as a favour and a half-measure.', 1, (c2) => {
             if (ask === 'money') p.wealth -= sum / 2; owes(c2.w, b, p, 'came_through', 6); bump(t, 'warm', 3); go(c2, t, 'confidence', [60, 130]);
@@ -203,6 +203,15 @@ const bondArc: Arc = {
         run: (c2) => { p.wealth -= price(c2.w, 250); bump(t, 'warm', 3); owes(c2.w, b, p, 'came_through', 6); return `You gave ${first(b)} an envelope and said it was for the christening. There was no christening.`; } },
     ] satisfies TAct[];
   },
+};
+// Written about a brother, but the relation may be a sister or a mother: the beat reads true for whoever she is
+const rawBeat = bondArc.beat;
+bondArc.beat = (c, t) => {
+  const beat = rawBeat(c, t);
+  const b = per(c.w, t.b);
+  if (!beat || !b || b.sex === 'm') return beat;
+  const say2 = (f: (cc: Ctx) => string | void) => (cc: Ctx) => { const r = f(cc); return typeof r === 'string' ? agree(r, b) : r; };
+  return { ...beat, title: agree(beat.title, b), text: agree(beat.text, b), opts: beat.opts.map((o) => ({ ...o, label: agree(o.label, b), hint: o.hint ? agree(o.hint, b) : o.hint, run: say2(o.run) })) };
 };
 registerArc(bondArc);
 void dread; void isMe; void say; void heatBy; void has;

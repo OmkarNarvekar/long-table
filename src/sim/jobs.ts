@@ -19,7 +19,8 @@ import { allowance, windfall, worth } from './standing';
 import { fundCovers, kitAfterJob, kitEffect, onWeekly, owns } from './kit';
 import { CAUTION, MAX_CAUTIONS, stack, type Caution } from './data/cautions';
 import { members, rankValue } from './outfits';
-import { nm, first, he, him, his, He, numberWord, Cap } from './text';
+import { agree, nm, first, he, him, his, He, numberWord, Cap } from './text';
+import { jobDeathLine, jobPlace, type Scene } from './deaths';
 
 const me = (w: World) => w.people[w.player.charId];
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -826,11 +827,15 @@ export function beatText(w: World, job: Job): { title: string; text: string; opt
   const crew1 = P(w, job.crew[0]);
   const victim = P(w, job.target);
   const rival = v?.owner !== undefined ? w.outfits[v.owner]?.name : 'another outfit';
-  const fill = (s: string) => s.replace(/\{street\}/g, v?.street ?? streetOf(w, job.hood)).replace(/\{place\}/g, v?.name ?? 'the place')
+  const fill0 = (s: string) => s.replace(/\{street\}/g, v?.street ?? streetOf(w, job.hood)).replace(/\{place\}/g, v?.name ?? 'the place')
     .replace(/\{hood\}/g, w.hoods[job.hood]?.name ?? 'the neighbourhood').replace(/\{crew1\}/g, crew1 ? first(crew1) : 'One of the crew')
     .replace(/\{victim\}/g, victim ? nm(victim) : 'He').replace(/\{goods\}/g, cargoOf(job)).replace(/\{wrong\}/g, WRONG_GOODS[job.id % WRONG_GOODS.length])
     .replace(/\{paper\}/g, PAPERS[job.id % PAPERS.length]).replace(/\{rival\}/g, rival ?? 'another outfit')
     .replace(/\{owner\}/g, keeperName(w, v)).replace(/\{giver\}/g, P(w, job.giver) ? first(P(w, job.giver)!) : 'a friend');
+  // a beat drafted about one man must still be true when that person is a woman
+  const rawAll = [b.text, ...b.opts.map((o) => `${o.label ?? ''} ${(o as { text?: string }).text ?? ''}`)].join(' ');
+  const about = /\{crew1\}/.test(rawAll) && !/\{victim\}/.test(rawAll) ? crew1 : /\{victim\}/.test(rawAll) && !/\{crew1\}/.test(rawAll) ? victim : undefined;
+  const fill = (s: string) => agree(fill0(s), about);
   const pl = w.people[job.leader];
   const crew = job.crew.map((id) => w.people[id]).filter(isAlive);
   const roles = new Set<Role>(); for (const x of [pl, ...crew]) for (const r of specialities(x, 3)) roles.add(r);
@@ -974,7 +979,7 @@ function applyFx(c: Ctx, job: Job, fx?: string): string {
     case 'crew1_beaten': { const x = crew[0]; if (x) { hooks.beating?.(c, pl, x); for (const y of crew.slice(1)) remember(w, y.id, pl.id, { kind: 'dread', act: 'saw_beating', w: 10 }); } return ''; }
     case 'hurt_crew': { const x = crew.length ? rng.pick(crew) : undefined; if (x) { x.health -= rng.int(15, 40); return `${first(x)} was hurt.`; } return ''; }
     case 'shootout': {
-      if (rng.chance(0.35)) { const x = [pl, ...crew].filter((y) => y.id !== w.player.charId || rng.chance(0.3)); const v = x.length ? rng.pick(x) : undefined; if (v) { v.health -= rng.int(20, 55); if (v.health <= 0 && hooks.die) { hooks.die(c, v, 'killed in a robbery'); return `${first(v)} did not come home.`; } return `${first(v)} was hit.`; } }
+      if (rng.chance(0.35)) { const x = [pl, ...crew].filter((y) => y.id !== w.player.charId || rng.chance(0.3)); const v = x.length ? rng.pick(x) : undefined; if (v) { v.health -= rng.int(20, 55); if (v.health <= 0 && hooks.die) { const where = jobPlace(w, job); hooks.die(c, v, 'killed in a robbery', { place: where, scene: 'job', job: job.def }); return jobDeathLine(rng, w, v, v.id === w.player.charId, where); } return `${first(v)} was hit.`; } }
       if (rng.chance(0.25)) { hooks.outrage?.(w, 10, job.outfit); return 'A guard died on the sidewalk. It was in every paper.'; }
       return '';
     }
@@ -998,7 +1003,7 @@ function applyFx(c: Ctx, job: Job, fx?: string): string {
 
 /** The pieces of other modules the work needs, bound at startup to keep the import graph free of cycles. */
 export const hooks: {
-  beating?: (c: Ctx, a: Person, b: Person) => void; murder?: (c: Ctx, a: Person, b: Person) => void; die?: (c: Ctx, p: Person, cause: string) => void;
+  beating?: (c: Ctx, a: Person, b: Person) => void; murder?: (c: Ctx, a: Person, b: Person) => void; die?: (c: Ctx, p: Person, cause: string, at?: Scene) => void;
   outrage?: (w: World, n: number, oid: number | null) => void; addHeat?: (p: Person, n: number) => void; outfitHeat?: (o: Outfit, n: number) => void;
   hoodHeat?: (w: World, hood: number, n: number) => void; favour?: (c: Ctx, giver: Person, receiver: Person, size?: 'small' | 'large') => void;
   lifeDebt?: (c: Ctx, saver: Person, saved: Person) => void; sendToPrison?: (c: Ctx, p: Person, years: number, crime: string) => void;
@@ -1132,7 +1137,7 @@ export function finishJob(c: Ctx, job: Job, fromBeat = false, worked?: Odds): st
       for (const x of caught) if (x.id !== leader.id && !caught.includes(leader)) remember(w, x.id, leader.id, { kind: 'slight', act: 'left_holding', w: 10 });
       lines.push(caught.length === 1 && caught[0].id === leader.id ? `The police were waiting. ${mine ? 'You' : first(leader)} went to Halloran in the back of a van.` : `The police were waiting. ${Cap(listNames(caught.map((x) => x.id === w.player.charId ? 'you' : caught.filter((y) => y.first === x.first).length > 1 ? `${x.first} ${x.last}` : first(x))))} went to Halloran in the back of a van.`);
     }
-    if (def.danger > 0.1 && rng.chance(def.danger * 0.6 * care.hurt)) { const x = rng.pick(all); x.health -= rng.int(10, 40); lines.push(`${x.id === w.player.charId ? 'You' : first(x)} came home hurt.`); if (x.health <= 0) hooks.die?.(c, x, 'killed on a job'); }
+    if (def.danger > 0.1 && rng.chance(def.danger * 0.6 * care.hurt)) { const x = rng.pick(all); x.health -= rng.int(10, 40); if (x.health <= 0 && hooks.die) { const where = jobPlace(w, job); hooks.die(c, x, 'killed on a job', { place: where, scene: 'job', job: job.def }); lines.push(jobDeathLine(rng, w, x, x.id === w.player.charId, where)); } else lines.push(`${x.id === w.player.charId ? 'You' : first(x)} came home hurt.`); }
   }
   if (mine) for (const x of crew) (w.player.set ??= {})[x.id] = (w.player.set?.[x.id] ?? 0) + 1;
   crewAfter(c, job, def, result, leader, crew, take);

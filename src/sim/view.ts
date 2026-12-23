@@ -11,9 +11,10 @@ import { LEVELS, TRADE } from './data/trades';
 import { ahead } from './turnings';
 import { traitDoes, traitFrom } from './traitinfo';
 import { levelAt, tradesOf } from './trades';
-import type { ChronicleEntry, FeelingKey, Feelings, Person, Rel, SkillKey, World } from './types';
+import type { ChronicleEntry, FeelingKey, Feelings, Killing, Person, Rel, SkillKey, World } from './types';
 import { FEELINGS, SKILLS } from './types';
-import type { BoardView, ChronicleView, CityHouse, CityView, Dossier, TradeView, FeelingView, HouseView, MemoryView, PersonRef, Summary, TreeNode } from './viewtypes';
+import { diedLine, killingsBy, killingsWith, sceneLabel } from './deaths';
+import type { BoardView, ChronicleView, DeadRow, CityHouse, CityView, Dossier, TradeView, FeelingView, HouseView, MemoryView, PersonRef, Summary, TreeNode } from './viewtypes';
 import { crewOf } from './family';
 import { friendsOf, rivalsOf, tieOf } from './ties';
 import { knowsView } from './knows';
@@ -72,6 +73,14 @@ export function intelOn(w: World, id: number, src?: Set<number>): Intel {
 }
 
 // ---------------------------------------------------------------- refs
+
+/** A line in a ledger of the dead. */
+export function deadRow(w: World, k: Killing, src?: Set<number>): DeadRow | undefined {
+  const v = w.people[k.victim];
+  if (!v) return undefined;
+  const war = k.war !== undefined ? w.wars.find((x) => x.id === k.war) : undefined;
+  return { ref: ref(w, v, src), date: fmtMonth(k.day), how: sceneLabel(w, k), war: war ? `${w.outfits[war.a]?.name ?? ''} and ${w.outfits[war.b]?.name ?? ''}` : undefined };
+}
 
 export function ref(w: World, p: Person, src?: Set<number>, intel?: number): PersonRef {
   const lvl = intel ?? intelOn(w, p.id, src).level;
@@ -166,7 +175,13 @@ export function dossier(w: World, id: number): Dossier | undefined {
     for (const k of SKILLS) d.skills[k] = skill(p, k);
     d.ambition = AMBITION_TEXT[p.ambition.kind] + (p.ambition.target !== undefined && P(w, p.ambition.target) ? `: ${nm(P(w, p.ambition.target))}` : '');
     d.fear = FEAR_TEXT[p.fear];
-    d.health = Math.round(p.health); d.wealth = Math.round(p.wealth); d.kills = L >= 3 ? p.kills : undefined;
+    d.health = Math.round(p.health); d.wealth = Math.round(p.wealth); d.kills = L >= 3 ? Math.max(p.kills, killingsBy(w, p.id).length) : undefined;
+    if (L >= 3 || p.id === w.player.charId) {
+      const rows = (ks: Killing[]) => ks.slice().reverse().map((k) => deadRow(w, k, src)).filter((r): r is DeadRow => !!r);
+      const mine = rows(killingsBy(w, p.id)), withHim = rows(killingsWith(w, p.id));
+      if (mine.length) d.killed = mine;
+      if (withHim.length) d.killedWith = withHim;
+    }
     // their grudges and bonds
     const bs = ensureIndex(w).relsBy.get(p.id);
     const grudges: Dossier['grudges'] = [];
@@ -230,7 +245,7 @@ function bio(w: World, p: Person): string {
   const house = w.houses[p.houseId];
   const parts: string[] = [];
   parts.push(`Born ${born}${p.birthHouse !== p.houseId ? `, a ${w.houses[p.birthHouse]?.name ?? ''} by birth` : ''}.`);
-  if (p.died !== undefined) parts.push(`Died ${fmtMonth(p.died)}${p.cause === 'murder' ? ', killed' : p.cause === 'age' ? ', of old age' : p.cause === 'illness' ? ', of illness' : ''}.`);
+  if (p.died !== undefined) parts.push(diedLine(w, p));
   parts.push(`${p.sex === 'm' ? 'He' : 'She'} is ${aOrAn(roleLabel(p))}${p.outfitId !== null && p.rank !== 'none' ? ` of ${w.outfits[p.outfitId]?.name ?? 'an outfit'}` : ''}, of the ${house?.name ?? p.last} house, in ${w.hoods[p.hood]?.name}.`.replace('He is', p.died !== undefined ? 'He was' : 'He is').replace('She is', p.died !== undefined ? 'She was' : 'She is'));
   return parts.join(' ');
 }

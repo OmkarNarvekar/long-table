@@ -14,7 +14,7 @@ const dice = (c: Ctx, p: number) => c.rng.chance(p / 100);
 const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 
 const factionOf = (w: World, t: Thread): Faction | undefined => w.factions.find((f) => f.id === num(t, 'faction', -1));
-const GOAL: Record<string, string> = { young: 'open the books and give the younger men a say, and a bigger piece', narcotics: 'let the family take the powder money everybody else is taking', old_guard: 'keep the family out of narcotics, the way the old man wanted it', claimant: 'put a different man in the chair', legit: 'make the family legitimate, one restaurant at a time' };
+const GOAL: Record<string, string> = { young: 'open the books and give the younger men a say, and a bigger piece', narcotics: 'let the family take the powder money everybody else is taking', old_guard: 'keep the family out of narcotics, the way the old man wanted it', claimant: 'put a different man in the chair', blood: 'have the right son named, and the wrong one thanked', legit: 'make the family legitimate, one restaurant at a time' };
 
 /** Offered by the quarterly faction round: the player is of the kind this faction wants. True when a story has taken the place of the letter. */
 export function courtViaThread(c: Ctx, f: Faction): boolean {

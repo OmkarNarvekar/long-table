@@ -8,10 +8,12 @@ import { age, chron, has, isAlive, loyalty, nid, P, remember, skill, type Ctx } 
 import { members } from './outfits';
 import { beating, failedHit, murder } from './acts';
 import { addHeat, claimVenue, moveSentiment, releaseVenue, venuesOf } from './street';
-import { nm, he, his, him, He, first } from './text';
+import { nm, he, his, him, He, first, venue } from './text';
+import { countInWar } from './deaths';
 import { delegated, raise } from './events';
 import { liveOutfits, outfitStrength } from './family';
-import { wedding } from './life';
+import { outfitHold } from './unions';
+import { treatyMatch } from './matches';
 import { spoiledResolve, spoiledShare } from './watch';
 import { tightOf, towardAim } from './crews';
 import { groundDef, isOut, outNow } from './out';
@@ -158,16 +160,18 @@ function resolveOp(c: Ctx, op: Operation, o: Outfit, leader: Person, v: Venue | 
       const shooter = team.length && rng.chance(0.6) ? rng.pick(team) : leader;
       const guard = t.outfitId !== null && w.outfits[t.outfitId]?.mattresses && w.outfits[t.outfitId].mattresses! > w.day ? 0.2 : 0;
       const p = 0.5 + (skill(shooter, 'nerve') - skill(t, 'cunning')) / 40 - guard - (op.leaked ? 0.15 : 0) + (t.rank === 'boss' ? -0.12 : 0) - hidingPenalty(w, t, op.war);
+      const scene = venue(w, rng, t.hood);   // one place for the whole of it: where he was taken, or where the try went wrong
       if (rng.chance(Math.max(0.12, Math.min(0.9, p)))) {
-        murder(c, shooter, t, { accomplices: team.filter((x) => x !== shooter), reason: op.war !== undefined ? 'the war' : 'business' });
+        murder(c, shooter, t, { accomplices: team.filter((x) => x !== shooter), reason: op.war !== undefined ? 'the war' : 'business', place: scene, scene: 'hit', war: op.war });
         if (op.war !== undefined) recordLoss(w, op.war, t);
         finish(op, 'done');
         if (mine && pl?.id !== shooter.id) text = `It was done, by ${nm(shooter)}. ${nm(t)} is dead.`;
       } else {
-        failedHit(c, shooter, t);
+        const shot = rng.chance(0.25) && isAlive(shooter) && shooter.id !== pl?.id;
+        failedHit(c, shooter, t, scene, shot);   // when the target kills the shooter, the one notice tells both halves
         finish(op, 'failed'); w.metrics.opsFailed++;
-        if (rng.chance(0.25) && isAlive(shooter) && shooter.id !== pl?.id) {
-          murder(c, t, shooter, { reason: 'self-defence' });
+        if (shot) {
+          murder(c, t, shooter, { reason: 'self-defence', place: scene, defence: true, war: op.war });
           if (op.war !== undefined) recordLoss(w, op.war, shooter);
         }
         if (mine) text = `${nm(t)} is still alive, and knows it was meant otherwise.`;
@@ -291,9 +295,7 @@ export function declareWar(c: Ctx, a: Outfit, b: Outfit, cause: string): War | u
 export function recordLoss(w: World, warId: number, dead: Person) {
   const war = w.wars.find((x) => x.id === warId);
   if (!war) return;
-  if (dead.outfitId === war.a) { war.losses.a++; if (dead.rank === 'capo' || dead.rank === 'underboss' || dead.rank === 'boss') war.leaders.a++; }
-  else if (dead.outfitId === war.b) { war.losses.b++; if (dead.rank === 'capo' || dead.rank === 'underboss' || dead.rank === 'boss') war.leaders.b++; }
-  w.metrics.warKillings++;
+  countInWar(w, war, dead);   // once only: a man the ledger already put on the war's list is not counted again
 }
 
 /** Monthly: each side at war sends men out, digs in, or looks for a table to sit at. */
@@ -377,11 +379,8 @@ export function sitDown(c: Ctx, war: War, forced?: string): string {
   }
   // or a marriage that makes it hard to start again
   else if (wb && lb && rng.chance(0.3)) {
-    const groom = members(w, winner).map((p) => p).find((p) => p.sex === 'm' && !isAlive(P(w, p.spouse)) && age(w, p) >= 20 && age(w, p) <= 35);
-    const brideHouse = lb.houseId;
-    let bride: Person | undefined;
-    for (const id of lb.children) { const k = w.people[id]; if (isAlive(k) && k.sex === 'f' && !isAlive(P(w, k.spouse)) && age(w, k) >= 17 && age(w, k) <= 30) { bride = k; break; } }
-    if (groom && bride) { wedding(c, groom, bride); terms.push(`${nm(groom)} marries ${lb.first}'s daughter ${bride.first}`); void brideHouse; }
+    const match = treatyMatch(c, winner, loser);
+    if (match) terms.push(match);
   }
   war.ended = w.day; war.winner = winner.id; war.terms = terms.join('; ') || 'nothing anybody would write down';
   war.truce = w.day + rng.int(3, 7) * 365;
@@ -415,7 +414,7 @@ export function considerWar(c: Ctx, o: Outfit) {
   if (!worst || worst.dissolved || atWar(w, o.id, worst.id)) return;
   const truce = inTruce(w, o.id, worst.id);
   if (truce && !(wv >= 160 && (has(boss, 'hotblooded') || has(boss, 'vindictive')) && rng.chance(0.25))) return;
-  const threshold = (60 + (has(boss, 'patient') ? 30 : 0) - (has(boss, 'hotblooded') ? 18 : 0) - (has(boss, 'vindictive') ? 10 : 0)) / eraMod(w, o.id, 'war');
+  const threshold = (60 + (has(boss, 'patient') ? 30 : 0) - (has(boss, 'hotblooded') ? 18 : 0) - (has(boss, 'vindictive') ? 10 : 0)) / eraMod(w, o.id, 'war') * (1 + 1.2 * outfitHold(w, o.id, worst.id));
   const ratio = outfitStrength(w, o) / Math.max(1, outfitStrength(w, worst));
   if (wv >= threshold && ratio >= 0.7 && rng.chance(0.5)) declareWar(c, o, worst, warCause(w, o, worst));
 }

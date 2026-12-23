@@ -12,11 +12,13 @@ import { grantFavour } from './favours';
 import { die } from './life';
 import { promote } from './gen';
 import { NICKS } from './data/names';
+import { defenceText } from './deaths';
 import {
   beatingText, Cap, failedHitText, FAVOURS_LARGE, FAVOURS_SMALL, favourText, first, He, him, his, murderText, nm, numberWord, slapText, venue, yearOfDay,
 } from './text';
 import { raise } from './events';
 import { afterKilling } from './ops';
+import { killedAcross } from './unions';
 import { addHeat } from './street';
 
 export function makeDeed(c: Ctx, act: string, actor: Person, target: Person, severity: number, place: string, witnesses: Person[], pub: boolean): Deed {
@@ -105,7 +107,8 @@ export function maybeNickname(c: Ctx, p: Person) {
 
 // ---------------------------------------------------------------- violence
 
-export interface MurderOpts { accomplices?: Person[]; place?: string; reason?: string; sanctioned?: boolean }
+/** `scene` says what the dead man was doing (a hit, a job, the war); `defence` is a hitman shot by the man he came for. */
+export interface MurderOpts { accomplices?: Person[]; place?: string; reason?: string; sanctioned?: boolean; scene?: string; defence?: boolean; war?: number }
 
 export function murder(c: Ctx, actor: Person, target: Person, o: MurderOpts = {}) {
   const { w, rng } = c;
@@ -123,7 +126,7 @@ export function murder(c: Ctx, actor: Person, target: Person, o: MurderOpts = {}
   if (actor.houseId === target.houseId) {
     gainTrait(w, actor, 'kinslayer', `killed ${first(target)}, his own blood`.replace('his', actor.sex === 'm' ? 'his' : 'her'));
   }
-  die(c, target, 'murder', actor.id);
+  die(c, target, 'murder', actor.id, { place, scene: o.defence ? 'defence' : o.scene, reason: o.reason, war: o.war, accomplices: (o.accomplices ?? []).map((a) => a.id) });
   // the family learns at the wake; what they believe is what matters
   const kin = kinAndHouse(w, target);
   const beliefs = new Map<number, number>();
@@ -147,10 +150,11 @@ export function murder(c: Ctx, actor: Person, target: Person, o: MurderOpts = {}
   standingGain(actor, 6);
   if (believed && believed.houseId !== target.houseId) feedFeud(c, target.houseId, believed.houseId, `the killing of ${nm(target)} in ${yearOfDay(w.day)}`, true);
   afterKilling(c, actor, target, believed);
+  killedAcross(c, actor, target, believed);
   onMurder(c, actor, target, deed);
   chron(w, {
     kind: 'murder', head: rng.pick([`${target.first} ${target.last} killed`, `Death in ${w.hoods[target.hood]?.name ?? 'the city'}`, `A shooting on a quiet morning`]),
-    text: murderText(w, rng, target, believed, place, pub, actor), people: [target.id, actor.id, ...(believed ? [believed.id] : [])],
+    text: o.defence ? defenceText(w, rng, target, actor, place) : murderText(w, rng, target, believed, place, pub, actor), people: [target.id, actor.id, ...(believed ? [believed.id] : [])],
     houses: [target.houseId, actor.houseId], weight: target.tier === 'full' && target.standing > 40 ? 5 : 4, public: true,
   });
   maybeNickname(c, actor);
@@ -162,7 +166,7 @@ export function murder(c: Ctx, actor: Person, target: Person, o: MurderOpts = {}
   }
 }
 
-export function failedHit(c: Ctx, actor: Person, target: Person, place?: string) {
+export function failedHit(c: Ctx, actor: Person, target: Person, place?: string, quiet = false) {
   const { w, rng } = c;
   const pl = place ?? venue(w, rng, target.hood);
   const deed = makeDeed(c, 'tried_to_kill', actor, target, 4, pl, [], false);
@@ -173,7 +177,7 @@ export function failedHit(c: Ctx, actor: Person, target: Person, place?: string)
   for (const k of closeKin(w, target)) if (isAlive(k)) learn(c, deed, k, suspect(c, deed, k));
   if (!target.traits.includes('scarred') && rng.chance(0.4)) gainTrait(w, target, 'scarred', `lived through a try at ${pl}, ${yearOf(w.day)}`);
   if (!target.nick && rng.chance(0.3)) target.nick = rng.pick(NICKS.survivor);
-  chron(w, { kind: 'attempt', head: `${target.first} ${target.last} survives`, text: failedHitText(rng, target, pl), people: [target.id, actor.id], houses: [target.houseId], weight: 3, public: true });
+  if (!quiet) chron(w, { kind: 'attempt', head: `${target.first} ${target.last} survives`, text: failedHitText(rng, target, pl), people: [target.id, actor.id], houses: [target.houseId], weight: 3, public: true });
   if (target.id === w.player.charId) raise(c, 'survived_attempt', { believed: b, deed: deed.id });
 }
 
@@ -199,7 +203,7 @@ export function beating(c: Ctx, actor: Person, target: Person, place?: string) {
   chron(w, { kind: 'beating', text: beatingText(rng, actor, target, pl), people: [target.id, actor.id], houses: [target.houseId, actor.houseId], weight: 2, public: true });
   if (target.health <= 0) {
     target.health = 1;
-    if (rng.chance(0.5)) { die(c, target, 'beating', actor.id); w.metrics.murders++; actor.kills++; }
+    if (rng.chance(0.5)) { die(c, target, 'beating', actor.id, { place: pl, scene: 'beating' }); w.metrics.murders++; actor.kills++; }
   }
   if (target.id === w.player.charId) raise(c, 'beaten', { by: actor.id });
 }

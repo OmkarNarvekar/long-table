@@ -2,7 +2,7 @@ import type { FactionView, PastFaction } from '../../sim/viewtypes';
 import { Fold, Hover, PersonLink } from '../components';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-const KIND: Record<string, string> = { young: 'Young men', old_guard: 'Old guard', narcotics: 'The drug money', claimant: 'A claim on the chair', legit: 'Going straight' };
+const KIND: Record<string, string> = { young: 'Young men', old_guard: 'Old guard', narcotics: 'The drug money', claimant: 'A claim on the chair', legit: 'Going straight', blood: 'The one passed over' };
 
 const HEARD: Record<number, string> = {
   0: 'You have heard this the way the street hears things: at the club, in the back of a car, from men who were not meant to say.',

@@ -6,6 +6,8 @@ import type { Outfit, Person, Rank, World } from './types';
 import { age, chron, ensureIndex, has, isAlive, loyalty, P, remember, skill, type Ctx } from './world';
 import { passOver } from './acts';
 import { nm, his, He } from './text';
+import { marriedTo } from './unions';
+import { heirClaim } from './heirs';
 import { raise } from './events';
 import { swearVendetta, definingMemory } from './hostility';
 import { booksOpen, makeMan, outfitName, splitOutfit } from './family';
@@ -52,6 +54,8 @@ export function outfitSuccession(c: Ctx, o: Outfit, dead: Person) {
   let claimants = m.filter((p) => p.rank in CHAIR_PULL);
   // nobody at the top table: the best of the made men, then the best of whoever is left
   if (!claimants.length) claimants = m.filter((p) => p.rank === 'soldier' && p.standing >= 45 && p.traits.includes('made'));
+  const claim = heirClaim(w, o, dead);
+  if (claim && !claimants.includes(claim.heir)) claimants.push(claim.heir);
   if (!claimants.length) {
     const any = m.sort((a, b) => rankValue(b.rank) - rankValue(a.rank) || b.standing - a.standing)[0];
     if (!any) { o.dissolved = w.day; chron(w, { kind: 'outfit_end', text: `With ${nm(dead)} gone there is nobody left to run ${o.name}. Its rackets are being divided by people who were not invited to the funeral.`, people: [dead.id], houses: [dead.houseId], weight: 4, public: true }); return; }
@@ -63,12 +67,17 @@ export function outfitSuccession(c: Ctx, o: Outfit, dead: Person) {
   for (const voter of m) {
     if (!voter.traits.includes('made')) continue;
     let bestId = -1, best = -1e9;
+    const married = marriedTo(w, voter.houseId);
+    const lead = claim ? claim.leads.get(voter.id) ?? (voter.capo !== undefined ? claim.leads.get(voter.capo) : undefined) : undefined;
+    const word = claim ? Math.max(0, loyalty(w, voter.id, dead.id)) * 0.25 : 0;   // some of them do as the old man said because he said it
     for (const cl of claimants) {
-      const v = cl.id === voter.id ? 30 : loyalty(w, voter.id, cl.id) + rankValue(cl.rank) * 8 + (cl.houseId === voter.houseId ? 25 : 0) + (cl.heritage === voter.heritage ? 10 : -10) + rng.gauss() * 6;
+      const v = cl.id === voter.id ? 30 : loyalty(w, voter.id, cl.id) + rankValue(cl.rank) * 8 + (cl.houseId === voter.houseId ? 25 : married?.has(cl.houseId) ? 12 : 0) + (cl.heritage === voter.heritage ? 10 : -10) + (lead === cl.id ? 45 : 0) + (cl.id === claim?.heir.id ? 10 + word : 0) + rng.gauss() * 6;
       if (v > best) { best = v; bestId = cl.id; }
     }
     support.set(bestId, (support.get(bestId) ?? 0) + 10 + voter.standing / 5);
   }
+  // the dead boss was the player, and he had said who: his word is worth the men who are behind it
+  if (claim) support.set(claim.heir.id, (support.get(claim.heir.id) ?? 0) + claim.pull);
   const ranked = claimants.sort((a, b) => (support.get(b.id) ?? 0) - (support.get(a.id) ?? 0));
   const winner = ranked[0];
   if (winner.sex === 'f') w.metrics.womenLeaders = (w.metrics.womenLeaders ?? 0) + 1;

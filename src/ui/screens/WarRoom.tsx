@@ -1,5 +1,5 @@
 import type { CrackCard, WarAct, WarCard, WarResult, WarRoomView } from '../../sim/warroom';
-import { Loading, PersonLink, useNav } from '../components';
+import { DeadList, Loading, PersonLink, useNav } from '../components';
 import { useQuery } from '../hooks';
 import { sim } from '../client';
 
@@ -70,7 +70,15 @@ export function WarRoomScreen() {
       {v.history.length > 0 && (
         <>
           <div className="tab-label"><span>OLD WARS</span><span>what the family remembers</span></div>
-          {v.history.map((h, i) => <div key={i} className="clip"><div className="when"><span>{h.date}</span></div>{h.text}</div>)}
+          {v.history.map((h, i) => (
+            <div key={i} className="clip"><div className="when"><span>{h.date}</span></div>{h.text}
+              {h.fallen && h.fallen.ours.length + h.fallen.theirs.length > 0 && (
+                <details><summary className="small muted">The dead: {h.fallen.ours.length} ours, {h.fallen.theirs.length} theirs</summary>
+                  <div className="columns"><div><div className="tab-label"><span>OURS</span></div><DeadList rows={h.fallen.ours} /></div><div><div className="tab-label"><span>THEIRS</span></div><DeadList rows={h.fallen.theirs} /></div></div>
+                </details>
+              )}
+            </div>
+          ))}
         </>
       )}
     </div>
@@ -85,6 +93,12 @@ function War({ war, onAct }: { war: WarCard; onAct: (a: WarAct) => void }) {
         <div><span className="k">Our dead</span><span className="v">{war.dead.ours}</span>{war.leaders.ours > 0 && <span className="small blood">{war.leaders.ours} of them leaders</span>}</div>
         <div><span className="k">Theirs</span><span className="v">{war.dead.theirs}</span>{war.leaders.theirs > 0 && <span className="small">{war.leaders.theirs} of them leaders</span>}</div>
         <div className="why small">{war.declaredByUs ? 'We started it' : 'They started it'}: {war.cause}. {cap(war.other)} {war.otherKind ? `is ${war.otherKind}; ` : ''}the word is they are {war.theirs}.</div>
+      </div>
+
+      <div className="tab-label blood"><span>THE DEAD OF THIS WAR</span><span>{war.fallen.ours.length + war.fallen.theirs.length} named</span></div>
+      <div className="columns">
+        <div><div className="tab-label"><span>OURS</span></div><DeadList rows={war.fallen.ours} empty="Nobody of ours yet." /></div>
+        <div><div className="tab-label"><span>THEIRS</span></div><DeadList rows={war.fallen.theirs} empty="Nobody of theirs yet." /></div>
       </div>
 
       <div className="tab-label"><span>HOW WE FIGHT IT</span><span>{war.postureWord}</span></div>

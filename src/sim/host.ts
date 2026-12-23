@@ -2,7 +2,7 @@
 import type { Role } from './data/jobs';
 import { cmdTrade } from './trades';
 import { cmdInterfere } from './watch';
-import type { Delegation, MoveParts, World } from './types';
+import type { Delegation, MatchTerms, MoveParts, World } from './types';
 import { setPrecaution } from './precautions';
 import { ctxOf, type Ctx } from './world';
 import { newWorld, type NewGameOpts } from './gen';
@@ -17,6 +17,7 @@ import { familyView, ledgerView, mapView, venueDetail } from './view2';
 import { orgView } from './orgview';
 import { performBusiness } from './table';
 import { moveView, planMove } from './moves';
+import { cmdHeir, cmdKin, cmdMatch, kinView, matchView } from './kinview';
 import { setPlace, type PlaceSetting } from './ground';
 import { migrate } from './migrate';
 import { wire } from './wire';
@@ -60,6 +61,8 @@ export type Query =
   | { q: 'work' }
   | { q: 'job'; id: number; approach?: string; crew?: number[]; cut?: Job['cut']; cautions?: string[] }
   | { q: 'move'; key: string; venue: number; parts: MoveParts; tonight?: boolean }
+  | { q: 'kin' }
+  | { q: 'match'; mine: number; other?: number; terms: MatchTerms }
   | { q: 'seats' }
   | { q: 'law' }
   | { q: 'yard' }
@@ -99,6 +102,9 @@ export type Command =
   | { c: 'plan'; target: number }
   | { c: 'biz'; key: string; target: number }
   | { c: 'move'; key: string; venue: number; parts: MoveParts; tonight?: boolean }
+  | { c: 'match'; mine: number; other: number; terms: MatchTerms }
+  | { c: 'kin'; key: string; target: number }
+  | { c: 'heir'; key: string; target: number }
   | { c: 'place'; id: number; set: PlaceSetting; value?: string | number }
   | { c: 'war'; key: string; target: number; arg?: number }
   | { c: 'cheat'; cmd: CheatCmd }
@@ -201,6 +207,8 @@ export class SimHost {
       case 'work': return workView(w);
       case 'job': return jobPlanView(w, q.id, q.approach, q.crew, q.cut, q.cautions);
       case 'move': return moveView(w, q.key, q.venue, q.parts, q.tonight);
+      case 'kin': return kinView(w);
+      case 'match': return matchView(w, q.mine, q.other, q.terms);
       case 'seats': return seatsView(w);
       case 'law': return lawView(w);
       case 'yard': return yardView(w);
@@ -253,6 +261,9 @@ export class SimHost {
       case 'plan': { const x = this.w.outfits[cmd.target]; return x ? startPlan(this.c, x) : 'There is nobody to plan against.'; }
       case 'biz': return performBusiness(this.c, cmd.key, cmd.target);
       case 'move': return planMove(this.c, cmd.key, cmd.venue, cmd.parts, cmd.tonight);
+      case 'match': return cmdMatch(this.c, cmd.mine, cmd.other, cmd.terms);
+      case 'kin': return cmdKin(this.c, cmd.key, cmd.target);
+      case 'heir': return cmdHeir(this.c, cmd.key, cmd.target);
       case 'place': return setPlace(this.c, cmd.id, cmd.set, cmd.value);
       case 'war': return cmdWar(this.c, cmd.key, cmd.target, cmd.arg);
       case 'cheat': { this.snapshot(); const r = runCheat(this.c, cmd.cmd); forgetStanding(this.w); return r; }

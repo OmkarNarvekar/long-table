@@ -88,6 +88,8 @@ export interface Person {
   id: number;
   first: string; last: string; nick?: string; sex: Sex;
   born: number; died?: number; cause?: string; killer?: number;
+  /** Where and how a man died, kept so the paper, the dossier and the ledger of the dead tell the same story (deaths.ts). */
+  death?: DeathNote;
   heritage: Heritage;
   houseId: number;          // bloodline (spouses who marry in join their spouse's house)
   birthHouse: number;
@@ -328,12 +330,21 @@ export interface Delegation {
   law?: boolean;         // your men's troubles with the law: lawyers, witnesses, rats (the consigliere handles it)
 }
 
+/** How a death happened, in the words the notices need. `scene` is what he was doing: a hit, a job, the war, a quarrel. */
+export interface DeathNote { place?: string; scene?: string; job?: string; reason?: string; war?: number; by?: number }
+/** One killing in the ledger. `killer` is empty for a man who died on a job with nobody's hand on it. */
+export interface Killing {
+  day: number; victim: number; killer?: number; kind: string; place?: string; scene?: string; war?: number;
+  victimOutfit: number | null; killerOutfit: number | null; accomplices?: number[]; reason?: string;
+}
+
 export interface War {
   id: number;
   a: number; b: number;     // outfits; a declared
   started: number;
   cause: string;
   losses: { a: number; b: number };
+  dead?: number[];          // everybody who died in it, either side, in order
   leaders: { a: number; b: number };
   ended?: number;
   terms?: string;
@@ -388,7 +399,7 @@ export interface Crackdown {
   from?: number;            // the crackdown it was diverted from
 }
 
-export type FactionKind = 'young' | 'old_guard' | 'narcotics' | 'claimant' | 'legit';
+export type FactionKind = 'young' | 'old_guard' | 'narcotics' | 'claimant' | 'legit' | 'blood';
 export interface Faction {
   id: number;
   outfit: number;
@@ -479,6 +490,37 @@ export interface Commission {
   sanctioned: number[];     // people the table has agreed may be killed
   grievances: { killer: number; victim: number; day: number; man: number }[]; // made men killed without the table's say
   lastMeeting?: number;
+}
+
+/** A marriage between two houses in the life, and how well it holds them to each other (see unions.ts). */
+export interface Union {
+  id: number;
+  m: number; f: number;     // the husband and the wife
+  a: number; b: number;     // his house, and the house she was born to
+  day: number;
+  hold: number;             // 0 to 100: how much the two families still act like family
+  pact?: boolean;           // each promised the other men when they are needed
+  seen?: number;            // the grudge between their outfits at the last count, so a new injury shows
+  wars?: number[];          // the wars it has already been tested by
+  mourned?: boolean;        // one of the two has died, and the families have dealt with it
+  asked?: number;           // the last day the player asked them for something
+  wants?: number;           // the last day they asked the player
+  log: { day: number; text: string }[];
+  ended?: number;
+}
+/** What is put on the table with a match. Money is what the player pays them; below nothing, what they pay him. */
+export interface MatchTerms { cash: number; place?: number; pact?: boolean; even?: boolean; bury?: boolean }
+/** Two people promised to each other: the wedding is on `wed`, and the terms change hands on the day. */
+export interface Betrothal { id: number; mine: number; other: number; day: number; wed: number; terms: MatchTerms; against?: boolean }
+/** Who the player has said comes after him, and what is being done about it (see heirs.ts). */
+export interface HeirState {
+  id?: number;
+  since: number;
+  with?: number; from?: number; until?: number;   // who he is learning from
+  told?: boolean;                                 // the letter about how it is going has come
+  served?: number;                                // months he has learned at somebody's elbow
+  met?: Record<number, number>;                   // the last day he was brought round to each man
+  passed: { id: number; day: number; due?: number; settled?: boolean }[];
 }
 
 export type FavourSize = 'small' | 'large' | 'life';
@@ -661,6 +703,9 @@ export interface World {
   hoods: Hood[];
   rels: Record<string, Rel>;
   favours: Favour[];
+  /** Marriages between houses in the life, and the ones that are arranged but not yet made. */
+  unions?: Union[];
+  matches?: Betrothal[];
   feuds: BloodFeud[];
   deeds: Deed[];
   schemes: Scheme[];
@@ -673,13 +718,16 @@ export interface World {
     /** The last day a skill was taught to someone, by `person:skill`, so a lesson takes time to sink in. */
     taught?: Record<string, number>;
     /** The last jobs the board showed him, newest last, as `kind` or `kind:premise`: what he has just seen, he is not shown again. */
-    boardSeen?: string[] };
+    boardSeen?: string[];
+    heir?: HeirState };
   pending: Decision[];
   metrics: Metrics;
   // layer 2
   venues: Venue[];
   hoodState: HoodState[];
   wars: War[];
+  /** Every killing in the city, in order: who, by whom, where, and in which war (deaths.ts). */
+  killings?: Killing[];
   factions: Faction[];
   ops: Operation[];
   /** What the player's outfit has heard of other outfits' operations, and what it has done about them (see watch.ts). */

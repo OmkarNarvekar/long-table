@@ -2,7 +2,7 @@
 import { dateOf, MONTHS, YEAR } from './calendar';
 import { HOODS, ROLES, VENUES } from './data/places';
 import type { Rng } from './rng';
-import type { Memory, Person, World } from './types';
+import type { DeathNote, Memory, Person, World } from './types';
 import { age, isAlive, kinLabel, P } from './world';
 
 export const monthYear = (day: number) => { const t = dateOf(day); return `${MONTHS[t.m]} ${t.y}`; };
@@ -61,6 +61,12 @@ export function roleLabel(p: Person): string {
 export function numberWord(n: number): string {
   const W = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
   return n <= 20 ? W[n] : String(n);
+}
+/** Writes a line that was drafted about a man so it is true of this person: he, his, him and "the man" follow their sex. For lines about exactly one person. */
+export function agree(text: string, p: Person | undefined): string {
+  if (!p || p.sex === 'm') return text;
+  return text.replace(/\b(He|he)\b/g, (m) => (m === 'He' ? 'She' : 'she')).replace(/\b(His|his)\b/g, (m) => (m === 'His' ? 'Her' : 'her'))
+    .replace(/\bhimself\b/g, 'herself').replace(/\bhim\b/g, 'her').replace(/\b(T|t)he man\b/g, (_m, t: string) => `${t}he woman`);
 }
 export const Cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -159,7 +165,18 @@ const CHURCH: Record<string, string[]> = {
 };
 export const weddingPlace = (rng: Rng, h: string) => rng.pick(CHURCH[h] ?? CHURCH.anglo);
 
-export function obituary(w: World, rng: Rng, p: Person, cause: string): string {
+/** How a violent death reads in an obituary, from where and what the man was doing. Empty if nothing is known beyond the cause. */
+function violentClause(rng: Rng, p: Person, cause: string, note: DeathNote | undefined, a: number): string {
+  const at = note?.place ? ` ${note.place}` : '';
+  if (note?.scene === 'job') return rng.pick([`${nm(p)} was killed on a job${at}, aged ${a}.`, `${nm(p)} did not come home from a job${at}. ${He(p)} was ${a}.`, `${nm(p)}, ${a}, died on a job${at}. The others brought ${him(p)} home themselves, and the doctor was not told.`]);
+  if (note?.scene === 'defence') return rng.pick([`${nm(p)}, ${a}, was shot dead${at}, on a hit that went wrong.`, `${nm(p)} went${at} to kill a man and was killed instead, aged ${a}.`]);
+  if (cause === 'beating') return `${nm(p)}, ${a}, was beaten to death${at}.`;
+  if (cause === 'shot by the police') return `${nm(p)}, ${a}, was shot by the police${at}.`;
+  if (cause === 'murder' || cause.startsWith('killed') || cause.startsWith('shot')) return `${nm(p)}, ${a}, ${cause === 'murder' ? 'was shot' : 'was ' + cause}${at}.`;
+  return '';
+}
+
+export function obituary(w: World, rng: Rng, p: Person, cause: string, note?: DeathNote): string {
   const a = age(w, p);
   const where = hoodName(w, p.hood);
   if (cause === 'war') return `${nm(p)} of ${where} was killed in the war, aged ${a}. ${rng.pick([`${His(p)} mother keeps the flag on the piano and dusts it before the saints.`, `${His(p)} name is on the plaque at the parish hall.`, `${He(p)} is buried overseas, among the men ${he(p)} served with, and a long way from a decent plate of macaroni.`])}`;
@@ -168,13 +185,18 @@ export function obituary(w: World, rng: Rng, p: Person, cause: string): string {
     : p.role === 'homemaker' ? `${He(p)} kept house on ${street(w, rng, p.hood)} for ${numberWord(Math.min(20, Math.max(2, Math.floor(a / 3))))} years.`
       : p.role === 'retired' || p.role === 'child' ? `${He(p)} lived on ${street(w, rng, p.hood)}.`
         : rng.pick([`${He(p)} was ${an(roleLabel(p))} ${roleLabel(p)}.`, `${He(p)} was ${an(roleLabel(p))} ${roleLabel(p)} on ${street(w, rng, p.hood)} for many years.`]);
+  const violent = (note?.scene || cause === 'murder' || cause === 'beating' || cause.startsWith('killed') || cause.startsWith('shot')) ? violentClause(rng, p, cause, note, a) : '';
+  if (violent) {
+    const kidsN = p.children.filter((id) => { const k = w.people[id]; return !!k && isAlive(k); }).length;
+    return `${violent} ${what} ${kidsN ? `${He(p)} leaves ${numberWord(kidsN)} ${kidsN === 1 ? 'child' : 'children'}.` : ''}`.trim();
+  }
   const causeLine = cause === 'illness' ? rng.pick(['after a long illness, and a longer argument with the doctor', 'of a fever that would not break, with the priest in the kitchen', 'of his heart, in his sleep, with the radio on'])
     : cause === 'age' ? rng.pick(['in his sleep', 'in his chair by the window, with the paper on his knee', 'surrounded by his family, who were arguing about the will'])
     : cause === 'accident' ? rng.pick(['in a fall on the pier, off a plank he had been warned about', 'when a bread truck lost its brakes on the hill', 'in a fire on the third floor, where the landlord had nailed the stairs shut'])
     : 'suddenly';
   const kids = p.children.filter((id) => { const k = w.people[id]; return !!k && isAlive(k); }).length;
   const survivors = kids ? `${He(p)} leaves ${numberWord(kids)} ${kids === 1 ? 'child' : 'children'}.` : '';
-  return `${nm(p)} died ${causeLine.replace(/\bhis\b/g, his(p))} in ${where}, aged ${a}. ${what} ${survivors}`.trim();
+  return `${nm(p)} died ${causeLine.replace(/\bhis\b/g, his(p)).replace(/\bhe\b/g, he(p)).replace(/\bhim\b/g, him(p))} in ${where}, aged ${a}. ${what} ${survivors}`.trim();
 }
 
 /** A memory, phrased for a dossier. `you` means the holder is the reader. */
@@ -418,6 +440,34 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     lowered_kickup: `${doer} lowered the kick-up in ${yr}, and the men remembered, and were ashamed of how much it moved them.`,
     allowed_narcotics: `${doer} let the family into narcotics in ${yr}, and the old men crossed themselves and counted.`,
     forbade_narcotics: `${doer} kept the family out of narcotics in ${yr}, and the young men called it old-fashioned, in a whisper.`,
+    // marriages between the houses, and who comes after
+    kin_refused: `${doer} was asked for help in ${yr}, as family, and turned out to have a prior engagement.`,
+    kin_came: `${doer} came through for ${vref} in ${yr}, as family should, and only mentioned it at Christmas.`,
+    turned_match_down: `${doer} turned down a match with ${you ? 'your' : his(holder)} family in ${yr}, very politely, which was the insulting part.`,
+    made_the_match: `${doer} and ${vref} shook hands on a wedding in ${yr}, and split the bill for the hall after eleven telephone calls.`,
+    married_off: `${doer} married ${vref} off in ${yr} to suit ${his(subj)} own business, and danced at it.`,
+    let_off_match: `${doer} called off a wedding for ${vref} in ${yr}, with the fish already ordered.`,
+    left_at_altar: `${doer} called off a wedding with ${you ? 'your' : his(holder)} family in ${yr}, after the invitations. There is still a box of them.`,
+    brought_home: `${doer} sent a car to bring ${vref} home from the in-laws in ${yr}.`,
+    let_it_go: `${doer} let a killing in the family go in ${yr}, for the sake of a marriage.`,
+    given_up: `${doer} put ${vref} out in ${yr} to please ${his(subj)} in-laws, and sent a boy after ${you ? 'you' : him(holder)} with the hat.`,
+    gave_up_friend: `${doer} put a friend of ${you ? 'yours' : his(holder).replace('her', 'hers')} out in ${yr} to keep the in-laws sweet.`,
+    stood_by: `${doer} stood by ${vref} in ${yr}, when it would have been cheaper not to.`,
+    named_heir: `${doer} said ${vref} would come after ${him(subj)}, at Sunday dinner, in ${yr}.`,
+    unnamed_heir: `${doer} said it would be ${vref}, and then in ${yr} said it would be somebody else.`,
+    passed_over_heir: `${doer} said in ${yr} who would come after ${him(subj)}, and it was not ${vref}.`,
+    got_the_chair: `${doer} was named in ${yr} for what ${you ? 'you' : he(holder)} thought was ${you ? 'yours' : his(holder).replace('her', 'hers')}, and had seconds.`,
+    trusted_with_heir: `${doer} sent ${his(subj)} heir to learn from ${vref} in ${yr}, which is a compliment, and also somebody to drive.`,
+    taught_heir: `${doer} carried coffee for ${vref} from ${yr}, and learned when to put it down and leave.`,
+    learned_from: `${doer} taught ${vref} the work from ${yr}, mostly by sighing.`,
+    brought_round: `${doer} and ${vref} were put at the same table one night in ${yr}, to see how they would get on.`,
+    promised_crew: `${doer} promised ${vref} a crew in ${yr}.`,
+    given_crew: `${doer} gave ${vref} a crew in ${yr}, the first week in the chair.`,
+    set_up: `${doer} set ${vref} up with money in ${yr}, so as not to talk about the other thing.`,
+    shown_door: `${doer} showed ${vref} the door in ${yr}, with the flowers still in the hall.`,
+    told_why: `${doer} sat down with ${vref} in ${yr} and tried to say why.`,
+    hard_school: `${doer} was no soft touch in ${yr}, when there was a hard lesson going and ${you ? 'you were' : `${he(holder)} was`} there for it.`,
+    went_easy: `${doer} went easy in ${yr}, when the lesson should have been a hard one.`,
     given_place: `${doer} gave ${vref} a place to run in ${yr}, and handed over the keys in front of people.`,
     passed_over_place: `${doer} took ${vref} along to win a place in ${yr}, and then gave it to somebody who had stayed at home.`,
     kept_it_all: `${doer} took ${vref} along to win a place in ${yr}, and kept it, like the last two.`,

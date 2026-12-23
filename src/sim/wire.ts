@@ -23,10 +23,12 @@ import { WAR_CHOOSERS, WAR_DOMAINS, WAR_LETTERS } from './warletters';
 import { ERA_CHOOSERS, ERA_DOMAINS, ERA_LETTERS } from './eraletters';
 import { wireStories } from './stories';
 import { wireThreads } from './threads';
+import type { Scene } from './deaths';
 import { wireTies } from './tieletters';
 import { wireCrews } from './crewletters';
 import { wireKnows } from './knowletters';
 import { wireTurnings } from './turnings';
+import { wireKin } from './kinletters';
 
 let done = false;
 
@@ -37,7 +39,7 @@ export function wire() {
   Object.assign(jobHooks, {
     beating: (c: Ctx, a: Person, b: Person) => beating(c, a, b),
     murder: (c: Ctx, a: Person, b: Person) => murder(c, a, b, { reason: 'a job that went wrong' }),
-    die: (c: Ctx, p: Person, cause: string) => die(c, p, cause),
+    die: (c: Ctx, p: Person, cause: string, at?: Scene) => die(c, p, cause, undefined, at),
     outrage: (w: World, n: number, oid: number | null) => addOutrage(w, n, oid),
     addHeat: (p: Person, n: number) => addHeat(p, n),
     outfitHeat: (o: Outfit, n: number) => addOutfitHeat(o, n),
@@ -84,4 +86,5 @@ export function wire() {
   wireCrews();
   wireKnows();
   wireTurnings();
+  wireKin();
 }

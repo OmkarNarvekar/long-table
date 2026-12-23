@@ -7,6 +7,8 @@ import type { Decision, DecisionOption, Delegation, Person, World } from './type
 import { ensureIndex, age, chron, closeKin, getRel, has, houseMembers, isAlive, kinLabel, nid, P, recompute, rel, remember, skill, type Ctx } from './world';
 import { nm, he, his, him, He, His, first, numberWord, yearOfDay, Cap, memoryLine } from './text';
 import { tidy } from './prose';
+import { offerMatch } from './matches';
+import { heirLine } from './heirs';
 
 type Ctxt = Record<string, number | string>;
 
@@ -636,7 +638,7 @@ const SPECS: Record<string, Spec> = {
 
   succession: {
     title: (c, x) => `${per(c, x.dead)!.first} ${per(c, x.dead)!.last} is gone`,
-    text: (c, x) => { const d = per(c, x.dead)!, h = per(c, x.heir)!; const kin = kinLabel(c.w, h, d); return `${fmtMonth(d.died ?? c.w.day)}. ${nm(d)} is dead${d.cause === 'murder' ? ', killed' : ''} at ${age(c.w, d)}. The house goes on.\n\nYou are ${nm(h)}${kin ? `, ${his(d)} ${kinLabel(c.w, d, h) ?? 'heir'}` : ''}. You are ${age(c.w, h)}. Everything ${d.first} owed, everything ${he(d)} was owed, every grudge ${he(d)} carried, is yours now.`; },
+    text: (c, x) => { const d = per(c, x.dead)!, h = per(c, x.heir)!; const kin = kinLabel(c.w, h, d); return `${fmtMonth(d.died ?? c.w.day)}. ${nm(d)} is dead${d.cause === 'murder' ? ', killed' : ''} at ${age(c.w, d)}. The house goes on.\n\nYou are ${nm(h)}${kin ? `, ${his(d)} ${kinLabel(c.w, d, h) ?? 'heir'}` : ''}. You are ${age(c.w, h)}. Everything ${d.first} owed, everything ${he(d)} was owed, every grudge ${he(d)} carried, is yours now.${heirLine(c.w, h, d, !!Number(x.named))}`; },
     options: (c, x) => {
       const h = per(c, x.heir)!;
       const o = [opt('ok', `"Go on as ${h.first}."`)];
@@ -1229,6 +1231,8 @@ export function seasonalPlayerEvents(c: Ctx) {
   }
   // a match, now and then, for the player or the player's sons: but a father does not bring his daughter to a nobody
   if (rng.chance(0.05) && hasAName(p)) {
+    // a house in the life with somebody to marry; and only if there is none, a girl from the wider city
+    if (offerMatch(c)) return;
     const grooms = [p, ...p.children.map((id) => w.people[id])].filter((g) => isAlive(g) && g.sex === 'm' && age(w, g) >= 19 && age(w, g) <= 40 && !isAlive(P(w, g.spouse)));
     const groom = grooms[0];
     if (groom) {
