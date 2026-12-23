@@ -47,7 +47,7 @@ failedHit(c, shooter, target, place, true);
 murder(c, target, shooter, { reason: 'self-defence', place, defence: true });
 recordLoss(w, war!.id, shooter);
 const texts = w.chronicle.slice(before).map((e) => e.text);
-say(texts.some((t) => t.toLowerCase().includes(place) && t.includes(shooter.first)), 'one notice names the hitman and the place of the hit', texts[0]?.slice(0, 90));
+say(texts.some((t) => t.toLowerCase().includes(place.toLowerCase()) && t.includes(shooter.first)), 'one notice names the hitman and the place of the hit', texts[0]?.slice(0, 90));
 say(!texts.some((t) => /survives|lived\. /.test(t)), 'and there is not a second notice that contradicts it');
 say(shooter.death?.place === place && shooter.death?.scene === 'defence', 'the dead man carries where and how he died', JSON.stringify(shooter.death));
 say(war!.dead?.length === 1 && war!.losses.a + war!.losses.b === 1, 'the war counts him once, not twice', `dead ${war!.dead?.length}, losses ${war!.losses.a + war!.losses.b}`);
