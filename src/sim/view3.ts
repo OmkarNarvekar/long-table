@@ -231,7 +231,7 @@ export interface SeatsView {
 
 const coverWord = (v: number) => v >= 0.8 ? 'ours' : v >= 0.4 ? 'leaning our way' : v > 0.05 ? 'a friend or two' : v < -0.3 ? 'against us' : 'nobody';
 
-function seatReach(pl: Person, s: Seat): string | undefined {
+export function seatReach(pl: Person, s: Seat): string | undefined {
   if (pl.outfitId === null) return 'You need an outfit behind you.';
   if (pl.rank === 'boss' || pl.rank === 'underboss' || pl.rank === 'consigliere') return undefined;
   if (pl.rank === 'capo') return s.weight <= 5 ? undefined : 'Above a capo. The boss decides who goes near this one.';
@@ -258,7 +258,8 @@ export function seatsView(w: World): SeatsView {
       const add = (key: string, label: string, hint: string, ok = true, reason?: string) => out(actions, { key, label, hint, target: s.id, enabled: ok && !reach && hrs >= 2, reason: reach ?? (hrs < 2 ? 'Not enough hours left today (2 needed).' : reason), hours: 2 });
       if (oid !== null && s.payroll[oid]) add('drop', 'Stop the envelope', `Save $${s.payroll[oid]} a month. ${h.first} will notice.`);
       else {
-        add('envelope', `An envelope ($${payFor(w, s)} a month)`, 'Money, every month, for as long as you pay it.', hold !== 'crusader', 'Not this one.');
+        if (s.kind === 'captain') add('envelope', 'Sit down and hear the terms', 'What he takes, and what he won\'t have on his ground.', hold !== 'crusader', 'Not this one.');
+        else add('envelope', `An envelope ($${payFor(w, s)} a month)`, 'Money, every month, for as long as you pay it.', hold !== 'crusader', 'Not this one.');
         if (hold === 'compromised') add('secret', 'Use what you know', 'Cheaper, and they will hate you for it.');
         if (hold === 'indebted') add('favour', 'Call in the debt', 'Their family owes yours.');
         add('threat', 'Lean on them', 'Cheap and fast, and some people go to the newspapers.');

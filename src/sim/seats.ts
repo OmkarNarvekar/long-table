@@ -172,9 +172,13 @@ const CAREER_NEED: Partial<Record<SeatKind, { path: 'police' | 'law' | 'politics
   union: { path: 'union', step: 2 }, columnist: { path: 'press', step: 2 }, editor: { path: 'press', step: 3 },
 };
 
+/** The commissioner's chair is fought for before it is filled (force/chair.ts sets this). */
+export const chairHook: { open?: (c: Ctx, s: Seat) => Person | undefined } = {};
+
 /** Put somebody in an empty seat. Sponsored relatives get their chance first; then the city's own; then a stranger. */
 export function fillSeat(c: Ctx, s: Seat, how: string, quiet = false, forced?: Person, honest?: boolean): Person {
   const { w, rng } = c;
+  if (s.kind === 'commissioner' && how === 'appointed' && !quiet && !forced && !honest) { const acting = chairHook.open?.(c, s); if (acting) return acting; }
   let p = forced;
   if (!p && !honest) {
     const cands = candidatesFor(w, s);

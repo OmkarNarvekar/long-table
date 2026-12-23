@@ -113,7 +113,7 @@ const ordinary = SERVICES.map(serve);
 const badge = (key: string): Ap => {
   const at = (x: AX) => (callable(x.w, x.pl, x.t).length ? serviceHooks.police?.list(x.w, x.t).find((q) => q.key === key) : undefined);
   return {
-    key: `police:${key}`, label: (x) => at(x)?.label ?? '', hint: (x) => at(x)?.hint ?? '', show: (x) => !!at(x), block: (x) => at(x)?.block, odds: () => 0.8,
+    key: `police:${key}`, label: (x) => at(x)?.label ?? '', hint: (x) => at(x)?.hint ?? '', show: (x) => !!at(x), block: (x) => at(x)?.block,
     run: (c, x, good) => callFor(c, x.pl, x.t, key, good).text,
   };
 };

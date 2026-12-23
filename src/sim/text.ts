@@ -703,6 +703,23 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     sent_round: `${doer} sent two men round to ${hm} in ${yr}, about money.`,
     left_the_table: `${doer} got up from the table in ${yr}, with ${hm} still talking.`,
     wants_my_chair: `Somebody told ${hm} in ${yr} that ${dm} had an eye on ${hs} chair.`,
+    gave_an_arrest: `${doer} brought ${vref} a man to arrest in ${yr}, in a month when the numbers were thin.`,
+    gave_to_the_fund: `${doer} put money in the box for the police widows in ${yr}, and made sure of being seen, and it was still money.`,
+    gave_to_the_police: `${doer} picked up a telephone in ${yr} and gave a man to the police. They came to the right door.`,
+    gave_up_our_own: `${doer} gave one of our own to the police in ${yr}, and sat down to dinner the same night.`,
+    talks_to_police: `The police were lucky a good many times around ${doer} in ${yr}, and somebody counted.`,
+    printed_about_him: `${doer} had ${vref} put in the newspapers in ${yr}, with a photograph.`,
+    hurt_my_man: `${doer} put a policeman in the hospital in ${yr}. He was one of ${you ? 'yours' : he(holder) === 'she' ? 'hers' : 'his'}.`,
+    made_a_fool_of: `${doer} had the whole city laughing at ${vref} in ${yr}. People still bring it up.`,
+    cost_the_table: `${doer} did something about a policeman in ${yr} without asking first, and the table paid for it.`,
+    brought_down: `${doer} was behind it when ${vref} lost a desk downtown, in ${yr}.`,
+    carried_a_tale: `${doer} went to another policeman with a story about ${vref} in ${yr}, and it got back.`,
+    had_me_beaten: `${doer} had ${vref} beaten in ${yr}, and ${vref === 'you' ? 'you know' : `${he(holder)} knows`} who sent them, and ${vref === 'you' ? 'you look' : `${he(holder)} looks`} under the car in the mornings.`,
+    backed_for_the_chair: `${doer} put money behind ${vref} for the commissioner's chair in ${yr}, when it could have gone to anybody.`,
+    backed_the_other: `${doer} had money on the other man in ${yr}, when the commissioner's chair was going.`,
+    backed_them_all: `${doer} sent the same envelope to every man who wanted the chair in ${yr}. They compared them.`,
+    robbed_him: `${doer} sent somebody in by the kitchen window in ${yr} and took ${you ? 'your' : `${his(holder)}`} work, and the plant.`,
+    helped_my_boy: `${doer} did something about half an inch in ${yr}, for ${you ? 'your' : `${his(holder)}`} boy.`,
   };
   const line = tbl[m.act] ?? `${doer} ${m.act.replace(/_/g, ' ')} in ${yr}.`;
   const right = line.replace(/\byou was\b/g, 'you were').replace(/\bhim was\b/g, 'he was').replace(/\bher was\b/g, 'she was');

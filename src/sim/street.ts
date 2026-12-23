@@ -1,12 +1,12 @@
 // The street: venues, the rackets run from them, the money that comes off them, the heat they draw,
 // and who controls each neighbourhood. Layer 2.
 import { yearOf, YEAR } from './calendar';
-import { beatCover, beatFade } from './precautions';
+import { beatFade } from './precautions';
 import { HOODS } from './data/places';
 import { RACKETS, RACKET_KEYS, racketLive, venueName, VENUE_KINDS } from './data/rackets';
 import type { HoodState, Outfit, Person, RacketKind, Venue, VenueKind, World } from './types';
 import { age, chron, ensureIndex, has, isAlive, nid, P, skill, type Ctx } from './world';
-import { nm, numberWord, Cap } from './text';
+import { Cap } from './text';
 import { members } from './outfits';
 import { eraMod, eraRacket, stillsAlive } from './era';
 
@@ -341,67 +341,19 @@ function pivot(c: Ctx, v: Venue, o: Outfit) {
   }
 }
 
-/** Heat settles in neighbourhoods. Past a point, the precinct has to be seen to do something. */
+/** Heat settles in neighbourhoods. What the precinct does about it is the captain's business (force/precinct.ts). */
 function heatMonthly(c: Ctx) {
-  const { w, rng } = c;
+  const { w } = c;
   const fromVenues = new Array(w.hoods.length).fill(0);
   for (const v of w.venues) fromVenues[v.hood] += v.heat;
   for (let h = 0; h < w.hoods.length; h++) {
     const st = w.hoodState[h];
     st.heat = Math.max(0, st.heat * (0.9 - beatFade(w, h)) + fromVenues[h] / 60);
     for (const k in st.sent) { const s = st.sent[k]; s.respect *= 0.985; s.fear *= 0.98; if (!w.outfits[Number(k)] || w.outfits[Number(k)].dissolved) delete st.sent[k]; }
-    const capt = captainOf(w, h);
-    const crusade = capt?.crusade !== undefined;
-    const lord = topOutfit(w, h);
-    st.heat += moodOf(w, h, lord).sour * 1.5;   // somebody rings the precinct
-    const covered = Math.min(1, (lord !== undefined ? Math.max(0, policeCover(w, lord, h)) : 0) + beatCover(w, h));
-    const reform = (w.law?.reformUntil ?? 0) > w.day ? 1.4 : 1;
-    if (st.heat > (crusade ? 40 : 55) && rng.chance((st.heat - (crusade ? 40 : 55)) / 160 * (1 - covered * 0.55) * reform)) crackdown(c, h);
+    st.heat += moodOf(w, h, topOutfit(w, h)).sour * 1.5;   // somebody rings the precinct
   }
 }
 
-export function crackdown(c: Ctx, hood: number) {
-  const { w, rng } = c;
-  const st = w.hoodState[hood];
-  const hit = w.venues.filter((v) => v.hood === hood && v.racket && v.owner !== undefined && !(v.closedUntil && v.closedUntil > w.day));
-  if (!hit.length) { st.heat *= 0.6; return; }
-  const capt = captainOf(w, hood);
-  const tipped: string[] = [];
-  const raided = hit.filter((v) => {
-    if (!rng.chance(0.45)) return false;
-    const f = Math.max(0, policeCover(w, v.owner!, hood));
-    if (capt?.crusade?.against === v.owner) return true;
-    if (f >= 0.45 && rng.chance(f * 0.75)) { tipped.push(v.name); return false; }
-    if (civicDebts(w, v.owner!, hood).length >= 2 && rng.chance(0.3)) { tipped.push(v.name); return false; }
-    if (rng.chance(moodOf(w, hood, v.owner).warm * 0.5)) { tipped.push(v.name); return false; }
-    return true;
-  });
-  if (!raided.length) { const cand = hit.filter((v) => !tipped.includes(v.name)); if (!cand.length) { st.heat *= 0.5; return; } raided.push(rng.pick(cand)); }
-  const arrested: Person[] = [];
-  let seized = 0;
-  for (const v of raided) {
-    v.closedUntil = w.day + rng.int(30, 120);
-    seized += v.stash; v.stash = 0;
-    v.heat *= 0.3;
-    const mgr = P(w, v.manager);
-    if (mgr && isAlive(mgr) && !mgr.inside && rng.chance(0.5)) { mgr.prisonUntil = w.day + rng.int(30, 240); arrested.push(mgr); addPersonHeat(mgr, 8); w.metrics.arrests++; }
-    const o = w.outfits[v.owner!];
-    if (o) o.cash -= Math.round(Math.min(o.cash, 300 * v.tier) * 0.5);
-  }
-  st.heat *= 0.35;
-  w.metrics.crackdowns++;
-  const name = w.hoods[hood].name;
-  const owners = [...new Set(raided.map((v) => v.owner!))].map((id) => w.outfits[id]).filter(Boolean);
-  chron(w, {
-    kind: 'raid', head: rng.pick([`Raids in ${name}`, `Police padlock ${raided.length === 1 ? 'a place' : `${numberWord(raided.length)} places`}`, `A cleanup in ${name}`]),
-    text: `The precinct came through ${name} with ${rng.pick(['axes and a photographer', 'two wagons and a reporter from the Ledger', 'warrants nobody had seen them sign'])}. ${Cap(raided.slice(0, 3).map((v) => v.name).join(', '))}${raided.length > 3 ? ` and ${raided.length - 3} more` : ''} ${raided.length === 1 ? 'was' : 'were'} padlocked.${arrested.length ? ` ${arrested.slice(0, 2).map(nm).join(' and ')} ${arrested.length === 1 ? 'was' : 'were'} taken downtown.` : ''}${seized > 500 ? ` They counted $${Math.round(seized / 100) * 100} on a table for the cameras.` : ''}`,
-    people: arrested.map((p) => p.id), houses: owners.map((o) => w.people[o.boss ?? -1]?.houseId ?? -1).filter((x) => x >= 0), weight: 3, public: true,
-  });
-  const pl = w.people[w.player.charId];
-  if (tipped.length && pl && pl.outfitId !== null && hit.some((v) => v.owner === pl.outfitId && tipped.includes(v.name))) chron(w, { kind: 'law', text: `A phone rang at ${tipped[0]} an hour before the wagons came. By the time they arrived there was nothing on the tables but coffee cups.`, people: [], houses: [w.player.houseId], weight: 1, public: false });
-}
-
-function captainOf(w: World, hood: number) { return (w.seats ?? []).find((s) => s.kind === 'captain' && s.hoods.includes(hood) && s.holder !== undefined); }
 function topOutfit(w: World, hood: number): number | undefined {
   const sh = hoodShares(w, hood);
   let best: number | undefined, bv = 0;
@@ -515,8 +467,7 @@ export const yearsHeld = (w: World, v: Venue) => (w.day - v.since) / YEAR;
 
 import { clearPlace, paceOfPlace, placeFactors, SKIM, skims } from './ground';
 import { outNow, UNMINDED } from './out';
-import { policeCover, racketBoost } from './seats';
+import { racketBoost } from './seats';
 import { civicDebts } from './favours';
 import { moodOf } from './mood';
 const TILL_ROLES = new Set(['shopkeeper', 'baker', 'clerk', 'lawyer']);
-import { addHeat as addPersonHeat } from './law';

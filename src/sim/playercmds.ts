@@ -7,6 +7,7 @@ import { bringIn, calm, cutLoose, sendAway, silence, standBehind } from './denia
 import { deniableActions } from './view3';
 import { approachSeat, digInto, seatsOf, touchHolds, type ApproachMethod } from './seats';
 import { seatsView } from './view3';
+import { forceAct } from './force/cmds';
 import { remember } from './world';
 import { first } from './text';
 
@@ -63,6 +64,8 @@ export function cmdSeat(c: Ctx, key: string, target: number): string {
   const row = seatsView(w).insts.flatMap((i) => i.seats).find((r) => r.id === s.id);
   const a = row?.actions.find((x) => x.key === key);
   if (!a || !a.enabled) return a?.reason ?? 'Not possible.';
+  // a precinct captain is not a payroll entry: he says what he takes and what he won't have (force/)
+  if (key === 'envelope' && s.kind === 'captain') return forceAct(c, { key: 'terms:sit', seat: s.id });
   spendHours(w, 2);
   const o = w.outfits[pl.outfitId];
   let text: string;
