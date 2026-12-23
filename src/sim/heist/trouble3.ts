@@ -13,6 +13,8 @@ const mark = (e: Env) => e.n.folk.find((f) => f.k === 'mark' && f.from === undef
 const holder = (e: Env) => e.n.men.find((m) => m.v > 0 && (m.st === 'in' || m.st === 'car')) ?? e.n.men.find((m) => m.st === 'in') ?? lead(e);
 /** The case is on the wrong side of the glass, and he is out on the pavement. */
 const fareTake = (e: Env, f: Folk) => { const id = f.has; if (id) { e.n.car.v += fixOf(e, id)!.goods!.each * (fixNow(e, id).u ?? 0); fixNow(e, id).u = 0; f.has = undefined; } f.st = 'fled'; seenBy(e, f); leave(e, false); };
+/** What it has done to the moment, in hundredths: see moment() in kerb.ts. */
+const edge = (e: Env, d: number) => { e.n.had.edge = (e.n.had.edge ?? 0) + d; };
 const lose = (e: Env, share: number) => { const m = holder(e); m.v = Math.round(m.v * (1 - share)); e.n.car.v = Math.round(e.n.car.v * (1 - share)); };
 
 add({
@@ -73,6 +75,62 @@ add({
       by(e, 'drive', '"How hard can it be?"', 'wheelman', 'nerve', 0.6, (ok, m) => { const u = unitsIn(e, 'cr1'), fx = fixOf(e, 'cr1')!; m.stuck = 40; if (ok) { fixNow(e, 'cr1').u = 0; e.n.car.v += fx.goods!.each * u; e.n.car.load += fx.goods!.bulk * u * 0.6; stir(e, 12); steady(e, 8); return '{M} {finds|find} the lever that goes up, and then the one that goes along. The whole pallet goes out over the dock and into the truck as sweetly as a tray of cakes.'; } stir(e, 46, 'shed'); fixNow(e, 'cr1').u = Math.max(0, u - 2); return 'It goes backwards. It goes backwards through a partition, a time clock and somebody\'s bicycle.'; }),
       just('hands', 'Leave it alone. We have backs.', () => ''),
     ],
+  },
+
+  // ------------------------------------------------------------ on the street, before the word
+  talking: {
+    title: 'Somebody he knows',
+    cast: (e) => { const f = mark(e); return f && e.n.signal && f.k !== 'car' ? { f: f.id, m: lead(e).id } : undefined; },
+    text: (e) => fmt(e, '{F} has met somebody. It is a fat man with a newspaper, who has {fhim} by the sleeve and is telling {fhim} about an operation. They are standing in front of a barber\'s window, and there is a barber in it.'),
+    opts: (e) => {
+      const f = F(e);
+      return [
+        just('wait', 'Let him hear about the operation.', () => { f.st = 'busy'; f.until = e.n.t + 30; edge(e, 8); return 'It was the gall bladder. {F} gets away at last, late, looking at {fhis} watch and not at the street.'; }, 'He will be late, and thinking about it. So will everybody else in the street.'),
+        by(e, 'ferry', '"Excuse me, gentlemen. Which way is the ferry?"', 'talker', 'presence', 0.66, (ok, m) => { if (ok) { m.stuck = 12; did(m, 'talk'); edge(e, 14); return 'The fat man knows the ferry. He takes {m} by the sleeve instead, and {f} walks on, smiling.'; } e.n.tally.faces++; edge(e, -8); return '"There is no ferry," says {f}, and looks at {m} for longer than the question needed.'; }),
+        just('now', 'Never mind him. He goes down with the other one.', () => { edge(e, -10); return 'Two of them, then, and a barber.'; }),
+      ];
+    },
+  },
+  cop_shoe: {
+    title: 'His shoe',
+    cast: (e) => { const f = e.n.folk.find((q) => q.k === 'cop' && q.st === 'calm' && q.from === undefined), m = e.n.men.find((q) => q.st === 'car'); return f && m && e.n.signal ? { f: f.id, m: m.id } : undefined; },
+    text: (e) => fmt(e, 'The patrolman has put a foot up on the bumper of the car to tie his shoe. He is talking to {m} through the window while he does it. He says it is a nice car. He had one like it, before the baby.'),
+    opts: (e) => {
+      const f = F(e), m = M(e);
+      return [
+        by(e, 'clutch', '"You want to watch the clutch on them."', 'wheelman', 'presence', 0.72, (ok) => { if (ok) { f.st = 'off'; edge(e, 6); did(m, 'talk'); return 'They talk about clutches. He goes off round the corner a happier man, to look at one.'; } e.n.tally.faces++; edge(e, -8); return 'He looks at the plate. He writes something on his cuff, in no hurry, and says to have a nice day.'; }, { who: m }),
+        just('round', 'Round the block. Slowly, with an arm out.', () => { e.n.car.away = e.n.t + 42; return 'The car pulls out behind a milk cart. The patrolman waves it off.'; }, 'You will be without it for most of a minute.'),
+        just('sit', 'Let him tie his shoe.', () => { edge(e, -4); return 'He ties it in a double bow. Then he does the other one.'; }),
+      ];
+    },
+  },
+  crosses: {
+    title: 'He has crossed over',
+    cast: (e) => { const f = mark(e); return f && e.n.signal && f.k !== 'car' && inside(e).length ? { f: f.id, m: top(e, undefined, 'nerve').id } : undefined; },
+    text: (e) => fmt(e, '{F} has looked both ways, and crossed. {Fhe} has never crossed here before. There is a brown dog on a chain outside the hardware store, and it may be only that. You are all on the wrong pavement.'),
+    opts: (e) => [
+      by(e, 'dog', 'Somebody go and sit with that dog.', undefined, 'nerve', 0.64, (ok, m) => { m.stuck = 9; if (ok) { edge(e, 12); return '{M} {sits|sit} down on the step and {lets|let} it smell {his} hand. {F} looks across, sees a man with his dog, and crosses back.'; } edge(e, -6); return 'It knows what {m} {is|are}. Now it is telling the street.'; }),
+      by(e, 'car', 'Bring the car over to that side.', 'wheelman', 'cunning', 0.72, (ok) => { if (ok) { edge(e, 5); return 'It drifts across and stops with two wheels in the gutter, like a man who has seen somebody he knows.'; } edge(e, -9); stir(e, 6); return 'It stops in front of a truck, and the truck has a horn.'; }),
+      just('cross', 'Cross after him. One at a time.', () => { edge(e, -5); return 'You cross, one at a time, looking at the shops. It costs you thirty yards.'; }),
+    ],
+  },
+  second_man: {
+    title: 'A second man',
+    cast: (e) => {
+      const f = mark(e);
+      if (!f || !e.n.signal || f.k === 'car' || !inside(e).length || e.n.folk.some((q) => q.k === 'guard' && q.st !== 'off')) return undefined;
+      const g = enters(e, 'guard', 'the man in the brown hat', f.r, 'm', { armed: 1, brave: 10, tough: 10, x: Math.max(2, f.x - 7), y: f.y + 1, ...(f.go ? { go: f.go, ri: f.ri, pace: f.pace } : {}) });
+      return { f: g.id, m: top(e, 'muscle', 'nerve').id };
+    },
+    text: (e) => fmt(e, 'There is a second man. He is ten feet behind the first, in a brown hat, with his right hand in his coat, and he looks in at every door he passes. Nobody said there was a second man.'),
+    opts: (e) => {
+      const f = F(e);
+      return [
+        by(e, 'light', '"Ask him for a light. By the alley."', 'muscle', 'nerve', 0.64, (ok, m) => { m.stuck = 7; if (ok) { f.st = 'tied'; f.path = undefined; f.go = undefined; f.r = 'al'; f.x = 60; f.y = 12; did(m, 'tie'); edge(e, 6); return '{M} {goes|go} into the alley with him, like two men looking at something, and {comes|come} out alone, doing up {his} coat.'; } edge(e, -14); return 'He does not smoke. He has stopped, with his back against the wall, and he has said something to the one in front.'; }),
+        just('same', 'It is the same as before. It is just quicker.', () => { edge(e, -6); return 'Nobody answers. {M} {has|have} moved {his} hand to the other pocket.'; }, 'He will still be there, and so will what is in his coat.'),
+        just('off', '"Not today." Let them both go by.', () => { e.n.had.missed = 1; e.n.over = 1; for (const q of e.n.men) q.end ??= 'home'; return 'They go by, near enough to touch. He even nods. You go home one at a time.'; }, 'No money, and nobody any the wiser.'),
+      ];
+    },
   },
 
   // ------------------------------------------------------------ on the street

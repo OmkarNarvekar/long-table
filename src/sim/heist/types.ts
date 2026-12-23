@@ -127,8 +127,8 @@ export interface Way {
   cover?: Act[];
   /** The patrolman's walk, room by room. */
   beat?: string[];
-  /** Trouble that belongs to this way in (see trouble.ts). */
-  trouble?: string[];
+  /** Trouble that belongs to this way in (see trouble.ts), and how long there is for it to come in, in seconds. */
+  trouble?: string[]; span?: number;
 }
 
 // ---------------------------------------------------------------- the people

@@ -41,7 +41,9 @@ export function moment(e: Env): Moment | undefined {
   const crowd = e.n.folk.filter((q) => q.k === 'cust' && q.from === undefined && q.st === 'calm' && dist(q, f) < 16).length;
   if (crowd) { p -= crowd * 0.035; why.push(crowd > 1 ? 'people round him' : 'somebody beside him'); }
   if (e.s.known.rounds) p += 0.04;
-  return { p: Math.round(clamp(p, 0.05, 0.95) * 100) / 100, why: why.slice(0, 2) };
+  const edge = e.n.had.edge ?? 0;
+  if (edge) { p += edge / 100; why.push(edge > 0 ? 'his mind is somewhere else' : 'he is uneasy'); }
+  return { p: Math.round(clamp(p, 0.05, 0.95) * 100) / 100, why: why.slice(-3) };
 }
 /** The word is given. */
 export function now(e: Env) {
@@ -52,7 +54,7 @@ export function now(e: Env) {
   for (const o of n.men) if (o !== m) drop(o);
   // one of the things that belong to this sort of work, soon after, when there is one and the dice say so
   const pool = e.way.trouble?.filter((k) => k !== 'chain' && k !== 'tug' && k !== 'ball_game' && k !== 'wrong_turn') ?? [];
-  if (pool.length && e.rng.chance(0.8)) n.due.push({ k: e.rng.pick(pool), at: n.t + e.rng.int(5, 14) });
+  if (pool.length && e.rng.chance(0.85)) n.due.push({ k: e.rng.pick(pool), at: n.t + (n.mode === 'guise' ? e.rng.int(16, 30) : e.rng.int(5, 14)) });
   if (f.k === 'car' || e.way.posts[0] === 'wheel') { grab(e, m, f.id, f.k === 'car' ? 'block' : 'fare'); return; }
   f.path = undefined; f.go = undefined;
   const close = { r: f.r, x: f.x - 3, y: f.y + 1 };

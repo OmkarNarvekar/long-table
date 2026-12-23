@@ -55,7 +55,7 @@ export function openNight(s: Score, i: NightIn): Env {
     const w = i.name(sp.k, sex, ix);
     const at = sp.x !== undefined ? { x: p.flip ? 100 - sp.x : sp.x, y: sp.y ?? 50 } : spot(e, sp.r);
     const f: Folk = {
-      id: `${sp.k}${ix}`, k: sp.k, n: sp.n ?? w.n ?? base.n, ...(w.name ? { name: w.name } : {}), ...(w.pid !== undefined ? { pid: w.pid } : {}), sex: w.sex ?? sex, r: sp.r, ...at,
+      id: `${sp.k}${ix}`, k: sp.k, n: sp.n ?? (w.n || base.n), ...(w.name ? { name: w.name } : {}), ...(w.pid !== undefined ? { pid: w.pid } : {}), sex: w.sex ?? sex, r: sp.r, ...at,
       st: sp.asleep ? 'asleep' : sp.bought ? 'bought' : 'calm', tough: sp.tough ?? base.tough, brave: sp.brave ?? base.brave,
       ...(sp.armed ? { armed: 1 as const } : {}), ...(sp.round ? { round: sp.round, ri: 0, wait: Math.round(sp.round[0][1] * (0.4 + rng.next() * 0.6)) } : {}),
       ...(sp.go ? { go: sp.go } : {}), ...(sp.pace ? { pace: sp.pace } : {}), ...(sp.has ? { has: sp.has } : {}), ...(sp.from !== undefined ? { from: Math.round(sp.from * (0.75 + rng.next() * 0.5)) } : {}),
@@ -76,10 +76,11 @@ export function openNight(s: Score, i: NightIn): Env {
   });
   // what is going to go wrong, and when: two or three of the things that belong to this way in
   const pool = rng.shuffle([...(way.trouble ?? [])]);
-  const span = way.signal ? 0 : way.mode === 'quiet' ? 40 * 60 : way.mode === 'guise' ? 14 * 60 : 200;
+  const span = way.span ?? (way.mode === 'quiet' ? 40 * 60 : way.mode === 'guise' ? 14 * 60 : 200);
   const k = way.signal ? 0 : way.mode === 'quiet' ? 3 : 2;
   pool.slice(0, k).forEach((t, j) => n.due.push({ k: t, at: Math.round(span * ((j + 0.35 + rng.next() * 0.6) / k)) }));
-  if (way.signal) n.had.pool = 1;
+  // on a street there is something before the word as well as after it
+  if (way.signal && rng.chance(0.85)) n.due.push({ k: rng.pick(['talking', 'cop_shoe', 'crosses', 'second_man']), at: rng.int(58, 84) });
   say(e, way.signal ? pickLine(e, 'open_wait', OPEN_WAIT) : pickLine(e, `open_${way.t}_${way.mode}`, OPENING[`${way.t}.${way.mode}`] ?? OPENING[way.mode]));
   if (way.mode === 'open' && !way.signal) begin(e);
   return e;
@@ -239,7 +240,9 @@ const isBox = (e: Env, id: string) => { const f = fixOf(e, id); return !!f && (f
 function next(e: Env, m: Man) {
   const { n } = e;
   if (n.out || n.car.load >= n.car.cap) {
-    if (m.load || n.out) { if (!toCar(e, m)) escape(e, m); }
+    if (m.load || n.out) { if (!toCar(e, m)) escape(e, m); return; }
+    // the back is full and his hands are empty: when that is true of everybody, there is nothing to stay for
+    if (!n.signal) { n.idle = (n.idle ?? 0) + 1; if (n.idle > around(e).length * 3 && !n.men.some((o) => o.st === 'in' && o.load)) leave(e, false); }
     return;
   }
   if (n.signal) return;
@@ -339,8 +342,8 @@ function happen(e: Env) {
     return;
   }
   if (d.k === 'call') { callLaw(e, 'phone', false); return; }
-  // the trouble that belongs to the place, if it still makes sense when its time comes
-  if (n.out || n.law.called !== undefined) return;
+  // the trouble that belongs to the place, if it still makes sense when its time comes. On a street it can come on the way to the car
+  if ((n.out && e.p.t !== 'street') || n.law.called !== undefined) return;
   const cast = ready(e, d.k);
   if (cast) halt(e, d.k, cast); else if (!d.x?.again) n.due.push({ k: d.k, at: n.t + e.rng.int(60, 200), x: { again: 1 } });
 }

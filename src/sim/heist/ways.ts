@@ -45,7 +45,7 @@ export const WAYS: Record<string, Way> = {
   'jeweller.appraisal': {
     t: 'shop', mode: 'guise', at: [15, 20], mins: 45, enter: 'street', car: 'street', alarm: 'era', set: { front: 0, wdoor: 0 }, dress: 1, want: ['tray', 'case'],
     folk: [{ k: 'boss', r: 'shop', x: 46, y: 53 }, { k: 'clerk', r: 'shop', x: 66, y: 52, sex: 'f' }, { k: 'cust', r: 'shop', p: 0.5 }],
-    posts: ['lead', 'bags', 'wheel'], trouble: ['loupe', 'same_wedding', 'real_buyer', 'counting'],
+    posts: ['lead', 'bags', 'wheel'], trouble: ['loupe', 'same_wedding', 'real_buyer', 'counting'], span: 420,
   },
   'jeweller.dresser': {
     t: 'shop', mode: 'quiet', at: [1, 30], mins: 200, enter: 'alley', car: 'alley', alarm: 'era', set: { back: 0, wdoor: 0 }, known: ['alarm', 'doors', 'goods'],
@@ -65,13 +65,13 @@ export const WAYS: Record<string, Way> = {
   'bank.manager': {
     t: 'bank', mode: 'guise', at: [6, 40], mins: 60, enter: 'alley', car: 'alley', alarm: 'wire', set: { back: 0, bdoor: 0, vdoor: 0, front: 1 }, known: ['alarm', 'box', 'doors', 'who', 'goods'], want: ['v1', 'v3'],
     folk: [{ k: 'boss', r: 'back', x: 22, y: 26 }, { k: 'maid', r: 'hall', n: 'the charwoman' }, { k: 'clerk', r: 'street', from: 26 * M, x: 60, y: 92 }, { k: 'guard', r: 'street', from: 40 * M, armed: 1, tough: 9, brave: 9, x: 80, y: 92 }],
-    cover: ['bag', 'door', 'box'], posts: ['lead', 'bags', 'mind', 'wheel'], trouble: ['manager_shakes', 'manager_prays', 'early_clerk'],
+    cover: ['bag', 'door', 'box'], posts: ['lead', 'bags', 'mind', 'wheel'], trouble: ['manager_shakes', 'manager_prays', 'early_clerk'], span: 460,
   },
   'bank.window': {
     t: 'bank', mode: 'guise', at: [14, 10], mins: 14, enter: 'street', car: 'street', alarm: 'wire', set: { front: 0 }, dress: 1, want: ['tw'],
     fixes: [{ id: 'tw', r: 'hall', x: 60, y: 84, k: 'till', say: 'the drive-up drawer', goods: { u: 4, each: 0.62, secs: 12, bulk: 2, what: 'the drive-up money' } }],
     folk: [{ k: 'clerk', r: 'hall', x: 60, y: 78, sex: 'f', n: 'the window girl' }, { k: 'guard', r: 'hall', x: 8, y: 60, armed: 1 }, ...cust('hall', 2)],
-    posts: ['lead', 'wheel', 'watch'], trouble: ['note', 'car_behind', 'camera'],
+    posts: ['lead', 'wheel', 'watch'], trouble: ['note', 'car_behind', 'camera'], span: 240,
   },
   // ------------------------------------------------------------ the payroll
   'payroll.sidewalk': {
@@ -175,7 +175,7 @@ export const WAYS: Record<string, Way> = {
   'gallery.cleaners': {
     t: 'house', mode: 'guise', at: [10, 30], mins: 75, enter: 'street', car: 'street', alarm: 'era', set: { front: 0, kdoor: 0 }, dress: 1, want: ['paint', 'silver'],
     folk: [{ k: 'maid', r: 'kitchen', n: 'the housekeeper', sex: 'f', round: [['kitchen', 4 * M], ['dine', 90], ['stairs', 40], ['draw', 60], ['stairs', 20]] }, { k: 'hand', r: 'dine', n: 'the butler', p: 0.45, round: [['dine', 5 * M], ['pantry', 2 * M], ['stairs', 30]] }],
-    posts: ['lead', 'locks', 'bags', 'wheel'], trouble: ['mops', 'priest', 'little_dog', 'widow_home'],
+    posts: ['lead', 'locks', 'bags', 'wheel'], trouble: ['mops', 'priest', 'little_dog', 'widow_home'], span: 400,
   },
   'gallery.copy': {
     t: 'house', mode: 'quiet', at: [2, 20], mins: 160, enter: 'garden', car: 'street', alarm: 'era', known: ['alarm', 'doors'], want: ['paint', 'safe'],
@@ -185,7 +185,7 @@ export const WAYS: Record<string, Way> = {
   'gallery.party': {
     t: 'house', mode: 'guise', at: [22, 10], mins: 60, enter: 'street', car: 'street', alarm: 'none', set: { front: 0, kdoor: 0 }, dress: 1, want: ['paint'],
     folk: [{ k: 'boss', r: 'draw', n: 'the widow', sex: 'f' }, { k: 'guest', r: 'draw' }, { k: 'guest', r: 'draw', sex: 'f' }, { k: 'guest', r: 'dine' }, { k: 'guest', r: 'stairs', x: 42, y: 72, round: [['stairs', 3 * M], ['draw', 4 * M], ['dine', 3 * M]] }, { k: 'maid', r: 'dine', n: 'the maid', sex: 'f', round: [['dine', 80], ['draw', 60], ['stairs', 25], ['kitchen', 70]] }],
-    posts: ['lead', 'bags', 'wheel'], trouble: ['dance', 'expert', 'same_wedding', 'photographer'],
+    posts: ['lead', 'bags', 'wheel'], trouble: ['dance', 'expert', 'same_wedding', 'photographer'], span: 270,
   },
   // ------------------------------------------------------------ the courier's case
   'gems.bump': {
