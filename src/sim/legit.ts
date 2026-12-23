@@ -200,7 +200,7 @@ export function cmdLegit(c: Ctx, key: string, target: number): string {
     remember(w, h.id, pl.id, { kind: 'bond', act: 'married_in', w: 16 });
     remember(w, pl.id, h.id, { kind: 'bond', act: 'married_in', w: 12 });
     remember(w, sp.id, pl.id, { kind: 'bond', act: 'married_in', w: 10 });
-    grantFavour(c, pl, h, 'large', `a ${m.sex === 'm' ? 'son' : 'daughter'} given in marriage`);
+    grantFavour(c, pl, h, 'large', `gave ${nm(m)} to his family in marriage`);
     w.metrics.politicalMatches = (w.metrics.politicalMatches ?? 0) + 1;
     const church = rng.pick(['St. Anthony\'s', 'Our Lady of the Piers', 'St. Brendan\'s', 'the cathedral']);
     chron(w, { kind: 'wedding', head: 'A society wedding', text: `${nm(m)} married ${nm(sp)} at ${church}. The bride's people and the groom's sat on opposite sides of the aisle and looked at each other carefully. ${nm(h)}, ${mt.seat.title}, gave a toast about the old neighbourhood. Half the council came; the other half sent flowers.`, people: [m.id, sp.id, h.id, pl.id], houses: [pl.houseId, h.houseId], weight: 2, public: true });

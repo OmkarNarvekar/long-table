@@ -14,7 +14,7 @@ import { promote } from './gen';
 import { NICKS } from './data/names';
 import { defenceText } from './deaths';
 import {
-  beatingText, Cap, failedHitText, FAVOURS_LARGE, FAVOURS_SMALL, favourText, first, He, him, his, murderText, nm, numberWord, slapText, venue, yearOfDay,
+  beatingText, Cap, failedHitText, favourText, first, He, him, his, murderText, nm, numberWord, slapText, venue, yearOfDay,
 } from './text';
 import { raise } from './events';
 import { afterKilling } from './ops';
@@ -83,7 +83,7 @@ function spend(w: World, actor: Person, target: Person, factor: number) {
   recompute(r);
 }
 
-function standingGain(p: Person, n: number) { p.standing = Math.max(0, Math.min(100, p.standing + n)); }
+export function standingGain(p: Person, n: number) { p.standing = Math.max(0, Math.min(100, p.standing + n)); }
 
 export function maybeNickname(c: Ctx, p: Person) {
   const { rng, w } = c;
@@ -259,15 +259,13 @@ export function threaten(c: Ctx, actor: Person, target: Person, children: boolea
 
 // ---------------------------------------------------------------- kindness
 
-export function doFavour(c: Ctx, giver: Person, receiver: Person, size: FavourSize, what?: string) {
+/** A good turn done outside the ordinary run of troubles: on a job, in a war, at a table. The street hears of the bigger ones. */
+export function doFavour(c: Ctx, giver: Person, receiver: Person, size: FavourSize, what = 'did him a good turn') {
   const { w, rng } = c;
-  const text = what ?? (size === 'small' ? rng.pick(FAVOURS_SMALL) : rng.pick(FAVOURS_LARGE));
-  grantFavour(c, giver, receiver, size, text);
-  giver.wealth -= size === 'small' ? 50 : size === 'large' ? 400 : 1000;
+  grantFavour(c, giver, receiver, size, what);
   if (size !== 'small' || rng.chance(0.2)) standingGain(giver, size === 'small' ? 1 : 2);
-  // small favours are the weather of the city; only some of them make the record
-  const notable = (p: Person) => p.rank !== 'none' || w.houses[p.houseId]?.head === p.id || p.houseId === w.player.houseId;
-  if (giver.houseId !== receiver.houseId && (size === 'small' ? notable(giver) && notable(receiver) : notable(giver) || notable(receiver)) && rng.chance(size === 'small' ? 0.04 : 0.25)) chron(w, { kind: 'favour', text: favourText(rng, giver, receiver, text), people: [giver.id, receiver.id], houses: [giver.houseId, receiver.houseId], weight: size === 'small' ? 1 : 2, public: false });
+  const notable = (p: Person) => p.standing >= 40 || p.houseId === w.player.houseId;
+  if (giver.houseId !== receiver.houseId && size !== 'small' && (notable(giver) || notable(receiver)) && rng.chance(0.25)) chron(w, { kind: 'favour', text: favourText(rng, giver, receiver, what), people: [giver.id, receiver.id], houses: [giver.houseId, receiver.houseId], weight: 1, public: false });
 }
 
 export function gift(c: Ctx, giver: Person, receiver: Person, amount: number) {

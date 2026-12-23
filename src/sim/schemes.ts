@@ -175,7 +175,7 @@ export function executeScheme(c: Ctx, s: Scheme): string | void {
         target.wealth -= lost; owner.wealth += Math.round(lost * 0.6);
         const sec = addSecret(w, target, { kind: 'debt', about: owner.id, severity: 3 });
         sec.knownBy.push(owner.id);
-        grantFavour(c, owner, target, 'large', s.how === 'horses' ? 'covered a bad week at the track' : 'carried a debt at cards');
+        grantFavour(c, owner, target, 'large', s.how === 'horses' ? 'covered his bad week at the track' : `carried his marker for $${lost.toLocaleString()} at cards`);
         return s.how === 'horses' ? `The sure thing ran fifth. So did the one after it. ${first(target)} owes you $${lost.toLocaleString()} and the rest of ${his(target)} life.` : `${first(target)} lost $${lost.toLocaleString()} on Thursday and signed a marker for the rest. ${He(target)} belongs to you now, in the way that matters.`;
       }
       if (rng.chance(0.4 + skill(target, 'cunning') * 0.02)) { remember(w, target.id, owner.id, { kind: 'wound', act: 'rigged', w: 18 }); return `${first(target)} watched the dealer's hands for an hour, stood up, and said what ${he(target)} had seen in front of the whole room.`; }

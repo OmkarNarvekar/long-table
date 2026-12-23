@@ -136,6 +136,7 @@ function livelihood(w: World, p: Person): string {
   if (p.role === 'retired') return `was retired, and lived on ${mainStreet(w, p)}`;
   if (p.role === 'homemaker') return `kept house on ${mainStreet(w, p)}`;
   if (p.role === 'child') return 'was still at school';
+  if (p.role === 'idle') return 'was out of work that year, and looking';
   const r = ROLES[p.role]?.label ?? p.role;
   return `was ${an(r)} ${r}`;
 }

@@ -971,7 +971,7 @@ function applyFx(c: Ctx, job: Job, fx?: string): string {
     case 'dread_civ': case 'dread_victim': { const v = civ(); if (v) remember(w, v.id, pl.id, { kind: 'dread', act: 'threatened', w: 22 }); return ''; }
     case 'seen': case 'witness': hooks.addHeat?.(pl, 10); return '';
     case 'menace': pl.rep.menace = Math.min(100, pl.rep.menace + 3); return '';
-    case 'mercy': { pl.rep.generosity = Math.min(100, pl.rep.generosity + 3); pl.rep.honour = Math.min(100, pl.rep.honour + 2); const v = civ(); if (v) { remember(w, v.id, pl.id, { kind: 'debt', act: 'showed_mercy', w: 20 }); hooks.favour?.(c, pl, v); } return ''; }
+    case 'mercy': { pl.rep.generosity = Math.min(100, pl.rep.generosity + 3); pl.rep.honour = Math.min(100, pl.rep.honour + 2); const v = civ(); if (v) { remember(w, v.id, pl.id, { kind: 'debt', act: 'showed_mercy', w: 20 }); hooks.favour?.(c, pl, v, 'small', 'let them off with what they had, on a job'); } return ''; }
     case 'hard': pl.rep.menace = Math.min(100, pl.rep.menace + 2); pl.rep.honour = Math.max(-100, pl.rep.honour - 2); { const v = civ(); if (v) remember(w, v.id, pl.id, { kind: 'wound', act: 'took_rent', w: 14 }); } return '';
     case 'honour': pl.rep.honour = Math.min(100, pl.rep.honour + 3); return '';
     case 'outrage': hooks.outrage?.(w, 6, job.outfit); return '';
@@ -990,7 +990,7 @@ function applyFx(c: Ctx, job: Job, fx?: string): string {
     }
     case 'arrest_one': { const x = crew.length ? rng.pick(crew) : pl; pinch(c, x, JOB[job.def], job); return x.id === pl.id ? '' : `${first(x)} was picked up.`; }
     case 'bust': { job.mod = (job.mod ?? 0) - 0.6; job.heatMod = (job.heatMod ?? 0) + 6; return ''; }
-    case 'debtor': { const v = civ(); if (v) hooks.favour?.(c, pl, v, 'large'); return ''; }
+    case 'debtor': { const v = civ(); if (v) hooks.favour?.(c, pl, v, 'large', 'left them their money, on a night when nobody else would have'); return ''; }
     case 'boss_saved': case 'boss_life': case 'boss_life_hurt': case 'boss_hurt': {
       const boss = o ? P(w, o.boss) : undefined;
       if (!boss || boss.id === pl.id) return '';
@@ -1010,7 +1010,7 @@ function applyFx(c: Ctx, job: Job, fx?: string): string {
 export const hooks: {
   beating?: (c: Ctx, a: Person, b: Person, place?: string) => void; murder?: (c: Ctx, a: Person, b: Person, at?: { place: string }) => void; die?: (c: Ctx, p: Person, cause: string, at?: Scene) => void;
   outrage?: (w: World, n: number, oid: number | null) => void; addHeat?: (p: Person, n: number) => void; outfitHeat?: (o: Outfit, n: number) => void;
-  hoodHeat?: (w: World, hood: number, n: number) => void; favour?: (c: Ctx, giver: Person, receiver: Person, size?: 'small' | 'large') => void;
+  hoodHeat?: (w: World, hood: number, n: number) => void; favour?: (c: Ctx, giver: Person, receiver: Person, size?: 'small' | 'large', what?: string) => void;
   lifeDebt?: (c: Ctx, saver: Person, saved: Person) => void; sendToPrison?: (c: Ctx, p: Person, years: number, crime: string) => void;
   pinched?: (c: Ctx, p: Person, job: Job, years: number) => void; openCase?: (c: Ctx, o: Outfit, why: string) => void;
   sentiment?: (w: World, hood: number, oid: number, respect: number, fear: number) => void; union?: (c: Ctx, o: Outfit) => void; election?: (c: Ctx, o: Outfit) => void;

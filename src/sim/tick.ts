@@ -9,7 +9,7 @@ import { tickSchemes, tickSecrets } from './schemes';
 import { spreadRumours } from './rumour';
 import { fadeMemories, performTelling } from './memory';
 import { tickFeuds, tickHostility } from './hostility';
-import { lapseFavours } from './favours';
+import { favoursOwedBy, favoursOwedTo, lapseFavours } from './favours';
 import { outfitTick, settleStanding } from './outfits';
 import { maybeNickname } from './acts';
 import { raise, seasonalPlayerEvents } from './events';
@@ -39,6 +39,7 @@ export function advanceDay(c: Ctx): boolean {
   jobsDaily(c);
   if (w.people[w.player.charId]?.inside) prisonDaily(c);
   proxyDaily(c);
+  troublesDaily(c);
   directorDaily(c, (k, x) => raise(c, k, x, true));
   const t = dateOf(w.day);
   const monthStart = t.d === 1;
@@ -129,6 +130,7 @@ import { dayHours, livingMult } from './kit';
 import { jobsDaily } from './jobs';
 import { governStanding } from './standing';
 import { proxyDaily } from './deniables';
+import { troublesDaily } from './troubles';
 import { prisonDaily } from './prison/pass';
 import { wire } from './wire';
 
@@ -156,6 +158,10 @@ function yearly(c: Ctx) {
   for (const id of w.deniables ?? []) { const p = w.people[id]; if (p?.cutout && !p.cutout.done) protectedIds.add(id); }
   for (const j of w.jobs ?? []) if (!j.done) { protectedIds.add(j.leader); for (const x of j.crew) protectedIds.add(x); if (j.target !== undefined) protectedIds.add(j.target); if (j.giver !== undefined) protectedIds.add(j.giver); }
   for (const id of Object.keys(w.player.set ?? {})) protectedIds.add(Number(id));
+  // whoever is in the player's book, and whoever is in trouble that he knows of
+  for (const f of favoursOwedTo(w, w.player.houseId)) protectedIds.add(f.debtor);
+  for (const f of favoursOwedBy(w, w.player.houseId)) protectedIds.add(f.creditor);
+  for (const t of w.troubles ?? []) if (!t.end && t.heard) protectedIds.add(t.who);
   for (const id of idx.full) if (w.people[id].turned) protectedIds.add(id);
   // a faction that is still alive keeps its leader and its men in detail
   for (const f of w.factions ?? []) if (f.ended === undefined) { protectedIds.add(f.leader); for (const m of f.members) protectedIds.add(m); }

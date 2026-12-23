@@ -13,6 +13,7 @@ import { ensureEras, eraStartDay } from './eras';
 import { ERA, stanceOf } from './data/eras';
 import type { EraKey } from './types';
 import { directorView } from './director';
+import { sendSomebody } from './troubles/letters';
 import { GOAL_WORDS } from './orgbrain';
 import { YEAR, yearOf } from './calendar';
 import { members } from './outfits';
@@ -207,7 +208,9 @@ export function runCheat(c: Ctx, cmd: CheatCmd): CheatResult {
       mark(c, `Everyone in ${nm(p)}'s family and outfit would die for ${p.sex === 'm' ? 'him' : 'her'}.`, [p.id]); return ok('Loyalty, bought wholesale.');
     }
     case 'skipYears': { const target = w.day + Math.round(cmd.years * YEAR); const auto = w.player.auto; w.player.auto = true; while (w.day < target) advanceDay(c); w.player.auto = auto; mark(c, `${cmd.years} years passed in an afternoon.`, []); return ok(`Skipped ${cmd.years} years.`); }
-    case 'event': raise(c, cmd.kind, eventCtx(c, cmd.kind), true); return ok(`Event ${cmd.kind} fired.`);
+    case 'event':
+      if (cmd.kind === 'favour_asked') return sendSomebody(c) ? ok('Somebody is on the stairs.') : { ok: false, msg: 'Nobody you could help is in trouble just now.' };
+      raise(c, cmd.kind, eventCtx(c, cmd.kind), true); return ok(`Event ${cmd.kind} fired.`);
     case 'preset': return preset(c, cmd.name);
     case 'war': {
       const pl = w.people[w.player.charId];
@@ -279,7 +282,7 @@ export function runCheat(c: Ctx, cmd: CheatCmd): CheatResult {
     case 'favour': {
       const p = w.people[cmd.id]; const pl = w.people[w.player.charId]; if (!isAlive(p) || !pl || p.id === pl.id) break;
       promote(c, p);
-      grantFavour(c, pl, p, cmd.size, 'a service the Back Room remembers');
+      grantFavour(c, pl, p, cmd.size, 'did him a service the Back Room remembers');
       mark(c, `${nm(p)} owes ${nm(pl)} a ${cmd.size} favour.`, [p.id, pl.id]);
       return ok(`${nm(p)} owes you a ${cmd.size} favour.`);
     }
@@ -427,7 +430,6 @@ function eventCtx(c: Ctx, kind: string): Record<string, number | string> {
   const x = rng.pick(someone);
   switch (kind) {
     case 'insulted': return { by: x.id, place: 'outside the social club on Gannet Street', n: 9 };
-    case 'favour_asked': return { from: x.id };
     case 'peace_offered': return { from: x.id };
     case 'warned_of_plot': { const inf = rng.pick(someone); return { plotter: x.id, informer: inf.id }; }
     case 'plot_found': return { plotter: x.id };
