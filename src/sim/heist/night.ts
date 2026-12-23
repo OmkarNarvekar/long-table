@@ -28,13 +28,12 @@ const KIND: Record<FolkKind, { n: string; tough: number; brave: number }> = {
 export function openNight(s: Score, i: NightIn): Env {
   const { way } = i;
   const rng = new Rng(i.seed);
-  for (const f of way.fixes ?? []) if (!s.place.fixes.some((q) => q.id === f.id)) s.place.fixes.push(structuredClone(f));
   for (const k of way.known ?? []) s.known[k] = 1;
-  const p = s.place;
+  const p = s.place!;
   const alarm = way.alarm === 'era' ? (i.year < 1927 ? 'none' : i.year < 1955 ? 'bell' : 'wire') : way.alarm === 'wire' && i.year < 1932 ? 'bell' : way.alarm;
   const n: Night = {
     rng: i.seed, at: way.at[0] * 3600 + way.at[1] * 60, t: 0, mode: way.mode, ...(way.signal ? { signal: 1 as const } : {}),
-    stir: 0, top: 0, shouts: 0, alarm, law: { mins: i.law.mins, men: i.law.men, shoot: i.law.shoot },
+    stir: way.signal ? 0 : Math.round(s.wary * 0.35), top: 0, shouts: 0, alarm, law: { mins: Math.max(2, i.law.mins - (s.wary >= 50 ? 1 : 0)), men: i.law.men, shoot: i.law.shoot },
     men: i.men, folk: [], doors: {}, fix: {},
     car: { r: way.car, ...middle(p.rooms.find((r) => r.id === way.car)!), load: 0, v: 0, cap: i.car.cap, fast: i.car.fast },
     end: way.mins * 60, due: [], had: {}, log: [], tally: { shots: 0, hurt: 0, dead: 0, cop: 0, faces: 0, broke: 0, kind: 0 },
@@ -50,10 +49,11 @@ export function openNight(s: Score, i: NightIn): Env {
   // the people
   way.folk.forEach((sp, ix) => {
     if (sp.p !== undefined && !rng.chance(sp.p)) return;
+    if (sp.k === 'cop' && s.have.beat) return;
     const base = KIND[sp.k];
     const sex = sp.sex ?? (sp.k === 'cust' || sp.k === 'clerk' || sp.k === 'guest' ? (rng.chance(0.5) ? 'f' : 'm') : sp.k === 'maid' ? 'f' : 'm');
     const w = i.name(sp.k, sex, ix);
-    const at = sp.x !== undefined ? { x: sp.x, y: sp.y ?? 50 } : spot(e, sp.r);
+    const at = sp.x !== undefined ? { x: p.flip ? 100 - sp.x : sp.x, y: sp.y ?? 50 } : spot(e, sp.r);
     const f: Folk = {
       id: `${sp.k}${ix}`, k: sp.k, n: sp.n ?? w.n ?? base.n, ...(w.name ? { name: w.name } : {}), ...(w.pid !== undefined ? { pid: w.pid } : {}), sex: w.sex ?? sex, r: sp.r, ...at,
       st: sp.asleep ? 'asleep' : sp.bought ? 'bought' : 'calm', tough: sp.tough ?? base.tough, brave: sp.brave ?? base.brave,
@@ -140,7 +140,9 @@ export function ways(e: Env, m: Man, id: string): { how: string; secs: number; p
     if (d.lk === 'glass') { if (lv > 0 && !open) out.push({ how: 'cut', secs: [0, 120, 80, 50][lv], p: 0.94 }); out.push({ how: 'smash', secs: 6, p: 1 }); return out; }
     if (open) return [{ how: 'force', secs: [0, 6, 12, 40][lock], p: 1 }];
     if (e.n.mode === 'guise' && folkNear(e, d).length) out.push({ how: 'ask', secs: 18, p: chance(e, m, 0.62, 'talker', 'presence') });
-    out.push({ how: 'pick', secs: Math.round([260, 160, 100, 60][lv] * [0, 0.7, 1, 1.6][lock]), p: chance(e, m, 0.74 - lock * 0.09, 'mechanic') });
+    const cased = knows(e, 'doors');
+    if (e.s.have.cutters && (d.k === 'grille' || d.k === 'gate')) out.push({ how: 'cutters', secs: 25, p: 1 });
+    out.push({ how: 'pick', secs: Math.round([260, 160, 100, 60][lv] * [0, 0.7, 1, 1.6][lock] * (cased ? 0.8 : 1)), p: chance(e, m, 0.74 - lock * 0.09 + (cased ? 0.07 : 0), 'mechanic') });
     out.push({ how: 'force', secs: [0, 25, 40, 120][lock], p: 1 });
     return out;
   }
@@ -150,9 +152,10 @@ export function ways(e: Env, m: Man, id: string): { how: string; secs: number; p
   if (key && !(f && (f.k === 'case' || f.k === 'boxes' || f.k === 'truck'))) out.push({ how: 'make', secs: 30, p: clamp(chance(e, m, 0.6, 'gun', 'presence') - (key.brave - 9) * 0.03 + (knows(e, 'who') ? 0.14 : 0), 0.05, 0.96) });
   if (f && (f.k === 'case' || f.k === 'boxes' || f.k === 'truck') && lock) { out.push({ how: f.k === 'case' ? 'smash' : 'bar', secs: f.k === 'case' ? 3 : f.k === 'truck' ? 45 : 60, p: 1 }); return out; }
   if (e.s.have.combo) out.push({ how: 'combo', secs: 40, p: 0.96 });
-  if (lv > 0) out.push({ how: 'dial', secs: Math.round([0, 22, 15, 9][lv] * 60 * [0, 0.6, 0.9, 1.4][hard]), p: chance(e, m, 0.72 - hard * 0.12, 'mechanic', 'discretion') });
-  if (e.s.have.drill) out.push({ how: 'drill', secs: Math.round([15, 10, 8, 6][lv] * 60 * [0, 0.6, 1, 1.5][hard]), p: 0.97 });
-  if (e.s.have.soup) out.push({ how: 'soup', secs: 210, p: chance(e, m, 0.74, 'mechanic', 'nerve') });
+  const read = knows(e, 'box') ? 1 : 0;
+  if (lv > 0) out.push({ how: 'dial', secs: Math.round([0, 22, 15, 9][lv] * 60 * [0, 0.6, 0.9, 1.4][hard] * (read ? 0.8 : 1)), p: chance(e, m, 0.72 - hard * 0.12 + read * 0.1, 'mechanic', 'discretion') });
+  if (e.s.have.drill) out.push({ how: 'drill', secs: Math.round([15, 10, 8, 6][lv] * 60 * [0, 0.6, 1, 1.5][hard] * (read ? 0.75 : 1)), p: 0.97 });
+  if (e.s.have.soup) out.push({ how: 'soup', secs: 210, p: chance(e, m, 0.74 + read * 0.08, 'mechanic', 'nerve') });
   if (hard < 3) out.push({ how: 'peel', secs: Math.round([18, 13, 10, 8][lv] * 60 * [0, 0.6, 1.1, 2][hard]), p: 0.9 });
   return out;
 }
@@ -160,7 +163,7 @@ export function ways(e: Env, m: Man, id: string): { how: string; secs: number; p
 export const opener = (e: Env): Folk | undefined => e.n.folk.find((f) => f.k === 'boss' && f.from === undefined && (f.st === 'held' || f.st === 'tied' || f.st === 'calm' || f.st === 'bought')) ?? e.n.folk.find((f) => f.k === 'clerk' && f.from === undefined && !!e.p.rooms.find((r) => r.id === f.r) && (f.st === 'held' || f.st === 'tied') && (e.p.t === 'track' || e.p.t === 'rail'));
 const folkNear = (e: Env, d: Door) => e.n.folk.filter((f) => (f.r === d.a || f.r === d.b) && f.st === 'calm' && f.from === undefined);
 /** What each way of opening a thing sounds like, a turn. */
-const RACKET: Record<string, number> = { pick: 0.3, dial: 0, cut: 1, dig: 1.1, drill: 2.3, peel: 1.7, bar: 1.4, force: 0, smash: 0, soup: 0, combo: 0, ask: 0, make: 0 };
+const RACKET: Record<string, number> = { cutters: 1.2, pick: 0.3, dial: 0, cut: 1, dig: 1.1, drill: 2.3, peel: 1.7, bar: 1.4, force: 0, smash: 0, soup: 0, combo: 0, ask: 0, make: 0 };
 
 /** The door or the box he would start on to get at something worth having. */
 function obstacle(e: Env, m: Man): { id: string; box?: boolean } | undefined {
@@ -359,6 +362,8 @@ function patrol(e: Env) {
 function police(e: Env, dt: number) {
   const { n } = e, L = n.law;
   if (L.called === undefined) return;
+  // the set in the car has the police band on it: they hear the number of their own street
+  if (!L.known && e.s.have.radio && n.t - L.called > 25 && L.here === undefined && once(e, 'radio')) { L.known = 1; halt(e, 'radio', { m: n.men.find((m) => m.st === 'car')?.id ?? lead(e).id }); return; }
   if (L.here === undefined) {
     const out = lookout(e, e.p.front);
     if (n.t >= L.due! - 50 && out && !L.known) { L.known = 1; if (once(e, 'cars')) halt(e, 'cars', { m: out.id, early: 1 }); return; }
@@ -545,6 +550,7 @@ function done(e: Env, m: Man, d: Doing, fix: Fix | undefined, door: Door | undef
       if (d.how === 'force') { stir(e, n.mode === 'open' ? 6 : 26, m.r); tell(e, 'forced', undefined, { m, x }); }
       else if (d.how === 'smash') { stir(e, n.mode === 'open' ? 10 : 46, m.r); tell(e, 'smashed', undefined, { m, x }); }
       else if (d.how === 'cut') tell(e, 'glass', undefined, { m, x });
+      else if (d.how === 'cutters') { stir(e, 3, m.r); tell(e, 'cutters', undefined, { m, x }); }
       else if (d.how === 'dig') { say(e, 'The last brick comes out in {ms} hands. On the other side it is dark, and cooler, and smells of paper.', 'good', { m }); steady(e, 8); }
       else if (d.how === 'ask') say(e, '{M} {knocks|knock}, and {says|say} something, and {on} is opened from the inside.', undefined, { m, x });
       else tell(e, 'picked', undefined, { m, x });
@@ -881,7 +887,7 @@ export function verbsFor(e: Env, m: Man, id: string): Verb[] {
   if (id === 'car' && m.st === 'in') out.push({ key: 'car', label: m.load ? 'Take it to the car' : 'Go to the car' });
   return out;
 }
-export const HOW_LABEL: Record<string, string> = { pick: 'Pick it', force: 'Force it', cut: 'Cut the glass', smash: 'Smash it', dig: 'Dig', dial: 'Work the dial', drill: 'Drill it', soup: 'Blow it', peel: 'Peel the back off', bar: 'Use the bar', combo: 'Use the numbers', ask: 'Knock, and ask', make: 'Make him open it' };
+export const HOW_LABEL: Record<string, string> = { cutters: 'Use the cutters', pick: 'Pick it', force: 'Force it', cut: 'Cut the glass', smash: 'Smash it', dig: 'Dig', dial: 'Work the dial', drill: 'Drill it', soup: 'Blow it', peel: 'Peel the back off', bar: 'Use the bar', combo: 'Use the numbers', ask: 'Knock, and ask', make: 'Make him open it' };
 const pc = (p: number) => `${Math.round(p * 100)} in 100`;
 export const mins = (s: number) => (s < 90 ? `${Math.round(s / 5) * 5} seconds` : `about ${Math.round(s / 60)} minutes`);
 /** His chance of getting hold of somebody without a sound. */
@@ -914,7 +920,7 @@ export function order(e: Env, id: number, on: string, verb: string): string | un
 
 /** The night as it stands, picked up again after a save. */
 export function envOf(s: Score, way: Way, year: number): Env | undefined {
-  return s.night ? { s, n: s.night, p: s.place, way, rng: new Rng(s.night.rng), year } : undefined;
+  return s.night && s.place ? { s, n: s.night, p: s.place, way, rng: new Rng(s.night.rng), year } : undefined;
 }
 export { tie };
 export type { Mode, Post, Stop };

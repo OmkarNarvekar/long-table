@@ -27,7 +27,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** Lower-case the first letter only, so Harrow Field and Rum Row keep their capitals. */
 const low = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 /** A street in the neighbourhood, for stories that need one. */
-function streetOf(w: World, hood: number): string {
+export function streetOf(w: World, hood: number): string {
   const vs = w.venues.filter((v) => v.hood === hood && v.street);
   return vs.length ? vs[hood % vs.length].street : 'the avenue';
 }
@@ -194,7 +194,7 @@ export function loadOf(w: World, p: Person): number {
   return runningJobs(w, p.id).filter((j) => j.leader === p.id).reduce((n, j) => n + jobLoad(JOB[j.def]), 0);
 }
 
-function pickVictim(c: Ctx, hood: number, kind: JobDef['victim']): Person | undefined {
+export function pickVictim(c: Ctx, hood: number, kind: JobDef['victim']): Person | undefined {
   const { w, rng } = c;
   const idx = ensureIndex(w);
   const pool: Person[] = [];

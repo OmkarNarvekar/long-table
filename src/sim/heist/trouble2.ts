@@ -133,7 +133,7 @@ add({
       const f = F(e), l = top(e, 'talker', 'presence');
       return [
         { key: 'sit', label: '"Put the dish down, sweetheart. Go and stand with your father."', who: l, run: () => { hold(e, f); f.r = 'shop'; f.x = 50; f.y = 52; stir(e, -12); e.n.tally.kind++; did(l, 'kind'); return 'She goes. He puts his arm round her and does everything you ask after that, quickly, and without being asked twice.'; } },
-        just('lock', 'Shut her in the workroom.', () => { tie(e, f); f.r = 'work'; f.x = 30; f.y = 30; stir(e, 16); return 'She does not cry. She kicks the door, slowly and hard, for as long as you are there.'; }),
+        just('lock', 'Shut her in the workroom.', () => { tie(e, f); f.r = 'work'; f.x = roomOf(e, 'work').x + 17; f.y = 30; stir(e, 16); return 'She does not cry. She kicks the door, slowly and hard, for as long as you are there.'; }),
         by(e, 'home', '"Go home and tell your mother he will be late."', 'talker', 'presence', 0.4, (ok) => { f.st = 'off'; if (ok) return 'She looks at her father, and he nods. She goes home and says he will be late, and does not eat anything.'; later(e, 'call', 40); return 'She says yes, sir. You hear her shoes in the alley. She is running.'; }, { hint: 'She is fourteen, not four.' }),
       ];
     },
@@ -355,7 +355,7 @@ add({
       const f = F(e);
       return [
         by(e, 'send', '"Send him for coffee. You always send him for coffee."', 'gun', 'presence', 0.64, (ok) => { f.st = ok ? 'off' : 'fled'; if (ok) return 'The manager opens the door four inches and sends him for coffee. For six, he says. The boy counts the hats and goes.'; later(e, 'call', 50); return 'He has never been sent for coffee in his life. He goes. He goes the wrong way.'; }),
-        just('in', 'Let him in. Take his umbrella.', () => { f.r = 'hall'; f.x = 33; f.y = 72; tie(e, f); return 'He gives you the umbrella and says good morning, sir. Then he sits where he is put, with his hands on his knees.'; }, 'One more to mind.'),
+        just('in', 'Let him in. Take his umbrella.', () => { f.r = 'hall'; f.x = roomOf(e, 'hall').x + 33; f.y = 72; tie(e, f); return 'He gives you the umbrella and says good morning, sir. Then he sits where he is put, with his hands on his knees.'; }, 'One more to mind.'),
       ];
     },
   },

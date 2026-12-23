@@ -3,7 +3,9 @@
 import type { Env } from './env';
 import { inside } from './env';
 import { everybodyOut, tick } from './night';
-import { atStop, choose, type TOpt } from './trouble';
+import { cardOf, choose, type TOpt } from './trouble';
+import './trouble2';
+import './trouble3';
 import { moment, now } from './kerb';
 
 export type Style = 'careful' | 'random' | 'bold';
@@ -11,9 +13,7 @@ export type Style = 'careful' | 'random' | 'bold';
 const LAST: Record<string, number> = { shoot: -0.35, shield: -0.3, up: -0.25, hit: -0.1, gun: -0.08, fire: -0.2, leave: -0.12, let: -0.05, risk: -0.3, roof: -0.12 };
 
 export function answer(e: Env, style: Style = 'careful'): string | undefined {
-  const at = atStop(e);
-  if (!at) return undefined;
-  const opts = at.t.opts(e, at.st).filter((o) => !o.off);
+  const opts = (cardOf(e)?.opts ?? []).filter((o) => !o.off);
   if (!opts.length) return undefined;
   if (style === 'random') return e.rng.pick(opts).key;
   const worth = (o: TOpt) => (o.p ?? 0.62) + (LAST[o.key] ?? 0) + (o.key === 'go' ? (e.n.law.known ? 0.3 : -0.25) : 0) + (style === 'bold' && (o.key === 'work' || o.key === 'last') ? 0.3 : 0) - (o.cost ?? 0) / 2000 - (o.secs ?? 0) / (e.n.mode === 'open' ? 260 : 4000);

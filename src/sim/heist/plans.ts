@@ -363,7 +363,7 @@ export const PLANS: Record<string, () => Place> = { loft, shop, bank, plant, dep
 export function mirror(p: Place): Place {
   const fx = (x: number) => Math.round((100 - x) * 10) / 10;
   return {
-    ...p,
+    ...p, flip: p.flip ? undefined : 1,
     rooms: p.rooms.map((q) => ({ ...q, x: fx(q.x + q.w) })),
     doors: p.doors.map((q) => ({ ...q, x: fx(q.x), ...(q.x2 !== undefined ? { x2: fx(q.x2) } : {}) })),
     fixes: p.fixes.map((q) => ({ ...q, x: fx(q.x) })),

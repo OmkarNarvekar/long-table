@@ -51,7 +51,7 @@ export function now(e: Env) {
   n.signal = undefined; n.had.nowp = Math.round(at.p * 100); n.had.went = n.t;
   for (const o of n.men) if (o !== m) drop(o);
   // one of the things that belong to this sort of work, soon after, when there is one and the dice say so
-  const pool = e.way.trouble?.filter((k) => k !== 'chain' && k !== 'tug') ?? [];
+  const pool = e.way.trouble?.filter((k) => k !== 'chain' && k !== 'tug' && k !== 'ball_game' && k !== 'wrong_turn') ?? [];
   if (pool.length && e.rng.chance(0.8)) n.due.push({ k: e.rng.pick(pool), at: n.t + e.rng.int(5, 14) });
   if (f.k === 'car' || e.way.posts[0] === 'wheel') { grab(e, m, f.id, f.k === 'car' ? 'block' : 'fare'); return; }
   f.path = undefined; f.go = undefined;
@@ -74,7 +74,7 @@ export function grab(e: Env, m: Man, on: string, how?: string) {
     if (ok) { f.st = 'held'; n.had.stopped = 1; shake(e, 4); stir(e, 12); say(e, 'The way is shut in front of {f} and behind it. It stops with its nose against your bumper.', 'good', { f }); halt(e, 'boxed', { f: f.id, m: lead(e).id }); } else halt(e, 'swerve', { f: f.id, m: m.id });
     return;
   }
-  if (how === 'fare') { if (ok) { hold(e, f); f.st = 'busy'; f.until = 1e9; halt(e, 'fare', { f: f.id, m: m.id }); } else halt(e, 'no_fare', { f: f.id, m: m.id }); return; }
+  if (how === 'fare') { if (ok) { hold(e, f); f.st = 'busy'; f.until = 1e9; halt(e, rng.chance(0.6) ? 'ball_game' : 'fare', { f: f.id, m: m.id }); } else halt(e, 'no_fare', { f: f.id, m: m.id }); return; }
   if (how === 'switch') {
     if (!ok) { halt(e, 'fumbled', { f: f.id, m: m.id }); return; }
     takeCase(e, m, f);

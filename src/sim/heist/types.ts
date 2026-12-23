@@ -66,6 +66,8 @@ export interface Deco { k: string; x: number; y: number; w?: number; h?: number;
 export interface Place {
   t: string;
   h: number;
+  /** Drawn the other way round. */
+  flip?: 1;
   /** Where the police come to first, and where they come to second. */
   front: string; rear: string;
   rooms: Room[]; doors: Door[]; fixes: Fix[];
@@ -265,32 +267,40 @@ export interface Road {
 // ---------------------------------------------------------------- the score, from the first look to the last dollar
 
 /** Something being found out or got ready, by one man, over some days. */
-export interface Leg { k: string; by: number; due: number; done?: 1; ok?: 1; say?: string }
+export interface Leg { k: string; by: number; due: number }
 export interface Note { day: number; s: string; k?: 'bad' | 'good' }
-export interface Count { step: number; short?: Record<number, number>; up?: 'true' | 'short'; goods?: 'now' | 'hold' | 'away'; left?: string; done?: 1 }
+/** What has been settled at the table: the way in, who comes, where each of them stands and what goes in the bag. */
+export interface Plan { approach: string; crew: number[]; posts: Record<number, Post>; bag: string[]; cut: 'even' | 'big' | 'small' }
+/** The money on the table. Each man's envelope is as agreed, or thin, or fat; and the capo hears the true figure or another. */
+export interface Count { take: number; env: Record<number, -1 | 0 | 1>; up: 'true' | 'short' }
 export interface Score {
   v: 1;
-  /** The day the tip goes cold. */
-  until: number;
-  place: Place;
+  /** The job's own dice: the building, what is in it and who works there come out of this and nothing else. */
+  seed: number;
   title: string; street: string;
   /** Who made the safe. */
-  maker?: string;
+  maker: string;
   known: Partial<Record<Know, 1>>;
   have: Record<string, number>;
   /** How much the place has noticed of men in brown hats, 0 to 100. */
   wary: number;
   legs: Leg[];
   notes: Note[];
-  posts: Record<number, Post>;
-  /** The worth of everything in the place, for the job as it was offered. */
+  plan?: Plan;
+  /** How many times it has been put off. */
+  put?: number;
+  real: { watch?: number; boss?: number };
+  /** Drawn when the night begins, and thrown away when it is over. */
+  place?: Place;
+  /** What everything in the place is worth, tonight, by this way in. */
   worth: number;
-  real?: { watch?: number; boss?: number };
-  on?: number;                    // the day it is set for
   night?: Night;
   road?: Road;
   count?: Count;
-  /** What happened, once it has: kept after the plan and the night are thrown away. */
+  /** What happened, once it has. */
   end?: ScoreEnd;
 }
-export interface ScoreEnd { take: number; mode: Mode; mins: number; quiet?: 1; men: { id: number; end: string; hurt: number; did: Record<string, number> }[] }
+export interface ScoreEnd {
+  day: number; take: number; approach: string; mode: Mode; mins: number; quiet?: 1; shots: number; dead: number;
+  men: { id: number; n: string; end: NonNullable<Man['end']>; hurt: number; line: string; got: number }[];
+}

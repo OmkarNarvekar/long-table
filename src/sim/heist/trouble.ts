@@ -6,6 +6,7 @@ import { best, chance, clamp, crewIn, dist, doorOf, fixOf, inside, knows, lead, 
 import { beside, bolt, callLaw, did, doorNow, drop, fixNow, halt, hit, hold, hurtFolk, later, leave, loud, nearestTo, openDoor, phones, seenBy, send, sendFolk, shake, shot, steady, stir, tie, trip } from './deeds';
 import { bindReady, drive, HOW_LABEL, mins, setTo, takeOdds, ways } from './night';
 import { fmt, say } from './lines';
+import { Rng } from '../rng';
 
 export interface TOpt {
   key: string;
@@ -177,7 +178,7 @@ add({
       const f = F(e), t = top(e, 'talker', 'cunning'), g = top(e, 'gun', 'presence');
       const out: TOpt[] = [];
       if (f.st === 'tied') out.push({ key: 'him', label: `Hold it to his ear. "Say you fell asleep."`, who: g, p: clamp(chance(e, g, 0.66, 'gun', 'presence') - (f.brave - 9) * 0.04 + (knows(e, 'who') ? 0.08 : 0), 0.05, 0.95), run: (ok) => { if (ok) { later(e, 'agency', 45 * 60, { f: f.id }); return '{F} says he fell asleep. The voice tells him it is the third time this month, and rings off.'; } callLaw(e, 'phone', e.rng.chance(0.5)); return '{F} says he fell asleep, and calls the man Harold. There is nobody at the agency called Harold.'; } });
-      out.push({ key: 'as', label: '"Clock\'s stuck again. I\'ll do it by hand."', who: t, p: clamp(chance(e, t, 0.46, 'talker', 'cunning') + (knows(e, 'who') ? 0.18 : 0), 0.05, 0.95), run: (ok) => { if (ok) { later(e, 'agency', 45 * 60, { f: f.id }); return `{M} {does|do} the voice. It is not a good one, but it is a quarter to three in the morning at the other end as well.`; } callLaw(e, 'phone', false); return 'There is a pause. "Put him on," says the voice, and {m} {hangs|hang} up.'; } });
+      out.push({ key: 'as', label: '"Clock\'s stuck again. I\'ll do it by hand."', who: t, p: clamp(chance(e, t, 0.46, 'talker', 'cunning') + (knows(e, 'who') ? 0.18 : 0), 0.05, 0.95), run: (ok) => { if (ok) { later(e, 'agency', 45 * 60, { f: f.id }); return `{M} {does|do} the voice. It would not fool a child. At a quarter to three in the morning it does very well.`; } callLaw(e, 'phone', false); return 'There is a pause. "Put him on," says the voice, and {m} {hangs|hang} up.'; } });
       out.push({ key: 'ring', label: 'Let it ring.', hint: 'They send a man round when nobody answers.', run: () => { callLaw(e, 'phone', true, -240); return 'It rings thirty-one times. When it stops it is worse. They will send somebody. Not at once.'; } });
       return out;
     },
@@ -253,7 +254,7 @@ add({
       const m = top(e, 'mechanic', 'nerve');
       return [
         { key: 'go', label: 'That is it. Out, with what we have.', run: () => { leave(e, false); return 'You go down with your arms full and the bell going over your heads.'; } },
-        { key: 'work', label: `Two minutes more. Fill the bags.`, hint: 'You will have to tell them when to stop.', run: () => { for (const q of inside(e)) q.stuck = undefined; e.n.had.hurry = 1; shake(e, 6); return 'Everybody works faster, and drops more.'; } },
+        { key: 'work', label: `Two minutes more. Fill the bags.`, hint: 'You will have to tell them when to stop.', run: () => { for (const q of inside(e)) q.stuck = undefined; shake(e, 6); return 'Everybody works faster, and drops more.'; } },
         { key: 'box', label: 'Stop that noise.', hint: 'The neighbours might go back to bed. The precinct will not.', who: m, p: chance(e, m, 0.6, 'mechanic', 'nerve'), run: (ok) => { m.stuck = 30; if (ok) { e.n.law.due = (e.n.law.due ?? 0) + 90; stir(e, -40); return '{M} {puts|put} a coat into it, and then a boot. It chokes and stops. The quiet is worse.'; } hit(e, m); return '{M} {comes|come} down off the ledge faster than {he} went up.'; } },
       ];
     },
@@ -293,7 +294,7 @@ add({
       const open = () => { const q = now(); q.open = 1; q.left = undefined; steady(e, 6); did(m, 'box'); };
       const out: TOpt[] = [
         { key: 'soft', label: knows(e, 'who') && f.name ? `"${f.name.split(' ')[0]}. Nobody will blame you. What is the first number?"` : '"Breathe. Nobody is going to blame you. What is the first number?"', hint: 'It takes a little while.', who: t, p: clamp(chance(e, t, 0.62, 'talker', 'presence') + (knows(e, 'who') ? 0.1 : 0), 0.05, 0.95), run: (ok) => { t.stuck = 24; if (ok) { open(); e.n.tally.kind++; return '{Fhe} says the numbers under {fhis} breath like a prayer, and turns the wheel. It opens.'; } now().how = undefined; e.n.had.nokey = 1; stir(e, 8); return '{Fhe} tries. {Fhe} really does try. It will not open for {fhim} today.'; } },
-        { key: 'hard', label: `Break ${f.sex === 'f' ? 'her' : 'his'} finger.`, hint: 'It nearly always works. Everybody in the room will tell it for years.', who: g, p: clamp(chance(e, g, 0.84, undefined, 'nerve') - (f.brave - 9) * 0.02, 0.05, 0.96), run: (ok) => { e.n.tally.hurt++; did(g, 'cruel'); seenBy(e, f); stir(e, 14); shake(e, 6); if (ok) { open(); return 'It makes less noise than you would think. {F} opens it with the other hand.'; } f.st = 'down'; now().how = undefined; e.n.had.nokey = 1; return '{F} faints. {Fhe} was telling the truth.'; } },
+        { key: 'hard', label: `Break ${f.sex === 'f' ? 'her' : 'his'} finger.`, hint: 'It nearly always works. Everybody in the room will tell it for years.', who: g, p: clamp(chance(e, g, 0.84, undefined, 'nerve') - (f.brave - 9) * 0.02, 0.05, 0.96), run: (ok) => { e.n.tally.hurt++; did(g, 'cruel'); seenBy(e, f); stir(e, 14); shake(e, 6); if (ok) { open(); return 'It makes a small dry noise. {F} opens it with the other hand.'; } f.st = 'down'; now().how = undefined; e.n.had.nokey = 1; return '{F} faints. {Fhe} was telling the truth.'; } },
         { key: 'us', label: 'Then we do it ourselves.', run: () => { now().how = undefined; now().left = undefined; e.n.had.nokey = 1; halt(e, 'box', { m: m.id, on: st.on }); return ''; } },
         { key: 'leave', label: 'Leave it. Take what is lying about.', run: () => { now().off = 1; now().how = 'none'; drop(m); return '{F} sits down on the floor in front of it, and puts {fhis} head on {fhis} knees.'; } },
       ];
@@ -476,12 +477,20 @@ add({
 
   // -------------------------------------------------------------- the police
 
+  radio: {
+    title: 'The set',
+    text: (e) => fmt(e, `A flat voice in the static. "Car nineteen, car nineteen." Then it says the name of the street you are in, and spells it. That is about ${Math.max(1, Math.round(((e.n.law.due ?? 0) - e.n.t) / 60))} minutes, for car nineteen.`),
+    opts: (e) => [
+      { key: 'go', label: 'Out, then. Before he has finished spelling it.', run: () => { leave(e, false); return ''; } },
+      { key: 'work', label: 'We know when they are coming. Use it.', hint: 'You will have to say when.', run: () => { steady(e, 3); return 'You put your watch on the table, face up.'; } },
+    ],
+  },
   cars: {
     title: 'They are coming',
-    text: (e) => fmt(e, e.rng.pick(['{M} {has|have} seen them. Two cars at the far end, no lights, no siren. There is perhaps a minute.', 'Two notes and then two more from {m}, outside. That was the signal nobody wanted. There is a minute, if they stop to talk it over.'])),
+    text: (e) => fmt(e, e.rng.pick(['{M} {has|have} seen them. Two cars at the far end, no lights, no siren. There is a minute, if that.', 'Two notes and then two more from {m}, outside. That was the signal nobody wanted. There is a minute, if they stop to talk it over.'])),
     opts: (e) => [
       { key: 'go', label: 'Out. Leave the rest.', run: () => { leave(e, false); return 'Nobody needs telling twice.'; } },
-      { key: 'last', label: 'Finish what is in your hands.', hint: 'It will be close.', run: () => { e.n.had.last = 1; later(e, 'x', 1); for (const m of inside(e)) if (m.doing?.k === 'bag') m.doing.left = Math.min(m.doing.left, 4); shake(e, 8); return 'They finish what is in their hands. Everybody is listening to something else.'; } },
+      { key: 'last', label: 'Finish what is in your hands.', hint: 'It will be close.', run: () => { e.n.had.last = 1; for (const m of inside(e)) if (m.doing?.k === 'bag') m.doing.left = Math.min(m.doing.left, 4); shake(e, 8); return 'They finish what is in their hands. Everybody is listening to something else.'; } },
     ],
   },
   law: {
@@ -592,8 +601,8 @@ add({
       const f = F(e), d = M(e), g = top(e, 'gun', 'presence', e.n.men.filter((m) => m.st === 'in' || m.st === 'car'));
       const take = () => { const id = f.has; if (id) { const fx = fixOf(e, id)!; e.n.car.v += fx.goods!.each * (fixNow(e, id).u ?? 0); fixNow(e, id).u = 0; f.has = undefined; } f.st = 'fled'; };
       return [
-        { key: 'switch', label: 'Brake hard at a crossing, and help him with his things.', hint: 'He will not know until the bank.', who: d, p: clamp(chance(e, d, 0.46, 'wheelman', 'cunning'), 0.05, 0.95), run: (ok) => { seenBy(e, f); if (ok) { take(); did(d, 'switch'); leave(e, false); return 'The case goes on the floor, and a case is picked up off the floor. {F} tips a quarter.'; } stir(e, 40); halt(e, 'fumbled', { f: f.id, m: d.id }); return '{F} was thrown forward, and is sitting back, and is looking at the lock on the case.'; } },
-        { key: 'round', label: 'Twelve blocks. Stop where the others are standing.', who: g, p: clamp(chance(e, g, 0.72, 'gun', 'presence'), 0.05, 0.95), run: (ok) => { loud(e); seenBy(e, f); if (ok) { take(); leave(e, false); return 'The door opens on both sides at once. {F} hands the case across like a man passing the salt, and gets out into the wrong street.'; } shot(e); if (e.rng.chance(0.5)) hit(e, d); take(); leave(e, false); return '{F} is chained to it, and armed, and does not care for the neighbourhood. You have the case. It has cost something.'; } },
+        { key: 'switch', label: 'Brake hard at a crossing, and help him with his things.', hint: 'He will not know until the bank.', who: d, p: clamp(chance(e, d, 0.46, 'wheelman', 'cunning') + (e.n.had.friend ? 0.12 : e.n.had.doubt ? -0.12 : 0), 0.05, 0.95), run: (ok) => { seenBy(e, f); if (ok) { take(); did(d, 'switch'); leave(e, false); return 'The case goes on the floor, and a case is picked up off the floor. {F} tips a quarter.'; } stir(e, 40); halt(e, 'fumbled', { f: f.id, m: d.id }); return '{F} was thrown forward, and is sitting back, and is looking at the lock on the case.'; } },
+        { key: 'round', label: 'Twelve blocks. Stop where the others are standing.', who: g, p: clamp(chance(e, g, 0.62, 'gun', 'presence') + (e.n.had.friend ? 0.12 : e.n.had.doubt ? -0.12 : 0), 0.05, 0.95), run: (ok) => { if (ok) { loud(e); seenBy(e, f); take(); leave(e, false); return 'The door opens on both sides at once. {F} hands the case across like a man passing the salt, and gets out into the wrong street.'; } halt(e, 'wrong_turn', { f: f.id, m: d.id }); return ''; } },
       ];
     },
   },
@@ -623,6 +632,16 @@ export function atStop(e: Env): { t: Trouble; st: Stop } | undefined {
   e.f = st.f !== undefined ? e.n.folk.find((f) => f.id === st.f) : undefined;
   e.r = st.r;
   return { t, st };
+}
+/** The same night with its own copy of the dice, for looking at a card without disturbing anything. */
+export const peek = (e: Env): Env => ({ ...e, rng: new Rng([...e.n.rng] as typeof e.n.rng) });
+/** What is on the card: read as often as anybody likes, and always the same. */
+export function cardOf(e: Env): { k: string; title: string; text: string; opts: TOpt[] } | undefined {
+  const a = peek(e), b = peek(e);
+  const at = atStop(a), as = atStop(b);
+  if (!at || !as) return undefined;
+  const title = typeof at.t.title === 'string' ? at.t.title : at.t.title(a);
+  return { k: at.st.k, title, text: at.t.text(a, at.st), opts: as.t.opts(b, as.st).map((o) => ({ ...o, label: fmt(b, o.label) })) };
 }
 bindReady((e, k) => { const t = T[k]; return t && (t.cast ? t.cast(e) : {}); });
 

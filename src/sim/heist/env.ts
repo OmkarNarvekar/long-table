@@ -45,6 +45,7 @@ export function chance(e: Env, m: Man, base: number, role?: Role, sk?: SkillKey)
   let p = base;
   if (role) p += BONUS[m.lv[role] ?? 0];
   if (sk) p += (m.sk[sk] - 9) * 0.025;
+  if (role === 'gun' && m.you && e.s.have.piece) p += e.s.have.piece / 100;
   if (m.calm < 50) p -= (50 - m.calm) * 0.004;
   p -= m.hurt * 0.12;
   return Math.round(clamp(p, 0.05, 0.96) * 100) / 100;

@@ -1,4 +1,5 @@
 import type { RngState } from './rng';
+import type { Score } from './heist/types';
 
 export type SkillKey = 'nerve' | 'cunning' | 'acumen' | 'presence' | 'discretion';
 export type Skills = Record<SkillKey, number>;
@@ -215,6 +216,7 @@ export interface Job {
   player?: boolean;
   twist?: string;           // which premise of the kind it is (see Twist in data/jobs.ts), chosen when it was made
   note?: string;            // a premise written for this one job alone: the loose end a finished job left
+  score?: Score;            // a big score that is cased, planned and played out on the floor (see sim/heist/)
 }
 
 /** A sponsored career: a relative put through the academy, law school or the ward club, years before it pays. */

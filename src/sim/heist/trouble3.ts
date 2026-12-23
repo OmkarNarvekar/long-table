@@ -1,15 +1,18 @@
 // The rest of the trouble that belongs somewhere: the airfield, the street, the mail train, the track and the widow's house.
 import type { Env } from './env';
+import type { Folk } from './types';
 import { crewIn, fixOf, inside, lead, roomOf } from './env';
-import { bolt, callLaw, did, drop, fixNow, halt, hit, hold, hurtFolk, later, leave, loud, openDoor, send, shake, shot, steady, stir, tie, unitsIn } from './deeds';
+import { bolt, callLaw, did, fixNow, halt, hit, hold, hurtFolk, later, leave, loud, openDoor, seenBy, shake, shot, steady, stir, tie, unitsIn } from './deeds';
 import { fmt } from './lines';
-import { add, by, cash, enters, extra, F, just, M, near, pay, some, top, usd, type TOpt } from './trouble';
+import { add, by, cash, enters, extra, F, just, M, near, pay, some, top, usd } from './trouble';
 
 const other = (e: Env) => { const c = inside(e).filter((m) => !m.you && m.hurt < 2 && m.post !== 'watch'); return c.length ? e.rng.pick(c) : undefined; };
 const one = (e: Env) => other(e) ?? lead(e);
 /** The man who had it, after it has been had off him. */
 const mark = (e: Env) => e.n.folk.find((f) => f.k === 'mark' && f.from === undefined && f.st !== 'off' && f.st !== 'dead');
 const holder = (e: Env) => e.n.men.find((m) => m.v > 0 && (m.st === 'in' || m.st === 'car')) ?? e.n.men.find((m) => m.st === 'in') ?? lead(e);
+/** The case is on the wrong side of the glass, and he is out on the pavement. */
+const fareTake = (e: Env, f: Folk) => { const id = f.has; if (id) { e.n.car.v += fixOf(e, id)!.goods!.each * (fixNow(e, id).u ?? 0); fixNow(e, id).u = 0; f.has = undefined; } f.st = 'fled'; seenBy(e, f); leave(e, false); };
 const lose = (e: Env, share: number) => { const m = holder(e); m.v = Math.round(m.v * (1 - share)); e.n.car.v = Math.round(e.n.car.v * (1 - share)); };
 
 add({
@@ -133,14 +136,13 @@ add({
   },
   wrong_bag: {
     title: 'It is light',
-    cast: (e) => { const f = mark(e); const m = holder(e); return f && m.v > 0 ? { f: f.id, m: m.id } : undefined; },
+    cast: (e) => { const f = mark(e); const m = holder(e); if (!f || !(m.v > 0)) return undefined; const v = m.v; m.v = 0; return { f: f.id, m: m.id, x: { v } }; },
     text: (e) => fmt(e, '{M} {has|have} it open. There are two sandwiches in it, and yesterday\'s paper, and an apple. Across the street {f} is feeling the front of {fhis} own coat, to make sure.'),
-    opts: (e) => {
-      const f = F(e), m = M(e), had = m.v;
-      m.v = 0;
+    opts: (e, st) => {
+      const f = F(e), m = M(e);
       return [
-        by(e, 'back', 'Go back. It is under his coat.', 'muscle', 'nerve', 0.66, (ok) => { stir(e, 18); if (ok) { m.v = had; hold(e, f); m.stuck = 6; return 'It is under his coat, in a flat belt that his wife made for him. He says he told them it would not work.'; } m.v = 0; bolt(e, f); e.n.tally.faces++; return 'He sees {m} coming and goes in at the nearest door, which is a fire station.'; }, { who: m }),
-        just('go', 'Eat the apple. Go home.', () => { m.v = 0; e.n.had.missed = 1; return 'It is quite a good apple.'; }),
+        by(e, 'back', 'Go back. It is under his coat.', 'muscle', 'nerve', 0.66, (ok) => { stir(e, 18); if (ok) { m.v = Number(st.x?.v ?? 0); hold(e, f); m.stuck = 6; return 'It is under his coat, in a flat belt that his wife made for him. He says he told them it would not work.'; } m.v = 0; bolt(e, f); e.n.tally.faces++; return 'He sees {m} coming and goes in at the nearest door. It is a fire station.'; }, { who: m }),
+        just('go', 'Eat the apple. Go home.', () => { e.n.had.missed = 1; return 'It is quite a good apple.'; }),
       ];
     },
   },
@@ -157,11 +159,10 @@ add({
     },
   },
   handcuff: {
-    title: 'There is a cuff',
-    cast: (e) => { const f = mark(e); return f && !e.n.had.cuffed && e.n.mode === 'guise' ? { f: f.id, m: holder(e).id } : undefined; },
+    title: 'Small print',
+    cast: (e) => { const f = mark(e), m = holder(e); return f && (m.v > 0 || e.n.car.v > 0) && e.n.mode === 'guise' ? { f: f.id, m: m.id } : undefined; },
     text: (e) => fmt(e, 'Two streets on, {m} {puts|put} the case on {his} knee to look at it. It is the right one. It is also the kind that sends up a little flag of red smoke when it is opened by somebody who does not know how, and it says so, in small print, on a brass plate.'),
     opts: (e) => {
-      e.n.had.cuffed = 1;
       return [
         by(e, 'open', 'Open it from the hinges.', 'mechanic', 'cunning', 0.58, (ok) => { if (ok) return 'The hinges come out like teeth. The smoke is there in its tin, quite new, with a ribbon on it.'; lose(e, 0.35); e.n.tally.faces++; return 'It is a very bright red. It gets on the stones, and the seats, and {m}, and it does not come off.'; }),
         just('later', 'Leave it shut. There is a man who does these.', () => { lose(e, 0.12); return 'He does them for one in eight.'; }),
@@ -182,25 +183,23 @@ add({
   },
   ball_game: {
     title: 'The ball game',
-    cast: (e) => { const d = e.n.men.find((m) => m.st === 'car') ?? lead(e); return mark(e) && e.n.men.some((m) => m.v > 0 || e.n.car.v > 0) ? undefined : { m: d.id, f: mark(e)?.id }; },
     text: (e) => fmt(e, '"You see the game?" says {f}, from the back. {M} {has|have} not seen a game since {he} {was|were} nine. "What did you think of that call in the seventh?"'),
     opts: (e) => {
       const d = M(e);
       return [
-        by(e, 'robbed', '"We were robbed."', 'talker', 'cunning', 0.76, (ok) => { if (ok) { stir(e, -18); return '"That is just what I said," says {f}, and says it again, with the names of everybody concerned, for six blocks.'; } stir(e, 18); return '"We won," says {f}.'; }, { who: d }),
-        just('drive', '"I only drive, mister."', () => { stir(e, 6); return '{F} sits back. {Fhe} has begun to look at the licence on the dashboard. It has another man\'s face on it.'; }),
+        by(e, 'robbed', '"We were robbed."', 'talker', 'cunning', 0.76, (ok) => { halt(e, 'fare', { f: F(e).id, m: d.id }); if (ok) { e.n.had.friend = 1; stir(e, -18); return '"That is just what I said," says {f}, and says it again, with the names of everybody concerned, for six blocks.'; } stir(e, 18); e.n.had.doubt = 1; return '"We won," says {f}.'; }, { who: d }),
+        just('drive', '"I only drive, mister."', () => { halt(e, 'fare', { f: F(e).id, m: d.id }); stir(e, 6); return '{F} sits back, and looks out at the shops with the case on {fhis} knees.'; }),
       ];
     },
   },
   wrong_turn: {
     title: 'The wrong way',
-    cast: (e) => { const f = mark(e); const d = e.n.men.find((m) => m.st === 'car') ?? lead(e); return f && f.has ? { m: d.id, f: f.id } : undefined; },
     text: (e) => fmt(e, '"This is not the way," says {f}. {Fhe} has a hand on the strap, and the other has gone inside {fhis} coat.'),
     opts: (e) => {
       const f = F(e), d = M(e);
       return [
-        by(e, 'parade', '"They have the avenue shut. Some parade."', 'talker', 'cunning', 0.6, (ok) => { if (ok) { stir(e, -14); return '"There is always some parade," says {f}, and takes {fhis} hand out again.'; } stir(e, 24); shot(e); if (e.rng.chance(0.4)) hit(e, d); return 'There is no parade in {fhis} newspaper, and {fhe} has read all of it.'; }, { who: d }),
-        by(e, 'fast', 'Put your foot down. Let him hold on to something.', 'wheelman', 'nerve', 0.66, (ok) => { if (ok) { f.armed = undefined; return '{F} goes from one side of the cab to the other, twice, and what was in {fhis} coat goes under the seat.'; } stir(e, 20); hit(e, d); return 'You take a corner on two wheels, and {fhe} does not need both hands.'; }, { who: d }),
+        by(e, 'parade', '"They have the avenue shut. Some parade."', 'talker', 'cunning', 0.6, (ok) => { loud(e); fareTake(e, f); if (ok) { return '"There is always some parade," says {f}, and takes {fhis} hand out again. At the next corner both doors open at once.'; } shot(e); if (e.rng.chance(0.4)) hit(e, d); return 'There is no parade in {fhis} newspaper, and {fhe} has read all of it. You have the case. It has cost something.'; }, { who: d }),
+        by(e, 'fast', 'Put your foot down. Let him hold on to something.', 'wheelman', 'nerve', 0.66, (ok) => { loud(e); fareTake(e, f); if (ok) { return '{F} goes from one side of the cab to the other, twice, and what was in {fhis} coat goes under the seat. {Fhe} is let out by the gasworks, without {fhis} case.'; } shot(e); hit(e, d); return 'You take a corner on two wheels, and {fhe} does not need both hands.'; }, { who: d }),
       ];
     },
   },
@@ -230,7 +229,7 @@ add({
         by(e, 'talk', '"Son, there are four pounds of dynamite under your floor. Whose mail is it?"', 'talker', 'presence', 0.58, (ok, m) => { if (ok) { open(); did(m, 'talk'); return 'There is no dynamite. There is a conversation in there, in whispers. Then two bolts.'; } shot(e, 'path'); if (e.rng.chance(0.5)) hit(e, m); return 'He fires through the door. It goes a good deal wider than you would expect.'; }),
         by(e, 'sledge', 'The sledge. Stand to one side of it.', 'muscle', 'nerve', 0.76, (ok, m) => { m.stuck = 20; stir(e, 18); if (ok) { open(); return 'Nine blows, and on the tenth the whole door runs back on its rail. They are standing in the corner with the shotgun between them, pointing up.'; } openDoor(e, 'near'); shot(e, 'mail'); hit(e, m); return 'It gives, and the shotgun goes off as it does.'; }),
         { key: 'engineer', label: 'Bring the engineer. Let them hear him ask.', off: some(e, 'driver', ['held', 'tied', 'calm']) ? undefined : 'He has gone.', who: top(e, 'gun', 'presence'), p: 0.7, run: (ok) => { did(lead(e), 'cruel'); if (ok) { open(); return '"Billy," says the engineer. "It is Joe. I would take it as a kindness." The bolts go back.'; } stir(e, 12); return '"Billy," says the engineer, "you leave that door shut," and he shuts his own eyes.'; } },
-        f.has ? just('x', '', () => '') : just('leave', 'Uncouple them, then. Take the safe out through the far side.', () => { openDoor(e, 'far', true); stir(e, 20); return 'It means the bank, and the dark, and a door that has not been opened since the war.'; }, 'Slower. They will still be in there.'),
+        just('far', 'Keep him talking. The rest of you go round to the far door.', () => { openDoor(e, 'far', true); stir(e, 20); return 'It means the bank, and the dark, and a door that has not been opened since it was built. It opens.'; }, 'Slower. They will still be in there, with the shotgun.'),
       ];
     },
   },
@@ -275,7 +274,7 @@ add({
     opts: (e) => {
       const f = F(e);
       return [
-        by(e, 'pin', 'Pull the pin. Let him go without us.', 'mechanic', 'nerve', 0.64, (ok, m) => { m.stuck = 20; if (ok) { f.st = 'off'; later(e, 'call', 11 * 60); steady(e, 6); return 'The engine goes off into the night, very light on its feet, and leaves you the mail car standing by itself. He will not notice until the hill.'; } stir(e, 30); m.hurt = 1; return 'The pin comes out, and takes some of {ms} fingers with it.'.replace("takes some of {ms} fingers with it", 'catches {ms} hand as it comes. The couplings bang all down the line'); }),
+        by(e, 'pin', 'Pull the pin. Let him go without us.', 'mechanic', 'nerve', 0.64, (ok, m) => { m.stuck = 20; if (ok) { f.st = 'off'; later(e, 'call', 11 * 60); steady(e, 6); return 'The engine goes off into the night, very light on its feet, and leaves you the mail car standing by itself. He will not notice until the hill.'; } stir(e, 30); m.hurt = Math.max(m.hurt, 1) as typeof m.hurt; return 'The pin comes out, and catches {ms} hand as it comes. The couplings bang all the way down the line.'; }),
         by(e, 'cab', 'Get up on the footplate and keep him company.', 'gun', 'presence', 0.74, (ok, m) => { m.stuck = 240; if (ok) { hold(e, f); f.st = 'tied'; later(e, 'call', 9 * 60); return 'He puts the brake back on. He asks {m} if {he} {knows|know} what four minutes costs the company. {M} {does|do} not. He tells {him}.'; } f.st = 'alarmed'; callLaw(e, 'phone', true, 0); return 'He sees {m} coming up the steps, and opens the whistle, and ties it down.'; }),
         just('jump', 'Throw out what you can, and jump.', () => { for (const m of inside(e)) if (m.r === 'mail' && m.load) m.stuck = 10; leave(e, false); return 'It is moving at the pace of a man walking when the last of you comes down. The bags are all along the ditch.'; }),
       ];
@@ -453,7 +452,7 @@ add({
   },
   expert: {
     title: 'The man from the museum',
-    cast: (e) => { if (e.n.mode !== 'guise' || !inside(e).length || !unitsIn(e, 'paint')) return undefined; const f = enters(e, 'guest', 'the man from the museum', 'stairs', 'm', { brave: 8 }); f.x = 52; f.y = 47; return { f: f.id, m: top(e, 'talker', 'cunning').id }; },
+    cast: (e) => { if (e.n.mode !== 'guise' || !inside(e).length || !unitsIn(e, 'paint')) return undefined; const f = enters(e, 'guest', 'the man from the museum', 'stairs', 'm', { brave: 8 }); const q = fixOf(e, 'paint')!; f.x = q.x; f.y = q.y + 7; return { f: f.id, m: top(e, 'talker', 'cunning').id }; },
     text: () => 'There is a man with a small beard standing in front of the painting, with five people round him. He has been explaining the light for some time. He has only got as far as the window.',
     opts: (e) => {
       const f = F(e);
@@ -467,15 +466,14 @@ add({
   photographer: {
     title: 'Hold still, please',
     cast: (e) => { if (e.n.mode !== 'guise' || !inside(e).length) return undefined; const f = enters(e, 'guest', 'the society photographer', 'draw', 'm', { brave: 7 }); return { f: f.id, m: lead(e).id }; },
-    text: () => 'There is a young man with a camera, from the society page. He has got the widow, and a bishop, and he wants one more for the end of the row. "You, sir. With the shoulders. Just there."'.replace('You, sir. With the shoulders.', 'You. At the end there.'),
+    text: () => 'There is a young man with a camera, from the society page. He has got the widow, and a bishop, and he wants one more for the end of the row. "You. At the end there. Chin up."',
     opts: (e) => {
       const f = F(e), m = M(e), c = cash(e, 30);
       return [
         by(e, 'sneeze', 'Stand where he tells you, and sneeze.', undefined, 'cunning', 0.76, (ok) => { if (ok) { stir(e, -10); return 'On Sunday the page will have a widow, a bishop, and a large white handkerchief.'; } e.n.tally.faces += 3; return 'He has a very quick shutter. It is the best picture anybody has ever taken of you.'; }, { who: m }),
-        { key: 'pay', label: `"My wife thinks I am in Chicago." (${usd(c)})`.replace('My wife thinks', m.sex === 'f' ? 'My husband thinks' : 'My wife thinks'), cost: c, run: () => { pay(e, c); f.st = 'busy'; f.until = 1e9; return 'He gives you the plate. He has a drawer full of those, he says. It pays better than the newspaper.'; } },
+        { key: 'pay', label: `"My ${m.sex === 'f' ? 'husband' : 'wife'} thinks I am in Chicago." (${usd(c)})`, cost: c, run: () => { pay(e, c); f.st = 'busy'; f.until = 1e9; return 'He gives you the plate. He has a drawer full of those, he says. It pays better than the newspaper.'; } },
         just('refuse', '"Not me."', () => { stir(e, 16); return 'He looks at you with much more interest than before.'; }),
       ];
     },
   },
 });
-export { drop, send, type TOpt };
