@@ -3,7 +3,7 @@
 // city already has, and a way to mend it is open to a man only if he has the money, the office, the shop or the friend for it.
 import { dateOf, MONTHS, yearOf } from '../calendar';
 import type { FavourSize, Person, Seat, SeatKind, SkillKey, Trouble, TroubleKind, Venue, World } from '../types';
-import { age, ensureIndex, feel, has, him, his, houseMembers, isAlive, isInside, kinLabel, P, skill, type Ctx } from '../world';
+import { age, closeKin, ensureIndex, feel, has, him, his, houseMembers, isAlive, isInside, kinLabel, P, skill, type Ctx } from '../world';
 import { HOLD_FACTOR, holderOf, holdOf, seatOpen, seatsOf } from '../seats';
 import { owedBy } from '../favours';
 import { members } from '../outfits';
@@ -137,8 +137,8 @@ export const civilian = (w: World, p: Person) => p.outfitId === null && p.rank =
 
 /** What the richest grown member of a house could put down today: a family pays its own bills before it asks a stranger. */
 export function houseMoney(w: World, p: Person): number {
-  let best = p.wealth;
-  for (const m of houseMembers(w, p.houseId)) if (m.wealth > best && m.hood === p.hood && age(w, m) >= GROWN && free(w, m)) best = m.wealth;
+  let best = p.wealth;   // asked on any day of the month, so it goes by the family and not by the roll of the house
+  for (const m of closeKin(w, p)) if (m.wealth > best && m.houseId === p.houseId && m.hood === p.hood && age(w, m) >= GROWN && free(w, m)) best = m.wealth;
   return best;
 }
 

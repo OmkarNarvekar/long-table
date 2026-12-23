@@ -1,3 +1,4 @@
+// The favour book and word of trouble, as rows: used by the Ledger and the House page.
 import { useState } from 'react';
 import type { ActionOpt, ActionView, DebtView, TroubleView } from '../../sim/viewtypes';
 import { PersonLink, useNav } from '../components';

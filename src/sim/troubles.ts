@@ -12,6 +12,7 @@ import { bookWords, decideCallIn, favoursOwedTo, FAVOUR_WEIGHT, grantFavour, hol
 import { quietFor } from './director';
 import { standingGain } from './acts';
 import { raise } from './events';
+import { members } from './outfits';
 import { seatsOf } from './seats';
 import { moveSentiment } from './street';
 import { first, He, His, his as hisOf, nm } from './text';
@@ -354,16 +355,26 @@ export function troublesMonthly(c: Ctx) {
   // an election makes beggars of the men who are standing in it
   for (const e of w.elections ?? []) if (e.winner === -1 && e.day > w.day + 8) for (const cd of e.candidates) { const p = P(w, cd.id); if (free(w, p) && p.houseId !== w.player.houseId && rng.chance(0.3)) beginFor(c, p, { campaign: 1 }); }
   // a man whose envelope is light
-  for (const id of full) { const p = w.people[id]; if (p && inLife(p) && p.wealth < 40 && p.houseId !== w.player.houseId && rng.chance(0.05)) beginFor(c, p, { short: 1 }); }
+  for (const o of Object.values(w.outfits)) if (!o.dissolved) for (const p of members(w, o)) if (p.wealth < 40 && p.houseId !== w.player.houseId && rng.chance(0.05)) beginFor(c, p, { short: 1 });
   myOwnMonthly(c);
   goingRound(c);
 }
 
+// one walk round the city a day, whoever asks
+let doors: { w?: World; day: number; by: Map<number, Person[]> } = { day: -1, by: new Map() };
 /** Somebody ordinary and grown behind a door in this neighbourhood: a shopkeeper as often as not, because they have more to go wrong. */
 function doorIn(c: Ctx, hood: number, ok: (p: Person) => boolean = () => true): Person | undefined {
   const { w, rng } = c;
-  const pool: Person[] = [];
-  for (const id of ensureIndex(w).alive) { const p = w.people[id]; if (p.hood === hood && civilian(w, p) && p.houseId !== w.player.houseId && free(w, p) && p.role !== 'landlord' && !CLERGY.has(p.role) && !houseHas(w, p.houseId)) { const a = age(w, p); if (a >= 26 && a <= 70 && ok(p)) pool.push(p); } }
+  if (doors.w !== w || doors.day !== w.day) {
+    doors = { w, day: w.day, by: new Map() };
+    for (const id of ensureIndex(w).alive) {
+      const p = w.people[id];
+      if (p.outfitId !== null || p.rank !== 'none' || p.role === 'landlord' || CLERGY.has(p.role) || !civilian(w, p)) continue;
+      const a = age(w, p);
+      if (a >= 26 && a <= 70) { const l = doors.by.get(p.hood); if (l) l.push(p); else doors.by.set(p.hood, [p]); }
+    }
+  }
+  const pool = (doors.by.get(hood) ?? []).filter((p) => p.houseId !== w.player.houseId && free(w, p) && !houseHas(w, p.houseId) && ok(p));
   if (!pool.length) return undefined;
   const keep = pool.filter((p) => w.venues.some((v) => v.proprietor === p.id));
   return keep.length && rng.chance(0.4) ? rng.pick(keep) : rng.pick(pool);
@@ -504,16 +515,20 @@ function seek(c: Ctx, t: Trouble) {
     return;
   }
   const cands: { p: Person; way: Way; s: number }[] = [];
-  const pl = w.people[w.player.charId];
-  for (const p of askable(c, z)) {
-    if (p.id === pl?.id && !w.player.auto && (who.houseId === pl.houseId || (w.player.cool?.['trouble:ask'] ?? 0) > w.day || !newToHim(w, t.kind, t.about) || !hasReasonToAsk(w, who, pl))) continue;
+  const pl = w.people[w.player.charId], family = new Set(closeKin(w, who).map((k) => k.id));
+  // the people he thinks of first, and only then what each of them could do about it
+  const thought = askable(c, z).map((p) => {
     const f = getRel(w, who.id, p.id)?.f;
+    return { p, s: (f ? f.affection * 0.5 + f.respect * 0.12 + f.trust * 0.2 : 0) + (family.has(p.id) ? 25 : 0) + (p.outfitId !== null && p.outfitId === who.outfitId ? 14 : 0) + (p.hood === who.hood ? 10 : 0) + p.rep.generosity * 0.15 + p.standing * 0.12 + rng.gauss() * 9 };
+  }).sort((a, b) => b.s - a.s);
+  for (const { p, s } of thought) {
+    if (cands.length >= 5) break;
+    if (p.id === pl?.id && !w.player.auto && (who.houseId === pl.houseId || (w.player.cool?.['trouble:ask'] ?? 0) > w.day || !newToHim(w, t.kind, t.about) || !hasReasonToAsk(w, who, pl))) continue;
     const h = hatred(w, who.id, p.id);
     if (h > 20) continue;
     const way = bestWay(waysToHelp(w, p, t, false), p);
     if (!way) continue;
-    const kin = closeKin(w, who).some((q) => q.id === p.id);
-    cands.push({ p, way, s: (f ? f.affection * 0.5 + f.respect * 0.12 + f.trust * 0.2 : 0) + (kin ? 25 : 0) + (p.outfitId !== null && p.outfitId === who.outfitId ? 14 : 0) + (p.hood === who.hood ? 10 : 0) + p.rep.generosity * 0.15 + p.standing * 0.12 + (way.odds ?? 1) * 18 - h + rng.gauss() * 9 });
+    cands.push({ p, way, s: s + (way.odds ?? 1) * 18 - h });
   }
   cands.sort((a, b) => b.s - a.s);
   const best = cands[0];

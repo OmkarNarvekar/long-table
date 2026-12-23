@@ -84,6 +84,12 @@ every outfit how it will meet the times. The AI families choose a
 stance too, and some of them read the times wrong. The masthead and the Times page on the City screen say where you
 are.
 
+A favour is the answer to a trouble. Things go wrong in people's lives: a boy in the lockup, a fever, rent two months late, a
+shop held up twice in a month. Whoever puts it right is owed, and nobody owes for a thing he did not agree to. The Ledger opens
+on the book of debts (who owes whom, for what, and until when) and on word of who is in trouble, with what you could do about
+it. A debt buys one thing, and what it buys depends on who the man is: a baker can swear you were in his shop, a clerk can lose
+a sheet of paper, a boss can let a quarrel go.
+
 The other side of the family is the legitimate branch: you can pay for a son or a niece to become a lawyer, a priest's
 pupil, a reporter, a union man or a politician, keep a child out of the life, or marry one into a family that holds a
 seat. Careers take years and some of them land in seats, and a seat held by family by marriage leans your way.
