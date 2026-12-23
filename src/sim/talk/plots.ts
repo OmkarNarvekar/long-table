@@ -13,7 +13,7 @@ import { splitOutfit, stepAside } from '../family';
 import { startOp } from '../ops';
 import { warn } from '../acts';
 import { definingMemory, swearVendetta } from '../hostility';
-import { grantFavour } from '../favours';
+import { grantFavour, settleFavour } from '../favours';
 import { VERBS } from '../approaches';
 import { infl } from '../kit';
 import { fmtMonth } from '../calendar';
@@ -76,7 +76,7 @@ export function brings(w: World, s: Scheme, x: Person): string {
   if (nearHim(w, x, t)) return `${He(x)} knows where ${first(t)} eats, and with whom.`;
   const n = skill(x, 'nerve');
   if (x.kills > 0) return `${He(x)} has done it before.`;
-  return n >= 13 ? `Nerve ${n}. ${He(x)} would do the heavy part.` : n >= 9 ? `Nerve ${n}. ${He(x)} would not run.` : `Nerve ${n}. ${He(x)} could sit in the car.` + (me.outfitId === null ? '' : '');
+  return n >= 13 ? `Nerve ${n}. ${He(x)} would do the heavy part.` : n >= 9 ? `Nerve ${n}. ${He(x)} would not run.` : `Nerve ${n}. ${He(x)} could sit in the car.`;
 }
 /** What the player is risking by asking him. Empty when there is nothing to say about it. */
 export function riskOf(w: World, s: Scheme, x: Person): string {
@@ -387,7 +387,6 @@ registerSpecs({
     },
   },
 });
-import { settleFavour } from '../favours';
 function settle(c: Ctx, id: number, ok: boolean, me: Person, o: Person) { const f = c.w.favours.find((q) => q.id === id); if (f && f.status === 'open') settleFavour(c, f, ok, me, o); }
 
 /** Go now, ready or not. */
@@ -408,4 +407,3 @@ export function leaveOut(c: Ctx, id: number, who: number): string {
   return `You told ${nm(x)} it was off. ${He(x)} said that was a relief, and did not look relieved. ${He(x)} still knows what ${he(x)} knows.`;
 }
 export { killOdds };
-void feel; void luck;

@@ -682,6 +682,8 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     sat_badly: `${pair} sat down together in ${yr}, and it did not go well.`,
     sat_with: `${pair} sat down together in ${yr}, and nobody was in a hurry to get up.`,
     saw_through_me: `${doer} asked ${hm} one question in ${yr}, and had the answer off ${hs} face before ${hh} gave it.`,
+    taught_him: `${yours ? 'You' : doer} taught ${hm} something worth knowing, in ${yr}, and did it ${yours ? 'yourself' : subj.sex === 'f' ? 'herself' : 'himself'}, at a kitchen table, with the clock going.`,
+    took_him_in: `${you ? 'You were' : `${He(holder)} was`} in the wrong crew, and in ${yr} ${dm} paid to have ${hm} in ${yours ? 'yours' : subj.sex === 'f' ? 'hers' : 'his'}.`,
     saw_to_it: `There was something ${hh} wanted, in ${yr}, and ${dm} saw to it.`,
     seen_with: `Somebody saw ${dm} with ${vref} in ${yr}, and made a point of mentioning it.`,
     spoken_for: `${Hh} heard ${dm} well spoken of in ${yr}, by ${vref}, who does not do it for everybody.`,

@@ -262,10 +262,10 @@ say(stat.well > stat.badly, 'more of them go well than badly'); say(stat.badly >
     say(!!v, 'the underboss can be put out of his seat');
     if (v) {
       read('plot', JSON.stringify(host.command({ c: 'act', key: 'plot_oust', target: t.id, opt: 'me' })));
-      const s = myPlot(w)!, n0 = countVoices(w, s).pct;
-      for (const q of members(w, o).filter((z) => z.id !== t.id && z.id !== me.id && z.id !== o.boss).slice(0, 6)) s.accomplices.push(q.id);
-      const n1 = countVoices(w, s).pct;
-      say(n1 > n0, 'every man who is with you moves it', `${n0} to ${n1} in 100`);
+      const s = myPlot(w)!, n0 = countVoices(w, s).for;
+      for (const q of members(w, o).filter((z) => z.id !== t.id && z.id !== me.id && z.id !== o.boss && (z.rank === 'soldier' || z.rank === 'capo' || z.rank === 'consigliere')).slice(0, 6)) s.accomplices.push(q.id);
+      const n1 = countVoices(w, s).for;
+      say(n1 > n0, 'every man who is with you moves it', `${n0} to ${n1} voices, ${countVoices(w, s).pct} in 100`);
       w.player.ap = 6;
       const res = host.command({ c: 'plot', op: 'table', id: s.id }) as { text: string };
       read('table', res.text); if (show) console.log(res.text);

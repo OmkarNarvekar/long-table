@@ -457,6 +457,6 @@ registerAsks(LIST);
 /** Across the table, it is one more thing to say; the page opens the sheet for it (Talk.tsx) and the asking comes back through `ask`. */
 registerTopics([{
   key: 'ask', tone: 'biz', again: true, label: (_w, _m, x) => `Ask ${him(x)} for something`, hint: (_w, _m, x) => `You will see what ${he(x)} weighs, and what might tip it.`,
-  weight: (w, _m, x, t) => (askList(w, x.id).length ? 1.7 + Math.min(1, t.warm / 30) : 0),
+  weight: (w, _m, x, t) => (askList(w, x.id).some((q) => !q.off) ? 1.7 + Math.min(1, t.warm / 30) : 0),
   run: () => { /* the sheet does it */ },
 }]);

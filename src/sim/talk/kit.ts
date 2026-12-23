@@ -53,6 +53,8 @@ export interface WantDef {
   ways?: (w: World, me: Person, x: Person, want: Want) => WantWay[];
   /** May the player give his word on it, and by when (days)? False: it is not his to promise. Default 360. */
   word?: (w: World, me: Person, x: Person, want: Want) => number | false;
+  /** Nobody but the player can have brought it about, so it counts as his doing without asking how. */
+  only?: boolean;
   /** He would not own up to it to the player (a captain who wants the player's own chair). */
   hidden?: (w: World, x: Person, want: Want, me: Person) => boolean;
 }
