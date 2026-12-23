@@ -110,6 +110,7 @@ export const ROLES: Record<string, { label: string; crime: boolean; income: numb
   baker: { label: 'baker', crime: false, income: 35 },
   dockworker: { label: 'longshoreman', crime: false, income: 30 },
   patrolman: { label: 'patrolman', crime: false, income: 35 },
+  sergeant: { label: 'police sergeant', crime: false, income: 45 },
   detective: { label: 'detective', crime: false, income: 45 },
   reporter: { label: 'reporter', crime: false, income: 40 },
   priest: { label: 'parish priest', crime: false, income: 15 },

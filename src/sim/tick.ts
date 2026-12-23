@@ -153,6 +153,9 @@ function yearly(c: Ctx) {
   for (const cd of w.crackdowns ?? []) if (!cd.ended) { protectedIds.add(cd.lead); for (const id of cd.force) protectedIds.add(id); }
   for (const id of idx.alive) { const p = w.people[id]; if (p.vendetta) { protectedIds.add(p.id); protectedIds.add(p.vendetta.target); } if (p.inside || p.career || p.fugitive !== undefined) protectedIds.add(p.id); }
   for (const s of w.seats ?? []) if (s.holder !== undefined) protectedIds.add(s.holder);
+  for (const id of [...(w.force?.race?.men.map((r) => r.id) ?? []), w.force?.hunt?.by]) if (id !== undefined) protectedIds.add(id);
+  // the policemen in the player's own long stories (threads/file.ts, squad.ts, blue.ts)
+  for (const t of w.threads ?? []) if (!t.done && (t.kind === 'file' || t.kind === 'squad' || t.kind === 'blue')) for (const id of [t.b, t.c]) if (id !== undefined && id >= 0) protectedIds.add(id);
   for (const inv of w.cases ?? []) if (inv.phase !== 'closed') { protectedIds.add(inv.lead); for (const t of inv.targets) protectedIds.add(t); for (const x of inv.sources) protectedIds.add(x); }
   for (const inf of w.informants ?? []) if (inf.burned === undefined) protectedIds.add(inf.person);
   for (const id of w.deniables ?? []) { const p = w.people[id]; if (p?.cutout && !p.cutout.done) protectedIds.add(id); }

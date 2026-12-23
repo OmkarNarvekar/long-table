@@ -38,14 +38,17 @@ export interface ServiceDef {
 /** One of them, ready to be shown. */
 export interface Service { key: string; label: string; hint: string; block?: string; odds?: number; favour: Favour; takes: FavourSize }
 
-// The police have a list of their own (src/sim/force/). Until it is bound here, a policeman can do the three things at the bottom.
+// The police have a list of their own (src/sim/force/services.ts, bound here at startup).
 export interface CopHook {
   /** Every key `list` can ever return: the dossier's menu is made once, at startup. */
   keys: string[];
-  list: (w: World, cop: Person) => { key: string; label: string; hint: string; block?: string }[];
+  /** `used` is what the book says he did for it: "lost a page out of a file". */
+  list: (w: World, cop: Person) => { key: string; label: string; hint: string; block?: string; used?: string }[];
   run: (c: Ctx, cop: Person, key: string, arg?: number) => string;
 }
 export const serviceHooks: { police?: CopHook } = {};
+/** The police's own list is for a man in an outfit. Anybody else has the three things at the bottom. */
+const badges = (w: World): CopHook | undefined => (w.people[w.player.charId]?.outfitId !== null ? serviceHooks.police : undefined);
 
 // ---------------------------------------------------------------- finding things for them to do
 
@@ -363,7 +366,7 @@ export const SERVICES: ServiceDef[] = [
     used: (x) => { const h = guest(x); return `introduced ${nm(x.pl)} to ${h ? nm(h) : 'somebody useful'}`; },
     run: (c, x) => { const h = guest(x)!; remember(c.w, h.id, x.pl.id, { kind: 'bond', act: 'introduced', w: 12 }); remember(c.w, h.id, x.pl.id, { kind: 'esteem', act: 'introduced', w: 6 }); return `${brief(x.d)} took you to a christening where ${nm(h)} was a guest and said you were a friend of the family. ${nm(h)} has a dry handshake and asked what line you were in, and laughed at the answer.`; },
   },
-  // until src/sim/force/ binds its own list: the three things any policeman who owes you could do
+  // the three things any policeman who owes him could do for a man with no outfit behind him
   {
     key: 'blind', takes: 'small',
     can: (x) => POLICE.has(x.d.role) && ((x.w.hoodState[x.pl.hood]?.heat ?? 0) >= 12 || (x.pl.heat ?? 0) >= 10),
@@ -417,7 +420,6 @@ export const SERVICES: ServiceDef[] = [
   },
 ];
 const BY_KEY = new Map(SERVICES.map((s) => [s.key, s]));
-const COP_STAND_IN = new Set(['blind', 'let_go', 'lost_file']);
 
 // ---------------------------------------------------------------- asking
 
@@ -434,8 +436,7 @@ const costOf = (s: ServiceDef, x: Sx) => (s.key === 'forgive' ? -60 : ({ small: 
 /** How one service stands between two people. Undefined when it is not something this man could do. */
 export function serviceFor(w: World, pl: Person, d: Person, s: ServiceDef, fs = callable(w, pl, d)): Service | undefined {
   if (!fs.length || !isAlive(d)) return undefined;
-  if (COP_STAND_IN.has(s.key) && serviceHooks.police) return undefined;
-  if (POLICE.has(d.role) && serviceHooks.police && s.key !== 'forgive') return undefined;
+  if (POLICE.has(d.role) && badges(w) && s.key !== 'forgive') return undefined;
   const f = outOf(fs, s.takes);
   const x = sxOf(w, pl, d, f);
   const inside = isInside(w, d);
@@ -453,7 +454,8 @@ export function whatCanHeDo(w: World, d: Person): Service[] {
   const fs = callable(w, pl, d);
   if (!fs.length) return [];
   const out = SERVICES.map((s) => serviceFor(w, pl, d, s, fs)).filter((s): s is Service => !!s);
-  if (POLICE.has(d.role) && serviceHooks.police) for (const s of serviceHooks.police.list(w, d)) out.unshift({ ...s, odds: callOdds(w, fs[fs.length - 1], d, pl, 20), favour: fs[fs.length - 1], takes: 'small' });
+  const cops = POLICE.has(d.role) ? badges(w) : undefined;
+  if (cops) for (const s of cops.list(w, d)) out.unshift({ ...s, favour: fs[fs.length - 1], takes: 'small' });
   return out;
 }
 
@@ -461,15 +463,18 @@ export function whatCanHeDo(w: World, d: Person): Service[] {
 export function callFor(c: Ctx, pl: Person, d: Person, key: string, yes?: boolean): { good: boolean; text: string } {
   const { w, rng } = c;
   const fs = callable(w, pl, d);
-  const cop = POLICE.has(d.role) && serviceHooks.police && key !== 'forgive' ? serviceHooks.police : undefined;
+  const cop = POLICE.has(d.role) && key !== 'forgive' ? badges(w) : undefined;
   const s = cop ? undefined : BY_KEY.get(key);
   if (!fs.length || (!s && !cop)) return { good: false, text: `${brief(d)} does not owe you anything just now.` };
   const f = s ? outOf(fs, s.takes) : fs[fs.length - 1];
   const x = sxOf(w, pl, d, f);
   if (s && s.can(x) !== true) return { good: false, text: 'It is too late for that.' };
-  const good = yes ?? (key === 'forgive' || rng.chance(callOdds(w, f, d, pl, s ? costOf(s, x) : 20)));
+  // a policeman pays what he owes: what is too much for the debt is blocked, with the reason, before it comes to this
+  const good = yes ?? (key === 'forgive' || !s || rng.chance(callOdds(w, f, d, pl, costOf(s, x))));
   if (!good) { settleFavour(c, f, false, d, pl); return { good, text: refusal(c, d) }; }
-  const used = s ? s.used(x) : cop!.list(w, d).find((q) => q.key === key)?.label.toLowerCase();
+  const at = cop?.list(w, d).find((q) => q.key === key);
+  if (at?.block) return { good: false, text: at.block };
+  const used = s ? s.used(x) : at?.used ?? at?.label.toLowerCase();
   if (key === 'forgive') { f.status = 'paid'; f.closed = w.day; f.used = used; return { good, text: s!.run(c, x) }; }
   settleFavour(c, f, true, d, pl, used);
   return { good, text: s ? s.run(c, x) : cop!.run(c, d, key) };

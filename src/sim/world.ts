@@ -348,7 +348,7 @@ export function isInside(w: World, p: Person | undefined): boolean { return !!p 
 /** Sworn to the state: a badge, a bench, a prosecutor's desk, a seat at City Hall, or a name on a crackdown's roster. Such a
  *  man cannot be signed up by an outfit, whatever he owes. (The federal agent the feds plant is the one exception,
  *  and his own code enlists him.) */
-const LAW_ROLES = new Set(['patrolman', 'detective', 'captain', 'agent', 'prosecutor', 'judge', 'politician', 'official']);
+const LAW_ROLES = new Set(['patrolman', 'sergeant', 'detective', 'captain', 'agent', 'prosecutor', 'judge', 'politician', 'official']);
 export function isLawman(w: World, p: Person | undefined): boolean {
   if (!p) return false;
   if (LAW_ROLES.has(p.role) || w.houses[p.houseId]?.law) return true;

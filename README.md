@@ -62,6 +62,15 @@ witnesses, pulling strings at City Hall, handing a rival to the feds instead, or
 the avenue and asks for war work; a capo commits his crew and buys detectives; the boss sets the posture and gives the
 orders nobody says out loud.
 
+The Department (`W`) is the biggest outfit in the city, and nobody beats it. It has a boss with a chair, captains who hold
+ground, three sides that can't stand each other, and money that goes upstairs every month. A captain has terms: so much a
+month, and the things he won't have on his streets. He needs arrests, quiet and a commissioner who's pleased with him, and
+those can be given to him: somebody else's card room, a gun, a name, one of your own. A policeman who owes you will tear up a
+paper, warn you, or have somebody else's place raided. He can be followed, shamed, moved to the harbour launch, or hurt. He can be killed
+too, and then every family in the city is raided until somebody hands over the man who did it. When the commissioner's chair
+is empty the captains fight over it, and you can back one. It's kept a game: a blow is seen coming, there are always at least two
+ways out, and then there's a quiet spell.
+
 As the family grows you can hand parts of it to your people from the Family screen: the Sunday table, the street,
 wars, factions, the Commission and the day-to-day news. They decide the way the AI would decide for someone of your
 temperament, and the chronicle records who answered in your name.
