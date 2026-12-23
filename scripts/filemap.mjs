@@ -34,7 +34,7 @@ const SAY = {
   'src/ui/screens/Factions.tsx': 'Factions inside the outfit and their demands',
   'src/ui/screens/Family.tsx': 'The family: orders, wars, handing parts of the house to your people',
   'src/ui/screens/House.tsx': "A house's page: name, founding, motto, money",
-  'src/ui/screens/Law.tsx': 'The Law screen',
+  'src/ui/screens/Law.tsx': 'The Department (W): the captains, their terms, the sides downtown, the hunt, the fight for the chair, open files',
   'src/ui/screens/Ledger.tsx': 'The Ledger: your money, the places you answer for, the favour book',
   'src/ui/screens/OrgChart.tsx': 'The outfit as a chart',
   'src/ui/screens/Seats.tsx': 'Seats of Power',

@@ -1,12 +1,12 @@
 // The Department's month, and its wiring. What is in this folder is listed at the top of kit.ts.
 import type { Ctx } from '../world';
-import { isAlive } from '../world';
+import { has, isAlive } from '../world';
 import { raise } from '../events';
 import { casesAgainst } from '../law';
 import { endWord, openWords } from '../talk/word';
 import { WORDS } from '../talk/kit';
 import { seatOfPerson } from '../seats';
-import { forceOf, mine, note, POLICE_SEATS } from './kit';
+import { dealOf, desks, forceOf, holderOf, mine, note, POLICE_SEATS, sideCounts, sideOf } from './kit';
 import { lawmanHurt } from './response';
 import { precinctsMonthly } from './precinct';
 import { huntMonthly, POLICEMEN } from './hunt';
@@ -18,6 +18,7 @@ import { wireForceLetters } from './letters';
 const NOTICED = 95;
 
 export function forceMonthly(c: Ctx, month: number) {
+  if (month === 0 || forceOf(c.w).deed === undefined) threeSides(c);
   precinctsMonthly(c, month);
   huntMonthly(c);
   chairMonthly(c);
@@ -25,6 +26,20 @@ export function forceMonthly(c: Ctx, month: number) {
   promised(c);
   hurtMen(c);
   smell(c);
+}
+
+/** There is somebody on every side of the argument, two desks at the least. They come from the men nobody could place. */
+function threeSides(c: Ctx) {
+  const { w } = c, n = sideCounts(w);
+  for (const [side, trait] of [['front', 'climber'], ['school', 'honest']] as const) {
+    if (n[side] >= 2) continue;
+    for (const s of c.rng.shuffle([...desks(w)])) {
+      const h = holderOf(w, s);
+      if (!h || h.career || h.outfitId !== null || sideOf(h) !== 'friday' || has(h, 'crooked') || dealOf(w, s) || Object.keys(s.payroll).length) continue;
+      h.traits.push(trait);
+      if (++n[side] >= 2) break;
+    }
+  }
 }
 
 /** A policeman who was beaten up any other way, in an alley or from the dossier page, is still a policeman. */
