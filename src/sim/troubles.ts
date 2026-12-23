@@ -7,7 +7,7 @@
 // else, and nobody owes for a thing he did not agree to. The words and the cures are in troubles/home.ts and troubles/block.ts.
 import { yearOf } from './calendar';
 import type { Favour, FavourSize, Person, SkillKey, Trouble, TroubleKind, World } from './types';
-import { age, chron, closeKin, ensureIndex, feel, getRel, has, hatred, he, him, houseMembers, isAlive, isInside, nid, P, remember, type Ctx } from './world';
+import { age, chron, closeKin, ensureIndex, feel, getRel, has, hatred, he, him, houseMembers, isAlive, isInside, kinLabel, nid, P, remember, type Ctx } from './world';
 import { bookWords, decideCallIn, favoursOwedTo, FAVOUR_WEIGHT, grantFavour, holderOf, settleFavour, whatDone } from './favours';
 import { quietFor } from './director';
 import { standingGain } from './acts';
@@ -17,9 +17,10 @@ import { moveSentiment } from './street';
 import { first, He, his as hisOf, nm } from './text';
 import { BLOCK_KINDS } from './troubles/block';
 import { HOME_KINDS, wed } from './troubles/home';
-import { CITY, civilian, CLERGY, free, GROWN, houseMoney, inLife, money, pick, POLICE, price, turfOf, type Found, type KindDef, type WayDef, type Z } from './troubles/kit';
+import { MORE_KINDS } from './troubles/more';
+import { CITY, civilian, CLERGY, free, GROWN, houseMoney, inLife, money, pick, POLICE, price, titled, turfOf, type Found, type KindDef, type WayDef, type Z } from './troubles/kit';
 
-export const KINDS = Object.fromEntries([...HOME_KINDS, ...BLOCK_KINDS].map((k) => [k.key, k])) as Record<TroubleKind, KindDef>;
+export const KINDS = Object.fromEntries([...HOME_KINDS, ...BLOCK_KINDS, ...MORE_KINDS].map((k) => [k.key, k])) as Record<TroubleKind, KindDef>;
 
 /** One way a particular person could help with a particular trouble, ready to be shown. */
 export interface Way { key: string; label: string; hint: string; cost?: number; block?: string; odds?: number; stat?: SkillKey; size: FavourSize; able: string }
@@ -58,16 +59,23 @@ export function inTrouble(w: World): Map<number, Trouble> {
 const houseHas = (w: World, houseId: number) => (w.troubles ?? []).some((t) => !t.end && w.people[t.who]?.houseId === houseId);
 
 const def = (t: Trouble) => KINDS[t.kind];
+/** In another man's story the player's own father is "your father Cosimo". */
+function ours(z: Z, s: string): string {
+  const pl = P(z.w, z.w.player.charId), k = pl && z.other && z.other.id !== pl.id ? kinLabel(z.w, pl, z.other) : undefined;
+  if (!k || !z.other) return s;
+  const full = `${z.other.first} ${z.other.last}`;
+  return s.split(full).reduce((out, part, i) => (i ? `${out}${/(^|[.!?"]\s+|\n)$/.test(out) ? 'Your' : 'your'} ${k} ${z.other!.first}${part}` : part));
+}
 /** One sentence of what is wrong: "His boy Paul has been in the Halloran lockup since Tuesday, over a car that belongs to Edward Fogarty." */
-export function troubleLine(w: World, t: Trouble): string { const z = zOf(w, t); return z ? pick(def(t).line(z), t.v) : ''; }
+export function troubleLine(w: World, t: Trouble): string { const z = zOf(w, t); return z ? ours(z, pick(def(t).line(z), t.v)) : ''; }
 /** The same in four or five words, for a list. */
 export function troubleTitle(w: World, t: Trouble): string { const z = zOf(w, t); return z ? def(t).title(z) : ''; }
 /** What he comes about: "his boy Paul", "the rent". */
 export function troubleTopic(w: World, t: Trouble): string { const z = zOf(w, t); return z ? def(t).topic(z) : ''; }
 /** As he tells it himself, on the doorstep or across a table. */
-export function troubleAsk(w: World, t: Trouble): string { const z = zOf(w, t); return z ? pick(def(t).ask(z), t.v + t.id) : ''; }
+export function troubleAsk(w: World, t: Trouble): string { const z = zOf(w, t); return z ? ours(z, pick(def(t).ask(z), t.n ?? t.v + t.id)) : ''; }
 /** As it is told in the player's own house. */
-export function troubleHome(w: World, t: Trouble): string { const z = zOf(w, t); if (!z) return ''; const h = def(t).home?.(z); return h?.length ? pick(h, t.v + t.id) : troubleLine(w, t); }
+export function troubleHome(w: World, t: Trouble): string { const z = zOf(w, t); if (!z) return ''; const h = def(t).home?.(z); return h?.length ? ours(z, pick(h, t.n ?? t.v + t.id)) : troubleLine(w, t); }
 
 /** Has word of it reached this person? His own family, his own people and his own street, once it has had a few days to go round. */
 export function hasHeard(w: World, t: Trouble, p: Person): boolean {
@@ -202,17 +210,51 @@ export function sendBroker(c: Ctx, h: Person, t: Trouble, favourId: number, mine
   const r = helpWith(c, b.by, t, b.way.key, { noDebt: true, debtor: mine ? h : z.who });
   settleFavour(c, b.favour, true, b.by, h, mine ? `saw to something for ${nm(h)}` : `did a turn for ${nm(z.who)} because ${nm(h)} asked`);
   if (r.good && !mine) grantFavour(c, h, z.who, b.way.size, `sent ${nm(b.by)}, who ${r.what}`);
-  const y = r.what ? bookWords(r.what, mine ? h : z.who, h.id) : 'did what could be done';
-  return { ...r, text: r.good ? `You rang ${nm(b.by)} and said what you wanted, and there was a pause, and ${he(b.by)} said yes. ${He(b.by)} ${y}. The two of you are square.` : `${nm(b.by)} went and did what ${he(b.by)} could, and it was not enough. ${He(b.by)} says that makes you square. You suppose it does.` };
+  const y = r.what ? bookWords(r.what, mine ? h : z.who, h.id) : 'did what could be done', by = titled({ p: b.by });
+  const n = (w.player.told ??= {}).sent = (w.player.told?.sent ?? 0) + 1;
+  return { ...r, text: r.good ? pick([
+    `You rang ${by} and said what you wanted, and there was a pause, and ${he(b.by)} said yes. ${He(b.by)} ${y}. The two of you are square.`,
+    `${by} had ${hisOf(b.by)} coat on before you had finished. ${He(b.by)} ${y}, and rang on Friday to be told that you were square.`,
+    `${by} asked if this was the one, then. You said it was. ${He(b.by)} ${y}, and that is the end of it between you.`,
+    `${by} ${y}. ${He(b.by)} did it well, and a day early, the way people do when they want to be finished with you.`,
+  ], n) : pick([
+    `${by} went and did what ${he(b.by)} could, and it was not enough. ${He(b.by)} says that makes you square. You suppose it does.`,
+    `${by} tried. You could see that ${he(b.by)} had tried. It came to nothing, and ${hisOf(b.by)} page in the book is closed all the same.`,
+  ], n) };
+}
+
+// ---------------------------------------------------------------- what the player has been told lately
+
+/** Nothing of this kind has come to his door in the last year or so, and not about the same person in the last five. */
+function newToHim(w: World, kind: TroubleKind, about?: number): boolean {
+  const cool = w.player.cool;
+  return (cool?.[`told:${kind}`] ?? 0) <= w.day && (about === undefined || (cool?.[`told:${kind}:${about}`] ?? 0) <= w.day);
+}
+/** What tells one trouble from another of its kind is a matter of words: these can be told a new way each time. */
+const ANY_WORDS = new Set<TroubleKind>(['sick', 'rent', 'shylock', 'robbed', 'quarrel', 'steeple']);
+/** It is put in front of him: said a way he has not heard, and not said again for a good while. Gives back how many he has had. */
+function tell(w: World, t: Trouble): number {
+  const cool = (w.player.cool ??= {}), told = (w.player.told ??= {});
+  const n = told[t.kind] ?? 0;
+  if (!t.heard && ANY_WORDS.has(t.kind)) t.v = n;
+  t.n = n;
+  told[t.kind] = n + 1;
+  t.heard = true;
+  cool[`told:${t.kind}`] = w.day + 420;
+  if (t.about !== undefined) cool[`told:${t.kind}:${t.about}`] = w.day + 1900;
+  return (told.all = (told.all ?? 0) + 1);
 }
 
 // ---------------------------------------------------------------- how one starts
 
 type Weights = Partial<Record<TroubleKind, number>>;
-const OF_THE_STREET: Weights = { pinched: 3, sick: 3, rent: 3, shylock: 2, work: 3, shop: 5, school: 2, wedding: 2, draft: 5, husband: 1.5, locked_up: 1 };
-const OF_THE_LIFE: Weights = { pinched: 3, sick: 2, shylock: 1.5, short: 4, locked_up: 3, husband: 1, hunted: 3, school: 1, wedding: 1, draft: 3 };
-const OF_AN_OFFICE: Weights = { campaign: 9, shylock: 3, sick: 2, pinched: 3, school: 1.5, wedding: 1.5, husband: 0.5 };
-const OF_MY_HOUSE: Weights = { pinched: 3, sick: 3, work: 2, school: 2, draft: 6, husband: 2, locked_up: 1.5 };
+const OF_THE_STREET: Weights = { pinched: 3, sick: 1.5, rent: 3, shylock: 2, work: 3, shop: 5, school: 2, wedding: 2, draft: 5, husband: 1.5, locked_up: 1, robbed: 2.5, gone: 3, cards: 4, quarrel: 2.5, papers: 3 };
+const OF_THE_LIFE: Weights = { pinched: 3, sick: 1.5, shylock: 1.5, short: 4, locked_up: 3, husband: 1, hunted: 3, school: 1, wedding: 1, draft: 3, gone: 1.5, papers: 1 };
+const OF_AN_OFFICE: Weights = { campaign: 9, steeple: 9, post: 7, column: 7, shylock: 2.5, sick: 1.5, pinched: 3, school: 1, wedding: 1, husband: 0.5, gone: 1.5 };
+const OF_MY_HOUSE: Weights = { pinched: 3, sick: 2, work: 2, school: 2, draft: 6, husband: 2, locked_up: 1.5, robbed: 1.5, gone: 2.5, cards: 3, quarrel: 1.5, papers: 2 };
+/** A collar, a badge, a desk or a deadline: he does not come to a man's door with his hat in his hands. */
+const PRESS = new Set(['editor', 'reporter']);
+export const inOffice = (w: World, p: Person) => CITY.has(p.role) || POLICE.has(p.role) || CLERGY.has(p.role) || PRESS.has(p.role) || seatsOf(w).some((s) => s.holder === p.id);
 /** The thirties are hard on a rent book. */
 const hardTimes = (yr: number, k: TroubleKind) => (yr >= 1930 && yr <= 1939 && (k === 'work' || k === 'rent') ? 2.5 : yr >= 1975 && yr <= 1983 && k === 'work' ? 1.7 : 1);
 
@@ -264,6 +306,8 @@ export function mourn(c: Ctx, dead: Person) {
 export function troublesMonthly(c: Ctx) {
   const { w, rng } = c;
   w.troubles = (w.troubles ?? []).filter((t) => !t.end || t.after !== undefined || w.day - t.end.day < 400);
+  const cool = w.player.cool;
+  if (cool && Object.keys(cool).length > 200) for (const [k, d] of Object.entries(cool)) if (d <= w.day) delete cool[k];
   const idx = ensureIndex(w);
   // the streets: a door in a neighbourhood somebody holds
   for (const o of Object.values(w.outfits)) {
@@ -276,7 +320,7 @@ export function troublesMonthly(c: Ctx) {
   for (let i = 0; i < 3; i++) {
     const p = w.people[rng.pick(full)];
     if (!p || !free(w, p) || p.id === w.player.charId || p.houseId === w.player.houseId || age(w, p) < GROWN || w.houses[p.houseId]?.law) continue;
-    beginFor(c, p, inLife(p) ? OF_THE_LIFE : civilian(w, p) && !seatsOf(w).some((s) => s.holder === p.id) ? OF_THE_STREET : seatsOf(w).some((s) => s.holder === p.id) || CITY.has(p.role) || POLICE.has(p.role) ? OF_AN_OFFICE : OF_THE_LIFE);
+    beginFor(c, p, inLife(p) ? OF_THE_LIFE : inOffice(w, p) ? OF_AN_OFFICE : civilian(w, p) ? OF_THE_STREET : OF_THE_LIFE);
   }
   // an election makes beggars of the men who are standing in it
   for (const e of w.elections ?? []) if (e.winner === -1 && e.day > w.day + 8) for (const cd of e.candidates) { const p = P(w, cd.id); if (free(w, p) && p.houseId !== w.player.houseId && rng.chance(0.3)) beginFor(c, p, { campaign: 1 }); }
@@ -306,12 +350,12 @@ function myOwnMonthly(c: Ctx) {
   const olds = houseMembers(w, pl.houseId).filter((p) => free(w, p) && age(w, p) >= 35 && p.hood === pl.hood && p.id !== pl.id);
   const heads = [P(w, w.houses[pl.houseId]?.head), ...olds, pl].filter((p, i, a): p is Person => free(w, p) && a.indexOf(p) === i);
   for (const p of heads) {
-    const t = beginFor(c, p, OF_MY_HOUSE);
+    const t = beginFor(c, p, OF_MY_HOUSE, (k, f) => newToHim(w, k, f.about));
     if (!t) continue;
     cool['trouble:home'] = w.day + 300;
-    t.heard = true;
     t.next = w.day + 25;   // his father waits to see what he does about it
-    if (!isInside(w, pl) && !w.player.auto) raise(c, 'home_trouble', { who: t.about ?? t.who, trouble: t.id });
+    const n = tell(w, t);
+    if (!isInside(w, pl) && !w.player.auto) raise(c, 'home_trouble', { who: t.about ?? t.who, trouble: t.id, n });
     return;
   }
 }
@@ -322,11 +366,11 @@ export function knock(c: Ctx): Trouble | undefined {
   const pl = w.people[w.player.charId];
   if (!pl || (w.player.cool?.['trouble:ask'] ?? 0) > w.day) return undefined;
   // something already going round the block first; otherwise something that began this week
-  const known = openTroubles(w).find((t) => { const p = P(w, t.who); return free(w, p) && civilian(w, p) && p.hood === pl.hood && !t.asked?.includes(pl.id) && t.due > w.day + 6 && waysToHelp(w, pl, t).some((x) => !x.block); });
+  const known = openTroubles(w).find((t) => { const p = P(w, t.who); return free(w, p) && civilian(w, p) && p.hood === pl.hood && !t.asked?.includes(pl.id) && t.due > w.day + 6 && newToHim(w, t.kind, t.about) && waysToHelp(w, pl, t).some((x) => !x.block); });
   if (known) return known;
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 5; i++) {
     const p = doorIn(c, pl.hood);
-    const t = p && beginFor(c, p, OF_THE_STREET);
+    const t = p && beginFor(c, p, OF_THE_STREET, (k, f) => newToHim(w, k, f.about));
     if (t) return t;
   }
   return undefined;
@@ -390,7 +434,7 @@ function seek(c: Ctx, t: Trouble) {
   const cands: { p: Person; way: Way; s: number }[] = [];
   const pl = w.people[w.player.charId];
   for (const p of askable(c, z)) {
-    if (p.id === pl?.id && !w.player.auto && (who.houseId === pl.houseId || (w.player.cool?.['trouble:ask'] ?? 0) > w.day || !hasReasonToAsk(w, who, pl))) continue;
+    if (p.id === pl?.id && !w.player.auto && (who.houseId === pl.houseId || (w.player.cool?.['trouble:ask'] ?? 0) > w.day || !newToHim(w, t.kind, t.about) || !hasReasonToAsk(w, who, pl))) continue;
     const f = getRel(w, who.id, p.id)?.f;
     const h = hatred(w, who.id, p.id);
     if (h > 20) continue;
@@ -423,11 +467,11 @@ export function askPlayer(c: Ctx, t: Trouble) {
   const who = P(w, t.who), pl = w.people[w.player.charId];
   if (!who || !pl) return;
   (w.player.cool ??= {})['trouble:ask'] = w.day + 40;
-  t.heard = true;
+  const n = tell(w, t);
   if (!(t.asked ??= []).includes(pl.id)) t.asked.push(pl.id);
   t.next = w.day + 45;   // he waits for an answer; the answer says when he goes elsewhere
   if (who.tier !== 'full') { who.tier = 'full'; ensureIndex(w).full.add(who.id); }
-  raise(c, civilian(w, who) ? 'neighbour' : 'favour_asked', { who: who.id, trouble: t.id });
+  raise(c, civilian(w, who) && !inOffice(w, who) ? 'neighbour' : 'favour_asked', { who: who.id, trouble: t.id, n });
 }
 
 /** Somebody hears of it and offers before he is asked: a man on his way up, or a kind one. The one in trouble has to say yes. */

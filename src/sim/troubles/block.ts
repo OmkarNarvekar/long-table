@@ -253,7 +253,7 @@ const work: KindDef = {
       good: (c, z) => { hire(z, z.t.was ?? 'clerk', z.t.cost); },
       bad: () => true,
       told: (z) => [`It lasted until ${z.about.first} got taken on again. The first thing out of the first pay was a box of pastry with your name on the string.`],
-      missed: (z) => [`It lasted seven weeks, with a lot of beans. ${z.about.first} still has no work. ${z.who.first} owes you, and tells you so whenever you meet.`],
+      missed: (z) => [`It lasted seven weeks, with a lot of beans. ${z.about.first} still has no work. ${z.who.houseId === z.w.player.houseId ? `${He(z.about)} has started mending things that were not broken.` : `${z.who.first} owes you, and tells you so whenever you meet.`}`],
     },
   ],
   worse: (c, z) => {
@@ -493,8 +493,11 @@ const short: KindDef = {
   key: 'short', days: [5, 9],
   title: () => 'Short for Friday\'s envelope',
   topic: () => 'Friday\'s envelope',
-  line: (z) => [`${He(z.who)} is ${money(z.t.cost)} short for the envelope ${he(z.who)} owes ${nmOf(z.other!)} ${onWhen(z.w, z.t.due)}.`],
-  ask: (z) => [
+  line: (z) => [`${He(z.who)} is ${money(z.t.cost)} short for the envelope ${he(z.who)} owes ${z.other!.id === z.w.player.charId ? 'you' : nmOf(z.other!)} ${onWhen(z.w, z.t.due)}.`],
+  ask: (z) => z.other!.id === z.w.player.charId ? [
+    `It is about Friday. ${has(z.who, 'gambler') ? `${He(z.who)} had it on Tuesday, and on Wednesday there was a horse.` : `${His(z.who)} car threw a rod in the tunnel, and the man who towed it wanted cash.`} ${He(z.who)} is ${money(z.t.cost)} short on your envelope, and ${he(z.who)} would sooner say it now than watch you count it.`,
+    `${He(z.who)} is ${money(z.t.cost)} short, and it is your envelope ${he(z.who)} is short on. ${He(z.who)} has brought what there is. ${He(z.who)} has put the ones on the outside to make it look better, and told you that too.`,
+  ] : [
     has(z.who, 'gambler') ? `${He(z.who)} had it on Tuesday. On Wednesday there was a horse. ${He(z.who)} is ${money(z.t.cost)} short for ${nmOf(z.other!)}'s envelope, and it is due ${onWhen(z.w, z.t.due)}.` : `${His(z.who)} car threw a rod in the tunnel, and the man who towed it wanted cash. ${He(z.who)} is ${money(z.t.cost)} short for ${nmOf(z.other!)}'s envelope, and it is due ${onWhen(z.w, z.t.due)}.`,
     `${He(z.who)} is ${money(z.t.cost)} short. ${nmOf(z.other!)} counts it ${onWhen(z.w, z.t.due)}, in front of people, with a wet thumb.`,
   ],

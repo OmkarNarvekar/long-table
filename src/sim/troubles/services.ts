@@ -15,7 +15,7 @@ import { addHeat as hoodHeat, claimVenue, moveSentiment } from '../street';
 import { first, He, nm } from '../text';
 import { helpWith, openTroubles, troubleLine, troubleTopic, waysToHelp, zOf, type Way } from '../troubles';
 import { isHiding } from '../war';
-import { CITY, civilian, CLERGY, free, inLife, money, POLICE, price, turfOf, yours } from './kit';
+import { brief, CITY, civilian, CLERGY, free, inLife, money, POLICE, price, titled, turfOf, yours } from './kit';
 
 /** Everything a service needs to know: who is owed, who owes, and the debt. */
 export interface Sx { w: World; pl: Person; d: Person; f: Favour; o?: Outfit }
@@ -131,24 +131,24 @@ function report(c: Ctx, x: Sx): string {
   const o = oid(x);
   const plot = w.schemes.find((s) => !s.done && s.target === pl.id && s.owner !== pl.id && s.owner !== d.id && (s.kind === 'murder' || s.kind === 'beating' || s.kind === 'ruin'));
   const by = plot && P(w, plot.owner);
-  if (plot && isAlive(by)) { remember(w, pl.id, by.id, { kind: 'wound', act: 'plotted_murder', w: 20 }); return `${first(d)} came back in a week and would not sit down. ${nm(by)} has been asking where you eat, which side of the street you walk on, and what time you go home.`; }
+  if (plot && isAlive(by)) { remember(w, pl.id, by.id, { kind: 'wound', act: 'plotted_murder', w: 20 }); return `${brief(d)} came back in a week and would not sit down. ${nm(by)} has been asking where you eat, which side of the street you walk on, and what time you go home.`; }
   const kin = w.schemes.find((s) => !s.done && s.kind === 'murder' && s.owner !== d.id && P(w, s.target)?.houseId === pl.houseId);
   const kb = kin && P(w, kin.owner), kt = kin && P(w, kin.target);
-  if (kin && isAlive(kb) && kt) { remember(w, pl.id, kb.id, { kind: 'wound', act: 'plotted_murder', w: 14, victim: kt.id }); return `${first(d)} rang from a booth. ${nm(kb)} has two men watching ${nm(kt)}'s street door, in shifts, with sandwiches.`; }
+  if (kin && isAlive(kb) && kt) { remember(w, pl.id, kb.id, { kind: 'wound', act: 'plotted_murder', w: 14, victim: kt.id }); return `${brief(d)} rang from a booth. ${nm(kb)} has two men watching ${nm(kt)}'s street door, in shifts, with sandwiches.`; }
   if (inLife(d) && o !== undefined && d.outfitId !== o) {
     const s = w.schemes.find((q) => !q.done && P(w, q.owner)?.outfitId === d.outfitId && P(w, q.target)?.outfitId === o);
     const a = s && P(w, s.owner), b = s && P(w, s.target);
-    if (a && b) return `${first(d)} should not have told you and did. ${nm(a)} is working up to something with ${nm(b)}, and it will not be a card on his birthday.`;
+    if (a && b) return `${brief(d)} should not have told you and did. ${nm(a)} is working up to something with ${nm(b)}, and it will not be a card on his birthday.`;
     const g = w.outfits[d.outfitId!]?.grudges?.[o] ?? 0;
-    return g > 25 ? `${first(d)} says your name comes up at his table with the fruit and is still there with the coffee. Nobody has been given a job yet.` : `${first(d)} says his people talk about parking, their feet, and the price of veal. Your outfit has not come up since the spring.`;
+    return g > 25 ? `${brief(d)} says your name comes up at his table with the fruit and is still there with the coffee. Nobody has been given a job yet.` : `${brief(d)} says his people talk about parking, their feet, and the price of veal. Your outfit has not come up since the spring.`;
   }
   const t = openTroubles(w).find((q) => { const p = P(w, q.who); return !q.heard && !!p && p.hood === d.hood && p.id !== d.id && p.houseId !== pl.houseId && p.houseId !== d.houseId; });
-  if (t) { t.heard = true; return `${first(d)} came round with a bag of oranges and one piece of news. ${nm(P(w, t.who)!)} is in trouble. ${troubleLine(w, t)}`; }
+  if (t) { t.heard = true; return `${brief(d)} came round with a bag of oranges and one piece of news. ${nm(P(w, t.who)!)} is in trouble. ${troubleLine(w, t)}`; }
   const near = Object.values(w.people).find((p) => isAlive(p) && p.hood === d.hood && p.tier === 'full' && p.id !== pl.id && p.id !== d.id && p.secrets.some((s) => !s.knownBy.includes(pl.id) && s.kind !== 'informant'));
-  if (near) { const s = near.secrets.find((q) => !q.knownBy.includes(pl.id) && q.kind !== 'informant')!; s.knownBy.push(pl.id); return `${first(d)} heard something through a wall. It is about ${nm(near)}, and it is on ${his(near)} page now, under what you know.`; }
+  if (near) { const s = near.secrets.find((q) => !q.knownBy.includes(pl.id) && q.kind !== 'informant')!; s.knownBy.push(pl.id); return `${brief(d)} heard something through a wall. It is about ${nm(near)}, and it is on ${his(near)} page now, under what you know.`; }
   return rng.pick([
-    `${first(d)} sat on the stoop every night for a month and heard two marriages and a radio serial. Nobody said your name.`,
-    `${first(d)} kept ${his(d)} ears open and has nothing for you, and was sorry about it, and told you who is behind with the grocer instead.`,
+    `${brief(d)} sat on the stoop every night for a month and heard two marriages and a radio serial. Nobody said your name.`,
+    `${brief(d)} kept ${his(d)} ears open and has nothing for you, and was sorry about it, and told you who is behind with the grocer instead.`,
   ]);
 }
 
@@ -161,7 +161,7 @@ export const SERVICES: ServiceDef[] = [
     label: (x) => { const m = mendable(x), z = m && zOf(x.w, m.t); return z ? `For ${z.self && z.who.id !== x.pl.id ? `${yours(z)}, about ${troubleTopic(x.w, m!.t)}` : yours(z)}` : 'For your own house'; },
     hint: (x) => { const m = mendable(x); return m ? `${He(x.d)} ${m.way.able}.` : ''; },
     used: (x) => { const m = mendable(x), z = m && zOf(x.w, m.t); return z ? `saw to ${troubleTopic(x.w, m!.t)} for ${nm(x.pl)}` : 'helped at home'; },
-    run: (c, x) => { const m = mendable(x); return m ? helpWith(c, x.d, m.t, m.way.key, { noDebt: true, debtor: x.pl }).text || `${first(x.d)} saw to it.` : 'It had been settled already.'; },
+    run: (c, x) => { const m = mendable(x); return m ? helpWith(c, x.d, m.t, m.way.key, { noDebt: true, debtor: x.pl }).text || `${brief(x.d)} saw to it.` : 'It had been settled already.'; },
   },
   {
     key: 'ears', takes: 'small',
@@ -181,7 +181,7 @@ export const SERVICES: ServiceDef[] = [
       const b = P(x.w, x.o?.boss);
       x.pl.standing = Math.min(100, x.pl.standing + 4);
       if (isAlive(b) && b.id !== x.d.id) remember(c.w, b.id, x.pl.id, { kind: 'esteem', act: 'vouched', w: 9 });
-      return x.d.rank === 'boss' ? `${first(x.d)} put a hand on the back of your neck in front of eleven men and asked how your mother was. Three of them asked you the same thing before you got to the door.` : `${first(x.d)} said your name upstairs between the soup and the fish. ${b ? `${first(b)} asked which one you were, and was told, and wrote nothing down, and nodded.` : 'Somebody nodded.'}`;
+      return x.d.rank === 'boss' ? `${brief(x.d)} put a hand on the back of your neck in front of eleven men and asked how your mother was. Three of them asked you the same thing before you got to the door.` : `${brief(x.d)} said your name upstairs between the soup and the fish. ${b ? `${first(b)} asked which one you were, and was told, and wrote nothing down, and nodded.` : 'Somebody nodded.'}`;
     },
   },
   {
@@ -190,7 +190,7 @@ export const SERVICES: ServiceDef[] = [
     label: (x) => `Be seen at lunch with ${him(x.d)}`,
     hint: () => 'The window table, on a Friday, for an hour and a half. People can draw their own conclusions.',
     used: (x) => `had lunch with ${nm(x.pl)} in the window of Delmonte's`,
-    run: (c, x) => { x.pl.standing = Math.min(100, x.pl.standing + 3); void c; return `${nm(x.d)} ate a chop in the window of Delmonte's and laughed at something you said, with ${his(x.d)} whole face. Four people you hardly know have rung to ask how you are keeping.`; },
+    run: (c, x) => { x.pl.standing = Math.min(100, x.pl.standing + 3); void c; return `${titled({ p: x.d })} ate a chop in the window of Delmonte's and laughed at something you said, with ${his(x.d)} whole face. Four people you hardly know have rung to ask how you are keeping.`; },
   },
   {
     key: 'shop', takes: 'large',
@@ -205,7 +205,7 @@ export const SERVICES: ServiceDef[] = [
       claimVenue(c, v, o);
       v.manager = x.pl.id;
       if (t && t.id !== o.id) (t.grudges ??= {})[o.id] = (t.grudges[o.id] ?? 0) + 6;
-      return `${first(x.d)} hung the calendar with ${o.name}'s undertaker on it over the till at ${v.name}. That is all it takes on that street. The first envelope was four dollars over, to start things properly.`;
+      return `${brief(x.d)} hung the calendar with ${o.name}'s undertaker on it over the till at ${v.name}. That is all it takes on that street. The first envelope was four dollars over, to start things properly.`;
     },
   },
   {
@@ -215,7 +215,7 @@ export const SERVICES: ServiceDef[] = [
     hint: () => 'On the stand, with a hand on the Book. It takes something off your odds with the jury.',
     hard: (x) => (has(x.d, 'honest') ? 22 : 0) + (has(x.d, 'devout') ? 8 : 0),
     used: (x) => `swore that ${nm(x.pl)} had been at his table that night`,
-    run: (c, x) => { dock(x)!.def.alibi = x.d.id; remember(c.w, x.pl.id, x.d.id, { kind: 'debt', act: 'gave_alibi', w: 14 }); return `${nm(x.d)} has given a statement. You were at ${his(x.d)} table that night until one, you had two helpings of the rabbit, and you did not like the wine. ${He(x.d)} has put in the wine because ${he(x.d)} thinks it sounds true.`; },
+    run: (c, x) => { dock(x)!.def.alibi = x.d.id; remember(c.w, x.pl.id, x.d.id, { kind: 'debt', act: 'gave_alibi', w: 14 }); return `${titled({ p: x.d })} has given a statement. You were at ${his(x.d)} table that night until one, you had two helpings of the rabbit, and you did not like the wine. ${He(x.d)} has put in the wine because ${he(x.d)} thinks it sounds true.`; },
   },
   {
     key: 'elsewhere', takes: 'small',
@@ -224,7 +224,7 @@ export const SERVICES: ServiceDef[] = [
     hint: () => 'Not in court, only at the desk. The detectives lose interest in you for a while.',
     hard: (x) => (has(x.d, 'honest') ? 12 : 0),
     used: (x) => `told the precinct that ${nm(x.pl)} had been with him`,
-    run: (c, x) => { addHeat(x.pl, -15); void c; return `${first(x.d)} went down to the precinct in ${his(x.d)} Sunday coat and said you had been playing dominoes with ${him(x.d)} until midnight. They asked who won. ${He(x.d)} said ${he(x.d)} did, and got quite warm about it.`; },
+    run: (c, x) => { addHeat(x.pl, -15); void c; return `${brief(x.d)} went down to the precinct in ${his(x.d)} Sunday coat and said you had been playing dominoes with ${him(x.d)} until midnight. They asked who won. ${He(x.d)} said ${he(x.d)} did, and got quite warm about it.`; },
   },
   {
     key: 'hide', takes: 'large',
@@ -233,7 +233,7 @@ export const SERVICES: ServiceDef[] = [
     hint: () => 'What the detectives are counting on finding. It goes somewhere they have no reason to look.',
     hard: (x) => (has(x.d, 'honest') ? 10 : 0),
     used: (x) => `kept a parcel under his floor for ${nm(x.pl)}`,
-    run: (_c, x) => { const e = parcel(x)!; e.lost = true; e.what += ' (it was never found)'; return `It went under the floor of ${first(x.d)}'s kitchen, behind the stove, with a sack of onions on top. When they came to you with the warrant they took the clock apart, and put it back together wrong.`; },
+    run: (_c, x) => { const e = parcel(x)!; e.lost = true; e.what += ' (it was never found)'; return `It went under the floor of ${brief(x.d)}'s kitchen, behind the stove, with a sack of onions on top. When they came to you with the warrant they took the clock apart, and put it back together wrong.`; },
   },
   {
     key: 'bed', takes: 'large',
@@ -241,7 +241,7 @@ export const SERVICES: ServiceDef[] = [
     label: (x) => `Sleep in ${his(x.d)} back room for two months`,
     hint: (x) => `In ${x.w.hoods[x.d.hood]?.name ?? 'another neighbourhood'}, where nobody would look for you. Hard to hit, and harder to arrest.`,
     used: (x) => `hid ${nm(x.pl)} in his back room for two months`,
-    run: (c, x) => { x.pl.hiding = Math.max(x.pl.hiding ?? 0, c.w.day + 60); addHeat(x.pl, -12); return `A cot, a blanket with a railway's name on it, and a curtain instead of a door. ${first(x.d)}'s family step round you in the morning and say excuse me. You have eaten better there than you do at home, and you have told nobody that.`; },
+    run: (c, x) => { x.pl.hiding = Math.max(x.pl.hiding ?? 0, c.w.day + 60); addHeat(x.pl, -12); return `A cot, a blanket with a railway's name on it, and a curtain instead of a door. ${CLERGY.has(x.d.role) ? 'The housekeeper steps round you in the morning and says excuse me.' : `${brief(x.d)}'s family step round you in the morning and say excuse me.`} You have eaten better there than you do at home, and you have told nobody that.`; },
   },
   {
     key: 'paper', takes: 'large',
@@ -250,7 +250,7 @@ export const SERVICES: ServiceDef[] = [
     hint: (x) => { const e = sheet(x); return e ? `${e.what.charAt(0).toUpperCase()}${e.what.slice(1)}. It is the worst thing they have.` : ''; },
     hard: (x) => (has(x.d, 'honest') ? 18 : 0),
     used: (x) => (x.d.role === 'judge' ? `ruled a piece of evidence out for ${nm(x.pl)}` : `lost a sheet of paper for ${nm(x.pl)}`),
-    run: (_c, x) => { const e = sheet(x)!; const was = e.what; e.lost = true; e.what += x.d.role === 'judge' ? ' (ruled out)' : ' (gone astray)'; return x.d.role === 'judge' ? `Judge ${x.d.last} found something wrong with how they came by it, and read the reason aloud for eleven minutes, and nobody in the room followed it. They cannot use ${was}.` : `It was in the folder on Monday. On Tuesday the folder was in the other cabinet and it was not in the folder. ${first(x.d)} has asked the cleaners to look. They will have to go on without ${was}.`; },
+    run: (_c, x) => { const e = sheet(x)!; const was = e.what; e.lost = true; e.what += x.d.role === 'judge' ? ' (ruled out)' : ' (gone astray)'; return x.d.role === 'judge' ? `Judge ${x.d.last} found something wrong with how they came by it, and read the reason aloud for eleven minutes, and nobody in the room followed it. They cannot use ${was}.` : `It was in the folder on Monday. On Tuesday the folder was in the other cabinet and it was not in the folder. ${brief(x.d)} has asked the cleaners to look. They will have to go on without ${was}.`; },
   },
   {
     key: 'coming', takes: 'small',
@@ -261,9 +261,9 @@ export const SERVICES: ServiceDef[] = [
     run: (_c, x) => {
       const inv = unknownCase(x);
       const cd = (x.w.crackdowns ?? []).find((q) => !q.ended && !q.known);
-      if (inv) { inv.knownBy.push(x.o!.id); const t = inv.targets.map((id) => P(x.w, id)).filter((p): p is Person => isAlive(p))[0]; return `There is a folder. It belongs to ${BUREAU[inv.agency]}, it has ${x.o!.name} on the tab${t ? `, and the first photograph in it is ${t.id === x.pl.id ? 'yours' : `of ${nm(t)}`}` : ''}. ${first(x.d)} told you this while looking for ${his(x.d)} umbrella.`; }
-      if (cd) { cd.known = true; return `${first(x.d)} wrote four names on the back of a menu, let you read them, and put the menu in ${his(x.d)} pocket. They are the men working on ${cd.name}.`; }
-      return `${first(x.d)} looked, and looked again on Thursday. There is no folder with your people's name on it. There is one on a dentist, and you would not believe it.`;
+      if (inv) { inv.knownBy.push(x.o!.id); const t = inv.targets.map((id) => P(x.w, id)).filter((p): p is Person => isAlive(p))[0]; return `There is a folder. It belongs to ${BUREAU[inv.agency]}, it has ${x.o!.name} on the tab${t ? `, and the first photograph in it is ${t.id === x.pl.id ? 'yours' : `of ${nm(t)}`}` : ''}. ${brief(x.d)} told you this while looking for ${his(x.d)} umbrella.`; }
+      if (cd) { cd.known = true; return `${brief(x.d)} wrote four names on the back of a menu, let you read them, and put the menu in ${his(x.d)} pocket. They are the men working on ${cd.name}.`; }
+      return `${brief(x.d)} looked, and looked again on Thursday. There is no folder with your people's name on it. There is one on a dentist, and you would not believe it.`;
     },
   },
   {
@@ -300,9 +300,9 @@ export const SERVICES: ServiceDef[] = [
     hint: (x) => ((x.pl.heat ?? 0) >= 8 || (x.w.law?.outrage ?? 0) >= 12 ? 'Something else on page one for a couple of weeks. The precinct reads what everybody reads.' : 'A paragraph about the orphans\' picnic, and who paid for the ice cream.'),
     used: (x) => `was careful what he printed about ${nm(x.pl)}`,
     run: (c, x) => {
-      if ((x.pl.heat ?? 0) >= 8 || (x.w.law?.outrage ?? 0) >= 12) { addHeat(x.pl, -10); if (x.o) x.o.heat = Math.max(0, (x.o.heat ?? 0) - 6); addOutrage(c.w, -7); return `A lion got out of a circus wagon in Ashgrove and was on page one for nine days. You were going to be on page one. ${first(x.d)} says ${he(x.d)} did not have to do anything about the lion, only be enthusiastic.`; }
+      if ((x.pl.heat ?? 0) >= 8 || (x.w.law?.outrage ?? 0) >= 12) { addHeat(x.pl, -10); if (x.o) x.o.heat = Math.max(0, (x.o.heat ?? 0) - 6); addOutrage(c.w, -7); return `A lion got out of a circus wagon in Ashgrove and was on page one for nine days. You were going to be on page one. ${brief(x.d)} says ${he(x.d)} did not have to do anything about the lion, only be enthusiastic.`; }
       x.pl.rep.generosity = Math.min(100, x.pl.rep.generosity + 4); x.pl.standing = Math.min(100, x.pl.standing + 2);
-      return `You are on page twelve with a scoop in your hand and somebody else's child on your arm. ${first(x.d)} has you down as a businessman.`;
+      return `You are on page twelve with a scoop in your hand and somebody else's child on your arm. ${brief(x.d)} has you down as a businessman.`;
     },
   },
   {
@@ -321,8 +321,8 @@ export const SERVICES: ServiceDef[] = [
     used: (x) => { const q = foe(x); return `made peace between ${nm(x.pl)} and ${q ? nm(q) : 'a man who hated him'}`; },
     run: (c, x) => {
       const q = foe(x)!;
-      if (c.rng.chance(has(q, 'vindictive') ? 0.45 : 0.85)) { reconcile(c, x.pl, q, `in a room ${nm(x.d)} found for it`); return `${nm(q)} came, and sat down, and kept ${his(q)} coat on for the first half hour. ${first(x.d)} did the talking. You shook hands at the end of it, and ${first(q)} took the coat off to do it.`; }
-      return `${nm(q)} sent a boy to say that ${he(q)} would not be coming. ${first(x.d)} waited with you until ten, out of politeness, and ate all the biscuits.`;
+      if (c.rng.chance(has(q, 'vindictive') ? 0.45 : 0.85)) { reconcile(c, x.pl, q, `in a room ${titled({ p: x.d })} found for it`); return `${nm(q)} came, and sat down, and kept ${his(q)} coat on for the first half hour. ${brief(x.d)} did the talking. You shook hands at the end of it, and ${first(q)} took the coat off to do it.`; }
+      return `${nm(q)} sent a boy to say that ${he(q)} would not be coming. ${brief(x.d)} waited with you until ten, out of politeness, and ate all the biscuits.`;
     },
   },
   {
@@ -341,16 +341,16 @@ export const SERVICES: ServiceDef[] = [
     used: (x) => (atWar(x.w, theirBoss(x)?.id ?? -1, oid(x) ?? -2) ? `came to the table because of ${nm(x.pl)}` : `let an old quarrel go for ${nm(x.pl)}`),
     run: (c, x) => {
       const t = theirBoss(x)!, war = atWar(c.w, t.id, oid(x)!);
-      if (war) { const terms = sitDown(c, war, `${nm(x.d)} owed ${nm(x.pl)} something, and this is what it bought.`); return `${nm(x.d)} came with one man and no hat. The terms: ${terms}.`; }
+      if (war) { const terms = sitDown(c, war, `${titled({ p: x.d })} owed ${nm(x.pl)} something, and this is what it bought.`); return `${titled({ p: x.d })} came with one man and no hat. The terms: ${terms}.`; }
       (t.grudges ??= {})[oid(x)!] = (t.grudges[oid(x)!] ?? 0) * 0.3;
-      return `${nm(x.d)} listened with ${his(x.d)} eyes shut, and said that ${he(x.d)} had forgotten what it was about. ${He(x.d)} had not. ${He(x.d)} told you the date.`;
+      return `${titled({ p: x.d })} listened with ${his(x.d)} eyes shut, and said that ${he(x.d)} had forgotten what it was about. ${He(x.d)} had not. ${He(x.d)} told you the date.`;
     },
   },
   {
     key: 'pull_in', takes: 'small',
     can: (x) => { const p = hand(x); return !p || oid(x) === undefined ? false : true; },
     label: (x) => { const p = hand(x); return `Put ${!p || p.id === x.d.id ? him(x.d) : first(p)} to work for you`; },
-    hint: (x) => { const p = hand(x); return p && p.id !== x.d.id ? `${first(p)} works for you off the books, and nobody can connect the two of you. ${first(x.d)} will not thank you for it.` : `Off the books. Nobody can connect the two of you, until ${he(x.d)} is caught.`; },
+    hint: (x) => { const p = hand(x); return p && p.id !== x.d.id ? `${first(p)} works for you off the books, and nobody can connect the two of you. ${brief(x.d)} will not thank you for it.` : `Off the books. Nobody can connect the two of you, until ${he(x.d)} is caught.`; },
     hard: (x) => (hand(x)?.id === x.d.id ? 6 : 14),
     used: (x) => { const p = hand(x); return p && p.id !== x.d.id ? `sent ${nm(p)} to work for ${nm(x.pl)}` : `went to work for ${nm(x.pl)}, off the books`; },
     run: (c, x) => { const p = hand(x); return p ? pullIn(c, x.pl, p, 'debt', x.d) : 'There was nobody to send.'; },
@@ -361,7 +361,7 @@ export const SERVICES: ServiceDef[] = [
     label: (x) => { const h = guest(x); return h ? `Meet ${nm(h)}` : 'Ask for an introduction'; },
     hint: (x) => { const h = guest(x); if (!h) return ''; const s = seatsOf(x.w).find((q) => q.holder === h.id); return `${s ? `${s.title}. ` : ''}${He(x.d)} ${h.houseId === x.d.houseId ? 'is family' : `knows ${him(h)} to talk to`}, and will say you are a friend.`; },
     used: (x) => { const h = guest(x); return `introduced ${nm(x.pl)} to ${h ? nm(h) : 'somebody useful'}`; },
-    run: (c, x) => { const h = guest(x)!; remember(c.w, h.id, x.pl.id, { kind: 'bond', act: 'introduced', w: 12 }); remember(c.w, h.id, x.pl.id, { kind: 'esteem', act: 'introduced', w: 6 }); return `${first(x.d)} took you to a christening where ${nm(h)} was a guest and said you were a friend of the family. ${nm(h)} has a dry handshake and asked what line you were in, and laughed at the answer.`; },
+    run: (c, x) => { const h = guest(x)!; remember(c.w, h.id, x.pl.id, { kind: 'bond', act: 'introduced', w: 12 }); remember(c.w, h.id, x.pl.id, { kind: 'esteem', act: 'introduced', w: 6 }); return `${brief(x.d)} took you to a christening where ${nm(h)} was a guest and said you were a friend of the family. ${nm(h)} has a dry handshake and asked what line you were in, and laughed at the answer.`; },
   },
   // until src/sim/force/ binds its own list: the three things any policeman who owes you could do
   {
@@ -370,7 +370,7 @@ export const SERVICES: ServiceDef[] = [
     label: (x) => `Have ${him(x.d)} look the other way for a month`,
     hint: (x) => `The beat in ${x.w.hoods[x.pl.hood]?.name ?? 'your neighbourhood'} goes quiet, and nobody writes your name down.`,
     used: (x) => `looked the other way for ${nm(x.pl)}`,
-    run: (c, x) => { hoodHeat(c.w, x.pl.hood, -16); addHeat(x.pl, -10); return `${first(x.d)} has taken a great interest in a church bazaar on the far side of the precinct. ${He(x.d)} is there every night. ${He(x.d)} has won a lamp.`; },
+    run: (c, x) => { hoodHeat(c.w, x.pl.hood, -16); addHeat(x.pl, -10); return `${brief(x.d)} has taken a great interest in a church bazaar on the far side of the precinct. ${He(x.d)} is there every night. ${He(x.d)} has won a lamp.`; },
   },
   {
     key: 'let_go', takes: 'large',
@@ -386,7 +386,7 @@ export const SERVICES: ServiceDef[] = [
     label: () => 'Have something go missing',
     hint: (x) => { const e = sheet(x); return e ? `${e.what.charAt(0).toUpperCase()}${e.what.slice(1)}. The property room is damp, and things get moved.` : ''; },
     used: (x) => `lost something for ${nm(x.pl)}`,
-    run: (_c, x) => { const e = sheet(x)!; const was = e.what; e.lost = true; e.what += ' (went missing from the property room)'; return `${first(x.d)} signed the property book, went down, and came up again with a sandwich. They have not got ${was} any more.`; },
+    run: (_c, x) => { const e = sheet(x)!; const was = e.what; e.lost = true; e.what += ' (went missing from the property room)'; return `${brief(x.d)} signed the property book, went down, and came up again with a sandwich. They have not got ${was} any more.`; },
   },
   {
     key: 'money', takes: 'small',
@@ -397,8 +397,8 @@ export const SERVICES: ServiceDef[] = [
     run: (c, x) => {
       const n = inHand(x), short = n < worth(x.w, x.f);
       x.d.wealth -= n; x.pl.wealth += n;
-      (c.w.ledger ??= []).push({ day: c.w.day, line: `${nm(x.d)}, settling up`, amount: n });
-      return short ? `${first(x.d)} put ${money(n)} on the table in ones and fives and a sock of quarters, and asked if you wanted to count the quarters.` : `${first(x.d)} paid the ${money(n)} in an envelope that had been used before, with the old name crossed out. ${He(x.d)} stayed for one drink and was easier company than ${he(x.d)} has been in years.`;
+      (c.w.ledger ??= []).push({ day: c.w.day, line: `${titled({ p: x.d })}, settling up`, amount: n });
+      return short ? `${brief(x.d)} put ${money(n)} on the table in ones and fives and a sock of quarters, and asked if you wanted to count the quarters.` : `${brief(x.d)} paid the ${money(n)} in an envelope that had been used before, with the old name crossed out. ${He(x.d)} stayed for one drink and was easier company than ${he(x.d)} has been in years.`;
     },
   },
   {
@@ -412,7 +412,7 @@ export const SERVICES: ServiceDef[] = [
       remember(c.w, x.d.id, x.pl.id, { kind: 'bond', act: 'forgave_debt', w: n });
       remember(c.w, x.d.id, x.pl.id, { kind: 'esteem', act: 'forgave_debt', w: n / 2 });
       x.pl.rep.generosity = Math.min(100, x.pl.rep.generosity + 3);
-      return `You told ${first(x.d)} there was nothing owing. ${He(x.d)} asked what you wanted instead. You said nothing, and ${he(x.d)} waited, and you said it again. ${He(x.d)} has told ${closeKin(c.w, x.d).some(isAlive) ? `${his(x.d)} whole family` : 'the whole bar'}, and they do not believe it either.`;
+      return `You told ${brief(x.d)} there was nothing owing. ${He(x.d)} asked what you wanted instead. You said nothing, and ${he(x.d)} waited, and you said it again. ${He(x.d)} has told ${closeKin(c.w, x.d).some(isAlive) ? `${his(x.d)} whole family` : 'the whole bar'}, and they do not believe it either.`;
     },
   },
 ];
@@ -463,7 +463,7 @@ export function callFor(c: Ctx, pl: Person, d: Person, key: string, yes?: boolea
   const fs = callable(w, pl, d);
   const cop = POLICE.has(d.role) && serviceHooks.police && key !== 'forgive' ? serviceHooks.police : undefined;
   const s = cop ? undefined : BY_KEY.get(key);
-  if (!fs.length || (!s && !cop)) return { good: false, text: `${first(d)} does not owe you anything just now.` };
+  if (!fs.length || (!s && !cop)) return { good: false, text: `${brief(d)} does not owe you anything just now.` };
   const f = s ? outOf(fs, s.takes) : fs[fs.length - 1];
   const x = sxOf(w, pl, d, f);
   if (s && s.can(x) !== true) return { good: false, text: 'It is too late for that.' };
@@ -476,9 +476,9 @@ export function callFor(c: Ctx, pl: Person, d: Person, key: string, yes?: boolea
 }
 
 const refusal = (c: Ctx, d: Person) => c.rng.pick([
-  `${first(d)} said ${he(d)} could not do it. ${He(d)} had three reasons, and two of them were the same reason. What ${he(d)} owed you is in the book as refused, and people do ask to see the book.`,
-  `${first(d)} let the telephone ring. You could hear it from the street. By the end of the week it was known that ${he(d)} had owed you and had not paid.`,
-  `"Not that," ${first(d)} said. "Anything else." You asked what else. ${He(d)} said not that either.`,
+  `${brief(d)} said ${he(d)} could not do it. ${He(d)} had three reasons, and two of them were the same reason. What ${he(d)} owed you is in the book as refused, and people do ask to see the book.`,
+  `${brief(d)} let the telephone ring. You could hear it from the street. By the end of the week it was known that ${he(d)} had owed you and had not paid.`,
+  `"Not that," ${brief(d)} said. "Anything else." You asked what else. ${He(d)} said not that either.`,
 ]);
 
 // ---------------------------------------------------------------- the city spends what it is owed

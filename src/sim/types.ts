@@ -540,7 +540,7 @@ export interface Favour {
 
 /** Something gone wrong in one person's life that somebody else could put right (see troubles.ts). */
 export type TroubleKind = 'pinched' | 'locked_up' | 'sick' | 'burial' | 'rent' | 'shylock' | 'work' | 'shop' | 'school' | 'wedding'
-  | 'draft' | 'husband' | 'hunted' | 'campaign' | 'short';
+  | 'draft' | 'husband' | 'hunted' | 'campaign' | 'short' | 'robbed' | 'gone' | 'cards' | 'quarrel' | 'papers' | 'steeple' | 'post' | 'column';
 export interface Trouble {
   id: number;
   kind: TroubleKind;
@@ -556,6 +556,7 @@ export interface Trouble {
   next?: number;            // the day he next asks somebody
   asked?: number[];         // whom he has asked already
   heard?: boolean;          // word of it has reached the player
+  n?: number;               // how many of this kind he had been told of before it, so that it is told differently
   end?: { day: number; how: 'helped' | 'managed' | 'over' | 'bad'; by?: number; way?: string };
   after?: number;           // a day on which something still has to happen: the wedding that was paid for
 }
@@ -738,7 +739,7 @@ export interface World {
   deeds: Deed[];
   schemes: Scheme[];
   chronicle: ChronicleEntry[];
-  player: { precautions?: string[]; houseId: number; charId: number; fog: boolean; started: number; tellingKept: boolean; cheatsUsed: boolean; hideCheats: boolean; auto?: boolean; regencyUntil?: number; path?: string; bookmark?: number; fromOutfit?: number; ironman?: boolean; ap?: number; freeUsed?: Record<number, 1>; delegate?: Delegation; insideSaved?: Delegation; rounds?: RoundsState; set?: Record<number, number>; cool?: Record<string, number>; marks?: Record<string, number>; line?: { id: number; from: number; to?: number }[]; stand?: { id: number; last: number; from: number; got: number; carry: number };
+  player: { precautions?: string[]; houseId: number; charId: number; fog: boolean; started: number; tellingKept: boolean; cheatsUsed: boolean; hideCheats: boolean; auto?: boolean; regencyUntil?: number; path?: string; bookmark?: number; fromOutfit?: number; ironman?: boolean; ap?: number; freeUsed?: Record<number, 1>; delegate?: Delegation; insideSaved?: Delegation; rounds?: RoundsState; set?: Record<number, number>; cool?: Record<string, number>; told?: Record<string, number>; marks?: Record<string, number>; line?: { id: number; from: number; to?: number }[]; stand?: { id: number; last: number; from: number; got: number; carry: number };
     /** What the player owns and keeps up: guns, cars, the house, the men on his weekly, the funds, and when he last put on a table. */
     spend?: SpendState;
     /** The men who run with the player: peers who agreed to, besides the associates he sponsors. */

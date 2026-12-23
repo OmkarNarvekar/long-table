@@ -167,6 +167,9 @@ export function titled(f: { p: Person; s?: Seat }): string {
   return nm(p);
 }
 
+/** The same the second time he is mentioned: "Father Lisi" still, but Peter, not Peter Vitale. */
+export const brief = (p: Person): string => { const t = titled({ p }); return t === nm(p) ? p.first : t; };
+
 /** A place where this man could put somebody to work on Monday: his own shop, the place he runs, or one of his outfit's nearby. */
 export function placeOf(w: World, h: Person, near: number): Venue | undefined {
   const open = (v: Venue) => !(v.closedUntil && v.closedUntil > w.day);
