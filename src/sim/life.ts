@@ -21,6 +21,7 @@ import { recordDeath, type Scene } from './deaths';
 import { noteUnion } from './unions';
 import { mineToMatch } from './matches';
 import { afterSuccession, namedHeir } from './heirs';
+import { mourn } from './troubles';
 
 export function die(c: Ctx, p: Person, cause: string, killer?: number, at?: Scene) {
   const { w, rng } = c;
@@ -54,6 +55,7 @@ export function die(c: Ctx, p: Person, cause: string, killer?: number, at?: Scen
   }
   if (p.rank === 'boss' && p.outfitId !== null) outfitSuccession(c, w.outfits[p.outfitId], p);
   if (p.id === w.player.charId) playerSuccession(c, p);
+  if (cause !== 'witsec') mourn(c, p);   // somebody has to pay the undertaker
 }
 
 function nextHead(w: World, house: House, dead: Person): Person | undefined {

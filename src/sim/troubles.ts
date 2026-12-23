@@ -5,9 +5,9 @@
 // pays for it himself if he can. If he can't, he goes to somebody who owes him, and then to whoever he knows with the money, the
 // office or the nerve for it, and that person says yes or no. Whoever says yes and does it is owed. Nobody is owed for anything
 // else, and nobody owes for a thing he did not agree to. The words and the cures are in troubles/home.ts and troubles/block.ts.
-import { YEAR, yearOf } from './calendar';
+import { yearOf } from './calendar';
 import type { Favour, FavourSize, Person, SkillKey, Trouble, TroubleKind, World } from './types';
-import { age, chron, closeKin, ensureIndex, feel, getRel, has, hatred, he, him, his, houseMembers, isAlive, isInside, nid, P, remember, type Ctx } from './world';
+import { age, chron, closeKin, ensureIndex, feel, getRel, has, hatred, he, him, houseMembers, isAlive, isInside, nid, P, remember, type Ctx } from './world';
 import { bookWords, decideCallIn, favoursOwedTo, FAVOUR_WEIGHT, grantFavour, holderOf, settleFavour, whatDone } from './favours';
 import { quietFor } from './director';
 import { standingGain } from './acts';
@@ -45,6 +45,15 @@ export function openTroubleOf(w: World, p: Person): Trouble | undefined {
     if (t.about === p.id || w.people[t.who]?.spouse === p.id) near ??= t;
   }
   return near;
+}
+// the same for everybody at once, made once a day for the minds; an ended one is still in it until tomorrow
+let hurt: { arr?: Trouble[]; day: number; len: number; map: Map<number, Trouble> } = { day: -1, len: 0, map: new Map() };
+export function inTrouble(w: World): Map<number, Trouble> {
+  const arr = w.troubles;
+  if (hurt.arr === arr && hurt.day === w.day && hurt.len === (arr?.length ?? 0)) return hurt.map;
+  hurt = { arr, day: w.day, len: arr?.length ?? 0, map: new Map() };
+  for (const t of arr ?? []) if (!t.end && t.since <= w.day) { hurt.map.set(t.who, t); if (t.about !== undefined && !hurt.map.has(t.about)) hurt.map.set(t.about, t); }
+  return hurt.map;
 }
 const houseHas = (w: World, houseId: number) => (w.troubles ?? []).some((t) => !t.end && w.people[t.who]?.houseId === houseId);
 
@@ -181,6 +190,20 @@ function record(c: Ctx, z: Z, h: Person, what: string, d: WayDef) {
     ? `${nm(r)} went to ${nm(h)} about ${def(z.t).topic(z)}. ${nm(h)} ${bookWords(what, r)}. ${tail}`
     : `${nm(h)} ${whatDone(what, r)}. ${tail}`;
   chron(w, { kind: 'favour', people: [h.id, r.id], houses: [h.houseId, r.houseId], weight: 1, public: d.size !== 'large', text });
+}
+
+/** The player sends somebody who owes him. He does it, and the two of them are square; or he won't, and it is in the book as refused
+ *  (undefined). `mine` when the trouble is the player's own, and there is nobody new to owe him for it. */
+export function sendBroker(c: Ctx, h: Person, t: Trouble, favourId: number, mine: boolean): { good: boolean; over: boolean; text: string } | undefined {
+  const { w } = c;
+  const b = brokersFor(w, h, t).find((q) => q.favour.id === favourId), z = zOf(w, t);
+  if (!b || !z) return { good: false, over: false, text: 'That is not possible any more.' };
+  if (!decideCallIn(c, b.favour, b.by, h, (b.way.cost ?? 0) > b.by.wealth * 0.4 ? 22 : 10)) { settleFavour(c, b.favour, false, b.by, h); return undefined; }
+  const r = helpWith(c, b.by, t, b.way.key, { noDebt: true, debtor: mine ? h : z.who });
+  settleFavour(c, b.favour, true, b.by, h, mine ? `saw to something for ${nm(h)}` : `did a turn for ${nm(z.who)} because ${nm(h)} asked`);
+  if (r.good && !mine) grantFavour(c, h, z.who, b.way.size, `sent ${nm(b.by)}, who ${r.what}`);
+  const y = r.what ? bookWords(r.what, mine ? h : z.who, h.id) : 'did what could be done';
+  return { ...r, text: r.good ? `You rang ${nm(b.by)} and said what you wanted, and there was a pause, and ${he(b.by)} said yes. ${He(b.by)} ${y}. The two of you are square.` : `${nm(b.by)} went and did what ${he(b.by)} could, and it was not enough. ${He(b.by)} says that makes you square. You suppose it does.` };
 }
 
 // ---------------------------------------------------------------- how one starts
@@ -330,8 +353,7 @@ export const bestWay = (ways: Way[], h: Person) => ways.filter((x) => !x.block &
 const score = (x: Way, h: Person) => (x.odds ?? 1) * 100 - ((x.cost ?? 0) / Math.max(60, h.wealth)) * 90;
 
 /** How ready somebody is to put himself out for this person. Above 25 he says yes. */
-export function readiness(c: Ctx, h: Person, z: Z, way: Way): number {
-  const { w } = c;
+export function readiness(w: World, h: Person, z: Z, way: Way): number {
   const { who } = z;
   const f = getRel(w, h.id, who.id)?.f;
   const rising = h.ambition.kind === 'rise' || h.ambition.kind === 'chair';
@@ -342,17 +364,21 @@ export function readiness(c: Ctx, h: Person, z: Z, way: Way): number {
     + (h.outfitId !== null && h.outfitId === who.outfitId ? 6 : 0) - ((way.cost ?? 0) / Math.max(50, h.wealth)) * 45;
 }
 
+/** The same as a chance, for a person who is asked to his face. */
+export const yesOdds = (w: World, h: Person, z: Z, way: Way) => 1 / (1 + Math.exp(-(readiness(w, h, z, way) - 25) / 7));
+
 /** He goes to somebody. A debt he is owed comes first; then the best person he can think of who has the means. */
 function seek(c: Ctx, t: Trouble) {
   const { w, rng } = c;
   const z = zOf(w, t);
   if (!z) { shutTrouble(w, t, 'over'); return; }
   const { who } = z;
+  if (who.id === w.player.charId && !w.player.auto) { t.next = undefined; return; }   // his own trouble is his to take to somebody, or not
   const k = def(t);
   // a family that can pay for it pays for it, and there is nothing to owe
   if (k.pays && who.houseId !== w.player.houseId && houseMoney(w, who) > t.cost * 3) { const d = k.ways.find((x) => x.key === k.pays); if (d) { who.wealth -= Math.min(t.cost, Math.max(0, who.wealth)); d.good(c, z, who); shutTrouble(w, t, 'managed', who.id, d.key); if (t.kind === 'wedding') t.after = t.due; return; } }
   // somebody who owes him
-  const owed = brokersFor(w, who, t).filter((b) => b.by.id !== w.player.charId)[0];
+  const owed = brokersFor(w, who, t).filter((b) => b.by.id !== w.player.charId || w.player.auto)[0];
   if (owed && !t.asked?.includes(owed.by.id)) {
     const yes = decideCallIn(c, owed.favour, owed.by, who, 8 + ((owed.way.cost ?? 0) > owed.by.wealth * 0.4 ? 15 : 0));
     settleFavour(c, owed.favour, yes, owed.by, who);
@@ -364,7 +390,7 @@ function seek(c: Ctx, t: Trouble) {
   const cands: { p: Person; way: Way; s: number }[] = [];
   const pl = w.people[w.player.charId];
   for (const p of askable(c, z)) {
-    if (p.id === pl?.id && (w.player.auto || who.houseId === pl.houseId || (w.player.cool?.['trouble:ask'] ?? 0) > w.day || !hasReasonToAsk(w, who, pl))) continue;
+    if (p.id === pl?.id && !w.player.auto && (who.houseId === pl.houseId || (w.player.cool?.['trouble:ask'] ?? 0) > w.day || !hasReasonToAsk(w, who, pl))) continue;
     const f = getRel(w, who.id, p.id)?.f;
     const h = hatred(w, who.id, p.id);
     if (h > 20) continue;
@@ -378,8 +404,8 @@ function seek(c: Ctx, t: Trouble) {
   (t.asked ??= []);
   if (!best) { t.next = t.due + 1; return; }
   t.asked.push(best.p.id);
-  if (best.p.id === pl?.id) { askPlayer(c, t); return; }
-  const yes = readiness(c, best.p, z, best.way) + rng.gauss() * 8 > 25;
+  if (best.p.id === pl?.id && !w.player.auto) { askPlayer(c, t); return; }
+  const yes = readiness(w, best.p, z, best.way) + rng.gauss() * 8 > 25;
   if (yes) { const r = helpWith(c, best.p, t, best.way.key); if (r.over) return; }
   else if (inLife(who) || rng.chance(0.4)) remember(w, who.id, best.p.id, { kind: 'slight', act: 'turned_away', w: 3 });
   t.next = t.asked.length >= 4 ? t.due + 1 : w.day + rng.int(3, 11);
@@ -444,4 +470,3 @@ export function troublesDaily(c: Ctx) {
 
 /** Is it quiet enough on the player's desk for a knock at the door? */
 export const lullOf = (w: World) => { const q = quietFor(w); return q >= 90 ? 12 : q >= 60 ? 3 : 1; };
-void YEAR; void his;

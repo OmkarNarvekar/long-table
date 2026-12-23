@@ -306,7 +306,8 @@ const BUILD: Record<PathKey, Builder> = {
     const sister = makePerson(c, { sex: 'f', age: 24, heritage: s.heritage, houseId: h.id, last: h.name, hood, tier: 'full', role: 'clerk' });
     knit(c, [hero, sister], out ? members(w, out) : [], 0.2);
     if (boss && out) {
-      grantFavour(c, hero, boss, 'large', rng.pick(['pulled his son out of the river', 'stood between him and a gun outside the Shamrock', 'found the man who robbed his card game']));
+      const son = boss.children.map((id) => w.people[id]).find((k) => isAlive(k) && k.sex === 'm' && age(w, k) < 20);
+      grantFavour(c, hero, boss, 'large', rng.pick([...(son ? [`pulled his son ${son.first} out of the river`] : []), 'stood between him and a gun outside the Shamrock', 'found the man who robbed his card game']));
       remember(w, boss.id, hero.id, { kind: 'esteem', act: 'stood_up', w: 20 });
       for (const m of members(w, out)) if ((m.rank === 'soldier' || m.rank === 'associate') && m.id !== hero.id && age(w, m) >= 25 && rng.chance(0.35)) remember(w, m.id, hero.id, { kind: 'slight', act: 'jumped_the_line', w: 12 });
       assignCrews(c, out);

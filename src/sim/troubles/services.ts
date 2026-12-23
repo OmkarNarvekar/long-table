@@ -175,7 +175,7 @@ export const SERVICES: ServiceDef[] = [
     key: 'word', takes: 'small',
     can: (x) => { const o = oid(x); return o !== undefined && x.d.outfitId === o && chairs(x.d) && rankValue(x.d.rank) > rankValue(x.pl.rank); },
     label: (x) => (x.d.rank === 'boss' ? `Have ${him(x.d)} say your name at the table` : `Have ${him(x.d)} say your name upstairs`),
-    hint: () => 'Once, in the right room, when nobody has asked him to.',
+    hint: (x) => `Once, in the right room, when nobody has asked ${him(x.d)} to.`,
     used: (x) => `spoke up for ${nm(x.pl)} in front of the others`,
     run: (c, x) => {
       const b = P(x.w, x.o?.boss);
@@ -220,7 +220,7 @@ export const SERVICES: ServiceDef[] = [
   {
     key: 'elsewhere', takes: 'small',
     can: (x) => ordinary(x) && !dock(x) && (x.pl.heat ?? 0) >= 18,
-    label: () => 'Have him tell the precinct you were with him',
+    label: (x) => `Have ${him(x.d)} tell the precinct you were with ${him(x.d)}`,
     hint: () => 'Not in court, only at the desk. The detectives lose interest in you for a while.',
     hard: (x) => (has(x.d, 'honest') ? 12 : 0),
     used: (x) => `told the precinct that ${nm(x.pl)} had been with him`,
@@ -229,7 +229,7 @@ export const SERVICES: ServiceDef[] = [
   {
     key: 'hide', takes: 'large',
     can: (x) => ordinary(x) && !!parcel(x),
-    label: () => 'Have him keep something under his floor',
+    label: (x) => `Have ${him(x.d)} keep something under ${his(x.d)} floor`,
     hint: () => 'What the detectives are counting on finding. It goes somewhere they have no reason to look.',
     hard: (x) => (has(x.d, 'honest') ? 10 : 0),
     used: (x) => `kept a parcel under his floor for ${nm(x.pl)}`,
@@ -359,7 +359,7 @@ export const SERVICES: ServiceDef[] = [
     key: 'introduce', takes: 'small',
     can: (x) => !!guest(x),
     label: (x) => { const h = guest(x); return h ? `Meet ${nm(h)}` : 'Ask for an introduction'; },
-    hint: (x) => { const h = guest(x); const s = h && seatsOf(x.w).find((q) => q.holder === h.id); return `${s ? `${s.title}. ` : ''}${He(x.d)} ${h && h.houseId === x.d.houseId ? 'is family' : 'knows him to talk to'}, and will say you are a friend.`.replace('knows him', h && h.sex === 'f' ? 'knows her' : 'knows him'); },
+    hint: (x) => { const h = guest(x); if (!h) return ''; const s = seatsOf(x.w).find((q) => q.holder === h.id); return `${s ? `${s.title}. ` : ''}${He(x.d)} ${h.houseId === x.d.houseId ? 'is family' : `knows ${him(h)} to talk to`}, and will say you are a friend.`; },
     used: (x) => { const h = guest(x); return `introduced ${nm(x.pl)} to ${h ? nm(h) : 'somebody useful'}`; },
     run: (c, x) => { const h = guest(x)!; remember(c.w, h.id, x.pl.id, { kind: 'bond', act: 'introduced', w: 12 }); remember(c.w, h.id, x.pl.id, { kind: 'esteem', act: 'introduced', w: 6 }); return `${first(x.d)} took you to a christening where ${nm(h)} was a guest and said you were a friend of the family. ${nm(h)} has a dry handshake and asked what line you were in, and laughed at the answer.`; },
   },
@@ -367,10 +367,10 @@ export const SERVICES: ServiceDef[] = [
   {
     key: 'blind', takes: 'small',
     can: (x) => POLICE.has(x.d.role) && ((x.w.hoodState[x.pl.hood]?.heat ?? 0) >= 12 || (x.pl.heat ?? 0) >= 10),
-    label: () => 'Have him look the other way for a month',
+    label: (x) => `Have ${him(x.d)} look the other way for a month`,
     hint: (x) => `The beat in ${x.w.hoods[x.pl.hood]?.name ?? 'your neighbourhood'} goes quiet, and nobody writes your name down.`,
     used: (x) => `looked the other way for ${nm(x.pl)}`,
-    run: (c, x) => { hoodHeat(c.w, x.pl.hood, -16); addHeat(x.pl, -10); return `${first(x.d)} has taken a great interest in a church bazaar on the far side of the precinct. He is there every night. He has won a lamp.`; },
+    run: (c, x) => { hoodHeat(c.w, x.pl.hood, -16); addHeat(x.pl, -10); return `${first(x.d)} has taken a great interest in a church bazaar on the far side of the precinct. ${He(x.d)} is there every night. ${He(x.d)} has won a lamp.`; },
   },
   {
     key: 'let_go', takes: 'large',

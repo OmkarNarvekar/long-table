@@ -1,7 +1,7 @@
 // The letters a favour goes through: somebody at the door with a trouble, a trouble at home and whom to ask about it, an offer of
 // help nobody asked for, and a debt called in for one definite thing. Nobody owes anything by the end of one of these that the
 // player did not say yes to. Registered at startup (see wire.ts); troubles.ts decides when they come.
-import { decideCallIn, favoursOwedBy, FAVOUR_WEIGHT, grantFavour, holderOf, openBetween, settleFavour, bookWords, whatDone } from '../favours';
+import { favoursOwedBy, FAVOUR_WEIGHT, holderOf, openBetween, settleFavour, bookWords, whatDone } from '../favours';
 import { evMonth, evOpt as opt, raise, registerSpecs } from '../events';
 import { allowWait } from '../director';
 import { ROLES } from '../data/places';
@@ -10,10 +10,10 @@ import { rankValue } from '../outfits';
 import { seatsOf } from '../seats';
 import { addHeat as hoodHeat, moveSentiment } from '../street';
 import { first, He, he, him, his, nm } from '../text';
-import { askPlayer, beginFor, bestWay, brokersFor, helpWith, openTroubleOf, readiness, troubleAsk, troubleHome, troubleTopic, waysToHelp, zOf, type Way } from '../troubles';
+import { askPlayer, beginFor, bestWay, brokersFor, helpWith, openTroubleOf, sendBroker, troubleAsk, troubleHome, troubleTopic, waysToHelp, yesOdds, zOf, type Way } from '../troubles';
 import type { DecisionOption, Favour, FavourSize, Person, Trouble, World } from '../types';
 import { creditorLine } from '../variety';
-import { age, chron, ensureIndex, feel, getRel, hatred, houseMembers, isAlive, isInside, kinLabel, P, remember, skill, type Ctx } from '../world';
+import { age, chron, ensureIndex, getRel, hatred, houseMembers, isAlive, kinLabel, P, remember, skill, type Ctx } from '../world';
 import { yearOf } from '../calendar';
 import { CITY, civilian, CLERGY, free, GROWN, inLife, money, onWhen, POLICE, price, titled, turfOf, yours } from './kit';
 
@@ -45,20 +45,6 @@ function sent(c: Ctx, t: Trouble): DecisionOption[] {
   const b = brokersFor(c.w, me(c), t)[0];
   return b ? [opt(`by:${b.favour.id}`, `"${titled({ p: b.by })} owes me something. I will send ${him(b.by)}."`, `${He(b.by)} ${b.way.able}. That uses up what ${he(b.by)} owes you.${oddsWord(b.way.odds)}`)] : [];
 }
-/** He was sent, and he did it or he would not. Undefined when he said no. */
-function sendHim(c: Ctx, t: Trouble, key: string, noDebt: boolean): { good: boolean; over: boolean; text: string } | undefined {
-  const { w } = c, p = me(c);
-  const b = brokersFor(w, p, t).find((q) => `by:${q.favour.id}` === key);
-  if (!b) return { good: false, over: false, text: 'He is not in a position to any more.' };
-  const z = zOf(w, t)!;
-  if (!decideCallIn(c, b.favour, b.by, p, (b.way.cost ?? 0) > b.by.wealth * 0.4 ? 22 : 10)) { settleFavour(c, b.favour, false, b.by, p); return undefined; }
-  const r = helpWith(c, b.by, t, b.way.key, { noDebt: true, debtor: noDebt ? p : z.who });
-  settleFavour(c, b.favour, true, b.by, p, `did a turn for ${nm(z.who)} because he was asked to`);
-  if (r.good && !noDebt) grantFavour(c, p, z.who, b.way.size, `sent ${nm(b.by)}, who ${r.what}`);
-  const y = r.what ? bookWords(r.what, noDebt ? p : z.who, p.id) : '';
-  return { ...r, text: r.good ? `You rang ${titled({ p: b.by })} and said what you wanted, and there was a pause, and ${he(b.by)} said yes. ${He(b.by)} ${y}. The two of you are square.` : `${titled({ p: b.by })} went and did what ${he(b.by)} could, and it was not enough. ${He(b.by)} says that makes you square. You suppose it does.` };
-}
-
 /** How it ended, for an answer that came late. */
 function late(c: Ctx, t: Trouble | undefined): string {
   const by = who(c, t?.end?.by), z = t && zOf(c.w, t);
@@ -148,7 +134,7 @@ function request(at: (c: Ctx, n: Person) => string, title: (n: Person) => string
       }
       if (!t || t.end) return late(c, t);
       if (k.startsWith('by:')) {
-        const r = sendHim(c, t, k, false);
+        const r = sendBroker(c, p, t, Number(k.slice(3)), false);
         if (r) { if (!r.over && !t.end) t.next = w.day + rng.int(2, 6); return r.text; }
         raise(c, x.who === undefined ? 'favour_asked' : street ? 'neighbour' : 'favour_asked', x, true);   // still standing there
         return `He would not do it. You had to go back to ${first(n)} and say so.`;
@@ -178,7 +164,7 @@ function patrons(c: Ctx, t: Trouble): { p: Person; way: Way; yes: number }[] {
     if (openBetween(w, pl.id, p.id)) continue;   // he owes the player already: that is a different conversation
     const way = bestWay(waysToHelp(w, p, t), p);
     if (!way) continue;
-    const yes = 1 / (1 + Math.exp(-(readiness(c, p, { ...z, who: pl }, way) - 25) / 7));
+    const yes = yesOdds(w, p, { ...z, who: pl }, way);
     if (yes >= 0.25) out.push({ p, way, yes });
   }
   return out.sort((a, b) => b.yes * (b.way.odds ?? 1) - a.yes * (a.way.odds ?? 1)).slice(0, 2);
@@ -382,7 +368,7 @@ export function wireTroubles() {
           if (!r.over && !t.end) t.next = w.day + rng.int(1, 4);
           return r.text;
         }
-        const r = k.startsWith('by:') ? sendHim(c, t, k, true) : helpWith(c, p, t, k);
+        const r = k.startsWith('by:') ? sendBroker(c, p, t, Number(k.slice(3)), true) : helpWith(c, p, t, k);
         if (!r) { if (t.due > w.day + 2) raise(c, 'home_trouble', x, true); return 'He would not do it, after everything. You came home and hung your coat up, and they looked at you, and you shook your head.'; }
         if (r.good) thanks();
         if (!r.over && !t.end) t.next = w.day + rng.int(1, 4);
@@ -487,4 +473,3 @@ export function sendSomebody(c: Ctx, p?: Person): boolean {
   }
   return false;
 }
-void feel; void isInside;

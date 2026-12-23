@@ -3,11 +3,11 @@
 import { YEAR, yearOf } from './calendar';
 import type { Favour, Feelings, Outfit, Person, SkillKey, World } from './types';
 import type { ActionOpt, ActionView } from './viewtypes';
-import { age, chron, closeKin, feel, has, hatred, houseMembers, isAlive, isInside, P, remember, siblings, skill, type Ctx } from './world';
-import { befriend, doFavour, gift, insult, mentor, slap, threaten, beating, addSecret, reconcile } from './acts';
+import { age, chron, closeKin, feel, has, hatred, houseMembers, isAlive, isInside, P, remember, skill, type Ctx } from './world';
+import { befriend, gift, insult, mentor, slap, threaten, beating, addSecret, reconcile } from './acts';
 import { activeScheme, describeScheme, startScheme } from './schemes';
 import { dig } from './mind';
-import { decideCallIn, grantFavour, owedBy, settleFavour } from './favours';
+import { grantFavour, owedBy } from './favours';
 import { activeFeud, definingMemory, swearVendetta } from './hostility';
 import { wedding } from './life';
 import { nm, first, he, him, his, He, His } from './text';
@@ -52,6 +52,8 @@ export interface Verb {
   block?: (x: AX) => string | undefined;
   opts: Ap[];
   def?: string;
+  /** Doing it again soon counts for just as much. */
+  flat?: boolean;
 }
 
 const S = (v: string | ((x: AX) => string), x: AX) => (typeof v === 'function' ? v(x) : v);
@@ -171,54 +173,10 @@ export const VERBS: Verb[] = [
         run: (c, x) => { x.t.wealth += 500; remember(c.w, x.t.id, x.pl.id, { kind: 'esteem', act: 'tribute', w: 12 * x.dim }); x.pl.standing = Math.min(100, x.pl.standing + 1); return `An envelope at the christening, thicker than it needed to be. ${first(x.t)} weighed it in ${his(x.t)} hand without opening it, nodded once, and put it where only a don puts things.`; } },
     ],
   },
-  {
-    key: 'favour', group: 'kind', hours: 2, label: 'Do them a favour', hint: 'Their family will owe yours. Debts outlive people. What you can do depends on who you know.', show: (x) => x.a >= 16 && x.t.houseId !== x.pl.houseId,
-    opts: [
-      { key: 'loan', label: 'Lend money, no interest ($300)', hint: 'Money when they need it, from a man who could have charged them.', cost: 300, run: (c, x) => { x.t.wealth += 300; doFavour(c, x.pl, x.t, 'small', 'lent money and asked no interest'); x.pl.wealth += 50; return `You peeled off three hundred dollars for ${first(x.t)} and told ${him(x.t)} to pay it back when ${he(x.t)} could, no hurry. ${He(x.t)} owes your house now.`; } },
-      { key: 'work', label: 'Find work for someone in their family', hint: 'A job at one of your places, or one your people run.', show: (x) => !!x.o && x.w.venues.some((v) => v.owner === x.o!.id && v.hood === x.t.hood),
-        run: (c, x) => { const v = c.w.venues.find((y) => y.owner === x.o!.id && y.hood === x.t.hood)!; doFavour(c, x.pl, x.t, 'small', `found work for the family at ${v.name}`); return `${first(x.t)}'s nephew starts Monday at ${v.name}. ${first(x.t)} owes your house now.`; } },
-      { key: 'landlord', label: 'Straighten out their landlord', hint: 'Nerve. A landlord who raises the rent on the wrong family learns something.', stat: 'nerve', odds: (x) => clamp(0.55 + (skill(x.pl, 'nerve') - 8) * 0.04),
-        run: (c, x, good) => { if (!good) { hoodHeat(c.w, x.t.hood, 4); return `The landlord's brother-in-law is a desk sergeant. You found that out in a cell, with a drunk singing.`; } doFavour(c, x.pl, x.t, 'small', 'straightened out the landlord'); x.pl.rep.menace = Math.min(100, x.pl.rep.menace + 1); return `The landlord came round in person, hat in hand, to say there had been a misunderstanding about the rent, and that his wife sent regards. ${first(x.t)} owes your house now.`; } },
-      { key: 'precinct', label: 'A word at the precinct', hint: 'Somebody in their family is in trouble with the police. You know the captain, or someone who knows him.', show: (x) => x.w.seats?.some((s) => s.kind === 'captain' && s.hoods.includes(x.t.hood) && x.o && s.payroll?.[x.o.id]) ?? false,
-        run: (c, x) => { doFavour(c, x.pl, x.t, 'large', 'had a word at the precinct'); x.pl.wealth += 300; return `${first(x.t)}'s boy walked out of the precinct at midnight carrying his shoelaces, and no charge, and a desk sergeant who would not meet his eye. ${first(x.t)} owes your house a great deal.`; } },
-      { key: 'draft', label: 'Keep a son out of the war', hint: 'A doctor\'s letter, or a word with the draft board through the ward.', cost: 600,
-        show: (x) => { const yr = x.yr; return ((yr >= 1917 && yr <= 1918) || (yr >= 1941 && yr <= 1945) || (yr >= 1950 && yr <= 1953) || (yr >= 1965 && yr <= 1972)) && houseMembers(x.w, x.t.houseId).some((m) => m.sex === 'm' && age(x.w, m) >= 18 && age(x.w, m) <= 26); },
-        run: (c, x) => { grantFavour(c, x.pl, x.t, 'life', 'kept a son out of the war'); return `A doctor on the avenue found a heart murmur nobody had ever heard before, including the boy. ${first(x.t)}'s son is staying home. ${first(x.t)}'s mother lit a candle for you.`; } },
-      { key: 'papers', label: 'Papers for a cousin from the old country', hint: 'A judge, a ward man, a lawyer who knows which form.', cost: 400,
-        show: (x) => x.yr >= 1921 && x.yr <= 1965 && ['italian', 'irish', 'jewish', 'chinese', 'russian'].includes(x.t.heritage),
-        run: (c, x) => { doFavour(c, x.pl, x.t, 'large', 'got papers for a cousin from the old country'); x.pl.wealth += 400; return `A cousin from ${x.t.heritage === 'irish' ? 'Mayo' : x.t.heritage === 'italian' ? 'a village outside Palermo' : x.t.heritage === 'jewish' ? 'Bialystok' : x.t.heritage === 'chinese' ? 'Taishan' : 'Odessa'} came off the boat with the right papers. ${first(x.t)} owes your house a great deal.`; } },
-      { key: 'shylock', label: 'Pay off their shylock ($800)', hint: 'You know they owe the wrong people. Now they owe you instead, and they know that you know.', cost: 800,
-        show: (x) => x.t.secrets.some((s) => s.kind === 'debt' && s.knownBy.includes(x.pl.id)),
-        run: (c, x) => { x.t.secrets = x.t.secrets.filter((s) => s.kind !== 'debt'); grantFavour(c, x.pl, x.t, 'large', 'paid off a shylock'); return `You paid ${first(x.t)}'s shylock in full and told him to forget the name. ${first(x.t)} owes you instead now: less, and differently.`; } },
-      { key: 'hospital', label: 'A bed for their mother at the good hospital ($200)', hint: 'Their mother is old. A private room, a good doctor.', cost: 200,
-        show: (x) => { const m = P(x.w, x.t.mother); return !!m && isAlive(m) && age(x.w, m) >= 65; },
-        run: (c, x) => { doFavour(c, x.pl, x.t, 'small', 'found a hospital bed for a mother'); remember(c.w, x.t.id, x.pl.id, { kind: 'debt', act: 'hospital_bed', w: 10 * x.dim }); return `${first(x.t)}'s mother has a private room at St. Vincent's, with a window. ${first(x.t)} owes your house now.`; } },
-    ],
-  },
-  {
-    key: 'callin', group: 'kind', hours: 1, label: 'Call in a debt', hint: (x) => x.owed.length === 1 ? `Their family owes yours: ${x.owed[0].what}. Hard to refuse; a refusal is remembered.` : `Their family owes yours ${x.owed.length} times.`,
-    show: (x) => x.owed.length > 0,
-    opts: [
-      { key: 'money', label: 'Ask for money', hint: 'What it is worth, in cash.', run: (c, x) => callIn(c, x, 'money') },
-      { key: 'ears', label: 'Ask them to keep their ears open', hint: 'What they hear on their block: who is talking to whom, who is plotting against you.', run: (c, x) => callIn(c, x, 'ears') },
-      { key: 'pull_in', label: (x) => { const who = pullCandidate(x); return who ? `Put ${who.id === x.t.id ? t2(x.t, 'him', 'her') : first(who)} to work for you` : 'Put someone to work for you'; }, hint: 'A deniable: works for you off the books, with no connection anyone can see. Their family will not thank you.',
-        show: (x) => !!x.o && !!pullCandidate(x), run: (c, x) => callIn(c, x, 'pull_in') },
-      { key: 'hide', label: 'Ask them to hide something for you', hint: 'A gun, a ledger, a bag of money, under the floor of an honest house. Evidence the police were counting on goes missing.',
-        show: (x) => (x.w.cases ?? []).some((v) => v.phase !== 'closed' && v.evidence.some((e) => e.against === x.pl.id && !e.lost && (e.kind === 'physical' || e.kind === 'financial'))),
-        run: (c, x) => callIn(c, x, 'hide') },
-      { key: 'introduce', label: 'Ask for an introduction', hint: 'They know somebody worth knowing: an official, a captain, a judge.',
-        show: (x) => !!introTarget(x), run: (c, x) => callIn(c, x, 'introduce') },
-    ],
-  },
-  {
-    key: 'askfavour', group: 'kind', hours: 1, label: 'Ask for a favour', hint: 'Ask them to help you. If they do, you will owe them.', show: (x) => x.t.id !== x.pl.mother && x.t.id !== x.pl.spouse && (x.t.standing > x.pl.standing + 10 || x.t.wealth > x.pl.wealth * 3 + 1000),
-    opts: [
-      { key: 'word', label: 'Ask them to put in a word for you', hint: 'With the men above you. Standing, if they do it.', stat: 'presence', odds: (x) => clamp(0.3 + x.f.affection / 100 + x.f.respect / 200 + (has(x.t, 'generous') ? 0.15 : 0) + skill(x.pl, 'presence') * 0.015),
-        run: (c, x, good) => { if (!good) { remember(c.w, x.pl.id, x.t.id, { kind: 'slight', act: 'refused_favour', w: 6 }); return `${first(x.t)} said ${he(x.t)} would see what ${he(x.t)} could do. That is what they say when the answer is no and the lunch is paid.`; } doFavour(c, x.t, x.pl, 'small', 'put in a word'); x.pl.standing = Math.min(100, x.pl.standing + 3); return `${first(x.t)} said your name at the right table. You owe ${him(x.t)}.`; } },
-      { key: 'loan', label: 'Ask for a loan ($500)', hint: 'Money now, a debt that will be called.', stat: 'presence', odds: (x) => clamp(0.3 + x.f.affection / 100 + x.f.trust / 150 + (has(x.t, 'generous') ? 0.15 : 0) - (has(x.t, 'greedy') ? 0.15 : 0)),
-        run: (c, x, good) => { if (!good) { remember(c.w, x.pl.id, x.t.id, { kind: 'slight', act: 'refused_loan', w: 6 }); return `${first(x.t)} said money was tight just now, wearing a new overcoat.`; } x.pl.wealth += 500; x.t.wealth -= 500; doFavour(c, x.t, x.pl, 'small', 'lent money'); x.t.wealth += 50; return `${first(x.t)} counted five hundred dollars onto the table. You owe ${him(x.t)}.`; } },
-    ],
-  },
+  // favours: what is wrong and who could mend it, what a debt can be spent on, and what he could ask for himself. Filled in by approaches2.ts.
+  { key: 'favour', group: 'kind', hours: 2, flat: true, label: 'Help them', hint: '', show: (x) => x.a >= 16 && !x.kin, opts: [] },
+  { key: 'callin', group: 'kind', hours: 1, flat: true, label: 'Call in a debt', hint: '', show: (x) => x.owed.length > 0, opts: [] },
+  { key: 'askfavour', group: 'kind', hours: 1, flat: true, label: 'Ask for help', hint: 'If they say yes, you will owe them.', show: (x) => x.a >= 18 && x.t.houseId !== x.pl.houseId, opts: [] },
   {
     key: 'reconcile', group: 'kind', hours: 2, label: 'Offer to make peace', hint: 'They may refuse. How you offer it matters.', show: (x) => hatred(x.w, x.pl.id, x.t.id) > 10 || hatred(x.w, x.t.id, x.pl.id) > 10,
     opts: [
@@ -278,7 +236,7 @@ export const VERBS: Verb[] = [
       { key: 'envelope', label: 'Put them on an envelope', hint: 'A cut of what they make, every week. Nerve. The street notices who squeezes too hard.', stat: 'nerve', odds: (x) => clamp(0.6 + (skill(x.pl, 'nerve') - skill(x.t, 'nerve')) * 0.03 + x.mine.fear * 0),
         run: (c, x, good) => { if (!good) { remember(c.w, x.t.id, x.pl.id, { kind: 'wound', act: 'squeezed', w: 10 }); hoodHeat(c.w, x.t.hood, 3); return `${first(x.t)} told you to go to hell, and the whole block heard ${him(x.t)} say it.`; } const take = Math.round(Math.min(800, Math.max(80, x.t.wealth * 0.25))); x.t.wealth -= take; x.pl.wealth += take; remember(c.w, x.t.id, x.pl.id, { kind: 'dread', act: 'squeezed', w: 16 * x.dim }); remember(c.w, x.t.id, x.pl.id, { kind: 'wound', act: 'squeezed', w: 10 }); (c.w.ledger ??= []).push({ day: c.w.day, line: `squeezed ${nm(x.t)}`, amount: take }); return `$${take}, and the same again next month. ${first(x.t)} did not argue. ${His(x.t)} wife did, after you left, and the neighbours got every word.`; } },
       { key: 'vig', label: 'Lend to them at the vig ($500)', hint: 'Six for five, by Friday. A debtor is an asset: a recruit, a witness who will not testify, a source.', cost: 500,
-        run: (c, x) => { x.t.wealth += 500; addSecret(c.w, x.t, { kind: 'debt', about: x.pl.id, severity: 2 }).knownBy.push(x.pl.id); grantFavour(c, x.pl, x.t, 'large', 'borrowed at the vig'); remember(c.w, x.t.id, x.pl.id, { kind: 'dread', act: 'lent_vig', w: 10 }); return `${first(x.t)} took the five hundred, and the arithmetic that comes with it: six for five, every Friday, forever. ${He(x.t)} will be paying for a long time, one way or another.`; } },
+        run: (c, x) => { x.t.wealth += 500; addSecret(c.w, x.t, { kind: 'debt', about: x.pl.id, severity: 2 }).knownBy.push(x.pl.id); grantFavour(c, x.pl, x.t, 'large', 'lent him five hundred dollars at six for five'); remember(c.w, x.t.id, x.pl.id, { kind: 'dread', act: 'lent_vig', w: 10 }); return `${first(x.t)} took the five hundred, and the arithmetic that comes with it: six for five, every Friday, forever. ${He(x.t)} will be paying for a long time, one way or another.`; } },
       { key: 'pull_in', label: 'Lean on them until they work for you', hint: 'Fear, not debt. A deniable who hates you is still a deniable, for a while.', show: (x) => !!x.o && eligibleCutout(x.w, x.t), block: (x) => x.f.fear >= 30 || skill(x.pl, 'nerve') >= 12 ? undefined : 'They are not afraid enough of you (fear 30, or your nerve 12).',
         run: (c, x) => pullHook(c, x.pl, x.t, 'fear') },
     ],
@@ -456,31 +414,6 @@ function ruckus(c: Ctx, x: AX, good: boolean): string {
   return parts.join(' ');
 }
 
-function callIn(c: Ctx, x: AX, what: 'money' | 'ears' | 'pull_in' | 'hide' | 'introduce'): string {
-  const { w, rng } = c;
-  const f = x.owed.sort((a, b) => (a.size === 'small' ? 0 : 1) - (b.size === 'small' ? 0 : 1))[0];
-  const cost = what === 'money' ? 15 : what === 'pull_in' ? 30 : what === 'hide' ? 25 : 10;
-  const yes = decideCallIn(c, f, x.t, x.pl, cost);
-  settleFavour(c, f, yes, x.t, x.pl);
-  if (!yes) return `${first(x.t)} refused. It has been written down, in the only book that matters, and the ink does not fade.`;
-  switch (what) {
-    case 'money': { const amt = f.size === 'small' ? 200 : f.size === 'large' ? 1000 : 3000; x.pl.wealth += amt; x.pl.standing = Math.min(100, x.pl.standing + 2); return `${first(x.t)} paid what ${his(x.t)} family owed, $${amt}, in full, and did not meet your eye.`; }
-    case 'ears': {
-      const plot = w.schemes.find((s) => !s.done && s.target === x.pl.id && s.owner !== x.pl.id);
-      if (plot && rng.chance(0.6)) { const o = P(w, plot.owner); if (o) remember(w, x.pl.id, o.id, { kind: 'wound', act: 'plotted_murder', w: 20 }); return `${first(x.t)} came back in a week. ${o ? `${nm(o)} has been asking questions about you: where you eat, when you go home.` : 'Somebody has been asking questions about you.'}`; }
-      const near = Object.values(w.people).find((p) => isAlive(p) && p.hood === x.t.hood && p.tier === 'full' && p.id !== x.pl.id && p.secrets.some((s) => !s.knownBy.includes(x.pl.id) && s.kind !== 'informant'));
-      if (near) { const s = near.secrets.find((q) => !q.knownBy.includes(x.pl.id) && q.kind !== 'informant')!; s.knownBy.push(x.pl.id); return `${first(x.t)} came back in a week with something: ${secretWords(w, near, s.kind, s.about)}.`; }
-      return `${first(x.t)} kept ${his(x.t)} ears open for a month, sat on the stoop till all hours, and heard nothing but the radiators. The block is quiet, for now.`;
-    }
-    case 'pull_in': { const who = pullCandidate(x); return who ? pullHook(c, x.pl, who, 'debt', x.t) : 'There was nobody in the family to send.'; }
-    case 'hide': {
-      for (const v of w.cases ?? []) { if (v.phase === 'closed') continue; const e = v.evidence.find((q) => q.against === x.pl.id && !q.lost && (q.kind === 'physical' || q.kind === 'financial')); if (e) { e.lost = true; return `It went under the floor of ${first(x.t)}'s kitchen, behind the stove. When the detectives came with their warrant, there was nothing where it was supposed to be.`; } }
-      return 'There was nothing left to hide.';
-    }
-    case 'introduce': { const h = introTarget(x); if (!h) return 'They know nobody worth knowing after all.'; remember(w, h.id, x.pl.id, { kind: 'bond', act: 'introduced', w: 12 }); remember(w, h.id, x.pl.id, { kind: 'esteem', act: 'introduced', w: 6 }); return `${first(x.t)} brought you to a christening where ${nm(h)} was a guest, and said you were a friend of the family. ${nm(h)} shook your hand and remembered your name.`; }
-  }
-}
-
 function peaceOdds(x: AX, plus: number): number {
   const back = hatred(x.w, x.t.id, x.pl.id);
   return clamp((back < 45 ? 0.75 : back < 80 && (has(x.t, 'forgiving') || has(x.t, 'merciful')) ? 0.6 : 0.15) + plus + skill(x.pl, 'presence') * 0.008 - (x.t.vendetta?.target === x.pl.id ? 0.5 : 0));
@@ -502,7 +435,7 @@ function blackmail(c: Ctx, x: AX, good: boolean, what: 'money' | 'favour' | 'ser
   remember(w, x.t.id, x.pl.id, { kind: 'dread', act: 'blackmailed', w: 22 });
   remember(w, x.t.id, x.pl.id, { kind: 'wound', act: 'blackmailed', w: 18 });
   if (what === 'money') { const amt = Math.round(Math.min(5000, Math.max(150, x.t.wealth * 0.25))); x.t.wealth -= amt; x.pl.wealth += amt; (w.ledger ??= []).push({ day: w.day, line: `${nm(x.t)}, for silence`, amount: amt }); return `$${amt} in an envelope, left where you said. ${first(x.t)} will hate you for the rest of ${his(x.t)} life, quietly, over soup.`; }
-  if (what === 'favour') { grantFavour(c, x.pl, x.t, 'large', 'paid for silence'); return `${first(x.t)} understood. ${His(x.t)} family owes yours now, and ${he(x.t)} knows exactly why.`; }
+  if (what === 'favour') { grantFavour(c, x.pl, x.t, 'large', 'kept quiet about something for him'); return `${first(x.t)} understood. ${His(x.t)} family owes yours now, and ${he(x.t)} knows exactly why.`; }
   if (x.t.outfitId !== null && x.t.outfitId !== x.pl.outfitId) { x.t.turned = { by: x.pl.id, outfit: x.pl.outfitId, since: w.day }; w.metrics.turned++; s.knownBy = s.knownBy.filter((id) => id === x.pl.id); return `${first(x.t)} works for you now, inside ${w.outfits[x.t.outfitId]?.name ?? 'his outfit'}. You will hear what they are planning before they do it. If ${he(x.t)} is found out, ${he(x.t)} is dead.`; }
   return pullHook(c, x.pl, x.t, 'blackmail');
 }
@@ -540,15 +473,6 @@ function grievanceUp(x: AX): number {
   if (!o) return 0;
   return Math.max(hatred(x.w, x.t.id, o.boss ?? -1), x.t.capo !== undefined ? hatred(x.w, x.t.id, x.t.capo) : 0);
 }
-function introTarget(x: AX): Person | undefined {
-  for (const s of x.w.seats ?? []) {
-    const h = P(x.w, s.holder);
-    if (!h || !isAlive(h) || h.id === x.pl.id) continue;
-    if (h.houseId === x.t.houseId || feel(x.w, h.id, x.t.id).affection >= 15) return h;
-  }
-  return undefined;
-}
-
 // the deniables live in their own module; these are bound at startup
 export const denHooks: {
   eligible?: (w: World, p: Person) => boolean;
@@ -563,12 +487,6 @@ const pullHook = (c: Ctx, by: Person, x: Person, hold: 'debt' | 'fear' | 'blackm
 const freeDeniable = (x: AX) => denHooks.free?.(x.w, x.pl);
 const proxyHook = (c: Ctx, by: Person, t: Person, kind: 'beat' | 'kill') => denHooks.proxy?.(c, by, t, kind) ?? '';
 export const secretWords = (w: World, owner: Person, kind: string, about?: number) => denHooks.secret?.(w, owner, kind, about) ?? 'something';
-/** Someone in the target's family who could be pulled into the work: the target, or a son or daughter. */
-function pullCandidate(x: AX): Person | undefined {
-  const fam = [x.t, ...x.t.children.map((id) => x.w.people[id]), ...siblings(x.w, x.t)].filter((p): p is Person => !!p && eligibleCutout(x.w, p) && p.houseId !== x.pl.houseId);
-  return fam.sort((a, b) => skill(b, 'nerve') - skill(a, 'nerve'))[0];
-}
-
 // ---------------------------------------------------------------- building and running
 
 /** How many times the player has done this with this person in the last month. */
@@ -618,7 +536,7 @@ export function approachActions(w: World, pl: Person, t: Person, hours: number, 
       const p = a.odds?.(x);
       const kindWord = v.key === 'evening' && ['dinner', 'drinks', 'cabaret', 'fights', 'track', 'church', 'sunday', 'ruckus', 'piers', 'ballgame'].includes(a.key) ? tasteWord(taste(x, a.key)) : undefined;
       opts.push({
-        key: a.key, label: S(a.label, x), hint: S(a.hint, x) + (x.dim < 1 && v.group !== 'scheme' ? ' You have done this with them recently: it will count for less.' : ''),
+        key: a.key, label: S(a.label, x), hint: S(a.hint, x) + (x.dim < 1 && v.group !== 'scheme' && !v.flat ? ' You have done this with them recently: it will count for less.' : ''),
         enabled: !why, reason: why, odds: kindWord ?? (p !== undefined ? oddsWord(p) : undefined), oddsN: p !== undefined ? Math.round(p * 100) : undefined,
         stat: `${need}h${cost ? ` · $${cost.toLocaleString()}` : ''}${a.stat ? ` · ${a.stat} ${skill(pl, a.stat)}` : ''}`,
       });
