@@ -16,6 +16,7 @@ import './vendetta';
 import './plan';
 import './courting';
 import './file';
+import './squad';
 
 const MAX_LIVE = 44;
 
