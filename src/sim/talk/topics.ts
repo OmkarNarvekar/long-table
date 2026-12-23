@@ -532,8 +532,8 @@ const HARD: TopicDef[] = [
       t.said.push(`press:${q}`);
       if (rng.chance(pressOdds(w, me, x, t))) {
         hear(t, line(c, x, 'press_good'));
-        remember(w, x.id, me.id, { kind: 'dread', act: 'leaned_on', w: 6, stack: 200 });
-        remember(w, x.id, me.id, { kind: 'slight', act: 'leaned_on', w: 4, stack: 200 });
+        remember(w, x.id, me.id, { kind: 'dread', act: 'leant_on_me', w: 6, stack: 200 });
+        remember(w, x.id, me.id, { kind: 'slight', act: 'leant_on_me', w: 4, stack: 200 });
         shift(t, 4, 12, -6);
         t.refused = undefined;
         const [k, id] = q.split(':');
@@ -542,7 +542,7 @@ const HARD: TopicDef[] = [
       }
       const small = under(me, x) || (me.rep.menace < 6 && me.standing + 20 < x.standing && f.fear < 12);
       hear(t, line(c, x, small ? 'press_laugh' : 'press_bad') || line(c, x, 'press_bad'));
-      remember(w, x.id, me.id, { kind: 'slight', act: 'leaned_on', w: small ? 3 : 7, stack: 200 });
+      remember(w, x.id, me.id, { kind: 'slight', act: 'leant_on_me', w: small ? 3 : 7, stack: 200 });
       shift(t, 12, small ? 10 : has(x, 'hotblooded') ? 40 : 28, -9);
       t.refused = undefined;
     },

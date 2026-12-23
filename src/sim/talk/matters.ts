@@ -126,7 +126,7 @@ const side: MatterDef = {
       hear(t, line(c, x, 'word_good')); shift(t, -18, -10, 18);
       remember(w, x.id, me.id, { kind: 'bond', act: 'took_my_side', w: 14, victim: y.id });
       got(t, `You gave ${first(x)} your word that you would be with ${him(x)} against ${nm(y)}.`);
-      if (!inPrivate(t) && rng.chance(0.4)) { remember(w, y.id, me.id, { kind: 'slight', act: 'took_his_side', w: 11, victim: x.id }); got(t, `It was said in a room with other people in it. ${first(y)} will hear.`); }
+      if (!inPrivate(t) && rng.chance(0.4)) { remember(w, y.id, me.id, { kind: 'slight', act: 'took_other_side', w: 11, victim: x.id }); got(t, `It was said in a room with other people in it. ${first(y)} will hear.`); }
     } else if (key === 'out') {
       const ok = has(x, 'oldschool') || has(x, 'patient') || x.traits.includes('humble') || me.rep.honour > 24;
       hear(t, line(c, x, ok ? 'stand_good' : 'hurt')); shift(t, ok ? -2 : 8, ok ? 0 : 8, ok ? 3 : -5);
@@ -134,7 +134,7 @@ const side: MatterDef = {
       const deep = hatred(w, x.id, y.id);
       if (deep > 60 || has(x, 'vindictive')) { hear(t, line(c, x, 'explain_bad')); shift(t, 6, 14, -4); }
       else { hear(t, line(c, x, 'see_good')); shift(t, -4, -6, 5); if (x.want?.kind === 'rid' || (x.want = { kind: 'rid', since: w.day, bad: 2, who: y.id })) { learnWant(w, x); got(t, `${first(x)} would sit down with ${nm(y)}, if it was you who asked.`); } }
-    } else { hear(t, line(c, x, 'hurt')); shift(t, 14, 14, -12); remember(w, x.id, me.id, { kind: 'slight', act: 'took_his_side', w: 8, victim: y.id }); }
+    } else { hear(t, line(c, x, 'hurt')); shift(t, 14, 14, -12); remember(w, x.id, me.id, { kind: 'slight', act: 'took_other_side', w: 8, victim: y.id }); }
   },
 };
 /** You have been seen with somebody he cannot stand. */
@@ -363,7 +363,7 @@ const knows: MatterDef = {
     const { w, rng } = c;
     if (key === 'pay') { pay(w, me, q.n ?? 0, `a present for ${nm(x)}`); x.wealth += q.n ?? 0; hush(w, x, 18, 420); hear(t, line(c, x, 'glad')); shift(t, -6, -8, 6); got(t, `${first(x)} will keep quiet for a year or so.`); }
     else if (key === 'talk') { const ok = rng.chance(0.4 + (has(x, 'proud') ? 0.2 : 0) + (has(x, 'oldschool') ? 0.3 : 0) + (skill(me, 'presence') - 9) * 0.03); hear(t, line(c, x, ok ? 'sorry_good' : 'explain_bad')); if (ok) { hush(w, x, 12, 300); got(t, `${first(x)} was ashamed of having asked.`); } shift(t, ok ? -6 : 6, ok ? -4 : 8, ok ? 4 : -4); }
-    else { const ok = rng.chance(0.4 + feel(w, x.id, me.id).fear * 0.007 + me.rep.menace * 0.004 + (skill(me, 'nerve') - skill(x, 'nerve')) * 0.025); hear(t, line(c, x, ok ? 'press_good' : 'press_bad')); if (ok) { hush(w, x, 14, 360); remember(w, x.id, me.id, { kind: 'dread', act: 'leaned_on', w: 11 }); got(t, `${first(x)} will not bring it up again.`); } else { remember(w, x.id, me.id, { kind: 'slight', act: 'leaned_on', w: 8 }); } shift(t, 10, ok ? 6 : 30, -9); }
+    else { const ok = rng.chance(0.4 + feel(w, x.id, me.id).fear * 0.007 + me.rep.menace * 0.004 + (skill(me, 'nerve') - skill(x, 'nerve')) * 0.025); hear(t, line(c, x, ok ? 'press_good' : 'press_bad')); if (ok) { hush(w, x, 14, 360); remember(w, x.id, me.id, { kind: 'dread', act: 'leant_on_me', w: 11 }); got(t, `${first(x)} will not bring it up again.`); } else { remember(w, x.id, me.id, { kind: 'slight', act: 'leant_on_me', w: 8 }); } shift(t, 10, ok ? 6 : 30, -9); }
   },
 };
 

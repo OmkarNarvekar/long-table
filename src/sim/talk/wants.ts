@@ -221,7 +221,7 @@ const rid: WantDef = {
           ]).replace('what he had come', `what ${he(y)} had come`);
         }
         for (const q of [x, y]) remember(w, q.id, me.id, { kind: 'slight', act: 'meddled', w: 4 });
-        remember(w, x.id, y.id, { kind: 'slight', act: 'walked_away', w: 5 });
+        remember(w, x.id, y.id, { kind: 'slight', act: 'left_the_table', w: 5 });
         return rng.pick([
           `${first(y)} was twenty minutes late and kept ${his(y)} coat on. ${first(x)} counted the minutes out loud. You ate alone, more or less.`,
           `They were civil through the soup. Then somebody mentioned the year it started, and ${first(x)} went for ${his(x)} hat.`,

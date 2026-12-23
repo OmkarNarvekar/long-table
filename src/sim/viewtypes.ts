@@ -38,6 +38,10 @@ export interface Dossier {
   stories?: DossierStory[];
   /** Your own scheme against him, if you have one running. */
   scheme?: DossierScheme;
+  /** What there is between him and the player: how it stands, what he is after, what has been promised (talk/view.ts). */
+  between?: BetweenView;
+  /** The player's own page: every promise open either way, and his plots. */
+  mine?: { words: WordRow[]; plots: PlotView[] };
   intel: number;
   intelSource?: string;
   skills?: Record<SkillKey, number>;
@@ -78,6 +82,67 @@ export interface Dossier {
   killedWith?: DeadRow[];
   chronicle: ChronicleView[];
 }
+
+// ---------------------------------------------------------------- between two people (talk/)
+
+/** Something the player could do about what a man is after. */
+export interface WayView { key: string; label: string; hint?: string; hours: number; cost: number; block?: string; subs?: import('./types').TalkMove[] }
+/** What he is after, as far as the player knows. */
+export interface WantView {
+  known: boolean; what?: string; line?: string;
+  /** 1 he would like it, 2 it is on his mind, 3 he will do something about it. */
+  bad: number; badWord: string; since?: string;
+  ways: WayView[];
+  /** Whose it is to give, and why they cannot today. */
+  givers: { who: PersonRef; bar?: string }[];
+}
+export interface WordRow { id: number; mine: boolean; who: PersonRef; line: string; until: string; soon: boolean; pay?: number; can?: boolean }
+export interface PlotAct { key: 'table' | 'go' | 'off'; label: string; hint: string; hours: number; off?: string }
+/** A plot of the player's own, and the people in it. */
+export interface PlotView {
+  id: number; kind: string; title: string; target: PersonRef; line: string;
+  /** A seat: how the room stands. */
+  room?: { for: number; idle: number; against: number };
+  heir?: PersonRef;
+  pct: number; pctWord: string; ready?: number; readyWord?: string; risk: string;
+  basis: string[];
+  in: { who: PersonRef; brings: string }[];
+  could: { who: PersonRef; verdict: 'yes' | 'near' | 'no' | 'unknown'; why: string; brings: string; risk: string; block?: string }[];
+  knew: PersonRef[];
+  acts: PlotAct[];
+}
+/** What there is between the player and one other person. */
+export interface BetweenView {
+  /** "He likes you, and is a little afraid of you." */
+  stand: string; loyalty?: number;
+  /** What he holds heaviest, for or against. */
+  mem?: { text: string; bad: boolean };
+  want?: WantView; words: WordRow[]; lastSat?: string;
+  /** Why the two cannot sit down, wherever it is. */
+  no?: string;
+  places: number; asks: number;
+  plot?: PlotView;
+  /** The player's own plot against somebody else, that this one could be asked into. */
+  join?: { id: number; against: PersonRef };
+  inIt?: { id: number; against: PersonRef };
+}
+export interface SitPlace { key: string; label: string; hint: string; hours: number; cost: number; taste: number; tasteWord?: string; private: boolean; why?: string }
+export interface TalkView {
+  who: PersonRef; at: string; private: boolean; stand: string;
+  lines: import('./types').TalkLine[]; offer: import('./types').TalkMove[];
+  /** He has put something to the player and is waiting. */
+  waiting: boolean; came: boolean;
+  guard: number; guardWord: string; temper: number; temperWord: string; left: number;
+  done: boolean; how?: 'well' | 'cool' | 'badly'; got: string[]; asks: number;
+}
+export interface AskView {
+  who: PersonRef; key: string; sub?: string; label: string;
+  notes: { n: number; text: string }[]; hidden: number; total: number; known: boolean;
+  sweets: { key: string; label: string; n: number; hint?: string; off?: boolean; req?: string }[];
+  verdict: 'yes' | 'near' | 'no'; block?: string; what: string; hours: number;
+}
+/** Somebody the player ought to see, and why. */
+export interface SeeRow { who: PersonRef; why: string; tone: 'word' | 'want' | 'sore' | 'long' | 'plot'; soon?: boolean }
 
 /** One way of doing a thing: dinner or the cabaret, a quiet word or a dead canary. */
 export interface ActionOpt { key: string; label: string; hint: string; enabled: boolean; reason?: string; odds?: string; oddsN?: number; stat?: string }
@@ -175,6 +240,8 @@ export interface Summary {
   /** Away at the war: the dates, and where. */
   away?: { since: string; until: string; where?: string };
   path?: string; bookmark?: number;
+  /** A sit-down is open. */
+  talk?: boolean;
 }
 
 // ---------------------------------------------------------------- layer 2

@@ -70,7 +70,7 @@ function howItCame(c: Ctx, me: Person, x: Person): string {
   ]);
   if (isJailed(w, me)) return `There is a name on the visiting list for Sunday that you did not put there. It is ${n}'s.`;
   if (x.id === me.spouse) return rng.pick([
-    `${f} turned the ${yr >= 1955 ? 'television' : 'wireless'} off. You looked up, which is what it was for. “Have you got a minute,” ${he(x)} said, and sat down before you had answered.`,
+    `${f} turned the ${yr >= 1955 ? 'television' : 'wireless'} off. That made you look up, and it was meant to. “Have you got a minute,” ${he(x)} said, and sat down before you had answered.`,
     `There were two cups out when you came in, and it was past eleven. ${f} had been sitting there long enough to have finished ${his(x)}.`,
   ]);
   if (x.houseId === me.houseId) return rng.pick([
@@ -239,11 +239,11 @@ export function wireTalkLetters() {
           if (rng.chance(collectOdds(w, me, o) / 100)) {
             const v = Math.min(n, Math.max(0, Math.round(o.wealth)));
             o.wealth -= v; me.wealth += v; (w.ledger ??= []).push({ day: w.day, line: `collected from ${nm(o)}`, amount: v });
-            remember(w, o.id, me.id, { kind: 'dread', act: 'leaned_on', w: 11 }); remember(w, o.id, me.id, { kind: 'wound', act: 'leaned_on', w: 9 });
+            remember(w, o.id, me.id, { kind: 'dread', act: 'sent_round', w: 11 }); remember(w, o.id, me.id, { kind: 'wound', act: 'sent_round', w: 9 });
             me.rep.menace = Math.min(100, me.rep.menace + 2);
             return v >= n ? `They came back with all of it, in small notes, and a wristwatch. You sent the wristwatch back.` : `They came back with ${cash(v)}, a wristwatch, and a set of silver spoons. You kept the ${cash(v)} and called it even. ${He(o)} will not call it that.`;
           }
-          remember(w, o.id, me.id, { kind: 'wound', act: 'leaned_on', w: 8 }); me.standing = Math.max(0, me.standing - 2);
+          remember(w, o.id, me.id, { kind: 'wound', act: 'sent_round', w: 8 }); me.standing = Math.max(0, me.standing - 2);
           return `${first(o)} was having ${his(o)} dinner. ${He(o)} asked the two men if they had eaten, and gave them each a chop, and told them there was no money, and they came back and told you about the chop.`;
         }
         if (k === 'tell') { o.rep.honour = Math.max(-100, o.rep.honour - 10); o.standing = Math.max(0, o.standing - 4); remember(w, o.id, me.id, { kind: 'humiliation', act: 'told_on_me', w: 11 }); return `You told two people, and picked them well. By Sunday a man at the bar had asked ${first(o)} for the money before he poured.`; }

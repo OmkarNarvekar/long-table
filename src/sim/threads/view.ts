@@ -4,7 +4,7 @@ import { fmtMonth } from '../calendar';
 import type { Person, Scheme, Thread, World } from '../types';
 import type { Dossier, DossierScheme, PersonRef } from '../viewtypes';
 import { ref, sources } from '../view';
-import { ctxOf, has, hoursLeft, isAlive, skill } from '../world';
+import { ctxOf, has, hoursLeft, isAlive, loyalty, skill } from '../world';
 import { describeScheme } from '../schemes';
 import { outfitStrength } from '../family';
 import { atWar } from '../ops';
@@ -22,16 +22,17 @@ export interface PlanTargetView { id: number; name: string; kind: string; grudge
 export interface ClosedView { name: string; noun: string; outcome: string; when: string; last?: string }
 export interface ThreadsView { schemes: SchemeCardView[]; road?: RoadView; mine: ThreadCardView[]; around: ThreadCardView[]; closed: ClosedView[]; plans: PlanTargetView[]; hours: number }
 
-const progressWord = (n: number) => (n >= 100 ? 'ready' : n >= 75 ? 'nearly ready' : n >= 50 ? 'well along' : n >= 25 ? 'taking shape' : 'only begun');
+export const progressWord = (n: number) => (n >= 100 ? 'ready' : n >= 75 ? 'nearly ready' : n >= 50 ? 'well along' : n >= 25 ? 'taking shape' : 'only begun');
 
 /** How likely this is to get out in a month, in words: the target noticing, and each man who knows. */
-function riskWord(w: World, s: Scheme): string {
+export function riskWord(w: World, s: Scheme): string {
   const owner = w.people[s.owner], target = w.people[s.target];
   if (!owner || !target) return 'unknown';
   const notice = 0.01 + skill(target, 'cunning') * 0.0025 + (has(target, 'paranoid') ? 0.02 : 0) - skill(owner, 'discretion') * 0.0015;
-  const leaks = s.accomplices.reduce((n, id) => { const a = w.people[id]; return n + (a ? 0.006 + (10 - skill(a, 'discretion')) * 0.002 : 0); }, 0);
+  const leaks = s.accomplices.reduce((n, id) => { const a = w.people[id]; return n + (a ? 0.006 + (10 - skill(a, 'discretion')) * 0.002 : 0); }, 0)
+    + (s.knew ?? []).reduce((n, id) => { const a = w.people[id]; return n + (isAlive(a) ? (loyalty(w, a.id, s.target) > loyalty(w, a.id, s.owner) + 10 ? 0.1 : 0.004 + (10 - skill(a, 'discretion')) * 0.0015) : 0); }, 0);
   const total = Math.max(0.002, notice) + leaks;
-  return total < 0.03 ? 'quiet: he suspects nothing' : total < 0.06 ? 'some risk of it getting out' : 'it could get out any month';
+  return total < 0.03 ? `quiet: ${target.sex === 'm' ? 'he' : 'she'} suspects nothing` : total < 0.06 ? 'some risk of it getting out' : 'it could get out any month';
 }
 
 /** A long line cut at the end of a sentence, never in the middle of one. */
