@@ -69,6 +69,8 @@ export function agree(text: string, p: Person | undefined): string {
   return text.replace(/\b(He|he)\b/g, (m) => (m === 'He' ? 'She' : 'she')).replace(/\b(His|his)\b/g, (m) => (m === 'His' ? 'Her' : 'her'))
     .replace(/\bhimself\b/g, 'herself').replace(/\bhim\b/g, 'her').replace(/\b(T|t)he man\b/g, (_m, t: string) => `${t}he woman`);
 }
+/** An action or a hint written for anybody, on the page of somebody: {he} {him} {his} {theirs}, and {He} {His} to open a sentence. */
+export const whom = (s: string, p: Person) => (s.includes('{') ? s.replace(/\{(he|him|his|theirs|He|His)\}/g, (_m, k: string) => (k === 'he' ? he(p) : k === 'him' ? him(p) : k === 'his' ? his(p) : k === 'theirs' ? (p.sex === 'm' ? 'his' : 'hers') : k === 'He' ? He(p) : p.sex === 'm' ? 'His' : 'Her')) : s);
 export const Cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 const MOMENTS = [

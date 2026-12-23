@@ -263,11 +263,11 @@ const boyOf = (w: World, x: Person): Person | undefined => x.children.map((id) =
 const boy: MatterDef = {
   k: 'boy',
   weight: (w, me, x, t) => (boyOf(w, x) && isMade(x) && outfitFor(w, me)?.id === x.outfitId && t.guard < 60 && x.want?.kind !== 'boy_in' ? 1.7 : 0),
-  open: (c, _me, x, t) => { const s = boyOf(c.w, x); if (!s) return; hear(t, line(c, x, 'm_boy', { kid: first(s) })); return { who: s.id }; },
-  answers: (w, me, _x, _t, q) => { const s = P(w, q.who); return [
+  open: (c, me, x, t) => { const s = boyOf(c.w, x); if (!s) return; hear(t, line(c, x, 'm_boy', { kid: `${x.children.includes(me.id) ? 'Your brother' : 'My'} ${first(s)}` })); return { who: s.id }; },
+  answers: (w, me, x, _t, q) => { const s = P(w, q.who); return [
     mv('in', `Say you would take ${first(s)} on`, 'He starts at the bottom, and he starts with you.', isMade(me) ? undefined : 'You are not made. You cannot bring anybody in.'),
     mv('school', `Say keep ${first(s)} out of it, whatever it costs`, undefined),
-    mv('him', 'Say it is his boy and his business', undefined),
+    mv('him', x.children.includes(me.id) ? `Say that is between him and ${first(s)}` : 'Say it is his boy and his business', undefined),
   ]; },
   run: (c, me, x, t, q, key) => {
     const { w } = c, s = P(w, q.who), o = outfitFor(w, me);

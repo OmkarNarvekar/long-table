@@ -20,8 +20,6 @@ function useDo() {
     nav.letter({ title, text: res.text, art, stamp });
   };
 }
-/** The actions were written for anybody ("Insult them"); on a page there is somebody. */
-const forWhom = (s: string, f: boolean) => s.replace(/\bthem\b/g, f ? 'her' : 'him').replace(/\bThem\b/g, f ? 'Her' : 'Him').replace(/\btheir\b/g, f ? 'her' : 'his').replace(/\bthey hide\b/g, f ? 'she hides' : 'he hides');
 const price = (hours: number, cost: number) => [hours ? `${hours}h` : '', cost ? money(cost) : ''].filter(Boolean).join(' · ');
 
 // ---------------------------------------------------------------- promises
@@ -147,16 +145,16 @@ const STAMP: Record<Door, string> = { sit: 'AN EVENING', ask: 'ASKING', do: 'KIN
 
 const ways = (n: number) => (n === 0 ? 'not today' : n === 1 ? '1 way' : `${n} ways`);
 /** One thing that can be done, as one line; its ways open under it. */
-function VerbRow({ a, id, door, f }: { a: ActionView; id: number; door: Door; f: boolean }) {
-  const act = useDo(), label = forWhom(a.label, f);
+function VerbRow({ a, id, door }: { a: ActionView; id: number; door: Door }) {
+  const act = useDo(), label = a.label;
   const [open, setOpen] = useState(false);
-  const run = (o?: ActionOpt) => act({ c: 'act', key: a.key, target: id, opt: o?.key }, forWhom(o ? o.label : a.label, f), STAMP[door], actionArt(a.key, o?.key));
+  const run = (o?: ActionOpt) => act({ c: 'act', key: a.key, target: id, opt: o?.key }, o ? o.label : a.label, STAMP[door], actionArt(a.key, o?.key));
   const one = !a.opts?.length ? undefined : a.opts.length === 1 ? a.opts[0] : undefined;
   const off = one ? !one.enabled : !a.enabled;
   if (!a.opts?.length || one) {
     return (
       <div className={`vrow${off ? ' off' : ''}`}>
-        <div><b className="cond">{label}</b>{one && one.label !== a.label && <span className="ink2">. {forWhom(one.label, f)}</span>}<div className="small muted">{off ? one?.reason ?? a.reason : one?.hint ?? a.hint}</div></div>
+        <div><b className="cond">{label}</b>{one && one.label !== a.label && <span className="ink2">. {one.label}</span>}<div className="small muted">{off ? one?.reason ?? a.reason : one?.hint ?? a.hint}</div></div>
         <span className="stat">{one?.stat ?? (a.hours ? `${a.hours}h` : '')}{one?.enabled && one.odds ? <em title={one.oddsN !== undefined ? `About ${one.oddsN} in 100` : undefined}>{one.odds}</em> : null}</span>
         <button className="btn" disabled={off} onClick={() => run(one)}>Do it</button>
       </div>
@@ -167,7 +165,7 @@ function VerbRow({ a, id, door, f }: { a: ActionView; id: number; door: Door; f:
       <button className="vhead" aria-expanded={open} onClick={() => setOpen(!open)}><span><i className="chev" aria-hidden="true" /><b className="cond">{label}</b> <span className="small muted">{a.hint}</span></span><span className="stat">{ways(a.opts.filter((o) => o.enabled).length)}</span></button>
       {open && a.opts.map((o) => (
         <div key={o.key} className={`vrow sub${o.enabled ? '' : ' off'}`}>
-          <div>{forWhom(o.label, f)}<div className="small muted">{o.enabled ? o.hint : o.reason}</div></div>
+          <div>{o.label}<div className="small muted">{o.enabled ? o.hint : o.reason}</div></div>
           <span className="stat">{o.stat}{o.enabled && o.odds ? <em title={o.oddsN !== undefined ? `About ${o.oddsN} in 100` : undefined}>{o.odds}</em> : null}</span>
           <button className="btn" disabled={!o.enabled} onClick={() => run(o)}>Do it</button>
         </div>
@@ -194,7 +192,7 @@ function Places({ d, b, keep }: { d: Dossier; b: BetweenView; keep: ActionView[]
       ))}
       {cannot.length > 0 && <p className="small"><button className="plink" onClick={() => setAll(!all)}>{all ? 'Hide' : `${cannot.length} more, not today`}</button></p>}
       {all && cannot.map((x) => <div key={x.key} className="small muted">{x.label}. {x.why}</div>)}
-      {keep.length > 0 && <><h4 className="who-h">Or only keep {f ? 'her' : 'him'} company</h4>{keep.map((a) => <VerbRow key={a.key} a={a} id={d.ref.id} door="sit" f={d.ref.sex === 'f'} />)}</>}
+      {keep.length > 0 && <><h4 className="who-h">Or only keep {f ? 'her' : 'him'} company</h4>{keep.map((a) => <VerbRow key={a.key} a={a} id={d.ref.id} door="sit" />)}</>}
     </>
   );
 }
@@ -213,7 +211,7 @@ function Asks({ d, verbs }: { d: Dossier; verbs: ActionView[] }) {
           <button className="btn" disabled={a.off} onClick={() => setOpen({ key: a.key, sub: a.subs?.find((s) => !s.off)?.key })}>See what {d.ref.sex === 'f' ? 'she' : 'he'} weighs</button>
         </div>
       ))}
-      {verbs.map((a) => <VerbRow key={a.key} a={a} id={d.ref.id} door="ask" f={d.ref.sex === 'f'} />)}
+      {verbs.map((a) => <VerbRow key={a.key} a={a} id={d.ref.id} door="ask" />)}
       {open && <AskSheet id={d.ref.id} start={open.key} sub={open.sub} onClose={(did) => { setOpen(undefined); if (did) nav.refresh(); }} />}
     </>
   );
@@ -262,8 +260,8 @@ export function Between({ d }: { d: Dossier }) {
           <div className="hours-line"><span><b>{hours}</b> of {sim.latest?.player?.apMax ?? 6} hours left today</span>{door === 'sit' && d.freeEvening && <span className="muted">{d.freeEvening}</span>}</div>
           {door === 'sit' && <Places d={d} b={b} keep={by('sit')} />}
           {door === 'ask' && <Asks d={d} verbs={by('ask')} />}
-          {door === 'do' && <>{b.want?.known && b.want.ways.length > 0 && <p className="small ink2">What {f ? 'she' : 'he'} is after comes first, and it is above. These are the ordinary kindnesses.</p>}{by('do').map((a) => <VerbRow key={a.key} a={a} id={d.ref.id} door="do" f={d.ref.sex === 'f'} />)}</>}
-          {door === 'against' && <>{b.plot && <PlotCard p={b.plot} />}{by('against').map((a) => <VerbRow key={a.key} a={a} id={d.ref.id} door="against" f={d.ref.sex === 'f'} />)}</>}
+          {door === 'do' && <>{b.want?.known && b.want.ways.length > 0 && <p className="small ink2">What {f ? 'she' : 'he'} is after comes first, and it is above. These are the ordinary kindnesses.</p>}{by('do').map((a) => <VerbRow key={a.key} a={a} id={d.ref.id} door="do" />)}</>}
+          {door === 'against' && <>{b.plot && <PlotCard p={b.plot} />}{by('against').map((a) => <VerbRow key={a.key} a={a} id={d.ref.id} door="against" />)}</>}
         </div>
       )}
     </section>

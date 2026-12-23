@@ -253,7 +253,7 @@ const plain: Bank = {
   m_warn: ["Listen to me and don't look round. {who} has been asking what time you leave the house.", "I'm going to say a name, and then I never said it. {who}. Watch where you park."],
   m_needle: ["You're doing well. Everybody says so. They say it's a surprise.", "Nice coat. I had one like it, years ago. I gave it to the church."],
   m_loan: ["I'm short. It's {sum}. I hate asking, so I'm doing it fast.", "I need {sum} until the autumn. I've got it coming. Everybody's got it coming, I know, but I've really got it coming."],
-  m_boy: ["My {kid} came to me last night. Stood up straight, had his hair combed. Wants to come in with us. What would you tell him?"],
+  m_boy: ["{kid} came to me last night. Stood up straight, had his hair combed. Wants to come in with us. What would you tell him?"],
   m_fear: ["You know what I think about at night?", "I'll tell you something I haven't told them at home."],
   m_thanks: ["I never thanked you right, for that other thing. So this is me doing it.", "What you did for me. I talk about it, you know. You probably wish I didn't."],
   m_dead: ["I keep going to tell {dead} things. I had the phone in my hand on Thursday.", "They moved {dead}'s chair back against the wall. I moved it out again."],

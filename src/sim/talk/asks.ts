@@ -6,7 +6,7 @@ import type { Favour, Person, TalkMove, World } from '../types';
 import { YEAR } from '../calendar';
 import { age, chron, closeKin, ctxOf, ensureIndex, feel, getRel, has, hatred, hoursLeft, isAlive, isAway, isInside, isJailed, isLawman, kinLabel, loyalty, noHours, P, rel, remember, skill, spendHours, type Ctx } from '../world';
 import { rankValue, members } from '../outfits';
-import { collects, owedBy, settleFavour } from '../favours';
+import { bookWords, collects, owedBy, settleFavour } from '../favours';
 import { infl } from '../kit';
 import { isFriend } from '../ties';
 import { crewMen, isOwn } from '../crews';
@@ -100,7 +100,7 @@ export function sweetsFor(w: World, me: Person, x: Person, d: AskDef, sub?: stri
       out.push({ key, label: `${label}, ${cash$(v)}`, n: Math.round(n * k), ...(me.wealth < v ? { off: true, req: 'You do not have it.' } : {}) });
     }
   }
-  for (const f of owedBy(w, me.houseId, x.houseId)) if (f.debtor === x.id && collects(w, me, f)) { out.push({ key: `debt:${f.id}`, label: `Call in what ${he(x)} owes you`, n: f.size === 'life' ? 80 : f.size === 'large' ? 42 : 22, hint: `${Cap(f.what)}, ${yearOfDay(f.day)}. That will be the end of it.` }); break; }
+  for (const f of owedBy(w, me.houseId, x.houseId)) if (f.debtor === x.id && collects(w, me, f)) { out.push({ key: `debt:${f.id}`, label: `Call in what ${he(x)} owes you`, n: f.size === 'life' ? 80 : f.size === 'large' ? 42 : 22, hint: `You ${bookWords(f.what, x)}, in ${yearOfDay(f.day)}. That will be the end of it.` }); break; }
   const q = x.want, wd = q ? WANTS[q.kind] : undefined;
   if (q && wd && knowsWant(w, x) && (wd.word ? wd.word(w, me, x, q) !== false : true)) {
     const on = wordOn(w, me.id, 'want', { to: x.id });
@@ -155,7 +155,7 @@ export function askList(w: World, id: number): TalkMove[] {
     if (!d.fits(w, me, x)) continue;
     const subs = d.subs?.(w, me, x);
     if (subs && !subs.length) continue;
-    const why = askBlock(w, me, x, d);
+    const why = askBlock(w, me, x, d) ?? (subs?.length && subs.every((q) => q.off) ? subs[0].req ?? 'Not now.' : undefined);
     out.push({ key: d.key, label: d.label(w, me, x), hint: d.hint?.(w, me, x), subs, ...(why ? { req: why, off: true } : {}) });
   }
   return out;

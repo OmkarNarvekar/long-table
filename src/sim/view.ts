@@ -20,7 +20,7 @@ import { friendsOf, rivalsOf, tieOf } from './ties';
 import { knowsView } from './knows';
 import { age, ctxOf, ensureIndex, getRel, grudgeLevel, hatred, houseMembers, isAlive, kindVec, kinLabel, loyalty, P, skill } from './world';
 import { dayHours } from './kit';
-import { feelingWord, memoryLine, nm, roleLabel } from './text';
+import { feelingWord, memoryLine, nm, isSenior, roleLabel } from './text';
 import { bookOf, debtLine } from './viewfavours';
 import { feudsOf } from './hostility';
 import { FREE_WORDS, freeEvening, playerActions } from './player';
@@ -250,7 +250,9 @@ function bio(w: World, p: Person): string {
   const parts: string[] = [];
   parts.push(`Born ${born}${p.birthHouse !== p.houseId ? `, a ${w.houses[p.birthHouse]?.name ?? ''} by birth` : ''}.`);
   if (p.died !== undefined) parts.push(diedLine(w, p));
-  parts.push(`${p.sex === 'm' ? 'He' : 'She'} is ${aOrAn(roleLabel(p))}${p.outfitId !== null && p.rank !== 'none' ? ` of ${w.outfits[p.outfitId]?.name ?? 'an outfit'}` : ''}, of the ${house?.name ?? p.last} house, in ${w.hoods[p.hood]?.name}.`.replace('He is', p.died !== undefined ? 'He was' : 'He is').replace('She is', p.died !== undefined ? 'She was' : 'She is'));
+  if (p.rank === 'none' && p.role === 'homemaker') parts.push(`${p.sex === 'm' ? 'He' : 'She'} ${p.died !== undefined ? 'kept' : 'keeps'} the ${house?.name ?? p.last} house, in ${w.hoods[p.hood]?.name}.`);
+  else if (p.rank === 'associate' && ROLES[p.role]) parts.push(`${p.sex === 'm' ? 'He' : 'She'} ${p.died !== undefined ? 'was' : 'is'} ${aOrAn(isSenior(p) ? 'senior associate' : 'associate')} of ${w.outfits[p.outfitId ?? -1]?.name ?? 'an outfit'}, ${ROLES[p.role].label} by trade, of the ${house?.name ?? p.last} house, in ${w.hoods[p.hood]?.name}.`);
+  else parts.push(`${p.sex === 'm' ? 'He' : 'She'} is ${p.rank === 'none' && (p.role === 'idle' || p.role === 'retired') ? roleLabel(p) : aOrAn(roleLabel(p))}${p.outfitId !== null && p.rank !== 'none' ? ` of ${w.outfits[p.outfitId]?.name ?? 'an outfit'}` : ''}, of the ${house?.name ?? p.last} house, in ${w.hoods[p.hood]?.name}.`.replace('He is', p.died !== undefined ? 'He was' : 'He is').replace('She is', p.died !== undefined ? 'She was' : 'She is'));
   return parts.join(' ');
 }
 

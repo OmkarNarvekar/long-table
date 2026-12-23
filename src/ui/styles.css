@@ -1109,7 +1109,7 @@ html { -webkit-text-size-adjust: 100%; }
 .way .btn, .vrow .btn, .word-row .btn { min-height: 32px; padding: 3px 12px; white-space: nowrap; }
 .vrow.off > div, .vgroup.off .vhead { opacity: .62; }
 .vrow.sub { padding-left: 17px; }
-.vhead { width: 100%; background: none; border: 0; border-bottom: 1px dotted var(--rule); padding: 8px 0; display: flex; justify-content: space-between; gap: 14px; align-items: baseline; text-align: left; color: inherit; font-size: 16px; cursor: pointer; }
+.vhead { width: 100%; background: none; border: 0; border-bottom: 1px dotted var(--rule); padding: 8px 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: baseline; text-align: left; color: inherit; font-size: 16px; cursor: pointer; }
 .vhead:hover b { color: var(--blood); }
 .vhead .chev { display: inline-block; width: 6px; height: 6px; border-right: 1.5px solid var(--ink-3); border-bottom: 1.5px solid var(--ink-3); transform: rotate(-45deg) translate(-1px, -1px); margin-right: 11px; }
 .vgroup.open .vhead .chev { transform: rotate(45deg) translate(-2px, -2px); }
@@ -1201,6 +1201,7 @@ html { -webkit-text-size-adjust: 100%; }
 .sweet.off { opacity: .55; cursor: default; }
 @media (max-width: 760px) {
   .talk-grid, .talk-moves, .see { grid-template-columns: minmax(0, 1fr); }
+}
 /* the Department: how big it is, where he stands, and the desks he has to deal with (screens/Law.tsx) */
 .dept { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 0 26px; align-items: center; border: 1px solid var(--rule); background: var(--card); padding: 14px 18px; margin-top: 12px; }
 .dept .count { display: grid; }
