@@ -159,8 +159,8 @@ export interface Folk {
   told?: string;
   /** He has looked at somebody long enough to know him again. */
   face?: 1;
-  /** Hurt by the crew. */
-  hit?: 1;
+  /** Hurt by the crew, and by which of them. */
+  hit?: 1; by?: number;
 }
 
 export type Act = 'door' | 'wire' | 'box' | 'bag' | 'load' | 'take' | 'tie' | 'talk' | 'hold' | 'watch' | 'wheel' | 'make' | 'line' | 'help' | 'lie' | 'stand' | 'grab';
@@ -271,8 +271,12 @@ export interface Leg { k: string; by: number; due: number }
 export interface Note { day: number; s: string; k?: 'bad' | 'good' }
 /** What has been settled at the table: the way in, who comes, where each of them stands and what goes in the bag. */
 export interface Plan { approach: string; crew: number[]; posts: Record<number, Post>; bag: string[]; cut: 'even' | 'big' | 'small' }
-/** The money on the table. Each man's envelope is as agreed, or thin, or fat; and the capo hears the true figure or another. */
-export interface Count { take: number; env: Record<number, -1 | 0 | 1>; up: 'true' | 'short' }
+/** An envelope: nothing in it, half, as agreed, or half as much again. */
+export type Env4 = -2 | -1 | 0 | 1;
+/** The money on the table. Every man has an envelope, the ones who did not come home too, and the capo hears the true figure or another. */
+export interface Count { take: number; env: Record<number, Env4>; up: 'true' | 'short' }
+/** Something that will come of it, and when. */
+export interface After { k: string; day: number; who?: number; n?: number }
 export interface Score {
   v: 1;
   /** The job's own dice: the building, what is in it and who works there come out of this and nothing else. */
@@ -287,8 +291,11 @@ export interface Score {
   legs: Leg[];
   notes: Note[];
   plan?: Plan;
-  /** How many times it has been put off. */
+  /** The night the money is in, before any months of digging or painting are added to it; and how many times it has been put off. */
+  base?: number;
   put?: number;
+  /** What the men have brought back since the last letter about it. */
+  fresh?: string[];
   real: { watch?: number; boss?: number };
   /** Drawn when the night begins, and thrown away when it is over. */
   place?: Place;
@@ -299,8 +306,12 @@ export interface Score {
   count?: Count;
   /** What happened, once it has. */
   end?: ScoreEnd;
+  /** What is still to come of it. */
+  after?: After[];
+  /** The men who had to be asked twice, and what they said. */
+  asked?: Record<number, 1 | -1>;
 }
 export interface ScoreEnd {
-  day: number; take: number; approach: string; mode: Mode; mins: number; quiet?: 1; shots: number; dead: number;
+  day: number; take: number; worth: number; approach: string; mode: Mode; mins: number; quiet?: 1; shots: number; dead: number;
   men: { id: number; n: string; end: NonNullable<Man['end']>; hurt: number; line: string; got: number }[];
 }

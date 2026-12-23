@@ -475,6 +475,7 @@ function crew(e: Env, dt: number) {
   for (const m of n.men) {
     if (n.stop || n.over) return;
     if (m.st !== 'in') continue;
+    n.had[`r_${m.r}`] = 1;
     if (m.stuck) { m.stuck = Math.max(0, m.stuck - dt) || undefined; continue; }
     if (m.hurt >= 2) continue;
     if (n.hush) continue;

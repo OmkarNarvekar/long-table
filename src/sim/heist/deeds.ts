@@ -142,7 +142,7 @@ export function hurtFolk(e: Env, f: Folk, m?: Man, dead = false) {
   f.st = dead ? 'dead' : 'down'; f.path = undefined; f.hit = 1;
   if (dead) e.n.tally.dead++; else e.n.tally.hurt++;
   if (f.k === 'cop') e.n.tally.cop++;
-  if (m) did(m, dead ? 'killed' : 'hurt');
+  if (m) { did(m, dead ? 'killed' : 'hurt'); f.by = m.id; }
   shake(e, dead ? 26 : 8);
 }
 /** One of the crew is hit. */

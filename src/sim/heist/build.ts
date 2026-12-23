@@ -10,7 +10,7 @@ import { nm } from '../text';
 import { tradeLevel } from '../trades';
 import type { Job, Person, SkillKey, World } from '../types';
 import { yearOf } from '../calendar';
-import { age, closeKin, ensureIndex, has, isAlive, isInside, isLawman, P, skill } from '../world';
+import { age, closeKin, ensureIndex, has, isAlive, isInside, isLawman, P, skill, type Ctx } from '../world';
 import { mirror, PLANS } from './plans';
 import type { FolkKind, Man, Place, Plan, Post, Score, Way } from './types';
 import { WAYS } from './ways';
@@ -122,7 +122,7 @@ export function manOf(w: World, p: Person, post: Post, men: Person[]): Man {
   const seen = Math.min(4, p.scores ?? 0);
   return {
     id: p.id, n: twin ? `${p.first} ${p.last[0]}.` : p.first, ...(p.id === w.player.charId ? { you: 1 as const } : {}), sex: p.sex, post, lv: levelsOf(p), sk, tr: [...p.traits], ...(kin.length ? { kin } : {}),
-    x: 0, y: 0, r: '', st: 'in', load: 0, v: 0, hurt: p.health < 35 ? 1 : 0, calm: Math.max(35, Math.min(95, Math.round(54 + (sk.nerve - 8) * 4 + seen * 3 + (has(p, 'veteran') ? 8 : 0) - (has(p, 'drinker') || has(p, 'addict') ? 6 : 0)))), did: {},
+    x: 0, y: 0, r: '', st: 'in', load: 0, v: 0, hurt: p.health < 35 ? 1 : 0, calm: Math.max(35, Math.min(95, Math.round(54 + (sk.nerve - 8) * 4 + seen * 3 + (has(p, 'veteran') ? 8 : 0) - (has(p, 'drinker') || has(p, 'addict') ? 6 : 0)))), did: p.health < 35 ? { sore: 1 } : {},
   };
 }
 
@@ -137,9 +137,18 @@ export function carOf(w: World, s: Score): { cap: number; fast: number; n: strin
   return { cap: 42, fast: 0, n: 'a borrowed car' };
 }
 
+/** What his own gun is worth to him when it is a matter of guns, in hundredths. */
+export const PIECE: Record<string, number> = { shotgun: 8, automatic: 6, tommy: 12, carbine: 10, silenced: 5 };
+
 export interface Response { minutes: number; men: number; blind: boolean; hot: boolean; captain?: number; beat?: number; word: string; shoot: number; lead: number }
 /** How the precinct would answer. The police have their own rules for this (force/response.ts), bound in at the start; without them it is a car and four men. */
-export const law: { response: (w: World, hood: number, outfit: number | null) => Response } = {
+export const law: {
+  response: (w: World, hood: number, outfit: number | null) => Response;
+  /** A policeman was hurt or killed, once for each. */
+  hurt?: (c: Ctx, o: { hood: number; outfit: number | null; by?: Person; dead: boolean; place?: string; seen?: boolean }) => void;
+  /** The quiet night a captain promised has been used. */
+  spent?: (c: Ctx, hood: number, outfit: number | null) => void;
+} = {
   response: (w, hood) => { const rich = (w.hoods[hood]?.wealth ?? 2) >= 3; const m = rich ? 5 : 7; return { minutes: m, men: 4, blind: false, hot: false, word: `The precinct is about ${m} minutes away, and sends a car with four men in it.`, shoot: 0.35, lead: 0 }; },
 };
 
