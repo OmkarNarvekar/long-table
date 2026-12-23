@@ -596,7 +596,8 @@ export interface ChronicleEntry {
 }
 
 /** A story that runs for months or years between people. Each one has a stage, a day the next thing happens, and a log of what has been said. */
-export type ThreadKind = 'rivalry' | 'skirmish' | 'bond' | 'vendetta' | 'plan' | 'courting' | 'oath' | 'race';
+export type ThreadKind = 'rivalry' | 'skirmish' | 'bond' | 'vendetta' | 'plan' | 'courting' | 'oath' | 'race'
+  | 'squad' | 'file';
 export interface Thread {
   id: number;
   kind: ThreadKind;
@@ -800,6 +801,8 @@ export interface World {
   informants?: Informant[];
   prisons?: PrisonState[];
   law?: LawState;
+  /** The Department: its precinct houses, the fight for the chair, a manhunt, and what it holds against whom (see force/). */
+  force?: ForceState;
   // the work
   jobs?: Job[];
   proxyJobs?: ProxyJob[];
@@ -1015,4 +1018,65 @@ export interface RoundsState {
   halt?: string;
   health?: number;
   paroleSeen?: number;
+}
+
+// ---------------------------------------------------------------- the Department (force/)
+
+/** The three sides of the Department: the ones who live off the envelope, the ones who live off the newspapers, and the ones who live off their pay. */
+export type ForceSide = 'friday' | 'front' | 'school';
+/** What a captain will not have on his ground: bodies, heroin, noise, a hand laid on a policeman, or a season with no arrest in it. */
+export type ForceRule = 'blood' | 'dope' | 'noise' | 'badge' | 'season';
+/** Terms between a captain and the player's outfit. They are with the man, and go when he goes. */
+export interface ForceDeal {
+  outfit: number; since: number;
+  pay: number;              // a month; 0 for a man who takes nothing
+  trust: number;            // 0 to 100
+  rules: ForceRule[];
+  strikes: number;          // at three it is over
+  broke?: Partial<Record<ForceRule, number>>;   // the last day each rule was broken
+  gave?: number;            // the last day he was brought a man
+  men?: number;             // how many he has been brought
+}
+/** One precinct house, as its captain stands today. */
+export interface Precinct {
+  who: number;              // the captain these numbers belong to
+  need: number;             // 0 to 100: how badly he wants something to show downtown
+  last?: number;            // the last day his men kicked a door in
+  deal?: ForceDeal;
+  beat?: number; sarge?: number;                          // the patrolman and the sergeant the player knows by name
+  aim?: { at: number; by?: number; until: number; known?: boolean };   // somebody has pointed him at an outfit
+  shy?: number;             // his men go round the player's doors until this day
+  blind?: { for: number; until: number };                 // a night he has agreed not to see
+  asked?: number;           // the last day he came to the player for something
+  met?: boolean;            // he has sent his compliments
+  fed?: { who: number; by: number; day: number; known?: boolean };   // a man of the player's who was handed to him, and by whom
+}
+/** A man who wants the commissioner's chair, and what has been put behind him: by outfit, in dollars. */
+export interface ForceRunner { id: number; side: ForceSide; push: number; from: Record<number, number> }
+export interface ForceRace { since: number; due: number; acting?: number; men: ForceRunner[]; mine?: number; both?: boolean; turns: number; seen?: number }
+/** A policeman is dead, and every house in the city is paying for it until somebody answers. */
+export interface ForceHunt {
+  id: number; since: number; hood: number; dead?: number; name: string; what: string;
+  by?: number;              // the man who did it
+  outfit: number | null;    // whose man he is
+  eyes: Record<number, number>;   // how hard they are looking at each outfit, 0 to 100
+  raids: number; turns: number;
+  known?: boolean;          // the player knows who did it
+  away?: boolean;           // the man is out of town
+  hush?: number;            // the player has made it harder to follow until this day
+  asked?: number;           // the outfit that has come to the player about it
+  ended?: number; how?: 'given' | 'found' | 'stand_in' | 'dirt' | 'cold' | 'named' | 'dead' | 'worn'; to?: number;
+}
+export interface ForceState {
+  pre: Record<number, Precinct>;
+  race?: ForceRace; hunt?: ForceHunt; past?: ForceHunt[];
+  /** The wall: policemen killed, and who did it if anybody was ever told. */
+  dead: { day: number; name: string; rank: string; hood: number; outfit?: number | null; by?: number; how?: string }[];
+  /** What the Department holds against each outfit for the men it has lost to it, 0 to 100. */
+  sore: Record<number, number>;
+  log: { day: number; text: string; seat?: number }[];
+  breath?: number;          // the last day they did the player's outfit harm
+  whisper?: number;         // how much the player's own table wonders about his luck with the police
+  deed?: number;            // the last deed looked at
+  chair?: number;           // the commissioner the city has got used to
 }
