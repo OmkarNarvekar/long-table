@@ -155,6 +155,8 @@ export interface Person {
   island?: number;          // a personal piece of a casino on the island
   /** The day he did the thing they point to: a night, or a job nobody forgets. It is what the oath's second question asks for. */
   proved?: number;
+  /** Something definite he is after, and the first day he may come to want something else (see talk/wants.ts). */
+  want?: Want; wantAt?: number;
   // portraits
   marks?: string[];         // what the life has left on the face that the traits do not say: a broken nose, an ear
 }
@@ -629,6 +631,54 @@ export interface Decision {
   ctx: Record<string, number | string>;
 }
 
+// ---------------------------------------------------------------- between two people (talk/)
+
+/** What somebody is after, by name (see talk/kit.ts for the list and how to add to it): the button, a crew, a certain place,
+ *  a man off his back, his boy in or out of the life, his girl married, an apology, a husband who comes home. */
+export interface Want {
+  kind: string;
+  since: number;
+  bad: number;              // 1 he would like it, 2 he thinks about it, 3 he lies awake
+  who?: number;             // the man it is about: the rival, the son, the daughter
+  venue?: number;           // the place he has his eye on
+  by?: number;              // the day he needs it by, when there is one
+  n?: number;               // for the ones that are counted: evenings at home
+  helped?: number;          // the last day the player did something real towards it
+  settled?: boolean;        // it is over, by a way that leaves no other trace
+}
+/** Somebody's word, with a date on it (see talk/word.ts). One side of it is always the player. */
+export interface Word {
+  id: number; by: number; to: number; what: string; day: number; due: number;
+  want?: string; since?: number;     // which want it was about, and since when he had it
+  who?: number; amount?: number; ref?: number;
+  warned?: boolean;         // the letter that says it is nearly time has come
+  done?: number;            // the day it was kept, broken or let go
+  end?: 'kept' | 'broken' | 'void';
+}
+export type TalkTone = 'soft' | 'ask' | 'give' | 'hard' | 'biz' | 'out';
+/** One line of a sit-down: the player's, the other man's, or something that happens in the room. */
+export interface TalkLine { by: 'you' | 'him' | 'room'; text: string }
+/** Something the player can say next. `subs` are the names or the matters it can be about. */
+export interface TalkMove { key: string; label: string; hint?: string; tone?: TalkTone; req?: string; off?: boolean; subs?: TalkMove[] }
+/** What the other man has just put to the player: it wants an answer before the talk goes on. */
+export interface TalkMatter { k: string; who?: number; ref?: number; n?: number; text?: string }
+/** The sit-down the player is in the middle of. The clock waits while it is open. */
+export interface Talk {
+  who: number; place: string; at: string; day: number;
+  guard: number;            // 0 an open book, 100 shut
+  temper: number;           // 0 calm, 100 on his feet
+  warm: number;             // how much of it he has enjoyed
+  left: number; turn: number;
+  came?: boolean;           // he asked for it
+  matter?: TalkMatter;
+  lines: TalkLine[];
+  said: string[];           // the moves made, so that nothing is said twice
+  raised: string[];         // the matters he has brought up
+  offer: TalkMove[];
+  got: string[];            // what the player comes away with
+  done?: boolean; how?: 'well' | 'cool' | 'badly';
+}
+
 export interface Metrics {
   gaveUp?: number; crackdownsAverted?: number;
   murders: number; beatings: number; betrayals: number; insults: number; favours: number; favoursCalled: number;
@@ -719,7 +769,10 @@ export interface World {
     taught?: Record<string, number>;
     /** The last jobs the board showed him, newest last, as `kind` or `kind:premise`: what he has just seen, he is not shown again. */
     boardSeen?: string[];
-    heir?: HeirState };
+    heir?: HeirState;
+    /** A sit-down that is open now, the last day with each man, whose wants he knows (by the day the want began), the men he has
+     *  been told about, the schemes he has heard of, and the lines he has heard lately (see talk/). */
+    talk?: Talk; sat?: Record<number, number>; wants?: Record<number, number>; told?: Record<number, number>; plots?: Record<number, number>; heard?: string[] };
   pending: Decision[];
   metrics: Metrics;
   // layer 2
@@ -758,6 +811,8 @@ export interface World {
   director?: DirectorState;
   /** The stories that run between people for months or years: quarrels, vendettas, plans, the road up (see threads/). */
   threads?: Thread[];
+  /** Promises made by the player and to him (see talk/word.ts). */
+  words?: Word[];
   /** The book is closed: the hundred years are up, or the last of the house is dead. `shown` once the last chapter has been put in front of the player. */
   ended?: { day: number; kind: 'century' | 'house'; shown?: boolean };
   /** indexes rebuilt on load; not serialised */
