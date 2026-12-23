@@ -137,7 +137,7 @@ export function talkView(w: World): TalkView | null {
   const t = w.player.talk, me = meOf(w), x = P(w, t?.who);
   if (!t || !me || !x) return null;
   return {
-    who: ref(w, x), at: t.at, private: !!PLACES[t.place]?.private, stand: isAlive(x) ? standLine(w, me, x) : '', lines: t.lines, offer: t.offer, waiting: !!t.matter, came: !!t.came,
+    who: ref(w, x), place: t.place, at: t.at, private: !!PLACES[t.place]?.private, stand: isAlive(x) ? standLine(w, me, x) : '', lines: t.lines, offer: t.offer, waiting: !!t.matter, came: !!t.came,
     guard: Math.round(t.guard), guardWord: guardWord(t.guard), temper: Math.round(t.temper), temperWord: temperWord(t.temper), left: Math.max(0, t.left),
     done: !!t.done, how: t.how, got: t.got, asks: t.done || t.matter ? 0 : askList(w, x.id).filter((q) => !q.off).length,
   };

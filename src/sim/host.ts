@@ -230,7 +230,7 @@ export class SimHost {
       case 'seats': return seatsView(w);
       case 'law': return lawView(w);
       case 'yard': return yardView(w);
-      case 'threads': return threadsView(w);
+      case 'threads': return { ...threadsView(w), plots: mineView(w).plots };
       case 'war': return warRoomView(w);
       case 'otherside': return otherSideView(w);
       case 'epilogue': return epilogueView(w);

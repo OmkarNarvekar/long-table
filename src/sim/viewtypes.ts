@@ -128,7 +128,7 @@ export interface BetweenView {
 }
 export interface SitPlace { key: string; label: string; hint: string; hours: number; cost: number; taste: number; tasteWord?: string; private: boolean; why?: string }
 export interface TalkView {
-  who: PersonRef; at: string; private: boolean; stand: string;
+  who: PersonRef; place: string; at: string; private: boolean; stand: string;
   lines: import('./types').TalkLine[]; offer: import('./types').TalkMove[];
   /** He has put something to the player and is waiting. */
   waiting: boolean; came: boolean;

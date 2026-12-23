@@ -11,6 +11,7 @@ import { FamilyScreen } from './screens/Family';
 import { LedgerScreen } from './screens/Ledger';
 import { BackRoomScreen } from './screens/BackRoom';
 import { DecisionCard, StoryCard } from './screens/Decision';
+import { TalkCard } from './screens/Talk';
 import { WorkScreen } from './screens/Work';
 import { SeatsScreen } from './screens/Seats';
 import { LawScreen } from './screens/Law';
@@ -102,10 +103,10 @@ export function App() {
 
   // the book is full, or the house is finished: put the last chapter in front of the player, once
   const ending = summary?.ending;
-  const nothingPending = !!summary && summary.pending.length === 0 && !story;
+  const nothingPending = !!summary && summary.pending.length === 0 && !summary.talk && !story;
   useEffect(() => { if (started && ending && !ending.shown && nothingPending) setEpiOpen(true); }, [started, ending, nothingPending]);
   // a letter arrives: paper on the desk
-  const letterId = story ? -1 : summary?.pending[0]?.id;
+  const letterId = story ? -1 : summary?.talk ? -2 : summary?.pending[0]?.id;
   useEffect(() => { if (started && letterId !== undefined) play('letter'); }, [started, letterId]);
   const endEpilogue = (a: EpilogueAct) => {
     setEpiOpen(false);
@@ -140,7 +141,7 @@ export function App() {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (sim.latest?.pending.length || storyOpen.current || epiRef.current) return;
+      if (sim.latest?.pending.length || sim.latest?.talk || storyOpen.current || epiRef.current) return;
       if (e.key === ' ') { e.preventDefault(); sim.command({ c: 'pause', paused: !sim.latest?.paused }); return; }
       if (/^[1-5]$/.test(e.key)) { sim.command({ c: 'speed', speed: Number(e.key) }); return; }
       const item = NAV.find((n) => n.kbd.toLowerCase() === e.key.toLowerCase());
@@ -159,7 +160,7 @@ export function App() {
     <NavCtx.Provider value={nav}>
       <TipProvider>
         <HalftoneDefs /><EngravingDefs />
-        <div className="app" inert={epiOpen && !decision && !story ? true : undefined}>
+        <div className="app" inert={epiOpen && !decision && !story && !s?.talk ? true : undefined}>
           <header className="masthead">
             <div className="title">The Long Table<small>the {s?.houseName} house</small></div>
             <div className="date" title={s?.era?.line}>{s?.dateLong}{s?.era && <small>{s.era.name}</small>}</div>
@@ -203,8 +204,8 @@ export function App() {
             {s?.gameOver && <div className="notice">Your house has no one left in the life. The phone has stopped ringing, and the book is closed. <button className="plink" onClick={openEpilogue}>Read the last chapter</button></div>}
           </aside>
         </div>
-        {story ? <StoryCard l={story} onClose={closeStory} /> : decision && <DecisionCard d={decision} />}
-        {epiOpen && !decision && !story && <EpilogueBook onAct={endEpilogue} />}
+        {story ? <StoryCard l={story} onClose={closeStory} /> : s?.talk ? <TalkCard /> : decision && <DecisionCard d={decision} />}
+        {epiOpen && !decision && !story && !s?.talk && <EpilogueBook onAct={endEpilogue} />}
         {toast && <div className="toast" role="status">{toast}</div>}
       </TipProvider>
     </NavCtx.Provider>

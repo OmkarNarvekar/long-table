@@ -2,7 +2,7 @@
 // ones that have ended lately.
 import { fmtMonth } from '../calendar';
 import type { Person, Scheme, Thread, World } from '../types';
-import type { Dossier, DossierScheme, PersonRef } from '../viewtypes';
+import type { Dossier, DossierScheme, PersonRef, PlotView } from '../viewtypes';
 import { ref, sources } from '../view';
 import { ctxOf, has, hoursLeft, isAlive, loyalty, skill } from '../world';
 import { describeScheme } from '../schemes';
@@ -20,7 +20,11 @@ export interface ThreadCardView {
 export interface SchemeCardView { id: number; label: string; target: PersonRef; word: string; progress: number; accomplices: PersonRef[]; since: string; risk: string; ready: boolean; why: string }
 export interface PlanTargetView { id: number; name: string; kind: string; grudge: number; weight: string; war: boolean }
 export interface ClosedView { name: string; noun: string; outcome: string; when: string; last?: string }
-export interface ThreadsView { schemes: SchemeCardView[]; road?: RoadView; mine: ThreadCardView[]; around: ThreadCardView[]; closed: ClosedView[]; plans: PlanTargetView[]; hours: number }
+export interface ThreadsView {
+  /** The player's plots with other people in them (talk/view.ts), which have cards of their own. */
+  plots?: PlotView[];
+  schemes: SchemeCardView[]; road?: RoadView; mine: ThreadCardView[]; around: ThreadCardView[]; closed: ClosedView[]; plans: PlanTargetView[]; hours: number;
+}
 
 export const progressWord = (n: number) => (n >= 100 ? 'ready' : n >= 75 ? 'nearly ready' : n >= 50 ? 'well along' : n >= 25 ? 'taking shape' : 'only begun');
 

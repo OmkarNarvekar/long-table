@@ -5,6 +5,7 @@ import { Loading, money, PersonLink, Portrait, T, useNav } from '../components';
 import { useQuery } from '../hooks';
 import { sim } from '../client';
 import { Kin } from './Kin';
+import { ToSee } from './Between';
 
 const SIZE_RANK: Record<string, number> = { large: 3, medium: 2, small: 1 };
 /** The weightiest first, then the newest. */
@@ -34,6 +35,8 @@ export function HouseScreen({ id }: { id?: number }) {
       <h1>{h.name}</h1>
       <p className="ink2">Founded {h.founded}.{h.motto ? ` “${h.motto}”` : ''} {mine ? 'Your blood, your debts, your grievances.' : ''} Money in the house: {money(h.wealth)}.</p>
       {mine && <p className="small">The family keeps <T k="telling">the Telling</T>: at Easter and Christmas, you decide whether the old story is told again.</p>}
+
+      {mine && <ToSee />}
 
       <div className="tab-label"><span>THE FAMILY</span><span>{h.members.filter((m) => m.ref.alive).length} living</span></div>
       <FamilyTree h={h} />

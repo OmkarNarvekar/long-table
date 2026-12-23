@@ -1,15 +1,14 @@
-import { useState } from 'react';
 import { HERITAGE_LABEL } from '../../sim/data/names';
 import type { Heritage } from '../../sim/types';
-import type { ActionView, Dossier, FeelingView, MemoryView } from '../../sim/viewtypes';
+import type { Dossier, FeelingView, MemoryView } from '../../sim/viewtypes';
 import type { FeelingKey } from '../../sim/types';
 import { DeadList, Fold, FoldAll, Hover, Loading, Meter, money, PersonLink, Portrait, T, TradeRow, TraitChip, useNav } from '../components';
 import { useQuery } from '../hooks';
 import { sim } from '../client';
 import { Clip } from './Chronicle';
-import { actionArt } from '../art';
+import { Between, Mine } from './Between';
 
-const DOSSIER_FOLDS = ['d.stories', 'd.rep', 'd.character', 'd.feel.them', 'd.feel.you', 'd.killed', 'd.grudges', 'd.friends', 'd.rivalry', 'd.bonds', 'd.assoc', 'd.secrets', 'd.book', 'd.act.kind', 'd.act.hard', 'd.act.scheme', 'd.act.home', 'd.act.crew', 'd.act.family', 'd.why', 'd.family', 'd.record'];
+const DOSSIER_FOLDS = ['d.stories', 'd.rep', 'd.character', 'd.feel.them', 'd.feel.you', 'd.killed', 'd.grudges', 'd.friends', 'd.rivalry', 'd.bonds', 'd.assoc', 'd.secrets', 'd.book', 'd.words', 'd.why', 'd.family', 'd.record'];
 const FEEL_LABEL: Record<FeelingKey, string> = { affection: 'Affection', respect: 'Respect', fear: 'Fear', trust: 'Trust' };
 const SKILL_LABEL: Record<string, string> = { nerve: 'Nerve', cunning: 'Cunning', acumen: 'Acumen', presence: 'Presence', discretion: 'Discretion' };
 const SKILL_DESC: Record<string, string> = {
@@ -67,10 +66,16 @@ export function DossierScreen({ id }: { id?: number }) {
           <p className="ink2" style={{ marginTop: 8 }}>{d.bio}</p>
         </div>
 
+        {!you && d.between && <Between d={d} />}
+        {you && d.mine && <Mine d={d} />}
+
         <FoldAll ids={DOSSIER_FOLDS} />
-        {(d.scheme || (d.stories && d.stories.length > 0)) && (
-          <Fold id="d.stories" title={you ? 'THE STORIES YOU ARE IN' : 'WHAT IS RUNNING BETWEEN YOU'} aside={`${(d.stories?.length ?? 0) + (d.scheme ? 1 : 0)}`}>
-            {d.scheme && (
+        {!you && d.towardYou && <FeelingBlock title="WHAT THEY FEEL ABOUT YOU" f={d.towardYou} />}
+        {!you && !d.towardYou && <><div className="tab-label"><span>WHAT THEY FEEL ABOUT YOU</span></div><div className="fogged">You have no one close enough to {p.sex === 'm' ? 'him' : 'her'} to know what {p.sex === 'm' ? 'he' : 'she'} remembers about you. <T k="intel">Why?</T></div></>}
+        {!you && d.youToward && <FeelingBlock title="WHAT YOU FEEL ABOUT THEM" f={d.youToward} you />}
+        {((d.scheme && !d.between?.plot) || (d.stories && d.stories.length > 0)) && (
+          <Fold id="d.stories" title={you ? 'THE STORIES YOU ARE IN' : 'WHAT IS RUNNING BETWEEN YOU'} aside={`${(d.stories?.length ?? 0) + (d.scheme && !d.between?.plot ? 1 : 0)}`}>
+            {d.scheme && !d.between?.plot && (
               <div className="mem">
                 <span><b>Your scheme:</b> {d.scheme.label}. <span className="ink2">{d.scheme.word.charAt(0).toUpperCase() + d.scheme.word.slice(1)}. {d.scheme.risk.charAt(0).toUpperCase() + d.scheme.risk.slice(1)}.</span></span>
                 <button className="plink" onClick={() => nav.go('threads')}>The Threads</button>
@@ -115,10 +120,6 @@ export function DossierScreen({ id }: { id?: number }) {
         </>}
         {(d.ambition || d.fear) && <p className="small" style={{ marginTop: 8 }}>{d.ambition && <><b className="cond">Ambition.</b> {d.ambition}. </>}{d.fear && <><b className="cond">Fears.</b> {d.fear}.</>}</p>}
         </Fold>
-
-        {!you && d.towardYou && <FeelingBlock title="WHAT THEY FEEL ABOUT YOU" f={d.towardYou} />}
-        {!you && !d.towardYou && <><div className="tab-label"><span>WHAT THEY FEEL ABOUT YOU</span></div><div className="fogged">You have no one close enough to {p.sex === 'm' ? 'him' : 'her'} to know what {p.sex === 'm' ? 'he' : 'she'} remembers about you. <T k="intel">Why?</T></div></>}
-        {!you && d.youToward && <FeelingBlock title="WHAT YOU FEEL ABOUT THEM" f={d.youToward} you />}
 
         {d.nemesis && <><div className="tab-label"><span><T k="nemesis">NEMESIS</T></span></div><p><PersonLink p={d.nemesis.who} />, since {d.nemesis.since}.</p></>}
         {d.nemesisOf && <><div className="tab-label"><span>SWORN AGAINST {you ? 'YOU' : p.sex === 'm' ? 'HIM' : 'HER'}</span></div><p className="blood">{d.nemesisOf.map((n, i) => <span key={n.id}>{i > 0 && ', '}<PersonLink p={n} /></span>)}</p></>}
@@ -167,8 +168,6 @@ export function DossierScreen({ id }: { id?: number }) {
           {d.favours.map((f) => <div key={f.id} className="ledger-row"><span className="yr">{f.year}</span><span>{f.direction === 'owes_you' ? 'Owes your house: ' : 'Your house owes: '}{f.what}</span><span className={`sz ${f.size}`}>{f.size}</span></div>)}
           </Fold>
         </>}
-
-        {!you && d.actions.length > 0 && <Actions d={d} />}
 
         {d.why && d.why.length > 0 && <>
           <Fold id="d.why" title={`WHY DID ${p.sex === 'm' ? 'HE' : 'SHE'} DO THAT?`} aside={you ? undefined : 'from your sources'}>
@@ -234,70 +233,6 @@ function MemoryRow({ m, you }: { m: MemoryView; you?: boolean }) {
     </div>
   );
   void you;
-}
-
-const GROUP_STAMP: Record<ActionView['group'], string> = { kind: 'KINDNESS AND DEBT', hard: 'PRESSURE', scheme: 'A SCHEME', family: 'THE FAMILY', home: 'AT HOME', crew: 'THE CREW' };
-
-function Actions({ d }: { d: Dossier }) {
-  const nav = useNav();
-  const groups: [ActionView['group'], string][] = [['home', 'AT HOME'], ['crew', 'THE CREW'], ['kind', 'KINDNESS AND DEBT'], ['hard', 'PRESSURE'], ['scheme', 'SCHEMES'], ['family', 'FAMILY']];
-  const hours = sim.latest?.player?.ap ?? 0;
-  const run = async (a: ActionView, opt?: string) => {
-    const r = await sim.command<{ ok: boolean; text: string } | string>({ c: 'act', key: a.key, target: d.ref.id, opt });
-    const res = typeof r === 'string' ? { ok: true, text: r } : r;
-    if (!res || !res.text) { nav.refresh(); return; }
-    if (!res.ok) { nav.toast(res.text); nav.refresh(); return; }
-    const o = a.opts?.find((x) => x.key === opt);
-    nav.letter({ title: o ? o.label : a.label, text: res.text, art: actionArt(a.key, opt), stamp: GROUP_STAMP[a.group] });
-  };
-  return (
-    <>
-      <div className="hours-line">
-        <span><b>{hours}</b> of {sim.latest?.player?.apMax ?? 6} hours left today</span>
-        {d.freeEvening && <span className="muted">{d.freeEvening}</span>}
-      </div>
-      {groups.map(([g, label]) => {
-        const list = d.actions.filter((a) => a.group === g);
-        if (!list.length) return null;
-        return (
-          <Fold key={g} id={`d.act.${g}`} title={label}>
-            <div className="verbs">
-              {list.map((a) => (a.opts?.length ? <VerbCard key={a.key} a={a} run={run} /> : (
-                <div key={a.key} className={`verb ${a.group}${a.enabled ? '' : ' off'}`}>
-                  <div className="l">{a.label}</div>
-                  <div className="h">{a.enabled ? a.hint : a.reason}</div>
-                  <div className="foot"><span className="stat">{a.hours ? `${a.hours}h` : ''}</span><button className="btn" disabled={!a.enabled} onClick={() => run(a)}>Do it</button></div>
-                </div>
-              )))}
-            </div>
-          </Fold>
-        );
-      })}
-    </>
-  );
-}
-
-function VerbCard({ a, run }: { a: ActionView; run: (a: ActionView, opt?: string) => void }) {
-  const opts = a.opts!;
-  const [pick, setPick] = useState<string>(a.def ?? opts[0].key);
-  const o = opts.find((x) => x.key === pick) ?? opts.find((x) => x.key === a.def) ?? opts[0];
-  return (
-    <div className={`verb ${a.group}${a.enabled ? '' : ' off'}`}>
-      <div className="l">{a.label}</div>
-      <div className="h">{a.hint}</div>
-      {opts.length > 1 ? (
-        <select value={o.key} onChange={(e) => setPick(e.target.value)} aria-label={`How: ${a.label}`}>
-          {opts.map((x) => <option key={x.key} value={x.key}>{x.label}{x.enabled ? (x.odds ? `  · ${x.odds}` : '') : '  · not now'}</option>)}
-        </select>
-      ) : <div className="only">{o.label}</div>}
-      <div className={`oh${o.enabled ? '' : ' why'}`}>{o.enabled ? o.hint : o.reason}</div>
-      <div className="foot">
-        <span className="stat">{o.stat}</span>
-        {o.enabled && o.odds && <span className="odds" title={o.oddsN !== undefined ? `About ${o.oddsN} in 100` : 'How they are likely to take it'}>{o.odds}</span>}
-        <button className="btn" disabled={!o.enabled} onClick={() => run(a, o.key)}>Do it</button>
-      </div>
-    </div>
-  );
 }
 
 function secretLine(kind: string, first: string) {
