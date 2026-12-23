@@ -17,6 +17,7 @@ import { members } from '../outfits';
 import { addHeat as hoodHeat, moveSentiment } from '../street';
 import { addHeat, addOutfitHeat, ensureLaw } from '../law';
 import { moodOf } from '../mood';
+import { beatCover } from '../precautions';
 import {
   addSore, answersFor, cap, chairSide, dealOf, deskAt, desks, forceOf, groundOf, handles, holderOf, house9, lim, mayHit, me, mine, note, owes, paper, pinch, placesOn, preOf,
   running, seatOpen, seePre, sideOf, soreOf, struck, trustIn, WEATHER, type Mine,
@@ -145,6 +146,7 @@ export function marksOf(w: Ctx['w'], s: Seat, x: Precinct): Mark[] {
     if (x.aim && x.aim.until > w.day && x.aim.at === oid) wt *= 5;
     if (x.deal?.outfit === oid) wt *= x.deal.strikes >= 2 ? 0.8 : x.deal.trust >= 35 ? 0.12 : 0.4;
     if (oid === you && !w.player.auto && (x.shy ?? 0) > w.day) continue;
+    if (oid === you && s.hoods.some((i) => beatCover(w, i) > 0)) wt *= 0.65;   // the patrolman on his street is on a retainer (precautions.ts)
     if (wt > 0) out.push({ o, places, wt });
   }
   return out.sort((a, b) => b.wt - a.wt);
@@ -202,7 +204,7 @@ export function noticeOf(w: Ctx['w'], s: Seat, m: Mine): 'call' | 'beat' | 'smel
   const h = holderOf(w, s), d = dealOf(w, s), x = seePre(w, s), f = Math.max(0, policeCover(w, m.o.id, s.hoods[0]));
   if ((d && d.trust >= 30 && d.pay > 0) || (h && owes(w, h)) || (!d && f >= 0.8)) return 'call';
   const beat = P(w, x.beat);
-  if ((beat && isAlive(beat) && trustIn(w, beat) >= 38) || f >= 0.3 || moodOf(w, s.hoods[0], m.o.id).warm > 0.4) return 'beat';
+  if ((beat && isAlive(beat) && trustIn(w, beat) >= 38) || (x.ring ?? 0) > w.day || f >= 0.3 || s.hoods.some((i) => beatCover(w, i) > 0 || moodOf(w, i, m.o.id).warm > 0.4)) return 'beat';
   return 'smell';
 }
 
@@ -275,6 +277,8 @@ export function precinctsMonthly(c: Ctx, month: number) {
   const air = WEATHER[chairSide(w)], reform = (law.reformUntil ?? 0) > w.day;
   for (const k in f.sore) { f.sore[k] *= 0.965; if (f.sore[k] < 1) delete f.sore[k]; }
   if (month % 3 === 0) othersAim(c);
+  // the player's own precincts are looked at more often than the rest of the city's: he is there to see it
+  const near = new Set(m ? groundOf(w, m).map((g) => g.s.id) : []);
   for (const s of desks(w)) {
     const h = holderOf(w, s);
     if (!h || !seatOpen(w, s)) continue;
@@ -287,7 +291,7 @@ export function precinctsMonthly(c: Ctx, month: number) {
     if (x.deal) { terms(c, s, x); watchRules(c, s, x); }
     othersFeed(c, s, x);
     const urge = x.need + (hot - 40) * 0.5 + (s.crusade ? 22 : 0) + (x.aim ? 20 : 0);
-    if (urge > 50 && rng.chance(Math.min(0.28, (urge - 50) / 100 * 0.2))) {
+    if (urge > 50 && rng.chance(Math.min(0.28, (urge - 50) / 100 * (near.has(s.id) ? 0.3 : 0.085)))) {
       const marks = marksOf(w, s, x), pick = rng.weighted(marks, (q) => q.wt);
       if (pick) goFor(c, s, pick); else x.need = lim(x.need - 8);
     }

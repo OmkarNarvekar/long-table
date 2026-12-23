@@ -24,6 +24,7 @@ import { tiesMonthly } from './ties';
 import { crewsMonthly } from './crews';
 import { groundMonthly } from './ground';
 import { crackdownsMonthly } from './crackdown';
+import { forceMonthly } from './force';
 import { erasMonthly } from './eras';
 import { brewMonthly } from './brew';
 import { knowsMonthly } from './knows';
@@ -69,6 +70,8 @@ export function layerThreeMonthly(c: Ctx, month: number) {
   tradesMonthly(c, month);
   myTurnings(c);
   spendMonthly(c);
+  // the Department: the captains and what they need, a manhunt if there is one, the fight for the chair (force/)
+  forceMonthly(c, month);
   brewMonthly(c);
   crackdownsMonthly(c);
   informantsMonthly(c);

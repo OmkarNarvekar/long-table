@@ -19,6 +19,7 @@ import { brew } from './brew';
 import { die } from './life';
 import { failedHit, murder } from './acts';
 import { releaseFromPrison, sendToPrison } from './prison';
+import { SHUT, shutShare } from './force/kit';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const me = (w: World) => w.people[w.player.charId];
@@ -359,6 +360,8 @@ function streetFront(c: Ctx, cd: Crackdown, o: Outfit, disc: number) {
 function raid(c: Ctx, cd: Crackdown, o: Outfit, open: Venue[], only?: Venue): string {
   const { w, rng } = c;
   const pl = me(w);
+  // against the player's outfit they stop for the season once a third of its places are padlocked: a squad needs something left to raid
+  if (!only && pl && !w.player.auto && pl.outfitId === o.id && shutShare(w, o) >= SHUT) return '';
   const hits = only ? [only] : rng.shuffle(open.slice()).slice(0, rng.int(1, Math.min(3, open.length)));
   const insideOk = cd.inside !== undefined && isAlive(P(w, cd.inside));
   const tipped: Venue[] = [], done: Venue[] = [];

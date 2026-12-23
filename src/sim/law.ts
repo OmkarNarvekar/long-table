@@ -18,7 +18,9 @@ import { startScheme } from './schemes';
 import { callCivicDebt, civicDebts, owesOutfit } from './favours';
 import { silenced } from './knows';
 import { moodOf } from './mood';
-import { crackdownPace, onConviction, onLawmanKilled } from './crackdown';
+import { crackdownOn, crackdownPace, onConviction, onLawmanKilled } from './crackdown';
+import { copKilled, POLICEMEN } from './force/hunt';
+import { POLICE_SEATS } from './force/kit';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -64,8 +66,14 @@ export function onMurder(c: Ctx, actor: Person, target: Person, deed: Deed) {
   addOutfitHeat(o, deed.public ? 5 : 2);
   const civilian = target.outfitId === null && target.rank === 'none';
   const lawman = ['patrolman', 'detective', 'captain', 'agent', 'prosecutor', 'judge'].includes(target.role) || !!seatsOf(w).find((s) => s.holder === target.id);
-  addOutrage(w, (civilian ? 6 : 1.5) + (target.standing > 45 ? 3 : 0) + (deed.public ? 3 : 0) + (lawman ? 22 : 0), o?.id);
-  if (lawman && o) {
+  addOutrage(w, (civilian ? 6 : 1.5) + (target.standing > 45 ? 3 : 0) + (deed.public ? 3 : 0) + (lawman && !POLICEMEN.has(target.role) ? 22 : lawman ? 8 : 0), o?.id);
+  const police = POLICEMEN.has(target.role) || POLICE_SEATS.has(seatsOf(w).find((s) => s.holder === target.id)?.kind ?? '');
+  if (police && !(w.crackdowns ?? []).some((x) => !x.ended && (x.lead === target.id || x.force.includes(target.id)))) {
+    // every house in the city pays for a dead policeman until one of them gives somebody up (force/hunt.ts)
+    addOutfitHeat(o, 10);
+    copKilled(c, { hood: target.hood, outfit: actor.outfitId, by: actor, cop: target, seen: deed.public, place: deed.place });
+    if (o && crackdownOn(w, o.id)) onLawmanKilled(c, o, target);
+  } else if (lawman && o) {
     addOutfitHeat(o, 40);
     const det = seatsOf(w).find((s) => s.kind === 'detectives' || s.kind === 'commissioner');
     if (det) startCrusade(c, det, o, `the killing of ${nm(target)}`);

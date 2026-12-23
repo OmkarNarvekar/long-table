@@ -16,6 +16,7 @@ import { yearOf } from '../calendar';
 import type { ForceSide, ForceState, Outfit, Person, Precinct, Seat, Venue, World } from '../types';
 import { chron, feel, has, isAlive, isInside, P, type Ctx } from '../world';
 import { infl } from '../kit';
+import { he, him, his } from '../text';
 import { tidy } from '../prose';
 import { delegated } from '../events';
 import { holderOf, seatOpen, seatsOf } from '../seats';
@@ -175,6 +176,33 @@ export function tooSmall(p: Person, kind: string): string | undefined {
   if (kind === 'captain') return r >= 1 ? undefined : 'A captain does not sit down with an associate. His sergeant might.';
   return undefined;
 }
+
+// ---------------------------------------------------------------- what he is like
+
+/** One thing everybody at the house knows about him. It reads after "He". */
+const QUIRKS: ((p: Person) => string)[] = [
+  (p) => `keeps two canaries in ${his(p)} office and says good morning to them before ${he(p)} says it to the sergeant`,
+  () => 'owns half a racehorse, and the horse has never once come in',
+  (p) => `has been writing a novel for eleven years, about a police captain, and ${he(p)} asks people what they think of it`,
+  (p) => `chews parsley all day for ${his(p)} breath, and there is always some on ${his(p)} teeth`,
+  (p) => `has six daughters, and a low opinion of everybody who ever married one`,
+  (p) => `builds ships in bottles at ${his(p)} desk, and will not be spoken to while the mast is going up`,
+  (p) => `writes everything in green ink so that nobody can say later it was somebody else`,
+  (p) => `won't sit with ${his(p)} back to a window, and has had the desk moved four times`,
+  (p) => `eats a boiled egg at eleven and a boiled egg at three, and writes both of them down`,
+  (p) => `sings bass in the police glee club, and hums the bass part when ${he(p)} is lying`,
+  (p) => `has a set of teeth that doesn't fit, and takes them out to think`,
+  (p) => `wears a hairpiece that forty men have sworn never to mention`,
+  (p) => `feeds the precinct cat off ${his(p)} own fork, and uses the fork after`,
+  (p) => `calls everybody by the wrong name on purpose, to see who will correct ${him(p)}`,
+  (p) => `has never been seen to pay for a haircut, and has a great many haircuts`,
+  (p) => `keeps a photograph on ${his(p)} desk facing outwards, so that you look at the children while ${he(p)} looks at you`,
+  (p) => `reads the obituaries first, with a pencil`,
+  (p) => `polishes ${his(p)} own shoes, at ${his(p)} desk, while you talk`,
+];
+export const quirkOf = (p: Person): string => QUIRKS[p.id % QUIRKS.length](p);
+/** What he is called to his face. */
+export const callHim = (p: Person | undefined): string => (p ? `Captain ${p.last}` : 'the captain');
 
 // ---------------------------------------------------------------- how he sees you
 
