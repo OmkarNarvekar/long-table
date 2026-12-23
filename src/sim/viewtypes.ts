@@ -32,6 +32,8 @@ export interface DossierScheme { id: number; label: string; word: string; risk: 
 
 export interface Dossier {
   ref: PersonRef;
+  /** The work of yours he was at, and whether he would keep it to himself. */
+  knows?: { n: number; list: string; tongue: 'holds' | 'might' | 'talks'; word: string };
   /** The stories (The Threads) he is in that you would know of. */
   stories?: DossierStory[];
   /** Your own scheme against him, if you have one running. */
@@ -197,7 +199,7 @@ export interface OutfitRow {
 export interface MapHood {
   id: number; name: string; borough: string; x: number; y: number; wealth: number; heritage: string[]; docks: boolean; night: boolean;
   heat: number; control: { outfit: number; share: number; level: string; pattern: number }[]; venues: number;
-  sentiment?: { respect: number; fear: number };
+  sentiment?: { respect: number; fear: number; does: string[] };
   /** How well the player's outfit holds it, and so how much it hears of what happens there (see watch.ts). */
   ears?: { grade: 'dominion' | 'medium' | 'foothold' | 'thin' | 'none'; word: string; share: number; why: string[]; canAct: boolean };
   /** What the player's own places here took last month, and what the other outfits' are reckoned at, if he is close enough to know. */

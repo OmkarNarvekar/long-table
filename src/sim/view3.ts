@@ -3,7 +3,9 @@ import { groundLine } from './ground';
 import { fmtMonth, YEAR, yearOf } from './calendar';
 import type { Hold, Institution, Job, Person, Seat, World } from './types';
 import type { BizView, PersonRef } from './viewtypes';
-import { age, has, isAlive, isAway, isInside, P, skill } from './world';
+import { brewLine } from './brew';
+import { knowsView, type KnowsView } from './knows';
+import { age, ctxOf, has, isAlive, isAway, isInside, P, skill } from './world';
 import { dayHours } from './kit';
 import { ref, sources } from './view';
 import { CAT_LABEL, JOB, ROLE_DESC, ROLE_LABEL } from './data/jobs';
@@ -60,7 +62,7 @@ export interface JobPlanView {
   odds: { p: number; word: string; pay: [number, number]; heat: number; danger: string; notes: string[]; missing: string[] };
   /** What can be done at the table to keep it quiet, with what each costs and what it buys, as percentages. */
   cautions: CautionView[];
-  candidates: { ref: PersonRef; roles: string[]; will: number; word: string; why: string; rel: string; jobs: number }[];
+  candidates: { ref: PersonRef; roles: string[]; will: number; word: string; why: string; rel: string; jobs: number; knows?: KnowsView }[];
   /** Who does what, with the men picked so far. A man at level 0 is learning it on the job. */
   parts: { role: string; label: string; name: string; use: string; who?: string; level: number; word: string }[];
 }
@@ -203,6 +205,7 @@ export function jobPlanView(w: World, id: number, approach?: string, crew?: numb
   const src = sources(w);
   const pl = me(w);
   const o = oddsOf(w, job, approach, crew ?? [], cut ?? 'even', cautions ?? []);
+  const cx = ctxOf(w);
   return {
     odds: { ...o, missing: o.missing.map((r) => ROLE_LABEL[r]) },
     parts: jobParts(w, job, approach, crew ?? []).map((x) => ({ role: x.role, label: ROLE_LABEL[x.role], name: TRADE[x.role].name, use: TRADE[x.role].use, who: x.who ? (x.who.id === w.player.charId ? 'You' : first(x.who)) : undefined, level: x.level, word: LEVELS[x.level].word })),
@@ -211,7 +214,7 @@ export function jobPlanView(w: World, id: number, approach?: string, crew?: numb
       return { key: c.key, label: c.label, hint: c.hint, enabled: !reason, reason, cost: cautionCost(w, job, c), days: c.days ?? 0, hours: c.hours ?? 0,
         heat: Math.round((c.heat - 1) * 100), odds: Math.round((c.odds ?? 0) * 100), pay: Math.round(((c.pay ?? 1) - 1) * 100) };
     }),
-    candidates: crewCandidates(w, job, cut ?? 'even').map((c) => ({ ref: ref(w, w.people[c.id], src), roles: roleWords(w.people[c.id], 3), will: c.will, word: c.word, why: c.why, rel: c.rel, jobs: c.jobs })),
+    candidates: crewCandidates(w, job, cut ?? 'even').map((c) => ({ ref: ref(w, w.people[c.id], src), roles: roleWords(w.people[c.id], 3), will: c.will, word: c.word, why: c.why, rel: c.rel, jobs: c.jobs, knows: knowsView(cx, w.people[c.id]) })),
   };
 }
 
@@ -324,6 +327,8 @@ export function lawView(w: World): LawView {
   }
   const rats = (w.informants ?? []).filter((i) => i.burned !== undefined && (i.outfit === oid || !w.player.fog)).slice(-10).reverse().map((i) => ({ ref: ref(w, w.people[i.person], src), outfit: w.outfits[i.outfit]?.name ?? '', status: isAlive(w.people[i.person]) ? (i.kind === 'undercover' ? 'an agent, gone home' : 'alive, somewhere') : 'dead' }));
   const trouble: string[] = [];
+  const coming = brewLine(w);
+  if (coming) trouble.push(coming);
   if (pl?.inside) trouble.push(pl.inside.pretrial ? `You are held on Halloran Island for trial, charged with ${pl.inside.crime}.` : `You are serving time for ${pl.inside.crime}.`);
   for (const id of w.deniables ?? []) { const x = w.people[id]; if (x?.cutout?.by === pl?.id && x.cutout?.caught && !x.cutout.done) trouble.push(`${nm(x)}, one of your deniables, is held for trial.`); }
   return {

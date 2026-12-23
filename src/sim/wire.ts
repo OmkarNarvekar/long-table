@@ -26,6 +26,7 @@ import { wireThreads } from './threads';
 import type { Scene } from './deaths';
 import { wireTies } from './tieletters';
 import { wireCrews } from './crewletters';
+import { wireKnows } from './knowletters';
 import { wireTurnings } from './turnings';
 
 let done = false;
@@ -82,5 +83,6 @@ export function wire() {
   wireThreads();
   wireTies();
   wireCrews();
+  wireKnows();
   wireTurnings();
 }

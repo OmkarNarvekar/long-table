@@ -290,6 +290,7 @@ function PlanJob({ j, onClose }: { j: JobCard; onClose: () => void }) {
                     <b>{c.ref.first} {c.ref.last}</b> <span className="muted small">{c.rel}{c.jobs ? `, ${c.jobs} ${c.jobs === 1 ? 'job' : 'jobs'} with you` : ''}</span>
                     <span className="small block">{c.roles.join(', ') || 'no trade yet'}</span>
                     <span className={`will small ${c.word}`}>{c.word === 'yes' ? 'Will come' : c.word === 'maybe' ? 'Might come' : 'Will not come'}: {c.why}</span>
+                    {c.knows && <span className={`small block ${c.knows.tongue === 'talks' ? 'blood' : 'muted'}`}>Knows about {c.knows.list}, and {c.knows.word}.</span>}
                   </span>
                 </label>
               ))}
