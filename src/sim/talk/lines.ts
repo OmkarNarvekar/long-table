@@ -1050,7 +1050,137 @@ const kid: Bank = {
   hurt: ["Whatever. I don't care. I don't!"],
 };
 
+/** The smaller subjects: the horses, the war, the old country, the candle, the bill, and what it would cost to forget. */
+const more: Record<string, Bank> = {
+  plain: {
+    odds_good: [
+      "Kessler in the fifth. I've got it from a man who shoes the horse.",
+      "Don't bet with me, bet against me. I'm the best tip in this city.",
+      "I'm up on the year. Don't ask me which year.",
+      "There's a grey that hates the rain. Look out the window. I've had a beautiful morning.",
+    ],
+    odds_bad: ["I don't do that any more. Who told you I still do that?", "What are you, the bank? Talk about something else."],
+    war_good: [
+      "I drove a truck. People think it was all charging. I drove a truck and I was cold for two years.",
+      "There was a farm boy who could make coffee in a helmet. I couldn't tell you his last name. I could tell you how he took it.",
+      "They gave me a medal and a train ticket. The train was full.",
+      "The boots were good. I'll say that for the government.",
+    ],
+    war_bad: ["I don't talk about that.", "Ask somebody who wasn't there. They've got all the stories."],
+    village_good: [
+      "There was one road and it went to the next village, and nobody went there, because of something they'd done with a bell.",
+      "My father sold the goat for my ticket. He wrote every year to say how the goat was doing.",
+      "Eleven days on the boat, and the man next to me sang for nine of them. I still know all the words. I hate every one.",
+      "I sent money for a roof. Three times I sent it. I'd like to see that roof.",
+    ],
+    village_bad: ["Why, do you want to send me back?", "There was nothing there. That's why I'm here."],
+    pray_good: [
+      "I light one for everybody. I lit one for you. Don't thank me, you needed it.",
+      "My mother first, then the rest of them, then one or two I'd rather not say. You're in there. You're near the end.",
+      "This one does it in eighteen minutes. I timed him. I feel short-changed.",
+    ],
+    pray_bad: ["That's between me and Him.", "You come twice a year. Let me do this on my own."],
+    pay_good: ["You're paying? I'd have had the lobster.", "Put that away. What am I, a charity? All right. This once.", "Look at the waiter. He had to sit down."],
+    pay_bad: ["I can buy my own coffee.", "You paid. Now I'm sitting here working out what I sold you."],
+    m_knows: [
+      "I've got a good memory. It's a curse. A person could help me with it.",
+      "You remember that night. I remember it too. I remember it very well, and I've got a roof that leaks.",
+      "I was thinking about the old days. Who was there, what was in the car. I've had a lot of expenses, {me}.",
+    ],
+  },
+  hot: {
+    odds_good: ["[m wed] Fifth race. Fifth! I'd put the house on it. I did it once and she threw a lamp.", "Fifth race. Fifth! You're not writing it down. Why aren't you writing it down?", "He pulled the horse. I saw him, I was at the rail, I called him everything. They walked me out."],
+    war_good: ["Our sergeant said keep your heads down and he stood up to say it. That's the whole story. That's all of it.", "I hit an officer. It was the best day of my war. It cost me the stripes and I'd do it Monday."],
+    war_bad: ["What do you want, a story? Buy a paper."],
+    pay_good: ["What are you doing? Give me that. Give me the, all right. All right! Next time it's mine or I turn the table over."],
+    village_good: ["My uncle shot a man's dog and the man shot my uncle's mule, and then it was thirty years. Over a dog. Good dog, though."],
+    m_knows: ["You know what I've got in my head about you? I've got it all in there and I've had to carry it for nothing. I'm sick of nothing."],
+  },
+  don: {
+    odds_good: ["I bet two dollars on Easter Monday, and I have lost it every year for longer than you have been coming here. It is the only thing I do badly on purpose."],
+    war_good: ["I had nineteen boys under me and I wrote nineteen mothers. Some of the letters were happy ones."],
+    war_bad: ["You will forgive me. I gave that to the priest, and he has it."],
+    village_good: [
+      "There was a fountain with no water, and a man paid by the town to look after it. He wore a sash. I have met senators who were less proud.",
+      "When my mother died they rang the bell for an hour. Here you telephone a man and he sends a car.",
+    ],
+    pray_good: ["[m wed] My wife prays for my soul. I pray for the roof. Between us we keep Him busy.", "Kneel here. This is where my father knelt. The wood has gone down on that side."],
+    pay_good: ["No. You are a guest. Put it away. Well, for the boy who carried the plates, then. Give it to him in the hand."],
+    m_knows: ["I have never spoken of that night. I want you to think about the word never, and what an old man lives on."],
+  },
+  joker: {
+    odds_good: ["I had a system. The bank has it now.", "The horse I liked is still running. They've sent a man out with a lamp.", "I won so big in March I had to borrow to get home."],
+    war_good: ["I was a cook. We lost more men than the infantry.", "They taught me to jump out of an aeroplane and then asked me why I drank."],
+    village_good: ["You never saw a place like it. If you did, you'd have left too.", "We had one shoe. We took it in turns to go to church. The other one stayed home and swore."],
+    pray_good: ["I made Him an offer. He's thinking about it.", "I put a dollar in and took change. Don't look at me like that, it was a five."],
+    pay_good: ["Who died? You're paying. Somebody died and left you something."],
+    m_knows: ["I talk in my sleep, that's the trouble. I'd need my own room. A nice one, with a lock. They're not cheap, rooms."],
+  },
+  clerk: {
+    odds_good: ["The house keeps eleven per cent. I've shown people the arithmetic. They nod, and then they pick a horse because of the name."],
+    war_good: ["I was in stores. I signed for four thousand blankets. If you were cold, it was me, and I had the form."],
+    pay_good: ["You've left too much. That's nearly a fifth. I'm not criticising. I'm only telling you the figure."],
+    m_knows: ["I'd put it at four hours of my time, that night, and some shoes. I kept a note. I don't say where. I say I kept one."],
+  },
+  dry: {
+    odds_good: ["I picked one for the name once and it paid nine to one. He's never forgiven me for it.", "The horses don't know who owns them. I've always thought that was wise."],
+    village_good: ["Everybody was my cousin. You'd go to the well for a husband and come back with a cousin.", "It was beautiful. You can't eat it."],
+    pray_good: ["I ask for patience. I've been asking a good while, and I'm getting short with Him.", "I light one for whoever has to live with you. Somebody should."],
+    pay_good: ["Well, look at that. It does come out of the pocket."],
+    m_knows: ["Women aren't asked what they saw. It's a pity. I saw all of it, and I've got a coat with no lining."],
+  },
+  brag: {
+    odds_good: ["Ask the man at the window who hit the double in June. Ask him. He still says sir."],
+    war_good: ["They wanted to make me an officer. I said no, I'd have to salute.", "I carried a man two miles. It was more like four. It was uphill."],
+    pay_good: ["Leave that. My name's good here. All right, go on, if it makes you feel taller."],
+    m_knows: ["I've never said a word about that night, and people have asked. Big people. I think that's worth a hat, don't you? A good hat."],
+  },
+  cheap: {
+    odds_good: ["A dollar each way. If it wins I've got my dollar back and I've had the fresh air free."],
+    war_good: ["Three meals a day and boots. I never understood what the rest of them were complaining about."],
+    pray_good: ["They've put the candles up to a dime. Share this one with me, He can count."],
+    pay_good: ["You're getting it? All of it? Boy! Bring that cake back."],
+    pay_bad: ["You got the bill and I had soup. If I'd known, I wouldn't have had soup."],
+    m_knows: ["I'll tell you what it costs me to keep my mouth shut. I've got it written down by the week."],
+  },
+  omen: {
+    odds_good: ["A bird flew in the kitchen and went round three times. Third race, number three. It lost by three lengths, so the bird knew."],
+    war_good: ["Everybody who swapped a watch with me died. After the second one, nobody would tell me the time."],
+    village_good: ["You didn't walk past the mill after dark. I'm not saying why. The miller moved, that's all."],
+    pray_good: ["It went out when you came near it. It's a draught. Light another one. Light two."],
+    m_knows: ["I dream about that night. Always the same, and you're in it. I'd sleep if I had a room that faced the other way."],
+  },
+  cold: {
+    odds_good: ["I don't bet. I hold the money for people who do."],
+    war_good: ["I was good at it. They wrote that down.", "I slept better there. Nobody pretended."],
+    war_bad: ["No."],
+    village_good: ["I went back once. They'd put a wall where the house was. It was a good wall."],
+    pray_good: ["I sit in the back. It's quiet, and nobody can get behind you."],
+    pay_good: ["You didn't count it. You should count it."],
+    m_knows: ["I know four things about you. I've told nobody. I'd like to go on telling nobody."],
+  },
+  sly: {
+    odds_good: ["The jockey's sister has a new coat. I'm not saying anything. I'm saying a coat."],
+    war_good: ["I was in signals. You'd be amazed what an officer says when he thinks the line is dead."],
+    pay_good: ["You paid quick. A man who pays quick wants to be seen leaving."],
+    m_knows: ["Things go in here and they stay in. As long as it's warm in here. It's been a cold winter, {me}."],
+  },
+  soft: {
+    odds_good: ["I go for the horses. I like to see them walk round before. I don't always stay for the running."],
+    war_good: ["There was a boy from the next street. I told his mother it was quick. I see her in the bakery."],
+    village_good: ["My grandmother gave me a stone from the path. Look. I've still got it. It's a stone. I don't know why I carry it."],
+    pray_good: ["I do one for whoever hasn't got anybody. It seems to me they'd be the longest list."],
+    pay_good: ["You shouldn't have. No, you shouldn't. Thank you."],
+    m_knows: ["I hate to ask. You know what I saw, and I'd never, you know I'd never. Only they've cut my hours, and I lie there and I think about it."],
+  },
+  kid: {
+    pray_good: ["Do you say the words out loud or in your head? I do it in my head. I lose my place."],
+    pay_good: ["Can you do that? Just put it down and not look at it? I want to do that."],
+    pay_bad: ["I had money. I had it in my hand."],
+  },
+};
 for (const [name, bank] of Object.entries({ plain, hot, don, joker, clerk, dry, brag, cheap, omen, cold, sly, soft, kid })) registerVoice(name, bank);
+for (const name in more) registerVoice(name, more[name]);
 
 /** How a man talks, from his nature. A man with several natures leans one way or the other, and always the same way. */
 export function natureVoice(w: World, x: Person): string {

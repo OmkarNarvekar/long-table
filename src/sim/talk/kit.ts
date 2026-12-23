@@ -71,6 +71,8 @@ export interface WordDef {
   broken?: (w: World, x: Word) => boolean;
   /** Nobody can be held to it now (he is dead, or inside). A death on either side is looked after already. */
   void?: (w: World, x: Word) => boolean;
+  /** When its day comes and nothing has called on it, nobody is the better or the worse for it: a promise to stand behind him when a seat opens, and none did. */
+  lapses?: boolean;
   /** Besides the memory every word leaves. */
   onKept?: (c: Ctx, x: Word) => void;
   onBroken?: (c: Ctx, x: Word) => void;
@@ -84,8 +86,10 @@ export function registerWords(list: WordDef[]) { for (const d of list) WORDS[d.w
 
 export interface AskDef {
   key: string;
-  /** What is being asked, as the player would say it: "Stand behind me when a seat opens". */
+  /** Finishes "Ask him to ...", with a capital: "Stand behind you when a seat opens". */
   label: (w: World, me: Person, x: Person) => string;
+  /** The same once it is known who or what it is about: "leave Sal Moretti alone". Left out: the label, and the name after it. */
+  asked?: (w: World, me: Person, x: Person, sub: string) => string;
   hint?: (w: World, me: Person, x: Person) => string | undefined;
   /** Is this something to ask of him at all? */
   fits: (w: World, me: Person, x: Person) => boolean;

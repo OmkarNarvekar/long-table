@@ -32,6 +32,7 @@ import { outsMonthly } from './out';
 import { unionsMonthly } from './unions';
 import { arrangeYearly, matchesMonthly } from './matches';
 import { heirsMonthly } from './heirs';
+import { talkMonthly } from './talk';
 
 /** Layer 2, monthly: the rackets pay, operations move, wars are fought, and the player's table sits. */
 export function layerTwoMonthly(c: Ctx, month: number) {
@@ -91,6 +92,8 @@ export function layerThreeMonthly(c: Ctx, month: number) {
   unionsMonthly(c);
   matchesMonthly(c);
   heirsMonthly(c);
+  // between two people: what each of them is after, whose word has run out, who wants to see the player
+  talkMonthly(c);
 }
 
 /** Layer 3, quarterly: the outfits buy what they can, and look hard at the men they suspect. */

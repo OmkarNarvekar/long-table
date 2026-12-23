@@ -266,7 +266,7 @@ export function finish(c: Ctx, me: Person, x: Person, t: Talk, storm = false) {
     else got(t, `${first(x)} thinks a little better of you.`);
   } else if (how === 'badly') {
     remember(w, x.id, me.id, { kind: 'slight', act: storm ? 'walked_away_from' : 'sat_badly', w: storm ? 9 : 5 });
-    got(t, storm ? `${first(x)} walked out on you.` : `${first(x)} thinks less of you than ${he(x)} did.`);
+    got(t, storm ? `${first(x)} walked out on you.` : `${first(x)} thinks worse of you now.`);
   }
   // the player goes away knowing him a little, however it went
   remember(w, me.id, x.id, { kind: how === 'badly' ? 'slight' : 'bond', act: how === 'badly' ? 'sat_badly' : 'sat_with', w: 3, stack: 150 });

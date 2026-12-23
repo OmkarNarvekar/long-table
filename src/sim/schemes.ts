@@ -13,6 +13,18 @@ import { addHeat as hoodHeat } from './street';
 const capFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export function activeScheme(w: World, owner: number): Scheme | undefined { return w.schemes.find((s) => !s.done && s.owner === owner); }
+/** Is he close enough to the man to know where he will be, and to be let in? */
+export function nearHim(w: World, a: Person, t: Person): boolean {
+  return a.houseId === t.houseId || a.spouse === t.id || a.capo === t.id || t.capo === a.id || (a.capo !== undefined && a.capo === t.capo) || !!a.friends?.includes(t.id);
+}
+/** What the chances of a killing are, as it stands: nerve against nerve, how many are in it, and whether one of them is close to him. */
+export function killOdds(w: World, s: Scheme): number {
+  const owner = w.people[s.owner], target = w.people[s.target];
+  const acc = s.accomplices.map((id) => w.people[id]).filter(isAlive);
+  const n = 0.6 + (skill(owner, 'nerve') - skill(target, 'nerve')) * 0.015 + acc.length * 0.07 - (has(target, 'paranoid') ? 0.1 : 0) + (s.how === 'lure' ? 0.25 : 0) + (acc.some((a) => nearHim(w, a, target)) ? 0.1 : 0)
+    - Math.max(0, 100 - s.progress) * 0.005;
+  return Math.max(0.1, Math.min(0.95, n));
+}
 export function schemesAgainst(w: World, target: number): Scheme[] { return w.schemes.filter((s) => !s.done && s.target === target); }
 
 /** Starting a scheme means asking people to help, and every one of them is a leak. */
@@ -69,7 +81,18 @@ export function tickSchemes(c: Ctx) {
     if (owner.id === w.player.charId && s.progress >= 100) continue; // the player pulls the trigger
     const acc = s.accomplices.map((id) => w.people[id]).filter(isAlive);
     const sk = s.kind === 'murder' || s.kind === 'beating' || s.kind === 'torch' ? skill(owner, 'nerve') : s.kind === 'seduce' ? skill(owner, 'presence') : skill(owner, 'cunning');
-    s.progress += 6 + sk * 0.9 + acc.length * 4 + rng.int(0, 6) - (has(target, 'paranoid') ? 4 : 0);
+    // a seat is not taken by waiting: what counts is who has said yes (talk/plots.ts), and it can still get out
+    if (s.kind !== 'oust') s.progress += 6 + sk * 0.9 + acc.length * 4 + rng.int(0, 6) - (has(target, 'paranoid') ? 4 : 0);
+    // somebody who was asked and said no knows all about it
+    for (const id of s.knew ?? []) {
+      const a = P(w, id);
+      if (!isAlive(a) || !rng.chance(loyalty(w, a.id, target.id) > loyalty(w, a.id, owner.id) + 10 ? 0.1 : 0.004 + (10 - skill(a, 'discretion')) * 0.0015)) continue;
+      s.done = true; s.exposed = true; w.metrics.schemesExposed++;
+      warn(c, a, target, owner);
+      if (owner.id === w.player.charId) raise(c, 'plot_betrayed', { informer: a.id, target: target.id });
+      break;
+    }
+    if (s.done) continue;
     // leaks: an accomplice who loves the target more than the plotter
     for (const a of acc) {
       const toT = loyalty(w, a.id, target.id), toO = loyalty(w, a.id, owner.id);
@@ -89,9 +112,10 @@ export function tickSchemes(c: Ctx) {
     if (s.kind !== 'seduce' && rng.chance(Math.max(0.002, notice))) {
       s.done = true; s.exposed = true; w.metrics.schemesExposed++;
       plotDiscovered(c, target, owner);
+      if (owner.id === w.player.charId) raise(c, 'plot_seen', { target: target.id });
       continue;
     }
-    if (s.progress >= 100) {
+    if (s.kind !== 'oust' && s.progress >= 100) {
       if (owner.id === w.player.charId) { raise(c, 'scheme_ready', { scheme: s.id }); continue; }
       executeScheme(c, s);
     }
@@ -108,8 +132,7 @@ export function executeScheme(c: Ctx, s: Scheme): string | void {
   switch (s.kind) {
     case 'murder': {
       const lure = s.how === 'lure';
-      const odds = 0.6 + (skill(owner, 'nerve') - skill(target, 'nerve')) * 0.015 + acc.length * 0.07 - (has(target, 'paranoid') ? 0.1 : 0) + (lure ? 0.25 : 0);
-      if (target.cheat?.immortal || !rng.chance(Math.max(0.15, Math.min(0.95, odds)))) { failedHit(c, owner, target); return lure ? `${first(target)} sat down to dinner, saw something in your face, and was out through the kitchen before the veal came.` : undefined; }
+      if (target.cheat?.immortal || !rng.chance(killOdds(w, s))) { failedHit(c, owner, target); return lure ? `${first(target)} sat down to dinner, saw something in your face, and was out through the kitchen before the veal came.` : undefined; }
       murder(c, owner, target, { accomplices: acc, reason: s.reason, place: lure ? 'at a dinner table' : undefined });
       if (lure) {
         // a guest killed at your table: the worst kind of name, if it is ever known
@@ -214,6 +237,7 @@ export function executeScheme(c: Ctx, s: Scheme): string | void {
       break;
     }
     case 'seduce': startAffair(c, owner, target); break;
+    case 'oust': break;   // put to the table by hand (talk/plots.ts)
     case 'skim': {
       addSecret(w, owner, { kind: 'skim', about: target.id, severity: rng.int(1, 3) });
       owner.wealth += 300 + skill(owner, 'acumen') * 40;
@@ -255,8 +279,9 @@ export function tickSecrets(c: Ctx, people: Person[]) {
 
 export function describeScheme(w: World, s: Scheme): string {
   const t = P(w, s.target);
-  const k: Record<SchemeKind, string> = { murder: 'Have {t} killed', beating: 'Have {t} beaten', ruin: 'Ruin {t}', seduce: 'Seduce {t}', skim: 'Skim from {t}', smear: 'A lie about {t}', frame: 'Frame {t}', torch: 'Burn out {t}', rig: 'Get {t} in over the head', turn: 'Turn {t}' };
+  const k: Record<SchemeKind, string> = { murder: 'Have {t} killed', beating: 'Have {t} beaten', ruin: 'Ruin {t}', seduce: 'Seduce {t}', skim: 'Skim from {t}', smear: 'A lie about {t}', frame: 'Frame {t}', torch: 'Burn out {t}', rig: 'Get {t} in over the head', turn: 'Turn {t}', oust: 'Put {t} out' };
   if (s.kind === 'murder' && s.how === 'lure') return `Dinner with ${t ? nm(t) : 'someone'}`;
+  if (s.kind === 'oust') return s.seat === 'boss' ? `Take the chair from ${t ? nm(t) : 'someone'}` : `Put ${t ? nm(t) : 'someone'} out of ${t ? his(t) : 'a'} ${s.seat === 'capo' ? 'crew' : 'seat'}`;
   return k[s.kind].replace('{t}', t ? nm(t) : 'someone');
 }
 

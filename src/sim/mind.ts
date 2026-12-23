@@ -10,6 +10,7 @@ import { activeFeud, definingMemory } from './hostility';
 import { collects, decideCallIn, favoursOwedTo, holderOf, settleFavour } from './favours';
 import { raise } from './events';
 import { memoryLine } from './text';
+import { heldBack, openWords } from './talk/word';
 
 interface Option { act: string; target: number; score: number; why: string[]; run: () => void }
 
@@ -42,6 +43,8 @@ export function think(c: Ctx, p: Person) {
   const inlaws = marriedTo(w, p.houseId);   // the houses his is married to: a man thinks twice about them
   // until the 1970s a woman's violence goes through the men of her family
   const veiled = p.sex === 'f' && yr < 1970 && p.rank === 'none';
+  // he gave somebody his word that he would leave one of them alone (talk/word.ts)
+  const pledged = w.words?.length ? openWords(w).filter((x) => x.by === p.id && x.what === 'leave') : [];
   const recent = (tid: number) => p.why.some((x) => x.target === tid && w.day - x.day < 180 && HOSTILE.has(x.act));
 
   // and so is his nature
@@ -52,7 +55,8 @@ export function think(c: Ctx, p: Person) {
     if (ta < 14) continue;
     const rl = getRel(w, p.id, tid);
     const f = rl ? rl.f : NO_FEELING;
-    const h = rl && !p.friends?.includes(tid) ? hatredOf(rl) : 0;   // a sworn friend is not plotted against
+    let h = rl && !p.friends?.includes(tid) ? hatredOf(rl) : 0;   // a sworn friend is not plotted against
+    if (h > 12 && pledged.length && pledged.some((x) => x.who === tid) && heldBack(w, p, tid)) h = 12;   // he has given his word, and he keeps it
     const kin = t.houseId === p.houseId;
     const sameOutfit = p.outfitId !== null && t.outfitId === p.outfitId;
     const isVend = p.vendetta?.target === tid;

@@ -16,13 +16,13 @@ import { intelOn } from '../view';
 import { bumpGen } from '../world';
 import { madeChecks, missing, proved } from '../oath';
 import { Cap, first, He, he, him, his, nm, yearOfDay } from '../text';
-import { say as sayIn, after, whyNotSit } from './sitdown';
+import { after, whyNotSit } from './sitdown';
 import { sorest } from './topics';
 import { plotOn, toldOf } from './tells';
 import { line } from './voice';
 import { giveWord, wordOn, wordsBetween } from './word';
 import { crossOver, giversOf, helpWant, isMade, knowsWant, outfitFor, placeOf, settlers, tendWant } from './wants';
-import { ASKS, got, hear, meOf, registerAsks, registerTopics, shift, spoke, WANTS, type AskDef, type Note } from './kit';
+import { ASKS, got, hear, meOf, PLACES, registerAsks, registerTopics, shift, spoke, WANTS, type AskDef, type Note } from './kit';
 
 const cash$ = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 const round = (n: number) => (n >= 1000 ? Math.round(n / 100) * 100 : n >= 200 ? Math.round(n / 25) * 25 : Math.max(5, Math.round(n / 5) * 5));
@@ -30,12 +30,15 @@ const round = (n: number) => (n >= 1000 ? Math.round(n / 100) * 100 : n >= 200 ?
 // ---------------------------------------------------------------- the sum
 
 /** How often he has been asked for things in the last three months. */
-const times = (w: World, x: Person, key = 'ask') => ((w.player as { recent?: Record<string, number[]> }).recent?.[`${x.id}:${key}`] ?? []);
+const times = (w: World, x: Person, key = 'ask') => w.player.asked?.[`${x.id}:${key}`] ?? [];
 const askedLately = (w: World, x: Person) => times(w, x).filter((d) => w.day - d < 90).length;
 function note(w: World, x: Person, key: string) {
-  const r = ((w.player as { recent?: Record<string, number[]> }).recent ??= {}), k = `${x.id}:${key}`;
+  const r = (w.player.asked ??= {}), k = `${x.id}:${key}`;
   r[k] = [...(r[k] ?? []).filter((d) => w.day - d < 400), w.day];
+  const ks = Object.keys(r);
+  if (ks.length > 240) for (const q of ks) if (!r[q].some((d) => w.day - d < 400)) delete r[q];
 }
+function unnote(w: World, x: Person, key: string) { w.player.asked?.[`${x.id}:${key}`]?.pop(); }
 /** He has already said no to this, not long ago. */
 const refusedAt = (w: World, x: Person, d: AskDef, sub?: string) => { const t = times(w, x, `no:${d.key}${sub ? `:${sub}` : ''}`); return t.length ? t[t.length - 1] : undefined; };
 
@@ -122,7 +125,7 @@ export function askSheet(w: World, id: number, key: string, sub?: string, on: st
   const total = all.reduce((n, q) => n + q.n, 0) + sweets.filter((s) => on.includes(s.key) && !s.off).reduce((n, s) => n + s.n, 0);
   const know = intelOn(w, x.id).level >= 2 || x.houseId === me.houseId;
   const notes = all.filter((q) => know || !q.hide), hidden = all.length - notes.length;
-  return { key, sub, label: d.label(w, me, x), notes, hidden, total, sweets, block: askBlock(w, me, x, d, sub), verdict: total >= 0 ? 'yes' : total >= -NEAR ? 'near' : 'no', what: d.hint?.(w, me, x) ?? '', hours: inTalk(w, x) ? 0 : 1 };
+  return { key, sub, label: askedFor(w, me, x, d, sub), notes, hidden, total, sweets, block: askBlock(w, me, x, d, sub), verdict: total >= 0 ? 'yes' : total >= -NEAR ? 'near' : 'no', what: d.hint?.(w, me, x) ?? '', hours: inTalk(w, x) ? 0 : 1 };
 }
 const inTalk = (w: World, x: Person) => !!w.player.talk && !w.player.talk.done && w.player.talk.who === x.id;
 
@@ -137,13 +140,11 @@ export function askBlock(w: World, me: Person, x: Person, d: AskDef, sub?: strin
     if (isJailed(w, x) !== isJailed(w, me)) return `Not through a wall. Sit down with ${him(x)} on visiting day.`;
     if (hoursLeft(w) < 1) return noHours(1);
   } else if (t?.matter) return `${He(x)} is waiting for an answer.`;
-  if (d.private && inTalk(w, x) && t && !PRIVATE.has(t.place)) return 'Not in front of other people.';
+  if (d.private && inTalk(w, x) && t && !PLACES[t.place]?.private) return 'Not in front of other people.';
   const r = refusedAt(w, x, d, sub);
   if (r !== undefined && w.day - r < (d.again ?? 120)) return `${He(x)} has said no to that. Give it time.`;
   return d.block?.(w, me, x, sub);
 }
-import { PLACES } from './kit';
-const PRIVATE = { has: (k: string) => !!PLACES[k]?.private };
 
 /** Everything that could be asked of him now, for the list. */
 export function askList(w: World, id: number): TalkMove[] {
@@ -177,12 +178,11 @@ export function ask(c: Ctx, id: number, key: string, sub: string | undefined, on
   const envelopes = used.filter((s) => s.key.startsWith('cash'));
   if (envelopes.length > 1) return { ok: false, text: 'One envelope at a time.' };
   const t = inTalk(w, x) ? w.player.talk : undefined;
-  const subLabel = sub !== undefined ? d.subs?.(w, me, x).find((q) => q.key === sub)?.label : undefined;
+  const what = askedFor(w, me, x, d, sub);
   if (!t) spendHours(w, 1);
   else { t.turn++; t.left--; }
   note(w, x, 'ask');
-  const lead = `You asked ${nm(x)} to ${lower(sh.label)}${subLabel && !sh.label.includes(subLabel) ? ` (${subLabel})` : ''}.`;
-  if (t) spoke(t, `You ask ${him(x)} to ${lower(sh.label)}${subLabel ? `: ${subLabel}` : ''}.${used.length ? ` You put something with it.` : ''}`);
+  if (t) spoke(t, `You ask ${him(x)} to ${what}.${used.length ? ` ${withIt(x, used)}` : ''}`);
   let said: string, text: string, yes = false;
   if (sh.total >= 0) {
     yes = true;
@@ -198,15 +198,29 @@ export function ask(c: Ctx, id: number, key: string, sub: string | undefined, on
     const near = sh.total >= -NEAR ? price(w, me, x, d, sub, -sh.total, on) : undefined;
     said = line(c, x, never ? 'ask_never' : near ? 'ask_price' : 'ask_no');
     text = near ?? d.no?.(c, me, x, sub) ?? whyNot(x, sh.notes);
-    if (near) { const r = (w.player as { recent?: Record<string, number[]> }).recent; if (r) delete r[`${x.id}:no:${d.key}${sub ? `:${sub}` : ''}`]; }
+    // he has named his price: it is still open, and the asking does not count against you until you have heard the end of it
+    if (near) { unnote(w, x, `no:${d.key}${sub ? `:${sub}` : ''}`); unnote(w, x, 'ask'); }
     if (never) remember(w, x.id, me.id, { kind: 'slight', act: 'nerve_to_ask', w: 5 });
-    if (t) { hear(t, said); if (text) t.lines.push({ by: 'room', text }); shift(t, never ? 14 : 4, never ? 18 : 3, -4); }
+    if (t) { hear(t, said); if (text) t.lines.push({ by: 'room', text }); if (!near) shift(t, never ? 14 : 4, never ? 18 : 3, -4); }
   }
   if (t) after(c, me, x, t);
-  else chron(w, { kind: 'action', text: `${lead} ${yes ? text : `${He(x)} said no.`}`, people: [me.id, x.id], houses: [me.houseId], weight: 1, public: false });
+  else chron(w, { kind: 'action', text: `You asked ${nm(x)} to ${what}. ${yes ? text : `${He(x)} said no.`}`, people: [me.id, x.id], houses: [me.houseId], weight: 1, public: false });
   return { ok: true, yes, text: t ? '' : `“${said}” ${text}`.trim() };
 }
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+/** What is being asked, to follow "You asked him to". */
+export const askedFor = (w: World, me: Person, x: Person, d: AskDef, sub?: string) => (sub !== undefined && d.asked ? d.asked(w, me, x, sub) : lower(d.label(w, me, x)));
+/** What was put on the table with it. */
+function withIt(x: Person, used: Sweet[]): string {
+  const k = used.map((s) => s.key);
+  const out: string[] = [];
+  if (k.some((q) => q.startsWith('cash'))) out.push('There is an envelope under your hand, and then it is under ' + his(x) + '.');
+  if (k.some((q) => q.startsWith('debt'))) out.push(`You mention what ${he(x)} owes you, once, and look at something else.`);
+  if (k.includes('word')) out.push(`You give ${him(x)} your word on the other thing.`);
+  if (k.some((q) => q.startsWith('secret'))) out.push(`You say one name, and one date, and watch ${him(x)} work out how you got them.`);
+  if (k.includes('threat')) out.push('You say it quietly, and you do not say it twice.');
+  return out.join(' ');
+}
 
 /** The heaviest reason against, said plainly. */
 function whyNot(x: Person, notes: Note[]): string { const n = notes.filter((q) => q.n < 0 && !q.text.startsWith('It is') && !q.text.startsWith('You are asking'))[0]; return n ? `${n.text}. That was most of it.` : `It was more than ${he(x)} would do for you.`; }
@@ -234,23 +248,23 @@ function spend(c: Ctx, me: Person, x: Person, d: AskDef, sub: string | undefined
 // ---------------------------------------------------------------- what can be asked
 
 const same = (me: Person, x: Person) => me.outfitId !== null && me.outfitId === x.outfitId;
+/** Whose good opinion the player needs next: his capo while he is an associate, the boss after that. */
+const ear = (w: World, me: Person) => (me.rank === 'associate' && me.capo !== undefined ? P(w, me.capo) : bossOf(w, me));
 const bossOf = (w: World, p: Person) => P(w, outfitFor(w, p)?.boss);
 const who = (w: World, s?: string) => { const p = P(w, s === undefined ? undefined : Number(s)); return isAlive(p) ? p : undefined; };
 const own = (w: World, me: Person): Person[] => { const o = outfitFor(w, me); return o ? members(w, o).filter((q) => q.id !== me.id && (q.capo === me.id || isOwn(w, q))) : []; };
-const byCrew = (w: World, p: Person) => (outfitFor(w, p) && p.capo !== undefined ? crewMen(w, p.capo) : []);
-void byCrew;
 
 const LIST: AskDef[] = [
   {
     key: 'speak', again: 200,
-    label: (w, me) => { const b = me.rank === 'associate' && me.capo !== undefined ? P(w, me.capo) : bossOf(w, me); return `Put in a good word with ${nm(b)}`; },
-    hint: () => 'He is listened to. What he says about you is what will be thought.',
-    fits: (w, me, x) => { const b = me.rank === 'associate' && me.capo !== undefined ? P(w, me.capo) : bossOf(w, me); return same(me, x) && isMade(x) && isAlive(b) && b.id !== x.id && b.id !== me.id; },
+    label: (w, me) => `Put in a good word with ${nm(ear(w, me))}`,
+    hint: (_w, _m, x) => `${He(x)} is listened to. What ${he(x)} says about you is what will be thought.`,
+    fits: (w, me, x) => { const b = ear(w, me); return same(me, x) && isMade(x) && isAlive(b) && b.id !== x.id && b.id !== me.id; },
     size: () => 15,
-    notes: (w, me, x) => { const b = me.rank === 'associate' && me.capo !== undefined ? P(w, me.capo) : bossOf(w, me); const n = b ? loyalty(w, b.id, x.id) : 0; return [{ n: n < 6 ? -8 : 0, text: `${He(x)} is not in favour with ${first(b)} just now` }, { n: Math.min(12, me.standing * 0.25), text: 'There is something to say about you' }]; },
+    notes: (w, me, x) => { const b = ear(w, me), n = b ? loyalty(w, b.id, x.id) : 0; return [{ n: n < 6 ? -8 : 0, text: `${He(x)} is not in favour with ${first(b)} just now` }, { n: Math.min(12, me.standing * 0.25), text: 'There is something to say about you' }]; },
     cash: (w) => 45 * infl(w),
     yes: (c, me, x) => {
-      const { w } = c, b = me.rank === 'associate' && me.capo !== undefined ? P(w, me.capo) : bossOf(w, me);
+      const { w } = c, b = ear(w, me);
       if (!b) return '';
       const n = 6 + x.standing / 7 + Math.max(0, loyalty(w, b.id, x.id)) * 0.12;
       remember(w, b.id, me.id, { kind: 'esteem', act: 'spoken_for', w: n, victim: x.id });
@@ -260,7 +274,8 @@ const LIST: AskDef[] = [
   },
   {
     key: 'sponsor', again: 300,
-    label: () => 'Put your name up for me, when they make the next one', hint: (w, me, x) => { const o = outfitFor(w, me); const m = o ? missing(madeChecks(w, o, me)) : []; return `A made man answers for you with his own name.${m.length ? ` Still wanting: ${m.join(', ')}.` : ''}`.replace('his own', `${his(x)} own`); },
+    label: (_w, _m, x) => `Put ${his(x)} name up for you when they make the next one`,
+    hint: (w, me, x) => { const o = outfitFor(w, me), m = o ? missing(madeChecks(w, o, me)) : []; return `${He(x)} would be answering for you.${m.length ? ` You would still be short of ${m.join(', ')}.` : ''}`; },
     fits: (w, me, x) => me.rank === 'associate' && same(me, x) && isMade(x) && me.sponsor !== x.id && !!outfitFor(w, me),
     size: () => 34,
     notes: (w, me, x) => [{ n: proved(me) ? 12 : -14, text: proved(me) ? 'They can point to something you have done' : 'Nobody can point to anything you have done' }, { n: Math.min(16, me.standing * 0.5) - 4, text: me.standing >= 8 ? 'The street has heard of you' : 'The street has not heard of you' }, { n: me.sponsor !== undefined && isAlive(P(w, me.sponsor)) ? -6 : 0, text: `You are ${first(P(w, me.sponsor))}'s already` }, { n: has(x, 'oldschool') ? 4 : 0, text: `${He(x)} thinks it is how things should be done` }],
@@ -268,7 +283,7 @@ const LIST: AskDef[] = [
   },
   {
     key: 'back', again: 240, private: true,
-    label: () => 'Stand behind me when a seat opens', hint: (_w, _m, x) => `${Cap(his(x))} word, for two years. When a crew or a chair comes empty, ${he(x)} says your name.`,
+    label: () => 'Stand behind you when a seat opens', hint: (_w, _m, x) => `${Cap(his(x))} word, for two years. When a crew or a chair comes empty, ${he(x)} says your name.`,
     fits: (w, me, x) => same(me, x) && isMade(me) && isMade(x) && me.rank !== 'boss' && bossOf(w, me)?.id !== x.id && !wordOn(w, x.id, 'back', { to: me.id }),
     size: () => 30,
     notes: (w, me, x) => {
@@ -281,12 +296,14 @@ const LIST: AskDef[] = [
   },
   {
     key: 'leave', again: 200,
-    label: (_w, _m, x) => `Leave somebody alone, for my sake`, hint: (_w, _m, x) => `${Cap(his(x))} word, for three years.`,
+    label: () => 'Leave somebody alone, for your sake',
+    asked: (w, me, _x, sub) => { const y = who(w, sub); return y && y.id !== me.id ? `leave ${nm(y)} alone, for your sake` : 'let the thing between you lie'; },
+    hint: (_w, _m, x) => `${Cap(his(x))} word, for three years.`,
     fits: () => true,
     subs: (w, me, x) => {
       const ids = new Set<number>([me.id, ...closeKin(w, me).map((q) => q.id), ...(me.friends ?? []), ...own(w, me).map((q) => q.id)]);
       return [...ids].map((id) => w.people[id]).filter((q) => isAlive(q) && q.id !== x.id && q.houseId !== x.houseId && hatred(w, x.id, q.id) >= 9 && !wordOn(w, x.id, 'leave', { who: q.id })).sort((a, b) => hatred(w, x.id, b.id) - hatred(w, x.id, a.id)).slice(0, 6)
-        .map((q) => ({ key: String(q.id), label: q.id === me.id ? 'Me' : nm(q), hint: q.id === me.id ? undefined : kinLabel(w, me, q) ? `Your ${kinLabel(w, me, q)}` : undefined }));
+        .map((q) => ({ key: String(q.id), label: q.id === me.id ? 'You' : nm(q), hint: q.id === me.id ? undefined : kinLabel(w, me, q) ? `Your ${kinLabel(w, me, q)}` : undefined }));
     },
     size: (w, _m, x, sub) => 16 + (sub ? hatred(w, x.id, Number(sub)) * 0.55 : 0),
     notes: (w, _m, x, sub) => { const s = sub ? w.schemes.find((q) => !q.done && q.owner === x.id && q.target === Number(sub)) : undefined; return [{ n: has(x, 'forgiving') ? 12 : has(x, 'vindictive') ? -18 : 0, text: has(x, 'forgiving') ? `${He(x)} is a forgiving ${x.sex === 'm' ? 'man' : 'woman'}` : `${He(x)} does not let things go` }, { n: s ? -12 : 0, text: `${He(x)} has gone further with it than you know`, hide: true }, { n: x.vendetta?.target === Number(sub) ? -30 : 0, text: `${He(x)} has sworn it` }]; },
@@ -302,7 +319,9 @@ const LIST: AskDef[] = [
   },
   {
     key: 'calloff', again: 200,
-    label: (_w, _m, x) => `Call one of ${his(x)} people off`, hint: (_w, _m, x) => `${He(x)} has the rank to say it, and they have to hear it.`,
+    label: (_w, _m, x) => `Call one of ${his(x)} people off you`,
+    asked: (w, _m, _x, sub) => `call ${nm(who(w, sub))} off you`,
+    hint: (_w, _m, x) => `${He(x)} has the rank to say it, and they have to hear it.`,
     fits: (w, me, x) => { const o = outfitFor(w, x); return !!o && x.houseId !== me.houseId && (o.boss === x.id || x.rank === 'capo' || x.rank === 'underboss'); },
     subs: (w, me, x) => { const o = outfitFor(w, x); return !o ? [] : members(w, o).filter((q) => q.id !== x.id && q.id !== me.id && (o.boss === x.id || x.rank === 'underboss' || q.capo === x.id) && rankValue(q.rank) < rankValue(x.rank) && (hatred(w, q.id, me.id) >= 18 || !!me.rivals?.includes(q.id)) && !wordOn(w, q.id, 'leave', { who: me.id })).sort((a, b) => hatred(w, b.id, me.id) - hatred(w, a.id, me.id)).slice(0, 5).map((q) => ({ key: String(q.id), label: nm(q) })); },
     size: () => 24,
@@ -312,7 +331,9 @@ const LIST: AskDef[] = [
   },
   {
     key: 'for_him', again: 200,
-    label: () => 'Do something for somebody else', hint: () => 'You know what they want, and it is his to give.',
+    label: () => 'Do something for somebody else',
+    asked: (w, _m, _x, sub) => { const y = who(w, sub), q = y?.want; return y && q ? `do something for ${nm(y)}, who wants ${WANTS[q.kind]?.what(w, y, q) ?? 'something'}` : 'do something for somebody'; },
+    hint: (_w, _m, x) => `You know what they want, and it is ${his(x)} to give.`,
     fits: (w, me, x) => forWhom(w, me, x).length > 0,
     subs: (w, me, x) => forWhom(w, me, x).map((y) => { const q = y.want!, d = WANTS[q.kind]; const bar = d.bar?.(w, x, y, q); return { key: String(y.id), label: `${nm(y)}: ${d.what(w, y, q)}`, ...(bar ? { off: true, req: bar } : {}) }; }),
     size: (w, _m, _x, sub) => { const y = who(w, sub), q = y?.want; return q ? WANTS[q.kind]?.size ?? 28 : 28; },
@@ -340,7 +361,9 @@ const LIST: AskDef[] = [
   },
   {
     key: 'place', again: 240,
-    label: () => 'Let me have a place to run', hint: () => 'Whoever settles who runs it has to be asked. Whoever runs it now will hear about it.',
+    label: () => 'Let you have a place to run',
+    asked: (w, _m, _x, sub) => `let you have ${placeOf(w, Number(sub))?.name ?? 'a place'} to run`,
+    hint: () => 'Whoever settles who runs it has to be asked. Whoever runs it now will hear about it.',
     fits: (w, me, x) => same(me, x) && x.houseId !== me.houseId && me.rank !== 'boss' && placesOf(w, me, x).length > 0,
     subs: (w, me, x) => placesOf(w, me, x).map((v) => { const m = P(w, v.manager); return { key: String(v.id), label: `${Cap(v.name)}, ${v.street}`, hint: isAlive(m) ? `${nm(m)} runs it. ${v.earned ? `${cash$(v.earned)} a month.` : ''}` : 'Nobody is minding it.' }; }),
     size: (w, _m, _x, sub) => { const v = placeOf(w, Number(sub)); return v ? 24 + (v.tier - 1) * 8 + (isAlive(P(w, v.manager)) ? 8 : 0) : 28; },
@@ -358,7 +381,9 @@ const LIST: AskDef[] = [
   },
   {
     key: 'man', again: 240,
-    label: () => 'Let me have one of your men', hint: () => 'He would answer to you from then on.',
+    label: (_w, _m, x) => `Let you have one of ${his(x)} men`,
+    asked: (w, _m, _x, sub) => `let you have ${nm(who(w, sub))}`,
+    hint: () => 'He would answer to you from then on.',
     fits: (w, me, x) => same(me, x) && me.rank === 'capo' && (x.rank === 'capo' || bossOf(w, me)?.id === x.id),
     subs: (w, me, x) => { const o = outfitFor(w, me); return !o ? [] : members(w, o).filter((q) => q.id !== me.id && q.capo !== undefined && q.capo !== me.id && (x.rank === 'capo' ? q.capo === x.id : q.capo !== undefined) && (q.rank === 'soldier' || q.rank === 'associate')).sort((a, b) => loyalty(w, b.id, me.id) - loyalty(w, a.id, me.id)).slice(0, 7).map((q) => ({ key: String(q.id), label: nm(q), hint: `${Cap(q.rank)}, with ${nm(P(w, q.capo))}` })); },
     size: (w, _m, _x, sub) => 20 + (who(w, sub)?.standing ?? 20) * 0.35,
@@ -368,7 +393,7 @@ const LIST: AskDef[] = [
   },
   {
     key: 'over', again: 300, private: true,
-    label: () => 'Come over to us', hint: (_w, _m, x) => `If ${he(x)} says yes, the people ${he(x)} leaves will not forget it, and will not forget you.`,
+    label: (w, me) => `Come over to ${outfitFor(w, me)?.name ?? 'your people'}`, hint: (_w, _m, x) => `If ${he(x)} says yes, the people ${he(x)} leaves will not forget it, and will not forget you.`,
     fits: (w, me, x) => { const o = outfitFor(w, x); return !!o && isMade(me) && me.outfitId !== null && o.id !== me.outfitId && (x.rank === 'associate' || x.rank === 'soldier') && !isLawman(w, x); },
     size: (_w, _m, x) => (x.rank === 'soldier' ? 62 : 44),
     notes: (w, _m, x) => { const b = bossOf(w, x), k = P(w, x.capo); return [{ n: b ? -Math.max(-40, Math.min(40, loyalty(w, x.id, b.id) * 0.5)) : 0, text: b && loyalty(w, x.id, b.id) >= 0 ? `${He(x)} is loyal to ${nm(b)}` : `${He(x)} has no love for ${b ? nm(b) : 'his boss'}` }, { n: k && hatred(w, x.id, k.id) > 6 ? Math.min(26, hatred(w, x.id, k.id) * 0.7) : 0, text: `${He(x)} cannot stand ${his(x)} capo`, hide: true }, { n: x.want?.kind === 'over' ? 34 : 0, text: `${He(x)} wants to be somewhere else`, hide: true }, { n: has(x, 'oldschool') ? -16 : has(x, 'modern') ? 5 : 0, text: has(x, 'oldschool') ? `${He(x)} thinks a ${x.sex === 'm' ? 'man' : 'woman'} dies where ${he(x)} swore` : `${He(x)} does not believe in oaths` }]; },
@@ -378,7 +403,7 @@ const LIST: AskDef[] = [
   },
   {
     key: 'hush', again: 300,
-    label: () => 'Keep what you know to yourself', hint: (w, _m, x) => { const k = knowsView(ctxOf(w), x); return k ? `${He(x)} knows about ${k.list}. ${Cap(he(x))} ${k.word}.` : undefined; },
+    label: (_w, _m, x) => `Keep what ${he(x)} knows to ${x.sex === 'm' ? 'himself' : 'herself'}`, hint: (w, _m, x) => { const k = knowsView(ctxOf(w), x); return k ? `${He(x)} knows about ${k.list}. ${Cap(he(x))} ${k.word}.` : undefined; },
     fits: (w, _m, x) => { const k = knowsView(ctxOf(w), x); return !!k && (x.hush?.until ?? 0) <= w.day; },
     size: () => 16, cash: (w, _m, x) => hushPrice(w, x),
     notes: (_w, _m, x) => [{ n: has(x, 'oldschool') ? 14 : 0, text: `${He(x)} would sooner bite ${his(x)} tongue off` }, { n: has(x, 'drinker') ? -6 : 0, text: `${He(x)} talks when ${he(x)} drinks` }],
@@ -386,7 +411,9 @@ const LIST: AskDef[] = [
   },
   {
     key: 'intro', again: 120,
-    label: (_w, _m, x) => 'Introduce me to somebody', hint: () => 'A name opens a door that a knock does not.',
+    label: () => 'Introduce you to somebody',
+    asked: (w, _m, _x, sub) => `introduce you to ${nm(who(w, sub))}`,
+    hint: () => 'A name opens a door that a knock does not.',
     fits: (w, me, x) => x.houseId !== me.houseId || x.outfitId !== me.outfitId,
     subs: (w, me, x) => [...(ensureIndex(w).relsBy.get(x.id) ?? [])].map((id) => w.people[id]).filter((q) => isAlive(q) && q.id !== me.id && q.houseId !== me.houseId && q.tier === 'full' && age(w, q) >= 20 && !getRel(w, q.id, me.id) && !isInside(w, q) && feel(w, x.id, q.id).affection >= 10 && (q.standing >= 26 || isLawman(w, q) || q.rank === 'capo' || q.rank === 'boss'))
       .sort((a, b) => b.standing - a.standing || a.id - b.id).slice(0, 6).map((q) => ({ key: String(q.id), label: nm(q), hint: isLawman(w, q) ? Cap(q.role) : q.outfitId !== null ? `${Cap(q.rank)}, ${outfitFor(w, q)?.name ?? ''}` : Cap(q.role) })),
@@ -396,7 +423,9 @@ const LIST: AskDef[] = [
   },
   {
     key: 'loan', again: 200,
-    label: () => 'Lend me some money', hint: () => 'Your word that he has it back in ten months.',
+    label: () => 'Lend you some money',
+    asked: (_w, _m, _x, sub) => `lend you ${cash$(Number(sub ?? 0))}`,
+    hint: () => 'Your word that he has it back in ten months.',
     fits: (w, me, x) => x.wealth >= 60 * infl(w) && !wordOn(w, me.id, 'money', { to: x.id }) && !isLawman(w, x),
     subs: (w, _m, x) => [0.08, 0.2, 0.4].map((k) => round(Math.min(x.wealth * k, 1500 * infl(w)))).filter((n, i, a) => n >= 10 && a.indexOf(n) === i).map((n) => ({ key: String(n), label: cash$(n) })),
     size: (_w, _m, x, sub) => 12 + (Number(sub ?? 0) / Math.max(1, x.wealth)) * 70,
@@ -431,4 +460,3 @@ registerTopics([{
   weight: (w, _m, x, t) => (askList(w, x.id).length ? 1.7 + Math.min(1, t.warm / 30) : 0),
   run: () => { /* the sheet does it */ },
 }]);
-void sayIn;

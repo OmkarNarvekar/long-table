@@ -564,7 +564,7 @@ export interface Deed {
   spread: number;           // how many people still pass it on
 }
 
-export type SchemeKind = 'murder' | 'beating' | 'ruin' | 'seduce' | 'skim' | 'smear' | 'frame' | 'torch' | 'rig' | 'turn';
+export type SchemeKind = 'murder' | 'beating' | 'ruin' | 'seduce' | 'skim' | 'smear' | 'frame' | 'torch' | 'rig' | 'turn' | 'oust';
 export interface Scheme {
   id: number;
   kind: SchemeKind;
@@ -577,6 +577,8 @@ export interface Scheme {
   exposed?: boolean;
   done?: boolean;
   how?: string;             // the approach chosen: 'lure', 'cards', 'money', ...
+  knew?: number[];          // people who were asked and said no: they know (talk/plots.ts)
+  seat?: Rank; heir?: number; // a plot to put somebody out of his seat: which seat, and who is to sit there
 }
 
 export interface Hood { id: number; name: string; borough: string; heritage: Heritage[]; wealth: number; x: number; y: number; pop: number; docks: boolean; night: boolean }
@@ -778,7 +780,9 @@ export interface World {
      *  been told about, the schemes he has heard of, and the lines he has heard lately (see talk/). */
     talk?: Talk; sat?: Record<number, number>; wants?: Record<number, number>; told?: Record<number, number>; plots?: Record<number, number>; heard?: string[];
     /** Entries of the record that were never public, but that somebody told him about. */
-    overheard?: number[] };
+    overheard?: number[];
+    /** What he has asked of whom, and been refused, by day (see talk/asks.ts). */
+    asked?: Record<string, number[]> };
   pending: Decision[];
   metrics: Metrics;
   // layer 2

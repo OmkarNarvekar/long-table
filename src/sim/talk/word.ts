@@ -45,7 +45,7 @@ export function wordLine(w: World, x: Word): string {
   if (x.end === 'kept') return `${lead}, and ${x.by === you ? 'you' : he(o)} kept it.`;
   if (x.end === 'broken') return `${lead}, and ${x.by === you ? 'you' : he(o)} did not keep it.`;
   if (x.end === 'void') return `${lead}. Nobody holds ${x.by === you ? 'you' : him(o)} to it now.`;
-  return WORDS[x.what]?.kept ? `${lead} by ${when}.` : `${lead}, until ${when}.`;
+  return WORDS[x.what]?.kept ? `${lead} by ${when}.` : `${lead}. It holds until ${when}.`;
 }
 
 /** How badly a broken word of this kind is taken. */
@@ -100,8 +100,8 @@ export function wordsMonthly(c: Ctx) {
     if (d.kept?.(w, x)) { endWord(c, x, 'kept'); wordHooks.kept?.(c, x); continue; }
     if (d.void?.(w, x)) { endWord(c, x, 'void'); continue; }
     if (w.day >= x.due) {
-      // a word that is only broken by an act has been kept when its time is up
-      if (!d.kept) { endWord(c, x, 'kept'); continue; }
+      // a word that is only broken by an act has been kept when its time is up, unless nothing ever called on it
+      if (!d.kept) { endWord(c, x, d.lapses ? 'void' : 'kept'); continue; }
       endWord(c, x, 'broken'); wordHooks.broken?.(c, x); continue;
     }
     if (d.kept && x.by === you && !x.warned && x.due - w.day <= 45) { x.warned = true; wordHooks.due?.(c, x); }
@@ -127,8 +127,13 @@ const LIST: WordDef[] = [
   },
   {
     // called in when a seat opens (see backing.ts); if none ever does, the time runs out and nobody is the worse for it
-    what: 'back', size: 3,
-    text: () => 'to stand behind you when a seat opens',
+    what: 'back', size: 3, lapses: true,
+    text: (w, x) => { const to = P(w, x.to); return `to stand behind ${!to || to.id === w.player.charId ? 'you' : him(to)} when a seat opens`; },
+  },
+  {
+    // called in when they come for him (see letters.ts)
+    what: 'house', size: 3, lapses: true,
+    text: (w, x) => { const to = P(w, x.to); return to ? `to look after ${his(to)} house if they take ${him(to)}` : 'to look after a house'; },
   },
   {
     what: 'leave', size: 3,

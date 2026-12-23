@@ -182,7 +182,7 @@ const warning: MatterDef = {
   answers: (w, _me, x, _t, q) => { const y = P(w, q.who); return [
     mv('thank', `Take ${his(x)} hand, and say you will not forget it`),
     mv('close', `Ask ${him(x)} to stay close to ${first(y)}, and keep listening`, `${He(x)} would be taking a risk for you.`),
-    mv('how', `Ask how ${he(x)} comes to know`, 'It is a fair question. He may not think so.'.replace('He', He(x))),
+    mv('how', `Ask how ${he(x)} comes to know`, `It is a fair question. ${He(x)} may not think so.`),
   ]; },
   run: (c, me, x, t, q, key) => {
     const { w, rng } = c, s = w.schemes.find((y) => y.id === q.ref), y = P(w, q.who);
@@ -357,7 +357,7 @@ const knows: MatterDef = {
   open: (c, _me, x, t) => { const k = knowsView(c, x); if (!k) return; (c.w.player.marks ??= {})[`price${x.id}`] = c.w.day; hear(t, line(c, x, 'm_knows') || line(c, x, 'ask_price')); return { n: hushPrice(c.w, x), text: `What ${he(x)} knows: ${k.list}.` }; },
   answers: (_w, me, x, _t, q) => [
     mv('pay', `Give ${him(x)} ${cash(q.n ?? 0)}, and call it a present`, `${He(x)} will keep it to ${x.sex === 'm' ? 'himself' : 'herself'} for a good while.`, me.wealth < (q.n ?? 0) ? `You do not have ${cash(q.n ?? 0)}.` : undefined),
-    mv('talk', `Say you had never thought of ${him(x)} as a man who talks`.replace('a man', x.sex === 'm' ? 'a man' : 'a woman'), 'It works on a man with some pride left.'), mv('hard', `Ask ${him(x)} to say that again`, undefined),
+    mv('talk', `Say you had never thought of ${him(x)} as a ${x.sex === 'm' ? 'man' : 'woman'} who talks`, 'It works on a man with some pride left.'), mv('hard', `Ask ${him(x)} to say that again`, undefined),
   ],
   run: (c, me, x, t, q, key) => {
     const { w, rng } = c;
