@@ -15,7 +15,7 @@ import { addHeat as hoodHeat, claimVenue, moveSentiment } from '../street';
 import { first, He, nm } from '../text';
 import { helpWith, openTroubles, troubleLine, troubleTopic, waysToHelp, zOf, type Way } from '../troubles';
 import { isHiding } from '../war';
-import { brief, CITY, civilian, CLERGY, free, inLife, money, POLICE, price, titled, turfOf, yours } from './kit';
+import { brief, CITY, civilian, CLERGY, free, inLife, kinWord, money, POLICE, price, titled, turfOf, yours } from './kit';
 
 /** Everything a service needs to know: who is owed, who owes, and the debt. */
 export interface Sx { w: World; pl: Person; d: Person; f: Favour; o?: Outfit }
@@ -36,7 +36,7 @@ export interface ServiceDef {
   run: (c: Ctx, x: Sx) => string;
 }
 /** One of them, ready to be shown. */
-export interface Service { key: string; label: string; hint: string; block?: string; odds?: number; favour: Favour }
+export interface Service { key: string; label: string; hint: string; block?: string; odds?: number; favour: Favour; takes: FavourSize }
 
 // The police have a list of their own (src/sim/force/). Until it is bound here, a policeman can do the three things at the bottom.
 export interface CopHook {
@@ -349,7 +349,7 @@ export const SERVICES: ServiceDef[] = [
   {
     key: 'pull_in', takes: 'small',
     can: (x) => { const p = hand(x); return !p || oid(x) === undefined ? false : true; },
-    label: (x) => { const p = hand(x); return `Put ${!p || p.id === x.d.id ? him(x.d) : first(p)} to work for you`; },
+    label: (x) => { const p = hand(x); return `Put ${!p || p.id === x.d.id ? him(x.d) : kinWord(x.w, x.d, p) ? `${his(x.d)} ${kinWord(x.w, x.d, p)} ${first(p)}` : nm(p)} to work for you`; },
     hint: (x) => { const p = hand(x); return p && p.id !== x.d.id ? `${first(p)} works for you off the books, and nobody can connect the two of you. ${brief(x.d)} will not thank you for it.` : `Off the books. Nobody can connect the two of you, until ${he(x.d)} is caught.`; },
     hard: (x) => (hand(x)?.id === x.d.id ? 6 : 14),
     used: (x) => { const p = hand(x); return p && p.id !== x.d.id ? `sent ${nm(p)} to work for ${nm(x.pl)}` : `went to work for ${nm(x.pl)}, off the books`; },
@@ -443,7 +443,7 @@ export function serviceFor(w: World, pl: Person, d: Person, s: ServiceDef, fs = 
   const can = s.can(x);
   if (can === false) return undefined;
   const block = typeof can === 'string' ? can : FAVOUR_WEIGHT[f.size] < FAVOUR_WEIGHT[s.takes] ? `it is more than ${he(d)} owes you` : undefined;
-  return { key: s.key, label: s.label(x), hint: s.hint(x), block, odds: s.key === 'forgive' ? undefined : callOdds(w, f, d, pl, costOf(s, x)), favour: f };
+  return { key: s.key, label: s.label(x), hint: s.hint(x), block, odds: s.key === 'forgive' ? undefined : callOdds(w, f, d, pl, costOf(s, x)), favour: f, takes: s.takes };
 }
 
 /** What this person could do for the player, who is owed by him: ready to show, the ones out of reach with the reason why. */
@@ -453,7 +453,7 @@ export function whatCanHeDo(w: World, d: Person): Service[] {
   const fs = callable(w, pl, d);
   if (!fs.length) return [];
   const out = SERVICES.map((s) => serviceFor(w, pl, d, s, fs)).filter((s): s is Service => !!s);
-  if (POLICE.has(d.role) && serviceHooks.police) for (const s of serviceHooks.police.list(w, d)) out.unshift({ ...s, odds: callOdds(w, fs[fs.length - 1], d, pl, 20), favour: fs[fs.length - 1] });
+  if (POLICE.has(d.role) && serviceHooks.police) for (const s of serviceHooks.police.list(w, d)) out.unshift({ ...s, odds: callOdds(w, fs[fs.length - 1], d, pl, 20), favour: fs[fs.length - 1], takes: 'small' });
   return out;
 }
 

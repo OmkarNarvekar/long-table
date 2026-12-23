@@ -1093,3 +1093,13 @@ html { -webkit-text-size-adjust: 100%; }
 .term-row { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 12px; }
 .term-row .small { display: block; }
 @media (max-width: 760px) { .heir-do { grid-template-columns: 1fr; } .heir-table .ledger-row { grid-template-columns: 84px minmax(0, 1fr); } .heir-table .ledger-row .plink:last-child { grid-column: 2; justify-self: start; } }
+
+/* the book of debts */
+.ledger-row .debt-does { display: block; margin-top: 3px; }
+.ledger-row .debt-until { color: var(--ink-3); }
+.ledger-row.debt .sz { text-align: right; white-space: nowrap; }
+.ledger-row.word { grid-template-columns: minmax(0, 1fr) auto; }
+.debt-sub { margin: 14px 0 2px; }
+.debt-ways { display: grid; gap: 6px; margin: 10px 0 6px; }
+.debt-ways .act { width: 100%; }
+.debt-ways .debt-stat { font-family: var(--type); font-size: 11.5px; }

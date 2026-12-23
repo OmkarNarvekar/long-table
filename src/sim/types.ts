@@ -51,6 +51,7 @@ export interface Memory {
   deed?: number;
   told?: number;        // times retold at the Telling
   orig?: number;        // the original culprit, when the grudge was handed down onto his heir
+  what?: string;        // a good turn in its own words, about the one it was done for (the victim, or the holder): see Favour.what
 }
 
 export interface Rel {

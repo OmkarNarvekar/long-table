@@ -16,7 +16,7 @@ import { atWar, describeOp, warsOf } from './ops';
 import { GOAL_WORDS } from './orgbrain';
 import { businessActions, outfitActions, venueActions } from './table';
 import { ref, sources } from './view';
-import { favoursOwedBy, favoursOwedTo, holderOf } from './favours';
+import { bookOf, wordOfTrouble } from './viewfavours';
 import { mapIntel } from './mapintel';
 import { leansOf, MOOD_LINE, moodOf } from './mood';
 import { booksShut, madeChecks, voucherFor } from './oath';
@@ -201,14 +201,13 @@ export function ledgerView(w: World): LedgerView {
   let washes = 0;
   if (o) for (const v of venuesOf(w, o)) if (v.front && !(v.closedUntil && v.closedUntil > w.day)) washes += VENUE_KINDS[v.kind].washes * v.tier;
   const high = !!pl && (pl.rank === 'boss' || pl.rank === 'underboss' || pl.rank === 'consigliere' || !w.player.fog);
-  const fav = (f: { creditor: number; debtor: number; what: string; size: string; day: number; id: number }, who: number) => ({ id: f.id, who: P(w, who) && isAlive(P(w, who)) ? ref(w, P(w, who)!, src) : undefined, what: f.what, size: f.size, year: yearOf(f.day) });
+  const book = pl ? bookOf(w, pl.houseId, src) : { owedTo: [], owes: [] };
   return {
     wealth: pl ? Math.round(pl.wealth) : 0, lastMonth,
     lines: led.slice(0, 40).map((l) => ({ date: fmtDate(l.day), line: cap(l.line), amount: l.amount })),
     mine, crew, family,
     outfit: o && high ? { name: o.name, cash: Math.round(o.cash), clean: Math.round(o.clean), kickup: Math.round(o.kickup * 100), income: (o.income ?? []).slice(), washes, fronts: venuesOf(w, o).filter((v) => v.front).length } : o ? { name: o.name, kickup: Math.round(o.kickup * 100) } : undefined,
-    owedTo: pl ? favoursOwedTo(w, pl.houseId).map((f) => fav(f, holderOf(w, f.debtor, f.debtorHouse)?.id ?? f.debtor)) : [],
-    owes: pl ? favoursOwedBy(w, pl.houseId).map((f) => fav(f, holderOf(w, f.creditor, f.creditorHouse)?.id ?? f.creditor)) : [],
+    ...book, word: wordOfTrouble(w, src),
   };
 }
 

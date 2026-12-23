@@ -3,6 +3,7 @@ import { dateOf, MONTHS, YEAR } from './calendar';
 import { HOODS, ROLES, VENUES } from './data/places';
 import type { Rng } from './rng';
 import type { DeathNote, Memory, Person, World } from './types';
+import { bookWords, whatDone } from './favours';
 import { age, isAlive, kinLabel, P } from './world';
 
 export const monthYear = (day: number) => { const t = dateOf(day); return `${MONTHS[t.m]} ${t.y}`; };
@@ -165,6 +166,7 @@ export function obituary(w: World, rng: Rng, p: Person, cause: string, note?: De
   const what = p.rank !== 'none' && p.outfitId !== null
     ? rng.pick([`${He(p)} had been ${p.rank === 'boss' ? 'at the head of the table' : 'with the ' + (w.outfits[p.outfitId]?.name.replace(/^the /, '') ?? 'outfit')} for many years.`, `${He(p)} was ${roleLabel(p)} to the end, and never once missed a Sunday.`])
     : p.role === 'homemaker' ? `${He(p)} kept house on ${street(w, rng, p.hood)} for ${numberWord(Math.min(20, Math.max(2, Math.floor(a / 3))))} years.`
+      : p.role === 'idle' ? `${He(p)} had been out of work, and was at the hiring hall by six every morning regardless.`
       : p.role === 'retired' || p.role === 'child' ? `${He(p)} lived on ${street(w, rng, p.hood)}.`
         : rng.pick([`${He(p)} was ${an(roleLabel(p))} ${roleLabel(p)}.`, `${He(p)} was ${an(roleLabel(p))} ${roleLabel(p)} on ${street(w, rng, p.hood)} for many years.`]);
   const violent = (note?.scene || cause === 'murder' || cause === 'beating' || cause.startsWith('killed') || cause.startsWith('shot')) ? violentClause(rng, p, cause, note, a) : '';
@@ -192,6 +194,12 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
   const doer = orig && orig.id !== subj.id ? `${nm(orig)}, ${subj.sex === 'm' ? 'whose blood ' + subj.first + ' carries' : 'of ' + subj.first + '\'s blood'},` : nm(subj);
   const at = m.place ? ` ${m.place}` : '';
   const heard = m.inherited ? (you ? ' You were told this at the family table.' : ` ${He(holder)} was raised on the story.`) : '';
+  // a good turn is remembered in its own words, and by a son in his father's name
+  if (m.what) {
+    const forWhom = victim ?? holder;
+    const said = forWhom.id === holder.id ? bookWords(m.what, holder, you ? holder.id : undefined) : whatDone(m.what, forWhom, undefined, vref);
+    return `${doer} ${said} in ${yr}.${m.act === 'saved_life' ? ` There is no paying that back, and ${you ? 'you know' : `${he(holder)} knows`} it.` : ''}${heard}`;
+  }
   const tbl: Record<string, string> = {
     killed_kin: `${doer} killed ${vref}${at} in ${yr}. The family set a place at the table for the dead, and a long memory for the rest.`,
     crippled_kin: `${doer} crippled ${vref} over a debt in ${yr}.`,
@@ -206,6 +214,8 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     warned: `${doer} warned ${vref} of a plot against ${you ? 'your' : his(holder)} life in ${yr}, by telephone, from a booth, with a handkerchief over the mouthpiece.`,
     favour: `${doer} did ${vref} a favour in ${yr}. It is on the books, and so is the interest.`,
     favour_large: `${doer} did ${vref} a great service in ${yr}. Nobody has been able to pay it off since, and nobody has tried very hard.`,
+    forgave_debt: `${doer} told ${vref} in ${yr} that the debt was forgotten, and has never brought it up since, which is a way of bringing it up.`,
+    put_off: `${doer} asked ${vref} for a little time in ${yr}, when ${he(subj)} was asked for what ${he(subj)} owed.`,
     saved_life: `${doer} saved ${vref}'s life in ${yr}, and ever since has been introduced at parties as the man who did it.`,
     gift: `${doer} sent ${vref} an envelope in ${yr} fat enough to shut a door with.`,
     hosted: `${doer} sat ${vref} at ${his(subj)} own table in ${yr} and paid for every bottle, the good wine too.`,

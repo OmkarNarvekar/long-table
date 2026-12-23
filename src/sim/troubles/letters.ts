@@ -428,7 +428,11 @@ export function wireTroubles() {
           return r.text;
         }
         const r = k.startsWith('by:') ? sendBroker(c, p, t, Number(k.slice(3)), true) : helpWith(c, p, t, k);
-        if (!r) { if (t.due > w.day + 2) raise(c, 'home_trouble', x, true); return 'He would not do it, after everything. You came home and hung your coat up, and they looked at you, and you shook your head.'; }
+        if (!r) {
+          const by = P(w, w.favours.find((f) => f.id === Number(k.slice(3)))?.debtor);
+          if (t.due > w.day + 2) raise(c, 'home_trouble', x, true);
+          return `${by ? brief(by) : 'He'} would not do it, after everything. You came home and hung your coat up, and they looked at you, and you shook your head.`;
+        }
         if (r.good) thanks();
         if (!r.over && !t.end) t.next = w.day + rng.int(1, 4);
         return r.text;

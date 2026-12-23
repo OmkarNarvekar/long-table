@@ -1,6 +1,7 @@
 // The favour ledger: the real currency, and a short book. One debt stands between two people at a time. A second good turn the same
 // way only counts if it was a bigger one; a good turn the other way squares it. What a debt is for, and who could have done it, is
 // settled in troubles.ts; what it can be spent on, in troubles/services.ts.
+import { yearOf } from './calendar';
 import type { Favour, FavourSize, Person, World } from './types';
 import { ensureIndex, him, his, houseMembers, isAlive, isLawman, nid, P, remember, type Ctx } from './world';
 import { repFromDeed } from './rumour';
@@ -23,7 +24,7 @@ export function grantFavour(c: Ctx, giver: Person, receiver: Person, size: Favou
     id: nid(w), creditor: giver.id, creditorHouse: giver.houseId, debtor: receiver.id, debtorHouse: receiver.houseId,
     size, what, day: w.day, status: 'open',
   };
-  remember(w, receiver.id, giver.id, { kind: 'debt', act: size === 'life' ? 'saved_life' : size === 'large' ? 'favour_large' : 'favour', w: FAVOUR_WEIGHT[size] });
+  remember(w, receiver.id, giver.id, { kind: 'debt', act: size === 'life' ? 'saved_life' : size === 'large' ? 'favour_large' : 'favour', w: FAVOUR_WEIGHT[size], what });
   remember(w, giver.id, receiver.id, { kind: 'esteem', act: 'friends', w: 3 });
   giver.rep.generosity = Math.min(100, giver.rep.generosity + (size === 'small' ? 1 : size === 'large' ? 3 : 6));
   // a family does not keep a ledger on itself: kin remember, but nobody owes the house
@@ -52,13 +53,13 @@ export function bookWords(what: string, debtor: Person | undefined, reader?: num
   return what.replace(/\bhis\b/g, his(debtor)).replace(/\bhim\b/g, him(debtor));
 }
 /** The same where nobody has said yet who it was done for: his name goes in where the first "his" or "him" stood. */
-export function whatDone(what: string, debtor: Person | undefined, reader?: number): string {
+export function whatDone(what: string, debtor: Person | undefined, reader?: number, name = debtor ? `${debtor.first} ${debtor.last}` : ''): string {
   if (!debtor || debtor.id === reader) return bookWords(what, debtor, reader);
   let named = false;
   return what.replace(/\b(his|him)\b/g, (m) => {
     if (named) return m === 'his' ? his(debtor) : him(debtor);
     named = true;
-    return m === 'his' ? `${debtor.first} ${debtor.last}'s` : `${debtor.first} ${debtor.last}`;
+    return m === 'his' ? `${name}'s` : name;
   });
 }
 
@@ -116,6 +117,8 @@ export function favoursOwedBy(w: World, houseId: number): Favour[] { ledger(w); 
 
 /** Years a debt is good for. A small one is stale after a few; a large one lasts most of a working life; a life is never forgotten. */
 const GOOD_FOR: Record<FavourSize, number> = { small: 5, large: 15, life: 200 };
+/** The last year a debt is good in. A life has none. */
+export const staleIn = (f: Favour): number | undefined => (f.size === 'life' ? undefined : yearOf(f.day) + GOOD_FOR[f.size]);
 /** Yearly: old debts go stale, and one between two houses with nobody left alive in either is nobody's. */
 export function lapseFavours(w: World) {
   const living = houseLivingIndex(w);
@@ -151,7 +154,7 @@ export function settleFavour(c: Ctx, f: Favour, honoured: boolean, debtor: Perso
   w.metrics.favoursCalled++;
   if (honoured) {
     f.status = 'paid';
-    remember(w, creditor.id, debtor.id, { kind: 'esteem', act: 'favour', w: 6 });
+    remember(w, creditor.id, debtor.id, { kind: 'esteem', act: 'came_through', w: 6 });
     repFromDeed(w, debtor, fakeDeed(w, 'kept_word', debtor, creditor), 1);
   } else {
     f.status = 'refused';

@@ -356,6 +356,7 @@ export function troublesMonthly(c: Ctx) {
   // a man whose envelope is light
   for (const id of full) { const p = w.people[id]; if (p && inLife(p) && p.wealth < 40 && p.houseId !== w.player.houseId && rng.chance(0.05)) beginFor(c, p, { short: 1 }); }
   myOwnMonthly(c);
+  goingRound(c);
 }
 
 /** Somebody ordinary and grown behind a door in this neighbourhood: a shopkeeper as often as not, because they have more to go wrong. */
@@ -387,6 +388,36 @@ function myOwnMonthly(c: Ctx) {
     if (!isInside(w, pl) && !w.player.auto) raise(c, 'home_trouble', { who: t.about ?? t.who, trouble: t.id, n });
     return;
   }
+}
+
+/** Now and then it is somebody the player knows, or a door on his own street, and he hears of it while there is still time to do
+ *  something about it. Nobody has asked him. It is on the Ledger, under word of trouble, and what he does is up to him. */
+function goingRound(c: Ctx) {
+  const { w, rng } = c;
+  const pl = w.people[w.player.charId];
+  if (w.player.auto || !free(w, pl) || age(w, pl) < 16 || !rng.chance(0.7)) return;
+  if (openTroubles(w).filter((t) => P(w, t.who)?.houseId !== pl.houseId && hasHeard(w, t, pl)).length >= 2) return;
+  const cool = (w.player.cool ??= {}), told = (w.player.told ??= {});
+  const names = [...(ensureIndex(w).relsBy.get(pl.id) ?? [])].map((id) => w.people[id]).filter((p) => free(w, p) && p.houseId !== pl.houseId && age(w, p) >= GROWN && !houseHas(w, p.houseId) && (!w.houses[p.houseId]?.law || POLICE.has(p.role)));
+  const p = names.length && rng.chance(0.65) ? rng.weighted(names, (q) => 1 + Math.abs(feel(w, pl.id, q.id).affection) / 20 + q.standing / 25 + (q.outfitId !== null && q.outfitId === pl.outfitId ? 1.5 : 0)) : doorIn(c, pl.hood);
+  if (!p) return;
+  const t = beginFor(c, p, fresh(w, inLife(p) ? OF_THE_LIFE : inOffice(w, p) ? OF_AN_OFFICE : OF_THE_STREET), (k, f) => (cool[`told:${k}:${f.about ?? p.id}`] ?? 0) <= w.day);
+  if (!t) return;
+  const n = told[t.kind] ?? 0;
+  if (ANY_WORDS.has(t.kind)) t.v = n;
+  told[t.kind] = n + 1;
+  cool[`told:${t.kind}:${t.about ?? p.id}`] = w.day + 1900;
+  t.heard = true;
+  t.next = w.day + rng.int(18, 30);   // he sits on it for a few weeks before he asks anybody
+  t.due = Math.max(t.due, w.day + 21);
+  const line = troubleLine(w, t);
+  chron(w, { kind: 'trouble', people: [p.id, ...(t.about !== undefined && t.about !== p.id ? [t.about] : [])], houses: [p.houseId, pl.houseId], weight: 1, public: false, text: pick([
+    `Word about ${nm(p)} got as far as your kitchen. ${line}`,
+    `They were talking about ${nm(p)} outside the church. ${line}`,
+    `Somebody at the next table had it about ${nm(p)}. ${line}`,
+    `The barber was full of ${nm(p)}. ${line}`,
+    `You heard about ${nm(p)} on the stairs, from two people, a floor apart. ${line}`,
+  ], w.day + p.id) });
 }
 
 /** Somebody from the player's block comes to his door with it, before anybody else's. Asked for by the letters, at their own pace. */

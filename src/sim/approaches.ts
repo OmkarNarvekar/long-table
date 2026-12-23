@@ -521,9 +521,10 @@ export function axFor(w: World, pl: Person, t: Person, verb = ''): AX {
 const oddsWord = (p: number) => p >= 0.8 ? 'near certain' : p >= 0.62 ? 'good odds' : p >= 0.45 ? 'even odds' : p >= 0.3 ? 'long odds' : 'a long shot';
 
 /** The verbs, each with its approaches, for a dossier. `discount` is the hour saved with people who make time. */
-export function approachActions(w: World, pl: Person, t: Person, hours: number, discount: number): ActionView[] {
+export function approachActions(w: World, pl: Person, t: Person, hours: number, discount: number, only?: string): ActionView[] {
   const out: ActionView[] = [];
   for (const v of VERBS) {
+    if (only && v.key !== only) continue;
     const x = axFor(w, pl, t, v.key);
     if (!v.show(x)) continue;
     const blocked = v.block?.(x);
