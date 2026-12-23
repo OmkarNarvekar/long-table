@@ -17,11 +17,13 @@ import { endHouse } from './ending';
 import { TRADE } from './data/trades';
 import { fathersTrade, specialities } from './trades';
 import { turningsFor } from './turnings';
+import { recordDeath, type Scene } from './deaths';
 
-export function die(c: Ctx, p: Person, cause: string, killer?: number) {
+export function die(c: Ctx, p: Person, cause: string, killer?: number, at?: Scene) {
   const { w, rng } = c;
   if (p.died !== undefined) return;
   p.died = w.day; p.cause = cause; p.killer = killer;
+  recordDeath(w, p, cause, killer, at);
   if (killer !== undefined) bump(w, leadOf(p), -4);   // a crew that loses a man to somebody feels it (see crews.ts)
   const idx = ensureIndex(w);
   idx.alive.delete(p.id); idx.full.delete(p.id);
@@ -99,7 +101,7 @@ function funeral(c: Ctx, p: Person, cause: string) {
   const line = absent.length && rng.chance(0.7)
     ? ` ${absent.slice(0, 2).map(nm).join(' and ')} stayed away from the Mass. The empty pew was discussed at three different kitchen tables by supper.`
     : mourners.length >= 4 ? ` The church was full. Men stood in the aisle with their hats in their hands, and a few of them were crying into them, loudly.` : '';
-  chron(w, { kind: 'death', head: `${p.first} ${p.last}, ${yearOf(p.born)} to ${yearOf(w.day)}`, text: obituary(w, rng, p, cause) + line, people: [p.id, ...absent.map((a) => a.id)], houses: [p.houseId], weight: p.standing >= 50 ? 3 : 2, public: true });
+  chron(w, { kind: 'death', head: `${p.first} ${p.last}, ${yearOf(p.born)} to ${yearOf(w.day)}`, text: obituary(w, rng, p, cause, p.death) + line, people: [p.id, ...absent.map((a) => a.id)], houses: [p.houseId], weight: p.standing >= 50 ? 3 : 2, public: true });
 }
 
 /** An elder who carries a blood feud may forgive it at the end. Or may not. */

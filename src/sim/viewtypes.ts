@@ -16,6 +16,9 @@ export interface PersonRef {
   face?: FaceView;
 }
 
+/** One name in a ledger of the dead: who, when, and where and how he went. */
+export interface DeadRow { ref: PersonRef; date: string; how: string; war?: string; side?: 'ours' | 'theirs' }
+
 export interface MemoryView { id: number; line: string; kind: string; weight: number; w0: number; year: number; inherited: boolean; told: number; contrib: Partial<Record<FeelingKey, number>> }
 
 export interface FeelingView { value: Feelings; base: Feelings; memories: MemoryView[]; word: Record<FeelingKey, string>; loyalty: number; hostility: 'none' | 'grudge' | 'rival' | 'nemesis'; hatred: number }
@@ -67,6 +70,10 @@ export interface Dossier {
   bio: string;
   likeness?: string;            // "He has his father's nose and his mother's eyes."
   health?: number; wealth?: number; kills?: number; outfit?: string; hood: string;
+  /** Everyone this man killed, newest first (his own page: the whole count and names; others: only what you know). */
+  killed?: DeadRow[];
+  /** Killings he was party to without pulling the trigger himself. */
+  killedWith?: DeadRow[];
   chronicle: ChronicleView[];
 }
 

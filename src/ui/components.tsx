@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import type { TradeView, PersonRef } from '../sim/viewtypes';
+import type { TradeView, PersonRef, DeadRow } from '../sim/viewtypes';
 import type { NamedRef } from '../sim/who';
 import { TRAITS } from '../sim/data/traits';
 
@@ -208,6 +208,12 @@ export function HalftoneDefs() {
 }
 
 // ---------------------------------------------------------------- people
+
+/** A ledger of the dead: who, when, and where and how he went. */
+export function DeadList({ rows, empty }: { rows: DeadRow[]; empty?: string }) {
+  if (!rows.length) return empty ? <div className="muted small">{empty}</div> : null;
+  return <>{rows.map((r, i) => <div key={`${r.ref.id}-${i}`} className="mem"><span><PersonLink p={r.ref} /> <span className="muted small">{r.ref.role}</span><div className="small ink2">{cap1(r.how)}.</div></span><span className="wt">{r.date}</span></div>)}</>;
+}
 
 export function PersonLink({ p, plain }: { p: PersonRef; plain?: boolean }) {
   const nav = useNav();

@@ -136,7 +136,8 @@ export function land(c: Ctx, ps: PrisonState, me: Person, by: Person, t: Threat)
   acts_beating(c, by, me, `in ${where}`);
   if (t.kind === 'shank') me.health = Math.max(6, me.health - rng.int(14, 30));
   if (t.kind === 'shank' && me.health < 22 && rng.chance(0.12)) { acts_murder(c, by, me, { place: `in ${where}` }); return; }
-  me.inside!.juice = Math.max(0, me.inside!.juice - 6);
+  if (!me.inside) return;   // the beating killed him: nothing left to hurt
+  me.inside.juice = Math.max(0, me.inside.juice - 6);
   my.hurtUntil = w.day + rng.int(6, 16);
   if (ps.sec?.infirmary) my.at = 'infirmary';
   ps.tension = Math.min(100, ps.tension + 5);

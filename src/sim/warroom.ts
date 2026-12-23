@@ -4,9 +4,10 @@
 // order nobody says out loud. Everything here costs hours, and most of it costs something else as well.
 import { fmtMonth, yearOf } from './calendar';
 import type { Crackdown, CrackStance, Outfit, Person, War, WarPosture, World } from './types';
-import type { BizView, PersonRef } from './viewtypes';
+import type { BizView, DeadRow, PersonRef } from './viewtypes';
+import { warKillings } from './deaths';
 import { has, isAlive, isAway, isInside, P, remember, skill, spendHours, type Ctx } from './world';
-import { ref, sources } from './view';
+import { deadRow, ref, sources } from './view';
 import { members } from './outfits';
 import { first, He, his, him, nm } from './text';
 import { POSTURES, POSTURE_HINT, POSTURE_LABEL, POSTURE_WORD, diary, isHiding, postureOf, setPosture, sideOf } from './war';
@@ -32,6 +33,7 @@ export interface WarCard {
   posture: WarPosture; postureWord: string; theirs: string;
   fronts: FrontRow[]; hunted: HuntRow[]; hidden: { ref: PersonRef; found: boolean }[];
   diary: { date: string; text: string }[];
+  fallen: { ours: DeadRow[]; theirs: DeadRow[] };
   postures: WarAct[]; actions: WarAct[];
 }
 export interface ForceRow { ref?: PersonRef; inside: boolean; weakness?: string; actions: WarAct[] }
@@ -50,7 +52,7 @@ export interface WarRoomView {
   wars: WarCard[];
   crackdowns: CrackCard[];
   city: { wars: { a: string; b: string; since: string; dead: number; word: string }[]; crackdowns: { name: string; target: string; level: string; will: string; since: string }[] };
-  history: { date: string; text: string }[];
+  history: { date: string; text: string; fallen?: { ours: DeadRow[]; theirs: DeadRow[] } }[];
 }
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -109,12 +111,12 @@ export function warRoomView(w: World): WarRoomView | undefined {
     crackdowns: activeCrackdowns(w).filter((x) => x !== cd).map((x) => ({ name: cap(x.name), target: w.outfits[x.target]?.name ?? '', level: x.level === 'federal' ? 'federal' : 'city', will: willWord(x.will), since: fmtMonth(x.started) })),
   };
 
-  const history: { day: number; text: string }[] = [];
+  const history: { day: number; text: string; fallen?: { ours: DeadRow[]; theirs: DeadRow[] } }[] = [];
   if (o) {
     for (const x of w.wars) {
       if (!x.ended || (x.a !== o.id && x.b !== o.id)) continue;
       const en = enemyOf(w, x, o.id);
-      history.push({ day: x.ended, text: `The war with ${en?.name ?? 'them'}, ${yearOf(x.started)} to ${yearOf(x.ended)}: ${x.losses.a + x.losses.b} dead. ${x.terms ? `Ended at a table: ${x.terms}.` : x.winner === o.id ? 'We won it.' : x.winner !== undefined ? 'We lost it.' : 'It ended.'}` });
+      history.push({ day: x.ended, text: `The war with ${en?.name ?? 'them'}, ${yearOf(x.started)} to ${yearOf(x.ended)}: ${x.losses.a + x.losses.b} dead. ${x.terms ? `Ended at a table: ${x.terms}.` : x.winner === o.id ? 'We won it.' : x.winner !== undefined ? 'We lost it.' : 'It ended.'}`, fallen: fallenOf(w, x, o.id, src) });
     }
     for (const x of w.crackdowns ?? []) {
       if (!x.ended || x.target !== o.id) continue;
@@ -122,7 +124,7 @@ export function warRoomView(w: World): WarRoomView | undefined {
     }
   }
   history.sort((a, b) => b.day - a.day);
-  return { you, wars: warCards, crackdowns: crackCards, city, history: history.slice(0, 12).map((h) => ({ date: fmtMonth(h.day), text: h.text })) };
+  return { you, wars: warCards, crackdowns: crackCards, city, history: history.slice(0, 12).map((h) => ({ date: fmtMonth(h.day), text: h.text, fallen: h.fallen })) };
 }
 
 function warCard(w: World, war: War, o: Outfit, pl: Person, src: Set<number>, senior: boolean, boss: boolean): WarCard {
@@ -179,6 +181,7 @@ function warCard(w: World, war: War, o: Outfit, pl: Person, src: Set<number>, se
     id: war.id, other: them?.name ?? 'them', otherKind: them ? kindWord(them) : '', since: fmtMonth(war.started), months, cause: war.cause, declaredByUs: war.a === o.id,
     dead: { ours: war.losses[side], theirs: war.losses[theirSide] }, leaders: { ours: war.leaders[side], theirs: war.leaders[theirSide] },
     posture, postureWord: POSTURE_WORD[posture], theirs: them ? POSTURE_WORD[postureOf(war, them.id)] : '',
+    fallen: fallenOf(w, war, o.id, src),
     fronts, hunted, hidden, diary: (war.diary ?? []).slice(-14).reverse().map((d) => ({ date: fmtMonth(d.day), text: d.text })), postures, actions,
   };
 }
@@ -425,4 +428,15 @@ function orderHit(c: Ctx, war: War, o: Outfit, pl: Person, t: Person | undefined
   if (war.found?.includes(t.id)) op.progress = Math.max(op.progress, 50);
   remember(w, shooter.id, pl.id, { kind: 'esteem', act: 'trusted_with', w: 8 });
   return `You gave ${nm(shooter)} the name, and ${war.found?.includes(t.id) ? 'the address' : 'the places he eats'}. ${first(shooter)} did not ask why. The car goes out when it goes out.`.replace(/\bhe eats\b/, `${t.sex === 'm' ? 'he' : 'she'} eats`);
+}
+
+/** Everyone who died in a war, split into our side and theirs, newest first. */
+function fallenOf(w: World, war: War, oid: number, src: Set<number>): { ours: DeadRow[]; theirs: DeadRow[] } {
+  const out = { ours: [] as DeadRow[], theirs: [] as DeadRow[] };
+  for (const k of warKillings(w, war).slice().reverse()) {
+    const r = deadRow(w, k, src);
+    if (!r) continue;
+    (k.victimOutfit === oid ? out.ours : out.theirs).push(r);
+  }
+  return out;
 }

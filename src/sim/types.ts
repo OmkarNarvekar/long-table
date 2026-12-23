@@ -88,6 +88,8 @@ export interface Person {
   id: number;
   first: string; last: string; nick?: string; sex: Sex;
   born: number; died?: number; cause?: string; killer?: number;
+  /** Where and how a man died, kept so the paper, the dossier and the ledger of the dead tell the same story (deaths.ts). */
+  death?: DeathNote;
   heritage: Heritage;
   houseId: number;          // bloodline (spouses who marry in join their spouse's house)
   birthHouse: number;
@@ -326,12 +328,21 @@ export interface Delegation {
   law?: boolean;         // your men's troubles with the law: lawyers, witnesses, rats (the consigliere handles it)
 }
 
+/** How a death happened, in the words the notices need. `scene` is what he was doing: a hit, a job, the war, a quarrel. */
+export interface DeathNote { place?: string; scene?: string; job?: string; reason?: string; war?: number; by?: number }
+/** One killing in the ledger. `killer` is empty for a man who died on a job with nobody's hand on it. */
+export interface Killing {
+  day: number; victim: number; killer?: number; kind: string; place?: string; scene?: string; war?: number;
+  victimOutfit: number | null; killerOutfit: number | null; accomplices?: number[]; reason?: string;
+}
+
 export interface War {
   id: number;
   a: number; b: number;     // outfits; a declared
   started: number;
   cause: string;
   losses: { a: number; b: number };
+  dead?: number[];          // everybody who died in it, either side, in order
   leaders: { a: number; b: number };
   ended?: number;
   terms?: string;
@@ -669,6 +680,8 @@ export interface World {
   venues: Venue[];
   hoodState: HoodState[];
   wars: War[];
+  /** Every killing in the city, in order: who, by whom, where, and in which war (deaths.ts). */
+  killings?: Killing[];
   factions: Faction[];
   ops: Operation[];
   /** What the player's outfit has heard of other outfits' operations, and what it has done about them (see watch.ts). */

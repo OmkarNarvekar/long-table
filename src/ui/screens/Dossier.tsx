@@ -3,13 +3,13 @@ import { HERITAGE_LABEL } from '../../sim/data/names';
 import type { Heritage } from '../../sim/types';
 import type { ActionView, Dossier, FeelingView, MemoryView } from '../../sim/viewtypes';
 import type { FeelingKey } from '../../sim/types';
-import { Fold, FoldAll, Hover, Loading, Meter, money, PersonLink, Portrait, T, TradeRow, TraitChip, useNav } from '../components';
+import { DeadList, Fold, FoldAll, Hover, Loading, Meter, money, PersonLink, Portrait, T, TradeRow, TraitChip, useNav } from '../components';
 import { useQuery } from '../hooks';
 import { sim } from '../client';
 import { Clip } from './Chronicle';
 import { actionArt } from '../art';
 
-const DOSSIER_FOLDS = ['d.stories', 'd.rep', 'd.character', 'd.feel.them', 'd.feel.you', 'd.grudges', 'd.friends', 'd.rivalry', 'd.bonds', 'd.assoc', 'd.secrets', 'd.book', 'd.act.kind', 'd.act.hard', 'd.act.scheme', 'd.act.home', 'd.act.crew', 'd.act.family', 'd.why', 'd.family', 'd.record'];
+const DOSSIER_FOLDS = ['d.stories', 'd.rep', 'd.character', 'd.feel.them', 'd.feel.you', 'd.killed', 'd.grudges', 'd.friends', 'd.rivalry', 'd.bonds', 'd.assoc', 'd.secrets', 'd.book', 'd.act.kind', 'd.act.hard', 'd.act.scheme', 'd.act.home', 'd.act.crew', 'd.act.family', 'd.why', 'd.family', 'd.record'];
 const FEEL_LABEL: Record<FeelingKey, string> = { affection: 'Affection', respect: 'Respect', fear: 'Fear', trust: 'Trust' };
 const SKILL_LABEL: Record<string, string> = { nerve: 'Nerve', cunning: 'Cunning', acumen: 'Acumen', presence: 'Presence', discretion: 'Discretion' };
 const SKILL_DESC: Record<string, string> = {
@@ -121,6 +121,13 @@ export function DossierScreen({ id }: { id?: number }) {
 
         {d.nemesis && <><div className="tab-label"><span><T k="nemesis">NEMESIS</T></span></div><p><PersonLink p={d.nemesis.who} />, since {d.nemesis.since}.</p></>}
         {d.nemesisOf && <><div className="tab-label"><span>SWORN AGAINST {you ? 'YOU' : p.sex === 'm' ? 'HIM' : 'HER'}</span></div><p className="blood">{d.nemesisOf.map((n, i) => <span key={n.id}>{i > 0 && ', '}<PersonLink p={n} /></span>)}</p></>}
+
+        {d.killed && d.killed.length > 0 && (
+          <Fold id="d.killed" title={you ? 'WHO YOU HAVE KILLED' : `WHO ${p.sex === 'm' ? 'HE' : 'SHE'} HAS KILLED`} aside={`${d.killed.length}`}>
+            <DeadList rows={d.killed} />
+            {d.killedWith && d.killedWith.length > 0 && <><h4 className="who-h">{you ? 'And the ones you stood by for' : 'And the ones present when others did it'}</h4><DeadList rows={d.killedWith} /></>}
+          </Fold>
+        )}
 
         {d.grudges && d.grudges.length > 0 && <>
           <Fold id="d.grudges" title={`KNOWN RIVALS AND ENEMIES · WHAT ${you ? 'YOU CARRY' : p.sex === 'm' ? 'HE CARRIES' : 'SHE CARRIES'}`} aside={<T k="grudge">grudge · rival · nemesis</T>}>
