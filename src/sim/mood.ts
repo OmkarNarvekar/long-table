@@ -38,7 +38,7 @@ export function leansOf(m: Mood): Lean[] {
 /** What it means for you, for the panel of a neighbourhood. */
 export const MOOD_LINE: Record<Lean, string> = {
   warm: 'They tell you things. Work comes to you from here, boys ask to run errands for you, and somebody may ring before a raid.',
-  silent: 'Nobody saw anything. A job that goes wrong here is less likely to end in handcuffs, and a killing is less likely to have a witness.',
+  silent: 'Hardly anybody saw anything. A job that goes wrong here is less likely to end in handcuffs, and a killing is less likely to have a witness.',
   sour: 'Somebody here has the precinct\'s number by the telephone. Work goes wrong more often, the heat climbs, and people will talk to a detective.',
 };
 /** The same, short, for the odds on a piece of work. */

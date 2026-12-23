@@ -9,6 +9,7 @@ sim/approaches.ts [705] What the player can do with a person, and the different 
 sim/approaches2.ts [204] More to do with people than the first set of verbs: favours with a reason behind them, and (further down) the slice of life
 sim/approaches3.ts [747] The slice of life: time at home with the family, the men of the crew at the club, and the quiet dealings between
 sim/approachesInside.ts [314] Inside: what a man can do about the men he is locked up with, and how little he can do about anybody else. A cell has
+sim/brew.ts [129] Word before a crackdown. The state does not go to war on an outfit overnight: somebody is given an office, somebody orders
 sim/calendar.ts [30] Days are counted from 1 January 1920.
 sim/cheats.ts [600] The Back Room. Bend the city; then watch how it reacts to someone it cannot stop.
 sim/commission.ts [178] The Commission: the city's major families at one table. It votes on the books, on narcotics, on seats,
@@ -36,6 +37,8 @@ sim/hostility.ts [213] From grudge to rival to nemesis; and blood feuds between 
 sim/informants.ts [329] Informants. Anyone can flip; whether they do depends on pressure. A flipped man acts exactly as before, and leaks.
 sim/jobs.ts [1395] The work. Jobs come down from the capo, in as tips from people who owe you, or out of your own head. Who leads,
 sim/kit.ts [184] What a man owns: the guns and the cars that tip a job his way, and the things about the house that quietly make him better
+sim/knowletters.ts [150] Letters about what men know and who is talking: a man in a cell who was on your jobs, one who feels cheated and has worked out...
+sim/knows.ts [201] What men know. Every man remembers the work he was on: the job, the place, and who else was standing there. While he is content
 sim/law.ts [542] The law: an opponent with its own people and plans. Heat feeds cases; cases gather evidence through watchers,
 sim/layers.ts [100] Hooks for the systems layered on top of the people engine.
 sim/legit.ts [210] The other side of the family. Children kept out of the life, careers paid for years before they pay, the seats those
@@ -45,6 +48,7 @@ sim/mapintel.ts [91] What the map adds to the street view: how well the player h
 sim/memory.ts [189] Memories fade, grievances pass to heirs, the Telling
 sim/migrate.ts [60] Saves from earlier layers are brought forward: a layer 1 city gets its street.
 sim/mind.ts [222] The character mind. Each month a person weighs what they could do, by their own lights, and does one thing.
+sim/mood.ts [76] The mood of a neighbourhood. Every street has an opinion of the outfits on it, kept as respect and fear (see street.ts). Here is
 sim/moves.ts [369] A move on a place: a shakedown, a takeover, a truck off the pier, or a message. The player sits down first and says who does what.
 sim/oath.ts [87] The oath. A man is not made because a number got high enough: he is made because the street knows his name, he has
 sim/ops.ts [437] Operations, not armies: takeovers, shakedowns, hits, hijackings, bombings and recruiting drives, carried out
@@ -161,7 +165,7 @@ ui/mapops.tsx [59] What the player can do about an operation he has heard of, fr
 ui/portrait.tsx [1518] Engraved portraits.
 ui/save.ts [108] Saves live in the browser's IndexedDB, with export and import as a file.
 ui/sound.ts [143] A very little sound, off by default. Everything is made in the browser out of noise and a few sine waves: a sheet of
-ui/styles.css [1068] The Long Table. The paper world of the period: ledgers, case files, the newspaper morgue.
+ui/styles.css [1076] The Long Table. The paper world of the period: ledgers, case files, the newspaper morgue.
 
 ## src/ui/screens (one file per screen)
 ui/screens/BackRoom.tsx [292] The Back Room (R): cheats and sandbox, closed in ironman books
@@ -247,6 +251,7 @@ npm run check:rounds | headless/rounds.ts [101] The rounds: the auto mode for da
 npm run check:standing | headless/standing.ts [246] Standing and the oath. Standing is slow to earn once a man has a name, and being made is something a man earns.
 npm run check:starts | headless/starts.ts [202] Every way into the life, at every bookmark: builds each entry path in 1920, 1946 and 1970, checks the house, the
 npm run check:stories | headless/stories.ts [122] Every storylet, many times over: lets one city run from 1920 to 2016, stopping in every decade to try each scene
+npm run check:street | headless/street.ts [191] What men know, what the street thinks, word of a crackdown, and rivals' men being out. Part A sets each up by hand; part B plays
 (no npm script) | headless/summarise.ts [20] Aggregates per-seed century reports written by scripts/check-centuries.sh
 npm run check:threads | headless/threads.ts [360] The Threads layer, end to end. A robot plays a few manual games (answering every letter at random, using the Threads
 npm run check:ties | headless/ties.ts [59] Friends and rivals: they form through history, they are limited, they break, they are marked, and the stoop boys start as friends.
