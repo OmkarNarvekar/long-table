@@ -25,18 +25,18 @@ import {
 
 // ---------------------------------------------------------------- the men at the house
 
-/** Somebody for the beat or the desk: a patrolman, or the sergeant who carries things up the stairs. */
-export function officer(c: Ctx, s: Seat, role: 'patrolman' | 'sergeant', age?: number): Person {
+/** Somebody for the beat or the desk: a patrolman, the sergeant who carries things up the stairs, or a detective in a brown suit. */
+export function officer(c: Ctx, s: Seat, role: 'patrolman' | 'sergeant' | 'detective', age?: number): Person {
   const { w, rng } = c;
   const y = yearOf(w.day), odds = integrityOdds(y);
   const her = holderHeritage('captain', y, (ws) => rng.weighted(ws, (x) => x[1])![0]);
   const hood = rng.pick(s.hoods), house = newHouseFor(c, her, hood);
   house.law = true;
-  const p = makePerson(c, { sex: y >= 1975 && rng.chance(0.15) ? 'f' : 'm', age: age ?? (role === 'sergeant' ? rng.int(38, 51) : rng.int(23, 36)), heritage: her, houseId: house.id, last: house.name, hood, tier: 'light', role });
+  const p = makePerson(c, { sex: y >= 1975 && rng.chance(0.15) ? 'f' : 'm', age: age ?? (role === 'patrolman' ? rng.int(23, 36) : rng.int(38, 51)), heritage: her, houseId: house.id, last: house.name, hood, tier: 'light', role });
   house.head = p.id;
   p.traits = p.traits.filter((t) => t !== 'honest' && t !== 'crooked');
-  if (rng.chance(role === 'sergeant' ? odds.honest * 0.5 : odds.honest)) p.traits.push('honest');
-  else if (rng.chance(role === 'sergeant' ? 0.6 : odds.crooked)) p.traits.push('crooked');
+  if (rng.chance(role === 'patrolman' ? odds.honest : odds.honest * 0.5)) p.traits.push('honest');
+  else if (rng.chance(role === 'patrolman' ? odds.crooked : 0.6)) p.traits.push('crooked');
   return p;
 }
 const serves = (c: Ctx, id: number | undefined, role: string) => { const p = P(c.w, id); return isAlive(p) && p.role === role && !isInside(c.w, p) && c.w.day - p.born < 58 * 365.25 ? p : undefined; };

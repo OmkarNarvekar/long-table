@@ -15,6 +15,7 @@ import './bond';
 import './vendetta';
 import './plan';
 import './courting';
+import './file';
 
 const MAX_LIVE = 44;
 
