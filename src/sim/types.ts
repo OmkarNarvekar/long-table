@@ -692,6 +692,30 @@ export interface TalkLine { by: 'you' | 'him' | 'room'; text: string }
 export interface TalkMove { key: string; label: string; hint?: string; tone?: TalkTone; req?: string; off?: boolean; subs?: TalkMove[] }
 /** What the other man has just put to the player: it wants an answer before the talk goes on. */
 export interface TalkMatter { k: string; who?: number; ref?: number; n?: number; text?: string }
+/** Somebody at a gathering, and which part of the room he is standing in. */
+export interface RoomGuest { id: number; spot: string; gone?: boolean }
+/** Something that has happened in the room and wants an answer. */
+export interface RoomBeat { k: string; who?: number; other?: number; ref?: number; n?: number }
+export type RoomKind = 'wedding' | 'wake' | 'feast' | 'table' | 'party';
+/** A room full of people the player is walking through (see gather/). The clock waits while it is open. */
+export interface Room {
+  kind: RoomKind; host: number;
+  about: number[];         // the bride and groom, or the dead
+  title: string; at: string; day: number;
+  spot: string;            // where the player is standing
+  left: number; turn: number;
+  mine?: boolean;          // the player is giving it
+  /** Before the doors open, when it is the player's own: who might be asked, who is, and who sits beside him. */
+  plan?: { chairs: number; pool: number[]; asked: number[]; beside: number[] };
+  guests: RoomGuest[];
+  lines: { by: 'you' | 'him' | 'room'; who?: number; text: string }[];
+  beat?: RoomBeat; beats: string[]; used: string[]; got: string[];
+  time: Record<number, number>;   // how long the player has been seen with each of them
+  gave?: number;           // what was in the envelope against what was looked for: 0 nothing, 1 thin, 2 fair, 3 fat
+  place?: number;          // a place the dead man used to run
+  talking?: number;        // a sit-down is going on inside it
+  done?: boolean;
+}
 /** The sit-down the player is in the middle of. The clock waits while it is open. */
 export interface Talk {
   who: number; place: string; at: string; day: number;
@@ -809,7 +833,7 @@ export interface World {
     heir?: HeirState;
     /** A sit-down that is open now, the last day with each man, whose wants he knows (by the day the want began), the men he has
      *  been told about, the schemes he has heard of, and the lines he has heard lately (see talk/). */
-    talk?: Talk; raised?: Record<string, number>; sat?: Record<number, number>; wants?: Record<number, number>; hasFile?: Record<number, number>; plots?: Record<number, number>; heard?: string[];
+    talk?: Talk; room?: Room; raised?: Record<string, number>; sat?: Record<number, number>; wants?: Record<number, number>; hasFile?: Record<number, number>; plots?: Record<number, number>; heard?: string[];
     /** What the city last knew of the man in the chair, so that people who met him years ago can catch up (talk/repute.ts). */
     seenAs?: { id: number; f: number[] };
     /** Entries of the record that were never public, but that somebody told him about. */
