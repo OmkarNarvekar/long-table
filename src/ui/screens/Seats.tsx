@@ -56,7 +56,7 @@ export function SeatsScreen() {
       {v.insts.map((inst) => (
         <div key={inst.key} className="inst">
           <div className="tab-label"><span>{inst.label.toUpperCase()}</span></div>
-          <p className="small muted">{inst.blurb}</p>
+          <p className="small muted">{inst.blurb}{inst.key === 'police' && <> <button className="plink" onClick={() => nav.go('law')}>The Department has a page of its own</button>, with what each captain wants and what he can be asked for.</>}</p>
           {inst.seats.map((s) => (
             <div key={s.id} className={`seat-row ${s.holdKey}`}>
               <div className="who">

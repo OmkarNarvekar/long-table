@@ -158,6 +158,8 @@ export interface Person {
   island?: number;          // a personal piece of a casino on the island
   /** The day he did the thing they point to: a night, or a job nobody forgets. It is what the oath's second question asks for. */
   proved?: number;
+  /** Something definite he is after, and the first day he may come to want something else (see talk/wants.ts). */
+  want?: Want; wantAt?: number;
   // portraits
   marks?: string[];         // what the life has left on the face that the traits do not say: a broken nose, an ear
 }
@@ -623,7 +625,8 @@ export interface ChronicleEntry {
 }
 
 /** A story that runs for months or years between people. Each one has a stage, a day the next thing happens, and a log of what has been said. */
-export type ThreadKind = 'rivalry' | 'skirmish' | 'bond' | 'vendetta' | 'plan' | 'courting' | 'oath' | 'race';
+export type ThreadKind = 'rivalry' | 'skirmish' | 'bond' | 'vendetta' | 'plan' | 'courting' | 'oath' | 'race'
+  | 'squad' | 'file' | 'blue';
 export interface Thread {
   id: number;
   kind: ThreadKind;
@@ -656,6 +659,54 @@ export interface Decision {
   text: string;
   options: DecisionOption[];
   ctx: Record<string, number | string>;
+}
+
+// ---------------------------------------------------------------- between two people (talk/)
+
+/** What somebody is after, by name (see talk/kit.ts for the list and how to add to it): the button, a crew, a certain place,
+ *  a man off his back, his boy in or out of the life, his girl married, an apology, a husband who comes home. */
+export interface Want {
+  kind: string;
+  since: number;
+  bad: number;              // 1 he would like it, 2 he thinks about it, 3 he lies awake
+  who?: number;             // the man it is about: the rival, the son, the daughter
+  venue?: number;           // the place he has his eye on
+  by?: number;              // the day he needs it by, when there is one
+  n?: number;               // for the ones that are counted: evenings at home
+  helped?: number;          // the last day the player did something real towards it
+  settled?: boolean;        // it is over, by a way that leaves no other trace
+}
+/** Somebody's word, with a date on it (see talk/word.ts). One side of it is always the player. */
+export interface Word {
+  id: number; by: number; to: number; what: string; day: number; due: number;
+  want?: string; since?: number;     // which want it was about, and since when he had it
+  who?: number; amount?: number; ref?: number;
+  warned?: boolean;         // the letter that says it is nearly time has come
+  done?: number;            // the day it was kept, broken or let go
+  end?: 'kept' | 'broken' | 'void';
+}
+export type TalkTone = 'soft' | 'ask' | 'give' | 'hard' | 'biz' | 'out';
+/** One line of a sit-down: the player's, the other man's, or something that happens in the room. */
+export interface TalkLine { by: 'you' | 'him' | 'room'; text: string }
+/** Something the player can say next. `subs` are the names or the matters it can be about. */
+export interface TalkMove { key: string; label: string; hint?: string; tone?: TalkTone; req?: string; off?: boolean; subs?: TalkMove[] }
+/** What the other man has just put to the player: it wants an answer before the talk goes on. */
+export interface TalkMatter { k: string; who?: number; ref?: number; n?: number; text?: string }
+/** The sit-down the player is in the middle of. The clock waits while it is open. */
+export interface Talk {
+  who: number; place: string; at: string; day: number;
+  guard: number;            // 0 an open book, 100 shut
+  temper: number;           // 0 calm, 100 on his feet
+  warm: number;             // how much of it he has enjoyed
+  left: number; turn: number;
+  came?: boolean;           // he asked for it
+  matter?: TalkMatter;
+  lines: TalkLine[];
+  said: string[];           // the moves made, so that nothing is said twice
+  raised: string[];         // the matters he has brought up
+  offer: TalkMove[];
+  got: string[];            // what the player comes away with
+  done?: boolean; how?: 'well' | 'cool' | 'badly';
 }
 
 export interface Metrics {
@@ -751,7 +802,10 @@ export interface World {
     taught?: Record<string, number>;
     /** The last jobs the board showed him, newest last, as `kind` or `kind:premise`: what he has just seen, he is not shown again. */
     boardSeen?: string[];
-    heir?: HeirState };
+    heir?: HeirState;
+    /** A sit-down that is open now, the last day with each man, whose wants he knows (by the day the want began), the schemes he has
+     *  heard of, and the lines he has heard lately (see talk/). The men he has been told about are kept in `told`, by number. */
+    talk?: Talk; sat?: Record<number, number>; wants?: Record<number, number>; plots?: Record<number, number>; heard?: string[] };
   pending: Decision[];
   metrics: Metrics;
   // layer 2
@@ -779,6 +833,8 @@ export interface World {
   informants?: Informant[];
   prisons?: PrisonState[];
   law?: LawState;
+  /** The Department: its precinct houses, the fight for the chair, a manhunt, and what it holds against whom (see force/). */
+  force?: ForceState;
   // the work
   jobs?: Job[];
   proxyJobs?: ProxyJob[];
@@ -790,6 +846,8 @@ export interface World {
   director?: DirectorState;
   /** The stories that run between people for months or years: quarrels, vendettas, plans, the road up (see threads/). */
   threads?: Thread[];
+  /** Promises made by the player and to him (see talk/word.ts). */
+  words?: Word[];
   /** The book is closed: the hundred years are up, or the last of the house is dead. `shown` once the last chapter has been put in front of the player. */
   ended?: { day: number; kind: 'century' | 'house'; shown?: boolean };
   /** indexes rebuilt on load; not serialised */
@@ -992,4 +1050,76 @@ export interface RoundsState {
   halt?: string;
   health?: number;
   paroleSeen?: number;
+}
+
+// ---------------------------------------------------------------- the Department (force/)
+
+/** The three sides of the Department: the ones who live off the envelope, the ones who live off the newspapers, and the ones who live off their pay. */
+export type ForceSide = 'friday' | 'front' | 'school';
+/** What a captain will not have on his ground: bodies, heroin, noise, a hand laid on a policeman, or a season with no arrest in it. */
+export type ForceRule = 'blood' | 'dope' | 'noise' | 'badge' | 'season';
+/** Terms between a captain and the player's outfit. They are with the man, and go when he goes. */
+export interface ForceDeal {
+  outfit: number; since: number;
+  pay: number;              // a month; 0 for a man who takes nothing
+  trust: number;            // 0 to 100
+  rules: ForceRule[];
+  strikes: number;          // at three it is over
+  broke?: Partial<Record<ForceRule, number>>;   // the last day each rule was broken
+  gave?: number;            // the last day he was brought a man
+  men?: number;             // how many he has been brought
+}
+/** One precinct house, as its captain stands today. */
+export interface Precinct {
+  who: number;              // the captain these numbers belong to
+  need: number;             // 0 to 100: how badly he wants something to show downtown
+  last?: number;            // the last day his men kicked a door in
+  deal?: ForceDeal;
+  beat?: number; sarge?: number;                          // the patrolman and the sergeant the player knows by name
+  aim?: { at: number; by?: number; until: number; known?: boolean };   // somebody has pointed him at an outfit
+  shy?: number;             // his men go round the player's doors until this day
+  gave?: number;            // the last day the player brought him a man
+  ring?: number;            // the man on the beat has promised a word before the wagons, until this day
+  blind?: { for: number; until: number };                 // a night he has agreed not to see
+  asked?: number;           // the last day he came to the player for something
+  met?: boolean;            // he has sent his compliments
+  scared?: boolean;         // he was hurt once, and took it as advice
+  fed?: { who: number; by: number; day: number; known?: boolean };   // a man of the player's who was handed to him, and by whom
+}
+/** A man who wants the commissioner's chair, and what has been put behind him: by outfit, in dollars. */
+export interface ForceRunner { id: number; side: ForceSide; push: number; from: Record<number, number> }
+export interface ForceRace { since: number; due: number; acting?: number; men: ForceRunner[]; mine?: number; both?: boolean; turns: number; seen?: number }
+/** A policeman is dead, and every house in the city is paying for it until somebody answers. */
+export interface ForceHunt {
+  id: number; since: number; hood: number; dead?: number; name: string; what: string;
+  by?: number;              // the man who did it
+  outfit: number | null;    // whose man he is
+  eyes: Record<number, number>;   // how hard they are looking at each outfit, 0 to 100
+  raids: number; turns: number;
+  known?: boolean;          // the player knows who did it
+  away?: boolean;           // the man is out of town
+  hush?: number;            // the player has made it harder to follow until this day
+  dirty?: boolean;          // the dead man had his hand out
+  kids?: number;            // whom he left
+  took?: string[];          // what the player has tried already
+  asked?: number;           // the outfit that has come to the player about it
+  ended?: number; how?: 'given' | 'found' | 'stand_in' | 'dirt' | 'cold' | 'named' | 'dead' | 'worn'; to?: number;
+}
+export interface ForceState {
+  pre: Record<number, Precinct>;
+  race?: ForceRace; hunt?: ForceHunt; past?: ForceHunt[];
+  /** The wall: policemen killed, and who did it if anybody was ever told. */
+  dead: { day: number; name: string; rank: string; hood: number; outfit?: number | null; by?: number; how?: string }[];
+  /** What the Department holds against each outfit for the men it has lost to it, 0 to 100. */
+  sore: Record<number, number>;
+  log: { day: number; text: string; seat?: number }[];
+  breath?: number;          // the last day they did the player's outfit harm
+  whisper?: number;         // how much the player's own table wonders about his luck with the police
+  deed?: number;            // the last deed looked at
+  chair?: number;           // the commissioner the city has got used to
+  careful?: number;         // the captains are looking in their own drawers until this day
+  /** How the last man left a desk, until the new one has been told. */
+  gone?: Record<number, { how: 'papers' | 'tale' | 'moved' | 'race'; by?: number; day: number; from?: number }>;
+  /** Policemen the player put in the newspapers. They have time on their hands. */
+  ruined?: { who: number; day: number; was: number; back?: boolean }[];
 }

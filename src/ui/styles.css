@@ -1094,6 +1094,67 @@ html { -webkit-text-size-adjust: 100%; }
 .term-row .small { display: block; }
 @media (max-width: 760px) { .heir-do { grid-template-columns: 1fr; } .heir-table .ledger-row { grid-template-columns: 84px minmax(0, 1fr); } .heir-table .ledger-row .plink:last-child { grid-column: 2; justify-self: start; } }
 
+/* the Department: how big it is, where he stands, and the desks he has to deal with (screens/Law.tsx) */
+.dept { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 0 26px; align-items: center; border: 1px solid var(--rule); background: var(--card); padding: 14px 18px; margin-top: 12px; }
+.dept .count { display: grid; }
+.dept .count b { font-family: var(--cond); font-weight: 600; font-size: 46px; line-height: .95; color: var(--law); }
+.dept .count.us b { color: var(--blood); }
+.dept .count span { font-family: var(--cond); font-size: 15px; color: var(--ink-3); }
+.dept p { margin: 0; font-size: 16px; line-height: 1.42; border-left: 1px solid var(--rule); padding-left: 22px; }
+.stand { margin: 14px 0 4px; }
+.stand p { margin: 8px 0 0; }
+.rungs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; }
+.rungs span { font-family: var(--cond); font-size: 15px; color: var(--ink-3); border-top: 4px solid var(--paper-3); padding-top: 4px; line-height: 1.1; }
+.rungs span.past { border-top-color: var(--rule-2); }
+.rungs span.on { color: var(--blood); font-weight: 600; border-top-color: var(--blood); }
+.desks { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; align-items: start; }
+.desk { border: 1px solid var(--rule-2); border-top: 3px solid var(--law); background: var(--card); padding: 12px 14px; display: grid; gap: 8px; }
+.desk header { display: flex; gap: 12px; align-items: center; }
+.desk header > div { flex: 1; }
+.desk .t { font-family: var(--cond); font-size: 15px; color: var(--ink-3); line-height: 1.15; }
+.desk .n { font-size: 19px; line-height: 1.2; }
+.desk .quirk { margin: 0; font-style: italic; font-size: 15.5px; line-height: 1.38; color: var(--ink-2); }
+.desk dl { margin: 0; border-top: 1px dotted var(--rule-2); }
+.desk dl > div { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 8px; padding: 4px 0; border-bottom: 1px dotted var(--rule-2); font-size: 15.5px; line-height: 1.3; }
+.desk dt { font-family: var(--cond); font-size: 15px; color: var(--ink-3); }
+.desk dd { margin: 0; }
+.desk dl .blood dd { color: var(--blood); }
+.desk dl .law dd { color: var(--law); font-weight: 600; }
+.desk .trust { display: grid; gap: 4px; }
+.desk .trust .op-bar, .runner > .op-bar { display: block; }
+.desk .trust .op-bar i { background: var(--law); }
+.desk .note { border-left: 2px solid var(--rule-2); padding-left: 9px; color: var(--ink-2); }
+.desk-tabs { display: flex; gap: 6px; }
+.desk-tabs .btn { flex: 1; padding: 6px 4px; min-height: 42px; }
+.desk-tabs .against:not(.primary) { color: var(--blood); }
+.runner { margin-bottom: 10px; }
+.runner.yours { border-top-color: var(--blood); }
+.runner .pct { font-family: var(--cond); font-size: 26px; }
+.choices { display: grid; gap: 6px; }
+.choice .act { width: 100%; }
+.choice.hard .act .l { color: var(--blood); }
+.choice.on .act { border-color: var(--ink); }
+.choice .act .m { display: block; font-family: var(--type); font-size: 11.5px; color: var(--ink-2); margin-top: 5px; }
+.choice .pick { border: 1px solid var(--ink); border-top: 0; padding: 8px 10px 10px; display: grid; gap: 6px; background: var(--paper); }
+.choice .pick .k { font-family: var(--cond); font-size: 15px; color: var(--ink-3); }
+.choice .pick .btn { text-align: left; min-height: 42px; width: 100%; }
+.choice .pick .btn i { display: block; font-family: var(--serif); font-size: 13.5px; line-height: 1.3; color: var(--ink-3); }
+.sides { display: grid; gap: 8px; margin: 10px 0 14px; }
+.sides > div { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 2px 12px; align-items: center; }
+.sides b { font-family: var(--cond); font-weight: 600; font-size: 17px; }
+.sides .on b { color: var(--law); }
+.sides .pips { display: flex; flex-wrap: wrap; gap: 3px; }
+.sides .pips i { width: 9px; height: 12px; background: var(--ink-3); }
+.sides .on .pips i { background: var(--law); }
+.sides > div > .small { grid-column: 1 / -1; line-height: 1.34; }
+.law-screen .heats { margin: 0 0 12px; }
+@media (max-width: 760px) {
+  .dept { grid-template-columns: 1fr 1fr; gap: 10px 14px; padding: 13px 15px; }
+  .dept p { grid-column: 1 / -1; border-left: 0; padding: 10px 0 0; border-top: 1px solid var(--rule); }
+  .rungs span { font-size: 13.5px; }
+  .desks { grid-template-columns: minmax(0, 1fr); }
+  .law-screen .heats { display: grid; grid-template-columns: 1fr 1fr; }
+}
 /* the book of debts */
 .ledger-row .debt-does { display: block; margin-top: 3px; }
 .ledger-row .debt-until { color: var(--ink-3); }

@@ -24,6 +24,8 @@ import { migrate } from './migrate';
 import { wire } from './wire';
 import { clearHalt, cmdRounds, type RoundsCmd } from './rounds';
 import { jobPlanView, lawView, seatsView, workView, yardView } from './view3';
+import { forceView } from './force/view';
+import { forceAct } from './force/cmds';
 import { callOffScheme, performThreadAct } from './threads';
 import { threadsView, withStories } from './threads/view';
 import { startPlan } from './threads/plan';
@@ -68,6 +70,7 @@ export type Query =
   | { q: 'match'; mine: number; other?: number; terms: MatchTerms }
   | { q: 'seats' }
   | { q: 'law' }
+  | { q: 'force' }
   | { q: 'yard' }
   | { q: 'threads' }
   | { q: 'war' }
@@ -98,6 +101,7 @@ export type Command =
   | { c: 'trade'; op: 'learn' | 'drop'; role: Role }
   | { c: 'cutout'; key: string; target: number }
   | { c: 'seat'; key: string; target: number }
+  | { c: 'force'; key: string; seat?: number; arg?: string; pay?: string }
   | { c: 'inside'; key: string; target: number }
   | { c: 'prisonGo'; sec: string }
   | ({ c: 'rounds' } & RoundsCmd)
@@ -216,6 +220,7 @@ export class SimHost {
       case 'match': return matchView(w, q.mine, q.other, q.terms);
       case 'seats': return seatsView(w);
       case 'law': return lawView(w);
+      case 'force': return forceView(w);
       case 'yard': return yardView(w);
       case 'threads': return threadsView(w);
       case 'war': return warRoomView(w);
@@ -263,6 +268,7 @@ export class SimHost {
       case 'job_drop': return cmdDropJob(this.c, cmd.job);
       case 'cutout': return cmdCutout(this.c, cmd.key, cmd.target);
       case 'seat': return cmdSeat(this.c, cmd.key, cmd.target);
+      case 'force': return forceAct(this.c, cmd);
       case 'inside': return performPrisonAction(this.c, cmd.key, cmd.target);
       case 'prisonGo': return goTo(this.c, cmd.sec);
       case 'rounds': return cmdRounds(this.w, cmd);
