@@ -14,6 +14,7 @@ import { delegated, raise } from './events';
 import { liveOutfits, outfitStrength } from './family';
 import { outfitHold } from './unions';
 import { treatyMatch } from './matches';
+import { openBook, placeTakenBy, placesCeded, warBooksMonthly } from './warbook';
 import { spoiledResolve, spoiledShare } from './watch';
 import { tightOf, towardAim } from './crews';
 import { answerFor, counsel, TOP_BLOOD } from './feared';
@@ -140,6 +141,7 @@ function resolveOp(c: Ctx, op: Operation, o: Outfit, leader: Person, v: Venue | 
         }
         claimVenue(c, v, o);
         v.manager = leader.id;
+        placeTakenBy(w, v, leader.id);
         towardAim(w, leader, 'take', 1, v.hood);
         leader.standing = Math.min(100, leader.standing + 4);
         w.metrics.takeovers++;
@@ -281,6 +283,7 @@ export function declareWar(c: Ctx, a: Outfit, b: Outfit, cause: string): War | u
   if (a === b || a.dissolved || b.dissolved || atWar(w, a.id, b.id)) return undefined;
   const war: War = { id: nid(w), a: a.id, b: b.id, started: w.day, cause, losses: { a: 0, b: 0 }, leaders: { a: 0, b: 0 } };
   w.wars.push(war);
+  openBook(w, war);
   w.metrics.wars++;
   initFronts(c, war);
   const ba = P(w, a.boss), bb = P(w, b.boss);
@@ -303,6 +306,7 @@ export function recordLoss(w: World, warId: number, dead: Person) {
 /** Monthly: each side at war sends men out, digs in, or looks for a table to sit at. */
 export function warsMonthly(c: Ctx) {
   const { w, rng } = c;
+  warBooksMonthly(w);
   for (const war of w.wars) {
     if (war.ended) continue;
     const a = w.outfits[war.a], b = w.outfits[war.b];
@@ -368,6 +372,7 @@ export function sitDown(c: Ctx, war: War, forced?: string): string {
   const contested = venuesOf(w, loser).filter((v) => winner.turf.includes(v.hood));
   const cede = rng.shuffle(contested.length ? contested : venuesOf(w, loser)).slice(0, rng.int(1, 3));
   for (const v of cede) claimVenue(c, v, winner);
+  placesCeded(w, war, cede);
   if (cede.length) terms.push(`${cede.map((v) => v.name).join(', ')} ${cede.length === 1 ? 'goes' : 'go'} to ${winner.name}`);
   // reparations
   const rep = Math.round(Math.max(0, loser.cash) * 0.25);
