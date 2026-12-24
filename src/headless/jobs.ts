@@ -10,6 +10,7 @@ import { ctxOf } from '../sim/world';
 import { dateOf, dayOf, liveIn, yearOf } from '../sim/calendar';
 import { ANY_BEATS, BEATS, JOB, JOBS, type JobDef, type Twist } from '../sim/data/jobs';
 import { MORE_BEATS } from '../sim/data/jobs2';
+import { ONE_MORE } from '../sim/data/onemore';
 import { LEADS, TWISTS } from '../sim/data/twists';
 import { TALES } from '../sim/data/tales';
 import { boardOf, finishJob, makeJob, offerJobsMonthly, oddsOf, placeFit } from '../sim/jobs';
@@ -132,11 +133,15 @@ console.log('A. the catalogue');
 
   // the new complications are worth having, and somebody raises them
   const used = new Set<string>([...ANY_BEATS, ...JOBS.flatMap((j) => j.beats), ...JOBS.flatMap((j) => (j.twists ?? []).flatMap((t) => t.beats ?? []))]);
-  const lonely = MORE_BEATS.filter((b) => !used.has(b.key)).map((b) => b.key);
+  const extra = new Set(ONE_MORE.map((b) => b.key)), troubles = MORE_BEATS.filter((b) => !extra.has(b.key));
+  const lonely = troubles.filter((b) => !used.has(b.key)).map((b) => b.key);
   say(lonely.length === 0, 'every new complication is raised by some kind of work', lonely.join(', '));
-  const thinBeat = MORE_BEATS.filter((b) => b.opts.length < 3 || b.opts.some((o) => !o.hint || !o.okText) || b.text.length < 60).map((b) => b.key);
+  const thinBeat = troubles.filter((b) => b.opts.length < 3 || b.opts.some((o) => !o.hint || !o.okText) || b.text.length < 60).map((b) => b.key);
   say(thinBeat.length === 0, 'and has choices, each with something to say', thinBeat.join(', '));
-  say(MORE_BEATS.length >= 14, 'there are new complications', `${MORE_BEATS.length}`);
+  say(troubles.length >= 14, 'there are new complications', `${troubles.length}`);
+  // the nights that go well, and offer more: each belongs to a kind of work, and to ways of doing it that exist, and one of its answers is always safe
+  const odd = ONE_MORE.filter((b) => { const d = JOB[b.key.slice(5).replace(/2$/, '')]; return !d || (b.ways ?? []).some((i) => !d.approaches[i]) || b.opts.length < 2 || !b.opts.some((o) => o.base === undefined) || b.opts.some((o) => !o.hint || !o.okText || (o.base !== undefined && (!o.badText || !o.bad))) || b.text.length < 60; }).map((b) => b.key);
+  say(!odd.length, 'every offer of more belongs to its work and can be turned down', `${ONE_MORE.length}${odd.length ? `: ${odd.join(', ')}` : ''}`);
 }
 
 // ---------------------------------------------------------------- B. the board

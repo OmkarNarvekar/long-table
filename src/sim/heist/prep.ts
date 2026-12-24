@@ -12,7 +12,7 @@ import { yearOf } from '../calendar';
 import { fitFor, levelsOf, placeOf, postsFor, scoreOf, wayOf, waysIn, yearNow, youOf } from './build';
 import type { AlarmKind, Fix, FolkSpec, Know, Leg, Place, Plan, Score, Way } from './types';
 import { ways as howOpen } from './night';
-import type { Env } from './env';
+import { MID, type Env } from './env';
 
 export const usd = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 export const dear = (w: World, n: number) => { const v = n * infl(w); return v < 40 ? Math.max(1, Math.round(v)) : Math.round(v / 5) * 5; };
@@ -202,7 +202,7 @@ export function lookers(w: World, job: Job): Person[] {
 }
 export function legOdds(l: LegDef, p: Person): number {
   const lv = l.role ? tradeLevel(p, l.role) : 0;
-  return Math.round(Math.max(0.1, Math.min(0.96, l.base + [-0.08, 0.08, 0.16, 0.22][lv] + (skill(p, l.sk) - 10) * 0.025)) * 100) / 100;
+  return Math.round(Math.max(0.1, Math.min(0.96, l.base + [-0.05, 0.08, 0.16, 0.22][lv] + (skill(p, l.sk) - MID) * 0.02)) * 100) / 100;
 }
 /** He goes himself, and it takes him the evening; or he sends a man, and it takes the man some days. */
 export const legHours = (w: World, by: number) => (by === w.player.charId ? 3 : 1);
@@ -250,7 +250,7 @@ export function legBack(c: Ctx, job: Job, leg: Leg): { say: string; ok: boolean 
     }
   }
   const seen = ok ? l.seen : l.seen * 2 + 6;
-  const care = 1 - (skill(p, 'discretion') - 9) * 0.05;
+  const care = 1 - (skill(p, 'discretion') - MID) * 0.05;
   const was = s.wary;
   s.wary = Math.max(0, Math.min(100, Math.round(s.wary + seen * Math.max(0.3, care))));
   if (was < 35 && s.wary >= 35) say += ' They have begun to look twice at strangers there.';

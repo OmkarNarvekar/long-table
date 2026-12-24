@@ -10,13 +10,18 @@ import { moment, now } from './kerb';
 
 export type Style = 'careful' | 'random' | 'bold';
 /** Things it would rather not do, whatever the odds. */
-const LAST: Record<string, number> = { shoot: -0.35, shield: -0.3, up: -0.25, hit: -0.1, gun: -0.08, fire: -0.2, leave: -0.12, let: -0.05, risk: -0.3, roof: -0.12 };
+const LAST: Record<string, number> = { shoot: -0.35, shield: -0.3, up: -0.25, hit: -0.1, gun: -0.08, fire: -0.2, leave: -0.12, let: -0.05, risk: -0.3, roof: -0.12, walk: -0.2 };
+
+/** Nothing in anybody's hands yet, and time to put something there. */
+const bare = (e: Env) => !e.n.car.v && !e.n.men.some((m) => m.load) && (e.n.law.due === undefined || e.n.law.due - e.n.t > 170);
 
 export function answer(e: Env, style: Style = 'careful'): string | undefined {
   const opts = (cardOf(e)?.opts ?? []).filter((o) => !o.off);
   if (!opts.length) return undefined;
   if (style === 'random') return e.rng.pick(opts).key;
-  const worth = (o: TOpt) => (o.p ?? 0.62) + (LAST[o.key] ?? 0) + (o.key === 'go' ? (e.n.law.known ? 0.3 : -0.25) : 0) + (style === 'bold' && (o.key === 'work' || o.key === 'last') ? 0.3 : 0) - (o.cost ?? 0) / 2000 - (o.secs ?? 0) / (e.n.mode === 'open' ? 260 : 4000);
+  // in the street there is one chance, and going home without it is not an answer while there is still a decent one
+  const quit = (k: string) => (e.way.signal && (k === 'let' || k === 'go' || k === 'walk' || k === 'glass') ? -0.2 : 0);
+  const worth = (o: TOpt) => (o.p ?? 0.62) + quit(o.key) + (LAST[o.key] ?? 0) + (o.key === 'go' ? (bare(e) ? -0.3 : e.n.law.known ? 0.3 : -0.25) : 0) + (style === 'bold' && (o.key === 'work' || o.key === 'last') ? 0.3 : 0) - (o.cost ?? 0) / 2000 - (o.secs ?? 0) / (e.n.mode === 'open' ? 260 : 4000);
   return opts.reduce((a, b) => (worth(b) > worth(a) ? b : a)).key;
 }
 /** One thing: a turn of the clock, or an answer. */

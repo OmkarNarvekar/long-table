@@ -4,7 +4,7 @@ import type { Env } from './env';
 import { crewIn, fixOf, inside, knows, lead, roomOf, trait } from './env';
 import { bolt, callLaw, did, drop, fixNow, halt, hit, hold, hurtFolk, later, leave, loud, once, send, sendFolk, shake, shot, steady, stir, tie, unitsIn } from './deeds';
 import { setTo } from './night';
-import { fmt } from './lines';
+import { armful, fmt } from './lines';
 import { add, by, cash, enters, extra, F, just, M, near, pay, some, top, usd, type TOpt } from './trouble';
 
 /** Somebody who can be got at, besides the player. */
@@ -497,7 +497,7 @@ add({
     opts: (e) => [
       by(e, 'open', 'Run the shutter up. Welcome them in.', 'gun', 'nerve', 0.52, (ok, m) => { if (ok) { extra(e, m, 0.18); for (let i = 0; i < 2; i++) { const g = enters(e, 'guard', i ? 'the driver' : 'the second driver', 'bay', 'm', {}); tie(e, g); } stir(e, 10); return 'They drive in, talking, and stop talking. It is another whole truck, and somebody has left the doors on the latch.'; } shot(e, 'bay'); shot(e, 'bay'); hit(e, m); later(e, 'call', 10); return 'The driver sees it as the shutter goes up. He puts her in reverse with his foot flat and his friend firing out of the side.'; }, { hint: 'Two more guns. One more truck.' }),
       by(e, 'wait', 'Not a sound. Let them think it has stuck again.', undefined, undefined, 0.5, (ok) => { for (const m of inside(e)) m.stuck = Math.max(m.stuck ?? 0, 30); if (ok) { later(e, 'call', 260); return 'They blow twice more. One of them gets out and kicks it. They go to find a telephone, not hurrying, and that is four minutes.'; } later(e, 'call', 20); return 'One of them gets down, and puts his ear to the steel, and steps back.'; }, { who: lead(e) }),
-      just('go', 'Out by the side. Now, while they are looking at the shutter.', () => { leave(e, false); return 'You go past the end of their truck with your arms full. The driver is lighting a cigarette. He nods.'; }),
+      just('go', 'Out by the side. Now, while they are looking at the shutter.', () => { leave(e, false); return `You go past the end of their truck ${armful(e)}. The driver is lighting a cigarette. He nods.`; }),
     ],
   },
   keys_two: {

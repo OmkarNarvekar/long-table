@@ -9,6 +9,7 @@ import type { Job, Person, World } from '../types';
 import { closeKin, has, isAlive, P, remember, skill, type Ctx } from '../world';
 import { carOf, law, wayOf, yearNow } from './build';
 import { openRoad } from './road';
+import { MID } from './env';
 import { Rng, seedRng } from '../rng';
 import type { After, Count, Env4, Folk, Man, Night, Score, ScoreEnd } from './types';
 
@@ -62,7 +63,7 @@ export function afterRoad(s: Score) {
   if (r.over === 'wreck') {
     // four doors open at once. What a man can run with is one bag
     let away = 0;
-    for (const m of inCar) if (rng.chance(m.hurt >= 2 ? 0.85 : 0.34 - (m.sk.cunning - 9) * 0.02)) m.end = 'caught'; else { m.end = 'foot'; away++; }
+    for (const m of inCar) if (rng.chance(m.hurt >= 2 ? 0.85 : 0.34 - (m.sk.cunning - MID) * 0.02)) m.end = 'caught'; else { m.end = 'foot'; away++; }
     const share = Math.min(1, (away * 9) / Math.max(9, n.car.load));
     n.car.v = Math.round(n.car.v * share);
   }
@@ -375,7 +376,7 @@ function consequences(c: Ctx, job: Job, s: Score, count: Count | undefined, take
     const capo = hears(w, job);
     if (count?.up === 'short' && capo) {
       const thin = n.men.filter((m) => !m.you && (count.env[m.id] ?? 0) < 0 && (m.end === 'home' || m.end === 'foot')).length;
-      if (rng.chance(Math.min(0.85, 0.22 + thin * 0.16 + (take > 12000 ? 0.12 : 0) - (skill(pl, 'cunning') - 10) * 0.02))) { const who = n.men.filter((m) => !m.you && (m.end === 'home' || m.end === 'foot')).sort((a, b) => (count.env[a.id] ?? 0) - (count.env[b.id] ?? 0))[0]; after.push({ k: 'score_short', day: w.day + rng.int(6, 18), n: take, ...(who && thin ? { who: who.id } : {}) }); }
+      if (rng.chance(Math.min(0.85, 0.22 + thin * 0.16 + (take > 12000 ? 0.12 : 0) - (skill(pl, 'cunning') - MID) * 0.02))) { const who = n.men.filter((m) => !m.you && (m.end === 'home' || m.end === 'foot')).sort((a, b) => (count.env[a.id] ?? 0) - (count.env[b.id] ?? 0))[0]; after.push({ k: 'score_short', day: w.day + rng.int(6, 18), n: take, ...(who && thin ? { who: who.id } : {}) }); }
     }
     if (seenBy && (named || rng.chance(0.3 + Math.min(0.3, n.tally.faces * 0.08)))) after.push({ k: 'score_face', day: w.day + rng.int(8, 24), who: seenBy.pid });
     if (n.had.letters) after.push({ k: 'score_letters', day: w.day + rng.int(5, 15) });

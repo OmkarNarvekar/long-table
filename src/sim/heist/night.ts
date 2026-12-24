@@ -4,7 +4,7 @@
 // saved in the middle, and played out again the same.
 import { Rng, type RngState } from '../rng';
 import type { Doing, Door, Fix, Folk, FolkKind, Man, Mode, Night, Post, Score, Stop, Way } from './types';
-import { around, best, chance, clamp, crewIn, crewWay, dist, doorOf, fixOf, folkIn, inside, knows, lead, lockOf, lookout, middle, openTo, opens, openWay, roomOf, spot, trait, trouble, upright, wakeful, watched, type Env } from './env';
+import { around, best, chance, clamp, crewIn, crewWay, dist, doorOf, fixOf, folkIn, inside, knows, lead, lockOf, lookout, MID, middle, openTo, opens, openWay, roomOf, spot, trait, trouble, upright, wakeful, watched, type Env } from './env';
 import { beside, bolt, callLaw, canCarry, did, doorNow, drop, DT, fixNow, fixOpen, halt, hold, idle, later, leave, live, nearestTo, once, openDoor, phones, seenBy, send, sendFolk, shake, steady, stir, STRIDE, tie, trip, unitsIn } from './deeds';
 import { pickLine, say, TALK, tell } from './lines';
 import { grab } from './kerb';
@@ -138,7 +138,7 @@ export function ways(e: Env, m: Man, id: string): { how: string; secs: number; p
   const out: { how: string; secs: number; p: number }[] = [];
   if (d && d.lk !== 'safe') {
     if (d.lk === 'wall') return [{ how: 'dig', secs: 14 * 60, p: 1 }];
-    if (d.lk === 'glass') { if (lv > 0 && !open) out.push({ how: 'cut', secs: [0, 120, 80, 50][lv], p: 0.94 }); out.push({ how: 'smash', secs: 6, p: 1 }); return out; }
+    if (d.lk === 'glass') { if (!open) out.push(lv > 0 ? { how: 'cut', secs: [0, 120, 80, 50][lv], p: 0.94 } : { how: 'paper', secs: 100, p: chance(e, m, 0.86, 'mechanic', 'cunning') }); out.push({ how: 'smash', secs: 6, p: 1 }); return out; }
     if (open) return [{ how: 'force', secs: [0, 6, 12, 40][lock], p: 1 }];
     if (e.n.mode === 'guise' && folkNear(e, d).length) out.push({ how: 'ask', secs: 18, p: chance(e, m, 0.62, 'talker', 'presence') });
     const cased = knows(e, 'doors');
@@ -164,7 +164,7 @@ export function ways(e: Env, m: Man, id: string): { how: string; secs: number; p
 export const opener = (e: Env): Folk | undefined => e.n.folk.find((f) => f.k === 'boss' && f.from === undefined && (f.st === 'held' || f.st === 'tied' || f.st === 'calm' || f.st === 'bought')) ?? e.n.folk.find((f) => f.k === 'clerk' && f.from === undefined && !!e.p.rooms.find((r) => r.id === f.r) && (f.st === 'held' || f.st === 'tied') && (e.p.t === 'track' || e.p.t === 'rail'));
 const folkNear = (e: Env, d: Door) => e.n.folk.filter((f) => (f.r === d.a || f.r === d.b) && f.st === 'calm' && f.from === undefined);
 /** What each way of opening a thing sounds like, a turn. */
-const RACKET: Record<string, number> = { cutters: 1.2, pick: 0.3, dial: 0, cut: 1, dig: 1.1, drill: 2.3, peel: 1.7, bar: 1.4, force: 0, smash: 0, soup: 0, combo: 0, ask: 0, make: 0 };
+const RACKET: Record<string, number> = { cutters: 1.2, paper: 0.4, pick: 0.3, dial: 0, cut: 1, dig: 1.1, drill: 2.3, peel: 1.7, bar: 1.4, force: 0, smash: 0, soup: 0, combo: 0, ask: 0, make: 0 };
 
 /** The door or the box he would start on to get at something worth having. */
 function obstacle(e: Env, m: Man): { id: string; box?: boolean } | undefined {
@@ -343,7 +343,9 @@ function happen(e: Env) {
   }
   if (d.k === 'call') { callLaw(e, 'phone', false); return; }
   // the trouble that belongs to the place, if it still makes sense when its time comes. On a street it can come on the way to the car
-  if ((n.out && e.p.t !== 'street') || n.law.called !== undefined) return;
+  // and not with the police at the door; on a quiet night, not once they have been sent for
+  const late = n.law.here !== undefined || (n.law.due !== undefined && n.law.due - n.t < 30) || (n.mode === 'quiet' && n.law.called !== undefined);
+  if ((n.out && e.p.t !== 'street') || late) return;
   const cast = ready(e, d.k);
   if (cast) halt(e, d.k, cast); else if (!d.x?.again) n.due.push({ k: d.k, at: n.t + e.rng.int(60, 200), x: { again: 1 } });
 }
@@ -496,6 +498,12 @@ function crew(e: Env, dt: number) {
 function came(e: Env, m: Man) {
   const wire = e.p.fixes.find((f) => f.k === 'alarm');
   if (wire && openTo(e, wire.r, m.r) && e.n.alarm !== 'none' && !e.n.had.saw_alarm && !knows(e, 'alarm') && e.n.mode !== 'open') { e.n.had.saw_alarm = 1; say(e, '{M} {has|have} seen the alarm box on the wall.', undefined, { m }); }
+  // whoever has his hands on something that is wired is told so, before it moves
+  if (e.n.had.saw_alarm && e.n.mode !== 'open' && !e.n.had.wire_left) for (const o of e.n.men) {
+    const d = o.doing;
+    if (o.st !== 'in' || !d?.on || (d.k !== 'door' && d.k !== 'box') || d.how === 'ask' || !live(e, d.on) || e.n.had[`warn_${d.on}`]) continue;
+    e.n.had[`warn_${d.on}`] = 1; e.n.had.saw_wire = 1; halt(e, 'wired', { m: o.id, on: d.on }); return;
+  }
   for (const f of e.p.fixes) if (f.extra && f.r === m.r && !e.n.had[`found_${f.id}`] && !(e.way.want?.includes(f.id)) && e.rng.chance(knows(e, 'goods') ? 0.9 : 0.35)) { e.n.had[`found_${f.id}`] = 1; halt(e, 'found', { m: m.id, on: f.id }); return; }
   if (m.doing?.k === 'stand' && m.doing.on && isBox(e, m.doing.on)) halt(e, 'box', { m: m.id, on: m.doing.on });
 }
@@ -514,7 +522,7 @@ function labour(e: Env, m: Man, d: Doing, dt: number) {
   // under a story, a man with his hands in something is a man somebody may look at
   if (n.mode === 'guise' && (d.k === 'door' || d.k === 'box' || d.k === 'bag' || d.k === 'wire') && d.how !== 'ask' && !e.way.cover?.includes(d.k)) {
     const eyes = e.n.folk.filter((f) => f.st === 'calm' && f.from === undefined && openTo(e, f.r, m.r)).length;
-    stir(e, Math.min(3, eyes) * (e.s.have.uniforms ? 0.8 : 1.3) * (dt / 6) * (1 - (m.sk.discretion - 9) * 0.03));
+    stir(e, Math.min(3, eyes) * (e.s.have.uniforms ? 0.8 : 1.3) * (dt / 6) * (1 - (m.sk.discretion - MID) * 0.03));
   }
   d.left -= dt;
   if ((d.k === 'door' || d.k === 'box') && d.on) (fix ? fixNow(e, d.on) : doorNow(e, d.on)).left = Math.max(0, d.left);
@@ -525,9 +533,9 @@ function labour(e: Env, m: Man, d: Doing, dt: number) {
 function start(e: Env, m: Man, d: Doing, thing: string) {
   const { n } = e;
   // the first time a hand is laid on something that is still wired
-  if (d.on && (d.k === 'door' || d.k === 'box') && live(e, d.on) && n.mode !== 'open') {
+  if (d.on && (d.k === 'door' || d.k === 'box') && d.how !== 'ask' && live(e, d.on) && n.mode !== 'open') {
     const lv = m.lv.mechanic ?? 0;
-    if (!n.had[`warn_${d.on}`] && e.rng.chance([0.12, 0.6, 0.85, 1][lv])) { n.had[`warn_${d.on}`] = 1; n.had.saw_wire = 1; halt(e, 'wired', { m: m.id, on: d.on }); return; }
+    if (!n.had[`warn_${d.on}`] && (n.had.saw_alarm || knows(e, 'alarm') || e.rng.chance([0.35, 0.7, 0.9, 1][lv]))) { n.had[`warn_${d.on}`] = 1; n.had.saw_wire = 1; halt(e, 'wired', { m: m.id, on: d.on }); return; }
   }
   if (d.k === 'box' && d.how && ['dial', 'drill', 'peel', 'soup'].includes(d.how)) tell(e, d.how as 'dial', undefined, { m });
   else if (d.k === 'bag' && once(e, `b_${d.on}`)) tell(e, 'bagging', undefined, { m, x: { on: thing } });
@@ -541,6 +549,7 @@ function done(e: Env, m: Man, d: Doing, fix: Fix | undefined, door: Door | undef
       const now = doorNow(e, d.on!);
       if (w && !rng.chance(w.p)) {
         now.tried = (now.tried ?? 0) + 1; now.left = undefined;
+        if (d.how === 'paper') { openDoor(e, d.on!, true); did(m, 'door'); stir(e, 34, m.r); tell(e, 'paper_bad', 'bad', { m, x }); if (live(e, d.on!)) trip(e, d.on!, m); return; }
         if (d.how === 'ask') { stir(e, 14); now.how = undefined; halt(e, 'refused', { m: m.id, on: d.on }); return; }
         if (now.tried >= 2) { halt(e, 'stubborn', { m: m.id, on: d.on }); return; }
         tell(e, 'pick_bad', undefined, { m, x });
@@ -554,6 +563,7 @@ function done(e: Env, m: Man, d: Doing, fix: Fix | undefined, door: Door | undef
       if (d.how === 'force') { stir(e, n.mode === 'open' ? 6 : 26, m.r); tell(e, 'forced', undefined, { m, x }); }
       else if (d.how === 'smash') { stir(e, n.mode === 'open' ? 10 : 46, m.r); tell(e, 'smashed', undefined, { m, x }); }
       else if (d.how === 'cut') tell(e, 'glass', undefined, { m, x });
+      else if (d.how === 'paper') { stir(e, 7, m.r); tell(e, 'paper', undefined, { m, x }); }
       else if (d.how === 'cutters') { stir(e, 3, m.r); tell(e, 'cutters', undefined, { m, x }); }
       else if (d.how === 'dig') { say(e, 'The last brick comes out in {ms} hands. On the other side it is dark, and cooler, and smells of paper.', 'good', { m }); steady(e, 8); }
       else if (d.how === 'ask') say(e, '{M} {knocks|knock}, and {says|say} something, and {on} is opened from the inside.', undefined, { m, x });
@@ -685,7 +695,7 @@ function meet(e: Env) {
       n.had[key] = n.t;
       if (n.hush || (f.told === `stay_${f.r}`)) {
         const r = roomOf(e, f.r);
-        const bad = clamp(0.5 - r.hide * 0.13 + (r.lit ? 0.15 : 0) + (here.length - 1) * 0.05 - (here.reduce((q, m) => q + m.sk.discretion - 9, 0) / here.length) * 0.02 + (signs(e, f.r) ? 0.3 : 0) + (f.st === 'look' ? 0.12 : 0), 0.04, 0.9);
+        const bad = clamp(0.5 - r.hide * 0.13 + (r.lit ? 0.15 : 0) + (here.length - 1) * 0.05 - (here.reduce((q, m) => q + m.sk.discretion - MID, 0) / here.length) * 0.02 + (signs(e, f.r) ? 0.3 : 0) + (f.st === 'look' ? 0.12 : 0), 0.04, 0.9);
         if (rng.chance(bad)) halt(e, 'seen', { f: f.id, m: rng.pick(here).id, r: f.r });
         else { tell(e, 'passed', 'good', { f }); f.st = 'calm'; stir(e, -12); steady(e, 4); did(lead(e), 'still'); }
         return;
@@ -703,11 +713,11 @@ function meet(e: Env) {
     }
     // where he is going next: a man who knows the round, or has a lookout, hears him coming
     const coming = f.path?.find((q) => q.r && q.r !== f.r);
-    if (coming?.r && dist(f, coming) < 13 && f.told !== coming.r) {
+    if (coming?.r && dist(f, coming) < 13 && f.told !== coming.r && n.t - (n.had[`c_${f.id}_${coming.r}`] ?? -999) > 200) {
       const there = crewIn(e, coming.r);
       if (there.length) {
         const warned = lookout(e, f.r) ?? (knows(e, 'rounds') ? there[0] : openTo(e, f.r, coming.r) ? there[0] : undefined);
-        if (warned) { f.told = coming.r; if (n.hush) { say(e, '{F} is coming this way.', 'bad', { f }); continue; } halt(e, 'coming', { f: f.id, m: warned.id, r: coming.r, early: 1 }); return; }
+        if (warned) { f.told = coming.r; n.had[`c_${f.id}_${coming.r}`] = n.t; if (n.hush) { say(e, '{F} is coming this way.', 'bad', { f }); continue; } halt(e, 'coming', { f: f.id, m: warned.id, r: coming.r, early: 1 }); return; }
       }
     }
   }
@@ -757,7 +767,7 @@ function gauge(e: Env, dt: number) {
     // a man who does not know the place looks about him, and people notice it
     const lost = (['who', 'rounds', 'goods'] as const).filter((k) => !knows(e, k)).length;
     stir(e, (n.hush ? -2.2 : -0.35) * (dt / 6) + 0.12 + lost * 0.2);
-    if (n.stir >= 48 + (n.had.asks ?? 0) * 9 && n.t - (n.had.asked ?? -999) > 110) {
+    if (n.stir >= 48 + (n.had.asks ?? 0) * 9 && (n.had.asks ?? 0) < 3 && n.t - (n.had.asked ?? -999) > 110) {
       const f = n.folk.filter((q) => q.st === 'calm' && q.from === undefined && q.k !== 'dog' && inside(e).some((m) => openTo(e, m.r, q.r))).sort((a, b) => b.brave - a.brave)[0];
       if (f) { n.had.asked = n.t; n.had.asks = (n.had.asks ?? 0) + 1; const m = nearestTo(e, f); halt(e, 'asks', { f: f.id, m: m?.id }); return; }
     }
@@ -772,13 +782,13 @@ function gauge(e: Env, dt: number) {
         const held = folkIn(e, r.id).filter((f) => f.st === 'held');
         if (!held.length) continue;
         ppl += held.length;
-        const cap = crewIn(e, r.id).reduce((q, m) => q + (m.doing?.k === 'hold' || m.doing?.k === 'stand' ? 3 : 1.2) + (m.lv.gun ?? 0) * 1.2 + (m.sk.presence > 11 ? 1 : 0), 0);
+        const cap = crewIn(e, r.id).reduce((q, m) => q + (m.doing?.k === 'hold' || m.doing?.k === 'stand' ? 3 : 1.2) + (m.lv.gun ?? 0) * 1.2 + (m.sk.presence > 8 ? 1 : 0), 0);
         over += Math.max(0, held.length - cap);
       }
       stir(e, (0.14 + ppl * 0.04 + over * 0.34) * (n.had.calmed ? 0.7 : 1));
     }
     const ppl = n.folk.filter((f) => f.st === 'held' && f.k !== 'car' && crewIn(e, f.r).length);
-    if (ppl.length && n.stir >= 44 + (n.had.uneasy ?? 0) * 16 && (n.had.uneasy ?? 0) < 3 && n.t - (n.had.restless ?? -99) > 70) { n.had.restless = n.t; n.had.uneasy = (n.had.uneasy ?? 0) + 1; halt(e, 'restless', { f: rng.pick(ppl).id }); return; }
+    if (ppl.length && n.stir >= 44 + (n.had.uneasy ?? 0) * 16 && (n.had.uneasy ?? 0) < 2 && n.t - (n.had.restless ?? -99) > 70) { n.had.restless = n.t; n.had.uneasy = (n.had.uneasy ?? 0) + 1; halt(e, 'restless', { f: rng.pick(ppl).id }); return; }
     if (ppl.length && n.stir >= 74 && once(e, 'hero')) { const f = [...ppl].sort((a, b) => b.brave - a.brave)[0]; halt(e, 'hero', { f: f.id, m: nearestTo(e, f)?.id }); return; }
     if (n.stir >= 99 && ppl.length) {
       say(e, once(e, 'broke') ? 'Somebody runs, and then they all run. The door is not wide enough for them.' : 'More of them have got out.', 'bad');
@@ -844,7 +854,7 @@ export function hush(e: Env, on?: boolean) {
   if (n.mode === 'open') {
     const m = lead(e);
     const k = (n.shouts = (n.shouts ?? 0) + 1);
-    const by = [16, 11, 6, 2][Math.min(3, k - 1)] + Math.max(0, m.sk.presence - 9);
+    const by = [16, 11, 6, 2][Math.min(3, k - 1)] + Math.max(0, m.sk.presence - MID);
     stir(e, -by);
     say(e, pickLine(e, 'shout', k < 3 ? ['"Eyes on the floor," {m} {says|say}. "All of you. It is nearly done."', '"Nobody is going to be hurt," {m} {says|say}, loud enough to frighten them.', '{M} {fires|fire} nothing, and {lets|let} them hear the hammer.'] : ['{M} {shouts|shout} again. They have heard it before.', '{Ms} voice has started to go.']), undefined, { m });
     return;
@@ -893,7 +903,7 @@ export function verbsFor(e: Env, m: Man, id: string): Verb[] {
   if (id === 'car' && m.st === 'in') out.push({ key: 'car', label: m.load ? 'Take it to the car' : 'Go to the car' });
   return out;
 }
-export const HOW_LABEL: Record<string, string> = { cutters: 'Use the cutters', pick: 'Pick it', force: 'Force it', cut: 'Cut the glass', smash: 'Smash it', dig: 'Dig', dial: 'Work the dial', drill: 'Drill it', soup: 'Blow it', peel: 'Peel the back off', bar: 'Use the bar', combo: 'Use the numbers', ask: 'Knock, and ask', make: 'Make him open it' };
+export const HOW_LABEL: Record<string, string> = { cutters: 'Use the cutters', pick: 'Pick it', force: 'Force it', cut: 'Cut the glass', paper: 'Treacle and brown paper', smash: 'Smash it', dig: 'Dig', dial: 'Work the dial', drill: 'Drill it', soup: 'Blow it', peel: 'Peel the back off', bar: 'Use the bar', combo: 'Use the numbers', ask: 'Knock, and ask', make: 'Make him open it' };
 const pc = (p: number) => `${Math.round(p * 100)} in 100`;
 export const mins = (s: number) => (s < 90 ? `${Math.round(s / 5) * 5} seconds` : `about ${Math.round(s / 60)} minutes`);
 /** His chance of getting hold of somebody without a sound. */

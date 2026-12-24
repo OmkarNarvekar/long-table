@@ -1,7 +1,7 @@
 // The words of the night that are not a question: what the crew sees and says while the clock runs. A line is a template.
 // {m} is the man it is about ("Lou", or "you"), {f} the stranger ("the watchman", or his name when it is known), {r} the room.
 // {has|have} picks the verb that goes with {m}; {fhas|fhave} is never needed, because a stranger is never "you".
-import type { Env } from './env';
+import { inside, type Env } from './env';
 import type { Folk, Man, NightLine } from './types';
 
 const cap = (s: string) => s.replace(/^(["']?)([a-z])/, (_, q, c) => q + c.toUpperCase());
@@ -9,6 +9,8 @@ const cap = (s: string) => s.replace(/^(["']?)([a-z])/, (_, q, c) => q + c.toUpp
 export const manName = (m: Man) => (m.you ? 'you' : m.n);
 export const folkName = (e: Env, f: Folk) => (f.name && e.s.known.who ? f.name : f.n);
 
+/** How they leave: with something, or without. */
+export const armful = (e: Env): string => (inside(e).some((m) => m.load > 0) ? 'with your arms full' : e.n.car.v ? 'with your hands empty and the car half full' : 'with nothing in your hands');
 export function fmt(e: Env, s: string, who: { m?: Man; f?: Folk; r?: string; o?: Man; x?: Record<string, string | number> } = {}): string {
   const m = who.m ?? e.m, f = who.f ?? e.f;
   const room = who.r ?? e.r ?? m?.r;
@@ -72,6 +74,8 @@ export const LINES = {
   forced: ['{On} comes away from its frame with a crack like a dropped plank.', '{M} {puts|put} the bar in and {leans|lean}. {On} gives all at once.', 'Wood splits. {On} is open, and it will never shut again.'],
   cutters: ['{M} {puts|put} the cutters to {on} and {leans|lean}. It gives with a crack like a knuckle.', 'One bite, and another. {On} hangs open.'],
   glass: ['{M} {cuts|cut} a round out of the glass and {lifts|lift} it away on a sucker.', 'The pane comes out whole. {M} {sets|set} it down like a tray of eggs.'],
+  paper: ['The pane comes away in one piece, stuck to a sheet of brown paper. {M} {has|have} treacle to the elbows.', 'There is a sound like a biscuit. {M} {peels|peel} the window out of its frame on the paper.'],
+  paper_bad: ['The paper gives, and most of the window goes in without it.', 'It comes away beautifully, except for one piece, which falls three floors of silence onto a tin tray.'],
   smashed: ['The glass goes. It goes on going for what feels like a minute.', 'Glass all over the floor, and under everybody\'s shoes.'],
   walked: ['{On} is on the latch, as promised.', '{On} opens to the hand.'],
   wire: ['{M} {bridges|bridge} the wire and {cuts|cut} behind it. The needle on the box does not move.', '{M} {takes|take} the cover off the alarm box, {looks|look} for a long minute, and {cuts|cut} one wire out of five.'],

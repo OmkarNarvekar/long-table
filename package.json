@@ -35,6 +35,7 @@
     "check:city": "tsx src/headless/city.ts 4242",
     "check:economy": "tsx src/headless/economy.ts 4242",
     "check:jobs": "tsx src/headless/jobs.ts 4242",
+    "check:heists": "tsx src/headless/heists.ts 4242",
     "check:watch": "tsx src/headless/watch.ts 4242 3",
     "check:ties": "tsx src/headless/ties.ts 4242 15",
     "check:chair": "tsx src/headless/chair.ts 4242",

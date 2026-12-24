@@ -25,7 +25,7 @@ export function moment(e: Env): Moment | undefined {
   if (!f || !m || !e.n.signal) return undefined;
   const car = f.k === 'car';
   const why: string[] = [];
-  let p = e.n.mode === 'guise' ? chance(e, m, 0.6, e.way.posts[0] === 'wheel' ? 'wheelman' : 'talker', 'cunning') : car ? chance(e, m, 0.62, 'wheelman', 'nerve') : chance(e, m, 0.68, 'muscle', 'nerve');
+  let p = e.n.mode === 'guise' ? chance(e, m, 0.55, e.way.posts[0] === 'wheel' ? 'wheelman' : 'talker', 'cunning') : car ? chance(e, m, 0.62, 'wheelman', 'nerve') : chance(e, m, 0.68, 'muscle', 'nerve');
   // the middle of the block is the place: too early and he runs back, too late and he is at the door
   const off = Math.abs(f.x - 52);
   p -= off > 30 ? 0.2 : off > 18 ? 0.09 : off < 9 ? -0.06 : 0;

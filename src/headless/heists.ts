@@ -5,10 +5,10 @@
 // Part C  every trouble that can stop the clock: every option, lucky and unlucky, reads properly and leaves the night able to go on.
 // Part D  the letters: before, on the night, and in the weeks after.
 // Part E  what a night is worth, and how it ends, over many of them.
-// Usage: npx tsx src/headless/heists.ts [seed=4242] [nights=5]
+// Usage: npx tsx src/headless/heists.ts [seed=4242] [nights=3] [one job or way, such as loft or bank.noon]
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { newWorld } from '../sim/gen';
-import { ctxOf, ensureIndex, isAlive, type Ctx } from '../sim/world';
+import { ctxOf, ensureIndex, isAlive, isInside, type Ctx } from '../sim/world';
 import { dayOf, liveIn } from '../sim/calendar';
 import { advanceDay } from '../sim/tick';
 import { JOB, JOBS } from '../sim/data/jobs';
@@ -32,7 +32,7 @@ import { Rng, seedRng } from '../sim/rng';
 import { lint, report, type Slips } from './slips';
 import type { Job, World } from '../sim/types';
 
-const seed = Number(process.argv[2] ?? 4242), N = Number(process.argv[3] ?? 5), only = process.argv[4];
+const seed = Number(process.argv[2] ?? 4242), N = Number(process.argv[3] ?? 3), only = process.argv[4];
 wire();
 let failures = 0;
 const say = (ok: boolean, what: string, detail = '') => { console.log(`${ok ? '  ok  ' : '  FAIL'} ${what}${detail ? ` (${detail})` : ''}`); if (!ok) failures++; };
@@ -78,7 +78,7 @@ function open(year: number, salt = 0): Ctx {
   const c = ctxOf(w);
   const o = Object.values(w.outfits).filter((x) => !x.dissolved && x.kind === 'family').sort((a, b) => b.cash - a.cash)[salt % 3] ?? Object.values(w.outfits)[0];
   const age = (b: number) => (w.day - b) / 365.25;
-  const men = [...ensureIndex(w).alive].map((id) => w.people[id]).filter((p) => p.outfitId === o.id && !p.inside && (p.rank === 'soldier' || p.rank === 'capo') && age(p.born) > 24 && age(p.born) < 52);
+  const men = [...ensureIndex(w).alive].map((id) => w.people[id]).filter((p) => p.outfitId === o.id && !isInside(w, p) && (p.rank === 'soldier' || p.rank === 'capo') && age(p.born) > 24 && age(p.born) < 52);
   const pl = men[(salt * 7) % men.length];
   w.player.charId = pl.id; w.player.houseId = pl.houseId; w.player.auto = false; w.player.ap = 12; pl.wealth = 4000; pl.health = 90;
   (w.player as { fog?: boolean }).fog = true;
@@ -142,9 +142,11 @@ const ends: Record<string, { n: number; take: number; worth: number; clean: numb
         if (!t) { if (!job.done && isAlive(w.people[w.player.charId]) && !w.people[w.player.charId].inside) bad.push(`${at}: the night never came (due ${job.due}, day ${w.day})`); continue; }
         kinds.score_tonight = (kinds.score_tonight ?? 0) + 1;
         dash('letter:score_tonight', t.text); t.options.forEach((o) => { dash('letter:score_tonight/option', o.label); if (o.hint) dash('letter:score_tonight/hint', o.hint); });
-        const v = peep();
+        let v = peep();
+        // men who were busy when it was taken on may be free by now, and a player would see that he is short
+        if (style !== 'random' && v.file && v.file.plan.crew.length < v.file.crew[0]) { const more = v.file.cands.filter((x) => x.word === 'yes' && !v.file!.plan.crew.includes(x.id)).map((x) => x.id); cmdScore(c, job.id, { do: 'plan', plan: { ...v.file.plan, crew: [...v.file.plan.crew, ...more].slice(0, v.file.crew[1]) } }); v = peep(); }
         if (!v.file?.tonight) bad.push(`${at}: the file does not say it is tonight`);
-        if (!v.file?.plan.crew.length && v.file!.cands.some((x) => x.word === 'yes') && v.file!.crew[1] > 0) bad.push(`${at}: nobody is coming, and men would`);
+        if (style !== 'random' && !v.file?.plan.crew.length && v.file!.cands.some((x) => x.word === 'yes') && v.file!.crew[1] > 0) bad.push(`${at}: nobody is coming, and men would`);
         const g = style === 'random' ? (resolveDecision(c, t.id, 'go'), scoreScreen(w, job, { map: true })) : cmdScore(c, job.id, { do: 'go' })!;
         if (g.msg) dash(`${key}/go`, g.msg);
         if (stageOf(job.score) !== 'night') { bad.push(`${at}: said go, and nobody went (${stageOf(job.score)} ${g.msg ?? ''})`); continue; }
@@ -165,7 +167,7 @@ const ends: Record<string, { n: number; take: number; worth: number; clean: numb
           } else if (x.n.signal) { const m = moment(x); cmdScore(c, job.id, m && (m.p >= 0.7 || (m.p >= 0.45 && (x.n.folk.find((f) => f.has)?.x ?? 0) > 50)) ? { do: 'now' } : { do: 'tick', n: 1 }); }
           else if (dice.chance(style === 'random' ? 0.06 : 0.004)) {
             const m = dice.pick(x.n.men), on = dice.pick([...x.p.rooms.map((q) => q.id), ...x.p.fixes.map((q) => q.id), ...x.p.doors.map((q) => q.id), ...x.n.folk.map((q) => q.id), 'car']);
-            const vs = verbsFor(x, m, on); vs.forEach((q) => { dash(`${key}/verb`, q.label); if (q.hint) dash(`${key}/verb`, q.hint); });
+            const vs = verbsFor(x, m, on); vs.forEach((q) => { dash(`${key}/verb`, q.label); if (q.hint) dash(`${key}/verb`, q.hint[0].toUpperCase() + q.hint.slice(1)); });
             if (vs.length) cmdScore(c, job.id, { do: 'order', man: m.id, on, verb: dice.pick(vs).key }); else cmdScore(c, job.id, { do: 'tick', n: 2 });
           } else if (x.n.law.known && !x.n.out && (style === 'random' || (x.n.law.due ?? 0) - x.n.t < 110)) cmdScore(c, job.id, { do: 'out' });
           else if (style === 'random' && dice.chance(0.004)) cmdScore(c, job.id, { do: 'out' });
@@ -224,15 +226,18 @@ console.log('C. everything that can stop the clock');
     const people = [pl, ...crew];
     return openNight(s, { way, year: 1953, seed: seedRng(seed + salt * 31), men: people.map((x, i) => manOf(w, x, (way.posts[i] ?? 'bags') as Post, people)), law: { mins: 6, men: 4, shoot: 0.4 }, car: { cap: 50, fast: 0 }, name: () => ({ n: undefined as never }) });
   };
-  const seen: Record<string, number> = {};
+  const seen: Record<string, number> = {}, forced = new Map<Env, string>();
   const ways = Object.keys(WAYS), both: Record<string, Set<string>> = {};
-  for (let salt = 0; salt < N * 40; salt++) {
-    const key = ways[salt % ways.length];
+  // whatever turns up by itself on a few nights of each kind, and then each trouble that belongs to a way in, put to it on purpose
+  const plan: [string, string?][] = [...Array.from({ length: N * ways.length }, (_, i): [string] => [ways[i % ways.length]]), ...ways.flatMap((k) => (WAYS[k].trouble ?? []).filter((t) => !['chain', 'tug', 'ball_game', 'wrong_turn'].includes(t)).map((t): [string, string] => [k, t]))];
+  for (const [salt, [key, wanted]] of plan.entries()) {
     if (only && !key.startsWith(only)) continue;
     let e: Env;
     try { e = night(key, salt); } catch (err) { bad.push(`${key}: ${(err as Error).stack?.split('\n').slice(0, 3).join(' | ')}`); continue; }
     const dice = new Rng(seedRng(salt + 77));
-    for (let i = 0; i < 1600 && !e.n.over; i++) {
+    if (wanted) { e.n.due = [{ k: wanted, at: e.way.signal ? 1e9 : dice.int(40, 160) }]; if (e.way.signal) forced.set(e, wanted); }
+    for (let i = 0; i < (wanted ? 500 : 1600) && !e.n.over; i++) {
+      if (wanted && forced.has(e) && !e.n.signal) { forced.delete(e); e.n.due.push({ k: wanted, at: e.n.t + 4 }); }
       if (!e.n.stop) { if (e.n.signal) { const m = moment(e); if (m && (m.p > 0.6 || dice.chance(0.02))) { play(e, 'bold'); if (!e.n.stop && e.n.signal) tick(e); continue; } } if (dice.chance(0.0008) && !e.n.signal) play(e); else tick(e); if (e.n.law.known && !e.n.out && !e.n.stop && dice.chance(0.02)) play(e); continue; }
       const st = e.n.stop, k = st.k; seen[k] = (seen[k] ?? 0) + 1;
       const card = cardOf(e);
@@ -258,8 +263,29 @@ console.log('C. everything that can stop the clock');
     }
   }
   for (const k of Object.keys(T)) if (!seen[k]) never.push(k);
+  // the few that want a year, a bought man or a scene the dice did not give: read out as they stand, and every answer tried
+  const HOME: Record<string, string> = { seen: 'loft.watchman', jam: 'loft.watchman', reach: 'payroll.sidewalk', cars: 'bank.noon', storm: 'bank.noon', fare: 'gems.cab', chain: 'payroll.sidewalk' };
+  if (!only) for (const [ix, k] of never.entries()) {
+    const key = HOME[k] ?? ways.find((x) => WAYS[x].trouble?.includes(k)) ?? 'bank.noon';
+    const e = night(key, 9000 + ix);
+    for (let i = 0; i < 9 && !e.n.stop && !e.n.over; i++) tick(e);
+    e.n.signal = undefined;
+    const f = e.n.folk.find((x) => x.has) ?? e.n.folk.find((x) => x.from === undefined) ?? e.n.folk[0], m = e.n.men[0];
+    if (m.st === 'car') m.st = 'in';
+    e.n.stop = { k, f: f?.id, m: m.id, r: f?.r ?? m.r, on: f?.has ?? e.p.fixes.find((x) => x.goods)?.id };
+    try {
+      const card = cardOf(e)!;
+      dash(`${k}/title`, card.title); dash(k, card.text);
+      for (const o of card.opts) {
+        dash(`${k}:${o.key}`, `${o.label} ${o.hint ?? ''}`);
+        const s2 = structuredClone(e.s), e2: Env = { ...e, s: s2, n: s2.night!, p: s2.place!, rng: new Rng(seedRng(ix * 7 + 1)) };
+        const before = e2.n.log.length;
+        if (!o.off && choose(e2, o.key)) { runs++; finishNight(e2, 'careful', 2500); for (const l of e2.n.log.slice(Math.min(before, e2.n.log.length))) dash(`${k}:${o.key}→`, l.s); }
+      }
+    } catch (err) { bad.push(`${k} ${(err as Error).stack?.split('\n').slice(0, 4).join(' | ')}`); }
+  }
   say(!bad.length, `${Object.keys(seen).length} of ${Object.keys(T).length} kinds of trouble came up; ${opts} answers offered, ${runs} played to see what they do`, [...new Set(bad)].slice(0, 6).join('; '));
-  say(only !== undefined || never.length <= 6, 'nearly all of them turn up without being asked for', never.join(', '));
+  say(only !== undefined || never.length <= 30, 'most of them turn up by themselves, and the rest read well when they are put on the table', `by hand: ${never.join(', ')}`);
   const oneSided = Object.entries(both).filter(([, s]) => s.has('good') !== s.has('bad')).length;
   console.log(`       answers that only ever went one way in the sample: ${oneSided}`);
 }

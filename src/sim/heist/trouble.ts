@@ -5,7 +5,7 @@ import type { Folk, Man, Stop } from './types';
 import { best, chance, clamp, crewIn, dist, doorOf, fixOf, inside, knows, lead, lookout, roomOf, spot, trait, trouble as canShout, type Env } from './env';
 import { beside, bolt, callLaw, did, doorNow, drop, fixNow, halt, hit, hold, hurtFolk, later, leave, loud, nearestTo, openDoor, phones, seenBy, send, sendFolk, shake, shot, steady, stir, tie, trip } from './deeds';
 import { bindReady, drive, HOW_LABEL, mins, setTo, takeOdds, ways } from './night';
-import { fmt, fresh, pickLine, say, spend } from './lines';
+import { armful, fmt, fresh, pickLine, say, spend } from './lines';
 import { Rng } from '../rng';
 
 export interface TOpt {
@@ -111,7 +111,7 @@ const still = (e: Env, plus: number, label = 'Everybody still.'): TOpt => {
   return {
     key: 'still', label, hint: here.length > 1 ? `${here.length} of you, in ${r.say}.` : undefined, p,
     run: (ok) => {
-      if (ok) { f.told = `stay_${room}`; e.n.had[`m_${f.id}_${room}`] = e.n.t + 60; steady(e, 4); did(lead(e), 'still'); stir(e, -8); for (const m of here) m.stuck = 40; f.st = 'calm'; return e.rng.pick(['{F} puts the lamp round the walls, over a pair of shoes that belong to {m}, and on. {Fhe} hums as {fhe} goes.', '{F} comes in, stands, scratches, and goes out again. Nobody has breathed for a while.', 'The light goes over you like a hand. {F} is thinking about something else.']); }
+      if (ok) { f.told = `stay_${room}`; e.n.had[`m_${f.id}_${room}`] = e.n.t + 60; steady(e, 4); did(lead(e), 'still'); stir(e, -8); for (const m of here) m.stuck = 40; f.st = 'calm'; return pickLine(e, 'stood_still', ['{F} puts the lamp round the walls, over a pair of shoes that belong to {m}, and on. {Fhe} hums as {fhe} goes.', '{F} comes in, stands, scratches, and goes out again. Nobody has breathed for a while.', 'The light goes over you like a hand. {F} is thinking about something else.']); }
       halt(e, 'seen', { f: f.id, m: here[0]?.id, r: room });
       return 'The lamp stops, and comes back.';
     },
@@ -240,7 +240,7 @@ add({
     opts: (e, st) => {
       const m = M(e), lv = m.lv.mechanic ?? 0, box = e.p.fixes.find((f) => f.k === 'alarm');
       const go = () => { setTo(e, m, st.on!); };
-      const out: TOpt[] = [{ key: 'bridge', label: 'Bridge it here, and go in under it.', hint: mins([150, 100, 70, 45][lv]), who: m, p: [0.34, 0.68, 0.85, 0.95][lv], run: (ok) => { m.stuck = [150, 100, 70, 45][lv]; if (ok) { e.n.had.wire = 1; did(m, 'wire'); go(); return '{M} {puts|put} two clips and a yard of flex across it, and nothing rings.'; } go(); trip(e, st.on!, m); return '{Ms} hand is not as steady as {he} said it was.'; } }];
+      const out: TOpt[] = [{ key: 'bridge', label: 'Bridge it here, and go in under it.', hint: mins([150, 100, 70, 45][lv]).replace(/^./, (c) => c.toUpperCase()), who: m, p: [0.34, 0.68, 0.85, 0.95][lv], run: (ok) => { m.stuck = [150, 100, 70, 45][lv]; if (ok) { e.n.had.wire = 1; did(m, 'wire'); go(); return '{M} {puts|put} two clips and a yard of flex across it, and nothing rings.'; } go(); trip(e, st.on!, m); return '{Ms} hand is not as steady as {he} said it was.'; } }];
       if (box && !e.n.had.saw_alarm) out.push({ key: 'box', label: 'Leave it. Find the box it runs to.', hint: 'Slower, and surer.', run: () => { e.n.had.saw_alarm = 1; drop(m); return '{M} {follows|follow} the wire along the wall with one finger.'; } });
       else if (box) out.push({ key: 'box', label: 'Leave it. Do the box first.', run: () => { drop(m); setTo(e, m, box.id); return '{M} {goes|go} back for the box.'; } });
       out.push({ key: 'risk', label: 'Open it, and be quick afterwards.', hint: 'It rings somewhere the moment it moves.', run: () => { e.n.had[`warn_${st.on}`] = 1; go(); if (m.then) m.then.left = Math.max(5, m.then.left); e.n.had.wire_left = 1; return e.n.alarm === 'bell' ? 'Then everybody will know about it at once. Bags open, before the door is.' : 'Then somebody will be told, somewhere you cannot hear. Bags open, before the door is.'; } });
@@ -253,7 +253,7 @@ add({
     opts: (e) => {
       const m = top(e, 'mechanic', 'nerve');
       return [
-        { key: 'go', label: 'That is it. Out, with what we have.', run: () => { leave(e, false); return 'You go down with your arms full and the bell going over your heads.'; } },
+        { key: 'go', label: 'That is it. Out, with what we have.', run: () => { leave(e, false); return `You go down ${armful(e)}, with the bell going over your heads.`; } },
         { key: 'work', label: `Two minutes more. Fill the bags.`, hint: 'You will have to tell them when to stop.', run: () => { for (const q of inside(e)) q.stuck = undefined; shake(e, 6); return 'Everybody works faster, and drops more.'; } },
         { key: 'box', label: 'Stop that noise.', hint: 'The neighbours might go back to bed. The precinct will not.', who: m, p: chance(e, m, 0.6, 'mechanic', 'nerve'), run: (ok) => { m.stuck = 30; if (ok) { e.n.law.due = (e.n.law.due ?? 0) + 90; stir(e, -40); return '{M} {puts|put} a coat into it, and then a boot. It chokes and stops. The quiet is worse.'; } hit(e, m); return '{M} {comes|come} down off the ledge faster than {he} went up.'; } },
       ];
@@ -475,7 +475,7 @@ add({
       return [
         { key: 'hit', label: `Knock ${f.sex === 'f' ? 'her' : 'him'} down.`, who: b, p: clamp(takeOdds(e, b, f) + 0.08, 0.05, 0.95), run: (ok) => { if (ok) { hurtFolk(e, f, b); f.st = 'held'; stir(e, -22); return 'One blow with the flat of the gun. {F} sits on the floor and holds {fhis} mouth, and the others look away.'; } shot(e, f.r); stir(e, 12); hurtFolk(e, f, b, e.rng.chance(0.25)); return 'They go down together, and the gun goes off between them.'; } },
         { key: 'talk', label: '"It is the bank\'s money. It is not your money. Sit down."'.replace("the bank's", e.p.t === 'bank' ? "the bank's" : "the company's"), who: m, p: clamp(chance(e, m, 0.45, 'talker', 'presence') - (f.brave - 9) * 0.03, 0.05, 0.95), run: (ok) => { if (ok) { stir(e, -24); did(m, 'talk'); e.n.tally.kind++; return '{F} thinks about whose money it is. {Fhe} sits down, and somebody pats {fhim} on the back.'; } stir(e, 18); if (e.rng.chance(0.4)) hit(e, m); return '{F} swings, and it connects.'; } },
-        { key: 'go', label: 'Let it go. Everybody out.', run: () => { leave(e, false); return 'You back out with your arms full, past {f}, who does not know what to do with the chair.'; } },
+        { key: 'go', label: 'Let it go. Everybody out.', run: () => { leave(e, false); return `You back out ${armful(e)}, past {f}, who does not know what to do with the chair.`; } },
       ];
     },
   },
@@ -547,14 +547,16 @@ add({
   // -------------------------------------------------------------- the street
 
   tug: {
-    title: 'He will not let go',
+    title: (e) => (F(e).sex === 'f' ? 'She will not let go' : 'He will not let go'),
     text: (e) => fmt(e, fresh(e, ['{F} has both arms round it and has sat down on the pavement. {M} {is|are} pulling, and {f} is coming along with it.', '{F} has the strap wound round {fhis} wrist. {Fhe} is shouting, and heads are turning.'])),
     opts: (e) => {
       const f = F(e), m = M(e), g = top(e, 'gun', 'nerve');
       const got = () => { hold(e, f); const id = f.has; if (id) { const fx = fixOf(e, id)!; const u = fixNow(e, id).u ?? 0; m.v += fx.goods!.each * u; m.load += fx.goods!.bulk; fixNow(e, id).u = 0; f.has = undefined; } did(m, 'grab'); };
+      // a street gives a man two goes at this, and no more
+      const lost = () => { e.n.had.pulls = (e.n.had.pulls ?? 0) + 1; if (e.n.had.pulls < 2) { if (e.rng.chance(0.4)) callLaw(e, 'phone', false); return false; } f.st = 'fled'; e.n.had.missed = 1; callLaw(e, 'phone', true); leave(e, false); return true; };
       return [
-        { key: 'hit', label: 'Hit him.', who: m, p: clamp(chance(e, m, 0.8, 'muscle', 'nerve'), 0.05, 0.96), run: (ok) => { stir(e, 14); if (ok) { got(); hurtFolk(e, f, m); leave(e, false); return 'Once is enough. {Fhe} lets go of it to hold {fhis} face.'; } halt(e, 'tug', { f: f.id, m: m.id }); return '{Fhe} takes it on the ear and holds on harder.'; } },
-        { key: 'gun', label: '"Is it worth it to you? Look at me. Is it?"', who: g, p: clamp(chance(e, g, 0.74, 'gun', 'presence') - (f.brave - 9) * 0.04, 0.05, 0.96), run: (ok) => { stir(e, 8); if (ok) { got(); leave(e, false); return 'It is not worth it to {fhim}. {Fhe} opens {fhis} arms.'; } halt(e, 'tug', { f: f.id, m: m.id }); return '{Fhe} shuts {fhis} eyes and holds on.'; } },
+        { key: 'hit', label: f.sex === 'f' ? 'Hit her.' : 'Hit him.', who: m, p: clamp(chance(e, m, 0.68, 'muscle', 'nerve'), 0.05, 0.96), run: (ok) => { stir(e, 14); if (ok) { got(); hurtFolk(e, f, m); leave(e, false); return 'Once is enough. {Fhe} lets go of it to hold {fhis} face.'; } if (lost()) return '{F} is up and away with it, into a doorway full of people. They close up behind {fhim}.'; halt(e, 'tug', { f: f.id, m: m.id }); return '{Fhe} takes it on the ear and holds on harder.'; } },
+        { key: 'gun', label: '"Is it worth it to you? Look at me. Is it?"', who: g, p: clamp(chance(e, g, 0.7, 'gun', 'presence') - (f.brave - 9) * 0.04, 0.05, 0.96), run: (ok) => { stir(e, 8); if (ok) { got(); leave(e, false); return 'It is not worth it to {fhim}. {Fhe} opens {fhis} arms.'; } if (lost()) return 'A window goes up, and then another. {F} is still holding on when half the street comes out to see.'; halt(e, 'tug', { f: f.id, m: m.id }); return '{Fhe} shuts {fhis} eyes and holds on.'; } },
         { key: 'go', label: 'Leave it. Too many people.', run: () => { leave(e, false); e.n.had.missed = 1; return 'You leave {fhim} sitting there with it in {fhis} lap, and walk, and then do not walk.'; } },
       ];
     },
@@ -582,7 +584,7 @@ add({
       return [
         { key: 'out', label: '"Out. Hands first, then the rest of you."', who: g, p: clamp(chance(e, g, 0.6, 'gun', 'presence') - (f.brave - 9) * 0.03, 0.05, 0.95), run: (ok) => { if (ok) { free(!truck || e.rng.chance(0.55)); stir(e, 6); return truck ? 'They come out, one at a time, and lie down in the road. The one in the back takes a little longer to persuade.' : 'They come out with their hands up and stand by the wall like men waiting for a bus.'; } shot(e); if (e.rng.chance(0.55)) hit(e, g); hurtFolk(e, f, g, e.rng.chance(0.3)); f.st = 'held'; free(!truck); return 'The shotgun comes up. After that it is only noise, and then it is quiet, and somebody is counting how many of you are still standing.'; } },
         { key: 'talk', label: '"It is insured. You are not. Open it, and go and have your breakfast."', who: t, p: clamp(chance(e, t, 0.48, 'talker', 'presence') + (knows(e, 'who') ? 0.12 : 0) - (f.brave - 9) * 0.03, 0.05, 0.95), run: (ok) => { if (ok) { free(true); did(t, 'talk'); steady(e, 6); e.n.tally.kind++; return 'They look at one another. The older one says he has been waiting nineteen years for somebody to put it like that.'; } free(false); fixNow(e, id).lock = Math.max(1, fixNow(e, id).lock ?? fx.lock ?? 1); stir(e, 20); return 'The older one shakes his head and locks the door. You will have to open it yourselves.'; } },
-        { key: 'glass', label: 'Never mind them. Open the back.', hint: 'They will use the horn, and the radio if they have one.', run: () => { free(false); fixNow(e, id).lock = Math.max(1, fixNow(e, id).lock ?? fx.lock ?? 1); stir(e, 24); callLaw(e, 'phone', true, 60); return 'The horn starts, and does not stop. {M} {goes|go} to work on the door with a bar.'; } },
+        { key: 'glass', label: 'Never mind them. Open the back.', hint: `With a bar, ${mins(ways(e, M(e), id).filter((q) => q.how !== 'make')[0]?.secs ?? 120)}. They will use the horn.`, run: () => { free(false); fixNow(e, id).lock = Math.max(1, fixNow(e, id).lock ?? fx.lock ?? 1); stir(e, 24); callLaw(e, 'phone', true, 60); return 'The horn starts, and does not stop. {M} {goes|go} to work on the door with a bar.'; } },
       ];
     },
   },

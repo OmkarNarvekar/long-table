@@ -18,7 +18,7 @@ export function mk(key: string, seed: number, nMen: number, lvl: number, cased: 
   for (const f of raw.fixes) if (f.goods) f.goods.each = Math.max(1, Math.round((10000 * f.goods.each) / sum / f.goods.u));
   const place = way.t !== 'street' && r.chance(0.5) ? mirror(raw) : raw;
   const s: Score = { v: 1, seed, title: key, street: 'Water Street', maker: 'Colby', real: {}, place, known: cased ? { ...KN } : {}, have: { masks: 1, ...(boxOf(place, way) ? { drill: 1 } : {}), ...(cased ? { route: 1, car: 1, beat: 1 } : {}) }, wary: cased ? 18 : 0, legs: [], notes: [], worth: 10000 };
-  const men: Man[] = Array.from({ length: nMen }, (_, i) => { const post = way.posts[i] ?? 'bags'; const role = { lead: 'talker', locks: 'mechanic', bags: 'muscle', watch: 'eyes', wheel: 'wheelman', mind: 'gun' }[post]; return { id: i + 1, n: i ? NAMES[i - 1] : 'You', ...(i ? {} : { you: 1 as const }), sex: 'm', post, lv: { [role]: lvl, ...(r.chance(0.4) ? { muscle: 1 } : {}) } as any, sk: { nerve: 10 + r.int(-3, 3), cunning: 10 + r.int(-3, 3), acumen: 9, presence: 10 + r.int(-3, 3), discretion: 9 + r.int(-3, 3) }, tr: r.chance(0.2) ? ['greedy'] : [], x: 0, y: 0, r: '', st: 'in', load: 0, v: 0, hurt: 0, calm: 66, did: {} } as Man; });
+  const men: Man[] = Array.from({ length: nMen }, (_, i) => { const post = way.posts[i] ?? 'bags'; const role = { lead: 'talker', locks: 'mechanic', bags: 'muscle', watch: 'eyes', wheel: 'wheelman', mind: 'gun' }[post]; return { id: i + 1, n: i ? NAMES[i - 1] : 'You', ...(i ? {} : { you: 1 as const }), sex: 'm', post, lv: { [role]: lvl, ...(r.chance(0.4) ? { muscle: 1 } : {}) } as any, sk: Object.fromEntries(['nerve', 'cunning', 'acumen', 'presence', 'discretion'].map((k) => [k, (lvl >= 2 ? 8 : lvl === 1 ? 6 : 4) + r.int(-3, 3)])) as any, tr: r.chance(0.2) ? ['greedy'] : [], x: 0, y: 0, r: '', st: 'in', load: 0, v: 0, hurt: 0, calm: 66, did: {} } as Man; });
   return openNight(s, { way, year: 1950, seed: seedRng(seed + 1000), men, law: { mins: 7, men: 4, shoot: 0.35 }, car: { cap: cased ? 48 : 42, fast: 0 }, name: () => ({ n: '' }) });
 }
 const N = +(process.argv[2] ?? 40), only = process.argv[3], style = (process.argv[4] ?? 'careful') as any;
@@ -38,5 +38,5 @@ const run = (key: string, cased: number, lvl: number, nm: number) => {
 if (process.argv[1].endsWith("heist-tune.ts")) for (const key of Object.keys(WAYS)) {
   if (only && !key.startsWith(only)) continue;
   const crew = JOB[key.split('.')[0]].crew; const nm = 1 + Math.round((crew[0] + crew[1]) / 2);
-  console.log(`${key.padEnd(19)} n${nm} blind ${run(key, 0, 1, nm)} | cased ${run(key, 1, 2, nm)}`);
+  console.log(`${key.padEnd(19)} n${nm} ordinary: blind ${run(key, 0, 0, nm)}\n${' '.repeat(23)} ordinary: cased ${run(key, 1, 0, nm)}\n${' '.repeat(23)} good men: cased ${run(key, 1, 2, nm)}`);
 }

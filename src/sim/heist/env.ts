@@ -41,12 +41,14 @@ export const wakeful = (f: Folk) => f.st === 'calm' || f.st === 'look' || f.st =
 export const trouble = (f: Folk) => (f.st === 'calm' || f.st === 'look') && f.k !== 'car';
 export const folkIn = (e: Env, room: string) => e.n.folk.filter((f) => f.r === room && f.from === undefined && f.st !== 'fled' && f.st !== 'off');
 
-const BONUS = [-0.12, 0.08, 0.16, 0.24];
+/** What an ordinary made man brings to a thing he was never taught: most of them are fours and fives. */
+export const MID = 5;
+const BONUS = [-0.06, 0.08, 0.16, 0.24];
 /** His chance at a thing: what it is worth in the abstract, his trade, his head, his nerves and the state he is in. */
 export function chance(e: Env, m: Man, base: number, role?: Role, sk?: SkillKey): number {
   let p = base;
   if (role) p += BONUS[m.lv[role] ?? 0];
-  if (sk) p += (m.sk[sk] - 9) * 0.025;
+  if (sk) p += (m.sk[sk] - MID) * 0.02;
   if (role === 'gun' && m.you && e.s.have.piece) p += e.s.have.piece / 100;
   if (m.calm < 50) p -= (50 - m.calm) * 0.004;
   p -= m.hurt * 0.12;

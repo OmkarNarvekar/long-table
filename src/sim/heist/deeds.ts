@@ -1,7 +1,7 @@
 // The things that can happen on the night, one at a time: a noise, a call to the precinct, a man tied to a chair, a shot. The
 // clock (night.ts) and the trouble (trouble*.ts) are both made out of these.
 import type { Doing, Folk, FixNow, Law, Man, Mode, Stop } from './types';
-import { chance, clamp, crewIn, crewWay, dist, doorOf, fixOf, folkWay, inside, lead, middle, openTo, opens, roomOf, spot, trait, upright, wakeful, watched, type Env } from './env';
+import { chance, clamp, crewIn, crewWay, dist, doorOf, fixOf, folkWay, inside, lead, MID, middle, openTo, opens, roomOf, spot, trait, upright, wakeful, watched, type Env } from './env';
 import { fmt, say, tell } from './lines';
 
 /** Seconds in a turn of the clock, and how far a man gets in one. */
@@ -20,8 +20,8 @@ export function stir(e: Env, n: number, room?: string) {
 /** What it does to the men to see it. A veteran has seen it. */
 export function shake(e: Env, n: number, who: Man[] = inside(e)) {
   for (const m of who) {
-    const k = trait(m, 'veteran') || trait(m, 'hardened') ? 0.4 : trait(m, 'hotblooded') ? 0.8 : m.sk.nerve <= 6 ? 1.5 : 1;
-    m.calm = Math.round(clamp(m.calm - n * k * (1 - (m.sk.nerve - 9) * 0.04), 0, 100));
+    const k = trait(m, 'veteran') || trait(m, 'hardened') ? 0.4 : trait(m, 'hotblooded') ? 0.8 : m.sk.nerve <= 2 ? 1.4 : 1;
+    m.calm = Math.round(clamp(m.calm - n * k * (1 - (m.sk.nerve - MID) * 0.04), 0, 100));
   }
 }
 export const steady = (e: Env, n: number, who: Man[] = inside(e)) => { for (const m of who) m.calm = Math.round(clamp(m.calm + n, 0, 100)); };
