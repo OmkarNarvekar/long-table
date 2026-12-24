@@ -435,6 +435,8 @@ export interface OrgCrew {
   /** How it stands with itself: only for the crews of the player's outfit. */
   tight?: { word: string; note: string; n: number };
   known?: string;
+  /** Why its capo is restless, or that he is already counting men: only for the crews of the player's outfit (schism.ts). */
+  restless?: { why: string; open: boolean };
   /** What its capo has asked of it this season: only for the player's own crew. */
   aim?: { line: string; so: string; until: string };
 }

@@ -12,6 +12,7 @@ import { atWar } from './ops';
 import { liveOutfits, outfitStrength } from './family';
 import { lineOfCommand } from './org';
 import { members } from './outfits';
+import { brewing, restlessOf } from './schism';
 import { patternOf } from './view2';
 import { intelOn, ref, sources } from './view';
 import { isAlive, P } from './world';
@@ -19,6 +20,14 @@ import type { Outfit, Person, World } from './types';
 import type { OrgChart, OrgCrew, OrgLine, OrgMan, OrgSoldier, OrgView } from './viewtypes';
 
 const me = (w: World) => w.people[w.player.charId];
+
+/** A capo who is talking, or who is close to it, is on the chart for the men of his own house. */
+function restlessOf2(w: World, o: Outfit, k: Person): Pick<OrgCrew, 'restless'> {
+  const s = brewing(w, o);
+  if (s && s.leader === k.id) return { restless: { why: 'He is counting men. The season of bidding is on.', open: true } };
+  const why = restlessOf(w, o, k);
+  return why ? { restless: { why: why.charAt(0).toUpperCase() + why.slice(1), open: false } } : {};
+}
 
 /** What a stranger's standing must come to before the player knows of him: the higher the player's own seat, the further he sees. */
 export function reach(rank: string): number {
@@ -120,6 +129,7 @@ export function chartOf(w: World, o: Outfit, src: Set<number>, pat: Map<number, 
       yours: !!pl && mine && (pl.capo === k.id || pl.id === k.id),
       ...named_(k),
       ...(mine ? standing(w, k.id, !!pl && (pl.capo === k.id || pl.id === k.id)) : {}),
+      ...(mine && k.id !== w.player.charId ? restlessOf2(w, o, k) : {}),
     };
   });
   crews.sort((a, b) => Number(b.yours) - Number(a.yours) || b.men - a.men || a.capo.id - b.capo.id);
