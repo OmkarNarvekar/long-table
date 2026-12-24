@@ -161,7 +161,7 @@ export function workView(w: World): WorkView | undefined {
   if (!pl || !isAlive(pl)) return undefined;
   const src = sources(w);
   const arch = archetype(pl);
-  const running = runningJobs(w).filter((j) => j.leader === pl.id || j.crew.includes(pl.id));
+  const running = runningJobs(w).filter((j) => j.leader === pl.id || j.crew.includes(pl.id) || j.by === pl.id);
   const load = loadOf(w, pl), capacity = jobCapacity(w, pl);
   const busy = load >= capacity;
   const inside = isInside(w, pl);
