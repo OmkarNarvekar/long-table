@@ -5,7 +5,7 @@ import type { Person } from '../types';
 import { isJailed, P, remember, type Ctx } from '../world';
 import { yearOf } from '../calendar';
 import {
-  above, ageOf, alive, bond, bossOf, crew, esteem, inLife, isAlive, kids, me, money, note, off, opt, owes, pay, per, pickFrom, price, rep, short, slight, spouseOf,
+  above, ageOf, alive, asked, bond, bossOf, crew, esteem, inLife, isAlive, kids, me, money, note, off, opt, owes, pay, per, pickFrom, price, rep, short, slight, spouseOf,
   standing, stories, variant, vary, wound, type Story,
 } from './kit';
 import { gran } from './flavor';
@@ -244,7 +244,7 @@ export const INSIDE: Story[] = stories([
   // ------------------------------------------------------------- a guard who can be talked to
   {
     key: 'guard_deal', where: 'inside', stamp: 'THE YARD', art: 'bars', every: 24, weight: 1.6,
-    cast: (c) => ({ cost: price(c.w, 300), name: c.rng.pick(['Pruitt', 'Haskell', 'Dombrowski', 'Leary', 'Vance']) }),
+    cast: (c, p) => ({ cost: asked(c.w, p, 300), name: c.rng.pick(['Pruitt', 'Haskell', 'Dombrowski', 'Leary', 'Vance']) }),
     title: (c, x) => `Officer ${String(x.name)}`,
     text: (c, x) => `Officer ${String(x.name)} has three children, a mortgage, and a wife who wants a car. He has let it be known, the way they do, by standing next to you in the yard and talking to nobody about his mortgage, that a man with friends outside could have things. Letters nobody reads. A radio. Steaks. The newspaper the day it comes out, not the week after. For ${money(Number(x.cost))} a month. He picks lint off his sleeve while he says it, so it is not really a conversation.`,
     options: (c, x) => [

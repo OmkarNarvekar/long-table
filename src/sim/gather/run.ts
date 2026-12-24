@@ -363,6 +363,7 @@ export function finish(c: Ctx, me: Person, r: Room) {
     remember(w, host.id, me.id, n);
     if (g === 3) remember(w, host.id, me.id, { kind: 'debt', act: 'fat_envelope', w: 10 });
     else if (g === 1) remember(w, host.id, me.id, { kind: 'slight', act: 'thin_envelope', w: 6 });
+    else if (r.gave === 0) remember(w, host.id, me.id, { kind: 'slight', act: 'empty_hands', w: 5 });
     if (r.kind === 'wake' || r.kind === 'wedding') for (const x of xs) if (x.id !== host.id && (x.houseId === host.houseId || r.about.includes(x.id))) remember(w, x.id, me.id, { ...n, w: 4 });
     if (g === 3) take(r, `${nm(host)} won't forget the envelope.`);
   }

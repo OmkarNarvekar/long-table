@@ -17,6 +17,8 @@ import { jail } from './prison';
 import { cover, seatsOf } from './seats';
 import { moveSentiment, addHeat as hoodHeat } from './street';
 import { PARISHES } from './data/seats';
+import { asked } from './stories/kit';
+import { rankValue } from './outfits';
 
 type X = EventCtx;
 const me = (c: Ctx) => c.w.people[c.w.player.charId];
@@ -24,6 +26,9 @@ const per = (c: Ctx, id: number | string | undefined) => (id === undefined ? und
 const jobOf = (c: Ctx, x: X): Job | undefined => (c.w.jobs ?? []).find((j) => j.id === Number(x.job));
 const off = (key: string, label: string, hint: string | undefined, why: string | undefined) => ({ ...opt(key, label, hint, why), off: !!why });
 const parish = (w: World, p: Person) => PARISHES[w.hoods[p.hood]?.borough ?? ''] ?? "St. Anthony's";
+const cash = (n: number) => `$${n.toLocaleString('en-US')}`;
+/** Can he be asked for the whole feast, or only for the bulbs over his own block? */
+const big = (p: Person) => rankValue(p.rank) >= rankValue('capo');
 
 // ---------------------------------------------------------------- the work
 
@@ -279,8 +284,17 @@ const life: Record<string, EventSpec> = {
     options: (c, x) => {
       const p = me(c);
       switch (String(x.kind)) {
-        case 'feast': return [off('pay', '"The band, the lights, all of it. And I carry the statue."', '$600. The whole neighbourhood will see you under the Madonna.', p.wealth < 600 ? '$600' : undefined), off('pin', '"I will pin something to her robe."', '$100.', p.wealth < 100 ? '$100' : undefined), opt('no', '"Let somebody else do it this year."', 'Somebody else will, and be seen to.')];
-        case 'confession': return [opt('promise', '"I will think about it, Father."', 'Honour, and a priest who will speak well of you.'), off('envelope', '"For the poor box."', '$300. He will take it. He may not forget what he heard.', p.wealth < 300 ? '$300' : undefined), opt('warn', '"Be careful what you hear, Father."', 'A threat to a priest. Some men in your own house will never forgive it.')];
+        case 'feast': {
+          const all = asked(c.w, p, 600), pin = asked(c.w, p, 100);
+          return [
+            big(p) ? off('pay', '"The band, the lights, all of it. And I carry the statue."', `${cash(all)}. The whole neighbourhood will see you under the Madonna.`, p.wealth < all ? cash(all) : undefined)
+              : off('pay', '"The lights over our block. I will see to those."', `${cash(all)}. Forty bulbs to a string, and a card on the pole with your name on it.`, p.wealth < all ? cash(all) : undefined),
+            off('pin', '"I will pin something to her robe."', `${cash(pin)}.`, p.wealth < pin ? cash(pin) : undefined),
+            ...(big(p) ? [] : [p.sex === 'm' ? opt('carry', '"I have no money, Father. I have a back."', 'It costs nothing. She weighs half a ton, and they carry her nine blocks.') : opt('carry', '"I have no money, Father. I have two hands."', 'It costs nothing. There are four hundred peppers to be fried.')]),
+            opt('no', '"Let somebody else do it this year."', 'Somebody else will, and be seen to.'),
+          ];
+        }
+        case 'confession': { const n = asked(c.w, p, 300); return [opt('promise', '"I will think about it, Father."', 'Honour, and a priest who will speak well of you.'), off('envelope', '"For the poor box."', `${cash(n)}. He will take it. He may not forget what he heard.`, p.wealth < n ? cash(n) : undefined), opt('warn', '"Be careful what you hear, Father."', 'A threat to a priest. Some men in your own house will never forgive it.')]; }
       }
       return [opt('ok', 'Go on')];
     },
@@ -291,12 +305,22 @@ const life: Record<string, EventSpec> = {
       const devout = houseMembers(w, p.houseId).filter((m) => has(m, 'devout') && m.id !== p.id), fr = per(c, x.who), him1 = fr ? titled({ p: fr }) : 'Father';
       const kind = String(x.kind);
       if (kind === 'feast') {
-        if (k === 'pay') { p.wealth -= 600; p.standing = Math.min(100, p.standing + 3); p.rep.generosity = Math.min(100, p.rep.generosity + 3); if (p.outfitId !== null) moveSentiment(w, p.hood, p.outfitId, 6, 1); chron(w, { kind: 'action', text: `${nm(p)} carried the Madonna through ${w.hoods[p.hood]?.name ?? 'the neighbourhood'} at the feast, under lights ${he(p)} had paid for.`, people: [p.id], houses: [p.houseId], weight: 1, public: true }); return 'You carried the front of the statue up the avenue with the band behind you and the whole neighbourhood on the fire escapes. Old women touched your sleeve as you passed.'; }
-        if (k === 'pin') { p.wealth -= 100; return 'You pinned a hundred-dollar bill to her robe as she passed. People noticed the size of it. A man behind you said it was too much, and a man behind him said it was too little.'; }
+        if (k === 'pay' && !big(p)) {
+          p.wealth -= asked(w, p, 600); p.standing = Math.min(100, p.standing + 1.5); p.rep.generosity = Math.min(100, p.rep.generosity + 2); if (p.outfitId !== null) moveSentiment(w, p.hood, p.outfitId, 3, 1);
+          return 'The lights went up on the Tuesday, forty bulbs to a string, from the fire escape over the bakery to the one across the road, with a card on the pole at the corner. The rain got at the card. Everybody on the block had read it by then, and two of them had asked how you came to have the money.';
+        }
+        if (k === 'carry') {
+          const ma = w.people[p.mother ?? -1];
+          p.rep.honour = Math.min(100, p.rep.honour + 2); if (p.outfitId !== null) moveSentiment(w, p.hood, p.outfitId, 3, 1);
+          return p.sex === 'm' ? `You went under the front pole on the left, between a plumber and a boy of sixteen. She came up off the trestles and leaned, and everybody on the pavement breathed in. Nine blocks. ${isAlive(ma) ? 'Your mother' : 'An old woman you did not know'} kissed her own fingers and put them to the robe as it went by, and then to your face. You could not lift your arm until the Thursday.`
+            : 'You fried peppers and sausage on the pavement outside the church from four in the afternoon until the last of the band had gone home. You smelt of it until the Wednesday. All that week people you had never met said good morning to you by name.';
+        }
+        if (k === 'pay') { p.wealth -= asked(w, p, 600); p.standing = Math.min(100, p.standing + 3); p.rep.generosity = Math.min(100, p.rep.generosity + 3); if (p.outfitId !== null) moveSentiment(w, p.hood, p.outfitId, 6, 1); chron(w, { kind: 'action', text: `${nm(p)} carried the Madonna through ${w.hoods[p.hood]?.name ?? 'the neighbourhood'} at the feast, under lights ${he(p)} had paid for.`, people: [p.id], houses: [p.houseId], weight: 1, public: true }); return 'You carried the front of the statue up the avenue with the band behind you and the whole neighbourhood on the fire escapes. Old women touched your sleeve as you passed.'; }
+        if (k === 'pin') { const n = asked(w, p, 100); p.wealth -= n; return `You pinned ${cash(n)} to her robe as she passed. People noticed the size of it. A man behind you said it was too much, and a man behind him said it was too little.`; }
         return 'The Morrone brothers paid for the band this year, and carried the statue, and were seen to, and they will not let anybody forget it. One of them wept in front of the cameras.';
       }
       if (k === 'promise') { p.rep.honour = Math.min(100, p.rep.honour + 2); return `${him1} blessed you at the door, with two fingers, like a man testing a stove. You have thought about it since, now and then, late at night, and then you have turned the light on.`; }
-      if (k === 'envelope') { p.wealth -= 300; return 'He took the envelope for the poor box. He looked at you a good while before he put it away, then asked if you would stay for dinner. You did not.'; }
+      if (k === 'envelope') { p.wealth -= asked(w, p, 300); return 'He took the envelope for the poor box. He looked at you a good while before he put it away, then asked if you would stay for dinner. You did not.'; }
       p.rep.menace = Math.min(100, p.rep.menace + 2); p.rep.honour = Math.max(-100, p.rep.honour - 8);
       for (const m of devout) remember(w, m.id, p.id, { kind: 'wound', act: 'threatened', w: 14 });
       if (fr) remember(w, fr.id, p.id, { kind: 'dread', act: 'threatened', w: 12 });

@@ -6,7 +6,7 @@ import { age, closeKin, has, isAlive, isJailed, kinLabel, loyalty, remember, ski
 import { agree, first, he, him, his, nm } from '../text';
 import { schemesAgainst } from '../schemes';
 import { addHeat } from '../law';
-import { bond, dread, esteem, owes, price, slight, wound } from '../stories/kit';
+import { asked, askedOf, bond, dread, esteem, owes, slight, wound } from '../stories/kit';
 import { bump, close, go, heatBy, isMe, live, me, news, num, openThread, per, registerArc, say, vary, type Arc, type TAct, type TOpt } from './kit';
 
 const pct = (x: number) => Math.round(Math.max(0.12, Math.min(0.92, x)) * 100);
@@ -68,7 +68,7 @@ const bondArc: Arc = {
 
     if (t.stage === 'favour') {
       const ask = String(t.vars.ask ?? 'money');
-      const sum = price(w, ask === 'money' ? 600 : 300);
+      const sum = askedOf(w, p, ask === 'money' ? 600 : 300);
       const text = ask === 'money'
         ? `${B}, your ${kin}, came to the house after supper and sat in the kitchen turning ${Hs} hat round and round by the brim. ${Cap(Hz)} owes ${money(sum)} to a man ${Hz} shouldn't owe a nickel, and has till the end of the month. ${Cap(Hz)} ate two plates of your mother's macaroni and never once said why ${Hz} came. ${Cap(Hz)} didn't have to.`
         : ask === 'word'
@@ -145,16 +145,16 @@ const bondArc: Arc = {
       const text = trouble === 'law' ? `${B} has been picked up. It was a stupid thing, the kind of stupid that gets worse in a cell with a drunk on the bench. ${Cap(Hz)} got one call, and ${Hz} used it on you, not on a lawyer. Whoever stands up for ${Hm} now does it in the open, under a bad light, and the law will write your name down.`
         : trouble === 'boss' ? `${B} has done something the old man has heard about. Money, maybe, or a word in the wrong ear. There's a table coming, and ${B} has asked you to come and say what you know of ${Hm}. Whoever does it says it to the faces of the men who decide, and then goes home and doesn't sleep.`
           : `${B} is in the water for a lot of money, with men who do not take excuses, and ${Hz} has run out of people to ask. ${Cap(Hz)} didn't call. ${Cap(Hz)} sent word through your mother, which was low, and which worked. It's a big favour, and it tells you what you'll do for blood.`;
-      const need = price(w, 1200);
+      const need = askedOf(w, p, 1200), bail = askedOf(w, p, 400), some = askedOf(w, p, 300);
       return {
         stamp: 'THE FAMILY', art: 'bars', me: true, title: `${B} needs you`, text,
         opts: [
-          outcomeOpt('stand', `Stand up for ${Hm}`, 'It costs standing, or heat, or money. That is what the word means.', 2, (c2) => {
-            if (trouble === 'law') { addHeat(p, 8); p.wealth -= Math.min(p.wealth, price(w, 400)); } else if (trouble === 'boss') { p.standing -= 2; } else { p.wealth -= Math.min(p.wealth, need); }
+          outcomeOpt('stand', `Stand up for ${Hm}`, trouble === 'money' ? `${money(need)}, and nothing said about when. That is what the word means.` : trouble === 'law' ? `${money(bail)}, and your name written down next to ${Hs}. That is what the word means.` : 'It costs you standing. That is what the word means.', 2, (c2) => {
+            if (trouble === 'law') { addHeat(p, 8); p.wealth -= Math.min(p.wealth, bail); } else if (trouble === 'boss') { p.standing -= 2; } else { p.wealth -= Math.min(p.wealth, need); }
             owes(c2.w, b, p, 'stood_by_him', 24); bond(c2.w, p, b, 'stood_by_him', 14); bump(t, 'warm', 18); t.vars.sworn = 1; go(c2, t, 'payoff', [180, 420]);
             return trouble === 'law' ? `You went down to the station and sat four hours in the room with the bad light and the coffee that tasted of pennies, and said that ${B} was with you on the night, and that you would say it again. ${Cap(Hz)} walked at ten. ${Cap(Hz)} said nothing on the steps. ${Cap(Hz)} put a hand on your arm and left it there.` : trouble === 'boss' ? `You went to the table and said what you knew of ${B}, which was everything good and nothing untrue. It was enough, or nearly. It was noticed that you came, which counted for more than the speech.` : `You found the money. It took two weeks, three people, and one pawned watch, and you don't want to think about what it will cost later. ${B} will pay it back or ${Hz} won't. Either way it's done.`;
           }, { off: trouble === 'money' && p.wealth < need, req: trouble === 'money' && p.wealth < need ? money(need) : undefined }),
-          outcomeOpt('help', 'Help from a distance', 'A lawyer, an envelope, a word. Not your own neck.', 2, (c2) => { p.wealth -= Math.min(p.wealth, price(w, 300)); owes(c2.w, b, p, 'helped_him', 8); bump(t, 'warm', 4); go(c2, t, 'payoff', [180, 420]); return `You sent what you could from where you were standing: an envelope, a lawyer's number, a message by way of a cousin. It was enough to be said you'd helped. It wasn't enough to be said you came.`; }),
+          outcomeOpt('help', 'Help from a distance', `${money(some)}. A lawyer, an envelope, a word. Not your own neck.`, 2, (c2) => { p.wealth -= Math.min(p.wealth, some); owes(c2.w, b, p, 'helped_him', 8); bump(t, 'warm', 4); go(c2, t, 'payoff', [180, 420]); return `You sent what you could from where you were standing: an envelope, a lawyer's number, a message by way of a cousin. It was enough to be said you'd helped. It wasn't enough to be said you came.`; }),
           outcomeOpt('leave', 'Leave him to it', `${Hz === 'he' ? 'He' : 'She'} is a grown ${Hz === 'he' ? 'man' : 'woman'}, and ${Hz} made this bed.`, 0.3, (c2) => { remember(c2.w, b.id, p.id, { kind: 'betrayal', act: 'left_him_to_it', w: 22 }); bump(t, 'warm', -22); go(c2, t, 'payoff', [180, 420]); return `You said you couldn't. ${B} didn't argue. ${Cap(Hz)} just hung up softly. ${Cap(Hz)} has a long memory for what ${Hz} was told on the worst night of ${Hs} life.`; }),
         ],
       };
@@ -199,8 +199,8 @@ const bondArc: Arc = {
     return [
       { key: 'evening', label: `Spend an evening with ${first(b)}`, hint: 'Dinner, a drive, a ball game. A bond is mostly time. 3h.', hours: 3, off: recent, req: recent ? 'You saw him lately' : undefined,
         run: (c2) => { t.vars.last = c2.w.day; bump(t, 'warm', 4); remember(c2.w, p.id, b.id, { kind: 'bond', act: 'long_evenings', w: 5, stack: 120 }); remember(c2.w, b.id, p.id, { kind: 'bond', act: 'long_evenings', w: 5, stack: 120 }); return `You and ${first(b)} spent the evening the way family does. Nothing was settled and nothing was asked, and there was a lot of food. He walked you to the car.`.replace('He walked', `${he(b) === 'he' ? 'He' : 'She'} walked`); } },
-      { key: 'gift', label: `Put something in ${first(b)}'s hand`, hint: `${money(price(c.w, 250))}, for no reason. Nobody forgets an envelope from family. 1h.`, hours: 1, off: p.wealth < price(c.w, 250), req: p.wealth < price(c.w, 250) ? money(price(c.w, 250)) : undefined,
-        run: (c2) => { p.wealth -= price(c2.w, 250); bump(t, 'warm', 3); owes(c2.w, b, p, 'came_through', 6); return `You gave ${first(b)} an envelope and said it was for the christening. There was no christening.`; } },
+      { key: 'gift', label: `Put something in ${first(b)}'s hand`, hint: `${money(asked(c.w, p, 250))}, for no reason. Nobody forgets an envelope from family. 1h.`, hours: 1, off: p.wealth < asked(c.w, p, 250), req: p.wealth < asked(c.w, p, 250) ? money(asked(c.w, p, 250)) : undefined,
+        run: (c2) => { p.wealth -= asked(c2.w, p, 250); bump(t, 'warm', 3); owes(c2.w, b, p, 'came_through', 6); return `You gave ${first(b)} an envelope and said it was for the christening. There was no christening.`; } },
     ] satisfies TAct[];
   },
 };

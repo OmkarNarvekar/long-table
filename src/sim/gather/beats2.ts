@@ -24,10 +24,18 @@ export const spent = (w: World, me: Person, n: number, line: string) => { me.wea
 
 const thin: BeatDef = {
   k: 'thin', kinds: ['wedding', 'wake', 'feast', 'table'],
-  weight: (_w, _me, r) => (r.gave === 1 && !r.mine ? 2.6 : 0),
+  weight: (_w, _me, r) => (r.gave !== undefined && r.gave <= 1 && !r.mine ? 2.6 : 0),
   open: (c, _me, r) => {
     const h = hostOf(c.w, r);
     if (!h) return;
+    if (r.gave === 0) {
+      tell(r, r.kind === 'wedding' ? `A cousin with a pencil was writing the envelopes down in a school notebook. He looked at your hands. He wrote your name, and he left the line beside it for you to think about.`
+        : shiva(c.w, r) ? `${first(h)}'s sister was finding room in the icebox, and she turned round with her arms out for whatever you'd brought. She put them down again.`
+        : r.kind === 'wake' ? `There's a brass tray by the book for the envelopes, to help with the expenses. You signed the book. The brother-in-law who was minding the tray watched you put the pen back.`
+          : r.kind === 'feast' ? `You were at the front of the line before you knew that it was a line. The man with the pins held one out to you, and you shook his hand.`
+            : `Everybody had put something on the piano. ${first(h)} took your coat, and then ${he(h)} took your hat, and then ${he(h)} went on standing there.`);
+      return { who: h.id };
+    }
     const other = r.kind === 'wedding' ? `A cousin with a pencil was writing the envelopes down in a school notebook, the name and then the number. He wrote yours. Then he looked up and asked you how you spelled it.`
       : shiva(c.w, r) ? `${first(h)}'s sister was finding room in the icebox. She held yours up and asked the kitchen who had sent it. Nobody in the kitchen wanted to say.`
       : r.kind === 'wake' ? `The undertaker's wife was keeping the list. She opened yours with her thumb, and closed it, and wrote down something that didn't take long to write.`
@@ -42,6 +50,11 @@ const thin: BeatDef = {
   },
   answers: (w, me, r, q) => {
     const h = P(w, q.who)!, n = Math.max(1, fair(w, me));
+    if (r.gave === 0) return [
+      mv('work', r.kind === 'feast' ? 'Get under the poles, and carry him' : shiva(w, r) || r.kind === 'table' ? 'Go into the kitchen and do the dishes' : 'Take your coat off, and carry chairs', 'It costs nothing, and you will feel it tomorrow.'),
+      mv('say', `Tell ${first(h)} that it has been a thin month`, 'It is a hard thing to say in a good suit.'),
+      mv('face', 'Look straight back at them'),
+    ];
     return [
       mv('more', shiva(w, r) ? `Send out for something better, and say it was held up (${cash(n)})` : `Find another ${cash(n)}, and say that there were two`, 'It costs more than a fair one would have.', me.wealth < n ? 'You haven\'t got it.' : undefined),
       mv('say', `Tell ${first(h)} that it has been a thin month`, 'It is a hard thing to say in a good suit.'),
@@ -52,12 +65,23 @@ const thin: BeatDef = {
     const { w } = c, h = P(w, q.who);
     if (!isAlive(h)) return;
     if (key === 'more') { spent(w, me, fair(w, me), `${r.title}, the second envelope`); r.gave = 2; tell(r, shiva(w, r) ? `It came up the stairs twenty minutes later under a white cloth, with a boy at each end. “It was held up,” you said. “It's always held up,” said ${first(h)}, and looked under the cloth.` : `“There were two,” you said. “They got separated.” ${r.kind === 'wedding' ? 'The aunt had been lied to by better men than you, across a counter. She winked.' : 'It was taken off you without a word, and put on top.'}`); return; }
+    if (key === 'work') {
+      r.gave = 2; remember(w, h.id, me.id, { kind: 'esteem', act: 'took_his_coat_off', w: 7 });
+      tell(r, r.kind === 'feast' ? `You went under the poles with eleven others. He came up off the trestles and leaned, and then he went round nine blocks on your shoulder. There'll be a mark there until Thursday.`
+        : shiva(w, r) ? `You washed up for two hours beside a great-aunt, who dried. She told you who everybody was, and what they'd died of.`
+        : r.kind === 'table' ? `You did the dishes beside an aunt who has never let a guest into that kitchen. By the end of it she was letting you do the glasses.`
+          : r.kind === 'wake' ? `You carried chairs up from the cellar two at a time. When they were all out, the undertaker's man tried to tip you.`
+            : `You carried chairs up from the cellar two at a time until the band came. “Who's that one?” somebody's aunt asked. She was told. “Does ${me.sex === 'm' ? 'he' : 'she'} do stairs?” she asked.`);
+      take(r, `${nm(h)} saw you with your sleeves rolled up.`);
+      return;
+    }
     if (key === 'say') {
       me.rep.honour = lim(me.rep.honour + 1, -100, 100);
       if (has(h, 'generous') || has(h, 'merciful') || likes(w, h, me) >= 12) { r.gave = 2; remember(w, h.id, me.id, { kind: 'bond', act: 'said_it_was_thin', w: 6 }); tell(r, `“You think I count?” said ${first(h)}. ${He(h)} does count. But ${he(h)} had hold of the back of your neck when ${he(h)} said it, and ${he(h)} shook it.`); take(r, `${first(h)} liked it that you said it to ${his(h)} face.`); }
       else { me.standing = lim(me.standing - 1); tell(r, `“It's the thought,” said ${first(h)}, and looked over your shoulder for somebody who'd had a better month.`); }
       return;
     }
+    if (r.gave === 0) { tell(r, `You looked straight back at them, and after a while it was somebody else's turn to be looked at.`); return; }
     tell(r, `Somebody has to put a thin one in, and it might as well be a man with a straight back.`.replace('a man with a straight back', me.sex === 'm' ? 'a man with a straight back' : 'a woman with a straight back'));
   },
 };

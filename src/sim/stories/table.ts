@@ -6,7 +6,7 @@ import { He, he, him, his, His, nm } from '../text';
 import type { Person } from '../types';
 import { feel, isJailed, P, remember, type Ctx } from '../world';
 import {
-  above, ageOf, bond, bossOf, capoOf, crew, dread, esteem, inLife, isAlive, made, mark, marked, me, money, note, off, opt, outfitOf, owes, pay, per,
+  above, ageOf, asked, bond, bossOf, capoOf, crew, dread, esteem, inLife, isAlive, made, mark, marked, me, money, note, off, opt, outfitOf, owes, pay, per,
   pickFrom, price, rep, short, slight, spouseOf, standing, stories, variant, vary, wound, year, type Story,
 } from './kit';
 import { drink, game } from './flavor';
@@ -61,7 +61,7 @@ export const TABLE: Story[] = stories([
   // ------------------------------------------------------------- the boss's day
   {
     key: 'tribute', where: 'table', stamp: 'THE TABLE', art: 'envelope', every: 24, weight: (c, p) => (bossOf(c.w, p) ? 2 : 0),
-    cast: (c, p) => { const b = bossOf(c.w, p); if (!b) return; return { boss: b.id, occ: c.rng.pick(['birthday', 'daughter', 'anniversary']), cost: price(c.w, 250) }; },
+    cast: (c, p) => { const b = bossOf(c.w, p); if (!b) return; return { boss: b.id, occ: c.rng.pick(['birthday', 'daughter', 'anniversary']), cost: asked(c.w, p, 250) }; },
     title: (c, x) => `${per(c, x.boss)!.first} ${per(c, x.boss)!.last}'s ${String(x.occ) === 'daughter' ? 'daughter is married' : String(x.occ) === 'birthday' ? 'birthday' : 'anniversary'}`,
     text: (c, x) => {
       const b = per(c, x.boss)!;

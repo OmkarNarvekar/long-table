@@ -8,7 +8,7 @@ import type { Person } from '../types';
 import { feel, hatred, isJailed, P, remember, type Ctx } from '../world';
 import { reconcile } from '../acts';
 import {
-  ageOf, alive, bond, bossOf, crew, esteem, has, health, inLife, isAlive, kids, mark, marked, me, money, newKin, note, off, opt, outfitOf, owes,
+  ageOf, alive, asked, bond, bossOf, crew, esteem, has, health, inLife, isAlive, kids, mark, marked, me, money, newKin, note, off, opt, outfitOf, owes,
   parish, pay, per, pickFrom, price, rep, sib, short, slight, spouseOf, standing, stories, variant, vary, wound, year, yearsAgo, type Story,
 } from './kit';
 import { drink, feast, fromLine, game, gran, oldPlace, studio, sunday } from './flavor';
@@ -141,7 +141,7 @@ export const KIN: Story[] = stories([
       const lenders: Person[] = [];
       for (const id of w.idx?.alive ?? []) { const q = w.people[id]; if (q.outfitId !== null && q.outfitId !== p.outfitId && ['soldier', 'capo'].includes(q.rank) && q.hood === b.hood && !isJailed(w, q)) lenders.push(q); if (lenders.length > 12) break; }
       const l = pickFrom(c, lenders);
-      return { brother: b.id, rival: l?.id ?? '', cost: price(w, rng.int(8, 20) * 100), v: variant(c, 2) };
+      return { brother: b.id, rival: l?.id ?? '', cost: asked(w, p, rng.int(8, 20) * 100), v: variant(c, 2) };
     },
     title: (c, x) => `${per(c, x.brother)!.first} owes money`,
     text: (c, x) => {
@@ -155,8 +155,11 @@ export const KIN: Story[] = stories([
     },
     options: (c, x) => {
       const p = me(c), cost = Number(x.cost), l = per(c, x.rival);
-      const os = [off('pay', '"I\'ll pay it. Tonight. And then you and me are going to have a talk about cards."', `${money(cost)}. ${per(c, x.brother)!.first} will owe you instead.`, short(p, cost))];
+      const b = per(c, x.brother)!, half = Math.round(cost / 20) * 10;
+      const os = [p.wealth >= cost ? off('pay', '"I\'ll pay it. Tonight. And then you and me are going to have a talk about cards."', `${money(cost)}. ${b.first} will owe you instead.`, undefined)
+        : off('half', '"I have half. They will take half, and they will wait for the rest."', `${money(half)}. Shylocks do wait. They charge for it.`, short(p, half))];
       if (l && isAlive(l) && inLife(p)) os.push(opt('lean', `"I will talk to ${l.first} ${l.last}."`, `A visit from you to a man from another outfit, about family. He may see it as a courtesy, or as an insult.`));
+      os.push(opt('walk', '"I will walk you to work until it is settled."', 'It costs a month of early mornings. They do not like doing it in front of family.'));
       os.push(opt('learn', '"Let him sweat. He\'s a grown man."', 'Hard. Possibly right. Shylocks are not known for patience.'));
       return os;
     },
@@ -166,6 +169,15 @@ export const KIN: Story[] = stories([
       if (!b || !isAlive(b)) return;
       const cost = Number(x.cost);
       if (k === 'pay') { pay(p, cost); owes(w, b, p, 'paid_debts', 18); return `You paid it in cash, in a diner, to a man who counted it twice and then shook your hand like you had done something admirable. ${b.first} cried, which ${he(b)} has not done since your father's funeral, and swore off cards. ${His(b)} wife sent a cake.`; }
+      if (k === 'half') {
+        pay(p, Math.round(cost / 20) * 10); owes(w, b, p, 'paid_debts', 13);
+        return `They took the half, on a Friday, in a diner, and gave you a receipt, which you had not known they did. ${b.first} found the rest a little at a time, and the vig on it, and by the winter it was finished. ${He(b)} has not held a card since. ${He(b)} watches other people's hands at weddings.`;
+      }
+      if (k === 'walk') {
+        if (rng.chance(0.68 + (p.skills.nerve - 8) * 0.02)) { owes(w, b, p, 'stood_up', 14); bond(w, b, p, 'was_there', 8); return `You walked ${him(b)} to the gate every morning for five weeks. For the first three there was a man in a parked car across from it with a newspaper, and by the end he was nodding to you. ${b.first} found the money a bit at a time. ${He(b)} tells people that ${he(b)} misses the walk.`; }
+        health(b, -10); health(p, -10); owes(w, b, p, 'stood_up', 18);
+        return `They came on the second Tuesday, three of them, before it was light. You got one of them down, and then you were down. ${b.first} was sick in the gutter, and then ${he(b)} got you up. They said afterwards that it was square, because of the trouble. You had a tooth out. ${He(b)} paid for the dentist.`;
+      }
       if (k === 'lean' && l && isAlive(l)) {
         if (rng.chance(0.5 + (p.standing - l.standing) / 100)) { owes(w, b, p, 'stood_up', 14); rep(p, 'menace', 1); remember(w, l.id, p.id, { kind: 'esteem', act: 'did_business', w: 4 }); return `You met ${l.first} at a social club in neutral territory and talked about everything except money for an hour. At the end of the hour he tore up the marker in front of you and said he hadn't known whose brother it was. He knew. It's what men say.`; }
         remember(w, l.id, p.id, { kind: 'humiliation', act: 'went_over_head', w: 10 }); pay(p, cost / 2);
