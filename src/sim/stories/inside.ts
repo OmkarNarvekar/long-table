@@ -71,7 +71,7 @@ export const INSIDE: Story[] = stories([
       const from = sp ?? P(w, p.mother);
       if (!from || !isAlive(from)) return;
       const kinds = [...(inLife(p) ? ['money'] : []), ...(kid ? ['kid'] : []), 'love'];
-      return { from: from.id, kid: kid?.id ?? '', kind: c.rng.pick(kinds), cost: price(w, 400) };
+      return { from: from.id, kid: kid?.id ?? '', kind: c.rng.pick(kinds), cost: asked(w, p, 400) };
     },
     title: (c, x) => `A letter from ${per(c, x.from)!.first}`,
     text: (c, x) => {
