@@ -173,7 +173,7 @@ sim/threads/vendetta.ts [249] Vendetta: a wrong that will not be let go, kept li
 sim/threads/view.ts [138] What the Threads page shows: the player's own schemes, the road up, the stories he is in, the ones he hears of, and the
 
 ## src/ui (React UI and the client that talks to the worker)
-ui/App.tsx [256] App shell: nav, which screen shows, save and export
+ui/App.tsx [268] App shell: nav, which screen shows, save and export
 ui/art.tsx [374] Vignette drawings for letters (ArtKey, Vignette, LETTER_ART)
 ui/citymap.tsx [360] The street map: the engraved plate with the neighbourhoods laid over it, hatched for whoever holds each.
 ui/client.ts [80] Talks to the simulation: in a Web Worker where possible, on the main thread if the browser refuses.
@@ -189,7 +189,7 @@ ui/plan.tsx [304] The plan of a place, drawn the way a careful man would ink it 
 ui/portrait.tsx [1518] Engraved portraits.
 ui/save.ts [108] Saves live in the browser's IndexedDB, with export and import as a file.
 ui/sound.ts [149] A very little sound, off by default. Everything is made in the browser out of noise and a few sine waves: a sheet of
-ui/styles.css [1562] The Long Table. The paper world of the period: ledgers, case files, the newspaper morgue.
+ui/styles.css [1568] The Long Table. The paper world of the period: ledgers, case files, the newspaper morgue.
 
 ## src/ui/screens (one file per screen)
 ui/screens/BackRoom.tsx [305] The Back Room (R): cheats and sandbox, closed in ironman books
