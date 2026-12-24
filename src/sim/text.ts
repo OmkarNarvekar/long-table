@@ -725,6 +725,8 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     robbed_him: `${doer} sent somebody in by the kitchen window in ${yr} and took ${you ? 'your' : `${his(holder)}`} work, and the plant.`,
     helped_my_boy: `${doer} did something about half an inch in ${yr}, for ${you ? 'your' : `${his(holder)}`} boy.`,
     // the evenings (see gather/)
+    kept_the_photograph: `${doer} hung an old photograph by the door in ${yr}, with ${victim ? vref : 'somebody'} in it. ${Hh} had to walk past it.`,
+    sent_me_the_photograph: `${doer} sent ${hm} an old photograph in ${yr}, with ${victim ? vref : 'somebody'} in it, laughing.`,
     stood_between: `${doer} got between ${hm} and a bad quarter of an hour in ${yr}, with a hand flat on each of them.`,
     kept_the_peace: `${doer} stopped a fight under ${hs} nose in ${yr}, and saved the glasses.`,
     spoilt_the_day: `${doer} had a fight in the middle of ${hs} day in ${yr}, among the plates.`,

@@ -16,7 +16,7 @@ import { luck, WANTS } from '../talk/kit';
 import { giversOf, knowsWant, learnWant, placeOf } from '../talk/wants';
 import { knowsPlot, learnPlot, learnSecret, toldOf } from '../talk/tells';
 import { ease, others } from './beats';
-import { above, chance, fair, hostOf, isThere, lim, likes, mv, nerve, presence, put, registerBeats, ROOMS, sorePair, take, tell, there, turns, word, type BeatDef } from './kit';
+import { above, chance, fair, hostOf, isThere, lim, likes, mv, nerve, presence, put, registerBeats, ROOMS, shiva, sorePair, take, tell, there, turns, word, type BeatDef } from './kit';
 
 const yr = (w: World) => yearOf(w.day);
 const cash = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
@@ -29,19 +29,21 @@ const thin: BeatDef = {
     const h = hostOf(c.w, r);
     if (!h) return;
     const other = r.kind === 'wedding' ? `A cousin with a pencil was writing the envelopes down in a school notebook, the name and then the number. He wrote yours. Then he looked up and asked you how you spelled it.`
+      : shiva(c.w, r) ? `${first(h)}'s sister was finding room in the icebox. She held yours up and asked the kitchen who had sent it. Nobody in the kitchen wanted to say.`
       : r.kind === 'wake' ? `The undertaker's wife was keeping the list. She opened yours with her thumb, and closed it, and wrote down something that didn't take long to write.`
         : r.kind === 'feast' ? `You pinned it on yourself. The man in front of you had pinned on a twenty, and yours went next to it, and the wind got under the pair of them so that everybody could compare.`
           : `${first(h)} opened yours then and there, with the string going round and round ${his(h)} hand. “Very nice,” ${he(h)} said. It was passed down the table. It got to the end quickly.`;
     tell(r, turns(c, `thin:${r.kind}`, [other, r.kind === 'wedding' ? `The envelopes go into a white satin bag, and the bag goes round the neck of an aunt who used to work in a bank. She weighed yours in her hand. She weighed it again, and looked round the room to see who went with it.`
+      : shiva(c.w, r) ? `The kitchen table was covered in platters with cards on them. Yours was the sponge cake. It had been put with the other sponge cakes.`
       : r.kind === 'wake' ? `There's a brass tray by the book for the envelopes, to help with the expenses. The brother-in-law who is minding it held yours up to the lamp. It didn't take him long.`
         : r.kind === 'feast' ? `They read the names out as the money is pinned on. They read out yours, and they read out how much, and a man behind you said, “God help him, he must have had a terrible week.”`
           : `The presents are on the piano with the cards showing. Yours is the only one you can see over.`]));
     return { who: h.id };
   },
-  answers: (w, me, _r, q) => {
+  answers: (w, me, r, q) => {
     const h = P(w, q.who)!, n = Math.max(1, fair(w, me));
     return [
-      mv('more', `Find another ${cash(n)}, and say that there were two`, 'It costs more than a fair one would have.', me.wealth < n ? 'You haven\'t got it.' : undefined),
+      mv('more', shiva(w, r) ? `Send out for something better, and say it was held up (${cash(n)})` : `Find another ${cash(n)}, and say that there were two`, 'It costs more than a fair one would have.', me.wealth < n ? 'You haven\'t got it.' : undefined),
       mv('say', `Tell ${first(h)} that it has been a thin month`, 'It is a hard thing to say in a good suit.'),
       mv('face', 'Look straight back at them'),
     ];
@@ -49,7 +51,7 @@ const thin: BeatDef = {
   run: (c, me, r, q, key) => {
     const { w } = c, h = P(w, q.who);
     if (!isAlive(h)) return;
-    if (key === 'more') { spent(w, me, fair(w, me), `${r.title}, the second envelope`); r.gave = 2; tell(r, `“There were two,” you said. “They got separated.” ${r.kind === 'wedding' ? 'The aunt had been lied to by better men than you, across a counter. She winked.' : 'It was taken off you without a word, and put on top.'}`); return; }
+    if (key === 'more') { spent(w, me, fair(w, me), `${r.title}, the second envelope`); r.gave = 2; tell(r, shiva(w, r) ? `It came up the stairs twenty minutes later under a white cloth, with a boy at each end. “It was held up,” you said. “It's always held up,” said ${first(h)}, and looked under the cloth.` : `“There were two,” you said. “They got separated.” ${r.kind === 'wedding' ? 'The aunt had been lied to by better men than you, across a counter. She winked.' : 'It was taken off you without a word, and put on top.'}`); return; }
     if (key === 'say') {
       me.rep.honour = lim(me.rep.honour + 1, -100, 100);
       if (has(h, 'generous') || has(h, 'merciful') || likes(w, h, me) >= 12) { r.gave = 2; remember(w, h.id, me.id, { kind: 'bond', act: 'said_it_was_thin', w: 6 }); tell(r, `“You think I count?” said ${first(h)}. ${He(h)} does count. But ${he(h)} had hold of the back of your neck when ${he(h)} said it, and ${he(h)} shook it.`); take(r, `${first(h)} liked it that you said it to ${his(h)} face.`); }
@@ -172,14 +174,14 @@ const share: BeatDef = {
     const { w } = c, s = spoils(w, r), d = P(w, r.about[0]);
     if (!s || !d) return;
     put(r, s.a.id, 'back'); put(r, s.b.id, 'back');
-    tell(r, turns(c, 'share', [`${nm(s.a)} had ${s.v.name} written down on the back of the undertaker's card, with some figures. ${nm(s.b)} was reading it upside down. “We're only talking,” ${first(s.a)} said, when ${he(s.a)} saw you looking. The biggest wreath in the room had come from the people who worked there.`, `At the back of the room ${nm(s.a)} and ${nm(s.b)} were settling who would have ${s.v.name}. They'd got as far as the Thursday deliveries. ${first(d)} was twenty feet away in ${d.sex === 'm' ? 'a good suit' : 'her good blue dress'} and couldn't be asked.`]));
+    tell(r, turns(c, 'share', [`${nm(s.a)} had ${s.v.name} written down on the back of the undertaker's card, with some figures. ${nm(s.b)} was reading it upside down. “We're only talking,” ${first(s.a)} said, when ${he(s.a)} saw you looking.${shiva(w, r) ? '' : ' The biggest wreath in the room had come from the people who worked there.'}`, `At the back of the room ${nm(s.a)} and ${nm(s.b)} were settling who would have ${s.v.name}. They'd got as far as the Thursday deliveries. ${first(d)} ${shiva(w, r) ? 'had been in the ground since the morning after' : `was twenty feet away in ${d.sex === 'm' ? 'a good suit' : 'her good blue dress'}`} and couldn't be asked.`]));
     return { who: s.a.id, other: s.b.id, ref: s.v.id };
   },
   answers: (w, me, r, q) => {
     const a = P(w, q.who)!, b = P(w, q.other)!, h = hostOf(w, r), v = placeOf(w, q.ref), d = P(w, r.about[0]);
     const may = me.outfitId !== null && me.outfitId === v?.owner, p = chance(presence(me) - (above(me, a) ? 0.12 : -0.1) + likes(w, a, me) * 0.004);
     return [
-      mv('wait', `Say it can keep until ${d ? he(d) : 'he'} is in the ground`, `${word(chance(nerve(me) - (above(me, a) ? 0.08 : -0.12)))}.${h ? ` ${first(h)} can hear all of this.` : ''}`),
+      mv('wait', shiva(w, r) ? 'Say it can keep until the week is up' : `Say it can keep until ${d ? he(d) : 'he'} is in the ground`, `${word(chance(nerve(me) - (above(me, a) ? 0.08 : -0.12)))}.${h ? ` ${first(h)} can hear all of this.` : ''}`),
       ...(h ? [mv('family', `Say that ${first(h)} should have an envelope out of it`, `${word(p)}. Every month, for as long as it's open.`)] : []),
       ...(may ? [mv('me', 'Say you would take it on yourself', `${word(p - 0.1)}. ${first(b)} thinks that it's ${his(b)}, and the family will see you ask.`)] : []),
       mv('eat', 'Go down and get something to eat'),
@@ -192,7 +194,7 @@ const share: BeatDef = {
     const gets = (x: Person) => { v.manager = x.id; v.partner = undefined; };
     if (key === 'wait') {
       if (h) remember(w, h.id, me.id, { kind: 'debt', act: 'said_it_could_wait', w: 10 });
-      if (rng.chance(chance(nerve(me) - (above(me, a) ? 0.08 : -0.12)))) { tell(r, `“He's still here,” you said. That was all. ${first(a)} put ${his(a)} pencil away. ${first(b)} looked at the carpet as if it had been ${his(b)} idea to look at the carpet.`.replace('He\'s still', d?.sex === 'f' ? 'She\'s still' : 'He\'s still')); me.standing = lim(me.standing + 1); }
+      if (rng.chance(chance(nerve(me) - (above(me, a) ? 0.08 : -0.12)))) { tell(r, `“${shiva(w, r) ? `That's ${d ? his(d) : 'his'} chair you're in` : 'He\'s still here'},” you said. That was all. ${first(a)} put ${his(a)} pencil away. ${first(b)} looked at the carpet as if it had been ${his(b)} idea to look at the carpet.`.replace('He\'s still', d?.sex === 'f' ? 'She\'s still' : 'He\'s still')); me.standing = lim(me.standing + 1); }
       else { tell(r, `“So go and keep ${d ? him(d) : 'him'} company,” said ${first(a)}, and turned over the page.`); remember(w, a.id, me.id, { kind: 'slight', act: 'told_me_my_manners', w: 5 }); gets(b); }
       if (h) take(r, `${first(h)} heard you tell them to wait.`);
     } else if (key === 'family' && h) {
@@ -200,9 +202,10 @@ const share: BeatDef = {
       else { gets(b); remember(w, h.id, me.id, { kind: 'bond', act: 'spoke_for_the_family', w: 8 }); tell(r, `“The family'll be looked after,” said ${first(a)}. You asked by whom. “By everybody,” said ${first(a)}, and you knew then how much it would be.`); }
     } else if (key === 'me') {
       if (h) remember(w, h.id, me.id, { kind: 'slight', act: 'asked_over_the_coffin', w: 6 });
-      if (rng.chance(p - 0.1)) { gets(me); remember(w, b.id, me.id, { kind: 'slight', act: 'took_venue', w: 10 }); tell(r, `${first(a)} looked you over, and looked at ${first(b)}, and wrote something down. “Thursday,” ${he(a)} said. “The truck comes at six.” It's yours. You went up and stood by the lid for a minute, and you didn't know what to tell ${d ? him(d) : 'him'}.`); take(r, `You run ${v.name} now.`); }
+      if (rng.chance(p - 0.1)) { gets(me); remember(w, b.id, me.id, { kind: 'slight', act: 'took_venue', w: 10 }); tell(r, `${first(a)} looked you over, and looked at ${first(b)}, and wrote something down. “Thursday,” ${he(a)} said. “The truck comes at six.” It's yours. You went and stood by the ${shiva(w, r) ? 'candle' : 'lid'} for a minute, and you didn't know what to tell ${d ? him(d) : 'him'}.`); take(r, `You run ${v.name} now.`); }
       else { gets(b); tell(r, `“It's been thought of,” said ${first(a)}. ${first(b)} was looking at you as you'd look at a hand in your pocket.`); }
-    } else { gets(b); tell(r, `There were egg sandwiches, and somebody's lemon cake. When you came back up it had been settled, and the three of them were on their knees.`.replace('the three of them', 'both of them')); }
+    } else if (shiva(w, r)) { gets(b); tell(r, `There was whitefish, and somebody's sponge cake. When you came back it had been settled, and both of them were standing up with the others for the prayers.`); }
+    else { gets(b); tell(r, `There were egg sandwiches, and somebody's lemon cake. When you came back up it had been settled, and the three of them were on their knees.`.replace('the three of them', 'both of them')); }
   },
 };
 

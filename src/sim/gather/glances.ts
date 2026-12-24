@@ -11,7 +11,7 @@ import { first, He, he, him, his } from '../text';
 import { luck } from '../talk/kit';
 import { knowsWant } from '../talk/wants';
 import { together } from './guests';
-import { likes, ROOMS, there } from './kit';
+import { likes, ROOMS, shiva, there } from './kit';
 
 type Two = (a: Person, b: Person, w: World) => string;
 interface Pair { v: number; t: (w: World, a: Person, b: Person, r: Room) => boolean; say: Two[] }
@@ -138,7 +138,7 @@ const PAIRS: Pair[] = [
   { v: 1, t: (_w, _a, _b, r) => r.kind === 'wake', say: [
     (a, b) => `${first(a)} and ${first(b)} are working out how old that makes everybody else.`,
     (a, b) => `${first(a)} is telling ${first(b)} what the doctor said, and showing ${him(b)} where.`,
-    (a, b) => `${first(a)} and ${first(b)} are reading the cards on the flowers, and adding them up.`,
+    (a, b, w) => `${first(a)} and ${first(b)} are reading the cards on the ${w.player.room && shiva(w, w.player.room) ? 'platters' : 'flowers'}, and adding them up.`,
     (a, b) => `${first(b)} asked ${first(a)} how ${he(a)} was. That was ten minutes ago.`,
     (a, b) => `${first(a)} is whispering to ${first(b)}, and you could hear it from the street.`,
     (a, b) => `${first(a)} and ${first(b)} are talking about a horse, very respectfully.`,

@@ -4,12 +4,13 @@
 // something to do with; a wedding or a wake of his own family's always comes.
 import type { Decision, DecisionOption, Person, Room, RoomKind, World } from '../types';
 import { dateOf, fmtMonth, yearOf } from '../calendar';
-import { age, closeKin, hatred, hoursLeft, houseMembers, isAlive, isAway, isInside, P, remember, spendHours, type Ctx } from '../world';
+import { age, closeKin, feel, hatred, hoursLeft, houseMembers, isAlive, isAway, isInside, P, remember, spendHours, type Ctx } from '../world';
 import { promote } from '../gen';
 import { evOpt as opt, raise, registerSpecs } from '../events';
 import { allowWait, personKeys } from '../director';
-import { rankValue } from '../outfits';
+import { members, rankValue } from '../outfits';
 import { atWar } from '../ops';
+import { addHeat } from '../law';
 import { isFriend } from '../ties';
 import { isOwn } from '../crews';
 import { sum } from '../talk/places';
@@ -17,7 +18,7 @@ import { circleOf, outfitFor } from '../talk/wants';
 import { first, He, he, him, his, nm } from '../text';
 import { canCome, choose } from './guests';
 import { gatherHooks } from './hooks';
-import { fair, ROOMS, sorePair } from './kit';
+import { cleric, fair, ROOMS, sorePair } from './kit';
 import { openRoom, whereIs } from './run';
 import { planRoom } from './plan';
 import { spent } from './beats2';
@@ -28,6 +29,7 @@ const per = (c: Ctx, v: unknown): Person => c.w.people[Number(v)];
 const pl = (c: Ctx): Person => c.w.people[c.w.player.charId];
 const month = (c: Ctx) => fmtMonth(c.w.day);
 const amounts = (w: World, me: Person) => { const n = fair(w, me); return { thin: Math.max(1, Math.round(n * 0.4)), fair: n, fat: Math.round(n * 2.5 / 5) * 5 || n * 2 }; };
+const words = (n: number) => ['none', 'one', 'two', 'three', 'four', 'five', 'six'][n] ?? String(n);
 const marks = (w: World) => (w.player.marks ??= {});
 const since = (w: World, k: string) => w.day - (marks(w)[k] ?? -9e9);
 
@@ -62,7 +64,7 @@ function whoLine(c: Ctx, x: { kind: RoomKind; host: number; about: number[] }): 
 // ---------------------------------------------------------------- the answers, the same for all of them
 
 const eve = (w: World, k: RoomKind) => { const n = Math.min(hoursLeft(w), ROOMS[k].hours); return n >= hoursLeft(w) ? 'It takes the rest of the day.' : `It takes ${n} hours.`; };
-function answers(c: Ctx, kind: RoomKind, away: Opt, send?: Opt): DecisionOption[] {
+function answers(c: Ctx, kind: RoomKind, away: Opt, send?: Opt, sits = false): DecisionOption[] {
   const { w } = c, me = pl(c), n = amounts(w, me);
   const pay = (key: string, label: string, v: number, hint: string): Opt => { const short = me.wealth < v; return { ...opt(key, `${label} (${cash(v)})`, hint, short ? 'You haven\'t got it.' : undefined), off: short }; };
   const say: Record<RoomKind, [string, string, string]> = {
@@ -71,10 +73,12 @@ function answers(c: Ctx, kind: RoomKind, away: Opt, send?: Opt): DecisionOption[
     party: ['Go', 'Go', 'Go'],
   };
   if (me.sex === 'f') say.feast[1] = 'Pin on what a woman in your place pins on';
+  if (sits) say.wake = ['Go, with enough food for the week', 'Go, with a platter from the good place', 'Go, with a sponge cake'];
   const [fat, mid, thin] = say[kind], hint: Record<RoomKind, [string, string]> = {
     wedding: ['It will be opened before you have your coat off.', 'Somebody will hold it up to the light.'], wake: ['Somebody will have to sit down.', 'There is a man whose job it is to hold them up to the lamp.'],
     feast: ['The whole street hears the number.', 'They read them all out, the small ones too.'], table: ['It will go round the table before the soup does.', 'There will be nine other boxes of pastries.'], party: ['', ''],
   };
+  if (sits) hint.wake = ['It will feed the whole stair.', 'There will be nine other sponge cakes.'];
   return [
     pay('fat', fat, n.fat, hint[kind][0]), pay('fair', mid, n.fair, `Nobody will mention it, and that's as it should be. ${eve(w, kind)}`), pay('thin', thin, n.thin, hint[kind][1]),
     ...(send ? [{ ...send, off: send.off }] : []), away,
@@ -102,7 +106,11 @@ const sendOpt = (c: Ctx, label: string): Opt => { const me = pl(c), n = fair(c.w
 // ---------------------------------------------------------------- the letters
 
 const pair = (c: Ctx, x: Record<string, unknown>) => { const a = per(c, x.groom), b = per(c, x.bride); return `${first(b)} and ${nm(a)}'s wedding`; };
-const wakeTitle = (d: Person) => `the wake for ${nm(d)}`;
+/** A Jewish house does not have a wake. */
+const sitting = (h: Person) => h.heritage === 'jewish';
+const wakeTitle = (d: Person, h: Person) => `the ${sitting(h) ? 'shiva' : 'wake'} for ${nm(d)}`;
+/** "The hall, over the bank, from two": a place with a comma in it wants another after it. */
+const then = (at: string) => (at.includes(',') ? `${at},` : at);
 const DAY = (w: World, h: Person) => (h.heritage === 'jewish' ? 'Passover' : h.heritage === 'chinese' ? 'the New Year' : 'Christmas Eve');
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -114,15 +122,19 @@ export function wireGatherLetters() {
         const { w, rng } = c, me = pl(c), h = per(c, x.host), a = per(c, x.groom), b = per(c, x.bride), at = whereIs(w, 'wedding', h, a.id), who = whoLine(c, { kind: 'wedding', host: h.id, about: [a.id, b.id] });
         const kin = closeKin(w, me).some((k) => k.id === a.id || k.id === b.id), sore = hatred(w, h.id, me.id) >= 16;
         const card = kin ? rng.pick([
-          `${first(a.houseId === me.houseId ? a : b)} is getting married on Sunday, to ${nm(a.houseId === me.houseId ? b : a)}. There's been nothing else said in the house for a month. It's ${at}, from two, and you're to wear the grey.`,
+          `${first(a.houseId === me.houseId ? a : b)} is getting married on Sunday, to ${nm(a.houseId === me.houseId ? b : a)}. There's been nothing else said in the house for a month. It's ${then(at)} from two, and you're to wear the grey.`,
+          `It's Sunday, and it's ${nm(a.houseId === me.houseId ? b : a)}, and ${first(a.houseId === me.houseId ? a : b)} has been sick twice. ${cap(then(at))} from two. You're family, so you'll be carrying chairs.`,
         ]) : sore ? rng.pick([
-          `The card came late, with the stamp on crooked. ${first(b)} to ${nm(a)}, Sunday, ${at} from two. Somebody had told ${nm(h)} that you had to be asked, and ${he(h)} wanted you to know that somebody had.`,
+          `The card came late, with the stamp on crooked. ${first(b)} to ${nm(a)}, Sunday, ${then(at)} from two. Somebody had told ${nm(h)} that you had to be asked, and ${he(h)} wanted you to know that somebody had.`,
+          `${first(b)} to ${nm(a)}, Sunday, ${then(at)} from two. Your name had been written in over somebody else's. You held it up to the window, and it was the plumber's.`,
         ]) : rankValue(h.rank) - rankValue(me.rank) >= 2 ? rng.pick([
-          `There was a line in ink under the printing, in ${nm(h)}'s own hand. “I would like to see you there.” ${first(b)} to ${nm(a)}, Sunday, and ${at} from two. You read the line in ink twice.`,
-          `${nm(h)}'s driver brought it by hand and waited while you opened it. ${first(b)} is marrying ${nm(a)} on Sunday. ${cap(at)}, from two.`,
+          `There was a line in ink under the printing, in ${nm(h)}'s own hand. “I would like to see you there.” ${first(b)} to ${nm(a)}, Sunday, and ${then(at)} from two. You read the line in ink twice.`,
+          `Your name was on the list for ${nm(h)}'s ${b.houseId === h.houseId ? 'girl' : 'boy'}. People had been told to tell you so. ${first(b)} to ${nm(a)}, Sunday, ${then(at)} from two. A man who gets that card presses his suit himself.`.replace('A man who gets that card presses his suit himself', me.sex === 'm' ? '$&' : 'You had the good dress let out'),
+          `${nm(h)}'s driver brought it by hand and waited while you opened it. ${first(b)} is marrying ${nm(a)} on Sunday. ${cap(then(at))} from two.`,
         ]) : rng.pick([
-          `The card had a silver bell on it and your name spelled right. ${first(b)} to ${nm(a)}, Sunday at eleven, and ${at} from two. ${nm(h)} is paying for it, and has been telling people what a swan costs, in ice.`,
-          `${nm(h)} stopped you in the street to ask if you'd had the card. You'd had the card. “So you'll come,” ${he(h)} said, and didn't let go of your sleeve. It's ${first(b)} to ${nm(a)}, on Sunday, and it's ${at} from two.`,
+          `The card had a silver bell on it and your name spelled right. ${first(b)} to ${nm(a)}, Sunday at eleven, and ${then(at)} from two. ${nm(h)} is paying for it, and has been telling people what a swan costs, in ice.`,
+          `${nm(h)} stopped you in the street to ask if you'd had the card. You'd had the card. “So you'll come,” ${he(h)} said, and didn't let go of your sleeve. It's ${first(b)} to ${nm(a)}, on Sunday, and it's ${then(at)} from two.`,
+          `${first(b)} and ${nm(a)} are getting married. Everybody had known for a year but ${nm(h)}, and now ${he(h)} is telling people as news. Sunday, ${then(at)} from two. ${cap(he(h))} wants to know if you eat fish.`,
           `A card, with a bell. ${first(b)} and ${nm(a)}, Sunday, ${at}. There's a second card inside it about the parking, and a third card, for the envelope, already addressed.`,
         ]);
         return `${month(c)}. ${card}${who ? ` ${who}` : ''}`;
@@ -140,25 +152,27 @@ export function wireGatherLetters() {
     },
 
     gather_wake: {
-      title: (c, x) => cap(wakeTitle(per(c, x.dead))),
+      title: (c, x) => cap(wakeTitle(per(c, x.dead), per(c, x.host))),
       text: (c, x) => {
         const { w, rng } = c, me = pl(c), h = per(c, x.host), d = per(c, x.dead), at = whereIs(w, 'wake', h, d.id), who = whoLine(c, { kind: 'wake', host: h.id, about: [d.id] });
-        const how = d.killer !== undefined ? rng.pick([`The lid will be down. Nobody's saying who, and everybody's saying something.`, `The undertaker asked the family for a hat, and they knew from that.`])
-          : age(w, d) >= 72 ? rng.pick([`${He(d)} was ${age(w, d)}, and had been complaining about it.`, `${He(d)} was ${age(w, d)}. ${He(d)} had picked the suit out in the spring.`])
+        const sits = sitting(h), how = d.killer !== undefined && sits ? `They had ${him(d)} in the ground by the next noon, the way they do. Nobody's saying who, and everybody's saying something.` : d.killer !== undefined ? rng.pick([`The lid will be down. Nobody's saying who, and everybody's saying something.`, `The undertaker asked the family for a hat, and they knew from that.`])
+          : age(w, d) >= 72 ? rng.pick([`${He(d)} was ${age(w, d)}, and had been complaining about it.`, `${He(d)} was ${age(w, d)}. ${He(d)} had told them in the spring that it would be this year.`])
             : rng.pick([`${He(d)} was ${age(w, d)}. It was quick, they say. They always say that.`, `${He(d)} was ${age(w, d)}, and had been going to see somebody about it.`]);
-        const widow = d.spouse === h.id ? rng.pick([`${first(h)} will be in the front row in borrowed black.`, `${first(h)} hasn't said a word since Tuesday but “Who's eating?”`]) : `${nm(h)} is seeing to it for the family.`;
+        const widow = d.spouse === h.id && sits ? `${first(h)} is on the low stool, and hasn't said a word yet but “Who's eating?”` : d.spouse === h.id ? rng.pick([`${first(h)} will be in the front row in borrowed black.`, `${first(h)} hasn't said a word since Tuesday but “Who's eating?”`]) : `${nm(h)} is seeing to it for the family.`;
         const killed = d.killer === me.id ? ` You would be expected there. You'd also be looked at.` : '';
-        return `${month(c)}. They're waking ${nm(d)} at ${at.startsWith('the house') ? `the house, with the mirrors covered` : at}, tonight and tomorrow. ${how} ${widow}${killed}${who ? ` ${who}` : ''}`;
+        return `${month(c)}. ${sits ? `They're sitting shiva for ${nm(d)}, at the house, with the mirrors covered and the door on the latch. You don't ring.` : `They're waking ${nm(d)} at ${then(at)} tonight and tomorrow.`} ${how} ${widow}${killed}${who ? ` ${who}` : ''}`;
       },
-      options: (c, x) => answers(c, 'wake', opt('away', 'Stay away', `${first(per(c, x.host))} will remember who came, and who didn't.`), sendOpt(c, 'Send a wreath and an envelope')),
+      options: (c, x) => { const sits = sitting(per(c, x.host)); return answers(c, 'wake', opt('away', 'Stay away', `${first(per(c, x.host))} will remember who came, and who didn't.`), sendOpt(c, sits ? 'Send up a platter, with a card' : 'Send a wreath and an envelope'), sits); },
       auto: () => 'send',
       resolve: (c, x, k) => {
-        const { w } = c, h = per(c, x.host), d = per(c, x.dead), title = wakeTitle(d);
+        const { w } = c, h = per(c, x.host), d = per(c, x.dead), title = wakeTitle(d, h), sits = sitting(h);
         (w.player.cool ??= {})[`wake:${d.houseId}`] = w.day + 60;
         if (!isAlive(h)) return 'There was nobody left to hold it.';
         if (GAVE[k]) return goTo(c, k, { kind: 'wake', host: h.id, about: [d.id], title, place: Number(x.place) >= 0 ? Number(x.place) : undefined });
+        if (k === 'send' && sits) { sent(c, h, title); return `It went on the kitchen table with the others. ${first(h)} wrote to thank you in the spring, and said that the whitefish had been very good.`; }
         if (k === 'send') { sent(c, h, title); return `They stood it at the back, between a horseshoe from the union and a harp from nobody knew who. ${first(h)} wrote to thank you in the spring.`; }
         stayed(c, h, 9);
+        if (sits) return `Nobody wrote down who came. Nobody had to. It was a week of evenings, and ${first(h)} was facing the door for all of them.`;
         return `There's a book by the door, and it was read afterwards at the kitchen table, all the way through, by somebody looking for a name.`;
       },
     },
@@ -203,25 +217,62 @@ export function wireGatherLetters() {
       },
     },
 
+    // a picture taken at one of them, years on, when somebody in it has gone
+    gather_photo: {
+      title: () => 'Second from the left',
+      text: (c, x) => {
+        const { w, rng } = c, d = per(c, x.dead), b = per(c, x.by), gone = Number(x.gone), n = Number(x.of);
+        const where = d.id === b.id ? rng.pick([`You're next to ${nm(d)}, and ${he(d)} has hold of your sleeve.`, `You and ${nm(d)} are at the end of the row, and one of you has just said something.`])
+          : rng.pick([`You're standing with ${nm(b)}. ${nm(d)} is two along from you with ${his(d)} eyes shut.`, `There's you, and ${nm(b)}, and behind ${nm(b)}'s shoulder there's half of ${nm(d)}. It's the better half. ${He(d)} is laughing.`]);
+        return `${month(c)}. ${rng.pick(['You were looking for a deed, and it was in the drawer underneath the deed.', 'It fell out of a prayer book that nobody had opened since.', `It had been behind the clock for ${Math.max(1, yearOf(w.day) - yearOf(Number(x.day)))} years, holding the clock level.`])} ${cap(String(x.title))}, ${yearOf(Number(x.day))}. ${where} ${gone > 1 ? `There are ${n} of you in it. ${cap(words(gone))} are dead. You didn't count until you'd got to the end of the row.` : `Everybody else in it is still alive. You put your thumb over ${first(d)}, to see how it looked, and took it off again.`}`;
+      },
+      options: (c, x) => {
+        const { w } = c, to = P(w, Number(x.to)), late = yearOf(w.day) >= 1951, k = P(w, Number(x.killer));
+        return [
+          opt('wall', 'Put it up where people will see it', isAlive(k) ? `${nm(k)} comes through that room.` : 'They\'ll stop in front of it, and go quiet, and count.'),
+          ...(isAlive(to) ? [opt('send', `Send it to ${nm(to)}`, `There can't be many of ${him(per(c, x.dead))} laughing.`)] : []),
+          late ? opt('burn', 'Burn it in the sink', 'There are men downtown who collect these.') : opt('drawer', 'Put it back in the drawer'),
+        ];
+      },
+      auto: (c, x) => (isAlive(P(c.w, Number(x.to))) ? 'send' : yearOf(c.w.day) >= 1951 ? 'burn' : 'drawer'),
+      resolve: (c, x, k) => {
+        const { w } = c, me = pl(c), d = per(c, x.dead), to = P(w, Number(x.to)), foe = P(w, Number(x.killer));
+        if (k === 'send' && isAlive(to)) {
+          remember(w, to.id, me.id, { kind: 'bond', act: 'sent_me_the_photograph', w: 12, victim: d.id });
+          return `Nothing came back for a month. Then there was a knock, and it was ${nm(to)}, with ${his(to)} hat on, on the way to somewhere else. ${He(to)} wanted to know what the joke had been. You told ${him(to)} what you could remember of it.`;
+        }
+        if (k === 'wall') {
+          for (const y of (outfitFor(w, me) ? members(w, outfitFor(w, me)!) : []).filter((y) => y.id !== me.id && feel(w, y.id, d.id).affection >= 16).slice(0, 4)) remember(w, y.id, me.id, { kind: 'esteem', act: 'kept_the_photograph', w: 6, victim: d.id });
+          if (yearOf(w.day) >= 1951) addHeat(me, 3);
+          if (isAlive(foe)) { remember(w, foe.id, me.id, { kind: 'slight', act: 'kept_the_photograph', w: 7, victim: d.id }); return `You hung it by the door, at the height of a man's eyes. ${nm(foe)} was in the room for ten minutes the week after. ${He(foe)} looked at every other thing on that wall.`; }
+          return `You hung it by the door, at the height of a man's eyes. By the end of the week there was a clean patch on the glass where people had been pointing.`;
+        }
+        if (k === 'burn') { addHeat(me, -4); return `It curled from ${first(d)}'s end. You ran the tap on it. For a moment you'd had the idea of cutting ${him(d)} out and keeping only that, and you were glad that you hadn't got the scissors by you.`; }
+        return `You put it back. You knew where it was now, and that was worse.`;
+      },
+    },
+
     gather_ours: {
-      title: (c, x) => `They've brought ${first(per(c, x.dead))} home`,
+      title: (c, x) => (sitting(pl(c)) ? `Sitting for ${first(per(c, x.dead))}` : `They've brought ${first(per(c, x.dead))} home`),
       text: (c, x) => {
         const { w, rng } = c, me = pl(c), d = per(c, x.dead), at = whereIs(w, 'wake', me, d.id), was = Number(x.was) === 1, father = me.father === d.id || me.mother === d.id;
+        if (sitting(me)) return `${month(c)}. ${first(d)} was in the ground by noon the next day. Now it's seven evenings at the house, with the mirrors covered. ${was ? `Everybody ${he(d)} ever did a favour for will come up those stairs, and some who only want to see what you look like in ${his(d)} chair. Somebody has to sit there and be told that they're sorry. It's you now.` : `Somebody has to say who the door is open to, and they've all turned round to see if it's going to be you.`}`;
         return `${month(c)}. ${was
           ? `${father ? `Your ${d.sex === 'm' ? 'father' : 'mother'}` : nm(d)} is at ${at}, two nights, and then the church. Everybody ${he(d)} ever did a favour for will come in through that door, and some who only want to see what you look like in ${his(d)} chair. Somebody has to stand by it and shake their hands. It's you now.`
           : rng.pick([`${first(d)} is at ${at} for two nights. The women have been cooking since they were told. Somebody of the family has to stand at the door, and they've all turned round to see if it's going to be you.`,
             `The undertaker has a catalogue, and turned the pages for you, and coughed when you got to the plain ones. ${first(d)} will be at ${at}, tonight and tomorrow. You'll have to say who's to be let in.`])}`;
       },
-      options: (c, x) => { const n = sum(c.w, 60), me = pl(c), short = me.wealth < n; return [{ ...opt('open', `Open the doors to everybody (${cash(n)})`, 'The food, the flowers, and the whole evening on your feet. You will see who comes.', short ? 'You haven\'t got it.' : undefined), off: short }, opt('family', 'Family, and nobody else', `${first(per(c, x.dead))} would have hated a fuss, or said so.`)]; },
+      options: (c, x) => { const n = sum(c.w, 60), me = pl(c), short = me.wealth < n; return [{ ...opt('open', `Open the doors to everybody (${cash(n)})`, sitting(me) ? 'Food for the whole stair, and you in the low chair. You will see who comes.' : 'The food, the flowers, and the whole evening on your feet. You will see who comes.', short ? 'You haven\'t got it.' : undefined), off: short }, opt('family', 'Family, and nobody else', `${first(per(c, x.dead))} would have hated a fuss, or said so.`)]; },
       auto: () => 'family',
       resolve: (c, x, k) => {
         const { w } = c, d = per(c, x.dead), me = pl(c);
         if (k === 'open') {
-          spent(w, me, sum(w, 60), wakeTitle(d));
-          if (openRoom(c, { kind: 'wake', host: me.id, about: [d.id], title: wakeTitle(d), mine: true, place: Number(x.place) >= 0 ? Number(x.place) : undefined })) { spendHours(w, Math.min(hoursLeft(w), ROOMS.wake.hours)); return undefined; }
+          spent(w, me, sum(w, 60), wakeTitle(d, me));
+          if (openRoom(c, { kind: 'wake', host: me.id, about: [d.id], title: wakeTitle(d, me), mine: true, place: Number(x.place) >= 0 ? Number(x.place) : undefined })) { spendHours(w, Math.min(hoursLeft(w), ROOMS.wake.hours)); return undefined; }
         }
         for (const q of houseMembers(w, me.houseId)) if (q.id !== me.id && age(w, q) >= 12) remember(w, q.id, me.id, { kind: 'bond', act: 'kept_it_to_the_family', w: 7 });
-        return `There were nine of you, and a priest, and a pot of coffee. Somebody told the one about ${first(d)} and the bicycle. The doorbell went all evening, and nobody got up.`;
+        if (sitting(me)) return `You were nine, and it wants ten for the prayers. They sent down to the street for one. He was a plumber, and he had the Hebrew, and he stayed for the soup.`;
+        return `There were nine of you, and ${cleric(me)}, and a pot of coffee. Somebody told the one about ${first(d)} and the bicycle. The doorbell went all evening, and nobody got up.`;
       },
     },
 
@@ -330,8 +381,21 @@ export function gatherMonthly(c: Ctx) {
     const n = Math.round((v.earned ?? 0) * 0.05);
     if (n > 0 && isAlive(m) && m.wealth > n) { m.wealth -= n; x.wealth += n; }
   }
-  const me = free(c, 40);
+  const me = free(c, 12);
   if (!me) return;
+  if (since(w, 'gather:photo') > 900 && c.rng.chance(0.08)) {
+    // the picture with somebody in it who has died since, killed for choice, and somebody left to send it to
+    const best = (w.player.photos ?? []).filter((f) => w.day - f.day > 500).map((f) => {
+      const all = [f.by, ...f.with], dead = all.map((id) => P(w, id)).filter((q): q is Person => !!q && q.died !== undefined && q.died > f.day && q.id !== me.id), d = dead.sort((a, b) => Number(b.killer !== undefined) - Number(a.killer !== undefined) || Number(b.id === f.by) - Number(a.id === f.by))[0];
+      return d ? { f, d, gone: dead.length, of: all.length + 1 } : undefined;
+    }).filter((q): q is NonNullable<typeof q> => !!q).sort((a, b) => b.gone - a.gone || a.f.day - b.f.day)[0];
+    if (best) {
+      const { f, d } = best, to = [d.spouse, w.houses[d.houseId]?.head, ...d.children].map((id) => P(w, id)).find((q) => isAlive(q) && q.id !== me.id && q.houseId !== me.houseId);
+      marks(w)['gather:photo'] = w.day; w.player.photos = w.player.photos!.filter((q) => q !== f);
+      raise(c, 'gather_photo', { dead: d.id, by: f.by, day: f.day, title: f.title, gone: best.gone, of: best.of, to: to?.id ?? -1, killer: d.killer !== undefined && d.killer !== me.id && w.deeds.some((q) => q.target === d.id && q.known[me.id] === d.killer) ? d.killer : -1 });
+      return;
+    }
+  }
   const m = dateOf(w.day).m, o = outfitFor(w, me), boss = o ? P(w, o.boss) : undefined;
   if (o && canCome(w, boss) && since(w, 'gather:table') > 620 && m === (boss.heritage === 'jewish' ? 3 : boss.heritage === 'chinese' ? 1 : 11)) {
     marks(w)['gather:table'] = w.day; asked(c);

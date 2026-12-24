@@ -58,6 +58,8 @@ export function past(label: string): string {
     .replace(/\bisn't\b/g, "wasn't").replace(/\bis\b/g, 'was').replace(/\bare\b/g, 'were').replace(/\bhas been\b/g, 'had been').replace(/\bwill\b/g, 'would').replace(/'ll\b/g, "'d").replace(/\bcan\b/g, 'could').replace(/\bwants\b/g, 'wanted').replace(/\bsees\b/g, 'saw');
   return `You ${t}${/[.!?”]$/.test(t) ? '' : '.'}`;
 }
+/** A Jewish house buries its dead the next day and sits for a week: no box in the room, no flowers, no undertaker, and everybody brings food. */
+export const shiva = (w: World, r: Room) => r.kind === 'wake' && P(w, r.host)?.heritage === 'jewish';
 /** Who says the prayers for them. */
 export const cleric = (h: Person | undefined) => (h?.heritage === 'jewish' ? 'the rabbi' : h?.heritage === 'black' ? 'the reverend' : h?.heritage === 'chinese' ? 'the old man with the incense' : 'the priest');
 /** They know each other already: the same outfit, or something remembered between them. */

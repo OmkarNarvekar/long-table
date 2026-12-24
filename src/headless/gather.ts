@@ -13,6 +13,7 @@ import { circleOf } from '../sim/talk/wants';
 import { BEATS } from '../sim/gather/kit';
 import { beat, openRoom } from '../sim/gather/run';
 import { planRoom } from '../sim/gather/plan';
+import { raise } from '../sim/events';
 import { lint, report, type Slips } from './slips';
 
 const seed = Number(process.argv[2] ?? 4242), years = Number(process.argv[3] ?? 6), show = process.argv.includes('show');
@@ -94,9 +95,10 @@ const seen: Record<string, number> = {};
 {
   console.log('B. five kinds of evening, played at random');
   const n: Record<string, number> = {};
-  for (const [path, her, yrs] of [['soldier', 'italian', 1], ['street', 'irish', 3], ['born', 'jewish', 2], ['soldier', 'black', 30]] as const) {
+  for (const [path, her, yrs] of [['soldier', 'italian', 1], ['street', 'irish', 3], ['born', 'jewish', 2], ['soldier', 'black', 46], ['soldier', 'chinese', 1]] as const) {
     const g = life(path, seed + yrs, her);
-    g.w.player.auto = true; for (let i = 0; i < yrs * 12; i++) g.host.step(30); g.w.player.auto = false; g.w.pending = [];
+    if (yrs > 20) { g.w.day += 365 * yrs; for (const x of Object.values(g.w.people)) x.born += 365 * yrs; }
+    for (const to = g.w.day + (yrs > 20 ? 60 : 365 * yrs); g.w.day < to;) { g.host.step(30); g.w.pending = []; g.w.player.talk = undefined; g.w.player.room = undefined; }
     for (const kind of ['wedding', 'wake', 'feast', 'table', 'party'] as RoomKind[]) for (let i = 0; i < 3; i++) {
       const me = g.w.people[g.w.player.charId]; if (!isAlive(me)) break;
       me.wealth = Math.max(me.wealth, 900); g.w.player.talk = undefined; g.w.player.room = undefined;
@@ -161,6 +163,22 @@ const seen: Record<string, number> = {};
   say(!full.ok && now.ok && !v.plan && v.spots.flatMap((s) => s.people).length >= 4, 'a name comes off, another goes on, and the doors open');
   say(!!getRel(g.w, on.who.id, me.id)?.mems.some((m) => m.act === 'sat_beside'), 'the one in the next chair remembers it');
   play(g, 'own');
+}
+{
+  // the picture that turns up again: every way of finding it, and everything that can be done with it
+  const g = life('soldier', seed + 6), { w, c } = g, me = w.people[w.player.charId], mates = members(w, w.outfits[me.outfitId!]).filter((x) => x.id !== me.id && x.houseId !== me.houseId), [a, b, d] = mates;
+  w.day += 365 * 34; for (const x of Object.values(w.people)) x.born += 365 * 34;
+  d.died = w.day - 200; d.killer = b.id;
+  let n = 0;
+  for (const by of [a, d]) for (const key of ['wall', 'send', 'burn', 'wall', 'send', 'burn']) {
+    raise(c, 'gather_photo', { dead: d.id, by: by.id, day: w.day - 365 * 6, title: 'the wedding', gone: 1 + (n % 3), of: 6, to: n % 4 === 3 ? -1 : a.id, killer: n % 2 ? b.id : -1 }, true);
+    const q = g.host.summary()!.pending.find((z) => z.kind === 'gather_photo');
+    if (!q) { say(false, 'the photograph', 'no letter'); break; }
+    read('photo', q.text); for (const o of q.options) { read('photo option', o.label); read('photo hint', o.hint); }
+    const out = g.host.command({ c: 'decide', id: q.id, key: q.options.some((o) => o.key === key) ? key : 'wall' }) as string; read('photo outcome', out); n++;
+    if (show && n < 7) console.log(`\n---- the photograph ----\n${q.text}\n> ${key}: ${out}`);
+  }
+  say(n === 12, 'the photograph turns up again', `${n} times`);
 }
 {
   console.log(`E. ${years} years of post`);

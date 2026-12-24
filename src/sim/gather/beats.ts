@@ -16,7 +16,7 @@ import { beliefOdds, learnSecret, rethink } from '../talk/tells';
 import { giveWord, wordOn } from '../talk/word';
 import { desks } from '../force/kit';
 import { canCome } from './guests';
-import { above, chance, cleric, hostOf, isThere, lim, mv, nerve, presence, put, registerBeats, ROOMS, sorePair, take, tell, there, turns, wits, word, type BeatDef } from './kit';
+import { above, chance, cleric, hostOf, isThere, lim, mv, nerve, presence, put, registerBeats, ROOMS, shiva, sorePair, take, tell, there, turns, wits, word, type BeatDef } from './kit';
 
 const sore = (w: World, x: Person, me: Person) => getRel(w, x.id, me.id)?.mems.filter((m) => m.kind === 'wound' || m.kind === 'betrayal' || m.kind === 'humiliation' || m.kind === 'slight').sort((a, b) => b.w - a.w)[0];
 /** What one holds against the other weighs a little less, or a little more. */
@@ -66,7 +66,7 @@ const quarrel: BeatDef = {
       tell(r, rng.pick([
         `It took four waiters and ${cleric(host)}. ${host && !r.mine ? `${first(host)} stood with ${his(host)} hands at ${his(host)} sides and watched the cake go.` : 'You watched the good glasses go.'}`,
         `It was over in the time it takes to say so. ${first(b)} had a tooth in ${his(b)} hand and was looking for somewhere to put it. ${first(a)} had somebody's hat.`,
-      ].map((s) => (r.kind === 'wake' ? s.replace('watched the cake go', 'watched a stand of lilies go') : s))));
+      ].map((s) => (r.kind === 'wake' ? s.replace('watched the cake go', shiva(w, r) ? 'watched the platters go' : 'watched a stand of lilies go') : s))));
       if (host) for (const x of [a, b]) if (x.id !== host.id) remember(w, host.id, x.id, { kind: 'slight', act: 'spoilt_the_day', w: 6 });
     };
     if (key === 'between') {
@@ -104,7 +104,7 @@ const quarrel: BeatDef = {
     else tell(r, turns(c, 'cooled', [
       `Somebody's grandmother got up and hit ${first(a)} with her handbag. That was the end of it. Everybody agreed afterwards that there must have been an iron in the bag.`,
       r.kind === 'wedding' && `The cake came in. You can't hit anybody while a cake is going past. When it had gone they were on different sides of the room, and neither of them would say who'd moved.`,
-      r.kind === 'wake' && `They'd forgotten how loud they were doing it. The prayers had stopped, and everybody was listening. They both sat down, a long way apart, and looked at the flowers.`,
+      r.kind === 'wake' && `They'd forgotten how loud they were doing it. The prayers had stopped, and everybody was listening. They both sat down, a long way apart, and looked at the floor.`,
       `The lights went, all of them, for about as long as it takes to say so. When they came on again there were two people standing between ${first(a)} and ${first(b)}, and nobody felt like starting from the beginning.`,
     ]));
   },
@@ -228,7 +228,7 @@ const uninvited: BeatDef = {
     if (!x || !h) return;
     const of = x.outfitId !== null && x.outfitId !== h.outfitId ? `, of ${w.outfits[x.outfitId]?.name ?? 'another family'},` : '';
     put(r, x.id, ROOMS[r.kind].door);
-    tell(r, `${rng.pick(['The talk went out of the room from the door inwards.', 'First the people by the door stopped, and then the people who had been listening to them.'])} ${nm(x)}${of} was standing there in a dark coat, ${r.kind === 'wake' ? 'with a wreath that had taken two men to carry' : 'with a box under one arm, done up in silver paper'}. Nobody had asked ${him(x)}. ${first(h)} had seen.`);
+    tell(r, `${rng.pick(['The talk went out of the room from the door inwards.', 'First the people by the door stopped, and then the people who had been listening to them.'])} ${nm(x)}${of} was standing there in a dark coat, ${shiva(w, r) ? 'with a platter that had taken two men to carry' : r.kind === 'wake' ? 'with a wreath that had taken two men to carry' : 'with a box under one arm, done up in silver paper'}. Nobody had asked ${him(x)}. ${first(h)} had seen.`);
     return { who: x.id };
   },
   answers: (w, me, r, q) => { const x = P(w, q.who)!, h = hostOf(w, r); return [
@@ -243,14 +243,14 @@ const uninvited: BeatDef = {
     const thaw = (k: number) => { ease(w, h, x, k); if (o && z && o !== z) { if (o.grudges?.[z.id]) o.grudges[z.id] *= k; if (z.grudges?.[o.id]) z.grudges[o.id] *= k; } };
     if (key === 'walk') {
       thaw(0.8);
-      tell(r, `You went the length of the room beside ${him(x)}, and nobody spoke, and a chair was moved to let you by. ${r.kind === 'wake' ? `${first(x)} knelt. When ${he(x)} got up ${he(x)} put out a hand to ${first(h)}, and ${first(h)} looked at it, and took it.` : `${first(x)} put the box down in front of ${first(h)} and said something about a long time. ${first(h)} told somebody to bring a chair.`}`);
+      tell(r, `You went the length of the room beside ${him(x)}, and nobody spoke, and a chair was moved to let you by. ${shiva(w, r) ? `${first(x)} sat down on the floor by the low chairs, in a very good suit. It was a long time before anybody spoke. Then ${he(x)} put out a hand to ${first(h)}, and ${first(h)} looked at it, and took it.` : r.kind === 'wake' ? `${first(x)} knelt. When ${he(x)} got up ${he(x)} put out a hand to ${first(h)}, and ${first(h)} looked at it, and took it.` : `${first(x)} put the box down in front of ${first(h)} and said something about a long time. ${first(h)} told somebody to bring a chair.`}`);
       remember(w, x.id, me.id, { kind: 'debt', act: 'walked_me_in', w: 12 });
       remember(w, h.id, me.id, soft ? { kind: 'esteem', act: 'walked_him_in', w: 7 } : { kind: 'slight', act: 'walked_him_in', w: 8 });
       take(r, `${nm(x)} won't forget who walked ${him(x)} in.${soft ? '' : ` Neither will ${first(h)}.`}`);
     } else if (key === 'turn') {
       const ok = rng.chance(chance(nerve(me)));
       remember(w, x.id, me.id, { kind: 'slight', act: 'said_not_today', w: 9 });
-      if (ok) { goesOut(r, x.id); tell(r, `“Not today,” you said. ${first(x)} looked over your shoulder for as long as it takes to count a room, and gave you the ${r.kind === 'wake' ? 'flowers' : 'box'} to hold, and went.`); remember(w, h.id, me.id, { kind: 'debt', act: 'went_to_the_door', w: 9 }); me.standing = lim(me.standing + 1); take(r, `${first(h)} saw who went to the door.`); }
+      if (ok) { goesOut(r, x.id); tell(r, `“Not today,” you said. ${first(x)} looked over your shoulder for as long as it takes to count a room, and gave you the ${shiva(w, r) ? 'platter' : r.kind === 'wake' ? 'flowers' : 'box'} to hold, and went.`); remember(w, h.id, me.id, { kind: 'debt', act: 'went_to_the_door', w: 9 }); me.standing = lim(me.standing + 1); take(r, `${first(h)} saw who went to the door.`); }
       else { tell(r, `You said it. ${first(x)} went round you, like a man going round a puddle, and up the room on ${his(x)} own.`); me.standing = lim(me.standing - 1); remember(w, h.id, me.id, { kind: 'esteem', act: 'went_to_the_door', w: 4 }); }
     } else if (soft) { thaw(0.86); tell(r, turns(c, 'let in', [`${first(h)} went to ${him(x)}. It took a long time to cross that floor. Neither of them said anything, and then ${first(h)} took ${his(x)} coat.`, `${first(h)} looked at ${him(x)} for as long as it takes to boil an egg. “You're letting the cold in,” ${he(h)} said. ${first(x)} shut the door behind ${him(x)}, and was on this side of it when it shut.`])); }
     else { goesOut(r, x.id); tell(r, turns(c, 'kept out', [`${first(h)} turned ${his(h)} chair round to face the wall. ${first(x)} put down what ${he(x)} was carrying, very gently, and left it there. Nobody has gone near it.`, `“I don't see anybody,” said ${first(h)}, into all that quiet. “Does anybody see anybody?” ${first(x)} waited for about as long as you'd wait for a trolley. Then the door was shut, and there was nobody at it.`])); }
@@ -297,7 +297,7 @@ const widow: BeatDef = {
     void rng;
     tell(r, d.actor === me.id
       ? turns(c, 'widow!', [`${nm(h)} had kept you a chair in the front row. “${dead.sex === 'm' ? 'He' : 'She'} liked you,” ${he(h)} said. “${dead.sex === 'm' ? 'He' : 'She'} didn't like people.” You looked where you were supposed to look. ${He(h)} took hold of your arm. “You'd tell me,” ${he(h)} said. “If you knew.”`, `${nm(h)} took both your hands in ${his(h)}. They were very cold. ${He(h)} said you had always been straight with ${first(dead)}. ${He(h)} said that ${he(h)} was glad it was you standing there. “If you hear who it was,” ${he(h)} said.`])
-      : turns(c, 'widow', [`“They'll none of them tell me,” said ${nm(h)}. ${He(h)} was looking straight ahead of ${him(h)}, and nodding to people as they went by. “They all say how sorry they are, and then they look at each other. You tell me. Who was it?”`, `${nm(h)} had you by the sleeve before you had got your arm out of it. “You hear things,” ${he(h)} said. “Tell me who.”`, `${nm(h)} hadn't cried all evening, and people had remarked on it. ${He(h)} sat down next to you and looked at the box. “Somebody in this room knows,” ${he(h)} said. “Is it you?”`]));
+      : turns(c, 'widow', [`“They'll none of them tell me,” said ${nm(h)}. ${He(h)} was looking straight ahead of ${him(h)}, and nodding to people as they went by. “They all say how sorry they are, and then they look at each other. You tell me. Who was it?”`, `${nm(h)} had you by the sleeve before you had got your arm out of it. “You hear things,” ${he(h)} said. “Tell me who.”`, `${nm(h)} hadn't cried all evening, and people had remarked on it. ${He(h)} sat down next to you and looked at the ${shiva(w, r) ? 'empty chair' : 'box'}. “Somebody in this room knows,” ${he(h)} said. “Is it you?”`]));
     return { who: h.id, ref: d.id };
   },
   answers: (w, me, r, q) => {
@@ -327,8 +327,8 @@ const widow: BeatDef = {
       const t = h.want;
       if (t?.kind === 'blood' && !wordOn(w, me.id, 'want', { to: h.id })) { giveWord(c, { by: me.id, to: h.id, what: 'want', days: 540, want: t.kind, since: t.since, who: t.who, ref: t.venue }); take(r, `You gave ${first(h)} your word that you would see to it.`); }
       remember(w, h.id, me.id, { kind: 'bond', act: 'would_find_out', w: 9 });
-      tell(r, d.actor === me.id ? `“I'll find out,” you said. ${first(h)} put ${his(h)} head on your shoulder. You could see the box over the top of it.` : `“I'll find out,” you said. ${first(h)} looked to see if it was only something to say. Then ${he(h)} let go of your sleeve and smoothed it flat.`);
-    } else { tell(r, `“That's what everybody says,” said ${first(h)}. ${He(h)} went and moved the flowers from one side to the other.`); remember(w, h.id, me.id, { kind: 'slight', act: 'said_not_to_ask', w: 4 }); }
+      tell(r, d.actor === me.id ? `“I'll find out,” you said. ${first(h)} put ${his(h)} head on your shoulder. You could see the ${shiva(w, r) ? 'candle' : 'box'} over the top of it.` : `“I'll find out,” you said. ${first(h)} looked to see if it was only something to say. Then ${he(h)} let go of your sleeve and smoothed it flat.`);
+    } else { tell(r, `“That's what everybody says,” said ${first(h)}. ${He(h)} went and ${shiva(w, r) ? 'straightened the cloth on the mirror' : 'moved the flowers from one side to the other'}.`); remember(w, h.id, me.id, { kind: 'slight', act: 'said_not_to_ask', w: 4 }); }
   },
 };
 
@@ -336,7 +336,7 @@ const widow: BeatDef = {
 const PRAISE: [string, (d: Person) => string][] = [
   ['generous', (d) => `You said that one winter ${he(d)} had bought a coat for every child on the stair, and had told each of them that it was from somebody else. A woman in the fourth row put her hand up to her collar.`],
   ['familyman', (d) => `You said that whatever ${he(d)} was in the middle of, and whoever ${he(d)} was in the middle of it with, ${he(d)} stopped at six o'clock and went home to eat. One of the children sat up straight.`],
-  ['proud', (d) => `You said that ${he(d)} had worn the same grey hat for eleven years, because a man had once told ${him(d)} that it was a good hat. It was on the chair next to ${him(d)}. People looked at it.`],
+  ['proud', (d) => `You said that ${he(d)} had worn the same grey hat for eleven years, because a man had once told ${him(d)} that it was a good hat. It was on the hook by the door. People looked at it.`],
   ['honest', (d) => `You said that ${he(d)} had told you once exactly what was wrong with you, on a Tuesday, in front of people, and that you'd gone home and fixed most of it.`],
   ['ruthless', (d) => `You said that ${he(d)} was hard, and that you had crossed the road from ${him(d)} more than once, and that you'd never seen ${him(d)} do it to anybody smaller. It was nearly true. They were grateful for it.`],
   ['oldschool', (d) => `You said that ${he(d)} never got up from a table without going in to thank whoever had cooked. There was some looking at shoes among the younger men.`],
@@ -344,11 +344,12 @@ const PRAISE: [string, (d: Person) => string][] = [
   ['patient', (d) => `You said you'd seen ${him(d)} wait four hours in a car for somebody who wasn't coming, and then wait one more, in case. Somebody at the back made a noise. He'd been the one who hadn't come.`],
   ['veteran', (d) => `You said where ${he(d)} had been in the war, because ${he(d)} never had. The family hadn't known the name of the town. ${He(d)} had told you once, in a car, at a red light.`],
 ];
-const LAUGHS: [string, (d: Person) => string][] = [
-  ['gambler', (d) => `You said that ${he(d)} had borrowed ten dollars off you for a certainty, and that you'd been watching ${him(d)} all evening in case ${he(d)} sat up and asked for ten more. They howled. Two men behind you began working out what ${he(d)} had owed them.`],
+/** True: only where he is lying in the room. */
+const LAUGHS: [string, (d: Person) => string, boolean?][] = [
+  ['gambler', (d) => `You said that ${he(d)} had borrowed ten dollars off you for a certainty, and that you'd been watching ${him(d)} all evening in case ${he(d)} sat up and asked for ten more. They howled. Two men behind you began working out what ${he(d)} had owed them.`, true],
   ['drinker', (d) => `You said that ${he(d)} had been thrown out of every bar on the avenue, and asked back into all of them. You could see heads nodding along the rows, one from each bar.`],
-  ['paranoid', (d) => `You said that ${he(d)} always took the chair that faced the door. Everybody looked at how the box was lying. It faced the door. It went round the room a row at a time.`],
-  ['greedy', (d) => `You said that ${he(d)} could have told you what everything in that room had cost. “${He(d)}'d tell you now,” you said, “if you'd let ${him(d)} up.”`],
+  ['paranoid', (d) => `You said that ${he(d)} always took the chair that faced the door. Everybody looked at how the box was lying. It faced the door. It went round the room a row at a time.`, true],
+  ['greedy', (d) => `You said that ${he(d)} could have told you what everything in that room had cost. “${He(d)}'d tell you now,” you said, “if you'd let ${him(d)} up.”`, true],
   ['hotblooded', (d) => `You said that ${he(d)} had once put a chair through a window on your account, over something you'd already forgotten. There was a good deal of laughing. Some of them had been sitting by the window.`],
 ];
 /** The player stands up and says something. Used by the beat, and by the move of his own accord. */
@@ -359,7 +360,7 @@ export function speak(c: Ctx, me: Person, r: Room, tone: string) {
   if (ok) {
     const H = h && !r.mine ? first(h) : cleric(h);
     tell(r, dead
-      ? tone === 'joke' ? turns(c, 'eulogy joke', [...LAUGHS.map(([t, f]) => has(dead, t) && f(dead)),
+      ? tone === 'joke' ? turns(c, 'eulogy joke', [...LAUGHS.map(([t, f, box]) => has(dead, t) && !(box && shiva(w, r)) && f(dead)),
         `You told them about ${first(dead)} and the horse. There was a terrible silence, and then from the front row somebody began to laugh, and it was ${h ? first(h) : 'the family'}, and then it was everybody, and people were holding on to the chairs.`,
         `You did ${first(dead)} trying to get a refund on a hat. You'd forgotten how well you did ${him(dead)}. For about a minute ${he(dead)} was in the room and upright, and then you sat down, and ${he(dead)} wasn't.`])
         : tone === 'short' ? turns(c, 'eulogy short', [

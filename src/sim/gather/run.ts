@@ -15,7 +15,7 @@ import { sum } from '../talk/places';
 import { closeTalk } from '../talk/sitdown';
 import { giversOf, helpWant, knowsWant, learnWant, outfitFor } from '../talk/wants';
 import { canCome, choose, stand, watchSpot } from './guests';
-import { above, BEATS, chance, does, fair, fresh, hostOf, isThere, likes, lim, met, mv, past, presence, put, ROOMS, says, spotOf, take, tell, there, turns, wits, word } from './kit';
+import { above, BEATS, chance, does, fair, fresh, hostOf, isThere, likes, lim, met, mv, past, presence, put, ROOMS, says, shiva, spotOf, take, tell, there, turns, wits, word } from './kit';
 import { hall, parlour } from './rooms';
 import { ease, speak, speeches } from './beats';
 import { spent } from './beats2';
@@ -58,24 +58,27 @@ export function openRoom(c: Ctx, o: OpenRoom): Room | undefined {
 // ---------------------------------------------------------------- the two ways of talking to somebody in it
 
 const kindOf = (w: World): RoomKind => w.player.room?.kind ?? 'party';
-const pickOne = (c: Ctx, by: Partial<Record<RoomKind, string[]>> & { all: string[] }, share = 0.7, key = 'over') => { const k = kindOf(c.w), xs = by[k]; return xs && c.rng.chance(share) ? turns(c, `${key}:${k}`, xs) : turns(c, key, by.all); };
+const pickOne = (c: Ctx, by: Partial<Record<RoomKind | 'shiva', string[]>> & { all: string[] }, share = 0.7, key = 'over') => { const k = c.w.player.room && shiva(c.w, c.w.player.room) ? 'shiva' : kindOf(c.w), xs = by[k]; return xs && c.rng.chance(share) ? turns(c, `${key}:${k}`, xs) : turns(c, key, by.all); };
 registerPlaces([
   {
     key: 'room', label: () => 'Here', hint: () => '', at: (w) => w.player.room?.title ?? 'a party', fits: () => false, hours: 0, turns: 3, guard: -8, temper: -6, crowd: true,
     scene: (c, _me, x) => pickOne(c, {
       wedding: [`You took the empty chair next to ${first(x)}. There was a handbag on it, and you held the handbag.`, `It was too loud to talk. You put your mouth by ${first(x)}'s ear and talked.`, `${first(x)} was guarding a plate of almonds from the children. You were let have one.`, `You got ${first(x)} by the cake, where nobody stands, in case they're asked to cut it.`],
+      shiva: [`You sat down next to ${first(x)}, and the two of you looked at the covered mirror.`, `You found ${first(x)} in the kitchen with a cup and no saucer, in front of eleven platters.`, `${first(x)} moved over on the sofa. Everybody else on the sofa moved over too.`],
       wake: [`You stood next to ${first(x)}, and the two of you looked at the flowers.`, `You sat down on the next folding chair to ${first(x)}'s. It folded, a little.`, `${first(x)} was reading the cards on the wreaths. You read a few of them too.`, `You found ${first(x)} downstairs with a cup and no saucer.`],
       feast: [`${first(x)} had a sausage in a roll, and a good deal of it was on ${his(x)} cuff.`, `You got ${first(x)} out of the crowd and up against a lamp-post, where you could hear.`, `You stood in line for clams with ${first(x)}. It was a long line, and that was the use of it.`],
       table: [`You got ${first(x)} in the corner by the coats, with a tangerine each.`, `${first(x)} moved over on the stairs to let you sit.`, `${first(x)} had been told to open the wine, and was glad of the company.`],
       party: [`You put a fresh glass in ${first(x)}'s hand, and that was worth a minute.`, `You asked ${first(x)} if ${he(x)} had everything ${he(x)} wanted. ${He(x)} looked round, and said that ${he(x)}'d need to think.`],
       all: [`${first(x)} had a plate in one hand and a glass in the other and no way of eating. You took the glass.`, `${first(x)} saw you coming, and got rid of the man ${he(x)} was talking to.`, `You waited until ${first(x)} had finished with somebody's aunt.`, `${first(x)} pulled a chair out for you with one foot.`],
     }),
-    room: (w) => (kindOf(w) === 'wake' ? ['Somebody asked you both, in a whisper, if you had signed the book.', 'A woman you didn\'t know took both your hands, and said that he was at peace, and then took somebody else\'s.', 'The man in front had stopped turning the pages of his prayer book.']
+    room: (w) => (w.player.room && shiva(w, w.player.room) ? ['Everybody stopped, and stood up for the prayers, and sat down again.', 'A woman you didn\'t know put a plate in your hand, and one in the other hand.', 'Somebody came in without ringing, and sat, and said nothing, and was given a plate.']
+      : kindOf(w) === 'wake' ? ['Somebody asked you both, in a whisper, if you had signed the book.', 'A woman you didn\'t know took both your hands, and said that he was at peace, and then took somebody else\'s.', 'The man in front had stopped turning the pages of his prayer book.']
       : ['A child ran between you, and then another child, and then a waiter.', 'Somebody\'s aunt kissed you both and went away again.', 'The man at the next table had stopped chewing.', 'You had to stop while they brought a tray through.']),
   },
   {
     key: 'aside', label: () => 'Outside', hint: () => '', at: (w) => `${w.player.room?.title ?? 'a party'}, outside`, fits: () => false, hours: 0, turns: 4, guard: -4, temper: -2, private: true,
     scene: (c, _me, x) => pickOne(c, {
+      shiva: [`You went and stood on the landing, among everybody's galoshes. You could hear the prayers through the door.`, `You went down to the step. There was a jug of water on it, and a towel. A neighbour went round the two of you and up.`],
       wake: [`You went down the side steps into the alley. There was a hearse standing there with a boy asleep at the wheel.`, `You walked ${first(x)} as far as the corner and stood under the undertaker's awning. The rain had held off. It was only the awning dripping.`],
       feast: [`You stepped into a doorway off the street. There were two people in it already, and they went and found another one.`, `You walked ${first(x)} down to where the lights stopped. It was quieter there, and it smelled of the river.`],
       table: [`You went out on the back porch without your coats, and neither of you was going to be the first to mention it.`, `You went out to look at ${first(x)}'s car. There was nothing wrong with the car.`],
