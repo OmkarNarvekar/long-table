@@ -7,6 +7,7 @@
 import type { Person, Room, RoomBeat, RoomKind, TalkMove, World } from '../types';
 import { feel, hatred, isAlive, P, skill, type Ctx } from '../world';
 import { rankValue } from '../outfits';
+import { sum } from '../talk/places';
 
 export interface RoomDef {
   kind: RoomKind;
@@ -80,3 +81,6 @@ export const nerve = (me: Person) => 0.5 + (skill(me, 'nerve') - 8) * 0.03 + me.
 export const wits = (me: Person, x?: Person) => 0.5 + (skill(me, 'cunning') - (x ? skill(x, 'cunning') : 9)) * 0.03;
 export const above = (me: Person, x: Person) => me.outfitId !== null && me.outfitId === x.outfitId && rankValue(x.rank) > rankValue(me.rank);
 export const likes = (w: World, a: Person, b: Person) => feel(w, a.id, b.id).affection;
+/** What a man of the player's place puts in an envelope for an evening like this: neither thin nor fat. */
+const ENVELOPE: Record<string, number> = { boss: 300, underboss: 160, consigliere: 140, capo: 90, soldier: 30, associate: 12 };
+export const fair = (w: World, me: Person) => sum(w, ENVELOPE[me.rank] ?? 10);

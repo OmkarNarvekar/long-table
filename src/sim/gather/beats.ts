@@ -4,7 +4,7 @@
 // ends in a scuffle and never in a wound the street counts (see threads/rivalry.ts), so an evening out starts no wars.
 import type { Person, Room, World } from '../types';
 import { yearOf } from '../calendar';
-import { age, feel, getRel, has, hatred, isAlive, P, recompute, remember, skill, type Ctx } from '../world';
+import { age, getRel, has, hatred, isAlive, P, recompute, remember, type Ctx } from '../world';
 import { rankValue } from '../outfits';
 import { addHeat } from '../law';
 import { scuffle } from '../threads/rivalry';
@@ -16,7 +16,7 @@ import { beliefOdds, learnSecret, rethink } from '../talk/tells';
 import { giveWord, wordOn } from '../talk/word';
 import { desks } from '../force/kit';
 import { canCome } from './guests';
-import { above, chance, does, hostOf, isThere, lim, likes, mv, nerve, presence, put, registerBeats, ROOMS, says, sorePair, take, tell, there, wits, word, type BeatDef } from './kit';
+import { above, chance, does, hostOf, isThere, lim, mv, nerve, presence, put, registerBeats, ROOMS, sorePair, take, tell, there, wits, word, type BeatDef } from './kit';
 
 const sore = (w: World, x: Person, me: Person) => getRel(w, x.id, me.id)?.mems.filter((m) => m.kind === 'wound' || m.kind === 'betrayal' || m.kind === 'humiliation' || m.kind === 'slight').sort((a, b) => b.w - a.w)[0];
 /** What one holds against the other weighs a little less, or a little more. */
@@ -362,4 +362,3 @@ const spoon: BeatDef = {
 };
 
 registerBeats([quarrel, grudge, called, numbers, uninvited, door, widow, spoon]);
-export { feel, likes, skill };
