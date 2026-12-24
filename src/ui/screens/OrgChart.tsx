@@ -29,8 +29,11 @@ export function Organisation() {
   );
   if (!ch) return <div className="org">{pick}</div>;
 
-  const isShut = (k: OrgCrew, i: number) => `${ch.id}.${k.capo.id}` in shut ? shut[`${ch.id}.${k.capo.id}`] : !(k.yours || (i === 0 && ch.crews.length <= 2));
-  const setAll = (s: boolean) => setShut(Object.fromEntries(ch.crews.map((k) => [`${ch.id}.${k.capo.id}`, s])));
+  // the few men the underboss and the consigliere keep are drawn in their own boxes, not among the capos' crews
+  const crews = ch.crews.filter((k) => !k.picked);
+  const few = (seat: string) => ch.crews.find((k) => k.picked === seat);
+  const isShut = (k: OrgCrew, i: number) => `${ch.id}.${k.capo.id}` in shut ? shut[`${ch.id}.${k.capo.id}`] : !(k.yours || (i === 0 && crews.length <= 2));
+  const setAll = (s: boolean) => setShut(Object.fromEntries(crews.map((k) => [`${ch.id}.${k.capo.id}`, s])));
   const hidden = ch.crews.reduce((n, k) => n + k.hidden, 0) + ch.stray.hidden;
   const c = ch.counts;
 
@@ -44,20 +47,20 @@ export function Organisation() {
 
       <div className="org-tier"><Node p={ch.boss} stamp="Boss" you={ch.you} empty="The chair is empty" /></div>
       {(ch.underboss || ch.consigliere) && (
-        <div className="org-tier">
-          {ch.underboss && <Node p={ch.underboss} stamp="Underboss" you={ch.you} />}
-          {ch.consigliere && <Node p={ch.consigliere} stamp="Consigliere" you={ch.you} />}
+        <div className={`org-tier${few('underboss') || few('consigliere') ? ' wide' : ''}`}>
+          {ch.underboss && <Node p={ch.underboss} stamp="Underboss" you={ch.you} few={few('underboss')} />}
+          {ch.consigliere && <Node p={ch.consigliere} stamp="Consigliere" you={ch.you} few={few('consigliere')} />}
         </div>
       )}
 
-      {ch.crews.length > 0 && (
+      {crews.length > 0 && (
         <>
           <div className="org-crews-bar">
-            <span className="small muted">{plural(ch.crews.length, 'crew')}, the biggest first{ch.mine ? ', yours at the head' : ''}</span>
+            <span className="small muted">{plural(crews.length, 'crew')}, the biggest first{ch.mine ? ', yours at the head' : ''}</span>
             <span className="foldbar"><button type="button" className="plink" onClick={() => setAll(true)}>Fold all</button><span aria-hidden="true"> · </span><button type="button" className="plink" onClick={() => setAll(false)}>Open all</button></span>
           </div>
           <div className="org-crews">
-            {ch.crews.map((k, i) => <Crew key={k.capo.id} k={k} chart={ch} shut={isShut(k, i)} onToggle={() => setShut({ ...shut, [`${ch.id}.${k.capo.id}`]: !isShut(k, i) })} />)}
+            {crews.map((k, i) => <Crew key={k.capo.id} k={k} chart={ch} shut={isShut(k, i)} onToggle={() => setShut({ ...shut, [`${ch.id}.${k.capo.id}`]: !isShut(k, i) })} />)}
           </div>
         </>
       )}
@@ -79,12 +82,26 @@ export function Organisation() {
   );
 }
 
-function Node({ p, stamp, you, empty }: { p?: PersonRef; stamp: string; you: number; empty?: string }) {
+function Node({ p, stamp, you, empty, few }: { p?: PersonRef; stamp: string; you: number; empty?: string; few?: OrgCrew }) {
   return (
-    <div className={`org-node${p && p.id === you ? ' you' : ''}`}>
+    <div className={`org-node${(p && p.id === you) || few?.yours ? ' you' : ''}`}>
       <div className="stamp">{stamp}{p && p.id === you ? ' · you' : ''}</div>
       <div className="nm">{p ? <PersonLink p={p} /> : <i className="muted">{empty ?? 'nobody'}</i>}</div>
       {p && <div className="small muted">{p.age}{p.kin ? ` · your ${p.kin}` : ''}</div>}
+      {few && <Few k={few} you={you} />}
+    </div>
+  );
+}
+
+/** The Button Men or the Bag Men: four at the most, so they are always on show, in the box of the man they answer to. */
+function Few({ k, you }: { k: OrgCrew; you: number }) {
+  return (
+    <div className="org-few">
+      <div className="org-few-head"><b className="stamp">{k.picked === 'underboss' ? 'The Button Men' : 'The Bag Men'}</b><span className="small muted">{plural(k.men, 'man', 'men')} · {plural(k.venues, 'place')}</span></div>
+      {k.men > 0 && <CrewWords k={k} />}
+      {k.soldiers.length + k.loose.length > 0 && <ul className="org-list">{[...k.soldiers, ...k.loose].map((m) => <li key={m.ref.id}><Man m={m} you={you} /></li>)}</ul>}
+      {k.hidden > 0 && <p className="small muted org-more">{k.soldiers.length + k.loose.length ? `and ${k.hidden} more` : k.hidden} you could not name</p>}
+      {k.open && <p className="small org-open"><b className="cond">{plural(k.open.n, 'place')} open.</b> {k.open.names.length || k.open.you ? `Names up: ${[...(k.open.you ? ['you'] : []), ...k.open.names].join(', ')}.` : 'Nobody has asked yet.'}</p>}
     </div>
   );
 }
@@ -128,6 +145,17 @@ function NameIt({ name }: { name?: string }) {
   );
 }
 
+/** How a crew stands with itself, and what it is known for. */
+function CrewWords({ k }: { k: OrgCrew }) {
+  if (!k.tight && !k.known) return null;
+  return (
+    <div className="small ink2">
+      {k.tight && <Hover tip={<><h5>{cap(k.tight.word)}</h5><div>{k.tight.note}</div><div>Work done together and fair splits bring a crew closer. So does a lawyer for a man inside, and standing up for one who was wronged. Losses, small ends and insults nobody answers pull it apart.</div></>}><span className="term">{k.tight.word}</span></Hover>}
+      {k.known && <>{k.tight ? ' · ' : ''}<Hover tip={<><h5>Known for it</h5><div>Most of what they have done lately is one kind of work. More of it comes their way and they are better at it, and the police know it too.</div></>}><span className="term">known for {k.known}</span></Hover></>}
+    </div>
+  );
+}
+
 function Crew({ k, chart, shut, onToggle }: { k: OrgCrew; chart: OrgChart; shut: boolean; onToggle: () => void }) {
   const named = k.soldiers.length + k.soldiers.reduce((n, s) => n + s.guys.length, 0) + k.loose.length;
   return (
@@ -135,22 +163,16 @@ function Crew({ k, chart, shut, onToggle }: { k: OrgCrew; chart: OrgChart; shut:
       <div className="org-crew-head">
         <button type="button" className="org-toggle" aria-expanded={!shut} aria-label={`${shut ? 'Open' : 'Fold'} the crew of ${k.capo.first} ${k.capo.last}`} onClick={onToggle}><i className="chev" aria-hidden="true" /></button>
         <div>
-          <div className="stamp">{k.picked ? `${k.picked === 'underboss' ? 'The Button Men' : 'The Bag Men'} · the ${k.picked}'s own` : k.name ? `${cap(k.name)} · capo` : 'Capo'}{k.yours ? ' · your crew' : ''}{k.capo.id === chart.you ? ' · you' : ''}</div>
+          <div className="stamp">{k.name ? `${cap(k.name)} · capo` : 'Capo'}{k.yours ? ' · your crew' : ''}{k.capo.id === chart.you ? ' · you' : ''}</div>
           <div className="nm"><PersonLink p={k.capo} /></div>
           {k.restless && (
             <div className="small ink2"><Hover tip={<><h5>{k.restless.open ? 'Counting men' : 'Restless'}</h5><div>{k.restless.why}</div><div>{k.restless.open ? 'The other capos are being bid for, by him and by the boss, before anybody goes to war. Money and a promised chair both count.' : 'A capo with bad blood, a chair he was passed over for, or no trust in the boss may start talking. A boss who keeps his capos content never hears it.'}</div></>}><span className="term">{k.restless.open ? 'counting men' : 'restless'}</span></Hover></div>
           )}
-          {(k.tight || k.known) && (
-            <div className="small ink2">
-              {k.tight && <Hover tip={<><h5>{cap(k.tight.word)}</h5><div>{k.tight.note}</div><div>Work done together and fair splits bring a crew closer. So does a lawyer for a man inside, and standing up for one who was wronged. Losses, small ends and insults nobody answers pull it apart.</div></>}><span className="term">{k.tight.word}</span></Hover>}
-              {k.known && <>{k.tight ? ' · ' : ''}<Hover tip={<><h5>Known for it</h5><div>Most of what they have done lately is one kind of work. More of it comes their way and they are better at it, and the police know it too.</div></>}><span className="term">known for {k.known}</span></Hover></>}
-            </div>
-          )}
+          <CrewWords k={k} />
         </div>
         <span className="small muted">{plural(k.men, 'man', 'men')} · {plural(k.venues, 'place')}</span>
       </div>
       {k.rename && <NameIt name={k.name} />}
-      {k.open && <p className="small org-open"><b className="cond">{plural(k.open.n, 'place')} open.</b> {k.open.names.length || k.open.you ? `Names up: ${[...(k.open.you ? ['you'] : []), ...k.open.names].join(', ')}.` : 'Nobody has asked yet.'}</p>}
       {!shut && (
         <div className="org-crew-body">
           {k.aim && <p className="org-aim"><b className="cond">This season.</b> {k.aim.line}. <span className="muted">{cap(k.aim.so)}, until {k.aim.until}.</span></p>}

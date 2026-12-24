@@ -188,7 +188,9 @@ ui/plan.tsx [304] The plan of a place, drawn the way a careful man would ink it 
 ui/portrait.tsx [1518] Engraved portraits.
 ui/save.ts [108] Saves live in the browser's IndexedDB, with export and import as a file.
 ui/sound.ts [149] A very little sound, off by default. Everything is made in the browser out of noise and a few sine waves: a sheet of
-ui/styles.css [1559] The Long Table. The paper world of the period: ledgers, case files, the newspaper morgue.
+ui/styles.css [1563] The Long Table. The paper world of the period: ledgers, case files, the newspaper morgue.
+ui/styles.css [1563] The Long Table. The paper world of the period: ledgers, case files, the newspaper morgue.
+ui/styles.css [1563] The Long Table. The paper world of the period: ledgers, case files, the newspaper morgue.
 
 ## src/ui/screens (one file per screen)
 ui/screens/BackRoom.tsx [305] The Back Room (R): cheats and sandbox, closed in ironman books
@@ -207,7 +209,9 @@ ui/screens/Kin.tsx [212] Two sections of the House page: who comes after the pla
 ui/screens/Law.tsx [220] The Department (W): the captains, their terms, the sides downtown, the hunt, the fight for the chair, open files
 ui/screens/Ledger.tsx [69] The Ledger: your money, the places you answer for, the favour book
 ui/screens/Move.tsx [99] The planning table for a move on a place: who goes in first, who watches the street, who stays to run it, and the odds.
-ui/screens/OrgChart.tsx [226] The outfit as a chart
+ui/screens/OrgChart.tsx [248] The outfit as a chart
+ui/screens/OrgChart.tsx [248] The outfit as a chart
+ui/screens/OrgChart.tsx [248] The outfit as a chart
 ui/screens/Place.tsx [51] How one of the player's places is run: pace, who minds it, what it runs, and letting it go.
 ui/screens/Room.tsx [258] An evening. The room is drawn as a plan, the way a caterer would draw it, with the people standing about in it; beside it is
 ui/screens/Score.tsx [431] A big score, from the file on it to the money on the table: the days before, the night itself on the plan of the place, the
