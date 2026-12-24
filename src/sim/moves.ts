@@ -5,6 +5,7 @@ import type { MoveParts, OpKind, Operation, Outfit, Person, Venue, World } from 
 import type { PersonRef } from './viewtypes';
 import { chron, ctxOf, hoursFor, isAlive, isInside, loyalty, P, getRel, remember, skill, spendHours, type Ctx } from './world';
 import { atWar, startOp } from './ops';
+import { placeTakenBy } from './warbook';
 import { outfitStrength } from './family';
 import { addHeat, claimVenue, moveSentiment, venuesOf } from './street';
 import { beating } from './acts';
@@ -277,6 +278,7 @@ export function resolveMove(c: Ctx, op: Operation, o: Outfit, leader: Person, v:
           else { remember(w, there.id, pl.id, { kind: 'humiliation', act: 'took_venue', w: 16 }); how = ` ${nm(there)} of ${def.name} looked at ${fYou ? 'you' : first(f)}, looked at the door, and got ${his(there)} hat.`; }
         }
         claimVenue(c, v, o);
+        placeTakenBy(w, v, f.id);
         w.metrics.takeovers++;
         addHeat(w, v.hood, 6 * loud);
         moveSentiment(w, v.hood, o.id, -1, 6);

@@ -34,6 +34,7 @@ import { performPrisonAction } from './prison';
 import { goTo } from './prison/play';
 import type { Job } from './types';
 import { cmdWar, warRoomView } from './warroom';
+import { pastWarsView, pastWarView } from './warpast';
 import { beginLife } from './paths';
 import { otherSideView } from './legit';
 import { dayOf, fmtDate, yearOf } from './calendar';
@@ -80,6 +81,8 @@ export type Query =
   | { q: 'yard' }
   | { q: 'threads' }
   | { q: 'war' }
+  | { q: 'pastwars' }
+  | { q: 'pastwar'; id: number }
   | { q: 'otherside' }
   | { q: 'epilogue' }
   | { q: 'book'; level?: 'front' | 'news' | 'all'; noJobs?: boolean }
@@ -253,6 +256,8 @@ export class SimHost {
       case 'yard': return yardView(w);
       case 'threads': return { ...threadsView(w), plots: mineView(w).plots };
       case 'war': return warRoomView(w);
+      case 'pastwars': return pastWarsView(w);
+      case 'pastwar': return pastWarView(w, q.id);
       case 'otherside': return otherSideView(w);
       case 'epilogue': return epilogueView(w);
       case 'book': return bookView(w, { level: q.level, noJobs: q.noJobs });
