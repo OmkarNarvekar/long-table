@@ -645,6 +645,88 @@ export function usualPlan(w: World, job: Job): { approach: string; crew: number[
   }
   return best && { approach: best.approach, crew: best.crew, odds: best.odds };
 }
+// ---------------------------------------------------------------- sending a man
+
+/** A man who has men under him does not have to go himself. A captain gives the work to one of his own and takes his piece of it. */
+export const canSend = (w: World, p: Person) => p.outfitId !== null && (p.rank === 'capo' || p.rank === 'underboss' || p.rank === 'consigliere' || p.rank === 'boss');
+/** What the man who sent him takes off the top, before the leader and the crew divide the rest. */
+const SENT_CUT = 0.2;
+
+function freeMen(w: World, o: Outfit, but: Job): Person[] {
+  const busy = new Set<number>();
+  for (const j of runningJobs(w)) { if (j === but) continue; busy.add(j.leader); for (const id of j.crew) busy.add(id); }
+  for (const id of outNow(w, but)) busy.add(id);
+  return members(w, o).filter((x) => isAlive(x) && !busy.has(x.id) && !isInside(w, x) && !((x.tiedUntil ?? 0) > w.day) && age(w, x) >= 18 && age(w, x) <= 65);
+}
+/** The men a deputy would take with him: his own, and the ones who answer to the man who sent him. */
+function deputyCrew(job: Job, dep: Person, pool: Person[], def: JobDef, a: JobApproach, sender: Person): number[] {
+  const need = needOf(def, a);
+  const mates = pool.filter((x) => x.id !== dep.id && x.id !== sender.id && (x.rank === 'soldier' || x.rank === 'associate') && (x.capo === dep.id || x.capo === dep.capo));
+  const fit = (x: Person) => need.reduce((n, r) => n + (tradesOf(x)[r] ?? 0), 0);
+  return mates.sort((x, y) => fit(y) - fit(x) || x.id - y.id).slice(0, def.crew[0]).map((x) => x.id);
+}
+/** The ways in a man would take when it is his to run: nothing that needs a favour only the sender holds. */
+function deputyWays(w: World, job: Job, def: JobDef, sender: Person): JobApproach[] {
+  return def.approaches.filter((a) => !a.need && (!a.twist || a.twist === job.twist) && !(a.from && yearOf(w.day) < a.from) && (a.cost ?? 0) <= sender.wealth);
+}
+/** Who would take it, and how it would go in his hands: the best of the men he has free. */
+export function sendPlan(w: World, job: Job): { dep: Person; approach: string; crew: number[]; odds: Odds } | undefined {
+  const pl = me(w), def = JOB[job.def];
+  if (!pl || !def || !canSend(w, pl) || pl.outfitId === null || job.score) return undefined;
+  const pool = freeMen(w, w.outfits[pl.outfitId], job).filter((x) => x.id !== pl.id);
+  let best: { dep: Person; approach: string; crew: number[]; odds: Odds; v: number } | undefined;
+  for (const dep of pool) {
+    if (pl.rank === 'capo' ? !(dep.capo === pl.id && (dep.rank === 'soldier' || dep.rank === 'associate')) : !(dep.rank === 'capo' || dep.rank === 'soldier')) continue;
+    if (feel(w, dep.id, pl.id).affection < -20 || pl.rivals?.includes(dep.id)) continue;
+    for (const a of deputyWays(w, job, def, pl)) {
+      const crew = deputyCrew(job, dep, pool, def, a, pl);
+      const odds = oddsOf(w, { ...job, leader: dep.id }, a.key, crew, 'even', []);
+      const v = odds.p ** 1.5;
+      if (!best || v > best.v) best = { dep, approach: a.key, crew, odds, v };
+    }
+  }
+  return best && { dep: best.dep, approach: best.approach, crew: best.crew, odds: best.odds };
+}
+/** The captain does not go. One of his men does, with his own, and the job is that man's. */
+export function sendOn(c: Ctx, jobId: number): string {
+  const { w, rng } = c;
+  const pl = me(w);
+  const job = (w.jobs ?? []).find((j) => j.id === jobId);
+  if (!pl || !job || job.started !== undefined || job.done || job.leader !== pl.id) return 'That job is gone.';
+  if (!canSend(w, pl)) return 'You have nobody to send.';
+  if (job.score) return 'A job like this is not sent. You go yourself or you do not go.';
+  if ((w.player.ap ?? 0) < 1) return 'Sending a man takes an hour, and you do not have one today.';
+  const plan = sendPlan(w, job);
+  if (!plan) return 'There is nobody of yours free who would take it.';
+  const def = JOB[job.def], a = def.approaches.find((x) => x.key === plan.approach)!;
+  if (a.cost) { pl.wealth -= a.cost; (w.ledger ??= []).push({ day: w.day, line: `expenses on a job: ${low(a.label)}`, amount: -a.cost }); }
+  w.player.ap = Math.max(0, (w.player.ap ?? 0) - 1);
+  job.by = pl.id;
+  job.leader = plan.dep.id;
+  job.crew = plan.crew;
+  job.approach = a.key;
+  job.cut = 'even';
+  job.started = w.day;
+  job.due = w.day + (a.months ?? def.months ?? 0) * 30 + rng.int(...LEAD[paceOf(def.key)]);
+  w.metrics.jobs++;
+  const crew = plan.crew.map((id) => w.people[id]);
+  const when = job.due - w.day <= 3 ? 'in a day or two' : job.due - w.day <= 10 ? 'within the week' : job.due - w.day < 20 ? 'within the fortnight' : 'within the month';
+  return `${def.label}: ${low(a.label)}. ${nm(plan.dep)} takes it${crew.length ? `, with ${listNames(crew.map((x) => first(x)))}` : ', alone'}. You stay home. It happens ${when}, and a fifth of it comes up to you.`;
+}
+/** How the work looks from the chair of the man who did not go: the money that comes up, the name that does not, and the man who might talk. */
+function sentAfter(c: Ctx, job: Job, result: NonNullable<Job['result']>, leader: Person, caught: Person[]): string | undefined {
+  const { w, rng } = c;
+  const by = P(w, job.by);
+  if (!by || !isAlive(by) || by.id === leader.id) return undefined;
+  const you = by.id === w.player.charId;
+  if (result === 'clean' || result === 'messy') return you ? `${first(leader)} ran it, and $${(job.byTake ?? 0).toLocaleString('en-US')} came up to you. Nothing has your name on it.` : undefined;
+  if (result === 'failed') return you ? `${first(leader)} made a mess of it, and everybody knows whose work it was.` : undefined;
+  if (!caught.some((x) => x.id === leader.id)) return undefined;
+  // a man the police have may talk, the more so the less he loves the man who sent him
+  if (rng.chance(0.14 + Math.max(0, 40 - loyalty(w, leader.id, by.id)) / 250)) { hooks.addHeat?.(by, 10); return you ? `${first(leader)} was taken, and there is talk at the precinct that he gave up the man who sent him.` : undefined; }
+  return you ? `${first(leader)} was taken. He said nothing, which is what you pay him for.` : undefined;
+}
+
 /** Who does what, for the planning table. */
 export function jobParts(w: World, job: Job, approachKey: string | undefined, crewIds: number[]): Part[] {
   const def = JOB[job.def];
@@ -824,7 +906,7 @@ export function jobsDaily(c: Ctx) {
     if (!isAlive(leader) || isInside(w, leader)) { job.done = true; job.result = 'called_off'; freeCrew(w, job); continue; }
     if (job.score && scoreHooks.due?.(c, job)) continue;
     const def = JOB[job.def];
-    if (job.player && !w.player.auto && !job.beat) {
+    if (job.player && job.leader === w.player.charId && !w.player.auto && !job.beat) {
       // now and then it comes off, and what is in front of him is not trouble. It is more
       const odds = oddsOf(w, job), extra = oneMoreFor(w, job);
       if (extra && rng.chance(0.34)) {
@@ -1144,7 +1226,7 @@ export function finishJob(c: Ctx, job: Job, fromBeat = false, worked?: Odds): st
   const heat = (odds.heat * (result === 'messy' ? 1.6 : result === 'busted' ? 1.4 : 1) + (job.heatMod ?? 0)) * (mine ? 1 : NPC_HEAT);
   addJobHeat(c, job, heat);
   for (const x of all) x.scores = (x.scores ?? 0) + 1;
-  let take = 0;
+  let take = 0, taken: Person[] = [];
   const lines: string[] = [];
   if (result === 'clean' || result === 'messy') {
     w.metrics.jobsClean++;
@@ -1173,8 +1255,8 @@ export function finishJob(c: Ctx, job: Job, fromBeat = false, worked?: Odds): st
     w.metrics.jobsFailed++;
     leader.standing = Math.max(0, leader.standing - 1);
     for (const x of crew) if (rng.chance(0.5)) remember(w, x.id, leader.id, { kind: 'slight', act: 'botched_job', w: 6 });
-    const giver = P(w, job.giver);
-    if (giver && isAlive(giver) && giver.id !== leader.id && job.source === 'capo') remember(w, giver.id, leader.id, { kind: 'slight', act: 'botched_job', w: 5 });
+    const giver = P(w, job.by ?? job.giver);
+    if (giver && isAlive(giver) && giver.id !== leader.id && (job.source === 'capo' || job.by !== undefined)) remember(w, giver.id, leader.id, { kind: 'slight', act: 'botched_job', w: 5 });
     victimFx(c, job, def, leader, a, false);
     lines.push(storyOf(w, job, def, a, leader, crew, 0, false));
     if (def.war) { const t = hooks.warJob?.(c, job, def, false); if (t) lines.push(t); }
@@ -1183,12 +1265,15 @@ export function finishJob(c: Ctx, job: Job, fromBeat = false, worked?: Odds): st
       const careful = leader.id === w.player.charId ? 0 : 0.1;   // other men run when they hear the sirens, and know a back way
       const caught = all.filter((x) => rng.chance((x.id === leader.id ? 0.5 : 0.6) - careful));
       if (!caught.length) caught.push(rng.pick(all));
+      taken = caught;
       for (const x of caught) pinch(c, x, def, job);
       for (const x of caught) if (x.id !== leader.id && !caught.includes(leader)) remember(w, x.id, leader.id, { kind: 'slight', act: 'left_holding', w: 10 });
       lines.push(caught.length === 1 && caught[0].id === leader.id ? `The police were waiting. ${mine ? 'You' : first(leader)} went to Halloran in the back of a van.` : `The police were waiting. ${Cap(listNames(caught.map((x) => x.id === w.player.charId ? 'you' : caught.filter((y) => y.first === x.first).length > 1 ? `${x.first} ${x.last}` : first(x))))} went to Halloran in the back of a van.`);
     }
     if (def.danger > 0.1 && rng.chance(def.danger * 0.6 * care.hurt)) { const x = rng.pick(all); x.health -= rng.int(10, 40); if (x.health <= 0 && hooks.die) { const where = jobPlace(w, job); hooks.die(c, x, 'killed on a job', { place: where, scene: 'job', job: job.def }); lines.push(jobDeathLine(rng, w, x, x.id === w.player.charId, where)); } else lines.push(`${x.id === w.player.charId ? 'You' : first(x)} came home hurt.`); }
   }
+  const sent = sentAfter(c, job, result, leader, taken);
+  if (sent) lines.push(sent);
   return afterwards(c, job, def, a, result, leader, crew, all, o, take, lines, fromBeat);
 }
 
@@ -1214,7 +1299,8 @@ function afterwards(c: Ctx, job: Job, def: JobDef, a: JobApproach, result: NonNu
   job.text = text;
   const big = ((def.cat === 'heist' && (result === 'clean' || result === 'messy')) || (result === 'busted' && def.cat === 'heist')) && (mine || result === 'busted' || take >= 1200 * inflation(w));
   if (big) chron(w, { kind: 'score', head: print?.head ?? headline(def, w, job), text: print?.text ?? publicStory(w, job, def, take, result), people: [], houses: [], weight: take > 20000 ? 4 : 3, public: true });
-  if (mine) {
+  const sentByYou = job.by === w.player.charId && !mine;
+  if (mine || sentByYou) {
     chron(w, { kind: 'action', text, people: [leader.id, ...job.crew], houses: [leader.houseId], weight: 1, public: false });
     if (!fromBeat && raiseFn) raiseFn(c, 'job_done', { job: job.id, cat: JOB[job.def].cat });
   }
@@ -1232,8 +1318,8 @@ function didItTogether(w: World, job: Job, def: JobDef, leader: Person, crew: Pe
     remember(w, leader.id, x.id, { kind: 'bond', act: 'worked_together', w: 4, stack: habit });
     if (mine) for (const y of crew) if (y.id !== x.id) remember(w, x.id, y.id, { kind: 'bond', act: 'worked_together', w: 3 });
   }
-  const giver = P(w, job.giver);
-  if (giver && isAlive(giver) && giver.id !== leader.id && !crew.includes(giver)) remember(w, giver.id, leader.id, { kind: 'esteem', act: job.source === 'capo' ? 'kicked_up' : 'pulled_off_job', w: 6 });
+  const giver = P(w, job.by ?? job.giver);
+  if (giver && isAlive(giver) && giver.id !== leader.id && !crew.includes(giver)) remember(w, giver.id, leader.id, { kind: 'esteem', act: (job.source === 'capo' || job.by !== undefined) ? 'kicked_up' : 'pulled_off_job', w: 6 });
 }
 
 /** A score that was played out on the floor (sim/heist/): what the dice would have said is already known. */
@@ -1347,8 +1433,13 @@ function share(c: Ctx, job: Job, take: number, leader: Person, crew: Person[], o
     const up = Math.round((pd ? pd.told : take) * o.kickup);
     o.cash += up; rest -= up;
     const capo = P(w, leader.capo);
-    if (capo && isAlive(capo) && capo.id !== leader.id && (job.source === 'capo' || rest > 2000)) { const k = Math.round(rest * 0.1); capo.wealth += k; rest -= k; }
+    if (capo && isAlive(capo) && capo.id !== leader.id && capo.id !== job.by && (job.source === 'capo' || rest > 2000)) { const k = Math.round(rest * 0.1); capo.wealth += k; rest -= k; }
   } else if (o) { o.cash += Math.round(take * 0.5); rest -= Math.round(take * 0.5); }
+  const sender = P(w, job.by);
+  if (sender && isAlive(sender) && sender.id !== leader.id) {
+    const k = Math.round(rest * SENT_CUT); sender.wealth += k; rest -= k; job.byTake = k;
+    if (sender.id === w.player.charId && k) (w.ledger ??= []).push({ day: w.day, line: `your cut of what ${nm(leader)} brought in`, amount: k });
+  }
   const wt = (x: Person) => (x.id === leader.id ? 1 : job.cut === 'big' ? 1.5 : job.cut === 'small' ? 0.5 : 1) * (pd?.env[x.id] ?? 1);
   const tot = [leader, ...crew].reduce((n, x) => n + wt(x), 0);
   for (const x of [leader, ...crew]) {
@@ -1495,6 +1586,14 @@ export function aiScoresMonthly(c: Ctx) {
   for (const { x, o, r } of cands) if (rng.chance(r * k)) npcJob(c, x, o, pool.get(o.id)!);
 }
 
+/** How often a captain keeps off the street and sends a man: the careful, the old and the greedy do; the proud and the hard-blooded go in person. */
+const CLEAR: Record<string, number> = { paranoid: 0.2, patient: 0.15, familyman: 0.1, greedy: 0.1, sickly: 0.2, humble: 0.05, oldschool: 0.1, sharp: 0.05, hotblooded: -0.2, proud: -0.1, cruel: -0.1, gambler: -0.1, lonewolf: -0.25, climber: -0.1, hardened: -0.1, hero: -0.15 };
+function staysClear(w: World, x: Person): number {
+  let p = 0.4 + (age(w, x) - 40) * 0.01;
+  for (const t of x.traits) p += CLEAR[t] ?? 0;
+  return Math.max(0.08, Math.min(0.9, p));
+}
+
 function npcJob(c: Ctx, leader: Person, o: Outfit, men: Person[]) {
   const { w, rng } = c;
   const hoods = [leader.hood, ...(o.turf.length ? rng.shuffle(o.turf.slice()).slice(0, 2) : [])];
@@ -1505,7 +1604,12 @@ function npcJob(c: Ctx, leader: Person, o: Outfit, men: Person[]) {
   const job = makeJob(c, pick.def, leader, pick.hood, 'own', undefined, true);
   job.player = false;
   const mates = men.filter((x) => x.id !== leader.id && (x.capo === leader.id || x.capo === leader.capo));
-  job.crew = rng.shuffle(mates).slice(0, rng.int(pick.def.crew[0], pick.def.crew[1])).map((x) => x.id);
+  // a captain who keeps clear sends one of his own and takes his piece; a hard, proud, restless one goes himself
+  const dep = leader.rank === 'capo' ? mates.filter((x) => x.capo === leader.id && (x.rank === 'soldier' || x.rank === 'associate')).sort((x, y) => (y.scores ?? 0) - (x.scores ?? 0))[0] : undefined;
+  if (dep && rng.chance(staysClear(w, leader))) {
+    job.by = leader.id; job.leader = dep.id;
+    job.crew = rng.shuffle(mates.filter((x) => x.id !== dep.id)).slice(0, rng.int(pick.def.crew[0], pick.def.crew[1])).map((x) => x.id);
+  } else job.crew = rng.shuffle(mates).slice(0, rng.int(pick.def.crew[0], pick.def.crew[1])).map((x) => x.id);
   const aps = pick.def.approaches.filter((a) => !a.need && !a.twist && !(a.from && yearOf(w.day) < a.from));
   // a man picks the way he has the best chance with, and passes on a job he would probably lose
   let best = aps[0] ?? pick.def.approaches[0], bp = -1, bo: Odds | undefined;
@@ -1516,7 +1620,7 @@ function npcJob(c: Ctx, leader: Person, o: Outfit, men: Person[]) {
   w.metrics.aiScores++;
   // they are gone for a week or three, and whatever they mind at home is not minded
   const from = w.day + rng.int(0, 10);
-  if (o.id !== w.people[w.player.charId]?.outfitId && (pick.def.danger > 0.06 || job.crew.length > 1)) sendOut(w, [leader.id, ...job.crew], from, from + rng.int(8, 20), job.hood);
+  if (o.id !== w.people[w.player.charId]?.outfitId && (pick.def.danger > 0.06 || job.crew.length > 1)) sendOut(w, [job.leader, ...job.crew], from, from + rng.int(8, 20), job.hood);
   finishJob(c, job, false, bo);
   const i = (w.jobs ?? []).lastIndexOf(job);
   if (i >= 0) w.jobs!.splice(i, 1);

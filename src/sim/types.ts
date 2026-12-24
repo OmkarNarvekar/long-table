@@ -231,6 +231,8 @@ export interface Job {
   take?: number;
   text?: string;
   player?: boolean;
+  by?: number;              // who sent him: a man of his went out in his place and the job is his, so the money comes up to him and the blame with it
+  byTake?: number;          // what came up to that man, so the account can say it
   twist?: string;           // which premise of the kind it is (see Twist in data/jobs.ts), chosen when it was made
   note?: string;            // a premise written for this one job alone: the loose end a finished job left
   score?: Score;            // a big score that is cased, planned and played out on the floor (see sim/heist/)
