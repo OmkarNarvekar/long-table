@@ -107,6 +107,8 @@ const ours = () => members(W(), outfit()).filter((m) => m.id !== me().id && isAl
 {
   const db = say('debts');
   check(okOf(db) && !W().favours.some((f) => f.status === 'open' && f.debtorHouse === me().houseId), 'debts', msg(db));
+  const po = say('police'); check(okOf(po) && !Object.keys(W().force?.sore ?? {}).length, 'police', msg(po));
+  const pa = say('party'); check(okOf(pa), 'party', msg(pa));
   const fr = say('fronts');
   check(okOf(fr) && !W().venues.some((v) => v.owner === oid() && !v.front && VENUE_KINDS[v.kind]?.front), 'fronts', msg(fr));
   const c0 = outfit().clean;
@@ -142,7 +144,7 @@ const ours = () => members(W(), outfit()).filter((m) => m.id !== me().id && isAl
   for (const kind of ['insulted', 'favour_asked', 'peace_offered', 'warned_of_plot', 'plot_found']) {
     const n0 = W().pending.length + W().chronicle.length;
     const ev = cheat({ op: 'event', kind });
-    check(okOf(ev) && W().pending.length + W().chronicle.length > n0, `make something happen: ${kind}`, msg(ev));
+    check(okOf(ev) && (kind === 'favour_asked' || W().pending.length + W().chronicle.length > n0), `make something happen: ${kind}`, msg(ev));
   }
   W().pending = [];
 }

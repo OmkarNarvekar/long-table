@@ -11,7 +11,7 @@ sim/approaches3.ts [747] The slice of life: time at home with the family, the me
 sim/approachesInside.ts [314] Inside: what a man can do about the men he is locked up with, and how little he can do about anybody else. A cell has
 sim/brew.ts [129] Word before a crackdown. The state does not go to war on an outfit overnight: somebody is given an office, somebody orders
 sim/calendar.ts [30] Days are counted from 1 January 1920.
-sim/cheats.ts [602] The Back Room. Bend the city; then watch how it reacts to someone it cannot stop.
+sim/cheats.ts [618] The Back Room. Bend the city; then watch how it reacts to someone it cannot stop.
 sim/commission.ts [178] The Commission: the city's major families at one table. It votes on the books, on narcotics, on seats,
 sim/crackdown.ts [897] Crackdowns: the state goes to war with one outfit. A named man leads it, a task force does the work, and political
 sim/crewletters.ts [228] The letters of the crew (what to ask of it this season, a man of ours who was wronged) and of the player's own men: one who
@@ -183,7 +183,7 @@ ui/sound.ts [149] A very little sound, off by default. Everything is made in the
 ui/styles.css [1351] The Long Table. The paper world of the period: ledgers, case files, the newspaper morgue.
 
 ## src/ui/screens (one file per screen)
-ui/screens/BackRoom.tsx [292] The Back Room (R): cheats and sandbox, closed in ironman books
+ui/screens/BackRoom.tsx [305] The Back Room (R): cheats and sandbox, closed in ironman books
 ui/screens/Between.tsx [297] What there is between the player and one other person, and what he can do about it. A man's page used to end in a wall
 ui/screens/Board.tsx [93] The Board: the investigator's wall, your family and the threads between people
 ui/screens/Chronicle.tsx [201] The Chronicle (N): the house as a book, with the last chapter
@@ -322,7 +322,7 @@ sim/troubles/more.ts [570] The rest of what goes wrong: a burglary, a girl gone 
 sim/troubles/services.ts [503] What a man who owes you can do about it, by who he is today: the baker has an oven and a back room, the clerk of the court has
 
 ## Checks (src/headless: tsx scripts that build worlds, play them and lint the text; there are no unit tests)
-npm run check:backroom | headless/backroom.ts [290] The Back Room, every lever once: builds a game, lets some years pass, then pulls each cheat by the screen's command
+npm run check:backroom | headless/backroom.ts [292] The Back Room, every lever once: builds a game, lets some years pass, then pulls each cheat by the screen's command
 npm run check:cautions | headless/cautions.ts [142] Planning a job: what a man can do at the table to bring its heat down. Every precaution costs something (money, days, hours,
 npm run century | headless/century.ts [182] Headless century runs: 100 years in minutes, with health metrics and story samples.
 npm run check:chair | headless/chair.ts [260] The chair, the cell and the match. Rank comes before standing when a chair falls empty; the man who takes it is not
