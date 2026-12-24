@@ -80,7 +80,7 @@ export function DecisionCard({ d }: { d: DecisionView }) {
                 {o.facts && (
                   <span className="facts-line">
                     {o.facts.odds !== undefined && <span><b>{o.facts.odds} in 100</b>{o.facts.basis ? `, ${o.facts.basis}` : ''}.</span>}
-                    {o.facts.good && <span><i>If it holds:</i> {o.facts.good}.</span>}
+                    {o.facts.good && <span><i>{o.facts.odds === undefined ? "Then:" : "If it holds:"}</i> {o.facts.good}.</span>}
                     {o.facts.bad && <span><i>If it does not:</i> {o.facts.bad}.</span>}
                     {o.facts.because && <span className="because">{o.facts.because}</span>}
                   </span>

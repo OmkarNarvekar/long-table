@@ -12,7 +12,7 @@ import { CAT_LABEL, JOB, ROLE_DESC, ROLE_LABEL } from './data/jobs';
 import { LEVELS, TRADE, TRADE_KEYS } from './data/trades';
 import { aptitude, levelAt, schoolBar, schoolCost, tradeLevel, tradesOf } from './trades';
 import { PRECAUTIONS, priceOf, whyNot } from './precautions';
-import { approachOk, archetype, ARCHETYPE_WORD, boardOf, cautionCost, cautionsFor, cautionWhy, crewCandidates, jobCapacity, jobLoad, jobNoun, jobParts, leaderFit, loadOf, oddsOf, ownIdeas, paceWord, runningJobs, specialities } from './jobs';
+import { approachOk, archetype, ARCHETYPE_WORD, boardOf, cautionCost, cautionsFor, cautionWhy, crewCandidates, jobCapacity, jobLoad, jobNoun, jobParts, leaderFit, loadOf, oddsOf, ownIdeas, paceWord, runningJobs, specialities, usualPlan } from './jobs';
 import { deniableLine, deniablesOf } from './deniables';
 import { HOLD_LABEL, holdOf, holderOf, ownerOf, payFor, seatOpen, seatsOf, policeCover, courtCover, fedCover, pressCover, prisonCover } from './seats';
 import { INSTITUTIONS, SEAT_DEFS } from './data/seats';
@@ -21,7 +21,7 @@ import { ensurePrisons, inmates, prisonActions, PRISON_NAME } from './prison';
 import { lockWord, prisonPanel, type CarView, type SectionView, type StaffView } from './prison/view';
 import { FOCUS, rosterOf, roundsLog, TREATS, treatOf } from './rounds';
 import { members } from './outfits';
-import { first, nm } from './text';
+import { agree, first, nm } from './text';
 import { jobLead, jobRival } from './warwork';
 import { groundOf, keeperName, labelOf, twistOf } from './jobs';
 import { isScore } from './heist/build';
@@ -42,6 +42,8 @@ export interface JobCard {
   mark?: string;
   /** What it weighs on a man, in the units of what he can carry; and whether it fits on top of what he has. */
   load: number; loadWord: string; fits: boolean; noFit?: string;
+  /** How he would do it without thinking: what "the usual way" does, and where the planning sheet starts. */
+  usual?: { approach: string; way: string; crew: { id: number; n: string }[]; p: number; pay: [number, number]; heat: number; short: number };
   /** A big score: it has a file, a plan and a night of its own (sim/heist), and not the ordinary planning sheet. */
   score?: 1;
 }
@@ -104,10 +106,12 @@ function card(w: World, job: Job): JobCard {
   const def = JOB[job.def];
   const pl = me(w);
   const src = sources(w);
+  // the ways of doing it are written about a man, and the mark may be a woman
+  const mark = P(w, job.target);
   const aps: ApproachCard[] = def.approaches.filter((a) => !a.twist || a.twist === job.twist).map((a) => {
     const why = approachOk(w, job, a, pl);
     const o = oddsOf(w, job, a.key, [], 'even');
-    return { key: a.key, label: a.label, hint: a.hint, skill: `${a.skill} ${skill(pl, a.skill)}`, enabled: !why, reason: why, odds: o.word, oddsN: Math.round(o.p * 100), pay: o.pay, heat: o.heat, cost: a.cost };
+    return { key: a.key, label: agree(a.label, mark), hint: agree(a.hint, mark), skill: `${a.skill} ${skill(pl, a.skill)}`, enabled: !why, reason: why, odds: o.word, oddsN: Math.round(o.p * 100), pay: o.pay, heat: o.heat, cost: a.cost };
   });
   const best = aps.filter((a) => a.enabled).sort((a, b) => b.oddsN - a.oddsN)[0];
   const lf = leaderFit(pl, def);
@@ -117,6 +121,7 @@ function card(w: World, job: Job): JobCard {
   const told = job.note ?? tw?.blurb ?? def.blurb;
   const load = jobLoad(def), carrying = loadOf(w, pl), room = jobCapacity(w, pl);
   const fits = carrying === 0 || carrying + load <= room;
+  const us = isScore(job) ? undefined : usualPlan(w, job);
   return {
     id: job.id, key: def.key, label: labelOf(job), cat: def.cat, catLabel: CAT_LABEL[def.cat], blurb: fillBlurb(w, job, told), hood: w.hoods[job.hood]?.name ?? '', hoodId: job.hood, ground: groundWord(w, job), mark: groundLine(w, job),
     venue: def.place.venues || tw?.venues || def.victim === 'rival' || def.victim === 'shop' || told.includes('{place}') ? v?.name : undefined,
@@ -126,6 +131,7 @@ function card(w: World, job: Job): JobCard {
     fit: lf >= 0.12 ? 'Made for you' : lf >= 0.05 ? 'Suits you' : lf <= -0.06 ? 'Not your kind of work' : '',
     approaches: aps, def: best?.key ?? aps[0]?.key ?? '', danger: oddsOf(w, job, best?.key, [], 'even').danger, takes: paceWord(job.def, JOB[job.def].months ?? 0),
     load, loadWord: load === 1 ? 'an errand' : load === 2 ? 'a week\'s work' : 'a month of your time', fits, noFit: fits ? undefined : `That would be ${load} more on top of the ${carrying} you are carrying, and you can carry ${room}.`,
+    ...(us ? { usual: { approach: us.approach, way: agree(def.approaches.find((x) => x.key === us.approach)!.label, mark), crew: us.crew.map((id) => ({ id, n: w.people[id].first })), p: Math.round(us.odds.p * 100), pay: us.odds.pay, heat: us.odds.heat, short: Math.max(0, def.crew[0] - us.crew.length) } } : {}),
     ...(isScore(job) ? { score: 1 as const } : {}),
   };
 }

@@ -7,7 +7,7 @@ import { noteJob } from './knows';
 import { leansOf, moodBust, moodOdds, moodFrom, moodOf, MOOD_NOTE } from './mood';
 import { favoursOwedTo } from './favours';
 import { YEAR, dateOf, liveIn, yearOf } from './calendar';
-import { ANY_BEATS, BEATS, GOODS, JOB, JOBS, PAPERS, payScale, ROLE_LABEL, WRONG_GOODS, type BeatFx, type BeatOpt, type JobApproach, type JobDef, type Role, type Twist } from './data/jobs';
+import { ANY_BEATS, BEATS, GOODS, JOB, JOBS, PAPERS, payScale, ROLE_LABEL, WRONG_GOODS, type BeatDef, type BeatFx, type BeatOpt, type JobApproach, type JobDef, type Role, type Twist } from './data/jobs';
 import { TALES } from './data/tales';
 import { TRAIT_BEATS } from './data/beattraits';
 import { TRAITS } from './data/traits';
@@ -617,6 +617,28 @@ function bestLevel(r: Role, leader: Person, crew: Person[]): number {
   for (const x of crew) xp = Math.max(xp, tradesOf(x)[r] ?? 0);
   return levelAt(xp);
 }
+/** How he would do it without thinking about it: the way in that suits him best, and the men who always say yes, beginning with the trades it asks for. */
+export function usualPlan(w: World, job: Job): { approach: string; crew: number[]; odds: Odds } | undefined {
+  const pl = me(w), def = JOB[job.def];
+  if (!pl || !def) return undefined;
+  const sure = crewCandidates(w, job).filter((x) => x.word === 'yes').sort((x, y) => y.jobs - x.jobs || y.will - x.will);
+  let best: { approach: string; crew: number[]; odds: Odds; v: number } | undefined;
+  for (const a of def.approaches) {
+    if ((a.twist && a.twist !== job.twist) || approachOk(w, job, a, pl) || (a.cost ?? 0) > pl.wealth) continue;
+    const crew: number[] = [];
+    for (const r of needOf(def, a)) {
+      if (crew.length >= def.crew[1] || bestLevel(r, pl, crew.map((id) => w.people[id])) > 0) continue;
+      const good = (id: number) => bestLevel(r, w.people[id], []);
+      const one = sure.filter((x) => !crew.includes(x.id) && good(x.id) > 0).sort((x, y) => good(y.id) - good(x.id))[0];
+      if (one) crew.push(one.id);
+    }
+    for (const x of sure) { if (crew.length >= def.crew[0]) break; if (!crew.includes(x.id)) crew.push(x.id); }
+    const odds = oddsOf(w, job, a.key, crew, 'even');
+    const v = odds.p ** 1.5 * Math.max(1, (odds.pay[0] + odds.pay[1]) / 2 / (1 + crew.length));
+    if (!best || v > best.v) best = { approach: a.key, crew, odds, v };
+  }
+  return best && { approach: best.approach, crew: best.crew, odds: best.odds };
+}
 /** Who does what, for the planning table. */
 export function jobParts(w: World, job: Job, approachKey: string | undefined, crewIds: number[]): Part[] {
   const def = JOB[job.def];
@@ -796,15 +818,34 @@ export function jobsDaily(c: Ctx) {
     if (!isAlive(leader) || isInside(w, leader)) { job.done = true; job.result = 'called_off'; freeCrew(w, job); continue; }
     if (job.score && scoreHooks.due?.(c, job)) continue;
     const def = JOB[job.def];
-    if (job.player && !w.player.auto && !job.beat && rng.chance(0.72)) {
-      const own = job.twist ? twistOf(job)?.beats : undefined;
-      const mine = own ? def.beats.concat(own) : def.beats;
-      const beats = (rng.chance(0.4) ? mine.concat(ANY_BEATS) : mine).filter((b) => beatFits(w, job, b));
-      if (beats.length) { job.beat = rng.pick(beats); raiseBeat(c, job); continue; }
+    if (job.player && !w.player.auto && !job.beat) {
+      // now and then it comes off, and what is in front of him is not trouble. It is more
+      const odds = oddsOf(w, job), extra = oneMoreFor(w, job);
+      if (extra && rng.chance(0.34)) {
+        const roll = rng.next();
+        if (roll < odds.p * 0.72) { job.beat = extra; job.sure = 1; job.luck = rng.next(); noteBeat(w, job.beat); raiseBeat(c, job); continue; }
+        job.roll = roll;
+      }
+      if (rng.chance(0.66)) {
+        const own = job.twist ? twistOf(job)?.beats : undefined;
+        const mine = own ? def.beats.concat(own) : def.beats;
+        const beats = (rng.chance(0.4) ? mine.concat(ANY_BEATS) : mine).filter((b) => beatFits(w, job, b));
+        // the same thing does not go wrong twice in three years while there is anything else that could
+        const last = (b: string) => w.player.beats?.[b] ?? -1e9, fresh = beats.filter((b) => w.day - last(b) > 3 * YEAR);
+        const pick = fresh.length ? rng.pick(fresh) : beats.length && rng.chance(0.4) ? [...beats].sort((a, b) => last(a) - last(b))[0] : undefined;
+        if (pick) { job.beat = pick; noteBeat(w, pick); raiseBeat(c, job); continue; }
+      }
     }
     finishJob(c, job);
   }
 }
+
+/** What there is more of on this kind of work, if he has not been offered it these dozen years. */
+function oneMoreFor(w: World, job: Job): string | undefined {
+  const yr = yearOf(w.day), way = JOB[job.def].approaches.findIndex((a) => a.key === job.approach);
+  return [`more_${job.def}`, `more_${job.def}2`].find((k) => { const b = BEATS[k]; return b && (!b.ways || b.ways.includes(way)) && (b.from === undefined || yr >= b.from) && (b.to === undefined || yr <= b.to) && w.day - (w.player.beats?.[k] ?? -1e9) > 12 * YEAR && (!/\{victim\}/.test(b.text) || isAlive(P(w, job.target))); });
+}
+const noteBeat = (w: World, b: string) => { (w.player.beats ??= {})[b] = w.day; };
 
 function beatFits(w: World, job: Job, b: string): boolean {
   if (b === 'split' || b === 'nerves' || b === 'drunk' || b === 'cop_cousin' || b === 'telegram') return job.crew.length > 0;
@@ -825,9 +866,8 @@ function raiseBeat(c: Ctx, job: Job) {
   raiseFn(c, 'job_beat', { job: job.id, cat: JOB[job.def].cat });
 }
 
-export function beatText(w: World, job: Job): { title: string; text: string; opts: (BeatOpt & { why?: string; facts?: DecisionFacts })[] } {
-  const b = BEATS[job.beat!];
-  const def = JOB[job.def];
+/** Puts the names into a complication: the street, the place, the man it is about. The question and the answer to it are filled in the same way. */
+function beatFill(w: World, job: Job, b: BeatDef): (s: string) => string {
   const v = job.venue !== undefined ? w.venues.find((x) => x.id === job.venue) : undefined;
   const crew1 = P(w, job.crew[0]);
   const victim = P(w, job.target);
@@ -840,7 +880,18 @@ export function beatText(w: World, job: Job): { title: string; text: string; opt
   // a beat drafted about one man must still be true when that person is a woman
   const rawAll = [b.text, ...b.opts.map((o) => `${o.label ?? ''} ${(o as { text?: string }).text ?? ''}`)].join(' ');
   const about = /\{crew1\}/.test(rawAll) && !/\{victim\}/.test(rawAll) ? crew1 : /\{victim\}/.test(rawAll) && !/\{crew1\}/.test(rawAll) ? victim : undefined;
-  const fill = (s: string) => agree(fill0(s), about);
+  return (s: string) => Cap(agree(fill0(s), about)).replace(/([.?!]\s+)(the owner|the place|another outfit)\b/g, (_, a: string, t: string) => a + Cap(t));
+}
+/** What a job that has come off is worth as it stands, to the nearest thing a man would say out loud. */
+function soFar(w: World, job: Job): string {
+  const [lo, hi] = oddsOf(w, job).pay, n = (lo + (job.luck ?? 0.5) * (hi - lo)) * (job.payMod ?? 1), to = n < 200 ? 10 : n < 2000 ? 50 : 100;
+  return `$${Math.max(to, Math.round(n / to) * to).toLocaleString('en-US')}`;
+}
+
+export function beatText(w: World, job: Job): { title: string; text: string; opts: (BeatOpt & { why?: string; facts?: DecisionFacts })[] } {
+  const b = BEATS[job.beat!];
+  const def = JOB[job.def];
+  const fill = beatFill(w, job, b);
   const pl = w.people[job.leader];
   const crew = job.crew.map((id) => w.people[id]).filter(isAlive);
   const roles = new Set<Role>(); for (const x of [pl, ...crew]) for (const r of specialities(x, 3)) roles.add(r);
@@ -855,7 +906,8 @@ export function beatText(w: World, job: Job): { title: string; text: string; opt
     if (o.who) facts.because = `Open to ${o.who.id === pl.id ? 'you' : first(o.who)} because ${o.who.id === pl.id ? 'you are' : `${he(o.who)} is`} ${TRAITS[o.trait!]?.label.toLowerCase() ?? o.trait}.`;
     return { ...o, label: fill(o.label), hint: fill(o.hint) + (o.role && roles.has(o.role) ? ` You have ${ROLE_LABEL[o.role]}.` : o.role ? ` You have no ${ROLE_LABEL[o.role]}.` : ''), why, facts };
   });
-  return { title: b.title, text: `${labelOf(job)}, ${w.hoods[job.hood]?.name ?? ''}.\n\n${fill(b.text)}`, opts };
+  const so = job.sure ? `\n\nThere is about ${soFar(w, job)} in it so far, before anybody is paid.` : '';
+  return { title: b.title, text: `${labelOf(job)}, ${w.hoods[job.hood]?.name ?? ''}.\n\n${fill(b.text)}${so}`, opts };
 }
 
 /** The options of a complication: the ordinary ones, and whatever a trait on the leader or the crew opens. */
@@ -928,7 +980,9 @@ export function resolveBeat(c: Ctx, jobId: number, key: string): string {
   const crew = job.crew.map((id) => w.people[id]).filter(isAlive);
   const good = rng.chance(beatChance(w, job, o));
   const fx = good ? o.ok : (o.bad ?? o.ok);
-  const said = good ? o.okText : (o.badText ?? o.okText);
+  const said = beatFill(w, job, b)(good ? o.okText : (o.badText ?? o.okText));
+  // it had come off already, and staying for more is all that could spoil it
+  if (job.sure && !good) job.sure = 2;
   job.mod = (job.mod ?? 0) + (fx.mod ?? 0);
   if (fx.pay !== undefined) job.payMod = (job.payMod ?? 1) * fx.pay;
   job.heatMod = (job.heatMod ?? 0) + (fx.heat ?? 0);
@@ -938,20 +992,15 @@ export function resolveBeat(c: Ctx, jobId: number, key: string): string {
     if (fx.end === 'fail') w.metrics.jobsFailed++;
     freeCrew(w, job);
     addJobHeat(c, job, Math.max(0, job.heatMod ?? 0));
-    const t = `${fill2(w, job, said)}${extra ? ' ' + extra : ''}`;
+    const t = `${said}${extra ? ' ' + extra : ''}`;
     job.text = t;
     chron(w, { kind: 'action', text: t, people: [pl.id, ...job.crew], houses: [pl.houseId], weight: 1, public: false });
     return t;
   }
-  if (fx.fx === 'delay') { job.due = w.day + rng.int(12, 20); job.beat = 'done'; return `${fill2(w, job, said)}${extra ? ' ' + extra : ''} It happens later in the month.`; }
-  const before = `${fill2(w, job, said)}${extra ? ' ' + extra : ''}`;
+  if (fx.fx === 'delay') { job.due = w.day + rng.int(12, 20); job.beat = 'done'; return `${said}${extra ? ' ' + extra : ''} It happens later in the month.`; }
+  const before = `${said}${extra ? ' ' + extra : ''}`;
   const after = finishJob(c, job, true);
   return `${before}\n\n${after}`;
-}
-
-function fill2(w: World, job: Job, s: string) {
-  const v = job.venue !== undefined ? w.venues.find((x) => x.id === job.venue) : undefined;
-  return s.replace(/\{street\}/g, v?.street ?? streetOf(w, job.hood)).replace(/\{place\}/g, v?.name ?? 'the place');
 }
 
 /** The named consequences of a choice in the middle of a job. Returns a sentence when it needs one. */
@@ -1079,8 +1128,8 @@ export function finishJob(c: Ctx, job: Job, fromBeat = false, worked?: Odds): st
   const a = def.approaches.find((x) => x.key === job.approach) ?? def.approaches[0];
   job.done = true;
   freeCrew(w, job);
-  const r = rng.next();
-  let result: Job['result'] = r < odds.p * 0.72 ? 'clean' : r < odds.p ? 'messy' : 'failed';
+  const r = job.roll ?? rng.next();
+  let result: Job['result'] = job.sure ? (job.sure === 1 ? 'clean' : 'messy') : r < odds.p * 0.72 ? 'clean' : r < odds.p ? 'messy' : 'failed';
   const care = stack(cautionList(job.cautions));
   if (result === 'failed' && rng.chance(Math.max(0.02, 0.22 + (w.hoodState[job.hood]?.heat ?? 0) / 220 - coverIn(w, job.outfit, job.hood) * 0.2 + (def.danger > 0.2 ? 0.08 : 0) - care.bust + moodBust(moodOf(w, job.hood, job.outfit)) - (leader.id === w.player.charId ? 0 : 0.06)))) result = 'busted';
   job.result = result;
@@ -1094,7 +1143,7 @@ export function finishJob(c: Ctx, job: Job, fromBeat = false, worked?: Odds): st
   if (result === 'clean' || result === 'messy') {
     w.metrics.jobsClean++;
     const [lo, hi] = odds.pay;
-    take = Math.round((lo + rng.next() * (hi - lo)) * (job.payMod ?? 1) * (result === 'messy' ? 0.8 : 1));
+    take = Math.round((lo + (job.luck ?? rng.next()) * (hi - lo)) * (job.payMod ?? 1) * (result === 'messy' && !job.sure ? 0.8 : 1));
     job.take = take;
     share(c, job, take, leader, crew, o);
     gainStanding(c, leader, def.respect);
@@ -1109,7 +1158,7 @@ export function finishJob(c: Ctx, job: Job, fromBeat = false, worked?: Odds): st
     if (def.key === 'driver' && o) { const boss = P(w, o.boss); if (boss && boss.id !== leader.id) remember(w, boss.id, leader.id, { kind: 'esteem', act: 'drove_for_me', w: 14 }); }
     lines.push(storyOf(w, job, def, a, leader, crew, take, true));
     if (def.war) { const t = hooks.warJob?.(c, job, def, true); if (t) lines.push(t); }
-    if (result === 'messy') {
+    if (result === 'messy' && !job.sure) {
       const tw = job.twist ? twistOf(job) : undefined;
       const loud = [...(TALES[def.key]?.mess ?? []), ...(tw?.mess ?? [])].map((t) => fillTale(w, job, job.venue !== undefined ? w.venues.find((x) => x.id === job.venue) : undefined, '', leader, crew, a, t));
       lines.push(rng.pick(loud.length ? loud : ['It was not pretty. The street will be talking about it.', 'It went off, but loud. Too many people saw too much.', 'It worked, more or less. The precinct is very interested in the neighbourhood now.']));
