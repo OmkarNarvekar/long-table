@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import type { TradeView, PersonRef, DeadRow } from '../sim/viewtypes';
 import type { NamedRef } from '../sim/who';
 import { TRAITS } from '../sim/data/traits';
@@ -79,6 +80,12 @@ export function Hover({ tip, children, className, as = 'span' }: { tip: ReactNod
   const Tag = as as 'span';
   return <Tag ref={ref as React.RefObject<HTMLSpanElement>} className={className} onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide} tabIndex={className?.includes('term') ? 0 : undefined}>{children}</Tag>;
 }
+
+// ---------------------------------------------------------------- sheets
+
+/** A sheet a page opens over the whole window. It hangs beside the page (`#sheets` in App.tsx), never inside it: whatever moves, fades
+ *  or blurs a page also frames anything `position: fixed` inside it, and the sheet would open in the middle of the page, out of sight. */
+export const Sheet = ({ children }: { children: ReactNode }) => createPortal(children, document.getElementById('sheets') ?? document.body);
 
 // ---------------------------------------------------------------- folds
 
