@@ -44,6 +44,7 @@ import { buy, letGo, putOnWeekly, spendView } from './spend';
 import { askView, betweenView, cmdPlot, cmdWord, mineView, sitPlaces, talkView, takeWay, toSee } from './talk/view';
 import { ask, askList } from './talk/asks';
 import { closeTalk, openSitdown, say } from './talk/sitdown';
+import { backToRoom, cmdRoom, roomView } from './gather';
 
 export const SPEEDS = [0, 1, 3, 8, 20, 60]; // days per second
 
@@ -85,6 +86,7 @@ export type Query =
   // between two people (talk/)
   | { q: 'places'; id: number }
   | { q: 'talk' }
+  | { q: 'room' }
   | { q: 'asks'; id: number }
   | { q: 'ask'; id: number; key: string; sub?: string; on?: string[] }
   | { q: 'tosee' };
@@ -137,6 +139,7 @@ export type Command =
   | { c: 'sit'; who: number; place: string }
   | { c: 'say'; key: string; sub?: string }
   | { c: 'talk_close' }
+  | { c: 'room'; op: 'do' | 'answer' | 'plan' | 'close'; key?: string; who?: number; sub?: string }
   | { c: 'ask'; who: number; key: string; sub?: string; on: string[] }
   | { c: 'way'; who: number; key: string; sub?: string }
   | { c: 'plot'; op: 'table' | 'go' | 'off' | 'out'; id: number; who?: number }
@@ -185,7 +188,7 @@ export class SimHost {
   /** Advance by wall-clock time. Pauses itself when a decision is waiting. */
   frame(ms: number): boolean {
     // the clock stands still while the player is sitting down with somebody
-    if (!this.w || !this.c || this.paused || this.w.pending.length || this.w.player.talk) return false;
+    if (!this.w || !this.c || this.paused || this.w.pending.length || this.w.player.talk || this.w.player.room) return false;
     this.acc += (ms / 1000) * SPEEDS[this.speed];
     let moved = false;
     let guard = 0;
@@ -193,7 +196,7 @@ export class SimHost {
       this.acc -= 1;
       advanceDay(this.c);
       moved = true;
-      if (this.w.pending.length || this.w.player.talk) { this.acc = 0; break; }
+      if (this.w.pending.length || this.w.player.talk || this.w.player.room) { this.acc = 0; break; }
       // the rounds hand the day back: a hearing, a hurt, a riot, a release
       if (this.w.player.rounds?.halt) { this.paused = true; this.acc = 0; break; }
       // the book is full, or the house is finished: stop the clock once, so the last chapter can be read
@@ -207,7 +210,7 @@ export class SimHost {
 
   step(days: number) {
     if (!this.w || !this.c) return;
-    for (let i = 0; i < days; i++) { advanceDay(this.c); if (this.w.pending.length || this.w.player.talk || this.w.player.rounds?.halt) break; }
+    for (let i = 0; i < days; i++) { advanceDay(this.c); if (this.w.pending.length || this.w.player.talk || this.w.player.room || this.w.player.rounds?.halt) break; }
   }
 
   summary(): Summary | undefined { return this.w ? summary(this.w, this.speed, this.paused) : undefined; }
@@ -249,6 +252,7 @@ export class SimHost {
       case 'book': return bookView(w, { level: q.level, noJobs: q.noJobs });
       case 'places': return sitPlaces(w, q.id);
       case 'talk': return talkView(w);
+      case 'room': return roomView(w);
       case 'asks': return askList(w, q.id);
       case 'ask': return askView(w, q.id, q.key, q.sub, q.on);
       case 'tosee': return toSee(w);
@@ -283,7 +287,8 @@ export class SimHost {
       case 'act': return performAction(this.c, cmd.key, cmd.target, cmd.opt);
       case 'sit': return openSitdown(this.c, cmd.who, { place: cmd.place }) ?? '';
       case 'say': { say(this.c, cmd.key, cmd.sub); return talkView(this.w); }
-      case 'talk_close': closeTalk(this.w); return true;
+      case 'talk_close': { const t = this.w.player.talk; closeTalk(this.w); if (!this.w.player.talk) backToRoom(this.c, t); return true; }
+      case 'room': return cmdRoom(this.c, cmd.op, cmd);
       case 'ask': return ask(this.c, cmd.who, cmd.key, cmd.sub, cmd.on);
       case 'way': return takeWay(this.c, cmd.who, cmd.key, cmd.sub);
       case 'plot': return cmdPlot(this.c, cmd.op, cmd.id, cmd.who);

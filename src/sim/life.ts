@@ -1,4 +1,5 @@
 // People age, marry, have children, sicken and die. Every death opens a seat, a grudge or an inheritance.
+import { gatherHooks } from './gather/hooks';
 import { bump, leadOf } from './crews';
 import { YEAR, yearOf } from './calendar';
 import { LAST } from './data/names';
@@ -42,6 +43,7 @@ export function die(c: Ctx, p: Person, cause: string, killer?: number, at?: Scen
     passVendetta(c, p);
     funeral(c, p, cause);
     deathbedForgiveness(c, p, cause);
+    gatherHooks.funeral?.(c, p, cause);
   }
   if (p.inside) p.inside = undefined;
   // the dead keep no opinions
@@ -145,6 +147,7 @@ function playerSuccession(c: Ctx, dead: Person) {
   const named = w.player.heir?.id === heir.id;
   raise(c, 'succession', { dead: prev, heir: heir.id, named: named ? 1 : 0 });
   afterSuccession(c, dead, heir, named);
+  gatherHooks.heir?.(c, dead, heir);
 }
 
 /** Who the player goes on as: the one he named, if there is one, or else the best of what is left of the player's own house, and failing that, of the house the dead one married into. */
@@ -390,6 +393,7 @@ export function wedding(c: Ctx, groom: Person, bride: Person) {
     noteUnion(c, groom, bride, brideHouse);
     // a wedding is also a Telling
     if (rng.chance(0.3)) performTelling(c, groom.houseId, 'wedding');
+    gatherHooks.wedding?.(c, groom, bride, brideHouse);
   }
 }
 

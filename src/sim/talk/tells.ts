@@ -117,7 +117,7 @@ export function hearsay(w: World, me: Person, x: Person): Tell[] {
     const l = P(w, f.leader);
     if (!isAlive(l) || (mine?.id === his2.id && (me.rank === 'boss' || me.faction === f.id))) continue;
     if (!f.members.includes(x.id) && loyalty(w, x.id, l.id) < 22) continue;
-    out.push({ key: `faction:${f.id}`, guard: 48, weight: 5, text: `${f.behind} That is ${nm(l)}, and it is not what they are telling people.`, got: `What ${nm(l)}'s crowd is really about.`, learn: () => toldOf(w, l.id) });
+    out.push({ key: `faction:${f.id}`, guard: 48, weight: 5, text: `${f.behind} That is ${nm(l)}, and it is not what they are telling people.`, got: `You know what ${nm(l)}'s crowd is really about.`, learn: () => toldOf(w, l.id) });
   }
   // the things that happened and never got into the paper
   const rels = ensureIndex(w).relsBy.get(x.id);

@@ -327,6 +327,7 @@ export const LETTER_ART: Record<string, ArtKey> = {
   job_beat: 'alley', job_done: 'paper', pinched: 'bars', deniable_report: 'telephone', deniable_caught: 'bars', deniable_cracking: 'bar', deniable_flipped: 'court',
   christening: 'font', neighbour: 'door', home_trouble: 'door', help_offered: 'envelope', priest_visit: 'church',
   talk_call: 'telephone', word_due: 'envelope', word_broke: 'door', word_house: 'door', word_inherited: 'church', chair_refused: 'table', plot_seen: 'telephone',
+  gather_photo: 'door', gather_wedding: 'church', gather_wake: 'church', gather_table: 'table', gather_feast: 'street', gather_ours: 'church', gather_own: 'table',
   // wars and crackdowns
   crackdown: 'court', cd_inside: 'envelope', cd_witness: 'court', cd_lead: 'street', cd_feed: 'paper', cd_strings: 'envelope', cd_raid: 'telephone',
   cd_squeeze: 'street', cd_end: 'paper', war_ambush: 'car', war_chance: 'table', war_defector: 'alley', war_feeler: 'church', war_restless: 'door',
@@ -340,7 +341,7 @@ export const LETTER_ART: Record<string, ArtKey> = {
 /** Where two people sit down (sim/talk/places.ts), and the picture over it. */
 export const PLACE_ART: Record<string, ArtKey> = {
   kitchen: 'table', club: 'cards', coffee: 'table', dinner: 'table', bar: 'bar', walk: 'piers', mass: 'church', cards: 'cards', track: 'track', fights: 'ring',
-  cabaret: 'stage', sunday: 'table', office: 'envelope', wait: 'street', drive: 'car', counter: 'street', neutral: 'table', visit: 'bars', yard: 'bars', called: 'door',
+  cabaret: 'stage', sunday: 'table', office: 'envelope', wait: 'street', drive: 'car', counter: 'street', neutral: 'table', visit: 'bars', yard: 'bars', called: 'door', room: 'table', aside: 'door',
 };
 export const MOMENT_ART: Record<string, ArtKey> = { brawl: 'bar', dancer: 'stage', dealer: 'cards', cells: 'bars' };
 export const JOB_ART: Record<string, ArtKey> = { heist: 'vault', theft: 'truck', hustle: 'cards', fix: 'ring', muscle: 'alley', paper: 'paper', smuggling: 'crane', politics: 'court', family: 'car' };
