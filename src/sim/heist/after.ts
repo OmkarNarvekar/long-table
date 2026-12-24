@@ -2,7 +2,7 @@
 // happens afterwards to everybody who was there: the men, the watchman who saw a face, the capo who reads the papers. The night
 // keeps to its own dice; this is where it touches the city.
 import { finishScore, hooks, jobNoun, oddsOf, type Played } from '../jobs';
-import { jobDeathLine, jobPlace } from '../deaths';
+import { jobDeathLine } from '../deaths';
 import { Cap, his, nm } from '../text';
 import type { Job, Person, World } from '../types';
 import { closeKin, has, isAlive, P, remember, skill, type Ctx } from '../world';
@@ -242,6 +242,8 @@ export function storyOfNight(w: World, job: Job, s: Score, take: number): string
 // ---------------------------------------------------------------- the paper
 
 const PLACE_SAY: Record<string, string> = { loft: 'a fur loft on {street}', shop: 'a jeweller\'s on {street}', bank: 'the bank on {street}', plant: 'the works on {street}', depot: 'the armoured car depot on {street}', freight: 'the freight shed at the airfield', rail: 'the night mail', track: 'the racetrack', house: 'a house on {street}', street: '{street}' };
+/** The same, for a killing record or a man's memory of it. */
+const WHERE: Record<string, string> = { loft: 'at the fur loft on {street}', shop: 'at the jeweller\'s on {street}', bank: 'at the bank on {street}', plant: 'at the works on {street}', depot: 'at the armoured car depot on {street}', freight: 'in the freight shed at the airfield', rail: 'on the line, beside the night mail', track: 'at the racetrack', house: 'at the big house on {street}', street: 'on {street}' };
 export function paper(w: World, job: Job, s: Score, take: number): { head: string; text: string } {
   const n = s.night!, way = wayOf(job, job.approach), h = w.hoods[job.hood]?.name ?? 'the city';
   const place = PLACE_SAY[way.t].replace('{street}', s.street);
@@ -304,7 +306,7 @@ function endOf(w: World, job: Job, s: Score, take: number, quiet: boolean, got?:
 function consequences(c: Ctx, job: Job, s: Score, count: Count | undefined, take: number): string[] {
   const { w, rng } = c;
   const n = s.night!, pl = w.people[job.leader], out: string[] = [];
-  const where = jobPlace(w, job), after: After[] = [];
+  const where = WHERE[wayOf(job, job.approach).t].replace('{street}', s.street), after: After[] = [];
   const you = n.men.find((m) => m.you);
   const person = (m: Man) => w.people[m.id];
   const doctor = !!s.have.doctor;

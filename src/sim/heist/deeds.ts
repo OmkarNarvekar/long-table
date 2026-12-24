@@ -148,9 +148,9 @@ export function hurtFolk(e: Env, f: Folk, m?: Man, dead = false) {
 }
 /** One of the crew is hit. */
 export function hit(e: Env, m: Man, bad = false) {
-  if (m.hurt >= 2 || (bad && m.hurt >= 1 && e.rng.chance(0.4))) {
-    if (e.rng.chance(m.you ? 0.25 : 0.55)) { m.st = 'dead'; m.end = 'dead'; drop(m); say(e, '{M} {is|are} down, and {is|are} not getting up.', 'bad', { m }); shake(e, 24); return; }
-  }
+  // most men who are shot get home. One in six of the bad ones does not, and it is worse for a man who is already bleeding
+  const fatal = m.hurt >= 2 ? 0.55 : bad ? 0.16 + m.hurt * 0.2 : 0.03;
+  if (e.rng.chance(m.you ? fatal * 0.4 : fatal)) { m.st = 'dead'; m.end = 'dead'; drop(m); say(e, '{M} {is|are} down, and {is|are} not getting up.', 'bad', { m }); shake(e, 24); return; }
   m.hurt = Math.min(2, m.hurt + (bad ? 2 : 1)) as Man['hurt'];
   drop(m);
   say(e, m.hurt > 1 ? '{M} {is|are} hit, and cannot stand on it.' : '{M} {is|are} hit. {He} {says|say} it is nothing.', 'bad', { m });
