@@ -48,7 +48,7 @@ export function factionViews(w: World, o: Outfit, pl: Person, src: Set<number>):
       leader: leader && isAlive(leader) ? ref(w, leader, src) : undefined,
       size: sizeWords(factionStrength(w, o, f)), members: detail >= 1 ? men.length : undefined,
       known: known.filter((p) => p.id !== f.leader).map((p) => ref(w, p, src)),
-      demand: f.demanded ? demandText(f) : undefined,
+      demand: f.demanded ? demandText(f, w) : undefined,
       stage: st.text, stageKey: st.key, ultimatum: !!f.ultimatum,
       // the first piece of talk carries the grievance on its end; the card already says it, so it is not said twice
       news: (f.talk ?? []).slice().reverse().slice(0, 6).map((t) => ({ date: fmtMonth(t.day), text: f.why && t.text.endsWith(` ${f.why}`) ? t.text.slice(0, -(f.why.length + 1)) : t.text })),

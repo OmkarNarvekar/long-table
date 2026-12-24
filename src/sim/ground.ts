@@ -13,7 +13,7 @@ import { atWar } from './ops';
 import { bump, helpedCool, isOwn, leadOf, sawHim } from './crews';
 import { outNow } from './out';
 import { earsIn } from './watch';
-import { first, nm } from './text';
+import { first, He, nm } from './text';
 import { ref } from './view';
 
 export type PlaceSetting = 'pace' | 'racket' | 'mind' | 'drop' | 'callin';
@@ -70,15 +70,46 @@ export function racketsAt(w: World, v: Venue, o: Outfit): RacketKind[] {
     && !(k === 'narcotics' && !narcoticsAllowed(w, o)) && !((k === 'docks' || k === 'fish') && !h.docks) && !(k === 'garment' && h.wealth < 2));
 }
 
-/** The men the player could leave in charge of it. */
-function minders(w: World, v: Venue): Person[] {
-  const pl = me(w), o = w.outfits[v.owner!];
-  const top = pl.rank === 'boss' || pl.rank === 'underboss';
+/** How many places each man is minding. */
+function loads(w: World): Map<number, number> {
   const load = new Map<number, number>();
   for (const x of w.venues) if (x.manager !== undefined) load.set(x.manager, (load.get(x.manager) ?? 0) + 1);
-  const mine = (x: Person) => top || x.id === pl.id || x.capo === pl.id || isOwn(w, x) || (w.player.guys ?? []).includes(x.id);
-  return members(w, o).filter((x) => x.id !== v.manager && (x.id === pl.id || x.rank === 'associate' || x.rank === 'soldier') && mine(x) && !isInside(w, x) && (load.get(x.id) ?? 0) < 2 + Number(x.id === pl.id) * 9)
-    .sort((a, b) => Number(b.id === pl.id) - Number(a.id === pl.id) || skill(b, 'acumen') - skill(a, 'acumen')).slice(0, 12);
+  return load;
+}
+/** Why the player can't leave this man in charge of it, if he can't. The card lists only a dozen, so a man who isn't on the list may still be the man. */
+export function mindBar(w: World, v: Venue, x: Person, load = loads(w)): string | undefined {
+  const pl = me(w), top = pl.rank === 'boss' || pl.rank === 'underboss';
+  if (!isAlive(x) || x.outfitId === null || x.outfitId !== v.owner) return `${He(x)} is not one of yours to put there.`;
+  if (isInside(w, x)) return `${He(x)} is in no position to mind anything.`;
+  if (x.id === pl.id) return undefined;
+  if (!(top || x.capo === pl.id || isOwn(w, x) || (w.player.guys ?? []).includes(x.id))) { const k = P(w, x.capo); return `${He(x)} answers to ${isAlive(k) ? nm(k) : 'somebody else'}, and not to you.`; }
+  if (!(x.rank === 'associate' || x.rank === 'soldier' || (top && x.rank === 'capo'))) return `${He(x)} is above that kind of thing.`;
+  return (load.get(x.id) ?? 0) >= 2 ? `${He(x)} is minding two places already.` : undefined;
+}
+/** The men the player could leave in charge of it, for the list on its card: himself, whoever has asked for it, and the best heads for money. */
+function minders(w: World, v: Venue): Person[] {
+  const pl = me(w), load = loads(w);
+  const at = (x: Person) => Number(x.id === pl.id) * 2 + Number(x.want?.kind === 'place' && x.want.venue === v.id);
+  return members(w, w.outfits[v.owner!]).filter((x) => x.id !== v.manager && (x.id === pl.id || x.rank !== 'capo' || at(x) > 0) && !mindBar(w, v, x, load))
+    .sort((a, b) => at(b) - at(a) || skill(b, 'acumen') - skill(a, 'acumen')).slice(0, 12);
+}
+/** Put a man in charge of a place. The player has said so, and what it cost him in hours is somebody else's sum. */
+export function handPlace(c: Ctx, v: Venue, x: Person): string {
+  const { w } = c, pl = me(w), m = P(w, v.manager), was = isAlive(m) && m.id !== pl.id && m.id !== x.id ? m : undefined;
+  v.manager = x.id;
+  if (was) remember(w, was.id, pl.id, { kind: 'slight', act: 'took_venue', w: 8 });
+  if (x.id === pl.id) return `You run ${v.name} yourself now.${was ? ` ${first(was)} was told at the club, in front of people.` : ''}`;
+  remember(w, x.id, pl.id, { kind: 'debt', act: 'given_place', w: 12 });
+  sawHim(w, x);
+  // the ones who went to get it, and watched it go to a man who did not
+  let sore = '';
+  if (v.won && w.day - v.won.day < 120 && !v.won.by.includes(x.id)) {
+    const by = v.won.by.map((y) => P(w, y)).filter((y): y is Person => !!y && isAlive(y));
+    for (const y of by) remember(w, y.id, pl.id, { kind: 'slight', act: 'passed_over_place', w: 4 });
+    if (by.length) { bump(w, leadOf(x), -1); sore = ` ${by.length === 1 ? `${first(by[0])}, who went to get it, heard` : 'The men who went to get it heard'} about it from somebody else.`; }
+  }
+  v.won = undefined;
+  return `${nm(x)} runs ${v.name} now.${was ? ` ${first(was)} gave the keys back and kept the ashtray.` : ''}${sore}`;
 }
 
 export interface PlaceView {
@@ -152,23 +183,12 @@ export function setPlace(c: Ctx, id: number, set: PlaceSetting, value?: string |
     }
     case 'mind': {
       const x = P(w, Number(value));
-      if (!x || !minders(w, v).some((y) => y.id === x.id)) return 'He is not somebody you could leave there.';
+      if (!x || x.id === v.manager) return 'Not possible.';
+      const why = mindBar(w, v, x);
+      if (why) return why;
       if ((w.player.ap ?? 0) < hoursFor('take_over_running')) return noHours(hoursFor('take_over_running'));
       spendHours(w, hoursFor('take_over_running'));
-      v.manager = x.id;
-      if (m && isAlive(m) && m.id !== pl.id && m.id !== x.id) remember(w, m.id, pl.id, { kind: 'slight', act: 'took_venue', w: 8 });
-      if (x.id === pl.id) return say(`You run ${v.name} yourself now.${m && m.id !== pl.id ? ` ${first(m)} was told at the club, in front of people.` : ''}`);
-      remember(w, x.id, pl.id, { kind: 'debt', act: 'given_place', w: 12 });
-      sawHim(w, x);
-      // the ones who went to get it, and watched it go to a man who did not
-      let sore = '';
-      if (v.won && w.day - v.won.day < 120 && !v.won.by.includes(x.id)) {
-        const by = v.won.by.map((y) => P(w, y)).filter((y): y is Person => !!y && isAlive(y));
-        for (const y of by) remember(w, y.id, pl.id, { kind: 'slight', act: 'passed_over_place', w: 4 });
-        if (by.length) { bump(w, leadOf(x), -1); sore = ` ${by.length === 1 ? `${first(by[0])}, who went to get it, heard` : 'The men who went to get it heard'} about it from somebody else.`; }
-      }
-      v.won = undefined;
-      return say(`${nm(x)} runs ${v.name} now.${m && m.id !== pl.id ? ` ${first(m)} gave the keys back and kept the ashtray.` : ''}${sore}`);
+      return say(handPlace(c, v, x));
     }
     case 'drop': {
       const was = v.name;

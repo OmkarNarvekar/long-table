@@ -8,10 +8,18 @@ import type { Person } from '../types';
 import { feel, hatred, isJailed, P, remember, type Ctx } from '../world';
 import { reconcile } from '../acts';
 import {
-  ageOf, alive, asked, bond, bossOf, crew, esteem, has, health, inLife, isAlive, kids, mark, marked, me, money, newKin, note, off, opt, outfitOf, owes,
+  ageOf, alive, asked, askedOf, bond, bossOf, crew, esteem, has, health, inLife, isAlive, kids, mark, marked, me, money, newKin, note, off, opt, outfitOf, owes,
   parish, pay, per, pickFrom, price, rep, sib, short, slight, spouseOf, standing, stories, variant, vary, wound, year, yearsAgo, type Story,
 } from './kit';
 import { drink, feast, fromLine, game, gran, oldPlace, studio, sunday } from './flavor';
+
+/** How somebody gets home from New Harrow: down the line if home is down the line, by boat in the old days, and by air since. */
+const passage = (w: Ctx['w'], h: Person['heritage']) => (h === 'black' || h === 'anglo'
+  ? { ask: 'been to the station and priced the ticket to the dollar', went: 'took the train down', back: 'a ham wrapped in a shirt' }
+  : year(w) < 1958 ? { ask: 'been down to the shipping office and priced the passage to the dollar', went: 'sailed', back: 'a goat cheese nobody could get through customs' }
+    : { ask: 'been to the travel agent on the avenue and priced the ticket to the dollar', went: 'flew out', back: 'a goat cheese nobody could get through customs' });
+/** Has he a place of his own, or an outfit's, where a relative could be given a chair? */
+const hasPlace = (w: Ctx['w'], p: Person) => (p.outfitId !== null && p.rank !== 'associate' && p.rank !== 'none') || w.venues.some((v) => v.manager === p.id || v.partner === p.id);
 
 const living = (w: Ctx['w'], id: number | undefined) => { const q = P(w, id); return isAlive(q) ? q : undefined; };
 
@@ -26,7 +34,7 @@ export const KIN: Story[] = stories([
       if (!o) return;
       const feud = sib(w, p).find((s) => hatred(w, p.id, s.id) > 20 || hatred(w, s.id, p.id) > 20);
       const kinds = ['home', 'live', 'money'].concat(feud ? ['peace', 'peace'] : []);
-      return { old: o.id, kind: rng.pick(kinds), brother: feud?.id ?? '', n: rng.int(0, 3), cost: price(w, 600) };
+      return { old: o.id, kind: rng.pick(kinds), brother: feud?.id ?? '', n: rng.int(0, 3), cost: price(w, 600), part: askedOf(w, p, 300) };
     },
     title: (c, x) => `${per(c, x.old)!.first} has something to ask`,
     text: (c, x) => {
@@ -34,7 +42,7 @@ export const KIN: Story[] = stories([
       const p = me(c), o = per(c, x.old)!, b = per(c, x.brother);
       const lead = `${o.first} is ${Math.floor(ageOf(w, o))} now, and has started announcing things at dinner like a judge reading a sentence.`;
       switch (String(x.kind)) {
-        case 'home': return `${lead} ${He(o)} wants to go home: ${fromLine(o.heritage, Number(x.n))}, to the place ${he(o)} left at nineteen, to see it once more and to be buried there when the time comes. ${He(o)} has been down to the shipping office and priced the passage to the dollar. ${He(o)} cannot pay it.`;
+        case 'home': return `${lead} ${He(o)} wants to go home: ${fromLine(o.heritage, Number(x.n))}, to the place ${he(o)} left at nineteen, to see it once more and to be buried there when the time comes. ${He(o)} has ${passage(w, o.heritage).ask}. ${He(o)} cannot pay it.`;
         case 'live': return `${lead} The stairs at the old apartment are too much now. ${He(o)} fell on the landing in March and lay there an hour before the neighbour found ${him(o)}. ${He(o)} would never ask to come and live with you. ${He(o)} has asked everybody else to ask you.`;
         case 'money': return `${lead} ${He(o)} has found out, from a cousin with a big mouth, what you do, or enough of it to lose ${his(o)} appetite. ${He(o)} put an envelope of your money back on the table, the money you send every month, and said ${he(o)} will not eat bread that was bought that way.`;
         default: return `${lead} ${He(o)} wants one thing before ${he(o)} dies. ${He(o)} wants you and ${b ? b.first : 'your brother'} at the same table, at ${feast(p.heritage)}, speaking to each other like brothers. ${He(o)} said it in front of the whole family, so that you cannot pretend not to have heard.`;
@@ -43,7 +51,7 @@ export const KIN: Story[] = stories([
     options: (c, x) => {
       const p = me(c), cost = Number(x.cost), o = per(c, x.old)!;
       switch (String(x.kind)) {
-        case 'home': return [off('send', '"Go. First class, and a little for the village."', `${money(cost)}. ${He(o)} may not come back. That may be the point.`, short(p, cost)), opt('stay', '"Your grandchildren are here. Your place is here."', `${He(o)} will stay. ${He(o)} will look at the harbour a lot.`)];
+        case 'home': return [off('send', '"Go. First class, and a little for the village."', `${money(cost)}. ${He(o)} may not come back. That may be the point.`, short(p, cost)), opt('share', '"Everybody puts in. We start a jar."', `About ${money(Number(x.part ?? cost / 2))} from you by the time it is full. It will take until spring, and ${he(o)} will count it.`), opt('stay', '"Your grandchildren are here. Your place is here."', `${He(o)} will stay. ${He(o)} will look at the harbour a lot.`)];
         case 'live': return [opt('take', '"The back bedroom is yours."', 'A house with three generations in it. Your spouse may have views.'), off('nurse', '"We will pay a woman to come in every day."', `${money(cost / 2)} a year, roughly. Kind, and at a distance.`, short(p, cost / 2)), opt('no', '"Your daughter has more room than we do."', 'Sensible. Not forgotten.')];
         case 'money': return [opt('respect', '"Then I won\'t send money. I\'ll send groceries. Nobody argues with a ham."', 'Pride for pride. Respect, both ways.'), opt('insist', '"Take it. It\'s what pays for the roof over your head."', 'True. Unkind.'), opt('confess', '"Sit down. Let me tell you why."', 'The old people have seen worse in the old country. Some of them.')];
         default: return [opt('peace', `"For you, I\'ll sit down with him. Not for him. For you."`, 'A reconciliation, at the old one\'s table. It may hold.'), opt('pretend', '"I\'ll be polite. Don\'t ask me to pass him the salt."', 'One evening of manners. Nothing changes.'), opt('refuse', '"Not even for you."', 'The old one will not ask again.')];
@@ -55,7 +63,12 @@ export const KIN: Story[] = stories([
       if (!o || !isAlive(o)) return;
       const cost = Number(x.cost), kind = String(x.kind);
       if (kind === 'home') {
-        if (k === 'send') { pay(p, cost); bond(w, o, p, 'paid_my_way', 20); rep(p, 'generosity', 2); if (rng.chance(0.5)) { die(c, o, 'old age, in the old country'); return `${o.first} sailed in April with a trunk of presents for people who were mostly dead. A letter came in the autumn, in a cousin's handwriting: ${he(o)} had died in ${his(o)} own bed in ${oldPlace(o.heritage, Number(x.n))}, with the window open, and the whole village had walked behind the coffin.`; } return `${o.first} sailed in April and came back in October, thinner and quieter, with a goat cheese nobody could get through customs. The village was smaller than ${he(o)} remembered, ${he(o)} said, and nobody knew ${him(o)}. ${He(o)} has stopped talking about going home. ${He(o)} talks about you, instead, to anybody on the stoop who will listen.`; }
+        if (k === 'send' || k === 'share') {
+          const way = passage(w, o.heritage), jar = k === 'share' ? `The jar sat on the dresser all winter, with a list beside it in ${his(o)} own hand of who had put in and who had only said they would. ` : '';
+          if (k === 'send') { pay(p, cost); bond(w, o, p, 'paid_my_way', 20); rep(p, 'generosity', 2); } else { pay(p, Number(x.part ?? cost / 2)); bond(w, o, p, 'paid_my_way', 13); }
+          if (rng.chance(0.5)) { die(c, o, 'old age, in the old country'); return `${jar}${o.first} ${way.went} in April with a trunk of presents for people who were mostly dead. A letter came in the autumn, in a cousin's handwriting: ${he(o)} had died in ${his(o)} own bed in ${oldPlace(o.heritage, Number(x.n))}, with the window open, and the whole village had walked behind the coffin.`; }
+          return `${jar}${o.first} ${way.went} in April and came back in October, thinner and quieter, with ${way.back}. The village was smaller than ${he(o)} remembered, ${he(o)} said, and nobody knew ${him(o)}. ${He(o)} has stopped talking about going home. ${He(o)} talks about you, instead, to anybody on the stoop who will listen.`;
+        }
         slight(w, o, p, 'forbade', 8);
         return `${o.first} stayed. On fine evenings ${he(o)} walks down to the water and looks out past the island, at nothing you can see.`;
       }
@@ -433,6 +446,7 @@ export const KIN: Story[] = stories([
       return [
         off('clinic', '"The mountains. The famous man. Whatever it costs."', `${money(cost)}. Months away from home. The best chance there is.`, short(p, cost)),
         off('home', '"Home, with a nurse, and me."', `${money(cost / 5)}, and your time: you will not be much at the club.`, short(p, cost / 5)),
+        opt('self', '"Home. I\'ll do it. Show me how the medicine goes."', 'It costs nothing but you. Do not expect to be at the club before the summer.'),
         opt('pray', `"${String(x.ill) === 'consumption' ? 'Fresh air, rest, and God.' : 'The doctor here, and God.'}"`, 'Free. Many people do it this way. Some of them recover.'),
       ];
     },
@@ -442,15 +456,17 @@ export const KIN: Story[] = stories([
       const p = me(c), sp = per(c, x.wife);
       if (!sp || !isAlive(sp)) return;
       const cost = Number(x.cost);
-      let risk = (year(w) < 1950 ? 0.35 : 0.22) * (k === 'clinic' ? 0.45 : k === 'home' ? 0.8 : 1.3);
+      let risk = (year(w) < 1950 ? 0.35 : 0.22) * (k === 'clinic' ? 0.45 : k === 'home' ? 0.8 : k === 'self' ? 0.95 : 1.3);
       if (k === 'clinic') pay(p, cost);
       if (k === 'home') { pay(p, cost / 5); standing(p, -2); bond(w, sp, p, 'nursed', 20); risk *= 0.9; }
+      if (k === 'self') { standing(p, -4); bond(w, sp, p, 'nursed', 22); }
       if (rng.chance(risk)) {
         die(c, sp, String(x.ill) === 'a growth' ? 'cancer' : String(x.ill) === 'the heart' ? 'heart failure' : String(x.ill));
         return k === 'clinic' ? `${sp.first} died in the mountains in February, in a white room with a view of the snow, with you on the train somewhere between. The famous man wrote you a very kind letter. You burned it.` : `${sp.first} died at home in the spring, in your bed, with the window open and the sounds of the street coming in, the way ${he(sp)} wanted. You were there. You held ${his(sp)} hand. ${He(sp)} said something at the end that you will not tell anybody.`;
       }
       health(sp, 30);
-      if (!has(p, 'widower') && k === 'home') esteem(w, sp, p, 'was_there', 10);
+      if (!has(p, 'widower') && (k === 'home' || k === 'self')) esteem(w, sp, p, 'was_there', 10);
+      if (k === 'self') return `You learned the spoons, and the hours, and how to change a sheet with somebody in it. Anybody who wanted you had to come up the stairs and want you quietly. ${sp.first} got up in June and put everything in the kitchen back where it had been.`;
       return k === 'clinic' ? `${sp.first} came home from the mountains in the summer, brown and strong and bossy, and complained about the soot for a week. The famous man sends a card every Christmas. You send him a case of ${drink(p.heritage)}.` : k === 'home' ? `You read to ${him(sp)} in the evenings, the newspaper, the racing pages, anything. ${He(sp)} got better slowly and then all at once, the way the doctor said ${he(sp)} would not. Now ${he(sp)} says you were a terrible nurse, and smiles when ${he(sp)} says it.` : `${sp.first} got better. The doctor says he does not understand it. ${gran(p.heritage)} understands it perfectly, and has said so to the whole parish.`;
     },
   },
@@ -490,11 +506,11 @@ export const KIN: Story[] = stories([
     title: (c, x) => (String(x.kind) === 'job' ? `${per(c, x.brother)?.first ?? 'Your brother-in-law'} needs a job` : 'The in-laws'),
     text: (c, x) => {
       const p = me(c), sp = per(c, x.wife)!, b = per(c, x.brother);
-      if (String(x.kind) === 'job' && b) return `${sp.first}'s brother ${b.first} has lost another job, ${his(b)} third this year. ${sp.first} has not asked you for anything. ${He(sp)} has mentioned it four times. ${b.first} is not a bad man, exactly. ${He(b)} is not a good worker, exactly, either. You have places where a man can be given a job and a chair.`;
+      if (String(x.kind) === 'job' && b) return `${sp.first}'s brother ${b.first} has lost another job, ${his(b)} third this year. ${sp.first} has not asked you for anything. ${He(sp)} has mentioned it four times. ${b.first} is not a bad man, exactly. ${He(b)} is not a good worker, exactly, either. ${hasPlace(c.w, p) ? 'You have places where a man can be given a job and a chair.' : 'You have no place of your own to put him in, but you know people who do.'}`;
       return `${sp.first}'s family are having a christening, and the invitation came addressed only to ${sp.first} and the children. ${sp.first}'s mother has never thought much of what you do, but she has always been polite about it, in the way of people who know where their rent comes from in a hard year. ${p.sex === 'm' ? 'This' : 'This'} is not polite.`;
     },
     options: (c, x) => {
-      if (String(x.kind) === 'job') return [opt('front', '"Give him something at one of our places. A desk, a title."', 'Family on the payroll of a front. He will owe you, and he will be underfoot.'), off('money', '"Here. Tell him it is a loan."', `${money(Number(x.cost))}. Nobody will ever mention it again.`, short(me(c), Number(x.cost))), opt('no', '"He can find his own job."', 'Your spouse will hear about it from ' + 'the whole family.')];
+      if (String(x.kind) === 'job') return [hasPlace(c.w, me(c)) ? opt('front', '"Give him something at one of our places. A desk, a title."', 'Family on the payroll of a front. He will owe you, and he will be underfoot.') : opt('broom', '"I\'ll speak to somebody. There\'s always a broom."', 'It is a broom. He will owe you for it all the same.'), off('money', '"Here. Tell him it is a loan."', `${money(Number(x.cost))}. Nobody will ever mention it again.`, short(me(c), Number(x.cost))), opt('no', '"He can find his own job."', 'Your spouse will hear about it from ' + 'the whole family.')];
       return [opt('go', '"We go together, or nobody goes."', 'A scene at a christening. You will be right.'), opt('let', '"Go. Take the children. Give them my best."', 'Gracious. Noticed.'), opt('word', '"I will have a word with your father."', 'You are a frightening person to have a word with.')];
     },
     resolve: (c, x, k) => {
@@ -503,6 +519,7 @@ export const KIN: Story[] = stories([
       if (!sp || !isAlive(sp)) return;
       if (String(x.kind) === 'job') {
         if (k === 'front' && b && isAlive(b)) { b.role = 'clerk'; owes(w, b, p, 'gave_work', 12); bond(w, sp, p, 'generous', 10); return `${b.first} has a desk at the vending company now, and a title on the door that nobody can explain. He comes in at ten and leaves at four and is extremely loyal to you, in the way of a man who knows exactly how unemployable he is.`; }
+        if (k === 'broom' && b && isAlive(b)) { owes(w, b, p, 'gave_work', 8); bond(w, sp, p, 'generous', 7); return `${b.first} sweeps up at the pool hall now, five nights a week, for a man who was glad to be asked. ${He(b)} has opinions about the way the chalk is stored. ${sp.first} told ${his(sp)} mother it was a position in entertainment.`; }
         if (k === 'money' && b) { pay(p, Number(x.cost)); owes(w, b, p, 'gift', 6); bond(w, sp, p, 'generous', 6); return `It was a loan, everybody agreed. Nobody has ever mentioned it again, including ${b.first}, who borrowed again in the spring.`; }
         slight(w, sp, p, 'turned_away', 8);
         return `${b?.first ?? 'He'} found work at a laundry, eventually. ${sp.first}'s mother tells the story of how you would not help as if it were a parable, with a moral. You are the moral.`;

@@ -2,7 +2,7 @@
 // gold star in the window, the first television on the street, the city going dark, crack on the corner, the memoir.
 // Each happens at most once to a house, in its own years.
 import { addHeat } from '../law';
-import { He, he, him, His, his, nm } from '../text';
+import { Cap, He, he, him, His, his, nm } from '../text';
 import type { Person } from '../types';
 import { bumpGen, feel, isJailed, P, remember, type Ctx } from '../world';
 import { die } from '../life';
@@ -166,11 +166,12 @@ export const TIMES: Story[] = stories([
     cast: (c, p) => (p.wealth > price(c.w, 1000) ? { cost: price(c.w, 2500), star: c.rng.pick(['Vivian Marlowe', 'Jack Devereaux', 'the Andrews-Kemp Sisters', 'Dolores Vane']) } : undefined),
     title: () => 'The bond rally',
     text: (c, x) => `There is a war bond rally on the steps of the borough hall on Saturday, with a band, and ${String(x.star)} from the pictures, and the mayor. Every business on the avenue is expected to buy, publicly, from the platform. The ward man has let it be known that it would look very well if somebody from your family stood up on the platform and bought the biggest bond of the day. It would also look very well in front of the photographers.`,
-    options: (c, x) => [off('big', '"The biggest bond of the day. In my name."', `${money(Number(x.cost))}. A photograph beside a film star, in every newspaper.`, short(me(c), Number(x.cost))), off('company', '"In the name of the vending company. No photographs."', `${money(Number(x.cost) / 2)}. Patriotic, discreet.`, short(me(c), Number(x.cost) / 2)), opt('none', '"I am not a man who stands on platforms."', 'The ward man will remember.')],
+    options: (c, x) => [off('big', '"The biggest bond of the day. In my name."', `${money(Number(x.cost))}. A photograph beside a film star, in every newspaper.`, short(me(c), Number(x.cost))), off('company', '"In the name of the vending company. No photographs."', `${money(Number(x.cost) / 2)}. Patriotic, discreet.`, short(me(c), Number(x.cost) / 2)), opt('small', '"One. The twenty-five dollar one, like everybody."', 'You stand in the line with the bakers. Nobody takes your photograph.'), opt('none', '"I am not a man who stands on platforms."', 'The ward man will remember.')],
     resolve: (c, x, k) => {
       const p = me(c), cost = Number(x.cost);
       if (k === 'big') { pay(p, cost); rep(p, 'honour', 4); addHeat(p, 3); sentiment(c, p, 5, 0); note(c, p, `${nm(p)} bought the biggest war bond of the day at the borough hall, beside ${String(x.star)}.`, [], 2, true); return `${String(x.star)} kissed you on the cheek for the photographers and the band played the anthem and the crowd cheered your name, which most of them had never heard said out loud before. The photograph ran in three newspapers. A detective downtown cut it out and put it in a file. Your mother had it framed and hung it over the stove, next to the Pope.`; }
       if (k === 'company') { pay(p, cost / 2); rep(p, 'honour', 2); return 'The Northside Vending Company bought a very large bond, and the mayor thanked it by name. Nobody asked who owned it. Everybody knew.'; }
+      if (k === 'small') { pay(p, price(c.w, 20)); return `You stood in the line behind the baker and bought the twenty-five dollar one, and ${String(x.star)} shook your hand while looking at the next man's. The ward man saw you there. He had hoped for more, and told you so, and then he remembered he had bought the same one himself.`; }
       rep(p, 'honour', -2);
       return `The biggest bond of the day was bought by the owner of a department store, who stood next to the film star for the photographers looking like he'd won the war personally, with his chest out and a flag in his lapel. The ward man mentioned, at Christmas, that he'd been disappointed. He mentioned it twice.`;
     },
@@ -181,10 +182,11 @@ export const TIMES: Story[] = stories([
     cast: (c) => ({ cost: price(c.w, 400) }),
     title: () => 'The television set',
     text: (c, x) => `The appliance store on the avenue has a television set in the window, a wooden cabinet with a screen the size of a dinner plate, and every night a crowd stands on the sidewalk watching the wrestling through the glass. It costs ${money(Number(x.cost))}. Nobody on the block has one. ${kids(c.w, me(c)).some((q) => ageOf(c.w, q) < 18) ? 'Your children have' : 'Everybody who eats at your table has'} mentioned this every day for a month, at every meal, in every room, in their sleep.`,
-    options: (c, x) => [off('buy', '"Buy it. And the antenna for the roof."', `${money(Number(x.cost))}. The first set on the block. Your front room will never be empty again.`, short(me(c), Number(x.cost))), off('club', '"Buy two. One for the club."', `${money(Number(x.cost) * 2)}. The men will watch the fights at the club, and stay later.`, short(me(c), Number(x.cost) * 2)), opt('no', '"It is a fad. Like the radio was."', 'The children will go to the neighbours\' to watch.')],
+    options: (c, x) => [off('buy', '"Buy it. And the antenna for the roof."', `${money(Number(x.cost))}. The first set on the block. Your front room will never be empty again.`, short(me(c), Number(x.cost))), off('club', '"Buy two. One for the club."', `${money(Number(x.cost) * 2)}. The men will watch the fights at the club, and stay later.`, short(me(c), Number(x.cost) * 2)), opt('hot', '"I know a man who has one with no box."', `${money(Number(x.cost) / 5)}, and no receipt. The number on the back has been filed off.`), opt('no', '"It is a fad. Like the radio was."', 'The children will go to the neighbours\' to watch.')],
     resolve: (c, x, k) => {
       const p = me(c), cost = Number(x.cost);
       if (k === 'no') { const nb = ['Russo', 'Feeney', 'Klein'][p.hood % 3]; for (const kd of kids(c.w, p).filter((q) => ageOf(c.w, q) < 16)) slight(c.w, kd, p, 'forbade', 3); return `The children watch the wrestling at the ${nb}s' now, on Tuesday nights, and come home talking about it, and about how nice the ${nb}s are, and what a good cook Mrs. ${nb} is.`; }
+      if (k === 'hot') { pay(p, cost / 5); addHeat(p, 2); for (const kd of kids(c.w, p).filter((q) => ageOf(c.w, q) < 18)) bond(c.w, kd, p, 'generous', 2); return `It came at eleven at night, up the back stairs, under a tablecloth. It gets one station and a half. ${Cap(gran(p.heritage))} has worked out that it gets two if somebody stands at the window with a hand on the pipe, and there is a list on the wall of whose turn it is.`; }
       pay(p, k === 'club' ? cost * 2 : cost);
       for (const kd of kids(c.w, p).filter((q) => ageOf(c.w, q) < 18)) bond(c.w, kd, p, 'generous', 4);
       if (k === 'club') standing(p, 2);
@@ -208,13 +210,21 @@ export const TIMES: Story[] = stories([
   }),
   era('suburbs', 1950, 1965, {
     stamp: 'THE BOOM', art: 'car',
-    cast: (c, p) => { const sp = spouseOf(c.w, p); if (!sp || kids(c.w, p).filter((k) => ageOf(c.w, k) < 14).length === 0) return; return { wife: sp.id, cost: price(c.w, 4000) }; },
+    cast: (c, p) => { const sp = spouseOf(c.w, p); if (!sp || kids(c.w, p).filter((k) => ageOf(c.w, k) < 14).length === 0) return; return { wife: sp.id, cost: price(c.w, 4000), kin: sib(c.w, sp).filter((q) => ageOf(c.w, q) >= 21 && q.outfitId === null)[0]?.id ?? '' }; },
     title: () => 'A house with a lawn',
     text: (c, x) => { const sp = per(c, x.wife)!; return `${sp.first} has been out to the new houses past the airfield with ${his(sp)} sister: whole streets of them, all alike, with lawns and driveways and a school with a playing field, built on what was potato fields two years ago. ${He(sp)} brought home a brochure and left it on the kitchen table, open, with a coffee ring on the lawn. ${He(sp)} wants the children to grow up with grass. ${He(sp)} wants them to grow up somewhere nobody knows who their ${me(c).sex === 'm' ? 'father' : 'mother'} is, and where the grass doesn't have a cop in it.`; },
-    options: (c, x) => [off('move', '"Buy it. We go in the spring. I\'ll learn to mow."', `${money(Number(x.cost))}. The children grow up on a lawn. You drive in to the old neighbourhood every morning.`, short(me(c), Number(x.cost))), opt('stay', '"The neighbourhood made us. We stay. Where am I going to get a decent sandwich out there?"', 'Your children grow up where you did, among the people who know you.')],
+    options: (c, x) => [off('move', '"Buy it. We go in the spring. I\'ll learn to mow."', `${money(Number(x.cost))}. The children grow up on a lawn. You drive in to the old neighbourhood every morning.`, short(me(c), Number(x.cost))), off('paper', per(c, x.kin) ? `"A little down, and the bank for the rest. In ${per(c, x.kin)!.first}'s name."` : '"A little down, and the bank for the rest. In somebody else\'s name."', `${money(Number(x.cost) / 5)} now, and twenty years of paper. The bank likes a name with a job attached to it.`, short(me(c), Number(x.cost) / 5)), ...(me(c).wealth < Number(x.cost) / 5 ? [opt('later', '"Not this year. Keep the brochure."', 'You have not got it, and it is better said than not said.')] : []), opt('stay', '"The neighbourhood made us. We stay. Where am I going to get a decent sandwich out there?"', 'Your children grow up where you did, among the people who know you.')],
     resolve: (c, x, k) => {
       const p = me(c), sp = per(c, x.wife);
       if (!sp || !isAlive(sp)) return;
+      if (k === 'later') { slight(c.w, sp, p, 'forbade', 2); return `${sp.first} put the brochure in the drawer with the string and the birthday candles. Every so often you hear the drawer.`; }
+      if (k === 'paper') {
+        const kin = per(c, x.kin), young = kids(c.w, p).filter((q) => ageOf(c.w, q) < 14);
+        pay(p, Number(x.cost) / 5); bond(c.w, sp, p, 'listened', 13); standing(p, -1);
+        for (const kd of young) { bond(c.w, kd, p, 'generous', 4); kd.legit = kd.legit || c.rng.chance(0.3); }
+        note(c, p, `The ${c.w.houses[p.houseId]?.name ?? p.last}s moved out to the new houses past the airfield.`, [], 1, true);
+        return `You moved in April. The children ran around the lawn in their socks until it was dark. As far as the county knows the house belongs to ${kin ? `${sp.first}'s ${kin.sex === 'm' ? 'brother' : 'sister'} ${kin.first}, who has begun to have views about the gutters` : `a cousin of ${sp.first}'s with a job at the gas company, who has begun to have views about the gutters`}.`;
+      }
       if (k === 'move') { pay(p, Number(x.cost)); bond(c.w, sp, p, 'listened', 16); for (const kd of kids(c.w, p).filter((q) => ageOf(c.w, q) < 14)) { bond(c.w, kd, p, 'generous', 4); kd.legit = kd.legit || c.rng.chance(0.3); } standing(p, -1); note(c, p, `The ${c.w.houses[p.houseId]?.name ?? p.last}s moved out to the new houses past the airfield.`, [], 1, true); return `You moved in April. The children ran around the lawn in their socks until it was dark. The neighbours are a dentist, an insurance man and a pilot, who wave at you in the mornings with a rake and have no idea. The dentist asked what you do. You said import. You drive in to the old neighbourhood at seven and come home at midnight, and in between you're who you always were.`; }
       slight(c.w, sp, p, 'forbade', 10);
       return `You stayed. The brochure was in a kitchen drawer for years. The children grew up on the stoop, and on the roof in summer, and on the avenue, knowing everybody and known by everybody. ${sp.first} says it was the right decision, in a voice that means ${he(sp)} is still deciding, and has a brochure in the drawer, still.`;

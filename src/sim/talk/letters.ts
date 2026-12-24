@@ -2,20 +2,21 @@
 // they have come for a man whose house you said you would look after. And, once a month, the round that keeps all of it
 // moving: what everybody near the player is after, who has paid, whose word has run out. Registered at startup (wire.ts).
 import type { Person, Talk, Word, World } from '../types';
-import { fmtMonth, yearOf } from '../calendar';
+import { fmtMonth, YEAR, yearOf } from '../calendar';
 import { age, chron, has, hatred, hoursLeft, isAlive, isAway, isJailed, isLawman, loyalty, P, remember, skill, spendHours, type Ctx } from '../world';
 import { evOpt as opt, raise, registerSpecs } from '../events';
 import { allowWait, personKeys } from '../director';
 import { prisonShort } from '../prison';
 import { rankValue } from '../outfits';
+import { tableHooks } from '../family';
 import { infl } from '../kit';
 import { first, He, he, him, his, memoryLine, nm } from '../text';
 import { keepUp } from './repute';
-import { openWords, wordHooks, wordsMonthly, wordText, endWord, giveWord } from './word';
-import { circleOf, outfitFor, wantsMonthly } from './wants';
+import { openWords, promiseWant, wordHooks, wordOn, wordsMonthly, wordText, endWord, giveWord } from './word';
+import { circleOf, learnWant, outfitFor, wantsMonthly } from './wants';
 import { startGuard, whyNotSit } from './sitdown';
 import { saidAnother } from './backing';
-import { got, luck, MATTERS, meOf, openTalk, PLACES } from './kit';
+import { got, luck, MATTERS, meOf, openTalk, PLACES, WANTS } from './kit';
 import { beyond } from './roads';
 
 const cash = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
@@ -25,6 +26,17 @@ const month = (c: Ctx) => fmtMonth(c.w.day);
 const wordOf = (c: Ctx, v: unknown): Word | undefined => c.w.words?.find((q) => q.id === Number(v));
 const above = (me: Person, x: Person) => me.outfitId !== null && me.outfitId === x.outfitId && rankValue(x.rank) - rankValue(me.rank) >= 2;
 const pays = (w: World, me: Person, n: number, line: string) => { me.wealth -= n; (w.ledger ??= []).push({ day: w.day, line, amount: -n }); };
+
+// ---------------------------------------------------------------- the boss's word at the Sunday table
+
+// the books are shut, and a man asks to be made all the same: the boss may tell him he is first when they open, and that is a
+// promise like any other, with a day on it
+tableHooks.mayPromise = (w, boss, a) => !wordOn(w, boss.id, 'want', { to: a.id }) && !!WANTS.button?.gen(w, a, boss);
+tableHooks.promise = (c, boss, a) => {
+  if (a.want?.kind !== 'button') a.want = { kind: 'button', since: c.w.day, bad: 2, ...WANTS.button.gen(c.w, a, boss) };
+  learnWant(c.w, a);
+  promiseWant(c, boss, a, 3 * YEAR);
+};
 
 // ---------------------------------------------------------------- he asks to see you
 
