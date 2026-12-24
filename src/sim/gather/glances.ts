@@ -222,7 +222,7 @@ const HOLDS: One[] = [
 ];
 /** Somebody working up to asking for something. */
 const REHEARSES: One[] = [
-  (a) => `${first(a)} is saying something over under ${his(a)} breath, and trying it with a smile.`, (a) => `${first(a)} has started across the floor twice, and gone back twice.`,
+  (a) => `${first(a)} is saying something over under ${his(a)} breath, and trying it with a smile.`, (a) => `${first(a)} has set off somewhere twice, and come back twice.`,
   (a) => `${first(a)} is counting something off on ${his(a)} fingers, and has got to four.`,
 ];
 const SHUNS: One[] = [
