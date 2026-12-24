@@ -79,21 +79,23 @@ function answers(c: Ctx, kind: RoomKind, away: Opt, send?: Opt, sits = false): D
     feast: ['The whole street hears the number.', 'They read them all out, the small ones too.'], table: ['It will go round the table before the soup does.', 'There will be nine other boxes of pastries.'], party: ['', ''],
   };
   if (sits) hint.wake = ['It will feed the whole stair.', 'There will be nine other sponge cakes.'];
+  // a man who hasn't got even the small one can still go: it is noticed, and it is a great deal better than an empty chair
+  const bare: Opt = { ...opt('bare', kind === 'feast' ? 'Go, and pin on nothing' : 'Go, with nothing in your hands', `They will notice. They would notice more if you stayed at home. ${eve(w, kind)}`), off: false };
   return [
-    pay('fat', fat, n.fat, hint[kind][0]), pay('fair', mid, n.fair, `Nobody will mention it, and that's as it should be. ${eve(w, kind)}`), pay('thin', thin, n.thin, hint[kind][1]),
+    pay('fat', fat, n.fat, hint[kind][0]), pay('fair', mid, n.fair, `Nobody will mention it, and that's as it should be. ${eve(w, kind)}`), me.wealth < n.thin ? bare : pay('thin', thin, n.thin, hint[kind][1]),
     ...(send ? [{ ...send, off: send.off }] : []), away,
   ];
 }
-const GAVE: Record<string, number> = { fat: 3, fair: 2, thin: 1 };
+const GAVE: Record<string, number> = { fat: 3, fair: 2, thin: 1, bare: 0 };
 /** Go in at the door, or say how it went if the door will not open. */
 function goTo(c: Ctx, k: string, o: { kind: RoomKind; host: number; about: number[]; title: string; at?: string; place?: number }): string | undefined {
-  const { w } = c, me = pl(c), n = amounts(w, me)[k as 'fat' | 'fair' | 'thin'];
-  spent(w, me, n, o.title);
+  const { w } = c, me = pl(c), n = k === 'bare' ? 0 : amounts(w, me)[k as 'fat' | 'fair' | 'thin'];
+  if (n) spent(w, me, n, o.title);
   const h = P(w, o.host);
   if (isAlive(h)) h.wealth += n;
   const r = openRoom(c, { ...o, gave: GAVE[k] });
   if (r) { spendHours(w, Math.min(hoursLeft(w), ROOMS[o.kind].hours)); return undefined; }
-  return 'By the time you got there it was over, and they were stacking the chairs. You left the envelope with a cousin.';
+  return `By the time you got there it was over, and they were stacking the chairs. ${n ? 'You left the envelope with a cousin.' : 'You stacked some.'}`;
 }
 const stayed = (c: Ctx, host: Person, w8: number) => { remember(c.w, host.id, pl(c).id, { kind: 'slight', act: 'did_not_come', w: w8 }); };
 function sent(c: Ctx, host: Person, title: string): void {
@@ -142,7 +144,7 @@ export function wireGatherLetters() {
       resolve: (c, x, k) => {
         const h = per(c, x.host), a = per(c, x.groom), b = per(c, x.bride), title = pair(c, x);
         if (!isAlive(h) || !isAlive(a) || !isAlive(b)) return 'It was put off. Nobody would say why, and the hall kept the deposit.';
-        if (GAVE[k]) return goTo(c, k, { kind: 'wedding', host: h.id, about: [a.id, b.id], title });
+        if (k in GAVE) return goTo(c, k, { kind: 'wedding', host: h.id, about: [a.id, b.id], title });
         if (k === 'send') { sent(c, h, title); return `They sent you round a slice of the cake in a box with a ribbon. There was no note with it. It was good cake.`; }
         stayed(c, h, 8);
         return `You heard about it for three weeks. There was an empty chair next to a dentist, with your name on a card in front of it.`;
@@ -166,7 +168,7 @@ export function wireGatherLetters() {
         const { w } = c, h = per(c, x.host), d = per(c, x.dead), title = wakeTitle(d, h), sits = sitting(h);
         (w.player.cool ??= {})[`wake:${d.houseId}`] = w.day + 60;
         if (!isAlive(h)) return 'There was nobody left to hold it.';
-        if (GAVE[k]) return goTo(c, k, { kind: 'wake', host: h.id, about: [d.id], title, place: Number(x.place) >= 0 ? Number(x.place) : undefined });
+        if (k in GAVE) return goTo(c, k, { kind: 'wake', host: h.id, about: [d.id], title, place: Number(x.place) >= 0 ? Number(x.place) : undefined });
         if (k === 'send' && sits) { sent(c, h, title); return `It went on the kitchen table with the others. ${first(h)} wrote to thank you in the spring, and said that the whitefish had been very good.`; }
         if (k === 'send') { sent(c, h, title); return `They stood it at the back, between a horseshoe from the union and a harp from nobody knew who. ${first(h)} wrote to thank you in the spring.`; }
         stayed(c, h, 9);
@@ -190,7 +192,7 @@ export function wireGatherLetters() {
       resolve: (c, x, k) => {
         const { w } = c, h = per(c, x.host), me = pl(c), s = P(w, me.spouse);
         if (!isAlive(h)) return 'There was no table there this year.';
-        if (GAVE[k]) return goTo(c, k, { kind: 'table', host: h.id, about: [], title: `${DAY(w, h)} at ${nm(h)}'s` });
+        if (k in GAVE) return goTo(c, k, { kind: 'table', host: h.id, about: [], title: `${DAY(w, h)} at ${nm(h)}'s` });
         stayed(c, h, 5);
         if (isAlive(s)) { remember(w, s.id, me.id, { kind: 'bond', act: 'stayed_in', w: 9 }); return `You had it at home. The bird was dry and the lights went out twice, and ${first(s)} laughed until ${he(s)} had to sit on the stairs. Somebody sent over a parcel from ${nm(h)}'s, tied with string.`; }
         return `You had it at home, by yourself, with the wireless. Somebody sent over a parcel from ${nm(h)}'s, tied with string. It was still warm.`;
@@ -210,7 +212,7 @@ export function wireGatherLetters() {
       auto: () => 'away',
       resolve: (c, x, k) => {
         const { w } = c, h = per(c, x.host), me = pl(c);
-        if (GAVE[k] && isAlive(h)) return goTo(c, k, { kind: 'feast', host: h.id, about: [], title: 'the feast', at: whereIs(w, 'feast', me, 0) });
+        if (k in GAVE && isAlive(h)) return goTo(c, k, { kind: 'feast', host: h.id, about: [], title: 'the feast', at: whereIs(w, 'feast', me, 0) });
         return `You had it all through the window until two in the morning: the small man, the large song, and somebody being sick against your step.`;
       },
     },

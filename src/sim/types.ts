@@ -691,7 +691,7 @@ export interface Want {
 export interface Word {
   id: number; by: number; to: number; what: string; day: number; due: number;
   want?: string; since?: number;     // which want it was about, and since when he had it
-  who?: number; amount?: number; ref?: number;
+  who?: number; amount?: number; ref?: number; n?: number;
   warned?: boolean;         // the letter that says it is nearly time has come
   moved?: boolean;          // he could see it was being worked on, and moved the day, once
   done?: number;            // the day it was kept, broken or let go

@@ -250,7 +250,9 @@ export function askOf(c: Ctx, f: Favour, cr: Person): X | undefined {
   if (inLife(cr) && dockOf(w, cr) && !dockOf(w, cr)!.def.alibi && f.size !== 'small') return { ask: 'alibi' };
   const list: [X, number][] = [];
   const amt = worth(w, f);
-  if (cr.wealth < price(w, 150)) list.push([{ ask: 'money', amt }, 5]);
+  // he knows about what is in the player's pocket: he does not ask for a sum that isn't there, he keeps the page until it is
+  const has = (n: number) => n <= Math.max(price(w, 40), p.wealth * 0.6);
+  if (cr.wealth < price(w, 150) && has(amt / 2)) list.push([{ ask: 'money', amt }, 5]);
   if (inLife(cr)) {
     if ((cr.heat ?? 0) >= 22) list.push([{ ask: 'where', amt: 0 }, 3]);
     list.push([{ ask: 'stash' }, 2.2]);
@@ -261,10 +263,11 @@ export function askOf(c: Ctx, f: Favour, cr: Person): X | undefined {
   }
   const baby = newborn(w, cr);
   if (baby && p.standing >= 15 && baby.houseId !== p.houseId) list.push([{ ask: 'godfather', kid: baby.id, amt: price(w, 40) }, 6]);
-  if (CITY.has(cr.role) || cr.role === 'unionman') list.push([{ ask: 'dinner', amt: f.size === 'small' ? price(w, 100) : price(w, 400) }, 4]);
-  if (CLERGY.has(cr.role)) list.push([{ ask: 'parish', amt: f.size === 'small' ? price(w, 100) : price(w, 350) }, 5]);
+  const table = price(w, f.size === 'small' ? 100 : 400), work = price(w, f.size === 'small' ? 100 : 350);
+  if ((CITY.has(cr.role) || cr.role === 'unionman') && has(table)) list.push([{ ask: 'dinner', amt: table }, 4]);
+  if (CLERGY.has(cr.role) && has(work)) list.push([{ ask: 'parish', amt: work }, 5]);
   if (['editor', 'reporter'].includes(cr.role)) { const q = foeOf(w, p, cr) ?? (inLife(p) ? P(w, Object.values(w.outfits).find((o) => !o.dissolved && o.id !== p.outfitId && isAlive(P(w, o.boss)))?.boss) : undefined); if (q && inLife(q)) list.push([{ ask: 'story', other: q.id }, 5]); }
-  if (!list.length && (cr.traits.includes('greedy') || w.day - f.day > 700) && !POLICE.has(cr.role)) list.push([{ ask: 'money', amt }, 1]);
+  if (!list.length && has(amt / 2) && (cr.traits.includes('greedy') || w.day - f.day > 700) && !POLICE.has(cr.role)) list.push([{ ask: 'money', amt }, 1]);
   return rng.weighted(list, ([, n]) => n)?.[0];
 }
 

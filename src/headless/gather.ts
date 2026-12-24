@@ -13,6 +13,7 @@ import { circleOf } from '../sim/talk/wants';
 import { BEATS } from '../sim/gather/kit';
 import { beat, openRoom } from '../sim/gather/run';
 import { planRoom } from '../sim/gather/plan';
+import { canCome } from '../sim/gather/guests';
 import { raise } from '../sim/events';
 import { lint, report, type Slips } from './slips';
 
@@ -67,12 +68,12 @@ function play(g: Game, where: string, script?: (v: RoomView) => { op: string; ke
 /** Set one going, whoever's it is. */
 function start(g: Game, kind: RoomKind, mine = false) {
   const { w, c } = g, me = w.people[w.player.charId], o = me.outfitId !== null ? w.outfits[me.outfitId] : undefined;
-  const near = circleOf(w, me).filter((x) => x.houseId !== me.houseId && age(w, x) >= 20 && !x.inside), host = mine ? me : kind === 'table' && o && isAlive(w.people[o.boss!]) && o.boss !== me.id ? w.people[o.boss!] : pick(near);
+  const near = circleOf(w, me).filter((x) => x.houseId !== me.houseId && age(w, x) >= 20 && canCome(w, x)), host = mine ? me : kind === 'table' && o && isAlive(w.people[o.boss!]) && o.boss !== me.id ? w.people[o.boss!] : pick(near);
   const a = near.find((x) => x.sex === 'm' && x.id !== host.id), b = Object.values(w.people).find((x) => isAlive(x) && x.sex === 'f' && x.tier === 'full' && x.id !== me.id && x.id !== host.id && age(w, x) >= 18 && age(w, x) < 34);
   const dead = Object.values(w.people).filter((x) => x.died !== undefined && x.tier === 'full' && x.houseId !== me.houseId).sort((p, q) => q.died! - p.died!)[0];
   if (kind === 'wedding' && (!a || !b)) return undefined;
   if (kind === 'wake' && !dead) return undefined;
-  return openRoom(c, { kind, host: host.id, about: kind === 'wedding' ? [a!.id, b!.id] : kind === 'wake' ? [dead!.id] : [], title: kind === 'wedding' ? `${b!.first} and ${a!.first} ${a!.last}'s wedding` : kind === 'wake' ? `the wake for ${dead!.first} ${dead!.last}` : kind === 'feast' ? 'the feast' : kind === 'table' ? `Christmas Eve at ${host.first} ${host.last}'s` : 'your own party', gave: 1 + Math.floor(roll() * 3), mine, place: w.venues.find((v) => v.owner === me.outfitId && !isAlive(w.people[v.manager ?? -1]))?.id });
+  return openRoom(c, { kind, host: host.id, about: kind === 'wedding' ? [a!.id, b!.id] : kind === 'wake' ? [dead!.id] : [], title: kind === 'wedding' ? `${b!.first} and ${a!.first} ${a!.last}'s wedding` : kind === 'wake' ? `the wake for ${dead!.first} ${dead!.last}` : kind === 'feast' ? 'the feast' : kind === 'table' ? `Christmas Eve at ${host.first} ${host.last}'s` : 'your own party', gave: Math.floor(roll() * 4), mine, place: w.venues.find((v) => v.owner === me.outfitId && !isAlive(w.people[v.manager ?? -1]))?.id });
 }
 
 {

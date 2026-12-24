@@ -118,6 +118,8 @@ function waiting(w: World, x: Person): string {
 const timeOdds = (w: World, me: Person, x: Person) => Math.max(8, Math.min(94, Math.round(54 + loyalty(w, x.id, me.id) * 0.5 + (skill(me, 'presence') - 9) * 2.4 + (has(x, 'patient') ? 14 : 0) + (has(x, 'forgiving') ? 10 : 0) - (has(x, 'hotblooded') ? 14 : 0) - (has(x, 'greedy') ? 8 : 0))));
 /** What it takes to keep a house for the months a man is away. */
 const keepCost = (w: World) => Math.round((320 * infl(w)) / 10) * 10;
+/** What he would take round himself: a fair part of a month's keep, or half of what he has when he hasn't got that. */
+const inHand = (w: World, me: Person) => Math.max(0, Math.min(Math.round(keepCost(w) * 0.6), Math.floor((me.wealth * 0.5) / 5) * 5));
 const wifeOf = (w: World, x: Person) => { const q = P(w, x.spouse); return isAlive(q) ? q : undefined; };
 const small = (w: World, x: Person) => x.children.map((id) => P(w, id)).filter((q): q is Person => isAlive(q) && age(w, q) < 16);
 
@@ -258,10 +260,10 @@ export function wireTalkLetters() {
         return `${month(c)}. They came for ${nm(o)} at six in the morning. ${home}${wife && kids.length ? ` There ${kids.length === 1 ? 'is one at school' : `are ${kids.length} of them at school`}.` : ''} You had given ${him(o)} your word that you would look after ${his(o)} house.`;
       },
       options: (c, x) => {
-        const { w } = c, o = per(c, x.who), me = meOf(w)!, n = keepCost(w), short = me.wealth < n, late = hoursLeft(w) < 3;
+        const { w } = c, o = per(c, x.who), me = meOf(w)!, n = keepCost(w), short = me.wealth < n, late = hoursLeft(w) < 3, own = inHand(w, me);
         const who = first(wifeOf(w, o) ?? small(w, o)[0] ?? o);
         return [
-          { ...opt('go', 'Go round yourself, with something in your hand', `Three hours, ${cash(Math.round(n * 0.6))}, and again next month. ${who} will know your face.`, me.wealth < n * 0.6 ? 'You do not have it.' : isJailed(w, me) ? 'You are inside yourself.' : late ? 'Not enough hours left today.' : undefined), off: me.wealth < n * 0.6 || late || isJailed(w, me) },
+          { ...opt('go', own < 10 ? 'Go round yourself, and see what wants fixing' : 'Go round yourself, with something in your hand', `${late ? 'The rest of the day' : 'Three hours'}, ${own < 10 ? 'whatever is in your pocket' : cash(own)}, and again next month. ${who} will know your face.`, isJailed(w, me) ? 'You are inside yourself.' : undefined), off: isJailed(w, me) },
           { ...opt('money', `Send ${cash(n)}, and have it taken round by the month`, 'It is what you said you would do.', short ? 'You do not have it.' : undefined), off: short },
           { ...opt('no', 'You have a house of your own', `${first(o)} will hear. They get letters.`), off: false },
         ];
@@ -272,7 +274,7 @@ export function wireTalkLetters() {
         if (!q || q.done !== undefined || !me || !isAlive(o)) return;
         const wife = wifeOf(w, o), n = keepCost(w), what = `for ${first(o)}'s house`;
         if (k === 'no') { endWord(c, q, 'broken'); if (wife) remember(w, wife.id, me.id, { kind: 'slight', act: 'left_the_house', w: 14, victim: o.id }); return `Nobody came to your door about it. The grocer stopped ${wife ? first(wife) : 'the family'}'s credit on the first of the month, and it was the grocer who told you.`; }
-        if (k === 'go') { spendHours(w, 3); pays(w, me, Math.round(n * 0.6), what); } else pays(w, me, n, what);
+        if (k === 'go') { spendHours(w, Math.min(3, hoursLeft(w))); const own = inHand(w, me); if (own > 0) pays(w, me, own, what); } else pays(w, me, n, what);
         endWord(c, q, 'kept');
         const v = k === 'go' ? 20 : 14;
         remember(w, o.id, me.id, { kind: 'debt', act: 'kept_my_house', w: v });

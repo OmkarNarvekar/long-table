@@ -116,6 +116,11 @@ export const above = (w: World, p: Person) => capoOf(w, p) ?? bossOf(w, p);
 
 /** What a thing costs in this year's money (prices drift up after the war, as they do on the work board). */
 export const price = (w: World, n: number) => { const v = n * (1 + Math.max(0, yearOf(w.day) - 1945) / 60); const step = v >= 2000 ? 100 : v >= 500 ? 50 : 10; return Math.max(step, Math.round(v / step) * step); };
+/** What is asked of a man goes with his place, the way an envelope does. `n` is what would be asked of a capo, in the money of 1945. */
+const PLACE: Record<string, number> = { boss: 2, underboss: 1.5, consigliere: 1.5, capo: 1, soldier: 0.5 };
+export const asked = (w: World, p: Person, n: number) => price(w, n * (PLACE[p.rank] ?? 0.25));
+/** The same, from somebody who knows what is in his pocket: never much more than half of it. */
+export const askedOf = (w: World, p: Person, n: number) => Math.min(asked(w, p, n), Math.max(price(w, n * 0.08), Math.round(p.wealth * 0.06) * 10));
 /** Marks the house keeps so that a thing happens once: a child's first rite, a cousin's arrival. */
 export const marked = (w: World, k: string, withinDays = Infinity) => { const d = w.player.marks?.[k]; return d !== undefined && w.day - d < withinDays; };
 export const mark = (w: World, k: string) => { (w.player.marks ??= {})[k] = w.day; };

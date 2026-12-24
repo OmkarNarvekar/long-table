@@ -431,18 +431,21 @@ function goingRound(c: Ctx) {
   ], w.day + p.id) });
 }
 
+/** Is there something he could do about it with what he has? Nobody carries a trouble to a man who can only say no to it. */
+const canHelp = (w: World, p: Person, t: Trouble) => waysToHelp(w, p, t, false).some((x) => !x.block && (x.cost ?? 0) <= p.wealth * 0.6);
+
 /** Somebody from the player's block comes to his door with it, before anybody else's. Asked for by the letters, at their own pace. */
 export function knock(c: Ctx): Trouble | undefined {
   const { w } = c;
   const pl = w.people[w.player.charId];
   if (!pl || (w.player.cool?.['trouble:ask'] ?? 0) > w.day) return undefined;
   // something already going round the block first; otherwise something that began this week
-  const known = openTroubles(w).filter((t) => { const p = P(w, t.who); return free(w, p) && civilian(w, p) && p.hood === pl.hood && !t.asked?.includes(pl.id) && t.due > w.day + 6 && newToHim(w, t.kind, t.about) && waysToHelp(w, pl, t, false).some((x) => !x.block); })
+  const known = openTroubles(w).filter((t) => { const p = P(w, t.who); return free(w, p) && civilian(w, p) && p.hood === pl.hood && !t.asked?.includes(pl.id) && t.due > w.day + 6 && newToHim(w, t.kind, t.about) && canHelp(w, pl, t); })
     .sort((a, b) => (w.player.told?.[a.kind] ?? 0) - (w.player.told?.[b.kind] ?? 0) || a.id - b.id)[0];
   if (known) return known;
   for (let i = 0; i < 5; i++) {
     const p = doorIn(c, pl.hood);
-    const t = p && beginFor(c, p, fresh(w, OF_THE_STREET), (k, f) => newToHim(w, k, f.about));
+    const t = p && beginFor(c, p, fresh(w, OF_THE_STREET), (k, f) => newToHim(w, k, f.about) && canHelp(w, pl, { id: 0, kind: k, who: p.id, about: f.about, other: f.other, venue: f.venue, cost: f.cost, v: f.v ?? 0, was: f.was, since: w.day, due: w.day + (f.days ?? 20), next: w.day }));
     if (t) return t;
   }
   return undefined;
@@ -454,7 +457,7 @@ export function churchAsks(c: Ctx, fr: Person): boolean {
   const old = openTroubles(w).find((t) => t.kind === 'steeple' && t.who === fr.id && !t.asked?.includes(w.player.charId));
   const f = old || !newToHim(w, 'steeple') || houseHas(w, fr.houseId) ? undefined : KINDS.steeple.find(c, fr);
   const t = old ?? (f && begin(c, fr, 'steeple', f));
-  if (!t) return false;
+  if (!t || !canHelp(w, w.people[w.player.charId], t)) return false;
   askPlayer(c, t);
   return true;
 }

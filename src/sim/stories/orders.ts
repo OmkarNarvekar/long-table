@@ -7,7 +7,7 @@ import { addHeat as hoodHeat, moveSentiment } from '../street';
 import type { Person } from '../types';
 import { isJailed, skill, type Ctx } from '../world';
 import {
-  above, ageOf, bond, bossOf, capoOf, crew, dread, esteem, inLife, me, money, off, opt, outfitOf, owes, parish, pay, per, pickFrom, price, rep, short,
+  above, ageOf, asked, bond, bossOf, capoOf, crew, dread, esteem, inLife, me, money, off, opt, outfitOf, owes, parish, pay, per, pickFrom, price, rep, short,
   slight, standing, stories, variant, vary, wound, type Story, type X,
 } from './kit';
 
@@ -228,7 +228,7 @@ export const ORDERS: Story[] = stories([
       return `${boss.first} ${boss.last}'s grandson is being christened at ${parish(c.w, p)} on Sunday. ${up.first} passed it down at the club. Everybody will be there, in the good suit, with an envelope. The old man will notice who isn't. He will notice who gave what. He will not say a word about either, and by Tuesday every wife in the parish will have the numbers.`;
     },
     options: (c) => {
-      const p = me(c), a = price(c.w, 60), b = price(c.w, 200), d = price(c.w, 600);
+      const p = me(c), a = asked(c.w, p, 60), b = asked(c.w, p, 200), d = asked(c.w, p, 600);
       return [
         off('modest', `"A small envelope. Nothing that embarrasses anybody."`, `${money(a)}. Correct, and forgotten by Monday.`, short(p, a)),
         off('fine', `"A proper gift. A silver cup, with the date, engraved."`, `${money(b)}. The kind of gift that is put on the sideboard where visitors see it.`, short(p, b)),
@@ -241,7 +241,7 @@ export const ORDERS: Story[] = stories([
       const p = me(c), up = per(c, x.capo), boss = per(c, x.boss);
       if (!up || !boss) return;
       if (k === 'skip') { slight(w, boss, p, 'skipped_christening', 8); slight(w, up, p, 'skipped_christening', 6); return `The church was full. Your empty place was noticed by a man who does not look like he notices things. Nobody mentioned it at the table on Sunday, and you were not asked to pass the bread. You were not asked to pass anything.`; }
-      const n = { modest: price(w, 60), fine: price(w, 200), lavish: price(w, 600) }[k] ?? 0;
+      const n = asked(w, p, { modest: 60, fine: 200, lavish: 600 }[k] ?? 60);
       pay(p, n);
       esteem(w, boss, p, 'christening_gift', k === 'lavish' ? 10 : k === 'fine' ? 6 : 3);
       standing(p, k === 'lavish' ? 3 : k === 'fine' ? 1 : 0);

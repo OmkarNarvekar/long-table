@@ -37,6 +37,7 @@ export function whereIs(w: World, kind: RoomKind, host: Person, n: number): stri
 export function openRoom(c: Ctx, o: OpenRoom): Room | undefined {
   const { w } = c, me = P(w, w.player.charId), host = P(w, o.host);
   if (!isAlive(me) || !isAlive(host) || w.player.auto || isInside(w, me) || isAway(w, me)) return undefined;
+  if (host.id !== me.id && !canCome(w, host)) return undefined;   // he has gone to ground since the card went out
   if (w.player.talk?.done) closeTalk(w);
   if (w.player.talk || (w.player.room && !w.player.room.done && !w.player.room.plan)) return undefined;
   const d = ROOMS[o.kind];
@@ -363,6 +364,7 @@ export function finish(c: Ctx, me: Person, r: Room) {
     remember(w, host.id, me.id, n);
     if (g === 3) remember(w, host.id, me.id, { kind: 'debt', act: 'fat_envelope', w: 10 });
     else if (g === 1) remember(w, host.id, me.id, { kind: 'slight', act: 'thin_envelope', w: 6 });
+    else if (r.gave === 0) remember(w, host.id, me.id, { kind: 'slight', act: 'empty_hands', w: 5 });
     if (r.kind === 'wake' || r.kind === 'wedding') for (const x of xs) if (x.id !== host.id && (x.houseId === host.houseId || r.about.includes(x.id))) remember(w, x.id, me.id, { ...n, w: 4 });
     if (g === 3) take(r, `${nm(host)} won't forget the envelope.`);
   }

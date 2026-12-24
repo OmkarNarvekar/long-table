@@ -14,7 +14,7 @@ import { Cap, first, He, he, him, his, memoryLine, nm, yearOfDay } from '../text
 import { about, line } from './voice';
 import { fearOf, knowsOf, knowsPlot, learnPlot, schemeWords, toldOf, worstEnemy } from './tells';
 import { square, squareSubs, sorest } from './topics';
-import { giveWord, wordOn } from './word';
+import { giveWord, promiseWant, wordOn } from './word';
 import { giversOf, helpWant, isMade, knowsWant, learnWant, outfitFor, tendWant, wantSays } from './wants';
 import { nextStep, roadTo, span, wouldAsk } from './roads';
 import { got, hear, luck, PLACES, registerMatters, room, shift, WANTS, type MatterDef } from './kit';
@@ -61,7 +61,7 @@ const want: MatterDef = {
     if (!q || !d) { hear(t, line(c, x, 'sour')); return; }
     if (key === 'grant' && d.give) { helpWant(w, x); hear(t, line(c, x, 'glad')); room(t, d.give(c, me, x, q)); got(t, `You gave ${first(x)} what ${he(x)} wanted.`); tendWant(c, x, me); shift(t, -30, -20, 32); return; }
     if (key === 'word') {
-      giveWord(c, { by: me.id, to: x.id, what: 'want', days: roadTo(w, me, x)?.days || 360, want: q.kind, since: q.since, who: q.who, ref: q.venue });
+      promiseWant(c, me, x, roadTo(w, me, x)?.days || 360);
       const doubt = me.rep.honour < -6 || (w.words ?? []).some((y) => y.by === me.id && y.end === 'broken' && w.day - (y.done ?? 0) < 6 * YEAR);
       hear(t, line(c, x, doubt ? 'word_doubt' : 'word_good'));
       shift(t, doubt ? -6 : -16, -8, doubt ? 6 : 15);
@@ -265,7 +265,7 @@ const boy: MatterDef = {
   weight: (w, me, x, t) => (boyOf(w, x) && isMade(x) && outfitFor(w, me)?.id === x.outfitId && t.guard < 60 && x.want?.kind !== 'boy_in' ? 1.7 : 0),
   open: (c, me, x, t) => { const s = boyOf(c.w, x); if (!s) return; hear(t, line(c, x, 'm_boy', { kid: `${x.children.includes(me.id) ? 'Your brother' : 'My'} ${first(s)}` })); return { who: s.id }; },
   answers: (w, me, x, _t, q) => { const s = P(w, q.who); return [
-    mv('in', `Say you would take ${first(s)} on`, 'He starts at the bottom, and he starts with you.', isMade(me) ? undefined : 'You are not made. You cannot bring anybody in.'),
+    isMade(me) ? mv('in', `Say you would take ${first(s)} on`, 'He starts at the bottom, and he starts with you.') : mv('carry', `Say let ${first(s)} run errands for a year first, the way you did`, 'It is not for you to bring anybody in. You can say what it is like.'),
     mv('school', `Say keep ${first(s)} out of it, whatever it costs`, undefined),
     mv('him', x.children.includes(me.id) ? `Say that is between him and ${first(s)}` : 'Say it is his boy and his business', undefined),
   ]; },
@@ -279,6 +279,9 @@ const boy: MatterDef = {
       hear(t, line(c, x, softy && !hard ? 'hurt' : 'glad'));
       remember(w, x.id, me.id, softy && !hard ? { kind: 'slight', act: 'took_my_boy', w: 12, victim: s.id } : { kind: 'debt', act: 'took_my_boy_on', w: 12, victim: s.id });
       shift(t, softy && !hard ? 6 : -14, 0, softy && !hard ? -6 : 14); got(t, `${nm(s)} starts on Monday.`);
+    } else if (key === 'carry') {
+      hear(t, line(c, x, 'glad')); remember(w, x.id, me.id, { kind: 'bond', act: 'good_counsel', w: softy && !hard ? 6 : 9 });
+      shift(t, -6, 0, 7); got(t, `${nm(s)} will be fetching coffee for a year. ${first(x)} thinks that will settle it, one way or the other.`);
     } else if (key === 'school') {
       s.legit = true; hear(t, line(c, x, hard && !softy ? 'sour' : 'glad'));
       remember(w, x.id, me.id, { kind: 'bond', act: 'good_counsel', w: hard && !softy ? 4 : 13 });

@@ -23,6 +23,7 @@ export function wireTies() {
         const bar = o && p ? friendBar(c.w, p, o, true) : 'Not now.';
         return [
           { ...opt('yes', `Take ${his(o)} hand`, 'A friend will not plot against you, will tell you what he hears, and works better at your side. He will also be told, when you fall out.', bar), off: !!bar },
+          ...(bar ? [opt('later', `Shake ${his(o)} hand, and say there is time`, 'Nothing is agreed, and nobody is offended.')] : []),
           opt('no', 'Thank him, and say you do not make friends in this business', 'He will understand. He will also remember that he asked.'),
         ];
       },
@@ -31,6 +32,7 @@ export function wireTies() {
         const o = who(c, x), p = me(c);
         if (!o || !p || !isAlive(o)) return;
         if (k === 'yes') { if (friendBar(c.w, p, o, true)) return `It was not to be, after all.`; makeFriends(c, p, o); return `You shook ${first(o)}'s hand, and then you did not let go of it at once. That is how it was done.`; }
+        if (k === 'later') { (c.w.player.cool ??= {})[`tie:${o.id}`] = c.w.day + 150; return `You shook it, and ${first(o)} said there was no hurry. Then nobody could think of anything to say, and ${he(o)} asked you who had won the fight.`; }
         remember(c.w, o.id, p.id, { kind: 'slight', act: 'turned_down', w: 3 });
         return `${first(o)} nodded, and finished ${his(o)} drink. It was not mentioned again.`;
       },

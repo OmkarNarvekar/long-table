@@ -2,7 +2,8 @@
 // people in them. Part A looks at the words (every memory it writes has a line, every line key is spoken). Part B plays: a
 // player who sits down with everybody, says anything, asks for anything and answers every letter, with all the text linted.
 // Part C sets the main things up by hand and checks they do what they say. Part D is a new associate with a new associate's
-// hours and money, who tries to do what he is asked for: a husband for a daughter, and a place another man keeps.
+// hours and money, who tries to do what he is asked for: a husband for a daughter, and a place another man keeps. Part E gives
+// his word on the smaller things, does them, and looks whether his word was kept.
 // Usage: npx tsx src/headless/talk.ts [seed=4242] [years=3] [show]
 import { readFileSync, readdirSync } from 'node:fs';
 import { SimHost } from '../sim/host';
@@ -13,7 +14,7 @@ import { memoryLine } from '../sim/text';
 import { members } from '../sim/outfits';
 import { circleOf, giversOf, learnWant, waysFor } from '../sim/talk/wants';
 import { roadTo, towards, wouldAsk } from '../sim/talk/roads';
-import { giveWord, openWords } from '../sim/talk/word';
+import { giveWord, openWords, promiseWant } from '../sim/talk/word';
 import { WANTS } from '../sim/talk/kit';
 import { countVoices, myPlot } from '../sim/talk/plots';
 import { lint, report, type Slips } from './slips';
@@ -320,6 +321,37 @@ say(stat.well > stat.badly, 'more of them go well than badly'); say(stat.badly >
   }
   say(asked > 0 && silly === 0, 'nobody asks a new associate for what he could not do', `${asked} would ask`);
   for (const [k, t] of Object.entries(tally)) say(t.ok >= t.n * 0.65, `${k === 'match' ? 'a daughter can be married' : 'a place can be had'} from the bottom, in the time given`, `${t.ok} of ${t.n}, ${Math.round(t.days / Math.max(1, t.ok))} days on average`);
+}
+
+// ---------------------------------------------------------------- E. a thing promised and done is a promise kept
+{
+  console.log('E. your word');
+  const tally: Record<string, { n: number; ok: number; how: string[] }> = {};
+  for (let i = 1; i <= 4; i++) {
+    const g = life('soldier', seed + i * 71), { host, w } = g;
+    const pass = (n: number) => { for (let k = 0; k < n; k++) { w.pending.length = 0; w.player.talk = undefined; w.player.room = undefined; host.step(1); } };
+    pass(60);
+    const me = w.people[w.player.charId], near = [...circleOf(w, me), ...(me.outfitId !== null ? members(w, w.outfits[me.outfitId]) : [])];
+    for (const kind of ['learn', 'purse', 'boy_eye', 'company', 'ease']) {
+      const x = near.find((y) => y.id !== me.id && isAlive(y) && !openWords(w).some((q) => q.to === y.id) && WANTS[kind].gen(w, y, me));
+      if (!x) continue;
+      me.wealth = Math.max(me.wealth, 3000);
+      const q = (x.want = { kind, since: w.day, bad: 2, ...WANTS[kind].gen(w, x, me)! }), word = promiseWant(g.c, me, x, 300);
+      if (!word) continue;
+      learnWant(w, x);
+      const t = (tally[kind] ??= { n: 0, ok: 0, how: [] });
+      t.n++;
+      for (let k = 0; k < 14 && word.done === undefined && x.want === q; k++) {
+        const y = waysFor(w, me, x).filter((z) => !z.block && (z.cost ?? 0) <= me.wealth).sort((a, b) => (b.reach ?? 3) - (a.reach ?? 3))[0];
+        if (y) read(`way ${kind}`, (host.command({ c: 'way', who: x.id, key: y.key, sub: y.subs?.[0]?.key }) as { text: string }).text);
+        if (x.want === q && word.done === undefined) pass(20);
+      }
+      pass(35);
+      if (word.end === 'kept') t.ok++; else t.how.push(`${kind} ${word.end ?? 'open'}`);
+    }
+  }
+  const all = Object.values(tally), of = all.reduce((a, t) => a + t.n, 0), ok = all.reduce((a, t) => a + t.ok, 0), broke = all.flatMap((t) => t.how).filter((q) => q.endsWith('broken'));
+  say(of >= 6 && broke.length === 0 && ok >= of * 0.7, 'what he said he would do, and did, is a promise kept', `${ok} of ${of}: ${Object.entries(tally).map(([k, t]) => `${k} ${t.ok}/${t.n}`).join(', ')}${broke.length ? `; ${broke.join(', ')}` : ''}`);
 }
 
 const n = report(slips);

@@ -798,6 +798,8 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     came_to_mine: `${doer} came when ${hh} asked people in ${yr}, and stayed until they were stacking the chairs.`,
     fat_envelope: `${doer} gave ${hm} an envelope in ${yr} that ${hh} had to sit down to open.`,
     said_it_was_thin: `${doer} gave ${hm} a thin envelope in ${yr}, and said so to ${hs} face.`,
+    empty_hands: `${doer} came in ${yr} with nothing to hand over, and ${hh} saw it.`,
+    took_his_coat_off: `${doer} had nothing to bring in ${yr}, and rolled up a pair of sleeves instead.`,
     thin_envelope: `${doer} gave ${hm} an envelope in ${yr} that you could have read a newspaper through.`,
     walked_past_me: `${doer} was in the same room with ${hm} for a whole evening in ${yr}, and never came over.`,
     did_not_come: `${doer} was asked in ${yr}, and did not come, and there was a chair with nobody in it.`,

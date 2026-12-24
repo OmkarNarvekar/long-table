@@ -7,12 +7,14 @@ import type { Person } from '../types';
 import { isJailed, remember, type Ctx } from '../world';
 import {
   ageOf, bond, civilians, crew, dread, inLife, isAlive, me, money, note, off, opt, outfitOf, owes, pay, per, pickFrom, price, rep, short,
-  slight, standing, stories, variant, vary, wound, year, type Story,
+  slight, standing, stories, variant, vary, wound, year, type Story, type X,
 } from './kit';
 import { mainStreet } from './flavor';
 
 const paper = (c: Ctx) => (['the Herald', 'the Courier', 'the Evening Ledger'] as const)[c.w.player.houseId % 3];
 const heatOf = (p: Person) => p.heat ?? 0;
+/** What a bondsman wants for putting up somebody's bail: a tenth. */
+const fee = (x: X) => Math.max(10, Math.round(Number(x.cost) / 100) * 10);
 const outfitHeat = (c: Ctx, p: Person, n: number) => addOutfitHeat(outfitOf(c.w, p), n);
 
 export const LAW: Story[] = stories([
@@ -175,6 +177,7 @@ export const LAW: Story[] = stories([
     },
     options: (c, x) => [
       off('bail', '"Pay it. Tonight. Send the lawyer with the money, and tell him to wear a tie."', `${money(Number(x.cost))}. Out by breakfast. He will remember who came.`, short(me(c), Number(x.cost))),
+      off('sign', '"Get the bondsman out of bed. I will sign for him."', `${money(fee(x))} to the bondsman, and your name on the paper. If ${per(c, x.man)!.first} isn't in court on the day, you owe him the rest.`, short(me(c), fee(x))),
       opt('wait', '"A night in a cell never killed anybody. In the morning."', 'Free. A long night, and a detective with coffee.'),
       opt('leave', '"He did it. He can sit. Let him think about it."', 'The rule is the rule. Some rules have consequences.'),
     ],
@@ -183,6 +186,12 @@ export const LAW: Story[] = stories([
       const p = me(c), q = per(c, x.man);
       if (!q || !isAlive(q)) return;
       if (k === 'bail') { pay(p, Number(x.cost)); owes(w, q, p, 'was_there', 16); bond(w, q, p, 'stood_up', 8); return `${q.first} walked out at six in the morning with his tie in his pocket and the lawyer's hand on his shoulder, and saw your car across the street with the engine running. He did not wave. He didn't have to. His mother lit a candle for you at the early Mass, a big one, forty cents.`; }
+      if (k === 'sign') {
+        pay(p, fee(x)); owes(w, q, p, 'was_there', 13); bond(w, q, p, 'stood_up', 6);
+        if (!rng.chance(0.12)) return `The bondsman came out in his slippers, and you signed where he put his thumb. ${q.first} was home by three. On the day, he was in court twenty minutes early in his brother's suit, because his mother had told him whose name was on the paper.`;
+        pay(p, Math.min(p.wealth * 0.6, Number(x.cost) - fee(x)));
+        return `The bondsman came out in his slippers, and you signed where he put his thumb. ${q.first} was home by three. On the day, he slept through it, and the judge did not. The bondsman came round to your door for the rest of it, very politely, with his brother. ${q.first} has offered to pay you back at five dollars a week. He is good for about three weeks.`;
+      }
       if (k === 'wait') { if (rng.chance(0.15)) { addHeat(p, 6); return `${q.first} drank the coffee. He swears he never said a word that mattered. He said a few things that did not matter, who drinks where, who drives what, who is sweet on whose sister. A detective can build a house out of what doesn't matter.`; } return `${q.first} sat through the night with the detective and the coffee and said nothing, the way his father taught him. You had him out by ten. He has told the story of the coffee every night this week at the bar, and the detective is now six foot four and cried.`; }
       wound(w, q, p, 'not_there', 18);
       if (rng.chance(0.25)) { addHeat(p, 10); outfitHeat(c, p, 4); return `${q.first} sat for three weeks. Around the second week he stopped waiting for you. The detective with the coffee came to the club in the spring with two other detectives and a warrant, and went straight to the one floorboard, and did not even look around first.`; }

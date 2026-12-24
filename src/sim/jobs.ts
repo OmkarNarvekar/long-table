@@ -572,9 +572,13 @@ export function crewCandidates(w: World, job: Job, cut: Job['cut'] = 'even'): Cr
   for (const id of w.player.guys ?? []) { const x = P(w, id); if (okP(x) && runsWith(w, pl, x)) pool.set(x.id, x); }
   for (const id of w.deniables ?? []) { const x = P(w, id); if (okP(x) && x.cutout && x.cutout.by === pl.id && !x.cutout.done && !x.cutout.busy) pool.set(x.id, x); }
   if (job.giver !== undefined) { const g = P(w, job.giver); if (okP(g) && g.id !== pl.capo && (g.outfitId === pl.outfitId || g.outfitId === null)) pool.set(g.id, g); }
+  // work handed down comes with the captain's say-so: a man of his who has nothing against the player goes because he was told to
+  const from = job.source === 'capo' ? P(w, job.giver) : undefined;
+  if (from && from.outfitId !== null) for (const x of members(w, w.outfits[from.outfitId])) if (!pool.has(x.id) && okP(x) && (x.rank === 'associate' || x.rank === 'soldier') && x.capo === from.id) pool.set(x.id, x);
   const out: CrewCand[] = [];
   for (const x of pool.values()) {
-    const { will, why } = willCome(w, pl, x, def, cut);
+    let { will, why } = willCome(w, pl, x, def, cut);
+    if (from && x.id !== from.id && x.capo === from.id && !pl.rivals?.includes(x.id) && feel(w, x.id, pl.id).affection > -15) { will += 14; why = [`${first(from)} told ${x.sex === 'f' ? 'her' : 'him'} to`, why].filter(Boolean).join(', '); }
     out.push({ id: x.id, roles: specialities(x), will, word: will >= 15 ? 'yes' : will >= 0 ? 'maybe' : 'no', why, rel: relWord(w, pl, x), jobs: w.player.set?.[x.id] ?? 0 });
   }
   const need = new Set(def.roles);
