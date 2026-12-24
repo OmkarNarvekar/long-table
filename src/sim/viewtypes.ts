@@ -93,10 +93,14 @@ export interface WantView {
   /** 1 he would like it, 2 it is on his mind, 3 he will do something about it. */
   bad: number; badWord: string; since?: string;
   ways: WayView[];
-  /** Whose it is to give, and why they cannot today. */
-  givers: { who: PersonRef; bar?: string }[];
+  /** Whose it is to give, why they cannot today, and what it would take. */
+  givers: { who: PersonRef; bar?: string; verdict: 'yes' | 'near' | 'no'; text: string }[];
+  /** How far off it is from where the player stands (talk/roads.ts), and anything that would do it and is done somewhere else. */
+  road?: { n: number; line: string }; how?: string;
+  /** The daughter, the boy, the other man. */
+  about?: PersonRef;
 }
-export interface WordRow { id: number; mine: boolean; who: PersonRef; line: string; until: string; soon: boolean; pay?: number; can?: boolean }
+export interface WordRow { id: number; mine: boolean; who: PersonRef; line: string; until: string; soon: boolean; pay?: number; can?: boolean; /** It can be taken back, and what that would cost. */ back?: string }
 export interface PlotAct { key: 'table' | 'go' | 'off'; label: string; hint: string; hours: number; off?: string }
 /** A plot of the player's own, and the people in it. */
 export interface PlotView {

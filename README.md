@@ -35,7 +35,10 @@ you make time: everything with them takes an hour less. Doing the same thing wit
 counts for less.
 
 Everybody near you is after something: his button, a crew, a place of his own, a husband for his daughter, somebody off his
-back. A person's page says what it is, if you know, and what you could really do about it. Under that are four doors.
+back. A person's page says what it is, if you know, what you could really do about it, who decides, and what would tip him.
+Nobody asks a man for what is past his reach, and a promise comes with the time to keep it. Even an associate can ask a girl
+what she has in mind and bring somebody to Sunday lunch, or count another man's till for three evenings and take what he
+found to the capo. If it can't be done, say so while it is early. Under all that are four doors.
 Sit down with him: pick the place, say things, watch his guard and his temper, and he will raise things of his own. Ask him
 for something: his reasons for and against are on the page with their weight, and you can put money, a debt, your word or a
 threat on the scale. Do something for him, or move against him. Your word has a date on it, and a broken one is remembered

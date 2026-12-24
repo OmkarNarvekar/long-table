@@ -102,6 +102,12 @@ export function wordsMonthly(c: Ctx) {
     if (w.day >= x.due) {
       // a word that is only broken by an act has been kept when its time is up, unless nothing ever called on it
       if (!d.kept) { endWord(c, x, d.lapses ? 'void' : 'kept'); continue; }
+      // he has seen the player at it, and a man who is trying is given a little longer, once
+      if (x.by === you && x.what === 'want' && !x.moved && to.want?.kind === x.want && w.day - (to.want?.helped ?? -9999) < 300) {
+        x.moved = true; x.warned = false; x.due = w.day + 300;
+        chron(w, { kind: 'life', text: `${nm(to)} had seen that you were at it, and moved the day. You have until ${fmtMonth(x.due)}.`, people: [to.id, you], houses: [by.houseId], weight: 1, public: false });
+        continue;
+      }
       endWord(c, x, 'broken'); wordHooks.broken?.(c, x); continue;
     }
     if (d.kept && x.by === you && !x.warned && x.due - w.day <= 45) { x.warned = true; wordHooks.due?.(c, x); }

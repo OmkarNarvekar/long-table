@@ -3,7 +3,7 @@
 // down in a clean collar and wants in. Each of these is only raised when it is so, and what the player answers is kept.
 import type { Person, Scheme, Talk, TalkMove, World } from '../types';
 import { YEAR } from '../calendar';
-import { age, closeKin, ctxOf, feel, getRel, has, hatred, isAlive, isInside, isLawman, kinLabel, loyalty, P, remember, skill, type Ctx } from '../world';
+import { age, closeKin, ctxOf, feel, getRel, has, hatred, isAlive, isInside, isLawman, kinLabel, loyalty, P, remember, skill } from '../world';
 import { enlist } from '../family';
 import { rankValue } from '../outfits';
 import { isFriend } from '../ties';
@@ -15,7 +15,8 @@ import { about, line } from './voice';
 import { fearOf, knowsOf, knowsPlot, learnPlot, schemeWords, toldOf, worstEnemy } from './tells';
 import { square, squareSubs, sorest } from './topics';
 import { giveWord, wordOn } from './word';
-import { giversOf, helpWant, isMade, knowsWant, learnWant, outfitFor, tendWant, waysFor, wantSays } from './wants';
+import { giversOf, helpWant, isMade, knowsWant, learnWant, outfitFor, tendWant, wantSays } from './wants';
+import { nextStep, roadTo, span, wouldAsk } from './roads';
 import { got, hear, luck, PLACES, registerMatters, room, shift, WANTS, type MatterDef } from './kit';
 
 const mv = (key: string, label: string, hint?: string, req?: string): TalkMove => ({ key, label, hint, ...(req ? { req, off: true } : {}) });
@@ -31,9 +32,8 @@ const want: MatterDef = {
   weight: (w, me, x, t) => {
     const q = x.want, d = q ? WANTS[q.kind] : undefined;
     if (!q || !d || knowsWant(w, x) || d.hidden?.(w, x, q, me) || t.guard > 58) return 0;
-    // he asks somebody who could do something about it
-    const can = giversOf(w, x, q).some((g) => g.id === me.id || loyalty(w, g.id, me.id) > 24) || waysFor(w, me, x).some((y) => !y.block);
-    return (t.guard <= 40 ? 2 : 1) + q.bad * 0.6 + (can ? 1.8 : 0) + (t.came ? 1.5 : 0);
+    // he asks somebody who could do something about it, and he has some idea of who that is
+    return wouldAsk(w, me, x, q, !!t.came) * ((t.guard <= 40 ? 2 : 1) + q.bad * 0.6 + 1.8 + (t.came ? 1.5 : 0));
   },
   open: (c, _me, x, t) => {
     const { w } = c, q = x.want;
@@ -49,8 +49,9 @@ const want: MatterDef = {
     if (!q || !d) return [mv('see', 'Say you will think about it')];
     const mine = d.give && giversOf(w, x, q).some((g) => g.id === me.id);
     if (mine) out.push(mv('grant', d.giveLabel?.(w, x, q) ?? 'Say yes', 'It is yours to give.', isInside(w, me) ? 'Not from in here.' : d.bar?.(w, me, x, q)));
-    const days = d.word ? d.word(w, me, x, q) : 360;
-    if (days !== false && !wordOn(w, me.id, 'want', { to: x.id })) out.push(mv('word', `Give ${him(x)} your word on it`, `${days >= 500 ? 'Eighteen months' : 'A year'} to do it in, and ${he(x)} will be counting.`));
+    const r = roadTo(w, me, x);
+    if (r?.days && !wordOn(w, me.id, 'want', { to: x.id })) out.push(mv('word', `Give ${him(x)} your word on it`, `${nextStep(w, me, x) ?? r.line} ${span(r.days)} to do it in, and ${he(x)} will be counting.`));
+    if (r && r.n < 2) { out.push(mv('see', `Hear ${him(x)} out`, `${r.line} ${He(x)} knows that. ${He(x)} wanted to say it to somebody.`)); return out; }
     out.push(mv('see', 'Say you will see what can be done', 'It costs nothing. It is worth about that.'));
     out.push(mv('no', 'Say it is not going to happen', `${He(x)} will not like it. Some men like it better than waiting.`));
     return out;
@@ -60,8 +61,7 @@ const want: MatterDef = {
     if (!q || !d) { hear(t, line(c, x, 'sour')); return; }
     if (key === 'grant' && d.give) { helpWant(w, x); hear(t, line(c, x, 'glad')); room(t, d.give(c, me, x, q)); got(t, `You gave ${first(x)} what ${he(x)} wanted.`); tendWant(c, x, me); shift(t, -30, -20, 32); return; }
     if (key === 'word') {
-      const days = d.word ? d.word(w, me, x, q) : 360;
-      giveWord(c, { by: me.id, to: x.id, what: 'want', days: days || 360, want: q.kind, since: q.since, who: q.who, ref: q.venue });
+      giveWord(c, { by: me.id, to: x.id, what: 'want', days: roadTo(w, me, x)?.days || 360, want: q.kind, since: q.since, who: q.who, ref: q.venue });
       const doubt = me.rep.honour < -6 || (w.words ?? []).some((y) => y.by === me.id && y.end === 'broken' && w.day - (y.done ?? 0) < 6 * YEAR);
       hear(t, line(c, x, doubt ? 'word_doubt' : 'word_good'));
       shift(t, doubt ? -6 : -16, -8, doubt ? 6 : 15);

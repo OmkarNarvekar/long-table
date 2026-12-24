@@ -16,6 +16,7 @@ import { circleOf, outfitFor, wantsMonthly } from './wants';
 import { startGuard, whyNotSit } from './sitdown';
 import { saidAnother } from './backing';
 import { got, luck, MATTERS, meOf, openTalk, PLACES } from './kit';
+import { beyond } from './roads';
 
 const cash = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -193,7 +194,7 @@ export function wireTalkLetters() {
           const n = q.amount ?? 0, short = me.wealth < n;
           return [{ ...opt('pay', `Pay ${him(o)} the ${cash(n)}`, 'And that is the end of it.', short ? `You do not have ${cash(n)}.` : undefined), off: short }, time, opt('no', `Tell ${him(o)} you have not got it`, `To ${his(o)} face. It is worth something. It is not worth ${cash(n)}.`)];
         }
-        return [opt('see', 'Say that it is in hand', `Then it had better be. ${cap(his(o))} page says what you could do about it.`), time, opt('no', `Tell ${him(o)} it cannot be done`, `${He(o)} will think less of you. ${He(o)} would think worse if the day went by.`)];
+        return [opt('see', 'Say that it is in hand', `Then it had better be. ${cap(his(o))} page says what you could do about it. If ${he(o)} can see you at it, ${he(o)} may let the day go by.`), time, opt('no', `Tell ${him(o)} it cannot be done`, `${He(o)} will think less of you. ${He(o)} would think worse if the day went by.`)];
       },
       auto: () => 'see',
       resolve: (c, x, k) => {
@@ -205,10 +206,7 @@ export function wireTalkLetters() {
           return `${first(o)} heard you out, and asked what month you had said it in. You told ${him(o)}. ${He(o)} nodded, and that was the answer.`;
         }
         if (k === 'no') {
-          endWord(c, q, 'void');
-          remember(w, o.id, me.id, { kind: 'slight', act: 'took_it_back', w: q.what === 'money' ? 16 : 10 });
-          me.rep.honour = Math.max(-100, me.rep.honour - 2);
-          return q.what === 'money' ? `${first(o)} looked at you for a while. “You had it when you borrowed it,” ${he(o)} said.` : `You told ${him(o)}, standing up. ${first(o)} said that at least ${he(o)} had heard it from you, and then ${he(o)} went and sat somewhere else.`;
+          return takeBack(c, q.id);
         }
         return;
       },
@@ -336,6 +334,20 @@ function debtors(c: Ctx, me: Person) {
     endWord(c, x, 'kept');
     chron(w, { kind: 'action', text: `${nm(by)} paid you the ${cash(n)} ${he(by)} had of you. ${He(by)} had it in an envelope, and had written the amount on the envelope.`, people: [by.id, me.id], houses: [me.houseId], weight: 1, public: false });
   }
+}
+/** The player goes to him before the day and says that it can't be done. It costs less than letting the day go by; for a thing that was never his to promise, it costs next to nothing. */
+export function takeBack(c: Ctx, id: number): string {
+  const { w } = c, q = wordOf(c, id), me = meOf(w), o = P(w, q?.to);
+  if (!q || !me || q.done !== undefined || q.by !== me.id || !isAlive(o)) return 'It has been settled.';
+  const far = q.what === 'want' && beyond(w, me, o.id);
+  endWord(c, q, 'void');
+  if (far) {
+    remember(w, o.id, me.id, { kind: 'esteem', act: 'told_me_straight', w: 3 });
+    return `You told ${him(o)}. ${first(o)} said ${he(o)} had known it when ${he(o)} asked, and that it was good of you to have thought so. ${He(o)} asked if you'd eaten.`;
+  }
+  remember(w, o.id, me.id, { kind: 'slight', act: 'took_it_back', w: q.what === 'money' ? 16 : 10 });
+  me.rep.honour = Math.max(-100, me.rep.honour - 2);
+  return q.what === 'money' ? `${first(o)} looked at you for a while. “You had it when you borrowed it,” ${he(o)} said.` : `You told ${him(o)}, standing up. ${first(o)} said that at least ${he(o)} had heard it from you, and then ${he(o)} went and sat somewhere else.`;
 }
 /** They have come for somebody whose house the player said he would look after. */
 function taken(c: Ctx, me: Person) {

@@ -681,6 +681,11 @@ export interface Want {
   n?: number;               // for the ones that are counted: evenings at home
   helped?: number;          // the last day the player did something real towards it
   settled?: boolean;        // it is over, by a way that leaves no other trace
+  proof?: number;           // what the player has turned up or said that weighs with whoever decides: 1 for him, -1 against (talk/ways.ts)
+  asked?: boolean;          // a daughter to be married: somebody has asked her what she wants
+  men?: number[];           // and these are the men the player has found, and these have been to lunch
+  tried?: number[];
+  visits?: number;          // a boy to be looked after: how many suppers
 }
 /** Somebody's word, with a date on it (see talk/word.ts). One side of it is always the player. */
 export interface Word {
@@ -688,6 +693,7 @@ export interface Word {
   want?: string; since?: number;     // which want it was about, and since when he had it
   who?: number; amount?: number; ref?: number;
   warned?: boolean;         // the letter that says it is nearly time has come
+  moved?: boolean;          // he could see it was being worked on, and moved the day, once
   done?: number;            // the day it was kept, broken or let go
   end?: 'kept' | 'broken' | 'void';
 }

@@ -21,6 +21,8 @@ import { sorest } from './topics';
 import { plotOn, toldOf } from './tells';
 import { line } from './voice';
 import { giveWord, wordOn, wordsBetween } from './word';
+import { roadTo } from './roads';
+import { proofOf } from './ways';
 import { crossOver, giversOf, helpWant, isMade, knowsWant, outfitFor, placeOf, settlers, tendWant } from './wants';
 import { ASKS, got, hear, meOf, PLACES, registerAsks, registerTopics, shift, spoke, WANTS, type AskDef, type Note } from './kit';
 
@@ -90,7 +92,7 @@ export function notesFor(w: World, me: Person, x: Person, d: AskDef, sub?: strin
 }
 
 /** What the player could put on the other side of the scale. */
-export function sweetsFor(w: World, me: Person, x: Person, d: AskDef, sub?: string): Sweet[] {
+export function sweetsFor(w: World, me: Person, x: Person, d: AskDef, sub?: string, plain = false): Sweet[] {
   const out: Sweet[] = [];
   const fair = d.cash?.(w, me, x, sub);
   if (fair !== undefined && fair > 0 && !kinLabel(w, me, x)) {
@@ -102,7 +104,7 @@ export function sweetsFor(w: World, me: Person, x: Person, d: AskDef, sub?: stri
   }
   for (const f of owedBy(w, me.houseId, x.houseId)) if (f.debtor === x.id && collects(w, me, f)) { out.push({ key: `debt:${f.id}`, label: `Call in what ${he(x)} owes you`, n: f.size === 'life' ? 80 : f.size === 'large' ? 42 : 22, hint: `You ${bookWords(f.what, x)}, in ${yearOfDay(f.day)}. That will be the end of it.` }); break; }
   const q = x.want, wd = q ? WANTS[q.kind] : undefined;
-  if (q && wd && knowsWant(w, x) && (wd.word ? wd.word(w, me, x, q) !== false : true)) {
+  if (q && wd && knowsWant(w, x) && (plain ? (wd.word ? wd.word(w, me, x, q) !== false : true) : !!roadTo(w, me, x)?.days)) {
     const on = wordOn(w, me.id, 'want', { to: x.id });
     out.push({ key: 'word', label: `Your word on what ${he(x)} wants`, n: 9 + 8 * q.bad, hint: `${Cap(wd.what(w, x, q))}. ${he(x) === 'he' ? 'He' : 'She'} will be counting.`, ...(on ? { off: true, req: 'You have given it already.' } : {}) });
   }
@@ -113,6 +115,14 @@ export function sweetsFor(w: World, me: Person, x: Person, d: AskDef, sub?: stri
     out.push({ key: 'threat', label: `Let ${him(x)} see what happens otherwise`, n, hint: `${He(x)} will do it, and ${he(x)} will not forgive it.` });
   }
   return out;
+}
+
+/** The bare sum for a thing asked, without asking whether it could be asked today. For working out how far off it is (roads.ts). */
+export function sumFor(w: World, me: Person, x: Person, key: string, sub?: string): { total: number; notes: Note[]; sweets: Sweet[] } | undefined {
+  const d = ASKS.find((q) => q.key === key);
+  if (!d) return undefined;
+  const notes = notesFor(w, me, x, d, sub);
+  return { notes, total: notes.reduce((n, q) => n + q.n, 0), sweets: sweetsFor(w, me, x, d, sub, true) };
 }
 
 const NEAR = 28;
@@ -336,15 +346,18 @@ const LIST: AskDef[] = [
     hint: (_w, _m, x) => `You know what they want, and it is ${his(x)} to give.`,
     fits: (w, me, x) => forWhom(w, me, x).length > 0,
     subs: (w, me, x) => forWhom(w, me, x).map((y) => { const q = y.want!, d = WANTS[q.kind]; const bar = d.bar?.(w, x, y, q); return { key: String(y.id), label: `${nm(y)}: ${d.what(w, y, q)}`, ...(bar ? { off: true, req: bar } : {}) }; }),
-    size: (w, _m, _x, sub) => { const y = who(w, sub), q = y?.want; return q ? WANTS[q.kind]?.size ?? 28 : 28; },
+    size: (w, _m, _x, sub) => { const y = who(w, sub), q = y?.want, d = q ? WANTS[q.kind] : undefined; return y && q && d ? d.weighs?.(w, y, q) ?? d.size ?? 28 : 28; },
     block: (w, _m, x, sub) => { const y = who(w, sub), q = y?.want; return y && q ? WANTS[q.kind]?.bar?.(w, x, y, q) : undefined; },
-    notes: (w, _m, x, sub) => {
+    notes: (w, me, x, sub) => {
       const y = who(w, sub), q = y?.want;
       if (!y || !q) return [];
       const out: Note[] = [{ n: Math.max(-26, Math.min(22, loyalty(w, x.id, y.id) * 0.4)), text: loyalty(w, x.id, y.id) >= 0 ? `${He(x)} thinks well of ${first(y)}` : `${He(x)} has no use for ${first(y)}` }, { n: -hatred(w, x.id, y.id) * 0.5, text: `There is something between ${him(x)} and ${first(y)}` }];
       if (q.kind === 'button' || q.kind === 'crew') out.push({ n: Math.max(-22, Math.min(20, (y.standing - (q.kind === 'crew' ? 40 : 16)) * 0.8)), text: y.standing >= (q.kind === 'crew' ? 40 : 16) ? `${first(y)} has earned it` : `${first(y)} has not earned it yet` });
       if (q.kind === 'button') { const n = y.joined === undefined ? 2 : (w.day - y.joined) / YEAR; out.push({ n: n < 2 ? -14 : 0, text: `${first(y)} has not been around long enough` }); }
       if (q.kind === 'place') out.push({ n: (skill(y, 'acumen') - 9) * 1.6, text: skill(y, 'acumen') >= 9 ? `${first(y)} can count` : `${first(y)} cannot count` });
+      if ((q.kind === 'button' || q.kind === 'crew' || q.kind === 'seat') && !isMade(me)) out.push({ n: -34, text: 'You are not made yourself' });
+      const proof = proofOf(w, y, q);
+      if (proof) out.push(proof);
       if (q.kind === 'rid') out.push({ n: has(x, 'forgiving') ? 12 : has(x, 'vindictive') ? -18 : 0, text: has(x, 'forgiving') ? `${He(x)} never liked having it` : `${He(x)} does not let things go` });
       return out;
     },

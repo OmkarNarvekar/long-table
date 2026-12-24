@@ -11,7 +11,8 @@ import { callOffScheme } from '../threads';
 import { hasHeard, openTroubleOf, troubleLine, troubleTitle, waysToHelp } from '../troubles';
 import { askList, askSheet } from './asks';
 import { brings, couldAsk, countVoices, goNow, leaveOut, myPlot, putToTable, riskOf, seatPlot } from './plots';
-import { payBack } from './letters';
+import { payBack, takeBack } from './letters';
+import { beyond, nextStep, roadTo, towards } from './roads';
 import { guardWord, placesFor, temperWord, whyNotSit } from './sitdown';
 import { circleOf, endWant, giversOf, isMade, knowsWant, outfitFor, waysFor } from './wants';
 import { openWords, wordLine, wordOn } from './word';
@@ -44,18 +45,20 @@ function wantView(w: World, me: Person, x: Person, src: Set<number>): WantView |
     // you can see that something is up with a man you know; not what
     return q.bad >= 2 && knows(w, x) ? { known: false, bad: q.bad, badWord: `${He(x)} has something on ${his(x)} mind.`, ways: [], givers: [] } : undefined;
   }
+  const r = roadTo(w, me, x), about = P(w, q.who);
   return {
+    road: r && { n: r.n, line: r.line }, how: r?.how, about: isAlive(about) && about.id !== me.id && about.id !== x.id ? ref(w, about, src) : undefined,
     known: true, what: d.what(w, x, q), line: d.line(w, x, q), bad: q.bad, badWord: agree(x, BADWORD[q.bad] ?? ''), since: fmtMonth(q.since),
     ways: waysFor(w, me, x).map((y) => ({ key: y.key, label: y.label, hint: y.hint, hours: y.hours ?? 0, cost: Math.round(y.cost ?? 0), subs: y.subs,
       block: y.block ?? ((y.cost ?? 0) > me.wealth ? 'You do not have it.' : hoursLeft(w) < (y.hours ?? 0) ? noHours(y.hours ?? 0) : undefined) })),
-    givers: giversOf(w, x, q).filter((g) => g.id !== me.id).slice(0, 3).map((g) => ({ who: ref(w, g, src), bar: d.bar?.(w, g, x, q) })),
+    givers: giversOf(w, x, q).filter((g) => g.id !== me.id).slice(0, 3).map((g) => { const y = towards(w, me, x, g); return { who: ref(w, g, src), bar: y.bar, verdict: y.verdict, text: y.text }; }),
   };
 }
 
 function wordRows(w: World, me: Person, src: Set<number>, only?: number): WordRow[] {
   return openWords(w).filter((q) => (q.by === me.id && (only === undefined || q.to === only)) || (q.to === me.id && (only === undefined || q.by === only))).sort((a, b) => a.due - b.due).map((q) => {
     const mine = q.by === me.id, o = w.people[mine ? q.to : q.by];
-    return { id: q.id, mine, who: ref(w, o, src), line: wordLine(w, q), until: fmtMonth(q.due), soon: q.due - w.day < 120, ...(mine && q.what === 'money' ? { pay: Math.round(q.amount ?? 0), can: me.wealth >= (q.amount ?? 0) } : {}) };
+    return { id: q.id, mine, who: ref(w, o, src), line: wordLine(w, q), until: fmtMonth(q.due), soon: q.due - w.day < 120, ...(mine && q.what === 'money' ? { pay: Math.round(q.amount ?? 0), can: me.wealth >= (q.amount ?? 0) } : {}), ...(mine && q.what === 'want' ? { back: beyond(w, me, o.id) ? `It was never yours to promise, and ${he(o)} knows it.` : `${He(o)} will think less of you, and less than if the day went by.` } : {}) };
   });
 }
 
@@ -158,10 +161,11 @@ export function toSee(w: World, max = 7): SeeRow[] {
   const add = (v: number, x: Person, why: string, tone: SeeRow['tone'], soon?: boolean) => { if (seen.has(x.id)) return; seen.add(x.id); out.push({ v, row: { who: ref(w, x, src), why, tone, soon } }); };
   for (const q of openWords(w)) {
     if (q.by !== me.id && q.to !== me.id) continue;
-    const left = q.due - w.day;
-    if (left > 240 || (q.what !== 'want' && q.what !== 'money' && q.what !== 'house')) continue;
-    const mine = q.by === me.id, o = P(w, mine ? q.to : q.by);
-    if (isAlive(o)) add(mine ? 90 - left / 8 : 40 - left / 8, o, `${wordLine(w, q)} It runs out in ${fmtMonth(q.due)}.`, 'word', left < 120);
+    const left = q.due - w.day, mine = q.by === me.id, o = P(w, mine ? q.to : q.by);
+    // what he has promised to see to stays in front of him until it is done, with the next thing he could do about it
+    const doing = mine && q.what === 'want' && !!o?.want && o.want.kind === q.want;
+    if ((left > 240 && !doing) || (q.what !== 'want' && q.what !== 'money' && q.what !== 'house')) continue;
+    if (isAlive(o)) add(mine ? Math.max(doing ? 46 : 0, 90 - left / 8) : 40 - left / 8, o, `${wordLine(w, q)}${doing ? ` ${nextStep(w, me, o) ?? ''}`.trimEnd() : ''}`, 'word', left < 120);
   }
   const s = myPlot(w), t = P(w, s?.target);
   if (s && t) add(86, t, `${seatPlot(s) ? 'You mean to put ' + him(t) + ' out' : s.kind === 'murder' ? `You mean to have ${him(t)} killed` : `You mean to have ${him(t)} hurt`}. ${s.accomplices.length ? `${s.accomplices.length === 1 ? 'One person is' : `${s.accomplices.length} people are`} in it with you.` : 'Nobody is in it with you yet.'}`, 'plot');
@@ -170,8 +174,10 @@ export function toSee(w: World, max = 7): SeeRow[] {
     const close = x.houseId === me.houseId || x.capo === me.id || !!me.friends?.includes(x.id) || (outfitFor(w, me)?.boss === me.id && isMade(x));
     const q = x.want, d = q ? WANTS[q.kind] : undefined;
     if (q && d && knowsWant(w, x) && !wordOn(w, me.id, 'want', { to: x.id })) {
-      const y = waysFor(w, me, x).find((z) => !z.block && (z.cost ?? 0) <= me.wealth), g = y ? undefined : giversOf(w, x, q).find((z) => z.id !== me.id && !d.bar?.(w, z, x, q));
-      add(18 * q.bad + (y ? 14 : 0) + (close ? 10 : 0), x, `Wants ${d.what(w, x, q)}. ${y ? `You could ${y.label.charAt(0).toLowerCase()}${y.label.slice(1)}.` : g ? `It is ${nm(g)}'s to give.` : agree(x, BADWORD[q.bad])}`, 'want', q.bad >= 3);
+      const r = roadTo(w, me, x);
+      // what he can do nothing about is on the man's own page, and is not a thing to be reminded of
+      if (!r || r.n < 2) continue;
+      add(18 * q.bad + (r.n === 3 ? 14 : 4) + (close ? 10 : 0), x, `Wants ${d.what(w, x, q)}. ${nextStep(w, me, x) ?? agree(x, BADWORD[q.bad])}`, 'want', q.bad >= 3);
       continue;
     }
     const h = knows(w, x) ? hatred(w, x.id, me.id) : 0;
@@ -205,3 +211,4 @@ export function cmdPlot(c: Ctx, op: 'table' | 'go' | 'off' | 'out', id: number, 
   return { ok: true, text };
 }
 export const cmdWord = (c: Ctx, id: number) => ({ ok: true, text: payBack(c, id) });
+export const cmdTakeBack = (c: Ctx, id: number) => ({ ok: true, text: takeBack(c, id) });

@@ -215,16 +215,25 @@ export function DeadList({ rows, empty }: { rows: DeadRow[]; empty?: string }) {
   return <>{rows.map((r, i) => <div key={`${r.ref.id}-${i}`} className="mem"><span><PersonLink p={r.ref} /> <span className="muted small">{r.ref.role}</span><div className="small ink2">{cap1(r.how)}.</div></span><span className="wt">{r.date}</span></div>)}</>;
 }
 
-export function PersonLink({ p, plain }: { p: PersonRef; plain?: boolean }) {
+export function PersonLink({ p, plain, as }: { p: PersonRef; plain?: boolean; as?: string }) {
   const nav = useNav();
-  const label = p.nick ? <>{p.first} <i>“{p.nick}”</i> {p.last}</> : <>{p.first} {p.last}</>;
-  const mark = p.tie && p.alive ? <span className={`tie ${p.tie}`} title={p.tie === 'friend' ? 'Your friend' : 'Your rival'}>{p.tie}</span> : null;
+  const label = as ? <>{as}</> : p.nick ? <>{p.first} <i>“{p.nick}”</i> {p.last}</> : <>{p.first} {p.last}</>;
+  const mark = p.tie && p.alive && !as ? <span className={`tie ${p.tie}`} title={p.tie === 'friend' ? 'Your friend' : 'Your rival'}>{p.tie}</span> : null;
   if (plain) return <>{label}{mark}</>;
   return (
     <><Hover tip={() => <PersonCardTip p={p} />}>
       <button className={`plink ${p.alive ? '' : 'dead'}`} onClick={() => nav.go('dossier', p.id)}>{label}</button>
     </Hover>{mark}</>
   );
+}
+
+/** A sentence that names somebody, with the first mention of him made into the way to his page. */
+export function Linked({ text, p }: { text: string; p?: PersonRef }) {
+  if (!p) return <>{text}</>;
+  const at = text.search(new RegExp(`(?<![\\p{L}])${escRe(p.first)}(?![\\p{L}])`, 'u'));
+  if (at < 0) return <>{text} <PersonLink p={p} /></>;
+  const full = text.startsWith(`${p.first} ${p.last}`, at) ? `${p.first} ${p.last}` : p.first;
+  return <>{text.slice(0, at)}<PersonLink p={p} as={full} />{text.slice(at + full.length)}</>;
 }
 
 function PersonCardTip({ p }: { p: PersonRef }) {
