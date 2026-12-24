@@ -117,6 +117,10 @@ export interface AskDef {
   no?: (c: Ctx, me: Person, x: Person, sub?: string) => string | void;
   /** Days before he will hear the same thing again (default 120). */
   again?: number;
+  /** His own words for this one, when the ordinary yes and no would not do: the front of the key in lines.ts ("work": work_yes, work_no). */
+  voice?: string;
+  /** What those lines can name. */
+  names?: (w: World, me: Person, x: Person) => Record<string, string>;
 }
 export const ASKS: AskDef[] = [];
 export function registerAsks(list: AskDef[]) { for (const d of list) { const i = ASKS.findIndex((y) => y.key === d.key); if (i >= 0) ASKS[i] = d; else ASKS.push(d); } }

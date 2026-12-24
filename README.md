@@ -64,7 +64,9 @@ has gone well, there is something more to be had by staying.
 
 Before you move on a place you sit down and say who goes in first, who watches the street, and who stays to run it. Men are
 in one place at a time, so a good man out on your work is not minding his own place. Once you are made you can have up to
-five associates of your own, won over, asked for or taken from other soldiers, and they come with you when you make capo. A
+five associates of your own, won over, asked for or taken from other soldiers, and they come with you when you make capo. You
+can ask a man himself to come and work for you, whoever he is with, from the top of his page: he weighs it, and if he says
+yes somebody has to square the one who had him. Take him without a word and that one will be round to count his men. A
 crew gets tighter or looser with how its men are treated. Each place you have a say in can be run quietly or squeezed, handed
 to another man, turned to another trade or let go, and a job done there leaves its mark on it for a season.
 

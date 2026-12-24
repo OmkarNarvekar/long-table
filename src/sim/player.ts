@@ -30,7 +30,7 @@ export function freeEvening(w: World, pl: Person, t: Person): FreeWhy | undefine
 }
 export const discountFor = (w: World, pl: Person, t: Person) => (freeEvening(w, pl, t) ? 1 : 0);
 
-const BUSINESS = new Set(['order_hit', 'bring_in', 'propose_made']);
+const BUSINESS = new Set(['order_hit', 'propose_made']);
 const FAMILY = (k: string) => k === 'mentor' || k === 'propose' || k === 'vendetta' || k === 'job_with' || k.startsWith('match:');
 
 /** Why most of the dossier is closed to a man who is locked up, or away. */

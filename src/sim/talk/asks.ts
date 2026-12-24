@@ -9,7 +9,7 @@ import { rankValue, members } from '../outfits';
 import { bookWords, collects, owedBy, settleFavour } from '../favours';
 import { infl } from '../kit';
 import { isFriend } from '../ties';
-import { crewMen, isOwn } from '../crews';
+import { crewMen, isOwn, joinYou, roomForOwn } from '../crews';
 import { hush, hushPrice, knowsView } from '../knows';
 import { secretPhrase } from '../player';
 import { intelOn } from '../view';
@@ -194,10 +194,11 @@ export function ask(c: Ctx, id: number, key: string, sub: string | undefined, on
   note(w, x, 'ask');
   if (t) spoke(t, `You ask ${him(x)} to ${what}.${used.length ? ` ${withIt(x, used)}` : ''}`);
   let said: string, text: string, yes = false;
+  const words = (k: 'yes' | 'no') => (d.voice ? line(c, x, `${d.voice}_${k}`, d.names?.(w, me, x)) : '') || line(c, x, `ask_${k}`);
   if (sh.total >= 0) {
     yes = true;
     for (const s of used) spend(c, me, x, d, sub, s);
-    said = line(c, x, 'ask_yes');
+    said = words('yes');
     text = d.yes(c, me, x, sub);
     if (t) { hear(t, said); if (text) t.lines.push({ by: 'room', text }); got(t, text || `${first(x)} said yes.`); shift(t, -4, -4, 3); }
   } else {
@@ -206,7 +207,7 @@ export function ask(c: Ctx, id: number, key: string, sub: string | undefined, on
     // the ones that leave a mark leave it whether they worked or not
     for (const s of used) if (s.key === 'threat' || s.key.startsWith('secret')) spend(c, me, x, d, sub, s);
     const near = sh.total >= -NEAR ? price(w, me, x, d, sub, -sh.total, on) : undefined;
-    said = line(c, x, never ? 'ask_never' : near ? 'ask_price' : 'ask_no');
+    said = never || near ? line(c, x, never ? 'ask_never' : 'ask_price') : words('no');
     text = near ?? d.no?.(c, me, x, sub) ?? whyNot(x, sh.notes);
     // he has named his price: it is still open, and the asking does not count against you until you have heard the end of it
     if (near) { unnote(w, x, `no:${d.key}${sub ? `:${sub}` : ''}`); unnote(w, x, 'ask'); }
@@ -366,10 +367,13 @@ const LIST: AskDef[] = [
       const { w } = c, y = who(w, sub), q = y?.want, d = q ? WANTS[q.kind] : undefined;
       if (!y || !q || !d?.give) return '';
       helpWant(w, y);
-      const s = d.give(c, x, y, q);
+      const s = d.give(c, x, y, q), over = q.kind === 'over';
       const me = meOf(w);
+      // he came over on the player's word, so he comes to the player
+      const yours = over && !!me && y.outfitId === me.outfitId && (me.rank === 'capo' || (me.rank === 'soldier' && y.rank === 'associate' && roomForOwn(w)));
+      if (yours) { y.capo = undefined; joinYou(w, y); }
       if (me) tendWant(c, y, me);
-      return s;
+      return yours ? `${s} ${He(y)} is with you.` : s;
     },
   },
   {
@@ -405,8 +409,8 @@ const LIST: AskDef[] = [
     yes: (c, me, _x, sub) => { const { w } = c, y = who(w, sub); if (!y) return ''; y.capo = me.id; y.sponsor = undefined; y.pledge = undefined; bumpGen(w); return `${nm(y)} is in your crew now. ${He(y)} was at your table by the evening, and ${he(y)} had brought ${his(y)} own cup.`; },
   },
   {
-    key: 'over', again: 300, private: true,
-    label: (w, me) => `Come over to ${outfitFor(w, me)?.name ?? 'your people'}`, hint: (_w, _m, x) => `If ${he(x)} says yes, the people ${he(x)} leaves will not forget it, and will not forget you.`,
+    key: 'over', again: 300, private: true, voice: 'work',
+    label: (w, _m, x) => `Come and work for you, and leave ${outfitFor(w, x)?.name ?? `${his(x)} people`}`, hint: (_w, _m, x) => `If ${he(x)} says yes, the people ${he(x)} leaves will not forget it, and will not forget you.`,
     fits: (w, me, x) => { const o = outfitFor(w, x); return !!o && isMade(me) && me.outfitId !== null && o.id !== me.outfitId && (x.rank === 'associate' || x.rank === 'soldier') && !isLawman(w, x); },
     size: (_w, _m, x) => (x.rank === 'soldier' ? 62 : 44),
     notes: (w, _m, x) => { const b = bossOf(w, x), k = P(w, x.capo); return [{ n: b ? -Math.max(-40, Math.min(40, loyalty(w, x.id, b.id) * 0.5)) : 0, text: b && loyalty(w, x.id, b.id) >= 0 ? `${He(x)} is loyal to ${nm(b)}` : `${He(x)} has no love for ${b ? nm(b) : 'his boss'}` }, { n: k && hatred(w, x.id, k.id) > 6 ? Math.min(26, hatred(w, x.id, k.id) * 0.7) : 0, text: `${He(x)} cannot stand ${his(x)} capo`, hide: true }, { n: x.want?.kind === 'over' ? 34 : 0, text: `${He(x)} wants to be somewhere else`, hide: true }, { n: has(x, 'oldschool') ? -16 : has(x, 'modern') ? 5 : 0, text: has(x, 'oldschool') ? `${He(x)} thinks a ${x.sex === 'm' ? 'man' : 'woman'} dies where ${he(x)} swore` : `${He(x)} does not believe in oaths` }]; },

@@ -328,6 +328,7 @@ export const LETTER_ART: Record<string, ArtKey> = {
   christening: 'font', neighbour: 'door', home_trouble: 'door', help_offered: 'envelope', priest_visit: 'church',
   talk_call: 'telephone', word_due: 'envelope', word_broke: 'door', word_house: 'door', word_inherited: 'church', chair_refused: 'table', plot_seen: 'telephone',
   gather_photo: 'door', gather_wedding: 'church', gather_wake: 'church', gather_table: 'table', gather_feast: 'street', gather_ours: 'church', gather_own: 'table',
+  crew_aim: 'table', crew_wrong: 'alley', crew_square: 'envelope', crew_even: 'table', man_asks: 'car', man_inside: 'bars', man_drifting: 'door',
   // wars and crackdowns
   crackdown: 'court', cd_inside: 'envelope', cd_witness: 'court', cd_lead: 'street', cd_feed: 'paper', cd_strings: 'envelope', cd_raid: 'telephone',
   cd_squeeze: 'street', cd_end: 'paper', war_ambush: 'car', war_chance: 'table', war_defector: 'alley', war_feeler: 'church', war_restless: 'door',
@@ -363,7 +364,7 @@ export function actionArt(verb: string, opt?: string): ArtKey {
   const byVerb: Record<string, ArtKey> = {
     evening: 'table', gift: 'envelope', favour: 'envelope', callin: 'envelope', askfavour: 'envelope', reconcile: 'church', insult: 'table', slap: 'table',
     threaten: 'street', squeeze: 'street', blackmail: 'envelope', standup: 'alley', dig: 'telephone', plot_beating: 'alley', plot_murder: 'car', plot_ruin: 'paper',
-    plot_rig: 'cards', plot_turn: 'telephone', seduce: 'stage', mentor: 'table', propose: 'church', vendetta: 'church', job_with: 'paper', order_hit: 'car', bring_in: 'table', propose_made: 'church',
+    plot_rig: 'cards', plot_turn: 'telephone', seduce: 'stage', mentor: 'table', propose: 'church', vendetta: 'church', job_with: 'paper', order_hit: 'car', propose_made: 'church',
     athome: 'table', daysout: 'piers', provide: 'envelope', birthday: 'table', lessons: 'table', knock: 'table', club: 'cards', cover: 'door', vouch: 'table',
     runwith: 'car', ropes: 'street', elders: 'table', errand: 'envelope', court: 'stage', go_between: 'door', wake: 'church',
     in_share: 'bars', in_back: 'bars', in_lean: 'alley', in_ask: 'telephone', in_bring: 'bars', in_tier: 'cards', in_letter: 'envelope',

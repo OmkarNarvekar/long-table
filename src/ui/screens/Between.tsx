@@ -223,7 +223,7 @@ function Asks({ d, verbs }: { d: Dossier; verbs: ActionView[] }) {
 export function Between({ d }: { d: Dossier }) {
   const b = d.between!;
   const [door, setDoor] = useState<Door>();
-  const [ask, setAsk] = useState(false);
+  const [ask, setAsk] = useState<string>();
   const nav = useNav();
   useEffect(() => { setDoor(undefined); }, [d.ref.id]);
   const f = d.ref.sex === 'f', him = f ? 'her' : 'him', by = (k: Door) => d.actions.filter((a) => doorOf(a) === k);
@@ -248,8 +248,9 @@ export function Between({ d }: { d: Dossier }) {
       )}
       {b.words.length > 0 && <><div className="tab-label"><span>WHAT HAS BEEN PROMISED</span></div><Words rows={b.words} /></>}
       {b.inIt && <p className="small ink2">{f ? 'She' : 'He'} is with you against <PersonLink p={b.inIt.against} />.</p>}
-      {b.join && !b.inIt && <p className="small">You are moving against <PersonLink p={b.join.against} />. <button className="plink" onClick={() => setAsk(true)}>Ask {him} in</button></p>}
-      {ask && <AskSheet id={d.ref.id} start="join" onClose={(did) => { setAsk(false); if (did) nav.refresh(); }} />}
+      {b.join && !b.inIt && <p className="small">You are moving against <PersonLink p={b.join.against} />. <button className="plink" onClick={() => setAsk('join')}>Ask {him} in</button></p>}
+      {b.hire && <p className="small">{b.hire.text} <button className="plink" onClick={() => setAsk(b.hire!.key)}>Ask {him} to come and work for you</button></p>}
+      {ask && <AskSheet id={d.ref.id} start={ask} onClose={(did) => { setAsk(undefined); if (did) nav.refresh(); }} />}
       <div className="doors" role="tablist">
         {doors.map(([k, label, sub]) => (
           <button key={k} role="tab" aria-selected={door === k} className={`door${door === k ? ' on' : ''}${k === 'against' ? ' hard' : ''}`} onClick={() => setDoor(door === k ? undefined : k)}>

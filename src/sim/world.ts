@@ -369,7 +369,7 @@ export function actionPoints(_w?: World): number { return DAY_HOURS; }
 export const HOURS: Record<string, number> = {
   ask_in: 2, ask_racket: 1, kickup: 1, ask_made: 1, kickup_up: 1, kickup_down: 1, mattresses: 1, mattresses_off: 1, narcotics: 1,
   shakedown: 3, takeover: 2, bombing: 2, take_over_running: 1, front: 2, hijack: 3, declare_war: 1, ask_sitdown: 2,
-  order_hit: 1, bring_in: 2, propose_made: 1,
+  order_hit: 1, propose_made: 1,
   yard: 2, job: 2, recruit: 2, hit_inside: 1, word_out: 1, parole: 3, escape: 6,
   plan_job: 3, own_job: 1, rat_test: 2, cutout: 1,
 };

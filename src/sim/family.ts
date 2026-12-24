@@ -76,7 +76,9 @@ export function assignCrews(c: Ctx, o: Outfit) {
   }
   // a crew that has grown far past its neighbours gives men to the smallest (a new capo starts with nobody)
   for (let moves = 0; capos.length >= 2 && moves < 10; moves++) {
-    const sorted = capos.slice().sort((a, b) => (size.get(b.id) ?? 0) - (size.get(a.id) ?? 0));
+    // nobody moves a man out of the player's crew without a word to him
+    const sorted = capos.slice().sort((a, b) => (size.get(b.id) ?? 0) - (size.get(a.id) ?? 0)).filter((k, i, all) => k.id !== w.player.charId || i === all.length - 1);
+    if (sorted.length < 2) break;
     const big = sorted[0], small = sorted[sorted.length - 1];
     if ((size.get(big.id) ?? 0) <= (size.get(small.id) ?? 0) * 2 + 3) break;
     // the ones he is least bound to go first, and never a man of the capo's own house or the player

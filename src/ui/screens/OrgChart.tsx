@@ -173,8 +173,17 @@ function Chain({ ch }: { ch: OrgChart }) {
           {ch.own.men.length ? (
             <p>{ch.own.men.map((g, i) => <span key={g.id}>{i ? ', ' : ''}<PersonLink p={g} /></span>)}. They come first when you call, and go with you if you are given a crew. Leave one alone too long and somebody else will have him.</p>
           ) : (
-            <p className="small muted">Nobody yet. Bring a man in off the street, or win an associate from another soldier: open his page and look under Run together.</p>
+            <p className="small muted">Nobody yet. Ask a man to come and work for you, from the top of his page: one with no outfit, or an associate who is with another soldier.</p>
           )}
+        </>
+      )}
+      {ch.hire && ch.hire.length > 0 && (
+        <>
+          <div className="org-label">Who would come and work for you</div>
+          {[true, false].map((yes) => { const xs = ch.hire!.filter((h) => h.yes === yes); return xs.length ? (
+            <p key={String(yes)}>{yes ? 'If you asked today: ' : 'After a good evening, or for an envelope: '}{xs.map((h, i) => <span key={h.ref.id}>{i ? ', ' : ''}<PersonLink p={h.ref} />{h.from ? ` (with ${h.from})` : ' (nobody’s man)'}</span>)}.</p>
+          ) : null; })}
+          <p className="small muted">Ask from the top of his page. Whoever has him now will have to be squared.</p>
         </>
       )}
       <div className="org-label">The men who run with you</div>

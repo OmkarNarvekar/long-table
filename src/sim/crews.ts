@@ -4,7 +4,7 @@
 // All of this is kept for the player's outfit alone: nobody could see it in a rival's, and it would be a month of sums for nothing.
 import { YEAR } from './calendar';
 import type { CrewAim, CrewState, Outfit, Person, Venue, World } from './types';
-import { chron, ensureIndex, getRel, hatred, isAlive, isInside, loyalty, P, recompute, remember, skill, has, siblings, type Ctx } from './world';
+import { bumpGen, chron, ensureIndex, getRel, hatred, isAlive, isInside, loyalty, P, recompute, remember, skill, has, siblings, type Ctx } from './world';
 import { members } from './outfits';
 import { fundCovers, infl, onWeekly } from './kit';
 import { first, He, he, his, nm } from './text';
@@ -241,17 +241,76 @@ export function pieceTo(w: World, x: Person): Person | undefined {
   return isOwn(w, x) && x.rank === 'associate' && x.outfitId === pl.outfitId ? pl : undefined;
 }
 
-/** The capo, or the boss when it is between crews, is asked whose man he is. */
-export function ruling(c: Ctx, x: Person, old: Person): { how: 'keep' | 'pay' | 'back'; judge: Person | undefined; price: number } {
-  const { w, rng } = c;
+/** Two men want the same one. The capo they share settles it, or the boss when it is between crews: how far he leans to the player, and what he would call fair. */
+export function leanOf(w: World, x: Person, old: Person): { judge: Person | undefined; n: number; price: number } {
   const pl = me(w)!;
   const o = outfitOf(w)!;
   const mine = leadOf(pl), theirs = leadOf(old);
   const judge = P(w, mine === theirs ? mine : o.boss) ?? P(w, o.boss);
   const price = Math.round((120 + x.standing * 12) * infl(w) / 10) * 10;
-  if (!judge || judge.id === pl.id) return { how: 'keep', judge, price };
-  const s = (loyalty(w, judge.id, pl.id) - loyalty(w, judge.id, old.id)) * 0.5 + (pl.standing - old.standing) / 3 + (loyalty(w, x.id, pl.id) - loyalty(w, x.id, old.id)) / 4 + skill(pl, 'presence') - 8 + rng.gauss() * 6;
-  return { how: s > 9 ? 'keep' : s > -9 && pl.wealth >= price ? 'pay' : 'back', judge, price };
+  if (!judge || judge.id === pl.id) return { judge, n: 99, price };
+  return { judge, price, n: (loyalty(w, judge.id, pl.id) - loyalty(w, judge.id, old.id)) * 0.5 + (pl.standing - old.standing) / 3 + (loyalty(w, x.id, pl.id) - loyalty(w, x.id, old.id)) / 4 + skill(pl, 'presence') - 8 };
+}
+/** And how he rules, on the day. */
+export function ruling(c: Ctx, x: Person, old: Person): { how: 'keep' | 'pay' | 'back'; judge: Person | undefined; price: number } {
+  const { judge, n, price } = leanOf(c.w, x, old);
+  if (!judge || n === 99) return { how: 'keep', judge, price };
+  const s = n + c.rng.gauss() * 6;
+  return { how: s > 9 ? 'keep' : s > -9 && me(c.w)!.wealth >= price ? 'pay' : 'back', judge, price };
+}
+
+// ---------------------------------------------------------------- a man who said he would come (talk/hire.ts)
+
+/** He is the player's from today, whoever's he was: into his crew if he has one, under his name if he has not. */
+export function joinYou(w: World, x: Person) {
+  const pl = me(w)!, was = leadOf(x);
+  if (pl.rank === 'capo') {
+    const held = isOwn(w, x) || x.rank === 'soldier' || ownAssociates(w).length < MAX_OWN;
+    x.capo = pl.id; x.sponsor = undefined;
+    x.pledge = held ? { to: pl.id, since: w.day, last: w.day } : undefined;
+  } else makeOwn(w, x);
+  if (was !== undefined && was !== leadOf(x)) bump(w, was, -3);
+  bumpGen(w);
+}
+/** Is he still with the player? */
+export const withYou = (w: World, x: Person): boolean => { const pl = me(w); return !!pl && (pl.rank === 'capo' ? x.capo === pl.id : isOwn(w, x)); };
+
+/** What the man who has him now would want for the loss of him. A place he runs goes with him, and that is in the price. */
+export function squarePrice(w: World, x: Person, old: Person): number {
+  const pl = me(w)!;
+  const place = w.venues.reduce((n, v) => n + (v.manager === x.id ? v.earned ?? 0 : 0), 0);
+  const mood = clamp(1.1 - loyalty(w, old.id, pl.id) / 110 + hatred(w, old.id, pl.id) / 50, 0.6, 2.2) * (has(old, 'greedy') ? 1.25 : 1) * (x.houseId === old.houseId ? 1.5 : 1);
+  return Math.max(20, Math.round(((90 + x.standing * 8) * (x.rank === 'soldier' ? 1.2 : 1) * infl(w) + Math.min(place, 250 * infl(w))) * mood / 10) * 10);
+}
+/** Too sore at the player to take his money for anything. */
+export const wontDeal = (w: World, old: Person): boolean => hatred(w, old.id, me(w)!.id) >= 26;
+
+/** The player took him and told nobody. The one who had him will count his men sooner or later (crew_even). */
+export function tookHim(w: World, x: Person, old: Person) {
+  (w.player.taken ??= []).push({ who: x.id, from: old.id, at: w.day });
+}
+function countedMen(c: Ctx, o: Outfit) {
+  const { w, rng } = c;
+  if (!w.player.taken?.length) return;
+  const live = w.player.taken.filter((t) => { const x = P(w, t.who), k = P(w, t.from); return w.day - t.at < 240 && isAlive(x) && isAlive(k) && x.outfitId === o.id && k.outfitId === o.id && withYou(w, x); });
+  const t = live.find((q) => w.day - q.at >= 25 && !isInside(w, w.people[q.from]));
+  const now = t && rng.chance(0.6) ? t : undefined;
+  w.player.taken = live.filter((q) => q !== now);
+  if (now) crewHooks.raise?.(c, 'crew_even', { who: now.who, from: now.from });
+}
+
+/** He goes to this one from today, or back to him. */
+export function sendTo(w: World, x: Person, to: Person) {
+  x.pledge = undefined;
+  if (to.rank === 'soldier') { x.sponsor = to.id; x.capo = to.capo; } else { x.sponsor = undefined; x.capo = to.id; }
+  bumpGen(w);
+}
+/** He has had something for the man he lost: he is less sore about it. */
+export function evenWith(w: World, old: Person) {
+  const r = getRel(w, old.id, w.player.charId);
+  if (!r) return;
+  for (const m of r.mems) if (m.act === 'took_his_man') m.w *= 0.3;
+  recompute(r);
 }
 
 /** Losing one: he goes to whoever has treated him better. */
@@ -400,6 +459,7 @@ export function crewsMonthly(c: Ctx, month: number) {
       }
     }
   }
+  countedMen(c, o);
   // your own men: their trouble is yours, and a man nobody looks after looks around
   for (const x of own) {
     const held = isInside(w, x);

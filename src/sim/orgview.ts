@@ -2,7 +2,8 @@
 // outfit are common knowledge; below them a man is named only if the player could know him (a man of his own outfit, a man
 // from his own streets, a man he has dealt with or a man with a name). The rest are counted, never named.
 import { aimLine, aimProgress, canHold, crewState, isOwn, knownFor, knownName, MAX_OWN, ownMen, TIGHT_NOTE, tightWord } from './crews';
-import { monthYear } from './text';
+import { monthYear, nm } from './text';
+import { wouldCome } from './talk/hire';
 import { YEAR } from './calendar';
 import { atWar } from './ops';
 import { liveOutfits, outfitStrength } from './family';
@@ -146,6 +147,7 @@ export function chartOf(w: World, o: Outfit, src: Set<number>, pat: Map<number, 
     line: mine && pl ? lineView(w, pl, src) : [],
     guys: mine ? (w.player.guys ?? []).map((id) => P(w, id)).filter((p): p is Person => !!p && isAlive(p) && p.outfitId === o.id).map((p) => ref(w, p, src)) : [],
     own: mine && pl && canHold(pl) ? { men: ownMen(w).filter((p) => p.rank === 'associate').map((p) => ref(w, p, src)), max: MAX_OWN } : undefined,
+    hire: mine ? wouldCome(w).map((q) => ({ ref: ref(w, q.who, src), from: q.from ? nm(q.from) : undefined, yes: q.yes })) : undefined,
   };
 }
 
