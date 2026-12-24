@@ -5,6 +5,7 @@ import { aimLine, aimProgress, canHold, crewState, isOwn, knownFor, knownName, M
 import { monthYear, nm } from './text';
 import { wouldCome } from './talk/hire';
 import { YEAR } from './calendar';
+import { NAME, seniority } from './minding';
 import { atWar } from './ops';
 import { liveOutfits, outfitStrength } from './family';
 import { lineOfCommand } from './org';
@@ -20,15 +21,6 @@ const me = (w: World) => w.people[w.player.charId];
 /** What a stranger's standing must come to before the player knows of him: the higher the player's own seat, the further he sees. */
 export function reach(rank: string): number {
   return rank === 'boss' || rank === 'underboss' || rank === 'consigliere' ? 22 : rank === 'capo' ? 28 : rank === 'soldier' ? 34 : 50;
-}
-
-/** The standing an associate needs before the street counts him as someone: the oath's own yardstick, less a little. */
-const NAME = 10;
-
-/** How far along an associate is: a name, years in the crew (a man who was there before the books opened counts four), jobs pulled. */
-function seniority(w: World, a: Person): number {
-  const years = a.joined === undefined ? 4 : Math.max(0, (w.day - a.joined) / YEAR);
-  return a.standing + Math.min(6, years) * 1.5 + Math.min(10, a.scores ?? 0);
 }
 
 /** One sub-crew's most senior associate, if there is someone to be senior to and he has a name. */

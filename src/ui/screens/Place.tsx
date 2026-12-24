@@ -32,7 +32,7 @@ export function PlaceRun({ v, run }: { v: VenueView; run: PlaceView }) {
               {run.minders.map((x) => <option key={x.ref.id} value={x.ref.id}>{x.you ? 'You' : `${x.ref.first} ${x.ref.last}`} · head for money {x.acumen} · discretion {x.discretion} · nerve {x.nerve}</option>)}
             </select>
           </label>
-          <div className="small muted">A head for money brings more in (a master about 40% more than a middling man) and decides how many places he can mind: one to four, and one more for each rank he has risen. Discretion keeps the heat off, and nerve helps hold the place. Changing the man takes an hour.</div>
+          <div className="small muted">A head for money brings more in (a master about 40% more than a middling man) and decides how many places he can mind: one to four, and one more for each step up the table. Discretion keeps the heat off, and nerve helps hold the place. Changing the man takes an hour.</div>
           <label className="small">What it runs
             <select className="wide" value={run.racket ?? ''} onChange={(e) => { if (e.target.value) void set('racket', e.target.value); }}>
               {!run.racket && <option value="">Nothing</option>}

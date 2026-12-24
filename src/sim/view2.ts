@@ -1,5 +1,5 @@
 // Layer 2 views: the street map, the Family, the Ledger. Filtered through the fog like everything else.
-import { leads, mindRank } from './crews';
+import { leads, capRank } from './crews';
 import { placeNotes, placeView } from './ground';
 import { fmtDate, fmtMonth, yearOf } from './calendar';
 import { RACKETS, VENUE_KINDS } from './data/rackets';
@@ -72,7 +72,7 @@ export function venueView(w: World, v: Venue, src?: Set<number>): VenueView {
 /** The places a man minds, for his page, with the plain sums behind what they bring in. */
 export function runsOf(w: World, p: Person, src?: Set<number>): NonNullable<Dossier['runs']> | undefined {
   const mine = w.venues.filter((v) => v.manager === p.id && v.owner !== undefined);
-  const m = mindingWords(skill(p, 'acumen'), mindRank(w, p));
+  const m = mindingWords(skill(p, 'acumen'), capRank(w, p));
   if (!mine.length && p.rank === 'none') return undefined;
   const places = mine.map((v) => {
     const vv = venueView(w, v, src);
