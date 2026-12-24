@@ -10,6 +10,7 @@ import { tidy } from './prose';
 import { realKin } from './realkin';
 import { offerMatch } from './matches';
 import { heirLine } from './heirs';
+import { misjudges } from './feared';
 
 type Ctxt = Record<string, number | string>;
 
@@ -134,14 +135,20 @@ export function raise(c: Ctx, kind: string, ctx: Ctxt, force = false) {
   if (dom && w.player.delegate?.[dom] && isAlive(pl)) {
     const title = spec.title(c, ctx);
     const text = tidy(spec.text(c, ctx));
-    const key = delegateChoice(c, kind, ctx, spec);
+    let key = delegateChoice(c, kind, ctx, spec);
+    const who = dom === 'notices' ? undefined : standIn(c, dom);
+    // how good a man he put in the chair decides how often it is answered wrong; what could cost him the chair itself is left alone
+    let badly = false;
+    if (who && pl.rank === 'boss' && dom !== 'factions' && c.rng.chance(misjudges(w, who, pl))) {
+      const other = spec.options(c, ctx).filter((o) => !o.off && o.key !== key);
+      if (other.length) { key = c.rng.pick(other).key; badly = true; }
+    }
     const opt = spec.options(c, ctx).find((o) => o.key === key);
     const out = key ? spec.resolve(c, ctx, key) : undefined;
-    const who = dom === 'notices' ? undefined : standIn(c, dom);
     const said = opt && opt.key !== 'ok' ? optionWords(opt.label).text : '';
     const line = dom === 'notices'
       ? `${title.replace(/[.!?]$/, '')}. ${text.replace(/^[A-Z][a-z]+ \d{4}\. /, '')}`
-      : `${title.replace(/[.!?]$/, '')}. ${who ? `${nm(who)} answered for you` : 'Your people answered for you'}${said ? `: “${said}”` : ''}.${out ? ' ' + out : ''}`;
+      : `${title.replace(/[.!?]$/, '')}. ${who ? `${nm(who)} answered for you${badly ? ', and it was not the answer you would have given' : ''}` : 'Your people answered for you'}${said ? `: “${said}”` : ''}.${out ? ' ' + out : ''}`;
     chron(w, { kind: dom === 'notices' ? 'notice' : 'delegated', text: line, people: [pl.id, ...(who ? [who.id] : [])], houses: [w.player.houseId], weight: 1, public: false });
     return;
   }

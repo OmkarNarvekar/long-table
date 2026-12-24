@@ -19,6 +19,9 @@ import type { BoardView, ChronicleView, DeadRow, CityHouse, CityView, Dossier, T
 import { crewOf } from './family';
 import { friendsOf, rivalsOf, tieOf } from './ties';
 import { knowsView } from './knows';
+import { frozenOut, seatView } from './feared';
+import { isPicked, PICKED_NAME } from './crews';
+import { powersLeft } from './fearedletters';
 import { age, ctxOf, ensureIndex, getRel, grudgeLevel, hatred, houseMembers, isAlive, kindVec, kinLabel, loyalty, P, skill } from './world';
 import { dayHours } from './kit';
 import { feelingWord, memoryLine, nm, isSenior, roleLabel } from './text';
@@ -159,6 +162,13 @@ export function dossier(w: World, id: number): Dossier | undefined {
     family: [], favours: [], actions: [], bio: bio(w, p), hood: w.hoods[p.hood]?.name ?? '', chronicle: [], likeness: L >= 1 ? likeness(w, p) : undefined,
     outfit: p.outfitId !== null ? w.outfits[p.outfitId]?.name : undefined,
   };
+  d.seat = seatView(w, p, L);
+  if (d.seat && p.id === pl?.id) d.seat.powers = powersLeft(w);
+  if (p.id === pl?.id && frozenOut(w, p)) d.frozen = 'Somebody has said a word about you. The work has stopped coming, and it will be a few months.';
+  if (L >= 1 && isPicked(w, p)) {
+    const k = w.people[p.capo!];
+    d.picked = `${p.id === pl?.id ? 'You are' : `${p.first} is`} ${PICKED_NAME[k.rank].one}: one of the few who answer to ${k.id === pl?.id ? 'you' : nm(k)} and nobody else. ${k.rank === 'underboss' ? 'When they get out of a car, people go inside.' : 'They say please and thank you, and they have already spoken to your landlord.'}`;
+  }
   if (L >= 1) {
     d.skillWords = {} as Record<SkillKey, string>;
     for (const k of SKILLS) d.skillWords[k] = SKILL_WORDS(skill(p, k));

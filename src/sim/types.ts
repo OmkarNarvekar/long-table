@@ -61,6 +61,7 @@ export interface Rel {
   mems: Memory[];
   f: Feelings;              // cached: base + memories
   contact: number;          // last day of contact
+  place?: number;           // how much of the base fear comes from the place he holds (feared.ts)
   lvl?: 'grudge' | 'rival';  // last hostility step announced
 }
 
@@ -85,6 +86,12 @@ export interface SpendState {
   weekly?: number[];
   cool?: Record<string, number>;
 }
+
+/** `word` is how frightened people are of him, 0 to 100; `temper` is what he will really do about it. They need not agree. */
+export interface SeatName { temper: 'terror' | 'steady' | 'easy'; word: number; did: { who: number; day: number; what: string }[]; run?: number }
+/** Somebody crossed a man who holds a place, and has not heard the last of it (feared.ts). */
+export interface Reckoning { id: number; by: number; who: number; n: number; day: number; stage: 'warning' | 'price' | 'due' | 'last'; due: number; dead?: number;  // a top man of his outfit he is answering for
+  end?: number; how?: 'paid' | 'talked' | 'above' | 'nothing' | 'struck' | 'blood' }
 
 export interface Person {
   id: number;
@@ -135,6 +142,9 @@ export interface Person {
   faction?: number;         // the faction inside their outfit they have joined (layer 2)
   held?: number;            // the day he was locked up knowing something about the player (see knows.ts)
   hush?: { n: number; until: number };  // paid, helped or frightened into keeping it to himself, and until when
+  seat?: SeatName;          // his name and his nature as a capo, underboss or consigliere (feared.ts)
+  frozen?: number;          // shut out by a consigliere's word until this day
+  spared?: { outfit: number; until: number };  // a consigliere said this one is not to be touched
   // layer 3
   heat?: number;            // how much attention they draw, 0 to 100
   heatGain?: number;        // share of new heat that sticks to this man; below 1 while precautions are paid for (kept up by precautions.ts)
@@ -823,6 +833,7 @@ export interface World {
   hoods: Hood[];
   rels: Record<string, Rel>;
   favours: Favour[];
+  reckonings?: Reckoning[];
   /** What has gone wrong for whom, just now and lately (troubles.ts), and who owns the buildings, by neighbourhood. */
   troubles?: Trouble[];
   landlords?: Record<number, number>;
@@ -833,7 +844,7 @@ export interface World {
   deeds: Deed[];
   schemes: Scheme[];
   chronicle: ChronicleEntry[];
-  player: { precautions?: string[]; houseId: number; charId: number; fog: boolean; started: number; tellingKept: boolean; cheatsUsed: boolean; hideCheats: boolean; auto?: boolean; regencyUntil?: number; path?: string; bookmark?: number; fromOutfit?: number; ironman?: boolean; ap?: number; freeUsed?: Record<number, 1>; delegate?: Delegation; insideSaved?: Delegation; rounds?: RoundsState; set?: Record<number, number>; cool?: Record<string, number>; told?: Record<string, number>; beats?: Record<string, number>; marks?: Record<string, number>; line?: { id: number; from: number; to?: number }[]; stand?: { id: number; last: number; from: number; got: number; carry: number };
+  player: { seatUsed?: { month: number; n: number }; vow?: { who: number; until: number }; precautions?: string[]; houseId: number; charId: number; fog: boolean; started: number; tellingKept: boolean; cheatsUsed: boolean; hideCheats: boolean; auto?: boolean; regencyUntil?: number; path?: string; bookmark?: number; fromOutfit?: number; ironman?: boolean; ap?: number; freeUsed?: Record<number, 1>; delegate?: Delegation; insideSaved?: Delegation; rounds?: RoundsState; set?: Record<number, number>; cool?: Record<string, number>; told?: Record<string, number>; beats?: Record<string, number>; marks?: Record<string, number>; line?: { id: number; from: number; to?: number }[]; stand?: { id: number; last: number; from: number; got: number; carry: number };
     /** What the player owns and keeps up: guns, cars, the house, the men on his weekly, the funds, and when he last put on a table. */
     spend?: SpendState;
     /** The men who run with the player: peers who agreed to, besides the associates he sponsors. */

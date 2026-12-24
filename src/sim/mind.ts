@@ -13,6 +13,7 @@ import { memoryLine } from './text';
 import { heldBack, openWords } from './talk/word';
 import { bestWay, hasHeard, inTrouble, offerHelp, waysToHelp } from './troubles';
 import { needOf } from './troubles/services';
+import { behindHim, isSpared, placeFear } from './feared';
 
 interface Option { act: string; target: number; score: number; why: string[]; run: () => void }
 
@@ -82,27 +83,28 @@ export function think(c: Ctx, p: Person) {
     }
 
     // --- hostility
+    const awe = t.seat && !rl?.place ? placeFear(t) : 0, wall = t.seat ? behindHim(t, p) : 0;   // a man's place frightens people who have never met his temper
     if (veiled && h > 30) {
       const men = closeKinMen(w, p);
       if (men.length) opts.push({ act: 'press', target: tid, score: h * 0.08 + (isVindictive ? 3 : 0) - 3, why: [hWhy, 'will not let the men forget'], run: () => pressKin(c, p, t, men) });
     }
     if (h > 12 && !veiled) {
-      const fearT = f.fear * 0.1 + (recent(tid) ? 6 : 0);
-      const insultS = (h * 0.16 + (isProud && tStand > -15 ? 2.5 : 0)) * L('insult') - fearT - 6 - (kin ? 4 : 0);
+      const fearT = (f.fear + awe) * 0.1 + (recent(tid) ? 6 : 0);
+      const insultS = (h * 0.16 + (isProud && tStand > -15 ? 2.5 : 0)) * L('insult') - fearT - 6 - (kin ? 4 : 0) - wall * 0.3;
       opts.push({ act: 'insult', target: tid, score: insultS, why: [hWhy], run: () => insult(c, p, t) });
-      const slapS = h * 0.13 * L('insult') * L('violence') + nerve * 0.18 - fearT * 1.4 - 8.5 - (kin ? 6 : 0) - (t.traits.includes('made') && !p.traits.includes('made') ? 5 : 0);
+      const slapS = h * 0.13 * L('insult') * L('violence') + nerve * 0.18 - fearT * 1.4 - 8.5 - wall * 0.6 - (kin ? 6 : 0) - (t.traits.includes('made') && !p.traits.includes('made') ? 5 : 0);
       opts.push({ act: 'slap', target: tid, score: slapS, why: [hWhy, `Nerve ${nerve}`], run: () => slap(c, p, t) });
       const thrS = h * 0.1 + (isCruel ? 2.5 : 0) + nerve * 0.12 - fearT - 7 - (kin ? 5 : 0);
       opts.push({ act: 'threaten', target: tid, score: thrS, why: [hWhy], run: () => threaten(c, p, t, isCruel && t.children.length > 0) });
     }
     if (!busy && h > 25 && !veiled) {
       const prot = (t.traits.includes('made') && !(sameOutfit && boss?.id === p.id) ? 5 : 0) + (t.rank === 'boss' ? 8 : 0);
-      const beatS = h * 0.17 * L('violence') * (0.4 + nerve / 16) - 8 - f.fear * 0.1 - prot - (kin ? 10 : 0) - (sameOutfit ? 3 : 0) - (t.sex === 'f' ? 12 : 0) - (recent(tid) ? 6 : 0) - held * 6;
+      const beatS = h * 0.17 * L('violence') * (0.4 + nerve / 16) - 8 - (f.fear + awe) * 0.1 - prot - wall - (kin ? 10 : 0) - (sameOutfit ? 3 : 0) - (t.sex === 'f' ? 12 : 0) - (recent(tid) ? 6 : 0) - held * 6;
       opts.push({ act: 'plot_beating', target: tid, score: beatS, why: [hWhy, `Nerve ${nerve}`], run: () => startScheme(c, 'beating', p, t, 'an answer for what he did') });
     }
     if (!busy && !veiled && (h > 45 || isVend || (feud && feud.heat > 30))) {
       let killS = (h * 0.24 + (isVend ? 22 : 0) + (feud ? feud.heat * 0.18 : 0)) * L('violence') * (0.45 + nerve / 18) - 20
-        - (p.fear === 'bullet' ? 4 : 0) - (p.fear === 'prison' ? 3 : 0) - (isDevout ? 3 : 0) - (t.rank === 'boss' ? 8 : 0) - (kin ? 25 : 0) - f.fear * 0.06 - (sameOutfit && t.traits.includes('made') ? 6 : 0);
+        - (p.fear === 'bullet' ? 4 : 0) - (p.fear === 'prison' ? 3 : 0) - (isDevout ? 3 : 0) - (t.rank === 'boss' ? 8 : 0) - (kin ? 25 : 0) - (f.fear + awe) * 0.06 - wall - (t.spared && isSpared(w, t, p) ? 14 : 0) - (sameOutfit && t.traits.includes('made') ? 6 : 0);
       if (isVend && isPatient && !rng.chance(0.35)) killS -= 15; // waits for the right moment
       if (t.sex === 'f' || ta < 16) killS -= 30;
       if (recent(tid)) killS -= 4;

@@ -521,9 +521,11 @@ export function approachActions(w: World, pl: Person, t: Person, hours: number, 
       });
     }
     if (!opts.length) continue;
+    // the price of touching somebody else's top man is said before it is paid
+    const top = (v.group === 'hard' || v.group === 'scheme') && x.o && t.outfitId !== pl.outfitId && ['capo', 'underboss', 'consigliere', 'boss'].includes(t.rank) ? ` {He} is ${t.rank === 'boss' ? 'the boss' : t.rank === 'capo' ? 'a capo' : `the ${t.rank}`} of ${x.o.name}. Cross {him} and you cross all of them.` : '';
     const enabled = opts.filter((o) => o.enabled);
     const def = enabled.slice().sort((a, b) => (b.oddsN ?? 50) - (a.oddsN ?? 50))[0]?.key ?? opts[0].key;
-    out.push({ key: v.key, label: whom(S(v.label, x), t), hint: whom(S(v.hint, x), t), group: v.group, enabled: !blocked && enabled.length > 0, reason: (blocked && whom(blocked, t)) ?? (enabled.length ? undefined : opts[0].reason), opts, def, free: discount > 0 });
+    out.push({ key: v.key, label: whom(S(v.label, x), t), hint: whom(S(v.hint, x) + top, t), group: v.group, enabled: !blocked && enabled.length > 0, reason: (blocked && whom(blocked, t)) ?? (enabled.length ? undefined : opts[0].reason), opts, def, free: discount > 0 });
   }
   return out;
 }

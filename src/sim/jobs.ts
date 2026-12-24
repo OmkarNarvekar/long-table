@@ -4,6 +4,7 @@ import { aimCats, bump, crewOdds, crewState, isOwn, knownFor as crewName, leadOf
 import { applyMark, helpAt, troubled } from './ground';
 import { outNow, sendOut } from './out';
 import { noteJob } from './knows';
+import { frozenOut } from './feared';
 import { leansOf, moodBust, moodOdds, moodFrom, moodOf, MOOD_NOTE } from './mood';
 import { favoursOwedTo } from './favours';
 import { YEAR, dateOf, liveIn, yearOf } from './calendar';
@@ -386,6 +387,7 @@ export function offerJobsMonthly(c: Ctx) {
   if (w.jobs.length > 160) w.jobs = w.jobs.filter((j) => !j.done || j.player).slice(-160);
   const board = boardOf(w);
   if (board.length >= 5) return;
+  if (frozenOut(w, p) && rng.chance(0.65)) return;   // a consigliere has said a word, and nobody has anything for him
   const o = p.outfitId !== null ? w.outfits[p.outfitId] : undefined;
   const reach = reachOf(w, p);
   let pool = weightedDefs(w, p, reach, o).filter((x) => !board.some((j) => j.def === x.def.key));

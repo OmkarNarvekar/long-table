@@ -328,6 +328,7 @@ export const LETTER_ART: Record<string, ArtKey> = {
   christening: 'font', neighbour: 'door', home_trouble: 'door', help_offered: 'envelope', priest_visit: 'church',
   talk_call: 'telephone', word_due: 'envelope', word_broke: 'door', word_house: 'door', word_inherited: 'church', chair_refused: 'table', plot_seen: 'telephone',
   gather_photo: 'door', gather_wedding: 'church', gather_wake: 'church', gather_table: 'table', gather_feast: 'street', gather_ours: 'church', gather_own: 'table',
+  seat_offer: 'table', picked_offer: 'door', feared_yours: 'table', feared_warning: 'car', feared_price: 'envelope', feared_due: 'alley', feared_last: 'door', name_second: 'table',
   crew_aim: 'table', crew_wrong: 'alley', crew_square: 'envelope', crew_even: 'table', man_asks: 'car', man_inside: 'bars', man_drifting: 'door',
   // wars and crackdowns
   crackdown: 'court', cd_inside: 'envelope', cd_witness: 'court', cd_lead: 'street', cd_feed: 'paper', cd_strings: 'envelope', cd_raid: 'telephone',

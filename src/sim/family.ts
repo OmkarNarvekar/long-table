@@ -1,7 +1,7 @@
 // The Family: crews and kick-ups, recruiting, the Sunday table, factions, splits, and the birth and death
 // of outfits. Layer 2.
 import { mindCap } from './minding';
-import { keepMen, makeOwn, roomForOwn } from './crews';
+import { fillPicked, keepMen, makeOwn, mindRank, roomForOwn } from './crews';
 import { liveIn, yearOf } from './calendar';
 import { eraMod } from './era';
 import { HOODS } from './data/places';
@@ -58,6 +58,9 @@ export function assignCrews(c: Ctx, o: Outfit) {
   if (!capos.length) capos = m.filter((p) => p.rank === 'underboss' || p.rank === 'boss');
   if (!capos.length) return;
   const capoIds = new Set(capos.map((p) => p.id));
+  // the underboss and the consigliere take their few first, and what they have is theirs
+  const seconds = capos[0].rank === 'capo' ? m.filter((p) => p.rank === 'underboss' || p.rank === 'consigliere') : [];
+  for (const k of seconds) { capoIds.add(k.id); fillPicked(w, o, k); }
   const size = new Map<number, number>();
   for (const p of m) if (p.capo !== undefined && capoIds.has(p.capo)) size.set(p.capo, (size.get(p.capo) ?? 0) + 1);
   for (const p of m) if (p.rank !== 'soldier' && p.rank !== 'associate') p.capo = undefined;
@@ -97,14 +100,15 @@ export function assignCrews(c: Ctx, o: Outfit) {
     if (mg && isAlive(mg) && mg.outfitId === o.id && mg.rank !== 'none') load.set(mg.id, (load.get(mg.id) ?? 0) + 1);
     else v.manager = undefined;
   }
-  const pool = m.filter((p) => (p.rank === 'associate' || p.rank === 'soldier' || (p.rank === 'capo' && m.length < 8)) && !(p.prisonUntil && p.prisonUntil > w.day));
+  const upstairs = (p: Person) => p.rank === 'capo' || p.rank === 'underboss' || p.rank === 'consigliere';
+  const pool = m.filter((p) => (p.rank === 'associate' || p.rank === 'soldier' || (upstairs(p) && p.id !== w.player.charId)) && !(p.prisonUntil && p.prisonUntil > w.day));
   for (const v of vs) {
     if (v.manager !== undefined) continue;
     let best: Person | undefined, bestScore = -1e9;
     for (const p of pool) {
       const l = load.get(p.id) ?? 0;
-      if (l >= mindCap(skill(p, 'acumen'), p.rank)) continue;
-      const s = skill(p, 'acumen') * 2 - l * 10 + (p.hood === v.hood ? 6 : 0) + p.standing * 0.1 + rng.next() * 3;
+      if (l >= mindCap(skill(p, 'acumen'), mindRank(w, p))) continue;
+      const s = skill(p, 'acumen') * 2 - l * 10 + (p.hood === v.hood ? 6 : 0) + p.standing * 0.1 - (upstairs(p) && m.length >= 8 ? 16 : 0) + rng.next() * 3;
       if (s > bestScore) { bestScore = s; best = p; }
     }
     if (!best && boss && isAlive(boss)) best = boss;

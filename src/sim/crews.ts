@@ -4,7 +4,7 @@
 // All of this is kept for the player's outfit alone: nobody could see it in a rival's, and it would be a month of sums for nothing.
 import { YEAR } from './calendar';
 import type { CrewAim, CrewState, Outfit, Person, Venue, World } from './types';
-import { bumpGen, chron, ensureIndex, getRel, hatred, isAlive, isInside, loyalty, P, recompute, remember, skill, has, siblings, type Ctx } from './world';
+import { age, bumpGen, chron, ensureIndex, getRel, hatred, isAlive, isInside, loyalty, P, recompute, remember, skill, has, siblings, type Ctx } from './world';
 import { members } from './outfits';
 import { fundCovers, infl, onWeekly } from './kit';
 import { first, He, he, his, nm } from './text';
@@ -18,13 +18,78 @@ export const crewHooks: { raise?: (c: Ctx, kind: string, ctx: Record<string, str
 // ---------------------------------------------------------------- how tight it is
 
 /** Whose crew a man is in, named by its capo. A capo is in his own. */
-export const leadOf = (p: Person): number | undefined => (p.rank === 'capo' ? p.id : p.rank === 'soldier' || p.rank === 'associate' ? p.capo : undefined);
+/** Who has men of his own to send: a capo with his crew, and the underboss and the consigliere with a few picked ones. */
+export const leads = (p: Person): boolean => p.rank === 'capo' || p.rank === 'underboss' || p.rank === 'consigliere';
+export const leadOf = (p: Person): number | undefined => (leads(p) ? p.id : p.rank === 'soldier' || p.rank === 'associate' ? p.capo : undefined);
 /** The men of one crew, the capo not counted. */
 export const crewMen = (w: World, lead: number): Person[] => {
   const k = P(w, lead);
   const o = k && k.outfitId !== null ? w.outfits[k.outfitId] : undefined;
   return o ? members(w, o).filter((x) => x.capo === lead && (x.rank === 'soldier' || x.rank === 'associate')) : [];
 };
+
+/** The most men a second can keep: the best few in the outfit, and never a crew. A small outfit can spare fewer. */
+export const MAX_PICKED = 4;
+export const pickedRoom = (men: number): number => (men >= 24 ? MAX_PICKED : men >= 16 ? 3 : men >= 10 ? 2 : 0);
+/** What the street calls them. The underboss's are the ones who get out of the car; the consigliere's are polite. */
+export const PICKED_NAME: Record<string, { all: string; one: string }> = { underboss: { all: 'the Button Men', one: 'a Button Man' }, consigliere: { all: 'the Bag Men', one: 'a Bag Man' } };
+/** One of the few who answer to the underboss or the consigliere and to nobody else. */
+export const isPicked = (w: World, x: Person): boolean => { const k = (x.rank === 'soldier' || x.rank === 'associate') ? P(w, x.capo) : undefined; return isAlive(k) && k.outfitId === x.outfitId && (k.rank === 'underboss' || k.rank === 'consigliere'); };
+/** What he counts as when it comes to minding places: a picked man has as much room as a capo. */
+export const mindRank = (w: World, x: Person): string => (isPicked(w, x) ? 'capo' : x.rank);
+/** Good enough for a chair of his own: a made man, grown, with a name in the outfit. Only such a man is picked. */
+export const PICK_STANDING = 32;
+export const pickable = (w: World, x: Person): boolean => x.rank === 'soldier' && x.standing >= PICK_STANDING && age(w, x) >= 23 && (x.traits.includes('made') || (x.outfitId !== null && w.outfits[x.outfitId]?.kind !== 'family'));
+/** He was passed over for a chair these last three years and still feels it. A place among the few is the usual cure. */
+const smarting = (w: World, x: Person): boolean => {
+  for (const r of ensureIndex(w).rm.get(x.id)?.values() ?? []) if (r.mems.some((m) => m.act === 'passed_over' && w.day - m.day < 3 * YEAR && m.w >= 8)) return true;
+  return false;
+};
+/** Does he put his name up for a chair? Most who want to rise do. Some like it where they are, and say so. */
+export function wantsChair(w: World, x: Person): boolean {
+  let n = 1 + (x.id * 37 % 5) - 2;      // a man's own mind, the same every time he is asked
+  if (x.ambition.kind === 'rise' || x.ambition.kind === 'chair') n += 5;
+  if (x.ambition.kind === 'legit' || x.ambition.kind === 'peace') n -= 3;
+  for (const [t, v] of [['proud', 2], ['greedy', 1], ['humble', -3], ['lonewolf', -2], ['familyman', -1], ['addict', -2], ['drinker', -1], ['patient', 1]] as const) if (has(x, t)) n += v;
+  if (isPicked(w, x)) n -= 2;           // he has a good place already
+  if (age(w, x) > 62) n -= 2;
+  return n > 0;
+}
+const pickScore = (w: World, x: Person, k: Person) => skill(x, k.rank === 'consigliere' ? 'cunning' : 'nerve') * 3 + skill(x, 'discretion') + x.standing * 0.5 + loyalty(w, x.id, k.id) * 0.4 + (x.rank === 'soldier' ? 12 : 0) + (x.capo === k.id ? 25 : 0);
+/** He leaves the crew he was in, and the associates who were with him stay behind in it. */
+export function pickMan(w: World, x: Person, k: Person) {
+  if (x.outfitId !== null) for (const a of members(w, w.outfits[x.outfitId])) if (a.sponsor === x.id) a.sponsor = undefined;
+  x.sponsor = undefined; x.capo = k.id;
+  // whatever chair he did not get, he has something the others have not
+  for (const r of ensureIndex(w).rm.get(x.id)?.values() ?? []) { let any = false; for (const m of r.mems) if (m.act === 'passed_over') { m.w *= 0.3; any = true; } if (any) recompute(r); }
+  bumpGen(w);
+}
+/** The underboss and the consigliere keep their few. The player chooses his own, once he has been given the first of them. */
+export function fillPicked(w: World, o: Outfit, k: Person) {
+  const m = members(w, o), room = pickedRoom(m.length);
+  const has_ = m.filter((x) => (x.rank === 'soldier' || x.rank === 'associate') && x.capo === k.id).sort((a, b) => pickScore(w, b, k) - pickScore(w, a, k) || a.id - b.id);
+  // too many, or a man whose name has gone: he goes back to a crew
+  const kept = has_.filter((x, i) => i < room && (k.id === w.player.charId || (x.rank === 'soldier' && x.standing >= PICK_STANDING - 10)));
+  for (const x of has_.filter((y) => !kept.includes(y))) { x.capo = undefined; x.pledge = undefined; }
+  if (k.id === w.player.charId || kept.length >= room) return;
+  topUp(w, o, k, room - kept.length);
+}
+function topUp(w: World, o: Outfit, k: Person, n: number) {
+  const m = members(w, o);
+  const free = m.filter((x) => pickable(w, x) && x.id !== w.player.charId && !x.pledge && !isPicked(w, x) && !isInside(w, x) && P(w, x.capo)?.houseId !== x.houseId && P(w, x.capo)?.id !== w.player.charId)
+    .map((x) => ({ x, n: pickScore(w, x, k) + (smarting(w, x) ? 30 : 0) })).sort((a, b) => b.n - a.n || a.x.id - b.x.id).map((y) => y.x);
+  for (const x of free.slice(0, n)) pickMan(w, x, k);
+}
+
+/** The player goes upstairs: the best of the men who were with him come along, and the rest go to whoever has the crew next. */
+export function keepBest(w: World, o: Outfit, k: Person) {
+  const m = members(w, o), room = pickedRoom(m.length);
+  const mine = m.filter((x) => (x.rank === 'soldier' || x.rank === 'associate') && x.id !== k.id && (x.capo === k.id || x.pledge?.to === k.id)).sort((a, b) => pickScore(w, b, k) - pickScore(w, a, k) || a.id - b.id);
+  let n = 0;
+  mine.forEach((x) => { if (n < room && pickable(w, x)) { n++; pickMan(w, x, k); } else if (x.capo === k.id) x.capo = undefined; });
+  // nobody goes upstairs quite alone: he is lent a couple to start with
+  if (n < Math.min(2, room)) topUp(w, o, k, Math.min(2, room) - n);
+}
 
 function outfitOf(w: World): Outfit | undefined { const p = me(w); return p && p.outfitId !== null ? w.outfits[p.outfitId] : undefined; }
 
@@ -54,6 +119,7 @@ export function crewOdds(w: World, men: Person[]): { odds: number; note?: string
   const s = crewState(w, lead);
   if (!s || men.filter((x) => leadOf(x) === lead).length < 2) return { odds: 0 };
   const odds = clamp((s.tight - 50) / 50, -1, 1) * 0.04;
+  if (men.some((x) => isPicked(w, x))) return { odds: odds + 0.04, note: `${PICKED_NAME[P(w, men.find((x) => isPicked(w, x))!.capo)!.rank].one} on it` };
   return { odds, note: odds >= 0.012 ? 'the crew is tight' : odds <= -0.012 ? 'the crew is loose' : undefined };
 }
 
@@ -273,7 +339,7 @@ export function joinYou(w: World, x: Person) {
   bumpGen(w);
 }
 /** Is he still with the player? */
-export const withYou = (w: World, x: Person): boolean => { const pl = me(w); return !!pl && (pl.rank === 'capo' ? x.capo === pl.id : isOwn(w, x)); };
+export const withYou = (w: World, x: Person): boolean => { const pl = me(w); return !!pl && (leads(pl) ? x.capo === pl.id : isOwn(w, x)); };
 
 /** What the man who has him now would want for the loss of him. A place he runs goes with him, and that is in the price. */
 export function squarePrice(w: World, x: Person, old: Person): number {
@@ -411,10 +477,10 @@ export function crewsMonthly(c: Ctx, month: number) {
   if (!o || !pl || !isAlive(pl) || o.dissolved) return;
   const crews = (o.crews ??= {});
   const m = members(w, o);
-  const leads = m.filter((p) => p.rank === 'capo');
-  for (const k in crews) if (!leads.some((p) => p.id === Number(k))) delete crews[k];
+  const heads = m.filter(leads);
+  for (const k in crews) if (!heads.some((p) => p.id === Number(k))) delete crews[k];
   const mineLead = leadOf(pl);
-  for (const k of leads) {
+  for (const k of heads) {
     const s = (crews[k.id] ??= { tight: 50 });
     const men = m.filter((x) => x.capo === k.id && (x.rank === 'soldier' || x.rank === 'associate'));
     if (s.known) for (const cat in s.known) { s.known[cat] *= 0.95; if (s.known[cat] < 0.2) delete s.known[cat]; }

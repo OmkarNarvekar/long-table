@@ -2,6 +2,7 @@
 // going over a line: the oath (associate to soldier) and the race for a capo's chair (soldier to capo). They sit on
 // top of the real rules, the oath's five questions in oath.ts and the seat-filling in outfits.ts, and give the man
 // something to do about each one. Above the capos the chair goes by rank and the boss's word (see outfits.ts).
+import { wantsChair } from '../crews';
 import { yearOf } from '../calendar';
 import type { Outfit, Person, Thread, World } from '../types';
 import { age, has, isAlive, isJailed, loyalty, remember, skill, type Ctx } from '../world';
@@ -245,7 +246,7 @@ registerArc(oath);
 const fit = (o: Outfit, p: Person) => (o.kind === 'family' ? p.traits.includes('made') : p.heritage === o.heritage);
 /** Made men who could have the chair, best first, the player left out. */
 function rivalsFor(c: Ctx, o: Outfit, p: Person): Person[] {
-  return members(c.w, o).filter((q) => q.rank === 'soldier' && q.id !== p.id && q.sex === 'm' && age(c.w, q) >= 21 && fit(o, q) && !isJailed(c.w, q)).sort((a, b) => scoreFor(c.w, o, b) - scoreFor(c.w, o, a));
+  return members(c.w, o).filter((q) => q.rank === 'soldier' && q.id !== p.id && wantsChair(c.w, q) && q.sex === 'm' && age(c.w, q) >= 21 && fit(o, q) && !isJailed(c.w, q)).sort((a, b) => scoreFor(c.w, o, b) - scoreFor(c.w, o, a));
 }
 const eligible = (c: Ctx, o: Outfit, p: Person) => p.rank === 'soldier' && p.sex === 'm' && age(c.w, p) >= 23 && p.standing >= 20 && fit(o, p) && (p.joined === undefined || c.w.day - p.joined >= 3 * 365) && !isJailed(c.w, p);
 
@@ -259,6 +260,7 @@ export function holdsSeat(c: Ctx, o: Outfit, capos: number, want: number): boole
   if (!p || !isAlive(p) || p.outfitId !== o.id || !eligible(c, o, p) || w.player.auto) return false;
   const last = w.player.marks?.['race:last'];
   if (last !== undefined && w.day - last < 540) return false;
+  if ((w.player.cool?.['no:capo'] ?? 0) > w.day) return false;      // he has said he does not want one
   const field = rivalsFor(c, o, p);
   if (field.length < 1) return false;
   // a man who is not among the three the table is talking about does not get a race; the old man simply fills the chair

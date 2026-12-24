@@ -1,4 +1,5 @@
 // Layer 2 views: the street map, the Family, the Ledger. Filtered through the fog like everything else.
+import { leads, mindRank } from './crews';
 import { placeNotes, placeView } from './ground';
 import { fmtDate, fmtMonth, yearOf } from './calendar';
 import { RACKETS, VENUE_KINDS } from './data/rackets';
@@ -58,7 +59,7 @@ export function venueView(w: World, v: Venue, src?: Set<number>): VenueView {
   const o = v.owner !== undefined ? w.outfits[v.owner] : undefined;
   const mgr = P(w, v.manager);
   const mineOutfit = !!(pl && o && pl.outfitId === o.id);
-  const knowsBooks = !w.player.fog || mineOutfit && (v.manager === pl.id || pl.rank === 'boss' || pl.rank === 'underboss' || (pl.rank === 'capo' && mgr?.capo === pl.id));
+  const knowsBooks = !w.player.fog || mineOutfit && (v.manager === pl.id || pl.rank === 'boss' || pl.rank === 'underboss' || pl.rank === 'consigliere' || (pl.rank === 'capo' && mgr?.capo === pl.id));
   return {
     id: v.id, hood: v.hood, hoodName: w.hoods[v.hood].name, kind: v.kind, kindLabel: VENUE_KINDS[v.kind].label, name: v.name, street: v.street,
     owner: o?.id, ownerName: o?.name, manager: mgr && (mineOutfit || !w.player.fog || (src ?? sources(w)).has(mgr.id)) ? ref(w, mgr, src) : undefined,
@@ -71,7 +72,7 @@ export function venueView(w: World, v: Venue, src?: Set<number>): VenueView {
 /** The places a man minds, for his page, with the plain sums behind what they bring in. */
 export function runsOf(w: World, p: Person, src?: Set<number>): NonNullable<Dossier['runs']> | undefined {
   const mine = w.venues.filter((v) => v.manager === p.id && v.owner !== undefined);
-  const m = mindingWords(skill(p, 'acumen'), p.rank);
+  const m = mindingWords(skill(p, 'acumen'), mindRank(w, p));
   if (!mine.length && p.rank === 'none') return undefined;
   const places = mine.map((v) => {
     const vv = venueView(w, v, src);
@@ -210,7 +211,7 @@ export function ledgerView(w: World): LedgerView {
   const led = (w.ledger ?? []).slice().reverse();
   const lastMonth = led.filter((l) => w.day - l.day <= 31).reduce((n, l) => n + l.amount, 0);
   const mine = w.venues.filter((v) => pl && v.manager === pl.id).map((v) => venueView(w, v, src));
-  const crew = pl && pl.rank === 'capo' ? w.venues.filter((v) => v.owner === o?.id && v.manager !== pl.id && P(w, v.manager)?.capo === pl.id).map((v) => venueView(w, v, src)) : [];
+  const crew = pl && leads(pl) ? w.venues.filter((v) => v.owner === o?.id && v.manager !== pl.id && P(w, v.manager)?.capo === pl.id).map((v) => venueView(w, v, src)) : [];
   const family = pl && o && (pl.rank === 'boss' || pl.rank === 'underboss' || pl.rank === 'consigliere' || !w.player.fog) ? venuesOf(w, o).filter((v) => v.manager !== pl.id).map((v) => venueView(w, v, src)) : [];
   let washes = 0;
   if (o) for (const v of venuesOf(w, o)) if (v.front && !(v.closedUntil && v.closedUntil > w.day)) washes += VENUE_KINDS[v.kind].washes * v.tier;

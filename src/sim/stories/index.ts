@@ -10,6 +10,7 @@ import './table';
 import './law';
 import './inside';
 import './times';
+import './feared';
 import { ORDERS, ordersRate } from './orders';
 
 /** The keys a storylet uses for the people in it; a held scene whose people have died is not delivered. */
