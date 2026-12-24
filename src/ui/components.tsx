@@ -153,7 +153,7 @@ export const GLOSSARY: Record<string, { title: string; body: ReactNode }> = {
   rackets: { title: 'Rackets', body: <>Each place hosts one racket: numbers, a book, protection, loans and the rest. What it pays depends on the racket, how big the place is (small, middling, big), how well off the neighbourhood is, the heat on it, and above all who minds it: his head for money lifts the take, his discretion keeps the heat off, and his nerve helps hold the place if someone moves on it.</> },
   heat: { title: 'Heat', body: <>How much the law is looking at a place. Heat cuts what it earns, and it builds faster under a man who talks. Quiet men draw less.</> },
   standing: { title: 'Standing', body: <>Weight inside the outfit and on the street. It rises with deeds and favours to the right people, and falls when you are seen to take an insult.</> },
-  made: { title: 'Made', body: <>Took the oath. A made man cannot be touched without sanction, and is expected to keep silence.</> },
+  made: { title: 'Made', body: <>Took the oath. A made man cannot be touched without sanction, and is expected to keep silence. To be made you need five things: a name on the street (standing), something they can point to (a kill, three clean jobs, time inside without talking, or a fearsome reputation), a made man to put your name up, your years served (two or three; nobody is made under 21), and the books open.</> },
   rumour: { title: 'Rumour', body: <>News travels through people, and each telling can blur it. Your version of a killing and the street's version may differ, and the street's version is the one that shapes <T k="respect">respect</T>.</> },
 };
 

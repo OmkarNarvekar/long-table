@@ -1,5 +1,5 @@
 import type { LedgerView } from '../../sim/viewtypes';
-import { Loading, money, T } from '../components';
+import { Hover, Loading, money, T } from '../components';
 import { useQuery } from '../hooks';
 import { VenueRow } from './City';
 import { DebtRow, TroubleRow } from './Debts';
@@ -45,9 +45,9 @@ export function LedgerScreen() {
           <div className="tab-label"><span>THE FAMILY'S BOOKS</span></div>
           <div className="family-top">
             <dl className="facts">
-              <dt>Dirty cash</dt><dd>{money(l.outfit.cash)}</dd>
-              <dt>Clean money</dt><dd>{money(l.outfit.clean ?? 0)}</dd>
-              <dt>Fronts</dt><dd>{l.outfit.fronts} businesses that can wash about {money(l.outfit.washes ?? 0)} a month through their books</dd>
+              <dt><Hover tip="Cash with no paper behind it. Pays the men and the envelopes. A reserve is kept back for that; half of the rest can go through the fronts each month.">Dirty cash</Hover></dt><dd>{money(l.outfit.cash)}</dd>
+              <dt><Hover tip="Money that has been through the books of a legitimate business. About 88 cents on the dollar survives the washing. It buys businesses, pays lawyers, and above a floor the surplus is paid out as dividends once a year.">Clean money</Hover></dt><dd>{money(l.outfit.clean ?? 0)}</dd>
+              <dt><Hover tip="Legitimate businesses of yours. Each can wash an amount a month that grows with its size, and shopkeepers who owe you let you run a little more through their tills. A padlocked front washes nothing.">Fronts</Hover></dt><dd>{l.outfit.fronts} businesses that can wash about {money(l.outfit.washes ?? 0)} a month through their books</dd>
             </dl>
             {l.outfit.income && l.outfit.income.length > 1 && <Spark values={l.outfit.income} />}
           </div>
