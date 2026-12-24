@@ -21,7 +21,7 @@ npm run build      # writes dist/index.html
 npm run dev        # a live development server
 ```
 
-Keys: `space` pauses, `1` to `5` set the speed, `H` `D` `B` `F` `C` `J` `S` `X` `W` `Y` `L` `N` `R` open the screens.
+Keys: `space` pauses (on the night of a score it holds the clock, and `1` to `9` answer or pick a man), `1` to `5` set the speed, `H` `D` `B` `F` `C` `J` `S` `X` `W` `Y` `L` `N` `R` open the screens.
 
 When the hundred years are up, on the first of January, 2020, the clock stops once and the last chapter opens: how the house
 stood, who sat in the chair, what the century cost it, what the city made of it. You can let the years run on after that: the
@@ -45,6 +45,13 @@ The Work is where jobs come from: your capo, your crew, tips from people who owe
 offered depends on the neighbourhood, the places in it, and what kind of man you are; a docks bruiser and a college man
 see different work. You pick the approach, the crew and the split, and the job comes back to you mid-way with a choice.
 Men who come through jobs with you become your set.
+
+The big scores are played out. You get a plan of the place with most of it blank, and some days to fill it in: send men to sit in a
+doorway, follow a wire, buy somebody a drink. You choose the way in, who comes and what goes in the bag. On the night the men
+move about the plan with the clock running, and they know their work, but you can tell any of them to do something else. When
+something goes wrong the clock stops and you say what happens. Then there is the drive home, if anybody follows, and the money
+on a table with everybody looking at it. An everyday job stays quick: one button does it the usual way, and now and then, when it
+has gone well, there is something more to be had by staying.
 
 Before you move on a place you sit down and say who goes in first, who watches the street, and who stays to run it. Men are
 in one place at a time, so a good man out on your work is not minding his own place. Once you are made you can have up to
