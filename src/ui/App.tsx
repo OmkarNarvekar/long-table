@@ -27,22 +27,30 @@ import { play, setSoundEnabled, soundEnabled } from './sound';
 import { exportWorld, saveWorld } from './save';
 import type { World } from '../sim/types';
 
-const NAV: { key: Screen; label: string; kbd: string }[] = [
-  { key: 'house', label: 'The House', kbd: 'H' },
-  { key: 'dossier', label: 'The Dossier', kbd: 'D' },
-  { key: 'board', label: 'The Board', kbd: 'B' },
-  { key: 'family', label: 'The Family', kbd: 'F' },
-  { key: 'city', label: 'The City', kbd: 'C' },
-  { key: 'work', label: 'The Work', kbd: 'J' },
-  { key: 'seats', label: 'Seats of Power', kbd: 'S' },
-  { key: 'war', label: 'The War Room', kbd: 'X' },
-  { key: 'law', label: 'The Department', kbd: 'W' },
-  { key: 'threads', label: 'The Threads', kbd: 'T' },
-  { key: 'yard', label: 'The Yard', kbd: 'Y' },
-  { key: 'ledger', label: 'The Ledger', kbd: 'L' },
-  { key: 'chronicle', label: 'The Chronicle', kbd: 'N' },
-  { key: 'backroom', label: 'The Back Room', kbd: 'R' },
+const NAV_GROUPS: { title: string; keys: Screen[] }[] = [
+  { title: 'Your house', keys: ['house', 'dossier', 'family', 'threads'] },
+  { title: 'The business', keys: ['work', 'ledger', 'backroom'] },
+  { title: 'Power', keys: ['board', 'seats', 'city', 'war'] },
+  { title: 'The law', keys: ['law', 'yard'] },
+  { title: 'The record', keys: ['chronicle'] },
 ];
+const NAV_ALL: Record<Screen, { label: string; kbd: string }> = {
+  house: { label: 'The House', kbd: 'H' },
+  dossier: { label: 'The Dossier', kbd: 'D' },
+  board: { label: 'The Board', kbd: 'B' },
+  family: { label: 'The Family', kbd: 'F' },
+  city: { label: 'The City', kbd: 'C' },
+  work: { label: 'The Work', kbd: 'J' },
+  seats: { label: 'Seats of Power', kbd: 'S' },
+  war: { label: 'The War Room', kbd: 'X' },
+  law: { label: 'The Department', kbd: 'W' },
+  threads: { label: 'The Threads', kbd: 'T' },
+  yard: { label: 'The Yard', kbd: 'Y' },
+  ledger: { label: 'The Ledger', kbd: 'L' },
+  chronicle: { label: 'The Chronicle', kbd: 'N' },
+  backroom: { label: 'The Back Room', kbd: 'R' },
+};
+const NAV: { key: Screen; label: string; kbd: string }[] = NAV_GROUPS.flatMap((g) => g.keys.map((key) => ({ key, ...NAV_ALL[key] })));
 
 /** The engraving at the head of a page. The dossier has a portrait there already, the chronicle a title page and the department its figures. */
 const PAGE_ART: Partial<Record<Screen, ArtKey>> = {
@@ -194,7 +202,10 @@ export function App() {
             <Speed s={s} />
           </header>
           <nav className="rail" aria-label="Screens">
-            {NAV.map((n) => <button key={n.key} className={screen === n.key ? 'on' : ''} onClick={() => go(n.key)}>{n.label}<kbd>{n.kbd}</kbd></button>)}
+            {NAV_GROUPS.map((g) => <div className="grp" key={g.title} role="group" aria-label={g.title}>
+              <h4>{g.title}</h4>
+              {g.keys.map((key) => <button key={key} className={screen === key ? 'on' : ''} onClick={() => go(key)}>{NAV_ALL[key].label}<kbd>{NAV_ALL[key].kbd}</kbd></button>)}
+            </div>)}
             <div className="spacer" />
             <div className="foot">
               <button onClick={() => save()}>Save</button>

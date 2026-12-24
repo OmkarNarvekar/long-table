@@ -120,6 +120,9 @@ p { margin: 0 0 .7em; }
 .rail button.on { color: var(--ink); border-left-color: var(--blood); background: var(--paper-2); }
 .rail button kbd { font-family: var(--type); font-size: 11px; color: var(--ink-3); }
 .rail .spacer { flex: 1; }
+.rail .grp { display: flex; flex-direction: column; gap: 2px; }
+.rail .grp + .grp { margin-top: 8px; }
+.rail .grp h4 { margin: 0; padding: 4px 20px 2px; font: 600 10px var(--type); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
 .rail .foot { padding: 12px 20px; display: flex; flex-direction: column; gap: 6px; }
 .rail .foot button { font-family: var(--serif); font-size: 15px; padding: 4px 0; border-left: 0; color: var(--ink-3); }
 .rail .foot button:hover { background: none; color: var(--ink); }
@@ -572,7 +575,9 @@ pattern .g-cross { fill: none; stroke: var(--ink-3); stroke-width: .45; }
   .rail { flex-direction: row; overflow-x: auto; padding: 0; border-right: 0; border-bottom: 1px solid var(--rule); }
   .rail button { padding: 10px 12px; border-left: 0; border-bottom: 3px solid transparent; font-size: 17px; flex: none; }
   .rail button.on { border-bottom-color: var(--blood); }
-  .rail button kbd, .rail .spacer, .rail .foot { display: none; }
+  .rail button kbd, .rail .spacer, .rail .foot, .rail .grp h4 { display: none; }
+  .rail .grp { flex-direction: row; gap: 0; }
+  .rail .grp + .grp { margin-top: 0; }
   main.page { padding: 18px 16px 60px; overflow: visible; }
   .masthead { flex-wrap: wrap; gap: 8px 14px; }
   .masthead .date { order: 3; flex-basis: 100%; text-align: left; font-size: 16px; }
