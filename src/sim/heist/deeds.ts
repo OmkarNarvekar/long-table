@@ -110,7 +110,8 @@ export function drop(m: Man) { m.path = undefined; m.then = undefined; m.doing =
 export function leave(e: Env, line = true) {
   if (!e.n.out && line) tell(e, 'out');
   e.n.out = 1; e.n.hush = undefined;
-  for (const m of inside(e)) { drop(m); }
+  // whatever has his hands full, he puts it down
+  for (const m of inside(e)) { drop(m); if (m.stuck && m.hurt < 2) m.stuck = Math.min(m.stuck, 9); }
 }
 
 // ---------------------------------------------------------------- the people in the way

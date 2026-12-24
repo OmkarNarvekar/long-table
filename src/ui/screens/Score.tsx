@@ -67,7 +67,7 @@ function File({ f, act, msg, note, look, onClose }: { f: FileView; act: Act; msg
   const [burn, setBurn] = useState(false);
   const set = (q: Partial<Plan>) => void act({ do: 'plan', plan: { ...f.plan, ...q } });
   const pick = (k: string) => (f.taken ? set({ approach: k }) : look(k));
-  const known = f.facts.filter((x) => x.known).length;
+  const known = f.facts.filter((x) => x.known).length, coming = f.men.filter((m) => !m.you && !m.out).length;
   const flip = (id: number) => set({ crew: f.plan.crew.includes(id) ? f.plan.crew.filter((x) => x !== id) : [...f.plan.crew, id] });
   const bag = (k: string) => set({ bag: f.plan.bag.includes(k) ? f.plan.bag.filter((x) => x !== k) : [...f.plan.bag, k] });
   return (
@@ -112,7 +112,7 @@ function File({ f, act, msg, note, look, onClose }: { f: FileView; act: Act; msg
             <div className="hst-men">
               {f.men.map((m) => (
                 <div key={m.id} className="hst-man">
-                  <span className="who"><b>{m.n}</b> <Pips level={m.good} /><small>{m.note}</small></span>
+                  <span className="who"><b>{m.n}</b> <Pips level={m.good} /><small className={m.out ? 'blood' : ''}>{m.out ?? m.note}</small></span>
                   <select value={m.post} aria-label={`What ${m.you ? 'you do' : `${m.n} does`}`} title={f.posts.find((p) => p.k === m.post)?.say} onChange={(e) => set({ posts: { ...f.plan.posts, [m.id]: e.target.value as Post } })}>
                     {f.posts.map((p) => <option key={p.k} value={p.k}>{p.n}</option>)}
                   </select>
@@ -158,7 +158,7 @@ function File({ f, act, msg, note, look, onClose }: { f: FileView; act: Act; msg
         <span className="sp" />
         {!f.taken && <><span className="small muted">{f.no ?? `An hour to set going. It weighs ${f.load} of what you can carry.`}</span><button className="btn" onClick={onClose}>Not yet</button><button className="btn primary" disabled={!!f.no || !!f.ways.find((w) => w.key === f.way)?.why} onClick={() => void act({ do: 'take', way: f.way })}>Take it on</button></>}
         {f.taken && !f.tonight && <button className="btn primary" onClick={onClose}>Close the file</button>}
-        {f.tonight && <><button className="btn" onClick={async () => { const r = await act({ do: 'later' }); if (r?.file && !r.file.tonight) onClose(); }}>Not tonight</button><button className="btn primary" onClick={() => void act({ do: 'go' })}>Go</button></>}
+        {f.tonight && <>{coming < f.crew[0] && <span className="small blood">It wants {f.crew[0]} with you. You have {coming || 'nobody'}.</span>}<button className="btn" onClick={async () => { const r = await act({ do: 'later' }); if (r?.file && !r.file.tonight) onClose(); }}>Not tonight</button><button className="btn primary" onClick={() => void act({ do: 'go' })}>Go</button></>}
       </footer>
     </>
   );
@@ -184,7 +184,6 @@ function Leg({ l, hours, act }: { l: LegCard; hours: number; act: Act }) {
 
 // ---------------------------------------------------------------- the night
 
-const GAUGE: Record<string, string> = { quiet: 'THE HOUSE', guise: 'THEIR EYES', open: 'THE ROOM' };
 const HUSH: Record<string, [string, string]> = { quiet: ['Nobody move', 'As you were'], guise: ['Act natural', 'As you were'], open: ['Shout at them', 'Shout at them'] };
 const HUSH_TIP: Record<string, string> = { quiet: 'Everybody stops and waits for the place to go back to sleep. The clock does not stop.', guise: 'Everybody drops what he is doing and does what he is supposed to be here for.', open: 'It buys quiet. Each time it buys less.' };
 /** How long a step of the clock lasts on the screen. */
@@ -276,8 +275,8 @@ function Night({ id, label, n, map, act, msg }: { id: number; label: string; n: 
           <div className="hst-dials">
             <div className="hst-clock"><b>{n.clock}</b><span>{n.signal ? 'waiting' : `${mmss(n.t)} in`}</span></div>
             <div className={`hst-gauge${n.stir >= 78 ? ' hot' : ''}`}>
-              <div className="k"><span>{GAUGE[n.mode]}</span><b>{n.gauge}</b></div>
-              <div className="g" role="meter" aria-valuenow={n.stir} aria-valuemin={0} aria-valuemax={100} aria-label={GAUGE[n.mode]}>{Array.from({ length: 25 }, (_, i) => <i key={i} className={n.stir > i * 4 ? 'on' : ''} />)}</div>
+              <div className="k"><span>{n.meter.toUpperCase()}</span><b>{n.gauge}</b></div>
+              <div className="g" role="meter" aria-valuenow={n.stir} aria-valuemin={0} aria-valuemax={100} aria-label={n.meter}>{Array.from({ length: 25 }, (_, i) => <i key={i} className={n.stir > i * 4 ? 'on' : ''} />)}</div>
             </div>
           </div>
           {n.law && <div className={`hst-law${n.law.here ? ' here' : ''}`} role="status"><b>THE POLICE</b> {n.law.s}{n.law.secs !== undefined && <span>{mmss(n.law.secs)}</span>}</div>}
@@ -286,7 +285,7 @@ function Night({ id, label, n, map, act, msg }: { id: number; label: string; n: 
               <button key={m.id} className={`${sel === m.id ? 'on' : ''}${m.hurt ? ' hurt' : ''}${m.st === 'dead' || m.st === 'held' || m.hurt >= 2 ? ' out' : ''}`} onClick={() => void pick(m.id)} disabled={!!n.stop || !!n.signal}>
                 <span className="nm"><i>{i + 1}</i><b>{m.n}</b><small>{m.post}</small></span>
                 <span className="dg">{m.doing}{m.calm < 28 && m.st === 'in' ? <em>, and shaking</em> : ''}{m.pct !== undefined && <span className="bar"><i style={{ width: `${Math.round(m.pct * 100)}%` }} /></span>}</span>
-                <span className="ld" aria-label={m.load > 0.04 ? 'carrying' : undefined}>{[0.05, 0.4, 0.75].map((q) => <i key={q} className={m.load >= q ? 'on' : ''} />)}</span>
+                <span className="ld" title={m.load > 0.04 ? 'What he is carrying' : undefined}>{[0.05, 0.4, 0.75].filter((q) => m.load >= q).map((q) => <svg key={q} viewBox="0 0 10 12" aria-hidden="true"><path d="M3.4 1H6.6L6 3Q9.4 5.6 8.6 9.6Q5 11.8 1.4 9.6Q.6 5.6 4 3Z" /></svg>)}</span>
               </button>
             ))}
           </div>

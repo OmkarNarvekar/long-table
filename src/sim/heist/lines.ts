@@ -54,6 +54,13 @@ export function pickLine(e: Env, key: string, bank: readonly string[]): string {
   e.n.said[key] = left.length ? [...used, i] : [i];
   return bank[i];
 }
+const mark = (s: string) => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return `t_${h.toString(36)}`; };
+/** One of several ways of putting a thing on a card, and not one that has been used tonight. Looking at a card uses nothing up; answering it does. */
+export function fresh(e: Env, bank: readonly string[]): string {
+  const left = bank.filter((s) => !e.n.had[mark(s)]);
+  return (e.said = e.rng.pick(left.length ? left : bank));
+}
+export function spend(e: Env) { if (e.said) e.n.had[mark(e.said)] = 1; e.said = undefined; }
 export function tell(e: Env, key: keyof typeof LINES, k?: NightLine['k'], who: Parameters<typeof fmt>[2] = {}) {
   say(e, pickLine(e, key, LINES[key]), k, who);
 }
@@ -96,7 +103,7 @@ export const LINES = {
   cars: ['Two cars at the end of the street, with their lights off.', 'Tyres outside, and doors, and somebody giving orders.'],
   // ---------------------------------------------------------- guns out
   in_open: ['{M} {says|say} it once, not loudly. Everybody down, hands where they can be seen.', '{M} {shows|show} the gun and {tells|tell} them all to look at the floor.'],
-  held: ['{F} has {fhis} hands up.', '{F} gets down on the floor, slowly, minding {fhis} clothes.'],
+  held: ['{F} has {fhis} hands up.', '{F} gets down, slowly, minding {fhis} clothes.'],
   sweeps: ['{M} {brings|bring} {f} out of {r} by the collar.', '{M} {finds|find} {f} in {r} and {sits|sit} {fhim} down.'],
   tills: ['{M} {goes|go} along the drawers.', '{M} {is|are} over the counter.'],
   // ---------------------------------------------------------- waiting

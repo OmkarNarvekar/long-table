@@ -100,7 +100,7 @@ export function factOf(w: World, job: Job, s: Score, approach: string, k: Know):
       const sits = Math.max(1, Math.round(g.round![0][1] / 60));
       return `${Cap(g.n ?? (g.k === 'watch' ? 'the watchman' : 'he'))} sits in ${home} ${sits > 1 ? `about ${num(sits)} minutes` : 'about a minute'}, goes by ${list(stops)}, and comes back. All of it takes ${num(Math.round(secs / 60))} minutes.`;
     }
-    case 'beat': return s.have.beat ? 'He has had an envelope. He will be on the other side of the ward.' : way.beat ? `He comes along by ${roomSay(p, way.beat[0])} every twenty minutes or so, trying the handles.` : 'There is one on the south pavement most days, going the other way.';
+    case 'beat': return s.have.beat ? 'The patrolman has had an envelope. He will be on the other side of the ward.' : way.beat ? `The patrolman comes along by ${roomSay(p, way.beat[0])} every twenty minutes or so, trying the handles.` : 'There is a patrolman on the south pavement most days, going the other way.';
     case 'doors': {
       const shut = p.doors.filter((d) => d.lk !== 'wall' && d.lk !== 'safe' && (!d.hid || s.known.back)).map((d) => ({ d, l: way.set?.[d.id] ?? d.lock })).filter((x) => x.l > 0);
       const word = (l: number) => (l >= 3 ? 'very good' : l === 2 ? 'good' : 'poor');

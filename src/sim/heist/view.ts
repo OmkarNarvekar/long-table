@@ -61,7 +61,7 @@ function mapOf(p: Place, know: (k: Know) => boolean, shown: (id: string) => bool
 
 export interface WayCard { key: string; label: string; hint: string; why?: string; mode: Mode; how: string; pay: [number, number]; /** the hands it needs, in words */ wants: string; months?: number; cost?: number; at: string }
 export interface LegCard { k: string; label: string; what: string; cost?: number; done?: 1; out?: { n: string; days: number }; men: { id: number; n: string; p: number; hours: number; lv: number }[]; no?: string; role?: string }
-export interface ManCard { id: number; n: string; you?: 1; sex: 'm' | 'f'; post: Post; trades: { r: string; n: string; lv: number }[]; ref?: PersonRef; good: 0 | 1 | 2 | 3; note: string }
+export interface ManCard { id: number; n: string; you?: 1; sex: 'm' | 'f'; post: Post; trades: { r: string; n: string; lv: number }[]; ref?: PersonRef; good: 0 | 1 | 2 | 3; note: string; /** why he will not be there on the night, as things stand */ out?: string }
 export interface CandCard { id: number; n: string; ref: PersonRef; word: 'yes' | 'maybe' | 'no'; why: string; trades: { r: string; n: string; lv: number }[]; in?: 1; asked?: -1 | 1; jobs: number }
 export interface FileView {
   id: number; label: string; blurb: string; hood: string; street: string; place: string; source: string; giver?: PersonRef; ground?: string; roles: string[];
@@ -113,9 +113,10 @@ export function fileView(w: World, job: Job, look?: string): FileView {
   const bag = bagFor(w, job, s, key);
   const costs = plan.bag.reduce((n, k) => n + dear(w, bag.find((b) => b.k === k)?.cost ?? 0), 0) + (ap.cost ?? 0);
   const post = (p: Person): Post => plan.posts[p.id] ?? 'bags';
+  const absent = (p: Person) => { const k = cands.find((c) => c.id === p.id); return p.died !== undefined ? 'dead' : isInside(w, p) ? 'in a cell' : !k ? 'out on other work' : k.word === 'no' ? 'will not come now' : undefined; };
   const men: ManCard[] = [pl, ...crew].map((p) => {
     const q = POST[post(p)], lv = Math.max(tradeLevel(p, q.role), q.or ? tradeLevel(p, q.or) : 0) as 0 | 1 | 2 | 3;
-    return { id: p.id, n: p === pl ? 'You' : p.first, ...(p === pl ? { you: 1 as const } : {}), sex: p.sex, post: post(p), trades: tradesFor(w, p), ref: ref(w, p, src), good: lv, note: lv ? `${LEVELS[lv].word} ${ROLE_LABEL[q.or && tradeLevel(p, q.or) > tradeLevel(p, q.role) ? q.or : q.role]}` : 'new to it' };
+    return { id: p.id, n: p === pl ? 'You' : p.first, ...(p === pl ? { you: 1 as const } : {}), sex: p.sex, post: post(p), trades: tradesFor(w, p), ref: ref(w, p, src), ...(p !== pl && absent(p) ? { out: absent(p) } : {}), good: lv, note: lv ? `${LEVELS[lv].word} ${ROLE_LABEL[q.or && tradeLevel(p, q.or) > tradeLevel(p, q.role) ? q.or : q.role]}` : 'new to it' };
   });
   const tw = twistOf(job);
   const lawNow = law.response(w, job.hood, job.outfit);
@@ -163,7 +164,7 @@ export interface FolkDot { id: string; k: string; n: string; x: number; y: numbe
 export interface CardView { k: string; title: string; text: string; opts: { key: string; label: string; hint?: string; p?: number; who?: string; off?: string; cost?: number }[] }
 export interface NightView {
   mode: Mode; clock: string; t: number; hush?: 1; out?: 1; signal?: 1;
-  stir: number; gauge: string; calmest?: string;
+  stir: number; gauge: string; /** whose temper it is */ meter: string; calmest?: string;
   men: ManDot[]; folk: FolkDot[]; light: string[];
   doors: Record<string, 0 | 1>; fix: Record<string, { u: number; of: number; open?: 1; off?: 1; pct?: number }>; show: string[];
   car: { x: number; y: number; r: string; load: number; v: number; away?: 1; gone?: 1 }; hand: number; worth?: number;
@@ -190,11 +191,14 @@ function doingOf(e: Env, m: Man): string {
 }
 const gaugeWord = (e: Env): string => {
   const v = e.n.stir;
+  if (e.p.t === 'street') return v < 20 ? 'Nobody has turned round' : v < 44 ? 'Heads are turning' : v < 66 ? 'A crowd' : v < 86 ? 'Somebody is shouting' : 'They are all running';
   if (e.n.mode === 'quiet') return v < 12 ? 'Asleep' : v < 32 ? 'Settled' : v < 55 ? 'Listening' : v < 78 ? 'Awake' : 'Up and about';
   if (e.n.mode === 'guise') return v < 14 ? 'Nobody is looking' : v < 36 ? 'A glance or two' : v < 60 ? 'Wondering' : v < 82 ? 'Asking each other' : 'They know';
   return v < 20 ? 'Face down' : v < 44 ? 'Quiet' : v < 66 ? 'Restless' : v < 86 ? 'Somebody will run' : 'Coming apart';
 };
-export const GAUGE_N: Record<Mode, string> = { quiet: 'The house', guise: 'Their eyes', open: 'The room' };
+const METER: Record<Mode, string> = { quiet: 'The house', guise: 'Their eyes', open: 'The room' };
+/** What came of the last thing said stays up for a dozen ticks or so, and is in the log after that. */
+const WORD_S: Record<Mode, number> = { quiet: 150, guise: 90, open: 45 };
 
 export function nightView(w: World, job: Job): { map: MapView; night: NightView } | undefined {
   const s = job.score, way = wayOf(job, job.approach);
@@ -243,14 +247,14 @@ export function nightNow(e: Env): NightView {
   const hand = n.men.reduce((q, x) => q + (x.st === 'in' || x.st === 'car' ? x.v : 0), 0);
   return {
     mode: n.mode, clock: clockFace(n.at + n.t), t: n.t, ...(n.hush ? { hush: 1 as const } : {}), ...(n.out ? { out: 1 as const } : {}), ...(n.signal ? { signal: 1 as const } : {}),
-    stir: Math.round(n.stir), gauge: gaugeWord(e), men, folk, light: street ? p.rooms.map((r) => r.id) : [...lit],
+    stir: Math.round(n.stir), gauge: gaugeWord(e), meter: street ? 'The street' : METER[n.mode], men, folk, light: street ? p.rooms.map((r) => r.id) : [...lit],
     doors, fix, show: p.fixes.filter((f) => shownFix(e, f.id)).map((f) => f.id),
     car: { x: n.car.x, y: n.car.y, r: n.car.r, load: Math.min(1, n.car.load / n.car.cap), v: Math.round(n.car.v), ...(n.car.away !== undefined && n.car.away > n.t ? { away: 1 as const } : {}), ...(n.car.gone ? { gone: 1 as const } : {}) }, hand: Math.round(hand),
     ...(e.s.known.goods ? { worth: e.s.worth } : {}),
     ...(L.here !== undefined ? { law: { s: 'They are outside', here: 1 as const, cover: L.cover ?? [] } } : L.called !== undefined && L.known ? { law: { s: 'On their way', secs: Math.max(0, L.due! - n.t) } } : {}),
     ...(m ? { moment: { p: m.p, why: m.why } } : {}),
     log: n.log.slice(-14), ...(c ? { stop: { k: c.k, title: c.title, text: c.text, opts: c.opts.map((o) => ({ key: o.key, label: o.label, ...(o.hint ? { hint: o.hint } : {}), ...(o.p !== undefined ? { p: o.p } : {}), ...(o.who ? { who: o.who.you ? 'You' : o.who.n } : {}), ...(o.off ? { off: o.off } : {}), ...(o.cost ? { cost: o.cost } : {}) })) } } : {}),
-    ...(c ? { spot: spotOf(e) } : {}), ...(n.word ? { word: { s: n.word.s, ...(n.word.ok !== undefined ? { ok: n.word.ok } : {}) } } : {}), ...(n.over ? { over: 1 as const } : {}),
+    ...(c ? { spot: spotOf(e) } : {}), ...(n.word && n.t - (n.word.at ?? n.t) < WORD_S[n.mode] ? { word: { s: n.word.s, ...(n.word.ok !== undefined ? { ok: n.word.ok } : {}) } } : {}), ...(n.over ? { over: 1 as const } : {}),
   };
 }
 /** Where the eye should go when the clock stops: the stranger it is about, or the man, or the thing. */
@@ -260,7 +264,9 @@ function spotOf(e: Env): [number, number] | undefined {
   const f = st.f !== undefined ? e.n.folk.find((q) => q.id === st.f && q.st !== 'off') : undefined;
   const m = st.m !== undefined ? e.n.men.find((q) => q.id === st.m) : undefined;
   const o = st.on !== undefined ? e.p.fixes.find((q) => q.id === st.on) ?? e.p.doors.find((q) => q.id === st.on) : undefined;
-  const at = f ?? m ?? o;
+  // out in the street with nobody named, it is happening beside whoever is doing the work
+  const near = e.p.t === 'street' ? [...e.n.men].filter((q) => q.st === 'in' && q.post !== 'watch').sort((a, b) => Number(b.post === 'lead') - Number(a.post === 'lead'))[0] : undefined;
+  const at = f ?? m ?? o ?? near;
   return at ? [at.x, at.y] : undefined;
 }
 /** Everything one man could be told to do from where he is, for the drawing to light up. */

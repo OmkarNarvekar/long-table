@@ -8,6 +8,8 @@ import type { Door, Fix, Folk, Know, Man, Night, Place, Room, Score, Step, Way }
 export interface Env {
   s: Score; n: Night; p: Place; way: Way; rng: Rng; year: number;
   m?: Man; f?: Folk; r?: string;
+  /** The wording last picked by `fresh`, so that a choice can use it up. */
+  said?: string;
 }
 
 export const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));

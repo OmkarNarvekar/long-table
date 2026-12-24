@@ -5,7 +5,7 @@ import type { Folk, Man, Stop } from './types';
 import { best, chance, clamp, crewIn, dist, doorOf, fixOf, inside, knows, lead, lookout, roomOf, spot, trait, trouble as canShout, type Env } from './env';
 import { beside, bolt, callLaw, did, doorNow, drop, fixNow, halt, hit, hold, hurtFolk, later, leave, loud, nearestTo, openDoor, phones, seenBy, send, sendFolk, shake, shot, steady, stir, tie, trip } from './deeds';
 import { bindReady, drive, HOW_LABEL, mins, setTo, takeOdds, ways } from './night';
-import { fmt, say } from './lines';
+import { fmt, fresh, pickLine, say, spend } from './lines';
 import { Rng } from '../rng';
 
 export interface TOpt {
@@ -123,7 +123,7 @@ const still = (e: Env, plus: number, label = 'Everybody still.'): TOpt => {
 add({
   coming: {
     title: 'Footsteps',
-    text: (e) => fmt(e, e.rng.pick(['{m} {holds|hold} up a hand. {F} is on {fhis} way to {r}.', 'You can hear keys. {F} is coming to {r}, and {fhe} is not hurrying.', '"Here {fhe} comes," {says|say} {m}. {F} is two doors from {r}.']).replace('"Here {fhe} comes," {says|say} {m}', '"Here {fhe} comes"')),
+    text: (e) => fmt(e, fresh(e, ['{m} {holds|hold} up a hand. {F} is on {fhis} way to {r}.', 'You can hear keys. {F} is coming to {r}, and {fhe} is not hurrying.', '"Here {fhe} comes," {says|say} {m}. {F} is two doors from {r}.']).replace('"Here {fhe} comes," {says|say} {m}', '"Here {fhe} comes"')),
     opts: (e) => {
       const f = F(e), here = crewIn(e, e.r!);
       const m = top(e, 'muscle', 'nerve', here);
@@ -137,7 +137,7 @@ add({
   },
   walked_in: {
     title: (e) => fmt(e, '{F}'),
-    text: (e) => fmt(e, e.rng.pick(['The door opens, and it is {f}, with a lamp in one hand and a sandwich in the other. {m} {is|are} six feet away.', '{F} walks into {r} in {fhis} socks. Nobody heard {fhim}. {m} {is|are} the nearest.', 'A light comes on in {r}. {F} is standing under it, trying to understand.'])),
+    text: (e) => fmt(e, fresh(e, ['The door opens, and it is {f}, with a lamp in one hand and a sandwich in the other. {m} {is|are} six feet away.', '{F} walks into {r} in {fhis} socks. Nobody heard {fhim}. {m} {is|are} the nearest.', 'A light comes on in {r}. {F} is standing under it, trying to understand.'])),
     opts: (e) => {
       const f = F(e), m = near(e, f), here = crewIn(e, f.r);
       const out: TOpt[] = [muscle(e, f, top(e, 'muscle', 'nerve', here), 0, 'Take him. Now.')];
@@ -149,7 +149,7 @@ add({
   },
   seen: {
     title: 'The lamp stops',
-    text: (e) => fmt(e, e.rng.pick(['The light has found {m}. {F} says, "Who is that?" and then, because it is a night for it, "Is that you, Father?"', '{F} is looking straight at {m}. Neither of you has decided what to do about it.', 'The lamp has come back to {ms} shoes, and is going slowly up.'])),
+    text: (e) => fmt(e, fresh(e, ['The light has found {m}. {F} says, "Who is that?" and then, because it is a night for it, "Is that you, Father?"', '{F} is looking straight at {m}. Neither of you has decided what to do about it.', 'The lamp has come back to {ms} shoes, and is going slowly up.'])),
     opts: (e) => { const f = F(e), here = crewIn(e, f.r); return [muscle(e, f, top(e, 'muscle', 'nerve', here), 0.02, 'Take him.'), showGun(e, f, top(e, 'gun', 'nerve', here)), bluff(e, f, top(e, 'talker', 'presence', here), '"Thank God. Where is the way out of this place?"', -0.1, '{F} says people have died in here of being lost. {Fhe} walks {m} to the stairs, and holds the door, and {m} {comes|come} back up.')]; },
   },
   finds: {
@@ -236,7 +236,7 @@ add({
 
   wired: {
     title: 'There is a wire',
-    text: (e, st) => fmt(e, e.rng.pick(['{M} {stops|stop} with {his} hand an inch from {on}. There is a wire on it, painted over.', '"Nobody touch that," {says|say} {m}. There is a thread of copper along the edge of {on}, going up into the wall.']).replace('"Nobody touch that," {says|say} {m}', M(e).you ? '"Nobody touch that," you say' : '"Nobody touch that," says {m}'), { x: { on: thing(e, st.on) } }),
+    text: (e, st) => fmt(e, fresh(e, ['{M} {stops|stop} with {his} hand an inch from {on}. There is a wire on it, painted over.', '"Nobody touch that," {says|say} {m}. There is a thread of copper along the edge of {on}, going up into the wall.']).replace('"Nobody touch that," {says|say} {m}', M(e).you ? '"Nobody touch that," you say' : '"Nobody touch that," says {m}'), { x: { on: thing(e, st.on) } }),
     opts: (e, st) => {
       const m = M(e), lv = m.lv.mechanic ?? 0, box = e.p.fixes.find((f) => f.k === 'alarm');
       const go = () => { setTo(e, m, st.on!); };
@@ -261,7 +261,7 @@ add({
   },
   silent: {
     title: 'Nothing rang',
-    text: (e) => fmt(e, e.rng.pick(['{M} {looks|look} at the needle on the box, and it is on the wrong side. Nothing rang here. It rang somewhere else.', '"That has gone through," {says|say} {m}. "I felt it go."']).replace('"That has gone through," {says|say} {m}', M(e).you ? '"That has gone through," you say' : '"That has gone through," says {m}') + ` The precinct is about ${e.n.law.mins} minutes off, and they started when we did.`),
+    text: (e) => fmt(e, fresh(e, ['{M} {looks|look} at the needle on the box, and it is on the wrong side. Nothing rang here. It rang somewhere else.', '"That has gone through," {says|say} {m}. "I felt it go."']).replace('"That has gone through," {says|say} {m}', M(e).you ? '"That has gone through," you say' : '"That has gone through," says {m}') + ` The precinct is about ${e.n.law.mins} minutes off, and they started when we did.`),
     opts: (e) => [
       { key: 'go', label: 'Out. Now, while the street is empty.', run: () => { leave(e, false); return 'Nobody argues.'; } },
       { key: 'work', label: 'Fill the bags. I will watch the clock.', run: () => { shake(e, 6); return 'You take out your watch and hold it where they can all see your face.'; } },
@@ -287,7 +287,7 @@ add({
   },
   wont: {
     title: (e) => fmt(e, '{F}'),
-    text: (e, st) => fmt(e, e.rng.pick(['{F} says {fhe} cannot open it. {Fhe} says it twice, and looks at the clock on the wall while {fhe} says it.', '{F} has got the first number, and then {fhis} hands have started, and {fhe} has lost it.', '"It takes two keys," says {f}. "The other one is in Florida." {Fhe} is looking at {fhis} shoes.']), { x: { on: thing(e, st.on) } }),
+    text: (e, st) => fmt(e, fresh(e, ['{F} says {fhe} cannot open it. {Fhe} says it twice, and looks at the clock on the wall while {fhe} says it.', '{F} has got the first number, and then {fhis} hands have started, and {fhe} has lost it.', '"It takes two keys," says {f}. "The other one is in Florida." {Fhe} is looking at {fhis} shoes.']), { x: { on: thing(e, st.on) } }),
     opts: (e, st) => {
       const f = F(e), t = top(e, 'talker', 'presence'), g = top(e, 'gun', 'nerve'), m = M(e);
       const now = () => (fixOf(e, st.on!) ? fixNow(e, st.on!) : doorNow(e, st.on!));
@@ -316,7 +316,7 @@ add({
   },
   stubborn: {
     title: 'The lock',
-    text: (e, st) => fmt(e, e.rng.pick(['{M} {has|have} been at {on} twice, and it is still {on}.', '"It is a good lock," {says|say} {m}. That is not what anybody wanted to hear about {on}.']).replace('"It is a good lock," {says|say} {m}', M(e).you ? '"It is a good lock," you say' : '"It is a good lock," says {m}'), { x: { on: thing(e, st.on) } }),
+    text: (e, st) => fmt(e, fresh(e, ['{M} {has|have} been at {on} twice, and it is still {on}.', '"It is a good lock," {says|say} {m}. That is not what anybody wanted to hear about {on}.']).replace('"It is a good lock," {says|say} {m}', M(e).you ? '"It is a good lock," you say' : '"It is a good lock," says {m}'), { x: { on: thing(e, st.on) } }),
     opts: (e, st) => {
       const m = M(e), o = inside(e).filter((q) => q !== m && q.post !== 'watch').sort((a, b) => (b.lv.mechanic ?? 0) - (a.lv.mechanic ?? 0))[0], b = top(e, 'muscle', 'nerve');
       const again = ways(e, m, st.on!).find((w) => w.how === 'pick');
@@ -340,7 +340,7 @@ add({
   },
   found: {
     title: 'Something else',
-    text: (e, st) => fmt(e, e.rng.pick(['{M} {has|have} pulled back a curtain, and there {it}. Nobody told us about it.', 'Nobody mentioned {on}. {M} {is|are} looking at it, and then at you.']).replace('there {it}', `there ${/s$/.test(thing(e, st.on)) ? 'are' : 'is'} {on}`), { x: { on: thing(e, st.on) } }),
+    text: (e, st) => fmt(e, fresh(e, ['{M} {has|have} pulled back a curtain, and there {it}. Nobody told us about it.', 'Nobody mentioned {on}. {M} {is|are} looking at it, and then at you.']).replace('there {it}', `there ${/s$/.test(thing(e, st.on)) ? 'are' : 'is'} {on}`), { x: { on: thing(e, st.on) } }),
     opts: (e, st) => [
       { key: 'yes', label: 'Take that too.', hint: 'It will cost time.', run: () => { e.n.had[`want_${st.on}`] = 1; e.n.idle = 0; return ''; } },
       { key: 'no', label: 'We came for what we came for.', run: () => { fixNow(e, st.on!).off = 1; steady(e, 5); return '{M} {lets|let} the curtain fall.'; } },
@@ -382,7 +382,7 @@ add({
   },
   nerve: {
     title: 'His hands',
-    text: (e) => fmt(e, e.rng.pick(['{M} {has|have} put {his} bag down. {He} {is|are} breathing through {his} mouth and looking at the door.', '"I can\'t," {m} {says|say}. "I can\'t. I\'m sorry. Listen. I can\'t."'])),
+    text: (e) => fmt(e, fresh(e, ['{M} {has|have} put {his} bag down. {He} {is|are} breathing through {his} mouth and looking at the door.', '"I can\'t," {m} {says|say}. "I can\'t. I\'m sorry. Listen. I can\'t."'])),
     opts: (e) => {
       const m = M(e), l = lead(e), kind = clamp(chance(e, l, 0.55, 'talker', 'presence'), 0.05, 0.95), hard = clamp(chance(e, l, 0.5, 'muscle', 'nerve'), 0.05, 0.95);
       const car = e.n.car;
@@ -409,7 +409,7 @@ add({
 
   asks: {
     title: (e) => fmt(e, '{F}'),
-    text: (e) => fmt(e, e.rng.pick(['{F} has been watching {m} for some time, and now {fhe} comes over. "Who did you say you were with?"', '"I don\'t know you," says {f} to {m}, not unkindly. "I know everybody."', '{F} has put down {fhis} work. "Has somebody signed you in?"'])),
+    text: (e) => fmt(e, fresh(e, ['{F} has been watching {m} for some time, and now {fhe} comes over. "Who did you say you were with?"', '"I don\'t know you," says {f} to {m}, not unkindly. "I know everybody."', '{F} has put down {fhis} work. "Has somebody signed you in?"'])),
     opts: (e) => {
       const f = F(e), t = top(e, 'talker', 'presence'), m = near(e, f), g = top(e, 'gun', 'nerve');
       const u = e.s.have.uniforms ? 0.1 : 0, w = knows(e, 'who') ? 0.08 : 0;
@@ -427,7 +427,7 @@ add({
 
   draws: {
     title: (e) => fmt(e, '{F}'),
-    text: (e) => fmt(e, e.rng.pick(['{F} has {fhis} hand on {fhis} holster, and has not made up {fhis} mind. {Fhe} is looking at {m}.', '{F} is a yard from the wall with {fhis} coat unbuttoned. You can see the thought going across {fhis} face.'])),
+    text: (e) => fmt(e, fresh(e, ['{F} has {fhis} hand on {fhis} holster, and has not made up {fhis} mind. {Fhe} is looking at {m}.', '{F} is a yard from the wall with {fhis} coat unbuttoned. You can see the thought going across {fhis} face.'])),
     opts: (e) => {
       const f = F(e), m = near(e, f), t = top(e, 'talker', 'presence');
       const down = () => { f.armed = undefined; hold(e, f); };
@@ -452,19 +452,24 @@ add({
   },
   restless: {
     title: 'The room',
-    text: (e) => fmt(e, e.rng.pick(['{F} has begun to cry, with no noise, and it is spreading. The man beside {fhim} is looking at the door.', 'They are starting to look at one another. That is how it begins. {F} has moved a foot nearer to the wall.', '"My heart," {f} is saying. "My heart, my heart." It may be true.'])),
+    text: (e) => fmt(e, fresh(e, ['{F} has begun to cry, with no noise, and it is spreading. The man beside {fhim} is looking at the door.', 'They are starting to look at one another. That is how it begins. {F} has moved a foot nearer to the wall.', '"My heart," {f} is saying. "My heart, my heart." It may be true.', 'Somebody asks what time it is. Somebody tells him. Now all of them know how long it has been.'])),
     opts: (e) => {
       const f = F(e), t = top(e, 'talker', 'presence', crewIn(e, f.r).length ? crewIn(e, f.r) : undefined), g = top(e, 'gun', 'nerve');
+      // the same promise is worth less each time it is made
+      const nth = clamp(e.n.had.uneasy ?? 1, 1, 3) - 1, fired = !!e.n.had.ceiling;
+      const say = ['"Two more minutes, and you can all go home and tell them about it."', '"I know what I said. It is two minutes from now."', '"Count the tiles. When you get to the wall we will be gone."'][nth];
+      const yes = ['Somebody laughs. It is the wrong kind of laugh, and it helps.', 'They believe it a second time, or they are being polite.', 'You can see their lips moving. One of them is on his second wall.'][nth];
+      const no = ['Nobody believes the two minutes.', '"You said that," says {f}.', 'Nobody counts.'][nth];
       return [
-        { key: 'soft', label: '"Two more minutes, and you can all go home and tell them about it."', who: t, p: clamp(chance(e, t, 0.6, 'talker', 'presence'), 0.05, 0.95), run: (ok) => { if (ok) { stir(e, -26); e.n.had.calmed = 1; did(t, 'talk'); e.n.tally.kind++; return 'Somebody laughs. It is not a good laugh, but it is a laugh.'; } stir(e, 8); return 'Nobody believes the two minutes.'; } },
-        { key: 'let', label: `Let ${f.sex === 'f' ? 'her' : 'him'} sit up, and give ${f.sex === 'f' ? 'her' : 'him'} some water.`, hint: 'It costs a minute and a pair of hands.', who: t, run: () => { stir(e, -20); t.stuck = 24; e.n.tally.kind++; if (!f.face) { f.face = 1; e.n.tally.faces++; } did(t, 'kind'); return '{F} holds the cup with both hands. {Fhe} has a good look at {m}, and says thank you.'; } },
-        { key: 'roof', label: 'Put one in the ceiling.', hint: 'They will lie still. The street will hear it.', who: g, run: () => { shot(e, f.r); stir(e, -70); shake(e, 5); return 'After that nobody moves at all. Plaster comes down on their backs like snow.'; } },
+        { key: 'soft', label: say, who: t, p: clamp(chance(e, t, 0.6 - nth * 0.13, 'talker', 'presence'), 0.05, 0.95), run: (ok) => { if (ok) { stir(e, -26); e.n.had.calmed = 1; did(t, 'talk'); e.n.tally.kind++; return yes; } stir(e, 8); return no; } },
+        { key: 'let', label: `Let ${f.sex === 'f' ? 'her' : 'him'} sit up, and give ${f.sex === 'f' ? 'her' : 'him'} some water.`, hint: 'It costs a minute and a pair of hands.', who: t, run: () => { stir(e, -20); t.stuck = 24; e.n.tally.kind++; if (!f.face) { f.face = 1; e.n.tally.faces++; } did(t, 'kind'); return pickLine(e, 'water', ['{F} holds the cup with both hands. {Fhe} has a good look at {m}, and says thank you.', '{F} drinks half of it and passes the rest along the floor. It goes all the way down the line.', '{F} says it is warm. {M} {says|say} that {he} {knows|know}.']); } },
+        { key: 'roof', label: fired ? 'Put another one in the ceiling.' : 'Put one in the ceiling.', hint: fired ? 'They are getting used to it. The street is not.' : 'They will lie still. The street will hear it.', who: g, run: () => { shot(e, f.r); stir(e, fired ? -34 : -70); shake(e, 5); e.n.had.ceiling = 1; return fired ? 'They put their hands over their heads again. Less plaster comes down this time.' : 'After that nobody moves at all. Plaster comes down on their backs like snow.'; } },
       ];
     },
   },
   hero: {
     title: 'A hero',
-    text: (e) => fmt(e, e.rng.pick(['{F} has got up. {Fhe} is walking towards {m} with {fhis} hand out, as you would to a child with a knife.', '{F} has got hold of a chair. {Fhe} has the look of somebody who has been made a fool of once already today.'])),
+    text: (e) => fmt(e, fresh(e, ['{F} has got up. {Fhe} is walking towards {m} with {fhis} hand out, as you would to a child with a knife.', '{F} has got hold of a chair. {Fhe} has the look of somebody who has been made a fool of once already today.'])),
     opts: (e) => {
       const f = F(e), m = near(e, f), b = top(e, 'muscle', 'nerve', crewIn(e, f.r).length ? crewIn(e, f.r) : undefined);
       return [
@@ -487,7 +492,7 @@ add({
   },
   cars: {
     title: 'They are coming',
-    text: (e) => fmt(e, e.rng.pick(['{M} {has|have} seen them. Two cars at the far end, no lights, no siren. There is a minute, if that.', 'Two notes and then two more from {m}, outside. That was the signal nobody wanted. There is a minute, if they stop to talk it over.'])),
+    text: (e) => fmt(e, fresh(e, ['{M} {has|have} seen them. Two cars at the far end, no lights, no siren. There is a minute, if that.', 'Two notes and then two more from {m}, outside. That was the signal nobody wanted. There is a minute, if they stop to talk it over.'])),
     opts: (e) => [
       { key: 'go', label: 'Out. Leave the rest.', run: () => { leave(e, false); return 'Nobody needs telling twice.'; } },
       { key: 'last', label: 'Finish what is in your hands.', hint: 'It will be close.', run: () => { e.n.had.last = 1; for (const m of inside(e)) if (m.doing?.k === 'bag') m.doing.left = Math.min(m.doing.left, 4); shake(e, 8); return 'They finish what is in their hands. Everybody is listening to something else.'; } },
@@ -543,7 +548,7 @@ add({
 
   tug: {
     title: 'He will not let go',
-    text: (e) => fmt(e, e.rng.pick(['{F} has both arms round it and has sat down on the pavement. {M} {is|are} pulling, and {f} is coming along with it.', '{F} has the strap wound round {fhis} wrist. {Fhe} is shouting, and heads are turning.'])),
+    text: (e) => fmt(e, fresh(e, ['{F} has both arms round it and has sat down on the pavement. {M} {is|are} pulling, and {f} is coming along with it.', '{F} has the strap wound round {fhis} wrist. {Fhe} is shouting, and heads are turning.'])),
     opts: (e) => {
       const f = F(e), m = M(e), g = top(e, 'gun', 'nerve');
       const got = () => { hold(e, f); const id = f.has; if (id) { const fx = fixOf(e, id)!; const u = fixNow(e, id).u ?? 0; m.v += fx.goods!.each * u; m.load += fx.goods!.bulk; fixNow(e, id).u = 0; f.has = undefined; } did(m, 'grab'); };
@@ -583,7 +588,7 @@ add({
   },
   fumbled: {
     title: 'It has gone wrong',
-    text: (e) => fmt(e, e.rng.pick(['{M} {has|have} {his} hand on the case, and {f} has {fhis} hand on {ms}. They are both smiling. It cannot last.', 'The two cases have knocked together, and the wrong one has fallen. {F} is looking from one to the other.'])),
+    text: (e) => fmt(e, fresh(e, ['{M} {has|have} {his} hand on the case, and {f} has {fhis} hand on {ms}. They are both smiling. It cannot last.', 'The two cases have knocked together, and the wrong one has fallen. {F} is looking from one to the other.'])),
     opts: (e) => {
       const f = F(e), m = M(e), t = top(e, 'talker', 'presence');
       const take = () => { hold(e, f); const id = f.has; if (id) { const fx = fixOf(e, id)!; m.v += fx.goods!.each * (fixNow(e, id).u ?? 0); m.load += fx.goods!.bulk; fixNow(e, id).u = 0; f.has = undefined; } };
@@ -651,6 +656,7 @@ export function choose(e: Env, key: string): boolean {
   if (!at) { e.n.stop = undefined; return false; }
   const o = at.t.opts(e, at.st).find((x) => x.key === key);
   if (!o || o.off) return false;
+  at.t.text(e, at.st); spend(e);
   const before = e.m;
   e.m = o.who ?? e.m;
   const ok = o.p === undefined || at.st.k === 'box' || at.st.k === 'jam' ? true : e.rng.chance(o.p);

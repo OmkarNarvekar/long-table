@@ -147,7 +147,7 @@ export function setPlan(c: Ctx, job: Job, p: Plan): string {
   const moved = approach !== old.approach;
   const posts: Record<number, Post> = {};
   for (const x of [pl, ...crew]) { const q = p.posts?.[x.id]; posts[x.id] = !moved && q && ['lead', 'locks', 'bags', 'watch', 'wheel', 'mind'].includes(q) ? q : auto[x.id] ?? 'bags'; }
-  const fits = new Set(bagFor(w, job, s, approach).filter((b) => !b.role || [pl, ...crew].some((x) => (x.trades?.[b.role!] ?? 0) > 0 || true)).map((b) => b.k));
+  const fits = new Set(bagFor(w, job, s, approach).map((b) => b.k));
   s.plan = { approach, crew: crew.map((x) => x.id), posts, bag: [...new Set(p.bag ?? [])].filter((k) => fits.has(k)).slice(0, BAG_ROOM), cut };
   sync(w, job);
   return msg;

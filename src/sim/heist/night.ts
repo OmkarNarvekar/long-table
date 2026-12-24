@@ -77,7 +77,7 @@ export function openNight(s: Score, i: NightIn): Env {
   // what is going to go wrong, and when: two or three of the things that belong to this way in
   const pool = rng.shuffle([...(way.trouble ?? [])]);
   const span = way.span ?? (way.mode === 'quiet' ? 40 * 60 : way.mode === 'guise' ? 14 * 60 : 200);
-  const k = way.signal ? 0 : way.mode === 'quiet' ? 3 : 2;
+  const k = way.signal ? 0 : way.mode === 'open' ? 2 : 3;
   pool.slice(0, k).forEach((t, j) => n.due.push({ k: t, at: Math.round(span * ((j + 0.35 + rng.next() * 0.6) / k)) }));
   // on a street there is something before the word as well as after it
   if (way.signal && rng.chance(0.85)) n.due.push({ k: rng.pick(['talking', 'cop_shoe', 'crosses', 'second_man']), at: rng.int(58, 84) });
@@ -754,7 +754,9 @@ function gauge(e: Env, dt: number) {
     if (n.t > n.end) { if (once(e, 'dawn')) halt(e, 'dawn'); return; }
     if (n.t > n.end + 900 && n.law.called === undefined) callLaw(e, 'phone', false);
   } else if (n.mode === 'guise') {
-    stir(e, (n.hush ? -2.2 : -0.35) * (dt / 6) + 0.12);
+    // a man who does not know the place looks about him, and people notice it
+    const lost = (['who', 'rounds', 'goods'] as const).filter((k) => !knows(e, k)).length;
+    stir(e, (n.hush ? -2.2 : -0.35) * (dt / 6) + 0.12 + lost * 0.2);
     if (n.stir >= 48 + (n.had.asks ?? 0) * 9 && n.t - (n.had.asked ?? -999) > 110) {
       const f = n.folk.filter((q) => q.st === 'calm' && q.from === undefined && q.k !== 'dog' && inside(e).some((m) => openTo(e, m.r, q.r))).sort((a, b) => b.brave - a.brave)[0];
       if (f) { n.had.asked = n.t; n.had.asks = (n.had.asks ?? 0) + 1; const m = nearestTo(e, f); halt(e, 'asks', { f: f.id, m: m?.id }); return; }
