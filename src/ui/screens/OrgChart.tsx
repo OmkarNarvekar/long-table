@@ -114,6 +114,9 @@ function Crew({ k, chart, shut, onToggle }: { k: OrgCrew; chart: OrgChart; shut:
         <div>
           <div className="stamp">{k.picked ? `${k.picked === 'underboss' ? 'The Button Men' : 'The Bag Men'} · the ${k.picked}'s own` : 'Capo'}{k.yours ? ' · your crew' : ''}{k.capo.id === chart.you ? ' · you' : ''}</div>
           <div className="nm"><PersonLink p={k.capo} /></div>
+          {k.restless && (
+            <div className="small ink2"><Hover tip={<><h5>{k.restless.open ? 'Counting men' : 'Restless'}</h5><div>{k.restless.why}</div><div>{k.restless.open ? 'The other capos are being bid for, by him and by the boss, before anybody goes to war. Money and a promised chair both count.' : 'A capo with bad blood, a chair he was passed over for, or no trust in the boss may start talking. A boss who keeps his capos content never hears it.'}</div></>}><span className="term">{k.restless.open ? 'counting men' : 'restless'}</span></Hover></div>
+          )}
           {(k.tight || k.known) && (
             <div className="small ink2">
               {k.tight && <Hover tip={<><h5>{cap(k.tight.word)}</h5><div>{k.tight.note}</div><div>Work done together and fair splits bring a crew closer. So does a lawyer for a man inside, and standing up for one who was wronged. Losses, small ends and insults nobody answers pull it apart.</div></>}><span className="term">{k.tight.word}</span></Hover>}
