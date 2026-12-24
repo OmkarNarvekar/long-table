@@ -386,6 +386,7 @@ export interface War {
 
 /** The book of a war, for the history. Everything in it was written on the day: nothing is worked out afterwards. */
 export interface WarBook {
+  yours?: 'a' | 'b';                           // the side the player was on, so it stays his war if he leaves them later
   late?: number;                               // the day it was begun, if the war was already on
   names?: { a: string; b: string };            // what the two sides were called at the start
   last?: { a: string; b: string };             // and at the end

@@ -91,7 +91,7 @@ sim/trades.ts [247] What a man can do, and how he came to be able to. Jobs ask f
 sim/traitinfo.ts [68] What a trait does, in plain words, worked out from the same tables the game plays by, so the page can never say one thing
 sim/troubles.ts [606] Troubles: what has gone wrong in somebody's life, who could put it right, and what it costs him to be helped.
 sim/turnings.ts [232] How a man changes. He is born with one or two things in his nature, mostly his parents'. Everything after that happens to him
-sim/types.ts [1212] Every shape in the game: Person, World, Job, Thread, Metrics and the rest
+sim/types.ts [1213] Every shape in the game: Person, World, Job, Thread, Metrics and the rest
 sim/unions.ts [362] Marriages between houses in the life, and what they are worth. A union holds two families to each other: it cools the
 sim/variety.ts [77] More than one way to tell the letters that come most often: the slap in public, the beating, the offer of peace,
 sim/view.ts [502] What the player can see. Information is the scarce resource; this is where the fog lives.
@@ -100,9 +100,9 @@ sim/view3.ts [442] Views for the work, the seats of power, the law and the yard.
 sim/viewfavours.ts [90] The book of debts and the word going round, as the player reads them: the Ledger, the House page and a person's own page.
 sim/viewtypes.ts [473] Shapes the simulation hands to the screens. Everything here has already been filtered through the fog.
 sim/war.ts [332] Wars as campaigns: the neighbourhoods fought over and the skirmishes in them, how each side means to fight, the men
-sim/warbook.ts [86] The book of a war, written while it is fought: what each side had when it began and when it stopped, whose seat fell empty and
+sim/warbook.ts [94] The book of a war, written while it is fought: what each side had when it began and when it stopped, whose seat fell empty and
 sim/warletters.ts [260] Letters a war or a crackdown puts on the player's desk: the night the task force was announced, the agent with a
-sim/warpast.ts [327] Past wars, as a man in New Harrow could tell them afterwards: what it was over, who died on each side and who is said to have
+sim/warpast.ts [333] Past wars, as a man in New Harrow could tell them afterwards: what it was over, who died on each side and who is said to have
 sim/warroom.ts [438] The War Room: the wars your outfit is fighting and the state's war on it, seen from your chair, with what a man of
 sim/warwork.ts [267] The work a war or a crackdown puts on the board: a hit, a fire, the corners to hold, a driver for the shooters,
 sim/watch.ts [490] The watch: what the player's outfit hears of other outfits' operations, how soon it hears, and what it can do about them.
@@ -209,7 +209,7 @@ ui/screens/Law.tsx [220] The Department (W): the captains, their terms, the side
 ui/screens/Ledger.tsx [69] The Ledger: your money, the places you answer for, the favour book
 ui/screens/Move.tsx [99] The planning table for a move on a place: who goes in first, who watches the street, who stays to run it, and the odds.
 ui/screens/OrgChart.tsx [201] The outfit as a chart
-ui/screens/PastWars.tsx [124] (no description)
+ui/screens/PastWars.tsx [125] The past wars tab of the War Room: the list of finished wars, and the page for each one (data from sim/warpast.ts).
 ui/screens/Place.tsx [51] How one of the player's places is run: pace, who minds it, what it runs, and letting it go.
 ui/screens/Room.tsx [258] An evening. The room is drawn as a plan, the way a caterer would draw it, with the people standing about in it; beside it is
 ui/screens/Score.tsx [431] A big score, from the file on it to the money on the table: the days before, the night itself on the plan of the place, the

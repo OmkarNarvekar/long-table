@@ -20,6 +20,13 @@ function strength(w: World, o: Outfit | undefined): WarStrength {
 export function openBook(w: World, war: War) {
   const a = w.outfits[war.a], b = w.outfits[war.b];
   war.book = { names: { a: a.name, b: b.name }, open: { a: strength(w, a), b: strength(w, b) }, chairs: [], places: [] };
+  markYours(w, war, war.book);
+}
+
+/** Whose side the player is on, if he is on one. Asked when it starts and when it ends: he may change houses in between. */
+function markYours(w: World, war: War, k: WarBook) {
+  const oid = w.people[w.player.charId]?.outfitId;
+  if (oid === war.a) k.yours = 'a'; else if (oid === war.b) k.yours = 'b';
 }
 
 /** The war's book, begun late if it was already being fought when books were first kept. */
@@ -30,6 +37,7 @@ function bookOf(w: World, war: War): WarBook {
 export function closeBook(w: World, war: War) {
   const a = w.outfits[war.a], b = w.outfits[war.b];
   const k = bookOf(w, war);
+  markYours(w, war, k);
   k.close = { a: strength(w, a), b: strength(w, b) };
   k.last = { a: a?.name ?? '', b: b?.name ?? '' };
 }

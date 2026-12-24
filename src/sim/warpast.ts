@@ -84,6 +84,12 @@ export function warNames(w: World): Map<number, string> {
   return out;
 }
 
+/** The side that was the player's: the one he fought on, or failing that the one he sits with today. */
+const mySide = (w: World, war: War): number | undefined => {
+  const oid = w.people[w.player.charId]?.outfitId;
+  return war.book?.yours ? war[war.book.yours] : oid === war.a || oid === war.b ? oid ?? undefined : undefined;
+};
+
 const survivor = (w: World, war: War): number | undefined => {
   if (war.winner !== undefined) return war.winner;
   const goneBy = (id: number) => { const d = w.outfits[id]?.dissolved; return !w.outfits[id] || (d !== undefined && d <= (war.ended ?? 0)); };
@@ -126,7 +132,7 @@ export function pastWarsView(w: World): PastWarsView {
     const n = namesOf(w, war, openings.get(war.started)?.find((e) => e.text.includes(`at war over ${war.cause}`)));
     return {
       id: war.id, name: names.get(war.id)!, a: n.a, b: n.b, years: span(war.started, war.ended!), months: monthsOf(war), dead: war.losses.a + war.losses.b,
-      leaders: war.leaders.a + war.leaders.b, ours: !!o && (war.a === o.id || war.b === o.id), cause: war.cause, result: resultLine(w, war, n),
+      leaders: war.leaders.a + war.leaders.b, ours: mySide(w, war) !== undefined, cause: war.cause, result: resultLine(w, war, n),
     };
   });
   return { outfit: o?.name, rows };
@@ -139,7 +145,7 @@ export function pastWarView(w: World, id: number): PastWarView | undefined {
   if (!war || war.ended === undefined) return undefined;
   const end = war.ended, book = war.book, src = sources(w);
   const names = warNames(w), opening = openingOf(w, war), closing = closingOf(w, war), n = namesOf(w, war, opening);
-  const mine = w.people[w.player.charId]?.outfitId ?? undefined;
+  const mine = mySide(w, war);
   const called = (oid: number) => (oid === war.a ? n.a : oid === war.b ? n.b : w.outfits[oid]?.name ?? 'somebody else');
   const line = (text: string, people: (Person | undefined)[] = [], day?: number): WarLine => ({
     text, who: [...new Set(people.filter((p): p is Person => !!p))].map((p) => ref(w, p, src)), ...(day !== undefined ? { date: fmtMonth(day) } : {}),
@@ -163,7 +169,7 @@ export function pastWarView(w: World, id: number): PastWarView | undefined {
       cash: oid === mine ? pair('cash') : undefined,   // nobody shows the other side his books
       unnamed: Math.max(0, war.losses[s] - mineDead.length),
       fallen: mineDead.map((d) => ({
-        ref: ref(w, d.p, src), rank: RANK[d.rank], top: isTop(d.rank), date: fmtMonth(d.day), how: d.k ? sceneLabel(w, d.k) : 'killed in it',
+        ref: ref(w, d.p, src), rank: RANK[d.rank], top: isTop(d.rank), date: fmtMonth(d.day), how: `${d.k ? sceneLabel(w, d.k) : 'killed in it'}${d.day > end ? ', after the peace' : ''}`,
         by: d.by ? line(d.by.sure ? `By ${nm(d.by.p)}.` : `The street says ${nm(d.by.p)}.`, [d.by.p]) : d.k?.killer !== undefined ? line('Nobody has said who.') : undefined,
       })),
     };
@@ -205,7 +211,7 @@ export function pastWarView(w: World, id: number): PastWarView | undefined {
   const sideOfMan = (p: Person): string => {
     const k = ks.get(p.id) ?? [...ks.values()].find((x) => x.killer === p.id);
     const oid = k ? (k.victim === p.id ? k.victimOutfit : k.killerOutfit) : p.outfitId;
-    return oid === war.a || oid === war.b ? called(oid) : 'on nobody\'s side';
+    return oid === war.a || oid === war.b ? called(oid) : '';
   };
   const players = [...parts.values()].filter((x) => x.score >= 1.5 || (x.p.id === w.player.charId && x.score > 0)).sort((x, y) => y.score - x.score).slice(0, 8).map((x) => {
     const says: string[] = [], people: Person[] = [x.p];
@@ -320,7 +326,7 @@ export function pastWarView(w: World, id: number): PastWarView | undefined {
   if ((war.diary?.length ?? 0) >= 30) gaps.push('The month by month account only goes back over the last thirty things that happened in it.');
 
   return {
-    id: war.id, name: names.get(war.id)!, when: `${fmtMonth(war.started)} to ${fmtMonth(end)}`, length: lengthOf(monthsOf(war)), ours: war.a === mine || war.b === mine,
+    id: war.id, name: names.get(war.id)!, when: `${fmtMonth(war.started)} to ${fmtMonth(end)}`, length: lengthOf(monthsOf(war)), ours: mine !== undefined,
     sides, cause, opening: opening?.text, end: over, closing: closing?.text, players, seats, feuds, ground, after,
     diary: (war.diary ?? []).map((d) => line(d.text, [], d.day)), gaps,
   };

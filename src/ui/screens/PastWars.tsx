@@ -1,3 +1,4 @@
+// The past wars tab of the War Room: the list of finished wars, and the page for each one (data from sim/warpast.ts).
 import { useState, type ReactNode } from 'react';
 import type { PastDead, PastSide, PastWarsView, PastWarView, WarLine } from '../../sim/warpast';
 import type { PersonRef } from '../../sim/viewtypes';
