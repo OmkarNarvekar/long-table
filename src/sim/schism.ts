@@ -80,7 +80,7 @@ const crewOf = (w: World, o: Outfit, k: Person, boss: Person) => members(w, o).f
 /** Who a capo would go with today: above 0 is the leader. Money and promises already put on him are in `paid`. */
 function lean(w: World, o: Outfit, s: Schism, k: Person): number {
   const L = w.people[s.leader], B = w.people[s.boss];
-  return loyalty(w, k.id, L.id) - loyalty(w, k.id, B.id) + (hatred(w, k.id, B.id) - hatred(w, k.id, L.id)) * 0.25 + strainOf(w, o, k).n * 0.25 - 20 + (s.paid[k.id] ?? 0);
+  return loyalty(w, k.id, L.id) - loyalty(w, k.id, B.id) + (hatred(w, k.id, B.id) - hatred(w, k.id, L.id)) * 0.25 + strainOf(w, o, k).n * 0.25 - 26 + (s.paid[k.id] ?? 0);
 }
 
 export function brewSchism(c: Ctx, o: Outfit, leader: Person, cause: string): Schism | undefined {
@@ -192,8 +192,8 @@ export function schismMonthly(c: Ctx) {
       if (st.n > best.n) best = { ...st, k };
     }
     const k = best.k;
-    if (!k || best.n < 42) continue;
-    if (!rng.chance(clamp(0.006 + (best.n - 42) * 0.0012, 0, 0.05))) continue;
+    if (!k || best.n < 44) continue;
+    if (!rng.chance(clamp(0.005 + (best.n - 44) * 0.001, 0, 0.04))) continue;
     if (k.id === pl.id) {
       if ((w.player.cool?.walk ?? 0) > w.day || w.pending.some((d) => d.kind === 'schism_walk')) continue;
       (w.player.cool ??= {}).walk = w.day + 2 * YEAR;
