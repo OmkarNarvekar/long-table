@@ -135,7 +135,7 @@ function card(w: World, job: Job): JobCard {
     approaches: aps, def: best?.key ?? aps[0]?.key ?? '', danger: oddsOf(w, job, best?.key, [], 'even').danger, takes: paceWord(job.def, JOB[job.def].months ?? 0),
     load, loadWord: load === 1 ? 'an errand' : load === 2 ? 'a week\'s work' : 'a month of your time', fits, noFit: fits ? undefined : `That would be ${load} more on top of the ${carrying} you are carrying, and you can carry ${room}.`,
     ...(us ? { usual: { approach: us.approach, way: agree(def.approaches.find((x) => x.key === us.approach)!.label, mark), crew: us.crew.map((id) => ({ id, n: w.people[id].first })), p: Math.round(us.odds.p * 100), pay: us.odds.pay, heat: us.odds.heat, short: Math.max(0, def.crew[0] - us.crew.length) } } : {}),
-    ...(sp ? { send: { n: `${sp.dep.first} ${sp.dep.last}`, p: Math.round(sp.odds.p * 100), pay: sp.odds.pay.map((x) => Math.round(x * 0.15 / 10) * 10) as [number, number], crew: sp.crew.map((id) => w.people[id].first) } } : {}),
+    ...(sp ? { send: { n: `${sp.dep.first} ${sp.dep.last}`, p: Math.round(sp.odds.p * 100), pay: sp.odds.pay.map((x) => Math.round(x * (1 - (pl && pl.outfitId !== null ? w.outfits[pl.outfitId]?.kickup ?? 0.3 : 0.3)) * 0.2 / 10) * 10) as [number, number], crew: sp.crew.map((id) => w.people[id].first) } } : {}),
     ...(isScore(job) ? { score: 1 as const } : {}),
   };
 }

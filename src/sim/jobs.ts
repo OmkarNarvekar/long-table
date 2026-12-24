@@ -711,7 +711,7 @@ export function sendOn(c: Ctx, jobId: number): string {
   w.metrics.jobs++;
   const crew = plan.crew.map((id) => w.people[id]);
   const when = job.due - w.day <= 3 ? 'in a day or two' : job.due - w.day <= 10 ? 'within the week' : job.due - w.day < 20 ? 'within the fortnight' : 'within the month';
-  return `${def.label}: ${low(a.label)}. ${nm(plan.dep)} takes it${crew.length ? `, with ${listNames(crew.map((x) => first(x)))}` : ', alone'}. You stay home. It happens ${when}, and a fifth of it comes up to you.`;
+  return `${def.label}: ${low(a.label)}. ${nm(plan.dep)} takes it${crew.length ? `, with ${listNames(crew.map((x) => first(x)))}` : ', alone'}. You stay home. It happens ${when}, and a fifth of what is left after the house's share comes up to you.`;
 }
 /** How the work looks from the chair of the man who did not go: the money that comes up, the name that does not, and the man who might talk. */
 function sentAfter(c: Ctx, job: Job, result: NonNullable<Job['result']>, leader: Person, caught: Person[]): string | undefined {
