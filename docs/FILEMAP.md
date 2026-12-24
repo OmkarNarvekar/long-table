@@ -29,7 +29,7 @@ sim/events.ts [1267] Decisions put in front of the player. Two to four options; 
 sim/face.ts [219] Faces. What a person looks like comes from the blood and from the life.
 sim/facegenes.ts [4] The order of a face's genes, shared by the simulation (which works them out) and the screens (which draw them).
 sim/factionview.ts [78] What a man in the outfit is told about its factions. The street hears what a faction says it is about, whose crowd it is,
-sim/family.ts [1009] The Family: crews and kick-ups, recruiting, the Sunday table, factions, splits, and the birth and death
+sim/family.ts [1011] The Family: crews and kick-ups, recruiting, the Sunday table, factions, splits, and the birth and death
 sim/favours.ts [247] The favour ledger: the real currency, and a short book. One debt stands between two people at a time. A second good turn the same
 sim/feared.ts [309] What a man's place is worth in fear. A capo has men on your street, an underboss says who is sent, and a consigliere has the
 sim/fearedletters.ts [604] The player and the men who hold a place: the letters when he has crossed one of them (feared.ts runs the clock), what he can
@@ -37,10 +37,10 @@ sim/gen.ts [512] Makes a person: heritage, traits, ambition, first name
 sim/ground.ts [316] Places, run your way, and the work that changes them. How hard a place is run, who minds it and what it runs are set on its own
 sim/heirs.ts [316] Who comes after the player. He names somebody, sends him to learn from one of the men at the table, and brings him round
 sim/hoodview.ts [99] One neighbourhood, in full: the law and whose pocket it is in, every outfit with a stake and the men based on the spot (as much
-sim/host.ts [392] The host owns the world and its clock. It runs inside a Web Worker, or on the main thread as a fallback.
+sim/host.ts [394] The host owns the world and its clock. It runs inside a Web Worker, or on the main thread as a fallback.
 sim/hostility.ts [213] From grudge to rival to nemesis; and blood feuds between houses.
 sim/informants.ts [329] Informants. Anyone can flip; whether they do depends on pressure. A flipped man acts exactly as before, and leaks.
-sim/jobs.ts [1525] The work. Jobs come down from the capo, in as tips from people who owe you, or out of your own head. Who leads,
+sim/jobs.ts [1629] The work. Jobs come down from the capo, in as tips from people who owe you, or out of your own head. Who leads,
 sim/kinletters.ts [378] The letters of a marriage and of an heir: a match offered, answered or run away from, the wedding, what the in-laws want,
 sim/kinview.ts [129] What the player can see and do about his family's marriages and about who comes after him: the two sections of the House
 sim/kit.ts [184] What a man owns: the guns and the cars that tip a job his way, and the things about the house that quietly make him better
@@ -68,7 +68,7 @@ sim/out.ts [35] Men are in one place at a time. A man who is out on the player's
 sim/outfits.ts [250] Outfits: the organisations people belong to. Layer 1 runs ranks, making men and succession;
 sim/paths.ts [653] Every way into the life. Each entry path builds the player's first house, first relationships and first debts in
 sim/player.ts [108] What the player can do to another person: the verbs and their approaches live in approaches.ts; family business
-sim/playercmds.ts [83] The player's hand on the work, the seats and the deniables: what the screens send, checked and paid for in hours.
+sim/playercmds.ts [87] The player's hand on the work, the seats and the deniables: what the screens send, checked and paid for in hours.
 sim/precautions.ts [127] Keeping your head down, on retainer. Arrangements you pay for by the month and leave running: they cost more the grander you
 sim/prison.ts [346] Prison: a second, smaller board with its own currency. Juice is standing inside; the kitchen and the laundry are
 sim/proprietors.ts [82] The people behind the counters. A bakery or a candy store is a family's business before it is anybody's racket: somebody bakes
@@ -78,7 +78,7 @@ sim/rng.ts [50] Seeded, serialisable PRNG (sfc32). The whole century is reproduc
 sim/rounds.ts [271] Rounds: an auto mode for the days inside, for the player who plays prison on fast forward.
 sim/rumour.ts [146] News travels through people, not by magic. Each telling can blur it.
 sim/schemes.ts [288] Schemes take time, can be discovered, and leak through the people involved.
-sim/schism.ts [345] Schisms: how a big house comes apart, slowly enough that anybody can see it coming. A capo's grievance (bad blood with the
+sim/schism.ts [349] Schisms: how a big house comes apart, slowly enough that anybody can see it coming. A capo's grievance (bad blood with the
 sim/seats.ts [877] Seats of power: offices held by named people. A small house that owns the right seats can outweigh a big one
 sim/spend.ts [483] Where the money goes. A man who makes it has to spend it on something: the guns and the car that tip the work his way, the house
 sim/standing.ts [51] Standing is what the street thinks of a man. It comes quickly to a man with no name and slowly to a man who has one,
@@ -92,12 +92,12 @@ sim/trades.ts [247] What a man can do, and how he came to be able to. Jobs ask f
 sim/traitinfo.ts [68] What a trait does, in plain words, worked out from the same tables the game plays by, so the page can never say one thing
 sim/troubles.ts [606] Troubles: what has gone wrong in somebody's life, who could put it right, and what it costs him to be helped.
 sim/turnings.ts [232] How a man changes. He is born with one or two things in his nature, mostly his parents'. Everything after that happens to him
-sim/types.ts [1215] Every shape in the game: Person, World, Job, Thread, Metrics and the rest
+sim/types.ts [1217] Every shape in the game: Person, World, Job, Thread, Metrics and the rest
 sim/unions.ts [362] Marriages between houses in the life, and what they are worth. A union holds two families to each other: it cools the
 sim/variety.ts [77] More than one way to tell the letters that come most often: the slap in public, the beating, the offer of peace,
 sim/view.ts [504] What the player can see. Information is the scarce resource; this is where the fog lives.
 sim/view2.ts [233] Layer 2 views: the street map, the Family, the Ledger. Filtered through the fog like everything else.
-sim/view3.ts [442] Views for the work, the seats of power, the law and the yard. Filtered through the fog like everything else.
+sim/view3.ts [446] Views for the work, the seats of power, the law and the yard. Filtered through the fog like everything else.
 sim/viewfavours.ts [90] The book of debts and the word going round, as the player reads them: the Ledger, the House page and a person's own page.
 sim/viewtypes.ts [477] Shapes the simulation hands to the screens. Everything here has already been filtered through the fog.
 sim/war.ts [332] Wars as campaigns: the neighbourhoods fought over and the skirmishes in them, how each side means to fight, the men
@@ -220,7 +220,7 @@ ui/screens/Start.tsx [149] The start screen
 ui/screens/Talk.tsx [202] Two people at a table. The sit-down is one sheet of paper: who he is and how he is taking it on the left, what has been
 ui/screens/Threads.tsx [149] Threads (T): the stories that run for months
 ui/screens/WarRoom.tsx [214] The War Room (X): wars and crackdowns
-ui/screens/Work.tsx [403] The Work: jobs, approach, crew and split
+ui/screens/Work.tsx [410] The Work: jobs, approach, crew and split
 ui/screens/Yard.tsx [201] The Yard: prison (Halloran Island, Coldwater, the federal pen)
 
 ## scripts

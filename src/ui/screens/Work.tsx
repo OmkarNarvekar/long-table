@@ -63,6 +63,11 @@ export function WorkScreen() {
     nav.toast(r || 'It is set.');
     nav.refresh();
   };
+  const send = async (j: JobCard) => {
+    const r = await sim.command<string>({ c: 'job_send', job: j.id });
+    nav.toast(r || 'It is set.');
+    nav.refresh();
+  };
   const drop = async (id: number) => {
     const r = await sim.command<string>({ c: 'job_drop', job: id });
     if (r) nav.toast(r);
@@ -99,7 +104,7 @@ export function WorkScreen() {
       <div className="tab-label"><span>ON THE TABLE</span><span>{v.board.length ? 'three hours to set one going' : ''}</span></div>
       {v.board.length === 0 && <div className="fogged">Nothing on the table. Sit tight and look hungry. Your capo hands out work every few weeks; your crew and the street bring the rest. Or start something of your own, below.</div>}
       <div className="jobs">
-        {v.board.map((j) => <Job key={j.id} j={j} canLead={v.you.canLead} hours={v.you.hours} onPlan={() => (j.score ? nav.score(j.id) : setPlan(j.id))} onUsual={() => void usual(j)} onDrop={() => drop(j.id)} />)}
+        {v.board.map((j) => <Job key={j.id} j={j} canLead={v.you.canLead} hours={v.you.hours} onPlan={() => (j.score ? nav.score(j.id) : setPlan(j.id))} onUsual={() => void usual(j)} onSend={() => void send(j)} onDrop={() => drop(j.id)} />)}
       </div>
 
       {v.ideas.length > 0 && (
@@ -213,7 +218,7 @@ function Trades({ v }: { v: WorkView }) {
 
 const andList = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 
-function Job({ j, canLead, hours, onPlan, onUsual, onDrop }: { j: JobCard; canLead: boolean; hours: number; onPlan: () => void; onUsual: () => void; onDrop: () => void }) {
+function Job({ j, canLead, hours, onPlan, onUsual, onSend, onDrop }: { j: JobCard; canLead: boolean; hours: number; onPlan: () => void; onUsual: () => void; onSend: () => void; onDrop: () => void }) {
   const best = j.approaches.find((a) => a.key === j.def) ?? j.approaches[0], u = j.usual;
   return (
     <div className={`jobcard ${j.cat}`}>
@@ -231,6 +236,7 @@ function Job({ j, canLead, hours, onPlan, onUsual, onDrop }: { j: JobCard; canLe
         {j.ground && <><dt>Ground</dt><dd>{j.ground}</dd></>}
         <dt>Crew</dt><dd>{j.crew[0] === j.crew[1] ? j.crew[0] : `${j.crew[0]} to ${j.crew[1]}`}{j.roles.length > 0 && <>: {j.roles.map((r, i) => <span key={r.role}>{i > 0 && ', '}<Hover tip={r.desc}>{r.label}</Hover></span>)}</>}</dd>
         {j.score ? <><dt>Ways in</dt><dd>{j.approaches.length === 1 ? j.approaches[0].label.toLowerCase() : `${j.approaches.length}, and a plan of the place`}</dd></> : u ? <><dt>The usual way</dt><dd>{u.way.toLowerCase()}, {u.crew.length ? `with ${andList(u.crew.map((x) => x.n))}` : 'on your own'}: {u.p} in 100{u.short > 0 && <span className="blood">, {u.short === 1 ? 'a man' : `${u.short} men`} short</span>}</dd></> : best && <><dt>Best way</dt><dd>{best.label.toLowerCase()}, {best.odds}</dd></>}
+        {j.send && <><dt>Or send a man</dt><dd>{j.send.n}{j.send.crew.length ? `, with ${andList(j.send.crew)}` : ''}: {j.send.p} in 100. A fifth of what is left after the house's share comes up to you, and the risk is his.</dd></>}
         <dt><Hover tip={FACT_TIP.Takes}>Takes</Hover></dt><dd>{j.takes}</dd>
         <dt><Hover tip={FACT_TIP.Weighs}>Weighs</Hover></dt><dd>{j.loadWord}</dd>
         {best && <><dt><Hover tip={FACT_TIP.Heat}>Heat</Hover></dt><dd>{heatWord(u?.heat ?? best.heat)}</dd></>}
@@ -239,6 +245,7 @@ function Job({ j, canLead, hours, onPlan, onUsual, onDrop }: { j: JobCard; canLe
       <div className="foot">
         <button className="btn" onClick={onDrop} title="Turn it down. Whoever brought it will take it as a small slight.">Let it go</button>
         <button className={`btn${u ? '' : ' primary'}`} disabled={!canLead || !j.fits} title={j.fits ? undefined : j.noFit} onClick={onPlan}>{j.score ? 'Open the file' : 'Plan it'}</button>
+        {j.send && <button className="btn" disabled={hours < 1} title={`${j.send.n} runs it with ${j.send.crew.length ? andList(j.send.crew) : 'nobody'}: ${j.send.p} in 100. About ${money(j.send.pay[0])} to ${money(j.send.pay[1])} comes up to you (a fifth of what is left after the house's share), and the risk and the name are his.`} onClick={onSend}>Send {j.send.n.split(' ')[0]}</button>}
         {u && <button className="btn primary" disabled={!canLead || !j.fits || hours < 3} title={!j.fits ? j.noFit : hours < 3 ? 'It takes three hours to set going, and you do not have them today.' : 'Three hours, an even split, and nothing else to decide.'} onClick={onUsual}>The usual way</button>}
       </div>
     </div>

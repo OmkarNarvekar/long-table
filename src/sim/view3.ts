@@ -12,7 +12,7 @@ import { CAT_LABEL, JOB, ROLE_DESC, ROLE_LABEL } from './data/jobs';
 import { LEVELS, TRADE, TRADE_KEYS } from './data/trades';
 import { aptitude, levelAt, schoolBar, schoolCost, tradeLevel, tradesOf } from './trades';
 import { PRECAUTIONS, priceOf, whyNot } from './precautions';
-import { approachOk, archetype, ARCHETYPE_WORD, boardOf, cautionCost, cautionsFor, cautionWhy, crewCandidates, jobCapacity, jobLoad, jobNoun, jobParts, leaderFit, loadOf, oddsOf, ownIdeas, paceWord, runningJobs, specialities, usualPlan } from './jobs';
+import { approachOk, archetype, ARCHETYPE_WORD, boardOf, cautionCost, cautionsFor, cautionWhy, crewCandidates, jobCapacity, jobLoad, jobNoun, jobParts, leaderFit, sendPlan, loadOf, oddsOf, ownIdeas, paceWord, runningJobs, specialities, usualPlan } from './jobs';
 import { deniableLine, deniablesOf } from './deniables';
 import { HOLD_LABEL, holdOf, holderOf, ownerOf, payFor, seatOpen, seatsOf, policeCover, courtCover, fedCover, pressCover, prisonCover } from './seats';
 import { INSTITUTIONS, SEAT_DEFS } from './data/seats';
@@ -43,6 +43,8 @@ export interface JobCard {
   /** What it weighs on a man, in the units of what he can carry; and whether it fits on top of what he has. */
   load: number; loadWord: string; fits: boolean; noFit?: string;
   /** How he would do it without thinking: what "the usual way" does, and where the planning sheet starts. */
+  /** The man he could send in his place, when he has men to send. */
+  send?: { n: string; p: number; pay: [number, number]; crew: string[] };
   usual?: { approach: string; way: string; crew: { id: number; n: string }[]; p: number; pay: [number, number]; heat: number; short: number };
   /** A big score: it has a file, a plan and a night of its own (sim/heist), and not the ordinary planning sheet. */
   score?: 1;
@@ -122,6 +124,7 @@ function card(w: World, job: Job): JobCard {
   const load = jobLoad(def), carrying = loadOf(w, pl), room = jobCapacity(w, pl);
   const fits = carrying === 0 || carrying + load <= room;
   const us = isScore(job) ? undefined : usualPlan(w, job);
+  const sp = isScore(job) ? undefined : sendPlan(w, job);
   return {
     id: job.id, key: def.key, label: labelOf(job), cat: def.cat, catLabel: CAT_LABEL[def.cat], blurb: fillBlurb(w, job, told), hood: w.hoods[job.hood]?.name ?? '', hoodId: job.hood, ground: groundWord(w, job), mark: groundLine(w, job),
     venue: def.place.venues || tw?.venues || def.victim === 'rival' || def.victim === 'shop' || told.includes('{place}') ? v?.name : undefined,
@@ -132,6 +135,7 @@ function card(w: World, job: Job): JobCard {
     approaches: aps, def: best?.key ?? aps[0]?.key ?? '', danger: oddsOf(w, job, best?.key, [], 'even').danger, takes: paceWord(job.def, JOB[job.def].months ?? 0),
     load, loadWord: load === 1 ? 'an errand' : load === 2 ? 'a week\'s work' : 'a month of your time', fits, noFit: fits ? undefined : `That would be ${load} more on top of the ${carrying} you are carrying, and you can carry ${room}.`,
     ...(us ? { usual: { approach: us.approach, way: agree(def.approaches.find((x) => x.key === us.approach)!.label, mark), crew: us.crew.map((id) => ({ id, n: w.people[id].first })), p: Math.round(us.odds.p * 100), pay: us.odds.pay, heat: us.odds.heat, short: Math.max(0, def.crew[0] - us.crew.length) } } : {}),
+    ...(sp ? { send: { n: `${sp.dep.first} ${sp.dep.last}`, p: Math.round(sp.odds.p * 100), pay: sp.odds.pay.map((x) => Math.round(x * (1 - (pl && pl.outfitId !== null ? w.outfits[pl.outfitId]?.kickup ?? 0.3 : 0.3)) * 0.2 / 10) * 10) as [number, number], crew: sp.crew.map((id) => w.people[id].first) } } : {}),
     ...(isScore(job) ? { score: 1 as const } : {}),
   };
 }
@@ -157,7 +161,7 @@ export function workView(w: World): WorkView | undefined {
   if (!pl || !isAlive(pl)) return undefined;
   const src = sources(w);
   const arch = archetype(pl);
-  const running = runningJobs(w).filter((j) => j.leader === pl.id || j.crew.includes(pl.id));
+  const running = runningJobs(w).filter((j) => j.leader === pl.id || j.crew.includes(pl.id) || j.by === pl.id);
   const load = loadOf(w, pl), capacity = jobCapacity(w, pl);
   const busy = load >= capacity;
   const inside = isInside(w, pl);

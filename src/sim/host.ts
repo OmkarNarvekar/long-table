@@ -29,7 +29,7 @@ import { forceAct } from './force/cmds';
 import { callOffScheme, performThreadAct } from './threads';
 import { threadsView, withStories } from './threads/view';
 import { startPlan } from './threads/plan';
-import { cmdCutout, cmdDropJob, cmdOwnJob, cmdPlanJob, cmdSeat } from './playercmds';
+import { cmdSendJob, cmdCutout, cmdDropJob, cmdOwnJob, cmdPlanJob, cmdSeat } from './playercmds';
 import { performPrisonAction } from './prison';
 import { goTo } from './prison/play';
 import type { Job } from './types';
@@ -111,6 +111,7 @@ export type Command =
   | { c: 'spend'; key: string; opt?: string }
   | { c: 'weekly'; target: number; on: boolean }
   | { c: 'letgo'; key: string }
+  | { c: 'job_send'; job: number }
   | { c: 'crew_name'; name: string }
   | { c: 'job_plan'; job: number; approach: string; crew: number[]; cut: Job['cut']; cautions?: string[] }
   | { c: 'score'; job: number; act: ScoreAct }
@@ -311,6 +312,7 @@ export class SimHost {
       case 'spend': return buy(this.c, cmd.key, cmd.opt);
       case 'weekly': return putOnWeekly(this.c, cmd.target, cmd.on);
       case 'letgo': return letGo(this.c, cmd.key);
+      case 'job_send': return cmdSendJob(this.c, cmd.job);
       case 'crew_name': return cmdCrewName(this.c, cmd.name);
       case 'job_plan': return cmdPlanJob(this.c, cmd.job, cmd.approach, cmd.crew, cmd.cut, cmd.cautions);
       case 'score': return cmdScore(this.c, cmd.job, cmd.act);

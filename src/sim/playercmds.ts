@@ -3,7 +3,7 @@ import { isScore } from './heist/build';
 import type { Job } from './types';
 import { chron, isAlive, spendHours, type Ctx } from './world';
 import { JOB } from './data/jobs';
-import { planJob, startOwnIdea } from './jobs';
+import { planJob, sendOn, startOwnIdea } from './jobs';
 import { bringIn, calm, cutLoose, sendAway, silence, standBehind } from './deniables';
 import { deniableActions } from './view3';
 import { approachSeat, digInto, seatsOf, touchHolds, type ApproachMethod } from './seats';
@@ -14,6 +14,10 @@ import { first } from './text';
 
 export function cmdPlanJob(c: Ctx, job: number, approach: string, crew: number[], cut: Job['cut'], cautions: string[] = []): string {
   return planJob(c, job, approach, crew, cut, cautions);
+}
+
+export function cmdSendJob(c: Ctx, job: number): string {
+  return sendOn(c, job);
 }
 
 export function cmdOwnJob(c: Ctx, key: string, hood: number): string | { job: number; score?: boolean } {
