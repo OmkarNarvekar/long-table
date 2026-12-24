@@ -14,7 +14,7 @@ import { grantFavour } from '../favours';
 import { reconcile } from '../acts';
 import { infl } from '../kit';
 import { leaveLife } from '../stories/kit';
-import { mayRun, setPlace } from '../ground';
+import { handPlace, mayRun, mindBar } from '../ground';
 import { shopsOf } from '../proprietors';
 import { definingMemory } from '../hostility';
 import { aptitude, hasRoom, schoolBar, schoolCost, specialities, startCourse, tradeLevel } from '../trades';
@@ -74,6 +74,7 @@ const button: WantDef = {
   },
   givers: (w, x) => [outfitFor(w, x)?.boss],
   bar: (w, _g, x) => { const o = outfitFor(w, x); return !o || !booksOpen(w, o) ? 'The Commission has the books shut.' : (x.noMakeUntil ?? 0) > w.day ? `${He(x)} came in from outside. Not before ${yearOfDay(x.noMakeUntil!)}.` : age(w, x) < 21 ? `Nobody is made under twenty-one.` : undefined; },
+  how: (w, me, x) => { const o = outfitFor(w, x); return o && o.boss === me.id && !booksOpen(w, o) ? { n: 1, text: 'The books are shut. The Commission votes on them every year, and you have a chair there.' } : undefined; },
   giveLabel: (_w, x) => `Make ${him(x)}`,
   give: (c, g, x) => {
     const o = outfitFor(c.w, x);
@@ -172,14 +173,14 @@ const place: WantDef = {
     return `${He(x)} has ${his(x)} eye on ${v.name}${v.name.includes(v.street) ? '' : `, on ${v.street}`}. ${!m ? 'Nobody is minding it, and he has mentioned that.' : m.id === w.player.charId ? 'You run it. He has been polite about that.' : `${first(m)} runs it now, and in ${his(x)} opinion ${first(m)} could not run a bath.`}`.replace(/\bhe has mentioned\b/, `${he(x)} has mentioned`).replace('He has been polite', `${He(x)} has been polite`);
   },
   givers: (w, _x, t) => { const v = placeOf(w, t.venue), pl = w.player.charId; return !v ? [] : v.manager === pl ? [pl] : settlers(w, v); },
-  bar: (w, g, _x, t) => { const v = placeOf(w, t.venue); return !v ? 'It is gone.' : g.id === w.player.charId && !mayRun(w, v) ? 'That is not yours to settle.' : (v.closedUntil ?? 0) > w.day ? 'It is padlocked.' : undefined; },
+  bar: (w, g, x, t) => { const v = placeOf(w, t.venue); return !v ? 'It is gone.' : g.id === w.player.charId && !mayRun(w, v) ? 'That is not yours to settle.' : (v.closedUntil ?? 0) > w.day ? 'It is padlocked.' : g.id === w.player.charId && v.manager !== g.id ? mindBar(w, v, x) : undefined; },
   giveLabel: (_w, x) => `Let ${him(x)} have it`,
   give: (c, g, x, t) => {
     const v = placeOf(c.w, t.venue);
     if (!v) return '';
     const old = alive(c.w, v.manager);
     // his own counter is his to step out from behind; one of his men's is settled the way such things are settled
-    if (g.id === c.w.player.charId && mayRun(c.w, v) && v.manager !== g.id) return setPlace(c, v.id, 'mind', x.id);
+    if (g.id === c.w.player.charId && v.manager !== g.id) return handPlace(c, v, x);
     v.manager = x.id; v.partner = undefined;
     remember(c.w, x.id, g.id, { kind: 'debt', act: 'given_place', w: 12 });
     if (old && old.id !== x.id) remember(c.w, old.id, x.id, { kind: 'slight', act: 'took_venue', w: 10 });
@@ -433,7 +434,6 @@ const ease: WantDef = {
   give: (c, g, x, t) => {
     const v = placeOf(c.w, t.venue);
     if (!v) return '';
-    if (g.id === c.w.player.charId && mayRun(c.w, v)) return setPlace(c, v.id, 'pace', 'quiet');
     v.pace = 'quiet';
     return `${Cap(v.name)} is to be left in peace, more or less. ${first(x)} found out on the Friday, when the boy took the envelope, opened it, and gave some back.`;
   },

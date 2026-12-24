@@ -68,7 +68,9 @@ function delegateChoice(c: Ctx, kind: string, x: Ctxt, spec: Spec): string | und
     case 'faction_demand': {
       const f = w.factions.find((y) => y.id === Number(x.faction));
       if (!f || !o) return 'refuse';
-      return family.aiAnswer(w, p, f, family.factionStrength(w, o, f), rng.next());
+      const said = family.aiAnswer(w, p, f, family.factionStrength(w, o, f), rng.next());
+      // a stand-in can give away a good deal, but not the chair
+      return f.demand === 'step_aside' && said === 'concede' ? 'refuse' : said;
     }
     case 'war': {
       if (p.rank !== 'boss') return 'ok';
@@ -698,8 +700,8 @@ const SPECS: Record<string, Spec> = {
         case 'sanction': return `${months(c)}. ${nm(a)} waits until the plates are cleared and the women have gone to the kitchen. ${He(a)} wants your permission to settle things with ${b ? nm(b) : 'a man outside the family'}. ${b && b.traits.includes('made') ? `${b.first} is a made man, and you do not touch a made man without a yes from the table. Do it without one and the whole table comes for you.` : ''}${why(b)}`;
         case 'marry_out': return `${months(c)}. ${nm(a)} has met a girl from outside the neighbourhood, and outside the old country, and maybe outside the Church. He asks your blessing, hat in hand, because he knows the old men will talk. They are already talking. They have been talking since Tuesday.`;
         case 'widow': return `${months(c)}. ${nm(a)} sits at the end of the table in black. Her husband ${b ? b.first : ''} died in the life, for this family. Nothing has come to her since the funeral but sympathy, which does not pay the rent. Her children are at home, counting.`;
-        case 'made': return `${months(c)}. ${nm(a)} has been earning for years, and he is tired of being told he is a good kid. He asks to be made. ${booksOpenFor(c) ? '' : 'The books are closed. He knows it. He is asking anyway.'}`;
-        case 'loan': return `${months(c)}. ${nm(a)} needs $${Number(x.amount).toLocaleString()}. He does not say what for, which tells you what for.`;
+        case 'made': return `${months(c)}. ${nm(a)} has been earning for years, and ${he(a)} is tired of being told ${he(a)} is a good kid. ${He(a)} asks to be made. ${booksOpenFor(c) ? '' : `The books are closed. ${He(a)} knows it. ${He(a)} is asking anyway.`}`;
+        case 'loan': return `${months(c)}. ${nm(a)} needs $${Number(x.amount).toLocaleString()}. ${He(a)} does not say what for, which tells you what for.`;
         case 'complaint': return `${months(c)}. ${nm(a)} says his capo, ${b ? nm(b) : ''}, takes more than his share and treats his men like dogs. ${b ? b.first : 'The capo'} is sitting three chairs down, listening, with a mouthful of bread.`;
       }
       return '';
@@ -716,14 +718,22 @@ const SPECS: Record<string, Spec> = {
         complaint: ['"Your capo will do better."', 'The capo will be humiliated in front of his men.', '"Your capo is your capo."', 'The soldier goes back to a crew that knows he complained.'],
       };
       const l = L[k] ?? ['"Yes."', '', '"No."', ''];
-      return [opt('yes', l[0], l[1]), opt('no', l[2], l[3])];
+      const o = c.w.outfits[Number(x.outfit)], p = me(c), a = per(c, x.a), amount = Number(x.amount) || 0;
+      const why = o ? family.petitionBar(c.w, o, { kind: k as PetitionKind, a: Number(x.a), amount: amount || undefined }) : undefined;
+      const out = [why ? { ...opt('yes', l[0], l[1], why), off: true } : opt('yes', l[0], l[1])];
+      // what the stash can't do, he can do himself, or do less of; and what nobody can do this year he can give his word on
+      if (k === 'loan') out.push(p.wealth >= amount ? opt('mine', '"Not from the stash. From me."', `$${amount.toLocaleString()} out of your own pocket. ${a ? He(a) : 'He'} will owe you, and nobody else.`) : { ...opt('mine', '"Not from the stash. From me."', undefined, 'You have not got it either.'), off: true });
+      if (k === 'widow') out.push(opt('less', '"Something every month. What there is."', '$500 or so. She will know what a full one looks like.'));
+      if (k === 'made' && why && a && family.tableHooks.mayPromise?.(c.w, p, a)) out.push(opt('first', '"When they open, yours is the first name I say."', `Your word, in front of the table, for three years. The Commission votes on the books every year, and you have a chair there.`));
+      out.push(k === 'made' && why ? opt('no', '"Not while the books are shut."', `${a ? He(a) : 'He'} knew that. ${a ? He(a) : 'He'} wanted to see your face when you said it.`) : opt('no', l[2], l[3]));
+      return out;
     },
     auto: () => 'yes',
     resolve: (c, x, k) => {
       const o = c.w.outfits[Number(x.outfit)];
       if (!o) return;
       const pet = { kind: String(x.kind) as PetitionKind, a: Number(x.a), b: Number(x.b) >= 0 ? Number(x.b) : undefined, venue: Number(x.venue) >= 0 ? Number(x.venue) : undefined, amount: Number(x.amount) || undefined };
-      return family.rulePetition(c, o, me(c), pet, k === 'yes');
+      return family.rulePetition(c, o, me(c), pet, k !== 'no', k === 'mine' || k === 'less' || k === 'first' ? k : undefined);
     },
   },
 
@@ -752,8 +762,8 @@ const SPECS: Record<string, Spec> = {
 
   faction_demand: {
     title: (c, x) => { const f = c.w.factions.find((y) => y.id === Number(x.faction)); return `${f ? nm(per(c, f.leader)) : 'They'} wants a word`; },
-    text: (c, x) => { const f = c.w.factions.find((y) => y.id === Number(x.faction)); if (!f) return ''; const l = per(c, f.leader)!; return `${months(c)}. ${nm(l)} comes to the table with ${f.members.length - 1} men behind ${him(l)}. ${He(l)} is respectful, and takes off ${his(l)} hat to say it. The men behind ${him(l)} keep theirs on. ${He(l)} wants you to ${family.demandText(f)}. Nobody says what happens if you will not.`; },
-    options: () => [opt('concede', '"Fine. You will have it."', 'They get what they want. Some will call it wisdom, some weakness.'), opt('refuse', '"No. And you can tell your friends I said it."', 'They will remember being refused. If they are strong enough, they will come back.'), opt('crush', '"Break him in front of his friends."', 'Demote the leader. The others will be afraid. He will be something worse.')],
+    text: (c, x) => { const f = c.w.factions.find((y) => y.id === Number(x.faction)); if (!f) return ''; const l = per(c, f.leader)!; const n = f.members.length - 1; return `${months(c)}. ${nm(l)} comes to the table ${n < 1 ? 'alone' : n === 1 ? `with one man behind ${him(l)}` : `with ${numberWord(n)} men behind ${him(l)}`}. ${He(l)} is respectful, and takes off ${his(l)} hat to say it.${n < 1 ? '' : n === 1 ? ` The man behind ${him(l)} keeps his on.` : ` The men behind ${him(l)} keep theirs on.`} ${He(l)} wants you to ${family.demandText(f, c.w)}. Nobody says what happens if you will not.`; },
+    options: (c, x) => { const f = c.w.factions.find((y) => y.id === Number(x.faction)), l = f ? per(c, f.leader) : undefined; return [f?.demand === 'step_aside' && l ? opt('concede', '"Then come round here and sit in it."', `You give up the chair, and there is no taking it back. ${nm(l)} is boss from tonight. You keep a seat at the table and the title of counsellor.`) : opt('concede', '"Fine. You will have it."', 'They get what they want. Some will call it wisdom, some weakness.'), opt('refuse', '"No. And you can tell your friends I said it."', 'They will remember being refused. If they are strong enough, they will come back.'), opt('crush', `"Break ${l ? him(l) : 'him'} in front of ${l ? his(l) : 'his'} friends."`, `Demote the leader. The others will be afraid. ${l ? He(l) : 'He'} will be something worse.`)]; },
     auto: () => 'refuse',
     resolve: (c, x, k) => { const f = c.w.factions.find((y) => y.id === Number(x.faction)); const o = f ? c.w.outfits[f.outfit] : undefined; if (!f || !o || f.ended) return; return family.answerDemand(c, o, f, k); },
   },

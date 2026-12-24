@@ -254,7 +254,9 @@ export function petitionsFor(c: Ctx, o: Outfit, n: number): Petition[] {
       return { kind: 'widow', a: wd.id, b: wd.spouse };
     },
     () => {   // an associate asks to be made
-      const p = rng.pick(m.filter((x) => x.rank === 'associate' && x.standing >= 12 && age(w, x) >= 21));
+      // a man who has the boss's word on it does not ask again
+      const told = (x: Person) => (w.words ?? []).some((y) => y.done === undefined && y.by === o.boss && y.to === x.id && y.want === 'button');
+      const p = rng.pick(m.filter((x) => x.rank === 'associate' && x.standing >= 12 && age(w, x) >= 21 && !told(x)));
       if (!p) return;
       return { kind: 'made', a: p.id };
     },
@@ -277,8 +279,19 @@ export function petitionsFor(c: Ctx, o: Outfit, n: number): Petition[] {
   return out;
 }
 
-/** The boss rules. Every ruling is remembered by everyone at the table. */
-export function rulePetition(c: Ctx, o: Outfit, boss: Person, pet: Petition, yes: boolean): string {
+/** A month's envelope for a widow, and what goes in it when the stash is thin. */
+const WIDOW = 1500, THIN = 500;
+/** Why the boss can't say yes to it, however much he would like to. */
+export function petitionBar(w: World, o: Outfit, pet: Petition): string | undefined {
+  if (pet.kind === 'made') return booksOpen(w, o) ? undefined : 'The books are shut.';
+  const need = pet.kind === 'loan' ? (pet.amount ?? 1000) + 1 : pet.kind === 'widow' ? WIDOW : 0;
+  return need > 0 && o.cash < need ? (o.cash >= 50 ? `There is $${Math.floor(o.cash).toLocaleString('en-US')} in the stash.` : 'There is nothing in the stash.') : undefined;
+}
+/** Bound in talk/, where promises are kept: the boss's word that a man will be made when the books open. */
+export const tableHooks: { mayPromise?: (w: World, boss: Person, a: Person) => boolean; promise?: (c: Ctx, boss: Person, a: Person) => void } = {};
+
+/** The boss rules. Every ruling is remembered by everyone at the table. `how`: out of his own pocket, less than was asked, or his word for later. */
+export function rulePetition(c: Ctx, o: Outfit, boss: Person, pet: Petition, yes: boolean, how?: 'mine' | 'less' | 'first'): string {
   const { w, rng } = c;
   const a = P(w, pet.a), b = P(w, pet.b);
   w.metrics.petitions++;
@@ -316,8 +329,15 @@ export function rulePetition(c: Ctx, o: Outfit, boss: Person, pet: Petition, yes
     }
     case 'widow': {
       const kids = a.children.map((id) => w.people[id]).filter((k) => isAlive(k) && age(w, k) >= 10);
+      if (how === 'less') {
+        o.cash -= Math.min(THIN, Math.max(0, o.cash));
+        remember(w, a.id, boss.id, { kind: 'debt', act: 'paid_widow', w: 9 });
+        for (const k of kids) remember(w, k.id, boss.id, { kind: 'debt', act: 'paid_widow', w: 6 });
+        moveSentiment(w, a.hood, o.id, 1, 0);
+        return `An envelope went to ${a.first} that month, and it was a thin one. ${He(a)} counted it in front of the boy who had brought it, and sent him home with a piece of cake.`;
+      }
       if (yes) {
-        o.cash -= 1500;
+        o.cash -= WIDOW;
         remember(w, a.id, boss.id, { kind: 'debt', act: 'paid_widow', w: 18 });
         for (const k of kids) remember(w, k.id, boss.id, { kind: 'debt', act: 'paid_widow', w: 12 });
         moveSentiment(w, a.hood, o.id, 4, 0);
@@ -329,6 +349,7 @@ export function rulePetition(c: Ctx, o: Outfit, boss: Person, pet: Petition, yes
       return `Nothing went to ${a.first}. ${kids.length ? `${His(a)} ${kids.length === 1 ? 'son was' : 'children were'} old enough to understand that.` : ''}`;
     }
     case 'made': {
+      if (how === 'first') { tableHooks.promise?.(c, boss, a); return `${a.first} said that was all ${he(a)} had wanted to hear. ${He(a)} sat up straighter for the rest of the meal, and so did the man next to ${him(a)}.`; }
       if (yes && booksOpen(w, o)) { makeMan(c, o, a, boss); if (a.id === w.player.charId) raise(c, 'made', { boss: boss.id }); return `${nm(a)} was made that Thursday.`; }
       remember(w, a.id, boss.id, { kind: 'slight', act: 'kept_waiting', w: booksOpen(w, o) ? 12 : 5 });
       if (a.id === w.player.charId) {
@@ -339,6 +360,7 @@ export function rulePetition(c: Ctx, o: Outfit, boss: Person, pet: Petition, yes
     }
     case 'loan': {
       const amt = pet.amount ?? 1000;
+      if (how === 'mine') { boss.wealth = Math.max(0, boss.wealth - amt); a.wealth += amt; remember(w, a.id, boss.id, { kind: 'debt', act: 'favour', w: 16 }); return `You took it out of your own pocket at the table, and did not count it. ${a.first} counted it on the stairs.`; }
       if (yes && o.cash > amt) { o.cash -= amt; a.wealth += amt; remember(w, a.id, boss.id, { kind: 'debt', act: 'favour', w: 12 }); return `$${amt.toLocaleString()} from the stash, and no talk of interest. Not yet.`; }
       remember(w, a.id, boss.id, { kind: 'slight', act: 'refused_loan', w: 8 });
       return `"Go to the shylock like everyone else," the boss said, and the table laughed.`;
@@ -552,9 +574,9 @@ function demandFor(f: Faction): string {
   }
 }
 
-export function demandText(f: Faction): string {
+export function demandText(f: Faction, w?: World): string {
   switch (f.demand) {
-    case 'books': return 'make more men, and pay the young ones what they earn';
+    case 'books': return w && !booksOpen(w, w.outfits[f.outfit]) ? 'pay the young ones what they earn, since nobody can make them' : 'make more men, and pay the young ones what they earn';
     case 'narcotics': return 'let them into the drug trade';
     case 'no_narcotics': return 'get the family out of narcotics';
     case 'step_aside': return 'step aside for a younger man';
@@ -584,11 +606,11 @@ export function answerDemand(c: Ctx, o: Outfit, f: Faction, answer: string): str
       case 'narcotics': o.narcotics = true; break;
       case 'no_narcotics': o.narcotics = false; for (const v of venuesOf(w, o)) if (v.racket === 'narcotics') v.racket = undefined; break;
       case 'step_aside': {
-        if (boss.id === w.player.charId) break;   // the player answers this one in person (events.ts)
         stepAside(c, o, boss, leader);
         endFaction(w, f, 'conceded');
         const stepped = `${boss.first} stepped aside. ${leader.first} has the chair.`;
         talk(w, f, o, stepped, 3, false);
+        if (boss.id === w.player.charId) return `You got up and held the chair for ${him(leader)}. ${leader.first} sat down in it too fast, and then did not know what to do with ${his(leader)} hands. Somebody brought you another one from the kitchen.`;
         return stepped;
       }
       case 'name_heir': giveWay(c, leader); break;
@@ -634,7 +656,7 @@ export function stepAside(c: Ctx, o: Outfit, boss: Person, heir: Person) {
   remember(w, boss.id, heir.id, { kind: 'humiliation', act: 'made_demands', w: 16 });
   chron(w, {
     kind: 'succession', head: `${heir.first} ${heir.last} takes the chair`,
-    text: `${nm(boss)} stepped aside for ${nm(heir)} at a dinner nobody will describe. ${He(boss)} keeps a chair at the table and the title of counsellor, which is what they give a man instead of a funeral.`,
+    text: `${nm(boss)} stepped aside for ${nm(heir)} at a dinner nobody will describe. ${He(boss)} keeps a chair at the table and the title of counsellor. They give a man that instead of a funeral.`,
     people: [heir.id, boss.id], houses: [heir.houseId, boss.houseId], weight: 4, public: true,
   });
   bumpGen(w);
@@ -753,7 +775,7 @@ export function putDemand(c: Ctx, o: Outfit, f: Faction, strength: number) {
   const leader = w.people[f.leader];
   f.demand = demandFor(f);
   f.demanded = w.day;
-  talk(w, f, o, `${nm(leader)} took ${f.members.length - 1 > 0 ? numberWordOf(f.members.length - 1) + ' men' : 'nobody'} to ${nm(boss)} and asked ${him(boss)} to ${demandText(f)}.`, 3);
+  talk(w, f, o, `${nm(leader)} took ${f.members.length - 1 > 0 ? numberWordOf(f.members.length - 1) + ' men' : 'nobody'} to ${nm(boss)} and asked ${him(boss)} to ${demandText(f, w)}.`, 3);
   if (boss.id === w.player.charId) { raise(c, 'faction_demand', { faction: f.id }); return; }
   answerDemand(c, o, f, aiAnswer(w, boss, f, strength, rng.next()));
 }

@@ -7,7 +7,7 @@ import { an, first, He, he, him, His, his, nm } from '../text';
 import type { Person } from '../types';
 import { isJailed, remember } from '../world';
 import {
-  ageOf, alive, bond, bossOf, capoOf, civilians, dread, esteem, follow, has, health, inLife, isAlive, kids, leaveLife, made, mark, marked, me, money, note,
+  ageOf, alive, askedOf, bond, bossOf, capoOf, civilians, dread, esteem, follow, has, health, inLife, isAlive, kids, leaveLife, made, mark, marked, me, money, note,
   ofSex, off, opt, outfitOf, parish, pay, per, pickFrom, price, rep, short, slight, spouseOf, standing, stories, variant, vary, wound, year, type Story, type X,
 } from './kit';
 import { catholic, drink, feastDay, gran, papa, rite } from './flavor';
@@ -384,7 +384,8 @@ export const FAMILY: Story[] = stories([
       mark(w, `dwants:${d.id}`);
       const y = year(w);
       const what = y < 1945 ? rng.pick(['nurse', 'singer', 'teacher']) : y < 1970 ? rng.pick(['nurse', 'college', 'singer', 'stewardess']) : rng.pick(['college', 'law', 'singer', 'business']);
-      return { daughter: d.id, what, cost: price(w, what === 'law' || what === 'college' ? 1200 : 400) };
+      const cost = price(w, what === 'law' || what === 'college' ? 1200 : 400);
+      return { daughter: d.id, what, cost, part: Math.min(cost / 2, askedOf(w, p, what === 'law' || what === 'college' ? 600 : 200)) };
     },
     title: (c, x) => `What ${per(c, x.daughter)!.first} wants`,
     text: (c, x) => {
@@ -403,6 +404,7 @@ export const FAMILY: Story[] = stories([
       const p = me(c), cost = Number(x.cost);
       return [
         off('yes', '"Go. I\'ll pay for it. Don\'t tell your brothers what it costs."', `${money(cost)}. She goes with your blessing.`, short(p, cost)),
+        opt('some', '"I can find some of it. You find the rest, on Saturdays."', `${money(Number(x.part ?? cost / 2))}, and a job for her at the weekend. It takes longer that way.`),
         opt('wait', '"After you\'re married. Then we\'ll see."', 'The answer every father in the neighbourhood gives. She knows what it means.'),
         opt('no', '"No daughter of mine is doing that. End of discussion."', 'She stays home. She will not forget.'),
       ];
@@ -416,6 +418,14 @@ export const FAMILY: Story[] = stories([
         pay(p, Number(x.cost)); bond(w, d, p, 'paid_my_way', 20); d.legit = true;
         if (String(x.what) === 'law' || String(x.what) === 'business' || String(x.what) === 'college') d.skills.acumen = Math.min(20, d.skills.acumen + 2);
         return String(x.what) === 'law' ? `${d.first} graduated third in her class. At the party she said, in front of everybody, that she owed it all to her father. Two of your capos looked at each other.` : String(x.what) === 'singer' ? `You went to hear her on a Thursday and sat at the back. She saw you halfway through the second song and did not miss a note. Afterwards the owner would not let you pay for anything, which for once you did not take as respect.` : `${d.first} went. On her first visit home she was a little bit someone else, the way they always are, and she argued with you about the newspapers at dinner, and you let her win twice.`;
+      }
+      if (k === 'some') {
+        const what = String(x.what);
+        pay(p, Number(x.part ?? Number(x.cost) / 2)); bond(w, d, p, 'paid_my_way', 13); d.legit = true;
+        if (what === 'law' || what === 'business' || what === 'college') d.skills.acumen = Math.min(20, d.skills.acumen + 2);
+        return what === 'singer' ? `You paid for Tuesdays with an old baritone who keeps a cat, and ${d.first} paid for the dress out of what the club gave her. You have heard the scales through the wall so often that you caught yourself doing them in the car.`
+          : what === 'stewardess' ? `You paid the fare to Chicago and ${d.first} bought the shoes herself, so much a week. There is a postcard on the icebox from every city with an airfield. The further off she gets, the worse the handwriting is.`
+          : `${d.first} went. She worked Saturdays ${year(w) < 1970 ? 'behind the glove counter at the department store' : 'on the register at the drugstore'} for the rest of it, and finished a year behind the others, and has mentioned the year. She still has the envelope you gave her the money in.`;
       }
       if (k === 'wait') { slight(w, d, p, 'forbade', 8); return `${d.first} said, "Yes, ${papa(p)}," and folded the letter very small and put it in her pocket. She still has it. She will show it to her own daughter one day.`; }
       wound(w, d, p, 'forbade', 16);

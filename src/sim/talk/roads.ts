@@ -82,7 +82,8 @@ export function nextStep(w: World, me: Person, x: Person): string | undefined {
   const y = waysFor(w, me, x).filter((z) => !z.block && (z.reach ?? 3) > 0 && (z.cost ?? 0) <= me.wealth).sort((a, b) => (b.reach ?? 3) - (a.reach ?? 3))[0];
   if (y) return `You could ${y.label.charAt(0).toLowerCase()}${y.label.slice(1)}.`;
   const g = giversOf(w, x, t).find((z) => z.id !== me.id && !WANTS[t.kind].bar?.(w, z, x, t));
-  return roadTo(w, me, x)?.how ?? (g ? `It is ${nm(g)}'s to give, and you could ask.` : undefined);
+  // nothing to be done today: then why not, from whoever would have to say yes
+  return roadTo(w, me, x)?.how ?? (g ? `It is ${nm(g)}'s to give, and you could ask.` : giversOf(w, x, t).map((z) => WANTS[t.kind].bar?.(w, z, x, t)).find(Boolean));
 }
 /** How long that is, said aloud. */
 export const span = (days: number) => { const m = Math.round(days / 30.4); return m >= 34 ? 'Three years' : m >= 22 ? 'Two years' : m >= 17 ? 'Eighteen months' : m >= 12 ? 'A year' : `${Cap(numberWord(m))} months`; };

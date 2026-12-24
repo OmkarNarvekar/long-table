@@ -10,7 +10,7 @@ import { CityScreen } from './screens/City';
 import { FamilyScreen } from './screens/Family';
 import { LedgerScreen } from './screens/Ledger';
 import { BackRoomScreen } from './screens/BackRoom';
-import { DecisionCard, StoryCard } from './screens/Decision';
+import { DecisionCard, StoryCard, type Answered } from './screens/Decision';
 import { TalkCard } from './screens/Talk';
 import { RoomCard } from './screens/Room';
 import { WorkScreen } from './screens/Work';
@@ -114,7 +114,14 @@ export function App() {
   const score = due ?? scoreId;
   const scoreOpen = useRef(false);
   scoreOpen.current = score !== undefined;
-  const nothingPending = !!summary && summary.pending.length === 0 && !summary.talk && !summary.room && !story && score === undefined;
+  // what came of the letter just answered stays on the desk until it has been read; if the answer sat the player down with
+  // somebody, or walked him into a room, he is there already and it is in the paper
+  const [answered, setAnswered] = useState<Answered>();
+  const answeredOpen = useRef(false);
+  answeredOpen.current = !!answered;
+  const elsewhere = !!summary?.talk || !!summary?.room;
+  useEffect(() => { if (answered && elsewhere) { setAnswered(undefined); sim.command({ c: 'read' }); } }, [answered, elsewhere]);
+  const nothingPending = !!summary && summary.pending.length === 0 && !summary.talk && !summary.room && !story && !answered && score === undefined;
   useEffect(() => { if (started && ending && !ending.shown && nothingPending) setEpiOpen(true); }, [started, ending, nothingPending]);
   // a letter arrives: paper on the desk
   const letterId = story ? -1 : summary?.talk ? -2 : summary?.room ? -3 : summary?.pending[0]?.id;
@@ -152,7 +159,7 @@ export function App() {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (sim.latest?.pending.length || sim.latest?.talk || sim.latest?.room || scoreOpen.current || storyOpen.current || epiRef.current) return;
+      if (sim.latest?.pending.length || sim.latest?.talk || sim.latest?.room || scoreOpen.current || storyOpen.current || answeredOpen.current || epiRef.current) return;
       if (e.key === ' ') { e.preventDefault(); sim.command({ c: 'pause', paused: !sim.latest?.paused }); return; }
       if (/^[1-5]$/.test(e.key)) { sim.command({ c: 'speed', speed: Number(e.key) }); return; }
       const item = NAV.find((n) => n.kbd.toLowerCase() === e.key.toLowerCase());
@@ -171,7 +178,7 @@ export function App() {
     <NavCtx.Provider value={nav}>
       <TipProvider>
         <HalftoneDefs /><EngravingDefs />
-        <div className="app" inert={epiOpen && !decision && !story && !s?.talk && !s?.room ? true : undefined}>
+        <div className="app" inert={epiOpen && !decision && !answered && !story && !s?.talk && !s?.room ? true : undefined}>
           <header className="masthead">
             <div className="title">The Long Table<small>the {s?.houseName} house</small></div>
             <div className="date" title={s?.era?.line}>{s?.dateLong}{s?.era && <small>{s.era.name}</small>}</div>
@@ -215,8 +222,8 @@ export function App() {
             {s?.gameOver && <div className="notice">Your house has no one left in the life. The phone has stopped ringing, and the book is closed. <button className="plink" onClick={openEpilogue}>Read the last chapter</button></div>}
           </aside>
         </div>
-        {story ? <StoryCard l={story} onClose={closeStory} /> : s?.talk ? <TalkCard /> : s?.room ? <RoomCard /> : score !== undefined ? <ScoreOverlay key={score} id={score} note={due === score && first?.kind === 'score_tonight' ? first.text : undefined} onClose={closeScore} /> : decision && <DecisionCard d={decision} />}
-        {epiOpen && !decision && !story && !s?.talk && !s?.room && <EpilogueBook onAct={endEpilogue} />}
+        {story ? <StoryCard l={story} onClose={closeStory} /> : s?.talk ? <TalkCard /> : s?.room ? <RoomCard /> : score !== undefined ? <ScoreOverlay key={score} id={score} note={due === score && first?.kind === 'score_tonight' ? first.text : undefined} onClose={closeScore} /> : (decision || answered) && <DecisionCard d={(decision ?? answered?.d)!} done={answered} setDone={setAnswered} />}
+        {epiOpen && !decision && !answered && !story && !s?.talk && !s?.room && <EpilogueBook onAct={endEpilogue} />}
         {toast && <div className="toast" role="status">{toast}</div>}
       </TipProvider>
     </NavCtx.Provider>

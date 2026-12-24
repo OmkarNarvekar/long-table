@@ -39,11 +39,14 @@ function artFor(d: Decision): string {
   return LETTER_ART[d.kind] ?? 'paper';
 }
 
-export function DecisionCard({ d }: { d: DecisionView }) {
+/** A letter that has been answered, and what came of it. */
+export type Answered = { d: DecisionView; result: string };
+
+export function DecisionCard({ d, done, setDone }: { d: DecisionView; done?: Answered; setDone: (a: Answered | undefined) => void }) {
   const nav = useNav();
   // The letter that was answered stays on the desk, with what came of it, until the player says "Go on": the next letter
-  // in the pile (it may already be waiting) must not take its place before the outcome has been read.
-  const [done, setDone] = useState<{ d: DecisionView; result: string }>();
+  // in the pile (it may already be waiting) must not take its place before the outcome has been read. The page keeps hold of
+  // it (App.tsx), because the last letter in the pile is gone from the desk the moment it is answered.
   const [sending, setSending] = useState(false);
   const shown = done?.d ?? d;
   const choose = async (key: string) => {
@@ -53,10 +56,11 @@ export function DecisionCard({ d }: { d: DecisionView }) {
     const asked = d;
     const r = await sim.command<string>({ c: 'decide', id: asked.id, key });
     setSending(false);
-    if (asked.kind === 'score_word' && key === 'open') nav.score(Number(asked.ctx.job));
-    if (r) setDone({ d: asked, result: r }); else nav.refresh();
+    const off = asked.kind === 'score_word' && key === 'open';   // straight to the plan, and nothing to read first
+    if (off) { nav.score(Number(asked.ctx.job)); sim.command({ c: 'read' }); }
+    if (r && !off) setDone({ d: asked, result: r }); else nav.refresh();
   };
-  const goOn = () => { setDone(undefined); nav.refresh(); };
+  const goOn = () => { setDone(undefined); sim.command({ c: 'read' }); nav.refresh(); };
   // A letter is answered by clicking an answer, and by nothing else: no stray key, and no click beside the paper, can answer
   // it for the player (the speed keys 1 to 5 used to pick the matching option). Once it is answered, Enter reads on.
   useEffect(() => {

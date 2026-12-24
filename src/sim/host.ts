@@ -97,6 +97,7 @@ export type Command =
   | { c: 'load'; world: World }
   | { c: 'speed'; speed: number }
   | { c: 'pause'; paused: boolean }
+  | { c: 'read' }   // the player has read what came of a letter
   | { c: 'step'; days: number }
   | { c: 'epilogue_seen' }
   | { c: 'decide'; id: number; key: string }
@@ -151,6 +152,8 @@ export class SimHost {
   c?: Ctx;
   speed = 2;
   paused = true;
+  /** What came of the last letter is still on the desk, and the clock waits until it has been read. */
+  private reading = false;
   private acc = 0;
   private snaps: string[] = [];
   private noticedEnd?: number;
@@ -163,7 +166,7 @@ export class SimHost {
   private start?: { opts: NewGameOpts; target: number; year: number };
 
   newGame(opts: NewGameOpts) {
-    this.w = newWorld(opts); this.c = ctxOf(this.w); this.paused = true; this.snaps = []; this.start = undefined; this.noticedEnd = undefined;
+    this.w = newWorld(opts); this.c = ctxOf(this.w); this.paused = true; this.reading = false; this.snaps = []; this.start = undefined; this.noticedEnd = undefined;
     const year = opts.startYear && opts.startYear > 1920 ? Math.round(opts.startYear) : 0;
     if (year) { this.w.player.auto = true; this.start = { opts, target: dayOf(year), year }; return; }
     beginLife(this.c, { path: opts.path ?? 'soldier', heritage: opts.heritage ?? 'italian', firstName: opts.firstName, houseName: opts.houseName });
@@ -184,12 +187,12 @@ export class SimHost {
     this.start = undefined;
     return { year: start.year, to: start.year, done: true };
   }
-  load(world: World) { this.w = world; delete (this.w as Partial<World>).idx; this.c = ctxOf(this.w); migrate(this.c); this.paused = true; this.snaps = []; this.noticedEnd = this.w.ended?.day; }
+  load(world: World) { this.w = world; delete (this.w as Partial<World>).idx; this.c = ctxOf(this.w); migrate(this.c); this.paused = true; this.reading = false; this.snaps = []; this.noticedEnd = this.w.ended?.day; }
 
   /** Advance by wall-clock time. Pauses itself when a decision is waiting. */
   frame(ms: number): boolean {
     // the clock stands still while the player is sitting down with somebody
-    if (!this.w || !this.c || this.paused || this.w.pending.length || this.w.player.talk || this.w.player.room) return false;
+    if (!this.w || !this.c || this.paused || this.reading || this.w.pending.length || this.w.player.talk || this.w.player.room) return false;
     this.acc += (ms / 1000) * SPEEDS[this.speed];
     let moved = false;
     let guard = 0;
@@ -276,15 +279,16 @@ export class SimHost {
       case 'new': this.newGame(cmd.opts); this.kept = undefined; return true;
       case 'history': return this.history();
       case 'load': this.load(cmd.world); this.kept = undefined; return true;
-      case 'speed': this.speed = Math.max(1, Math.min(5, cmd.speed)); this.paused = false; clearHalt(this.w!); return true;
-      case 'pause': this.paused = cmd.paused; if (!cmd.paused) clearHalt(this.w!); return true;
+      case 'speed': this.speed = Math.max(1, Math.min(5, cmd.speed)); this.paused = false; this.reading = false; clearHalt(this.w!); return true;
+      case 'pause': this.paused = cmd.paused; if (!cmd.paused) { this.reading = false; clearHalt(this.w!); } return true;
+      case 'read': this.reading = false; return true;
       case 'step': this.step(cmd.days); return true;
       case 'epilogue_seen': if (this.w?.ended) this.w.ended.shown = true; return true;
     }
     if (!this.w || !this.c) return undefined;
     switch (cmd.c) {
       // a letter answered: the clock goes back to the slowest speed, so the next month does not arrive before it is read
-      case 'decide': { const open = this.w.pending.some((d) => d.id === cmd.id); const r = resolveDecision(this.c, cmd.id, cmd.key) ?? ''; if (open) this.speed = 1; return r; }
+      case 'decide': { const open = this.w.pending.some((d) => d.id === cmd.id); const r = resolveDecision(this.c, cmd.id, cmd.key) ?? ''; if (open) { this.speed = 1; this.reading = !!r; } return r; }
       case 'act': return performAction(this.c, cmd.key, cmd.target, cmd.opt);
       case 'sit': return openSitdown(this.c, cmd.who, { place: cmd.place }) ?? '';
       case 'say': { say(this.c, cmd.key, cmd.sub); return talkView(this.w); }
