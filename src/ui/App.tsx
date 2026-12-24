@@ -29,10 +29,11 @@ import type { World } from '../sim/types';
 
 const NAV_GROUPS: { title: string; keys: Screen[] }[] = [
   { title: 'Your house', keys: ['house', 'dossier', 'family', 'threads'] },
-  { title: 'The business', keys: ['work', 'ledger', 'backroom'] },
+  { title: 'The business', keys: ['work', 'ledger'] },
   { title: 'Power', keys: ['board', 'seats', 'city', 'war'] },
   { title: 'The law', keys: ['law', 'yard'] },
   { title: 'The record', keys: ['chronicle'] },
+  { title: 'Cheats', keys: ['backroom'] },
 ];
 const NAV_ALL: Record<Screen, { label: string; kbd: string }> = {
   house: { label: 'The House', kbd: 'H' },
