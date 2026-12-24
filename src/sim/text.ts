@@ -573,7 +573,7 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     steadied_on_job: `${doer} put a hand on ${vref}'s shoulder${at} in ${yr}, until the shaking stopped, and told nobody.`,
     saw_and_said_nothing: `${doer} saw ${vref} put something in a pocket on a job in ${yr}, and looked at the ceiling.`,
     pocketed_on_job: `${doer} put something in ${his(subj)} own coat on a job${at} in ${yr}, and thought nobody saw.`,
-    fat_envelope: `${doer} gave ${vref} more than had been agreed for a job in ${yr}, and did not mention it.`,
+    fat_share: `${doer} gave ${vref} more than had been agreed for a job in ${yr}, and did not mention it.`,
     kept_my_end: `${doer} kept ${you ? 'your' : `${his(holder)}`} end of a job safe in ${yr}, until there was a hand free to take it.`,
     spent_my_end: `${doer} had ${you ? 'your' : `${his(holder)}`} end of a job to look after in ${yr}, and by the first visit there was nothing left of it to talk about.`,
     brought_his_end: `${doer} brought ${victim && victim.id !== holder.id ? nm(victim) : vref}'s end of a job to the house in ${yr}, all of it, and would not sit down.`,

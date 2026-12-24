@@ -153,7 +153,7 @@ export function wireAfterLetters(d: Doors) {
         const talk = () => { jobHooks.addHeat?.(p, 16); jobHooks.addHeat?.(y, 9); jobHooks.hoodHeat?.(w, j.hood, 6); };
         if (k === 'stop') { if (rng.chance(clampP(0.6 + (skill(y, 'presence') - 6) * 0.03))) { remember(w, p.id, y.id, { kind: 'slight', act: 'shouted_at_on_job', w: 3 }); return `It went back. ${first(p)} walked home in the rain, on purpose, past your window.`; } talk(); return `${He(p)} said yes three times. On Sunday it was outside the church again. A man in a brown suit was writing something down.`; }
         if (k === 'hold') { remember(w, p.id, y.id, { kind: 'slight', act: 'kept_down', w: 7 }); return `${He(p)} put it on the table a roll at a time, watching each one go. You gave ${him(p)} a receipt. ${He(p)} did not think it was funny.`; }
-        remember(w, p.id, y.id, { kind: 'bond', act: 'fat_envelope', w: 7 }); talk();
+        remember(w, p.id, y.id, { kind: 'bond', act: 'fat_share', w: 7 }); talk();
         return `${first(p)} has had the week of ${his(p)} life. A detective from the bureau has had it with ${him(p)}, two tables away.`;
       },
     },

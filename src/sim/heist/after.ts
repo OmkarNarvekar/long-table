@@ -350,7 +350,7 @@ function consequences(c: Ctx, job: Job, s: Score, count: Count | undefined, take
       continue;
     }
     if (m.end === 'caught') { if (k >= 0) remember(w, x.id, pl.id, { kind: 'debt', act: 'kept_my_end', w: k > 0 ? 20 : 14 }); else remember(w, x.id, pl.id, { kind: k < -1 ? 'wound' : 'slight', act: 'spent_my_end', w: k < -1 ? 18 : 9 }); continue; }
-    if (k > 0) remember(w, x.id, pl.id, { kind: 'bond', act: 'fat_envelope', w: 10 });
+    if (k > 0) remember(w, x.id, pl.id, { kind: 'bond', act: 'fat_share', w: 10 });
     else if (k < 0) remember(w, x.id, pl.id, { kind: 'slight', act: 'short_end', w: has(x, 'greedy') || has(x, 'proud') ? 15 : 10 });
   }
 
