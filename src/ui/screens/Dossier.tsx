@@ -11,10 +11,13 @@ import { Between, Mine } from './Between';
 const DOSSIER_FOLDS = ['d.stories', 'd.rep', 'd.character', 'd.feel.them', 'd.feel.you', 'd.killed', 'd.grudges', 'd.friends', 'd.rivalry', 'd.bonds', 'd.assoc', 'd.secrets', 'd.book', 'd.words', 'd.why', 'd.family', 'd.record'];
 const FEEL_LABEL: Record<FeelingKey, string> = { affection: 'Affection', respect: 'Respect', fear: 'Fear', trust: 'Trust' };
 const SKILL_LABEL: Record<string, string> = { nerve: 'Nerve', cunning: 'Cunning', acumen: 'Acumen', presence: 'Presence', discretion: 'Discretion' };
+const WHERE = ' Born with some; traits add or take away; each step in the matching trade adds a point (0 to 20).';
 const SKILL_DESC: Record<string, string> = {
-  nerve: 'Violence, intimidation, holding up under pressure.', cunning: 'Schemes, lies, spotting lies, reading a room.',
-  acumen: 'Running rackets, laundering, negotiating money. Sets how many places he can mind (1 to 4) and how much each brings in.', presence: 'Command, persuasion, how a room goes quiet.',
-  discretion: 'Staying off paper, keeping secrets, the heat they draw.',
+  nerve: 'Violence and holding up under pressure. Does: decides who fronts a move on a place and whether a place is held when someone moves on it, shakedowns, and the odds on rough jobs.' + WHERE,
+  cunning: 'Schemes, lies and reading a room. Does: the odds on takeovers and scams, how well plots stay hidden, and spotting a liar. It does not change what a place earns.' + WHERE,
+  acumen: 'Head for money. Does: sets how many places he can mind (1 to 4, one more per rank) and how much each brings in (70% to 141% of usual). Also helps fence stolen goods.' + WHERE,
+  presence: 'Command and persuasion. Does: helps in takeovers and sit-downs, and counts toward who is picked for promotion. It does not change what a place earns.' + WHERE,
+  discretion: 'Staying off paper and keeping quiet. Does: the heat his places draw (about 25% less at the top, 25% more at the bottom), and how likely a lookout or door man is to talk.' + WHERE,
 };
 const ACT_LABEL: Record<string, string> = {
   befriend: 'spent time with', favour: 'did a favour for', gift: 'sent money to', insult: 'insulted', slap: 'humiliated', threaten: 'threatened',
