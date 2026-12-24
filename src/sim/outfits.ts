@@ -14,6 +14,7 @@ import { booksOpen, makeMan, outfitName, splitOutfit } from './family';
 import { madeChecks, OATH_AGE, voucherFor } from './oath';
 import { promote } from './gen';
 import { holdsSeat } from './threads/ladder';
+import { backing, promisedTo, seatFilled } from './talk/backing';
 
 let memberKey = '';
 let memberIdx: object | undefined;
@@ -70,8 +71,9 @@ export function outfitSuccession(c: Ctx, o: Outfit, dead: Person) {
     const married = marriedTo(w, voter.houseId);
     const lead = claim ? claim.leads.get(voter.id) ?? (voter.capo !== undefined ? claim.leads.get(voter.capo) : undefined) : undefined;
     const word = claim ? Math.max(0, loyalty(w, voter.id, dead.id)) * 0.25 : 0;   // some of them do as the old man said because he said it
+    const pledged = promisedTo(w, voter.id);   // he gave somebody his word on it (talk/backing.ts)
     for (const cl of claimants) {
-      const v = cl.id === voter.id ? 30 : loyalty(w, voter.id, cl.id) + rankValue(cl.rank) * 8 + (cl.houseId === voter.houseId ? 25 : married?.has(cl.houseId) ? 12 : 0) + (cl.heritage === voter.heritage ? 10 : -10) + (lead === cl.id ? 45 : 0) + (cl.id === claim?.heir.id ? 10 + word : 0) + rng.gauss() * 6;
+      const v = cl.id === voter.id ? 30 : loyalty(w, voter.id, cl.id) + rankValue(cl.rank) * 8 + (cl.houseId === voter.houseId ? 25 : married?.has(cl.houseId) ? 12 : 0) + (cl.heritage === voter.heritage ? 10 : -10) + (lead === cl.id ? 45 : 0) + (pledged === cl.id ? 55 : 0) + (cl.id === claim?.heir.id ? 10 + word : 0) + rng.gauss() * 6;
       if (v > best) { best = v; bestId = cl.id; }
     }
     support.set(bestId, (support.get(bestId) ?? 0) + 10 + voter.standing / 5);
@@ -91,6 +93,7 @@ export function outfitSuccession(c: Ctx, o: Outfit, dead: Person) {
   if (!Object.values(w.outfits).some((x) => x !== o && !x.dissolved && x.name === fresh)) o.name = fresh;
   w.metrics.successions++;
   passOver(c, winner, losers, 'boss');
+  seatFilled(c, o, 'boss', winner, claimants);
   // fill the seat he left
   if (prevRank === 'underboss' || prevRank === 'capo' || prevRank === 'consigliere') fillSeat(c, o, prevRank);
   chron(w, {
@@ -145,15 +148,16 @@ export function fillSeat(c: Ctx, o: Outfit, seat: Rank, forced?: Person, quiet =
   chosen.standing = Math.max(chosen.standing, seat === 'underboss' ? 70 : seat === 'consigliere' ? 60 : 50);
   if (chosen.sex === 'f') w.metrics.womenLeaders = (w.metrics.womenLeaders ?? 0) + 1;
   passOver(c, chosen, passed, seat);
+  seatFilled(c, o, seat, chosen, below);
   if (chosen.id === w.player.charId && !quiet) raise(c, 'promoted', { seat });
   for (const p of passed) if (p.id === w.player.charId && !quiet) raise(c, 'passed_over', { chosen: chosen.id, seat });
 }
 
-/** Among men of the same rank: standing first, then the boss's own regard, then the years he has served. */
+/** Among men of the same rank: standing first, then the boss's own regard, the years he has served, and whoever has promised to say his name. */
 export function scoreFor(w: World, o: Outfit, p: Person): number {
   const boss = P(w, o.boss);
   const served = p.joined !== undefined ? Math.min(8, Math.max(0, (w.day - p.joined) / 365)) : 0;
-  return p.standing + (boss ? loyalty(w, boss.id, p.id) * 0.4 : 0) + (boss && boss.houseId === p.houseId ? 15 : 0) + skill(p, 'acumen') + skill(p, 'presence') + served * 1.5;
+  return p.standing + (boss ? loyalty(w, boss.id, p.id) * 0.4 : 0) + (boss && boss.houseId === p.houseId ? 15 : 0) + skill(p, 'acumen') + skill(p, 'presence') + served * 1.5 + backing(w, p);
 }
 
 const STANDING_BASE: Record<Rank, number> = { boss: 82, underboss: 66, consigliere: 62, capo: 52, soldier: 30, associate: 14, none: 6 };

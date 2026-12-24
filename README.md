@@ -34,9 +34,12 @@ You have six hours a day for dealing with people and planning work. Family, frie
 you make time: everything with them takes an hour less. Doing the same thing with the same person again within a month
 counts for less.
 
-Every action in a dossier comes with a choice of how: an evening can be dinner, drinking, a cabaret, cards, the fights,
-the track, Mass, Sunday dinner or a ruckus, and which one goes well depends on who they are. The odds depend on your
-skills against theirs. What happens comes back as a letter, and some evenings turn into something else halfway through.
+Everybody near you is after something: his button, a crew, a place of his own, a husband for his daughter, somebody off his
+back. A person's page says what it is, if you know, and what you could really do about it. Under that are four doors.
+Sit down with him: pick the place, say things, watch his guard and his temper, and he will raise things of his own. Ask him
+for something: his reasons for and against are on the page with their weight, and you can put money, a debt, your word or a
+threat on the scale. Do something for him, or move against him. Your word has a date on it, and a broken one is remembered
+at every table you sit down to. A plot can have other men in it, each with his own reason, and each one is a man who knows.
 
 The Work is where jobs come from: your capo, your crew, tips from people who owe you, and your own ideas. What is
 offered depends on the neighbourhood, the places in it, and what kind of man you are; a docks bruiser and a college man

@@ -177,8 +177,8 @@ export function optionWords(label: string): { say: boolean; text: string } {
 }
 /** How the paper writes up what the player chose. */
 export function choiceLine(label: string): string {
-  const { say, text } = optionWords(label);
-  return say ? `You answered, “${text}”` : `You chose to ${text.charAt(0).toLowerCase()}${text.slice(1)}`;
+  const { say, text } = optionWords(label), said = /[.!?…]$/.test(text) ? text : `${text}.`;
+  return say ? `You answered, “${said}”` : `You chose to ${said.charAt(0).toLowerCase()}${said.slice(1)}`;
 }
 /** True when the paper has run these words lately, so a report is not printed twice. */
 function printed(w: World, body: string): boolean {

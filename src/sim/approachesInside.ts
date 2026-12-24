@@ -295,7 +295,7 @@ VERBS.push({
       },
     },
     {
-      key: 'visit', label: 'Ask them to come on visiting day',
+      key: 'visit', label: 'Ask {him} to come on visiting day',
       hint: 'A bus ride, a sheet of glass and twenty minutes. Not everybody will make the trip.',
       odds: (x) => clamp(0.35 + warm(x) * 0.35 + (x.f.respect + x.f.fear) / 500),
       run: (c, x, good) => {

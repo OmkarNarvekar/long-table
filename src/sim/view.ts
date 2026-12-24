@@ -20,7 +20,7 @@ import { friendsOf, rivalsOf, tieOf } from './ties';
 import { knowsView } from './knows';
 import { age, ctxOf, ensureIndex, getRel, grudgeLevel, hatred, houseMembers, isAlive, kindVec, kinLabel, loyalty, P, skill } from './world';
 import { dayHours } from './kit';
-import { feelingWord, memoryLine, nm, roleLabel } from './text';
+import { feelingWord, memoryLine, nm, isSenior, roleLabel } from './text';
 import { bookOf, debtLine } from './viewfavours';
 import { feudsOf } from './hostility';
 import { FREE_WORDS, freeEvening, playerActions } from './player';
@@ -58,6 +58,8 @@ export function intelOn(w: World, id: number, src?: Set<number>): Intel {
   if (id === w.player.charId || p.houseId === w.player.houseId) return { level: 3 };
   const S = src ?? sources(w);
   if (S.has(id)) return { level: 2, source: 'a friend' };
+  // somebody told you about him, across a table (see talk/)
+  if (w.player.hasFile && w.day - (w.player.hasFile[id] ?? -9999) < 730) return { level: 2, source: 'what you have been told' };
   if (w.people[w.player.charId]?.rivals?.includes(id)) return { level: 2, source: 'you keep a close watch on him' };
   const idx = ensureIndex(w);
   for (const s of S) {
@@ -248,7 +250,9 @@ function bio(w: World, p: Person): string {
   const parts: string[] = [];
   parts.push(`Born ${born}${p.birthHouse !== p.houseId ? `, a ${w.houses[p.birthHouse]?.name ?? ''} by birth` : ''}.`);
   if (p.died !== undefined) parts.push(diedLine(w, p));
-  parts.push(`${p.sex === 'm' ? 'He' : 'She'} is ${aOrAn(roleLabel(p))}${p.outfitId !== null && p.rank !== 'none' ? ` of ${w.outfits[p.outfitId]?.name ?? 'an outfit'}` : ''}, of the ${house?.name ?? p.last} house, in ${w.hoods[p.hood]?.name}.`.replace('He is', p.died !== undefined ? 'He was' : 'He is').replace('She is', p.died !== undefined ? 'She was' : 'She is'));
+  if (p.rank === 'none' && p.role === 'homemaker') parts.push(`${p.sex === 'm' ? 'He' : 'She'} ${p.died !== undefined ? 'kept' : 'keeps'} the ${house?.name ?? p.last} house, in ${w.hoods[p.hood]?.name}.`);
+  else if (p.rank === 'associate' && ROLES[p.role]) parts.push(`${p.sex === 'm' ? 'He' : 'She'} ${p.died !== undefined ? 'was' : 'is'} ${aOrAn(isSenior(p) ? 'senior associate' : 'associate')} of ${w.outfits[p.outfitId ?? -1]?.name ?? 'an outfit'}, ${ROLES[p.role].label} by trade, of the ${house?.name ?? p.last} house, in ${w.hoods[p.hood]?.name}.`);
+  else parts.push(`${p.sex === 'm' ? 'He' : 'She'} is ${p.rank === 'none' && (p.role === 'idle' || p.role === 'retired') ? roleLabel(p) : aOrAn(roleLabel(p))}${p.outfitId !== null && p.rank !== 'none' ? ` of ${w.outfits[p.outfitId]?.name ?? 'an outfit'}` : ''}, of the ${house?.name ?? p.last} house, in ${w.hoods[p.hood]?.name}.`.replace('He is', p.died !== undefined ? 'He was' : 'He is').replace('She is', p.died !== undefined ? 'She was' : 'She is'));
   return parts.join(' ');
 }
 
@@ -260,6 +264,7 @@ export function entryVisible(w: World, e: ChronicleEntry, houseIds?: Set<number>
   if (e.public) return true;
   if (e.outfit !== undefined && e.outfit === w.people[w.player.charId]?.outfitId) return true;
   if (e.houses.includes(w.player.houseId)) return true;
+  if (w.player.overheard?.includes(e.id)) return true;
   const hs = houseIds ?? new Set(houseMembers(w, w.player.houseId, false).map((m) => m.id));
   return e.people.some((id) => hs.has(id));
 }
@@ -462,6 +467,7 @@ export function summary(w: World, speed: number, paused: boolean): Summary {
     era: (() => { const e = ERA[eraKey(w)]; return { key: e.key, name: e.name, line: e.line }; })(),
     away: p && isAlive(p) && p.away && p.away.until > w.day ? { since: fmtMonth(p.away.since), until: fmtMonth(p.away.until), where: p.away.where } : undefined,
     path: w.player.path, bookmark: w.player.bookmark,
+    talk: w.player.talk ? true : undefined,
   };
 }
 
