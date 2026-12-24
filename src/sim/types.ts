@@ -297,6 +297,7 @@ export interface Outfit {
   lastTable?: number;       // last Sunday table
   income?: number[];        // the last twelve months of gross income
   crews?: Record<number, CrewState>;
+  crewNames?: Record<number, { name: string; since: number; men: number[] }>; // what a capo's crew, or a soldier's few, call themselves, by the man who leads them (see crewnames.ts)
   grudges?: Record<number, number>; // other outfit id -> accumulated grievance between the organisations
   heat?: number;            // state and federal interest, 0 to 100 (layer 3)
   shaky?: { boss: number; until: number; size: number }; // a new boss of a big outfit, not yet trusted (schism.ts)
@@ -359,6 +360,10 @@ export interface DeathNote { place?: string; scene?: string; job?: string; reaso
 export interface Killing {
   day: number; victim: number; killer?: number; kind: string; place?: string; scene?: string; war?: number;
   victimOutfit: number | null; killerOutfit: number | null; accomplices?: number[]; reason?: string;
+  rank?: Rank;              // what the dead man was the day he died
+  crew?: number;            // the capo whose crew the killer was in, if it was a crew's work
+  crewName?: string;        // what that crew called itself then, if it had a name (crewnames.ts)
+  said?: number;            // who the street says did it, which is not always who did
 }
 
 export interface War {
@@ -380,7 +385,21 @@ export interface War {
   diary?: { day: number; text: string }[];
   skirmishes?: number;
   asked?: number;           // the last day the player's side sent a priest to ask for a table
+  book?: WarBook;           // what is written down for the history (warbook.ts); none for wars begun before it was kept
 }
+
+/** The book of a war, for the history. Everything in it was written on the day: nothing is worked out afterwards. */
+export interface WarBook {
+  yours?: 'a' | 'b';                           // the side the player was on, so it stays his war if he leaves them later
+  late?: number;                               // the day it was begun, if the war was already on
+  names?: { a: string; b: string };            // what the two sides were called at the start
+  last?: { a: string; b: string };             // and at the end
+  open?: { a: WarStrength; b: WarStrength };
+  close?: { a: WarStrength; b: WarStrength };
+  chairs: { dead: number; rank: Rank; outfit: number; day: number; next?: number; on?: number; was?: Rank }[];
+  places: { day: number; venue: number; name: string; hood: number; from: number; to: number; how: 'taken' | 'terms' | 'third'; by?: number }[];
+}
+export interface WarStrength { men: number; places: number; cash: number; boss?: number }
 
 /** How a side fights a war: go after their men, dig in, take the street, go for the head, keep earning, or talk. */
 export type WarPosture = 'hit' | 'mattresses' | 'streets' | 'head' | 'earn' | 'talk';

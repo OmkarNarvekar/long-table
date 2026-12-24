@@ -5,6 +5,7 @@ import { fmtMonth } from './calendar';
 import type { DeathNote, Killing, Person, War, World } from './types';
 import type { Rng } from './rng';
 import { Cap, first, He, he, him, His, his, nm } from './text';
+import { chairEmptied } from './warbook';
 
 /** What the dying man was doing, where, and what the killer says it was about. Passed to `die`. */
 export interface Scene { place?: string; scene?: string; job?: string; reason?: string; war?: number; accomplices?: number[] }
@@ -28,7 +29,13 @@ export function recordDeath(w: World, p: Person, cause: string, killerId: number
   if (war) note.war = war.id;
   p.death = note;
   if (!isViolent(cause)) return;
-  const k: Killing = { day: w.day, victim: p.id, killer: killerId, kind: cause, place: at?.place, scene: note.scene, war: war?.id, victimOutfit: p.outfitId, killerOutfit: killer?.outfitId ?? null };
+  const k: Killing = { day: w.day, victim: p.id, killer: killerId, kind: cause, place: at?.place, scene: note.scene, war: war?.id, victimOutfit: p.outfitId, killerOutfit: killer?.outfitId ?? null, rank: p.rank };
+  const crew = killer?.rank === 'capo' ? killer.id : killer?.capo;
+  if (crew !== undefined) {
+    k.crew = crew;
+    const called = killer && killer.outfitId !== null ? w.outfits[killer.outfitId]?.crewNames?.[crew]?.name : undefined;
+    if (called) k.crewName = called;
+  }
   if (at?.accomplices?.length) k.accomplices = at.accomplices;
   if (at?.reason) k.reason = at.reason;
   (w.killings ??= []).push(k);
@@ -42,6 +49,7 @@ export function countInWar(w: World, war: War, dead: Person): boolean {
   const lead = dead.rank === 'capo' || dead.rank === 'underboss' || dead.rank === 'boss';
   if (dead.outfitId === war.a) { war.losses.a++; if (lead) war.leaders.a++; }
   else if (dead.outfitId === war.b) { war.losses.b++; if (lead) war.leaders.b++; }
+  chairEmptied(w, war, dead);
   w.metrics.warKillings++;
   const k = [...(w.killings ?? [])].reverse().find((x) => x.victim === dead.id);
   if (k && k.war === undefined) k.war = war.id;

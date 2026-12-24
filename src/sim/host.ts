@@ -34,12 +34,14 @@ import { performPrisonAction } from './prison';
 import { goTo } from './prison/play';
 import type { Job } from './types';
 import { cmdWar, warRoomView } from './warroom';
+import { pastWarsView, pastWarView } from './warpast';
 import { beginLife } from './paths';
 import { otherSideView } from './legit';
 import { dayOf, fmtDate, yearOf } from './calendar';
 import { bookView, epilogueView } from './epilogue';
 import { hoodView } from './hoodview';
 import { cmdScore, isNightAct, ordersView, scoreJob, scoreScreen, type ScoreAct } from './heist';
+import { cmdCrewName } from './crewnames';
 import { buy, letGo, putOnWeekly, spendView } from './spend';
 import { askView, betweenView, cmdPlot, cmdTakeBack, cmdWord, mineView, sitPlaces, talkView, takeWay, toSee } from './talk/view';
 import { ask, askList } from './talk/asks';
@@ -79,6 +81,8 @@ export type Query =
   | { q: 'yard' }
   | { q: 'threads' }
   | { q: 'war' }
+  | { q: 'pastwars' }
+  | { q: 'pastwar'; id: number }
   | { q: 'otherside' }
   | { q: 'epilogue' }
   | { q: 'book'; level?: 'front' | 'news' | 'all'; noJobs?: boolean }
@@ -108,6 +112,7 @@ export type Command =
   | { c: 'weekly'; target: number; on: boolean }
   | { c: 'letgo'; key: string }
   | { c: 'job_send'; job: number }
+  | { c: 'crew_name'; name: string }
   | { c: 'job_plan'; job: number; approach: string; crew: number[]; cut: Job['cut']; cautions?: string[] }
   | { c: 'score'; job: number; act: ScoreAct }
   | { c: 'job_own'; key: string; hood: number }
@@ -252,6 +257,8 @@ export class SimHost {
       case 'yard': return yardView(w);
       case 'threads': return { ...threadsView(w), plots: mineView(w).plots };
       case 'war': return warRoomView(w);
+      case 'pastwars': return pastWarsView(w);
+      case 'pastwar': return pastWarView(w, q.id);
       case 'otherside': return otherSideView(w);
       case 'epilogue': return epilogueView(w);
       case 'book': return bookView(w, { level: q.level, noJobs: q.noJobs });
@@ -306,6 +313,7 @@ export class SimHost {
       case 'weekly': return putOnWeekly(this.c, cmd.target, cmd.on);
       case 'letgo': return letGo(this.c, cmd.key);
       case 'job_send': return cmdSendJob(this.c, cmd.job);
+      case 'crew_name': return cmdCrewName(this.c, cmd.name);
       case 'job_plan': return cmdPlanJob(this.c, cmd.job, cmd.approach, cmd.crew, cmd.cut, cmd.cautions);
       case 'score': return cmdScore(this.c, cmd.job, cmd.act);
       case 'job_own': return cmdOwnJob(this.c, cmd.key, cmd.hood);
