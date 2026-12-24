@@ -307,7 +307,7 @@ export function VenueRow({ v, showHood }: { v: VenueView; showHood?: boolean }) 
       </div>
       <div className="small ink2">{v.kindLabel} on {v.street}{showHood ? `, ${v.hoodName}` : ''}{v.front ? ' · a front' : ''}{v.closed ? ' · padlocked' : ''}</div>
       <div className="small muted">
-        {v.ownerName ? <>{cap(v.ownerName)}{v.racketLabel ? `: ${v.racketLabel}` : ''}</> : 'Pays nobody.'}
+        {v.ownerName ? <>{cap(v.ownerName)}{v.racketLabel ? <>: <T k="rackets">{v.racketLabel}</T></> : ''}</> : 'Pays nobody.'}
         {v.manager && <> · run by <PersonLink p={v.manager} /></>}
         {v.earned !== undefined && v.earned > 0 && <> · ${v.earned.toLocaleString()} last month{v.run?.should ? `, about $${v.run.should.toLocaleString()} in an ordinary one` : ''}</>}
         {v.heat > 30 && <span className="blood"> · hot</span>}
