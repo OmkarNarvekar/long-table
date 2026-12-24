@@ -504,6 +504,11 @@ export function approachSeat(c: Ctx, o: Outfit, by: Person, s: Seat, method: App
     + (h.wealth < 0 ? 0.15 : 0) + (has(h, 'gambler') || has(h, 'spendthrift') ? 0.08 : 0)
     + ({ friendly: 0.15, indebted: 0.25, compromised: 0.3, owned: 0.3, neutral: 0, crusader: 0 }[hold])
     + (skill(by, 'presence') + skill(by, 'cunning') - 16) * 0.012 - (reform ? 0.2 : 0) - (poach ? 0.12 : 0) - (s.inst === 'federal' ? 0.2 : 0);
+  // a name carries into the room: a man the street is afraid of is easier to say yes to, and the consigliere who keeps the list knows the going rate
+  const dread = by.seat ? Math.max(-0.1, Math.min(0.14, (by.seat!.word - 40) * 0.004)) : 0;
+  const counsel = members(w, o).find((m) => m.rank === 'consigliere' && isAlive(m) && !m.inside);
+  const haggle = counsel ? Math.max(0, Math.min(0.12, (skill(counsel, 'cunning') - 8) * 0.015)) : 0;
+  if (method === 'envelope') chance += dread * 0.5 + (counsel && counsel.id !== by.id ? haggle * 0.5 : 0);
   let text = '';
   if (method === 'secret') {
     if (hold !== 'compromised') return { ok: false, text: `You know nothing about ${first(h)} worth the trouble.` };
@@ -512,12 +517,12 @@ export function approachSeat(c: Ctx, o: Outfit, by: Person, s: Seat, method: App
     if (hold !== 'indebted') return { ok: false, text: `${first(h)} owes you nothing.` };
     chance = 0.7 - (has(h, 'honest') ? 0.3 : 0);
   } else if (method === 'threat') {
-    chance = 0.25 + (skill(by, 'nerve') - 8) * 0.03 + (h.fear === 'bullet' || h.fear === 'children' ? 0.2 : 0) - (has(h, 'honest') ? 0.15 : 0) - s.weight * 0.03;
+    chance = 0.25 + (skill(by, 'nerve') - 8) * 0.03 + (h.fear === 'bullet' || h.fear === 'children' ? 0.2 : 0) - (has(h, 'honest') ? 0.15 : 0) - s.weight * 0.03 + dread * 1.5;
   }
   const ok = rng.chance(Math.max(0.03, Math.min(0.93, chance)));
   if (ok) {
     if (poach) { delete s.payroll[other!]; const ot = w.outfits[other!]; if (ot) (ot.grudges ??= {})[o.id] = (ot.grudges[o.id] ?? 0) + 15; }
-    s.payroll[o.id] = Math.round((method === 'envelope' ? payFor(w, s) : method === 'threat' ? payFor(w, s) * 0.3 : payFor(w, s) * 0.5) * stanceMod(w, o.id, 'seatCost'));
+    s.payroll[o.id] = Math.round((method === 'envelope' ? payFor(w, s) : method === 'threat' ? payFor(w, s) * 0.3 : payFor(w, s) * 0.5) * stanceMod(w, o.id, 'seatCost') * (1 - haggle));
     touchHolds();
     w.metrics.payrolls++;
     if (method === 'threat') remember(w, h.id, by.id, { kind: 'dread', act: 'threatened', w: 30 });

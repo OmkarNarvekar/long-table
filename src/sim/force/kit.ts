@@ -137,11 +137,11 @@ export function sideCounts(w: World): Record<ForceSide, number> {
 
 // ---------------------------------------------------------------- how big it is
 
-const COUNT: [number, number][] = [[1920, 9800], [1930, 17400], [1945, 14800], [1960, 23600], [1974, 30200], [1981, 22100], [2000, 39300], [2019, 35400]];
+const COUNT: [number, number][] = [[1920, 980], [1930, 1740], [1945, 1480], [1960, 2360], [1974, 3020], [1981, 2210], [2000, 3930], [2019, 3540]];
 /** Men and women on the force. */
 export function headcount(w: World): number {
   const y = yearOf(w.day);
-  for (let i = 1; i < COUNT.length; i++) if (y <= COUNT[i][0]) { const [a, m] = COUNT[i - 1], [b, n] = COUNT[i]; return Math.round((m + (n - m) * ((y - a) / (b - a))) / 100) * 100; }
+  for (let i = 1; i < COUNT.length; i++) if (y <= COUNT[i][0]) { const [a, m] = COUNT[i - 1], [b, n] = COUNT[i]; return Math.round((m + (n - m) * ((y - a) / (b - a))) / 10) * 10; }
   return COUNT[COUNT.length - 1][1];
 }
 /** What goes up the stairs in a month, across the whole city: the envelopes that are known, and the ones that are only talked about. */
