@@ -9,6 +9,7 @@ import { members } from '../outfits';
 import type { DecisionOption, Thread, World } from '../types';
 import { ARCS, close, live, me, say, threadsOf, type Beat } from './kit';
 import './ladder';
+import './place';
 import './rivalry';
 import './skirmish';
 import './bond';

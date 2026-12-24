@@ -1,6 +1,7 @@
 // Who answers to whom, as far as the player is allowed to see. The boss, the underboss, the consigliere and every capo of any
 // outfit are common knowledge; below them a man is named only if the player could know him (a man of his own outfit, a man
 // from his own streets, a man he has dealt with or a man with a name). The rest are counted, never named.
+import { openPlaces } from './threads/place';
 import { aimLine, aimProgress, canHold, crewState, isOwn, knownFor, knownName, MAX_OWN, ownMen, TIGHT_NOTE, tightWord } from './crews';
 import { monthYear, nm } from './text';
 import { wouldCome } from './talk/hire';
@@ -73,7 +74,7 @@ export function chartOf(w: World, o: Outfit, src: Set<number>, pat: Map<number, 
   };
 
   const capos = m.filter((p) => p.rank === 'capo');
-  const seconds = m.filter((k) => (k.rank === 'underboss' || k.rank === 'consigliere') && m.some((x) => x.capo === k.id && (x.rank === 'soldier' || x.rank === 'associate')));
+  const seconds = m.filter((k) => (k.rank === 'underboss' || k.rank === 'consigliere') && ((mine && !!openPlaces(w, o, k)) || m.some((x) => x.capo === k.id && (x.rank === 'soldier' || x.rank === 'associate'))));
   const capoIds = new Set([...capos, ...seconds].map((k) => k.id));
   const byCapo = new Map<number, Person[]>();
   const stray: Person[] = [];
@@ -111,7 +112,7 @@ export function chartOf(w: World, o: Outfit, src: Set<number>, pat: Map<number, 
     const list = byCapo.get(k.id) ?? [];
     const placed = place(list);
     return {
-      capo: ref(w, k, src), picked: k.rank === 'capo' ? undefined : k.rank, soldiers: placed.shown, loose: placed.loose, men: list.length, hidden: placed.hidden,
+      capo: ref(w, k, src), picked: k.rank === 'capo' ? undefined : k.rank, open: mine && k.rank !== 'capo' ? openPlaces(w, o, k) : undefined, soldiers: placed.shown, loose: placed.loose, men: list.length, hidden: placed.hidden,
       venues: w.venues.filter((v) => v.owner === o.id && (v.manager === k.id || P(w, v.manager)?.capo === k.id)).length,
       yours: !!pl && mine && (pl.capo === k.id || pl.id === k.id),
       ...(mine ? standing(w, k.id, !!pl && (pl.capo === k.id || pl.id === k.id)) : {}),

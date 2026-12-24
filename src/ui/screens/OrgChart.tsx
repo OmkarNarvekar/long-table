@@ -123,6 +123,7 @@ function Crew({ k, chart, shut, onToggle }: { k: OrgCrew; chart: OrgChart; shut:
         </div>
         <span className="small muted">{plural(k.men, 'man', 'men')} · {plural(k.venues, 'place')}</span>
       </div>
+      {k.open && <p className="small org-open"><b className="cond">{plural(k.open.n, 'place')} open.</b> {k.open.names.length || k.open.you ? `Names up: ${[...(k.open.you ? ['you'] : []), ...k.open.names].join(', ')}.` : 'Nobody has asked yet.'}</p>}
       {!shut && (
         <div className="org-crew-body">
           {k.aim && <p className="org-aim"><b className="cond">This season.</b> {k.aim.line}. <span className="muted">{cap(k.aim.so)}, until {k.aim.until}.</span></p>}
