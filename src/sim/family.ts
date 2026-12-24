@@ -1,5 +1,6 @@
 // The Family: crews and kick-ups, recruiting, the Sunday table, factions, splits, and the birth and death
 // of outfits. Layer 2.
+import { shakyStart } from './schism';
 import { mindCap } from './minding';
 import { fillPicked, keepMen, makeOwn, capRank, roomForOwn } from './crews';
 import { liveIn, yearOf } from './calendar';
@@ -660,6 +661,7 @@ export function stepAside(c: Ctx, o: Outfit, boss: Person, heir: Person) {
   const fresh = outfitName(o, heir);
   if (!Object.values(w.outfits).some((x) => x !== o && !x.dissolved && x.name === fresh)) o.name = fresh;
   w.metrics.successions++;
+  shakyStart(w, o, heir);
   remember(w, boss.id, heir.id, { kind: 'humiliation', act: 'made_demands', w: 16 });
   chron(w, {
     kind: 'succession', head: `${heir.first} ${heir.last} takes the chair`,
@@ -837,13 +839,13 @@ export function foundOutfit(c: Ctx, f: FoundOpts): Outfit {
 }
 
 /** A man leaves with the men who follow him and the rackets they run. There is usually a war. */
-export function splitOutfit(c: Ctx, parent: Outfit, leader: Person, followers: Person[], over: string): Outfit {
+export function splitOutfit(c: Ctx, parent: Outfit, leader: Person, followers: Person[], over: string, stay?: Set<number>): Outfit {
   const { w } = c;
   const ids = new Set([leader.id, ...followers.map((p) => p.id)]);
   const taking = venuesOf(w, parent).filter((v) => v.manager !== undefined && (ids.has(v.manager) || ids.has(w.people[v.manager]?.capo ?? -1)));
   // the men under a departing capo mostly go with him
   const crewMen: Person[] = [];
-  for (const p of members(w, parent)) if (!ids.has(p.id) && p.capo !== undefined && ids.has(p.capo) && loyalty(w, p.id, p.capo) > loyalty(w, p.id, parent.boss ?? -1)) crewMen.push(p);
+  for (const p of members(w, parent)) if (!ids.has(p.id) && !stay?.has(p.id) && p.capo !== undefined && ids.has(p.capo) && loyalty(w, p.id, p.capo) > loyalty(w, p.id, parent.boss ?? -1)) crewMen.push(p);
   const kind: OutfitKind = parent.kind === 'family' && leader.heritage !== parent.heritage ? 'crew' : parent.kind;
   const o = foundOutfit(c, { kind, heritage: leader.heritage, boss: leader, men: [...followers, ...crewMen], venues: taking, parent: parent.id, cash: Math.round(Math.max(0, parent.cash) * 0.15) });
   parent.cash -= Math.round(Math.max(0, parent.cash) * 0.15);
@@ -921,19 +923,7 @@ export function familyYearly(c: Ctx) {
       chron(w, { kind: 'outfit', text: `Nobody calls them boys any more. ${cap(o.name)} holds ${venuesOf(w, o).length} rackets in ${o.turf.map((t) => w.hoods[t].name).slice(0, 2).join(' and ')}, and the older outfits have started inviting them to funerals.`, people: [o.boss ?? -1].filter((x) => x >= 0), houses: [], weight: 3, public: true });
     }
   }
-  // breakaways: a strong capo who wants the chair and does not love the man in it
-  for (const o of liveOutfits(w)) {
-    const boss = P(w, o.boss);
-    if (!boss || !isAlive(boss) || boss.id === w.player.charId) continue;
-    for (const k of members(w, o)) {
-      if (k.rank !== 'capo' || k.id === w.player.charId || k.standing < 50 || !(k.ambition.kind === 'chair' || k.ambition.kind === 'rise' || has(k, 'ambitious') || has(k, 'proud'))) continue;
-      if (loyalty(w, k.id, boss.id) > 25 || !rng.chance(0.07)) continue;
-      const crew = members(w, o).filter((p) => p.capo === k.id && loyalty(w, p.id, k.id) > loyalty(w, p.id, boss.id));
-      if (crew.length < 2) continue;
-      splitOutfit(c, o, k, crew, `${his(boss)} kick-up, and ${his(boss)} manners`);
-      break;
-    }
-  }
+  // breakaways are schism.ts now: a grievance, a season of bidding, and only then the split
   // absorption: the strong take in the weak, with a sit-down instead of a war
   const now = liveOutfits(w).sort((a, b) => outfitStrength(w, b) - outfitStrength(w, a));
   for (const weak of now.slice().reverse()) {
