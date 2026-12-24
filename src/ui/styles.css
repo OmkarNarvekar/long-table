@@ -1433,3 +1433,115 @@ main.page > *:nth-child(2) { animation-delay: .04s; } main.page > *:nth-child(3)
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-delay: 0s !important; transition-duration: .001ms !important; }
 }
+
+/* the two figures a man asks about first, pay and risk, set large on a job's card */
+.figures { display: flex; gap: 0; margin: 6px 0 2px; border-top: 1px solid var(--rule-2); border-bottom: 1px solid var(--rule-2); }
+.figures > div { padding: 6px 14px 7px 0; }
+.figures > div + div { border-left: 1px solid var(--rule); padding-left: 14px; }
+.figures > div:first-child { flex: 1; }
+.figures dt { font-family: var(--cond); font-size: 13.5px; color: var(--ink-3); line-height: 1.2; }
+.figures dd { margin: 0; font-family: var(--serif); font-weight: 500; font-size: 23px; line-height: 1.1; font-feature-settings: 'lnum' 1, 'kern' 1; }
+
+.frontispiece, .page-art { display: none; }
+
+/* ---------------------------------------------------------------- the desk (computer screens only): a dark cloth spine to the book, a real front page, and a frontispiece. Phones keep the plain page. */
+@media screen and (min-width: 961px) {
+  :root { --spine: #1e1914; --spine-2: #2d261f; --spine-ink: #ece4d2; --spine-ink-2: #b3a78f; --spine-rule: #453b30; }
+  :root[data-theme='dark'] { --spine: #100e0b; --spine-2: #211d17; --spine-rule: #373027; }
+  :root[data-contrast='high'] { --spine: #000; --spine-2: #222; --spine-ink: #fff; --spine-ink-2: #e6dfcf; --spine-rule: #8d8471; }
+
+  /* the spine: the wordmark and the index are one piece of dark cloth down the side of the book */
+  .masthead { padding: 0 20px 0 0; min-height: 74px; }
+  .masthead .title {
+    width: 196px; flex: none; align-self: stretch; margin-bottom: -3px; padding: 13px 20px 0; background: var(--spine); color: var(--spine-ink);
+    font-family: var(--serif); font-weight: 500; font-size: 25px; line-height: 1.05; letter-spacing: -.01em; text-transform: none;
+  }
+  .masthead .title small { display: block; margin: 3px 0 0; font-size: 15px; color: var(--spine-ink-2); overflow: hidden; text-overflow: ellipsis; }
+  .masthead .date { font-size: 24px; font-style: normal; font-variant-caps: normal; letter-spacing: 0; line-height: 1.15; }
+  .masthead .date small { margin-top: 3px; line-height: 1.1; }
+  .masthead .stat { font-size: 17px; }
+
+  .rail { background: var(--spine); border-right: 0; padding: 14px 0 6px; gap: 0; scrollbar-color: var(--spine-rule) transparent; }
+  .rail button { color: var(--spine-ink-2); padding: 6px 18px 7px 17px; align-items: center; font-size: 18.5px; line-height: 1.35; }
+  .rail button:hover { color: var(--spine-ink); background: var(--spine-2); padding-left: 21px; }
+  .rail button.on, .rail button.on:hover { background: var(--paper); color: var(--ink); padding-left: 21px; box-shadow: none; }
+  .rail button:focus-visible { outline-color: var(--spine-ink); outline-offset: -3px; }
+  .rail button.on:focus-visible { outline-color: var(--blood); }
+  .rail button kbd { background: none; border: 0; padding: 0; color: var(--spine-ink-2); opacity: .75; }
+  .rail button.on kbd { color: var(--ink-3); opacity: 1; }
+  .rail .foot { padding: 10px 20px 8px; margin-top: 10px; gap: 0; border-top: 1px solid var(--spine-rule); }
+  .rail .foot button { color: var(--spine-ink-2); padding: 2px 0; }
+  .rail .foot button:hover { color: var(--spine-ink); background: none; padding-left: 0; }
+
+  /* page openings: the name of the page in display type, with an engraving opposite */
+  main.page { position: relative; }
+  main.page h1 { font-family: var(--serif); font-weight: 500; font-size: calc(60px * var(--scale)); letter-spacing: -.022em; line-height: .98; margin-bottom: 10px; text-wrap: balance; }
+  main.page h2, .letter h2 { font-family: var(--serif); font-weight: 500; letter-spacing: -.012em; }
+  main.page h2 { font-size: calc(33px * var(--scale)); }
+  .letter h2 { font-size: calc(38px * var(--scale)); }
+  main.page .file .name h1 { font-size: calc(54px * var(--scale)); }
+  .page-art { display: block; position: absolute; top: 24px; right: 34px; width: 236px; max-width: none; margin: 0; color: var(--ink); opacity: .72; pointer-events: none; }
+  .page-art ~ * h1, .page-art ~ * h1 + p { max-width: calc(100% - 262px); }
+  .page-art ~ * h1 + p { min-height: 3em; }
+
+  /* sections are ruled in ink, not pencil */
+  main.page .tab-label { color: var(--ink); font-size: 12.5px; border-bottom: 1px solid var(--ink-2); padding-bottom: 5px; margin-top: 28px; }
+  main.page .tab-label > span:last-child:not(:first-child) { color: var(--ink-2); }
+  main.page .tab-label.blood { color: var(--blood); border-bottom-color: var(--blood); }
+  main.page .tab-label.law { color: var(--law); border-bottom-color: var(--law); }
+
+  .big-number .v { font-family: var(--serif); font-weight: 500; font-size: 42px; letter-spacing: -.02em; font-feature-settings: 'lnum' 1, 'kern' 1; }
+  .feel .v { font-family: var(--serif); font-weight: 500; font-size: 34px; font-feature-settings: 'lnum' 1, 'kern' 1; }
+  .you-strip .v { font-family: var(--serif); font-weight: 500; font-size: 22px; font-feature-settings: 'lnum' 1, 'kern' 1; }
+  .jobcard .l { font-family: var(--serif); font-weight: 500; font-size: 27px; letter-spacing: -.012em; text-wrap: balance; }
+  .person-card { width: 246px; padding: 6px 12px 6px 6px; }
+
+  /* the file on a man: his picture is a print clipped to the page, and the number is stamped */
+  .file .side > .portrait { border: 9px solid var(--card); box-shadow: 0 0 0 1px var(--rule), var(--lift); transform: rotate(-1.4deg); height: auto; }
+  .file .side > .type { align-self: flex-start; margin: 6px 0 4px; padding: 4px 9px 3px; border: 2px solid var(--blood); color: var(--blood); font-size: 12px; transform: rotate(-2.2deg); opacity: .88; }
+
+  /* the morning paper is a newspaper */
+  aside.paper { background: var(--card); padding: 14px 20px 60px; }
+  aside.paper > h3 { font-family: var(--serif); font-weight: 600; font-size: 32px; letter-spacing: -.022em; line-height: 1; color: var(--ink); text-align: center; white-space: nowrap; border-top: 4px solid var(--ink); padding: 10px 0 9px; margin: 0; }
+  .dateline { display: flex; justify-content: space-between; border-top: 1px solid var(--ink); border-bottom: 3px double var(--ink); padding: 2px 0 3px; margin-bottom: 6px; font-size: 13.5px; font-style: italic; color: var(--ink-2); }
+  aside.paper .clip { text-wrap: pretty; }
+  aside.paper .clip .head { font-family: var(--serif); font-weight: 600; font-size: 23px; line-height: 1.04; letter-spacing: -.012em; margin: 2px 0 5px; }
+  aside.paper .clip.w5 .head { font-size: 29px; }
+  aside.paper .dateline + .clip { font-size: 17.5px; line-height: 1.4; border-bottom: 1px solid var(--ink-2); }
+  aside.paper .dateline + .clip > div:last-child::first-letter { float: left; font-weight: 500; font-size: 3.35em; line-height: .76; padding: .07em .07em 0 0; }
+
+  /* the title page opens on the table itself */
+  .start { display: block; padding: 0 0 48px; }
+  .hero { --cream: #ece4d2; --night: #17130f; position: relative; width: 100%; height: clamp(330px, min(56vh, 32.64vw), 640px); overflow: hidden; text-align: left; background: var(--night); color: var(--cream); }
+  .frontispiece { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+  .hero-text { position: relative; height: 100%; width: min(1120px, calc(100% - 80px)); margin: 0 auto; display: flex; flex-direction: column; justify-content: center; }
+  .frontis.hero .over { color: #b3a78f; font-size: 20px; }
+  .frontis.hero h1 { font-size: clamp(84px, min(9.6vw, 16vh), 176px); line-height: .84; letter-spacing: -.035em; max-width: 4.2em; margin: 14px 0 22px -.04em; text-shadow: none; }
+  .frontis.hero .sub { font-family: var(--serif); font-style: italic; font-size: 21px; letter-spacing: 0; color: var(--cream); }
+  .frontis.wide { width: min(1120px, calc(100% - 80px)); margin: 0 auto; }
+  .frontis.wide > .ornament { display: none; }
+  .frontis form.newgame { margin-top: 10px; }
+  .newgame .tab-label { color: var(--ink); font-size: 12.5px; border-bottom-color: var(--ink-2); }
+  .newgame .paths { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .newgame .act { display: flex; flex-direction: column; justify-content: flex-start; }
+  .newgame .act .l { font-family: var(--serif); font-weight: 500; font-size: 20px; letter-spacing: -.01em; }
+  .newgame .years .act .l { font-size: 24px; font-feature-settings: 'lnum' 1; }
+  .newgame .act .h { font-size: 14px; color: var(--ink-2); }
+  .newgame .act.current { background: var(--ink); border-color: var(--ink); color: var(--paper); box-shadow: none; }
+  .newgame .act.current .h { color: var(--paper-3); }
+  :root[data-theme='dark'] .newgame .act.current .h { color: var(--paper-2); }
+
+  .f-air { fill: #ece4d2; opacity: .62; }
+  .f-night { fill: #0f0d0a; } .f-roof { fill: #2b251e; } .f-lit { fill: #d9b878; }
+  .f-line { fill: none; stroke: #cfc4ad; stroke-width: 1.2; stroke-linejoin: round; } .f-thin { fill: none; stroke: #a89c85; stroke-width: .8; }
+  .f-solid { fill: #cfc4ad; } .f-dark { fill: #17130f; } .f-seat { fill: #3a3128; stroke: #a89c85; stroke-width: .8; }
+  .f-blood { fill: #7b1e1e; }
+  .f-cloth { fill: #ece4d2; } .f-shade { fill: #17130f; } .f-fall { fill: #8f836d; }
+  .f-plate { fill: #f8f4ea; stroke: #17130f; stroke-width: .9; } .f-glass { fill: #f8f4ea; fill-opacity: .7; stroke: #17130f; stroke-width: .8; } .f-wine { fill: #7b1e1e; }
+  .f-shadecap { fill: #17130f; stroke: #cfc4ad; stroke-width: 1.4; stroke-linejoin: round; } .f-bulb { fill: #fbf3dc; stroke: #cfc4ad; }
+  .f-lamp-on { animation: lampOn 1.5s linear both; }
+}
+@media screen and (min-width: 961px) and (max-width: 1180px) {
+  .masthead .title { width: 180px; font-size: 23px; }
+}
+@keyframes lampOn { 0%, 22% { opacity: 0; } 25% { opacity: .45; } 29%, 44% { opacity: .06; } 47% { opacity: .55; } 51% { opacity: .2; } }

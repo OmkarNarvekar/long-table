@@ -107,7 +107,7 @@ export function FamilyTree({ h }: { h: HouseView }) {
                   <div key={u[0].ref.id} className="couple">
                     {u.map((n) => (
                       <button key={n.ref.id} className={`person-card ${n.player ? 'player' : ''} ${n.ref.alive ? '' : 'dead'}`} onClick={() => nav.go('dossier', n.ref.id)}>
-                        <Portrait p={n.ref} size={34} />
+                        <Portrait p={n.ref} size={46} />
                         <span>
                           <span className="n">{n.ref.first}{n.ref.nick ? ` “${n.ref.nick}”` : ''} {n.ref.last}</span><br />
                           <span className="s">{n.ref.alive ? `${n.ref.age}, ${n.ref.role}` : `died ${n.ref.died}`}{n.player ? ' · you' : ''}</span>

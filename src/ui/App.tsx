@@ -20,6 +20,7 @@ import { LawScreen } from './screens/Law';
 import { YardScreen } from './screens/Yard';
 import { ThreadsScreen } from './screens/Threads';
 import { WarRoomScreen } from './screens/WarRoom';
+import { Vignette, type ArtKey } from './art';
 import { StartScreen } from './screens/Start';
 import { EpilogueBook, type EpilogueAct } from './screens/Epilogue';
 import { play, setSoundEnabled, soundEnabled } from './sound';
@@ -42,6 +43,12 @@ const NAV: { key: Screen; label: string; kbd: string }[] = [
   { key: 'chronicle', label: 'The Chronicle', kbd: 'N' },
   { key: 'backroom', label: 'The Back Room', kbd: 'R' },
 ];
+
+/** The engraving at the head of a page. The dossier has a portrait there already, the chronicle a title page and the department its figures. */
+const PAGE_ART: Partial<Record<Screen, ArtKey>> = {
+  house: 'street', board: 'alley', family: 'table', city: 'piers', work: 'truck', seats: 'court', war: 'car',
+  threads: 'envelope', yard: 'bars', ledger: 'vault', backroom: 'cards',
+};
 
 export function App() {
   const [ready, setReady] = useState(false);
@@ -201,6 +208,7 @@ export function App() {
           </nav>
           <main className="page" ref={mainRef}>
             {s?.away && <div className="away-banner" role="status"><b>OVERSEAS.</b> You have been in uniform since {s.away.since}{s.away.where ? `, ${s.away.where}` : ''}. Your people answer your letters and keep your chair warm; there are no hours in the day for anything here until you come home, around {s.away.until}.</div>}
+            {PAGE_ART[screen] && !s?.away && <Vignette key={`art-${screen}`} k={PAGE_ART[screen]} className="page-art" />}
             {screen === 'house' && <HouseScreen id={houseId} />}
             {screen === 'dossier' && <DossierScreen id={person} />}
             {screen === 'board' && <BoardScreen />}
@@ -217,7 +225,8 @@ export function App() {
             {screen === 'backroom' && <BackRoomScreen />}
           </main>
           <aside className="paper" aria-label="Latest news">
-            <h3>THE MORNING PAPER</h3>
+            <h3>The Morning Paper</h3>
+            <div className="dateline"><span>New Harrow</span><span>{s?.dateLong}</span></div>
             {s?.lastEntries.map((e) => <Clip key={e.id} e={e} />)}
             {s?.gameOver && <div className="notice">Your house has no one left in the life. The phone has stopped ringing, and the book is closed. <button className="plink" onClick={openEpilogue}>Read the last chapter</button></div>}
           </aside>

@@ -204,12 +204,14 @@ function Job({ j, canLead, hours, onPlan, onUsual, onDrop }: { j: JobCard; canLe
       <div className="h">{j.blurb}</div>
       {j.mark && <div className="job-mark small">{j.mark}</div>}
       <div className="src small">{sourceLine(j)}{j.target && <> The mark: <PersonLink p={j.target} />.</>}</div>
+      <dl className="figures">
+        {best && <div><dt>Pays</dt><dd>{payLine(u?.pay ?? best.pay)}</dd></div>}
+        <div><dt>Risk</dt><dd>{j.danger}</dd></div>
+      </dl>
       <dl className="facts small">
         {j.ground && <><dt>Ground</dt><dd>{j.ground}</dd></>}
         <dt>Crew</dt><dd>{j.crew[0] === j.crew[1] ? j.crew[0] : `${j.crew[0]} to ${j.crew[1]}`}{j.roles.length ? `: ${j.roles.map((r) => r.label).join(', ')}` : ''}</dd>
         {j.score ? <><dt>Ways in</dt><dd>{j.approaches.length === 1 ? j.approaches[0].label.toLowerCase() : `${j.approaches.length}, and a plan of the place`}</dd></> : u ? <><dt>The usual way</dt><dd>{u.way.toLowerCase()}, {u.crew.length ? `with ${andList(u.crew.map((x) => x.n))}` : 'on your own'}: {u.p} in 100{u.short > 0 && <span className="blood">, {u.short === 1 ? 'a man' : `${u.short} men`} short</span>}</dd></> : best && <><dt>Best way</dt><dd>{best.label.toLowerCase()}, {best.odds}</dd></>}
-        {best && <><dt>Pays</dt><dd>{payLine(u?.pay ?? best.pay)}</dd></>}
-        <dt>Risk</dt><dd>{j.danger}</dd>
         <dt>Takes</dt><dd>{j.takes}</dd>
         <dt>Weighs</dt><dd>{j.loadWord}</dd>
         {best && <><dt>Heat</dt><dd>{heatWord(u?.heat ?? best.heat)}</dd></>}

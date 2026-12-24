@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { listSaves, loadWorld, type SaveMeta } from '../save';
 import { sim } from '../client';
+import { Frontispiece } from '../frontispiece';
 import type { Heritage, World } from '../../sim/types';
 import type { HistoryStep } from '../../sim/host';
 import { BOOKMARKS, heritagesFor, PATH, PATHS, type PathKey } from '../../sim/data/paths';
@@ -67,11 +68,16 @@ export function StartScreen({ onStarted }: { onStarted: () => void }) {
   const bm = BOOKMARKS.find((b) => b.year === year)!;
   const pct = history ? Math.round(((history.year - 1920) / Math.max(1, history.to - 1920)) * 100) : 0;
   return (
-    <div className="start">
+    <div className="start"><div className="start-in">
+      <header className="frontis hero">
+        <Frontispiece year={year} />
+        <div className="hero-text">
+          <div className="over">New Harrow · {year}</div>
+          <h1>The Long Table</h1>
+          <div className="sub">A chronicle of one family, across a hundred years</div>
+        </div>
+      </header>
       <div className="frontis wide">
-        <div className="over">New Harrow · {year}</div>
-        <h1>The Long Table</h1>
-        <div className="sub">A chronicle of one family, across a hundred years</div>
         <div className="ornament" />
         <form onSubmit={begin} className="newgame">
           <div className="tab-label"><span>THE YEAR</span><span>{bm.era}</span></div>
@@ -138,6 +144,6 @@ export function StartScreen({ onStarted }: { onStarted: () => void }) {
         </p>
         {err && <p className="blood">{err}</p>}
       </div>
-    </div>
+    </div></div>
   );
 }
