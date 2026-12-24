@@ -2,6 +2,7 @@
 // that makes him better at it, the table that makes the men his, and the arrangements that look after them when it goes wrong.
 // Some of it is bought once, some of it is kept up by the month and lapses the month he cannot pay, and some of it is an evening.
 // The kit and the house are in kit.ts, where the work and the clock can reach them without coming here.
+import { gatherHooks } from './gather/hooks';
 import { dateOf } from './calendar';
 import { addHeat } from './law';
 import { jobWith } from './jobs';
@@ -208,6 +209,7 @@ const OCCASIONS: Occasion[] = [
         const j = jobWith(c, talker);
         if (j) tip = ` Over the cigars ${first(talker)} mentioned a piece of work, and it is on the table now.`;
       }
+      gatherHooks.own?.(c, 'party', [8, 12, 18][i]);
       return [
         `A dozen at the back of the club: the capos, a man from the ward, wine and talk. Nothing was asked and everything was understood.${tip}`,
         `Forty people, a trio from a hotel and the good glasses. A judge told a story about the war. Somebody important left early and well pleased.${tip}`,

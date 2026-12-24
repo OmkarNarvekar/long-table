@@ -30,6 +30,7 @@ import { wireKnows } from './knowletters';
 import { wireTurnings } from './turnings';
 import { wireKin } from './kinletters';
 import { wireTalk } from './talk';
+import { wireGather } from './gather';
 import { wireForce } from './force';
 import { wireTroubles } from './troubles/letters';
 
@@ -91,6 +92,7 @@ export function wire() {
   wireTurnings();
   wireKin();
   wireTalk();
+  wireGather();
   wireForce();
   wireTroubles();
 }

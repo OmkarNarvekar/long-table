@@ -13,7 +13,7 @@ import { secretPhrase } from '../player';
 import { luck, WANTS } from '../talk/kit';
 import { circleOf, knowsWant, learnWant, outfitFor } from '../talk/wants';
 import { knowsPlot, learnPlot, learnSecret, schemeWords, toldOf, worstEnemy } from '../talk/tells';
-import { hostOf, likes, ROOMS, sorePair, take, tell, there } from './kit';
+import { fresh, hostOf, likes, ROOMS, sorePair, take, tell, there } from './kit';
 
 const TOP = new Set(['boss', 'underboss', 'consigliere', 'capo']);
 
@@ -204,10 +204,16 @@ export function watchSpot(c: Ctx, me: Person, r: Room, key: string) {
   const ill = xs.find((x) => x.health < 45 && age(w, x) >= 40);
   if (ill) { tell(r, `${first(ill)} waited until nobody was near, and then ${he(ill)} put a hand flat on the wall and stood there, counting. ${He(ill)} isn't well. ${He(ill)} hasn't told anybody.`); take(r, `${first(ill)} is ill, and hiding it.`); toldOf(w, ill.id); return; }
   const x = rng.pick(xs);
-  tell(r, rng.pick([
-    `Nothing. ${first(x)} ate an entire tray of something and then went round telling people it was all gone.`,
+  tell(r, fresh(c, r, [
+    `Nothing. ${first(x)} ate an entire tray of something, and then went round telling people it was all gone.`,
     `You watched for ten minutes and learned that ${first(x)} cuts ${his(x)} bread with ${his(x)} left hand.`,
     `If there was anything going on there, they were better at it than you are. ${first(x)} lifted a glass to you.`,
+    `${first(x)} was telling the one about the bishop. You could tell where ${he(x)} had got to from the hands.`,
+    `Somebody had put ${first(x)} next to a deaf man. ${He(x)} was being very good about it.`,
+    `${first(x)} looked at ${his(x)} watch, and looked round to see who had seen, and it was you.`,
+    `They were talking about their feet. You listened to all of it.`,
+    `${first(x)} was holding a baby that wasn't ${his(x)}, at arm's length, and looking for whoever had given it to ${him(x)}.`,
+    `Nobody passed anybody anything. ${first(x)} dropped a fork, and picked it up, and ate with it.`,
   ]));
 }
 

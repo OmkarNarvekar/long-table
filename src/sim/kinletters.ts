@@ -1,5 +1,6 @@
 // The letters of a marriage and of an heir: a match offered, answered or run away from, the wedding, what the in-laws want,
 // what happens when somebody is killed across the aisle; and the sons who were not named. Registered at startup (see wire.ts).
+import { gatherHooks } from './gather/hooks';
 import { evMonth, evOpt as opt, raise, registerSpecs } from './events';
 import { allowWait, personKeys } from './director';
 import { crewBar, giveCrew, heirState, namedHeir, walkOut } from './heirs';
@@ -137,6 +138,7 @@ export function wireKin() {
           if (o) for (const z of Object.values(w.outfits)) { if (z.dissolved || z === o) continue; if (z.grudges?.[o.id]) z.grudges[o.id] *= 0.85; if (o.grudges?.[z.id]) o.grudges[z.id] *= 0.85; }
           more = 'There were four hundred, and a federal man across the street writing down number plates until his pencil went. Two bosses who hadn\'t spoken since a business with a truck were put either side of a deaf aunt, and by the coffee they were shouting across her about racehorses.';
         }
+        if (k === 'mid' || k === 'high') gatherHooks.own?.(c, 'wedding', k === 'high' ? 16 : 10, m.mine, m.other);
         return `${more} ${said}`;
       },
     },

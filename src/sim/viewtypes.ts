@@ -143,6 +143,18 @@ export interface AskView {
   sweets: { key: string; label: string; n: number; hint?: string; off?: boolean; req?: string }[];
   verdict: 'yes' | 'near' | 'no'; block?: string; what: string; hours: number;
 }
+/** A room full of people, and the player in it (see gather/). */
+export interface RoomPerson { who: PersonRef; as: string; stand: string; want?: string; sore?: boolean; due?: boolean; been?: boolean; acts: import('./types').TalkMove[] }
+export interface RoomView {
+  kind: import('./types').RoomKind; title: string; at: string; left: number; mine: boolean; done: boolean; got: string[];
+  spots: { key: string; label: string; here: boolean; line: string; people: RoomPerson[] }[];
+  lines: { by: 'you' | 'him' | 'room'; who?: string; text: string }[];
+  moves: import('./types').TalkMove[];
+  /** Something is happening, and it is waiting for him. */
+  beat?: { who?: PersonRef; other?: PersonRef; answers: import('./types').TalkMove[] };
+  /** His own evening, before the doors open. */
+  plan?: { chairs: number; asked: number; beside: PersonRef[]; pool: { who: PersonRef; as: string; asked: boolean; beside: boolean; minds: number; notes: { text: string; tone: 'good' | 'bad' | 'plain' }[] }[] };
+}
 /** Somebody the player ought to see, and why. */
 export interface SeeRow { who: PersonRef; why: string; tone: 'word' | 'want' | 'sore' | 'long' | 'plot'; soon?: boolean }
 
@@ -256,6 +268,8 @@ export interface Summary {
   path?: string; bookmark?: number;
   /** A sit-down is open. */
   talk?: boolean;
+  /** He is at a wedding, a wake, or somebody's table. */
+  room?: boolean;
 }
 
 // ---------------------------------------------------------------- layer 2

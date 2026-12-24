@@ -48,11 +48,11 @@ const thin: BeatDef = {
     if (key === 'more') { spent(w, me, fair(w, me), `${r.title}, the second envelope`); r.gave = 2; tell(r, `“There were two,” you said. “They got separated.” ${r.kind === 'wedding' ? 'The aunt had been lied to by better men than you, across a counter. She winked.' : 'It was taken off you without a word, and put on top.'}`); return; }
     if (key === 'say') {
       me.rep.honour = lim(me.rep.honour + 1, -100, 100);
-      if (has(h, 'generous') || has(h, 'merciful') || likes(w, h, me) >= 12) { r.gave = 2; remember(w, h.id, me.id, { kind: 'bond', act: 'told_me_straight', w: 6 }); tell(r, `“You think I count?” said ${first(h)}. ${He(h)} does count. But ${he(h)} had hold of the back of your neck when ${he(h)} said it, and ${he(h)} shook it.`); take(r, `${first(h)} liked it that you said it to ${his(h)} face.`); }
+      if (has(h, 'generous') || has(h, 'merciful') || likes(w, h, me) >= 12) { r.gave = 2; remember(w, h.id, me.id, { kind: 'bond', act: 'said_it_was_thin', w: 6 }); tell(r, `“You think I count?” said ${first(h)}. ${He(h)} does count. But ${he(h)} had hold of the back of your neck when ${he(h)} said it, and ${he(h)} shook it.`); take(r, `${first(h)} liked it that you said it to ${his(h)} face.`); }
       else { me.standing = lim(me.standing - 1); tell(r, `“It's the thought,” said ${first(h)}, and looked over your shoulder for somebody who'd had a better month.`); }
       return;
     }
-    tell(r, `You looked back. Somebody has to put a thin one in, and it might as well be a man with a straight back.`.replace('a man with a straight back', me.sex === 'm' ? 'a man with a straight back' : 'a woman with a straight back'));
+    tell(r, `Somebody has to put a thin one in, and it might as well be a man with a straight back.`.replace('a man with a straight back', me.sex === 'm' ? 'a man with a straight back' : 'a woman with a straight back'));
   },
 };
 
@@ -81,24 +81,24 @@ const child: BeatDef = {
   ]; },
   run: (c, me, r, q, key) => {
     const { w, rng } = c, g = q.ref === 1, s = g ? 'she' : 'he', S = g ? 'She' : 'He', o = g ? 'her' : 'him';
-    if (key === 'no') { tell(r, `“It wasn't nice what they said either,” said ${s}, and let the cloth down.`); return; }
-    if (key === 'half' && !rng.chance(0.5)) { const z = there(w, r).find((x) => rankValue(x.rank) >= 3); tell(r, `“No,” said ${s}, and the cloth came down. A minute later you could see it moving along the floor towards ${z ? `${first(z)}'s shoes` : 'the next pair of shoes'}.`); return; }
+    if (key === 'no') { tell(r, `“It wasn't nice what they said either,” ${s} said, and let the cloth down.`); return; }
+    if (key === 'half' && !rng.chance(0.5)) { const z = there(w, r).find((x) => rankValue(x.rank) >= 3); tell(r, `“No,” ${s} said, and the cloth came down. A minute later you could see it moving along the floor towards ${z ? `${first(z)}'s shoes` : 'the next pair of shoes'}.`); return; }
     if (q.n) spent(w, me, key === 'half' ? Math.max(1, Math.round(q.n / 2)) : q.n, 'to a child under a table');
     const t = overheard(w, me, r);
-    if (!t) { tell(r, `“There's no more ham,” said ${s}, and closed ${g ? 'her' : 'his'} hand on the money.`); return; }
+    if (!t) { tell(r, `“There's no more ham,” ${s} said, and closed ${g ? 'her' : 'his'} hand on the money.`); return; }
     const f = first(t.y);
     if (t.kind === 'plot') {
       learnPlot(w, t.s); toldOf(w, t.y.id);
-      tell(r, /murder|kill/.test(t.s.kind) ? `“${f} said your name,” said ${s}, “and then ${he(t.y)} did this.” ${S} drew a thumb across ${g ? 'her' : 'his'} own neck, and went back to see about the cake.` : `“${f} said your name,” said ${s}. “${He(t.y)} said it to a man with big ears. ${He(t.y)} said, ‘Not yet.’”`);
+      tell(r, /murder|kill/.test(t.s.kind) ? `“${f} said your name,” ${s} said, “and then ${he(t.y)} did this.” ${S} drew a thumb across ${g ? 'her' : 'his'} own neck, and went back to see about the cake.` : `“${f} said your name,” ${s} said. “${He(t.y)} said it to a man with big ears. ${He(t.y)} said, ‘Not yet.’”`);
       take(r, `${nm(t.y)} is planning something, and it has your name on it.`);
     } else if (t.kind === 'affair') {
       const sc = t.y.secrets.find((x) => x.id === t.id);
       if (sc) learnSecret(w, sc);
-      tell(r, `“${f} and ${nm(t.z)} are in the pantry,” said ${s}, “and they aren't getting anything out of it.”`);
+      tell(r, `“${f} and ${nm(t.z)} are in the pantry,” ${s} said, “and they aren't getting anything out of it.”`);
       take(r, `${nm(t.y)} and ${nm(t.z)}. A child of seven told you.`.replace(' of seven', ''));
     } else {
       learnWant(w, t.y); toldOf(w, t.y.id);
-      tell(r, `“${f} wants ${WANTS[t.y.want!.kind].what(w, t.y, t.y.want!)},” said ${s}. “${He(t.y)} told the coats.” You gave ${o} the money. ${S} bit it.`);
+      tell(r, `“${f} wants ${WANTS[t.y.want!.kind].what(w, t.y, t.y.want!)},” ${s} said. “${He(t.y)} told the coats.” You gave ${o} the money. ${S} bit it.`);
       take(r, `${nm(t.y)} wants ${WANTS[t.y.want!.kind].what(w, t.y, t.y.want!)}.`);
     }
   },
@@ -138,9 +138,9 @@ const photo: BeatDef = {
     else if (t === 'big') me.standing = lim(me.standing + 1);
     (w.player.photos ??= []).push({ day: w.day, title: r.title, by: x.id, with: there(w, r).filter((q) => q.id !== x.id && rankValue(q.rank) >= 2).slice(0, 5).map((q) => q.id) });
     if (w.player.photos.length > 6) w.player.photos.shift();
-    tell(r, t === 'alone' ? `You went and stood by ${first(x)}. ${He(x)} looked to see if you had made a mistake. Then the light went off, and you'll both be blinking in it for as long as there's paper.`
-      : t === 'big' ? `You stood at ${first(x)}'s shoulder. ${He(x)} put a hand on yours just before the flash, without looking round, and people saw ${him(x)} do it.`
-        : `You stood next to ${first(x)}. ${He(x)} was in the middle of saying something, and in the picture ${he(x)} always will be.`);
+    tell(r, t === 'alone' ? `${He(x)} looked to see if you had made a mistake. Then the light went off, and you'll both be blinking in it for as long as there's paper.`
+      : t === 'big' ? `${He(x)} put a hand on your shoulder just before the flash, without looking round, and people saw ${him(x)} do it.`
+        : `${He(x)} was in the middle of saying something, and in the picture ${he(x)} always will be.`);
   },
 };
 
@@ -347,7 +347,7 @@ const aunt: BeatDef = {
     if (!t) return;
     const { k, o } = t, e = elderOf(w, o), kin = closeKin(w, me).find((q) => q.sex === 'f' && age(w, q) >= 45 && isThere(r, q.id));
     put(r, o.id, r.kind === 'feast' ? 'band' : r.kind === 'wedding' ? 'floor' : 'front');
-    tell(r, `${kin ? `${first(kin)} got you by the wrist.` : `A small old woman in black got you by the wrist. She had known your mother, or said so.`} “Don't look now,” she said. “By the lamp. I said don't look.” It was ${nm(o)}, ${e.id === o.id ? `${age(w, o)}` : `${first(e)}'s ${o.sex === 'f' ? 'girl' : 'boy'}, ${age(w, o)}`}, with a plate of something and nobody to eat it with. “${k.id === me.id ? 'You' : first(k)} could do worse. ${k.id === me.id ? 'You have done' : `${He(k)}'s done`} worse. Good teeth, and ${he(o)} sings.”`);
+    tell(r, `${kin ? `${first(kin)} got you by the wrist.` : `A small old woman in black got you by the wrist. She had known your mother, or said so.`} “Don't look now,” she said. “By the lamp. I said don't look.” It was ${nm(o)}, ${e.id === o.id ? `${age(w, o)}` : `${first(e)}'s ${o.sex === 'f' ? 'girl' : 'boy'}, ${age(w, o)}`}, with a plate of something and nobody to eat it with. “${k.id === me.id ? 'You' : first(k)} could do worse. ${k.id === me.id ? 'You have done' : `${He(k)}'s done`} worse. ${c.rng.pick([`Good teeth, and ${he(o)} sings.`, `${He(o)} can cook, and ${he(o)} can keep ${his(o)} mouth shut, and you try finding both.`, `There's a cousin who isn't right, but that's the other side.`, `${He(o)} nursed the old man right to the end and never said a word about it. I'm saying it for ${him(o)}.`, `${He(o)}'s got a tongue. You want one with a tongue. The quiet ones are worse.`])}”`);
     return { who: o.id, other: k.id };
   },
   answers: (w, me, r, q) => {
@@ -405,7 +405,7 @@ const noticed: BeatDef = {
     return { who: s.id };
   },
   answers: (w, me, r, q) => { const s = P(w, q.who)!; return [
-    mv('ask', `Ask what ${he(s)} saw`), ...(r.kind === 'wake' || r.kind === 'table' ? [] : [mv('dance', `Take ${him(s)} round the floor, and ask after`, `It has been a while. ${He(s)} knows how long.`)]), mv('not', `“Not now, ${first(s)}”`),
+    mv('ask', `Ask what ${he(s)} saw`), ...(r.kind === 'wake' || r.kind === 'table' ? [] : [mv('dance', `Take ${him(s)} round the floor, and ask ${him(s)} then`, `It has been a while. ${He(s)} knows how long.`)]), mv('not', `“Not now, ${first(s)}”`),
   ]; void me; },
   run: (c, me, r, q, key) => {
     const { w } = c, s = P(w, q.who);

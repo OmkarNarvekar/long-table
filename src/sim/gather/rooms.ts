@@ -2,9 +2,9 @@
 // received, and what goes on in the background. The halls and parlours are the city's own and stay the same for a people.
 import type { Heritage, Person, Room, World } from '../types';
 import { dateOf, yearOf } from '../calendar';
-import { has, hatred, P, feel, type Ctx } from '../world';
+import { feel, hatred, isAlive, P, type Ctx } from '../world';
 import { first, he, him, his, nm } from '../text';
-import { registerRooms, type RoomDef } from './kit';
+import { cleric, registerRooms, type RoomDef } from './kit';
 
 const yr = (w: World) => yearOf(w.day);
 type By = Partial<Record<Heritage, string[]>> & { default: string[] };
@@ -31,6 +31,9 @@ export const parlour = (w: World, h: Heritage, n: number) => { void w; const t =
 const lab = (s: string) => () => s;
 const warm = (w: World, x: Person, me: Person) => (hatred(w, x.id, me.id) >= 18 || feel(w, x.id, me.id).affection <= -8 ? -1 : feel(w, x.id, me.id).affection >= 18 ? 1 : 0);
 const isJewish = (w: World, r: Room) => P(w, r.host)?.heritage === 'jewish';
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** "My wife", if there is one. */
+const spouse = (w: World, h: Person, or: string) => (isAlive(P(w, h.spouse)) ? (h.sex === 'm' ? 'my wife' : 'my husband') : or);
 const lad = (me: Person) => (me.sex === 'm' ? 'him' : 'her');
 
 const wedding: RoomDef = {
@@ -48,12 +51,12 @@ const wedding: RoomDef = {
   },
   greet: (c, h, me, r) => {
     const { w, rng } = c, n = warm(w, h, me), f = me.first;
-    if (r.gave === 3 && n >= 0) return rng.pick([`Look at this. Look what ${f} did. No, put it away, my wife will faint.`, `You're out of your mind, you know that? Sit up here. Somebody move your brother.`]);
+    if (r.gave === 3 && n >= 0) return rng.pick([`Look at this. Look what ${f} did. No, put it away, ${spouse(w, h, 'my sister')} will faint.`, `You're out of your mind, you know that? Sit up here. Somebody move your brother.`]);
     return n > 0 ? rng.pick([`You came! ${f} came! Somebody get ${lad(me)} a plate, look at ${lad(me)}, nothing but wrists!`, `There ${me.sex === 'm' ? 'he' : 'she'} is. I said to them, don't start the soup, ${f}'s not here. They'd started the soup.`])
       : n < 0 ? rng.pick([`I didn't think you'd come. Well. There's a chair somewhere.`, `You found it, then. Mind the cake.`])
         : rng.pick([`Good of you to come. Eat something. It's paid for, God help me, so eat something.`, `You know everybody? You know everybody. If you don't know them, they're from the other side.`]);
   },
-  air: (w) => ['The band played the one that everybody knows, and an old man who had been asleep got up and did all the steps.', 'A tray went over in the passage. There was a cheer, and then a slap.', "The bride's shoes were under a chair by the wall. The bride was not in them.", 'Somebody has let the children have coffee.', yr(w) >= 1946 ? 'The photographer has asked three different women to be the mother of the bride.' : 'The priest is on his fourth plate, and is blessing the fifth.', 'Two cousins from out of town are dividing up the centrepieces.'],
+  air: (w, r) => ['The band played the one that everybody knows, and an old man who had been asleep got up and did all the steps.', 'A tray went over in the passage. There was a cheer, and then a slap.', "The bride's shoes were under a chair by the wall. The bride was not in them.", 'Somebody has let the children have coffee.', yr(w) >= 1946 ? 'The photographer has asked three different women to be the mother of the bride.' : `${cap(cleric(P(w, r.host)))} is on his fourth plate, and is blessing the fifth.`, 'Two cousins from out of town are dividing up the centrepieces.'],
   coats: () => ['They were folding the tables up by the door, with people still at them.', 'The band had packed up all but the drum, and the drummer was asleep on it.', 'There was a line for the coats, and a woman crying in it, happily, into somebody else\'s.'],
 };
 
@@ -79,7 +82,7 @@ const wake: RoomDef = {
       : n < 0 ? rng.pick([`You've got your nerve. Sign the book.`, `I saw you come in. I'd like it if you stood at the back.`])
         : rng.pick([`Thank you for coming. There's coffee downstairs.`, `You knew ${d ? him(d) : 'him'}? Everybody knew ${d ? him(d) : 'him'}. I'm finding out who.`]);
   },
-  air: () => ['An old woman you did not know was crying harder than the family. It turned out she was in the wrong room.', 'Somebody laughed on the stairs, and stopped, and could be heard to go on stopping.', 'The men at the back have got on to horses.', 'The priest looked at his watch behind the lilies.', 'A child asked in a clear voice when he was going to get up.', 'They are running out of chairs, and the undertaker is counting heads with a pencil.'],
+  air: (w, r) => ['An old woman you did not know was crying harder than the family. It turned out she was in the wrong room.', 'Somebody laughed on the stairs, and stopped, and could be heard to go on stopping.', 'The men at the back have got on to horses.', `${cap(cleric(P(w, r.host)))} looked at his watch behind ${isJewish(w, r) ? 'the coffee urn' : 'the lilies'}.`, 'A child asked in a clear voice when he was going to get up.', 'They are running out of chairs, and the undertaker is counting heads with a pencil.'],
   coats: () => ['The undertaker had begun turning off the lamps, one side at a time, with great tact.', 'By nine there was nobody left but blood, and a man asleep.', 'You took your hat from a row of hats that were all the same hat.'],
 };
 
@@ -94,7 +97,7 @@ const feast: RoomDef = {
   greet: (c, h, me, r) => {
     const { w, rng } = c, n = warm(w, h, me);
     if (r.gave === 3 && n >= 0) return rng.pick([`They saw that. The whole street saw what you pinned on him. You'll never pay for a sausage again.`, `Holy God, you'll tear his robe.`]);
-    return n > 0 ? rng.pick([`Here, here, sit, they're holding me a table and there's nobody at it but my mother-in-law!`, `Eat that. Don't ask. It's better before you know.`])
+    return n > 0 ? rng.pick([`Here, here, sit, they're holding me a table and there's nobody at it but ${isAlive(P(w, h.spouse)) ? 'my mother-in-law' : 'a priest'}!`, `Eat that. Don't ask. It's better before you know.`])
       : n < 0 ? rng.pick([`It's a public street. I can't stop you.`, `Oh. You. Well, it's the saint's day, so good evening.`])
         : rng.pick([`Every year I say it's too much, and every year it's more.`, `You want to try your luck on the wheel, wait until the fat fellow's on it. He can't see the brake.`]);
   },
@@ -118,17 +121,17 @@ const table: RoomDef = {
     return rng.pick([
       h?.heritage === 'italian' ? `Seven kinds of fish, and a chair for everybody, and four of the chairs didn't match. ${H} sat at the head of it and let them all come to ${h ? him(h) : 'him'}. The windows had steamed over by six.` : `There was a goose, and a second goose, in case. ${H} carved, and everybody watched to see who got the first slice.`,
       `There were coats on the bed and coats on top of the coats. The house was too hot and smelled of oranges and wet wool. You were handed a glass by somebody's wife before you had your scarf off.`,
-      `Every man who mattered had come, and had brought his children to prove it. The presents for ${H}'s wife made a pile on the piano, and people were reading the cards.`,
+      `Every man who mattered had come, and had brought his children to prove it. The presents made a pile on the piano, and people were reading the cards.`,
     ]);
   },
   greet: (c, h, me, r) => {
     const { w, rng } = c, n = warm(w, h, me), day = feastName(w, h);
-    if (r.gave === 3 && n >= 0) return rng.pick([`My wife is showing it to people. You've made trouble for every man in this house.`, `What did you do, rob somebody? Don't answer that. Sit here.`]);
+    if (r.gave === 3 && n >= 0) return rng.pick([`${cap(spouse(w, h, 'my sister'))} is showing it to people. You've made trouble for every man in this house.`, `What did you do, rob somebody? Don't answer that. Sit here.`]);
     return n > 0 ? rng.pick([`Sit, sit. Not there. There, next to me. Move up, ${me.sex === 'm' ? "he's" : "she's"} thin.`, `You're here. Good. Now it's ${day}.`])
-      : n < 0 ? rng.pick([`You came. My wife set a place, so there's a place.`, `It's ${day}. I'm in a good mood until ten o'clock.`])
-        : rng.pick([`Have you eaten? That isn't a question. Have it again.`, `Say hello to my wife. Then say it again, she likes to be told twice.`]);
+      : n < 0 ? rng.pick([`You came. ${cap(spouse(w, h, 'somebody'))} set a place, so there's a place.`, `It's ${day}. I'm in a good mood until ten o'clock.`])
+        : rng.pick([`Have you eaten? That isn't a question. Have it again.`, isAlive(P(w, h.spouse)) ? `Say hello to ${spouse(w, h, '')}. Then say it again, ${h.sex === 'm' ? 'she' : 'he'} likes to be told twice.` : `Sit where you like. Not there. Not there either.`]);
   },
-  air: (w, r) => ['Somebody has been sent to the cellar for more chairs, and has been gone some time.', 'Two of the children have been found asleep in the coats.', `${house(w, r)}'s mother asked who you belonged to, and was told, and asked again.`, 'A plate came round with something on it that nobody could name, and everybody took one.', yr(w) >= 1955 ? 'The television is on in the front room with the sound down, and nine men are watching a choir.' : 'Somebody is picking out a tune on the piano with one finger, and has got it wrong in the same place six times.', 'The women have closed the kitchen door. There is a lot of laughing behind it.'],
+  air: (w, r) => ['Somebody has been sent to the cellar for more chairs, and has been gone some time.', 'Two of the children have been found asleep in the coats.', 'An old woman in the good chair asked who you belonged to, and was told, and asked again.', 'A plate came round with something on it that nobody could name, and everybody took one.', yr(w) >= 1955 ? 'The television is on in the front room with the sound down, and nine men are watching a choir.' : 'Somebody is picking out a tune on the piano with one finger, and has got it wrong in the same place six times.', 'The women have closed the kitchen door. There is a lot of laughing behind it.'],
   coats: (_w, _r) => ['They found your coat at the very bottom, with a child on it.', 'It had snowed on the cars. Men were standing in the road being quiet, with their breath going up.', 'You were given a parcel at the door, tied with string, still warm.'].slice(0, 3),
 };
 
@@ -146,4 +149,3 @@ const party: RoomDef = {
 };
 
 registerRooms([wedding, wake, feast, table, party]);
-export { has };

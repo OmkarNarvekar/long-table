@@ -5,7 +5,7 @@
 // (guests.ts). Going over to somebody opens an ordinary sit-down (talk/), so whatever can be said across a table can be said
 // here, only shorter, and with other people listening.
 import type { Person, Room, RoomBeat, RoomKind, TalkMove, World } from '../types';
-import { feel, hatred, isAlive, P, skill, type Ctx } from '../world';
+import { feel, getRel, hatred, isAlive, P, skill, type Ctx } from '../world';
 import { rankValue } from '../outfits';
 import { sum } from '../talk/places';
 
@@ -43,9 +43,27 @@ export function registerBeats(list: BeatDef[]) { for (const d of list) BEATS[d.k
 
 // ---------------------------------------------------------------- writing it down
 
-export const tell = (r: Room, text: string) => { if (text) r.lines.push({ by: 'room', text }); };
+export const tell = (r: Room, text: string) => { const s = text.replace(/ {2,}/g, ' ').trim(); if (s) r.lines.push({ by: 'room', text: s }); };
 export const says = (r: Room, x: Person, text: string) => { r.lines.push({ by: 'him', who: x.id, text }); };
 export const does = (r: Room, text: string) => { r.lines.push({ by: 'you', text }); };
+const PAST: Record<string, string> = {
+  get: 'got', take: 'took', say: 'said', stay: 'stayed', lift: 'lifted', answer: 'answered', have: 'had', let: 'let', go: 'went', send: 'sent', stand: 'stood', give: 'gave', walk: 'walked', meet: 'met', shut: 'shut', cough: 'coughed', wait: 'waited',
+  tell: 'told', shake: 'shook', sit: 'sat', keep: 'kept', find: 'found', look: 'looked', pay: 'paid', offer: 'offered', hold: 'held', pull: 'pulled', pick: 'picked', ask: 'asked', arrange: 'arranged', see: 'waited to see',
+};
+/** What he chose, as it is told afterwards: "Shake your head, and sit down" is "You shook your head, and sat down." */
+export function past(label: string): string {
+  const s = label.replace(/\s*\([^)]*\)$/, '').trim();
+  if (/^["“]/.test(s)) return s;
+  const t = s.replace(/^\w+/, (v) => PAST[v.toLowerCase()] ?? v.toLowerCase()).replace(/( and )(\w+)/g, (_m, a: string, v: string) => a + (PAST[v] ?? v))
+    .replace(/\bisn't\b/g, "wasn't").replace(/\bis\b/g, 'was').replace(/\bare\b/g, 'were').replace(/\bhas been\b/g, 'had been').replace(/\bwill\b/g, 'would').replace(/'ll\b/g, "'d").replace(/\bcan\b/g, 'could').replace(/\bwants\b/g, 'wanted').replace(/\bsees\b/g, 'saw');
+  return `You ${t}${/[.!?”]$/.test(t) ? '' : '.'}`;
+}
+/** Who says the prayers for them. */
+export const cleric = (h: Person | undefined) => (h?.heritage === 'jewish' ? 'the rabbi' : h?.heritage === 'black' ? 'the reverend' : h?.heritage === 'chinese' ? 'the old man with the incense' : 'the priest');
+/** They know each other already: the same outfit, or something remembered between them. */
+export const met = (w: World, a: Person, b: Person) => (a.outfitId !== null && a.outfitId === b.outfitId) || a.houseId === b.houseId || !!getRel(w, a.id, b.id)?.mems.length || !!getRel(w, b.id, a.id)?.mems.length;
+/** One of several that has not been used this evening. */
+export const fresh = (c: Ctx, r: Room, xs: string[]): string => { const ys = xs.filter((s) => !r.lines.some((l) => l.text.startsWith(s.slice(0, 24)))); return c.rng.pick(ys.length ? ys : xs); };
 export const take = (r: Room, text: string) => { if (text && !r.got.includes(text)) r.got.push(text); };
 export const mv = (key: string, label: string, hint?: string, off?: string, subs?: TalkMove[]): TalkMove => ({ key, label, hint, ...(off ? { req: off, off: true } : {}), ...(subs ? { subs } : {}) });
 
