@@ -135,6 +135,9 @@ export function manLine(s: Score, m: Man): string {
   if (d.killed) { const f = dead(n).find((q) => q.by === m.id); did.push(`Killed ${f ? f.n : 'a man'}. Nobody has brought it up.`); }
   if (d.cop) did.push('Stood in front of a policeman, and did not blink first.');
   if (d.box) did.push(d.box > 1 ? 'Opened both of them.' : 'Opened the safe.');
+  if (d.case) did.push(n.mode === 'guise' ? 'Had the case open with the owner two feet away.' : 'Broke the glass, and brought some of it home in the bag.');
+  if (d.truck) did.push('Got the back of it open.');
+  if (d.boxes) did.push('Went along the boxes with a bar.');
   if (d.switch) did.push('Changed one case for the other, in the open street.');
   if (d.grab) did.push('Had it out of a man\'s hand in the middle of the day.');
   if (d.wire) did.push('Found the right wire, and cut it.');
@@ -144,7 +147,9 @@ export function manLine(s: Score, m: Man): string {
   if ((d.talk ?? 0) >= 2) did.push('Did most of the talking.');
   if (d.kind) did.push(m.sex === 'f' && !m.you ? 'Was gentle with somebody who will remember it.' : 'Was decent to somebody who will remember it.');
   if (d.cruel) did.push('Was rougher than it needed.');
-  if ((d.bag ?? 0) >= 4) did.push(`Filled ${num(d.bag)} bags and carried them.`);
+  const coat = n.mode === 'guise';
+  if (coat && d.bag) did.push(d.bag >= 4 ? `Came out with a good deal more in ${his1} coat than ${m.you ? 'you' : m.sex === 'f' ? 'she' : 'he'} went in with.` : `Had something in ${his1} coat as well.`);
+  else if ((d.bag ?? 0) >= 4) did.push(`Filled ${num(d.bag)} bags and carried them.`);
   else if (d.bag) did.push(d.bag > 1 ? `Filled ${num(d.bag)} bags.` : 'Filled a bag.');
   if (d.talk === 1) did.push('Talked one of them round.');
   if (d.tie) did.push('Tied knots that held.');

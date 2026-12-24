@@ -64,6 +64,7 @@ const WILL: Record<string, string> = { yes: 'Will come', maybe: 'Might come', no
 
 function File({ f, act, msg, note, look, onClose }: { f: FileView; act: Act; msg?: string; note?: string; look: (w: string) => void; onClose: () => void }) {
   const [say, setSay] = useState<string>();
+  const nav = useNav();
   const [burn, setBurn] = useState(false);
   const set = (q: Partial<Plan>) => void act({ do: 'plan', plan: { ...f.plan, ...q } });
   const pick = (k: string) => (f.taken ? set({ approach: k }) : look(k));
@@ -158,7 +159,7 @@ function File({ f, act, msg, note, look, onClose }: { f: FileView; act: Act; msg
         <span className="sp" />
         {!f.taken && <><span className="small muted">{f.no ?? `An hour to set going. It weighs ${f.load} of what you can carry.`}</span><button className="btn" onClick={onClose}>Not yet</button><button className="btn primary" disabled={!!f.no || !!f.ways.find((w) => w.key === f.way)?.why} onClick={() => void act({ do: 'take', way: f.way })}>Take it on</button></>}
         {f.taken && !f.tonight && <button className="btn primary" onClick={onClose}>Close the file</button>}
-        {f.tonight && <>{coming < f.crew[0] && <span className="small blood">It wants {f.crew[0]} with you. You have {coming || 'nobody'}.</span>}<button className="btn" onClick={async () => { const r = await act({ do: 'later' }); if (r?.file && !r.file.tonight) onClose(); }}>Not tonight</button><button className="btn primary" onClick={() => void act({ do: 'go' })}>Go</button></>}
+        {f.tonight && <>{coming < f.crew[0] && <span className="small blood">It wants {f.crew[0]} with you. You have {coming || 'nobody'}.</span>}<button className="btn" onClick={async () => { const r = await act({ do: 'later' }); if (!r?.file?.tonight) { if (r?.msg) nav.toast(r.msg); onClose(); } }}>Not tonight</button><button className="btn primary" onClick={() => void act({ do: 'go' })}>Go</button></>}
       </footer>
     </>
   );
@@ -251,11 +252,10 @@ function Night({ id, label, n, map, act, msg }: { id: number; label: string; n: 
   }, []);
 
   // the last thing decided has a place of its own above the log, so the log does not say it twice
-  const log = [...n.log].reverse().filter((l, i) => i > 1 || l.s !== n.word?.s);
+  const back = [...n.log].reverse(), said = back.findIndex((l) => l.s === n.word?.s), log = back.filter((_, i) => i !== said);
   const man = n.men.find((m) => m.id === sel);
   const left = n.men.filter((m) => m.st === 'in');
   const aboard = n.men.some((m) => m.st === 'car');
-  const total = n.hand + n.car.v;
   return (
     <>
       <header className="hst-head">
@@ -310,7 +310,7 @@ function Night({ id, label, n, map, act, msg }: { id: number; label: string; n: 
         {!n.signal && <button className={`btn${n.hush ? ' on' : ''}`} disabled={!!n.stop} title={HUSH_TIP[n.mode]} onClick={() => void big({ do: 'hush' })}>{HUSH[n.mode][n.hush ? 1 : 0]}</button>}
         {!n.signal && <button className="btn" disabled={!!n.stop || !!n.out} onClick={() => void big({ do: 'out' })}>Everybody out</button>}
         {!n.signal && (sure === 'drive' ? <><span className="small blood">{left.map((m) => m.n).join(' and ')} still in there.</span><button className="btn" onClick={() => setSure(undefined)}>Wait</button><button className="btn blood" onClick={() => void big({ do: 'drive' })}>Drive</button></>
-          : <button className="btn primary" disabled={!!n.stop || !aboard} title={aboard ? undefined : 'There is nobody in the car.'} onClick={() => (left.length ? setSure('drive') : void big({ do: 'drive' }))}>Drive{total > 0 ? `, with ${money(n.car.v)}` : ''}</button>)}
+          : <button className={`btn${left.length ? '' : ' primary'}`} disabled={!!n.stop || !aboard} title={aboard ? undefined : 'There is nobody in the car.'} onClick={() => (left.length ? setSure('drive') : void big({ do: 'drive' }))}>Drive{n.car.v > 0 ? `, with ${money(n.car.v)}` : ''}</button>)}
       </footer>
     </>
   );

@@ -592,7 +592,7 @@ function done(e: Env, m: Man, d: Doing, fix: Fix | undefined, door: Door | undef
       if (d.how === 'smash') { stir(e, n.mode === 'open' ? 8 : 34, m.r); tell(e, 'smashed', undefined, { m, x }); }
       else if (d.how === 'palm') tell(e, 'palm', 'good', { m, x });
       else tell(e, 'boxed', 'good', { m, x });
-      did(m, 'box'); steady(e, 8);
+      did(m, fix && fix.k !== 'safe' ? (fix.k === 'case' ? 'case' : fix.k === 'truck' ? 'truck' : 'boxes') : 'box'); steady(e, 8);
       if (was) trip(e, d.on!, m);
       return;
     }
