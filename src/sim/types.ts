@@ -642,7 +642,7 @@ export interface ChronicleEntry {
 }
 
 /** A story that runs for months or years between people. Each one has a stage, a day the next thing happens, and a log of what has been said. */
-export type ThreadKind = 'rivalry' | 'skirmish' | 'bond' | 'vendetta' | 'plan' | 'courting' | 'oath' | 'race'
+export type ThreadKind = 'rivalry' | 'skirmish' | 'bond' | 'vendetta' | 'plan' | 'courting' | 'oath' | 'race' | 'place'
   | 'squad' | 'file' | 'blue';
 export interface Thread {
   id: number;

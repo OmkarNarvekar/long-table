@@ -6,7 +6,7 @@ import { PlotCard } from './Between';
 import { sim } from '../client';
 
 /** The picture on the letter that comes back after a thing is done, by the kind of story. */
-const ART: Record<string, string> = { rivalry: 'bars', skirmish: 'alley', bond: 'table', vendetta: 'envelope', plan: 'paper', courting: 'table', oath: 'ring', race: 'stage' };
+const ART: Record<string, string> = { rivalry: 'bars', skirmish: 'alley', bond: 'table', vendetta: 'envelope', plan: 'paper', courting: 'table', oath: 'ring', race: 'stage', place: 'table' };
 
 /** One story, as a card: what it is, how hot, who is in it, the last few things that happened, and what can be done. */
 function ThreadCard({ t }: { t: ThreadCardView }) {
