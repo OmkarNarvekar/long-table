@@ -37,6 +37,8 @@ import { talkMonthly } from './talk';
 import { gatherMonthly } from './gather';
 import { troublesMonthly } from './troubles';
 import { collectMonthly } from './troubles/letters';
+import { fearedMonthly } from './feared';
+import { fearedPlayerMonthly } from './fearedletters';
 
 /** Layer 2, monthly: the rackets pay, operations move, wars are fought, and the player's table sits. */
 export function layerTwoMonthly(c: Ctx, month: number) {
@@ -47,6 +49,8 @@ export function layerTwoMonthly(c: Ctx, month: number) {
   watchMonthly(c);
   warsMonthly(c);
   playerTable(c, month);
+  fearedMonthly(c, month);
+  fearedPlayerMonthly(c);
   if (month === 9 && c.w.commission) commissionYearly(c);
   if (month === 11) booksYearly(c);
 }

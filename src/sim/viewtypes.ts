@@ -47,6 +47,11 @@ export interface Dossier {
   skills?: Record<SkillKey, number>;
   /** The places he minds and what they run, as far as the player would know. `cap` and `take` say what his head for money allows. */
   runs?: { cap: number; take: number; line: string; places: { id: number; name: string; hood: string; racket?: string; racketLabel?: string; tier: number; earned?: number; why?: string }[] };
+  frozen?: string;
+  /** One of the underboss's or the consigliere's picked men, and what that means. */
+  picked?: string;
+  /** What people say of a capo, an underboss or a consigliere, and what came of the last one to cross him. */
+  seat?: import('./feared').SeatView & { powers?: string };
   skillWords?: Record<SkillKey, string>;
   /** What he is known for in a crew (a talker, muscle, a gun...), to anyone who knows him at all. */
   knownFor?: TradeView[];
@@ -409,6 +414,8 @@ export interface OrgMan {
 /** A made man and the associates he sponsors. */
 export interface OrgSoldier extends OrgMan { guys: OrgMan[] }
 export interface OrgCrew {
+  /** The few men an underboss or a consigliere keeps for himself. */
+  picked?: string;
   capo: PersonRef;
   soldiers: OrgSoldier[];
   /** Associates who answer to the capo directly, because they have no made man of their own to be with. */

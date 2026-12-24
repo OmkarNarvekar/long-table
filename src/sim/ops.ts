@@ -16,6 +16,7 @@ import { outfitHold } from './unions';
 import { treatyMatch } from './matches';
 import { spoiledResolve, spoiledShare } from './watch';
 import { tightOf, towardAim } from './crews';
+import { answerFor, counsel, TOP_BLOOD } from './feared';
 import { groundDef, isOut, outNow } from './out';
 import { noteMove } from './knows';
 import { doorLeak, resolveMove } from './moves';
@@ -252,11 +253,12 @@ const deadLine = (n: number) => n === 0 ? 'Nobody had died yet, which was the po
 export function afterKilling(c: Ctx, actor: Person, target: Person, believed: Person | undefined) {
   const { w } = c;
   addHeat(w, target.hood, target.standing > 40 ? 22 : 12);
+  answerFor(c, target, believed ?? actor);
   const by = (believed ?? actor).outfitId;
   if (target.outfitId === null || by === null || by === undefined || by === target.outfitId) return;
   const victim = w.outfits[target.outfitId], killer = w.outfits[by];
   if (!victim || !killer) return;
-  (victim.grudges ??= {})[killer.id] = (victim.grudges[killer.id] ?? 0) + (target.traits.includes('made') ? 45 : 25) + (target.rank === 'boss' ? 60 : 0);
+  (victim.grudges ??= {})[killer.id] = (victim.grudges[killer.id] ?? 0) + (target.traits.includes('made') ? 45 : 25) + (target.rank === 'boss' ? 60 : TOP_BLOOD[target.rank] ?? 0);
   moveSentiment(w, target.hood, killer.id, -2, 6);
   // the Commission's one rule: a made man is not touched without the table's say
   const cm = w.commission;
@@ -357,7 +359,7 @@ export function sitDown(c: Ctx, war: War, forced?: string): string {
   const a = w.outfits[war.a], b = w.outfits[war.b];
   if (war.ended) return '';
   const ground = (o: Outfit, side: 'a' | 'b') => (war.fronts ?? []).reduce((n, f) => n + (f.won === o.id ? 4 : f.won !== undefined ? -4 : (side === 'a' ? f.p : -f.p) / 25), 0);
-  const score = (o: Outfit, side: 'a' | 'b') => outfitStrength(w, o) - war.losses[side] * 3 - war.leaders[side] * 4 + (o.cash > 0 ? 2 : -3) + ground(o, side);
+  const score = (o: Outfit, side: 'a' | 'b') => outfitStrength(w, o) - war.losses[side] * 3 - war.leaders[side] * 4 + (o.cash > 0 ? 2 : -3) + ground(o, side) + counsel(w, o);
   const sa = score(a, 'a'), sb = score(b, 'b');
   const [winner, loser] = sa >= sb ? [a, b] : [b, a];
   const wb = P(w, winner.boss), lb = P(w, loser.boss);

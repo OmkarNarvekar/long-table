@@ -2,13 +2,14 @@
 import { useState } from 'react';
 import type { MoveView, Part } from '../../sim/moves';
 import type { MoveParts } from '../../sim/types';
-import { Sheet, useNav } from '../components';
+import { Hover, Sheet, useNav } from '../components';
 import { useQuery } from '../hooks';
 import { sim } from '../client';
 
 const STAT: Record<Part, { key: 'nerve' | 'discretion' | 'acumen'; word: string }> = {
   front: { key: 'nerve', word: 'nerve' }, door: { key: 'discretion', word: 'discretion' }, stay: { key: 'acumen', word: 'head for money' },
 };
+const ODDS_TIP = 'The man who goes in first counts most: his nerve is the force of the attack, and for a shakedown his presence too. Each other man in the plan adds a little, an empty place takes something off, and men who have worked together before add a bit more. A takeover is set against the man who runs the place (his nerve), how well it is guarded, and the strength of the outfit behind it. Going tonight, or a leak, costs a little.';
 const WILL = { yes: 'will come', maybe: 'might come', no: 'will not come' } as const;
 
 /** The planning table for a move on a place: one man to each part, and the odds as he is put there. */
@@ -48,13 +49,13 @@ export function PlanMove({ move, venue, onClose }: { move: string; venue: number
             )}
             <div className="plan-grid">
               <div>
-                <div className="tab-label"><span>THE ODDS</span></div>
+                <div className="tab-label"><Hover tip={ODDS_TIP}><span>THE ODDS</span></Hover></div>
                 <div className="odds-box">
                   <div className="big">{m.odds.word}</div>
                   <div className="small muted">about {Math.round(m.odds.p * 100)} in 100{m.men.some((x) => x.word !== 'yes' && (parts.front === x.ref.id || parts.door === x.ref.id || (parts.stay === x.ref.id && x.stayWord !== 'yes'))) ? ', if they all come' : ''}</div>
                   <dl className="facts small">
-                    <dt>Talk</dt><dd>{m.odds.talk}</dd>
-                    <dt>Heat</dt><dd>{m.odds.heat}</dd>
+                    <dt><Hover tip="Whether word gets out. It goes by the discretion of the man watching the street: 12 or more and nobody will hear, 7 or more and word may get out, below that it likely will. With nobody watching it is worst.">Talk</Hover></dt><dd>{m.odds.talk}</dd>
+                    <dt><Hover tip="How much notice the street takes. Same rule as talk: it goes by the discretion of the man watching the street.">Heat</Hover></dt><dd>{m.odds.heat}</dd>
                   </dl>
                   {m.odds.notes.length > 0 && <ul className="notes">{m.odds.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>}
                 </div>

@@ -17,6 +17,7 @@ import {
   beatingText, Cap, failedHitText, favourText, first, He, him, his, murderText, nm, numberWord, slapText, venue, yearOfDay,
 } from './text';
 import { raise } from './events';
+import { isPicked } from './crews';
 import { afterKilling } from './ops';
 import { killedAcross } from './unions';
 import { addHeat } from './street';
@@ -426,7 +427,9 @@ export function passOver(c: Ctx, chosen: Person, passed: Person[], seat: string)
   const { w, rng } = c;
   for (const p of passed) {
     if (!isAlive(p)) continue;
-    remember(w, p.id, chosen.id, { kind: 'humiliation', act: 'passed_over', w: 18 + (has(p, 'proud') ? 12 : 0) + Math.max(0, p.standing - chosen.standing) / 2, witnesses: 6 });
+    // a picked man has a good place to go back to, and it takes most of the sting out
+    const sting = isPicked(w, p) ? 0.4 : 1;
+    remember(w, p.id, chosen.id, { kind: 'humiliation', act: 'passed_over', w: (18 + (has(p, 'proud') ? 12 : 0) + Math.max(0, p.standing - chosen.standing) / 2) * sting, witnesses: 6 });
   }
   if (passed.length && seat !== 'boss' && rng.chance(0.8)) chron(w, {
     kind: 'promotion', text: `${nm(chosen)} was made ${seat}. ${passed.slice(0, 2).map(nm).join(' and ')} ${passed.length > 1 ? 'had' : 'had'} waited longer for it, and everyone at the table knew it.`,

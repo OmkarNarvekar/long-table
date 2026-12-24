@@ -1,6 +1,6 @@
 // Outfits: the organisations people belong to. Layer 1 runs ranks, making men and succession;
 // Layer 2 adds turf, rackets, the Sunday table and the Commission on top.
-import { followNewCapo } from './crews';
+import { followNewCapo, isPicked, keepBest, wantsChair } from './crews';
 import { yearOf } from './calendar';
 import type { Outfit, Person, Rank, World } from './types';
 import { age, chron, ensureIndex, has, isAlive, loyalty, P, remember, skill, type Ctx } from './world';
@@ -137,13 +137,20 @@ export function fillSeat(c: Ctx, o: Outfit, seat: Rank, forced?: Person, quiet =
   let below: Person[] = [];
   for (const rank of FEEDERS[seat] ?? []) {
     below = m.filter((p) => p.rank === rank && fit.get(p.id)).sort((a, b) => scoreFor(w, o, b) - scoreFor(w, o, a));
+    // the player has said he does not want it, and for a couple of years nobody asks him again
+    if (!forced) below = below.filter((p) => p.id !== w.player.charId || (w.player.cool?.[`no:${seat}`] ?? 0) <= w.day);
+    // a chair goes to somebody who put his name up. When nobody has, the best of them is told that it is his
+    if (!forced && seat === 'capo') { const up = below.filter((p) => p.id === w.player.charId || wantsChair(w, p)); if (up.length) below = up; }
     if (below.length) break;
   }
   const chosen = forced ?? below[0];
   if (!chosen) return;
+  if (chosen.id === w.player.charId && !forced && !quiet && !w.player.auto) { raise(c, 'seat_offer', { seat, boss: o.boss ?? -1 }); return; }
   const passed = below.filter((p) => p.id !== chosen.id).slice(0, forced ? 3 : 2).filter((p) => forced || (p.standing > chosen.standing - 5 && age(w, p) > age(w, chosen)));
   chosen.rank = seat;
   if (seat === 'capo') followNewCapo(w, o, chosen);
+  // a capo who goes upstairs keeps the best few of his men and leaves the crew
+  else if (chosen.id === w.player.charId) keepBest(w, o, chosen);
   promote(c, chosen);
   chosen.standing = Math.max(chosen.standing, seat === 'underboss' ? 70 : seat === 'consigliere' ? 60 : 50);
   if (chosen.sex === 'f') w.metrics.womenLeaders = (w.metrics.womenLeaders ?? 0) + 1;
@@ -165,7 +172,7 @@ const STANDING_BASE: Record<Rank, number> = { boss: 82, underboss: 66, consiglie
 export function settleStanding(w: World) {
   for (const id of ensureIndex(w).alive) {
     const p = w.people[id];
-    const base = STANDING_BASE[p.rank] + (p.rank === 'none' ? Math.min(14, Math.max(0, p.wealth) / 1500) : 0) + Math.min(10, p.kills * 2);
+    const base = STANDING_BASE[p.rank] + (p.rank === 'soldier' && isPicked(w, p) ? 8 : 0) + (p.rank === 'none' ? Math.min(14, Math.max(0, p.wealth) / 1500) : 0) + Math.min(10, p.kills * 2);
     p.standing = Math.max(0, Math.min(100, Math.round(p.standing + (base - p.standing) * 0.18)));
   }
 }
@@ -189,9 +196,11 @@ export function outfitTick(c: Ctx) {
     const want = capoWant(m);
     // a chair the player is in the running for is not filled behind his back: the contest decides it (threads/ladder.ts)
     if (capos < want && !holdsSeat(c, o, capos, want)) fillSeat(c, o, 'capo');
-    if (!m.some((p) => p.rank === 'underboss') && rng.chance(0.5)) fillSeat(c, o, 'underboss');
+    // the player names his own two men when he is the boss (fearedletters.ts)
+    const mineToName = o.boss === w.player.charId && !w.player.auto;
+    if (!mineToName && !m.some((p) => p.rank === 'underboss') && rng.chance(0.5)) fillSeat(c, o, 'underboss');
     // the old men keep a counsellor at the table: when the consigliere's chair is empty, one of the capos is given it
-    if (o.kind === 'family' && capos >= 3 && !m.some((p) => p.rank === 'consigliere') && rng.chance(0.3)) fillSeat(c, o, 'consigliere');
+    if (!mineToName && o.kind === 'family' && capos >= 3 && !m.some((p) => p.rank === 'consigliere') && rng.chance(0.3)) fillSeat(c, o, 'consigliere');
     // making men: the books are open, two or three a year; a big outfit with too few made men for its boys makes them
     // faster (crews and gangs just promote their best)
     // the books shut behind an oath for the better part of a year, unless the outfit is short of made men

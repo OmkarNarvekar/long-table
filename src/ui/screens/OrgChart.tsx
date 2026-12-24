@@ -112,7 +112,7 @@ function Crew({ k, chart, shut, onToggle }: { k: OrgCrew; chart: OrgChart; shut:
       <div className="org-crew-head">
         <button type="button" className="org-toggle" aria-expanded={!shut} aria-label={`${shut ? 'Open' : 'Fold'} the crew of ${k.capo.first} ${k.capo.last}`} onClick={onToggle}><i className="chev" aria-hidden="true" /></button>
         <div>
-          <div className="stamp">Capo{k.yours ? ' · your crew' : ''}{k.capo.id === chart.you ? ' · you' : ''}</div>
+          <div className="stamp">{k.picked ? `${k.picked === 'underboss' ? 'The Button Men' : 'The Bag Men'} · the ${k.picked}'s own` : 'Capo'}{k.yours ? ' · your crew' : ''}{k.capo.id === chart.you ? ' · you' : ''}</div>
           <div className="nm"><PersonLink p={k.capo} /></div>
           {(k.tight || k.known) && (
             <div className="small ink2">

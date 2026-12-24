@@ -81,7 +81,8 @@ export function chartOf(w: World, o: Outfit, src: Set<number>, pat: Map<number, 
   };
 
   const capos = m.filter((p) => p.rank === 'capo');
-  const capoIds = new Set(capos.map((k) => k.id));
+  const seconds = m.filter((k) => (k.rank === 'underboss' || k.rank === 'consigliere') && m.some((x) => x.capo === k.id && (x.rank === 'soldier' || x.rank === 'associate')));
+  const capoIds = new Set([...capos, ...seconds].map((k) => k.id));
   const byCapo = new Map<number, Person[]>();
   const stray: Person[] = [];
   for (const p of m) {
@@ -114,11 +115,11 @@ export function chartOf(w: World, o: Outfit, src: Set<number>, pat: Map<number, 
     return { shown, loose: loose.map((x) => x.m), hidden };
   };
 
-  const crews: OrgCrew[] = capos.map((k) => {
+  const crews: OrgCrew[] = [...capos, ...seconds].map((k) => {
     const list = byCapo.get(k.id) ?? [];
     const placed = place(list);
     return {
-      capo: ref(w, k, src), soldiers: placed.shown, loose: placed.loose, men: list.length, hidden: placed.hidden,
+      capo: ref(w, k, src), picked: k.rank === 'capo' ? undefined : k.rank, soldiers: placed.shown, loose: placed.loose, men: list.length, hidden: placed.hidden,
       venues: w.venues.filter((v) => v.owner === o.id && (v.manager === k.id || P(w, v.manager)?.capo === k.id)).length,
       yours: !!pl && mine && (pl.capo === k.id || pl.id === k.id),
       ...(mine ? standing(w, k.id, !!pl && (pl.capo === k.id || pl.id === k.id)) : {}),

@@ -95,10 +95,10 @@ function openVenueActions(w: World, v: Venue): BizView[] {
   else if (v.owner !== o.id) {
     const rank = p.rank === 'associate' ? 'Your capo has to approve it.' : p.rank === 'boss' ? 'Your word is enough.' : 'You will tell your capo after.';
     add('takeover', 'Take it from them', `${rank} ${w.outfits[v.owner]?.name ?? 'They'} will remember it, and may answer it.`, !busy, 'You are already running an operation.');
-    if (p.rank === 'boss' || p.rank === 'capo' || p.rank === 'underboss') add('bombing', 'Send a message to it', 'In the small hours, with nobody inside. A message to its owners, and to the whole street.', !busy && (yearOf(w.day) >= 1930), busy ? 'You are already running an operation.' : 'Not in these years.');
+    if (p.rank === 'boss' || p.rank === 'capo' || p.rank === 'underboss' || p.rank === 'consigliere') add('bombing', 'Send a message to it', 'In the small hours, with nobody inside. A message to its owners, and to the whole street.', !busy && (yearOf(w.day) >= 1930), busy ? 'You are already running an operation.' : 'Not in these years.');
   } else {
-    if (v.manager !== p.id && (p.rank === 'boss' || p.rank === 'underboss' || (p.rank === 'capo' && P(w, v.manager)?.capo === p.id))) add('take_over_running', 'Run it yourself', 'Take it off the man running it now. He will remember who took it.');
-    if (!v.front && o.clean >= 2500 * v.tier && (p.rank === 'boss' || p.rank === 'underboss')) add('front', `Buy it outright ($${(2500 * v.tier).toLocaleString()} clean)`, 'A legitimate business that can wash money through its books.');
+    if (v.manager !== p.id && (p.rank === 'boss' || p.rank === 'underboss' || p.rank === 'consigliere' || (p.rank === 'capo' && P(w, v.manager)?.capo === p.id))) add('take_over_running', 'Run it yourself', 'Take it off the man running it now. He will remember who took it.');
+    if (!v.front && o.clean >= 2500 * v.tier && (p.rank === 'boss' || p.rank === 'underboss' || p.rank === 'consigliere')) add('front', `Buy it outright ($${(2500 * v.tier).toLocaleString()} clean)`, 'A legitimate business that can wash money through its books.');
   }
   if ((v.kind === 'pier' || v.kind === 'garage' || v.kind === 'warehouse') && (v.owner === o.id || v.owner === undefined)) add('hijack', 'Take a truck off it', 'Fast money in a lump, if the truck holds what they said it holds.', !busy, 'You are already running an operation.');
   return out;

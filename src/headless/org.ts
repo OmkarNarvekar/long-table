@@ -35,7 +35,7 @@ function named(ch: OrgChart): { id: number; where: string }[] {
   const add = (r: { id: number } | undefined, where: string) => { if (r) out.push({ id: r.id, where }); };
   add(ch.boss, 'boss'); add(ch.underboss, 'underboss'); add(ch.consigliere, 'consigliere');
   for (const k of ch.crews) {
-    add(k.capo, 'capo');
+    if (!k.picked) add(k.capo, 'capo');     // the underboss and the consigliere are named at the top already
     for (const s of k.soldiers) { add(s.ref, `soldier of ${k.capo.id}`); for (const g of s.guys) add(g.ref, `guy of ${s.ref.id}`); }
     for (const l of k.loose) add(l.ref, `loose in ${k.capo.id}`);
   }
@@ -58,7 +58,7 @@ say(ch.id === mine.id && ch.mine, 'it is your outfit and says so', `${ch.name}`)
 say(ch.you === pl.id, 'it knows who you are');
 const alive = members(w, mine).filter(isAlive);
 const caposAlive = alive.filter((p) => p.rank === 'capo');
-say(ch.crews.length === caposAlive.length, 'one crew for every living capo', `${ch.crews.length} of ${caposAlive.length}`);
+say(ch.crews.filter((k) => !k.picked).length === caposAlive.length, 'one crew for every living capo', `${ch.crews.length} of ${caposAlive.length}`);
 say(ch.boss?.id === mine.boss, 'the boss is named');
 say(ch.underboss?.id === alive.find((p) => p.rank === 'underboss')?.id, 'the underboss is named');
 
@@ -88,6 +88,7 @@ for (const k of ch.crews) {
     if (sp && isAlive(sp) && sp.rank === 'soldier' && sp.capo === k.capo.id && sp.outfitId === mine.id) orphan++;
   }
 }
+say(ch.crews.every((k) => !k.picked || k.men <= 4) && ch.crews.some((k) => k.picked), 'the seconds keep a few picked men, never more than four', ch.crews.filter((k) => k.picked).map((k) => k.men).join(', '));
 say(wrongCrew === 0, 'every man stands in the crew his capo runs', `${wrongCrew} wrong`);
 say(wrongGuy === 0, 'an associate is listed under the soldier who sponsors him', `${wrongGuy} wrong`);
 say(orphan === 0, 'an associate with a live soldier to answer to is not left loose', `${orphan} loose`);
@@ -148,7 +149,7 @@ say(!!rv && rv.id === rival.id && !rv.mine, 'any other outfit has a chart too', 
 say(rv.line.length === 0 && rv.guys.length === 0, 'their chart carries nothing of your own line of command');
 const ralive = members(w, rival).filter(isAlive);
 say(rv.boss?.id === rival.boss, 'their boss is named');
-say(rv.crews.length === ralive.filter((p) => p.rank === 'capo').length, 'every one of their capos is named', `${rv.crews.length}`);
+say(rv.crews.filter((k) => !k.picked).length === ralive.filter((p) => p.rank === 'capo').length, 'every one of their capos is named', `${rv.crews.length}`);
 const rnamed = named(rv);
 say(new Set(rnamed.map((s) => s.id)).size === rnamed.length, 'nobody is on their chart twice');
 const unfogged = rnamed.filter((s) => {

@@ -7,7 +7,12 @@ export function mindCap(acumen: number, rank = 'associate'): number {
   return (acumen < 4 ? 1 : acumen < 12 ? 2 : acumen < 17 ? 3 : 4) + (RANK_ROOM[rank] ?? 0);
 }
 /** Each step up the table is one more place he can have on his books. */
-export const RANK_ROOM: Record<string, number> = { associate: 0, soldier: 1, capo: 2, underboss: 3, boss: 4 };
+export const RANK_ROOM: Record<string, number> = { associate: 0, soldier: 1, capo: 2, consigliere: 3, underboss: 3, boss: 4 };
+
+/** And nobody is late paying a man the street is afraid of: a place brings in more under a bigger name. */
+export const RANK_TAKE: Record<string, number> = { capo: 1.05, consigliere: 1.12, underboss: 1.12, boss: 1.15 };
+/** What the man who minds a place keeps of it. The men at the top table keep more. */
+export const keepShare = (rank: string): number => (rank === 'underboss' || rank === 'consigliere' || rank === 'boss' ? 0.18 : rank === 'capo' ? 0.14 : 0.1);
 
 /** What his books do to a place's month, against 1.00 for a man who is merely middling (head for money 8 or 9). */
 export function acumenTake(acumen: number): number {
@@ -16,7 +21,7 @@ export function acumenTake(acumen: number): number {
 
 /** The same two facts in plain words, for the page. */
 export function mindingWords(acumen: number, rank = 'associate'): { cap: number; take: number; line: string } {
-  const cap = mindCap(acumen, rank), take = Math.round(acumenTake(acumen) * 100);
+  const cap = mindCap(acumen, rank), take = Math.round(acumenTake(acumen) * (RANK_TAKE[rank] ?? 1) * 100);
   const how = take >= 115 ? 'brings in a good deal more than most' : take >= 103 ? 'brings in a little more than most' : take >= 95 ? 'brings in about what anyone would' : take >= 85 ? 'lets some of it slip' : 'loses a good part of it';
   return { cap, take, line: `Head for money ${acumen}: can mind up to ${cap === 1 ? 'one place' : `${cap} places`}, and each ${how} (${take}% of the usual).` };
 }

@@ -69,6 +69,19 @@ export function DossierScreen({ id }: { id?: number }) {
           <p className="ink2" style={{ marginTop: 8 }}>{d.bio}</p>
         </div>
 
+        {d.seat && (
+          <div className="seat-name">
+            <h4 className="who-h">{you ? 'What your name is worth' : `What people say about ${p.sex === 'm' ? 'him' : 'her'}`}</h4>
+            <Meter label="Feared" value={d.seat.word} tip="How frightened people are. It goes up when a threat is kept and down when one is not. It is a name, so it can be wrong." />
+            <p className="small">{d.seat.said}{d.seat.truth && <b> {d.seat.truth}</b>}</p>
+            {d.seat.behind && <p className="small">{d.seat.behind}</p>}
+            <p className="small ink2">{d.seat.last}</p>
+            {d.seat.you && <p className="small blood">{d.seat.you}</p>}
+            {d.seat.powers && <p className="small muted">{d.seat.powers}</p>}
+          </div>
+        )}
+        {d.picked && <p className="small"><b>{d.picked}</b></p>}
+        {d.frozen && <p className="small blood">{d.frozen}</p>}
         {!you && d.between && <Between d={d} />}
         {you && d.mine && <Mine d={d} />}
 
