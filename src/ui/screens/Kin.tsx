@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import type { HeirCard, KinView, MatchView, UnionCard } from '../../sim/kinview';
 import type { MatchTerms } from '../../sim/types';
-import { money, PersonLink, useNav } from '../components';
+import { money, PersonLink, Sheet, useNav } from '../components';
 import { useQuery } from '../hooks';
 import { sim } from '../client';
 
@@ -149,11 +149,11 @@ function MatchTable({ kid, onClose }: { kid: number; onClose: () => void }) {
   const hours = sim.latest?.player?.ap ?? 0;
   const cash = (n: number) => m && setT({ ...t, cash: Math.max(-m.most, Math.min(m.most, n)) });
   return (
-    <div className="veil" role="dialog" aria-modal="true" aria-labelledby="match-title" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <Sheet><div className="veil" role="dialog" aria-modal="true" aria-labelledby="match-title" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="letter plan">
         <div className="stamp"><span>THE FAMILY</span><span>{sim.latest?.dateLong}</span></div>
         {!m ? <div className="muted">Asking the aunts…</div> : (
-          <>
+          <><div className="plan-body">
             <h2 id="match-title">A match for {m.you ? 'yourself' : m.kid.first}</h2>
             <div className="plan-grid">
               <div>
@@ -198,7 +198,7 @@ function MatchTable({ kid, onClose }: { kid: number; onClose: () => void }) {
                 {m.quarrel && <label className="term-row"><input type="checkbox" checked={!!t.bury} onChange={(e) => setT({ ...t, bury: e.target.checked || undefined })} /><span><b>Bury what is between you</b><span className="small muted">It costs you something at the table. Most of the old grudge goes in the ground.</span></span></label>}
                 {m.owed && <label className="term-row"><input type="checkbox" checked={!!t.even} onChange={(e) => setT({ ...t, even: e.target.checked || undefined })} /><span><b>Forget what they owe you</b><span className="small muted">They owe you {m.owed}.</span></span></label>}
               </div>
-            </div>
+            </div></div>
             <div className="plan-foot">
               <span className="muted small">{m.bar ?? (hours < m.hours ? `Not enough hours left today (${m.hours} needed).` : `It takes ${m.hours} hours of today.`)}</span>
               <button className="btn" onClick={onClose}>Not yet</button>
@@ -207,6 +207,6 @@ function MatchTable({ kid, onClose }: { kid: number; onClose: () => void }) {
           </>
         )}
       </div>
-    </div>
+    </div></Sheet>
   );
 }

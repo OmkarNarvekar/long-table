@@ -222,6 +222,8 @@ export function App() {
             {s?.gameOver && <div className="notice">Your house has no one left in the life. The phone has stopped ringing, and the book is closed. <button className="plink" onClick={openEpilogue}>Read the last chapter</button></div>}
           </aside>
         </div>
+        {/* sheets opened from a page land here: over the page, under any letter that arrives */}
+        <div id="sheets" />
         {story ? <StoryCard l={story} onClose={closeStory} /> : s?.talk ? <TalkCard /> : s?.room ? <RoomCard /> : score !== undefined ? <ScoreOverlay key={score} id={score} note={due === score && first?.kind === 'score_tonight' ? first.text : undefined} onClose={closeScore} /> : (decision || answered) && <DecisionCard d={(decision ?? answered?.d)!} done={answered} setDone={setAnswered} />}
         {epiOpen && !decision && !answered && !story && !s?.talk && !s?.room && <EpilogueBook onAct={endEpilogue} />}
         {toast && <div className="toast" role="status">{toast}</div>}
