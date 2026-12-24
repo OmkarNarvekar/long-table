@@ -30,6 +30,8 @@ sim/facegenes.ts [4] The order of a face's genes, shared by the simulation (whic
 sim/factionview.ts [78] What a man in the outfit is told about its factions. The street hears what a faction says it is about, whose crowd it is,
 sim/family.ts [1018] The Family: crews and kick-ups, recruiting, the Sunday table, factions, splits, and the birth and death
 sim/favours.ts [247] The favour ledger: the real currency, and a short book. One debt stands between two people at a time. A second good turn the same
+sim/feared.ts [309] What a man's place is worth in fear. A capo has men on your street, an underboss says who is sent, and a consigliere has the
+sim/fearedletters.ts [612] The player and the men who hold a place: the letters when he has crossed one of them (feared.ts runs the clock), what he can
 sim/gen.ts [512] Makes a person: heritage, traits, ambition, first name
 sim/ground.ts [316] Places, run your way, and the work that changes them. How hard a place is run, who minds it and what it runs are set on its own
 sim/heirs.ts [316] Who comes after the player. He names somebody, sends him to learn from one of the men at the table, and brings him round
@@ -139,6 +141,7 @@ sim/data/twistsF.ts [95] More premises, for the kinds and the years that the fir
 
 ## src/sim/stories (storylets: scenes that arrive as letters (shape in kit.ts))
 sim/stories/family.ts [571] At home: the children, the marriage, the rites. Scenes from the kitchen table, where the business is not supposed to
+sim/stories/feared.ts [92] Being near one of the men people are afraid of, on a day when you have done nothing at all. What happens when you have
 sim/stories/flavor.ts [114] What a family's table, church and old people look like, by where the family came from. Small things, used lightly.
 sim/stories/index.ts [93] The storylets, gathered: registered as letters at startup, and given their chance once a month.
 sim/stories/inside.ts [286] Inside: the cell, the yard, the letters, visiting day, the parole board. The days are long and the years are short.
@@ -192,7 +195,7 @@ ui/screens/Chronicle.tsx [201] The Chronicle (N): the house as a book, with the 
 ui/screens/City.tsx [320] New Harrow: the city and the Times page
 ui/screens/Debts.tsx [65] The favour book and word of trouble, as rows: used by the Ledger and the House page.
 ui/screens/Decision.tsx [128] The letter on the desk: title, text, options
-ui/screens/Dossier.tsx [270] One person: reputation, what you know, the actions you can take
+ui/screens/Dossier.tsx [273] One person: reputation, what you know, the actions you can take
 ui/screens/Epilogue.tsx [116] The last chapter: what the century made of the house, set as the final pages of a book.
 ui/screens/Factions.tsx [58] Factions inside the outfit and their demands
 ui/screens/Family.tsx [211] The family: orders, wars, handing parts of the house to your people
@@ -338,6 +341,7 @@ npm run check:economy | headless/economy.ts [456] The economy: what the work pay
 npm run check:epilogue | headless/epilogue.ts [126] The last chapter, read on real centuries. Plays several houses for a hundred years in auto mode (one of them ended
 npm run check:factions | headless/factions.ts [174] Factions as a foot soldier meets them: why the men banded together, what they want, where it stands, and the talk that
 npm run check:favours | headless/favours.ts [151] Favours: a favour answers a real trouble that a real person has, it is done by somebody who could really do it, and nobody
+npm run check:feared | headless/feared.ts [152] The men who hold a place, and what comes of crossing one. Part A sets the city's names and reads them; part B crosses each kind of
 npm run check:force | headless/force.ts [306] The Department: the captains and their terms, what they can be given and asked for, a dead policeman, the fight for the chair, and
 (no npm script) | headless/gallery.tsx [106] A sheet of portraits for looking at: every decade, station, age and mark, at every size, on both papers.
 (no npm script) | headless/galleryworld.ts [40] Real families from a simulated world, for the portrait gallery: a grandfather, his sons and their sons, side by side.

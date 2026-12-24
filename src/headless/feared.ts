@@ -10,7 +10,7 @@ import { fillSeat, members } from '../sim/outfits';
 import { assignCrews } from '../sim/family';
 import { dossier } from '../sim/view';
 import { performAction } from '../sim/player';
-import { isAlive, isInside, remember } from '../sim/world';
+import { age, isAlive, isInside, remember } from '../sim/world';
 import { VERBS } from '../sim/approaches';
 import { murder } from '../sim/acts';
 import { lint, report, type Slips } from './slips';
@@ -110,6 +110,7 @@ for (const k of ['yes', 'no']) {
     const sits = () => members(w, o).find((p) => p.rank === seat && p.houseId !== pl.houseId);
     if (!sits()) { const q = members(w, o).find((p) => p.rank !== 'boss' && p.rank !== 'associate' && p.id !== pl.id && p.houseId !== pl.houseId); if (q) fillSeat(c, o, seat, q, true); }
     const by = sits();
+    pl.born -= Math.max(0, 25 - age(w, pl)) * 365;
     if (!by || !pickable(w, pl)) { console.log(`  --   no ${seat} to ask him`); continue; }
     raise(c, 'picked_offer', { by: by.id });
     const d = w.pending.find((x) => x.kind === 'picked_offer')!;
