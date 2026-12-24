@@ -5,6 +5,7 @@ import type { SeatsView } from '../../sim/view3';
 import type { AmbitionKind, EraKey, FearKind } from '../../sim/types';
 import { ERAS } from '../../sim/data/eras';
 import { TRAITS } from '../../sim/data/traits';
+import { TRADE, TRADE_KEYS, LEVELS } from '../../sim/data/trades';
 import { PersonLink, useNav } from '../components';
 import { useQuery } from '../hooks';
 import { sim } from '../client';
@@ -62,6 +63,8 @@ export function BackRoomScreen() {
         <button className="act" onClick={() => run({ op: 'war' })}><span className="l">Start a war</span><span className="h">With the strongest outfit you are not already fighting.</span></button>
         <button className="act" onClick={() => run({ op: 'crackdown', level: 'city' })}><span className="l">Bring a crackdown</span><span className="h">A special prosecutor and a squad of detectives, with your outfit's name on the door.</span></button>
         <button className="act" onClick={() => run({ op: 'crackdown', level: 'federal' })}><span className="l">Bring the federal government</span><span className="h">A strike force with a federal budget and no friends at City Hall.</span></button>
+        <button className="act" onClick={() => run({ op: 'police' })}><span className="l">The Department forgets</span><span className="h">Every sore feeling for a man lost, the heat cleared, the captains easy again.</span></button>
+        <button className="act" onClick={() => run({ op: 'party' })}><span className="l">Give an evening</span><span className="h">Hire a hall and write the invitations; the letters come to your desk.</span></button>
         <button className="act" onClick={() => run({ op: 'peace' })}><span className="l">Make peace</span><span className="h">Every war settled at a table; the task force disbanded.</span></button>
       </div>
 
@@ -72,6 +75,16 @@ export function BackRoomScreen() {
           {t && target && <>
             <p className="small" style={{ margin: '8px 0' }}>Working on <PersonLink p={t} />{isMe ? ' (you)' : ''}.</p>
             {SKILLS.map((k) => <SkillSlider key={k + t.id} label={k} value={target.skills?.[k] ?? 8} onCommit={(v) => run({ op: 'skill', id: t.id, skill: k, value: v })} />)}
+            <div className="tab-label"><span>TRADES</span><span>what he can do on a job</span></div>
+            <div className="filters">
+              <select className="btn" value="" onChange={(e) => { const [r, l] = e.target.value.split(':'); if (r) run({ op: 'trade', id: t.id, role: r, level: Number(l) }); }} aria-label="Trade">
+                <option value="">Teach or take away a trade…</option>
+                {TRADE_KEYS.map((r) => <optgroup key={r} label={TRADE[r].name}>
+                  {LEVELS.map((lv, i) => <option key={i} value={`${r}:${i}`}>{TRADE[r].name}: {lv.word}</option>)}
+                  <option value={`${r}:-1`}>{TRADE[r].name}: forget it</option>
+                </optgroup>)}
+              </select>
+            </div>
             <div className="tab-label"><span>TRAITS</span></div>
             <div>{target.traits.map((tr) => <button key={tr.key} className="chip" onClick={() => run({ op: 'trait', id: t.id, trait: tr.key, on: false })} title="Remove">{tr.label} ×</button>)}</div>
             <select className="btn" style={{ marginTop: 6, width: '100%' }} value="" onChange={(e) => e.target.value && run({ op: 'trait', id: t.id, trait: e.target.value, on: true })}>

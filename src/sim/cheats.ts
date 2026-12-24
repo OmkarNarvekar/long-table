@@ -14,6 +14,7 @@ import { ERA, stanceOf } from './data/eras';
 import type { EraKey } from './types';
 import { directorView } from './director';
 import { sendSomebody } from './troubles/letters';
+import { gatherHooks } from './gather/hooks';
 import { GOAL_WORDS } from './orgbrain';
 import { YEAR, yearOf } from './calendar';
 import { members } from './outfits';
@@ -86,6 +87,9 @@ export type CheatCmd =
   | { op: 'war'; outfit?: number }
   | { op: 'crackdown'; level: 'city' | 'federal' }
   | { op: 'peace' }
+  // the evening and the police
+  | { op: 'party' }
+  | { op: 'police' }
   // loyalty and informants
   | { op: 'revealRats' }
   | { op: 'flip'; id: number; on: boolean }
@@ -408,6 +412,15 @@ export function runCheat(c: Ctx, cmd: CheatCmd): CheatResult {
       return ok(`It is ${yearOf(w.day)}: ${ERA[cmd.key].name}.`);
     }
     case 'reasoning': return ok(reasoning(w));
+    case 'party': {
+      if (!gatherHooks.own) return { ok: false, msg: 'The hall is not open.' };
+      gatherHooks.own(c, 'party', 12); return ok('The invitations are written. See your letters.');
+    }
+    case 'police': {
+      const f = w.force; if (f) { f.sore = {}; f.careful = undefined; f.whisper = 0; }
+      const pl = w.people[w.player.charId]; if (pl) { pl.heat = 0; if (pl.outfitId !== null) w.outfits[pl.outfitId].heat = 0; }
+      mark(c, 'The Department forgot what it held against the outfit.', []); return ok('The Department holds nothing against you, and the heat is clear.');
+    }
     case 'peace': {
       const pl = w.people[w.player.charId];
       const oid = pl?.outfitId;
@@ -536,6 +549,8 @@ export function parseConsole(w: World, line: string): CheatCmd | { error: string
   if (v === 'war') { if (!rest.length) return { op: 'war' }; const q = rest.join(' ').toLowerCase(); const o = Object.values(w.outfits).find((x) => !x.dissolved && x.name.toLowerCase().includes(q)); return o ? { op: 'war', outfit: o.id } : { error: `No outfit called "${rest.join(' ')}".` }; }
   if (v === 'crackdown') return { op: 'crackdown', level: rest[0] === 'federal' || rest[0] === 'fed' ? 'federal' : 'city' };
   if (v === 'peace') return { op: 'peace' };
+  if (v === 'party') return { op: 'party' };
+  if (v === 'police') return { op: 'police' };
   if (v === 'rats') return { op: 'revealRats' };
   if (v === 'flip' || v === 'unflip') { const id = target(rest.join(' ')); return id === undefined || !rest.length ? { error: 'Flip whom?' } : { op: 'flip', id, on: v === 'flip' }; }
   if (v === 'unflippable') return { op: 'unflippableAll', on: rest[0] !== 'off' };
@@ -590,6 +605,7 @@ export const CONSOLE_HELP = [
   'rank boss · standing 90               your place in the outfit',
   'fog off · secrets · forgive · loyal   see everything, know everything',
   'skip 5                                let five years pass at once',
+  'party · police                        give an evening at a hall; make the Department forget its sore feelings',
   'war [outfit] · crackdown [federal] · peace   start a war, bring the state, or end both',
   'rats · flip "name" · unflip "name" · unflippable [off]   informants',
   'dirty 5000 · clean 5000 · owe "name" [large] · debts · fronts   money, favours, the books',

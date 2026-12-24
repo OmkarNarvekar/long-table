@@ -122,7 +122,7 @@ The Back Room (`R`) is the cheats and sandbox menu, available at any point in a 
 anyone's skills, traits, age, feelings and memories; make a nemesis or end one; marry, kill or become anyone; show the
 rats, turn a man or make your people unflippable; add dirty or clean money and favours owed; take a neighbourhood or win
 its heart; own a seat, put anyone in one, or fix the next elections; clear the heat, drop the cases, acquit or pardon;
-start a war, a crackdown or a peace; jump forward to any era; and ask the city how it is thinking. It has a console
+start a war, a crackdown or a peace; teach any man a trade; give an evening at a hall; make the Department forget its sore feelings; jump forward to any era; and ask the city how it is thinking. It has a console
 (`help` lists the verbs), presets (the Living Legend, the Patriarch, the Untouchable, Owns the City, Feared, Beloved)
 and undo.
 
