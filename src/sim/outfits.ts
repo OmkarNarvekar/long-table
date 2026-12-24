@@ -1,5 +1,6 @@
 // Outfits: the organisations people belong to. Layer 1 runs ranks, making men and succession;
 // Layer 2 adds turf, rackets, the Sunday table and the Commission on top.
+import { brewSchism, shakyStart } from './schism';
 import { followNewCapo, isPicked, keepBest, wantsChair } from './crews';
 import { yearOf } from './calendar';
 import type { Outfit, Person, Rank, World } from './types';
@@ -111,8 +112,9 @@ export function outfitSuccession(c: Ctx, o: Outfit, dead: Person) {
   const runnerUp = losers[0];
   if (runnerUp && runnerUp.id !== w.player.charId && (support.get(runnerUp.id) ?? 0) > (support.get(winner.id) ?? 0) * 0.65 && (has(runnerUp, 'proud') || has(runnerUp, 'ambitious') || runnerUp.ambition.kind === 'chair') && rng.chance(0.45)) {
     const backers = m.filter((p) => p.id !== runnerUp.id && p.id !== winner.id && p.id !== w.player.charId && loyalty(w, p.id, runnerUp.id) > loyalty(w, p.id, winner.id) + 5);
-    if (backers.length >= 2) splitOutfit(c, o, runnerUp, backers, 'the succession');
+    if (backers.length >= 2) brewSchism(c, o, runnerUp, 'the succession');
   }
+  shakyStart(w, o, winner);
   const pl = w.people[w.player.charId];
   if (isAlive(pl) && pl.outfitId === o.id) raise(c, 'new_boss', { boss: winner.id, dead: dead.id, lost: losers.slice(0, 3).map((l) => l.id).join(',') });
 }
