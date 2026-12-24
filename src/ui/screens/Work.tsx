@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { CautionView, JobCard, JobPlanView, WorkView } from '../../sim/view3';
 import type { BizView } from '../../sim/viewtypes';
 import { Fold, Hover, Loading, money, PersonLink, Pips, Sheet, T, useNav } from '../components';
+import { LEVEL_BEAT, LEVEL_ODDS, LEVELS } from '../../sim/data/trades';
 import { useQuery } from '../hooks';
 import { sim } from '../client';
 import { JOB_ART, Vignette } from '../art';
@@ -24,6 +25,24 @@ const cautionFx = (x: CautionView) => [
   x.hours ? `${x.hours} hour${x.hours > 1 ? 's' : ''} of yours` : '',
 ].filter(Boolean).join(' \u00b7 ');
 const payLine = (p: [number, number]) => (p[1] <= 0 ? 'no money in it' : `${money(p[0])} to ${money(p[1])}`);
+
+
+const ARCH_DESC: Record<string, string> = {
+  tough: 'A hard man: nerve is his strongest suit (a hot temper, a rough upbringing or a hard past adds to it). He is offered muscle, theft and heist work, and paper jobs fit him badly.',
+  brain: 'A schemer: cunning is his strongest suit (Sharp adds to it). He is offered fixes, heists and paper work.',
+  suit: 'A man with a head for paper: a college man, or acumen is his strongest suit. He is offered paper, fix and political work, and muscle and heists fit him badly.',
+  charmer: 'A talker: presence is his strongest suit (Handsome adds to it). He is offered hustles, fixes and politics.',
+  ghost: 'A quiet one: discretion is his strongest suit (Plain adds to it). He is offered smuggling, theft and family business.',
+};
+const pts = (n: number) => `${n > 0 ? '+' : '\u2212'}${Math.abs(Math.round(n * 100))}`;
+/** What a man at this level in a place does for a job, from the same tables the odds are worked from. */
+const levelTip = (lvl: number) => `${LEVELS[lvl].word[0].toUpperCase()}${LEVELS[lvl].word.slice(1)}: ${LEVELS[lvl].does}. Moves the odds of the whole job by ${pts(LEVEL_ODDS[lvl])} points, and a tight spot in the middle of it by ${pts(LEVEL_BEAT[lvl])}. Only the best man in each place counts, and an empty place costs ${Math.round(-LEVEL_ODDS[0] * 100)} points.`;
+const FACT_TIP: Record<string, string> = {
+  Risk: 'How rough it gets for the men on it if it goes wrong. Your crew and the way in you pick change it.',
+  Takes: 'How long it runs before it pays out.',
+  Weighs: 'How much of your time it uses. You can carry only so much at once, and a job that would take you over it cannot be planned.',
+  Heat: 'How much attention it draws from the law. Quiet ways in draw less.',
+};
 
 export function WorkScreen() {
   const nav = useNav();
@@ -54,7 +73,7 @@ export function WorkScreen() {
       <h1>The Work</h1>
       <p className="ink2">Jobs come to you from your capo, from your crew and from the street. Pick how it is done, pick who comes, settle the split, and run it. What suits a man raised on the docks does not suit a man with a college ring, and the street knows the difference.</p>
       <div className="you-strip">
-        <div><span className="k">What you are</span><span className="v">{v.you.word}</span></div>
+        <div><span className="k">What you are</span><span className="v"><Hover tip={ARCH_DESC[v.you.archetype] ?? ''}>{v.you.word}</Hover></span></div>
         <div><span className="k">Good at</span><span className="v">{v.you.specialities.join(', ') || 'nothing yet'}</span></div>
         <div><span className="k">Scores</span><span className="v">{v.you.scores}</span></div>
         <div><span className="k">Hours today</span><span className="v">{v.you.hours} of {v.you.dayHours}</span></div>
@@ -170,7 +189,7 @@ function Trades({ v }: { v: WorkView }) {
       <div className="trades">
         {v.trades.map((t) => (
           <div key={t.role} className={`trade${t.held ? ' own' : ''}`}>
-            <div className="top"><b>{t.name}</b><span className="small">{t.held ? <><Pips level={t.level} /> {t.word}</> : <span className="muted">not yours</span>}</span></div>
+            <div className="top"><b>{t.name}</b><span className="small">{t.held ? <Hover tip={levelTip(t.level)}><Pips level={t.level} /> {t.word}</Hover> : <span className="muted">not yours</span>}</span></div>
             <div className="small">{t.use}</div>
             <div className="small muted">{t.held && t.next ? `Practice ${t.practice} of ${t.next}. ` : ''}{t.best ? <>Best near you: <PersonLink p={t.best.ref} />, {t.best.word}. </> : 'Nobody near you has it. '}{t.wanted > 0 && <span className="blood">{t.wanted === 1 ? 'One job on the table wants it.' : `${t.wanted} jobs on the table want it.`}</span>}</div>
             <button className="plink small" aria-expanded={open === t.role} onClick={() => setOpen(open === t.role ? undefined : t.role)}>{t.level > 0 ? 'How to get better' : 'How to get it'}</button>
@@ -206,15 +225,15 @@ function Job({ j, canLead, hours, onPlan, onUsual, onDrop }: { j: JobCard; canLe
       <div className="src small">{sourceLine(j)}{j.target && <> The mark: <PersonLink p={j.target} />.</>}</div>
       <dl className="figures">
         {best && <div><dt>Pays</dt><dd>{payLine(u?.pay ?? best.pay)}</dd></div>}
-        <div><dt>Risk</dt><dd>{j.danger}</dd></div>
+        <div><dt><Hover tip={FACT_TIP.Risk}>Risk</Hover></dt><dd>{j.danger}</dd></div>
       </dl>
       <dl className="facts small">
         {j.ground && <><dt>Ground</dt><dd>{j.ground}</dd></>}
-        <dt>Crew</dt><dd>{j.crew[0] === j.crew[1] ? j.crew[0] : `${j.crew[0]} to ${j.crew[1]}`}{j.roles.length ? `: ${j.roles.map((r) => r.label).join(', ')}` : ''}</dd>
+        <dt>Crew</dt><dd>{j.crew[0] === j.crew[1] ? j.crew[0] : `${j.crew[0]} to ${j.crew[1]}`}{j.roles.length > 0 && <>: {j.roles.map((r, i) => <span key={r.role}>{i > 0 && ', '}<Hover tip={r.desc}>{r.label}</Hover></span>)}</>}</dd>
         {j.score ? <><dt>Ways in</dt><dd>{j.approaches.length === 1 ? j.approaches[0].label.toLowerCase() : `${j.approaches.length}, and a plan of the place`}</dd></> : u ? <><dt>The usual way</dt><dd>{u.way.toLowerCase()}, {u.crew.length ? `with ${andList(u.crew.map((x) => x.n))}` : 'on your own'}: {u.p} in 100{u.short > 0 && <span className="blood">, {u.short === 1 ? 'a man' : `${u.short} men`} short</span>}</dd></> : best && <><dt>Best way</dt><dd>{best.label.toLowerCase()}, {best.odds}</dd></>}
-        <dt>Takes</dt><dd>{j.takes}</dd>
-        <dt>Weighs</dt><dd>{j.loadWord}</dd>
-        {best && <><dt>Heat</dt><dd>{heatWord(u?.heat ?? best.heat)}</dd></>}
+        <dt><Hover tip={FACT_TIP.Takes}>Takes</Hover></dt><dd>{j.takes}</dd>
+        <dt><Hover tip={FACT_TIP.Weighs}>Weighs</Hover></dt><dd>{j.loadWord}</dd>
+        {best && <><dt><Hover tip={FACT_TIP.Heat}>Heat</Hover></dt><dd>{heatWord(u?.heat ?? best.heat)}</dd></>}
         <dt>Until</dt><dd>{j.expires}</dd>
       </dl>
       <div className="foot">
@@ -299,8 +318,8 @@ function PlanJob({ j, onClose }: { j: JobCard; onClose: () => void }) {
               {p.parts.map((r) => (
                 <div key={r.role} className={`part${r.level === 0 ? ' missing' : ''}`}>
                   <Hover tip={<div className="small">{r.use}</div>}><span className="role">{r.label}</span></Hover>
-                  {r.level > 0 ? <span>{r.who} <Pips level={r.level} /> <span className="muted">{r.word}</span></span>
-                    : <span><span className="blood">Nobody yet.</span> <span className="muted">{r.who ? `${r.who} will be learning it as you go.` : 'Worse odds without one.'}</span></span>}
+                  {r.level > 0 ? <span>{r.who} <Hover tip={levelTip(r.level)}><Pips level={r.level} /> <span className="muted">{r.word}</span></Hover></span>
+                    : <span><span className="blood">Nobody yet.</span> <Hover tip={levelTip(0)}><span className="muted">{r.who ? `${r.who} will be learning it as you go.` : 'Worse odds without one.'}</span></Hover></span>}
                 </div>
               ))}
             </div>}
