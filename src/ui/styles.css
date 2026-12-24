@@ -1211,12 +1211,12 @@ html { -webkit-text-size-adjust: 100%; }
 .room-head .muted { font-size: 17px; font-style: italic; }
 .room-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(330px, 1fr); gap: 26px; align-items: stretch; }
 .floor { display: grid; grid-auto-rows: minmax(min-content, auto); border: 2px solid var(--ink-2); outline: 1px solid var(--rule-2); outline-offset: 3px; margin: 4px; background: var(--paper); align-content: stretch; }
-.spot { position: relative; padding: 5px 9px 7px; border: 1px solid var(--rule); margin: -0.5px; min-height: 104px; display: flex; flex-direction: column; isolation: isolate; }
-.spot .furn { position: absolute; inset: 22px 6px 6px; width: calc(100% - 12px); height: calc(100% - 28px); fill: none; stroke: var(--rule-2); stroke-width: 1; opacity: .5; z-index: -1; }
-.spot h4 { margin: 0; font: 600 14px/1.25 var(--cond); color: var(--ink-3); display: flex; justify-content: space-between; gap: 8px; }
-.spot.here h4 > span { color: var(--ink); }
-.spot h4 .plink { font: italic 13.5px/1.2 var(--serif); color: var(--ink-3); opacity: .8; }
-.spot:hover h4 .plink, .spot h4 .plink:focus-visible { opacity: 1; color: var(--ink); }
+.floor .spot { position: relative; padding: 5px 9px 7px; border: 1px solid var(--rule); margin: -0.5px; min-height: 104px; display: flex; flex-direction: column; isolation: isolate; }
+.floor .spot .furn { position: absolute; inset: 22px 6px 6px; width: calc(100% - 12px); height: calc(100% - 28px); fill: none; stroke: var(--rule-2); stroke-width: 1; opacity: .5; z-index: -1; }
+.floor .spot h4 { margin: 0; font: 600 14px/1.25 var(--cond); color: var(--ink-3); display: flex; justify-content: space-between; gap: 8px; }
+.floor .spot.here h4 > span { color: var(--ink); }
+.floor .spot h4 .plink { font: italic 13.5px/1.2 var(--serif); color: var(--ink-3); opacity: .8; }
+.floor .spot:hover h4 .plink, .floor .spot h4 .plink:focus-visible { opacity: 1; color: var(--ink); }
 .plates { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 7px 9px; flex: 1; padding: 5px 0 3px; }
 .plate { display: grid; justify-items: center; width: 74px; padding: 3px 2px 2px; border: 1px solid transparent; background: none; font: 600 14px/1.08 var(--cond); color: var(--ink); text-align: center; }
 button.plate:hover { border-color: var(--rule-2); background: var(--card); }
@@ -1260,14 +1260,14 @@ i.want { border-color: var(--ink-2); background: var(--card); }
 /* who is asked, and who sits next to him */
 .room.list { width: min(1080px, 100%); }
 .names { max-height: 60vh; overflow-y: auto; border-top: 1px solid var(--rule); padding-right: 6px; }
-.name { display: grid; grid-template-columns: minmax(0, 1fr) 74px; align-items: center; gap: 10px; border-bottom: 1px solid var(--rule); }
-.name .plink { justify-self: end; font-style: italic; color: var(--ink-2); }
-.tick { display: grid; grid-template-columns: 20px 38px minmax(0, 1fr); gap: 11px; align-items: center; text-align: left; border: 0; background: none; padding: 6px 0; font-size: 17px; line-height: 1.28; opacity: .6; }
-.name.asked .tick, .tick:hover { opacity: 1; }
-.tick .box { width: 18px; height: 18px; border: 1px solid var(--ink-2); display: grid; place-items: center; font: 600 15px/1 var(--type); }
-.tick .note { display: block; font-size: 14.5px; color: var(--ink-3); }
-.tick .note.bad { color: var(--blood); }
-.tick .note.good { color: var(--ink-2); }
+.names .name { display: grid; grid-template-columns: minmax(0, 1fr) 74px; align-items: center; gap: 10px; border-bottom: 1px solid var(--rule); }
+.names .plink { justify-self: end; font-style: italic; color: var(--ink-2); }
+.names .tick { display: grid; grid-template-columns: 20px 38px minmax(0, 1fr); gap: 11px; align-items: center; text-align: left; border: 0; background: none; padding: 6px 0; font-size: 17px; line-height: 1.28; opacity: .6; }
+.names .asked .tick, .names .tick:hover { opacity: 1; }
+.names .tick .box { width: 18px; height: 18px; border: 1px solid var(--ink-2); display: grid; place-items: center; font: 600 15px/1 var(--type); }
+.names .tick .note { display: block; font-size: 14.5px; color: var(--ink-3); }
+.names .tick .note.bad { color: var(--blood); }
+.names .tick .note.good { color: var(--ink-2); }
 .room-side .left { margin: 2px 0 8px; font-size: 18px; }
 .room-side .left b { font: 600 34px/1 var(--cond); margin-right: 4px; }
 .head-table { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; border-bottom: 7px double var(--ink-2); padding: 6px 0 12px; margin-bottom: 8px; }

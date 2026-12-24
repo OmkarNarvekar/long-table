@@ -11,9 +11,8 @@ import { capoWant, fillSeat, members, rankValue, womenRun } from '../outfits';
 import { crewMen, isOwn } from '../crews';
 import { friendsOf, rivalsOf } from '../ties';
 import { grantFavour } from '../favours';
-import { mentor, reconcile } from '../acts';
+import { reconcile } from '../acts';
 import { infl } from '../kit';
-import { wedding } from '../life';
 import { leaveLife } from '../stories/kit';
 import { mayRun, setPlace } from '../ground';
 import { shopsOf } from '../proprietors';
@@ -31,7 +30,6 @@ const MADE = new Set(['soldier', 'capo', 'consigliere', 'underboss', 'boss']);
 const TOP = new Set(['capo', 'consigliere', 'underboss', 'boss']);
 export const isMade = (p: Person) => MADE.has(p.rank);
 export const outfitFor = (w: World, x: Person | undefined): Outfit | undefined => { const o = x && x.outfitId !== null ? w.outfits[x.outfitId] : undefined; return o && !o.dissolved ? o : undefined; };
-const sameOutfit = (a: Person, b: Person) => a.outfitId !== null && a.outfitId === b.outfitId;
 /** A man who means to get on. */
 const keen = (x: Person) => x.ambition.kind === 'rise' || x.ambition.kind === 'chair' || has(x, 'climber') || has(x, 'proud');
 /** One of several ways of saying the same thing, always the same one for the same man. */

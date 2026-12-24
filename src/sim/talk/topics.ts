@@ -13,7 +13,7 @@ import { about, line } from './voice';
 import { beliefOdds, blames, deadToAsk, hearsay, knowsPlot, learnPlot, learnSecret, plotOn, rethink, tellsAbout, toldOf, worstEnemy, type Tell } from './tells';
 import { reads } from './sitdown';
 import { giveWord, wordOn } from './word';
-import { roadTo, span } from './roads';
+import { nextStep, roadTo, span } from './roads';
 import { giversOf, helpWant, knowsWant, learnWant, outfitFor, placeOf, tendWant, wantSays } from './wants';
 import { got, hear, luck, PLACES, registerTopics, room, shift, WANTS, type TopicDef, type Vars } from './kit';
 
@@ -452,7 +452,7 @@ const GIVE: TopicDef[] = [
     run: (c, me, x, t, sub) => { const n = news(c.w, me, x).find((q) => q.key === sub); t.said.push(String(sub)); n?.run(c, me, x, t); },
   },
   {
-    key: 'word', tone: 'give', label: (_w, _m, x) => `Give ${him(x)} your word on it`, hint: (w, me, x) => { const q = x.want, d = q ? WANTS[q.kind] : undefined, r = roadTo(w, me, x); return q && d && r?.days ? `To see to it: ${d.what(w, x, q)}. ${r.line} ${span(r.days)} to do it in, and ${he(x)} will be counting.` : undefined; },
+    key: 'word', tone: 'give', label: (_w, _m, x) => `Give ${him(x)} your word on it`, hint: (w, me, x) => { const q = x.want, d = q ? WANTS[q.kind] : undefined, r = roadTo(w, me, x); return q && d && r?.days ? `To see to it: ${d.what(w, x, q)}. ${nextStep(w, me, x) ?? r.line} ${span(r.days)} to do it in, and ${he(x)} will be counting.` : undefined; },
     weight: (w, me, x) => { const q = x.want, d = q ? WANTS[q.kind] : undefined; return q && d && knowsWant(w, x) && !wordOn(w, me.id, 'want', { to: x.id }) && roadTo(w, me, x)?.days ? 2.6 : 0; },
     said: (_w, _m, x) => `You give ${him(x)} your word that you will see to it.`,
     run: (c, me, x, t) => {

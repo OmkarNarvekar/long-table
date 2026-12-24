@@ -169,7 +169,7 @@ ui/App.tsx [238] App shell: nav, which screen shows, save and export
 ui/art.tsx [372] Vignette drawings for letters (ArtKey, Vignette, LETTER_ART)
 ui/citymap.tsx [360] The street map: the engraved plate with the neighbourhoods laid over it, hatched for whoever holds each.
 ui/client.ts [80] Talks to the simulation: in a Web Worker where possible, on the main thread if the browser refuses.
-ui/components.tsx [290] Shared UI parts and the Screen and Nav types
+ui/components.tsx [299] Shared UI parts and the Screen and Nav types
 ui/engraving.tsx [415] The engraved plate under the street map: water-lining off every shore, the street grid, parks and marsh,
 ui/heist.css [316] The screens of a big score: the file, the night on its plan, the road, the table. A manila file by day. By night the lamps are
 ui/hooks.ts [19] useQuery: reads from the sim through the client
@@ -304,13 +304,15 @@ sim/talk/places.ts [370] Where two people sit down. The place is the first thing
 sim/talk/plots.ts [409] Plots with other people in them. The player says what he means to do and to whom, and then he has to find who will do it
 sim/talk/police.ts [100] Policemen across a table. They have a voice of their own, and a captain has the one thing they all want sooner or later:
 sim/talk/repute.ts [25] People used to make up their minds about a man once, on the day they met him, and the boy who ran numbers was still a boy
+sim/talk/roads.ts [108] How far off a thing is, from where the player is standing. A man asks for what he thinks he might get: nobody asks an
 sim/talk/sitdown.ts [286] The sit-down as it is played. Two people, a place, and time to say five or six things. He has a guard, which is how much
 sim/talk/tells.ts [194] What people know, and what it does when it is passed on. Nothing here is made up: a man can tell the player about a plot
 sim/talk/topics.ts [611] What the player can say across a table. Every move does something real: the soft ones bring a man's guard down if they
 sim/talk/trouble.ts [97] What is really wrong in his life (troubles.ts), brought to the table: he puts it to the player himself, or the player,
 sim/talk/view.ts [214] What the screens show of all this. Everything here is pure: it may be asked for at any time, and as often as anybody likes.
 sim/talk/voice.ts [92] Finds the words. Given who is talking and what is being said, picks a line in his own voice that has not been heard
-sim/talk/wants.ts [838] What people are after. Everybody the player deals with has one definite thing he wants just now: the button, a crew, a
+sim/talk/wants.ts [836] What people are after. Everybody the player deals with has one definite thing he wants just now: the button, a crew, a
+sim/talk/ways.ts [388] What can be done towards a thing somebody wants, by a man with no seat to do it from. Nobody gives an associate a club for
 sim/talk/word.ts [164] A man's word. A promise made across a table has a name on each end and a day on it, and somebody is counting. Kept, it
 
 ## src/sim/troubles

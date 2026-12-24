@@ -6,7 +6,7 @@
 import type { Person, TalkMove, Venue, Want, World } from '../types';
 import { YEAR } from '../calendar';
 import { addSecret } from '../acts';
-import { age, chron, ensureIndex, feel, getRel, has, hatred, houseMembers, isAlive, isAway, isInside, isJailed, isLawman, kinLabel, loyalty, P, remember, skill, type Ctx } from '../world';
+import { age, chron, ensureIndex, feel, getRel, has, hatred, houseMembers, isAlive, isAway, isInside, isJailed, isLawman, kinLabel, loyalty, P, remember, skill } from '../world';
 import { members, rankValue } from '../outfits';
 import { isOwn } from '../crews';
 import { friendsOf, isFriend } from '../ties';

@@ -3,7 +3,7 @@
 // down in a clean collar and wants in. Each of these is only raised when it is so, and what the player answers is kept.
 import type { Person, Scheme, Talk, TalkMove, World } from '../types';
 import { YEAR } from '../calendar';
-import { age, closeKin, ctxOf, feel, getRel, has, hatred, isAlive, isInside, isLawman, kinLabel, loyalty, P, remember, skill, type Ctx } from '../world';
+import { age, closeKin, ctxOf, feel, getRel, has, hatred, isAlive, isInside, isLawman, kinLabel, loyalty, P, remember, skill } from '../world';
 import { enlist } from '../family';
 import { rankValue } from '../outfits';
 import { isFriend } from '../ties';
@@ -15,8 +15,8 @@ import { about, line } from './voice';
 import { fearOf, knowsOf, knowsPlot, learnPlot, schemeWords, toldOf, worstEnemy } from './tells';
 import { square, squareSubs, sorest } from './topics';
 import { giveWord, wordOn } from './word';
-import { giversOf, helpWant, isMade, knowsWant, learnWant, outfitFor, tendWant, waysFor, wantSays } from './wants';
-import { roadTo, span, wouldAsk } from './roads';
+import { giversOf, helpWant, isMade, knowsWant, learnWant, outfitFor, tendWant, wantSays } from './wants';
+import { nextStep, roadTo, span, wouldAsk } from './roads';
 import { got, hear, luck, PLACES, registerMatters, room, shift, WANTS, type MatterDef } from './kit';
 
 const mv = (key: string, label: string, hint?: string, req?: string): TalkMove => ({ key, label, hint, ...(req ? { req, off: true } : {}) });
@@ -50,7 +50,7 @@ const want: MatterDef = {
     const mine = d.give && giversOf(w, x, q).some((g) => g.id === me.id);
     if (mine) out.push(mv('grant', d.giveLabel?.(w, x, q) ?? 'Say yes', 'It is yours to give.', isInside(w, me) ? 'Not from in here.' : d.bar?.(w, me, x, q)));
     const r = roadTo(w, me, x);
-    if (r?.days && !wordOn(w, me.id, 'want', { to: x.id })) out.push(mv('word', `Give ${him(x)} your word on it`, `${r.line} ${span(r.days)} to do it in, and ${he(x)} will be counting.`));
+    if (r?.days && !wordOn(w, me.id, 'want', { to: x.id })) out.push(mv('word', `Give ${him(x)} your word on it`, `${nextStep(w, me, x) ?? r.line} ${span(r.days)} to do it in, and ${he(x)} will be counting.`));
     if (r && r.n < 2) { out.push(mv('see', `Hear ${him(x)} out`, `${r.line} ${He(x)} knows that. ${He(x)} wanted to say it to somebody.`)); return out; }
     out.push(mv('see', 'Say you will see what can be done', 'It costs nothing. It is worth about that.'));
     out.push(mv('no', 'Say it is not going to happen', `${He(x)} will not like it. Some men like it better than waiting.`));

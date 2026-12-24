@@ -8,7 +8,7 @@ import { rankValue } from '../outfits';
 import { isFriend } from '../ties';
 import { infl } from '../kit';
 import { intelOn } from '../view';
-import { Cap, He, he, him, numberWord } from '../text';
+import { Cap, He, he, him, nm, numberWord } from '../text';
 import { sumFor } from './asks';
 import { WANTS } from './kit';
 import { giversOf, waysFor } from './wants';
@@ -74,6 +74,15 @@ export function roadTo(w: World, me: Person, x: Person): Road | undefined {
   if (n < 3) for (const g of giversOf(w, x, t)) if (g.id !== me.id) n = Math.max(n, towards(w, me, x, g).n);
   const base = d.word ? d.word(w, me, x, t) : 360;
   return { n: n as Reach, own, line: LINE[n], days: n < 2 || base === false ? false : n === 3 ? base : Math.max(base, d.word && base < 300 ? base : 720), how: how?.text };
+}
+/** The next thing the player could do about what a man is after, as a sentence, or nothing if there is none he can see. */
+export function nextStep(w: World, me: Person, x: Person): string | undefined {
+  const t = x.want;
+  if (!t) return undefined;
+  const y = waysFor(w, me, x).filter((z) => !z.block && (z.reach ?? 3) > 0 && (z.cost ?? 0) <= me.wealth).sort((a, b) => (b.reach ?? 3) - (a.reach ?? 3))[0];
+  if (y) return `You could ${y.label.charAt(0).toLowerCase()}${y.label.slice(1)}.`;
+  const g = giversOf(w, x, t).find((z) => z.id !== me.id && !WANTS[t.kind].bar?.(w, z, x, t));
+  return roadTo(w, me, x)?.how ?? (g ? `It is ${nm(g)}'s to give, and you could ask.` : undefined);
 }
 /** How long that is, said aloud. */
 export const span = (days: number) => { const m = Math.round(days / 30.4); return m >= 34 ? 'Three years' : m >= 22 ? 'Two years' : m >= 17 ? 'Eighteen months' : m >= 12 ? 'A year' : `${Cap(numberWord(m))} months`; };

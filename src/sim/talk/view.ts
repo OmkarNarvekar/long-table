@@ -12,7 +12,7 @@ import { hasHeard, openTroubleOf, troubleLine, troubleTitle, waysToHelp } from '
 import { askList, askSheet } from './asks';
 import { brings, couldAsk, countVoices, goNow, leaveOut, myPlot, putToTable, riskOf, seatPlot } from './plots';
 import { payBack, takeBack } from './letters';
-import { beyond, roadTo, towards } from './roads';
+import { beyond, nextStep, roadTo, towards } from './roads';
 import { guardWord, placesFor, temperWord, whyNotSit } from './sitdown';
 import { circleOf, endWant, giversOf, isMade, knowsWant, outfitFor, waysFor } from './wants';
 import { openWords, wordLine, wordOn } from './word';
@@ -161,10 +161,11 @@ export function toSee(w: World, max = 7): SeeRow[] {
   const add = (v: number, x: Person, why: string, tone: SeeRow['tone'], soon?: boolean) => { if (seen.has(x.id)) return; seen.add(x.id); out.push({ v, row: { who: ref(w, x, src), why, tone, soon } }); };
   for (const q of openWords(w)) {
     if (q.by !== me.id && q.to !== me.id) continue;
-    const left = q.due - w.day;
-    if (left > 240 || (q.what !== 'want' && q.what !== 'money' && q.what !== 'house')) continue;
-    const mine = q.by === me.id, o = P(w, mine ? q.to : q.by);
-    if (isAlive(o)) add(mine ? 90 - left / 8 : 40 - left / 8, o, `${wordLine(w, q)} It runs out in ${fmtMonth(q.due)}.`, 'word', left < 120);
+    const left = q.due - w.day, mine = q.by === me.id, o = P(w, mine ? q.to : q.by);
+    // what he has promised to see to stays in front of him until it is done, with the next thing he could do about it
+    const doing = mine && q.what === 'want' && !!o?.want && o.want.kind === q.want;
+    if ((left > 240 && !doing) || (q.what !== 'want' && q.what !== 'money' && q.what !== 'house')) continue;
+    if (isAlive(o)) add(mine ? Math.max(doing ? 46 : 0, 90 - left / 8) : 40 - left / 8, o, `${wordLine(w, q)}${doing ? ` ${nextStep(w, me, o) ?? ''}`.trimEnd() : ''}`, 'word', left < 120);
   }
   const s = myPlot(w), t = P(w, s?.target);
   if (s && t) add(86, t, `${seatPlot(s) ? 'You mean to put ' + him(t) + ' out' : s.kind === 'murder' ? `You mean to have ${him(t)} killed` : `You mean to have ${him(t)} hurt`}. ${s.accomplices.length ? `${s.accomplices.length === 1 ? 'One person is' : `${s.accomplices.length} people are`} in it with you.` : 'Nobody is in it with you yet.'}`, 'plot');
@@ -176,8 +177,7 @@ export function toSee(w: World, max = 7): SeeRow[] {
       const r = roadTo(w, me, x);
       // what he can do nothing about is on the man's own page, and is not a thing to be reminded of
       if (!r || r.n < 2) continue;
-      const y = waysFor(w, me, x).filter((z) => !z.block && (z.reach ?? 3) > 0 && (z.cost ?? 0) <= me.wealth).sort((a, b) => (b.reach ?? 3) - (a.reach ?? 3))[0], g = y ? undefined : giversOf(w, x, q).find((z) => z.id !== me.id && !d.bar?.(w, z, x, q));
-      add(18 * q.bad + (r.n === 3 ? 14 : 4) + (close ? 10 : 0), x, `Wants ${d.what(w, x, q)}. ${y ? `You could ${y.label.charAt(0).toLowerCase()}${y.label.slice(1)}.` : r.how ?? (g ? `It is ${nm(g)}'s to give.` : agree(x, BADWORD[q.bad]))}`, 'want', q.bad >= 3);
+      add(18 * q.bad + (r.n === 3 ? 14 : 4) + (close ? 10 : 0), x, `Wants ${d.what(w, x, q)}. ${nextStep(w, me, x) ?? agree(x, BADWORD[q.bad])}`, 'want', q.bad >= 3);
       continue;
     }
     const h = knows(w, x) ? hatred(w, x.id, me.id) : 0;

@@ -2,7 +2,7 @@
 // of buttons; now it opens on how he feels, what he is after and what has been promised, and there are four doors.
 import { type ReactNode, useEffect, useState } from 'react';
 import type { ActionOpt, ActionView, BetweenView, Dossier, PlotView, SeeRow, SitPlace, WayView, WordRow } from '../../sim/viewtypes';
-import { cap1, Fold, Hover, money, PersonLink, useNav } from '../components';
+import { cap1, Fold, Hover, Linked, money, PersonLink, useNav } from '../components';
 import { useQuery } from '../hooks';
 import { sim } from '../client';
 import { actionArt } from '../art';
@@ -30,7 +30,7 @@ export function Words({ rows, named }: { rows: WordRow[]; named?: boolean }) {
     <>
       {rows.map((x) => (
         <div key={x.id} className={`word-row${x.soon && x.mine ? ' soon' : ''}`}>
-          <span>{x.line}{named && <> <PersonLink p={x.who} /></>}</span>
+          <span><Linked text={x.line} p={named ? x.who : undefined} /></span>
           {x.pay !== undefined && <button className="btn" disabled={!x.can} onClick={() => act({ c: 'payback', id: x.id }, 'You paid it back', 'YOUR WORD', 'envelope')}>{x.can ? `Pay ${money(x.pay)}` : `${money(x.pay)}, and you do not have it`}</button>}
           {x.back && <button className="plink small" title={x.back} onClick={() => act({ c: 'takeback', id: x.id }, 'You took it back', 'YOUR WORD', 'door')}>Tell {x.who.sex === 'f' ? 'her' : 'him'} it can’t be done</button>}
         </div>
@@ -64,7 +64,7 @@ function Want({ d, b }: { d: Dossier; b: BetweenView }) {
   return (
     <div className={`want b${q.bad}`}>
       <div className="tab-label"><span>WHAT {f ? 'SHE' : 'HE'} IS AFTER</span><span>{q.badWord}</span></div>
-      <p>{q.line}{q.about && <> <PersonLink p={q.about} /></>}</p>
+      <p><Linked text={q.line ?? ''} p={q.about} /></p>
       {q.road && <p className={`road r${q.road.n}`}>{q.road.line}{q.how && ` ${q.how}`}</p>}
       {q.ways.map((y) => <Way key={y.key} id={d.ref.id} y={y} />)}
       {q.givers.map((g) => (
