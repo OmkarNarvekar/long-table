@@ -52,7 +52,8 @@ export interface WarRoomView {
   wars: WarCard[];
   crackdowns: CrackCard[];
   city: { wars: { a: string; b: string; since: string; dead: number; word: string }[]; crackdowns: { name: string; target: string; level: string; will: string; since: string }[] };
-  history: { date: string; text: string; fallen?: { ours: DeadRow[]; theirs: DeadRow[] } }[];
+  history: { date: string; text: string }[];   // the crackdowns that are over; wars that are over have a page of their own (warpast.ts)
+  past: number;
 }
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -111,20 +112,15 @@ export function warRoomView(w: World): WarRoomView | undefined {
     crackdowns: activeCrackdowns(w).filter((x) => x !== cd).map((x) => ({ name: cap(x.name), target: w.outfits[x.target]?.name ?? '', level: x.level === 'federal' ? 'federal' : 'city', will: willWord(x.will), since: fmtMonth(x.started) })),
   };
 
-  const history: { day: number; text: string; fallen?: { ours: DeadRow[]; theirs: DeadRow[] } }[] = [];
+  const history: { day: number; text: string }[] = [];
   if (o) {
-    for (const x of w.wars) {
-      if (!x.ended || (x.a !== o.id && x.b !== o.id)) continue;
-      const en = enemyOf(w, x, o.id);
-      history.push({ day: x.ended, text: `The war with ${en?.name ?? 'them'}, ${yearOf(x.started)} to ${yearOf(x.ended)}: ${x.losses.a + x.losses.b} dead. ${x.terms ? `Ended at a table: ${x.terms}.` : x.winner === o.id ? 'We won it.' : x.winner !== undefined ? 'We lost it.' : 'It ended.'}`, fallen: fallenOf(w, x, o.id, src) });
-    }
     for (const x of w.crackdowns ?? []) {
       if (!x.ended || x.target !== o.id) continue;
       history.push({ day: x.ended, text: `${cap(x.name)}, ${yearOf(x.started)} to ${yearOf(x.ended)}: ${OUTCOME_LABEL[x.outcome ?? 'spent']}. ${x.raids} raids, ${x.arrests} arrests${x.dead ? `, ${x.dead} of ours shot down` : ''}.` });
     }
   }
   history.sort((a, b) => b.day - a.day);
-  return { you, wars: warCards, crackdowns: crackCards, city, history: history.slice(0, 12).map((h) => ({ date: fmtMonth(h.day), text: h.text, fallen: h.fallen })) };
+  return { you, wars: warCards, crackdowns: crackCards, city, history: history.slice(0, 12).map((h) => ({ date: fmtMonth(h.day), text: h.text })), past: w.wars.filter((x) => x.ended !== undefined).length };
 }
 
 function warCard(w: World, war: War, o: Outfit, pl: Person, src: Set<number>, senior: boolean, boss: boolean): WarCard {

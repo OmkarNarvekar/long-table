@@ -19,6 +19,7 @@ import { nm, he, his, him, He, first, Cap } from './text';
 import { raise } from './events';
 import { moodOf } from './mood';
 import { declareWar, startOp } from './ops';
+import { closeBook } from './warbook';
 import { startScheme } from './schemes';
 import { bloodBackers, giveWay } from './heirs';
 import { bossHearsOf, courtViaThread } from './threads/courting';
@@ -882,7 +883,7 @@ export function dissolveOutfit(c: Ctx, o: Outfit, reason: string, into?: Outfit)
     else { p.outfitId = null; p.rank = 'none'; p.capo = undefined; if (p.role === 'boss') p.role = 'earner'; }
   }
   for (const f of w.factions) if (f.outfit === o.id && !f.ended) endFaction(w, f, 'the outfit ended');
-  for (const war of w.wars) if (!war.ended && (war.a === o.id || war.b === o.id)) { war.ended = w.day; war.terms = into ? 'absorbed' : 'there was nobody left to fight'; war.winner = war.a === o.id ? war.b : war.a; w.metrics.warsEnded++; }
+  for (const war of w.wars) if (!war.ended && (war.a === o.id || war.b === o.id)) { war.ended = w.day; war.terms = into ? 'absorbed' : 'there was nobody left to fight'; war.winner = war.a === o.id ? war.b : war.a; w.metrics.warsEnded++; closeBook(w, war); }
   if (w.commission) w.commission.seats = w.commission.seats.filter((s) => s !== o.id);
   bumpGen(w);
   if (into) { refreshTurf(w, into); assignCrews(c, into); w.metrics.absorbed++; }

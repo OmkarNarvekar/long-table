@@ -21,6 +21,7 @@ import { friendsOf, rivalsOf, tieOf } from './ties';
 import { knowsView } from './knows';
 import { frozenOut, seatView } from './feared';
 import { isPicked, PICKED_NAME } from './crews';
+import { crewLine } from './crewnames';
 import { powersLeft } from './fearedletters';
 import { age, ctxOf, ensureIndex, getRel, grudgeLevel, hatred, houseMembers, isAlive, kindVec, kinLabel, loyalty, P, skill } from './world';
 import { dayHours } from './kit';
@@ -169,6 +170,7 @@ export function dossier(w: World, id: number): Dossier | undefined {
     const k = w.people[p.capo!];
     d.picked = `${p.id === pl?.id ? 'You are' : `${p.first} is`} ${PICKED_NAME[k.rank].one}: one of the few who answer to ${k.id === pl?.id ? 'you' : nm(k)} and nobody else. ${k.rank === 'underboss' ? 'When they get out of a car, people go inside.' : 'They say please and thank you, and they have already spoken to your landlord.'}`;
   }
+  if (L >= 1) d.crewed = crewLine(w, p);
   if (L >= 1) {
     d.skillWords = {} as Record<SkillKey, string>;
     for (const k of SKILLS) d.skillWords[k] = SKILL_WORDS(skill(p, k));

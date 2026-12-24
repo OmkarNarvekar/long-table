@@ -147,6 +147,8 @@ export function murder(c: Ctx, actor: Person, target: Person, o: MurderOpts = {}
   }
   const streetBelief = [...beliefs.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
   const believed = P(w, streetBelief);
+  const entry = w.killings?.[w.killings.length - 1];
+  if (believed && entry?.victim === target.id) entry.said = believed.id;
   repFromDeed(w, believed ?? actor, deed, 2);
   standingGain(actor, 6);
   if (believed && believed.houseId !== target.houseId) feedFeud(c, target.houseId, believed.houseId, `the killing of ${nm(target)} in ${yearOfDay(w.day)}`, true);

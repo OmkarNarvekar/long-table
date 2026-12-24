@@ -3,6 +3,7 @@
 // from his own streets, a man he has dealt with or a man with a name). The rest are counted, never named.
 import { openPlaces } from './threads/place';
 import { aimLine, aimProgress, canHold, crewState, isOwn, knownFor, knownName, MAX_OWN, ownMen, TIGHT_NOTE, tightWord } from './crews';
+import { crewNameOf, mayNameCrew } from './crewnames';
 import { monthYear, nm } from './text';
 import { wouldCome } from './talk/hire';
 import { YEAR } from './calendar';
@@ -92,6 +93,8 @@ export function chartOf(w: World, o: Outfit, src: Set<number>, pat: Map<number, 
     if (p.capo !== undefined && capoIds.has(p.capo)) { const l = byCapo.get(p.capo) ?? []; l.push(p); byCapo.set(p.capo, l); } else stray.push(p);
   }
 
+  /** What they call themselves, and whether it is the player's to change. */
+  const named_ = (k: Person) => (mine && k.rank !== 'underboss' && k.rank !== 'consigliere' ? { name: crewNameOf(w, k.id), rename: (k.id === pl?.id && mayNameCrew(w)) || undefined } : {});
   // a soldier's sub-crew: the associates he sponsors, when he is in the same crew and still alive
   const place = (list: Person[]) => {
     const soldiers = list.filter((p) => p.rank === 'soldier').sort((a, b) => b.standing - a.standing || a.id - b.id);
@@ -111,7 +114,7 @@ export function chartOf(w: World, o: Outfit, src: Set<number>, pat: Map<number, 
       if (!named(s)) { hidden++; continue; }
       const g = guys.get(s.id) ?? [];
       markSenior(w, g);
-      shown.push({ ...man(s), guys: g.map((x) => x.m) });
+      shown.push({ ...man(s), guys: g.map((x) => x.m), ...named_(s) });
     }
     markSenior(w, loose);
     return { shown, loose: loose.map((x) => x.m), hidden };
@@ -124,6 +127,7 @@ export function chartOf(w: World, o: Outfit, src: Set<number>, pat: Map<number, 
       capo: ref(w, k, src), picked: k.rank === 'capo' ? undefined : k.rank, open: mine && k.rank !== 'capo' ? openPlaces(w, o, k) : undefined, soldiers: placed.shown, loose: placed.loose, men: list.length, hidden: placed.hidden,
       venues: w.venues.filter((v) => v.owner === o.id && (v.manager === k.id || P(w, v.manager)?.capo === k.id)).length,
       yours: !!pl && mine && (pl.capo === k.id || pl.id === k.id),
+      ...named_(k),
       ...(mine ? standing(w, k.id, !!pl && (pl.capo === k.id || pl.id === k.id)) : {}),
       ...(mine && k.id !== w.player.charId ? restlessOf2(w, o, k) : {}),
     };

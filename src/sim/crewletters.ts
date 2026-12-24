@@ -11,6 +11,7 @@ import { favoursOwedTo, grantFavour, owedBy } from './favours';
 import { YEAR } from './calendar';
 import type { Person } from './types';
 import { members } from './outfits';
+import { nameCrew, noNameFor } from './crewnames';
 import { clamp, VERBS, type AX } from './approaches';
 import { aimChoices, aimLine, bump, canHold, crewHooks, crewMen, evenWith, isOwn, joinYou, leadOf, leanOf, loseMan, makeOwn, MAX_OWN, ownerOf, ownMen, ruling, sawHim, sendTo, setAim, squarePrice, standUp, tookHim, whyNotOwn, withYou, wontDeal, wrongPrice, type Answer } from './crews';
 
@@ -39,6 +40,9 @@ function least(c: Ctx, m: Person): Person | undefined {
   return mine.filter((q) => q.id !== m.id && q.id !== p.id && q.rank === 'associate' && q.houseId !== p.houseId && !isInside(c.w, q)).sort((a, b) => loyalty(c.w, a.id, p.id) - loyalty(c.w, b.id, p.id) || a.id - b.id)[0];
 }
 
+/** The names a letter offers, in the order it offers them. */
+const offered = (x: X): string[] => ['n0', 'n1', 'n2'].map((k) => x[k]).filter((s): s is string => typeof s === 'string');
+
 export function wireCrews() {
   crewHooks.raise = (c, kind, ctx) => raise(c, kind, ctx);
   registerSpecs({
@@ -55,6 +59,22 @@ export function wireCrews() {
         if (!a) return 'You told them to carry on. They finished the sandwiches.';
         setAim(c.w, me(c).id, a);
         return `${aimLine(c.w, a)}. You said it once. They've got till the end of the season.`;
+      },
+    },
+    crew_name: {
+      title: () => 'What they call themselves',
+      text: (c, x) => {
+        const p = me(c), men = p.rank === 'capo' ? crewMen(c.w, p.id) : ownMen(c.w), m = men.filter((q) => !isInside(c.w, q))[0];
+        return `It started as a joke, and now the bartender's doing it. Your men want a name. ${m ? `${first(m)} has been trying ${offered(x)[0]} on people, to see how it sounds, and ${he(m)} would like a ruling.` : `${Cap(offered(x)[0])} is what people are saying so far.`} It's one more thing for a policeman to write down. It's also the first thing they've ever agreed on.`;
+      },
+      options: (_c, x) => [...offered(x).map((n, i) => opt(`n${i}`, Cap(n), i ? 'You can change it later, on the chart of the family.' : 'It is the one they want. You can change it later, on the chart of the family.')), opt('none', 'No names', 'They drop it. If you think better of it, the chart of the family is the place.')],
+      auto: () => 'n0',
+      resolve: (c, x, k) => {
+        const p = me(c), n = x[k];
+        if (k === 'none' || typeof n !== 'string') { noNameFor(c.w); return 'You said a crew with a name is a crew with a file. They saw the sense in it, and sulked till Thursday.'; }
+        if (p.rank !== 'capo' && p.rank !== 'soldier') return;
+        nameCrew(c.w, p, n);
+        return `${Cap(n)}, then. Somebody bought a round on it, and somebody else asked if there'd be jackets. There will not be jackets.`;
       },
     },
     crew_wrong: {
@@ -249,8 +269,8 @@ export function wireCrews() {
         return `${first(m)} shook your hand and thanked you for everything. ${to ? `By Thursday ${he(m)} was with ${nm(to)}, in a new hat.` : `${He(m)} answers to the capo now, like anybody else.`}`;
       },
     },
-  }, { crew_aim: 'table' });
-  for (const k of ['man_asks', 'crew_aim']) allowWait(k, 60);
+  }, { crew_aim: 'table', crew_name: 'table' });
+  for (const k of ['man_asks', 'crew_aim', 'crew_name']) allowWait(k, 60);
   for (const k of ['man_drifting', 'crew_even']) allowWait(k, 30);
   waysToGetHim();
 }
