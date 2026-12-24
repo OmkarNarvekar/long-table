@@ -240,7 +240,7 @@ export interface SeatRow {
 }
 export interface SeatsView {
   insts: { key: Institution; label: string; blurb: string; seats: SeatRow[] }[];
-  payroll: number; cover: { label: string; value: number; word: string }[]; canApproach: string; elections: { office: string; date: string; candidates: { ref?: PersonRef; share: number; reformer: boolean; backed: boolean }[] }[];
+  payroll: number; reach: string; cover: { label: string; value: number; word: string }[]; canApproach: string; elections: { office: string; date: string; candidates: { ref?: PersonRef; share: number; reformer: boolean; backed: boolean }[] }[];
 }
 
 const coverWord = (v: number) => v >= 0.8 ? 'ours' : v >= 0.4 ? 'leaning our way' : v > 0.05 ? 'a friend or two' : v < -0.3 ? 'against us' : 'nobody';
@@ -293,6 +293,7 @@ export function seatsView(w: World): SeatsView {
   return {
     insts: insts.filter((i) => i.seats.length),
     payroll,
+    reach: !pl || pl.outfitId === null ? '' : pl.rank === 'boss' ? 'As boss you can go to any of them yourself.' : pl.rank === 'underboss' || pl.rank === 'consigliere' ? 'You can go to any of them, and the street knows your name when you do.' : pl.rank === 'capo' ? 'A capo can see the middling seats. The big ones are the boss\'s to open.' : pl.rank === 'soldier' ? 'A soldier can see the small seats, the ward men and the precinct captains.' : '',
     cover: [cv('Police', policeCover(w, oid, pl?.hood)), cv('Courts', courtCover(w, oid)), cv('Press', pressCover(w, oid)), cv('Prisons', prisonCover(w, oid)), cv('Federal', fedCover(w, oid))],
     canApproach: !pl || pl.outfitId === null ? 'You need an outfit behind you to deal with officials.' : pl.rank === 'associate' ? 'Associates do not carry envelopes to officials. Soldiers may approach the small seats, capos the middling ones, the boss and his officers any of them.' : '',
     elections: (w.elections ?? []).filter((e) => e.day >= w.day - 30 && e.winner === -1).map((e) => ({

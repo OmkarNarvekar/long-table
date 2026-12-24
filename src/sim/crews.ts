@@ -2,6 +2,7 @@
 // sets it one aim a season; it answers, or does not, when one of its own is wronged; and it gets a name for one kind of work.
 // Inside it, a made man has associates of his own (Person.pledge), who are won, asked for or taken from other soldiers, and lost the same way.
 // All of this is kept for the player's outfit alone: nobody could see it in a rival's, and it would be a month of sums for nothing.
+import { seniorRank } from './minding';
 import { YEAR } from './calendar';
 import type { CrewAim, CrewState, Outfit, Person, Venue, World } from './types';
 import { age, bumpGen, chron, ensureIndex, getRel, hatred, isAlive, isInside, loyalty, P, recompute, remember, skill, has, siblings, type Ctx } from './world';
@@ -37,6 +38,8 @@ export const PICKED_NAME: Record<string, { all: string; one: string }> = { under
 export const isPicked = (w: World, x: Person): boolean => { const k = (x.rank === 'soldier' || x.rank === 'associate') ? P(w, x.capo) : undefined; return isAlive(k) && k.outfitId === x.outfitId && (k.rank === 'underboss' || k.rank === 'consigliere'); };
 /** What he counts as when it comes to minding places: a picked man has as much room as a capo. */
 export const mindRank = (w: World, x: Person): string => (isPicked(w, x) ? 'capo' : x.rank);
+/** The same, for how many places he can keep: the associate the soldier leans on is a step above the rest. */
+export const capRank = (w: World, x: Person): string => { const r = mindRank(w, x); return r === 'associate' ? seniorRank(w, x) : r; };
 /** Good enough for a chair of his own: a made man, grown, with a name in the outfit. Only such a man is picked. */
 export const PICK_STANDING = 32;
 export const pickable = (w: World, x: Person): boolean => x.rank === 'soldier' && x.standing >= PICK_STANDING && age(w, x) >= 23 && (x.traits.includes('made') || (x.outfitId !== null && w.outfits[x.outfitId]?.kind !== 'family'));

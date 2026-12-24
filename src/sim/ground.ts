@@ -11,7 +11,7 @@ import { members } from './outfits';
 import { addHeat, claimVenue, narcoticsAllowed, releaseVenue, usualGross } from './street';
 import { delegated } from './events';
 import { atWar } from './ops';
-import { bump, helpedCool, isOwn, leadOf, leads, mindRank, sawHim } from './crews';
+import { bump, helpedCool, isOwn, leadOf, leads, capRank, sawHim } from './crews';
 import { outNow } from './out';
 import { earsIn } from './watch';
 import { first, He, nm } from './text';
@@ -85,7 +85,7 @@ export function mindBar(w: World, v: Venue, x: Person, load = loads(w)): string 
   if (x.id === pl.id) return undefined;
   if (!(top || x.capo === pl.id || isOwn(w, x) || (w.player.guys ?? []).includes(x.id))) { const k = P(w, x.capo); return `${He(x)} answers to ${isAlive(k) ? nm(k) : 'somebody else'}, and not to you.`; }
   if (!(x.rank === 'associate' || x.rank === 'soldier' || (top && x.rank === 'capo'))) return `${He(x)} is above that kind of thing.`;
-  const cap = mindCap(skill(x, 'acumen'), mindRank(w, x));
+  const cap = mindCap(skill(x, 'acumen'), capRank(w, x));
   return (load.get(x.id) ?? 0) >= cap ? `${He(x)} is minding ${cap === 1 ? 'a place' : `${(['', '', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'][cap] ?? cap)} places`} already, and has the head for no more.` : undefined;
 }
 /** The men the player could leave in charge of it, for the list on its card: himself, whoever has asked for it, and the best heads for money. */
