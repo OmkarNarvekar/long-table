@@ -297,6 +297,7 @@ export interface Outfit {
   crews?: Record<number, CrewState>;
   grudges?: Record<number, number>; // other outfit id -> accumulated grievance between the organisations
   heat?: number;            // state and federal interest, 0 to 100 (layer 3)
+  shaky?: { boss: number; until: number; size: number }; // a new boss of a big outfit, not yet trusted (schism.ts)
 }
 
 export type RacketKind = 'bootlegging' | 'numbers' | 'loansharking' | 'protection' | 'gambling' | 'hijacking' | 'docks' | 'blackmarket'
@@ -775,7 +776,17 @@ export interface Talk {
   done?: boolean; how?: 'well' | 'cool' | 'badly';
 }
 
+/** A capo is taking men out of an outfit, and before the war starts both sides are bidding for the others (schism.ts). */
+export interface Schism {
+  id: number; outfit: number; leader: number; boss: number; cause: string; start: number; until: number;
+  paid: Record<number, number>;      // man -> what has been put on him: up for the leader, down for the boss
+  promised?: number;                 // the capo who has been promised the second chair in the new house
+  player?: 'go' | 'stay';            // what the player said, if he was asked
+  ended?: number; outcome?: string;  // split | backed down | settled | crushed | broken
+}
+
 export interface Metrics {
+  schismsBrewed?: number; schismsSplit?: number; schismsEnded?: number;
   gaveUp?: number; crackdownsAverted?: number;
   murders: number; beatings: number; betrayals: number; insults: number; favours: number; favoursCalled: number;
   favoursRefused: number; feudsStarted: number; feudsEnded: number; nemesesFormed: number; nemesesInherited: number;
@@ -850,6 +861,7 @@ export interface World {
   rels: Record<string, Rel>;
   favours: Favour[];
   reckonings?: Reckoning[];
+  schisms?: Schism[];
   /** What has gone wrong for whom, just now and lately (troubles.ts), and who owns the buildings, by neighbourhood. */
   troubles?: Trouble[];
   landlords?: Record<number, number>;
