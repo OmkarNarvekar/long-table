@@ -1,6 +1,6 @@
 // Men are in one place at a time. A man who is out on the player's work is not minding his place, and is not free for anything else.
 // Kept apart from the jobs and the operations, so that the street can read it without pulling either in.
-import type { Venue, World } from './types';
+import type { Job, Venue, World } from './types';
 
 /** How much a guard adds to the defence of a place, or softening it up takes off. */
 export const GUARD = 6;
@@ -11,13 +11,13 @@ export const UNMINDED = 0.7;
 const STREET: ReadonlySet<string> = new Set(['takeover', 'shakedown', 'hit', 'hijack', 'bombing']);
 
 /** Everybody who is out, on anybody's work: the men on a move, the men on the player's jobs, and the men other outfits have away on
- *  theirs. Errands are over by the next night and do not count. */
-export function outNow(w: World): Set<number> {
+ *  theirs. Errands are over by the next night and do not count, and nor does the job that is asking. */
+export function outNow(w: World, but?: Job): Set<number> {
   const out = new Set<number>();
   const mine = w.people[w.player.charId]?.outfitId;
   for (const op of w.ops) if (!op.done && (op.parts || (op.outfit !== mine && STREET.has(op.kind)))) { for (const id of op.team) out.add(id); if (!op.parts) out.add(op.leader); }
   for (const [id, x] of Object.entries(w.outs ?? {})) { if (x.from <= w.day && x.until > w.day) out.add(Number(id)); }
-  for (const j of w.jobs ?? []) if (j.player && !j.done && j.started !== undefined && (j.due ?? 0) - j.started > 3) for (const id of j.crew) out.add(id);
+  for (const j of w.jobs ?? []) if (j !== but && j.player && !j.done && j.started !== undefined && (j.due ?? 0) - j.started > 3) for (const id of j.crew) out.add(id);
   return out;
 }
 export const isOut = (w: World, id: number): boolean => outNow(w).has(id);

@@ -31,11 +31,11 @@ export function WorkScreen() {
   const [plan, setPlan] = useState<number>();
   const [pendingOwn, setPendingOwn] = useState<number>();
   if (!v) return <Loading what="Asking around" />;
-  const planning = v.board.find((j) => j.id === (plan ?? pendingOwn));
+  const planning = v.board.find((j) => j.id === (plan ?? pendingOwn) && !j.score);
   const startIdea = async (key: string, hood: number) => {
-    const r = await sim.command<string | { job: number }>({ c: 'job_own', key, hood });
+    const r = await sim.command<string | { job: number; score?: boolean }>({ c: 'job_own', key, hood });
     if (typeof r === 'string') { nav.toast(r); return; }
-    setPendingOwn(r.job);
+    if (r.score) nav.score(r.job); else setPendingOwn(r.job);
     nav.refresh();
   };
   const drop = async (id: number) => {
@@ -58,10 +58,23 @@ export function WorkScreen() {
       </div>
       {!v.you.canLead && v.you.why && <div className="notice">{v.you.why}</div>}
 
+      {v.hand.length > 0 && (
+        <>
+          <div className="tab-label"><span>IN HAND</span><span>the file, the men and the night</span></div>
+          {v.hand.map((r) => (
+            <div key={r.id} className="run-row hand">
+              <div><b>{r.label}</b> <span className="muted">in {r.hood}, {r.way.toLowerCase()}</span></div>
+              <div className="small">{r.days === 0 ? 'It is tonight' : r.days === 1 ? 'Tomorrow night' : `${r.night}, in ${r.days} days`}. {r.crew.length ? <>With {r.crew.map((c, i) => <span key={c.id}>{i ? ', ' : ''}<PersonLink p={c} /></span>)}. </> : 'Nobody is with you yet. '}<span className="muted">{r.out.length ? `${r.out.join(' and ')} ${r.out.length > 1 || r.out[0] === 'You' ? 'are' : 'is'} out finding things.` : 'Nobody is out finding anything.'}</span></div>
+              <button className="btn primary" onClick={() => nav.score(r.id)}>Open the file</button>
+            </div>
+          ))}
+        </>
+      )}
+
       <div className="tab-label"><span>ON THE TABLE</span><span>{v.board.length ? 'planning takes three hours' : ''}</span></div>
       {v.board.length === 0 && <div className="fogged">Nothing on the table. Sit tight and look hungry. Your capo hands out work every few weeks; your crew and the street bring the rest. Or start something of your own, below.</div>}
       <div className="jobs">
-        {v.board.map((j) => <Job key={j.id} j={j} canLead={v.you.canLead} onPlan={() => setPlan(j.id)} onDrop={() => drop(j.id)} />)}
+        {v.board.map((j) => <Job key={j.id} j={j} canLead={v.you.canLead} onPlan={() => (j.score ? nav.score(j.id) : setPlan(j.id))} onDrop={() => drop(j.id)} />)}
       </div>
 
       {v.ideas.length > 0 && (
@@ -113,7 +126,7 @@ export function WorkScreen() {
           {v.done.length === 0 && <div className="muted small">Nothing yet.</div>}
           {v.done.map((d) => (
             <Hover key={d.id} as="div" className={`done-row ${d.result}`} tip={<div className="small">{d.text}</div>}>
-              <span className="yr">{d.date}</span><span>{d.label}</span><span className={`res ${d.result}`}>{d.result === 'clean' ? (d.take ? money(d.take) : 'clean') : d.result}</span>
+              <span className="yr">{d.date}</span>{d.score ? <button className="plink" onClick={() => nav.score(d.id)}>{d.label}</button> : <span>{d.label}</span>}<span className={`res ${d.result}`}>{d.result === 'clean' ? (d.take ? money(d.take) : 'clean') : d.result}</span>
             </Hover>
           ))}
         </div>
@@ -186,7 +199,7 @@ function Job({ j, canLead, onPlan, onDrop }: { j: JobCard; canLead: boolean; onP
       <dl className="facts small">
         {j.ground && <><dt>Ground</dt><dd>{j.ground}</dd></>}
         <dt>Crew</dt><dd>{j.crew[0] === j.crew[1] ? j.crew[0] : `${j.crew[0]} to ${j.crew[1]}`}{j.roles.length ? `: ${j.roles.map((r) => r.label).join(', ')}` : ''}</dd>
-        {best && <><dt>Best way</dt><dd>{best.label.toLowerCase()}, {best.odds}</dd></>}
+        {j.score ? <><dt>Ways in</dt><dd>{j.approaches.length === 1 ? j.approaches[0].label.toLowerCase() : `${j.approaches.length}, and a plan of the place`}</dd></> : best && <><dt>Best way</dt><dd>{best.label.toLowerCase()}, {best.odds}</dd></>}
         {best && <><dt>Pays</dt><dd>{payLine(best.pay)}</dd></>}
         <dt>Risk</dt><dd>{j.danger}</dd>
         <dt>Takes</dt><dd>{j.takes}</dd>
@@ -196,7 +209,7 @@ function Job({ j, canLead, onPlan, onDrop }: { j: JobCard; canLead: boolean; onP
       </dl>
       <div className="foot">
         <button className="btn" onClick={onDrop} title="Turn it down. Whoever brought it will take it as a small slight.">Let it go</button>
-        <button className="btn primary" disabled={!canLead || !j.fits} title={j.fits ? undefined : j.noFit} onClick={onPlan}>Plan it</button>
+        <button className="btn primary" disabled={!canLead || !j.fits} title={j.fits ? undefined : j.noFit} onClick={onPlan}>{j.score ? 'Open the file' : 'Plan it'}</button>
       </div>
     </div>
   );

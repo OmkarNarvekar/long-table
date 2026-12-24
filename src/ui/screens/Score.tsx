@@ -42,7 +42,7 @@ export function ScoreOverlay({ id, note, onClose }: { id: number; note?: string;
   if (!s) return null;
   return (
     <div className="veil hst-veil" role="dialog" aria-modal="true" aria-label={s.label}>
-      <div className={`hst ${s.stage}`}>
+      <div className={`hst st-${s.stage}`}>
         {s.stage === 'file' && s.file && <File f={s.file} act={act} msg={msg} note={note} look={load} onClose={close} />}
         {s.stage === 'night' && s.night && map && <Night id={id} label={s.label} n={s.night} map={map} act={act} msg={msg} />}
         {s.stage === 'road' && s.road && <Road r={s.road} act={act} />}
@@ -74,7 +74,7 @@ function File({ f, act, msg, note, look, onClose }: { f: FileView; act: Act; msg
     <>
       <header className="hst-head">
         <div>
-          <div className="hst-kick">{f.taken ? 'THE FILE' : 'A SCORE'} · {f.place.toUpperCase()}</div>
+          <div className="hst-kick">{f.taken ? 'THE FILE' : 'A SCORE'} · {`${f.street}, ${f.hood}`.toUpperCase()}</div>
           <h2>{f.label}</h2>
         </div>
         <div className="hst-when"><b>{f.taken ? (f.tonight ? 'Tonight' : f.night) : f.takes}</b><span>{f.taken ? (f.tonight ? 'The car is outside.' : days(f.days ?? 0)) : `It will keep until ${f.expires}.`}</span></div>
@@ -95,7 +95,7 @@ function File({ f, act, msg, note, look, onClose }: { f: FileView; act: Act; msg
               <button key={w.key} role="radio" aria-checked={w.key === f.way} className={`hst-way${w.key === f.way ? ' on' : ''}`} disabled={f.taken && !!w.why} onClick={() => pick(w.key)}>
                 <span className="top"><b>{w.label}</b><i>{w.at}</i></span>
                 <span className="h">{w.why ? <span className="blood">{w.why}</span> : typo(w.hint)}</span>
-                <span className="s">{w.how}. {w.odds}{w.cost ? `. ${money(w.cost)} up front` : ''}.</span>
+                <span className="s">{w.how}. Wants {w.wants}{w.cost ? `, and ${money(w.cost)}` : ''}.</span>
               </button>
             ))}
           </div>
@@ -123,7 +123,7 @@ function File({ f, act, msg, note, look, onClose }: { f: FileView; act: Act; msg
             <div className="hst-cands">
               {f.cands.filter((c) => !c.in).map((c) => (
                 <div key={c.id} className={`hst-cand ${c.word}`}>
-                  <span><b>{c.n} {c.ref.last}</b> <small>{c.trades.map((t) => `${t.n}${t.lv > 1 ? ` ${'\u2022'.repeat(t.lv)}` : ''}`).join(', ') || 'no trade yet'}</small><small className="why">{WILL[c.word]}: {c.why}</small></span>
+                  <span><b>{c.n} {c.ref.last}</b> <small>{c.trades.map((t) => `${t.n}${t.lv > 1 ? ` ${'\u2022'.repeat(t.lv)}` : ''}`).join(', ') || 'no trade yet'}</small><small className="why">{WILL[c.word]}{c.why ? `: ${c.why}` : ''}</small></span>
                   {c.word === 'yes' || c.asked === 1 ? <button className="btn" disabled={f.plan.crew.length >= f.crew[1]} onClick={() => flip(c.id)}>Bring</button>
                     : c.word === 'maybe' ? <button className="btn" disabled={c.asked === -1} onClick={() => void act({ do: 'ask', who: c.id })}>{c.asked === -1 ? 'Said no' : 'Ask'}</button> : <span />}
                 </div>
@@ -144,8 +144,8 @@ function File({ f, act, msg, note, look, onClose }: { f: FileView; act: Act; msg
           </>}
           <Head a="THE NUMBERS" />
           <dl className="facts small">
-            {f.worth !== undefined && <><dt>In the place</dt><dd>about {money(f.worth)}</dd></>}
-            <dt>Your end</dt><dd>{money(f.pay[0])} to {money(f.pay[1])}</dd>
+            <dt>In the place</dt><dd>{f.worth !== undefined ? `about ${money(f.worth)}` : `${money(f.pay[0])} to ${money(f.pay[1])}, if the talk is right`}</dd>
+            <dt>Your end</dt><dd>{money(f.end)}, if you get all of it</dd>
             {f.taken && <><dt>To get ready</dt><dd>{f.upFront ? `${money(f.upFront)} on the night, and you have ${money(f.wealth)}` : 'nothing'}</dd></>}
             <dt>The police</dt><dd>{typo(f.law)}</dd>
             <dt>The car</dt><dd>{f.car[0].toUpperCase()}{typo(f.car.slice(1))}.</dd>
@@ -201,7 +201,9 @@ function Night({ id, label, n, map, act, msg }: { id: number; label: string; n: 
   const [rest, setRest] = useState(!!msg);
   const [sure, setSure] = useState<'run' | 'drive'>();
   const stage = useRef<HTMLDivElement>(null);
-  const ms = Math.round(RATE[n.mode] / (fast ? 2 : 1));
+  const coming = !!n.law && !n.law.here;
+  // with the police on the road every step of the clock is longer, because every step of it matters more
+  const ms = Math.round((RATE[n.mode] * (coming ? 2 : 1)) / (fast ? 2 : 1));
   const drop = useCallback(() => { setSel(undefined); setTargets(undefined); setMenu(undefined); }, []);
 
   // the clock
@@ -216,7 +218,6 @@ function Night({ id, label, n, map, act, msg }: { id: number; label: string; n: 
   // what there is to hear
   const stopKey = n.stop ? `${n.stop.k}${n.t}` : '';
   useEffect(() => { if (stopKey) { drop(); play('knock'); } }, [stopKey, drop]);
-  const coming = !!n.law && !n.law.here;
   useEffect(() => { if (coming) play('bell'); }, [coming]);
   useEffect(() => { if (coming && n.t % 2 < 1) play('tick'); }, [coming, n.t]);
 
@@ -250,6 +251,8 @@ function Night({ id, label, n, map, act, msg }: { id: number; label: string; n: 
     return () => window.removeEventListener('keydown', key);
   }, []);
 
+  // the last thing decided has a place of its own above the log, so the log does not say it twice
+  const log = [...n.log].reverse().filter((l, i) => i > 1 || l.s !== n.word?.s);
   const man = n.men.find((m) => m.id === sel);
   const left = n.men.filter((m) => m.st === 'in');
   const aboard = n.men.some((m) => m.st === 'car');
@@ -282,7 +285,7 @@ function Night({ id, label, n, map, act, msg }: { id: number; label: string; n: 
             {n.men.map((m, i) => (
               <button key={m.id} className={`${sel === m.id ? 'on' : ''}${m.hurt ? ' hurt' : ''}${m.st === 'dead' || m.st === 'held' || m.hurt >= 2 ? ' out' : ''}`} onClick={() => void pick(m.id)} disabled={!!n.stop || !!n.signal}>
                 <span className="nm"><i>{i + 1}</i><b>{m.n}</b><small>{m.post}</small></span>
-                <span className="dg">{m.doing}{m.calm < 28 && m.st === 'in' ? <em> shaking</em> : ''}{m.pct !== undefined && <span className="bar"><i style={{ width: `${Math.round(m.pct * 100)}%` }} /></span>}</span>
+                <span className="dg">{m.doing}{m.calm < 28 && m.st === 'in' ? <em>, and shaking</em> : ''}{m.pct !== undefined && <span className="bar"><i style={{ width: `${Math.round(m.pct * 100)}%` }} /></span>}</span>
                 <span className="ld" aria-label={m.load > 0.04 ? 'carrying' : undefined}>{[0.05, 0.4, 0.75].map((q) => <i key={q} className={m.load >= q ? 'on' : ''} />)}</span>
               </button>
             ))}
@@ -297,7 +300,7 @@ function Night({ id, label, n, map, act, msg }: { id: number; label: string; n: 
               </div>
             ) : n.word && <div className={`hst-word${n.word.ok === undefined ? '' : n.word.ok ? ' ok' : ' bad'}`}>{typo(n.word.s)}</div>}
             {msg && !n.word && <div className="hst-word">{typo(msg)}</div>}
-            <ol className="hst-log">{[...n.log].reverse().map((l, i) => <li key={n.log.length - i + l.s} className={l.k ?? ''}><i>{mmss(l.t)}</i>{typo(l.s)}</li>)}</ol>
+            <ol className="hst-log">{log.map((l, i) => <li key={log.length - i + l.s} className={l.k ?? ''}><i>{mmss(l.t)}</i>{typo(l.s)}</li>)}</ol>
           </div>
         </div>
       </div>
@@ -359,19 +362,19 @@ function Road({ r, act }: { r: RoadView; act: Act }) {
             {r.cops.map((p, i) => { const c = C(p.at); return <g key={i} className={`cops${p.ghost ? ' ghost' : ''}${p.out ? ' wreck' : ''}`} style={{ transform: `translate(${c.x}px, ${c.y}px)` }}><rect x={-3.2} y={-1.9} width={6.4} height={3.8} rx={0.9} /><circle r={0.8} />{p.out && <path d="M-3 -2.6L3 2.6M3 -2.6L-3 2.6" />}</g>; })}
             <g className="us" style={{ transform: `translate(${me.x}px, ${me.y}px)` }}><rect x={-3.4} y={-2} width={6.8} height={4} rx={1} /><path d="M1.2 -1.5V1.5" /></g>
           </svg>
-          <div className="hst-say">{say ?? (r.hid ? 'Lamps off, engine off. Nobody speaks.' : 'Pick a corner. They move when you do.')}</div>
+          <div className="hst-say">{say ?? (r.hid ? 'Lamps off, engine off. Nobody speaks.' : `Pick a corner. They move when you do.${r.lanes.some((l) => l.shut) ? ' The crosses are streets that are up.' : ''}`)}</div>
         </div>
         <div className="hst-side">
-          <div className="hst-story">
-            {r.stop && <Slip c={r.stop} choose={(key) => void act({ do: 'stand', key })} />}
-            <ol className="hst-log">{[...r.log].reverse().map((l, i) => <li key={r.log.length - i + l.s} className={l.k ?? ''}>{typo(l.s)}</li>)}</ol>
-          </div>
           {!r.stop && <div className="hst-drive">
             <button className={burst ? 'on' : ''} aria-pressed={burst} onClick={() => setBurst(!burst)}>Foot flat<small>Two corners in the time of one, on a straight street. {in100(r.burst)}.</small></button>
             <button onClick={() => void act({ do: 'wait' })}>Pull in and kill the lamps<small>{r.seen ? 'They can see you doing it.' : 'Let them go by, if they have not seen you.'}</small></button>
             {r.canThrow && <button onClick={() => void act({ do: 'throw' })}>Throw a sack out of the back<small>They stop for money. So does everybody.</small></button>}
             {r.shoot !== undefined && <button onClick={() => void act({ do: 'shoot' })}>Shoot at the tyres<small>{in100(r.shoot)}. They shoot too.</small></button>}
           </div>}
+          <div className="hst-story">
+            {r.stop && <Slip c={r.stop} choose={(key) => void act({ do: 'stand', key })} />}
+            <ol className="hst-log">{[...r.log].reverse().map((l, i) => <li key={r.log.length - i + l.s} className={l.k ?? ''}>{typo(l.s)}</li>)}</ol>
+          </div>
         </div>
       </div>
       <footer className="hst-foot"><button className="plink" onClick={() => void act({ do: 'lose' })}>Leave it to the driver</button><span className="sp" /></footer>
@@ -398,7 +401,7 @@ function CountTable({ k, act }: { k: CountView; act: Act }) {
             <b className="sum">{money(r.got)}</b>
           </div>
         ))}
-        {k.house && <div className="row up"><div className="who"><b>{k.house.n}</b><span>{k.up === 'true' ? 'The house takes its piece of what you say there was.' : `You say there was ${money(k.house.told)}.`}{k.house.who && ` ${k.house.who} was in the room, and has a tongue.`}</span></div>
+        {k.house && <div className="row up"><div className="who"><b>{k.house.n}</b><span>{k.up === 'true' ? 'The house takes its piece of what you say there was.' : `You say there was ${money(k.house.told)}.`}{k.house.who && ` ${k.house.who} reads the papers, and so do they.`}</span></div>
           {k.can ? <div className="envs" role="radiogroup" aria-label="What you tell the house"><button role="radio" aria-checked={k.up === 'true'} className={k.up === 'true' ? 'on' : ''} onClick={() => weigh({ up: 'true' })}>The true figure</button><button role="radio" aria-checked={k.up === 'short'} className={k.up === 'short' ? 'on' : ''} onClick={() => weigh({ up: 'short' })}>A smaller one</button></div> : <span className="envs" />}
           <b className="sum">{money(k.house.got)}</b></div>}
         {k.capo ? <div className="row up"><div className="who"><b>Your capo</b><span>He did not ask. He never does.</span></div><span className="envs" /><b className="sum">{money(k.capo)}</b></div> : null}

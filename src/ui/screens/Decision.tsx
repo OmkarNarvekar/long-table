@@ -17,6 +17,7 @@ const STAMPS: Record<string, string> = {
   commission_vote: 'THE COMMISSION', op_result: 'THE STREET', election: 'ELECTION NIGHT', case_known: 'THE LAW', indicted: 'INDICTED', trial_lawyer: 'THE TRIAL',
   trial_witness: 'THE TRIAL', verdict: 'THE VERDICT', verdict_news: 'THE VERDICT', law_trouble: 'THE LAW', witness: 'A WITNESS', rat_sign: 'A RAT',
   rat_found: 'A RAT', test_result: 'THE TEST', flip_offer: 'AN OFFER', exposed: 'THE PAPERS', yard_test: 'THE YARD', guard_offer: 'THE YARD', propose_made: 'THE BOOKS',
+  score_word: 'THE FILE', score_tonight: 'TONIGHT', score_night: 'TONIGHT', score_short: 'THE SHORT ENVELOPE', score_face: 'A WITNESS', score_letters: 'WHAT WAS IN THE BOX', score_loud: 'LOOSE MONEY', score_back: 'WHAT WAS IN THE BOX',
   job_beat: 'THE WORK', job_done: 'THE WORK', pinched: 'PICKED UP', deniable_report: 'OFF THE BOOKS', deniable_caught: 'OFF THE BOOKS',
   deniable_cracking: 'OFF THE BOOKS', deniable_flipped: 'OFF THE BOOKS', moment: 'LATER THAT NIGHT', christening: 'THE FONT', neighbour: 'A REQUEST', home_trouble: 'TROUBLE AT HOME', help_offered: 'AN OFFER OF HELP',
   priest_visit: 'THE PARISH', talk_call: 'A WORD WITH YOU', word_due: 'YOUR WORD', word_broke: 'A BROKEN WORD', word_house: 'YOUR WORD', word_inherited: 'YOUR WORD', chair_refused: 'THE TABLE', plot_seen: 'SOMEBODY NOTICED',
@@ -51,6 +52,7 @@ export function DecisionCard({ d }: { d: DecisionView }) {
     const asked = d;
     const r = await sim.command<string>({ c: 'decide', id: asked.id, key });
     setSending(false);
+    if (asked.kind === 'score_word' && key === 'open') nav.score(Number(asked.ctx.job));
     if (r) setDone({ d: asked, result: r }); else nav.refresh();
   };
   const goOn = () => { setDone(undefined); nav.refresh(); };

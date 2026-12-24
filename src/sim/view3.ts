@@ -1,6 +1,6 @@
 // Views for the work, the seats of power, the law and the yard. Filtered through the fog like everything else.
 import { groundLine } from './ground';
-import { fmtMonth, YEAR, yearOf } from './calendar';
+import { fmtDate, fmtMonth, YEAR, yearOf } from './calendar';
 import type { Hold, Institution, Job, Person, Seat, World } from './types';
 import type { BizView, PersonRef } from './viewtypes';
 import { brewLine } from './brew';
@@ -24,6 +24,8 @@ import { members } from './outfits';
 import { first, nm } from './text';
 import { jobLead, jobRival } from './warwork';
 import { groundOf, keeperName, labelOf, twistOf } from './jobs';
+import { isScore } from './heist/build';
+import { stageOf } from './heist/view';
 
 const me = (w: World) => w.people[w.player.charId];
 
@@ -40,6 +42,8 @@ export interface JobCard {
   mark?: string;
   /** What it weighs on a man, in the units of what he can carry; and whether it fits on top of what he has. */
   load: number; loadWord: string; fits: boolean; noFit?: string;
+  /** A big score: it has a file, a plan and a night of its own (sim/heist), and not the ordinary planning sheet. */
+  score?: 1;
 }
 export interface WorkView {
   you: { archetype: string; word: string; specialities: string[]; rank: string; hours: number; dayHours: number; scores: number; canLead: boolean; why?: string; load: number; capacity: number };
@@ -49,8 +53,10 @@ export interface WorkView {
     learn: { label: string; hint: string; cost: number; bar?: string }; natural: boolean }[];
   course?: string;
   ideas: { key: string; label: string; cat: string; hood: string; hoodId: number; blurb: string; fit: string }[];
+  /** The big scores with a file open: when the night is, how much is known, and who is out finding out the rest. */
+  hand: { id: number; label: string; hood: string; night: string; days: number; way: string; out: string[]; crew: PersonRef[]; known: number }[];
   running: { id: number; label: string; hood: string; crew: PersonRef[]; approach: string; due: string; leader: PersonRef; mine: boolean }[];
-  done: { id: number; label: string; result: string; take?: number; text: string; date: string }[];
+  done: { id: number; label: string; result: string; take?: number; text: string; date: string; score?: 1 }[];
   set: { ref: PersonRef; jobs: number; roles: string[] }[];
   deniables: { ref: PersonRef; line: string; nerves: number; jobs: number; caught: boolean; busy: boolean; actions: BizView[] }[];
   turned: { ref: PersonRef; outfit: string; since: number }[];
@@ -120,6 +126,7 @@ function card(w: World, job: Job): JobCard {
     fit: lf >= 0.12 ? 'Made for you' : lf >= 0.05 ? 'Suits you' : lf <= -0.06 ? 'Not your kind of work' : '',
     approaches: aps, def: best?.key ?? aps[0]?.key ?? '', danger: oddsOf(w, job, best?.key, [], 'even').danger, takes: paceWord(job.def, JOB[job.def].months ?? 0),
     load, loadWord: load === 1 ? 'an errand' : load === 2 ? 'a week\'s work' : 'a month of your time', fits, noFit: fits ? undefined : `That would be ${load} more on top of the ${carrying} you are carrying, and you can carry ${room}.`,
+    ...(isScore(job) ? { score: 1 as const } : {}),
   };
 }
 
@@ -156,8 +163,9 @@ export function workView(w: World): WorkView | undefined {
     board: boardOf(w).map((j) => card(w, j)),
     trades: tradeRows(w, pl, src), course: pl.course ? `You are learning ${TRADE[pl.course.role].name.toLowerCase()}, until ${fmtMonth(pl.course.until)}.` : undefined,
     ideas: inside ? [] : ownIdeas(w).map((x) => ({ key: x.def.key, label: x.def.label, cat: CAT_LABEL[x.def.cat], hood: w.hoods[x.hood]?.name ?? '', hoodId: x.hood, blurb: x.def.blurb.replace(/\{[a-z0-9]+\}/g, (m) => (m === '{street}' ? streetIn(w, x.hood) : m === '{hood}' ? w.hoods[x.hood]?.name ?? '' : m === '{place}' ? 'a place' : 'someone')), fit: leaderFit(pl, x.def) >= 0.05 ? 'Suits you' : '' })),
-    running: running.map((j) => ({ id: j.id, label: labelOf(j), hood: w.hoods[j.hood]?.name ?? '', crew: j.crew.map((id) => P(w, id)).filter((x): x is Person => !!x).map((x) => ref(w, x, src)), approach: JOB[j.def].approaches.find((a) => a.key === j.approach)?.label ?? '', due: j.due !== undefined ? (j.due - w.day <= 7 ? 'any day now' : `by ${fmtMonth(j.due)}`) : '', leader: ref(w, w.people[j.leader], src), mine: j.leader === pl.id })),
-    done: (w.jobs ?? []).filter((j) => j.done && j.player && j.result !== 'lapsed').slice(-12).reverse().map((j) => ({ id: j.id, label: labelOf(j), result: j.result ?? '', take: j.take, text: j.text ?? '', date: fmtMonth(j.due ?? j.offered) })),
+    hand: running.filter((j) => j.score && j.leader === pl.id && stageOf(j.score) !== 'end').map((j) => ({ id: j.id, label: labelOf(j), hood: w.hoods[j.hood]?.name ?? '', night: j.due !== undefined ? fmtDate(j.due) : '', days: Math.max(0, (j.due ?? w.day) - w.day), way: JOB[j.def].approaches.find((a) => a.key === (j.score!.plan?.approach ?? j.approach))?.label ?? '', out: j.score!.legs.map((l) => (l.by === pl.id ? 'You' : P(w, l.by)?.first ?? '')), crew: (j.score!.plan?.crew ?? j.crew).map((id) => P(w, id)).filter((x): x is Person => !!x).map((x) => ref(w, x, src)), known: Object.keys(j.score!.known).length })),
+    running: running.filter((j) => !j.score || j.leader !== pl.id).map((j) => ({ id: j.id, label: labelOf(j), hood: w.hoods[j.hood]?.name ?? '', crew: j.crew.map((id) => P(w, id)).filter((x): x is Person => !!x).map((x) => ref(w, x, src)), approach: JOB[j.def].approaches.find((a) => a.key === j.approach)?.label ?? '', due: j.due !== undefined ? (j.due - w.day <= 7 ? 'any day now' : `by ${fmtMonth(j.due)}`) : '', leader: ref(w, w.people[j.leader], src), mine: j.leader === pl.id })),
+    done: (w.jobs ?? []).filter((j) => j.done && j.player && j.result !== 'lapsed').slice(-12).reverse().map((j) => ({ id: j.id, label: labelOf(j), result: j.result ?? '', take: j.take, text: j.text ?? '', date: fmtMonth(j.due ?? j.offered), ...(j.score?.end ? { score: 1 as const } : {}) })),
     set: Object.entries(w.player.set ?? {}).map(([id, n]) => ({ p: P(w, Number(id)), n })).filter((x): x is { p: Person; n: number } => !!x.p && isAlive(x.p)).sort((a, b) => b.n - a.n).slice(0, 12)
       .map((x) => ({ ref: ref(w, x.p, src), jobs: x.n, roles: roleWords(x.p, 2) })),
     deniables: deniablesOf(w, pl.id).map((x) => ({ ref: ref(w, x, src), line: deniableLine(w, x), nerves: Math.round(x.cutout!.nerves), jobs: x.cutout!.jobs, caught: !!x.cutout!.caught, busy: !!x.cutout!.busy, actions: deniableActions(w, pl, x) })),

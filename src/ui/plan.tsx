@@ -74,7 +74,7 @@ function fixMark(k: string, open: boolean): ReactNode {
     case 'button': return <><circle r={1.4} /><circle className="ink" r={0.55} /></>;
     case 'phone': return <><path d="M-1.9 -.9Q0 -2.6 1.9 -.9L1.2 -.2L.6 -.7Q0 -1.1 -.6 -.7L-1.2 -.2Z" /><path d="M-1.3 1.8L-.8 0H.8L1.3 1.8Z" /></>;
     case 'clock': return <><circle r={1.7} /><path d="M0 -1.1V0L.8 .6" /></>;
-    case 'look': return <path d="M-2 0Q0 -2 2 0Q0 2 -2 0ZM-.5 0a.5 .5 0 1 0 1 0a.5 .5 0 1 0 -1 0" />;
+    case 'look': return <><circle className="ink" cy={1.2} r={0.75} /><path d="M-.7 .4L-2.2 -2M.7 .4L2.2 -2M-1.2 -1.7Q0 -2.4 1.2 -1.7" /></>;
     default: return <rect x={-2} y={-2} width={4} height={4} />;
   }
 }

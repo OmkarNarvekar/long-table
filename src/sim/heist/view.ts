@@ -5,7 +5,7 @@ import { JOB, ROLE_LABEL, type Role } from '../data/jobs';
 import { LEVELS } from '../data/trades';
 import { approachOk, crewCandidates, groundOf, jobCapacity, jobLoad, keeperName, labelOf, loadOf, oddsOf, paceWord, twistOf } from '../jobs';
 import { jobPlace } from '../deaths';
-import { nm } from '../text';
+import { Cap, nm } from '../text';
 import { tradeLevel } from '../trades';
 import type { Job, Person, World } from '../types';
 import type { PersonRef } from '../viewtypes';
@@ -13,7 +13,7 @@ import { ref, sources } from '../view';
 import { age, isAlive, isInside, P } from '../world';
 import { carOf, law, levelsOf, placeOf, POST, scoreOf, wayOf, waysIn, yearNow, youOf } from './build';
 import { applies, bagFor, BAG_ROOM, dear, factOf, KNOW, legDone, legHours, legOdds, legsFor, lookers, maxCrew, minCrew, plainPlan, waryWord } from './prep';
-import { clockFace, hears, manLine, sharesOf, takeOf } from './after';
+import { clockFace, hears, manLine, sharesOf, takeOf, yourEnd } from './after';
 import { envOf, verbsFor, wants, type Verb } from './night';
 import { canCarry, unitsIn } from './deeds';
 import { cardOf } from './trouble';
@@ -59,7 +59,7 @@ function mapOf(p: Place, know: (k: Know) => boolean, shown: (id: string) => bool
 
 // ---------------------------------------------------------------- the file
 
-export interface WayCard { key: string; label: string; hint: string; why?: string; mode: Mode; how: string; pay: [number, number]; odds: string; months?: number; cost?: number; at: string }
+export interface WayCard { key: string; label: string; hint: string; why?: string; mode: Mode; how: string; pay: [number, number]; /** the hands it needs, in words */ wants: string; months?: number; cost?: number; at: string }
 export interface LegCard { k: string; label: string; what: string; cost?: number; done?: 1; out?: { n: string; days: number }; men: { id: number; n: string; p: number; hours: number; lv: number }[]; no?: string; role?: string }
 export interface ManCard { id: number; n: string; you?: 1; sex: 'm' | 'f'; post: Post; trades: { r: string; n: string; lv: number }[]; ref?: PersonRef; good: 0 | 1 | 2 | 3; note: string }
 export interface CandCard { id: number; n: string; ref: PersonRef; word: 'yes' | 'maybe' | 'no'; why: string; trades: { r: string; n: string; lv: number }[]; in?: 1; asked?: -1 | 1; jobs: number }
@@ -72,7 +72,7 @@ export interface FileView {
   wary: number; waryWord: string;
   men: ManCard[]; cands: CandCard[]; crew: [number, number]; posts: { k: Post; n: string; say: string }[];
   bag: { k: string; n: string; what: string; cost: number; on?: 1; no?: string }[]; bagRoom: number;
-  law: string; car: string; pay: [number, number]; worth?: number;
+  law: string; car: string; /** what is said to be in the place, what is known to be, and the most of it that could be his own */ pay: [number, number]; worth?: number; end: number;
   upFront: number; hours: number; wealth: number; load: number;
   no?: string;
 }
@@ -115,7 +115,7 @@ export function fileView(w: World, job: Job, look?: string): FileView {
   const post = (p: Person): Post => plan.posts[p.id] ?? 'bags';
   const men: ManCard[] = [pl, ...crew].map((p) => {
     const q = POST[post(p)], lv = Math.max(tradeLevel(p, q.role), q.or ? tradeLevel(p, q.or) : 0) as 0 | 1 | 2 | 3;
-    return { id: p.id, n: p === pl ? 'You' : p.first, ...(p === pl ? { you: 1 as const } : {}), sex: p.sex, post: post(p), trades: tradesFor(w, p), ref: ref(w, p, src), good: lv, note: lv ? `${LEVELS[lv].word} ${ROLE_LABEL[q.or && tradeLevel(p, q.or) > tradeLevel(p, q.role) ? q.or : q.role]}` : `has never been ${ROLE_LABEL[q.role]}` };
+    return { id: p.id, n: p === pl ? 'You' : p.first, ...(p === pl ? { you: 1 as const } : {}), sex: p.sex, post: post(p), trades: tradesFor(w, p), ref: ref(w, p, src), good: lv, note: lv ? `${LEVELS[lv].word} ${ROLE_LABEL[q.or && tradeLevel(p, q.or) > tradeLevel(p, q.role) ? q.or : q.role]}` : 'new to it' };
   });
   const tw = twistOf(job);
   const lawNow = law.response(w, job.hood, job.outfit);
@@ -123,7 +123,7 @@ export function fileView(w: World, job: Job, look?: string): FileView {
     id: job.id, label: labelOf(job), blurb: blurbOf(w, job, job.note ?? tw?.blurb ?? def.blurb), hood: w.hoods[job.hood]?.name ?? '', street: s.street, place: jobPlace(w, job), source: SOURCE[job.source],
     giver: job.giver !== undefined && P(w, job.giver) ? ref(w, P(w, job.giver)!, src) : undefined, ground: groundWordOf(w, job), roles: def.roles.map((r) => ROLE_LABEL[r]),
     taken, tonight, night: job.due !== undefined ? fmtDate(job.due) : '', days: job.due !== undefined ? Math.max(0, job.due - w.day) : undefined, takes: paceWord(job.def, def.months ?? 0), expires: fmtMonth(job.expires),
-    ways: waysIn(job).map((a) => { const x = wayOf(job, a.key), q = oddsOf(w, job, a.key, [], 'even'); return { key: a.key, label: a.label, hint: a.hint, why: approachOk(w, job, a, pl), mode: x.mode, how: MODE_WORD[x.mode], pay: q.pay, odds: q.word, ...(a.months ? { months: a.months } : {}), ...(a.cost ? { cost: a.cost } : {}), at: clockFace(x.at[0] * 3600 + x.at[1] * 60) }; }),
+    ways: waysIn(job).map((a) => { const x = wayOf(job, a.key), q = oddsOf(w, job, a.key, [], 'even'); return { key: a.key, label: a.label, hint: a.hint, why: approachOk(w, job, a, pl), mode: x.mode, how: MODE_WORD[x.mode], pay: q.pay, wants: wantsOf(x), ...(a.months ? { months: a.months } : {}), ...(a.cost ? { cost: a.cost } : {}), at: clockFace(x.at[0] * 3600 + x.at[1] * 60) }; }),
     way: key, plan: { ...plan, approach: key }, map,
     facts: (['who', 'rounds', 'beat', 'doors', 'alarm', 'box', 'goods', 'back'] as Know[]).filter((k) => applies(place, way, k, year)).map((k) => ({ k, n: k === 'who' && boss && know('who') ? KNOW[k].n : KNOW[k].n, known: know(k), s: know(k) ? factOf(w, job, s, key, k) : KNOW[k].ask })),
     legs: taken ? legsFor(w, job, s, key).map((l) => {
@@ -138,10 +138,12 @@ export function fileView(w: World, job: Job, look?: string): FileView {
     men, cands: cands.map((c) => ({ id: c.id, n: w.people[c.id].first, ref: ref(w, w.people[c.id], src), word: c.word as CandCard['word'], why: c.why, trades: tradesFor(w, w.people[c.id]), ...(plan.crew.includes(c.id) ? { in: 1 as const } : {}), ...(s.asked?.[c.id] ? { asked: s.asked[c.id] } : {}), jobs: c.jobs })),
     crew: [minCrew(job), maxCrew(job)], posts: [...new Set(way.posts.concat('lead', 'bags', 'watch', 'wheel'))].map((k) => ({ k, n: POST[k].n, say: POST[k].say })),
     bag: bag.map((b) => ({ k: b.k, n: b.n, what: b.what, cost: dear(w, b.cost), ...(plan.bag.includes(b.k) ? { on: 1 as const } : {}), no: b.role && ![pl, ...crew].some((p) => tradeLevel(p, b.role!) >= 1) ? `Nobody here is ${ROLE_LABEL[b.role]}, and it is not a thing to learn on the night.` : undefined })), bagRoom: BAG_ROOM,
-    law: s.have.beat ? `${lawNow.word} The man on the beat has been seen to.` : lawNow.word, car: carOf(w, s).n, pay: o.pay, ...(know('goods') ? { worth } : {}),
+    law: s.have.beat ? `${lawNow.word} The man on the beat has been seen to.` : lawNow.word, car: carOf(w, s).n, pay: o.pay, ...(know('goods') ? { worth } : {}), end: yourEnd(w, job, plan.crew.length || minCrew(job), plan.cut, know('goods') ? worth : o.pay[1]),
     upFront: costs, hours, wealth: Math.round(pl.wealth), load, no,
   };
 }
+const HANDS: Record<Post, string> = { lead: 'somebody to do the talking', locks: 'a man for the locks', bags: 'arms to carry it', watch: 'eyes outside', wheel: 'a driver', mind: 'somebody to hold the room' };
+function wantsOf(way: Way): string { const h = [...new Set(way.posts)].filter((k) => k !== 'lead' || way.mode === 'guise').map((k) => HANDS[k]); return h.length > 1 ? `${h.slice(0, -1).join(', ')} and ${h[h.length - 1]}` : h[0] ?? HANDS.bags; }
 function blurbOf(w: World, job: Job, t: string): string {
   const v = job.venue !== undefined ? w.venues.find((x) => x.id === job.venue) : undefined;
   const s = scoreOf(w, job), g = P(w, job.giver);
@@ -318,7 +320,7 @@ export function countView(w: World, job: Job, s: Score): CountView {
   return {
     take, worth: s.worth, cut: s.plan?.cut ?? 'even',
     rows: n.men.map((m) => { const p = w.people[m.id]; const wife = p?.spouse !== undefined && isAlive(P(w, p.spouse)); return { id: m.id, n: m.you ? 'You' : m.n, ...(m.you ? { you: 1 as const } : {}), ...(p ? { ref: ref(w, p, src) } : {}), end: m.end ?? 'home', hurt: m.hurt - (m.did.sore ? 1 : 0), line: manLine(s, m), env: k.env[m.id] ?? 0, got: sh.men[m.id] ?? 0, ...(m.end === 'dead' ? { to: wife ? (p!.sex === 'f' ? 'to her husband' : 'to his wife') : 'to the family' } : m.end === 'caught' ? { to: 'kept until there is a hand free to take it' } : {}) }; }),
-    ...(o ? { house: { n: o.name, got: sh.house, told: k.up === 'short' ? Math.round(take * 0.6) : take, ...(ear ? { who: ear.first } : {}) } } : {}), ...(sh.capo ? { capo: sh.capo } : {}), up: k.up, can,
+    ...(o ? { house: { n: Cap(o.name), got: sh.house, told: k.up === 'short' ? Math.round(take * 0.6) : take, ...(ear ? { who: ear.first } : {}) } } : {}), ...(sh.capo ? { capo: sh.capo } : {}), up: k.up, can,
     ...(can ? {} : { why: take <= 0 ? 'There is nothing to count.' : y?.end === 'dead' ? 'You are not there to count it.' : 'You are not there to count it. The others will do it the way it was agreed.' }),
   };
 }

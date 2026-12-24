@@ -231,7 +231,7 @@ export function goIn(c: Ctx, job: Job): string {
   const lost = s.plan.crew.filter((id) => { const x = P(w, id), k = cands.get(id); return !x || !isAlive(x) || isInside(w, x) || !k || k.word === 'no'; });
   for (const id of lost) {
     const x = w.people[id] as Person | undefined;
-    if (x) out.push(x.died !== undefined ? `${x.first} is dead, and nobody had taken the name off the list.` : isInside(w, x) ? `${x.first} is in a cell.` : `${x.first} did not come.`);
+    if (x) out.push(x.died !== undefined ? `${x.first} is dead, and nobody had taken the name off the list.` : isInside(w, x) ? `${x.first} is in a cell.` : !cands.has(id) ? `${x.first} is out on other work, and sent a boy to say so.` : `${x.first} did not come, and has not said why.`);
   }
   const crew = s.plan.crew.filter((id) => !lost.includes(id)).map((id) => w.people[id]);
   const posts = { ...s.plan.posts };

@@ -29,6 +29,8 @@ export function openRoad(i: RoadIn): Road {
     if (x < W - 1 && !(rng.chance(0.14) && y > 0 && y < H - 1)) lanes.push({ a: id(x, y), b: id(x + 1, y), k: 'street', n: STREETS[y] });
     if (y < H - 1 && !(rng.chance(0.12) && x !== 2)) lanes.push({ a: id(x, y), b: id(x, y + 1), k: 'street', n: AVES[x] });
   }
+  // no corner is an island
+  for (const c of corners) if (!lanes.some((l) => l.a === c.id || l.b === c.id)) { const x = c.id % W, o = x < W - 1 ? c.id + 1 : c.id - 1; lanes.push({ a: Math.min(c.id, o), b: Math.max(c.id, o), k: 'street', n: STREETS[Math.floor(c.id / W)] }); }
   // alleys go through the middle of a block, corner to corner
   for (let k = 0; k < 6; k++) { const x = rng.int(0, W - 2), y = rng.int(0, H - 2), down = rng.chance(0.5); const a = down ? id(x, y) : id(x + 1, y), b = down ? id(x + 1, y + 1) : id(x, y + 1); if (!laneBetweenRaw(lanes, a, b)) lanes.push({ a, b, k: 'alley' }); }
   const start = id(2, H - 1);
@@ -51,6 +53,8 @@ export function openRoad(i: RoadIn): Road {
   if (r.cops.length > 1 && r.cops[0].at === r.cops[1].at) r.cops[1].at = r.cops[0].at === from[0] ? from[1] : from[0];
   say(r, rng.pick(['You come out of the end of the street with the back door still open. There is a car behind that was not there before.', 'A bell behind you, and a lamp in the mirror. Whoever is in the back has started to count out loud.', 'You are away from the kerb, and so are they.']));
   if (!anyWay(r)) openUp(r);
+  // and there is some road, however long, to every one of the places that would have him
+  for (const x of r.exits) if (field(r, [r.at])[x.at] >= 99) { const q = x.at % W, o = q < W - 1 ? x.at + 1 : x.at - 1, up = x.at >= W ? x.at - W : x.at + W; for (const t of [o, up]) if (!laneBetween(r, x.at, t) && field(r, [r.at])[x.at] >= 99) r.lanes.push({ a: Math.min(x.at, t), b: Math.max(x.at, t), k: 'street', n: STREETS[Math.floor(x.at / W)] }); }
   return r;
 }
 const laneBetweenRaw = (ls: Lane[], a: number, b: number) => ls.find((l) => (l.a === a && l.b === b) || (l.a === b && l.b === a));

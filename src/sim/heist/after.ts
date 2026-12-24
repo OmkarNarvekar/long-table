@@ -111,6 +111,14 @@ export function sharesOf(w: World, job: Job, s: Score, k: Count): { house: numbe
   return { house, capo: toCapo, men: Object.fromEntries(s.night!.men.map((m) => [m.id, Math.round((rest * wt(m)) / tot)])) };
 }
 
+/** What would be the player's own out of so much, by the split as it was agreed: for the file, before there is anything to share. */
+export function yourEnd(w: World, job: Job, crew: number, cut: Job['cut'], take: number): number {
+  const pl = w.people[job.leader], o = job.outfit !== null ? w.outfits[job.outfit] : undefined, capo = P(w, pl.capo);
+  let rest = take * (o ? (pl.id === o.boss ? 0.5 : 1 - o.kickup) : 1);
+  if (o && pl.id !== o.boss && capo && isAlive(capo) && (job.source === 'capo' || rest > 2000)) rest *= 0.9;
+  return Math.round(rest / (1 + crew * (cut === 'big' ? 1.5 : cut === 'small' ? 0.5 : 1)));
+}
+
 // ---------------------------------------------------------------- what each of them did
 
 const dead = (n: Night) => n.folk.filter((f) => f.st === 'dead' && f.k !== 'dog');

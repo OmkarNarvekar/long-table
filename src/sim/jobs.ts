@@ -557,7 +557,7 @@ export function crewCandidates(w: World, job: Job, cut: Job['cut'] = 'even'): Cr
   const o = pl.outfitId !== null ? w.outfits[pl.outfitId] : undefined;
   const busy = new Set<number>();
   for (const j of runningJobs(w)) { if (j === job) continue; busy.add(j.leader); for (const id of j.crew) busy.add(id); }
-  for (const id of outNow(w)) busy.add(id);   // out on a move: a man is in one place at a time
+  for (const id of outNow(w, job)) busy.add(id);   // out on a move: a man is in one place at a time
   const pool = new Map<number, Person>();
   const okP = (x: Person | undefined): x is Person => !!x && isAlive(x) && x.id !== pl.id && x.id !== pl.mother && x.id !== pl.spouse && !(closeKin(w, pl).some((k) => k.id === x.id) && !(x.sex === 'm' && x.outfitId !== null && x.outfitId === pl.outfitId)) && !isInside(w, x) && !busy.has(x.id) && !((x.tiedUntil ?? 0) > w.day) && age(w, x) >= 16 && age(w, x) <= 70;
   if (o) {
