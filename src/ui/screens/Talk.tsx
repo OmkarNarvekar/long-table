@@ -5,7 +5,7 @@ import type { TalkMove, TalkTone } from '../../sim/types';
 import type { AskView, TalkView } from '../../sim/viewtypes';
 import { sim } from '../client';
 import { play } from '../sound';
-import { Portrait, useNav } from '../components';
+import { Portrait, Sheet, useNav } from '../components';
 import { PLACE_ART, Vignette } from '../art';
 
 const TONE: Record<TalkTone, string> = { soft: 'kind', ask: 'ask', give: 'give', biz: 'business', hard: 'lean', out: '' };
@@ -151,7 +151,7 @@ export function AskSheet({ id, start, sub: startSub, inTalk, onClose }: { id: nu
   };
   const he = v?.who.sex === 'f' ? 'She' : 'He', him = v?.who.sex === 'f' ? 'her' : 'him';
   return (
-    <div className="veil over" role="dialog" aria-modal="true" aria-label="Asking for something" onClick={(e) => { if (e.target === e.currentTarget) onClose(false); }}>
+    <Sheet><div className="veil over" role="dialog" aria-modal="true" aria-label="Asking for something" onClick={(e) => { if (e.target === e.currentTarget) onClose(false); }}>
       <div className="letter asksheet">
         <div className="stamp"><span>{key ? 'WHAT HE WEIGHS'.replace('HE', v?.who.sex === 'f' ? 'SHE' : 'HE') : 'ASKING'}</span><button className="plink" onClick={() => onClose(false)}>Not today</button></div>
         {!key && <>
@@ -197,6 +197,6 @@ export function AskSheet({ id, start, sub: startSub, inTalk, onClose }: { id: nu
           </div>
         </>}
       </div>
-    </div>
+    </div></Sheet>
   );
 }

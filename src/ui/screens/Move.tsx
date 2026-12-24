@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import type { MoveView, Part } from '../../sim/moves';
 import type { MoveParts } from '../../sim/types';
-import { useNav } from '../components';
+import { Sheet, useNav } from '../components';
 import { useQuery } from '../hooks';
 import { sim } from '../client';
 
@@ -33,11 +33,11 @@ export function PlanMove({ move, venue, onClose }: { move: string; venue: number
   };
   const hours = sim.latest?.player?.ap ?? 0;
   return (
-    <div className="veil" role="dialog" aria-modal="true" aria-labelledby="move-title" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <Sheet><div className="veil" role="dialog" aria-modal="true" aria-labelledby="move-title" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="letter plan">
         <div className="stamp"><span>THE STREET</span><span>{sim.latest?.dateLong}</span></div>
         {!m ? <div className="muted">Asking around…</div> : (
-          <>
+          <><div className="plan-body">
             <h2 id="move-title">{m.title}: {m.place}</h2>
             <p className="ink2">{m.line}</p>
             {m.tonight && (
@@ -84,7 +84,7 @@ export function PlanMove({ move, venue, onClose }: { move: string; venue: number
                 })}
                 {m.men.length === 0 && <p className="small muted">There is nobody you can call on just now. You can go alone.</p>}
               </div>
-            </div>
+            </div></div>
             <div className="plan-foot">
               <span className="muted small">{m.enabled ? `It takes ${m.hours} hours of today, ${now ? 'and it will be over by morning' : 'and a month or more to come off'}.` : m.reason}</span>
               <button className="btn" onClick={onClose}>Not yet</button>
@@ -93,6 +93,6 @@ export function PlanMove({ move, venue, onClose }: { move: string; venue: number
           </>
         )}
       </div>
-    </div>
+    </div></Sheet>
   );
 }

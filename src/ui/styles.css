@@ -669,7 +669,9 @@ pattern .g-cross { fill: none; stroke: var(--ink-3); stroke-width: .45; }
 .done-row .res.failed, .done-row .res.busted, .done-row .res.botched { color: var(--blood); }
 .block { display: block; }
 
-.letter.plan { width: min(940px, 100%); }
+/* a planning sheet: the plan scrolls, and the cost and the buttons stay in view at the foot of it, however long the plan is */
+.letter.plan { width: min(940px, 100%); display: flex; flex-direction: column; }
+.plan-body { min-height: 0; overflow-y: auto; margin-right: -16px; padding: 0 16px 16px 0; }
 .plan-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 26px; }
 .plan-grid .tab-label { margin-top: 14px; }
 .odds-box .big { font-family: var(--cond); font-weight: 600; font-size: 30px; line-height: 1; }
@@ -712,7 +714,7 @@ pattern .g-cross { fill: none; stroke: var(--ink-3); stroke-width: .45; }
 .caution b { font-family: var(--cond); font-weight: 600; font-size: 16px; }
 .caution .fx { display: block; margin-top: 2px; font-family: var(--cond); letter-spacing: .02em; color: var(--ink-2); }
 .caution.on .fx { color: var(--ink); }
-.plan-foot { display: flex; align-items: center; gap: 10px; justify-content: flex-end; border-top: 1px solid var(--rule); margin-top: 16px; padding-top: 12px; }
+.plan-foot { display: flex; align-items: center; gap: 10px; justify-content: flex-end; border-top: 1px solid var(--rule); padding-top: 12px; }
 .plan-foot .muted { flex: 1; }
 
 .denis { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }

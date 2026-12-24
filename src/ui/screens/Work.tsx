@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { CautionView, JobCard, JobPlanView, WorkView } from '../../sim/view3';
 import type { BizView } from '../../sim/viewtypes';
-import { Fold, Hover, Loading, money, PersonLink, Pips, T, useNav } from '../components';
+import { Fold, Hover, Loading, money, PersonLink, Pips, Sheet, T, useNav } from '../components';
 import { useQuery } from '../hooks';
 import { sim } from '../client';
 import { JOB_ART, Vignette } from '../art';
@@ -256,8 +256,8 @@ function PlanJob({ j, onClose }: { j: JobCard; onClose: () => void }) {
   const hours = sim.latest?.player?.ap ?? 0;
   const need = 3 + (p?.cautions ?? []).filter((x) => cautions.includes(x.key)).reduce((n, x) => n + x.hours, 0);
   return (
-    <div className="veil" role="dialog" aria-modal="true" aria-labelledby="plan-title" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="letter plan">
+    <Sheet><div className="veil" role="dialog" aria-modal="true" aria-labelledby="plan-title" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="letter plan"><div className="plan-body">
         <Vignette k={JOB_ART[j.cat]} />
         <div className="stamp"><span>THE WORK · {j.catLabel.toUpperCase()}</span><span>{sim.latest?.dateLong}</span></div>
         <h2 id="plan-title">{j.label}</h2>
@@ -337,14 +337,14 @@ function PlanJob({ j, onClose }: { j: JobCard; onClose: () => void }) {
               </>
             )}
           </div>
-        </div>
+        </div></div>
         <div className="plan-foot">
-          <span className="muted small">{hours < need ? `Planning takes ${need === 3 ? 'three' : need} hours${need === 3 ? '' : ' with what you have asked for'}. You do not have them today.` : `Planning takes ${need === 3 ? 'three' : need} hours of today.`}</span>
+          <span className="muted small">{p && <span className="ink2">{p.odds.word[0].toUpperCase() + p.odds.word.slice(1)}, about {Math.round(p.odds.p * 100)} in 100. </span>}{hours < need ? `Planning takes ${need === 3 ? 'three' : need} hours${need === 3 ? '' : ' with what you have asked for'}. You do not have them today.` : `Planning takes ${need === 3 ? 'three' : need} hours of today.`}</span>
           <button className="btn" onClick={onClose}>Not yet</button>
           <button className="btn primary" disabled={!a.enabled || hours < need} onClick={go}>Set it in motion</button>
         </div>
       </div>
-    </div>
+    </div></Sheet>
   );
 }
 

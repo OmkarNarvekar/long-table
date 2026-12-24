@@ -1,7 +1,7 @@
-import { useMemo } from 'react';
 // The frontispiece: the long table itself, at night, before anybody has sat down. Drawn the way an engraver would cut it, in
 // parallel lines that swell where the lamp reaches and thin to nothing where it does not. No image file and no gradient: every
 // line is worked out here from one small room in perspective.
+import { useMemo } from 'react';
 
 const W = 1440, H = 470;
 const CX = 1030, HY = 205, F = 520, CAM = 1.55;   // where the room vanishes, and the eye that sees it
