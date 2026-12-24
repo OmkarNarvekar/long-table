@@ -10,6 +10,7 @@ import { mindRank } from './crews';
 import { age, chron, ensureIndex, has, isAlive, nid, P, skill, type Ctx } from './world';
 import { Cap } from './text';
 import { members } from './outfits';
+import { placeMoved } from './warbook';
 import { eraMod, eraRacket, stillsAlive } from './era';
 
 export const TIER_MULT = [0, 1, 1.8, 2.6];
@@ -107,6 +108,7 @@ export function claimVenue(c: Ctx, v: Venue, o: Outfit, quiet = false) {
   v.racket = racketFor(w, v, o, rng);
   if (VENUE_KINDS[v.kind].front && (o.kind === 'syndicate' || rng.chance(0.35))) v.front = true;
   if (prev !== undefined && prev !== o.id) w.metrics.venueChanges++;
+  if (!quiet) placeMoved(w, v, prev, o.id);
   if (!quiet) refreshTurf(w, o);
   if (!quiet && prev !== undefined && w.outfits[prev]) refreshTurf(w, w.outfits[prev]);
 }

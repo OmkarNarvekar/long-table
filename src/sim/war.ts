@@ -11,6 +11,7 @@ import { recordLoss, startOp } from './ops';
 import { delegated, raise } from './events';
 import { civicDebts } from './favours';
 import { owns } from './kit';
+import { closeBook, placeTakenBy } from './warbook';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
@@ -187,7 +188,7 @@ function breakLine(c: Ctx, war: War, f: WarFront, win: Outfit, lose: Outfit) {
   const v = vs[0];
   claimVenue(c, v, win);
   const mgr = members(w, win).find((m) => m.hood === f.hood && (m.rank === 'soldier' || m.rank === 'capo') && !isInside(w, m));
-  if (mgr) v.manager = mgr.id;
+  if (mgr) { v.manager = mgr.id; placeTakenBy(w, v, mgr.id); }
   moveSentiment(w, f.hood, win.id, -1, 5);
   (lose.grudges ??= {})[win.id] = (lose.grudges[win.id] ?? 0) + 15;
   w.metrics.takeovers++;
@@ -298,6 +299,7 @@ export function endCampaign(w: World, war: War) {
     for (const m of members(w, o)) if (m.hiding && m.id !== w.player.charId && !w.wars.some((x) => !x.ended && x !== war && (x.a === oid || x.b === oid))) m.hiding = undefined;
   }
   war.found = [];
+  closeBook(w, war);
 }
 
 // ---------------------------------------------------------------- the player's desk
