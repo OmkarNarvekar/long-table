@@ -11,6 +11,7 @@ import { marriedTo } from './unions';
 import { heirClaim } from './heirs';
 import { raise } from './events';
 import { swearVendetta, definingMemory } from './hostility';
+import { chairTaken } from './warbook';
 import { booksOpen, makeMan, outfitName, splitOutfit } from './family';
 import { madeChecks, OATH_AGE, voucherFor } from './oath';
 import { promote } from './gen';
@@ -95,6 +96,7 @@ export function outfitSuccession(c: Ctx, o: Outfit, dead: Person) {
   w.metrics.successions++;
   passOver(c, winner, losers, 'boss');
   seatFilled(c, o, 'boss', winner, claimants);
+  chairTaken(w, o, 'boss', winner, prevRank);
   // fill the seat he left
   if (prevRank === 'underboss' || prevRank === 'capo' || prevRank === 'consigliere') fillSeat(c, o, prevRank);
   chron(w, {
@@ -149,6 +151,7 @@ export function fillSeat(c: Ctx, o: Outfit, seat: Rank, forced?: Person, quiet =
   if (!chosen) return;
   if (chosen.id === w.player.charId && !forced && !quiet && !w.player.auto) { raise(c, 'seat_offer', { seat, boss: o.boss ?? -1 }); return; }
   const passed = below.filter((p) => p.id !== chosen.id).slice(0, forced ? 3 : 2).filter((p) => forced || (p.standing > chosen.standing - 5 && age(w, p) > age(w, chosen)));
+  chairTaken(w, o, seat, chosen, chosen.rank);
   chosen.rank = seat;
   if (seat === 'capo') followNewCapo(w, o, chosen);
   // a capo who goes upstairs keeps the best few of his men and leaves the crew

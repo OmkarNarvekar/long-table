@@ -1,6 +1,8 @@
 import type { CrackCard, WarAct, WarCard, WarResult, WarRoomView } from '../../sim/warroom';
 import { DeadList, Loading, PersonLink, useNav } from '../components';
+import { useState } from 'react';
 import { useQuery } from '../hooks';
+import { PastWars } from './PastWars';
 import { sim } from '../client';
 
 const hoursWord = (h?: number) => (h === 1 ? 'One hour' : `${h ?? 2} hours`);
@@ -25,6 +27,7 @@ function Tug({ ours }: { ours: number }) {
 
 export function WarRoomScreen() {
   const nav = useNav();
+  const [past, setPast] = useState(false);
   const v = useQuery<WarRoomView>({ q: 'war' });
   if (!v) return <Loading what="Unfolding the map on the table" />;
   const onAct = async (a: WarAct) => {
@@ -36,6 +39,11 @@ export function WarRoomScreen() {
   const quiet = !v.wars.length && !v.crackdowns.length;
   return (
     <div className="war-room">
+      <div className="filters" role="tablist" aria-label="Which wars">
+        <button role="tab" aria-selected={!past} className={past ? '' : 'on'} onClick={() => setPast(false)}>Now</button>
+        <button role="tab" aria-selected={past} className={past ? 'on' : ''} onClick={() => setPast(true)}>Past wars{v.past ? ` (${v.past})` : ''}</button>
+      </div>
+      {past ? <PastWars /> : <>
       <h1>The War Room</h1>
       <p className="ink2">A war is fought over neighbourhoods, one corner at a time, and decided by who is still standing. A crackdown is a war with the state: a named man, a task force, and a budget that lasts as long as the newspapers stay angry. Both are fought in the street and in the shadows. What you can do about either depends on where you sit at the table.</p>
       <div className="ledger-top">
@@ -69,18 +77,11 @@ export function WarRoomScreen() {
 
       {v.history.length > 0 && (
         <>
-          <div className="tab-label"><span>OLD WARS</span><span>what the family remembers</span></div>
-          {v.history.map((h, i) => (
-            <div key={i} className="clip"><div className="when"><span>{h.date}</span></div>{h.text}
-              {h.fallen && h.fallen.ours.length + h.fallen.theirs.length > 0 && (
-                <details><summary className="small muted">The dead: {h.fallen.ours.length} ours, {h.fallen.theirs.length} theirs</summary>
-                  <div className="columns"><div><div className="tab-label"><span>OURS</span></div><DeadList rows={h.fallen.ours} /></div><div><div className="tab-label"><span>THEIRS</span></div><DeadList rows={h.fallen.theirs} /></div></div>
-                </details>
-              )}
-            </div>
-          ))}
+          <div className="tab-label"><span>OLD CRACKDOWNS</span><span>what the family remembers</span></div>
+          {v.history.map((h, i) => <div key={i} className="clip"><div className="when"><span>{h.date}</span></div>{h.text}</div>)}
         </>
       )}
+      </>}
     </div>
   );
 }
