@@ -169,6 +169,8 @@ export interface PlaceDef {
   turns: number;
   /** Nobody else can hear. */
   private?: boolean;
+  /** A room full of people, where two of them talking is nothing to remark on (see gather/). */
+  crowd?: boolean;
   /** How he takes to it, from -2 (he hates it) to 2 (it is his place). */
   taste?: (w: World, x: Person) => number;
   /** What it does to his guard and his temper before a word is said. */
