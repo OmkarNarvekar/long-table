@@ -20,7 +20,7 @@ import { after, whyNotSit } from './sitdown';
 import { sorest } from './topics';
 import { plotOn, toldOf } from './tells';
 import { line } from './voice';
-import { giveWord, wordOn, wordsBetween } from './word';
+import { giveWord, promiseWant, wordOn, wordsBetween } from './word';
 import { roadTo } from './roads';
 import { proofOf } from './ways';
 import { crossOver, giversOf, helpWant, isMade, knowsWant, outfitFor, placeOf, settlers, tendWant } from './wants';
@@ -249,8 +249,8 @@ function spend(c: Ctx, me: Person, x: Person, d: AskDef, sub: string | undefined
     (w.ledger ??= []).push({ day: w.day, line: `an envelope for ${nm(x)}`, amount: -v });
   } else if (s.key.startsWith('debt:')) { const f = w.favours.find((q: Favour) => q.id === Number(s.key.slice(5))); if (f && f.status === 'open') settleFavour(c, f, true, x, me); }
   else if (s.key === 'word') {
-    const q = x.want, wd = q ? WANTS[q.kind] : undefined;
-    if (q && wd) { const days = wd.word ? wd.word(w, me, x, q) : 360; if (days !== false) giveWord(c, { by: me.id, to: x.id, what: 'want', days, want: q.kind, since: q.since, who: q.who, ref: q.venue }); }
+    const days = roadTo(w, me, x)?.days;
+    if (days) promiseWant(c, me, x, days);
   } else if (s.key.startsWith('secret:')) { remember(w, x.id, me.id, { kind: 'wound', act: 'blackmailed', w: 15 }); remember(w, x.id, me.id, { kind: 'dread', act: 'blackmailed', w: 12 }); }
   else if (s.key === 'threat') { remember(w, x.id, me.id, { kind: 'dread', act: 'threatened', w: 11 }); remember(w, x.id, me.id, { kind: 'wound', act: 'threatened', w: 8 }); me.rep.menace = Math.min(100, me.rep.menace + 1); }
 }

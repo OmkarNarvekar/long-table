@@ -25,6 +25,7 @@ import { Cap, first, He, he, him, his, His, nm, numberWord, yearOfDay } from '..
 import { CIRCLE, luck, registerWants, WANTS, type Seed, type Vars, type WantDef, type WantWay } from './kit';
 import { bloodWays, eyeWays, freeHimself, matchWays, placeWays, spare, wordInWays } from './ways';
 import { about } from './voice';
+import { wantOver } from './word';
 
 const MADE = new Set(['soldier', 'capo', 'consigliere', 'underboss', 'boss']);
 const TOP = new Set(['capo', 'consigliere', 'underboss', 'boss']);
@@ -223,7 +224,8 @@ const rid: WantDef = {
     if (!y || y.id === me.id || isJailed(w, y) || isJailed(w, x)) return [];
     const p = tableOdds(w, me, x, y), grand = [x, y].find((q) => rankValue(q.rank) - rankValue(me.rank) >= 3 && q.houseId !== me.houseId && !friendsOf(w, me).includes(q));
     return [{
-      key: 'table', label: `Sit ${first(x)} and ${first(y)} down together`, hours: 3, block: grand ? `${nm(grand)} does not sit down because ${me.rank === 'none' || me.rank === 'associate' ? 'an associate' : 'a soldier'} asks ${him(grand)} to.` : undefined,
+      key: 'table', label: `Sit ${first(x)} and ${first(y)} down together`, hours: 3, reach: p >= 0.45 ? 3 : p >= 0.28 ? 2 : 1, block: grand ? `${nm(grand)} does not sit down because ${me.rank === 'none' || me.rank === 'associate' ? 'an associate' : 'a soldier'} asks ${him(grand)} to.`
+        : getRel(w, x.id, y.id)?.mems.some((m) => m.act === 'left_the_table' && w.day - m.day < 70) ? `They have only just walked out of one room. Give it a couple of months.` : undefined,
       hint: `Your table, your word that both of them walk out again. ${Math.round(p * 100)} in 100, by what each of them thinks of you.`,
       run: (c) => {
         const { rng } = c;
@@ -236,7 +238,7 @@ const rid: WantDef = {
           ]).replace('what he had come', `what ${he(y)} had come`);
         }
         for (const q of [x, y]) remember(w, q.id, me.id, { kind: 'slight', act: 'meddled', w: 4 });
-        remember(w, x.id, y.id, { kind: 'slight', act: 'left_the_table', w: 5 });
+        remember(w, x.id, y.id, { kind: 'slight', act: 'left_the_table', w: 3 });
         return rng.pick([
           `${first(y)} was twenty minutes late and kept ${his(y)} coat on. ${first(x)} counted the minutes out loud. You ate alone, more or less.`,
           `They were civil through the soup. Then somebody mentioned the year it started, and ${first(x)} went for ${his(x)} hat.`,
@@ -378,7 +380,7 @@ const amends: WantDef = {
   weight: (_w, x, s) => (s.bad ?? 1) * 1.2 + Number(has(x, 'proud')) * 1.5,
   met: (w, x, t) => { const r = getRel(w, x.id, w.player.charId); return !!r && r.mems.some((m) => COOL.has(m.act) && m.day >= t.since); },
   gone: (w, x, t) => { const r = getRel(w, x.id, w.player.charId); return !r || !r.mems.some((m) => m.id === t.n && m.w >= 4); },
-  how: (_w, _me, x) => ({ n: 3, text: `An apology would do it. It's under the things you could do for ${him(x)}, or you could say it to ${his(x)} face.` }),
+  how: (w, me, x, t) => { const m = getRel(w, x.id, me.id)?.mems.find((q) => q.id === t.n); return { n: 3, text: `Sit down with ${him(x)}, bring up what happened${m ? ` in ${yearOfDay(m.day)}` : ''}, and say you're sorry.` }; },
   what: () => 'a word from you about what happened',
   line: (w, x, t) => { const m = getRel(w, x.id, w.player.charId)?.mems.find((q) => q.id === t.n); return `${He(x)} is waiting for you to say something about ${m ? yearOfDay(m.day) : 'it'}. ${has(x, 'proud') ? `${He(x)} will not bring it up. ${He(x)} will bring up everything next to it.` : `${He(x)} thinks you know what about.`}`; },
   word: () => false,
@@ -772,19 +774,18 @@ export function tendWant(c: Ctx, x: Person, me: Person): Want | undefined {
   return x.want;
 }
 
-export const wantHooks: { met?: (c: Ctx, x: Person, t: Want) => void } = {};
 /** It is over. If the player brought it about, it goes in the book, and in the man. */
 export function endWant(c: Ctx, x: Person, how: 'met' | 'gone') {
   const { w } = c;
   const t = x.want, me = P(w, w.player.charId);
   if (!t) return;
+  if (me) wantOver(c, me, x, t, how === 'met' ? 'kept' : 'void');
   x.want = undefined;
   x.wantAt = w.day + 120 + Math.floor(luck(w, x, 'next', 30) * 300);
   const d = WANTS[t.kind];
   if (how !== 'met' || !isAlive(me) || !d || (!d.only && (t.helped === undefined || w.day - t.helped > 540))) return;
   if (x.houseId !== me.houseId && d.did) grantFavour(c, me, x, t.bad >= 3 ? 'large' : 'small', d.did(w, x, t));
   remember(w, x.id, me.id, { kind: 'bond', act: 'saw_to_it', w: 7 + 6 * t.bad });
-  wantHooks.met?.(c, x, t);
 }
 /** The player has done something real towards it. */
 export function helpWant(w: World, x: Person) { if (x.want) x.want.helped = w.day; }

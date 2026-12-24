@@ -13,7 +13,8 @@ import { first, He, he, him, his, memoryLine, nm } from '../text';
 import { openTalk } from '../talk/kit';
 import { outfitFor } from '../talk/wants';
 import { beliefOdds, learnSecret, rethink } from '../talk/tells';
-import { giveWord, wordOn } from '../talk/word';
+import { promiseWant, wordOn } from '../talk/word';
+import { roadTo } from '../talk/roads';
 import { desks } from '../force/kit';
 import { canCome } from './guests';
 import { above, chance, cleric, hostOf, isThere, lim, mv, nerve, presence, put, registerBeats, ROOMS, shiva, sorePair, take, tell, there, turns, wits, word, type BeatDef } from './kit';
@@ -309,7 +310,7 @@ const widow: BeatDef = {
     }
     return [
       ...(out.length ? [mv('name', `Give ${him(h)} a name`, 'It will be believed or it won\'t, and it can\'t be taken back.', undefined, out)] : []),
-      mv('find', 'Say you will find out', h.want?.kind === 'blood' ? `It is your word, and ${he(h)} will hold you to it.` : `${He(h)} will remember that you said it.`),
+      mv('find', 'Say you will find out', h.want?.kind === 'blood' && roadTo(w, me, h)?.days ? `It is your word, and ${he(h)} will hold you to it.` : `${He(h)} will remember that you said it.`),
       mv('dont', `Tell ${him(h)} it is better not to ask`),
     ];
   },
@@ -324,8 +325,9 @@ const widow: BeatDef = {
       else { tell(r, `${first(h)} looked at you for some time. “No,” ${he(h)} said. “It wasn't. And I wonder why you'd say it.”`); remember(w, h.id, me.id, { kind: 'slight', act: 'gave_a_wrong_name', w: 8 }); take(r, `${first(h)} didn't believe you.`); }
       if (lie) me.rep.honour = lim(me.rep.honour - 2, -100, 100);
     } else if (key === 'find') {
-      const t = h.want;
-      if (t?.kind === 'blood' && !wordOn(w, me.id, 'want', { to: h.id })) { giveWord(c, { by: me.id, to: h.id, what: 'want', days: 540, want: t.kind, since: t.since, who: t.who, ref: t.venue }); take(r, `You gave ${first(h)} your word that you would see to it.`); }
+      // it is only his word when it is something he could do
+      const days = h.want?.kind === 'blood' && !wordOn(w, me.id, 'want', { to: h.id }) ? roadTo(w, me, h)?.days : undefined;
+      if (days) { promiseWant(c, me, h, days); take(r, `You gave ${first(h)} your word that you would see to it.`); }
       remember(w, h.id, me.id, { kind: 'bond', act: 'would_find_out', w: 9 });
       tell(r, d.actor === me.id ? `“I'll find out,” you said. ${first(h)} put ${his(h)} head on your shoulder. You could see the ${shiva(w, r) ? 'candle' : 'box'} over the top of it.` : `“I'll find out,” you said. ${first(h)} looked to see if it was only something to say. Then ${he(h)} let go of your sleeve and smoothed it flat.`);
     } else { tell(r, `“That's what everybody says,” said ${first(h)}. ${He(h)} went and ${shiva(w, r) ? 'straightened the cloth on the mirror' : 'moved the flowers from one side to the other'}.`); remember(w, h.id, me.id, { kind: 'slight', act: 'said_not_to_ask', w: 4 }); }

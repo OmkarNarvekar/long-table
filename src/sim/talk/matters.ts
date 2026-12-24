@@ -14,7 +14,7 @@ import { Cap, first, He, he, him, his, memoryLine, nm, yearOfDay } from '../text
 import { about, line } from './voice';
 import { fearOf, knowsOf, knowsPlot, learnPlot, schemeWords, toldOf, worstEnemy } from './tells';
 import { square, squareSubs, sorest } from './topics';
-import { giveWord, wordOn } from './word';
+import { giveWord, promiseWant, wordOn } from './word';
 import { giversOf, helpWant, isMade, knowsWant, learnWant, outfitFor, tendWant, wantSays } from './wants';
 import { nextStep, roadTo, span, wouldAsk } from './roads';
 import { got, hear, luck, PLACES, registerMatters, room, shift, WANTS, type MatterDef } from './kit';
@@ -61,7 +61,7 @@ const want: MatterDef = {
     if (!q || !d) { hear(t, line(c, x, 'sour')); return; }
     if (key === 'grant' && d.give) { helpWant(w, x); hear(t, line(c, x, 'glad')); room(t, d.give(c, me, x, q)); got(t, `You gave ${first(x)} what ${he(x)} wanted.`); tendWant(c, x, me); shift(t, -30, -20, 32); return; }
     if (key === 'word') {
-      giveWord(c, { by: me.id, to: x.id, what: 'want', days: roadTo(w, me, x)?.days || 360, want: q.kind, since: q.since, who: q.who, ref: q.venue });
+      promiseWant(c, me, x, roadTo(w, me, x)?.days || 360);
       const doubt = me.rep.honour < -6 || (w.words ?? []).some((y) => y.by === me.id && y.end === 'broken' && w.day - (y.done ?? 0) < 6 * YEAR);
       hear(t, line(c, x, doubt ? 'word_doubt' : 'word_good'));
       shift(t, doubt ? -6 : -16, -8, doubt ? 6 : 15);

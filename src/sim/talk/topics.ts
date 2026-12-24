@@ -12,7 +12,7 @@ import { Cap, first, He, he, him, his, memoryLine, nm, yearOfDay } from '../text
 import { about, line } from './voice';
 import { beliefOdds, blames, deadToAsk, hearsay, knowsPlot, learnPlot, learnSecret, plotOn, rethink, tellsAbout, toldOf, worstEnemy, type Tell } from './tells';
 import { reads } from './sitdown';
-import { giveWord, wordOn } from './word';
+import { promiseWant, wordOn } from './word';
 import { nextStep, roadTo, span } from './roads';
 import { giversOf, helpWant, knowsWant, learnWant, outfitFor, placeOf, tendWant, wantSays } from './wants';
 import { got, hear, luck, PLACES, registerTopics, room, shift, WANTS, type TopicDef, type Vars } from './kit';
@@ -460,7 +460,7 @@ const GIVE: TopicDef[] = [
       if (!q || !d) return;
       const days = roadTo(w, me, x)?.days;
       if (!days) return;
-      giveWord(c, { by: me.id, to: x.id, what: 'want', days, want: q.kind, since: q.since, who: q.who, ref: q.venue });
+      promiseWant(c, me, x, days);
       const doubt = me.rep.honour < -6 || (w.words ?? []).some((y) => y.by === me.id && y.end === 'broken' && w.day - (y.done ?? 0) < 6 * YEAR);
       hear(t, line(c, x, doubt ? 'word_doubt' : 'word_good'));
       shift(t, doubt ? -6 : -16, -8, doubt ? 5 : 14);

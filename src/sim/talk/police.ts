@@ -21,7 +21,7 @@ registerWants([{
     return need >= 45 ? { n: s.id, bad: 1 + Number(need >= 62) + Number(need >= 80) } : undefined;
   },
   weight: () => 5,
-  met: (w, _x, t) => { const s = deskById(w, t.n); return !!s && seePre(w, s).need < 30; },
+  met: (w, _x, t) => { const s = deskById(w, t.n), z = s && seePre(w, s); return !!z && (z.need < 30 || (z.gave ?? -1) >= t.since); },
   gone: (w, x, t) => deskById(w, t.n)?.holder !== x.id || !mine(w),
   what: () => 'an arrest with a face on it',
   line: (_w, x, t) => (t.bad >= 3

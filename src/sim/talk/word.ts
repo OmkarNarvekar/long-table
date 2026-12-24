@@ -2,7 +2,7 @@
 // is worth more than money; broken, it is told in every kitchen on the street. The player's own promises are here, and
 // the ones made to him. What can be promised is a list (WORDS in kit.ts), so other systems may add their own kinds and,
 // if they know better than the calendar, call `endWord` themselves.
-import type { Person, Word, World } from '../types';
+import type { Person, Want, Word, World } from '../types';
 import { fmtMonth } from '../calendar';
 import { chron, feel, hatred, isAlive, isJailed, nid, P, remember, type Ctx } from '../world';
 import { first, he, him, his, nm } from '../text';
@@ -21,13 +21,13 @@ export function wordsBetween(w: World, a: number, b: number): Word[] {
   return (w.words ?? []).filter((x) => (x.by === a && x.to === b) || (x.by === b && x.to === a)).sort((x, y) => y.day - x.day);
 }
 
-export interface Give { by: number; to: number; what: string; days: number; want?: string; since?: number; who?: number; amount?: number; ref?: number }
+export interface Give { by: number; to: number; what: string; days: number; want?: string; since?: number; who?: number; amount?: number; ref?: number; n?: number }
 export function giveWord(c: Ctx, g: Give): Word {
   const { w } = c;
   const old = wordOn(w, g.by, g.what, { to: g.to, who: g.who });
   // the same promise again only moves the day
   if (old && old.want === g.want) { old.due = Math.max(old.due, w.day + g.days); old.warned = false; return old; }
-  const x: Word = { id: nid(w), by: g.by, to: g.to, what: g.what, day: w.day, due: w.day + g.days, want: g.want, since: g.since, who: g.who, amount: g.amount, ref: g.ref };
+  const x: Word = { id: nid(w), by: g.by, to: g.to, what: g.what, day: w.day, due: w.day + g.days, want: g.want, since: g.since, who: g.who, amount: g.amount, ref: g.ref, ...(g.n !== undefined ? { n: g.n } : {}) };
   w.words = [...(w.words ?? []), x];
   if (w.words.length > 80) w.words = w.words.filter((y) => y.done === undefined || w.day - y.done < 10 * 365).slice(-80);
   return x;
@@ -117,13 +117,26 @@ export function wordsMonthly(c: Ctx) {
 // ---------------------------------------------------------------- the ordinary promises
 
 const about = (w: World, x: Word) => P(w, x.who);
-const wantOf = (x: Word) => ({ kind: x.want ?? '', since: x.since ?? x.day, bad: 2, who: x.who, venue: x.ref });
+/** What he wanted when it was promised, if he has it still: how far along it is lives there, and not in the promise. */
+const live = (w: World, x: Word): Want | undefined => { const t = P(w, x.to)?.want; return t && t.kind === x.want && (x.since === undefined || t.since === x.since) ? t : undefined; };
+const wantOf = (w: World, x: Word): Want => live(w, x) ?? { kind: x.want ?? '', since: x.since ?? x.day, bad: 2, who: x.who, venue: x.ref, n: x.n };
+/** The player's word that he will see to what somebody wants. */
+export const promiseWant = (c: Ctx, me: Person, x: Person, days: number): Word | undefined => (x.want ? giveWord(c, { by: me.id, to: x.id, what: 'want', days, want: x.want.kind, since: x.want.since, who: x.want.who, ref: x.want.venue, n: x.want.n }) : undefined);
+/** What was promised is done, or he has stopped wanting it. Called when the want itself ends (see wants.ts), so that a man who did what he said is not told a year later that he didn't. */
+export function wantOver(c: Ctx, me: Person, x: Person, t: Want, how: 'kept' | 'void') {
+  const y = openWords(c.w).find((q) => q.by === me.id && q.to === x.id && q.what === 'want' && q.want === t.kind && (q.since === undefined || q.since === t.since));
+  if (!y) return;
+  endWord(c, y, how);
+  if (how === 'kept') wordHooks.kept?.(c, y);
+}
+/** The player saw to something of his since the promise was made (promises from before the line above was written). */
+const sawTo = (w: World, x: Word) => (w.idx?.rm.get(x.to)?.get(x.by)?.mems ?? []).some((m) => m.act === 'saw_to_it' && m.day >= x.day);
 const LIST: WordDef[] = [
   {
     what: 'want', size: 3,
-    text: (w, x) => { const to = P(w, x.to), d = x.want ? WANTS[x.want] : undefined; return to && d ? `to see to what ${he(to)} wants (${d.what(w, to, wantOf(x))})` : 'to see to something'; },
-    kept: (w, x) => { const to = P(w, x.to), d = x.want ? WANTS[x.want] : undefined; return !!to && !!d && d.met(w, to, wantOf(x)); },
-    void: (w, x) => { const to = P(w, x.to), d = x.want ? WANTS[x.want] : undefined; return !!to && !!d && !!d.gone?.(w, to, wantOf(x)); },
+    text: (w, x) => { const to = P(w, x.to), d = x.want ? WANTS[x.want] : undefined; return to && d ? `to see to what ${he(to)} wants (${d.what(w, to, wantOf(w, x))})` : 'to see to something'; },
+    kept: (w, x) => { const to = P(w, x.to), d = x.want ? WANTS[x.want] : undefined; return !!to && !!d && (d.met(w, to, wantOf(w, x)) || (!live(w, x) && sawTo(w, x))); },
+    void: (w, x) => { const to = P(w, x.to), d = x.want ? WANTS[x.want] : undefined; return !!to && !!d && (!live(w, x) || !!d.gone?.(w, to, wantOf(w, x))); },
   },
   {
     // paying it is an act of its own (see letters.ts); the calendar can only break it
