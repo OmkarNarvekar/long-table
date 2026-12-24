@@ -51,7 +51,7 @@ const thin: BeatDef = {
   answers: (w, me, r, q) => {
     const h = P(w, q.who)!, n = Math.max(1, fair(w, me));
     if (r.gave === 0) return [
-      mv('work', r.kind === 'feast' ? 'Get under the poles, and carry him' : shiva(w, r) || r.kind === 'table' ? 'Go into the kitchen and do the dishes' : 'Take your coat off, and carry chairs', 'It costs nothing, and you will feel it tomorrow.'),
+      mv('work', r.kind === 'feast' ? 'Get under the poles, and carry the saint' : shiva(w, r) || r.kind === 'table' ? 'Go into the kitchen and do the dishes' : 'Take your coat off, and carry chairs', 'It costs nothing, and you will feel it tomorrow.'),
       mv('say', `Tell ${first(h)} that it has been a thin month`, 'It is a hard thing to say in a good suit.'),
       mv('face', 'Look straight back at them'),
     ];
@@ -67,7 +67,7 @@ const thin: BeatDef = {
     if (key === 'more') { spent(w, me, fair(w, me), `${r.title}, the second envelope`); r.gave = 2; tell(r, shiva(w, r) ? `It came up the stairs twenty minutes later under a white cloth, with a boy at each end. “It was held up,” you said. “It's always held up,” said ${first(h)}, and looked under the cloth.` : `“There were two,” you said. “They got separated.” ${r.kind === 'wedding' ? 'The aunt had been lied to by better men than you, across a counter. She winked.' : 'It was taken off you without a word, and put on top.'}`); return; }
     if (key === 'work') {
       r.gave = 2; remember(w, h.id, me.id, { kind: 'esteem', act: 'took_his_coat_off', w: 7 });
-      tell(r, r.kind === 'feast' ? `You went under the poles with eleven others. He came up off the trestles and leaned, and then he went round nine blocks on your shoulder. There'll be a mark there until Thursday.`
+      tell(r, r.kind === 'feast' ? `You went under the poles with eleven others. The saint came up off the trestles and leaned, and then went round nine blocks on your shoulder. There'll be a mark there until Thursday.`
         : shiva(w, r) ? `You washed up for two hours beside a great-aunt, who dried. She told you who everybody was, and what they'd died of.`
         : r.kind === 'table' ? `You did the dishes beside an aunt who has never let a guest into that kitchen. By the end of it she was letting you do the glasses.`
           : r.kind === 'wake' ? `You carried chairs up from the cellar two at a time. When they were all out, the undertaker's man tried to tip you.`

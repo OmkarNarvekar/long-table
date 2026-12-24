@@ -45,9 +45,9 @@ threat on the scale. Do something for him, or move against him. Your word has a 
 at every table you sit down to. A plot can have other men in it, each with his own reason, and each one is a man who knows.
 
 Some evenings you go to. A wedding, a wake, a feast day or the boss's table comes as a card, and what you put in the
-envelope is noticed. Then you are in the room, with a plan of it and everybody standing where he would stand, and there is
-time for a few things: go over to somebody, take him outside, walk him over to a man he isn't speaking to, sit down at the
-cards, dance, say a few words, or stand and watch. When you give the evening yourself you say who is asked and who sits
+envelope is noticed. With nothing to put in one you can still go, and carry chairs. Then you are in the room, with a plan of
+it and everybody standing where he would stand, and there is time for a few things: go over to somebody, take him outside,
+walk him over to a man he isn't speaking to, sit down at the cards, dance, say a few words, or stand and watch. When you give the evening yourself you say who is asked and who sits
 next to you, and the ones left off the list hear that there was one.
 
 The Work is where jobs come from: your capo, your crew, tips from people who owe you, and your own ideas. What is

@@ -37,6 +37,7 @@ export function whereIs(w: World, kind: RoomKind, host: Person, n: number): stri
 export function openRoom(c: Ctx, o: OpenRoom): Room | undefined {
   const { w } = c, me = P(w, w.player.charId), host = P(w, o.host);
   if (!isAlive(me) || !isAlive(host) || w.player.auto || isInside(w, me) || isAway(w, me)) return undefined;
+  if (host.id !== me.id && !canCome(w, host)) return undefined;   // he has gone to ground since the card went out
   if (w.player.talk?.done) closeTalk(w);
   if (w.player.talk || (w.player.room && !w.player.room.done && !w.player.room.plan)) return undefined;
   const d = ROOMS[o.kind];

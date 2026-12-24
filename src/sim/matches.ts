@@ -264,6 +264,7 @@ export function offerMatch(c: Ctx): boolean {
   const e = elderOf(w, pick.o);
   const over = pick.g.score - PASS;
   const cash = over > 6 ? -Math.min(cashFor(w, e, Math.min(16, over)), Math.round(Math.max(0, e.wealth) * 0.3 / 50) * 50) : over < -4 ? cashFor(w, e, -over) : 0;
+  if (cash > w.people[w.player.charId].wealth * 0.6) return false;   // they have asked about him first, and know what he hasn't got
   (w.player.cool ??= {})[`match:${pick.o.houseId}`] = w.day + 365;
   raise(c, 'match_offer', { kid: k.id, other: pick.o.id, elder: e.id, cash });
   return true;
