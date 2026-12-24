@@ -166,8 +166,6 @@ sim/threads/view.ts [135] What the Threads page shows: the player's own schemes,
 
 ## src/ui (React UI and the client that talks to the worker)
 ui/App.tsx [238] App shell: nav, which screen shows, save and export
-ui/App.tsx [238] App shell: nav, which screen shows, save and export
-ui/App.tsx [238] App shell: nav, which screen shows, save and export
 ui/art.tsx [372] Vignette drawings for letters (ArtKey, Vignette, LETTER_ART)
 ui/citymap.tsx [360] The street map: the engraved plate with the neighbourhoods laid over it, hatched for whoever holds each.
 ui/client.ts [80] Talks to the simulation: in a Web Worker where possible, on the main thread if the browser refuses.
@@ -250,7 +248,7 @@ sim/gather/run.ts [393] The evening as it is played, from the door to the coats.
 sim/gather/view.ts [55] What the room looks like to the player: who is standing where, what can be said about each group from across the floor, and
 
 ## src/sim/heist
-sim/heist/after.ts [389] What a night comes to. Who got home and who was carried, what was in the car when it stopped, whose envelope is thin, and what
+sim/heist/after.ts [396] What a night comes to. Who got home and who was carried, what was in the car when it stopped, whose envelope is thin, and what
 sim/heist/build.ts [158] From a job on the board to a building a man can walk about in: which plan it is, what is in it and what that is worth, who
 sim/heist/deeds.ts [191] The things that can happen on the night, one at a time: a noise, a call to the precinct, a man tied to a chair, a shot. The
 sim/heist/env.ts [142] What every rule of the night has in its hands: the place, the men, the clock and the night's own dice. The night never
