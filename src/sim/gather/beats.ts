@@ -16,7 +16,7 @@ import { beliefOdds, learnSecret, rethink } from '../talk/tells';
 import { giveWord, wordOn } from '../talk/word';
 import { desks } from '../force/kit';
 import { canCome } from './guests';
-import { above, chance, cleric, hostOf, isThere, lim, mv, nerve, presence, put, registerBeats, ROOMS, sorePair, take, tell, there, wits, word, type BeatDef } from './kit';
+import { above, chance, cleric, hostOf, isThere, lim, mv, nerve, presence, put, registerBeats, ROOMS, sorePair, take, tell, there, turns, wits, word, type BeatDef } from './kit';
 
 const sore = (w: World, x: Person, me: Person) => getRel(w, x.id, me.id)?.mems.filter((m) => m.kind === 'wound' || m.kind === 'betrayal' || m.kind === 'humiliation' || m.kind === 'slight').sort((a, b) => b.w - a.w)[0];
 /** What one holds against the other weighs a little less, or a little more. */
@@ -95,13 +95,18 @@ const quarrel: BeatDef = {
       if (host && !r.mine) remember(w, host.id, me.id, { kind: 'esteem', act: 'kept_the_peace', w: 5 });
     } else if (key === 'a' || key === 'b') {
       const x = key === 'a' ? a : b, y = key === 'a' ? b : a;
-      tell(r, `You said it so that it carried. ${first(x)} stood up straighter. ${first(y)} looked at you, and then looked at you again.`);
+      tell(r, turns(c, 'sided', [`You said it so that it carried. ${first(x)} stood up straighter. ${first(y)} looked at you, and then looked at you again.`, `“${first(x)}'s right,” you said. You hadn't thought about it. You saw it land on ${first(y)}, and you saw ${him(y)} put it somewhere safe.`]));
       remember(w, x.id, me.id, { kind: 'bond', act: 'took_my_side', w: 9, victim: y.id });
       remember(w, y.id, me.id, { kind: 'slight', act: 'took_other_side', w: 9, victim: x.id });
       take(r, `You took ${first(x)}'s side against ${nm(y)}, with people listening.`);
       if (rng.chance(0.35)) fight(); else tell(r, `With two against one it wasn't worth a clean shirt. ${first(y)} went and stood by the window.`);
     } else if (rng.chance(0.55)) fight();
-    else tell(r, `Somebody's grandmother got up and hit ${first(a)} with her handbag. That was the end of it. Everybody agreed afterwards that there must have been an iron in the bag.`);
+    else tell(r, turns(c, 'cooled', [
+      `Somebody's grandmother got up and hit ${first(a)} with her handbag. That was the end of it. Everybody agreed afterwards that there must have been an iron in the bag.`,
+      r.kind === 'wedding' && `The cake came in. You can't hit anybody while a cake is going past. When it had gone they were on different sides of the room, and neither of them would say who'd moved.`,
+      r.kind === 'wake' && `They'd forgotten how loud they were doing it. The prayers had stopped, and everybody was listening. They both sat down, a long way apart, and looked at the flowers.`,
+      `The lights went, all of them, for about as long as it takes to say so. When they came on again there were two people standing between ${first(a)} and ${first(b)}, and nobody felt like starting from the beginning.`,
+    ]));
   },
 };
 
@@ -129,20 +134,20 @@ const grudge: BeatDef = {
     const { w, rng } = c, x = P(w, q.who), m = x && getRel(w, x.id, me.id)?.mems.find((y) => y.id === q.ref);
     if (!isAlive(x)) return;
     if (key === 'laugh') {
-      if (rng.chance(chance(presence(me)))) { tell(r, `You drank to ${him(x)}. It's hard work, shouting at somebody who's drinking your health. After a minute ${he(x)} sat down and asked where the bread had gone.`); ease(w, x, me, 0.88); others(c, me, r, 'laughed_it_off', 4, 3, [x.id]); }
-      else { tell(r, `You laughed. Nobody else did. You could hear the ice.`); me.standing = lim(me.standing - 1); }
+      if (rng.chance(chance(presence(me)))) { tell(r, turns(c, 'laugh+', [`You drank to ${him(x)}. It's hard work, shouting at somebody who's drinking your health. After a minute ${he(x)} sat down and asked where the bread had gone.`, `“It's all true,” you told the table, “and you should hear the parts ${he(x)}'s leaving out.” Somebody pulled out a chair for ${him(x)}. ${He(x)} looked at the chair, and got into it.`])); ease(w, x, me, 0.88); others(c, me, r, 'laughed_it_off', 4, 3, [x.id]); }
+      else { tell(r, turns(c, 'laugh-', [`You laughed. Nobody else did. You could hear the ice.`, `You lifted your glass to ${him(x)}. ${He(x)} lifted ${his(x)} own, and poured it out on the floor, slowly, and put it down empty in front of you.`])); me.standing = lim(me.standing - 1); }
     } else if (key === 'back') {
       remember(w, x.id, me.id, { kind: 'slight', act: 'quick_tongue', w: 7 });
       if (rng.chance(chance(wits(me, x)))) { tell(r, rng.pick([`You said one thing, quite quietly, about ${his(x)} mother-in-law and a rowing boat, and the table had gone before ${he(x)}'d worked it out.`, `“Sit down,” you said, “you're blocking the soup.” It'll be all over the ward by Monday. ${He(x)} sat.`])); me.standing = lim(me.standing + 1); others(c, me, r, 'repeated_it', 4, 3, [x.id]); take(r, `They'll be repeating what you said to ${first(x)}.`); }
-      else tell(r, `It was a good answer. It would've been better if you hadn't had to say it twice.`);
+      else tell(r, turns(c, 'back-', [`It was a good answer. It would've been better if you hadn't had to say it twice.`, `You said the sort of thing that comes out well in the car. ${He(x)} let it lie there, and so did everybody.`]));
     } else if (key === 'door') {
       goesOut(r, x.id);
-      tell(r, `Two of the cousins took an elbow each. ${first(x)}'s feet were still making the argument when they got to the stairs.`);
+      tell(r, turns(c, 'thrown', [`Two of the cousins took an elbow each. ${first(x)}'s feet were still making the argument when they got to the stairs.`, `You only had to look at the door. They had ${him(x)} through it in the middle of a word. The hat went after ${him(x)}. Whoever threw it threw it quite gently.`]));
       remember(w, x.id, me.id, { kind: 'slight', act: 'had_walked_out', w: 11 });
       const h = hostOf(w, r);
       if (h && h.id !== x.id) remember(w, h.id, me.id, { kind: 'esteem', act: 'kept_the_peace', w: 5 });
     } else {
-      tell(r, `You let ${him(x)} say all of it. When ${he(x)}'d finished there wasn't a sound but the fan. ${He(x)} sat down first. Then somebody passed you the salt, which was kind, because you hadn't got any food.`);
+      tell(r, turns(c, 'hadit', [`You let ${him(x)} say all of it. When ${he(x)}'d finished there wasn't a sound but the fan. ${He(x)} sat down first. Then somebody passed you the salt. It was kind of them. You hadn't got any food.`, `You stood there and had it, and it was mostly right. By the end ${he(x)} was crying, and furious about it. You gave ${him(x)} your handkerchief. ${He(x)} took it, and that made it worse.`]));
       if (m) { m.w *= 0.72; const rel = getRel(w, x.id, me.id); if (rel) recompute(rel); }
       me.rep.honour = lim(me.rep.honour + 1, -100, 100); take(r, `${first(x)} has said it now, and you stood there. It weighs less than it did.`);
     }
@@ -156,7 +161,9 @@ const called: BeatDef = {
   open: (c, me, r) => {
     const { w, rng } = c, x = caller(w, me, r);
     if (!x) return;
-    tell(r, rng.pick([
+    void rng;
+    tell(r, turns(c, 'called', [
+      `A drink came that you hadn't asked for. “With ${nm(x)}'s compliments,” said the waiter, “and would you bring it over.”`,
       `A boy in a borrowed jacket had been sent to find you. ${nm(x)} would like a minute, if you had one. He'd been told to say “if you had one.”`,
       `${nm(x)} looked at you across the room, and then at the door, and got up. ${He(x)} didn't look back to see if you were coming.`,
       `Somebody touched your arm. “When you've finished your drink,” they said. ${nm(x)} was sitting by ${x.sex === 'm' ? 'himself' : 'herself'} with an empty chair pulled out.`,
@@ -182,10 +189,14 @@ const numbers: BeatDef = {
   weight: (w, me) => (me.outfitId !== null && yearOf(w.day) >= 1926 ? 0.7 + (me.heat ?? 0) * 0.012 : 0),
   open: (c, _me, r) => {
     const y = yearOf(c.w.day);
-    tell(r, y < 1947 ? `There was a man across the street writing down the numbers of the cars. He had a flat hat and a cold, and he'd been at it since noon.`
+    const more = y < 1947 ? `Two men were sitting in a Ford across the road with the windows down and a newspaper each. One of the newspapers was upside down.`
+      : y < 1972 ? `There were men on the roof of the laundry who weren't mending it. Every time the door opened one of them bent down behind the chimney, and something clicked.`
+        : y < 2010 ? `A man with a hot-dog cart had set up on the corner, where there isn't any trade, and he had no mustard. One of the children had reported it.`
+          : `Something small was hanging in the air over the car park, about as high as a church, and humming. One of the children waved at it. It came down a little to look at him.`;
+    tell(r, turns(c, 'numbers', [more, y < 1947 ? `There was a man across the street writing down the numbers of the cars. He had a flat hat and a cold, and he'd been at it since noon.`
       : y < 1972 ? `There was a florist's van over the road that hadn't sold a flower all day. When the sun came round you could see the lens.`
         : y < 2000 ? `The telephone company had been up the same pole since people started arriving. One of them was waving away a wasp with a camera.`
-          : `There was a grey car with two people in it who had been having the same argument for three hours, without either of them opening ${c.rng.chance(0.5) ? 'his' : 'her'} mouth.`);
+          : `There was a grey car with two people in it who had been having the same argument for three hours, without either of them opening their mouth.`]));
     return {};
   },
   answers: () => [mv('food', 'Send them out a plate', 'With compliments.'), mv('kitchen', 'Arrange to go home by the kitchen', 'They can\'t write down what they don\'t see.'), mv('wave', 'Stand on the step and give them your good side', 'The men will like it. So will the file.')],
@@ -241,8 +252,8 @@ const uninvited: BeatDef = {
       remember(w, x.id, me.id, { kind: 'slight', act: 'said_not_today', w: 9 });
       if (ok) { goesOut(r, x.id); tell(r, `“Not today,” you said. ${first(x)} looked over your shoulder for as long as it takes to count a room, and gave you the ${r.kind === 'wake' ? 'flowers' : 'box'} to hold, and went.`); remember(w, h.id, me.id, { kind: 'debt', act: 'went_to_the_door', w: 9 }); me.standing = lim(me.standing + 1); take(r, `${first(h)} saw who went to the door.`); }
       else { tell(r, `You said it. ${first(x)} went round you, like a man going round a puddle, and up the room on ${his(x)} own.`); me.standing = lim(me.standing - 1); remember(w, h.id, me.id, { kind: 'esteem', act: 'went_to_the_door', w: 4 }); }
-    } else if (soft) { thaw(0.86); tell(r, `${first(h)} went to ${him(x)}. It took a long time to cross that floor. Neither of them said anything, and then ${first(h)} took ${his(x)} coat.`); }
-    else { goesOut(r, x.id); tell(r, `${first(h)} turned ${his(h)} chair round to face the wall. ${first(x)} put down what ${he(x)} was carrying, very gently, and left it there. Nobody has gone near it.`); }
+    } else if (soft) { thaw(0.86); tell(r, turns(c, 'let in', [`${first(h)} went to ${him(x)}. It took a long time to cross that floor. Neither of them said anything, and then ${first(h)} took ${his(x)} coat.`, `${first(h)} looked at ${him(x)} for as long as it takes to boil an egg. “You're letting the cold in,” ${he(h)} said. ${first(x)} shut the door behind ${him(x)}, and was on this side of it when it shut.`])); }
+    else { goesOut(r, x.id); tell(r, turns(c, 'kept out', [`${first(h)} turned ${his(h)} chair round to face the wall. ${first(x)} put down what ${he(x)} was carrying, very gently, and left it there. Nobody has gone near it.`, `“I don't see anybody,” said ${first(h)}, into all that quiet. “Does anybody see anybody?” ${first(x)} waited for about as long as you'd wait for a trolley. Then the door was shut, and there was nobody at it.`])); }
   },
 };
 
@@ -257,7 +268,8 @@ const door: BeatDef = {
       if (!s || !isAlive(y)) continue;
       put(r, y.id, r.guests.find((g) => g.id === x.id)!.spot);
       learnSecret(w, s);
-      tell(r, c.rng.pick([
+      tell(r, turns(c, 'door', [
+        `You'd gone down for ice. The light in the cellar was off, and then it was on, and ${nm(x)} was doing up a button that wasn't ${his(x)} own. ${nm(y)} was looking hard at the ice.`,
         `You went to get your cigarettes and opened the wrong door. ${nm(x)} was in among the coats with ${nm(y)}, and neither of them was looking for a hat.`,
         `The door to the linen room was open the width of a hand. ${nm(x)} was in there with ${nm(y)}, sitting on the tablecloths. They weren't doing anything. They were just holding on, and it was worse than if they had been.`,
       ]));
@@ -282,9 +294,10 @@ const widow: BeatDef = {
   open: (c, me, r) => {
     const { w, rng } = c, d = killing(w, r), h = hostOf(w, r), dead = P(w, r.about[0]);
     if (!d || !h || !dead) return;
+    void rng;
     tell(r, d.actor === me.id
-      ? `${nm(h)} took both your hands in ${his(h)}. They were very cold. ${He(h)} said you had always been straight with ${first(dead)}. ${He(h)} said that ${he(h)} was glad it was you standing there. “If you hear who it was,” ${he(h)} said.`
-      : rng.pick([`${nm(h)} had you by the sleeve before you had got your arm out of it. “You hear things,” ${he(h)} said. “Tell me who.”`, `${nm(h)} hadn't cried all evening, and people had remarked on it. ${He(h)} sat down next to you and looked at the box. “Somebody in this room knows,” ${he(h)} said. “Is it you?”`]));
+      ? turns(c, 'widow!', [`${nm(h)} had kept you a chair in the front row. “${dead.sex === 'm' ? 'He' : 'She'} liked you,” ${he(h)} said. “${dead.sex === 'm' ? 'He' : 'She'} didn't like people.” You looked where you were supposed to look. ${He(h)} took hold of your arm. “You'd tell me,” ${he(h)} said. “If you knew.”`, `${nm(h)} took both your hands in ${his(h)}. They were very cold. ${He(h)} said you had always been straight with ${first(dead)}. ${He(h)} said that ${he(h)} was glad it was you standing there. “If you hear who it was,” ${he(h)} said.`])
+      : turns(c, 'widow', [`“They'll none of them tell me,” said ${nm(h)}. ${He(h)} was looking straight ahead of ${him(h)}, and nodding to people as they went by. “They all say how sorry they are, and then they look at each other. You tell me. Who was it?”`, `${nm(h)} had you by the sleeve before you had got your arm out of it. “You hear things,” ${he(h)} said. “Tell me who.”`, `${nm(h)} hadn't cried all evening, and people had remarked on it. ${He(h)} sat down next to you and looked at the box. “Somebody in this room knows,” ${he(h)} said. “Is it you?”`]));
     return { who: h.id, ref: d.id };
   },
   answers: (w, me, r, q) => {
@@ -319,26 +332,73 @@ const widow: BeatDef = {
   },
 };
 
+/** What there is to say about the dead, when it is true of them. */
+const PRAISE: [string, (d: Person) => string][] = [
+  ['generous', (d) => `You said that one winter ${he(d)} had bought a coat for every child on the stair, and had told each of them that it was from somebody else. A woman in the fourth row put her hand up to her collar.`],
+  ['familyman', (d) => `You said that whatever ${he(d)} was in the middle of, and whoever ${he(d)} was in the middle of it with, ${he(d)} stopped at six o'clock and went home to eat. One of the children sat up straight.`],
+  ['proud', (d) => `You said that ${he(d)} had worn the same grey hat for eleven years, because a man had once told ${him(d)} that it was a good hat. It was on the chair next to ${him(d)}. People looked at it.`],
+  ['honest', (d) => `You said that ${he(d)} had told you once exactly what was wrong with you, on a Tuesday, in front of people, and that you'd gone home and fixed most of it.`],
+  ['ruthless', (d) => `You said that ${he(d)} was hard, and that you had crossed the road from ${him(d)} more than once, and that you'd never seen ${him(d)} do it to anybody smaller. It was nearly true. They were grateful for it.`],
+  ['oldschool', (d) => `You said that ${he(d)} never got up from a table without going in to thank whoever had cooked. There was some looking at shoes among the younger men.`],
+  ['devout', (d) => `You said that ${he(d)} had gone to pray every morning before it was light, and had never once told anybody else that they ought to.`],
+  ['patient', (d) => `You said you'd seen ${him(d)} wait four hours in a car for somebody who wasn't coming, and then wait one more, in case. Somebody at the back made a noise. He'd been the one who hadn't come.`],
+  ['veteran', (d) => `You said where ${he(d)} had been in the war, because ${he(d)} never had. The family hadn't known the name of the town. ${He(d)} had told you once, in a car, at a red light.`],
+];
+const LAUGHS: [string, (d: Person) => string][] = [
+  ['gambler', (d) => `You said that ${he(d)} had borrowed ten dollars off you for a certainty, and that you'd been watching ${him(d)} all evening in case ${he(d)} sat up and asked for ten more. They howled. Two men behind you began working out what ${he(d)} had owed them.`],
+  ['drinker', (d) => `You said that ${he(d)} had been thrown out of every bar on the avenue, and asked back into all of them. You could see heads nodding along the rows, one from each bar.`],
+  ['paranoid', (d) => `You said that ${he(d)} always took the chair that faced the door. Everybody looked at how the box was lying. It faced the door. It went round the room a row at a time.`],
+  ['greedy', (d) => `You said that ${he(d)} could have told you what everything in that room had cost. “${He(d)}'d tell you now,” you said, “if you'd let ${him(d)} up.”`],
+  ['hotblooded', (d) => `You said that ${he(d)} had once put a chair through a window on your account, over something you'd already forgotten. There was a good deal of laughing. Some of them had been sitting by the window.`],
+];
 /** The player stands up and says something. Used by the beat, and by the move of his own accord. */
 export function speak(c: Ctx, me: Person, r: Room, tone: string) {
   const { w, rng } = c, h = hostOf(w, r), dead = r.kind === 'wake' ? P(w, r.about[0]) : undefined;
   r.used.push('words');
   const p = chance(presence(me) + (tone === 'short' ? 0.18 : tone === 'joke' ? -0.06 : 0) + (tone === 'joke' && r.kind === 'wake' ? -0.1 : 0)), ok = rng.chance(p);
   if (ok) {
+    const H = h && !r.mine ? first(h) : cleric(h);
     tell(r, dead
-      ? tone === 'joke' ? `You told them about ${first(dead)} and the horse. There was a terrible silence, and then from the front row somebody began to laugh, and it was ${h ? first(h) : 'the family'}, and then it was everybody, and people were holding on to the chairs.`
-        : tone === 'short' ? `“${first(dead)} never owed anybody a dollar on a Friday,” you said, “and ${he(dead)} never let you forget it if you did.” You sat down. A man at the back said, “That's right.”`
-          : `You said what ${he(dead)} was like at the end of a night, when the place was shut and ${he(dead)} was putting the chairs up. Nobody had known that you knew that. The pen on its string had stopped swinging.`
-      : tone === 'joke' ? `You did ${h && !r.mine ? first(h) : cleric(h)}. You did the walk, and you did the voice, and you did the business with the spectacles. ${h && !r.mine ? `${first(h)} had to be hit on the back.` : `${cap(cleric(h))} had to be hit on the back.`}`
-        : tone === 'short' ? `You lifted your glass and said eleven words, and they were good ones, and you sat down before anybody had time to look at their watch.`
-          : r.kind === 'wedding' ? `You talked about a kitchen with nothing in it and two people in the kitchen. You didn't know you were going to. When you looked up half the women were at their eyes with the good napkins.` : `You thanked the cook by name, and the cook's mother, and then you said who wasn't there this year, and you got all of them.`);
+      ? tone === 'joke' ? turns(c, 'eulogy joke', [...LAUGHS.map(([t, f]) => has(dead, t) && f(dead)),
+        `You told them about ${first(dead)} and the horse. There was a terrible silence, and then from the front row somebody began to laugh, and it was ${h ? first(h) : 'the family'}, and then it was everybody, and people were holding on to the chairs.`,
+        `You did ${first(dead)} trying to get a refund on a hat. You'd forgotten how well you did ${him(dead)}. For about a minute ${he(dead)} was in the room and upright, and then you sat down, and ${he(dead)} wasn't.`])
+        : tone === 'short' ? turns(c, 'eulogy short', [
+          `“${first(dead)} never owed anybody a dollar on a Friday,” you said, “and ${he(dead)} never let you forget it if you did.” You sat down. A man at the back said, “That's right.”`,
+          `“${first(dead)} would've been out of here an hour ago,” you said. There was a laugh, and then a good deal of blowing of noses.`,
+          `You said ${his(dead)} name, and that you didn't expect to meet another one. Then you sat down, and the chair creaked, and that was the only noise there was.`])
+          : turns(c, 'eulogy', [...PRAISE.map(([t, f]) => has(dead, t) && f(dead)),
+            `You said what ${he(dead)} was like at the end of a night, when the place was shut and ${he(dead)} was putting the chairs up. Nobody had known that you knew that. The pen on its string had stopped swinging.`,
+            `You told them the last thing ${he(dead)} ever said to you. It was only about the price of fish. You got as far as the fish.`])
+      : tone === 'joke' ? turns(c, 'toast joke', [
+        `You did ${H}. You did the walk, and you did the voice, and you did the business with the spectacles. ${cap(H)} had to be hit on the back.`,
+        r.kind === 'wedding' && `You told them what the groom had asked you out on the steps. The groom put his head down on the table. The bride hit him with a napkin, and then she came round and hit you.`,
+        `It was the one about the bishop's car. They knew it. They were ahead of you by the end, and shouting it.`,
+        `You read out the bill for the food, line by line, in the voice of a judge. ${cap(H)} wept. The cook stood up and bowed at the fish.`])
+        : tone === 'short' ? turns(c, 'toast short', [
+          `You lifted your glass and said eleven words, and they were good ones, and you sat down before anybody had time to look at their watch.`,
+          r.kind === 'wedding' && `“Be kind to each other,” you said, “and never lend money to her uncle.” It took the roof off. The uncle laughed as well, a little after everybody else.`,
+          `You said that it was a good table, and that you'd sat at some bad ones. That was all. People hit the wood with their hands.`])
+          : r.kind === 'wedding' ? turns(c, 'toast wedding', [
+            `You talked about a kitchen with nothing in it and two people in the kitchen. You didn't know you were going to. When you looked up half the women were at their eyes with the good napkins.`,
+            `You told them about a lamp your mother and father had, and who'd been let choose it. You'd only meant to say good luck. ${h && !r.mine ? `${first(h)} got up and came round the table and kissed you on the forehead.` : 'An old man you didn\'t know came round the table and kissed you on the forehead.'}`])
+            : turns(c, 'toast', [
+              `You thanked the cook by name, and the cook's mother, and then you said who wasn't there this year, and you got all of them.`,
+              `You went round the table by the chairs, and said who'd been sitting in each of them the first year you came. There were other people in some of them now. They looked down at what they were sitting on.`]));
     others(c, me, r, 'spoke_for_us', tone === 'joke' ? 6 : 5, 5); me.standing = lim(me.standing + (tone === 'short' ? 1 : 2));
     if (h && h.id !== me.id) remember(w, h.id, me.id, { kind: 'bond', act: 'spoke_for_us', w: 9 });
     take(r, 'You said a few words, and they were the right ones.');
   } else {
-    tell(r, tone === 'joke' ? `It was the story about the goat. Half way through you remembered who had been in it, and that he was sitting by the window, and that he'd never known it was him.`
-      : tone === 'short' ? `You got to the end of it very quickly and found that there wasn't one. Somebody said “hear, hear,” to be kind.`
-        : `It went on. You could hear it going on. A child asked if it was nearly finished, and was told to be quiet, and asked again.`);
+    tell(r, tone === 'joke' ? turns(c, 'fell joke', [
+      `It was the story about the goat. Half way through you remembered who had been in it, and that he was sitting by the window, and that he'd never known it was him.`,
+      `You got to the end of it before you'd got to the middle. Somebody's uncle explained it to the table afterwards, and got the laugh.`,
+      `There was a word in it. You heard it go out over the tables, and you watched it get to ${cleric(h)}, who was very good about it. The women weren't.`])
+      : tone === 'short' ? turns(c, 'fell short', [
+        `You got to the end of it very quickly and found that there wasn't one. Somebody said “hear, hear,” to be kind.`,
+        `You said, “Well.” Then you said, “Well,” again. It was over before the people at the back had turned round.`])
+        : turns(c, 'fell', [
+          `It went on. You could hear it going on. A child asked if it was nearly finished, and was told to be quiet, and asked again.`,
+          `You said too much. You could tell when, from how quietly they'd all begun to look after their bread.`,
+          `Your voice went, half way, and it wasn't even at the sad part. You finished it in the passage, to a waiter.`]));
     me.standing = lim(me.standing - (tone === 'joke' ? 2 : 1));
     if (h && h.id !== me.id && tone === 'joke') remember(w, h.id, me.id, { kind: 'slight', act: 'wrong_words', w: 6 });
     take(r, 'You said a few words, and they were the wrong ones.');
@@ -352,12 +412,12 @@ export const speeches = (me: Person, r: Room) => [
 const spoon: BeatDef = {
   k: 'spoon',
   weight: (w, me, r) => (!r.used.includes('words') && age(w, me) >= 18 && r.kind !== 'feast' && (me.standing >= 18 || r.mine || hostOf(w, r)?.houseId === me.houseId) ? 1.1 : 0),
-  open: (c, _me, r) => { tell(r, r.kind === 'wake' ? `There was a gap after ${cleric(hostOf(c.w, r))} had finished. It got longer. Then one or two of them turned round in their chairs, and they were looking at you.` : c.rng.pick([`Somebody hit a glass with a spoon, and then they all did, and they were looking at you.`, `“Say something!” a woman shouted, and the table took it up, and somebody turned off the music so as to hear.`])); return {}; },
+  open: (c, _me, r) => { tell(r, r.kind === 'wake' ? `There was a gap after ${cleric(hostOf(c.w, r))} had finished. It got longer. Then one or two of them turned round in their chairs, and they were looking at you.` : turns(c, 'spoon', [(r.kind === 'wedding' || r.kind === 'party') && `The trumpet stopped. Somebody had got up and put a hand over the end of it. “Quiet for ${_me.first}!” he was shouting. You hadn't said anything about saying anything.`, r.kind === 'table' && `The plates had been cleared, and nobody was getting up. ${hostOf(c.w, r) && !r.mine ? first(hostOf(c.w, r)!) : 'Somebody'} tapped the table by your glass with one finger. “Go on, then,” ${hostOf(c.w, r) && !r.mine ? he(hostOf(c.w, r)!) : 'they'} said.`, `Somebody hit a glass with a spoon, and then they all did, and they were looking at you.`, `“Say something!” a woman shouted, and the table took it up, and somebody turned off the music so as to hear.`])); return {}; },
   answers: (_w, me, r) => [...speeches(me, r), mv('no', 'Shake your head, and sit down')],
   run: (c, me, r, _q, key) => {
     if (key !== 'no') { speak(c, me, r, key); return; }
     r.used.push('words');
-    tell(r, `You put up a hand and shook your head, and somebody else was already on his feet. He's still talking.`);
+    tell(r, turns(c, 'spoon-', [`You put up a hand and shook your head, and somebody else was already on his feet. He's still talking.`, `You said that you'd lost your voice. Somebody at the back said that it was the first good news all day, and that got the laugh yours would have got.`]));
   },
 };
 

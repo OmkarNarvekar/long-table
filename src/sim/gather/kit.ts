@@ -22,8 +22,8 @@ export interface RoomDef {
   /** Whoever's evening it is sees the player come in. */
   greet: (c: Ctx, host: Person, me: Person, r: Room) => string;
   /** Small things that happen in the room. */
-  air: (w: World, r: Room) => readonly string[];
-  coats: (w: World, r: Room) => readonly string[];
+  air: (w: World, r: Room) => readonly (string | false)[];
+  coats: (w: World, r: Room) => readonly (string | false)[];
 }
 export const ROOMS = {} as Record<RoomKind, RoomDef>;
 export function registerRooms(list: RoomDef[]) { for (const d of list) ROOMS[d.kind] = d; }
@@ -53,7 +53,7 @@ const PAST: Record<string, string> = {
 /** What he chose, as it is told afterwards: "Shake your head, and sit down" is "You shook your head, and sat down." */
 export function past(label: string): string {
   const s = label.replace(/\s*\([^)]*\)$/, '').trim();
-  if (/^["“]/.test(s)) return s;
+  if (/^["“]/.test(s)) { const q = s.replace(/[”"]$/, ''); return `${q}${/[.!?,]$/.test(q) ? '' : ','}” you said.`; }
   const t = s.replace(/^\w+/, (v) => PAST[v.toLowerCase()] ?? v.toLowerCase()).replace(/( and )(\w+)/g, (_m, a: string, v: string) => a + (PAST[v] ?? v))
     .replace(/\bisn't\b/g, "wasn't").replace(/\bis\b/g, 'was').replace(/\bare\b/g, 'were').replace(/\bhas been\b/g, 'had been').replace(/\bwill\b/g, 'would').replace(/'ll\b/g, "'d").replace(/\bcan\b/g, 'could').replace(/\bwants\b/g, 'wanted').replace(/\bsees\b/g, 'saw');
   return `You ${t}${/[.!?”]$/.test(t) ? '' : '.'}`;
@@ -64,6 +64,16 @@ export const cleric = (h: Person | undefined) => (h?.heritage === 'jewish' ? 'th
 export const met = (w: World, a: Person, b: Person) => (a.outfitId !== null && a.outfitId === b.outfitId) || a.houseId === b.houseId || !!getRel(w, a.id, b.id)?.mems.length || !!getRel(w, b.id, a.id)?.mems.length;
 /** One of several that has not been used this evening. */
 export const fresh = (c: Ctx, r: Room, xs: string[]): string => { const ys = xs.filter((s) => !r.lines.some((l) => l.text.startsWith(s.slice(0, 24)))); return c.rng.pick(ys.length ? ys : xs); };
+/** One of several, and none of them a second time until all of them have been used, over however many years. An entry that does
+ *  not fit tonight is false, so that the rest keep their places in the list. */
+export function turns(c: Ctx, key: string, xs: readonly (string | false | undefined)[]): string {
+  const marks = (c.w.player.marks ??= {}), k = `turn:${key}`, fits = xs.map((s, i) => (s ? i : -1)).filter((i) => i >= 0);
+  let free = fits.filter((i) => !((marks[k] ?? 0) & (1 << i)));
+  if (!free.length) { marks[k] = 0; free = fits; }
+  const i = c.rng.pick(free);
+  marks[k] = (marks[k] ?? 0) | (1 << i);
+  return xs[i] as string;
+}
 export const take = (r: Room, text: string) => { if (text && !r.got.includes(text)) r.got.push(text); };
 export const mv = (key: string, label: string, hint?: string, off?: string, subs?: TalkMove[]): TalkMove => ({ key, label, hint, ...(off ? { req: off, off: true } : {}), ...(subs ? { subs } : {}) });
 

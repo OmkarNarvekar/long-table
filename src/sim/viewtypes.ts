@@ -147,6 +147,7 @@ export interface AskView {
 export interface RoomPerson { who: PersonRef; as: string; stand: string; want?: string; sore?: boolean; due?: boolean; been?: boolean; acts: import('./types').TalkMove[] }
 export interface RoomView {
   kind: import('./types').RoomKind; title: string; at: string; left: number; mine: boolean; done: boolean; got: string[];
+  me: PersonRef;
   spots: { key: string; label: string; here: boolean; line: string; people: RoomPerson[] }[];
   lines: { by: 'you' | 'him' | 'room'; who?: string; text: string }[];
   moves: import('./types').TalkMove[];

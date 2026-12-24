@@ -15,7 +15,7 @@ import { sum } from '../talk/places';
 import { closeTalk } from '../talk/sitdown';
 import { giversOf, helpWant, knowsWant, learnWant, outfitFor } from '../talk/wants';
 import { canCome, choose, stand, watchSpot } from './guests';
-import { above, BEATS, chance, does, fair, fresh, hostOf, isThere, lim, likes, met, mv, past, presence, put, ROOMS, says, spotOf, take, tell, there, wits, word } from './kit';
+import { above, BEATS, chance, does, fair, fresh, hostOf, isThere, likes, lim, met, mv, past, presence, put, ROOMS, says, spotOf, take, tell, there, turns, wits, word } from './kit';
 import { hall, parlour } from './rooms';
 import { ease, speak, speeches } from './beats';
 import { spent } from './beats2';
@@ -58,17 +58,17 @@ export function openRoom(c: Ctx, o: OpenRoom): Room | undefined {
 // ---------------------------------------------------------------- the two ways of talking to somebody in it
 
 const kindOf = (w: World): RoomKind => w.player.room?.kind ?? 'party';
-const pickOne = (c: Ctx, by: Partial<Record<RoomKind, string[]>> & { all: string[] }, share = 0.7) => { const xs = by[kindOf(c.w)]; return c.rng.pick(xs && c.rng.chance(share) ? xs : by.all); };
+const pickOne = (c: Ctx, by: Partial<Record<RoomKind, string[]>> & { all: string[] }, share = 0.7, key = 'over') => { const k = kindOf(c.w), xs = by[k]; return xs && c.rng.chance(share) ? turns(c, `${key}:${k}`, xs) : turns(c, key, by.all); };
 registerPlaces([
   {
     key: 'room', label: () => 'Here', hint: () => '', at: (w) => w.player.room?.title ?? 'a party', fits: () => false, hours: 0, turns: 3, guard: -8, temper: -6, crowd: true,
     scene: (c, _me, x) => pickOne(c, {
-      wedding: [`You took the empty chair next to ${first(x)}. There was a handbag on it, and you held the handbag.`, `It was too loud to talk. You put your mouth by ${first(x)}'s ear and talked.`],
-      wake: [`You stood next to ${first(x)}, and the two of you looked at the flowers.`, `You sat down on the next folding chair to ${first(x)}'s. It folded, a little.`],
-      feast: [`${first(x)} had a sausage in a roll, and a good deal of it was on ${his(x)} cuff.`, `You got ${first(x)} out of the crowd and up against a lamp-post, where you could hear.`],
-      table: [`You got ${first(x)} in the corner by the coats, with a tangerine each.`, `${first(x)} moved over on the stairs to let you sit.`],
-      party: [`You put a fresh glass in ${first(x)}'s hand, and that was worth a minute.`],
-      all: [`${first(x)} had a plate in one hand and a glass in the other and no way of eating. You took the glass.`, `${first(x)} saw you coming, and got rid of the man ${he(x)} was talking to.`],
+      wedding: [`You took the empty chair next to ${first(x)}. There was a handbag on it, and you held the handbag.`, `It was too loud to talk. You put your mouth by ${first(x)}'s ear and talked.`, `${first(x)} was guarding a plate of almonds from the children. You were let have one.`, `You got ${first(x)} by the cake, where nobody stands, in case they're asked to cut it.`],
+      wake: [`You stood next to ${first(x)}, and the two of you looked at the flowers.`, `You sat down on the next folding chair to ${first(x)}'s. It folded, a little.`, `${first(x)} was reading the cards on the wreaths. You read a few of them too.`, `You found ${first(x)} downstairs with a cup and no saucer.`],
+      feast: [`${first(x)} had a sausage in a roll, and a good deal of it was on ${his(x)} cuff.`, `You got ${first(x)} out of the crowd and up against a lamp-post, where you could hear.`, `You stood in line for clams with ${first(x)}. It was a long line, and that was the use of it.`],
+      table: [`You got ${first(x)} in the corner by the coats, with a tangerine each.`, `${first(x)} moved over on the stairs to let you sit.`, `${first(x)} had been told to open the wine, and was glad of the company.`],
+      party: [`You put a fresh glass in ${first(x)}'s hand, and that was worth a minute.`, `You asked ${first(x)} if ${he(x)} had everything ${he(x)} wanted. ${He(x)} looked round, and said that ${he(x)}'d need to think.`],
+      all: [`${first(x)} had a plate in one hand and a glass in the other and no way of eating. You took the glass.`, `${first(x)} saw you coming, and got rid of the man ${he(x)} was talking to.`, `You waited until ${first(x)} had finished with somebody's aunt.`, `${first(x)} pulled a chair out for you with one foot.`],
     }),
     room: (w) => (kindOf(w) === 'wake' ? ['Somebody asked you both, in a whisper, if you had signed the book.', 'A woman you didn\'t know took both your hands, and said that he was at peace, and then took somebody else\'s.', 'The man in front had stopped turning the pages of his prayer book.']
       : ['A child ran between you, and then another child, and then a waiter.', 'Somebody\'s aunt kissed you both and went away again.', 'The man at the next table had stopped chewing.', 'You had to stop while they brought a tray through.']),
@@ -76,12 +76,12 @@ registerPlaces([
   {
     key: 'aside', label: () => 'Outside', hint: () => '', at: (w) => `${w.player.room?.title ?? 'a party'}, outside`, fits: () => false, hours: 0, turns: 4, guard: -4, temper: -2, private: true,
     scene: (c, _me, x) => pickOne(c, {
-      wake: [`You went down the side steps into the alley. There was a hearse standing there with a boy asleep at the wheel.`],
-      feast: [`You stepped into a doorway off the street. There were two people in it already, and they went and found another one.`],
-      table: [`You went out on the back porch without your coats, and neither of you was going to be the first to mention it.`],
-      party: [`You climbed out on the fire escape. The iron was cold, and you could see into eleven kitchens.`],
-      all: [`You went out through the kitchen and stood among the crates. The door had a round window in it, and there was a face in the window, and then a different face.`, `The whole room watched ${first(x)} put down ${his(x)} glass and go out after you.`],
-    }, 0.8),
+      wake: [`You went down the side steps into the alley. There was a hearse standing there with a boy asleep at the wheel.`, `You walked ${first(x)} as far as the corner and stood under the undertaker's awning. The rain had held off. It was only the awning dripping.`],
+      feast: [`You stepped into a doorway off the street. There were two people in it already, and they went and found another one.`, `You walked ${first(x)} down to where the lights stopped. It was quieter there, and it smelled of the river.`],
+      table: [`You went out on the back porch without your coats, and neither of you was going to be the first to mention it.`, `You went out to look at ${first(x)}'s car. There was nothing wrong with the car.`],
+      party: [`You climbed out on the fire escape. The iron was cold, and you could see into eleven kitchens.`, `You took ${first(x)} down the back stairs to the landing, where the empties were. Somebody was asleep on them.`],
+      all: [`You went out through the kitchen and stood among the crates. The door had a round window in it, and there was a face in the window, and then a different face.`, `The whole room watched ${first(x)} put down ${his(x)} glass and go out after you.`, `You went out by the side. It was cold enough to keep it short, and neither of you wanted it short.`],
+    }, 0.8, 'out'),
     room: () => ['The door opened by the width of a hand, and closed.', 'You could hear it going on behind the wall, all drum.', 'A waiter came out to smoke, looked at the two of you, and went in again.'],
   },
 ]);
@@ -229,7 +229,7 @@ function after(c: Ctx, me: Person, r: Room) {
   for (const x of there(w, r)) if (x.id !== r.host && rng.chance(0.2)) r.guests.find((g) => g.id === x.id)!.spot = stand(c, r, x);
   const n = r.beats.length, must = (r.left <= 3 && n < 1) || (r.left <= 1 && n < 2);
   if (must || rng.chance(0.52)) if (beat(c, me, r)) return;
-  if (rng.chance(0.55)) { const xs = ROOMS[r.kind].air(w, r).filter((s) => !r.lines.some((l) => l.text === s)); if (xs.length) tell(r, rng.pick(xs)); }
+  if (rng.chance(0.55)) tell(r, turns(c, `air:${r.kind}`, ROOMS[r.kind].air(w, r).map((s) => !!s && !r.lines.some((l) => l.text === s) && s)));
 }
 /** Something happens, if there is anything true to make it of. */
 export function beat(c: Ctx, me: Person, r: Room, only?: string): boolean {
@@ -271,8 +271,8 @@ function play(c: Ctx, me: Person, r: Room, key: string) {
     return;
   }
   const s = key === 'big' ? n * 6 : n;
-  if (rng.chance(chance(wits(me, x) - 0.04 + (has(me, 'gambler') ? 0.05 : 0)))) { pays(s, `cards with ${nm(x)}`); x.wealth -= s; remember(w, x.id, me.id, { kind: key === 'big' ? 'slight' : 'esteem', act: 'won_at_cards', w: key === 'big' ? 6 : 3 }); tell(r, `${first(x)} had three tens and had been looking pleased with them for some time. You had three jacks. ${key === 'big' ? `${He(x)} wrote you a note for the last of it, on a napkin, and pressed too hard with the pen.` : `“Deal,” ${he(x)} said.`}`); take(r, `You took $${s} off ${nm(x)}.`); }
-  else { pays(-s, `cards with ${nm(x)}`); x.wealth += s; remember(w, x.id, me.id, { kind: 'esteem', act: 'lost_at_cards', w: key === 'big' ? 7 : 4 }); tell(r, `The cards came like bad news, one after another, each worse. ${first(x)} was very decent about it. ${key === 'big' ? `You paid ${him(x)} at the table with people looking on, and made a joke, and it was a fairly good joke.` : ''}`); take(r, `You lost $${s} to ${nm(x)}.`); }
+  if (rng.chance(chance(wits(me, x) - 0.04 + (has(me, 'gambler') ? 0.05 : 0)))) { pays(s, `cards with ${nm(x)}`); x.wealth -= s; remember(w, x.id, me.id, { kind: key === 'big' ? 'slight' : 'esteem', act: 'won_at_cards', w: key === 'big' ? 6 : 3 }); tell(r, `${turns(c, 'cards+', [`${first(x)} had three tens and had been looking pleased with them for some time. You had three jacks.`, `You had nothing, and bet like a man with a full house, and ${first(x)} looked at you for a long time and put ${his(x)} cards face down.`, `It was one hand all night, really. ${first(x)} drew to a flush, and got four of them and the queen of hearts.`, `The luck came and sat on your knee. By the end people had moved their chairs round to your side.`])} ${key === 'big' ? `${He(x)} wrote you a note for the last of it, on a napkin, and pressed too hard with the pen.` : `“Deal,” ${he(x)} said.`}`); take(r, `You took $${s} off ${nm(x)}.`); }
+  else { pays(-s, `cards with ${nm(x)}`); x.wealth += s; remember(w, x.id, me.id, { kind: 'esteem', act: 'lost_at_cards', w: key === 'big' ? 7 : 4 }); tell(r, `${turns(c, 'cards-', [`The cards came like bad news, one after another, each worse. ${first(x)} was very decent about it.`, `You had kings, and you'd have put the house on kings. ${first(x)} had aces, and was sorry about it.`, `You drew one card all night that you wanted, and you'd folded.`, `${first(x)} hummed when ${he(x)} had something. You worked that out at about the time it stopped mattering.`])} ${key === 'big' ? `You paid ${him(x)} at the table with people looking on, and made a joke, and it was a fairly good joke.` : ''}`); take(r, `You lost $${s} to ${nm(x)}.`); }
 }
 
 function dance(c: Ctx, me: Person, r: Room, x: Person) {
@@ -282,7 +282,7 @@ function dance(c: Ctx, me: Person, r: Room, x: Person) {
   does(r, `You asked ${nm(x)} to dance.`);
   const wife = x.id === me.spouse, old = age(w, x) >= 60;
   remember(w, x.id, me.id, { kind: 'bond', act: 'danced_with', w: wife ? 10 : old ? 9 : 6 });
-  if (wife) { remember(w, me.id, x.id, { kind: 'bond', act: 'danced_with', w: 7 }); tell(r, rng.pick([`You still can't do it, and ${he(x)} still leads. ${He(x)} put ${his(x)} forehead against your collar and neither of you said anything about anything.`, `“You're counting,” ${first(x)} said. You were. “Stop counting.” You trod on ${him(x)}. “All right,” ${he(x)} said. “Count.”`])); return; }
+  if (wife) { remember(w, me.id, x.id, { kind: 'bond', act: 'danced_with', w: 7 }); tell(r, rng.pick([`You still can't do it, and ${he(x)} still leads. ${He(x)} put ${his(x)} forehead against your collar and neither of you said anything about anything.`, `“You're counting,” ${first(x)} said. You were. “Stop counting.” You trod on ${him(x)}. “All right,” ${he(x)} said. “Count.”`, `They played the one from your own wedding. Neither of you mentioned it until you had gone round twice.`, `${first(x)} told you what everybody in the room had on, and what they'd paid for it, without once moving ${his(x)} head.`])); return; }
   if (old) {
     const hd = P(w, w.houses[x.houseId]?.head);
     if (isAlive(hd) && hd.id !== x.id && hd.id !== me.id) remember(w, hd.id, me.id, { kind: 'esteem', act: 'danced_with', w: 6, victim: x.id });
@@ -290,7 +290,7 @@ function dance(c: Ctx, me: Person, r: Room, x: Person) {
     take(r, `You danced with ${nm(x)}, and the whole family saw it.`); return;
   }
   const h = P(w, x.spouse), s = P(w, me.spouse);
-  tell(r, rng.pick([`${first(x)} danced as if ${he(x)} had been waiting for somebody to ask since about 1912, and ${he(x)} was laughing by the second time round.`.replace('since about 1912', 'all night'), `${first(x)} was good, and you weren't, and ${he(x)} covered for you so well that a man by the wall clapped.`]));
+  tell(r, rng.pick([`${first(x)} danced as if ${he(x)} had been waiting for somebody to ask since about 1912, and ${he(x)} was laughing by the second time round.`.replace('since about 1912', 'all night'), `${first(x)} was good, and you weren't, and ${he(x)} covered for you so well that a man by the wall clapped.`, `${first(x)} talked the whole way round and you didn't hear a word of it for the trumpet. You said yes twice. You'll have to find out to what.`, `You went round three times with ${first(x)}, and didn't disgrace anybody. ${He(x)} said that you had been taught. You had, by your sister, in a kitchen.`.replace('by your sister, ', '')]));
   if (isAlive(h) && isThere(r, h.id) && (has(h, 'hotblooded') || has(h, 'paranoid') || has(h, 'proud')) && rng.chance(0.55)) { remember(w, h.id, me.id, { kind: 'slight', act: 'danced_with', w: 7, victim: x.id }); tell(r, `${first(h)} stood at the edge of it with ${his(h)} coat over ${his(h)} arm. ${He(h)} had brought ${his(x)} coat too.`); take(r, `${first(h)} didn't care for it.`); }
   else if (isAlive(s) && isThere(r, s.id) && age(w, x) < 40 && rng.chance(0.4)) { remember(w, s.id, me.id, { kind: 'slight', act: 'danced_with', w: 5, victim: x.id }); tell(r, `${first(s)} was holding your glass for you when you got back. It was empty.`); }
 }
@@ -368,11 +368,11 @@ export function finish(c: Ctx, me: Person, r: Room) {
     const odd = isAlive(x) && ((x.outfitId !== null && x.outfitId !== me.outfitId) || w.factions.some((f) => !f.ended && f.leader === x.id && f.id !== me.faction));
     if (odd) { remember(w, boss.id, me.id, { kind: 'slight', act: 'seen_with', w: 6, victim: x!.id }); take(r, `${nm(boss)} saw you go outside with ${nm(x!)}.`); }
   }
-  tell(r, rng.pick(d.coats(w, r)));
+  tell(r, turns(c, `coats:${r.kind}`, d.coats(w, r)));
   const s = P(w, me.spouse);
   if (isAlive(s) && isThere(r, s.id)) tell(r, missed.length ? `On the way home ${first(s)} said, “You never went near ${first(missed[0])}.” A block later ${he(s)} said, “${He(missed[0])} saw.”`
     : r.used.includes(`danced:${s.id}`) ? `On the way home ${first(s)} walked with ${his(s)} shoes in one hand and your arm in the other.`
-      : rng.pick([`On the way home ${first(s)} took ${his(s)} shoes off, and told you who had got fat.`, `On the way home ${first(s)} asked what you had found to talk about all that time. You said nothing. “It took you long enough,” ${he(s)} said.`]));
+      : turns(c, 'home', [`${first(s)} slept on your shoulder all the way home, and denied it.`, `On the way home ${first(s)} did all their voices. ${He(s)} did yours.`, `“Well, I wouldn't have paid for that band,” ${first(s)} said, on the way home, and that was the whole of the report.`, `On the way home ${first(s)} took ${his(s)} shoes off, and told you who had got fat.`, `On the way home ${first(s)} asked what you had found to talk about all that time. You said nothing. “It took you long enough,” ${he(s)} said.`]));
   chron(w, {
     kind: 'action', text: `You ${r.mine ? 'gave' : 'went to'} ${r.title}, at ${r.at}. ${r.got.length ? r.got.slice(0, 2).join(' ') : 'Nothing happened, and it took all evening.'}`.replace(/You gave your (wake|own)/, 'You gave your $1').replace(/You gave the wake/, 'You held the wake').replace(/You gave (\S+) at your house, at your house/, 'You had $1 at your house').replace(/, at your house, at your house/, ', at your house'),
     people: [me.id, ...(host && host.id !== me.id ? [host.id] : []), ...r.about], houses: [me.houseId], weight: r.mine ? 2 : 1, public: false,

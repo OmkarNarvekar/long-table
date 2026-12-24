@@ -8,7 +8,7 @@ import { first, nm } from '../text';
 import { knowsWant, outfitFor } from '../talk/wants';
 import { WANTS } from '../talk/kit';
 import { standLine } from '../talk/view';
-import { spotLine } from './guests';
+import { glances } from './glances';
 import { BEATS, hostOf, ROOMS, there } from './kit';
 import { due, personMoves, roomMoves } from './run';
 import { chairNotes, minds } from './plan';
@@ -30,7 +30,7 @@ export function roomView(w: World): RoomView | null {
   const r = w.player.room, me = P(w, w.player.charId);
   if (!r || !isAlive(me)) return null;
   const d = ROOMS[r.kind], src = sources(w), h = hostOf(w, r);
-  const base = { kind: r.kind, title: cap(r.title), at: cap(r.at), left: Math.max(0, r.left), mine: !!r.mine, done: !!r.done, got: r.got };
+  const base = { kind: r.kind, title: cap(r.title), at: cap(r.at), left: Math.max(0, r.left), mine: !!r.mine, done: !!r.done, got: r.got, me: ref(w, me, src) };
   if (r.plan) {
     const p = r.plan;
     const pool = p.pool.map((id) => P(w, id)).filter((x): x is Person => isAlive(x)).map((x) => ({
@@ -44,9 +44,10 @@ export function roomView(w: World): RoomView | null {
     want: x.want && knowsWant(w, x) ? `Wants ${WANTS[x.want.kind].what(w, x, x.want)}.` : undefined, sore: hatred(w, x.id, me.id) >= 20 || undefined, due: due(w, me, r, x) || undefined, been: (r.time[x.id] ?? 0) >= 1 || undefined,
     acts: r.done || b ? [] : personMoves(w, me, r, x),
   });
+  const seen = glances(w, me, r);
   return {
     ...base,
-    spots: d.spots.map((s) => ({ key: s.key, label: s.label(w, r), here: r.spot === s.key, line: spotLine(w, me, r, s.key), people: there(w, r, s.key).map(person) })),
+    spots: d.spots.map((s) => ({ key: s.key, label: s.label(w, r), here: r.spot === s.key, line: seen[s.key], people: there(w, r, s.key).map(person) })),
     lines: r.lines.map((l) => { const x = P(w, l.who); return { by: l.by, text: l.text, who: x ? nm(x) : undefined }; }),
     moves: r.done || b ? [] : roomMoves(w, me, r),
     beat: b && def ? { who: P(w, b.who) ? ref(w, P(w, b.who)!, src) : undefined, other: P(w, b.other) ? ref(w, P(w, b.other)!, src) : undefined, answers: def.answers(w, me, r, b) } : undefined,

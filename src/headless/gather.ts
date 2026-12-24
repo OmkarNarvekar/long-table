@@ -123,12 +123,13 @@ const seen: Record<string, number> = {};
     if (k === 'grudge') remember(w, p.id, me.id, { kind: 'humiliation', act: 'slap', w: 60, victim: p.id });
     if (k === 'door') p.secrets.push({ id: 90001, kind: 'affair', about: q.id, day, severity: 2, knownBy: [] });
     if (k === 'ill') { p.health = 30; p.rank = 'capo'; p.born = w.day - 60 * 365; }
-    if (k === 'old') { p.born = w.day - 70 * 365; const kin = Object.values(w.people).find((x) => x.houseId === me.houseId && x.id !== me.id && isAlive(x)); if (kin) remember(w, p.id, kin.id, { kind: 'wound', act: 'beating', w: 60, victim: p.id }); }
-    if (k === 'noticed') { const s = Object.values(w.people).find((x) => isAlive(x) && x.sex === 'f' && x.tier === 'full' && age(w, x) > 20 && age(w, x) < 50 && x.id !== p.id)!; me.spouse = s.id; s.spouse = me.id; s.houseId = me.houseId; }
-    if (k === 'photo' || k === 'hand' || k === 'quarrel') remember(w, p.id, k === 'hand' ? me.id : q.id, { kind: 'wound', act: 'beating', w: k === 'hand' ? 24 : 60, victim: p.id });
+    if (k === 'old') { p.born = w.day - 70 * 365; const kin = Object.values(w.people).find((x) => x.houseId === me.houseId && x.id !== me.id && isAlive(x)); if (kin) remember(w, p.id, kin.id, { kind: 'wound', act: 'beat', w: 60, victim: p.id }); }
+    if (k === 'uninvited') { const z = Object.values(w.outfits).map((o) => w.people[o.boss!]).find((x) => isAlive(x) && x.outfitId !== me.outfitId)!; remember(w, mates[3].id, z.id, { kind: 'wound', act: 'beat', w: 60, victim: mates[3].id }); }
+    if (k === 'noticed') { remember(w, p.id, me.id, { kind: 'wound', act: 'beat', w: 40, victim: p.id }); const s = Object.values(w.people).find((x) => isAlive(x) && x.sex === 'f' && x.tier === 'full' && age(w, x) > 20 && age(w, x) < 50 && x.id !== p.id)!; me.spouse = s.id; s.spouse = me.id; s.houseId = me.houseId; }
+    if (k === 'photo' || k === 'hand' || k === 'quarrel') remember(w, p.id, k === 'hand' ? me.id : q.id, { kind: 'wound', act: 'beat', w: k === 'hand' ? 24 : 60, victim: p.id });
     const v = w.venues.find((x) => x.owner === me.outfitId)!;
     if (k === 'share') { dead.died = w.day - 3; v.manager = dead.id; }
-    if (k === 'widow') { dead.died = w.day - 3; w.deeds.push({ id: 90002, act: 'murder', actor: q.id, target: dead.id, day: w.day - 3, place: 'the pier', public: false, known: {} } as never); }
+    if (k === 'widow') { dead.died = w.day - 3; w.deeds.push({ id: 90002, act: 'murder', actor: q.id, target: dead.id, day: w.day - 3, place: 'the pier', severity: 3, public: false, witnesses: [], known: {}, spread: 0 }); }
     const wake = k === 'share' || k === 'widow', rm = openRoom(c, { kind: wake ? 'wake' : 'wedding', host: mates[3].id, about: wake ? [dead.id] : [mates[4].id, mates[5].id], title: wake ? `the wake for ${dead.first} ${dead.last}` : 'the wedding', gave: 1, place: v.id });
     if (!rm) { console.log(`      ${k}: the doors would not open`); continue; }
     rm.turn = 3;

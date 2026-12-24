@@ -100,78 +100,7 @@ export function together(w: World, a: Person, b: Person): { kind: 'plot'; id: nu
   return undefined;
 }
 
-// ---------------------------------------------------------------- what can be seen from across the room
-
-type Two = (a: Person, b: Person) => string;
-const SORE: Two[] = [
-  (a, b) => `${first(a)} and ${first(b)} are at opposite ends of it, and each of them knows exactly where the other one is.`,
-  (a, b) => `${first(b)} is talking. ${first(a)} is looking at the back of ${first(b)}'s neck.`,
-  (a, b) => `There's an empty chair between ${first(a)} and ${first(b)}. People go to sit in it and think better of it.`,
-  (a, b) => `${first(a)} and ${first(b)} are being very polite to each other.`,
-  (a, b) => `${first(a)} moved ${his(a)} glass when ${first(b)} put one down next to it.`,
-];
-const THICK: Two[] = [
-  (a, b) => `${first(a)} has an arm round ${first(b)}'s neck, and is telling ${him(b)} something ${he(b)}'s heard before.`,
-  (a, b) => `${first(a)} and ${first(b)} are laughing at something. They stop. They start again.`,
-  (a, b) => `${first(a)} is feeding ${first(b)} off ${his(a)} own fork, and being told that it's enough.`,
-  (a, b) => `${first(a)} and ${first(b)} have one chair between them and aren't short of chairs.`,
-];
-const LOW: Two[] = [
-  (a, b) => `${first(a)} and ${first(b)} stopped talking when the waiter came, and waited until he'd gone.`,
-  (a, b) => `${first(a)} and ${first(b)} have their heads together. It isn't about the veal.`,
-  (a, b) => `${first(a)} is saying something to ${first(b)} without looking at ${him(b)}.`,
-];
-const QUIET: Two[] = [
-  (a, b) => `${first(a)} is holding ${first(b)}'s arm, just above the elbow, and neither of them has said anything for a while.`,
-  (a, b) => `${first(a)} and ${first(b)} were laughing about something, and remembered where they were.`,
-  (a, b) => `${first(a)} has fetched ${first(b)} a chair, and ${first(b)} is refusing it, and it has been going on for some time.`,
-];
-const WED: Two[] = [
-  (a, b) => `${first(a)} is picking something off ${first(b)}'s shoulder that may not be there.`,
-  (a, b) => `${first(a)} and ${first(b)} came together and haven't spoken since the hats.`,
-  (a, b) => `${first(b)} has asked ${first(a)} twice if ${he(a)} wants to go home, and ${first(a)} has said no twice.`,
-];
-const SOFT: Two[] = [
-  (a, b) => `${first(a)} is telling a story with ${his(a)} hands. ${first(b)} is waiting for it to be over.`,
-  (a, b) => `${first(a)}, ${first(b)}, and a plate of cookies.`,
-  (a, b) => `${first(a)} and ${first(b)} have run out of things to say, and are both looking at the same lamp.`,
-  (a, b) => `${first(a)} is explaining something to ${first(b)} on the tablecloth, with salt.`,
-  (a, b) => `${first(b)} has got ${first(a)} by the button.`,
-];
-type One = (a: Person) => string;
-const ALONE: One[] = [
-  (a) => `${first(a)} is alone with a plate, and isn't sharing it.`,
-  (a) => `${first(a)} is holding up the wall.`,
-  (a) => `${first(a)} has read the notice about the fire buckets, and is reading it again.`,
-  (a) => `${first(a)} is by ${a.sex === 'm' ? 'himself' : 'herself'}, and doesn't look sorry about it.`,
-];
-const pick = <T,>(w: World, x: Person, salt: string, xs: readonly T[]): T => xs[Math.floor(luck(w, x, salt, 30) * xs.length)];
-
-/** One sentence, or two, about the people standing in one part of the room. */
-export function spotLine(w: World, me: Person, r: Room, key: string): string {
-  const xs = there(w, r, key), salt = `${key}${r.day}${Math.floor(r.turn / 2)}`;
-  if (!xs.length) return r.spot === key ? 'You, and nobody else.' : 'Nobody just now.';
-  const out: string[] = [];
-  let named: number[] = [];
-  const pair = (test: (a: Person, b: Person) => boolean, t: Two[]) => { if (named.length) return; for (const a of xs) for (const b of xs) if (a.id !== b.id && test(a, b)) { out.push(pick(w, a, salt, t)(a, b)); named = [a.id, b.id]; return; } };
-  if (xs.length > 1) {
-    pair((a, b) => hatred(w, a.id, b.id) >= 24 && a.houseId !== b.houseId, SORE);
-    pair((a, b) => !!together(w, a, b) && !xs.some((q) => q.id === me.id), LOW);
-    pair((a, b) => a.spouse === b.id, WED);
-    pair((a, b) => isFriend(w, a.id, b.id) || (likes(w, a, b) >= 34 && likes(w, b, a) >= 20), r.kind === 'wake' ? QUIET : THICK);
-    pair(() => true, SOFT);
-  } else {
-    const a = xs[0];
-    if (has(a, 'drinker')) out.push(`${first(a)} has found out where they keep the bottles.`);
-    else if (a.rank === 'boss' || (has(a, 'proud') && rankValue(a.rank) >= 3)) out.push(`${first(a)} hasn't moved in an hour. People go to ${him(a)}.`);
-    else out.push(pick(w, a, salt, ALONE)(a));
-    named = [a.id];
-  }
-  const sore = xs.find((x) => hatred(w, x.id, me.id) >= 20), eager = xs.find((x) => x.want && (x.want.bad ?? 0) >= 2 && !knowsWant(w, x) && likes(w, x, me) > 4 && !r.time[x.id]);
-  if (sore) out.push(pick(w, sore, salt, [`${first(sore)} has been looking at you since you got your coat off.`, `${first(sore)} saw you, and turned ${his(sore)} chair a few inches.`, `${first(sore)} isn't looking at you, and is taking some trouble over it.`]));
-  else if (eager) out.push(pick(w, eager, salt, [`${first(eager)} keeps nearly catching your eye.`, `${first(eager)} started to get up when ${he(eager)} saw you, and sat down again.`]));
-  return out.join(' ');
-}
+// ---------------------------------------------------------------- standing and watching
 
 /** Stand and watch one part of the room for a while, and see what a man sees who is not talking. */
 export function watchSpot(c: Ctx, me: Person, r: Room, key: string) {
