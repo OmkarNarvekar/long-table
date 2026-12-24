@@ -21,6 +21,9 @@ const SEASON = 90;
 const SENIOR = new Set(['capo', 'underboss', 'consigliere']);
 const gone = 'It had settled itself before the letter was opened.';
 
+/** 0 for a house of thirty men or fewer, 1 for eighty: the big ones are the ones that come apart. */
+const bigness = (w: World, o: Outfit) => clamp((members(w, o).length - 30) / 50, 0, 1);
+
 export const brewing = (w: World, o: Outfit): Schism | undefined => (w.schisms ?? []).find((s) => !s.ended && s.outfit === o.id);
 const sc = (c: Ctx, x: Record<string, number | string>): Schism | undefined => (c.w.schisms ?? []).find((s) => s.id === Number(x.s) && !s.ended);
 
@@ -52,7 +55,7 @@ export function strainOf(w: World, o: Outfit, k: Person): Strain {
   let n = parts.reduce((a, p) => a + p[0], 0);
   if (n <= 0) return { n: 0, why: '' };
   // the bigger the house, the harder it is to hold; a loyal man is worth more than any of this
-  n *= clamp(0.65 + size / 60, 0.65, 1.4);
+  n *= clamp(0.65 + size / 60, 0.65, 1.8);
   n -= Math.max(0, l - 50) * 0.7;
   if (k.ambition.kind === 'peace' || k.ambition.kind === 'legit' || has(k, 'humble')) n -= 6;
   parts.sort((a, b) => b[0] - a[0]);
@@ -80,7 +83,7 @@ const crewOf = (w: World, o: Outfit, k: Person, boss: Person) => members(w, o).f
 /** Who a capo would go with today: above 0 is the leader. Money and promises already put on him are in `paid`. */
 function lean(w: World, o: Outfit, s: Schism, k: Person): number {
   const L = w.people[s.leader], B = w.people[s.boss];
-  return loyalty(w, k.id, L.id) - loyalty(w, k.id, B.id) + (hatred(w, k.id, B.id) - hatred(w, k.id, L.id)) * 0.25 + strainOf(w, o, k).n * 0.25 - 26 + (s.paid[k.id] ?? 0);
+  return loyalty(w, k.id, L.id) - loyalty(w, k.id, B.id) + (hatred(w, k.id, B.id) - hatred(w, k.id, L.id)) * 0.25 + strainOf(w, o, k).n * 0.25 - 26 + 5 * bigness(w, o) + (s.paid[k.id] ?? 0);
 }
 
 export function brewSchism(c: Ctx, o: Outfit, leader: Person, cause: string): Schism | undefined {
@@ -192,8 +195,9 @@ export function schismMonthly(c: Ctx) {
       if (st.n > best.n) best = { ...st, k };
     }
     const k = best.k;
-    if (!k || best.n < 44) continue;
-    if (!rng.chance(clamp(0.005 + (best.n - 44) * 0.001, 0, 0.04))) continue;
+    const big = bigness(w, o);
+    if (!k || best.n < 44 - 8 * big) continue;
+    if (!rng.chance(clamp(0.005 + (best.n - 44 + 8 * big) * 0.001, 0, 0.04 + 0.02 * big))) continue;
     if (k.id === pl.id) {
       if ((w.player.cool?.walk ?? 0) > w.day || w.pending.some((d) => d.kind === 'schism_walk')) continue;
       (w.player.cool ??= {}).walk = w.day + 2 * YEAR;

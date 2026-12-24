@@ -135,7 +135,9 @@ export function recruitQuarterly(c: Ctx) {
   for (const o of liveOutfits(w)) {
     const m = members(w, o);
     const vs = venuesOf(w, o).length;
-    const want = Math.min(o.kind === 'gang' ? 24 : 90, (vs ? 8 : 5) + Math.round(vs * 1.5));
+    const raw = Math.min(o.kind === 'gang' ? 24 : 90, (vs ? 8 : 5) + Math.round(vs * 1.5));
+    // past forty the boss cannot know every man: the house stops filling up as fast as its rackets would let it (schism.ts)
+    const want = raw > 40 ? Math.round(40 + (raw - 40) * 0.6) : raw;
     if (m.length >= want || o.cash < 150) continue;
     const rec = eraMod(w, o.id, 'recruit');
     const n = Math.min(Math.floor(rng.int(1, 3) * rec + rng.next() * Math.min(1, rec)), want - m.length);
