@@ -13,7 +13,7 @@ const FEEL_LABEL: Record<FeelingKey, string> = { affection: 'Affection', respect
 const SKILL_LABEL: Record<string, string> = { nerve: 'Nerve', cunning: 'Cunning', acumen: 'Acumen', presence: 'Presence', discretion: 'Discretion' };
 const SKILL_DESC: Record<string, string> = {
   nerve: 'Violence, intimidation, holding up under pressure.', cunning: 'Schemes, lies, spotting lies, reading a room.',
-  acumen: 'Running rackets, laundering, negotiating money.', presence: 'Command, persuasion, how a room goes quiet.',
+  acumen: 'Running rackets, laundering, negotiating money. Sets how many places he can mind (1 to 4) and how much each brings in.', presence: 'Command, persuasion, how a room goes quiet.',
   discretion: 'Staying off paper, keeping secrets, the heat they draw.',
 };
 const ACT_LABEL: Record<string, string> = {
@@ -111,6 +111,16 @@ export function DossierScreen({ id }: { id?: number }) {
               : <div key={k} className="meter"><span className="lab">{SKILL_LABEL[k]}</span><span className="small ink2"><i>{d.skillWords![k as keyof typeof d.skillWords]}</i></span><span /></div>)}
           </div>
         )}
+        {d.runs && (d.runs.places.length > 0 || d.runs.cap > 0) && <>
+          <h4 className="who-h"><T k="rackets">Places and rackets</T></h4>
+          {d.runs.places.length === 0 ? <p className="small muted">Minds no place.</p> : d.runs.places.map((x) => (
+            <div key={x.id} className="ahead-row small">
+              <span><Hover tip={x.why ?? x.name}><b>{x.name}</b></Hover>{x.racketLabel ? ` · ${x.racketLabel}` : ' · no racket'} · {x.hood}</span>
+              <span className="muted">{x.earned !== undefined ? `${money(x.earned)} last month` : ''}</span>
+            </div>
+          ))}
+          <p className="muted small"><T k="acumen">{d.runs.line}</T> {d.runs.places.length >= d.runs.cap ? 'He has all he can carry.' : `Room for ${d.runs.cap - d.runs.places.length} more.`}</p>
+        </>}
         {d.ahead && d.ahead.length > 0 && <>
           <h4 className="who-h">What could change you</h4>
           {d.ahead.map((x) => (

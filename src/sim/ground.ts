@@ -6,6 +6,7 @@ import { yearOf } from './calendar';
 import { RACKET_KEYS, RACKETS, racketLive } from './data/rackets';
 import { JOB, type JobDef } from './data/jobs';
 import { chron, has, hoursFor, isAlive, isInside, loyalty, noHours, P, remember, skill, spendHours, type Ctx } from './world';
+import { mindCap } from './minding';
 import { members } from './outfits';
 import { addHeat, claimVenue, narcoticsAllowed, releaseVenue, usualGross } from './street';
 import { delegated } from './events';
@@ -84,7 +85,8 @@ export function mindBar(w: World, v: Venue, x: Person, load = loads(w)): string 
   if (x.id === pl.id) return undefined;
   if (!(top || x.capo === pl.id || isOwn(w, x) || (w.player.guys ?? []).includes(x.id))) { const k = P(w, x.capo); return `${He(x)} answers to ${isAlive(k) ? nm(k) : 'somebody else'}, and not to you.`; }
   if (!(x.rank === 'associate' || x.rank === 'soldier' || (top && x.rank === 'capo'))) return `${He(x)} is above that kind of thing.`;
-  return (load.get(x.id) ?? 0) >= 2 ? `${He(x)} is minding two places already.` : undefined;
+  const cap = mindCap(skill(x, 'acumen'), x.rank);
+  return (load.get(x.id) ?? 0) >= cap ? `${He(x)} is minding ${cap === 1 ? 'a place' : `${(['', '', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'][cap] ?? cap)} places`} already, and has the head for no more.` : undefined;
 }
 /** The men the player could leave in charge of it, for the list on its card: himself, whoever has asked for it, and the best heads for money. */
 function minders(w: World, v: Venue): Person[] {

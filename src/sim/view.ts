@@ -14,6 +14,7 @@ import { levelAt, tradesOf } from './trades';
 import type { ChronicleEntry, FeelingKey, Feelings, Killing, Person, Rel, SkillKey, World } from './types';
 import { FEELINGS, SKILLS } from './types';
 import { diedLine, killingsBy, killingsWith, sceneLabel } from './deaths';
+import { runsOf } from './view2';
 import type { BoardView, ChronicleView, DeadRow, CityHouse, CityView, Dossier, TradeView, FeelingView, HouseView, MemoryView, PersonRef, Summary, TreeNode } from './viewtypes';
 import { crewOf } from './family';
 import { friendsOf, rivalsOf, tieOf } from './ties';
@@ -162,6 +163,7 @@ export function dossier(w: World, id: number): Dossier | undefined {
     d.skillWords = {} as Record<SkillKey, string>;
     for (const k of SKILLS) d.skillWords[k] = SKILL_WORDS(skill(p, k));
     d.knownFor = tradeViews(w, p);
+    d.runs = runsOf(w, p, src);
     if (p.course && (p.id === w.player.charId || p.houseId === w.player.houseId || L >= 2)) d.course = `Learning ${TRADE[p.course.role].name.toLowerCase()}, until ${fmtMonth(p.course.until)}.`;
     if (p.id === w.player.charId) d.ahead = ahead(w, p);
     const assoc: { rel: string; q: Person }[] = [];

@@ -5,6 +5,7 @@ import { beatFade } from './precautions';
 import { HOODS } from './data/places';
 import { RACKETS, RACKET_KEYS, racketLive, venueName, VENUE_KINDS } from './data/rackets';
 import type { HoodState, Outfit, Person, RacketKind, Venue, VenueKind, World } from './types';
+import { acumenTake } from './minding';
 import { age, chron, ensureIndex, has, isAlive, nid, P, skill, type Ctx } from './world';
 import { Cap } from './text';
 import { members } from './outfits';
@@ -173,7 +174,7 @@ export interface Take { gross: number; toOutfit: number }
 /** What a place makes in a month before luck: what it runs, where it stands, who minds it and how it is run. */
 function grossOf(w: World, v: Venue, o: Outfit, mgr: Person | undefined, spike: number): number {
   const d = RACKETS[v.racket!];
-  const skillF = mgr ? 0.75 + skill(mgr, 'acumen') / 40 : 0.55;
+  const skillF = mgr ? acumenTake(skill(mgr, 'acumen')) : 0.55;
   const heatF = 1 - Math.min(0.55, v.heat / 200 + w.hoodState[v.hood].heat / 400);
   const warF = o.mattresses !== undefined && o.mattresses > w.day ? 0.6 : 1;
   const s = w.hoodState[v.hood].sent[o.id];

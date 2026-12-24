@@ -45,6 +45,8 @@ export interface Dossier {
   intel: number;
   intelSource?: string;
   skills?: Record<SkillKey, number>;
+  /** The places he minds and what they run, as far as the player would know. `cap` and `take` say what his head for money allows. */
+  runs?: { cap: number; take: number; line: string; places: { id: number; name: string; hood: string; racket?: string; racketLabel?: string; tier: number; earned?: number; why?: string }[] };
   skillWords?: Record<SkillKey, string>;
   /** What he is known for in a crew (a talker, muscle, a gun...), to anyone who knows him at all. */
   knownFor?: TradeView[];

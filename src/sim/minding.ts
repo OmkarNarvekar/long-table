@@ -1,0 +1,22 @@
+// What a head for money is worth to the man who minds places: how many he can keep and how much of the take he brings in.
+// Kept free of imports from the street so the screens and the sim read one table.
+
+/** How many places a man can mind at once. Two is the ordinary man; a poor head for money is out of his depth with two,
+ *  a good one can carry three and a master four. */
+export function mindCap(acumen: number, rank = 'associate'): number {
+  return (acumen < 4 ? 1 : acumen < 12 ? 2 : acumen < 17 ? 3 : 4) + (RANK_ROOM[rank] ?? 0);
+}
+/** Each step up the table is one more place he can have on his books. */
+export const RANK_ROOM: Record<string, number> = { associate: 0, soldier: 1, capo: 2, underboss: 3, boss: 4 };
+
+/** What his books do to a place's month, against 1.00 for a man who is merely middling (head for money 8 or 9). */
+export function acumenTake(acumen: number): number {
+  return 0.7 + acumen / 28;
+}
+
+/** The same two facts in plain words, for the page. */
+export function mindingWords(acumen: number, rank = 'associate'): { cap: number; take: number; line: string } {
+  const cap = mindCap(acumen, rank), take = Math.round(acumenTake(acumen) * 100);
+  const how = take >= 115 ? 'brings in a good deal more than most' : take >= 103 ? 'brings in a little more than most' : take >= 95 ? 'brings in about what anyone would' : take >= 85 ? 'lets some of it slip' : 'loses a good part of it';
+  return { cap, take, line: `Head for money ${acumen}: can mind up to ${cap === 1 ? 'one place' : `${cap} places`}, and each ${how} (${take}% of the usual).` };
+}

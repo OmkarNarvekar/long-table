@@ -4,10 +4,11 @@ import { fmtDate, fmtMonth, yearOf } from './calendar';
 import { RACKETS, VENUE_KINDS } from './data/rackets';
 import type { Outfit, Person, Venue, World } from './types';
 import { STANCE_GLOSS } from './data/gloss';
-import type { FamilyView, LedgerView, MapView, OutfitRow, TimesView, VenueView } from './viewtypes';
+import type { Dossier, FamilyView, LedgerView, MapView, OutfitRow, TimesView, VenueView } from './viewtypes';
 import { ERA, stanceOf } from './data/eras';
 import { ensureEras } from './eras';
-import { ensureIndex, isAlive, P } from './world';
+import { ensureIndex, isAlive, P, skill } from './world';
+import { mindingWords } from './minding';
 import { members } from './outfits';
 import { controlLevel, hoodShares, venuesOf } from './street';
 import { booksOpen, liveOutfits, outfitStrength } from './family';
@@ -65,6 +66,19 @@ export function venueView(w: World, v: Venue, src?: Set<number>): VenueView {
     heat: Math.round(v.heat), closed: !!(v.closedUntil && v.closedUntil > w.day), earned: knowsBooks ? v.earned ?? 0 : undefined,
     mine: !!pl && v.manager === pl.id, ours: mineOutfit, actions: venueActions(w, v), notes: placeNotes(w, v), run: placeView(w, v, src),
   };
+}
+
+/** The places a man minds, for his page, with the plain sums behind what they bring in. */
+export function runsOf(w: World, p: Person, src?: Set<number>): NonNullable<Dossier['runs']> | undefined {
+  const mine = w.venues.filter((v) => v.manager === p.id && v.owner !== undefined);
+  const m = mindingWords(skill(p, 'acumen'), p.rank);
+  if (!mine.length && p.rank === 'none') return undefined;
+  const places = mine.map((v) => {
+    const vv = venueView(w, v, src);
+    const why = v.racket ? `${RACKETS[v.racket].label}, ${['', 'small', 'middling', 'big'][v.tier] ?? ''} place, ${vv.hoodName}. ${vv.heat >= 60 ? 'Running hot with the law.' : vv.heat >= 30 ? 'Drawing some attention.' : 'Quiet.'}` : undefined;
+    return { id: v.id, name: v.name, hood: vv.hoodName, racket: v.racket, racketLabel: vv.racketLabel, tier: v.tier, earned: vv.earned, why };
+  });
+  return { cap: m.cap, take: m.take, line: m.line, places };
 }
 
 export function mapView(w: World): MapView {
