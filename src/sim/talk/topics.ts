@@ -333,7 +333,7 @@ export function square(c: Ctx, me: Person, x: Person, t: Talk, m: Memory, how: s
     remember(w, x.id, me.id, how === 'stand' ? { kind: 'esteem', act: 'said_it_to_my_face', w: 9 } : { kind: 'bond', act: how === 'sorry' ? 'apologised' : 'cleared_the_air', w: 7 });
     if (how === 'sorry' && has(me, 'proud')) me.standing = Math.max(0, me.standing - 1);
     shift(t, -12, -22, 10);
-    got(t, how === 'stand' ? `${first(x)} knows where you stand on ${yearOfDay(m.day)}, and can live with it.` : `The business of ${yearOfDay(m.day)} is lighter than it was.`);
+    got(t, how === 'stand' ? `${first(x)} knows where you stand on ${yearOfDay(m.day)}, and can live with it.` : `What happened in ${yearOfDay(m.day)} weighs less with ${first(x)} than it did.`);
     tendWant(c, x, me);
   } else {
     if (how !== 'sorry') remember(w, x.id, me.id, { kind: 'slight', act: how === 'stand' ? 'no_regrets' : 'made_excuses', w: 5 });
@@ -463,7 +463,7 @@ const GIVE: TopicDef[] = [
       const doubt = me.rep.honour < -6 || (w.words ?? []).some((y) => y.by === me.id && y.end === 'broken' && w.day - (y.done ?? 0) < 6 * YEAR);
       hear(t, line(c, x, doubt ? 'word_doubt' : 'word_good'));
       shift(t, doubt ? -6 : -16, -8, doubt ? 5 : 14);
-      got(t, `You gave ${first(x)} your word that you would see to it: ${d.what(w, x, q)}.`);
+      got(t, `You gave ${first(x)} your word that you would see to it: ${d.what(w, x, q).replace(/ out of you$/, '')}.`);
     },
   },
   {

@@ -167,7 +167,7 @@ const place: WantDef = {
   line: (w, x, t) => {
     const v = placeOf(w, t.venue), m = alive(w, v?.manager);
     if (!v) return `${He(x)} wants a place to run.`;
-    return `${He(x)} has ${his(x)} eye on ${v.name}, on ${v.street}. ${!m ? 'Nobody is minding it, and he has mentioned that.' : m.id === w.player.charId ? 'You run it. He has been polite about that.' : `${first(m)} runs it now, and in ${his(x)} opinion ${first(m)} could not run a bath.`}`.replace(/\bhe has mentioned\b/, `${he(x)} has mentioned`).replace('He has been polite', `${He(x)} has been polite`);
+    return `${He(x)} has ${his(x)} eye on ${v.name}${v.name.includes(v.street) ? '' : `, on ${v.street}`}. ${!m ? 'Nobody is minding it, and he has mentioned that.' : m.id === w.player.charId ? 'You run it. He has been polite about that.' : `${first(m)} runs it now, and in ${his(x)} opinion ${first(m)} could not run a bath.`}`.replace(/\bhe has mentioned\b/, `${he(x)} has mentioned`).replace('He has been polite', `${He(x)} has been polite`);
   },
   givers: (w, _x, t) => { const v = placeOf(w, t.venue), pl = w.player.charId; return !v ? [] : v.manager === pl ? [pl] : settlers(w, v); },
   bar: (w, g, _x, t) => { const v = placeOf(w, t.venue); return !v ? 'It is gone.' : g.id === w.player.charId && !mayRun(w, v) ? 'That is not yours to settle.' : (v.closedUntil ?? 0) > w.day ? 'It is padlocked.' : undefined; },

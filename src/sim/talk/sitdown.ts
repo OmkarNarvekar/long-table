@@ -125,7 +125,7 @@ talkHooks.open = openSitdown;
 /** Somebody who minds sees the two of them together. */
 function seen(c: Ctx, me: Person, x: Person, t: Talk, pl: PlaceDef) {
   const { w, rng } = c;
-  if (pl.private || x.houseId === me.houseId || me.outfitId === null) return;
+  if (pl.private || pl.crowd || x.houseId === me.houseId || me.outfitId === null) return;
   const odd = atOdds(w, me, x);
   const minds = (x.outfitId !== null && x.outfitId !== me.outfitId) || isLawman(w, x);
   if (!minds || !rng.chance(odd ? 0.5 : 0.22)) return;

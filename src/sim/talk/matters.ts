@@ -65,7 +65,7 @@ const want: MatterDef = {
       const doubt = me.rep.honour < -6 || (w.words ?? []).some((y) => y.by === me.id && y.end === 'broken' && w.day - (y.done ?? 0) < 6 * YEAR);
       hear(t, line(c, x, doubt ? 'word_doubt' : 'word_good'));
       shift(t, doubt ? -6 : -16, -8, doubt ? 6 : 15);
-      got(t, `You gave ${first(x)} your word that you would see to it: ${d.what(w, x, q)}.`);
+      got(t, `You gave ${first(x)} your word that you would see to it: ${d.what(w, x, q).replace(/ out of you$/, '')}.`);
       return;
     }
     if (key === 'no') {
