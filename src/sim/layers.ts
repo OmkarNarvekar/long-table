@@ -28,6 +28,7 @@ import { raise } from './events';
 import { groundMonthly } from './ground';
 import { crackdownsMonthly } from './crackdown';
 import { forceMonthly } from './force';
+import { officesMonthly } from './office';
 import { erasMonthly } from './eras';
 import { brewMonthly } from './brew';
 import { knowsMonthly } from './knows';
@@ -86,6 +87,8 @@ export function layerThreeMonthly(c: Ctx, month: number) {
   spendMonthly(c);
   // the Department: the captains and what they need, a manhunt if there is one, the fight for the chair (force/)
   forceMonthly(c, month);
+  // the other offices: what each brings in, what the men in them want, and who they are turned on (office/)
+  officesMonthly(c);
   brewMonthly(c);
   crackdownsMonthly(c);
   informantsMonthly(c);

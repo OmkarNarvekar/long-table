@@ -406,7 +406,6 @@ export function seatsMonthly(c: Ctx) {
       if (!o || o.dissolved || w.day - s.crusade.since > rng.int(8, 15) * YEAR) { s.crusade = undefined; touchHolds(); }
     }
   }
-  patronage(c);
 }
 
 export function startCrusade(c: Ctx, s: Seat, o: Outfit, why: string, line?: string) {
@@ -445,34 +444,6 @@ function scandal(c: Ctx, s: Seat, o: Outfit) {
     people: [h.id, ...(o.boss !== undefined ? [o.boss] : [])], houses: [h.houseId], weight: 4, public: true,
   });
   if (resigns) { vacate(c, s, 'resigned'); fillSeat(c, s, 'appointed'); }
-}
-
-/** City Hall pays in jobs; the Church pays in good opinion. */
-function patronage(c: Ctx) {
-  const { w } = c;
-  for (const s of seatsOf(w)) {
-    if (s.holder === undefined) continue;
-    if (s.kind === 'mayor' || s.kind === 'council' || s.kind === 'ward') {
-      const oid = ownerOf(w, s);
-      const o = oid !== undefined ? w.outfits[oid] : undefined;
-      if (!o) continue;
-      const jobs = s.kind === 'mayor' ? 260 : s.kind === 'council' ? 90 : 50;
-      o.clean += jobs;
-      if (o.id === w.people[w.player.charId]?.outfitId) ledgerLine(w, `no-show jobs through ${officeName(s.title)}`, jobs, true);
-    }
-    if (s.kind === 'priest' || s.kind === 'bishop') {
-      for (const o of liveOutfits(w)) {
-        const f = HOLD_FACTOR[holdOf(w, s, o.id)];
-        if (f <= 0) continue;
-        const hoods = s.hoods.length ? s.hoods.filter((h) => o.turf.includes(h)) : o.turf;
-        for (const h of hoods) {
-          const st = w.hoodState[h]; if (!st) continue;
-          const se = (st.sent[o.id] ??= { respect: 0, fear: 0 });
-          se.respect = Math.min(100, se.respect + 0.25 * f * (s.kind === 'bishop' ? 0.5 : 1));
-        }
-      }
-    }
-  }
 }
 
 function ledgerLine(w: World, line: string, amount: number, clean = false) {

@@ -1327,6 +1327,10 @@ i.want { border-color: var(--ink-2); background: var(--card); }
 .desk .trust .op-bar, .runner > .op-bar { display: block; }
 .desk .trust .op-bar i { background: var(--law); }
 .desk .note { border-left: 2px solid var(--rule-2); padding-left: 9px; color: var(--ink-2); }
+.seats-cover { margin: 14px 0 6px; }
+.seats .desk.ours { border-top-color: var(--blood); }
+.seats .desk.theirs { border-top-color: var(--ink); }
+.seats .desk.open { border-top-color: var(--rule-2); }
 .desk-tabs { display: flex; gap: 6px; }
 .desk-tabs .btn { flex: 1; padding: 6px 4px; min-height: 42px; }
 .desk-tabs .against:not(.primary) { color: var(--blood); }

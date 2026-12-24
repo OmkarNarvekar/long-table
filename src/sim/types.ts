@@ -927,6 +927,8 @@ export interface World {
   law?: LawState;
   /** The Department: its precinct houses, the fight for the chair, a manhunt, and what it holds against whom (see force/). */
   force?: ForceState;
+  /** The other offices as the player deals with them: what each man wants, how he stands, what he brought in (see office/). */
+  office?: OfficeState;
   // the work
   jobs?: Job[];
   proxyJobs?: ProxyJob[];
@@ -1142,6 +1144,26 @@ export interface RoundsState {
   halt?: string;
   health?: number;
   paroleSeen?: number;
+}
+
+// ---------------------------------------------------------------- the offices (office/)
+
+export interface Office {
+  who: number;              // the man these numbers belong to
+  trust: number;            // -60 to 60: what the player's dealings with him have added up to
+  need: number;             // 0 to 100: how long he has gone without being looked after
+  want?: { k: string; since: number; due: number; arg?: number; told?: boolean };   // told: he sent a letter about it, and did not only say so on the page
+  gain?: number;            // what he was worth to the player's outfit last month
+  lines?: string[];         // and in what
+  had?: number;             // and since he came on side
+  loan?: { left: number; per: number };   // the pension fund's money
+}
+export interface OfficeState {
+  outfit?: number;          // the outfit the player was in when these were written
+  d: Record<number, Office>;
+  blow?: number;            // the last day one of them was turned on the player
+  asked?: number;           // the last day one of them came to the player
+  log: { day: number; text: string; seat?: number }[];
 }
 
 // ---------------------------------------------------------------- the Department (force/)

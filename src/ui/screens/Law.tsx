@@ -7,13 +7,14 @@ import { sim } from '../client';
 
 /** The picture on the letter that comes back, by what was done. */
 const ART: Record<string, string> = {
+  'ask:strike': 'piers', 'ask:rectory': 'stage', 'ask:pulpit': 'stage', 'ask:peace': 'table', 'ask:load': 'truck', 'ask:hearing': 'court', 'ask:pardon': 'court', 'ask:evidence': 'court', 'ask:free': 'court', 'ask:print': 'paper', 'ask:kill': 'paper', 'ask:ruin': 'paper', 'move:own': 'stage',
   terms: 'table', give: 'envelope', ask: 'telephone', hunt: 'street', race: 'stage',
   'move:dig': 'car', 'move:squeeze': 'paper', 'move:tale': 'telephone', 'move:moved': 'stage', 'move:ruin': 'paper', 'move:shame': 'street', 'move:hurt': 'alley', 'move:kill': 'alley',
 };
 const hrs = (n: number) => `${n} ${n === 1 ? 'hour' : 'hours'}`;
 
 /** A list of things that can be done. One that needs a name or a price opens and asks for it. */
-function Choices({ list, seat, title }: { list: Choice[]; seat?: number; title: string }) {
+export function Choices({ list, seat, title, cmd = 'force' }: { list: Choice[]; seat?: number; title: string; cmd?: 'force' | 'office' }) {
   const nav = useNav();
   const [open, setOpen] = useState<string>();
   const [arg, setArg] = useState<string>();
@@ -22,10 +23,10 @@ function Choices({ list, seat, title }: { list: Choice[]; seat?: number; title: 
     if (busy) return;
     setBusy(true);
     try {
-      const r = await sim.command<string>({ c: 'force', key: x.key, seat, arg: a, pay });
+      const r = await sim.command<string>({ c: cmd, key: x.key, seat, arg: a, pay });
       setOpen(undefined); setArg(undefined);
       nav.refresh();
-      if (r) nav.letter({ title, text: r, art: ART[x.key] ?? ART[x.key.split(':')[0]] ?? 'envelope', stamp: 'THE DEPARTMENT' });
+      if (r) nav.letter({ title, text: r, art: ART[x.key] ?? ART[x.key.split(':')[0]] ?? 'envelope', stamp: cmd === 'force' ? 'THE DEPARTMENT' : 'SEATS OF POWER' });
     } finally { setBusy(false); }
   };
   const press = (x: Choice) => {
@@ -55,11 +56,11 @@ function Choices({ list, seat, title }: { list: Choice[]; seat?: number; title: 
 }
 
 /** One policeman with a desk: what he takes, what he wants, and the four things that can be done about him. */
-function Desk({ d }: { d: DeskView }) {
+export function Desk({ d, cmd = 'force', tone = '' }: { d: Omit<DeskView, 'sideKey'>; cmd?: 'force' | 'office'; tone?: string }) {
   const [tab, setTab] = useState<string>();
   const g = d.groups.find((x) => x.key === tab);
   return (
-    <article className="desk">
+    <article className={`desk${tone}`} id={`desk-${d.id}`}>
       <header>
         {d.who && <Portrait p={d.who} size={52} />}
         <div>
@@ -80,7 +81,7 @@ function Desk({ d }: { d: DeskView }) {
           {d.groups.map((x) => <button key={x.key} className={`btn${tab === x.key ? ' primary' : ''}${x.key === 'move' ? ' against' : ''}`} aria-expanded={tab === x.key} onClick={() => setTab(tab === x.key ? undefined : x.key)}>{x.label}</button>)}
         </div>
       )}
-      {g && <Choices key={g.key} list={g.choices} seat={d.id} title={d.called} />}
+      {g && <Choices key={g.key} list={g.choices} seat={d.id} title={d.called} cmd={cmd} />}
     </article>
   );
 }
