@@ -1100,6 +1100,8 @@ html { -webkit-text-size-adjust: 100%; }
 .between .tab-label { margin: 16px 0 6px; }
 .between .want > p { font-size: 17px; margin: 0 0 6px; }
 .want.b3 .tab-label span:last-child { color: var(--blood); }
+.between .want > p.road { font-style: italic; font-size: 16px; color: var(--ink-2); margin: 0 0 8px; }
+.between .want > p.road.r0, .between .want > p.road.r1 { color: var(--ink-3); }
 .want-none { color: var(--ink-2); font-style: italic; font-size: 16px; margin: 10px 0 0; }
 .way, .vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 14px; align-items: center; padding: 8px 0; border-bottom: 1px dotted var(--rule); font-size: 16px; }
 .way b.cond, .vrow b.cond, .vhead b.cond { font-family: var(--cond); font-size: 17.5px; font-weight: 600; }

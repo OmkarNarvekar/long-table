@@ -41,7 +41,7 @@ import { bookView, epilogueView } from './epilogue';
 import { hoodView } from './hoodview';
 import { cmdScore, isNightAct, ordersView, scoreJob, scoreScreen, type ScoreAct } from './heist';
 import { buy, letGo, putOnWeekly, spendView } from './spend';
-import { askView, betweenView, cmdPlot, cmdWord, mineView, sitPlaces, talkView, takeWay, toSee } from './talk/view';
+import { askView, betweenView, cmdPlot, cmdTakeBack, cmdWord, mineView, sitPlaces, talkView, takeWay, toSee } from './talk/view';
 import { ask, askList } from './talk/asks';
 import { closeTalk, openSitdown, say } from './talk/sitdown';
 import { backToRoom, cmdRoom, roomView } from './gather';
@@ -143,7 +143,8 @@ export type Command =
   | { c: 'ask'; who: number; key: string; sub?: string; on: string[] }
   | { c: 'way'; who: number; key: string; sub?: string }
   | { c: 'plot'; op: 'table' | 'go' | 'off' | 'out'; id: number; who?: number }
-  | { c: 'payback'; id: number };
+  | { c: 'payback'; id: number }
+  | { c: 'takeback'; id: number };
 
 export class SimHost {
   w?: World;
@@ -293,6 +294,7 @@ export class SimHost {
       case 'way': return takeWay(this.c, cmd.who, cmd.key, cmd.sub);
       case 'plot': return cmdPlot(this.c, cmd.op, cmd.id, cmd.who);
       case 'payback': return cmdWord(this.c, cmd.id);
+      case 'takeback': return cmdTakeBack(this.c, cmd.id);
       case 'interfere': return cmdInterfere(this.c, cmd.op, cmd.key);
       case 'precaution': return setPrecaution(this.c, cmd.key, cmd.on);
       case 'spend': return buy(this.c, cmd.key, cmd.opt);

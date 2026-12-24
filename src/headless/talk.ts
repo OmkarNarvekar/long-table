@@ -1,7 +1,8 @@
 // Dealing with one person at a time: sit-downs, what people are after, asking for things, promises, and plots with other
 // people in them. Part A looks at the words (every memory it writes has a line, every line key is spoken). Part B plays: a
 // player who sits down with everybody, says anything, asks for anything and answers every letter, with all the text linted.
-// Part C sets the main things up by hand and checks they do what they say.
+// Part C sets the main things up by hand and checks they do what they say. Part D is a new associate with a new associate's
+// hours and money, who tries to do what he is asked for: a husband for a daughter, and a place another man keeps.
 // Usage: npx tsx src/headless/talk.ts [seed=4242] [years=3] [show]
 import { readFileSync, readdirSync } from 'node:fs';
 import { SimHost } from '../sim/host';
@@ -10,7 +11,8 @@ import type { Person, TalkMove } from '../sim/types';
 import { getRel, hatred, isAlive, loyalty, remember } from '../sim/world';
 import { memoryLine } from '../sim/text';
 import { members } from '../sim/outfits';
-import { circleOf, learnWant } from '../sim/talk/wants';
+import { circleOf, giversOf, learnWant, waysFor } from '../sim/talk/wants';
+import { roadTo, towards, wouldAsk } from '../sim/talk/roads';
 import { giveWord, openWords } from '../sim/talk/word';
 import { WANTS } from '../sim/talk/kit';
 import { countVoices, myPlot } from '../sim/talk/plots';
@@ -239,7 +241,9 @@ say(stat.well > stat.badly, 'more of them go well than badly'); say(stat.badly >
   for (let i = 0; i < 240; i++) { host.step(1); w.pending = []; w.player.talk = undefined; }
   const me = w.people[w.player.charId], o = w.outfits[me.outfitId!];
   me.wealth = 20000; me.standing = 60;
-  const x = members(w, o).find((q) => q.id !== me.id && q.rank === 'soldier' && q.houseId !== me.houseId)!;
+  // a soldier with something to be asked for: not every man has money to lend or a quarrel to leave alone
+  const men = members(w, o).filter((q) => q.id !== me.id && q.rank === 'soldier' && q.houseId !== me.houseId), some = (q: Person) => (host.query({ q: 'asks', id: q.id }) as TalkMove[]).some((y) => y.key === 'loan' || y.key === 'back' || y.key === 'leave');
+  const x = men.find(some) ?? men[0];
   // money and a promise move him
   const sheet = (key: string, sub?: string, on: string[] = []) => host.query({ q: 'ask', id: x.id, key, sub, on }) as AskView;
   const list = host.query({ q: 'asks', id: x.id }) as TalkMove[], a = list.find((q) => q.key === 'loan' || q.key === 'back' || q.key === 'leave');
@@ -272,6 +276,50 @@ say(stat.well > stat.badly, 'more of them go well than badly'); say(stat.badly >
       say(!!s.done && (t.rank !== 'underboss' || hatred(w, t.id, me.id) > 10), 'and it is settled the same evening', `${t.rank}`);
     }
   }
+}
+
+// ---------------------------------------------------------------- D. what a new associate is asked for, he can do
+{
+  console.log('D. from the bottom');
+  const tally: Record<string, { n: number; ok: number; days: number }> = {};
+  let silly = 0, asked = 0;
+  for (let i = 1; i <= 8; i++) {
+    const g = life('soldier', seed + i * 53), { host, w } = g;
+    const pass = (n: number) => { for (let k = 0; k < n; k++) { w.pending.length = 0; w.player.talk = undefined; w.player.room = undefined; host.step(1); } };
+    pass(150);
+    const me = w.people[w.player.charId];
+    for (const x of circleOf(w, me)) {
+      if (!x.want) continue;
+      const r = roadTo(w, me, x);
+      if (r && wouldAsk(w, me, x, x.want, true) > 0) { asked++; if (r.n < 2) silly++; }
+    }
+    for (const x of circleOf(w, me).filter((q) => q.want?.kind === 'match' || q.want?.kind === 'place').slice(0, 3)) {
+      const q = x.want;
+      if (!q) continue;
+      learnWant(w, x);
+      const days = roadTo(w, me, x)?.days;
+      if (!days) continue;
+      const t = (tally[q.kind] ??= { n: 0, ok: 0, days: 0 }), from = w.day, word = giveWord(g.c, { by: me.id, to: x.id, what: 'want', days, want: q.kind, since: q.since, who: q.who, ref: q.venue });
+      const way = (key: string, sub?: string) => read(`way ${key}`, (host.command({ c: 'way', who: x.id, key, sub }) as { text: string }).text);
+      t.n++;
+      for (let k = 0; k < 24 && x.want === q && word.done === undefined && isAlive(x); k++) {
+        const ws = waysFor(w, me, x).filter((y) => !y.block && (y.cost ?? 0) <= me.wealth), can = (key: string) => ws.find((y) => y.key === key);
+        for (const y of giversOf(w, x, q)) if (y.id !== me.id) read('what it would take', towards(w, me, x, y).text);
+        if (q.kind === 'match') {
+          const men = can('intro')?.subs ?? [], best = Number(/(\d+) in 100/.exec(men[0]?.label ?? '')?.[1] ?? 0);
+          if (can('her')) way('her'); else if (men.length && (best >= 45 || !can('look'))) way('intro', men[0].key); else if (can('look')) way('look');
+        } else {
+          const y = giversOf(w, x, q).map((z) => ({ z, sh: z.id === me.id ? undefined : host.query({ q: 'ask', id: z.id, key: 'for_him', sub: String(x.id) }) as AskView })).find(({ sh }) => sh && !sh.block && (sh.total >= 0 || sh.sweets.some((e) => e.key.startsWith('cash') && !e.off && sh.total + e.n >= 0)));
+          if (y?.sh) read('ask for him', (host.command({ c: 'ask', who: y.z.id, key: 'for_him', sub: String(x.id), on: y.sh.total >= 0 ? [] : [y.sh.sweets.find((e) => e.key.startsWith('cash') && !e.off && y.sh!.total + e.n >= 0)!.key] }) as { text: string }).text);
+          else if (can('till')) way('till'); else if (can('give')) way('give'); else if (can('buy')) way('buy'); else if (can('other')) { const subs = can('other')!.subs!; way('other', subs[k % subs.length].key); }
+        }
+        if (x.want === q) pass(25);
+      }
+      if (x.want !== q) { t.ok++; t.days += w.day - from; }
+    }
+  }
+  say(asked > 0 && silly === 0, 'nobody asks a new associate for what he could not do', `${asked} would ask`);
+  for (const [k, t] of Object.entries(tally)) say(t.ok >= t.n * 0.65, `${k === 'match' ? 'a daughter can be married' : 'a place can be had'} from the bottom, in the time given`, `${t.ok} of ${t.n}, ${Math.round(t.days / Math.max(1, t.ok))} days on average`);
 }
 
 const n = report(slips);

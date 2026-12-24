@@ -7,7 +7,7 @@ import type { Outfit, Person, Venue, Want, World } from '../types';
 import { YEAR } from '../calendar';
 import { age, chron, closeKin, ensureIndex, feel, getRel, has, hatred, houseMembers, isAlive, isInside, isJailed, isLawman, kinLabel, loyalty, P, remember, siblings, skill, type Ctx } from '../world';
 import { booksOpen, enlist, makeMan } from '../family';
-import { capoWant, fillSeat, members, womenRun } from '../outfits';
+import { capoWant, fillSeat, members, rankValue, womenRun } from '../outfits';
 import { crewMen, isOwn } from '../crews';
 import { friendsOf, rivalsOf } from '../ties';
 import { grantFavour } from '../favours';
@@ -24,6 +24,7 @@ import type { Role } from '../data/jobs';
 import { promised } from '../unions';
 import { Cap, first, He, he, him, his, His, nm, numberWord, yearOfDay } from '../text';
 import { CIRCLE, luck, registerWants, WANTS, type Seed, type Vars, type WantDef, type WantWay } from './kit';
+import { bloodWays, eyeWays, freeHimself, matchWays, placeWays, spare, wordInWays } from './ways';
 import { about } from './voice';
 
 const MADE = new Set(['soldier', 'capo', 'consigliere', 'underboss', 'boss']);
@@ -82,6 +83,7 @@ const button: WantDef = {
     chron(c.w, { kind: 'made', text: `${nm(x)} was made in the back room of a place that sells hats. ${He(x)} burned the card in ${his(x)} hand and did not blow on it.`, people: [x.id, g.id], houses: [x.houseId], weight: 2, public: false });
     return `${nm(x)} took the oath in the back room. ${He(x)} burned the card and did not flinch.`;
   },
+  ways: wordInWays,
   did: (_w, x) => `got ${him(x)} made`,
 };
 
@@ -106,6 +108,7 @@ const crew: WantDef = {
   bar: (w, _g, x) => { const o = outfitFor(w, x); if (!o) return 'There is no crew to give.'; const m = members(w, o); return m.filter((q) => q.rank === 'capo').length > capoWant(m) ? 'There are more captains than crews already.' : undefined; },
   giveLabel: (_w, x) => `Give ${him(x)} a crew`,
   give: (c, _g, x) => { const o = outfitFor(c.w, x); if (!o) return ''; fillSeat(c, o, 'capo', x, true); return `${nm(x)} has a crew. By Sunday ${he(x)} had moved ${his(x)} chair to where ${he(x)} could see all of them.`; },
+  ways: wordInWays,
   did: (_w, x) => `got ${him(x)} a crew`,
 };
 
@@ -176,12 +179,17 @@ const place: WantDef = {
     const v = placeOf(c.w, t.venue);
     if (!v) return '';
     const old = alive(c.w, v.manager);
-    if (g.id === c.w.player.charId && mayRun(c.w, v)) return setPlace(c, v.id, 'mind', x.id);
+    // his own counter is his to step out from behind; one of his men's is settled the way such things are settled
+    if (g.id === c.w.player.charId && mayRun(c.w, v) && v.manager !== g.id) return setPlace(c, v.id, 'mind', x.id);
     v.manager = x.id; v.partner = undefined;
     remember(c.w, x.id, g.id, { kind: 'debt', act: 'given_place', w: 12 });
     if (old && old.id !== x.id) remember(c.w, old.id, x.id, { kind: 'slight', act: 'took_venue', w: 10 });
+    if (old?.id === c.w.player.charId) return `${Cap(v.name)} is ${first(x)}'s to run. You gave ${him(x)} the keys, and told ${him(x)} which of the regulars pays.`;
     return `${Cap(v.name)} is ${first(x)}'s to run.${old ? ` ${first(old)} handed over the keys one at a time.` : ''}`;
   },
+  weighs: (w, _x, t) => { const v = placeOf(w, t.venue); return v && spare(w, v) ? 15 : 28; },
+  ways: placeWays,
+  word: () => 540,
   did: (w, x, t) => `got ${him(x)} ${placeOf(w, t.venue)?.name ?? 'a place to run'}`,
 };
 
@@ -215,9 +223,9 @@ const rid: WantDef = {
   ways: (w, me, x, t) => {
     const y = alive(w, t.who);
     if (!y || y.id === me.id || isJailed(w, y) || isJailed(w, x)) return [];
-    const p = tableOdds(w, me, x, y);
+    const p = tableOdds(w, me, x, y), grand = [x, y].find((q) => rankValue(q.rank) - rankValue(me.rank) >= 3 && q.houseId !== me.houseId && !friendsOf(w, me).includes(q));
     return [{
-      key: 'table', label: `Sit ${first(x)} and ${first(y)} down together`, hours: 3,
+      key: 'table', label: `Sit ${first(x)} and ${first(y)} down together`, hours: 3, block: grand ? `${nm(grand)} does not sit down because ${me.rank === 'none' || me.rank === 'associate' ? 'an associate' : 'a soldier'} asks ${him(grand)} to.` : undefined,
       hint: `Your table, your word that both of them walk out again. ${Math.round(p * 100)} in 100, by what each of them thinks of you.`,
       run: (c) => {
         const { rng } = c;
@@ -267,7 +275,9 @@ const blood: WantDef = {
     const v = P(w, t.n), y = P(w, t.who), k = v ? kinLabel(w, x, v) : undefined;
     return `${He(x)} wants ${nm(y)} dead. ${v ? `${Cap(his(x))} ${k ?? 'own'} ${first(v)} was killed in ${yearOfDay(v.died ?? w.day)}, and ${he(x)} knows who did it.` : `${He(x)} does not say it. ${He(x)} asks where the man eats.`}`;
   },
-  word: (w, me, _x, t) => { const y = P(w, t.who); return isAlive(y) && (me.outfitId === null || y.outfitId !== me.outfitId) ? 540 : false; },
+  ways: bloodWays,
+  // a man who is not made does not give his word on one who is
+  word: (w, me, _x, t) => { const y = P(w, t.who); return isAlive(y) && (me.outfitId === null || y.outfitId !== me.outfitId) && (isMade(me) || !isMade(y)) ? 720 : false; },
   did: (w, x, t) => `saw to ${nm(P(w, t.who))} for ${him(x)}`,
 };
 
@@ -339,27 +349,6 @@ const letIn: WantDef = {
   did: (_w, x) => `brought ${him(x)} in`,
 };
 
-/** Single men around the player who could be put in front of somebody's daughter. */
-function bachelors(w: World, me: Person, girl: Person): Person[] {
-  const out: Person[] = [], a = age(w, girl);
-  const add = (q: Person | undefined) => {
-    if (!isAlive(q) || q.sex === girl.sex || q.spouse !== undefined && isAlive(P(w, q.spouse)) || q.houseId === girl.houseId || q.last === girl.last || isInside(w, q) || out.includes(q)) return;
-    const b = age(w, q);
-    if (b < 19 || b > 42 || b - a > 14 || a - b > 5 || kinLabel(w, girl, q) || (q.heritage !== girl.heritage && w.day < 45 * YEAR)) return;
-    out.push(q);
-  };
-  const o = outfitFor(w, me);
-  if (o) for (const q of members(w, o)) if (q.capo === me.id || q.capo === me.capo || isOwn(w, q) || me.rank === 'boss') add(q);
-  for (const q of friendsOf(w, me)) add(q);
-  for (const q of houseMembers(w, me.houseId)) if (q.id !== me.id && !w.player.auto) add(q.father === me.id || q.mother === me.id ? undefined : q);
-  return out.sort((p, q) => q.standing - p.standing || p.id - q.id).slice(0, 8);
-}
-/** What her father would make of him. */
-function matchOdds(w: World, me: Person, x: Person, q: Person): number {
-  const f = feel(w, x.id, q.id);
-  return Math.max(0.08, Math.min(0.92, 0.38 + (q.standing - 20) * 0.008 + (f.affection + f.respect) * 0.003 + loyalty(w, x.id, me.id) * 0.004 + (skill(me, 'presence') - 8) * 0.015
-    - (has(q, 'drinker') || has(q, 'gambler') ? 0.12 : 0) - (has(q, 'philanderer') ? 0.18 : 0) + (has(q, 'familyman') ? 0.08 : 0) - (hatred(w, x.id, q.id) > 8 ? 0.4 : 0)));
-}
 const match: WantDef = {
   kind: 'match',
   gen: (w, x) => {
@@ -373,27 +362,9 @@ const match: WantDef = {
   gone: (w, _x, t) => !isAlive(P(w, t.who)),
   what: (w, x, t) => `a husband for ${his(x)} girl ${first(P(w, t.who))}`,
   line: (w, x, t) => { const g = P(w, t.who); return `${He(x)} wants ${his(x)} ${first(g)} married. She is ${g ? age(w, g) : 'grown'}, and ${turn(w, x, 'match', ['her mother has started lighting candles about it', 'she has said no to two of them, one of whom had a car', `the last young man to call was a trombone player, and ${he(x)} still talks about it`])}.`; },
-  ways: (w, me, x, t) => {
-    const g = alive(w, t.who);
-    if (!g) return [];
-    const men = bachelors(w, me, g);
-    if (!men.length) return [{ key: 'intro', label: `Find somebody for ${first(g)}`, block: 'You know nobody who is free, near her age, and fit to bring to the house.', run: () => '' }];
-    return [{
-      key: 'intro', label: `Find somebody for ${first(g)}`, hours: 2, hint: `Bring a man to Sunday lunch and let the family look at him.`,
-      subs: men.map((q) => ({ key: String(q.id), label: nm(q), hint: `${age(w, q)}, ${q.rank === 'none' ? 'outside the life' : q.rank}. ${Math.round(matchOdds(w, me, x, q) * 100)} in 100` })),
-      run: (c, _me, _x, _t, sub) => {
-        const q = alive(w, Number(sub));
-        if (!q) return 'He could not come.';
-        if (c.rng.chance(matchOdds(w, me, x, q))) {
-          wedding(c, g.sex === 'm' ? g : q, g.sex === 'm' ? q : g);
-          remember(w, q.id, me.id, { kind: 'debt', act: 'made_the_introduction', w: 10 });
-          return `${first(q)} came in a collar that was too tight and called ${first(x)} sir. ${first(g)} walked him to the corner. It took her forty minutes to walk back from a corner you can see from the window. They were married that season.`;
-        }
-        remember(w, q.id, x.id, { kind: 'slight', act: 'turned_match_down', w: 4 });
-        return `${first(q)} talked about himself through two courses. ${first(g)} cleared the plates while there was still food on his. ${first(x)} thanked you for the trouble.`;
-      },
-    }];
-  },
+  ways: matchWays,
+  how: (w, me, _x, t) => { const g = alive(w, t.who); return freeHimself(w, me, g) ? { n: 2, text: `You're free yourself, and so is ${first(g)}. ${His(g!)} own page has how that is done.` } : undefined; },
+  word: () => 540,
   did: (w, x, t) => `found a husband for ${his(x)} girl ${first(P(w, t.who))}`,
 };
 
@@ -409,6 +380,7 @@ const amends: WantDef = {
   weight: (_w, x, s) => (s.bad ?? 1) * 1.2 + Number(has(x, 'proud')) * 1.5,
   met: (w, x, t) => { const r = getRel(w, x.id, w.player.charId); return !!r && r.mems.some((m) => COOL.has(m.act) && m.day >= t.since); },
   gone: (w, x, t) => { const r = getRel(w, x.id, w.player.charId); return !r || !r.mems.some((m) => m.id === t.n && m.w >= 4); },
+  how: (_w, _me, x) => ({ n: 3, text: `An apology would do it. It's under the things you could do for ${him(x)}, or you could say it to ${his(x)} face.` }),
   what: () => 'a word from you about what happened',
   line: (w, x, t) => { const m = getRel(w, x.id, w.player.charId)?.mems.find((q) => q.id === t.n); return `${He(x)} is waiting for you to say something about ${m ? yearOfDay(m.day) : 'it'}. ${has(x, 'proud') ? `${He(x)} will not bring it up. ${He(x)} will bring up everything next to it.` : `${He(x)} thinks you know what about.`}`; },
   word: () => false,
@@ -528,10 +500,10 @@ const learn: WantDef = {
   ways: (w, me, x, t) => {
     const r = lessonOf(t), can = tradeLevel(me, r) >= 2;
     const out: WantWay[] = [{
-      key: 'school', label: 'Pay for him to be taught', hours: 1, cost: schoolCost(w, r), hint: `${TRADE[r].school.label}. Two or three months of evenings.`,
+      key: 'school', label: `Pay for ${him(x)} to be taught`, hours: 1, cost: schoolCost(w, r), hint: `${TRADE[r].school.label}. Two or three months of evenings.`,
       run: () => {
         startCourse(w, x, r);
-        remember(w, x.id, me.id, { kind: 'debt', act: 'paid_for_school', w: 9 });
+        remember(w, x.id, me.id, { kind: 'debt', act: 'paid_for_lessons', w: 9 });
         return `You gave ${first(x)} an address and an envelope to take to it. ${He(x)} read the address twice and asked if there would be a test.`;
       },
     }];
@@ -643,13 +615,14 @@ const along: WantDef = {
   weight: () => 1.5,
   met: (w, x, t) => (w.player.set?.[x.id] ?? 0) > (t.n ?? 0),
   gone: (w, x) => !outfitFor(w, x) || x.outfitId !== P(w, w.player.charId)?.outfitId || TOP.has(x.rank),
+  how: (_w, _me, x) => ({ n: 3, text: `The next time you plan a piece of work, put ${him(x)} in the crew.` }),
   what: () => 'to be taken along on something',
   line: (w, x) => `${He(x)} wants to be taken along the next time you have a piece of work. ${turn(w, x, 'along', [`${He(x)} has a coat for it.`, `So far ${he(x)} has been trusted with a car, parked.`, `${He(x)} mentions that ${he(x)} is free most evenings, and then lists them.`])}`,
   word: () => 240,
 };
 
 /** The men above him are not after a button or a bakery. They are after the envelope, a seat, a quiet boy and an easy Sunday. */
-const above = (w: World, x: Person, me: Person) => { const o = outfitFor(w, me); return !!o && x.outfitId === o.id && (x.id === o.boss || x.id === me.capo); };
+const above = (w: World, x: Person, me: Person) => { const o = outfitFor(w, me); return !!o && x.outfitId === o.id && (x.id === me.capo || (x.id === o.boss && (TOP.has(me.rank) || !alive(w, me.capo)))); };
 const fair = (w: World, x: Person) => Math.round((x.rank === 'boss' ? 190 : 90) * infl(w) * (has(x, 'greedy') ? 1.5 : 1) / 10) * 10;
 const purse: WantDef = {
   kind: 'purse', only: true,
@@ -695,24 +668,18 @@ const boyEye: WantDef = {
   gen: (w, x, me) => {
     const o = outfitFor(w, me);
     if (!o || x.houseId === me.houseId || isInside(w, me)) return undefined;
-    const s = sonsOf(w, x, 17, 30).find((q) => q.outfitId === o.id && (q.rank === 'associate' || q.rank === 'soldier') && q.id !== me.id && q.mentor === undefined && !isInside(w, q));
+    // he asks somebody older than the boy, or who has got further
+    const s = sonsOf(w, x, 17, 30).find((q) => q.outfitId === o.id && (q.rank === 'associate' || q.rank === 'soldier') && q.id !== me.id && q.mentor === undefined && !isInside(w, q) && (age(w, me) > age(w, q) + 1 || rankValue(me.rank) > rankValue(q.rank)));
     return s ? { who: s.id, n: w.player.set?.[s.id] ?? 0, bad: 1 + Number(has(x, 'familyman') || x.sex === 'f') + Number(has(s, 'hotblooded') || has(s, 'gambler') || has(s, 'drinker') || has(s, 'addict')) } : undefined;
   },
   weight: (_w, x) => (has(x, 'familyman') || x.sex === 'f' ? 2.6 : 1.6),
-  met: (w, _x, t) => { const s = P(w, t.who); return s?.mentor === w.player.charId || (w.player.set?.[t.who ?? -1] ?? 0) >= (t.n ?? 0) + 2; },
+  met: (w, _x, t) => { const s = P(w, t.who); return s?.mentor === w.player.charId || (t.visits ?? 0) >= 3 || (w.player.set?.[t.who ?? -1] ?? 0) >= (t.n ?? 0) + 2; },
   gone: (w, _x, t) => { const s = P(w, t.who); return !isAlive(s) || s.outfitId === null || TOP.has(s.rank) || (s.mentor !== undefined && s.mentor !== w.player.charId); },
   what: (w, x, t) => `somebody to keep an eye on ${his(x)} boy ${first(P(w, t.who))}`,
   line: (w, x, t) => { const s = P(w, t.who); return `${His(x)} boy ${first(s)} is with the crew now, and ${he(x)} wants somebody steady to keep an eye on ${s ? him(s) : 'him'}. ${s && has(s, 'hotblooded') ? `${first(s)} has already hit somebody's cousin.` : s && has(s, 'gambler') ? `${first(s)} has found the card games.` : s && has(s, 'drinker') ? `${first(s)} has been brought home twice.` : `${first(s)} is a good boy. ${He(x)} says it a great many times.`}`; },
-  ways: (w, me, x, t) => {
-    const s = P(w, t.who);
-    if (!isAlive(s) || !isMade(me) || age(w, me) < age(w, s) + 3) return [];
-    return [{
-      key: 'wing', label: `Take ${first(s)} under your wing`, hours: 3, hint: `He would be at your elbow from now on, and what he does would be yours to answer for.`,
-      run: (c) => { mentor(c, me, s); return `You told ${first(s)} to be outside at nine. ${He(s)} was outside at eight, in ${his(x)} ${x.sex === 'f' ? 'husband' : 'own'}'s good coat. ${first(x)} watched from the window and thought you could not see ${him(x)}.`.replace(`${his(x)} own's good coat`, `${his(x)} good coat`); },
-    }];
-  },
+  ways: eyeWays,
   did: (w, x, t) => `looked after ${his(x)} boy ${first(P(w, t.who))}`,
-  word: () => 300,
+  word: () => 360,
 };
 
 const company: WantDef = {

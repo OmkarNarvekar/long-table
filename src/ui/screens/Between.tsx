@@ -32,6 +32,7 @@ export function Words({ rows, named }: { rows: WordRow[]; named?: boolean }) {
         <div key={x.id} className={`word-row${x.soon && x.mine ? ' soon' : ''}`}>
           <span>{x.line}{named && <> <PersonLink p={x.who} /></>}</span>
           {x.pay !== undefined && <button className="btn" disabled={!x.can} onClick={() => act({ c: 'payback', id: x.id }, 'You paid it back', 'YOUR WORD', 'envelope')}>{x.can ? `Pay ${money(x.pay)}` : `${money(x.pay)}, and you do not have it`}</button>}
+          {x.back && <button className="plink small" title={x.back} onClick={() => act({ c: 'takeback', id: x.id }, 'You took it back', 'YOUR WORD', 'door')}>Tell {x.who.sex === 'f' ? 'her' : 'him'} it can’t be done</button>}
         </div>
       ))}
     </>
@@ -63,11 +64,12 @@ function Want({ d, b }: { d: Dossier; b: BetweenView }) {
   return (
     <div className={`want b${q.bad}`}>
       <div className="tab-label"><span>WHAT {f ? 'SHE' : 'HE'} IS AFTER</span><span>{q.badWord}</span></div>
-      <p>{q.line}</p>
+      <p>{q.line}{q.about && <> <PersonLink p={q.about} /></>}</p>
+      {q.road && <p className={`road r${q.road.n}`}>{q.road.line}{q.how && ` ${q.how}`}</p>}
       {q.ways.map((y) => <Way key={y.key} id={d.ref.id} y={y} />)}
       {q.givers.map((g) => (
         <div key={g.who.id} className="way">
-          <div><b className="cond">It is <PersonLink p={g.who} />’s to give</b><div className="small muted">{g.bar ?? `You could go and ask ${g.who.sex === 'f' ? 'her' : 'him'} for it.`}</div></div>
+          <div><b className="cond">It is <PersonLink p={g.who} />’s to give</b><div className={`small ${g.bar ? 'blood' : 'muted'}`}>{g.text}</div></div>
           <span className="stat" />
           <button className="btn" disabled={!!g.bar} onClick={() => setAsk(g.who.id)}>Ask {g.who.first}</button>
         </div>

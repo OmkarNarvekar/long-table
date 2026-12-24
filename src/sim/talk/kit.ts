@@ -20,7 +20,7 @@ export interface Note { n: number; text: string; /** The player cannot see this 
 
 export type Seed = Partial<Omit<Want, 'kind' | 'since'>>;
 /** Something the player could really do about it, besides asking whoever could give it. `run` does it and returns what happened. */
-export interface WantWay { key: string; label: string; hint?: string; hours?: number; cost?: number; block?: string; subs?: TalkMove[]; run: (c: Ctx, me: Person, x: Person, want: Want, sub?: string) => string }
+export interface WantWay { key: string; label: string; hint?: string; hours?: number; cost?: number; block?: string; subs?: TalkMove[]; /** How near it brings the thing: 0 not at all by itself, 1 a little, 2 it opens the road, 3 it gets it (the default). */ reach?: 0 | 1 | 2 | 3; run: (c: Ctx, me: Person, x: Person, want: Want, sub?: string) => string }
 export interface WantDef {
   kind: string;
   /** Could he be after this today? The particulars, or undefined. No dice: use `luck` below, which is the same all year. */
@@ -47,6 +47,10 @@ export interface WantDef {
   give?: (c: Ctx, giver: Person, x: Person, want: Want) => string;
   /** What it costs a giver to be asked for it, on the scale of an ask: 10 a small thing, 60 his neck (default 28). */
   size?: number;
+  /** The same, when it depends on the particulars. */
+  weighs?: (w: World, x: Person, want: Want) => number;
+  /** Something that would do it and is done elsewhere in the game: how near that is, and where to go. */
+  how?: (w: World, me: Person, x: Person, want: Want) => { n: 1 | 2 | 3; text: string } | undefined;
   /** For the book of favours when the player brought it about: "got him made". */
   did?: (w: World, x: Person, want: Want) => string;
   /** Other things the player could do about it. */
