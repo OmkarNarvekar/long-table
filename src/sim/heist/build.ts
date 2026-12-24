@@ -11,7 +11,7 @@ import { nm } from '../text';
 import { tradeLevel } from '../trades';
 import type { Job, Person, SkillKey, World } from '../types';
 import { yearOf } from '../calendar';
-import { age, closeKin, ensureIndex, has, isAlive, isInside, isLawman, P, skill, type Ctx } from '../world';
+import { age, closeKin, ensureIndex, has, isAlive, isInside, isLawman, P, skill } from '../world';
 import { mirror, PLANS } from './plans';
 import type { FolkKind, Man, Place, Plan, Post, Score, Way } from './types';
 import { WAYS } from './ways';

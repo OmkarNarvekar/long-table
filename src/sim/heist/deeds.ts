@@ -169,6 +169,8 @@ export function loud(e: Env) {
   if (N.mode === 'open') return;
   N.mode = 'open'; N.hush = undefined; N.signal = undefined;
   N.had.loud = N.t;
+  // whatever was being done up a sleeve is not being done up a sleeve any more
+  for (const m of N.men) if (m.doing?.how === 'palm' && m.doing.on) { const x = N.fix[m.doing.on]; if (x) { x.how = undefined; x.left = undefined; } m.doing = undefined; }
   N.stir = Math.min(N.stir, 45);
   for (const f of N.folk) if (upright(f) && f.from === undefined && crewIn(e, f.r).length) { if (f.k === 'cop' || (f.armed && f.k === 'guard')) continue; hold(e, f); }
 }

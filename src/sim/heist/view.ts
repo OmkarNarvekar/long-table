@@ -14,7 +14,7 @@ import { age, isAlive, isInside, P } from '../world';
 import { carOf, law, levelsOf, placeOf, POST, scoreOf, wayOf, waysIn, yearNow, youOf } from './build';
 import { applies, bagFor, BAG_ROOM, dear, factOf, KNOW, legDone, legHours, legOdds, legsFor, lookers, maxCrew, minCrew, plainPlan, waryWord } from './prep';
 import { clockFace, hears, manLine, sharesOf, takeOf, yourEnd } from './after';
-import { envOf, verbsFor, wants, type Verb } from './night';
+import { covert, envOf, verbsFor, wants, type Verb } from './night';
 import { canCarry, unitsIn } from './deeds';
 import { cardOf } from './trouble';
 import { moment } from './kerb';
@@ -174,7 +174,7 @@ export interface NightView {
   over?: 1;
 }
 const DOING: Record<string, string> = { door: 'On the lock', wire: 'On the wire', box: 'On the safe', bag: 'Filling a bag', load: 'Loading', take: 'Closing in', tie: 'Tying knots', talk: 'Talking', hold: 'Holding them', watch: 'Lookout', wheel: 'At the wheel', make: 'Asking for the numbers', line: 'Keeping them talking', help: 'Carrying a man', lie: 'Flat on the floor', stand: 'Waiting', grab: 'Reaching for it' };
-const HOW_ING: Record<string, string> = { pick: 'Picking the lock', force: 'Leaning on the bar', cut: 'Cutting glass', smash: 'Breaking glass', dig: 'Digging', dial: 'On the dial', drill: 'Drilling', soup: 'Pouring soup', peel: 'Peeling the back off', bar: 'On the bar', cutters: 'Cutting it', combo: 'Trying the numbers', ask: 'Asking nicely', make: 'Asking for the numbers' };
+const HOW_ING: Record<string, string> = { pick: 'Picking the lock', force: 'Leaning on the bar', cut: 'Cutting glass', paper: 'Pasting the paper', palm: 'Working the catch', smash: 'Breaking glass', dig: 'Digging', dial: 'On the dial', drill: 'Drilling', soup: 'Pouring soup', peel: 'Peeling the back off', bar: 'On the bar', cutters: 'Cutting it', combo: 'Trying the numbers', ask: 'Asking nicely', make: 'Asking for the numbers' };
 function doingOf(e: Env, m: Man): string {
   const n = e.n;
   if (m.st === 'dead') return 'Down';
@@ -186,6 +186,7 @@ function doingOf(e: Env, m: Man): string {
   if (m.stuck) return n.hush ? 'Not breathing' : 'Has his hands full'.replace('his', m.you ? 'your' : m.sex === 'f' ? 'her' : 'his').replace('Has your', 'Have your');
   if (n.hush && n.mode === 'quiet') return 'Flat against a wall';
   if (m.path?.length) return m.load && (m.then === undefined || m.then.k === 'load') ? 'Carrying it down' : 'Moving';
+  if (m.doing?.k === 'bag' && covert(e)) return `Filling ${m.you ? 'your' : m.sex === 'f' ? 'her' : 'his'} coat`;
   if (m.doing) return (m.doing.how && HOW_ING[m.doing.how]) || DOING[m.doing.k] || 'Waiting';
   return n.signal ? 'Waiting for the word' : 'Waiting';
 }

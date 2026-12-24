@@ -153,8 +153,8 @@ const Building = memo(function Building({ map, litKey, blind }: { map: MapView; 
         if (size < 1.3) return null;
         // whichever corner has nothing standing in it
         const w = s.length * size * 0.56, corners: [number, number, 'start' | 'end'][] = [[r.x + 1.6, r.y + 3, 'start'], [r.x + r.w - 1.6, r.y + 3, 'end'], [r.x + 1.6, r.y + r.h - 1.5, 'start'], [r.x + r.w - 1.6, r.y + r.h - 1.5, 'end']];
-        const clear = ([x, y, a]: [number, number, string]) => { const l = a === 'start' ? x : x - w; return ![...map.fixes, ...map.doors].some((f) => f.x > l - 2.6 && f.x < l + w + 2.6 && Math.abs(f.y - y + 0.8) < 3.6); };
-        const [x, y, a] = corners.find(clear) ?? corners[0];
+        const clear = (gap: number) => ([x, y, a]: [number, number, string]) => { const l = a === 'start' ? x : x - w; return ![...map.fixes, ...map.doors].some((f) => f.x > l - 2.6 && f.x < l + w + 2.6 && Math.abs(f.y - y + 0.8) < gap); };
+        const [x, y, a] = corners.find(clear(5.4)) ?? corners.find(clear(3.4)) ?? corners[0];
         return <text key={r.id} className={`rname${lit.has(r.id) ? ' lit' : ''}`} fontSize={size} textAnchor={up ? undefined : a} transform={up ? `translate(${r.x + 3} ${r.y + r.h - 1.6}) rotate(-90)` : `translate(${x} ${y})`}>{s}</text>;
       })}
     </g>

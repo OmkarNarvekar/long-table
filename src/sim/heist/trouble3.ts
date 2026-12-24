@@ -200,7 +200,7 @@ add({
       const f = F(e), m = M(e);
       return [
         by(e, 'back', 'Go back. It is under his coat.', 'muscle', 'nerve', 0.66, (ok) => { stir(e, 18); if (ok) { m.v = Number(st.x?.v ?? 0); hold(e, f); m.stuck = 6; return 'It is under his coat, in a flat belt that his wife made for him. He says he told them it would not work.'; } m.v = 0; bolt(e, f); e.n.tally.faces++; return 'He sees {m} coming and goes in at the nearest door. It is a fire station.'; }, { who: m }),
-        just('go', 'Eat the apple. Go home.', () => { e.n.had.missed = 1; return 'It is quite a good apple.'; }),
+        just('go', 'Eat the apple. Go home.', () => { e.n.had.missed = 1; return 'It is a good apple.'; }),
       ];
     },
   },
@@ -222,7 +222,7 @@ add({
     text: (e) => fmt(e, 'Two streets on, {m} {puts|put} the case on {his} knee to look at it. It is the right one. It is also the kind that sends up a little flag of red smoke when it is opened by somebody who does not know how, and it says so, in small print, on a brass plate.'),
     opts: (e) => {
       return [
-        by(e, 'open', 'Open it from the hinges.', 'mechanic', 'cunning', 0.58, (ok) => { if (ok) return 'The hinges come out like teeth. The smoke is there in its tin, quite new, with a ribbon on it.'; lose(e, 0.35); e.n.tally.faces++; return 'It is a very bright red. It gets on the stones, and the seats, and {m}, and it does not come off.'; }),
+        by(e, 'open', 'Open it from the hinges.', 'mechanic', 'cunning', 0.58, (ok) => { if (ok) return 'The hinges come out like teeth. The smoke is there in its tin, brand new, with a ribbon on it.'; lose(e, 0.35); e.n.tally.faces++; return 'It is a very bright red. It gets on the stones, and the seats, and {m}, and it does not come off.'; }),
         just('later', 'Leave it shut. There is a man who does these.', () => { lose(e, 0.12); return 'He does them for one in eight.'; }),
       ];
     },
@@ -234,8 +234,8 @@ add({
     opts: (e) => {
       const f = F(e), m = M(e);
       return [
-        just('card', '"That is very good of you." Take the card.', () => { f.st = 'off'; e.n.tally.faces++; e.n.had.card = 1; return 'You shake hands. He has a nice handshake. The card says his name, and that he is bonded.'; }, 'He will have seen your face twice.'),
-        by(e, 'foreign', 'Bow, and say something in no language.', undefined, 'cunning', 0.7, (ok) => { f.st = 'off'; if (ok) { steady(e, 8); return '{F} bows as well. {Fhe} speaks to {m} very loudly and slowly about the glove.'; } e.n.tally.faces += 2; return 'He answers {m} in it.'; }, { who: m }),
+        just('card', '"That is very good of you." Take the card.', () => { f.st = 'off'; e.n.tally.faces++; e.n.had.card = 1; return 'You shake hands. {Fhe} has a good dry handshake. The card gives {fhis} name, and says that {fhe} is bonded.'; }, `${f.sex === 'f' ? 'She' : 'He'} will have seen your face twice.`),
+        by(e, 'foreign', 'Bow, and say something in no language.', undefined, 'cunning', 0.7, (ok) => { f.st = 'off'; if (ok) { steady(e, 8); return '{F} bows as well. {Fhe} speaks to {m} very loudly and slowly about the glove.'; } e.n.tally.faces += 2; return '{Fhe} answers {m} in it.'; }, { who: m }),
       ];
     },
   },
@@ -279,9 +279,8 @@ add({
   clerks_wont_open: {
     title: 'They have bolted it',
     cast: (e) => { const f = some(e, 'clerk', ['calm', 'look', 'alarmed']); return f && f.r === 'mail' && !inside(e).some((m) => m.r === 'mail') ? { f: f.id, m: lead(e).id } : undefined; },
-    text: () => 'The lamp has gone out in the mail car. There are two bolts on the inside, and you heard them both. "This is the United States mail," says a voice. It is quite a young voice. "I have a shotgun and I have been told I can use it."',
+    text: () => 'The lamp has gone out in the mail car. There are two bolts on the inside, and you heard them both. "This is the United States mail," says a voice. It is a young voice. "I have a shotgun and I have been told I can use it."',
     opts: (e) => {
-      const f = F(e);
       const open = () => { openDoor(e, 'near'); for (const q of e.n.folk) if (q.r === 'mail' && q.st !== 'dead') hold(e, q); };
       return [
         by(e, 'talk', '"Son, there are four pounds of dynamite under your floor. Whose mail is it?"', 'talker', 'presence', 0.58, (ok, m) => { if (ok) { open(); did(m, 'talk'); return 'There is no dynamite. There is a conversation in there, in whispers. Then two bolts.'; } shot(e, 'path'); if (e.rng.chance(0.5)) hit(e, m); return 'He fires through the door. It goes a good deal wider than you would expect.'; }),
@@ -478,7 +477,7 @@ add({
     opts: (e) => {
       const f = F(e), m = M(e);
       return [
-        { key: 'yes', label: '"Yes. Go back to sleep."', who: m, p: Math.min(0.92, 0.7 + (m.sk.presence - 5) * 0.03), run: (ok) => { if (ok) { f.st = 'asleep'; did(m, 'kind'); e.n.tally.kind++; for (const q of inside(e)) q.stuck = Math.max(q.stuck ?? 0, 20); return '"You will catch cold down there," she says. She stands a moment longer. Then she goes back, one hand on the wall, and you hear the bed. Nobody moves for some time, and it is not because of the noise.'; } f.st = 'look'; stir(e, 40); bolt(e, f); return '"Arthur is dead," she says, in quite a different voice.'; } },
+        { key: 'yes', label: '"Yes. Go back to sleep."', who: m, p: Math.min(0.92, 0.7 + (m.sk.presence - 5) * 0.03), run: (ok) => { if (ok) { f.st = 'asleep'; did(m, 'kind'); e.n.tally.kind++; for (const q of inside(e)) q.stuck = Math.max(q.stuck ?? 0, 20); return '"You will catch cold down there," she says. She stands a moment longer. Then she goes back, one hand on the wall, and you hear the bed. Nobody moves for some time, and it is not because of the noise.'; } f.st = 'look'; stir(e, 40); bolt(e, f); return '"Arthur is dead," she says, in a different voice.'; } },
         by(e, 'still', 'Say nothing. Be the coat stand.', undefined, 'discretion', 0.56, (ok) => { if (ok) { f.st = 'asleep'; return 'She waits for an answer. "No," she says at last, and goes back to bed.'; } bolt(e, f); return 'She comes down two more stairs, and puts out her hand, and touches {ms} face.'; }, { who: m }),
         by(e, 'take', 'Get to her before she calls out.', 'muscle', 'nerve', 0.84, (ok) => { did(m, 'cruel'); if (ok) { tie(e, f); e.n.tally.kind--; return 'She weighs nothing at all. {M} {carries|carry} her back up and {ties|tie} her hands with the cord of her own gown, and she says his name again, twice.'; } hurtFolk(e, f, m, e.rng.chance(0.3)); return 'She steps back, and there is no stair there.'; }, { who: m }),
       ];
@@ -492,7 +491,7 @@ add({
       const m = M(e), fx = fixOf(e, 'paint')!;
       return [
         by(e, 'screws', 'Take the screws out. All four.', 'mechanic', undefined, 0.8, (ok) => { m.stuck = ok ? 100 : 200; if (ok) { did(m, 'box'); return 'They come. {M} {puts|put} each one in {his} pocket, and {means|mean} to keep them.'; } stir(e, 14, 'stairs'); return 'Three come. The fourth takes as long as the other three, and complains.'; }, { who: m }),
-        just('cut', 'Cut it out of the frame.', () => { fx.goods!.each = Math.round(fx.goods!.each * 0.72); fx.goods!.secs = 25; fx.goods!.bulk = 2; stir(e, 4); return 'It makes a noise like a skate on ice. It rolls up quite small. There is a dealer who will go white when he sees the edges, and pay you a good deal less.'; }, 'Quick, and it will cost you with the dealer.'),
+        just('cut', 'Cut it out of the frame.', () => { fx.goods!.each = Math.round(fx.goods!.each * 0.72); fx.goods!.secs = 25; fx.goods!.bulk = 2; stir(e, 4); return 'It makes a noise like a skate on ice. It rolls up small. There is a dealer who will go white when he sees the edges, and pay you a good deal less.'; }, 'Quick, and it will cost you with the dealer.'),
       ];
     },
   },

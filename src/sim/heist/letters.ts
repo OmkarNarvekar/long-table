@@ -1,13 +1,13 @@
 // The letters of a score: the word the men bring back, the night itself, and what comes of it in the weeks after: a capo who
 // reads the paper, a watchman with an album of photographs in front of him, a man in the crew who has bought something yellow.
-import { evOpt as opt, evMonth, raise, registerSpecs } from '../events';
-import { hooks as jobHooks, jobNoun, labelOf, oddsOf } from '../jobs';
+import { evOpt as opt, evMonth, registerSpecs } from '../events';
+import { hooks as jobHooks, jobNoun, labelOf } from '../jobs';
 import { infl } from '../kit';
 import { Cap, first, He, he, him, His, his, nm } from '../text';
 import type { DecisionOption, Job, Person, World } from '../types';
 import { chron, has, isAlive, nid, P, remember, skill, type Ctx } from '../world';
 import { hears } from './after';
-import { approachOf, isScore, wayOf } from './build';
+import { approachOf, isScore } from './build';
 import { touchHolds } from '../seats';
 
 type X = Record<string, number | string>;
@@ -79,9 +79,9 @@ export function wireAfterLetters(d: Doors) {
       options: (c, x) => {
         const j = jobOf(c, x)!, n = Number(x.n), o = j.outfit !== null ? c.w.outfits[j.outfit] : undefined, pay = round(n * 0.4 * (o?.kickup ?? 0.2) * 1.3), p = me(c);
         return [
-          withOdds(opt('paper', '"They count the insurance twice. They always do."'), 0.42 + (skill(p, 'cunning') - 10) * 0.035, `leans on cunning, yours is ${skill(p, 'cunning')}`, 'he lets it lie', 'he knows you have lied to him twice'),
-          dear(opt('pay', '"I was bringing you the rest today."', `${usd(pay)}, which is what was missing and something for his feelings.`), c, pay),
-          withOdds(opt('neck', '"It was my neck in there. I took what it was worth."'), 0.36 + (skill(p, 'nerve') - 10) * 0.035 + (p.rep.menace > 40 ? 0.06 : 0), `leans on nerve, yours is ${skill(p, 'nerve')}`, 'he thinks more of you', 'he will not forget it'),
+          withOdds(opt('paper', '"They count the insurance twice. They always do."'), 0.42 + (skill(p, 'cunning') - 6) * 0.035, `leans on cunning, yours is ${skill(p, 'cunning')}`, 'he lets it lie', 'he knows you have lied to him twice'),
+          dear(opt('pay', '"I was bringing you the rest today."', `${usd(pay)}: what was missing, and something for his feelings.`), c, pay),
+          withOdds(opt('neck', '"It was my neck in there. I took what it was worth."'), 0.36 + (skill(p, 'nerve') - 6) * 0.035 + (p.rep.menace > 40 ? 0.06 : 0), `leans on nerve, yours is ${skill(p, 'nerve')}`, 'he thinks more of you', 'he will not forget it'),
           ...(who(c, x) && isAlive(who(c, x)) ? [dear(opt('name', '"Who told you that?"', `He may say. It will still cost you ${usd(pay)}.`), c, pay)] : []),
         ];
       },
@@ -91,10 +91,10 @@ export function wireAfterLetters(d: Doors) {
         if (!q) return;
         const o = j.outfit !== null ? w.outfits[j.outfit] : undefined, pay = round(n * 0.4 * (o?.kickup ?? 0.2) * 1.3);
         const lose = (kg: number) => { remember(w, q.id, p.id, { kind: 'betrayal', act: 'skimmed', w: kg }); p.standing = Math.max(0, p.standing - 3); };
-        if (k === 'paper') { if (rng.chance(clampP(0.42 + (skill(p, 'cunning') - 10) * 0.035))) return `${He(q)} thinks about it. "They do, you know," ${he(q)} says. ${He(q)} turns to the racing.`; lose(16); return `"I telephoned the paper," says ${first(q)}. ${He(q)} folds it up small. "You could have said you forgot."`; }
-        if (k === 'neck') { if (rng.chance(clampP(0.36 + (skill(p, 'nerve') - 10) * 0.035 + (p.rep.menace > 40 ? 0.06 : 0)))) { remember(w, q.id, p.id, { kind: 'esteem', act: 'noticed_nerve', w: 8 }); return `Nobody says anything for a time. Then ${first(q)} laughs, once, and pushes the sugar across. "Next time, say so first."`; } lose(22); return `"Is that what it was worth?" says ${first(q)}. ${He(q)} looks at your neck for some time.`; }
+        if (k === 'paper') { if (rng.chance(clampP(0.42 + (skill(p, 'cunning') - 6) * 0.035))) return `${He(q)} thinks about it. "They do, you know," ${he(q)} says. ${He(q)} turns to the racing.`; lose(16); return `"I telephoned the paper," says ${first(q)}. ${He(q)} folds it up small. "You could have said you forgot."`; }
+        if (k === 'neck') { if (rng.chance(clampP(0.36 + (skill(p, 'nerve') - 6) * 0.035 + (p.rep.menace > 40 ? 0.06 : 0)))) { remember(w, q.id, p.id, { kind: 'esteem', act: 'noticed_nerve', w: 8 }); return `Nobody says anything for a time. Then ${first(q)} laughs, once, and pushes the sugar across. "Next time, say so first."`; } lose(22); return `"Is that what it was worth?" says ${first(q)}. ${He(q)} looks at your neck for some time.`; }
         purse(c, -pay, 'what was missing from the envelope'); if (o) o.cash += pay;
-        if (k === 'name' && t) { remember(w, q.id, p.id, { kind: 'slight', act: 'skimmed', w: 6 }); if (rng.chance(0.6)) { remember(w, p.id, t.id, { kind: 'betrayal', act: 'talked', w: 14 }); return `${He(q)} counts it first. "${first(t)}," ${he(q)} says, when ${he(q)} has finished. "${He(t)} had a thin envelope. You want to be careful who you give those to."`; } return `${He(q)} counts it. "A little bird," ${he(q)} says.`; }
+        if (k === 'name' && t) { remember(w, q.id, p.id, { kind: 'slight', act: 'skimmed', w: 6 }); if (rng.chance(0.6)) { remember(w, p.id, t.id, { kind: 'betrayal', act: 'talked', w: 14 }); return `${He(q)} counts it first. "${first(t)}," ${he(q)} says, when ${he(q)} has finished. "${He(t)} had a thin envelope. You want to be careful who you give those to."`; } return `${He(q)} counts it. "I have a cousin in the garage," ${he(q)} says, and does not say which garage.`; }
         remember(w, q.id, p.id, { kind: 'slight', act: 'skimmed', w: 4 });
         return `${He(q)} counts it, squares the edges, and puts it away. "There," ${he(q)} says. "Now I can enjoy my coffee."`;
       },
@@ -109,7 +109,7 @@ export function wireAfterLetters(d: Doors) {
         const p = who(c, x)!, y = me(c), n = era(c.w, 250);
         return [
           dear(withOdds(opt('pay', 'Send something round, for his trouble.'.replace('his', his(p))), has(p, 'honest') ? 0.55 : 0.9, has(p, 'honest') ? 'they say nobody has ever given him change he did not count back'.replace('him', him(p)).replace(' he ', ` ${he(p)} `) : 'most people have a price, and this is above it', `${he(p)} never saw anybody. ${usd(n)}`, `${he(p)} sends it back`), c, n),
-          withOdds(opt('see', `Go and see ${him(p)} yourself.`), 0.55 + (skill(y, 'presence') - 10) * 0.03 + (y.rep.menace > 30 ? 0.08 : 0), `leans on presence, yours is ${skill(y, 'presence')}`, `${he(p)} remembers how dark it was`, `${he(p)} rings the detective before you are down the stairs`),
+          withOdds(opt('see', `Go and see ${him(p)} yourself.`), 0.55 + (skill(y, 'presence') - 6) * 0.03 + (y.rep.menace > 30 ? 0.08 : 0), `leans on presence, yours is ${skill(y, 'presence')}`, `${he(p)} remembers how dark it was`, `${he(p)} rings the detective before you are down the stairs`),
           opt('leave', `Leave ${him(p)} alone. ${He(p)} has had enough of you for one year.`, 'He may say nothing. He may not.'.replace(/He/g, He(p))),
         ];
       },
@@ -119,7 +119,7 @@ export function wireAfterLetters(d: Doors) {
         if (!p || !isAlive(p) || !j) return;
         const known = () => { jobHooks.addHeat?.(y, 24); jobHooks.outfitHeat?.(w.outfits[j.outfit ?? -1], 3); };
         if (k === 'pay') { const n = era(w, 250); purse(c, -n, `for ${nm(p)}'s trouble`); p.wealth += n; if (rng.chance(has(p, 'honest') ? 0.55 : 0.9)) { remember(w, p.id, y.id, { kind: 'debt', act: 'paid_off', w: 10 }); return `${nm(p)} told the detective it was a very dark night and that ${he(p)} has never been good with faces. ${He(p)} has had the front steps painted.`; } p.wealth -= n; purse(c, n, 'sent back'); known(); return `It came back, in the same envelope, with the flap still wet. The detective has a name to go with the picture now.`; }
-        if (k === 'see') { if (rng.chance(clampP(0.55 + (skill(y, 'presence') - 10) * 0.03 + (y.rep.menace > 30 ? 0.08 : 0)))) { remember(w, p.id, y.id, { kind: 'dread', act: 'threatened', w: 16 }); return `You had coffee, and you admired the photographs on the piano, and asked their ages. ${nm(p)} has told the detective it could have been anybody.`; } known(); return `${He(p)} gave you coffee, and ${his(p)} hands were steady. Then ${he(p)} rang the detective, while you were still on the stairs.`; }
+        if (k === 'see') { if (rng.chance(clampP(0.55 + (skill(y, 'presence') - 6) * 0.03 + (y.rep.menace > 30 ? 0.08 : 0)))) { remember(w, p.id, y.id, { kind: 'dread', act: 'threatened', w: 16 }); return `You had coffee, and you admired the photographs on the piano, and asked their ages. ${nm(p)} has told the detective it could have been anybody.`; } known(); return `${He(p)} gave you coffee, and ${his(p)} hands were steady. Then ${he(p)} rang the detective, while you were still on the stairs.`; }
         if (rng.chance(0.42)) { known(); return `${He(p)} slept on it. In the morning ${he(p)} put a finger on your picture and left it there.`; }
         remember(w, p.id, y.id, { kind: 'esteem', act: 'decent_on_a_job', w: 5 });
         return `${He(p)} slept on it, and closed the album. "It was dark," ${he(p)} said. "I had my own troubles."`;
@@ -127,7 +127,7 @@ export function wireAfterLetters(d: Doors) {
     },
     score_letters: {
       title: () => 'The judge\'s letters',
-      text: (c) => `${evMonth(c)}. They are in a cigar box on top of your wardrobe: forty-one of them, tied with a ribbon, that came out of the vault with the rest. A judge wrote them to a lady who is not his wife. He was not a brief man, on or off the bench, and in every one of them he says to burn it.`,
+      text: (c) => `${evMonth(c)}. They are in a cigar box on top of your wardrobe: forty-one of them, tied with a ribbon, that came out of the vault with the rest. A judge wrote them to a lady across the river, while his wife was at the sea. He was a long-winded man, on and off the bench, and in every one of them he says to burn it.`,
       options: (c) => { const n = era(c.w, 900); return [opt('sell', `"Tell him they have been found. Tell him what the reward is."`, `${usd(n)}. He will pay it, and he will know who asked.`), opt('keep', 'Leave them on the wardrobe.', judge(c.w) ? 'A judge is worth more than money, and he keeps.' : 'They may come in.'), opt('burn', 'Do what he asked, forty-one times. Burn them.', 'It costs you nothing but the money.')]; },
       auto: () => 'keep',
       resolve: (c, _x, k) => {
@@ -142,7 +142,7 @@ export function wireAfterLetters(d: Doors) {
       title: (c, x) => { const p = who(c, x)!; return `${first(p)} has bought ${LOUD[p.id % LOUD.length](p).what.replace('his mother', `${his(p)} mother`)}`; },
       text: (c, x) => { const p = who(c, x)!, j = jobOf(c, x)!; return `${evMonth(c)}. ${LOUD[p.id % LOUD.length](p).text} It is ${Math.max(1, Math.round((c.w.day - (j.score?.end?.day ?? c.w.day)) / 7))} ${Math.round((c.w.day - (j.score?.end?.day ?? c.w.day)) / 7) > 1 ? 'weeks' : 'week'} since ${jobNoun(j.def)}.`; },
       options: (c, x) => { const p = who(c, x)!, y = me(c); return [
-        withOdds(opt('stop', '"It goes back tomorrow. Say it was your uncle\'s."'), 0.6 + (skill(y, 'presence') - 10) * 0.03, `leans on presence, yours is ${skill(y, 'presence')}`, `${he(p)} does it, and sulks`, `${he(p)} says yes, and does not do it`),
+        withOdds(opt('stop', '"It goes back tomorrow. Say it was your uncle\'s."'), 0.6 + (skill(y, 'presence') - 6) * 0.03, `leans on presence, yours is ${skill(y, 'presence')}`, `${he(p)} does it, and sulks`, `${he(p)} says yes, and does not do it`),
         opt('hold', '"Give me what is left. You can have it back by the month."', 'It stops. He will feel like a boy with a savings book.'.replace('He', He(p)).replace('a boy', p.sex === 'f' ? 'a girl' : 'a boy')),
         opt('let', '"Let the man enjoy himself."'.replace('the man', p.sex === 'f' ? 'her' : 'the man').replace('himself', p.sex === 'f' ? 'herself' : 'himself'), 'He will love you for it. So will the detective bureau.'.replace('He', He(p))),
       ]; },
@@ -151,7 +151,7 @@ export function wireAfterLetters(d: Doors) {
         const { w, rng } = c, p = who(c, x), y = me(c), j = jobOf(c, x);
         if (!p || !isAlive(p) || !j) return;
         const talk = () => { jobHooks.addHeat?.(p, 16); jobHooks.addHeat?.(y, 9); jobHooks.hoodHeat?.(w, j.hood, 6); };
-        if (k === 'stop') { if (rng.chance(clampP(0.6 + (skill(y, 'presence') - 10) * 0.03))) { remember(w, p.id, y.id, { kind: 'slight', act: 'shouted_at_on_job', w: 3 }); return `It went back. ${first(p)} walked home in the rain, on purpose, past your window.`; } talk(); return `${He(p)} said yes three times. On Sunday it was outside the church again. A man in a brown suit was writing something down.`; }
+        if (k === 'stop') { if (rng.chance(clampP(0.6 + (skill(y, 'presence') - 6) * 0.03))) { remember(w, p.id, y.id, { kind: 'slight', act: 'shouted_at_on_job', w: 3 }); return `It went back. ${first(p)} walked home in the rain, on purpose, past your window.`; } talk(); return `${He(p)} said yes three times. On Sunday it was outside the church again. A man in a brown suit was writing something down.`; }
         if (k === 'hold') { remember(w, p.id, y.id, { kind: 'slight', act: 'kept_down', w: 7 }); return `${He(p)} put it on the table a roll at a time, watching each one go. You gave ${him(p)} a receipt. ${He(p)} did not think it was funny.`; }
         remember(w, p.id, y.id, { kind: 'bond', act: 'fat_envelope', w: 7 }); talk();
         return `${first(p)} has had the week of ${his(p)} life. A detective from the bureau has had it with ${him(p)}, two tables away.`;
@@ -178,4 +178,3 @@ export function wireAfterLetters(d: Doors) {
 }
 /** A judge with something to lose, if there is one sitting. */
 function judge(w: World): Person | undefined { for (const s of w.seats ?? []) if (s.kind === 'judge') { const h = P(w, s.holder); if (h && isAlive(h)) return h; } return undefined; }
-void oddsOf; void raise; void wayOf;

@@ -1,17 +1,16 @@
 // What a night comes to. Who got home and who was carried, what was in the car when it stopped, whose envelope is thin, and what
 // happens afterwards to everybody who was there: the men, the watchman who saw a face, the capo who reads the papers. The night
 // keeps to its own dice; this is where it touches the city.
-import { JOB } from '../data/jobs';
 import { finishScore, hooks, jobNoun, oddsOf, type Played } from '../jobs';
 import { jobDeathLine, jobPlace } from '../deaths';
-import { Cap, first, him, his, nm } from '../text';
+import { Cap, his, nm } from '../text';
 import type { Job, Person, World } from '../types';
 import { closeKin, has, isAlive, P, remember, skill, type Ctx } from '../world';
-import { carOf, law, wayOf, yearNow } from './build';
+import { law, wayOf, yearNow } from './build';
 import { openRoad } from './road';
 import { MID } from './env';
 import { Rng, seedRng } from '../rng';
-import type { After, Count, Env4, Folk, Man, Night, Score, ScoreEnd } from './types';
+import type { After, Count, Env4, Man, Night, Score, ScoreEnd } from './types';
 
 const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 const usd = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
@@ -388,4 +387,3 @@ function consequences(c: Ctx, job: Job, s: Score, count: Count | undefined, take
   return out;
 }
 export const lootWord = (n: number) => usd(n);
-export { carOf, first, him, JOB, type Folk };

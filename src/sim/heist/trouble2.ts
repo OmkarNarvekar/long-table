@@ -61,7 +61,7 @@ add({
       return [
         by(e, 'talk', '"Stock count. It is only once a year. Sit down, have your coffee."', 'talker', 'presence', 0.46, (ok, m) => { if (ok) { did(m, 'talk'); f.st = 'busy'; f.until = e.n.t + 2400; return 'He says nobody tells him anything. He has his coffee. He gives {m} some.'; } bolt(e, f); return 'He has been here nineteen years, and they count in June.'; }),
         { ...by(e, 'pay', `The same envelope for him. (${usd(c)})`, 'fixer', 'presence', 0.6, (ok) => { if (ok) { pay(e, c); f.st = 'bought'; return 'He looks at our man, and our man nods at him. They have each been afraid of the other for years.'; } bolt(e, f); return 'He throws the coffee.'; }), cost: c },
-        by(e, 'take', 'Sit him down beside his friend.', 'muscle', 'nerve', 0.7, (ok, m) => { if (ok) { tie(e, f); m.stuck = 20; return 'Back to back, on two chairs, with the flask between them. They look quite companionable.'; } bolt(e, f); return 'He is quicker on those feet than he makes out.'; }),
+        by(e, 'take', 'Sit him down beside his friend.', 'muscle', 'nerve', 0.7, (ok, m) => { if (ok) { tie(e, f); m.stuck = 20; return 'Back to back, on two chairs, with the flask between them. They look like old friends.'; } bolt(e, f); return 'He is quicker on those feet than he makes out.'; }),
       ];
     },
   },
@@ -154,7 +154,7 @@ add({
   loupe: {
     title: 'The ring',
     cast: (e) => { const f = some(e, 'boss', ['calm', 'busy']); return f && e.n.mode === 'guise' && crewIn(e, f.r).length ? { f: f.id, m: top(e, 'talker', 'presence', crewIn(e, f.r)).id } : undefined; },
-    text: (e) => fmt(e, 'The jeweller has put the glass in his eye, and it is not his stones he is looking at. It is the ring on {ms} finger. "Forgive me," he says. "It is a habit. Where did you buy this?" It is paste. He knows it is paste.'),
+    text: (e) => fmt(e, 'The jeweller has put the glass in his eye, and he is looking at the ring on {ms} finger. "Forgive me," he says. "It is a habit. Where did you buy this?" It is paste. He knows it is paste.'),
     opts: (e) => {
       const f = F(e), m = M(e);
       return [
@@ -194,7 +194,7 @@ add({
     cast: (e) => { const f = some(e, 'boss', ['calm', 'busy']); const t = fixOf(e, 'tray'); return f && t && e.n.mode === 'guise' && unitsIn(e, 'tray') < (t.goods?.u ?? 0) && crewIn(e, f.r).length ? { f: f.id, m: top(e, undefined, 'cunning', crewIn(e, f.r)).id } : undefined; },
     text: (e) => fmt(e, 'The jeweller is putting the tray away, and his lips are moving. He counts them back in, every time, touching each one with a pencil. He has got to the end, and he is starting again from the beginning.'),
     opts: (e) => {
-      const f = F(e), m = M(e);
+      const m = M(e);
       return [
         by(e, 'cloth', '"Is that one there? Under the cloth?"', undefined, 'cunning', 0.6, (ok) => { if (ok) { m.v = Math.max(0, m.v - fixOf(e, 'tray')!.goods!.each); stir(e, -22); did(m, 'switch'); return 'It is under the cloth. It was not, a second ago. He thanks {m}. He says his eyes are going.'; } stir(e, 40); return 'He lifts the cloth, and there is nothing under it, and he looks at {ms} hands.'; }, { who: m, hint: 'It costs a stone to put one back.' }),
         just('gun', 'Let him finish. Then lock the door.', () => { loud(e); stir(e, 10); return 'He gets to the end again. He looks up. By then {m} {has|have} turned the sign round.'; }, 'Guns out.'),
@@ -232,7 +232,7 @@ add({
       const f = F(e), m = M(e);
       return [
         just('go', 'Let her go. Hold the door for her.', () => { f.st = 'fled'; e.n.tally.kind++; did(m, 'kind'); stir(e, -14); if (e.rng.chance(0.5)) later(e, 'call', 50); return '{M} {lifts|lift} the wheel over the step. She says thank you before she can stop herself.'; }, 'She may walk home, or she may find a policeman.'),
-        by(e, 'hold', 'Pick it up.', undefined, 'presence', 0.55, (ok) => { m.stuck = 20; if (ok) { stir(e, -26); did(m, 'kind'); e.n.tally.kind++; if (!f.face) { f.face = 1; e.n.tally.faces++; } return 'It stops. It gets hold of the brim of {ms} hat, and the whole bank watches {him} try to get it back.'; } stir(e, 18); return 'It does not like {m}. It is not the only one, but it says so.'; }, { who: trait(m, 'familyman') ? m : top(e, undefined, 'presence') }),
+        by(e, 'hold', 'Pick it up.', undefined, 'presence', 0.55, (ok) => { m.stuck = 20; if (ok) { stir(e, -26); did(m, 'kind'); e.n.tally.kind++; if (!f.face) { f.face = 1; e.n.tally.faces++; } return 'It stops. It gets hold of the brim of {ms} hat, and the whole bank watches {him} try to get it back.'; } stir(e, 18); return 'It does not like {m}, and it is the only one in the place that says so.'; }, { who: trait(m, 'familyman') ? m : top(e, undefined, 'presence') }),
         just('shut', 'In. Shut the door.', () => { stir(e, 24); return 'She comes in. It goes on. People are looking at you now as if you had done something wrong.'.replace('as if you had done something wrong', 'with a different sort of face'); }),
       ];
     },
@@ -256,7 +256,7 @@ add({
     opts: (e) => {
       const f = F(e), m = M(e), c = cash(e, 120);
       return [
-        by(e, 'no', '"Wrong parish, old man."', 'talker', 'presence', 0.44, (ok) => { if (ok) return 'He thinks about it. Perhaps it was the brother, he says.'; e.n.had.named = m.id; e.n.tally.faces += 2; return '"No," he says. "I never forget a banner." He says {ms} name, the whole of it, out loud, to the floor.'; }, { who: m }),
+        by(e, 'no', '"Wrong parish, old man."', 'talker', 'presence', 0.44, (ok) => { if (ok) return 'He thinks about it. It could have been the brother, he says.'; e.n.had.named = m.id; e.n.tally.faces += 2; return '"No," he says. "I never forget a banner." He says {ms} name, the whole of it, out loud, to the floor.'; }, { who: m }),
         { key: 'pay', label: `Put something in his pocket. (${usd(c)})`, cost: c, who: top(e, 'fixer', 'presence'), run: () => { pay(e, c); e.n.tally.kind++; f.st = 'bought'; return 'He feels it go in. He does not say anything for some time. "I was thinking of somebody else," he says.'; } },
         just('hit', 'Make him forget.', () => { hurtFolk(e, f, m); f.st = 'tied'; stir(e, 12); if (e.rng.chance(0.5)) { e.n.had.named = m.id; } m.calm = Math.max(0, m.calm - 20); did(m, 'cruel'); return '{M} {does|do} it, because it has to be {him}. The old man holds up one hand while it is happening. He used to give out the oranges.'; }, 'He may not forget.'),
       ];
@@ -327,7 +327,6 @@ add({
     cast: (e) => { const f = some(e, 'boss', ['calm', 'busy', 'held', 'bought']); return f && e.n.mode === 'guise' ? { f: f.id, m: near(e, f).id } : undefined; },
     text: (e) => fmt(e, `{F} has dropped the keys for the third time. There is a mark on the lock plate from every morning for ${e.rng.int(9, 22)} years, and {fhe} cannot find the hole. {Fhe} has begun to say {fhis} wife's name.`),
     opts: (e) => {
-      const f = F(e);
       return [
         by(e, 'soft', '"She is having her breakfast. You will be home for lunch. Give me the keys."', 'talker', 'presence', 0.72, (ok, m) => { if (ok) { stir(e, -10); did(m, 'talk'); e.n.tally.kind++; return '{F} gives {m} the keys, and sits, and tells {him} which one.'; } stir(e, 18); return '{F} says you are lying. {Fhe} says it louder than you would like.'; }),
         just('hard', '"Then she will wonder what is keeping you."', () => { did(lead(e), 'cruel'); stir(e, 6); e.n.had.wife = 1; return 'The key goes in. {F} does not look at any of you after that, and will not, in any room, for the rest of {fhis} life.'; }, 'It works.'),
@@ -341,7 +340,7 @@ add({
     opts: (e) => {
       const f = F(e), m = M(e);
       return [
-        { key: 'let', label: 'Ring the house. One word each.', hint: 'It takes a minute, and there is an operator on the line.', who: m, p: 0.86, run: (ok) => { m.stuck = 60; e.n.tally.kind++; if (ok) { stir(e, -24); f.st = 'busy'; f.until = 1e9; did(m, 'kind'); return '"Walter," says the telephone. "The man here has made eggs." {F} puts it down very carefully, and after that {fhe} does it all with {fhis} eyes open.'; } later(e, 'call', 120); return 'She says one word, and it is not his name. It is the name of the street.'; } },
+        { key: 'let', label: 'Ring the house. One word each.', hint: 'It takes a minute, and there is an operator on the line.', who: m, p: 0.86, run: (ok) => { m.stuck = 60; e.n.tally.kind++; if (ok) { stir(e, -24); f.st = 'busy'; f.until = 1e9; did(m, 'kind'); return '"Walter," says the telephone. "The man here has made eggs." {F} puts it down very carefully, and after that {fhe} does it all with {fhis} eyes open.'; } later(e, 'call', 120); return 'She says one word. It is the name of the street.'; } },
         by(e, 'after', '"When we are out. You have my word, and it is worth something."', 'talker', 'presence', 0.6, (ok) => { if (ok) return '{F} looks at you for a time. It seems to be worth something.'; stir(e, 22); return '{F} says a man who does this has no word.'; }),
         just('no', '"Open the door."', () => { stir(e, 10); did(lead(e), 'cruel'); return '{F} opens the door.'; }),
       ];
@@ -366,7 +365,7 @@ add({
     opts: (e) => {
       const f = F(e), m = M(e);
       return [
-        by(e, 'smile', 'Smile. "Yes, dear. All of it. Like a good girl."', 'talker', 'presence', 0.66, (ok) => { if (ok) { stir(e, -16); did(m, 'talk'); return 'She smiles back. She cannot help it. The drawer comes out so full that it will not shut.'; } stir(e, 26); f.st = 'alarmed'; later(e, 'call', 20); return 'She has gone quite white, and her foot has moved under the desk.'; }, { who: m }),
+        by(e, 'smile', 'Smile. "Yes, dear. All of it. Like a good girl."', 'talker', 'presence', 0.66, (ok) => { if (ok) { stir(e, -16); did(m, 'talk'); return 'She smiles back. She cannot help it. The drawer comes out so full that it will not shut.'; } stir(e, 26); f.st = 'alarmed'; later(e, 'call', 20); return 'She has gone white, and her foot has moved under the desk.'; }, { who: m }),
         by(e, 'show', 'Open the handbag and let her see.', 'gun', 'nerve', 0.72, (ok) => { seen(e, f); if (ok) return 'She looks into the handbag for some time. She begins to put money in the drawer in the wrong order.'; later(e, 'call', 8); stir(e, 20); return 'She drops out of sight behind the glass, and the drawer stays where it is.'; }, { who: m }),
         just('go', '"My mistake, dear." Drive on.', () => { leave(e, false); return 'You go round the building and out on to the avenue at fifteen miles an hour.'; }),
       ];
@@ -409,7 +408,7 @@ add({
     opts: (e) => {
       const f = F(e), m = M(e), c = cash(e, 40);
       return [
-        by(e, 'wink', 'Wink at him.', undefined, 'presence', 0.62, (ok) => { if (ok) { f.st = 'bought'; e.n.tally.kind++; return 'He shuts his mouth. He turns the handcart round, and goes and finds something to do at the other end of the building. It is not his payroll until Friday.'; } e.n.had.named = m.id; e.n.tally.faces += 2; return 'He says {ms} name. He says it quite happily, before he has seen the gun.'; }, { who: m }),
+        by(e, 'wink', 'Wink at him.', undefined, 'presence', 0.62, (ok) => { if (ok) { f.st = 'bought'; e.n.tally.kind++; return 'He shuts his mouth. He turns the handcart round, and goes and finds something to do at the other end of the building. It is not his payroll until Friday.'; } e.n.had.named = m.id; e.n.tally.faces += 2; return 'He says {ms} name. He says it happily, before he has seen the gun.'; }, { who: m }),
         { key: 'pay', label: `"You are paid up till Christmas. Go home." (${usd(c)})`, cost: c, run: () => { pay(e, c); f.st = 'bought'; return 'He goes home. He tells his wife he has a headache, and gives her the money, and she asks no questions of either.'; } },
         by(e, 'hold', 'Put him with the rest, face down.', 'muscle', undefined, 0.8, (ok) => { if (ok) { tie(e, f); if (e.rng.chance(0.4)) e.n.had.named = m.id; return 'He lies down. He has not said anything. He is looking at {m} from the floor, sideways, and thinking about it.'; } bolt(e, f); return 'He runs, shouting, and what he is shouting is a name.'; }),
       ];
@@ -482,7 +481,7 @@ add({
     cast: (e) => { const f = some(e, 'guard', ['held', 'tied']); return f && !fixNow(e, 'phone').off ? { f: f.id, m: near(e, f).id } : undefined; },
     text: (e) => (e.year < 1948 ? 'The telephone on the guard room wall is ringing. Head office rings every depot at a quarter past, and somebody has to say all is well, and the number of the day.' : 'The radio on the shelf has cleared its throat. "Depot Four, quarter-past check. Depot Four." Somebody has to say all is well, and the number of the day.'),
     opts: (e) => {
-      const f = F(e), ours = some(e, 'guard', ['bought']);
+      const ours = some(e, 'guard', ['bought']);
       return [
         ...(ours ? [{ key: 'ours', label: 'Our man does it. He has a voice they know.', p: 0.82, run: (ok: boolean) => { if (ok) return '"All well. Seventy-one," he says, and it comes out in one piece. He has to sit down afterwards.'; callLaw(e, 'wire', false); return '"All well. Seventy-one," he says. It was seventy-one yesterday.'; } } as TOpt] : []),
         by(e, 'him', `Hold it to the sergeant's mouth.`, 'gun', 'presence', 0.6, (ok) => { if (ok) return '"All well," says {f}, looking at {m}. "Seventy-four."'; callLaw(e, 'wire', e.rng.chance(0.4)); return '"All well," says {f}. "Nineteen." There is a very short silence at the other end, and a click.'; }),
@@ -505,7 +504,7 @@ add({
     cast: (e) => { const f = some(e, ['guard', 'car'], ['held', 'tied']); return f ? { f: f.id, m: near(e, f).id } : undefined; },
     text: (e) => fmt(e, 'It takes two keys. There is one on {fhis} belt, and it goes in, and turns half way. "The other one is not here," says {f}. "That is the whole idea of it."'),
     opts: (e) => {
-      const f = F(e), t = e.p.doors.find((d) => d.id === 'cgate')?.id ?? 'bag';
+      const t = e.p.doors.find((d) => d.id === 'cgate')?.id ?? 'bag';
       const open = () => { const d = e.n.doors[t] ?? (e.n.doors[t] = {}); if (e.p.doors.some((q) => q.id === t)) { d.open = 1; d.lock = 0; } else fixNow(e, t).open = 1; };
       return [
         by(e, 'boot', 'Take his boots off.', undefined, 'cunning', 0.6, (ok, m) => { m.stuck = 15; if (ok) { open(); return 'Left boot, under the sole, in a slot cut for it. "Eleven years," says {f}. "Nobody ever looked in the boot."'; } return 'There is a hole in his sock. There is nothing else.'; }),

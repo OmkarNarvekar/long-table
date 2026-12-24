@@ -11,8 +11,7 @@ import { age, isAlive, isInside, P, skill, type Ctx } from '../world';
 import { yearOf } from '../calendar';
 import { fitFor, levelsOf, placeOf, postsFor, scoreOf, wayOf, waysIn, yearNow, youOf } from './build';
 import type { AlarmKind, Fix, FolkSpec, Know, Leg, Place, Plan, Score, Way } from './types';
-import { ways as howOpen } from './night';
-import { MID, type Env } from './env';
+import { MID } from './env';
 
 export const usd = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 export const dear = (w: World, n: number) => { const v = n * infl(w); return v < 40 ? Math.max(1, Math.round(v)) : Math.round(v / 5) * 5; };
@@ -299,9 +298,3 @@ export function plainPlan(w: World, job: Job, best: string): Plan {
 }
 export const maxCrew = (job: Job) => JOB[job.def].crew[1];
 export const minCrew = (job: Job) => JOB[job.def].crew[0];
-
-/** How long the best man for it thinks the box will take him, and his chance: for the file, before anybody has gone near it. */
-export function boxGuess(e: Env, id: string) {
-  const m = e.n.men.filter((x) => x.post === 'locks')[0] ?? e.n.men[0];
-  return m ? howOpen(e, m, id) : [];
-}

@@ -89,6 +89,11 @@ export const LINES = {
   boxed: ['{On} is open. {M} {holds|hold} the light, and nobody speaks.', 'The handle turns. {M} {stands|stand} back so the others can see.', '{On} swings, heavy and quiet.'],
   // ---------------------------------------------------------- the goods
   bagging: ['{M} {starts|start} on {on}.', '{M} {fills|fill} a sack from {on} and {does|do} not stop to look.'],
+  // the same, with people looking on who must not know it is being done
+  bagging_covert: ['{M} {turns|turn} {his} back to the room, and {on} gets lighter.', '{M} {drops|drop} a glove beside {on}, and {takes|take} some time picking it up.', '{M} {stands|stand} at {on} with a raincoat over {his} arm.'],
+  bagging_paint: ['{M} {is|are} admiring {on}, from closer than people do.', '{M} {has|have} a coat over one arm, and {is|are} standing between {on} and everybody else.'],
+  palm: ['{M} {leans|lean} on {on} with both elbows, and the catch gives under {his} sleeve.', '{On} is open by an inch, and only {m} {knows|know} it.'],
+  palm_bad: ['The catch clicks. {M} {coughs|cough}, a second too late.', '{Ms} cuff link is caught in {on}. It takes some time, and two people help.'],
   found: ['There is more here than anybody said: {on}.', '{M} {has|have} found {on}.'],
   // ---------------------------------------------------------- the round
   hears: ['{F} has stopped to listen.', '{F} puts down {fhis} cup and turns {fhis} head.', '{F} says, "Who\'s there?" in the voice of a man who hopes nobody is.'],

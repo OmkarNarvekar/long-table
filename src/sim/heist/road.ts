@@ -163,7 +163,7 @@ export function shootBack(r: Road): boolean {
   const c = r.cops.filter((x) => !x.out && sees(r, x.at, r.at))[0];
   if (!c) return false;
   r.turn++; r.had.shots = (r.had.shots ?? 0) + 1;
-  if (rng.chance(shootOdds(r))) { c.out = 1; say(r, 'The front of it drops, and it goes into a barber\'s, quite gently, and the pole falls on it.', 'good'); } else { say(r, rng.pick(['It takes the lamp off, and makes them angry.', 'You have broken a window on the third floor.']), 'bad'); if (rng.chance(0.3)) { r.had.hurt = (r.had.hurt ?? 0) + 1; say(r, 'They are shooting too. The back window comes in, and somebody says "Oh," in a surprised way.', 'bad'); } }
+  if (rng.chance(shootOdds(r))) { c.out = 1; say(r, 'The front of it drops, and it goes into a barber\'s, gently, and the pole falls on it.', 'good'); } else { say(r, rng.pick(['It takes the lamp off, and makes them angry.', 'You have broken a window on the third floor.']), 'bad'); if (rng.chance(0.3)) { r.had.hurt = (r.had.hurt ?? 0) + 1; say(r, 'They are shooting too. The back window comes in, and somebody says "Oh," in a surprised way.', 'bad'); } }
   police(r, rng);
   return true;
 }
