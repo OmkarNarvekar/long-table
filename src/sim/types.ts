@@ -1,4 +1,5 @@
 import type { RngState } from './rng';
+import type { Score } from './heist/types';
 
 export type SkillKey = 'nerve' | 'cunning' | 'acumen' | 'presence' | 'discretion';
 export type Skills = Record<SkillKey, number>;
@@ -208,6 +209,9 @@ export interface Job {
   cut?: 'even' | 'big' | 'small';
   beat?: string;            // the complication, once it happens
   beatOpen?: boolean;       // the letter about it is on the player's desk
+  sure?: 1 | 2;             // it had already come off when the letter opened, and the question was whether to stay for more: 2 when staying spoiled it
+  luck?: number;            // how much there turned out to be, 0 to 1, when that was settled before the letter
+  roll?: number;            // the dice for it, when they were thrown early
   mod?: number;             // success, adjusted by how the complication went
   payMod?: number;
   heatMod?: number;
@@ -219,6 +223,7 @@ export interface Job {
   player?: boolean;
   twist?: string;           // which premise of the kind it is (see Twist in data/jobs.ts), chosen when it was made
   note?: string;            // a premise written for this one job alone: the loose end a finished job left
+  score?: Score;            // a big score that is cased, planned and played out on the floor (see sim/heist/)
 }
 
 /** A sponsored career: a relative put through the academy, law school or the ward club, years before it pays. */
@@ -822,7 +827,7 @@ export interface World {
   deeds: Deed[];
   schemes: Scheme[];
   chronicle: ChronicleEntry[];
-  player: { precautions?: string[]; houseId: number; charId: number; fog: boolean; started: number; tellingKept: boolean; cheatsUsed: boolean; hideCheats: boolean; auto?: boolean; regencyUntil?: number; path?: string; bookmark?: number; fromOutfit?: number; ironman?: boolean; ap?: number; freeUsed?: Record<number, 1>; delegate?: Delegation; insideSaved?: Delegation; rounds?: RoundsState; set?: Record<number, number>; cool?: Record<string, number>; told?: Record<string, number>; marks?: Record<string, number>; line?: { id: number; from: number; to?: number }[]; stand?: { id: number; last: number; from: number; got: number; carry: number };
+  player: { precautions?: string[]; houseId: number; charId: number; fog: boolean; started: number; tellingKept: boolean; cheatsUsed: boolean; hideCheats: boolean; auto?: boolean; regencyUntil?: number; path?: string; bookmark?: number; fromOutfit?: number; ironman?: boolean; ap?: number; freeUsed?: Record<number, 1>; delegate?: Delegation; insideSaved?: Delegation; rounds?: RoundsState; set?: Record<number, number>; cool?: Record<string, number>; told?: Record<string, number>; beats?: Record<string, number>; marks?: Record<string, number>; line?: { id: number; from: number; to?: number }[]; stand?: { id: number; last: number; from: number; got: number; carry: number };
     /** What the player owns and keeps up: guns, cars, the house, the men on his weekly, the funds, and when he last put on a table. */
     spend?: SpendState;
     /** The men who run with the player: peers who agreed to, besides the associates he sponsors. */

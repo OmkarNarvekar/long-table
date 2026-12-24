@@ -14,6 +14,7 @@ import { DecisionCard, StoryCard } from './screens/Decision';
 import { TalkCard } from './screens/Talk';
 import { RoomCard } from './screens/Room';
 import { WorkScreen } from './screens/Work';
+import { ScoreOverlay } from './screens/Score';
 import { SeatsScreen } from './screens/Seats';
 import { LawScreen } from './screens/Law';
 import { YardScreen } from './screens/Yard';
@@ -54,6 +55,9 @@ export function App() {
   const [story, setStory] = useState<StoryLetter>();
   const storyOpen = useRef(false);
   storyOpen.current = !!story;
+  // a big score: the file the player opened, or the night that has come round for him
+  const [scoreId, setScoreId] = useState<number>();
+  const closeScore = useCallback(() => setScoreId(undefined), []);
   const [epiOpen, setEpiOpen] = useState(false);
   const epiRef = useRef(false);
   epiRef.current = epiOpen;
@@ -100,11 +104,17 @@ export function App() {
   const letter = useCallback((l: StoryLetter) => setStory(l), []);
   const closeStory = useCallback(() => { setStory(undefined); setTick((t) => t + 1); }, []);
   const openEpilogue = useCallback(() => setEpiOpen(true), []);
-  const nav: Nav = useMemo(() => ({ screen, person, go, toast: showToast, refresh, tick, letter, epilogue: openEpilogue }), [screen, person, go, showToast, refresh, tick, letter, openEpilogue]);
+  const nav: Nav = useMemo(() => ({ screen, person, go, toast: showToast, refresh, tick, letter, epilogue: openEpilogue, score: setScoreId }), [screen, person, go, showToast, refresh, tick, letter, openEpilogue]);
 
   // the book is full, or the house is finished: put the last chapter in front of the player, once
   const ending = summary?.ending;
-  const nothingPending = !!summary && summary.pending.length === 0 && !summary.talk && !summary.room && !story;
+  const first = summary?.pending[0];
+  const due = first && (first.kind === 'score_tonight' || first.kind === 'score_night') ? Number(first.ctx.job) : undefined;
+  useEffect(() => { if (due !== undefined) setScoreId(due); }, [due]);
+  const score = due ?? scoreId;
+  const scoreOpen = useRef(false);
+  scoreOpen.current = score !== undefined;
+  const nothingPending = !!summary && summary.pending.length === 0 && !summary.talk && !summary.room && !story && score === undefined;
   useEffect(() => { if (started && ending && !ending.shown && nothingPending) setEpiOpen(true); }, [started, ending, nothingPending]);
   // a letter arrives: paper on the desk
   const letterId = story ? -1 : summary?.talk ? -2 : summary?.room ? -3 : summary?.pending[0]?.id;
@@ -142,7 +152,7 @@ export function App() {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (sim.latest?.pending.length || sim.latest?.talk || sim.latest?.room || storyOpen.current || epiRef.current) return;
+      if (sim.latest?.pending.length || sim.latest?.talk || sim.latest?.room || scoreOpen.current || storyOpen.current || epiRef.current) return;
       if (e.key === ' ') { e.preventDefault(); sim.command({ c: 'pause', paused: !sim.latest?.paused }); return; }
       if (/^[1-5]$/.test(e.key)) { sim.command({ c: 'speed', speed: Number(e.key) }); return; }
       const item = NAV.find((n) => n.kbd.toLowerCase() === e.key.toLowerCase());
@@ -205,7 +215,7 @@ export function App() {
             {s?.gameOver && <div className="notice">Your house has no one left in the life. The phone has stopped ringing, and the book is closed. <button className="plink" onClick={openEpilogue}>Read the last chapter</button></div>}
           </aside>
         </div>
-        {story ? <StoryCard l={story} onClose={closeStory} /> : s?.talk ? <TalkCard /> : s?.room ? <RoomCard /> : decision && <DecisionCard d={decision} />}
+        {story ? <StoryCard l={story} onClose={closeStory} /> : s?.talk ? <TalkCard /> : s?.room ? <RoomCard /> : score !== undefined ? <ScoreOverlay key={score} id={score} note={due === score && first?.kind === 'score_tonight' ? first.text : undefined} onClose={closeScore} /> : decision && <DecisionCard d={decision} />}
         {epiOpen && !decision && !story && !s?.talk && !s?.room && <EpilogueBook onAct={endEpilogue} />}
         {toast && <div className="toast" role="status">{toast}</div>}
       </TipProvider>

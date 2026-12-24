@@ -62,7 +62,7 @@ export class SimClient {
   private call(kind: 'query' | 'command', payload: Query | Command): Promise<unknown> {
     if (this.host) {
       const r = kind === 'query' ? this.host.query(payload as Query) : this.host.command(payload as Command);
-      if (kind === 'command') this.emit();
+      if (kind === 'command' && !this.host.quiet(payload as Command)) this.emit();
       return Promise.resolve(r);
     }
     const id = this.seq++;

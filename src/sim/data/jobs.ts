@@ -649,7 +649,7 @@ export interface BeatOpt {
   skill?: SkillKey; role?: Role; base?: number; cost?: number; need?: 'cover' | 'deniable';
   ok: BeatFx; bad?: BeatFx; okText: string; badText?: string;
 }
-export interface BeatDef { key: string; title: string; text: string; opts: BeatOpt[] }
+export interface BeatDef { key: string; title: string; text: string; opts: BeatOpt[]; from?: number; to?: number; ways?: number[] }
 
 const B = (d: BeatDef) => d;
 

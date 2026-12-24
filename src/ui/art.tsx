@@ -323,6 +323,7 @@ export const LETTER_ART: Record<string, ArtKey> = {
   faction_invite: 'alley', faction_demand: 'alley', war: 'car', sitdown: 'table', commission_vote: 'table', op_result: 'paper', election: 'paper',
   case_known: 'court', indicted: 'court', trial_lawyer: 'court', trial_witness: 'court', verdict: 'court', verdict_news: 'court', law_trouble: 'court', witness: 'court',
   rat_sign: 'telephone', rat_found: 'telephone', test_result: 'telephone', flip_offer: 'court', exposed: 'paper', yard_test: 'bars', guard_offer: 'bars', propose_made: 'table',
+  score_word: 'vault', score_tonight: 'car', score_night: 'vault', score_short: 'envelope', score_face: 'court', score_letters: 'envelope', score_loud: 'car', score_back: 'envelope',
   job_beat: 'alley', job_done: 'paper', pinched: 'bars', deniable_report: 'telephone', deniable_caught: 'bars', deniable_cracking: 'bar', deniable_flipped: 'court',
   christening: 'font', neighbour: 'door', home_trouble: 'door', help_offered: 'envelope', priest_visit: 'church',
   talk_call: 'telephone', word_due: 'envelope', word_broke: 'door', word_house: 'door', word_inherited: 'church', chair_refused: 'table', plot_seen: 'telephone',

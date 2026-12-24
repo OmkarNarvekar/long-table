@@ -17,7 +17,7 @@ self.onmessage = (ev: MessageEvent<Msg>) => {
     result = { error: String(e) };
     console.error(e);
   }
-  if (m.kind === 'command') dirty = true;
+  if (m.kind === 'command' && !host.quiet(m.payload)) dirty = true;
   (self as unknown as Worker).postMessage({ id: m.id, result });
   if (dirty) pushSummary();
 };

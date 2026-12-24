@@ -39,6 +39,7 @@ import { otherSideView } from './legit';
 import { dayOf, fmtDate, yearOf } from './calendar';
 import { bookView, epilogueView } from './epilogue';
 import { hoodView } from './hoodview';
+import { cmdScore, isNightAct, ordersView, scoreJob, scoreScreen, type ScoreAct } from './heist';
 import { buy, letGo, putOnWeekly, spendView } from './spend';
 import { askView, betweenView, cmdPlot, cmdWord, mineView, sitPlaces, talkView, takeWay, toSee } from './talk/view';
 import { ask, askList } from './talk/asks';
@@ -66,6 +67,8 @@ export type Query =
   | { q: 'save' }
   | { q: 'help' }
   | { q: 'work' }
+  | { q: 'score'; job: number; look?: string }
+  | { q: 'score_orders'; job: number; man: number }
   | { q: 'job'; id: number; approach?: string; crew?: number[]; cut?: Job['cut']; cautions?: string[] }
   | { q: 'move'; key: string; venue: number; parts: MoveParts; tonight?: boolean }
   | { q: 'kin' }
@@ -104,6 +107,7 @@ export type Command =
   | { c: 'weekly'; target: number; on: boolean }
   | { c: 'letgo'; key: string }
   | { c: 'job_plan'; job: number; approach: string; crew: number[]; cut: Job['cut']; cautions?: string[] }
+  | { c: 'score'; job: number; act: ScoreAct }
   | { c: 'job_own'; key: string; hood: number }
   | { c: 'job_drop'; job: number }
   | { c: 'trade'; op: 'learn' | 'drop'; role: Role }
@@ -231,6 +235,8 @@ export class SimHost {
       case 'save': return JSON.parse(JSON.stringify(w));
       case 'help': return CONSOLE_HELP;
       case 'work': return workView(w);
+      case 'score': { const j = scoreJob(w, q.job); return j ? scoreScreen(w, j, { map: true, look: q.look }) : undefined; }
+      case 'score_orders': { const j = scoreJob(w, q.job); return j ? ordersView(w, j, q.man) : []; }
       case 'job': return jobPlanView(w, q.id, q.approach, q.crew, q.cut, q.cautions);
       case 'move': return moveView(w, q.key, q.venue, q.parts, q.tonight);
       case 'kin': return kinView(w);
@@ -254,8 +260,12 @@ export class SimHost {
     }
   }
 
+  /** A turn of the clock on a night's work, four or five times a second: it touches nothing outside its own plan, so nothing else is told. */
+  quiet(cmd: Command): boolean { return cmd.c === 'score' && isNightAct(cmd.act); }
+
   command(cmd: Command): unknown {
     const r = this.dispatch(cmd);
+    if (this.quiet(cmd)) return r;
     if (this.w) governStanding(this.w);
     return typeof r === 'string' && this.w ? realKin(this.w, r) : r;   // whatever the player reads back is about people he has
   }
@@ -289,6 +299,7 @@ export class SimHost {
       case 'weekly': return putOnWeekly(this.c, cmd.target, cmd.on);
       case 'letgo': return letGo(this.c, cmd.key);
       case 'job_plan': return cmdPlanJob(this.c, cmd.job, cmd.approach, cmd.crew, cmd.cut, cmd.cautions);
+      case 'score': return cmdScore(this.c, cmd.job, cmd.act);
       case 'job_own': return cmdOwnJob(this.c, cmd.key, cmd.hood);
       case 'trade': return cmdTrade(this.c, cmd.op, cmd.role);
       case 'job_drop': return cmdDropJob(this.c, cmd.job);

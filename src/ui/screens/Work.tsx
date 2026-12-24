@@ -31,11 +31,17 @@ export function WorkScreen() {
   const [plan, setPlan] = useState<number>();
   const [pendingOwn, setPendingOwn] = useState<number>();
   if (!v) return <Loading what="Asking around" />;
-  const planning = v.board.find((j) => j.id === (plan ?? pendingOwn));
+  const planning = v.board.find((j) => j.id === (plan ?? pendingOwn) && !j.score);
   const startIdea = async (key: string, hood: number) => {
-    const r = await sim.command<string | { job: number }>({ c: 'job_own', key, hood });
+    const r = await sim.command<string | { job: number; score?: boolean }>({ c: 'job_own', key, hood });
     if (typeof r === 'string') { nav.toast(r); return; }
-    setPendingOwn(r.job);
+    if (r.score) nav.score(r.job); else setPendingOwn(r.job);
+    nav.refresh();
+  };
+  // the usual way: no sheet to fill in and no letter to close, only the word that it is set
+  const usual = async (j: JobCard) => {
+    const r = await sim.command<string>({ c: 'job_plan', job: j.id, approach: j.usual!.approach, crew: j.usual!.crew.map((x) => x.id), cut: 'even', cautions: [] });
+    nav.toast(r || 'It is set.');
     nav.refresh();
   };
   const drop = async (id: number) => {
@@ -58,10 +64,23 @@ export function WorkScreen() {
       </div>
       {!v.you.canLead && v.you.why && <div className="notice">{v.you.why}</div>}
 
-      <div className="tab-label"><span>ON THE TABLE</span><span>{v.board.length ? 'planning takes three hours' : ''}</span></div>
+      {v.hand.length > 0 && (
+        <>
+          <div className="tab-label"><span>IN HAND</span><span>the file, the men and the night</span></div>
+          {v.hand.map((r) => (
+            <div key={r.id} className="run-row hand">
+              <div><b>{r.label}</b> <span className="muted">in {r.hood}, {r.way.toLowerCase()}</span></div>
+              <div className="small">{r.days === 0 ? 'It is tonight' : r.days === 1 ? 'Tomorrow night' : `${r.night}, in ${r.days} days`}. {r.crew.length ? <>With {r.crew.map((c, i) => <span key={c.id}>{i ? ', ' : ''}<PersonLink p={c} /></span>)}. </> : 'Nobody is with you yet. '}<span className="muted">{r.out.length ? `${r.out.join(' and ')} ${r.out.length > 1 || r.out[0] === 'You' ? 'are' : 'is'} out finding things.` : 'Nobody is out finding anything.'}</span></div>
+              <button className="btn primary" onClick={() => nav.score(r.id)}>Open the file</button>
+            </div>
+          ))}
+        </>
+      )}
+
+      <div className="tab-label"><span>ON THE TABLE</span><span>{v.board.length ? 'three hours to set one going' : ''}</span></div>
       {v.board.length === 0 && <div className="fogged">Nothing on the table. Sit tight and look hungry. Your capo hands out work every few weeks; your crew and the street bring the rest. Or start something of your own, below.</div>}
       <div className="jobs">
-        {v.board.map((j) => <Job key={j.id} j={j} canLead={v.you.canLead} onPlan={() => setPlan(j.id)} onDrop={() => drop(j.id)} />)}
+        {v.board.map((j) => <Job key={j.id} j={j} canLead={v.you.canLead} hours={v.you.hours} onPlan={() => (j.score ? nav.score(j.id) : setPlan(j.id))} onUsual={() => void usual(j)} onDrop={() => drop(j.id)} />)}
       </div>
 
       {v.ideas.length > 0 && (
@@ -113,7 +132,7 @@ export function WorkScreen() {
           {v.done.length === 0 && <div className="muted small">Nothing yet.</div>}
           {v.done.map((d) => (
             <Hover key={d.id} as="div" className={`done-row ${d.result}`} tip={<div className="small">{d.text}</div>}>
-              <span className="yr">{d.date}</span><span>{d.label}</span><span className={`res ${d.result}`}>{d.result === 'clean' ? (d.take ? money(d.take) : 'clean') : d.result}</span>
+              <span className="yr">{d.date}</span>{d.score ? <button className="plink" onClick={() => nav.score(d.id)}>{d.label}</button> : <span>{d.label}</span>}<span className={`res ${d.result}`}>{d.result === 'clean' ? (d.take ? money(d.take) : 'clean') : d.result}</span>
             </Hover>
           ))}
         </div>
@@ -173,8 +192,10 @@ function Trades({ v }: { v: WorkView }) {
   );
 }
 
-function Job({ j, canLead, onPlan, onDrop }: { j: JobCard; canLead: boolean; onPlan: () => void; onDrop: () => void }) {
-  const best = j.approaches.find((a) => a.key === j.def) ?? j.approaches[0];
+const andList = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+
+function Job({ j, canLead, hours, onPlan, onUsual, onDrop }: { j: JobCard; canLead: boolean; hours: number; onPlan: () => void; onUsual: () => void; onDrop: () => void }) {
+  const best = j.approaches.find((a) => a.key === j.def) ?? j.approaches[0], u = j.usual;
   return (
     <div className={`jobcard ${j.cat}`}>
       <div className="top"><span className="cat">{j.catLabel}</span>{j.fit && <span className={`fit${j.fit.startsWith('Not') ? ' bad' : ''}`}>{j.fit}</span>}</div>
@@ -186,17 +207,18 @@ function Job({ j, canLead, onPlan, onDrop }: { j: JobCard; canLead: boolean; onP
       <dl className="facts small">
         {j.ground && <><dt>Ground</dt><dd>{j.ground}</dd></>}
         <dt>Crew</dt><dd>{j.crew[0] === j.crew[1] ? j.crew[0] : `${j.crew[0]} to ${j.crew[1]}`}{j.roles.length ? `: ${j.roles.map((r) => r.label).join(', ')}` : ''}</dd>
-        {best && <><dt>Best way</dt><dd>{best.label.toLowerCase()}, {best.odds}</dd></>}
-        {best && <><dt>Pays</dt><dd>{payLine(best.pay)}</dd></>}
+        {j.score ? <><dt>Ways in</dt><dd>{j.approaches.length === 1 ? j.approaches[0].label.toLowerCase() : `${j.approaches.length}, and a plan of the place`}</dd></> : u ? <><dt>The usual way</dt><dd>{u.way.toLowerCase()}, {u.crew.length ? `with ${andList(u.crew.map((x) => x.n))}` : 'on your own'}: {u.p} in 100{u.short > 0 && <span className="blood">, {u.short === 1 ? 'a man' : `${u.short} men`} short</span>}</dd></> : best && <><dt>Best way</dt><dd>{best.label.toLowerCase()}, {best.odds}</dd></>}
+        {best && <><dt>Pays</dt><dd>{payLine(u?.pay ?? best.pay)}</dd></>}
         <dt>Risk</dt><dd>{j.danger}</dd>
         <dt>Takes</dt><dd>{j.takes}</dd>
         <dt>Weighs</dt><dd>{j.loadWord}</dd>
-        {best && <><dt>Heat</dt><dd>{heatWord(best.heat)}</dd></>}
+        {best && <><dt>Heat</dt><dd>{heatWord(u?.heat ?? best.heat)}</dd></>}
         <dt>Until</dt><dd>{j.expires}</dd>
       </dl>
       <div className="foot">
         <button className="btn" onClick={onDrop} title="Turn it down. Whoever brought it will take it as a small slight.">Let it go</button>
-        <button className="btn primary" disabled={!canLead || !j.fits} title={j.fits ? undefined : j.noFit} onClick={onPlan}>Plan it</button>
+        <button className={`btn${u ? '' : ' primary'}`} disabled={!canLead || !j.fits} title={j.fits ? undefined : j.noFit} onClick={onPlan}>{j.score ? 'Open the file' : 'Plan it'}</button>
+        {u && <button className="btn primary" disabled={!canLead || !j.fits || hours < 3} title={!j.fits ? j.noFit : hours < 3 ? 'It takes three hours to set going, and you do not have them today.' : 'Three hours, an even split, and nothing else to decide.'} onClick={onUsual}>The usual way</button>}
       </div>
     </div>
   );
@@ -216,8 +238,8 @@ function sourceLine(j: JobCard) {
 
 function PlanJob({ j, onClose }: { j: JobCard; onClose: () => void }) {
   const nav = useNav();
-  const [approach, setApproach] = useState(j.def);
-  const [crew, setCrew] = useState<number[]>([]);
+  const [approach, setApproach] = useState(j.usual?.approach ?? j.def);
+  const [crew, setCrew] = useState<number[]>(j.usual?.crew.map((x) => x.id) ?? []);
   const [cut, setCut] = useState<Cut>('even');
   const [cautions, setCautions] = useState<string[]>([]);
   const p = useQuery<JobPlanView>({ q: 'job', id: j.id, approach, crew, cut, cautions });

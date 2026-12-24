@@ -33,6 +33,7 @@ import { wireTalk } from './talk';
 import { wireGather } from './gather';
 import { wireForce } from './force';
 import { wireTroubles } from './troubles/letters';
+import { wireScores } from './heist';
 
 let done = false;
 
@@ -41,8 +42,8 @@ export function wire() {
   done = true;
   bindRaise((c, kind, ctx) => raise(c, kind, ctx));
   Object.assign(jobHooks, {
-    beating: (c: Ctx, a: Person, b: Person) => beating(c, a, b),
-    murder: (c: Ctx, a: Person, b: Person) => murder(c, a, b, { reason: 'a job that went wrong' }),
+    beating: (c: Ctx, a: Person, b: Person, place?: string) => beating(c, a, b, place),
+    murder: (c: Ctx, a: Person, b: Person, at?: { place: string }) => murder(c, a, b, { reason: 'a job that went wrong', ...at }),
     die: (c: Ctx, p: Person, cause: string, at?: Scene) => die(c, p, cause, undefined, at),
     outrage: (w: World, n: number, oid: number | null) => addOutrage(w, n, oid),
     addHeat: (p: Person, n: number) => addHeat(p, n),
@@ -95,4 +96,5 @@ export function wire() {
   wireGather();
   wireForce();
   wireTroubles();
+  wireScores();
 }

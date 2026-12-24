@@ -1,4 +1,5 @@
 // The player's hand on the work, the seats and the deniables: what the screens send, checked and paid for in hours.
+import { isScore } from './heist/build';
 import type { Job } from './types';
 import { chron, isAlive, spendHours, type Ctx } from './world';
 import { JOB } from './data/jobs';
@@ -15,13 +16,13 @@ export function cmdPlanJob(c: Ctx, job: number, approach: string, crew: number[]
   return planJob(c, job, approach, crew, cut, cautions);
 }
 
-export function cmdOwnJob(c: Ctx, key: string, hood: number): string | { job: number } {
+export function cmdOwnJob(c: Ctx, key: string, hood: number): string | { job: number; score?: boolean } {
   const { w } = c;
   if ((w.player.ap ?? 0) < 1) return 'Not enough hours left today.';
   const j = startOwnIdea(c, key, hood);
   if (!j) return 'That will not work here, now.';
   spendHours(w, 1);
-  return { job: j.id };
+  return { job: j.id, score: isScore(j) };
 }
 
 /** Turn down an offer. The man who brought it notices. */

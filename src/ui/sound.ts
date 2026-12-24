@@ -2,7 +2,7 @@
 // paper sliding across a desk, a pen tick, a church bell a long way off, a thump a long way further. No files, nothing
 // looped, and nothing at all while the page is still.
 
-export type SoundName = 'letter' | 'choose' | 'toll' | 'shot';
+export type SoundName = 'letter' | 'choose' | 'toll' | 'shot' | 'knock' | 'tick' | 'bell';
 
 type Make = (ac: BaseAudioContext, out: AudioNode, t: number, noise: AudioBuffer) => number;
 
@@ -58,6 +58,12 @@ export const SOUNDS: Record<SoundName, Make> = {
   },
   // a pen tick, or a ledger page
   choose: (ac, out, t, noise) => hiss(ac, out, noise, t, { type: 'highpass', from: 2200, q: 0.5, peak: 0.2, attack: 0.002, fall: 0.025, offset: 0.2 }),
+  // two knuckles on a door, on the other side of a room
+  knock: (ac, out, t, noise) => { for (const q of [0, 0.16]) { tone(ac, out, t + q, { from: 170, to: 90, peak: 0.26, fall: 0.07, attack: 0.002 }); hiss(ac, out, noise, t + q, { type: 'lowpass', from: 900, peak: 0.12, attack: 0.002, fall: 0.04, offset: 0.3 }); } return t + 0.3; },
+  // a watch, held close
+  tick: (ac, out, t, noise) => hiss(ac, out, noise, t, { type: 'highpass', from: 4200, q: 0.6, peak: 0.07, attack: 0.001, fall: 0.012, offset: 0.6 }),
+  // a police bell, three streets off
+  bell: (ac, out, t) => { let end = t; for (let i = 0; i < 6; i++) end = tone(ac, out, t + i * 0.11, { from: 1180, peak: 0.07, fall: 0.16, attack: 0.002 }); return end; },
   // one stroke of a bell from the church at the end of the street, a long way off
   toll: (ac, out, t) => {
     const lp = ac.createBiquadFilter();
