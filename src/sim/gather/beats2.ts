@@ -399,8 +399,10 @@ const aunt: BeatDef = {
       const f = P(w, Number(key.slice(3)));
       if (!isAlive(f)) return;
       remember(w, f.id, o.id, { kind: 'bond', act: 'danced_with', w: 10 }); remember(w, o.id, f.id, { kind: 'bond', act: 'danced_with', w: 10 }); remember(w, f.id, me.id, { kind: 'bond', act: 'took_me_over', w: 9, victim: o.id });
-      tell(r, `You took ${first(f)} by the elbow and walked ${him(f)} across, and said both their names, and left them there. When you looked back neither of them had moved, and they were both talking at once.`); take(r, `${first(f)} won't forget who took ${him(f)} over to ${nm(o)}.`); return;
+      (w.player.cool ??= {})[`match:${o.houseId}`] = w.day + 300;
+      tell(r, turns(c, 'aunt for', [`You said both their names, and left them there. When you looked back neither of them had moved, and they were both talking at once.`, `${first(f)} said afterwards that ${he(f)} had been meaning to go over there all evening. It was a quarter to eleven by then.`, `“This is ${first(f)},” you said. “${He(f)}'s better than ${he(f)} looks.” They both looked at you until you went away.`])); take(r, `${first(f)} won't forget who took ${him(f)} over to ${nm(o)}.`); return;
     }
+    (w.player.cool ??= {})[`match:${o.houseId}`] = w.day + 300;
     tell(r, turns(c, 'aunt-', [`“That's what I said,” she told you. “I said I wasn't looking. I've buried three.”`, `“Nobody's looking,” she said. “They're never looking. Then it's a Tuesday, and they're on my stairs, crying.”`]));
   },
 };

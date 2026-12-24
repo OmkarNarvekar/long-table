@@ -60,12 +60,12 @@ export function past(label: string): string {
 }
 /** A Jewish house buries its dead the next day and sits for a week: no box in the room, no flowers, no undertaker, and everybody brings food. */
 export const shiva = (w: World, r: Room) => r.kind === 'wake' && P(w, r.host)?.heritage === 'jewish';
+/** "The hall, over the bank, from two": a place with a comma in it wants another one after it. */
+export const then = (at: string) => (at.includes(',') ? `${at},` : at);
 /** Who says the prayers for them. */
 export const cleric = (h: Person | undefined) => (h?.heritage === 'jewish' ? 'the rabbi' : h?.heritage === 'black' ? 'the reverend' : h?.heritage === 'chinese' ? 'the old man with the incense' : 'the priest');
 /** They know each other already: the same outfit, or something remembered between them. */
 export const met = (w: World, a: Person, b: Person) => (a.outfitId !== null && a.outfitId === b.outfitId) || a.houseId === b.houseId || !!getRel(w, a.id, b.id)?.mems.length || !!getRel(w, b.id, a.id)?.mems.length;
-/** One of several that has not been used this evening. */
-export const fresh = (c: Ctx, r: Room, xs: string[]): string => { const ys = xs.filter((s) => !r.lines.some((l) => l.text.startsWith(s.slice(0, 24)))); return c.rng.pick(ys.length ? ys : xs); };
 /** One of several, and none of them a second time until all of them have been used, over however many years. An entry that does
  *  not fit tonight is false, so that the rest keep their places in the list. */
 export function turns(c: Ctx, key: string, xs: readonly (string | false | undefined)[]): string {

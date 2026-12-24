@@ -18,7 +18,7 @@ import { circleOf, outfitFor } from '../talk/wants';
 import { first, He, he, him, his, nm } from '../text';
 import { canCome, choose } from './guests';
 import { gatherHooks } from './hooks';
-import { cleric, fair, ROOMS, sorePair } from './kit';
+import { cleric, fair, ROOMS, sorePair, then } from './kit';
 import { openRoom, whereIs } from './run';
 import { planRoom } from './plan';
 import { spent } from './beats2';
@@ -109,8 +109,6 @@ const pair = (c: Ctx, x: Record<string, unknown>) => { const a = per(c, x.groom)
 /** A Jewish house does not have a wake. */
 const sitting = (h: Person) => h.heritage === 'jewish';
 const wakeTitle = (d: Person, h: Person) => `the ${sitting(h) ? 'shiva' : 'wake'} for ${nm(d)}`;
-/** "The hall, over the bank, from two": a place with a comma in it wants another after it. */
-const then = (at: string) => (at.includes(',') ? `${at},` : at);
 const DAY = (w: World, h: Person) => (h.heritage === 'jewish' ? 'Passover' : h.heritage === 'chinese' ? 'the New Year' : 'Christmas Eve');
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 

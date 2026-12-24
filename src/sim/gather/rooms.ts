@@ -5,7 +5,7 @@ import { dateOf, yearOf } from '../calendar';
 import { feel, hatred, isAlive, P, type Ctx } from '../world';
 import { first, he, him, his, nm } from '../text';
 import { sum } from '../talk/places';
-import { cleric, registerRooms, turns, type RoomDef } from './kit';
+import { cleric, registerRooms, type RoomDef, then, turns } from './kit';
 
 const yr = (w: World) => yearOf(w.day);
 type By = Partial<Record<Heritage, string[]>> & { default: string[] };
@@ -49,7 +49,7 @@ const wedding: RoomDef = {
       `They'd put paper lilies on everything that stood still. ${bride ? first(bride) : 'The bride'} had cried, and laughed, and eaten nothing since Thursday. ${groom ? first(groom) : 'The groom'} was holding ${groom ? his(groom) : 'his'} own elbows so as to have something to hold.`,
       `Two families, and an aisle of carpet between them that nobody had crossed yet but the waiters. The children had gone under it. You could see the tablecloths move.`,
       of !== 'jewish' && of !== 'chinese' && `The church had gone on for an hour and a half, and everybody had come straight on from it with their knees still hurting. There was a line for the bar before there was a bar.`,
-      !!h && `${first(h)} stood at the door of ${r.at} and shook hands with everybody who came in, and with a waiter, twice.`,
+      !!h && `${first(h)} stood at the door of ${then(r.at)} and shook hands with everybody who came in, and with a waiter, twice.`,
       `It had rained on them on the steps, and people said that was luck. It had rained on the cake as well. They'd turned it round so the good side was to the room.`,
       h?.rank === 'boss' && `There were four men on the pavement who weren't guests and weren't coming in. They had on good shoes. One of them held the door for you, and looked at your hands.`,
       of === 'jewish' && `They'd broken the glass at four and danced ever since. The bride and the groom were up on two chairs over everybody's heads, with a napkin between them, holding on with the other hand.`,
@@ -63,7 +63,7 @@ const wedding: RoomDef = {
   },
   greet: (c, h, me, r) => {
     const { w } = c, n = warm(w, h, me), f = me.first;
-    if (r.gave === 3 && n >= 0) return turns(c, `${r.kind}fat`, [`Look at this. Look what ${f} did. No, put it away, ${spouse(w, h, 'my sister')} will faint.`, `You're out of your mind, you know that? Sit up here. Somebody move your brother.`]);
+    if (r.gave === 3 && n >= 0) return turns(c, `${r.kind}fat`, [`Look at this. Look what ${f} did. No, put it away, ${spouse(w, h, 'my sister')} will faint.`, `You're out of your mind, you know that? Sit up here. Somebody move my brother.`]);
     return n > 0 ? turns(c, 'wed+', [`Don't kiss me, I've been crying. All right, kiss me.`, `I put you a long way from my uncle. You're welcome.`, `You came! ${f} came! Somebody get ${lad(me)} a plate, look at ${lad(me)}, nothing but wrists!`, `There ${me.sex === 'm' ? 'he' : 'she'} is. I said to them, don't start the soup, ${f}'s not here. They'd started the soup.`])
       : n < 0 ? turns(c, 'wed-', [`Well. Everybody's here, then.`, `You'll find there's plenty to drink.`, `I didn't think you'd come. Well. There's a chair somewhere.`, `You found it, then. Mind the cake.`])
         : turns(c, 'wed0', [`That's my brother-in-law. Don't sit near him, he's in insurance.`, `It's costing me $${sum(w, 1400).toLocaleString('en-US')}, and they've both got colds.`, `Is it raining? They said it wouldn't. Go in, go in.`, `Get something in your hand. Nobody trusts a ${me.sex === 'm' ? 'man' : 'woman'} at a wedding with nothing in ${his(me)} hand.`, `Good of you to come. Eat something. It's paid for, God help me, so eat something.`, `You know everybody? You know everybody. If you don't know them, they're from the other side.`]);

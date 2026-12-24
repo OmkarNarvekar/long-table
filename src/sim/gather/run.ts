@@ -15,7 +15,7 @@ import { sum } from '../talk/places';
 import { closeTalk } from '../talk/sitdown';
 import { giversOf, helpWant, knowsWant, learnWant, outfitFor } from '../talk/wants';
 import { canCome, choose, stand, watchSpot } from './guests';
-import { above, BEATS, chance, does, fair, fresh, hostOf, isThere, likes, lim, met, mv, past, presence, put, ROOMS, says, shiva, spotOf, take, tell, there, turns, wits, word } from './kit';
+import { above, BEATS, chance, does, fair, hostOf, isThere, likes, lim, met, mv, past, presence, put, ROOMS, says, shiva, spotOf, take, tell, there, turns, wits, word } from './kit';
 import { hall, parlour } from './rooms';
 import { ease, speak, speeches } from './beats';
 import { spent } from './beats2';
@@ -166,7 +166,7 @@ export function act(c: Ctx, key: string, who?: number, sub?: string): Out {
   if (who === undefined) {
     const m = roomMoves(w, me, r).find((q) => q.key === key);
     if (!open(m, sub)) return no(m?.req);
-    if (key === 'watch') { r.spot = sub!; r.used.push(`watched:${sub}:${Math.floor(r.turn / 3)}`); does(r, `You stood where you could see ${lowFirst(ROOMS[r.kind].spots.find((s) => s.key === sub)!.label(w, r))}.`); watchSpot(c, me, r, sub!); pass(r); }
+    if (key === 'watch') { r.spot = sub!; r.used.push(`watched:${sub}:${Math.floor(r.turn / 3)}`); does(r, POST[`${r.kind}:${sub}`] ?? POST[sub!] ?? `You stood where you could see ${lowFirst(ROOMS[r.kind].spots.find((s) => s.key === sub)!.label(w, r))}.`); watchSpot(c, me, r, sub!); pass(r); }
     if (key === 'words') { does(r, `You ${r.kind === 'wake' ? 'got up' : 'asked for quiet'}.`); speak(c, me, r, sub!); pass(r); }
     if (key === 'game') { play(c, me, r, sub!); pass(r); }
     after(c, me, r);
@@ -187,12 +187,18 @@ export function act(c: Ctx, key: string, who?: number, sub?: string): Out {
     pass(r, key === 'go' ? 1 : 2);
     return yes;
   }
-  if (key === 'send') { const n = sum(w, 8); spent(w, me, n, `a bottle sent over to ${nm(x)}`); r.used.push(`sent:${x.id}`); remember(w, x.id, me.id, { kind: 'esteem', act: 'sent_a_bottle', w: 3, stack: 300 }); does(r, `You sent a bottle over to ${nm(x)}.`); tell(r, fresh(c, r, [`${He(x)} read the label, and lifted it at you, and gave everybody some.`, `${He(x)} sent the boy back to ask if it was a mistake, and then ${he(x)} sent him back again to say thank you.`, `${He(x)} put it under ${his(x)} chair. It was going home with ${him(x)}, and you were meant to see that it was.`])); return yes; }
+  if (key === 'send') { const n = sum(w, 8); spent(w, me, n, `a bottle sent over to ${nm(x)}`); r.used.push(`sent:${x.id}`); remember(w, x.id, me.id, { kind: 'esteem', act: 'sent_a_bottle', w: 3, stack: 300 }); does(r, `You sent a bottle over to ${nm(x)}.`); tell(r, turns(c, 'bottle', [`${first(x)} worked out who it was from, and looked for you, and drank it looking at you. It's hard to say what that meant.`, `${He(x)} read the label, and lifted it at you, and gave everybody some.`, `${He(x)} sent the boy back to ask if it was a mistake, and then ${he(x)} sent him back again to say thank you.`, `${He(x)} put it under ${his(x)} chair. It was going home with ${him(x)}, and you were meant to see that it was.`])); return yes; }
   if (key === 'dance') { dance(c, me, r, x); pass(r); }
   if (key === 'bring') { const y = P(w, Number(sub)); if (!isAlive(y)) return no(); bring(c, me, r, x, y); pass(r); }
   after(c, me, r);
   return yes;
 }
+/** Where a man stands to watch the parts of a room that cannot be seen from the middle of it. */
+const POST: Record<string, string> = {
+  yard: 'You stood inside the yard door, out of the smoke, and watched the ones who were in it.', kitchen: 'You got in the way of the waiters for a while.', 'wake:kitchen': 'You went half way down the stairs, where you could see the food and who was at it.', 'table:kitchen': 'You stood in the kitchen doorway with a dish towel, and nobody asked you why.',
+  steps: 'You stood inside the street door, where you could see the steps.', corner: 'You stood in a doorway across from the parked cars.', stairs: 'You found a reason to stand at the bottom of the stairs.', study: 'You looked at the pictures in the passage, outside the room with the door shut.',
+  bar: 'You got an elbow on the bar, and watched it in the mirror.', band: 'You stood by the drum, where nobody expects you to talk.', front: 'You stood at the side, where you could see their faces.', 'table:front': 'You stood where you could see the front room.',
+};
 const lowFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 /** An answer to whatever is happening. */
@@ -216,8 +222,8 @@ export function backToRoom(c: Ctx, t: Talk | undefined) {
   r.talking = undefined;
   const x = P(w, t?.who);
   if (t && x) {
-    for (const g of t.got.slice(0, 4)) take(r, g.replace(/^You know (him|her) better than you did\.$/, `You know ${nm(x)} better than you did.`));
-    if (isAlive(x)) tell(r, fresh(c, r, t.how === 'well' ? [`${He(x)} was still smiling at something when you left ${him(x)}.`, `${He(x)} kept hold of your arm a little longer than ${he(x)} needed to.`, `“Come to the house,” ${he(x)} said after you. “I mean it. Not one of those.”`, `When you looked back ${he(x)} had moved your glass to where ${he(x)} could see it, and was keeping people off your chair.`]
+    for (const g of t.got.slice(0, 4)) take(r, g.replace(/^You know (him|her) better than you did\.$/, `You know ${nm(x)} better than you did.`).replace(/^(He|She)\b/, nm(x)));
+    if (isAlive(x)) tell(r, turns(c, `left ${t.how}`, t.how === 'well' ? [`${He(x)} said something to the people next to ${him(x)} when you'd gone, and they all looked round at you, nicely.`, `${He(x)} was still smiling at something when you left ${him(x)}.`, `${He(x)} kept hold of your arm a little longer than ${he(x)} needed to.`, `“Come to the house,” ${he(x)} said after you. “I mean it. Not one of those.”`, `When you looked back ${he(x)} had moved your glass to where ${he(x)} could see it, and was keeping people off your chair.`]
       : t.how === 'badly' ? [`${He(x)} had ${his(x)} back to you before you had turned round.`, `You could feel ${him(x)} looking at the place between your shoulders the whole way across the floor.`, `${He(x)} was telling somebody about it already. You could see ${his(x)} hands.`]
         : [`You'd each said what people say.`, `${He(x)} lifted ${his(x)} glass an inch, and you lifted yours an inch.`, `${He(x)} went back to ${his(x)} plate, and looked at it, and moved the bread.`, `You left ${him(x)} there and couldn't have said who had got more out of it.`]));
   }
@@ -332,12 +338,13 @@ function bring(c: Ctx, me: Person, r: Room, x: Person, y: Person) {
   }
   remember(w, x.id, me.id, { kind: 'bond', act: 'took_me_over', w: 6 + Math.max(0, rankValue(y.rank) - rankValue(x.rank)), victim: y.id }); remember(w, y.id, me.id, { kind: 'bond', act: 'took_me_over', w: 3 + Math.max(0, rankValue(x.rank) - rankValue(y.rank)), victim: x.id });
   remember(w, x.id, y.id, { kind: 'bond', act: 'met_through', w: 7, victim: me.id }); remember(w, y.id, x.id, { kind: 'bond', act: 'met_through', w: 7, victim: me.id });
-  tell(r, fresh(c, r, [
+  const kin = y.heritage === 'jewish' ? 'town' : y.heritage === 'chinese' ? 'village' : y.heritage === 'black' ? 'church' : 'parish';
+  tell(r, turns(c, 'met', [
     `You said each of their names to the other and one true thing about each, and stood there until it caught. It turned out ${first(y)}'s father had owned the horse that kicked ${first(x)}'s uncle.`,
     `They had both heard of each other. They'd both heard the same thing, from the same man, and it wasn't true of either. You left them comparing.`,
     `“This is the one I told you about,” you said to each of them. You hadn't told either of them anything, and they were both very pleased.`,
     `Neither of them had a word to say. Then ${first(x)} said that the soup was cold, and ${first(y)} said it was a disgrace, and you could go.`,
-    `${first(y)} looked ${first(x)} up and down and asked what parish. By the time you'd got a drink they had got as far as cousins.`,
+    `${first(y)} looked ${first(x)} up and down and asked what ${kin}. By the time you'd got a drink they had got as far as cousins.`,
     `They shook hands as if one of them might be selling something. Ten minutes on, one of them was. The other one was buying.`,
   ]));
   take(r, `${first(x)} and ${nm(y)} know each other now, and know who saw to it.`);

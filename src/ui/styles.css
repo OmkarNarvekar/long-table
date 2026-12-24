@@ -1213,8 +1213,8 @@ html { -webkit-text-size-adjust: 100%; }
 .spot .furn { position: absolute; inset: 22px 6px 6px; width: calc(100% - 12px); height: calc(100% - 28px); fill: none; stroke: var(--rule-2); stroke-width: 1; opacity: .5; z-index: -1; }
 .spot h4 { margin: 0; font: 600 14px/1.25 var(--cond); color: var(--ink-3); display: flex; justify-content: space-between; gap: 8px; }
 .spot.here h4 > span { color: var(--ink); }
-.spot h4 .plink { font: italic 13.5px/1.2 var(--serif); color: var(--ink-3); opacity: 0; }
-.spot:hover h4 .plink, .spot h4 .plink:focus-visible { opacity: 1; }
+.spot h4 .plink { font: italic 13.5px/1.2 var(--serif); color: var(--ink-3); opacity: .8; }
+.spot:hover h4 .plink, .spot h4 .plink:focus-visible { opacity: 1; color: var(--ink); }
 .plates { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 7px 9px; flex: 1; padding: 5px 0 3px; }
 .plate { display: grid; justify-items: center; width: 74px; padding: 3px 2px 2px; border: 1px solid transparent; background: none; font: 600 14px/1.08 var(--cond); color: var(--ink); text-align: center; }
 button.plate:hover { border-color: var(--rule-2); background: var(--card); }

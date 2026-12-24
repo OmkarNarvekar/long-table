@@ -176,7 +176,7 @@ const called: BeatDef = {
     if (!isAlive(x)) return;
     if (key === 'go') { r.time[x.id] = (r.time[x.id] ?? 0) + 1; r.left--; if (openTalk(c, x.id, { place: 'aside', free: true, came: true })) tell(r, `By the time you had got there somebody else was in the chair.`); else r.talking = x.id; return; }
     const minds = has(x, 'proud') || has(x, 'hotblooded') || rng.chance(0.4);
-    tell(r, minds ? `You took your time over it. When you looked up the chair was empty and had been pushed in.` : `The boy came back. He said that ${nm(x)} said that you should enjoy the drink.`);
+    tell(r, minds ? turns(c, 'waited', [`You took your time over it. When you looked up the chair was empty and had been pushed in.`, `By the time you'd finished it ${nm(x)} was talking to somebody else. ${He(x)} held up one finger to you, and didn't put it down for some while.`]) : `The boy came back. He said that ${nm(x)} said that you should enjoy the drink.`);
     if (minds) { remember(w, x.id, me.id, { kind: 'slight', act: 'finished_the_drink', w: 6 }); take(r, `You kept ${nm(x)} waiting.`); }
   },
 };

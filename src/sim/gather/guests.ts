@@ -13,7 +13,7 @@ import { secretPhrase } from '../player';
 import { luck, WANTS } from '../talk/kit';
 import { circleOf, knowsWant, learnWant, outfitFor } from '../talk/wants';
 import { knowsPlot, learnPlot, learnSecret, schemeWords, toldOf, worstEnemy } from '../talk/tells';
-import { fresh, hostOf, likes, ROOMS, sorePair, take, tell, there } from './kit';
+import { hostOf, likes, ROOMS, sorePair, take, tell, there, turns } from './kit';
 
 const TOP = new Set(['boss', 'underboss', 'consigliere', 'capo']);
 
@@ -129,11 +129,16 @@ export function watchSpot(c: Ctx, me: Person, r: Room, key: string) {
   const bad = sorePair(w, { ...r, guests: r.guests.filter((g) => g.spot === key) }, 20);
   if (bad) { tell(r, `${first(bad.a)} was being pleasant to ${first(bad.b)}, and under the table ${first(bad.a)}'s foot was going like a sewing machine. That isn't mended. It's only got its good coat on.`); take(r, `${first(bad.a)} still has it in for ${nm(bad.b)}.`); toldOf(w, bad.a.id); return; }
   const wants = xs.filter((x) => x.want && !knowsWant(w, x) && !WANTS[x.want.kind]?.hidden?.(w, x, x.want, me));
-  if (wants.length && rng.chance(sharp + 0.25)) { const x = rng.pick(wants); learnWant(w, x); toldOf(w, x.id); tell(r, `You watched ${nm(x)} for as long as it takes to smoke a cigarette. A man looks at what he wants when he thinks nobody's looking at him. ${WANTS[x.want!.kind].line(w, x, x.want!)}`.replace(/A man looks at what he wants when he thinks nobody's looking at him/, x.sex === 'm' ? '$&' : "People look at what they want when they think nobody's looking")); take(r, `${first(x)} wants ${WANTS[x.want!.kind].what(w, x, x.want!)}.`); return; }
+  if (wants.length && rng.chance(sharp + 0.25)) { const x = rng.pick(wants); learnWant(w, x); toldOf(w, x.id); const what = WANTS[x.want!.kind].line(w, x, x.want!); tell(r, turns(c, 'watched', [
+    `You watched ${nm(x)} for as long as it takes to smoke a cigarette. ${x.sex === 'm' ? "A man looks at what he wants when he thinks nobody's looking at him" : "People look at what they want when they think nobody's looking"}. ${what}`,
+    `${nm(x)} had stopped listening to whoever was talking. You followed where ${he(x)} was looking. ${what}`,
+    `Somebody said a name, and you saw it go across ${nm(x)}'s face and out at the other side. You thought about it, and then you had it. ${what}`,
+    `You heard ${nm(x)} say it to a waiter. People will tell a waiter anything. ${what}`,
+  ])); take(r, `${first(x)} wants ${WANTS[x.want!.kind].what(w, x, x.want!)}.`); return; }
   const ill = xs.find((x) => x.health < 45 && age(w, x) >= 40);
   if (ill) { tell(r, `${first(ill)} waited until nobody was near, and then ${he(ill)} put a hand flat on the wall and stood there, counting. ${He(ill)} isn't well. ${He(ill)} hasn't told anybody.`); take(r, `${first(ill)} is ill, and hiding it.`); toldOf(w, ill.id); return; }
   const x = rng.pick(xs);
-  tell(r, fresh(c, r, [
+  tell(r, turns(c, 'nothing', [
     `Nothing. ${first(x)} ate an entire tray of something, and then went round telling people it was all gone.`,
     `You watched for ten minutes and learned that ${first(x)} cuts ${his(x)} bread with ${his(x)} left hand.`,
     `If there was anything going on there, they were better at it than you are. ${first(x)} lifted a glass to you.`,

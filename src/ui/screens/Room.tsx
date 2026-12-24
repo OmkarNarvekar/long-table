@@ -85,12 +85,12 @@ const HEAD: Record<RoomKind, string> = { wedding: 'A WEDDING', wake: 'A WAKE', f
 /** How much of the story he has already read, so that what is new stands out when he comes back from a talk. */
 let read = { key: '', n: 0 };
 
-function Plate({ p, on, dim, onPick }: { p: RoomPerson; on: boolean; dim: boolean; onPick: () => void }) {
+function Plate({ p, on, dim, twin, onPick }: { p: RoomPerson; on: boolean; dim: boolean; twin: boolean; onPick: () => void }) {
   return (
     <button className={`plate${on ? ' on' : ''}${dim ? ' dim' : ''}${p.been ? ' been' : ''}${p.sore ? ' sore' : ''}`} onClick={onPick} aria-pressed={on} title={p.stand}>
       <span className="pic"><Portrait p={p.who} size={42} />{p.due && <i className="due" aria-label="Expects a word before you go" />}{p.want && <i className="want" aria-label="You know what this one wants" />}</span>
       <span className="nm">{p.who.first}</span>
-      <span className="ln">{p.who.last}</span>
+      <span className="ln">{p.who.last}{twin ? `, ${p.who.age}` : ''}</span>
     </button>
   );
 }
@@ -129,6 +129,7 @@ export function RoomCard() {
     } finally { setPicking(undefined); setBusy(false); }
   };
   const people = v.spots.flatMap((s) => s.people), who = people.find((p) => p.who.id === sel), beat = v.beat;
+  const twin = (p: RoomPerson) => people.some((q) => q !== p && q.who.first === p.who.first && q.who.last === p.who.last);
   const inBeat = (id: number) => !!beat && (beat.who?.id === id || beat.other?.id === id);
   const watch = v.moves.find((m) => m.key === 'watch'), moves = v.moves.filter((m) => m.key !== 'watch');
   const close = async () => { await sim.command({ c: 'room', op: 'close' }); read = { key: '', n: 0 }; nav.refresh(); };
@@ -152,7 +153,7 @@ export function RoomCard() {
                   <h4><span>{s.label}</span>{w && !beat && !v.done && <button className="plink" title="You see more when you're not talking." disabled={busy} onClick={() => run('do', 'watch', undefined, s.key)}>watch</button>}</h4>
                   <div className="plates">
                     {s.here && <span className="plate me"><span className="pic"><Portrait p={v.me} size={42} /></span><span className="nm">You</span></span>}
-                    {s.people.map((p) => <Plate key={p.who.id} p={p} on={inBeat(p.who.id) || (!beat && sel === p.who.id)} dim={!!beat && !inBeat(p.who.id)} onPick={() => { if (!beat && !v.done) { setPicking(undefined); setSel(sel === p.who.id ? undefined : p.who.id); } }} />)}
+                    {s.people.map((p) => <Plate key={p.who.id} p={p} on={inBeat(p.who.id) || (!beat && sel === p.who.id)} dim={!!beat && !inBeat(p.who.id)} twin={twin(p)} onPick={() => { if (!beat && !v.done) { setPicking(undefined); setSel(sel === p.who.id ? undefined : p.who.id); } }} />)}
                   </div>
                   {s.line && <p className="glance">{s.line}</p>}
                 </section>
@@ -241,7 +242,7 @@ function ListCard({ v, reload }: { v: RoomView; reload: () => Promise<void> }) {
             ))}
           </div>
           <div className="room-side">
-            <p className="left"><b>{left}</b> {left === 1 ? 'chair' : 'chairs'} left of {p.chairs}</p>
+            <p className="left"><b>{left || 'No'}</b> {left === 1 ? 'chair' : 'chairs'} left, of {p.chairs}</p>
             <div className="head-table">{chair(p.beside[0], 'On your left')}<div className="chair"><span className="plate me"><span className="pic"><Portrait p={v.me} size={76} /></span><span className="nm">You</span></span></div>{chair(p.beside[1], 'On your right')}</div>
             <p className="small ink2">Everybody will look to see who has the two chairs next to yours.</p>
             {off.length > 0 && <>

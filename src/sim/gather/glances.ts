@@ -98,7 +98,7 @@ const PAIRS: Pair[] = [
     (a, b) => `${first(a)} and ${first(b)} answer to different men, and are being careful with the salt.`,
     (a, b) => `Every time ${first(a)} says the name of a street, ${first(b)} looks at ${his(b)} shoes.`,
     (a, b) => `${first(a)} and ${first(b)} work for different people, and are talking about the fights, and about nothing else, with great care.`,
-    (a, b) => `${first(a)} is being shown photographs of ${b.children.length ? `${first(b)}'s children` : `${first(b)}'s dog`}. It's a kind of treaty.`,
+    (a, b) => `${first(a)} is being shown photographs of ${b.children.length ? `${first(b)}'s children` : `${first(b)}'s dog`}. It counts as a treaty.`,
     (a, b) => `${first(a)} asked ${first(b)} how business was. ${first(b)} said, “What business?” They both enjoyed that.`,
   ] },
   { v: 1.5, t: (_w, a, b) => same(a, b) && a.rank !== 'boss' && b.rank !== 'boss' && Math.abs(rankValue(a.rank) - rankValue(b.rank)) <= 1, say: [
@@ -203,9 +203,9 @@ export function glances(w: World, me: Person, r: Room): Record<string, string> {
         if (q) said.push(pick(q.a, salt, q.g.say)(q.a, q.b, w));
       }
     } else {
-      const a = xs[0], own = NATURE.filter(([t]) => has(a, t)).map(([, f]) => f);
-      if (a.rank === 'boss' || (has(a, 'proud') && rankValue(a.rank) >= 3)) said.push(`${first(a)} hasn't moved in an hour. People go to ${him(a)}.`);
-      else if (a.want && !knowsWant(w, a) && luck(w, a, `${salt}w`, 30) < 0.3) said.push(`${first(a)} is saying something over under ${his(a)} breath, and trying it with a smile.`);
+      const a = xs[0], own = NATURE.filter(([t, f]) => has(a, t) && !used.has(f)).map(([, f]) => f);
+      if (a.rank === 'boss' || (has(a, 'proud') && rankValue(a.rank) >= 3)) said.push(pick(a, salt, HOLDS)(a, w));
+      else if (a.want && !knowsWant(w, a) && luck(w, a, `${salt}w`, 30) < 0.3) said.push(pick(a, salt, REHEARSES)(a, w));
       else said.push(pick(a, salt, own.length && luck(w, a, `${salt}n`, 30) < 0.7 ? own : ALONE)(a, w));
     }
     // and what any of it has to do with him
@@ -215,6 +215,16 @@ export function glances(w: World, me: Person, r: Room): Record<string, string> {
   }
   return out;
 }
+/** The one the room is arranged round. */
+const HOLDS: One[] = [
+  (a) => `${first(a)} hasn't moved in an hour. People go to ${him(a)}.`, (a) => `There's an empty chair beside ${first(a)}, and people are taking turns in it.`,
+  (a) => `${first(a)} hasn't bought a drink all night, or finished one.`,
+];
+/** Somebody working up to asking for something. */
+const REHEARSES: One[] = [
+  (a) => `${first(a)} is saying something over under ${his(a)} breath, and trying it with a smile.`, (a) => `${first(a)} has started across the floor twice, and gone back twice.`,
+  (a) => `${first(a)} is counting something off on ${his(a)} fingers, and has got to four.`,
+];
 const SHUNS: One[] = [
   (x) => `${first(x)} has been looking at you since you got your coat off.`, (x) => `${first(x)} saw you, and turned ${his(x)} chair a few inches.`,
   (x) => `${first(x)} isn't looking at you, and is taking some trouble over it.`, (x) => `${first(x)} said something when you came in, and the people round ${him(x)} looked at the floor.`,
