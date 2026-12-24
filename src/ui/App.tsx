@@ -28,8 +28,8 @@ import { exportWorld, saveWorld } from './save';
 import type { World } from '../sim/types';
 
 const NAV_GROUPS: { title: string; keys: Screen[] }[] = [
-  { title: 'Your house', keys: ['house', 'family', 'dossier', 'threads', 'board'] },
-  { title: 'The business', keys: ['city', 'work', 'war', 'ledger'] },
+  { title: 'Your house', keys: ['house', 'dossier', 'threads', 'board'] },
+  { title: 'The business', keys: ['city', 'family', 'work', 'war', 'ledger'] },
   { title: 'Law and order', keys: ['seats', 'law', 'yard'] },
   { title: 'The record', keys: ['chronicle'] },
   { title: 'Cheats', keys: ['backroom'] },
