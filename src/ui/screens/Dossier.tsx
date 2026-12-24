@@ -81,6 +81,7 @@ export function DossierScreen({ id }: { id?: number }) {
           </div>
         )}
         {d.picked && <p className="small"><b>{d.picked}</b></p>}
+        {d.crewed && <p className="small">{d.crewed}</p>}
         {d.frozen && <p className="small blood">{d.frozen}</p>}
         {!you && d.between && <Between d={d} />}
         {you && d.mine && <Mine d={d} />}

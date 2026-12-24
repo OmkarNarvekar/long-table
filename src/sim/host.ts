@@ -40,6 +40,7 @@ import { dayOf, fmtDate, yearOf } from './calendar';
 import { bookView, epilogueView } from './epilogue';
 import { hoodView } from './hoodview';
 import { cmdScore, isNightAct, ordersView, scoreJob, scoreScreen, type ScoreAct } from './heist';
+import { cmdCrewName } from './crewnames';
 import { buy, letGo, putOnWeekly, spendView } from './spend';
 import { askView, betweenView, cmdPlot, cmdTakeBack, cmdWord, mineView, sitPlaces, talkView, takeWay, toSee } from './talk/view';
 import { ask, askList } from './talk/asks';
@@ -107,6 +108,7 @@ export type Command =
   | { c: 'spend'; key: string; opt?: string }
   | { c: 'weekly'; target: number; on: boolean }
   | { c: 'letgo'; key: string }
+  | { c: 'crew_name'; name: string }
   | { c: 'job_plan'; job: number; approach: string; crew: number[]; cut: Job['cut']; cautions?: string[] }
   | { c: 'score'; job: number; act: ScoreAct }
   | { c: 'job_own'; key: string; hood: number }
@@ -304,6 +306,7 @@ export class SimHost {
       case 'spend': return buy(this.c, cmd.key, cmd.opt);
       case 'weekly': return putOnWeekly(this.c, cmd.target, cmd.on);
       case 'letgo': return letGo(this.c, cmd.key);
+      case 'crew_name': return cmdCrewName(this.c, cmd.name);
       case 'job_plan': return cmdPlanJob(this.c, cmd.job, cmd.approach, cmd.crew, cmd.cut, cmd.cautions);
       case 'score': return cmdScore(this.c, cmd.job, cmd.act);
       case 'job_own': return cmdOwnJob(this.c, cmd.key, cmd.hood);

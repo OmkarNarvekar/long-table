@@ -50,6 +50,8 @@ export interface Dossier {
   frozen?: string;
   /** One of the underboss's or the consigliere's picked men, and what that means. */
   picked?: string;
+  /** Which of the named crews he is one of. */
+  crewed?: string;
   /** What people say of a capo, an underboss or a consigliere, and what came of the last one to cross him. */
   seat?: import('./feared').SeatView & { powers?: string };
   skillWords?: Record<SkillKey, string>;
@@ -412,10 +414,12 @@ export interface OrgMan {
   own?: boolean;
 }
 /** A made man and the associates he sponsors. */
-export interface OrgSoldier extends OrgMan { guys: OrgMan[] }
+export interface OrgSoldier extends OrgMan { guys: OrgMan[]; name?: string; rename?: boolean }
 export interface OrgCrew {
   /** The few men an underboss or a consigliere keeps for himself. */
   picked?: string;
+  /** What they call themselves, once they are close enough to (crewnames.ts), and whether the player can say what it is. */
+  name?: string; rename?: boolean;
   /** Places open among them, and who has put his name up: only for the player's own outfit. */
   open?: { n: number; names: string[]; you: boolean };
   capo: PersonRef;

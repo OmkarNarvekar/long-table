@@ -3,7 +3,7 @@
 // reads everything that came out.
 // Usage: npx tsx src/headless/crews.ts [seed=4242] [years=5]
 import { SimHost } from '../sim/host';
-import { feel, getRel, hatredOf, isAlive, isInside, loyalty, P, remember } from '../sim/world';
+import { bumpGen, feel, getRel, hatredOf, isAlive, isInside, loyalty, P, remember } from '../sim/world';
 import { fillSeat, members } from '../sim/outfits';
 import { assignCrews, enlist } from '../sim/family';
 import { venueActions } from '../sim/table';
@@ -16,7 +16,8 @@ import { aimLine, crewMen, crewsMonthly, crewState, isOwn, keepMen, knownFor, le
 import { performAction } from '../sim/player';
 import { ask, askSheet } from '../sim/talk/asks';
 import { hasHim, hireKind, hireLine, wouldCome } from '../sim/talk/hire';
-import { resolveDecision } from '../sim/events';
+import { raise, resolveDecision } from '../sim/events';
+import { crewNameOf, crewNamesMonthly, mayNameCrew } from '../sim/crewnames';
 import { orgView } from '../sim/orgview';
 import { venueView } from '../sim/view2';
 import { JOB, JOBS } from '../sim/data/jobs';
@@ -229,6 +230,39 @@ for (const [k, back] of [['pay', ''], ['owe', ''], ['boss', ''], ['leave', ''], 
   remember(w, kid.id, pl.id, { kind: 'bond', act: 'stood_up', w: 90 });
   const r = ask(c, kid.id, 'work', undefined, []); read('street', r.text);
   say(!!r.yes && kid.outfitId === o.id && kid.capo === pl.id, 'a man with no outfit comes into your crew', r.text);
+}
+
+{
+  console.log('A9. what they call themselves');
+  const { host, w, c, pl, o } = game('capo');
+  w.pending = []; w.player.cool = {};
+  const crew = crewMen(w, pl.id); const s = (o.crews ??= {})[pl.id] = { tight: 50 };
+  say(!mayNameCrew(w), 'a crew that is not tight has no name to give');
+  s.tight = 70; crewNamesMonthly(c, raise);
+  const d = w.pending.find((x) => x.kind === 'crew_name');
+  say(!!d, 'a tight crew asks the player for one', `${crew.length} men`);
+  if (d) { read('crew_name', d.text); for (const x of d.options) { read('crew_name', x.label); read('crew_name', x.hint); } read('crew_name', resolveDecision(c, d.id, 'n0') || undefined); }
+  const had = crewNameOf(w, pl.id);
+  say(!!had && orgView(w).chart!.crews.some((k) => k.name === had && k.rename), 'it is on the chart, and his to change', had);
+  read('rename', host.command({ c: 'crew_name', name: '  the <b>Cellar   Boys</b> ' }) as string);
+  say(crewNameOf(w, pl.id) === 'the bCellar Boysb', 'what he types is made fit to print', crewNameOf(w, pl.id));
+  read('rename', host.command({ c: 'crew_name', name: 'The Button Men' }) as string);
+  say(crewNameOf(w, pl.id) !== 'the Button Men', 'the seconds keep their own names');
+  // another capo's crew, and what becomes of the name when he goes
+  const k = members(w, o).find((x) => x.rank === 'capo' && x.id !== pl.id && crewMen(w, x.id).length >= 2);
+  if (k) {
+    (o.crews[k.id] ??= { tight: 50 }).tight = 72;
+    const said = (n: number) => { const from = w.chronicle.length; for (let i = 0; i < n; i++) { w.day += 30; crewNamesMonthly(c, raise); } for (const e of w.chronicle.slice(from)) read('named', e.text); };
+    said(16);
+    const name = crewNameOf(w, k.id), men = crewMen(w, k.id);
+    say(!!name, 'another tight crew names itself', name);
+    const next = men.find((x) => x.rank === 'soldier') ?? men[0];
+    k.rank = 'none'; k.outfitId = null; next.rank = 'capo'; for (const x of men) if (x !== next) { x.capo = next.id; x.sponsor = undefined; }
+    bumpGen(w); said(1);
+    say(men.length < 3 || crewNameOf(w, next.id) === name, 'the name stays with the men under a new capo', crewNameOf(w, next.id));
+  }
+  read('rename', host.command({ c: 'crew_name', name: '' }) as string);
+  say(!crewNameOf(w, pl.id), 'he can take it away');
 }
 
 // ---------------------------------------------------------------- B. years of it

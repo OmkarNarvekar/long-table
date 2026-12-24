@@ -295,6 +295,7 @@ export interface Outfit {
   lastTable?: number;       // last Sunday table
   income?: number[];        // the last twelve months of gross income
   crews?: Record<number, CrewState>;
+  crewNames?: Record<number, { name: string; since: number; men: number[] }>; // what a capo's crew, or a soldier's few, call themselves, by the man who leads them (see crewnames.ts)
   grudges?: Record<number, number>; // other outfit id -> accumulated grievance between the organisations
   heat?: number;            // state and federal interest, 0 to 100 (layer 3)
 }

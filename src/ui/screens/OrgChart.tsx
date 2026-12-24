@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { OrgChart, OrgCrew, OrgMan, OrgView, PersonRef } from '../../sim/viewtypes';
-import { Fold, Hover, Loading, PersonLink, T } from '../components';
+import { Fold, Hover, Loading, PersonLink, T, useNav } from '../components';
+import { sim } from '../client';
 import { useQuery } from '../hooks';
 import { Swatch } from '../citymap';
 
@@ -105,6 +106,28 @@ function Man({ m, you }: { m: OrgMan; you: number }) {
   );
 }
 
+const NAMED = <><h5>What they call themselves</h5><div>A few men who have got close enough to want a name. It is theirs, and it stays with them if somebody else comes to lead them.</div></>;
+
+/** The player's own crew, or his own few: he can say what they are called. */
+function NameIt({ name }: { name?: string }) {
+  const nav = useNav();
+  const [open, setOpen] = useState(false);
+  const [val, setVal] = useState('');
+  const [said, setSaid] = useState('');
+  const save = async (n: string) => { setSaid(await sim.command<string>({ c: 'crew_name', name: n })); setOpen(false); nav.refresh(); };
+  if (!open) return (
+    <p className="small org-name"><button type="button" className="plink" onClick={() => { setVal(name ? cap(name) : ''); setSaid(''); setOpen(true); }}>{name ? 'Change what your men are called' : 'Give your men a name'}</button>{said && <span className="muted" role="status"> {said}</span>}</p>
+  );
+  return (
+    <form className="small org-name" onSubmit={(e) => { e.preventDefault(); if (val.trim()) save(val); }}>
+      <input value={val} maxLength={28} autoFocus aria-label="What your men are called" onChange={(e) => setVal(e.target.value)} />
+      <button type="submit" className="plink" disabled={!val.trim()}>That's it</button>
+      {name && <button type="button" className="plink" onClick={() => save('')}>No name</button>}
+      <button type="button" className="plink" onClick={() => setOpen(false)}>Leave it</button>
+    </form>
+  );
+}
+
 function Crew({ k, chart, shut, onToggle }: { k: OrgCrew; chart: OrgChart; shut: boolean; onToggle: () => void }) {
   const named = k.soldiers.length + k.soldiers.reduce((n, s) => n + s.guys.length, 0) + k.loose.length;
   return (
@@ -112,7 +135,7 @@ function Crew({ k, chart, shut, onToggle }: { k: OrgCrew; chart: OrgChart; shut:
       <div className="org-crew-head">
         <button type="button" className="org-toggle" aria-expanded={!shut} aria-label={`${shut ? 'Open' : 'Fold'} the crew of ${k.capo.first} ${k.capo.last}`} onClick={onToggle}><i className="chev" aria-hidden="true" /></button>
         <div>
-          <div className="stamp">{k.picked ? `${k.picked === 'underboss' ? 'The Button Men' : 'The Bag Men'} · the ${k.picked}'s own` : 'Capo'}{k.yours ? ' · your crew' : ''}{k.capo.id === chart.you ? ' · you' : ''}</div>
+          <div className="stamp">{k.picked ? `${k.picked === 'underboss' ? 'The Button Men' : 'The Bag Men'} · the ${k.picked}'s own` : k.name ? `${cap(k.name)} · capo` : 'Capo'}{k.yours ? ' · your crew' : ''}{k.capo.id === chart.you ? ' · you' : ''}</div>
           <div className="nm"><PersonLink p={k.capo} /></div>
           {(k.tight || k.known) && (
             <div className="small ink2">
@@ -123,6 +146,7 @@ function Crew({ k, chart, shut, onToggle }: { k: OrgCrew; chart: OrgChart; shut:
         </div>
         <span className="small muted">{plural(k.men, 'man', 'men')} · {plural(k.venues, 'place')}</span>
       </div>
+      {k.rename && <NameIt name={k.name} />}
       {k.open && <p className="small org-open"><b className="cond">{plural(k.open.n, 'place')} open.</b> {k.open.names.length || k.open.you ? `Names up: ${[...(k.open.you ? ['you'] : []), ...k.open.names].join(', ')}.` : 'Nobody has asked yet.'}</p>}
       {!shut && (
         <div className="org-crew-body">
@@ -131,7 +155,8 @@ function Crew({ k, chart, shut, onToggle }: { k: OrgCrew; chart: OrgChart; shut:
             <ul className="org-list">
               {k.soldiers.map((s) => (
                 <li key={s.ref.id} className="org-sol">
-                  <div className="org-sol-head"><Man m={s} you={chart.you} /><span className="small muted"> · <T k="made">soldier</T></span></div>
+                  <div className="org-sol-head"><Man m={s} you={chart.you} /><span className="small muted"> · <T k="made">soldier</T>{s.name && <> · <Hover tip={NAMED}><span className="term">{cap(s.name)}</span></Hover></>}</span></div>
+                  {s.rename && <NameIt name={s.name} />}
                   {s.guys.length > 0 && <ul className="org-guys">{s.guys.map((g) => <li key={g.ref.id}><Man m={g} you={chart.you} /></li>)}</ul>}
                 </li>
               ))}

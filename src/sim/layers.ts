@@ -22,6 +22,8 @@ import { storiesMonthly } from './stories';
 import { threadsMonthly } from './threads';
 import { tiesMonthly } from './ties';
 import { crewsMonthly } from './crews';
+import { crewNamesMonthly } from './crewnames';
+import { raise } from './events';
 import { groundMonthly } from './ground';
 import { crackdownsMonthly } from './crackdown';
 import { forceMonthly } from './force';
@@ -102,6 +104,7 @@ export function layerThreeMonthly(c: Ctx, month: number) {
   knowsMonthly(c);
   moodMonthly(c);
   crewsMonthly(c, month);
+  crewNamesMonthly(c, raise);
   // the family: marriages between the houses, the ones being arranged, and who comes next
   unionsMonthly(c);
   matchesMonthly(c);

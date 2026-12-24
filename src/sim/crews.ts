@@ -8,7 +8,7 @@ import type { CrewAim, CrewState, Outfit, Person, Venue, World } from './types';
 import { age, bumpGen, chron, ensureIndex, getRel, hatred, isAlive, isInside, loyalty, P, recompute, remember, skill, has, siblings, type Ctx } from './world';
 import { members } from './outfits';
 import { fundCovers, infl, onWeekly } from './kit';
-import { first, He, he, his, nm } from './text';
+import { Cap, first, He, he, his, nm } from './text';
 
 const me = (w: World): Person | undefined => w.people[w.player.charId];
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
@@ -246,6 +246,9 @@ export function aimCats(w: World, lead: number | undefined): string[] {
   return !a ? [] : a.kind === 'cool' ? ['fix'] : a.kind === 'take' ? ['muscle'] : a.kind === 'cash' ? ['hustle', 'smuggling', 'heist'] : [];
 }
 
+/** Its name at the head of a sentence, if it has one (crewnames.ts). */
+const crewWord = (w: World, lead: number, or: string): string => Cap(outfitOf(w)?.crewNames?.[lead]?.name ?? or);
+
 function settleAim(c: Ctx, lead: Person, s: CrewState) {
   const { w } = c;
   const a = s.aim!;
@@ -261,7 +264,7 @@ function settleAim(c: Ctx, lead: Person, s: CrewState) {
   let text: string;
   if (lead.id === pl.id) {
     if (met) for (const x of crewMen(w, lead.id)) remember(w, x.id, pl.id, { kind: 'esteem', act: 'met_the_aim', w: 5 });
-    text = met ? `Your crew did what you asked of it this season: ${low}. They drank on it until the bartender put the chairs up.` : `The season's over, and the crew didn't do what you asked: ${low}. Nobody brought it up, and everybody was home by ten.`;
+    text = met ? `${crewWord(w, lead.id, 'Your crew')} did what you asked of it this season: ${low}. They drank on it until the bartender put the chairs up.` : `The season's over, and the crew didn't do what you asked: ${low}. Nobody brought it up, and everybody was home by ten.`;
   } else {
     const helped = a.mine > 0;
     if (met && helped) { remember(w, lead.id, pl.id, { kind: 'esteem', act: 'met_the_aim', w: 10 }); pl.standing = Math.min(100, pl.standing + 2); }
@@ -567,7 +570,7 @@ export function crewsMonthly(c: Ctx, month: number) {
       else if (!isInside(w, lead)) {
         const v = w.people[wr.victim];
         const said = standUp(c, wr, lead, npcAnswer(c, lead));
-        chron(w, { kind: 'notice', text: `${nm(w.people[wr.by])} had it coming from the crew, for what was done to ${v.id === pl.id ? 'you' : nm(v)}. ${said}`, people: [v.id, wr.by, lead.id], houses: [w.player.houseId], weight: 1, public: false });
+        chron(w, { kind: 'notice', text: `${nm(w.people[wr.by])} had it coming from ${o.crewNames?.[lead.id]?.name ?? 'the crew'}, for what was done to ${v.id === pl.id ? 'you' : nm(v)}. ${said}`, people: [v.id, wr.by, lead.id], houses: [w.player.houseId], weight: 1, public: false });
       }
     }
   }
