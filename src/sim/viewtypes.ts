@@ -124,6 +124,8 @@ export interface BetweenView {
   want?: WantView; words: WordRow[]; lastSat?: string;
   /** What is really wrong in his life, if the player has heard of it (troubles.ts). */
   trouble?: { title: string; line: string; can: number };
+  /** Whose man he is, when the player could ask him today to come and work for him; `key` is the ask (talk/hire.ts). */
+  hire?: { key: string; text: string };
   /** Why the two cannot sit down, wherever it is. */
   no?: string;
   places: number; asks: number;
@@ -438,6 +440,8 @@ export interface OrgChart {
   guys: PersonRef[];
   /** The associates who are with the player, and how many he can have. Absent until he is a made man. */
   own?: { men: PersonRef[]; max: number };
+  /** Men who would come and work for the player if he asked today, or could be talked into it (talk/hire.ts). */
+  hire?: { ref: PersonRef; from?: string; yes: boolean }[];
 }
 export interface OrgView {
   chart?: OrgChart;

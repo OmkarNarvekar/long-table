@@ -10,6 +10,7 @@ import { progressWord, riskWord } from '../threads/view';
 import { callOffScheme } from '../threads';
 import { hasHeard, openTroubleOf, troubleLine, troubleTitle, waysToHelp } from '../troubles';
 import { askList, askSheet } from './asks';
+import { hireLine } from './hire';
 import { brings, couldAsk, countVoices, goNow, leaveOut, myPlot, putToTable, riskOf, seatPlot } from './plots';
 import { payBack, takeBack } from './letters';
 import { beyond, nextStep, roadTo, towards } from './roads';
@@ -117,6 +118,7 @@ export function betweenView(w: World, id: number): BetweenView | undefined {
     mem: m ? { text: memoryLine(w, x, m, false), bad: BAD.has(m.kind) } : undefined,
     want: wantView(w, me, x, src), words: wordRows(w, me, src, x.id), lastSat: sat !== undefined ? fmtMonth(sat) : undefined,
     no: whyNotSit(w, me, x), places: placesFor(w, me, x).filter((q) => !q.why).length, asks: askList(w, x.id).filter((q) => !q.off).length,
+    hire: hireLine(w, x),
     plot: mine ? plotView(w, mine) : undefined,
     inIt: s && against && s.accomplices.includes(x.id) ? { id: s.id, against: ref(w, against, src) } : undefined,
     join: s && against && askList(w, x.id).some((q) => q.key === 'join') ? { id: s.id, against: ref(w, against, src) } : undefined,

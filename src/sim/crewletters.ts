@@ -1,20 +1,43 @@
 // The letters of the crew (what to ask of it this season, a man of ours who was wronged) and of the player's own men: one who
-// wants to come over, one who has been locked up, one who is drifting. And the ways of getting a man, which stand under
-// "Run together" on his page. Registered at startup (see wire.ts).
+// wants to come over, one who has been locked up, one who is drifting. A man who said yes to the player (talk/hire.ts) and the
+// one who had him until then. And the ways of getting a man out of whoever has him, which stand under "Run together" on his
+// page. Registered at startup (see wire.ts).
 import { evOpt as opt, raise, registerSpecs } from './events';
 import { allowWait } from './director';
-import { hatred, isAlive, loyalty, remember, type Ctx } from './world';
-import { first, He, he, him, his, nm } from './text';
+import { has, hatred, isAlive, isInside, loyalty, remember, type Ctx } from './world';
+import { Cap, first, He, he, him, his, nm, numberWord } from './text';
 import { infl } from './kit';
-import { favoursOwedTo } from './favours';
+import { favoursOwedTo, grantFavour, owedBy } from './favours';
+import { YEAR } from './calendar';
+import type { Person } from './types';
+import { members } from './outfits';
 import { clamp, VERBS, type AX } from './approaches';
-import { aimChoices, aimLine, bump, canHold, crewHooks, crewMen, isOwn, leadOf, loseMan, makeOwn, MAX_OWN, ownerOf, ownMen, ruling, sawHim, setAim, standUp, whyNotOwn, wrongPrice, type Answer } from './crews';
+import { aimChoices, aimLine, bump, canHold, crewHooks, crewMen, evenWith, isOwn, joinYou, leadOf, leanOf, loseMan, makeOwn, MAX_OWN, ownerOf, ownMen, ruling, sawHim, sendTo, setAim, squarePrice, standUp, tookHim, whyNotOwn, withYou, wontDeal, wrongPrice, type Answer } from './crews';
 
 type X = Record<string, number | string>;
 const me = (c: Ctx) => c.w.people[c.w.player.charId];
 const who = (c: Ctx, x: X) => c.w.people[Number(x.who)];
 const era = (c: Ctx, n: number) => Math.round((n * infl(c.w)) / 5) * 5;
 const pay = (c: Ctx, n: number, line: string) => { me(c).wealth -= n; (c.w.ledger ??= []).push({ day: c.w.day, line, amount: -n }); };
+
+/** The one who has the man the letter is about, or had him. */
+const hadHim = (c: Ctx, x: X) => c.w.people[Number(x.from)];
+const cash$ = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
+const yearsOf = (c: Ctx, m: Person) => (m.joined === undefined ? 4 : Math.floor((c.w.day - m.joined) / YEAR));
+/** How many he had, with this one still at the table. */
+const hadMen = (c: Ctx, h: Person) => (h.rank === 'capo' ? crewMen(c.w, h.id).filter((q) => q.id !== h.id).length : members(c.w, c.w.outfits[h.outfitId!]).filter((q) => q.sponsor === h.id).length) + 1;
+/** What the one above them both is likely to say, in his own terms. */
+function likely(c: Ctx, m: Person, h: Person): string {
+  const l = leanOf(c.w, m, h), j = l.judge!;
+  return l.n >= 12 ? `${He(j)} thinks more of you than ${he(j)} does of ${first(h)}, and will say so.` : l.n >= -4 ? `${He(j)} will most likely let you have ${him(m)} and name a price, about ${cash$(l.price)}. ${first(h)} won't thank you for it.` : `${He(j)} thinks more of ${first(h)}. You could lose the man and the argument.`;
+}
+/** Can it be put to somebody above them both? Not when he is the one who has the man. */
+const above = (c: Ctx, m: Person, h: Person) => { const j = leanOf(c.w, m, h).judge; return j && isAlive(j) && j.id !== h.id && j.id !== me(c).id && !isInside(c.w, j) ? j : undefined; };
+/** The man the player would miss least, to give in place of the one he took. */
+function least(c: Ctx, m: Person): Person | undefined {
+  const p = me(c), mine = p.rank === 'capo' ? crewMen(c.w, p.id) : ownMen(c.w);
+  return mine.filter((q) => q.id !== m.id && q.id !== p.id && q.rank === 'associate' && q.houseId !== p.houseId && !isInside(c.w, q)).sort((a, b) => loyalty(c.w, a.id, p.id) - loyalty(c.w, b.id, p.id) || a.id - b.id)[0];
+}
 
 export function wireCrews() {
   crewHooks.raise = (c, kind, ctx) => raise(c, kind, ctx);
@@ -81,6 +104,101 @@ export function wireCrews() {
         return k === 'square' ? `${first(s)} put the money in ${s ? his(s) : 'his'} shirt pocket and said the kid was all right, he ate a lot. ${first(m)} is with you.`.replace('he ate', `${he(m)} ate`) : `${first(m)} is with you. ${He(m)} told four people before supper.`;
       },
     },
+    // he has said yes: somebody has to tell the one who has him now
+    crew_square: {
+      title: (c, x) => `Somebody has to tell ${first(hadHim(c, x))}`,
+      text: (c, x) => {
+        const m = who(c, x), h = hadHim(c, x), n = yearsOf(c, m), l = loyalty(c.w, h.id, me(c).id), v = c.w.venues.find((q) => q.manager === m.id);
+        return `${nm(m)} has said yes to you, and has gone very quiet about who is going to say so to ${nm(h)}. ${n >= 2 ? `${first(h)} has had ${him(m)} ${numberWord(n)} years` : `${first(h)} has hardly had ${him(m)} long enough to get ${his(m)} name right`}, and ${wontDeal(c.w, h) ? `${he(h)} has been waiting for you to give ${him(h)} a reason` : l >= 20 ? `${he(h)} likes you, which makes it a worse conversation` : `${he(h)} counts ${his(h)} men the way other people count spoons`}.${v ? ` ${Cap(v.name)} goes with ${him(m)}${v.earned ? `, and ${first(h)} is used to seeing ${cash$(v.earned)} a month out of it` : ''}.` : ''} There's a right way to do this, and it's usually in an envelope.`;
+      },
+      options: (c, x) => {
+        const m = who(c, x), h = hadHim(c, x), p = me(c), n = squarePrice(c.w, m, h), j = above(c, m, h), sore = wontDeal(c.w, h), owes = owedBy(c.w, h.houseId, p.houseId).some((f) => f.creditor === h.id);
+        const his1 = h.rank === 'boss' ? 'boss' : 'capo';
+        const no = sore ? `${He(h)} would sooner burn it.` : p.wealth < n ? 'You do not have it.' : undefined;
+        const mine = h.rank === 'boss' || h.id === p.capo;
+        return [
+          { ...opt('pay', `See ${first(h)} first, with ${cash$(n)} in an envelope`, `${He(h)} takes it, and that's the end of it.`, no), off: !!no },
+          { ...opt('owe', `Tell ${first(h)} you owe ${him(h)} one`, `No money today. ${He(h)}'ll call it in when it suits ${him(h)}.`, sore ? `${He(h)} would not take your word for the time.` : owes ? `You owe ${him(h)} one already.` : undefined), off: sore || owes },
+          ...(j ? [opt('boss', `Let ${nm(j)} say whose man ${he(m)} is`, likely(c, m, h))] : []),
+          { ...opt('take', `Say nothing, and let ${first(h)} count ${his(h)} men`, `Free, today. ${He(h)}'ll call it stealing, and ${he(h)}'ll be round about it.`, mine ? `You don't take men off your own ${his1}.` : undefined), off: mine },
+          opt('leave', `Tell ${first(m)} to stay where ${he(m)} is`, `${He(m)} said yes to you, and ${he(m)}'ll remember you didn't mean it.`),
+        ];
+      },
+      auto: (c, x) => (me(c).wealth > squarePrice(c.w, who(c, x), hadHim(c, x)) * 3 && !wontDeal(c.w, hadHim(c, x)) ? 'pay' : 'leave'),
+      resolve: (c, x, k) => {
+        const { w } = c, m = who(c, x), h = hadHim(c, x), p = me(c);
+        if (!m || !h || !isAlive(m) || !isAlive(h) || m.outfitId !== p.outfitId) return;
+        if (withYou(w, m)) return `${first(m)} is with you already.`;
+        const come = () => { joinYou(w, m); remember(w, m.id, p.id, { kind: 'bond', act: 'took_him_on', w: 9 }); };
+        if (k === 'leave') { remember(w, m.id, p.id, { kind: 'slight', act: 'left_standing', w: 5 }); return `You told ${first(m)} it wasn't the time. ${He(m)} said sure, no, sure, and put ${his(m)} hat on the wrong way round going out.`; }
+        if (k === 'pay') {
+          const n = squarePrice(w, m, h);
+          if (p.wealth < n) return `You looked in your own envelope first, and there wasn't ${cash$(n)} in it. ${first(m)} stays where ${he(m)} is.`;
+          pay(c, n, `${nm(h)}, for the loss of ${nm(m)}`); h.wealth += n; come();
+          return has(h, 'proud') ? `${first(h)} left the envelope lying there until you had your coat on. When you looked back from the door it was gone. ${first(m)} is with you.`
+            : has(h, 'greedy') ? `${first(h)} counted it in front of you, wet ${his(h)} thumb, and counted it again. ${first(m)} was at your table by four o'clock.`
+            : m.id % 2 ? `${first(h)} said ${first(m)} was like a son to ${him(h)}. Then ${he(h)} looked in the envelope and said boys grow up. ${first(m)} is with you.`
+            : `You had coffee with ${first(h)} and heard about ${his(h)} knees. The envelope went across with the sugar. ${first(m)} is with you from Monday.`;
+        }
+        if (k === 'owe') {
+          come(); grantFavour(c, h, p, m.rank === 'soldier' ? 'large' : 'small', `let ${nm(m)} go to him, and took nothing for it`);
+          return `${first(h)} said ${he(h)} wouldn't hear of money between friends. ${He(h)} said it twice, and wrote something down after you'd gone. ${first(m)} is with you.`;
+        }
+        if (k === 'boss') {
+          const r = ruling(c, m, h), j = r.judge ?? h;
+          if (r.how === 'back') { remember(w, h.id, p.id, { kind: 'slight', act: 'after_his_man', w: 5 }); return `${nm(j)} heard the two of you out, and said ${first(h)} had been feeding ${him(m)} for years and you had bought ${him(m)} one coffee. ${first(m)} went home with ${first(h)}.`; }
+          if (r.how === 'pay') { pay(c, r.price, `${nm(h)}, for a man`); h.wealth += r.price; come(); remember(w, h.id, p.id, { kind: 'slight', act: 'took_his_man', w: 3 }); return `${nm(j)} heard both sides over a bowl of tripe and said ${first(m)} was worth ${cash$(r.price)} to ${first(h)}. You paid it at the table. ${first(m)} is with you.`; }
+          come(); remember(w, h.id, p.id, { kind: 'slight', act: 'took_his_man', w: 4 });
+          return `${nm(j)} let you both talk until the soup was cold, and then asked ${first(m)} where ${he(m)} wanted to sit. ${He(m)} sat down next to you. ${first(h)} finished ${his(h)} soup.`;
+        }
+        come(); tookHim(w, m, h);
+        remember(w, h.id, p.id, { kind: 'slight', act: 'took_his_man', w: m.rank === 'soldier' ? 10 : 7 });
+        return `${first(m)} was at your table on Monday with ${his(m)} own deck of cards. ${first(h)} has said nothing about it. ${He(h)} is telling everybody ${he(h)} has said nothing about it.`;
+      },
+    },
+    // the one he was taken from has counted
+    crew_even: {
+      title: (c, x) => `${first(hadHim(c, x))} has been counting`,
+      text: (c, x) => {
+        const m = who(c, x), h = hadHim(c, x), n = hadMen(c, h);
+        return n <= 1 ? `${nm(h)} takes the chair across from you without being asked and puts ${his(h)} hat on your newspaper. “I had one man,” ${he(h)} says. “One. You couldn't find somebody who had two?” ${first(m)} has remembered something ${he(m)} has to do in the kitchen. ${first(h)} isn't leaving until ${he(h)} has been offered something.`
+          : `${nm(h)} takes the chair across from you without being asked and puts ${his(h)} hat on your newspaper. “I had ${numberWord(n)},” ${he(h)} says. “I count them Sunday, I get ${numberWord(n - 1)}. I count them Monday, I get ${numberWord(n - 1)}.” ${first(m)} has remembered something ${he(m)} has to do in the kitchen. ${first(h)} would like some help with ${his(h)} arithmetic.`;
+      },
+      options: (c, x) => {
+        const m = who(c, x), h = hadHim(c, x), p = me(c), n = Math.round(squarePrice(c.w, m, h) * 0.15) * 10, y = least(c, m), j = above(c, m, h);
+        return [
+          { ...opt('pay', `“What do I owe you?” (${cash$(n)})`, `Half as much again as it would have cost to ask ${him(h)}. It ends there.`, p.wealth < n ? 'You do not have it.' : undefined), off: p.wealth < n },
+          ...(y ? [opt('swap', `Give ${him(h)} ${nm(y)} instead`, `${first(y)} is the one you'd miss least. ${He(y)}'ll hear how it was decided.`)] : []),
+          opt('back', `Send ${first(m)} home with ${him(h)}`, `${He(m)} came because you asked ${him(m)}. ${He(m)} won't come twice.`),
+          opt('no', '“A man goes where he likes”', j ? `${He(h)}'ll take it to ${nm(j)}. ${likely(c, m, h)}` : `There's nobody for ${him(h)} to take it to. ${He(h)}'ll just have to hate you.`),
+        ];
+      },
+      auto: (c, x) => (me(c).wealth > squarePrice(c.w, who(c, x), hadHim(c, x)) * 4 ? 'pay' : 'no'),
+      resolve: (c, x, k) => {
+        const { w } = c, m = who(c, x), h = hadHim(c, x), p = me(c);
+        if (!m || !h || !isAlive(m) || !isAlive(h) || !withYou(w, m)) return;
+        if (k === 'pay') {
+          const n = Math.round(squarePrice(w, m, h) * 0.15) * 10;
+          pay(c, Math.min(n, Math.max(0, p.wealth)), `${nm(h)}, for a man you had already`); h.wealth += n; evenWith(w, h);
+          return `${first(h)} put it in ${his(h)} inside pocket and patted the pocket. “Next time you ask,” ${he(h)} said. ${He(h)} had your pastry on the way out, too.`;
+        }
+        const y = k === 'swap' ? least(c, m) : undefined;
+        if (y) {
+          sendTo(w, y, h); evenWith(w, h); remember(w, y.id, p.id, { kind: 'slight', act: 'given_away', w: 9 }); bump(w, leadOf(p), -3);
+          return `${first(h)} looked ${nm(y)} over like a melon and said ${he(y)}'d do. ${first(y)} asked you what ${he(y)} did wrong. You said nothing. ${He(y)} said that was what ${he(y)} thought.`;
+        }
+        if (k === 'back') {
+          sendTo(w, m, h); evenWith(w, h); remember(w, m.id, p.id, { kind: 'slight', act: 'sent_home_again', w: 11 });
+          return `${first(m)} got ${his(m)} coat. ${He(m)} didn't look at you, and ${he(m)} didn't look at ${first(h)}, and the two of them went out to the car with a yard of air between them.`;
+        }
+        remember(w, h.id, p.id, { kind: 'slight', act: 'took_his_man', w: 6 });
+        if (!above(c, m, h)) return `${first(h)} took ${his(h)} hat off your newspaper and said ${he(h)} would remember this. ${He(h)} forgot ${his(h)} gloves, and had to come back for them.`;
+        const r = ruling(c, m, h), j = r.judge ?? h;
+        if (r.how === 'back') { sendTo(w, m, h); evenWith(w, h); remember(w, j.id, p.id, { kind: 'slight', act: 'took_his_man', w: 4 }); return `${nm(j)} had the three of you in, sent ${first(m)} back to ${first(h)}, and asked you if you wanted a coat to go with ${him(m)}.`; }
+        if (r.how === 'pay') { pay(c, r.price, `${nm(h)}, for a man`); h.wealth += r.price; evenWith(w, h); return `${nm(j)} said it was worth ${cash$(r.price)} to ${first(h)}, and that ${he(j)} didn't want to hear about it again. You paid it there and then. ${first(m)} stays with you.`; }
+        return `${nm(j)} told ${first(h)} to look after ${his(h)} men and they wouldn't wander off. ${first(m)} stays with you. ${first(h)} is telling it differently at the barber's.`;
+      },
+    },
     man_inside: {
       title: (c, x) => `They've got ${first(who(c, x))}`,
       text: (c, x) => { const m = who(c, x); return `${nm(m)} is in a cell, and ${he(m)} gave them your name, only as the person to telephone. A man who's with you has a right to expect something. A lawyer named Pinsker will take it on for $${era(c, 250)}, and he's awake at this hour, which is most of what you're paying for.`; },
@@ -133,7 +251,7 @@ export function wireCrews() {
     },
   }, { crew_aim: 'table' });
   for (const k of ['man_asks', 'crew_aim']) allowWait(k, 60);
-  allowWait('man_drifting', 30);
+  for (const k of ['man_drifting', 'crew_even']) allowWait(k, 30);
   waysToGetHim();
 }
 
@@ -194,24 +312,6 @@ function waysToGetHim() {
         remember(c.w, s.id, x.pl.id, { kind: 'debt', act: 'given_place', w: 9 });
         won(c, x);
         return `${first(s)} went straight over to look at the till. ${first(x.t)} is with you, and wants it known ${he(x.t)} is worth more than ${p.name}.`;
-      },
-    },
-    {
-      key: 'own_take', label: (x) => `Tell ${him(x.t)} ${he(x.t)}'s with you now`, stat: 'presence', show: (x) => gettable(x) && !!holder(x),
-      hint: (x) => `Without asking ${first(holder(x))}. ${He(holder(x)!)} will be sore, and somebody above you both will decide: you keep ${him(x.t)}, you pay for ${him(x.t)}, or ${he(x.t)} goes back.`,
-      block: (x) => whyNotOwn(x.w, x.t) ?? asked(x), odds: likesYou,
-      run: (c, x, good) => {
-        const { w } = c;
-        const s = holder(x)!, t = x.t, pl = x.pl;
-        cool(c, x, 'ask', 150);
-        if (!good) return `${first(t)} said ${he(t)} already had somebody, thanks. ${He(t)} said it loud enough for two tables to look round.`;
-        remember(w, s.id, pl.id, { kind: 'slight', act: 'took_his_man', w: 7 });
-        const r = ruling(c, t, s);
-        const j = r.judge;
-        if (r.how === 'back') { if (j) remember(w, j.id, pl.id, { kind: 'slight', act: 'took_his_man', w: 4 }); return `${first(t)} came, and it lasted till Sunday. ${j ? nm(j) : 'The capo'} had the three of you in and sent ${him(t)} back to ${first(s)}, and asked you if you wanted a coat to go with ${him(t)}.`; }
-        won(c, x);
-        if (r.how === 'pay') { pay(c, r.price, `${nm(s)}, for a man`); s.wealth += r.price; return `${first(t)} is with you. ${j ? nm(j) : 'The capo'} heard both sides over a bowl of tripe and said it was worth $${r.price.toLocaleString()} to ${first(s)}. You paid it at the table.`; }
-        return `${first(t)} is with you. ${j && j.id !== pl.id ? `${first(s)} went to ${nm(j)} about it, and ${he(j)} told ${him(s)} to look after ${his(s)} men and they wouldn't wander off.` : `${first(s)} said nothing to your face, and plenty to the barber.`}`;
       },
     },
     {

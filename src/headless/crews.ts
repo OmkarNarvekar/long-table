@@ -14,6 +14,9 @@ import { claimVenue, releaseVenue, streetMonthly } from '../sim/street';
 import { applyMark, groundLine, mayRun, placeNotes, placeView, racketsAt, setPlace } from '../sim/ground';
 import { aimLine, crewMen, crewsMonthly, crewState, isOwn, keepMen, knownFor, leadOf, makeOwn, noteWork, ownerOf, ownMen, standUp, whyNotOwn } from '../sim/crews';
 import { performAction } from '../sim/player';
+import { ask, askSheet } from '../sim/talk/asks';
+import { hasHim, hireKind, hireLine, wouldCome } from '../sim/talk/hire';
+import { resolveDecision } from '../sim/events';
 import { orgView } from '../sim/orgview';
 import { venueView } from '../sim/view2';
 import { JOB, JOBS } from '../sim/data/jobs';
@@ -107,9 +110,11 @@ function game(rank: 'soldier' | 'capo') {
   say(!boss, 'none of them answers to somebody above you');
   remember(w, t.id, pl.id, { kind: 'bond', act: 'worked_together', w: 90 });
   const old = ownerOf(w, t)!;
-  let r = { ok: false, text: '' };
-  for (let i = 0; i < 12 && !isOwn(w, t); i++) { w.player.ap = 6; w.player.cool = {}; r = performAction(c, 'runwith', t.id, 'own_take'); read('take', r.text); }
-  say(isOwn(w, t), 'a man can be taken', r.text);
+  w.player.ap = 6;
+  const r = ask(c, t.id, 'work', undefined, []); read('ask', r.text);
+  say(!!r.yes && w.pending[0]?.kind === 'crew_square' && !isOwn(w, t), 'he says yes, and whoever has him is not told yet', r.text);
+  const took = read('take', resolveDecision(c, w.pending[0].id, 'take') ?? '');
+  say(isOwn(w, t), 'a man can be taken', took);
   say(t.sponsor === pl.id && t.capo === pl.capo, 'he stands under your name in your crew');
   say(getRel(w, old.id, pl.id)!.mems.filter((m) => m.act === 'took_his_man').every((m) => m.kind === 'slight' && m.w <= 9), 'his old soldier holds a slight and nothing worse');
   for (const k of ['own_ask', 'own_favour', 'own_place']) for (const y of theirs.slice(1, 8)) { w.player.ap = 6; w.player.cool = {}; if (!isOwn(w, y)) read(k, performAction(c, 'runwith', y.id, k).text); }
@@ -192,12 +197,49 @@ function game(rank: 'soldier' | 'capo') {
   void loyalty; void feel;
 }
 
+// ---------------------------------------------------------------- A7. "come and work for me", and whoever had him
+for (const [k, back] of [['pay', ''], ['owe', ''], ['boss', ''], ['leave', ''], ['take', 'pay'], ['take', 'swap'], ['take', 'back'], ['take', 'no']] as const) {
+  const { w, c, pl, o } = game('capo');
+  if (k === 'pay') console.log('A7. come and work for me');
+  w.pending = []; w.player.ap = 6;
+  const men = members(w, o).filter((x) => hireKind(w, pl, x) === 'crew' && hasHim(w, x) && hasHim(w, x)!.rank !== 'boss' && !isInside(w, x) && !isInside(w, hasHim(w, x)!) && x.father !== hasHim(w, x)!.id && x.houseId !== pl.houseId);
+  const x = men.find((q) => (q.rank === 'soldier') === (k !== 'owe')) ?? men[0], h = hasHim(w, x)!;
+  const cold = askSheet(w, x.id, 'work')!;
+  remember(w, x.id, pl.id, { kind: 'bond', act: 'worked_together', w: 160 });
+  const sheet = askSheet(w, x.id, 'work')!;
+  if (k === 'pay') { say(sheet.total > cold.total && cold.total < 0, 'a stranger says no and a friend says yes', `${cold.total}, ${sheet.total}`); read('line', hireLine(w, x)?.text); say(wouldCome(w).some((q) => q.who.id === x.id && q.yes), 'and he is on the list of who would come'); }
+  for (const n of sheet.notes) read('note', n.text);
+  const r = ask(c, x.id, 'work', undefined, sheet.total < 0 ? sheet.sweets.filter((e) => e.key === 'cash3').map((e) => e.key) : []); read('ask', r.text);
+  const show = (d = w.pending[0]) => { read(d.kind, d.title); read(d.kind, d.text); for (const q of d.options) { read(d.kind, q.label.replace(/^[“"]/, '')); read(d.kind, q.hint); read(d.kind, q.req); } return d; };
+  if (w.pending[0]?.kind !== 'crew_square') { say(false, `${k}: he said yes and the letter came`, r.text); continue; }
+  const d = show(), was = pl.wealth, out = read(k, resolveDecision(c, d.id, k) ?? '');
+  const in_ = x.capo === pl.id;
+  if (!back) { say(k === 'leave' ? !in_ : k === 'boss' ? in_ || x.capo === h.id || x.sponsor === h.id : in_, `${k}: ${out}`, k === 'pay' ? `$${was - pl.wealth}` : k === 'owe' ? `${w.favours.filter((f) => f.creditor === h.id && f.debtor === pl.id).length} owed` : ''); if (k === 'pay') { for (let i = 0; i < 4; i++) assignCrews(c, o); say(x.capo === pl.id, 'and four quarters later he is still there'); } continue; }
+  for (let i = 0; i < 9 && !w.pending.some((q) => q.kind === 'crew_even'); i++) { w.day += 30; w.pending = []; (w as { director?: unknown }).director = undefined; crewsMonthly(c, 1); }
+  const e = w.pending.find((q) => q.kind === 'crew_even');
+  if (!e) { say(false, 'the one he was taken from comes round'); continue; }
+  if (back === 'swap' && !e.options.some((q) => q.key === 'swap')) { console.log('  --   nobody to give instead'); continue; }
+  show(e); const said = read(back, resolveDecision(c, e.id, back) ?? '');
+  say(back === 'back' ? x.capo !== pl.id : back === 'no' ? !!said : x.capo === pl.id, `taken, then ${back}: ${said}`);
+}
+{
+  const { w, c, pl, o } = game('capo');
+  w.pending = []; w.player.ap = 6;
+  const kid = Object.values(w.people).find((q) => q.tier === 'full' && isAlive(q) && hireKind(w, pl, q) === 'street')!;
+  remember(w, kid.id, pl.id, { kind: 'bond', act: 'stood_up', w: 90 });
+  const r = ask(c, kid.id, 'work', undefined, []); read('street', r.text);
+  say(!!r.yes && kid.outfitId === o.id && kid.capo === pl.id, 'a man with no outfit comes into your crew', r.text);
+}
+
 // ---------------------------------------------------------------- B. years of it
 for (const rank of ['soldier', 'capo'] as const) {
   const { host, w, pl, o } = game(rank);
   console.log(`B. ${years} years as a ${rank}`);
   const seen: Record<string, number> = {}; let moves = 0, aims = new Set<string>();
+  const from = w.day;
   const answer = () => {
+    // somebody who came to talk, or a room he was asked into, holds the calendar until it is over
+    w.player.talk = undefined; w.player.room = undefined;
     for (let g = 0; g < 60 && w.pending.length; g++) {
       const d = w.pending[0];
       seen[d.kind] = (seen[d.kind] ?? 0) + 1;
@@ -209,23 +251,27 @@ for (const rank of ['soldier', 'capo'] as const) {
       if (w.pending[0]?.id === d.id) w.pending.shift();
     }
   };
-  for (let day = 0; day < years * 365 && isAlive(pl) && pl.outfitId === o.id && !o.dissolved; day += 15) {
+  let moved = -99, asked = -99;
+  for (let n = 0; n < years * 120 && w.day - from < years * 365 && isAlive(pl) && pl.outfitId === o.id && !o.dissolved; n++) {
+    const day = w.day - from;
     host.step(15); answer();
     pl.wealth = Math.max(pl.wealth, 4000);
     if (isInside(w, pl)) continue;
     w.player.ap = 6;
     const a = crewState(w, leadOf(pl))?.aim; if (a) aims.add(aimLine(w, a));
-    if (day % 60 === 0) {
+    if (day - moved >= 60) {
+      moved = day;
       const v = w.venues.find((x) => venueActions(w, x).some((y) => (y.key === 'takeover' || y.key === 'shakedown') && y.enabled));
       if (v) { const key = v.owner === undefined ? 'shakedown' : 'takeover'; read('plan', host.command({ c: 'move', key, venue: v.id, parts: autoParts(w, key, v) }) as string); moves++; }
     }
     const x: Person | undefined = members(w, o).find((y) => !whyNotOwn(w, y) && y.rank === 'associate' && !isInside(w, y));
-    if (x && day % 90 === 0) read('ask', (host.command({ c: 'act', key: 'runwith', target: x.id, opt: 'own_ask' }) as { text: string }).text);
+    if (x && day - asked >= 90) { asked = day; read('ask', (host.command({ c: 'act', key: 'runwith', target: x.id, opt: 'own_ask' }) as { text: string }).text); }
     for (const e of w.venues) if (e.owner === o.id) for (const n of venueView(w, e).notes ?? []) read('note', n.charAt(0).toUpperCase() + n.slice(1));
   }
   for (const e of w.chronicle.slice(-400)) if (e.kind === 'notice' || e.kind === 'action') read('chronicle', e.text);
   for (const l of aims) read('aim', l);
   const s = crewState(w, leadOf(pl));
+  say(w.day - from > years * 300 || !isAlive(pl) || pl.outfitId !== o.id, 'the years went by', `${((w.day - from) / 365).toFixed(1)}`);
   say(moves > 3, 'moves were planned', `${moves}, now ${w.venues.filter((v) => v.manager === pl.id).length} places his own`);
   say(!!s && s.tight >= 0 && s.tight <= 100, 'the crew has a standing', s ? `${Math.round(s.tight)}; ${[...aims].slice(0, 3).join('; ')}` : `${pl.rank}, alive ${isAlive(pl)}`);
   console.log(`       letters: ${Object.entries(seen).filter(([k]) => /^(crew|man)_/.test(k)).map(([k, n]) => `${k} ${n}`).join(', ') || 'none'}; own men ${ownMen(w).length}`);

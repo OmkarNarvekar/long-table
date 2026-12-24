@@ -7,6 +7,7 @@ import './places';
 import './topics';
 import './matters';
 import './asks';
+import './hire';
 import './plots';
 import './trouble';
 import './police';

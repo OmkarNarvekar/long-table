@@ -22,6 +22,7 @@ const STAMPS: Record<string, string> = {
   deniable_cracking: 'OFF THE BOOKS', deniable_flipped: 'OFF THE BOOKS', moment: 'LATER THAT NIGHT', christening: 'THE FONT', neighbour: 'A REQUEST', home_trouble: 'TROUBLE AT HOME', help_offered: 'AN OFFER OF HELP',
   priest_visit: 'THE PARISH', talk_call: 'A WORD WITH YOU', word_due: 'YOUR WORD', word_broke: 'A BROKEN WORD', word_house: 'YOUR WORD', word_inherited: 'YOUR WORD', chair_refused: 'THE TABLE', plot_seen: 'SOMEBODY NOTICED',
   gather_photo: 'IN A DRAWER', gather_wedding: 'AN INVITATION', gather_wake: 'A DEATH', gather_table: 'AN INVITATION', gather_feast: "THE SAINT'S DAY", gather_ours: 'A DEATH IN THE FAMILY', gather_own: 'YOUR OWN TABLE',
+  crew_aim: 'THE CREW', crew_wrong: 'THE CREW', crew_square: 'THE CREW', crew_even: 'THE CREW', man_asks: 'THE CREW', man_inside: 'PICKED UP', man_drifting: 'THE CREW',
   crackdown: 'THE CRACKDOWN', cd_inside: 'THE CRACKDOWN', cd_witness: 'THE CRACKDOWN', cd_lead: 'THE CRACKDOWN', cd_feed: 'THE CRACKDOWN', cd_strings: 'THE CRACKDOWN',
   cd_raid: 'A TELEPHONE CALL', cd_squeeze: 'THE CRACKDOWN', cd_end: 'THE CRACKDOWN', war_ambush: 'THE WAR', war_chance: 'THE WAR', war_defector: 'THE WAR',
   war_feeler: 'THE WAR', war_restless: 'THE MATTRESSES',

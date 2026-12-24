@@ -838,6 +838,8 @@ export interface World {
     spend?: SpendState;
     /** The men who run with the player: peers who agreed to, besides the associates he sponsors. */
     guys?: number[];
+    /** Men he took from somebody in his own outfit without a word, until the one who had them comes round about it (crews.ts). */
+    taken?: { who: number; from: number; at: number }[];
     /** The last day a skill was taught to someone, by `person:skill`, so a lesson takes time to sink in. */
     taught?: Record<string, number>;
     /** The last jobs the board showed him, newest last, as `kind` or `kind:premise`: what he has just seen, he is not shown again. */
