@@ -4,7 +4,10 @@
 import { SimHost } from '../sim/host';
 import { closeReckoning, holdsPlace, reckoningWith, seatView } from '../sim/feared';
 import { shortList } from '../sim/fearedletters';
-import { crewMen, isPicked, pickable, wantsChair } from '../sim/crews';
+import { threadsOf } from '../sim/threads';
+import { threadsView } from '../sim/threads/view';
+import { orgView } from '../sim/orgview';
+import { crewMen, isPicked, pickable, placeField, placeWhy, wantsChair } from '../sim/crews';
 import { raise, resolveDecision } from '../sim/events';
 import { fillSeat, members } from '../sim/outfits';
 import { assignCrews } from '../sim/family';
@@ -147,6 +150,36 @@ for (const rank of ['capo', 'underboss', 'consigliere', 'boss'] as Rank[]) {
 }
 const want = VERBS.filter((x) => ['place', 'picked', 'second'].includes(x.key)).flatMap((x) => x.opts.map((y) => y.key));
 say(want.every((k) => used.has(k)), 'everything that comes with a place can be done', want.filter((k) => !used.has(k)).join(', ') || `${want.length} things`);
+console.log('D. an open place, in a game already going');
+{
+  const { w, c, pl, o } = game('soldier');
+  for (const seat of ['underboss', 'consigliere'] as Rank[]) if (!members(w, o).some((p) => p.rank === seat)) { const q = members(w, o).find((p) => p.id !== pl.id && p.rank === 'capo'); if (q) fillSeat(c, o, seat, q, true); }
+  const ks = members(w, o).filter((p) => p.rank === 'underboss' || p.rank === 'consigliere');
+  for (const k of ks) for (const x of crewMen(w, k.id)) x.capo = undefined;
+  assignCrews(c, o);
+  say(ks.every((k) => !crewMen(w, k.id).length), 'nobody is put in quietly');
+  for (const k of ks) { const f = placeField(w, o, k), all = members(w, o).filter((x) => pickable(w, x)); console.log(`       ${k.rank}: ${f.length} of ${all.length} who could have it have asked. ${f.slice(0, 3).map((x) => placeWhy(w, x, k)).join('; ')}`); for (const x of all) read('why', `${x.first} ${x.last}: ${placeWhy(w, x, k)}.`); }
+  pl.born = Math.min(pl.born, w.day - 28 * 366); pl.standing = 60;
+  const kinds = new Set<string>(), titles: string[] = []; let line = '';
+  const from = w.day;
+  for (let i = 0; i < 80 && w.day < from + 200; i++) {
+    w.player.room = undefined; w.player.talk = undefined; host.step(31);
+    for (const t of threadsOf(w).filter((x) => x.kind === 'place' && !x.done)) { kinds.add(String(t.vars.seat)); line = read('thread', threadsView(w).mine.find((x) => x.id === t.id)?.line); }
+    for (const x of orgView(w).chart?.crews ?? []) if (x.open) for (const s of x.open.names) read('chart', s);
+    for (const d of [...w.pending]) {
+      const mine = d.kind === 'thread_beat' && threadsOf(w).find((t) => t.id === Number(d.ctx.th))?.kind === 'place';
+      if (mine) { titles.push(`${w.day - from}: ${d.title}`); read('place', d.title); read('place', d.text); for (const q of d.options) { read('place', q.label); read('place', q.hint); } }
+      const open = d.options.filter((q) => !q.off);
+      read('place', resolveDecision(c, d.id, (mine && open.find((q) => q.key === 'put' || q.key === 'yes') || open[0]).key) as string | undefined);
+    }
+    w.pending = [];
+  }
+  say(kinds.size === ks.length, 'each crew has its own line in Threads', [...kinds].join(', '));
+  say(titles.length > 1, 'the player is asked, and is told', titles.join(' | '));
+  console.log(`       ${line}`);
+  console.log(`       after 200 days: ${ks.map((k) => `${k.rank} ${crewMen(w, k.id).length}`).join(', ')}; the player is ${isPicked(w, pl) ? 'one of them' : pl.rank}`);
+  say(ks.some((k) => crewMen(w, k.id).length > 0), 'the places fill');
+}
 failures += report(slips);
 console.log(failures ? `feared: ${failures} failed` : 'feared: all good');
 process.exit(failures ? 1 : 0);

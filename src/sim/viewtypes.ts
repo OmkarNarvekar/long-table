@@ -416,6 +416,8 @@ export interface OrgSoldier extends OrgMan { guys: OrgMan[] }
 export interface OrgCrew {
   /** The few men an underboss or a consigliere keeps for himself. */
   picked?: string;
+  /** Places open among them, and who has put his name up: only for the player's own outfit. */
+  open?: { n: number; names: string[]; you: boolean };
   capo: PersonRef;
   soldiers: OrgSoldier[];
   /** Associates who answer to the capo directly, because they have no made man of their own to be with. */

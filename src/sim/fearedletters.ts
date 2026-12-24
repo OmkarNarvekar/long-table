@@ -325,14 +325,6 @@ export function fearedPlayerMonthly(c: Ctx) {
     const x = crossing(w, p);
     if (x) { w.player.cool['crossed'] = w.day + 120; raise(c, 'feared_yours', { who: x.t.id }); }
   }
-  // a good soldier is noticed: one of the seconds has room for him
-  if (pickable(w, p) && !isPicked(w, p) && !isInside(w, p) && ((w.player.cool ??= {})['picked'] ?? 0) <= w.day && rng.chance(0.06)) {
-    const k = members(w, o).filter((q) => (q.rank === 'underboss' || q.rank === 'consigliere') && !isInside(w, q) && q.houseId !== p.houseId && loyalty(w, q.id, p.id) >= 5).sort((a, b) => loyalty(w, b.id, p.id) - loyalty(w, a.id, p.id) || a.id - b.id)[0];
-    if (k && pickedRoom(members(w, o).length) > 0) {
-      w.player.cool['picked'] = w.day + 730;
-      raise(c, 'picked_offer', { by: k.id });
-    }
-  }
   if (o.boss !== p.id || isInside(w, p)) return;
   // two empty chairs, and he is the one who fills them
   const cool = (w.player.cool ??= {});

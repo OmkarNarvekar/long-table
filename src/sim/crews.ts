@@ -71,12 +71,55 @@ export function fillPicked(w: World, o: Outfit, k: Person) {
   // too many, or a man whose name has gone: he goes back to a crew
   const kept = has_.filter((x, i) => i < room && (k.id === w.player.charId || (x.rank === 'soldier' && x.standing >= PICK_STANDING - 10)));
   for (const x of has_.filter((y) => !kept.includes(y))) { x.capo = undefined; x.pledge = undefined; }
-  if (k.id === w.player.charId || kept.length >= room) return;
+  // once the city is running, an open place is stood for (pickedMonthly below, and threads/place.ts)
+  if (k.id === w.player.charId || kept.length >= room || w.day > 30) return;
   topUp(w, o, k, room - kept.length);
+}
+/** He could be taken tomorrow: good enough, free, and not a man of his own father's crew or of the player's. */
+const mayAsk = (w: World, x: Person): boolean => pickable(w, x) && x.id !== w.player.charId && !x.pledge && !isPicked(w, x) && !isInside(w, x) && P(w, x.capo)?.houseId !== x.houseId && P(w, x.capo)?.id !== w.player.charId;
+
+const FOR_BUTTON: [string, number][] = [['cruel', 2], ['hotblooded', 1.5], ['hardened', 1.5], ['veteran', 1], ['merciful', -4], ['devout', -1], ['familyman', -1]];
+const FOR_BAG: [string, number][] = [['greedy', 1.5], ['patient', 1.5], ['connected', 1.5], ['crooked', 1], ['sharp', 1], ['hotblooded', -3], ['honest', -3], ['drinker', -1.5]];
+/** How much he wants a place with this man: what he is after in life, whether the work suits him, and how he feels about the man himself. */
+export function placeWish(w: World, x: Person, k: Person): { up: number; work: number; him: number; n: number } {
+  const a = x.ambition.kind, bag = k.rank === 'consigliere';
+  let up = a === 'rise' || a === 'chair' ? 3 : a === 'legit' || a === 'peace' ? -4 : 0;
+  for (const [t, v] of [['climber', 2], ['proud', 1], ['humble', -1.5]] as const) if (has(x, t)) up += v;
+  if (smarting(w, x)) up += 3;
+  let work = bag ? (skill(x, 'cunning') - 8) * 0.5 + (skill(x, 'discretion') - 8) * 0.3 : (skill(x, 'nerve') - 8) * 0.7;
+  for (const [t, v] of bag ? FOR_BAG : FOR_BUTTON) if (has(x, t)) work += v;
+  const him = clamp((loyalty(w, x.id, k.id) - 14) / 5, -5, 5);    // fourteen is what a man thinks of anybody in his own outfit
+  return { up, work, him, n: up + work + him };
+}
+/** Why he has put his name up, in a few words. */
+export function placeWhy(w: World, x: Person, k: Person): string {
+  const v = placeWish(w, x, k), best = Math.max(v.up, v.work, v.him);
+  const you = k.id === w.player.charId;
+  if (best === v.him) return you ? 'he likes you' : `he thinks a lot of ${nm(k)}`;
+  if (best === v.work) return k.rank === 'consigliere' ? 'he keeps his mouth shut and he can count' : 'it is the kind of work he likes';
+  return smarting(w, x) ? 'he was passed over for a chair, and he wants something to show for it' : 'he wants to get on';
+}
+/** What he is worth to the man who chooses. */
+export const placeScore = (w: World, x: Person, k: Person): number => skill(x, k.rank === 'consigliere' ? 'cunning' : 'nerve') * 3 + skill(x, 'discretion') + x.standing * 0.5 + loyalty(w, k.id, x.id) * 0.6 + (smarting(w, x) ? 8 : 0);
+/** Everybody who has put his name up for a place with this man, best first. */
+export const placeField = (w: World, o: Outfit, k: Person): Person[] => members(w, o).filter((x) => mayAsk(w, x) && placeWish(w, x, k).n >= 1)
+  .map((x) => ({ x, n: placeScore(w, x, k) })).sort((a, b) => b.n - a.n || a.x.id - b.x.id).map((y) => y.x);
+export const placeRoom = (w: World, o: Outfit, k: Person): number => pickedRoom(members(w, o).length) - crewMen(w, k.id).length;
+/** Monthly, everywhere the player is not: each of the seconds with room takes the best man who has asked. */
+export function pickedMonthly(c: Ctx) {
+  const { w } = c, mine = w.player.auto ? undefined : me(w)?.outfitId;
+  for (const o of Object.values(w.outfits)) {
+    if (o.dissolved || o.id === mine) continue;
+    for (const k of members(w, o)) {
+      if ((k.rank !== 'underboss' && k.rank !== 'consigliere') || isInside(w, k) || placeRoom(w, o, k) < 1) continue;
+      const x = placeField(w, o, k)[0];
+      if (x) pickMan(w, x, k);
+    }
+  }
 }
 function topUp(w: World, o: Outfit, k: Person, n: number) {
   const m = members(w, o);
-  const free = m.filter((x) => pickable(w, x) && x.id !== w.player.charId && !x.pledge && !isPicked(w, x) && !isInside(w, x) && P(w, x.capo)?.houseId !== x.houseId && P(w, x.capo)?.id !== w.player.charId)
+  const free = m.filter((x) => mayAsk(w, x))
     .map((x) => ({ x, n: pickScore(w, x, k) + (smarting(w, x) ? 30 : 0) })).sort((a, b) => b.n - a.n || a.x.id - b.x.id).map((y) => y.x);
   for (const x of free.slice(0, n)) pickMan(w, x, k);
 }

@@ -92,8 +92,11 @@ export function threadsView(w: World): ThreadsView {
     const cd = card(t, false);
     if (cd) around.push(cd);
   }
+  // what is open in the outfit goes at the head of the page, before the quarrels and the cousins
+  const notice = (x: ThreadCardView) => Number(x.kind === 'race' || x.kind === 'place');
+  mine.sort((a, b) => notice(b) - notice(a));
   around.sort((a, b) => b.heat - a.heat);
-  const closed: ClosedView[] = threadsOf(w).filter((t) => t.done && w.day - t.done < 2 * 365 && (circle.has(t.a) || (t.b !== undefined && circle.has(t.b)) || ARCS[t.kind]?.mine?.(c, t))).sort((a, b) => (b.done ?? 0) - (a.done ?? 0)).slice(0, 6).map((t) => ({
+  const closed: ClosedView[] = threadsOf(w).filter((t) => t.done && w.day - t.done < 2 * 365 && (t.kind !== 'place' || (p !== undefined && (t.vars.in === p.id || t.a === p.id))) && (circle.has(t.a) || (t.b !== undefined && circle.has(t.b)) || ARCS[t.kind]?.mine?.(c, t))).sort((a, b) => (b.done ?? 0) - (a.done ?? 0)).slice(0, 6).map((t) => ({
     name: ARCS[t.kind]?.name(c, t) ?? t.kind, noun: ARCS[t.kind]?.noun ?? t.kind, outcome: t.outcome ?? 'ended', when: fmtMonth(t.done ?? t.since), last: t.log.length ? ellipsis(t.log[t.log.length - 1].text) : undefined,
   }));
   const plans: PlanTargetView[] = [];

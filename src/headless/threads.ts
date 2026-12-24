@@ -30,7 +30,7 @@ import { lint, report, type Slips } from './slips';
 const seeds = Number(process.argv[2] ?? 3);
 const years = Number(process.argv[3] ?? 6);
 const START_PATHS = ['street', 'soldier', 'born', 'married', 'godson'] as const;
-const KINDS: ThreadKind[] = ['oath', 'race', 'rivalry', 'skirmish', 'bond', 'vendetta', 'plan', 'courting'];
+const KINDS: ThreadKind[] = ['oath', 'race', 'place', 'rivalry', 'skirmish', 'bond', 'vendetta', 'plan', 'courting'];
 
 // a small private dice, so the robot's choices do not disturb the city's own
 let rs = 20261216;
@@ -73,7 +73,7 @@ const declared = new Map<string, Set<string>>();
 {
   const here = dirname(fileURLToPath(import.meta.url));
   const dir = join(here, '../sim/threads');
-  const FILES: Record<string, ThreadKind[]> = { 'ladder.ts': ['oath', 'race'], 'rivalry.ts': ['rivalry'], 'skirmish.ts': ['skirmish'], 'bond.ts': ['bond'], 'vendetta.ts': ['vendetta'], 'plan.ts': ['plan'], 'courting.ts': ['courting'] };
+  const FILES: Record<string, ThreadKind[]> = { 'ladder.ts': ['oath', 'race'], 'place.ts': ['place'], 'rivalry.ts': ['rivalry'], 'skirmish.ts': ['skirmish'], 'bond.ts': ['bond'], 'vendetta.ts': ['vendetta'], 'plan.ts': ['plan'], 'courting.ts': ['courting'] };
   for (const [f, kinds] of Object.entries(FILES)) {
     const src = readFileSync(join(dir, f), 'utf8');
     const names = new Set<string>();
@@ -196,6 +196,18 @@ function begin(kind: ThreadKind, w0: World, run: number): { w?: World; why?: str
       p.standing = Math.max(p.standing, 40); p.joined = w.day - 6 * 365; p.born = Math.min(p.born, w.day - Math.round(28 * 365.25));
       if (w.player.marks) delete w.player.marks['race:last'];
       holdsSeat(c, o, 0, 1);
+      break;
+    }
+    case 'place': {
+      // room in both crews; every third run the player is the one who chooses, and otherwise he could have the place himself
+      const own = run % 3 === 2, ms = members(w, o).filter((m) => m.id !== p.id);
+      for (const seat of ['underboss', 'consigliere'] as const) if (!ms.some((m) => m.rank === seat)) { const q = ms.find((m) => m.rank === 'capo' || m.rank === 'soldier'); if (q) q.rank = seat; }
+      if (own) { for (const m of ms) if (m.rank === 'underboss') m.rank = 'capo'; }
+      p.rank = own ? 'underboss' : 'soldier'; if (!p.traits.includes('made')) p.traits.push('made');
+      p.standing = Math.max(p.standing, 45); p.born = Math.min(p.born, w.day - Math.round(28 * 365.25)); w.player.cool = {};
+      const ks = new Set(members(w, o).filter((m) => m.rank === 'underboss' || m.rank === 'consigliere').map((m) => m.id));
+      for (const m of members(w, o)) if (m.capo !== undefined && ks.has(m.capo)) m.capo = undefined;
+      ARCS.place!.seed!(c, circleOf(c));
       break;
     }
     case 'vendetta': {
