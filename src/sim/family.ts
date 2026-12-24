@@ -1,7 +1,7 @@
 // The Family: crews and kick-ups, recruiting, the Sunday table, factions, splits, and the birth and death
 // of outfits. Layer 2.
 import { mindCap } from './minding';
-import { fillPicked, keepMen, makeOwn, mindRank, roomForOwn } from './crews';
+import { fillPicked, keepMen, makeOwn, capRank, roomForOwn } from './crews';
 import { liveIn, yearOf } from './calendar';
 import { eraMod } from './era';
 import { HOODS } from './data/places';
@@ -107,7 +107,7 @@ export function assignCrews(c: Ctx, o: Outfit) {
     let best: Person | undefined, bestScore = -1e9;
     for (const p of pool) {
       const l = load.get(p.id) ?? 0;
-      if (l >= mindCap(skill(p, 'acumen'), mindRank(w, p))) continue;
+      if (l >= mindCap(skill(p, 'acumen'), capRank(w, p))) continue;
       const s = skill(p, 'acumen') * 2 - l * 10 + (p.hood === v.hood ? 6 : 0) + p.standing * 0.1 - (upstairs(p) && m.length >= 8 ? 16 : 0) + rng.next() * 3;
       if (s > bestScore) { bestScore = s; best = p; }
     }

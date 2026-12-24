@@ -1,9 +1,43 @@
 // What a head for money is worth to the man who minds places: how many he can keep and how much of the take he brings in.
 // Kept free of imports from the street so the screens and the sim read one table.
+import { YEAR } from './calendar';
+import { ensureIndex } from './world';
+import type { Person, World } from './types';
+
+/** The name the street needs to have before it counts an associate as someone: the oath's own yardstick, less a little. */
+export const NAME = 10;
+/** How far along an associate is: a name, years in the crew (a man who was there before the books opened counts four), jobs pulled. */
+export function seniority(w: World, a: Person): number {
+  const years = a.joined === undefined ? 4 : Math.max(0, (w.day - a.joined) / YEAR);
+  return a.standing + Math.min(6, years) * 1.5 + Math.min(10, a.scores ?? 0);
+}
+let seen: { w: World; day: number; set: Set<number> } | undefined;
+/** Senior associates: in each soldier's sub-crew (or the crew's loose men), the one with a name who has been there longest, if there is anyone to be senior to. */
+function seniors(w: World): Set<number> {
+  if (seen && seen.w === w && seen.day === w.day) return seen.set;
+  const groups = new Map<string, Person[]>();
+  for (const id of ensureIndex(w).alive) {
+    const p = w.people[id];
+    if (p.rank !== 'associate' || p.outfitId === null) continue;
+    const sp = p.sponsor !== undefined ? w.people[p.sponsor] : undefined;
+    const key = sp && sp.rank === 'soldier' && sp.outfitId === p.outfitId && ensureIndex(w).alive.has(sp.id) && sp.capo === p.capo ? `s${sp.id}` : `l${p.outfitId}.${p.capo ?? -1}`;
+    const l = groups.get(key) ?? []; l.push(p); groups.set(key, l);
+  }
+  const set = new Set<number>();
+  for (const g of groups.values()) {
+    if (g.length < 2) continue;
+    const best = g.sort((x, y) => seniority(w, y) - seniority(w, x) || x.id - y.id)[0];
+    if (best.standing >= NAME) set.add(best.id);
+  }
+  seen = { w, day: w.day, set };
+  return set;
+}
+/** The rank a man minds places at: the associate who is leaned on counts a step above the rest. */
+export const seniorRank = (w: World, p: Person): string => (p.rank === 'associate' && seniors(w).has(p.id) ? 'senior' : p.rank);
 
 /** How many places a man can mind at once. Two is the ordinary man; a poor head for money is out of his depth with two,
  *  a good one can carry three and a master four. */
-export function mindCap(acumen: number, rank = 'associate'): number {
+export function mindCap(acumen: number, rank: string = 'associate'): number {
   return (acumen < 4 ? 1 : acumen < 12 ? 2 : acumen < 17 ? 3 : 4) + (RANK_ROOM[rank] ?? 0);
 }
 /** Each step up the table is one more place he can have on his books. */
