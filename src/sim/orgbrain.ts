@@ -44,7 +44,7 @@ function chooseGoal(c: Ctx, o: Outfit, boss: Person): { kind: OrgGoal; target?: 
     ['expand', (vs.length >= m.length * 1.1 ? 0.2 : 1) + Math.min(2, o.cash / 6000) + (m.length > vs.length * 0.9 ? 0.8 : 0) + (has(boss, 'ambitious') ? 0.8 : 0) + (has(boss, 'greedy') ? 0.5 : 0) + (has(boss, 'hotblooded') ? 0.3 : 0) - (has(boss, 'cautious') ? 0.6 : 0) - wars.length * 0.6],
     ['consolidate', (o.cash < 800 ? 1.4 : 0.2) + (m.length < 6 ? 1 : 0) + (vs.length > m.length * 1.4 ? 0.8 : 0)],
     ['avenge', (worstGrudge / 45 + (has(boss, 'vengeful') ? 0.6 : 0) + (boss.vendetta ? 0.8 : 0)) * (avengeTarget !== undefined && inTruce(w, o.id, avengeTarget) ? 0.25 : 1) * (avengeTarget !== undefined ? 1 - 0.6 * outfitHold(w, o.id, avengeTarget) : 1)],
-    ['quiet', heat / 35 + (has(boss, 'cautious') ? 0.6 : 0) + Math.max(0, 1 - eraMod(w, o.id, 'heat')) * 2],
+    ['quiet', heat / 35 + (has(boss, 'cautious') ? 0.6 : 0) + (has(boss, 'coward') ? 0.8 : 0) + Math.max(0, 1 - eraMod(w, o.id, 'heat')) * 2],
     ['legit', (year >= 1955 ? 0.4 : 0) + (boss.ambition.kind === 'legit' ? 1.4 : 0) + (o.clean > 25000 ? 0.6 : 0) + (o.kind === 'syndicate' ? 0.5 : 0) + eraAdd(w, o.id, 'legit')],
     ['survive', losing ? 2.2 : 0],
     ['succession', age(w, boss) >= 72 ? 1.2 : 0],
@@ -57,7 +57,9 @@ function capoFor(c: Ctx, o: Outfit, prefer: 'nerve' | 'cunning' | 'acumen'): Per
   const { w, rng } = c;
   const m = members(w, o).filter((p) => p.id !== w.player.charId && !(p.prisonUntil && p.prisonUntil > w.day) && (p.rank === 'capo' || p.rank === 'soldier' || p.rank === 'underboss'));
   if (!m.length) return undefined;
-  return m.sort((a, b) => skill(b, prefer) + b.standing / 10 - (skill(a, prefer) + a.standing / 10) + (rng.next() - 0.5) * 6)[0];
+  // a coward has a reason he cannot go, and it is a new one each time
+  const willing = prefer === 'nerve' ? m.filter((p) => !has(p, 'coward')) : m;
+  return (willing.length ? willing : m).sort((a, b) => skill(b, prefer) + b.standing / 10 - (skill(a, prefer) + a.standing / 10) + (rng.next() - 0.5) * 6)[0];
 }
 
 /** Turn the goal into work. */

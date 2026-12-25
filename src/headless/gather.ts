@@ -130,6 +130,8 @@ const seen: Record<string, number> = {};
     if (k === 'uninvited') { const z = Object.values(w.outfits).map((o) => w.people[o.boss!]).find((x) => isAlive(x) && x.outfitId !== me.outfitId)!; remember(w, mates[3].id, z.id, { kind: 'wound', act: 'beat', w: 60, victim: mates[3].id }); }
     if (k === 'noticed') { remember(w, p.id, me.id, { kind: 'wound', act: 'beat', w: 40, victim: p.id }); const s = Object.values(w.people).find((x) => isAlive(x) && x.sex === 'f' && x.tier === 'full' && age(w, x) > 20 && age(w, x) < 50 && x.id !== p.id)!; me.spouse = s.id; s.spouse = me.id; s.houseId = me.houseId; }
     if (k === 'photo' || k === 'hand' || k === 'quarrel') remember(w, p.id, k === 'hand' ? me.id : q.id, { kind: 'wound', act: 'beat', w: k === 'hand' ? 24 : 60, victim: p.id });
+    if (k === 'hand') p.rank = 'associate';
+    if (k === 'hand') p.traits = p.traits.filter((t) => t !== 'vindictive' && t !== 'godless').concat('devout');   // a man who can be asked
     const v = w.venues.find((x) => x.owner === me.outfitId)!;
     if (k === 'share') { dead.died = w.day - 3; v.manager = dead.id; }
     if (k === 'widow') { dead.died = w.day - 3; w.deeds.push({ id: 90002, act: 'murder', actor: q.id, target: dead.id, day: w.day - 3, place: 'the pier', severity: 3, public: false, witnesses: [], known: {}, spread: 0 }); }

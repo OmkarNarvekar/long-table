@@ -162,7 +162,8 @@ const NATURE: [string, One][] = [
   ['paranoid', (a) => `${first(a)} has the chair that faces the door. ${He(a)} came early for it.`], ['gambler', (a) => `${first(a)} is looking round for three men and a pack of cards.`],
   ['devout', (a) => `${first(a)} said grace over a sandwich, and is eating it.`], ['handsome', (a) => `${first(a)} is alone, and four people are working on it.`],
   ['greedy', (a) => `${first(a)} is putting something in a napkin, and the napkin in ${his(a)} pocket.`], ['lonewolf', (a) => `${first(a)} found a chair with nobody near it, and has moved it further off.`],
-  ['sharp', (a) => `${first(a)} is watching everybody's hands.`], ['climber', (a) => `${first(a)} is between conversations, and is choosing.`], ['ambitious', (a) => `${first(a)} is between conversations, and is choosing.`],
+  ['sharp', (a) => `${first(a)} is watching everybody's hands.`], ['climber', (a) => `${first(a)} is between conversations, and is choosing.`], ['ambitious', (a) => `${first(a)} is between conversations, and is choosing.`], ['envious', (a) => `${first(a)} is turning over a plate to see who made it.`], ['smooth', (a) => `${first(a)} has made three widows laugh since he sat down.`.replace('he sat', `${he(a)} sat`)],
+  ['coward', (a) => `${first(a)} knows where all the doors are.`], ['twofaced', (a) => `${first(a)} has an arm round somebody, and is looking over ${his(a)} own shoulder.`],
 ];
 const ALONE: One[] = [
   (a) => `${first(a)} is alone with a plate, and isn't sharing it.`,

@@ -60,6 +60,7 @@ export const TURNINGS: Turning[] = [
     ways: [
       { key: 'wary', label: '"From now on nobody knows anything. Not even me."', hint: 'You become Paranoid: more careful, harder to fool, worse company.', gain: 'paranoid', wt: 1.4, push: ['patient', 'lonewolf', 'vindictive'], said: 'You changed the barber, the route home and the telephone. You sleep on the side of the bed away from the window, and you have moved the window. It is behind the wardrobe now.' },
       { key: 'go', label: '"I can\'t live like that. Let it go."', hint: 'You become Forgiving: your grudges fade faster.', gain: 'forgiving', wt: 1, push: ['devout', 'merciful', 'trusting', 'generous'], said: 'You went back to the same barber and sat with your back to the door while he stropped the razor. His hand shook more than yours did.' },
+      { key: 'home', label: '"I have a bad back. Ask anybody."', hint: 'You become a Coward: far less nerve, and more care to be somewhere else.', gain: 'coward', wt: 0.6, push: ['sickly', 'familyman', 'greedy', 'twofaced'], said: 'You told the club about the back. You told them about the doctor, and the special chair. Now there is always somebody to go in your place, and he is always younger than you are.' },
       { key: 'nothing', label: 'Finish the soup', hint: 'Nothing changes.', wt: 2, said: 'You finished the soup. It was only soup.' },
     ],
   },
@@ -80,7 +81,8 @@ export const TURNINGS: Turning[] = [
     text: () => 'There is a chair at the club with arms on it, by the radiator, and this morning when you came in the man who was sitting in it got up. He is sixty-one years old. He dusted it off for you with his own hat.',
     ways: [
       { key: 'sit', label: 'Sit down in it', hint: 'You become Proud: more presence, and insults cut deeper.', gain: 'proud', wt: 0.8, push: ['greedy', 'hotblooded', 'modern'], said: 'You sat. It was a very comfortable chair. By Friday you had a tailor.' },
-      { key: 'back', label: '"Sit down, for God\'s sake. I\'ll get a stool."', hint: 'You become Humble: easier to like, slower to take offence.', gain: 'humble', wt: 1.5, push: ['generous', 'patient', 'devout', 'oldschool'], said: 'He would not sit. You would not sit. The chair stood empty by the radiator all winter, and men brought visitors in to look at it.' },
+      { key: 'back', label: '"Sit down, for God\'s sake. I\'ll get a stool."', hint: 'You become Humble: easier to like, slower to take offence.', gain: 'humble', wt: 0.8, push: ['generous', 'patient', 'devout', 'oldschool'], said: 'He would not sit. You would not sit. The chair stood empty by the radiator all winter, and men brought visitors in to look at it.' },
+      { key: 'smile', label: '"How\'s your wife? How\'s the knee?"', hint: 'You become Two-Faced: more cunning, better company, and nobody knows what you think.', gain: 'twofaced', wt: 0.45, push: ['greedy', 'ambitious', 'smooth', 'patient', 'sharp', 'climber', 'paranoid', 'coward'], said: 'You asked after the knee for ten minutes. Then you told the boss, sadly, that the old man was slowing down. He came to thank you for the kind words. You had them ready.' },
       { key: 'nothing', label: 'Hang your coat on it', hint: 'Nothing changes.', wt: 2, said: 'You hung your coat on it and got to work.' },
     ],
   },

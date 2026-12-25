@@ -1,6 +1,6 @@
 import { Rng } from './rng';
 import { ageAt, YEAR } from './calendar';
-import { TRAITS } from './data/traits';
+import { suits, TRAITS } from './data/traits';
 import type { ChronicleEntry, Feelings, House, Memory, MemoryKind, Person, Rel, SkillKey, World, WorldIndex } from './types';
 import { tidy } from './prose';
 
@@ -39,6 +39,8 @@ export const shortName = (p: Person) => `${p.first} ${p.last}`;
 /** Older code asks after temperaments by other names; they map onto the traits a person can actually have. */
 const TRAIT_ALIAS: Record<string, string> = { cautious: 'patient', ruthless: 'cruel', vengeful: 'vindictive' };
 export const has = (p: Person, t: string) => p.traits.includes(TRAIT_ALIAS[t] ?? t);
+/** Two-faced men and cowards do not wear a sign. It shows once one of them has been caught at it (schemers.ts). */
+export const masked = (p: Person, t: string): boolean => (t === 'twofaced' || t === 'coward') && !p.ploys?.some((x) => x.out !== undefined);
 /** Something that happened to him leaves a mark, and he remembers what it was. An opposite goes when its opposite comes. */
 export function gainTrait(w: World, p: Person, t: string, why: string): boolean {
   if (p.traits.includes(t)) return false;
@@ -174,8 +176,9 @@ function baseFeelings(w: World, a: Person, b: Person): Feelings {
   if (a.outfitId !== null && a.outfitId === b.outfitId) { f.trust += 8; f.respect += 5; }
   if (a.heritage === b.heritage) f.affection += 4;
   // temperament friction
-  if (has(a, 'proud') && has(b, 'proud')) f.affection -= 6;
-  if (has(a, 'devout') && has(b, 'godless')) f.affection -= 5;
+  const unseen = (t: string) => masked(a, t) || masked(b, t);
+  f.affection += suits(a.traits, b.traits, unseen);
+  for (const t of b.traits) { const s = TRAITS[t]?.seen; if (s && !masked(b, t)) { f.affection += s.affection ?? 0; f.respect += s.respect ?? 0; f.trust += s.trust ?? 0; } }
   if (has(a, 'paranoid')) f.trust -= 12;
   if (has(a, 'trusting')) f.trust += 8;
   // standing and menace seen from outside

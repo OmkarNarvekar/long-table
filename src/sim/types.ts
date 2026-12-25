@@ -115,6 +115,8 @@ export interface Person {
   course?: { role: import('./data/jobs').Role; until: number };
   /** How and when he came by a trait or a trade ('t:' and its key), when it was something that happened to him. */
   got?: Record<string, { d: number; w: string }>;
+  /** What he has done behind other men's backs to get on (schemers.ts), newest last. `out`: the day it came out. */
+  ploys?: Ploy[];
   /** The turnings his life has already taken (turnings.ts). */
   turns?: string[];
   ambition: Ambition;
@@ -638,6 +640,9 @@ export interface Deed {
   spread: number;           // how many people still pass it on
 }
 
+export type PloyKind = 'flatter' | 'credit' | 'whisper' | 'blame' | 'setup' | 'police';
+/** One quiet move a man made to get ahead: on whom, and whether anybody knows. */
+export interface Ploy { k: PloyKind; t: number; day: number; out?: number }
 export type SchemeKind = 'murder' | 'beating' | 'ruin' | 'seduce' | 'skim' | 'smear' | 'frame' | 'torch' | 'rig' | 'turn' | 'oust';
 export interface Scheme {
   id: number;
@@ -815,6 +820,7 @@ export interface Schism {
 }
 
 export interface Metrics {
+  ploys?: number; ploysOut?: number; ployCalls?: number; slyRises?: number; harmless?: number;
   poached?: number; workRuled?: number; gripesFixed?: number; gripesRefused?: number;
   schismsBrewed?: number; schismsSplit?: number; schismsEnded?: number;
   gaveUp?: number; crackdownsAverted?: number;

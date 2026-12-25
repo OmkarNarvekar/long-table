@@ -16,6 +16,7 @@ import { booksOpen, makeMan, outfitName, splitOutfit } from './family';
 import { madeChecks, OATH_AGE, voucherFor } from './oath';
 import { promote } from './gen';
 import { holdsSeat } from './threads/ladder';
+import { harmless, roseOn, trickScore } from './schemers';
 import { backing, promisedTo, seatFilled } from './talk/backing';
 
 let memberKey = '';
@@ -66,7 +67,7 @@ export function outfitSuccession(c: Ctx, o: Outfit, dead: Person) {
   }
   // the boss may have named someone; the underboss is heir by default
   const support = new Map<number, number>();
-  for (const cl of claimants) support.set(cl.id, (CHAIR_PULL[cl.rank] ?? 0) + cl.standing * 1.0 + skill(cl, 'presence') * 2 + (cl.heritage === o.heritage ? 20 : -45));
+  for (const cl of claimants) support.set(cl.id, (CHAIR_PULL[cl.rank] ?? 0) + cl.standing * 1.0 + skill(cl, 'presence') * 2 + trickScore(w, cl) + (cl.heritage === o.heritage ? 20 : -45));
   for (const voter of m) {
     if (!voter.traits.includes('made')) continue;
     let bestId = -1, best = -1e9;
@@ -83,6 +84,13 @@ export function outfitSuccession(c: Ctx, o: Outfit, dead: Person) {
   // the dead boss was the player, and he had said who: his word is worth the men who are behind it
   if (claim) support.set(claim.heir.id, (support.get(claim.heir.id) ?? 0) + claim.pull);
   const ranked = claimants.sort((a, b) => (support.get(b.id) ?? 0) - (support.get(a.id) ?? 0));
+  // two strong men and one chair: sometimes the table settles on the man neither of them is afraid of (schemers.ts)
+  let mild: Person | undefined;
+  const [top, next] = ranked;
+  if (next && !claim && top.id !== w.player.charId && (support.get(next.id) ?? 0) > (support.get(top.id) ?? 0) * 0.62 && rng.chance(0.4)) {
+    mild = harmless(w, claimants, top, next);
+    if (mild) { ranked.splice(ranked.indexOf(mild), 1); ranked.unshift(mild); w.metrics.harmless = (w.metrics.harmless ?? 0) + 1; }
+  }
   const winner = ranked[0];
   if (winner.sex === 'f') w.metrics.womenLeaders = (w.metrics.womenLeaders ?? 0) + 1;
   const losers = ranked.slice(1).filter((p) => (support.get(p.id) ?? 0) > (support.get(winner.id) ?? 0) * 0.55);
@@ -101,7 +109,9 @@ export function outfitSuccession(c: Ctx, o: Outfit, dead: Person) {
   if (prevRank === 'underboss' || prevRank === 'capo' || prevRank === 'consigliere') fillSeat(c, o, prevRank);
   chron(w, {
     kind: 'succession', head: `${winner.first} ${winner.last} takes the chair`,
-    text: losers.length
+    text: mild
+      ? `${nm(top)} would not sit under ${nm(next)}, and ${nm(next)} would not sit under ${nm(top)}. So they gave ${nm(dead)}'s chair to ${nm(winner)}, who had offended nobody in ${his(winner)} life and brought both of them a drink. It was to be for a year or so.`
+      : losers.length
       ? `${nm(winner)} sits in ${nm(dead)}'s chair now. ${losers.slice(0, 2).map(nm).join(' and ')} kissed ${his(winner)} cheek at the funeral. Nobody at the table believed it.`
       : `${nm(winner)} sits in ${nm(dead)}'s chair now. The table stood when ${he(winner)} came in, and it was not a vote.`,
     people: [winner.id, dead.id, ...losers.map((l) => l.id)], houses: [winner.houseId], weight: 5, public: true,
@@ -116,6 +126,7 @@ export function outfitSuccession(c: Ctx, o: Outfit, dead: Person) {
     const backers = m.filter((p) => p.id !== runnerUp.id && p.id !== winner.id && p.id !== w.player.charId && loyalty(w, p.id, runnerUp.id) > loyalty(w, p.id, winner.id) + 5);
     if (backers.length >= 2) brewSchism(c, o, runnerUp, 'the succession');
   }
+  if (!mild) roseOn(c, o, winner, 'boss');
   shakyStart(w, o, winner);
   const pl = w.people[w.player.charId];
   if (isAlive(pl) && pl.outfitId === o.id) raise(c, 'new_boss', { boss: winner.id, dead: dead.id, lost: losers.slice(0, 3).map((l) => l.id).join(',') });
@@ -161,6 +172,7 @@ export function fillSeat(c: Ctx, o: Outfit, seat: Rank, forced?: Person, quiet =
   if (chosen.sex === 'f') w.metrics.womenLeaders = (w.metrics.womenLeaders ?? 0) + 1;
   passOver(c, chosen, passed, seat);
   seatFilled(c, o, seat, chosen, below);
+  roseOn(c, o, chosen, seat);
   if (chosen.id === w.player.charId && !quiet) raise(c, 'promoted', { seat });
   for (const p of passed) if (p.id === w.player.charId && !quiet) raise(c, 'passed_over', { chosen: chosen.id, seat });
 }
@@ -169,7 +181,7 @@ export function fillSeat(c: Ctx, o: Outfit, seat: Rank, forced?: Person, quiet =
 export function scoreFor(w: World, o: Outfit, p: Person): number {
   const boss = P(w, o.boss);
   const served = p.joined !== undefined ? Math.min(8, Math.max(0, (w.day - p.joined) / 365)) : 0;
-  return p.standing + (boss ? loyalty(w, boss.id, p.id) * 0.4 : 0) + (boss && boss.houseId === p.houseId ? 15 : 0) + skill(p, 'acumen') + skill(p, 'presence') + served * 1.5 + backing(w, p);
+  return p.standing + (boss ? loyalty(w, boss.id, p.id) * 0.4 : 0) + (boss && boss.houseId === p.houseId ? 15 : 0) + skill(p, 'acumen') + skill(p, 'presence') + served * 1.5 + backing(w, p) + trickScore(w, p) + (p.traits.includes('diligent') ? 4 : p.traits.includes('lazy') ? -4 : 0);
 }
 
 const STANDING_BASE: Record<Rank, number> = { boss: 82, underboss: 66, consigliere: 62, capo: 52, soldier: 30, associate: 14, none: 6 };

@@ -177,6 +177,10 @@ function game(rank: 'soldier' | 'capo') {
   go('dice', free, 'clean'); say(free.owes?.outfit === o.id, 'the owner of a free place owes you');
   w.player.ap = 6; say(venueActions(w, free).some((a) => a.key === 'callin'), 'and can be asked');
   read('callin', setPlace(c, free.id, 'callin')); say(free.owner === (o.id as number), 'and comes in without a shakedown');
+  // off the ceiling, so a change can show: the man at the door is a hard one, and ours is not
+  const minder = w.people[theirsV.manager ?? -1], doorman = w.people[best.front ?? -1];
+  if (minder) minder.skills.nerve = 18;
+  if (doorman) { doorman.skills.nerve = 2; doorman.traits = doorman.traits.filter((t) => t !== 'fearless'); }
   const p0 = moveOdds(w, o, 'takeover', theirsV, best).p;
   go('windows', theirsV, 'clean'); const p1 = moveOdds(w, o, 'takeover', theirsV, best).p;
   go('windows', theirsV, 'failed'); const p2 = moveOdds(w, o, 'takeover', theirsV, best).p;

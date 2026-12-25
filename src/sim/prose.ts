@@ -7,7 +7,7 @@ export function tidy(s: string): string {
   return s
     .replace(/[ \t]{2,}/g, ' ').replace(/ +\n/g, '\n').trim()
     // "the Reverend Amos Fell", "the Bank of the United Wards" at the head of a sentence
-    .replace(/(^|[.!?]["”]?\s+|\n)the (?=[A-Z0-9])/g, (_m, a: string) => `${a}The `)
+    .replace(/(^|[.!?]["”]?\s+|\n)the (?=\w)/g, (_m, a: string) => `${a}The `)
     .replace(/(^|[.!?]["”]?\s+|\n)you\b/g, (_m, a: string) => `${a}You`)
     .replace(/^[a-z]/, (m) => m.toUpperCase());
 }

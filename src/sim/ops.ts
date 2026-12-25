@@ -421,7 +421,7 @@ export function considerWar(c: Ctx, o: Outfit) {
   if (!worst || worst.dissolved || atWar(w, o.id, worst.id)) return;
   const truce = inTruce(w, o.id, worst.id);
   if (truce && !(wv >= 160 && (has(boss, 'hotblooded') || has(boss, 'vindictive')) && rng.chance(0.25))) return;
-  const threshold = (60 + (has(boss, 'patient') ? 30 : 0) - (has(boss, 'hotblooded') ? 18 : 0) - (has(boss, 'vindictive') ? 10 : 0)) / eraMod(w, o.id, 'war') * (1 + 1.2 * outfitHold(w, o.id, worst.id));
+  const threshold = (60 + (has(boss, 'patient') ? 30 : 0) - (has(boss, 'hotblooded') ? 18 : 0) - (has(boss, 'vindictive') ? 10 : 0) + (has(boss, 'coward') ? 25 : 0)) / eraMod(w, o.id, 'war') * (1 + 1.2 * outfitHold(w, o.id, worst.id));
   const ratio = outfitStrength(w, o) / Math.max(1, outfitStrength(w, worst));
   if (wv >= threshold && ratio >= 0.7 && rng.chance(0.5)) declareWar(c, o, worst, warCause(w, o, worst));
 }

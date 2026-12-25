@@ -248,7 +248,7 @@ function hide(c: Ctx, war: War, o: Outfit, men: Person[]) {
     if (!(m.rank === 'capo' || m.rank === 'underboss' || m.rank === 'consigliere' || m.rank === 'boss')) continue;
     if (m.id === w.player.charId || isHiding(w, m) || isInside(w, m)) continue;
     const wanted = w.ops.some((op) => !op.done && op.war === war.id && op.target === m.id && op.leaked);
-    const p = (posture === 'mattresses' ? 0.3 : 0.02) + (wanted ? 0.45 : 0) + (m.rank === 'boss' ? 0.08 : 0) + (has(m, 'paranoid') ? 0.1 : 0) - (has(m, 'proud') ? 0.08 : 0);
+    const p = (posture === 'mattresses' ? 0.3 : 0.02) + (wanted ? 0.45 : 0) + (m.rank === 'boss' ? 0.08 : 0) + (has(m, 'paranoid') ? 0.1 : 0) - (has(m, 'proud') ? 0.08 : 0) + (has(m, 'coward') ? 0.2 : 0);
     if (rng.chance(p)) {
       m.hiding = w.day + rng.int(60, 150);
       w.metrics.hidden++;

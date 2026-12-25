@@ -52,6 +52,8 @@ export interface Dossier {
   picked?: string;
   /** Which of the named crews he is one of. */
   crewed?: string;
+  /** What he has done behind other men's backs: what came out, or all of it when you know him through and through. */
+  sly?: { year: number; line: string; out: boolean }[];
   /** What people say of a capo, an underboss or a consigliere, and what came of the last one to cross him. */
   seat?: import('./feared').SeatView & { powers?: string };
   skillWords?: Record<SkillKey, string>;

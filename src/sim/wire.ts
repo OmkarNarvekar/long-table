@@ -29,6 +29,7 @@ import { wireCrews } from './crewletters';
 import { wireFeared } from './fearedletters';
 import { wireGripes } from './gripeletters';
 import { wirePoach } from './poachletters';
+import { wireSchemers } from './schemerletters';
 import { wireSchism } from './schism';
 import { wireKnows } from './knowletters';
 import { wireTurnings } from './turnings';
@@ -97,6 +98,7 @@ export function wire() {
   wireFeared();
   wireSchism();
   wirePoach();
+  wireSchemers();
   wireGripes();
   wireKnows();
   wireTurnings();

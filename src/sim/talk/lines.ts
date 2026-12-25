@@ -1294,6 +1294,13 @@ export function natureVoice(w: World, x: Person): string {
   if (has(x, 'forgiving')) add('soft', 1.4);
   if (has(x, 'trusting')) add('soft', 1.5);
   if (has(x, 'humble')) add('soft', 1.1);
+  if (has(x, 'twofaced')) add('soft', 1.8);   // he sounds like the kindest man in the room
+  if (has(x, 'coward')) add('clerk', 1.8);
+  if (has(x, 'fearless')) add('hot', 1);
+  if (has(x, 'smooth')) add('brag', 1.2);
+  if (has(x, 'envious')) add('cheap', 1.4);
+  if (has(x, 'ambitious')) add('sly', 0.8);
+  if (has(x, 'content')) add('soft', 1.2);
   if (has(x, 'familyman')) add('soft', 1.1);
   return Object.entries(s).sort((p, q) => q[1] - p[1] || (p[0] < q[0] ? -1 : 1))[0][0];
 }

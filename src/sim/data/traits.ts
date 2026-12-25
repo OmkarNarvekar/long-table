@@ -13,6 +13,8 @@ export interface TraitDef {
   fade?: number;
   /** behavioural leanings, read by the character mind. 1 = neutral */
   lean?: Partial<Record<Lean, number>>;
+  /** What men who meet him make of him, on top of who he is (world.ts). A two-faced man's only counts once he has been caught at it. */
+  seen?: { affection?: number; respect?: number; trust?: number };
   heritable?: number; // chance to pass to a child
 }
 
@@ -31,6 +33,19 @@ export const TRAITS: Record<string, TraitDef> = {
   trusting: { key: 'trusting', label: 'Trusting', group: 'temperament', opposite: 'paranoid', desc: 'Takes a man at his word.', skills: { presence: 1, cunning: -2 }, lean: { paranoia: 0.3, social: 1.3 } },
   vindictive: { key: 'vindictive', label: 'Vindictive', group: 'temperament', opposite: 'forgiving', desc: 'Forgets nothing. Grievances barely fade.', fade: 0.3, lean: { forgive: 0.2, scheme: 1.5, violence: 1.2 } },
   forgiving: { key: 'forgiving', label: 'Forgiving', group: 'temperament', opposite: 'vindictive', desc: 'Lets grudges go. Some call it weakness.', fade: 2.5, lean: { forgive: 2.2, violence: 0.7 } },
+  twofaced: { key: 'twofaced', label: 'Two-Faced', group: 'temperament', opposite: 'standup', desc: 'Asks after your mother, and tells the next man what you said about his.', skills: { cunning: 2, presence: 1 }, lean: { scheme: 1.8, betray: 1.6, violence: 0.7, insult: 0.5, social: 1.2 }, seen: { affection: -4, trust: -12 } },
+  standup: { key: 'standup', label: 'Stand-Up', group: 'temperament', opposite: 'twofaced', desc: 'Says it to your face, and is still there when it goes wrong.', skills: { presence: 1 }, lean: { betray: 0.4, scheme: 0.6, favour: 1.2 }, seen: { trust: 8, respect: 3 } },
+  coward: { key: 'coward', label: 'Coward', group: 'temperament', opposite: 'fearless', desc: 'Has a bad back on the nights that matter.', skills: { nerve: -4, cunning: 1, discretion: 1 }, lean: { violence: 0.3, insult: 0.6, scheme: 1.3, betray: 1.5, caution: 1.8 }, seen: { respect: -10 } },
+  fearless: { key: 'fearless', label: 'Fearless', group: 'temperament', opposite: 'coward', desc: 'Goes through the door first, and has the hat to prove it.', skills: { nerve: 2, discretion: -1 }, lean: { caution: 0.5, scheme: 0.8 }, seen: { respect: 6 } },
+  ambitious: { key: 'ambitious', label: 'Ambitious', group: 'temperament', opposite: 'content', desc: 'Has already picked out where he would put the desk.', skills: { cunning: 1, acumen: 1 }, lean: { scheme: 1.4, betray: 1.2, social: 1.2 } },
+  content: { key: 'content', label: 'Content', group: 'temperament', opposite: 'ambitious', desc: 'Has a chair, a dog and a view of the street, and wants no more of any of them.', skills: { discretion: 1 }, lean: { scheme: 0.5, greed: 0.6, forgive: 1.3 }, seen: { affection: 3 } },
+  envious: { key: 'envious', label: 'Envious', group: 'temperament', desc: 'Knows what you paid for the car, and what he would have paid.', skills: { cunning: 1, presence: -1 }, lean: { scheme: 1.5, kindness: 0.6, forgive: 0.7 }, seen: { affection: -3 } },
+  shy: { key: 'shy', label: 'Shy', group: 'temperament', opposite: 'smooth', desc: 'Has been standing by the coats since eight.', skills: { presence: -2, discretion: 2 }, lean: { social: 0.5, insult: 0.6 } },
+  just: { key: 'just', label: 'Fair', group: 'temperament', opposite: 'arbitrary', desc: 'Hears both sides, even when one of them is his cousin.', skills: { presence: 1 }, lean: { betray: 0.7, kindness: 1.2 }, seen: { trust: 5, respect: 3 } },
+  arbitrary: { key: 'arbitrary', label: 'Arbitrary', group: 'temperament', opposite: 'just', desc: 'Rules one way on Monday and the other way on Thursday, depending on lunch.', lean: { insult: 1.2, kindness: 0.8 }, seen: { trust: -5 } },
+  diligent: { key: 'diligent', label: 'Hard-Working', group: 'temperament', opposite: 'lazy', desc: 'First in, last out, and knows how many chairs there are.', skills: { acumen: 2 }, seen: { respect: 4 } },
+  lazy: { key: 'lazy', label: 'Lazy', group: 'temperament', opposite: 'diligent', desc: 'Would have done it, only it was raining.', skills: { acumen: -1, presence: 1 }, lean: { violence: 0.8, scheme: 0.8 }, seen: { respect: -4 } },
+  smooth: { key: 'smooth', label: 'Smooth', group: 'temperament', opposite: 'shy', desc: 'Could sell a drowning man a glass of water, and be thanked for it.', skills: { presence: 3, nerve: -1 }, lean: { social: 1.6, insult: 0.5, affair: 1.3 }, seen: { affection: 6 } },
 
   oldschool: { key: 'oldschool', label: 'Old School', group: 'code', opposite: 'modern', desc: 'Lives by the old rules: silence, respect, family.', skills: { discretion: 1 }, lean: { betray: 0.5, pride: 1.3 } },
   modern: { key: 'modern', label: 'Modern', group: 'code', opposite: 'oldschool', desc: 'Thinks the old rules are for old men.', skills: { acumen: 1 }, lean: { betray: 1.3, greed: 1.2 } },
@@ -77,6 +92,20 @@ export const TRAITS: Record<string, TraitDef> = {
 export const TEMPERAMENT = Object.values(TRAITS).filter((t) => t.group === 'temperament').map((t) => t.key);
 export const CODES = Object.values(TRAITS).filter((t) => t.group === 'code').map((t) => t.key);
 export const VICES = Object.values(TRAITS).filter((t) => t.group === 'vice').map((t) => t.key);
+/** How two men's natures sit together: the same thing in both is a bond, its opposite grates. Two proud men, or two men after the
+ *  same chair, are the exception. A nature that a man hides (`unseen`) does neither. */
+const CLASH = new Set(['proud', 'ambitious', 'envious', 'paranoid', 'twofaced', 'arbitrary']);
+export function suits(a: string[], b: string[], unseen: (t: string) => boolean): number {
+  let n = 0;
+  for (const t of a) {
+    const d = TRAITS[t];
+    if (!d || (d.group !== 'temperament' && d.group !== 'code') || unseen(t)) continue;
+    if (b.includes(t)) n += CLASH.has(t) ? -5 : 4;
+    else if (d.opposite && b.includes(d.opposite) && !unseen(d.opposite)) n -= 5;
+  }
+  return Math.max(-10, Math.min(8, n));
+}
+export const clashes = (t: string) => CLASH.has(t);
 export const INHERITED = Object.values(TRAITS).filter((t) => t.group === 'inherited').map((t) => t.key);
 
 export function lean(traits: string[], l: Lean): number {

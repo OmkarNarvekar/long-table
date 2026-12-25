@@ -1571,6 +1571,8 @@ function npcRate(w: World, x: Person, o: Outfit): number {
   // the budget goes to the men who are good at it: a sharp, hungry soldier is out several times a year, a clumsy one hardly at all.
   // (A steep curve, so the looking goes to the men who will say yes: a few names do most of the work, as they do in a real city.)
   r *= Math.pow(0.55 + Math.max(0, avg - 3) * 0.17, 4);
+  if (x.traits.includes('diligent')) r *= 1.2;
+  if (x.traits.includes('lazy') || x.traits.includes('coward')) r *= 0.75;
   if (o.cash < 1500) r *= 1.35;
   if ((x.heat ?? 0) > 40) r *= 0.6;
   return r;
