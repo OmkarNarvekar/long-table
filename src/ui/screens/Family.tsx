@@ -96,7 +96,7 @@ export function FamilyScreen() {
       {o ? (
         <>
           <h1>{cap(o.name)}</h1>
-          <p className="ink2">{cap(o.kind_label)}, founded {o.founded}. You are {RANK[o.you.rank]}{o.you.capo ? <>, in <PersonLink p={o.you.capo} />'s crew</> : ''}.{o.mattresses ? ' The men are at the mattresses.' : ''}</p>
+          <p className="ink2">{cap(o.kind_label)}, founded {o.founded}. You are {o.you.rank === 'none' ? RANK.none : o.you.titleNote ? <Hover tip={<><h5>{cap(o.you.title)}</h5><div>{o.you.titleNote}</div></>}>{o.you.title}</Hover> : o.you.title}{o.you.capo ? <>, in <PersonLink p={o.you.capo} />'s crew</> : ''}.{o.mattresses ? ' The men are at the mattresses.' : ''}</p>
           <div className="family-top">
             <dl className="facts">
               <dt><T k="boss">Boss</T></dt><dd>{o.boss ? <PersonLink p={o.boss} /> : 'nobody'}</dd>

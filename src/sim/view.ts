@@ -27,7 +27,7 @@ import { crewLine } from './crewnames';
 import { powersLeft } from './fearedletters';
 import { age, ctxOf, ensureIndex, getRel, grudgeLevel, hatred, houseMembers, isAlive, kindVec, kinLabel, loyalty, P, skill, masked } from './world';
 import { dayHours } from './kit';
-import { feelingWord, memoryLine, nm, isSenior, roleLabel } from './text';
+import { feelingWord, memoryLine, nm, isSenior, roleLabel, rankName } from './text';
 import { bookOf, debtLine } from './viewfavours';
 import { feudsOf } from './hostility';
 import { FREE_WORDS, freeEvening, playerActions } from './player';
@@ -98,7 +98,7 @@ export function ref(w: World, p: Person, src?: Set<number>, intel?: number): Per
   const pl = w.people[w.player.charId];
   return {
     id: p.id, name: nm(p), first: p.first, last: p.last, nick: p.nick, nickWhy: p.nickWhy, sex: p.sex, age: age(w, p), alive: isAlive(p),
-    house: w.houses[p.houseId]?.name ?? p.last, houseId: p.houseId, rank: p.rank, role: roleLabel(p), intel: lvl,
+    house: w.houses[p.houseId]?.name ?? p.last, houseId: p.houseId, rank: p.rank, role: roleLabel(p, w), intel: lvl,
     died: p.died !== undefined ? fmtDate(p.died) : undefined, heritage: p.heritage, standing: Math.round(p.standing),
     portraitSeed: p.id * 7919 + p.born, traits: lvl >= 1 ? p.traits.filter((t) => (TRAITS[t]?.group === 'earned' || lvl >= 2) && (lvl >= 3 || p.id === pl?.id || !!w.player.marks?.[`face${p.id}`] || !masked(p, t))) : [],
     kin: pl && pl.id !== p.id ? kinLabel(w, pl, p) : undefined,
@@ -284,8 +284,8 @@ function bio(w: World, p: Person): string {
   parts.push(`Born ${born}${p.birthHouse !== p.houseId ? `, a ${w.houses[p.birthHouse]?.name ?? ''} by birth` : ''}.`);
   if (p.died !== undefined) parts.push(diedLine(w, p));
   if (p.rank === 'none' && p.role === 'homemaker') parts.push(`${p.sex === 'm' ? 'He' : 'She'} ${p.died !== undefined ? 'kept' : 'keeps'} the ${house?.name ?? p.last} house, in ${w.hoods[p.hood]?.name}.`);
-  else if (p.rank === 'associate' && ROLES[p.role]) parts.push(`${p.sex === 'm' ? 'He' : 'She'} ${p.died !== undefined ? 'was' : 'is'} ${aOrAn(isSenior(p) ? 'senior associate' : 'associate')} of ${w.outfits[p.outfitId ?? -1]?.name ?? 'an outfit'}, ${ROLES[p.role].label} by trade, of the ${house?.name ?? p.last} house, in ${w.hoods[p.hood]?.name}.`);
-  else parts.push(`${p.sex === 'm' ? 'He' : 'She'} is ${p.rank === 'none' && (p.role === 'idle' || p.role === 'retired') ? roleLabel(p) : aOrAn(roleLabel(p))}${p.outfitId !== null && p.rank !== 'none' ? ` of ${w.outfits[p.outfitId]?.name ?? 'an outfit'}` : ''}, of the ${house?.name ?? p.last} house, in ${w.hoods[p.hood]?.name}.`.replace('He is', p.died !== undefined ? 'He was' : 'He is').replace('She is', p.died !== undefined ? 'She was' : 'She is'));
+  else if (p.rank === 'associate' && ROLES[p.role]) parts.push(`${p.sex === 'm' ? 'He' : 'She'} ${p.died !== undefined ? 'was' : 'is'} ${aOrAn(`${isSenior(p) ? 'senior ' : ''}${rankName(w, p)}`)} of ${w.outfits[p.outfitId ?? -1]?.name ?? 'an outfit'}, ${ROLES[p.role].label} by trade, of the ${house?.name ?? p.last} house, in ${w.hoods[p.hood]?.name}.`);
+  else parts.push(`${p.sex === 'm' ? 'He' : 'She'} is ${p.rank === 'none' && (p.role === 'idle' || p.role === 'retired') ? roleLabel(p, w) : aOrAn(roleLabel(p, w))}${p.outfitId !== null && p.rank !== 'none' ? ` of ${w.outfits[p.outfitId]?.name ?? 'an outfit'}` : ''}, of the ${house?.name ?? p.last} house, in ${w.hoods[p.hood]?.name}.`.replace('He is', p.died !== undefined ? 'He was' : 'He is').replace('She is', p.died !== undefined ? 'She was' : 'She is'));
   return parts.join(' ');
 }
 
