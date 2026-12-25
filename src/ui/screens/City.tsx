@@ -12,6 +12,9 @@ import type { Heritage } from '../../sim/types';
 
 const TIER = ['', 'I', 'II', 'III'];
 
+/** The last map jump the City tab acted on, so coming back to the tab later starts at the top instead of jumping again. */
+let handledMap = 0;
+
 export function CityScreen() {
   const nav = useNav();
   const m = useQuery<MapView>({ q: 'map' });
@@ -23,7 +26,7 @@ export function CityScreen() {
   const pickMode = (x: MapMode) => { setMode(x); try { localStorage.setItem('lt-mapmode', x); } catch { /* private mode */ } };
   const go = (hood: number, mark?: string, venue?: number) => { setSel(hood); setMarked(mark); setFocus({ hood, venue, n: (focus?.n ?? 0) + 1 }); };
   // a name somewhere in the game was clicked: come to the neighbourhood, and to the place if it was one
-  useEffect(() => { if (nav.mapTo) go(nav.mapTo.hood, nav.mapTo.venue !== undefined ? `v${nav.mapTo.venue}` : undefined, nav.mapTo.venue); }, [nav.mapTo?.n]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (nav.mapTo && nav.mapTo.n !== handledMap) { handledMap = nav.mapTo.n; go(nav.mapTo.hood, nav.mapTo.venue !== undefined ? `v${nav.mapTo.venue}` : undefined, nav.mapTo.venue); } }, [nav.mapTo?.n]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (marked?.startsWith('v')) window.setTimeout(() => document.getElementById(`venue-${marked.slice(1)}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 250); }, [marked, sel]);
   useEffect(() => { if (sel !== undefined && window.innerWidth < 1300) document.querySelector('.map-side')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, [sel]);
   const hub = useQuery<HoodHub>(sel !== undefined ? { q: 'hood', id: sel } : null);
