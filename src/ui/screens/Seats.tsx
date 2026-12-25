@@ -3,15 +3,13 @@ import type { ForceView } from '../../sim/force/view';
 import type { OfficeView } from '../../sim/office/view';
 import { Fold, Hover, Loading, money, PersonLink, useNav } from '../components';
 import { useQuery } from '../hooks';
-import { Desk } from './Law';
-
-const goTo = (id: number) => document.getElementById(`desk-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+import { Callers, Desk } from './Law';
 
 /** The police, in short: the Department's own desks, with the Department's own buttons. */
 function Police({ f }: { f: ForceView }) {
   const nav = useNav(), yours = [...f.ground, ...f.downtown].filter((d) => d.rows.some((r) => r.k === 'Takes' && r.v.endsWith('from you') && r.v !== 'Nothing from you')).length;
   return (
-    <Fold id="seats.police" title="POLICE" tone="law" aside={yours ? `${yours} on your envelope` : 'none yours'}>
+    <Fold id="seats.police" title="POLICE" tone="law" aside={`${yours ? `${yours} on your envelope` : 'none yours'}${f.wants.length ? `, ${f.wants.length} short of an arrest` : ''}`}>
       <p className="small muted">The captains on your ground and the men downtown. <button className="plink" onClick={() => nav.go('law')}>The Department has a page of its own</button>, with the case files and everything else.</p>
       {f.stand && (
         <div className="stand">
@@ -31,6 +29,7 @@ export function SeatsScreen() {
   const o = useQuery<OfficeView>({ q: 'offices' });
   const f = useQuery<ForceView>({ q: 'force' });
   if (!v || !o || !f) return <Loading what="Reading the city directory" />;
+  const wanting = (inst: string) => o.wants.filter((x) => x.inst === inst).length;
   return (
     <div className="seats">
       <h1>Seats of Power</h1>
@@ -45,11 +44,7 @@ export function SeatsScreen() {
         {v.cover.map((c) => <div key={c.label} className="big-number"><span className="k">{c.label}</span><span className="v cover-word">{c.word}</span></div>)}
       </div>
 
-      {o.wants.length > 0 && (
-        <Fold id="seats.wants" title="WHO WANTS SOMETHING" aside={`${o.wants.length}`}>
-          {o.wants.map((x) => <div key={x.seat} className="mem"><span><button className="plink" onClick={() => goTo(x.seat)}>{x.who}</button> <span className="small">{x.text}</span>{x.yours && <span className="tag blood">yours</span>}</span><span className={`wt${x.soon ? ' blood' : ''}`}>by {x.due}</span></div>)}
-        </Fold>
-      )}
+      <Callers id="seats.wants" list={o.wants} fold={(x) => `seats.${x.inst}`} />
       {o.against.length > 0 && (
         <Fold id="seats.against" title="WHO COULD BE USED AGAINST YOU" tone="blood" aside={`${o.against.length}`}>
           {o.against.map((x, i) => <div key={i} className="mem"><span className="small"><b>{x.who}</b> could {x.could}.</span><span className="wt">paid by {x.by}</span></div>)}
@@ -75,7 +70,7 @@ export function SeatsScreen() {
 
       {!o.shut && <Police f={f} />}
       {o.insts.map((inst) => (
-        <Fold key={inst.key} id={`seats.${inst.key}`} title={inst.label.toUpperCase()} aside={inst.yours ? `${inst.yours} of ${inst.n} in your pocket` : `${inst.n} ${inst.n === 1 ? 'seat' : 'seats'}, none yours`}>
+        <Fold key={inst.key} id={`seats.${inst.key}`} title={inst.label.toUpperCase()} aside={`${inst.yours ? `${inst.yours} of ${inst.n} in your pocket` : `${inst.n} ${inst.n === 1 ? 'seat' : 'seats'}, none yours`}${wanting(inst.key) ? `, ${wanting(inst.key)} waiting on you` : ''}`}>
           <p className="small muted">{inst.blurb}</p>
           {inst.desks.length > 0 && <div className="desks">{inst.desks.map((d) => <Desk key={d.id} d={d} cmd="office" tone={d.yours ? ' ours' : d.theirs ? ' theirs' : ' open'} />)}</div>}
           {inst.rest.map((r) => <div key={r.id} className="mem"><span><b className="cond">{r.title}</b> {r.who ? <PersonLink p={r.who} /> : 'nobody'}</span><span className="wt">{r.line}</span></div>)}

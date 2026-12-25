@@ -8,6 +8,7 @@ import { setPrecaution } from './precautions';
 import { ctxOf, type Ctx } from './world';
 import { newWorld, type NewGameOpts } from './gen';
 import { advanceDay, livingCost } from './tick';
+import { callsNow } from './office/calls';
 import { boardView, cityView, dossier, houseView, search, summary, visibleChronicle } from './view';
 import { performAction } from './player';
 import { resolveDecision, sweepDelegated } from './events';
@@ -232,7 +233,7 @@ export class SimHost {
     for (let i = 0; i < days; i++) { advanceDay(this.c); if (this.w.pending.length || this.w.player.talk || this.w.player.room || this.w.player.rounds?.halt) break; }
   }
 
-  summary(): Summary | undefined { return this.w ? summary(this.w, this.speed, this.paused) : undefined; }
+  summary(): Summary | undefined { return this.w ? { ...summary(this.w, this.speed, this.paused), calls: callsNow(this.w) } : undefined; }
 
   query(q: Query): unknown {
     const w = this.w;

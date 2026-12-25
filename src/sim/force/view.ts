@@ -12,7 +12,7 @@ import { crackdownOn } from '../crackdown';
 import { ownerOf, payFor } from '../seats';
 import { seatReach } from '../view3';
 import {
-  answersFor, BREATH, calmUntil, cap, chair, chairSide, dealOf, desks, groundOf, handles, headcount, holderOf, house9, LADDER, mine, money, needWord, pad, placesOn, quirkOf, rungOf, running,
+  answersFor, BREATH, calmUntil, cap, chair, chairSide, dealOf, desks, handles, headcount, holderOf, house9, LADDER, mine, money, needWord, oweLine, pad, placesOn, quirkOf, rungOf, running,
   seatsOf, seePre, short, SIDE, sideCounts, sideOf, soreOf, tooSmall, trustIn, trustWord, WEATHER, type Mine,
 } from './kit';
 import { RULE } from './precinct';
@@ -21,12 +21,15 @@ import { servicesFor, type Pay } from './services';
 import { movesOn, styled } from './moves';
 import { huntLine, huntOn, huntOpts } from './hunt';
 import { chanceOf, named, raceActs, raceOn } from './chair';
+import { captainFlag, captainsCalling, cardsOn, type Caller, type Flag } from '../office/calls';
 
 /** One thing the player can do. `subs`: to whom, or which. `pays`: with what. */
 export interface Choice { key: string; label: string; hint: string; hours: number; price?: number; odds?: string; block?: string; hard?: boolean; subs?: Sub[]; pays?: Pay[] }
 export interface DeskGroup { key: 'terms' | 'give' | 'ask' | 'move'; label: string; choices: Choice[] }
 export interface DeskView {
   id: number; house: string; area?: string; who?: PersonRef; called: string; side: string; sideKey: ForceSide; quirk: string; home: boolean;
+  /** What he is waiting on the player for. */
+  flag?: Flag;
   places?: string; rows: { k: string; v: string; tone?: 'blood' | 'law' }[]; trust?: { n: number; word: string }; notes: string[]; groups: DeskGroup[];
 }
 export interface ForceView {
@@ -39,6 +42,7 @@ export interface ForceView {
   hunt?: { title: string; line: string; since: string; raids: string; choices: Choice[] };
   squad?: string;
   race?: { days: number; line: string; no?: string; men: { id: number; who: PersonRef; called: string; side: string; chance: number; money: string; yours: boolean; choices: Choice[] }[] };
+  wants: Caller[];
   ground: DeskView[]; downtown: DeskView[];
   rest: { id: number; house: string; area?: string; who?: PersonRef; side: string }[];
   wall: { when: string; text: string }[];
@@ -93,7 +97,9 @@ function deskView(w: World, m: Mine, s: Seat, src: Set<number>, home: boolean): 
     v.rows.push({ k: `Won't have`, v: d.rules.map((r) => RULE[r].short).join('. ') || 'Anything stupid' });
     if (d.strikes) v.rows.push({ k: 'Holds against you', v: `${cap(numberWord(d.strikes))} ${d.strikes === 1 ? 'thing' : 'things'}. The third is the last`, tone: 'blood' });
   }
-  if (s.kind === 'captain') v.rows.push({ k: 'Wants', v: needWord(x.need, h), tone: x.need >= 60 ? 'law' : undefined });
+  if (s.kind === 'captain') { v.flag = captainFlag(w, m, s, h); if (!v.flag) v.rows.push({ k: 'Wants', v: needWord(x.need, h) }); }
+  const debt = oweLine(w, h);
+  if (debt) v.notes.push(debt);
   const t = trustIn(w, h, s);
   if (!kin && (d || x.met || pays)) v.trust = { n: Math.round(t), word: `${He(h)} ${trustWord(t, h)}.` };
   if (s.crusade?.against === m.o.id) v.notes.push(`${He(h)} has made you ${his(h)} business: ${s.crusade.why}.`);
@@ -124,7 +130,7 @@ export function forceView(w: World): ForceView {
   const v: ForceView = {
     size: { men: headcount(w).toLocaleString('en-US'), yours: o ? members(w, o).length : 0, name: o ? cap(o.name) : 'Your family', pad: money(pad(w)) },
     sides: (Object.keys(SIDE) as ForceSide[]).map((k) => ({ key: k, name: cap(SIDE[k].name), n: n[k], lives: SIDE[k].lives })),
-    ground: [], downtown: [], rest: [],
+    wants: m ? captainsCalling(w, m) : [], ground: [], downtown: [], rest: [],
     wall: (w.force?.dead ?? []).slice(-6).reverse().map((x) => ({ when: fmtMonth(x.day), text: `${cap(x.rank)} ${x.name}, in ${w.hoods[x.hood]?.name ?? 'the city'}.${x.how ? ` ${x.how}` : ''}` })),
     log: (w.force?.log ?? []).slice(-8).reverse().map((x) => ({ when: fmtMonth(x.day), text: x.text })),
   };
@@ -153,10 +159,10 @@ export function forceView(w: World): ForceView {
       };
     }
     if (v.race) { const all = v.race.men.flatMap((x) => x.choices), why = all[0]?.block; if (why && all.every((x) => x.block === why)) { v.race.no = why; for (const x of v.race.men) x.choices = []; } }
-    const g = groundOf(w, m), near = new Set(g.map((x) => x.s.id));
-    v.ground = g.slice(0, 8).map((x) => deskView(w, m, x.s, src, x.home));
+    const g = cardsOn(w, m), near = new Set(g.map((x) => x.s.id));
+    v.ground = g.map((x) => deskView(w, m, x.s, src, x.home));
     for (const k of ['commissioner', 'detectives', 'vice'] as const) { const s = seatsOf(w).find((x) => x.kind === k); if (s && !(k === 'commissioner' && race)) v.downtown.push(deskView(w, m, s, src, false)); }
-    v.rest = desks(w).filter((s) => !near.has(s.id) || g.findIndex((x) => x.s.id === s.id) >= 8).map((s) => { const q = holderOf(w, s); return { id: s.id, house: cap(house9(s)), area: s.area, who: q ? ref(w, q, src) : undefined, side: q ? SIDE[sideOf(q)].one : '' }; });
+    v.rest = desks(w).filter((s) => !near.has(s.id)).map((s) => { const q = holderOf(w, s); return { id: s.id, house: cap(house9(s)), area: s.area, who: q ? ref(w, q, src) : undefined, side: q ? SIDE[sideOf(q)].one : '' }; });
   }
   return v;
 }

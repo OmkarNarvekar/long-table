@@ -7,10 +7,10 @@ import { nm } from '../text';
 import { venuesOf, moveSentiment } from '../street';
 import { addOutfitHeat } from '../law';
 import { touchHolds, payFor } from '../seats';
-import { grantFavour } from '../favours';
+import { grantFavour, settleFavour } from '../favours';
 import { answersFor, cost, lim, mine, oddsOf, short, spend, type Mine } from '../force/kit';
 import { volunteers } from '../force/collar';
-import { called, fill, holderOf, log, near, offices, offOf, pays, rivalOwner, rivals, seeOff, sour, stands, stateOf, warm, cool, coolOn } from './kit';
+import { called, fill, holderOf, log, near, offices, offOf, pays, rivalOwner, rivals, seeOff, sour, stands, stateOf, warm, cool, coolOn, youOwe } from './kit';
 
 type W = Ctx['w'];
 type Kind = 'pay' | 'men' | 'quiet' | 'lean' | 'story';
@@ -131,10 +131,13 @@ export function seeTo(c: Ctx, s: Seat, key: string): string {
   o.need = 0;
   warm(w, s, y.k === 'pay' ? 13 : 18);
   remember(w, h.id, m.p.id, { kind: 'esteem', act: 'did_business', w: 8 });
-  if (!pays(w, m, s)) grantFavour(c, m.p, h, 'small', 'saw to something nobody else would');
+  // the player owed him one, and this was it
+  const debt = youOwe(w, h);
+  if (debt) settleFavour(c, debt, true, m.p, h, 'saw to something nobody else would');
+  else if (!pays(w, m, s)) grantFavour(c, m.p, h, 'small', 'saw to something nobody else would');
   touchHolds();
   log(w, `You saw to it for ${called(s, h)}: ${d.short.replace(/\bhis\b/, 'the').toLowerCase()}.`, s.id);
-  return out;
+  return debt ? `${out} ${fill(h, 'That squares what you owed {him}.')}` : out;
 }
 
 /** A month goes by for everybody with an office near the player. One of them at most comes to him. */
@@ -145,7 +148,7 @@ export function wantsMonthly(c: Ctx, tell: (s: Seat) => void, lost: (s: Seat, h:
   for (const s of offices(w)) {
     const h = holderOf(w, s);
     if (!h || h.houseId === w.player.houseId) continue;
-    const close = near(w, m, s), x = offOf(w, s), on = pays(w, m, s);
+    const close = near(w, m, s), x = offOf(w, s), on = pays(w, m, s), owing = !!youOwe(w, h);
     if (x.trust > 0 && !on) x.trust = Math.max(0, x.trust - 0.4);
     else if (on && x.trust >= 0 && x.trust < 20) x.trust += 0.5;   // an envelope that always comes is worth something by itself
     else if (x.trust < 0) x.trust = Math.min(0, x.trust + 0.8);
@@ -153,7 +156,7 @@ export function wantsMonthly(c: Ctx, tell: (s: Seat) => void, lost: (s: Seat, h:
     if (x.want && w.day >= x.want.due) {
       const d = DEF[x.want.k], told = x.want.told;
       x.want = undefined; x.need = 45;
-      if (on) { warm(w, s, told ? -18 : -7); log(w, `${called(s, h)} asked you for something and you let it go by: ${(d?.short ?? 'a favour').replace(/\bhis\b/, 'the').toLowerCase()}.`, s.id); }
+      if (on || owing) { warm(w, s, told ? -18 : -7); log(w, `${called(s, h)} asked you for something and you let it go by: ${(d?.short ?? 'a favour').replace(/\bhis\b/, 'the').toLowerCase()}.`, s.id); }
       else warm(w, s, -4);
     }
     // a man who is paid and never listened to finds somebody who listens
@@ -167,8 +170,8 @@ export function wantsMonthly(c: Ctx, tell: (s: Seat) => void, lost: (s: Seat, h:
       continue;
     }
     if (!close || x.want) continue;
-    if (rivalOwner(w, m, s) && !on) continue;
-    x.need = lim(x.need + rng.int(5, 13) * (on ? 1 : 0.7));
+    if (rivalOwner(w, m, s) && !on && !owing) continue;
+    x.need = lim(x.need + rng.int(5, 13) * (on || owing ? 1 : 0.7));
     if (x.need < 62) continue;
     const pool = WANTS.filter((d) => d.kinds.includes(s.kind) && (!d.when || d.when(w, m, s, h)) && coolOn(w, `ow:${s.id}:${d.key}`) <= w.day);
     if (!pool.length) continue;
@@ -177,7 +180,7 @@ export function wantsMonthly(c: Ctx, tell: (s: Seat) => void, lost: (s: Seat, h:
     const arg = d.key === 'corner' ? loud(w, m, s)?.id : ['leaned', 'copy', 'convict'].includes(d.key) ? rivals(w, m)[0]?.id : undefined;
     x.want = { k: d.key, since: w.day, due: w.day + rng.int(75, 110), arg };
     cool(w, `ow:${s.id}:${d.key}`, 900);
-    if (on && w.day - (st.asked ?? -999) >= 50) { st.asked = w.day; x.want.told = true; tell(s); }
+    if ((on || owing) && w.day - (st.asked ?? -999) >= 50) { st.asked = w.day; x.want.told = true; tell(s); }
   }
 }
 

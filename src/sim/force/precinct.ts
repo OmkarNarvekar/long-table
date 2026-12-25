@@ -20,7 +20,7 @@ import { moodOf } from '../mood';
 import { beatCover } from '../precautions';
 import {
   addSore, answersFor, cap, chairSide, dealOf, deskAt, desks, forceOf, groundOf, handles, holderOf, house9, lim, mayHit, me, mine, note, owes, paper, pinch, placesOn, preOf,
-  running, seatOpen, seePre, sideOf, soreOf, struck, trustIn, WEATHER, type Mine,
+  running, seatOpen, seePre, sideOf, soreOf, struck, trustIn, WEATHER, youOwe, type Mine,
 } from './kit';
 
 // ---------------------------------------------------------------- the men at the house
@@ -340,7 +340,7 @@ function callers(c: Ctx, m: Mine) {
     if (!h || h.houseId === w.player.houseId) continue;
     const d = dealOf(w, s), friend = d ? d.trust : trustIn(w, h);
     // a captain who is on terms, and short of an arrest, asks before he goes looking
-    if (x.need >= 58 && (d || friend >= 45 || owes(w, h)) && w.day - (x.asked ?? -999) > 230 && sideOf(h) !== 'school' && rng.chance(0.45)) { x.asked = w.day; hush(70); raise(c, 'fp_need', { seat: s.id }); return; }
+    if (x.need >= 58 && (d || friend >= 45 || owes(w, h) || youOwe(w, h)) && w.day - (x.asked ?? -999) > 230 && sideOf(h) !== 'school' && rng.chance(0.45)) { x.asked = w.day; hush(70); raise(c, 'fp_need', { seat: s.id }); return; }
     // and one who has never met you sends his compliments, once you have something on his ground worth his while
     if (!x.met && !d && places.length && m.p.rank !== 'associate' && s.payroll[m.o.id] === undefined && s.crusade?.against !== m.o.id && rng.chance(0.1 + places.length * 0.05)) { x.met = true; hush(60); raise(c, 'fp_terms', { seat: s.id }); return; }
     // the outfit had him already, by an envelope that somebody else arranged: now there is a man to deal with
