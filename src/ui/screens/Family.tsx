@@ -103,7 +103,7 @@ export function FamilyScreen() {
               {o.consigliere && <><dt><T k="consigliere">Consigliere</T></dt><dd><PersonLink p={o.consigliere} /></dd></>}
               <dt>Men</dt><dd>{o.members}{o.kind === 'family' ? `, ${o.made} of them made` : ''}</dd>
               <dt>Places</dt><dd>{o.venues}</dd>
-              <dt><T k="kickup">Kick-up</T></dt><dd>{o.kickup}% of what every racket earns goes up the stairs</dd>
+              <dt><T k="kickup">Kick-up</T></dt><dd>{o.kickup}% of what every racket and job earns, after the man who runs it takes his cut, goes up the stairs to the family's stash</dd>
               {o.cash !== undefined && <><dt>The stash</dt><dd>{money(o.cash)} dirty, {money(o.clean ?? 0)} clean</dd></>}
               {o.goal && <><dt>This season</dt><dd>{o.goal}</dd></>}
               {o.kind === 'family' && <><dt><T k="made">The books</T></dt><dd>{o.booksOpen ? 'open: men can be made' : 'closed: nobody is being made'}</dd></>}

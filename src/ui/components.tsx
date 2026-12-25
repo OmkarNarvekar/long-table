@@ -173,7 +173,7 @@ export const GLOSSARY: Record<string, { title: string; body: ReactNode }> = {
   soldier: { title: 'Soldier', body: <>A <T k="made">made</T> man of a family, and one of the men in a <T k="capo">capo</T>'s crew. The capos are picked from them.</> },
   associate: { title: 'Associate', body: <>Works with the outfit without having taken the oath. A soldier vouches for him and takes a cut. He is the next man to be <T k="made">made</T>.</> },
   outfit: { title: 'Outfit', body: <>A gang or a family: the men under one boss, the places they hold and the money that moves between them.</> },
-  kickup: { title: 'Kick-up', body: <>The share of a job's take that goes into the family's stash when the man who ran it is not the boss. The boss can raise or lower it, and the capos notice.</> },
+  kickup: { title: 'Kick-up', body: <>The share of what a racket or a job earns, once the man who minds it has taken his cut, that goes up to the family's stash. The capo's cut comes out of what is left. The boss can raise or lower it, and the capos notice.</> },
   commission: { title: 'The Commission', body: <>The city's major families at one table, from 1931. It votes on the books, on narcotics, on seats, on wars between its members, and on the death of a boss who broke its one rule.</> },
   guard: { title: 'Guard', body: <>How much he holds back. While it stands high he raises nothing of his own and a request is less likely to go well. It comes down as the talk goes well.</> },
   temper: { title: 'Temper', body: <>How sore he is. The higher it stands, the worse a request goes.</> },
