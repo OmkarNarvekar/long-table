@@ -114,7 +114,7 @@ export function kinWord(w: World, of: Person, to: Person): string {
 export const theirs = (z: Z) => { if (z.self) return him(z.who); if (z.named) return z.about.first; const k = kinWord(z.w, z.who, z.about); return k ? `${his(z.who)} ${k} ${z.about.first}` : nm(z.about); };
 export const Theirs = (z: Z) => { const s = theirs(z); return s.charAt(0).toUpperCase() + s.slice(1); };
 /** The same as the book writes it, where the man who owes is always "his" and "him". */
-export const booked = (z: Z) => { if (z.self) return 'him'; const k = kinWord(z.w, z.who, z.about); return k ? `his ${k} ${z.about.first}` : nm(z.about); };
+export const booked = (z: Z) => { if (z.self) return him(z.who); const k = kinWord(z.w, z.who, z.about); return k ? `${his(z.who)} ${k} ${z.about.first}` : nm(z.about); };
 /** The same from the player's own table: "your brother Paul". */
 export const yours = (z: Z) => { const pl = z.w.people[z.w.player.charId]; const k = pl ? kinLabel(z.w, pl, z.about) : undefined; return z.about.id === pl?.id ? 'you' : k ? `your ${k} ${z.about.first}` : nm(z.about); };
 export const Yours = (z: Z) => { const s = yours(z); return s.charAt(0).toUpperCase() + s.slice(1); };
