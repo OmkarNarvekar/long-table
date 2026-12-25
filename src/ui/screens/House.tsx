@@ -60,9 +60,9 @@ export function HouseScreen({ id }: { id?: number }) {
           <div className="tab-label"><span><T k="feud">BLOOD FEUDS</T></span></div>
           {openFeuds.length === 0 && <p className="muted">No open feuds.</p>}
           {openFeuds.map((f) => (
-            <div key={f.id} className="ledger-row"><span className="yr">{f.started}</span><span><b className="cond">The {f.other}s.</b> {f.cause.charAt(0).toUpperCase() + f.cause.slice(1)}. {f.deaths ? `${f.deaths} dead.` : ''}</span><span className="sz large">heat {f.heat}</span></div>
+            <div key={f.id} className="ledger-row"><span className="yr">{f.started}</span><span><b className="cond">The <button type="button" className="plink" onClick={() => nav.go('house', f.otherId)}>{f.other}s</button>.</b> {f.cause.charAt(0).toUpperCase() + f.cause.slice(1)}. {f.deaths ? `${f.deaths} dead.` : ''}</span><span className="sz large">heat {f.heat}</span></div>
           ))}
-          {oldFeuds.length > 0 && <p className="small muted" style={{ marginTop: 8 }}>Ended: {oldFeuds.map((f) => `the ${f.other}s (${f.started} to ${f.ended}, ${f.endReason})`).join('; ')}.</p>}
+          {oldFeuds.length > 0 && <p className="small muted" style={{ marginTop: 8 }}>Ended: {oldFeuds.map((f, i) => <span key={f.id}>{i > 0 && '; '}the <button type="button" className="plink" onClick={() => nav.go('house', f.otherId)}>{f.other}s</button> ({f.started} to {f.ended}, {f.endReason})</span>)}.</p>}
 
           <div className="tab-label"><span><T k="favour">OWED TO THE HOUSE</T></span></div>
           {h.owedTo.length === 0 && <p className="muted">Nobody owes you anything.</p>}

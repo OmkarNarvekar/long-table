@@ -1,4 +1,5 @@
 // Layer 2 views: the street map, the Family, the Ledger. Filtered through the fog like everything else.
+import { deedsIn } from './hoodwork';
 import { leads, capRank } from './crews';
 import { placeNotes, placeView } from './ground';
 import { fmtDate, fmtMonth, yearOf } from './calendar';
@@ -77,7 +78,7 @@ export function runsOf(w: World, p: Person, src?: Set<number>): NonNullable<Doss
   const places = mine.map((v) => {
     const vv = venueView(w, v, src);
     const why = v.racket ? `${RACKETS[v.racket].label}, ${['', 'small', 'middling', 'big'][v.tier] ?? ''} place, ${vv.hoodName}. ${vv.heat >= 60 ? 'Running hot with the law.' : vv.heat >= 30 ? 'Drawing some attention.' : 'Quiet.'}` : undefined;
-    return { id: v.id, name: v.name, hood: vv.hoodName, racket: v.racket, racketLabel: vv.racketLabel, tier: v.tier, earned: vv.earned, why };
+    return { id: v.id, name: v.name, hood: vv.hoodName, hoodId: v.hood, street: v.street, racket: v.racket, racketLabel: vv.racketLabel, tier: v.tier, earned: vv.earned, why };
   });
   return { cap: m.cap, take: m.take, line: m.line, places };
 }
@@ -94,6 +95,7 @@ export function mapView(w: World): MapView {
     return {
       id: h.id, name: h.name, borough: h.borough, x: h.x, y: h.y, wealth: h.wealth, heritage: h.heritage, docks: h.docks, night: h.night,
       heat: Math.round(st.heat), control, venues: w.venues.filter((v) => v.hood === h.id).length,
+      deeds: deedsIn(w, h.id),
       sentiment: mineS ? { respect: Math.round(mineS.respect), fear: Math.round(mineS.fear), does: leansOf(moodOf(w, h.id, pl?.outfitId)).map((l) => MOOD_LINE[l]) } : undefined,
     };
   });

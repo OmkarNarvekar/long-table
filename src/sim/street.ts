@@ -44,6 +44,15 @@ export function seedStreet(c: Ctx) {
   }
 }
 
+/** A name no other place in the city has: a map link needs one, and so does a man asking "which one?". */
+function freshName(w: World, kind: VenueKind, pick: <T>(a: T[]) => T, n: () => number, street: string): string {
+  const taken = new Set(w.venues.map((v) => v.name));
+  let name = venueName(kind, pick, n, street);
+  for (let i = 0; i < 12 && taken.has(name); i++) name = venueName(kind, pick, n, street);
+  if (taken.has(name)) name = `${name} on ${street}`;
+  return name;
+}
+
 function addVenue(c: Ctx, hood: number, kind: VenueKind, streets: string[], n: () => number): Venue {
   const { w, rng } = c;
   const street = rng.pick(streets);
@@ -51,7 +60,7 @@ function addVenue(c: Ctx, hood: number, kind: VenueKind, streets: string[], n: (
   const big = kind === 'pier' || kind === 'nightclub' || kind === 'union_hall' || kind === 'yard';
   const tier = kind === 'track' ? 3 : Math.min(3, 1 + (rng.chance(h.wealth * 0.08 + (big ? 0.3 : 0)) ? 1 : 0) + (big && rng.chance(0.12) ? 1 : 0));
   const v: Venue = {
-    id: nid(w), hood, kind, name: venueName(kind, (a) => rng.pick(a), n, street), street, tier,
+    id: nid(w), hood, kind, name: freshName(w, kind, (a) => rng.pick(a), n, street), street, tier,
     front: false, stash: 0, since: w.day, heat: 0,
   };
   w.venues.push(v);

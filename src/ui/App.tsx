@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CallCount, Summary } from '../sim/viewtypes';
 import { sim } from './client';
-import { EngravingDefs, HalftoneDefs, money, NavCtx, type Nav, type Screen, type StoryLetter, TipProvider, Hover } from './components';
+import { EngravingDefs, HalftoneDefs, money, NavCtx, type Nav, type Screen, type StoryLetter, TipProvider, Hover, PlacesCtx, type PlaceRow } from './components';
 import { DossierScreen } from './screens/Dossier';
 import { HouseScreen } from './screens/House';
 import { BoardScreen } from './screens/Board';
@@ -119,7 +119,12 @@ export function App() {
   const letter = useCallback((l: StoryLetter) => setStory(l), []);
   const closeStory = useCallback(() => { setStory(undefined); setTick((t) => t + 1); }, []);
   const openEpilogue = useCallback(() => setEpiOpen(true), []);
-  const nav: Nav = useMemo(() => ({ screen, person, go, toast: showToast, refresh, tick, letter, epilogue: openEpilogue, score: setScoreId }), [screen, person, go, showToast, refresh, tick, letter, openEpilogue]);
+  const [mapTo, setMapTo] = useState<Nav['mapTo']>();
+  const toMap = useCallback((hood: number, venue?: number) => { setMapTo((m) => ({ hood, venue, n: (m?.n ?? 0) + 1 })); go('city'); }, [go]);
+  const [places, setPlaces] = useState<PlaceRow[]>([]);
+  useEffect(() => { if (started) sim.query<PlaceRow[]>({ q: 'placenames' }).then((r) => { if (r) setPlaces(r); }); }, [started, tick]);
+  const placesCtx = useMemo(() => ({ rows: places }), [places]);
+  const nav: Nav = useMemo(() => ({ screen, person, go, toast: showToast, refresh, tick, letter, epilogue: openEpilogue, score: setScoreId, map: toMap, mapTo }), [screen, person, go, showToast, refresh, tick, letter, openEpilogue, toMap, mapTo]);
 
   // the book is full, or the house is finished: put the last chapter in front of the player, once
   const ending = summary?.ending;
@@ -191,6 +196,7 @@ export function App() {
   const decision = s?.pending[0];
   return (
     <NavCtx.Provider value={nav}>
+      <PlacesCtx.Provider value={placesCtx}>
       <TipProvider>
         <HalftoneDefs /><EngravingDefs />
         <div className="app" inert={epiOpen && !decision && !answered && !story && !s?.talk && !s?.room ? true : undefined}>
@@ -248,6 +254,7 @@ export function App() {
         {epiOpen && !decision && !answered && !story && !s?.talk && !s?.room && <EpilogueBook onAct={endEpilogue} />}
         {toast && <div className="toast" role="status">{toast}</div>}
       </TipProvider>
+      </PlacesCtx.Provider>
     </NavCtx.Provider>
   );
 }

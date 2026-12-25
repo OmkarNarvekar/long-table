@@ -65,11 +65,15 @@ export const VENUE_KINDS: Record<VenueKind, VenueKindDef> = {
   track: { key: 'track', label: 'racetrack', front: true, washes: 1500 },
 };
 
-const SAINTS = ['St. Rocco', 'San Gennaro', 'St. Lucy', 'Our Lady of Mercy', 'St. Anthony', 'St. Brendan', 'St. Patrick', 'Columbus', 'Garibaldi', 'Ravenna', 'Palermo', 'Hibernian'];
-const CLUBS = ['Social Club', 'Athletic Association', 'Mutual Aid Society', 'Benevolent Society', 'Pleasure Club', 'Democratic Club'];
-const BARS = ['the Shamrock', 'the Anchor', 'the Harp and Crown', 'the Blue Door', 'the Gaslight', 'the Copper Kettle', 'the Rail', 'the Lamplighter', 'the Starboard', 'the Old Tom', 'the Brass Rail', 'the Hob and Nail'];
-const CLUBS_NIGHT = ['the Silver Slipper', 'the Blue Lantern', 'the Velvet Room', 'the Crescent', 'the Paradise', 'the Club Marigold', 'the Black Swan', 'the Harbour Lights', 'the Midnight Sun', 'the Starlight Roof'];
-const SURN = ['Mancuso', 'Fiorello', 'Brady', 'Kaplan', 'Duffy', 'Greco', 'Rosen', 'Lombardi', 'Healy', 'Moskowitz', 'Ruggeri', 'Gallucci', 'Keane', 'Weiss', 'Amato', 'Byrne', 'Lucarelli', 'Feld', 'Doyle', 'Sorrento'];
+const SAINTS = ['St. Rocco', 'San Gennaro', 'St. Lucy', 'Our Lady of Mercy', 'St. Anthony', 'St. Brendan', 'St. Patrick', 'Columbus', 'Garibaldi', 'Ravenna', 'Palermo', 'Hibernian',
+  'St. Cecilia', 'St. Vincent', 'St. Jude', 'St. Agnes', 'St. Finbar', 'St. Columba', 'San Rocco', 'St. Joseph', 'St. Bridget', 'St. Dominic', 'Our Lady of Sorrows', 'Calabria', 'Sicilia', 'Naples', 'Tipperary', 'Shannon', 'Kerry', 'Avellino', 'Bari', 'Lucca', 'Dunmore', 'Galway', 'Emerald', 'Liberty', 'Tammany'];
+const CLUBS = ['Social Club', 'Athletic Association', 'Mutual Aid Society', 'Benevolent Society', 'Pleasure Club', 'Democratic Club', 'Fraternal Order', 'Sporting Club', 'Beneficial League', 'Working Men\'s Club', 'Gentlemen\'s Club', 'Cooperative'];
+const BARS = ['the Shamrock', 'the Anchor', 'the Harp and Crown', 'the Blue Door', 'the Gaslight', 'the Copper Kettle', 'the Rail', 'the Lamplighter', 'the Starboard', 'the Old Tom', 'the Brass Rail', 'the Hob and Nail',
+  'the Dog and Pail', 'the Cooper\'s Arms', 'the Three Bells', 'the Wren', 'the Nag\'s Head', 'the Pewter Mug', 'the Salt Barrel', 'the Black Anchor', 'the Crooked Mile', 'the Tin Whistle', 'the Foxglove', 'the Short Pour', 'the Half Moon', 'the Rusty Nail', 'the Sailor\'s Rest', 'the Cask and Crown', 'the Green Lantern', 'the Drover', 'the Bell and Hammer', 'the Wheelwright', 'the Last Round', 'the Mariner', 'the Thistle', 'the Gilded Cage', 'the Bent Elbow', 'the Pig and Whistle'];
+const CLUBS_NIGHT = ['the Silver Slipper', 'the Blue Lantern', 'the Velvet Room', 'the Crescent', 'the Paradise', 'the Club Marigold', 'the Black Swan', 'the Harbour Lights', 'the Midnight Sun', 'the Starlight Roof',
+  'the Cotton Room', 'the Orchid', 'the Moonglow', 'the Copacabana Rooms', 'the Ruby Door', 'the Jade Terrace', 'the Gold Coast', 'the Satin Hour', 'the Rose Cage', 'the Ivory Room', 'the Blue Parrot', 'the Moulin Gris', 'the Cobalt', 'the Carousel', 'the Silver Fox', 'the Nine Lamps', 'the Stardust Room', 'the Lido', 'the Palm Court', 'the Green Door'];
+const SURN = ['Mancuso', 'Fiorello', 'Brady', 'Kaplan', 'Duffy', 'Greco', 'Rosen', 'Lombardi', 'Healy', 'Moskowitz', 'Ruggeri', 'Gallucci', 'Keane', 'Weiss', 'Amato', 'Byrne', 'Lucarelli', 'Feld', 'Doyle', 'Sorrento',
+  'Abruzzi', 'Barone', 'Cassidy', 'DeLuca', 'Egan', 'Finnegan', 'Galvin', 'Horowitz', 'Iacono', 'Jablonski', 'Kowalski', 'Lanza', 'Maguire', 'Napoli', 'O\'Dea', 'Pagano', 'Quill', 'Rinaldi', 'Silverman', 'Tagliaferro', 'Ungar', 'Vitale', 'Walsh', 'Zito', 'Costa', 'Dwyer', 'Esposito', 'Fahey', 'Goldfarb', 'Hanrahan', 'Ingram', 'Joyce', 'Klein', 'Lyons', 'Moretti', 'Nolan', 'Orsini', 'Pasternak', 'Quinn', 'Reilly', 'Spada', 'Torres', 'Valenti', 'Wong', 'Yarrow', 'Zeller'];
 
 export function venueName(kind: VenueKind, pick: <T>(a: T[]) => T, n: () => number, street: string): string {
   switch (kind) {

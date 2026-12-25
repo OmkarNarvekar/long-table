@@ -95,7 +95,7 @@ export interface Reckoning { id: number; by: number; who: number; n: number; day
 
 export interface Person {
   id: number;
-  first: string; last: string; nick?: string; sex: Sex;
+  first: string; last: string; nick?: string; /** how the street came to call him that */ nickWhy?: string; sex: Sex;
   born: number; died?: number; cause?: string; killer?: number;
   /** Where and how a man died, kept so the paper, the dossier and the ledger of the dead tell the same story (deaths.ts). */
   death?: DeathNote;
@@ -960,6 +960,8 @@ export interface World {
   watch?: WatchState;
   commission?: Commission;
   venueCap?: number;
+  /** When the player last did each deed for a neighbourhood's good opinion, by `hood:key` (hoodwork.ts). */
+  hoodDeeds?: Record<string, number>;
   ledger?: { day: number; line: string; amount: number }[]; // the player's own money, line by line
   history?: { year: number; shares: Record<number, number>; alive: number }[]; // yearly turf shares, for checks and the replay
   // layer 3

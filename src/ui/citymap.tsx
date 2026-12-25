@@ -89,7 +89,7 @@ export interface MapProps {
   m: MapView; byId: Map<number, OutfitRow>; sel?: number; onSel: (id: number | undefined) => void;
   mode: MapMode; onMode: (m: MapMode) => void;
   /** Ask the map to fly to a neighbourhood. Change `n` to ask again. */
-  focus?: { hood: number; n: number };
+  focus?: { hood: number; n: number; venue?: number };
   marked?: string; onMark: (id: string, hood: number) => void;
 }
 
@@ -141,7 +141,9 @@ export function CityMap({ m, byId, sel, onSel, mode, onMode, focus, marked, onMa
   useEffect(() => {
     if (!focus) return;
     const c = cells[focus.hood];
-    if (c) flyTo({ x: c.label[0], y: c.label[1], k: Math.max(camRef.current.k, 3.2) });
+    if (!c) return;
+    if (focus.venue !== undefined) { const [x, y] = spotFor(c, focus.venue); flyTo({ x, y, k: Math.max(camRef.current.k, 5) }); return; }
+    flyTo({ x: c.label[0], y: c.label[1], k: Math.max(camRef.current.k, 3.2) });
   }, [focus?.n]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // wheel zooms about the pointer; it has to be a native listener to be allowed to stop the page scrolling
@@ -277,10 +279,10 @@ export function CityMap({ m, byId, sel, onSel, mode, onMode, focus, marked, onMa
           const o = v.owner !== undefined ? byId.get(v.owner) : undefined;
           const r = 3.2 * px * 1.7;
           return (
-            <g key={v.id} className={`venue-icon${v.ours ? ' ours' : ''}${v.closed ? ' closed' : ''}`} onClick={() => click(cell.id)}>
+            <g key={v.id} className={`venue-icon${v.ours ? ' ours' : ''}${v.closed ? ' closed' : ''}${marked === `v${v.id}` ? ' picked' : ''}`} onClick={() => click(cell.id)}>
               <title>{`${v.name}, ${v.street}${o ? ` (${o.name})` : ''}${v.closed ? ', padlocked' : ''}`}</title>
               {v.front ? <rect x={x - r} y={y - r} width={r * 2} height={r * 2} className={`vi front c${o?.pattern ?? 'n'}`} /> : <path d={`M${x},${y - r * 1.2}L${x + r * 1.2},${y}L${x},${y + r * 1.2}L${x - r * 1.2},${y}Z`} className={`vi c${o?.pattern ?? 'n'}`} />}
-              {showNames && <text x={x} y={y + r + 8 * px} className="venue-name" style={{ fontSize: 8.5 * px, strokeWidth: 2.4 * px }}>{v.name}</text>}
+              {(showNames || marked === `v${v.id}`) && <text x={x} y={y + r + 8 * px} className="venue-name" style={{ fontSize: 8.5 * px, strokeWidth: 2.4 * px }}>{v.name}</text>}
             </g>
           );
         }))}

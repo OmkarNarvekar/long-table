@@ -47,6 +47,7 @@ import { otherSideView } from './legit';
 import { dayOf, fmtDate, yearOf } from './calendar';
 import { bookView, epilogueView } from './epilogue';
 import { hoodView } from './hoodview';
+import { doDeed } from './hoodwork';
 import { cmdScore, isNightAct, ordersView, scoreJob, scoreScreen, type ScoreAct } from './heist';
 import { cmdCrewName } from './crewnames';
 import { buy, letGo, putOnWeekly, spendView } from './spend';
@@ -68,6 +69,7 @@ export type Query =
   | { q: 'city' }
   | { q: 'search'; text: string }
   | { q: 'map' }
+  | { q: 'placenames' }
   | { q: 'family' }
   | { q: 'ledger' }
   | { q: 'spend' }
@@ -141,6 +143,7 @@ export type Command =
   | { c: 'scheme_off'; id: number }
   | { c: 'plan'; target: number }
   | { c: 'biz'; key: string; target: number }
+  | { c: 'deed'; key: string; hood: number }
   | { c: 'gripe'; who: number; key: GripeKey; fix: string }
   | { c: 'move'; key: string; venue: number; parts: MoveParts; tonight?: boolean }
   | { c: 'match'; mine: number; other: number; terms: MatchTerms }
@@ -250,6 +253,7 @@ export class SimHost {
       case 'city': return cityView(w);
       case 'search': return search(w, q.text);
       case 'map': return mapView(w);
+      case 'placenames': return w.venues.map((v) => ({ id: v.id, name: v.name, hood: v.hood, hoodName: w.hoods[v.hood]?.name ?? '', kind: v.kind, street: v.street }));
       case 'family': return familyView(w);
       case 'org': return orgView(w, q.id);
       case 'ledger': return ledgerView(w);
@@ -350,6 +354,7 @@ export class SimHost {
       case 'plan': { const x = this.w.outfits[cmd.target]; return x ? startPlan(this.c, x) : 'There is nobody to plan against.'; }
       case 'gripe': return gripeAct(this.c, cmd);
       case 'biz': return performBusiness(this.c, cmd.key, cmd.target);
+      case 'deed': return doDeed(this.c.w, cmd.key, cmd.hood);
       case 'move': return planMove(this.c, cmd.key, cmd.venue, cmd.parts, cmd.tonight);
       case 'match': return cmdMatch(this.c, cmd.mine, cmd.other, cmd.terms);
       case 'kin': return cmdKin(this.c, cmd.key, cmd.target);

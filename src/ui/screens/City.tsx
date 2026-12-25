@@ -1,7 +1,8 @@
 import { PlaceRun } from './Place';
 import { useEffect, useState } from 'react';
 import type { CityHouse, CityView, HoodHub, HubOutfit, HubShop, MapHood, MapView, OutfitRow, PersonRef, TimesView, VenueView } from '../../sim/viewtypes';
-import { Fold, Hover, Loading, PersonLink, T, useNav } from '../components';
+import { sim } from '../client';
+import { Fold, Hover, Meter, setFolds, Loading, PersonLink, PlaceLink, T, useNav } from '../components';
 import { useQuery } from '../hooks';
 import { CityMap, LEVEL_WORD, Swatch, WEALTH, type MapMode } from '../citymap';
 import { OpBox, Ticker } from '../mapops';
@@ -12,14 +13,18 @@ import type { Heritage } from '../../sim/types';
 const TIER = ['', 'I', 'II', 'III'];
 
 export function CityScreen() {
+  const nav = useNav();
   const m = useQuery<MapView>({ q: 'map' });
   const c = useQuery<CityView>({ q: 'city' });
   const [sel, setSel] = useState<number>();
   const [mode, setMode] = useState<MapMode>(() => { try { return (localStorage.getItem('lt-mapmode') as MapMode) || 'control'; } catch { return 'control'; } });
-  const [focus, setFocus] = useState<{ hood: number; n: number }>();
+  const [focus, setFocus] = useState<{ hood: number; n: number; venue?: number }>();
   const [marked, setMarked] = useState<string>();
   const pickMode = (x: MapMode) => { setMode(x); try { localStorage.setItem('lt-mapmode', x); } catch { /* private mode */ } };
-  const go = (hood: number, mark?: string) => { setSel(hood); setMarked(mark); setFocus({ hood, n: (focus?.n ?? 0) + 1 }); };
+  const go = (hood: number, mark?: string, venue?: number) => { setSel(hood); setMarked(mark); setFocus({ hood, venue, n: (focus?.n ?? 0) + 1 }); };
+  // a name somewhere in the game was clicked: come to the neighbourhood, and to the place if it was one
+  useEffect(() => { if (nav.mapTo) go(nav.mapTo.hood, nav.mapTo.venue !== undefined ? `v${nav.mapTo.venue}` : undefined, nav.mapTo.venue); }, [nav.mapTo?.n]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (marked?.startsWith('v')) window.setTimeout(() => document.getElementById(`venue-${marked.slice(1)}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 250); }, [marked, sel]);
   useEffect(() => { if (sel !== undefined && window.innerWidth < 1300) document.querySelector('.map-side')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, [sel]);
   const hub = useQuery<HoodHub>(sel !== undefined ? { q: 'hood', id: sel } : null);
   if (!m) return <Loading what="Unfolding the map" />;
@@ -55,7 +60,7 @@ export function CityScreen() {
         <>
           <div className="tab-label"><span><T k="feud">OPEN BLOOD FEUDS</T></span></div>
           {c.feuds.length === 0 && <p className="muted">The city is, for the moment, at peace with itself.</p>}
-          {c.feuds.map((f, i) => <div key={i} className="ledger-row"><span className="yr">{f.started}</span><span>The {f.a}s and the {f.b}s{f.deaths ? `, ${f.deaths} dead` : ''}</span><span className="sz large">heat {f.heat}</span></div>)}
+          {c.feuds.map((f, i) => <div key={i} className="ledger-row"><span className="yr">{f.started}</span><span>The <button type="button" className="plink" onClick={() => nav.go('house', f.aId)}>{f.a}s</button> and the <button type="button" className="plink" onClick={() => nav.go('house', f.bId)}>{f.b}s</button>{f.deaths ? `, ${f.deaths} dead` : ''}</span><span className="sz large">heat {f.heat}</span></div>)}
           <Families houses={c.houses} sel={sel} hoodName={hood?.name} hoodNames={m.hoods.map((x) => x.name)} onAll={() => setSel(undefined)} />
         </>
       )}
@@ -130,6 +135,31 @@ function Legend({ m }: { m: MapView }) {
   );
 }
 
+/** How the street stands toward the player's outfit, and what he can do about it. */
+function Standing({ h }: { h: MapHood }) {
+  const nav = useNav();
+  if (!h.deeds && !h.sentiment) return null;
+  const r = h.sentiment?.respect ?? 0, f = h.sentiment?.fear ?? 0;
+  const run = async (key: string) => {
+    const res = await sim.command<{ ok: boolean; text: string }>({ c: 'deed', key, hood: h.id });
+    if (res) nav.toast(res.text);
+    nav.refresh();
+  };
+  return (
+    <div className="standing">
+      <div className="tab-label"><span>YOUR NAME HERE</span></div>
+      <Meter label={<T k="liking">Liking</T>} value={r} tip="How well the street likes and trusts your outfit. Feasts and coal build it; beatings, shakedowns and takeovers wear it down. It moves what your places here earn by up to a fifth." />
+      <Meter label={<T k="dread">Fear</T>} value={f} min={0} max={100} tip="How much the street dreads your outfit. It comes from violence and from the word going round. Fear keeps people paying but nobody loves a man for it." />
+      {h.deeds?.map((d) => (
+        <div key={d.key} className="deed">
+          <Hover tip={d.hint}><button type="button" className="btn" disabled={!d.enabled} onClick={() => run(d.key)}>{d.label}{d.price ? ` · $${d.price.toLocaleString()}` : ''}</button></Hover>
+          {d.reason && <span className="small muted"> {d.reason}</span>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function HoodPanel({ h, m, venues, byId, marked, onClose }: { h: MapHood; m: MapView; venues: VenueView[]; byId: Map<number, OutfitRow>; marked?: string; onClose: () => void }) {
   const here = m.marks.filter((k) => k.hood === h.id && k.kind !== 'raid' && k.kind !== 'blood');
   return (
@@ -149,12 +179,13 @@ function HoodPanel({ h, m, venues, byId, marked, onClose }: { h: MapHood; m: Map
         {h.rivals && <><dt>Rivals</dt><dd>{h.rivals.map((f, i) => <span key={f.id}>{i > 0 && ', '}<PersonLink p={f} /></span>)}</dd></>}
         <dt><Hover tip="Share of the places here. Presence is any at all, a foothold a quarter, control half, and dominion four in five. The more you hold, the more you hear of what happens here.">Held by</Hover></dt><dd>{h.control.length ? h.control.map((x, i) => { const o = byId.get(x.outfit); return <span key={x.outfit} className="held">{i > 0 && ' '}{o && <Swatch pattern={o.pattern} />} {o?.name ?? 'an outfit'} ({LEVEL_WORD[x.level]})</span>; }) : 'nobody'}</dd>
       </div>
+      <Standing h={h} />
       <div className="tab-label"><span>WHAT IS HAPPENING HERE</span><span>{here.length}</span></div>
       {here.length === 0 && <p className="small muted" style={{ margin: 0 }}>{h.ears && (h.ears.grade === 'none' || h.ears.grade === 'thin') ? 'Nothing has reached you from here. That is not the same as nothing happening.' : 'Nothing you know of.'}</p>}
       {here.map((k) => <OpBox key={k.id} mk={k} box={k.op !== undefined ? m.favours[k.op] : undefined} picked={marked === k.id} />)}
       {here.some((k) => m.favours[k.op ?? -1]?.options.length) && <p className="small muted" style={{ marginTop: 6 }}>Men sent on a favour are tied up for a month. Rivals can do the same to you.</p>}
       <div className="tab-label"><span>PLACES OF BUSINESS</span><span>{venues.length}</span></div>
-      {venues.map((v) => <VenueRow key={v.id} v={v} />)}
+      {venues.map((v) => <VenueRow key={v.id} v={v} picked={marked === `v${v.id}`} />)}
     </div>
   );
 }
@@ -206,7 +237,19 @@ function ShopRow({ s }: { s: HubShop }) {
 }
 
 /** Click a neighbourhood and see who matters in it: the law, the outfits and their men, the people who mean you harm, the shops and the families behind them. */
+/** Takes the player to an official's desk on Seats of Power (or the Yard, for the prisons), open, and scrolled to. */
+function useToDesk() {
+  const nav = useNav();
+  return (id: number, inst: string) => {
+    const yard = inst === 'prison';
+    nav.go(yard ? 'yard' : 'seats');
+    if (!yard) setFolds([inst === 'police' ? 'seats.police' : `seats.${inst}`], false);
+    window.setTimeout(() => document.getElementById(`${yard ? 'man' : 'desk'}-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 400);
+  };
+}
+
 function HoodHubView({ hub }: { hub: HoodHub }) {
+  const toDesk = useToDesk();
   const here = hub.outfits.length;
   return (
     <section className="hub" aria-label={`Who matters in ${hub.name}`}>
@@ -217,7 +260,7 @@ function HoodHubView({ hub }: { hub: HoodHub }) {
           {hub.law.seats.length === 0 && <p className="muted small">No official sits for these streets alone. The city\'s big seats cover them all the same.</p>}
           {hub.law.seats.map((x) => (
             <div key={x.id} className="law-row">
-              <div><span className="small muted">{x.title}</span><br /><PersonLink p={x.holder} /></div>
+              <div><span className="small muted">{x.title}</span><br /><PersonLink p={x.holder} />{' '}<Hover tip={`Opens ${x.holder.first} ${x.holder.last}'s desk, where you can see what he wants and what you can do about him.`}><button type="button" className="plink small" onClick={() => toDesk(x.id, x.inst)}>his desk</button></Hover></div>
               <span className={`take ${x.take}`}>{x.take === 'yours' ? `yours${x.pay ? `, $${x.pay.toLocaleString()} a month` : ''}` : x.take === 'theirs' ? `${x.by ?? 'another outfit'}\'s` : TAKE_WORD.nobody}</span>
             </div>
           ))}
@@ -298,14 +341,16 @@ function FamilyCards({ list, hoodNames, showHoods }: { list: CityHouse[]; hoodNa
   );
 }
 
-export function VenueRow({ v, showHood }: { v: VenueView; showHood?: boolean }) {
+export function VenueRow({ v, showHood, picked }: { v: VenueView; showHood?: boolean; picked?: boolean }) {
+  const nav = useNav();
+  const row = { id: v.id, name: v.name, hood: v.hood, hoodName: v.hoodName, kind: v.kind, street: v.street };
   return (
-    <div className={`venue${v.ours ? ' ours' : ''}${v.closed ? ' closed' : ''}`}>
+    <div id={`venue-${v.id}`} className={`venue${v.ours ? ' ours' : ''}${v.closed ? ' closed' : ''}${picked ? ' picked' : ''}`}>
       <div className="venue-top">
-        <span className="vname">{cap(v.name)}</span>
+        <span className="vname">{nav.screen === 'city' ? cap(v.name) : <PlaceLink hood={v.hood} venue={row}>{cap(v.name)}</PlaceLink>}</span>
         <Hover className="tier term" tip="How much the place can earn">{TIER[v.tier]}</Hover>
       </div>
-      <div className="small ink2">{v.kindLabel} on {v.street}{showHood ? `, ${v.hoodName}` : ''}{v.front ? ' · a front' : ''}{v.closed ? ' · padlocked' : ''}</div>
+      <div className="small ink2">{v.kindLabel} on {v.street}{showHood ? <>, <PlaceLink hood={v.hood}>{v.hoodName}</PlaceLink></> : ''}{v.front ? ' · a front' : ''}{v.closed ? ' · padlocked' : ''}</div>
       <div className="small muted">
         {v.ownerName ? <>{cap(v.ownerName)}{v.racketLabel ? <>: <T k="rackets">{v.racketLabel}</T></> : ''}</> : 'Pays nobody.'}
         {v.manager && <> · run by <PersonLink p={v.manager} /></>}

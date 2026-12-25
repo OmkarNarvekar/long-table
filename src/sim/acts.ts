@@ -90,19 +90,21 @@ export function maybeNickname(c: Ctx, p: Person) {
   const { rng, w } = c;
   if (p.nick || !isAlive(p) || p.tier !== 'full' || age(w, p) < 18) return;
   let pool: string[] | undefined;
-  if (p.kills === 2 && rng.chance(0.3)) pool = NICKS.twokills;
-  else if (p.kills >= 3 && rng.chance(0.25)) pool = NICKS.killer;
-  else if (p.rep.menace > 55 && has(p, 'cruel') && rng.chance(0.1)) pool = NICKS.cruel;
-  else if (p.rep.generosity > 40 && rng.chance(0.08)) pool = NICKS.generous;
-  else if (skill(p, 'acumen') >= 16 && p.standing > 40 && rng.chance(0.03)) pool = NICKS.acumen;
-  else if (skill(p, 'presence') >= 17 && p.standing > 50 && rng.chance(0.03)) pool = NICKS.presence;
-  else if (skill(p, 'cunning') >= 17 && rng.chance(0.02)) pool = NICKS.cunning;
-  else if (has(p, 'hotblooded') && p.rep.menace > 30 && rng.chance(0.03)) pool = NICKS.temper;
+  let why = '';
+  if (p.kills === 2 && rng.chance(0.3)) { pool = NICKS.twokills; why = 'for the two killings the street puts down to this name'; }
+  else if (p.kills >= 3 && rng.chance(0.25)) { pool = NICKS.killer; why = 'for the killings the street puts down to this name'; }
+  else if (p.rep.menace > 55 && has(p, 'cruel') && rng.chance(0.1)) { pool = NICKS.cruel; why = 'for a cruelty the street has seen'; }
+  else if (p.rep.generosity > 40 && rng.chance(0.08)) { pool = NICKS.generous; why = 'for an open hand'; }
+  else if (skill(p, 'acumen') >= 16 && p.standing > 40 && rng.chance(0.03)) { pool = NICKS.acumen; why = 'for a head for money'; }
+  else if (skill(p, 'presence') >= 17 && p.standing > 50 && rng.chance(0.03)) { pool = NICKS.presence; why = 'for the way a room goes quiet at the door'; }
+  else if (skill(p, 'cunning') >= 17 && rng.chance(0.02)) { pool = NICKS.cunning; why = 'for being cleverer than the men around'; }
+  else if (has(p, 'hotblooded') && p.rep.menace > 30 && rng.chance(0.03)) { pool = NICKS.temper; why = 'for a temper'; }
   if (!pool) return;
   const nick = rng.pick(pool);
   const taken = [...ensureIndex(w).alive].some((id) => w.people[id].nick === nick && w.people[id].last === p.last);
   if (taken) return;
   p.nick = nick;
+  p.nickWhy = `${yearOf(w.day)}: ${why}`;
   chron(w, { kind: 'nickname', text: `The street has started calling ${p.first} ${p.last} "${nick}". ${He(p)} has not asked them to stop.`, people: [p.id], houses: [p.houseId], weight: 1, public: true });
 }
 
@@ -179,7 +181,7 @@ export function failedHit(c: Ctx, actor: Person, target: Person, place?: string,
   remember(w, target.id, b, { kind: 'wound', act: 'tried_to_kill', w: 55, place: pl, deed: deed.id });
   for (const k of closeKin(w, target)) if (isAlive(k)) learn(c, deed, k, suspect(c, deed, k));
   if (!target.traits.includes('scarred') && rng.chance(0.4)) gainTrait(w, target, 'scarred', `lived through a try at ${pl}, ${yearOf(w.day)}`);
-  if (!target.nick && rng.chance(0.3)) target.nick = rng.pick(NICKS.survivor);
+  if (!target.nick && rng.chance(0.3)) { target.nick = rng.pick(NICKS.survivor); target.nickWhy = `${yearOf(w.day)}: a try on a life was lived through at ${pl}`; }
   if (!quiet) chron(w, { kind: 'attempt', head: `${target.first} ${target.last} survives`, text: failedHitText(rng, target, pl), people: [target.id, actor.id], houses: [target.houseId], weight: 3, public: true });
   if (target.id === w.player.charId) raise(c, 'survived_attempt', { believed: b, deed: deed.id });
 }

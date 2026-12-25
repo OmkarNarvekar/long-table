@@ -48,7 +48,7 @@ export function SeatsScreen() {
       <Callers id="seats.wants" list={o.wants} fold={(x) => `seats.${x.inst}`} />
       {o.against.length > 0 && (
         <Fold id="seats.against" title="WHO COULD BE USED AGAINST YOU" tone="blood" aside={`${o.against.length}`}>
-          {o.against.map((x, i) => <div key={i} className="mem"><span className="small"><b>{x.who}</b> could {x.could}.</span><span className="wt">paid by {x.by}</span></div>)}
+          {o.against.map((x, i) => <div key={i} className="mem"><span className="small"><b>{x.ref ? <PersonLink p={x.ref} as={x.who} /> : x.who}</b> could {x.could}.</span><span className="wt">paid by {x.by}</span></div>)}
         </Fold>
       )}
 
