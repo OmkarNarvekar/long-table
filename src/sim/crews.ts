@@ -147,6 +147,13 @@ export function crewState(w: World, lead: number | undefined): CrewState | undef
 /** How tight the crew a man works in is, 0 to 100. Fifty when nobody is counting. */
 export const tightOf = (w: World, p: Person): number => crewState(w, leadOf(p))?.tight ?? 50;
 export const tightWord = (n: number): string => (n < 25 ? 'strangers' : n < 45 ? 'loose' : n < 65 ? 'a crew' : n < 82 ? 'tight' : 'brothers');
+/** The player's own crew as the screens show it: the word, what it means, and the number. A crew nobody has counted stands at fifty. */
+export function myCrewTight(w: World): { word: string; note: string; n: number } | undefined {
+  const p = me(w);
+  if (!p || leadOf(p) === undefined) return undefined;
+  const n = tightOf(w, p), word = tightWord(n);
+  return { word, note: TIGHT_NOTE[word], n: Math.round(n) };
+}
 export const TIGHT_NOTE: Record<string, string> = {
   strangers: 'They share a capo and not much else. They say no more often, keep money back, and talk when they are squeezed.',
   loose: 'They turn up when it suits them. Some of what they earn does not reach the table.',

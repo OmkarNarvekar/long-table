@@ -5,7 +5,7 @@ import { Fold, Hover, Loading, money, PersonLink, T, useNav } from '../component
 import { sim } from '../client';
 import { useQuery } from '../hooks';
 import { Swatch } from '../citymap';
-import { Organisation } from './OrgChart';
+import { Organisation, TightWord } from './OrgChart';
 import { Factions } from './Factions';
 import { PlanMove } from './Move';
 import { Gripes } from './Gripes';
@@ -102,6 +102,7 @@ export function FamilyScreen() {
               <dt><T k="boss">Boss</T></dt><dd>{o.boss ? <PersonLink p={o.boss} /> : 'nobody'}</dd>
               {o.underboss && <><dt><T k="underboss">Underboss</T></dt><dd><PersonLink p={o.underboss} /></dd></>}
               {o.consigliere && <><dt><T k="consigliere">Consigliere</T></dt><dd><PersonLink p={o.consigliere} /></dd></>}
+              {o.crew && <><dt>Your crew</dt><dd><TightWord t={o.crew.tight} /></dd></>}
               <dt>Men</dt><dd>{o.members}{o.kind === 'family' ? `, ${o.made} of them made` : ''}</dd>
               <dt>Places</dt><dd>{o.venues}</dd>
               <dt><T k="kickup">Kick-up</T></dt><dd>{o.kickup}% of what every racket and job earns, after the man who runs it takes his cut, goes up the stairs to the family's stash</dd>

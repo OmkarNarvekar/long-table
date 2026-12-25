@@ -5,6 +5,7 @@ import { VenueRow } from './City';
 import { DebtRow, TroubleRow } from './Debts';
 import { Spark } from './Family';
 import { SpendSection } from './Spend';
+import { TightWord } from './OrgChart';
 
 export function LedgerScreen() {
   const l = useQuery<LedgerView>({ q: 'ledger' });
@@ -62,7 +63,7 @@ export function LedgerScreen() {
       {l.lines.map((x, i) => <div key={i} className="ledger-row dated"><span className="yr">{x.date}</span><span>{x.line}</span><span className={`amt${x.amount < 0 ? ' neg' : ''}`}>{money(x.amount)}</span></div>)}
 
       {l.mine.length > 0 && <><div className="tab-label"><span>WHAT YOU RUN</span></div><div className="venues">{l.mine.map((v) => <VenueRow key={v.id} v={v} showHood />)}</div></>}
-      {l.crew.length > 0 && <><div className="tab-label"><span>YOUR CREW'S PLACES</span></div><div className="venues">{l.crew.map((v) => <VenueRow key={v.id} v={v} showHood />)}</div></>}
+      {l.crew.length > 0 && <><div className="tab-label"><span>YOUR CREW'S PLACES</span>{l.crewTight && <span><TightWord t={l.crewTight} /></span>}</div><div className="venues">{l.crew.map((v) => <VenueRow key={v.id} v={v} showHood />)}</div></>}
       {l.family.length > 0 && <><div className="tab-label"><span>THE FAMILY'S PLACES</span><span>{l.family.length}</span></div><div className="venues">{l.family.map((v) => <VenueRow key={v.id} v={v} showHood />)}</div></>}
     </div>
   );
