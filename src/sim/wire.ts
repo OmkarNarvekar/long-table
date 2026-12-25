@@ -27,6 +27,7 @@ import type { Scene } from './deaths';
 import { wireTies } from './tieletters';
 import { wireCrews } from './crewletters';
 import { wireFeared } from './fearedletters';
+import { wireGripes } from './gripeletters';
 import { wirePoach } from './poachletters';
 import { wireSchism } from './schism';
 import { wireKnows } from './knowletters';
@@ -96,6 +97,7 @@ export function wire() {
   wireFeared();
   wireSchism();
   wirePoach();
+  wireGripes();
   wireKnows();
   wireTurnings();
   wireKin();

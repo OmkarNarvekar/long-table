@@ -10,6 +10,7 @@ import { mindRank } from './crews';
 import { age, chron, ensureIndex, has, isAlive, nid, P, skill, type Ctx } from './world';
 import { Cap } from './text';
 import { members } from './outfits';
+import { lostPlace, rateOf } from './gripes';
 import { placeMoved } from './warbook';
 import { eraMod, eraRacket, stillsAlive } from './era';
 
@@ -101,6 +102,7 @@ export function narcoticsAllowed(w: World, o: Outfit): boolean {
 export function claimVenue(c: Ctx, v: Venue, o: Outfit, quiet = false) {
   const { w, rng } = c;
   const prev = v.owner;
+  if (!quiet) lostPlace(w, v, prev, o.id);
   v.owner = o.id;
   v.since = w.day;
   v.manager = undefined;
@@ -242,7 +244,8 @@ export function streetMonthly(c: Ctx) {
     t.gross += gross;
     const mgrCut = working ? Math.round(gross * keepShare(mindRank(w, mgr!))) : 0;
     const rest = gross - mgrCut;
-    const up = Math.round(rest * o.kickup);
+    // a capo's own places count as his crew's: the lighter rate he was given is on them too
+    const up = Math.round(rest * rateOf(o, working ? (mgr!.rank === 'capo' ? mgr!.id : mgr!.capo) : undefined));
     const capoId = working && mgr!.capo !== undefined ? mgr!.capo : o.boss;
     const capo = P(w, capoId);
     const capoCut = Math.round((rest - up) * 0.4);

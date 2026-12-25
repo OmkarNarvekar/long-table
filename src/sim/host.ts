@@ -2,7 +2,8 @@
 import type { Role } from './data/jobs';
 import { cmdTrade } from './trades';
 import { cmdInterfere } from './watch';
-import type { Delegation, MatchTerms, MoveParts, World } from './types';
+import { gripeAct, gripesView } from './gripeletters';
+import type { Delegation, GripeKey, MatchTerms, MoveParts, World } from './types';
 import { setPrecaution } from './precautions';
 import { ctxOf, type Ctx } from './world';
 import { newWorld, type NewGameOpts } from './gen';
@@ -81,6 +82,7 @@ export type Query =
   | { q: 'law' }
   | { q: 'force' }
   | { q: 'offices' }
+  | { q: 'gripes' }
   | { q: 'yard' }
   | { q: 'threads' }
   | { q: 'war' }
@@ -132,6 +134,7 @@ export type Command =
   | { c: 'scheme_off'; id: number }
   | { c: 'plan'; target: number }
   | { c: 'biz'; key: string; target: number }
+  | { c: 'gripe'; who: number; key: GripeKey; fix: string }
   | { c: 'move'; key: string; venue: number; parts: MoveParts; tonight?: boolean }
   | { c: 'match'; mine: number; other: number; terms: MatchTerms }
   | { c: 'kin'; key: string; target: number }
@@ -259,6 +262,7 @@ export class SimHost {
       case 'law': return lawView(w);
       case 'force': return forceView(w);
       case 'offices': return officeView(w);
+      case 'gripes': return gripesView(w);
       case 'yard': return yardView(w);
       case 'threads': return { ...threadsView(w), plots: mineView(w).plots };
       case 'war': return warRoomView(w);
@@ -334,6 +338,7 @@ export class SimHost {
       case 'thread': return performThreadAct(this.c, cmd.id, cmd.key);
       case 'scheme_off': return callOffScheme(this.c, cmd.id);
       case 'plan': { const x = this.w.outfits[cmd.target]; return x ? startPlan(this.c, x) : 'There is nobody to plan against.'; }
+      case 'gripe': return gripeAct(this.c, cmd);
       case 'biz': return performBusiness(this.c, cmd.key, cmd.target);
       case 'move': return planMove(this.c, cmd.key, cmd.venue, cmd.parts, cmd.tonight);
       case 'match': return cmdMatch(this.c, cmd.mine, cmd.other, cmd.terms);

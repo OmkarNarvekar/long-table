@@ -445,6 +445,7 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     listened: `${doer} listened to what ${you ? 'you' : he(holder)} and the others wanted, in ${yr}, and wrote nothing down, which is a bad sign.`,
     made_demands: `${doer} made demands of ${vref} at ${you ? 'your' : his(holder)} own table in ${yr}, between the soup and the veal.`,
     crushed_faction: `${doer} broke ${you ? 'your' : his(holder)} friends in front of everyone in ${yr}, and then bought them a drink, which is the cruelest part.`,
+    took_my_men: `${doer} moved some of ${you ? 'your' : his(holder)} men to another crew in ${yr}, and called it a loan.`,
     refused_demands: `${doer} turned ${vref} away in ${yr}, with a pat on the shoulder, like a doctor.`,
     walked_out: `${doer} walked out of the family and took men with ${his(subj)} in ${yr}, and left the cheque.`,
     broke_up_job: `${doer} broke up a job of ${you ? 'yours' : his(holder)} in ${yr}.`,
