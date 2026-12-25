@@ -93,7 +93,9 @@ function threadsPass(c: Ctx) {
   const pl = me(c);
   let asked = 0;
   // the one that has waited longest goes first, so that no story starves behind another
-  for (const t of all.slice().sort((x, y) => x.next - y.next)) {
+  // the ladder (the oath and the race for a chair) goes before the rest: the player is waiting on it, and it must not starve behind quarrels
+  const rung = (t: Thread) => t.kind === 'race' || t.kind === 'oath';
+  for (const t of all.slice().sort((x, y) => Number(rung(y)) - Number(rung(x)) || x.next - y.next)) {
     if (t.done) continue;
     const arc = ARCS[t.kind];
     if (!arc) { close(c, t, 'lost'); continue; }
@@ -106,7 +108,7 @@ function threadsPass(c: Ctx) {
     w.metrics.threadBeats = (w.metrics.threadBeats ?? 0) + 1;
     if (b.me && pl && isAlive(pl) && !isJailed(w, pl)) {
       // a letter a month from the stories, two when one of them is burning; the rest wait their turn
-      if ((asked >= 1 && t.heat < 60) || asked >= 2 || w.pending.length >= 3) { t.next = w.day + rng.int(8, 20); continue; }
+      if ((asked >= 1 && t.heat < 60 && !rung(t)) || asked >= 2 || (w.pending.length >= 3 && !rung(t)) || w.pending.length >= 5) { t.next = w.day + rng.int(8, 20); continue; }
       asked++;
       t.next = w.day + 40;   // if the letter is answered, the story sets its own next day
       raise(c, 'thread_beat', { th: t.id, st: t.stage, a: t.a, b: t.b ?? -1, who: t.c ?? -1, art: b.art, stamp: b.stamp });
