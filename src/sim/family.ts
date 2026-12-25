@@ -33,7 +33,7 @@ export function outfitName(o: Pick<Outfit, 'kind' | 'heritage'>, boss: Person | 
   const street = hood !== undefined ? HOODS[hood]?.streets[0] : undefined;
   if (o.kind === 'family') return `the ${last} family`;
   if (o.kind === 'syndicate') return o.heritage === 'black' ? `the ${last} bank` : `the ${last} combination`;
-  const CREW_OF: Partial<Record<Outfit['heritage'], string>> = { russian: 'brotherhood', irish: 'gang', jewish: 'combination', albanian: 'clan', colombian: 'oficina', puertorican: 'combo', dominican: 'combo', anglo: 'company' };
+  const CREW_OF: Partial<Record<Outfit['heritage'], string>> = { russian: 'brotherhood', irish: 'gang', albanian: 'clan', anglo: 'company' };
   if (o.kind === 'crew') return `the ${last} ${CREW_OF[o.heritage] ?? 'crew'}`;
   if (o.heritage === 'chinese') return TONGS[(boss?.id ?? 0) % TONGS.length];
   const boys = CREW_WORDS[o.heritage]?.[0] ?? 'Boys';

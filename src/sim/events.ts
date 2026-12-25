@@ -5,7 +5,7 @@ import { directorHolds, directorShown } from './director';
 import { fmtMonth, YEAR } from './calendar';
 import type { Decision, DecisionOption, Delegation, Person, World } from './types';
 import { ensureIndex, age, chron, closeKin, getRel, has, houseMembers, isAlive, kinLabel, nid, P, recompute, rel, remember, skill, type Ctx } from './world';
-import { nm, he, his, him, He, His, first, numberWord, yearOfDay, Cap, memoryLine } from './text';
+import { nm, he, his, him, He, His, first, numberWord, yearOfDay, Cap, memoryLine, ownWords } from './text';
 import { tidy } from './prose';
 import { realKin } from './realkin';
 import { offerMatch } from './matches';
@@ -156,7 +156,7 @@ export function raise(c: Ctx, kind: string, ctx: Ctxt, force = false) {
   if (w.pending.some((d) => d.kind === kind && JSON.stringify(d.ctx) === JSON.stringify(ctx))) return;
   // the Director keeps what can wait for a quieter morning; it is never dropped, and never changed
   if (!force && directorHolds(c, kind, ctx)) return;
-  const say = (s: string) => realKin(w, s);   // nobody in a letter is a relative the player hasn't got
+  const say = (s: string) => ownWords(w, realKin(w, s));   // nobody in a letter is a relative the player hasn't got
   const d: Decision = { id: nid(w), day: w.day, kind, title: tidy(say(spec.title(c, ctx))), text: tidy(say(spec.text(c, ctx))), options: spec.options(c, ctx).map((o) => ({ ...o, label: say(o.label), ...(o.hint ? { hint: say(o.hint) } : {}) })), ctx };
   w.pending.push(d);
   directorShown(w, kind);
@@ -207,7 +207,7 @@ export function resolveDecision(c: Ctx, id: number, key: string): string | void 
   w.pending = w.pending.filter((x) => x.id !== id);
   const spec = SPECS[d.kind];
   const raw0 = spec?.resolve(c, d.ctx, key);
-  const out = typeof raw0 === 'string' ? tidy(realKin(w, raw0)) : raw0;
+  const out = typeof raw0 === 'string' ? tidy(ownWords(w, realKin(w, raw0))) : raw0;
   const opt = d.options.find((o) => o.key === key);
   if (opt && d.kind !== 'succession') {
     const head = d.title.replace(/[.!?]$/, '');

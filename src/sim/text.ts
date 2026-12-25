@@ -62,6 +62,16 @@ export function rankPhrase(w: World | undefined, p: Person): string {
   const n = rankName(w, p);
   return p.rank === 'boss' || p.rank === 'underboss' || p.rank === 'consigliere' ? `the ${n}` : `${an(n)} ${n}`;
 }
+/** A letter written in the Italian words ("your capo", "the consigliere"), put into the words of the player's own outfit.
+ *  Only the three words that mean nothing else are touched, and only in the player's outfit: the rest of a letter is left alone. */
+export function ownWords(w: World, s: string): string {
+  const pl = w.people[w.player.charId], o = pl && pl.outfitId !== null ? w.outfits[pl.outfitId] : undefined;
+  if (!o || o.heritage === 'italian' || !s) return s;
+  const pick = (rank: 'capo' | 'consigliere' | 'underboss', plural: boolean, up: boolean) => { const t = titleOf(o.heritage, rank); const x = t ? (plural ? t.many : t.one) : rank; return up ? x.charAt(0).toUpperCase() + x.slice(1) : x; };
+  return s
+    .replace(/\b([Aa])n? (capo|consigliere|underboss)\b/g, (_m, a: string, r: string) => { const x = pick(r as 'capo', false, false); return `${a === 'A' ? 'A' : 'a'}${/^[aeiou]/i.test(x) ? 'n' : ''} ${x}`; })
+    .replace(/\b(capo|consigliere|underboss|consiglieri)(s|es)?\b/gi, (m: string, r: string, suf: string | undefined) => { const k = r.toLowerCase(); return pick((k === 'consiglieri' ? 'consigliere' : k) as 'capo', !!suf || k === 'consiglieri', m[0] !== m[0].toLowerCase()); });
+}
 export function roleLabel(p: Person, w?: World): string {
   if (p.rank === 'associate') return `${isSenior(p) ? 'senior ' : ''}${rankName(w, p)}, ${ROLES[p.role]?.label ?? p.role}`;
   if (p.rank !== 'none') return rankName(w, p);

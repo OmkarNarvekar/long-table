@@ -95,7 +95,7 @@ sim/spend.ts [483] Where the money goes. A man who makes it has to spend it on s
 sim/standing.ts [51] Standing is what the street thinks of a man. It comes quickly to a man with no name and slowly to a man who has one,
 sim/street.ts [509] The street: venues, the rackets run from them, the money that comes off them, the heat they draw,
 sim/table.ts [276] The player's side of the Family: the Sunday table when they sit at the head of it, and the business they can
-sim/text.ts [888] The prose. Short sentences, concrete, quiet. Never winks.
+sim/text.ts [898] The prose. Short sentences, concrete, quiet. Never winks.
 sim/tick.ts [205] The clock. Days pass; most decisions land monthly; the wider city moves quarterly.
 sim/tieletters.ts [57] The letters of friends and rivals: a man offers his hand, and the news when a friendship ends, a rival is named, or a friend dies.
 sim/ties.ts [228] Friends and rivals: two explicit, limited statuses between men, kept on the men themselves (`friends`, `rivals`).
@@ -134,6 +134,7 @@ sim/data/jobs2.ts [10] More kinds of work, and the complications that go with th
 sim/data/jobsA.ts [164] More kinds of work, first part: the big scores, the thefts and the hustles. Written like the ones in jobs.ts, and live in the
 sim/data/jobsB.ts [232] More kinds of work, second part: the fixes, the muscle, the paper, the smuggling, the politics and the family's errands.
 sim/data/names.ts [92] First names, surnames and nicknames by heritage
+sim/data/namesMore.ts [65] (no description)
 sim/data/onemore.ts [221] One more: the moment when an everyday job has gone the way it was meant to, and there is more to be had by whoever
 sim/data/paths.ts [37] The ways into the life, and the peoples a city holds in a given year. Data only, so the start screen can read it.
 sim/data/places.ts [138] The five boroughs, their neighbourhoods and map outlines
@@ -144,6 +145,7 @@ sim/data/talesA.ts [513] How the heists and thefts end, in their own words: for 
 sim/data/talesB.ts [337] How the hustles and the fixes end, in their own words.
 sim/data/talesC.ts [507] How the muscle and the paper work end, in their own words.
 sim/data/talesD.ts [307] How the smuggling, the politics and the family business end, in their own words.
+sim/data/titles.ts [139] (no description)
 sim/data/trades.ts [92] The nine trades: what a man can do, in the words the jobs use to ask for him. A trade is earned (see ../trades.ts); this
 sim/data/traits.ts [115] Every trait, its group and what it leans toward
 sim/data/twists.ts [50] The premises a kind of work turns up as, and the loose ends it leaves. (See Twist and Lead in jobs.ts.)
