@@ -141,6 +141,18 @@ export function capoWant(m: Person[]): number { return Math.max(2, Math.floor(m.
 /** Who is looked at for a seat, nearest rank first: a capo's seat goes to a soldier, an underboss's to a capo. A man two
  *  ranks down is looked at only when nobody nearer is left, so standing alone never carries a soldier past the capos. */
 const FEEDERS: Partial<Record<Rank, Rank[]>> = { underboss: ['capo', 'consigliere', 'soldier'], consigliere: ['capo', 'soldier'], capo: ['soldier'] };
+/** An underboss is never an ordinary soldier. After the capos and the consigliere come the picked men (the Button Men
+ *  and the Bag Men) of good standing; failing them, a made soldier of very high standing; failing him, the seat stays
+ *  empty and is looked at again next quarter. */
+export const UNDERBOSS_PICKED_STANDING = 45, UNDERBOSS_SOLDIER_STANDING = 60;
+/** After a year with the chair empty, the bar for a made soldier drops to this, so a family is not left without a second for years. */
+export const UNDERBOSS_LATE_STANDING = 40;
+const underbossOk = (w: World, p: Person, o: Outfit): boolean => {
+  if (p.rank === 'capo' || p.rank === 'consigliere') return true;
+  if (p.rank !== 'soldier') return false;
+  const late = o.noUnderboss !== undefined && w.day - o.noUnderboss >= 365;
+  return p.standing >= (isPicked(w, p) ? UNDERBOSS_PICKED_STANDING : late ? UNDERBOSS_LATE_STANDING : UNDERBOSS_SOLDIER_STANDING) && (!late || p.traits.includes('made') || o.kind !== 'family');
+};
 
 /** Fill a seat from the men below it. `forced` names the man the thing has already been decided for (a contest the player
  *  was in, see threads/ladder.ts); `quiet` leaves the letters to whoever decided it. */
@@ -156,8 +168,14 @@ export function fillSeat(c: Ctx, o: Outfit, seat: Rank, forced?: Person, quiet =
     if (!forced) below = below.filter((p) => p.id !== w.player.charId || (w.player.cool?.[`no:${seat}`] ?? 0) <= w.day);
     // a chair goes to somebody who put his name up. When nobody has, the best of them is told that it is his
     if (!forced && seat === 'capo') { const up = below.filter((p) => p.id === w.player.charId || wantsChair(w, p)); if (up.length) below = up; }
+    if (seat === 'underboss') {
+      below = below.filter((p) => underbossOk(w, p, o));
+      // among soldiers, the picked men go first; a made soldier of very high standing only when there are none
+      if (rank === 'soldier' && below.some((p) => isPicked(w, p))) below = below.filter((p) => isPicked(w, p));
+    }
     if (below.length) break;
   }
+  if (seat === 'underboss' && !forced) o.noUnderboss = below[0] ? undefined : (o.noUnderboss ?? w.day);
   const chosen = forced ?? below[0];
   if (!chosen) return;
   if (chosen.id === w.player.charId && !forced && !quiet && !w.player.auto) { raise(c, 'seat_offer', { seat, boss: o.boss ?? -1 }); return; }

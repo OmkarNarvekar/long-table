@@ -251,12 +251,17 @@ function rivalsFor(c: Ctx, o: Outfit, p: Person): Person[] {
 const eligible = (c: Ctx, o: Outfit, p: Person) => p.rank === 'soldier' && p.sex === 'm' && age(c.w, p) >= 23 && p.standing >= 20 && fit(o, p) && (p.joined === undefined || c.w.day - p.joined >= 3 * 365) && !isJailed(c.w, p);
 
 /** Asked by the quarterly oath-and-seat round: is somebody's chair being fought for, so that the old man should not fill it yet? */
+/** The old man stops guarding a chair for a race after this many days, and fills it himself. A race of five letters runs about 110 to 220 days, each rounded up to the monthly turn, so 4 to 8 months is normal. */
+export const RACE_DAYS = 330;
+/** The longest a race is let to run at all, for one that has stalled (the player in prison, say, or an old save). */
+export const RACE_MAX = 365;
+
 export function holdsSeat(c: Ctx, o: Outfit, capos: number, want: number): boolean {
   const { w } = c;
   const p = me(c);
   if (capos >= want) return false;
   const t = live(w, 'race').find((x) => x.outfit === o.id);
-  if (t) return w.day - t.since < 330;
+  if (t) return w.day - t.since < RACE_DAYS;
   if (!p || !isAlive(p) || p.outfitId !== o.id || !eligible(c, o, p) || w.player.auto) return false;
   const last = w.player.marks?.['race:last'];
   if (last !== undefined && w.day - last < 540) return false;
@@ -290,7 +295,9 @@ const race: Arc = {
     if (!p || p.id !== t.a || !isAlive(p)) return 'passed';
     if (!o || o.dissolved) return 'gone';
     if (p.rank !== 'soldier') return p.rank === 'capo' ? 'won' : 'gone';
-    if (members(c.w, o).filter((q) => q.rank === 'capo').length >= capoWant(members(c.w, o)) && t.stage !== 'choice') return 'filled';
+    // a race that has run past any honest length is let go, whatever stage it is stuck at (an old save can still hold one)
+    if (c.w.day - t.since >= RACE_MAX) return 'lapsed';
+    if (members(c.w, o).filter((q) => q.rank === 'capo').length >= capoWant(members(c.w, o)) && (t.stage !== 'choice' || c.w.day - t.since >= RACE_DAYS)) return 'filled';
     return undefined;
   },
   beat: (c, t) => {
