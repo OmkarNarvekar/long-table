@@ -28,8 +28,11 @@ function ThreadCard({ t }: { t: ThreadCardView }) {
       <div className="small">
         <span className="muted">{t.stage}</span>
         {' · '}
-        <Hover tip="How hot it has got">{t.heatWord}</Hover>
-        <span className="op-bar inline"><i style={{ width: `${Math.min(100, Math.max(4, t.heat))}%` }} /></span>
+        {t.progress
+          ? <><Hover tip="How far along the race is. Five turns: the whisper, who speaks for you, a rival's move, the old man's test, and his choice. A race that stands still for five months is given up.">{t.progress.word}</Hover>
+            <span className="op-bar inline"><i style={{ width: `${t.progress.pct}%` }} /></span></>
+          : <><Hover tip="How hot it has got">{t.heatWord}</Hover>
+            <span className="op-bar inline"><i style={{ width: `${Math.min(100, Math.max(4, t.heat))}%` }} /></span></>}
         {t.waiting && <span className="wtag">a letter is waiting</span>}
       </div>
       {t.people.length > 0 && <div className="small">{t.people.map((p, i) => <span key={p.id}>{i > 0 ? ', ' : ''}<PersonLink p={p} /></span>)}</div>}

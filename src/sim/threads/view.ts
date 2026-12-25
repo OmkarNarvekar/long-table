@@ -1,5 +1,6 @@
 // What the Threads page shows: the player's own schemes, the road up, the stories he is in, the ones he hears of, and the
 // ones that have ended lately.
+import { raceProgress } from './ladder';
 import { fmtMonth } from '../calendar';
 import type { Person, Scheme, Thread, World } from '../types';
 import type { Dossier, DossierScheme, PersonRef, PlotView } from '../viewtypes';
@@ -15,6 +16,8 @@ import { roadFor, type RoadView } from './ladder';
 export interface ThreadActView { key: string; label: string; hint: string; enabled: boolean; reason?: string; hours: number }
 export interface ThreadCardView {
   id: number; kind: string; noun: string; name: string; line: string; stage: string; heat: number; heatWord: string; since: string;
+  /** The race for a chair is not a quarrel, so it shows how far along it is in place of how hot it is. */
+  progress?: { word: string; pct: number };
   people: PersonRef[]; log: { when: string; text: string }[]; acts: ThreadActView[]; mine: boolean; waiting: boolean;
 }
 export interface SchemeCardView { id: number; label: string; target: PersonRef; word: string; progress: number; accomplices: PersonRef[]; since: string; risk: string; ready: boolean; why: string }
@@ -66,6 +69,7 @@ export function threadsView(w: World): ThreadsView {
       log: t.log.slice(-4).reverse().map((l) => ({ when: fmtMonth(l.day), text: ellipsis(l.text) })).filter((l) => l.text),
       acts: (arc.acts?.(c, t) ?? []).map((a) => ({ key: a.key, label: a.label, hint: a.hint, enabled: !a.off, reason: a.req, hours: a.hours ?? 2 })),
       mine, waiting: w.pending.some((d) => d.kind === 'thread_beat' && d.ctx.th === t.id),
+      progress: t.kind === 'race' ? raceProgress(c, t) : undefined,
     };
   };
   const schemes: SchemeCardView[] = [];

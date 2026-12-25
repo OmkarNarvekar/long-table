@@ -87,6 +87,14 @@ export function threadsMonthly(c: Ctx) {
   try { threadsPass(c); } finally { c.w.metrics.threadMs = (c.w.metrics.threadMs ?? 0) + (performance.now() - t0); }
 }
 
+/** The oath and the race are what the player waits on, so a stale state (an old save, a letter lost from the Director) is put right here:
+ *  a turn dated further off than any stage lasts is brought to today, and a letter the Director has kept for a month is let go. */
+function repair(w: World, t: Thread) {
+  if (t.next > w.day + 60) t.next = w.day;
+  const held = w.director?.held;
+  if (held) { const i = held.findIndex((h) => h.kind === 'thread_beat' && h.ctx.th === t.id && w.day - h.day > 30); if (i >= 0) held.splice(i, 1); }
+}
+
 /** Weekly: only the oath and the race for a chair, so that their stages are not rounded up to the monthly turn. */
 export function threadsWeekly(c: Ctx) {
   if (!live(c.w).some((t) => t.kind === 'race' || t.kind === 'oath')) return;
@@ -108,6 +116,7 @@ function threadsPass(c: Ctx, ladderOnly = false) {
     const reason = arc.over?.(c, t);
     if (reason) { close(c, t, reason); continue; }
     if (w.day - t.since > 6 * 365) { close(c, t, 'faded', 'It has been years. Nobody brings it up now, except the old women.'); continue; }
+    if (rung(t)) repair(w, t);
     if (t.next > w.day || waiting(w, t)) continue;
     const b = arc.beat(c, t);
     if (!b) { t.next = w.day + 30; continue; }
