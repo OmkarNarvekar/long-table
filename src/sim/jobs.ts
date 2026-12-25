@@ -1,6 +1,6 @@
 // The work. Jobs come down from the capo, in as tips from people who owe you, or out of your own head. Who leads,
 // who comes along, where it happens and how you go about it decide the odds, the take and the story afterwards.
-import { aimCats, bump, crewOdds, crewState, isOwn, knownFor as crewName, leadOf, noteWork, PIECE, pieceTo, sawHim, tightOf, towardAim } from './crews';
+import { aimCats, bump, coolBy, crewOdds, crewState, isOwn, knownFor as crewName, leadOf, noteWork, PIECE, pieceTo, sawHim, tightOf, towardAim } from './crews';
 import { rateOf } from './gripes';
 import { eyeJob, eyesDaily, maybeTook, tookOn, whoseWork } from './poach';
 import { applyMark, helpAt, troubled } from './ground';
@@ -1406,7 +1406,7 @@ function crewAfter(c: Ctx, job: Job, def: JobDef, result: Job['result'], leader:
   if (!crewState(w, lead)) return;
   const good = result === 'clean' || result === 'messy';
   // other men of the crew work every month whatever is asked of them, so what they do counts for a part of it
-  if (good) { noteWork(w, leader, def.cat, mine ? 1 : 0.3); towardAim(w, leader, 'work', mine ? 1 : 0.3); if (take > 0) towardAim(w, leader, 'cash', take); }
+  if (good) { noteWork(w, leader, def.cat, mine ? 1 : 0.3); towardAim(w, leader, 'work', 1); coolBy(w, leader, def.cat, job.hood); if (take > 0) towardAim(w, leader, 'cash', take); }
   if (!mine) return;
   for (const x of crew) sawHim(w, x);
   if (!crew.some((x) => leadOf(x) === lead)) return;
@@ -1575,6 +1575,9 @@ function npcRate(w: World, x: Person, o: Outfit): number {
   if (x.traits.includes('lazy') || x.traits.includes('coward')) r *= 0.75;
   if (o.cash < 1500) r *= 1.35;
   if ((x.heat ?? 0) > 40) r *= 0.6;
+  // a crew that has been asked for something goes out more: that is what being asked means
+  const aim = crewState(w, leadOf(x))?.aim;
+  if (aim && (aim.kind === 'work' || aim.kind === 'cash' || aim.kind === 'cool')) r *= 3;
   return r;
 }
 
@@ -1623,10 +1626,13 @@ function staysClear(w: World, x: Person): number {
 
 function npcJob(c: Ctx, leader: Person, o: Outfit, men: Person[]) {
   const { w, rng } = c;
+  const aim = crewState(w, leadOf(leader))?.aim;
   const hoods = [leader.hood, ...(o.turf.length ? rng.shuffle(o.turf.slice()).slice(0, 2) : [])];
+  if (aim?.kind === 'cool' && aim.hood !== undefined && !hoods.includes(aim.hood)) hoods.push(aim.hood);
   // the work a man does for himself: not the family's, not politics, not the work that only exists in a war
   const defs = weightedDefs(w, leader, hoods, o, (d) => d.cat !== 'family' && d.cat !== 'politics' && !d.war);
-  const pick = rng.weighted(defs, (x) => x.wt);
+  const lean = aimCats(w, leadOf(leader));
+  const pick = rng.weighted(defs, (x) => x.wt * (lean.includes(x.def.cat) ? (aim?.kind === 'cool' && x.hood === aim.hood ? 6 : 2.5) : 1));
   if (!pick) return;
   const job = makeJob(c, pick.def, leader, pick.hood, 'own', undefined, true);
   job.player = false;
