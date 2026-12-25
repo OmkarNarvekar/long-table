@@ -8,7 +8,7 @@ import { grantFavour } from '../favours';
 import { members } from '../outfits';
 import { atWar } from '../ops';
 import {
-  cap, cost, dealOf, forceOf, holderOf, house9, lim, mine, money, note, owes, pinch, placesOn, preOf, answersFor, seePre, short, sideOf, spend, trustIn, type Mine,
+  cap, cost, dealOf, forceOf, holderOf, house9, lim, mine, money, note, owes, pinch, placesOn, preOf, answersFor, seePre, short, sideOf, spend, trustIn, youOwe, type Mine,
 } from './kit';
 import { marksOf, moveSentiment, raidOn } from './precinct';
 
@@ -58,7 +58,10 @@ function pleased(c: Ctx, s: Seat, m: Mine, need: number, trust: number, what: st
   const open = owes(w, h), big = had >= 62 && need >= 30;
   if (had < 34 && need < 40) return ` ${He(h)} did not need it this month, and took it anyway.`;
   if (open && (open.size !== 'small' || !big)) return ` ${He(h)} owes you already. ${He(h)} made a face, like a man adding.`;
+  // the player owed him one, and this was it
+  const debt = youOwe(w, h);
   grantFavour(c, m.p, h, big ? 'large' : 'small', what);
+  if (debt && !owes(w, h)) return ` That squares what you owed ${him(h)}.`;
   return big ? c.rng.pick([` ${He(h)} slept that night, ${his(h)} wife says, for the first time since the figures came out. ${He(h)} owes you for this, and ${he(h)} knows how much.`.replace('his wife', h.sex === 'f' ? 'her husband' : 'his wife').replace('her wife', 'her husband'), ` Downtown rang to say well done, which they've never done before. ${He(h)} owes you for this, and ${he(h)} knows how much.`, ` That's a large thing to owe a man, and ${he(h)} didn't pretend it wasn't.`]) : ` ${He(h)} owes you one.`;
 }
 

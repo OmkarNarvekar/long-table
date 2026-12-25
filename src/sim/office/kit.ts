@@ -8,6 +8,7 @@
 //   asks.ts     what he can be asked for, and how it is paid
 //   blows.ts    what he does to you when he is somebody else's, or sick of you
 //   moves.ts    terms with him, and what can be done against him
+//   calls.ts    who is waiting on the player, here and at the Department: the numbers beside the pages' names
 //   letters.ts, view.ts, cmds.ts   what the player reads, sees and does (the page is ui/screens/Seats.tsx)
 //
 // The police have a folder of their own (force/), and the page borrows its desks. Money, rank and trust are force/kit.ts's.
@@ -16,8 +17,9 @@ import type { Office, OfficeState, Outfit, Person, Seat, World } from '../types'
 import { P } from '../world';
 import { he, him, his } from '../text';
 import { tidy } from '../prose';
+import { members } from '../outfits';
 import { HOLD_FACTOR, holderOf, holdOf, ownerOf, seatOpen, seatsOf } from '../seats';
-import { cap, lim, me, owes, POLICE_SEATS, trustIn, type Mine } from '../force/kit';
+import { cap, lim, me, owes, POLICE_SEATS, trustIn, youOwe, type Mine } from '../force/kit';
 
 export const BREATH = 120;
 export const SEASON = 90;
@@ -77,9 +79,12 @@ export const atOdds = atWarWith;
 export const rivalOwner = (w: World, m: Mine, s: Seat): Outfit | undefined => { const k = ownerOf(w, s); return k !== undefined && k !== m.o.id ? w.outfits[k] : undefined; };
 export const holds = (w: World, s: Seat, oid: number): number => HOLD_FACTOR[holdOf(w, s, oid)];
 
-/** The offices near enough to the player to matter: his own parish and ward, the unions in his line, and whoever he pays. */
+/** The offices near enough to the player to matter: his own parish and ward, the unions in his line, whoever he pays, and whoever he owes. */
 export function near(w: World, m: Mine, s: Seat): boolean {
-  if (pays(w, m, s)) return true;
+  const h = P(w, s.holder);
+  if (pays(w, m, s) || (h && youOwe(w, h))) return true;
+  // the men who hold the keys matter to anybody with a man behind the door
+  if (s.inst === 'prison' && members(w, m.o).some((q) => q.inside && (s.kind === 'parole' ? !q.inside.pretrial : q.inside.prison === s.key) && (m.p.rank !== 'associate' || s.kind === 'guards'))) return true;
   if (s.hoods.length) return s.hoods.includes(m.p.hood) || m.o.turf.some((h) => s.hoods.includes(h)) && m.p.rank !== 'associate';
   return m.top;
 }
@@ -92,4 +97,4 @@ export function log(w: World, text: string, seat?: number) {
   if (l.length > 40) l.splice(0, l.length - 40);
 }
 export const alive = (w: World, id: number | string | undefined): Person | undefined => { const p = id === undefined ? undefined : P(w, Number(id)); return p && p.died === undefined ? p : undefined; };
-export { holderOf, owes };
+export { holderOf, owes, youOwe };

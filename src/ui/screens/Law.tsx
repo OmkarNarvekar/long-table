@@ -2,20 +2,28 @@ import { useState } from 'react';
 import type { LawView, PrecautionView } from '../../sim/view3';
 import type { ChainView } from '../../sim/chainview';
 import type { Choice, DeskView, ForceView } from '../../sim/force/view';
-import { Fold, Hover, Loading, money, PersonLink, Portrait, T, useNav } from '../components';
+import type { Caller } from '../../sim/office/calls';
+import { Fold, Hover, Loading, money, PersonLink, Portrait, setFolds, T, useNav } from '../components';
 import { useQuery } from '../hooks';
 import { sim } from '../client';
 
 /** The picture on the letter that comes back, by what was done. */
 const ART: Record<string, string> = {
+  care: 'bars', guard: 'bars', 'give:go': 'bars', 'give:rent': 'door', 'give:call': 'door', 'give:best': 'court', 'give:local': 'court', 'give:bail': 'court', 'give:board': 'court', 'give:appeal': 'court',
   'ask:strike': 'piers', 'ask:rectory': 'stage', 'ask:pulpit': 'stage', 'ask:peace': 'table', 'ask:load': 'truck', 'ask:hearing': 'court', 'ask:pardon': 'court', 'ask:evidence': 'court', 'ask:free': 'court', 'ask:print': 'paper', 'ask:kill': 'paper', 'ask:ruin': 'paper', 'move:own': 'stage',
   terms: 'table', give: 'envelope', ask: 'telephone', hunt: 'street', race: 'stage',
   'move:dig': 'car', 'move:squeeze': 'paper', 'move:tale': 'telephone', 'move:moved': 'stage', 'move:ruin': 'paper', 'move:shame': 'street', 'move:hurt': 'alley', 'move:kill': 'alley',
 };
 const hrs = (n: number) => `${n} ${n === 1 ? 'hour' : 'hours'}`;
 
+type Cmd = 'force' | 'office' | 'yard';
+const STAMP: Record<Cmd, string> = { force: 'THE DEPARTMENT', office: 'SEATS OF POWER', yard: 'THE YARD' };
+const WANTS: Record<Cmd, string> = { force: 'wantsarrest', office: 'wantsoffice', yard: 'wantsman' };
+/** Where a card is on the page. A man inside and a seat can have the same number. */
+const deskId = (id: number, man?: boolean) => `${man ? 'man' : 'desk'}-${id}`;
+
 /** A list of things that can be done. One that needs a name or a price opens and asks for it. */
-export function Choices({ list, seat, title, cmd = 'force' }: { list: Choice[]; seat?: number; title: string; cmd?: 'force' | 'office' }) {
+export function Choices({ list, seat, title, cmd = 'force' }: { list: Choice[]; seat?: number; title: string; cmd?: Cmd }) {
   const nav = useNav();
   const [open, setOpen] = useState<string>();
   const [arg, setArg] = useState<string>();
@@ -27,7 +35,7 @@ export function Choices({ list, seat, title, cmd = 'force' }: { list: Choice[]; 
       const r = await sim.command<string>({ c: cmd, key: x.key, seat, arg: a, pay });
       setOpen(undefined); setArg(undefined);
       nav.refresh();
-      if (r) nav.letter({ title, text: r, art: ART[x.key] ?? ART[x.key.split(':')[0]] ?? 'envelope', stamp: cmd === 'force' ? 'THE DEPARTMENT' : 'SEATS OF POWER' });
+      if (r) nav.letter({ title, text: r, art: ART[x.key] ?? ART[x.key.split(':')[0]] ?? 'envelope', stamp: STAMP[cmd] });
     } finally { setBusy(false); }
   };
   const press = (x: Choice) => {
@@ -56,12 +64,25 @@ export function Choices({ list, seat, title, cmd = 'force' }: { list: Choice[]; 
   );
 }
 
+const Tie = ({ tie }: { tie?: string }) => (tie ? <span className={`tag${tie.startsWith('you owe') ? ' blood' : ' law'}`}>{tie}</span> : null);
+/** Who on this page is waiting on the player. A name opens the section his card is in and goes to it. */
+export function Callers({ id, list, fold }: { id: string; list: Caller[]; fold: (x: Caller) => string }) {
+  if (!list.length) return null;
+  const goTo = (x: Caller) => { setFolds([fold(x)], false); window.setTimeout(() => document.getElementById(deskId(x.seat, x.man))?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60); };
+  return (
+    <Fold id={id} title="WHO WANTS SOMETHING" tone={list.some((x) => x.soon) ? 'blood' : undefined} aside={`${list.length}`}>
+      <p className="small muted"><T k="calls">Waiting on you</T>. The same number stands beside the page's name.</p>
+      {list.map((x) => <div key={deskId(x.seat, x.man)} className="mem"><span><button className="plink" onClick={() => goTo(x)}>{x.who}</button>: <span className="small">{x.text}</span><Tie tie={x.tie} /></span><span className={`wt${x.soon ? ' blood' : ''}`}>{x.due ? `by ${x.due}` : x.soon ? 'this month' : ''}</span></div>)}
+    </Fold>
+  );
+}
+
 /** One policeman with a desk: what he takes, what he wants, and the four things that can be done about him. */
-export function Desk({ d, cmd = 'force', tone = '' }: { d: Omit<DeskView, 'sideKey'>; cmd?: 'force' | 'office'; tone?: string }) {
+export function Desk({ d, cmd = 'force', tone = '' }: { d: Omit<DeskView, 'sideKey'>; cmd?: Cmd; tone?: string }) {
   const [tab, setTab] = useState<string>();
   const g = d.groups.find((x) => x.key === tab);
   return (
-    <article className={`desk${tone}`} id={`desk-${d.id}`}>
+    <article className={`desk${tone}${d.flag ? ' calling' : ''}`} id={deskId(d.id, cmd === 'yard')}>
       <header>
         {d.who && <Portrait p={d.who} size={52} />}
         <div>
@@ -70,6 +91,7 @@ export function Desk({ d, cmd = 'force', tone = '' }: { d: Omit<DeskView, 'sideK
           <div className="small muted">{d.side}{d.area ? ` · ${d.area}` : ''}</div>
         </div>
       </header>
+      {d.flag && <div className={`desk-flag${d.flag.soon ? ' soon' : ''}`}><b><T k={WANTS[cmd]}>Wants</T></b><span>{d.flag.text}{d.flag.due ? `, by ${d.flag.due}` : ''}<Tie tie={d.flag.tie} /></span></div>}
       {d.quirk && <p className="quirk">{d.quirk}</p>}
       <dl>
         {d.places && <div><dt>Yours</dt><dd>{d.places}</dd></div>}
@@ -79,7 +101,7 @@ export function Desk({ d, cmd = 'force', tone = '' }: { d: Omit<DeskView, 'sideK
       {d.notes.map((n, i) => <div key={i} className="small note">{n}</div>)}
       {d.groups.length > 0 && (
         <div className="desk-tabs">
-          {d.groups.map((x) => <button key={x.key} className={`btn${tab === x.key ? ' primary' : ''}${x.key === 'move' ? ' against' : ''}`} aria-expanded={tab === x.key} onClick={() => setTab(tab === x.key ? undefined : x.key)}>{x.label}</button>)}
+          {d.groups.map((x) => <button key={x.key} className={`btn${tab === x.key ? ' primary' : ''}${x.key === 'move' ? ' against' : ''}${x.key === 'give' && d.flag ? ' seeto' : ''}`} aria-expanded={tab === x.key} onClick={() => setTab(tab === x.key ? undefined : x.key)}>{x.key === 'give' && d.flag ? 'See to it' : x.label}</button>)}
         </div>
       )}
       {g && <Choices key={g.key} list={g.choices} seat={d.id} title={d.called} cmd={cmd} />}
@@ -186,6 +208,7 @@ export function LawScreen() {
   return (
     <div className="law-screen">
       <h1>The Department</h1>
+      <Callers id="dept.wants" list={f.wants} fold={() => 'dept.ground'} />
       <Force f={f} />
       {v.trouble.length > 0 && v.trouble.map((t, i) => <div key={i} className="notice">{t}</div>)}
 

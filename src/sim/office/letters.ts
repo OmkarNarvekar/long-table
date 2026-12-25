@@ -4,7 +4,7 @@ import { evOpt as opt, raise, registerSpecs, type EventSpec } from '../events';
 import { allowWait } from '../director';
 import type { Ctx } from '../world';
 import { He, he } from '../text';
-import { cap, mine, money } from '../force/kit';
+import { cap, mine, money, oweLine } from '../force/kit';
 import { DOES } from './worth';
 import { called, holderOf, officeById, warm } from './kit';
 import { seeTo, wantOf, waysFor } from './wants';
@@ -17,7 +17,7 @@ const by = (c: Ctx, x: X): Outfit | undefined => (Number(x.by) >= 0 ? c.w.outfit
 
 const wantSpec: EventSpec = {
   title: (c, x) => { const q = at(c, x), m = mine(c.w); return (q && m && wantOf(c.w, m, q.s, q.h)?.title) || 'Somebody wanted something'; },
-  text: (c, x) => { const q = at(c, x), m = mine(c.w), v = q && m && wantOf(c.w, m, q.s, q.h); return v && q ? `${v.text}\n\nYou pay ${q.h.sex === 'f' ? 'her' : 'him'} every month. ${He(q.h)} would like to know what that makes you.` : 'Whatever it was, it has been seen to.'; },
+  text: (c, x) => { const q = at(c, x), m = mine(c.w), v = q && m && wantOf(c.w, m, q.s, q.h); return v && q ? `${v.text}\n\n${oweLine(c.w, q.h) ?? `You pay ${q.h.sex === 'f' ? 'her' : 'him'} every month. ${He(q.h)} would like to know what that makes you.`}` : 'Whatever it was, it has been seen to.'; },
   options: (c, x) => { const q = at(c, x), ws = q ? waysFor(c.w, q.s) : []; return [...ws.map((y) => off(y.key, y.price ? `${y.label} (${money(y.price)})` : y.odds ? `(Nerve) ${y.label}` : y.label, [y.odds ? cap(y.odds) + '.' : '', y.hint].filter(Boolean).join(' '), y.block)), opt('later', ws.length ? '“I\'ll see what I can do”' : 'Good', ws.length ? 'It stays on the Seats of Power page until the day. Let it go by and it will be remembered.' : undefined)]; },
   auto: (c, x) => { const q = at(c, x); return (q && waysFor(c.w, q.s).find((y) => !y.block)?.key) || 'later'; },
   resolve: (c, x, k) => { const q = at(c, x); if (!q) return 'There is a different man in the office now, and he has wants of his own.'; if (k === 'later') return `${called(q.s, q.h)} said that there was no hurry, and wrote down the date.`; return seeTo(c, q.s, k); },

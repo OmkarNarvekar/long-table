@@ -268,6 +268,9 @@ export interface HubShop {
   pays?: string; ours: boolean;
 }
 
+/** How many people on a page are waiting on the player, for the number beside its name. */
+export interface CallCount { n: number; soon: boolean; lines: { who: string; text: string; tie?: string }[] }
+
 export interface Summary {
   day: number; dateLong: string; speed: number; paused: boolean; seed: number;
   player?: PersonRef & { wealth: number; health: number; ap: number; apMax: number; delegate: import('./types').Delegation };
@@ -290,6 +293,8 @@ export interface Summary {
   talk?: boolean;
   /** He is at a wedding, a wake, or somebody's table. */
   room?: boolean;
+  /** Who is waiting on him, at the Department, in the seats of power and at the Yard. */
+  calls?: { law?: CallCount; seats?: CallCount; yard?: CallCount };
 }
 
 // ---------------------------------------------------------------- layer 2

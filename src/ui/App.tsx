@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { Summary } from '../sim/viewtypes';
+import type { CallCount, Summary } from '../sim/viewtypes';
 import { sim } from './client';
 import { EngravingDefs, HalftoneDefs, money, NavCtx, type Nav, type Screen, type StoryLetter, TipProvider, Hover } from './components';
 import { DossierScreen } from './screens/Dossier';
@@ -204,7 +204,7 @@ export function App() {
           <nav className="rail" aria-label="Screens">
             {NAV_GROUPS.map((g) => <div className="grp" key={g.title} role="group" aria-label={g.title}>
               <h4>{g.title}</h4>
-              {g.keys.map((key) => <button key={key} className={screen === key ? 'on' : ''} onClick={() => go(key)}>{NAV_ALL[key].label}<kbd>{NAV_ALL[key].kbd}</kbd></button>)}
+              {g.keys.map((key) => <button key={key} className={screen === key ? 'on' : ''} onClick={() => go(key)}><span>{NAV_ALL[key].label}{(key === 'law' || key === 'seats' || key === 'yard') && s?.calls?.[key] && <Waiting c={s.calls[key]!} />}</span><kbd>{NAV_ALL[key].kbd}</kbd></button>)}
             </div>)}
             <div className="spacer" />
             <div className="foot">
@@ -249,6 +249,15 @@ export function App() {
         {toast && <div className="toast" role="status">{toast}</div>}
       </TipProvider>
     </NavCtx.Provider>
+  );
+}
+
+/** The number beside a page's name: how many people on it are waiting on the player, and who. */
+function Waiting({ c }: { c: CallCount }) {
+  return (
+    <Hover className={`waiting${c.soon ? ' soon' : ''}`} tip={<><h5>Waiting on you</h5>{c.lines.map((x, i) => <div key={i}><b>{x.who}</b>{x.tie ? ` (${x.tie})` : ''}: {x.text}</div>)}{c.n > c.lines.length && <div>and {c.n - c.lines.length} more</div>}</>}>
+      {c.n}<span className="sr"> waiting on you</span>
+    </Hover>
   );
 }
 

@@ -25,7 +25,7 @@ import { holderOf, seatOpen, seatsOf } from '../seats';
 import { venuesOf } from '../street';
 import { crackdownOn } from '../crackdown';
 import { addHeat } from '../law';
-import { favoursOwedBy } from '../favours';
+import { bookWords, favoursOwedBy, holderOf as sideHolder } from '../favours';
 
 export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export const lim = (v: number, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
@@ -216,6 +216,13 @@ export const callHim = (p: Person | undefined): string => (p ? `Captain ${p.last
 export function owes(w: World, cop: Person) {
   const you = w.player.charId, house = w.player.houseId;
   return favoursOwedBy(w, cop.houseId).filter((f) => f.debtor === cop.id && (f.creditor === you || f.creditorHouse === house)).sort((a, b) => WT[b.size] - WT[a.size])[0];
+}
+/** The open debt the player owes this man, if there is one. */
+export const youOwe = (w: World, q: Person) => favoursOwedBy(w, w.player.houseId).find((f) => f.creditor === q.id && sideHolder(w, f.debtor, f.debtorHouse)?.id === w.player.charId);
+/** The same in words: what he did, and that it is still owed. */
+export function oweLine(w: World, q: Person): string | undefined {
+  const f = youOwe(w, q), z = q.sex === 'f';
+  return f && `${z ? 'She' : 'He'} ${bookWords(f.what, P(w, f.debtor), w.player.charId)}. You owe ${z ? 'her' : 'him'} for it.`;
 }
 const WT = { small: 1, large: 2, life: 3 } as const;
 export const covers = (size: 'small' | 'large' | 'life') => ({ small: 22, large: 48, life: 100 })[size];

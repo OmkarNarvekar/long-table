@@ -6,12 +6,14 @@ import { isAlive, type Ctx } from '../sim/world';
 import { fillSeat } from '../sim/outfits';
 import { assignCrews } from '../sim/family';
 import { payFor, touchHolds } from '../sim/seats';
-import { shutShare } from '../sim/force/kit';
-import { BREATH, holderOf, offices, offOf, seeOff, stateOf } from '../sim/office/kit';
+import { groundOf, owes, preOf, shutShare, youOwe } from '../sim/force/kit';
+import { BREATH, holderOf, near, offices, offOf, seeOff, stateOf } from '../sim/office/kit';
 import { mine } from '../sim/force/kit';
+import { forceView } from '../sim/force/view';
+import { grantFavour } from '../sim/favours';
 import { officeView } from '../sim/office/view';
 import { officeAct } from '../sim/office/cmds';
-import { WANTS, wantsMonthly, waysFor } from '../sim/office/wants';
+import { seeTo, WANTS, wantsMonthly, waysFor } from '../sim/office/wants';
 import { worthMonthly } from '../sim/office/worth';
 import { blowOf, waysOut } from '../sim/office/blows';
 import { tellBlow, tellLost, tellWant } from '../sim/office/letters';
@@ -138,6 +140,27 @@ for (const rank of ['soldier', 'boss'] as const) {
   const m = mine(w);
   console.log(`       ${rank}, ${w.day - from} days: ${Object.entries(seen).map(([k, x]) => `${k.slice(3)} ${x}`).join(', ') || 'no letters'}; ${m ? offices(w).filter((s) => s.payroll[o.id]).length : 0} on the envelope at the end; at the worst ${Math.round(worst * 100)}% shut`);
   say(tight >= BREATH - 15, 'a breath between one blow and the next');
+}
+console.log('E. who is waiting on the player');
+{
+  const g = game('soldier'), { host, w, c, pl } = g;
+  const s = offices(w).find((x) => !near(w, mine(w)!, x) && holderOf(w, x) && WANTS.some((d) => d.kinds.includes(x.kind) && !d.when))!, h = holderOf(w, s)!;
+  grantFavour(c, h, pl, 'large', 'lent him $500 and wouldn\'t hear of a paper');
+  const debt = youOwe(w, h); let told = 0;
+  say(!!debt && near(w, mine(w)!, s), 'a man he owes is near enough to ask', s.title);
+  w.player.cool = {}; offOf(w, s).need = 90; stateOf(w).asked = undefined;
+  for (const x of offices(w)) if (x !== s) offOf(w, x).need = 0;
+  wantsMonthly(c, (x) => { if (x === s) { told++; tellWant(c, x); } }, () => {});
+  say(told === 1, 'and he sends a letter about it'); read('owed letter', w.pending.find((x) => x.kind === 'of_want')?.text); w.pending = [];
+  const cap9 = groundOf(w, mine(w)!)[0].s; preOf(w, cap9).need = 85;
+  const v = officeView(w), f = forceView(w), n = host.summary()?.calls, flags = v.insts.filter((i) => i.key !== 'prison').flatMap((i) => i.desks).filter((d) => d.flag).length, rung = f.ground.filter((d) => d.flag).length;
+  say(n?.seats?.n === v.wants.length && flags === v.wants.length && v.wants[0].seat === s.id && v.wants[0].tie!.startsWith('you owe'), 'the seats: the number, the list and the flags agree, and the man he owes is first', `${n?.seats?.n}`);
+  say(n?.law?.n === f.wants.length && rung === f.wants.length && !!n?.law?.soon, 'the Department: the same', `${n?.law?.n}`);
+  for (const l of [...(n?.seats?.lines ?? []), ...(n?.law?.lines ?? [])]) read('waiting', `${l.who}: ${l.text}`);
+  for (const d of [...v.insts.flatMap((i) => i.desks), ...f.ground]) for (const t of d.notes) read('note', t);
+  const want = { ...offOf(w, s).want! }; let out = '';
+  for (let i = 0; i < 30 && offOf(w, s).want; i++) { pl.wealth = 90000; const y = waysFor(w, s).find((q) => !q.block); if (y) out = seeTo(c, s, y.key); }
+  read('squared', out); say(debt!.status === 'paid' && !youOwe(w, h) && !owes(w, h), 'seeing to it squares the debt', want.k);
 }
 report(slips);
 console.log(failures ? `offices: ${failures} problems` : 'offices: all well');
