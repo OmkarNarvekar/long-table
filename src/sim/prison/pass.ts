@@ -132,7 +132,7 @@ export function prisonDaily(c: Ctx) {
   if (!w.player.auto && burning && !(my.riotActs ?? []).includes('hide') && c.rng.chance(0.12)) { me.health = Math.max(6, me.health - c.rng.int(6, 16)); tell(me, 'Something came over the rail and caught you across the shoulder. You did not see who threw it.'); }
   if (!w.player.auto && !burning && my.riotActs?.length) { const mv = mvOf(c); if (mv) aftermath(mv); }
   if (!w.player.auto) { storyDaily(c, ps, me); eventDaily(c, ps, me); }
-  if (!w.player.auto) { dangerDaily(c, ps, me); if (!(my.hole && my.hole > w.day) && c.rng.chance(0.004 + ps.tension / 4000 + (my.scrut / 100) * 0.01 + ps.lock * 0.01)) shakedown(c, ps, me); }
+  if (!w.player.auto) { dangerDaily(c, ps, me); if (me.inside && isAlive(me) && !(my.hole && my.hole > w.day) && c.rng.chance(0.004 + ps.tension / 4000 + (my.scrut / 100) * 0.01 + ps.lock * 0.01)) shakedown(c, ps, me); }
   ps.seen = w.day;
   void inmates;
 }
