@@ -488,7 +488,7 @@ export interface OrgView {
 /** One plus or minus in the sum of a place (house.ts). */
 export interface HouseLine { label: string; pct: number; tip: string }
 /** A change the player is thinking about, for the forecast. */
-export interface HousePlan { back?: number; crowd?: import('./data/houses').Crowd; posts?: Partial<Record<import('./data/houses').Post, number>>; fit?: import('./data/houses').Fit[] }
+export interface HousePlan { back?: number; crowd?: import('./data/houses').Crowd; posts?: Partial<Record<import('./data/houses').Post, number>>; fit?: import('./data/houses').Fit; term?: string; side?: import('./data/houses2').Side }
 export interface HouseRow { id: number; name: string; hood: string; hoodId: number; racket: string; on: boolean; take: number; cond: number; reg: number; links: number; mgr?: PersonRef; known?: string; auto?: string; spec?: string; want: string[] }
 export interface HousesView { rows: HouseRow[]; more: number; hands: { used: number; max: number }; orders: { key: string; label: string; hint: string; on: boolean }[]; theirs: number }
 /** Everything on the page of a place that is, or could be, in hand. `d` is dollars a month after a year, against carrying on. */
@@ -502,8 +502,16 @@ export interface InHandView {
   back: { key: number; label: string; hint: string; on: boolean; d: number }[];
   crowd: { key: string; label: string; hint: string; on: boolean; d: number }[];
   posts: { key: import('./data/houses').Post; label: string; hint: string; word: string; who?: { ref: PersonRef; n: number; out: boolean }; open: boolean; men: { ref: PersonRef; n: number; d?: number }[] }[];
-  postRoom: number; fitRoom: number;
-  fits: { key: import('./data/houses').Fit; label: string; desc: string; cost: number; have: boolean; idle: boolean; d: number; off?: string }[];
+  postRoom: number;
+  groups: { key: string; label: string; hint: string }[];
+  /** `grade` is 0 when it is not in, `over` that it can be done over, `next` what that would make of it, `d` what the next step is worth. */
+  fits: { key: import('./data/houses').Fit; group: string; label: string; desc: string; next?: string; cost: number; grade: number; idle: boolean; over: boolean; d: number; goal: boolean; off?: string }[];
+  crowded: number; grades: number; tillMost: number; goal?: { key: string; label: string; cost: number };
+  terms: { key: string; label: string; hint: string; on: boolean; d: number }[];
+  sides: { key: string; label: string; hint: string; on: boolean; d: number }[];
+  nights: { key: string; label: string; desc: string; cost: number; odds: number; by: string; good: string; bad: string; off?: string }[]; rest?: string;
+  against: { id: number; name: string; who: string; done?: string; ways: { key: string; label: string; desc: string; cost: number; odds: number; off?: string }[] }[]; tried?: string;
+  log: { date: string; t: string }[];
   links: { id: number; name: string; hood: string; line: string }[]; could: { label: string; line: string }[];
   auto?: string; orders: { key: string; label: string; hint: string; on: boolean }[];
   paces: { key: string; label: string; hint: string; on: boolean; d: number }[];

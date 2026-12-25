@@ -374,7 +374,7 @@ export const HOURS: Record<string, number> = {
   shakedown: 3, takeover: 2, bombing: 2, take_over_running: 1, front: 2, hijack: 3, declare_war: 1, ask_sitdown: 2,
   order_hit: 1, propose_made: 1,
   yard: 2, job: 2, recruit: 2, hit_inside: 1, word_out: 1, parole: 3, escape: 6,
-  plan_job: 3, own_job: 1, rat_test: 2, cutout: 1,
+  plan_job: 3, own_job: 1, rat_test: 2, cutout: 1, house_night: 1, house_rival: 1,
 };
 export const hoursFor = (key: string) => HOURS[key] ?? 2;
 export const noHours = (h: number) => `Not enough hours left today (${h} needed).`;

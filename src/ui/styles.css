@@ -1124,6 +1124,15 @@ pattern .g-cross { fill: none; stroke: var(--ink-3); stroke-width: .45; }
 .hs-fit.have { box-shadow: inset 3px 0 0 var(--ink-2); padding-left: 9px; }
 .hs-grow { border-bottom: 0; margin-top: 6px; }
 .hs-grow .why { grid-column: 1 / -1; }
+/* the five parts of the books, and what can be done about each line in them */
+.hs-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.hs-tabs .btn { min-height: 40px; padding: 0 11px; }
+.hs-tabs .btn[aria-selected="true"] { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.hs-do { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px 10px; }
+.hs-do .btn { flex: 1 0 100%; }
+.hs-do .plink { padding: 2px 0; }
+.hs-spec .hs-fit:last-child { border-bottom: 0; }
+.hs-log { margin: 3px 0; }
 .hs-spec { padding: 5px 0; border-bottom: 1px dotted var(--rule); font-size: 15px; }
 .hs-spec.on { box-shadow: inset 3px 0 0 var(--blood); padding-left: 9px; }
 .hs-spec ul { list-style: none; margin: 2px 0 0; padding: 0; font-size: 14px; color: var(--ink-3); display: flex; flex-wrap: wrap; gap: 0 14px; }
@@ -1136,7 +1145,10 @@ pattern .g-cross { fill: none; stroke: var(--ink-3); stroke-width: .45; }
   .hs-level { grid-template-columns: 104px minmax(40px, 1fr) 100px; gap: 8px; }
   .hs-fit, .hs-grow { grid-template-columns: minmax(0, 1fr) auto; }
   .hs-fit .small, .hs-grow > .small:not(.why) { grid-row: 2; grid-column: 1; }
-  .hs-fit .btn, .hs-grow .btn { grid-row: 1 / span 2; grid-column: 2; min-height: 40px; }
+  .hs-fit .hs-do, .hs-grow .hs-do { grid-row: 1 / span 2; grid-column: 2; width: 128px; }
+  .hs-fit .btn, .hs-grow .btn { min-height: 44px; }
+  .hs-do .plink { min-height: 28px; }
+  .hs-tabs .btn { min-height: 44px; }
   .hs-post select { min-height: 44px; }
   .house .plan-foot { flex-wrap: wrap; }
   .house .plan-foot .muted { flex: 1 1 100%; }

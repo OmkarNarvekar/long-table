@@ -71,8 +71,10 @@ crew gets tighter or looser with how its men are treated. Each place you have a 
 to another man, turned to another trade or let go, and a job done there leaves its mark on it for a season.
 
 You can play tall. Take three places in hand (up to six, for a man who is good at it) and open their books: what goes back in,
-who the place is for, who stands on the book, the floor and the door, what is built into the walls, and which of your trades
-feed one another. Every plus and minus is on the page, and so is what each choice would be worth a year from now. Or play
+how the trade is worked (pay 600 to 1, or cut the popular numbers), what is earned on the side, who the place is for, who stands
+at up to five posts, and which of your trades feed one another. Thirty kinds of improvement can go in, with no limit on how many or on how
+often each is done over, though each costs more than the last and adds less. The till can save up for one and buy it by itself.
+You can put something on for a night, and deal with the competition. Every plus and minus is on the page, and so is what each choice would be worth a year from now. Or play
 wide: one order from the Ledger, and every man who minds a place for you runs it himself, as well as he knows how.
 
 Families who owe yours can be called on to put one of theirs to work for you off the books: a deniable, who carries,

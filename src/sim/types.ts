@@ -376,6 +376,14 @@ export interface HouseBook {
   best?: number;                            // months in a row it has been good enough for a name
   asked?: number;                           // the day the player was last asked what the name should be
   hist: number[];                           // the last two years, month by month
+  grade?: Partial<Record<import('./data/houses').Fit, number>>;   // how many times each has been done, when it is more than once
+  goal?: import('./data/houses').Fit | 'grow';   // what the till is saving for; bought the month it can be
+  term?: string;                            // how the trade is worked, if it isn't the usual way (data/houses2.ts TERMS)
+  sides?: import('./data/houses2').Side[];  // what is earned on the side
+  night?: number;                           // the day something else can be put on
+  tried?: number;                           // the day the competition can be dealt with again
+  beat?: Record<number, number>;            // a rival place, and the day it is back in your way
+  log?: { d: number; t: string }[];         // what has been done to it, newest last
 }
 
 export interface HoodState { heat: number; sent: Record<number, { respect: number; fear: number }>; blood?: number }

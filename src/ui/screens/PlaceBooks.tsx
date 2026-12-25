@@ -12,7 +12,7 @@ const months = (ms: number[]) => ms.map((m) => MONTHS[m]).join(', ');
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const signed = (n: number) => (n > 0 ? `+$${n.toLocaleString()}` : n < 0 ? `less $${Math.abs(n).toLocaleString()}` : 'no change');
 const pct = (n: number) => `${n > 0 ? '+' : n < 0 ? '\u2212' : ''}${Math.abs(n)}%`;
-const D_TIP = 'The figure on each choice is what it would change in a month\'s money, about a year from now, if nothing else changed. What goes back in and what the men at the posts are paid have already come off it.';
+const D_TIP = 'The figure on each choice is what it would change in a month\'s money, about a year from now, if nothing else changed. What goes back in and what the men at the posts are paid have already come off it. It is the place\'s money, and it is divided like the rest: your own share of it is smaller.';
 
 interface Choice { key: string | number; label: string; hint: string; on: boolean; d?: number }
 /** A row of choices: what each would be worth on its face, all of them explained on the heading, and the one that stands underneath. */
@@ -59,18 +59,44 @@ function Year({ h }: { h: InHandView }) {
   );
 }
 
+type Fits = InHandView['fits'];
+/** One family of improvements: the ones that are in first, then the ones that would be worth most. */
+function Built({ g, h, off, act }: { g: InHandView['groups'][number]; h: InHandView; off: boolean; act: (a: HouseAct, key?: string) => void }) {
+  const [sure, setSure] = useState<string>();
+  const xs: Fits = h.fits.filter((f) => f.group === g.key).sort((a, b) => Number(b.grade > 0) - Number(a.grade > 0) || b.d - a.d);
+  if (!xs.length) return null;
+  return (
+    <div className="hs-set">
+      <div className="hs-h"><Hover tip={g.hint}><span>{g.label}</span></Hover></div>
+      {xs.map((f) => (
+        <div key={f.key} className={`hs-fit${f.grade ? ' have' : ''}`}>
+          <span><Hover tip={<><h5>{f.label}{f.grade > 1 ? `, grade ${f.grade}` : ''}</h5><div>{f.desc}</div>{f.next && <div className="small" style={{ marginTop: 4 }}><b>At grade {f.grade + 1}.</b> {f.next}</div>}</>}><span>{f.label}</span></Hover>{f.grade > 1 && <span className="tag">Grade {f.grade}</span>}</span>
+          <span className="small muted">{f.idle ? 'No use to this trade' : f.grade && !f.over ? 'In' : `${money(f.cost)} \u00b7 ${signed(f.d)}`}</span>
+          <span className="hs-do">
+            {!f.idle && (!f.grade || f.over) && <button type="button" className="btn" disabled={off || !!f.off} onClick={() => act('fit', f.key)}>{f.grade ? 'Do it over' : 'Put in'}</button>}
+            {!f.idle && (!f.grade || f.over) && <button type="button" className="plink small" disabled={off} aria-pressed={f.goal} onClick={() => act('goal', f.key)}>{f.goal ? 'Stop saving' : 'Save for it'}</button>}
+            {f.grade > 0 && (sure === f.key ? <button type="button" className="plink small blood" onClick={() => { setSure(undefined); act('strip', f.key); }}>Yes, rip it out</button> : <button type="button" className="plink small" disabled={off} onClick={() => setSure(f.key)}>Rip out</button>)}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+const TABS = [['run', 'How it\'s run'], ['build', 'What\'s in it'], ['men', 'The men'], ['street', 'The street'], ['be', 'What it could be']] as const;
+type Tab = typeof TABS[number][0];
+
 export function HouseSheet({ id: first, onClose }: { id: number; onClose: () => void }) {
   const nav = useNav();
   const [id, setId] = useState(first);
   const [said, setSaid] = useState<string>();
-  const [sure, setSure] = useState<string>();
+  const [tab, setTab] = useState<Tab>('run');
   const h = useQuery<InHandView | undefined>({ q: 'inhand', id });
   const act = async (a: HouseAct, key?: string, who?: number) => {
     const r = await sim.command<string>({ c: 'house', id, act: a, key, who });
-    setSaid(r || undefined); setSure(undefined); nav.refresh();
+    setSaid(r || undefined); nav.refresh();
   };
   const pace = async (value: string) => { const r = await sim.command<string>({ c: 'place', id, set: 'pace', value }); setSaid(r || undefined); nav.refresh(); };
-  const go = (n: number) => { setSaid(undefined); setSure(undefined); setId(n); };
+  const go = (n: number) => { setSaid(undefined); setId(n); };
   const mine = !!h?.on && !h.auto, off = !!h?.locked;
   return (
     <Sheet><div className="veil" role="dialog" aria-modal="true" aria-labelledby="house-title" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
@@ -104,6 +130,10 @@ export function HouseSheet({ id: first, onClose }: { id: number; onClose: () => 
                 {h.links.map((l) => <p key={l.id} className="small"><button type="button" className="plink" onClick={() => go(l.id)}>{l.name}</button>, {l.hood}. <span className="muted">{l.line}.</span></p>)}
                 {!h.links.length && <p className="small muted">Nothing yet.</p>}
                 {h.could.length > 0 && h.links.length < 3 && <p className="small muted">It would go well with {h.could.map((x, i) => <span key={i}>{i > 0 ? ', ' : ''}<Hover tip={`${x.line}.`}><span>{x.label.toLowerCase()}</span></Hover></span>)}.</p>}
+                {h.log.length > 0 && <>
+                  <div className="tab-label"><span><Hover tip="The last few things that were done to the place while you had it.">WHAT HAS BEEN DONE</Hover></span></div>
+                  {h.log.map((l, i) => <p key={i} className="small hs-log"><span className="muted">{l.date}.</span> {l.t}</p>)}
+                </>}
               </div>
 
               <div>
@@ -116,14 +146,48 @@ export function HouseSheet({ id: first, onClose }: { id: number; onClose: () => 
                   </>
                 )}
                 {mine && (
+                  <div className="hs-tabs" role="tablist" aria-label="The books">
+                    {TABS.map(([k, l]) => <button key={k} type="button" role="tab" className="btn" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>)}
+                  </div>
+                )}
+                {mine && tab === 'run' && (
                   <>
                     <div className="tab-label"><span><Hover tip={D_TIP}>WHAT YOU SAY</Hover></span></div>
                     <Choices head="How hard it is run" tip="Condition and custom are built slowly and spent quickly. Build, then squeeze, then build again." xs={h.paces} pick={pace} off={off} />
-                    <Choices head="What goes back in" tip="A share of the take that goes into the till. Upkeep comes out of it first, and the rest is there for improvements." xs={h.back} pick={(k) => act('back', k)} off={off} />
-                    <div className="small hs-till">In the till: <b>{money(h.till)}</b>. Upkeep is about {money(h.upkeep)} a month.</div>
+                    <Choices head="How the trade is worked" tip="Every trade has a decent way and a hungry way. Changing over loses you 5 points of custom, while people get used to it." xs={h.terms} pick={(k) => act('term', k)} off={off} />
                     <Choices head="Who it's for" tip="Changing it costs you some of the people you have." xs={h.crowd} pick={(k) => act('crowd', k)} off={off} />
-
-                    <div className="tab-label"><span><Hover tip="Men who stand in the place all month. Each is paid 3% of the take, and learns to run a house by watching one being run.">MEN AT THEIR POSTS</Hover></span><span>room for {h.postRoom}</span></div>
+                    <Choices head="What goes back in" tip="A share of the take that goes into the till. Upkeep comes out of it first, and the rest is there for improvements." xs={h.back} pick={(k) => act('back', k)} off={off} />
+                    <div className="tab-label"><span><Hover tip="Small earners under the same roof. Have as many as you like. Starting one costs 2 points of custom, and past the second, each one more drives off a little custom every month.">ON THE SIDE</Hover></span><span>{h.sides.filter((x) => x.on).length} going</span></div>
+                    {h.sides.map((x) => (
+                      <div key={x.key} className={`hs-fit${x.on ? ' have' : ''}`}>
+                        <Hover tip={x.hint}><span>{x.label}</span></Hover>
+                        <span className="small muted">{x.on ? `without it, ${signed(x.d)}` : signed(x.d)}</span>
+                        <span className="hs-do"><button type="button" className="btn" disabled={off} aria-pressed={x.on} onClick={() => act('side', x.key)}>{x.on ? 'Stop it' : 'Start it'}</button></span>
+                      </div>
+                    ))}
+                  </>
+                )}
+                {mine && tab === 'build' && (
+                  <>
+                    <div className="tab-label"><span><Hover tip={<>There is no limit to what can go in, or to how often each thing can be done over. The second time adds half as much again as the first, the third time a third, and each time costs 1.7 times the last. A place with a lot in it costs more to add to and more to keep up. The till pays first and your pocket pays the rest. If the place is taken, all of it goes with it.</>}>WHAT IS BUILT INTO IT</Hover></span><span>{h.fits.filter((f) => f.grade).length} in{h.grades > h.fits.filter((f) => f.grade).length ? `, ${h.grades} grades` : ''}</span></div>
+                    <div className="small hs-till"><Hover tip={`What the place has put by for itself, out of what goes back in. It holds up to ${money(h.tillMost)}, or the price of whatever it is saving for if that's more. Anything over that is divided like the rest of the take.`}><span>In the till</span></Hover>: <b>{money(h.till)}</b>. <Hover tip="Paid out of the till every month before anything else. If the till can't meet it, the place wears. Every grade past the third adds 6% to it."><span>Upkeep</span></Hover> is about {money(h.upkeep)} a month.{' '}
+                      {h.goal ? <>Saving for <b>{h.goal.label}</b>, {money(h.goal.cost)}. It buys it by itself the month it can.</> : <><Hover tip="Pick one thing with Save for it. The till keeps back enough for it and buys it the month it can, without asking you."><span>Saving</span></Hover> for nothing in particular.</>}
+                      {h.crowded > 0 && <> <Hover tip="Each improvement past the third makes the next new one 8% dearer to put in. Doing one over is not affected."><span>It's getting crowded</span></Hover>: anything new costs {h.crowded}% more.</>}</div>
+                    {h.groups.map((g) => <Built key={g.key} g={g} h={h} off={off} act={act} />)}
+                    {h.grow && (
+                      <div className="hs-grow">
+                        <Hover tip={`The next size up takes more and holds another man at a post. It has to be at ${h.grow.needs.cond} for condition and ${h.grow.needs.reg} for custom first, and it is shut for ${h.grow.days} days while the wall comes down.`}><span>Knock through into next door</span></Hover>
+                        <span className="small muted">{money(h.grow.cost)}</span>
+                        <span className="hs-do"><button type="button" className="btn" disabled={off || !!h.grow.off} onClick={() => act('grow')}>Knock through</button>
+                          <button type="button" className="plink small" disabled={off} aria-pressed={h.goal?.key === 'grow'} onClick={() => act('goal', 'grow')}>{h.goal?.key === 'grow' ? 'Stop saving' : 'Save for it'}</button></span>
+                        {h.grow.off && <span className="small muted why">{h.grow.off}</span>}
+                      </div>
+                    )}
+                  </>
+                )}
+                {mine && tab === 'men' && (
+                  <>
+                    <div className="tab-label"><span><Hover tip="Men who stand in the place all month. Each is paid 3% of the take, and learns to run a house by watching one being run. A bigger place has room for more of them, and so does the flat upstairs.">MEN AT THEIR POSTS</Hover></span><span>room for {h.postRoom}</span></div>
                     {h.posts.map((p) => (
                       <label key={p.key} className="hs-post"><Hover tip={p.hint}><span>{p.label}</span></Hover>
                         <select value={p.who?.ref.id ?? ''} disabled={off || !p.open || (!p.who && !p.men.length)} onChange={(e) => act('post', p.key, e.target.value ? Number(e.target.value) : undefined)}>
@@ -134,28 +198,36 @@ export function HouseSheet({ id: first, onClose }: { id: number; onClose: () => 
                       </label>
                     ))}
 
-                    <div className="tab-label"><span><Hover tip="Built into the walls. A bigger place has room for more. The till pays first and your pocket pays the rest. If the place is taken, they go with it.">WHAT IS BUILT INTO IT</Hover></span><span>{h.fits.filter((f) => f.have).length} of {h.fitRoom}</span></div>
-                    {h.fits.slice().sort((a, b) => Number(b.have) - Number(a.have) || b.d - a.d).map((f) => (
-                      <div key={f.key} className={`hs-fit${f.have ? ' have' : ''}`}>
-                        <Hover tip={f.desc}><span>{f.label}</span></Hover>
-                        <span className="small muted">{f.have ? (f.idle ? 'No use to this trade' : 'In') : `${money(f.cost)} · ${signed(f.d)}`}</span>
-                        {f.have
-                          ? sure === f.key ? <button type="button" className="btn" onClick={() => act('strip', f.key)}>Yes, rip it out</button> : <button type="button" className="btn" disabled={off} onClick={() => setSure(f.key)}>Rip out</button>
-                          : <button type="button" className="btn" disabled={off || !!f.off} onClick={() => act('fit', f.key)}>{f.off ?? 'Put in'}</button>}
-                      </div>
-                    ))}
-                    {h.grow && (
-                      <div className="hs-grow">
-                        <Hover tip={`The next size up takes more, holds another improvement and may hold another man. It has to be at ${h.grow.needs.cond} for condition and ${h.grow.needs.reg} for custom first, and it is shut for ${h.grow.days} days while the wall comes down.`}><span>Knock through into next door</span></Hover>
-                        <span className="small muted">{money(h.grow.cost)}</span>
-                        <button type="button" className="btn" disabled={off || !!h.grow.off} onClick={() => act('grow')}>Knock through</button>
-                        {h.grow.off && <span className="small muted why">{h.grow.off}</span>}
-                      </div>
-                    )}
-                    {!h.known && <p className="small"><Hover tip={`Keep condition and custom both at ${h.needs.cond} or better for ${h.needs.months} months running, and people start to say something about the place. You choose what.`}><span>A name</span></Hover>: {h.best ? `${h.best} of ${h.needs.months} months.` : 'nobody says anything about it yet.'}</p>}
                   </>
                 )}
-
+                {mine && tab === 'street' && (
+                  <>
+                    <div className="tab-label"><span><Hover tip="Something for one night. It takes an hour of yours, and the place needs two months before it can stand another. It goes by the best man there for it, you included, and by how many people already come.">PUT SOMETHING ON</Hover></span><span>{h.rest ? `not for ${h.rest}` : 'an hour of yours'}</span></div>
+                    {h.nights.map((n) => (
+                      <div key={n.key} className="hs-fit">
+                        <Hover tip={<><h5>{n.label}</h5><div>{n.desc}</div><div className="small" style={{ marginTop: 4 }}><b>If it goes well.</b> {n.good}</div><div className="small" style={{ marginTop: 4 }}><b>If it doesn't.</b> {n.bad}</div><div className="small muted" style={{ marginTop: 4 }}>It goes by {n.by}.</div></>}><span>{n.label}</span></Hover>
+                        <span className="small muted">{n.cost ? money(n.cost) : 'Free'} {'\u00b7'} {n.odds}% chance</span>
+                        <span className="hs-do"><button type="button" className="btn" disabled={off || !!n.off || !!h.rest || !!h.shut} title={n.off} onClick={() => act('night', n.key)}>Put it on</button></span>
+                      </div>
+                    ))}
+                    <div className="tab-label"><span><Hover tip="Every other place in this neighbourhood that runs the same trade costs you 5% of the take, up to 15%. Deal with one and it stops counting for two years. It takes an hour of yours, and you can try once every two months.">THE COMPETITION</Hover></span><span>{h.tried ? `not for ${h.tried}` : ''}</span></div>
+                    {!h.against.length && <p className="small muted">Nobody else in the neighbourhood is in this trade.</p>}
+                    {h.against.map((q) => (
+                      <div key={q.id} className="hs-spec">
+                        {cap(q.name)}, <span className="muted">{q.who}</span>{q.done && <span className="muted">. Out of your way for {q.done}</span>}
+                        {q.ways.map((x) => (
+                          <div key={x.key} className="hs-fit">
+                            <Hover tip={x.desc}><span>{x.label}</span></Hover>
+                            <span className="small muted">{x.cost ? money(x.cost) : 'Free'} {'\u00b7'} {x.odds}% chance</span>
+                            <span className="hs-do"><button type="button" className="btn" disabled={off || !!x.off || !!h.tried} title={x.off} onClick={() => act('rival', x.key)}>Do it</button></span>
+                          </div>
+                        ))}
+                      </div>
+                    ))}
+                  </>
+                )}
+                {(!mine || tab === 'be') && <>
+                    {mine && !h.known && <p className="small"><Hover tip={`Keep condition and custom both at ${h.needs.cond} or better for ${h.needs.months} months running, and people start to say something about the place. You choose what.`}><span>A name</span></Hover>: {h.best ? `${h.best} of ${h.needs.months} months.` : 'nobody says anything about it yet.'}</p>}
                 {h.specs.length > 0 && <div className="tab-label"><span><Hover tip="The right trade, the right people, the right men and the right room, all at once. A place answers to the best one it fits, and loses it the month something is missing.">WHAT IT COULD BE</Hover></span></div>}
                 {h.specs.map((s) => (
                   <div key={s.key} className={`hs-spec${s.on ? ' on' : ''}`}>
@@ -164,7 +236,9 @@ export function HouseSheet({ id: first, onClose }: { id: number; onClose: () => 
                   </div>
                 ))}
 
-                {h.orders.length > 0 && (
+                </>}
+
+                {h.orders.length > 0 && (!mine || tab === 'run') && (
                   <>
                     <div className="tab-label"><span><T k="hisway">OR LEAVE IT TO {h.mgr?.ref.sex === 'f' ? 'HER' : 'HIM'}</T></span></div>
                     <Choices head="Your orders" tip="He sees to all of it himself, out of the place's own money. He gets between 35% and 65% of the extra out of it, going by how good he is, and it takes none of your attention." xs={h.orders} pick={(k) => act('orders', k)} off={off} />
