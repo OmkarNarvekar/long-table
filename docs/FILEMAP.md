@@ -114,8 +114,6 @@ sim/unions.ts [362] Marriages between houses in the life, and what they are wort
 sim/variety.ts [77] More than one way to tell the letters that come most often: the slap in public, the beating, the offer of peace,
 sim/view.ts [526] What the player can see. Information is the scarce resource; this is where the fog lives.
 sim/view2.ts [239] Layer 2 views: the street map, the Family, the Ledger. Filtered through the fog like everything else.
-sim/view2.ts [239] Layer 2 views: the street map, the Family, the Ledger. Filtered through the fog like everything else.
-sim/view2.ts [239] Layer 2 views: the street map, the Family, the Ledger. Filtered through the fog like everything else.
 sim/view3.ts [474] Views for the work, the seats of power, the law and the yard. Filtered through the fog like everything else.
 sim/viewfavours.ts [90] The book of debts and the word going round, as the player reads them: the Ledger, the House page and a person's own page.
 sim/viewtypes.ts [535] Shapes the simulation hands to the screens. Everything here has already been filtered through the fog.
@@ -184,16 +182,16 @@ sim/threads/blue.ts [209] Your own man in blue. A neighbour's child wants to be 
 sim/threads/bond.ts [217] Bond: a relation inside the family that is built, or lost, one scene at a time. A favour asked, a confidence given, a
 sim/threads/courting.ts [151] Courting: a faction inside the player's own outfit wants him, or, if he is the boss, wants something from him.
 sim/threads/file.ts [206] The detective with a file on you. Most policemen have a precinct. This one has you. Nobody told him to, he isn't paid any extra
-sim/threads/index.ts [165] The Threads engine. Once a month every story that is due has its next turn: if the player is in it, the turn is a letter
+sim/threads/index.ts [174] The Threads engine. Once a month every story that is due has its next turn: if the player is in it, the turn is a letter
 sim/threads/kit.ts [110] Threads: the stories that run between people for months or years. A scene on its own is over by the end of the month;
-sim/threads/ladder.ts [546] The ladder. Two stories the player lives through on his way up, each told as a run of scenes rather than a number
+sim/threads/ladder.ts [559] The ladder. Two stories the player lives through on his way up, each told as a run of scenes rather than a number
 sim/threads/place.ts [182] An open place among the Button Men or the Bag Men. The small brother of the race for a capo's chair (ladder.ts): the word goes
 sim/threads/plan.ts [220] Plan: a campaign against another outfit, told as the months before the blow rather than the blow. A boss who wants a
 sim/threads/rivalry.ts [267] Rivalry: two men of the same outfit who cannot stand each other, or cannot stop competing. A thing is said, the crew
 sim/threads/skirmish.ts [176] Skirmish: two crews from different outfits who keep running into each other. A truck is taken, a bar pays two masters,
 sim/threads/squad.ts [186] A crooked squad. Four detectives and one car, gone into business for themselves: they rob card rooms with their badges on, sell...
 sim/threads/vendetta.ts [249] Vendetta: a wrong that will not be let go, kept like a ledger. The player's own is told in the second person, a choice at
-sim/threads/view.ts [138] What the Threads page shows: the player's own schemes, the road up, the stories he is in, the ones he hears of, and the
+sim/threads/view.ts [142] What the Threads page shows: the player's own schemes, the road up, the stories he is in, the ones he hears of, and the
 
 ## src/ui (React UI and the client that talks to the worker)
 ui/App.tsx [287] App shell: nav, which screen shows, save and export
@@ -242,7 +240,7 @@ ui/screens/Seats.tsx [87] Seats of Power
 ui/screens/Spend.tsx [93] Spending: ways to spend money, in groups
 ui/screens/Start.tsx [149] The start screen
 ui/screens/Talk.tsx [202] Two people at a table. The sit-down is one sheet of paper: who he is and how he is taking it on the left, what has been
-ui/screens/Threads.tsx [149] Threads (T): the stories that run for months
+ui/screens/Threads.tsx [152] Threads (T): the stories that run for months
 ui/screens/WarRoom.tsx [214] The War Room (X): wars and crackdowns
 ui/screens/Work.tsx [421] The Work: jobs, approach, crew and split
 ui/screens/Yard.tsx [242] The Yard: prison (Halloran Island, Coldwater, the federal pen)

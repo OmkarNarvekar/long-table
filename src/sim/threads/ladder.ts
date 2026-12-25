@@ -255,6 +255,8 @@ const eligible = (c: Ctx, o: Outfit, p: Person) => p.rank === 'soldier' && p.sex
 export const RACE_DAYS = 330;
 /** The longest a race is let to run at all, for one that has stalled (the player in prison, say, or an old save). */
 export const RACE_MAX = 365;
+/** The most days a race may stand on one stage. A healthy stage takes about two months. */
+export const RACE_STALL = 150;
 
 export function holdsSeat(c: Ctx, o: Outfit, capos: number, want: number): boolean {
   const { w } = c;
@@ -289,7 +291,15 @@ function where(c: Ctx, t: Thread): string {
   const days = Math.max(0, t.next - c.w.day);
   const n = STAGES.indexOf(t.stage) + 1;
   const letter = c.w.pending.some((d) => d.kind === 'thread_beat' && d.ctx.th === t.id);
-  return `Step ${n} of 5. ${letter ? 'A letter is waiting on your desk.' : days <= 7 ? 'The next turn is within a week.' : `The next turn is in about ${Math.round(days / 7)} weeks.`} ${NEXT[t.stage] ?? ''}`;
+  return `Step ${n} of 5. ${letter ? 'A letter is waiting on your desk.' : days <= 7 ? 'The next turn is within a week.' : `The next turn is in about ${days < 11 ? 'a week' : `${Math.round(days / 7)} weeks`}.`} ${NEXT[t.stage] ?? ''}`;
+}
+
+/** For the card on the Threads page: how far along the race is, in place of a heat word that would always read quiet. */
+export function raceProgress(c: Ctx, t: Thread): { word: string; pct: number } {
+  const n = Math.max(1, STAGES.indexOf(t.stage) + 1);
+  const days = Math.max(0, t.next - c.w.day);
+  const letter = c.w.pending.some((d) => d.kind === 'thread_beat' && d.ctx.th === t.id);
+  return { word: `step ${n} of 5${letter ? ', a letter is waiting' : days <= 7 ? ', next turn this week' : `, next turn in about ${days < 11 ? 'a week' : `${Math.round(days / 7)} weeks`}`}`, pct: n * 20 };
 }
 
 const race: Arc = {
@@ -308,6 +318,9 @@ const race: Arc = {
     if (!p || p.id !== t.a || !isAlive(p)) return 'passed';
     if (!o || o.dissolved) return 'gone';
     if (p.rank !== 'soldier') return p.rank === 'capo' ? 'won' : 'gone';
+    // a race that has stood on one stage for five months is going nowhere, whatever the old state says
+    if (t.vars.at === undefined) t.vars.at = c.w.day;
+    if (c.w.day - num(t, 'at') >= RACE_STALL) return 'stalled';
     // a race that has run past any honest length is let go, whatever stage it is stuck at (an old save can still hold one)
     if (c.w.day - t.since >= RACE_MAX) return 'lapsed';
     if (members(c.w, o).filter((q) => q.rank === 'capo').length >= capoWant(members(c.w, o)) && (t.stage !== 'choice' || c.w.day - t.since >= RACE_DAYS)) return 'filled';

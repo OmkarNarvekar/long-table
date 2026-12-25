@@ -312,7 +312,7 @@ function wants(c: Ctx, x: X, cr: Person): string {
     case 'stand': return `There is something between ${him(cr)} and ${q ? nm(q) : 'another man'}. On Friday ${he(cr)} is eating at the Grotto Azzurra, at the table by the door, and ${he(cr)} wants people to see you eating with ${him(cr)}.`;
     case 'word': return `${He(cr)} has carried other men's bags for long enough. ${He(cr)} wants you to say ${his(cr)} name upstairs, on a Sunday, when they are in a good mood.`;
     case 'trucks': return `Three trucks are coming through ${w.hoods[Number(x.hood)]?.name ?? 'your streets'} on Thursday night with their lights off. They belong to ${w.outfits[cr.outfitId ?? -1]?.name ?? 'his people'}. ${He(cr)} would like nobody on the corners to find that interesting.`;
-    case 'godfather': return `There is a baby. ${k?.first ?? 'It'} is ${k ? Math.max(1, Math.round((w.day - k.born) / 7)) : 3} weeks old and has ${his(cr)} chin. ${He(cr)} wants you to stand godfather, and the godfather buys the gown.`;
+    case 'godfather': return `There is a baby. ${k?.first ?? 'It'} is ${!k ? '3 weeks' : w.day - k.born < 11 ? 'a week' : `${Math.round((w.day - k.born) / 7)} weeks`} old and has ${his(cr)} chin. ${He(cr)} wants you to stand godfather, and the godfather buys the gown.`;
     case 'dinner': return pick([
       `There is a dinner at the Commodore on the ${['fourteenth', 'nineteenth', 'twenty-first', 'twenty-sixth'][cr.id % 4]}. A table of ten is ${amt}. ${He(cr)} would like yours to be near the front, with people sitting at it.`,
       `${He(cr)} is giving a dinner at the Commodore for a man who is retiring, and nobody likes the man. A table is ${amt}. ${He(cr)} needs ten people who can clap.`,
