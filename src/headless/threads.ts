@@ -18,7 +18,7 @@ import { holdsSeat } from '../sim/threads/ladder';
 import { threadsView, type ThreadsView } from '../sim/threads/view';
 import { startFaction } from '../sim/family';
 import { definingMemory, swearVendetta } from '../sim/hostility';
-import { members } from '../sim/outfits';
+import { capoWant, members } from '../sim/outfits';
 import { resolveDecision } from '../sim/events';
 import { tidy } from '../sim/prose';
 import { ctxOf, ensureIndex, isAlive } from '../sim/world';
@@ -188,12 +188,12 @@ function begin(kind: ThreadKind, w0: World, run: number): { w?: World; why?: str
   w.player.auto = false; w.pending = []; w.player.ap = 8;
   const others = Object.values(w.outfits).filter((x) => !x.dissolved && x.id !== o.id);
   w.threads = threadsOf(w).filter((t) => t.kind !== kind);   // a fresh one, not the old one that has already run its course
-  if (kind === 'race') { const cp = members(w, o).find((m) => m.rank === 'capo' && m.id !== p.id); if (cp) cp.rank = 'soldier'; }   // a chair to fight for
+  if (kind === 'race') { for (let k = 0; k < 4 && members(w, o).filter((m) => m.rank === 'capo').length >= capoWant(members(w, o)); k++) { const cp = members(w, o).find((m) => m.rank === 'capo' && m.id !== p.id); if (!cp) break; cp.rank = 'soldier'; } }   // a chair to fight for: one fewer capo than the outfit wants
   switch (kind) {
     case 'oath': p.rank = 'associate'; p.traits = p.traits.filter((x) => x !== 'made'); ARCS.oath!.seed!(c, circleOf(c)); break;
     case 'race': {
       p.rank = 'soldier'; if (!p.traits.includes('made')) p.traits.push('made');
-      p.standing = Math.max(p.standing, 40); p.joined = w.day - 6 * 365; p.born = Math.min(p.born, w.day - Math.round(28 * 365.25));
+      p.standing = Math.max(p.standing, 70); p.joined = w.day - 6 * 365; p.born = Math.min(p.born, w.day - Math.round(28 * 365.25));
       if (w.player.marks) delete w.player.marks['race:last'];
       holdsSeat(c, o, 0, 1);
       break;

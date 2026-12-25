@@ -68,7 +68,7 @@ export function openThread(c: Ctx, kind: ThreadKind, o: Open): Thread {
 
 /** Move to the next stage and say when it happens. */
 export function go(c: Ctx, t: Thread, stage: string, wait: [number, number]) {
-  t.stage = stage; t.next = c.w.day + c.rng.int(wait[0], wait[1]);
+  t.stage = stage; t.next = c.w.day + c.rng.int(wait[0], wait[1]); t.vars.at = c.w.day;
   // a quarrel that has come to a break is a rivalry in the engine's sense: both men are marked (ties.ts)
   if (t.kind === 'rivalry' && stage === 'break' && t.vars.tone !== 'friendly') {
     const a = P(c.w, t.a), b = P(c.w, t.b);
