@@ -4,6 +4,7 @@ import type { PlaceSetting, PlaceView } from '../../sim/ground';
 import type { VenueView } from '../../sim/viewtypes';
 import { useNav } from '../components';
 import { sim } from '../client';
+import { HouseSheet } from './PlaceBooks';
 
 /** How one of the player's places is run: how hard, what it runs, who minds it, and letting it go. Folded until it is asked for. */
 export function PlaceRun({ v, run }: { v: VenueView; run: PlaceView }) {
@@ -11,6 +12,7 @@ export function PlaceRun({ v, run }: { v: VenueView; run: PlaceView }) {
   const [open, setOpen] = useState(false);
   const [said, setSaid] = useState<string>();
   const [sure, setSure] = useState(false);
+  const [books, setBooks] = useState(false);
   const set = async (what: PlaceSetting, value?: string | number) => {
     const r = await sim.command<string>({ c: 'place', id: v.id, set: what, value });
     setSaid(r || undefined); setSure(false);
@@ -19,7 +21,9 @@ export function PlaceRun({ v, run }: { v: VenueView; run: PlaceView }) {
   const pace = run.paces.find((x) => x.key === run.pace)!;
   return (
     <div className="place-run">
-      <button type="button" className="plink small" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Close the books' : `How it's run: ${pace.label.toLowerCase()}`}</button>
+      <button type="button" className="plink small" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Fold it away' : `How it's run: ${pace.label.toLowerCase()}`}</button>
+      {run.racket && <> <button type="button" className="plink small" onClick={() => setBooks(true)}>Open its books</button></>}
+      {books && <HouseSheet id={v.id} onClose={() => setBooks(false)} />}
       {open && (run.locked ? <p className="small muted">{run.locked}</p> : (
         <div className="place-set">
           <div className="seg" role="group" aria-label="How hard it is run">
@@ -32,7 +36,7 @@ export function PlaceRun({ v, run }: { v: VenueView; run: PlaceView }) {
               {run.minders.map((x) => <option key={x.ref.id} value={x.ref.id}>{x.you ? 'You' : `${x.ref.first} ${x.ref.last}`} · head for money {x.acumen} · discretion {x.discretion} · nerve {x.nerve}</option>)}
             </select>
           </label>
-          <div className="small muted">A head for money brings more in (a master about 40% more than a middling man) and decides how many places he can mind: one to four, and one more for each step up the table. Discretion keeps the heat off, and nerve helps hold the place. Changing the man takes an hour.</div>
+          <div className="small muted">A head for money brings more in (a master about half as much again as a middling man) and decides how many places he can mind: one to four, and one more for each step up the table. Discretion keeps the heat off, and nerve helps hold the place. Changing the man takes an hour.</div>
           <label className="small">What it runs
             <select className="wide" value={run.racket ?? ''} onChange={(e) => { if (e.target.value) void set('racket', e.target.value); }}>
               {!run.racket && <option value="">Nothing</option>}

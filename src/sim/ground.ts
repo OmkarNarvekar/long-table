@@ -16,6 +16,7 @@ import { outNow } from './out';
 import { earsIn } from './watch';
 import { first, He, nm } from './text';
 import { ref } from './view';
+import { houseFactors, houseLost, housesMonthly, houseTurned, watched } from './house';
 
 export type PlaceSetting = 'pace' | 'racket' | 'mind' | 'drop' | 'callin';
 const me = (w: World) => w.people[w.player.charId];
@@ -37,17 +38,18 @@ const LIFT = 1.25;
 
 /** What the state of a place does to its month: the money, and the heat it draws. */
 export function placeFactors(w: World, v: Venue, mgr: Person | undefined): { take: number; heat: number } {
-  const p = paceOfPlace(v);
+  const p = paceOfPlace(v), h = houseFactors(w, v, mgr);
   return {
-    take: p.take * ((v.boostUntil ?? 0) > w.day ? LIFT : 1),
+    take: p.take * ((v.boostUntil ?? 0) > w.day ? LIFT : 1) * h.take,
     // a man who talks draws eyes to the place he stands in, and a quiet one does not
-    heat: p.heat * (mgr ? 1 + (7 - skill(mgr, 'discretion')) / 30 : 1.1),
+    heat: h.heat * p.heat * (mgr ? 1 + (7 - skill(mgr, 'discretion')) / 30 : 1.1),
   };
 }
 /** Does the man who runs it keep some back? Only in the player's outfit, where somebody might look at the figures. */
 export function skims(w: World, v: Venue, mgr: Person): boolean {
   const pl = me(w);
   if (!pl || mgr.id === pl.id || mgr.outfitId !== pl.outfitId || v.owner !== pl.outfitId || !has(mgr, 'greedy')) return false;
+  if (watched(w, v)) return false;
   const over = P(w, mgr.capo) ?? P(w, w.outfits[v.owner!]?.boss);
   return !!over && loyalty(w, mgr.id, (isOwn(w, mgr) ? pl : over).id) < 18;
 }
@@ -180,7 +182,7 @@ export function setPlace(c: Ctx, id: number, set: PlaceSetting, value?: string |
       if (!racketsAt(w, v, o).includes(k)) return 'You could not run that from there.';
       if (v.racket === k) return '';
       if ((v.turning ?? 0) > w.day) return 'They are still carrying the last lot out.';
-      v.racket = k; v.turning = w.day + TURNING; v.earned = 0;
+      v.racket = k; v.turning = w.day + TURNING; v.earned = 0; houseTurned(v);
       return say(`${cap(v.name)} will run ${RACKETS[k].label}. It makes nothing for a month while they carry the old things out and the new things in.`);
     }
     case 'mind': {
@@ -218,7 +220,7 @@ function callIn(c: Ctx, v: Venue, pl: Person, o: Outfit): string {
 }
 
 /** A place that changes hands starts clean. */
-export function clearPlace(v: Venue) { v.pace = undefined; v.turning = undefined; v.guardUntil = undefined; v.boostUntil = undefined; v.weak = undefined; v.owes = undefined; v.skim = undefined; v.won = undefined; }
+export function clearPlace(v: Venue) { houseLost(v); v.pace = undefined; v.turning = undefined; v.guardUntil = undefined; v.boostUntil = undefined; v.weak = undefined; v.owes = undefined; v.skim = undefined; v.won = undefined; }
 
 /** Monthly: an underboss who has been given the street runs the hot places quietly and the rest as they are. */
 export function groundMonthly(c: Ctx) {
@@ -227,6 +229,7 @@ export function groundMonthly(c: Ctx) {
     if (v.weak && v.weak.until <= w.day) v.weak = undefined;
     if (v.owes && v.owes.until <= w.day) v.owes = undefined;
   }
+  housesMonthly(c);
   const pl = me(w);
   if (!pl || pl.outfitId === null || pl.rank !== 'boss' || w.player.auto || !delegated(w, 'street')) return;
   for (const v of w.venues) if (v.owner === pl.outfitId) {

@@ -232,7 +232,7 @@ export const ORDERS: Story[] = stories([
       return [
         off('modest', `"A small envelope. Nothing that embarrasses anybody."`, `${money(a)}. Correct, and forgotten by Monday.`, short(p, a)),
         off('fine', `"A proper gift. A silver cup, with the date, engraved."`, `${money(b)}. The kind of gift that is put on the sideboard where visitors see it.`, short(p, b)),
-        off('lavish', `"Something they'll talk about at the wake."`, `${money(d)}. It will be remembered. By your capo too, who gave less.`, short(p, d)),
+        off('lavish', `"Something they'll talk about at the wake."`, `${money(d)}. It will be remembered, and by the men who gave less.`, short(p, d)),
         opt('skip', '"I can\'t be there. Something came up."', 'The old man does not say a word. That is the worst part.'),
       ];
     },
@@ -245,7 +245,7 @@ export const ORDERS: Story[] = stories([
       pay(p, n);
       esteem(w, boss, p, 'christening_gift', k === 'lavish' ? 10 : k === 'fine' ? 6 : 3);
       standing(p, k === 'lavish' ? 3 : k === 'fine' ? 1 : 0);
-      if (k === 'lavish') { rep(p, 'generosity', 2); if (rng.chance(0.35)) { slight(w, up, p, 'outshone', 5); return `${boss.first} held the baby up to the light and said the name of the family, and then looked down the church until he found you. ${up.first}, two pews ahead, never turned around. His neck went red above the collar. He hasn't mentioned it. It will be a long winter, and a cold one.`; } }
+      if (k === 'lavish') { rep(p, 'generosity', 2); if (up.id !== boss.id && rng.chance(0.35)) { slight(w, up, p, 'outshone', 5); return `${boss.first} held the baby up to the light and said the name of the family, and then looked down the church until he found you. ${up.first}, two pews ahead, never turned around. His neck went red above the collar. He hasn't mentioned it. It will be a long winter, and a cold one.`; } }
       return k === 'lavish' ? `The baby was baptised in front of the biggest cup in the church, and the priest had to move the candles. ${boss.first} put his hand on your shoulder on the steps and kept it there a second longer than he needed to, and every man within thirty feet saw the second.` : k === 'fine' ? `The cup went on the sideboard, between the Madonna and the photograph of the old country, where every visitor will see it for the next forty years, and some will pick it up to look at the price on the bottom.` : `The envelope went into a bowl with thirty others, between a lace handkerchief and a tin of anchovies. Nobody could tell which was yours. That was the idea. That was also the trouble.`;
     },
   },

@@ -291,7 +291,7 @@ function where(c: Ctx, t: Thread): string {
   const days = Math.max(0, t.next - c.w.day);
   const n = STAGES.indexOf(t.stage) + 1;
   const letter = c.w.pending.some((d) => d.kind === 'thread_beat' && d.ctx.th === t.id);
-  return `Step ${n} of 5. ${letter ? 'A letter is waiting on your desk.' : days <= 7 ? 'The next turn is within a week.' : `The next turn is in about ${Math.round(days / 7)} weeks.`} ${NEXT[t.stage] ?? ''}`;
+  return `Step ${n} of 5. ${letter ? 'A letter is waiting on your desk.' : days <= 7 ? 'The next turn is within a week.' : `The next turn is in about ${days < 11 ? 'a week' : `${Math.round(days / 7)} weeks`}.`} ${NEXT[t.stage] ?? ''}`;
 }
 
 /** For the card on the Threads page: how far along the race is, in place of a heat word that would always read quiet. */
@@ -299,7 +299,7 @@ export function raceProgress(c: Ctx, t: Thread): { word: string; pct: number } {
   const n = Math.max(1, STAGES.indexOf(t.stage) + 1);
   const days = Math.max(0, t.next - c.w.day);
   const letter = c.w.pending.some((d) => d.kind === 'thread_beat' && d.ctx.th === t.id);
-  return { word: `step ${n} of 5${letter ? ', a letter is waiting' : days <= 7 ? ', next turn this week' : `, next turn in about ${Math.round(days / 7)} weeks`}`, pct: n * 20 };
+  return { word: `step ${n} of 5${letter ? ', a letter is waiting' : days <= 7 ? ', next turn this week' : `, next turn in about ${days < 11 ? 'a week' : `${Math.round(days / 7)} weeks`}`}`, pct: n * 20 };
 }
 
 const race: Arc = {

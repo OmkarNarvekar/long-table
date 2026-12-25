@@ -70,6 +70,11 @@ yes somebody has to square the one who had him. Take him without a word and that
 crew gets tighter or looser with how its men are treated. Each place you have a say in can be run quietly or squeezed, handed
 to another man, turned to another trade or let go, and a job done there leaves its mark on it for a season.
 
+You can play tall. Take three places in hand (up to six, for a man who is good at it) and open their books: what goes back in,
+who the place is for, who stands on the book, the floor and the door, what is built into the walls, and which of your trades
+feed one another. Every plus and minus is on the page, and so is what each choice would be worth a year from now. Or play
+wide: one order from the Ledger, and every man who minds a place for you runs it himself, as well as he knows how.
+
 Families who owe yours can be called on to put one of theirs to work for you off the books: a deniable, who carries,
 watches, drives, burns and takes the fall, until their nerves go.
 

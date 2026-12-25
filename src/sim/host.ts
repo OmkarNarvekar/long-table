@@ -19,6 +19,7 @@ import { realKin } from './realkin';
 import { forgetStanding, governStanding } from './standing';
 import { CONSOLE_HELP, parseConsole, runCheat, type CheatCmd, type CheatResult } from './cheats';
 import type { Summary } from './viewtypes';
+import { ordersAll, houseAct, inHandView, type HouseAct } from './house';
 import { familyView, ledgerView, mapView, venueDetail } from './view2';
 import { orgView } from './orgview';
 import { performBusiness } from './table';
@@ -100,6 +101,7 @@ export type Query =
   | { q: 'epilogue' }
   | { q: 'book'; level?: 'front' | 'news' | 'all'; noJobs?: boolean }
   | { q: 'kept' }
+  | { q: 'inhand'; id: number }
   // between two people (talk/)
   | { q: 'places'; id: number }
   | { q: 'talk' }
@@ -151,6 +153,8 @@ export type Command =
   | { c: 'match'; mine: number; other: number; terms: MatchTerms }
   | { c: 'kin'; key: string; target: number }
   | { c: 'heir'; key: string; target: number }
+  | { c: 'orders'; key?: string }
+  | { c: 'house'; id: number; act: HouseAct; key?: string; who?: number }
   | { c: 'place'; id: number; set: PlaceSetting; value?: string | number }
   | { c: 'war'; key: string; target: number; arg?: number }
   | { c: 'cheat'; cmd: CheatCmd }
@@ -258,6 +262,7 @@ export class SimHost {
       case 'placenames': return w.venues.map((v) => ({ id: v.id, name: v.name, hood: v.hood, hoodName: w.hoods[v.hood]?.name ?? '', kind: v.kind, street: v.street }));
       case 'family': return familyView(w);
       case 'org': return orgView(w, q.id);
+      case 'inhand': return inHandView(w, q.id);
       case 'ledger': return ledgerView(w);
       case 'spend': { const v = spendView(w); const pl = w.people[w.player.charId]; if (pl) v.living = livingCost(w, pl); return v; }
       case 'venue': return venueDetail(w, q.id);
@@ -362,6 +367,8 @@ export class SimHost {
       case 'match': return cmdMatch(this.c, cmd.mine, cmd.other, cmd.terms);
       case 'kin': return cmdKin(this.c, cmd.key, cmd.target);
       case 'heir': return cmdHeir(this.c, cmd.key, cmd.target);
+      case 'orders': return ordersAll(this.c, cmd.key);
+      case 'house': return houseAct(this.c, cmd.id, cmd.act, cmd.key, cmd.who);
       case 'place': return setPlace(this.c, cmd.id, cmd.set, cmd.value);
       case 'war': return cmdWar(this.c, cmd.key, cmd.target, cmd.arg);
       case 'cheat': { this.snapshot(); const r = runCheat(this.c, cmd.cmd); forgetStanding(this.w); return r; }

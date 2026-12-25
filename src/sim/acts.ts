@@ -181,7 +181,7 @@ export function failedHit(c: Ctx, actor: Person, target: Person, place?: string,
   remember(w, target.id, b, { kind: 'wound', act: 'tried_to_kill', w: 55, place: pl, deed: deed.id });
   for (const k of closeKin(w, target)) if (isAlive(k)) learn(c, deed, k, suspect(c, deed, k));
   if (!target.traits.includes('scarred') && rng.chance(0.4)) gainTrait(w, target, 'scarred', `lived through a try at ${pl}, ${yearOf(w.day)}`);
-  if (!target.nick && rng.chance(0.3)) { target.nick = rng.pick(NICKS.survivor); target.nickWhy = `${yearOf(w.day)}: a try on a life was lived through at ${pl}`; }
+  if (!target.nick && rng.chance(0.3)) { target.nick = rng.pick(NICKS.survivor); target.nickWhy = `${yearOf(w.day)}: a try on a life was lived through ${pl}`; }
   if (!quiet) chron(w, { kind: 'attempt', head: `${target.first} ${target.last} survives`, text: failedHitText(rng, target, pl), people: [target.id, actor.id], houses: [target.houseId], weight: 3, public: true });
   if (target.id === w.player.charId) raise(c, 'survived_attempt', { believed: b, deed: deed.id });
 }

@@ -165,12 +165,13 @@ export function raidOn(c: Ctx, s: Seat, o: Outfit, places: Venue[], how: { days?
   let seized = 0;
   for (const v of places) {
     const [lo, hi] = how.days ?? [30, 90];
-    v.closedUntil = Math.max(v.closedUntil ?? 0, w.day + rng.int(lo, hi));
-    seized += v.stash; v.stash = 0; v.heat *= 0.35;
+    v.closedUntil = Math.max(v.closedUntil ?? 0, w.day + Math.round(rng.int(lo, hi) * (v.book?.fit.includes('steel') ? 0.5 : 1)));
+    seized += v.stash; v.stash = 0;
+    if (v.book?.till) { const n = Math.round(v.book.till * 0.5); seized += n; v.book.till -= n; } v.heat *= 0.35;
     const cut = Math.round(Math.min(Math.max(0, o.cash), 260 * v.tier) * 0.5);
     o.cash -= cut; seized += cut;
     const g = P(w, v.manager);
-    if (g && isAlive(g) && !isInside(w, g) && rng.chance(how.arrest ?? 0.5)) {
+    if (g && isAlive(g) && !isInside(w, g) && rng.chance((how.arrest ?? 0.5) * (v.book?.fit.includes('backway') ? 0.5 : 1))) {
       if (g.id === you?.id) { addHeat(g, 7); taken.push(g); w.metrics.arrests++; }
       else if (pinch(c, g, rng.int(25, 130))) taken.push(g);
     }

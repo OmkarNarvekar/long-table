@@ -792,9 +792,9 @@ export function oddsOf(w: World, job: Job, approachKey?: string, crewIds?: numbe
   const friends = leader.id === w.player.charId ? crew.filter((x) => leader.friends?.includes(x.id)).length : 0;
   if (friends) { p += Math.min(0.06, friends * 0.03); notes.push(friends === 1 ? 'a friend at your back' : 'friends at your back'); }
   if (leader.id === w.player.charId && crew.length && set >= 1) { p += Math.min(0.08, set * 0.02); notes.push('a crew that knows each other'); }
-  if (leader.id === w.player.charId) { const t = crewOdds(w, [leader, ...crew]); p += t.odds; if (t.note) notes.push(t.note); }
+  if (leader.id === w.player.charId) { const t = crewOdds(w, [leader, ...crew], def.cat); p += t.odds; if (t.note) notes.push(t.note); }
   const known = crewName(w, leadOf(leader)) === def.cat;
-  if (known) { p += 0.03; notes.push('the crew is known for it'); }
+  if (known) { p += P(w, leadOf(leader))?.rank === 'capo' ? 0.05 : 0.03; notes.push('the crew is known for it'); }
   if (job.source === 'tip' || job.source === 'crew') { p += 0.05; notes.push('inside information'); }
   const heatH = w.hoodState[job.hood]?.heat ?? 0;
   p -= heatH / 400;

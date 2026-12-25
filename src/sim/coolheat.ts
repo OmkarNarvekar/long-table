@@ -42,8 +42,14 @@ export function envelopeEffect(w: World, o: Outfit, ok: boolean, frac = 1) {
 // ---------------------------------------------------------------- passing the hat
 /** What the Department costs to put envelopes through, in the money of the year. */
 export const hatTarget = (w: World) => price(w, 1800);
-/** What a made man is asked to put in the hat: it goes with his place. */
-export const hatShare = (w: World, p: Person) => asked(w, p, 450);
+/** What a made man is asked to put in the hat: it goes with his place, and it is less for everybody when there are more of them.
+ *  If every man pays, the hat comes to half as much again as is wanted, because some of them never do. */
+export function hatShare(w: World, p: Person): number {
+  const full = asked(w, p, 450), o = p.outfitId === null ? undefined : w.outfits[p.outfitId];
+  if (!o) return full;
+  const all = members(w, o).filter((m) => (m.rank === 'boss' || GIVERS.includes(m.rank)) && isAlive(m) && !m.inside).reduce((s, m) => s + asked(w, m, 450), 0);
+  return Math.max(10, Math.round((full * Math.min(1, (hatTarget(w) * 1.5) / Math.max(1, all))) / 10) * 10);
+}
 const GIVERS = ['capo', 'underboss', 'consigliere', 'soldier'];
 /** The made men who are asked, apart from the one passing the hat and the player (who gets a letter). */
 export const hatGivers = (w: World, o: Outfit, by: Person): Person[] =>
@@ -121,7 +127,7 @@ export function coolOffers(w: World): CoolOffer[] {
     const n = hatGivers(w, o, pl).length, share = hatShare(w, pl);
     add({ key: 'hat', scope: 'outfit', label: 'Pass the hat round the made men', odds: outfitBribeOdds(w, o.id), cost: share,
       no: cold(o.heat ?? 0, 'The outfit') ?? (n < 2 ? 'There are too few made men to pass a hat to.' : (o.hatDay !== undefined && w.day - o.hatDay < 150 ? 'The hat went round not long ago.' : undefined)),
-      hint: `Every capo, underboss, consigliere and soldier puts in by his rank, and you put in first. The pot goes through the Department like the envelopes, and takes off less if it comes up short. A man who is sore pays short or not at all, and you will remember who. The most it can raise is $${hatTarget(w).toLocaleString()}.` });
+      hint: `Every capo, underboss, consigliere and soldier puts in by his rank, and you put in first. The pot goes through the Department like the envelopes, and takes off less if it comes up short. A man who is sore pays short or not at all, and you will remember who. It takes $${hatTarget(w).toLocaleString()} to cover the city.` });
   }
   if (o && TOP.includes(pl.rank)) {
     add({ key: 'stand_down', scope: 'outfit', label: 'Order everybody to stand down', odds: 1, cost: 0, no: cold(o.heat ?? 0, 'The outfit'),

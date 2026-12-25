@@ -19,6 +19,9 @@ const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1)
 const PLAIN: Record<string, string> = {
   twofaced: 'Gets ahead behind other men\'s backs, and hides it until he is caught', coward: 'Lets another man take the blame, sends another man to the fight, and hides it until he is caught', smooth: 'Knows how to flatter a boss', envious: 'Puts stories about better placed men in the boss\'s ear', ambitious: 'Always puts his name up for a chair', content: 'Hardly ever puts his name up for a chair', diligent: 'Does more jobs, and is looked at sooner for a seat', lazy: 'Does fewer jobs, and is looked at later for a seat', just: 'As a boss, rules on the case and not the man',
   made: 'Protected: no one may touch him without permission', kinslayer: 'His own blood hold it against him', sickly: 'Starts with poor health', marked: 'Someone is planning to kill him',
+  bookman: 'In a place that is in hand, 5% more reaches you and nothing is kept back', goodhost: 'In a place that is in hand, people start coming back half as fast again',
+  housekeeper: 'In a place that is in hand, things wear out 40% more slowly', tightfist: 'In a place that is in hand, the upkeep costs half, and people come back a little more slowly',
+  quiethouse: 'In a place that is in hand, a quarter less heat', slack: 'In a place that is in hand, things wear out 30% faster',
   honest: 'Hard to bribe', crooked: 'Easy to bribe', didtime: 'Knows prison, and stands a little better in court',
 };
 

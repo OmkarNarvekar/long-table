@@ -12,7 +12,7 @@ import { rankValue } from '../outfits';
 import { SHOP_KINDS } from '../proprietors';
 import { seatsOf } from '../seats';
 import { addHeat as hoodHeat, claimVenue, moveSentiment } from '../street';
-import { first, He, nm } from '../text';
+import { first, He, nm, notYourCapo } from '../text';
 import { helpWith, openTroubles, troubleLine, troubleTopic, waysToHelp, zOf, type Way } from '../troubles';
 import { isHiding } from '../war';
 import { brief, CITY, civilian, CLERGY, free, inLife, kinWord, money, POLICE, price, titled, turfOf, yours } from './kit';
@@ -443,7 +443,7 @@ export function serviceFor(w: World, pl: Person, d: Person, s: ServiceDef, fs = 
   if (inside && s.key !== 'forgive' && s.key !== 'money') return undefined;
   const can = s.can(x);
   if (can === false) return undefined;
-  const block = typeof can === 'string' ? can : FAVOUR_WEIGHT[f.size] < FAVOUR_WEIGHT[s.takes] ? `it is more than ${he(d)} owes you` : undefined;
+  const block = typeof can === 'string' ? notYourCapo(pl.rank, can) : FAVOUR_WEIGHT[f.size] < FAVOUR_WEIGHT[s.takes] ? `it is more than ${he(d)} owes you` : undefined;
   return { key: s.key, label: s.label(x), hint: s.hint(x), block, odds: s.key === 'forgive' ? undefined : callOdds(w, f, d, pl, costOf(s, x)), favour: f, takes: s.takes };
 }
 
