@@ -16,7 +16,7 @@ sim/commission.ts [178] The Commission: the city's major families at one table. 
 sim/crackdown.ts [897] Crackdowns: the state goes to war with one outfit. A named man leads it, a task force does the work, and political
 sim/crewletters.ts [348] The letters of the crew (what to ask of it this season, a man of ours who was wronged) and of the player's own men: one who
 sim/crewnames.ts [189] What a crew calls itself. Men who have got close enough stop being "Sal's crew" and start being something: the street they stand
-sim/crews.ts [599] The crew as a unit, and the men in it who are yours. A crew is tight or loose according to how its men are treated; the capo
+sim/crews.ts [633] The crew as a unit, and the men in it who are yours. A crew is tight or loose according to how its men are treated; the capo
 sim/deaths.ts [140] The dead. Every violent death is written once in `w.killings` with who did it, where, what the man was doing and which war it
 sim/deniables.ts [387] The deniables: ordinary people who owe your house enough, or fear you enough, to do work off the books. A baker's
 sim/director.ts [96] The Director paces the letters. It never decides what happens: every letter it holds is still delivered, with the
@@ -42,7 +42,7 @@ sim/hoodview.ts [99] One neighbourhood, in full: the law and whose pocket it is 
 sim/host.ts [405] The host owns the world and its clock. It runs inside a Web Worker, or on the main thread as a fallback.
 sim/hostility.ts [213] From grudge to rival to nemesis; and blood feuds between houses.
 sim/informants.ts [332] Informants. Anyone can flip; whether they do depends on pressure. A flipped man acts exactly as before, and leaks.
-sim/jobs.ts [1657] The work. Jobs come down from the capo, in as tips from people who owe you, or out of your own head. Who leads,
+sim/jobs.ts [1663] The work. Jobs come down from the capo, in as tips from people who owe you, or out of your own head. Who leads,
 sim/kinletters.ts [378] The letters of a marriage and of an heir: a match offered, answered or run away from, the wedding, what the in-laws want,
 sim/kinview.ts [129] What the player can see and do about his family's marriages and about who comes after him: the two sections of the House
 sim/kit.ts [184] What a man owns: the guns and the cars that tip a job his way, and the things about the house that quietly make him better
@@ -98,7 +98,7 @@ sim/trades.ts [247] What a man can do, and how he came to be able to. Jobs ask f
 sim/traitinfo.ts [72] What a trait does, in plain words, worked out from the same tables the game plays by, so the page can never say one thing
 sim/troubles.ts [606] Troubles: what has gone wrong in somebody's life, who could put it right, and what it costs him to be helped.
 sim/turnings.ts [234] How a man changes. He is born with one or two things in his nature, mostly his parents'. Everything after that happens to him
-sim/types.ts [1271] Every shape in the game: Person, World, Job, Thread, Metrics and the rest
+sim/types.ts [1272] Every shape in the game: Person, World, Job, Thread, Metrics and the rest
 sim/unions.ts [362] Marriages between houses in the life, and what they are worth. A union holds two families to each other: it cools the
 sim/variety.ts [77] More than one way to tell the letters that come most often: the slap in public, the beating, the offer of peace,
 sim/view.ts [507] What the player can see. Information is the scarce resource; this is where the fog lives.

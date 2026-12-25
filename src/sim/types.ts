@@ -824,6 +824,7 @@ export interface Metrics {
   poached?: number; workRuled?: number; gripesFixed?: number; gripesRefused?: number;
   schismsBrewed?: number; schismsSplit?: number; schismsEnded?: number;
   gaveUp?: number; crackdownsAverted?: number;
+  aims?: Record<string, [number, number]>; // the season's aim by kind: [asked, met]
   murders: number; beatings: number; betrayals: number; insults: number; favours: number; favoursCalled: number;
   favoursRefused: number; feudsStarted: number; feudsEnded: number; nemesesFormed: number; nemesesInherited: number;
   rivalsFormed: number; marriages: number; births: number; deaths: number; tellings: number; schemesExposed: number;
