@@ -41,7 +41,7 @@ export function mindCap(acumen: number, rank: string = 'associate'): number {
   return (acumen < 4 ? 1 : acumen < 12 ? 2 : acumen < 17 ? 3 : 4) + (RANK_ROOM[rank] ?? 0);
 }
 /** Each step up the table is one more place he can have on his books. */
-export const RANK_ROOM: Record<string, number> = { associate: 0, soldier: 1, capo: 2, consigliere: 3, underboss: 3, boss: 4 };
+export const RANK_ROOM: Record<string, number> = { associate: 0, senior: 1, soldier: 2, capo: 3, consigliere: 4, underboss: 4, boss: 5 };
 
 /** And nobody is late paying a man the street is afraid of: a place brings in more under a bigger name. */
 export const RANK_TAKE: Record<string, number> = { capo: 1.05, consigliere: 1.12, underboss: 1.12, boss: 1.15 };
