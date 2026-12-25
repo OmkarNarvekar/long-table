@@ -487,3 +487,23 @@ import { racketBoost } from './seats';
 import { civicDebts } from './favours';
 import { moodOf } from './mood';
 const TILL_ROLES = new Set(['shopkeeper', 'baker', 'clerk', 'lawyer']);
+
+/** Saves from before every place had its own name: where two places share one, the later one is renamed from the same pools. No dice
+ *  are rolled (a name is picked by the place's number), so loading a save twice gives the same names. Runs on every load and does nothing
+ *  to a city whose names are already its own. */
+export function renameTwins(w: World) {
+  const seen = new Set<string>();
+  for (const v of w.venues) {
+    if (!seen.has(v.name)) { seen.add(v.name); continue; }
+    if (v.kind === 'pier' || v.kind === 'union_hall' || v.kind === 'track') { seen.add(v.name); continue; }
+    const streets = HOODS[v.hood]?.streets ?? [v.street];
+    let name = v.name;
+    for (let salt = 1; salt <= 40 && (name === v.name || seen.has(name)); salt++) {
+      const pick = <T,>(a: T[]) => a[(v.id * 2654435761 + salt * 40503) % a.length];
+      name = venueName(v.kind, pick, () => v.id, v.kind === 'storefront' ? streets[salt % streets.length] : v.street);
+    }
+    if (seen.has(name)) name = `${v.name} on ${v.street}`;
+    v.name = name;
+    seen.add(name);
+  }
+}

@@ -1,13 +1,14 @@
 // Saves from earlier layers are brought forward: a layer 1 city gets its street.
 import type { Favour, Outfit, World } from './types';
 import { newMetrics, type Ctx } from './world';
-import { seedHoldings, seedStreet } from './street';
+import { renameTwins, seedHoldings, seedStreet } from './street';
 import { assignCrews, outfitName } from './family';
 import { HOODS } from './data/places';
 import { ensureProprietors } from './proprietors';
 
 export function migrate(c: Ctx) {
   const w = c.w as World & { version: number };
+  if (w.venues) renameTwins(w);
   if (w.version < 2 || !w.venues) migrateTwo(c);
   if (w.version < 3 || !w.seats) {
     w.metrics = { ...newMetrics(), ...w.metrics };
