@@ -1,11 +1,11 @@
 // Two people at a table. The sit-down is one sheet of paper: who he is and how he is taking it on the left, what has been
 // said on the right, and under it what the player could say next. Asking for something opens the sheet of his reasons.
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { TalkMove, TalkTone } from '../../sim/types';
 import type { AskView, TalkView } from '../../sim/viewtypes';
 import { sim } from '../client';
 import { play } from '../sound';
-import { Portrait, Sheet, useNav } from '../components';
+import { Portrait, Sheet, T, useNav } from '../components';
 import { PLACE_ART, Vignette } from '../art';
 
 const TONE: Record<TalkTone, string> = { soft: 'kind', ask: 'ask', give: 'give', biz: 'business', hard: 'lean', out: '' };
@@ -13,7 +13,7 @@ const HOW: Record<string, string> = { well: 'It went well.', cool: 'It was civil
 const LEFT = ['The cups are empty.', 'Time for one more thing.', 'Time for two more things.', 'Time for three more things.', 'There is time yet.', 'There is plenty of time.'];
 
 /** How shut he is, or how sore: ten small strokes and a word. */
-function Strokes({ label, n, word, bad }: { label: string; n: number; word: string; bad?: boolean }) {
+function Strokes({ label, n, word, bad }: { label: ReactNode; n: number; word: string; bad?: boolean }) {
   const on = Math.max(0, Math.min(10, Math.round(n / 10)));
   return (
     <div className={`strokes${bad ? ' bad' : ''}`}>
@@ -59,8 +59,8 @@ export function TalkCard() {
             <div className="small muted">{v.who.age}, {v.who.role}{v.who.kin ? `, your ${v.who.kin}` : ''}</div>
             <p className="small ink2">{v.stand}</p>
             {!v.done && <>
-              <Strokes label="Guard" n={v.guard} word={v.guardWord} />
-              <Strokes label="Temper" n={v.temper} word={v.temperWord} bad={v.temper >= 38} />
+              <Strokes label={<T k="guard">Guard</T>} n={v.guard} word={v.guardWord} />
+              <Strokes label={<T k="temper">Temper</T>} n={v.temper} word={v.temperWord} bad={v.temper >= 38} />
               <p className="small muted talk-left">{LEFT[Math.min(LEFT.length - 1, v.left)]}{!v.private && ' There are other people in the room.'}</p>
             </>}
           </div>
