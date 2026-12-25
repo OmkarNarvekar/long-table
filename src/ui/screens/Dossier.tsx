@@ -43,7 +43,7 @@ export function DossierScreen({ id }: { id?: number }) {
           <dt>Age</dt><dd>{p.alive ? p.age : `died ${p.died}`}</dd>
           <dt>House</dt><dd><button className="plink" onClick={() => nav.go('house', p.houseId)}>{p.house}</button></dd>
           <dt>Place</dt><dd>{p.role}</dd>
-          {d.outfit && <><dt>Outfit</dt><dd>{d.outfit}</dd></>}
+          {d.outfit && <><dt><T k="outfit">Outfit</T></dt><dd>{d.outfit}</dd></>}
           <dt>Lives in</dt><dd>{d.hood}</dd>
           {p.kin && <><dt>To you</dt><dd>your {p.kin}</dd></>}
           <dt><T k="standing">Standing</T></dt><dd>{p.standing}</dd>

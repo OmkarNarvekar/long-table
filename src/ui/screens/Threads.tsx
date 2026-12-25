@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ThreadCardView, ThreadsView } from '../../sim/threads/view';
-import { Fold, Loading, PersonLink, useNav } from '../components';
+import { Fold, Hover, Loading, PersonLink, useNav } from '../components';
 import { useQuery } from '../hooks';
 import { PlotCard } from './Between';
 import { sim } from '../client';
@@ -28,7 +28,7 @@ function ThreadCard({ t }: { t: ThreadCardView }) {
       <div className="small">
         <span className="muted">{t.stage}</span>
         {' · '}
-        <span title="How hot it has got">{t.heatWord}</span>
+        <Hover tip="How hot it has got">{t.heatWord}</Hover>
         <span className="op-bar inline"><i style={{ width: `${Math.min(100, Math.max(4, t.heat))}%` }} /></span>
         {t.waiting && <span className="wtag">a letter is waiting</span>}
       </div>

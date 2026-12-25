@@ -303,7 +303,7 @@ export function VenueRow({ v, showHood }: { v: VenueView; showHood?: boolean }) 
     <div className={`venue${v.ours ? ' ours' : ''}${v.closed ? ' closed' : ''}`}>
       <div className="venue-top">
         <span className="vname">{cap(v.name)}</span>
-        <span className="tier" title="How much the place can earn">{TIER[v.tier]}</span>
+        <Hover className="tier term" tip="How much the place can earn">{TIER[v.tier]}</Hover>
       </div>
       <div className="small ink2">{v.kindLabel} on {v.street}{showHood ? `, ${v.hoodName}` : ''}{v.front ? ' · a front' : ''}{v.closed ? ' · padlocked' : ''}</div>
       <div className="small muted">
