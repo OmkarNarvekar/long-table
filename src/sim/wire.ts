@@ -34,6 +34,7 @@ import { wireKin } from './kinletters';
 import { wireTalk } from './talk';
 import { wireGather } from './gather';
 import { wireForce } from './force';
+import { wireOffices } from './office';
 import { wireTroubles } from './troubles/letters';
 import { wireScores } from './heist';
 
@@ -99,6 +100,7 @@ export function wire() {
   wireTalk();
   wireGather();
   wireForce();
+  wireOffices();
   wireTroubles();
   wireScores();
 }
