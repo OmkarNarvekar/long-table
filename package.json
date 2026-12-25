@@ -49,6 +49,7 @@
     "check:crews": "tsx src/headless/crews.ts 4242 5",
     "check:poach": "tsx src/headless/poach.ts 4242 20",
     "check:schemers": "tsx src/headless/schemers.ts 4242 25",
+    "check:chain": "tsx src/headless/chain.ts 4242 40",
     "check:gripes": "tsx src/headless/gripes.ts 4242 20",
     "check:kin": "tsx src/headless/kin.ts 4242 25",
     "check:street": "tsx src/headless/street.ts 4242 6",

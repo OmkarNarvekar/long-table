@@ -47,7 +47,9 @@ export function DossierScreen({ id }: { id?: number }) {
           <dt>Lives in</dt><dd>{d.hood}</dd>
           {p.kin && <><dt>To you</dt><dd>your {p.kin}</dd></>}
           <dt><T k="standing">Standing</T></dt><dd>{p.standing}</dd>
-          {d.knows && <><dt>Has on you</dt><dd>{d.knows.list}<br /><span className={`small ${d.knows.tongue === 'talks' ? 'blood' : 'muted'}`}>{p.first} {d.knows.word}</span></dd></>}
+          {d.hand?.by && <><dt><T k="righthand">Right hand</T></dt><dd><PersonLink p={d.hand.by} /></dd></>}
+          {d.hand?.of && <><dt><T k="righthand">Carries the word of</T></dt><dd><PersonLink p={d.hand.of} /></dd></>}
+          {d.knows && <><dt><T k="cannameyou">Has on you</T></dt><dd>{d.knows.list}<br /><span className={`small ${d.knows.tongue === 'talks' ? 'blood' : 'muted'}`}>{p.first} {d.knows.word}</span></dd></>}
           {d.wealth !== undefined && <><dt>Money</dt><dd>{money(d.wealth)}</dd></>}
           {d.health !== undefined && <><dt>Health</dt><dd>{d.health}</dd></>}
         </dl>

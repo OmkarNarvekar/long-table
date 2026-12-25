@@ -30,6 +30,7 @@ import { wireFeared } from './fearedletters';
 import { wireGripes } from './gripeletters';
 import { wirePoach } from './poachletters';
 import { wireSchemers } from './schemerletters';
+import { wireChainLetters } from './chainletters';
 import { wireSchism } from './schism';
 import { wireKnows } from './knowletters';
 import { wireTurnings } from './turnings';
@@ -99,6 +100,7 @@ export function wire() {
   wireSchism();
   wirePoach();
   wireSchemers();
+  wireChainLetters();
   wireGripes();
   wireKnows();
   wireTurnings();

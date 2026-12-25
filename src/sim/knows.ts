@@ -11,6 +11,7 @@ import { activeInformant, pressure, suspect } from './informants';
 import { fundCovers, infl, onWeekly } from './kit';
 import { policeCover } from './seats';
 import { first, he, him, nm, numberWord } from './text';
+import { relay, SERIOUS, thank, wordBehind } from './hands';
 
 /** After this long nobody can be charged with it, and nobody much cares. */
 const STALE = 7 * YEAR;
@@ -22,7 +23,8 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 // ---------------------------------------------------------------- writing it down
 
 function write(w: World, x: Omit<Work, 'id' | 'day'>) {
-  if (x.men.length < 2) return;   // a thing a man did alone is known to nobody
+  if (x.men.length < 2 && !x.via?.length) return;   // a thing a man did alone, on his own word, is known to nobody
+  if (x.via?.length) thank(w, x.via);
   (w.work ??= []).push({ id: nid(w), day: w.day, ...x });
 }
 /** How much a detective would give to hear about it. */
@@ -33,12 +35,22 @@ export function noteJob(w: World, job: Job, men: Person[]) {
   if (!def) return;
   const wt = weigh(def.danger, def.cat === 'heist' || def.cat === 'smuggling', job.result === 'messy');
   if (!men.some((x) => x.id === w.player.charId) && wt < NPC_FLOOR) return;
-  write(w, { what: jobNoun(job.def), hood: job.hood, outfit: job.outfit, leader: job.leader, men: men.map((x) => x.id), wt });
+  const leader = P(w, job.leader), via = wt >= SERIOUS && leader && job.outfit !== null ? wordBehind(w, job, leader) : [];
+  write(w, { what: jobNoun(job.def), hood: job.hood, outfit: job.outfit, leader: job.leader, men: men.map((x) => x.id), wt, ...(via.length ? { via } : {}) });
 }
+/** Somebody was told to have a man killed, and did it. The one who pulled the trigger can say who told him. */
+export function noteKilling(w: World, by: Person | undefined, doer: Person, victim: Person) {
+  if (!by || by.id === doer.id || by.outfitId === null || by.outfitId !== doer.outfitId || victim.died === undefined) return;
+  write(w, { what: `the killing of ${nm(victim)}`, hood: victim.hood, outfit: by.outfitId, leader: doer.id, men: [doer.id], wt: KILLING, via: relay(w, by, doer) });
+}
+export const KILLING = 15;
 const MOVE_WT: Partial<Record<Operation['kind'], number>> = { takeover: 5, shakedown: 3, hijack: 5, bombing: 9 };
-export function noteMove(w: World, op: Operation, men: Person[], place: string, hood: number) {
+export function noteMove(w: World, op: Operation, men: Person[], place: string, hood: number, by?: Person, went = true) {
   const what = op.kind === 'bombing' ? `the bomb at ${place}` : op.kind === 'hijack' ? `the truck off ${place}` : `the business at ${place}`;
-  write(w, { what, hood, outfit: op.outfit, leader: op.leader, men: [...new Set([op.leader, ...men.map((x) => x.id)])], wt: MOVE_WT[op.kind] ?? 3 });
+  // the man whose move it was may have stayed at home: then the first man in the door led it, on his word
+  const led = went || !men.length ? op.leader : men[0].id, wt = MOVE_WT[op.kind] ?? 3, lead = P(w, led);
+  const via = by && lead && by.id !== led && wt >= SERIOUS ? relay(w, by, lead) : [];
+  write(w, { what, hood, outfit: op.outfit, leader: led, men: [...new Set([led, ...men.map((x) => x.id)])], wt, ...(via.length ? { via } : {}) });
 }
 
 // ---------------------------------------------------------------- what he could say
@@ -46,9 +58,14 @@ export function noteMove(w: World, op: Operation, men: Person[], place: string, 
 /** What is still worth hearing about a piece of work: less every year. */
 export const worthNow = (w: World, x: Work): number => { const a = (w.day - x.day) / STALE; return a >= 1 ? 0 : x.wt * (1 - a * 0.8); };
 
+/** The order as it came down: the man who did it first, and the man whose idea it was last. */
+export const pathOf = (x: Work): number[] => [x.leader, ...(x.via ?? [])];
+/** The one man above him he could put a name to. */
+export const namesUp = (x: Work, pid: number): number | undefined => { const p = pathOf(x), i = p.indexOf(pid); return i < 0 ? undefined : p[i + 1]; };
+
 /** What he could still tell somebody, the worst of it first. With `about`, only what that man was at as well. */
 export function whatHeKnows(w: World, p: Person, about?: number): Work[] {
-  return (w.work ?? []).filter((x) => x.men.includes(p.id) && (about === undefined || (about !== p.id && x.men.includes(about))) && !x.told?.includes(p.id) && worthNow(w, x) > 0)
+  return (w.work ?? []).filter((x) => (about === undefined ? x.men.includes(p.id) || !!x.via?.includes(p.id) : about !== p.id && (x.men.includes(p.id) && x.men.includes(about) || namesUp(x, p.id) === about)) && !x.told?.includes(p.id) && worthNow(w, x) > 0)
     .sort((a, b) => worthNow(w, b) - worthNow(w, a) || b.id - a.id);
 }
 
@@ -108,6 +125,8 @@ export function giveUp(c: Ctx, p: Person, x: Work, to?: Investigation): Investig
     addEvidence(inv, 'witness', t.id, t.id === x.leader ? n : Math.max(1, Math.round(n * 0.5)), w.day, `what a man who was there said about ${x.what}, ${yearOf(x.day)}`, p.id);
     addHeat(t, t.id === x.leader ? 7 : 4);
   }
+  // and if he did it on somebody's word, he says whose
+  if (namesUp(x, p.id) !== undefined) knowHooks.up?.(c, inv, x, p.id);
   w.metrics.gaveUp = (w.metrics.gaveUp ?? 0) + 1;
   return inv;
 }
@@ -127,7 +146,7 @@ export function silenced(w: World, dead: number) {
   for (const inv of w.cases ?? []) if (inv.phase !== 'closed') for (const e of inv.evidence) if (e.source === dead && e.kind === 'witness' && e.what.startsWith('what a man who was there')) e.lost = true;
 }
 
-export const knowHooks: { raise?: (c: Ctx, kind: string, ctx: Record<string, number | string>) => void } = {};
+export const knowHooks: { raise?: (c: Ctx, kind: string, ctx: Record<string, number | string>) => void; up?: (c: Ctx, inv: Investigation, x: Work, pid: number) => void } = {};
 
 /** What reaches the player when somebody has talked: the job they asked about, and who was there. The rest he works out for himself. */
 function wordOfIt(c: Ctx, p: Person, x: Work) {
@@ -153,12 +172,16 @@ export const hushPrice = (w: World, p: Person): number => {
 
 export function knowsMonthly(c: Ctx) {
   const { w, rng } = c;
-  if (w.work?.length) w.work = w.work.filter((x) => w.day - x.day < (x.men.includes(w.player.charId) ? STALE : STALE / 2));
+  if (w.work?.length) w.work = w.work.filter((x) => w.day - x.day < (x.men.includes(w.player.charId) || x.via?.includes(w.player.charId) ? STALE : STALE / 2));
   const pl = me(w);
   if (!pl || !isAlive(pl) || w.player.auto || !w.work?.length) return;
   // everybody who has something on the player
   const ids = new Set<number>();
-  for (const x of w.work) if (x.men.includes(pl.id) && worthNow(w, x) > 0) for (const id of x.men) if (id !== pl.id && !x.told?.includes(id)) ids.add(id);
+  for (const x of w.work) if (worthNow(w, x) > 0) {
+    if (x.men.includes(pl.id)) for (const id of x.men) if (id !== pl.id && !x.told?.includes(id)) ids.add(id);
+    const at = x.via ? pathOf(x).indexOf(pl.id) : -1;   // and the one he gave the word to
+    if (at > 0 && !x.told?.includes(pathOf(x)[at - 1])) ids.add(pathOf(x)[at - 1]);
+  }
   const cool = (w.player.cool ??= {});
   let sore: { p: Person; s: number } | undefined;
   for (const id of ids) {

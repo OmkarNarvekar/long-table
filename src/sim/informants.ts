@@ -14,7 +14,7 @@ import { raise, delegated } from './events';
 import { murder } from './acts';
 import { prisonCover } from './seats';
 import { civicDebts } from './favours';
-import { handlersPick } from './knows';
+import { handlersPick, noteKilling } from './knows';
 
 const yearsWord = (n: number) => (n === 1 ? 'a year' : `${numberWord(n)} years`);
 
@@ -188,7 +188,7 @@ export function burn(c: Ctx, inf: Informant, how: string) {
   if (mine && pl.rank === 'boss' && !delegated(w, 'law')) { raise(c, 'rat_found', { rat: p.id }); return; }
   if (boss && isAlive(boss) && !p.inside && rng.chance(0.55)) {
     const shooter = men.filter((m) => (m.rank === 'soldier' || m.rank === 'capo') && !m.inside && m.id !== p.id && m.id !== pl?.id).sort((a, b) => skill(b, 'nerve') - skill(a, 'nerve'))[0];
-    if (shooter && rng.chance(0.6)) { killedAsRat(c, o.id, p); murder(c, shooter, p, {}); }
+    if (shooter && rng.chance(0.6)) { killedAsRat(c, o.id, p); murder(c, shooter, p, {}); noteKilling(w, boss, shooter, p); }
   }
 }
 
@@ -271,7 +271,7 @@ export function ratHuntQuarterly(c: Ctx) {
     if (top[1] < thr || !isAlive(sus) || sus.id === pl?.id || sus.outfitId !== oid || sus.inside) continue;
     if (rng.chance(0.5)) {
       const shooter = members(w, o).filter((m) => (m.rank === 'soldier' || m.rank === 'capo') && !m.inside && m.id !== sus.id && m.id !== pl?.id && m.capo !== sus.id)[0];
-      if (shooter) { killedAsRat(c, o.id, sus); murder(c, shooter, sus, {}); }
+      if (shooter) { killedAsRat(c, o.id, sus); murder(c, shooter, sus, {}); noteKilling(w, boss, shooter, sus); }
     } else {
       // sent away instead: to a cousin in Florida, and nobody says his name
       sus.outfitId = null; sus.rank = 'none'; sus.capo = undefined; sus.standing = Math.max(0, sus.standing - 20);

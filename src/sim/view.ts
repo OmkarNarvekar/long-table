@@ -20,6 +20,7 @@ import type { BoardView, ChronicleView, DeadRow, CityHouse, CityView, Dossier, T
 import { crewOf } from './family';
 import { friendsOf, rivalsOf, tieOf } from './ties';
 import { knowsView } from './knows';
+import { handOf } from './hands';
 import { frozenOut, seatView } from './feared';
 import { isPicked, PICKED_NAME } from './crews';
 import { crewLine } from './crewnames';
@@ -251,6 +252,12 @@ export function dossier(w: World, id: number): Dossier | undefined {
     if (f.status !== 'open') continue;
     if (f.creditorHouse === w.player.houseId && (f.debtor === id || f.debtorHouse === p.houseId)) d.favours.push({ id: f.id, direction: 'owes_you', what: small(debtLine(w, f)), size: f.size, year: yearOf(f.day), status: f.status });
     else if (f.debtorHouse === w.player.houseId && (f.creditor === id || f.creditorHouse === p.houseId)) d.favours.push({ id: f.id, direction: 'you_owe', what: small(debtLine(w, f)), size: f.size, year: yearOf(f.day), status: f.status });
+  }
+  if (pl && isAlive(p) && p.outfitId !== null && p.outfitId === pl.outfitId) {
+    const by = handOf(w, p), of = Object.values(w.people).find((q) => q.hand?.who === p.id && handOf(w, q)?.id === p.id);
+    // the men around a capo can see who comes out of his office; a boss's arrangements are his own
+    const seen = (q: Person) => q.id === pl.id || pl.rank === 'boss' || q.id === pl.capo || q.capo === pl.id;
+    if (by && seen(p) || of && seen(of)) d.hand = { ...(by && seen(p) ? { by: ref(w, by, src) } : {}), ...(of && seen(of) ? { of: ref(w, of, src) } : {}) };
   }
   if (pl && isAlive(pl) && p.id !== pl.id && L >= 1) d.knows = knowsView(ctxOf(w), p);
   d.actions = pl && isAlive(pl) && isAlive(p) && pl.id !== p.id ? playerActions(w, pl, p) : [];

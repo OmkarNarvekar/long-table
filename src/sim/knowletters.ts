@@ -3,11 +3,12 @@
 // that thinks well of you. Registered at startup (see wire.ts).
 import { evOpt as opt, raise, registerSpecs } from './events';
 import { allowWait } from './director';
+import type { Person } from './types';
 import { isAlive, isInside, P, remember, skill, type Ctx } from './world';
 import { first, He, he, him, his, nm } from './text';
 import { infl } from './kit';
 import { bump, isOwn, leadOf, sawHim } from './crews';
-import { goesToThem, hush, hushPrice, knowHooks, tongueOf, whatHeKnows, workList } from './knows';
+import { goesToThem, hush, hushPrice, knowHooks, pathOf, tongueOf, whatHeKnows, workList } from './knows';
 import { answerBrew, brewHooks, hottest, stringsPrice, type BrewAnswer } from './brew';
 import { politicalHold } from './crackdown';
 import { moodHooks } from './mood';
@@ -17,6 +18,8 @@ import { moveSentiment } from './street';
 type X = Record<string, number | string>;
 const me = (c: Ctx) => c.w.people[c.w.player.charId];
 const who = (c: Ctx, x: X) => c.w.people[Number(x.who)];
+/** All he has on the player is that the player told him to. */
+const sentOnly = (c: Ctx, m: Person): boolean => { const xs = whatHeKnows(c.w, m, me(c).id); return xs.length > 0 && xs.every((x) => !x.men.includes(me(c).id)); };
 const era = (c: Ctx, n: number) => Math.round((n * infl(c.w)) / 5) * 5;
 const pay = (c: Ctx, n: number, line: string) => { me(c).wealth -= n; (c.w.ledger ??= []).push({ day: c.w.day, line, amount: -n }); };
 const cost = (c: Ctx, n: number) => (me(c).wealth < n ? 'You do not have it.' : undefined);
@@ -29,10 +32,10 @@ export function wireKnows() {
   allowWait('corner_kid', 40);
   registerSpecs({
     held_knows: {
-      title: (c, x) => `They've got ${first(who(c, x))}, and ${he(who(c, x))} was there`,
+      title: (c, x) => `They've got ${first(who(c, x))}, and ${he(who(c, x))} ${sentOnly(c, who(c, x)) ? 'did it on your word' : 'was there'}`,
       text: (c, x) => {
         const m = who(c, x), xs = whatHeKnows(c.w, m, me(c).id), t = tongueOf(c, m);
-        return `${nm(m)} is in a cell with a detective who has brought ${him(m)} a sandwich. ${first(m)} was with you on ${workList(xs, 3) || 'one thing and another'}. ${t === 'holds' ? `${He(m)} ate the sandwich and asked if there was another one. That's all they've had out of ${him(m)}, and people who know ${him(m)} say that's all they'll get.` : t === 'might' ? `So far ${he(m)}'s talked about the ball scores. ${He(m)} keeps asking what day it is, though.` : `${He(m)} hasn't said anything yet. ${He(m)}'s been crying, the turnkey says, and asking what other men got.`}`;
+        return `${nm(m)} is in a cell with a detective who has brought ${him(m)} a sandwich. ${sentOnly(c, m) ? `You gave ${him(m)} the word for ${workList(xs, 3)}, and ${he(m)} is the one who can say so` : `${first(m)} was with you on ${workList(xs, 3) || 'one thing and another'}`}. ${t === 'holds' ? `${He(m)} ate the sandwich and asked if there was another one. That's all they've had out of ${him(m)}, and people who know ${him(m)} say that's all they'll get.` : t === 'might' ? `So far ${he(m)}'s talked about the ball scores. ${He(m)} keeps asking what day it is, though.` : `${He(m)} hasn't said anything yet. ${He(m)}'s been crying, the turnkey says, and asking what other men got.`}`;
       },
       options: (c, x) => {
         const m = who(c, x), n = era(c, 250), h = era(c, 40);
@@ -105,7 +108,7 @@ export function wireKnows() {
         if (!it) return 'A detective asked about something he had no business knowing.';
         const there = it.men.filter((id) => id !== p.id && isAlive(P(w, id))).map((id) => w.people[id]);
         const rat = P(w, x.rat === undefined ? undefined : Number(x.rat));
-        return `A detective named Corrigan has been asking about ${it.what} in ${w.hoods[it.hood]?.name ?? 'the city'}. Good questions, too. He knows which door, and he knows who was cold. ${rat ? `A friend at the precinct let you read a page of it upside down on his desk, and it's ${nm(rat)} talking.` : there.length === 1 ? `Two people were there. You're one of them, and the other is ${nm(there[0])}.` : `He could only have got that from somebody who was there. That's you, ${listed(there.map(nm))}.`}`;
+        return `A detective named Corrigan has been asking about ${it.what} in ${w.hoods[it.hood]?.name ?? 'the city'}. Good questions, too. He knows which door, and he knows who was cold. ${!it.men.includes(p.id) && !rat ? `He also knows you weren't there, and wants to hear why you sent somebody. ${nm(P(w, pathOf(it)[pathOf(it).indexOf(p.id) - 1]))} is the one you told.` : rat ? `A friend at the precinct let you read a page of it upside down on his desk, and it's ${nm(rat)} talking.` : there.length === 1 ? `Two people were there. You're one of them, and the other is ${nm(there[0])}.` : `He could only have got that from somebody who was there. That's you, ${listed(there.map(nm))}.`}`;
       },
       options: () => [opt('ok', 'Think about who')],
       auto: () => 'ok',

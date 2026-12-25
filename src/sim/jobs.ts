@@ -6,6 +6,7 @@ import { eyeJob, eyesDaily, maybeTook, tookOn, whoseWork } from './poach';
 import { applyMark, helpAt, troubled } from './ground';
 import { outNow, sendOut } from './out';
 import { noteJob } from './knows';
+import { muddleLine, relay, SERIOUS, whoMuddled } from './hands';
 import { frozenOut } from './feared';
 import { leansOf, moodBust, moodOdds, moodFrom, moodOf, MOOD_NOTE } from './mood';
 import { favoursOwedTo } from './favours';
@@ -731,10 +732,19 @@ export function sendOn(c: Ctx, jobId: number): string {
   job.started = w.day;
   job.due = w.day + (a.months ?? def.months ?? 0) * 30 + rng.int(...LEAD[paceOf(def.key)]);
   w.metrics.jobs++;
+  const via = seriousWork(def) ? relay(w, pl, plan.dep) : [], mid = via.length > 1 ? w.people[via[0]] : undefined;
+  job.garbled = whoMuddled(c, via);
   const whose = tookOn(c, job);
   const crew = plan.crew.map((id) => w.people[id]);
   const when = job.due - w.day <= 3 ? 'in a day or two' : job.due - w.day <= 10 ? 'within the week' : job.due - w.day < 20 ? 'within the fortnight' : 'within the month';
-  return `${def.label}: ${low(a.label)}. ${nm(plan.dep)} takes it${crew.length ? `, with ${listNames(crew.map((x) => first(x)))}` : ', alone'}. You stay home. It happens ${when}, and a fifth of what is left after the house's share comes up to you.${whose}`;
+  return `${def.label}: ${low(a.label)}. ${nm(plan.dep)} takes it${crew.length ? `, with ${listNames(crew.map((x) => first(x)))}` : ', alone'}. You stay home. It happens ${when}, and a fifth of what is left after the house's share comes up to you.${mid ? ` ${first(mid)} told ${him(plan.dep)}. You never spoke to ${him(plan.dep)}.` : ''}${whose}`;
+}
+/** Work that is worth a detective's while, and so leaves a trail behind it. */
+export const seriousWork = (def: JobDef) => Math.round(2 + def.danger * 16 + (def.cat === 'heist' || def.cat === 'smuggling' ? 2 : 0)) >= SERIOUS;
+function whoCanSay(w: World, job: Job, leader: Person, by: Person): string {
+  if (!seriousWork(JOB[job.def])) return 'Nothing has your name on it.';
+  const via = relay(w, by, leader), m = via.length > 1 ? w.people[via[via.length - 2]] : leader;
+  return `Nothing on paper has your name on it. ${first(m)} could put it there.`;
 }
 /** How the work looks from the chair of the man who did not go: the money that comes up, the name that does not, and the man who might talk. */
 function sentAfter(c: Ctx, job: Job, result: NonNullable<Job['result']>, leader: Person, caught: Person[]): string | undefined {
@@ -742,7 +752,7 @@ function sentAfter(c: Ctx, job: Job, result: NonNullable<Job['result']>, leader:
   const by = P(w, job.by);
   if (!by || !isAlive(by) || by.id === leader.id) return undefined;
   const you = by.id === w.player.charId;
-  if (result === 'clean' || result === 'messy') return you ? `${first(leader)} ran it, and $${(job.byTake ?? 0).toLocaleString('en-US')} came up to you. Nothing has your name on it.` : undefined;
+  if (result === 'clean' || result === 'messy') return you ? `${first(leader)} ran it, and $${(job.byTake ?? 0).toLocaleString('en-US')} came up to you. ${whoCanSay(w, job, leader, by)}` : undefined;
   if (result === 'failed') return you ? `${first(leader)} made a mess of it, and everybody knows whose work it was.` : undefined;
   if (!caught.some((x) => x.id === leader.id)) return undefined;
   // a man the police have may talk, the more so the less he loves the man who sent him
@@ -1245,6 +1255,9 @@ export function finishJob(c: Ctx, job: Job, fromBeat = false, worked?: Odds): st
   let result: Job['result'] = job.sure ? (job.sure === 1 ? 'clean' : 'messy') : r < odds.p * 0.72 ? 'clean' : r < odds.p ? 'messy' : 'failed';
   const care = stack(cautionList(job.cautions));
   if (result === 'failed' && rng.chance(Math.max(0.02, 0.22 + (w.hoodState[job.hood]?.heat ?? 0) / 220 - coverIn(w, job.outfit, job.hood) * 0.2 + (def.danger > 0.2 ? 0.08 : 0) - care.bust + moodBust(moodOf(w, job.hood, job.outfit)) - (leader.id === w.player.charId ? 0 : 0.06)))) result = 'busted';
+  // it was passed on wrong: what should have been quiet was not
+  const muddled = job.garbled !== undefined && result === 'clean' ? P(w, job.garbled) : undefined;
+  if (muddled) { result = 'messy'; w.metrics.garbled = (w.metrics.garbled ?? 0) + 1; }
   job.result = result;
   const mine = leader.id === w.player.charId;
   // other men's jobs make the street warm, not hot: there are a great many more of them than there are of yours
@@ -1271,7 +1284,8 @@ export function finishJob(c: Ctx, job: Job, fromBeat = false, worked?: Odds): st
     if (def.key === 'driver' && o) { const boss = P(w, o.boss); if (boss && boss.id !== leader.id) remember(w, boss.id, leader.id, { kind: 'esteem', act: 'drove_for_me', w: 14 }); }
     lines.push(storyOf(w, job, def, a, leader, crew, take, true));
     if (def.war) { const t = hooks.warJob?.(c, job, def, true); if (t) lines.push(t); }
-    if (result === 'messy' && !job.sure) {
+    if (muddled) lines.push(muddleLine(c, muddled, leader));
+    else if (result === 'messy' && !job.sure) {
       const tw = job.twist ? twistOf(job) : undefined;
       const loud = [...(TALES[def.key]?.mess ?? []), ...(tw?.mess ?? [])].map((t) => fillTale(w, job, job.venue !== undefined ? w.venues.find((x) => x.id === job.venue) : undefined, '', leader, crew, a, t));
       lines.push(rng.pick(loud.length ? loud : ['It was not pretty. The street will be talking about it.', 'It went off, but loud. Too many people saw too much.', 'It worked, more or less. The precinct is very interested in the neighbourhood now.']));
@@ -1635,6 +1649,7 @@ function npcJob(c: Ctx, leader: Person, o: Outfit, men: Person[]) {
   const dep = leader.rank === 'capo' ? mates.filter((x) => x.capo === leader.id && (x.rank === 'soldier' || x.rank === 'associate')).sort((x, y) => (y.scores ?? 0) - (x.scores ?? 0))[0] : undefined;
   if (dep && rng.chance(staysClear(w, leader))) {
     job.by = leader.id; job.leader = dep.id;
+    if (seriousWork(pick.def)) job.garbled = whoMuddled(c, relay(w, leader, dep));
     job.crew = rng.shuffle(mates.filter((x) => x.id !== dep.id)).slice(0, rng.int(pick.def.crew[0], pick.def.crew[1])).map((x) => x.id);
   } else job.crew = rng.shuffle(mates).slice(0, rng.int(pick.def.crew[0], pick.def.crew[1])).map((x) => x.id);
   const aps = pick.def.approaches.filter((a) => !a.need && !a.twist && !(a.from && yearOf(w.day) < a.from));

@@ -36,6 +36,7 @@ import { officesMonthly } from './office';
 import { erasMonthly } from './eras';
 import { brewMonthly } from './brew';
 import { knowsMonthly } from './knows';
+import { chainMonthly } from './chain';
 import { moodMonthly } from './mood';
 import { outsMonthly } from './out';
 import { unionsMonthly } from './unions';
@@ -99,6 +100,8 @@ export function layerThreeMonthly(c: Ctx, month: number) {
   brewMonthly(c);
   crackdownsMonthly(c);
   informantsMonthly(c);
+  // whose word it was: right hands, and the cases that climb from the man who did it to the man who wanted it (chain.ts)
+  chainMonthly(c);
   prisonMonthly(c);
   if (month === 8) callElections(c);
   if (month === 10) resolveElections(c);

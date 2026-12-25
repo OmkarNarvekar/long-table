@@ -33,6 +33,8 @@ export interface DossierScheme { id: number; label: string; word: string; risk: 
 export interface Dossier {
   ref: PersonRef;
   /** The work of yours he was at, and whether he would keep it to himself. */
+  /** The man whose word he carries, or who carries his, where the player could know it (hands.ts). */
+  hand?: { of?: PersonRef; by?: PersonRef };
   knows?: { n: number; list: string; tongue: 'holds' | 'might' | 'talks'; word: string };
   /** The stories (The Threads) he is in that you would know of. */
   stories?: DossierStory[];

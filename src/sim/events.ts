@@ -241,6 +241,7 @@ import * as precautions from './precautions';
 import * as seats from './seats';
 import * as law from './law';
 import * as informants from './informants';
+import { noteKilling } from './knows';
 import * as prison from './prison';
 import { performTelling, letStoryRest } from './memory';
 import * as variety from './variety';
@@ -977,7 +978,7 @@ Your lawyer has seen the papers. ${s >= 40 ? 'He says they have a great deal, an
         const shooter = o ? outfits.members(c.w, o).filter((m) => (m.rank === 'soldier' || m.rank === 'capo') && !m.inside && m.id !== p.id && m.id !== r.id).sort((a, b) => skill(b, 'nerve') - skill(a, 'nerve'))[0] : undefined;
         if (!shooter) return 'There was nobody to send.';
         if (r.inside || (inv.agency === 'federal' && yearOfDay(c.w.day) >= 1970 && c.rng.chance(0.6))) { addHeatTo(p, 15); return `The marshals had ${r.first} in a hotel with no name. Your man came back without getting near ${him(r)}.`; }
-        acts.murder(c, shooter, r, {});
+        acts.murder(c, shooter, r, {}); noteKilling(c.w, p, shooter, r);
         return `${r.first} did not make it to the courthouse.`;
       }
       return 'You let him talk.';
@@ -1036,7 +1037,7 @@ Your lawyer has seen the papers. ${s >= 40 ? 'He says they have a great deal, an
         const shooter = outfits.members(c.w, o).filter((m) => (m.rank === 'soldier' || m.rank === 'capo') && !m.inside && m.id !== p.id && m.id !== r.id).sort((a, b) => skill(b, 'nerve') - skill(a, 'nerve'))[0];
         if (!shooter) return 'There was nobody to send.';
         if (r.inside || (inv.agency === 'federal' && yearOfDay(c.w.day) >= 1970 && c.rng.chance(0.6))) return `The marshals had ${r.first} somewhere nobody could find.`;
-        acts.murder(c, shooter, r, {});
+        acts.murder(c, shooter, r, {}); noteKilling(c.w, p, shooter, r);
         return `${r.first} did not make it to the courthouse.`;
       }
       if (k === 'family') { if (c.rng.chance(0.35)) { for (const e of inv.evidence) if (e.source === r.id) e.lost = true; return `${r.first}'s mother went to see the prosecutor. ${r.first} recanted on the stand.`; } return `${r.first}'s family closed the door.`; }
@@ -1058,7 +1059,7 @@ Your lawyer has seen the papers. ${s >= 40 ? 'He says they have a great deal, an
         const shooter = o ? outfits.members(c.w, o).filter((m) => (m.rank === 'soldier' || m.rank === 'capo') && !m.inside && !ids.includes(m.id) && m.id !== p.id)[0] : undefined;
         if (!shooter || !r) return 'There was nobody to send.';
         informants.killedAsRat(c, o!.id, r);
-        acts.murder(c, shooter, r, {});
+        acts.murder(c, shooter, r, {}); noteKilling(c.w, p, shooter, r);
         return `${r.first} went for a drive with ${shooter.first}.`;
       }
     },
@@ -1075,7 +1076,7 @@ Your lawyer has seen the papers. ${s >= 40 ? 'He says they have a great deal, an
       const o = p.outfitId !== null ? c.w.outfits[p.outfitId] : undefined;
       if (!r || !isAlive(r) || !o) return;
       const inf = informants.activeInformant(c.w, r.id) ?? (c.w.informants ?? []).find((i) => i.person === r.id);
-      if (k === 'kill') { const shooter = outfits.members(c.w, o).filter((m) => (m.rank === 'soldier' || m.rank === 'capo') && !m.inside && m.id !== r.id && m.id !== p.id)[0]; if (!shooter) return 'There was nobody to send.'; informants.killedAsRat(c, o.id, r); acts.murder(c, shooter, r, {}); return `${r.first} went for a drive with ${shooter.first}.`; }
+      if (k === 'kill') { const shooter = outfits.members(c.w, o).filter((m) => (m.rank === 'soldier' || m.rank === 'capo') && !m.inside && m.id !== r.id && m.id !== p.id)[0]; if (!shooter) return 'There was nobody to send.'; informants.killedAsRat(c, o.id, r); acts.murder(c, shooter, r, {}); noteKilling(c.w, p, shooter, r); return `${r.first} went for a drive with ${shooter.first}.`; }
       if (k === 'away') { r.outfitId = null; r.rank = 'none'; r.capo = undefined; bumpGen(c.w); if (inf) inf.burned = c.w.day; return `${r.first} left for Florida with one suitcase.`; }
       if (k === 'feed') { if (inf) { inf.burned = c.w.day; for (const cs of c.w.cases ?? []) for (const e of cs.evidence) if (e.source === r.id) e.lost = true; } if (c.rng.chance(Math.max(0.1, skill(r, 'cunning') / 25))) { law.witnessProtection(c, r); return `${r.first} noticed. ${He(r)} was gone before the week was out, with two marshals.`; } return `${r.first} is still at the table, and everything ${he(r)} hears is a story.`; }
     },

@@ -19,7 +19,7 @@ import { spoiledResolve, spoiledShare } from './watch';
 import { tightOf, towardAim } from './crews';
 import { answerFor, counsel, TOP_BLOOD } from './feared';
 import { groundDef, isOut, outNow } from './out';
-import { noteMove } from './knows';
+import { noteKilling, noteMove } from './knows';
 import { doorLeak, resolveMove } from './moves';
 import { endCampaign, hidingPenalty, initFronts, isHiding, POSTURE_AGGRESSION, postureOf, warCampaign } from './war';
 
@@ -167,6 +167,7 @@ function resolveOp(c: Ctx, op: Operation, o: Outfit, leader: Person, v: Venue | 
       if (rng.chance(Math.max(0.12, Math.min(0.9, p)))) {
         murder(c, shooter, t, { accomplices: team.filter((x) => x !== shooter), reason: op.war !== undefined ? 'the war' : 'business', place: scene, scene: 'hit', war: op.war });
         if (op.war !== undefined) recordLoss(w, op.war, t);
+        noteKilling(w, op.player ? pl : P(w, o.boss), shooter, t);
         finish(op, 'done');
         if (mine && pl?.id !== shooter.id) text = `It was done, by ${nm(shooter)}. ${nm(t)} is dead.`;
       } else {
@@ -241,7 +242,7 @@ function resolveOp(c: Ctx, op: Operation, o: Outfit, leader: Person, v: Venue | 
       break;
     }
   }
-  if (op.result === 'done' && v && (op.kind === 'takeover' || op.kind === 'bombing')) noteMove(w, op, team, v.name, v.hood);
+  if (op.result === 'done' && v && (op.kind === 'takeover' || op.kind === 'bombing')) noteMove(w, op, team, v.name, v.hood, P(w, o.boss));
   if (mine && text && op.kind !== 'hit') raise(c, 'op_result', { title: `${cap(OP_LABEL[op.kind])}`, text });
   else if (mine && text) raise(c, 'op_result', { title: 'The contract', text });
 }

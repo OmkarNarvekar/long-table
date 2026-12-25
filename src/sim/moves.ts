@@ -331,7 +331,7 @@ export function resolveMove(c: Ctx, op: Operation, o: Outfit, leader: Person, v:
   const got = win && (key === 'shakedown' || key === 'takeover');
   if (got) text += ` ${settle(c, v, pl, men, stay)}`;
   afterwards(c, pl, men, win);
-  if (win) noteMove(w, op, men, v.name, v.hood);
+  if (win) noteMove(w, op, men, v.name, v.hood, pl, men.includes(pl));
   // the door teaches a man to stand in doors, and the street teaches him to watch it
   const learnt = ([[front, 'muscle'], [door, 'eyes'], [stay, 'books']] as const).map(([x, role]) => (x && isAlive(x) ? practise(c, x, role, (win ? 2 : 1) + (role === 'muscle' && key === 'takeover' ? 1 : 0), `at ${v.name}, ${yearOf(w.day)}`) : undefined)).filter(Boolean);
   if (learnt.length) text += ` ${learnt.join(' ')}`;
