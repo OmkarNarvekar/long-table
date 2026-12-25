@@ -115,6 +115,66 @@ const MATTERS: Matter[] = [
       return 'It turned out to be a misunderstanding. The man across town sent a letter to say so, and then a cake.';
     },
   },
+  {
+    key: 'inspector', title: 'The building inspector', auto: 'pay', when: (_c, v) => v.book!.fit.length >= 5,
+    text: (c, v) => `An inspector with a cold has been all over ${v.name} with a tape measure. He's found a wall that isn't on the plans, and a door that isn't on them either. He says a place with this much in it ought to have a certificate, and that a certificate is ${$(era(c, 150 * v.tier))}, or it's a hearing.`,
+    opts: (c, v) => [costs(c, v, era(c, 150 * v.tier), opt('pay', `Buy the certificate (${$(era(c, 150 * v.tier))})`, 'Heat on the place down 8. The till pays first.')), opt('hearing', 'See him at the hearing', 'It goes by your head for money. He drops it, or condition goes down 8 and the place gets hotter.'), opt('soup', 'Give him something for the cold', 'Custom down 3. He stays all week.')],
+    run: (c, v, k) => {
+      if (k === 'pay') { payFrom(c, v, era(c, 150 * v.tier), `a certificate for ${v.name}`); v.heat = lim(v.heat - 8); return 'It has a gold seal on it, and it\'s for a bakery in another borough. It hangs by the door.'; }
+      if (k === 'hearing') { if (c.rng.chance(0.25 + skill(c.w.people[c.w.player.charId], 'acumen') * 0.04)) return 'You asked him to show the board his tape measure. It was missing the first four inches.'; cond(v, -8); v.heat = lim(v.heat + 8); return 'They made you take the door out and put the wall back, and then a different man came and asked where the door was.'; }
+      reg(v, -3); return 'He had the soup, and the brandy, and the good chair until Friday. He coughed on everybody. His report says the place is very comfortable.';
+    },
+  },
+  {
+    key: 'pianist', title: 'The piano player', auto: 'raise', when: (_c, v) => v.book!.fit.includes('piano'),
+    text: (_c, v) => `The man who plays the piano at ${v.name} has been offered a hotel. It has a white piano and a view of the park. He'd rather stay, he says, and then he plays you something slow, and looks at you all the way through it.`,
+    opts: (c, v) => [costs(c, v, era(c, 110), opt('raise', `Match the hotel (${$(era(c, 110))})`, 'Custom up 6.')), opt('sing', 'Let him sing as well', 'It goes by luck. Custom goes up 9 or down 7.'), opt('go', 'Tell him to enjoy the view', 'Custom down 8.')],
+    run: (c, v, k) => {
+      if (k === 'raise') { payFrom(c, v, era(c, 110), `a piano player at ${v.name}`); reg(v, 6); return 'He bought a jacket with it. He still won\'t play the one everybody asks for.'; }
+      if (k === 'sing') { if (c.rng.chance(0.5)) { reg(v, 9); return 'It turned out he could. A woman at the back put her glass down and cried, and then ordered for the table.'; } reg(v, -7); return 'He has been waiting eleven years to sing for people, and it all came out on one night.'; }
+      reg(v, -8); return 'The new man knows two songs, and one of them is a hymn.';
+    },
+  },
+  {
+    key: 'pigeons', title: 'The boy on the roof', auto: 'shoes', when: (_c, v) => v.book!.fit.includes('lookout'),
+    text: (_c, v) => `The boy on the roof of ${v.name} let the pigeons up at nine on Thursday. The place was empty in a minute and a half, by three different doors. It was a cat. He's been crying since, and he wants to know if he's fired.`,
+    opts: (c, v) => [costs(c, v, era(c, 20), opt('shoes', `Buy him a pair of shoes (${$(era(c, 20))})`, 'Heat on the place down 7. The street likes it.')), opt('cat', 'Give him the cat', 'Custom up 3. It makes a good story.'), opt('fire', 'Send him home', 'The place gets hotter while the next one learns.')],
+    run: (c, v, k) => {
+      if (k === 'shoes') { payFrom(c, v, era(c, 20), 'shoes for a boy'); v.heat = lim(v.heat - 7); if (v.owner !== undefined) moveSentiment(c.w, v.hood, v.owner, 2, 0); return 'He wears them on the roof and takes them off to walk home, so they\'ll last. He hasn\'t missed a patrol car since.'; }
+      if (k === 'cat') { reg(v, 3); return 'The cat\'s name is Captain. Men ask after it on the way in, and somebody has bought it a dish.'; }
+      v.heat = lim(v.heat + 9); return 'The next boy was afraid of heights, and nobody thought to ask him.';
+    },
+  },
+  {
+    key: 'corner', title: 'The man at the corner table', auto: 'rent', when: (_c, v) => !!v.book!.sides?.includes('lender'),
+    text: (c, v) => `The lender at the corner table in ${v.name} has lent ${$(era(c, 190))} to a man who sells brushes, and the man who sells brushes has gone to live with his sister. The lender would like to know if you'd have a word with the sister. He's asked for more milk.`,
+    opts: (c) => [opt('rent', 'He pays for the table either way', `${$(era(c, 60))} for the till.`), opt('word', 'Go and see the sister', `It goes by your nerve. ${$(era(c, 190))} for the till, or custom down 6.`), opt('out', 'Find another table', 'He goes, and custom goes up 7.')],
+    run: (c, v, k) => {
+      if (k === 'rent') { v.book!.till += era(c, 60); return 'He paid in ones, wetting his thumb for each of them.'; }
+      if (k === 'word') { if (c.rng.chance(0.3 + skill(c.w.people[c.w.player.charId], 'nerve') * 0.035)) { v.book!.till += era(c, 190); return 'The sister had the money on the table before you\'d sat down. She wants you to take the brother too.'; } reg(v, -6); return 'The sister hit you with a brush. It was a good brush, and the whole landing came out to see it.'; }
+      v.book!.sides = v.book!.sides?.filter((x) => x !== 'lender'); reg(v, 7); return 'He took his glass with him. Three men have come back who used to go the long way round.';
+    },
+  },
+  {
+    key: 'toomuch', title: 'Which door is it', auto: 'signs', when: (_c, v) => (v.book!.sides?.length ?? 0) >= 3,
+    text: (_c, v) => `There's so much going on at ${v.name} now that a man who came in to pay what he owed went home with a coat and a tip on a horse. He hasn't paid. The coat doesn't fit, and the horse came fourth.`,
+    opts: (c, v) => [costs(c, v, era(c, 80), opt('signs', `Put a man by the door to point (${$(era(c, 80))})`, 'Custom up 6.')), opt('leave', 'He got a coat, didn\'t he', 'Custom down 4.'), opt('cut', 'Drop the last thing you started', 'It stops, and condition and custom go up 5.')],
+    run: (c, v, k) => {
+      if (k === 'signs') { payFrom(c, v, era(c, 80), `a man to point at ${v.name}`); reg(v, 6); return 'He used to direct traffic. He has kept the gloves.'; }
+      if (k === 'cut') { v.book!.sides?.pop(); cond(v, 5); reg(v, 5); return 'You can see the floor again. Somebody had left a bicycle under all of it.'; }
+      reg(v, -4); return 'He comes in wearing the coat, to make a point about the sleeves.';
+    },
+  },
+  {
+    key: 'architect', title: 'A man with drawings', auto: 'no', when: (_c, v) => Object.values(v.book!.grade ?? {}).some((n) => (n ?? 1) >= 3),
+    text: (c, v) => `An architect has asked to see ${v.name}. He has heard about it from a dentist. He walked round with his hat off, touching things, and now he'd like to put it in a magazine. He'd leave out where it is, and he'd pay ${$(era(c, 150))}.`,
+    opts: (c) => [opt('yes', 'Let him draw it', `${$(era(c, 150))} for the till and custom up 8. The place gets a good deal hotter.`), opt('no', 'No drawings', 'Heat on the place down 3.'), opt('hire', 'Ask him what he would change', 'Condition up 9. He doesn\'t charge, and he doesn\'t leave.')],
+    run: (c, v, k) => {
+      if (k === 'yes') { v.book!.till += era(c, 150); reg(v, 8); v.heat = lim(v.heat + 14); return 'Six pages, with arrows. One of the arrows says "to street", and there is a very good drawing of the way out.'; }
+      if (k === 'no') { v.heat = lim(v.heat - 3); return 'He understood. He asked if he could just stand in it for a minute.'; }
+      cond(v, 9); return 'He moved one door eleven inches, and nobody has walked into it since. He comes on Sundays to look at it.';
+    },
+  },
 ];
 const byKey = (k: unknown) => MATTERS.find((m) => m.key === k);
 

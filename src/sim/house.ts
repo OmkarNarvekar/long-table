@@ -4,13 +4,14 @@
 // Only so many can be in hand at once, whatever the player holds, which is what lets a small crew live well on three places.
 //
 // `houseCalc` is the one sum behind the money, the page and the forecast, so the three cannot disagree.
-import type { HouseBook, Outfit, Person, Venue, World } from './types';
-import { dateOf, YEAR } from './calendar';
+import type { HouseBook, Outfit, Person, SkillKey, Venue, World } from './types';
+import { dateOf, fmtMonth, YEAR, yearOf } from './calendar';
 import { RACKETS } from './data/rackets';
 import {
-  BACK, CROWD, CROWDS, FIT_KEYS, FITS, GROW, HIS_WAY, LINK_TAKE, ORDERS, RIVAL_MOST, RIVAL_TRADE, SPECS, TIMES, LINKS, MAX_LINKS, NAME_NEEDS, NAMES, POST, POST_PAY, POSTS, REGULARS, SORT, SPORTING, STEWARD_LEVELS, WAYS,
-  type Crowd, type Fit, type NameKind, type Orders, type Setup, type SpecDef, type Post, type TradeSort, type Way,
+  BACK, CROWD, CROWDS, FIT_KEYS, FITS, GROW, FIT_FULL, FIT_GROUPS, FIT_HEAT_LEAST, FIT_IDLE, fitWorth, FULL_COST, FULL_FROM, FULL_KEEP, grown, HIS_WAY, LINK_TAKE, OVER_COST, ORDERS, RIVAL_MOST, RIVAL_TRADE, SPECS, TIMES, LINKS, MAX_LINKS, NAME_NEEDS, NAMES, POST, POST_PAY, POSTS, REGULARS, SORT, SPORTING, STEWARD_LEVELS, WAYS,
+  type Crowd, type Fit, type FitGroup, type NameKind, type Orders, type Setup, type SpecDef, type Post, type TradeSort, type Way,
 } from './data/houses';
+import { AGAINST, BEAT_DAYS, does, NIGHT_KEYS, NIGHT_REST, nightFits, NIGHTS, SIDE_CROWD, SIDE_KEYS, sideFits, SIDES, SIDES_FREE, termsFor, TRY_REST, type After, type Against, type Effect, type Night, type Side, type Term } from './data/houses2';
 import { chron, has, hoursFor, isAlive, isInside, noHours, P, skill, spendHours, type Ctx } from './world';
 import { infl } from './kit';
 import { members } from './outfits';
@@ -82,10 +83,27 @@ export const handsUsed = (w: World): Venue[] => { const o = me(w)?.outfitId; ret
 
 // ---------------------------------------------------------------- what it all comes to
 
-export const postRoom = (v: Venue): number => Math.min(3, v.tier + 1);
-export const fitRoom = (v: Venue): number => v.tier + 1;
-export const fits = (v: Venue, k: Fit): boolean => { const f = FITS[k]; return (!f.kinds || f.kinds.includes(v.kind)) && (!f.rackets || (!!v.racket && f.rackets.includes(v.racket))) && (!f.front || v.front); };
-export const fitCost = (w: World, v: Venue, k: Fit): number => Math.round((FITS[k].cost * (0.5 + v.tier * 0.5) * infl(w)) / 10) * 10;
+/** Men besides the one who minds it: by size, and one more for a room to sleep them in. */
+export const postRoom = (v: Venue): number => v.tier + 1 + (v.book?.fit.reduce((n, k) => n + (fits(v, k) ? FITS[k].post ?? 0 : 0), 0) ?? 0);
+/** The player can put in as many improvements as he can pay for. A man left to it stops when he runs out of ideas, and a better one has more of them. */
+const hisRoom = (v: Venue, m: Person): number => v.tier + 1 + stewardOf(m);
+export const fits = (v: Venue, k: Fit): boolean => { const f = FITS[k]; return !!f && (!f.kinds || f.kinds.includes(v.kind)) && (!f.rackets || (!!v.racket && f.rackets.includes(v.racket))) && (!f.sorts || f.sorts.includes(sortOf(v))) && (!f.front || v.front); };
+/** Has anybody invented it? */
+const made = (w: World, k: Fit): boolean => yearOf(w.day) >= (FITS[k].from ?? 0);
+/** How many times it has been done: 0 if it isn't there. */
+export const gradeOf = (b: HouseBook | undefined, k: Fit): number => (b?.fit.includes(k) ? b.grade?.[k] ?? 1 : 0);
+/** What it costs to put one in, or to do it over better if it is there already. */
+export function fitCost(w: World, v: Venue, k: Fit): number {
+  const n = gradeOf(v.book, k), full = n ? 1 : 1 + FULL_COST * Math.max(0, (v.book?.fit.length ?? 0) - FULL_FROM);
+  return Math.round((FITS[k].cost * (0.5 + v.tier * 0.5) * infl(w) * OVER_COST ** n * full) / 10) * 10;
+}
+/** The figures on an improvement that has been done `n` times. */
+const fitEffect = (k: Fit, n: number): Effect => { const f = FITS[k], g = grown(n); return { take: f.take && (f.take > 0 ? f.take * g : f.take), heat: f.heat && f.heat ** g, wear: f.wear && f.wear ** g, gain: f.grow && f.grow * g }; };
+const allGrades = (b: HouseBook): number => b.fit.reduce((n, k) => n + gradeOf(b, k), 0);
+const termOf = (v: Venue, b: HouseBook): Term | undefined => (v.racket && b.term ? termsFor(v.racket).find((t) => t.key === b.term) : undefined);
+const sidesOf = (v: Venue, b: HouseBook): Side[] => (b.sides ?? []).filter((k) => sideFits(v.racket, v.kind, k));
+/** Something was done to it. The page keeps the last of them. */
+function note(w: World, v: Venue, t: string) { const b = v.book; if (!b) return; (b.log ??= []).push({ d: w.day, t }); if (b.log.length > 16) b.log.shift(); }
 
 /** Is he standing at his post? A man who is locked up, dead, gone or out on a job tonight is not. */
 const atPost = (w: World, b: HouseBook, k: Post, out: Set<number>): Person | undefined => { const p = P(w, b.posts[k]); return p && isAlive(p) && !isInside(w, p) && !out.has(p.id) ? p : undefined; };
@@ -114,12 +132,15 @@ export function linksOf(w: World, v: Venue, racket = v.racket): { v: Venue; line
 
 /** What the neighbourhood and the other places do to it. Looked up once, however many months are being worked out. */
 interface Around { out: Set<number>; links: { v: Venue; line: string }[]; rivals: number; month: number }
+/** The other places in the neighbourhood in the same trade that are still in its way. */
+export const rivalsOf = (w: World, v: Venue): Venue[] => w.venues.filter((q) => q.id !== v.id && q.hood === v.hood && q.racket === v.racket && q.owner !== undefined && !((q.closedUntil ?? 0) > w.day));
+const beaten = (w: World, b: HouseBook | undefined, q: Venue): boolean => (b?.beat?.[q.id] ?? 0) > w.day;
 function around(w: World, v: Venue, out = outNow(w)): Around {
-  return { out, links: v.book?.on ? linksOf(w, v) : [], rivals: v.book?.on ? w.venues.filter((q) => q.id !== v.id && q.hood === v.hood && q.racket === v.racket && q.owner !== undefined && !((q.closedUntil ?? 0) > w.day)).length : 0, month: dateOf(w.day).m };
+  return { out, links: v.book?.on ? linksOf(w, v) : [], rivals: v.book?.on ? rivalsOf(w, v).filter((q) => !beaten(w, v.book, q)).length : 0, month: dateOf(w.day).m };
 }
 function setupOf(w: World, v: Venue, b: HouseBook, mgr: Person | undefined, at: State, a: Around, pace: number): Setup {
   const n = (k: Post) => { const p = atPost(w, b, k, a.out); return p ? skill(p, POST[k].skill) : 0; };
-  return { racket: v.racket!, crowd: b.crowd, fit: b.fit, pace: pace > 1 ? 'squeeze' : pace < 1 ? 'quiet' : 'steady', cond: at.cond, reg: at.reg, links: a.links.length, linked: a.links.map((l) => l.v.racket!), book: n('book'), floor: n('floor'), door: n('door'), full: POSTS.filter((k) => atPost(w, b, k, a.out)).length >= postRoom(v), level: mgr ? stewardOf(mgr) : 0 };
+  return { racket: v.racket!, crowd: b.crowd, fit: b.fit, pace: pace > 1 ? 'squeeze' : pace < 1 ? 'quiet' : 'steady', cond: at.cond, reg: at.reg, links: a.links.length, linked: a.links.map((l) => l.v.racket!), book: n('book'), floor: n('floor'), door: n('door'), deal: n('deal'), street: n('street'), sides: sidesOf(v, b).length, grade: b.fit.reduce((x, k) => Math.max(x, gradeOf(b, k)), 0), full: POSTS.filter((k) => atPost(w, b, k, a.out)).length >= postRoom(v), level: mgr ? stewardOf(mgr) : 0 };
 }
 /** The specialities this trade could have. */
 const specsFor = (v: Venue): SpecDef[] => SPECS.filter((d) => v.racket && (!d.sort || d.sort === SORT[v.racket]) && (!d.rackets || d.rackets.includes(v.racket)));
@@ -154,15 +175,28 @@ export function houseCalc(w: World, v: Venue, b: HouseBook, mgr: Person | undefi
     if (way === 'quiethouse') heat *= 0.75;
     wear *= (1 - 0.15 * level) * (way === 'housekeeper' ? 0.6 : way === 'slack' ? 1.3 : 1);
     care += [0, 0, 1.5, 3][b.back];
+    const dl = atPost(w, b, 'deal', out), st = atPost(w, b, 'street', out);
+    if (dl) { const n = 0.02 + lim((skill(dl, 'cunning') - 4) * 0.007, 0, 0.08); extra += n; lines.push({ label: `${first(dl)} on the deals`, pct: Math.round(n * 100), tip: POST.deal.hint }); }
+    if (st) { const n = skill(st, 'discretion'); heat *= 1 - Math.min(0.2, n * 0.013); gain += n / 16; }
+    const add = (e: Effect) => { extra += e.take ?? 0; heat *= e.heat ?? 1; wear *= e.wear ?? 1; gain += e.gain ?? 0; loss += e.loss ?? 0; };
+    const term = termOf(v, b), sides = sidesOf(v, b);
+    if (term) { add(term); if (term.take) lines.push({ label: term.label, pct: Math.round(term.take * 100), tip: `${term.desc} ${does(term)}` }); }
+    for (const x of sides) { add(SIDES[x]); lines.push({ label: SIDES[x].label, pct: Math.round((SIDES[x].take ?? 0) * 100), tip: `On the side. ${SIDES[x].desc} ${does(SIDES[x])}` }); }
+    loss += SIDE_CROWD * Math.max(0, sides.length - SIDES_FREE);
   }
+  let built = 0, cool = 1;
   for (const k of b.fit) {
-    const f = FITS[k];
     if (!fits(v, k)) continue;
-    if (f.take) { extra += f.take; lines.push({ label: f.label, pct: Math.round(f.take * 100), tip: f.desc }); }
-    if (f.heat) heat *= f.heat;
-    if (f.wear) wear *= f.wear;
-    if (f.grow) gain += f.grow;
+    const g = gradeOf(b, k), e = fitEffect(k, g);
+    if (e.take) { built += e.take; lines.push({ label: g > 1 ? `${FITS[k].label}, grade ${g}` : FITS[k].label, pct: Math.round(e.take * 100), tip: `${FITS[k].desc} ${does(e)}` }); }
+    cool *= e.heat ?? 1; wear *= e.wear ?? 1; gain += e.gain ?? 0;
   }
+  heat *= Math.max(FIT_HEAT_LEAST, cool);
+  const worth = fitWorth(built);
+  if (built - worth >= 0.005) lines.push({ label: 'A lot under one roof', pct: -Math.round((built - worth) * 100), tip: `Improvements count in full up to ${Math.round(FIT_FULL * 100)}% between them. Past that, each one adds less than the last, though it always adds something.` });
+  built = worth;
+  if (!on && built > 0) { lines.push({ label: 'Nobody makes the most of it', pct: -Math.round(built * (1 - FIT_IDLE) * 100), tip: 'What is built into the walls is worth half as much in a place that only ticks over.' }); built *= FIT_IDLE; }
+  extra += built;
   if (on) for (const l of a.links) { extra += LINK_TAKE; lines.push({ label: `Feeds off ${l.v.name}`, pct: Math.round(LINK_TAKE * 100), tip: `${l.line}.` }); }
   if (b.name && on) { const n = NAMES[b.name]; extra += n.take; heat *= n.heat; if (b.name === 'straight') respect += 0.4; lines.push({ label: `A name ${n.label.charAt(0).toLowerCase()}${n.label.slice(1)}`, pct: Math.round(n.take * 100), tip: n.hint }); }
   if (on && v.racket) {
@@ -178,7 +212,7 @@ export function houseCalc(w: World, v: Venue, b: HouseBook, mgr: Person | undefi
   if (pace.take > 1) { wear *= 1.8; loss += 3.5; } else if (pace.take < 1) { wear *= 0.6; gain += 0.8; }
   // money attracts notice: half of whatever it makes above the ordinary comes back as heat
   heat *= 1 + Math.max(0, take - 1) * 0.5;
-  return { take, heat, wear, care, gain: Math.max(0, gain), loss, upkeep: 0.05 * (way === 'tightfist' ? 0.5 : 1), respect, lines };
+  return { take, heat, wear, care, gain: Math.max(0, gain), loss, upkeep: 0.05 * (1 + FULL_KEEP * Math.max(0, allGrades(b) - FULL_FROM)) * (way === 'tightfist' ? 0.5 : 1), respect, lines };
 }
 /** What it does to the month, for the street's own sum. A place nobody ever touched is exactly 1. */
 export function houseFactors(w: World, v: Venue, mgr: Person | undefined): { take: number; heat: number } {
@@ -193,7 +227,33 @@ const regFloor = (b: HouseBook) => (b.name === 'straight' ? 60 : 0);
 
 // ---------------------------------------------------------------- the month
 
-const tillMost = (w: World, v: Venue) => (v.tier < 3 ? growCost(w, v) : Math.round(900 * infl(w)));
+/** What it is saving for, if it is still something it could have. */
+const goalOf = (w: World, v: Venue): Fit | 'grow' | undefined => { const g = v.book?.goal; return !g ? undefined : g === 'grow' ? (v.tier < 3 ? g : undefined) : fits(v, g) ? g : undefined; };
+const goalCost = (w: World, v: Venue, g: Fit | 'grow'): number => (g === 'grow' ? growCost(w, v) : fitCost(w, v, g));
+const tillMost = (w: World, v: Venue) => { const g = goalOf(w, v), plain = v.tier < 3 ? growCost(w, v) : Math.round(900 * infl(w)); return g ? Math.max(plain, goalCost(w, v, g)) : plain; };
+/** It has put by enough for what it was saving for, and nobody has to be asked. */
+function buyGoal(c: Ctx, v: Venue) {
+  const { w } = c, b = v.book!, g = goalOf(w, v);
+  if (!g) { b.goal = undefined; return; }
+  const cost = goalCost(w, v, g);
+  if (b.till < cost || (g === 'grow' && growBar(w, v))) return;
+  b.goal = undefined;
+  let what: string;
+  if (g === 'grow') { b.till -= cost; knock(c, v); what = 'It had saved up for next door, and the wall came down on a Monday.'; }
+  else { b.till -= cost; what = putIn(c, v, g); }
+  const pl = me(w);
+  chron(w, { kind: 'notice', text: `${cap(v.name)} paid for it out of its own till, $${cost.toLocaleString('en-US')}. ${what}`, people: [pl.id], houses: [pl.houseId], weight: 1, public: false });
+}
+/** It goes in, or it is done over. */
+function putIn(c: Ctx, v: Venue, k: Fit): string {
+  const b = v.book!, n = gradeOf(b, k);
+  if (n) (b.grade ??= {})[k] = n + 1; else b.fit.push(k);
+  const t = n ? `${FITS[k].label}, done over. It's at grade ${n + 1} now.` : `${FITS[k].label}, put in.`;
+  note(c.w, v, t);
+  return t;
+}
+function knock(c: Ctx, v: Venue) { v.tier++; v.turning = c.w.day + GROW.days; v.earned = 0; note(c.w, v, 'Knocked through into next door.'); }
+
 /** Taken off the top before the split: what goes back in, and what the men at the posts are paid. Returns what is left to divide. */
 export function houseMonth(c: Ctx, v: Venue, o: Outfit, mgr: Person | undefined, gross: number): number {
   const { w } = c, b = v.book;
@@ -217,6 +277,7 @@ export function houseMonth(c: Ctx, v: Venue, o: Outfit, mgr: Person | undefined,
   b.till -= pays;
   settleMonth(b, k, need ? pays / need : 1, regFloor(b));
   if (k.respect) moveSentiment(w, v.hood, o.id, k.respect, 0);
+  buyGoal(c, v);
   b.hist.push(gross);
   if (b.hist.length > 24) b.hist.shift();
   b.best = b.cond >= NAME_NEEDS.cond && b.reg >= NAME_NEEDS.reg ? (b.best ?? 0) + 1 : 0;
@@ -255,7 +316,7 @@ export function housesMonthly(c: Ctx) {
 function hisWay(c: Ctx, v: Venue) {
   const { w } = c, b = v.book!, m = P(w, v.manager);
   if (!b.auto || !isAlive(m)) return;
-  b.back = b.auto === 'build' && b.fit.length < fitRoom(v) ? 2 : 1;
+  b.back = b.auto === 'build' && b.fit.length < hisRoom(v, m) ? 2 : 1;
   b.crowd = b.auto === 'quiet' ? 'block' : stewardOf(m) < 1 ? 'any' : v.racket && SPORTING.includes(v.racket) ? 'sport' : w.hoods[v.hood].wealth >= 4 && b.cond >= 65 ? 'quality' : b.crowd === 'quality' ? 'any' : b.crowd;
   if (!(w.player.delegate?.street && me(w).rank === 'boss')) {
     if (b.auto === 'quiet') v.pace = 'quiet';
@@ -271,28 +332,28 @@ function hisWay(c: Ctx, v: Venue) {
     const x = members(w, o).filter((y) => y.rank === 'associate' && y.capo === key && !y.pledge && y.id !== w.player.charId && !taken.has(y.id) && !isInside(w, y)).sort((p, q) => skill(q, POST[k].skill) - skill(p, POST[k].skill) || p.id - q.id)[0];
     if (x) { b.posts[k] = x.id; taken.add(x.id); }
   }
-  if (b.fit.length < fitRoom(v)) {
-    const f = FIT_KEYS.filter((k) => !b.fit.includes(k) && fits(v, k) && fitCost(w, v, k) <= b.till).sort((p, q) => (b.auto === 'quiet' ? (FITS[p].heat ?? 1) - (FITS[q].heat ?? 1) : (FITS[q].take ?? 0) - (FITS[p].take ?? 0)) || p.localeCompare(q))[0];
-    if (f) { b.till -= fitCost(w, v, f); b.fit.push(f); }
+  if (b.fit.length < hisRoom(v, m)) {
+    const f = FIT_KEYS.filter((k) => !b.fit.includes(k) && made(w, k) && fits(v, k) && fitCost(w, v, k) <= b.till).sort((p, q) => (b.auto === 'quiet' ? (FITS[p].heat ?? 1) - (FITS[q].heat ?? 1) : (FITS[q].take ?? 0) - (FITS[p].take ?? 0)) || p.localeCompare(q))[0];
+    if (f) { b.till -= fitCost(w, v, f); putIn(c, v, f); }
   }
 }
-function letGo(b: HouseBook) { b.on = false; b.posts = {}; b.name = undefined; b.best = 0; b.till = 0; b.auto = undefined; }
+function letGo(b: HouseBook) { b.on = false; b.posts = {}; b.name = undefined; b.best = 0; b.till = 0; b.auto = undefined; b.goal = undefined; b.sides = undefined; b.term = undefined; }
 /** It has gone to somebody else. The walls stay, and so does whatever was built into them. */
 export function houseLost(v: Venue) {
   const b = v.book;
   if (!b) return;
-  letGo(b); b.cond *= 0.8; b.reg *= 0.5; b.hist = [];
+  letGo(b); b.cond *= 0.8; b.reg *= 0.5; b.hist = []; b.log = undefined; b.beat = undefined;
 }
 /** Another trade, another set of people. */
-export function houseTurned(v: Venue) { const b = v.book; if (b) { b.reg *= 0.6; b.name = undefined; b.best = 0; b.crowd = 'any'; } }
+export function houseTurned(v: Venue) { const b = v.book; if (b) { b.reg *= 0.6; b.name = undefined; b.best = 0; b.crowd = 'any'; b.term = undefined; b.sides = undefined; b.beat = undefined; b.goal = undefined; } }
 
 // ---------------------------------------------------------------- the player's hand on it
 
-export type HouseAct = 'take' | 'leave' | 'back' | 'crowd' | 'post' | 'fit' | 'strip' | 'orders' | 'grow';
+export type HouseAct = 'take' | 'leave' | 'back' | 'crowd' | 'post' | 'fit' | 'strip' | 'orders' | 'grow' | 'goal' | 'term' | 'side' | 'night' | 'rival';
 /** It is his to run from now on, on these orders. The posts, the till and whatever is built into it stay as they are. */
 function handOver(c: Ctx, v: Venue, k: Orders) {
   v.book = v.book ? { ...v.book, on: true } : blank(c.w);
-  v.book.auto = k; v.book.name = undefined; v.book.best = 0;
+  v.book.auto = k; v.book.name = undefined; v.book.best = 0; v.book.goal = undefined;
   hisWay(c, v);
 }
 /** The same word to every man who minds a place for him and has not had one: they run their own. `undefined` calls it off. */
@@ -373,25 +434,118 @@ export function houseAct(c: Ctx, id: number, act: HouseAct, key?: string, who?: 
     }
     case 'fit': {
       const k = key as Fit;
-      if (!FITS[k] || b.fit.includes(k) || !fits(v, k)) return 'Not possible.';
-      if (b.fit.length >= fitRoom(v)) return 'There is no room for anything else. Something would have to come out.';
+      if (!FITS[k] || !fits(v, k) || !made(w, k)) return 'Not possible.';
       const cost = fitCost(w, v, k);
       if (b.till + pl.wealth < cost) return `It costs $${cost.toLocaleString('en-US')}, and between the till and your pocket there isn't that much.`;
-      const mine = payFrom(c, v, cost, `work done at ${v.name}`);
-      b.fit.push(k);
-      return say(`${FITS[k].label} at ${v.name}. $${cost.toLocaleString('en-US')}${mine ? mine === cost ? ', out of your own pocket' : `, $${mine.toLocaleString('en-US')} of it out of your own pocket` : ', and the place paid for it itself'}.`);
+      const mine = payFrom(c, v, cost, `work done at ${v.name}`), what = putIn(c, v, k);
+      if (b.goal === k) b.goal = undefined;
+      return say(`${cap(v.name)}: ${what.charAt(0).toLowerCase()}${what.slice(1)} $${cost.toLocaleString('en-US')}${mine ? mine === cost ? ', out of your own pocket' : `, $${mine.toLocaleString('en-US')} of it out of your own pocket` : ', and the place paid for it itself'}.`);
     }
+    case 'goal': {
+      if (!key || key === b.goal) { b.goal = undefined; return ''; }
+      if (key === 'grow' ? v.tier >= 3 : !FITS[key as Fit] || !fits(v, key as Fit) || !made(w, key as Fit)) return 'Not possible.';
+      b.goal = key as Fit | 'grow';
+      return '';
+    }
+    case 'term': {
+      const t = termsFor(v.racket!).find((x) => x.key === key);
+      if (!t) return 'Not possible.';
+      if ((b.term ?? 'usual') === t.key) return '';
+      b.term = t.key === 'usual' ? undefined : t.key;
+      b.reg = Math.max(regFloor(b), b.reg - TERM_COST);
+      note(w, v, `${t.label}. That's how it's done now.`);
+      return '';
+    }
+    case 'side': {
+      const k = key as Side;
+      if (b.sides?.includes(k)) { b.sides = b.sides.filter((x) => x !== k); note(w, v, `${SIDES[k].label}: no more of that.`); return ''; }
+      if (!SIDES[k] || !sideFits(v.racket, v.kind, k)) return 'Not possible.';
+      (b.sides ??= []).push(k); b.reg = Math.max(regFloor(b), b.reg - SIDE_COST);
+      note(w, v, `${SIDES[k].label}, on the side.`);
+      return '';
+    }
+    case 'night': return holdNight(c, v, key as Night);
+    case 'rival': { const [how, q] = (key ?? '').split(':'); return dealWith(c, v, how as Against, Number(q)); }
     case 'grow': {
       const no = growBar(w, v);
       if (no) return no;
-      const cost = growCost(w, v);
-      payFrom(c, v, cost, `knocking through at ${v.name}`);
-      v.tier++; v.turning = w.day + GROW.days; v.earned = 0;
+      payFrom(c, v, growCost(w, v), `knocking through at ${v.name}`);
+      knock(c, v); if (b.goal === 'grow') b.goal = undefined;
       return say(`The wall came down on a Monday. ${cap(v.name)} has the shop next door as well now, and it's shut till they find somewhere to put the bricks.`);
     }
-    case 'strip': { const k = key as Fit; if (!b.fit.includes(k)) return ''; b.fit = b.fit.filter((x) => x !== k); return say(`${FITS[k].label} came out of ${v.name}. The man who took it away wanted paying for that too.`); }
+    case 'strip': { const k = key as Fit; if (!b.fit.includes(k)) return ''; b.fit = b.fit.filter((x) => x !== k); if (b.grade) delete b.grade[k]; while (Object.keys(b.posts).length > postRoom(v)) delete b.posts[POSTS.filter((x) => b.posts[x] !== undefined).pop()!]; note(w, v, `${FITS[k].label}, ripped out.`); return say(`${FITS[k].label} came out of ${v.name}. The man who took it away wanted paying for that too.`); }
   }
   return 'Not possible.';
+}
+/** Custom lost by changing how the trade is worked, and by starting something on the side. */
+const TERM_COST = 5, SIDE_COST = 2;
+const sized = (w: World, v: Venue, n: number) => Math.round((n * (0.5 + v.tier * 0.5) * infl(w)) / 10) * 10;
+/** The best head for it among the player, the man who minds the place and the men at their posts. */
+function bestFor(w: World, v: Venue, k: SkillKey): Person {
+  const b = v.book!, out = outNow(w), m = P(w, v.manager), men = [me(w), ...POSTS.map((x) => atPost(w, b, x, out))];
+  if (m && isAlive(m) && !isInside(w, m) && !out.has(m.id)) men.push(m);
+  return men.filter((x): x is Person => !!x).reduce((x, y) => (skill(y, k) > skill(x, k) ? y : x));
+}
+const nightOdds = (w: World, v: Venue, k: Night) => lim(0.35 + skill(bestFor(w, v, NIGHTS[k].skill), NIGHTS[k].skill) * 0.03 + (v.book!.reg - 40) * 0.002, 0.15, 0.92);
+const rivalOdds = (w: World, how: Against) => (how === 'split' ? 1 : lim(0.2 + skill(me(w), AGAINST[how].skill) * 0.035, 0.15, 0.85));
+/** Something is put on for one night. It goes by the best man there for it, and by how many people already come. */
+function holdNight(c: Ctx, v: Venue, k: Night): string {
+  const { w } = c, b = v.book!, d = NIGHTS[k], h = hoursFor('house_night');
+  if (!d || !nightFits(v.racket, k)) return 'Not possible.';
+  if ((v.closedUntil ?? 0) > w.day || (v.turning ?? 0) > w.day) return 'It is shut.';
+  if ((b.night ?? 0) > w.day) return 'They are still sweeping up after the last one.';
+  const cost = sized(w, v, d.cost);
+  if (b.till + me(w).wealth < cost) return 'Neither the till nor your pocket has it.';
+  if ((w.player.ap ?? 0) < h) return noHours(h);
+  const ok = c.rng.chance(nightOdds(w, v, k)), x = ok ? d.good : d.bad;
+  spendHours(w, h);
+  if (cost) payFrom(c, v, cost, `${d.label.toLowerCase()} at ${v.name}`);
+  b.night = w.day + NIGHT_REST;
+  const till = x.till ? sized(w, v, x.till) : 0;
+  b.till += till;
+  b.reg = Math.max(regFloor(b), lim(b.reg + (x.reg ?? 0), 0, 100)); b.cond = lim(b.cond + (x.cond ?? 0), 0, 100);
+  v.heat = lim(v.heat * (x.heatBy ?? 1) + (x.heat ?? 0), 0, 100);
+  if (x.love) moveSentiment(w, v.hood, v.owner!, x.love, 0);
+  if (x.teach) for (const p of new Set([P(w, v.manager), ...POSTS.map((q) => P(w, b.posts[q]))])) if (p && isAlive(p)) learn(c, p, x.teach, v.name);
+  const came = afterText(w, v, x);
+  note(w, v, `${d.label}. ${ok ? 'It went well.' : 'It could have gone better.'}`);
+  const text = `${x.say}${came ? ` ${came}` : ''}`;
+  chron(w, { kind: 'action', text: `${d.label} at ${v.name}. ${text}`, people: [me(w).id], houses: [me(w).houseId], weight: 1, public: false });
+  return text;
+}
+/** What a night left behind it, in figures. */
+function afterText(w: World, v: Venue, x: After): string {
+  const s: string[] = [], n = (k: number | undefined, what: string) => { if (k) s.push(`${what} ${k > 0 ? 'up' : 'down'} ${Math.abs(k)}`); };
+  if (x.till) s.push(`$${sized(w, v, x.till).toLocaleString('en-US')} into the till`);
+  n(x.reg, 'custom'); n(x.cond, 'condition');
+  if (x.heatBy) s.push(`the heat on the place cut by ${Math.round((1 - x.heatBy) * 100)}%`);
+  if (x.heat) s.push(`${x.heat} more heat on the place`);
+  if (x.love) s.push('the street thinks better of you');
+  if (x.teach) s.push(x.teach > 1 ? `${x.teach} months\' worth of learning for everybody there` : 'a month\'s worth of learning for everybody there');
+  return s.length ? `${cap(s.join(', '))}.` : '';
+}
+/** Somebody in the same trade, in the same neighbourhood, is dealt with. */
+function dealWith(c: Ctx, v: Venue, how: Against, id: number): string {
+  const { w } = c, b = v.book!, d = AGAINST[how], q = rivalsOf(w, v).find((x) => x.id === id), h = hoursFor('house_rival');
+  if (!d || !q || beaten(w, b, q) || !!d.own !== (q.owner === v.owner)) return 'Not possible.';
+  if ((b.tried ?? 0) > w.day) return 'Let it lie for a while first.';
+  const cost = sized(w, v, d.cost);
+  if (b.till + me(w).wealth < cost) return 'Neither the till nor your pocket has it.';
+  if ((w.player.ap ?? 0) < h) return noHours(h);
+  const ok = c.rng.chance(rivalOdds(w, how));
+  spendHours(w, h);
+  if (cost) payFrom(c, v, cost, `the competition near ${v.name}`);
+  b.tried = w.day + TRY_REST;
+  if (ok) {
+    (b.beat ??= {})[q.id] = w.day + BEAT_DAYS;
+    if (!d.own) b.reg = lim(b.reg + 6, 0, 100);
+    if (how === 'word') moveSentiment(w, v.hood, v.owner!, 0, 2);
+  } else if (how === 'word') { v.heat = lim(v.heat + 12, 0, 100); moveSentiment(w, v.hood, v.owner!, -3, 0); }
+  else b.reg = Math.max(regFloor(b), b.reg - 3);
+  const text = ok ? `${d.good} ${cap(q.name)} is out of your way for two years.${d.own ? '' : ' Custom up 6.'}` : `${d.bad}${how === 'word' ? '' : ' Custom down 3.'}`;
+  note(w, v, ok ? `${cap(q.name)} is no trouble any more.` : `${cap(q.name)} is still there.`);
+  chron(w, { kind: 'action', text, people: [me(w).id], houses: [me(w).houseId], weight: 1, public: false });
+  return text;
 }
 export const growCost = (w: World, v: Venue): number => Math.round((GROW.cost * v.tier * infl(w)) / 50) * 50;
 /** Why it can't be made bigger, if it can't. */
@@ -414,7 +568,13 @@ export function giveName(v: Venue, k: NameKind) { if (v.book) v.book.name = k; }
 
 // ---------------------------------------------------------------- the page
 
-const planned = (b: HouseBook, plan: HousePlan): HouseBook => ({ ...b, on: true, back: plan.back ?? b.back, crowd: plan.crowd ?? b.crowd, posts: { ...b.posts, ...(plan.posts ?? {}) }, fit: plan.fit ? [...b.fit, ...plan.fit] : b.fit });
+const planned = (b: HouseBook, plan: HousePlan): HouseBook => {
+  const x: HouseBook = { ...b, on: true, back: plan.back ?? b.back, crowd: plan.crowd ?? b.crowd, posts: { ...b.posts, ...(plan.posts ?? {}) } };
+  if (plan.term !== undefined) x.term = plan.term;
+  if (plan.side) x.sides = b.sides?.includes(plan.side) ? b.sides.filter((k) => k !== plan.side) : [...(b.sides ?? []), plan.side];
+  if (plan.fit) { const k = plan.fit, n = gradeOf(b, k); if (n) x.grade = { ...b.grade, [k]: n + 1 }; else x.fit = [...b.fit, k]; }
+  return x;
+};
 /** Two years of it, month by month, with nothing else changing. `take` is the first year, before anybody is paid; `net` is what is left to
  *  divide in an ordinary month of the second, when everything has settled. */
 function forecast(w: World, v: Venue, b: HouseBook, mgr: Person | undefined, base: number, a: Around, pace: { take: number } = paceOfPlace(v)): { take: number[]; net: number; cond: number; reg: number } {
@@ -433,6 +593,7 @@ function forecast(w: World, v: Venue, b: HouseBook, mgr: Person | undefined, bas
   return { take, net, cond, reg };
 }
 
+const SKILL_WORD: Record<SkillKey, string> = { nerve: 'nerve', cunning: 'cunning', acumen: 'head for money', presence: 'presence', discretion: 'discretion' };
 const weeks = (days: number) => { const n = Math.max(1, Math.round(days / 7)); return n === 1 ? 'a week' : `${n} weeks`; };
 export function inHandView(w: World, id: number): InHandView | undefined {
   const v = w.venues.find((x) => x.id === id), pl = me(w);
@@ -448,7 +609,7 @@ export function inHandView(w: World, id: number): InHandView | undefined {
   const his = mgr && mgr.id !== pl.id;
   const mineNow = on && !b.auto;
   const free = mineNow ? members(w, w.outfits[v.owner!]).filter((x) => !postBar(w, v, x)) : [];
-  const men = (key: Post) => free.filter((x) => b.posts[key] !== x.id).sort((x, y) => skill(y, POST[key].skill) - skill(x, POST[key].skill) || x.id - y.id).slice(0, 10);
+  const men = (key: Post) => free.filter((x) => b.posts[key] !== x.id).sort((x, y) => skill(y, POST[key].skill) - skill(x, POST[key].skill) || x.id - y.id).slice(0, 6);
   const held = POSTS.filter((q) => b.posts[q] !== undefined).length;
   const level = mgr ? stewardOf(mgr) : 0, way = wayOf(mgr);
   const purse = b.till + pl.wealth;
@@ -465,8 +626,29 @@ export function inHandView(w: World, id: number): InHandView | undefined {
     crowd: CROWDS.map((x) => ({ key: x, label: CROWD[x].label[sort], hint: CROWD[x].hint, on: b.crowd === x, d: x === b.crowd ? 0 : worth({ crowd: x }) })),
     posts: POSTS.map((x) => { const p = P(w, b.posts[x]); return { key: x, label: POST[x].label, hint: POST[x].hint, word: POST[x].word, who: p ? { ref: ref(w, p), n: skill(p, POST[x].skill), out: !atPost(w, b, x, out) } : undefined, open: mineNow && (!!p || held < postRoom(v)), men: men(x).map((y) => ({ ref: ref(w, y), n: skill(y, POST[x].skill), d: p ? undefined : worth({ posts: { [x]: y.id } }) })) }; }),
     postRoom: postRoom(v),
-    fitRoom: fitRoom(v),
-    fits: FIT_KEYS.filter((x) => b.fit.includes(x) || fits(v, x)).map((x) => { const cost = fitCost(w, v, x), has_ = b.fit.includes(x), d = has_ ? 0 : worth({ fit: [x] }); return { key: x, label: FITS[x].label, desc: FITS[x].desc, cost, have: has_, idle: has_ && !fits(v, x), d, off: has_ ? undefined : b.fit.length >= fitRoom(v) ? 'No room left' : purse < cost ? 'Not enough put by' : undefined }; }),
+    groups: (Object.keys(FIT_GROUPS) as FitGroup[]).map((g) => ({ key: g, label: FIT_GROUPS[g].label, hint: FIT_GROUPS[g].hint })),
+    fits: FIT_KEYS.filter((x) => b.fit.includes(x) || (fits(v, x) && made(w, x))).map((x) => {
+      const cost = fitCost(w, v, x), n = gradeOf(b, x), idle = n > 0 && !fits(v, x), f = FITS[x], better = !!(f.heat || f.wear || f.grow || (f.take ?? 0) > 0);
+      const also = f.also ? ` ${f.also}` : '', next = better ? does(fitEffect(x, n + 1)) : '';
+      return { key: x, group: f.group, label: f.label, cost, grade: n, idle, d: idle || (n > 0 && !better) ? 0 : worth({ fit: x }), goal: b.goal === x, over: n > 0 && !idle && better,
+        desc: `${f.desc} ${n ? does(fitEffect(x, n)) : does(fitEffect(x, 1))}${also}`.replace(/ +/g, ' ').trim(), next: n && better && !idle ? next : undefined, off: purse < cost ? 'Not enough put by' : undefined };
+    }),
+    crowded: Math.round(FULL_COST * 100 * Math.max(0, b.fit.length - FULL_FROM)), grades: allGrades(b),
+    goal: ((g) => (g ? { key: g, label: g === 'grow' ? 'next door' : `${FITS[g].label.charAt(0).toLowerCase()}${FITS[g].label.slice(1)}${gradeOf(b, g) ? `, grade ${gradeOf(b, g) + 1}` : ''}`, cost: goalCost(w, v, g) } : undefined))(b.on ? goalOf(w, v) : undefined),
+    tillMost: tillMost(w, v),
+    terms: termsFor(v.racket).map((t) => { const isOn = (b.term ?? 'usual') === t.key; return { key: t.key, label: t.label, hint: `${t.desc}${does(t) ? ` ${does(t)}` : ' Nothing gained and nothing lost.'}`, on: isOn, d: isOn ? 0 : worth({ term: t.key }) }; }),
+    sides: SIDE_KEYS.filter((x) => sideFits(v.racket, v.kind, x)).map((x) => ({ key: x, label: SIDES[x].label, hint: `${SIDES[x].desc} ${does(SIDES[x])}`, on: !!b.sides?.includes(x), d: worth({ side: x }) })),
+    nights: mineNow ? NIGHT_KEYS.filter((x) => nightFits(v.racket, x)).map((x) => {
+      const d = NIGHTS[x], who = bestFor(w, v, d.skill), cost = sized(w, v, d.cost);
+      return { key: x, label: d.label, desc: d.desc, cost, odds: Math.round(nightOdds(w, v, x) * 100), by: `${who.id === pl.id ? 'your own' : `${first(who)}'s`} ${SKILL_WORD[d.skill]}, ${skill(who, d.skill)}`, good: afterText(w, v, d.good), bad: afterText(w, v, d.bad) || 'Nothing.', off: purse < cost ? 'Not enough put by' : undefined };
+    }) : [],
+    rest: (b.night ?? 0) > w.day ? weeks(b.night! - w.day) : undefined, tried: (b.tried ?? 0) > w.day ? weeks(b.tried! - w.day) : undefined,
+    against: mineNow ? rivalsOf(w, v).map((q) => {
+      const own = q.owner === v.owner, done = beaten(w, b, q);
+      return { id: q.id, name: q.name, who: own ? 'your own people' : w.outfits[q.owner!].name, done: done ? weeks(b.beat![q.id] - w.day) : undefined,
+        ways: done ? [] : (Object.keys(AGAINST) as Against[]).filter((x) => !!AGAINST[x].own === own).map((x) => { const cost = sized(w, v, AGAINST[x].cost); return { key: `${x}:${q.id}`, label: AGAINST[x].label, desc: AGAINST[x].desc, cost, odds: Math.round(rivalOdds(w, x) * 100), off: purse < cost ? 'Not enough put by' : undefined }; }) };
+    }) : [],
+    log: (b.log ?? []).slice(-8).reverse().map((x) => ({ date: fmtMonth(x.d), t: x.t })),
     links: a.links.map((l) => ({ id: l.v.id, name: l.v.name, hood: w.hoods[l.v.hood].name, line: l.line })),
     could: [...new Set(could)].filter((x) => !a.links.some((l) => l.v.racket === x)).map((x) => ({ label: RACKETS[x].label, line: LINKS.find((l) => (l.a === x && l.b === v.racket) || (l.b === x && l.a === v.racket))!.line })),
     auto: b.auto, orders: his ? (Object.keys(ORDERS) as Orders[]).map((x) => ({ key: x, label: ORDERS[x].label, hint: ORDERS[x].hint, on: b.auto === x })) : [],
@@ -490,7 +672,7 @@ export function houseRows(w: World): HousesView | undefined {
     if (b?.on && !b.auto) {
       if (b.best === NAME_NEEDS.months - 1) want.push('people are starting to talk');
       if (Object.keys(b.posts).length < postRoom(v)) want.push('a post is empty');
-      if (b.fit.length < fitRoom(v) && FIT_KEYS.some((k) => !b.fit.includes(k) && fits(v, k) && fitCost(w, v, k) <= b.till)) want.push('it can pay for something new');
+      if (!b.goal && FIT_KEYS.some((k) => !b.fit.includes(k) && made(w, k) && fits(v, k) && fitCost(w, v, k) <= b.till)) want.push('it can pay for something new');
       if (b.cond < 35) want.push('it is falling to bits');
       if (b.cond > 80 && b.reg > 75 && v.pace !== 'squeeze') want.push('it would stand a squeeze');
       if (v.heat > 45) want.push('it is hot');
