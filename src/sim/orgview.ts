@@ -60,8 +60,8 @@ function lineView(w: World, pl: Person, src: Set<number>): OrgLine[] {
 
 /** How a crew of the player's outfit stands: how tight, what it is known for, and (in his own) what it has been asked for. */
 function standing(w: World, lead: number, own: boolean): Pick<OrgCrew, 'tight' | 'known' | 'aim'> {
-  const s = crewState(w, lead);
-  if (!s) return {};
+  // a crew nobody has counted yet (a man just made capo, before the month turns) stands at fifty, the way tightOf reads it
+  const s = crewState(w, lead) ?? { tight: 50 } as NonNullable<ReturnType<typeof crewState>>;
   const word = tightWord(s.tight), k = knownFor(w, lead);
   return {
     tight: { word, note: TIGHT_NOTE[word], n: Math.round(s.tight) }, known: k ? knownName(k) : undefined,

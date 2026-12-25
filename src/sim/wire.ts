@@ -29,6 +29,7 @@ import { wireCrews } from './crewletters';
 import { wireHouses } from './houseletters';
 import { wireFeared } from './fearedletters';
 import { wireGripes } from './gripeletters';
+import { wireHat } from './hat';
 import { wirePoach } from './poachletters';
 import { wireSchemers } from './schemerletters';
 import { wireChainLetters } from './chainletters';
@@ -105,6 +106,7 @@ export function wire() {
   wireSchemers();
   wireChainLetters();
   wireGripes();
+  wireHat();
   wireKnows();
   wireTurnings();
   wireKin();

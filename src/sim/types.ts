@@ -310,6 +310,7 @@ export interface Outfit {
   narcotics: boolean;       // does the boss allow it
   rates?: Record<number, number>;  // capos who pay less than the kick-up, and what they pay (gripes.ts)
   away?: number[];          // capos who deal under a ban while the boss looks the other way
+  hatDay?: number;          // the day the hat last went round among the made men (coolheat.ts, hat.ts)
   unpaid?: number;          // the last month there was no money for the men inside
   mattresses?: number;      // day until which the men sleep in safe houses
   orders?: Record<number, { order: StandingOrder; target?: number }>; // per capo
