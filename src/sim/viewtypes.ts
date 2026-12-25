@@ -407,6 +407,8 @@ export interface FamilyView {
     wars: { id: number; other: string; otherId: number; since: string; ours: number; theirs: number; cause: string }[];
     ops: { id: number; text: string; progress: number; mine: boolean }[];
     you: { rank: string; title: string; titleNote?: string; capo?: PersonRef; faction?: number };
+    /** How tight the crew he leads or works in is, when it has been counted. */
+    crew?: { tight: { word: string; note: string; n: number }; yours: boolean };
     /** An associate of a Family sees what the oath asks of him, and what he still lacks. */
     oath?: { checks: { key: string; label: string; ok: boolean; note: string }[]; ready: boolean; voucher?: PersonRef };
   };
@@ -487,6 +489,8 @@ export interface LedgerView {
   wealth: number; lastMonth: number;
   lines: { date: string; line: string; amount: number }[];
   mine: VenueView[]; crew: VenueView[]; family: VenueView[];
+  /** How tight your own crew is. */
+  crewTight?: { word: string; note: string; n: number };
   outfit?: { name: string; cash?: number; clean?: number; kickup: number; income?: number[]; washes?: number; fronts?: number };
   owedTo: DebtView[]; owes: DebtView[];
   /** Troubles you have heard about, and what you could do about each. */
