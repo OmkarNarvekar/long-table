@@ -2,7 +2,7 @@
 // sets it one aim a season; it answers, or does not, when one of its own is wronged; and it gets a name for one kind of work.
 // Inside it, a made man has associates of his own (Person.pledge), who are won, asked for or taken from other soldiers, and lost the same way.
 // All of this is kept for the player's outfit alone: nobody could see it in a rival's, and it would be a month of sums for nothing.
-import { seniorRank } from './minding';
+import { mindCap, seniorRank } from './minding';
 import { YEAR } from './calendar';
 import type { CrewAim, CrewState, Outfit, Person, Venue, World } from './types';
 import { age, bumpGen, chron, ensureIndex, getRel, hatred, isAlive, isInside, loyalty, P, recompute, remember, skill, has, siblings, type Ctx } from './world';
@@ -36,10 +36,15 @@ export const MAX_PICKED = 4;
 export const pickedRoom = (men: number): number => (men >= 24 ? MAX_PICKED : men >= 16 ? 3 : men >= 10 ? 2 : 0);
 /** What the street calls them. The underboss's are the ones who get out of the car; the consigliere's are polite. */
 export const PICKED_NAME: Record<string, { all: string; one: string }> = { underboss: { all: 'the Button Men', one: 'a Button Man' }, consigliere: { all: 'the Bag Men', one: 'a Bag Man' } };
+/** The work each of them is picked for, and is better at than anybody. A move on a place counts as strong-arm work. */
+export const PICKED_WORK: Record<string, string[]> = { underboss: ['muscle'], consigliere: ['fix', 'paper', 'politics'] };
 /** One of the few who answer to the underboss or the consigliere and to nobody else. */
 export const isPicked = (w: World, x: Person): boolean => { const k = (x.rank === 'soldier' || x.rank === 'associate') ? P(w, x.capo) : undefined; return isAlive(k) && k.outfitId === x.outfitId && (k.rank === 'underboss' || k.rank === 'consigliere'); };
-/** What he counts as when it comes to minding places: a picked man has as much room as a capo. */
-export const mindRank = (w: World, x: Person): string => (isPicked(w, x) ? 'capo' : x.rank);
+/** Below this many men an outfit can spare its picked men one place each; from here up, two. */
+export const PICKED_TWO = 40;
+/** What he counts as when it comes to minding places. A picked man holds one or two and no more, whatever his head for money, and
+ *  his name brings in more from each: the places are for the crews, and the work is for him. */
+export const mindRank = (w: World, x: Person): string => (isPicked(w, x) ? (members(w, w.outfits[x.outfitId!]).length >= PICKED_TWO ? 'picked2' : 'picked1') : x.rank);
 /** The same, for how many places he can keep: the associate the soldier leans on is a step above the rest. */
 export const capRank = (w: World, x: Person): string => { const r = mindRank(w, x); return r === 'associate' ? seniorRank(w, x) : r; };
 /** Good enough for a chair of his own: a made man, grown, with a name in the outfit. Only such a man is picked. */
@@ -80,8 +85,28 @@ export function fillPicked(w: World, o: Outfit, k: Person) {
   if (k.id === w.player.charId || kept.length >= room || w.day > 30) return;
   topUp(w, o, k, room - kept.length);
 }
+/** Is he the only man in his capo's crew who could follow the capo? Then he stays where he is. */
+export const lastHeir = (w: World, x: Person): boolean => { const k = P(w, x.capo); return k?.rank === 'capo' && pickable(w, x) && !crewMen(w, k.id).some((y) => y.id !== x.id && pickable(w, y)); };
+/** A picked man with more places than he may hold gives the least of them back to the crews. Nobody holds it against anybody. */
+function handBack(w: World, o: Outfit) {
+  const ms = members(w, o), few = ms.filter((x) => isPicked(w, x) && x.id !== w.player.charId);
+  if (!few.length) return;
+  const load = new Map<number, number>();
+  for (const v of w.venues) if (v.manager !== undefined) load.set(v.manager, (load.get(v.manager) ?? 0) + 1);
+  for (const x of few) {
+    const room = mindCap(skill(x, 'acumen'), mindRank(w, x));
+    if ((load.get(x.id) ?? 0) <= room) continue;
+    const vs = w.venues.filter((v) => v.manager === x.id && v.owner === o.id).sort((a, b) => Number(!!b.book?.on) - Number(!!a.book?.on) || (b.earned ?? 0) - (a.earned ?? 0) || a.id - b.id);
+    for (const v of vs.slice(room)) {
+      const to = ms.filter((y) => (y.rank === 'soldier' || y.rank === 'associate') && !isPicked(w, y) && !isInside(w, y) && y.id !== w.player.charId && (load.get(y.id) ?? 0) < mindCap(skill(y, 'acumen'), capRank(w, y)))
+        .sort((a, b) => skill(b, 'acumen') - (load.get(b.id) ?? 0) * 5 - skill(a, 'acumen') + (load.get(a.id) ?? 0) * 5 || a.id - b.id)[0];
+      if (!to) break;
+      v.manager = to.id; load.set(to.id, (load.get(to.id) ?? 0) + 1); load.set(x.id, load.get(x.id)! - 1);
+    }
+  }
+}
 /** He could be taken tomorrow: good enough, free, and not a man of his own father's crew or of the player's. */
-const mayAsk = (w: World, x: Person): boolean => pickable(w, x) && x.id !== w.player.charId && !x.pledge && !isPicked(w, x) && !isInside(w, x) && P(w, x.capo)?.houseId !== x.houseId && P(w, x.capo)?.id !== w.player.charId;
+const mayAsk = (w: World, x: Person): boolean => pickable(w, x) && x.id !== w.player.charId && !x.pledge && !isPicked(w, x) && !isInside(w, x) && P(w, x.capo)?.houseId !== x.houseId && P(w, x.capo)?.id !== w.player.charId && !lastHeir(w, x);
 
 const FOR_BUTTON: [string, number][] = [['cruel', 2], ['hotblooded', 1.5], ['hardened', 1.5], ['veteran', 1], ['merciful', -4], ['devout', -1], ['familyman', -1]];
 const FOR_BAG: [string, number][] = [['greedy', 1.5], ['patient', 1.5], ['connected', 1.5], ['crooked', 1], ['sharp', 1], ['hotblooded', -3], ['honest', -3], ['drinker', -1.5]];
@@ -121,6 +146,8 @@ export function pickedMonthly(c: Ctx) {
       if (x) pickMan(w, x, k);
     }
   }
+  // last, so that a man taken this month hands back what is over his limit this month
+  for (const o of Object.values(w.outfits)) if (!o.dissolved) handBack(w, o);
 }
 function topUp(w: World, o: Outfit, k: Person, n: number) {
   const m = members(w, o);
@@ -161,13 +188,14 @@ export function bump(w: World, lead: number | undefined, n: number) {
 }
 
 /** What a tight crew, or a loose one, does to the odds of work its men do together. */
-export function crewOdds(w: World, men: Person[]): { odds: number; note?: string } {
+export function crewOdds(w: World, men: Person[], cat = 'muscle'): { odds: number; note?: string } {
   if (men.length < 2) return { odds: 0 };
   const lead = leadOf(men[0]);
   const s = crewState(w, lead);
   if (!s || men.filter((x) => leadOf(x) === lead).length < 2) return { odds: 0 };
   const odds = clamp((s.tight - 50) / 50, -1, 1) * 0.04;
-  if (men.some((x) => isPicked(w, x))) return { odds: odds + 0.04, note: `${PICKED_NAME[P(w, men.find((x) => isPicked(w, x))!.capo)!.rank].one} on it` };
+  const few = men.find((x) => isPicked(w, x)), over = few && P(w, few.capo)!.rank;
+  if (over && PICKED_WORK[over].includes(cat)) return { odds: odds + 0.04, note: `${PICKED_NAME[over].one} on it` };
   return { odds, note: odds >= 0.012 ? 'the crew is tight' : odds <= -0.012 ? 'the crew is loose' : undefined };
 }
 

@@ -120,7 +120,7 @@ const place: Arc = {
         ] : [
           `${nm(k)} was peeling an orange. ${Cap(he(k))} said ${he(k)} needed somebody who could carry a thing across town and forget what it weighed.${fond} ${Cap(crew.all)} know which judge has a boat, and who paid for it.`,
           `${nm(k)} has been doing ${his(k)} own errands, and ${his(k)} knees are bad. ${Cap(he(k))} mentioned the knees twice.${fond} ${Cap(crew.all)} take the envelopes round. The people who get them are always very glad to see them.`,
-        ])} ${rs.length ? `${list(rs.map(nm))} ${rs.length > 1 ? 'have put their names' : 'has put a name'} up already.` : 'Nobody has put a name up yet.'} You could run as many places as a capo does, and still stand for a chair when one comes open.`,
+        ])} ${rs.length ? `${list(rs.map(nm))} ${rs.length > 1 ? 'have put their names' : 'has put a name'} up already.` : 'Nobody has put a name up yet.'} A place would bring in a fifth more with your name on it, and you could still stand for a chair when one comes open.`,
         opts,
       };
     }
@@ -144,7 +144,7 @@ const place: Arc = {
         stamp: 'AN OPEN PLACE', art: 'table', me: true, title: `${nm(k)} wants you`,
         text: `${button(t) ? `${nm(k)} sent a car for you, and there was nobody in it but ${him(k)}. "You free Monday?" ${he(k)} said.` : `${nm(k)} gave you an envelope and an address, and that was the whole of the interview.`} ${f.length > 1 ? `${list(f.slice(1).map(nm))} had ${f.length > 2 ? 'their names' : 'a name'} up too. ${f.length > 2 ? 'They bought' : `${first(f[1])} bought`} you a drink.` : 'Nobody else had asked.'}`,
         opts: [
-          { key: 'yes', label: '"Monday is fine."', hint: `You answer to ${nm(k)} now, and to nobody else. You can run as many places as a capo.`, w: 3, run: (c2) => { take(c2, t, p); close(c2, t, 'yours', `You are ${crew.one}.`); return button(t) ? 'By Tuesday men you had known for years were calling you by your last name.' : 'You went to four offices that week. Everybody was out, except to you.'; } },
+          { key: 'yes', label: '"Monday is fine."', hint: `You answer to ${nm(k)} now, and to nobody else. A place brings in a fifth more with your name on it.`, w: 3, run: (c2) => { take(c2, t, p); close(c2, t, 'yours', `You are ${crew.one}.`); return button(t) ? 'By Tuesday men you had known for years were calling you by your last name.' : 'You went to four offices that week. Everybody was out, except to you.'; } },
           { key: 'no', label: '"I\'ve thought better of it."', hint: 'It goes to the next man. No harm done.', w: 0.3, run: (c2) => { t.vars.in = -1; const q = f[1]; if (q) { take(c2, t, q); close(c2, t, 'filled', `You thought better of it, and ${nm(q)} got the place.`); } else nobody(c2, t, k); return `"Sure," ${nm(k)} said. "It's a free country."`; } },
         ],
       };

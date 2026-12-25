@@ -1,5 +1,6 @@
 // Men are in one place at a time. A man who is out on the player's work is not minding his place, and is not free for anything else.
 // Kept apart from the jobs and the operations, so that the street can read it without pulling either in.
+import { doorHelp } from './house';
 import type { Job, Venue, World } from './types';
 
 /** How much a guard adds to the defence of a place, or softening it up takes off. */
@@ -31,5 +32,5 @@ export function outsMonthly(w: World) { for (const [id, x] of Object.entries(w.o
 
 /** What the state of a place does to somebody who comes for it. */
 export function groundDef(w: World, v: Venue, by: number): number {
-  return ((v.guardUntil ?? 0) > w.day ? GUARD : 0) - (v.weak && v.weak.by === by && v.weak.until > w.day ? GUARD : 0);
+  return ((v.guardUntil ?? 0) > w.day ? GUARD : 0) - (v.weak && v.weak.by === by && v.weak.until > w.day ? GUARD : 0) + doorHelp(w, v);
 }

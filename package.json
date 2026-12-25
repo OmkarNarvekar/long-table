@@ -50,6 +50,7 @@
     "check:deaths": "tsx src/headless/deaths.ts 4242 25",
     "check:gender": "tsx src/headless/gender.ts 4242 25",
     "check:aims": "tsx src/headless/aims.ts 4 20",
+    "check:house": "tsx src/headless/house.ts 4242 6",
     "check:crews": "tsx src/headless/crews.ts 4242 5",
     "check:poach": "tsx src/headless/poach.ts 4242 20",
     "check:schemers": "tsx src/headless/schemers.ts 4242 25",

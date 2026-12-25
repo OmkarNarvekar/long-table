@@ -115,6 +115,8 @@ export interface Person {
   course?: { role: import('./data/jobs').Role; until: number };
   /** How and when he came by a trait or a trade ('t:' and its key), when it was something that happened to him. */
   got?: Record<string, { d: number; w: string }>;
+  /** Months of running a place properly, which is how a man learns to (house.ts). */
+  house?: number;
   /** What he has done behind other men's backs to get on (schemers.ts), newest last. `out`: the day it came out. */
   ploys?: Ploy[];
   /** The steps of his career, written on the day with the reason the game really used (career.ts). Old saves have none: the dossier works what it can out of his record. */
@@ -353,7 +355,26 @@ export interface Venue {
   owes?: { outfit: number; until: number }; // the owner owes that outfit a good turn, and can be brought in for the asking
   skim?: number;                            // what the man who runs it kept back last month
   won?: { day: number; by: number[] };      // who went when it was taken
+  book?: HouseBook;                         // it is, or was, run properly by the player (house.ts)
   pension?: number;                         // a dead man's family has an envelope out of it every month (see gather/)
+}
+
+/** The state of a place somebody has taken in hand (house.ts). It stays with the place when the place changes hands. */
+export interface HouseBook {
+  on: boolean;                              // in hand now; if not, the place drifts back to ordinary
+  since: number;
+  cond: number;                             // 0 to 100: 50 is ordinary
+  reg: number;                              // 0 to 100: the people who come back; 40 is ordinary
+  till: number;                             // what it has put by for itself
+  back: number;                             // how much goes back in: an index into BACK
+  crowd: import('./data/houses').Crowd;
+  posts: Partial<Record<import('./data/houses').Post, number>>;
+  fit: import('./data/houses').Fit[];
+  name?: import('./data/houses').NameKind;
+  auto?: import('./data/houses').Orders;     // the man who minds it runs it, on these orders; it takes none of the player's attention
+  best?: number;                            // months in a row it has been good enough for a name
+  asked?: number;                           // the day the player was last asked what the name should be
+  hist: number[];                           // the last two years, month by month
 }
 
 export interface HoodState { heat: number; sent: Record<number, { respect: number; fear: number }>; blood?: number }
@@ -932,6 +953,7 @@ export interface World {
   player: { seatUsed?: { month: number; n: number }; vow?: { who: number; until: number }; precautions?: string[]; houseId: number; charId: number; fog: boolean; started: number; tellingKept: boolean; cheatsUsed: boolean; hideCheats: boolean; auto?: boolean; regencyUntil?: number; path?: string; bookmark?: number; fromOutfit?: number; ironman?: boolean; ap?: number; freeUsed?: Record<number, 1>; delegate?: Delegation; insideSaved?: Delegation; rounds?: RoundsState; set?: Record<number, number>; cool?: Record<string, number>; told?: Record<string, number>; beats?: Record<string, number>; marks?: Record<string, number>; line?: { id: number; from: number; to?: number }[]; stand?: { id: number; last: number; from: number; got: number; carry: number };
     /** What the player owns and keeps up: guns, cars, the house, the men on his weekly, the funds, and when he last put on a table. */
     spend?: SpendState;
+    orders?: import('./data/houses').Orders;   // what every man who minds a place for him has been told (house.ts)
     /** The men who run with the player: peers who agreed to, besides the associates he sponsors. */
     guys?: number[];
     /** Men he took from somebody in his own outfit without a word, until the one who had them comes round about it (crews.ts). */

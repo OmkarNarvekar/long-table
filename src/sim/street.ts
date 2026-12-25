@@ -243,14 +243,16 @@ export function streetMonthly(c: Ctx) {
     const kept = working && skims(w, v, mgr!) ? Math.round(made * SKIM) : 0;
     v.skim = kept || undefined;
     if (kept) mgr!.wealth += kept;
-    const gross = made - kept;
-    v.earned = gross;
+    const took = made - kept;
+    v.earned = took;
+    // a place in hand keeps something back for itself, and pays the men at its posts, before anybody divides it
+    const gross = houseMonth(c, v, o, working ? mgr : undefined, took);
     const quiet = o.goal?.kind === 'quiet' ? 0.6 : 1;
     v.heat = Math.min(100, v.heat + d.heat * v.tier * quiet * eraMod(w, o.id, 'heat') * placeFactors(w, v, working ? mgr : undefined).heat);
     moveSentiment(w, v.hood, o.id, d.street * 0.06 + paceOfPlace(v).respect, 0.04 * v.tier + (v.pace === 'squeeze' ? 0.2 : 0));
     // the split
     const t = takes.get(o.id) ?? { gross: 0, toOutfit: 0 };
-    t.gross += gross;
+    t.gross += took;
     const mgrCut = working ? Math.round(gross * keepShare(mindRank(w, mgr!))) : 0;
     const rest = gross - mgrCut;
     // a capo's own places count as his crew's: the lighter rate he was given is on them too
@@ -322,13 +324,15 @@ export function streetMonthly(c: Ctx) {
 /** Cash an outfit keeps on hand for bail, lawyers, envelopes and wars. */
 export const cashReserve = (men: number) => 2000 + 150 * men;
 
+/** What a front can pass through its books in a month. */
+export const washesOf = (v: Venue): number => VENUE_KINDS[v.kind].washes * v.tier * (v.book?.fit.includes('books') ? 2 : 1);
 /** Fronts wash dirty money at a rate their books can bear. */
 function launder(c: Ctx, o: Outfit, men: number) {
   const { w } = c;
   const reserve = cashReserve(men);
   if (o.cash <= reserve) return;
   let cap = 0;
-  for (const v of w.venues) if (v.owner === o.id && v.front && !(v.closedUntil && v.closedUntil > w.day)) cap += VENUE_KINDS[v.kind].washes * v.tier;
+  for (const v of w.venues) if (v.owner === o.id && v.front && !(v.closedUntil && v.closedUntil > w.day)) cap += washesOf(v);
   // shopkeepers who owe you let you run money through their tills
   let tills = 0;
   for (const f of civicDebts(w, o.id)) {
@@ -481,6 +485,7 @@ export function streetYouth(w: World): Map<number, Person[]> {
 
 export const yearsHeld = (w: World, v: Venue) => (w.day - v.since) / YEAR;
 
+import { houseMonth } from './house';
 import { clearPlace, paceOfPlace, placeFactors, SKIM, skims } from './ground';
 import { outNow, UNMINDED } from './out';
 import { racketBoost } from './seats';

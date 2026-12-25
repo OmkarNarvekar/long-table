@@ -483,7 +483,36 @@ export interface OrgView {
   choices: { id: number; name: string; kind: string; mine: boolean; pattern: number; members: number; atWar: boolean }[];
 }
 
+/** One plus or minus in the sum of a place (house.ts). */
+export interface HouseLine { label: string; pct: number; tip: string }
+/** A change the player is thinking about, for the forecast. */
+export interface HousePlan { back?: number; crowd?: import('./data/houses').Crowd; posts?: Partial<Record<import('./data/houses').Post, number>>; fit?: import('./data/houses').Fit[] }
+export interface HouseRow { id: number; name: string; hood: string; hoodId: number; racket: string; on: boolean; take: number; cond: number; reg: number; links: number; mgr?: PersonRef; known?: string; auto?: string; spec?: string; want: string[] }
+export interface HousesView { rows: HouseRow[]; more: number; hands: { used: number; max: number }; orders: { key: string; label: string; hint: string; on: boolean }[]; theirs: number }
+/** Everything on the page of a place that is, or could be, in hand. `d` is dollars a month after a year, against carrying on. */
+export interface InHandView {
+  id: number; name: string; hood: string; racket: string; tier: number; on: boolean; locked?: string; shut?: string;
+  hands: { used: number; max: number };
+  base: number; take: number; pct: number; heat: number; lines: HouseLine[]; pace: 'quiet' | 'steady' | 'squeeze';
+  cond: number; reg: number; regLabel: string; till: number; upkeep: number;
+  trend: { cond: number; reg: number }; year: number[]; net: number; past: number[];
+  mgr?: { ref: PersonRef; you: boolean; level: number; word: string; next?: number; xp: number; way?: string };
+  back: { key: number; label: string; hint: string; on: boolean; d: number }[];
+  crowd: { key: string; label: string; hint: string; on: boolean; d: number }[];
+  posts: { key: import('./data/houses').Post; label: string; hint: string; word: string; who?: { ref: PersonRef; n: number; out: boolean }; open: boolean; men: { ref: PersonRef; n: number; d?: number }[] }[];
+  postRoom: number; fitRoom: number;
+  fits: { key: import('./data/houses').Fit; label: string; desc: string; cost: number; have: boolean; idle: boolean; d: number; off?: string }[];
+  links: { id: number; name: string; hood: string; line: string }[]; could: { label: string; line: string }[];
+  auto?: string; orders: { key: string; label: string; hint: string; on: boolean }[];
+  paces: { key: string; label: string; hint: string; on: boolean; d: number }[];
+  specs: { key: string; label: string; desc: string; on: boolean; needs: { label: string; ok: boolean }[] }[];
+  rivals: number; time?: { up: number[]; down: number[]; n: number; line: string }; month: number;
+  grow?: { cost: number; off?: string; needs: { cond: number; reg: number }; days: number };
+  known?: { label: string; hint: string }; best: number; needs: { cond: number; reg: number; months: number };
+}
+
 export interface LedgerView {
+  houses?: HousesView;
   wealth: number; lastMonth: number;
   lines: { date: string; line: string; amount: number }[];
   mine: VenueView[]; crew: VenueView[]; family: VenueView[];

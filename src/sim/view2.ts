@@ -14,7 +14,8 @@ import { ensureEras } from './eras';
 import { ensureIndex, isAlive, P, skill } from './world';
 import { mindingWords } from './minding';
 import { members } from './outfits';
-import { controlLevel, hoodShares, venuesOf } from './street';
+import { controlLevel, hoodShares, venuesOf, washesOf } from './street';
+import { houseRows } from './house';
 import { booksOpen, liveOutfits, outfitStrength } from './family';
 import { factionViews, pastFactions } from './factionview';
 import { atWar, describeOp, warsOf } from './ops';
@@ -218,13 +219,13 @@ export function ledgerView(w: World): LedgerView {
   const crew = pl && leads(pl) ? w.venues.filter((v) => v.owner === o?.id && v.manager !== pl.id && P(w, v.manager)?.capo === pl.id).map((v) => venueView(w, v, src)) : [];
   const family = pl && o && (pl.rank === 'boss' || pl.rank === 'underboss' || pl.rank === 'consigliere' || !w.player.fog) ? venuesOf(w, o).filter((v) => v.manager !== pl.id).map((v) => venueView(w, v, src)) : [];
   let washes = 0;
-  if (o) for (const v of venuesOf(w, o)) if (v.front && !(v.closedUntil && v.closedUntil > w.day)) washes += VENUE_KINDS[v.kind].washes * v.tier;
+  if (o) for (const v of venuesOf(w, o)) if (v.front && !(v.closedUntil && v.closedUntil > w.day)) washes += washesOf(v);
   const high = !!pl && (pl.rank === 'boss' || pl.rank === 'underboss' || pl.rank === 'consigliere' || !w.player.fog);
   const book = pl ? bookOf(w, pl.houseId, src) : { owedTo: [], owes: [] };
   return {
     wealth: pl ? Math.round(pl.wealth) : 0, lastMonth,
     lines: led.slice(0, 40).map((l) => ({ date: fmtDate(l.day), line: cap(l.line), amount: l.amount })),
-    mine, crew, family,
+    mine, crew, family, houses: houseRows(w),
     outfit: o && high ? { name: o.name, cash: Math.round(o.cash), clean: Math.round(o.clean), kickup: Math.round(o.kickup * 100), income: (o.income ?? []).slice(), washes, fronts: venuesOf(w, o).filter((v) => v.front).length } : o ? { name: o.name, kickup: Math.round(o.kickup * 100) } : undefined,
     ...book, word: wordOfTrouble(w, src),
   };

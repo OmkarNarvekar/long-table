@@ -7,7 +7,7 @@ import { suspect } from './informants';
 import { addHeat } from './law';
 import { infl } from './kit';
 import { fillSeat, members, rankValue } from './outfits';
-import { crewMen, isPicked, pickable, PICK_STANDING, MAX_PICKED, pickedRoom, PICKED_NAME, pickMan } from './crews';
+import { crewMen, isPicked, lastHeir, PICKED_TWO, pickable, PICK_STANDING, MAX_PICKED, pickedRoom, PICKED_NAME, pickMan } from './crews';
 import { activeScheme, startScheme } from './schemes';
 import { addHeat as hoodHeat, moveSentiment } from './street';
 import { askedOf } from './stories/kit';
@@ -219,7 +219,7 @@ export function wireFeared() {
     },
     picked_offer: {
       title: (c, x) => `${nm(c.w.people[Number(x.by)])} has a place for you`,
-      text: (c, x) => { const k = c.w.people[Number(x.by)]; return `${evMonth(c)}. ${k.rank === 'underboss' ? `A box comes to the club with your name on it. Inside is a pair of grey kid gloves, and they fit. ${nm(k)} is at the bar with ${his(k)} back to you. "It isn't for the cold," ${he(k)} says.` : `${nm(k)} stands next to you at the back of the church and doesn't look at you. "I need somebody who knows how to say good morning," ${he(k)} says, all through the collection. "The last boy raised his voice."`} ${Cap(PICKED_NAME[k.rank]?.all ?? 'his men')} are never more than four. You'd answer to ${him(k)} and to nobody else, and you could run as many places as a capo does. If a chair comes up you can still put your name in for it.`; },
+      text: (c, x) => { const k = c.w.people[Number(x.by)]; return `${evMonth(c)}. ${k.rank === 'underboss' ? `A box comes to the club with your name on it. Inside is a pair of grey kid gloves, and they fit. ${nm(k)} is at the bar with ${his(k)} back to you. "It isn't for the cold," ${he(k)} says.` : `${nm(k)} stands next to you at the back of the church and doesn't look at you. "I need somebody who knows how to say good morning," ${he(k)} says, all through the collection. "The last boy raised his voice."`} ${Cap(PICKED_NAME[k.rank]?.all ?? 'his men')} are never more than four. You'd answer to ${him(k)} and to nobody else, and a place brings in a fifth more with your name on it. If a chair comes up you can still put your name in for it.`; },
       options: (c, x) => { const k = c.w.people[Number(x.by)]; return [opt('yes', '"When do I start?"', `You leave your crew. ${isAlive(P(c.w, me(c).capo)) ? `${nm(P(c.w, me(c).capo)!)} won't love it.` : ''} Any associates with you stay behind.`), opt('no', '"I\'ve got a crew."', `${first(k)} will find somebody else.`)]; },
       auto: () => 'no',
       resolve: (c, x, k2) => {
@@ -565,13 +565,13 @@ const myPicked = (w: World) => crewMen(w, w.player.charId);
 const pickMine = (x: AX) => (x.pl.rank === 'underboss' || x.pl.rank === 'consigliere') && own(x) && x.t.rank === 'soldier' && !isInside(x.w, x.pl);
 VERBS.push({
   key: 'picked', group: 'crew', hours: 1, label: (x) => cap1(PICKED_NAME[x.pl.rank]?.all ?? 'your own men'),
-  hint: (x) => `Your few. They answer to you and nobody else, they can each mind as many places as a capo, and you take a capo's share of what they run. You have ${myPicked(x.w).length} of ${pickedRoom(members(x.w, x.w.outfits[x.pl.outfitId!]).length)}.`,
+  hint: (x) => `Your few. They answer to you and nobody else, they bring in a fifth more from a place than a soldier would, and you take a capo's share of it. They hold ${members(x.w, x.w.outfits[x.pl.outfitId!]).length >= PICKED_TWO ? 'two places' : 'one place'} each at most. ${x.pl.rank === 'underboss' ? 'Strong-arm work goes better with one of them on it.' : 'Fixing, paper and politics go better with one of them on it.'} You have ${myPicked(x.w).length} of ${pickedRoom(members(x.w, x.w.outfits[x.pl.outfitId!]).length)}.`,
   show: pickMine,
   opts: [
     {
       key: 'take', label: (x) => `Make {him} ${PICKED_NAME[x.pl.rank]?.one ?? 'one of yours'}`, stat: 'presence', show: (x) => x.t.capo !== x.pl.id,
       hint: (x) => { const k = P(x.w, x.t.capo); return `${isAlive(k) ? `${nm(k)} loses a good man and won't like it. ` : ''}{He} has to want to come.`; },
-      block: (x) => { const room = pickedRoom(members(x.w, x.w.outfits[x.pl.outfitId!]).length); return myPicked(x.w).length >= room ? (room ? `You have ${room} already${room === MAX_PICKED ? ', and it stops being a picked crew after that' : ', and an outfit this size cannot spare more'}.` : 'The outfit is too small to spare anybody.') : !pickable(x.w, x.t) ? `Only a made man good enough to be a capo is picked. {He} needs a standing of ${PICK_STANDING}, and to be twenty-three.` : isPicked(x.w, x.t) ? '{He} has been picked already, and not by you.' : (x.w.player.cool?.[`pick:${x.t.id}`] ?? 0) > x.w.day ? '{He} has given you an answer. Leave it a while.' : undefined; },
+      block: (x) => { const room = pickedRoom(members(x.w, x.w.outfits[x.pl.outfitId!]).length); return myPicked(x.w).length >= room ? (room ? `You have ${room} already${room === MAX_PICKED ? ', and it stops being a picked crew after that' : ', and an outfit this size cannot spare more'}.` : 'The outfit is too small to spare anybody.') : !pickable(x.w, x.t) ? `Only a made man good enough to be a capo is picked. {He} needs a standing of ${PICK_STANDING}, and to be twenty-three.` : isPicked(x.w, x.t) ? '{He} has been picked already, and not by you.' : lastHeir(x.w, x.t) ? `{He} is the only man ${nm(P(x.w, x.t.capo)!)} has who could take over from him. Leave him that one.` : (x.w.player.cool?.[`pick:${x.t.id}`] ?? 0) > x.w.day ? '{He} has given you an answer. Leave it a while.' : undefined; },
       odds: (x) => { const k = P(x.w, x.t.capo); return clamp(0.68 + (loyalty(x.w, x.t.id, x.pl.id) - (isAlive(k) ? loyalty(x.w, x.t.id, k.id) : 0)) / 110 + name(x), 0.2, 0.96); },
       run: (c, x, good) => {
         if (!good) { (c.w.player.cool ??= {})[`pick:${x.t.id}`] = c.w.day + 120; return `${first(x.t)} was honoured, ${he(x.t)} said, and ${his(x.t)} knee was bad, and ${his(x.t)} mother was alone on Sundays. ${He(x.t)} thanked you four times.`; }

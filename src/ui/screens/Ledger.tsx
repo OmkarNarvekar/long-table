@@ -4,6 +4,7 @@ import { useQuery } from '../hooks';
 import { VenueRow } from './City';
 import { DebtRow, TroubleRow } from './Debts';
 import { Spark } from './Family';
+import { HousesSection } from './PlaceBooks';
 import { SpendSection } from './Spend';
 
 export function LedgerScreen() {
@@ -54,6 +55,8 @@ export function LedgerScreen() {
           <p className="small muted">Dirty money pays the men and the envelopes. Clean money buys businesses, pays the lawyers, and survives an audit. Whatever the fronts cannot wash goes down the ranks at Christmas.</p>
         </>
       )}
+
+      {l.houses && <HousesSection h={l.houses} />}
 
       <SpendSection />
 

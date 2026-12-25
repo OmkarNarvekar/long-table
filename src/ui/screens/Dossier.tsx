@@ -15,7 +15,7 @@ const WHERE = ' Born with some; traits add or take away; each step in the matchi
 const SKILL_DESC: Record<string, string> = {
   nerve: 'Violence and holding up under pressure. Does: decides who fronts a move on a place and whether a place is held when someone moves on it, shakedowns, and the odds on rough jobs.' + WHERE,
   cunning: 'Schemes, lies and reading a room. Does: the odds on takeovers and scams, how well plots stay hidden, and spotting a liar. It does not change what a place earns.' + WHERE,
-  acumen: 'Head for money. Does: sets how many places he can mind (1 to 4, one more per rank) and how much each brings in (70% to 141% of usual). Also helps fence stolen goods.' + WHERE,
+  acumen: 'Head for money. Does: sets how many places he can mind (1 to 4, one more per rank) and how much each brings in (60% to 155% of usual). Also helps fence stolen goods.' + WHERE,
   presence: 'Command and persuasion. Does: helps in takeovers and sit-downs, and counts toward who is picked for promotion. It does not change what a place earns.' + WHERE,
   discretion: 'Staying off paper and keeping quiet. Does: the heat his places draw (about 25% less at the top, 25% more at the bottom), and how likely a lookout or door man is to talk.' + WHERE,
 };

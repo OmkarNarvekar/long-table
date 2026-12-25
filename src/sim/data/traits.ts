@@ -79,6 +79,13 @@ export const TRAITS: Record<string, TraitDef> = {
   honest: { key: 'honest', label: 'Honest', group: 'office', opposite: 'crooked', desc: 'Cannot be bought. Has been offered, and remembers who offered.', lean: { greed: 0.5 } },
   crooked: { key: 'crooked', label: 'Crooked', group: 'office', opposite: 'honest', desc: 'Takes the envelope and asks what it is for afterwards.', lean: { greed: 1.4 } },
   climber: { key: 'climber', label: 'Climber', group: 'office', desc: 'Wants the next office up, and will step on whoever is in the way.', lean: { scheme: 1.2 } },
+  // learned by running a place (house.ts), one to a man
+  bookman: { key: 'bookman', label: 'Careful Bookkeeper', group: 'earned', desc: 'Adds it up twice, in ink. Nobody keeps any back where he works.' },
+  goodhost: { key: 'goodhost', label: 'Good Host', group: 'earned', desc: 'Remembers your name, your drink and your brother\'s operation.' },
+  housekeeper: { key: 'housekeeper', label: 'Good Housekeeper', group: 'earned', desc: 'Has a wrench in the car, and has had words with the plumber.' },
+  tightfist: { key: 'tightfist', label: 'Tight-Fisted', group: 'earned', desc: 'Gets the plaster at half price, and waters the soup.' },
+  quiethouse: { key: 'quiethouse', label: 'Keeps a Quiet House', group: 'earned', desc: 'No shouting, no singing, and everybody goes home by the side door.' },
+  slack: { key: 'slack', label: 'Lets Things Slide', group: 'earned', desc: 'He knows about the leak. He has known about it since Easter.' },
   marked: { key: 'marked', label: 'Marked', group: 'earned', desc: 'Everyone knows someone wants him dead.' },
 
   sharp: { key: 'sharp', label: 'Sharp', group: 'inherited', opposite: 'slow', desc: 'Quick behind the eyes.', skills: { cunning: 3, acumen: 2 }, heritable: 0.35 },
