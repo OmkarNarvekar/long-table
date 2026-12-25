@@ -148,7 +148,7 @@ function Standing({ h }: { h: MapHood }) {
   return (
     <div className="standing">
       <div className="tab-label"><span>YOUR NAME HERE</span></div>
-      <Meter label={<T k="liking">Liking</T>} value={r} tip="How well the street likes and trusts your outfit. Feasts and coal build it; beatings, shakedowns and takeovers wear it down. It moves what your places here earn by up to a fifth." />
+      <Meter label={<T k="liking">Respect</T>} value={r} tip="How well the street likes and trusts your outfit. Feasts and coal build it; beatings, shakedowns and takeovers wear it down. It moves what your places here earn by up to a fifth." />
       <Meter label={<T k="dread">Fear</T>} value={f} min={0} max={100} tip="How much the street dreads your outfit. It comes from violence and from the word going round. Fear keeps people paying but nobody loves a man for it." />
       {h.deeds?.map((d) => (
         <div key={d.key} className="deed">

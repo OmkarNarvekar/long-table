@@ -120,7 +120,11 @@ export function App() {
   const closeStory = useCallback(() => { setStory(undefined); setTick((t) => t + 1); }, []);
   const openEpilogue = useCallback(() => setEpiOpen(true), []);
   const [mapTo, setMapTo] = useState<Nav['mapTo']>();
-  const toMap = useCallback((hood: number, venue?: number) => { setMapTo((m) => ({ hood, venue, n: (m?.n ?? 0) + 1 })); go('city'); }, [go]);
+  // a letter that is waiting for an answer is set aside while the map shows, so a name in it can be looked up; a bar brings it back
+  const [aside, setAside] = useState(false);
+  const pendingNow = !!summary?.pending.length;
+  const toMap = useCallback((hood: number, venue?: number) => { setMapTo((m) => ({ hood, venue, n: (m?.n ?? 0) + 1 })); go('city'); if (pendingNow) setAside(true); }, [go, pendingNow]);
+  useEffect(() => { setAside(false); }, [summary?.pending[0]?.id]);
   const [places, setPlaces] = useState<PlaceRow[]>([]);
   useEffect(() => { if (started) sim.query<PlaceRow[]>({ q: 'placenames' }).then((r) => { if (r) setPlaces(r); }); }, [started, tick]);
   const placesCtx = useMemo(() => ({ rows: places }), [places]);
@@ -250,7 +254,7 @@ export function App() {
         </div>
         {/* sheets opened from a page land here: over the page, under any letter that arrives */}
         <div id="sheets" />
-        {story ? <StoryCard l={story} onClose={closeStory} /> : s?.talk ? <TalkCard /> : s?.room ? <RoomCard /> : score !== undefined ? <ScoreOverlay key={score} id={score} note={due === score && first?.kind === 'score_tonight' ? first.text : undefined} onClose={closeScore} /> : (decision || answered) && <DecisionCard d={(decision ?? answered?.d)!} done={answered} setDone={setAnswered} />}
+        {story ? <StoryCard l={story} onClose={closeStory} /> : s?.talk ? <TalkCard /> : s?.room ? <RoomCard /> : score !== undefined ? <ScoreOverlay key={score} id={score} note={due === score && first?.kind === 'score_tonight' ? first.text : undefined} onClose={closeScore} /> : (decision || answered) && (aside && !answered ? <div className="letter-aside" role="region" aria-label="A letter is waiting"><span>A letter is waiting for your answer: <i>{decision!.title}</i></span><button type="button" className="btn primary" onClick={() => setAside(false)}>Back to the letter</button></div> : <DecisionCard d={(decision ?? answered?.d)!} done={answered} setDone={setAnswered} />)}
         {epiOpen && !decision && !answered && !story && !s?.talk && !s?.room && <EpilogueBook onAct={endEpilogue} />}
         {toast && <div className="toast" role="status">{toast}</div>}
       </TipProvider>

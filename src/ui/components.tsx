@@ -167,7 +167,7 @@ export const GLOSSARY: Record<string, { title: string; body: ReactNode }> = {
   rival: { title: 'Rivals', body: <>A rival is named, not only disliked: real hatred between two men who are after the same thing. A man keeps two at most. Rivals watch each other closely and will not work in each other's crews. Naming a rival makes no blood by itself.</> },
   grudge: { title: 'Grudge, rival, nemesis', body: <>Hostility climbs in steps. A grudge, then a rival, then, rarely, a <T k="nemesis">nemesis</T>. Each step needs heavier memories.</> },
   nemesis: { title: 'Nemesis', body: <>Each person has at most one. A nemesis has a long plan, a vendetta, that they pursue for years and hand to their children if they die first. A nemesis isn't always a gangster.</> },
-  liking: { title: 'Liking', body: <>How well a neighbourhood likes and trusts your outfit (the game calls it respect). Coal, feasts and honest dealing raise it; violence and shakedowns lower it.</> },
+  liking: { title: 'Respect', body: <>How well a neighbourhood likes and trusts your outfit. This is the one book the game keeps for liking and respect. Coal, feasts and honest dealing raise it; violence and shakedowns lower it.</> },
   dread: { title: 'Fear', body: <>How much a neighbourhood dreads your outfit. It builds from violence and from the word going round. It keeps the street paying, and costs you its good opinion.</> },
   feud: { title: 'Blood feud', body: <>Blood between houses, tracked apart from personal grudges. It ends only four ways: a sit-down with reparations, a marriage, one side's extinction, or a deathbed forgiveness from the elder who carries it.</> },
   intel: { title: 'What you know', body: <>You see a person only through people close to them. Family and friends who trust you are your sources. Without one, their feelings and memories of you are hidden.</> },
@@ -307,7 +307,7 @@ export function PlaceLink({ hood, venue, children }: { hood: number; venue?: Pla
   const tip = venue
     ? <><h5>{venue.name.charAt(0).toUpperCase() + venue.name.slice(1)}</h5><div className="small">On {venue.street}, in {h.name} ({h.borough}).</div><div className="small muted">Click to find it on the map.</div></>
     : <><h5>{h.name}</h5><div className="small">{h.borough}{h.docks ? ', the docks' : ''}{h.night ? ', nightlife' : ''}.</div><div className="small muted">Click to find it on the map.</div></>;
-  return <Hover className="place" tip={tip}><button type="button" className="plink place-link" onClick={() => nav.map(hood, venue?.id)}>{children}</button></Hover>;
+  return <Hover className="placelink" tip={tip}><button type="button" className="plink place-link" onClick={() => nav.map(hood, venue?.id)}>{children}</button></Hover>;
 }
 
 /** A neighbourhood, named by its name only (a dossier says where a man lives). */
