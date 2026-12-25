@@ -18,6 +18,7 @@ import { VERBS } from '../approaches';
 import { infl } from '../kit';
 import { fmtMonth } from '../calendar';
 import { first, He, he, him, his, nm, Cap } from '../text';
+import { step } from '../career';
 import { circleOf, outfitFor, isMade } from './wants';
 import { wordOn, endWord } from './word';
 import { registerAsks, luck, meOf, type Note } from './kit';
@@ -246,6 +247,7 @@ VERBS.push({
 /** He is out, and somebody else sits there. */
 function putOut(c: Ctx, o: Outfit, s: Scheme, me: Person, t: Person, heir: Person) {
   const { w, rng } = c, seat = t.rank, his2 = crewMen(w, t.id), with_ = backersOf(w, s);
+  step(w, t, 'down', `soldier of ${o.name}`, `${nm(me)} put it to the table that he had to go, and enough men stood with ${him(me)}.`, { rank: 'soldier', of: o.id });
   t.rank = 'soldier'; t.standing = Math.max(0, t.standing - 22); t.capo = undefined;
   remember(w, t.id, me.id, { kind: 'humiliation', act: 'put_out', w: 30, witnesses: 6 });
   for (const q of with_) remember(w, t.id, q.id, { kind: 'betrayal', act: 'stood_up_against', w: 14 });

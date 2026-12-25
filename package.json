@@ -43,6 +43,7 @@
     "check:watch": "tsx src/headless/watch.ts 4242 3",
     "check:ties": "tsx src/headless/ties.ts 4242 15",
     "check:chair": "tsx src/headless/chair.ts 4242",
+    "check:careers": "tsx src/headless/careers.ts 4242",
     "check:rounds": "tsx src/headless/rounds.ts 4242",
     "check:prison": "tsx src/headless/prison.ts 4242",
     "check:pastwars": "tsx src/headless/pastwars.ts 4242 25",

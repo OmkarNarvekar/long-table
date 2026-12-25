@@ -117,6 +117,8 @@ export interface Person {
   got?: Record<string, { d: number; w: string }>;
   /** What he has done behind other men's backs to get on (schemers.ts), newest last. `out`: the day it came out. */
   ploys?: Ploy[];
+  /** The steps of his career, written on the day with the reason the game really used (career.ts). Old saves have none: the dossier works what it can out of his record. */
+  path?: CareerStep[];
   /** The turnings his life has already taken (turnings.ts). */
   turns?: string[];
   ambition: Ambition;
@@ -655,6 +657,8 @@ export interface Deed {
 
 export type PloyKind = 'flatter' | 'credit' | 'whisper' | 'blame' | 'setup' | 'police';
 /** One quiet move a man made to get ahead: on whom, and whether anybody knows. */
+/** One step in a life: came in, was made, rose, fell, took an office, left it. `why` is the real reason; `sly` means quiet work helped, and the dossier says so only to a man who knows. */
+export interface CareerStep { d: number; k: 'in' | 'made' | 'up' | 'down' | 'seat' | 'left'; what: string; why: string; sly?: string; by?: number; rank?: Rank; of?: number }
 export interface Ploy { k: PloyKind; t: number; day: number; out?: number }
 export type SchemeKind = 'murder' | 'beating' | 'ruin' | 'seduce' | 'skim' | 'smear' | 'frame' | 'torch' | 'rig' | 'turn' | 'oust';
 export interface Scheme {

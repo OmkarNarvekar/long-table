@@ -8,7 +8,7 @@ import { sim } from '../client';
 import { Clip } from './Chronicle';
 import { Between, Mine } from './Between';
 
-const DOSSIER_FOLDS = ['d.stories', 'd.rep', 'd.character', 'd.feel.them', 'd.feel.you', 'd.killed', 'd.grudges', 'd.friends', 'd.rivalry', 'd.bonds', 'd.assoc', 'd.secrets', 'd.sly', 'd.book', 'd.words', 'd.why', 'd.family', 'd.record'];
+const DOSSIER_FOLDS = ['d.stories', 'd.rep', 'd.character', 'd.feel.them', 'd.feel.you', 'd.killed', 'd.grudges', 'd.friends', 'd.rivalry', 'd.bonds', 'd.assoc', 'd.secrets', 'd.career', 'd.sly', 'd.book', 'd.words', 'd.why', 'd.family', 'd.record'];
 const FEEL_LABEL: Record<FeelingKey, string> = { affection: 'Affection', respect: 'Respect', fear: 'Fear', trust: 'Trust' };
 const SKILL_LABEL: Record<string, string> = { nerve: 'Nerve', cunning: 'Cunning', acumen: 'Acumen', presence: 'Presence', discretion: 'Discretion' };
 const WHERE = ' Born with some; traits add or take away; each step in the matching trade adds a point (0 to 20).';
@@ -189,6 +189,12 @@ export function DossierScreen({ id }: { id?: number }) {
         {d.secrets && d.secrets.length > 0 && <>
           <Fold id="d.secrets" title="SECRETS IN YOUR POSSESSION">
           {d.secrets.map((s, i) => <p key={i} className="small"><span className="type blood">{s.kind.toUpperCase().replace('_', ' ')}</span> {secretLine(s.kind, p.first)}{s.about ? <> · <PersonLink p={s.about} /></> : null} <span className="muted">({s.year})</span></p>)}
+          </Fold>
+        </>}
+
+        {d.career && d.career.length > 0 && <>
+          <Fold id="d.career" title="CAREER" aside={<T k="career">how {p.sex === 'm' ? 'he' : 'she'} got where {p.sex === 'm' ? 'he' : 'she'} is</T>}>
+          {d.career.map((x, i) => <p key={i} className="small"><span className="muted">{x.year ? `${x.year}.` : 'Earlier.'}</span> <b>{x.what}.</b> {x.known ? x.why : <T k="careerGap">{x.why}</T>}</p>)}
           </Fold>
         </>}
 

@@ -6,6 +6,8 @@ import { COURTS, holderHeritage, integrityOdds, PAPERS, PARISHES, SEAT_DEFS, UNI
 import type { Election, Heritage, Hold, Institution, Outfit, Person, Seat, SeatKind, World } from './types';
 import { age, chron, ensureIndex, getRel, has, hatred, houseMembers, isAlive, isInside, nid, P, remember, skill, type Ctx } from './world';
 import { first, nm, numberWord } from './text';
+import { step } from './career';
+import { ROLES } from './data/places';
 import { members } from './outfits';
 import { civicDebts, favoursOwedBy, grantFavour } from './favours';
 import { makePerson, marry } from './gen';
@@ -187,9 +189,17 @@ export function fillSeat(c: Ctx, s: Seat, how: string, quiet = false, forced?: P
     if (sponsored.length && rng.chance(0.5 + Math.max(0, ...sponsored.map((x) => appointer.get(x.p.career!.by!) ?? 0)) * 0.35)) p = rng.pick(sponsored).p;
     else if (cands.length && rng.chance(0.4)) p = rng.pick(cands.filter((x) => !x.sponsored).map((x) => x.p).concat(sponsored.map((x) => x.p)));
   }
+  const cameFrom = p ? (p.career && CAREER_NEED[s.kind] && p.career.path === CAREER_NEED[s.kind]!.path && p.career.step >= CAREER_NEED[s.kind]!.step ? 'career' : p.role) : 'outside';
+  const wasRole = p?.role;
+  const prev = s.history[s.history.length - 1];
   if (!p) p = newHolder(c, s, { honest });
   else { integrity(c, p, honest); p.role = SEAT_DEFS[s.kind].role; p.standing = Math.max(p.standing, 18 + s.weight * 4); }
   if (p.tier !== 'full') { p.tier = 'full'; ensureIndex(w).full.add(p.id); }
+  { const gone = prev && prev.to >= w.day - 400 ? P(w, prev.holder) : undefined;
+    const after = gone ? ` after ${nm(gone)} ${({ retired: 'retired', died: 'died', removed: 'was removed', resigned: 'resigned', jailed: 'was jailed', lost: 'lost it', rotated: 'was moved on' } as Record<string, string>)[prev!.how] ?? 'left'}` : '';
+    const road = forced && how === 'appointed' ? 'It was settled in a contest for the chair' : p.career?.by !== undefined && cameFrom === 'career' ? `A career ${w.outfits[p.career.by]?.name ?? 'the family'} paid for years before came to this` : cameFrom === 'career' ? 'He had worked his way up the same ladder, step by step' : cameFrom === 'outside' ? 'Nobody in the city was in line for it, so a stranger was brought in' : `He came up from ${ROLES[wasRole ?? '']?.label?.toLowerCase() ?? wasRole}`;
+    step(w, p, 'seat', officeName(s.title), `${road}${after}${how === 'elected' ? ', and the vote went his way' : how === 'reform' ? ', and the reformers wanted their own man' : ''}.`, { by: p.career?.by });
+  }
   s.holder = p.id;
   s.since = w.day;
   s.payroll = {};
@@ -230,6 +240,7 @@ function kinOutfit(w: World, p: Person): number | undefined {
 export function vacate(c: Ctx, s: Seat, how: string) {
   const { w } = c;
   if (s.holder !== undefined) s.history.push({ holder: s.holder, from: s.since, to: w.day, how });
+  { const o = P(w, s.holder); if (o) step(w, o, 'left', `left ${officeName(s.title)}`, `${({ retired: 'He retired.', died: 'He died in office.', removed: 'He was removed.', resigned: 'He resigned.', jailed: 'He was jailed.', lost: 'He lost the vote.', rotated: 'He was moved on to another post.' } as Record<string, string>)[how] ?? `He left (${how}).`}`); }
   if (s.history.length > 12) s.history.shift();
   const h = P(w, s.holder);
   if (h && isAlive(h) && (how === 'retired' || how === 'lost' || how === 'resigned' || how === 'removed')) h.role = how === 'retired' ? 'retired' : h.role;
