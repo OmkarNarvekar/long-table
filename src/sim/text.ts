@@ -258,6 +258,8 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     affair: `${doer} carried on with ${vposs} ${victim && victim.sex === 'f' ? 'wife' : 'husband'} in ${yr}, and everybody on the block could name the day.`,
     affair_spouse: `${doer} was unfaithful to ${you ? 'you' : him(holder)} in ${yr}. The whole neighbourhood knew before ${you ? 'you' : he(holder)} did, and some of them sent flowers, for the occasion.`,
     refused_favour: `${doer} refused to honour a debt owed to ${you ? 'your' : his(holder)} family in ${yr}, and had the nerve to smile while doing it.`,
+    refused_the_hat: `${doer} was asked in ${yr} to put something in the hat for the Department, and found that ${he(subj)} had left ${his(subj)} wallet at home.`,
+    paid_the_hat: `${doer} put ${his(subj)} share in the hat in ${yr} without being asked twice.`,
     kept_down: `${doer} kept ${you ? 'you' : holder.first} down while the old men ran things, and called it patience, in ${yr}.`,
     overruled: `${doer} overruled ${you ? 'you' : holder.first} at the table in ${yr}, in front of the soup.`,
     came_home: `${doer} came home from the war in ${yr}, thinner, and did not sit with ${his(subj)} back to a window again.`,

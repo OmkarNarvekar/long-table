@@ -3,6 +3,7 @@ import { schismMonthly } from './schism';
 import { schemersMonthly } from './schemers';
 import { members } from './outfits';
 import { gripesMonthly } from './gripes';
+import { hatMonthly } from './hat';
 import { poachMonthly } from './poach';
 import { tradesMonthly } from './trades';
 import { myTurnings } from './turnings';
@@ -100,6 +101,7 @@ export function layerThreeMonthly(c: Ctx, month: number) {
   officesMonthly(c);
   brewMonthly(c);
   crackdownsMonthly(c);
+  hatMonthly(c);
   informantsMonthly(c);
   // whose word it was: right hands, and the cases that climb from the man who did it to the man who wanted it (chain.ts)
   chainMonthly(c);
