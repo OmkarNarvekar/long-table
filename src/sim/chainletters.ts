@@ -129,7 +129,23 @@ export function wireChainLetters() {
   wireChain();
   chainHooks.raise = (c, kind, ctx) => raise(c, kind, ctx);
   handHooks.offer = (c, by, why) => raise(c, 'hand_offer', { by: by.id, patsy: why === 'patsy' ? 1 : 0 });
+  handHooks.lost = (c, who) => raise(c, 'hand_lost', { who: who.id });
   registerSpecs({
+    hand_lost: {
+      title: (c, x) => { const v = P(c.w, Number(x.who)); return v ? `${first(v)} has a crew of ${his(v)} own now` : 'A man you used to send word by'; },
+      text: (c, x) => {
+        const v = P(c.w, Number(x.who));
+        if (!isAlive(v)) return gone;
+        return `${evMonth(c)}. ${nm(v)} is a capo now, and a capo doesn't carry another capo's word. From today you give your orders to your men yourself. ${He(v)} still knows what ${he(v)} carried for you. If you want somebody new to say it for you, it has to be one of your own soldiers. You don't have to decide today.`;
+      },
+      options: (c) => {
+        const p = me(c);
+        const men = Object.values(c.w.people).filter((q) => couldCarry(c.w, p, q)).sort((a, b) => loyalty(c.w, b.id, p.id) - loyalty(c.w, a.id, p.id)).slice(0, 3);
+        return [...men.map((q) => opt(`n${q.id}`, `Name ${nm(q)}`, `${He(q)} carries your word from today.`)), opt('hold', 'Hold off', 'Do your own talking for now. You can name somebody later, on the Department page.')];
+      },
+      auto: () => 'hold',
+      resolve: (c, _x, k) => k.startsWith('n') ? cmdHand(c, Number(k.slice(1))) : 'You will go on giving your orders yourself, and think about who.',
+    },
     chain_sign: {
       title: () => 'They are asking whose idea it was',
       text: (c, x) => {

@@ -111,7 +111,7 @@ export const looksTo = (w: World, by: Person, p: Person, why: 'trust' | 'patsy')
 export function nameHand(w: World, by: Person, p: Person, why: 'trust' | 'patsy' = 'trust') { by.hand = { who: p.id, since: w.day, why }; w.metrics.handsNamed = (w.metrics.handsNamed ?? 0) + 1; }
 export function dropHand(w: World, by: Person) { if (by.hand) w.metrics.handsDropped = (w.metrics.handsDropped ?? 0) + 1; by.hand = undefined; }
 
-export const handHooks: { offer?: (c: Ctx, by: Person, why: 'trust' | 'patsy') => void } = {};
+export const handHooks: { offer?: (c: Ctx, by: Person, why: 'trust' | 'patsy') => void; lost?: (c: Ctx, who: Person) => void } = {};
 
 /** Every man who gives orders looks at it for a minute: does he want one, and is this still the one. No vote, no talk, and it holds from today. */
 export function handsMonthly(c: Ctx) {
@@ -121,6 +121,9 @@ export function handsMonthly(c: Ctx) {
     for (const by of men) if (gives(by) && isAlive(by)) consider(c, men, by);
   }
   // the player chooses for himself, and only hears when the man he had is gone
+  // a capo's hand who has been made capo himself can no longer carry his word: the player is told, and chooses when he likes
+  const was = pl?.hand && P(w, pl.hand.who);
+  if (pl && was && !handOf(w, pl) && pl.rank === 'capo' && isAlive(was) && was.rank === 'capo' && was.outfitId === pl.outfitId) { dropHand(w, pl); if (!w.player.auto) handHooks.lost?.(c, was); return; }
   if (pl?.hand && !handOf(w, pl) && !(isInside(w, P(w, pl.hand.who)) && isAlive(P(w, pl.hand.who)))) dropHand(w, pl);
 }
 function consider(c: Ctx, men: Person[], by: Person) {
