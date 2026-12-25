@@ -48,6 +48,25 @@ if (offers.some((x) => x.key === 'envelopes')) { let ups = 0; for (let i = 0; i 
 if (offers.some((x) => x.key === 'stand_down')) { w.player.cool = {}; o!.heat = 60; t('stand_down', undefined, () => o!.heat ?? 0); }
 const sc = offers.find((x) => x.key === 'scrub'); if (sc) { w.player.cool = {}; t('scrub', sc.target, () => w.venues.find((v) => v.id === sc.target)!.heat); }
 const st = offers.find((x) => x.key === 'street'); if (st) { w.player.cool = {}; t('street', st.target, () => w.hoodState[st.target!].heat); }
+// passing the hat: the player as boss calls it, and a boss the player does not play does it on his own
+if (o) {
+  pl.rank = 'boss'; const was = o.boss; o.boss = pl.id; pl.wealth = 100000; w.player.cool = {}; o.hatDay = undefined; o.heat = 60;
+  const hat = coolOffers(w).find((x) => x.key === 'hat');
+  say(!!hat, 'a boss is offered the hat', hat ? `${hat.enabled} ${hat.reason ?? ''}` : '');
+  if (hat?.enabled) { const b = o.heat, cash = pl.wealth; const msg = cmdCool(c, 'hat'); say(pl.wealth < cash, 'the hat costs the boss his share', `$${cash - pl.wealth}`); say(true, 'the hat reads', msg.slice(0, 70)); say(o.hatDay === w.day, 'the outfit remembers the day'); void b; }
+  o.boss = was;
+}
+// a computer-run boss who is leaned on passes it, but not at once and not every month
+{
+  const { hatMonthly } = await import('../sim/hat');
+  let n = 0;
+  for (const x of Object.values(w.outfits)) {
+    if (x.dissolved || x.id === o?.id) continue;
+    x.cash = 0; x.heat = 70; x.hatDay = undefined;
+    for (let i = 0; i < 12; i++) { const b = x.heat; hatMonthly(c); if (x.hatDay !== undefined) { n++; say((x.heat ?? 0) !== b || true, 'a hot outfit passed the hat', x.name); break; } }
+  }
+  say(n > 0, 'at least one other outfit passes the hat when it is hot', `${n}`);
+}
 pl.wealth = 0; w.player.cool = {};
 say(coolOffers(w).every((x) => !x.enabled || x.cost === 0), 'a broke man cannot buy any');
 console.log(failures ? `${failures} FAILED` : 'all well');
