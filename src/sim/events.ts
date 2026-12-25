@@ -5,7 +5,7 @@ import { directorHolds, directorShown } from './director';
 import { fmtMonth, YEAR } from './calendar';
 import type { Decision, DecisionOption, Delegation, Person, World } from './types';
 import { ensureIndex, age, chron, closeKin, getRel, has, houseMembers, isAlive, kinLabel, nid, P, recompute, rel, remember, skill, type Ctx } from './world';
-import { nm, he, his, him, He, His, first, numberWord, yearOfDay, Cap, memoryLine, ownWords } from './text';
+import { nm, he, his, him, He, His, first, numberWord, agree, yearOfDay, Cap, memoryLine, ownWords } from './text';
 import { tidy } from './prose';
 import { realKin } from './realkin';
 import { offerMatch } from './matches';
@@ -706,11 +706,11 @@ const SPECS: Record<string, Spec> = {
       switch (String(x.kind)) {
         case 'dispute': return `${months(c)}, the first Sunday. ${nm(a)} wants ${v?.name ?? 'a venue'} on ${v?.street ?? 'the avenue'}. ${b ? nm(b) : 'Another man'} runs it now, and has for ${v ? (Math.round((c.w.day - v.since) / 365) <= 1 ? 'a year' : `${numberWord(Math.round((c.w.day - v.since) / 365))} years`) : 'some years'}. Both of them are looking at you. So is the rest of the table, and nobody is chewing.${why(a)}`;
         case 'sanction': return `${months(c)}. ${nm(a)} waits until the plates are cleared and the women have gone to the kitchen. ${He(a)} wants your permission to settle things with ${b ? nm(b) : 'a man outside the family'}. ${b && b.traits.includes('made') ? `${b.first} is a made man, and you do not touch a made man without a yes from the table. Do it without one and the whole table comes for you.` : ''}${why(b)}`;
-        case 'marry_out': return `${months(c)}. ${nm(a)} has met a girl from outside the neighbourhood, and outside the old country, and maybe outside the Church. He asks your blessing, hat in hand, because he knows the old men will talk. They are already talking. They have been talking since Tuesday.`;
+        case 'marry_out': return `${months(c)}. ${nm(a)} has met ${a.sex === 'm' ? 'a girl' : 'a man'} from outside the neighbourhood, and outside the old country, and maybe outside the Church. ${He(a)} asks your blessing, ${a.sex === 'm' ? 'hat in hand' : 'hands folded'}, because ${he(a)} knows the old men will talk. They are already talking. They have been talking since Tuesday.`;
         case 'widow': return `${months(c)}. ${nm(a)} sits at the end of the table in black. Her husband ${b ? b.first : ''} died in the life, for this family. Nothing has come to her since the funeral but sympathy, which does not pay the rent. Her children are at home, counting.`;
         case 'made': return `${months(c)}. ${nm(a)} has been earning for years, and ${he(a)} is tired of being told ${he(a)} is a good kid. ${He(a)} asks to be made. ${booksOpenFor(c) ? '' : `The books are closed. ${He(a)} knows it. ${He(a)} is asking anyway.`}`;
         case 'loan': return `${months(c)}. ${nm(a)} needs $${Number(x.amount).toLocaleString()}. ${He(a)} does not say what for, which tells you what for.`;
-        case 'complaint': return `${months(c)}. ${nm(a)} says his capo, ${b ? nm(b) : ''}, takes more than his share and treats his men like dogs. ${b ? b.first : 'The capo'} is sitting three chairs down, listening, with a mouthful of bread.`;
+        case 'complaint': return `${months(c)}. ${nm(a)} says ${his(a)} capo, ${b ? nm(b) : ''}, takes more than his share and treats his men like dogs. ${b ? b.first : 'The capo'} is sitting three chairs down, listening, with a mouthful of bread.`;
       }
       return '';
     },
@@ -719,14 +719,15 @@ const SPECS: Record<string, Spec> = {
       const L: Record<string, [string, string, string, string]> = {
         dispute: ['"All right, he gets it."', 'The man who runs it now will remember losing it in front of everyone.', '"It stays right where it is. Pass the bread."', 'The man who asked will remember being refused.'],
         sanction: ['"Do what you have to do. I never heard it."', 'A killing with your blessing. Its consequences are yours too.', '"Not now. Not at my table."', 'He may wait. He may not.'],
-        marry_out: ['"Marry her, with my blessing."', 'A happy man is a loyal one. The old men will talk.', '"Find a girl from the neighbourhood."', 'He will obey, or seem to.'],
+        marry_out: ['"Marry, with my blessing."', 'A happy man is a loyal one. The old men will talk.', '"Find someone from the neighbourhood."', 'It will be obeyed, or seem to be.'],
         widow: ['"She gets an envelope every month."', 'Costs $1,500 and more. Her children will remember who fed them.', '"Times are hard for everyone."', 'Her children will remember that too.'],
         made: ['"Next Thursday, then."', 'The oath, the card, the pin.', '"Not yet."', 'He will keep asking. Or he will stop asking you.'],
         loan: ['"Take it from the stash. Sign the book."', 'The family is his bank. He owes the family.', '"Go to the shylock like everyone else."', 'The table will laugh. He will not.'],
         complaint: ['"Your capo will do better."', 'The capo will be humiliated in front of his men.', '"Your capo is your capo."', 'The soldier goes back to a crew that knows he complained.'],
       };
-      const l = L[k] ?? ['"Yes."', '', '"No."', ''];
       const o = c.w.outfits[Number(x.outfit)], p = me(c), a = per(c, x.a), amount = Number(x.amount) || 0;
+      const l0 = L[k] ?? ['"Yes."', '', '"No."', ''];
+      const l = (k === 'marry_out' || k === 'loan' || k === 'made') ? l0.map((t) => agree(t, a)) as typeof l0 : l0;
       const why = o ? family.petitionBar(c.w, o, { kind: k as PetitionKind, a: Number(x.a), amount: amount || undefined }) : undefined;
       const out = [why ? { ...opt('yes', l[0], l[1], why), off: true } : opt('yes', l[0], l[1])];
       // what the stash can't do, he can do himself, or do less of; and what nobody can do this year he can give his word on

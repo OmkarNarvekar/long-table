@@ -149,7 +149,7 @@ export const KIN: Story[] = stories([
     key: 'brother_debt', where: 'family', stamp: 'A DEBT', art: 'cards', every: 36, weight: 2,
     cast: (c, p) => {
       const { w, rng } = c;
-      const b = pickFrom(c, sib(w, p).filter((s) => !isJailed(w, s) && ageOf(w, s) >= 18 && ageOf(w, s) <= 65));
+      const b = pickFrom(c, sib(w, p).filter((s) => s.sex === 'm' && !isJailed(w, s) && ageOf(w, s) >= 18 && ageOf(w, s) <= 65));
       if (!b) return;
       const lenders: Person[] = [];
       for (const id of w.idx?.alive ?? []) { const q = w.people[id]; if (q.outfitId !== null && q.outfitId !== p.outfitId && ['soldier', 'capo'].includes(q.rank) && q.hood === b.hood && !isJailed(w, q)) lenders.push(q); if (lenders.length > 12) break; }

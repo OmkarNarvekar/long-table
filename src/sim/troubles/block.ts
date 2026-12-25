@@ -217,7 +217,7 @@ const work: KindDef = {
     const { w, rng } = c;
     const mine = p.houseId === w.player.houseId;
     const near = [p, ...closeKin(w, p).filter((k) => isAlive(k) && (k.houseId === p.houseId) && k.hood === p.hood && age(w, k) >= 17)]
-      .filter((k) => k.id !== w.player.charId && TAKEN.has(k.role) && k.outfitId === null && free(w, k) && !k.career && !k.legit && age(w, k) <= 58 && !w.venues.some((v) => v.proprietor === k.id) && !(w.seats ?? []).some((s) => s.holder === k.id));
+      .filter((k) => k.id !== w.player.charId && (k.sex === 'm' || !isAlive(w.people[k.spouse ?? -1])) && TAKEN.has(k.role) && k.outfitId === null && free(w, k) && !k.career && !k.legit && age(w, k) <= 58 && !w.venues.some((v) => v.proprietor === k.id) && !(w.seats ?? []).some((s) => s.holder === k.id));
     if (!near.length || (!mine && houseMoney(w, p) > price(w, 500))) return undefined;
     const k = rng.pick(near);
     return { about: k.id === p.id ? undefined : k.id, cost: price(w, 90), was: k.role };
@@ -251,7 +251,7 @@ const work: KindDef = {
       label: (z, h) => `"${placeOf(z.w, h, z.about.hood)?.name ?? 'The place'}, on Monday, at seven. In a clean shirt."`,
       hint: () => 'One more on the payroll. They watch the door for nothing, out of gratitude.',
       able: (z, h) => `can give ${z.self ? him(z.who) : z.about.first} a start at ${placeOf(z.w, h, z.about.hood)?.name ?? 'the place'}`,
-      what: (z, h) => `gave ${booked(z)} work at ${placeOf(z.w, h, z.about.hood)?.name ?? 'his place'}`,
+      what: (z, h) => `gave ${booked(z)} work at ${placeOf(z.w, h, z.about.hood)?.name ?? 'the place'}`,
       good: (c, z, h) => { const v = placeOf(c.w, h, z.about.hood); hire(z, v ? tradeAt(v) : 'clerk', 50); if (v) v.guardUntil = Math.max(v.guardUntil ?? 0, c.w.day + 60); },
       told: (z, h) => [`${z.about.first} was outside ${placeOf(z.w, h, z.about.hood)?.name ?? 'the place'} at half past six on Monday in a shirt with the creases still in it. By Wednesday ${he(z.about)} was telling the others how it ought to be done.`],
     },
@@ -262,8 +262,8 @@ const work: KindDef = {
       hint: () => 'It buys groceries. Most men find a job if they can eat while they look.',
       able: () => 'will lend something to live on until there is work',
       odds: () => 0.72,
-      what: () => 'kept his table going when there was no work',
-      tried: () => 'kept his table going when there was no work',
+      what: () => 'kept the table going when there was no work',
+      tried: () => 'kept the table going when there was no work',
       good: (c, z) => { hire(z, z.t.was ?? 'clerk', z.t.cost); },
       bad: () => true,
       told: (z) => [`It lasted until ${z.about.first} got taken on again. The first thing out of the first pay was a box of pastry${ourHouse(z) ? ' for the whole table. There was none left by the time it got to you.' : ' with your name on the string.'}`],
