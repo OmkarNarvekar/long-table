@@ -12,6 +12,7 @@ A browser crime-dynasty game (Crusader Kings style, Puzo in tone), 1920 to 2019,
 
 ## Commands
 
+- **Before every PR that touches `src/`: `npm run build:play`, and commit `play.html` and `docs/index.html`.** The live page (GitHub Pages, from `docs/`) and the owner's download are those committed builds, not `dist/`, so a merge without them leaves the game the owner plays unchanged. `npm run check:built` fails when they are stale, and a workflow runs it on pull requests.
 - `npm run dev` starts Vite. `npm run build` writes the single-file `dist/index.html` (about 4.3 MB, under a second).
 - `npx tsc -p .` (also `npm run typecheck`) takes about 3 s. The repo's `typescript` is v7 (native) and has no JS compiler API; a script that needs an AST must use the global TypeScript (`$(npm root -g)/typescript`).
 - There are no unit tests (`npm test` is vitest with no test files). The tests are the headless scripts in `src/headless/`: each builds worlds, plays them and lints the text. `npm run check:<name>` runs one (list and arguments: docs/FILEMAP.md "Checks" and package.json).
