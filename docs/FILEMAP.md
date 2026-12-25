@@ -50,8 +50,6 @@ sim/knowletters.ts [150] Letters about what men know and who is talking: a man i
 sim/knows.ts [201] What men know. Every man remembers the work he was on: the job, the place, and who else was standing there. While he is content
 sim/law.ts [550] The law: an opponent with its own people and plans. Heat feeds cases; cases gather evidence through watchers,
 sim/layers.ts [141] Hooks for the systems layered on top of the people engine.
-sim/layers.ts [141] Hooks for the systems layered on top of the people engine.
-sim/layers.ts [141] Hooks for the systems layered on top of the people engine.
 sim/legit.ts [210] The other side of the family. Children kept out of the life, careers paid for years before they pay, the seats those
 sim/letters.ts [402] Letters that open in the middle of the screen: complications in the middle of a job, word from a deniable, the
 sim/life.ts [437] People age, marry, have children, sicken and die. Every death opens a seat, a grudge or an inheritance.
@@ -101,8 +99,6 @@ sim/traitinfo.ts [72] What a trait does, in plain words, worked out from the sam
 sim/troubles.ts [606] Troubles: what has gone wrong in somebody's life, who could put it right, and what it costs him to be helped.
 sim/turnings.ts [234] How a man changes. He is born with one or two things in his nature, mostly his parents'. Everything after that happens to him
 sim/types.ts [1271] Every shape in the game: Person, World, Job, Thread, Metrics and the rest
-sim/types.ts [1271] Every shape in the game: Person, World, Job, Thread, Metrics and the rest
-sim/types.ts [1271] Every shape in the game: Person, World, Job, Thread, Metrics and the rest
 sim/unions.ts [362] Marriages between houses in the life, and what they are worth. A union holds two families to each other: it cools the
 sim/variety.ts [77] More than one way to tell the letters that come most often: the slap in public, the beating, the offer of peace,
 sim/view.ts [507] What the player can see. Information is the scarce resource; this is where the fog lives.
@@ -118,8 +114,6 @@ sim/warroom.ts [438] The War Room: the wars your outfit is fighting and the stat
 sim/warwork.ts [267] The work a war or a crackdown puts on the board: a hit, a fire, the corners to hold, a driver for the shooters,
 sim/watch.ts [490] The watch: what the player's outfit hears of other outfits' operations, how soon it hears, and what it can do about them.
 sim/who.ts [120] Who is this? A letter that names the capo, the boss or somebody's father should say which is which, because the names of
-sim/wire.ts [112] Startup wiring. Several modules need pieces of others that would make the import graph circular if imported at
-sim/wire.ts [112] Startup wiring. Several modules need pieces of others that would make the import graph circular if imported at
 sim/wire.ts [112] Startup wiring. Several modules need pieces of others that would make the import graph circular if imported at
 sim/worker.ts [40] The simulation thread. The UI never stutters during a monthly tick.
 sim/world.ts [382] Ctx ({ w, rng }), ids, the world index, remember() for memories
@@ -190,8 +184,6 @@ ui/App.tsx [267] App shell: nav, which screen shows, save and export
 ui/art.tsx [376] Vignette drawings for letters (ArtKey, Vignette, LETTER_ART)
 ui/citymap.tsx [360] The street map: the engraved plate with the neighbourhoods laid over it, hatched for whoever holds each.
 ui/client.ts [80] Talks to the simulation: in a Web Worker where possible, on the main thread if the browser refuses.
-ui/components.tsx [335] Shared UI parts and the Screen and Nav types
-ui/components.tsx [335] Shared UI parts and the Screen and Nav types
 ui/components.tsx [335] Shared UI parts and the Screen and Nav types
 ui/engraving.tsx [415] The engraved plate under the street map: water-lining off every shore, the street grid, parks and marsh,
 ui/frontispiece.tsx [149] The frontispiece: the long table itself, at night, before anybody has sat down. Drawn the way an engraver would cut it, in
