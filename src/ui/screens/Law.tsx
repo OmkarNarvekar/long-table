@@ -153,7 +153,7 @@ export function LawScreen() {
 
       <Fold id="dept.files" title="OPEN FILES" aside={v.cases.length ? `${v.cases.length}` : 'none'}>
         <div className="ledger-top heats">
-          <div className="big-number"><span className="k"><T k="heat">Your heat</T></span><span className="v">{v.heat}</span><span className="small muted">{v.heatWord}</span></div>
+          <div className="big-number"><span className="k"><Hover tip="How much the law is looking at you.">Your heat</Hover></span><span className="v">{v.heat}</span><span className="small muted">{v.heatWord}</span></div>
           {v.outfitHeat !== undefined && <div className="big-number"><span className="k"><Hover tip="How much the law is looking at your whole outfit, not only at you.">Your outfit's heat</Hover></span><span className="v">{v.outfitHeat}</span></div>}
           <div className="big-number"><span className="k"><Hover tip="How loud the city and the papers are about the killing. Furious means every killing is front-page news.">The city's outrage</Hover></span><span className="v">{v.outrage}</span><span className="small muted">{v.outrageWord}</span></div>
           {v.cover.map((c) => <div key={c.label} className="big-number"><span className="k">{c.label}</span><span className="v cover-word">{c.word}</span></div>)}
