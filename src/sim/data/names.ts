@@ -1,4 +1,5 @@
 import type { Heritage } from '../types';
+import { MORE_FIRST, MORE_LAST } from './namesMore';
 
 // Ordinary period names. Deliberately avoids the surnames of any famous crime novel or film family.
 export const FIRST: Record<Heritage, { m: string[]; f: string[] }> = {
@@ -81,3 +82,11 @@ export const NICKS: Record<string, string[]> = {
   temper: ['Matches', 'Thunder', 'Mad Dog'],
   quiet: ['the Ghost', 'Mister Nobody', 'Shadow'],
 };
+
+// The wide pool (namesMore.ts) joins the short one: the first lists keep their order, so the favourites still come up first.
+const merge = (a: string[], b: string[], not: Set<string>) => { for (const x of b) if (!a.includes(x) && !not.has(x)) a.push(x); };
+for (const h of Object.keys(FIRST) as Heritage[]) {
+  // a new first name is never a surname already in the pool, and a new surname is never a first name: nobody is "Lee Lee"
+  const surnames = new Set(LAST[h]), firsts = new Set([...FIRST[h].m, ...FIRST[h].f, ...MORE_FIRST[h].m, ...MORE_FIRST[h].f]);
+  merge(FIRST[h].m, MORE_FIRST[h].m, surnames); merge(FIRST[h].f, MORE_FIRST[h].f, surnames); merge(LAST[h], MORE_LAST[h], firsts);
+}

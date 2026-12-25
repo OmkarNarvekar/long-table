@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { OrgChart, OrgCrew, OrgMan, OrgView, PersonRef } from '../../sim/viewtypes';
 import { Fold, Hover, Loading, PersonLink, T, useNav } from '../components';
 import { sim } from '../client';
@@ -41,15 +41,15 @@ export function Organisation() {
     <div className="org">
       {pick}
       <p className="org-sum">
-        <b>{cap(ch.name)}</b>, {ch.kindLabel}: {plural(c.men, 'man', 'men')}, of them {plural(c.capos, 'capo')}, {plural(c.soldiers, 'soldier')} and {plural(c.associates, 'associate')}.
+        <b>{cap(ch.name)}</b>, {ch.kindLabel}: {plural(c.men, 'man', 'men')}, of them {c.capos} <Rank ch={ch} r="capo" many={c.capos !== 1} />, {c.soldiers} <Rank ch={ch} r="soldier" many={c.soldiers !== 1} /> and {c.associates} <Rank ch={ch} r="associate" many={c.associates !== 1} />.
         {ch.mine ? '' : hidden > 0 ? <> You can put a name to the men at the top and to the capos. Below them, only to the ones you have dealt with, or who have made a name. The rest are counted, not named. <T k="intel">Why?</T></> : ''}
       </p>
 
-      <div className="org-tier"><Node p={ch.boss} stamp="Boss" you={ch.you} empty="The chair is empty" /></div>
+      <div className="org-tier"><Node p={ch.boss} stamp={<Rank ch={ch} r="boss" up />} you={ch.you} empty="The chair is empty" /></div>
       {(ch.underboss || ch.consigliere) && (
         <div className={`org-tier${few('underboss') || few('consigliere') ? ' wide' : ''}`}>
-          {ch.underboss && <Node p={ch.underboss} stamp="Underboss" you={ch.you} few={few('underboss')} />}
-          {ch.consigliere && <Node p={ch.consigliere} stamp="Consigliere" you={ch.you} few={few('consigliere')} />}
+          {ch.underboss && <Node p={ch.underboss} stamp={<Rank ch={ch} r="underboss" up />} you={ch.you} few={few('underboss')} />}
+          {ch.consigliere && <Node p={ch.consigliere} stamp={<Rank ch={ch} r="consigliere" up />} you={ch.you} few={few('consigliere')} />}
         </div>
       )}
 
@@ -82,7 +82,17 @@ export function Organisation() {
   );
 }
 
-function Node({ p, stamp, you, empty, few }: { p?: PersonRef; stamp: string; you: number; empty?: string; few?: OrgCrew }) {
+/** A rank in this outfit's own words, with a helper that says which seat of a Family it is. */
+function Rank({ ch, r, many, up }: { ch: OrgChart; r: string; many?: boolean; up?: boolean }) {
+  const t = ch.titles[r];
+  if (!t) return <>{r}</>;
+  const word = many ? t.many : t.one;
+  const std = t.one.toLowerCase() === r;
+  const tip = <><h5>{cap(t.one)}</h5><div>{t.note}</div>{!std && <div className="muted">Same seat as the {r === 'consigliere' ? 'consigliere' : r} of a Family.</div>}</>;
+  return <Hover tip={tip}>{up ? cap(word) : word}</Hover>;
+}
+
+function Node({ p, stamp, you, empty, few }: { p?: PersonRef; stamp: ReactNode; you: number; empty?: string; few?: OrgCrew }) {
   return (
     <div className={`org-node${(p && p.id === you) || few?.yours ? ' you' : ''}`}>
       <div className="stamp">{stamp}{p && p.id === you ? ' · you' : ''}</div>
@@ -163,7 +173,7 @@ function Crew({ k, chart, shut, onToggle }: { k: OrgCrew; chart: OrgChart; shut:
       <div className="org-crew-head">
         <button type="button" className="org-toggle" aria-expanded={!shut} aria-label={`${shut ? 'Open' : 'Fold'} the crew of ${k.capo.first} ${k.capo.last}`} onClick={onToggle}><i className="chev" aria-hidden="true" /></button>
         <div>
-          <div className="stamp">{k.name ? `${cap(k.name)} · capo` : 'Capo'}{k.yours ? ' · your crew' : ''}{k.capo.id === chart.you ? ' · you' : ''}</div>
+          <div className="stamp">{k.name ? <>{chart.crewNote ? <Hover tip={<><h5>{cap(k.name)}</h5><div>{chart.crewNote}</div></>}>{cap(k.name)}</Hover> : cap(k.name)} · <Rank ch={chart} r="capo" /></> : <Rank ch={chart} r="capo" up />}{k.yours ? ' · your crew' : ''}{k.capo.id === chart.you ? ' · you' : ''}</div>
           <div className="nm"><PersonLink p={k.capo} /></div>
           {k.restless && (
             <div className="small ink2"><Hover tip={<><h5>{k.restless.open ? 'Counting men' : 'Restless'}</h5><div>{k.restless.why}</div><div>{k.restless.open ? 'The other capos are being bid for, by him and by the boss, before anybody goes to war. Money and a promised chair both count.' : 'A capo with bad blood, work that keeps going to another crew, a chair he was passed over for, or no trust in the boss may start talking. A boss who keeps his capos content never hears it.'}</div></>}><span className="term">{k.restless.open ? 'counting men' : 'restless'}</span></Hover></div>
@@ -180,7 +190,7 @@ function Crew({ k, chart, shut, onToggle }: { k: OrgCrew; chart: OrgChart; shut:
             <ul className="org-list">
               {k.soldiers.map((s) => (
                 <li key={s.ref.id} className="org-sol">
-                  <div className="org-sol-head"><Man m={s} you={chart.you} /><span className="small muted"> · <T k="made">soldier</T>{s.name && <> · <Hover tip={NAMED}><span className="term">{cap(s.name)}</span></Hover></>}</span></div>
+                  <div className="org-sol-head"><Man m={s} you={chart.you} /><span className="small muted"> · {chart.titles.soldier?.one === 'soldier' ? <T k="made">soldier</T> : <Rank ch={chart} r="soldier" />}{s.name && <> · <Hover tip={NAMED}><span className="term">{cap(s.name)}</span></Hover></>}</span></div>
                   {s.rename && <NameIt name={s.name} />}
                   {s.guys.length > 0 && <ul className="org-guys">{s.guys.map((g) => <li key={g.ref.id}><Man m={g} you={chart.you} /></li>)}</ul>}
                 </li>
