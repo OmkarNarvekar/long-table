@@ -37,6 +37,7 @@ export function directorHolds(c: Ctx, kind: string, ctx: Record<string, number |
   const { w } = c;
   const wait = CAN_WAIT[kind];
   if (wait === undefined) return false;
+  if (ctx.rung) return false;   // the oath and the race for a chair are what the player is waiting on: never held for a quiet morning
   const d = ensureDirector(w) as Dir;
   if (d.forPlayer !== w.player.charId) { d.held = []; d.forPlayer = w.player.charId; }
   if (d.held.length >= MAX_HELD) return false;

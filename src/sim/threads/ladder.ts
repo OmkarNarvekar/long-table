@@ -279,6 +279,19 @@ const rivalsOf = (c: Ctx, t: Thread): Person[] => [per(c.w, t.b), per(c.w, num(t
 const shove = (c: Ctx, t: Thread, lo: number, hi: number) => { const rs = rivalsOf(c, t); if (rs[0]) bump(t, 'm1', c.rng.int(lo, hi)); if (rs[1]) bump(t, 'm2', c.rng.int(lo, hi)); };
 const toldTo = (t: Thread) => (t.c !== undefined ? t.c : undefined);
 
+const STAGES = ['whisper', 'patron', 'move', 'test', 'choice'];
+const NEXT: Record<string, string> = {
+  whisper: 'Next you decide how to be heard.', patron: 'Next you choose who speaks for you.', move: 'Next a rival makes his move, and you answer it.',
+  test: 'Next the old man sets you a task.', choice: 'Next the old man gives the chair.',
+};
+/** Where the race stands and what comes next, said plainly. */
+function where(c: Ctx, t: Thread): string {
+  const days = Math.max(0, t.next - c.w.day);
+  const n = STAGES.indexOf(t.stage) + 1;
+  const letter = c.w.pending.some((d) => d.kind === 'thread_beat' && d.ctx.th === t.id);
+  return `Step ${n} of 5. ${letter ? 'A letter is waiting on your desk.' : days <= 7 ? 'The next turn is within a week.' : `The next turn is in about ${Math.round(days / 7)} weeks.`} ${NEXT[t.stage] ?? ''}`;
+}
+
 const race: Arc = {
   kind: 'race', noun: 'The race for a chair', cap: 1,
   name: (c, t) => { const rs = rivalsOf(c, t); return rs.length ? `A capo's chair: you, ${rs.map((r) => first(r)).join(' and ')}` : "A capo's chair"; },
@@ -287,7 +300,7 @@ const race: Arc = {
     if (!p || !o) return '';
     const rs = rivalsOf(c, t);
     const marks = num(t, 'marks');
-    return `${rs.length ? `Against ${rs.map(nm).join(' and ')}. ` : ''}You stand ${marks >= 8 ? 'well' : marks >= 2 ? 'fairly' : marks >= -2 ? 'where you stood' : 'worse'} in the old man's mind${t.c !== undefined && per(c.w, t.c) ? `, with ${first(per(c.w, t.c)!)} speaking for you` : ''}.`;
+    return `${rs.length ? `Against ${rs.map(nm).join(' and ')}. ` : ''}You stand ${marks >= 8 ? 'well' : marks >= 2 ? 'fairly' : marks >= -2 ? 'where you stood' : 'worse'} in the old man's mind${t.c !== undefined && per(c.w, t.c) ? `, with ${first(per(c.w, t.c)!)} speaking for you` : ''}. ${where(c, t)}`;
   },
   mine: () => true,
   over: (c, t) => {
@@ -397,7 +410,7 @@ const race: Arc = {
       const sum = price(w, 3000);
       const mk = (key: string, label: string, hint: string, odds: number, basis: string, win: string, lose: string, heat: number, mark: number, wt: number): TOpt => ({
         key, label, hint, w: wt, facts: { odds, basis, good: 'the old man hears you did it well', bad: 'he hears you did it badly, or loudly' },
-        run: (c2) => { if (dice(c2, odds)) { bump(t, 'marks', mark); shove(c2, t, 0, 4); go(c2, t, 'choice', [18, 35]); return win; } bump(t, 'marks', -3); addHeat(p, heat); shove(c2, t, 0, 4); go(c2, t, 'choice', [18, 35]); return lose; },
+        run: (c2) => { if (dice(c2, odds)) { bump(t, 'marks', mark); shove(c2, t, 0, 4); go(c2, t, 'choice', [10, 22]); return win; } bump(t, 'marks', -3); addHeat(p, heat); shove(c2, t, 0, 4); go(c2, t, 'choice', [10, 22]); return lose; },
       });
       return {
         stamp: 'THE LADDER', art: 'car', me: true, title: 'The old man sends for you',
@@ -408,7 +421,7 @@ const race: Arc = {
           mk('weight', 'Send a message that does not need words', 'Nerve. It works, and people talk about it.', pct(0.5 + (nerve - 8) * 0.045), `Nerve ${nerve}`,
             `The man understood before you finished the sentence. The envelope was whole by Friday, with a little extra, for your trouble. There's no talk. The old man likes that kind of no talk best.`, 'It went louder than it should. A window got broken that nobody meant to break, and the cousin went to a priest and a lawyer on the same day, which is a bad sign for everybody.', 10, 6, 1),
           { key: 'pay', label: 'Pay the shortfall yourself and call it a gift', hint: `${money(sum)}. It is safe, and a man is remembered for a thing like that, once.`, w: 1, off: p.wealth < sum, req: p.wealth < sum ? money(sum) : undefined,
-            run: (c2) => { p.wealth -= sum; bump(t, 'marks', 4); const b = per(c2.w, o.boss); if (b) owes(c2.w, b, p, 'covered_the_count', 12); shove(c2, t, 0, 4); go(c2, t, 'choice', [18, 35]); return 'You put the money in an envelope and said it had turned up. The old man looked at the envelope, then at you, and said nothing, and nothing was the right answer.'; } },
+            run: (c2) => { p.wealth -= sum; bump(t, 'marks', 4); const b = per(c2.w, o.boss); if (b) owes(c2.w, b, p, 'covered_the_count', 12); shove(c2, t, 0, 4); go(c2, t, 'choice', [10, 22]); return 'You put the money in an envelope and said it had turned up. The old man looked at the envelope, then at you, and said nothing, and nothing was the right answer.'; } },
         ],
       };
     }
@@ -428,7 +441,17 @@ const race: Arc = {
     const p = per(c.w, t.a), o = outfitOf(c.w, t);
     if (!p || !o) return [];
     const rs = rivalsOf(c, t);
+    const heard = t.vars.heard === t.stage;
     return [{
+      key: 'up', label: 'Make sure the old man has heard your name', hint: heard ? 'Done for this step: your name is already up, and saying it again does nothing.' : 'Once a step. Brings the next turn forward to within a week. 1h.', hours: 1,
+      run: (c2) => {
+        if (c2.w.pending.some((d) => d.kind === 'thread_beat' && d.ctx.th === t.id)) return 'There is a letter on your desk about it. Answer that first.';
+        if (t.vars.heard === t.stage) return `Your name is already up. Nothing more to say until the old man moves. ${where(c2, t)}`;
+        t.vars.heard = t.stage;
+        if (t.next > c2.w.day + 7) t.next = c2.w.day + 7;
+        return `You made sure the right man had heard it, over a coffee, as if by chance. The old man will turn to it within the week. ${where(c2, t)}`;
+      },
+    }, {
       key: 'count', label: 'Ask a friend where you stand', hint: 'A man at the table tells you who is ahead, and why. 1h.', hours: 1,
       run: (c2) => {
         const field = [p, ...rs].sort((a, b) => scoreFor(c2.w, o, b) - scoreFor(c2.w, o, a));
