@@ -6,6 +6,7 @@ import { fmtDate, fmtLong, fmtMonth, MONTHS, dateOf, yearOf } from './calendar';
 import { faceOf, likeness } from './face';
 import { TRAITS } from './data/traits';
 import { ployRows } from './schemers';
+import { careerRows } from './careerview';
 import { ROLES } from './data/places';
 import { ROLE_LABEL, type Role } from './data/jobs';
 import { LEVELS, TRADE } from './data/trades';
@@ -187,6 +188,8 @@ export function dossier(w: World, id: number): Dossier | undefined {
     for (const k of SKILLS) d.skillWords[k] = SKILL_WORDS(skill(p, k));
     d.knownFor = tradeViews(w, p);
     d.runs = runsOf(w, p, src);
+    const career = careerRows(w, p, L);
+    if (career.length) d.career = career;
     const sly = ployRows(w, p, L >= 3).filter((x) => isAlive(p) || x.out);
     if (sly.length) d.sly = sly.map((x) => ({ year: yearOf(x.day), line: x.line, out: x.out }));
     if (p.course && (p.id === w.player.charId || p.houseId === w.player.houseId || L >= 2)) d.course = `Learning ${TRADE[p.course.role].name.toLowerCase()}, until ${fmtMonth(p.course.until)}.`;

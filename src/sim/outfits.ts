@@ -18,6 +18,7 @@ import { promote } from './gen';
 import { holdsSeat } from './threads/ladder';
 import { harmless, roseOn, trickScore } from './schemers';
 import { backing, promisedTo, seatFilled } from './talk/backing';
+import { rose, slyNote, step, whyChosen } from './career';
 
 let memberKey = '';
 let memberIdx: object | undefined;
@@ -95,6 +96,8 @@ export function outfitSuccession(c: Ctx, o: Outfit, dead: Person) {
   if (winner.sex === 'f') w.metrics.womenLeaders = (w.metrics.womenLeaders ?? 0) + 1;
   const losers = ranked.slice(1).filter((p) => (support.get(p.id) ?? 0) > (support.get(winner.id) ?? 0) * 0.55);
   const prevRank = winner.rank;
+  const bossWhy = claim && claim.heir.id === winner.id ? 'The old boss had said it would be him, and the men behind that word carried it.' : mild && mild.id === winner.id ? 'Two stronger men could not sit under each other, so the table settled on the man neither was afraid of.' : winner.houseId === dead.houseId ? `He was the old boss's own blood, and the table counted most of its weight his way.` : `The table counted ${claimants.length} names and most of its weight went to him.`;
+  step(w, winner, 'up', `boss of ${o.name}`, bossWhy, { sly: mild && mild.id === winner.id ? undefined : slyNote(w, winner), rank: 'boss', of: o.id });
   winner.rank = 'boss'; winner.standing = Math.max(winner.standing, 80);
   promote(c, winner);
   if (o.kind === 'family' && !winner.traits.includes('made')) winner.traits.push('made');
@@ -181,7 +184,9 @@ export function fillSeat(c: Ctx, o: Outfit, seat: Rank, forced?: Person, quiet =
   if (chosen.id === w.player.charId && !forced && !quiet && !w.player.auto) { raise(c, 'seat_offer', { seat, boss: o.boss ?? -1 }); return; }
   const passed = below.filter((p) => p.id !== chosen.id).slice(0, forced ? 3 : 2).filter((p) => forced || (p.standing > chosen.standing - 5 && age(w, p) > age(w, chosen)));
   chairTaken(w, o, seat, chosen, chosen.rank);
+  const wasRank = chosen.rank, chosenWhy = forced ? 'A decision outside the usual count put him there.' : whyChosen(w, o, chosen, below, passed, wantsChair(w, chosen));
   chosen.rank = seat;
+  step(w, chosen, rose(wasRank, seat) ? 'up' : 'down', `${seat} of ${o.name}`, chosenWhy, { sly: slyNote(w, chosen), rank: seat, of: o.id });
   if (seat === 'capo') followNewCapo(w, o, chosen);
   // a capo who goes upstairs keeps the best few of his men and leaves the crew
   else if (chosen.id === w.player.charId) keepBest(w, o, chosen);

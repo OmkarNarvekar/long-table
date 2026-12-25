@@ -16,6 +16,7 @@ import { promote } from './gen';
 import { members, rankValue } from './outfits';
 import { claimVenue, refreshTurf, releaseVenue, streetYouth, venuesOf, moveSentiment } from './street';
 import { nm, he, his, him, He, first, Cap } from './text';
+import { step } from './career';
 import { raise } from './events';
 import { moodOf } from './mood';
 import { declareWar, startOp } from './ops';
@@ -166,6 +167,7 @@ export function enlist(c: Ctx, o: Outfit, p: Person, vouch?: Person, light = fal
     cd.log.push({ day: w.day, front: 'shadow', text: `${p.first} ${p.last} left ${cd.name} and was not seen at the office again.` });
   }
   p.outfitId = o.id; p.rank = 'associate'; p.standing = Math.max(p.standing, 4); p.joined = w.day;
+  { const fa = P(w, p.father); step(w, p, 'in', `associate of ${o.name}`, vouch ? `${nm(vouch)} vouched for him.` : fa && fa.outfitId === o.id ? `He followed his father, ${nm(fa)}, into it.` : 'He came in off the street, with nobody speaking for him.', { rank: 'associate', of: o.id, by: vouch?.id }); }
   bumpGen(w);
   if (p.sex === 'f') w.metrics.womenInLife = (w.metrics.womenInLife ?? 0) + 1;
   p.role = rng.pick(['runner', 'enforcer', 'earner', 'runner']);
@@ -194,6 +196,7 @@ export function fullRoom(w: World, o: Outfit): number {
 
 export function makeMan(c: Ctx, o: Outfit, p: Person, boss: Person) {
   const { w } = c;
+  { const sp = P(w, p.sponsor); step(w, p, 'made', `soldier of ${o.name}`, sp && isAlive(sp) ? `${nm(sp)} proposed him, and ${nm(boss)} made him.${p.kills ? ' He had blood on his hands by then.' : ''}` : `${nm(boss)} made him.${p.kills ? ' He had blood on his hands by then.' : ''}`, { rank: 'soldier', of: o.id, by: boss.id }); }
   p.rank = 'soldier'; p.sponsor = undefined;
   // a made man gets a mind of his own while the outfit has room for one: every mind is a month of thinking, for the whole century
   if (members(w, o).filter((q) => q.tier === 'full').length < fullRoom(w, o)) promote(c, p);
@@ -637,7 +640,7 @@ export function answerDemand(c: Ctx, o: Outfit, f: Faction, answer: string): str
   if (answer === 'crush') {
     remember(w, leader.id, boss.id, { kind: 'humiliation', act: 'crushed_faction', w: 24 });
     for (const id of f.members) if (id !== leader.id) remember(w, id, boss.id, { kind: 'dread', act: 'crushed_faction', w: 18 });
-    if (leader.rank === 'capo' || leader.rank === 'underboss') { leader.rank = 'soldier'; leader.standing = Math.max(0, leader.standing - 20); }
+    if (leader.rank === 'capo' || leader.rank === 'underboss') { step(w, leader, 'down', `soldier of ${o.name}`, `He led a faction against ${nm(boss)}, and ${he(boss)} crushed it.`, { rank: 'soldier', of: o.id }); leader.rank = 'soldier'; leader.standing = Math.max(0, leader.standing - 20); }
     if (has(boss, 'ruthless') && boss.id !== w.player.charId) startOp(c, o, 'hit', boss, { target: leader.id });
     endFaction(w, f, 'crushed');
     const broken = `${leader.first} was broken back to soldier in front of the men who had followed ${him(leader)}. Nobody followed ${him(leader)} home.`;

@@ -56,6 +56,8 @@ export interface Dossier {
   crewed?: string;
   /** What he has done behind other men's backs: what came out, or all of it when you know him through and through. */
   sly?: { year: number; line: string; out: boolean }[];
+  /** How his life has gone: each step, and the reason the game really used. `year` 0 means the day was not written down; `known: false` means neither was. */
+  career?: CareerRow[];
   /** What people say of a capo, an underboss or a consigliere, and what came of the last one to cross him. */
   seat?: import('./feared').SeatView & { powers?: string };
   skillWords?: Record<SkillKey, string>;
@@ -492,3 +494,5 @@ export interface GripesView {
   boss: boolean;
   rows: { who: PersonRef; key: GripeKey; title: string; word: string; n: number; line: string; fixes: { key: string; label: string; hint: string; bar?: string }[] }[];
 }
+
+export interface CareerRow { year: number; kind: 'in' | 'made' | 'up' | 'down' | 'seat' | 'left'; what: string; why: string; known: boolean }
