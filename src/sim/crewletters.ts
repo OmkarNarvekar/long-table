@@ -52,7 +52,7 @@ export function wireCrews() {
         const men = crewMen(c.w, me(c).id).filter((x) => x.id !== me(c).id);
         return `The crew's in the back room with the door shut and a tray of sandwiches going round. ${men.length ? `${first(men[0])} has taken the one with the ham in it. ` : ''}A capo can ask a lot of things of his men in a season and get none of them. Ask for one, and it might get done. What do you want?`;
       },
-      options: (c) => [...aimChoices(c.w, me(c).id).map((a) => opt(a.kind, `${aimLine(c.w, a)}`, a.kind === 'cash' ? 'What their places earn and what you all bring home from work both count.' : a.kind === 'work' ? 'Yours and theirs both count, if they come off.' : a.kind === 'cool' ? 'Fix-it work there, and places run quietly.' : 'By a shakedown or a takeover, whoever leads it.')), opt('none', 'Nothing. Carry on as you are', 'Nobody lets you down, and nobody gets any closer either.')],
+      options: (c) => [...aimChoices(c.w, me(c).id).map((a) => opt(a.kind, `${aimLine(c.w, a)}`, a.kind === 'cash' ? 'What their places earn and what you all bring home from work both count.' : a.kind === 'work' ? 'Yours and theirs both count, if they come off. The men go out more while it is asked.' : a.kind === 'cool' ? 'Your places there run quietly, and fixes done there take heat off it.' : 'One of your men goes and has a word with the owner, and so can you.')), opt('none', 'Nothing. Carry on as you are', 'Nobody lets you down, and nobody gets any closer either.')],
       auto: (c) => c.rng.pick(aimChoices(c.w, me(c).id)).kind,
       resolve: (c, _x, k) => {
         const a = aimChoices(c.w, me(c).id).find((y) => y.kind === k);

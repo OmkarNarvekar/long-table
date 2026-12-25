@@ -838,6 +838,7 @@ export interface Metrics {
   handsNamed?: number; handsDropped?: number; garbled?: number; trails?: number; climbs?: number; trailTops?: number; bossNamed?: number;
   cutKill?: number; cutAway?: number; cutKin?: number; cutCarry?: number; cutPay?: number; cutMissed?: number; leftOpen?: number;
   gaveUp?: number; crackdownsAverted?: number;
+  aims?: Record<string, [number, number]>; // the season's aim by kind: [asked, met]
   murders: number; beatings: number; betrayals: number; insults: number; favours: number; favoursCalled: number;
   favoursRefused: number; feudsStarted: number; feudsEnded: number; nemesesFormed: number; nemesesInherited: number;
   rivalsFormed: number; marriages: number; births: number; deaths: number; tellings: number; schemesExposed: number;

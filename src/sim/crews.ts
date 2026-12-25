@@ -9,6 +9,8 @@ import { age, bumpGen, chron, ensureIndex, getRel, hatred, isAlive, isInside, lo
 import { members } from './outfits';
 import { fundCovers, infl, onWeekly } from './kit';
 import { Cap, first, He, he, his, nm } from './text';
+import { startOp } from './ops';
+import { outNow } from './out';
 
 const me = (w: World): Person | undefined => w.people[w.player.charId];
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
@@ -200,12 +202,13 @@ export function aimChoices(w: World, lead: number): CrewAim[] {
   const month = places.reduce((n, v) => n + (v.earned ?? 0), 0);
   const out: CrewAim[] = [
     { ...base, kind: 'cash', goal: Math.max(900, Math.round((month * 3.6 + 600 * infl(w)) / 100) * 100) },
-    { ...base, kind: 'work', goal: 3 + Math.round(crewMen(w, lead).length / 4) },
+    { ...base, kind: 'work', goal: 2 + Math.floor(crewMen(w, lead).length / 8) },
   ];
   const hot = places.map((v) => v.hood).sort((a, b) => w.hoodState[b].heat - w.hoodState[a].heat)[0];
-  if (hot !== undefined && w.hoodState[hot].heat > 30) out.push({ ...base, kind: 'cool', hood: hot, goal: Math.round(Math.max(18, w.hoodState[hot].heat * 0.55)) });
+  if (hot !== undefined && w.hoodState[hot].heat > 30) out.push({ ...base, kind: 'cool', hood: hot, goal: Math.round(Math.max(18, w.hoodState[hot].heat * 0.6)) });
   const o = outfitOf(w);
-  const near = o?.turf.find((h) => w.venues.some((v) => v.hood === h && v.owner !== o.id));
+  const open = (h: number, rivals: boolean) => w.venues.some((v) => v.hood === h && v.owner !== o?.id && (rivals || v.owner === undefined));
+  const near = o?.turf.find((h) => open(h, false)) ?? o?.turf.find((h) => open(h, true));
   if (near !== undefined) out.push({ ...base, kind: 'take', hood: near, goal: 1 });
   return out;
 }
@@ -240,6 +243,14 @@ export function helpedCool(w: World, p: Person, hood: number) {
   const a = crewState(w, leadOf(p))?.aim;
   if (a?.kind === 'cool' && a.hood === hood && p.id === w.player.charId) a.mine++;
 }
+/** A fix done in the neighbourhood the crew was asked to cool takes some of the heat off it, whoever of the crew did it. */
+export function coolBy(w: World, p: Person, cat: string, hood: number) {
+  const a = crewState(w, leadOf(p))?.aim;
+  if (a?.kind !== 'cool' || a.hood !== hood || cat !== 'fix') return;
+  const st = w.hoodState[hood];
+  st.heat = Math.max(0, st.heat - Math.min(8, st.heat * 0.15 + 2));
+  if (p.id === w.player.charId) a.mine++;
+}
 /** The sorts of work that serve the aim, so the capo hands out more of them. */
 export function aimCats(w: World, lead: number | undefined): string[] {
   const a = crewState(w, lead)?.aim;
@@ -255,6 +266,7 @@ function settleAim(c: Ctx, lead: Person, s: CrewState) {
   const met = a.kind === 'cool' ? w.hoodState[a.hood ?? 0].heat <= a.goal : a.got >= a.goal;
   if (!met && w.day < a.until) return;
   s.aim = undefined;
+  const tally = ((w.metrics.aims ??= {})[a.kind] ??= [0, 0]); tally[0]++; if (met) tally[1]++;
   const pl = me(w)!;
   const mineCrew = leadOf(pl) === lead.id;
   s.tight = clamp(s.tight + (met ? 8 : -3), 0, 100);
@@ -272,6 +284,20 @@ function settleAim(c: Ctx, lead: Person, s: CrewState) {
       : `${nm(lead)} asked one thing of the crew this season: ${low}. It didn't happen. ${He(lead)} read the paper through the whole of dinner.`;
   }
   chron(w, { kind: 'notice', text, people: [lead.id], houses: [w.player.houseId], weight: 1, public: false });
+}
+
+/** The crew was asked to take a place: a man of it who is not the player goes and has a word with the owner. */
+function askForTake(c: Ctx, lead: Person, o: Outfit, a: CrewAim) {
+  const { w, rng } = c;
+  if (a.got >= a.goal || a.hood === undefined || !rng.chance(0.6)) return;
+  const v = w.venues.filter((x) => x.hood === a.hood && x.owner !== o.id).sort((x, y) => (x.owner === undefined ? 0 : 1) - (y.owner === undefined ? 0 : 1) || x.id - y.id)[0];
+  if (!v || w.ops.some((x) => !x.done && x.venue === v.id)) return;
+  const away = outNow(w);
+  const men = [lead, ...crewMen(w, lead.id)].filter((x) => x.id !== w.player.charId && isAlive(x) && !isInside(w, x) && !away.has(x.id) && (x.rank === 'capo' || x.rank === 'soldier'));
+  const go = men.sort((x, y) => skill(y, 'presence') + skill(y, 'nerve') - skill(x, 'presence') - skill(x, 'nerve') || x.id - y.id)[0];
+  // the capo has been asking round for a while, so the ground is half walked already
+  const op = go ? startOp(c, o, v.owner === undefined ? 'shakedown' : 'takeover', go, { venue: v.id }) : undefined;
+  if (op) op.progress = 55;
 }
 
 // ---------------------------------------------------------------- your own men
@@ -543,6 +569,14 @@ export function crewsMonthly(c: Ctx, month: number) {
     for (const x of men) if (x.rivals?.some((id) => id > x.id && men.some((y) => y.id === id))) s.tight = Math.max(0, s.tight - 1);
     for (const x of m) if (x.capo === k.id && isInside(w, x)) s.tight = clamp(s.tight + (k.id === mineLead && (fundCovers(w, x) || onWeekly(w, x.id)) ? 0.5 : -0.4), 0, 100);
     if (s.aim?.kind === 'cash') { const got = crewPlaces(w, k.id).reduce((n, v) => n + (v.earned ?? 0), 0); s.aim.got += got; for (const v of w.venues) if (v.manager === pl.id && k.id === mineLead) s.aim.mine += v.earned ?? 0; }
+    if (s.aim?.kind === 'cool' && k.id === mineLead && s.aim.hood !== undefined) {
+      // the crew's places there run quiet, and the heat goes down by as much as they can manage
+      const mine = crewPlaces(w, k.id).filter((v) => v.hood === s.aim!.hood);
+      for (const v of mine) v.heat *= 0.7;
+      const st = w.hoodState[s.aim.hood];
+      st.heat = Math.max(0, st.heat - 2 - Math.min(3, mine.length) * 2);
+    }
+    if (s.aim?.kind === 'take' && k.id === mineLead) askForTake(c, k, o, s.aim);
     if (s.aim) settleAim(c, k, s);
   }
   keepMen(w, o);
