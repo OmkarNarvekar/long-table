@@ -43,7 +43,7 @@ export function DossierScreen({ id }: { id?: number }) {
           <dt>Age</dt><dd>{p.alive ? p.age : `died ${p.died}`}</dd>
           <dt>House</dt><dd><button className="plink" onClick={() => nav.go('house', p.houseId)}>{p.house}</button></dd>
           <dt>Place</dt><dd>{p.role}</dd>
-          {d.outfit && <><dt>Outfit</dt><dd>{d.outfit}</dd></>}
+          {d.outfit && <><dt><T k="outfit">Outfit</T></dt><dd>{d.outfit}</dd></>}
           <dt>Lives in</dt><dd>{d.hood}</dd>
           {p.kin && <><dt>To you</dt><dd>your {p.kin}</dd></>}
           <dt><T k="standing">Standing</T></dt><dd>{p.standing}</dd>
@@ -113,7 +113,7 @@ export function DossierScreen({ id }: { id?: number }) {
           {d.knownFor.map((k) => <TradeRow key={k.role} k={k} />)}
           {d.course && <p className="small ink2">{d.course}</p>}
         </>}
-        {d.traits.length + d.hiddenTraits > 0 && <h4 className="who-h"><T k="temper">What {you ? 'you are' : p.sex === 'm' ? 'he is' : 'she is'} like, and why</T></h4>}
+        {d.traits.length + d.hiddenTraits > 0 && <h4 className="who-h"><T k="nature">What {you ? 'you are' : p.sex === 'm' ? 'he is' : 'she is'} like, and why</T></h4>}
         {d.traits.map((t) => (
           <div key={t.key} className="trait-row">
             <TraitChip k={t.key} />

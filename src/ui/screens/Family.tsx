@@ -8,6 +8,7 @@ import { Swatch } from '../citymap';
 import { Organisation } from './OrgChart';
 import { Factions } from './Factions';
 import { PlanMove } from './Move';
+import { Gripes } from './Gripes';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const RANK: Record<string, string> = { boss: 'the boss', underboss: 'the underboss', consigliere: 'the consigliere', capo: 'a capo', soldier: 'a soldier', associate: 'an associate', none: 'not in the life' };
@@ -98,17 +99,17 @@ export function FamilyScreen() {
           <p className="ink2">{cap(o.kind_label)}, founded {o.founded}. You are {RANK[o.you.rank]}{o.you.capo ? <>, in <PersonLink p={o.you.capo} />'s crew</> : ''}.{o.mattresses ? ' The men are at the mattresses.' : ''}</p>
           <div className="family-top">
             <dl className="facts">
-              <dt>Boss</dt><dd>{o.boss ? <PersonLink p={o.boss} /> : 'nobody'}</dd>
-              {o.underboss && <><dt>Underboss</dt><dd><PersonLink p={o.underboss} /></dd></>}
-              {o.consigliere && <><dt>Consigliere</dt><dd><PersonLink p={o.consigliere} /></dd></>}
+              <dt><T k="boss">Boss</T></dt><dd>{o.boss ? <PersonLink p={o.boss} /> : 'nobody'}</dd>
+              {o.underboss && <><dt><T k="underboss">Underboss</T></dt><dd><PersonLink p={o.underboss} /></dd></>}
+              {o.consigliere && <><dt><T k="consigliere">Consigliere</T></dt><dd><PersonLink p={o.consigliere} /></dd></>}
               <dt>Men</dt><dd>{o.members}{o.kind === 'family' ? `, ${o.made} of them made` : ''}</dd>
               <dt>Places</dt><dd>{o.venues}</dd>
-              <dt>Kick-up</dt><dd>{o.kickup}% of what every racket earns goes up the stairs</dd>
+              <dt><T k="kickup">Kick-up</T></dt><dd>{o.kickup}% of what every racket and job earns, after the man who runs it takes his cut, goes up the stairs to the family's stash</dd>
               {o.cash !== undefined && <><dt>The stash</dt><dd>{money(o.cash)} dirty, {money(o.clean ?? 0)} clean</dd></>}
               {o.goal && <><dt>This season</dt><dd>{o.goal}</dd></>}
               {o.kind === 'family' && <><dt><T k="made">The books</T></dt><dd>{o.booksOpen ? 'open: men can be made' : 'closed: nobody is being made'}</dd></>}
               <dt>Narcotics</dt><dd>{o.narcotics ? 'in the trade' : 'forbidden'}</dd>
-              {o.seat && <><dt>Commission</dt><dd>a seat at the table</dd></>}
+              {o.seat && <><dt><T k="commission">Commission</T></dt><dd>a seat at the table</dd></>}
             </dl>
             {o.income && o.income.length > 1 && <Spark values={o.income} />}
           </div>
@@ -131,6 +132,8 @@ export function FamilyScreen() {
           <Fold id="f.org" title="THE ORGANISATION" aside={`${o.members} men`}>
             <Organisation />
           </Fold>
+
+          <Gripes />
 
           {f.business.length > 0 && <><div className="tab-label"><span>THE BUSINESS</span><span>evenings left this month: {sim.latest?.player?.ap ?? 0}</span></div><BizButtons list={f.business} /></>}
 

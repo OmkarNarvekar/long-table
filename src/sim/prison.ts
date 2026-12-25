@@ -234,15 +234,20 @@ export function prisonMonthly(c: Ctx) {
   // the families on the outside look after the families of the men inside
   const byOutfit = new Map<number, Person[]>();
   for (const p of all) if (p.inside && !p.inside.pretrial && p.outfitId !== null && isAlive(p)) { let a = byOutfit.get(p.outfitId); if (!a) byOutfit.set(p.outfitId, (a = [])); a.push(p); }
-  for (const [oid, men] of byOutfit) {
+  for (const [oid, all] of byOutfit) {
     const o = w.outfits[oid];
-    if (!o) continue;
+    // a year paid in advance is a year paid (gripes.ts)
+    const men = all.filter((m) => (P(w, m.capo)?.eased?.inside ?? 0) <= w.day);
+    if (!o || !men.length) continue;
     const boss = P(w, o.boss);
     const pay = 40 * men.length;
     if (o.cash > cashReserve(members(w, o).length) * 0.5 + pay) {
       o.cash -= pay;
       if (boss && rng.chance(0.33)) for (const m of men) if (m.id !== boss.id) remember(w, m.id, boss.id, { kind: 'bond', act: 'looked_after_family', w: 3 });
-    } else if (boss && rng.chance(0.33)) for (const m of men) if (m.id !== boss.id) remember(w, m.id, boss.id, { kind: 'slight', act: 'family_not_looked_after', w: 5 });
+    } else {
+      o.unpaid = w.day;
+      if (boss && rng.chance(0.33)) for (const m of men) if (m.id !== boss.id) remember(w, m.id, boss.id, { kind: 'slight', act: 'family_not_looked_after', w: 5 });
+    }
   }
   if (!w.player.auto) playerInsideEvents(c);
 }

@@ -142,8 +142,8 @@ function HoodPanel({ h, m, venues, byId, marked, onClose }: { h: MapHood; m: Map
       <div className="facts" style={{ marginTop: 10 }}>
         <dt><Hover tip="How hard the law is looking at this neighbourhood. It cuts what every place here earns (up to about a quarter at the worst) and above 55 raids come. It cools month by month if things stay quiet, and quiet men and quiet rackets add less.">Heat</Hover></dt><dd><span className={h.heat > 55 ? 'blood' : ''}>{h.heat > 55 ? 'raids coming' : h.heat > 30 ? 'watched' : h.heat > 10 ? 'noticed' : 'quiet'}</span></dd>
         {h.sentiment && <><dt><Hover tip="What the neighbourhood thinks of your outfit. Respect and fear are built by what your outfit does here, and fear comes from violence. Between them they move what your places here earn by up to a fifth either way.">The street</Hover></dt><dd>{h.sentiment.respect > 15 ? 'respects you' : h.sentiment.respect < -15 ? 'resents you' : 'neither loves nor hates you'}{h.sentiment.fear > 25 ? ', and fears you' : ''}{h.sentiment.does.map((t) => <span key={t} className="small muted block">{t}</span>)}</dd></>}
-        {h.ears && <><dt>Your hold</dt><dd>{h.ears.word}{h.ears.why.length ? <span className="small muted"> ({h.ears.why.join(', ')})</span> : ''}<br /><span className="small muted">{h.ears.grade === 'dominion' ? 'You hear of plans while they are made, and can get in their way.' : h.ears.grade === 'medium' ? 'You hear most things while they happen, and can get in their way.' : h.ears.grade === 'foothold' ? 'You hear after the fact, and not always right. You cannot lift a hand here.' : h.ears.grade === 'thin' ? 'Only talk reaches you.' : 'Only the big things reach you, as news.'}</span></dd></>}
-        {h.income !== undefined && <><dt>Your takings</dt><dd>${h.income.toLocaleString()} last month</dd></>}
+        {h.ears && <><dt><Hover tip="How well you hold this ground. It decides how much of what goes on here you hear about.">Your hold</Hover></dt><dd>{h.ears.word}{h.ears.why.length ? <span className="small muted"> ({h.ears.why.join(', ')})</span> : ''}<br /><span className="small muted">{h.ears.grade === 'dominion' ? 'You hear of plans while they are made, and can get in their way.' : h.ears.grade === 'medium' ? 'You hear most things while they happen, and can get in their way.' : h.ears.grade === 'foothold' ? 'You hear after the fact, and not always right. You cannot lift a hand here.' : h.ears.grade === 'thin' ? 'Only talk reaches you.' : 'Only the big things reach you, as news.'}</span></dd></>}
+        {h.income !== undefined && <><dt><Hover tip="What your places here brought in last month.">Your takings</Hover></dt><dd>${h.income.toLocaleString()} last month</dd></>}
         {h.rivalIncome !== undefined && <><dt>Theirs</dt><dd>about ${h.rivalIncome.toLocaleString()}</dd></>}
         {h.friends && <><dt>Friends</dt><dd>{h.friends.map((f, i) => <span key={f.id}>{i > 0 && ', '}<PersonLink p={f} /></span>)}</dd></>}
         {h.rivals && <><dt>Rivals</dt><dd>{h.rivals.map((f, i) => <span key={f.id}>{i > 0 && ', '}<PersonLink p={f} /></span>)}</dd></>}
@@ -303,7 +303,7 @@ export function VenueRow({ v, showHood }: { v: VenueView; showHood?: boolean }) 
     <div className={`venue${v.ours ? ' ours' : ''}${v.closed ? ' closed' : ''}`}>
       <div className="venue-top">
         <span className="vname">{cap(v.name)}</span>
-        <span className="tier" title="How much the place can earn">{TIER[v.tier]}</span>
+        <Hover className="tier term" tip="How much the place can earn">{TIER[v.tier]}</Hover>
       </div>
       <div className="small ink2">{v.kindLabel} on {v.street}{showHood ? `, ${v.hoodName}` : ''}{v.front ? ' · a front' : ''}{v.closed ? ' · padlocked' : ''}</div>
       <div className="small muted">

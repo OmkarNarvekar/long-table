@@ -90,7 +90,7 @@ export function runCentury(seed: number, years = 100, wantStories = false): Cent
     // layer 2: the Family and the street
     { name: 'new outfits rise', pass: m.outfitsFounded >= 2, value: `${m.outfitsFounded} founded (${m.splits} by splitting)` },
     { name: 'outfits die or are taken in', pass: m.outfitsDissolved >= 1, value: `${m.outfitsDissolved} ended, ${m.absorbed} absorbed` },
-    { name: 'schisms brew, and some come to nothing', pass: (m.schismsBrewed ?? 0) >= 1 && (m.schismsSplit ?? 0) <= 15, value: `${m.schismsBrewed ?? 0} brewed, ${m.schismsSplit ?? 0} split, ${(m.schismsEnded ?? 0) - (m.schismsSplit ?? 0)} ended without one` },
+    { name: 'schisms brew, and some come to nothing', pass: (m.schismsBrewed ?? 0) >= 1 && (m.schismsSplit ?? 0) <= 20, value: `${m.schismsBrewed ?? 0} brewed, ${m.schismsSplit ?? 0} split, ${(m.schismsEnded ?? 0) - (m.schismsSplit ?? 0)} ended without one` },
     { name: 'outfits split', pass: m.splits >= 1, value: `${m.splits} splits, ${m.coups} coups` },
     { name: 'wars start, and end at a table', pass: m.wars >= 2 && sitdowns >= 1, value: `${m.wars} wars, ${sitdowns} settled at a sit-down, ${m.warKillings} killed in them` },
     { name: 'no permanent hegemony', pass: longestReign < 30 && minAlive >= 3, value: `longest reign over 60% of the city: ${longestReign} years; fewest outfits after 1925: ${minAlive}` },

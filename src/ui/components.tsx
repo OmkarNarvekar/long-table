@@ -28,6 +28,7 @@ export function TipProvider({ children }: { children: ReactNode }) {
     setStack((s) => [...s.slice(0, level), { node, x: rect.left, y: rect.bottom, w: rect.width, h: rect.height }]);
   }, []);
   const leave = useCallback((level: number) => {
+    if (noHover()) return; // a phone sends no honest leave: a tap elsewhere closes it (below)
     clear(level);
     timers.current.set(level, window.setTimeout(() => setStack((s) => s.slice(0, level)), 220));
   }, []);
@@ -35,8 +36,11 @@ export function TipProvider({ children }: { children: ReactNode }) {
   const api = useMemo(() => ({ open, leave, stay, level: 0 }), [open, leave, stay]);
   useEffect(() => {
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setStack([]); };
+    // On a phone there is no hover: a tap opens a helper (see Hover), and a tap anywhere else closes it.
+    const away = (e: PointerEvent) => { if (!(e.target as Element | null)?.closest?.('.tip, .term, .chip')) setStack([]); };
     window.addEventListener('keydown', esc);
-    return () => window.removeEventListener('keydown', esc);
+    window.addEventListener('pointerdown', away);
+    return () => { window.removeEventListener('keydown', esc); window.removeEventListener('pointerdown', away); };
   }, []);
   return (
     <TipCtx.Provider value={api}>
@@ -68,17 +72,25 @@ function TipLayer({ level, layer, api }: { level: number; layer: Layer; api: Tip
   );
 }
 
-/** Hover (or focus) to read more. Tips can nest: hover a term inside a tip to open its own. */
+/** True on a phone or tablet, where there is no hover and a tap has to do the job. */
+const noHover = () => typeof window !== 'undefined' && !!window.matchMedia?.('(hover: none)').matches;
+
+/** A helper: hover (or focus, or tap on a phone) to read more. A bare `Hover` is drawn with the dotted underline (class `term`) so the
+ *  player can see it is there; pass your own `className` (a `chip`, say) to draw it another way, or `as="g"` for SVG. Tips can nest:
+ *  hover a term inside a tip to open its own. For a glossary word use `<T k="...">`; for a one-off explanation use `<Hover tip="...">`. */
 export function Hover({ tip, children, className, as = 'span' }: { tip: ReactNode | (() => ReactNode); children: ReactNode; className?: string; as?: 'span' | 'div' | 'g' }) {
   const api = useContext(TipCtx);
   const ref = useRef<Element>(null);
   const show = () => { if (api && ref.current) api.open(api.level, ref.current.getBoundingClientRect(), typeof tip === 'function' ? (tip as () => ReactNode)() : tip); };
   const hide = () => api?.leave(api.level);
+  // A tap opens it. Inside a button or a link it must not also press that button.
+  const tap = (e: React.MouseEvent) => { if (noHover()) { e.stopPropagation(); e.preventDefault(); show(); } };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => () => api?.leave(api.level), []);
   if (as === 'g') return <g ref={ref as React.RefObject<SVGGElement>} onMouseEnter={show} onMouseLeave={hide}>{children}</g>;
   const Tag = as as 'span';
-  return <Tag ref={ref as React.RefObject<HTMLSpanElement>} className={className} onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide} tabIndex={className?.includes('term') ? 0 : undefined}>{children}</Tag>;
+  const cls = className ?? (as === 'span' ? 'term' : undefined);
+  return <Tag ref={ref as React.RefObject<HTMLSpanElement>} className={cls} onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide} onClick={as === 'span' && cls && (cls.includes('term') || cls.includes('chip')) ? tap : undefined} tabIndex={cls && (cls.includes('term') || cls.includes('chip')) ? 0 : undefined}>{children}</Tag>;
 }
 
 // ---------------------------------------------------------------- sheets
@@ -156,7 +168,18 @@ export const GLOSSARY: Record<string, { title: string; body: ReactNode }> = {
   made: { title: 'Made', body: <>Took the oath. A made man cannot be touched without sanction, and is expected to keep silence. To be made you need five things: a name on the street (standing), something they can point to (a kill, three clean jobs, time inside without talking, or a fearsome reputation), a made man to put your name up, your years served (two or three; nobody is made under 21), and the books open.</> },
   sly: { title: 'Getting on quietly', body: <>Some men want the next chair and never raise a hand for it. They flatter the boss, take the credit for another man's job, put a story in the boss's ear, or make a telephone call. Each trick that stays hidden helps when a seat is given out, for about four years. One that comes out costs him <T k="standing">standing</T> and <T k="trust">trust</T>.</> },
   mask: { title: 'What he hides', body: <>Two-faced men and cowards do not wear a sign. You find out when one is caught at it, when somebody who knows him tells you, or when you know everything there is to know about him.</> },
-  temper: { title: 'His nature', body: <>One to three things a man is born with, and what life has added. Two men alike in nature warm to each other and opposites grate, except that two proud, two ambitious or two envious men can't stand each other.</> },
+  nature: { title: 'His nature', body: <>One to three things a man is born with, and what life has added. Two men alike in nature warm to each other and opposites grate, except that two proud, two ambitious or two envious men can't stand each other.</> },
+  boss: { title: 'Boss', body: <>The head of an outfit. When he dies or steps down, the chair goes to a man from the top table, the <T k="underboss">underboss</T>, the <T k="consigliere">consigliere</T> or a <T k="capo">capo</T>, by the votes of the <T k="made">made</T> men.</> },
+  underboss: { title: 'Underboss', body: <>Second at the table. He has the strongest claim to the chair when the boss goes, though the made men decide. The seat is filled from the capos, the <T k="consigliere">consigliere</T> or the <T k="soldier">soldiers</T>.</> },
+  consigliere: { title: 'Consigliere', body: <>The counsellor at the table, a seat for a made man, taken from the <T k="capo">capos</T> or the <T k="soldier">soldiers</T>. He can stand for the chair, with less pull than the <T k="underboss">underboss</T>.</> },
+  capo: { title: 'Capo', body: <>A captain. He runs a crew of <T k="soldier">soldiers</T> and <T k="associate">associates</T>. A new capo is picked from the soldiers, and a man who has put his name up is preferred.</> },
+  soldier: { title: 'Soldier', body: <>A <T k="made">made</T> man of a family, and one of the men in a <T k="capo">capo</T>'s crew. The capos are picked from them.</> },
+  associate: { title: 'Associate', body: <>Works with the outfit without having taken the oath. A soldier vouches for him and takes a cut. He is the next man to be <T k="made">made</T>.</> },
+  outfit: { title: 'Outfit', body: <>A gang or a family: the men under one boss, the places they hold and the money that moves between them.</> },
+  kickup: { title: 'Kick-up', body: <>The share of what a racket or a job earns, once the man who minds it has taken his cut, that goes up to the family's stash. The capo's cut comes out of what is left. The boss can raise or lower it, and the capos notice.</> },
+  commission: { title: 'The Commission', body: <>The city's major families at one table, from 1931. It votes on the books, on narcotics, on seats, on wars between its members, and on the death of a boss who broke its one rule.</> },
+  guard: { title: 'Guard', body: <>How much he holds back. While it stands high he raises nothing of his own and a request is less likely to go well. It comes down as the talk goes well.</> },
+  temper: { title: 'Temper', body: <>How sore he is. The higher it stands, the worse a request goes.</> },
   rumour: { title: 'Rumour', body: <>News travels through people, and each telling can blur it. Your version of a killing and the street's version may differ, and the street's version is the one that shapes <T k="respect">respect</T>.</> },
 };
 
@@ -234,7 +257,7 @@ export function PersonLink({ p, plain, as }: { p: PersonRef; plain?: boolean; as
   const mark = p.tie && p.alive && !as ? <span className={`tie ${p.tie}`} title={p.tie === 'friend' ? 'Your friend' : 'Your rival'}>{p.tie}</span> : null;
   if (plain) return <>{label}{mark}</>;
   return (
-    <><Hover tip={() => <PersonCardTip p={p} />}>
+    <><Hover className="who" tip={() => <PersonCardTip p={p} />}>
       <button className={`plink ${p.alive ? '' : 'dead'}`} onClick={() => nav.go('dossier', p.id)}>{label}</button>
     </Hover>{mark}</>
   );

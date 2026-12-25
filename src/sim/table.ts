@@ -11,6 +11,7 @@ import { aiRuling, booksOpen, crewOf, enlist, makeMan, petitionsFor, rulePetitio
 import { atWar, declareWar, startOp, warsOf } from './ops';
 import { autoParts, MOVES, planMove } from './moves';
 import { claimVenue } from './street';
+import { setDrugs } from './gripes';
 import { raise } from './events';
 import { nm, first } from './text';
 
@@ -193,9 +194,7 @@ export function performBusiness(c: Ctx, key: string, target: number): string {
     case 'mattresses': o.mattresses = w.day + 120; msg = 'The men are sleeping in rooms over a laundry and a funeral parlour. Nobody goes home.'; break;
     case 'mattresses_off': o.mattresses = undefined; msg = 'The men went home to their wives. Some of them noticed how quiet the street was.'; break;
     case 'narcotics': {
-      o.narcotics = !o.narcotics;
-      if (!o.narcotics) for (const x of w.venues) if (x.owner === o.id && x.racket === 'narcotics') x.racket = undefined;
-      for (const k of members(w, o)) if (age(w, k) >= 50) remember(w, k.id, p.id, { kind: o.narcotics ? 'slight' : 'esteem', act: o.narcotics ? 'allowed_narcotics' : 'forbade_narcotics', w: 8 });
+      setDrugs(c, o, !o.narcotics);
       msg = o.narcotics ? 'The family will deal. The old men at the table looked at their plates.' : 'No narcotics. You said it at the table, so it is a rule.';
       break;
     }

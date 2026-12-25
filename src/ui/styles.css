@@ -278,7 +278,10 @@ aside.paper h3 { font-size: 15px; color: var(--ink-3); font-weight: 500; letter-
 .tip h5 { font-family: var(--cond); font-size: 16px; font-weight: 600; margin: 0 0 4px; }
 .tip .row { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; border-bottom: 1px dotted var(--rule); }
 .tip .row:last-child { border-bottom: 0; }
-.term { border-bottom: 1px dotted var(--ink-3); cursor: help; }
+.term { border-bottom: 1px dotted var(--ink-3); cursor: help; transition: color .12s, border-color .12s; }
+.term:hover, .term:focus-visible { color: var(--blood); border-bottom: 1px solid var(--blood); outline: none; }
+.chip:focus-visible { outline: 1px solid var(--blood); outline-offset: 1px; }
+.tip .term { border-bottom-style: dotted; }
 
 /* ---------------------------------------------------------------- start */
 .start { height: 100%; overflow-y: auto; display: grid; place-items: center; padding: 40px 20px; }
@@ -1577,3 +1580,9 @@ main.page > *:nth-child(2) { animation-delay: .04s; } main.page > *:nth-child(3)
 .past-sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; margin-bottom: 12px; }
 .past-sides .ledger-row { display: flex; justify-content: space-between; }
 @media (max-width: 760px) { .past-row, .past-sides { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+
+/* what the capos want (Family page) */
+.gripe { padding: 10px 0 12px; border-bottom: 1px solid var(--rule); }
+.gripe:last-child { border-bottom: 0; }
+.gripe-head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.gripe p { margin: 4px 0 8px; }

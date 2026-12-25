@@ -2,6 +2,7 @@
 import { schismMonthly } from './schism';
 import { schemersMonthly } from './schemers';
 import { members } from './outfits';
+import { gripesMonthly } from './gripes';
 import { poachMonthly } from './poach';
 import { tradesMonthly } from './trades';
 import { myTurnings } from './turnings';
@@ -61,6 +62,7 @@ export function layerTwoMonthly(c: Ctx, month: number) {
   fearedPlayerMonthly(c);
   poachMonthly(c);
   schemersMonthly(c, members);
+  gripesMonthly(c);
   schismMonthly(c);
   pickedMonthly(c);
   if (month === 9 && c.w.commission) commissionYearly(c);
