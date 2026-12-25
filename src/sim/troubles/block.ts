@@ -217,7 +217,7 @@ const work: KindDef = {
     const { w, rng } = c;
     const mine = p.houseId === w.player.houseId;
     const near = [p, ...closeKin(w, p).filter((k) => isAlive(k) && (k.houseId === p.houseId) && k.hood === p.hood && age(w, k) >= 17)]
-      .filter((k) => k.id !== w.player.charId && TAKEN.has(k.role) && k.outfitId === null && free(w, k) && !k.career && !k.legit && age(w, k) <= 58 && !w.venues.some((v) => v.proprietor === k.id) && !(w.seats ?? []).some((s) => s.holder === k.id));
+      .filter((k) => k.id !== w.player.charId && (k.sex === 'm' || !isAlive(w.people[k.spouse ?? -1])) && TAKEN.has(k.role) && k.outfitId === null && free(w, k) && !k.career && !k.legit && age(w, k) <= 58 && !w.venues.some((v) => v.proprietor === k.id) && !(w.seats ?? []).some((s) => s.holder === k.id));
     if (!near.length || (!mine && houseMoney(w, p) > price(w, 500))) return undefined;
     const k = rng.pick(near);
     return { about: k.id === p.id ? undefined : k.id, cost: price(w, 90), was: k.role };
