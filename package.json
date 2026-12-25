@@ -26,6 +26,7 @@
     "map:sheet": "tsx src/headless/mapsheet.tsx",
     "test": "vitest run",
     "check:cautions": "tsx src/headless/cautions.ts 4242",
+    "check:coolheat": "tsx src/headless/coolheat.ts 4242",
     "check:precautions": "tsx src/headless/precautions.ts 4242",
     "check:orders": "tsx src/headless/orders.ts 4242 5",
     "check:home": "tsx src/headless/home.ts 4242",

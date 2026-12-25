@@ -14,6 +14,7 @@ import { CAT_LABEL, JOB, ROLE_DESC, ROLE_LABEL } from './data/jobs';
 import { LEVELS, TRADE, TRADE_KEYS } from './data/trades';
 import { aptitude, levelAt, schoolBar, schoolCost, tradeLevel, tradesOf } from './trades';
 import { PRECAUTIONS, priceOf, whyNot } from './precautions';
+import { coolOffers, type CoolOffer } from './coolheat';
 import { approachOk, archetype, ARCHETYPE_WORD, boardOf, cautionCost, cautionsFor, cautionWhy, crewCandidates, jobCapacity, jobLoad, jobNoun, jobParts, leaderFit, sendPlan, loadOf, oddsOf, ownIdeas, paceWord, runningJobs, seriousWork, specialities, usualPlan } from './jobs';
 import { muddleOf, relay } from './hands';
 import { chainView, type ChainView } from './chainview';
@@ -334,6 +335,7 @@ export interface LawView {
   cases: CaseRow[]; rats: { ref: PersonRef; outfit: string; status: string }[]; scandals: { date: string; text: string }[];
   cover: { label: string; word: string }[]; trouble: string[];
   precautions: PrecautionView[];
+  cool: CoolOffer[];
   chain: ChainView;
 }
 /** Who could say afterwards whose word it was, if the player sends this man, and the chance it reaches him wrong. */
@@ -384,6 +386,7 @@ export function lawView(w: World): LawView {
     cover: [{ label: 'Police', word: coverWord(policeCover(w, oid, pl?.hood)) }, { label: 'Courts', word: coverWord(courtCover(w, oid)) }, { label: 'Federal', word: coverWord(fedCover(w, oid)) }],
     trouble,
     chain: chainView(w, (p) => ref(w, p, src)),
+    cool: coolOffers(w),
     precautions: PRECAUTIONS.map((p) => { const reason = whyNot(w, p); return { key: p.key, label: p.label, blurb: p.blurb, effect: p.effect, price: priceOf(w, p), on: (w.player.precautions ?? []).includes(p.key), enabled: !reason, reason }; }),
   };
 }

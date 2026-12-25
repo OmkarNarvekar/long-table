@@ -5,6 +5,7 @@ import { cmdInterfere } from './watch';
 import { gripeAct, gripesView } from './gripeletters';
 import type { Delegation, GripeKey, MatchTerms, MoveParts, World } from './types';
 import { setPrecaution } from './precautions';
+import { cmdCool } from './coolheat';
 import { ctxOf, type Ctx } from './world';
 import { newWorld, type NewGameOpts } from './gen';
 import { advanceDay, livingCost } from './tick';
@@ -120,6 +121,7 @@ export type Command =
   | { c: 'act'; key: string; target: number; opt?: string }
   | { c: 'interfere'; op: number; key: 'break' | 'spoil' | 'tip' | 'cut' }
   | { c: 'precaution'; key: string; on: boolean }
+  | { c: 'cool'; key: string; target?: number }
   | { c: 'spend'; key: string; opt?: string }
   | { c: 'weekly'; target: number; on: boolean }
   | { c: 'letgo'; key: string }
@@ -330,6 +332,7 @@ export class SimHost {
       case 'takeback': return cmdTakeBack(this.c, cmd.id);
       case 'interfere': return cmdInterfere(this.c, cmd.op, cmd.key);
       case 'precaution': return setPrecaution(this.c, cmd.key, cmd.on);
+      case 'cool': return cmdCool(this.c, cmd.key, cmd.target);
       case 'spend': return buy(this.c, cmd.key, cmd.opt);
       case 'weekly': return putOnWeekly(this.c, cmd.target, cmd.on);
       case 'letgo': return letGo(this.c, cmd.key);

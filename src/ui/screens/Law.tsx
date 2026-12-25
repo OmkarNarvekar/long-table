@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { LawView, PrecautionView } from '../../sim/view3';
+import type { CoolOffer, CoolScope } from '../../sim/coolheat';
 import type { ChainView } from '../../sim/chainview';
 import type { Choice, DeskView, ForceView } from '../../sim/force/view';
 import type { Caller } from '../../sim/office/calls';
@@ -205,6 +206,18 @@ export function LawScreen() {
     if (r) nav.toast(r);
     nav.refresh();
   };
+  const cool = async (x: CoolOffer) => {
+    const r = await sim.command<string>({ c: 'cool', key: x.key, target: x.target });
+    if (r) nav.toast(r);
+    nav.refresh();
+  };
+  const SCOPE: Record<CoolScope, [string, string]> = {
+    you: ['YOU', 'Your own heat: what the law knows of you, the man.'],
+    outfit: ['THE OUTFIT', 'The outfit\'s heat: what the law knows of all of you together. It feeds the crackdowns.'],
+    place: ['PLACES', 'A place\'s heat cuts what it earns and, above 45, closes it.'],
+    hood: ['NEIGHBOURHOODS', 'A neighbourhood\'s heat cuts what every place in it earns, and above 55 brings raids.'],
+  };
+  const hot = v.heat >= 20 || (v.outfitHeat ?? 0) >= 20;
   return (
     <div className="law-screen">
       <h1>The Department</h1>
@@ -243,6 +256,33 @@ export function LawScreen() {
       </Fold>
 
       <Chain v={v.chain} />
+
+      <Fold id="dept.fire" title="PUTTING OUT THE FIRE" aside={v.cool.length ? `${v.cool.filter((x) => x.enabled).length} you can do now` : 'nothing to do'} shut={!hot}>
+        <p className="small muted">Heat fades by itself, and the retainers below speed it up. These work now and are paid once. They are not cheap, the ones that lean on a policeman can go wrong, and each can be done only now and again.</p>
+        {(['you', 'outfit', 'place', 'hood'] as CoolScope[]).map((sc) => {
+          const list = v.cool.filter((x) => x.scope === sc);
+          if (!list.length) return null;
+          return (
+            <div key={sc}>
+              <div className="tab-label"><span><Hover tip={SCOPE[sc][1]}>{SCOPE[sc][0]}</Hover></span></div>
+              <div className="precs">
+                {list.map((x) => (
+                  <div key={`${x.key}:${x.target ?? ''}`} className="prec">
+                    <div className="top"><span className="l">{x.label}</span><span className="price">{x.cost ? money(x.cost) : 'no cost'}</span></div>
+                    <div className="h">{x.hint}</div>
+                    <div className="fx small"><Hover tip={x.odds >= 1 ? 'It cannot go wrong.' : 'The chance it works. A friend in the seats of the Department raises it. When it fails, the money is gone.'}>{x.odds >= 1 ? 'Certain' : `${Math.round(x.odds * 100)} in 100`}</Hover></div>
+                    <div className="foot">
+                      {!x.enabled && <span className="muted small">{x.reason}</span>}
+                      <button className="btn primary" disabled={!x.enabled} onClick={() => cool(x)}>Do it</button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+        {!v.cool.length && <div className="fogged">Nobody is looking hard enough to be worth paying.</div>}
+      </Fold>
 
       <Fold id="dept.head" title="KEEPING YOUR HEAD DOWN" aside={`${v.precautions.filter((p) => p.on).length || 'nothing'} in place`} shut>
         <p className="small muted">Paid by the month, kept until you let them go.</p>
