@@ -1,5 +1,7 @@
 // Views for the work, the seats of power, the law and the yard. Filtered through the fog like everything else.
 import { groundLine } from './ground';
+import { soreWord, takenLately, TALKED } from './poach';
+import { leadOf } from './crews';
 import { fmtDate, fmtMonth, YEAR, yearOf } from './calendar';
 import type { Hold, Institution, Job, Person, Seat, World } from './types';
 import type { BizView, PersonRef } from './viewtypes';
@@ -40,6 +42,10 @@ export interface JobCard {
   ground?: string;
   /** What it does to the place it happens at, when it does anything (see ground.ts). */
   mark?: string;
+  /** Another crew is asking after it, and will have it by a certain day. */
+  eye?: { by: PersonRef; until: string };
+  /** It is another capo's by rights. */
+  meant?: PersonRef;
   /** What it weighs on a man, in the units of what he can carry; and whether it fits on top of what he has. */
   load: number; loadWord: string; fits: boolean; noFit?: string;
   /** How he would do it without thinking: what "the usual way" does, and where the planning sheet starts. */
@@ -64,6 +70,8 @@ export interface WorkView {
   set: { ref: PersonRef; jobs: number; roles: string[] }[];
   deniables: { ref: PersonRef; line: string; nerves: number; jobs: number; caught: boolean; busy: boolean; actions: BizView[] }[];
   turned: { ref: PersonRef; outfit: string; since: number }[];
+  /** Who in the player's outfit has been doing whose work, the sorest first (see poach.ts). */
+  whose: { taker: PersonRef; from: PersonRef; n: number; word: string; quiet: boolean; yours?: 'lost' | 'took' }[];
   /** The men of the player's own outfit who are at the same game: his rank and the one above, busiest first. */
   peers: { ref: PersonRef; rank: string; scores: number; roles: string[]; inside: boolean }[];
 }
@@ -137,6 +145,8 @@ function card(w: World, job: Job): JobCard {
     ...(us ? { usual: { approach: us.approach, way: agree(def.approaches.find((x) => x.key === us.approach)!.label, mark), crew: us.crew.map((id) => ({ id, n: w.people[id].first })), p: Math.round(us.odds.p * 100), pay: us.odds.pay, heat: us.odds.heat, short: Math.max(0, def.crew[0] - us.crew.length) } } : {}),
     ...(sp ? { send: { n: `${sp.dep.first} ${sp.dep.last}`, p: Math.round(sp.odds.p * 100), pay: sp.odds.pay.map((x) => Math.round(x * (1 - (pl && pl.outfitId !== null ? w.outfits[pl.outfitId]?.kickup ?? 0.3 : 0.3)) * 0.2 / 10) * 10) as [number, number], crew: sp.crew.map((id) => w.people[id].first) } } : {}),
     ...(isScore(job) ? { score: 1 as const } : {}),
+    ...(job.eye && P(w, job.eye.by) ? { eye: { by: ref(w, P(w, job.eye.by)!, src), until: fmtDate(job.eye.day) } } : {}),
+    ...(job.meant !== undefined && isAlive(P(w, job.meant)) ? { meant: ref(w, P(w, job.meant)!, src) } : {}),
   };
 }
 
@@ -179,6 +189,8 @@ export function workView(w: World): WorkView | undefined {
     set: Object.entries(w.player.set ?? {}).map(([id, n]) => ({ p: P(w, Number(id)), n })).filter((x): x is { p: Person; n: number } => !!x.p && isAlive(x.p)).sort((a, b) => b.n - a.n).slice(0, 12)
       .map((x) => ({ ref: ref(w, x.p, src), jobs: x.n, roles: roleWords(x.p, 2) })),
     deniables: deniablesOf(w, pl.id).map((x) => ({ ref: ref(w, x, src), line: deniableLine(w, x), nerves: Math.round(x.cutout!.nerves), jobs: x.cutout!.jobs, caught: !!x.cutout!.caught, busy: !!x.cutout!.busy, actions: deniableActions(w, pl, x) })),
+    whose: (w.poached ?? []).filter((x) => x.outfit === pl.outfitId && x.sore >= TALKED && takenLately(w, x) > 0 && isAlive(P(w, x.taker)) && isAlive(P(w, x.from))).sort((a, b) => b.sore - a.sore).slice(0, 6)
+      .map((x) => ({ taker: ref(w, w.people[x.taker], src), from: ref(w, w.people[x.from], src), n: takenLately(w, x), word: soreWord(x.sore), quiet: (x.quiet ?? 0) > w.day, ...(x.from === leadOf(pl) ? { yours: 'lost' as const } : x.taker === leadOf(pl) ? { yours: 'took' as const } : {}) })),
     peers: peersOf(w, pl).map((x) => ({ ref: ref(w, x, src), rank: x.rank, scores: x.scores ?? 0, roles: roleWords(x, 2), inside: isInside(w, x) })),
     turned: Object.values(w.people).filter((p) => p.turned?.by === pl.id && isAlive(p)).map((p) => ({ ref: ref(w, p, src), outfit: p.outfitId !== null ? w.outfits[p.outfitId]?.name ?? '' : '', since: yearOf(p.turned!.since) })),
   };

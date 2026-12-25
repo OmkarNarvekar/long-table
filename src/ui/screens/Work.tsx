@@ -162,6 +162,15 @@ export function WorkScreen() {
         </div>
       </div>
 
+      {v.whose.length > 0 && (
+        <Fold id="work-whose" title="WHOSE WORK IT WAS" aside="crews in your outfit doing each other's jobs">
+          <p className="small muted">Jobs one crew had put aside and another crew did, over the last two years. A capo who keeps losing work holds it against the man who took it, and then against the boss who let him. The more crews in a family, the more of this there is.</p>
+          {v.whose.map((x) => (
+            <div key={`${x.taker.id}-${x.from.id}`} className="mem"><span><PersonLink p={x.taker} />'s crew {x.n === 1 ? 'did a job' : `did ${x.n} jobs`} meant for <PersonLink p={x.from} /> <span className="muted small">{x.yours === 'lost' ? 'your crew\'s loss' : x.yours === 'took' ? 'your crew\'s doing' : ''}{x.quiet ? `${x.yours ? ', ' : ''}settled for now` : ''}</span></span><span className="wt">{x.word}</span></div>
+          ))}
+        </Fold>
+      )}
+
       {v.peers.length > 0 && (
         <Fold id="work-peers" title="THE OTHERS" aside={`${v.peers.length} of your rank and the next up, in your outfit`}>
           <p className="small muted">You are not the only man in the outfit with work on the table. These are the men of your rank and the rank above, and how many scores each has behind him. You have {v.you.scores}.</p>
@@ -227,6 +236,8 @@ function Job({ j, canLead, hours, onPlan, onUsual, onSend, onDrop }: { j: JobCar
       <div className="where muted small">{j.venue ? `${j.venue}, ` : ''}{j.hood}</div>
       <div className="h">{j.blurb}</div>
       {j.mark && <div className="job-mark small">{j.mark}</div>}
+      {j.eye && <div className="job-mark small"><PersonLink p={j.eye.by} />'s crew is asking after this one. If you haven't moved by {j.eye.until}, they will.</div>}
+      {j.meant && <div className="job-mark small">This was put aside for <PersonLink p={j.meant} />'s crew. Take it and {j.meant.first} will know who did.</div>}
       <div className="src small">{sourceLine(j)}{j.target && <> The mark: <PersonLink p={j.target} />.</>}</div>
       <dl className="figures">
         {best && <div><dt>Pays</dt><dd>{payLine(u?.pay ?? best.pay)}</dd></div>}
@@ -243,7 +254,7 @@ function Job({ j, canLead, hours, onPlan, onUsual, onSend, onDrop }: { j: JobCar
         <dt>Until</dt><dd>{j.expires}</dd>
       </dl>
       <div className="foot">
-        <button className="btn" onClick={onDrop} title="Turn it down. Whoever brought it will take it as a small slight.">Let it go</button>
+        <button className="btn" onClick={onDrop} title={j.meant ? `Leave it to ${j.meant.first}.` : 'Turn it down. Whoever brought it will take it as a small slight.'}>Let it go</button>
         <button className={`btn${u ? '' : ' primary'}`} disabled={!canLead || !j.fits} title={j.fits ? undefined : j.noFit} onClick={onPlan}>{j.score ? 'Open the file' : 'Plan it'}</button>
         {j.send && <button className="btn" disabled={hours < 1} title={`${j.send.n} runs it with ${j.send.crew.length ? andList(j.send.crew) : 'nobody'}: ${j.send.p} in 100. About ${money(j.send.pay[0])} to ${money(j.send.pay[1])} comes up to you (a fifth of what is left after the house's share), and the risk and the name are his.`} onClick={onSend}>Send {j.send.n.split(' ')[0]}</button>}
         {u && <button className="btn primary" disabled={!canLead || !j.fits || hours < 3} title={!j.fits ? j.noFit : hours < 3 ? 'It takes three hours to set going, and you do not have them today.' : 'Three hours, an even split, and nothing else to decide.'} onClick={onUsual}>The usual way</button>}

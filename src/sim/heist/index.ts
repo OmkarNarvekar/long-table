@@ -1,6 +1,7 @@
 // A score from the day it is taken on to the day the money is divided. The board offers it; taking it on opens a file; the men
 // go and look; on the night there is a letter on the desk, and behind the letter is the building. Everything the screens send
 // comes through cmdScore, and everything that waits for the player waits as a letter, so the clock of the city stops for it.
+import { tookOn } from '../poach';
 import { JOB } from '../data/jobs';
 import { raise } from '../events';
 import { approachOk, crewCandidates, jobCapacity, jobLoad, jobNoun, labelOf, loadOf, pickVictim, scoreHooks } from '../jobs';
@@ -116,6 +117,7 @@ export function takeOn(c: Ctx, job: Job, way?: string): string {
   job.started = w.day;
   s.base = w.day + c.rng.int(11, 23);
   w.metrics.jobs++;
+  tookOn(c, job);
   sync(w, job);
   return '';
 }

@@ -1,6 +1,7 @@
 // The work. Jobs come down from the capo, in as tips from people who owe you, or out of your own head. Who leads,
 // who comes along, where it happens and how you go about it decide the odds, the take and the story afterwards.
 import { aimCats, bump, crewOdds, crewState, isOwn, knownFor as crewName, leadOf, noteWork, PIECE, pieceTo, sawHim, tightOf, towardAim } from './crews';
+import { eyeJob, eyesDaily, maybeTook, tookOn, whoseWork } from './poach';
 import { applyMark, helpAt, troubled } from './ground';
 import { outNow, sendOut } from './out';
 import { noteJob } from './knows';
@@ -425,8 +426,28 @@ export function offerJobsMonthly(c: Ctx) {
     const kinds = twistOf(made)?.venues;
     if (at && (!kinds || kinds.includes(at.kind)) && rng.chance(0.7)) { made.venue = at.id; made.hood = at.hood; }
     noteSeen(w, made);
+    if (!pick.def.war && pick.def.cat !== 'family' && source !== 'crew') eyeJob(c, made, p);
     pool.splice(pool.indexOf(pick), 1);
   }
+  if (rng.chance(0.14)) { const k = whoseWork(c, p); if (k) meantJob(c, k); }
+}
+
+/** A piece of work that is another capo's by rights, where the player can see it. It is on top of what he would have been offered. */
+export function meantJob(c: Ctx, k: Person): Job | undefined {
+  const { w, rng } = c;
+  const p = me(w);
+  const board = boardOf(w);
+  if (!p || isInside(w, p) || board.length >= 7 || board.some((j) => j.meant === k.id)) return undefined;
+  const o = p.outfitId !== null ? w.outfits[p.outfitId] : undefined;
+  const reach = reachOf(w, p);
+  const lately = new Set((w.player.boardSeen ?? []).slice(-8).map((x) => x.split(':')[0]));
+  const pick = rng.weighted(weightedDefs(w, p, reach, o).filter((x) => !x.def.war && x.def.cat !== 'family' && !lately.has(x.def.key) && !board.some((j) => j.def === x.def.key)), (x) => x.wt);
+  if (!pick) return undefined;
+  const job = makeJob(c, pick.def, p, sampleHood(c, pick.def, o, reach, k) ?? pick.hood, 'own');
+  job.meant = k.id;
+  job.expires = w.day + rng.int(20, 35);   // he will get round to it himself
+  noteSeen(w, job);
+  return job;
 }
 
 /** The player asked for war work: the capo finds some. */
@@ -709,9 +730,10 @@ export function sendOn(c: Ctx, jobId: number): string {
   job.started = w.day;
   job.due = w.day + (a.months ?? def.months ?? 0) * 30 + rng.int(...LEAD[paceOf(def.key)]);
   w.metrics.jobs++;
+  const whose = tookOn(c, job);
   const crew = plan.crew.map((id) => w.people[id]);
   const when = job.due - w.day <= 3 ? 'in a day or two' : job.due - w.day <= 10 ? 'within the week' : job.due - w.day < 20 ? 'within the fortnight' : 'within the month';
-  return `${def.label}: ${low(a.label)}. ${nm(plan.dep)} takes it${crew.length ? `, with ${listNames(crew.map((x) => first(x)))}` : ', alone'}. You stay home. It happens ${when}, and a fifth of what is left after the house's share comes up to you.`;
+  return `${def.label}: ${low(a.label)}. ${nm(plan.dep)} takes it${crew.length ? `, with ${listNames(crew.map((x) => first(x)))}` : ', alone'}. You stay home. It happens ${when}, and a fifth of what is left after the house's share comes up to you.${whose}`;
 }
 /** How the work looks from the chair of the man who did not go: the money that comes up, the name that does not, and the man who might talk. */
 function sentAfter(c: Ctx, job: Job, result: NonNullable<Job['result']>, leader: Person, caught: Person[]): string | undefined {
@@ -884,10 +906,11 @@ export function planJob(c: Ctx, jobId: number, approach: string, crewIds: number
   job.due = w.day + (a.months ?? def.months ?? 0) * 30 + rng.int(lead[0], lead[1]) + st.days;
   for (const x of yes) if (x.cutout && x.cutout.by === pl.id) x.cutout.busy = job.id;
   w.metrics.jobs++;
+  const whose = tookOn(c, job);
   const said = yes.length ? `${yes.map((x) => first(x)).join(' and ')} ${yes.length === 1 ? 'is' : 'are'} in.` : 'You are doing it alone.';
   const refused = no.length ? ` ${no.map((x) => first(x)).join(' and ')} said no${no.length === 1 ? `, and did not say why` : ''}.` : '';
   const careful = picked.length ? ` Precautions: ${listNames(picked.map((ca) => low(ca.label)))}.` : '';
-  return `${def.label}: ${low(a.label)}. ${said}${refused}${careful} It happens ${job.due - w.day <= 3 ? 'in a day or two' : job.due - w.day <= 10 ? 'within the week' : job.due - w.day < 20 ? 'within the fortnight' : 'within the month'}.`;
+  return `${def.label}: ${low(a.label)}. ${said}${refused}${careful} It happens ${job.due - w.day <= 3 ? 'in a day or two' : job.due - w.day <= 10 ? 'within the week' : job.due - w.day < 20 ? 'within the fortnight' : 'within the month'}.${whose}`;
 }
 
 // ---------------------------------------------------------------- doing it
@@ -900,6 +923,7 @@ export function jobsDaily(c: Ctx) {
   const { w, rng } = c;
   if (!w.jobs?.length) return;
   scoreHooks.daily?.(c);
+  eyesDaily(c);
   for (const job of w.jobs) {
     if (job.started === undefined || job.done || job.due === undefined || job.due > w.day || job.beatOpen) continue;
     const leader = P(w, job.leader);
@@ -1622,6 +1646,7 @@ function npcJob(c: Ctx, leader: Person, o: Outfit, men: Person[]) {
   const from = w.day + rng.int(0, 10);
   if (o.id !== w.people[w.player.charId]?.outfitId && (pick.def.danger > 0.06 || job.crew.length > 1)) sendOut(w, [job.leader, ...job.crew], from, from + rng.int(8, 20), job.hood);
   finishJob(c, job, false, bo);
+  maybeTook(c, job, o);
   const i = (w.jobs ?? []).lastIndexOf(job);
   if (i >= 0) w.jobs!.splice(i, 1);
 }

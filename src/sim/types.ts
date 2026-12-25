@@ -235,6 +235,8 @@ export interface Job {
   byTake?: number;          // what came up to that man, so the account can say it
   twist?: string;           // which premise of the kind it is (see Twist in data/jobs.ts), chosen when it was made
   note?: string;            // a premise written for this one job alone: the loose end a finished job left
+  eye?: { by: number; day: number }; // another crew is asking after it: its capo, and the day they take it if nobody has moved (poach.ts)
+  meant?: number;           // it was put aside for this capo's crew: whoever does it is taking his work
   score?: Score;            // a big score that is cased, planned and played out on the floor (see sim/heist/)
 }
 
@@ -782,6 +784,17 @@ export interface Talk {
 }
 
 /** A capo is taking men out of an outfit, and before the war starts both sides are bidding for the others (schism.ts). */
+/** One crew doing another's work, inside one outfit (poach.ts). */
+export interface Poaching {
+  outfit: number; taker: number; from: number;  // the two capos
+  sore: number;                      // how the loser feels about it, 0 to 100
+  days: number[];                    // when it happened, the last two years
+  mine?: number;                     // how many of them the player did himself, since it was last settled
+  quiet?: number;                    // until this day the taker keeps his hands off
+  ruled?: number;                    // when the boss last spoke about it
+  told?: number;                     // when the player last had a letter about it
+}
+
 export interface Schism {
   id: number; outfit: number; leader: number; boss: number; cause: string; start: number; until: number;
   paid: Record<number, number>;      // man -> what has been put on him: up for the leader, down for the boss
@@ -791,6 +804,7 @@ export interface Schism {
 }
 
 export interface Metrics {
+  poached?: number; workRuled?: number;
   schismsBrewed?: number; schismsSplit?: number; schismsEnded?: number;
   gaveUp?: number; crackdownsAverted?: number;
   murders: number; beatings: number; betrayals: number; insults: number; favours: number; favoursCalled: number;
@@ -867,6 +881,7 @@ export interface World {
   favours: Favour[];
   reckonings?: Reckoning[];
   schisms?: Schism[];
+  poached?: Poaching[];
   /** What has gone wrong for whom, just now and lately (troubles.ts), and who owns the buildings, by neighbourhood. */
   troubles?: Trouble[];
   landlords?: Record<number, number>;
