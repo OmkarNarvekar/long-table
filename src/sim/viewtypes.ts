@@ -406,7 +406,7 @@ export interface FamilyView {
     past: PastFaction[];
     wars: { id: number; other: string; otherId: number; since: string; ours: number; theirs: number; cause: string }[];
     ops: { id: number; text: string; progress: number; mine: boolean }[];
-    you: { rank: string; capo?: PersonRef; faction?: number };
+    you: { rank: string; title: string; titleNote?: string; capo?: PersonRef; faction?: number };
     /** An associate of a Family sees what the oath asks of him, and what he still lacks. */
     oath?: { checks: { key: string; label: string; ok: boolean; note: string }[]; ready: boolean; voucher?: PersonRef };
   };
@@ -460,6 +460,10 @@ export interface OrgChart {
   /** The player's own id, so the page can find him. */
   you: number;
   boss?: PersonRef; underboss?: PersonRef; consigliere?: PersonRef;
+  /** What this outfit's own people call each rank, and which seat of a Family it is. */
+  titles: Record<string, { one: string; many: string; note: string }>;
+  /** What the local words in a crew's name mean, when they are not English. */
+  crewNote?: string;
   crews: OrgCrew[];
   /** Men whose capo is dead or gone: they answer to nobody in particular. */
   stray: { soldiers: OrgMan[]; associates: OrgMan[]; hidden: number };

@@ -1,4 +1,6 @@
 // Layer 2 views: the street map, the Family, the Ledger. Filtered through the fog like everything else.
+import { rankPhrase } from './text';
+import { titleOf } from './data/titles';
 import { deedsIn } from './hoodwork';
 import { leads, capRank } from './crews';
 import { placeNotes, placeView } from './ground';
@@ -189,7 +191,7 @@ export function familyView(w: World): FamilyView {
         return { id: x.id, other: other?.name ?? '', otherId: other?.id ?? -1, since: fmtMonth(x.started), ours, theirs, cause: x.cause };
       }),
       ops: w.ops.filter((x) => !x.done && x.outfit === o.id && (high || x.leader === pl.id || x.team.includes(pl.id) || P(w, x.leader)?.capo === pl.capo)).map((x) => ({ id: x.id, text: describeOp(w, x), progress: Math.min(100, Math.round(x.progress)), mine: x.leader === pl.id || !!x.player })),
-      you: { rank: pl.rank, capo: P(w, pl.capo) ? ref(w, P(w, pl.capo)!, src) : undefined, faction: pl.faction },
+      you: { rank: pl.rank, title: rankPhrase(w, pl), titleNote: titleOf(o.heritage, pl.rank)?.note, capo: P(w, pl.capo) ? ref(w, P(w, pl.capo)!, src) : undefined, faction: pl.faction },
       oath: o.kind === 'family' && pl.rank === 'associate' && !pl.traits.includes('made') ? oathView(w, o, pl, src) : undefined,
       kind_label: o.kind === 'family' ? 'a Family' : o.kind === 'crew' ? 'a crew' : o.kind === 'syndicate' ? 'a syndicate' : 'a street gang',
     };

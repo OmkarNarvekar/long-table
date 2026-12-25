@@ -11,14 +11,17 @@ sim/approaches3.ts [747] The slice of life: time at home with the family, the me
 sim/approachesInside.ts [314] Inside: what a man can do about the men he is locked up with, and how little he can do about anybody else. A cell has
 sim/brew.ts [129] Word before a crackdown. The state does not go to war on an outfit overnight: somebody is given an office, somebody orders
 sim/calendar.ts [30] Days are counted from 1 January 1920.
+sim/career.ts [45] A man's career, written down as it happens. Every rise, fall and office is noted at the place where it is decided,
+sim/careerview.ts [50] The dossier's career section: what the game wrote down (career.ts), and for a save that began before it, what can be
 sim/chain.ts [310] A case that climbs. When a man who did a thing on somebody's word starts talking, he can give them one name: the man who spoke to
 sim/chainletters.ts [342] Letters about whose word it was (chain.ts, hands.ts). The player gives orders, so somebody can name him: he hears that they are
 sim/chainview.ts [79] The chain as the player sees it (chain.ts, hands.ts): the man his orders go through, who could put his name to something, whom he
 sim/cheats.ts [618] The Back Room. Bend the city; then watch how it reacts to someone it cannot stop.
 sim/commission.ts [178] The Commission: the city's major families at one table. It votes on the books, on narcotics, on seats,
+sim/coolheat.ts [138] Putting out the fire. Heat fades by itself, and the retainers in precautions.ts speed it up a little, but a man in a hurry can
 sim/crackdown.ts [897] Crackdowns: the state goes to war with one outfit. A named man leads it, a task force does the work, and political
 sim/crewletters.ts [348] The letters of the crew (what to ask of it this season, a man of ours who was wronged) and of the player's own men: one who
-sim/crewnames.ts [189] What a crew calls itself. Men who have got close enough stop being "Sal's crew" and start being something: the street they stand
+sim/crewnames.ts [196] What a crew calls itself. Men who have got close enough stop being "Sal's crew" and start being something: the street they stand
 sim/crews.ts [633] The crew as a unit, and the men in it who are yours. A crew is tight or loose according to how its men are treated; the capo
 sim/deaths.ts [140] The dead. Every violent death is written once in `w.killings` with who did it, where, what the man was doing and which war it
 sim/deniables.ts [387] The deniables: ordinary people who owe your house enough, or fear you enough, to do work off the books. A baker's
@@ -32,7 +35,7 @@ sim/events.ts [1268] Decisions put in front of the player. Two to four options; 
 sim/face.ts [219] Faces. What a person looks like comes from the blood and from the life.
 sim/facegenes.ts [4] The order of a face's genes, shared by the simulation (which works them out) and the screens (which draw them).
 sim/factionview.ts [78] What a man in the outfit is told about its factions. The street hears what a faction says it is about, whose crowd it is,
-sim/family.ts [1014] The Family: crews and kick-ups, recruiting, the Sunday table, factions, splits, and the birth and death
+sim/family.ts [1017] The Family: crews and kick-ups, recruiting, the Sunday table, factions, splits, and the birth and death
 sim/favours.ts [247] The favour ledger: the real currency, and a short book. One debt stands between two people at a time. A second good turn the same
 sim/feared.ts [309] What a man's place is worth in fear. A capo has men on your street, an underboss says who is sent, and a consigliere has the
 sim/fearedletters.ts [604] The player and the men who hold a place: the letters when he has crossed one of them (feared.ts runs the clock), what he can
@@ -44,7 +47,7 @@ sim/hands.ts [146] Whose word it was. A serious order comes down through somebod
 sim/heirs.ts [316] Who comes after the player. He names somebody, sends him to learn from one of the men at the table, and brings him round
 sim/hoodview.ts [99] One neighbourhood, in full: the law and whose pocket it is in, every outfit with a stake and the men based on the spot (as much
 sim/hoodwork.ts [49] What the player can do for his name in a neighbourhood: stand the street a feast, send round coal, or let it be known who is not
-sim/host.ts [420] The host owns the world and its clock. It runs inside a Web Worker, or on the main thread as a fallback.
+sim/host.ts [423] The host owns the world and its clock. It runs inside a Web Worker, or on the main thread as a fallback.
 sim/hostility.ts [213] From grudge to rival to nemesis; and blood feuds between houses.
 sim/informants.ts [332] Informants. Anyone can flip; whether they do depends on pressure. A flipped man acts exactly as before, and leaks.
 sim/jobs.ts [1678] The work. Jobs come down from the capo, in as tips from people who owe you, or out of your own head. Who leads,
@@ -70,7 +73,7 @@ sim/oath.ts [87] The oath. A man is not made because a number got high enough: h
 sim/ops.ts [444] Operations, not armies: takeovers, shakedowns, hits, hijackings, bombings and recruiting drives, carried out
 sim/org.ts [67] The shape of an outfit: who answers to whom. A capo has a crew; inside a crew every associate is "with" a soldier,
 sim/orgbrain.ts [161] The organisation brain. Each season every AI outfit scores its situation, picks a goal, and turns the goal
-sim/orgview.ts [178] Who answers to whom, as far as the player is allowed to see. The boss, the underboss, the consigliere and every capo of any
+sim/orgview.ts [181] Who answers to whom, as far as the player is allowed to see. The boss, the underboss, the consigliere and every capo of any
 sim/out.ts [35] Men are in one place at a time. A man who is out on the player's work is not minding his place, and is not free for anything else.
 sim/outfits.ts [285] Outfits: the organisations people belong to. Layer 1 runs ranks, making men and succession;
 sim/paths.ts [653] Every way into the life. Each entry path builds the player's first house, first relationships and first debts in
@@ -95,7 +98,7 @@ sim/spend.ts [483] Where the money goes. A man who makes it has to spend it on s
 sim/standing.ts [51] Standing is what the street thinks of a man. It comes quickly to a man with no name and slowly to a man who has one,
 sim/street.ts [509] The street: venues, the rackets run from them, the money that comes off them, the heat they draw,
 sim/table.ts [276] The player's side of the Family: the Sunday table when they sit at the head of it, and the business they can
-sim/text.ts [879] The prose. Short sentences, concrete, quiet. Never winks.
+sim/text.ts [898] The prose. Short sentences, concrete, quiet. Never winks.
 sim/tick.ts [205] The clock. Days pass; most decisions land monthly; the wider city moves quarterly.
 sim/tieletters.ts [57] The letters of friends and rivals: a man offers his hand, and the news when a friendship ends, a rival is named, or a friend dies.
 sim/ties.ts [228] Friends and rivals: two explicit, limited statuses between men, kept on the men themselves (`friends`, `rivals`).
@@ -107,10 +110,10 @@ sim/types.ts [1306] Every shape in the game: Person, World, Job, Thread, Metrics
 sim/unions.ts [362] Marriages between houses in the life, and what they are worth. A union holds two families to each other: it cools the
 sim/variety.ts [77] More than one way to tell the letters that come most often: the slap in public, the beating, the offer of peace,
 sim/view.ts [526] What the player can see. Information is the scarce resource; this is where the fog lives.
-sim/view2.ts [235] Layer 2 views: the street map, the Family, the Ledger. Filtered through the fog like everything else.
-sim/view3.ts [471] Views for the work, the seats of power, the law and the yard. Filtered through the fog like everything else.
+sim/view2.ts [237] Layer 2 views: the street map, the Family, the Ledger. Filtered through the fog like everything else.
+sim/view3.ts [474] Views for the work, the seats of power, the law and the yard. Filtered through the fog like everything else.
 sim/viewfavours.ts [90] The book of debts and the word going round, as the player reads them: the Ledger, the House page and a person's own page.
-sim/viewtypes.ts [498] Shapes the simulation hands to the screens. Everything here has already been filtered through the fog.
+sim/viewtypes.ts [502] Shapes the simulation hands to the screens. Everything here has already been filtered through the fog.
 sim/war.ts [332] Wars as campaigns: the neighbourhoods fought over and the skirmishes in them, how each side means to fight, the men
 sim/warbook.ts [94] The book of a war, written while it is fought: what each side had when it began and when it stopped, whose seat fell empty and
 sim/warletters.ts [260] Letters a war or a crackdown puts on the player's desk: the night the task force was announced, the agent with a
@@ -133,7 +136,8 @@ sim/data/jobs.ts [882] The work: every kind of job a crew can pull, and the thin
 sim/data/jobs2.ts [10] More kinds of work, and the complications that go with them. (Written in jobsA.ts, jobsB.ts, beatsMore.ts and onemore.ts; joine...
 sim/data/jobsA.ts [164] More kinds of work, first part: the big scores, the thefts and the hustles. Written like the ones in jobs.ts, and live in the
 sim/data/jobsB.ts [232] More kinds of work, second part: the fixes, the muscle, the paper, the smuggling, the politics and the family's errands.
-sim/data/names.ts [83] First names, surnames and nicknames by heritage
+sim/data/names.ts [92] First names, surnames and nicknames by heritage
+sim/data/namesMore.ts [65] (no description)
 sim/data/onemore.ts [221] One more: the moment when an everyday job has gone the way it was meant to, and there is more to be had by whoever
 sim/data/paths.ts [37] The ways into the life, and the peoples a city holds in a given year. Data only, so the start screen can read it.
 sim/data/places.ts [138] The five boroughs, their neighbourhoods and map outlines
@@ -144,6 +148,7 @@ sim/data/talesA.ts [513] How the heists and thefts end, in their own words: for 
 sim/data/talesB.ts [337] How the hustles and the fixes end, in their own words.
 sim/data/talesC.ts [507] How the muscle and the paper work end, in their own words.
 sim/data/talesD.ts [307] How the smuggling, the politics and the family business end, in their own words.
+sim/data/titles.ts [139] (no description)
 sim/data/trades.ts [92] The nine trades: what a man can do, in the words the jobs use to ask for him. A trade is earned (see ../trades.ts); this
 sim/data/traits.ts [115] Every trait, its group and what it leans toward
 sim/data/twists.ts [50] The premises a kind of work turns up as, and the loose ends it leaves. (See Twist and Lead in jobs.ts.)
@@ -208,7 +213,7 @@ ui/screens/BackRoom.tsx [305] The Back Room (R): cheats and sandbox, closed in i
 ui/screens/Between.tsx [300] What there is between the player and one other person, and what he can do about it. A man's page used to end in a wall
 ui/screens/Board.tsx [93] The Board: the investigator's wall, your family and the threads between people
 ui/screens/Chronicle.tsx [201] The Chronicle (N): the house as a book, with the last chapter
-ui/screens/City.tsx [365] New Harrow: the city and the Times page
+ui/screens/City.tsx [367] New Harrow: the city and the Times page
 ui/screens/Debts.tsx [65] The favour book and word of trouble, as rows: used by the Ledger and the House page.
 ui/screens/Decision.tsx [130] The letter on the desk: title, text, options
 ui/screens/Dossier.tsx [288] One person: reputation, what you know, the actions you can take
@@ -218,10 +223,10 @@ ui/screens/Family.tsx [214] The family: orders, wars, handing parts of the house
 ui/screens/Gripes.tsx [50] (no description)
 ui/screens/House.tsx [178] A house's page: name, founding, motto, money
 ui/screens/Kin.tsx [212] Two sections of the House page: who comes after the player, and the families his is married to. And the table a match is
-ui/screens/Law.tsx [284] The Department (W): the captains, their terms, the sides downtown, the hunt, the fight for the chair, open files
+ui/screens/Law.tsx [324] The Department (W): the captains, their terms, the sides downtown, the hunt, the fight for the chair, open files
 ui/screens/Ledger.tsx [69] The Ledger: your money, the places you answer for, the favour book
 ui/screens/Move.tsx [99] The planning table for a move on a place: who goes in first, who watches the street, who stays to run it, and the odds.
-ui/screens/OrgChart.tsx [248] The outfit as a chart
+ui/screens/OrgChart.tsx [258] The outfit as a chart
 ui/screens/PastWars.tsx [125] The past wars tab of the War Room: the list of finished wars, and the page for each one (data from sim/warpast.ts).
 ui/screens/Place.tsx [51] How one of the player's places is run: pace, who minds it, what it runs, and letting it go.
 ui/screens/Room.tsx [258] An evening. The room is drawn as a plan, the way a caterer would draw it, with the people standing about in it; beside it is
@@ -369,11 +374,13 @@ sim/yard/wants.ts [290] What the men inside want from the man outside. A prisone
 ## Checks (src/headless: tsx scripts that build worlds, play them and lint the text; there are no unit tests)
 npm run check:aims | headless/aims.ts [26] The season's aim (crews.ts): plays worlds as a soldier and as a capo and counts how often each kind of aim is met. An aim that
 npm run check:backroom | headless/backroom.ts [292] The Back Room, every lever once: builds a game, lets some years pass, then pulls each cheat by the screen's command
+npm run check:careers | headless/careers.ts [65] Careers on the dossier: steps are written where a rise, a fall or an office is decided, each with a real reason, and
 npm run check:cautions | headless/cautions.ts [142] Planning a job: what a man can do at the table to bring its heat down. Every precaution costs something (money, days, hours,
 npm run century | headless/century.ts [183] Headless century runs: 100 years in minutes, with health metrics and story samples.
 npm run check:chain | headless/chain.ts [149] Whose word it was (hands.ts, chain.ts): right hands, the case that climbs one man at a time, and the ways to break it.
 npm run check:chair | headless/chair.ts [260] The chair, the cell and the match. Rank comes before standing when a chair falls empty; the man who takes it is not
 npm run check:city | headless/city.ts [210] The city as a hub: click a neighbourhood and see who matters there. The law and whose pocket it is in, every outfit with a
+npm run check:coolheat | headless/coolheat.ts [54] Putting out the fire: every way to cool heat on the spot, once. Each must cost money, take heat off the thing it names, keep its
 npm run check:crews | headless/crews.ts [319] Crews, places and the work between them: moves the player plans, men of his own, how tight a crew is, how a place is run, and
 npm run check:deaths | headless/deaths.ts [99] The dead are written down once, with where and how they went. Checks: a hitman shot by the man he came for is reported at the
 npm run check:economy | headless/economy.ts [456] The economy: what the work pays, what a man can carry, what the rest of the city does, and where the money goes.

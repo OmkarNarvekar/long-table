@@ -7,6 +7,7 @@ import { liveIn, yearOf } from './calendar';
 import { eraMod } from './era';
 import { HOODS } from './data/places';
 import { LAST } from './data/names';
+import { CREW_WORDS } from './data/titles';
 import type { Faction, FactionKind, Heritage, House, Outfit, OutfitKind, Person, Venue, World } from './types';
 import { age, bumpGen, chron, ensureIndex, has, hatred, isAlive, loyalty, nid, P, remember, siblings, skill, type Ctx } from './world';
 import { assignSponsors } from './org';
@@ -33,9 +34,11 @@ export function outfitName(o: Pick<Outfit, 'kind' | 'heritage'>, boss: Person | 
   const street = hood !== undefined ? HOODS[hood]?.streets[0] : undefined;
   if (o.kind === 'family') return `the ${last} family`;
   if (o.kind === 'syndicate') return o.heritage === 'black' ? `the ${last} bank` : `the ${last} combination`;
-  if (o.kind === 'crew') return o.heritage === 'russian' ? `the ${last} brotherhood` : `the ${last} crew`;
+  const CREW_OF: Partial<Record<Outfit['heritage'], string>> = { russian: 'brotherhood', irish: 'gang', albanian: 'clan', anglo: 'company' };
+  if (o.kind === 'crew') return `the ${last} ${CREW_OF[o.heritage] ?? 'crew'}`;
   if (o.heritage === 'chinese') return TONGS[(boss?.id ?? 0) % TONGS.length];
-  return street ? `the ${street.replace(/^the /, '')} Boys` : `the ${last} boys`;
+  const boys = CREW_WORDS[o.heritage]?.[0] ?? 'Boys';
+  return street ? `the ${street.replace(/^the /, '')} ${boys}` : `the ${last} ${boys.toLowerCase()}`;
 }
 
 export function outfitStrength(w: World, o: Outfit): number {
