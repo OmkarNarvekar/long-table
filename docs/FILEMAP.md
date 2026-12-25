@@ -101,7 +101,7 @@ sim/spend.ts [483] Where the money goes. A man who makes it has to spend it on s
 sim/standing.ts [51] Standing is what the street thinks of a man. It comes quickly to a man with no name and slowly to a man who has one,
 sim/street.ts [514] The street: venues, the rackets run from them, the money that comes off them, the heat they draw,
 sim/table.ts [276] The player's side of the Family: the Sunday table when they sit at the head of it, and the business they can
-sim/text.ts [900] The prose. Short sentences, concrete, quiet. Never winks.
+sim/text.ts [908] The prose. Short sentences, concrete, quiet. Never winks.
 sim/tick.ts [207] The clock. Days pass; most decisions land monthly; the wider city moves quarterly.
 sim/tieletters.ts [57] The letters of friends and rivals: a man offers his hand, and the news when a friendship ends, a rival is named, or a friend dies.
 sim/ties.ts [228] Friends and rivals: two explicit, limited statuses between men, kept on the men themselves (`friends`, `rivals`).
@@ -417,6 +417,7 @@ npm run playtest | headless/playtest.ts [158] A robot player: makes a new game i
 npm run check:poach | headless/poach.ts [140] Whose work it was: crews of one outfit doing each other's jobs. Part A sets a family of several crews up by hand: another crew
 npm run check:precautions | headless/precautions.ts [133] The Law: ways to keep your head down that you can pay for and leave running. Each one has a monthly price, gets dearer as
 npm run check:prison | headless/prison.ts [340] The prison as a small city. Sections held like turf, cars, guards, juice that cannot be farmed, and the resolver
+npm run check:ranks | headless/ranks.ts [12] Does a letter told to a capo or above ever say "your capo"? The words go through notYourCapo (text.ts, via ownWords) on their w...
 npm run check:roles | headless/roles.ts [149] What a man can do and what he is like: the nine trades (seeded from his history, practised on jobs, taught, paid for, carried
 npm run check:rounds | headless/rounds.ts [101] The rounds: the auto mode for days inside. A day spends only the hours a man has; it picks from a short list of safe
 npm run check:schemers | headless/schemers.ts [107] Men who get on behind other men's backs (schemers.ts). Part A sets a family up by hand and answers every letter every way, and

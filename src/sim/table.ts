@@ -67,7 +67,7 @@ function openBusinessActions(w: World): BizView[] {
     return out;
   }
   const running = w.venues.filter((v) => v.manager === p.id);
-  if (!running.length && p.rank !== 'boss') add('ask_racket', 'Ask for something to run', 'Your capo decides. A man with a racket earns, and is seen to earn.', o.id);
+  if (!running.length && p.rank !== 'boss') add('ask_racket', 'Ask for something to run', (p.rank !== 'associate' && p.rank !== 'soldier' ? 'The boss decides.' : 'Your capo decides.') + ' A man with a racket earns, and is seen to earn.', o.id);
   add('kickup', 'Kick up something extra ($500)', 'Money nobody asked for. The men above you notice who brings it.', o.id, p.wealth >= 500, 'You do not have it.');
   if (o.kind === 'family' && p.rank === 'associate') add('ask_made', 'Ask to be made', booksOpen(w, o) ? 'The boss rules at the table. Ask too early and you will be remembered for asking.' : 'The books are closed. You can ask. You will be told no.', o.id);
   if (p.rank === 'boss') {
@@ -94,7 +94,7 @@ function openVenueActions(w: World, v: Venue): BizView[] {
   if (v.owner === undefined && v.owes && v.owes.outfit === o.id && v.owes.until > w.day) out.push({ key: 'callin', label: 'Bring him in with you', hint: 'He owes you a good turn. No leaning, no heat.', target: v.id, enabled: ap >= 1, reason: ap < 1 ? noHours(1) : undefined, hours: 1 });
   if (v.owner === undefined) add('shakedown', 'Shake it down', `Nerve ${skill(p, 'nerve')}. Put the place on an envelope for ${o.name}. You choose who goes, and who runs it after.`, !busy, 'You are already running an operation.');
   else if (v.owner !== o.id) {
-    const rank = p.rank === 'associate' ? 'Your capo has to approve it.' : p.rank === 'boss' ? 'Your word is enough.' : 'You will tell your capo after.';
+    const rank = p.rank === 'associate' ? 'Your capo has to approve it.' : p.rank === 'boss' ? 'Your word is enough.' : p.rank !== 'soldier' ? 'You will tell the boss after.' : 'You will tell your capo after.';
     add('takeover', 'Take it from them', `${rank} ${w.outfits[v.owner]?.name ?? 'They'} will remember it, and may answer it.`, !busy, 'You are already running an operation.');
     if (p.rank === 'boss' || p.rank === 'capo' || p.rank === 'underboss' || p.rank === 'consigliere') add('bombing', 'Send a message to it', 'In the small hours, with nobody inside. A message to its owners, and to the whole street.', !busy && (yearOf(w.day) >= 1930), busy ? 'You are already running an operation.' : 'Not in these years.');
   } else {

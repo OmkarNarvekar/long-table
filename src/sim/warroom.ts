@@ -9,7 +9,7 @@ import { warKillings } from './deaths';
 import { has, isAlive, isAway, isInside, P, remember, skill, spendHours, type Ctx } from './world';
 import { deadRow, ref, sources } from './view';
 import { members } from './outfits';
-import { first, He, his, him, nm, rankPhrase } from './text';
+import { first, He, his, him, nm, notYourCapo, rankPhrase } from './text';
 import { POSTURES, POSTURE_HINT, POSTURE_LABEL, POSTURE_WORD, diary, isHiding, postureOf, setPosture, sideOf } from './war';
 import {
   activeCrackdowns, buyChance, buyCost, feedable, feedRival, hitTheLead, leanOnWitness, OUTCOME_LABEL, politicalHold, pullStrings,
@@ -160,7 +160,7 @@ function warCard(w: World, war: War, o: Outfit, pl: Person, src: Set<number>, se
     }
     if (state !== 'hiding' && m.rank !== 'boss' || state === 'found') {
       if (senior) actions.push(act(w, 'order', 'Send a car', `Give a shooter ${his(m)} name and ${his(m)} habits.`, 1, m.id, out ? 'A car is already out.' : undefined, war.id, true));
-      else actions.push(act(w, 'ask_hit', 'Ask for the job', `Ask your capo to let you do it. It goes on your board.`, 1, m.id, out ? 'Somebody already has it.' : undefined, war.id, true));
+      else actions.push(act(w, 'ask_hit', 'Ask for the job', notYourCapo(pl.rank, `Ask your capo to let you do it. It goes on your board.`), 1, m.id, out ? 'Somebody already has it.' : undefined, war.id, true));
     }
     const line = state === 'found' ? 'In hiding, and we know where.' : state === 'hiding' ? 'Gone to ground. Nobody knows where.' : m.rank === 'boss' ? 'Never alone, never in the same place twice.' : 'About. Eats where he always eats.'.replace(/\bhe\b/, m.sex === 'm' ? 'he' : 'she');
     return { ref: ref(w, m, src), state, line, actions };
@@ -291,7 +291,7 @@ export function cmdWar(c: Ctx, key: string, target: number, arg?: number): WarRe
   if (key === 'sitdown' && war) return W('A priest with a message', askTable(c, war, o), 'church');
   if (key === 'volunteer' || key === 'ask_hit') {
     const job = key === 'ask_hit' ? offerWarJob(c, 'war', 'war_hit', target) : offerWarJob(c, 'war');
-    if (!job) return W('Nothing for you', 'Your capo looked at you a long moment and said there was nothing, right now. Be ready.', 'table');
+    if (!job) return W('Nothing for you', notYourCapo(pl.rank, 'Your capo looked at you a long moment and said there was nothing, right now. Be ready.'), 'table');
     const t = P(w, job.target);
     return W('War work', `${JOB[job.def].label}${t ? `: ${nm(t)}` : ''}. It is on your board, and it will not wait long.`, 'table', job.id);
   }

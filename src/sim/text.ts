@@ -62,10 +62,18 @@ export function rankPhrase(w: World | undefined, p: Person): string {
   const n = rankName(w, p);
   return p.rank === 'boss' || p.rank === 'underboss' || p.rank === 'consigliere' ? `the ${n}` : `${an(n)} ${n}`;
 }
+/** A capo and the men above him have no "your capo". A letter that says so is put right for them: the man above a capo, an underboss or a
+ *  consigliere is the boss, and a boss has an underboss to speak of, or nobody. Letters are written for the commonest reader, a soldier. */
+export function notYourCapo(rank: string | undefined, s: string): string {
+  if (!s || !rank || !['capo', 'underboss', 'consigliere', 'boss'].includes(rank)) return s;
+  const to = rank === 'boss' ? 'underboss' : 'boss';
+  return s.replace(/\b([Yy])our capo\b/g, (_m, y: string) => (y === 'Y' ? (rank === 'boss' ? 'Your underboss' : 'The boss') : (rank === 'boss' ? 'your underboss' : 'the boss')));
+}
 /** A letter written in the Italian words ("your capo", "the consigliere"), put into the words of the player's own outfit.
  *  Only the three words that mean nothing else are touched, and only in the player's outfit: the rest of a letter is left alone. */
 export function ownWords(w: World, s: string): string {
   const pl = w.people[w.player.charId], o = pl && pl.outfitId !== null ? w.outfits[pl.outfitId] : undefined;
+  s = notYourCapo(pl?.rank, s);
   if (!o || o.heritage === 'italian' || !s) return s;
   const pick = (rank: 'capo' | 'consigliere' | 'underboss', plural: boolean, up: boolean) => { const t = titleOf(o.heritage, rank); const x = t ? (plural ? t.many : t.one) : rank; return up ? x.charAt(0).toUpperCase() + x.slice(1) : x; };
   return s
