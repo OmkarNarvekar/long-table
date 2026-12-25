@@ -78,7 +78,7 @@ export const VENUES: VenueDef[] = [
   { at: "in the barber's chair at a shop on {street}", moments: ['waiting for a shave', 'with a hot towel over his face and a cigar going', 'reading the racing results aloud to the room'] },
   { at: 'at a lunch counter on {street}', moments: ['between the soup and the meat', 'while his coffee was still too hot to drink', 'paying for a slice of pie and arguing about the nickel'] },
   { at: "on the steps of St. Agatha's", moments: ['coming out of early Mass', 'after a christening, before the photographs', 'lighting a cigarette off a candle'] },
-  { at: 'in his own kitchen', moments: ['in his undershirt', 'at supper, with the napkin still tucked in', 'while the radio played a polka'] },
+  { at: 'in the kitchen at home', moments: ['in his undershirt', 'at supper, with the napkin still tucked in', 'while the radio played a polka'] },
   { at: 'outside the social club on {street}', moments: ['getting into his car', 'saying goodnight to the doorman', "with the day's envelopes in his coat"] },
   { at: 'in a parked car on {street}', moments: ['waiting for a friend who never came', 'with the engine running and the heater on', 'tying his shoe'] },
   { at: 'in the back room of a bakery on {street}', moments: ["counting the day's envelopes", 'in the middle of a pinochle hand', 'eating bread still warm from the oven'] },

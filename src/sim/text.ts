@@ -42,6 +42,7 @@ export function venue(w: World, rng: Rng, hood: number): string {
 export function momentAt(rng: Rng, place: string, p: Person): string {
   const v = VENUES.find((x) => place.startsWith(x.at.split('{street}')[0]));
   const m = v ? rng.pick(v.moments) : rng.pick(MOMENTS);
+  if (p.sex === 'f') return m.replace(/\bhis wife\b/g, 'her husband').replace(/\bin his undershirt\b/g, 'in her slip').replace(/\bhis\b/g, 'her').replace(/\bhe\b/g, 'she');
   return m.replace(/\bhis\b/g, his(p)).replace(/\bhe\b/g, he(p));
 }
 export const hoodName = (w: World, hood: number) => w.hoods[hood]?.name ?? 'the city';
