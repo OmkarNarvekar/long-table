@@ -8,6 +8,7 @@ import { yearOf } from './calendar';
 import { HOODS } from './data/places';
 import { guysOf } from './org';
 import { members } from './outfits';
+import { CREW_WORDS } from './data/titles';
 import { Cap, he, nm } from './text';
 import { chron, isAlive, loyalty, P, type Ctx } from './world';
 import type { Outfit, Person, World } from './types';
@@ -90,7 +91,13 @@ const HABIT: [string, string][] = [
 
 const mix = (a: number, b: number): number => { let h = Math.imul(a ^ 0x9e3779b9, 2654435761) ^ Math.imul(b + 77, 1597334677); h ^= h >>> 15; h = Math.imul(h, 2246822519); return (h ^ (h >>> 13)) >>> 0; };
 /** The part of a name that would confuse people if two had it: "the Cask Street Boys" and "the Cask Street Crew". */
-const core = (s: string): string => s.toLowerCase().replace(/^the /, '').replace(/ (boys|crew|mob)$/, '').trim();
+const TAILS = [...new Set(Object.values(CREW_WORDS).flat().map((x) => x.toLowerCase()))];
+const core = (s: string): string => { const t = s.toLowerCase().replace(/^the /, '').trim(), i = t.lastIndexOf(' '); return i > 0 && TAILS.includes(t.slice(i + 1)) ? t.slice(0, i) : t; };
+/** "the Pier Boys" as this outfit's own people would say it. Names that are not "<place> Boys, Crew or Mob" are left as they are. */
+const local = (o: Outfit, name: string): string => {
+  const m = /^(.* )(Boys|Crew|Mob)$/.exec(name);
+  return m ? m[1] + (CREW_WORDS[o.heritage] ?? CREW_WORDS.italian)[['Boys', 'Crew', 'Mob'].indexOf(m[2])] : name;
+};
 
 /** What they might call themselves, likeliest first. Different every season, the same however often it is asked in one. */
 export function nameIdeas(w: World, k: Person, n = 3): { name: string; why: string }[] {
@@ -98,7 +105,7 @@ export function nameIdeas(w: World, k: Person, n = 3): { name: string; why: stri
   const used = new Set([...Object.values(w.outfits).map((x) => core(x.name)), ...Object.values(o.crewNames ?? {}).map((x) => core(x.name))]);
   const women = all.some((x) => x.sex === 'f'), y = yearOf(w.day), salt = mix(k.id, Math.floor(w.day / 90));
   const out: { name: string; why: string; at: number }[] = [];
-  const add = (name: string, why: string, at: number) => { if (!(women && / (Boys|Men)$/.test(name))) out.push({ name, why, at: at + (mix(salt, out.length) % 100) / 100 * 3 }); };
+  const add = (name: string, why: string, at: number) => { if (!(women && / (Boys|Men)$/.test(name))) out.push({ name: local(o, name), why, at: at + (mix(salt, out.length) % 100) / 100 * 3 }); };
   const ids = new Set(all.map((x) => x.id));
   const places = w.venues.filter((v) => v.owner === o.id && v.manager !== undefined && ids.has(v.manager));
   const streets = [...new Set(places.map((v) => v.street).concat(HOODS.find((h) => h.name === w.hoods[k.hood]?.name)?.streets ?? []))].filter((s) => s && !NOT_THESE.test(s));

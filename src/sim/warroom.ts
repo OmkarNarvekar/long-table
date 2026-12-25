@@ -9,7 +9,7 @@ import { warKillings } from './deaths';
 import { has, isAlive, isAway, isInside, P, remember, skill, spendHours, type Ctx } from './world';
 import { deadRow, ref, sources } from './view';
 import { members } from './outfits';
-import { first, He, his, him, nm } from './text';
+import { first, He, his, him, nm, rankPhrase } from './text';
 import { POSTURES, POSTURE_HINT, POSTURE_LABEL, POSTURE_WORD, diary, isHiding, postureOf, setPosture, sideOf } from './war';
 import {
   activeCrackdowns, buyChance, buyCost, feedable, feedRival, hitTheLead, leanOnWitness, OUTCOME_LABEL, politicalHold, pullStrings,
@@ -89,7 +89,7 @@ export function warRoomView(w: World): WarRoomView | undefined {
   const hiding = isHiding(w, pl);
 
   const you: WarRoomView['you'] = {
-    name: nm(pl), rank: RANK_WORD[pl.rank] ?? pl.rank, outfit: o?.name, hours: w.player.ap ?? 0, hiding, hidingUntil: hiding ? fmtMonth(pl.hiding!) : undefined,
+    name: nm(pl), rank: rankPhrase(w, pl), outfit: o?.name, hours: w.player.ap ?? 0, hiding, hidingUntil: hiding ? fmtMonth(pl.hiding!) : undefined,
     heat: Math.round(pl.heat ?? 0), inside: isInside(w, pl), actions: [],
     line: !o ? 'You are not with an outfit. Wars and crackdowns are other people\'s business, for now.'
       : !wars.length && !cd ? `${cap(o.name)} is at peace, and nobody downtown has its name on a door. It will not last.`

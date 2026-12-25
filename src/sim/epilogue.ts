@@ -109,7 +109,7 @@ function lineRows(w: World, hs: Head[], reveal: boolean): LineRow[] {
     id: h.p.id, name: nm(h.p),
     years: h.p.died !== undefined ? `${yearOf(h.p.born)} to ${yearOf(h.p.died)}` : `born ${yearOf(h.p.born)}`,
     chair: `${yearOf(h.from)} to ${h.to !== undefined ? yearOf(h.to) : h.p.died !== undefined ? yearOf(h.p.died) : 'now'}`,
-    role: roleLabel(h.p),
+    role: roleLabel(h.p, w),
     fate: fate(w, h.p, reveal),
     alive: isAlive(h.p),
   }));
@@ -437,7 +437,7 @@ function memoriam(w: World, reveal: boolean, opened: number): MemoriamRow[] {
   return Object.values(w.people).filter((p) => p.died !== undefined && p.died >= opened && (p.houseId === hid || p.birthHouse === hid)).sort((a, b) => a.died! - b.died!).map((p) => ({
     id: p.id, name: nm(p), years: `${yearOf(p.born)} to ${yearOf(p.died!)}`, age: ageAt(p.born, p.died!),
     // the row already says how old they were
-    what: p.rank !== 'none' && p.outfitId !== null ? roleLabel(p) : (ROLES[p.role]?.label ?? p.role), how: fate(w, p, reveal).replace(/,? aged \d+(?=,|\.|$)/, ''), mine: p.birthHouse === hid,
+    what: p.rank !== 'none' && p.outfitId !== null ? roleLabel(p, w) : (ROLES[p.role]?.label ?? p.role), how: fate(w, p, reveal).replace(/,? aged \d+(?=,|\.|$)/, ''), mine: p.birthHouse === hid,
   }));
 }
 

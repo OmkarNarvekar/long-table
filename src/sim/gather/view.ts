@@ -4,7 +4,7 @@ import type { Person, World } from '../types';
 import type { RoomPerson, RoomView } from '../viewtypes';
 import { age, hatred, isAlive, isLawman, P } from '../world';
 import { ref, sources } from '../view';
-import { first, nm } from '../text';
+import { first, nm, rankPhrase } from '../text';
 import { knowsWant, outfitFor } from '../talk/wants';
 import { WANTS } from '../talk/kit';
 import { standLine } from '../talk/view';
@@ -20,7 +20,7 @@ function whoIs(w: World, me: Person, x: Person): string {
   if (x.houseId === me.houseId) return 'family';
   if (isLawman(w, x)) return 'the law';
   const o = outfitFor(w, x), mine = outfitFor(w, me);
-  if (o && x.rank !== 'none') return `${RANKS[x.rank] ?? x.rank}${o !== mine ? `, ${o.name}` : ''}`;
+  if (o && x.rank !== 'none') return `${rankPhrase(w, x)}${o !== mine ? `, ${o.name}` : ''}`;
   const s = P(w, x.spouse);
   return isAlive(s) && s.outfitId !== null && s.rank !== 'none' ? `${first(s)} ${s.last}'s ${x.sex === 'm' ? 'husband' : 'wife'}` : age(w, x) < 21 ? `${age(w, x)}` : x.role === 'none' ? '' : x.role;
 }

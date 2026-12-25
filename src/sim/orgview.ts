@@ -16,6 +16,7 @@ import { brewing, restlessOf } from './schism';
 import { patternOf } from './view2';
 import { intelOn, ref, sources } from './view';
 import { isAlive, P } from './world';
+import { CREW_NOTE, TITLES } from './data/titles';
 import type { Outfit, Person, World } from './types';
 import type { OrgChart, OrgCrew, OrgLine, OrgMan, OrgSoldier, OrgView } from './viewtypes';
 
@@ -143,6 +144,8 @@ export function chartOf(w: World, o: Outfit, src: Set<number>, pat: Map<number, 
     id: o.id, name: o.name, kind: o.kind, heritage: o.heritage, pattern: pat.get(o.id) ?? 1, mine,
     kindLabel: o.kind === 'family' ? 'a Family' : o.kind === 'crew' ? 'a crew' : o.kind === 'syndicate' ? 'a syndicate' : 'a street gang',
     you: w.player.charId,
+    titles: TITLES[o.heritage] ?? TITLES.italian,
+    crewNote: CREW_NOTE[o.heritage],
     boss: boss && isAlive(boss) ? ref(w, boss, src) : undefined,
     underboss: under ? ref(w, under, src) : undefined,
     consigliere: cons ? ref(w, cons, src) : undefined,

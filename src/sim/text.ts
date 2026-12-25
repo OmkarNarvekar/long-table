@@ -5,6 +5,7 @@ import type { Rng } from './rng';
 import type { DeathNote, Memory, Person, World } from './types';
 import { bookWords, whatDone } from './favours';
 import { age, isAlive, kinLabel, P } from './world';
+import { titleOf } from './data/titles';
 
 export const monthYear = (day: number) => { const t = dateOf(day); return `${MONTHS[t.m]} ${t.y}`; };
 export const yearOfDay = (day: number) => dateOf(day).y;
@@ -49,13 +50,21 @@ export const hoodName = (w: World, hood: number) => w.hoods[hood]?.name ?? 'the 
 export const isSenior = (p: Person) => p.rank === 'associate' && (p.standing >= 17 || p.kills >= 1 || (p.scores ?? 0) >= 3);
 export const rankWord = (p: Person) => (p.rank === 'associate' ? (isSenior(p) ? 'senior associate' : 'associate') : p.rank === 'none' ? 'outside the life' : p.rank);
 
-export function roleLabel(p: Person): string {
-  if (p.rank === 'boss') return 'boss';
-  if (p.rank === 'underboss') return 'underboss';
-  if (p.rank === 'consigliere') return 'consigliere';
-  if (p.rank === 'capo') return 'capo';
-  if (p.rank === 'soldier') return 'soldier';
-  if (p.rank === 'associate') return `${isSenior(p) ? 'senior associate' : 'associate'}, ${ROLES[p.role]?.label ?? p.role}`;
+/** What a man's rank is called in his own outfit: a Red Pole in a triad, a controller in the numbers bank, a capo in a Family.
+ *  The rank underneath is the same. With no world to look the outfit up, or no outfit, it is the plain word. */
+export function rankName(w: World | undefined, p: Person): string {
+  const h = w && p.outfitId !== null ? w.outfits[p.outfitId]?.heritage : undefined;
+  return (p.rank !== 'none' && titleOf(h, p.rank)?.one) || p.rank;
+}
+/** "the boss", "a capo", "an associate": the rank with its article, in the outfit's own words. */
+export function rankPhrase(w: World | undefined, p: Person): string {
+  if (p.rank === 'none') return 'nobody, yet';
+  const n = rankName(w, p);
+  return p.rank === 'boss' || p.rank === 'underboss' || p.rank === 'consigliere' ? `the ${n}` : `${an(n)} ${n}`;
+}
+export function roleLabel(p: Person, w?: World): string {
+  if (p.rank === 'associate') return `${isSenior(p) ? 'senior ' : ''}${rankName(w, p)}, ${ROLES[p.role]?.label ?? p.role}`;
+  if (p.rank !== 'none') return rankName(w, p);
   return ROLES[p.role]?.label ?? p.role;
 }
 

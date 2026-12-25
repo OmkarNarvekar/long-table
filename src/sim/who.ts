@@ -41,7 +41,7 @@ export function tagFor(w: World, pl: Person, p: Person): string {
     }
   }
   if (p.houseId === pl.houseId) return `${late ? 'late ' : ''}of your house`.trim();
-  const role = roleLabel(p);
+  const role = roleLabel(p, w);
   const hood = w.hoods[p.hood]?.name;
   return `${late}${a(role)}${hood ? ` in ${hood}` : ''}`.replace(/^late a/, 'a late').replace(/^late an/, 'a late');
 }
