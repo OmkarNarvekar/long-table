@@ -1,5 +1,6 @@
 // Hooks for the systems layered on top of the people engine.
 import { schismMonthly } from './schism';
+import { poachMonthly } from './poach';
 import { tradesMonthly } from './trades';
 import { myTurnings } from './turnings';
 import type { Ctx } from './world';
@@ -56,6 +57,7 @@ export function layerTwoMonthly(c: Ctx, month: number) {
   playerTable(c, month);
   fearedMonthly(c, month);
   fearedPlayerMonthly(c);
+  poachMonthly(c);
   schismMonthly(c);
   pickedMonthly(c);
   if (month === 9 && c.w.commission) commissionYearly(c);

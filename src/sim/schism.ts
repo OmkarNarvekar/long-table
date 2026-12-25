@@ -1,5 +1,5 @@
 // Schisms: how a big house comes apart, slowly enough that anybody can see it coming. A capo's grievance (bad blood with the
-// boss or another capo, a chair he was passed over for, a boss he has never trusted) is worked out from what the men
+// boss or another capo, work another crew keeps taking, a chair he was passed over for, a boss he has never trusted) is worked out from what the men
 // remember of each other, so a boss who keeps his capos content is never troubled. When it boils over the capo does not
 // walk out the same night: there is a season of bidding for the other capos first (money, a promised chair), by the boss
 // as well, and only then the split, or the man backing down because nobody came. A new boss of a big house is shaky for a
@@ -9,6 +9,7 @@ import { evMonth, evOpt as opt, raise, registerSpecs } from './events';
 import { liveOutfits, splitOutfit } from './family';
 import { members } from './outfits';
 import { startOp } from './ops';
+import { soreAt, worstFor } from './poach';
 import { startScheme } from './schemes';
 import { first, He, he, him, nm } from './text';
 import type { Outfit, Person, Schism, World } from './types';
@@ -47,6 +48,8 @@ export function strainOf(w: World, o: Outfit, k: Person): Strain {
   }
   if (feud) parts.push([feud[0] * 0.3, `a feud with ${nm(feud[1])}`]);
   if (k.vendetta && w.people[k.vendetta.target]?.outfitId === o.id) parts.push([12, 'a vendetta inside the house']);
+  const lost = worstFor(w, k.id);   // another crew does his work and nobody has stopped it (poach.ts)
+  if (lost && lost.outfit === o.id) parts.push([lost.sore * (0.08 + 0.17 * bigness(w, o)), `work that keeps going to ${nm(w.people[lost.taker])}'s crew`]);
   const l = loyalty(w, k.id, boss.id);
   if (l < 40) parts.push([(40 - l) * 0.6, `no love for ${nm(boss)}`]);
   if (k.ambition.kind === 'chair' || k.ambition.kind === 'rise' || has(k, 'ambitious') || has(k, 'proud')) parts.push([6, 'he wants more than he has']);
@@ -83,7 +86,7 @@ const crewOf = (w: World, o: Outfit, k: Person, boss: Person) => members(w, o).f
 /** Who a capo would go with today: above 0 is the leader. Money and promises already put on him are in `paid`. */
 function lean(w: World, o: Outfit, s: Schism, k: Person): number {
   const L = w.people[s.leader], B = w.people[s.boss];
-  return loyalty(w, k.id, L.id) - loyalty(w, k.id, B.id) + (hatred(w, k.id, B.id) - hatred(w, k.id, L.id)) * 0.25 + strainOf(w, o, k).n * 0.25 - 26 + 5 * bigness(w, o) + (s.paid[k.id] ?? 0);
+  return loyalty(w, k.id, L.id) - loyalty(w, k.id, B.id) + (hatred(w, k.id, B.id) - hatred(w, k.id, L.id)) * 0.25 + strainOf(w, o, k).n * 0.25 - 26 + 5 * bigness(w, o) - soreAt(w, k.id, L.id) * 0.2 + (s.paid[k.id] ?? 0);
 }
 
 export function brewSchism(c: Ctx, o: Outfit, leader: Person, cause: string): Schism | undefined {
@@ -205,7 +208,7 @@ export function schismMonthly(c: Ctx) {
       continue;
     }
     if (crewOf(w, o, k, boss).length < 2) continue;
-    brewSchism(c, o, k, best.why.startsWith('a feud') || best.why.startsWith('bad blood') ? best.why : `the way ${nm(boss)} runs ${o.name}`);
+    brewSchism(c, o, k, best.why.startsWith('a feud') || best.why.startsWith('bad blood') || best.why.startsWith('work') ? best.why : `the way ${nm(boss)} runs ${o.name}`);
   }
 }
 

@@ -47,6 +47,7 @@
     "check:deaths": "tsx src/headless/deaths.ts 4242 25",
     "check:gender": "tsx src/headless/gender.ts 4242 25",
     "check:crews": "tsx src/headless/crews.ts 4242 5",
+    "check:poach": "tsx src/headless/poach.ts 4242 20",
     "check:kin": "tsx src/headless/kin.ts 4242 25",
     "check:street": "tsx src/headless/street.ts 4242 6",
     "check:force": "tsx src/headless/force.ts 4242 2",

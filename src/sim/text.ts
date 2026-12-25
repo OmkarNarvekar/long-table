@@ -577,6 +577,8 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     botched_job: `${doer} botched a job ${vref} was on, in ${yr}, and spent a week in a different borough.`,
     left_holding: `${doer} left ${vref} holding the bag on a job in ${yr}, and the bag was heavy, and smelled of fish.`,
     turned_down_job: `${doer} turned ${vref} down for a piece of work in ${yr}, with a story about a bad knee.`,
+    took_our_work: `${doer} did a job in ${yr} that ${vref} had put aside, and sent over a box of pastry afterwards, and the pastry was yesterday's.`,
+    let_it_ride: `${doer} heard ${vref} out in ${yr} about the work going to another crew, said something would be done, and went back to ${his(subj)} soup.`,
     let_job_go: `${doer} let a piece of work ${vnom} offered go to waste in ${yr}, and a rival picked it up and was seen wearing a new coat.`,
     fair_end: `${doer} gave ${vref} a fair end of a job in ${yr}, and counted it out on the table in front of the crew.`,
     short_end: `${doer} gave ${vref} the short end of a job in ${yr}, and said the rest went to expenses. Some joke.`,
