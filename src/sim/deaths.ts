@@ -1,6 +1,7 @@
 // The dead. Every violent death is written once in `w.killings` with who did it, where, what the man was doing and which war it
 // belongs to, and the same facts ride on the dead man (`p.death`). The paper, the dossier, the war room and the ledger of a man's
 // own killings all read from here, so a hitman shot by the man he came for is never reported as a quiet end at the bocce court.
+import { lostMan } from './gripes';
 import { fmtMonth } from './calendar';
 import type { DeathNote, Killing, Person, War, World } from './types';
 import type { Rng } from './rng';
@@ -49,6 +50,7 @@ export function countInWar(w: World, war: War, dead: Person): boolean {
   const lead = dead.rank === 'capo' || dead.rank === 'underboss' || dead.rank === 'boss';
   if (dead.outfitId === war.a) { war.losses.a++; if (lead) war.leaders.a++; }
   else if (dead.outfitId === war.b) { war.losses.b++; if (lead) war.leaders.b++; }
+  lostMan(war, dead);
   chairEmptied(w, war, dead);
   w.metrics.warKillings++;
   const k = [...(w.killings ?? [])].reverse().find((x) => x.victim === dead.id);

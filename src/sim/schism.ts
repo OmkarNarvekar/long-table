@@ -1,5 +1,5 @@
 // Schisms: how a big house comes apart, slowly enough that anybody can see it coming. A capo's grievance (bad blood with the
-// boss or another capo, work another crew keeps taking, a chair he was passed over for, a boss he has never trusted) is worked out from what the men
+// boss or another capo, a complaint about the cut or a war or drugs that nobody answered (gripes.ts), work another crew keeps taking, a chair he was passed over for, a boss he has never trusted) is worked out from what the men
 // remember of each other, so a boss who keeps his capos content is never troubled. When it boils over the capo does not
 // walk out the same night: there is a season of bidding for the other capos first (money, a promised chair), by the boss
 // as well, and only then the split, or the man backing down because nobody came. A new boss of a big house is shaky for a
@@ -9,10 +9,11 @@ import { evMonth, evOpt as opt, raise, registerSpecs } from './events';
 import { liveOutfits, splitOutfit } from './family';
 import { members } from './outfits';
 import { startOp } from './ops';
+import { gripesOf, gripeWhy } from './gripes';
 import { soreAt, worstFor } from './poach';
 import { startScheme } from './schemes';
 import { first, He, he, him, nm } from './text';
-import type { Outfit, Person, Schism, World } from './types';
+import type { GripeKey, Outfit, Person, Schism, World } from './types';
 import { chron, ensureIndex, has, hatred, isAlive, isInside, loyalty, P, remember, skill, type Ctx } from './world';
 
 const me = (c: Ctx) => c.w.people[c.w.player.charId];
@@ -30,15 +31,16 @@ const sc = (c: Ctx, x: Record<string, number | string>): Schism | undefined => (
 
 // ---------------------------------------------------------------- what is wrong with a man
 
-export interface Strain { n: number; why: string }
+/** `cause`: the worst of it can be said out loud as the reason for a split. `gripe`: and it is this complaint about the house. */
+export interface Strain { n: number; why: string; cause?: boolean; gripe?: GripeKey }
 
 /** How much a capo has against the house: 0 is content, 40 is a man who might talk, 70 is a man who is already counting. */
 export function strainOf(w: World, o: Outfit, k: Person): Strain {
   const boss = P(w, o.boss);
-  const parts: [number, string][] = [];
+  const parts: [number, string, boolean?, GripeKey?][] = [];
   if (!boss) return { n: 0, why: '' };
   const hb = hatred(w, k.id, boss.id);
-  if (hb >= 12) parts.push([hb * 0.5, `bad blood with ${nm(boss)}`]);
+  if (hb >= 12) parts.push([hb * 0.5, `bad blood with ${nm(boss)}`, true]);
   for (const r of ensureIndex(w).rm.get(k.id)?.values() ?? []) if (r.mems.some((m) => m.act === 'passed_over' && w.day - m.day < 3 * YEAR && m.w >= 8)) { parts.push([14, 'he was passed over for a chair']); break; }
   let feud: [number, Person] | undefined;
   for (const x of members(w, o)) {
@@ -46,10 +48,12 @@ export function strainOf(w: World, o: Outfit, k: Person): Strain {
     const h = hatred(w, k.id, x.id);
     if (h >= 22 && (!feud || h > feud[0])) feud = [h, x];
   }
-  if (feud) parts.push([feud[0] * 0.3, `a feud with ${nm(feud[1])}`]);
+  if (feud) parts.push([feud[0] * 0.3, `a feud with ${nm(feud[1])}`, true]);
   if (k.vendetta && w.people[k.vendetta.target]?.outfitId === o.id) parts.push([12, 'a vendetta inside the house']);
   const lost = worstFor(w, k.id);   // another crew does his work and nobody has stopped it (poach.ts)
-  if (lost && lost.outfit === o.id) parts.push([lost.sore * (0.08 + 0.17 * bigness(w, o)), `work that keeps going to ${nm(w.people[lost.taker])}'s crew`]);
+  if (lost && lost.outfit === o.id) parts.push([lost.sore * (0.08 + 0.17 * bigness(w, o)), `work that keeps going to ${nm(w.people[lost.taker])}'s crew`, true]);
+  // the two worst complaints about how the house is run, and no more: they are meant to add to a grudge and seldom to be one
+  gripesOf(k).slice(0, 2).forEach((g, i) => parts.push([g.n * (i ? 0.35 : 0.65), gripeWhy(w, o, k, g.key), true, g.key]));
   const l = loyalty(w, k.id, boss.id);
   if (l < 40) parts.push([(40 - l) * 0.6, `no love for ${nm(boss)}`]);
   if (k.ambition.kind === 'chair' || k.ambition.kind === 'rise' || has(k, 'ambitious') || has(k, 'proud')) parts.push([6, 'he wants more than he has']);
@@ -62,7 +66,7 @@ export function strainOf(w: World, o: Outfit, k: Person): Strain {
   n -= Math.max(0, l - 50) * 0.7;
   if (k.ambition.kind === 'peace' || k.ambition.kind === 'legit' || has(k, 'humble')) n -= 6;
   parts.sort((a, b) => b[0] - a[0]);
-  return { n: clamp(Math.round(n), 0, 100), why: parts[0][1] };
+  return { n: clamp(Math.round(n), 0, 100), why: parts[0][1], cause: parts[0][2], gripe: parts[0][3] };
 }
 
 /** What the player may be told about a capo: only when it is bad enough to be talked about. */
@@ -89,11 +93,11 @@ function lean(w: World, o: Outfit, s: Schism, k: Person): number {
   return loyalty(w, k.id, L.id) - loyalty(w, k.id, B.id) + (hatred(w, k.id, B.id) - hatred(w, k.id, L.id)) * 0.25 + strainOf(w, o, k).n * 0.25 - 26 + 5 * bigness(w, o) - soreAt(w, k.id, L.id) * 0.2 + (s.paid[k.id] ?? 0);
 }
 
-export function brewSchism(c: Ctx, o: Outfit, leader: Person, cause: string): Schism | undefined {
+export function brewSchism(c: Ctx, o: Outfit, leader: Person, cause: string, gripe?: GripeKey): Schism | undefined {
   const { w, rng } = c;
   const boss = P(w, o.boss);
   if (!boss || !isAlive(boss) || brewing(w, o) || leader.outfitId !== o.id) return undefined;
-  const s: Schism = { id: w.nextId++, outfit: o.id, leader: leader.id, boss: boss.id, cause, start: w.day, until: w.day + SEASON, paid: {} };
+  const s: Schism = { id: w.nextId++, outfit: o.id, leader: leader.id, boss: boss.id, cause, gripe, start: w.day, until: w.day + SEASON, paid: {} };
   (w.schisms ??= []).push(s);
   w.metrics.schismsBrewed = (w.metrics.schismsBrewed ?? 0) + 1;
   chron(w, { kind: 'schism', head: `${leader.first} ${leader.last} is counting men`, text: `${nm(leader)} has been seen at three tables in a week, and none of them were ${nm(boss)}'s. Over ${cause}, they say. Nobody at ${o.name} is saying it to ${nm(boss)}.`, people: [leader.id, boss.id], houses: [leader.houseId], weight: 2, public: true });
@@ -167,7 +171,10 @@ function resolve(c: Ctx, s: Schism, o: Outfit) {
   end(w, s, 'split');
   w.metrics.schismsSplit = (w.metrics.schismsSplit ?? 0) + 1;
   w.metrics.defections++;
-  splitOutfit(c, o, L, followers, s.cause, stay);
+  const made = splitOutfit(c, o, L, followers, s.cause, stay);
+  // he runs his own house the way he said the old one should have been run
+  if (s.gripe === 'cut') made.kickup = Math.max(0.15, Math.round((Math.min(made.kickup, o.kickup) - 0.08) * 100) / 100);
+  if (s.gripe === 'drugs') made.narcotics = !o.narcotics;
 }
 
 // ---------------------------------------------------------------- the clock
@@ -204,11 +211,13 @@ export function schismMonthly(c: Ctx) {
     if (k.id === pl.id) {
       if ((w.player.cool?.walk ?? 0) > w.day || w.pending.some((d) => d.kind === 'schism_walk')) continue;
       (w.player.cool ??= {}).walk = w.day + 2 * YEAR;
-      raise(c, 'schism_walk', { why: best.why });
+      raise(c, 'schism_walk', { why: best.why, ...(best.gripe ? { gripe: best.gripe } : {}) });
       continue;
     }
     if (crewOf(w, o, k, boss).length < 2) continue;
-    brewSchism(c, o, k, best.why.startsWith('a feud') || best.why.startsWith('bad blood') || best.why.startsWith('work') ? best.why : `the way ${nm(boss)} runs ${o.name}`);
+    // a man who was passed over, or never liked the boss, will give the business reason if he has one
+    const g = best.cause ? best.gripe : gripesOf(k)[0]?.key;
+    brewSchism(c, o, k, best.cause ? best.why : g ? gripeWhy(w, o, k, g) : `the way ${nm(boss)} runs ${o.name}`, g);
   }
 }
 
@@ -249,6 +258,7 @@ export function wireSchism() {
         if (k === 'sit') {
           if (c.rng.chance(sitOdds(c, s))) {
             end(c.w, s, 'settled');
+            if (L.gripes) for (const g of gripesOf(L)) L.gripes[g.key] = g.n * 0.4;
             remember(c.w, L.id, p.id, { kind: 'esteem', act: 'listened', w: 12 });
             return `You asked ${first(L)} what ${he(L)} wanted, and then you let ${him(L)} say all of it. ${He(L)} left with a handshake and a promise about the kick-up. Nobody is counting men now.`;
           }
@@ -299,9 +309,9 @@ export function wireSchism() {
         opt('swallow', 'Swallow it', 'You will not be asked again for two years.'),
       ],
       auto: () => 'swallow',
-      resolve: (c, _x, k) => {
+      resolve: (c, x, k) => {
         const p = me(c), o = c.w.outfits[p.outfitId ?? -1];
-        if (k === 'walk' && o && isAlive(P(c.w, o.boss)) && brewSchism(c, o, p, `the way ${P(c.w, o.boss)!.first} runs ${o.name}`)) return 'You started eating in different places. People noticed which places.';
+        if (k === 'walk' && o && isAlive(P(c.w, o.boss)) && brewSchism(c, o, p, x.gripe ? String(x.why) : `the way ${P(c.w, o.boss)!.first} runs ${o.name}`, x.gripe as GripeKey | undefined)) return 'You started eating in different places. People noticed which places.';
         return 'You said nothing, and it went back where it lives.';
       },
     },

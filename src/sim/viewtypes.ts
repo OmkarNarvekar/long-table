@@ -1,6 +1,6 @@
 // Shapes the simulation hands to the screens. Everything here has already been filtered through the fog.
 import type { PlaceView } from './ground';
-import type { ChronicleEntry, Decision, FeelingKey, Feelings, Rank, SkillKey } from './types';
+import type { ChronicleEntry, Decision, FeelingKey, Feelings, GripeKey, Rank, SkillKey } from './types';
 import type { NamedRef } from './who';
 
 /** A letter as the screen sees it: with the people it names, and who they are to the player. */
@@ -474,4 +474,10 @@ export interface LedgerView {
   owedTo: DebtView[]; owes: DebtView[];
   /** Troubles you have heard about, and what you could do about each. */
   word: TroubleView[];
+}
+
+/** What the capos have against how the house is run: all of them for a boss, his own for a capo (gripeletters.ts). */
+export interface GripesView {
+  boss: boolean;
+  rows: { who: PersonRef; key: GripeKey; title: string; word: string; n: number; line: string; fixes: { key: string; label: string; hint: string; bar?: string }[] }[];
 }

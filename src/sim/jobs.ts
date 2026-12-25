@@ -1,6 +1,7 @@
 // The work. Jobs come down from the capo, in as tips from people who owe you, or out of your own head. Who leads,
 // who comes along, where it happens and how you go about it decide the odds, the take and the story afterwards.
 import { aimCats, bump, crewOdds, crewState, isOwn, knownFor as crewName, leadOf, noteWork, PIECE, pieceTo, sawHim, tightOf, towardAim } from './crews';
+import { rateOf } from './gripes';
 import { eyeJob, eyesDaily, maybeTook, tookOn, whoseWork } from './poach';
 import { applyMark, helpAt, troubled } from './ground';
 import { outNow, sendOut } from './out';
@@ -1454,7 +1455,7 @@ function share(c: Ctx, job: Job, take: number, leader: Person, crew: Person[], o
   const { w } = c;
   let rest = take;
   if (o && leader.id !== o.boss) {
-    const up = Math.round((pd ? pd.told : take) * o.kickup);
+    const up = Math.round((pd ? pd.told : take) * rateOf(o, leader.rank === 'capo' ? leader.id : leader.capo));
     o.cash += up; rest -= up;
     const capo = P(w, leader.capo);
     if (capo && isAlive(capo) && capo.id !== leader.id && capo.id !== job.by && (job.source === 'capo' || rest > 2000)) { const k = Math.round(rest * 0.1); capo.wealth += k; rest -= k; }

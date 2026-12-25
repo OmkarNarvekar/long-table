@@ -8,6 +8,7 @@ import { Swatch } from '../citymap';
 import { Organisation } from './OrgChart';
 import { Factions } from './Factions';
 import { PlanMove } from './Move';
+import { Gripes } from './Gripes';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const RANK: Record<string, string> = { boss: 'the boss', underboss: 'the underboss', consigliere: 'the consigliere', capo: 'a capo', soldier: 'a soldier', associate: 'an associate', none: 'not in the life' };
@@ -131,6 +132,8 @@ export function FamilyScreen() {
           <Fold id="f.org" title="THE ORGANISATION" aside={`${o.members} men`}>
             <Organisation />
           </Fold>
+
+          <Gripes />
 
           {f.business.length > 0 && <><div className="tab-label"><span>THE BUSINESS</span><span>evenings left this month: {sim.latest?.player?.ap ?? 0}</span></div><BizButtons list={f.business} /></>}
 

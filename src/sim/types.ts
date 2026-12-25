@@ -150,6 +150,9 @@ export interface Person {
   heatGain?: number;        // share of new heat that sticks to this man; below 1 while precautions are paid for (kept up by precautions.ts)
   boost?: Partial<Record<SkillKey, number>>;   // points the house adds to his skills while he keeps it up (kept by kit.ts)
   inside?: Inmate;          // serving time, or held for trial
+  gripes?: Partial<Record<GripeKey, number>>;  // a capo's complaints about how the house is run, 0 to 100 each (gripes.ts)
+  eased?: Partial<Record<GripeKey, number>>;   // until this day that one is settled
+  askedBoss?: number;       // when he last took one to the boss
   career?: Career;          // a sponsored path into a seat of power
   legit?: boolean;          // kept out of the life: never asked in, never handed a crime role
   fugitive?: number;        // day they went over the wall
@@ -294,6 +297,9 @@ export interface Outfit {
   goal?: { kind: OrgGoal; since: number; target?: number };
   parent?: number;          // the outfit it split from
   narcotics: boolean;       // does the boss allow it
+  rates?: Record<number, number>;  // capos who pay less than the kick-up, and what they pay (gripes.ts)
+  away?: number[];          // capos who deal under a ban while the boss looks the other way
+  unpaid?: number;          // the last month there was no money for the men inside
   mattresses?: number;      // day until which the men sleep in safe houses
   orders?: Record<number, { order: StandingOrder; target?: number }>; // per capo
   lastTable?: number;       // last Sunday table
@@ -376,6 +382,7 @@ export interface War {
   losses: { a: number; b: number };
   dead?: number[];          // everybody who died in it, either side, in order
   leaders: { a: number; b: number };
+  cost?: Record<number, { men: number; places: number }>;  // capo -> what it has cost his crew that nobody has made good (gripes.ts)
   ended?: number;
   terms?: string;
   winner?: number;
@@ -783,7 +790,9 @@ export interface Talk {
   done?: boolean; how?: 'well' | 'cool' | 'badly';
 }
 
-/** A capo is taking men out of an outfit, and before the war starts both sides are bidding for the others (schism.ts). */
+/** What a capo can have against the house that is business and not blood (gripes.ts). */
+export type GripeKey = 'cut' | 'outgrown' | 'war' | 'drugs' | 'inside';
+
 /** One crew doing another's work, inside one outfit (poach.ts). */
 export interface Poaching {
   outfit: number; taker: number; from: number;  // the two capos
@@ -795,7 +804,9 @@ export interface Poaching {
   told?: number;                     // when the player last had a letter about it
 }
 
+/** A capo is taking men out of an outfit, and before the war starts both sides are bidding for the others (schism.ts). */
 export interface Schism {
+  gripe?: GripeKey;                  // when it is over how the house is run, which of the complaints it is
   id: number; outfit: number; leader: number; boss: number; cause: string; start: number; until: number;
   paid: Record<number, number>;      // man -> what has been put on him: up for the leader, down for the boss
   promised?: number;                 // the capo who has been promised the second chair in the new house
@@ -804,7 +815,7 @@ export interface Schism {
 }
 
 export interface Metrics {
-  poached?: number; workRuled?: number;
+  poached?: number; workRuled?: number; gripesFixed?: number; gripesRefused?: number;
   schismsBrewed?: number; schismsSplit?: number; schismsEnded?: number;
   gaveUp?: number; crackdownsAverted?: number;
   murders: number; beatings: number; betrayals: number; insults: number; favours: number; favoursCalled: number;
