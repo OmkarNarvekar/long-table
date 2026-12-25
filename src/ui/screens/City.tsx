@@ -161,6 +161,7 @@ function Standing({ h }: { h: MapHood }) {
 }
 
 function HoodPanel({ h, m, venues, byId, marked, onClose }: { h: MapHood; m: MapView; venues: VenueView[]; byId: Map<number, OutfitRow>; marked?: string; onClose: () => void }) {
+  const nav = useNav();
   const here = m.marks.filter((k) => k.hood === h.id && k.kind !== 'raid' && k.kind !== 'blood');
   return (
     <div className="hood-panel">
@@ -170,7 +171,7 @@ function HoodPanel({ h, m, venues, byId, marked, onClose }: { h: MapHood; m: Map
       </div>
       <div className="small muted">{h.borough} · {WEALTH[h.wealth]} · {h.heritage.map((x) => HERITAGE_LABEL[x as Heritage] ?? x).join(', ')}{h.docks ? ' · the docks' : ''}{h.night ? ' · nightlife' : ''}</div>
       <div className="facts" style={{ marginTop: 10 }}>
-        <dt><Hover tip="How hard the law is looking at this neighbourhood. It cuts what every place here earns (up to about a quarter at the worst) and above 55 raids come. It cools month by month if things stay quiet, and quiet men and quiet rackets add less.">Heat</Hover></dt><dd><span className={h.heat > 55 ? 'blood' : ''}>{h.heat > 55 ? 'raids coming' : h.heat > 30 ? 'watched' : h.heat > 10 ? 'noticed' : 'quiet'}</span></dd>
+        <dt><Hover tip="How hard the law is looking at this neighbourhood. It cuts what every place here earns (up to about a quarter at the worst) and above 55 raids come. It cools month by month if things stay quiet, and quiet men and quiet rackets add less.">Heat</Hover></dt><dd><span className={h.heat > 55 ? 'blood' : ''}>{h.heat > 55 ? 'raids coming' : h.heat > 30 ? 'watched' : h.heat > 10 ? 'noticed' : 'quiet'}</span>{h.heat > 15 && <> · <button type="button" className="plink" onClick={() => nav.go('law')}>cool it</button></>}</dd>
         {h.sentiment && <><dt><Hover tip="What the neighbourhood thinks of your outfit. Respect and fear are built by what your outfit does here, and fear comes from violence. Between them they move what your places here earn by up to a fifth either way.">The street</Hover></dt><dd>{h.sentiment.respect > 15 ? 'respects you' : h.sentiment.respect < -15 ? 'resents you' : 'neither loves nor hates you'}{h.sentiment.fear > 25 ? ', and fears you' : ''}{h.sentiment.does.map((t) => <span key={t} className="small muted block">{t}</span>)}</dd></>}
         {h.ears && <><dt><Hover tip="How well you hold this ground. It decides how much of what goes on here you hear about.">Your hold</Hover></dt><dd>{h.ears.word}{h.ears.why.length ? <span className="small muted"> ({h.ears.why.join(', ')})</span> : ''}<br /><span className="small muted">{h.ears.grade === 'dominion' ? 'You hear of plans while they are made, and can get in their way.' : h.ears.grade === 'medium' ? 'You hear most things while they happen, and can get in their way.' : h.ears.grade === 'foothold' ? 'You hear after the fact, and not always right. You cannot lift a hand here.' : h.ears.grade === 'thin' ? 'Only talk reaches you.' : 'Only the big things reach you, as news.'}</span></dd></>}
         {h.income !== undefined && <><dt><Hover tip="What your places here brought in last month.">Your takings</Hover></dt><dd>${h.income.toLocaleString()} last month</dd></>}
@@ -356,6 +357,7 @@ export function VenueRow({ v, showHood, picked }: { v: VenueView; showHood?: boo
         {v.manager && <> · run by <PersonLink p={v.manager} /></>}
         {v.earned !== undefined && v.earned > 0 && <> · ${v.earned.toLocaleString()} last month{v.run?.should ? `, about $${v.run.should.toLocaleString()} in an ordinary one` : ''}</>}
         {v.heat > 30 && <span className="blood"> · hot</span>}
+        {v.heat > 30 && v.ours && <> · <button type="button" className="plink" onClick={() => nav.go('law')}>cool it</button></>}
       </div>
       {v.notes && v.notes.length > 0 && <div className="small venue-notes">{cap(v.notes.join(' · '))}</div>}
       {v.run && <PlaceRun v={v} run={v.run} />}
