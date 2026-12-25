@@ -15,6 +15,7 @@ import { maybeNickname } from './acts';
 import { raise, seasonalPlayerEvents } from './events';
 import { directorDaily, directorMonthly } from './director';
 import { checkEnd, trackLine } from './ending';
+import { threadsWeekly } from './threads';
 import { layerThreeMonthly, layerThreeQuarterly, layerThreeYearly, layerTwoMonthly, layerTwoQuarterly, layerTwoYearly } from './layers';
 import { doRounds } from './rounds';
 
@@ -44,6 +45,7 @@ export function advanceDay(c: Ctx): boolean {
   const t = dateOf(w.day);
   const monthStart = t.d === 1;
   if (monthStart) monthly(c, t.m);
+  else if (w.day % 7 === 0) threadsWeekly(c);
   // what the street thinks of the player is measured once the day is done
   governStanding(w);
   return monthStart;

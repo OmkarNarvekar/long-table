@@ -87,9 +87,15 @@ export function threadsMonthly(c: Ctx) {
   try { threadsPass(c); } finally { c.w.metrics.threadMs = (c.w.metrics.threadMs ?? 0) + (performance.now() - t0); }
 }
 
-function threadsPass(c: Ctx) {
+/** Weekly: only the oath and the race for a chair, so that their stages are not rounded up to the monthly turn. */
+export function threadsWeekly(c: Ctx) {
+  if (!live(c.w).some((t) => t.kind === 'race' || t.kind === 'oath')) return;
+  threadsPass(c, true);
+}
+
+function threadsPass(c: Ctx, ladderOnly = false) {
   const { w, rng } = c;
-  const all = threadsOf(w);
+  const all = ladderOnly ? threadsOf(w).filter((t) => t.kind === 'race' || t.kind === 'oath') : threadsOf(w);
   const pl = me(c);
   let asked = 0;
   // the one that has waited longest goes first, so that no story starves behind another
@@ -111,7 +117,7 @@ function threadsPass(c: Ctx) {
       if ((asked >= 1 && t.heat < 60 && !rung(t)) || asked >= 2 || (w.pending.length >= 3 && !rung(t)) || w.pending.length >= 5) { t.next = w.day + rng.int(8, 20); continue; }
       asked++;
       t.next = w.day + 40;   // if the letter is answered, the story sets its own next day
-      raise(c, 'thread_beat', { th: t.id, st: t.stage, a: t.a, b: t.b ?? -1, who: t.c ?? -1, art: b.art, stamp: b.stamp });
+      raise(c, 'thread_beat', { th: t.id, st: t.stage, a: t.a, b: t.b ?? -1, who: t.c ?? -1, art: b.art, stamp: b.stamp, ...(rung(t) ? { rung: 1 } : {}) });
       continue;
     }
     if (b.me) { t.next = w.day + 20; continue; }   // the player is away or inside: it waits for him
@@ -121,6 +127,7 @@ function threadsPass(c: Ctx) {
     const out = pick.run(c);
     if (typeof out === 'string' && out) say(c, t, out);
   }
+  if (ladderOnly) return;
   // new stories begin from what is already true between people
   if (live(w).length < MAX_LIVE) {
     const circle = circleOf(c);
