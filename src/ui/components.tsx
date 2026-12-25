@@ -28,6 +28,7 @@ export function TipProvider({ children }: { children: ReactNode }) {
     setStack((s) => [...s.slice(0, level), { node, x: rect.left, y: rect.bottom, w: rect.width, h: rect.height }]);
   }, []);
   const leave = useCallback((level: number) => {
+    if (noHover()) return; // a phone sends no honest leave: a tap elsewhere closes it (below)
     clear(level);
     timers.current.set(level, window.setTimeout(() => setStack((s) => s.slice(0, level)), 220));
   }, []);

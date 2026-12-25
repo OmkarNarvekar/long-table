@@ -1,5 +1,5 @@
 import type { CrackCard, WarAct, WarCard, WarResult, WarRoomView } from '../../sim/warroom';
-import { DeadList, Loading, PersonLink, useNav } from '../components';
+import { DeadList, Hover, Loading, T, PersonLink, useNav } from '../components';
 import { useState } from 'react';
 import { useQuery } from '../hooks';
 import { PastWars } from './PastWars';
@@ -49,7 +49,7 @@ export function WarRoomScreen() {
       <div className="ledger-top">
         <div className="big-number"><span className="k">You are</span><span className="v cover-word">{v.you.rank}</span>{v.you.outfit && <span className="small muted">with {v.you.outfit}</span>}</div>
         <div className="big-number"><span className="k">Hours left today</span><span className="v">{v.you.hours}</span></div>
-        <div className="big-number"><span className="k">Your heat</span><span className="v">{v.you.heat}</span></div>
+        <div className="big-number"><span className="k"><T k="heat">Your heat</T></span><span className="v">{v.you.heat}</span></div>
         <div className="big-number"><span className="k">Where you sleep</span><span className="v cover-word">{v.you.hiding ? 'elsewhere' : 'at home'}</span>{v.you.hidingUntil && <span className="small muted">until {v.you.hidingUntil}</span>}</div>
       </div>
       <div className={`notice${quiet ? ' calm' : ''}`}>{v.you.line}</div>
@@ -151,12 +151,12 @@ function Crackdown({ cd, onAct }: { cd: CrackCard; onAct: (a: WarAct) => void })
       <div className="crack-lead">
         {cd.lead && <div><span className="small muted">Led by the {cd.leadTitle}</span><div className="cond big"><PersonLink p={cd.lead} /></div><div className="small">{cd.leadLine}</div></div>}
         <div className="will">
-          <span className="k">Its will</span>
+          <span className="k"><Hover tip="How much heart the crackdown has left.">Its will</Hover></span>
           <span className="op-bar"><i style={{ width: `${cd.will}%` }} /></span>
           <span className="small">{cd.willWord}</span>
         </div>
         <div className="will">
-          <span className="k">Scalps</span>
+          <span className="k"><Hover tip="What it has taken so far, against the number it needs.">Scalps</Hover></span>
           <span className="op-bar scalps"><i style={{ width: `${Math.min(100, (cd.scalps / Math.max(1, cd.appetite)) * 100)}%` }} /></span>
           <span className="small">{cd.scalps} of the {cd.appetite} it needs</span>
         </div>

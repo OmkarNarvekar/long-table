@@ -1,7 +1,7 @@
 import type { SeatsView } from '../../sim/view3';
 import type { ForceView } from '../../sim/force/view';
 import type { OfficeView } from '../../sim/office/view';
-import { Fold, Loading, money, PersonLink, useNav } from '../components';
+import { Fold, Hover, Loading, money, PersonLink, useNav } from '../components';
 import { useQuery } from '../hooks';
 import { Desk } from './Law';
 
@@ -37,8 +37,8 @@ export function SeatsScreen() {
       <p className="ink2">Every office in New Harrow has somebody in it, and everybody in one wants something. See to it and they remember. Pay them and they work for you by the month. Leave them alone and somebody else will not.</p>
       {o.shut && <div className="notice">{o.shut}</div>}
       <div className="ledger-top">
-        <div className="big-number"><span className="k">Cost</span><span className="v">{money(o.fees)}</span><span className="small muted">a month, police not counted</span></div>
-        <div className="big-number"><span className="k">Brought</span><span className="v">{money(o.gain)}</span><span className="small muted">last month</span></div>
+        <div className="big-number"><span className="k"><Hover tip="What the seats you hold cost you each month. The police are not counted.">Cost</Hover></span><span className="v">{money(o.fees)}</span><span className="small muted">a month, police not counted</span></div>
+        <div className="big-number"><span className="k"><Hover tip="What the seats you hold brought you last month.">Brought</Hover></span><span className="v">{money(o.gain)}</span><span className="small muted">last month</span></div>
       </div>
       <h4 className="seats-cover">Who looks out for you</h4>
       <div className="ledger-top">

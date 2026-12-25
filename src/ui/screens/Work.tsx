@@ -79,8 +79,8 @@ export function WorkScreen() {
       <p className="ink2">Jobs come to you from your capo, from your crew and from the street. Pick how it is done, pick who comes, settle the split, and run it. What suits a man raised on the docks does not suit a man with a college ring, and the street knows the difference.</p>
       <div className="you-strip">
         <div><span className="k">What you are</span><span className="v"><Hover tip={ARCH_DESC[v.you.archetype] ?? ''}>{v.you.word}</Hover></span></div>
-        <div><span className="k">Good at</span><span className="v">{v.you.specialities.join(', ') || 'nothing yet'}</span></div>
-        <div><span className="k">Scores</span><span className="v">{v.you.scores}</span></div>
+        <div><span className="k"><T k="trades">Good at</T></span><span className="v">{v.you.specialities.join(', ') || 'nothing yet'}</span></div>
+        <div><span className="k"><Hover tip="The big jobs, played out on a plan of the place, that you have taken on.">Scores</Hover></span><span className="v">{v.you.scores}</span></div>
         <div><span className="k">Hours today</span><span className="v">{v.you.hours} of {v.you.dayHours}</span></div>
         <Hover as="div" tip={<div className="small">What you can carry at once. An errand weighs one, a week's work two, a month of getting ready three. A better hand, a made man's place and men who run with you all raise it. You can always take one job, however big.</div>}>
           <span className="k">On your plate</span><span className="v">{v.you.load} of {v.you.capacity}</span>
@@ -240,18 +240,18 @@ function Job({ j, canLead, hours, onPlan, onUsual, onSend, onDrop }: { j: JobCar
       {j.meant && <div className="job-mark small">This was put aside for <PersonLink p={j.meant} />'s crew. Take it and {j.meant.first} will know who did.</div>}
       <div className="src small">{sourceLine(j)}{j.target && <> The mark: <PersonLink p={j.target} />.</>}</div>
       <dl className="figures">
-        {best && <div><dt>Pays</dt><dd>{payLine(u?.pay ?? best.pay)}</dd></div>}
+        {best && <div><dt><Hover tip="What the job should bring in.">Pays</Hover></dt><dd>{payLine(u?.pay ?? best.pay)}</dd></div>}
         <div><dt><Hover tip={FACT_TIP.Risk}>Risk</Hover></dt><dd>{j.danger}</dd></div>
       </dl>
       <dl className="facts small">
-        {j.ground && <><dt>Ground</dt><dd>{j.ground}</dd></>}
+        {j.ground && <><dt><Hover tip="Where the job is.">Ground</Hover></dt><dd>{j.ground}</dd></>}
         <dt>Crew</dt><dd>{j.crew[0] === j.crew[1] ? j.crew[0] : `${j.crew[0]} to ${j.crew[1]}`}{j.roles.length > 0 && <>: {j.roles.map((r, i) => <span key={r.role}>{i > 0 && ', '}<Hover tip={r.desc}>{r.label}</Hover></span>)}</>}</dd>
         {j.score ? <><dt>Ways in</dt><dd>{j.approaches.length === 1 ? j.approaches[0].label.toLowerCase() : `${j.approaches.length}, and a plan of the place`}</dd></> : u ? <><dt>The usual way</dt><dd>{u.way.toLowerCase()}, {u.crew.length ? `with ${andList(u.crew.map((x) => x.n))}` : 'on your own'}: {u.p} in 100{u.short > 0 && <span className="blood">, {u.short === 1 ? 'a man' : `${u.short} men`} short</span>}</dd></> : best && <><dt>Best way</dt><dd>{best.label.toLowerCase()}, {best.odds}</dd></>}
         {j.send && <><dt>Or send a man</dt><dd>{j.send.n}{j.send.crew.length ? `, with ${andList(j.send.crew)}` : ''}: {j.send.p} in 100. A fifth of what is left after the house's share comes up to you, and the risk is his.</dd></>}
         <dt><Hover tip={FACT_TIP.Takes}>Takes</Hover></dt><dd>{j.takes}</dd>
         <dt><Hover tip={FACT_TIP.Weighs}>Weighs</Hover></dt><dd>{j.loadWord}</dd>
         {best && <><dt><Hover tip={FACT_TIP.Heat}>Heat</Hover></dt><dd>{heatWord(u?.heat ?? best.heat)}</dd></>}
-        <dt>Until</dt><dd>{j.expires}</dd>
+        <dt><Hover tip="When the offer lapses and somebody else takes it.">Until</Hover></dt><dd>{j.expires}</dd>
       </dl>
       <div className="foot">
         <button className="btn" onClick={onDrop} title={j.meant ? `Leave it to ${j.meant.first}.` : 'Turn it down. Whoever brought it will take it as a small slight.'}>Let it go</button>
@@ -322,9 +322,9 @@ function PlanJob({ j, onClose }: { j: JobCard; onClose: () => void }) {
                 <div className="big">{p.odds.word}</div>
                 <div className="small muted">about {Math.round(p.odds.p * 100)} in 100</div>
                 <dl className="facts small">
-                  <dt>Your end</dt><dd>{payLine(p.odds.pay)}</dd>
-                  <dt>Heat</dt><dd>{heatWord(p.odds.heat)}{cautions.length > 0 && a.heat !== p.odds.heat && <span className="muted"> ({a.heat} down to {p.odds.heat})</span>}</dd>
-                  <dt>Risk</dt><dd>{p.odds.danger}</dd>
+                  <dt><Hover tip="What comes to you.">Your end</Hover></dt><dd>{payLine(p.odds.pay)}</dd>
+                  <dt><T k="heat">Heat</T></dt><dd>{heatWord(p.odds.heat)}{cautions.length > 0 && a.heat !== p.odds.heat && <span className="muted"> ({a.heat} down to {p.odds.heat})</span>}</dd>
+                  <dt><Hover tip="How rough it gets for the men on it if it goes wrong.">Risk</Hover></dt><dd>{p.odds.danger}</dd>
                 </dl>
                 {p.odds.notes.length > 0 && <ul className="notes">{p.odds.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>}
               </div>
@@ -404,7 +404,7 @@ function Deniables({ v }: { v: WorkView }) {
             <div className="top"><PersonLink p={d.ref} /><span className="muted small">{d.jobs} {d.jobs === 1 ? 'job' : 'jobs'}{d.busy ? ', on a job now' : ''}{d.caught ? ', held' : ''}</span></div>
             <div className="small">{d.line}</div>
             <div className="nerves" title="How close they are to cracking">
-              <span className="k">Nerves</span><span className="track"><i style={{ width: `${Math.min(100, d.nerves)}%` }} className={d.nerves >= 70 ? 'bad' : ''} /></span><span className="num">{d.nerves}</span>
+              <span className="k"><Hover tip="How close they are to cracking.">Nerves</Hover></span><span className="track"><i style={{ width: `${Math.min(100, d.nerves)}%` }} className={d.nerves >= 70 ? 'bad' : ''} /></span><span className="num">{d.nerves}</span>
             </div>
             <div className="actions compact">
               {d.actions.map((b) => (

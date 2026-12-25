@@ -17,7 +17,7 @@ export function LedgerScreen() {
       <div className="ledger-top">
         <div className="big-number"><span className="k">In your pocket</span><span className="v">{money(l.wealth)}</span></div>
         <div className="big-number"><span className="k">Came in last month</span><span className="v">{money(l.lastMonth)}</span></div>
-        {l.outfit && <div className="big-number"><span className="k">Kick-up to {l.outfit.name}</span><span className="v">{l.outfit.kickup}%</span></div>}
+        {l.outfit && <div className="big-number"><span className="k"><T k="kickup">Kick-up</T> to {l.outfit.name}</span><span className="v">{l.outfit.kickup}%</span></div>}
       </div>
 
       <div className="columns">
