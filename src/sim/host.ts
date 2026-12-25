@@ -23,6 +23,7 @@ import { cmdHeir, cmdKin, cmdMatch, kinView, matchView } from './kinview';
 import { setPlace, type PlaceSetting } from './ground';
 import { migrate } from './migrate';
 import { wire } from './wire';
+import { cmdHand } from './chainletters';
 import { clearHalt, cmdRounds, type RoundsCmd } from './rounds';
 import { jobPlanView, lawView, seatsView, workView, yardView } from './view3';
 import { forceView } from './force/view';
@@ -117,6 +118,7 @@ export type Command =
   | { c: 'weekly'; target: number; on: boolean }
   | { c: 'letgo'; key: string }
   | { c: 'job_send'; job: number }
+  | { c: 'hand'; id?: number }
   | { c: 'crew_name'; name: string }
   | { c: 'job_plan'; job: number; approach: string; crew: number[]; cut: Job['cut']; cautions?: string[] }
   | { c: 'score'; job: number; act: ScoreAct }
@@ -322,6 +324,7 @@ export class SimHost {
       case 'weekly': return putOnWeekly(this.c, cmd.target, cmd.on);
       case 'letgo': return letGo(this.c, cmd.key);
       case 'job_send': return cmdSendJob(this.c, cmd.job);
+      case 'hand': return cmdHand(this.c, cmd.id);
       case 'crew_name': return cmdCrewName(this.c, cmd.name);
       case 'job_plan': return cmdPlanJob(this.c, cmd.job, cmd.approach, cmd.crew, cmd.cut, cmd.cautions);
       case 'score': return cmdScore(this.c, cmd.job, cmd.act);

@@ -14,7 +14,10 @@ import { CAT_LABEL, JOB, ROLE_DESC, ROLE_LABEL } from './data/jobs';
 import { LEVELS, TRADE, TRADE_KEYS } from './data/trades';
 import { aptitude, levelAt, schoolBar, schoolCost, tradeLevel, tradesOf } from './trades';
 import { PRECAUTIONS, priceOf, whyNot } from './precautions';
-import { approachOk, archetype, ARCHETYPE_WORD, boardOf, cautionCost, cautionsFor, cautionWhy, crewCandidates, jobCapacity, jobLoad, jobNoun, jobParts, leaderFit, sendPlan, loadOf, oddsOf, ownIdeas, paceWord, runningJobs, specialities, usualPlan } from './jobs';
+import { approachOk, archetype, ARCHETYPE_WORD, boardOf, cautionCost, cautionsFor, cautionWhy, crewCandidates, jobCapacity, jobLoad, jobNoun, jobParts, leaderFit, sendPlan, loadOf, oddsOf, ownIdeas, paceWord, runningJobs, seriousWork, specialities, usualPlan } from './jobs';
+import { muddleOf, relay } from './hands';
+import { chainView, type ChainView } from './chainview';
+import type { JobDef } from './data/jobs';
 import { deniableLine, deniablesOf } from './deniables';
 import { HOLD_LABEL, holdOf, holderOf, ownerOf, payFor, seatOpen, seatsOf, policeCover, courtCover, fedCover, pressCover, prisonCover } from './seats';
 import { INSTITUTIONS, SEAT_DEFS } from './data/seats';
@@ -50,7 +53,7 @@ export interface JobCard {
   load: number; loadWord: string; fits: boolean; noFit?: string;
   /** How he would do it without thinking: what "the usual way" does, and where the planning sheet starts. */
   /** The man he could send in his place, when he has men to send. */
-  send?: { n: string; p: number; pay: [number, number]; crew: string[] };
+  send?: { n: string; p: number; pay: [number, number]; crew: string[]; /** Who could say afterwards whose word it was, and the chance it is passed on wrong. */ names?: string; mid?: string; muddle?: number };
   usual?: { approach: string; way: string; crew: { id: number; n: string }[]; p: number; pay: [number, number]; heat: number; short: number };
   /** A big score: it has a file, a plan and a night of its own (sim/heist), and not the ordinary planning sheet. */
   score?: 1;
@@ -143,7 +146,7 @@ function card(w: World, job: Job): JobCard {
     approaches: aps, def: best?.key ?? aps[0]?.key ?? '', danger: oddsOf(w, job, best?.key, [], 'even').danger, takes: paceWord(job.def, JOB[job.def].months ?? 0),
     load, loadWord: load === 1 ? 'an errand' : load === 2 ? 'a week\'s work' : 'a month of your time', fits, noFit: fits ? undefined : `That would be ${load} more on top of the ${carrying} you are carrying, and you can carry ${room}.`,
     ...(us ? { usual: { approach: us.approach, way: agree(def.approaches.find((x) => x.key === us.approach)!.label, mark), crew: us.crew.map((id) => ({ id, n: w.people[id].first })), p: Math.round(us.odds.p * 100), pay: us.odds.pay, heat: us.odds.heat, short: Math.max(0, def.crew[0] - us.crew.length) } } : {}),
-    ...(sp ? { send: { n: `${sp.dep.first} ${sp.dep.last}`, p: Math.round(sp.odds.p * 100), pay: sp.odds.pay.map((x) => Math.round(x * (1 - (pl && pl.outfitId !== null ? w.outfits[pl.outfitId]?.kickup ?? 0.3 : 0.3)) * 0.2 / 10) * 10) as [number, number], crew: sp.crew.map((id) => w.people[id].first) } } : {}),
+    ...(sp ? { send: { n: `${sp.dep.first} ${sp.dep.last}`, p: Math.round(sp.odds.p * 100), pay: sp.odds.pay.map((x) => Math.round(x * (1 - (pl && pl.outfitId !== null ? w.outfits[pl.outfitId]?.kickup ?? 0.3 : 0.3)) * 0.2 / 10) * 10) as [number, number], crew: sp.crew.map((id) => w.people[id].first), ...sentWord(w, def, sp.dep) } } : {}),
     ...(isScore(job) ? { score: 1 as const } : {}),
     ...(job.eye && P(w, job.eye.by) ? { eye: { by: ref(w, P(w, job.eye.by)!, src), until: fmtDate(job.eye.day) } } : {}),
     ...(job.meant !== undefined && isAlive(P(w, job.meant)) ? { meant: ref(w, P(w, job.meant)!, src) } : {}),
@@ -331,7 +334,16 @@ export interface LawView {
   cases: CaseRow[]; rats: { ref: PersonRef; outfit: string; status: string }[]; scandals: { date: string; text: string }[];
   cover: { label: string; word: string }[]; trouble: string[];
   precautions: PrecautionView[];
+  chain: ChainView;
 }
+/** Who could say afterwards whose word it was, if the player sends this man, and the chance it reaches him wrong. */
+function sentWord(w: World, def: JobDef, dep: Person): { names?: string; mid?: string; muddle?: number } {
+  const pl = me(w);
+  if (!pl || !seriousWork(def)) return {};
+  const via = relay(w, pl, dep), low = via.length > 1 ? w.people[via[via.length - 2]] : dep;
+  return { names: low.first, ...(via.length > 1 ? { mid: w.people[via[0]].first, muddle: Math.max(1, Math.round(muddleOf(w, via) * 100)) } : {}) };
+}
+
 export interface PrecautionView { key: string; label: string; blurb: string; effect: string; price: number; on: boolean; enabled: boolean; reason?: string }
 const AGENCY: Record<string, string> = { police: 'Police detective bureau', da: "District Attorney's office", tax: 'Revenue agents', narcotics: 'Federal narcotics bureau', federal: 'Federal bureau' };
 const PHASE: Record<string, string> = { surveillance: 'Watching', sources: 'Working sources', grand_jury: 'Before a grand jury', indicted: 'Indictments handed down', closed: 'Closed' };
@@ -371,6 +383,7 @@ export function lawView(w: World): LawView {
     cases: cases.sort((a, b) => Number(b.you) - Number(a.you)), rats, scandals: law.scandals.slice(-6).reverse().map((s) => ({ date: fmtMonth(s.day), text: s.text })),
     cover: [{ label: 'Police', word: coverWord(policeCover(w, oid, pl?.hood)) }, { label: 'Courts', word: coverWord(courtCover(w, oid)) }, { label: 'Federal', word: coverWord(fedCover(w, oid)) }],
     trouble,
+    chain: chainView(w, (p) => ref(w, p, src)),
     precautions: PRECAUTIONS.map((p) => { const reason = whyNot(w, p); return { key: p.key, label: p.label, blurb: p.blurb, effect: p.effect, price: priceOf(w, p), on: (w.player.precautions ?? []).includes(p.key), enabled: !reason, reason }; }),
   };
 }

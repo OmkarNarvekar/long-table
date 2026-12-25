@@ -1586,3 +1586,12 @@ main.page > *:nth-child(2) { animation-delay: .04s; } main.page > *:nth-child(3)
 .gripe:last-child { border-bottom: 0; }
 .gripe-head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
 .gripe p { margin: 4px 0 8px; }
+
+/* whose word it was (Law screen) */
+.chain-path { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 4px 0; }
+.chain-path i { font-size: 13.5px; color: var(--ink-3); margin-right: 8px; }
+.chain-path .tag { margin-left: 6px; }
+.hand-row { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--rule); }
+.hand-row .foot { display: flex; gap: 8px; }
+.hand-pick { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+@media (max-width: 640px) { .hand-row { grid-template-columns: 1fr; } }

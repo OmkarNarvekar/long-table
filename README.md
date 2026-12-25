@@ -83,6 +83,8 @@ witnesses, pulling strings at City Hall, handing a rival to the feds instead, or
 the avenue and asks for war work; a capo commits his crew and buys detectives; the boss sets the posture and gives the
 orders nobody says out loud.
 
+**Whose word it was.** A serious order comes down through somebody, and each man can name only the one who told him. A capo gives his men their orders himself, or keeps a right hand they go through, named or dropped in one press on the Department page or the man's own. When somebody low down talks, the case climbs one man at a time, and there are five ways to take a link out: look after him, send him abroad, ask him to do the years, sit his brother in the courtroom, or have him killed. Everybody else in the city plays by the same rules, and sometimes the link is you.
+
 The Department (`W`) is the biggest outfit in the city, and nobody beats it. It has a boss with a chair, captains who hold
 ground, three sides that can't stand each other, and money that goes upstairs every month. A captain has terms: so much a
 month, and the things he won't have on his streets. He needs arrests, quiet and a commissioner who's pleased with him, and

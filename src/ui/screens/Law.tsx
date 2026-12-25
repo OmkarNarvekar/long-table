@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { LawView, PrecautionView } from '../../sim/view3';
+import type { ChainView } from '../../sim/chainview';
 import type { Choice, DeskView, ForceView } from '../../sim/force/view';
 import { Fold, Hover, Loading, money, PersonLink, Portrait, T, useNav } from '../components';
 import { useQuery } from '../hooks';
@@ -83,6 +84,43 @@ export function Desk({ d, cmd = 'force', tone = '' }: { d: Omit<DeskView, 'sideK
       )}
       {g && <Choices key={g.key} list={g.choices} seat={d.id} title={d.called} cmd={cmd} />}
     </article>
+  );
+}
+
+/** Whose word it was: the man the player's orders go through, who could name him, and how far up they have asked. */
+function Chain({ v }: { v: ChainView }) {
+  const nav = useNav();
+  const [picking, setPicking] = useState(false);
+  const hand = async (id?: number) => { const r = await sim.command<string>({ c: 'hand', id }); setPicking(false); if (r) nav.toast(r); nav.refresh(); };
+  if (!v.rank && !v.names.length && !v.you.length && !v.trails.length && !v.carrying && !v.carries.length) return null;
+  const asking = v.trails.filter((t) => !t.over).length;
+  return (
+    <Fold id="dept.chain" title="WHOSE WORD IT WAS" tone={asking ? 'blood' : undefined} aside={asking ? 'they are asking' : v.names.length ? `${v.names.length} could name you` : 'nobody could name you'}>
+      {v.trails.map((t, i) => (
+        <div key={i} className={`case${t.over ? '' : ' you'}`}>
+          <div className="cond"><b><T k="chain">Up the chain</T>: {t.what}</b></div>
+          <div className="chain-path">{t.path.map((p, k) => <span key={p.ref.id}>{k > 0 && <i aria-hidden="true">told by</i>}{p.you ? <b>you</b> : <PersonLink p={p.ref} />}{p.spoke && <span className="tag blood">talked</span>}</span>)}</div>
+          <div className="small">{t.line}</div>
+        </div>
+      ))}
+      {v.rank && (
+        <div className="hand-row">
+          <div><span className="small-caps"><T k="righthand">Right hand</T></span> {v.hand ? <><PersonLink p={v.hand.ref} /> <span className="small muted">since {v.hand.since}, <T k="muddle">{v.hand.muddle} in 100 passed on wrong</T></span></> : <span>Nobody. You give your orders yourself. <span className="small muted">{v.want}</span></span>}</div>
+          <div className="foot">
+            {v.hand && <button className="btn" onClick={() => void hand()}>Do without</button>}
+            {v.could.length > 0 && <button className="btn" aria-expanded={picking} onClick={() => setPicking(!picking)}>{v.hand ? 'Change him' : 'Name one'}</button>}
+          </div>
+          {picking && <div className="hand-pick">{v.could.map((p) => <button key={p.ref.id} className="act" onClick={() => void hand(p.ref.id)}><span className="l">{p.ref.name}</span><span className="h">{p.note}</span></button>)}</div>}
+        </div>
+      )}
+      {v.carrying && <p className="small">You carry the word of <PersonLink p={v.carrying} />. You are his <T k="righthand">right hand</T>.</p>}
+      {v.names.length > 0 && <div className="tab-label"><span><T k="cannameyou">Who can name you</T></span></div>}
+      {v.names.map((r) => <div key={r.ref.id} className="mem"><span><PersonLink p={r.ref} />{r.note && <span className="tag">{r.note}</span>} <span className="small ink2">{r.list}</span></span><span className={`wt${r.bad ? ' blood' : ''}`}>{r.word}</span></div>)}
+      {v.you.length > 0 && <div className="tab-label"><span><Hover tip="The men who gave you the word for something. If the law ever turns you, these are the names they want.">Whom you can name</Hover></span></div>}
+      {v.you.map((r) => <div key={r.ref.id} className="mem"><span><PersonLink p={r.ref} /> <span className="small ink2">{r.list}</span></span></div>)}
+      {v.carries.length > 0 && <div className="tab-label"><span><T k="carrying">Doing your years</T></span></div>}
+      {v.carries.map((r) => <div key={r.ref.id} className="mem"><span><PersonLink p={r.ref} /> <span className="small ink2">{r.what}, until {r.until}</span></span><span className={`wt${r.missed ? ' blood' : ''}`}>{money(r.pay)} a month{r.missed ? `, ${r.missed} missed` : ''}</span></div>)}
+    </Fold>
   );
 }
 
@@ -180,6 +218,8 @@ export function LawScreen() {
           </div>
         ))}
       </Fold>
+
+      <Chain v={v.chain} />
 
       <Fold id="dept.head" title="KEEPING YOUR HEAD DOWN" aside={`${v.precautions.filter((p) => p.on).length || 'nothing'} in place`} shut>
         <p className="small muted">Paid by the month, kept until you let them go.</p>

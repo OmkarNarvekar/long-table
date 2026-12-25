@@ -4,7 +4,7 @@ import { dateOf, YEAR, yearOf } from './calendar';
 import { fade as precautionFade } from './precautions';
 import { eraMod } from './era';
 import type { Agency, Deed, Defendant, Evidence, EvidenceKind, Investigation, LawState, Outfit, Person, PrisonKey, Seat, World } from './types';
-import { age, chron, ensureIndex, has, isAlive, isInside, nid, P, remember, skill, type Ctx } from './world';
+import { age, chron, ensureIndex, has, isAlive, isAway, isInside, nid, P, remember, skill, type Ctx } from './world';
 import { first, nm, numberWord } from './text';
 import { members } from './outfits';
 import { cover, courtCover, crusading, fedCover, holdOf, HOLD_FACTOR, holderOf, policeCover, pressCover, seatsOf, startCrusade } from './seats';
@@ -87,7 +87,10 @@ export function onMurder(c: Ctx, actor: Person, target: Person, deed: Deed) {
   if (inf) {
     const inv = (w.cases ?? []).find((x) => x.id === inf.inv);
     if (inv) {
-      for (const e of inv.evidence) if (e.source === target.id && (e.kind === 'informant' || e.kind === 'witness')) e.lost = true;
+      for (const e of inv.evidence) if (e.source === target.id && (e.kind === 'informant' || e.kind === 'witness')) {
+        // what he had already sworn to a grand jury can still be read out, though it is worth less without him
+        if (e.trail && inv.phase === 'grand_jury') e.w = Math.ceil(e.w / 2); else e.lost = true;
+      }
       const lead = P(w, inv.lead);
       if (lead && isAlive(lead)) {
         remember(w, lead.id, actor.id, { kind: 'wound', act: 'killed_my_witness', w: 55, victim: target.id });
@@ -121,11 +124,14 @@ export function addEvidence(inv: Investigation, kind: EvidenceKind, against: num
 
 // ---------------------------------------------------------------- strength of a case
 
+/** A man who has left the country can't be put on the stand: what he said waits for him. */
+const outOfReach = (w: World, e: Evidence) => e.source !== undefined && (e.kind === 'informant' || e.kind === 'witness') && isAway(w, w.people[e.source]);
+
 /** How much a case has on a person. Insulation protects the top until the Enterprise Act makes the organisation the crime. */
 export function caseStrength(w: World, inv: Investigation, pid: number): number {
   let direct = 0, others = 0;
   for (const e of inv.evidence) {
-    if (e.lost) continue;
+    if (e.lost || outOfReach(w, e)) continue;
     if (e.against === pid) direct += e.w;
     else others += e.w;
   }

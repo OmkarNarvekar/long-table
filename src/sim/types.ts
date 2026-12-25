@@ -157,6 +157,9 @@ export interface Person {
   askedBoss?: number;       // when he last took one to the boss
   career?: Career;          // a sponsored path into a seat of power
   legit?: boolean;          // kept out of the life: never asked in, never handed a crime role
+  hand?: Hand;              // the man his orders go through, if he keeps one
+  handsLost?: number;       // how many right hands of his have come to a bad end: the next man counts them
+  passed?: number;          // the last day he was thanked for carrying somebody's word
   fugitive?: number;        // day they went over the wall
   // the work
   cutout?: Cutout;          // a deniable: works for someone off the books
@@ -237,6 +240,7 @@ export interface Job {
   text?: string;
   player?: boolean;
   by?: number;              // who sent him: a man of his went out in his place and the job is his, so the money comes up to him and the blame with it
+  garbled?: number;         // the man in the middle who passed the order on wrong
   byTake?: number;          // what came up to that man, so the account can say it
   twist?: string;           // which premise of the kind it is (see Twist in data/jobs.ts), chosen when it was made
   note?: string;            // a premise written for this one job alone: the loose end a finished job left
@@ -514,7 +518,15 @@ export interface Operation {
 }
 
 /** A piece of work, and who was there (see knows.ts). Any of them can tell somebody about it. */
-export interface Work { id: number; day: number; what: string; hood: number; outfit: number | null; leader: number; men: number[]; wt: number; told?: number[] }
+export interface Work { id: number; day: number; what: string; hood: number; outfit: number | null; leader: number; men: number[]; wt: number; told?: number[];
+  /** The men the order came down through, nearest the work first, the one who gave the word last. Each can name only the next (hands.ts). */
+  via?: number[] }
+/** The man a capo, a boss or his number two sends his orders through, and why he picked him (hands.ts). */
+export interface Hand { who: number; since: number; why: 'trust' | 'patsy' }
+/** A case working its way up from the man who did a thing to the man who wanted it done (chain.ts). `at` is the highest man who has talked. */
+export interface Trail { work: number; what: string; path: number[]; at: number; since: number; heard?: number[]; tried?: number[]; pushed?: number; end?: number; how?: 'top' | 'cut' | 'cold' }
+/** A man doing time for something somebody else ordered, and what his family is paid while he does it. */
+export interface Carry { who: number; by: number; what: string; until: number; pay: number; missed: number; work: number }
 /** A crackdown the player has had word of, before it lands (see brew.ts). */
 export interface Brew { outfit: number; level: 'city' | 'federal'; why: string; since: number; due: number; heat0: number; did: string[] }
 /** Where a man of another outfit is tonight, when he is not where he should be (see out.ts). */
@@ -823,6 +835,8 @@ export interface Metrics {
   ploys?: number; ploysOut?: number; ployCalls?: number; slyRises?: number; harmless?: number;
   poached?: number; workRuled?: number; gripesFixed?: number; gripesRefused?: number;
   schismsBrewed?: number; schismsSplit?: number; schismsEnded?: number;
+  handsNamed?: number; handsDropped?: number; garbled?: number; trails?: number; climbs?: number; trailTops?: number; bossNamed?: number;
+  cutKill?: number; cutAway?: number; cutKin?: number; cutCarry?: number; cutPay?: number; cutMissed?: number; leftOpen?: number;
   gaveUp?: number; crackdownsAverted?: number;
   aims?: Record<string, [number, number]>; // the season's aim by kind: [asked, met]
   murders: number; beatings: number; betrayals: number; insults: number; favours: number; favoursCalled: number;
@@ -951,6 +965,7 @@ export interface World {
   seats?: Seat[];
   elections?: Election[];
   cases?: Investigation[];
+  carries?: Carry[];        // men doing time for somebody else's order
   work?: Work[];            // what was done, and who was there
   brew?: Brew;
   outs?: Record<number, Out>;
@@ -1027,7 +1042,7 @@ export interface Election {
 export type Agency = 'police' | 'da' | 'tax' | 'narcotics' | 'federal';
 export type CasePhase = 'surveillance' | 'sources' | 'grand_jury' | 'indicted' | 'closed';
 export type EvidenceKind = 'witness' | 'wiretap' | 'financial' | 'informant' | 'physical';
-export interface Evidence { kind: EvidenceKind; against: number; w: number; day: number; source?: number; what: string; lost?: boolean; murder?: boolean }
+export interface Evidence { kind: EvidenceKind; against: number; w: number; day: number; source?: number; what: string; lost?: boolean; murder?: boolean; trail?: boolean }
 export interface Defendant {
   id: number; charge: string; bail: boolean;
   verdict?: 'guilty' | 'acquitted' | 'plea' | 'dropped' | 'dead' | 'fled'; years?: number;
@@ -1060,6 +1075,8 @@ export interface Investigation {
   ended?: number;
   outcome?: string;
   why: string;
+  trail?: Trail;            // the order it is following up the chain
+  worked?: number[];        // the orders it has already followed as far as they go
 }
 
 export interface Informant {
