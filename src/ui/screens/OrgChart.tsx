@@ -155,12 +155,18 @@ function NameIt({ name }: { name?: string }) {
   );
 }
 
+/** The word for how tight a crew is, and what it does and what moves it. */
+export function TightWord({ t }: { t: { word: string; note: string; n: number } }) {
+  const odds = t.n >= 62 ? 'Tight crews work better, by up to four points on the odds of a job they do together.' : t.n <= 38 ? 'Loose crews work worse, by as much as four points off the odds of a job they do together.' : 'A middling crew changes nothing on a job. Tighter helps by up to four points, looser costs as much.';
+  return <Hover tip={<><h5>{cap(t.word)}</h5><div>{t.note}</div><div>{odds}</div><div>Work done together and fair splits bring a crew closer. So does a lawyer for a man inside, and standing up for one who was wronged. Men who trust their capo settle higher. Losses, small ends, insults nobody answers, and two men who cannot share a room pull it apart.</div></>}><span className="term">{t.word}</span></Hover>;
+}
+
 /** How a crew stands with itself, and what it is known for. */
 function CrewWords({ k }: { k: OrgCrew }) {
   if (!k.tight && !k.known) return null;
   return (
     <div className="small ink2">
-      {k.tight && <Hover tip={<><h5>{cap(k.tight.word)}</h5><div>{k.tight.note}</div><div>{k.tight.n >= 62 ? 'Tight crews work better, by up to four points on the odds of a job they do together.' : k.tight.n <= 38 ? 'Loose crews work worse, by as much as four points off the odds of a job they do together.' : 'A middling crew changes nothing on a job. Tighter helps by up to four points, looser costs as much.'}</div><div>Work done together and fair splits bring a crew closer. So does a lawyer for a man inside, and standing up for one who was wronged. Men who trust their capo settle higher. Losses, small ends, insults nobody answers, and two men who cannot share a room pull it apart.</div></>}><span className="term">{k.tight.word}</span></Hover>}
+      {k.tight && <TightWord t={k.tight} />}
       {k.known && <>{k.tight ? ' · ' : ''}<Hover tip={<><h5>Known for it</h5><div>Most of what they have done lately is one kind of work. More of it comes their way and they are better at it, and the police know it too.</div></>}><span className="term">known for {k.known}</span></Hover></>}
     </div>
   );

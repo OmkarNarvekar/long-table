@@ -2,7 +2,7 @@
 import { rankPhrase } from './text';
 import { titleOf } from './data/titles';
 import { deedsIn } from './hoodwork';
-import { leads, capRank } from './crews';
+import { leads, capRank, myCrewTight } from './crews';
 import { placeNotes, placeView } from './ground';
 import { fmtDate, fmtMonth, yearOf } from './calendar';
 import { RACKETS, VENUE_KINDS } from './data/rackets';
@@ -192,6 +192,7 @@ export function familyView(w: World): FamilyView {
       }),
       ops: w.ops.filter((x) => !x.done && x.outfit === o.id && (high || x.leader === pl.id || x.team.includes(pl.id) || P(w, x.leader)?.capo === pl.capo)).map((x) => ({ id: x.id, text: describeOp(w, x), progress: Math.min(100, Math.round(x.progress)), mine: x.leader === pl.id || !!x.player })),
       you: { rank: pl.rank, title: rankPhrase(w, pl), titleNote: titleOf(o.heritage, pl.rank)?.note, capo: P(w, pl.capo) ? ref(w, P(w, pl.capo)!, src) : undefined, faction: pl.faction },
+      crew: myCrewTight(w) ? { tight: myCrewTight(w)!, yours: pl.rank !== 'soldier' && pl.rank !== 'associate' } : undefined,
       oath: o.kind === 'family' && pl.rank === 'associate' && !pl.traits.includes('made') ? oathView(w, o, pl, src) : undefined,
       kind_label: o.kind === 'family' ? 'a Family' : o.kind === 'crew' ? 'a crew' : o.kind === 'syndicate' ? 'a syndicate' : 'a street gang',
     };
@@ -224,7 +225,7 @@ export function ledgerView(w: World): LedgerView {
   return {
     wealth: pl ? Math.round(pl.wealth) : 0, lastMonth,
     lines: led.slice(0, 40).map((l) => ({ date: fmtDate(l.day), line: cap(l.line), amount: l.amount })),
-    mine, crew, family,
+    mine, crew, family, crewTight: myCrewTight(w),
     outfit: o && high ? { name: o.name, cash: Math.round(o.cash), clean: Math.round(o.clean), kickup: Math.round(o.kickup * 100), income: (o.income ?? []).slice(), washes, fronts: venuesOf(w, o).filter((v) => v.front).length } : o ? { name: o.name, kickup: Math.round(o.kickup * 100) } : undefined,
     ...book, word: wordOfTrouble(w, src),
   };
