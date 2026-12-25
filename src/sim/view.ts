@@ -97,7 +97,7 @@ export function ref(w: World, p: Person, src?: Set<number>, intel?: number): Per
   const lvl = intel ?? intelOn(w, p.id, src).level;
   const pl = w.people[w.player.charId];
   return {
-    id: p.id, name: nm(p), first: p.first, last: p.last, nick: p.nick, sex: p.sex, age: age(w, p), alive: isAlive(p),
+    id: p.id, name: nm(p), first: p.first, last: p.last, nick: p.nick, nickWhy: p.nickWhy, sex: p.sex, age: age(w, p), alive: isAlive(p),
     house: w.houses[p.houseId]?.name ?? p.last, houseId: p.houseId, rank: p.rank, role: roleLabel(p), intel: lvl,
     died: p.died !== undefined ? fmtDate(p.died) : undefined, heritage: p.heritage, standing: Math.round(p.standing),
     portraitSeed: p.id * 7919 + p.born, traits: lvl >= 1 ? p.traits.filter((t) => (TRAITS[t]?.group === 'earned' || lvl >= 2) && (lvl >= 3 || p.id === pl?.id || !!w.player.marks?.[`face${p.id}`] || !masked(p, t))) : [],
@@ -107,12 +107,21 @@ export function ref(w: World, p: Person, src?: Set<number>, intel?: number): Per
   };
 }
 
+/** In plain words: what the thing was, who did it and to whom, and whether he saw it or only heard. */
+export function memoryHelp(w: World, m: import('./types').Memory): string {
+  const d = m.deed !== undefined ? w.deeds.find((x) => x.id === m.deed) : undefined;
+  const who = P(w, m.subject), to = m.victim !== undefined ? P(w, m.victim) : undefined;
+  const what = (d?.act ?? m.act).replace(/_/g, ' ');
+  const how = m.act === 'reputation' ? 'Not seen first-hand: it came by talk, and talk improves.' : m.act.startsWith('saw_') ? 'Seen first-hand.' : m.inherited ? 'Handed down in the family.' : 'Done to them or theirs, or in front of them.';
+  return `${what.charAt(0).toUpperCase()}${what.slice(1)}${who ? `, by ${who.first} ${who.last}` : ''}${to ? `, to ${to.first} ${to.last}` : ''}${d?.place ? `, at ${d.place}` : ''}, ${yearOf(m.day)}. ${how}`;
+}
+
 function memView(w: World, holder: Person, r: Rel, you: boolean): MemoryView[] {
   return r.mems.slice().sort((a, b) => b.w - a.w).map((m) => {
     const v = kindVec(m.kind);
     const contrib: Partial<Record<FeelingKey, number>> = {};
     for (const k of FEELINGS) { const x = Math.round(v[k] * m.w); if (x) contrib[k] = x; }
-    return { id: m.id, line: memoryLine(w, holder, m, you), kind: m.kind, weight: Math.round(m.w), w0: Math.round(m.w0), year: yearOf(m.day), inherited: !!m.inherited, told: m.told ?? 0, contrib };
+    return { id: m.id, line: memoryLine(w, holder, m, you), kind: m.kind, weight: Math.round(m.w), w0: Math.round(m.w0), year: yearOf(m.day), inherited: !!m.inherited, told: m.told ?? 0, contrib, help: memoryHelp(w, m) };
   });
 }
 
@@ -214,7 +223,7 @@ export function dossier(w: World, id: number): Dossier | undefined {
       const h = hatred(w, p.id, b);
       const rr = getRel(w, p.id, b)!;
       const top = rr.mems.slice().sort((x, y) => y.w - x.w)[0];
-      if (h >= 22) grudges.push({ who: ref(w, q, src), level: grudgeLevel(w, p.id, b), hatred: Math.round(h), line: top ? memoryLine(w, p, top, false) : undefined });
+      if (h >= 22) grudges.push({ who: ref(w, q, src), level: grudgeLevel(w, p.id, b), hatred: Math.round(h), line: top ? memoryLine(w, p, top, false) : undefined, help: top ? memoryHelp(w, top) : undefined });
       else if (rr.f.affection >= 30 && q.houseId !== p.houseId && !p.friends?.includes(q.id)) bonds.push({ who: ref(w, q, src), affection: rr.f.affection, line: top && (top.kind === 'bond' || top.kind === 'debt') ? memoryLine(w, p, top, false) : undefined });
     }
     const row = (q: Person) => {
@@ -465,7 +474,7 @@ export function cityView(w: World): CityView {
   return {
     boroughs,
     outfits: outfits.map((o) => ({ id: o.id, name: o.name, heritage: o.heritage, boss: P(w, o.boss) ? ref(w, P(w, o.boss)!, src) : undefined, members: members(w, o).length, turf: o.turf.map((t) => w.hoods[t]?.name), dissolved: !!o.dissolved })),
-    feuds: w.feuds.filter((f) => !f.ended).map((f) => ({ a: w.houses[f.a].name, b: w.houses[f.b].name, started: yearOf(f.started), deaths: f.deaths.a + f.deaths.b, heat: Math.round(f.heat) })),
+    feuds: w.feuds.filter((f) => !f.ended).map((f) => ({ a: w.houses[f.a].name, b: w.houses[f.b].name, aId: f.a, bId: f.b, started: yearOf(f.started), deaths: f.deaths.a + f.deaths.b, heat: Math.round(f.heat) })),
     houses: familiesOfNote(w, src),
   };
 }

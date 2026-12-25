@@ -36,7 +36,7 @@ export function hoodView(w: World, id: number): HoodHub | undefined {
     if (!holder) continue;
     const payers = Object.entries(s.payroll).filter(([k, v]) => v > 0 && w.outfits[Number(k)] && !w.outfits[Number(k)].dissolved).sort((a, b) => b[1] - a[1]);
     const mine = oid !== null && (s.payroll[oid] ?? 0) > 0;
-    seats.push({ id: s.id, title: s.title, holder: ref(w, holder, src), take: mine ? 'yours' : payers.length ? 'theirs' : 'nobody', by: mine ? undefined : payers.length ? w.outfits[Number(payers[0][0])].name : undefined, pay: mine && oid !== null ? s.payroll[oid] : undefined });
+    seats.push({ id: s.id, inst: s.inst, title: s.title, holder: ref(w, holder, src), take: mine ? 'yours' : payers.length ? 'theirs' : 'nobody', by: mine ? undefined : payers.length ? w.outfits[Number(payers[0][0])].name : undefined, pay: mine && oid !== null ? s.payroll[oid] : undefined });
   }
   seats.sort((a, b) => (seatsOf(w).find((s) => s.id === b.id)?.weight ?? 0) - (seatsOf(w).find((s) => s.id === a.id)?.weight ?? 0) || a.id - b.id);
   const cops = alive.filter((p) => p.role === 'patrolman');

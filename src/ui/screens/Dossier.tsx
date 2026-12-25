@@ -2,7 +2,7 @@ import { HERITAGE_LABEL } from '../../sim/data/names';
 import type { Heritage } from '../../sim/types';
 import type { Dossier, FeelingView, MemoryView } from '../../sim/viewtypes';
 import type { FeelingKey } from '../../sim/types';
-import { DeadList, Fold, FoldAll, Hover, Loading, Meter, money, PersonLink, Portrait, T, TradeRow, TraitChip, useNav } from '../components';
+import { DeadList, Fold, FoldAll, Hover, Loading, Meter, money, PersonLink, PlaceLink, HoodLink, Portrait, T, TradeRow, TraitChip, useNav } from '../components';
 import { useQuery } from '../hooks';
 import { sim } from '../client';
 import { Clip } from './Chronicle';
@@ -44,7 +44,7 @@ export function DossierScreen({ id }: { id?: number }) {
           <dt>House</dt><dd><button className="plink" onClick={() => nav.go('house', p.houseId)}>{p.house}</button></dd>
           <dt>Place</dt><dd>{p.role}</dd>
           {d.outfit && <><dt><T k="outfit">Outfit</T></dt><dd>{d.outfit}</dd></>}
-          <dt>Lives in</dt><dd>{d.hood}</dd>
+          <dt>Lives in</dt><dd><HoodLink name={d.hood} /></dd>
           {p.kin && <><dt>To you</dt><dd>your {p.kin}</dd></>}
           <dt><T k="standing">Standing</T></dt><dd>{p.standing}</dd>
           {d.hand?.by && <><dt><T k="righthand">Right hand</T></dt><dd><PersonLink p={d.hand.by} /></dd></>}
@@ -134,7 +134,7 @@ export function DossierScreen({ id }: { id?: number }) {
           <h4 className="who-h"><T k="rackets">Places and rackets</T></h4>
           {d.runs.places.length === 0 ? <p className="small muted">Minds no place.</p> : d.runs.places.map((x) => (
             <div key={x.id} className="ahead-row small">
-              <span><Hover tip={x.why ?? x.name}><b>{x.name}</b></Hover>{x.racketLabel ? ` · ${x.racketLabel}` : ' · no racket'} · {x.hood}</span>
+              <span><Hover tip={x.why ?? x.name}><b>{x.name}</b></Hover> <PlaceLink hood={x.hoodId} venue={{ id: x.id, name: x.name, hood: x.hoodId, hoodName: x.hood, kind: '', street: x.street }}>(on the map)</PlaceLink>{x.racketLabel ? ` · ${x.racketLabel}` : ' · no racket'} · <HoodLink name={x.hood} /></span>
               <span className="muted">{x.earned !== undefined ? `${money(x.earned)} last month` : ''}</span>
             </div>
           ))}
@@ -162,7 +162,7 @@ export function DossierScreen({ id }: { id?: number }) {
 
         {d.grudges && d.grudges.length > 0 && <>
           <Fold id="d.grudges" title={`KNOWN RIVALS AND ENEMIES · WHAT ${you ? 'YOU CARRY' : p.sex === 'm' ? 'HE CARRIES' : 'SHE CARRIES'}`} aside={<T k="grudge">grudge · rival · nemesis</T>}>
-          {d.grudges.map((g) => <div key={g.who.id} className="mem wound"><span><PersonLink p={g.who} /> <span className="muted small">{g.level}{g.quarrel ? ` · a ${g.quarrel} between them` : ''}</span><br /><span className="small ink2">{g.line}</span></span><span className="wt">{g.hatred}</span></div>)}
+          {d.grudges.map((g) => <div key={g.who.id} className="mem wound"><span><PersonLink p={g.who} /> <span className="muted small">{g.level}{g.quarrel ? ` · a ${g.quarrel} between them` : ''}</span><br /><span className="small ink2">{g.help && g.line ? <Hover tip={g.help}><span className="term">{g.line}</span></Hover> : g.line}</span></span><span className="wt">{g.hatred}</span></div>)}
           </Fold>
         </>}
         {d.friends && d.friends.length > 0 && <>
@@ -254,7 +254,7 @@ function FeelingTip({ k, f }: { k: FeelingKey; f: FeelingView }) {
     <>
       <h5>{FEEL_LABEL[k]}: {f.value[k]}</h5>
       <div className="row"><span>Kinship, temperament, reputation</span><b>{f.base[k] > 0 ? '+' : ''}{f.base[k]}</b></div>
-      {rows.map((m) => <div key={m.id} className="row"><span>{m.line}</span><b className={m.contrib[k]! < 0 ? 'blood' : ''}>{m.contrib[k]! > 0 ? '+' : ''}{m.contrib[k]}</b></div>)}
+      {rows.map((m) => <div key={m.id} className="row"><span>{m.help ? <Hover tip={m.help}><span className="term">{m.line}</span></Hover> : m.line}</span><b className={m.contrib[k]! < 0 ? 'blood' : ''}>{m.contrib[k]! > 0 ? '+' : ''}{m.contrib[k]}</b></div>)}
     </>
   );
 }
@@ -263,7 +263,7 @@ function MemoryRow({ m, you }: { m: MemoryView; you?: boolean }) {
   const kinds: Record<string, string> = { wound: 'wound', debt: 'debt', betrayal: 'betrayal', humiliation: 'humiliation', bond: 'bond' };
   return (
     <div className={`mem ${m.kind}`}>
-      <span>{m.line}{m.told > 0 && <span className="heard"> Retold {m.told} {m.told === 1 ? 'time' : 'times'}.</span>}</span>
+      <span>{m.help ? <Hover tip={m.help}><span className="term">{m.line}</span></Hover> : m.line}{m.told > 0 && <span className="heard"> Retold {m.told} {m.told === 1 ? 'time' : 'times'}.</span>}</span>
       <span className="wt">{kinds[m.kind] ? <T k={kinds[m.kind]}>{m.kind}</T> : m.kind} {m.weight}</span>
     </div>
   );

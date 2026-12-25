@@ -8,7 +8,7 @@ export type DecisionView = Decision & { who?: NamedRef[] };
 import type { FaceView } from './face';
 
 export interface PersonRef {
-  id: number; name: string; first: string; last: string; nick?: string; sex: 'm' | 'f'; age: number; alive: boolean;
+  id: number; name: string; first: string; last: string; nick?: string; nickWhy?: string; sex: 'm' | 'f'; age: number; alive: boolean;
   house: string; houseId: number; rank: Rank; role: string; intel: number; died?: string; heritage: string;
   standing: number; portraitSeed: number; traits: string[]; kin?: string;
   /** Your sworn friend, or your named rival, wherever he appears. */
@@ -19,7 +19,7 @@ export interface PersonRef {
 /** One name in a ledger of the dead: who, when, and where and how he went. */
 export interface DeadRow { ref: PersonRef; date: string; how: string; war?: string; side?: 'ours' | 'theirs' }
 
-export interface MemoryView { id: number; line: string; kind: string; weight: number; w0: number; year: number; inherited: boolean; told: number; contrib: Partial<Record<FeelingKey, number>> }
+export interface MemoryView { id: number; line: string; kind: string; weight: number; w0: number; year: number; inherited: boolean; told: number; contrib: Partial<Record<FeelingKey, number>>; /** What it actually was, who did it, and how it reached him. */ help?: string }
 
 export interface FeelingView { value: Feelings; base: Feelings; memories: MemoryView[]; word: Record<FeelingKey, string>; loyalty: number; hostility: 'none' | 'grudge' | 'rival' | 'nemesis'; hatred: number }
 
@@ -48,7 +48,7 @@ export interface Dossier {
   intelSource?: string;
   skills?: Record<SkillKey, number>;
   /** The places he minds and what they run, as far as the player would know. `cap` and `take` say what his head for money allows. */
-  runs?: { cap: number; take: number; line: string; places: { id: number; name: string; hood: string; racket?: string; racketLabel?: string; tier: number; earned?: number; why?: string }[] };
+  runs?: { cap: number; take: number; line: string; places: { id: number; name: string; hood: string; hoodId: number; street: string; racket?: string; racketLabel?: string; tier: number; earned?: number; why?: string }[] };
   frozen?: string;
   /** One of the underboss's or the consigliere's picked men, and what that means. */
   picked?: string;
@@ -71,7 +71,7 @@ export interface Dossier {
   rep: { honour: number; menace: number; generosity: number; cunning: number };
   towardYou?: FeelingView;      // their feelings toward the player
   youToward?: FeelingView;      // the player's feelings toward them
-  grudges?: { who: PersonRef; level: string; hatred: number; line?: string; quarrel?: string }[];
+  grudges?: { who: PersonRef; level: string; hatred: number; line?: string; help?: string; quarrel?: string }[];
   bonds?: { who: PersonRef; affection: number; line?: string; quarrel?: string }[];
   /** Men he answers to, runs with or has under him, as the police would list them: known associates. */
   associates?: { who: PersonRef; rel: string }[];
@@ -217,7 +217,7 @@ export interface BoardView {
 export interface CityView {
   boroughs: { name: string; hoods: { id: number; name: string; heritage: string[]; outfits: string[]; wealth: number }[] }[];
   outfits: { id: number; name: string; boss?: PersonRef; heritage: string; members: number; turf: string[]; dissolved?: boolean }[];
-  feuds: { a: string; b: string; started: number; deaths: number; heat: number }[];
+  feuds: { a: string; b: string; aId: number; bId: number; started: number; deaths: number; heat: number }[];
   houses: CityHouse[];
 }
 
@@ -240,7 +240,7 @@ export interface HoodHub {
     /** How far the precinct here is in the player's pocket. */
     cover: { value: number; word: string };
     /** Officials whose seat covers this ground, and whose pocket they are in. */
-    seats: { id: number; title: string; holder: PersonRef; take: 'yours' | 'theirs' | 'nobody'; by?: string; pay?: number }[];
+    seats: { id: number; inst: string; title: string; holder: PersonRef; take: 'yours' | 'theirs' | 'nobody'; by?: string; pay?: number }[];
     /** The patrolmen who walk the beat: all counted, a few named. */
     beat: { count: number; named: PersonRef[] };
   };
@@ -320,6 +320,8 @@ export interface MapHood {
   id: number; name: string; borough: string; x: number; y: number; wealth: number; heritage: string[]; docks: boolean; night: boolean;
   heat: number; control: { outfit: number; share: number; level: string; pattern: number }[]; venues: number;
   sentiment?: { respect: number; fear: number; does: string[] };
+  /** What the player can do here for his name with the street (hoodwork.ts). */
+  deeds?: { key: string; label: string; hint: string; price: number; enabled: boolean; reason?: string }[];
   /** How well the player's outfit holds it, and so how much it hears of what happens there (see watch.ts). */
   ears?: { grade: 'dominion' | 'medium' | 'foothold' | 'thin' | 'none'; word: string; share: number; why: string[]; canAct: boolean };
   /** What the player's own places here took last month, and what the other outfits' are reckoned at, if he is close enough to know. */

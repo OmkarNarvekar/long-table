@@ -3,14 +3,17 @@ import { createPortal } from 'react-dom';
 import type { TradeView, PersonRef, DeadRow } from '../sim/viewtypes';
 import type { NamedRef } from '../sim/who';
 import { TRAITS } from '../sim/data/traits';
+import { HOODS } from '../sim/data/places';
 
 // ---------------------------------------------------------------- navigation
 
 export type Screen = 'house' | 'board' | 'dossier' | 'city' | 'family' | 'work' | 'seats' | 'law' | 'war' | 'yard' | 'threads' | 'ledger' | 'chronicle' | 'backroom';
 /** The story of something the player just did, shown as a letter in the middle of the page. */
 export interface StoryLetter { title: string; text: string; art?: string; stamp?: string }
-export interface Nav { screen: Screen; person?: number; go: (s: Screen, person?: number) => void; toast: (msg: string) => void; refresh: () => void; tick: number; letter: (l: StoryLetter) => void; epilogue: () => void; /** opens the file on a big score */ score: (job: number) => void }
-export const NavCtx = createContext<Nav>({ screen: 'house', go: () => {}, toast: () => {}, refresh: () => {}, tick: 0, letter: () => {}, epilogue: () => {}, score: () => {} });
+export interface Nav { screen: Screen; person?: number; go: (s: Screen, person?: number) => void; toast: (msg: string) => void; refresh: () => void; tick: number; letter: (l: StoryLetter) => void; epilogue: () => void; /** opens the file on a big score */ score: (job: number) => void;
+  /** opens the street map on a neighbourhood, and on one of its places if `venue` is given */
+  map: (hood: number, venue?: number) => void; mapTo?: { hood: number; venue?: number; n: number } }
+export const NavCtx = createContext<Nav>({ screen: 'house', go: () => {}, toast: () => {}, refresh: () => {}, tick: 0, letter: () => {}, epilogue: () => {}, score: () => {}, map: () => {} });
 export const useNav = () => useContext(NavCtx);
 
 // ---------------------------------------------------------------- nested tooltips
@@ -164,6 +167,8 @@ export const GLOSSARY: Record<string, { title: string; body: ReactNode }> = {
   rival: { title: 'Rivals', body: <>A rival is named, not only disliked: real hatred between two men who are after the same thing. A man keeps two at most. Rivals watch each other closely and will not work in each other's crews. Naming a rival makes no blood by itself.</> },
   grudge: { title: 'Grudge, rival, nemesis', body: <>Hostility climbs in steps. A grudge, then a rival, then, rarely, a <T k="nemesis">nemesis</T>. Each step needs heavier memories.</> },
   nemesis: { title: 'Nemesis', body: <>Each person has at most one. A nemesis has a long plan, a vendetta, that they pursue for years and hand to their children if they die first. A nemesis isn't always a gangster.</> },
+  liking: { title: 'Liking', body: <>How well a neighbourhood likes and trusts your outfit (the game calls it respect). Coal, feasts and honest dealing raise it; violence and shakedowns lower it.</> },
+  dread: { title: 'Fear', body: <>How much a neighbourhood dreads your outfit. It builds from violence and from the word going round. It keeps the street paying, and costs you its good opinion.</> },
   feud: { title: 'Blood feud', body: <>Blood between houses, tracked apart from personal grudges. It ends only four ways: a sit-down with reparations, a marriage, one side's extinction, or a deathbed forgiveness from the elder who carries it.</> },
   intel: { title: 'What you know', body: <>You see a person only through people close to them. Family and friends who trust you are your sources. Without one, their feelings and memories of you are hidden.</> },
   acumen: { title: 'Head for money', body: <>The skill that runs a racket. It sets how many places a man can mind (one if he is hopeless, two for most, three for a good head, four for a master, and one more for each step up: senior associate, soldier, capo, underboss or consigliere, then boss) and how much of each place's take he actually brings in. A master brings in about 40% more from the same counter than a middling man, and a hopeless one loses 30%. Bookkeeping, a good education and a greedy streak all raise it.</> },
@@ -265,7 +270,7 @@ export function DeadList({ rows, empty }: { rows: DeadRow[]; empty?: string }) {
 
 export function PersonLink({ p, plain, as }: { p: PersonRef; plain?: boolean; as?: string }) {
   const nav = useNav();
-  const label = as ? <>{as}</> : p.nick ? <>{p.first} <i>“{p.nick}”</i> {p.last}</> : <>{p.first} {p.last}</>;
+  const label = as ? <>{as}</> : p.nick ? <>{p.first} <Hover tip={<><h5>“{p.nick}”</h5><div className="small">{p.nickWhy ? `Called this since ${p.nickWhy}.` : 'A name the street gave, and kept.'}</div></>}><i className="term">“{p.nick}”</i></Hover> {p.last}</> : <>{p.first} {p.last}</>;
   const mark = p.tie && p.alive && !as ? <span className={`tie ${p.tie}`} title={p.tie === 'friend' ? 'Your friend' : 'Your rival'}>{p.tie}</span> : null;
   if (plain) return <>{label}{mark}</>;
   return (
@@ -277,11 +282,65 @@ export function PersonLink({ p, plain, as }: { p: PersonRef; plain?: boolean; as
 
 /** A sentence that names somebody, with the first mention of him made into the way to his page. */
 export function Linked({ text, p }: { text: string; p?: PersonRef }) {
-  if (!p) return <>{text}</>;
+  if (!p) return <PlacedText text={text} />;
   const at = text.search(new RegExp(`(?<![\\p{L}])${escRe(p.first)}(?![\\p{L}])`, 'u'));
-  if (at < 0) return <>{text} <PersonLink p={p} /></>;
+  if (at < 0) return <><PlacedText text={text} /> <PersonLink p={p} /></>;
   const full = text.startsWith(`${p.first} ${p.last}`, at) ? `${p.first} ${p.last}` : p.first;
-  return <>{text.slice(0, at)}<PersonLink p={p} as={full} />{text.slice(at + full.length)}</>;
+  return <><PlacedText text={text.slice(0, at)} /><PersonLink p={p} as={full} /><PlacedText text={text.slice(at + full.length)} /></>;
+}
+
+// ---------------------------------------------------------------- places
+
+/** A place that stands somewhere in the city: a shop, a club, a pier. */
+export interface PlaceRow { id: number; name: string; hood: number; hoodName: string; kind: string; street: string }
+const HOOD_ID = new Map(HOODS.map((h, i) => [h.name.toLowerCase(), i]));
+const hoodNamed = (s: string) => HOOD_ID.get(s.toLowerCase()) ?? HOOD_ID.get(s.toLowerCase().replace(/^the /, ''));
+
+interface Places { rows: PlaceRow[] }
+export const PlacesCtx = createContext<Places>({ rows: [] });
+
+/** A name of a neighbourhood or a place, made into the way to it on the street map. */
+export function PlaceLink({ hood, venue, children }: { hood: number; venue?: PlaceRow; children: ReactNode }) {
+  const nav = useNav();
+  const h = HOODS[hood];
+  if (!h) return <>{children}</>;
+  const tip = venue
+    ? <><h5>{venue.name.charAt(0).toUpperCase() + venue.name.slice(1)}</h5><div className="small">On {venue.street}, in {h.name} ({h.borough}).</div><div className="small muted">Click to find it on the map.</div></>
+    : <><h5>{h.name}</h5><div className="small">{h.borough}{h.docks ? ', the docks' : ''}{h.night ? ', nightlife' : ''}.</div><div className="small muted">Click to find it on the map.</div></>;
+  return <Hover className="place" tip={tip}><button type="button" className="plink place-link" onClick={() => nav.map(hood, venue?.id)}>{children}</button></Hover>;
+}
+
+/** A neighbourhood, named by its name only (a dossier says where a man lives). */
+export function HoodLink({ name }: { name: string }) {
+  const id = hoodNamed(name);
+  return id === undefined ? <>{name}</> : <PlaceLink hood={id}>{name}</PlaceLink>;
+}
+
+/** Plain writing with every neighbourhood and every place the player can know of made into a link to the map. */
+export function PlacedText({ text }: { text: string }) {
+  const { rows } = useContext(PlacesCtx);
+  const find = useMemo(() => {
+    const byName = new Map<string, PlaceRow>();
+    for (const r of rows) if (!byName.has(r.name.toLowerCase())) byName.set(r.name.toLowerCase(), r);
+    const names = new Set<string>(byName.keys());
+    for (const h of HOODS) { names.add(h.name.toLowerCase()); if (h.name.startsWith('The ')) names.add(h.name.slice(4).toLowerCase()); }
+    const alts = [...names].sort((a, b) => b.length - a.length).map(escRe);
+    return { byName, re: new RegExp(`(?<![\\p{L}])(${alts.join('|')})(?![\\p{L}])`, 'giu') };
+  }, [rows]);
+  const out: ReactNode[] = [];
+  let last = 0, k = 0;
+  find.re.lastIndex = 0;
+  for (let m = find.re.exec(text); m; m = find.re.exec(text)) {
+    const low = m[1].toLowerCase();
+    const v = find.byName.get(low);
+    const hid = v ? undefined : hoodNamed(low);
+    if (!v && hid === undefined) continue;
+    out.push(text.slice(last, m.index), <PlaceLink key={k++} hood={v ? v.hood : hid!} venue={v}>{m[1]}</PlaceLink>);
+    last = m.index + m[1].length;
+  }
+  if (!out.length) return <>{text}</>;
+  out.push(text.slice(last));
+  return <>{out}</>;
 }
 
 function PersonCardTip({ p }: { p: PersonRef }) {
@@ -328,7 +387,7 @@ const escRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
  *  by the paragraphs of one piece, so each person is placed once. */
 export function Named({ text, who, seen, fmt = (s: string) => s }: { text: string; who?: NamedRef[]; seen?: Set<number>; fmt?: (s: string) => string }) {
   const t = fmt(text);
-  if (!who?.length) return <>{t}</>;
+  if (!who?.length) return <PlacedText text={t} />;
   const pairs = who.flatMap((x) => x.match.map((m) => [fmt(m), x] as const)).sort((a, b) => b[0].length - a[0].length);
   const re = new RegExp(`(?<![\\p{L}])(${pairs.map(([m]) => escRe(m)).join('|')})(?![\\p{L}])`, 'gu');
   const placed = seen ?? new Set<number>();
@@ -336,11 +395,11 @@ export function Named({ text, who, seen, fmt = (s: string) => s }: { text: strin
   let last = 0, k = 0;
   for (let m = re.exec(t); m; m = re.exec(t)) {
     const hit = pairs.find(([s]) => s === m[1])?.[1];
-    out.push(t.slice(last, m.index), m[1]);
+    out.push(<PlacedText key={`p${k++}`} text={t.slice(last, m.index)} />, m[1]);
     if (hit && !placed.has(hit.id)) { placed.add(hit.id); out.push(<span key={k++} className="wtag" title={`${hit.name}: ${hit.tag}`}>{hit.tag}</span>); }
     last = m.index + m[1].length;
   }
-  out.push(t.slice(last));
+  out.push(<PlacedText key={`p${k++}`} text={t.slice(last)} />);
   return <>{out}</>;
 }
 

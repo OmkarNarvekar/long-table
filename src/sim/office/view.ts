@@ -26,7 +26,7 @@ export interface OfficeView {
   /** Out and in, last month. */
   fees: number; gain: number;
   wants: Caller[];
-  against: { who: string; by: string; could: string }[];
+  against: { who: string; ref?: PersonRef; by: string; could: string }[];
   log: { when: string; text: string }[];
 }
 
@@ -92,7 +92,7 @@ export function officeView(w: World): OfficeView {
         row.desks.push(d);
         if (d.yours) { row.yours++; v.fees += d.fee; v.gain += d.gain; }
         const r = rivalOwner(w, m, s), b = r && sour(w, m, r) >= 18 ? blowOf(w, s, m.o) : undefined;
-        if (r && b && !d.yours) v.against.push({ who: called(s, h), by: r.name, could: COULD[b.k] });
+        if (r && b && !d.yours) v.against.push({ who: called(s, h), ref: ref(w, h, src), by: r.name, could: COULD[b.k] });
       } else row.rest.push({ id: s.id, title: s.title, who: h ? ref(w, h, src) : undefined, line: h ? does(s) : 'The office is empty this month.' });
     }
     row.desks.sort((a, b) => Number(b.yours) - Number(a.yours) || Number(b.home) - Number(a.home) || Number(!!b.want) - Number(!!a.want));
