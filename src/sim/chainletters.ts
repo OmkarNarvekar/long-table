@@ -132,7 +132,7 @@ export function wireChainLetters() {
   handHooks.lost = (c, who) => raise(c, 'hand_lost', { who: who.id });
   registerSpecs({
     hand_lost: {
-      title: (c, x) => { const v = P(c.w, Number(x.who)); return v ? `${first(v)} has a crew of ${his(v)} own now` : 'A man you used to send word by'; },
+      title: (c, x) => { const v = P(c.w, Number(x.who)); return v ? `${first(v)} has been made capo` : 'A man you used to send word by'; },
       text: (c, x) => {
         const v = P(c.w, Number(x.who));
         if (!isAlive(v)) return gone;
