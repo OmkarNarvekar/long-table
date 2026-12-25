@@ -18,7 +18,7 @@ export const RINGING = 60;
 const SOON = 40;
 
 export interface Flag { text: string; due?: string; soon: boolean; /** What he is to the player: "yours", "you owe him", "owes you". */ tie?: string }
-export interface Caller extends Flag { seat: number; inst: Institution; who: string }
+export interface Caller extends Flag { seat: number; inst: Institution; who: string; /** He is a man inside, and `seat` is his own number. */ man?: boolean }
 
 const tieOf = (w: World, h: Person, yours: boolean, promised = false): string | undefined => (promised || youOwe(w, h) ? `you owe ${him(h)}` : yours ? 'yours' : owes(w, h) ? 'owes you' : undefined);
 
@@ -55,6 +55,7 @@ export function officesCalling(w: World, m: Mine): Caller[] {
 export function callsNow(w: World): { law?: CallCount; seats?: CallCount } | undefined {
   const m = mine(w), me = P(w, w.player.charId);
   if (!m || !me || (me.away && me.away.until > w.day) || delegated(w, 'seats')) return undefined;
-  const count = (l: Caller[]): CallCount | undefined => (l.length ? { n: l.length, soon: l.some((x) => x.soon), lines: l.slice(0, 6).map((x) => ({ who: x.who, text: `${x.text}${x.due ? `, by ${x.due}` : ''}`, tie: x.tie })) } : undefined);
-  return { law: count(captainsCalling(w, m)), seats: count(officesCalling(w, m)) };
+  // the prison's own people are counted at the Yard
+  return { law: countOf(captainsCalling(w, m)), seats: countOf(officesCalling(w, m).filter((x) => x.inst !== 'prison')) };
 }
+export const countOf = (l: Caller[]): CallCount | undefined => (l.length ? { n: l.length, soon: l.some((x) => x.soon), lines: l.slice(0, 6).map((x) => ({ who: x.who, text: `${x.text}${x.due ? `, by ${x.due}` : ''}`, tie: x.tie })) } : undefined);

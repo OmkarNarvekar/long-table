@@ -33,6 +33,7 @@ import { groundMonthly } from './ground';
 import { crackdownsMonthly } from './crackdown';
 import { forceMonthly } from './force';
 import { officesMonthly } from './office';
+import { insideMonthly } from './yard';
 import { erasMonthly } from './eras';
 import { brewMonthly } from './brew';
 import { knowsMonthly } from './knows';
@@ -103,6 +104,8 @@ export function layerThreeMonthly(c: Ctx, month: number) {
   // whose word it was: right hands, and the cases that climb from the man who did it to the man who wanted it (chain.ts)
   chainMonthly(c);
   prisonMonthly(c);
+  // and what the player's own men inside want from him (yard/)
+  insideMonthly(c);
   if (month === 8) callElections(c);
   if (month === 10) resolveElections(c);
   // the work: offers, other crews' scores, the deniables, men turned inside other outfits, life at the door

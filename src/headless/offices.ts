@@ -153,7 +153,7 @@ console.log('E. who is waiting on the player');
   wantsMonthly(c, (x) => { if (x === s) { told++; tellWant(c, x); } }, () => {});
   say(told === 1, 'and he sends a letter about it'); read('owed letter', w.pending.find((x) => x.kind === 'of_want')?.text); w.pending = [];
   const cap9 = groundOf(w, mine(w)!)[0].s; preOf(w, cap9).need = 85;
-  const v = officeView(w), f = forceView(w), n = host.summary()?.calls, flags = v.insts.flatMap((i) => i.desks).filter((d) => d.flag).length, rung = f.ground.filter((d) => d.flag).length;
+  const v = officeView(w), f = forceView(w), n = host.summary()?.calls, flags = v.insts.filter((i) => i.key !== 'prison').flatMap((i) => i.desks).filter((d) => d.flag).length, rung = f.ground.filter((d) => d.flag).length;
   say(n?.seats?.n === v.wants.length && flags === v.wants.length && v.wants[0].seat === s.id && v.wants[0].tie!.startsWith('you owe'), 'the seats: the number, the list and the flags agree, and the man he owes is first', `${n?.seats?.n}`);
   say(n?.law?.n === f.wants.length && rung === f.wants.length && !!n?.law?.soon, 'the Department: the same', `${n?.law?.n}`);
   for (const l of [...(n?.seats?.lines ?? []), ...(n?.law?.lines ?? [])]) read('waiting', `${l.who}: ${l.text}`);

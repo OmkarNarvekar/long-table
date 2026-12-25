@@ -25,15 +25,16 @@ function Police({ f }: { f: ForceView }) {
 }
 
 export function SeatsScreen() {
+  const nav = useNav();
   const v = useQuery<SeatsView>({ q: 'seats' });
   const o = useQuery<OfficeView>({ q: 'offices' });
   const f = useQuery<ForceView>({ q: 'force' });
   if (!v || !o || !f) return <Loading what="Reading the city directory" />;
-  const wanting = (inst: string) => o.wants.filter((x) => x.inst === inst).length;
+  const wanting = (inst: string) => o.insts.find((x) => x.key === inst)?.desks.filter((d) => d.flag).length ?? 0;
   return (
     <div className="seats">
       <h1>Seats of Power</h1>
-      <p className="ink2">Every office in New Harrow has somebody in it, and everybody in one wants something. See to it and they remember. Pay them and they work for you by the month. Leave them alone and somebody else will not.</p>
+      <p className="ink2">Every office in New Harrow has somebody in it, and everybody in one wants something. See to it and they remember. Pay them and they work for you by the month. Leave them alone and somebody else will not. The police are counted at <button className="plink" onClick={() => nav.go('law')}>the Department</button>, and the prisons at <button className="plink" onClick={() => nav.go('yard')}>the Yard</button>.</p>
       {o.shut && <div className="notice">{o.shut}</div>}
       <div className="ledger-top">
         <div className="big-number"><span className="k"><Hover tip="What your arrangements with these seats cost you each month. The police are not counted.">Cost</Hover></span><span className="v">{money(o.fees)}</span><span className="small muted">a month, police not counted</span></div>

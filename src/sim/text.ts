@@ -530,6 +530,7 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     kept_in_touch: `${doer} kept in touch with ${vref} from inside, in ${yr}, with a postcard every month, always of the same church.`,
     did_time_together: `${doer} and ${vnom} did time together in ${yr}, and can tell you what the soup was like on every day of the week.`,
     looked_after_family: `${doer} looked after the families of the men inside, in ${yr}, and nobody forgot the coal.`,
+    let_it_go_by: `${doer} was asked for something by ${vref}, from inside, in ${yr}, and let it go by.`,
     family_not_looked_after: `${doer} let the families of the men inside go without, in ${yr}, and the wives have long memories and good aim.`,
     looked_after_me: `${doer} looked after ${vref} when the law came, in ${yr}, and had a lawyer at the door before the detective had his hat off.`,
     left_me_inside: `${doer} left ${vref} to the lawyer the court gave ${you ? 'you' : him(holder)}, in ${yr}: a man who read the file in the elevator.`,

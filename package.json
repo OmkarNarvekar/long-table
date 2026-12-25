@@ -55,7 +55,8 @@
     "check:kin": "tsx src/headless/kin.ts 4242 25",
     "check:street": "tsx src/headless/street.ts 4242 6",
     "check:force": "tsx src/headless/force.ts 4242 2",
-    "check:offices": "tsx src/headless/offices.ts 4242 3"
+    "check:offices": "tsx src/headless/offices.ts 4242 3",
+    "check:yard": "tsx src/headless/yard.ts 4242"
   },
   "repository": {
     "type": "git",

@@ -977,6 +977,7 @@ export interface World {
   force?: ForceState;
   /** The other offices as the player deals with them: what each man wants, how he stands, what he brought in (see office/). */
   office?: OfficeState;
+  yard?: YardState;
   // the work
   jobs?: Job[];
   proxyJobs?: ProxyJob[];
@@ -1208,6 +1209,15 @@ export interface Office {
   had?: number;             // and since he came on side
   loan?: { left: number; per: number };   // the pension fund's money
 }
+/** What a man inside wants from the player, and what has been done for him this stretch (yard/). */
+export interface YardMan {
+  stint: number;            // the day this stretch began
+  need: number;             // 0 to 100: how long he has gone without being looked after
+  want?: { k: string; since: number; due: number; told?: boolean };
+  gone?: Record<string, number>;   // the day each thing may be asked for, or done, again
+  seen?: number;            // the last day the player went to see him
+}
+export interface YardState { outfit?: number; d: Record<number, YardMan>; asked?: number; log: { day: number; text: string }[] }
 export interface OfficeState {
   outfit?: number;          // the outfit the player was in when these were written
   d: Record<number, Office>;

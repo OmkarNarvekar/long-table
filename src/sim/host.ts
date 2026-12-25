@@ -9,6 +9,8 @@ import { ctxOf, type Ctx } from './world';
 import { newWorld, type NewGameOpts } from './gen';
 import { advanceDay, livingCost } from './tick';
 import { callsNow } from './office/calls';
+import { outsideView, yardCount } from './yard/view';
+import { yardAct } from './yard';
 import { boardView, cityView, dossier, houseView, search, summary, visibleChronicle } from './view';
 import { performAction } from './player';
 import { resolveDecision, sweepDelegated } from './events';
@@ -86,6 +88,7 @@ export type Query =
   | { q: 'offices' }
   | { q: 'gripes' }
   | { q: 'yard' }
+  | { q: 'outside' }
   | { q: 'threads' }
   | { q: 'war' }
   | { q: 'pastwars' }
@@ -129,6 +132,7 @@ export type Command =
   | { c: 'cutout'; key: string; target: number }
   | { c: 'seat'; key: string; target: number }
   | { c: 'force'; key: string; seat?: number; arg?: string; pay?: string }
+  | { c: 'yard'; key: string; seat?: number; arg?: string; pay?: string }
   | { c: 'office'; key: string; seat?: number; arg?: string; pay?: string }
   | { c: 'inside'; key: string; target: number }
   | { c: 'prisonGo'; sec: string }
@@ -233,7 +237,7 @@ export class SimHost {
     for (let i = 0; i < days; i++) { advanceDay(this.c); if (this.w.pending.length || this.w.player.talk || this.w.player.room || this.w.player.rounds?.halt) break; }
   }
 
-  summary(): Summary | undefined { return this.w ? { ...summary(this.w, this.speed, this.paused), calls: callsNow(this.w) } : undefined; }
+  summary(): Summary | undefined { return this.w ? { ...summary(this.w, this.speed, this.paused), calls: { ...callsNow(this.w), yard: yardCount(this.w) } } : undefined; }
 
   query(q: Query): unknown {
     const w = this.w;
@@ -267,6 +271,7 @@ export class SimHost {
       case 'offices': return officeView(w);
       case 'gripes': return gripesView(w);
       case 'yard': return yardView(w);
+      case 'outside': return outsideView(w);
       case 'threads': return { ...threadsView(w), plots: mineView(w).plots };
       case 'war': return warRoomView(w);
       case 'pastwars': return pastWarsView(w);
@@ -335,6 +340,7 @@ export class SimHost {
       case 'cutout': return cmdCutout(this.c, cmd.key, cmd.target);
       case 'seat': return cmdSeat(this.c, cmd.key, cmd.target);
       case 'force': return forceAct(this.c, cmd);
+      case 'yard': return yardAct(this.c, cmd);
       case 'office': return officeAct(this.c, cmd);
       case 'inside': return performPrisonAction(this.c, cmd.key, cmd.target);
       case 'prisonGo': return goTo(this.c, cmd.sec);

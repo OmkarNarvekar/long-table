@@ -98,6 +98,6 @@ export function officeView(w: World): OfficeView {
     row.desks.sort((a, b) => Number(b.yours) - Number(a.yours) || Number(b.home) - Number(a.home) || Number(!!b.want) - Number(!!a.want));
     v.insts.push(row);
   }
-  if (m) v.wants = officesCalling(w, m);
+  if (m) v.wants = officesCalling(w, m).filter((x) => x.inst !== 'prison');
   return v;
 }

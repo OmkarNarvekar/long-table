@@ -204,7 +204,7 @@ export function App() {
           <nav className="rail" aria-label="Screens">
             {NAV_GROUPS.map((g) => <div className="grp" key={g.title} role="group" aria-label={g.title}>
               <h4>{g.title}</h4>
-              {g.keys.map((key) => <button key={key} className={screen === key ? 'on' : ''} onClick={() => go(key)}><span>{NAV_ALL[key].label}{(key === 'law' || key === 'seats') && s?.calls?.[key] && <Waiting c={s.calls[key]!} />}</span><kbd>{NAV_ALL[key].kbd}</kbd></button>)}
+              {g.keys.map((key) => <button key={key} className={screen === key ? 'on' : ''} onClick={() => go(key)}><span>{NAV_ALL[key].label}{(key === 'law' || key === 'seats' || key === 'yard') && s?.calls?.[key] && <Waiting c={s.calls[key]!} />}</span><kbd>{NAV_ALL[key].kbd}</kbd></button>)}
             </div>)}
             <div className="spacer" />
             <div className="foot">

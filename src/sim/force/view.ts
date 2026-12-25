@@ -25,7 +25,7 @@ import { captainFlag, captainsCalling, cardsOn, type Caller, type Flag } from '.
 
 /** One thing the player can do. `subs`: to whom, or which. `pays`: with what. */
 export interface Choice { key: string; label: string; hint: string; hours: number; price?: number; odds?: string; block?: string; hard?: boolean; subs?: Sub[]; pays?: Pay[] }
-export interface DeskGroup { key: 'terms' | 'give' | 'ask' | 'move'; label: string; choices: Choice[] }
+export interface DeskGroup { key: 'terms' | 'give' | 'ask' | 'move' | 'care'; label: string; choices: Choice[] }
 export interface DeskView {
   id: number; house: string; area?: string; who?: PersonRef; called: string; side: string; sideKey: ForceSide; quirk: string; home: boolean;
   /** What he is waiting on the player for. */

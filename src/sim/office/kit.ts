@@ -17,6 +17,7 @@ import type { Office, OfficeState, Outfit, Person, Seat, World } from '../types'
 import { P } from '../world';
 import { he, him, his } from '../text';
 import { tidy } from '../prose';
+import { members } from '../outfits';
 import { HOLD_FACTOR, holderOf, holdOf, ownerOf, seatOpen, seatsOf } from '../seats';
 import { cap, lim, me, owes, POLICE_SEATS, trustIn, youOwe, type Mine } from '../force/kit';
 
@@ -82,6 +83,8 @@ export const holds = (w: World, s: Seat, oid: number): number => HOLD_FACTOR[hol
 export function near(w: World, m: Mine, s: Seat): boolean {
   const h = P(w, s.holder);
   if (pays(w, m, s) || (h && youOwe(w, h))) return true;
+  // the men who hold the keys matter to anybody with a man behind the door
+  if (s.inst === 'prison' && members(w, m.o).some((q) => q.inside && (s.kind === 'parole' ? !q.inside.pretrial : q.inside.prison === s.key) && (m.p.rank !== 'associate' || s.kind === 'guards'))) return true;
   if (s.hoods.length) return s.hoods.includes(m.p.hood) || m.o.turf.some((h) => s.hoods.includes(h)) && m.p.rank !== 'associate';
   return m.top;
 }

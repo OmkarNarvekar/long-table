@@ -1,8 +1,10 @@
 import type { RoundsView, YardView } from '../../sim/view3';
 import type { BizView } from '../../sim/viewtypes';
-import { Fold, Hover, Loading, PersonLink, useNav } from '../components';
+import type { OutsideView } from '../../sim/yard/view';
+import { Fold, Hover, Loading, PersonLink, T, useNav } from '../components';
 import { useQuery } from '../hooks';
 import { sim } from '../client';
+import { Callers, Choices, Desk } from './Law';
 
 const ART: Record<string, string> = { yard: 'bars', job: 'bars', recruit: 'bars', hit_inside: 'alley', word_out: 'telephone', parole: 'court', escape: 'bars' };
 
@@ -142,10 +144,48 @@ function Place({ v, act, go }: { v: NonNullable<YardView['you']>; act: (b: BizVi
   );
 }
 
+/** The Yard from the street: his men in there, what each is asking for, and the people who hold the keys. */
+function Outside({ v }: { v: OutsideView }) {
+  const theirs = v.men.filter((d) => d.groups.length > 0), rest = v.men.filter((d) => !d.groups.length);
+  return (
+    <>
+      <Callers id="yard.wants" list={v.wants} fold={(x) => (x.man ? 'yard.men' : 'yard.keys')} />
+      {v.shut && <div className="notice">{v.shut}</div>}
+      <Fold id="yard.men" title="YOUR MEN INSIDE" aside={theirs.length ? `${theirs.length}` : 'nobody'}>
+        <p className="small muted"><T k="yourmen">Your men</T> do easier time when somebody remembers them, and they talk less.</p>
+        {theirs.length > 0 ? <div className="desks">{theirs.map((d) => <Desk key={d.id} d={d} cmd="yard" />)}</div> : <div className="muted small">Nobody who would look to you is inside.</div>}
+        {rest.length > 0 && <div className="tab-label"><span>OTHERS YOU KNOW IN THERE</span></div>}
+        {rest.map((d) => <div key={d.id} className="mem"><span>{d.who && <PersonLink p={d.who} />} <span className="muted small">{d.house}. {d.side}</span></span><span className="wt">{d.rows[0].k.toLowerCase()} {d.rows[0].v}</span></div>)}
+      </Fold>
+      {v.officials.length > 0 && (
+        <Fold id="yard.keys" title="WHO HOLDS THE KEYS" tone="law" aside={`${v.officials.filter((d) => d.yours).length} of ${v.officials.length} in your pocket`}>
+          <p className="small muted"><T k="keyholders">The wardens, the guard captains and the parole board</T>. They're on the Seats of Power page too.</p>
+          <div className="desks">{v.officials.map((d) => <Desk key={d.id} d={d} cmd="office" tone={d.yours ? ' ours' : d.theirs ? ' theirs' : ' open'} />)}</div>
+        </Fold>
+      )}
+      {v.guards.map((g) => (
+        <Fold key={g.key} id={`yard.guards.${g.key}`} title={`THE GUARDS AT ${g.name.toUpperCase()}`} aside={`${g.rows.filter((r) => r.line === 'yours').length} on your side`}>
+          <p className="small muted"><T k="screws">The men who walk the doors</T>, where your people are.</p>
+          <div className="screws">
+            {g.rows.map((r) => (
+              <div key={r.id} className="screw">
+                <div><b>{r.name}</b> <span className="muted small">{r.trait}, walks {r.post}</span>{r.line && <span className={`tag${r.line === 'yours' ? ' blood' : ''}`}>{r.line}</span>}</div>
+                {r.choice && <Choices list={[r.choice]} title={r.name} cmd="yard" />}
+              </div>
+            ))}
+          </div>
+        </Fold>
+      ))}
+      {v.log.length > 0 && <Fold id="yard.log" title="WHAT YOU'VE HEARD" aside={v.log[0].when} shut>{v.log.map((l, i) => <div key={i} className="mem"><span className="small">{l.text}</span><span className="wt">{l.when}</span></div>)}</Fold>}
+    </>
+  );
+}
+
 export function YardScreen() {
   const nav = useNav();
   const v = useQuery<YardView>({ q: 'yard' });
-  if (!v) return <Loading what="Counting heads" />;
+  const out = useQuery<OutsideView>({ q: 'outside' });
+  if (!v || !out) return <Loading what="Counting heads" />;
   const go = async (sec: string) => { await sim.command({ c: 'prisonGo', sec } as never); nav.refresh(); };
   const act = async (b: BizView) => {
     const r = await sim.command<string>({ c: 'inside', key: b.key, target: b.target });
@@ -178,7 +218,8 @@ export function YardScreen() {
           )}
         </div>
       )}
-      {!v.you && <div className="fogged">You are on the outside. Keep it that way, and say a prayer for the lawyer. The people below are the ones the city put away; some of them are yours.</div>}
+      {!v.you && <p className="ink2">You are on the outside. Keep it that way, and say a prayer for the lawyer.</p>}
+      {!v.you && <Outside v={out} />}
 
       <div className="tab-label"><span>THE PRISONS</span></div>
       <div className="grid2">
@@ -191,9 +232,9 @@ export function YardScreen() {
         ))}
       </div>
 
-      <div className="tab-label"><span>YOUR PEOPLE INSIDE</span></div>
-      {v.ours.length === 0 && <div className="muted small">Nobody you know is inside.</div>}
-      {v.ours.map((x) => (
+      {v.you && <div className="tab-label"><span>YOUR PEOPLE INSIDE</span></div>}
+      {v.you && v.ours.length === 0 && <div className="muted small">Nobody you know is inside.</div>}
+      {v.you && v.ours.map((x) => (
         <div key={x.ref.id} className="mem"><span><PersonLink p={x.ref} /> <span className="muted small">{x.prison}, {x.crime}</span></span><span className="wt">{x.pretrial ? `trial ${x.until}` : `out ${x.until}`}</span></div>
       ))}
     </div>
