@@ -40,6 +40,9 @@ export function pressure(c: Ctx, p: Person, inv?: Investigation): number {
   if (has(p, 'made')) x -= 8;
   if (has(p, 'paranoid')) x += 4;
   if (has(p, 'greedy')) x += 5;
+  if (has(p, 'coward')) x += 9;
+  if (has(p, 'twofaced')) x += 5;
+  if (has(p, 'standup')) x -= 9;
   if (has(p, 'familyman')) x += 6;
   if (has(p, 'proud')) x -= 4;
   if (has(p, 'hardened')) x -= 5;

@@ -5,6 +5,7 @@ import { eraKey } from './era';
 import { fmtDate, fmtLong, fmtMonth, MONTHS, dateOf, yearOf } from './calendar';
 import { faceOf, likeness } from './face';
 import { TRAITS } from './data/traits';
+import { ployRows } from './schemers';
 import { ROLES } from './data/places';
 import { ROLE_LABEL, type Role } from './data/jobs';
 import { LEVELS, TRADE } from './data/trades';
@@ -23,7 +24,7 @@ import { frozenOut, seatView } from './feared';
 import { isPicked, PICKED_NAME } from './crews';
 import { crewLine } from './crewnames';
 import { powersLeft } from './fearedletters';
-import { age, ctxOf, ensureIndex, getRel, grudgeLevel, hatred, houseMembers, isAlive, kindVec, kinLabel, loyalty, P, skill } from './world';
+import { age, ctxOf, ensureIndex, getRel, grudgeLevel, hatred, houseMembers, isAlive, kindVec, kinLabel, loyalty, P, skill, masked } from './world';
 import { dayHours } from './kit';
 import { feelingWord, memoryLine, nm, isSenior, roleLabel } from './text';
 import { bookOf, debtLine } from './viewfavours';
@@ -98,7 +99,7 @@ export function ref(w: World, p: Person, src?: Set<number>, intel?: number): Per
     id: p.id, name: nm(p), first: p.first, last: p.last, nick: p.nick, sex: p.sex, age: age(w, p), alive: isAlive(p),
     house: w.houses[p.houseId]?.name ?? p.last, houseId: p.houseId, rank: p.rank, role: roleLabel(p), intel: lvl,
     died: p.died !== undefined ? fmtDate(p.died) : undefined, heritage: p.heritage, standing: Math.round(p.standing),
-    portraitSeed: p.id * 7919 + p.born, traits: lvl >= 1 ? p.traits.filter((t) => TRAITS[t]?.group === 'earned' || lvl >= 2) : [],
+    portraitSeed: p.id * 7919 + p.born, traits: lvl >= 1 ? p.traits.filter((t) => (TRAITS[t]?.group === 'earned' || lvl >= 2) && (lvl >= 3 || p.id === pl?.id || !!w.player.marks?.[`face${p.id}`] || !masked(p, t))) : [],
     kin: pl && pl.id !== p.id ? kinLabel(w, pl, p) : undefined,
     tie: pl && pl.id !== p.id ? tieOf(w, pl.id, p.id) : undefined,
     face: lvl > 0 ? faceOf(w, p) : undefined,
@@ -154,7 +155,7 @@ export function dossier(w: World, id: number): Dossier | undefined {
   const L = intel.level;
   const pl = w.people[w.player.charId];
   const r = ref(w, p, src, L);
-  const visibleTraits = p.traits.filter((t) => L >= 2 || TRAITS[t]?.group === 'earned' || TRAITS[t]?.group === 'inherited' || (L >= 1 && TRAITS[t]?.group === 'temperament' && p.traits.indexOf(t) === p.traits.findIndex((x) => TRAITS[x]?.group === 'temperament')));
+  const visibleTraits = p.traits.filter((t) => L < 3 && p.id !== pl?.id && !w.player.marks?.[`face${p.id}`] && masked(p, t) ? false : L >= 2 || TRAITS[t]?.group === 'earned' || TRAITS[t]?.group === 'inherited' || (L >= 1 && TRAITS[t]?.group === 'temperament' && p.traits.indexOf(t) === p.traits.findIndex((x) => TRAITS[x]?.group === 'temperament')));
   const d: Dossier = {
     ref: r, intel: L, intelSource: intel.source,
     traits: visibleTraits.map((t) => ({ key: t, label: TRAITS[t]?.label ?? t, desc: TRAITS[t]?.desc ?? '', group: TRAITS[t]?.group ?? '', does: traitDoes(t, p.id === w.player.charId), from: traitFrom(w, p, t) })),
@@ -176,6 +177,8 @@ export function dossier(w: World, id: number): Dossier | undefined {
     for (const k of SKILLS) d.skillWords[k] = SKILL_WORDS(skill(p, k));
     d.knownFor = tradeViews(w, p);
     d.runs = runsOf(w, p, src);
+    const sly = ployRows(w, p, L >= 3).filter((x) => isAlive(p) || x.out);
+    if (sly.length) d.sly = sly.map((x) => ({ year: yearOf(x.day), line: x.line, out: x.out }));
     if (p.course && (p.id === w.player.charId || p.houseId === w.player.houseId || L >= 2)) d.course = `Learning ${TRADE[p.course.role].name.toLowerCase()}, until ${fmtMonth(p.course.until)}.`;
     if (p.id === w.player.charId) d.ahead = ahead(w, p);
     const assoc: { rel: string; q: Person }[] = [];

@@ -164,7 +164,7 @@ say(!!later && later.enabled, 'after four months he will');
 const capped = opt(teacher, 'lessons', sk);
 say(!capped || !capped.enabled, 'six lessons in a lifetime is as much as a man can take from others', capped ? (capped.reason ?? 'on offer') : 'not offered');
 w.player.taught = {};
-for (const k of SK) { teacher.skills[k] = 8; pl.skills[k] = 8; }
+for (const k of SK) { teacher.skills[k] = 2; pl.skills[k] = 12; }   // far enough apart that nobody's traits close the gap
 say(SK.every((k) => !opt(teacher, 'lessons', k)), 'nobody teaches what they do not know better');
 
 // birthdays

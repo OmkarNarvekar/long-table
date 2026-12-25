@@ -53,7 +53,7 @@ export function wantsChair(w: World, x: Person): boolean {
   let n = 1 + (x.id * 37 % 5) - 2;      // a man's own mind, the same every time he is asked
   if (x.ambition.kind === 'rise' || x.ambition.kind === 'chair') n += 5;
   if (x.ambition.kind === 'legit' || x.ambition.kind === 'peace') n -= 3;
-  for (const [t, v] of [['proud', 2], ['greedy', 1], ['humble', -3], ['lonewolf', -2], ['familyman', -1], ['addict', -2], ['drinker', -1], ['patient', 1]] as const) if (has(x, t)) n += v;
+  for (const [t, v] of [['proud', 2], ['ambitious', 5], ['twofaced', 2], ['envious', 2], ['greedy', 1], ['content', -5], ['humble', -3], ['lonewolf', -2], ['familyman', -1], ['addict', -2], ['drinker', -1], ['patient', 1]] as const) if (has(x, t)) n += v;
   if (isPicked(w, x)) n -= 2;           // he has a good place already
   if (age(w, x) > 62) n -= 2;
   return n > 0;

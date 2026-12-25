@@ -4,7 +4,7 @@ import type { Person, World } from './types';
 import { CAT_LABEL, JOBS, type JobCat } from './data/jobs';
 import { TRAIT_BEATS } from './data/beattraits';
 import { TRADE, TRADE_KEYS } from './data/trades';
-import { TRAITS, type Lean } from './data/traits';
+import { clashes, TRAITS, type Lean } from './data/traits';
 import { P } from './world';
 import { first } from './text';
 
@@ -17,6 +17,7 @@ const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1)
 
 /** What the marks that are not numbers do. */
 const PLAIN: Record<string, string> = {
+  twofaced: 'Gets ahead behind other men\'s backs, and hides it until he is caught', coward: 'Lets another man take the blame, sends another man to the fight, and hides it until he is caught', smooth: 'Knows how to flatter a boss', envious: 'Puts stories about better placed men in the boss\'s ear', ambitious: 'Always puts his name up for a chair', content: 'Hardly ever puts his name up for a chair', diligent: 'Does more jobs, and is looked at sooner for a seat', lazy: 'Does fewer jobs, and is looked at later for a seat', just: 'As a boss, rules on the case and not the man',
   made: 'Protected: no one may touch him without permission', kinslayer: 'His own blood hold it against him', sickly: 'Starts with poor health', marked: 'Someone is planning to kill him',
   honest: 'Hard to bribe', crooked: 'Easy to bribe', didtime: 'Knows prison, and stands a little better in court',
 };
@@ -38,6 +39,9 @@ function work(key: string): { rules: string[]; mind: string[] } {
     const good = [...cats].filter(([, n]) => n >= 0.06).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k]) => CAT_LABEL[k]);
     if (good.length) rules.push(`Better odds leading some jobs: ${list(good)}`);
     if (Object.values(TRAIT_BEATS).some((bs) => bs.some((b) => b.trait === key))) rules.push('Opens a way out when some jobs go wrong');
+    const sn = t.seen;
+    if (sn) rules.push(`Men who know it ${list([...(sn.affection ? [sn.affection > 0 ? 'like him more' : 'like him less'] : []), ...(sn.respect ? [sn.respect > 0 ? 'respect him more' : 'respect him less'] : []), ...(sn.trust ? [sn.trust > 0 ? 'trust him more' : 'trust him less'] : [])])}`);
+    if (t.group === 'temperament' && t.opposite) rules.push(clashes(key) ? `Two of a kind don't get on. Grates on ${TRAITS[t.opposite].label.toLowerCase()} men` : `Gets on with his own kind, grates on ${TRAITS[t.opposite].label.toLowerCase()} men`);
     if (t.fade) rules.push(t.fade < 1 ? 'Grudges hardly fade' : 'Grudges fade fast');
     const ls = Object.entries(t.lean ?? {}).filter(([k, v]) => LEAN_WORDS[k as Lean] && (v >= 1.2 || v <= 0.85)).sort((a, b) => Math.abs(Math.log(b[1])) - Math.abs(Math.log(a[1]))).slice(0, 3);
     for (const [k, v] of ls) mind.push(LEAN_WORDS[k as Lean]![v > 1 ? 0 : 1]);

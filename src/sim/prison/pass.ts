@@ -32,7 +32,7 @@ export function settleMonth(c: Ctx, ps: PrisonState, here: Person[]) {
     let total = 0;
     for (const car of cars) {
       let n = 0;
-      for (const m of car.men) if (!def.post || postOf(ps, m) === k) n += 8 + m.inside!.juice;
+      for (const m of car.men) if (!def.post || postOf(ps, m) === k) n += 8 + (m.inside?.juice ?? 0);
       weights.set(car.key, n);
       total += n;
     }

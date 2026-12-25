@@ -52,7 +52,7 @@ export function think(c: Ctx, p: Person) {
   const recent = (tid: number) => p.why.some((x) => x.target === tid && w.day - x.day < 180 && HOSTILE.has(x.act));
 
   // and so is his nature
-  const isCruel = has(p, 'cruel'), isDevout = has(p, 'devout'), isGenerous = has(p, 'generous'), isGreedy = has(p, 'greedy'), isParanoid = has(p, 'paranoid'), isPatient = has(p, 'patient'), isPhilanderer = has(p, 'philanderer'), isProud = has(p, 'proud'), isVindictive = has(p, 'vindictive');
+  const isCruel = has(p, 'cruel'), isDevout = has(p, 'devout'), isGenerous = has(p, 'generous'), isGreedy = has(p, 'greedy'), isParanoid = has(p, 'paranoid'), isPatient = has(p, 'patient'), isPhilanderer = has(p, 'philanderer'), isProud = has(p, 'proud'), isVindictive = has(p, 'vindictive'), isCoward = has(p, 'coward'), isTwoFaced = has(p, 'twofaced');
   for (const tid of targets) {
     const t = w.people[tid];
     const ta = age(w, t);
@@ -99,7 +99,7 @@ export function think(c: Ctx, p: Person) {
     }
     if (!busy && h > 25 && !veiled) {
       const prot = (t.traits.includes('made') && !(sameOutfit && boss?.id === p.id) ? 5 : 0) + (t.rank === 'boss' ? 8 : 0);
-      const beatS = h * 0.17 * L('violence') * (0.4 + nerve / 16) - 8 - (f.fear + awe) * 0.1 - prot - wall - (kin ? 10 : 0) - (sameOutfit ? 3 : 0) - (t.sex === 'f' ? 12 : 0) - (recent(tid) ? 6 : 0) - held * 6;
+      const beatS = h * 0.17 * L('violence') * (0.4 + nerve / 16) - 8 - (f.fear + awe) * 0.1 - prot - wall - (kin ? 10 : 0) - (sameOutfit ? 3 : 0) - (t.sex === 'f' ? 12 : 0) - (recent(tid) ? 6 : 0) - held * 6 - (isCoward ? 4 : 0);
       opts.push({ act: 'plot_beating', target: tid, score: beatS, why: [hWhy, `Nerve ${nerve}`], run: () => startScheme(c, 'beating', p, t, 'an answer for what he did') });
     }
     if (!busy && !veiled && (h > 45 || isVend || (feud && feud.heat > 30))) {
@@ -107,6 +107,7 @@ export function think(c: Ctx, p: Person) {
         - (p.fear === 'bullet' ? 4 : 0) - (p.fear === 'prison' ? 3 : 0) - (isDevout ? 3 : 0) - (t.rank === 'boss' ? 8 : 0) - (kin ? 25 : 0) - (f.fear + awe) * 0.06 - wall - (t.spared && isSpared(w, t, p) ? 14 : 0) - (sameOutfit && t.traits.includes('made') ? 6 : 0);
       if (isVend && isPatient && !rng.chance(0.35)) killS -= 15; // waits for the right moment
       if (t.sex === 'f' || ta < 16) killS -= 30;
+      if (isCoward) killS -= 8;   // he hates as well as the next man, and stays home
       if (recent(tid)) killS -= 4;
       killS -= held * (isVend ? 7 : 14);
       opts.push({ act: 'plot_murder', target: tid, score: killS, why: [isVend ? 'nemesis' : hWhy, ...(feud ? [`blood feud with the ${w.houses[t.houseId].name}s`] : []), `Nerve ${nerve}`], run: () => startScheme(c, 'murder', p, t, isVend ? 'vendetta' : feud ? 'feud' : 'hatred') });
@@ -123,7 +124,7 @@ export function think(c: Ctx, p: Person) {
       opts.push({ act: 'seduce', target: tid, score: s, why: ['desire', ...(isPhilanderer ? ['Philanderer'] : [])], run: () => startScheme(c, 'seduce', p, t, 'desire', { noRecruit: true }) });
     }
     if (!busy && boss && boss.id === tid && ['soldier', 'capo', 'underboss'].includes(p.rank) && !p.secrets.some((s) => s.kind === 'skim')) {
-      const s = L('greed') * 1.6 + L('betray') * 1.2 - loyalty(w, p.id, tid) * 0.06 - 5.5 + (p.wealth < 100 ? 2 : 0);
+      const s = L('greed') * 1.6 + L('betray') * 1.2 - loyalty(w, p.id, tid) * 0.06 - 5.5 + (p.wealth < 100 ? 2 : 0) + (isTwoFaced ? 2.5 : 0);
       opts.push({ act: 'skim', target: tid, score: s, why: ['greed', `loyalty ${loyalty(w, p.id, tid)}`], run: () => startScheme(c, 'skim', p, t, 'greed', { noRecruit: true }) });
     }
     // --- peace

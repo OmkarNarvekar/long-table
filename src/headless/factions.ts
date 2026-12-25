@@ -93,7 +93,7 @@ for (let i = 0; i < 4; i++) f1.members.push(lead(10 + i).id);
 for (const id of f1.members) w.people[id].faction = f1.id;
 // a boss with no temper for it says no, and the faction stays together
 const traitsKept = boss.traits.slice();
-boss.traits = boss.traits.filter((t) => !['just', 'ruthless', 'hotblooded', 'paranoid', 'cautious', 'merciful'].includes(t));
+boss.traits = boss.traits.filter((t) => !['just', 'ruthless', 'hotblooded', 'paranoid', 'cautious', 'merciful', 'cruel', 'patient'].includes(t));
 putDemand(c, o, f1, 0.05);
 boss.traits = traitsKept;
 say(!!f1.demand && f1.demanded !== undefined && f1.outcome === 'refused' && !f1.ended, 'a demand is put to the boss, and refused');

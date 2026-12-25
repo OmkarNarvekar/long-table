@@ -34,6 +34,12 @@ const NATURE: Record<string, (s: Skills, has: (k: string) => boolean) => number>
   greedy: (s) => (s.acumen - 7) * 0.14, generous: (s) => (7 - s.acumen) * 0.12,
   paranoid: (s) => (s.discretion - s.presence) * 0.12, trusting: (s) => (7 - s.cunning) * 0.14,
   vindictive: (s) => (s.cunning - s.presence) * 0.09, forgiving: (s) => (s.presence - s.cunning) * 0.09,
+  twofaced: (s) => (s.cunning - 7) * 0.12, standup: (s) => (7 - s.cunning) * 0.08,
+  coward: (s) => (7 - s.nerve) * 0.13, fearless: (s) => (s.nerve - 7) * 0.13,
+  ambitious: (s) => (s.cunning + s.acumen - 14) * 0.07, content: (s) => (14 - s.cunning - s.acumen) * 0.06,
+  just: () => 0, arbitrary: (s) => (7 - s.presence) * 0.05, diligent: (s) => (s.acumen - 7) * 0.12, lazy: (s) => (7 - s.acumen) * 0.1,
+  shy: (s) => (7 - s.presence) * 0.13,
+  envious: (s) => (7 - s.presence) * 0.1, smooth: (s) => (s.presence - s.nerve) * 0.1,
   gambler: (_s, h) => (h('greedy') ? 1 : 0) + (h('hotblooded') ? 0.6 : 0) - (h('patient') ? 0.6 : 0),
   drinker: (_s, h) => (h('hotblooded') ? 0.8 : 0) + (h('trusting') ? 0.4 : 0) - (h('devout') ? 0.4 : 0),
   philanderer: (_s, h) => (h('handsome') ? 1.4 : 0) + (h('proud') ? 0.7 : 0) - (h('familyman') ? 1 : 0) - (h('devout') ? 0.6 : 0),
@@ -45,7 +51,7 @@ const NATURE: Record<string, (s: Skills, has: (k: string) => boolean) => number>
 };
 
 /** What a man is like. His body and most of his temper come from his parents, the rest follows from what he is good and bad at,
- *  so a hothead is a man with more nerve than sense. One or two things show in him, not five. What a grown man has picked up by
+ *  so a hothead is a man with more nerve than sense. One to three things show in him, not five. What a grown man has picked up by
  *  the time we meet him (a code, a vice) follows from his nature; everybody born in the game has to come by those (turnings.ts). */
 function rollTraits(rng: Rng, parents: Person[], age: number, skills: Skills): string[] {
   const t: string[] = [];
@@ -62,7 +68,8 @@ function rollTraits(rng: Rng, parents: Person[], age: number, skills: Skills): s
   };
   if (!t.length && rng.chance(0.2)) take(INHERITED);
   take(TEMPERAMENT);
-  if (rng.chance(0.5)) take(TEMPERAMENT);
+  if (rng.chance(0.75)) take(TEMPERAMENT);
+  if (rng.chance(0.3)) take(TEMPERAMENT);
   if (age >= 25 && rng.chance(0.5)) take(CODES);
   if (age >= 21 && rng.chance(0.28)) take(VICES);
   return t;
@@ -71,12 +78,12 @@ function rollTraits(rng: Rng, parents: Person[], age: number, skills: Skills): s
 export function rollAmbition(rng: Rng, p: Person, day: number): { kind: AmbitionKind; since: number } {
   const crime = p.outfitId !== null;
   const opts: [AmbitionKind, number][] = [
-    ['rise', crime ? 4 : 0.5],
+    ['rise', (crime ? 4 : 0.5) * (p.traits.includes('ambitious') ? 3 : p.traits.includes('content') ? 0.2 : 1)],
     ['chair', crime && (p.rank === 'capo' || p.rank === 'underboss') ? 3 : 0],
     ['wealth', 2 + (p.traits.includes('greedy') ? 3 : 0)],
     ['legit', p.traits.includes('collegeman') || p.traits.includes('devout') ? 2.5 : 0.8],
     ['children', p.children.length ? 2 + (p.traits.includes('familyman') ? 3 : 0) : 0.3],
-    ['peace', p.traits.includes('merciful') || p.traits.includes('forgiving') ? 2 : 0.4],
+    ['peace', p.traits.includes('merciful') || p.traits.includes('forgiving') || p.traits.includes('content') ? 2 : 0.4],
   ];
   return { kind: rng.weighted(opts, (o) => o[1])![0], since: day };
 }

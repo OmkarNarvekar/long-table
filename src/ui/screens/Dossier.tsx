@@ -8,7 +8,7 @@ import { sim } from '../client';
 import { Clip } from './Chronicle';
 import { Between, Mine } from './Between';
 
-const DOSSIER_FOLDS = ['d.stories', 'd.rep', 'd.character', 'd.feel.them', 'd.feel.you', 'd.killed', 'd.grudges', 'd.friends', 'd.rivalry', 'd.bonds', 'd.assoc', 'd.secrets', 'd.book', 'd.words', 'd.why', 'd.family', 'd.record'];
+const DOSSIER_FOLDS = ['d.stories', 'd.rep', 'd.character', 'd.feel.them', 'd.feel.you', 'd.killed', 'd.grudges', 'd.friends', 'd.rivalry', 'd.bonds', 'd.assoc', 'd.secrets', 'd.sly', 'd.book', 'd.words', 'd.why', 'd.family', 'd.record'];
 const FEEL_LABEL: Record<FeelingKey, string> = { affection: 'Affection', respect: 'Respect', fear: 'Fear', trust: 'Trust' };
 const SKILL_LABEL: Record<string, string> = { nerve: 'Nerve', cunning: 'Cunning', acumen: 'Acumen', presence: 'Presence', discretion: 'Discretion' };
 const WHERE = ' Born with some; traits add or take away; each step in the matching trade adds a point (0 to 20).';
@@ -113,14 +113,14 @@ export function DossierScreen({ id }: { id?: number }) {
           {d.knownFor.map((k) => <TradeRow key={k.role} k={k} />)}
           {d.course && <p className="small ink2">{d.course}</p>}
         </>}
-        {d.traits.length + d.hiddenTraits > 0 && <h4 className="who-h">What {you ? 'you are' : p.sex === 'm' ? 'he is' : 'she is'} like, and why</h4>}
+        {d.traits.length + d.hiddenTraits > 0 && <h4 className="who-h"><T k="temper">What {you ? 'you are' : p.sex === 'm' ? 'he is' : 'she is'} like, and why</T></h4>}
         {d.traits.map((t) => (
           <div key={t.key} className="trait-row">
             <TraitChip k={t.key} />
             <span><span className="small">{t.does || t.desc}</span>{t.from && <span className="muted small"> · {t.from}</span>}</span>
           </div>
         ))}
-        {d.hiddenTraits > 0 && <p className="muted small">{d.hiddenTraits === 1 ? 'One more thing' : `${d.hiddenTraits} more things`} about {p.sex === 'm' ? 'him' : 'her'} you do not know yet. <T k="intel">Why?</T></p>}
+        {d.hiddenTraits > 0 && <p className="muted small">{d.hiddenTraits === 1 ? 'One more thing' : `${d.hiddenTraits} more things`} about {p.sex === 'm' ? 'him' : 'her'} you do not know yet. <T k="intel">Why?</T> <T k="mask">Some men hide it.</T></p>}
         {(d.skills || d.skillWords) && (
           <div style={{ marginTop: 10 }}>
             {Object.keys(SKILL_LABEL).map((k) => d.skills
@@ -187,6 +187,12 @@ export function DossierScreen({ id }: { id?: number }) {
         {d.secrets && d.secrets.length > 0 && <>
           <Fold id="d.secrets" title="SECRETS IN YOUR POSSESSION">
           {d.secrets.map((s, i) => <p key={i} className="small"><span className="type blood">{s.kind.toUpperCase().replace('_', ' ')}</span> {secretLine(s.kind, p.first)}{s.about ? <> · <PersonLink p={s.about} /></> : null} <span className="muted">({s.year})</span></p>)}
+          </Fold>
+        </>}
+
+        {d.sly && d.sly.length > 0 && <>
+          <Fold id="d.sly" title={`HOW ${p.sex === 'm' ? 'HE' : 'SHE'} GETS ON`} aside={<T k="sly">behind other men's backs</T>}>
+          {d.sly.map((x, i) => <p key={i} className="small"><span className="muted">{x.year}.</span> {x.line}{x.out && <span className="blood"> It came out.</span>}</p>)}
           </Fold>
         </>}
 

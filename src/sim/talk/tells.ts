@@ -2,6 +2,7 @@
 // because he is in it, about a quarrel because it is there, about a killing because it is what he believes, which may be
 // wrong. And what the player tells him changes what he believes, and so whom he hates.
 import type { Deed, Person, Scheme, Secret, World } from '../types';
+import { masked } from '../world';
 import { YEAR } from '../calendar';
 import { TRAITS } from '../data/traits';
 import { closeKin, ensureIndex, feel, getRel, hatred, isAlive, loyalty, P, recompute, remember, skill, type Ctx } from '../world';
@@ -91,6 +92,9 @@ export function tellsAbout(w: World, me: Person, x: Person, y: Person): Tell[] {
   const foe = worstEnemy(w, y, [me.id, x.id]);
   if (foe && isNews(w, `foe${y.id}:${foe.who.id}`)) { const m = topAgainst(w, y.id, foe.who.id); out.push({ key: `foe:${foe.who.id}`, once: `foe${y.id}:${foe.who.id}`, guard: 62, weight: 3, text: `${first(y)} cannot be put in a room with ${nm(foe.who)}. ${m ? memoryLine(w, y, m, false) : ''}`, got: `${first(y)} and ${nm(foe.who)} are not to be seated together.`, learn: () => toldOf(w, y.id) }); }
   if (near && isNews(w, `fear${y.id}`)) out.push({ key: 'fear', once: `fear${y.id}`, guard: 36, weight: 1.6, text: `What ${first(y)} is afraid of, ${he(x)} says, is ${fearOf(y)}.`, got: `What frightens ${first(y)} is ${fearOf(y)}.`, learn: () => toldOf(w, y.id) });
+  // what a two-faced man or a coward does not show: your people have a file on him, and it is not in it (schemers.ts)
+  const mask = y.id !== x.id && intelOn(w, y.id).level < 3 && !w.player.marks?.[`face${y.id}`] ? y.traits.find((k) => masked(y, k)) : undefined;
+  if (mask) out.push({ key: 'face', once: `face${y.id}`, guard: 52, weight: 3.5, text: `${Cap(he(x))} has known ${first(y)} a long time. ${agree(TRAITS[mask].desc, y)}`, got: `${first(y)} is ${mask === 'coward' ? 'a coward' : 'two-faced'}, by ${first(x)}'s account.`, learn: () => toldOf(w, y.id) });
   if (intelOn(w, y.id).level < 2) {
     const tr = y.traits.map((k) => TRAITS[k]).filter((d) => d && (d.group === 'temperament' || d.group === 'vice' || d.group === 'code'));
     if (tr.length && isNews(w, `nature${y.id}`)) { const d = tr[Math.floor(luck(w, x, `nature:${y.id}`, 1e7) * tr.length)]; out.push({ key: 'nature', once: `nature${y.id}`, guard: 66, weight: 1.2, text: `${first(y)} is ${d.label.toLowerCase()}, as ${he(x)} tells it. ${agree(d.desc, y)}`, got: `${first(y)} is ${d.label.toLowerCase()}.`, learn: () => toldOf(w, y.id) }); }
