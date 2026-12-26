@@ -1,4 +1,5 @@
 // The host owns the world and its clock. It runs inside a Web Worker, or on the main thread as a fallback.
+import { MANNERS, mannerOf } from './manner';
 import type { Role } from './data/jobs';
 import { cmdTrade } from './trades';
 import { cmdInterfere } from './watch';
@@ -97,6 +98,7 @@ export type Query =
   | { q: 'yard' }
   | { q: 'rackets'; id?: number; hood?: number }
   | { q: 'corner'; hood?: number; venue?: number }
+  | { q: 'manner' }
   | { q: 'strike'; op: number; how: 'warn' | 'beat' | 'kill'; ids: number[]; self: boolean }
   | { q: 'outside' }
   | { q: 'threads' }
@@ -292,6 +294,7 @@ export class SimHost {
       case 'yard': return yardView(w);
       case 'rackets': return racketsView(w, q.id, q.hood);
       case 'corner': return cornerView(w, q.hood, q.venue);
+      case 'manner': { const m = MANNERS[mannerOf(w)]; return { label: m.label, hint: m.hint }; }
       case 'strike': { const r = raidOf(w, q.op); return r ? strikeOdds(w, r, q.how, q.ids, q.self) : undefined; }
       case 'outside': return outsideView(w);
       case 'threads': return { ...threadsView(w), plots: mineView(w).plots };

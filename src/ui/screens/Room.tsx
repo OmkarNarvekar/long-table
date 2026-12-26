@@ -6,7 +6,8 @@ import type { RoomKind, TalkMove } from '../../sim/types';
 import type { PersonRef, RoomPerson, RoomView } from '../../sim/viewtypes';
 import { sim } from '../client';
 import { play } from '../sound';
-import { Portrait, useNav } from '../components';
+import { Hover, Portrait, useNav } from '../components';
+import { useQuery } from '../hooks';
 
 // ---------------------------------------------------------------- the furniture, from above
 
@@ -103,6 +104,7 @@ export function RoomCard() {
   const [from, setFrom] = useState(0);
   const [busy, setBusy] = useState(false);
   const said = useRef<HTMLDivElement>(null);
+  const usual = useQuery<{ label: string; hint: string } | null>({ q: 'manner' });
   const take = (r: RoomView | null, before: number) => { setFrom(before); setV(r); if (r) read = { key: r.title + r.at, n: r.lines.length }; };
   useEffect(() => { sim.query<RoomView | null>({ q: 'room' }).then((r) => take(r, r && read.key === r.title + r.at ? Math.min(read.n, r.lines.length) : 0)); }, []);
   useLayoutEffect(() => {
@@ -115,6 +117,13 @@ export function RoomCard() {
   if (!v) return null;
   if (v.plan) return <ListCard v={v} reload={async () => { take(await sim.query<RoomView | null>({ q: 'room' }), 0); }} />;
 
+  /** The rest of the evening goes the way that he usually is, and he reads what was said. */
+  const leave = async () => {
+    if (busy) return;
+    setBusy(true);
+    const before = v.lines.length;
+    try { const r = await sim.command<{ ok: boolean; text: string }>({ c: 'room', op: 'auto' }); if (!r.ok && r.text) nav.toast(r.text); take(await sim.query<RoomView | null>({ q: 'room' }), before); nav.refresh(); } finally { setBusy(false); }
+  };
   const run = async (op: 'do' | 'answer', key: string, who?: number, sub?: string) => {
     if (busy) return;
     setBusy(true);
@@ -197,6 +206,7 @@ export function RoomCard() {
         {!v.done && (
           <div className="talk-foot room-foot">
             <span className="small muted">{LEFT[Math.min(LEFT.length - 1, v.left)]}<span className="key"><i className="due" /> expects a word before you go</span><span className="key"><i className="want" /> you know what this one wants</span><span className="key blood">in red, has something against you</span></span>
+            {usual && !beat && <span className="room-usual"><button className="btn" disabled={busy} onClick={leave}>Let it go the usual way</button><Hover tip={<><h5>{usual.label}</h5><div>{usual.hint} Whoever wants a word is seen first, then the people who matter, and you're told afterwards what was said. Nothing is done that can't be taken back. You can change how you usually are on the Corner.</div></>}><span className="small">{usual.label.toLowerCase()}</span></Hover></span>}
             <button className="btn" disabled={busy || !!beat} onClick={() => run('do', 'coat')}>{v.mine ? 'See them out' : 'Get your coat'}</button>
           </div>
         )}

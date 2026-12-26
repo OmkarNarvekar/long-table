@@ -41,8 +41,17 @@ const dollars = (w: World, a: Ans) => { const f = fx(a[3]); return f.cost ? $(er
 const need = (k: string) => { const [, a, b] = k.split(':'); return { n: NEED.get(a)!, c: CATCH.get(b)! }; };
 const quarrel = (k: string) => QUARRELS[Number(k.slice(2))];
 
+/** Said in full the first time, and after that by the first name, as people do. */
+function familiar(t: string, ps: (Person | undefined)[]): string {
+  if (new Set(ps.map((p) => p && first(p))).size < ps.length) return t;
+  for (const p of ps) { if (!p) continue; const n = nm(p), i = t.indexOf(n); if (i >= 0) t = t.slice(0, i + n.length) + t.slice(i + n.length).split(n).join(first(p)); }
+  return t;
+}
 /** What is said across the table, the same all month. */
 export function story(w: World, x: Waiting): { title: string; text: string } {
+  const s = plainStory(w, x); return { title: s.title, text: familiar(s.text, [P(w, x.who), P(w, x.about)]) };
+}
+function plainStory(w: World, x: Waiting): { title: string; text: string } {
   const p = P(w, x.who)!, b = P(w, x.about), seat = MANNERS_IN.find(([t]) => t && has(p, t))?.[1] ?? [], plain = MANNERS_IN[MANNERS_IN.length - 1][1], pool = [...seat, ...plain], sit = tell(pool[(x.id * 7 + x.v) % pool.length], p);
   if (x.back) return { title: x.back.o === 'well' ? 'Come back to say something' : x.back.o === 'held' ? 'From the night at the door' : 'Come back about the last time', text: `${returned(w, x)} It was ${fmtMonth(x.back.day)}.` };
   if (x.k.startsWith('n:')) { const { n } = need(x.k); return { title: 'Wants something small', text: `${sit} ${tell(n[2], p, b, $(era(w, n[3])))}${x.n ? ` You asked if that was all. ${tell(need(x.k).c[1], p, b)}` : ''}` }; }

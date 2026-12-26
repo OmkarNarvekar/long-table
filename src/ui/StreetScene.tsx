@@ -47,7 +47,9 @@ export function StreetScene({ hood, name, year, month, look, heat = 0, nick, tab
     const winter = month === undefined ? false : month === 11 || month <= 1;
     return { r, f, slots: slots.map((s, i) => { const w = Math.round(bw * (s.church ? 0.86 : 1)), h = 122 + Math.floor(r() * 96), o = { ...s, x, w, h, i }; x += w + 2; return o; }), crowd: Math.min(18, Math.round(people * 1.5) + 1), fear, winter, lights };
   }, [hood, year, month, look, places]);
-  const q = rnd(hood * 31 + year), hats = year < 1964, lampN = Math.min(6, 1 + Math.round(drawn.lights / 2));
+  const q = rnd(hood * 31 + year), hats = year < 1964, lampN = 1 + Math.round(drawn.lights / 1.6);
+  // the lamps stand between the buildings, where they hide nobody's sign, and come on from the middle outwards
+  const posts = drawn.slots.slice(1).map((s) => s.x - 1).sort((a, b) => Math.abs(a - W / 2) - Math.abs(b - W / 2));
   const his = drawn.slots.find((s) => s.p?.yours && s.p.id === on) ?? drawn.slots.find((s) => s.p?.yours);
   return (
     <svg className="scene" viewBox={`0 0 ${W} 384`} preserveAspectRatio="xMidYMax slice" role="group" aria-label={`${name} in ${year}`}>
@@ -76,7 +78,7 @@ export function StreetScene({ hood, name, year, month, look, heat = 0, nick, tab
         return <g key={s.i} className="door" role="button" tabIndex={0} aria-label={`${p.name}${p.raid ? ', somebody is looking at it' : ''}`} onClick={() => onPick(p.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(p.id); } }}>{body}</g>;
       })}
       <rect y={G} width={W} height={13} fill={drawn.winter ? '#b9bdbc' : STONE} /><rect y={G + 13} width={W} height={60} fill="#23201b" /><path d={`M0 ${G + 46}H${W}`} stroke={RIM} strokeWidth={3} strokeDasharray="26 22" />
-      {[195, 520, 860, 345, 1030, 690].map((l, i) => <g key={l}>{i < lampN && <path d={`M${l} ${G - 96}L${l - 38} ${G + 13}H${l + 38}Z`} fill={LAMP} opacity={0.15} />}<path d={`M${l} ${G + 10}V${G - 90}`} stroke={DEEP} strokeWidth={5} /><circle cx={l} cy={G - 96} r={8} fill={i < lampN ? '#f3d58b' : '#3d372e'} /></g>)}
+      {posts.map((l, i) => <g key={l}>{i < lampN && <path d={`M${l} ${G - 96}L${l - 38} ${G + 13}H${l + 38}Z`} fill={LAMP} opacity={0.15} />}<path d={`M${l} ${G + 10}V${G - 90}`} stroke={DEEP} strokeWidth={5} /><circle cx={l} cy={G - 96} r={8} fill={i < lampN ? '#f3d58b' : '#3d372e'} /></g>)}
       {Array.from({ length: drawn.crowd }, (_, i) => { const px = 40 + q() * (W - 80), k = q(); return k < 0.38 ? <Woman key={i} x={px} year={year} /> : <Man key={i} x={px} s={k > 0.85 ? 0.68 : 1} hat={hats && k < 0.8} />; })}
       {/* stood still, on the other side of the road, in a coat */}
       {places.some((p) => p.raid) && his && <g><Man x={Math.min(W - 30, his.x + his.w + 26)} hat c="#8e9299" /><circle cx={Math.min(W - 30, his.x + his.w + 26) + 8} cy={G - 33} r={2} fill="#e0673a" className="ember" /></g>}

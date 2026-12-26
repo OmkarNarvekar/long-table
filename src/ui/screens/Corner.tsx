@@ -1,6 +1,7 @@
 // The Corner: what is the player's own. His street drawn as it is tonight, who is waiting to see him, the places and the people who
 // work in them, the envelope, and what he is called. One neighbourhood at a time. The sums are in src/sim/corner/.
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { CornerView, PlaceExtra } from '../../sim/corner/view';
 import type { RaidView } from '../../sim/corner/raids';
 import { Fold, Hover, Loading, money, PersonLink, useNav } from '../components';
@@ -35,7 +36,7 @@ export function CornerScreen() {
   useEffect(() => { if (places && !places.some((p) => p.yours && p.id === venue)) setVenue(places.find((p) => p.yours)?.id); }, [hoodNow, places?.map((p) => (p.yours ? p.id : '')).join()]);
   if (!v) return <Loading what="Walking down the street" />;
   const past = v.street.years.find((y) => y.y === year), h = v.hoods.find((x) => x.id === v.hood)!, calls = v.court.seats > 0 ? v.court.cards.length : 0, soon = v.court.cards.some((c) => c.flag?.soon);
-  const TABS: [Tab, string, number?][] = [['table', 'Your table', calls + v.raids.length], ['rackets', 'The rackets'], ['money', 'The money', v.angles.filter((a) => a.flag).length], ['street', 'The street'], ['name', 'Your name']];
+  const TABS: [Tab, string, number?][] = [['table', 'Table', calls + v.raids.length], ['rackets', 'Rackets'], ['money', 'Money', v.angles.filter((a) => a.flag).length], ['street', 'Street'], ['name', 'Name']];
   const pick = (id: number) => { setVenue(id); setTab('rackets'); };
   return (
     <div className="corner">
@@ -172,7 +173,7 @@ function Inside({ p, v, act, busy }: P & { p: PlaceExtra }) {
         <div className="kinds">
           {([['Hidden', p.manner.hidden, 'Quiet, low heat, a front man. Rivals look past it.'], ['Tough', p.manner.tough, 'A steel door, men, a gun. Rivals think twice, and look at a weaker one of yours.'], ['Loved', p.manner.loved, 'Regulars, and a street that likes you. You are warned early, and people stand up for it.']] as [string, number, string][]).map(([l, x, tip]) => <div key={l}><Hover tip={tip}><span>{l}</span></Hover><Bar n={x * 10} /></div>)}
         </div>
-        <p className="small ink2"><Hover tip="The chance each month that somebody notices when your place is being looked at. A takeover takes about three months to set up."><b>{Math.round(p.ears.n * 100)} in 100</b></Hover> a month that you'd hear if somebody was after it. {p.ears.who}{p.ears.missing ? ` ${p.ears.missing}` : ''}</p>
+        <p className="small ink2"><Hover tip="The chance each month that somebody notices when your place is being looked at. A takeover takes about three months to set up."><b>{Math.round(p.ears.n * 100)} in 100</b></Hover> a month that you'd hear if somebody was after it. It would be {p.ears.who} who told you. {p.ears.missing.startsWith('Nobody') ? 'Put somebody on the pavement, and you\'d hear sooner.' : p.ears.missing.startsWith('There') ? 'A boy on the roof would help.' : ''}</p>
       </Fold>
       <Fold id="corner.regs" title="THE ONES WHO COME IN TOO OFTEN" aside={n ? `${n}` : 'nobody yet'}>
         {n ? <div className="desks">{p.regs.map((d) => <Desk key={d.id} d={d} cmd="corner" />)}</div> : <p className="small muted"><Hover tip="A judge who plays cards, a policeman who drinks, a clerk with a tab. They turn up at a place that is in hand and doing well, and in time they owe you something."><span>Regulars</span></Hover> turn up at a place that's in hand and doing well.</p>}
@@ -194,7 +195,8 @@ function Inside({ p, v, act, busy }: P & { p: PlaceExtra }) {
 }
 
 function Night({ n, act, busy }: { n: NonNullable<CornerView['night']>; act: P['act']; busy: boolean }) {
-  return (
+  // on the body, because the page itself slides in and would carry the dialog with it
+  return createPortal(
     <div className="veil" role="dialog" aria-modal="true" aria-labelledby="night-title">
       <div className="letter nightcard">
         <div className="stamp"><span>BEHIND THE BAR</span><span>{n.place}</span></div>
@@ -204,8 +206,7 @@ function Night({ n, act, busy }: { n: NonNullable<CornerView['night']>; act: P['
         <div className="night-risk"><Hover tip="The chance that somebody comes through the door in the next hour. They'd take nearly all of it."><span>If you stay another hour, {n.risk} in 100 that it ends badly</span></Hover><Bar n={n.risk * 1.7} tone="blood" /></div>
         <div className="foot"><button type="button" className="btn" disabled={busy} onClick={() => void act('night.close', 'You shut the door', undefined, 'bar')}>Shut, and take {money(n.pot)}</button>{!n.last && <button type="button" className="btn primary" disabled={busy} onClick={() => void act('night.more', 'They came in', undefined, 'bars')}>One more hour</button>}</div>
       </div>
-    </div>
-  );
+    </div>, document.body);
 }
 
 // ---------------------------------------------------------------- the money
