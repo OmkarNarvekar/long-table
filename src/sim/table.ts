@@ -33,7 +33,7 @@ export function playerTable(c: Ctx, month: number) {
   if (p.rank === 'capo' && month % 3 === 1) {
     const crew = crewOf(w, p.id);
     const cand = crew.filter((x) => x.rank === 'associate' && x.standing >= 12 && age(w, x) >= 20).sort((a, b) => b.standing - a.standing)[0];
-    if (cand && o.kind === 'family' && booksOpen(w, o) && rng.chance(0.5)) raise(c, 'propose_made', { man: cand.id, outfit: o.id });
+    if (cand && o.kind === 'family' && booksOpen(w, o) && rng.chance(0.5) && w.day - (w.player.marks?.[`put:${cand.id}`] ?? -999) > 400) { (w.player.marks ??= {})[`put:${cand.id}`] = w.day; raise(c, 'propose_made', { man: cand.id, outfit: o.id }); }
   }
 }
 

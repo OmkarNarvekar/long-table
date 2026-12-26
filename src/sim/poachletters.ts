@@ -1,5 +1,6 @@
 // The letters about whose work it was (see poach.ts): another crew has done a job that was on the player's table, a capo has come
 // about the work the player keeps doing for him, and, when the player is the boss, two capos who want a ruling.
+import { anew } from './again';
 import { evMonth, evOpt as opt, raise, registerSpecs } from './events';
 import { bump, leadOf } from './crews';
 import { infl } from './kit';
@@ -42,13 +43,22 @@ export function wirePoach() {
   poachHooks.raise = (c, kind, ctx) => raise(c, kind, ctx);
   registerSpecs({
     work_taken: {
-      title: (c, x) => `${first(c.w.people[Number(x.taker)])} did your job`,
+      title: (c, x) => { const t = first(c.w.people[Number(x.taker)]); return anew(c, 't:taken', [`${t} did your job`, `${t} got there first`, 'It had been done', 'Somebody else\'s Tuesday', `A drink on ${t}`, 'You\'d bought the van']); },
       text: (c, x) => {
         const s = sides(c, x), p = me(c);
         if (!s) return gone;
         const n = takenLately(c.w, s.x), hood = c.w.hoods[Number(x.hood)]?.name ?? 'the neighbourhood';
         const many = n > 1 ? `That makes ${times(n)} in two years, and the bartender keeps a better count than you do.` : `It's the first time. ${He(s.taker)} sent over a tray of cannoli, so it wasn't a mistake.`;
-        return `You went to see about ${jobNoun(String(x.job))} in ${hood}, and it was done. It was ${nm(s.taker)} who had it done, on Tuesday, and one of ${his(s.taker)} men was in the club by ten buying drinks. ${many} ${s.from.id === p.id ? 'Your men are waiting to see what you do.' : `${nm(s.from)} has heard, and wants to know what you were waiting for.`}`;
+        const J = jobNoun(String(x.job)), T = nm(s.taker), t = first(s.taker), said = anew(c, 'taken', [
+          `You went to see about ${J} in ${hood}, and it was done. It was ${T} who had it done, on Tuesday, and one of ${his(s.taker)} men was in the club by ten buying drinks.`,
+          `You'd had a man looking at ${J} in ${hood} for three weeks. He came in this morning and said that he'd been watching an empty room since Friday. ${T} had been and gone.`,
+          `${T}'s men were in ${hood} on Sunday night, and there's nothing left there to do. You'd bought the van.`,
+          `Somebody congratulated you on ${J} in ${hood}. You said thank you. Then you found out who had done it. It was ${T}.`,
+          `There was a note where ${J} in ${hood} should have been. It said that they were sorry to have missed you. It's ${T}'s idea of a joke, and people have been laughing.`,
+          `${T} asked after you in ${hood} on Thursday, very politely, on ${his(s.taker)} way out of what was going to be your job.`,
+          `You read about ${J} in ${hood} in the newspaper, on the tram. You'd been going to do it on Saturday. Everybody says ${t}, and ${t} isn't saying anything, and has a new coat.`,
+        ]);
+        return `${said} ${many} ${s.from.id === p.id ? 'Your men are waiting to see what you do.' : `${nm(s.from)} has heard, and wants to know what you were waiting for.`}`;
       },
       options: (c, x) => {
         const s = sides(c, x), p = me(c);

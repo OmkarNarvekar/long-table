@@ -2,6 +2,7 @@
 // wants to come over, one who has been locked up, one who is drifting. A man who said yes to the player (talk/hire.ts) and the
 // one who had him until then. And the ways of getting a man out of whoever has him, which stand under "Run together" on his
 // page. Registered at startup (see wire.ts).
+import { anew } from './again';
 import { evOpt as opt, raise, registerSpecs } from './events';
 import { allowWait } from './director';
 import { has, hatred, isAlive, isInside, loyalty, remember, type Ctx } from './world';
@@ -47,10 +48,21 @@ export function wireCrews() {
   crewHooks.raise = (c, kind, ctx) => raise(c, kind, ctx);
   registerSpecs({
     crew_aim: {
-      title: () => 'One thing, this season',
+      title: (c) => anew(c, 't:aim', ['One thing, this season', 'What do you want done?', 'The back room, with the door shut', 'They\'ve all turned up', 'Something to be getting on with', 'One thing at a time', 'Sunday, after the plates', 'The crew wants telling']),
       text: (c) => {
         const men = crewMen(c.w, me(c).id).filter((x) => x.id !== me(c).id);
-        return `The crew's in the back room with the door shut and a tray of sandwiches going round. ${men.length ? `${first(men[0])} has taken the one with the ham in it. ` : ''}A capo can ask a lot of things of his men in a season and get none of them. Ask for one, and it might get done. What do you want?`;
+        const a = men.length ? men[c.rng.int(0, men.length - 1)] : undefined, A = a ? first(a) : 'Somebody', h = a ? he(a) : 'he';
+        return anew(c, 'aim', [
+          `The crew's in the back room with the door shut and a tray of sandwiches going round. ${A} has taken the one with the ham in it. A capo can ask a lot of things of his men in a season and get none of them. Ask for one, and it might get done. What do you want?`,
+          `${A} has brought a pencil. Nobody asked ${a ? him(a) : 'him'} to. The rest of them are leaning on things and looking at you. It's a new season, and they'll do one thing properly if you tell them which.`,
+          `They finished the last thing you asked for, or they stopped. Nobody's sure which. ${A} says that what a crew wants is something to be getting on with.`,
+          `Somebody has shut the hatch to the kitchen, so it's a meeting. You could ask for four things and be told yes four times. ${A} would like you to pick one.`,
+          `You'd meant to say it in the car, and you've said it in the garage instead, with the engine running so that nobody next door could hear. They couldn't hear either. You turned it off. One thing, you said, between now and the end of the season.`,
+          `The barber has gone home and left you the key. They've taken all the good chairs, and ${A} is going round and round in one. What's it to be, this season?`,
+          `Two of them have been arguing about what it is that you want. ${A} says money. The other one says that it's always money. They've come to ask.`,
+          `You bought them all breakfast. They're frightened. ${A} hasn't touched ${a ? his(a) : 'his'} eggs, because the last time that you bought breakfast there was something you wanted, and ${h} was the one who had to do it.`,
+          `It's raining, and there's no work, and they've been playing cards for matches since noon. ${A} has all of the matches. Give them something to do.`,
+        ]);
       },
       options: (c) => [...aimChoices(c.w, me(c).id).map((a) => opt(a.kind, `${aimLine(c.w, a)}`, a.kind === 'cash' ? 'What their places earn and what you all bring home from work both count.' : a.kind === 'work' ? 'Yours and theirs both count, if they come off. The men go out more while it is asked.' : a.kind === 'cool' ? 'Your places there run quietly, and fixes done there take heat off it.' : 'One of your men goes and has a word with the owner, and so can you.')), opt('none', 'Nothing. Carry on as you are', 'Nobody lets you down, and nobody gets any closer either.')],
       auto: (c) => c.rng.pick(aimChoices(c.w, me(c).id)).kind,
@@ -83,7 +95,7 @@ export function wireCrews() {
         const v = who(c, x), t = c.w.people[Number(x.by)];
         const mine = isOwn(c.w, v);
         const o = t.outfitId !== null ? c.w.outfits[t.outfitId] : undefined;
-        return `Everybody at the club had the story before ${first(v)} got there, and three of them had it wrong. What's certain is that ${nm(t)}${o ? ` of ${o.name}` : ''} did it, and that ${first(v)} ${mine ? 'is with you' : 'is one of your crew'}. ${He(v)}'s sitting under the clock with a wet towel and won't say what ${he(v)} wants done. The others are waiting to hear what you'll do about it.`;
+        return `${anew(c, 'wrong', [`Everybody at the club had the story before ${first(v)} got there, and three of them had it wrong.`, `${first(v)} came in by the kitchen, so that nobody would see. The cook saw, and the cook has told everybody.`, `Nobody would tell you what had happened. They all looked at ${first(v)}, and ${first(v)} looked at the floor.`, `There's a tooth in an ashtray on the bar. Nobody has liked to move it. It's ${first(v)}'s.`, `${first(v)}'s hat got here before ${he(v)} did. A boy brought it. He'd found it in the road.`, `You heard it from ${first(v)}'s mother, on the stairs, at the top of her voice.`, `${first(v)} says that it was a door. You've seen the door, and there's nothing wrong with it.`])} What's certain is that ${nm(t)}${o ? ` of ${o.name}` : ''} did it, and that ${first(v)} ${mine ? 'is with you' : 'is one of your crew'}. ${He(v)}'s sitting under the clock with a wet towel and won't say what ${he(v)} wants done. The others are waiting to hear what you'll do about it.`;
       },
       options: (c, x) => {
         const t = c.w.people[Number(x.by)];

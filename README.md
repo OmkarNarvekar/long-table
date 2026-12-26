@@ -21,7 +21,7 @@ npm run build      # writes dist/index.html
 npm run dev        # a live development server
 ```
 
-Keys: `space` pauses (on the night of a score it holds the clock, and `1` to `9` answer or pick a man), `1` to `5` set the speed, `H` `D` `B` `F` `C` `J` `S` `X` `W` `Y` `L` `N` `R` open the screens.
+Keys: `space` pauses (on the night of a score it holds the clock, and `1` to `9` answer or pick a man), `1` to `5` set the speed, `H` `D` `B` `F` `C` `J` `S` `X` `W` `Y` `L` `N` `R` `K` open the screens.
 
 When the hundred years are up, on the first of January, 2020, the clock stops once and the last chapter opens: how the house
 stood, who sat in the chair, what the century cost it, what the city made of it. You can let the years run on after that: the
@@ -92,10 +92,15 @@ orders nobody says out loud.
 
 **Whose word it was.** A serious order comes down through somebody, and each man can name only the one who told him. A capo gives his men their orders himself, or keeps a right hand they go through, named or dropped in one press on the Department page or the man's own. When somebody low down talks, the case climbs one man at a time, and there are five ways to take a link out: look after him, send him abroad, ask him to do the years, sit his brother in the courtroom, or have him killed. Everybody else in the city plays by the same rules, and sometimes the link is you.
 
-The Rackets (`K`) is every place you answer for, one at a time. Crew want places of their own, so the posts can go to
-connected guys: people from the neighbourhood who are with you and not of you, who take a wage, have to be looked after,
-and can be taught the work. Give one of them the running of a place as pit boss and it goes by on his head for money while
-you are out. The number beside the page is how many of them need something from you.
+The Corner (`K`) is what's yours, one neighbourhood at a time: your street, drawn as it looks tonight, and what it looked
+like in other years. People come to your table with their troubles, and you have time for three of them; whoever you don't
+see does something about it alone. Your places are here, with their books, the people at the posts, the regulars and a back
+room. Crew want places of their own, so the posts can go to connected guys: people from the neighbourhood who are with you
+and not of you, who take a wage and have to be looked after. One of them can run a place for you as pit boss. Other men want
+your places, and you may hear of it in time to do something: put men in it, pay them, talk, or hit them first. Every month an
+envelope goes up to the old man, and what you keep out of it goes in a tin. And the street gives you a name, out of what
+you've done, that decides who comes to see you and how it's likely to end. Say how you usually are, and an evening can be
+left to go that way. More in `docs/CORNER.md`.
 
 The Department (`W`) is the biggest outfit in the city, and nobody beats it. It has a boss with a chair, captains who hold
 ground, three sides that can't stand each other, and money that goes upstairs every month. A captain has terms: so much a

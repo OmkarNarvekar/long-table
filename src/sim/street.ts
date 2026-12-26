@@ -1,5 +1,7 @@
 // The street: venues, the rackets run from them, the money that comes off them, the heat they draw,
 // and who controls each neighbourhood. Layer 2.
+import { envelope } from './corner/envelope';
+import { hasRule } from './corner/rules';
 import { pitOf, runner } from './connected';
 import { yearOf, YEAR } from './calendar';
 import { beatFade } from './precautions';
@@ -105,8 +107,7 @@ export function racketFor(w: World, v: Venue, o: Outfit, rng: Ctx['rng']): Racke
 }
 
 export function narcoticsAllowed(w: World, o: Outfit): boolean {
-  if (!o.narcotics) return false;
-  return true;
+  return !!o.narcotics && !hasRule(w, 'powder');
 }
 
 export function claimVenue(c: Ctx, v: Venue, o: Outfit, quiet = false) {
@@ -213,7 +214,7 @@ export function streetMonthly(c: Ctx) {
   const crewPools = new Map<number, number>();
   const playerLines: [string, number][] = [];
   const pid = w.player.charId;
-  const out = outNow(w);
+  const out = outNow(w), hush = hasRule(w, 'quiet');
   // venues per man: past a point an outfit cannot mind what it holds
   const overstretched = new Map<number, number>();
   for (const o of Object.values(w.outfits)) if (!o.dissolved) overstretched.set(o.id, 0);
@@ -249,7 +250,7 @@ export function streetMonthly(c: Ctx) {
     v.earned = took;
     // a place in hand keeps something back for itself, and pays the men at its posts, before anybody divides it
     const gross = houseMonth(c, v, o, working ? run : undefined, took);
-    const quiet = o.goal?.kind === 'quiet' ? 0.6 : 1;
+    const quiet = (o.goal?.kind === 'quiet' ? 0.6 : 1) * (hush ? 0.75 : 1);
     v.heat = Math.min(100, v.heat + d.heat * v.tier * quiet * eraMod(w, o.id, 'heat') * placeFactors(w, v, working ? run : undefined).heat);
     moveSentiment(w, v.hood, o.id, d.street * 0.06 + paceOfPlace(v).respect, 0.04 * v.tier + (v.pace === 'squeeze' ? 0.2 : 0));
     // the split
@@ -258,7 +259,9 @@ export function streetMonthly(c: Ctx) {
     const mgrCut = working ? Math.round(gross * keepShare(mindRank(w, mgr!))) : 0;
     const rest = gross - mgrCut;
     // a capo's own places count as his crew's: the lighter rate he was given is on them too
-    const up = Math.round(rest * rateOf(o, working ? (mgr!.rank === 'capo' ? mgr!.id : mgr!.capo) : undefined));
+    const asked = Math.round(rest * Math.min(hasRule(w, 'share') ? 0.25 : 1, rateOf(o, working ? (mgr!.rank === 'capo' ? mgr!.id : mgr!.capo) : undefined)));
+    // the envelope is his to fill: what goes up out of his own places is what he puts in it (corner/envelope.ts)
+    const up = mgr && (mgr.id === pid || mgr.capo === pid) ? envelope(w, o, asked) : asked;
     const capoId = working && mgr!.capo !== undefined ? mgr!.capo : o.boss;
     const capo = P(w, capoId);
     const capoCut = Math.round((rest - up) * 0.4);

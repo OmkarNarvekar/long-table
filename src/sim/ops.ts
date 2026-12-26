@@ -21,6 +21,9 @@ import { answerFor, counsel, TOP_BLOOD } from './feared';
 import { groundDef, isOut, outNow } from './out';
 import { noteKilling, noteMove } from './knows';
 import { doorLeak, resolveMove } from './moves';
+import { runner } from './connected';
+import { raidNight, raidOver, winOdds } from './corner/raids';
+import { hasRule } from './corner/rules';
 import { endCampaign, hidingPenalty, initFronts, isHiding, POSTURE_AGGRESSION, postureOf, warCampaign } from './war';
 
 const OP_LABEL: Record<OpKind, string> = {
@@ -129,14 +132,15 @@ function resolveOp(c: Ctx, op: Operation, o: Outfit, leader: Person, v: Venue | 
       if (!v) break;
       const defender = v.owner !== undefined ? w.outfits[v.owner] : undefined;
       if (!defender || defender.dissolved || defender === o) { op.kind = 'shakedown'; resolveOp(c, op, o, leader, v, t); return; }
-      const dm = P(w, v.manager);
+      const dm = runner(w, v), night = raidNight(w, v, op);   // whoever runs it from day to day is the one who is there
       const att = skill(leader, 'nerve') + team.length * 3 + outfitStrength(w, o) / 6 + (op.leaked ? -4 : 0);
       const def = (dm && isAlive(dm) && !isOut(w, dm.id) ? skill(dm, 'nerve') : 4) + groundDef(w, v, o.id) + (dm && isAlive(dm) ? (tightOf(w, dm) - 50) / 12 : 0) + outfitStrength(w, defender) / 6 + (defender.mattresses && defender.mattresses > w.day ? 3 : 0);
-      const win = rng.chance(Math.max(0.15, Math.min(0.85, 0.5 + (att - def) / 30)));
+      const win = rng.chance(night ? winOdds(w, v, op, night.n) : Math.max(0.15, Math.min(0.85, 0.5 + (att - def) / 30)));
+      const you = dm?.id === pl?.id && night && !night.r.self && !rng.chance(0.4);   // he minds it, and need not have been in
       (defender.grudges ??= {})[o.id] = (defender.grudges[o.id] ?? 0) + (win ? 26 : 12);
       if (win) {
         if (dm && isAlive(dm)) {
-          if (rng.chance(0.55)) beating(c, leader, dm, `outside ${v.name} on ${v.street}`);
+          if (!you && rng.chance(0.55)) beating(c, leader, dm, `outside ${v.name} on ${v.street}`);
           else remember(w, dm.id, leader.id, { kind: 'humiliation', act: 'took_venue', w: 22 });
         }
         claimVenue(c, v, o);
@@ -151,11 +155,12 @@ function resolveOp(c: Ctx, op: Operation, o: Outfit, leader: Person, v: Venue | 
         text = `${v.name} on ${v.street} belongs to ${o.name} now. ${dm ? `${nm(dm)} of ${defender.name} was told to find somewhere else to stand.` : ''}`;
         finish(op, 'done');
       } else {
-        if (dm && isAlive(dm) && rng.chance(0.5)) beating(c, dm, leader, `outside ${v.name} on ${v.street}`);
+        if (dm && isAlive(dm) && !you && rng.chance(0.5)) beating(c, dm, leader, `outside ${v.name} on ${v.street}`);
         text = `${nm(leader)} went to take ${v.name} from ${defender.name} and came back without it.`;
         finish(op, 'failed'); w.metrics.opsFailed++;
       }
-      if (defender.boss === pl?.id && !mine) raise(c, 'notice', { title: win ? `${v.name} is gone` : `Someone tried for ${v.name}`, text });
+      if (night && !mine) raidOver(c, v, op, win, leader, night);
+      else if (defender.boss === pl?.id && !mine) raise(c, 'notice', { title: win ? `${v.name} is gone` : `Someone tried for ${v.name}`, text });
       break;
     }
     case 'hit': {
@@ -282,6 +287,8 @@ export const inTruce = (w: World, a: number, b: number) => w.wars.some((x) => x.
 export function declareWar(c: Ctx, a: Outfit, b: Outfit, cause: string): War | undefined {
   const { w } = c;
   if (a === b || a.dissolved || b.dissolved || atWar(w, a.id, b.id)) return undefined;
+  // the city's rule, if somebody has made it one: they sit down first, and half the time that is the end of it
+  if (hasRule(w, 'table') && a.boss !== w.player.charId && b.boss !== w.player.charId && c.rng.chance(0.5)) return undefined;
   const war: War = { id: nid(w), a: a.id, b: b.id, started: w.day, cause, losses: { a: 0, b: 0 }, leaders: { a: 0, b: 0 } };
   w.wars.push(war);
   openBook(w, war);
@@ -327,7 +334,7 @@ export function warsMonthly(c: Ctx) {
         const head = posture === 'head';
         const targets = members(w, them).filter((p) => (p.rank !== 'associate' || rng.chance(0.3)) && (!head || p.rank !== 'soldier' || rng.chance(0.2)));
         if (!targets.length) continue;
-        const allowBoss = (months > 6 || head) && (has(boss, 'cruel') || has(boss, 'vindictive') || head || lost > dealt + 2);
+        const allowBoss = !hasRule(w, 'bosses') && (months > 6 || head) && (has(boss, 'cruel') || has(boss, 'vindictive') || head || lost > dealt + 2);
         const t = rng.weighted(targets.filter((p) => p.rank !== 'boss' || allowBoss), (p) => (1 + p.standing / 20 + (p.rank === 'capo' ? 2 : 0) + (head && p.rank !== 'soldier' && p.rank !== 'associate' ? 4 : 0)) * (isHiding(w, p) && !(war.found ?? []).includes(p.id) ? 0.25 : 1) * (p.id === w.player.charId && w.day - w.player.started < 365 ? 0.1 : 1));
         const shooters = members(w, me).filter((p) => (p.rank === 'soldier' || p.rank === 'associate') && !(p.prisonUntil && p.prisonUntil > w.day) && p.id !== w.player.charId);
         const leader = shooters.length ? shooters.sort((x, y) => skill(y, 'nerve') - skill(x, 'nerve') + (rng.next() - 0.5) * 6)[0] : undefined;

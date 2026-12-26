@@ -56,6 +56,13 @@ export function mapIntel(w: World, hoods: MapHood[]): Pick<MapView, 'day' | 'mar
     const live = k.stage === 'planned' || k.stage === 'underway' || k.stage === 'rumour';
     marks.push({ id: `op${k.op}`, hood: k.hood, kind: k.kind as MapMark['kind'], sure: k.sure && k.stage !== 'rumour', stage: k.stage, text: k.text, fresh: fresh(k.ageDays), against: k.against, who: k.who, op: live ? k.op : undefined, ageDays: k.ageDays });
   }
+  // whoever is looking at one of his own places: seen here, and dealt with on the Corner
+  for (const r of w.player.corner?.raids ?? []) {
+    const v = w.venues.find((x) => x.id === r.venue);
+    if (!r.known || !v) continue;
+    const text = `${r.known >= 3 ? 'They have picked a night for' : r.known === 2 ? 'Somebody means to take' : 'Somebody has been looking at'} ${v.name}, which is yours. See to it on the Corner.`, at = marks.find((m) => m.op === r.op);
+    if (at) { at.text = text; at.against = true; } else marks.push({ id: `corner${r.op}`, hood: v.hood, kind: 'takeover', sure: r.known >= 2, stage: 'watch', text, fresh: true, against: true, ageDays: 0 });
+  }
   // the player's own work in progress
   for (const j of w.jobs ?? []) {
     if (j.started === undefined || j.done) continue;

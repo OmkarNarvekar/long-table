@@ -72,6 +72,10 @@ export function tellingOpening(w: World, elder: Person, h: Heritage, occasion: s
     `Somebody turns off the radio. ${nm(elder)} has had exactly enough ${drink(h)}, and looks around the table at every face, one by one, counting who is missing, and then begins with the year: ${year}.`,
     `Every ${occasion.split(',')[0]} it is the same story, and every year the children who have heard it mouth the words along with ${nm(elder)}, and every year ${he(elder)} tells it like the first time, with the pauses in the same places.`,
     `The candles are low and what is left of ${sunday(h)} is cold on the plates. ${nm(elder)} takes out the old photograph with the torn corner and props it up where everyone can see it, and begins.`,
+    `One of the children asks why there's always an empty chair. You could have heard a fork go down. ${nm(elder)} puts ${his(elder)} glass of ${drink(h)} on the floor, where it won't be knocked, and tells them. It was ${year}.`,
+    `The snow or the rain has kept everybody late. ${nm(elder)} has been waiting for that. “Since you're here,” ${he(elder)} says, and it's ${year} again, in a kitchen smaller than this one.`,
+    `They thought that ${nm(elder)} was asleep. ${nm(elder)} wasn't asleep. ${elder.sex === 'm' ? 'He' : 'She'} says the name of the year with ${his(elder)} eyes still shut: ${year}. Somebody's hand stops over the nuts.`,
+    `There was an argument about a coat, and then about money, and then ${nm(elder)} hit the table once with a flat hand. “I'll tell you what we lost,” ${he(elder)} says. “It was ${year}.”`,
   ]);
 }
 void feast;

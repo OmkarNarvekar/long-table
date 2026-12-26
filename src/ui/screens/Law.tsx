@@ -18,9 +18,9 @@ const ART: Record<string, string> = {
 };
 const hrs = (n: number) => `${n} ${n === 1 ? 'hour' : 'hours'}`;
 
-type Cmd = 'force' | 'office' | 'yard' | 'racket';
-const STAMP: Record<Cmd, string> = { force: 'THE DEPARTMENT', office: 'SEATS OF POWER', yard: 'THE YARD', racket: 'THE RACKETS' };
-const WANTS: Record<Cmd, string> = { force: 'wantsarrest', office: 'wantsoffice', yard: 'wantsman', racket: 'wantsracket' };
+type Cmd = 'force' | 'office' | 'yard' | 'racket' | 'corner';
+const STAMP: Record<Cmd, string> = { force: 'THE DEPARTMENT', office: 'SEATS OF POWER', yard: 'THE YARD', racket: 'THE CORNER', corner: 'THE CORNER' };
+const WANTS: Record<Cmd, string> = { force: 'wantsarrest', office: 'wantsoffice', yard: 'wantsman', racket: 'wantsracket', corner: 'wantscorner' };
 /** Where a card is on the page. A man inside and a seat can have the same number. */
 const deskId = (id: number, man?: boolean) => `${man ? 'man' : 'desk'}-${id}`;
 
@@ -37,7 +37,7 @@ export function Choices({ list, seat, title, cmd = 'force' }: { list: Choice[]; 
       const r = await sim.command<string>({ c: cmd, key: x.key, seat, arg: a, pay });
       setOpen(undefined); setArg(undefined);
       nav.refresh();
-      if (r) nav.letter({ title, text: r, art: ART[x.key] ?? ART[x.key.split(':')[0]] ?? (cmd === 'racket' ? 'bar' : 'envelope'), stamp: STAMP[cmd] });
+      if (r) nav.letter({ title, text: r, art: ART[x.key] ?? ART[x.key.split(':')[0]] ?? (cmd === 'racket' || cmd === 'corner' ? 'bar' : 'envelope'), stamp: STAMP[cmd] });
     } finally { setBusy(false); }
   };
   const press = (x: Choice) => {
@@ -53,7 +53,7 @@ export function Choices({ list, seat, title, cmd = 'force' }: { list: Choice[]; 
             <button className="act" disabled={!!x.block || busy} aria-expanded={x.subs || x.pays ? on : undefined} onClick={() => press(x)}>
               <span className="l">{x.label}</span>
               <span className="h">{x.block ?? x.hint}</span>
-              {!x.block && <span className="m">{[x.price ? money(x.price) : '', x.odds ?? '', x.hours || cmd !== 'racket' ? hrs(x.hours) : ''].filter(Boolean).join(' · ')}</span>}
+              {!x.block && <span className="m">{[x.price ? money(x.price) : '', x.odds ?? '', x.hours || (cmd !== 'racket' && cmd !== 'corner') ? hrs(x.hours) : ''].filter(Boolean).join(' · ')}</span>}
             </button>
             {on && which && <div className="pick"><span className="k">Which?</span>{x.subs!.map((s) => <button key={s.key} className="btn" disabled={busy} onClick={() => (x.pays?.length ? setArg(s.key) : send(x, s.key))}>{s.label}{s.hint && <i>{s.hint}</i>}</button>)}</div>}
             {on && !which && (x.pays?.length

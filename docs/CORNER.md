@@ -1,0 +1,25 @@
+# The Corner
+
+The player's own page (`K`, screen key still `'rackets'`). The City is everybody's map; the Corner is what is his: his street, the people who come to him, his places, his money and his name. Sim in `src/sim/corner/`, state in `w.player.corner` (`cornerOf(w)` makes it), page in `src/ui/screens/Corner.tsx` with the drawn street in `src/ui/StreetScene.tsx`. When `w.player.auto` is on, nothing here runs.
+
+| File | What it holds |
+|---|---|
+| `kit.ts` | Small helpers: `cornerOf`, `era` (prices by year), `odds`, `fresh`, `deed` (what he did, for his name), `once` and `tale` (the story) |
+| `court.ts` | Who comes to the table. A batch of 2 to 5 every two or three months, three seats, everybody waits at least a month and is announced twice (`cn_waiting`, `cn_urgent`) |
+| `cases.ts`, `asks.ts` | The writing for it: long cases, quarrels, and small needs crossed with catches. `tells` are templates (`{n}`, `{He}`, `{x}`) read by `tell` |
+| `raids.ts` | Attacks on his places: who comes and why, what is known (a stranger, a name, a night), the answers, hitting them first, holding or losing it, taking it back, scouting and buying other people's staff |
+| `money.ts` | The envelope, the tin, angles, partners |
+| `places.ts` | What each racket's ladder opens (`worksOf`), the night behind the bar, regulars, the back room, the owner, spending a place, finding the thief |
+| `name.ts`, `types2.ts` | The axes, the eleven types, nicknames, the fall, the heir, the ride, the dinner |
+| `rules.ts` | The city's rules, if he ever writes them |
+| `life.ts` | Dreams, signs of respect, how the street looks each year, moving the table |
+| `letters.ts` | Every `cn_*` letter. An option with key `corner` opens the page |
+| `view.ts` | `cornerView` (all the page reads) and `cornerAct` (all it may do, by key: `court.…`, `raid.…`, `strike.…`, `give.…`, `angle.…`) |
+
+Buildups for each racket and venue are in `sim/data/ladders.ts`. Staff have no cap beyond the posts and the people.
+
+**Usual manner** (`sim/manner.ts`, `sim/gather/auto.ts`): warm, open-handed, careful, hard or all business. It plays an evening or the table for him. `NEVER` in `manner.ts` lists what it won't do for him.
+
+**Not saying it twice** (`sim/again.ts`): `anew(c, key, list)` picks a line that hasn't been used lately, and `ALSO` gives other titles to the stories that come round most. Use it for any letter a player will see more than twice.
+
+To add somebody who comes to the table: an entry in `CASES` (or `NEEDS`, `CATCHES`, `QUARRELS`). An angle: `ANGLES` in `money.ts`. A regular: `REGS` in `places.ts`. A dream: `DREAMS` in `life.ts`. Check: `npm run check:corner`, which reads every one of them, presses the whole page for six years and tests the promises (nobody leaves unannounced, no letter without an answer).

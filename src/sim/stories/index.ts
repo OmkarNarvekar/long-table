@@ -1,4 +1,5 @@
 // The storylets, gathered: registered as letters at startup, and given their chance once a month.
+import { ALSO, anew } from '../again';
 import { evMonth, raise, registerSpecs, type EventSpec } from '../events';
 import { allowWait, personKeys, quietFor } from '../director';
 import { age, isAlive, isJailed, type Ctx } from '../world';
@@ -24,7 +25,7 @@ export function wireStories() {
   for (const s of allStories()) {
     const kind = storyKind(s.key);
     specs[kind] = {
-      title: (c, x) => s.title(c, x),
+      title: (c, x) => (ALSO[s.key] ? anew(c, `t:${s.key}`, [s.title(c, x), ...ALSO[s.key]]) : s.title(c, x)),
       text: (c, x) => `${evMonth(c)}. ${s.text(c, x)}`,
       options: (c, x) => s.options(c, x),
       auto: (c, x) => (s.auto ? s.auto(c, x) : [...s.options(c, x)].reverse().find((o) => !o.off)?.key ?? 'ok'),

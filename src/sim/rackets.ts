@@ -1,9 +1,11 @@
-// The Rackets page: every place the player answers for, whoever runs it and stands in it, what they are asking him for, and what he
+// The rackets on the Corner page: every place the player answers for, whoever runs it and stands in it, what they are asking him for, and what he
 // can do with each of them. The running of a place is in house.ts and who would work there is in connected.ts; this is the people.
 //
 // What somebody asks for is `Venue.ask`, one at a time to a place. The number beside the page's name, the list at the top and the
 // flag on the card are all read from it. A row in ASKS is a thing that can be asked; `lapse` is what comes of saying nothing.
 import { fmtMonth, YEAR } from './calendar';
+import { cornerOf } from './corner/kit';
+import { refusers, street } from './connected';
 import { connAt, dropMan, PIT_PAY, pitBar, pitOf, pits, runner, setPit, stoodLong, takers, TOLD } from './connected';
 import { POST, POSTS, type Post } from './data/houses';
 import { RACKETS } from './data/rackets';
@@ -16,6 +18,7 @@ import { first, He, he, him, His, his, nm } from './text';
 import type { Person, Venue, World } from './types';
 import { ref } from './view';
 import { venueView } from './view2';
+import { cornerCalls } from './corner/view';
 import type { CallCount, PersonRef, VenueView } from './viewtypes';
 import { chron, hoursFor, isAlive, isInside, loyalty, noHours, P, remember, skill, spendHours, type Ctx } from './world';
 
@@ -190,6 +193,8 @@ function doings(w: World, v: Venue, h: Hand): { key: DeskGroup['key']; label: st
     { key: 'warn', label: 'Remind him whose place it is'.replace('him', him(p)), hint: `${He(p)} is afraid of you, or only insulted.`, hours: 1, odds: nerve(w), hard: true, block: resting(w, 'warn', p), run: (c, ok) => { rest(w, 'warn', p); if (ok) { remember(c.w, p.id, pl.id, { kind: 'dread', act: 'threatened', w: 10 }); for (const m of ['fingers']) (w.player.cool ??= {})[`${m}:${p.id}`] = w.day + 2 * YEAR; return `You asked ${first(p)} to count the till while you watched. It was right. ${He(p)} counted it again anyway, and a third time after you'd gone.`; } sore(c, p, 8); return `${first(p)} counted the till for you, out loud and slowly, and asked if you would like to sign for it.`; } },
   ];
   const change: Doing[] = [];
+  if (conn && k !== 'pit') change.push({ key: 'more', label: p.conn!.more ? 'Put him back on the ordinary wage'.replace('him', him(p)) : 'Pay him half as much again'.replace('him', him(p)), hint: p.conn!.more ? `${He(p)} would mind.` : `3% of the take instead of 2%. Nobody could buy ${him(p)} to leave a door open.`, run: () => { p.conn!.more = !p.conn!.more; remember(w, p.id, pl.id, p.conn!.more ? { kind: 'debt', act: 'took_my_part', w: 7 } : { kind: 'slight', act: 'shrugged_off', w: 7 }); return p.conn!.more ? `${first(p)} did the sum on the back of ${his(p)} hand, and looked at it all evening.` : `${first(p)} said that ${he(p)} quite understood. ${He(p)} has stopped whistling.`; } });
+  if (conn && feel >= 8) change.push({ key: 'vouch', label: 'Ask if he knows somebody'.replace('he', he(p)), hint: 'A friend or a cousin who could work for you. If one of them steals, it is on both.', block: vouchFor(w, v, p) ? resting(w, 'vouch', p) : 'Everybody that they know has said no, or yes.', run: (c) => { const x = vouchFor(w, v, p); rest(w, 'vouch', p); if (!x) return ''; const co = cornerOf(c.w); co.won[x.id] = w.day + 1000; co.used[`by:${x.id}`] = p.id; return `“There's ${nm(x)},” said ${first(p)}, “from ${w.hoods[x.hood].name}. I'd put my hand in the fire for ${him(x)}.” ${He(x)} would say yes now. ${cap(POST[bestPost(x)].label.toLowerCase())}, ${he(p)} thought.`; } });
   if (conn && k !== 'pit') change.push({ key: 'pit', label: 'Make him pit boss'.replace('him', him(p)), hint: `${He(p)} runs the place day to day on ${his(p)} own head for money (${skill(p, 'acumen')}), for ${Math.round(PIT_PAY * 100)}% of the take.`, block: pitBar(w, v, p), run: (c) => { setPit(c, v, p); return pitSaid(v, p); } });
   if (conn || post) change.push({ key: 'home', label: k === 'pit' ? 'Run it yourself again' : 'Send him home'.replace('him', him(p)), hint: k === 'pit' ? `${He(p)} goes home, and the minding is yours again.` : 'The post is empty until you fill it.', hard: true, run: (c) => { if (k === 'pit') setPit(c, v); else dropMan(w, v, p); if (conn) remember(w, p.id, pl.id, { kind: 'slight', act: 'cut_loose', w: 4 }); return `${first(p)} handed over ${k === 'pit' ? 'the keys' : his(p) + ' apron'} and asked if it was something ${he(p)}'d said.`; } });
   const out: { key: DeskGroup['key']; label: string; list: Doing[] }[] = [];
@@ -198,6 +203,9 @@ function doings(w: World, v: Venue, h: Hand): { key: DeskGroup['key']; label: st
   if (change.length) out.push({ key: 'terms', label: 'Change', list: change });
   return out;
 }
+const bestPost = (x: Person): Post => [...POSTS].sort((a, b) => skill(x, POST[b].skill) - skill(x, POST[a].skill))[0];
+/** Somebody that he knows who has turned the player down so far. */
+const vouchFor = (w: World, v: Venue, p: Person): Person | undefined => { const l = refusers(w, v, street(w, v), 12).map((x) => x.p).filter((x) => x.id !== p.id && !((w.player.corner?.won[x.id] ?? 0) > w.day)); return l.find((x) => x.houseId === p.houseId) ?? l.find((x) => x.hood === p.hood) ?? l[0]; };
 const pitSaid = (v: Venue, p: Person) => `${nm(p)} has the keys to ${v.name}. It's still yours, and ${he(p)} still brings you the book on Sundays. ${He(p)} has bought a stool, and has told people that it's a chair.`;
 
 /** Something on the page has been pressed. `key` is what, and the place after a colon; `seat` is the person. */
@@ -243,8 +251,8 @@ export function racketsCalling(w: World): RacketCaller[] {
 export function racketsCount(w: World): CallCount | undefined {
   const pl = P(w, w.player.charId);
   if (!pl || !isAlive(pl) || isInside(w, pl) || (pl.away && pl.away.until > w.day) || (pl.rank === 'boss' && w.player.delegate?.street)) return undefined;
-  const l = racketsCalling(w);
-  return l.length ? { n: l.length, soon: l.some((x) => x.soon), lines: l.slice(0, 6).map((x) => ({ who: `${x.name}, ${x.place}`, text: `${x.text}, by ${x.due}` })) } : undefined;
+  const l = [...cornerCalls(w), ...racketsCalling(w).map((x) => ({ who: `${x.name}, ${x.place}`, text: `${x.text}, by ${x.due}`, soon: x.soon }))];
+  return l.length ? { n: l.length, soon: l.some((x) => x.soon), lines: l.slice(0, 6).map(({ who, text }) => ({ who, text })) } : undefined;
 }
 const FEEL: [number, string][] = [[45, 'would go to prison for you'], [28, 'loyal'], [15, 'well disposed'], [5, 'there for the wage'], [-10, 'cool'], [-999, 'would be glad to see the back of you']];
 const toChoice = (w: World, v: Venue, x: Doing): Choice => ({ key: `${x.key}:${v.id}`, label: x.label, hint: x.hint, hours: x.hours ? hoursFor('racket_word') : 0, price: x.price, odds: x.odds === undefined ? undefined : pctOf(x.odds), hard: x.hard, block: x.block ?? (x.price && till(v) + me(w).wealth < x.price ? 'Neither the till nor your pocket has it.' : undefined) });
@@ -269,10 +277,10 @@ function card(w: World, v: Venue, h: Hand): Omit<DeskView, 'sideKey'> {
   };
 }
 
-export function racketsView(w: World, id?: number): RacketsView {
-  const pl = P(w, w.player.charId), all = pl && isAlive(pl) ? racketsOf(w) : [];
+export function racketsView(w: World, id?: number, hood?: number): RacketsView {
+  const pl = P(w, w.player.charId), all = (pl && isAlive(pl) ? racketsOf(w) : []).filter((v) => hood === undefined || v.hood === hood);
   if (!pl || !all.length) return { none: 'You have no racket to run yet. Ask your capo for one, or take one, and it will be here.', rows: [], wants: [], staff: [] };
-  const wants = racketsCalling(w), v = all.find((x) => x.id === id) ?? all.find((x) => x.id === wants[0]?.venue) ?? all[0], pit = pitOf(w, v) ?? P(w, v.pit), m = P(w, v.manager), mine = v.manager === pl.id;
+  const wants = racketsCalling(w).filter((x) => all.some((v) => v.id === x.venue)), v = all.find((x) => x.id === id) ?? all.find((x) => x.id === wants[0]?.venue) ?? all[0], pit = pitOf(w, v) ?? P(w, v.pit), m = P(w, v.manager), mine = v.manager === pl.id;
   const locked = isInside(w, pl) ? 'You are locked up. The rackets run the way you left them.' : pl.rank === 'boss' && w.player.delegate?.street ? 'Your underboss sees to the street.' : undefined;
   const near = (n: number) => (n >= 200 ? Math.round(n / 50) * 50 : Math.round(n / 10) * 10);
   return {

@@ -94,7 +94,9 @@ Each is the shortest path to a change, checked against the code on 16 December 2
 - The page's police fold is the Department's own view and command (`{ q: 'force' }`, `{ c: 'force' }`), drawn with `Desk` from `Law.tsx`. Put no police rules in `office/`.
 - Check: `npm run check:offices` presses everything, answers every letter every way, prints what each envelope brings and plays three years.
 
-**Connected guys, pit bosses and the Rackets page (`sim/connected.ts`, `sim/connletters.ts`, `sim/rackets.ts`, page `ui/screens/Rackets.tsx`).**
+**The Corner (`sim/corner/`, page `ui/screens/Corner.tsx`).** Read `docs/CORNER.md` first. The Rackets page is now its second tab (`RacketsBody`).
+
+**Connected guys, pit bosses and the rackets (`sim/connected.ts`, `sim/connletters.ts`, `sim/rackets.ts`, page `ui/screens/Rackets.tsx`).**
 - A connected guy is somebody outside every outfit who holds a post in one of the player's places. `Person.conn` says which. He is not a member, so he is not on the chart (it gets one line) and counts in no crew. He does any post at `TOLD` (seven tenths) of a crew man's worth. Only an outsider can hold the `front` post.
 - `rightFor` settles which women a post is open to and when, and `willing` whether anybody says yes (`YES` is the bar). `takers` lists those who would and `refusers` those who said no, with the reason.
 - Always hire with `takeOn` and dismiss with `dropPost` or `dropMan`. Giving a deniable a post sets `cutout.done = 'posted'`: he is no longer deniable, and keeps what he knows.

@@ -1,5 +1,6 @@
 // The organisation brain. Each season every AI outfit scores its situation, picks a goal, and turns the goal
 // into operations handed to named men, who may do them well, badly, or not at all.
+import { hardness, leaveAlone } from './corner/raids';
 import { yearOf } from './calendar';
 import { eraAdd, eraMod } from './era';
 import type { OrgGoal, Outfit, Person, Venue } from './types';
@@ -155,6 +156,8 @@ export function expansionTarget(c: Ctx, o: Outfit): Venue | undefined {
       s -= k * 8;
     }
     if (w.hoodState[v.hood].heat > 70) s -= 5;
+    // a steel door and a man on it are seen from across the road, and there is always another bar
+    if (v.owner !== undefined) { if (leaveAlone(w, v)) continue; s -= hardness(w, v) * 0.6; }
     if (s > bestScore) { bestScore = s; best = v; }
   }
   return best;

@@ -1,4 +1,5 @@
 // Decisions put in front of the player. Two to four options; none obviously right; costs visible, outcomes not.
+import { anew } from './again';
 import { TRADE } from './data/trades';
 import { specialities } from './trades';
 import { directorHolds, directorShown } from './director';
@@ -110,6 +111,7 @@ function delegateChoice(c: Ctx, kind: string, x: Ctxt, spec: Spec): string | und
 
 /** Raise a decision for the player. In automatic (headless) play, or for a part of the business the player
  *  has delegated, it resolves at once and the chronicle records who answered. */
+const EVENINGS = new Set(['gather_wedding', 'gather_wake', 'gather_table', 'gather_feast']);
 export function raise(c: Ctx, kind: string, ctx: Ctxt, force = false) {
   const { w } = c;
   const spec = SPECS[kind];
@@ -152,6 +154,8 @@ export function raise(c: Ctx, kind: string, ctx: Ctxt, force = false) {
     chron(w, { kind: dom === 'notices' ? 'notice' : 'delegated', text: line, people: [pl.id, ...(who ? [who.id] : [])], houses: [w.player.houseId], weight: 1, public: false });
     return;
   }
+  // he has said how he likes his evenings, and to stop asking: he goes, it is played his way, and he is shown how it went
+  if (w.player.manner?.on && EVENINGS.has(kind) && isAlive(pl) && spec.options(c, ctx).some((o) => o.key === 'usual')) { spec.resolve(c, ctx, 'usual'); return; }
   // don't stack the same question twice
   if (w.pending.some((d) => d.kind === kind && JSON.stringify(d.ctx) === JSON.stringify(ctx))) return;
   // the Director keeps what can wait for a quieter morning; it is never dropped, and never changed
@@ -1150,8 +1154,18 @@ Your lawyer has seen the papers. ${s >= 40 ? 'He says they have a great deal, an
   },
 
   propose_made: {
-    title: () => 'One of your men',
-    text: (c, x) => { const m = per(c, x.man)!; return `${months(c)}. ${nm(m)} has earned for your crew for years and never once come up short. He has not asked. He has stood by the door at every meeting for years with his hat ready, waiting for you to.`; },
+    title: (c, x) => anew(c, 't:made', ['One of your men', `About ${first(per(c, x.man)!)}`, 'By the door, with his hat', 'He hasn\'t asked', 'Your name behind his']),
+    text: (c, x) => {
+      const m = per(c, x.man)!, F = first(m);
+      return `${months(c)}. ${anew(c, 'made', [
+        `${nm(m)} has earned for your crew for years and never once come up short. He has not asked. He has stood by the door at every meeting with his hat ready, waiting for you to.`,
+        `${nm(m)}'s mother stopped you outside the church. She didn't say what it was about. She said that ${F} was a good boy, and that he wasn't getting any younger, and neither was she.`,
+        `Somebody left ${nm(m)} off the list for the dinner, because he isn't made, and he drove the rest of you there. You could see him through the window, in the car, eating out of a paper bag.`,
+        `A man in another crew has been made, and he's four years younger than ${nm(m)}. ${F} sent him a bottle. He asked the price of it twice.`,
+        `You looked for somebody to send, and it was ${nm(m)} again. It has been ${F} every time since the spring. A man can be useful for so long that nobody thinks to thank him.`,
+        `${nm(m)} was asked who he was with, by a man with a right to ask, and he said your name. The man said, “With, or of?” ${F} told you about it as a funny story.`,
+      ])}`;
+    },
     options: () => [opt('propose', '"Put his name up."', 'If the boss says yes, he will owe you his button.'), opt('wait', '"Not yet."', 'He will keep waiting. For a while.')],
     auto: () => 'propose',
     resolve: (c, x, k) => { const m = per(c, x.man); const o = c.w.outfits[Number(x.outfit)]; if (!m || !o || k !== 'propose') return; return table.performPersonBusiness(c, 'propose_made', m); },

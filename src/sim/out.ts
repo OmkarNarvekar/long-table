@@ -32,5 +32,7 @@ export function outsMonthly(w: World) { for (const [id, x] of Object.entries(w.o
 
 /** What the state of a place does to somebody who comes for it. */
 export function groundDef(w: World, v: Venue, by: number): number {
-  return ((v.guardUntil ?? 0) > w.day ? GUARD : 0) - (v.weak && v.weak.by === by && v.weak.until > w.day ? GUARD : 0) + doorHelp(w, v);
+  return ((v.guardUntil ?? 0) > w.day ? GUARD : 0) - (v.weak && v.weak.by === by && v.weak.until > w.day ? GUARD : 0) + doorHelp(w, v) + wallHelp(v);
 }
+/** What is built into it: a steel door, a gun under the counter, somebody asleep upstairs, a buzzer. */
+function wallHelp(v: Venue): number { const f = v.book?.fit; return f ? (f.includes('steel') ? 3 : 0) + (f.includes('gun') ? 5 : 0) + (f.includes('upstairs') ? 2 : 0) + (f.includes('buzzer') ? 1.5 : 0) : 0; }

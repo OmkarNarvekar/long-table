@@ -620,7 +620,7 @@ export function crewsMonthly(c: Ctx, month: number) {
     const all = aimChoices(w, mineLead!);
     const cool = all.find((a) => a.kind === 'cool');
     const pick = cool && rng.chance(0.6) ? cool : rng.pick(all);
-    if (mineLead === pl.id) crewHooks.raise?.(c, 'crew_aim', { lead: pl.id });
+    if (mineLead === pl.id) { if (w.day - (w.player.marks?.aim ?? -999) > 170) { (w.player.marks ??= {}).aim = w.day; crewHooks.raise?.(c, 'crew_aim', { lead: pl.id }); } }
     else {
       s.aim = pick;
       const k = w.people[mineLead!];
