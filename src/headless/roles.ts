@@ -1,5 +1,5 @@
 // What a man can do and what he is like: the nine trades (seeded from his history, practised on jobs, taught, paid for, carried
-// three at a time), the turnings that change his nature, and what his page says about both.
+// five at a time), the turnings that change his nature, and what his page says about both.
 // Usage: npx tsx src/headless/roles.ts [seed=4242]
 import { newWorld } from '../sim/gen';
 import { ctxOf, isAlive } from '../sim/world';
@@ -46,7 +46,7 @@ console.log('A. where trades come from');
 {
   const men = Object.values(w.people).filter((p) => isAlive(p) && p.outfitId !== null && p.rank !== 'none');
   say(men.every((p) => !!p.trades), 'every man in the life has his trades written down', `${men.length}`);
-  say(men.every((p) => Object.keys(tradesOf(p)).length <= 3), 'nobody carries more than three');
+  say(men.every((p) => Object.keys(tradesOf(p)).length <= 5), 'nobody carries more than five');
   const some = men.filter((p) => specialities(p).length > 0).length / men.length;
   say(some > 0.6, 'most of them can do something', `${Math.round(some * 100)} per cent`);
   const v = mates[0];
@@ -54,12 +54,12 @@ console.log('A. where trades come from');
   const cunning = v.skills.cunning = 9;
   read(practise(c, v, 'wheelman', 2, 'on the truck, 1920'));
   say(tradeLevel(v, 'wheelman') === 1 && v.skills.cunning === cunning + 1, 'enough practice makes him able, and adds a point of cunning');
-  blank(v, { wheelman: 30, muscle: 30, books: 30 });
+  blank(v, { wheelman: 30, muscle: 30, books: 30, gun: 30, talker: 30 });
   practise(c, v, 'eyes', 2, 'x');
-  say(tradesOf(v).eyes === undefined, 'a fourth trade does not stick');
-  blank(v, { wheelman: 30, muscle: 30, books: 3 });
+  say(tradesOf(v).eyes === undefined, 'a sixth trade does not stick');
+  blank(v, { wheelman: 30, muscle: 30, books: 3, gun: 30, talker: 30 });
   practise(c, v, 'eyes', 2, 'x');
-  say(tradesOf(v).eyes !== undefined && tradesOf(v).books === undefined, 'unless one of the three never came to anything');
+  say(tradesOf(v).eyes !== undefined && tradesOf(v).books === undefined, 'unless one of the five never came to anything');
 }
 
 console.log('B. on a job');
