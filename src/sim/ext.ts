@@ -16,6 +16,8 @@ export interface Extension {
   found?(c: Ctx, opts: NewGameOpts): void;
   /** The player's life begins. Return true if the extension placed the player itself. */
   begin?(c: Ctx, opts: NewGameOpts, year?: number): boolean;
+  /** Somebody has just joined an outfit, by whatever road. */
+  joined?(c: Ctx, o: Outfit, p: Person): void;
   day?(c: Ctx): void;
   week?(c: Ctx): void;
   month?(c: Ctx, month: number): void;
@@ -101,6 +103,7 @@ export const ext = {
   prepare: (o: NewGameOpts) => list.reduce((x, e) => e.prepare?.(x) ?? x, o),
   found: (c: Ctx, o: NewGameOpts) => { for (const x of list) x.found?.(c, o); },
   begin: (c: Ctx, o: NewGameOpts, year?: number) => list.some((x) => x.begin?.(c, o, year)),
+  joined: (c: Ctx, o: Outfit, p: Person) => { for (const x of list) x.joined?.(c, o, p); },
   day: (c: Ctx) => { for (const x of list) x.day?.(c); },
   week: (c: Ctx) => { for (const x of list) x.week?.(c); },
   month: (c: Ctx, m: number) => { for (const x of list) x.month?.(c, m); },
