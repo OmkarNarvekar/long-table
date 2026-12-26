@@ -84,6 +84,8 @@ export function releaseFromPrison(c: Ctx, p: Person, how: 'served' | 'parole' | 
 function enterPlayerPrison(c: Ctx, p: Person) {
   const { w } = c;
   if (w.player.auto) return;
+  // the ordinary days look after themselves from the first night: the yard, and what he gets done, are what is left to play
+  if (!p.inside?.pretrial && !w.player.rounds?.on) w.player.rounds = { ...(w.player.rounds ?? { focus: 'balanced', treat: {}, last: {}, log: [] }), on: true, halt: undefined, health: p.health };
   if (p.rank === 'boss' && !w.player.insideSaved) {
     w.player.insideSaved = { ...(w.player.delegate ?? {}) };
     w.player.delegate = { ...(w.player.delegate ?? {}), table: true, street: true, war: true, factions: true, commission: true, seats: true };

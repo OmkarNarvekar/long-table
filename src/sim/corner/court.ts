@@ -161,12 +161,13 @@ function newcomer(c: Ctx, pool: Person[]): Omit<Waiting, 'since' | 'until'> | un
 /** Once a month. */
 export function courtMonthly(c: Ctx) {
   const { w, rng } = c, k = cornerOf(w), pl = me(w);
+  // nobody goes home while he is locked up or away: it waits, as the page says that it will
+  if (busy(w)) { for (const x of k.waiting) x.until += 30; return; }
   // the ones who have waited long enough
   for (const x of [...k.waiting]) {
     if (!isAlive(P(w, x.who)) || isInside(w, P(w, x.who)!)) { k.waiting = k.waiting.filter((y) => y !== x); continue; }
     if (x.until <= w.day) gone(c, x);
   }
-  if (busy(w)) return;
   const late = k.waiting.filter((x) => !x.warned && x.until - w.day <= 32);
   // whoever is about to give up gets a letter: his own, or a line in the one that says who has come tonight
   const warn = () => { if (!late.length || k.seats <= 0) return; for (const x of late) x.warned = true; courtHooks.raise?.(c, 'cn_urgent', { n: late.length }); };

@@ -974,6 +974,8 @@ export interface World {
     spend?: SpendState;
     /** His corner: who is waiting, what he keeps from the old man, what the street calls him (corner/). */
     corner?: import('./corner/types').Corner;
+    /** What he has going inside: the yard, the men who run the rooms, and what he is trying to get done (pen/). */
+    pen?: import('./pen/types').Pen;
     /** How he usually carries himself, and whether evenings go that way without asking (manner.ts). */
     manner?: { k: import('./manner').Manner; on?: boolean };
     /** Which of its lines each recurring letter has used lately (again.ts). */
@@ -1191,6 +1193,7 @@ export interface Screw {
 
 /** What a man inside carries that is not his sentence: what he is owed, what he owes, what he has hidden. */
 export interface InsideMe {
+  told?: Record<string, number>;        // the day each storyline last began, so that none comes straight back
   fear: number;                         // what they expect from you, 0 to 100
   scrut: number;                        // how closely the guards watch you, 0 to 100
   stash: Record<string, number>;        // contraband by good

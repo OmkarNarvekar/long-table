@@ -12,6 +12,8 @@ import { newWorld, type NewGameOpts } from './gen';
 import { advanceDay, livingCost } from './tick';
 import { callsNow } from './office/calls';
 import { outsideView, yardCount } from './yard/view';
+import { penAct } from './pen';
+import { penCount, penView } from './pen/view';
 import { yardAct } from './yard';
 import { cornerAct, cornerView } from './corner';
 import { raidOf, strikeOdds } from './corner/raids';
@@ -101,6 +103,7 @@ export type Query =
   | { q: 'manner' }
   | { q: 'strike'; op: number; how: 'warn' | 'beat' | 'kill'; ids: number[]; self: boolean }
   | { q: 'outside' }
+  | { q: 'pen' }
   | { q: 'threads' }
   | { q: 'war' }
   | { q: 'pastwars' }
@@ -152,6 +155,7 @@ export type Command =
   | { c: 'office'; key: string; seat?: number; arg?: string; pay?: string }
   | { c: 'inside'; key: string; target: number }
   | { c: 'prisonGo'; sec: string }
+  | { c: 'pen'; key: string }
   | ({ c: 'rounds' } & RoundsCmd)
   | { c: 'thread'; id: number; key: string }
   | { c: 'scheme_off'; id: number }
@@ -231,7 +235,7 @@ export class SimHost {
   /** Advance by wall-clock time. Pauses itself when a decision is waiting. */
   frame(ms: number): boolean {
     // the clock stands still while the player is sitting down with somebody
-    if (!this.w || !this.c || this.paused || this.reading || this.w.pending.length || this.w.player.talk || this.w.player.room) return false;
+    if (!this.w || !this.c || this.paused || this.reading || this.w.pending.length || this.w.player.talk || this.w.player.room || this.w.player.pen?.hour) return false;
     this.acc += (ms / 1000) * SPEEDS[this.speed];
     let moved = false;
     let guard = 0;
@@ -239,7 +243,7 @@ export class SimHost {
       this.acc -= 1;
       advanceDay(this.c);
       moved = true;
-      if (this.w.pending.length || this.w.player.talk || this.w.player.room) { this.acc = 0; break; }
+      if (this.w.pending.length || this.w.player.talk || this.w.player.room || this.w.player.pen?.hour) { this.acc = 0; break; }
       // the rounds hand the day back: a hearing, a hurt, a riot, a release
       if (this.w.player.rounds?.halt) { this.paused = true; this.acc = 0; break; }
       // the book is full, or the house is finished: stop the clock once, so the last chapter can be read
@@ -253,10 +257,10 @@ export class SimHost {
 
   step(days: number) {
     if (!this.w || !this.c) return;
-    for (let i = 0; i < days; i++) { advanceDay(this.c); if (this.w.pending.length || this.w.player.talk || this.w.player.room || this.w.player.rounds?.halt) break; }
+    for (let i = 0; i < days; i++) { advanceDay(this.c); if (this.w.pending.length || this.w.player.talk || this.w.player.room || this.w.player.pen?.hour || this.w.player.rounds?.halt) break; }
   }
 
-  summary(): Summary | undefined { return this.w ? { ...summary(this.w, this.speed, this.paused), calls: { ...callsNow(this.w), yard: yardCount(this.w), rackets: racketsCount(this.w) } } : undefined; }
+  summary(): Summary | undefined { return this.w ? { ...summary(this.w, this.speed, this.paused), calls: { ...callsNow(this.w), yard: penCount(this.w) ?? yardCount(this.w), rackets: racketsCount(this.w) } } : undefined; }
 
   query(q: Query): unknown {
     const w = this.w;
@@ -297,6 +301,7 @@ export class SimHost {
       case 'manner': { const m = MANNERS[mannerOf(w)]; return { label: m.label, hint: m.hint }; }
       case 'strike': { const r = raidOf(w, q.op); return r ? strikeOdds(w, r, q.how, q.ids, q.self) : undefined; }
       case 'outside': return outsideView(w);
+      case 'pen': return penView(w);
       case 'threads': return { ...threadsView(w), plots: mineView(w).plots };
       case 'war': return warRoomView(w);
       case 'pastwars': return pastWarsView(w);
@@ -370,6 +375,7 @@ export class SimHost {
       case 'corner': return cornerAct(this.c, cmd.key, cmd.arg);
       case 'racket': return racketAct(this.c, cmd.key, cmd.seat, cmd.arg);
       case 'office': return officeAct(this.c, cmd);
+      case 'pen': return penAct(this.c, cmd.key);
       case 'inside': return performPrisonAction(this.c, cmd.key, cmd.target);
       case 'prisonGo': return goTo(this.c, cmd.sec);
       case 'rounds': return cmdRounds(this.w, cmd);

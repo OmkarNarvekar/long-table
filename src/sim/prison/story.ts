@@ -46,13 +46,14 @@ export function storyDaily(c: Ctx, ps: PrisonState, me: Person) {
   }
   if ((my.threads?.length ?? 0) >= MAX) return;
   for (const def of THREADS) {
-    if (!rng.chance(def.rate)) continue;
+    if (w.day - (my.told?.[def.key] ?? -999) < 240 || !rng.chance(def.rate)) continue;
     const mv = mvOf(c);
     if (!mv) return;
     const b = def.begin(mv);
     if (!b) continue;
     const r: ThreadRun = { key: def.key, who: b.who, stage: 0, due: w.day + def.stages[0].days, since: w.day, note: b.note };
     (my.threads ??= []).push(r);
+    (my.told ??= {})[def.key] = w.day;
     tell(me, def.stages[0].text(mv, whoOf(mv, r)));
     my.card = w.day;
     return;

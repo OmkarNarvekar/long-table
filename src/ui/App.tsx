@@ -13,6 +13,7 @@ import { BackRoomScreen } from './screens/BackRoom';
 import { DecisionCard, StoryCard, type Answered } from './screens/Decision';
 import { TalkCard } from './screens/Talk';
 import { RoomCard } from './screens/Room';
+import { HourCard } from './screens/Pen';
 import { WorkScreen } from './screens/Work';
 import { ScoreOverlay } from './screens/Score';
 import { SeatsScreen } from './screens/Seats';
@@ -148,12 +149,12 @@ export function App() {
   const [answered, setAnswered] = useState<Answered>();
   const answeredOpen = useRef(false);
   answeredOpen.current = !!answered;
-  const elsewhere = !!summary?.talk || !!summary?.room;
+  const elsewhere = !!summary?.talk || !!summary?.room || !!summary?.hour;
   useEffect(() => { if (answered && elsewhere) { setAnswered(undefined); sim.command({ c: 'read' }); } }, [answered, elsewhere]);
-  const nothingPending = !!summary && summary.pending.length === 0 && !summary.talk && !summary.room && !story && !answered && score === undefined;
+  const nothingPending = !!summary && summary.pending.length === 0 && !summary.talk && !summary.room && !summary.hour && !story && !answered && score === undefined;
   useEffect(() => { if (started && ending && !ending.shown && nothingPending) setEpiOpen(true); }, [started, ending, nothingPending]);
   // a letter arrives: paper on the desk
-  const letterId = story ? -1 : summary?.talk ? -2 : summary?.room ? -3 : summary?.pending[0]?.id;
+  const letterId = story ? -1 : summary?.talk ? -2 : summary?.room ? -3 : summary?.hour ? -4 : summary?.pending[0]?.id;
   useEffect(() => { if (started && letterId !== undefined) play('letter'); }, [started, letterId]);
   const endEpilogue = (a: EpilogueAct) => {
     setEpiOpen(false);
@@ -188,7 +189,7 @@ export function App() {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (sim.latest?.pending.length || sim.latest?.talk || sim.latest?.room || scoreOpen.current || storyOpen.current || answeredOpen.current || epiRef.current) return;
+      if (sim.latest?.pending.length || sim.latest?.talk || sim.latest?.room || sim.latest?.hour || scoreOpen.current || storyOpen.current || answeredOpen.current || epiRef.current) return;
       if (e.key === ' ') { e.preventDefault(); sim.command({ c: 'pause', paused: !sim.latest?.paused }); return; }
       if (/^[1-5]$/.test(e.key)) { sim.command({ c: 'speed', speed: Number(e.key) }); return; }
       const item = NAV.find((n) => n.kbd.toLowerCase() === e.key.toLowerCase());
@@ -208,7 +209,7 @@ export function App() {
       <PlacesCtx.Provider value={placesCtx}>
       <TipProvider>
         <HalftoneDefs /><EngravingDefs />
-        <div className="app" inert={epiOpen && !decision && !answered && !story && !s?.talk && !s?.room ? true : undefined}>
+        <div className="app" inert={epiOpen && !decision && !answered && !story && !s?.talk && !s?.room && !s?.hour ? true : undefined}>
           <header className="masthead">
             <div className="title">The Long Table<small>the {s?.houseName} house</small></div>
             <div className="date" title={s?.era?.line}>{s?.dateLong}{s?.era && <small>{s.era.name}</small>}</div>
@@ -260,8 +261,8 @@ export function App() {
         </div>
         {/* sheets opened from a page land here: over the page, under any letter that arrives */}
         <div id="sheets" />
-        {story ? <StoryCard l={story} onClose={closeStory} /> : s?.talk ? <TalkCard /> : s?.room ? <RoomCard /> : score !== undefined ? <ScoreOverlay key={score} id={score} note={due === score && first?.kind === 'score_tonight' ? first.text : undefined} onClose={closeScore} /> : (decision || answered) && (aside && !answered ? <div className="letter-aside" role="region" aria-label="A letter is waiting"><span>A letter is waiting for your answer: <i>{decision!.title}</i></span><button type="button" className="btn primary" onClick={() => setAside(false)}>Back to the letter</button></div> : <DecisionCard d={(decision ?? answered?.d)!} done={answered} setDone={setAnswered} />)}
-        {epiOpen && !decision && !answered && !story && !s?.talk && !s?.room && <EpilogueBook onAct={endEpilogue} />}
+        {story ? <StoryCard l={story} onClose={closeStory} /> : s?.talk ? <TalkCard /> : s?.room ? <RoomCard /> : s?.hour ? <HourCard /> : score !== undefined ? <ScoreOverlay key={score} id={score} note={due === score && first?.kind === 'score_tonight' ? first.text : undefined} onClose={closeScore} /> : (decision || answered) && (aside && !answered ? <div className="letter-aside" role="region" aria-label="A letter is waiting"><span>A letter is waiting for your answer: <i>{decision!.title}</i></span><button type="button" className="btn primary" onClick={() => setAside(false)}>Back to the letter</button></div> : <DecisionCard d={(decision ?? answered?.d)!} done={answered} setDone={setAnswered} />)}
+        {epiOpen && !decision && !answered && !story && !s?.talk && !s?.room && !s?.hour && <EpilogueBook onAct={endEpilogue} />}
         {toast && <div className="toast" role="status">{toast}</div>}
       </TipProvider>
       </PlacesCtx.Provider>

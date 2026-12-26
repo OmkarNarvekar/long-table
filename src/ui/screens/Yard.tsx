@@ -5,6 +5,8 @@ import { Fold, Hover, Loading, PersonLink, T, useNav } from '../components';
 import { useQuery } from '../hooks';
 import { sim } from '../client';
 import { Callers, Choices, Desk } from './Law';
+import type { PenView } from '../../sim/pen/view';
+import { PenPage } from './Pen';
 
 const ART: Record<string, string> = { yard: 'bars', job: 'bars', recruit: 'bars', hit_inside: 'alley', word_out: 'telephone', parole: 'court', escape: 'bars' };
 
@@ -185,6 +187,7 @@ export function YardScreen() {
   const nav = useNav();
   const v = useQuery<YardView>({ q: 'yard' });
   const out = useQuery<OutsideView>({ q: 'outside' });
+  const pen = useQuery<PenView | null>({ q: 'pen' });
   if (!v || !out) return <Loading what="Counting heads" />;
   const go = async (sec: string) => { await sim.command({ c: 'prisonGo', sec } as never); nav.refresh(); };
   const act = async (b: BizView) => {
@@ -192,35 +195,8 @@ export function YardScreen() {
     if (!r) { nav.refresh(); return; }
     nav.letter({ title: b.label, text: r, art: ART[b.key] ?? 'bars', stamp: 'THE YARD' });
   };
-  return (
-    <div className="yard">
-      <h1>The Yard</h1>
-      <p className="ink2">Halloran Island for the ones waiting on a trial or doing short time, Coldwater for the long stretches, and the federal pen once the government takes an interest. Inside, juice is everything: who you are, who you know, who will hurt somebody for you. The kitchen and the laundry are where things move.</p>
-      {v.you && (
-        <div className="panel inside">
-          <h3>{v.you.pretrial ? `Held at ${v.you.prison}, waiting on a trial` : `Doing time at ${v.you.prison}`}</h3>
-          <dl className="facts small">
-            <dt>Charged with</dt><dd>{v.you.crime}</dd>
-            <dt>Since</dt><dd>{v.you.since}</dd>
-            <dt>{v.you.pretrial ? 'Trial' : 'Out'}</dt><dd>{v.you.until}</dd>
-            {v.you.parole && <><dt>Parole</dt><dd>{v.you.parole}</dd></>}
-            <dt>Juice</dt><dd><span className="juice"><i style={{ width: `${Math.min(100, v.you.juice)}%` }} /></span> {v.you.juice}</dd>
-            {v.you.job && <><dt>Works</dt><dd>the {v.you.job}</dd></>}
-          </dl>
-          {v.you.place && <Place v={v.you} act={act} go={go} />}
-          <Fold id="yard-rounds" title="ROUNDS" aside={v.you.rounds.on ? 'on' : 'off'} shut><Rounds r={v.you.rounds} refresh={nav.refresh} /></Fold>
-          {v.you.inmates.length > 0 && (
-            <Fold id="yard-all" title="EVERYONE IN HERE WITH YOU" aside="by juice" shut>
-              {v.you.inmates.map((x) => (
-                <div key={x.ref.id} className="mem"><span><PersonLink p={x.ref} /> <span className="muted small">{x.crime}{x.side ? `, ${x.side === 'ours' ? 'one of ours' : x.side}` : ''}{x.tag ? `, ${x.tag}` : ''}</span></span><span className="wt">juice {x.juice}</span></div>
-              ))}
-            </Fold>
-          )}
-        </div>
-      )}
-      {!v.you && <p className="ink2">You are on the outside. Keep it that way, and say a prayer for the lawyer.</p>}
-      {!v.you && <Outside v={out} />}
-
+  const prisons = (
+    <>
       <div className="tab-label"><span>THE PRISONS</span></div>
       <div className="grid2">
         {v.prisons.map((p) => (
@@ -237,6 +213,39 @@ export function YardScreen() {
       {v.you && v.ours.map((x) => (
         <div key={x.ref.id} className="mem"><span><PersonLink p={x.ref} /> <span className="muted small">{x.prison}, {x.crime}</span></span><span className="wt">{x.pretrial ? `trial ${x.until}` : `out ${x.until}`}</span></div>
       ))}
+    </>
+  );
+  return (
+    <div className="yard">
+      <h1>The Yard</h1>
+      {pen && v.you ? <p className="ink2">{v.you.prison}, for {v.you.crime}. Out {v.you.until}{v.you.parole ? `, and the board in ${v.you.parole}` : ''}.</p> : <p className="ink2">Halloran Island for the ones waiting on a trial or doing short time, Coldwater for the long stretches, and the federal pen once the government takes an interest. Inside, juice is everything: who you are, who you know, who will hurt somebody for you. The kitchen and the laundry are where things move.</p>}
+      {v.you && (() => {
+        const you = v.you, facts = (
+          <dl className="facts small">
+            <dt>Charged with</dt><dd>{you.crime}</dd>
+            <dt>Since</dt><dd>{you.since}</dd>
+            <dt>{you.pretrial ? 'Trial' : 'Out'}</dt><dd>{you.until}</dd>
+            {you.parole && <><dt>Parole</dt><dd>{you.parole}</dd></>}
+            <dt>Juice</dt><dd><span className="juice"><i style={{ width: `${Math.min(100, you.juice)}%` }} /></span> {you.juice}</dd>
+            {you.job && <><dt>Works</dt><dd>the {you.job}</dd></>}
+          </dl>
+        );
+        const place = you.place && <Place v={you} act={act} go={go} />, rounds = <Fold id="yard-rounds" title="ROUNDS" aside={you.rounds.on ? 'on' : 'off'} shut><Rounds r={you.rounds} refresh={nav.refresh} /></Fold>;
+        const all = you.inmates.length > 0 && (
+            <Fold id="yard-all" title="EVERYONE IN HERE WITH YOU" aside="by juice" shut>
+              {you.inmates.map((x) => (
+                <div key={x.ref.id} className="mem"><span><PersonLink p={x.ref} /> <span className="muted small">{x.crime}{x.side ? `, ${x.side === 'ours' ? 'one of ours' : x.side}` : ''}{x.tag ? `, ${x.tag}` : ''}</span></span><span className="wt">juice {x.juice}</span></div>
+              ))}
+            </Fold>
+          );
+        return pen ? <PenPage v={pen} block={<>{place}{all}{prisons}</>} rounds={rounds} facts={<div className="panel">{facts}</div>} /> : (
+          <div className="panel inside"><h3>{you.pretrial ? `Held at ${you.prison}, waiting on a trial` : `Doing time at ${you.prison}`}</h3>{facts}{place}{rounds}{all}</div>
+        );
+      })()}
+      {!v.you && <p className="ink2">You are on the outside. Keep it that way, and say a prayer for the lawyer.</p>}
+      {!v.you && <Outside v={out} />}
+
+      {!(pen && v.you) && prisons}
     </div>
   );
 }

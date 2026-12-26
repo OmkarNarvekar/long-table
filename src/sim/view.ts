@@ -503,7 +503,7 @@ export function summary(w: World, speed: number, paused: boolean): Summary {
     era: (() => { const e = ERA[eraKey(w)]; return { key: e.key, name: e.name, line: e.line }; })(),
     away: p && isAlive(p) && p.away && p.away.until > w.day ? { since: fmtMonth(p.away.since), until: fmtMonth(p.away.until), where: p.away.where } : undefined,
     path: w.player.path, bookmark: w.player.bookmark,
-    talk: w.player.talk ? true : undefined, room: w.player.room ? true : undefined,
+    talk: w.player.talk ? true : undefined, room: w.player.room ? true : undefined, hour: w.player.pen?.hour ? true : undefined,
   };
 }
 

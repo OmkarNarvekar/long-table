@@ -36,6 +36,7 @@ import { crackdownsMonthly } from './crackdown';
 import { forceMonthly } from './force';
 import { officesMonthly } from './office';
 import { insideMonthly } from './yard';
+import { penMonthly } from './pen';
 import { erasMonthly } from './eras';
 import { brewMonthly } from './brew';
 import { knowsMonthly } from './knows';
@@ -112,6 +113,8 @@ export function layerThreeMonthly(c: Ctx, month: number) {
   prisonMonthly(c);
   // and what the player's own men inside want from him (yard/)
   insideMonthly(c);
+  // his own time, if he is the one doing it: the yard, and what he can get done in there (pen/)
+  penMonthly(c);
   if (month === 8) callElections(c);
   if (month === 10) resolveElections(c);
   // the work: offers, other crews' scores, the deniables, men turned inside other outfits, life at the door
