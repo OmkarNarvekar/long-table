@@ -1,0 +1,115 @@
+// The tables. Every community has one, any gang that holds a corner has a voice there, and what is decided can be defied at the
+// price of the chair. A table is called by somebody, visited by whoever cares, and settled on a day. Nothing is rolled: each voice
+// is somebody's opinion, and the visits before it are where the real work is done.
+import { evOpt as opt, registerSpecs } from '../events';
+import { He, he, nm } from '../text';
+import { remember } from '../world';
+import { releaseVenue } from '../street';
+import { COMMUNITIES, COMMUNITY_KEYS, communityOf, ISSUES, type CommunityKey, type IssueKey } from './data/tables';
+import { TIERS } from './data/tiers';
+import { patronOf } from './affiliates';
+import type { TableCall } from './types';
+import { acts, boss, cap, cred, era, has, isAlive, known, leads, loyalty, me, members, mine, nid, noise, note, offers, officeOf, orgOf, orgs, raise, teach, tell, v2, venuesOf, yearOf, type Ctx, type Outfit, type Part, type World, type Z } from './kit';
+
+export const voices = (w: World, k: CommunityKey): Outfit[] => orgs(w).filter((o) => communityOf(o.heritage) === k && orgOf(w, o).outcast !== k && venuesOf(w, o).length > 0 && isAlive(boss(w, o)));
+/** How much a voice counts: size, and whether the street knows the name. */
+export const voice = (w: World, o: Outfit) => Math.max(1, Math.round(TIERS[orgOf(w, o).tier].weight * (0.5 + cred(orgOf(w, o)) / 100) * 10) / 10);
+const ISSUE = (t: TableCall) => ISSUES[t.issue];
+const ask = (w: World, t: TableCall, s: string) => cap(s.replace(/\{a\}/g, w.outfits[t.against ?? t.by]?.name ?? 'somebody'));
+
+/** What one outfit thinks of it: its quarrels, its pocket, its patron, and who came to see it. */
+export function opinion(w: World, o: Outfit, t: TableCall): { n: number; why: string } {
+  const b = boss(w, o)!, g = orgOf(w, o); let n = 0, why = 'no strong view';
+  const add = (k: number, line: string) => { if (Math.abs(k) > Math.abs(n) || !n) why = line; n += k; };
+  if (o.id === t.by) add(80, 'it was their idea');
+  if (t.against === o.id) add(-90, 'it is about them');
+  const pat = patronOf(w, o); if (pat) { if (pat.id === t.by) add(30, `they are ${pat.name}'s people`); if (pat.id === t.against) add(-30, `they are ${pat.name}'s people`); }
+  if (t.against !== undefined && t.against !== o.id) { const a = w.outfits[t.against]; add(Math.min(40, (o.grudges?.[t.against] ?? 0) * 1.2), `they have not forgiven ${a?.name}`); const ab = boss(w, a); if (ab) add(-loyalty(w, b.id, ab.id) * 0.4, loyalty(w, b.id, ab.id) > 0 ? `${nm(b)} likes ${nm(ab)}` : `${nm(b)} can't stand ${nm(ab)}`); }
+  const by = boss(w, w.outfits[t.by]); if (by && by.id !== b.id) add(loyalty(w, b.id, by.id) * 0.3, `${nm(b)} and ${nm(by)} go back`);
+  if (t.issue === 'narcotics') add(o.narcotics ? -45 : has(b, 'oldschool') ? 40 : has(b, 'greedy') ? -25 : 12, o.narcotics ? 'they are selling it' : has(b, 'greedy') ? 'there is money in it' : 'it brings judges who can\'t be bought');
+  if (t.issue === 'heat') add(g.noise.jobs > 40 ? -8 : 14, 'they are tired of policemen');
+  if (t.issue === 'chair') add(g.tier < 3 ? -8 : 16, g.tier < 3 ? 'one more mouth' : 'they would like one themselves');
+  if (t.visited.includes(o.id)) add(26, 'somebody took the trouble to come and see them');
+  if (t.votes?.[o.id]) add(t.votes[o.id] * 26, 'somebody came to see them, and spoke against it');
+  return { n, why };
+}
+export function count(w: World, t: TableCall): { yes: number; no: number } { let yes = 0, no = 0; for (const o of voices(w, t.who)) { const n = mine(w) === o && t.said ? (t.said === 'yes' ? 1 : -1) : opinion(w, o, t).n; if (n > 0) yes += voice(w, o); else if (n < 0) no += voice(w, o); } return { yes: Math.round(yes * 10) / 10, no: Math.round(no * 10) / 10 }; }
+
+export function call(c: Ctx, who: CommunityKey, issue: IssueKey, by: Outfit, against?: Outfit, days = 24): TableCall | undefined {
+  const { w } = c, v = v2(w); if (v.calls.some((x) => x.who === who)) return undefined;
+  const t: TableCall = { id: nid(w), who, issue, by: by.id, against: against?.id, day: w.day + days, visited: [], lean: 0 };
+  v.calls.push(t); const o = mine(w);
+  if (o && communityOf(o.heritage) === who && !w.player.auto && voices(w, who).includes(o) && (leads(w, o) || ['underboss', 'consigliere', 'capo'].includes(me(w).rank))) {
+    teach(c, 'tables', 'A table', 'Outfits of the same people have a table of their own, for things that are bigger than any one of them. Whoever holds a corner has a voice at it, and a big name counts for more than a small one. The table itself takes an hour. What matters is who has been to see whom beforehand. You can defy what it decides. Then you keep the thing, and you lose the chair.');
+    tell(c, `${cap(COMMUNITIES[who].label)} is called`, `${cap(by.name)} have asked for it: ${ISSUES[issue].label.toLowerCase()}. ${ask(w, t, ISSUES[issue].ask)} It'll be in ${Math.round(days / 7)} weeks, in ${COMMUNITIES[who].where}.${leads(w, o) ? ' You have a voice. You also have time to go and see people first.' : ''}`);
+  }
+  return t;
+}
+const EFFECT: Record<IssueKey, (c: Ctx, t: TableCall, a: Outfit | undefined) => void> = {
+  narcotics: (c, t) => { for (const o of voices(c.w, t.who)) if (!has(boss(c.w, o)!, 'greedy') || c.rng.chance(0.4)) o.narcotics = false; },
+  heat: (c, _t, a) => { if (!a) return; noise(c.w, a, 'jobs', -25); for (const f of v2(c.w).feuds) if (!f.done && (f.ao === a.id || f.bo === a.id)) f.done = { d: c.w.day, how: 'A table told them to stop.' }; },
+  greed: (c, t, a) => { if (!a) return; const v = venuesOf(c.w, a).filter((x) => x.id !== orgOf(c.w, a).home).sort((x, y) => x.tier - y.tier)[0], by = c.w.outfits[t.by]; if (!v) return; releaseVenue(c.w, v); if (by && !by.dissolved) { v.owner = by.id; v.manager = by.boss; v.since = c.w.day; } },
+  fixers: (c, t, a) => { if (a) officeOf(c.w, a).book = Math.max(0, officeOf(c.w, a).book - 3); for (const o of voices(c.w, t.who)) if (o !== a && orgOf(c.w, o).tier <= 2) officeOf(c.w, o).book += 1; },
+  border: (c, t, a) => { if (a) (v2(c.w).buffers ??= []).push({ hood: orgOf(c.w, a).hood, a: a.id, b: t.by, until: c.w.day + 300 }); },
+  killing: (c, t, a) => { const by = c.w.outfits[t.by]; if (!a || !by) return; const n = Math.min(Math.max(0, a.cash) * 0.4, era(c.w, 5000)); a.cash -= n; by.cash += n; (by.grudges ??= {})[a.id] = Math.max(0, (by.grudges[a.id] ?? 0) - 30); known(c.w, a, 0, -6); },
+  chair: (c, t) => { const o = c.w.outfits[t.by]; if (o) { known(c.w, o, 12, 14); } },
+};
+function settle(c: Ctx, t: TableCall) {
+  const { w, rng } = c, v = v2(w), n = count(w, t), ok = n.yes > n.no, a = t.against !== undefined ? w.outfits[t.against] : undefined, i = ISSUE(t), by = w.outfits[t.by];
+  v.calls = v.calls.filter((x) => x !== t); if (!by || by.dissolved || (t.against !== undefined && (!a || a.dissolved))) return;
+  const text = ask(w, t, ok ? i.passed : i.failed); v.rulings = [...v.rulings.slice(-24), { d: w.day, t: text, who: t.who }];
+  // before 1931 there is nobody to say that a ruling is a ruling
+  const loose = yearOf(w.day) < 1931 && t.who === 'italian';
+  if (ok && a && mine(w) === a && leads(w, a) && !w.player.auto) { raise(c, 'v2_ruling', { t: JSON.stringify({ ...t }), text }); }
+  else if (ok && a && a.boss !== undefined && ['greed', 'heat', 'border'].includes(t.issue) && (has(boss(w, a)!, 'proud') || loose) && rng.chance(loose ? 0.4 : 0.18)) { orgOf(w, a).outcast = t.who; note(w, `${cap(a.name)} were told by ${COMMUNITIES[t.who].label}, and ${a.name} said no. There is a chair against the wall now that nobody is to sit in.`, [boss(w, a)], 3, true, 'An empty chair'); }
+  else if (ok) EFFECT[t.issue](c, t, a);
+  if (mine(w) && communityOf(mine(w)!.heritage) === t.who && !(ok && a && a === mine(w) && leads(w, a))) tell(c, `${cap(COMMUNITIES[t.who].label)} has spoken`, `${COMMUNITIES[t.who].custom} ${text} It was ${n.yes} for and ${n.no} against, by weight.`);
+  else if (by && orgOf(w, by).tier === 1) note(w, `${cap(COMMUNITIES[t.who].label)} met about ${i.label.toLowerCase()}. ${text}`, [], 2);
+}
+
+/** Somebody has a reason to call one. */
+function reasons(c: Ctx) {
+  const { w, rng } = c, y = yearOf(w.day);
+  for (const k of COMMUNITY_KEYS) {
+    if (v2(w).calls.some((x) => x.who === k)) continue;
+    const vs = voices(w, k), bigs = vs.filter((o) => orgOf(w, o).tier <= 2); if (vs.length < 3 || !bigs.length || !rng.chance(k === 'italian' && y < 1931 ? 0.012 : 0.028)) continue;
+    const by = rng.weighted(bigs, (o) => voice(w, o))!, open: [IssueKey, Outfit | undefined, number][] = [];
+    const loud = vs.filter((o) => o !== by).sort((a, b) => orgOf(w, b).noise.jobs - orgOf(w, a).noise.jobs)[0], fat = bigs.filter((o) => o !== by).sort((a, b) => venuesOf(w, b).length / Math.max(1, members(w, b).length) - venuesOf(w, a).length / Math.max(1, members(w, a).length))[0], fix = bigs.filter((o) => o !== by).sort((a, b) => officeOf(w, b).book - officeOf(w, a).book)[0], hot = vs.find((o) => o !== by && (v2(w).temp[orgOf(w, o).hood] ?? 0) > 40);
+    if (y >= 1931 && vs.some((o) => o.narcotics)) open.push(['narcotics', undefined, 2]);
+    if (loud && orgOf(w, loud).noise.jobs > 35) open.push(['heat', loud, 3]);
+    if (fat && venuesOf(w, fat).length > members(w, fat).length * 0.7) open.push(['greed', fat, 2]);
+    if (fix && officeOf(w, fix).book > 8) open.push(['fixers', fix, 1.5]);
+    if (hot) open.push(['border', hot, 2]);
+    const fits = open.filter(([i]) => !ISSUES[i].who || ISSUES[i].who!.includes(k)); if (!fits.length) continue;
+    const [i, a] = rng.weighted(fits, (x) => x[2])!; call(c, k, i, by, a);
+  }
+}
+
+function wire() {
+  registerSpecs({
+    v2_ruling: {
+      title: () => 'The table has decided about you',
+      text: (_c, x) => `${String(x.text)} They told you to your face, which was correct, and then somebody passed you the bread. They're waiting to see what you'll do with your hands.`,
+      options: () => [opt('yes', 'Take a piece of the bread', 'You do as you were told, and you keep your chair.'), opt('no', 'Put on your hat', 'You keep the thing, and you lose the table. Nobody there will speak for you again.')], auto: () => 'yes',
+      resolve: (c, x, k) => { const { w } = c, t = JSON.parse(String(x.t)) as TableCall, o = mine(w); if (!o) return; if (k === 'yes') { EFFECT[t.issue](c, t, w.outfits[t.against ?? -1]); known(w, o, 0, 2); return 'It was good bread. You were home by ten.'; } orgOf(w, o).outcast = t.who; known(w, o, 8, 4); for (const q of voices(w, t.who)) (q.grudges ??= {})[o.id] = (q.grudges[o.id] ?? 0) + 7; return 'It is a long way from a table to a door when nobody is talking. The boy with your coat had it ready.'; },
+    },
+  });
+}
+const mineT = (z: Z, t: number) => { const x = z.v.calls.find((q) => q.id === t); return x && z.o && voices(z.w, x.who).includes(z.o) && leads(z.w, z.o) ? x : undefined; };
+acts('tb', {
+  yes: { label: (z, t) => { const x = z.v.calls.find((q) => q.id === t); return x ? ISSUE(x).yes : ''; }, hint: 'Where your voice will go on the day.', can: (z, t) => { const x = mineT(z, t); return !x ? '' : x.said === 'yes' ? 'That is what you have said you\'ll say.' : undefined; }, run: (z, t) => { mineT(z, t)!.said = 'yes'; return 'You have let it be known.'; } },
+  no: { label: (z, t) => { const x = z.v.calls.find((q) => q.id === t); return x ? ISSUE(x).no : ''; }, hint: 'Where your voice will go on the day.', can: (z, t) => { const x = mineT(z, t); return !x ? '' : x.said === 'no' ? 'That is what you have said you\'ll say.' : undefined; }, run: (z, t) => { mineT(z, t)!.said = 'no'; return 'You have let it be known.'; } },
+  visit: { label: 'Go and see somebody about it', hint: 'An afternoon in his front room, and a bottle. It moves him towards your side of it.', hours: 3, price: (z) => era(z.w, 30), can: (z, t) => { const x = mineT(z, t); return !x ? '' : !x.said ? 'Decide what you think first.' : undefined; }, subs: (z, t) => { const x = mineT(z, t); return x ? voices(z.w, x.who).filter((o) => o !== z.o && !x.visited.includes(o.id) && o.id !== x.by && o.id !== x.against).sort((a, b) => voice(z.w, b) - voice(z.w, a)).slice(0, 10).map((o) => ({ key: String(o.id), label: cap(o.name), hint: `Weight ${voice(z.w, o)}. ${cap(opinion(z.w, o, x).why)}.` })) : []; }, run: (z, t, a) => {
+    const x = mineT(z, t)!, o = z.w.outfits[Number(a)], b = boss(z.w, o)!; if (x.said === 'yes') x.visited.push(o.id); else { (x.votes ??= {})[o.id] = -1; } remember(z.w, b.id, z.me.id, { kind: 'bond', act: 'v2_visit', w: 5, stack: 200 }); return `${nm(b)} gave you the good chair. ${He(b)} said that ${he(b)} would think about it, and thought about it until the bottle was empty.`; } },
+  call: { label: 'Call a table', hint: 'It costs three favours and a good deal of talking. Then everybody has to come.', hours: 4, can: (z) => { if (!z.o || !leads(z.w, z.o)) return ''; const k = communityOf(z.o.heritage); return !voices(z.w, k).includes(z.o) ? (orgOf(z.w, z.o).outcast === k ? 'They don\'t speak to you.' : 'You need a corner of your own first.') : voices(z.w, k).length < 3 ? 'There are not enough of you to fill a table.' : z.v.calls.some((x) => x.who === k) ? 'One has been called already.' : orgOf(z.w, z.o).tier <= 2 && officeOf(z.w, z.o).book < 3 ? 'It takes three favours, and they are not in the book.' : orgOf(z.w, z.o).tier > 2 && cred(orgOf(z.w, z.o)) < 25 ? 'Nobody would come yet.' : undefined; }, subs: (z) => { const k = communityOf(z.o!.heritage), vs = voices(z.w, k).filter((o) => o !== z.o).sort((a, b) => voice(z.w, b) - voice(z.w, a)).slice(0, 6), out: { key: string; label: string; hint: string }[] = []; for (const i of Object.values(ISSUES)) { if (i.key === 'killing' || (i.who && !i.who.includes(k))) continue; if (i.against) for (const o of vs.slice(0, 4)) out.push({ key: `${i.key}/${o.id}`, label: `${i.label}: ${o.name}`, hint: cap(i.ask.replace(/\{a\}/g, o.name)) }); else out.push({ key: `${i.key}/`, label: i.key === 'chair' ? 'A proper chair for us' : i.label, hint: cap(i.ask.replace(/\{a\}/g, z.o!.name)) }); } return out; }, run: (z, _t, a) => { const [i, o] = a.split('/'); if (orgOf(z.w, z.o!).tier <= 2) officeOf(z.w, z.o!).book -= 3; const t = call(z.c, communityOf(z.o!.heritage), i as IssueKey, z.o!, o ? z.w.outfits[Number(o)] : undefined); if (t) t.said = 'yes'; return 'Eleven boys went out with eleven messages, and one of them got lost.'; } },
+  back: { label: 'Ask for your chair back', hint: 'Money, an apology, and an old man to speak for you.', hours: 3, price: (z) => era(z.w, 600), can: (z) => (z.o && leads(z.w, z.o) && orgOf(z.w, z.o).outcast ? undefined : ''), run: (z) => { orgOf(z.w, z.o!).outcast = undefined; known(z.w, z.o, 0, -5); return 'They let you say it standing up. Then somebody\'s uncle moved along the bench.'; } },
+});
+export function tablesView(z: Z) {
+  const { w, o } = z, k = o && communityOf(o.heritage);
+  return {
+    mine: k ? { ...COMMUNITIES[k], in: !!o && voices(w, k).includes(o), out: !!o && orgOf(w, o).outcast === k, weight: o ? voice(w, o) : 0, seats: voices(w, k).map((q) => ({ id: q.id, name: q.name, boss: boss(w, q)!.id, weight: voice(w, q), tier: orgOf(w, q).tier, mine: q === o })).sort((a, b) => b.weight - a.weight) } : undefined,
+    calls: z.v.calls.filter((t) => t.who === k || (o && t.against === o.id)).map((t) => ({ id: t.id, who: COMMUNITIES[t.who].label, where: COMMUNITIES[t.who].where, label: ISSUE(t).label, ask: ask(w, t, ISSUE(t).ask), by: w.outfits[t.by]?.name, days: Math.max(0, t.day - w.day), said: t.said, tally: count(w, t), rows: voices(w, t.who).filter((q) => q !== o).map((q) => ({ id: q.id, name: q.name, weight: voice(w, q), ...opinion(w, q, t) })).sort((a, b) => b.weight - a.weight).slice(0, 12), acts: offers(z, t.id, 'tb.yes', 'tb.no', 'tb.visit') })),
+    acts: offers(z, 0, 'tb.call', 'tb.back'), rulings: z.v.rulings.filter((r) => r.who === k).slice(-8).reverse(), others: z.v.calls.filter((t) => t.who !== k).map((t) => ({ who: COMMUNITIES[t.who].label, label: ISSUE(t).label, days: Math.max(0, t.day - w.day) })),
+  };
+}
+export const tables: Part = { key: 'tables', wire, week: (c) => { for (const t of v2(c.w).calls.slice()) if (t.day <= c.w.day) settle(c, t); }, month: reasons, pages: { tables: tablesView } };

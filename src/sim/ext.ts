@@ -43,6 +43,12 @@ export interface Rules {
   income(w: World, outfit: number, racket: string, hood: number): number;
   /** A man of the outfit who is in nobody's crew, and is not to be put in one. */
   offCrew(w: World, p: Person): boolean;
+  /** How much harder the men round him make it for that outfit to reach him. Below zero, they have stepped aside. */
+  guarded(w: World, target: Person, by: number): number;
+  /** Is a street quarrel of the player's own the base game's to begin? */
+  ownQuarrels(w: World): boolean;
+  /** Who the player goes on as, when the base game's own choice is not the one. */
+  successor(w: World, dead: Person): Person | undefined;
   /** People the yearly tidy-up must keep in detail. */
   keep(w: World): Iterable<number>;
 }
@@ -54,6 +60,9 @@ export const RULE_DEFAULTS: Rules = {
   ownGangs: () => true,
   income: () => 1,
   offCrew: () => false,
+  guarded: () => 0,
+  ownQuarrels: () => true,
+  successor: () => undefined,
   keep: () => [],
 };
 export const rules: Rules = { ...RULE_DEFAULTS };

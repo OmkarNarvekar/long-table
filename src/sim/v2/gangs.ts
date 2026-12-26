@@ -185,14 +185,16 @@ function births(c: Ctx) {
   }
 }
 /** Outfits the base game made on its own (a split, mostly) are taken for the size of those who walked out. */
+const T_OF = (t: Tier) => TIERS[t].label;
 function adopt(c: Ctx) {
   const { w } = c;
   for (const o of allOutfits(w)) {
-    if (v2(w).orgs[o.id]) continue;
-    const n = members(w, o).length, p = venuesOf(w, o).length, tier: Tier = n >= 26 && p >= 7 ? 1 : n >= 9 || p >= 4 ? 2 : n >= 5 ? 3 : 4;
-    if (tier >= 3) o.small = true;
-    const org = (v2(w).orgs[o.id] = makeOrg(w, o, tier)), from = o.parent !== undefined ? v2(w).orgs[o.parent] : undefined;
-    if (from) { org.kind = from.kind; org.lean = from.lean; org.presence = Math.max(org.presence, from.presence * 0.6); }
+    const org = orgOf(w, o); if (!org.fresh) continue; delete org.fresh;
+    const old = o.parent !== undefined ? w.outfits[o.parent] : undefined, from = old && v2(w).orgs[old.id]; if (!old || !from) continue;
+    org.kind = from.kind; org.lean = from.lean; org.policy = from.policy; org.code = from.code; org.presence = Math.max(org.presence, from.presence * 0.6);
+    // a capo's gangs were always his more than the family's: most of them walk with him
+    const with1 = v2(w).deals.filter((d) => d.to === old.id && d.capo !== undefined && w.people[d.capo]?.outfitId === o.id); for (const d of with1) if (d.leash > 34) d.to = o.id; else d.capo = undefined;
+    if (mine(w) === old || mine(w) === o) tell(c, `They are calling it ${o.name}`, `${members(w, o).length} men walked out, and ${venuesOf(w, o).length} doors went with them. That makes it ${T_OF(org.tier)}, as the street counts these things.${with1.length ? ` ${with1.length === 1 ? 'A gang that used to pay' : `${with1.length} of the gangs that used to pay`} ${old.name} ${with1.length === 1 ? 'has' : 'have'} gone with them.` : ''} ${org.tier >= 2 ? 'He will be looking for friends this week, and he isn\'t the only one looking.' : 'It\'s a chair at the big table that somebody has made for himself, out of yours.'}`);
   }
   for (const id of Object.keys(v2(w).orgs)) { const o = w.outfits[Number(id)]; if (!o || o.dissolved) { delete v2(w).orgs[Number(id)]; delete v2(w).offices[Number(id)]; } }
 }

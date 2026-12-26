@@ -215,6 +215,8 @@ export function obituary(w: World, rng: Rng, p: Person, cause: string, note?: De
 }
 
 /** A memory, phrased for a dossier. `you` means the holder is the reader. */
+/** Lines for acts an extension adds: {who} did it, {you} remembers it (`your`, `You`), in {yr}. */
+export const MORE_LINES: Record<string, string> = {};
 export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): string {
   const subj = w.people[m.subject];
   const orig = P(w, m.orig);
@@ -899,7 +901,8 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     sat_beside: `${doer} had ${hm} in the next chair in ${yr}, where everybody could see who it was.`,
     sat_lower_down: `${doer} gave ${vref} a better chair than ${hs} in ${yr}.`,
   };
-  const line = tbl[m.act] ?? `${doer} ${m.act.replace(/_/g, ' ')} in ${yr}.`;
+  const more = MORE_LINES[m.act]?.replace('{who}', doer).replace(/\{(you|You|your)\}/g, (_x, k: string) => (k === 'you' ? hm : k === 'You' ? Hh : hs)).replace('{yr}', String(yr));
+  const line = more ?? tbl[m.act] ?? `${doer} ${m.act.replace(/_/g, ' ')} in ${yr}.`;
   const right = line.replace(/\b([Yy])ou was\b/g, '$1ou were').replace(/\bhim was\b/g, 'he was').replace(/\bher was\b/g, 'she was');
   return (yours ? toYou(right) : right) + heard;
 }

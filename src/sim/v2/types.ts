@@ -29,6 +29,7 @@ export interface Org {
   hot?: number;                          // a winning streak (above 0) or a losing one (below)
   outcast?: CommunityKey;                // defied its table and lost its chair there
   home?: number;                         // the place it calls its own
+  fresh?: boolean;                       // made by the base game, and not looked at yet
 }
 export type PolicyKey = 'us' | 'tell' | 'open';
 
@@ -134,7 +135,7 @@ export interface Board {
 export interface Feud {
   id: number; a: number; b: number; ao: number; bo: number; kind: 'street' | 'office' | 'proxy';
   since: number; round: number; next: number; score: number; patience: number; over: string;
-  log: { d: number; t: string }[]; done?: { d: number; how: string }; deal?: number; helped?: number; traced?: number; push?: string;
+  log: { d: number; t: string }[]; done?: { d: number; how: string }; deal?: number; helped?: number; traced?: number; push?: string; struck?: number;
 }
 export interface Killing { by: number; dead: number; from: number; to: number; day: number; due: number; answer?: string }
 
@@ -143,14 +144,14 @@ export interface TableCall { id: number; who: CommunityKey; issue: IssueKey; by:
 export interface LawV2 {
   /** Outfits under an umbrella: who holds it over them, and what it costs. */
   umbrellas: { gang: number; from: number; since: number; price: number }[];
-  informant?: { handler: number; since: number; given: number; trust: number; signs: number; lies: number; ask?: { day: number; grade: number } };
+  informant?: { handler: number; since: number; given: number; trust: number; signs: number; lies: number; ask?: { day: number; grade: number }; names: number[] };
   file: { d: number; t: string }[];
   quiet?: QuietJob; quietDone: { d: number; what: string; take: number; claimed?: boolean; blamed?: number }[];
   scalps: number[];
 }
-export interface QuietJob { what: string; hood: number; crew: number[]; take: number; stage: 'plan' | 'sale' | 'silence'; since: number; next: number; prep: number; trouble: number; way?: string; log: string[]; from?: number }
+export interface QuietJob { what: string; hood: number; crew: number[]; take: number; stage: 'plan' | 'sale' | 'silence'; since: number; next: number; prep: number; trouble: number; way?: string; log: string[]; from?: number; step?: number; who?: number; ready?: boolean }
 
-export interface HundredDays { since: number; until: number; dad: number; who: number; signs: number; seen: number[]; done?: boolean; lost: number }
+export interface HundredDays { since: number; until: number; dad: number; who: number; signs: number; seen: number[]; done?: boolean; lost: number; how: 'dead' | 'down' | 'gone'; stage: number; next: number; weight: number; dadTier: Tier; friend?: boolean }
 
 export interface V2 {
   ver: 1;
@@ -162,11 +163,13 @@ export interface V2 {
   offices: Record<number, Office>;
   boards: Board[];
   feuds: Feud[];
-  killings: Killing[];
+  killings: Killing[]; seenDeeds?: number;
   calls: TableCall[]; rulings: { d: number; t: string; who: CommunityKey }[];
   law: LawV2;
   days?: HundredDays;
-  owed?: { told: number[] };
+  owed?: { told: number[]; met: number[]; deeds: number };
+  /** Who the player was last week, to know when somebody else has taken over. */
+  was?: { id: number; outfit: number | null; rank: string; tier?: Tier };
   taught: Record<string, number>;
   /** Letters v2 holds back so that no two big things open at once. */
   big?: number;

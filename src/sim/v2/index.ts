@@ -1,5 +1,8 @@
 // The second edition of the sim, put together. Each system is a `Part`; this file only lists them and passes the clock, the
 // queries and the commands round. To add a system: write the part, add it to PARTS.
+import { TRAITS } from '../data/traits';
+import { MORE_LINES } from '../text';
+import { MEMORIES } from './data/memories';
 import { extend, type Extension } from '../ext';
 import { registerSpecs, evOpt } from '../events';
 import type { CallCount } from '../viewtypes';
@@ -8,6 +11,7 @@ import { teach, v2, zOf, perform, type Ctx, type Part } from './kit';
 import { ctxOf } from '../world';
 import { CYCLE_START } from './cycle';
 import { income, isUp } from './office';
+import { guarded } from './warboard';
 import { PARTS, brief, mayTake } from './parts';
 
 const pages: Record<string, NonNullable<Part['pages']>[string]> = {}, commands: Record<string, NonNullable<Part['commands']>[string]> = {};
@@ -41,8 +45,10 @@ const second: Extension = {
 };
 
 export function installV2() {
+  Object.assign(MORE_LINES, MEMORIES);
+  TRAITS.standup.label = 'Straight';                 // "stand-up guy" is a title in v2, and has to be earned
   extend(second, {
-    lightTarget: () => 3300, fullBudget: () => 520, ownGangs: (w: World) => !w.v2, mayTake, income, offCrew: (w, p) => !!w.v2 && isUp(w, p),
+    lightTarget: () => 3300, fullBudget: () => 520, ownGangs: (w: World) => !w.v2, ownQuarrels: (w: World) => !w.v2, guarded: (w, t, by) => guarded(w, t, by), mayTake, income, offCrew: (w, p) => !!w.v2 && isUp(w, p),
     keep: (w) => (w.v2 ? PARTS.flatMap((p) => [...(p.keep?.(w) ?? [])]) : []),
   });
 }

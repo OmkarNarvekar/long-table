@@ -1,11 +1,13 @@
 // The second edition, played by somebody with no taste: builds a city from each start, answers every letter, goes out every
 // night, presses whatever the pages offer, and lints all that it is told. Prints how many outfits of each size are alive.
-//   npx tsx src/headless/v2.ts [seed=4242] [years=6] [path=street,boat,inside,soldier]
+//   npx tsx src/headless/v2.ts [seed=4242] [years=6] [path=street,boat,inside,soldier,war]  (war: a soldier made boss on the first day, with a war on)
 import { installV2 } from '../sim/v2';
 import { SimHost } from '../sim/host';
 import { boss, cred, me, members, mine, orgOf, orgs, v2 } from '../sim/v2/kit';
 import { patronOf } from '../sim/v2/affiliates';
 import { PARTS } from '../sim/v2/parts';
+import { declareWar } from '../sim/ops';
+import { ctxOf } from '../sim/world';
 import { Rng, seedRng } from '../sim/rng';
 import { lint, report, type Slips } from './slips';
 
@@ -28,9 +30,10 @@ function comb(where: string, x: unknown, out: { key: string; subs?: { key: strin
 }
 for (const path of paths) {
   const host = new SimHost(), t0 = Date.now();
-  host.command({ c: 'new', opts: { seed, path, heritage: 'italian' } as never });
+  host.command({ c: 'new', opts: { seed, path: path === 'war' ? 'soldier' : path, heritage: 'italian' } as never });
   const w = () => host.w!, seen: Record<string, number> = {}, pressed: Record<string, number> = {};
   const count = () => ([1, 2, 3, 4] as const).map((t) => orgs(w(), t).length).join('/');
+  if (path === 'war') { const p = me(w()), o = mine(w())!, was = boss(w(), o)!; was.rank = 'capo'; o.boss = p.id; p.rank = 'boss'; p.capo = undefined; p.traits.push('made'); p.wealth = 30000; declareWar(ctxOf(w()), o, orgs(w(), 1).find((x) => x !== o)!, 'a hat'); }
   console.log(`${path}: ${me(w()).first} ${me(w()).last}, ${Object.keys(w().people).length} people, outfits ${count()}`);
   const end = w().day + years * 365, start = w().day; let nights = 0, mark = w().day;
   const letters = () => { for (let i = 0; i < 12 && w().pending.length; i++) { const d = w().pending[0]; seen[d.kind] = (seen[d.kind] ?? 0) + 1; const os = d.options.filter((o) => !o.off); if (d.kind.startsWith('v2')) { lint(slips, d.kind, d.title); lint(slips, d.kind, d.text); for (const o of d.options) { lint(slips, d.kind, o.label); if (o.hint) lint(slips, d.kind, o.hint); } } try { const r = host.command({ c: 'decide', id: d.id, key: rng.pick(os.length ? os : d.options).key }); if (typeof r === 'string' && r && d.kind.startsWith('v2')) lint(slips, `${d.kind} answer`, r); } catch (e) { fail(`letter ${d.kind}`, e); w().pending.shift(); } if (w().pending[0] === d) w().pending.shift(); } };

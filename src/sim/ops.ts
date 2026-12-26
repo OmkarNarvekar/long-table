@@ -24,6 +24,7 @@ import { doorLeak, resolveMove } from './moves';
 import { runner } from './connected';
 import { raidNight, raidOver, winOdds } from './corner/raids';
 import { hasRule } from './corner/rules';
+import { rules } from './ext';
 import { endCampaign, hidingPenalty, initFronts, isHiding, POSTURE_AGGRESSION, postureOf, warCampaign } from './war';
 
 const OP_LABEL: Record<OpKind, string> = {
@@ -167,7 +168,7 @@ function resolveOp(c: Ctx, op: Operation, o: Outfit, leader: Person, v: Venue | 
       if (!t || !isAlive(t)) { finish(op, 'overtaken'); break; }
       const shooter = team.length && rng.chance(0.6) ? rng.pick(team) : leader;
       const guard = t.outfitId !== null && w.outfits[t.outfitId]?.mattresses && w.outfits[t.outfitId].mattresses! > w.day ? 0.2 : 0;
-      const p = 0.5 + (skill(shooter, 'nerve') - skill(t, 'cunning')) / 40 - guard - (op.leaked ? 0.15 : 0) + (t.rank === 'boss' ? -0.12 : 0) - hidingPenalty(w, t, op.war);
+      const p = 0.5 + (skill(shooter, 'nerve') - skill(t, 'cunning')) / 40 - guard - (op.leaked ? 0.15 : 0) + (t.rank === 'boss' ? -0.12 : 0) - hidingPenalty(w, t, op.war) - rules.guarded(w, t, o.id);
       const scene = venue(w, rng, t.hood);   // one place for the whole of it: where he was taken, or where the try went wrong
       if (rng.chance(Math.max(0.12, Math.min(0.9, p)))) {
         murder(c, shooter, t, { accomplices: team.filter((x) => x !== shooter), reason: op.war !== undefined ? 'the war' : 'business', place: scene, scene: 'hit', war: op.war });
@@ -397,6 +398,12 @@ export function sitDown(c: Ctx, war: War, forced?: string): string {
     const match = treatyMatch(c, winner, loser);
     if (match) terms.push(match);
   }
+  return closeWar(c, war, winner, loser, terms, forced);
+}
+
+/** The end of a war, whoever wrote the terms: the truce, what each side feels about it, and the line in the city's book. */
+export function closeWar(c: Ctx, war: War, winner: Outfit, loser: Outfit, terms: string[], forced?: string): string {
+  const { w, rng } = c, a = w.outfits[war.a], b = w.outfits[war.b], wb = P(w, winner.boss), lb = P(w, loser.boss);
   war.ended = w.day; war.winner = winner.id; war.terms = terms.join('; ') || 'nothing anybody would write down';
   war.truce = w.day + rng.int(3, 7) * 365;
   w.metrics.warsEnded++;

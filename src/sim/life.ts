@@ -1,4 +1,5 @@
 // People age, marry, have children, sicken and die. Every death opens a seat, a grudge or an inheritance.
+import { rules } from './ext';
 import { gatherHooks } from './gather/hooks';
 import { bump, leadOf } from './crews';
 import { YEAR, yearOf } from './calendar';
@@ -154,6 +155,8 @@ function playerSuccession(c: Ctx, dead: Person) {
 export function playerHeir(w: World, dead: Person): Person | undefined {
   const said = dead.id === w.player.charId || w.people[w.player.charId]?.died !== undefined ? namedHeir(w) : undefined;
   if (said && said.id !== dead.id) return said;
+  const other = rules.successor(w, dead);
+  if (other) return other;
   const best = (house: number) => {
     const pref = (p: Person) => (p.father === dead.id || p.mother === dead.id ? 100 : 0) + (p.sex === 'm' ? 20 : 0) + (age(w, p) >= 16 ? 50 : 0) + Math.min(30, age(w, p)) / 3 + (p.birthHouse === house ? 10 : 0);
     return houseMembers(w, house).filter((p) => p.id !== dead.id).sort((a, b) => pref(b) - pref(a))[0];

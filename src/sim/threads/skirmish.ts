@@ -2,6 +2,7 @@
 // a man is beaten leaving a club. Each side answers, the old men try to talk, and either it is put away or somebody dies
 // and the grudge between the outfits, which every other part of the game reads, goes up another notch. Left alone, this is
 // how most wars begin.
+import { rules } from '../ext';
 import type { Outfit, Person, Thread, World } from '../types';
 import { age, has, isAlive, isJailed, loyalty, remember, skill, type Ctx } from '../world';
 import { first, nm } from '../text';
@@ -83,7 +84,7 @@ const skirmish: Arc = {
     const pa = members(w, oa).filter((q) => q.tier === 'full' && q.sex === 'm' && q.rank !== 'boss' && !isJailed(w, q) && age(w, q) >= 18);
     const pb = members(w, ob).filter((q) => q.tier === 'full' && q.sex === 'm' && q.rank !== 'boss' && !isJailed(w, q) && age(w, q) >= 18);
     if (!pa.length || !pb.length) return;
-    const a = oa.id === o1?.id && isAlive(p) && p.rank !== 'boss' && rng.chance(0.5) ? p : rng.pick(pa);
+    const a = oa.id === o1?.id && isAlive(p) && p.rank !== 'boss' && rules.ownQuarrels(w) && rng.chance(0.5) ? p : rng.pick(pa);
     const b = rng.pick(pb);
     const cause = rng.pick(CAUSES.filter((x) => x.key !== 'job'));
     const t = openThread(c, 'skirmish', { a: a.id, b: b.id, c: a.capo ?? oa.boss, outfit: oa.id, other: ob.id, stage: 'incident', wait: [20, 55], heat: 18, vars: { cause: cause.key } });

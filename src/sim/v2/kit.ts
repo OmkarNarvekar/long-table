@@ -41,10 +41,11 @@ export const monthsSince = (w: World, d: number) => (w.day - d) / 30.44;
 export function orgOf(w: World, o: Outfit): Org {
   const had = v2(w).orgs[o.id];
   if (had) return had;
-  const n = members(w, o).length, pl = venuesOf(w, o).length;
-  const tier: Tier = o.small ? (n >= 6 && pl ? 3 : 4) : n >= TIERS[1].men[0] * 0.8 && pl >= 8 ? 1 : 2;
-  return (v2(w).orgs[o.id] = makeOrg(w, o, tier));
+  const tier = sizeOf(w, o); if (tier >= 3) o.small = true;
+  return (v2(w).orgs[o.id] = { ...makeOrg(w, o, tier), fresh: true });
 }
+/** What size it is taken for on sight: who walked out with him, and what they brought. */
+export const sizeOf = (w: World, o: Outfit): Tier => { const n = members(w, o).length, p = venuesOf(w, o).length; return o.small ? (n >= 6 && p ? 3 : 4) : n >= 26 && p >= 7 ? 1 : n >= 9 || p >= 4 ? 2 : n >= 5 ? 3 : 4; };
 export function makeOrg(w: World, o: Outfit, tier: Tier): Org {
   const kind = kindOf(w, o, tier);
   return { id: o.id, tier, kind, lean: KINDS[kind].lean, presence: [0, 85, 52, 28, 7][tier], word: 45, noise: { jobs: 0, rackets: tier === 1 ? 30 : tier === 2 ? 16 : 4 }, hood: o.turf[0] ?? boss(w, o)?.hood ?? 0, policy: KINDS[kind].policy, code: KINDS[kind].code, hot: 0 };
@@ -105,9 +106,10 @@ export const oddsWord = (p: number) => (p >= 0.88 ? 'as good as done' : p >= 0.7
 export function offer(z: Z, key: string, t = 0): Act {
   const d = ACTS.get(key);
   if (!d) throw new Error(`no such act: ${key}`);
-  const price = d.price ? by(d.price, z, t) : undefined, hours = d.hours ?? 0, subs = d.subs?.(z, t);
-  const block = !d.anywhere && !free(z.w, z.me) ? 'Not from where you are.' : d.can?.(z, t) ?? (subs && !subs.length ? 'There is nobody and nothing for it now.' : undefined) ?? ((z.w.player.ap ?? 0) < hours ? `Not enough hours left today (${hours} needed).` : undefined) ?? (price && z.me.wealth < price ? `You haven't got ${$(price)}.` : undefined);
-  return { key: `${key}:${t}`, label: by(d.label, z, t), hint: by(d.hint, z, t), hours, price, odds: d.odds ? oddsWord(d.odds(z, t)) : undefined, block, hard: d.hard, subs, tip: d.tip };
+  const why = d.can?.(z, t); if (why === '') return { key: `${key}:${t}`, label: '', hint: '', hours: 0, block: '' };
+  const price = d.price ? by(d.price, z, t) : undefined, hours = d.hours ?? 0, subs = why ? undefined : d.subs?.(z, t);
+  const block = !d.anywhere && !free(z.w, z.me) ? 'Not from where you are.' : why ?? (subs && !subs.length ? 'There is nobody and nothing for it now.' : undefined) ?? ((z.w.player.ap ?? 0) < hours ? `Not enough hours left today (${hours} needed).` : undefined) ?? (price && z.me.wealth < price ? `You haven't got ${$(price)}.` : undefined);
+  return { key: `${key}:${t}`, label: by(d.label, z, t), hint: by(d.hint, z, t), hours, price, odds: d.odds && !why ? oddsWord(d.odds(z, t)) : undefined, block, hard: d.hard, subs, tip: d.tip };
 }
 /** Several at once, leaving out what makes no sense here at all (a `can` that answers with an empty string). */
 export const offers = (z: Z, t: number, ...keys: string[]): Act[] => keys.map((k) => offer(z, k, t)).filter((a) => a.block !== '');

@@ -1,0 +1,26 @@
+// How people remember what v2 lets you do to them. {who} is whoever did it, {you} is the one remembering, {your} is theirs.
+// Kept beside the base game's own table (`memoryLine` in text.ts), which looks here for an act that it does not know.
+export const MEMORIES: Record<string, string> = {
+  v2_hands: '{who} caught {you} outside {your} own door in {yr}, and people came to their windows.',
+  v2_blow: '{who} robbed, frightened and embarrassed {your} people in {yr}, one after the other, and slept well.',
+  v2_gave_up: '{who} gave one of our own to the other side in {yr}, to stop a war. It did stop.',
+  v2_doubted: '{who} asked {you} in {yr} if it was true, and was watching {your} hands, not {your} face.',
+  v2_warned_them: '{who} sent word to the other side in {yr}, in the middle of a war, because of an old friend.',
+  v2_warned_me: '{who} was on the other side in {yr}, and sent word to {you} to stay away from the window.',
+  v2_sent_mine: '{who} sent one of {your} men out with an envelope in {yr}, in a war, and he did not come back the same.',
+  v2_too_far: '{who} went to a man\'s house in {yr}, where the children were. {You} didn\'t say anything about it at the time.',
+  v2_house: '{who} sat in {your} kitchen in {yr} and ate an apple.',
+  v2_apology: '{who} made {you} say sorry in a full restaurant, in {yr}, and had the salad while {you} did it.',
+  v2_hero: '{who} gave {you} an envelope and the table by the window, after the war, in {yr}.',
+  v2_widows: '{who} went round to the widows in person in {yr}, hat in hand, and was let in by all but one.',
+  v2_visit: '{who} came to see {you} in {yr}, before the table, with a bottle, and stayed until it was empty.',
+  v2_no_guards: '{who} turned {your} men away from the door in {yr}, as if they had come to rob the place.',
+  v2_stood_out: '{who} wanted no part of it in {yr}, because of a friend on the other side.',
+  v2_told: '{who} told {you} in {yr} about something that nobody else alive knows.',
+  v2_introduced: '{who} took {you} by the arm in {yr}, across a crowded room, and said {your} name to a judge.',
+  v2_umbrella: '{who} had {your} boys out by lunch in {yr}, with their laces back in their shoes.',
+  v2_rain: '{who} sent the police to {your} door in {yr}, and came round the next morning to help.',
+  v2_informed: '{who} was talking to a policeman in {yr}, on a bench, twice a month, for years.',
+  v2_buried: '{who} came to the funeral in {yr} and stood at the back, in the rain, without a hat.',
+  v2_too_soon: '{who} sent flowers in {yr}, and a question with them, before the funeral.',
+};
