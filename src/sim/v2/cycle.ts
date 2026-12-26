@@ -12,7 +12,7 @@ import { CYCLE } from './data/tiers';
 import { fold } from './gangs';
 import { patronOf } from './affiliates';
 import type { V2 } from './types';
-import { anew, boss, cap, free, has, hands, known, lim, members, mine, note, noise, orgOf, orgs, raise, skill, v2, venuesOf, type Ctx, type Outfit, type Part, type Person, type World } from './kit';
+import { anew, boss, cap, free, has, hands, known, lim, members, mine, note, noise, orgOf, orgs, raise, skill, tell, v2, venuesOf, type Ctx, type Outfit, type Part, type Person, type World } from './kit';
 
 export const CYCLE_START: V2['cycle'] = { phase: 'filling', since: 0, dead: 0, peak: 0, past: [] };
 /** How likely two people are to go for each other just now. */
@@ -53,11 +53,13 @@ export function clash(c: Ctx, a: Outfit, b: Outfit, hood: number): Outfit | unde
   const ob = boss(w, won), deadly = { filling: 0.05, spark: 0.1, blood: 0.24, peace: 0.02 }[ph] * (ob && has(ob, 'cruel') ? 1.5 : ob && has(ob, 'merciful') ? 0.4 : 1);
   if (rng.chance(deadly)) { murder(c, x, y, { reason: 'whose corner it was', place: 'on the corner' }); noise(w, won, 'jobs', 12); }
   // the losers lose a place, or their nerve
-  if (rng.chance(0.3)) { const v = venuesOf(w, lost)[0]; if (v && venuesOf(w, won).length < 3) { v.owner = won.id; v.manager = won.boss; v.since = w.day; } }
+  let door: string | undefined;
+  if (rng.chance(0.3)) { const v = venuesOf(w, lost)[0]; if (v && venuesOf(w, won).length < 3) { door = v.name; v.owner = won.id; v.manager = won.boss; v.since = w.day; } }
   const pw = patronOf(w, won), pl = patronOf(w, lost);
   if (pw && pl && pw !== pl) { (pl.grudges ??= {})[pw.id] = (pl.grudges[pw.id] ?? 0) + 4; v2(w).temp[hood] = lim((v2(w).temp[hood] ?? 0) + 5); }
   if (orgOf(w, lost).tier === 4 && !hands(w, lost) && members(w, lost).length < 4 && rng.chance(0.35) && !members(w, lost).some((p) => p.id === w.player.charId)) fold(c, lost, 'They were told to go home, and went.', !hands(w, won) && members(w, won).length < 11 ? won : undefined);
-  if (mine(w) === lost || mine(w) === won) note(w, `${cap(won.name)} got the better of ${lost.name} in ${w.hoods[hood].name}. ${nm(y)} has a scar out of it.`, [x, y], 2, true);
+  if (mine(w) === lost || mine(w) === won) note(w, `${cap(won.name)} got the better of ${lost.name} in ${w.hoods[hood].name}. ${nm(y)} has a scar out of it.${door ? ` ${cap(door)} changed hands.` : ''}`, [x, y], 2, true);
+  if (door && mine(w) === lost) tell(c, `They have taken ${door}`, `${cap(won.name)} came for it in the night, and there were more of them. They have put their own lock on the door of ${door}, and ${nm(y)} has a scar out of it. There are other rooms in the city. You will remember who took this one.`);
   return won;
 }
 
