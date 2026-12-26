@@ -1690,3 +1690,6 @@ main.page > *:nth-child(2) { animation-delay: .04s; } main.page > *:nth-child(3)
 
 /* a letter set aside while the map shows */
 .letter-aside { position: fixed; left: 12px; right: 12px; bottom: 12px; margin: 0 auto; width: max-content; z-index: 60; display: flex; gap: 14px; align-items: center; max-width: calc(100vw - 24px); padding: 10px 14px; background: var(--paper); border: 1px solid var(--ink); box-shadow: 0 2px 0 var(--rule-2); font-size: 15px; }
+
+/* the usual way sits level with its neighbours on a job card */
+.work .foot .btn.primary { letter-spacing: normal; }
