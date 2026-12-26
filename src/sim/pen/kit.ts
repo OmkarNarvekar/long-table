@@ -46,7 +46,7 @@ export function freshWant(c: Ctx, pen: Pen, k: Keeper): string {
 export function makePen(c: Ctx): Pen | undefined {
   const { w } = c, me = youIn(w), ps = prisonOf(w); if (!me || !ps) return undefined;
   const none = (): Crew => ({ men: [], grudge: {} }), held: Record<Spot, CrewKey | null> = { weights: 'a', bench: 'me', dice: 'b', tap: 'me', court: null, steps: 'c' };
-  const pen: Pen = { stint: me.inside!.since, crews: { me: none(), a: none(), b: none(), c: none() }, held, smokes: 6, keepers: [], did: {}, biz: 'me', danger: 'me', wake: true, month: 0, lastYard: w.day, walked: 0, nid: 0, log: [], favour: true, rooms: {}, menu: [] };
+  const pen: Pen = { stint: me.inside!.since, crews: { me: none(), a: none(), b: none(), c: none() }, held, smokes: 6, keepers: [], did: {}, biz: 'me', danger: 'me', wake: true, month: 0, lastYard: w.day, walked: 0, nid: 0, log: [], favour: true, rooms: {}, menu: [], visits: {} };
   crews(c, ps, me, pen);
   for (const r of ROLE_KEYS) pen.keepers.push(newKeeper(c, pen, r));
   return (w.player.pen = pen);

@@ -25,6 +25,7 @@ const STAMPS: Record<string, string> = {
   seat_offer: 'THE TABLE', picked_offer: 'A PLACE FOR YOU', feared_yours: 'YOUR NAME', feared_warning: 'A WARNING', feared_price: 'A PRICE', feared_due: 'WHAT CAME OF IT', feared_last: 'A WARNING', name_second: 'YOUR TABLE',
   gripe_ask: 'YOUR TABLE', gripe_mine: 'YOUR CREW',
   work_taken: 'WHOSE WORK IT WAS', work_mine: 'WHOSE WORK IT WAS', work_rule: 'YOUR TABLE',
+  pen_yard: 'YARD TIME', pen_fix: 'THE YARD', pen_owed: 'A DEBT', pen_done: 'THE YARD', pen_minder: 'YOUR TABLE', pen_raid: 'TROUBLE COMING', pen_visit: 'VISITING DAY', pen_hole: 'THE HOLE', pen_gate: 'THE GATE', pen_back: 'YOUR TABLE', pen_friend: 'FROM INSIDE',
   cn_waiting: 'YOUR TABLE', cn_urgent: 'YOUR TABLE', cn_played: 'YOUR TABLE', cn_raid: 'TROUBLE COMING', cn_held: 'IN THE NIGHT', cn_lost: 'IN THE NIGHT', cn_name: 'THE CORNER', cn_fall: 'THE CORNER', cn_heir: 'THE CORNER', cn_ride: 'THE CORNER', cn_dinner: 'LUNCH', cn_rules: 'THE MOUNTAINS', cn_short: 'THE ENVELOPE', cn_angle: 'AN ANGLE', cn_copied: 'AN ANGLE', cn_sold: 'YOUR FRIENDS', cn_table_found: 'YOUR FRIENDS', cn_owner: 'THE CORNER', cn_theft: 'THE CORNER',
   conn_touched: 'WITH YOU', conn_pinched: 'WITH YOU', conn_trouble: 'WITH YOU', post_restless: 'IN HAND',
   house_name: 'IN HAND', house_matter: 'IN HAND',

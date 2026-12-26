@@ -101,8 +101,10 @@ function leavePlayerPrison(c: Ctx, p: Person, how: string) {
   // the rounds are over when the gate opens
   const r = w.player.rounds;
   if (r?.on) { r.on = false; r.halt = how === 'escape' ? 'You are over the wall.' : 'You are out. The rounds are over.'; r.log.push({ d: w.day, stop: r.halt }); }
-  void p;
+  gateHook.out?.(c, p, how);
 }
+/** Who is waiting outside (pen/home.ts). */
+export const gateHook: { out?: (c: Ctx, p: Person, how: string) => void } = {};
 
 // ---------------------------------------------------------------- the monthly round inside
 

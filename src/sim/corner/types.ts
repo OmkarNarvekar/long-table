@@ -13,7 +13,7 @@ export interface Raid {
   op: number; venue: number; why: 'greed' | 'grudge' | 'blood' | 'rise'; since: number;
   /** 0: nobody has noticed. 1: a stranger. 2: a name. 3: a night. */
   known: number; told?: number;
-  men?: number[]; self?: boolean; copper?: boolean; tipped?: boolean; bluff?: 'weak' | 'strong'; paid?: boolean; tried?: string[];
+  men?: number[]; self?: boolean; copper?: boolean; tipped?: boolean; minded?: boolean; bluff?: 'weak' | 'strong'; paid?: boolean; tried?: string[];
   /** One of the staff who has been bought, and whether the player knows it. */
   bought?: number; seen?: boolean;
 }
@@ -41,4 +41,6 @@ export interface Corner {
   road?: { ride?: number; dinner?: number; rules?: number };
   used: Record<string, number>;
   racket?: RacketKind;
+  /** Whoever sits in his chair while he is locked up (pen/home.ts): how much of it he thinks is his, what he has kept back, his way of doing it, and the way he was told to. */
+  minder?: { id: number; since: number; own: number; kept: number; way: import('../manner').Manner; told?: import('../manner').Manner; word?: number; log: { d: number; t: string }[] };
 }

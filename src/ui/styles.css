@@ -1789,3 +1789,8 @@ main.page > *:nth-child(2) { animation-delay: .04s; } main.page > *:nth-child(3)
   .pen-veil { padding: 0; } .letter.pen-hour { max-height: 100dvh; height: 100dvh; padding: 10px 14px; border: 0; } .pen-hour-head h2 { font-size: 21px; } .pen-foot { bottom: -10px; }
 }
 @media (prefers-reduced-motion: reduce) { .pen-man, .pen-yard.rush .pen-man { transition: none; } .pen-bob, .pen-arrow { animation: none; } }
+.pen-own { height: 6px; border: 1px solid var(--rule); margin: 4px 0 10px; }
+.pen-own i { display: block; height: 100%; background: var(--blood); }
+.pen-visits { width: 100%; border-collapse: collapse; }
+.pen-visits td { padding: 6px 0; border-bottom: 1px solid var(--rule); }
+.pen-visits td:last-child { text-align: right; white-space: nowrap; padding-left: 12px; }

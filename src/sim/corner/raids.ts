@@ -27,7 +27,7 @@ import { TYPES, typeOf } from './types2';
 import type { Foe, Raid } from './types';
 
 type Raise = (c: Ctx, kind: string, ctx: Record<string, string | number>) => void;
-export const raidLetters: { raise?: Raise } = {};
+export const raidLetters: { raise?: Raise; inside?: (c: Ctx, op: number) => void } = {};
 const opOf = (w: World, r: Raid): Operation | undefined => w.ops.find((x) => x.id === r.op && !x.done);
 export const venueOf = (w: World, id: number): Venue | undefined => w.venues.find((v) => v.id === id);
 /** Places he answers for himself: the ones he minds, has in hand, or has a pit boss in. */
@@ -169,7 +169,7 @@ export function raidsMonthly(c: Ctx) {
       if (small && k.order === 'pit' && pit) { if (!r.told) say(w, `Somebody has been looking at ${v.name}. ${nm(pit)} says it's one man and a cousin, and to leave it with ${him(pit)}.`, pit); r.told = r.known; continue; }
       if (k.order === 'pay' && r.known >= 2 && r.why === 'greed' && me(w).wealth > payPrice(w, v)) { raidAct(c, r, 'pay'); continue; }
       r.told = r.known;
-      raidLetters.raise?.(c, 'cn_raid', { op: r.op });
+      if (isInside(w, pl)) raidLetters.inside?.(c, r.op); else raidLetters.raise?.(c, 'cn_raid', { op: r.op });
     }
   }
 }

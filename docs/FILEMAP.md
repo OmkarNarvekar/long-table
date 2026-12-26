@@ -89,7 +89,7 @@ sim/playercmds.ts [87] The player's hand on the work, the seats and the deniable
 sim/poach.ts [177] Whose work it was. The crews of one outfit live off the same streets, so sooner or later one capo's men do a job that another
 sim/poachletters.ts [199] The letters about whose work it was (see poach.ts): another crew has done a job that was on the player's table, a capo has come
 sim/precautions.ts [127] Keeping your head down, on retainer. Arrangements you pay for by the month and leave running: they cost more the grander you
-sim/prison.ts [353] Prison: a second, smaller board with its own currency. Juice is standing inside; the kitchen and the laundry are
+sim/prison.ts [355] Prison: a second, smaller board with its own currency. Juice is standing inside; the kitchen and the laundry are
 sim/proprietors.ts [82] The people behind the counters. A bakery or a candy store is a family's business before it is anybody's racket: somebody bakes
 sim/prose.ts [13] Small repairs for sentences assembled from parts. A template with an optional clause leaves a double space behind, and
 sim/rackets.ts [296] The rackets on the Corner page: every place the player answers for, whoever runs it and stands in it, what they are asking him...
@@ -106,15 +106,15 @@ sim/spend.ts [483] Where the money goes. A man who makes it has to spend it on s
 sim/standing.ts [51] Standing is what the street thinks of a man. It comes quickly to a man with no name and slowly to a man who has one,
 sim/street.ts [519] The street: venues, the rackets run from them, the money that comes off them, the heat they draw,
 sim/table.ts [276] The player's side of the Family: the Sunday table when they sit at the head of it, and the business they can
-sim/text.ts [923] The prose. Short sentences, concrete, quiet. Never winks.
-sim/tick.ts [207] The clock. Days pass; most decisions land monthly; the wider city moves quarterly.
+sim/text.ts [926] The prose. Short sentences, concrete, quiet. Never winks.
+sim/tick.ts [208] The clock. Days pass; most decisions land monthly; the wider city moves quarterly.
 sim/tieletters.ts [57] The letters of friends and rivals: a man offers his hand, and the news when a friendship ends, a rival is named, or a friend dies.
 sim/ties.ts [228] Friends and rivals: two explicit, limited statuses between men, kept on the men themselves (`friends`, `rivals`).
 sim/trades.ts [247] What a man can do, and how he came to be able to. Jobs ask for nine trades by name. A man holds up to five of them, at
 sim/traitinfo.ts [75] What a trait does, in plain words, worked out from the same tables the game plays by, so the page can never say one thing
 sim/troubles.ts [606] Troubles: what has gone wrong in somebody's life, who could put it right, and what it costs him to be helped.
 sim/turnings.ts [234] How a man changes. He is born with one or two things in his nature, mostly his parents'. Everything after that happens to him
-sim/types.ts [1358] Every shape in the game: Person, World, Job, Thread, Metrics and the rest
+sim/types.ts [1360] Every shape in the game: Person, World, Job, Thread, Metrics and the rest
 sim/unions.ts [362] Marriages between houses in the life, and what they are worth. A union holds two families to each other: it cools the
 sim/variety.ts [81] More than one way to tell the letters that come most often: the slap in public, the beating, the offer of peace,
 sim/view.ts [526] What the player can see. Information is the scarce resource; this is where the fog lives.
@@ -161,7 +161,7 @@ sim/data/talesC.ts [507] How the muscle and the paper work end, in their own wor
 sim/data/talesD.ts [307] How the smuggling, the politics and the family business end, in their own words.
 sim/data/titles.ts [139] (no description)
 sim/data/trades.ts [92] The nine trades: what a man can do, in the words the jobs use to ask for him. A trade is earned (see ../trades.ts); this
-sim/data/traits.ts [122] Every trait, its group and what it leans toward
+sim/data/traits.ts [124] Every trait, its group and what it leans toward
 sim/data/twists.ts [50] The premises a kind of work turns up as, and the loose ends it leaves. (See Twist and Lead in jobs.ts.)
 sim/data/twistsA.ts [90] The premises of the old big scores and thefts: the same payroll, the same bank, but not the same one twice.
 sim/data/twistsB.ts [98] The premises of the old hustles, fixes and muscle: the card game, the fight, the collection and the strike, each of them told a...
@@ -175,7 +175,7 @@ sim/stories/family.ts [571] At home: the children, the marriage, the rites. Scen
 sim/stories/feared.ts [92] Being near one of the men people are afraid of, on a day when you have done nothing at all. What happens when you have
 sim/stories/flavor.ts [114] What a family's table, church and old people look like, by where the family came from. Small things, used lightly.
 sim/stories/index.ts [94] The storylets, gathered: registered as letters at startup, and given their chance once a month.
-sim/stories/inside.ts [286] Inside: the cell, the yard, the letters, visiting day, the parole board. The days are long and the years are short.
+sim/stories/inside.ts [288] Inside: the cell, the yard, the letters, visiting day, the parole board. The days are long and the years are short.
 sim/stories/kin.ts [536] The wider house: the old people, the brothers, the cousins off the boat, the feast table and the photograph.
 sim/stories/kit.ts [149] Storylets: the small scenes of a life, written as letters. Each one says where it happens (at home, on the street,
 sim/stories/law.ts [277] The law: the reporter, the detective with something to sell, the grand jury, the clicking telephone, the tax man.
@@ -202,8 +202,9 @@ sim/threads/view.ts [142] What the Threads page shows: the player's own schemes,
 
 ## src/ui (React UI and the client that talks to the worker)
 ui/App.tsx [294] App shell: nav, which screen shows, save and export
+ui/PenScene.tsx [158] The two pictures of the Yard page while the player is inside: the prison cut open so that you can see into every room, and the
 ui/StreetScene.tsx [90] The player's street, drawn from the state of it: what is lit, what is boarded up, who is out, which doors are his, what is parked
-ui/art.tsx [379] Vignette drawings for letters (ArtKey, Vignette, LETTER_ART)
+ui/art.tsx [380] Vignette drawings for letters (ArtKey, Vignette, LETTER_ART)
 ui/citymap.tsx [362] The street map: the engraved plate with the neighbourhoods laid over it, hatched for whoever holds each.
 ui/client.ts [80] Talks to the simulation: in a Web Worker where possible, on the main thread if the browser refuses.
 ui/components.tsx [415] Shared UI parts and the Screen and Nav types
@@ -218,7 +219,7 @@ ui/plan.tsx [304] The plan of a place, drawn the way a careful man would ink it 
 ui/portrait.tsx [1518] Engraved portraits.
 ui/save.ts [108] Saves live in the browser's IndexedDB, with export and import as a file.
 ui/sound.ts [149] A very little sound, off by default. Everything is made in the browser out of noise and a few sine waves: a sheet of
-ui/styles.css [1791] The Long Table. The paper world of the period: ledgers, case files, the newspaper morgue.
+ui/styles.css [1796] The Long Table. The paper world of the period: ledgers, case files, the newspaper morgue.
 
 ## src/ui/screens (one file per screen)
 ui/screens/BackRoom.tsx [305] The Back Room (R): cheats and sandbox, closed in ironman books
@@ -228,7 +229,7 @@ ui/screens/Chronicle.tsx [201] The Chronicle (N): the house as a book, with the 
 ui/screens/City.tsx [370] New Harrow: the city and the Times page
 ui/screens/Corner.tsx [307] The Corner: what is the player's own. His street drawn as it is tonight, who is waiting to see him, the places and the people who
 ui/screens/Debts.tsx [65] The favour book and word of trouble, as rows: used by the Ledger and the House page.
-ui/screens/Decision.tsx [134] The letter on the desk: title, text, options
+ui/screens/Decision.tsx [135] The letter on the desk: title, text, options
 ui/screens/Dossier.tsx [288] One person: reputation, what you know, the actions you can take
 ui/screens/Epilogue.tsx [116] The last chapter: what the century made of the house, set as the final pages of a book.
 ui/screens/Factions.tsx [58] Factions inside the outfit and their demands
@@ -241,6 +242,7 @@ ui/screens/Ledger.tsx [73] The Ledger: your money, the places you answer for, th
 ui/screens/Move.tsx [99] The planning table for a move on a place: who goes in first, who watches the street, who stays to run it, and the odds.
 ui/screens/OrgChart.tsx [265] The outfit as a chart
 ui/screens/PastWars.tsx [125] The past wars tab of the War Room: the list of finished wars, and the page for each one (data from sim/warpast.ts).
+ui/screens/Pen.tsx [241] The Yard page while the player is doing time: the yard and who holds it, the thing he is trying to get done and the men it goes
 ui/screens/Place.tsx [55] How one of the player's places is run: pace, who minds it, what it runs, and letting it go.
 ui/screens/PlaceBooks.tsx [312] The books of one place: what it takes and why, what each choice would be worth a year from now, and leaving it to the man who
 ui/screens/Rackets.tsx [65] The rackets, on the Corner: every place the player answers for, one at a time. Who needs something, who runs it, who works ther...
@@ -264,10 +266,10 @@ scripts/voice-lint.mjs [75] The blacklist from docs/VOICE.md, as a grep. It read
 ## src/sim/corner
 sim/corner/asks.ts [78] Small things that people want, and what they leave out. A need and a catch are drawn apart from each other and told together, so
 sim/corner/cases.ts [223] The people who come to his table, and what they have come about. A case is told in one of several ways, is answered, and in most
-sim/corner/court.ts [265] His table. Once a month the people of his neighbourhoods come to see him, a few at a time, and he has an evening's worth of
+sim/corner/court.ts [268] His table. Once a month the people of his neighbourhoods come to see him, a few at a time, and he has an evening's worth of
 sim/corner/envelope.ts [27] The envelope. What goes up out of the player's places used to go by itself; now he can fill it as he likes. Leave it alone and
 sim/corner/index.ts [23] The corner, month by month. What it is made of is in docs/CORNER.md.
-sim/corner/kit.ts [59] The small things every part of the corner uses: the state, money of the day, what the street remembers.
+sim/corner/kit.ts [61] The small things every part of the corner uses: the state, money of the day, what the street remembers.
 sim/corner/letters.ts [152] The letters of the corner: somebody is waiting, somebody is coming, somebody has noticed. A letter that only says that there is
 sim/corner/life.ts [112] What it is all for: the dream he is putting money by for, the small signs that he is somebody on that street, the thing he is t...
 sim/corner/money.ts [194] Money that the old man may or may not hear about: what comes of the envelope each month, the angles (a person, a place and a need,
@@ -276,7 +278,7 @@ sim/corner/places.ts [299] What goes on inside his places: the work each buildup
 sim/corner/raids.ts [420] Somebody comes for one of the player's places. A takeover takes a rival about three months to get ready (ops.ts), so what
 sim/corner/reach.ts [8] Two questions about what is his that would make circles if they were asked anywhere else.
 sim/corner/rules.ts [3] Is there a rule about it? Asked from all over, so it stands on its own.
-sim/corner/types.ts [44] What the save keeps about the player's corner. All of it is plain JSON, and every part is optional.
+sim/corner/types.ts [46] What the save keeps about the player's corner. All of it is plain JSON, and every part is optional.
 sim/corner/types2.ts [158] The kinds of man the street says he is. Nobody picks one. What he does adds up along a few lines (kit.ts `deed`), and the type
 sim/corner/view.ts [184] The Corner page, read out of everything in this folder, and the one door that all its buttons come in by. People are shown on the
 
@@ -344,6 +346,16 @@ sim/office/moves.ts [70] Terms with a man in an office, and what can be done aga
 sim/office/view.ts [103] The offices as the player sees them: what each man takes, what he brought in, what he wants, and everything that can be done
 sim/office/wants.ts [192] What the men in the offices are after. Money is only part of it: the pastor has a roof, the union has a picket line, the ward
 sim/office/worth.ts [114] What an office is worth by the month, to whichever outfit holds it. The same rules for everybody: a rival with the longshoremen
+
+## src/sim/pen
+sim/pen/fix.ts [150] Getting something done. Five days to see people, one night when it goes through their hands, and one thing to say at the end of...
+sim/pen/home.ts [265] What a sentence does to the life outside, and what is left of it at the gate: the man who minds the corner, the one chair in the
+sim/pen/hour.ts [220] An hour in the yard. Four crews, six places to stand, and a man in the tower. Everybody's next move is on show, if you hold the
+sim/pen/index.ts [226] Doing time, month by month: the letters that ask him out into the yard, what an hour out there leaves behind it, what his rooms
+sim/pen/kit.ts [74] Making the pen, and the small things every part of it uses.
+sim/pen/people.ts [106] The men who run the rooms, what each of them wants, and what a man could get done with them. All the writing for "get something
+sim/pen/types.ts [36] What the player has going inside: his crew and the three others in the yard, the men who run the rooms, and the thing he is
+sim/pen/view.ts [96] What the Yard page shows him while he is inside, and the hour as it stands. Nothing here changes anything.
 
 ## src/sim/prison
 sim/prison/danger.ts [166] Danger inside. A man does not get stabbed out of nowhere: word reaches him first, from somebody who owes him or
@@ -444,6 +456,7 @@ npm run check:offices | headless/offices.ts [167] The offices (sim/office): pres
 npm run check:orders | headless/orders.ts [103] Orders from above. A man in the life is asked for things: money for the family, a night behind a chair, an alibi, an envelope
 npm run check:org | headless/org.ts [244] The shape of an outfit as the player is allowed to see it: who runs it, who answers to whom, which men are in which crew,
 npm run check:pastwars | headless/pastwars.ts [78] The history of past wars. Checks: a war fought to the end keeps its causes, its dead, its key men, the seats it emptied and who
+npm run check:pen | headless/pen.ts [177] Doing time as the player: the hour in the yard, getting something done through the men who run the rooms, the letters that
 npm run playtest | headless/playtest.ts [158] A robot player: makes a new game in manual mode and plays it badly but busily for years, using every screen's
 npm run check:poach | headless/poach.ts [140] Whose work it was: crews of one outfit doing each other's jobs. Part A sets a family of several crews up by hand: another crew
 npm run check:precautions | headless/precautions.ts [133] The Law: ways to keep your head down that you can pay for and leave running. Each one has a monthly price, gets dearer as

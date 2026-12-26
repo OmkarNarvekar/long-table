@@ -28,3 +28,15 @@ Grudges fade, men come back, rooms and places pay, favours are collected, then e
 `biz` and `danger` say who plays each half. On auto it follows `mannerOf`. `wake` stops it when his life is in it.
 
 Not built yet: somebody to mind the Corner, visiting day, scars that show, and who is at the gate.
+
+## Life on the other side of the wall (`src/sim/pen/home.ts`)
+
+- **The minder.** `pen_minder` asks who sits in the player's chair (`corner.minder`). `minding.sit` (called by `courtMonthly` when the player is `busy`) sets `standIn.id`, which makes `busy(w)` say nothing, runs the month and then `playTable` in the minder's manner. `standIn` must always be cleared in a `finally`. `own` (0 to 100) is how much of it he thinks is his: it rises monthly, faster with a greedy man, and a visit takes 16 off. `kept` is what he has skimmed. A raid comes as `pen_raid`.
+- **One chair.** `pen_visit` every second month: home, the lawyer, the old man's messenger or the minder. Counts are in `pen.visits`, home sent away in a row in `pen.missed`. The old `visiting_day` storylet stays out of the way while there is a pen.
+- **The hole.** `penDaily` raises `pen_hole` every eight days in there.
+- **A whisper.** `pen.heard` makes the next hour's first two rounds fully visible (`h.heard`). It comes from the pipe in the hole, from a friendly guard, orderly or priest, or for two cartons.
+- **A league.** While the player has the keys, two rivals may stop fighting each other for an hour and come for him (`h.league`). The 'tell' order breaks it.
+- **Scars.** `scar` gives `scarred`, `limp` or `badhand` four times in ten when he goes down.
+- **The gate.** `gateHook.out` (from `leavePlayerPrison`) clears the pen and raises `pen_gate`, then `pen_back` if somebody has his chair. `player.after.pals` come as `pen_friend` months later, and 'work' makes a real person who will take any post at his corner.
+
+`npm run check:pen -- 4242 1 wall` checks only this part (`hour` and `years` are the other two).

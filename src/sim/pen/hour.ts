@@ -27,7 +27,7 @@ export const holds = (h: Hour): number => SPOT_KEYS.filter((p) => h.held[p] === 
 const sore = (h: Hour, a: CrewKey, b: CrewKey, n: number) => { if (a !== 'me') h.grudge[a][b] = Math.max(0, (h.grudge[a][b] ?? 0) + n); };
 
 /** Put the crews out in the yard as they stand this month. */
-export function openHour(pen: Pen, seed: number, why: string, sought?: CrewKey, day = 0): Hour {
+export function openHour(pen: Pen, seed: number, why: string, sought?: CrewKey, day = 0, more: { heard?: boolean; league?: CrewKey[] } = {}): Hour {
   const h: Hour = { r: (seed ^ 0x9e3779b9) >>> 0 || 7, round: 1, orders: ORDERS, cartons: pen.smokes, strikes: 0, blind: false, men: [], held: { ...pen.held }, grudge: { me: {}, a: { ...pen.crews.a.grudge }, b: { ...pen.crews.b.grudge }, c: { ...pen.crews.c.grudge } },
     told: {}, owed: {}, intents: [], log: [], lost: [], undo: [], said: seed % 97, why, sought };
   for (let i = 0; i < 6; i++) rnd(h);
@@ -36,6 +36,8 @@ export function openHour(pen: Pen, seed: number, why: string, sought?: CrewKey, 
     men.forEach((m, i) => { const spot = !his.length ? 'court' : c === sought ? his[0] : c === 'me' && his.includes('bench') && i < 2 ? 'bench' : c === 'me' ? his[(his.length - 1 - (i % his.length) + his.length) % his.length] : i < 2 || his.length === 1 ? (i === men.length - 1 && men.length > 3 ? 'court' : his[0]) : his[i % his.length]; h.men.push({ id: m.id, n: m.n, c, at: spot, boss: !!m.boss, hurt: false }); });
   }
   if (sought) sore(h, sought, 'me', 4);
+  if (more.heard) h.heard = 2;
+  if (more.league) { h.league = more.league; for (const c of more.league) sore(h, c, 'me', 3); }
   settle(h); plan(h);
   return h;
 }
@@ -108,7 +110,7 @@ export function resolve(h: Hour): HourEvent[] {
 
 /** What each of the others means to do next. They go where they'd win, and for whoever they like least. */
 function plan(h: Hour) {
-  h.intents = [];
+  h.intents = []; const same = (a: CrewKey, b: CrewKey) => ally(h, a, b) || (!!h.league?.includes(a) && h.league.includes(b));
   for (const c of RIVALS) {
     let best: (Intent & { sc: number }) | undefined;
     const cand = (x: Intent, sc: number) => { const n = sc + rnd(h) * 3; if (!best || n > best.sc) best = { ...x, sc: n }; };
@@ -118,13 +120,13 @@ function plan(h: Hour) {
       for (let k = 1; k <= g.length; k++) {
         const go = g.slice(0, k), men = go.map((m) => m.id), cost = h.held[o] === c && g.length === k ? 4 : 0, v = worth(go);
         for (const p of SPOT_KEYS) {
-          const d = h.held[p]; if (p === o || (d && ally(h, d, c))) continue;
+          const d = h.held[p]; if (p === o || (d && same(d, c))) continue;
           if (!d) cand({ c, k: 'take', p, men }, 2.6 - cost - k * 0.4 - (ORDER.some((e) => e !== c && !ally(h, e, c) && at(h, e, p).length) ? 1 : 0));
           else if (v + strength(h, c, p) > strength(h, d, p)) cand({ c, k: 'take', p, men, vs: d }, (h.grudge[c][d] ?? 0) * 1.6 + 2 - cost - k * 0.3);
         }
         // the ones who have come out for him bring as many as it takes
         if (k <= (h.sought === c ? 3 : 2) && !go.some((m) => m.boss)) for (const t of h.men) {
-          if (!up(t) || ally(h, t.c, c) || (t.boss && t.c === 'me' && h.sought !== c && (h.round < 2 || (h.grudge[c].me ?? 0) < 3))) continue;
+          if (!up(t) || same(t.c, c) || (t.boss && t.c === 'me' && h.sought !== c && (h.round < 2 || (h.grudge[c].me ?? 0) < 3))) continue;
           if (side(h, t.c).flatMap((q) => at(h, q, t.at)).length - 1 < k) cand({ c, k: 'hit', t: t.id, men, vs: t.c }, (h.grudge[c][t.c] ?? 0) * 1.6 - cost - k * 0.3 + (t.boss ? (t.c === 'me' && h.sought === c ? 7 : 2.5) : 0));
         }
       }
@@ -134,7 +136,7 @@ function plan(h: Hour) {
 }
 
 /** Whether he'd know about it: from the bench he sees the whole yard, and anywhere else only what is coming at him. */
-export const seen = (h: Hour, it: Intent): boolean => h.held.bench === 'me' || it.vs === 'me' || (it.k === 'take' && at(h, 'me', it.p!).length > 0);
+export const seen = (h: Hour, it: Intent): boolean => h.held.bench === 'me' || h.round <= (h.heard ?? 0) || it.vs === 'me' || (it.k === 'take' && at(h, 'me', it.p!).length > 0);
 const copy = (h: Hour): Hour => JSON.parse(JSON.stringify({ ...h, undo: [] })) as Hour;
 export function preview(h: Hour): { after: Hour; ev: HourEvent[] } { const after = copy(h), ev = resolve(after); return { after, ev }; }
 const save = (h: Hour) => { h.undo.push(JSON.stringify({ ...h, undo: [] })); };
@@ -171,7 +173,7 @@ export function act(h: Hour, id: string): HourEvent[] | undefined {
   if (a === 'push') { fight(h, 'me', b0 as Spot, ev, []); settle(h); if (h.over) h.undo = []; }
   if (a === 'calm') { h.intents = h.intents.filter((i) => i.c !== b); h.owed[b] = 1; ev.push({ t: `${boss} looks at you, and then at his men. “Today,” he says. “Today I'm in a good mood.”` }); }
   if (a === 'tell') {
-    h.told[b] = 1; sore(h, b, c, 5); sore(h, b, 'me', -2);
+    h.told[b] = 1; if (h.league?.includes(b)) h.league = undefined; sore(h, b, c, 5); sore(h, b, 'me', -2);
     const near = at(h, c, bossOf(h, 'me')!.at).length > 0; if (near) sore(h, c, 'me', 5);
     const it = h.intents.find((i) => i.c === b);
     if (it) { const t = SPOT_KEYS.filter((p) => h.held[p] === c).sort((p, q) => strength(h, c, p) - strength(h, c, q))[0]; if (t) { it.k = 'take'; it.p = t; it.vs = c; delete it.t; } else h.intents = h.intents.filter((i) => i !== it); }

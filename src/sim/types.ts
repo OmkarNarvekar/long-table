@@ -976,6 +976,8 @@ export interface World {
     corner?: import('./corner/types').Corner;
     /** What he has going inside: the yard, the men who run the rooms, and what he is trying to get done (pen/). */
     pen?: import('./pen/types').Pen;
+    /** The men he knew in there who will come and find him when they get out. */
+    after?: { char: number; out: number; pals: { n: string; r: string; due: number }[] };
     /** How he usually carries himself, and whether evenings go that way without asking (manner.ts). */
     manner?: { k: import('./manner').Manner; on?: boolean };
     /** Which of its lines each recurring letter has used lately (again.ts). */
