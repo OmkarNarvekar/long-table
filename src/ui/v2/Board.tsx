@@ -12,6 +12,8 @@ type V = ReturnType<typeof boardView>;
 type On = Extract<V, { theirs: unknown }>;
 type Face = On['theirs'][number]['rows'][number];
 
+const hiddenIn = (g: object) => ('hidden' in g ? Number(g.hidden) || 0 : 0);
+
 export function V2War() {
   const [tab, setTab] = useTab<'board' | 'room' | 'past'>('war', 'board');
   const v = usePage<V>('board');
@@ -71,7 +73,7 @@ function Board({ v }: { v: On & { refs: Record<number, PersonRef> } }) {
         </section>
         <section className="theirs" aria-label="Their side">
           <h3>Their side</h3>
-          {v.theirs.map((g) => (g.rows.length > 0 || g.hidden) && <div key={g.key} className="v2-cat"><h4><Hover tip={g.hint}>{g.label}</Hover></h4><div className="v2-faces">{g.rows.map((f) => <FaceCard key={f.id} f={f} r={r} />)}</div>{g.hidden ? <p className="small muted">And {g.hidden} more that you know nothing about.</p> : null}</div>)}
+          {v.theirs.map((g) => (g.rows.length > 0 || hiddenIn(g) > 0) && <div key={g.key} className="v2-cat"><h4><Hover tip={g.hint}>{g.label}</Hover></h4><div className="v2-faces">{g.rows.map((f) => <FaceCard key={f.id} f={f} r={r} />)}</div>{hiddenIn(g) ? <p className="small muted">And {hiddenIn(g)} more that you know nothing about.</p> : null}</div>)}
           {v.places.length > 0 && <div className="v2-cat"><h4>Their places</h4>{v.places.map((p) => <Place key={p.id} name={cap(p.name)} line={`${p.where}${p.shut ? '. Shut' : ''}`} acts={p.acts} />)}</div>}
           {v.gangs.length > 0 && <div className="v2-cat"><h4>Gangs who answer to them</h4>{v.gangs.map((p) => <Place key={p.id} name={cap(p.name)} line={`${p.men} of them, in ${p.hood}${p.behind !== undefined && r[p.behind] ? `. ${r[p.behind].last}'s` : ''}`} acts={p.acts} />)}</div>}
         </section>

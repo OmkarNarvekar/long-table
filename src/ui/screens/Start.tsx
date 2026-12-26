@@ -4,14 +4,15 @@ import { sim } from '../client';
 import { Frontispiece } from '../frontispiece';
 import type { Heritage, World } from '../../sim/types';
 import type { HistoryStep } from '../../sim/host';
-import { BOOKMARKS, heritagesFor, PATH, PATHS, type PathKey } from '../../sim/data/paths';
+import { BOOKMARKS, heritagesFor, PATHS, type PathDef, type PathKey } from '../../sim/data/paths';
 import { FIRST, HERITAGE_LABEL, LAST } from '../../sim/data/names';
 
 const pick = <T,>(xs: T[]): T => xs[Math.floor(Math.random() * xs.length)];
 
-export function StartScreen({ onStarted }: { onStarted: () => void }) {
+/** `paths` replaces the ways in, in the order given. The first of them is the one that is picked to begin with. */
+export function StartScreen({ onStarted, paths = PATHS, sub = 'A chronicle of one family, across a hundred years' }: { onStarted: () => void; paths?: PathDef[]; sub?: string }) {
   const [year, setYear] = useState(1920);
-  const [path, setPath] = useState<PathKey>('soldier');
+  const [path, setPath] = useState<PathKey>(paths[0].key);
   const [heritage, setHeritage] = useState<Heritage>('italian');
   const [house, setHouse] = useState(() => pick(LAST.italian));
   const [first, setFirst] = useState(() => pick(FIRST.italian.m));
@@ -64,7 +65,7 @@ export function StartScreen({ onStarted }: { onStarted: () => void }) {
       onStarted();
     } catch { setErr('That file is not a Long Table save.'); }
   };
-  const pd = PATH[path];
+  const pd = paths.find((p) => p.key === path)!;
   const bm = BOOKMARKS.find((b) => b.year === year)!;
   const pct = history ? Math.round(((history.year - 1920) / Math.max(1, history.to - 1920)) * 100) : 0;
   return (
@@ -74,7 +75,7 @@ export function StartScreen({ onStarted }: { onStarted: () => void }) {
         <div className="hero-text">
           <div className="over">New Harrow · {year}</div>
           <h1>The Long Table</h1>
-          <div className="sub">A chronicle of one family, across a hundred years</div>
+          <div className="sub">{sub}</div>
         </div>
       </header>
       <div className="frontis wide">
@@ -92,7 +93,7 @@ export function StartScreen({ onStarted }: { onStarted: () => void }) {
 
           <div className="tab-label"><span>HOW YOU CAME IN</span><span>{pd.label}</span></div>
           <div className="paths" role="radiogroup" aria-label="How you came into the life">
-            {PATHS.map((p) => (
+            {paths.map((p) => (
               <button type="button" key={p.key} role="radio" aria-checked={path === p.key} className={`act${path === p.key ? ' current' : ''}`} onClick={() => setPath(p.key)} disabled={busy}>
                 <span className="l">{p.label}</span>
                 <span className="h">{p.line}</span>

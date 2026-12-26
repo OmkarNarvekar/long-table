@@ -1,5 +1,6 @@
 // The three ways in from nothing: the corner, the boat and the prison gate. Each uses the base game's own builder for the
 // people and then takes him out of anybody's outfit. Every other start stays inside a family, as it always did.
+import { dateOf } from '../calendar';
 import { beginLife } from '../paths';
 import { releaseFromPrison } from '../prison';
 import { evOpt as opt, registerSpecs } from '../events';
@@ -12,6 +13,7 @@ import { cap, era, isAlive, me, mine, orgOf, raise, teach, v2, type Ctx, type Pa
 /** The ones he grew up with, who are still about. */
 const friendsOf = (w: World, p: Person): Person[] => (p.friends ?? []).map((id) => w.people[id]).filter((q) => isAlive(q));
 
+const warm = (w: World) => { const m = dateOf(w.day).m; return m >= 5 && m <= 8; };
 const BEGIN: Record<string, (c: Ctx) => void> = {
   street: (c) => {
     const { w } = c, p = me(w), o = mine(w);
@@ -39,7 +41,7 @@ function wire() {
   registerSpecs({
     v2_begin: {
       title: () => 'Four of you and a step',
-      text: (c) => { const w = c.w, f = gameOf(w).friends.map((x) => w.people[x.id].first), h = w.hoods[me(w).hood].name; return `It's hot, and there's nothing to do. ${f[0] ?? 'Tony'} has found a hat. ${f[1] ?? 'Sal'} is telling everybody what he would do with a thousand dollars, and it is mostly ham. Between the four of you there's six dollars and a penknife. Nobody in ${h} is afraid of you, and nobody in ${h} works for you, and as far as the police know there's nobody sitting here at all. Then ${f[2] ?? 'Joe'} says: "We should be called something."`; },
+      text: (c) => { const w = c.w, f = gameOf(w).friends.map((x) => w.people[x.id].first), h = w.hoods[me(w).hood].name; return `${warm(w) ? 'It\'s hot' : 'It\'s cold, and the step is colder'}, and there's nothing to do. ${f[0] ?? 'Tony'} has found a hat. ${f[1] ?? 'Sal'} is telling everybody what he would do with a thousand dollars, and it is mostly ham. Between the four of you there's six dollars and a penknife. Nobody in ${h} is afraid of you, and nobody in ${h} works for you, and as far as the police know there's nobody sitting here at all. Then ${f[2] ?? 'Joe'} says: "We should be called something."`; },
       options: (c) => { const o = mine(c.w); return [...(o ? nameIdeas(c.w, orgOf(c.w, o).hood, me(c.w)).slice(0, 4).map((n, i) => opt(`n${i}`, `"${cap(n)}."`, 'You can change it whenever you like, to anything you like.')) : []), opt('later', '"I\'ll think of something."', 'Name it yourself on The Corner page, in your own words.')]; },
       auto: () => 'later',
       resolve: (c, _x, k) => { const w = c.w, o = mine(w); if (!o) return; const names = nameIdeas(w, orgOf(w, o).hood, me(w)); const i = Number(k.slice(1)); if (k !== 'later' && names[i]) { rename(c, names[i]); storyLine(w, `You called yourselves ${names[i]}.`); return `${cap(names[i])}. ${gameOf(w).friends[0] ? w.people[gameOf(w).friends[0].id].first : 'Somebody'} said it twice, to see how it sat. Then a tram went by, and somebody's mother shouted that it was time to come in.`; } storyLine(w, 'Four of you, on a step.'); return `You said that you'd think of something. For now you are ${o.name}, because somebody has to call you something. Then a mother shouted out of a window, and that was the first meeting over.`; },

@@ -4,10 +4,12 @@ import type { nightView } from '../../sim/v2/night';
 import { sim } from '../client';
 import { Hover, Loading, money, Portrait, typo, useNav } from '../components';
 import { oddsOf } from './odds';
-import { cap, usePage, W } from './bits';
+import { cap, usePage } from './bits';
 
 type V = NonNullable<ReturnType<typeof nightView>>;
 const HOURS = ['six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'one', 'two'];
+
+const MORNING: Record<string, string> = { good: 'Nobody can stop grinning. Somebody\'s mother has noticed, and is saying nothing for now.', poor: 'It wasn\'t much, but it was a night out, and everybody came home from it.', bad: 'Nobody says anything on the way home. In a week it\'ll be a funny story, if you\'re lucky.' };
 
 /** The row of houses behind the night: lit early, dark late, with whoever is out walking along it. */
 function Houses({ hour, seed, men }: { hour: number; seed: number; men: number }) {
@@ -36,16 +38,16 @@ export function NightOverlay() {
           <div className="v2-leads">{v.leads.map((l) => <button key={l.i} className="act" disabled={busy} onClick={() => go(String(l.i))}><span className="l">{l.place}</span><span className="h">{typo(l.line)}</span><span className="v2-lead"><b>{cap(l.prize)}.</b> {typo(l.about)}</span><span className="h">In the way: {l.way}. {typo(l.wayLine)}</span>{l.tip && <span className="h v2-tip">{typo(l.tip)}</span>}<span className="m">about {money(l.pay)} · {l.risk}</span></button>)}
             <button className="act" disabled={busy} onClick={() => go('home')}><span className="l">Stay on the step</span><span className="h">There'll be other nights. There always are.</span></button></div></>}
         {v.stage === 'who' && v.lead && <><h2>{v.lead.place}</h2><p className="ink2">{cap(v.lead.prize)}, and {v.lead.way} in the way. Who's coming?</p>
-          <div className="v2-crew">{v.men.map((m) => <button key={m.id} className={`v2-man${m.in ? ' in' : ''}`} aria-pressed={m.in} disabled={busy || !!m.no} onClick={() => go(String(m.id))}>{v.refs[m.id] && <Portrait p={v.refs[m.id]} size={64} />}<b>{m.name}</b><small>{typo(m.no ?? m.line ?? '')}</small></button>)}</div>
+          <div className="v2-crew">{v.men.map((m) => <button key={m.id} className={`v2-man${m.in ? ' in' : ''}`} aria-pressed={m.in} disabled={busy || !!m.no} onClick={() => go(String(m.id))}>{v.refs[m.id] && <Portrait p={v.refs[m.id]} size={64} />}<b>{m.name}</b><small>{typo(m.line)}</small></button>)}</div>
           <div className="v2-foot"><button className="btn primary" disabled={busy} onClick={() => go('go')}>Go</button><button className="btn" disabled={busy} onClick={() => go('back')}>Somewhere else</button></div></>}
         {v.stage === 'beat' && v.beat && <><div className="v2-where">{v.place}{v.trouble > 0 && <span className="blood"> · somebody has noticed</span>}</div><p className="v2-beat">{typo(v.beat.text)}</p>
           <div className="choices">{v.beat.opts.map((o) => <button key={o.key} className="act" disabled={busy} onClick={() => go(o.key)}><span className="l">{typo(o.label)}</span><span className="m"><Hover tip={<><h5>{cap(oddsOf(o.p))}</h5>{o.why.map((x, i) => <div key={i} className="small">{x}</div>)}</>}>{oddsOf(o.p)}</Hover> · {o.who}</span></button>)}
             {v.beat.home && <button className="act" disabled={busy} onClick={() => go('home')}><span className="l">Take what you've got, and go home</span><span className="m">{money(v.take)}</span></button>}</div></>}
         {v.stage === 'split' && <><h2>{money(v.take)}, on the floor</h2><p className="ink2">Everybody's looking at it, and then at you.</p><div className="choices">{v.splits.map((s) => <button key={s.key} className="act" disabled={busy} onClick={() => go(s.key)}><span className="l">{typo(s.label)}</span><span className="h">{typo(s.hint)}</span></button>)}</div></>}
-        {v.stage === 'end' && <><h2>Morning</h2><p className="v2-beat">{typo(v.end ?? '')}</p><div className="v2-foot"><button className="btn primary" disabled={busy} onClick={() => go('ok')}>Go to bed</button></div></>}
+        {v.stage === 'morning' && <><h2>Morning</h2><p className="v2-beat">{MORNING[v.end ?? 'poor']}</p><div className="v2-foot"><button className="btn primary" disabled={busy} onClick={() => go('ok')}>Go to bed</button></div></>}
         {v.log.length > 0 && <ol className="v2-sofar">{v.log.slice(-4).map((l, i) => <li key={i}>{typo(l)}</li>)}</ol>}
       </div>
-      <footer className="small muted"><W k="nerve">Midnight</W> is when the police start stopping people.</footer>
+      <footer className="small muted"><Hover tip="After midnight anybody who is out had better have a reason. Every choice gets a little harder.">Midnight</Hover> is when the police start stopping people.</footer>
     </section></div>
   );
 }

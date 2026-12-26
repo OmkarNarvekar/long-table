@@ -6,7 +6,10 @@ import { contact, dealOf, patronOf, under, weightOf } from './affiliates';
 import { feudsOf, ownWars } from './mywars';
 import { nextTier } from './gangs';
 import { isSmall } from './small';
-import { boss, cred, isMine, leads, me, members, mine, orgOf, orgs, v2, venuesOf, type Outfit, type Part, type World, type Z } from './kit';
+import { upstairs, deskRoom } from './office';
+import { DESKS } from './data/desks';
+import { crewMen } from '../crews';
+import { boss, cred, officeOf, isMine, leads, me, members, mine, orgOf, orgs, v2, venuesOf, type Outfit, type Part, type World, type Z } from './kit';
 
 /** On every frame: what the menu and the overlays need to know. */
 export function briefOf(w: World) {
@@ -20,5 +23,18 @@ const card = (w: World, o: Outfit) => {
 };
 export const outfitsView = (z: Z) => { const all = orgs(z.w).map((o) => card(z.w, o)).sort((a, b) => a.tier - b.tier || Number(b.mine) - Number(a.mine) || b.cred - a.cred), mineO = z.o; return { rows: all, counts: [1, 2, 3, 4].map((t) => all.filter((r) => r.tier === t).length), next: mineO && leads(z.w, mineO) ? nextTier(z.w, mineO) : undefined, me: mineO ? card(z.w, mineO) : undefined }; };
 export const outfitView = (z: Z, id: unknown) => { const o = z.w.outfits[Number(id)]; return o && !o.dissolved ? { ...card(z.w, o), gangs: under(z.w, o).map((d) => ({ id: d.gang, name: z.w.outfits[d.gang].name, depth: d.depth, who: contact(z.w, d)?.last })), war: KINDS[orgOf(z.w, o).kind].war, passes: KINDS[orgOf(z.w, o).kind].passes } : null; };
-export const views: Part = { key: 'views', pages: { outfits: outfitsView, outfit: outfitView } };
+/** The house your outfit lives in, floor by floor: who sits where, for the drawing at the top of The Family. */
+export function clubView(z: Z) {
+  const { w, o } = z; if (!o) return null;
+  const g = orgOf(w, o), all = members(w, o), at = (r: string) => all.find((p) => p.rank === r)?.id, up = upstairs(w, o), f = officeOf(w, o), taken = new Set([at('boss'), at('underboss'), at('consigliere'), f.pencil]);
+  const crew = (id: number) => crewMen(w, id).length;
+  return {
+    name: o.name, tier: g.tier, size: TIERS[g.tier].label, kind: KINDS[g.kind].label, line: KINDS[g.kind].line, lean: Math.round(g.lean), leads: leads(w, o), alias: g.alias?.name, place: venuesOf(w, o)[0]?.name, hood: w.hoods[g.hood].name, men: all.length,
+    boss: at('boss'), under: at('underboss'), cons: at('consigliere'), pencil: f.pencil, me: z.me.id,
+    desks: up.filter((p) => !taken.has(p.id)).map((p) => ({ id: p.id, desk: f.up[p.id]?.desk && DESKS[f.up[p.id].desk!].label })), empty: g.tier <= 2 ? Math.max(0, deskRoom(w, o) - up.filter((p) => f.up[p.id]?.desk).length) : 0,
+    capos: all.filter((p) => p.rank === 'capo').map((p) => ({ id: p.id, men: crew(p.id), hood: w.hoods[p.hood].name })), loose: all.filter((p) => (p.rank === 'soldier' || p.rank === 'associate') && !f.up[p.id] && !taken.has(p.id) && (g.tier > 2 || w.people[p.capo ?? -1]?.rank !== 'capo')).map((p) => p.id).slice(0, 14),
+    gangs: under(w, o).map((d) => ({ gang: d.gang, name: w.outfits[d.gang].name, who: contact(w, d)?.id, men: members(w, w.outfits[d.gang]).length })),
+  };
+}
+export const views: Part = { key: 'views', pages: { club: clubView, outfits: outfitsView, outfit: outfitView } };
 
