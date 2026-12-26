@@ -34,6 +34,14 @@ export const BIG_JOBS: BigJob[] = [
   { key: 'cargo', label: 'The cage at the airfield', line: 'Anything that is worth too much to leave out goes in the cage. The key hangs in the canteen.', take: 5600, from: 1948, need: 'cunning', sale: 'foreign money, in sacks' },
   { key: 'chips', label: 'A lorry of computer parts', line: 'It looks like nothing at all. It\'s worth more than the building it is parked in.', take: 5200, from: 1982, need: 'cunning', sale: 'eleven thousand small green squares' },
   { key: 'paintings', label: 'Three paintings on loan', line: 'They\'re on a wall for six weeks, and the alarm goes off whenever a bus passes, so they have turned it off.', take: 4800, from: 1955, need: 'discretion', sale: 'three very famous paintings' },
+  { key: 'ice', label: 'The diamond club', line: 'A room with no windows, on a Friday, when they all go home early to light the candles.', take: 4600, from: 1946, need: 'cunning', sale: 'cut stones, in twists of paper' },
+  { key: 'mint', label: 'The coin dealer\'s convention', line: 'Three hundred men with little cases, in a hotel with one lift.', take: 3400, need: 'discretion', sale: 'coins that every dealer knows by sight' },
+  { key: 'trackmoney', label: 'The track, on the big day', line: 'The counting room is up a flight of stairs, and there is only one flight.', take: 3800, need: 'nerve', sale: 'eleven sacks of small bills' },
+  { key: 'violin', label: 'The violinist\'s violin', line: 'He never lets go of it, except to eat soup.', take: 3600, need: 'discretion', sale: 'a violin with a name of its own' },
+  { key: 'liner', label: 'The strongroom on the liner', line: 'She is in port for nineteen hours, and half of the crew will be drunk for fifteen of them.', take: 4400, to: 1968, need: 'cunning', sale: 'a countess\'s necklace, and some other people\'s' },
+  { key: 'airmail', label: 'The mail from the bank abroad', line: 'It sits in a cage at the airport from Friday to Monday, behind a man called Gus.', take: 5200, from: 1960, need: 'cunning', sale: 'foreign banknotes, in bricks' },
+  { key: 'club', label: 'The members\' safe', line: 'Bookmakers keep their money there, so nobody will ever say how much.', take: 3900, need: 'nerve', sale: 'other bookmakers\' money' },
+  { key: 'medicine', label: 'The medicine warehouse', line: 'One pallet is worth a street of houses. It is on wheels.', take: 4300, from: 1985, need: 'discretion', sale: 'a pallet of pills with numbers on the boxes' },
 ];
 /** Which natures carry a man through each test, and which strain it. None of them fails one by itself. */
 export const TESTS = {

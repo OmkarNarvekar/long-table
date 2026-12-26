@@ -58,6 +58,10 @@ export interface Twist {
   approach?: JobApproach;
   /** Complications that only this premise raises, besides the kind's own. */
   beats?: string[];
+  /** Ways in that go with no one kind of work, open on this job (their `twist` keys). */
+  ways?: string[];
+  /** What came of it afterwards, told last when it went well. */
+  after?: string;
   /** More lines for how it ends, mixed in with the kind's own. */
   win?: string[]; mess?: string[]; fail?: string[];
 }
@@ -629,15 +633,21 @@ export function payScale(def: JobDef): number {
 }
 
 // What a man has to put up front for an approach shrinks with what the job pays, or the dearer ways in would never be worth it.
-for (const def of JOBS) {
+function scaleCosts(def: JobDef) {
   const k = payScale(def);
-  if (k >= 1) continue;
+  if (k >= 1) return;
   for (const a of def.approaches) {
     if (!a.cost || a.cost <= 1) continue;
     const old = a.cost;
     a.cost = Math.max(10, Math.round((old * k) / 10) * 10);
     a.hint = a.hint.split('$' + old.toLocaleString('en-US')).join('$' + a.cost.toLocaleString('en-US'));
   }
+}
+for (const def of JOBS) scaleCosts(def);
+
+/** More kinds of work, put in once at the start by an edition. */
+export function addWork(defs: JobDef[]) {
+  for (const def of defs) { if (JOB[def.key]) continue; JOBS.push(def); JOB[def.key] = def; scaleCosts(def); }
 }
 
 // ---------------------------------------------------------------- complications
@@ -649,7 +659,7 @@ export interface BeatOpt {
   skill?: SkillKey; role?: Role; base?: number; cost?: number; need?: 'cover' | 'deniable';
   ok: BeatFx; bad?: BeatFx; okText: string; badText?: string;
 }
-export interface BeatDef { key: string; title: string; text: string; opts: BeatOpt[]; from?: number; to?: number; ways?: number[] }
+export interface BeatDef { key: string; title: string; text: string; opts: BeatOpt[]; from?: number; to?: number; ways?: number[]; /** It is about one of the crew, so it needs one. */ crew?: boolean }
 
 const B = (d: BeatDef) => d;
 

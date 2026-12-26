@@ -45,6 +45,13 @@ export function orgOf(w: World, o: Outfit): Org {
   const tier = sizeOf(w, o); if (tier >= 3) o.small = true;
   return (v2(w).orgs[o.id] = { ...makeOrg(w, o, tier), fresh: true });
 }
+/** The corner gangs and the street outfits have no capos: what "your capo" is there. A gang's own leader has only his friends. */
+export function above(w: World): string | undefined {
+  const o = mine(w);
+  if (!o) return 'whoever has work to give';
+  const { tier } = orgOf(w, o);
+  return tier < 3 ? undefined : leads(w, o) ? 'a friend who hears of things' : tier === 3 ? 'the boss' : 'the one who leads you';
+}
 /** What size it is taken for on sight: who walked out with him, and what they brought. */
 export const sizeOf = (w: World, o: Outfit): Tier => { const n = members(w, o).length, p = venuesOf(w, o).length; return o.small ? (n >= 6 && p ? 3 : 4) : n >= 26 && p >= 7 ? 1 : n >= 9 || p >= 4 ? 2 : n >= 5 ? 3 : 4; };
 export function makeOrg(w: World, o: Outfit, tier: Tier): Org {

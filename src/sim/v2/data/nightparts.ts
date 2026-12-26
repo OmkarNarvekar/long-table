@@ -1,13 +1,10 @@
 // The parts a night is made of: a place, a prize, whoever is in the way and what goes wrong. A night takes one of each, and
 // nothing comes round again until the rest of its kind has been used. Tags join them: a place with dogs frightens the friend
 // who is afraid of dogs. To add variety, add rows. `tier` is the smallest size of outfit that hears of it (4 is everybody).
-import type { SkillKey } from '../../types';
 
-export interface Place { key: string; name: string; line: string; tags: string[]; holds: string[]; risk: number; from?: number; to?: number; tier?: 3 | 2 }
-export interface Prize { key: string; name: string; line: string; pay: number; kind: string; from?: number; to?: number; tier?: 3 | 2 }
-export interface Way { key: string; name: string; line: string; stat: SkillKey; tags?: string[] }
-export interface Choice { key: string; label: string; stat: SkillKey; base: number; take?: number; noise?: number; ok: string; bad: string; out?: boolean }
-export interface Snag { key: string; tag?: string; fear?: string; want?: string; push?: boolean; from?: number; to?: number; x: string; opts: Choice[] }
+import { ch, type Choice, type Place, type Prize, type Snag, type Way } from './nightshape';
+import { MORE_PLACES, MORE_PRIZES, MORE_SNAGS, MORE_WAYS } from './nightparts2';
+export type { Choice, Place, Prize, Snag, Way } from './nightshape';
 
 export const PLACES: Place[] = [
   { key: 'ice', name: 'the ice house on {s}', line: 'Sawdust on the floor, and a hoist that screams.', tags: ['dark'], holds: ['food', 'drink'], risk: 0.02, to: 1945 },
@@ -34,6 +31,7 @@ export const PLACES: Place[] = [
   { key: 'phones', name: 'a shop on {s} with four hundred telephones in it', line: 'The alarm rings in a room where a man is watching a film.', tags: [], holds: ['electric'], risk: 0.08, from: 1998 },
   { key: 'furs', name: 'the cold store where they keep the furs all summer', line: 'It is ninety degrees out, and forty in there.', tags: ['dark'], holds: ['cloth'], risk: 0.1, tier: 2, to: 1990 },
   { key: 'mail', name: 'the registered mail, between the station and the post office', line: 'Nine minutes, twice a week, and two men who have done it for eleven years.', tags: ['blood'], holds: ['cash', 'metal'], risk: 0.18, tier: 2, to: 1995 },
+  ...MORE_PLACES,
 ];
 export const PRIZES: Prize[] = [
   { key: 'gin', name: 'four cases of gin', line: 'Real, or near enough. The labels are straight.', pay: 90, kind: 'drink' }, { key: 'wine', name: 'altar wine, nine boxes', line: 'Sweet as jam. People will drink anything.', pay: 55, kind: 'drink' }, { key: 'scotch', name: 'a load of Scotch', line: 'It has come further than any of you.', pay: 240, kind: 'drink', tier: 3 },
@@ -44,6 +42,7 @@ export const PRIZES: Prize[] = [
   { key: 'dolls', name: 'nine dozen dolls', line: 'They say mama when you tip the crate.', pay: 50, kind: 'goods' }, { key: 'shoes', name: 'shoes, all left feet', line: 'The right feet travel separately, so that nobody steals them.', pay: 45, kind: 'goods' }, { key: 'typewriters', name: 'typewriters', line: 'The union has been asking for some.', pay: 120, kind: 'goods', to: 1985 }, { key: 'medicine', name: 'medicine, in boxes marked for a hospital', line: 'One of you will be the one to say it.', pay: 210, kind: 'goods' },
   { key: 'smokes', name: 'cigarettes', line: 'Money that you can smoke.', pay: 120, kind: 'smokes' }, { key: 'stamps', name: 'cigarettes with no tax stamp', line: 'They will be sold from the boot of a car before the sun is up.', pay: 260, kind: 'smokes', from: 1950, tier: 3 },
   { key: 'judge', name: 'a judge\'s car', line: 'Dark blue. There is a rug in it with his initials.', pay: 280, kind: 'cars' }, { key: 'radios', name: 'transistor radios', line: 'All of them come on at once when you drop the box.', pay: 170, kind: 'electric', from: 1955, to: 1990 }, { key: 'sets', name: 'eleven television sets', line: 'You can get two in a pram.', pay: 260, kind: 'electric', from: 1965 }, { key: 'phones', name: 'telephones, four hundred', line: 'They all have to go tonight. By Tuesday they are bricks.', pay: 420, kind: 'electric', from: 1998 },
+  ...MORE_PRIZES,
 ];
 export const WAYS: Way[] = [
   { key: 'watch', name: 'a watchman with a bad leg and a good whistle', line: 'He goes round every forty minutes, and you can hear the leg.', stat: 'discretion' },
@@ -57,8 +56,8 @@ export const WAYS: Way[] = [
   { key: 'fence', name: 'a fence with glass on top', line: 'Green glass. Somebody has taken trouble.', stat: 'nerve', tags: ['blood'] },
   { key: 'nobody', name: 'nobody at all, as far as anyone knows', line: 'It is the part you like least.', stat: 'cunning' },
   { key: 'guard', name: 'a guard who takes his job to heart', line: 'He has polished the buttons himself.', stat: 'presence' },
+  ...MORE_WAYS,
 ];
-const ch = (key: string, label: string, stat: SkillKey, base: number, ok: string, bad: string, x: Partial<Choice> = {}): Choice => ({ key, label, stat, base, ok, bad, ...x });
 /** {f} is the friend it happens to; {w} whoever is in the way; {p} the prize. */
 export const SNAGS: Snag[] = [
   { key: 'awake', x: 'There is a light on that was not on yesterday. {f} grabs your sleeve and points.', opts: [
@@ -119,6 +118,7 @@ export const SNAGS: Snag[] = [
     ch('all', 'Take the whole box for her', 'nerve', 0.62, 'She slept through the night. He told you so four times the next day.', 'You were heard, going back for it. He has the box, though.', { take: -0.1 }), ch('some', 'Fill his pockets', 'discretion', 0.8, 'He rattled all the way home.', 'He rattled past a policeman.'), ch('doctor', 'Tell him you will pay for the doctor', 'acumen', 0.84, 'He nodded, then he worked like two men.', 'He nodded. He took the pills as well, and somebody missed them.')] },
   { key: 'w_boss', want: 'boss', x: '{f} has his own idea about how this goes, and is telling the others while you are standing there.', opts: [
     ch('try', 'Do it his way', 'cunning', 0.56, 'It was a good idea. You said so, in front of everybody, and he has been unbearable.', 'It was not a good idea.', { take: 0.15 }), ch('yours', '"When you\'re finished."', 'presence', 0.62, 'He was finished.', 'He was not finished.'), ch('both', 'Give him one end of it to run', 'acumen', 0.7, 'His end went like a clock.', 'His end finished first, and left without you.')] },
+  ...MORE_SNAGS,
 ];
 /** How the block tells it in the morning. {o} is the outfit's name, {f} a friend, {p} the prize. */
 export const MORNING: Record<'good' | 'poor' | 'bad', string[]> = {

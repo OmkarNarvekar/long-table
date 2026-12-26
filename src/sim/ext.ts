@@ -4,6 +4,7 @@
 import type { NewGameOpts } from './gen';
 import type { CallCount } from './viewtypes';
 import type { Outfit, Person, Venue, World } from './types';
+import type { JobDef, Twist } from './data/jobs';
 import type { Ctx } from './world';
 
 export interface Extension {
@@ -53,6 +54,14 @@ export interface Rules {
   reads(w: World, text: string, kind: string): string;
   /** Which colour each outfit wears, by its id: 0 is the player's own, 1 to 11 are the others, 12 is nobody's. */
   colours(w: World): Map<number, number> | undefined;
+  /** A premise put together for one job on the player's board. Nothing: the base game picks one of the kind's own. */
+  premise(c: Ctx, def: JobDef, hood: number, usual: () => Twist | undefined, told?: Twist): Twist | undefined;
+  /** What one of his own ideas is about this month, before he has put it together. It is handed back to `premise` as `told`. */
+  idea(w: World, def: JobDef, month: number): Twist | undefined;
+  /** How far back the board looks so as not to repeat itself, in kinds of work and in premises; and whether his own ideas drift by the month. */
+  boardMemory: { kinds: number; premises: number; keep: number; drift: boolean };
+  /** What the player calls the one he answers to, where "your capo" would be wrong for his outfit whatever his rank. */
+  above(w: World): string | undefined;
   /** People the yearly tidy-up must keep in detail. */
   keep(w: World): Iterable<number>;
 }
@@ -69,6 +78,10 @@ export const RULE_DEFAULTS: Rules = {
   successor: () => undefined,
   reads: (_w, text) => text,
   colours: () => undefined,
+  premise: () => undefined,
+  idea: () => undefined,
+  boardMemory: { kinds: 8, premises: 12, keep: 40, drift: false },
+  above: () => undefined,
   keep: () => [],
 };
 export const rules: Rules = { ...RULE_DEFAULTS };
