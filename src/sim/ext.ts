@@ -50,7 +50,9 @@ export interface Rules {
   /** Who the player goes on as, when the base game's own choice is not the one. */
   successor(w: World, dead: Person): Person | undefined;
   /** A letter's words as the player would read them. */
-  reads(w: World, text: string): string;
+  reads(w: World, text: string, kind: string): string;
+  /** Which colour each outfit wears, by its id: 0 is the player's own, 1 to 11 are the others, 12 is nobody's. */
+  colours(w: World): Map<number, number> | undefined;
   /** People the yearly tidy-up must keep in detail. */
   keep(w: World): Iterable<number>;
 }
@@ -66,6 +68,7 @@ export const RULE_DEFAULTS: Rules = {
   ownQuarrels: () => true,
   successor: () => undefined,
   reads: (_w, text) => text,
+  colours: () => undefined,
   keep: () => [],
 };
 export const rules: Rules = { ...RULE_DEFAULTS };

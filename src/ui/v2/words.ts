@@ -15,6 +15,8 @@ export const WORDS = {
   bookf: w('The book of favours', 'What people in offices owe the consigliere. A desk spends from it.'),
   leash: w('How close they are', 'How likely they are to stay. Money, presents, protection and respect bring them closer. A heavy cut, a slow answer and a better offer do the opposite.'),
   patron: w('Who you answer to', 'You pay a share, and you can use their name. You go to see one man there, and what he thinks of you matters more than what the family does.'),
+  blank: w('A word you don\'t know yet', 'Somebody said it in English, and to you it was a noise. The words fill in as the months go by. To learn faster, sit with your cousin and a newspaper: it is on The Corner page.'),
+  colours: w('Whose colour it is', 'An outfit wears the colour of the big outfit it pays, whether it pays straight or through somebody in between.', 'Grey is a gang on its own, or one that pays somebody no bigger than a middling outfit. Under each name it says who that is.'),
   policy: w('Paying two families', 'Every outfit has its own rule. Only us: a gang that pays somebody else has betrayed you. Tell us first: it may, if it asks. We don\'t mind: anybody can pay anybody.'),
   mywar: w('A war of your own', 'You against one other captain, with your own crew, your own gangs and your own money. It is not the family\'s business until somebody makes it so.'),
   patience: w('The bosses\' patience', 'Every loud week uses some of it. When it runs out you are both sent for.'),

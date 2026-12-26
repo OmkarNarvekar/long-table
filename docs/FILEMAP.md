@@ -35,7 +35,7 @@ sim/era.ts [61] How the era, and each outfit's stance toward it, bends the rules
 sim/eraletters.ts [280] Letters the century puts on the player's desk: the new times and how to meet them, the draft board, the Navy's
 sim/eras.ts [662] The century turns. The era engine keeps which era the city is in and how every outfit chose to meet it, writes
 sim/events.ts [1283] Decisions put in front of the player. Two to four options; none obviously right; costs visible, outcomes not.
-sim/ext.ts [95] The seam for a version of the game built on top of this one. An extension registers here once, at startup, and the
+sim/ext.ts [98] The seam for a version of the game built on top of this one. An extension registers here once, at startup, and the
 sim/face.ts [219] Faces. What a person looks like comes from the blood and from the life.
 sim/facegenes.ts [4] The order of a face's genes, shared by the simulation (which works them out) and the screens (which draw them).
 sim/factionview.ts [78] What a man in the outfit is told about its factions. The street hears what a faction says it is about, whose crowd it is,
@@ -119,7 +119,7 @@ sim/types.ts [1364] Every shape in the game: Person, World, Job, Thread, Metrics
 sim/unions.ts [362] Marriages between houses in the life, and what they are worth. A union holds two families to each other: it cools the
 sim/variety.ts [81] More than one way to tell the letters that come most often: the slap in public, the beating, the offer of peace,
 sim/view.ts [527] What the player can see. Information is the scarce resource; this is where the fog lives.
-sim/view2.ts [240] Layer 2 views: the street map, the Family, the Ledger. Filtered through the fog like everything else.
+sim/view2.ts [243] Layer 2 views: the street map, the Family, the Ledger. Filtered through the fog like everything else.
 sim/view3.ts [474] Views for the work, the seats of power, the law and the yard. Filtered through the fog like everything else.
 sim/viewfavours.ts [90] The book of debts and the word going round, as the player reads them: the Ledger, the House page and a person's own page.
 sim/viewtypes.ts [550] Shapes the simulation hands to the screens. Everything here has already been filtered through the fog.
@@ -206,9 +206,9 @@ ui/App.tsx [303] App shell: nav, which screen shows, save and export
 ui/PenScene.tsx [158] The two pictures of the Yard page while the player is inside: the prison cut open so that you can see into every room, and the
 ui/StreetScene.tsx [90] The player's street, drawn from the state of it: what is lit, what is boarded up, who is out, which doors are his, what is parked
 ui/art.tsx [380] Vignette drawings for letters (ArtKey, Vignette, LETTER_ART)
-ui/citymap.tsx [362] The street map: the engraved plate with the neighbourhoods laid over it, hatched for whoever holds each.
+ui/citymap.tsx [363] The street map: the engraved plate with the neighbourhoods laid over it, hatched for whoever holds each.
 ui/client.ts [80] Talks to the simulation: in a Web Worker where possible, on the main thread if the browser refuses.
-ui/components.tsx [415] Shared UI parts and the Screen and Nav types
+ui/components.tsx [421] Shared UI parts and the Screen and Nav types
 ui/engraving.tsx [415] The engraved plate under the street map: water-lining off every shore, the street grid, parks and marsh,
 ui/frontispiece.tsx [149] The frontispiece: the long table itself, at night, before anybody has sat down. Drawn the way an engraver would cut it, in
 ui/heist.css [316] The screens of a big score: the file, the night on its plan, the road, the table. A manila file by day. By night the lamps are
@@ -218,7 +218,7 @@ ui/map.ts [123] Geometry for the street map: each borough's shore as the survey 
 ui/mapops.tsx [59] What the player can do about an operation he has heard of, from the map: the box in a neighbourhood's panel, and the month's ti...
 ui/plan.tsx [304] The plan of a place, drawn the way a careful man would ink it from memory: walls, doors, what is locked and what is worth
 ui/portrait.tsx [1518] Engraved portraits.
-ui/save.ts [109] Saves live in the browser's IndexedDB, with export and import as a file.
+ui/save.ts [110] Saves live in the browser's IndexedDB, with export and import as a file.
 ui/sound.ts [149] A very little sound, off by default. Everything is made in the browser out of noise and a few sine waves: a sheet of
 ui/styles.css [1796] The Long Table. The paper world of the period: ledgers, case files, the newspaper morgue.
 
@@ -227,7 +227,7 @@ ui/screens/BackRoom.tsx [305] The Back Room (R): cheats and sandbox, closed in i
 ui/screens/Between.tsx [300] What there is between the player and one other person, and what he can do about it. A man's page used to end in a wall
 ui/screens/Board.tsx [93] The Board: the investigator's wall, your family and the threads between people
 ui/screens/Chronicle.tsx [201] The Chronicle (N): the house as a book, with the last chapter
-ui/screens/City.tsx [370] New Harrow: the city and the Times page
+ui/screens/City.tsx [373] New Harrow: the city and the Times page
 ui/screens/Corner.tsx [307] The Corner: what is the player's own. His street drawn as it is tonight, who is waiting to see him, the places and the people who
 ui/screens/Debts.tsx [65] The favour book and word of trouble, as rows: used by the Ledger and the House page.
 ui/screens/Decision.tsx [135] The letter on the desk: title, text, options
@@ -266,7 +266,7 @@ scripts/voice-lint.mjs [75] The blacklist from docs/VOICE.md, as a grep. It read
 
 ## src/edition
 edition/sim.ts [3] Which edition of the game the simulation is. This file is the base game: nothing is added. The v2 build swaps every
-edition/ui.ts [23] What an edition may change about the screens: its title, where its saves live, its menu, its own pages, the way a new
+edition/ui.ts [25] What an edition may change about the screens: its title, where its saves live, its menu, its own pages, the way a new
 
 ## src/edition/v2
 edition/v2/sim.ts [1] (no description)
@@ -427,11 +427,11 @@ sim/v2/affiliates.ts [268] Who stands behind whom. A gang belongs to one capo un
 sim/v2/cycle.ts [99] The city's own weather. Unaffiliated outfits in one neighbourhood rub against each other, and the heat of it is kept street
 sim/v2/desks.ts [94] What the desks do. The words, prices and people are in data/desks.ts; an effect here is a few lines, keyed by the name the
 sim/v2/gangs.ts [263] The four sizes of outfit in one city: making them, naming them, their lean living, and how one becomes the next size up or
-sim/v2/index.ts [58] The second edition of the sim, put together. Each system is a `Part`; this file only lists them and passes the clock, the
+sim/v2/index.ts [59] The second edition of the sim, put together. Each system is a `Part`; this file only lists them and passes the clock, the
 sim/v2/inherit.ts [161] Handing it on, at every size. Money can be left to somebody. What is owed passes only to whoever was told about it, and the
 sim/v2/kit.ts [143] What every part of v2 shares: the state, the outfits by size, money, and the one way that anything the player can press is
 sim/v2/law.ts [188] The law in v2. What you do brings it, and how big you are decides how well you come through. A loud small outfit is the easiest
-sim/v2/member.ts [33] Being somebody in a small outfit without being the one who runs it: getting in, getting on, taking it over, or walking out with
+sim/v2/member.ts [35] Being somebody in a small outfit without being the one who runs it: getting in, getting on, taking it over, or walking out with
 sim/v2/mywars.ts [205] A man's own wars. A capo fights another capo with his own few men, his own gangs and his own money, and both bosses watch the
 sim/v2/named.ts [20] The pages of v2 name people by number. Before a page leaves, everybody on it is looked up once, so that the screens can draw
 sim/v2/night.ts [185] A night. The clock stops at dusk, there are three leads, somebody has to say who is in, and then it is two to four quick
@@ -443,7 +443,7 @@ sim/v2/small.ts [339] The small game: a few friends, a block, a man who collects
 sim/v2/starts.ts [75] The three ways in from nothing: the corner, the boat and the prison gate. Each uses the base game's own builder for the
 sim/v2/tables.ts [115] The tables. Every community has one, any gang that holds a corner has a voice there, and what is decided can be defied at the
 sim/v2/types.ts [187] The state of the second edition, kept in one place on the World (`w.v2`). Plain JSON, like everything else in a save.
-sim/v2/views.ts [41] What the pages of v2 that are about the whole city, or the whole outfit, ask for.
+sim/v2/views.ts [75] What the pages of v2 that are about the whole city, or the whole outfit, ask for.
 sim/v2/waiting.ts [29] The numbers beside the pages in the menu: who is waiting for the player to say something, and how soon. One row for each page.
 sim/v2/warboard.ts [388] The war board. The base game fights the war month by month: fronts, hunts, men in hiding. This lays the whole of it out so that
 
@@ -474,15 +474,15 @@ ui/v2/Family.tsx [107] The Family in v2: the house cut open, and behind it the U
 ui/v2/Law.tsx [38] The Department in v2: how much noise you make, who keeps the rain off, the quiet job, and the man on the bench.
 ui/v2/MyWars.tsx [35] My Wars: you against one other captain, and the gangs who are fighting because of somebody else.
 ui/v2/Night.tsx [53] A night, by the hour. The clock stops, and the street goes dark one window at a time.
-ui/v2/Outfits.tsx [63] Everybody else: the Long Table seen from the door, the ones along the wall, and the ones outside on the pavement.
+ui/v2/Outfits.tsx [121] Everybody else: the Long Table seen from the door, the ones along the wall, and the ones outside on the pavement.
 ui/v2/Start.tsx [13] The ways in, for v2: the three that begin with nothing come first, and are told as v2 plays them.
 ui/v2/Street.tsx [83] The Corner in v2. While you are small it opens on the step: your few, the beat cop, the kids across the street. What you hold is
 ui/v2/bits.tsx [80] The small pieces that every v2 page is made of: fetching a page, a person's card, a list of things to press, a gauge.
 ui/v2/index.tsx [19] The second edition's screens. What is not listed here is the base game's own page.
 ui/v2/menu.ts [21] The side menu of v2: your own business, the family's, and the pages that open as you rise. To add a page, add a row.
 ui/v2/odds.ts [1] (no description)
-ui/v2/v2.css [200] The second edition. The same paper and ink; the dark rooms are the street scene's own palette.
-ui/v2/words.ts [43] The words that v2 adds, explained. They join the base game's glossary, so <T k="cred"> works on any page.
+ui/v2/v2.css [229] The second edition. The same paper and ink; the dark rooms are the street scene's own palette.
+ui/v2/words.ts [45] The words that v2 adds, explained. They join the base game's glossary, so <T k="cred"> works on any page.
 
 ## Checks (src/headless: tsx scripts that build worlds, play them and lint the text; there are no unit tests)
 npm run check:aims | headless/aims.ts [26] The season's aim (crews.ts): plays worlds as a soldier and as a capo and counts how often each kind of aim is met. An aim that

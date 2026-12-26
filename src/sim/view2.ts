@@ -1,4 +1,5 @@
 // Layer 2 views: the street map, the Family, the Ledger. Filtered through the fog like everything else.
+import { rules } from './ext';
 import { rankPhrase } from './text';
 import { titleOf } from './data/titles';
 import { deedsIn } from './hoodwork';
@@ -36,6 +37,8 @@ export const HUES = 11;
 /** Every outfit is drawn in a colour and a hatching that stay with it for good. The player's own outfit is always 0 (oxblood).
  *  The others take the first colour nobody living has, and keep it; only when more than eleven are standing do two share one. */
 export function patternOf(w: World): Map<number, number> {
+  const own = rules.colours(w);
+  if (own) return own;
   const pl = me(w);
   const out = new Map<number, number>();
   const all = Object.values(w.outfits).sort((a, b) => a.id - b.id);

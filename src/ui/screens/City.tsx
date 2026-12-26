@@ -1,5 +1,6 @@
 import { PlaceRun } from './Place';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { edition } from '../../edition/ui';
 import type { CityHouse, CityView, HoodHub, HubOutfit, HubShop, MapHood, MapView, OutfitRow, PersonRef, TimesView, VenueView } from '../../sim/viewtypes';
 import { sim } from '../client';
 import { Fold, Hover, Meter, setFolds, Loading, PersonLink, PlaceLink, T, useNav } from '../components';
@@ -11,6 +12,8 @@ import { HERITAGE_LABEL } from '../../sim/data/names';
 import type { Heritage } from '../../sim/types';
 
 const TIER = ['', 'I', 'II', 'III'];
+/** An outfit's name, with whatever the edition has to say about it. */
+function OutfitName(p: { id: number; hood?: number; children: ReactNode }) { const Own = edition.OutfitName; return Own ? <Own {...p} /> : <>{p.children}</>; }
 
 /** The last map jump the City tab acted on, so coming back to the tab later starts at the top instead of jumping again. */
 let handledMap = 0;
@@ -128,7 +131,7 @@ function Legend({ m }: { m: MapView }) {
       {outfits.map((o) => (
         <div key={o.id} className={`legend-row${o.mine ? ' mine' : ''}`}>
           <Swatch pattern={o.pattern} />
-          <span><b>{cap(o.name)}</b><br /><span className="small muted">{o.venues} {o.venues === 1 ? 'place' : 'places'} · {o.members} men{o.seat ? ' · a seat at the Commission' : ''}{o.atWarWithYou ? ' · at war with you' : ''}</span></span>
+          <span><b><OutfitName id={o.id}>{cap(o.name)}</OutfitName></b><br /><span className="small muted">{o.venues} {o.venues === 1 ? 'place' : 'places'} · {o.members} men{o.seat ? ' · a seat at the Commission' : ''}{o.atWarWithYou ? ' · at war with you' : ''}</span></span>
         </div>
       ))}
       <p className="small muted" style={{ marginTop: 10 }}>A dashed red edge means the precinct is under pressure there. Raids follow.</p>
@@ -181,7 +184,7 @@ function HoodPanel({ h, m, venues, byId, marked, onClose }: { h: MapHood; m: Map
         {h.rivalIncome !== undefined && <><dt>Theirs</dt><dd>about ${h.rivalIncome.toLocaleString()}</dd></>}
         {h.friends && <><dt>Friends</dt><dd>{h.friends.map((f, i) => <span key={f.id}>{i > 0 && ', '}<PersonLink p={f} /></span>)}</dd></>}
         {h.rivals && <><dt>Rivals</dt><dd>{h.rivals.map((f, i) => <span key={f.id}>{i > 0 && ', '}<PersonLink p={f} /></span>)}</dd></>}
-        <dt><Hover tip="Share of the places here. Presence is any at all, a foothold a quarter, control half, and dominion four in five. The more you hold, the more you hear of what happens here.">Held by</Hover></dt><dd>{h.control.length ? h.control.map((x, i) => { const o = byId.get(x.outfit); return <span key={x.outfit} className="held">{i > 0 && ' '}{o && <Swatch pattern={o.pattern} />} {o?.name ?? 'an outfit'} ({LEVEL_WORD[x.level]})</span>; }) : 'nobody'}</dd>
+        <dt><Hover tip="Share of the places here. Presence is any at all, a foothold a quarter, control half, and dominion four in five. The more you hold, the more you hear of what happens here.">Held by</Hover></dt><dd>{h.control.length ? h.control.map((x, i) => { const o = byId.get(x.outfit); return <span key={x.outfit} className="held">{i > 0 && ' '}{o && <Swatch pattern={o.pattern} />} {o ? <OutfitName id={o.id} hood={h.id}>{o.name}</OutfitName> : 'an outfit'} ({LEVEL_WORD[x.level]})</span>; }) : 'nobody'}</dd>
       </div>
       <Standing h={h} />
       <div className="tab-label"><span>WHAT IS HAPPENING HERE</span><span>{here.length}</span></div>
@@ -211,12 +214,12 @@ function Names({ list, limit = 6 }: { list: PersonRef[]; limit?: number }) {
 
 const TAKE_WORD = { yours: 'in your pocket', theirs: 'on another\'s payroll', nobody: 'nobody\'s' } as const;
 
-function Stake({ o }: { o: HubOutfit }) {
+function Stake({ o, hood }: { o: HubOutfit; hood: number }) {
   return (
     <div className={`stake${o.mine ? ' mine' : ''}`}>
       <div className="stake-head">
         <Swatch pattern={o.pattern} />
-        <span><b>{cap(o.name)}</b>{o.mine && <span className="small muted"> (yours)</span>}<br />
+        <span><b><OutfitName id={o.id} hood={hood}>{cap(o.name)}</OutfitName></b>{o.mine && <span className="small muted"> (yours)</span>}<br />
           <span className="small muted">{o.venues > 0 ? `${o.venues} ${o.venues === 1 ? 'place' : 'places'} held here` : 'holds nothing here'} · {o.based > 0 ? `${o.based} ${o.based === 1 ? 'man lives' : 'men live'} here` : 'nobody lives here'}</span></span>
       </div>
       {o.leaders.length > 0 && <p className="small stake-line"><b className="cond">The big men.</b> <Names list={o.leaders} /></p>}
@@ -276,7 +279,7 @@ function HoodHubView({ hub }: { hub: HoodHub }) {
         <div className="hub-col">
           <div className="tab-label"><span>WHO HAS A STAKE</span><span>{here} {here === 1 ? 'outfit' : 'outfits'}</span></div>
           {here === 0 && <p className="muted small">Nobody has a stake here yet. It is up for anyone with the nerve, and a few friends with bats.</p>}
-          {hub.outfits.map((o) => <Stake key={o.id} o={o} />)}
+          {hub.outfits.map((o) => <Stake key={o.id} o={o} hood={hub.id} />)}
         </div>
         <div className="hub-col">
           <div className="tab-label"><span>WHO MEANS YOU HARM HERE</span><span>{hub.opps.length}</span></div>

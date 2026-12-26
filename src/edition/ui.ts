@@ -1,6 +1,6 @@
 // What an edition may change about the screens: its title, where its saves live, its menu, its own pages, the way a new
 // game begins, and a card of its own that takes the whole window. The base game changes nothing.
-import type { ComponentType } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import type { Summary } from '../sim/viewtypes';
 import type { Screen } from '../ui/components';
 
@@ -18,6 +18,8 @@ export interface Edition {
   /** Something of the edition's is open that the clock waits for, and the card that shows it. */
   holding?: (s: Summary) => boolean;
   Overlay?: ComponentType;
+  /** An outfit's name on the map pages, with whatever the edition has to say about it. */
+  OutfitName?: ComponentType<{ id: number; hood?: number; children: ReactNode }>;
 }
 
 export const edition: Edition = { title: 'The Long Table', db: 'the-long-table' };

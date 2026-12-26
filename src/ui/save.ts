@@ -2,13 +2,14 @@
 import type { World } from '../sim/types';
 import { edition } from '../edition/ui';
 
-const DB = edition.db;
+// read when it is needed: an edition's screens are still being loaded when this file is
+const DB = () => edition.db;
 const STORE = 'saves';
 
 function open(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     try {
-      const req = indexedDB.open(DB, 1);
+      const req = indexedDB.open(DB(), 1);
       req.onupgradeneeded = () => req.result.createObjectStore(STORE);
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);

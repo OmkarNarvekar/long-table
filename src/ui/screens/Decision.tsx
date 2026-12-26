@@ -3,7 +3,7 @@ import type { Decision } from '../../sim/types';
 import type { DecisionView } from '../../sim/viewtypes';
 import { sim } from '../client';
 import { play } from '../sound';
-import { Named, type StoryLetter, useNav } from '../components';
+import { BLANK, Named, T, type StoryLetter, useNav } from '../components';
 import { JOB_ART, LETTER_ART, MOMENT_ART, Vignette } from '../art';
 
 const STAMPS: Record<string, string> = {
@@ -84,7 +84,7 @@ export function DecisionCard({ d, done, setDone }: { d: DecisionView; done?: Ans
         <Vignette k={artFor(shown)} />
         <div className="stamp"><span>{typeof shown.ctx?.stamp === 'string' ? shown.ctx.stamp : STAMPS[shown.kind] ?? 'A MATTER'}</span><span>{sim.latest?.dateLong}</span></div>
         <h2 id="dec-title">{shown.title}</h2>
-        <div className="body">{(() => { const seen = new Set<number>(); return shown.text.split('\n\n').map((p, i) => <p key={i}><Named text={p} who={(shown as DecisionView).who} seen={seen} /></p>); })()}</div>
+        <div className="body">{(() => { const seen = new Set<number>(); return shown.text.split('\n\n').map((p, i) => <p key={i}><Named text={p} who={(shown as DecisionView).who} seen={seen} /></p>); })()}{BLANK.test(shown.text) && <p className="small muted"><T k="blank">The blanks</T> are words that you don't know yet.</p>}</div>
         {!done && (
           <div className="opts">
             {shown.options.map((o, i) => (
