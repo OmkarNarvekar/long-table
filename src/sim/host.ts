@@ -34,6 +34,8 @@ import { cmdHeir, cmdKin, cmdMatch, kinView, matchView } from './kinview';
 import { setPlace, type PlaceSetting } from './ground';
 import { migrate } from './migrate';
 import { wire } from './wire';
+import { ext } from './ext';
+import { install } from '../edition/sim';
 import { cmdHand } from './chainletters';
 import { clearHalt, cmdRounds, type RoundsCmd } from './rounds';
 import { jobPlanView, lawView, seatsView, workView, yardView } from './view3';
@@ -119,7 +121,8 @@ export type Query =
   | { q: 'room' }
   | { q: 'asks'; id: number }
   | { q: 'ask'; id: number; key: string; sub?: string; on?: string[] }
-  | { q: 'tosee' };
+  | { q: 'tosee' }
+  | { q: 'ext'; page: string; arg?: unknown };
 
 export type Command =
   | { c: 'new'; opts: NewGameOpts }
@@ -188,7 +191,8 @@ export type Command =
   | { c: 'way'; who: number; key: string; sub?: string }
   | { c: 'plot'; op: 'table' | 'go' | 'off' | 'out'; id: number; who?: number }
   | { c: 'payback'; id: number }
-  | { c: 'takeback'; id: number };
+  | { c: 'takeback'; id: number }
+  | { c: 'ext'; act: string; arg?: unknown };
 
 export class SimHost {
   w?: World;
@@ -203,15 +207,17 @@ export class SimHost {
   /** A moment the player chose to keep in the Back Room, to come back to after trying something wild. */
   private kept?: { json: string; day: number };
 
-  constructor() { wire(); }
+  constructor() { install(); wire(); }
 
   /** A later start waiting for the city to live through the years before it. */
   private start?: { opts: NewGameOpts; target: number; year: number };
 
-  newGame(opts: NewGameOpts) {
-    this.w = newWorld(opts); this.c = ctxOf(this.w); this.paused = true; this.reading = false; this.snaps = []; this.start = undefined; this.noticedEnd = undefined;
+  newGame(given: NewGameOpts) {
+    const opts = ext.prepare(given);
+    this.w = newWorld(opts); this.c = ctxOf(this.w); ext.found(this.c, opts); this.paused = true; this.reading = false; this.snaps = []; this.start = undefined; this.noticedEnd = undefined;
     const year = opts.startYear && opts.startYear > 1920 ? Math.round(opts.startYear) : 0;
     if (year) { this.w.player.auto = true; this.start = { opts, target: dayOf(year), year }; return; }
+    if (ext.begin(this.c, opts)) return;
     beginLife(this.c, { path: opts.path ?? 'soldier', heritage: opts.heritage ?? 'italian', firstName: opts.firstName, houseName: opts.houseName });
   }
 
@@ -226,16 +232,19 @@ export class SimHost {
     if (w.day < start.target) return { year: yearOf(w.day), to: start.year, done: false };
     w.player.auto = false;
     const o = start.opts;
-    beginLife(c, { path: o.path ?? 'soldier', heritage: o.heritage ?? 'italian', firstName: o.firstName, houseName: o.houseName }, start.year);
+    if (!ext.begin(c, o, start.year)) beginLife(c, { path: o.path ?? 'soldier', heritage: o.heritage ?? 'italian', firstName: o.firstName, houseName: o.houseName }, start.year);
     this.start = undefined;
     return { year: start.year, to: start.year, done: true };
   }
   load(world: World) { this.w = world; delete (this.w as Partial<World>).idx; this.c = ctxOf(this.w); migrate(this.c); this.paused = true; this.reading = false; this.snaps = []; this.noticedEnd = this.w.ended?.day; }
 
+  /** The player is in the middle of something the clock waits for. */
+  private held(): boolean { const p = this.w!.player; return !!(p.talk || p.room || p.pen?.hour) || ext.holding(this.w!); }
+
   /** Advance by wall-clock time. Pauses itself when a decision is waiting. */
   frame(ms: number): boolean {
     // the clock stands still while the player is sitting down with somebody
-    if (!this.w || !this.c || this.paused || this.reading || this.w.pending.length || this.w.player.talk || this.w.player.room || this.w.player.pen?.hour) return false;
+    if (!this.w || !this.c || this.paused || this.reading || this.w.pending.length || this.held()) return false;
     this.acc += (ms / 1000) * SPEEDS[this.speed];
     let moved = false;
     let guard = 0;
@@ -243,7 +252,7 @@ export class SimHost {
       this.acc -= 1;
       advanceDay(this.c);
       moved = true;
-      if (this.w.pending.length || this.w.player.talk || this.w.player.room || this.w.player.pen?.hour) { this.acc = 0; break; }
+      if (this.w.pending.length || this.held()) { this.acc = 0; break; }
       // the rounds hand the day back: a hearing, a hurt, a riot, a release
       if (this.w.player.rounds?.halt) { this.paused = true; this.acc = 0; break; }
       // the book is full, or the house is finished: stop the clock once, so the last chapter can be read
@@ -257,10 +266,10 @@ export class SimHost {
 
   step(days: number) {
     if (!this.w || !this.c) return;
-    for (let i = 0; i < days; i++) { advanceDay(this.c); if (this.w.pending.length || this.w.player.talk || this.w.player.room || this.w.player.pen?.hour || this.w.player.rounds?.halt) break; }
+    for (let i = 0; i < days; i++) { advanceDay(this.c); if (this.w.pending.length || this.held() || this.w.player.rounds?.halt) break; }
   }
 
-  summary(): Summary | undefined { return this.w ? { ...summary(this.w, this.speed, this.paused), calls: { ...callsNow(this.w), yard: penCount(this.w) ?? yardCount(this.w), rackets: racketsCount(this.w) } } : undefined; }
+  summary(): Summary | undefined { return this.w ? { ...summary(this.w, this.speed, this.paused), calls: { ...callsNow(this.w), yard: penCount(this.w) ?? yardCount(this.w), rackets: racketsCount(this.w), ...ext.calls(this.w) }, ext: ext.brief(this.w) } : undefined; }
 
   query(q: Query): unknown {
     const w = this.w;
@@ -315,6 +324,7 @@ export class SimHost {
       case 'asks': return askList(w, q.id);
       case 'ask': return askView(w, q.id, q.key, q.sub, q.on);
       case 'tosee': return toSee(w);
+      case 'ext': return ext.query(w, q.page, q.arg);
       case 'kept': return this.kept ? { day: this.kept.day, label: fmtDate(this.kept.day) } : null;
     }
   }
@@ -352,6 +362,7 @@ export class SimHost {
       case 'ask': return ask(this.c, cmd.who, cmd.key, cmd.sub, cmd.on);
       case 'way': return takeWay(this.c, cmd.who, cmd.key, cmd.sub);
       case 'plot': return cmdPlot(this.c, cmd.op, cmd.id, cmd.who);
+      case 'ext': return ext.command(this.c, cmd.act, cmd.arg);
       case 'payback': return cmdWord(this.c, cmd.id);
       case 'takeback': return cmdTakeBack(this.c, cmd.id);
       case 'interfere': return cmdInterfere(this.c, cmd.op, cmd.key);

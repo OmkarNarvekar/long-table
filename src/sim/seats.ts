@@ -1,5 +1,6 @@
 // Seats of power: offices held by named people. A small house that owns the right seats can outweigh a big one
 // that owns streets. Holds are read off the person in the seat: an envelope, a secret, a debt, a feeling.
+import { rules } from './ext';
 import { eraMod, stanceMod } from './era';
 import { dateOf, dayOf, YEAR, yearOf } from './calendar';
 import { COURTS, holderHeritage, integrityOdds, PAPERS, PARISHES, SEAT_DEFS, UNIONS } from './data/seats';
@@ -22,7 +23,7 @@ export const seatsOf = (w: World) => w.seats ?? [];
 export const seatOpen = (w: World, s: Seat) => yearOf(w.day) >= s.opens;
 export const holderOf = (w: World, s: Seat): Person | undefined => { const p = P(w, s.holder); return isAlive(p) ? p : undefined; };
 export function seatOfPerson(w: World, id: number): Seat | undefined { return seatsOf(w).find((s) => s.holder === id); }
-const liveOutfits = (w: World) => Object.values(w.outfits).filter((o) => !o.dissolved);
+const liveOutfits = (w: World) => Object.values(w.outfits).filter((o) => !o.dissolved && !o.small);
 
 // ---------------------------------------------------------------- the board
 
@@ -356,7 +357,7 @@ export function racketBoost(w: World, oid: number, racket: string, hood: number)
       if (f > 0) m += 0.12 * f;
     }
   }
-  return m;
+  return m * rules.income(w, oid, racket, hood);
 }
 
 function appointerCover(w: World, s: Seat): Map<number, number> {

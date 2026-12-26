@@ -1,5 +1,6 @@
 // The organisation brain. Each season every AI outfit scores its situation, picks a goal, and turns the goal
 // into operations handed to named men, who may do them well, badly, or not at all.
+import { rules } from './ext';
 import { hardness, leaveAlone } from './corner/raids';
 import { yearOf } from './calendar';
 import { eraAdd, eraMod } from './era';
@@ -141,7 +142,7 @@ export function expansionTarget(c: Ctx, o: Outfit): Venue | undefined {
     let s = v.tier * 3 + w.hoods[v.hood].wealth + (mine.has(v.hood) ? 4 : 0) + rng.next() * 3;
     if (v.owner !== undefined) {
       const def = w.outfits[v.owner];
-      if (!def || def.dissolved) continue;
+      if (!def || def.dissolved || !rules.mayTake(w, o, v)) continue;
       let ds = strengths.get(def.id);
       if (ds === undefined) strengths.set(def.id, (ds = outfitStrength(w, def)));
       const ratio = strength / Math.max(1, ds);

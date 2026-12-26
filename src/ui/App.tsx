@@ -28,6 +28,7 @@ import { EpilogueBook, type EpilogueAct } from './screens/Epilogue';
 import { play, setSoundEnabled, soundEnabled } from './sound';
 import { exportWorld, saveWorld } from './save';
 import type { World } from '../sim/types';
+import { edition, type MenuGroup } from '../edition/ui';
 
 const NAV_GROUPS: { title: string; keys: Screen[] }[] = [
   { title: 'Your house', keys: ['house', 'dossier', 'threads', 'board'] },
@@ -35,8 +36,8 @@ const NAV_GROUPS: { title: string; keys: Screen[] }[] = [
   { title: 'Law and order', keys: ['seats', 'law', 'yard'] },
   { title: 'The record', keys: ['chronicle'] },
   { title: 'Cheats', keys: ['backroom'] },
-]
-const NAV_ALL: Record<Screen, { label: string; kbd: string }> = {
+];
+const NAV_ALL: Partial<Record<Screen, { label: string; kbd: string }>> = {
   house: { label: 'The House', kbd: 'H' },
   dossier: { label: 'The Dossier', kbd: 'D' },
   board: { label: 'The Board', kbd: 'B' },
@@ -53,13 +54,17 @@ const NAV_ALL: Record<Screen, { label: string; kbd: string }> = {
   chronicle: { label: 'The Chronicle', kbd: 'N' },
   backroom: { label: 'The Back Room', kbd: 'R' },
 };
-const NAV: { key: Screen; label: string; kbd: string }[] = NAV_GROUPS.flatMap((g) => g.keys.map((key) => ({ key, ...NAV_ALL[key] })));
+const MENU: MenuGroup[] = NAV_GROUPS.map((g) => ({ title: g.title, items: g.keys.map((key) => ({ key, ...NAV_ALL[key]! })) }));
+const menuOf = (s?: Summary): MenuGroup[] => (s && edition.menu ? edition.menu(s) : MENU);
+const open = (s?: Summary) => !!s && !!edition.holding?.(s);
 
 /** The engraving at the head of a page. The dossier has a portrait there already, the chronicle a title page and the department its figures. */
 const PAGE_ART: Partial<Record<Screen, ArtKey>> = {
   house: 'street', board: 'alley', family: 'table', city: 'piers', rackets: 'bar', work: 'truck', seats: 'court', war: 'car',
   threads: 'envelope', yard: 'bars', ledger: 'vault', backroom: 'cards',
 };
+
+const Start = edition.Start ?? StartScreen;
 
 export function App() {
   const [ready, setReady] = useState(false);
@@ -149,12 +154,13 @@ export function App() {
   const [answered, setAnswered] = useState<Answered>();
   const answeredOpen = useRef(false);
   answeredOpen.current = !!answered;
-  const elsewhere = !!summary?.talk || !!summary?.room || !!summary?.hour;
+  const held = open(summary);
+  const elsewhere = !!summary?.talk || !!summary?.room || !!summary?.hour || held;
   useEffect(() => { if (answered && elsewhere) { setAnswered(undefined); sim.command({ c: 'read' }); } }, [answered, elsewhere]);
-  const nothingPending = !!summary && summary.pending.length === 0 && !summary.talk && !summary.room && !summary.hour && !story && !answered && score === undefined;
+  const nothingPending = !!summary && summary.pending.length === 0 && !summary.talk && !summary.room && !summary.hour && !held && !story && !answered && score === undefined;
   useEffect(() => { if (started && ending && !ending.shown && nothingPending) setEpiOpen(true); }, [started, ending, nothingPending]);
   // a letter arrives: paper on the desk
-  const letterId = story ? -1 : summary?.talk ? -2 : summary?.room ? -3 : summary?.hour ? -4 : summary?.pending[0]?.id;
+  const letterId = story ? -1 : summary?.talk ? -2 : summary?.room ? -3 : summary?.hour ? -4 : held ? -5 : summary?.pending[0]?.id;
   useEffect(() => { if (started && letterId !== undefined) play('letter'); }, [started, letterId]);
   const endEpilogue = (a: EpilogueAct) => {
     setEpiOpen(false);
@@ -189,10 +195,10 @@ export function App() {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (sim.latest?.pending.length || sim.latest?.talk || sim.latest?.room || sim.latest?.hour || scoreOpen.current || storyOpen.current || answeredOpen.current || epiRef.current) return;
+      if (sim.latest?.pending.length || sim.latest?.talk || sim.latest?.room || sim.latest?.hour || open(sim.latest) || scoreOpen.current || storyOpen.current || answeredOpen.current || epiRef.current) return;
       if (e.key === ' ') { e.preventDefault(); sim.command({ c: 'pause', paused: !sim.latest?.paused }); return; }
       if (/^[1-5]$/.test(e.key)) { sim.command({ c: 'speed', speed: Number(e.key) }); return; }
-      const item = NAV.find((n) => n.kbd.toLowerCase() === e.key.toLowerCase());
+      const item = menuOf(sim.latest).flatMap((g) => g.items).find((n) => n.kbd.toLowerCase() === e.key.toLowerCase());
       if (item && !e.metaKey && !e.ctrlKey) go(item.key);
     };
     window.addEventListener('keydown', onKey);
@@ -200,27 +206,28 @@ export function App() {
   }, [started, go]);
 
   if (!ready) return <div className="loading">Setting the table…</div>;
-  if (!started) return <><HalftoneDefs /><EngravingDefs /><TipProvider><StartScreen onStarted={() => { setStarted(true); go('house'); }} /></TipProvider></>;
+  if (!started) return <><HalftoneDefs /><EngravingDefs /><TipProvider><Start onStarted={() => { setStarted(true); go(edition.home ?? 'house'); }} /></TipProvider></>;
 
   const s = summary;
+  const Own = edition.screens?.[screen];
   const decision = s?.pending[0];
   return (
     <NavCtx.Provider value={nav}>
       <PlacesCtx.Provider value={placesCtx}>
       <TipProvider>
         <HalftoneDefs /><EngravingDefs />
-        <div className="app" inert={epiOpen && !decision && !answered && !story && !s?.talk && !s?.room && !s?.hour ? true : undefined}>
+        <div className="app" inert={epiOpen && !decision && !answered && !story && !s?.talk && !s?.room && !s?.hour && !held ? true : undefined}>
           <header className="masthead">
-            <div className="title">The Long Table<small>the {s?.houseName} house</small></div>
+            <div className="title">{edition.title}<small>the {s?.houseName} house</small></div>
             <div className="date" title={s?.era?.line}>{s?.dateLong}{s?.era && <small>{s.era.name}</small>}</div>
             {s?.player && <div className="stat"><span><b>{s.player.first} {s.player.last}</b>, {s.player.age} · {money(s.player.wealth)}</span></div>}
             {s?.player && <Hover as="div" className="stat" tip="Hours left today for dealing with people and planning work. Six every morning, and a seventh if you keep a man to drive you."><span className="evenings">{Array.from({ length: s.player.apMax }, (_, i) => <i key={i} className={i < s.player!.ap ? 'on' : ''} />)}</span><span>{s.player.ap}h today</span></Hover>}
             <Speed s={s} />
           </header>
           <nav className="rail" aria-label="Screens">
-            {NAV_GROUPS.map((g) => <div className="grp" key={g.title} role="group" aria-label={g.title}>
+            {menuOf(s).map((g) => <div className="grp" key={g.title} role="group" aria-label={g.title}>
               <h4>{g.title}</h4>
-              {g.keys.map((key) => <button key={key} className={screen === key ? 'on' : ''} onClick={() => go(key)}><span>{NAV_ALL[key].label}{(key === 'law' || key === 'seats' || key === 'yard' || key === 'rackets') && s?.calls?.[key] && <Waiting c={s.calls[key]!} />}</span><kbd>{NAV_ALL[key].kbd}</kbd></button>)}
+              {g.items.map(({ key, label, kbd }) => <button key={key} className={screen === key ? 'on' : ''} onClick={() => go(key)}><span>{label}{s?.calls?.[key] && <Waiting c={s.calls[key]!} />}</span><kbd>{kbd}</kbd></button>)}
             </div>)}
             <div className="spacer" />
             <div className="foot">
@@ -235,7 +242,8 @@ export function App() {
           </nav>
           <main className="page" ref={mainRef}>
             {s?.away && <div className="away-banner" role="status"><b>OVERSEAS.</b> You have been in uniform since {s.away.since}{s.away.where ? `, ${s.away.where}` : ''}. Your people answer your letters and keep your chair warm; there are no hours in the day for anything here until you come home, around {s.away.until}.</div>}
-            {PAGE_ART[screen] && !s?.away && <Vignette key={`art-${screen}`} k={PAGE_ART[screen]} className="page-art" />}
+            {!Own && PAGE_ART[screen] && !s?.away && <Vignette key={`art-${screen}`} k={PAGE_ART[screen]} className="page-art" />}
+            {Own ? <Own /> : <>
             {screen === 'house' && <HouseScreen id={houseId} />}
             {screen === 'dossier' && <DossierScreen id={person} />}
             {screen === 'board' && <BoardScreen />}
@@ -251,6 +259,7 @@ export function App() {
             {screen === 'ledger' && <LedgerScreen />}
             {screen === 'chronicle' && <ChronicleScreen />}
             {screen === 'backroom' && <BackRoomScreen />}
+            </>}
           </main>
           <aside className="paper" aria-label="Latest news">
             <h3>The Morning Paper</h3>
@@ -261,8 +270,8 @@ export function App() {
         </div>
         {/* sheets opened from a page land here: over the page, under any letter that arrives */}
         <div id="sheets" />
-        {story ? <StoryCard l={story} onClose={closeStory} /> : s?.talk ? <TalkCard /> : s?.room ? <RoomCard /> : s?.hour ? <HourCard /> : score !== undefined ? <ScoreOverlay key={score} id={score} note={due === score && first?.kind === 'score_tonight' ? first.text : undefined} onClose={closeScore} /> : (decision || answered) && (aside && !answered ? <div className="letter-aside" role="region" aria-label="A letter is waiting"><span>A letter is waiting for your answer: <i>{decision!.title}</i></span><button type="button" className="btn primary" onClick={() => setAside(false)}>Back to the letter</button></div> : <DecisionCard d={(decision ?? answered?.d)!} done={answered} setDone={setAnswered} />)}
-        {epiOpen && !decision && !answered && !story && !s?.talk && !s?.room && !s?.hour && <EpilogueBook onAct={endEpilogue} />}
+        {story ? <StoryCard l={story} onClose={closeStory} /> : s?.talk ? <TalkCard /> : s?.room ? <RoomCard /> : s?.hour ? <HourCard /> : held && edition.Overlay ? <edition.Overlay /> : score !== undefined ? <ScoreOverlay key={score} id={score} note={due === score && first?.kind === 'score_tonight' ? first.text : undefined} onClose={closeScore} /> : (decision || answered) && (aside && !answered ? <div className="letter-aside" role="region" aria-label="A letter is waiting"><span>A letter is waiting for your answer: <i>{decision!.title}</i></span><button type="button" className="btn primary" onClick={() => setAside(false)}>Back to the letter</button></div> : <DecisionCard d={(decision ?? answered?.d)!} done={answered} setDone={setAnswered} />)}
+        {epiOpen && !decision && !answered && !story && !s?.talk && !s?.room && !s?.hour && !held && <EpilogueBook onAct={endEpilogue} />}
         {toast && <div className="toast" role="status">{toast}</div>}
       </TipProvider>
       </PlacesCtx.Provider>

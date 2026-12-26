@@ -47,6 +47,7 @@ import { wireYard } from './yard';
 import { wirePen } from './pen';
 import { wireTroubles } from './troubles/letters';
 import { wireScores } from './heist';
+import { ext } from './ext';
 
 let done = false;
 
@@ -123,4 +124,5 @@ export function wire() {
   wirePen();
   wireTroubles();
   wireScores();
+  ext.wire();
 }

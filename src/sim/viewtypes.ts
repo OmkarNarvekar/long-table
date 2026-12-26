@@ -297,7 +297,9 @@ export interface Summary {
   room?: boolean;
   hour?: boolean;
   /** Who is waiting on him, at the Department, in the seats of power and at the Yard. */
-  calls?: { law?: CallCount; seats?: CallCount; yard?: CallCount; rackets?: CallCount };
+  calls?: { law?: CallCount; seats?: CallCount; yard?: CallCount; rackets?: CallCount } & Record<string, CallCount | undefined>;
+  /** Whatever an extension's own screens need on every frame (ext.ts). */
+  ext?: unknown;
 }
 
 // ---------------------------------------------------------------- layer 2
