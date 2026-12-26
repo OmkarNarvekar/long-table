@@ -1,4 +1,4 @@
-// His table. Every couple of months the people of his neighbourhoods come to see him, a few at a time, and he has an evening's worth of
+// His table. Once a month the people of his neighbourhoods come to see him, a few at a time, and he has an evening's worth of
 // time for three of them. Everybody waits at least a month, and there is a second word before anybody gives up. What he settles
 // comes back: the same person, years later, better or worse for it.
 import { fmtMonth, YEAR } from '../calendar';
@@ -128,7 +128,7 @@ function crowd(w: World): Person[] {
 }
 const outsider = (c: Ctx): Person | undefined => { const { w, rng } = c, o = me(w).outfitId, l = [...ensureIndex(w).alive].map((id) => w.people[id]).filter((p) => p.outfitId !== null && p.outfitId !== o && p.sex === 'm' && !isInside(w, p) && p.rank !== 'boss'); return l.length ? rng.pick(l) : undefined; };
 function heard(w: World, key: string): boolean { return cornerOf(w).recent.includes(key); }
-function told(w: World, key: string) { const r = cornerOf(w).recent; r.push(key); if (r.length > 90) r.splice(0, r.length - 90); }
+function told(w: World, key: string) { const r = cornerOf(w).recent; r.push(key); if (r.length > 220) r.splice(0, r.length - 220); }
 
 /** Somebody new, about something that hasn't been heard at this table for a long time. */
 function newcomer(c: Ctx, pool: Person[]): Omit<Waiting, 'since' | 'until'> | undefined {
@@ -168,21 +168,25 @@ export function courtMonthly(c: Ctx) {
   }
   if (busy(w)) return;
   const late = k.waiting.filter((x) => !x.warned && x.until - w.day <= 32);
-  if (late.length && k.seats > 0) { for (const x of late) x.warned = true; courtHooks.raise?.(c, 'cn_urgent', { n: late.length }); }
-  if (w.day < (k.stand ?? 0) || !(ownPlaces(w).length || pl.rank !== 'associate')) return;
-  k.stand = w.day + rng.int(55, 85);
+  // whoever is about to give up gets a letter: his own, or a line in the one that says who has come tonight
+  const warn = () => { if (!late.length || k.seats <= 0) return; for (const x of late) x.warned = true; courtHooks.raise?.(c, 'cn_urgent', { n: late.length }); };
+  if (!(ownPlaces(w).length || pl.rank !== 'associate')) return warn();
+  // every month there is a fresh pot, whether anybody new comes or not
+  const spent = k.seats < SEATS; k.seats = SEATS; k.stand = w.day + 30;
   const pool = crowd(w), quiet = rng.chance(k.type === 'ghost' ? 0.2 : 0.1);
-  if (quiet) { mark(w, 'Nobody came to the table. It was a quiet month, or everybody had heard something.'); return; }
+  if (quiet) { mark(w, 'Nobody came to the table. It was a quiet month, or everybody had heard something.'); return warn(); }
   const n = lim((k.type === 'king' ? 4 : 3) + (rng.chance(0.5) ? 1 : 0) + (rng.chance(0.25) ? 1 : 0) - (k.waiting.length > 1 ? 1 : 0) - (w.day - k.since < YEAR ? 1 : 0), 2, 5);
   const add = (x: Omit<Waiting, 'since' | 'until'>) => { k.waiting.push({ ...x, since: w.day, until: w.day + rng.int(48, 80) }); };
   const due = k.seeds.filter((s) => s.due <= w.day).slice(0, 2);
   for (const s of due) { k.seeds = k.seeds.filter((y) => y !== s); const p = P(w, s.who); if (isAlive(p) && !isInside(w, p) && !k.waiting.some((x) => x.who === s.who)) add({ id: nid(w), k: s.k, who: s.who, about: s.about, v: rng.int(0, 5), back: { k: s.k, o: s.o, day: s.day } }); }
+  const was = k.waiting.length;
   while (k.waiting.length < n) { const had = new Set(k.waiting.map((x) => x.who)), x = newcomer(c, pool.filter((p) => !had.has(p.id))); if (!x) break; add(x); }
   if (!k.waiting.length) return;
-  k.seats = SEATS;
+  if (k.waiting.length === was && !due.length && !spent) return warn();
+  for (const x of late) x.warned = true;
   once(w, 'table', `The first time that somebody came to you with their hat in their hands. It was ${nm(P(w, k.waiting[0].who)!)}.`);
   if (w.player.manner?.on) { const t = playTable(c); courtHooks.raise?.(c, 'cn_played', { t: t.slice(0, 1400) }); return; }
-  courtHooks.raise?.(c, 'cn_waiting', { n: k.waiting.length });
+  courtHooks.raise?.(c, 'cn_waiting', { n: k.waiting.length, late: late.length });
 }
 /** He was never seen. He does something about it. */
 function gone(c: Ctx, x: Waiting) {
@@ -216,8 +220,8 @@ export function courtAct(c: Ctx, id: number, key: string): string {
   const ok = rng.chance(chanceOf(w, o)), [good, bad] = o.out.split('||'), text = tell(ok ? good : bad ?? good, p, b), m = ok ? 1 : 0.35;
   if (cost) spend(w, cost, `at the table, for ${nm(p)}`);
   if (o.f.gain) earn(w, era(w, o.f.gain), `at the table, from ${nm(p)}`);
-  const a = Object.fromEntries(Object.entries(o.f.a).map(([q, n]) => [q, n! > 0 ? n! * m * 0.55 : n! * 0.55])) as Partial<Record<Axis, number>>;
-  deed(w, a); moveSentiment(w, p.hood, me(w).outfitId, (a.love ?? 0) * 0.5, (a.fear ?? 0) * 0.5);
+  const a = Object.fromEntries(Object.entries(o.f.a).map(([q, n]) => [q, n! > 0 ? n! * m * 0.36 : n! * 0.36])) as Partial<Record<Axis, number>>;
+  deed(w, a); moveSentiment(w, p.hood, me(w).outfitId, (a.love ?? 0) * 0.4, (a.fear ?? 0) * 0.4);
   if (o.f.h) addHeat(w, p.hood, o.f.h);
   const f = o.f.p * (o.f.p > 0 ? m : 1);
   if (f > 0) remember(w, p.id, me(w).id, { kind: 'debt', act: 'table_helped', w: f }); else if (f < 0) remember(w, p.id, me(w).id, { kind: 'slight', act: 'table_refused', w: -f });

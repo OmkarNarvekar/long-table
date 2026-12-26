@@ -5,7 +5,7 @@
 import { SimHost } from '../sim/host';
 import { cornerAct, cornerView, type CornerView } from '../sim/corner/view';
 import { cornerMonthly } from '../sim/corner';
-import { cornerOf } from '../sim/corner/kit';
+import { cornerOf, oldMan } from '../sim/corner/kit';
 import { CASES, QUARRELS } from '../sim/corner/cases';
 import { CATCHES, NEEDS } from '../sim/corner/asks';
 import { courtAct, options, story, tell } from '../sim/corner/court';
@@ -112,12 +112,12 @@ console.log('C. The promises');
   const x = w(), k = cornerOf(x), month = () => { x.day += 31; x.pending = []; x.player.room = undefined; pl().prisonUntil = undefined; pl().inside = undefined; pl().away = undefined; cornerMonthly(c()); };
   k.waiting = []; k.stand = 0; k.seeds = []; x.player.manner = undefined; k.type = undefined;
   let urgent = 0, came = 0, wait = 999, early = false; const seen = new Map<number, number>();
-  for (let i = 0; i < 40; i++) { month(); if (x.pending.some((d) => d.kind === 'cn_urgent')) urgent++; const now = new Set(k.waiting.map((q) => q.id)); for (const q of k.waiting) { if (!seen.has(q.id)) { seen.set(q.id, x.day); came++; wait = Math.min(wait, q.until - x.day); } if (q.warned === undefined && q.until - x.day <= 0) early = true; } for (const [id, d] of seen) if (d > 0 && !now.has(id)) { if (x.day - d < 31) early = true; seen.set(id, -1); } }
-  say(came > 20 && urgent > 8, 'people come, and are spoken of twice if nobody sees them', `${came} in 40 months, ${urgent} second letters`); say(!early && wait >= 32, 'nobody leaves within the month', `${wait} days at least`);
+  for (let i = 0; i < 40; i++) { month(); if (x.pending.some((d) => d.kind === 'cn_urgent' || (d.kind === 'cn_waiting' && Number(d.ctx?.late) > 0))) urgent++; const now = new Set(k.waiting.map((q) => q.id)); for (const q of k.waiting) { if (!seen.has(q.id)) { seen.set(q.id, x.day); came++; wait = Math.min(wait, q.until - x.day); } if (q.warned === undefined && q.until - x.day <= 0) early = true; } for (const [id, d] of seen) if (d > 0 && !now.has(id)) { if (x.day - d < 31) early = true; seen.set(id, -1); } }
+  say(came > 20 && urgent > 8, 'people come, and are spoken of twice if nobody sees them', `${came} in 40 months, ${urgent} second letters`); k.seats = 0; month(); say(k.seats === 3, 'the pot is fresh every month'); say(!early && wait >= 32, 'nobody leaves within the month', `${wait} days at least`);
   k.waiting = []; k.stand = 0; for (let i = 0; i < 12 && k.waiting.length < 4; i++) { k.stand = 0; month(); }
   const n = k.waiting.length; k.seats = 3; let ok = 0; for (const q of [...k.waiting]) { const b = k.waiting.length, o = options(x, q).find((y) => !y.free)!; pl().wealth = 90000; courtAct(c(), q.id, o.key); if (k.waiting.length < b) ok++; } say(ok === Math.min(3, n), 'there is time for three', `${ok} of ${n}`);
   k.waiting = []; k.seats = 3; k.stand = 0; x.player.manner = { k: 'hard', on: true }; month(); if (!k.waiting.length && k.seats === 3) { k.stand = 0; month(); } say(k.seats < 3 || x.pending.some((d) => d.kind === 'cn_played'), 'left alone, he sees them the way that he usually does'); x.player.manner = undefined;
-  const e = k.env; e.sus = 0; for (let i = 0; i < 12; i++) { e.due = 400; e.gave = 200; envelopeMonthly(c()); } const half = e.sus; e.sus = 0; for (let i = 0; i < 12; i++) { e.expect = 0; e.due = 400; e.gave = 400; envelopeMonthly(c()); } say(half > 25 && e.sus === 0, 'half an envelope is noticed within the year, and a whole one never', `suspicion ${Math.round(half)}`);
+  const e = k.env; e.sus = 0; for (let i = 0; i < 12; i++) { e.due = 400; e.gave = 200; envelopeMonthly(c()); } const half = e.sus; e.sus = 0; for (let i = 0; i < 12; i++) { e.expect = 0; e.due = 400; e.gave = 400; envelopeMonthly(c()); } if (!oldMan(x)) console.log('  --   nobody above him to send an envelope to'); else say(half > 25 && e.sus === 0, 'half an envelope is noticed within the year, and a whole one never', `suspicion ${Math.round(half)}`);
   const v = ownPlaces(x)[0]; if (v?.book) { v.book.fit = v.book.fit.filter((q) => q !== 'steel' && q !== 'gun'); const a = hardness(x, v); v.book.fit.push('steel', 'gun'); say(hardness(x, v) > a, 'a steel door and a gun put them off'); }
   for (const kind of ['cn_ride', 'cn_dinner', 'cn_rules', 'cn_name', 'cn_fall', 'cn_heir', 'cn_short', 'cn_sold', 'cn_table_found', 'cn_owner', 'cn_theft', 'cn_held', 'cn_lost']) {
     const other = members(x, x.outfits[pl().outfitId!]).find((p) => p.id !== pl().id)!, snap = JSON.stringify({ ...x, idx: undefined });

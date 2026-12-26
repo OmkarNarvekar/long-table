@@ -264,11 +264,11 @@ scripts/voice-lint.mjs [75] The blacklist from docs/VOICE.md, as a grep. It read
 ## src/sim/corner
 sim/corner/asks.ts [78] Small things that people want, and what they leave out. A need and a catch are drawn apart from each other and told together, so
 sim/corner/cases.ts [223] The people who come to his table, and what they have come about. A case is told in one of several ways, is answered, and in most
-sim/corner/court.ts [260] His table. Every couple of months the people of his neighbourhoods come to see him, a few at a time, and he has an evening's wo...
+sim/corner/court.ts [264] His table. Once a month the people of his neighbourhoods come to see him, a few at a time, and he has an evening's worth of
 sim/corner/envelope.ts [27] The envelope. What goes up out of the player's places used to go by itself; now he can fill it as he likes. Leave it alone and
 sim/corner/index.ts [23] The corner, month by month. What it is made of is in docs/CORNER.md.
 sim/corner/kit.ts [59] The small things every part of the corner uses: the state, money of the day, what the street remembers.
-sim/corner/letters.ts [150] The letters of the corner: somebody is waiting, somebody is coming, somebody has noticed. A letter that only says that there is
+sim/corner/letters.ts [152] The letters of the corner: somebody is waiting, somebody is coming, somebody has noticed. A letter that only says that there is
 sim/corner/life.ts [112] What it is all for: the dream he is putting money by for, the small signs that he is somebody on that street, the thing he is t...
 sim/corner/money.ts [194] Money that the old man may or may not hear about: what comes of the envelope each month, the angles (a person, a place and a need,
 sim/corner/name.ts [150] What the street calls him. Every month what he is and what he has done pull at a few lines (love, fear, money and the rest), the

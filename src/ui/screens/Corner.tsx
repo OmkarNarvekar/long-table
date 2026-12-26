@@ -97,8 +97,8 @@ function Table({ v, act, busy }: P) {
       {v.lost.length > 0 && <Fold id="corner.lost" title="TAKEN FROM YOU" tone="blood" aside={`${v.lost.length}`}>{v.lost.map((x) => <article key={x.id} className="desk"><div className="n">{cap(x.name)}</div><div className="small muted">{x.who} has it. You could still get it back quickly, until {x.until}.</div><Choices list={x.choices} title={cap(x.name)} cmd="corner" /></article>)}</Fold>}
       <Fold id="corner.court" title="WHO'S WAITING" tone={c.cards.some((x) => x.flag?.soon) && c.seats > 0 ? 'blood' : undefined} aside={c.left ? `${c.cards.length}` : 'nobody'}>
         <div className="cups">
-          <Hover tip={<><h5>Time for three</h5><div>People come to see you every couple of months, and you have time for three of them. Everybody waits at least a month, and there's a second letter before anybody gives up. The ones you don't see do something about it for themselves.</div></>}>
-            <span className="cuprow" aria-label={`Time for ${c.seats} more`}>{Array.from({ length: c.of }, (_, i) => <Cup key={i} full={i < c.seats} />)}<span>{!c.left ? 'The chairs are empty' : c.seats ? `Time for ${c.seats === 1 ? 'one more' : ['', '', 'two more', 'three'][c.seats]}` : 'The pot\'s empty. The rest will go home'}</span></span>
+          <Hover tip={<><h5>Time for three</h5><div>People come to see you every month, and you have time for three of them. There's a fresh pot at the start of each month, and what's left in the old one is thrown away. Everybody waits at least a month, and there's a second letter before anybody gives up. The ones you don't see do something about it for themselves.</div></>}>
+            <span className="cuprow" aria-label={`Time for ${c.seats} more`}>{Array.from({ length: c.of }, (_, i) => <Cup key={i} full={i < c.seats} />)}<span>{!c.left ? 'The chairs are empty' : c.seats ? `Time for ${c.seats === 1 ? 'one more' : ['', '', 'two more', 'three'][c.seats]}` : 'The pot\'s empty until next month. Some of them may wait'}</span></span>
           </Hover>
           <span className="small muted">You sit at {v.tableAt}.</span>
         </div>
