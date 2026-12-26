@@ -62,7 +62,7 @@ function StepPage({ v }: { v: NonNullable<ReturnType<typeof usePage<Step>>> }) {
         </div>
         <div>
           {v.orders.length > 0 && <><div className="tab-label"><span><W k="heeds">WHAT YOU'VE TOLD THEM</W></span></div><div className="autopilot">{v.orders.map((o) => <label key={o.key} className="toggle"><input type="checkbox" checked={o.on} onChange={() => void order(nav, 'order', o.key)} /><span><b>{o.label}</b><br /><span className="small muted">{(o as { hint?: string }).hint}</span></span></label>)}</div></>}
-          {v.gang && <><div className="tab-label"><span><W k="tier">BECOMING A GANG</W></span></div><ul className="v2-checks">{v.gang.map((x) => <li key={x.k} className={x.done ? 'done' : ''}>{x.k}</li>)}</ul></>}
+          {v.gang && <><div className="tab-label"><span><W k="tier">BECOMING A GANG</W></span></div><ul className="v2-checks">{v.gang.map((x) => <li key={x.k} className={x.done ? 'done' : ''}><Hover tip={x.tip}>{x.k}</Hover></li>)}</ul></>}
           {!v.gang && out?.next && <Next n={out.next} />}
         </div>
       </div>
