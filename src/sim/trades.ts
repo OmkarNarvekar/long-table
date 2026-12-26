@@ -1,4 +1,4 @@
-// What a man can do, and how he came to be able to. Jobs ask for nine trades by name. A man holds up to three of them, at
+// What a man can do, and how he came to be able to. Jobs ask for nine trades by name. A man holds up to five of them, at
 // one of three levels, and gets them the way anybody gets a trade: by doing the work, by minding a place that runs on it, by
 // being shown, by paying to be taught, in the army or in prison. Each step up adds a point to the attribute behind it.
 //
@@ -61,7 +61,7 @@ export function specialities(p: Person, n = 2): Role[] {
   return e.list.slice(0, n);
 }
 
-/** Can he take up this trade at all? A man carries three; a fourth only finds room if one of them never came to anything. */
+/** Can he take up this trade at all? A man carries five; a sixth only finds room if one of them never came to anything. */
 export function hasRoom(p: Person, r: Role): boolean {
   const t = tradesOf(p);
   const ks = Object.keys(t) as Role[];
@@ -167,7 +167,7 @@ export function schoolBar(w: World, p: Person, r: Role): string | undefined {
   if (p.course) return `${you ? 'You are' : `${He(p)} is`} already learning ${TRADE[p.course.role].name.toLowerCase()}. One thing at a time.`;
   if (isInside(w, p)) return 'There are lessons inside, but not this one.';
   if (tradeLevel(p, r) >= 1) return `${you ? 'You know' : `${He(p)} knows`} what a teacher can show. The rest comes from doing the work.`;
-  if (!hasRoom(p, r)) return `A man can carry three trades, and ${you ? 'you have' : `${first(p)} has`} three.`;
+  if (!hasRoom(p, r)) return `A man can carry five trades, and ${you ? 'you have' : `${first(p)} has`} five.`;
   return undefined;
 }
 export function startCourse(w: World, p: Person, r: Role) { p.course = { role: r, until: w.day + MAX_LESSON_DAYS }; }

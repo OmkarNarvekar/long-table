@@ -89,4 +89,4 @@ export const LEVEL_ODDS_OTHERS = [-0.05, -0.01, 0.015, 0.035];
 /** The same for a tight spot in the middle of a job. */
 export const LEVEL_BEAT = [-0.1, 0.15, 0.2, 0.26];
 /** How many trades one man can carry. */
-export const TRADE_SLOTS = 3;
+export const TRADE_SLOTS = 5;
