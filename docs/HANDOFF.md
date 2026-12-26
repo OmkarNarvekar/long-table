@@ -94,6 +94,8 @@ Each is the shortest path to a change, checked against the code on 16 December 2
 - The page's police fold is the Department's own view and command (`{ q: 'force' }`, `{ c: 'force' }`), drawn with `Desk` from `Law.tsx`. Put no police rules in `office/`.
 - Check: `npm run check:offices` presses everything, answers every letter every way, prints what each envelope brings and plays three years.
 
+**The Yard from the inside (`sim/pen/`, page `ui/screens/Pen.tsx`).** Read `docs/YARD.md` first. Check: `npm run check:pen`.
+
 **The Corner (`sim/corner/`, page `ui/screens/Corner.tsx`).** Read `docs/CORNER.md` first. The Rackets page is now its second tab (`RacketsBody`).
 
 **Connected guys, pit bosses and the rackets (`sim/connected.ts`, `sim/connletters.ts`, `sim/rackets.ts`, page `ui/screens/Rackets.tsx`).**

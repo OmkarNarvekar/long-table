@@ -108,9 +108,13 @@ export function dangerDaily(c: Ctx, ps: PrisonState, me: Person) {
     const by = w.people[t.by];
     if (!by || !isAlive(by) || !by.inside || by.inside.prison !== me.inside!.prison) continue;
     if (inHole || (by.inside.me?.hole ?? 0) > w.day) { tell(me, `${nm(by)} could not get at you. It will keep.`); my.threats.push({ ...t, due: w.day + rng.int(6, 12) }); continue; }
+    if (sought.call?.(c, by.id)) continue;
     land(c, ps, me, by, t);
   }
 }
+
+/** Where the yard takes over from the dice: a man who means it comes for the player out there, and he plays it (pen/). */
+export const sought: { call?: (c: Ctx, by: number) => boolean } = {};
 
 export function land(c: Ctx, ps: PrisonState, me: Person, by: Person, t: Threat) {
   const { w, rng } = c;

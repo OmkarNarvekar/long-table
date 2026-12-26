@@ -295,6 +295,7 @@ export interface Summary {
   talk?: boolean;
   /** He is at a wedding, a wake, or somebody's table. */
   room?: boolean;
+  hour?: boolean;
   /** Who is waiting on him, at the Department, in the seats of power and at the Yard. */
   calls?: { law?: CallCount; seats?: CallCount; yard?: CallCount; rackets?: CallCount };
 }

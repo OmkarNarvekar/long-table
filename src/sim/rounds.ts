@@ -191,9 +191,10 @@ export function doRounds(c: Ctx) {
   r.health = pl.health;
   const ps = w.prisons?.find((x) => x.key === ins.prison);
   const my = meOf(ins);
+  // (while the yard is his to play, a threat comes as yard time and a storyline waits on the page, and neither stops the days)
   // danger is a decision: word of a threat, the hole, the block shutting
-  if (my.warned !== undefined && my.warned !== r.warnSeen) { r.warnSeen = my.warned; stop(w, r, 'Word has reached you that somebody means to hurt you. The rounds will not answer that for you.'); return; }
-  if (my.card !== undefined && my.card !== r.cardSeen && (my.threads?.length ?? 0) > 0) { r.cardSeen = my.card; stop(w, r, 'Something on the block wants an answer from you.'); return; }
+  if (!w.player.pen && my.warned !== undefined && my.warned !== r.warnSeen) { r.warnSeen = my.warned; stop(w, r, 'Word has reached you that somebody means to hurt you. The rounds will not answer that for you.'); return; }
+  if (!w.player.pen && my.card !== undefined && my.card !== r.cardSeen && (my.threads?.length ?? 0) > 0) { r.cardSeen = my.card; stop(w, r, 'Something on the block wants an answer from you.'); return; }
   if (my.hole && my.hole > w.day && r.holeSeen !== my.hole) { r.holeSeen = my.hole; stop(w, r, 'You are in the hole.'); return; }
   if ((ps?.lock ?? 0) > (r.lockSeen ?? 0)) { r.lockSeen = ps?.lock; stop(w, r, 'The block is on lockdown.'); return; }
   r.lockSeen = ps?.lock ?? 0;

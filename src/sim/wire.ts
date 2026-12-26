@@ -44,6 +44,7 @@ import { wireGather } from './gather';
 import { wireForce } from './force';
 import { wireOffices } from './office';
 import { wireYard } from './yard';
+import { wirePen } from './pen';
 import { wireTroubles } from './troubles/letters';
 import { wireScores } from './heist';
 
@@ -119,6 +120,7 @@ export function wire() {
   wireForce();
   wireOffices();
   wireYard();
+  wirePen();
   wireTroubles();
   wireScores();
 }
