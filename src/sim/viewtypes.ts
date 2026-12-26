@@ -77,7 +77,7 @@ export interface Dossier {
   bonds?: { who: PersonRef; affection: number; line?: string; quarrel?: string }[];
   /** Men he answers to, runs with or has under him, as the police would list them: known associates. */
   associates?: { who: PersonRef; rel: string }[];
-  /** His sworn friends (at most three) and his named rivals (at most two): statuses, not feelings (ties.ts). */
+  /** His sworn friends (at most five) and his named rivals (at most two): statuses, not feelings (ties.ts). */
   friends?: { who: PersonRef; line?: string }[];
   rivalry?: { who: PersonRef; line?: string }[];
   nemesis?: { who: PersonRef; since: number; origin: string };

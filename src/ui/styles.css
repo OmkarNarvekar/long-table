@@ -1700,3 +1700,5 @@ main.page > *:nth-child(2) { animation-delay: .04s; } main.page > *:nth-child(3)
 .racket-pit select { width: 100%; min-height: 40px; }
 .books-in .plan-body { overflow: visible; margin: 0; padding: 0; }
 @media (max-width: 760px) { .racket-pit { grid-template-columns: minmax(0, 1fr); } }
+/* the usual way sits level with its neighbours on a job card */
+.work .foot .btn.primary { letter-spacing: normal; }

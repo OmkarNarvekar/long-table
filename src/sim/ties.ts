@@ -1,13 +1,13 @@
 // Friends and rivals: two explicit, limited statuses between men, kept on the men themselves (`friends`, `rivals`).
 // Liking and hatred are feelings; a tie is a thing that was formed (an offer and an answer, or a quarrel that was named),
-// that has a number of places (four friends, two rivals), that can break, and that changes what the two of them do.
+// that has a number of places (five friends, two rivals), that can break, and that changes what the two of them do.
 // Everything here is kept off the violence of the city: forming a tie writes a small warm memory at most, and
 // a rivalry writes none. Friends cannot be plotted against; rivals will not work together.
 import type { Person, World } from './types';
 import { age, chron, closeKin, ensureIndex, getRel, hatred, isAlive, isJailed, P, remember, type Ctx } from './world';
 import { first, nm } from './text';
 
-export const MAX_FRIENDS = 4;
+export const MAX_FRIENDS = 5;
 export const MAX_RIVALS = 2;
 export type TieKind = 'friend' | 'rival';
 

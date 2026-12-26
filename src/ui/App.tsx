@@ -85,13 +85,16 @@ export function App() {
   const lastEntry = useRef(-1);
   const lastMonth = useRef(-1);
   const lastYear = useRef(-1);
+  const lastDay = useRef(-1);
   const mainRef = useRef<HTMLElement>(null);
 
   useEffect(() => { sim.start().then(() => setReady(true)); }, []);
   useEffect(() => sim.subscribe((s) => {
     setSummary(s);
     const m = Math.floor(s.day / 30.44);
-    if (m !== lastMonth.current) { lastMonth.current = m; setTick((t) => t + 1); }
+    // refetch on the month, and on every new day too, so hours-gated buttons wake when the hours come back
+    const d = Math.floor(s.day);
+    if (m !== lastMonth.current || d !== lastDay.current) { lastMonth.current = m; lastDay.current = d; setTick((t) => t + 1); }
     const y = Math.floor(s.day / 365.25);
     if (lastYear.current !== -1 && y !== lastYear.current && !s.ironman) autosave();
     lastYear.current = y;
