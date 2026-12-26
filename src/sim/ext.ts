@@ -60,6 +60,8 @@ export interface Rules {
   idea(w: World, def: JobDef, month: number): Twist | undefined;
   /** How far back the board looks so as not to repeat itself, in kinds of work and in premises; and whether his own ideas drift by the month. */
   boardMemory: { kinds: number; premises: number; keep: number; drift: boolean };
+  /** The Corner's table: how many new people come in a month however many are still waiting, and how many can wait at once. */
+  table: { fresh: [number, number]; most: number };
   /** What the player calls the one he answers to, where "your capo" would be wrong for his outfit whatever his rank. */
   above(w: World): string | undefined;
   /** People the yearly tidy-up must keep in detail. */
@@ -81,6 +83,7 @@ export const RULE_DEFAULTS: Rules = {
   premise: () => undefined,
   idea: () => undefined,
   boardMemory: { kinds: 8, premises: 12, keep: 40, drift: false },
+  table: { fresh: [0, 0], most: 5 },
   above: () => undefined,
   keep: () => [],
 };

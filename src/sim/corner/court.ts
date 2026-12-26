@@ -11,6 +11,7 @@ import { age, ensureIndex, has, isAlive, isInside, nid, P, remember, type Ctx } 
 import { CATCHES, LEFT, NEEDS, REFUSED, RETURNS } from './asks';
 import { CASES, MANNERS_IN, QUARRELS, QUARREL_YEARS, type Ans, type Who } from './cases';
 import { $, busy, cornerOf, deed, earn, era, fresh, lim, mark, me, odds, once, pct, purse, say, SEATS, spend, standIn, yr } from './kit';
+import { rules } from '../ext';
 import { ownPlaces } from './raids';
 import type { Axis, Waiting } from './types';
 
@@ -182,8 +183,8 @@ export function courtMonthly(c: Ctx) {
   const add = (x: Omit<Waiting, 'since' | 'until'>) => { k.waiting.push({ ...x, since: w.day, until: w.day + rng.int(48, 80) }); };
   const due = k.seeds.filter((s) => s.due <= w.day).slice(0, 2);
   for (const s of due) { k.seeds = k.seeds.filter((y) => y !== s); const p = P(w, s.who); if (isAlive(p) && !isInside(w, p) && !k.waiting.some((x) => x.who === s.who)) add({ id: nid(w), k: s.k, who: s.who, about: s.about, v: rng.int(0, 5), back: { k: s.k, o: s.o, day: s.day } }); }
-  const was = k.waiting.length;
-  while (k.waiting.length < n) { const had = new Set(k.waiting.map((x) => x.who)), x = newcomer(c, pool.filter((p) => !had.has(p.id))); if (!x) break; add(x); }
+  const was = k.waiting.length, [lo, hi] = rules.table.fresh, room = Math.max(n, Math.min(rules.table.most, was + (hi ? rng.int(lo, hi) : 0)));
+  while (k.waiting.length < room) { const had = new Set(k.waiting.map((x) => x.who)), x = newcomer(c, pool.filter((p) => !had.has(p.id))); if (!x) break; add(x); }
   if (!k.waiting.length) return;
   if (k.waiting.length === was && !due.length && !spent) return warn();
   if (standIn.id !== undefined) return;

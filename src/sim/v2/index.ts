@@ -54,7 +54,7 @@ export function installV2() {
   TRAITS.standup.label = 'Straight';                 // "stand-up guy" is a title in v2, and has to be earned
   installWork();
   extend(second, {
-    boardMemory: BOARD_MEMORY, premise: (c, def, hood, usual, told) => (c.w.v2 ? premise(c, def, hood, usual, told) : undefined), idea: (w, def, month) => (w.v2 ? idea(w, def, month) : undefined),
+    boardMemory: BOARD_MEMORY, table: { fresh: [1, 2], most: 7 }, premise: (c, def, hood, usual, told) => (c.w.v2 ? premise(c, def, hood, usual, told) : undefined), idea: (w, def, month) => (w.v2 ? idea(w, def, month) : undefined),
     successor, reads, colours: (w: World) => (w.v2 ? coloursOf(w) : undefined), lightTarget: () => 3300, fullBudget: () => 520, ownGangs: (w: World) => !w.v2, ownQuarrels: (w: World) => !w.v2, guarded: (w, t, by) => guarded(w, t, by), above: (w) => (w.v2 ? above(w) : undefined), mayTake, income, offCrew: (w, p) => !!w.v2 && isUp(w, p),
     keep: (w) => (w.v2 ? PARTS.flatMap((p) => [...(p.keep?.(w) ?? [])]) : []),
   });
