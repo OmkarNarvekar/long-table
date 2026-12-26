@@ -976,6 +976,8 @@ export interface World {
     corner?: import('./corner/types').Corner;
     /** How he usually carries himself, and whether evenings go that way without asking (manner.ts). */
     manner?: { k: import('./manner').Manner; on?: boolean };
+    /** Which of its lines each recurring letter has used lately (again.ts). */
+    said?: Record<string, number[]>;
     orders?: import('./data/houses').Orders;   // what every man who minds a place for him has been told (house.ts)
     /** The men who run with the player: peers who agreed to, besides the associates he sponsors. */
     guys?: number[];

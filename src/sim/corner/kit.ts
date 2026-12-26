@@ -1,4 +1,5 @@
 // The small things every part of the corner uses: the state, money of the day, what the street remembers.
+import { anew } from '../again';
 import { yearOf } from '../calendar';
 import { infl } from '../kit';
 import { moveSentiment } from '../street';
@@ -52,11 +53,7 @@ export const rested = (w: World, k: string) => (cornerOf(w).used[k] ?? 0) <= w.d
 export const rest = (w: World, k: string, days: number) => { cornerOf(w).used[k] = w.day + days; };
 /** One of a list, and not the one that came up last time. */
 export function fresh<T>(c: Ctx, k: string, list: readonly T[]): T {
-  const u = cornerOf(c.w).used, seen = u[`f:${k}`] ?? -1;
-  let i = c.rng.int(0, list.length - 1);
-  if (i === seen && list.length > 1) i = (i + 1) % list.length;
-  u[`f:${k}`] = i;
-  return list[i];
+  return anew(c, `cn:${k}`, list);
 }
 export const odds = (w: World, k: 'nerve' | 'presence' | 'cunning' | 'acumen' | 'discretion', base = 0.25, per = 0.035) => lim(base + skill(me(w), k) * per, 0.08, 0.92);
 export const yr = (w: World) => yearOf(w.day);

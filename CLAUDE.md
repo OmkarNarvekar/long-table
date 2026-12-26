@@ -37,13 +37,14 @@ Do not run the whole battery or repeat runs. After a change: `npx tsc -p .` and 
 
 **Acts leave memories, and memories drive the AI.** `acts.ts` (`slap`, `beating`, `murder`, `doFavour`) writes weighted memories (`remember` in `world.ts`). `hatredOf` reads them and `mind.ts` turns hatred into plots (a beating above 25, a murder above 45), feuds and wars. So anything that writes a wound or humiliation memory moves violence across the whole city. Story AI quarrels must use `scuffle` (`threads/rivalry.ts`), never `slap` or `beating`. Every remembered `act` needs a line in `memoryLine` (`text.ts`); `npm run check:memories` fails without it.
 
-**Jobs** are logic in `jobs.ts` (reach by distance, crew roles, odds, mid-job beats) over content in `sim/data/jobs*.ts`, `twists*.ts` and `tales*.ts`. The crew roles are trades a man earns (`trades.ts`), and his nature changes at turnings (`turnings.ts`): see "Traits and trades" in docs/HANDOFF.md. The eleven big scores are played out by the player on a plan of the place, in `src/sim/heist/` (read `docs/HEISTS.md` before touching it); everybody else's are still rolled in `jobs.ts`. Dossier actions are `Verb`s in `approaches.ts`; `approaches3.ts` adds more with `VERBS.push`.
+**Jobs** are logic in `jobs.ts` (reach by distance, crew roles, odds, mid-job beats) over content in `sim/data/jobs*.ts`, `twists*.ts` and `tales*.ts`. The crew roles are trades a man earns (`trades.ts`), and his nature changes at turnings (`turnings.ts`): see "Traits and trades" in docs/HANDOFF.md. The eleven big scores are played out by the player on a plan of the place, in `src/sim/heist/` (read `docs/HEISTS.md` before touching it); everybody else's are still rolled in `jobs.ts`. The Corner page and everything on it (the table, raids on the player's places, the envelope, his name) is `src/sim/corner/` (read `docs/CORNER.md`). Dossier actions are `Verb`s in `approaches.ts`; `approaches3.ts` adds more with `VERBS.push`.
 
 ## Writing and look
 
 - Every new feature or mechanic gets hover helpers on its labels, stats and ranks (`Hover` and `T`, recipe "A hover helper" in docs/HANDOFF.md). A tap opens them on a phone.
 
 - Read `docs/VOICE.md` before writing or rewriting any game text; `node scripts/voice-lint.mjs --files <files>` is its blacklist.
+- A letter that a player will see more than twice picks its title and opening with `anew` (`src/sim/again.ts`).
 - Game text uses British spelling, no em or en dashes, and short concrete declaratives in a quiet Puzo-like voice. The city and its names are final and original: no real mob, Godfather or triad names.
 - `src/headless/slips.ts` lints generated text for slips such as "1 things", doubled words, a/an, and leftover `undefined` or `{x}`. The headless checks run it, so new text is covered by the check for its area.
 - The look is a restrained period ledger: no gradients, neon, gloss or cartoon styling, and no stock mafia fonts.

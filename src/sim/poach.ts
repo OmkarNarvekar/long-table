@@ -171,7 +171,7 @@ export function eyesDaily(c: Ctx) {
     const x = took(c, o, k, lead);
     if (p.id !== lead.id) remember(w, p.id, k.id, { kind: 'slight', act: 'took_our_work', w: 4, stack: YEAR });
     bump(w, lead.id, -2);
-    if (x.told === undefined || w.day - x.told > 120) { x.told = w.day; poachHooks.raise?.(c, 'work_taken', { taker: k.id, job: job.def, hood: job.hood }); }
+    if (x.told === undefined || w.day - x.told > 300) { x.told = w.day; poachHooks.raise?.(c, 'work_taken', { taker: k.id, job: job.def, hood: job.hood }); }
     else chron(w, { kind: 'crew', text: `${nm(k)}'s crew did the job in ${w.hoods[job.hood]?.name ?? 'the neighbourhood'} that was on your table. That's ${takenLately(w, x)} in two years.`, people: [k.id, p.id], houses: [], weight: 1, public: false });
   }
 }

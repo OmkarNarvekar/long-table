@@ -37,7 +37,7 @@ const messenger = (x: X, up: Person, boss: Person) => (Number(x.routed) ? `"This
 export const ORDERS: Story[] = stories([
   // ------------------------------------------------------------- a little more this month
   {
-    key: 'kick_up', where: 'table', stamp: 'FROM ABOVE', art: 'envelope', every: 7, weight: demand(3.2),
+    key: 'kick_up', where: 'table', stamp: 'FROM ABOVE', art: 'envelope', every: 15, weight: demand(3.2),
     cast: (c, p) => {
       const a = asker(c, p);
       if (!a) return;
@@ -72,7 +72,7 @@ export const ORDERS: Story[] = stories([
 
   // ------------------------------------------------------------- stand behind my chair
   {
-    key: 'sit_down', where: 'table', stamp: 'FROM ABOVE', art: 'table', every: 11, weight: demand(2.4),
+    key: 'sit_down', where: 'table', stamp: 'FROM ABOVE', art: 'table', every: 18, weight: demand(2.4),
     cast: (c, p) => {
       const a = asker(c, p);
       const r = pickFrom(c, rivals(c, p, (q) => q.rank === 'soldier' || q.rank === 'capo'));
@@ -179,7 +179,7 @@ export const ORDERS: Story[] = stories([
 
   // ------------------------------------------------------------- carry this across town
   {
-    key: 'envelope_run', where: 'table', stamp: 'FROM ABOVE', art: 'envelope', every: 9, weight: demand(3),
+    key: 'envelope_run', where: 'table', stamp: 'FROM ABOVE', art: 'envelope', every: 16, weight: demand(3),
     cast: (c, p) => {
       const a = asker(c, p);
       if (!a) return;
@@ -252,7 +252,7 @@ export const ORDERS: Story[] = stories([
 
   // ------------------------------------------------------------- the lawyers
   {
-    key: 'legal_fund', where: 'table', stamp: 'FROM ABOVE', art: 'court', every: 16, weight: demand(2.4),
+    key: 'legal_fund', where: 'table', stamp: 'FROM ABOVE', art: 'court', every: 26, weight: demand(2.4),
     cast: (c, p) => {
       const a = asker(c, p);
       if (!a) return;

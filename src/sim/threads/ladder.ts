@@ -220,8 +220,12 @@ const oath: Arc = {
     ];
     return {
       stamp: 'THE LADDER', art: 'table', me: true,
-      title: n === 0 ? (lack.length ? 'The time it takes' : 'Everything but the date') : pickN(['Still waiting', 'The books and the calendar', 'A long half year', 'The old men are in no hurry']),
-      text: `${lack.length ? `What is still wanted: ${missing(checks).join(', ')}. ` : 'You have the name, the deed, the sponsor and the years. '}${booksShut(w, o) ? (!booksOpen(w, o) ? 'The Commission has the books shut, and everybody knows it, and everybody pretends not to.' : 'The books were opened not long ago and are shut again, like a mouth.') : 'The books are open.'} ${ahead.length ? `${ahead.slice(0, 2).map(nm).join(' and ')} ${ahead.length > 1 ? 'are' : 'is'} ready too, and stand${ahead.length > 1 ? '' : 's'} ahead of you in the old man's mind.` : 'Nobody who is ready stands ahead of you.'} A night is held when the old man says so, and not before. ${sp ? `${nm(sp)} has your name in his pocket.` : ''}`,
+      title: n === 0 ? (lack.length ? 'The time it takes' : 'Everything but the date') : pickN(['Still waiting', 'The books and the calendar', 'A long half year', 'The old men are in no hurry', 'Somebody else\'s suit', 'Another birthday', 'Nobody has said no', 'The same chair by the door', 'They had a dinner on Tuesday']),
+      text: `${n === 0 ? '' : pickN([
+        '', 'You carried in the coffee again, and nobody looked up. ', 'It has been half a year since anybody mentioned it, and you\'ve counted. ', 'Your mother has stopped asking. ', 'A man you came up with has bought a suit for it, and hasn\'t been asked either. ',
+        'You had a birthday. Two of them remembered, and one of them owed you money. ', 'You drove past the restaurant where they do it. The lights were off. ', 'They sent you out for cigars in the middle of a sentence, and you walked slowly, and it was over when you got back. ',
+        'There was a dinner on Tuesday, and you parked the cars. ', 'Somebody\'s nephew asked you what you were waiting for. You told him the tram. ',
+      ])}${lack.length ? `What is still wanted: ${missing(checks).join(', ')}. ` : 'You have the name, the deed, the sponsor and the years. '}${booksShut(w, o) ? (!booksOpen(w, o) ? 'The Commission has the books shut, and everybody knows it, and everybody pretends not to.' : 'The books were opened not long ago and are shut again, like a mouth.') : 'The books are open.'} ${ahead.length ? `${ahead.slice(0, 2).map(nm).join(' and ')} ${ahead.length > 1 ? 'are' : 'is'} ready too, and stand${ahead.length > 1 ? '' : 's'} ahead of you in the old man's mind.` : 'Nobody who is ready stands ahead of you.'} A night is held when the old man says so, and not before. ${sp ? `${nm(sp)} has your name in his pocket.` : ''}`,
       opts,
     };
   },

@@ -90,7 +90,8 @@ export function threadsMonthly(c: Ctx) {
 /** The oath and the race are what the player waits on, so a stale state (an old save, a letter lost from the Director) is put right here:
  *  a turn dated further off than any stage lasts is brought to today, and a letter the Director has kept for a month is let go. */
 function repair(w: World, t: Thread) {
-  if (t.next > w.day + 60) t.next = w.day;
+  // (the wait for the date is the one stage that is meant to be long: without the exception it wrote the same letter every few weeks)
+  if (t.next > w.day + (t.stage === 'wait' ? 245 : 60)) t.next = w.day;
   const held = w.director?.held;
   if (held) { const i = held.findIndex((h) => h.kind === 'thread_beat' && h.ctx.th === t.id && w.day - h.day > 30); if (i >= 0) held.splice(i, 1); }
 }
