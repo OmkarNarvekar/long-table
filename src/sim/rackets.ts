@@ -1,4 +1,4 @@
-// The Rackets page: every place the player answers for, whoever runs it and stands in it, what they are asking him for, and what he
+// The rackets on the Corner page: every place the player answers for, whoever runs it and stands in it, what they are asking him for, and what he
 // can do with each of them. The running of a place is in house.ts and who would work there is in connected.ts; this is the people.
 //
 // What somebody asks for is `Venue.ask`, one at a time to a place. The number beside the page's name, the list at the top and the

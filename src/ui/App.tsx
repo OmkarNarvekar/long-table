@@ -22,7 +22,7 @@ import { ThreadsScreen } from './screens/Threads';
 import { WarRoomScreen } from './screens/WarRoom';
 import { Vignette, type ArtKey } from './art';
 import { StartScreen } from './screens/Start';
-import { RacketsScreen } from './screens/Rackets';
+import { CornerScreen } from './screens/Corner';
 import { EpilogueBook, type EpilogueAct } from './screens/Epilogue';
 import { play, setSoundEnabled, soundEnabled } from './sound';
 import { exportWorld, saveWorld } from './save';
@@ -41,7 +41,7 @@ const NAV_ALL: Record<Screen, { label: string; kbd: string }> = {
   board: { label: 'The Board', kbd: 'B' },
   family: { label: 'The Family', kbd: 'F' },
   city: { label: 'The City', kbd: 'C' },
-  rackets: { label: 'The Rackets', kbd: 'K' },
+  rackets: { label: 'The Corner', kbd: 'K' },
   work: { label: 'The Work', kbd: 'J' },
   seats: { label: 'Seats of Power', kbd: 'S' },
   war: { label: 'The War Room', kbd: 'X' },
@@ -239,7 +239,7 @@ export function App() {
             {screen === 'dossier' && <DossierScreen id={person} />}
             {screen === 'board' && <BoardScreen />}
             {screen === 'city' && <CityScreen />}
-            {screen === 'rackets' && <RacketsScreen />}
+            {screen === 'rackets' && <CornerScreen />}
             {screen === 'family' && <FamilyScreen />}
             {screen === 'work' && <WorkScreen />}
             {screen === 'seats' && <SeatsScreen />}

@@ -25,6 +25,7 @@ const STAMPS: Record<string, string> = {
   seat_offer: 'THE TABLE', picked_offer: 'A PLACE FOR YOU', feared_yours: 'YOUR NAME', feared_warning: 'A WARNING', feared_price: 'A PRICE', feared_due: 'WHAT CAME OF IT', feared_last: 'A WARNING', name_second: 'YOUR TABLE',
   gripe_ask: 'YOUR TABLE', gripe_mine: 'YOUR CREW',
   work_taken: 'WHOSE WORK IT WAS', work_mine: 'WHOSE WORK IT WAS', work_rule: 'YOUR TABLE',
+  cn_waiting: 'YOUR TABLE', cn_urgent: 'YOUR TABLE', cn_played: 'YOUR TABLE', cn_raid: 'TROUBLE COMING', cn_held: 'IN THE NIGHT', cn_lost: 'IN THE NIGHT', cn_name: 'THE CORNER', cn_fall: 'THE CORNER', cn_heir: 'THE CORNER', cn_ride: 'THE CORNER', cn_dinner: 'LUNCH', cn_rules: 'THE MOUNTAINS', cn_short: 'THE ENVELOPE', cn_angle: 'AN ANGLE', cn_copied: 'AN ANGLE', cn_sold: 'YOUR FRIENDS', cn_table_found: 'YOUR FRIENDS', cn_owner: 'THE CORNER', cn_theft: 'THE CORNER',
   conn_touched: 'WITH YOU', conn_pinched: 'WITH YOU', conn_trouble: 'WITH YOU', post_restless: 'IN HAND',
   house_name: 'IN HAND', house_matter: 'IN HAND',
   crew_aim: 'THE CREW', crew_name: 'THE CREW', crew_wrong: 'THE CREW', crew_square: 'THE CREW', crew_even: 'THE CREW', man_asks: 'THE CREW', man_inside: 'PICKED UP', man_drifting: 'THE CREW',
@@ -63,6 +64,7 @@ export function DecisionCard({ d, done, setDone }: { d: DecisionView; done?: Ans
     const r = await sim.command<string>({ c: 'decide', id: asked.id, key });
     setSending(false);
     const off = asked.kind === 'score_word' && key === 'open';   // straight to the plan, and nothing to read first
+    if (key === 'corner' && !r) nav.go('rackets');   // the letter only said that there was something to see to
     if (off) { nav.score(Number(asked.ctx.job)); sim.command({ c: 'read' }); }
     if (r && !off) setDone({ d: asked, result: r }); else nav.refresh();
   };

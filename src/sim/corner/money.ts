@@ -8,7 +8,7 @@ import { first, He, he, him, His, his, nm } from '../text';
 import type { Person, Venue, World } from '../types';
 import { age, ensureIndex, has, hoursFor, isAlive, isInside, loyalty, nid, noHours, P, remember, skill, spendHours, type Ctx } from '../world';
 import { tell } from './court';
-import { $, busy, cornerOf, deed, earn, era, lim, mark, me, monthNo, myOutfit, odds, oldMan, once, pct, purse, rest, rested, say, spendQuiet, yr } from './kit';
+import { $, busy, cap, cornerOf, deed, earn, era, lim, mark, me, monthNo, myOutfit, odds, oldMan, once, pct, purse, rest, rested, say, spendQuiet, yr } from './kit';
 import { ownPlaces } from './raids';
 import type { Angle, Partner } from './types';
 
@@ -70,7 +70,7 @@ export const ANGLES: AngleDef[] = [
 ];
 const ADEF = new Map(ANGLES.map((x) => [x.k, x]));
 const seat = (w: World) => { const o = me(w).outfitId; return new Set([...ownPlaces(w).map((v) => v.hood), cornerOf(w).hood, ...(o === null ? [] : [])]); };
-export const angleText = (w: World, a: Angle, t: string) => tell(t.replace(/\{p\}/g, a.place).replace(/\{h\}/g, w.hoods[a.hood]?.name ?? 'the neighbourhood'), P(w, a.who)!);
+export const angleText = (w: World, a: Angle, t: string) => tell(t.replace(/(^|[.!?] )\{p\}/g, (_, q: string) => q + cap(a.place)).replace(/\{p\}/g, a.place).replace(/\{h\}/g, w.hoods[a.hood]?.name ?? 'the neighbourhood'), P(w, a.who)!);
 /** Once a month: somebody has seen something, and what is running pays, and gets copied. */
 export function anglesMonthly(c: Ctx) {
   const { w, rng } = c, k = cornerOf(w), old = oldMan(w);

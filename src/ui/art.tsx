@@ -331,6 +331,7 @@ export const LETTER_ART: Record<string, ArtKey> = {
   seat_offer: 'table', picked_offer: 'door', feared_yours: 'table', feared_warning: 'car', feared_price: 'envelope', feared_due: 'alley', feared_last: 'door', name_second: 'table',
   gripe_ask: 'door', gripe_mine: 'table',
   work_taken: 'car', work_mine: 'door', work_rule: 'table',
+  cn_waiting: 'table', cn_urgent: 'table', cn_played: 'table', cn_raid: 'street', cn_held: 'alley', cn_lost: 'alley', cn_name: 'street', cn_fall: 'street', cn_heir: 'table', cn_ride: 'car', cn_dinner: 'table', cn_rules: 'table', cn_short: 'envelope', cn_angle: 'piers', cn_copied: 'street', cn_sold: 'telephone', cn_table_found: 'bar', cn_owner: 'door', cn_theft: 'bar',
   conn_touched: 'alley', conn_pinched: 'bars', conn_trouble: 'bar', post_restless: 'bar',
   house_name: 'bar', house_matter: 'bar',
   crew_aim: 'table', crew_name: 'bar', crew_wrong: 'alley', crew_square: 'envelope', crew_even: 'table', man_asks: 'car', man_inside: 'bars', man_drifting: 'door',

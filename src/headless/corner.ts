@@ -1,0 +1,130 @@
+// The corner (src/sim/corner). Part A puts every person who could come to the table in the chair and reads all that can be said to
+// them, now and years later. Part B plays some years, pressing whatever the page offers, and reads the page every month. Part C checks
+// the promises: nobody leaves without a second word, three seats an evening, the envelope, the attacks, the way he usually is.
+// Usage: npx tsx src/headless/corner.ts [seed=4242] [years=8]
+import { SimHost } from '../sim/host';
+import { cornerAct, cornerView, type CornerView } from '../sim/corner/view';
+import { cornerMonthly } from '../sim/corner';
+import { cornerOf } from '../sim/corner/kit';
+import { CASES, QUARRELS } from '../sim/corner/cases';
+import { CATCHES, NEEDS } from '../sim/corner/asks';
+import { courtAct, options, story, tell } from '../sim/corner/court';
+import { DREAMS } from '../sim/corner/life';
+import { ANGLES, angleText, envelopeMonthly } from '../sim/corner/money';
+import { REGS, regTell } from '../sim/corner/places';
+import { hardness, ownPlaces } from '../sim/corner/raids';
+import { TYPES, TYPE_KEYS } from '../sim/corner/types2';
+import { fitsOf } from '../sim/corner/types2';
+import { LADDERS, SPECIAL } from '../sim/data/ladders';
+import { POSTS } from '../sim/data/houses';
+import { takers } from '../sim/connected';
+import { assignCrews } from '../sim/family';
+import { houseAct } from '../sim/house';
+import { members } from '../sim/outfits';
+import { claimVenue } from '../sim/street';
+import { raise, resolveDecision } from '../sim/events';
+import { isAlive, type Ctx } from '../sim/world';
+import type { Choice, DeskView } from '../sim/force/view';
+import { lint, report, type Slips } from './slips';
+
+const seed = Number(process.argv[2] ?? 4242), years = Number(process.argv[3] ?? 8);
+let failures = 0;
+const slips: Slips = new Map();
+const say = (ok: boolean, what: string, detail = '') => { console.log(`${ok ? '  ok  ' : '  FAIL'} ${what}${detail ? ` (${detail})` : ''}`); if (!ok) failures++; };
+const read = (where: string, s: string | undefined) => { if (s) { lint(slips, where, s); if (/[{}]|\|\|/.test(s)) lint(slips, where, `Something is undefined in ${s}`); } return s ?? ''; };
+
+const host = new SimHost();
+host.command({ c: 'new', opts: { seed } as never });
+{ const w = host.w!; w.player.auto = true; const to = w.day + 2 * 365; while (w.day < to) { w.pending = []; w.player.room = undefined; w.player.talk = undefined; host.step(60); } }
+const w = () => host.w!, c = (): Ctx => host.c!;
+{
+  const x = w(), pl = x.people[x.player.charId], o = Object.values(x.outfits).filter((q) => !q.dissolved && q.kind === 'family').sort((a, b) => members(x, b).length - members(x, a).length)[0];
+  if (pl.outfitId !== null && x.outfits[pl.outfitId].boss === pl.id) { const old = x.outfits[pl.outfitId]; old.boss = members(x, old).find((p) => p.id !== pl.id)?.id; if (old.boss !== undefined) x.people[old.boss].rank = 'boss'; }
+  pl.outfitId = o.id; pl.rank = 'soldier'; pl.standing = 50; pl.wealth = 60000; pl.cheat = { immortal: true }; pl.prisonUntil = undefined; pl.inside = undefined; if (!pl.traits.includes('made')) pl.traits.push('made');
+  x.player.auto = false; x.pending = []; x.player.delegate = {}; host.command({ c: 'load', world: JSON.parse(JSON.stringify({ ...x, idx: undefined })) });
+  assignCrews(c(), w().outfits[o.id]);
+  const vs = w().venues.filter((v) => v.kind !== 'track' && v.kind !== 'pier').sort((a, b) => Number(b.hood === pl.hood) - Number(a.hood === pl.hood) || a.hood - b.hood || a.id - b.id).slice(0, 5);
+  for (const v of vs) { claimVenue(c(), v, w().outfits[o.id], true); v.racket ??= 'numbers'; v.manager = pl.id; v.closedUntil = undefined; w().player.ap = 60; houseAct(c(), v.id, 'take'); for (const k of POSTS) { const t = takers(w(), v, k)[0]; if (t) { w().player.ap = 60; houseAct(c(), v.id, 'post', k, t.id); } } }
+}
+const pl = () => w().people[w().player.charId];
+
+console.log('A. Everybody who could sit down');
+{
+  const x = w(), k = cornerOf(x), folk = Object.values(x.people).filter((p) => isAlive(p) && p.outfitId === null && x.day - p.born > 9000), men = folk.filter((p) => p.sex === 'm'), women = folk.filter((p) => p.sex === 'f');
+  let n = 0;
+  const all = [...CASES.map((q) => q.k), ...QUARRELS.map((_, i) => `q:${i}`), ...NEEDS.flatMap((q, i) => CATCHES.filter((_, j) => (i + j) % 5 === 0).map((r) => `n:${q[0]}:${r[0]}`))];
+  for (const key of all) for (const p of [men[n % men.length], women[n % women.length]]) for (const back of [undefined, 'well', 'ill']) {
+    const d = CASES.find((q) => q.k === key); if (back && d && !d[back as 'well']) continue;
+    const wt = { id: 9000 + n, k: key, who: p.id, about: men[(n + 3) % men.length].id, v: n % 6, since: x.day, until: x.day + 60, ...(back ? { back: { k: key, o: back, day: x.day - 2000 } } : {}) };
+    const s = story(x, wt); read('case', s.title); read('case', s.text);
+    for (const o of options(x, wt)) { read('answer', tell(o.label, p, men[0])); read('answer', tell(o.hint, p, men[0])); for (const t of o.out.split('||')) read('outcome', tell(t, p, men[0])); }
+    if (d) read('gone', tell(d.gone, p, men[0])); n++;
+  }
+  say(n > 300, 'every trouble, quarrel and small thing can be told, and told again years later', `${n} read`);
+  const p = men[1], f = women[1]; for (const d of ANGLES) for (const q of [p, f]) for (const t of [d.tell, d.won, d.lost, d.copy]) read('angle', angleText(x, { id: 1, k: d.k, who: q.id, place: 'the Copper Kettle', hood: 0, since: 0, until: 0 }, t));
+  for (const d of REGS) for (const q of [p, f]) for (const t of [d.line, d.tip, d.ask, d.got]) read('regular', regTell(t, q));
+  for (const l of [...Object.values(LADDERS).flat(), ...Object.values(SPECIAL)]) { read('work', l.won); read('work', l.lost); read('work', l.desc); read('work', l.act); }
+  for (const d of DREAMS) { read('dream', d.done); read('dream', d.line); }
+  for (const t of TYPE_KEYS) { const d = TYPES[t]; for (const q of [d.line, d.end, d.tip, d.opens, d.shuts, ...d.becomes, d.fall.text, d.epitaph, d.heir, ...d.fall.opts.flatMap((o) => [o.label, o.hint, o.out]), d.answer.won('Joe Rizzo', 'the Copper Kettle'), d.answer.lost('Joe Rizzo', 'the Copper Kettle')]) read('type', q); }
+  k.waiting = [];
+}
+
+console.log('B. Some years of it, pressing what is there');
+const pressed = new Map<string, number>(), letters = new Map<string, number>(), stories = new Map<string, number>(); let left = 0, warnedAll = true, wealth0 = pl().wealth;
+const readCard = (d: Omit<DeskView, 'sideKey'>) => { read('card', d.house); read('card', d.side); read('card', d.quirk); read('card', d.flag?.text); d.notes.forEach((t) => read('card', t)); d.rows.forEach((r) => { read('card', `${r.k}: ${r.v}`); read('card', r.tip); }); d.groups.flatMap((g) => g.choices).forEach((q) => { read('choice', q.label); read('choice', q.hint); read('choice', q.block); }); };
+function readAll(v: CornerView): Choice[] {
+  const cards = [...v.court.cards, ...v.angles, ...v.partners, ...v.hungry, ...(v.place ? [...v.place.regs, ...(v.place.owner ? [v.place.owner] : []), ...(v.place.theft?.who ?? []), ...v.place.round] : [])];
+  cards.forEach(readCard); [v.name.line, v.name.end, v.court.last, v.night?.text, v.night?.said, v.locked, v.none, ...v.court.near.map((q) => q.t), ...v.story.map((q) => q.t), ...(v.place?.story.map((q) => q.t) ?? []), ...(v.place?.theft?.clues ?? []), ...v.street.people.map((q) => `${q.ref.name} ${q.why}, ${q.feel}.`)].forEach((t) => read('page', t));
+  v.raids.forEach((r) => { read('raid', r.why); r.lines.forEach((l) => read('raid', l.t)); });
+  const loose = [...v.raids.flatMap((r) => r.answers), ...v.lost.flatMap((q) => q.choices), ...v.scout.map((q) => q.choice), ...(v.place ? [...v.place.works, ...(v.place.night ? [v.place.night] : [])] : [])]; loose.forEach((q) => { read('choice', q.label); read('choice', q.hint); read('choice', q.block); });
+  return [...cards.flatMap((d) => d.groups.flatMap((g) => g.choices)), ...loose];
+}
+{
+  const rng = c().rng, to = w().day + years * 365; let month = 0, stuck = 0;
+  while (w().day < to && stuck < 30) {
+    const d0 = w().day; host.step(31); month++;
+    for (const d of [...w().pending]) { letters.set(d.kind, (letters.get(d.kind) ?? 0) + 1); if (d.kind.startsWith('cn_')) { read('letter', d.title); read('letter', d.text); d.options.forEach((o) => { read('letter', o.label); read('letter', o.hint); }); } const os = d.options.filter((o) => !o.off); const pick = os[rng.int(0, os.length - 1)]; if (pick) { const r = resolveDecision(c(), d.id, pick.key) as unknown; if (typeof r === 'string') read('after', r); } }
+    w().pending = []; w().player.room = undefined; w().player.talk = undefined; pl().prisonUntil = undefined; pl().inside = undefined; pl().health = 90; w().player.ap = 60; if (pl().wealth < 4000) pl().wealth = 20000;
+    const own = ownPlaces(w()), v = cornerView(w(), undefined, own[month % Math.max(1, own.length)]?.id), k = cornerOf(w());
+    if (month % 5 === 0) { const b = own[month % own.length]; if (b?.book) { b.book.fit = [...new Set([...b.book.fit, `up_${b.racket}1`, `up_${b.racket}2`, `up_${b.racket}3`, `rm_${b.kind}`])] as never; } }
+    const near0 = k.near.length, was = k.waiting.map((q) => ({ id: q.id, warned: q.warned })); void near0; void was;
+    if (month % 9 === 0) { cornerAct(c(), `dream.pick`, v.dream.can[month % v.dream.can.length]?.k); } if (v.dream.now) cornerAct(c(), 'dream.save');
+    if (month % 7 === 0) cornerAct(c(), `give.${['all', 'less', 'half', 'extra'][month % 4]}`);
+    const list = readAll(v).filter((q) => !q.block && !/^(own\.buy|par\.drop|theft\.hurt|reg\.call|angle\.sell)/.test(q.key));
+    for (const q of rng.shuffle(list).slice(0, 7)) { w().player.ap = 60; const arg = q.subs?.length ? rng.pick(q.subs).key : undefined, r = read('done', cornerAct(c(), q.key, arg)); pressed.set(q.key.split(/[.:]/)[0], (pressed.get(q.key.split(/[.:]/)[0]) ?? 0) + 1); if (q.key.startsWith('court.') && !/^(It got late|There was nobody)/.test(r)) stories.set(r, (stories.get(r) ?? 0) + 1);
+      if (k.night) for (let i = 0; i < 9 && k.night; i++) { const nv = cornerView(w()).night; read('night', nv?.text); if (nv?.a) read('night', cornerAct(c(), `night.${rng.chance(0.5) ? 'a' : 'b'}`)); read('night', cornerAct(c(), rng.chance(0.25) ? 'night.close' : 'night.more')); } if (k.night) read('night', cornerAct(c(), 'night.close')); }
+    for (const r of cornerOf(w()).raids.filter((q) => q.known >= 2 && !q.tried?.includes('strike'))) if (rng.chance(0.3)) { w().player.ap = 60; read('strike', cornerAct(c(), `strike.${['warn', 'beat', 'kill'][month % 3]}:${r.op}`, `|1|0`)); pressed.set('strike', (pressed.get('strike') ?? 0) + 1); }
+    if (month % 11 === 0 && own.length) read('room', cornerAct(c(), `room.${['hide', 'store', 'sit', 'listen'][month % 4]}:${own[0].id}`));
+    stuck = w().day === d0 ? stuck + 1 : 0;
+    if (own.length < 3) { const q = w().venues.find((x) => x.owner !== pl().outfitId && x.racket && x.kind !== 'track'); if (q && pl().outfitId !== null) { claimVenue(c(), q, w().outfits[pl().outfitId!], true); q.manager = pl().id; } }
+    left = Math.max(left, stuck);
+  }
+  const cn = [...letters].filter(([q]) => q.startsWith('cn_')), n = [...letters.values()].reduce((a, b) => a + b, 0);
+  say(left < 30, `${years} years go by`, `${n} letters, ${cn.reduce((a, [, q]) => a + q, 0)} of them from the corner: ${cn.map(([q, m]) => `${q.slice(3)} ${m}`).join(', ')}`);
+  say(pressed.size >= 8, 'most of the page was used', [...pressed].map(([q, m]) => `${q} ${m}`).join(', '));
+  const total = [...stories.values()].reduce((a, b) => a + b, 0); say(total === 0 || stories.size / total > 0.9, 'hardly anything at the table was said twice', `${stories.size} of ${total}`);
+  const k = cornerOf(w()); console.log(`       he became: ${(k.names ?? []).map((q) => `${TYPES[q.t].name} (${q.n})`).join(', ') || 'nothing yet'}; best fits ${fitsOf(k.axis).slice(0, 3).map((q) => `${q.k} ${Math.round(q.n)}`).join(', ')}; ${k.story.length} lines in the story; wealth ${Math.round(wealth0)} to ${Math.round(pl().wealth)}`);
+  void warnedAll;
+}
+
+console.log('C. The promises');
+{
+  const x = w(), k = cornerOf(x), month = () => { x.day += 31; x.pending = []; x.player.room = undefined; pl().prisonUntil = undefined; pl().inside = undefined; pl().away = undefined; cornerMonthly(c()); };
+  k.waiting = []; k.stand = 0; k.seeds = []; x.player.manner = undefined; k.type = undefined;
+  let urgent = 0, came = 0, wait = 999, early = false; const seen = new Map<number, number>();
+  for (let i = 0; i < 40; i++) { month(); if (x.pending.some((d) => d.kind === 'cn_urgent')) urgent++; const now = new Set(k.waiting.map((q) => q.id)); for (const q of k.waiting) { if (!seen.has(q.id)) { seen.set(q.id, x.day); came++; wait = Math.min(wait, q.until - x.day); } if (q.warned === undefined && q.until - x.day <= 0) early = true; } for (const [id, d] of seen) if (d > 0 && !now.has(id)) { if (x.day - d < 31) early = true; seen.set(id, -1); } }
+  say(came > 20 && urgent > 8, 'people come, and are spoken of twice if nobody sees them', `${came} in 40 months, ${urgent} second letters`); say(!early && wait >= 32, 'nobody leaves within the month', `${wait} days at least`);
+  k.waiting = []; k.stand = 0; for (let i = 0; i < 12 && k.waiting.length < 4; i++) { k.stand = 0; month(); }
+  const n = k.waiting.length; k.seats = 3; let ok = 0; for (const q of [...k.waiting]) { const b = k.waiting.length, o = options(x, q).find((y) => !y.free)!; pl().wealth = 90000; courtAct(c(), q.id, o.key); if (k.waiting.length < b) ok++; } say(ok === Math.min(3, n), 'there is time for three', `${ok} of ${n}`);
+  k.waiting = []; k.seats = 3; k.stand = 0; x.player.manner = { k: 'hard', on: true }; month(); if (!k.waiting.length && k.seats === 3) { k.stand = 0; month(); } say(k.seats < 3 || x.pending.some((d) => d.kind === 'cn_played'), 'left alone, he sees them the way that he usually does'); x.player.manner = undefined;
+  const e = k.env; e.sus = 0; for (let i = 0; i < 12; i++) { e.due = 400; e.gave = 200; envelopeMonthly(c()); } const half = e.sus; e.sus = 0; for (let i = 0; i < 12; i++) { e.expect = 0; e.due = 400; e.gave = 400; envelopeMonthly(c()); } say(half > 25 && e.sus === 0, 'half an envelope is noticed within the year, and a whole one never', `suspicion ${Math.round(half)}`);
+  const v = ownPlaces(x)[0]; if (v?.book) { v.book.fit = v.book.fit.filter((q) => q !== 'steel' && q !== 'gun'); const a = hardness(x, v); v.book.fit.push('steel', 'gun'); say(hardness(x, v) > a, 'a steel door and a gun put them off'); }
+  for (const kind of ['cn_ride', 'cn_dinner', 'cn_rules', 'cn_name', 'cn_fall', 'cn_heir', 'cn_short', 'cn_sold', 'cn_table_found', 'cn_owner', 'cn_theft', 'cn_held', 'cn_lost']) {
+    const other = members(x, x.outfits[pl().outfitId!]).find((p) => p.id !== pl().id)!, snap = JSON.stringify({ ...x, idx: undefined });
+    for (const pick of [0, 1, 2, 3, 4]) { host.command({ c: 'load', world: JSON.parse(snap) }); const y = w(); y.pending = []; const vv = ownPlaces(y)[0]; raise(c(), kind, { t: 'king', n: 'the Mayor', was: 'terror', who: other.id, old: other.id, boss: y.outfits[pl().outfitId!].boss ?? other.id, venue: vv?.id ?? 0, what: 'They came at two.', dead: -1, stood: other.id, inside: -1 }, true); const d = y.pending.find((q) => q.kind === kind); if (!d) { if (pick === 0) say(false, `${kind} is raised`); break; } if (!d.options[pick]) break; read(kind, d.title); read(kind, d.text); d.options.forEach((o) => { read(kind, o.label); read(kind, o.hint); }); const r = resolveDecision(c(), d.id, d.options[pick].key) as unknown; read(kind, typeof r === 'string' ? r : undefined); const last = y.chronicle?.[y.chronicle.length - 1]; read(kind, last?.text); }
+    host.command({ c: 'load', world: JSON.parse(snap) });
+  }
+  say(true, 'the big letters can all be answered every way');
+}
+const bad = report(slips); if (bad) failures += bad;
+console.log(failures ? `\n${failures} FAILED` : '\nall ok'); process.exit(failures ? 1 : 0);

@@ -1,5 +1,5 @@
-// The Rackets: every place the player answers for, one at a time. Who needs something, who runs it, who works there, and its books.
-import { useState } from 'react';
+// The rackets, on the Corner: every place the player answers for, one at a time. Who needs something, who runs it, who works there, and its books.
+import type { ReactNode } from 'react';
 import type { RacketsView } from '../../sim/rackets';
 import { Fold, Hover, Loading, money, PersonLink, setFolds, T, useNav } from '../components';
 import { useQuery } from '../hooks';
@@ -9,22 +9,16 @@ import { Desk } from './Law';
 import { Books } from './PlaceBooks';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-/** Kept while the game is open, so that a look at another page and back does not lose the place. */
-let last: number | undefined;
-
-export function RacketsScreen() {
+/** The part of the Corner that is about the places (Corner.tsx): in one neighbourhood, or in all of them. `extra` is what else goes on there. */
+export function RacketsBody({ hood, id, onPick: pick, extra }: { hood?: number; id?: number; onPick: (n: number) => void; extra?: ReactNode }) {
   const nav = useNav();
-  const [id, setId] = useState(last);
-  const v = useQuery<RacketsView>({ q: 'rackets', id });
-  const pick = (n: number) => { last = n; setId(n); };
+  const v = useQuery<RacketsView>({ q: 'rackets', id, hood });
   if (!v) return <Loading what="Going round the places" />;
   const go = (venue: number, who: number) => { pick(venue); setFolds(['rackets.staff'], false); window.setTimeout(() => document.getElementById(`desk-${who}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 250); };
-  const command = async (key: string, title: string, arg?: string) => { const r = await sim.command<string>({ c: 'racket', key: `${key}:${v.id}`, arg }); nav.refresh(); if (r) nav.letter({ title, text: r, art: 'bar', stamp: 'THE RACKETS' }); };
+  const command = async (key: string, title: string, arg?: string) => { const r = await sim.command<string>({ c: 'racket', key: `${key}:${v.id}`, arg }); nav.refresh(); if (r) nav.letter({ title, text: r, art: 'bar', stamp: 'THE CORNER' }); };
   const pit = v.pit;
   return (
     <div className="rackets">
-      <h1>The Rackets</h1>
-      <p className="ink2">The places you answer for, and the people who open them up in the morning. Pick one and see to it. Nobody rings you when things are going well.</p>
       {v.none && <p className="muted">{v.none}</p>}
       {v.locked && <p className="notice">{v.locked}</p>}
       {v.wants.length > 0 && (
@@ -60,6 +54,7 @@ export function RacketsScreen() {
             {v.staff.length > 0 ? <div className="desks">{v.staff.map((d) => <Desk key={d.id} d={v.locked ? { ...d, groups: [] } : d} cmd="racket" />)}</div>
               : <p className="small muted">Nobody but you. Take the place in hand below and you can put people at its posts, or find it a <T k="pitboss">pit boss</T>.</p>}
           </Fold>
+          {v.id === id && extra}
           <Fold id="rackets.books" title="ITS BOOKS" aside="money, posts, improvements">
             <Books key={v.id} id={v.id} onPick={pick} />
           </Fold>

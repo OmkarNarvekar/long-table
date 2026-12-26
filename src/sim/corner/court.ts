@@ -222,7 +222,7 @@ export function courtAct(c: Ctx, id: number, key: string): string {
     if (k.seeds.length > 60) k.seeds.shift();
   }
   k.waiting = k.waiting.filter((y) => y !== x); k.seats--;
-  mark(w, `${nm(p)} came to the table. ${tell(o.label, p, b).replace(/[."“”]/g, '')}.`);
+  if (Math.abs(f) >= 12 || x.back) mark(w, `${nm(p)} came to the table${x.back ? ' again, after all that time' : ''}. ${tell(o.label, p, b).replace(/["“”]/g, '').replace(/[.]$/, '')}.`);
   if (k.seats === 0 || !k.waiting.length) k.told = w.day;
   return say(w, text, p, b);
 }

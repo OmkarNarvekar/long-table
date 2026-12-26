@@ -31,9 +31,9 @@ export function wireCorner() {
   raidLetters.raise = send; nameHooks.raise = send; courtHooks.raise = send; moneyHooks.raise = send; placeHooks.raise = send;
   registerSpecs({
     cn_waiting: {
-      title: (c) => `${N(cornerOf(c.w).waiting.length)} at your table`,
-      text: (c, x) => { const k = cornerOf(c.w); return `${x.l} ${names(c, k.waiting)}. ${k.waiting.length > 3 ? 'You\'ve got time for three of them. ' : ''}They'll wait, until ${fmtMonth(Math.min(...k.waiting.map((q) => q.until)))} at the least, and you'll be told before anybody gives up.`; },
-      options: (c) => [go(), opt('usual', `See them the way that you usually do (${mannerWord(c.w)})`, 'You see the three who can least wait, and hear how it went.'), opt('later', '"They can finish their coffee."', 'Nothing is lost yet.')],
+      title: (c) => (cornerOf(c.w).waiting.length ? `${N(cornerOf(c.w).waiting.length)} at your table` : 'The chairs are empty'),
+      text: (c, x) => { const k = cornerOf(c.w); return !k.waiting.length ? 'By the time that you\'d put your hat down there was nobody left to see. The waiter is wiping the chairs.' : `${x.l} ${names(c, k.waiting)}. ${k.waiting.length > 3 ? 'You\'ve got time for three of them. ' : ''}They'll wait, until ${fmtMonth(Math.min(...k.waiting.map((q) => q.until)))} at the least, and you'll be told before anybody gives up.`; },
+      options: (c) => (cornerOf(c.w).waiting.length ? [go(), opt('usual', `See them the way that you usually do (${mannerWord(c.w)})`, 'You see the three who can least wait, and hear how it went.'), opt('later', '"They can finish their coffee."', 'Nothing is lost yet.')] : [opt('home', 'Go home', '')]),
       auto: () => 'usual',
       resolve: (c, _x, k) => (k === 'usual' ? playTable(c) : k === 'later' ? 'The boy told them. One of them had brought a book.' : ''),
     },

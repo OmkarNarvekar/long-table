@@ -124,7 +124,7 @@ export const REGS: RegDef[] = [
   { k: 'horses', roles: ['dockworker', 'unionman', 'guard', 'idle'], line: 'Is going to stop on Friday. It is always going to be Friday.', tip: 'He knows what comes off the boats.', ask: 'Ask about the next boat', hint: 'Something falls off it.', got: 'There were forty cases of it, and it fell very gently. {f} said that it was Friday tomorrow.', does: (c, v) => { cornerOf(c.w).env.stash += Math.round(era(c.w, 130 + v.tier * 40)); } },
 ];
 export const regDef = (k: string) => REGS.find((x) => x.k === k);
-const plain = (t: string, p: Person) => tell(p.sex === 'f' ? t.replace(/\bHe\b/g, '{He}').replace(/\bhe\b/g, '{he}').replace(/\bhis\b/g, '{his}').replace(/\bhim\b/g, '{him}') : t, p);
+const plain = (t: string, p: Person) => tell(p.sex === 'f' ? t.replace(/(?<!\{)\b(He|he|his|him)\b/g, '{$1}') : t, p);
 export const regTell = plain;
 function regsMonthly(c: Ctx) {
   const { w, rng } = c, k = cornerOf(w);
