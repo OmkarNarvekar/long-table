@@ -7,7 +7,7 @@ import { HOODS } from '../sim/data/places';
 
 // ---------------------------------------------------------------- navigation
 
-export type Screen = 'house' | 'board' | 'dossier' | 'city' | 'rackets' | 'family' | 'work' | 'seats' | 'law' | 'war' | 'yard' | 'threads' | 'ledger' | 'chronicle' | 'backroom';
+export type Screen = 'house' | 'board' | 'dossier' | 'city' | 'rackets' | 'family' | 'work' | 'seats' | 'law' | 'war' | 'yard' | 'threads' | 'ledger' | 'chronicle' | 'backroom' | 'mywars' | 'outfits';
 /** The story of something the player just did, shown as a letter in the middle of the page. */
 export interface StoryLetter { title: string; text: string; art?: string; stamp?: string }
 export interface Nav { screen: Screen; person?: number; go: (s: Screen, person?: number) => void; toast: (msg: string) => void; refresh: () => void; tick: number; letter: (l: StoryLetter) => void; epilogue: () => void; /** opens the file on a big score */ score: (job: number) => void;

@@ -1,9 +1,9 @@
 name: Built pages are current
 # play.html and docs/index.html (the page GitHub Pages serves) are committed builds. This fails a pull request that changes the game
-# without refreshing them. The fix is `npm run build:play`, then commit both files.
+# without refreshing them, or docs/v2/index.html (the second edition). The fix is `npm run build:play`, then commit the files.
 on:
   pull_request:
-    paths: ['src/**', 'index.html', 'vite.config.ts', 'package.json', 'package-lock.json', 'play.html', 'docs/index.html']
+    paths: ['src/**', 'index.html', 'vite.config.ts', 'package.json', 'package-lock.json', 'play.html', 'docs/index.html', 'docs/v2/index.html']
 jobs:
   built:
     runs-on: ubuntu-latest

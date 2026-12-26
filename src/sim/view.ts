@@ -1,4 +1,5 @@
 // What the player can see. Information is the scarce resource; this is where the fog lives.
+import { rules } from './ext';
 import { ERA } from './data/eras';
 import { whoIn, whoInClip } from './who';
 import { eraKey } from './era';
@@ -493,7 +494,7 @@ export function summary(w: World, speed: number, paused: boolean): Summary {
     day: w.day, dateLong: fmtLong(w.day), speed, paused, seed: w.seed,
     player: pr && p ? { ...pr, wealth: Math.round(p.wealth), health: Math.round(p.health), ap: w.player.ap ?? 0, apMax: dayHours(w), delegate: w.player.delegate ?? {} } : undefined,
     houseName: w.houses[w.player.houseId]?.name ?? '',
-    pending: w.pending.map((d) => ({ ...d, who: whoIn(w, d) })),
+    pending: w.pending.map((d) => ({ ...d, text: rules.reads(w, d.text), who: whoIn(w, d) })),
     chronCount: w.chronicle.length,
     lastEntries: visibleChronicle(w, { limit: 6 }),
     version,

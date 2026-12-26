@@ -18,8 +18,7 @@ import { checkEnd, trackLine } from './ending';
 import { threadsWeekly } from './threads';
 import { layerThreeMonthly, layerThreeQuarterly, layerThreeYearly, layerTwoMonthly, layerTwoQuarterly, layerTwoYearly } from './layers';
 import { doRounds } from './rounds';
-
-export const LIGHT_TARGET = 2400;
+import { ext, rules } from './ext';
 
 /** Advance one day. Returns true if a month boundary was crossed. */
 export function advanceDay(c: Ctx): boolean {
@@ -42,10 +41,12 @@ export function advanceDay(c: Ctx): boolean {
   proxyDaily(c);
   troublesDaily(c);
   directorDaily(c, (k, x) => raise(c, k, x, true));
+  ext.day(c);
   const t = dateOf(w.day);
   const monthStart = t.d === 1;
   if (monthStart) monthly(c, t.m);
   else if (w.day % 7 === 0) threadsWeekly(c);
+  if (w.day % 7 === 0) ext.week(c);
   // what the street thinks of the player is measured once the day is done
   governStanding(w);
   return monthStart;
@@ -63,10 +64,10 @@ export function monthly(c: Ctx, month: number) {
   if (month % 3 === 0) {
     const light: Person[] = [];
     for (const id of idx.alive) { const p = w.people[id]; if (p.tier === 'light') light.push(p); }
-    lifeTick(c, light, 3, Math.max(0.35, Math.min(1.3, LIGHT_TARGET / Math.max(1, light.length))));
+    lifeTick(c, light, 3, Math.max(0.35, Math.min(1.3, rules.lightTarget(w) / Math.max(1, light.length))));
     marriageTick(c, light, 3);
     for (const p of light) if (p.role === 'child' && age(w, p) >= 16) p.role = p.sex === 'f' ? rng.pick(['seamstress', 'clerk', 'homemaker']) : rng.pick(['dockworker', 'clerk', 'shopkeeper', 'baker']);
-    immigration(c, LIGHT_TARGET);
+    immigration(c, rules.lightTarget(w));
   }
   // birthdays, schooling and growing up, once a year per person (spread across the year)
   for (const p of full) if (isAlive(p) && dateOf(p.born).m === month) comingOfAge(c, p);
@@ -84,9 +85,10 @@ export function monthly(c: Ctx, month: number) {
   tickFeuds(c);
   layerTwoMonthly(c, month);
   layerThreeMonthly(c, month);
+  ext.month(c, month);
   if (month % 3 === 2) ensureProprietors(w);   // a shop whose keeper has died passes to his house
-  if (month % 3 === 0) { outfitTick(c); layerTwoQuarterly(c); layerThreeQuarterly(c); }
-  if (month === 0) { yearly(c); layerTwoYearly(c); layerThreeYearly(c); settleStanding(w); }
+  if (month % 3 === 0) { outfitTick(c); layerTwoQuarterly(c); layerThreeQuarterly(c); ext.quarter(c); }
+  if (month === 0) { yearly(c); layerTwoYearly(c); layerThreeYearly(c); ext.year(c); settleStanding(w); }
 
   // the Telling at Easter and Christmas, in every house that keeps it
   if (month === 3 || month === 11) {
@@ -138,16 +140,15 @@ import { penDaily } from './pen/home';
 import { wire } from './wire';
 
 /** Once a year: the city sheds detail it no longer needs, so the full simulation stays near its budget. */
-export const FULL_BUDGET = 400;
 function yearly(c: Ctx) {
   const { w } = c;
   pruneRels(w);
   pruneChronicle(w);
   lapseFavours(w);
   w.favours = w.favours.filter((f) => f.status === 'open' || w.day - (f.closed ?? f.day) < 3 * 365);
-  const idx = ensureIndex(w);
-  if (idx.full.size <= FULL_BUDGET) return;
-  const protectedIds = new Set<number>();
+  const idx = ensureIndex(w), budget = rules.fullBudget(w);
+  if (idx.full.size <= budget) return;
+  const protectedIds = new Set<number>(rules.keep(w));
   for (const s of w.schemes) if (!s.done) { protectedIds.add(s.owner); protectedIds.add(s.target); for (const a of s.accomplices) protectedIds.add(a); }
   // a house founded for a task force man is kept in detail only while he is on a crackdown (or holds a seat, or leads a case)
   // a house founded for an official (a task force man, a seat holder from out of town, an undercover agent) is kept in
@@ -188,7 +189,7 @@ function yearly(c: Ctx) {
     scored.push({ id, score });
   }
   scored.sort((a, b) => a.score - b.score);
-  let excess = idx.full.size - (FULL_BUDGET - 30);
+  let excess = idx.full.size - (budget - 30);
   for (const s of scored) {
     if (excess <= 0) break;
     const p = w.people[s.id];

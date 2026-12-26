@@ -1,7 +1,8 @@
 // Saves live in the browser's IndexedDB, with export and import as a file.
 import type { World } from '../sim/types';
+import { edition } from '../edition/ui';
 
-const DB = 'the-long-table';
+const DB = edition.db;
 const STORE = 'saves';
 
 function open(): Promise<IDBDatabase> {

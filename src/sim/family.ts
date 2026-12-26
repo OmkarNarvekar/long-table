@@ -1,5 +1,6 @@
 // The Family: crews and kick-ups, recruiting, the Sunday table, factions, splits, and the birth and death
 // of outfits. Layer 2.
+import { rules } from './ext';
 import { shakyStart } from './schism';
 import { mindCap } from './minding';
 import { fillPicked, keepMen, makeOwn, capRank, roomForOwn } from './crews';
@@ -51,7 +52,10 @@ export function outfitStrength(w: World, o: Outfit): number {
   return count + vs.reduce((n, v) => n + v.tier * 0.8, 0) + Math.sqrt(Math.max(0, o.cash + o.clean)) / 60;
 }
 
-export const liveOutfits = (w: World) => Object.values(w.outfits).filter((o) => !o.dissolved);
+/** The outfits that sit at the big table's level. A small one (corner boys, a street gang) looks after itself: see v2/. */
+export const liveOutfits = (w: World) => Object.values(w.outfits).filter((o) => !o.dissolved && !o.small);
+/** Every outfit in the city, down to four kids on a step. */
+export const allOutfits = (w: World) => Object.values(w.outfits).filter((o) => !o.dissolved);
 
 // ---------------------------------------------------------------- crews
 
@@ -73,6 +77,7 @@ export function assignCrews(c: Ctx, o: Outfit) {
   // soldiers first, so the boys can follow their fathers and brothers into the same crew
   const order = m.filter((p) => p.rank === 'soldier' || p.rank === 'associate').sort((a, b) => Number(a.rank === 'associate') - Number(b.rank === 'associate'));
   for (const p of order) {
+    if (rules.offCrew(w, p)) { p.capo = undefined; continue; }
     if (p.capo !== undefined && capoIds.has(p.capo)) continue;
     const kinCapo = new Set<number>();
     for (const q of [P(w, p.father), ...siblings(w, p)]) if (q && q.outfitId === o.id && q.capo !== undefined && q.id !== p.id) kinCapo.add(q.capo);
@@ -945,7 +950,7 @@ export function familyYearly(c: Ctx) {
     const taker = near[0];
     if (taker && taker.boss !== w.player.charId && weak.boss !== w.player.charId && rng.chance(0.5)) dissolveOutfit(c, weak, `${boss ? nm(boss) : 'The old man'} kept a title and a table at the christenings.`, taker);
   }
-  spawnGangs(c, year);
+  if (rules.ownGangs(w)) spawnGangs(c, year);
 }
 
 const WAVES: { heritage: Heritage; from: number; to: number }[] = [

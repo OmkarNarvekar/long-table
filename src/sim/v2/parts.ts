@@ -1,0 +1,36 @@
+// The systems of the second edition, in the order the month runs them.
+import { waiting } from './waiting';
+import type { Outfit, Venue, World } from '../types';
+import { affiliates, patronOf } from './affiliates';
+import { cycle } from './cycle';
+import { gangs } from './gangs';
+import { inherit } from './inherit';
+import { law } from './law';
+import { member } from './member';
+import { mywars } from './mywars';
+import { night } from './night';
+import { smallGame } from './small';
+import { office } from './office';
+import { runs } from './runs';
+import { starts } from './starts';
+import { tables } from './tables';
+import { warboard } from './warboard';
+import { briefOf, views } from './views';
+import type { Part } from './kit';
+import { orgOf, v2 } from './kit';
+
+export const PARTS: Part[] = [gangs, cycle, affiliates, office, tables, mywars, warboard, law, inherit, starts, smallGame, member, night, runs, views, waiting];
+export const brief = briefOf;
+
+/** Big outfits do not look down: a small gang's place is left alone until it is loud, or rude, or worth having, and one with
+ *  a friend is his friend's business. */
+export function mayTake(w: World, o: Outfit, v: Venue): boolean {
+  if (!w.v2 || v.owner === undefined) return true;
+  const g = w.outfits[v.owner]; if (!g) return true;
+  const pat = patronOf(w, g);
+  if (pat?.id === o.id || patronOf(w, o)?.id === g.id) return false;
+  if (!g.small) return true;
+  if (pat) return (o.grudges?.[pat.id] ?? 0) > 35;
+  const org = orgOf(w, g);
+  return org.noise.jobs + org.noise.rackets > 55 || (o.grudges?.[g.id] ?? 0) > 12 || v.tier >= 2 || v2(w).cycle.phase === 'blood';
+}

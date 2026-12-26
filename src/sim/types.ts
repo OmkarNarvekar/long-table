@@ -294,6 +294,8 @@ export type OrgGoal = 'expand' | 'consolidate' | 'avenge' | 'quiet' | 'legit' | 
 export type StandingOrder = 'expand' | 'quiet' | 'no_narcotics' | 'hunt' | 'earn';
 
 export interface Outfit {
+  /** Corner boys or a street gang (v2): it runs on its own rules and is no concern of the big outfits' systems. */
+  small?: boolean;
   id: number;
   noUnderboss?: number;     // the day the underboss's chair fell empty with nobody fit for it (outfits.ts fillSeat); after a year a lesser man is looked at
   booksShut?: number;       // the books are closed to new men until this day (after an oath, unless the outfit is short of made men)
@@ -945,6 +947,8 @@ export interface DirectorState {
 }
 
 export interface World {
+  /** The second version of the game: its own state, made and read only by v2/. */
+  v2?: import('./v2/types').V2;
   version: 1 | 2 | 3 | 4 | 5 | 6;
   seed: number;
   rng: RngState;

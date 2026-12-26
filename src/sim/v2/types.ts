@@ -1,0 +1,187 @@
+// The state of the second edition, kept in one place on the World (`w.v2`). Plain JSON, like everything else in a save.
+// Each part of v2 owns one branch of it, and new fields are optional so that an older v2 save still opens.
+import type { DeskKey } from './data/desks';
+import type { KindKey } from './data/kinds';
+import type { FriendTag } from './data/friends';
+import type { CommunityKey, IssueKey } from './data/tables';
+
+export type Tier = 1 | 2 | 3 | 4;
+
+/** What v2 knows about an outfit beyond what the base game keeps. */
+export interface Org {
+  id: number; tier: Tier; kind: KindKey;
+  /** 0 all Street, 100 all Office. */
+  lean: number;
+  /** Street cred: how many people know the name, and what they believe about it. 0 to 100 each. */
+  presence: number; word: number;
+  /** What the law has heard, counted apart: from jobs, and from the places it holds. 0 to 100 each. */
+  noise: { jobs: number; rackets: number };
+  /** The four early choices that set a new outfit's lean. */
+  habits?: Record<string, number>;
+  /** The player named it, so nothing renames it. */
+  named?: boolean;
+  /** What the street calls it while it learns the name the player chose. */
+  alias?: { name: string; until: number };
+  hood: number;
+  policy: PolicyKey;
+  code: 'never' | 'answer' | 'any';
+  low?: number; high?: number;           // months below its tier, or fit for the next
+  hot?: number;                          // a winning streak (above 0) or a losing one (below)
+  outcast?: CommunityKey;                // defied its table and lost its chair there
+  home?: number;                         // the place it calls its own
+  fresh?: boolean;                       // made by the base game, and not looked at yet
+}
+export type PolicyKey = 'us' | 'tell' | 'open';
+
+/** What a gang has agreed with the outfit it answers to, or pays. */
+export interface Deal {
+  id: number; gang: number; to: number;
+  /** The one they deal with. Undefined: they deal with the underboss. */
+  capo?: number;
+  depth: 'paying' | 'record' | 'close';
+  cut: number; war: boolean; forbid?: string;
+  since: number;
+  /** 0: ready to walk. 100: would die for you. */
+  leash: number;
+  insult?: number;                       // the day it was handed from one capo to another
+}
+
+export interface Friend { id: number; want: FriendTag; fear: FriendTag; secret: FriendTag; known: ('want' | 'fear' | 'secret')[]; slip?: { step: 0 | 1 | 2; since: number }; met?: boolean; eased?: number }
+export interface SmallGame {
+  friends: Friend[];
+  /** The next night with something in it, and the one that is open now. */
+  next: number; night?: Night; nights: number;
+  /** Lines the player can look back on. */
+  story: { d: number; t: string }[];
+  orders: Record<string, boolean>;
+  held?: number;                         // money he keeps for the others
+  rent?: { due: number; owed: number };
+  words?: string[];                      // words of the new language he knows (off the boat)
+  parole?: { until: number; missed: number; seen?: number };
+  hunted?: { by: number; due: number };
+  cop?: number;                          // the beat cop
+  copLike: number;                       // -100 to 100
+  nerve: number;
+  kids?: number;                         // the crew across the street
+  class1920: number[];
+  collector?: Collector;
+  crate?: Crate;
+  chances: number;                       // second chances left in the first years
+  trouble?: number;                      // the day of the last trouble: they come one at a time
+  hot: number;
+  block?: Record<string, number>;        // people of the block, and how well he knows them
+  quiet?: number;                        // he asked for fewer nights, until this day
+  tin?: { name: string; what: string; since: number; made: number };
+  second?: number;
+  invited?: { from: number; stage: number; since: number };
+  gang?: { place?: boolean; stranger?: boolean; name?: boolean; night?: boolean };
+  leader?: number;                       // he is in somebody else's crew, and this is whose
+  asked?: number; refused?: number;
+  mates?: number[];                       // men who did time with him
+  asking?: { to: number; day: number };   // a family he has asked for work
+}
+export interface Collector { who: number; from: number; sum: number; day: number; months: number; how?: string; done?: number }
+export interface Crate { owner: number; what: string; found: number; stage: number; done?: string }
+
+export interface Lead { place: string; prize: string; way: string; tip: string; risk: number; pay: number }
+export interface Night {
+  day: number; hour: number; stage: 'dusk' | 'who' | 'beat' | 'split' | 'morning';
+  leads: Lead[]; pick?: number; crew: number[];
+  beats: { snag: string; man?: number }[]; at: number;
+  take: number; trouble: number; log: string[]; bold: number; hurt?: number; pinched?: number; out?: boolean;
+  gang?: boolean; end?: string; split?: string;
+}
+
+export interface Office {
+  pencil?: number; pencilHow?: 'vote' | 'named'; pencilSince?: number;
+  /** Who is upstairs, and at which desk. */
+  up: Record<number, { since: number; desk?: DeskKey; capo?: number; against?: boolean }>;
+  /** The consigliere's book: favours that can be spent. */
+  book: number;
+  vote?: { day: number; names: number[]; back?: number };
+  schemes: Scheme[];
+  matters: Matter[];
+  audit?: number;
+  /** Big plays that came off, and the day. */
+  plays?: Record<string, number>;
+  run?: Partial<Record<DeskKey, { until: number; since: number }>>;
+  /** Quiet weapons used lately, and on whom. */
+  used?: { k: string; on: number; day: number }[];
+  idea?: { desk: DeskKey; good: boolean; day: number };
+  counts: Record<string, number>;
+}
+export interface Scheme { key: string; hood: number; racket: string; until: number; since: number; by?: number; gain: number; made: number }
+export interface Matter { id: number; desk: DeskKey; key: string; who: number; due: number; since: number }
+
+export type TaskKey = 'hit' | 'hold' | 'guard' | 'hunt' | 'earn';
+export interface Board {
+  war: number; aim?: { kind: 'street' | 'man' | 'debt' | 'end'; target: number; done?: boolean };
+  /** What we have found out about one of them, or about a place: 1 seen, 2 his habits, 3 where he will be. */
+  seen: Record<number, number>;
+  exposed: { who: number; until: number; why: string }[];
+  tasks: Record<number, { k: TaskKey; target?: number }>;
+  guards: { of: number; from: number; since: number }[];
+  offered?: { from: number; of: number; day: number };
+  round: number; next: number; log: { d: number; t: string; tone?: string }[];
+  orders: { key: string; t: number }[];
+  nerve: Record<number, number>;         // our own men, when they are near breaking
+  stake: Record<number, number>;         // who wants the war (above 0) or the peace
+  hired?: { ours?: number; theirs?: number };
+  bait?: boolean; host?: number; watched: number;
+  pace: 'all' | 'big' | 'none';
+  weeks?: { ours: number; theirs: number };
+}
+/** A capo's own war with another capo, or a gang's with a gang, short of a war between outfits. */
+export interface Feud {
+  id: number; a: number; b: number; ao: number; bo: number; kind: 'street' | 'office' | 'proxy';
+  since: number; round: number; next: number; score: number; patience: number; over: string;
+  log: { d: number; t: string }[]; done?: { d: number; how: string }; deal?: number; helped?: number; traced?: number; push?: string; struck?: number;
+}
+export interface Killing { by: number; dead: number; from: number; to: number; day: number; due: number; answer?: string }
+
+export interface TableCall { id: number; who: CommunityKey; issue: IssueKey; by: number; against?: number; day: number; votes?: Record<number, number>; said?: string; visited: number[]; lean: number }
+
+export interface LawV2 {
+  /** Outfits under an umbrella: who holds it over them, and what it costs. */
+  umbrellas: { gang: number; from: number; since: number; price: number }[];
+  informant?: { handler: number; since: number; given: number; trust: number; signs: number; lies: number; ask?: { day: number; grade: number }; names: number[] };
+  file: { d: number; t: string }[];
+  quiet?: QuietJob; quietDone: { d: number; what: string; take: number; claimed?: boolean; blamed?: number }[];
+  scalps: number[];
+}
+export interface QuietJob { what: string; hood: number; crew: number[]; take: number; stage: 'plan' | 'sale' | 'silence'; since: number; next: number; prep: number; trouble: number; way?: string; log: string[]; from?: number; step?: number; who?: number; ready?: boolean }
+
+export interface HundredDays { since: number; until: number; dad: number; who: number; signs: number; seen: number[]; done?: boolean; lost: number; how: 'dead' | 'down' | 'gone'; stage: number; next: number; weight: number; dadTier: Tier; friend?: boolean }
+
+export interface V2 {
+  ver: 1;
+  orgs: Record<number, Org>;
+  deals: Deal[];
+  temp: Record<number, number>;
+  cycle: { phase: 'filling' | 'spark' | 'blood' | 'peace'; since: number; dead: number; peak: number; past: { from: number; to: number; dead: number }[] };
+  small?: SmallGame;
+  offices: Record<number, Office>;
+  boards: Board[];
+  feuds: Feud[];
+  killings: Killing[]; seenDeeds?: number;
+  calls: TableCall[]; rulings: { d: number; t: string; who: CommunityKey }[];
+  law: LawV2;
+  days?: HundredDays;
+  owed?: { told: number[]; met: number[]; deeds: number };
+  /** Who the player was last week, to know when somebody else has taken over. */
+  was?: { id: number; outfit: number | null; rank: string; tier?: Tier };
+  /** Who handles what: asked first, told afterwards, or left to get on with it. */
+  runs?: { mode: Partial<Record<string, 'ask' | 'after' | 'handle'>>; seen: number };
+  taught: Record<string, number>;
+  /** Letters v2 holds back so that no two big things open at once. */
+  big?: number;
+  start: string;
+  /** Men brought in with their gang, and until when they wait for a vote and a chair. */
+  newmen?: { outfit: number; by?: number; men: number[]; since: number; until: number; name: string }[];
+  tried?: Record<number, number>;        // gangs courted, and the day each can be asked again
+  /** Streets two outfits have agreed to leave alone. */
+  buffers?: { hood: number; a: number; b: number; until: number }[];
+  /** Whoever the families would rather gave the police their arrest. */
+  scapegoat?: { outfit: number; day: number };
+  standup?: Record<number, number>;      // stand-up guys: the day each came down
+}
