@@ -22,7 +22,7 @@ export function V2Law() {
           <Acts list={v.acts} refs={r} art="envelope" />
         </div><div>
           <div className="tab-label"><span><W k="bench">THE MAN ON THE BENCH</W></span></div>
-          {v.bench && <Card p={r[v.bench.who]} refs={r} top="He knows you by a number" line={`${count(v.bench.given, 'name')} given`} rows={[{ k: 'With him', v: v.bench.trust }, { k: 'With yours', v: v.bench.signs, tone: v.bench.risk > 55 ? 'blood' : undefined }]} />}
+          {v.bench && <Card p={r[v.bench.who]} refs={r} top="He knows you by a number" line={v.bench.given ? `${count(v.bench.given, 'name')} given` : 'You haven\'t given him a name yet'} rows={[{ k: 'With him', v: v.bench.trust }, { k: 'With yours', v: v.bench.signs, tone: v.bench.risk > 55 ? 'blood' : undefined }]} />}
           <Acts list={v.benchActs} refs={r} art="alley" />
         </div></div>
         <div className="tab-label"><span><W k="quietjob">A QUIET JOB</W></span></div>

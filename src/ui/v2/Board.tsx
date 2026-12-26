@@ -26,7 +26,7 @@ export function V2War() {
 }
 function Others({ v }: { v: V }) {
   if (!v.others.length) return null;
-  return <><div className="tab-label"><span>OTHER PEOPLE'S WARS</span></div><div className="desk-grid v2-grid">{v.others.map((o) => <article key={o.id} className="desk"><div className="n">{cap(o.a)} and {o.b}</div><div className="small muted">{o.months < 1 ? 'It\'s only just started' : count(o.months, 'month')}, {count(o.dead, 'dead', 'dead')}</div><Acts list={o.acts} art="cards" /></article>)}</div></>;
+  return <><div className="tab-label"><span>OTHER PEOPLE'S WARS</span></div><div className="desk-grid v2-grid">{v.others.map((o) => <article key={o.id} className="desk"><div className="n">{cap(o.a)} and {o.b}</div><div className="small muted">{o.months < 1 ? 'It\'s only just started' : count(o.months, 'month')}, {o.dead ? `${o.dead} dead` : 'and nobody dead yet'}</div><Acts list={o.acts} art="cards" /></article>)}</div></>;
 }
 const Quiet = ({ v }: { v: V }) => (
   <><h1>The War Room</h1>
@@ -51,14 +51,14 @@ function Board({ v }: { v: On & { refs: Record<number, PersonRef> } }) {
   const open = v.theirs.reduce((n, g) => n + g.rows.filter((x) => x.open).length, 0);
   return (
     <div className="v2-board">
-      <header className="v2-board-top"><h1>{cap(w.us)} and {w.them}</h1><p className="ink2">Over {w.cause}. {w.months < 1 ? 'It has only just begun.' : `${cap(count(w.months, 'month'))} of it.`} {count(w.dead.ours, 'of yours is', 'of yours are')} dead, and {count(w.dead.theirs, 'of theirs', 'of theirs')}.</p>
+      <header className="v2-board-top"><h1>{cap(w.us)} and {w.them}</h1><p className="ink2">Over {w.cause}. {w.months < 1 ? 'It has only just begun.' : `${cap(count(w.months, 'month'))} of it.`} {w.dead.ours + w.dead.theirs ? `Dead: ${w.dead.ours} of yours, ${w.dead.theirs} of theirs.` : 'Nobody is dead yet.'}</p>
         <Pull n={50 + w.standing / 2} left="Theirs" right="Yours" /><b className="v2-word">{w.word}</b>
         <dl className="v2-facts"><div><dt><Hover tip="Both sides move at the same time, about once a week.">Round {w.round}</Hover></dt><dd>{w.days ? `again in ${count(w.days, 'day')}` : 'tonight'}</dd></div><div><dt><W k="aim">It's for</W></dt><dd>{w.aim ?? 'nobody has said'}</dd></div>{w.weeks && <><div><dt><W k="weeks">You can last</W></dt><dd>{w.weeks.ours}</dd></div><div><dt><W k="weeks">They can last</W></dt><dd>{w.weeks.theirs}</dd></div></>}<div><dt><Hover tip={`${w.style.style} ${w.style.weak}`}>How they fight</Hover></dt><dd>{w.style.style}</dd></div></dl></header>
       <nav className="v2-cols-nav filters" aria-label="Which side">{([['ours', 'Yours'], ['street', 'The street'], ['theirs', `Theirs${open ? ` (${open})` : ''}`]] as const).map(([k, l]) => <button key={k} className={col === k ? 'on' : ''} aria-pressed={col === k} onClick={() => setCol(k)}>{l}</button>)}</nav>
       <div className={`v2-cols at-${col}`}>
         <section className="ours" aria-label="Your side">
           <h3>Your side</h3>
-          {o.crews.map((k) => r[k.id] && <div key={k.id} className="v2-unit"><Portrait p={r[k.id]} size={46} /><div><PersonLink p={r[k.id]} /><div className="small muted">{count(k.men, 'man', 'men')}</div><div className={k.task ? 'v2-task' : 'v2-task none'}>{k.taskLabel}{k.target ? `: ${k.target}` : ''}</div>{k.stake && <div className="small"><W k="stake">{k.stake.want === 'war' ? 'Wants it to go on' : 'Wants it over'}</W>. {typo(k.stake.why)}</div>}<Acts list={k.acts} refs={r} art="car" /></div></div>)}
+          {o.crews.map((k) => r[k.id] && <div key={k.id} className="v2-unit"><Portrait p={r[k.id]} size={46} /><div><PersonLink p={r[k.id]} /><div className="small muted">{k.men ? count(k.men, 'man', 'men') : 'On his own'}</div><div className={k.task ? 'v2-task' : 'v2-task none'}>{k.taskLabel}{k.target ? `: ${k.target}` : ''}</div>{k.stake && <div className="small"><W k="stake">{k.stake.want === 'war' ? 'Wants it to go on' : 'Wants it over'}</W>. {typo(cap(k.stake.why))}</div>}<Acts list={k.acts} refs={r} art="car" /></div></div>)}
           <h4>The top table</h4>
           {o.top.map((p) => { const g = o.guards.filter((x) => x.of === p.id); return r[p.id] && <div key={p.id} className="v2-unit slim"><Portrait p={r[p.id]} size={38} /><div><PersonLink p={r[p.id]} /><div className="small"><W k="guards">At the door</W>: {g.length ? g.map((x, i) => <span key={i}>{i ? ', ' : ''}{r[x.from] ? `${r[x.from].last}'s men` : 'somebody'}</span>) : 'nobody'}</div>{p.stake && <div className="small"><W k="stake">{p.stake.want === 'war' ? 'Wants it to go on' : 'Wants it over'}</W></div>}</div></div>; })}
           <p className="small"><W k="carrier">The envelopes</W>: {o.carrier !== undefined && r[o.carrier] ? <PersonLink p={r[o.carrier]} /> : 'whoever is free'}</p>
@@ -68,8 +68,9 @@ function Board({ v }: { v: On & { refs: Record<number, PersonRef> } }) {
         <section className="street" aria-label="The street">
           <h3>The street</h3>
           {v.fronts.map((f) => <div key={f.hood} className={`v2-front${f.won ? ` ${f.won}` : ''}`}><b>{f.name}</b><Pull n={50 + f.p / 2} left="" right="" /><div className="small muted">{f.won === 'ours' ? 'Yours' : f.won === 'theirs' ? 'Theirs' : f.won === 'quiet' ? 'It\'s gone quiet' : f.p > 15 ? 'Going your way' : f.p < -15 ? 'Going theirs' : 'Nobody has it'}{f.crews.length ? `. Held by ${f.crews.map((id) => r[id]?.last ?? 'somebody').join(', ')}` : ''}</div></div>)}
-          <Acts list={v.top} refs={r} art="table" />
-          <h4>The week</h4><Log rows={v.log} />
+          {v.log.length > 0 && <><h4>The week</h4><Log rows={v.log.slice(0, 5)} /></>}
+          <h4>What you can order</h4><Acts list={v.top} refs={r} art="table" />
+          {v.log.length > 5 && <><h4>Before that</h4><Log rows={v.log.slice(5)} /></>}
         </section>
         <section className="theirs" aria-label="Their side">
           <h3>Their side</h3>

@@ -4,7 +4,7 @@ import type { PersonRef } from '../viewtypes';
 import { ref } from '../view';
 import type { World } from '../types';
 
-const KEYS = new Set(['id', 'who', 'boss', 'cons', 'under', 'leader', 'of', 'from', 'by', 'dead', 'behind', 'a', 'b', 'carrier', 'dad', 'named']);
+const KEYS = new Set(['id', 'who', 'boss', 'cons', 'under', 'leader', 'of', 'from', 'by', 'dead', 'behind', 'a', 'b', 'carrier', 'dad', 'named', 'pencil']);
 export type Page<T> = T & { refs: Record<number, PersonRef> };
 export function named(w: World, page: unknown): unknown {
   if (!page || typeof page !== 'object' || Array.isArray(page)) return page;

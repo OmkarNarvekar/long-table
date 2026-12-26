@@ -14,6 +14,7 @@ import { diary, isHiding, sideOf } from '../war';
 import { closeKin, kinLabel, remember } from '../world';
 import { He, he, him, his, nm } from '../text';
 import type { War, WarFront } from '../types';
+import type { CallCount } from '../viewtypes';
 import { KINDS } from './data/kinds';
 import { COMMUNITIES, communityOf } from './data/tables';
 import { AIMS, CATS, HABITS, NERVES, RUN_END, STAKE_WHY, TASK_KEYS, TASKS, TERMS, WHY_OPEN, type CatKey } from './data/war';
@@ -87,9 +88,13 @@ function tie(c: Ctx, war: War, o: Outfit, e: Outfit) {
 
 // ------------------------------------------------------------------ a week of it
 
-function weekly(c: Ctx) {
+/** A war has its board from its first morning. */
+function fresh(c: Ctx) {
   const { w } = c, v = v2(w);
   for (const war of w.wars) { if (war.ended || (v.tried ??= {})[-war.id] !== undefined) continue; v.tried[-war.id] = w.day; begin(c, war); }
+}
+function weekly(c: Ctx) {
+  const { w } = c, v = v2(w);
   for (const b of v.boards) { const war = warOf(w, b); if (war?.ended && b.host !== -1) { b.host = -1; after(c, war); } }
   brewing(c);
   const o = mine(w); if (!o) return;
@@ -370,9 +375,14 @@ export function boardView(z: Z) {
     war: { id: war.id, us: o.name, them: e.name, cause: war.cause, months: Math.round(monthsSince(w, war.started)), dead: { ours: war.losses[s], theirs: war.losses[t] }, round: b.round, days: Math.max(0, b.next - w.day), standing: Math.round(st), word: st > 25 ? 'You are winning' : st > 8 ? 'A little ahead' : st > -8 ? 'Nobody is winning' : st > -25 ? 'A little behind' : 'You are losing', aim: b.aim ? b.aim.kind === 'street' ? w.hoods[b.aim.target].name : b.aim.kind === 'man' ? nm(w.people[b.aim.target]) : AIMS[b.aim.kind] : undefined, pace: b.pace, weeks: weeks && { ours: weeks.ours > 60 ? 'more than a year' : `about ${weeks.ours} weeks`, theirs: consOf(w, o) && skill(consOf(w, o)!, 'acumen') > 9 ? (weeks.theirs > 60 ? 'more than a year' : `about ${weeks.theirs} weeks`) : 'nobody can tell you' }, style: KINDS[orgOf(w, e).kind].war, code: orgOf(w, o).code, hired: !!b.hired?.ours, noise: b.watched },
     top: offers(z, 0, 'wb.aim', 'wb.pace', 'wb.peace', 'wb.guns', 'wb.send', 'wb.ambush', 'wb.carrier', 'wb.bait', 'wb.road', 'wb.blame'),
     fronts: (war.fronts ?? []).map((f) => ({ hood: f.hood, name: w.hoods[f.hood].name, p: Math.round(f.p * sign(war, o)), won: f.won === o.id ? 'ours' : f.won !== undefined ? 'theirs' : f.ended !== undefined ? 'quiet' : undefined, crews: Object.entries(b.tasks).filter(([id, k]) => Number(id) > 0 && k.k === 'hold' && k.target === f.hood && isAlive(w.people[Number(id)])).map(([id]) => Number(id)) })),
-    ours: { crews: crewLeads(w, o).map((k) => ({ id: k.id, name: crewNameOf(w, k.id), men: crewMen(w, k.id).length, task: b.tasks[k.id]?.k, taskLabel: b.tasks[k.id] ? TASKS[b.tasks[k.id].k].label : 'No orders yet', target: b.tasks[k.id]?.target !== undefined ? (b.tasks[k.id].k === 'hold' ? w.hoods[b.tasks[k.id].target!]?.name : w.people[b.tasks[k.id].target!] && nm(w.people[b.tasks[k.id].target!])) : undefined, stake: stakeLine(w, b, k), acts: offers(z, k.id, 'wb.task') })), guards: b.guards.filter((g) => isAlive(w.people[g.of]) && w.people[g.of].outfitId === o.id).map((g) => ({ of: g.of, from: g.from })), top: members(w, o).filter((p) => TOP.includes(p.rank) && isAlive(p)).map((p) => ({ id: p.id, stake: stakeLine(w, b, p), guarded: guarded(w, p, e.id) > 0.1 })), carrier: b.tasks[-1]?.target, gangs: gangsRow(o, true), shaky: members(w, o).filter((p) => (b.nerve[p.id] ?? 0) > 38).slice(0, 4).map((p) => p.id) },
+    ours: { crews: crewLeads(w, o).map((k) => ({ id: k.id, name: crewNameOf(w, k.id), men: crewMen(w, k.id).length, task: b.tasks[k.id]?.k, taskLabel: b.tasks[k.id] ? TASKS[b.tasks[k.id].k].label : 'No orders yet', target: b.tasks[k.id]?.target !== undefined ? (b.tasks[k.id].k === 'hold' ? w.hoods[b.tasks[k.id].target!]?.name : w.people[b.tasks[k.id].target!] && nm(w.people[b.tasks[k.id].target!])) : undefined, stake: stakeLine(w, b, k), acts: offers(z, k.id, 'wb.task') })), guards: [...b.guards.map((g) => ({ of: g.of, from: g.from })), ...Object.entries(b.tasks).filter(([, k]) => k.k === 'guard' && k.target !== undefined).map(([id, k]) => ({ of: k.target!, from: Number(id) }))].filter((g, i, all) => isAlive(w.people[g.of]) && w.people[g.of].outfitId === o.id && all.findIndex((x) => x.of === g.of && x.from === g.from) === i), top: members(w, o).filter((p) => TOP.includes(p.rank) && isAlive(p)).map((p) => ({ id: p.id, stake: stakeLine(w, b, p), guarded: guarded(w, p, e.id) > 0.1 })), carrier: b.tasks[-1]?.target, gangs: gangsRow(o, true), shaky: members(w, o).filter((p) => (b.nerve[p.id] ?? 0) > 38).slice(0, 4).map((p) => p.id) },
     theirs, places, gangs: gangsRow(e, false), log: b.log.slice(-14).reverse(), others, brew: undefined,
   };
 }
 const stakeLine = (w: World, b: Board, p: Person) => { const n = b.stake[p.id]; if (n === undefined || p.id === w.player.charId) return undefined; const [f, a] = STAKE_WHY[p.id % STAKE_WHY.length]; return n > 14 ? { want: 'war', why: f } : n < -14 ? { want: 'peace', why: a } : undefined; };
-export const warboard: Part = { key: 'warboard', wire, week: weekly, pages: { board: boardView }, calls: (w) => { const b = boardsOf(w).find((x) => x.exposed.some((e) => e.until > w.day)); return { board: b ? { n: b.exposed.filter((e) => e.until > w.day).length, why: 'somebody of theirs is in the open' } as never : undefined }; } };
+/** Beside The War Room in the menu: who is in the open this week. */
+function waiting(w: World): Record<string, CallCount> {
+  const o = mine(w), b = o && boardsOf(w).find((x) => { const war = warOf(w, x)!; return war.a === o.id || war.b === o.id; }), out = b?.exposed.filter((e) => e.until > w.day && watched(b, e.who)) ?? [];
+  return out.length ? { war: { n: out.length, soon: out.some((e) => e.until - w.day < 4), lines: out.slice(0, 4).map((e) => ({ who: nm(w.people[e.who]), text: `in the open. ${e.why}` })) } } : {};
+}
+export const warboard: Part = { key: 'warboard', wire, day: fresh, week: weekly, pages: { board: boardView }, calls: waiting };

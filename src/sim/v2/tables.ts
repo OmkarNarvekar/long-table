@@ -14,7 +14,7 @@ import { acts, boss, cap, cred, era, has, isAlive, known, leads, loyalty, me, me
 export const voices = (w: World, k: CommunityKey): Outfit[] => orgs(w).filter((o) => communityOf(o.heritage) === k && orgOf(w, o).outcast !== k && venuesOf(w, o).length > 0 && isAlive(boss(w, o)));
 /** How much a voice counts: size, and whether the street knows the name. */
 export const voice = (w: World, o: Outfit) => Math.max(1, Math.round(TIERS[orgOf(w, o).tier].weight * (0.5 + cred(orgOf(w, o)) / 100) * 10) / 10);
-const ISSUE = (t: TableCall) => ISSUES[t.issue];
+export const ISSUE = (t: TableCall) => ISSUES[t.issue];
 const ask = (w: World, t: TableCall, s: string) => cap(s.replace(/\{a\}/g, w.outfits[t.against ?? t.by]?.name ?? 'somebody'));
 
 /** What one outfit thinks of it: its quarrels, its pocket, its patron, and who came to see it. */
@@ -63,7 +63,7 @@ function settle(c: Ctx, t: TableCall) {
   if (ok && a && mine(w) === a && leads(w, a) && !w.player.auto) { raise(c, 'v2_ruling', { t: JSON.stringify({ ...t }), text }); }
   else if (ok && a && a.boss !== undefined && ['greed', 'heat', 'border'].includes(t.issue) && (has(boss(w, a)!, 'proud') || loose) && rng.chance(loose ? 0.4 : 0.18)) { orgOf(w, a).outcast = t.who; note(w, `${cap(a.name)} were told by ${COMMUNITIES[t.who].label}, and ${a.name} said no. There is a chair against the wall now that nobody is to sit in.`, [boss(w, a)], 3, true, 'An empty chair'); }
   else if (ok) EFFECT[t.issue](c, t, a);
-  if (mine(w) && communityOf(mine(w)!.heritage) === t.who && !(ok && a && a === mine(w) && leads(w, a))) tell(c, `${cap(COMMUNITIES[t.who].label)} has spoken`, `${COMMUNITIES[t.who].custom} ${text} It was ${n.yes} for and ${n.no} against, by weight.`);
+  if (mine(w) && communityOf(mine(w)!.heritage) === t.who && !(ok && a && a === mine(w) && leads(w, a))) tell(c, `${cap(COMMUNITIES[t.who].label)} has spoken`, `${COMMUNITIES[t.who].custom} ${text} It was ${Math.round(n.yes)} for and ${Math.round(n.no)} against, by weight.`);
   else if (by && orgOf(w, by).tier === 1) note(w, `${cap(COMMUNITIES[t.who].label)} met about ${i.label.toLowerCase()}. ${text}`, [], 2);
 }
 
