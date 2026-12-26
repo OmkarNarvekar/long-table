@@ -139,6 +139,7 @@ export interface Part {
   key: string;
   wire?(): void;
   found?(c: Ctx, opts: NewGameOpts): void;
+  joined?(c: Ctx, o: Outfit, p: Person): void;
   day?(c: Ctx): void; week?(c: Ctx): void; month?(c: Ctx, m: number): void; quarter?(c: Ctx): void; year?(c: Ctx): void;
   pages?: Record<string, (z: Z, arg?: unknown) => unknown>;
   commands?: Record<string, (c: Ctx, arg: unknown) => unknown>;

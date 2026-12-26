@@ -35,11 +35,11 @@ sim/era.ts [61] How the era, and each outfit's stance toward it, bends the rules
 sim/eraletters.ts [280] Letters the century puts on the player's desk: the new times and how to meet them, the draft board, the Navy's
 sim/eras.ts [662] The century turns. The era engine keeps which era the city is in and how every outfit chose to meet it, writes
 sim/events.ts [1283] Decisions put in front of the player. Two to four options; none obviously right; costs visible, outcomes not.
-sim/ext.ts [114] The seam for a version of the game built on top of this one. An extension registers here once, at startup, and the
+sim/ext.ts [117] The seam for a version of the game built on top of this one. An extension registers here once, at startup, and the
 sim/face.ts [219] Faces. What a person looks like comes from the blood and from the life.
 sim/facegenes.ts [4] The order of a face's genes, shared by the simulation (which works them out) and the screens (which draw them).
 sim/factionview.ts [78] What a man in the outfit is told about its factions. The street hears what a faction says it is about, whose crowd it is,
-sim/family.ts [1022] The Family: crews and kick-ups, recruiting, the Sunday table, factions, splits, and the birth and death
+sim/family.ts [1023] The Family: crews and kick-ups, recruiting, the Sunday table, factions, splits, and the birth and death
 sim/favours.ts [247] The favour ledger: the real currency, and a short book. One debt stands between two people at a time. A second good turn the same
 sim/feared.ts [309] What a man's place is worth in fear. A capo has men on your street, an underboss says who is sent, and a consigliere has the
 sim/fearedletters.ts [604] The player and the men who hold a place: the letters when he has crossed one of them (feared.ts runs the clock), what he can
@@ -429,9 +429,9 @@ sim/v2/colours.ts [21] Who wears whose colour, on the map and in Who's Who. It s
 sim/v2/cycle.ts [101] The city's own weather. Unaffiliated outfits in one neighbourhood rub against each other, and the heat of it is kept street
 sim/v2/desks.ts [94] What the desks do. The words, prices and people are in data/desks.ts; an effect here is a few lines, keyed by the name the
 sim/v2/gangs.ts [269] The four sizes of outfit in one city: making them, naming them, their lean living, and how one becomes the next size up or
-sim/v2/index.ts [62] The second edition of the sim, put together. Each system is a `Part`; this file only lists them and passes the clock, the
+sim/v2/index.ts [63] The second edition of the sim, put together. Each system is a `Part`; this file only lists them and passes the clock, the
 sim/v2/inherit.ts [161] Handing it on, at every size. Money can be left to somebody. What is owed passes only to whoever was told about it, and the
-sim/v2/kit.ts [150] What every part of v2 shares: the state, the outfits by size, money, and the one way that anything the player can press is
+sim/v2/kit.ts [151] What every part of v2 shares: the state, the outfits by size, money, and the one way that anything the player can press is
 sim/v2/law.ts [188] The law in v2. What you do brings it, and how big you are decides how well you come through. A loud small outfit is the easiest
 sim/v2/member.ts [35] Being somebody in a small outfit without being the one who runs it: getting in, getting on, taking it over, or walking out with
 sim/v2/mywars.ts [205] A man's own wars. A capo fights another capo with his own few men, his own gangs and his own money, and both bosses watch the
@@ -441,7 +441,7 @@ sim/v2/oddsword.ts [2] How likely a thing is, in words: the game never shows a p
 sim/v2/office.ts [208] The Office: a consigliere with a book of favours, a Pencil who runs the Upstairs, and the men at the desks. It is where a
 sim/v2/parts.ts [37] The systems of the second edition, in the order the month runs them.
 sim/v2/runs.ts [31] Who runs what. Each part of the business has a person whose job it is, and one of three ways: he asks first, he tells you
-sim/v2/small.ts [344] The small game: a few friends, a block, a man who collects, a crate that belonged to somebody, and the people he was young
+sim/v2/small.ts [354] The small game: a few friends, a block, a man who collects, a crate that belonged to somebody, and the people he was young
 sim/v2/starts.ts [75] The three ways in from nothing: the corner, the boat and the prison gate. Each uses the base game's own builder for the
 sim/v2/tables.ts [115] The tables. Every community has one, any gang that holds a corner has a voice there, and what is decided can be defied at the
 sim/v2/types.ts [187] The state of the second edition, kept in one place on the World (`w.v2`). Plain JSON, like everything else in a save.

@@ -1,6 +1,6 @@
 // The Family: crews and kick-ups, recruiting, the Sunday table, factions, splits, and the birth and death
 // of outfits. Layer 2.
-import { rules } from './ext';
+import { ext, rules } from './ext';
 import { shakyStart } from './schism';
 import { mindCap } from './minding';
 import { fillPicked, keepMen, makeOwn, capRank, roomForOwn } from './crews';
@@ -187,6 +187,7 @@ export function enlist(c: Ctx, o: Outfit, p: Person, vouch?: Person, light = fal
   if (vouch) remember(w, p.id, vouch.id, { kind: 'bond', act: 'vouched', w: 12 });
   if (vouch && vouch.id === w.player.charId && roomForOwn(w)) makeOwn(w, p);
   w.metrics.recruits++;
+  ext.joined(c, o, p);
 }
 
 // ---------------------------------------------------------------- making men

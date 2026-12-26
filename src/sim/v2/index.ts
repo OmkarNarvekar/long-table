@@ -36,6 +36,7 @@ const second: Extension = {
     for (const p of PARTS) p.found?.(c, opts);
   },
   begin: (c, opts, year) => PARTS.some((p) => p.begin?.(c, opts, year)),
+  joined: (c, o, p) => { if (c.w.v2) for (const x of PARTS) x.joined?.(c, o, p); },
   day: (c) => each(c, 'day'), week: (c) => each(c, 'week'), quarter: (c) => each(c, 'quarter'), year: (c) => each(c, 'year'),
   month: (c, m) => { if (c.w.v2) for (const p of PARTS) p.month?.(c, m); },
   holding: (w) => !!w.v2 && PARTS.some((p) => p.holding?.(w)),

@@ -29,6 +29,16 @@ export function addFriend(c: Ctx, p: Person): Friend {
   g.friends.push(f);
   return f;
 }
+/** Everybody in a small gang that he leads is one of his few, whichever way he came in. */
+function countIn(c: Ctx) {
+  const { w } = c, o = mine(w), g = v2(w).small;
+  if (!g || !o || !isSmall(w) || !leads(w, o)) return;
+  const have = new Set([w.player.charId, ...g.friends.map((f) => f.id)]);
+  for (const p of members(w, o)) if (!have.has(p.id)) addFriend(c, p);
+}
+/** A friend's line is written for a man. A woman has her own words. */
+const HERS: Record<string, string> = { he: 'she', his: 'her', him: 'her', himself: 'herself' };
+const said = (p: Person, line: string) => (p.sex === 'f' ? line.replace(/\b(he|his|him|himself)\b/gi, (m) => { const x = HERS[m.toLowerCase()]; return m[0] === m[0].toUpperCase() ? cap(x) : x; }) : line);
 /** The night they went without him. */
 export function helpOut(c: Ctx, men: Person[]): string {
   const { w, rng } = c, take = era(w, rng.int(20, 90)), ok = rng.chance(0.55), p = men[0], o = mine(w);
@@ -70,10 +80,10 @@ acts('fr', {
     const f = friendOf(z, t)!, p = z.w.people[t], next = (['want', 'fear', 'secret'] as const).find((k) => !f.known.includes(k))!;
     remember(z.w, t, z.me.id, { kind: 'bond', act: 'friends', w: 4, stack: 120 });
     if (!z.rng.chance(next === 'secret' ? 0.35 : 0.62)) return `${p.first} talked about football for eleven streets.`;
-    f.known.push(next); return next === 'want' ? `It came out by the pump. What ${p.first} wants is ${TAG[f.want].line}.` : next === 'fear' ? `${p.first} went the long way round, and you asked him why. It is ${TAG[f.fear].line}.` : `${TAG[f.secret].line} ${p.first} told you himself, looking at the wall.`; } },
-  ease: { label: (z, t) => `See to what ${z.w.people[t].first} wants`, hint: (z, t) => { const f = friendOf(z, t); return f?.known.includes('want') ? TAG[f.want].ease ?? '' : ''; }, hours: 1, price: (z, t) => era(z.w, EASE[friendOf(z, t)?.want ?? ''] ?? 0), can: (z, t) => { const f = friendOf(z, t); return !f || !f.known.includes('want') || f.eased ? '' : undefined; }, run: (z, t) => { const f = friendOf(z, t)!; f.eased = z.w.day; f.slip = undefined; remember(z.w, t, z.me.id, { kind: 'debt', act: 'friends', w: 16 }); return `You did it, and said nothing about it. ${z.w.people[t].first} worked it out by himself in about a day. He came and stood next to you for a time.`; } },
+    f.known.push(next); return said(p, next === 'want' ? `It came out by the pump. What ${p.first} wants is ${TAG[f.want].line}.` : next === 'fear' ? `${p.first} went the long way round, and you asked him why. It is ${TAG[f.fear].line}.` : `${TAG[f.secret].line} ${p.first} told you himself, looking at the wall.`); } },
+  ease: { label: (z, t) => `See to what ${z.w.people[t].first} wants`, hint: (z, t) => { const f = friendOf(z, t); return f?.known.includes('want') ? said(z.w.people[t], TAG[f.want].ease ?? '') : ''; }, hours: 1, price: (z, t) => era(z.w, EASE[friendOf(z, t)?.want ?? ''] ?? 0), can: (z, t) => { const f = friendOf(z, t); return !f || !f.known.includes('want') || f.eased ? '' : undefined; }, run: (z, t) => { const f = friendOf(z, t)!; f.eased = z.w.day; f.slip = undefined; remember(z.w, t, z.me.id, { kind: 'debt', act: 'friends', w: 16 }); return said(z.w.people[t], `You did it, and said nothing about it. ${z.w.people[t].first} worked it out by himself in about a day. He came and stood next to you for a time.`); } },
   second: { label: 'Sit {f} next to you', hint: 'Your second. When you are a gang he is the one they come to if you are out, and it says something about you.', can: (z, t) => own(z) ?? (friendOf(z, t) ? (G(z).second === t ? 'He is there already.' : undefined) : ''), run: (z, t) => { const g = G(z), was = P(z.w, g.second), p = z.w.people[t]; g.second = t; remember(z.w, t, z.me.id, { kind: 'esteem', act: 'spoke_for', w: 10 }); if (was && was.id !== t) remember(z.w, was.id, z.me.id, { kind: 'slight', act: 'passed_over', w: 9 }); return `${p.first} has moved his chair. ${was && was.id !== t ? `${was.first} has moved his the other way.` : 'Nobody said a word about it, and they all watched him do it.'}`; } },
-  word: { label: 'A quiet word with {f}', hint: 'He has been slipping. Say it once, kindly, before he does something that everybody sees.', hours: 1, can: (z, t) => (friendOf(z, t)?.slip ? undefined : ''), odds: (z, t) => heeds(z.w, z.w.people[t], z.me) / 100, run: (z, t) => { const f = friendOf(z, t)!, p = z.w.people[t], ok = z.rng.chance(heeds(z.w, p, z.me) / 100 + 0.1); if (ok) { f.slip = undefined; return `${p.first} went red, and then he went home and took the thing back to the shop.`; } return `${p.first} said, "Sure, sure." He said it very quickly.`; } },
+  word: { label: 'A quiet word with {f}', hint: (z, t) => said(z.w.people[t], 'He has been slipping. Say it once, kindly, before he does something that everybody sees.'), hours: 1, can: (z, t) => (friendOf(z, t)?.slip ? undefined : ''), odds: (z, t) => heeds(z.w, z.w.people[t], z.me) / 100, run: (z, t) => { const f = friendOf(z, t)!, p = z.w.people[t], ok = z.rng.chance(heeds(z.w, p, z.me) / 100 + 0.1); if (ok) { f.slip = undefined; return said(p, `${p.first} went red, and then he went home and took the thing back to the shop.`); } return said(p, `${p.first} said, "Sure, sure." He said it very quickly.`); } },
   hard: { label: 'Put {f} up against a wall', hint: 'He will stop. He will also remember the wall.', hours: 1, hard: true, can: (z, t) => (friendOf(z, t)?.slip ? undefined : ''), run: (z, t) => { const f = friendOf(z, t)!, p = z.w.people[t]; f.slip = undefined; scuffle(z.c, z.me, p, false); known(z.w, z.o, 0, 1); return `It took a minute. ${p.first} gave the coat to his cousin, and he walks a half step behind you now.`; } },
 });
 /** Names go into the labels here, so the table above can stay a table. */
@@ -238,7 +248,7 @@ function wire() {
   }, {});
 }
 /** The kids across the street come in with him. */
-const takeIn = (c: Ctx, them: Outfit, o: Outfit) => { const ms = members(c.w, them); fold(c, them, 'They joined the boys across the street.', o); for (const p of ms) if (isAlive(p)) { remember(c.w, p.id, c.w.player.charId, { kind: 'bond', act: 'took_me_in', w: 7 }); if (gameOf(c.w).friends.length < 8) addFriend(c, p); } gameOf(c.w).kids = undefined; };
+const takeIn = (c: Ctx, them: Outfit, o: Outfit) => { const ms = members(c.w, them); fold(c, them, 'They joined the boys across the street.', o); for (const p of ms) if (isAlive(p)) { remember(c.w, p.id, c.w.player.charId, { kind: 'bond', act: 'took_me_in', w: 7 }); } countIn(c); gameOf(c.w).kids = undefined; };
 
 // ------------------------------------------------------------------ the class of 1920 and how a life begins
 
@@ -303,7 +313,7 @@ function slips(c: Ctx, g: SmallGame) {
     const risk = Math.max(0, strain) * (1 - Math.min(0.92, held * h * 1.3));
     if (!f.slip) { if (rng.chance(risk)) f.slip = { step: 0, since: w.day }; continue; }
     if (rng.chance(h * 0.45)) { f.slip = undefined; continue; }
-    if (f.slip.step === 0) { f.slip.step = 1; tell(c, `${p.first} has been shopping`, `${TAG[f.want].strains ? `It is about ${TAG[f.want].line}.` : `${p.first} bought a round for eleven people he had never met.`} The barber has asked where a boy like that gets the money. You could have a quiet word. You could have a loud one.`); }
+    if (f.slip.step === 0) { f.slip.step = 1; tell(c, `${p.first} has been shopping`, `${TAG[f.want].strains ? `It is about ${TAG[f.want].line}.` : `${p.first} bought a round for eleven people ${p.sex === 'f' ? 'she' : 'he'} had never met.`} The barber has asked where ${p.sex === 'f' ? 'a girl' : 'a boy'} like that gets the money. You could have a quiet word. You could have a loud one.`); }
     else { f.slip = undefined; noise(w, o, 'jobs', 16); known(w, o, 4, -5); tell(c, 'Everybody knows', `${p.first} told a girl, who has a sister, who does the ironing for a sergeant. There's a policeman on the corner now with a notebook, and he can spell.`); }
   }
   if (g.orders.nospend || g.orders.hold) for (const f of g.friends) if (rng.chance(0.08) && heeds(w, w.people[f.id], me(w)) < 45) remember(w, f.id, me(w).id, { kind: 'slight', act: 'kept_waiting', w: 3, stack: 200 });
@@ -318,7 +328,7 @@ export function streetView(z: Z) {
   return {
     leads: leads(w, o), hood: w.hoods[z.me.hood].name, nights: g.nights, next: Math.max(0, g.next - w.day), quiet: !!g.quiet, box: o?.cash ?? 0,
     gauges: [{ k: 'Nerve', n: Math.round(g.nerve), tip: 'How steady all of you are. Good nights and quiet evenings raise it. A bad night takes it down.' }, { k: 'Your name', n: org ? cred(org) : 0, tip: 'Street cred: how many people know the name, and whether they believe what it says.' }, { k: 'The beat cop', n: lim(50 + (org?.noise.jobs ?? 0) - g.copLike / 3), tip: 'How closely he is looking. Trouble on a night raises it. Manners, envelopes and quiet weeks bring it down.', bad: true }],
-    friends: g.friends.map((f) => { const p = w.people[f.id]; return { id: f.id, away: isInside(w, p) ? 'locked up' : !free(w, p) ? 'away' : sick(p) ? 'in bed' : undefined, gone: p.outfitId !== o?.id && !!o, second: g.second === f.id, age: age(w, p), good: (['nerve', 'cunning', 'presence', 'acumen', 'discretion'] as const).slice().sort((a, b) => skill(p, b) - skill(p, a))[0], heeds: Math.round(heeds(w, p, z.me)), slip: f.slip ? ['He has started looking in shop windows.', 'He is spending, and people have seen it.', ''][f.slip.step] : undefined, want: f.known.includes('want') ? TAG[f.want].line : undefined, eased: !!f.eased, fear: f.known.includes('fear') ? TAG[f.fear].line : undefined, secret: f.known.includes('secret') ? TAG[f.secret].line : undefined, acts: offersFor(z, f.id) }; }),
+    friends: g.friends.map((f) => { const p = w.people[f.id]; return { id: f.id, away: isInside(w, p) ? 'locked up' : !free(w, p) ? 'away' : sick(p) ? 'in bed' : undefined, gone: p.outfitId !== o?.id && !!o, second: g.second === f.id, age: age(w, p), good: (['nerve', 'cunning', 'presence', 'acumen', 'discretion'] as const).slice().sort((a, b) => skill(p, b) - skill(p, a))[0], heeds: Math.round(heeds(w, p, z.me)), slip: f.slip ? said(p, ['He has started looking in shop windows.', 'He is spending, and people have seen it.', ''][f.slip.step]) : undefined, want: f.known.includes('want') ? said(p, TAG[f.want].line) : undefined, eased: !!f.eased, fear: f.known.includes('fear') ? said(p, TAG[f.fear].line) : undefined, secret: f.known.includes('secret') ? said(p, TAG[f.secret].line) : undefined, acts: offersFor(z, f.id) }; }),
     acts: offersOf(z), orders: leads(w, o) ? Object.entries(ORDERS).map(([key, x]) => ({ key, ...x, on: !!g.orders[key] })) : [],
     cop: cop && isAlive(cop) ? { id: cop.id, mood: g.copLike > 45 ? 'He looks the other way before you have done anything.' : g.copLike > 12 ? 'He nods.' : g.copLike > -15 ? 'He knows your face and not your name.' : 'He crosses the street to be on yours.' } : undefined,
     kids: kids && !kids.dissolved && kb ? { id: kids.id, name: kids.name, boss: kb.id, n: members(w, kids).length, line: (g.block?.line ?? 0) > w.day, acts: offers3(z, kids.id) } : undefined,
@@ -334,7 +344,7 @@ const offersOf = (z: Z) => offers(z, 0, 'st.crew', 'st.place', 'st.rent', 'st.pa
 const offers3 = (z: Z, t: number) => offers(z, t, 'kid.game', 'kid.truce', 'kid.scrap');
 
 export const smallGame: Part = {
-  key: 'small', wire, month: months,
+  key: 'small', wire, month: months, day: countIn, joined: countIn,
   pages: { street: streetView, names: (z) => (z.o ? nameIdeas(z.w, orgOf(z.w, z.o).hood, z.me).slice(0, 8) : []) },
   commands: {
     rename: (c, name) => rename(c, String(name ?? '')),
