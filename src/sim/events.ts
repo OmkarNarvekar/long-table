@@ -110,6 +110,7 @@ function delegateChoice(c: Ctx, kind: string, x: Ctxt, spec: Spec): string | und
 
 /** Raise a decision for the player. In automatic (headless) play, or for a part of the business the player
  *  has delegated, it resolves at once and the chronicle records who answered. */
+const EVENINGS = new Set(['gather_wedding', 'gather_wake', 'gather_table', 'gather_feast']);
 export function raise(c: Ctx, kind: string, ctx: Ctxt, force = false) {
   const { w } = c;
   const spec = SPECS[kind];
@@ -152,6 +153,8 @@ export function raise(c: Ctx, kind: string, ctx: Ctxt, force = false) {
     chron(w, { kind: dom === 'notices' ? 'notice' : 'delegated', text: line, people: [pl.id, ...(who ? [who.id] : [])], houses: [w.player.houseId], weight: 1, public: false });
     return;
   }
+  // he has said how he likes his evenings, and to stop asking: he goes, it is played his way, and he is shown how it went
+  if (w.player.manner?.on && EVENINGS.has(kind) && isAlive(pl) && spec.options(c, ctx).some((o) => o.key === 'usual')) { spec.resolve(c, ctx, 'usual'); return; }
   // don't stack the same question twice
   if (w.pending.some((d) => d.kind === kind && JSON.stringify(d.ctx) === JSON.stringify(ctx))) return;
   // the Director keeps what can wait for a quieter morning; it is never dropped, and never changed

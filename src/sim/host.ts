@@ -172,7 +172,7 @@ export type Command =
   | { c: 'sit'; who: number; place: string }
   | { c: 'say'; key: string; sub?: string }
   | { c: 'talk_close' }
-  | { c: 'room'; op: 'do' | 'answer' | 'plan' | 'close'; key?: string; who?: number; sub?: string }
+  | { c: 'room'; op: 'do' | 'answer' | 'plan' | 'close' | 'auto'; key?: string; who?: number; sub?: string }
   | { c: 'ask'; who: number; key: string; sub?: string; on: string[] }
   | { c: 'way'; who: number; key: string; sub?: string }
   | { c: 'plot'; op: 'table' | 'go' | 'off' | 'out'; id: number; who?: number }

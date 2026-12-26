@@ -81,7 +81,7 @@ const ROWS: Record<RacketKind, Row[]> = {
   ],
   fraud: [
     ['A company with a nice name', 500, 'It has a brass plate and a telephone that rings in a laundry.', 'Sell shares in it', 'presence', '$.8 h2', 'h6', 'You sold nine thousand shares in a gold mine to a room full of dentists. One of them asked to see the gold, and you showed him your tooth.', 'One of the dentists had a brother at the exchange.'],
-    ['A chain of paper', 900, 'Six firms that sell the same fuel to one another, and one that has moved to Panama.', 'Lose the tax on a tanker', 'acumen', '$1.2 h3', 'h8', 'By the time that it reached the pump it had belonged to nine people, and none of them had paid.', 'They found Panama. It was a post box over a barber's.'],
+    ['A chain of paper', 900, 'Six firms that sell the same fuel to one another, and one that has moved to Panama.', 'Lose the tax on a tanker', 'acumen', '$1.2 h3', 'h8', 'By the time that it reached the pump it had belonged to nine people, and none of them had paid.', 'They found Panama. It was a post box over a barber\'s.'],
     ['A room of telephones', 1700, 'Forty young men in ties, standing on chairs.', 'Ring everybody\'s grandmother', 'presence', '$1.8 h5 r-3', 'h11 r-3', 'They sold it up all morning and you sold out at noon. Forty young men have bought forty cars, all red.', 'One of the grandmothers kept a boy talking for an hour, while her nephew traced it.'],
   ],
   realestate: [

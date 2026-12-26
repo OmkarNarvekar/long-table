@@ -2,6 +2,8 @@
 // lights going up along the avenue. He may go with a fat envelope or a fair one or a thin one, send one without himself, or
 // stay at home. They come two or three times a year at the most, and only when the room would have people in it that he has
 // something to do with; a wedding or a wake of his own family's always comes.
+import { MANNERS, mannerOf } from '../manner';
+import { playEvening } from './auto';
 import type { Decision, DecisionOption, Person, Room, RoomKind, World } from '../types';
 import { dateOf, fmtMonth, yearOf } from '../calendar';
 import { age, closeKin, feel, hatred, hoursLeft, houseMembers, isAlive, isAway, isInside, P, remember, spendHours, type Ctx } from '../world';
@@ -81,20 +83,23 @@ function answers(c: Ctx, kind: RoomKind, away: Opt, send?: Opt, sits = false): D
   if (sits) hint.wake = ['It will feed the whole stair.', 'There will be nine other sponge cakes.'];
   // a man who hasn't got even the small one can still go: it is noticed, and it is a great deal better than an empty chair
   const bare: Opt = { ...opt('bare', kind === 'feast' ? 'Go, and pin on nothing' : 'Go, with nothing in your hands', `They will notice. They would notice more if you stayed at home. ${eve(w, kind)}`), off: false };
+  const man = MANNERS[mannerOf(w)], usual: Opt = { ...opt('usual', `Go, and let it go the way it usually does (${man.label.toLowerCase()})`, `${man.hint} You are told afterwards what was said.`), off: false };
   return [
+    usual,
     pay('fat', fat, n.fat, hint[kind][0]), pay('fair', mid, n.fair, `Nobody will mention it, and that's as it should be. ${eve(w, kind)}`), me.wealth < n.thin ? bare : pay('thin', thin, n.thin, hint[kind][1]),
     ...(send ? [{ ...send, off: send.off }] : []), away,
   ];
 }
-const GAVE: Record<string, number> = { fat: 3, fair: 2, thin: 1, bare: 0 };
+const GAVE: Record<string, number> = { fat: 3, fair: 2, thin: 1, bare: 0, usual: 2 };
 /** Go in at the door, or say how it went if the door will not open. */
-function goTo(c: Ctx, k: string, o: { kind: RoomKind; host: number; about: number[]; title: string; at?: string; place?: number }): string | undefined {
-  const { w } = c, me = pl(c), n = k === 'bare' ? 0 : amounts(w, me)[k as 'fat' | 'fair' | 'thin'];
+function goTo(c: Ctx, k0: string, o: { kind: RoomKind; host: number; about: number[]; title: string; at?: string; place?: number }): string | undefined {
+  const { w } = c, me = pl(c), am = amounts(w, me), want = MANNERS[mannerOf(w)].gift;
+  const k = k0 !== 'usual' ? k0 : me.wealth >= am[want] ? want : me.wealth >= am.fair ? 'fair' : me.wealth >= am.thin ? 'thin' : 'bare', n = k === 'bare' ? 0 : am[k as 'fat' | 'fair' | 'thin'];
   if (n) spent(w, me, n, o.title);
   const h = P(w, o.host);
   if (isAlive(h)) h.wealth += n;
   const r = openRoom(c, { ...o, gave: GAVE[k] });
-  if (r) { spendHours(w, Math.min(hoursLeft(w), ROOMS[o.kind].hours)); return undefined; }
+  if (r) { spendHours(w, Math.min(hoursLeft(w), ROOMS[o.kind].hours)); if (k0 === 'usual') playEvening(c); return undefined; }
   return `By the time you got there it was over, and they were stacking the chairs. ${n ? 'You left the envelope with a cousin.' : 'You stacked some.'}`;
 }
 const stayed = (c: Ctx, host: Person, w8: number) => { remember(c.w, host.id, pl(c).id, { kind: 'slight', act: 'did_not_come', w: w8 }); };

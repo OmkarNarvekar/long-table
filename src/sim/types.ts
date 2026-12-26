@@ -974,6 +974,8 @@ export interface World {
     spend?: SpendState;
     /** His corner: who is waiting, what he keeps from the old man, what the street calls him (corner/). */
     corner?: import('./corner/types').Corner;
+    /** How he usually carries himself, and whether evenings go that way without asking (manner.ts). */
+    manner?: { k: import('./manner').Manner; on?: boolean };
     orders?: import('./data/houses').Orders;   // what every man who minds a place for him has been told (house.ts)
     /** The men who run with the player: peers who agreed to, besides the associates he sponsors. */
     guys?: number[];
