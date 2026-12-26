@@ -25,6 +25,8 @@ If you use Claude Code directly, the same advice appears as `/clear` between unr
 
 ## 2. Recipes
 
+For the second edition (the page ending `/v2/`), the recipes are in `docs/V2.md`.
+
 Each is the shortest path to a change, checked against the code on 16 December 2026. Run the check named; the policy is in `CLAUDE.md`.
 
 **A storylet (a one-off scene).** Add a `Story` object to the `stories([...])` list in the file that fits (`src/sim/stories/`: family, kin, street, table, law, inside, times; `orders.ts` for the orders lane). The shape is `Story` in `stories/kit.ts`: `cast` returns undefined when the scene cannot happen now, `auto` is what the autopilot picks, `resolve` returns the result line. The files are imported for their side effect in `stories/index.ts`, so nothing else needs wiring. Check: `npm run check:stories`. **Sums and rank:** whatever somebody asks of the player goes with his place: use `asked(w, p, n)` from `stories/kit.ts` (`n` is what a capo would be asked for in 1945; an associate is asked for a quarter of it) or `askedOf`, which also looks at what is in his pocket. Keep `price` for things with a price of their own, such as bail. A letter that asks for something should always leave a poor man an answer other than no: half of it, his time, or his hands. An answer that can't be carried out is `off`, with the reason; it is never a yes that plays out as a no.

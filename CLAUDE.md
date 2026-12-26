@@ -12,7 +12,7 @@ A browser crime-dynasty game (Crusader Kings style, Puzo in tone), 1920 to 2019,
 
 ## Commands
 
-- **Before every PR that touches `src/`: `npm run build:play`, and commit `play.html` and `docs/index.html`.** The live page (GitHub Pages, from `docs/`) and the owner's download are those committed builds, not `dist/`, so a merge without them leaves the game the owner plays unchanged. `npm run check:built` fails when they are stale, and a workflow runs it on pull requests.
+- **Before every PR that touches `src/`: `npm run build:play`, and commit `play.html`, `docs/index.html` and `docs/v2/index.html`.** The live page (GitHub Pages, from `docs/`) and the owner's download are those committed builds, not `dist/`, so a merge without them leaves the game the owner plays unchanged. `npm run check:built` fails when they are stale, and a workflow runs it on pull requests.
 - `npm run dev` starts Vite. `npm run build` writes the single-file `dist/index.html` (about 4.3 MB, under a second).
 - `npx tsc -p .` (also `npm run typecheck`) takes about 3 s. The repo's `typescript` is v7 (native) and has no JS compiler API; a script that needs an AST must use the global TypeScript (`$(npm root -g)/typescript`).
 - There are no unit tests (`npm test` is vitest with no test files). The tests are the headless scripts in `src/headless/`: each builds worlds, plays them and lints the text. `npm run check:<name>` runs one (list and arguments: docs/FILEMAP.md "Checks" and package.json).
@@ -38,6 +38,8 @@ Do not run the whole battery or repeat runs. After a change: `npx tsc -p .` and 
 **Acts leave memories, and memories drive the AI.** `acts.ts` (`slap`, `beating`, `murder`, `doFavour`) writes weighted memories (`remember` in `world.ts`). `hatredOf` reads them and `mind.ts` turns hatred into plots (a beating above 25, a murder above 45), feuds and wars. So anything that writes a wound or humiliation memory moves violence across the whole city. Story AI quarrels must use `scuffle` (`threads/rivalry.ts`), never `slap` or `beating`. Every remembered `act` needs a line in `memoryLine` (`text.ts`); `npm run check:memories` fails without it.
 
 **Jobs** are logic in `jobs.ts` (reach by distance, crew roles, odds, mid-job beats) over content in `sim/data/jobs*.ts`, `twists*.ts` and `tales*.ts`. The crew roles are trades a man earns (`trades.ts`), and his nature changes at turnings (`turnings.ts`): see "Traits and trades" in docs/HANDOFF.md. The eleven big scores are played out by the player on a plan of the place, in `src/sim/heist/` (read `docs/HEISTS.md` before touching it); everybody else's are still rolled in `jobs.ts`. The Corner page and everything on it (the table, raids on the player's places, the envelope, his name) is `src/sim/corner/` (read `docs/CORNER.md`). The player's own time inside (the hour in the yard, getting things done through the men who run the rooms, autoplay) is `src/sim/pen/` (read `docs/YARD.md`). Dossier actions are `Verb`s in `approaches.ts`; `approaches3.ts` adds more with `VERBS.push`.
+
+**The second edition (v2)** is a separate page (`docs/v2/`, `npm run dev:v2`) on the same code: `src/sim/v2/` and `src/ui/v2/`, joined to the base game only through `src/sim/ext.ts`. Read `docs/V2.md` before touching it. Base files never import it, and `npm run build:play` builds both pages.
 
 ## Writing and look
 

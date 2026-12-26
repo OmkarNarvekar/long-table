@@ -82,6 +82,7 @@ export function setTier(c: Ctx, o: Outfit, tier: Tier) {
   if (was >= 3 && tier <= 2) { o.kind = KIND_OF[o.heritage] ?? 'crew'; for (const p of members(w, o)) if (p.rank === 'associate' && p.standing >= 20) p.rank = 'soldier'; if (b) promote(c, b); }
   if (was === 4 && tier < 4) { org.kind = ownKind(w, o, org); if (b) promote(c, b); }
   if (!org.named && was >= 3 && tier === 2) { const n = outfitName(o, b); if (!taken(w, n)) o.name = n; }
+  if (tier === 1) v2(w).deals = v2(w).deals.filter((d) => d.gang !== o.id);
   seats(c, o); assignCrews(c, o);
   const up = tier < was, T = TIERS[tier], hood = w.hoods[org.hood]?.name ?? 'the city';
   note(w, up
@@ -101,15 +102,26 @@ function ownKind(w: World, o: Outfit, org: Org) {
   return (best && best[1] >= 2 ? best[0] : kindFor(o, 3, yearOf(w.day))) as Org['kind'];
 }
 
+/** When there are too few outfits of a size, the city looks round for somebody to fill the place: the strongest one of the size
+ *  below, which finds that shops, men and patience all come its way. */
+export function inLine(w: World, size: Tier): Outfit | undefined {
+  if (orgs(w, size, size).length >= (size === 1 ? TIERS[1].start : TIERS[size].range)[0]) return undefined;
+  const weight = (o: Outfit) => members(w, o).length + venuesOf(w, o).length * 2;
+  return orgs(w, size + 1 as Tier, size + 1 as Tier).filter((o) => !hands(w, o)).sort((a, b) => weight(b) - weight(a))[0];
+}
+const rising = (w: World, o: Outfit): boolean => { const t = orgOf(w, o).tier; return t > 1 && inLine(w, t - 1 as Tier) === o; };
+const EASIER = 0.62;
+
 /** Is it fit for the next size, or no longer fit for its own? Acceptance, not a bar: it has to hold for a while. */
 function measure(c: Ctx, o: Outfit) {
   const { w, rng } = c, org = orgOf(w, o), men = members(w, o).length, places = venuesOf(w, o).length, cr = cred(org);
   const up = (org.tier - 1) as Tier, N = org.tier > 1 ? TIERS[up].need : undefined;
   const own = hands(w, o);
-  if (N && men >= N.men && places >= N.places && cr >= N.cred && (!own || org.tier < 4)) {
+  const next = !!N && !own && !!inLine(w, up), k = next ? EASIER : 1;
+  if (N && men >= N.men * k && places >= N.places * k && cr >= N.cred * k && (!own || org.tier < 4)) {
     org.high = (org.high ?? 0) + 1;
     const crowded = up === 1 && orgs(w, 1).length >= TIERS[1].range[1];
-    if (org.high >= N.years * 12 && !crowded && rng.chance(up === 1 ? 0.04 : 0.25)) { setTier(c, o, up); return; }
+    if (org.high >= N.years * (next ? 2 : 12) && !crowded && rng.chance(up === 1 && !next ? 0.04 : 0.25)) { setTier(c, o, up); return; }
   } else org.high = Math.max(0, (org.high ?? 0) - 1);
   const T = TIERS[org.tier];
   if (org.tier < 4 && (men < T.men[0] * 0.75 || places < T.places[0] * 0.4)) { org.low = (org.low ?? 0) + 1; if (org.low >= (own ? 14 : 9)) setTier(c, o, (org.tier + 1) as Tier); }
@@ -118,17 +130,17 @@ function measure(c: Ctx, o: Outfit) {
 
 /** A month in the life of a small outfit: a little money, a new face, an empty shop somebody could use. */
 function live(c: Ctx, o: Outfit, youth: Map<number, Person[]>) {
-  const { w, rng } = c, org = orgOf(w, o), ms = members(w, o), T = TIERS[org.tier], own = hands(w, o), b = boss(w, o);
+  const { w, rng } = c, org = orgOf(w, o), ms = members(w, o), next = rising(w, o), T = next ? TIERS[org.tier - 1 as Tier] : TIERS[org.tier], own = hands(w, o), b = boss(w, o);
   o.cash += Math.round(ms.length * (org.tier === 4 ? 15 : 27) * (0.6 + org.presence / 90) * ((org.hot ?? 0) > 0 ? 1.2 : (org.hot ?? 0) < 0 ? 0.8 : 1));
   if (org.hot) org.hot += org.hot > 0 ? -1 : 1;
   if (own) return;
   if (o.cash > 500 + ms.length * 40) { const cut = o.cash * 0.3; for (const p of ms) p.wealth += cut / ms.length; o.cash -= cut; }
   const places = venuesOf(w, o);
-  if (places.length < Math.min(T.places[1], Math.ceil(ms.length / 3)) && org.presence > 9 && rng.chance(org.tier === 4 ? 0.02 : 0.045)) {
-    const v = rng.pick(w.venues.filter((x) => x.hood === org.hood && x.owner === undefined && x.kind !== 'track'));
+  if (places.length < Math.min(T.places[1], Math.ceil(ms.length / 3)) && org.presence > 9 && rng.chance(next ? 0.4 : org.tier === 4 ? 0.02 : 0.045)) {
+    const v = rng.pick(w.venues.filter((x) => (x.hood === org.hood || (next && o.turf.includes(x.hood))) && x.owner === undefined && x.kind !== 'track'));
     if (v) { claimVenue(c, v, o, true); v.manager = b?.id; org.home ??= v.id; known(w, o, 3); noise(w, o, 'rackets', 4); }
   }
-  if (ms.length < T.men[1] && rng.chance((org.tier === 4 ? 0.05 : 0.11) * (0.6 + org.word / 90))) {
+  if (ms.length < T.men[1] && rng.chance((next ? 0.7 : org.tier === 4 ? 0.05 : 0.11) * (0.6 + org.word / 90))) {
     const p = (youth.get(org.hood) ?? []).find((x) => x.outfitId === null && (x.heritage === o.heritage || rng.chance(0.15)));
     if (p) join(c, o, p, org.tier === 4 ? 'associate' : 'associate');
   }
@@ -245,7 +257,7 @@ export const gangs: Part = {
     }
     for (const o of orgs(w, 2, 3, 4)) { const m = members(w, o); if (rng.chance(0.4)) o.founded = w.day - rng.int(60, 2400); for (const p of m) p.joined = o.founded; }
   },
-  month: (c) => { adopt(c); const youth = streetYouth(c.w); for (const o of orgs(c.w, 3, 4)) live(c, o, youth); endings(c); births(c); settle(c); for (const o of allOutfits(c.w)) measure(c, o); },
+  month: (c) => { adopt(c); const youth = streetYouth(c.w); for (const o of orgs(c.w, 3, 4)) live(c, o, youth); const next = inLine(c.w, 1); if (next) live(c, next, youth); endings(c); births(c); settle(c); for (const o of allOutfits(c.w)) measure(c, o); },
   quarter: (c) => { for (const o of orgs(c.w, 2, 3)) { seats(c, o); if (o.small && venuesOf(c.w, o).length) assignCrews(c, o); } },
   keep: (w) => orgs(w, 2, 3).map((o) => o.boss).filter((x): x is number => x !== undefined),
 };
