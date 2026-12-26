@@ -305,8 +305,8 @@ export interface PlaceRow { id: number; name: string; hood: number; hoodName: st
 const HOOD_ID = new Map(HOODS.map((h, i) => [h.name.toLowerCase(), i]));
 const hoodNamed = (s: string) => HOOD_ID.get(s.toLowerCase()) ?? HOOD_ID.get(s.toLowerCase().replace(/^the /, ''));
 
-interface Places { rows: PlaceRow[] }
-export const PlacesCtx = createContext<Places>({ rows: [] });
+interface PlaceList { rows: PlaceRow[] }
+export const PlacesCtx = createContext<PlaceList>({ rows: [] });
 
 /** A name of a neighbourhood or a place, made into the way to it on the street map. */
 export function PlaceLink({ hood, venue, children }: { hood: number; venue?: PlaceRow; children: ReactNode }) {
@@ -327,6 +327,12 @@ export function HoodLink({ name }: { name: string }) {
 
 /** Plain writing with every neighbourhood and every place the player can know of made into a link to the map. */
 export function PlacedText({ text }: { text: string }) {
+  if (!BLANK.test(text)) return <Places text={text} />;
+  return <>{text.split(/(_{4,})/).map((s, i) => (i % 2 ? <T key={i} k="blank">{s}</T> : <Places key={i} text={s} />))}</>;
+}
+/** A word the reader does not know. Only an edition that explains it under `blank` writes them. */
+export const BLANK = /_{4,}/;
+function Places({ text }: { text: string }) {
   const { rows } = useContext(PlacesCtx);
   const find = useMemo(() => {
     const byName = new Map<string, PlaceRow>();

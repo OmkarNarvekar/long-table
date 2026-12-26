@@ -36,6 +36,7 @@ export function HatchDefs() {
       <pattern id="hp9" width="4" height="4" patternUnits="userSpaceOnUse">{line('M0,2H4', 9, ' heavy')}</pattern>
       <pattern id="hp10" width="4" height="4" patternUnits="userSpaceOnUse">{dot(2, 2, 0.8, 10)}</pattern>
       <pattern id="hp11" width="8" height="8" patternUnits="userSpaceOnUse">{line('M0,0H8', 11)}{line('M0,0V8', 11)}</pattern>
+      <pattern id="hp12" width="8" height="8" patternUnits="userSpaceOnUse">{dot(4, 4, 0.8, 12)}</pattern>
     </defs>
   );
 }

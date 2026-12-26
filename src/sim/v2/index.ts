@@ -13,6 +13,7 @@ import { CYCLE_START } from './cycle';
 import { income, isUp } from './office';
 import { named } from './named';
 import { reads } from './member';
+import { coloursOf } from './colours';
 import { successor } from './inherit';
 import { guarded } from './warboard';
 import { PARTS, brief, mayTake } from './parts';
@@ -51,7 +52,7 @@ export function installV2() {
   Object.assign(MORE_LINES, MEMORIES);
   TRAITS.standup.label = 'Straight';                 // "stand-up guy" is a title in v2, and has to be earned
   extend(second, {
-    successor, reads, lightTarget: () => 3300, fullBudget: () => 520, ownGangs: (w: World) => !w.v2, ownQuarrels: (w: World) => !w.v2, guarded: (w, t, by) => guarded(w, t, by), mayTake, income, offCrew: (w, p) => !!w.v2 && isUp(w, p),
+    successor, reads, colours: (w: World) => (w.v2 ? coloursOf(w) : undefined), lightTarget: () => 3300, fullBudget: () => 520, ownGangs: (w: World) => !w.v2, ownQuarrels: (w: World) => !w.v2, guarded: (w, t, by) => guarded(w, t, by), mayTake, income, offCrew: (w, p) => !!w.v2 && isUp(w, p),
     keep: (w) => (w.v2 ? PARTS.flatMap((p) => [...(p.keep?.(w) ?? [])]) : []),
   });
 }

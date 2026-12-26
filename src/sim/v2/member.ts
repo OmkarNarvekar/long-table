@@ -10,8 +10,10 @@ import { acts, anew, boss, cap, free, heeds, known, leads, lim, loyalty, members
 /** Forty lessons, and every long word belongs to one of them, so that a word once learnt stays learnt. */
 const LESSONS = 40;
 const lesson = (word: string) => { let h = 7; for (const ch of word) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % (LESSONS * 2); };
-export function reads(w: World, text: string): string {
-  const k = w.v2?.small?.words; if (!k || k.length >= LESSONS) return text;
+/** Letters with nobody speaking English in them: his own thoughts on the first morning, and the game explaining itself. */
+const HIS_OWN = new Set(['pl_boat', 'v2_teach', 'v2_begin']);
+export function reads(w: World, text: string, kind: string): string {
+  const k = w.v2?.small?.words; if (!k || k.length >= LESSONS || HIS_OWN.has(kind)) return text;
   return text.replace(/(?<![A-Za-z\u00c0-\u00ff'])[a-z]{6,}(?![A-Za-z\u00c0-\u00ff'])/g, (x) => { const n = lesson(x); return n < LESSONS && n >= k.length ? '_'.repeat(Math.min(8, x.length)) : x; });
 }
 

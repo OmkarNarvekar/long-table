@@ -8,12 +8,12 @@ import { V2Law } from './Law';
 import { menu, type Brief } from './menu';
 import { MyWars } from './MyWars';
 import { NightOverlay } from './Night';
-import { V2Outfits } from './Outfits';
+import { OutfitName, V2Outfits } from './Outfits';
 import { V2Start } from './Start';
 import { V2Corner } from './Street';
 
 export const edition: Edition = {
   title: 'The Long Table', db: 'the-long-table-v2', home: 'rackets', Start: V2Start, menu,
   screens: { rackets: V2Corner, mywars: MyWars, war: V2War, family: V2Family, outfits: V2Outfits, law: V2Law },
-  holding: (s) => !!(s.ext as Brief | undefined)?.night, Overlay: NightOverlay,
+  holding: (s) => !!(s.ext as Brief | undefined)?.night, Overlay: NightOverlay, OutfitName,
 };
