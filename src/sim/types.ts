@@ -167,6 +167,10 @@ export interface Person {
   fugitive?: number;        // day they went over the wall
   // the work
   cutout?: Cutout;          // a deniable: works for someone off the books
+  /** A connected guy: stands at a post in one of the player's places, for a wage, and is not in the outfit (connected.ts). */
+  conn?: { venue: number; since: number };
+  /** What standing at a post has taught him: months towards the next point of each skill, and points gained so far (house.ts). */
+  drill?: Partial<Record<SkillKey, { x: number; n: number }>>;
   turned?: { by: number; outfit: number | null; since: number }; // secretly working for another outfit's man
   scores?: number;          // jobs pulled in a lifetime
   sg?: [number, number];    // standing earned by jobs this month: [month, amount], so a rival's rise is eased like the player's
@@ -205,7 +209,7 @@ export interface Cutout {
   flipped?: boolean;
   lastJob?: number;
   crackedAt?: number;       // last day the handler was warned
-  done?: 'loose' | 'away' | 'silenced' | 'brought_in' | 'bolted' | 'dead' | 'flipped' | 'served';
+  done?: 'loose' | 'away' | 'silenced' | 'brought_in' | 'bolted' | 'dead' | 'flipped' | 'served' | 'posted';
   ended?: number;
 }
 export type ProxyKind = 'beat' | 'kill' | 'torch';
@@ -356,7 +360,11 @@ export interface Venue {
   owes?: { outfit: number; until: number }; // the owner owes that outfit a good turn, and can be brought in for the asking
   skim?: number;                            // what the man who runs it kept back last month
   won?: { day: number; by: number[] };      // who went when it was taken
-  book?: HouseBook;                         // it is, or was, run properly by the player (house.ts)
+  book?: HouseBook;
+  /** A connected guy who runs it day to day, for a wage, while it stays the player's to mind (connected.ts). */
+  pit?: number;
+  /** Something the runner or one of the staff has asked the player for (rackets.ts). */
+  ask?: { who: number; k: string; since: number; due: number };                         // it is, or was, run properly by the player (house.ts)
   pension?: number;                         // a dead man's family has an envelope out of it every month (see gather/)
 }
 
@@ -370,6 +378,8 @@ export interface HouseBook {
   back: number;                             // how much goes back in: an index into BACK
   crowd: import('./data/houses').Crowd;
   posts: Partial<Record<import('./data/houses').Post, number>>;
+  at?: Partial<Record<import('./data/houses').Post, number>>;   // the day each of them started there
+  teach?: Partial<Record<import('./data/houses').Post, number>>;   // lessons paid for, and the day they end
   fit: import('./data/houses').Fit[];
   name?: import('./data/houses').NameKind;
   auto?: import('./data/houses').Orders;     // the man who minds it runs it, on these orders; it takes none of the player's attention

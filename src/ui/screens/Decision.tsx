@@ -25,6 +25,7 @@ const STAMPS: Record<string, string> = {
   seat_offer: 'THE TABLE', picked_offer: 'A PLACE FOR YOU', feared_yours: 'YOUR NAME', feared_warning: 'A WARNING', feared_price: 'A PRICE', feared_due: 'WHAT CAME OF IT', feared_last: 'A WARNING', name_second: 'YOUR TABLE',
   gripe_ask: 'YOUR TABLE', gripe_mine: 'YOUR CREW',
   work_taken: 'WHOSE WORK IT WAS', work_mine: 'WHOSE WORK IT WAS', work_rule: 'YOUR TABLE',
+  conn_touched: 'WITH YOU', conn_pinched: 'WITH YOU', conn_trouble: 'WITH YOU', post_restless: 'IN HAND',
   house_name: 'IN HAND', house_matter: 'IN HAND',
   crew_aim: 'THE CREW', crew_name: 'THE CREW', crew_wrong: 'THE CREW', crew_square: 'THE CREW', crew_even: 'THE CREW', man_asks: 'THE CREW', man_inside: 'PICKED UP', man_drifting: 'THE CREW',
   crackdown: 'THE CRACKDOWN', cd_inside: 'THE CRACKDOWN', cd_witness: 'THE CRACKDOWN', cd_lead: 'THE CRACKDOWN', cd_feed: 'THE CRACKDOWN', cd_strings: 'THE CRACKDOWN',

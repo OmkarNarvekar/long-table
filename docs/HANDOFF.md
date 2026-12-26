@@ -94,6 +94,14 @@ Each is the shortest path to a change, checked against the code on 16 December 2
 - The page's police fold is the Department's own view and command (`{ q: 'force' }`, `{ c: 'force' }`), drawn with `Desk` from `Law.tsx`. Put no police rules in `office/`.
 - Check: `npm run check:offices` presses everything, answers every letter every way, prints what each envelope brings and plays three years.
 
+**Connected guys, pit bosses and the Rackets page (`sim/connected.ts`, `sim/connletters.ts`, `sim/rackets.ts`, page `ui/screens/Rackets.tsx`).**
+- A connected guy is somebody outside every outfit who holds a post in one of the player's places. `Person.conn` says which. He is not a member, so he is not on the chart (it gets one line) and counts in no crew. He does any post at `TOLD` (seven tenths) of a crew man's worth. Only an outsider can hold the `front` post.
+- `rightFor` settles which women a post is open to and when, and `willing` whether anybody says yes (`YES` is the bar). `takers` lists those who would and `refusers` those who said no, with the reason.
+- Always hire with `takeOn` and dismiss with `dropPost` or `dropMan`. Giving a deniable a post sets `cutout.done = 'posted'`: he is no longer deniable, and keeps what he knows.
+- `patience` is how long a crew man will stand at a post before `post_restless` (content men never ask). `DRILL` in `data/houses.ts` is how posts teach.
+- `Venue.pit` is a pit boss, who runs a place the player minds. Use `runner(w, v)` for whoever really runs a place, and never read `v.manager` for that.
+- To add something the staff can ask for: add an entry to `ASKS` in `rackets.ts` (`when`, `short`, `does`, `lapse`), an art key `ask.<key>` in `Law.tsx` if it wants a picture, and run `npm run check:house`, which opens every one and tries every answer.
+
 **Who is waiting on the player (`sim/office/calls.ts`) and the Yard from outside (`sim/yard/`, page `ui/screens/Yard.tsx`).**
 - `captainsCalling`, `officesCalling` and `yardCalling` list the people who want something. The number beside a page's name (`Summary.calls`), the WHO WANTS SOMETHING list and the flag on a man's card all read from them, so they always agree. Red means this month.
 - Prison offices are counted at the Yard, police at the Department, the rest at Seats of Power. People the player owes a favour count as near, and seeing to them squares the debt.

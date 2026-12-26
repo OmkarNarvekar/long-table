@@ -153,7 +153,7 @@ function yearly(c: Ctx) {
   // detail only while he is on a crackdown, holds the seat, or works the case; every other house keeps its head
   for (const h of Object.values(w.houses)) if (h.head !== undefined && !h.law) protectedIds.add(h.head);
   for (const cd of w.crackdowns ?? []) if (!cd.ended) { protectedIds.add(cd.lead); for (const id of cd.force) protectedIds.add(id); }
-  for (const id of idx.alive) { const p = w.people[id]; if (p.vendetta) { protectedIds.add(p.id); protectedIds.add(p.vendetta.target); } if (p.inside || p.career || p.fugitive !== undefined) protectedIds.add(p.id); }
+  for (const id of idx.alive) { const p = w.people[id]; if (p.conn && p.tier === 'full') protectedIds.add(p.id); if (p.vendetta) { protectedIds.add(p.id); protectedIds.add(p.vendetta.target); } if (p.inside || p.career || p.fugitive !== undefined) protectedIds.add(p.id); }
   for (const s of w.seats ?? []) if (s.holder !== undefined) protectedIds.add(s.holder);
   for (const id of [...(w.force?.race?.men.map((r) => r.id) ?? []), w.force?.hunt?.by]) if (id !== undefined) protectedIds.add(id);
   // the policemen in the player's own long stories (threads/file.ts, squad.ts, blue.ts)

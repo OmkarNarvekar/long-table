@@ -296,7 +296,7 @@ export interface Summary {
   /** He is at a wedding, a wake, or somebody's table. */
   room?: boolean;
   /** Who is waiting on him, at the Department, in the seats of power and at the Yard. */
-  calls?: { law?: CallCount; seats?: CallCount; yard?: CallCount };
+  calls?: { law?: CallCount; seats?: CallCount; yard?: CallCount; rackets?: CallCount };
 }
 
 // ---------------------------------------------------------------- layer 2
@@ -305,7 +305,7 @@ export interface BizView { key: string; label: string; hint: string; enabled: bo
 
 export interface VenueView {
   id: number; hood: number; hoodName: string; kind: string; kindLabel: string; name: string; street: string;
-  owner?: number; ownerName?: string; manager?: PersonRef; racket?: string; racketLabel?: string; tier: number; front: boolean;
+  owner?: number; ownerName?: string; pit?: PersonRef; manager?: PersonRef; racket?: string; racketLabel?: string; tier: number; front: boolean;
   heat: number; closed: boolean; earned?: number; mine: boolean; ours: boolean; actions: BizView[];
   /** What stands out about it just now: a man away, trade up, softened up. */
   notes?: string[];
@@ -470,6 +470,8 @@ export interface OrgChart {
   /** Men whose capo is dead or gone: they answer to nobody in particular. */
   stray: { soldiers: OrgMan[]; associates: OrgMan[]; hidden: number };
   counts: { men: number; capos: number; soldiers: number; associates: number; made: number };
+  /** People with posts in its places who are not in it: only for the player's own outfit, and never in the counts. */
+  conn?: number;
   /** From the man the player answers to, up to the boss. Empty for another outfit, and for the boss. */
   line: OrgLine[];
   /** The men who run with the player. */
@@ -498,10 +500,12 @@ export interface InHandView {
   base: number; take: number; pct: number; heat: number; lines: HouseLine[]; pace: 'quiet' | 'steady' | 'squeeze';
   cond: number; reg: number; regLabel: string; till: number; upkeep: number;
   trend: { cond: number; reg: number }; year: number[]; net: number; past: number[];
-  mgr?: { ref: PersonRef; you: boolean; level: number; word: string; next?: number; xp: number; way?: string };
+  mgr?: { ref: PersonRef; you: boolean; pit: boolean; level: number; word: string; next?: number; xp: number; way?: string };
   back: { key: number; label: string; hint: string; on: boolean; d: number }[];
   crowd: { key: string; label: string; hint: string; on: boolean; d: number }[];
-  posts: { key: import('./data/houses').Post; label: string; hint: string; word: string; who?: { ref: PersonRef; n: number; out: boolean }; open: boolean; men: { ref: PersonRef; n: number; d?: number }[] }[];
+  posts: { key: import('./data/houses').Post; label: string; hint: string; word: string; who?: { ref: PersonRef; n: number; out: boolean; conn: boolean; long: boolean; gained: number; most: number; next?: number; lessons?: string; teacher?: string; cost: number; off?: string }; open: boolean; men: { ref: PersonRef; n: number; d?: number; conn?: string }[] }[];
+  /** People of the neighbourhood who would be good at it and said no, and why. */
+  refused: { ref: PersonRef; why: string }[];
   postRoom: number;
   groups: { key: string; label: string; hint: string }[];
   /** `grade` is 0 when it is not in, `over` that it can be done over, `next` what that would make of it, `d` what the next step is worth. */

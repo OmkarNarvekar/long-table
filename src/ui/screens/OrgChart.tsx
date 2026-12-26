@@ -42,6 +42,7 @@ export function Organisation() {
       {pick}
       <p className="org-sum">
         <b>{cap(ch.name)}</b>, {ch.kindLabel}: {plural(c.men, 'man', 'men')}, of them {c.capos} <Rank ch={ch} r="capo" many={c.capos !== 1} />, {c.soldiers} <Rank ch={ch} r="soldier" many={c.soldiers !== 1} /> and {c.associates} <Rank ch={ch} r="associate" many={c.associates !== 1} />.
+        {ch.conn ? <> Outside it, {plural(ch.conn, 'connected guy')} {ch.conn === 1 ? 'has a post' : 'have posts'} in its places. <T k="connected">Who are they?</T></> : ''}
         {ch.mine ? '' : hidden > 0 ? <> You can put a name to the men at the top and to the capos. Below them, only to the ones you have dealt with, or who have made a name. The rest are counted, not named. <T k="intel">Why?</T></> : ''}
       </p>
 

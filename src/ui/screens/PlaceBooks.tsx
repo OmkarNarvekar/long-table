@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import type { HouseAct } from '../../sim/house';
 import type { HousesView, InHandView } from '../../sim/viewtypes';
-import { Hover, Loading, money, Sheet, T, TraitChip, useNav } from '../components';
+import { Hover, Loading, money, PersonLink, Sheet, T, TraitChip, useNav } from '../components';
 import { useQuery } from '../hooks';
 import { sim } from '../client';
 
@@ -85,7 +85,11 @@ function Built({ g, h, off, act }: { g: InHandView['groups'][number]; h: InHandV
 const TABS = [['run', 'How it\'s run'], ['build', 'What\'s in it'], ['men', 'The men'], ['street', 'The street'], ['be', 'What it could be']] as const;
 type Tab = typeof TABS[number][0];
 
-export function HouseSheet({ id: first, onClose }: { id: number; onClose: () => void }) {
+export function HouseSheet({ id, onClose }: { id: number; onClose: () => void }) {
+  return <Sheet><div className="veil" role="dialog" aria-modal="true" aria-labelledby="house-title" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}><Books id={id} onClose={onClose} /></div></Sheet>;
+}
+/** The books of one place: in a letter over the page, or set into the Rackets page itself, where `onPick` turns to another of them. */
+export function Books({ id: first, onClose, onPick }: { id: number; onClose?: () => void; onPick?: (id: number) => void }) {
   const nav = useNav();
   const [id, setId] = useState(first);
   const [said, setSaid] = useState<string>();
@@ -96,15 +100,14 @@ export function HouseSheet({ id: first, onClose }: { id: number; onClose: () => 
     setSaid(r || undefined); nav.refresh();
   };
   const pace = async (value: string) => { const r = await sim.command<string>({ c: 'place', id, set: 'pace', value }); setSaid(r || undefined); nav.refresh(); };
-  const go = (n: number) => { setSaid(undefined); setId(n); };
+  const go = (n: number) => { setSaid(undefined); if (onPick) onPick(n); else setId(n); };
   const mine = !!h?.on && !h.auto, off = !!h?.locked;
   return (
-    <Sheet><div className="veil" role="dialog" aria-modal="true" aria-labelledby="house-title" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="letter plan house">
-        <div className="stamp"><span>{mine ? 'IN HAND' : 'THE BOOKS'}</span><span>{sim.latest?.dateLong}</span></div>
+      <div className={onClose ? 'letter plan house' : 'house books-in'}>
+        {onClose && <div className="stamp"><span>{mine ? 'IN HAND' : 'THE BOOKS'}</span><span>{sim.latest?.dateLong}</span></div>}
         {!h || h.id !== id ? <Loading what="Fetching the books" /> : (
           <><div className="plan-body">
-            <h2 id="house-title">{cap(h.name)}</h2>
+            {onClose && <h2 id="house-title">{cap(h.name)}</h2>}
             <p className="ink2">{cap(h.racket)}, {h.hood}. {['', 'A small place.', 'A fair-sized place.', 'As big as they come.'][h.tier]} {h.known && <>Known <Hover tip={h.known.hint}><span>{h.known.label.charAt(0).toLowerCase() + h.known.label.slice(1)}</span></Hover>.</>}</p>
             {h.locked && <p className="notice">{h.locked}</p>}
             {h.shut && <p className="notice">{h.shut}</p>}
@@ -124,7 +127,7 @@ export function HouseSheet({ id: first, onClose }: { id: number; onClose: () => 
                 {h.time && <p className="small"><Hover tip={`A place in hand is run closely enough to feel the time of year: ${h.time.n}% up in the good months and down in the bad ones.`}><span>The season</span></Hover>: good in {months(h.time.up)}. Slow in {months(h.time.down)}. <span className="muted">{h.time.line}</span></p>}
 
                 <div className="tab-label"><span><T k="steward">WHO RUNS IT</T></span></div>
-                {h.mgr ? <p className="small">{h.mgr.you ? 'You mind it yourself' : `${h.mgr.ref.first} ${h.mgr.ref.last} minds it`}. {h.mgr.word} at running a house{h.mgr.next !== undefined ? ` (${h.mgr.xp} of the ${h.mgr.next} months it takes to get better)` : ''}. {h.mgr.way && <TraitChip k={h.mgr.way} />}</p> : <p className="small blood">Nobody minds it.</p>}
+                {h.mgr ? <p className="small">{h.mgr.you ? 'You mind it yourself' : `${h.mgr.ref.first} ${h.mgr.ref.last} ${h.mgr.pit ? 'runs it for you' : 'minds it'}`}. {h.mgr.word} at running a house{h.mgr.next !== undefined ? ` (${h.mgr.xp} of the ${h.mgr.next} months it takes to get better)` : ''}. {h.mgr.way && <TraitChip k={h.mgr.way} />}</p> : <p className="small blood">Nobody minds it.</p>}
 
                 <div className="tab-label"><span><Hover tip="A trade that goes with this one, run by the same crew or in hand as well, in this neighbourhood or the next. Each is worth 6%, up to three.">WHAT FEEDS IT</Hover></span></div>
                 {h.links.map((l) => <p key={l.id} className="small"><button type="button" className="plink" onClick={() => go(l.id)}>{l.name}</button>, {l.hood}. <span className="muted">{l.line}.</span></p>)}
@@ -140,7 +143,7 @@ export function HouseSheet({ id: first, onClose }: { id: number; onClose: () => 
                 {!mine && (
                   <>
                     <div className="tab-label"><span><T k="inhand">TAKE IT IN HAND</T></span></div>
-                    <p className="small">{h.auto ? `${h.mgr?.ref.first ?? 'He'} runs it, on your orders.` : 'It ticks over. A man minds it and the money comes.'} Take it in hand and every choice about it is yours. You have {h.hands.used} of {h.hands.max} in hand.</p>
+                    <p className="small">{h.auto ? `${h.mgr?.ref.first ?? 'He'} runs it, on your orders.` : h.mgr?.you ? 'It ticks over, and you mind it.' : 'It ticks over. A man minds it and the money comes.'} Take it in hand and every choice about it is yours. You have {h.hands.used} of {h.hands.max} in hand.</p>
                     <button type="button" className="btn primary" disabled={off || h.hands.used >= h.hands.max} onClick={() => act('take')}>Take it in hand</button>
                     {h.hands.used >= h.hands.max && !off && <p className="small muted">That is as many as you can keep your eye on. Let one of them go first.</p>}
                   </>
@@ -187,16 +190,34 @@ export function HouseSheet({ id: first, onClose }: { id: number; onClose: () => 
                 )}
                 {mine && tab === 'men' && (
                   <>
-                    <div className="tab-label"><span><Hover tip="Men who stand in the place all month. Each is paid 3% of the take, and learns to run a house by watching one being run. A bigger place has room for more of them, and so does the flat upstairs.">MEN AT THEIR POSTS</Hover></span><span>room for {h.postRoom}</span></div>
-                    {h.posts.map((p) => (
-                      <label key={p.key} className="hs-post"><Hover tip={p.hint}><span>{p.label}</span></Hover>
-                        <select value={p.who?.ref.id ?? ''} disabled={off || !p.open || (!p.who && !p.men.length)} onChange={(e) => act('post', p.key, e.target.value ? Number(e.target.value) : undefined)}>
-                          <option value="">{p.who ? 'Send him home' : !p.open ? 'No room' : p.men.length ? 'Nobody' : 'Nobody is free'}</option>
-                          {p.who && <option value={p.who.ref.id}>{p.who.ref.first} {p.who.ref.last} · {p.word} {p.who.n}{p.who.out ? ' · away' : ''}</option>}
-                          {p.men.map((m) => <option key={m.ref.id} value={m.ref.id}>{m.ref.first} {m.ref.last} · {p.word} {m.n}{m.d !== undefined ? ` · ${signed(m.d)}` : ''}</option>)}
-                        </select>
-                      </label>
-                    ))}
+                    <div className="tab-label"><span><Hover tip={<>People who stand in the place all month. One of your crew is paid 3% of the take, and a <T k="connected">connected guy</T> 2%. Each gets better at the post by standing there. A bigger place has room for more, and so does the flat upstairs.</>}>AT THEIR POSTS</Hover></span><span>room for {h.postRoom}</span></div>
+                    {h.posts.map((p) => {
+                      const crew = p.men.filter((m) => !m.conn), street = p.men.filter((m) => m.conn);
+                      const one = (m: (typeof p.men)[number]) => <option key={m.ref.id} value={m.ref.id}>{m.ref.first} {m.ref.last}{m.conn ? `, ${m.conn}` : ''} · {p.word} {m.n}{m.d !== undefined ? ` · ${signed(m.d)}` : ''}</option>;
+                      return (
+                        <div key={p.key} className="hs-man">
+                          <label className="hs-post"><Hover tip={p.hint}><span>{p.label}</span></Hover>
+                            <select value={p.who?.ref.id ?? ''} disabled={off || !p.open || (!p.who && !p.men.length)} onChange={(e) => act('post', p.key, e.target.value ? Number(e.target.value) : undefined)}>
+                              <option value="">{p.who ? 'Send home' : !p.open ? 'No room' : p.men.length ? 'Nobody' : 'Nobody is free, or willing'}</option>
+                              {p.who && <option value={p.who.ref.id}>{p.who.ref.first} {p.who.ref.last} · {p.word} {p.who.n}{p.who.out ? ' · away' : ''}</option>}
+                              {crew.length > 0 && <optgroup label="Your crew">{crew.map(one)}</optgroup>}
+                              {street.length > 0 && <optgroup label="From the neighbourhood">{street.map(one)}</optgroup>}
+                            </select>
+                          </label>
+                          {p.who && (
+                            <div className="hs-how small muted">
+                              <PersonLink p={p.who.ref} />
+                              <span>{p.who.conn ? <T k="connected">connected guy</T> : <Hover tip="One of the outfit. He'll fill in, but a post is not a place of his own. An ambitious man has had enough in six months, most in a year, and a contented one never."><span>{p.who.long ? 'wants a place of his own' : 'one of the crew'}</span></Hover>}</span>
+                              <span><Hover tip={<>Standing at a post teaches a man what the post asks for: up to {p.who.most} points in all, and never past 14 before his nature is added. A hard worker learns faster and a lazy one slower. What he is like doesn't change, so it still matters whom you pick.</>}><span>Learning</span></Hover>: {p.who.next === undefined ? 'as good as it gets' : `${p.who.next}% to ${p.word} ${p.who.n + 1}`}{p.who.gained ? `, ${p.who.gained} gained` : ''}</span>
+                              {p.who.lessons ? <span>lessons for {p.who.lessons}</span> : mine && p.who.next !== undefined && (
+                                <span><button type="button" className="plink" disabled={off || !!p.who.off} onClick={() => act('teach', p.key)}>Have them taught, {money(p.who.cost)}</button> <Hover tip={<>{p.who.teacher ? <>{p.who.teacher} does the teaching.</> : 'It takes somebody of yours who is at least 3 points better at it: you, the man who minds the place, another post, or your crew.'} Four months of lessons, at four times the usual speed. The till pays first.</>}><span>{p.who.off ? 'why not' : 'who teaches'}</span></Hover></span>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                    {h.refused.length > 0 && <p className="small muted"><Hover tip="Good people for the work who won't do it. Who says yes depends on whether they need the money, what sort of person they are, the trade, the police outside, and what the street thinks of your outfit. They may think again in a year or two."><span>Said no</span></Hover>: {h.refused.map((x, i) => <span key={x.ref.id}>{i ? ' ' : ''}<PersonLink p={x.ref} />: {x.why}.</span>)}</p>}
 
                   </>
                 )}
@@ -249,11 +270,10 @@ export function HouseSheet({ id: first, onClose }: { id: number; onClose: () => 
             <div className="plan-foot">
               <span className="muted small">{h.on ? `${h.hands.used} of ${h.hands.max} places in hand.` : ''}</span>
               {h.on && <button type="button" className="btn" disabled={off} onClick={() => act('leave')}>Let it tick over</button>}
-              <button type="button" className="btn primary" onClick={onClose}>Close the books</button>
+              {onClose && <button type="button" className="btn primary" onClick={onClose}>Close the books</button>}
             </div></>
         )}
       </div>
-    </div></Sheet>
   );
 }
 

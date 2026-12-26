@@ -12,14 +12,15 @@ import { sim } from '../client';
 const ART: Record<string, string> = {
   care: 'bars', guard: 'bars', 'give:go': 'bars', 'give:rent': 'door', 'give:call': 'door', 'give:best': 'court', 'give:local': 'court', 'give:bail': 'court', 'give:board': 'court', 'give:appeal': 'court',
   'ask:strike': 'piers', 'ask:rectory': 'stage', 'ask:pulpit': 'stage', 'ask:peace': 'table', 'ask:load': 'truck', 'ask:hearing': 'court', 'ask:pardon': 'court', 'ask:evidence': 'court', 'ask:free': 'court', 'ask:print': 'paper', 'ask:kill': 'paper', 'ask:ruin': 'paper', 'move:own': 'stage',
+  bonus: 'envelope', drink: 'bar', teach: 'table', warn: 'alley', pit: 'bar', home: 'door', 'ask.beat': 'envelope', 'ask.talk': 'street',
   terms: 'table', give: 'envelope', ask: 'telephone', hunt: 'street', race: 'stage',
   'move:dig': 'car', 'move:squeeze': 'paper', 'move:tale': 'telephone', 'move:moved': 'stage', 'move:ruin': 'paper', 'move:shame': 'street', 'move:hurt': 'alley', 'move:kill': 'alley',
 };
 const hrs = (n: number) => `${n} ${n === 1 ? 'hour' : 'hours'}`;
 
-type Cmd = 'force' | 'office' | 'yard';
-const STAMP: Record<Cmd, string> = { force: 'THE DEPARTMENT', office: 'SEATS OF POWER', yard: 'THE YARD' };
-const WANTS: Record<Cmd, string> = { force: 'wantsarrest', office: 'wantsoffice', yard: 'wantsman' };
+type Cmd = 'force' | 'office' | 'yard' | 'racket';
+const STAMP: Record<Cmd, string> = { force: 'THE DEPARTMENT', office: 'SEATS OF POWER', yard: 'THE YARD', racket: 'THE RACKETS' };
+const WANTS: Record<Cmd, string> = { force: 'wantsarrest', office: 'wantsoffice', yard: 'wantsman', racket: 'wantsracket' };
 /** Where a card is on the page. A man inside and a seat can have the same number. */
 const deskId = (id: number, man?: boolean) => `${man ? 'man' : 'desk'}-${id}`;
 
@@ -36,7 +37,7 @@ export function Choices({ list, seat, title, cmd = 'force' }: { list: Choice[]; 
       const r = await sim.command<string>({ c: cmd, key: x.key, seat, arg: a, pay });
       setOpen(undefined); setArg(undefined);
       nav.refresh();
-      if (r) nav.letter({ title, text: r, art: ART[x.key] ?? ART[x.key.split(':')[0]] ?? 'envelope', stamp: STAMP[cmd] });
+      if (r) nav.letter({ title, text: r, art: ART[x.key] ?? ART[x.key.split(':')[0]] ?? (cmd === 'racket' ? 'bar' : 'envelope'), stamp: STAMP[cmd] });
     } finally { setBusy(false); }
   };
   const press = (x: Choice) => {
@@ -52,7 +53,7 @@ export function Choices({ list, seat, title, cmd = 'force' }: { list: Choice[]; 
             <button className="act" disabled={!!x.block || busy} aria-expanded={x.subs || x.pays ? on : undefined} onClick={() => press(x)}>
               <span className="l">{x.label}</span>
               <span className="h">{x.block ?? x.hint}</span>
-              {!x.block && <span className="m">{[x.price ? money(x.price) : '', x.odds ?? '', hrs(x.hours)].filter(Boolean).join(' · ')}</span>}
+              {!x.block && <span className="m">{[x.price ? money(x.price) : '', x.odds ?? '', x.hours || cmd !== 'racket' ? hrs(x.hours) : ''].filter(Boolean).join(' · ')}</span>}
             </button>
             {on && which && <div className="pick"><span className="k">Which?</span>{x.subs!.map((s) => <button key={s.key} className="btn" disabled={busy} onClick={() => (x.pays?.length ? setArg(s.key) : send(x, s.key))}>{s.label}{s.hint && <i>{s.hint}</i>}</button>)}</div>}
             {on && !which && (x.pays?.length
@@ -96,9 +97,9 @@ export function Desk({ d, cmd = 'force', tone = '' }: { d: Omit<DeskView, 'sideK
       {d.quirk && <p className="quirk">{d.quirk}</p>}
       <dl>
         {d.places && <div><dt>Yours</dt><dd>{d.places}</dd></div>}
-        {d.rows.map((r) => <div key={r.k} className={r.tone}><dt>{r.k}</dt><dd>{r.v}</dd></div>)}
+        {d.rows.map((r) => <div key={r.k} className={r.tone}><dt>{r.tip ? <Hover tip={r.tip}><span>{r.k}</span></Hover> : r.k}</dt><dd>{r.v}</dd></div>)}
       </dl>
-      {d.trust && <div className="trust"><span className="op-bar"><i style={{ width: `${Math.max(3, d.trust.n)}%` }} /></span><span className="small">{d.trust.word}</span></div>}
+      {d.trust && <div className="trust"><span className="op-bar"><i style={{ width: `${Math.max(3, d.trust.n)}%` }} /></span><span className="small">{d.trust.tip ? <Hover tip={d.trust.tip}><span>{d.trust.word}</span></Hover> : d.trust.word}</span></div>}
       {d.notes.map((n, i) => <div key={i} className="small note">{n}</div>)}
       {d.groups.length > 0 && (
         <div className="desk-tabs">

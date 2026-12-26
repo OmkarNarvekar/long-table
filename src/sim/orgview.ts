@@ -1,6 +1,7 @@
 // Who answers to whom, as far as the player is allowed to see. The boss, the underboss, the consigliere and every capo of any
 // outfit are common knowledge; below them a man is named only if the player could know him (a man of his own outfit, a man
 // from his own streets, a man he has dealt with or a man with a name). The rest are counted, never named.
+import { connOf } from './connected';
 import { openPlaces } from './threads/place';
 import { aimLine, aimProgress, canHold, crewState, isOwn, knownFor, knownName, MAX_OWN, ownMen, TIGHT_NOTE, tightWord } from './crews';
 import { crewNameOf, mayNameCrew } from './crewnames';
@@ -151,6 +152,7 @@ export function chartOf(w: World, o: Outfit, src: Set<number>, pat: Map<number, 
     consigliere: cons ? ref(w, cons, src) : undefined,
     crews,
     stray: { soldiers: loosest.shown.map((s) => ({ ref: s.ref, senior: s.senior, yours: s.yours })), associates: strayAssoc, hidden: loosest.hidden },
+    conn: mine ? connOf(w, o.id).length || undefined : undefined,
     counts: {
       men: m.length, capos: capos.length, soldiers: m.filter((p) => p.rank === 'soldier').length,
       associates: m.filter((p) => p.rank === 'associate').length, made: m.filter((p) => p.traits.includes('made')).length,

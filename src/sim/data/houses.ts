@@ -23,17 +23,22 @@ export const CROWD: Record<Crowd, { label: Record<TradeSort, string>; hint: stri
 /** Trades the sporting crowd comes out for. */
 export const SPORTING: RacketKind[] = ['gambling', 'bookmaking', 'afterhours'];
 
-export type Post = 'book' | 'door' | 'floor' | 'deal' | 'street';
-export const POSTS: Post[] = ['book', 'floor', 'door', 'deal', 'street'];
+export type Post = 'book' | 'door' | 'floor' | 'deal' | 'street' | 'front';
+export const POSTS: Post[] = ['book', 'floor', 'door', 'deal', 'street', 'front'];
 export const POST: Record<Post, { label: string; skill: SkillKey; word: string; hint: string }> = {
-  book: { label: 'On the book', skill: 'acumen', word: 'head for money', hint: 'He counts it. Adds 3% to the take, and up to 12% more for a head for money. Nobody keeps any back while he is watching.' },
-  floor: { label: 'On the floor', skill: 'presence', word: 'presence', hint: 'He knows everybody\'s name. The better his presence, the faster people start coming back.' },
-  door: { label: 'On the door', skill: 'nerve', word: 'nerve', hint: 'He decides who comes in. The better his nerve, the less heat the place draws, the less gets broken, and the harder it is to take.' },
-  deal: { label: 'On the deals', skill: 'cunning', word: 'cunning', hint: 'He finds out what a thing really costs. Adds 2% to the take, and up to 8% more for cunning.' },
-  street: { label: 'On the pavement', skill: 'discretion', word: 'discretion', hint: 'He leans on a car and talks to the people who would talk to the police. The better his discretion, the less heat the place draws and the more people come in.' },
+  book: { label: 'On the book', skill: 'acumen', word: 'head for money', hint: 'He counts it. Adds 3% to the take, and up to 12% more for a head for money. A connected guy is worth seven tenths of that, because nobody tells him everything. Nobody keeps any back while he is watching.' },
+  floor: { label: 'On the floor', skill: 'presence', word: 'presence', hint: 'He knows everybody\'s name. The better his presence, the faster people start coming back. A connected guy is worth seven tenths of a crew man here.' },
+  door: { label: 'On the door', skill: 'nerve', word: 'nerve', hint: 'He decides who comes in. The better his nerve, the less heat the place draws, the less gets broken, and the harder it is to take. A connected guy is worth seven tenths of a crew man here.' },
+  deal: { label: 'On the deals', skill: 'cunning', word: 'cunning', hint: 'He finds out what a thing really costs. Adds 2% to the take, and up to 8% more for cunning. A connected guy is worth seven tenths of that.' },
+  street: { label: 'On the pavement', skill: 'discretion', word: 'discretion', hint: 'He leans on a car and talks to the people who would talk to the police. The better his discretion, the less heat the place draws and the more people come in. A connected guy is worth seven tenths of a crew man here.' },
+  front: { label: 'On the licence', skill: 'discretion', word: 'discretion', hint: 'The front man. His name is on the licence and the lease, and yours is on nothing. It has to be a clean name, so it can\'t be one of your crew. The better his discretion, the less heat the place draws, by up to a fifth, and a place the law shuts opens again in half to three quarters of the time.' },
 };
 /** What a man at a post is paid, as a share of the month. */
 export const POST_PAY = 0.03;
+/** And what a connected guy is paid. He is there for the wage, and it is a steady one. */
+export const CONN_PAY = 0.02;
+/** Getting better at a post. The skill is learnt, up to so many points in a life and never past `top`; what a man is like is not. */
+export const DRILL = { most: 3, top: 14, months: 8, taught: 4, days: 120, better: 3, cost: 90 };
 
 /** What goes back into the place, out of its own takings. */
 export const BACK = [
