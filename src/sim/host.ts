@@ -12,6 +12,8 @@ import { advanceDay, livingCost } from './tick';
 import { callsNow } from './office/calls';
 import { outsideView, yardCount } from './yard/view';
 import { yardAct } from './yard';
+import { cornerAct, cornerView } from './corner';
+import { raidOf, strikeOdds } from './corner/raids';
 import { racketAct, racketsCount, racketsView } from './rackets';
 import { boardView, cityView, dossier, houseView, search, summary, visibleChronicle } from './view';
 import { performAction } from './player';
@@ -93,7 +95,9 @@ export type Query =
   | { q: 'offices' }
   | { q: 'gripes' }
   | { q: 'yard' }
-  | { q: 'rackets'; id?: number }
+  | { q: 'rackets'; id?: number; hood?: number }
+  | { q: 'corner'; hood?: number; venue?: number }
+  | { q: 'strike'; op: number; how: 'warn' | 'beat' | 'kill'; ids: number[]; self: boolean }
   | { q: 'outside' }
   | { q: 'threads' }
   | { q: 'war' }
@@ -140,6 +144,7 @@ export type Command =
   | { c: 'cutout'; key: string; target: number }
   | { c: 'seat'; key: string; target: number }
   | { c: 'force'; key: string; seat?: number; arg?: string; pay?: string }
+  | { c: 'corner'; key: string; seat?: number; arg?: string; pay?: string }
   | { c: 'racket'; key: string; seat?: number; arg?: string; pay?: string }
   | { c: 'yard'; key: string; seat?: number; arg?: string; pay?: string }
   | { c: 'office'; key: string; seat?: number; arg?: string; pay?: string }
@@ -285,7 +290,9 @@ export class SimHost {
       case 'offices': return officeView(w);
       case 'gripes': return gripesView(w);
       case 'yard': return yardView(w);
-      case 'rackets': return racketsView(w, q.id);
+      case 'rackets': return racketsView(w, q.id, q.hood);
+      case 'corner': return cornerView(w, q.hood, q.venue);
+      case 'strike': { const r = raidOf(w, q.op); return r ? strikeOdds(w, r, q.how, q.ids, q.self) : undefined; }
       case 'outside': return outsideView(w);
       case 'threads': return { ...threadsView(w), plots: mineView(w).plots };
       case 'war': return warRoomView(w);
@@ -357,6 +364,7 @@ export class SimHost {
       case 'seat': return cmdSeat(this.c, cmd.key, cmd.target);
       case 'force': return forceAct(this.c, cmd);
       case 'yard': return yardAct(this.c, cmd);
+      case 'corner': return cornerAct(this.c, cmd.key, cmd.arg);
       case 'racket': return racketAct(this.c, cmd.key, cmd.seat, cmd.arg);
       case 'office': return officeAct(this.c, cmd);
       case 'inside': return performPrisonAction(this.c, cmd.key, cmd.target);

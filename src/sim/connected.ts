@@ -157,7 +157,7 @@ export function refusers(w: World, v: Venue, from: Person[], n = 3): { p: Person
 export function takeOn(c: Ctx, v: Venue, x: Person) {
   const { w } = c;
   if (x.cutout && !x.cutout.done) { x.cutout.done = 'posted'; x.cutout.ended = w.day; }
-  if (x.conn?.venue !== v.id) x.conn = { venue: v.id, since: w.day };
+  if (x.conn?.venue !== v.id) { const by = w.player.corner?.used[`by:${x.id}`]; x.conn = { venue: v.id, since: w.day, ...(by !== undefined ? { by } : {}) }; }
   // the ones the player hired himself are kept in detail; a man his men took on is a face at the door
   if (!v.book?.auto && x.tier !== 'full') { x.tier = 'full'; ensureIndex(w).full.add(x.id); }
 }

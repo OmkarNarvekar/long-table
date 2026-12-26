@@ -51,6 +51,8 @@ import { troublesMonthly } from './troubles';
 import { collectMonthly } from './troubles/letters';
 import { fearedMonthly } from './feared';
 import { pickedMonthly } from './crews';
+import { raidsMonthly } from './corner/raids';
+import { cornerMonthly } from './corner';
 import { fearedPlayerMonthly } from './fearedletters';
 
 /** Layer 2, monthly: the rackets pay, operations move, wars are fought, and the player's table sits. */
@@ -58,6 +60,7 @@ export function layerTwoMonthly(c: Ctx, month: number) {
   outsMonthly(c.w);
   groundMonthly(c);
   streetMonthly(c);
+  raidsMonthly(c);
   opsMonthly(c);
   watchMonthly(c);
   warsMonthly(c);
@@ -116,6 +119,7 @@ export function layerThreeMonthly(c: Ctx, month: number) {
   aiScoresMonthly(c);
   deniablesMonthly(c);
   racketsMonthly(c);
+  cornerMonthly(c);
   turnedMonthly(c);
   troublesMonthly(c);
   lifeLettersMonthly(c, month);
