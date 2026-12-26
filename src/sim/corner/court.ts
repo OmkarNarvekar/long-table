@@ -10,12 +10,14 @@ import type { Person, World } from '../types';
 import { age, ensureIndex, has, isAlive, isInside, nid, P, remember, type Ctx } from '../world';
 import { CATCHES, LEFT, NEEDS, REFUSED, RETURNS } from './asks';
 import { CASES, MANNERS_IN, QUARRELS, QUARREL_YEARS, type Ans, type Who } from './cases';
-import { $, busy, cornerOf, deed, earn, era, fresh, lim, mark, me, odds, once, pct, purse, say, SEATS, spend, yr } from './kit';
+import { $, busy, cornerOf, deed, earn, era, fresh, lim, mark, me, odds, once, pct, purse, say, SEATS, spend, standIn, yr } from './kit';
 import { ownPlaces } from './raids';
 import type { Axis, Waiting } from './types';
 
 type Raise = (c: Ctx, kind: string, ctx: Record<string, string | number>) => void;
 export const courtHooks: { raise?: Raise } = {};
+/** While he is locked up, somebody may be minding it (pen/home.ts). `month` is this month's table, with nobody writing to him about it. */
+export const minding: { sit?: (c: Ctx, month: () => void) => boolean } = {};
 
 const CASE = new Map(CASES.map((x) => [x.k, x])), NEED = new Map(NEEDS.map((x) => [x[0], x])), CATCH = new Map(CATCHES.map((x) => [x[0], x]));
 /** Who has to be a man or a woman for the story to be true, and how many years it takes to come round. */
@@ -162,7 +164,7 @@ function newcomer(c: Ctx, pool: Person[]): Omit<Waiting, 'since' | 'until'> | un
 export function courtMonthly(c: Ctx) {
   const { w, rng } = c, k = cornerOf(w), pl = me(w);
   // nobody goes home while he is locked up or away: it waits, as the page says that it will
-  if (busy(w)) { for (const x of k.waiting) x.until += 30; return; }
+  if (busy(w)) { if (!minding.sit?.(c, () => courtMonthly(c))) for (const x of k.waiting) x.until += 30; return; }
   // the ones who have waited long enough
   for (const x of [...k.waiting]) {
     if (!isAlive(P(w, x.who)) || isInside(w, P(w, x.who)!)) { k.waiting = k.waiting.filter((y) => y !== x); continue; }
@@ -170,7 +172,7 @@ export function courtMonthly(c: Ctx) {
   }
   const late = k.waiting.filter((x) => !x.warned && x.until - w.day <= 32);
   // whoever is about to give up gets a letter: his own, or a line in the one that says who has come tonight
-  const warn = () => { if (!late.length || k.seats <= 0) return; for (const x of late) x.warned = true; courtHooks.raise?.(c, 'cn_urgent', { n: late.length }); };
+  const warn = () => { if (!late.length || k.seats <= 0 || standIn.id !== undefined) return; for (const x of late) x.warned = true; courtHooks.raise?.(c, 'cn_urgent', { n: late.length }); };
   if (!(ownPlaces(w).length || pl.rank !== 'associate')) return warn();
   // every month there is a fresh pot, whether anybody new comes or not
   const spent = k.seats < SEATS; k.seats = SEATS; k.stand = w.day + 30;
@@ -184,6 +186,7 @@ export function courtMonthly(c: Ctx) {
   while (k.waiting.length < n) { const had = new Set(k.waiting.map((x) => x.who)), x = newcomer(c, pool.filter((p) => !had.has(p.id))); if (!x) break; add(x); }
   if (!k.waiting.length) return;
   if (k.waiting.length === was && !due.length && !spent) return warn();
+  if (standIn.id !== undefined) return;
   for (const x of late) x.warned = true;
   once(w, 'table', `The first time that somebody came to you with their hat in their hands. It was ${nm(P(w, k.waiting[0].who)!)}.`);
   if (w.player.manner?.on) { const t = playTable(c); courtHooks.raise?.(c, 'cn_played', { t: t.slice(0, 1400) }); return; }
@@ -250,8 +253,8 @@ const WANTS_OF: Record<Manner, (f: Fx) => number> = {
   business: (f) => (f.a.money ?? 0) * 1.4 + (f.a.secrets ?? 0) + (f.gain ? 4 : 0) - (f.cost > 60 ? 2.5 : 0) + (f.a.love ?? 0) * 0.25,
 };
 /** The whole evening, left to go the way that he usually has it. */
-export function playTable(c: Ctx): string {
-  const { w } = c, k = cornerOf(w), m = mannerOf(w), out: string[] = [];
+export function playTable(c: Ctx, m = mannerOf(c.w)): string {
+  const { w } = c, k = cornerOf(w), out: string[] = [];
   const want = (x: Waiting) => { const l = options(w, x).filter((o) => !o.free && era(w, o.f.cost) <= purse(w) * (m === 'open' ? 0.4 : 0.2)).map((o) => ({ o, n: WANTS_OF[m](o.f) * (0.6 + 0.4 * chanceOf(w, o)) })); return l.sort((a, b) => b.n - a.n)[0]; };
   for (let i = 0; i < SEATS && k.seats > 0; i++) {
     const next = k.waiting.map((x) => ({ x, b: want(x) })).filter((q) => q.b).sort((a, b) => a.x.until - b.x.until || b.b.n - a.b.n)[0];

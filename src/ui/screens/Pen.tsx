@@ -10,7 +10,7 @@ import { useQuery } from '../hooks';
 import { CREW, PrisonCut, YardMap, type YardMan } from '../PenScene';
 import { play } from '../sound';
 
-type Tab = 'yard' | 'done' | 'block' | 'time';
+type Tab = 'yard' | 'done' | 'out' | 'block' | 'time';
 const keep: { tab: Tab } = { tab: 'yard' };
 const send = (key: string) => sim.command<string>({ c: 'pen', key });
 const Chip = ({ c }: { c: CrewKey }) => <i className="pen-chip" style={{ background: CREW[c] }} aria-hidden="true" />;
@@ -23,7 +23,7 @@ export function PenPage({ v, block, rounds, facts }: { v: PenView; block: ReactN
   const nav = useNav(), [tab, setTab] = useState<Tab>(keep.tab), [busy, setBusy] = useState(false); keep.tab = tab;
   const act = async (key: string) => { if (busy) return ''; setBusy(true); try { const r = await send(key); nav.refresh(); return r; } finally { setBusy(false); } };
   const live = v.fix && v.fix.phase !== 'done', mine = v.spots.filter((s) => s.held === 'me').length;
-  const TABS: [Tab, string, string?][] = [['yard', 'The yard'], ['done', 'Get it done', live ? (v.fix!.phase === 'week' ? String(v.fix!.left) : '!') : undefined], ['block', 'The block'], ['time', 'Autoplay']];
+  const TABS: [Tab, string, string?][] = [['yard', 'The yard'], ['done', 'Get it done', live ? (v.fix!.phase === 'week' ? String(v.fix!.left) : '!') : undefined], ['out', 'Outside', v.out.minder?.canTell ? '!' : undefined], ['block', 'The block'], ['time', 'Autoplay']];
   return (
     <div className="pen">
       <div className="pen-stats">
@@ -39,6 +39,7 @@ export function PenPage({ v, block, rounds, facts }: { v: PenView; block: ReactN
       {v.hole && <p className="notice">You're in the hole. Nobody can get at you, and you can't get at anything.</p>}
       {tab === 'yard' && <YardTab v={v} act={act} busy={busy} />}
       {tab === 'done' && <DoneTab v={v} act={act} busy={busy} />}
+      {tab === 'out' && <OutTab v={v} act={act} busy={busy} />}
       {tab === 'block' && block}
       {tab === 'time' && <><Auto v={v} act={act} busy={busy} />{facts}{rounds}</>}
     </div>
@@ -127,6 +128,36 @@ function DoneTab({ v, act, busy }: P) {
   );
 }
 
+// ---------------------------------------------------------------- the other side of the wall
+
+function OutTab({ v, act, busy }: P) {
+  const o = v.out, m = o.minder;
+  return (
+    <div className="pen-two">
+      <section>
+        <div className="tab-label"><span><Tip h="YOUR CHAIR" tip="Somebody can mind your corner while you're in here. He sees the people who come to your table and he answers for your places, in his own way. The longer you're gone, the more of it he thinks of as his." /></span></div>
+        {m ? (
+          <>
+            <p><PersonLink p={m.ref} /> is sitting in it.</p>
+            <p className="small"><Tip h="How much of it is his" tip="It goes up every month, and faster with a greedy man. Give him the chair on visiting day and it comes down. If it's high on the day you get out, he may not want to stand up.">{m.word}</Tip>.</p>
+            <div className="pen-own" role="img" aria-label={`${m.own} of 100`}><i style={{ width: `${m.own}%` }} /></div>
+            <p className="small"><Tip h={m.way} tip={m.hint}>{m.told ? 'The way you told him to do it' : 'His own way of doing it'}</Tip>: <b>{m.way}</b></p>
+            {m.canTell && <><p className="small">You've just seen each other. How should it be done?</p><div className="pen-men">{o.ways.map((w) => <button key={w.k} type="button" disabled={busy} onClick={() => act(`way:${w.k}`)}>{w.label}<small>{w.hint}</small></button>)}</div></>}
+            {m.log.length > 0 && <><div className="tab-label"><span>WHAT YOU HEAR</span></div>{m.log.map((l, i) => <div key={i} className="mem"><span className="small">{l.t}</span><span className="wt">{l.d}</span></div>)}</>}
+          </>
+        ) : <p className="muted">It's empty. The people who were waiting for you are still waiting.</p>}
+      </section>
+      <section>
+        <div className="tab-label"><span><Tip h="VISITING DAY" tip="It comes round about every two months, and there's one chair. Whoever you gave it to is who you'll find at the gate." /></span></div>
+        <table className="pen-visits"><tbody>{o.visits.map((x) => <tr key={x.label}><td><Tip h={x.label} tip={x.tip} /></td><td>{x.n === 0 ? 'not yet' : x.n === 1 ? 'once' : x.n === 2 ? 'twice' : `${x.n} times`}</td></tr>)}</tbody></table>
+        {o.home && o.missed >= 2 && <p className="blood small">{o.home}, has been sent home {o.missed === 2 ? 'twice' : `${o.missed} times`} running.</p>}
+        <div className="tab-label"><span><Tip h="WHAT YOU'VE HEARD" tip="If somebody has told you what's coming, you see what every crew means to do for the first twenty minutes of your next hour in the yard." /></span></div>
+        <p>{o.heard ? 'You know what they mean to do, the next time you go out.' : o.friend ? `${o.friend} hears things, and he'd tell you. Ask him when you're called out to the yard.` : 'Nothing. A friend among the guards, the orderlies or the chapel would tell you for nothing. Two cartons would ask somebody else.'}</p>
+      </section>
+    </div>
+  );
+}
+
 // ---------------------------------------------------------------- who plays what
 
 function Auto({ v, act, busy }: P) {
@@ -183,6 +214,8 @@ export function HourCard() {
               </>
             ) : (
               <>
+                {h.heard && <p className="small pen-good"><Tip h="You were told" tip="For the first twenty minutes you can see what every crew means to do, as you would from the bench.">You were told what's coming</Tip>.</p>}
+                {h.league && <p className="small blood"><Tip h="They've made it up" tip="You've had the keys too long. These two crews have stopped fighting each other, and they're both looking at you. Turn either boss on somebody and it falls apart.">{h.league} are standing together</Tip>.</p>}
                 {first && <p className="ink2">{h.why} The arrows are what they mean to do in the next ten minutes. Tap one of your men, then tap a place, and he'll walk there.</p>}
                 {h.log.length > 0 && <div className="pen-log">{h.log.map((e, i) => <p key={i} className={`pen-ev ${e.c ?? ''}`}>{e.t}</p>)}</div>}
                 <div className="tab-label"><span><Tip h="WHAT THEY MEAN TO DO" tip="From the bench you can see what every crew is up to. Without it you only see what is coming at you. It will happen exactly like this unless you do something about it. A man with as many friends beside him as there are men coming is left alone." /></span></div>

@@ -69,6 +69,8 @@ export const TRAITS: Record<string, TraitDef> = {
 
   made: { key: 'made', label: 'Made', group: 'earned', desc: 'Took the oath. Cannot be touched without sanction.' },
   scarred: { key: 'scarred', label: 'Scarred', group: 'earned', desc: 'Carries the mark of a bad night on his face.', skills: { presence: 1 } },
+  limp: { key: 'limp', label: 'Limp', group: 'earned', desc: 'One leg is shorter than it used to be. You can hear him on the stairs.', skills: { nerve: -1, discretion: -1 } },
+  badhand: { key: 'badhand', label: 'Bad Hand', group: 'earned', desc: 'Two of his fingers don\'t close. He keeps that hand in his pocket.', skills: { nerve: -1, presence: 1 } },
   didtime: { key: 'didtime', label: 'Did Time', group: 'earned', desc: 'Served a stretch and kept his mouth shut.', skills: { nerve: 1 } },
   widower: { key: 'widower', label: 'Widowed', group: 'earned', desc: 'Buried a spouse.', lean: { forgive: 0.8 } },
   kinslayer: { key: 'kinslayer', label: 'Kinslayer', group: 'earned', desc: 'Has the blood of his own family on him. Nobody forgets it.', skills: { presence: -2 } },

@@ -117,6 +117,8 @@ export const INSIDE: Story[] = stories([
   {
     key: 'visiting_day', where: 'inside', stamp: 'VISITING DAY', art: 'bars', every: 12, weight: 2,
     cast: (c, p) => {
+      // on the Yard page there is one chair, and he chooses who has it (pen/home.ts)
+      if (c.w.player.pen?.visits) return undefined;
       const sp = spouseOf(c.w, p);
       // a man from the outfit comes for a man who has one, and for nobody else
       const up = above(c.w, p);

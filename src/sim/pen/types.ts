@@ -15,7 +15,7 @@ export interface HourOver { k: 'bell' | 'shot' | 'down'; by?: CrewKey; n: number
 export interface Hour {
   r: number; round: number; orders: number; cartons: number; strikes: number; blind: boolean; men: HourMan[]; held: Record<Spot, CrewKey | null>;
   grudge: Record<CrewKey, Partial<Record<CrewKey, number>>>; told: Partial<Record<CrewKey, 1>>; owed: Partial<Record<CrewKey, 1>>; pact?: CrewKey;
-  intents: Intent[]; log: HourEvent[]; lost: number[]; undo: string[]; said: number; sung?: Record<string, number>; over?: HourOver; why: string; sought?: CrewKey;
+  intents: Intent[]; log: HourEvent[]; lost: number[]; undo: string[]; said: number; sung?: Record<string, number>; over?: HourOver; why: string; sought?: CrewKey; heard?: number; league?: CrewKey[];
 }
 
 /** The rooms he can come to hold, by their key as a section of the prison, and his share of what they bring. */
@@ -31,4 +31,6 @@ export interface Pen {
   /** Who plays what: the business and the bad days. `wake`: stop and ask when his life is in it. */
   biz: 'me' | 'auto'; danger: 'me' | 'auto'; wake: boolean; asked?: boolean;
   month: number; lastYard: number; walked: number; nid: number; log: { d: number; t: string }[]; sought?: number; favour: boolean; rooms: Partial<Record<Room, number>>; keys?: number; menu: Goal[];
+  /** Who has had the chair on visiting day, and how often home has been sent away in a row; whether he has been told what is coming; the hole. */
+  visits?: Partial<Record<'home' | 'law' | 'old' | 'mind', number>>; missed?: number; minded?: boolean; heard?: boolean; dark?: number; voice?: number;
 }

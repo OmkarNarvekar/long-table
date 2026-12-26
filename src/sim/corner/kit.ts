@@ -19,7 +19,9 @@ export const pct = (n: number) => `${Math.round(n * 100)} in 100`;
 export const myOutfit = (w: World): Outfit | undefined => { const p = me(w); return p && p.outfitId !== null ? w.outfits[p.outfitId] : undefined; };
 /** The one the player hands his envelope to: his capo, or the boss. Nobody, if he sits in the chair himself. */
 export const oldMan = (w: World): Person | undefined => { const p = me(w), o = myOutfit(w); if (!o || o.boss === p.id) return undefined; const k = p.rank === 'associate' || p.rank === 'soldier' ? P(w, p.capo) : undefined; return isAlive(k) && k.id !== p.id ? k : isAlive(P(w, o.boss)) ? P(w, o.boss) : undefined; };
-export const busy = (w: World): string | undefined => { const p = me(w); return !p || !isAlive(p) ? 'Not possible.' : isInside(w, p) ? 'You are locked up. It will wait.' : p.away && p.away.until > w.day ? 'You are away. It will wait.' : undefined; };
+/** Set for as long as somebody else is sitting in his chair, so that the corner goes on although he can't be there. */
+export const standIn: { id?: number } = {};
+export const busy = (w: World): string | undefined => { if (standIn.id !== undefined) return undefined; const p = me(w); return !p || !isAlive(p) ? 'Not possible.' : isInside(w, p) ? 'You are locked up. It will wait.' : p.away && p.away.until > w.day ? 'You are away. It will wait.' : undefined; };
 
 /** The player's corner, made the first time anybody asks for it. */
 export function cornerOf(w: World): Corner {

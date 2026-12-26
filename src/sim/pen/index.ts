@@ -18,6 +18,8 @@ import { act as hourAct, finish as closeBooks, openHour, pass, playOut, send, SP
 import { deal, goalsNow, goalText, night, nightAct, playFix, startFix } from './fix';
 import { bossName, cap, carKey, grudge, inHole, makePen, muster, newKeeper, note, penOf, prisonOf, RIVALS, worst, youIn } from './kit';
 import { GOALS, type Goal, type Role } from './people';
+import { askRound, atTheGate, HOME_SPECS, homeMonthly, scar, tellMinder, whisperer } from './home';
+import { gateHook } from '../prison';
 import type { CrewKey, Hour, Pen, Room, Spot } from './types';
 
 export const hourOf = (w: World): Hour | undefined => penOf(w)?.hour;
@@ -28,6 +30,7 @@ const bold = (w: World): [number, boolean] => ({ warm: [0.5, false], open: [0.5,
 
 export function penMonthly(c: Ctx) {
   const { w, rng } = c;
+  if (!w.player.auto && !w.player.pen?.hour) homeMonthly(c);
   if (w.player.pen && !penOf(w)) w.player.pen = undefined;
   const me = youIn(w); if (w.player.auto || !me) return;
   const pen = penOf(w) ?? makePen(c); if (!pen || pen.hour) return;
@@ -89,12 +92,15 @@ export function goOut(c: Ctx, itself = false): string {
   const { w, rng } = c, pen = penOf(w); if (!pen || pen.hour) return '';
   muster(c, pen);
   const k = seeker(pen);
-  pen.hour = openHour(pen, rng.int(1, 2 ** 30), itself ? '' : why(c, pen, k), pen.sought !== undefined || (pen.crews[k].grudge.me ?? 0) >= 6 ? k : undefined, w.day);
+  pen.hour = openHour(pen, rng.int(1, 2 ** 30), itself ? '' : why(c, pen, k), pen.sought !== undefined || (pen.crews[k].grudge.me ?? 0) >= 6 ? k : undefined, w.day, { heard: pen.heard, league: league(c, pen, k) });
+  pen.heard = undefined;
   pen.walked = pen.month; pen.lastYard = w.day;
   if (!itself) return '';
   const [b, fights] = bold(w); pen.hour = playOut(pen.hour, b, fights);
   const t = comeIn(c); pen.hour = undefined; return t;
 }
+/** Whoever has the keys has given the other three something to talk about. Two of them may have stopped fighting each other. */
+function league(c: Ctx, pen: Pen, k: CrewKey): CrewKey[] | undefined { return pen.keys !== undefined && c.w.day - pen.keys < 130 && c.rng.chance(0.6) ? RIVALS.filter((x) => x !== k) : undefined; }
 const why = (c: Ctx, pen: Pen, k: CrewKey): string => {
   const b = bossName(pen, k), g = pen.crews[k].grudge.me ?? 0;
   return pen.sought !== undefined || g >= 6 ? anew(c, 'pen:hot', [`${b}'s men have come out with their jackets on, and it's warm.`, `${b} hasn't looked at you once. He's looked at everybody else.`, `Somebody told you at breakfast to stay in today. He wouldn't say who had told him.`, `The men who usually play cards by the wall have taken their cards in.`])
@@ -118,7 +124,8 @@ export function comeIn(c: Ctx): string {
     me.health = Math.max(5, me.health - rng.int(22, 38)); my.hurtUntil = w.day + rng.int(12, 26); if (ps.sec?.infirmary) my.at = 'infirmary'; loseJuice(me, 7);
     if (weak < 45 && rng.chance(weak < 25 ? 0.6 : 0.25)) { o.text = ['They carried you in by the laundry door. It was raining, and somebody had put his cap over your face.']; pen.hour = undefined; if (who) murder(c, who, me, { place: 'in the yard' }); else die(c, me, 'stabbed in the yard'); return o.text[0]; }
     if (who) remember(w, me.id, who.id, { kind: 'wound', act: 'beat', w: 30, place: 'the yard' });
-    t.push(anew(c, 'pen:down', ['You came round in the infirmary with a tube in your arm. The orderly said that you\'d been asking for your mother.', 'You woke up on your side. They\'d sewn you with black thread, and not very straight.', 'It was the bed by the window. A man in the next one said that he\'d seen the whole thing, and that he hadn\'t seen a thing.']));
+    const mark = scar(c, me);
+    t.push(anew(c, 'pen:down', ['You came round in the infirmary with a tube in your arm. The orderly said that you\'d been asking for your mother.', 'You woke up on your side. They\'d sewn you with black thread, and not very straight.', 'It was the bed by the window. A man in the next one said that he\'d seen the whole thing, and that he hadn\'t seen a thing.'])); if (mark) t.push(mark);
   } else if (o.k === 'shot' && o.by === 'me') { my.hole = w.day + rng.int(12, 24); my.at = 'hole'; my.record = (my.record ?? 0) + 1; my.scrut = Math.min(100, my.scrut + 15); loseJuice(me, 2); t.push('The tower fired once, over your heads, and everybody pointed at you. They took your belt and your laces, and shut the door.'); }
   else if (o.k === 'shot') { const cr = pen.crews[o.by!]; for (const m of cr.men) m.back ??= w.day + 25; t.push(`${bossName(pen, o.by!)}'s men went to the hole in a line, with their hands on their heads. You stood and watched them go by.`); }
   if (o.k !== 'down' && !(o.k === 'shot' && o.by === 'me')) {
@@ -157,6 +164,7 @@ export function penAct(c: Ctx, key: string): string {
   const { w } = c, pen = penOf(w); if (!pen) return 'The moment for that has gone.';
   const [a, b, d] = key.split(':'), h = pen.hour;
   switch (a) {
+    case 'way': return tellMinder(w, b);
     case 'biz': pen.biz = b === 'auto' ? 'auto' : 'me'; return '';
     case 'danger': pen.danger = b === 'auto' ? 'auto' : 'me'; return '';
     case 'wake': pen.wake = !pen.wake; return '';
@@ -181,6 +189,7 @@ export const canWalk = (w: World, pen: Pen): string | undefined => (inHole(w) ? 
 // ---------------------------------------------------------------- the letters
 
 const gone = 'It\'s past now, whatever it was.';
+const asking = (w: World) => { const pen = penOf(w), p = pen && whisperer(pen); return !pen || pen.heard ? [] : [{ ...opt('ask', p ? `Ask ${p.n} first, and then go out` : 'Ask round first, for two cartons', 'You\'d know what everybody means to do for the first twenty minutes.'), off: !p && pen.smokes < 2 }]; };
 const yardSpec: EventSpec = {
   title: (c, x) => { const pen = penOf(c.w); return pen && (pen.crews[x.k as CrewKey].grudge.me ?? 0) >= 5 ? anew(c, 'pen:t1', ['Somebody is waiting for you', 'They\'ve taken their cards in', 'Don\'t go out today']) : anew(c, 'pen:t2', ['Yard time', 'An hour of sky', 'The gate is open']); },
   text: (c, x) => {
@@ -188,10 +197,11 @@ const yardSpec: EventSpec = {
     const first = s ? `${s.first} ${s.last} has told people what he's going to do to you. He's going to do it out there, in front of everybody, because otherwise what's the use.` : anew(c, 'pen:call', [`${b}'s men are going out today, all of them, and two of them hate the cold.`, `“Is it true that you're leaving us the bench?” one of ${b}'s men asked you at breakfast. He wouldn't say where he'd heard it.`, `The yard is being cut up again. ${b} has been seen drawing it on a table with his finger, in the soup.`, `${b} sent word that he'd like to see you by the wall, for a talk. He sent it by the biggest man he's got.`]);
     return `${first}\n\nYou've got an hour out there, and ${pen.crews.me.men.filter((m) => !m.boss && !m.back).length} men who'd stand with you.`;
   },
-  options: () => [opt('go', 'Go out', 'You play the hour yourself. The clock stops until you come in.'), opt('auto', 'Go out, and do what you usually do', 'It plays itself, in your usual manner, and you\'re told.'), opt('stay', 'Stay on the tier', 'Nobody can touch you in there. You\'d lose a place, and some of your name.')],
+  options: (c) => [opt('go', 'Go out', 'You play the hour yourself. The clock stops until you come in.'), ...asking(c.w), opt('auto', 'Go out, and do what you usually do', 'It plays itself, in your usual manner, and you\'re told.'), opt('stay', 'Stay on the tier', 'Nobody can touch you in there. You\'d lose a place, and some of your name.')],
   auto: () => 'auto',
   resolve: (c, x, key) => {
     const pen = penOf(c.w), me = youIn(c.w); if (!pen || !me) return gone;
+    if (key === 'ask') { askRound(c.w); goOut(c); return ''; }
     if (key === 'go') { goOut(c); return ''; }
     if (key === 'auto') return goOut(c, true);
     pen.sought = undefined; const mine = (Object.keys(SPOTS) as Spot[]).filter((s) => pen.held[s] === 'me'), k = x.k as CrewKey; loseJuice(me, 5); grudge(pen, k, -1);
@@ -213,4 +223,4 @@ const owedSpec: EventSpec = {
   auto: () => 'pay', resolve: (c, x, key) => settleUp(c, x.k as CrewKey, key) || gone,
 };
 const doneSpec: EventSpec = { title: (_c, x) => GOALS[x.k as Goal]?.title ?? 'The night', text: (_c, x) => `You left it so long that it went ahead without you.\n\n${x.t}`, options: () => [opt('ok', 'So that was that')], auto: () => 'ok', resolve: () => '' };
-export function wirePen() { sought.call = (c, by) => { const pen = penOf(c.w); if (!pen) return false; callYard(c, by); return true; }; allowWait('pen_fix', 20); allowWait('pen_owed', 20); registerSpecs({ pen_yard: yardSpec, pen_fix: fixSpec, pen_owed: owedSpec, pen_done: doneSpec }); }
+export function wirePen() { sought.call = (c, by) => { const pen = penOf(c.w); if (!pen) return false; callYard(c, by); return true; }; allowWait('pen_fix', 20); allowWait('pen_owed', 20); registerSpecs({ pen_yard: yardSpec, pen_fix: fixSpec, pen_owed: owedSpec, pen_done: doneSpec, ...HOME_SPECS }); allowWait('pen_minder', 20); allowWait('pen_visit', 15); allowWait('pen_friend', 40); gateHook.out = atTheGate; }

@@ -38,7 +38,7 @@ export function advanceDay(c: Ctx): boolean {
     raise(c, 'came_of_age', {}, true);
   }
   jobsDaily(c);
-  if (w.people[w.player.charId]?.inside) prisonDaily(c);
+  if (w.people[w.player.charId]?.inside) { prisonDaily(c); penDaily(c); }
   proxyDaily(c);
   troublesDaily(c);
   directorDaily(c, (k, x) => raise(c, k, x, true));
@@ -134,6 +134,7 @@ import { governStanding } from './standing';
 import { proxyDaily } from './deniables';
 import { troublesDaily } from './troubles';
 import { prisonDaily } from './prison/pass';
+import { penDaily } from './pen/home';
 import { wire } from './wire';
 
 /** Once a year: the city sheds detail it no longer needs, so the full simulation stays near its budget. */
