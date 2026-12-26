@@ -41,7 +41,7 @@ export function call(c: Ctx, who: CommunityKey, issue: IssueKey, by: Outfit, aga
   v.calls.push(t); const o = mine(w);
   if (o && communityOf(o.heritage) === who && !w.player.auto && voices(w, who).includes(o) && (leads(w, o) || ['underboss', 'consigliere', 'capo'].includes(me(w).rank))) {
     teach(c, 'tables', 'A table', 'Outfits of the same people have a table of their own, for things that are bigger than any one of them. Whoever holds a corner has a voice at it, and a big name counts for more than a small one. The table itself takes an hour. What matters is who has been to see whom beforehand. You can defy what it decides. Then you keep the thing, and you lose the chair.');
-    tell(c, `${cap(COMMUNITIES[who].label)} is called`, `${cap(by.name)} have asked for it: ${ISSUES[issue].label.toLowerCase()}. ${ask(w, t, ISSUES[issue].ask)} It'll be in ${Math.round(days / 7)} weeks, in ${COMMUNITIES[who].where}.${leads(w, o) ? ' You have a voice. You also have time to go and see people first.' : ''}`);
+    tell(c, `${cap(COMMUNITIES[who].label)} is called`, `${cap(by.name)} have asked for it: ${ISSUES[issue].label.toLowerCase()}. ${ask(w, t, ISSUES[issue].ask)} It'll be in ${days < 11 ? "a week" : `${Math.round(days / 7)} weeks`}, in ${COMMUNITIES[who].where}.${leads(w, o) ? ' You have a voice. You also have time to go and see people first.' : ''}`);
   }
   return t;
 }

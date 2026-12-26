@@ -49,6 +49,8 @@ export interface Rules {
   ownQuarrels(w: World): boolean;
   /** Who the player goes on as, when the base game's own choice is not the one. */
   successor(w: World, dead: Person): Person | undefined;
+  /** A letter's words as the player would read them. */
+  reads(w: World, text: string): string;
   /** People the yearly tidy-up must keep in detail. */
   keep(w: World): Iterable<number>;
 }
@@ -63,6 +65,7 @@ export const RULE_DEFAULTS: Rules = {
   guarded: () => 0,
   ownQuarrels: () => true,
   successor: () => undefined,
+  reads: (_w, text) => text,
   keep: () => [],
 };
 export const rules: Rules = { ...RULE_DEFAULTS };

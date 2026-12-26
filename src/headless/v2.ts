@@ -1,11 +1,13 @@
 // The second edition, played by somebody with no taste: builds a city from each start, answers every letter, goes out every
 // night, presses whatever the pages offer, and lints all that it is told. Prints how many outfits of each size are alive.
-//   npx tsx src/headless/v2.ts [seed=4242] [years=6] [path=street,boat,inside,soldier,war]  (war: a soldier made boss on the first day, with a war on)
+//   npx tsx src/headless/v2.ts [seed=4242] [years=6] [path=street,boat,inside,soldier,war]  (with DIE=300 the player dies every 300 days; war: a soldier made boss on the first day, with a war on)
 import { installV2 } from '../sim/v2';
 import { SimHost } from '../sim/host';
 import { boss, cred, me, members, mine, orgOf, orgs, v2 } from '../sim/v2/kit';
 import { patronOf } from '../sim/v2/affiliates';
 import { PARTS } from '../sim/v2/parts';
+import { die } from '../sim/life';
+import { KINDS } from '../sim/v2/data/kinds';
 import { declareWar } from '../sim/ops';
 import { ctxOf } from '../sim/world';
 import { Rng, seedRng } from '../sim/rng';
@@ -35,7 +37,7 @@ for (const path of paths) {
   const count = () => ([1, 2, 3, 4] as const).map((t) => orgs(w(), t).length).join('/');
   if (path === 'war') { const p = me(w()), o = mine(w())!, was = boss(w(), o)!; was.rank = 'capo'; o.boss = p.id; p.rank = 'boss'; p.capo = undefined; p.traits.push('made'); p.wealth = 30000; declareWar(ctxOf(w()), o, orgs(w(), 1).find((x) => x !== o)!, 'a hat'); }
   console.log(`${path}: ${me(w()).first} ${me(w()).last}, ${Object.keys(w().people).length} people, outfits ${count()}`);
-  const end = w().day + years * 365, start = w().day; let nights = 0, mark = w().day;
+  const end = w().day + years * 365, start = w().day; let nights = 0, deaths = 0, mark = w().day;
   const letters = () => { for (let i = 0; i < 12 && w().pending.length; i++) { const d = w().pending[0]; seen[d.kind] = (seen[d.kind] ?? 0) + 1; const os = d.options.filter((o) => !o.off); if (d.kind.startsWith('v2')) { lint(slips, d.kind, d.title); lint(slips, d.kind, d.text); for (const o of d.options) { lint(slips, d.kind, o.label); if (o.hint) lint(slips, d.kind, o.hint); } } try { const r = host.command({ c: 'decide', id: d.id, key: rng.pick(os.length ? os : d.options).key }); if (typeof r === 'string' && r && d.kind.startsWith('v2')) lint(slips, `${d.kind} answer`, r); } catch (e) { fail(`letter ${d.kind}`, e); w().pending.shift(); } if (w().pending[0] === d) w().pending.shift(); } };
   const page = (p: string, arg?: unknown) => { try { return host.query({ q: 'ext', page: p, arg } as never) as unknown; } catch (e) { fail(`page ${p}`, e); return undefined; } };
   while (w().day < end && !w().ended) {
@@ -43,6 +45,8 @@ for (const path of paths) {
     try { host.step(5); } catch (e) { fail('step', e); break; }
     letters();
     for (let i = 0; i < 14; i++) { const n = page('night') as NightPage | null; if (!n) break; comb('night', n, []); if (i === 0) nights++; const ch = nightKeys(n); if (!ch.length) { fail('night', 'nothing to press'); break; } try { const r = host.command({ c: 'ext', act: 'night', arg: rng.pick(ch) } as never); if (typeof r === 'string' && r) lint(slips, 'night', r); } catch (e) { fail('night', e); break; } }
+    // with DIE=days, the player keeps dying, and each outfit he leaves is of the next kind
+    if (process.env.DIE && Math.floor((w().day - start) / Number(process.env.DIE)) > deaths) { deaths++; const o = mine(w()); if (o && orgOf(w(), o).tier <= 2) orgOf(w(), o).kind = (Object.keys(KINDS) as (keyof typeof KINDS)[])[deaths % 8]; die(ctxOf(w()), me(w()), 'illness'); letters(); }
     if (w().day - mark < 25) continue; mark = w().day;
     for (const part of PARTS) for (const p of Object.keys(part.pages ?? {})) { if (p === 'night') continue; const out: { key: string; label?: string; subs?: { key: string }[]; block?: string }[] = []; comb(p, page(p), out); const can = out.filter((a) => a.block === undefined); if (!can.length) continue; const a = rng.pick(can), sub = a.subs?.length ? rng.pick(a.subs).key : undefined; pressed[a.key.split(':')[0]] = (pressed[a.key.split(':')[0]] ?? 0) + 1; w().player.ap = 60; me(w()).wealth += 300; try { const r = host.command({ c: 'ext', act: 'do', arg: { key: a.key, arg: sub } } as never); if (typeof r === 'string' && r) lint(slips, a.key, r); } catch (e) { fail(`act ${a.key}`, e); } }
     letters();
