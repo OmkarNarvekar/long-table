@@ -1,0 +1,123 @@
+// What v2 adds to the Back Room. One row in a table is one button: the page is built from the table, and the base game's own
+// cheat command runs it, so undo, the record and the ironman lock come with it.
+import { claimVenue } from '../street';
+import { nm } from '../text';
+import { patronOf, strike, under } from './affiliates';
+import { gameOf, addFriend, isSmall } from './small';
+import { COMMUNITIES, communityOf, ISSUES, type IssueKey } from './data/tables';
+import { CYCLE, TIER_LIST, TIERS } from './data/tiers';
+import { DESK_KEYS, DESKS } from './data/desks';
+import { KINDS } from './data/kinds';
+import { TAG } from './data/friends';
+import { holder } from './desks';
+import { fold, foundGang, nameIdeas, recruit, setTier } from './gangs';
+import { cap, cred, free, isAlive, lim, members, officeOf, orgOf, orgs, venuesOf, zOf, type Ctx, type Outfit, type Part, type Person, type Sub, type Z } from './kit';
+import { open as shelter } from './law';
+import { LESSONS } from './member';
+import { feudsOf, startFeud } from './mywars';
+import { company, openNight } from './night';
+import { comeDown, consOf, goUp, isUp, pencilOf, seat, upstairs } from './office';
+import { call } from './tables';
+import type { Tier } from './types';
+import { boardsOf } from './warboard';
+
+export interface CheatDef {
+  label: string; hint: string;
+  /** Why not. An empty string leaves the button out altogether. */
+  can?: (z: Z, t?: Person) => string | undefined;
+  subs?: (z: Z, t?: Person) => Sub[];
+  run: (z: Z, arg: string, t?: Person) => string;
+}
+interface Group { key: string; label: string; tip: string; cheats: Record<string, CheatDef> }
+export interface CheatRow { key: string; label: string; hint: string; block?: string; subs?: Sub[] }
+export interface CheatGroup { key: string; label: string; tip: string; cheats: CheatRow[] }
+
+const NONE = 'You have no outfit.';
+const outfit = (z: Z) => (z.o ? undefined : NONE);
+const hasOffice = (z: Z) => (!z.o ? NONE : TIERS[orgOf(z.w, z.o).tier].up ? undefined : 'Your outfit is too small to have an Upstairs.');
+const gangs = (z: Z) => orgs(z.w).filter((o) => o !== z.o && orgOf(z.w, o).tier > orgOf(z.w, z.o!).tier);
+const pick = (z: Z, os: Outfit[]): Sub[] => os.slice().sort((a, b) => members(z.w, b).length - members(z.w, a).length).map((o) => ({ key: String(o.id), label: cap(o.name), hint: `${cap(TIERS[orgOf(z.w, o).tier].label)} in ${z.w.hoods[orgOf(z.w, o).hood].name}, ${members(z.w, o).length} strong.` }));
+const at = (z: Z, arg: string) => z.w.outfits[Number(arg)];
+const theirs = (z: Z) => under(z.w, z.o!).map((d) => z.w.outfits[d.gang]);
+/** One of the player's own men, for the buttons that act on whoever is chosen further down the page. */
+const own = (z: Z, t?: Person) => hasOffice(z) ?? (!t || t.outfitId !== z.o!.id || !isAlive(t) ? 'Choose one of your own men below, under Character.' : t.rank === 'boss' || t.rank === 'underboss' || t.rank === 'consigliere' ? `${nm(t)} has a chair already.` : undefined);
+
+/** As many men, places and years of being heard of as an outfit of this size needs, so that it does not slip straight back. */
+function grow(c: Ctx, o: Outfit, tier: Tier) {
+  const { w } = c, T = TIERS[tier], org = orgOf(w, o), short = T.need.men + 2 - members(w, o).length;
+  if (short > 0) recruit(c, o, short);
+  const near = w.venues.filter((v) => v.owner === undefined && v.kind !== 'track').sort((a, b) => Number(b.hood === org.hood) - Number(a.hood === org.hood));
+  for (const v of near.slice(0, Math.max(0, T.need.places + 1 - venuesOf(w, o).length))) claimVenue(c, v, o, true);
+  org.word = Math.max(org.word, 60);
+  while (cred(org) < T.need.cred + 6 && org.presence < 100) org.presence = lim(org.presence + 3);
+  setTier(c, o, tier);
+}
+
+const GROUPS: Group[] = [
+  { key: 'yours', label: 'YOUR OUTFIT', tip: 'Its size, its people and its name. What it becomes still has to be held: the city treats it as it would any other outfit of that size.', cheats: {
+    start: { label: 'Start an outfit of your own', hint: 'You and a few boys from your street, with a name you can change.', can: (z) => (z.o ? '' : !free(z.w, z.me) ? 'Not from where you are.' : undefined), run: (z) => { const o = foundGang(z.c, { hood: z.me.hood, tier: 4, boss: z.me, name: nameIdeas(z.w, z.me.hood, z.me)[0] }); orgOf(z.w, o).named = true; for (const p of members(z.w, o)) if (p.id !== z.me.id && !gameOf(z.w).friends.some((f) => f.id === p.id)) addFriend(z.c, p); return `You have ${o.name}: ${members(z.w, o).length} of you, and a step to sit on.`; } },
+    size: { label: 'Make it bigger', hint: 'With the men, the places and the name that go with the size.', can: (z) => outfit(z) ?? (orgOf(z.w, z.o!).tier === 1 ? 'It is as big as they come.' : undefined), subs: (z) => TIER_LIST.filter((t) => t < orgOf(z.w, z.o!).tier).reverse().map((t) => ({ key: String(t), label: cap(TIERS[t].label), hint: TIERS[t].line })), run: (z, a) => { grow(z.c, z.o!, Number(a) as Tier); return `The city takes ${z.o!.name} for ${TIERS[Number(a) as Tier].label} now, with ${members(z.w, z.o!).length} people and ${venuesOf(z.w, z.o!).length} places.`; } },
+    men: { label: 'Ten more men', hint: 'Off the street you stand on. They are real people, with mothers.', can: outfit, run: (z) => { recruit(z.c, z.o!, 10); return `Ten more joined ${z.o!.name}.`; } },
+    kind: { label: 'Change what kind of outfit it is', hint: 'Who gets listened to, what it forbids, and how the Office and the Street divide it.', can: outfit, subs: (z) => Object.values(KINDS).filter((k) => k.key !== 'young' && k.key !== orgOf(z.w, z.o!).kind).map((k) => ({ key: k.key, label: k.label, hint: k.line })), run: (z, a) => { const g = orgOf(z.w, z.o!), k = Object.values(KINDS).find((x) => x.key === a)!; g.kind = k.key; g.lean = k.lean; g.policy = k.policy; g.code = k.code; return `You run ${z.o!.name} differently from today. ${k.line}`; } },
+    lean: { label: 'Tip the balance', hint: 'Between the Office and the Street.', can: outfit, subs: () => [{ key: '85', label: 'To the Office' }, { key: '50', label: 'Even' }, { key: '15', label: 'To the Street' }], run: (z, a) => { orgOf(z.w, z.o!).lean = Number(a); return a === '50' ? 'The Office and the Street are level.' : `The ${a === '85' ? 'Office' : 'Street'} has the upper hand.`; } },
+    name: { label: 'Make the name known', hint: 'Everybody has heard of you, and believes what you say.', can: outfit, run: (z) => { const g = orgOf(z.w, z.o!); g.presence = Math.max(g.presence, TIERS[g.tier].fame > 100 ? 100 : TIERS[g.tier].fame); g.word = 95; return `Everybody has heard of ${z.o!.name}, and knows that the money is always there.`; } },
+  } },
+  { key: 'small', label: 'THE STEP AND THE STREET', tip: 'For the years when you are corner boys or a street gang.', cheats: {
+    night: { label: 'Make it a night', hint: 'Something worth going out for, now.', can: (z) => (!isSmall(z.w) ? '' : gameOf(z.w).night ? 'You are already out.' : !free(z.w, z.me) ? 'Not from where you are.' : !company(z.w).length ? 'You have nobody to go with.' : undefined), run: (z) => { openNight(z.c); return 'It is getting dark, and somebody has heard about something.'; } },
+    friends: { label: 'Know your friends', hint: 'What each of them wants, what he fears, and what he has not told you.', can: (z) => (isSmall(z.w) ? (gameOf(z.w).friends.length ? undefined : 'You have no close friends yet.') : ''), run: (z) => { const fs = gameOf(z.w).friends; for (const f of fs) { f.known = ['want', 'fear', 'secret']; f.slip = undefined; } return `You know them now. ${fs.map((f) => `${z.w.people[f.id].first} wants ${TAG[f.want].line}`).join('; ')}.`; } },
+    debts: { label: 'Settle everything', hint: 'The rent, the collector, the crate, and anybody who is looking for you.', can: (z) => (isSmall(z.w) ? undefined : ''), run: (z) => { const g = gameOf(z.w); if (g.rent) g.rent.owed = 0; if (g.parole) g.parole.missed = 0; g.collector = undefined; g.crate = undefined; g.hunted = undefined; g.nerve = 90; return 'Nobody is waiting for you at the bottom of the stairs.'; } },
+    words: { label: 'Speak the language', hint: 'Every word, at once. No more blanks.', can: (z) => (z.v.small?.words && z.v.small.words.length < LESSONS ? undefined : ''), run: (z) => { gameOf(z.w).words = Array.from({ length: LESSONS }, (_, i) => String(i)); return 'You woke up, and the whole street was speaking to you.'; } },
+  } },
+  { key: 'gangs', label: 'GANGS BEHIND YOU', tip: 'Smaller outfits that answer to yours, or could.', cheats: {
+    take: { label: 'Put a gang behind you', hint: 'They pay you a share, and you answer for them.', can: outfit, subs: (z) => pick(z, gangs(z).filter((o) => patronOf(z.w, o) !== z.o)), run: (z, a) => { const g = at(z, a); z.v.deals = z.v.deals.filter((d) => d.gang !== g.id); strike(z.c, g, z.o!, { depth: 'record', leash: 70 }); return `You answer for ${g.name} now, and people know it.`; } },
+    devoted: { label: 'Make them devoted', hint: 'Every gang behind you would walk into the river for you.', can: (z) => outfit(z) ?? (theirs(z).length ? undefined : 'Nobody answers to you.'), run: (z) => { for (const d of under(z.w, z.o!)) d.leash = 100; return 'They mention you in their prayers.'; } },
+    loose: { label: 'Set one loose', hint: 'It answers to nobody.', can: outfit, subs: (z) => pick(z, theirs(z)), run: (z, a) => { z.v.deals = z.v.deals.filter((d) => d.gang !== Number(a)); return `You have let go of ${at(z, a).name}.`; } },
+    fold: { label: 'Bring one inside', hint: 'Its men and its places become yours.', can: outfit, subs: (z) => pick(z, theirs(z)), run: (z, a) => { const g = at(z, a), n = members(z.w, g).length, name = g.name; fold(z.c, g, 'It was taken in, whole.', z.o!); return `There was one last dinner for ${name}. ${n} of them are yours.`; } },
+  } },
+  { key: 'office', label: 'THE OFFICE', tip: 'The consigliere\'s side of the house: his book of favours, the desks, and the Pencil who runs them. The last three act on whoever is chosen under Character.', cheats: {
+    book: { label: 'Fill the book', hint: 'Ten more favours for the consigliere to spend.', can: (z) => hasOffice(z) ?? (consOf(z.w, z.o!) ? undefined : 'You have no consigliere to keep it.'), run: (z) => { officeOf(z.w, z.o!).book += 10; return 'Ten more people owe you something.'; } },
+    desks: { label: 'Fill the desks', hint: 'The best man you have for each, as many as there is room for.', can: hasOffice, run: (z) => { const { w } = z, o = z.o!, f = officeOf(w, o), T = TIERS[orgOf(w, o).tier]; let n = DESK_KEYS.filter((k) => holder(w, o, k)).length; const was = n;
+      for (const k of DESK_KEYS) { if (n >= T.desks || holder(w, o, k)) continue; const s = DESKS[k].skill, p = members(w, o).filter((x) => (x.rank === 'soldier' || x.rank === 'associate') && x.id !== z.me.id && free(w, x) && x.id !== f.pencil && !f.up[x.id]?.desk).sort((a, b) => b.skills[s] - a.skills[s])[0]; if (!p) break; if (!f.up[p.id]) goUp(w, o, p); f.up[p.id].desk = k; n++; }
+      return n > was ? `${n - was} more ${n - was === 1 ? 'desk has' : 'desks have'} somebody at ${n - was === 1 ? 'it' : 'them'}.` : 'There was no desk to fill, or nobody to fill it.'; } },
+    pencil: { label: 'Make him the Pencil', hint: 'Whoever is chosen below. No vote, and no hard feelings.', can: (z, t) => own(z, t) ?? (pencilOf(z.w, z.o!) === t ? 'He is the Pencil.' : undefined), run: (z, _a, t) => { seat(z.w, z.o!, t!, 'vote'); officeOf(z.w, z.o!).vote = undefined; return `${nm(t!)} is the Pencil.`; } },
+    up: { label: 'Send him Upstairs', hint: 'Whoever is chosen below comes off the street.', can: (z, t) => own(z, t) ?? (t!.rank === 'capo' ? 'He has a crew to run.' : isUp(z.w, t!) ? 'He is up there already.' : upstairs(z.w, z.o!).length >= TIERS[orgOf(z.w, z.o!).tier].up ? 'There is no chair left up there.' : undefined), run: (z, _a, t) => { goUp(z.w, z.o!, t!); return `${nm(t!)} has a coat hook Upstairs.`; } },
+    down: { label: 'Bring him back down', hint: 'Whoever is chosen below, and as a stand-up guy.', can: (z, t) => own(z, t) ?? (isUp(z.w, t!) ? undefined : 'He is not Upstairs.'), run: (z, _a, t) => { comeDown(z.w, z.o!, t!, true); return `${nm(t!)} is back on the street, and they were glad to see him.`; } },
+  } },
+  { key: 'law', label: 'THE LAW', tip: 'What the police have heard of your outfit. Jobs and rackets are two different files.', cheats: {
+    quiet: { label: 'Empty both files', hint: 'Nobody has heard of any jobs, or of any rackets.', can: outfit, run: (z) => { orgOf(z.w, z.o!).noise = { jobs: 0, rackets: 0 }; return 'Two drawers at the precinct are empty.'; } },
+    loud: { label: 'Fill both files', hint: 'To see what it is like.', can: outfit, run: (z) => { orgOf(z.w, z.o!).noise = { jobs: 85, rackets: 85 }; return 'Somebody at the precinct has asked for a second drawer.'; } },
+    umbrella: { label: 'Stand under an umbrella', hint: 'A bigger outfit\'s lawyers and captains look after yours, for nothing.', can: (z) => outfit(z) ?? (orgOf(z.w, z.o!).tier === 1 ? '' : undefined), subs: (z) => pick(z, orgs(z.w, 1).filter((o) => o !== z.o)), run: (z, a) => { shelter(z.w, z.o!, at(z, a), 0); return `If the police come, somebody from ${at(z, a).name} will see to it.`; } },
+    trust: { label: 'Clean up after the informant', hint: 'Your policeman trusts you, and nobody has noticed a thing.', can: (z) => (z.v.law.informant ? undefined : ''), run: (z) => { const i = z.v.law.informant!; i.trust = 95; i.signs = 0; i.lies = 0; return 'He believes every word, and so does everybody else.'; } },
+  } },
+  { key: 'wars', label: 'YOUR OWN WARS', tip: 'A war between two men and their crews, short of a war between outfits. The full kind is under War and the state.', cheats: {
+    feud: { label: 'Start one with him', hint: 'Whoever is chosen below, if he is in the life.', can: (z, t) => outfit(z) ?? (!t || t.id === z.me.id || !isAlive(t) || t.outfitId === null ? 'Choose somebody below, in any outfit but no friend of yours.' : feudsOf(z.w, z.me.id).some((f) => f.a === t.id || f.b === t.id) ? 'You are at it already.' : undefined), run: (z, _a, t) => { startFeud(z.c, z.me, t!); return `It is you and ${nm(t!)} now.`; } },
+    end: { label: 'End them all', hint: 'Every war of your own, called off.', can: (z) => (feudsOf(z.w, z.me.id).length ? undefined : 'You have none.'), run: (z) => { for (const f of feudsOf(z.w, z.me.id)) f.done = { d: z.w.day, how: 'It was dropped. Neither of them could say why.' }; return 'You are nobody\'s enemy, for a week or so.'; } },
+    board: { label: 'Turn over the war board', hint: 'Every face on their side, his habits, and where he will be.', can: (z) => (boardsOf(z.w).length ? undefined : 'There is no war on the board.'), run: (z) => { for (const b of boardsOf(z.w)) { const x = z.w.wars.find((y) => y.id === b.war)!, e = z.w.outfits[x.a === z.o?.id ? x.b : x.a]; for (const p of members(z.w, e)) b.seen[p.id] = 3; } return 'You know where all of them have breakfast.'; } },
+  } },
+  { key: 'city', label: 'THE CITY', tip: 'The tide that every outfit lives in. It fills up with new crews, something sparks, there is a bloodletting, and then a quiet.', cheats: {
+    tide: { label: 'Turn the tide', hint: 'Go straight to another part of the cycle.', subs: (z) => (Object.keys(CYCLE) as (keyof typeof CYCLE)[]).filter((k) => k !== z.v.cycle.phase).map((k) => ({ key: k, label: CYCLE[k].label, hint: CYCLE[k].line })), run: (z, a) => { const cy = z.v.cycle; cy.phase = a as typeof cy.phase; cy.since = z.w.day; if (a === 'blood') cy.peak = 0; return `${CYCLE[cy.phase].label}. ${CYCLE[cy.phase].line}`; } },
+    table: { label: 'Call a table', hint: 'Your people\'s outfits sit down in a week.', can: (z) => outfit(z) ?? (z.v.calls.some((x) => x.who === communityOf(z.o!.heritage)) ? 'One is called already.' : undefined), subs: (z) => Object.values(ISSUES).filter((i) => !i.against && (!i.who || i.who.includes(communityOf(z.o!.heritage)))).map((i) => ({ key: i.key, label: i.label, hint: i.ask.includes('{') ? undefined : i.ask })), run: (z, a) => { const k = communityOf(z.o!.heritage); return call(z.c, k, a as IssueKey, z.o!, undefined, 7) ? `${cap(COMMUNITIES[k].label)} meets in a week.` : 'Nobody came.'; } },
+    lessons: { label: 'Stop the explanations', hint: 'No more letters about how things work.', can: (z) => (z.v.taught.all === undefined ? undefined : ''), run: (z) => { z.v.taught.all = z.w.day; return 'You will work it out.'; } },
+    relearn: { label: 'Explain it all again', hint: 'Each thing, the next time you meet it.', can: (z) => (z.v.taught.all !== undefined || Object.keys(z.v.taught).length ? undefined : ''), run: (z) => { z.v.taught = {}; return 'Somebody will take you through it, as it comes up.'; } },
+  } },
+];
+
+const find = (key: string) => { const [g, k] = key.split('.'); return GROUPS.find((x) => x.key === g)?.cheats[k]; };
+const row = (z: Z, key: string, d: CheatDef, t?: Person): CheatRow => { const no = d.can?.(z, t), subs = no === undefined ? d.subs?.(z, t) : undefined; return { key, label: d.label, hint: d.hint, block: no ?? (subs && !subs.length ? 'There is nobody and nothing for it now.' : undefined), subs }; };
+
+function backroomView(z: Z, arg: unknown): { groups: CheatGroup[] } {
+  const t = z.w.people[(arg as { target?: number } | undefined)?.target ?? z.me.id];
+  return { groups: GROUPS.map((g) => ({ key: g.key, label: g.label, tip: g.tip, cheats: Object.entries(g.cheats).map(([k, d]) => row(z, `${g.key}.${k}`, d, t)).filter((r) => r.block !== '') })).filter((g) => g.cheats.length) };
+}
+
+export const cheats: Part = {
+  key: 'cheats', pages: { backroom: backroomView },
+  commands: {
+    cheat: (c, arg) => {
+      const { key, arg: a = '', target } = arg as { key: string; arg?: string; target?: number }, z = zOf(c), d = find(key), t = target === undefined ? undefined : z.w.people[target];
+      if (!d) return undefined;
+      const r = row(z, key, d, t);
+      return r.block !== undefined || (r.subs && !r.subs.some((s) => s.key === a)) ? undefined : d.run(z, a, t);
+    },
+  },
+};

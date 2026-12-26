@@ -8,6 +8,7 @@ import { TRAITS } from '../../sim/data/traits';
 import { TRADE, TRADE_KEYS, LEVELS } from '../../sim/data/trades';
 import { PersonLink, useNav } from '../components';
 import { useQuery } from '../hooks';
+import { edition } from '../../edition/ui';
 import { sim } from '../client';
 
 const SKILLS = ['nerve', 'cunning', 'acumen', 'presence', 'discretion'] as const;
@@ -57,6 +58,8 @@ export function BackRoomScreen() {
           <button key={k} className="act" onClick={() => run({ op: 'preset', name: k })}><span className="l">{l}</span><span className="h">{h}</span></button>
         ))}
       </div>
+
+      {edition.BackRoom && <edition.BackRoom run={(key, arg) => void run({ op: 'ext', key, arg, target: targetId })} target={t} />}
 
       <div className="tab-label"><span>WAR AND THE STATE</span><span>for your outfit</span></div>
       <div className="presets">

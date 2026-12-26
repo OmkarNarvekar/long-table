@@ -53,7 +53,7 @@ export function outfitView(z: Z, id: unknown) {
 }
 /** A few lines about an outfit for somebody pointing at its name, and what it has in one neighbourhood if that is where they are looking. */
 export function blurbView(z: Z, arg: unknown) {
-  const { w } = z, { id, hood } = arg as { id: number; hood?: number }, o = w.outfits[id]; if (!o || o.dissolved) return null;
+  const { w } = z, { id = -1, hood } = (arg ?? {}) as { id?: number; hood?: number }, o = w.outfits[id]; if (!o || o.dissolved) return null;
   const c = card(w, o), h = hood === undefined ? undefined : w.hoods[hood], places = h ? venuesOf(w, o).filter((v) => v.hood === h.id) : [], all = h ? w.venues.filter((v) => v.hood === h.id && v.owner !== undefined).length : 0;
   const men = h && members(w, o).filter((p) => p.hood === h.id && isAlive(p) && !isInside(w, p));
   return { ...c, line: TIERS[c.tier].line, here: h && { name: h.name, home: orgOf(w, o).hood === h.id, places: places.slice(0, 3).map((v) => v.name), n: places.length, of: all, men: c.seen ? men!.length : undefined, lead: c.seen ? men!.find((p) => p.rank === 'capo')?.last : undefined } };

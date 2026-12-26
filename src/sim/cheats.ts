@@ -1,4 +1,5 @@
 // The Back Room. Bend the city; then watch how it reacts to someone it cannot stop.
+import { ext } from './ext';
 import type { Role } from './data/jobs';
 import { LEVELS, TRADE } from './data/trades';
 import { settle } from './trades';
@@ -84,6 +85,7 @@ export type CheatCmd =
   | { op: 'skipYears'; years: number }
   | { op: 'event'; kind: string }
   | { op: 'preset'; name: 'legend' | 'patriarch' | 'untouchable' | 'owns_city' | 'feared' | 'beloved' }
+  | { op: 'ext'; key: string; arg?: string; target?: number }   // something an edition adds to the Back Room
   | { op: 'war'; outfit?: number }
   | { op: 'crackdown'; level: 'city' | 'federal' }
   | { op: 'peace' }
@@ -143,7 +145,7 @@ export function runCheat(c: Ctx, cmd: CheatCmd): CheatResult {
       const p = who(cmd.id); if (!p) break;
       // somebody with no outfit is given one first, so that 'boss' means the boss of something
       if (p.outfitId === null && cmd.rank !== 'none') p.outfitId = Number(Object.keys(w.outfits).find((k) => !w.outfits[Number(k)].dissolved) ?? Object.keys(w.outfits)[0]);
-      if (cmd.rank === 'boss' && p.outfitId !== null) { const o = w.outfits[p.outfitId]; const old = P(w, o.boss); if (old && old.id !== p.id) old.rank = 'capo'; o.boss = p.id; o.name = outfitName(o, p); }
+      if (cmd.rank === 'boss' && p.outfitId !== null) { const o = w.outfits[p.outfitId]; const old = P(w, o.boss); if (old && old.id !== p.id) old.rank = 'capo'; o.boss = p.id; if (!o.small) o.name = outfitName(o, p); }
       p.rank = cmd.rank;
       if (cmd.rank !== 'associate' && cmd.rank !== 'none' && !p.traits.includes('made') && p.outfitId !== null && w.outfits[p.outfitId].kind === 'family') p.traits.push('made');
       bumpGen(w);
@@ -215,11 +217,13 @@ export function runCheat(c: Ctx, cmd: CheatCmd): CheatResult {
     case 'event':
       if (cmd.kind === 'favour_asked') return sendSomebody(c) ? ok('Somebody is on the stairs.') : { ok: false, msg: 'Nobody you could help is in trouble just now.' };
       raise(c, cmd.kind, eventCtx(c, cmd.kind), true); return ok(`Event ${cmd.kind} fired.`);
+    case 'ext': { const said = ext.command(c, 'cheat', cmd); if (typeof said !== 'string' || !said) return { ok: false, msg: 'Nothing came of it.' }; mark(c, said, []); return ok(said); }
     case 'preset': return preset(c, cmd.name);
     case 'war': {
       const pl = w.people[w.player.charId];
       const o = pl?.outfitId !== null && pl?.outfitId !== undefined ? w.outfits[pl.outfitId] : undefined;
       if (!o) return { ok: false, msg: 'You need an outfit to go to war with.' };
+      if (o.small) return { ok: false, msg: `${cap(o.name)} would be over by Thursday. Make it a bigger outfit first.` };
       const them = cmd.outfit !== undefined ? w.outfits[cmd.outfit] : liveOutfits(w).filter((x) => x.id !== o.id && !w.wars.some((y) => !y.ended && (y.a === x.id || y.b === x.id) && (y.a === o.id || y.b === o.id))).sort((a, b) => outfitStrength(w, b) - outfitStrength(w, a))[0];
       if (!them || them.dissolved || them.id === o.id) return { ok: false, msg: 'Nobody to go to war with.' };
       const war = declareWar(c, o, them, 'a quarrel the Back Room started');

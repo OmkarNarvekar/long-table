@@ -227,3 +227,4 @@ pattern .dotf.c12 { fill: var(--ink-3); }
 /* seventy names beside the map: the list is as tall as the map, and scrolls */
 .legend { max-height: 60vh; overflow-y: auto; overscroll-behavior: contain; padding-right: 10px; }
 @media (min-width: 1301px) { .map-side { align-self: stretch; position: relative; min-height: 420px; } .map-side > .legend { position: absolute; inset: 0; max-height: none; } }
+.v2-cheat-pick { margin-top: 8px; padding: 8px 0 0 12px; border-left: 2px solid var(--rule-2); max-height: 340px; overflow-y: auto; }
