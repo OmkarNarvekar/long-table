@@ -168,7 +168,7 @@ export interface Person {
   // the work
   cutout?: Cutout;          // a deniable: works for someone off the books
   /** A connected guy: stands at a post in one of the player's places, for a wage, and is not in the outfit (connected.ts). */
-  conn?: { venue: number; since: number };
+  conn?: { venue: number; since: number; /** paid half as much again */ more?: boolean; /** who vouched for him */ by?: number };
   /** What standing at a post has taught him: months towards the next point of each skill, and points gained so far (house.ts). */
   drill?: Partial<Record<SkillKey, { x: number; n: number }>>;
   turned?: { by: number; outfit: number | null; since: number }; // secretly working for another outfit's man
@@ -972,6 +972,8 @@ export interface World {
   player: { seatUsed?: { month: number; n: number }; vow?: { who: number; until: number }; precautions?: string[]; houseId: number; charId: number; fog: boolean; started: number; tellingKept: boolean; cheatsUsed: boolean; hideCheats: boolean; auto?: boolean; regencyUntil?: number; path?: string; bookmark?: number; fromOutfit?: number; ironman?: boolean; ap?: number; freeUsed?: Record<number, 1>; delegate?: Delegation; insideSaved?: Delegation; rounds?: RoundsState; set?: Record<number, number>; cool?: Record<string, number>; told?: Record<string, number>; beats?: Record<string, number>; marks?: Record<string, number>; line?: { id: number; from: number; to?: number }[]; stand?: { id: number; last: number; from: number; got: number; carry: number };
     /** What the player owns and keeps up: guns, cars, the house, the men on his weekly, the funds, and when he last put on a table. */
     spend?: SpendState;
+    /** His corner: who is waiting, what he keeps from the old man, what the street calls him (corner/). */
+    corner?: import('./corner/types').Corner;
     orders?: import('./data/houses').Orders;   // what every man who minds a place for him has been told (house.ts)
     /** The men who run with the player: peers who agreed to, besides the associates he sponsors. */
     guys?: number[];
@@ -1007,6 +1009,8 @@ export interface World {
   venueCap?: number;
   /** When the player last did each deed for a neighbourhood's good opinion, by `hood:key` (hoodwork.ts). */
   hoodDeeds?: Record<string, number>;
+  /** What was agreed for the whole city, by whoever won the right to say (corner/road.ts). */
+  rules?: import('./corner/types').CityRule[];
   ledger?: { day: number; line: string; amount: number }[]; // the player's own money, line by line
   history?: { year: number; shares: Record<number, number>; alive: number }[]; // yearly turf shares, for checks and the replay
   // layer 3

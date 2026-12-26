@@ -1,5 +1,6 @@
 // What a place that is run properly has to choose from (sim/house.ts): who it is for, the posts in it, what can be put into it,
 // which trades feed one another, and the kind of name it can get. Numbers here are shares of the month's take: 0.06 is 6%.
+import { LADDERS, SPECIAL } from './ladders';
 import type { RacketKind, SkillKey, VenueKind } from '../types';
 
 /** The three families of trade. The same three choices of customer are called different things in each. */
@@ -49,9 +50,10 @@ export const BACK = [
 ] as const;
 
 export type Fit = 'counting' | 'steel' | 'backway' | 'private' | 'kitchen' | 'dock' | 'wire' | 'paint' | 'books' | 'beatroom'
-  | 'safe' | 'machines' | 'hoist' | 'coldroom' | 'drafting' | 'press' | 'lookout' | 'curtains' | 'buzzer' | 'upstairs' | 'bar' | 'piano' | 'cooler' | 'sign' | 'television' | 'waiting' | 'showroom' | 'boiler' | 'roof' | 'floor';
-export type FitGroup = 'money' | 'custom' | 'quiet' | 'walls';
+  | 'gun' | `up_${RacketKind}${1 | 2 | 3}` | `rm_${VenueKind}` | 'safe' | 'machines' | 'hoist' | 'coldroom' | 'drafting' | 'press' | 'lookout' | 'curtains' | 'buzzer' | 'upstairs' | 'bar' | 'piano' | 'cooler' | 'sign' | 'television' | 'waiting' | 'showroom' | 'boiler' | 'roof' | 'floor';
+export type FitGroup = 'trade' | 'money' | 'custom' | 'quiet' | 'walls';
 export const FIT_GROUPS: Record<FitGroup, { label: string; hint: string }> = {
+  trade: { label: 'What it can become', hint: 'Three things for this trade, each built on the one before, and one room for this kind of place. They add nothing by themselves. Each opens a piece of work you can do from The Corner.' },
   money: { label: 'For the money', hint: 'These add to the take directly.' },
   custom: { label: 'For the customers', hint: 'These bring people back faster. The money follows them.' },
   quiet: { label: 'For the police', hint: 'These keep heat off the place, or make a raid hurt less.' },
@@ -61,12 +63,14 @@ export interface FitDef {
   group: FitGroup; label: string; cost: number; desc: string;
   /** What it does besides the figures, which the page writes out for itself. This part does not improve when it is done over. */
   also?: string;
-  take?: number; heat?: number; wear?: number; grow?: number; post?: number;
+  take?: number; heat?: number; wear?: number; grow?: number;
   kinds?: VenueKind[]; rackets?: RacketKind[]; sorts?: TradeSort[]; front?: boolean; from?: number;
+  /** One of the steps of a trade: it needs the step before it, and does not crowd the place. */
+  step?: boolean; after?: Fit;
 }
 const ROOMS: VenueKind[] = ['bar', 'restaurant', 'nightclub', 'social_club'];
 /** `cost` is dollars in a small place before the war; a bigger one costs more to fit out, and prices rise. */
-export const FITS: Record<Fit, FitDef> = {
+export const FITS = {
   counting: { group: 'money', label: 'A counting room', cost: 420, take: 0.06, desc: 'A table, a lamp and one door.', also: 'Nobody can keep any back.' },
   private: { group: 'money', label: 'A private room', cost: 640, take: 0.1, rackets: ['gambling', 'bookmaking', 'afterhours', 'loansharking', 'labour', 'narcotics'], desc: 'Six chairs, good whisky and no clock.' },
   dock: { group: 'money', label: 'A loading door', cost: 520, take: 0.1, rackets: ['bootlegging', 'hijacking', 'docks', 'blackmarket', 'garment', 'airport', 'fish', 'cigarettes', 'carting', 'chop'], desc: 'A truck can back in and nobody sees what comes off it.' },
@@ -86,18 +90,19 @@ export const FITS: Record<Fit, FitDef> = {
   television: { group: 'custom', label: 'A television on a shelf', cost: 280, grow: 1.1, from: 1948, sorts: ['counter'], desc: 'Nobody can see it from the end seats, and those are the ones that argue about it.' },
   waiting: { group: 'custom', label: 'A waiting room', cost: 340, grow: 1.2, sorts: ['paper'], desc: 'Four leather chairs and last month\'s magazines, so that people feel they have been to an office.' },
   showroom: { group: 'custom', label: 'A show room', cost: 380, grow: 1.2, sorts: ['goods'], desc: 'One of everything, on a table, with the labels cut out.' },
+  gun: { group: 'quiet', label: 'A gun under the counter', cost: 140, heat: 1.12, desc: 'Taped there, beside the lemons. Everybody who works there knows, and so does somebody who doesn\'t.', also: 'Nothing makes a place harder to take. If anybody comes, somebody may die.' },
   steel: { group: 'quiet', label: 'A steel door', cost: 380, heat: 0.85, desc: 'It takes the police twenty minutes.', also: 'A raid shuts the place for half as long.' },
   backway: { group: 'quiet', label: 'A way out the back', cost: 260, desc: 'Through the coal cellar and into the next street.', also: 'In a raid, the man who minds the place is half as likely to be taken.' },
   beatroom: { group: 'quiet', label: 'A chair for the beat cop', cost: 240, take: -0.02, heat: 0.75, desc: 'His own chair, his own cup, and an envelope under the saucer.' },
   lookout: { group: 'quiet', label: 'A boy on the roof', cost: 180, heat: 0.9, desc: 'He has a whistle and a pigeon loft. The pigeons go up when it\'s serious.' },
   curtains: { group: 'quiet', label: 'Shutters and thick curtains', cost: 200, heat: 0.92, desc: 'From across the street it\'s a place where somebody is asleep.' },
   buzzer: { group: 'quiet', label: 'A buzzer under the counter', cost: 220, heat: 0.92, desc: 'One long and it\'s the police. Two short and it\'s somebody\'s wife.' },
-  upstairs: { group: 'quiet', label: 'The flat upstairs', cost: 560, post: 1, desc: 'Two beds and a hotplate. Somebody is always awake in it.', also: 'There is room for one more man at a post.' },
+  upstairs: { group: 'quiet', label: 'The flat upstairs', cost: 560, desc: 'Two beds and a hotplate. Somebody is always awake in it.', also: 'It is harder to take, because it is never empty.' },
   paint: { group: 'walls', label: 'New plaster and pipes', cost: 300, wear: 0.65, desc: 'Under the paint, where nobody will thank you for it.' },
   boiler: { group: 'walls', label: 'A new boiler', cost: 360, wear: 0.8, desc: 'The old one had a name, and the men took their hats off when it went.' },
   roof: { group: 'walls', label: 'A new roof', cost: 420, wear: 0.78, desc: 'There were eleven buckets in the attic. They have been given to the church.' },
   floor: { group: 'walls', label: 'A tiled floor', cost: 320, wear: 0.86, grow: 0.3, desc: 'It washes down in ten minutes, whatever it was.' },
-};
+} as Record<Fit, FitDef>;
 /** What doing it over is worth: the first time all of it, then a half more, then a third. There is no last time, only a dear one. */
 export const grown = (n: number): number => { let s = 0; for (let i = 1; i <= n; i++) s += 1 / i; return s; };
 /** Each time one is done over, it costs this many times what it did before. */
@@ -113,6 +118,8 @@ export const fitWorth = (t: number): number => { const x = t - FIT_FULL; return 
 export const FIT_HEAT_LEAST = 0.4;
 /** What the walls are still worth when nobody is making the most of them. */
 export const FIT_IDLE = 0.5;
+for (const [r, list] of Object.entries(LADDERS)) list.forEach((x, i) => { FITS[`up_${r}${i + 1}` as Fit] = { group: 'trade', step: true, label: x.label, cost: x.cost, desc: x.desc, also: `Lets you: ${x.act.charAt(0).toLowerCase()}${x.act.slice(1)}.`, rackets: [r as RacketKind], ...(i ? { after: `up_${r}${i}` as Fit } : {}) }; });
+for (const [k, x] of Object.entries(SPECIAL)) FITS[`rm_${k}` as Fit] = { group: 'trade', step: true, label: x.label, cost: x.cost, desc: x.desc, also: `Lets you: ${x.act.charAt(0).toLowerCase()}${x.act.slice(1)}.`, kinds: [k as VenueKind] };
 export const FIT_KEYS = Object.keys(FITS) as Fit[];
 
 /** Trades that feed one another when the same crew has both, in the same neighbourhood or the next one. */
@@ -225,9 +232,9 @@ export const SPECS: SpecDef[] = [
   { key: 'showpiece', label: 'The one with the famous thing in it', desc: 'People bring their cousins to look at it. Adds 14% to the take.', take: 0.14,
     needs: [{ label: 'One improvement at grade 4', ok: (s) => s.grade >= 4 }, { label: 'Condition at 75', ok: (s) => s.cond >= 75 }] },
   { key: 'palace', label: 'The palace', desc: 'There is nothing else like it in the borough, and there won\'t be. Adds 26% to the take, and a tenth more heat.', take: 0.26, heat: 1.1,
-    needs: [{ label: 'Ten improvements', ok: (s) => s.fit.length >= 10 }, { label: 'Condition at 85', ok: (s) => s.cond >= 85 }, { label: 'Custom at 80', ok: (s) => s.reg >= 80 }, { label: 'Run by somebody who is good at it', ok: (s) => s.level >= 2 }] },
+    needs: [{ label: 'Ten improvements', ok: (s) => s.fit.filter((k) => !FITS[k].step).length >= 10 }, { label: 'Condition at 85', ok: (s) => s.cond >= 85 }, { label: 'Custom at 80', ok: (s) => s.reg >= 80 }, { label: 'Run by somebody who is good at it', ok: (s) => s.level >= 2 }] },
   { key: 'old', label: 'The old hands', desc: 'Nobody has to be told anything. Adds 8% to the take.', take: 0.08,
-    needs: [{ label: 'A man at every post there is room for', ok: (s) => s.full }, { label: 'Run by somebody who is good at it', ok: (s) => s.level >= 2 }] },
+    needs: [{ label: 'People at four of the posts', ok: (s) => s.full }, { label: 'Run by somebody who is good at it', ok: (s) => s.level >= 2 }] },
 ];
 
 /** What the man who runs a place for you is told to do with it. */

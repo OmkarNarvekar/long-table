@@ -1,0 +1,44 @@
+// What the save keeps about the player's corner. All of it is plain JSON, and every part is optional.
+import type { RacketKind } from '../types';
+
+/** How a man holds people, who he is loyal to, and how far he reaches. Each is a running total that fades (name.ts). */
+export type Axis = 'love' | 'fear' | 'money' | 'secrets' | 'family' | 'friends' | 'self' | 'reach' | 'show' | 'clean';
+export type TypeKey = 'king' | 'earner' | 'lion' | 'soldier' | 'terror' | 'brain' | 'fixer' | 'showman' | 'ghost' | 'snake' | 'out';
+
+/** Somebody waiting to be seen (court.ts). `v` is which telling of it he got, so that it reads the same all month. */
+export interface Waiting { id: number; k: string; who: number; about?: number; v: number; since: number; until: number; warned?: boolean; n?: number; back?: { k: string; o: string; day: number } }
+/** Something done at the table that has not finished happening. */
+export interface Seed { k: string; o: string; who: number; about?: number; day: number; due: number }
+export interface Raid {
+  op: number; venue: number; why: 'greed' | 'grudge' | 'blood' | 'rise'; since: number;
+  /** 0: nobody has noticed. 1: a stranger. 2: a name. 3: a night. */
+  known: number; told?: number;
+  men?: number[]; self?: boolean; copper?: boolean; tipped?: boolean; bluff?: 'weak' | 'strong'; paid?: boolean; tried?: string[];
+  /** One of the staff who has been bought, and whether the player knows it. */
+  bought?: number; seen?: boolean;
+}
+export interface Lost { venue: number; day: number; until: number; to: number; by: number; inside?: number }
+export interface Foe { id: number; tries: number; last: number; how: 'wiser' | 'more' | 'respect' }
+/** A racket the player thought of himself. */
+export interface Angle { id: number; k: string; who: number; place: string; since: number; until: number; open?: boolean; told?: boolean; pay?: number; copied?: number; runs?: number; made?: number }
+export interface Partner { id: number; as: 'brain' | 'gun' | 'talker'; since: number; trust: number }
+export interface Night { venue: number; hour: number; pot: number; risk: number; ev: number; v: number; seen: number[]; log: string[] }
+export interface Regular { id: number; venue: number; k: string; since: number; owes: number; used?: number }
+export interface Theft { venue: number; who: number; since: number; n: number; clues: string[] }
+export interface CityRule { k: string; day: number; by: number; until: number }
+
+export interface Corner {
+  char: number; since: number; hood: number;
+  axis: Partial<Record<Axis, number>>; type?: TypeKey; typeSince?: number; nick?: string; names?: { t: TypeKey; n: string; d: number }[]; fell?: Partial<Record<TypeKey, number>>;
+  waiting: Waiting[]; seats: number; month: number; seeds: Seed[]; recent: string[]; told?: number; near: { d: number; t: string }[]; stand?: number;
+  env: { give: 'all' | 'less' | 'half' | 'extra'; due: number; gave: number; stash: number; sus: number; expect: number; credit: number; next?: number };
+  angles: Angle[]; partners: Partner[]; night?: Night; nightRest?: number; moved?: number;
+  raids: Raid[]; lost: Lost[]; foes: Foe[]; raidRest?: number; order?: 'ask' | 'pit' | 'pay'; hard?: number;
+  won: Record<number, number>;
+  rooms: Record<number, 'hide' | 'store' | 'sit' | 'listen'>; regs: Regular[]; bleed: Record<number, number>; theft?: Theft; owner: Record<number, number>;
+  tale: Record<number, { d: number; t: string }[]>; firsts: Record<string, number>; story: { d: number; t: string }[]; look: { y: number; s: number[] }[];
+  dream?: { k: string; saved: number; since: number }; dreams?: string[]; last?: { d: number; t: string };
+  road?: { ride?: number; dinner?: number; rules?: number };
+  used: Record<string, number>;
+  racket?: RacketKind;
+}

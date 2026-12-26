@@ -97,6 +97,9 @@ export function willing(w: World, v: Venue, x: Person, k: Post): { yes: boolean;
   if (s) add(lim(s.respect / 30, -2, 1.5), `${he(x)} doesn't like what your people have done to the neighbourhood`);
   add(lim(loyalty(w, x.id, pl.id) / 25, -1, 2.5));
   if (x.sex === 'f' && widowed(w, x)) add(1.2);
+  if (x.hood !== v.hood) add(-0.8, `it's a long walk home at that hour`);
+  // somebody vouched for him, or paid him, or got his brother out of something
+  if ((w.player.corner?.won[x.id] ?? 0) > w.day) add(4);
   return { yes: n >= YES, no };
 }
 
@@ -107,7 +110,7 @@ export function hireBar(w: World, v: Venue, x: Person, k?: Post): string | undef
   if (mineOffBooks) { if (isInside(w, x) || x.cutout!.caught) return `${He(x)} is locked up.`; if (x.cutout!.busy) return `${He(x)} is out on something for you.`; }
   else if (!eligibleCutout(w, x)) return `${He(x)} is not somebody you could put there.`;
   if (age(w, x) < 18) return `${He(x)} is too young for it.`;
-  if (!mineOffBooks && x.hood !== v.hood) return `${He(x)} isn't from round there.`;
+  if (!mineOffBooks && x.hood !== v.hood && !nextDoor(w, v.hood).has(x.hood)) return `${He(x)} isn't from round there.`;
   if (hatred(w, x.id, pl.id) > 20) return `${He(x)} wouldn't cross the road for you.`;
   const no = k ? postFit(w, v, x, k) : undefined;
   if (no || !k) return no;
@@ -120,10 +123,18 @@ function postFit(w: World, v: Venue, x: Person, k: Post): string | undefined {
   return undefined;
 }
 
+/** The neighbourhoods a man would walk to work from. */
+const NEXT = new WeakMap<object, Map<number, Set<number>>>();
+export function nextDoor(w: World, hood: number): Set<number> {
+  let m = NEXT.get(w.hoods); if (!m) NEXT.set(w.hoods, (m = new Map()));
+  let s = m.get(hood); if (!s) { const a = w.hoods[hood]; m.set(hood, (s = new Set(w.hoods.filter((b) => b.id !== hood && Math.hypot(a.x - b.x, a.y - b.y) <= 80).map((b) => b.id)))); }
+  return s;
+}
+
 /** The neighbourhood, sorted once: everybody who might be asked. */
 export function street(w: World, v: Venue): Person[] {
-  const out: Person[] = [];
-  for (const id of ensureIndex(w).alive) { const x = w.people[id]; if ((x.hood === v.hood || x.cutout) && x.outfitId === null && !x.conn && !hireBar(w, v, x)) out.push(x); }
+  const out: Person[] = [], near = nextDoor(w, v.hood);
+  for (const id of ensureIndex(w).alive) { const x = w.people[id]; if ((x.hood === v.hood || x.cutout || near.has(x.hood)) && x.outfitId === null && !x.conn && !hireBar(w, v, x)) out.push(x); }
   return out;
 }
 /** Who would take this post, the best at it first. */
