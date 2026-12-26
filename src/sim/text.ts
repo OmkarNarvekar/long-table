@@ -84,7 +84,8 @@ export function ownWords(w: World, s: string): string {
 export function roleLabel(p: Person, w?: World): string {
   if (p.rank === 'associate') return `${isSenior(p) ? 'senior ' : ''}${rankName(w, p)}, ${ROLES[p.role]?.label ?? p.role}`;
   if (p.rank !== 'none') return rankName(w, p);
-  return ROLES[p.role]?.label ?? p.role;
+  const at = p.conn && w?.venues.find((v) => v.id === p.conn!.venue);
+  return `${ROLES[p.role]?.label ?? p.role}${at ? `, with a post at ${at.name}` : ''}`;
 }
 
 export function numberWord(n: number): string {
@@ -658,6 +659,9 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     pulled_in: `${doer} pulled ${vref} into ${his(subj)} business in ${yr}, on a handshake and a promise about Christmas.`,
     cut_loose: `${doer} cut ${vref} loose in ${yr}, when ${you ? 'you were' : he(holder) + ' was'} no more use to ${him(subj)}.`,
     stood_behind: `${doer} stood behind ${vref} when the police came, in ${yr}, and did not blink while the detective did.`,
+    took_my_part: `${doer} stood up for ${vref} in ${yr}, when somebody had laid a hand on ${vref === 'you' ? 'you' : 'one of the help'}.`,
+    shrugged_off: `${doer} left ${vref} to it in ${yr}, and went in to dinner.`,
+    kept_at_post: `${doer} kept ${hm} standing at another man's door in ${yr}, and said it suited ${hm}.`,
     hung_out: `${doer} let ${vref} take the fall alone in ${yr}, and sent a fruit basket to the jail.`,
     silenced: `${doer} had ${vref} silenced in ${yr}, and the church bells went on ringing.`,
     gave_alibi: `${doer} swore ${vref} was somewhere else, in ${yr}, with ${his(subj)} hand on a Bible ${he(subj)} had never opened.`,

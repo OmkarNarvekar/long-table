@@ -357,7 +357,7 @@ export function VenueRow({ v, showHood, picked }: { v: VenueView; showHood?: boo
       <div className="small ink2">{v.kindLabel} on {v.street}{showHood ? <>, <PlaceLink hood={v.hood}>{v.hoodName}</PlaceLink></> : ''}{v.front ? ' · a front' : ''}{v.closed ? ' · padlocked' : ''}</div>
       <div className="small muted">
         {v.ownerName ? <>{cap(v.ownerName)}{v.racketLabel ? <>: <T k="rackets">{v.racketLabel}</T></> : ''}</> : 'Pays nobody.'}
-        {v.manager && <> · run by <PersonLink p={v.manager} /></>}
+        {v.manager && <> · run by <PersonLink p={v.pit ?? v.manager} />{v.pit && <>, <T k="pitboss">pit boss</T></>}</>}
         {v.earned !== undefined && v.earned > 0 && <> · ${v.earned.toLocaleString()} last month{v.run?.should ? `, about $${v.run.should.toLocaleString()} in an ordinary one` : ''}</>}
         {v.heat > 30 && <span className="blood"> · hot</span>}
         {v.heat > 30 && v.ours && <> · <button type="button" className="plink" onClick={() => nav.go('law')}>cool it</button></>}

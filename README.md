@@ -92,6 +92,11 @@ orders nobody says out loud.
 
 **Whose word it was.** A serious order comes down through somebody, and each man can name only the one who told him. A capo gives his men their orders himself, or keeps a right hand they go through, named or dropped in one press on the Department page or the man's own. When somebody low down talks, the case climbs one man at a time, and there are five ways to take a link out: look after him, send him abroad, ask him to do the years, sit his brother in the courtroom, or have him killed. Everybody else in the city plays by the same rules, and sometimes the link is you.
 
+The Rackets (`K`) is every place you answer for, one at a time. Crew want places of their own, so the posts can go to
+connected guys: people from the neighbourhood who are with you and not of you, who take a wage, have to be looked after,
+and can be taught the work. Give one of them the running of a place as pit boss and it goes by on his head for money while
+you are out. The number beside the page is how many of them need something from you.
+
 The Department (`W`) is the biggest outfit in the city, and nobody beats it. It has a boss with a chair, captains who hold
 ground, three sides that can't stand each other, and money that goes upstairs every month. A captain has terms: so much a
 month, and the things he won't have on his streets. He needs arrests, quiet and a commissioner who's pleased with him, and

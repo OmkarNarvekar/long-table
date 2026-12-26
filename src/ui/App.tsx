@@ -22,6 +22,7 @@ import { ThreadsScreen } from './screens/Threads';
 import { WarRoomScreen } from './screens/WarRoom';
 import { Vignette, type ArtKey } from './art';
 import { StartScreen } from './screens/Start';
+import { RacketsScreen } from './screens/Rackets';
 import { EpilogueBook, type EpilogueAct } from './screens/Epilogue';
 import { play, setSoundEnabled, soundEnabled } from './sound';
 import { exportWorld, saveWorld } from './save';
@@ -29,7 +30,7 @@ import type { World } from '../sim/types';
 
 const NAV_GROUPS: { title: string; keys: Screen[] }[] = [
   { title: 'Your house', keys: ['house', 'dossier', 'threads', 'board'] },
-  { title: 'The business', keys: ['city', 'family', 'work', 'war', 'ledger'] },
+  { title: 'The business', keys: ['city', 'rackets', 'family', 'work', 'war', 'ledger'] },
   { title: 'Law and order', keys: ['seats', 'law', 'yard'] },
   { title: 'The record', keys: ['chronicle'] },
   { title: 'Cheats', keys: ['backroom'] },
@@ -40,6 +41,7 @@ const NAV_ALL: Record<Screen, { label: string; kbd: string }> = {
   board: { label: 'The Board', kbd: 'B' },
   family: { label: 'The Family', kbd: 'F' },
   city: { label: 'The City', kbd: 'C' },
+  rackets: { label: 'The Rackets', kbd: 'K' },
   work: { label: 'The Work', kbd: 'J' },
   seats: { label: 'Seats of Power', kbd: 'S' },
   war: { label: 'The War Room', kbd: 'X' },
@@ -54,7 +56,7 @@ const NAV: { key: Screen; label: string; kbd: string }[] = NAV_GROUPS.flatMap((g
 
 /** The engraving at the head of a page. The dossier has a portrait there already, the chronicle a title page and the department its figures. */
 const PAGE_ART: Partial<Record<Screen, ArtKey>> = {
-  house: 'street', board: 'alley', family: 'table', city: 'piers', work: 'truck', seats: 'court', war: 'car',
+  house: 'street', board: 'alley', family: 'table', city: 'piers', rackets: 'bar', work: 'truck', seats: 'court', war: 'car',
   threads: 'envelope', yard: 'bars', ledger: 'vault', backroom: 'cards',
 };
 
@@ -214,7 +216,7 @@ export function App() {
           <nav className="rail" aria-label="Screens">
             {NAV_GROUPS.map((g) => <div className="grp" key={g.title} role="group" aria-label={g.title}>
               <h4>{g.title}</h4>
-              {g.keys.map((key) => <button key={key} className={screen === key ? 'on' : ''} onClick={() => go(key)}><span>{NAV_ALL[key].label}{(key === 'law' || key === 'seats' || key === 'yard') && s?.calls?.[key] && <Waiting c={s.calls[key]!} />}</span><kbd>{NAV_ALL[key].kbd}</kbd></button>)}
+              {g.keys.map((key) => <button key={key} className={screen === key ? 'on' : ''} onClick={() => go(key)}><span>{NAV_ALL[key].label}{(key === 'law' || key === 'seats' || key === 'yard' || key === 'rackets') && s?.calls?.[key] && <Waiting c={s.calls[key]!} />}</span><kbd>{NAV_ALL[key].kbd}</kbd></button>)}
             </div>)}
             <div className="spacer" />
             <div className="foot">
@@ -234,6 +236,7 @@ export function App() {
             {screen === 'dossier' && <DossierScreen id={person} />}
             {screen === 'board' && <BoardScreen />}
             {screen === 'city' && <CityScreen />}
+            {screen === 'rackets' && <RacketsScreen />}
             {screen === 'family' && <FamilyScreen />}
             {screen === 'work' && <WorkScreen />}
             {screen === 'seats' && <SeatsScreen />}

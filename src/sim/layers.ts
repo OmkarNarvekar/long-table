@@ -22,6 +22,7 @@ import { spendMonthly } from './spend';
 import { informantsMonthly, ratHuntQuarterly } from './informants';
 import { pardonsYearly, prisonMonthly } from './prison';
 import { aiScoresMonthly, offerJobsMonthly } from './jobs';
+import { racketsMonthly } from './rackets';
 import { deniablesMonthly, turnedMonthly } from './deniables';
 import { lifeLettersMonthly } from './letters';
 import { storiesMonthly } from './stories';
@@ -114,6 +115,7 @@ export function layerThreeMonthly(c: Ctx, month: number) {
   offerJobsMonthly(c);
   aiScoresMonthly(c);
   deniablesMonthly(c);
+  racketsMonthly(c);
   turnedMonthly(c);
   troublesMonthly(c);
   lifeLettersMonthly(c, month);

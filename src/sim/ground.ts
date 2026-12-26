@@ -1,5 +1,6 @@
 // Places, run your way, and the work that changes them. How hard a place is run, who minds it and what it runs are set on its own
 // card; and a job done at a place, or gone wrong there, leaves the place better or worse for a season.
+import { runner } from './connected';
 import type { Job, Outfit, Person, RacketKind, Venue, World } from './types';
 import type { PersonRef } from './viewtypes';
 import { yearOf } from './calendar';
@@ -145,7 +146,7 @@ export function placeNotes(w: World, v: Venue): string[] {
   const o = pl?.outfitId;
   if (o === null || o === undefined) return out;
   if (v.owner === o) {
-    const m = P(w, v.manager);
+    const m = runner(w, v);
     if ((v.turning ?? 0) > w.day) out.push('shut while it is turned over to the new trade');
     if (m && isInside(w, m)) out.push(`nobody is minding it: ${first(m)} is inside`);
     else if (m && outNow(w).has(m.id)) out.push(`${first(m)} is out on other work, and it shows`);
@@ -197,7 +198,7 @@ export function setPlace(c: Ctx, id: number, set: PlaceSetting, value?: string |
     case 'drop': {
       const was = v.name;
       if (m && isAlive(m) && m.id !== pl.id) remember(w, m.id, pl.id, { kind: 'slight', act: 'took_venue', w: 7 });
-      releaseVenue(w, v); clearPlace(v);
+      releaseVenue(w, v); clearPlace(w, v);
       w.metrics.venueChanges++;
       return say(`You let ${was} go. The owner sent a cake, and nobody knew what to do with it.`);
     }
@@ -220,7 +221,7 @@ function callIn(c: Ctx, v: Venue, pl: Person, o: Outfit): string {
 }
 
 /** A place that changes hands starts clean. */
-export function clearPlace(v: Venue) { houseLost(v); v.pace = undefined; v.turning = undefined; v.guardUntil = undefined; v.boostUntil = undefined; v.weak = undefined; v.owes = undefined; v.skim = undefined; v.won = undefined; }
+export function clearPlace(w: World, v: Venue) { houseLost(w, v); v.pace = undefined; v.turning = undefined; v.guardUntil = undefined; v.boostUntil = undefined; v.weak = undefined; v.owes = undefined; v.skim = undefined; v.won = undefined; }
 
 /** Monthly: an underboss who has been given the street runs the hot places quietly and the rest as they are. */
 export function groundMonthly(c: Ctx) {

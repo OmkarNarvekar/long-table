@@ -1,5 +1,6 @@
 // The street: venues, the rackets run from them, the money that comes off them, the heat they draw,
 // and who controls each neighbourhood. Layer 2.
+import { pitOf, runner } from './connected';
 import { yearOf, YEAR } from './calendar';
 import { beatFade } from './precautions';
 import { HOODS } from './data/places';
@@ -115,7 +116,7 @@ export function claimVenue(c: Ctx, v: Venue, o: Outfit, quiet = false) {
   v.owner = o.id;
   v.since = w.day;
   v.manager = undefined;
-  clearPlace(v);
+  clearPlace(w, v);
   v.racket = racketFor(w, v, o, rng);
   if (VENUE_KINDS[v.kind].front && (o.kind === 'syndicate' || rng.chance(0.35))) v.front = true;
   if (prev !== undefined && prev !== o.id) w.metrics.venueChanges++;
@@ -127,7 +128,7 @@ export function claimVenue(c: Ctx, v: Venue, o: Outfit, quiet = false) {
 export function releaseVenue(w: World, v: Venue) {
   const prev = v.owner;
   v.owner = undefined; v.manager = undefined; v.racket = undefined; v.front = false;
-  clearPlace(v);
+  clearPlace(w, v);
   if (prev !== undefined && w.outfits[prev]) refreshTurf(w, w.outfits[prev]);
 }
 
@@ -188,7 +189,7 @@ export interface Take { gross: number; toOutfit: number }
 /** What a place makes in a month before luck: what it runs, where it stands, who minds it and how it is run. */
 function grossOf(w: World, v: Venue, o: Outfit, mgr: Person | undefined, spike: number): number {
   const d = RACKETS[v.racket!];
-  const skillF = mgr ? acumenTake(skill(mgr, 'acumen')) * (RANK_TAKE[mindRank(w, mgr)] ?? 1) : 0.55;
+  const skillF = mgr ? acumenTake(skill(mgr, 'acumen')) * (RANK_TAKE[mindRank(w, pitOf(w, v) ? P(w, v.manager)! : mgr)] ?? 1) : 0.55;
   const heatF = 1 - Math.min(0.55, v.heat / 200 + w.hoodState[v.hood].heat / 400);
   const warF = o.mattresses !== undefined && o.mattresses > w.day ? 0.6 : 1;
   const s = w.hoodState[v.hood].sent[o.id];
@@ -200,7 +201,7 @@ const minding = (w: World, p: Person | undefined): p is Person => !!p && isAlive
 export function usualGross(w: World, v: Venue): number {
   const o = v.owner !== undefined ? w.outfits[v.owner] : undefined;
   if (!o || !v.racket) return 0;
-  const m = P(w, v.manager);
+  const m = runner(w, v);
   return grossOf(w, v, o, minding(w, m) ? m : undefined, RACKETS[v.racket].spiky ? 0.55 : 1);
 }
 
@@ -234,21 +235,22 @@ export function streetMonthly(c: Ctx) {
     if (v.turning !== undefined) { if (v.turning > w.day) { v.skim = undefined; continue; } v.turning = undefined; }
     if (!v.racket) { if (rng.chance(0.08)) v.racket = racketFor(w, v, o, rng); continue; }
     const d = RACKETS[v.racket];
-    const mgr = P(w, v.manager);
-    const working = minding(w, mgr);
+    // a pit boss does the minding, whatever else the man whose place it is may be doing
+    const mgr = P(w, v.manager), pit = pitOf(w, v), run = pit ?? mgr;
+    const working = !!pit || minding(w, mgr);
     const spike = d.spiky ? (rng.chance(0.35) ? rng.next() * 2.8 : 0.1) : 0.85 + rng.next() * 0.3;
     // the man who minds it cannot be out on a move as well: a place looks after itself badly
-    const absent = working && out.has(mgr!.id) ? UNMINDED : 1;
-    const made = Math.round(grossOf(w, v, o, working ? mgr : undefined, spike) * absent);
-    const kept = working && skims(w, v, mgr!) ? Math.round(made * SKIM) : 0;
+    const absent = working && out.has(run!.id) ? UNMINDED : 1;
+    const made = Math.round(grossOf(w, v, o, working ? run : undefined, spike) * absent);
+    const kept = working && !pit && skims(w, v, mgr!) ? Math.round(made * SKIM) : 0;
     v.skim = kept || undefined;
     if (kept) mgr!.wealth += kept;
     const took = made - kept;
     v.earned = took;
     // a place in hand keeps something back for itself, and pays the men at its posts, before anybody divides it
-    const gross = houseMonth(c, v, o, working ? mgr : undefined, took);
+    const gross = houseMonth(c, v, o, working ? run : undefined, took);
     const quiet = o.goal?.kind === 'quiet' ? 0.6 : 1;
-    v.heat = Math.min(100, v.heat + d.heat * v.tier * quiet * eraMod(w, o.id, 'heat') * placeFactors(w, v, working ? mgr : undefined).heat);
+    v.heat = Math.min(100, v.heat + d.heat * v.tier * quiet * eraMod(w, o.id, 'heat') * placeFactors(w, v, working ? run : undefined).heat);
     moveSentiment(w, v.hood, o.id, d.street * 0.06 + paceOfPlace(v).respect, 0.04 * v.tier + (v.pace === 'squeeze' ? 0.2 : 0));
     // the split
     const t = takes.get(o.id) ?? { gross: 0, toOutfit: 0 };

@@ -66,6 +66,7 @@ export function venueView(w: World, v: Venue, src?: Set<number>): VenueView {
   const knowsBooks = !w.player.fog || mineOutfit && (v.manager === pl.id || pl.rank === 'boss' || pl.rank === 'underboss' || pl.rank === 'consigliere' || (pl.rank === 'capo' && mgr?.capo === pl.id));
   return {
     id: v.id, hood: v.hood, hoodName: w.hoods[v.hood].name, kind: v.kind, kindLabel: VENUE_KINDS[v.kind].label, name: v.name, street: v.street,
+    pit: mineOutfit && P(w, v.pit) ? ref(w, P(w, v.pit)!, src) : undefined,
     owner: o?.id, ownerName: o?.name, manager: mgr && (mineOutfit || !w.player.fog || (src ?? sources(w)).has(mgr.id)) ? ref(w, mgr, src) : undefined,
     racket: v.racket, racketLabel: v.racket ? RACKETS[v.racket].label : undefined, tier: v.tier, front: v.front,
     heat: Math.round(v.heat), closed: !!(v.closedUntil && v.closedUntil > w.day), earned: knowsBooks ? v.earned ?? 0 : undefined,

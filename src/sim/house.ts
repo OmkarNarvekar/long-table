@@ -8,7 +8,7 @@ import type { HouseBook, Outfit, Person, SkillKey, Venue, World } from './types'
 import { dateOf, fmtMonth, YEAR, yearOf } from './calendar';
 import { RACKETS } from './data/rackets';
 import {
-  BACK, CROWD, CROWDS, FIT_KEYS, FITS, GROW, FIT_FULL, FIT_GROUPS, FIT_HEAT_LEAST, FIT_IDLE, fitWorth, FULL_COST, FULL_FROM, FULL_KEEP, grown, HIS_WAY, LINK_TAKE, OVER_COST, ORDERS, RIVAL_MOST, RIVAL_TRADE, SPECS, TIMES, LINKS, MAX_LINKS, NAME_NEEDS, NAMES, POST, POST_PAY, POSTS, REGULARS, SORT, SPORTING, STEWARD_LEVELS, WAYS,
+  BACK, CROWD, CROWDS, FIT_KEYS, FITS, GROW, FIT_FULL, FIT_GROUPS, FIT_HEAT_LEAST, FIT_IDLE, fitWorth, FULL_COST, FULL_FROM, FULL_KEEP, grown, HIS_WAY, LINK_TAKE, OVER_COST, ORDERS, RIVAL_MOST, RIVAL_TRADE, SPECS, TIMES, LINKS, MAX_LINKS, NAME_NEEDS, NAMES, POST, POST_PAY, CONN_PAY, DRILL, POSTS, REGULARS, SORT, SPORTING, STEWARD_LEVELS, WAYS,
   type Crowd, type Fit, type FitGroup, type NameKind, type Orders, type Setup, type SpecDef, type Post, type TradeSort, type Way,
 } from './data/houses';
 import { AGAINST, BEAT_DAYS, does, NIGHT_KEYS, NIGHT_REST, nightFits, NIGHTS, SIDE_CROWD, SIDE_KEYS, sideFits, SIDES, SIDES_FREE, termsFor, TRY_REST, type After, type Against, type Effect, type Night, type Side, type Term } from './data/houses2';
@@ -19,6 +19,7 @@ import { isOwn } from './crews';
 import { moveSentiment, usualGross } from './street';
 import { mayRun, PACE, paceOfPlace } from './ground';
 import { outNow } from './out';
+import { connHooks, dropMan, dropPost, hireBar, jobOf, patience, PIT_PAY, pitOf, refusers, runner, stoodLong, street, takeOn, takers, TOLD } from './connected';
 import { first, He, nm } from './text';
 import { ref } from './view';
 import type { HouseLine, HousePlan, HouseRow, HousesView, InHandView } from './viewtypes';
@@ -72,6 +73,38 @@ function learn(c: Ctx, p: Person, n: number, where: string) {
   const text = now > was ? (now === 1 ? `${you ? 'You' : nm(p)} can run a house now, and ${where} has been the better for it.` : now === 2 ? `${you ? 'You are' : `${nm(p)} is`} good at running a house. ${cap(where)} opens on time, and the ice doesn't run out.` : `${you ? 'You know' : `${nm(p)} knows`} as much about running a house as anybody in the city. ${you ? 'Men ask you' : 'Men ask'} what to do about their drains.`) : `${you ? 'You have' : `${nm(p)} has`} a way of doing things at ${where} now.`;
   chron(c.w, { kind: 'notice', text: `${text}${line ? ` ${line}` : ''}`, people: [p.id], houses: [c.w.player.houseId], weight: 1, public: false });
 }
+/** Months it takes him to get the next point of a skill, on his own: the better he is already, the longer. */
+const drillNeed = (p: Person, k: SkillKey): number => DRILL.months + p.skills[k];
+const drillDone = (p: Person, k: SkillKey): boolean => (p.drill?.[k]?.n ?? 0) >= DRILL.most || p.skills[k] >= DRILL.top;
+/** How quickly he picks things up. */
+const quick = (p: Person): number => (has(p, 'diligent') ? 1.4 : has(p, 'lazy') ? 0.6 : 1) * (has(p, 'sharp') ? 1.3 : has(p, 'slow') ? 0.6 : 1);
+/** A month at a post: he gets a little better at what the post asks for, faster under a master and much faster with a teacher. */
+function drill(c: Ctx, p: Person, v: Venue, post: Post, master: boolean) {
+  const { w } = c, k = POST[post].skill, b = v.book!, taught = (b.teach?.[post] ?? 0) > w.day;
+  if (drillDone(p, k)) return;
+  const d = ((p.drill ??= {})[k] ??= { x: 0, n: 0 });
+  d.x += quick(p) * (taught ? DRILL.taught : master ? 1.3 : 1);
+  if (d.x < drillNeed(p, k)) return;
+  d.x = 0; d.n++; p.skills[k]++;
+  if (!b.auto) note(w, v, `${nm(p)} is better ${POST[post].label.charAt(0).toLowerCase()}${POST[post].label.slice(1)} than ${p.sex === 'f' ? 'she' : 'he'} was: ${POST[post].word} ${skill(p, k)}.`);
+}
+/** Whoever could teach the man at this post: the best at it among the player, the man who minds the place, the others there and the player's crew. */
+function teacherFor(w: World, v: Venue, post: Post): Person | undefined {
+  const b = v.book!, p = P(w, b.posts[post]), pl = me(w), k = POST[post].skill;
+  if (!p) return undefined;
+  const o = w.outfits[v.owner!], all = [pl, runner(w, v), ...POSTS.map((q) => P(w, b.posts[q])), ...(o ? members(w, o).filter((x) => x.capo === pl.id || isOwn(w, x)) : [])];
+  const best = all.filter((x): x is Person => !!x && isAlive(x) && !isInside(w, x) && x.id !== p.id).reduce<Person | undefined>((x, y) => (!x || skill(y, k) > skill(x, k) ? y : x), undefined);
+  return best && skill(best, k) >= skill(p, k) + DRILL.better ? best : undefined;
+}
+/** Why there can be no lessons for this post today, if there can't. */
+export function teachBar(w: World, v: Venue, post: Post): string | undefined {
+  const b = v.book!, p = P(w, b.posts[post]);
+  if (!p) return 'Nobody is there to teach.';
+  if ((b.teach?.[post] ?? 0) > w.day) return 'Being taught already.';
+  if (drillDone(p, POST[post].skill)) return `As good as ${p.sex === 'f' ? 'she' : 'he'} is going to get.`;
+  if (!teacherFor(w, v, post)) return 'You have nobody who is enough better at it to teach it.';
+  return b.till + me(w).wealth < sized(w, v, DRILL.cost) ? 'Not enough put by.' : undefined;
+}
 const WAY_SAID: Record<Way, string> = {
   bookman: 'The figures are done in ink, twice.', goodhost: 'Nobody waits for a drink, and everybody gets asked about his mother.', housekeeper: 'There is a list on the wall of what needs mending, and it is short.',
   tightfist: 'The plaster was bought off a man whose brother had some left over.', quiethouse: 'People go home by the side door, without singing.', slack: 'There is also a bucket under the sink that has been there since the spring.',
@@ -106,11 +139,12 @@ const sidesOf = (v: Venue, b: HouseBook): Side[] => (b.sides ?? []).filter((k) =
 function note(w: World, v: Venue, t: string) { const b = v.book; if (!b) return; (b.log ??= []).push({ d: w.day, t }); if (b.log.length > 16) b.log.shift(); }
 
 /** Is he standing at his post? A man who is locked up, dead, gone or out on a job tonight is not. */
-const atPost = (w: World, b: HouseBook, k: Post, out: Set<number>): Person | undefined => { const p = P(w, b.posts[k]); return p && isAlive(p) && !isInside(w, p) && !out.has(p.id) ? p : undefined; };
+const atPost = (w: World, b: HouseBook, k: Post, out: Set<number>): Person | undefined => { const p = P(w, b.posts[k]); return p && isAlive(p) && !isInside(w, p) && !out.has(p.id) && !(p.away && p.away.until > w.day) ? p : undefined; };
+const payOf = (p: Person): number => (p.conn ? CONN_PAY : POST_PAY);
 /** The door man's nerve, for whoever tries to take the place. */
 export const doorHelp = (w: World, v: Venue): number => { if (!v.book?.on || v.book.posts.door === undefined) return 0; const p = atPost(w, v.book, 'door', outNow(w)); return p ? 1 + skill(p, 'nerve') / 4 : 0; };
 /** Is somebody counting who would notice? */
-export const watched = (w: World, v: Venue): boolean => !!v.book && (v.book.fit.includes('counting') || (v.book.on && (v.book.posts.book !== undefined && isAlive(P(w, v.book.posts.book)) || wayOf(P(w, v.manager)) === 'bookman')));
+export const watched = (w: World, v: Venue): boolean => !!v.book && (v.book.fit.includes('counting') || (v.book.on && (v.book.posts.book !== undefined && isAlive(P(w, v.book.posts.book)) || wayOf(runner(w, v)) === 'bookman')));
 
 const NEXT_DOOR = 80;
 /** Is it the same neighbourhood, or the next one over? */
@@ -149,6 +183,8 @@ const specOf = (v: Venue, s: Setup): SpecDef | undefined => specsFor(v).filter((
 interface Sum { take: number; heat: number; wear: number; care: number; gain: number; loss: number; upkeep: number; respect: number; lines: HouseLine[] }
 interface State { cond: number; reg: number }
 /** The whole sum for a place, as it stands or as it would stand. */
+/** An outsider does a post at seven tenths of what a man of the crew would: he is told what he needs and no more. */
+const told = (x: Person): number => (x.conn ? TOLD : 1);
 export function houseCalc(w: World, v: Venue, b: HouseBook, mgr: Person | undefined, at: State = b, a: Around = around(w, v), pace: { take: number } = paceOfPlace(v)): Sum {
   const out = a.out;
   const sort = sortOf(v), lines: HouseLine[] = [];
@@ -166,9 +202,9 @@ export function houseCalc(w: World, v: Venue, b: HouseBook, mgr: Person | undefi
     if (level) { extra += 0.03 * level; lines.push({ label: mgr!.id === w.player.charId ? 'You know how to run it' : `${first(mgr!)} knows how to run it`, pct: 3 * level, tip: '3% for each step from green to master.' }); }
     if (way === 'bookman') { extra += 0.05; lines.push({ label: 'A careful bookkeeper', pct: 5, tip: 'His way with a house. Nothing is kept back, either.' }); }
     const bk = atPost(w, b, 'book', out), fl = atPost(w, b, 'floor', out), dr = atPost(w, b, 'door', out);
-    if (bk) { const n = 0.03 + lim((skill(bk, 'acumen') - 4) * 0.01, 0, 0.12); extra += n; lines.push({ label: `${first(bk)} on the book`, pct: Math.round(n * 100), tip: POST.book.hint }); }
-    if (fl) gain += skill(fl, 'presence') / 7;
-    if (dr) { const n = skill(dr, 'nerve'); heat *= 1 - Math.min(0.3, n * 0.02); wear *= 1 - Math.min(0.2, n * 0.012); }
+    if (bk) { const n = (0.03 + lim((skill(bk, 'acumen') - 4) * 0.01, 0, 0.12)) * told(bk); extra += n; lines.push({ label: `${first(bk)} on the book`, pct: Math.round(n * 100), tip: POST.book.hint }); }
+    if (fl) gain += (skill(fl, 'presence') / 7) * told(fl);
+    if (dr) { const n = skill(dr, 'nerve') * told(dr); heat *= 1 - Math.min(0.3, n * 0.02); wear *= 1 - Math.min(0.2, n * 0.012); }
     gain += level * 0.25;
     if (way === 'goodhost') gain *= 1.5;
     if (way === 'tightfist') gain *= 0.85;
@@ -176,8 +212,10 @@ export function houseCalc(w: World, v: Venue, b: HouseBook, mgr: Person | undefi
     wear *= (1 - 0.15 * level) * (way === 'housekeeper' ? 0.6 : way === 'slack' ? 1.3 : 1);
     care += [0, 0, 1.5, 3][b.back];
     const dl = atPost(w, b, 'deal', out), st = atPost(w, b, 'street', out);
-    if (dl) { const n = 0.02 + lim((skill(dl, 'cunning') - 4) * 0.007, 0, 0.08); extra += n; lines.push({ label: `${first(dl)} on the deals`, pct: Math.round(n * 100), tip: POST.deal.hint }); }
-    if (st) { const n = skill(st, 'discretion'); heat *= 1 - Math.min(0.2, n * 0.013); gain += n / 16; }
+    if (dl) { const n = (0.02 + lim((skill(dl, 'cunning') - 4) * 0.007, 0, 0.08)) * told(dl); extra += n; lines.push({ label: `${first(dl)} on the deals`, pct: Math.round(n * 100), tip: POST.deal.hint }); }
+    if (st) { const n = skill(st, 'discretion') * told(st); heat *= 1 - Math.min(0.2, n * 0.013); gain += n / 16; }
+    const fr = atPost(w, b, 'front', out);
+    if (fr) heat *= 1 - Math.min(0.2, skill(fr, 'discretion') * 0.013);
     const add = (e: Effect) => { extra += e.take ?? 0; heat *= e.heat ?? 1; wear *= e.wear ?? 1; gain += e.gain ?? 0; loss += e.loss ?? 0; };
     const term = termOf(v, b), sides = sidesOf(v, b);
     if (term) { add(term); if (term.take) lines.push({ label: term.label, pct: Math.round(term.take * 100), tip: `${term.desc} ${does(term)}` }); }
@@ -256,16 +294,18 @@ function knock(c: Ctx, v: Venue) { v.tier++; v.turning = c.w.day + GROW.days; v.
 
 /** Taken off the top before the split: what goes back in, and what the men at the posts are paid. Returns what is left to divide. */
 export function houseMonth(c: Ctx, v: Venue, o: Outfit, mgr: Person | undefined, gross: number): number {
-  const { w } = c, b = v.book;
-  if (!b?.on) return gross;
+  const { w } = c, b = v.book, pit = pitOf(w, v), wage = pit ? Math.round(gross * PIT_PAY) : 0;
+  if (pit) { pit.wealth += wage; if (!b?.on) learn(c, pit, 0.7, v.name); }
+  if (!b?.on) return gross - wage;
   const out = outNow(w), k = houseCalc(w, v, b, mgr, b, around(w, v, out));
-  let left = gross;
+  let left = gross - wage;
   for (const key of POSTS) {
     const p = atPost(w, b, key, out);
     if (!p) continue;
-    const n = Math.round(gross * POST_PAY);
+    const n = Math.round(gross * payOf(p));
     p.wealth += n; left -= n;
     learn(c, p, mgr && stewardOf(mgr) >= 3 ? 1 : 0.7, v.name);
+    drill(c, p, v, key, !!mgr && stewardOf(mgr) >= 3);
   }
   if (mgr) learn(c, mgr, 1, v.name);
   const put = Math.round(gross * BACK[b.back].share);
@@ -288,21 +328,29 @@ export function houseMonth(c: Ctx, v: Venue, o: Outfit, mgr: Person | undefined,
 export function housesMonthly(c: Ctx) {
   const { w, rng } = c, pl = me(w);
   const live: Venue[] = [];
-  if (pl && w.player.orders && !w.player.auto) for (const v of w.venues) if (v.racket && !v.book?.on && v.owner === pl.outfitId && v.manager !== undefined && v.manager !== pl.id && mayRun(w, v)) handOver(c, v, w.player.orders);
+  if (pl && w.player.orders && !w.player.auto) for (const v of w.venues) if (v.racket && !v.book?.on && v.owner === pl.outfitId && v.manager !== undefined && (v.manager !== pl.id || pitOf(w, v)) && mayRun(w, v)) handOver(c, v, w.player.orders);
   for (const v of w.venues) {
+    if (v.pit !== undefined) { const p = P(w, v.pit); if (!pl || !isAlive(p) || !p.conn || p.outfitId !== null || v.manager !== pl.id || w.player.auto) { if (p) dropMan(w, v, p); v.pit = undefined; } }
     const b = v.book;
     if (!b) continue;
-    if (b.on && (w.player.auto || !pl || !isAlive(pl) || !mayRun(w, v))) letGo(b);
+    if (b.on && (w.player.auto || !pl || !isAlive(pl) || !mayRun(w, v))) letGo(w, b);
     if (!b.on) {
       b.cond += lim(PLAIN.cond - b.cond, -3, 3); b.reg += lim(PLAIN.reg - b.reg, -3, 3);
       if (!b.fit.length && b.cond === PLAIN.cond && b.reg === PLAIN.reg) v.book = undefined;
       continue;
     }
-    for (const k of POSTS) { const p = P(w, b.posts[k]); if (b.posts[k] !== undefined && (!isAlive(p) || p!.outfitId !== v.owner || v.manager === p!.id)) delete b.posts[k]; }
+    for (const k of POSTS) {
+      const p = P(w, b.posts[k]);
+      if (b.posts[k] === undefined) continue;
+      if (p?.conn && p.outfitId !== null) p.conn = undefined;       // somebody has taken him into the life
+      if (!isAlive(p) || (p.outfitId !== v.owner && !p.conn) || v.manager === p.id || (k === 'front' && !p.conn)) { dropPost(w, b, k); continue; }
+      (b.at ??= {})[k] ??= w.day;
+    }
     if (!v.racket || (v.closedUntil ?? 0) > w.day || (v.turning ?? 0) > w.day) { b.reg = Math.max(regFloor(b), b.reg - 3); b.cond = Math.max(0, b.cond - 1); b.best = 0; continue; }
     if (b.auto) { if (dateOf(w.day).m % 3 === v.id % 3) hisWay(c, v); continue; }
     live.push(v);
   }
+  if (!w.player.auto) connHooks.monthly?.(c, w.venues.filter((v) => live.includes(v) || pitOf(w, v)));
   if (!live.length || w.player.auto) return;
   const ready = live.find((v) => !v.book!.name && (v.book!.best ?? 0) >= NAME_NEEDS.months && w.day - (v.book!.asked ?? -9999) > YEAR);
   if (ready) { ready.book!.asked = w.day; houseHooks.raise?.(c, 'house_name', { venue: ready.id }); return; }
@@ -314,7 +362,7 @@ export function housesMonthly(c: Ctx) {
 }
 /** The man who minds it runs it. Once a quarter he looks round: who it is for, how hard, what it can buy, and who could stand where. */
 function hisWay(c: Ctx, v: Venue) {
-  const { w } = c, b = v.book!, m = P(w, v.manager);
+  const { w } = c, b = v.book!, m = runner(w, v);
   if (!b.auto || !isAlive(m)) return;
   b.back = b.auto === 'build' && b.fit.length < hisRoom(v, m) ? 2 : 1;
   b.crowd = b.auto === 'quiet' ? 'block' : stewardOf(m) < 1 ? 'any' : v.racket && SPORTING.includes(v.racket) ? 'sport' : w.hoods[v.hood].wealth >= 4 && b.cond >= 65 ? 'quality' : b.crowd === 'quality' ? 'any' : b.crowd;
@@ -323,33 +371,36 @@ function hisWay(c: Ctx, v: Venue) {
     else if (b.auto === 'earn') v.pace = v.heat > 40 ? undefined : v.pace === 'squeeze' ? (b.reg > 42 && b.cond > 42 ? 'squeeze' : undefined) : b.reg > 62 && b.cond > 58 ? 'squeeze' : undefined;
     else v.pace = v.heat > 50 ? 'quiet' : undefined;
   }
-  // his own crew's boys, the ones nobody else has a use for
-  const taken = new Set<number>(w.player.guys ?? []);
-  for (const q of w.venues) { if (q.manager !== undefined) taken.add(q.manager); if (q.book?.on) for (const p of Object.values(q.book.posts)) taken.add(p); }
-  const key = crewKey(w, v), o = w.outfits[v.owner!];
-  for (const k of POSTS) {
-    if (b.posts[k] !== undefined || Object.keys(b.posts).length >= Math.min(postRoom(v), 1 + stewardOf(m))) continue;
-    const x = members(w, o).filter((y) => y.rank === 'associate' && y.capo === key && !y.pledge && y.id !== w.player.charId && !taken.has(y.id) && !isInside(w, y)).sort((p, q) => skill(q, POST[k].skill) - skill(p, POST[k].skill) || p.id - q.id)[0];
-    if (x) { b.posts[k] = x.id; taken.add(x.id); }
+  // people of the neighbourhood, for a wage. A man of the crew who has had enough of it goes back to the crew
+  for (const k of POSTS) { const x = P(w, b.posts[k]); if (x && !x.conn && w.day - (b.at?.[k] ?? w.day) > patience(x)) dropPost(w, b, k); }
+  const room = Math.min(postRoom(v), 1 + stewardOf(m));
+  if (Object.keys(b.posts).length < room) {
+    const from = street(w, v);
+    for (const k of POSTS) {
+      if (b.posts[k] !== undefined || Object.keys(b.posts).length >= room) continue;
+      const x = takers(w, v, k, from).find((y) => !y.conn && !y.cutout);
+      if (x) { b.posts[k] = x.id; (b.at ??= {})[k] = w.day; takeOn(c, v, x); }
+    }
   }
   if (b.fit.length < hisRoom(v, m)) {
     const f = FIT_KEYS.filter((k) => !b.fit.includes(k) && made(w, k) && fits(v, k) && fitCost(w, v, k) <= b.till).sort((p, q) => (b.auto === 'quiet' ? (FITS[p].heat ?? 1) - (FITS[q].heat ?? 1) : (FITS[q].take ?? 0) - (FITS[p].take ?? 0)) || p.localeCompare(q))[0];
     if (f) { b.till -= fitCost(w, v, f); putIn(c, v, f); }
   }
 }
-function letGo(b: HouseBook) { b.on = false; b.posts = {}; b.name = undefined; b.best = 0; b.till = 0; b.auto = undefined; b.goal = undefined; b.sides = undefined; b.term = undefined; }
+function letGo(w: World, b: HouseBook) { for (const k of POSTS) dropPost(w, b, k); b.on = false; b.posts = {}; b.at = undefined; b.name = undefined; b.best = 0; b.till = 0; b.auto = undefined; b.goal = undefined; b.sides = undefined; b.term = undefined; }
 /** It has gone to somebody else. The walls stay, and so does whatever was built into them. */
-export function houseLost(v: Venue) {
+export function houseLost(w: World, v: Venue) {
+  const p = P(w, v.pit); if (p) dropMan(w, v, p); v.pit = undefined; v.ask = undefined;
   const b = v.book;
   if (!b) return;
-  letGo(b); b.cond *= 0.8; b.reg *= 0.5; b.hist = []; b.log = undefined; b.beat = undefined;
+  letGo(w, b); b.cond *= 0.8; b.reg *= 0.5; b.hist = []; b.log = undefined; b.beat = undefined;
 }
 /** Another trade, another set of people. */
 export function houseTurned(v: Venue) { const b = v.book; if (b) { b.reg *= 0.6; b.name = undefined; b.best = 0; b.crowd = 'any'; b.term = undefined; b.sides = undefined; b.beat = undefined; b.goal = undefined; } }
 
 // ---------------------------------------------------------------- the player's hand on it
 
-export type HouseAct = 'take' | 'leave' | 'back' | 'crowd' | 'post' | 'fit' | 'strip' | 'orders' | 'grow' | 'goal' | 'term' | 'side' | 'night' | 'rival';
+export type HouseAct = 'take' | 'leave' | 'back' | 'crowd' | 'post' | 'fit' | 'strip' | 'orders' | 'grow' | 'goal' | 'term' | 'side' | 'night' | 'rival' | 'teach';
 /** It is his to run from now on, on these orders. The posts, the till and whatever is built into it stay as they are. */
 function handOver(c: Ctx, v: Venue, k: Orders) {
   v.book = v.book ? { ...v.book, on: true } : blank(c.w);
@@ -363,7 +414,7 @@ export function ordersAll(c: Ctx, k?: string): string {
   if (pl.rank === 'boss' && w.player.delegate?.street) return 'Your underboss sees to the street.';
   if (!k || !(k in ORDERS)) {
     w.player.orders = undefined;
-    for (const v of w.venues) if (v.book?.auto && v.owner === pl.outfitId) { v.pace = undefined; letGo(v.book); }
+    for (const v of w.venues) if (v.book?.auto && v.owner === pl.outfitId) { v.pace = undefined; letGo(w, v.book); }
     return 'Everybody goes back to doing what they did before, which was mostly sitting down.';
   }
   w.player.orders = k as Orders;
@@ -374,7 +425,9 @@ export function ordersAll(c: Ctx, k?: string): string {
   return text;
 }
 /** Why this man can't stand at a post here, if he can't. */
-export function postBar(w: World, v: Venue, x: Person): string | undefined {
+export function postBar(w: World, v: Venue, x: Person, k?: Post): string | undefined {
+  if (isAlive(x) && x.outfitId === null) return hireBar(w, v, x, k);
+  if (k === 'front') return 'The licence needs a clean name, from outside the outfit.';
   const pl = me(w), top = pl.rank === 'boss' || pl.rank === 'underboss' || pl.rank === 'consigliere';
   if (!isAlive(x) || x.outfitId !== v.owner || x.id === pl.id || (x.rank !== 'associate' && x.rank !== 'soldier')) return 'He is not a man you could put there.';
   if (isInside(w, x)) return `${He(x)} is locked up.`;
@@ -398,10 +451,11 @@ export function houseAct(c: Ctx, id: number, act: HouseAct, key?: string, who?: 
   const say = (msg: string) => { chron(w, { kind: 'action', text: msg, people: [pl.id], houses: [pl.houseId], weight: 1, public: false }); return msg; };
   if (act === 'orders') {
     if (!key || !(key in ORDERS) || !v.racket) return 'Not possible.';
-    if (v.manager === undefined || v.manager === pl.id) return 'You mind it yourself. There is nobody to leave it to.';
+    const run = runner(w, v);
+    if (!run || run.id === pl.id) return 'You mind it yourself. There is nobody to leave it to.';
     if (v.book?.auto === key) return '';
     handOver(c, v, key as Orders);
-    return say(`${nm(P(w, v.manager)!)} runs ${v.name} ${P(w, v.manager)!.sex === 'f' ? 'her' : 'his'} own way now. You said one thing about it: ${ORDERS[key as Orders].label.toLowerCase()}.`);
+    return say(`${nm(run)} runs ${v.name} ${run.sex === 'f' ? 'her' : 'his'} own way now. You said one thing about it: ${ORDERS[key as Orders].label.toLowerCase()}.`);
   }
   if (act === 'take') {
     if (v.book?.on && !v.book.auto) return '';
@@ -417,20 +471,35 @@ export function houseAct(c: Ctx, id: number, act: HouseAct, key?: string, who?: 
   if (!b?.on) return 'It is not in hand.';
   if (b.auto && act !== 'leave') return 'It is his to run. Take it in hand first.';
   switch (act) {
-    case 'leave': { const till = Math.round(b.till), o = w.outfits[v.owner!]; o.cash += till; letGo(b); return say(`${cap(v.name)} can look after itself.${till ? ` The $${till.toLocaleString('en-US')} it had put by went to the house.` : ''}`); }
+    case 'leave': { const till = Math.round(b.till), o = w.outfits[v.owner!]; o.cash += till; letGo(w, b); return say(`${cap(v.name)} can look after itself.${till ? ` The $${till.toLocaleString('en-US')} it had put by went to the house.` : ''}`); }
     case 'back': { const n = Number(key); if (!BACK[n]) return 'Not possible.'; b.back = n; return ''; }
     case 'crowd': if (!CROWDS.includes(key as Crowd)) return 'Not possible.'; if (b.crowd !== key) { b.crowd = key as Crowd; b.reg = Math.max(regFloor(b), b.reg - 8); } return '';
     case 'post': {
       const k = key as Post;
       if (!POST[k]) return 'Not possible.';
-      if (who === undefined) { delete b.posts[k]; return ''; }
-      const x = P(w, who), no = x ? postBar(w, v, x) : 'Not possible.';
+      if (who === undefined) { dropPost(w, b, k); return ''; }
+      const x = P(w, who), no = x ? postBar(w, v, x, k) : 'Not possible.';
       if (no || !x) return no ?? 'Not possible.';
-      for (const p of POSTS) if (b.posts[p] === x.id) delete b.posts[p];
-      if (b.posts[k] === undefined && Object.keys(b.posts).length >= postRoom(v)) return `There is only room for ${postRoom(v)} men besides the one who minds it.`;
-      for (const q of w.venues) if (q.book?.auto) for (const p of POSTS) if (q.book.posts[p] === x.id) delete q.book.posts[p];
-      b.posts[k] = x.id;
+      if (b.posts[k] === x.id) return '';
+      const from = POSTS.find((p) => b.posts[p] === x.id), since = from && b.at?.[from], conn = x.conn;
+      if (b.posts[k] === undefined && from === undefined && Object.keys(b.posts).length >= postRoom(v)) return `There is only room for ${postRoom(v)} men besides the one who minds it.`;
+      for (const q of w.venues) if (q.book?.auto) for (const p of POSTS) if (q.book.posts[p] === x.id) dropPost(w, q.book, p);
+      if (from) dropPost(w, b, from);
+      dropPost(w, b, k);
+      b.posts[k] = x.id; (b.at ??= {})[k] = since ?? w.day;
+      if (x.outfitId === null) { x.conn = conn; takeOn(c, v, x); }
       return '';
+    }
+    case 'teach': {
+      const k = key as Post;
+      if (!POST[k]) return 'Not possible.';
+      const no = teachBar(w, v, k), p = P(w, b.posts[k]), t = teacherFor(w, v, k);
+      if (no || !p || !t) return no ?? 'Not possible.';
+      const cost = sized(w, v, DRILL.cost);
+      payFrom(c, v, cost, `lessons at ${v.name}`);
+      if (t.id !== pl.id) t.wealth += cost;
+      (b.teach ??= {})[k] = w.day + DRILL.days;
+      return say(`${t.id === pl.id ? 'You are' : `${nm(t)} is`} showing ${nm(p)} how it's done at ${v.name}, for the next four months. The first lesson was how to hang up a coat.`);
     }
     case 'fit': {
       const k = key as Fit;
@@ -473,16 +542,16 @@ export function houseAct(c: Ctx, id: number, act: HouseAct, key?: string, who?: 
       knock(c, v); if (b.goal === 'grow') b.goal = undefined;
       return say(`The wall came down on a Monday. ${cap(v.name)} has the shop next door as well now, and it's shut till they find somewhere to put the bricks.`);
     }
-    case 'strip': { const k = key as Fit; if (!b.fit.includes(k)) return ''; b.fit = b.fit.filter((x) => x !== k); if (b.grade) delete b.grade[k]; while (Object.keys(b.posts).length > postRoom(v)) delete b.posts[POSTS.filter((x) => b.posts[x] !== undefined).pop()!]; note(w, v, `${FITS[k].label}, ripped out.`); return say(`${FITS[k].label} came out of ${v.name}. The man who took it away wanted paying for that too.`); }
+    case 'strip': { const k = key as Fit; if (!b.fit.includes(k)) return ''; b.fit = b.fit.filter((x) => x !== k); if (b.grade) delete b.grade[k]; while (Object.keys(b.posts).length > postRoom(v)) dropPost(w, b, POSTS.filter((x) => b.posts[x] !== undefined).pop()!); note(w, v, `${FITS[k].label}, ripped out.`); return say(`${FITS[k].label} came out of ${v.name}. The man who took it away wanted paying for that too.`); }
   }
   return 'Not possible.';
 }
 /** Custom lost by changing how the trade is worked, and by starting something on the side. */
 const TERM_COST = 5, SIDE_COST = 2;
-const sized = (w: World, v: Venue, n: number) => Math.round((n * (0.5 + v.tier * 0.5) * infl(w)) / 10) * 10;
+export const sized = (w: World, v: Venue, n: number) => Math.round((n * (0.5 + v.tier * 0.5) * infl(w)) / 10) * 10;
 /** The best head for it among the player, the man who minds the place and the men at their posts. */
 function bestFor(w: World, v: Venue, k: SkillKey): Person {
-  const b = v.book!, out = outNow(w), m = P(w, v.manager), men = [me(w), ...POSTS.map((x) => atPost(w, b, x, out))];
+  const b = v.book!, out = outNow(w), m = runner(w, v), men = [me(w), ...POSTS.map((x) => atPost(w, b, x, out))];
   if (m && isAlive(m) && !isInside(w, m) && !out.has(m.id)) men.push(m);
   return men.filter((x): x is Person => !!x).reduce((x, y) => (skill(y, k) > skill(x, k) ? y : x));
 }
@@ -579,13 +648,14 @@ const planned = (b: HouseBook, plan: HousePlan): HouseBook => {
  *  divide in an ordinary month of the second, when everything has settled. */
 function forecast(w: World, v: Venue, b: HouseBook, mgr: Person | undefined, base: number, a: Around, pace: { take: number } = paceOfPlace(v)): { take: number[]; net: number; cond: number; reg: number } {
   const s: State = { cond: b.cond, reg: b.reg }, take: number[] = [], run = pace.take / paceOfPlace(v).take;
+  const pit = pitOf(w, v) ? PIT_PAY : 0;
   let till = b.till, net = 0, cond = 0, reg = 0;
-  const posts = POSTS.filter((k) => atPost(w, b, k, a.out)).length;
+  const wages = POSTS.reduce((n, k) => { const p = atPost(w, b, k, a.out); return n + (p ? payOf(p) : 0); }, 0);
   for (let i = 0; i < 24; i++) {
     const k = houseCalc(w, v, b, mgr, s, { ...a, month: (a.month + 1 + i) % 12 }, pace), g = base * run * k.take, need = base * run * k.upkeep;
     till += g * BACK[b.back].share;
     const pays = Math.min(till, need); till -= pays;
-    if (i >= 12) net += g * (1 - BACK[b.back].share - posts * POST_PAY) / 12;
+    if (i >= 12) net += g * (1 - BACK[b.back].share - wages - pit) / 12;
     settleMonth(s, k, need ? pays / need : 1, regFloor(b));
     if (i < 12) take.push(Math.round(g));
     if (i === 11) { cond = Math.round(s.cond); reg = Math.round(s.reg); }
@@ -593,12 +663,18 @@ function forecast(w: World, v: Venue, b: HouseBook, mgr: Person | undefined, bas
   return { take, net, cond, reg };
 }
 
+/** How he is coming on at a post, for the page. */
+function schooling(w: World, v: Venue, post: Post, p: Person) {
+  const k = POST[post].skill, t = v.book ? teacherFor(w, v, post) : undefined, until = v.book?.teach?.[post] ?? 0;
+  return { gained: p.drill?.[k]?.n ?? 0, most: DRILL.most, next: drillDone(p, k) ? undefined : Math.min(99, Math.round(((p.drill?.[k]?.x ?? 0) / drillNeed(p, k)) * 100)),
+    lessons: until > w.day ? weeks(until - w.day) : undefined, teacher: t ? `${t.id === me(w).id ? 'You' : nm(t)} (${POST[post].word} ${skill(t, k)})` : undefined, cost: sized(w, v, DRILL.cost), off: v.book ? teachBar(w, v, post) : 'It is not in hand.' };
+}
 const SKILL_WORD: Record<SkillKey, string> = { nerve: 'nerve', cunning: 'cunning', acumen: 'head for money', presence: 'presence', discretion: 'discretion' };
 const weeks = (days: number) => { const n = Math.max(1, Math.round(days / 7)); return n === 1 ? 'a week' : `${n} weeks`; };
 export function inHandView(w: World, id: number): InHandView | undefined {
   const v = w.venues.find((x) => x.id === id), pl = me(w);
   if (!v || !pl || !mayRun(w, v) || !v.racket) return undefined;
-  const mgr = P(w, v.manager), sort = sortOf(v), on = !!v.book?.on, b = v.book ? { ...v.book } : { ...blank(w), on: false };
+  const mgr = runner(w, v), sort = sortOf(v), on = !!v.book?.on, b = v.book ? { ...v.book } : { ...blank(w), on: false };
   const usual = usualGross(w, v), base = usual / houseFactors(w, v, mgr).take;
   const out = outNow(w), live: HouseBook = { ...b, on: true, auto: undefined }, pace = paceOfPlace(v);
   // a place that ticks over is shown as it would be the day it was taken in hand
@@ -609,7 +685,9 @@ export function inHandView(w: World, id: number): InHandView | undefined {
   const his = mgr && mgr.id !== pl.id;
   const mineNow = on && !b.auto;
   const free = mineNow ? members(w, w.outfits[v.owner!]).filter((x) => !postBar(w, v, x)) : [];
-  const men = (key: Post) => free.filter((x) => b.posts[key] !== x.id).sort((x, y) => skill(y, POST[key].skill) - skill(x, POST[key].skill) || x.id - y.id).slice(0, 6);
+  const near = mineNow ? street(w, v) : [];
+  const hired = (key: Post) => (mineNow ? takers(w, v, key, [...near, ...POSTS.flatMap((q) => { const p = P(w, b.posts[q]); return p?.conn && q !== key ? [p] : []; })]).slice(0, 5) : []);
+  const men = (key: Post) => key === 'front' ? [] : free.filter((x) => b.posts[key] !== x.id).sort((x, y) => skill(y, POST[key].skill) - skill(x, POST[key].skill) || x.id - y.id).slice(0, 6);
   const held = POSTS.filter((q) => b.posts[q] !== undefined).length;
   const level = mgr ? stewardOf(mgr) : 0, way = wayOf(mgr);
   const purse = b.till + pl.wealth;
@@ -621,11 +699,11 @@ export function inHandView(w: World, id: number): InHandView | undefined {
     base: near10(base), take: near10(usual), pct: Math.round(k.take * 100), heat: Math.round(k.heat * pace.heat * 100), lines: k.lines, pace: v.pace ?? 'steady',
     cond: Math.round(b.cond), reg: Math.round(b.reg), regLabel: REGULARS[sort], till: Math.round(b.till), upkeep: near10(base * k.upkeep),
     trend: { cond: now.cond, reg: now.reg }, year: now.take, net: near10(now.net), past: b.hist.slice(),
-    mgr: mgr ? { ref: ref(w, mgr), you: mgr.id === pl.id, level, word: STEWARD_LEVELS[level].word, next: level < 3 ? STEWARD_LEVELS[level + 1].at : undefined, xp: Math.floor(houseXp(mgr)), way } : undefined,
+    mgr: mgr ? { ref: ref(w, mgr), you: mgr.id === pl.id, pit: mgr.id === v.pit, level, word: STEWARD_LEVELS[level].word, next: level < 3 ? STEWARD_LEVELS[level + 1].at : undefined, xp: Math.floor(houseXp(mgr)), way } : undefined,
     back: BACK.map((x, i) => ({ key: i, label: x.label, hint: x.hint, on: b.back === i, d: i === b.back ? 0 : worth({ back: i }) })),
     crowd: CROWDS.map((x) => ({ key: x, label: CROWD[x].label[sort], hint: CROWD[x].hint, on: b.crowd === x, d: x === b.crowd ? 0 : worth({ crowd: x }) })),
-    posts: POSTS.map((x) => { const p = P(w, b.posts[x]); return { key: x, label: POST[x].label, hint: POST[x].hint, word: POST[x].word, who: p ? { ref: ref(w, p), n: skill(p, POST[x].skill), out: !atPost(w, b, x, out) } : undefined, open: mineNow && (!!p || held < postRoom(v)), men: men(x).map((y) => ({ ref: ref(w, y), n: skill(y, POST[x].skill), d: p ? undefined : worth({ posts: { [x]: y.id } }) })) }; }),
-    postRoom: postRoom(v),
+    posts: POSTS.map((x) => { const p = P(w, b.posts[x]); return { key: x, label: POST[x].label, hint: POST[x].hint, word: POST[x].word, who: p ? { ref: ref(w, p), n: skill(p, POST[x].skill), out: !atPost(w, b, x, out), conn: !!p.conn, long: stoodLong(w, p), ...schooling(w, v, x, p) } : undefined, open: mineNow && (!!p || held < postRoom(v)), men: [...men(x), ...hired(x)].map((y) => ({ ref: ref(w, y), n: skill(y, POST[x].skill), conn: y.outfitId === null ? (y.cutout && !y.cutout.done ? 'your deniable' : jobOf(y)) : undefined, d: p ? undefined : worth({ posts: { [x]: y.id } }) })) }; }),
+    postRoom: postRoom(v), refused: refusers(w, v, near).map((x) => ({ ref: ref(w, x.p), why: x.why })),
     groups: (Object.keys(FIT_GROUPS) as FitGroup[]).map((g) => ({ key: g, label: FIT_GROUPS[g].label, hint: FIT_GROUPS[g].hint })),
     fits: FIT_KEYS.filter((x) => b.fit.includes(x) || (fits(v, x) && made(w, x))).map((x) => {
       const cost = fitCost(w, v, x), n = gradeOf(b, x), idle = n > 0 && !fits(v, x), f = FITS[x], better = !!(f.heat || f.wear || f.grow || (f.take ?? 0) > 0);
@@ -667,11 +745,12 @@ export function houseRows(w: World): HousesView | undefined {
   const all = w.venues.filter((v) => v.racket && mayRun(w, v)), out = outNow(w);
   if (!all.length) return undefined;
   const rows = all.map((v): HouseRow => {
-    const b = v.book, m = P(w, v.manager);
+    const b = v.book, m = runner(w, v);
     const want: string[] = [];
     if (b?.on && !b.auto) {
       if (b.best === NAME_NEEDS.months - 1) want.push('people are starting to talk');
       if (Object.keys(b.posts).length < postRoom(v)) want.push('a post is empty');
+      if (POSTS.some((k) => { const p = P(w, b.posts[k]); return p && stoodLong(w, p); })) want.push('a man at a post wants a place of his own');
       if (!b.goal && FIT_KEYS.some((k) => !b.fit.includes(k) && made(w, k) && fits(v, k) && fitCost(w, v, k) <= b.till)) want.push('it can pay for something new');
       if (b.cond < 35) want.push('it is falling to bits');
       if (b.cond > 80 && b.reg > 75 && v.pace !== 'squeeze') want.push('it would stand a squeeze');

@@ -22,7 +22,7 @@ export function eligibleCutout(w: World, p: Person | undefined): boolean {
   const a = age(w, p);
   if (a < 16 || a > 58) return false;
   if (p.rank !== 'none' || p.outfitId !== null || isInside(w, p) || p.turned) return false;
-  if (p.cutout && !p.cutout.done) return false;
+  if (p.conn || (p.cutout && !p.cutout.done)) return false;
   if (isLawman(w, p)) return false;
   if (p.houseId === w.player.houseId || NOT_FOR_HIRE.has(p.role)) return false;
   if ((w.seats ?? []).some((s) => s.holder === p.id)) return false;

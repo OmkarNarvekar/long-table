@@ -30,7 +30,7 @@ export interface DeskView {
   id: number; house: string; area?: string; who?: PersonRef; called: string; side: string; sideKey: ForceSide; quirk: string; home: boolean;
   /** What he is waiting on the player for. */
   flag?: Flag;
-  places?: string; rows: { k: string; v: string; tone?: 'blood' | 'law' }[]; trust?: { n: number; word: string }; notes: string[]; groups: DeskGroup[];
+  places?: string; rows: { k: string; v: string; tone?: 'blood' | 'law'; tip?: string }[]; trust?: { n: number; word: string; tip?: string }; notes: string[]; groups: DeskGroup[];
 }
 export interface ForceView {
   /** Why there is nothing he can do on this page today. */

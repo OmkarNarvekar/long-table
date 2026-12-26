@@ -3,6 +3,7 @@
 // when it has really happened, whoever did it; if the player did it, that is a debt and a bond that no envelope buys. The
 // player does not know it until he is told. This file says what can be wanted, who could give it, and how it is given;
 // `wantsMonthly` keeps it all up for the people around the player.
+import { stoodLong } from '../connected';
 import type { Outfit, Person, Venue, Want, World } from '../types';
 import { YEAR } from '../calendar';
 import { age, chron, closeKin, ensureIndex, feel, getRel, has, hatred, houseMembers, isAlive, isInside, isJailed, isLawman, kinLabel, loyalty, P, remember, siblings, skill, type Ctx } from '../world';
@@ -158,12 +159,12 @@ const place: WantDef = {
     const has2 = w.venues.filter((v) => v.manager === x.id).length;
     if (has2 >= (has(x, 'greedy') ? 2 : 1)) return undefined;
     // most men are happy to be handed an envelope; it takes a head for money, or a taste for it, to want the counter as well
-    const eager = has(x, 'greedy') || x.ambition.kind === 'wealth';
+    const eager = has(x, 'greedy') || x.ambition.kind === 'wealth' || stoodLong(w, x);
     if (!eager && skill(x, 'acumen') < 11 && luck(w, x, 'place', 1e7) > 0.22) return undefined;
     const v = placeFor(w, x);
     return v ? { venue: v.id, bad: 1 + Number(eager) + Number(has2 === 0 && x.wealth < 400) } : undefined;
   },
-  weight: (_w, x) => (has(x, 'greedy') || x.ambition.kind === 'wealth' ? 2.4 : skill(x, 'acumen') >= 11 ? 1.5 : 0.9),
+  weight: (w, x) => (stoodLong(w, x) ? 6 : has(x, 'greedy') || x.ambition.kind === 'wealth' ? 2.4 : skill(x, 'acumen') >= 11 ? 1.5 : 0.9),
   met: (w, x, t) => { const v = placeOf(w, t.venue); return !!v && (v.manager === x.id || v.partner === x.id); },
   gone: (w, x, t) => { const v = placeOf(w, t.venue); return !v || v.owner !== x.outfitId || !outfitFor(w, x); },
   what: (w, _x, t) => { const v = placeOf(w, t.venue); return v ? `to run ${v.name}` : 'a place to run'; },
