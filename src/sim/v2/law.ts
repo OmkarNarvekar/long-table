@@ -43,7 +43,7 @@ function sweep(c: Ctx, o: Outfit) {
   if (!from && orgOf(w, o).tier <= 3 && rng.chance(0.35)) { const t = rng.weighted(orgs(w, 1, 2).filter((x) => x !== o && !hands(w, x) && orgOf(w, x).tier < orgOf(w, o).tier), (x) => cover(w, x) + (x.turf.includes(orgOf(w, o).hood) ? 1 : 0)); if (t) open(w, o, t); }
 }
 /** One comes in out of the rain: a price every month, and usually an envelope to go with it. */
-function open(w: World, o: Outfit, from: Outfit, price = era(w, 18) * (5 - orgOf(w, o).tier) * 2) { const l = L(w); l.umbrellas = l.umbrellas.filter((u) => u.gang !== o.id); l.umbrellas.push({ gang: o.id, from: from.id, since: w.day, price }); }
+export function open(w: World, o: Outfit, from: Outfit, price = era(w, 18) * (5 - orgOf(w, o).tier) * 2) { const l = L(w); l.umbrellas = l.umbrellas.filter((u) => u.gang !== o.id); l.umbrellas.push({ gang: o.id, from: from.id, since: w.day, price }); }
 /** Some families send the police first, and the lawyer the next morning. */
 function rain(c: Ctx, by: Outfit, o: Outfit) {
   const { w } = c; if (hands(w, o)) { raise(c, 'v2_sweep', { from: -1, rain: by.id }); return; }

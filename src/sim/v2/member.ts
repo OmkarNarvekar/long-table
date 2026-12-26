@@ -8,7 +8,7 @@ import { TIERS } from './data/tiers';
 import { acts, anew, boss, cap, free, heeds, known, leads, lim, loyalty, members, offers, orgOf, orgs, skill, type Part, type Person, type World, type Z } from './kit';
 
 /** Forty lessons, and every long word belongs to one of them, so that a word once learnt stays learnt. */
-const LESSONS = 40;
+export const LESSONS = 40;
 const lesson = (word: string) => { let h = 7; for (const ch of word) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % (LESSONS * 2); };
 /** Letters with nobody speaking English in them: his own thoughts on the first morning, and the game explaining itself. */
 const HIS_OWN = new Set(['pl_boat', 'v2_teach', 'v2_begin']);

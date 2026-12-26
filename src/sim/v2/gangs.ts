@@ -36,6 +36,12 @@ function hand(c: Ctx, her: Heritage, hood: number, pool: Person[]): Person {
   return p;
 }
 
+/** New men, from the street it stands on. */
+export function recruit(c: Ctx, o: Outfit, n: number): Person[] {
+  const { w } = c, hood = orgOf(w, o).hood, pool = (streetYouth(w).get(hood) ?? []).filter((p) => !isPlayer(w, p.id)), out: Person[] = [];
+  for (let i = 0; i < n; i++) { const p = hand(c, o.heritage, hood, pool); join(c, o, p); out.push(p); }
+  return out;
+}
 export function foundGang(c: Ctx, g: GangOpts): Outfit {
   const { w, rng } = c, T = TIERS[g.tier], her = g.boss?.heritage ?? g.heritage ?? rng.pick(w.hoods[g.hood].heritage);
   const small = g.tier >= 3, pool = rng.shuffle((streetYouth(w).get(g.hood) ?? []).filter((p) => !isPlayer(w, p.id)));

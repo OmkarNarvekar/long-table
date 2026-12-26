@@ -2,6 +2,7 @@
 import { waiting } from './waiting';
 import type { Outfit, Venue, World } from '../types';
 import { affiliates, patronOf } from './affiliates';
+import { cheats } from './cheats';
 import { cycle } from './cycle';
 import { gangs } from './gangs';
 import { inherit } from './inherit';
@@ -19,7 +20,7 @@ import { briefOf, views } from './views';
 import type { Part } from './kit';
 import { orgOf, v2 } from './kit';
 
-export const PARTS: Part[] = [gangs, cycle, affiliates, office, tables, mywars, warboard, law, inherit, starts, smallGame, member, night, runs, views, waiting];
+export const PARTS: Part[] = [gangs, cycle, affiliates, office, tables, mywars, warboard, law, inherit, starts, smallGame, member, night, runs, views, waiting, cheats];
 export const brief = briefOf;
 
 /** Big outfits do not look down: a small gang's place is left alone until it is loud, or rude, or worth having, and one with
