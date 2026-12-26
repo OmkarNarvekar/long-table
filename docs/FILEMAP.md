@@ -35,7 +35,7 @@ sim/era.ts [61] How the era, and each outfit's stance toward it, bends the rules
 sim/eraletters.ts [280] Letters the century puts on the player's desk: the new times and how to meet them, the draft board, the Navy's
 sim/eras.ts [662] The century turns. The era engine keeps which era the city is in and how every outfit chose to meet it, writes
 sim/events.ts [1283] Decisions put in front of the player. Two to four options; none obviously right; costs visible, outcomes not.
-sim/ext.ts [98] The seam for a version of the game built on top of this one. An extension registers here once, at startup, and the
+sim/ext.ts [111] The seam for a version of the game built on top of this one. An extension registers here once, at startup, and the
 sim/face.ts [219] Faces. What a person looks like comes from the blood and from the life.
 sim/facegenes.ts [4] The order of a face's genes, shared by the simulation (which works them out) and the screens (which draw them).
 sim/factionview.ts [78] What a man in the outfit is told about its factions. The street hears what a faction says it is about, whose crowd it is,
@@ -57,7 +57,7 @@ sim/hostility.ts [213] From grudge to rival to nemesis; and blood feuds between 
 sim/house.ts [765] A place taken in hand. Most places tick over: a man minds them and the money comes. The player can take a few in hand and run
 sim/houseletters.ts [219] What comes up at a place that is in hand (house.ts): the small matters that land on the man who is running it, and the day it
 sim/informants.ts [332] Informants. Anyone can flip; whether they do depends on pressure. A flipped man acts exactly as before, and leaks.
-sim/jobs.ts [1678] The work. Jobs come down from the capo, in as tips from people who owe you, or out of your own head. Who leads,
+sim/jobs.ts [1685] The work. Jobs come down from the capo, in as tips from people who owe you, or out of your own head. Who leads,
 sim/kinletters.ts [378] The letters of a marriage and of an heir: a match offered, answered or run away from, the wedding, what the in-laws want,
 sim/kinview.ts [129] What the player can see and do about his family's marriages and about who comes after him: the two sections of the House
 sim/kit.ts [184] What a man owns: the guns and the cars that tip a job his way, and the things about the house that quietly make him better
@@ -107,7 +107,7 @@ sim/spend.ts [483] Where the money goes. A man who makes it has to spend it on s
 sim/standing.ts [51] Standing is what the street thinks of a man. It comes quickly to a man with no name and slowly to a man who has one,
 sim/street.ts [519] The street: venues, the rackets run from them, the money that comes off them, the heat they draw,
 sim/table.ts [276] The player's side of the Family: the Sunday table when they sit at the head of it, and the business they can
-sim/text.ts [929] The prose. Short sentences, concrete, quiet. Never winks.
+sim/text.ts [931] The prose. Short sentences, concrete, quiet. Never winks.
 sim/tick.ts [209] The clock. Days pass; most decisions land monthly; the wider city moves quarterly.
 sim/tieletters.ts [57] The letters of friends and rivals: a man offers his hand, and the news when a friendship ends, a rival is named, or a friend dies.
 sim/ties.ts [228] Friends and rivals: two explicit, limited statuses between men, kept on the men themselves (`friends`, `rivals`).
@@ -115,12 +115,12 @@ sim/trades.ts [247] What a man can do, and how he came to be able to. Jobs ask f
 sim/traitinfo.ts [75] What a trait does, in plain words, worked out from the same tables the game plays by, so the page can never say one thing
 sim/troubles.ts [606] Troubles: what has gone wrong in somebody's life, who could put it right, and what it costs him to be helped.
 sim/turnings.ts [234] How a man changes. He is born with one or two things in his nature, mostly his parents'. Everything after that happens to him
-sim/types.ts [1364] Every shape in the game: Person, World, Job, Thread, Metrics and the rest
+sim/types.ts [1366] Every shape in the game: Person, World, Job, Thread, Metrics and the rest
 sim/unions.ts [362] Marriages between houses in the life, and what they are worth. A union holds two families to each other: it cools the
 sim/variety.ts [81] More than one way to tell the letters that come most often: the slap in public, the beating, the offer of peace,
 sim/view.ts [527] What the player can see. Information is the scarce resource; this is where the fog lives.
 sim/view2.ts [243] Layer 2 views: the street map, the Family, the Ledger. Filtered through the fog like everything else.
-sim/view3.ts [474] Views for the work, the seats of power, the law and the yard. Filtered through the fog like everything else.
+sim/view3.ts [476] Views for the work, the seats of power, the law and the yard. Filtered through the fog like everything else.
 sim/viewfavours.ts [90] The book of debts and the word going round, as the player reads them: the Ledger, the House page and a person's own page.
 sim/viewtypes.ts [550] Shapes the simulation hands to the screens. Everything here has already been filtered through the fog.
 sim/war.ts [332] Wars as campaigns: the neighbourhoods fought over and the skirmishes in them, how each side means to fight, the men
@@ -143,7 +143,7 @@ sim/data/eras.ts [372] The century, in eight eras. Each changes the rules the wh
 sim/data/gloss.ts [30] Plain-English explanations for the period words the game uses. The stance names are the way the men at the table
 sim/data/houses.ts [251] What a place that is run properly has to choose from (sim/house.ts): who it is for, the posts in it, what can be put into it,
 sim/data/houses2.ts [201] The finer points of a place in hand (sim/house.ts): how each trade is worked, what is earned on the side, what can be put on for a
-sim/data/jobs.ts [882] The work: every kind of job a crew can pull, and the things that go wrong in the middle of them.
+sim/data/jobs.ts [892] The work: every kind of job a crew can pull, and the things that go wrong in the middle of them.
 sim/data/jobs2.ts [10] More kinds of work, and the complications that go with them. (Written in jobsA.ts, jobsB.ts, beatsMore.ts and onemore.ts; joine...
 sim/data/jobsA.ts [164] More kinds of work, first part: the big scores, the thefts and the hustles. Written like the ones in jobs.ts, and live in the
 sim/data/jobsB.ts [232] More kinds of work, second part: the fixes, the muscle, the paper, the smuggling, the politics and the family's errands.
@@ -424,13 +424,14 @@ sim/troubles/services.ts [503] What a man who owes you can do about it, by who h
 
 ## src/sim/v2
 sim/v2/affiliates.ts [268] Who stands behind whom. A gang belongs to one capo under a deal with parts, or pays and nothing more; an outfit's real
+sim/v2/cheats.ts [123] What v2 adds to the Back Room. One row in a table is one button: the page is built from the table, and the base game's own
 sim/v2/colours.ts [21] Who wears whose colour, on the map and in Who's Who. It says one thing: which big outfit somebody belongs to or answers to.
 sim/v2/cycle.ts [99] The city's own weather. Unaffiliated outfits in one neighbourhood rub against each other, and the heat of it is kept street
 sim/v2/desks.ts [94] What the desks do. The words, prices and people are in data/desks.ts; an effect here is a few lines, keyed by the name the
 sim/v2/gangs.ts [269] The four sizes of outfit in one city: making them, naming them, their lean living, and how one becomes the next size up or
-sim/v2/index.ts [59] The second edition of the sim, put together. Each system is a `Part`; this file only lists them and passes the clock, the
+sim/v2/index.ts [62] The second edition of the sim, put together. Each system is a `Part`; this file only lists them and passes the clock, the
 sim/v2/inherit.ts [161] Handing it on, at every size. Money can be left to somebody. What is owed passes only to whoever was told about it, and the
-sim/v2/kit.ts [143] What every part of v2 shares: the state, the outfits by size, money, and the one way that anything the player can press is
+sim/v2/kit.ts [150] What every part of v2 shares: the state, the outfits by size, money, and the one way that anything the player can press is
 sim/v2/law.ts [188] The law in v2. What you do brings it, and how big you are decides how well you come through. A loud small outfit is the easiest
 sim/v2/member.ts [35] Being somebody in a small outfit without being the one who runs it: getting in, getting on, taking it over, or walking out with
 sim/v2/mywars.ts [205] A man's own wars. A capo fights another capo with his own few men, his own gangs and his own money, and both bosses watch the
@@ -454,7 +455,7 @@ sim/v2/data/feuds.ts [27] The blows in a man's own war: what each is aimed at, w
 sim/v2/data/friends.ts [36] What a friend wants, what he is afraid of and what he has not told anybody. Each is a tag with its words, and the nights,
 sim/v2/data/heirs.ts [104] Handing it on. How each kind of outfit chooses, and the letters of the first hundred days. {dad} is the one who went, {him}
 sim/v2/data/kinds.ts [56] The kinds of outfit: how each leans between the Office and the Street, how it lives, fights and passes on. Habits, not
-sim/v2/data/law.ts [51] The law, by the size of who it is looking at; what a policeman wants from a man who talks to him; and the big quiet jobs, with
+sim/v2/data/law.ts [59] The law, by the size of who it is looking at; what a policeman wants from a man who talks to him; and the big quiet jobs, with
 sim/v2/data/memories.ts [26] How people remember what v2 lets you do to them. {who} is whoever did it, {you} is the one remembering, {your} is theirs.
 sim/v2/data/names.ts [16] What small outfits call themselves. A pattern may use the street, the neighbourhood, the leader's name or a trade of the block.
 sim/v2/data/nightparts.ts [135] The parts a night is made of: a place, a prize, whoever is in the way and what goes wrong. A night takes one of each, and
@@ -469,6 +470,7 @@ sim/yard/view.ts [88] The Yard, seen from the street: the player's men inside, w
 sim/yard/wants.ts [290] What the men inside want from the man outside. A prisoner has a great deal of time and one or two things on his mind: a lawyer
 
 ## src/ui/v2
+ui/v2/BackRoom.tsx [40] The v2 half of the Back Room: groups of buttons built from the table in sim/v2/cheats.ts. One with a choice in it opens first.
 ui/v2/Board.tsx [90] The War Room in v2: a board with your side on the left, theirs on the right and the street between. A face you have not found out
 ui/v2/Club.tsx [54] The house your outfit lives in, cut open: the boss and the Office at the top, the club under them, the street at the bottom.
 ui/v2/Family.tsx [107] The Family in v2: the house cut open, and behind it the Upstairs, the gangs, who runs what, and who comes after. The base game's

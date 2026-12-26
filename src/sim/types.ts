@@ -1,4 +1,5 @@
 import type { RngState } from './rng';
+import type { Twist } from './data/jobs';
 import type { Score } from './heist/types';
 
 export type SkillKey = 'nerve' | 'cunning' | 'acumen' | 'presence' | 'discretion';
@@ -251,6 +252,7 @@ export interface Job {
   garbled?: number;         // the man in the middle who passed the order on wrong
   byTake?: number;          // what came up to that man, so the account can say it
   twist?: string;           // which premise of the kind it is (see Twist in data/jobs.ts), chosen when it was made
+  spin?: Twist;             // the premise in full, when it was put together for this one job
   note?: string;            // a premise written for this one job alone: the loose end a finished job left
   eye?: { by: number; day: number }; // another crew is asking after it: its capo, and the day they take it if nobody has moved (poach.ts)
   meant?: number;           // it was put aside for this capo's crew: whoever does it is taking his work

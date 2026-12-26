@@ -6,6 +6,7 @@ import type { DeathNote, Memory, Person, World } from './types';
 import { bookWords, whatDone } from './favours';
 import { age, isAlive, kinLabel, P } from './world';
 import { titleOf } from './data/titles';
+import { rules } from './ext';
 
 export const monthYear = (day: number) => { const t = dateOf(day); return `${MONTHS[t.m]} ${t.y}`; };
 export const yearOfDay = (day: number) => dateOf(day).y;
@@ -74,7 +75,8 @@ export function notYourCapo(rank: string | undefined, s: string): string {
  *  Only the three words that mean nothing else are touched, and only in the player's outfit: the rest of a letter is left alone. */
 export function ownWords(w: World, s: string): string {
   const pl = w.people[w.player.charId], o = pl && pl.outfitId !== null ? w.outfits[pl.outfitId] : undefined;
-  s = notYourCapo(pl?.rank, s);
+  const above = s && rules.above(w);
+  s = above ? s.replace(/\b([Yy])our capo\b/g, (_m, y: string) => (y === 'Y' ? Cap(above) : above)) : notYourCapo(pl?.rank, s);
   if (!o || o.heritage === 'italian' || !s) return s;
   const pick = (rank: 'capo' | 'consigliere' | 'underboss', plural: boolean, up: boolean) => { const t = titleOf(o.heritage, rank); const x = t ? (plural ? t.many : t.one) : rank; return up ? x.charAt(0).toUpperCase() + x.slice(1) : x; };
   return s

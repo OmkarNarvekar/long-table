@@ -7,7 +7,7 @@ import { extend, type Extension } from '../ext';
 import { registerSpecs, evOpt } from '../events';
 import type { CallCount } from '../viewtypes';
 import type { World } from '../types';
-import { teach, v2, zOf, perform, type Ctx, type Part } from './kit';
+import { above, teach, v2, zOf, perform, type Ctx, type Part } from './kit';
 import { ctxOf } from '../world';
 import { CYCLE_START } from './cycle';
 import { income, isUp } from './office';
@@ -16,6 +16,7 @@ import { reads } from './member';
 import { coloursOf } from './colours';
 import { successor } from './inherit';
 import { guarded } from './warboard';
+import { BOARD_MEMORY, idea, installWork, premise } from './work';
 import { PARTS, brief, mayTake } from './parts';
 
 const pages: Record<string, NonNullable<Part['pages']>[string]> = {}, commands: Record<string, NonNullable<Part['commands']>[string]> = {};
@@ -51,8 +52,10 @@ const second: Extension = {
 export function installV2() {
   Object.assign(MORE_LINES, MEMORIES);
   TRAITS.standup.label = 'Straight';                 // "stand-up guy" is a title in v2, and has to be earned
+  installWork();
   extend(second, {
-    successor, reads, colours: (w: World) => (w.v2 ? coloursOf(w) : undefined), lightTarget: () => 3300, fullBudget: () => 520, ownGangs: (w: World) => !w.v2, ownQuarrels: (w: World) => !w.v2, guarded: (w, t, by) => guarded(w, t, by), mayTake, income, offCrew: (w, p) => !!w.v2 && isUp(w, p),
+    boardMemory: BOARD_MEMORY, premise: (c, def, hood, usual, told) => (c.w.v2 ? premise(c, def, hood, usual, told) : undefined), idea: (w, def, month) => (w.v2 ? idea(w, def, month) : undefined),
+    successor, reads, colours: (w: World) => (w.v2 ? coloursOf(w) : undefined), lightTarget: () => 3300, fullBudget: () => 520, ownGangs: (w: World) => !w.v2, ownQuarrels: (w: World) => !w.v2, guarded: (w, t, by) => guarded(w, t, by), above: (w) => (w.v2 ? above(w) : undefined), mayTake, income, offCrew: (w, p) => !!w.v2 && isUp(w, p),
     keep: (w) => (w.v2 ? PARTS.flatMap((p) => [...(p.keep?.(w) ?? [])]) : []),
   });
 }

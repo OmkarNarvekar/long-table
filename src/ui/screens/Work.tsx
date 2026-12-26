@@ -76,7 +76,7 @@ export function WorkScreen() {
   return (
     <div className="work">
       <h1>The Work</h1>
-      <p className="ink2">Jobs come to you from your capo, from your crew and from the street. Pick how it is done, pick who comes, settle the split, and run it. What suits a man raised on the docks does not suit a man with a college ring, and the street knows the difference.</p>
+      <p className="ink2">Jobs come to you from {v.you.above}, from your crew and from the street. Pick how it is done, pick who comes, settle the split, and run it. What suits a man raised on the docks does not suit a man with a college ring, and the street knows the difference.</p>
       <div className="you-strip">
         <div><span className="k">What you are</span><span className="v"><Hover tip={ARCH_DESC[v.you.archetype] ?? ''}>{v.you.word}</Hover></span></div>
         <div><span className="k"><T k="trades">Good at</T></span><span className="v">{v.you.specialities.join(', ') || 'nothing yet'}</span></div>
@@ -102,7 +102,7 @@ export function WorkScreen() {
       )}
 
       <div className="tab-label"><span>ON THE TABLE</span><span>{v.board.length ? 'three hours to set one going' : ''}</span></div>
-      {v.board.length === 0 && <div className="fogged">Nothing on the table. Sit tight and look hungry. Your capo hands out work every few weeks; your crew and the street bring the rest. Or start something of your own, below.</div>}
+      {v.board.length === 0 && <div className="fogged">Nothing on the table. Sit tight and look hungry. {v.you.above[0].toUpperCase() + v.you.above.slice(1)} hands out work every few weeks; your crew and the street bring the rest. Or start something of your own, below.</div>}
       <div className="jobs">
         {v.board.map((j) => <Job key={j.id} j={j} canLead={v.you.canLead} hours={v.you.hours} onPlan={() => (j.score ? nav.score(j.id) : setPlan(j.id))} onUsual={() => void usual(j)} onSend={() => void send(j)} onDrop={() => drop(j.id)} />)}
       </div>
@@ -267,7 +267,7 @@ function sourceLine(j: JobCard) {
   const g = j.giver;
   if (!g) return j.source === 'own' ? 'You noticed this yourself.' : `${j.sourceLine[0].toUpperCase()}${j.sourceLine.slice(1)}.`;
   switch (j.source) {
-    case 'capo': return <>Your capo, <PersonLink p={g} />, wants it done.</>;
+    case 'capo': return <>{j.sourceLine.replace(/^from (.)/, (_m, x: string) => x.toUpperCase())}, <PersonLink p={g} />, wants it done.</>;
     case 'boss': return <>The boss, <PersonLink p={g} />, wants it done.</>;
     case 'tip': return <><PersonLink p={g} /> owes you, and passed this along.</>;
     case 'crew': return <><PersonLink p={g} />, from your crew, brought it to you.</>;

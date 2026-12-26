@@ -15,7 +15,7 @@ import { LEVELS, TRADE, TRADE_KEYS } from './data/trades';
 import { aptitude, levelAt, schoolBar, schoolCost, tradeLevel, tradesOf } from './trades';
 import { PRECAUTIONS, priceOf, whyNot } from './precautions';
 import { coolOffers, type CoolOffer } from './coolheat';
-import { approachOk, archetype, ARCHETYPE_WORD, boardOf, cautionCost, cautionsFor, cautionWhy, crewCandidates, jobCapacity, jobLoad, jobNoun, jobParts, leaderFit, sendPlan, loadOf, oddsOf, ownIdeas, paceWord, runningJobs, seriousWork, specialities, usualPlan } from './jobs';
+import { approachOk, archetype, ARCHETYPE_WORD, boardOf, cautionCost, cautionsFor, cautionWhy, crewCandidates, jobCapacity, jobLoad, hasWay, jobNoun, jobParts, leaderFit, sendPlan, loadOf, oddsOf, ownIdeas, paceWord, runningJobs, seriousWork, specialities, usualPlan } from './jobs';
 import { muddleOf, relay } from './hands';
 import { chainView, type ChainView } from './chainview';
 import type { JobDef } from './data/jobs';
@@ -27,7 +27,7 @@ import { ensurePrisons, inmates, prisonActions, PRISON_NAME } from './prison';
 import { lockWord, prisonPanel, type CarView, type SectionView, type StaffView } from './prison/view';
 import { FOCUS, rosterOf, roundsLog, TREATS, treatOf } from './rounds';
 import { members } from './outfits';
-import { agree, first, nm } from './text';
+import { agree, first, nm, ownWords } from './text';
 import { jobLead, jobRival } from './warwork';
 import { groundOf, keeperName, labelOf, twistOf } from './jobs';
 import { isScore } from './heist/build';
@@ -60,7 +60,7 @@ export interface JobCard {
   score?: 1;
 }
 export interface WorkView {
-  you: { archetype: string; word: string; specialities: string[]; rank: string; hours: number; dayHours: number; scores: number; canLead: boolean; why?: string; load: number; capacity: number };
+  you: { archetype: string; word: string; specialities: string[]; rank: string; hours: number; dayHours: number; scores: number; canLead: boolean; why?: string; load: number; capacity: number; /** Who hands him work: his capo, or whoever stands there in an outfit that has none. */ above: string };
   board: JobCard[];
   /** The nine trades, what each is for, how the player stands in it, who near him is best at it and what is asking for it. */
   trades: { role: string; name: string; use: string; from: string; skill: string; level: number; word: string; practice: number; next?: number; held: boolean; best?: { ref: PersonRef; word: string }; wanted: number;
@@ -89,6 +89,8 @@ export interface JobPlanView {
   parts: { role: string; label: string; name: string; use: string; who?: string; level: number; word: string }[];
 }
 
+/** Every sentence begins with a capital, whatever was put at the front of it. */
+const sentences = (s: string) => s.replace(/(^|[.?!] )([a-z])/g, (_m, a: string, b: string) => a + b.toUpperCase());
 const SOURCE_LINE: Record<Job['source'], string> = { capo: 'from your capo', tip: 'a tip from someone who owes you', own: 'your own idea', boss: 'from the boss', crew: 'brought by one of your crew' };
 
 /** A street in the neighbourhood, for stories that need one. */
@@ -122,7 +124,7 @@ function card(w: World, job: Job): JobCard {
   const src = sources(w);
   // the ways of doing it are written about a man, and the mark may be a woman
   const mark = P(w, job.target);
-  const aps: ApproachCard[] = def.approaches.filter((a) => !a.twist || a.twist === job.twist).map((a) => {
+  const aps: ApproachCard[] = def.approaches.filter((a) => hasWay(job, a)).map((a) => {
     const why = approachOk(w, job, a, pl);
     const o = oddsOf(w, job, a.key, [], 'even');
     return { key: a.key, label: agree(a.label, mark), hint: agree(a.hint, mark), skill: `${a.skill} ${skill(pl, a.skill)}`, enabled: !why, reason: why, odds: o.word, oddsN: Math.round(o.p * 100), pay: o.pay, heat: o.heat, cost: a.cost };
@@ -140,7 +142,7 @@ function card(w: World, job: Job): JobCard {
   return {
     id: job.id, key: def.key, label: labelOf(job), cat: def.cat, catLabel: CAT_LABEL[def.cat], blurb: fillBlurb(w, job, told), hood: w.hoods[job.hood]?.name ?? '', hoodId: job.hood, ground: groundWord(w, job), mark: groundLine(w, job),
     venue: def.place.venues || tw?.venues || def.victim === 'rival' || def.victim === 'shop' || told.includes('{place}') ? v?.name : undefined,
-    source: job.source, sourceLine: job.note ? 'a loose end from your last job' : SOURCE_LINE[job.source], giver: job.giver !== undefined && P(w, job.giver) ? ref(w, P(w, job.giver)!, src) : undefined,
+    source: job.source, sourceLine: job.note ? 'a loose end from your last job' : ownWords(w, SOURCE_LINE[job.source]), giver: job.giver !== undefined && P(w, job.giver) ? ref(w, P(w, job.giver)!, src) : undefined,
     target: job.target !== undefined && P(w, job.target) ? ref(w, P(w, job.target)!, src) : undefined,
     expires: fmtMonth(job.expires), crew: def.crew, roles: def.roles.map((r) => ({ role: r, label: ROLE_LABEL[r], desc: ROLE_DESC[r] })),
     fit: lf >= 0.12 ? 'Made for you' : lf >= 0.05 ? 'Suits you' : lf <= -0.06 ? 'Not your kind of work' : '',
@@ -182,11 +184,11 @@ export function workView(w: World): WorkView | undefined {
   const view: WorkView = {
     you: {
       archetype: arch, word: ARCHETYPE_WORD[arch], specialities: roleWords(pl, 3), rank: pl.rank, hours: w.player.ap ?? 0, dayHours: dayHours(w), scores: pl.scores ?? 0,
-      canLead: !inside && !busy && age(w, pl) >= 16, why: inside ? (isAway(w, pl) ? 'You are overseas, in uniform. The work waits.' : 'You are inside. The work waits.') : busy ? `You are carrying all the work you can (${load} of ${capacity}). Finish something first.` : age(w, pl) < 16 ? 'Too young for this.' : undefined, load, capacity,
+      above: ownWords(w, 'your capo'), canLead: !inside && !busy && age(w, pl) >= 16, why: inside ? (isAway(w, pl) ? 'You are overseas, in uniform. The work waits.' : 'You are inside. The work waits.') : busy ? `You are carrying all the work you can (${load} of ${capacity}). Finish something first.` : age(w, pl) < 16 ? 'Too young for this.' : undefined, load, capacity,
     },
     board: boardOf(w).map((j) => card(w, j)),
     trades: tradeRows(w, pl, src), course: pl.course ? `You are learning ${TRADE[pl.course.role].name.toLowerCase()}, until ${fmtMonth(pl.course.until)}.` : undefined,
-    ideas: inside ? [] : ownIdeas(w).map((x) => ({ key: x.def.key, label: x.def.label, cat: CAT_LABEL[x.def.cat], hood: w.hoods[x.hood]?.name ?? '', hoodId: x.hood, blurb: x.def.blurb.replace(/\{[a-z0-9]+\}/g, (m) => (m === '{street}' ? streetIn(w, x.hood) : m === '{hood}' ? w.hoods[x.hood]?.name ?? '' : m === '{place}' ? 'a place' : 'someone')), fit: leaderFit(pl, x.def) >= 0.05 ? 'Suits you' : '' })),
+    ideas: inside ? [] : ownIdeas(w).map((x) => ({ key: x.def.key, label: x.about?.label ?? x.def.label, cat: CAT_LABEL[x.def.cat], hood: w.hoods[x.hood]?.name ?? '', hoodId: x.hood, blurb: sentences((x.about?.blurb ?? x.def.blurb).replace(/\{[a-z0-9]+\}/g, (m) => (m === '{street}' ? streetIn(w, x.hood) : m === '{hood}' ? w.hoods[x.hood]?.name ?? '' : m === '{place}' ? 'a place' : 'someone'))), fit: leaderFit(pl, x.def) >= 0.05 ? 'Suits you' : '' })),
     hand: running.filter((j) => j.score && j.leader === pl.id && stageOf(j.score) !== 'end').map((j) => ({ id: j.id, label: labelOf(j), hood: w.hoods[j.hood]?.name ?? '', night: j.due !== undefined ? fmtDate(j.due) : '', days: Math.max(0, (j.due ?? w.day) - w.day), way: JOB[j.def].approaches.find((a) => a.key === (j.score!.plan?.approach ?? j.approach))?.label ?? '', out: j.score!.legs.map((l) => (l.by === pl.id ? 'You' : P(w, l.by)?.first ?? '')), crew: (j.score!.plan?.crew ?? j.crew).map((id) => P(w, id)).filter((x): x is Person => !!x).map((x) => ref(w, x, src)), known: Object.keys(j.score!.known).length })),
     running: running.filter((j) => !j.score || j.leader !== pl.id).map((j) => ({ id: j.id, label: labelOf(j), hood: w.hoods[j.hood]?.name ?? '', crew: j.crew.map((id) => P(w, id)).filter((x): x is Person => !!x).map((x) => ref(w, x, src)), approach: JOB[j.def].approaches.find((a) => a.key === j.approach)?.label ?? '', due: j.due !== undefined ? (j.due - w.day <= 7 ? 'any day now' : `by ${fmtMonth(j.due)}`) : '', leader: ref(w, w.people[j.leader], src), mine: j.leader === pl.id })),
     done: (w.jobs ?? []).filter((j) => j.done && j.player && j.result !== 'lapsed').slice(-12).reverse().map((j) => ({ id: j.id, label: labelOf(j), result: j.result ?? '', take: j.take, text: j.text ?? '', date: fmtMonth(j.due ?? j.offered), ...(j.score?.end ? { score: 1 as const } : {}) })),
