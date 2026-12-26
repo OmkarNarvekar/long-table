@@ -5,7 +5,7 @@ The player's own page (`K`, screen key still `'rackets'`). The City is everybody
 | File | What it holds |
 |---|---|
 | `kit.ts` | Small helpers: `cornerOf`, `era` (prices by year), `odds`, `fresh`, `deed` (what he did, for his name), `once` and `tale` (the story) |
-| `court.ts` | Who comes to the table. A batch of 2 to 5 every two or three months, three seats, everybody waits at least a month and is announced twice (`cn_waiting`, `cn_urgent`) |
+| `court.ts` | Who comes to the table. 2 to 5 of them once a month, three fresh seats each month whether anybody new comes or not, everybody waits at least a month and is announced twice (`cn_waiting`, `cn_urgent`) |
 | `cases.ts`, `asks.ts` | The writing for it: long cases, quarrels, and small needs crossed with catches. `tells` are templates (`{n}`, `{He}`, `{x}`) read by `tell` |
 | `raids.ts` | Attacks on his places: who comes and why, what is known (a stranger, a name, a night), the answers, hitting them first, holding or losing it, taking it back, scouting and buying other people's staff |
 | `money.ts` | The envelope, the tin, angles, partners |
