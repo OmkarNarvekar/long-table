@@ -1,5 +1,6 @@
 // What every part of v2 shares: the state, the outfits by size, money, and the one way that anything the player can press is
 // declared (`acts`), shown (`offer`) and done (`perform`). A part never checks hours or prices itself.
+import { oddsWord } from './oddsword';
 import { anew } from '../again';
 import { yearOf } from '../calendar';
 import { allOutfits } from '../family';
@@ -102,7 +103,7 @@ const ACTS = new Map<string, ActDef>();
 export function acts(prefix: string, defs: Record<string, ActDef>) { for (const [k, d] of Object.entries(defs)) ACTS.set(`${prefix}.${k}`, d); }
 const by = <T,>(x: By<T>, z: Z, t: number): T => (typeof x === 'function' ? (x as (z: Z, t: number) => T)(z, t) : x);
 
-export const oddsWord = (p: number) => (p >= 0.88 ? 'as good as done' : p >= 0.7 ? 'likely' : p >= 0.5 ? 'better than even' : p >= 0.32 ? 'a long shot' : 'next to none');
+export { oddsWord } from './oddsword';
 export function offer(z: Z, key: string, t = 0): Act {
   const d = ACTS.get(key);
   if (!d) throw new Error(`no such act: ${key}`);

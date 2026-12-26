@@ -11,6 +11,7 @@ import { teach, v2, zOf, perform, type Ctx, type Part } from './kit';
 import { ctxOf } from '../world';
 import { CYCLE_START } from './cycle';
 import { income, isUp } from './office';
+import { named } from './named';
 import { reads } from './member';
 import { successor } from './inherit';
 import { guarded } from './warboard';
@@ -36,7 +37,7 @@ const second: Extension = {
   day: (c) => each(c, 'day'), week: (c) => each(c, 'week'), quarter: (c) => each(c, 'quarter'), year: (c) => each(c, 'year'),
   month: (c, m) => { if (c.w.v2) for (const p of PARTS) p.month?.(c, m); },
   holding: (w) => !!w.v2 && PARTS.some((p) => p.holding?.(w)),
-  query: (w, page, arg) => (w.v2 ? pages[page]?.(zOf(ctxOf(w)), arg) : undefined),
+  query: (w, page, arg) => (w.v2 ? named(w, pages[page]?.(zOf(ctxOf(w)), arg)) : undefined),
   command: (c, act, arg) => {
     if (!c.w.v2) return undefined;
     if (act === 'do') { const a = arg as { key: string; arg?: string }; return perform(c, a.key, a.arg); }

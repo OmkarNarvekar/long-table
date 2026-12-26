@@ -170,6 +170,8 @@ export interface V2 {
   owed?: { told: number[]; met: number[]; deeds: number };
   /** Who the player was last week, to know when somebody else has taken over. */
   was?: { id: number; outfit: number | null; rank: string; tier?: Tier };
+  /** Who handles what: asked first, told afterwards, or left to get on with it. */
+  runs?: { mode: Partial<Record<string, 'ask' | 'after' | 'handle'>>; seen: number };
   taught: Record<string, number>;
   /** Letters v2 holds back so that no two big things open at once. */
   big?: number;
