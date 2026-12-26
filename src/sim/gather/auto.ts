@@ -28,7 +28,7 @@ export function playEvening(c: Ctx): { ok: boolean; text: string } {
       continue;
     }
     if (r.beat) {
-      const b = r.beat, list = BEATS[b.k].answers(w, me, r, b), p = pickMove(m, list, n) ?? { key: list.find((x) => !x.off)?.key ?? '' };
+      const b = r.beat, list = BEATS[b.k].answers(w, me, r, b), p = pickMove(m, list, n) ?? { key: list.filter((x) => !x.off).at(-1)?.key ?? '' };
       if (!answer(c, p.key, p.sub).ok) { r.beat = undefined; if (r.left <= 0) finish(c, me, r); }
       continue;
     }

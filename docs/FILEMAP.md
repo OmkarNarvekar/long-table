@@ -5,6 +5,7 @@ Find a file with `grep -n -i <word> docs/FILEMAP.md`. Paths are under `src/` unl
 
 ## src/sim (the simulation: pure TypeScript, deterministic, no DOM)
 sim/acts.ts [448] What people do to each other. Each act writes memories, deeds, reputation and a line in the record.
+sim/again.ts [20] Letters that come round again. A man isn't told the same thing in the same words until he has been told it in nearly all the
 sim/approaches.ts [608] What the player can do with a person, and the different ways of doing it. Every verb has approaches; the odds
 sim/approaches2.ts [212] Favours, from the player's side of the dossier: what is wrong in this person's life and how he could put it right, what this
 sim/approaches3.ts [747] The slice of life: time at home with the family, the men of the crew at the club, and the quiet dealings between
@@ -66,7 +67,7 @@ sim/layers.ts [155] Hooks for the systems layered on top of the people engine.
 sim/legit.ts [210] The other side of the family. Children kept out of the life, careers paid for years before they pay, the seats those
 sim/letters.ts [402] Letters that open in the middle of the screen: complications in the middle of a job, word from a deniable, the
 sim/life.ts [437] People age, marry, have children, sicken and die. Every death opens a seat, a grudge or an inheritance.
-sim/manner.ts [38] How he usually carries himself. The player says it once, and from then on an evening, a table of people waiting or a matter of
+sim/manner.ts [40] How he usually carries himself. The player says it once, and from then on an evening, a table of people waiting or a matter of
 sim/mapintel.ts [98] What the map adds to the street view: how well the player hears in each neighbourhood, who he knows there, where the money is,
 sim/matches.ts [308] Arranging a marriage: who could be matched with whom, what the other family makes of it, what is put on the table, and
 sim/memory.ts [214] Memories fade, grievances pass to heirs, the Telling
@@ -217,7 +218,7 @@ ui/plan.tsx [304] The plan of a place, drawn the way a careful man would ink it 
 ui/portrait.tsx [1518] Engraved portraits.
 ui/save.ts [108] Saves live in the browser's IndexedDB, with export and import as a file.
 ui/sound.ts [149] A very little sound, off by default. Everything is made in the browser out of noise and a few sine waves: a sheet of
-ui/styles.css [1753] The Long Table. The paper world of the period: ledgers, case files, the newspaper morgue.
+ui/styles.css [1754] The Long Table. The paper world of the period: ledgers, case files, the newspaper morgue.
 
 ## src/ui/screens (one file per screen)
 ui/screens/BackRoom.tsx [305] The Back Room (R): cheats and sandbox, closed in ironman books

@@ -1751,3 +1751,4 @@ main.page > *:nth-child(2) { animation-delay: .04s; } main.page > *:nth-child(3)
 }
 .room-usual { display: inline-flex; gap: 8px; align-items: center; margin: 0 10px; }
 .kinds > div > :first-child, .axes > div > :first-child { justify-self: start; }
+@media (max-width: 760px) { .room-foot .key { margin-left: 0; margin-right: 14px; white-space: normal; } .room-usual { margin: 0; } }

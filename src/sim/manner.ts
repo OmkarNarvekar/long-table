@@ -12,8 +12,10 @@ export const MANNERS: Record<Manner, { label: string; hint: string; gift: 'fat' 
   business: { label: 'All business', hint: 'There for the people who matter and what they want. Home by eleven.', gift: 'fair', tones: { soft: 0, ask: 3, give: 0, biz: 6, hard: 0, out: 1 }, likes: /deal|terms|business|price|offer|work|trade|money|useful|ask/i, not: /dance|sing|cry|kiss|threat/i },
 };
 export const MANNER_KEYS = Object.keys(MANNERS) as Manner[];
-/** Nothing here is done for him, whatever he is like. */
-const NEVER = /\bkill|\bwar\b|\bdie\b|murder|betray|marry|swear it|the police|informer|resign|give up the/i;
+/** Nothing here is done for him, whatever he is like: nobody dies of it, and nobody is given his word, which he'd have to keep. */
+const NEVER = /your word|see to it|in the ground|\bpromise\b|\bkill|\bwar\b|\bdie\b|murder|betray|marry|swear it|the police|informer|resign|give up the/i;
+/** Nor these moves in a talk or a room: giving his word, a name, a secret or a thing away, or accusing somebody of something. */
+const HIS_OWN: ReadonlySet<string> = new Set(['word', 'tell', 'lie', 'accuse', 'aim', 'grant', 'name', 'find']);
 export const mannerOf = (w: World): Manner => w.player.manner?.k ?? 'warm';
 const ODDS: [RegExp, number][] = [[/near certain/i, 2.5], [/good odds/i, 1.5], [/even odds/i, 0], [/long odds/i, -2], [/long shot/i, -4]];
 
@@ -30,7 +32,7 @@ export function taste(m: Manner, label: string, hint = '', tone?: TalkTone): num
 export function pickMove(m: Manner, list: TalkMove[], v = 0): { key: string; sub?: string } | undefined {
   let best: { key: string; sub?: string } | undefined, bn = -50;
   list.forEach((x, i) => {
-    if (x.off) return;
+    if (x.off || HIS_OWN.has(x.key)) return;
     const base = taste(m, x.label, x.hint, x.tone) + ((i * 7 + v * 3) % 5) * 0.15;
     if (x.subs?.length) { for (const s of x.subs) { if (s.off || s.subs?.length) continue; const n = base + taste(m, s.label, s.hint) * 0.5; if (n > bn) { bn = n; best = { key: x.key, sub: s.key }; } } } else if (base > bn) { bn = base; best = { key: x.key }; }
   });
