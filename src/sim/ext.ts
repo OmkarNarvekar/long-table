@@ -3,7 +3,7 @@
 // every rule gives its default, so the base game plays exactly as it did. Nothing in here may import game systems.
 import type { NewGameOpts } from './gen';
 import type { CallCount } from './viewtypes';
-import type { Outfit, Person, Venue, World } from './types';
+import type { Job, Outfit, Person, Venue, World } from './types';
 import type { JobDef, Twist } from './data/jobs';
 import type { Ctx } from './world';
 
@@ -23,6 +23,12 @@ export interface Extension {
   month?(c: Ctx, month: number): void;
   quarter?(c: Ctx): void;
   year?(c: Ctx): void;
+  /** A piece of work has come onto the player's board. */
+  jobMade?(c: Ctx, job: Job): void;
+  /** One that he led is over, however it went. What comes back is added to the story of it. */
+  jobOver?(c: Ctx, job: Job): string[];
+  /** One that nobody took up in time. */
+  jobLapsed?(c: Ctx, job: Job): void;
   /** The clock waits: something of the extension's is open in front of the player. */
   holding?(w: World): boolean;
   query?(w: World, page: string, arg?: unknown): unknown;
@@ -62,6 +68,12 @@ export interface Rules {
   idea(w: World, def: JobDef, month: number): Twist | undefined;
   /** How far back the board looks so as not to repeat itself, in kinds of work and in premises; and whether his own ideas drift by the month. */
   boardMemory: { kinds: number; premises: number; keep: number; drift: boolean };
+  /** How many jobs can lie on the board before no more are brought. */
+  boardMost: number;
+  /** How much he can carry at once, when it is not the base game's sum. */
+  carry(w: World, p: Person): number | undefined;
+  /** How near a neighbourhood is to a man looking for work, from 0 to 1. `near` is the base game's own answer. */
+  reach(w: World, p: Person, hood: number, near: number): number;
   /** The Corner's table: how many new people come in a month however many are still waiting, and how many can wait at once. */
   table: { fresh: [number, number]; most: number };
   /** What the player calls the one he answers to, where "your capo" would be wrong for his outfit whatever his rank. */
@@ -85,6 +97,9 @@ export const RULE_DEFAULTS: Rules = {
   premise: () => undefined,
   idea: () => undefined,
   boardMemory: { kinds: 8, premises: 12, keep: 40, drift: false },
+  boardMost: 5,
+  carry: () => undefined,
+  reach: (_w, _p, _hood, near) => near,
   table: { fresh: [0, 0], most: 5 },
   above: () => undefined,
   keep: () => [],
@@ -104,6 +119,9 @@ export const ext = {
   found: (c: Ctx, o: NewGameOpts) => { for (const x of list) x.found?.(c, o); },
   begin: (c: Ctx, o: NewGameOpts, year?: number) => list.some((x) => x.begin?.(c, o, year)),
   joined: (c: Ctx, o: Outfit, p: Person) => { for (const x of list) x.joined?.(c, o, p); },
+  jobMade: (c: Ctx, job: Job) => { for (const x of list) x.jobMade?.(c, job); },
+  jobOver: (c: Ctx, job: Job): string[] => list.flatMap((x) => x.jobOver?.(c, job) ?? []),
+  jobLapsed: (c: Ctx, job: Job) => { for (const x of list) x.jobLapsed?.(c, job); },
   day: (c: Ctx) => { for (const x of list) x.day?.(c); },
   week: (c: Ctx) => { for (const x of list) x.week?.(c); },
   month: (c: Ctx, m: number) => { for (const x of list) x.month?.(c, m); },

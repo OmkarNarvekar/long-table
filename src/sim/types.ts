@@ -239,6 +239,9 @@ export interface Job {
   sure?: 1 | 2;             // it had already come off when the letter opened, and the question was whether to stay for more: 2 when staying spoiled it
   luck?: number;            // how much there turned out to be, 0 to 1, when that was settled before the letter
   roll?: number;            // the dice for it, when they were thrown early
+  fate?: 'clean' | 'messy' | 'failed' | 'busted'; // how it went, when the player was there and played it out: no dice are thrown
+  held?: boolean;           // it is goods, and they are still in a cellar: there is nothing to share until they are sold
+  told?: number;            // the part of the take that the house hears about, when it is not all of it
   mod?: number;             // success, adjusted by how the complication went
   payMod?: number;
   heatMod?: number;
