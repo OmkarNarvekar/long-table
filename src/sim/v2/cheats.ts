@@ -1,5 +1,11 @@
 // What v2 adds to the Back Room. One row in a table is one button: the page is built from the table, and the base game's own
 // cheat command runs it, so undo, the record and the ironman lock come with it.
+import { declareWar } from '../ops';
+import { capos } from './chairs/captains';
+import { atPeace, city, headOf, powers } from './chairs/kit';
+import { findOut, hidden } from './chairs/page';
+import { agree, line } from './chairs/pacts';
+import { quarter as quarterOf, reckon } from './chairs/reckon';
 import { KINDS_OF_NIGHT } from './plays/kit';
 import { LESSON, NIGHT, type LessonKey } from './data/craft';
 import { GOING, GOINGS } from './data/block';
@@ -23,7 +29,7 @@ import { KINDS } from './data/kinds';
 import { TAG } from './data/friends';
 import { holder } from './desks';
 import { fold, foundGang, nameIdeas, recruit, setTier } from './gangs';
-import { $, pay, yearOf, cap, cred, free, isAlive, lim, members, officeOf, orgOf, orgs, venuesOf, zOf, type Ctx, type Outfit, type Part, type Person, type Sub, type Z } from './kit';
+import { $, pay, yearOf, P, nid, era, cap, cred, free, isAlive, lim, members, officeOf, orgOf, orgs, venuesOf, zOf, type Ctx, type Outfit, type Part, type Person, type Sub, type Z } from './kit';
 import { open as shelter } from './law';
 import { LESSONS } from './member';
 import { feudsOf, startFeud } from './mywars';
@@ -54,6 +60,7 @@ const theirs = (z: Z) => under(z.w, z.o!).map((d) => z.w.outfits[d.gang]);
 /** One of the player's own men, for the buttons that act on whoever is chosen further down the page. */
 const own = (z: Z, t?: Person) => hasOffice(z) ?? (!t || t.outfitId !== z.o!.id || !isAlive(t) ? 'Choose one of your own men below, under Character.' : t.rank === 'boss' || t.rank === 'underboss' || t.rank === 'consigliere' ? `${nm(t)} has a chair already.` : undefined);
 
+const anyPower = (z: Z) => (powers(z.w).length ? undefined : 'There isn\'t a boss worth the name.');
 const life = (z: Z) => (free(z.w, z.me) ? undefined : 'Not from where you are.');
 const LESSONS_OF = (k: string) => (Object.keys(LESSON) as LessonKey[]).filter((l) => LESSON[l].kind === k);
 /** As many men, places and years of being heard of as an outfit of this size needs, so that it does not slip straight back. */
@@ -99,6 +106,13 @@ const GROUPS: Group[] = [
     rob: { label: 'Have your street robbed', hint: 'You will be the one with the list.', can: (z) => (!z.o?.turf.length ? 'You need an outfit that holds a street.' : z.v.work?.robbed ? 'It has been already.' : undefined), run: (z) => { robbedBy(z.c); return z.v.work?.robbed ? 'It was done while you had your dinner.' : 'Nobody dared.'; } },
     craft: { label: 'Be good at the work', hint: 'You and everybody you can call on, at one kind of night.', can: life, subs: () => KINDS_OF_NIGHT.map((k) => ({ key: k, label: NIGHT[k].label, hint: NIGHT[k].line })), run: (z, a) => { const x = work(z.w), k = a as (typeof KINDS_OF_NIGHT)[number]; for (const p of present(z.w)) { ((x.craft ??= {})[p.id] ??= {})[k] = 90; const l = ((x.lore ??= {})[p.id] ??= []); for (const q of LESSONS_OF(k)) if (!l.includes(q)) l.push(q); } return `There is nobody better in the city at ${NIGHT[k].at}.`; } },
     rated: { label: 'Be rated by the few who matter', hint: 'Six of them. The street will not hear about it.', can: life, run: (z) => { const ps = orgs(z.w, 1, 2).filter((o) => o !== z.o).map((o) => z.w.people[o.boss!]).filter((p) => isAlive(p)).slice(0, 6); for (const p of ps) rate(z.w, p, 80, 'in', 'has heard about you from somebody who never says anything.'); return `${ps.length} men think very highly of you, and none of them has told anybody.`; } },
+  } },
+  { key: 'chairs', label: 'THE CHAIRS', tip: 'What the bosses and captains make of each other. All of it is on The Chairs page.', cheats: {
+    all: { label: 'Know what everybody thinks', hint: 'Every boss and every captain, as of today.', can: anyPower, run: (z) => { let n = 0; for (const o of powers(z.w)) for (const x of [{ p: P(z.w, o.boss)!, o, boss: true }, ...capos(z.w, o).map((p) => ({ p, o, boss: false }))]) { if (x.p.id === z.me.id) continue; if (x.boss && !headOf(z.w, o)) reckon(z.c, o); for (const k of hidden(z.w, x)) if (findOut(z.c, x, k, 'from the Back Room')) n++; } return n ? `You found out ${n} things, and none of them know.` : 'You knew all of it.'; } },
+    letter: { label: 'Be given a letter', hint: 'From one boss to another, with an offer in it.', can: (z) => (powers(z.w).filter((o) => o !== z.o).length < 3 ? 'There aren\'t enough bosses in the city.' : undefined), run: (z) => { const [a, b, x] = z.rng.shuffle(powers(z.w).filter((o) => o !== z.o)); city(z.w).errands.push({ id: nid(z.w), k: 'offer', from: a.boss!, to: b.boss!, fo: a.id, ao: b.id, day: z.w.day, due: z.w.day + 8, pay: era(z.w, 60), pact: { k: 'stand', against: x.id }, sold: [] }); return 'It\'s in your coat. See The Chairs page.'; } },
+    pact: { label: 'Have two of them agree', hint: 'In secret, against a third. You will know about it.', can: (z) => (powers(z.w).filter((o) => o !== z.o).length < 3 ? 'There aren\'t enough bosses in the city.' : undefined), run: (z) => { const [a, b, x] = z.rng.shuffle(powers(z.w).filter((o) => o !== z.o)); const p = agree(z.c, a, b, { k: 'stand', against: x.id }, 'It was put into both their heads, by somebody in a back room.', { secret: true }); city(z.w).seen.push(p.id); return `${line(z.w, p)}.`; } },
+    war: { label: 'Start a war between two of them', hint: 'Whoever said that they would come is sent for within the week.', can: (z) => (powers(z.w).filter((o) => o !== z.o).length < 2 ? 'There aren\'t enough bosses in the city.' : undefined), subs: (z) => powers(z.w).filter((o) => o !== z.o).slice(0, 8).map((o) => ({ key: String(o.id), label: cap(o.name) })), run: (z, a) => { const o = z.w.outfits[Number(a)], l = headOf(z.w, o)?.line.o, e = powers(z.w).find((q) => q.id === l && q !== z.o && atPeace(z.w, o, q)) ?? z.rng.pick(powers(z.w).filter((q) => q !== o && q !== z.o && atPeace(z.w, o, q))); return e && declareWar(z.c, o, e, 'something that was said in a back room') ? `${cap(o.name)} have gone to war with ${e.name}.` : 'They couldn\'t find anybody to fight.'; } },
+    think: { label: 'Make them all think again', hint: 'A season\'s worth of it, now.', can: anyPower, run: (z) => { quarterOf(z.c); return 'Every light in the city was on until four.'; } },
   } },
   { key: 'gangs', label: 'GANGS BEHIND YOU', tip: 'Smaller outfits that answer to yours, or could.', cheats: {
     take: { label: 'Put a gang behind you', hint: 'They pay you a share, and you answer for them.', can: outfit, subs: (z) => pick(z, gangs(z).filter((o) => patronOf(z.w, o) !== z.o)), run: (z, a) => { const g = at(z, a); z.v.deals = z.v.deals.filter((d) => d.gang !== g.id); strike(z.c, g, z.o!, { depth: 'record', leash: 70 }); return `You answer for ${g.name} now, and people know it.`; } },

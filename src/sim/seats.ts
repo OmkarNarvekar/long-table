@@ -553,7 +553,7 @@ export function seatsQuarterly(c: Ctx) {
       if (hold === 'owned' || hold === 'crusader') continue;
       const hh = holderOf(w, s);
       if (!hh || (has(hh, 'honest') && hold !== 'compromised' && rng.chance(0.85))) continue;
-      const v = seatValue(w, s, o) / Math.max(60, payFor(w, s)) * (hold === 'friendly' || hold === 'indebted' ? 1.3 : 1) * (0.7 + rng.next() * 0.6);
+      const v = (seatValue(w, s, o) + rules.seatWorth(w, s, o)) / Math.max(60, payFor(w, s)) * (hold === 'friendly' || hold === 'indebted' ? 1.3 : 1) * (0.7 + rng.next() * 0.6);
       if (!best || v > best.v) best = { s, v };
     }
     if (!best || best.v < 0.008) continue;

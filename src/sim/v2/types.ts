@@ -250,6 +250,8 @@ export interface V2 {
   was?: { id: number; outfit: number | null; rank: string; tier?: Tier };
   /** Who handles what: asked first, told afterwards, or left to get on with it. */
   runs?: { mode: Partial<Record<string, 'ask' | 'after' | 'handle'>>; seen: number };
+  /** What the bosses and captains make of each other (chairs/). */
+  city?: CityV2;
   taught: Record<string, number>;
   /** Letters v2 holds back so that no two big things open at once. */
   big?: number;
@@ -262,4 +264,53 @@ export interface V2 {
   /** Whoever the families would rather gave the police their arrest. */
   scapegoat?: { outfit: number; day: number };
   standup?: Record<number, number>;      // stand-up guys: the day each came down
+}
+
+// ------------------------------------------------------------------ the view from the chair (chairs/)
+
+/** What a man thinks, a line at a time. Each can be found out by itself. */
+export type RowKey = 'fears' | 'rising' | 'needs' | 'calls' | 'gains' | 'you' | 'next';
+export type LineKey = 'hold' | 'court' | 'bleed' | 'swallow' | 'deny' | 'repay' | 'quiet' | 'grow';
+export interface Line { k: LineKey; o?: number; seat?: number; since: number }
+/** A boss's own idea of the city. It can be wrong, and he can be told things. */
+export interface Reckoning {
+  of: number; d: number; line: Line;
+  rows: Partial<Record<RowKey, { o?: number; t: string }>>;
+  /** What he has been told, by outfit: 1.4 is a good deal stronger than they are, 0.7 a good deal weaker. */
+  told: Record<number, { x: number; until: number }>;
+  /** Outfits that he has been told not to trust. */
+  sour: Record<number, number>;
+}
+export type PactKind = 'leave' | 'share' | 'stand' | 'lend';
+/** An understanding between two outfits. */
+export interface Pact {
+  id: number; k: PactKind; a: number; b: number; against?: number; hood?: number; seat?: number; sum?: number;
+  since: number; until: number; secret: boolean; voucher?: number;
+  /** Outfits that have found out, when it is a secret. */
+  out: number[]; over?: { d: number; how: 'kept' | 'broken' | 'ended'; by?: number };
+}
+/** A war that somebody joined: `war` is his own, `main` the one he came into, `with` the side he came for. */
+export interface Beside { war: number; main: number; o: number; with: number }
+export type PolicyKind = 'chair' | 'own' | 'safe' | 'son' | 'dead' | 'street';
+export interface Captain { of: number; k: PolicyKind; who?: number; hood?: number; since: number }
+/** Two captains on a border who leave each other alone, and have not told anybody. */
+export interface Border { id: number; a: number; b: number; hood: number; since: number }
+export type ErrandKind = 'offer' | 'warn' | 'last' | 'call';
+export interface Errand {
+  id: number; k: ErrandKind; from: number; to: number; fo: number; ao: number; day: number; due: number; pay: number;
+  pact?: { k: PactKind; against?: number; hood?: number; sum?: number }; about?: number;
+  read?: boolean; torn?: boolean; bent?: 'sweet' | 'sour'; sold: number[]; lose?: { who: number; pay: number };
+}
+export interface CityV2 {
+  heads: Record<number, Reckoning>; caps: Record<number, Captain>; pacts: Pact[]; borders: Border[]; beside: Beside[]; errands: Errand[];
+  /** Strength at each quarter's end, the last two years of it, by outfit. */
+  sizes: Record<number, number[]>;
+  /** What the player has found out, as it was on the day: by person. */
+  known: Record<number, Partial<Record<RowKey | 'own', { d: number; t: string; how: string }>>>;
+  /** Pacts and quiet deals that the player knows of. */
+  seen: number[];
+  wars: number[]; slow: Record<number, number[]>;
+  broke: Record<number, number[]>;
+  log: { d: number; o: number; who?: number; t: string; why: string; open: boolean }[];
+  carried: number; lost: number; next: number;
 }

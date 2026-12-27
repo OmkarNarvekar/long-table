@@ -3,7 +3,7 @@
 // every rule gives its default, so the base game plays exactly as it did. Nothing in here may import game systems.
 import type { NewGameOpts } from './gen';
 import type { CallCount } from './viewtypes';
-import type { Job, Outfit, Person, Venue, World } from './types';
+import type { Job, Outfit, Person, Seat, Venue, World } from './types';
 import type { JobDef, Twist } from './data/jobs';
 import type { Ctx } from './world';
 
@@ -88,6 +88,16 @@ export interface Rules {
   table: { fresh: [number, number]; most: number };
   /** What the player calls the one he answers to, where "your capo" would be wrong for his outfit whatever his rank. */
   above(w: World): string | undefined;
+  /** How much a boss makes of an account with another outfit when he thinks about war. `n` is the account itself. */
+  grudge(w: World, o: Outfit, other: Outfit, n: number): number;
+  /** The strength that others would bring to him against that one. */
+  allies(w: World, o: Outfit, against: Outfit): number;
+  /** What somebody else's place is worth to him beyond its takings. */
+  covets(w: World, o: Outfit, v: Venue): number;
+  /** What an office is worth to him beyond its use to himself. */
+  seatWorth(w: World, s: Seat, o: Outfit): number;
+  /** What bends his vote at the Commission: added to what he would have said. */
+  sway(w: World, m: { kind: string; outfit?: number; killer?: number; war?: number }, o: Outfit): number;
   /** People the yearly tidy-up must keep in detail. */
   keep(w: World): Iterable<number>;
 }
@@ -115,6 +125,11 @@ export const RULE_DEFAULTS: Rules = {
   trespass: () => true,
   table: { fresh: [0, 0], most: 5 },
   above: () => undefined,
+  grudge: (_w, _o, _other, n) => n,
+  allies: () => 0,
+  covets: () => 0,
+  seatWorth: () => 0,
+  sway: () => 0,
   keep: () => [],
 };
 export const rules: Rules = { ...RULE_DEFAULTS };

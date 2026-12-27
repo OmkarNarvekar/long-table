@@ -75,6 +75,14 @@ export const WORDS = {
   probation: w('Probation', 'New men brought in with a gang wait before they have a vote. The boss decides how long. The underboss would say one year, the consigliere three.'),
   temperature: w('The city\'s temper', 'The city fills up with crews, something sets it off, there is a bloodletting, and then it goes quiet. After that it fills up again.'),
   runsit: w('Ask, tell, or handle', 'Ask me: he comes to you first. Tell me after: he decides, and you read about it on one page a month. Handle it: he decides, and it goes in the Chronicle.'),
+  chair: w('A man\'s chair', 'The city as he sees it. He goes by what he believes, which may be wrong. You see only what you\'ve found out, and it was true on the day that you heard it.', 'Every line is something that you can work on: bring him what he needs, frighten him with somebody, or tell somebody else.'),
+  understanding: w('An understanding', 'Two outfits have agreed on something, until a day. They may leave each other alone, share a street or an official, stand together against somebody, or owe money. Somebody gave his word for both of them.', 'Either can break it. Everybody hears, and nobody believes that boss for a long time.'),
+  secretpact: w('Nobody knows', 'It was agreed in secret. The one that it\'s against would pay well to be told. It loses its worth once everybody has heard.'),
+  coat: w('In your coat', 'Big men don\'t telephone each other. Somebody walks across the city with the words. Deliver it, read it, change it, sell it, or lose it. What\'s inside is real, and so is whatever comes of it.', 'Do it well a few times, and they\'ll ask for you.'),
+  torn: w('Torn', 'It shows that somebody has been at it. He may notice. If he does, you\'ll be paid less for it.'),
+  warsides: w('Who is in it', 'A war has a man on each side who began it. Others can come in beside them, because they\'d said that they would, or because they\'d been waiting for a reason. Others sell to both.'),
+  stale: w('It may have changed', 'You heard this a good while ago. He may think something else by now.'),
+  captainwants: w('Captains', 'A captain wants something for himself, and it needn\'t suit his boss. If a war would cost him money, he\'ll be slow in it. Two on a border may have a quiet deal that neither boss has been told about.'),
 } as const;
 export type WordKey = keyof typeof WORDS;
 Object.assign(GLOSSARY, WORDS);

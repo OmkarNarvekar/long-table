@@ -159,6 +159,7 @@ export function expansionTarget(c: Ctx, o: Outfit): Venue | undefined {
     if (w.hoodState[v.hood].heat > 70) s -= 5;
     // a steel door and a man on it are seen from across the road, and there is always another bar
     if (v.owner !== undefined) { if (leaveAlone(w, v)) continue; s -= hardness(w, v) * 0.6; }
+    s += rules.covets(w, o, v);
     if (s > bestScore) { bestScore = s; best = v; }
   }
   return best;

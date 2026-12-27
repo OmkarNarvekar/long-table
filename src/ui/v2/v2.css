@@ -366,3 +366,17 @@ pattern .dotf.c12 { fill: var(--ink-3); }
 .v2-learned { margin: 6px 0 10px; padding-left: 18px; }
 .v2-home { margin: 8px 0 14px; }
 .v2-home .seg { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px; }
+
+/* The Chairs */
+.v2-chairs { display: grid; grid-template-columns: minmax(170px, 230px) minmax(0, 1fr); gap: 26px; align-items: start; }
+.v2-sitters { list-style: none; margin: 0; padding: 0; max-height: 560px; overflow: auto; }
+.v2-sitters button { display: flex; gap: 8px; align-items: center; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px dotted var(--rule, #b9ae95); padding: 6px 4px; font: inherit; color: inherit; cursor: pointer; }
+.v2-sitters button[aria-current='true'] { box-shadow: inset 3px 0 0 var(--blood, #7a1f1f); padding-left: 10px; }
+.v2-sitters .cap button { padding-left: 22px; }
+.v2-sitters small { display: block; opacity: .7; }
+.v2-chair-head { display: flex; gap: 14px; align-items: center; margin-bottom: 6px; }
+.v2-rows { margin: 8px 0 12px; }
+.v2-rows > div { display: grid; grid-template-columns: 118px minmax(0, 1fr); gap: 4px 16px; padding: 7px 0; border-bottom: 1px dotted var(--rule, #b9ae95); }
+.v2-rows dt { font-weight: 600; } .v2-rows dd { margin: 0; } .v2-rows .none { opacity: .55; font-style: italic; } .v2-rows .old { opacity: .72; }
+.v2-pacts { list-style: none; margin: 4px 0 12px; padding: 0; } .v2-pacts li { padding: 5px 0; }
+@media (max-width: 760px) { .v2-chairs { grid-template-columns: minmax(0, 1fr); gap: 12px; } .v2-sitters { display: flex; max-height: none; overflow-x: auto; gap: 4px; padding-bottom: 6px; } .v2-sitters li { flex: 0 0 172px; } .v2-sitters .cap button { padding-left: 4px; } .v2-rows > div { grid-template-columns: minmax(0, 1fr); } }
