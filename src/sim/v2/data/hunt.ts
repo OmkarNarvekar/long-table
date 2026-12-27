@@ -1,0 +1,31 @@
+// A crew that has been robbed, looking for whoever did it. {o} is that crew, {n} is the man they gave it to, {b} is whoever is blamed.
+import type { Tell } from '../types';
+
+/** What he can tell the people whose ground it is, before he goes. */
+export const TELLS: Record<Tell, { label: string; hint: string; tip: string }> = {
+  nothing: { label: 'Say nothing', hint: 'It\'s all yours. If they find out, it was an insult as well.', tip: 'They\'ll put a man on it, and he\'ll have a list. You may not be on it.' },
+  share: { label: 'Ask, and pay them a fifth', hint: 'Nobody looks for you. They\'ll expect to be asked again.', tip: 'A fifth of whatever it comes to goes to them, and they think better of you for it. They also know what you can do.' },
+  lie: { label: 'Ask, and lie about how much', hint: 'You pay on a third of it. Somebody may have counted.', tip: 'It\'s cheap, and most of the time nobody looks. If it gets out you\'ve robbed them and lied to them on the same day.' },
+  small: { label: 'Ask to do something small there', hint: 'You\'ve a reason to be on the street, and you\'re the first one they\'ll think of.', tip: 'You pay a few dollars for a few hours. The nights there go better, because nobody asks who you are. If something big goes missing on the same night, they can add up.' },
+};
+export const GAVE = ['{o} have given it to {n}, who doesn\'t say much and has a list.', '{o} want to know who. {n} has been told to find out, and to take his time.', '{n} is asking about it for {o}. He buys people a drink first.'];
+/** How high up the list. */
+export const ONLIST: [number, string][] = [[55, 'at the top of it, underlined'], [38, 'near the top'], [22, 'on it'], [10, 'on it, with a question mark'], [0, 'not on it, or in very small writing']];
+export const placed = (n: number) => ONLIST.find(([at]) => n >= at)![1];
+
+export const SEEN = ['You stood godfather, across the river, to somebody\'s seventh. There are photographs. You\'re in all of them, holding the baby towards the camera.', 'You danced with the bride\'s grandmother, twice, eleven miles away. She\'ll swear to it. She\'ll swear to it whether anybody asks her or not.', 'You lost forty hands of cards to a priest. He\'s telling everybody.'];
+export const ENVELOPE = ['You were there on Friday with what you always bring, on time, with your hat off. You said that it was a terrible thing, and that you didn\'t know what the city was coming to. {n} said that you were a gentleman.', '{n} counted the envelope, and you asked after the ones who had been robbed. You sent a fruit basket. It was a bit much, but they ate it.'];
+export const PLANTED = ['There was a glove on the step the next time that {n} looked, with a tailor\'s mark in it. It\'s a tailor who only works for {b}.', 'A matchbook, from the place where {b} play cards. {n} has it in an envelope. He hasn\'t smiled for a week, and he smiled at that.'];
+export const UNPLANTED = 'He had already looked behind that door, on Monday, and there was nothing there. Now there\'s a matchbook. {n} is wondering who would do a thing like that.';
+export const HELPED = ['You went round with {n} all afternoon, being shocked. In the end it was you who said the name, and you said it as if it hurt you.', 'You told {n} that you\'d heard something, and didn\'t like to say. He gave you a cigar. After the cigar you said it.'];
+export const UNHELPED = '{n} let you talk for an hour. Then he said that he hadn\'t told anybody about the skylight, and who had told you?';
+export const EARED = ['It cost you a bottle and most of an evening, and then somebody\'s nephew read you the list, moving his lips.', 'One of theirs owes one of yours for a dentist. That was enough.'];
+export const OWNED = ['You put it all on the table, and a bit over, and said that you hadn\'t known whose street it was. They looked at the money for a while, and at you for longer. Then somebody fetched a chair.'];
+
+export const NEVER = ['{n} has been given something else to do. {o} had the lock changed, and that was the end of it. Nobody ever knew.', '{o} have decided that it was somebody from out of town. {n} thinks so too. He has never been out of town.'];
+export const BLAMED = ['{o} have made up their minds. It was {b}. Four men went to see {v} about it on the way home from Mass. He\'ll walk by the summer. He told them that he didn\'t know what they were talking about, and he didn\'t.', '{n} gave {o} a name, and the name was {b}. {v} was on his own stairs when they found him, with a bag of oranges. He kept asking them which truck.'];
+export const AFTER = 'You\'re the only ones who know. It isn\'t the sort of thing that goes away.';
+
+/** The things that a street says about a robbery, true or not. {o} is who they point at. */
+export const CLUES = ['Somebody saw a van turning round, and it was a van that {o} use for flowers.', 'One of {o} has paid off his tab in three bars.', 'A boy who sweeps for {o} asked what time the shop shut. That was on the Monday.', 'It was done with a car jack, and that\'s how {o} do it.', 'A man was whistling. There\'s a fellow in {o} who whistles.', '{o} were all at the pictures that night, all of them, and they\'ve kept the tickets.', 'The dog didn\'t bark. {o} know that dog.', 'Somebody\'s sister goes about with one of {o}, and she has a new coat.'];
+export const TAKEN = ['the money out of four tills', 'a delivery of cigarettes, and the man\'s handcart', 'nineteen coats, on their hangers', 'the week\'s takings, out of the ice box where everybody knew that they were'];

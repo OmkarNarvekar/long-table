@@ -266,3 +266,29 @@ pattern .dotf.c12 { fill: var(--ink-3); }
 .v2-leadcard .choices { margin: 6px 0 2px; }
 .v2-met { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 16px; align-items: start; margin-bottom: 14px; }
 .v2-met p { margin: 0 0 6px; }
+/* what they have on him */
+.v2-cases { display: grid; gap: 14px; }
+.v2-case { border: 1px solid var(--rule); border-top: 3px solid var(--rule-2); padding: 12px 14px; }
+.v2-case > header { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; justify-content: space-between; margin-bottom: 6px; }
+.v2-case h3 { margin: 0; font-size: 21px; }
+.v2-sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 12px 24px; }
+.v2-side { min-width: 0; }
+.v2-side .v2-from { grid-template-columns: 46px minmax(0, 1fr); border-top: 0; }
+.v2-side .choices { margin-top: 8px; }
+.v2-side.hunt.bad .v2-listed { border-left: 3px solid var(--blood); padding-left: 9px; }
+.v2-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.v2-chip { font-family: var(--cond); font-size: 15px; line-height: 1.15; padding: 4px 9px; border: 1px solid var(--rule-2); }
+.v2-chip i { display: block; font-family: var(--serif); font-size: 13px; color: var(--ink-3); }
+.v2-chip.s1 { border-color: var(--ink-3); }
+.v2-chip.s2, .v2-chip.got { border-color: var(--blood); }
+.v2-chip.got { color: var(--blood); }
+.v2-case .desk-grid { margin-top: 10px; }
+.v2-low { max-width: 420px; margin-top: 8px; }
+.v2-suspects { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 10px 20px; margin-bottom: 10px; }
+.v2-suspects ul { margin: 4px 0; padding-left: 18px; }
+.v2-suspects p { margin: 4px 0; }
+.v2-tell { display: grid; }
+.v2-listed { display: grid; gap: 5px; margin-top: 6px; }
+.v2-listed .v2-gauge { display: grid; grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1fr); gap: 8px; align-items: center; margin: 0; }
+.v2-listed .v2-gauge .small { line-height: 1.15; }
+.v2-listed + .desk-tabs, .v2-side .desk-tabs { margin-top: 10px; }

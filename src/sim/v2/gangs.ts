@@ -217,13 +217,15 @@ function adopt(c: Ctx) {
   for (const id of Object.keys(v2(w).orgs)) { const o = w.outfits[Number(id)]; if (!o || o.dissolved) { delete v2(w).orgs[Number(id)]; delete v2(w).offices[Number(id)]; } }
 }
 
+/** A few careful men are forgotten sooner. The player's own have to see to it themselves (trail.ts). */
+const slips = (w: World, o: Outfit, tier: number) => { const b = boss(w, o); return tier < 3 || !b || hands(w, o) ? 0 : Math.max(0, skill(b, 'discretion') - 9) * 0.012; };
 /** Presence drifts to what a size deserves, and noise that nobody adds to is slowly forgotten. */
 function settle(c: Ctx) {
   const { w } = c;
   for (const o of allOutfits(w)) {
     const g = orgOf(w, o), base = [0, 82, 48, 24, 5][g.tier] + Math.min(16, venuesOf(w, o).length * 1.5);
     g.presence = lim(g.presence + (base - g.presence) * (g.presence > base ? 0.008 : 0.02));
-    g.noise.jobs = lim(g.noise.jobs * 0.94 - 0.3); g.noise.rackets = lim(g.noise.rackets * 0.985 + Math.min(1.2, venuesOf(w, o).length * 0.09));
+    g.noise.jobs = lim(g.noise.jobs * (0.94 - slips(w, o, g.tier)) - 0.3); g.noise.rackets = lim(g.noise.rackets * 0.985 + Math.min(1.2, venuesOf(w, o).length * 0.09));
     if (g.alias && g.alias.until <= w.day) g.alias = undefined;
   }
 }

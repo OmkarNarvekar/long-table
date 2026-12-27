@@ -1490,7 +1490,7 @@ function crewAfter(c: Ctx, job: Job, def: JobDef, result: Job['result'], leader:
 /** Work on ground another outfit holds. A quiet night goes unremarked; a loud one gets about, and the men who hold the ground keep the account. */
 function trespass(c: Ctx, job: Job, def: JobDef, result: Job['result'], leader: Person, o: Outfit): string | undefined {
   const { w, rng } = c;
-  if (def.victim === 'rival' || def.war || o.turf.includes(job.hood)) return undefined;
+  if (def.victim === 'rival' || def.war || o.turf.includes(job.hood) || !rules.trespass(w, job)) return undefined;
   const owner = groundOf(w, job.hood, o.id);
   if (!owner) return undefined;
   if (!rng.chance(result === 'clean' ? 0.1 : result === 'messy' ? 0.5 : 0.35)) return undefined;

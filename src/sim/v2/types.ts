@@ -162,15 +162,26 @@ export interface Face {
   scenes: string[]; seen: number; known?: boolean;
   /** Who is in each of them, by scene (see casting.ts), and which of those have been warned. */
   cast?: Record<string, number>; wary?: string[];
+  /** What he has told the people whose ground it is. */
+  tell?: Tell;
 }
 /** A small thing somebody has heard about: a night's work, with no plan and no file. */
 export interface Find { id: number; lead: Lead; hood: number; by?: number; whose: Whose; since: number; until: number }
 /** Goods in a cellar. The job they came from is still open until they are sold. */
-export interface Haul { id: number; job: number; label: string; what: string; worth: number; hot: number; since: number; hood: number; firm?: string; tip?: boolean }
+export interface Haul { id: number; job: number; label: string; what: string; worth: number; hot: number; since: number; hood: number; firm?: string; tip?: boolean; /** Promised to the people whose ground it was. */ owe?: { to: number; part: number } }
 export type BuyerKind = 'quick' | 'patient' | 'talker' | 'choosy';
 export interface Buyer { who: number; kind: BuyerKind; since: number; bought: number }
 /** Something from a job that isn't finished with him. */
-export interface Loose { id: number; kind: 'face' | 'spender' | 'unpaid' | 'insurer' | 'friends'; who: number; label: string; day: number; next: number; step: number; take: number; hood: number; firm?: string; haul?: number }
+export interface Loose { id: number; kind: 'face' | 'spender' | 'unpaid' | 'insurer' | 'friends' | 'car' | 'known' | 'room' | 'style'; who: number; label: string; day: number; next: number; step: number; take: number; hood: number; firm?: string; haul?: number; /** The job it came from (`Case.job`). */ job?: number }
+/** A job that somebody is still looking into: the police, a crew that lost by it, or both. */
+export interface Case { job: number; label: string; hood: number; day: number; take: number; /** Who was there with him. */ crew: number[]; /** The detective, and how much he still cares, 0 to 100. */ man?: number; hot: number; /** What it put on the crew's name with the police, and what they have that will stand up. */ noise: number; got: string[]; hunt?: Hunt; log: { d: number; t: string }[] }
+export type Tell = 'nothing' | 'share' | 'lie' | 'small';
+/** A crew looking for whoever did it. `list` is by outfit; the player's own is on it only when they have a reason. */
+export interface Hunt { of: number; man: number; due: number; told: Tell; list: Record<number, number>; heard?: number; did: string[]; again?: number }
+/** What really happened, for as long as somebody who was there is alive. */
+export interface Truth { id: number; label: string; of: number; blamed?: number; who: number[]; day: number; take: number }
+/** Somebody has robbed the player's own street. */
+export interface Robbed { id: number; by: number; hood: number; take: number; what: number; day: number; due: number; names: { org: number; n: number; clues: string[] }[] }
 export interface Outing {
   job: number; day: number; stage: 'who' | 'scene' | 'thing' | 'turn' | 'man' | 'more' | 'goods' | 'split' | 'morning';
   way: string; crew: number[]; care: string[]; cut: 'even' | 'big' | 'small'; story?: string; extra?: { i: number; who?: number }; hour: number; noise: number; at: number;
@@ -185,6 +196,7 @@ export interface WorkV2 {
   /** Big things that nobody knows he did: eighteen months of silence and they are his for good. */
   secret: { label: string; take: number; since: number; job: number }[];
   outing?: Outing; out?: number;
+  cases?: Case[]; truths?: Truth[]; robbed?: Robbed; /** The detective who gets his jobs. */ tec?: number; /** Everybody is staying in, until this day. */ low?: number; /** The last few jobs, by the way they were done. */ ways?: string[];
 }
 export interface V2 {
   work?: WorkV2;

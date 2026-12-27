@@ -8,6 +8,7 @@ import { Fold, Hover, Loading, money, PersonLink, Portrait, T, typo, useNav } fr
 import { useQuery } from '../hooks';
 import { ARCH_DESC, Deniables, payLine, PlanJob, Trades } from '../screens/Work';
 import { Acts, cap, Card, count, Gauge, Log, usePage, W } from './bits';
+import { Cases, LooseCard, Robbed } from './Trail';
 
 type V = NonNullable<ReturnType<typeof usePage<ReturnType<typeof workView>>>>;
 type Face = V['faces'][number];
@@ -19,7 +20,7 @@ export function V2Work() {
   const r = v.refs, planning = b.board.find((j) => j.id === plan && !j.score);
   const say = async (cmd: Parameters<typeof sim.command>[0], ok = '') => { const x = await sim.command<string>(cmd); if (x || ok) nav.toast(x || ok); nav.refresh(); };
   const idea = async (key: string, hood: number) => { const x = await sim.command<string | { job: number; score?: boolean }>({ c: 'job_own', key, hood }); if (typeof x === 'string') { nav.toast(x); return; } nav.refresh(); if (x.score) nav.score(x.job); else await sim.command({ c: 'ext', act: 'do', arg: { key: `out.go:${x.job}` } }).then((no) => { if (no) { nav.toast(`${String(no)} It's on your list now.`); } nav.refresh(); }); };
-  const n = b.board.length + v.finds.length;
+  const n = b.board.length + v.finds.length, other = v.loose.filter((l) => !v.cases.some((k) => k.job === l.job));
   return (
     <div className="work v2-work">
       <h1>The Work</h1>
@@ -30,8 +31,10 @@ export function V2Work() {
         <div><span className="k"><Hover tip="Going out on a job takes three hours, a small night takes two.">Hours today</Hover></span><span className="v">{b.you.hours} of {b.you.dayHours}</span></div>
       </div>
 
-      {v.loose.length > 0 && <><div className="tab-label blood"><span><W k="loose">NOT OVER YET</W></span></div>
-        <div className="desk-grid v2-grid">{v.loose.map((l) => <Card key={l.id} p={r[l.who]} refs={r} top={<Hover tip={l.tip}>{l.title}</Hover>} line={`About “${l.about}”`} flag={l.step >= 2 ? <><b>Soon</b><span>It won't wait much longer.</span></> : undefined} quirk={l.line} acts={l.acts} art="alley" tabs="See to it" />)}</div></>}
+      {v.robbed && <Robbed v={v.robbed} />}
+      {(v.cases.length > 0 || v.low !== undefined) && <Cases v={v} />}
+      {other.length > 0 && <><div className="tab-label blood"><span><W k="loose">NOT OVER YET</W></span></div>
+        <div className="desk-grid v2-grid">{other.map((l) => <LooseCard key={l.id} l={l} r={r} about />)}</div></>}
 
       {v.hauls.length > 0 && <><div className="tab-label"><span><W k="cellar">IN THE CELLAR</W></span></div>
         <div className="desk-grid v2-grid">{v.hauls.map((h) => <Card key={h.id} refs={r} top={h.since < 1 ? 'Since this month' : `For ${count(h.since, 'month')}`} name={typo(h.label)} rows={[{ k: 'Worth', v: money(h.worth) }]} acts={h.acts} art="car" tabs="What to do with it"><Gauge label="How badly it's wanted" n={h.hot} tone="law" word={h.word} tip="The better buyers won't touch a thing until this has come down. It comes down by itself, in weeks." /></Card>)}</div></>}
