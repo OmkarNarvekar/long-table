@@ -1191,7 +1191,7 @@ function applyFx(c: Ctx, job: Job, fx?: string): string {
   const crew = job.crew.map((id) => w.people[id]).filter(isAlive);
   const victim = P(w, job.target);
   const o = job.outfit !== null ? w.outfits[job.outfit] : undefined;
-  const civ = () => victim && isAlive(victim) ? victim : pickVictim(c, job.hood, 'civilian');
+  const named = P(w, job.about), civ = () => named && isAlive(named) ? named : victim && isAlive(victim) ? victim : pickVictim(c, job.hood, 'civilian');
   switch (fx) {
     case 'beat_civ': case 'beat_victim': { const v = civ(); if (v) { hooks.beating?.(c, pl, v); } return ''; }
     case 'kill_civ': { const v = civ(); if (v) { hooks.murder?.(c, pl, v); hooks.outrage?.(w, 8, job.outfit); } return ''; }

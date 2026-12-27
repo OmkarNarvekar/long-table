@@ -9,6 +9,7 @@ import { he, He, him, his, nm } from '../text';
 import type { Job } from '../types';
 import { FIRM_OF, FIRMS, CROOKS_OF, GONE, GONE_NOBODY, KNOWN, LEAN, LOOKED, MAN_OF, SCOUT, TOLD, WANTS, WHOSE, type Whose } from './data/whose';
 import { TIERS } from './data/tiers';
+import { castOf, castScenes, named } from './casting';
 import { newFind } from './night';
 import type { Face, WorkV2 } from './types';
 import { acts, anew, cap, free, has, isAlive, lim, me, mine, nid, noise, offers, orgOf, orgs, P, tell, v2, yearOf, type Ctx, type Part, type Person, type World, type Z } from './kit';
@@ -61,7 +62,8 @@ export function jobMade(c: Ctx, job: Job) {
   const giver = P(w, job.giver), by = giver ?? pickVictim(c, job.hood, 'civilian');
   // the family's own work needs no gossip: whoever hands it down wants what every captain wants
   const own = giver !== undefined && giver.outfitId !== null && giver.outfitId === me(w).outfitId;
-  work(w).faces[job.id] = { ...loses(c, job), by: by?.id, want: own ? undefined : anew(c, 'v2:want', WANTS).key, told: rng.int(0, TOLD.length - 1), scenes: isScore(job) ? [] : scenesFor(c, job), seen: 0 };
+  const lose = loses(c, job), scenes = isScore(job) ? [] : scenesFor(c, job);
+  work(w).faces[job.id] = { ...lose, by: by?.id, want: own ? undefined : anew(c, 'v2:want', WANTS).key, told: rng.int(0, TOLD.length - 1), scenes, seen: 0, cast: castScenes(c, job, { scenes, loser: lose.loser, by: by?.id }) };
 }
 /** Nobody took it up. Somebody else may have, and then the street says who. */
 export function jobLapsed(c: Ctx, job: Job) { const f = work(c.w).faces[job.id]; gone(c, `${labelOf(job)}, ${c.w.hoods[job.hood]?.name ?? ''}`, job.hood, JOB[job.def].pay[1] * 0.6, f?.whose === 'nobody'); delete work(c.w).faces[job.id]; }
@@ -123,7 +125,7 @@ acts('wk', {
       const { w, c, rng } = z, j = openJob(z, t)!, f = work(w).faces[t], away = knows(w, j.hood) < 35; learn(w, j.hood, 6);
       const how = anew(c, 'v2:scout', SCOUT), eyes = away && rng.chance(0.25); if (eyes) noise(w, z.o, 'jobs', 3);
       const seen = eyes ? ' The barman asked if you were from the council. He\'ll remember you.' : '';
-      if (f.seen < f.scenes.length) { const b = BEATS[f.scenes[f.seen++]]; return `${how} So that's one thing you know. ${helps(b.key).length ? `It'll want somebody for ${helps(b.key).slice(0, 2).join(', or ')}.` : 'It won\'t be a surprise now.'} You've written it down as “${b.title}”.${seen}`; }
+      if (f.seen < f.scenes.length) { const b = BEATS[f.scenes[f.seen++]], whom = castOf(w, j, b.key); return `${how} So that's one thing you know. ${helps(b.key).length ? `It'll want somebody for ${helps(b.key).slice(0, 2).join(', or ')}.` : 'It won\'t be a surprise now.'} ${whom ? `It's ${nm(whom)}, so you could go and see ${him(whom)} first.` : `You've written it down as “${b.title}”.`}${seen}`; }
       f.known = true; j.luck ??= rng.next();
       return `${how} There's nothing left to be surprised by. ${JOB[j.def].pay[1] > 0 ? j.luck > 0.66 ? 'And there\'s more in it than anybody told you.' : j.luck > 0.33 ? 'There\'s about as much in it as they said.' : 'There isn\'t as much in it as they said. There seldom is.' : 'You know what they want, and why.'}${seen}`;
     },
@@ -150,14 +152,14 @@ export function faceView(w: World, job: Job) {
   return {
     whose: f.whose, ...WHOSE[f.whose], by: isAlive(by) ? by.id : undefined, how: by && x && f.told !== undefined ? TOLD[f.told % TOLD.length].replace('{n}, {job},', jobOf(by).toLowerCase() === 'nothing' ? `${nm(by)}` : `${nm(by)}, ${jobOf(by).toLowerCase()},`) : undefined, wants: by && x ? about(by, x.line) : undefined,
     who: isAlive(loser) ? loser.id : undefined, firm: f.firm, home, know: Math.round(knows(w, job.hood)), knowWord: knowWord(knows(w, job.hood)), moves: moves(w, job, f),
-    seen: f.scenes.slice(0, f.seen).map((k) => ({ title: BEATS[k].title, text: beatText(w, { ...job, beat: k, sure: undefined }).text.split('\n\n')[1] ?? '', helps: helps(k).slice(0, 3) })), more: f.scenes.length > f.seen, known: !!f.known,
+    seen: f.scenes.slice(0, f.seen).map((k) => ({ title: BEATS[k].title, id: castOf(w, job, k)?.id, text: named(w, job, k, beatText(w, { ...job, beat: k, sure: undefined }).text.split('\n\n')[1] ?? ''), helps: helps(k).slice(0, 3) })), more: f.scenes.length > f.seen, known: !!f.known,
   };
 }
 const findPlace = (w: World, f: WorkV2['finds'][number]) => newFind.place(w, f.lead);
 export function heardView(z: Z) {
   const { w } = z, x = work(w);
   return {
-    faces: Object.fromEntries(boardOf(w).flatMap((j) => { const f = faceView(w, j); return f ? [[j.id, { ...f, acts: offers(z, j.id, 'wk.scout', 'out.go') }]] : []; })),
+    faces: Object.fromEntries(boardOf(w).flatMap((j) => { const f = faceView(w, j); return f ? [[j.id, { ...f, acts: offers(z, j.id, 'wk.scout', 'wh.see', 'out.go') }]] : []; })),
     finds: x.finds.map((f) => ({ id: f.id, ...newFind.show(w, f.lead), hood: w.hoods[f.hood].name, home: isHome(w, f.hood), knowWord: knowWord(knows(w, f.hood)), whose: f.whose, short: WHOSE[f.whose].short, tip2: WHOSE[f.whose].tip, by: isAlive(P(w, f.by)) ? f.by : undefined, days: Math.max(0, f.until - w.day), acts: offers(z, f.id, 'fd.go', 'wk.skip') })).sort((a, b) => a.days - b.days),
     look: offers(z, 0, 'wk.look'), looking: x.looking.map((l) => ({ hood: w.hoods[l.hood].name, days: Math.max(1, l.due - w.day) })), gone: [...x.gone].reverse().slice(0, 8),
     known: w.hoods.map((h) => ({ name: h.name, n: Math.round(knows(w, h.id)) })).filter((h) => h.n >= 15).sort((a, b) => b.n - a.n).slice(0, 10),
@@ -165,5 +167,5 @@ export function heardView(z: Z) {
 }
 export const heard: Part = {
   key: 'heard', day: daily,
-  keep: (w) => { const x = v2(w).work; return x ? [...Object.values(x.faces).flatMap((f) => [f.by, f.loser]), ...x.finds.map((f) => f.by)].filter((id): id is number => id !== undefined) : []; },
+  keep: (w) => { const x = v2(w).work; return x ? [...Object.values(x.faces).flatMap((f) => [f.by, f.loser, ...Object.values(f.cast ?? {})]), ...x.finds.map((f) => f.by)].filter((id): id is number => id !== undefined) : []; },
 };

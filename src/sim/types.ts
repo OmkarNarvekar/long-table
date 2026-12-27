@@ -239,6 +239,7 @@ export interface Job {
   sure?: 1 | 2;             // it had already come off when the letter opened, and the question was whether to stay for more: 2 when staying spoiled it
   luck?: number;            // how much there turned out to be, 0 to 1, when that was settled before the letter
   roll?: number;            // the dice for it, when they were thrown early
+  about?: number; // who the trouble in the middle of it is with, when that is somebody in particular (v2): what happens to a stranger happens to him
   fate?: 'clean' | 'messy' | 'failed' | 'busted'; // how it went, when the player was there and played it out: no dice are thrown
   nabbed?: number[];        // who the police have, when he was there and saw it
   held?: boolean;           // it is goods, and they are still in a cellar: there is nothing to share until they are sold

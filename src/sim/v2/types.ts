@@ -160,6 +160,8 @@ export interface Face {
   loser?: number; firm?: string;
   /** What will happen on the night, in order, and how many of those he has already seen coming. */
   scenes: string[]; seen: number; known?: boolean;
+  /** Who is in each of them, by scene (see casting.ts), and which of those have been warned. */
+  cast?: Record<string, number>; wary?: string[];
 }
 /** A small thing somebody has heard about: a night's work, with no plan and no file. */
 export interface Find { id: number; lead: Lead; hood: number; by?: number; whose: Whose; since: number; until: number }

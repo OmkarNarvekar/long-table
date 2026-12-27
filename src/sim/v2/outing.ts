@@ -10,7 +10,9 @@ import { isScore } from '../heist/build';
 import { answerBeat, approachOk, beatFits, beatText, cautionCost, cautionsFor, cautionWhy, crewCandidates, endEarly, finishJob, hasWay, labelOf, noteBeat, oddsOf, oneMoreFor, pinch, setOut, streetOf, usualPlan } from '../jobs';
 import type { Job } from '../types';
 import { nm } from '../text';
-import { buyersFor, sellNow, tally, tipPaid } from './after';
+import { FAMILIAR } from './data/casting';
+import { castOf, known, named, past, treated } from './casting';
+import { buyersFor, loose, sellNow, tally, tipPaid } from './after';
 import { DARK, HELD, HELD_LOST, LEFT, MEN, MORE, PUSH_LOST, PUSHED, RAN, THING, TURN, type ManFx } from './data/outing';
 import { about, askOf, faceView, jobAt, knowOdds, learn, work } from './heard';
 import { tired } from './night';
@@ -108,8 +110,10 @@ const STEP: Record<Outing['stage'], Step> = {
   },
   scene: (c, o, job, k) => {
     const { w } = c, f = work(w).faces[job.id], seen = !!f && o.at < f.seen; if (!beatText(w, job).opts.some((x) => x.key === k && !x.why)) return;
-    const r = answerBeat(c, job, k, seen ? SEEN : 0); if (!isAlive(me(w)) || w.player.charId !== job.leader) { shut(w); return; }
+    const beat = job.beat!, who = castOf(w, job, beat); job.about = who?.id;
+    const r = answerBeat(c, job, k, (seen ? SEEN : 0) + known(w, job, beat, k)); job.about = undefined; if (!isAlive(me(w)) || w.player.charId !== job.leader) { shut(w); return; }
     if (!r) { o.at++; next(c, o, job); return; }
+    if (who) { const t = treated(c, job, who, k, r.good, r.fx.fx); if (t.line) o.marks.push(t.line); if (t.talks) { loose(c, 'face', who.id, labelOf(job), job.hood, 0, f?.firm); o.marks.push(`${nm(who)} knows your face now, and has begun to talk about it.`); } }
     o.log.push(r.said); o.at++; o.hour += r.good ? 1 : 2; louder(o, (r.fx.heat ?? 0) * 2.5 + (r.good ? 0 : 10));
     if (r.fx.end) { over(c, o, job, r.fx.end, r.said); return; }
     if (r.fx.fx === 'arrest_one' && !job.crew.length) { over(c, o, job, 'fail', r.said); return; }
@@ -212,15 +216,17 @@ export function answer(c: Ctx, k: string): string {
 const HOURS = ['six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'midnight', 'one', 'two', 'three', 'four'];
 const DAY = ['nine', 'ten', 'eleven', 'noon', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'];
 export const noiseLine = (n: number) => (n < 15 ? 'Nobody has heard a thing' : n < 35 ? 'A curtain has moved' : n < 50 ? 'Somebody is listening' : n < 75 ? 'People are awake' : 'The whole street is at the window');
+interface Doing { title?: string; seen: boolean; text: string; opts: { key: string; label: string; hint?: string; odds?: string; p?: number; block?: string }[]; /** Who it is, what he remembers about you, and if he was expecting you. */ who?: number; past?: string; wary?: boolean }
 export function outingView(z: Z) {
   const { w } = z, at = outNow(w); if (!at) return null; const { o, job } = at, def = JOB[job.def], f = work(w).faces[job.id], d = dark(job), hrs = d ? HOURS : DAY, h = Math.min(hrs.length - 1, o.hour);
   const opt = (key: string, label: string, hint?: string, p?: number, block?: string) => ({ key, label, hint, odds: p === undefined ? undefined : oddsWord(p), p, block });
   const seen = !!f && o.at < f.seen, face = faceView(w, job), man = P(w, o.man?.who), ask = askOf(w, f), up = above(w), odds = oddsOf(w, job, o.way, o.stage === 'who' ? o.crew : undefined, o.cut, o.care);
-  const beatOpts = () => beatText(w, job).opts.map((x) => opt(x.key, x.label, [x.hint, x.facts?.because].filter(Boolean).join(' '), x.facts?.odds !== undefined ? lim(x.facts.odds / 100 + (seen && o.stage === 'scene' ? SEEN : 0), 0, 0.97) : undefined, x.why ? (x.why.startsWith('$') ? `You haven't got ${x.why}.` : 'You\'ve nobody to go to.') : undefined));
+  const beatOpts = () => beatText(w, job).opts.map((x) => opt(x.key, x.label, [x.hint, x.facts?.because].filter(Boolean).join(' '), x.facts?.odds !== undefined ? lim(x.facts.odds / 100 + (o.stage === 'scene' ? (seen ? SEEN : 0) + known(w, job, job.beat!, x.key) : 0), 0, 0.97) : undefined, x.why ? (x.why.startsWith('$') ? `You haven't got ${x.why}.` : 'You\'ve nobody to go to.') : undefined));
   const text = () => beatText(w, job).text.split('\n\n').slice(1).join(' ');
   const T = THING[def.cat], th = o.stage === 'thing' ? chance(w, o, job) : 0, worth = Math.round((odds.pay[0] + (job.luck ?? 0.5) * (odds.pay[1] - odds.pay[0])) * (job.payMod ?? 1) / 10) * 10;
   const M = o.extra && MORE[d ? 'dark' : 'day'][o.extra.i], S = o.man && MEN.find((x) => x.trait === o.man!.key), men = crewOf(w, job);
-  const doing = o.stage === 'scene' ? { title: BEATS[job.beat!]?.title, seen, text: text(), opts: beatOpts() }
+  const who = o.stage === 'scene' ? castOf(w, job, job.beat) : undefined;
+  const doing: Doing | undefined = o.stage === 'scene' ? { title: BEATS[job.beat!]?.title, seen, who: who?.id, past: who && (past(w, who) ?? (FAMILIAR.has(job.beat!) ? 'It was a long time ago.' : undefined)), wary: !!f?.wary?.includes(job.beat!), text: named(w, job, job.beat!, text()), opts: beatOpts() }
     : o.stage === 'thing' ? { title: undefined, seen: false, text: fill(w, job, T.x[job.id % T.x.length]), opts: [opt('plan', T.plan.label, T.plan.hint, th), opt('slow', T.slow.label, T.slow.hint, lim(th + BY.slow.odds, 0, 0.97)), opt('all', T.all.label, T.all.hint, lim(th + BY.all.odds, 0.05, 1))] }
     : o.stage === 'turn' ? { title: 'It has turned', seen: false, text: o.log[o.log.length - 1] ?? '', opts: [opt('run', 'Everybody home, now', 'You leave it all where it is, and nobody is caught.'), opt('push', 'Finish it', 'If it goes wrong now, somebody will be going downtown.', chance(w, o, job, -0.1)), ...(men.length ? [opt('door', 'Hold the door yourself, and send them out', 'Half of it goes with them. They won\'t forget it, whatever happens to you.', doorOdds(w)), ...men.map((p) => opt(`leave:${p.id}`, `Go without ${p.first}`, 'It all comes home, and one of you doesn\'t. Everybody will have seen you do it.'))] : [])] }
     : o.stage === 'man' && S && man ? { title: undefined, seen: false, text: fill(w, job, S.x, man), opts: S.opts.map((x) => opt(x.key, fill(w, job, x.label, man), fill(w, job, x.hint, man), x.base === undefined ? undefined : manOdds(w, x))) }

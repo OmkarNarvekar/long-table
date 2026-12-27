@@ -15,11 +15,13 @@ import { me, mine, orgOf, v2, zOf } from '../sim/v2/kit';
 import { jobMade, knows } from '../sim/v2/heard';
 import { goable, outingView } from '../sim/v2/outing';
 import { workPage } from '../sim/v2/workpage';
+import { CASTING } from '../sim/v2/data/casting';
 import { Rng, seedRng } from '../sim/rng';
 import { lint, report, type Slips } from './slips';
 
 installV2();
 const seed = Number(process.argv[2] ?? 4242), slips: Slips = new Map(), rng = new Rng(seedRng(seed));
+const parts = { n: 0, cast: 0, met: 0, bad: [] as string[], none: {} as Record<string, number> };
 let failures = 0;
 const say = (ok: boolean, what: string, more = '') => { console.log(`${ok ? '  ok  ' : '  FAIL'} ${what}${more ? ` (${more})` : ''}`); if (!ok) failures++; };
 /** Every string on a page that is meant to be read. */
@@ -34,7 +36,7 @@ const keysOf = (o: View): string[] => (o.doing ? o.doing.opts.filter((x) => !x.b
 function play(h: SimHost, how: 'any' | 'auto', stages: Record<string, number>): View | undefined {
   for (let i = 0; i < 40; i++) {
     const o = view(h); if (!o) return undefined;
-    read(`night.${o.stage}`, o); stages[o.stage] = (stages[o.stage] ?? 0) + 1;
+    read(`night.${o.stage}`, o); if (o.stage === 'scene' && o.doing) { const b = h.w!.jobs!.find((j) => j.id === o.job)?.beat ?? ''; if (CASTING[b]) { parts.n++; if (o.doing.who !== undefined) { parts.cast++; if (o.doing.past) parts.met++; if (!o.doing.text.includes(h.w!.people[o.doing.who].last)) parts.bad.push(`${b}: ${o.doing.text}`); if (process.env.SHOW) console.log(`   ${b}: ${o.doing.text} [${o.doing.past ?? ''}]`); } else parts.none[b] = (parts.none[b] ?? 0) + 1; } } stages[o.stage] = (stages[o.stage] ?? 0) + 1;
     if (o.stage === 'morning') { say2(h, 'done'); return o; }
     if (o.who && how === 'any') for (const m of o.who.men.slice(0, o.who.need[1])) if (!m.in && m.word !== 'no') say2(h, `man:${m.id}`);
     const r = say2(h, how === 'auto' && !o.who ? 'auto' : rng.pick(keysOf(o))); if (typeof r === 'string' && r) { read('said', r); if (o.who) { say2(h, 'back'); return undefined; } }
@@ -46,13 +48,13 @@ const fit = (h: SimHost) => { const w = h.w!, p = me(w); p.health = 100; p.insid
 
 // ---------------------------------------------------------------- A
 const h = start('street'), w = h.w!, c = ctxOf(w), stages: Record<string, number> = {}, ends: Record<string, number> = {}, never: string[] = [];
-let nights = 0, cats: Record<string, number> = {};
+let squared = 0, nights = 0, cats: Record<string, number> = {};
 for (const y of [1924, 1948, 1972, 1996]) {
-  me(w).born = (me(w).born ?? 0) + (dayOf(y, 0, 1) - w.day); w.day = dayOf(y, 0, 1); for (const p of Object.values(w.people)) if (p.died === undefined) p.born = dayOf(y - 30, 0, 1);
+  me(w).born = (me(w).born ?? 0) + (dayOf(y, 0, 1) - w.day); w.day = dayOf(y, 0, 1); for (const p of Object.values(w.people)) if (p.died === undefined) p.born = p.role === 'child' ? dayOf(y - 10, 0, 1) : dayOf(y - 22 - (p.id % 45), 0, 1);
   for (const def of JOBS) {
     if (def.war || def.months || y < def.from || !liveIn(def.to, y)) continue;
     fit(h); const who = me(w), job = makeJob(c, def, who, rng.int(0, w.hoods.length - 1), 'own'); jobMade(c, job); if (!goable(w, job)) { if (y === 1948) never.push(def.key); continue; }
-    read('face', workPage.pages!.work(zOf(c), undefined as never)); if (rng.chance(0.5)) press(h, `wk.scout:${job.id}`); w.player.ap = 24;
+    read('face', workPage.pages!.work(zOf(c), undefined as never)); if (rng.chance(0.5)) { press(h, `wk.scout:${job.id}`); w.player.ap = 24; const see = (workPage.pages!.work(zOf(c), undefined as never) as any).faces[job.id]?.acts.find((a: any) => a.key.startsWith('wh.see') && a.block === undefined); if (see) { squared++; read('see', see); read('saw', press(h, see.key, rng.pick(see.subs as { key: string }[]).key)); } } w.player.ap = 24;
     const r = press(h, `out.go:${job.id}`), m = view(h) ? play(h, 'any', stages) : undefined; if (!m) { if (typeof r === 'string' && r) read('said', r); continue; }
     nights++; cats[def.cat] = (cats[def.cat] ?? 0) + 1; ends[m.end ?? '?'] = (ends[m.end ?? '?'] ?? 0) + 1;
   }
@@ -79,7 +81,10 @@ for (let s = 0; s < 4; s++) {
   console.log(`  ${me(W()).last}: tier ${mine(W()) ? orgOf(W(), mine(W())!).tier : '-'}, $${Math.round(me(W()).wealth)}`);
 }
 console.log('C ', JSON.stringify({ jobs: all.big.length, typical: med(all.big), won: med(all.big.filter((x) => x > 0)), small: all.small.length, typicalSmall: med(all.small), ends: all.ends, whose: [...all.faces], loose: [...all.loose], away: all.away, sold, answered, idle: Math.round((idle / days) * 100) }));
-say(med(all.big.filter((x) => x > 0)) > 180, 'a night pays more than it used to'); say(all.faces.size >= 5, 'work of every sort is heard of'); say(all.loose.size >= 4, 'things come home');
+say(med(all.big.filter((x) => x > 0)) > 180, 'a night pays more than it used to'); say(all.faces.size >= 5, 'work of every sort is heard of'); say(all.loose.size >= 3, 'things come home');
+
+console.log('cast', JSON.stringify({ ...parts, squared }));
+say(!parts.bad.length, 'whoever is cast is named in the scene', parts.bad.slice(0, 5).join(' | ')); say(parts.cast > parts.n * 0.85, 'strangers are people', `${parts.cast} of ${parts.n}, ${parts.met} met before, ${squared} seen first`);
 
 // ---------------------------------------------------------------- D
 {

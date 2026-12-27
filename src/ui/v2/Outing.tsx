@@ -32,7 +32,7 @@ function OutingOverlay() {
           {v.crew.length > 0 && <div className="v2-with">{v.crew.map((id) => v.refs[id] && <span key={id}><Portrait p={v.refs[id]} size={30} />{v.refs[id].first}</span>)}</div>}
         </div>}
         {v.who && <Who v={v} busy={busy} go={go} />}
-        {v.doing && <>{v.doing.title && <h2>{typo(v.doing.title)}</h2>}{v.doing.seen && <p className="v2-seen">You knew about this one. <Hover tip="You went to look beforehand, so everything you try here has a better chance.">It helps.</Hover></p>}<p className="v2-beat">{typo(v.doing.text)}</p>
+        {v.doing && <>{v.doing.title && <h2>{typo(v.doing.title)}</h2>}{v.doing.seen && <p className="v2-seen">You knew about this one. <Hover tip="You went to look beforehand, so everything you try here has a better chance.">It helps.</Hover></p>}{v.doing.who !== undefined && v.refs[v.doing.who] ? <div className="v2-met"><Portrait p={v.refs[v.doing.who]} size={76} /><div><p className="v2-beat">{typo(v.doing.text)}</p><p className="small"><PersonLink p={v.refs[v.doing.who]} />. {v.doing.past ? <><Hover tip="What you've done before is remembered, and it changes how this goes.">You've met.</Hover> {typo(v.doing.past)}</> : "You've never met."}{v.doing.wary && <span className="blood"> You've been to talk about it, and it went badly. You're expected.</span>}</p></div></div> : <p className="v2-beat">{typo(v.doing.text)}</p>}
           <div className="choices">{v.doing.opts.map((o) => <button key={o.key} className="act" disabled={busy || !!o.block} onClick={() => go(o.key)}><span className="l">{typo(o.label)}</span>{(o.block ?? o.hint) && <span className="h">{typo(o.block ?? o.hint ?? '')}</span>}{o.odds && <span className="m">{cap(o.odds)}</span>}</button>)}</div>
           {v.worth !== undefined && <p className="small ink2">You're holding about {money(v.worth)} worth.</p>}
         </>}
@@ -60,7 +60,7 @@ function Who({ v, busy, go }: { v: V; busy: boolean; go: (k: string) => void }) 
   return <>
     <h2>{v.dark ? 'Tonight' : 'Today'}</h2>
     {f && <p className="ink2">{f.how ? `${typo(f.how)} ` : ''}{typo(f.line)}</p>}
-    {f && f.seen.length > 0 && <div className="v2-known"><b><W k="scouting">What you know is coming</W></b><ul>{f.seen.map((s) => <li key={s.title}><b>{s.title}.</b> {s.helps.length > 0 ? `You'd want somebody for ${s.helps.join(', or ')}.` : ''}</li>)}</ul>{f.more && <span className="small">There's something else, and you haven't seen it.</span>}</div>}
+    {f && f.seen.length > 0 && <div className="v2-known"><b><W k="scouting">What you know is coming</W></b><ul>{f.seen.map((s) => <li key={s.title}><b>{s.title}</b>{s.id !== undefined && v.refs[s.id] && <>: {v.refs[s.id].first} {v.refs[s.id].last}</>}. {s.helps.length > 0 ? `You'd want somebody for ${s.helps.join(', or ')}.` : ''}</li>)}</ul>{f.more && <span className="small">There's something else, and you haven't seen it.</span>}</div>}
     {f && f.seen.length === 0 && f.more && <p className="small blood">You haven't been to look at it. Something is going to surprise you.</p>}
     <div className="tab-label"><span>HOW</span></div>
     <div className="v2-ways">{w.ways.map((a) => <button key={a.key} className={`act${a.on ? ' in' : ''}`} aria-pressed={a.on} disabled={busy || !!a.block} onClick={() => go(`way:${a.key}`)}><span className="l">{typo(a.label)}</span><span className="h">{typo(a.block ?? a.hint)}</span>{a.cost ? <span className="m">{money(a.cost)} first</span> : null}</button>)}</div>
