@@ -82,6 +82,8 @@ export interface Rules {
   reach(w: World, p: Person, hood: number, near: number): number;
   /** How much of a job's heat comes home with the men who did it, from 0 to 1. The neighbourhood it happened in feels all of it. */
   follows(w: World, job: Job): number;
+  /** Does the outfit whose ground it is find out by a roll of the dice? */
+  trespass(w: World, job: Job): boolean;
   /** The Corner's table: how many new people come in a month however many are still waiting, and how many can wait at once. */
   table: { fresh: [number, number]; most: number };
   /** What the player calls the one he answers to, where "your capo" would be wrong for his outfit whatever his rank. */
@@ -110,6 +112,7 @@ export const RULE_DEFAULTS: Rules = {
   carry: () => undefined,
   reach: (_w, _p, _hood, near) => near,
   follows: () => 1,
+  trespass: () => true,
   table: { fresh: [0, 0], most: 5 },
   above: () => undefined,
   keep: () => [],

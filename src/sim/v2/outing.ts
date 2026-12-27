@@ -12,6 +12,9 @@ import type { Job } from '../types';
 import { nm } from '../text';
 import { FAMILIAR } from './data/casting';
 import { castNow, castOf, known, past, treated } from './casting';
+import { askable, FEE, leave, tellView } from './hunt';
+import type { Tell } from './types';
+import { TELLS } from './data/hunt';
 import { buyersFor, loose, sellNow, tally, tipPaid } from './after';
 import { DARK, HELD, HELD_LOST, LEFT, MEN, MORE, PUSH_LOST, PUSHED, RAN, THING, TURN, type ManFx } from './data/outing';
 import { about, askOf, faceView, jobAt, knowOdds, learn, work } from './heard';
@@ -32,7 +35,7 @@ const fill = (w: World, job: Job, s: string, p?: Person) => { const v = w.venues
 /** How the thing itself stands: the crew and the way in, the streets, the hour, and how much noise there has been. */
 function chance(w: World, o: Outing, job: Job, by = 0): number {
   const late = Math.max(0, o.hour - MIDNIGHT) * (dark(job) ? 0.05 : 0.02);
-  return lim(oddsOf(w, job).p + knowOdds(w, job.hood) + by - late - o.noise / 400, 0.05, 0.96);
+  return lim(oddsOf(w, job).p + knowOdds(w, job.hood) + leave(w, job) + by - late - o.noise / 400, 0.05, 0.96);
 }
 const louder = (o: Outing, n: number) => { o.noise = lim(o.noise + n); };
 const pays = (job: Job, n: number) => { job.payMod = (job.payMod ?? 1) * n; };
@@ -103,12 +106,13 @@ const STEP: Record<Outing['stage'], Step> = {
     if (op === 'way' && ways(w, job).some((a) => a.key === arg)) { o.way = arg; return; }
     if (op === 'care' && cautionsFor(job).some((x) => x.key === arg && !x.days)) { o.care = o.care.includes(arg) ? o.care.filter((x) => x !== arg) : [...o.care, arg]; return; }
     if (op === 'man') { const id = Number(arg), most = JOB[job.def].crew[1]; if (o.crew.includes(id)) o.crew = o.crew.filter((x) => x !== id); else if (o.crew.length < most && crewCandidates(w, job).some((x) => x.id === id && x.word !== 'no')) o.crew = [...o.crew, id]; return; }
+    if (op === 'tell' && arg in TELLS && askable(w, job)) { const f = work(w).faces[job.id]; if (f) f.tell = arg as Tell; return; }
     if (k !== 'go') return;
-    const care = o.care.map((x) => CAUTION[x]).filter(Boolean), hours = 3 + care.reduce((n, x) => n + (x.hours ?? 0), 0), cost = care.reduce((n, x) => n + cautionCost(w, job, x), 0), way = ways(w, job).find((a) => a.key === o.way);
+    const care = o.care.map((x) => CAUTION[x]).filter(Boolean), hours = 3 + care.reduce((n, x) => n + (x.hours ?? 0), 0), cost = care.reduce((n, x) => n + cautionCost(w, job, x), 0) + (work(w).faces[job.id]?.tell === 'small' && askable(w, job) ? FEE(w) : 0), way = ways(w, job).find((a) => a.key === o.way);
     if ((w.player.ap ?? 0) < hours) return `It takes ${hours} hours, and you haven't got them today.`;
     if (cost + (way?.cost ?? 0) > me(w).wealth) return `That comes to ${$(cost + (way?.cost ?? 0))} before you've started, and you haven't got it.`;
     const r = setOut(c, job, o.way, o.crew); if ('why' in r) return r.why;
-    spendHours(w, hours); if (cost) { me(w).wealth -= cost; (w.ledger ??= []).push({ day: w.day, line: 'being careful on a job', amount: -cost }); }
+    spendHours(w, hours); if (cost) { me(w).wealth -= cost; (w.ledger ??= []).push({ day: w.day, line: 'arrangements before a job', amount: -cost }); }
     job.cautions = care.length ? care.map((x) => x.key) : undefined; o.hour = 1;
     if (r.no.length) o.log.push(`${list(r.no.map((p) => p.first))} didn't come. ${r.no.length > 1 ? 'They' : 'Somebody'} sent a message about a sore throat.`);
     if (r.whose) o.log.push(r.whose.trim());
@@ -245,7 +249,7 @@ export function outingView(z: Z) {
     face, crew: men.map((p) => p.id), worth: o.end && o.stage !== 'morning' && def.pay[1] > 0 ? worth : undefined, doing,
     who: o.stage === 'who' ? {
       ways: ways(w, job).map((a) => ({ key: a.key, label: a.label, hint: a.hint, on: a.key === o.way, cost: a.cost, block: approachOk(w, job, a, z.me) })), need: def.crew, roles: [...new Set([...def.roles, ...(ways(w, job).find((a) => a.key === o.way)?.roles ?? [])])].map((r) => ({ label: ROLE_LABEL[r], missing: odds.missing.includes(r) })),
-      men: crewCandidates(w, job).map((x) => ({ id: x.id, in: o.crew.includes(x.id), word: x.word, why: x.why, roles: x.roles.map((r) => ROLE_LABEL[r]), odd: MEN.find((m) => has(w.people[x.id], m.trait))?.trait })), odds: oddsWord(lim(odds.p + knowOdds(w, job.hood))), p: lim(odds.p + knowOdds(w, job.hood)), pay: odds.pay, danger: odds.danger, notes: odds.notes,
+      men: crewCandidates(w, job).map((x) => ({ id: x.id, in: o.crew.includes(x.id), word: x.word, why: x.why, roles: x.roles.map((r) => ROLE_LABEL[r]), odd: MEN.find((m) => has(w.people[x.id], m.trait))?.trait })), odds: oddsWord(lim(odds.p + knowOdds(w, job.hood) + leave(w, job))), p: lim(odds.p + knowOdds(w, job.hood) + leave(w, job)), tell: tellView(w, job), pay: odds.pay, danger: odds.danger, notes: odds.notes,
       care: cautionsFor(job).filter((x) => !x.days).map((x) => ({ key: x.key, label: x.label, hint: cautionWhy(w, job, x, z.me) ?? x.hint, on: o.care.includes(x.key), off: !!cautionWhy(w, job, x, z.me), cost: cautionCost(w, job, x), hours: x.hours ?? 0 })), hours: 3 + o.care.reduce((n, x) => n + (CAUTION[x]?.hours ?? 0), 0), have: w.player.ap ?? 0,
     } : undefined,
     goods: o.stage === 'goods' ? { worth, rows: buyersFor(z.c).map((b) => ({ ...b, pays: Math.round(worth * b.rate / 10) * 10 })) } : undefined,

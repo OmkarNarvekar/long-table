@@ -63,7 +63,7 @@ export function installV2() {
   installWork();
   extend(second, {
     // nothing on the board or on his plate is counted for him: hours, hurt men and people are the only limits
-    boardMost: Infinity, carry: (w) => (w.v2 ? 999 : undefined), follows: (w, job) => (w.v2 ? follows(w, job) : 1),
+    boardMost: Infinity, carry: (w) => (w.v2 ? 999 : undefined), follows: (w, job) => (w.v2 ? follows(w, job) : 1), trespass: (w, job) => !w.v2 || !!w.player.auto || !w.v2.work?.faces[job.id],
     // work turns up all over the city. How near it is counts for less than how well he knows the streets
     scene: (w, job, beat, text) => (w.v2 ? namedScene(w, job, beat, text) : text),
     reach: (w, p, hood, near) => (w.v2 && p.id === w.player.charId ? Math.max(near, 0.12 + knows(w, hood) * 0.005) : near),
