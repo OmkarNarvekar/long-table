@@ -28,6 +28,8 @@ const AX: [Axis, string, string][] = [['love', 'Love', 'What the street feels fo
 
 export interface CornerView {
   none?: string; locked?: string; hood: number; table: number; tableAt: string;
+  /** How many of his places want something from him now, in every part of town. */
+  placeAsks: number;
   hoods: { id: number; name: string; calls: number; soon: boolean; table: boolean; places: number }[];
   name: { nick?: string; type?: string; line: string; tip: string; opens?: string; shuts?: string; end?: string; since?: string; axes: { k: string; n: number; tip: string }[]; next?: string; past: string[] };
   street: { year: number; look: number[]; month: number; heat: number; years: { y: number; s: number[] }[]; places: { id: number; name: string; kind: string; tier: number; yours: boolean; raid: boolean; shut: boolean }[]; people: { ref: PersonRef; why: string; feel: string }[]; signs: { t: string; on: boolean; why: string }[]; respect: number; fear: number; bar?: string };
@@ -115,6 +117,7 @@ export function cornerView(w: World, hood?: number, venue?: number): CornerView 
   const d = dreamDef(k.dream?.k);
   return {
     locked: busy(w), none: own.length || pl.outfitId !== null ? undefined : 'You\'re nobody\'s man, and you have no room of your own. The street is there all the same. Get in with somebody, or get hold of a place, and people will start to come.',
+    placeAsks: own.filter((x) => x.ask && x.ask.due > w.day).length,
     hood: h, table: k.hood, tableAt: at ? at.name : 'a stool in somebody else\'s bar',
     hoods: hs.map((id) => ({ id, name: w.hoods[id].name, calls: callsIn(id), soon: k.waiting.some((x) => k.seats > 0 && P(w, x.who)?.hood === id && x.until - w.day <= 32) || k.raids.some((r) => r.known >= 3 && venueOf(w, r.venue)?.hood === id), table: id === k.hood, places: own.filter((x) => x.hood === id).length })),
     name: { nick: k.nick, type: t?.name, line: t?.line ?? 'Nobody has a name for you yet. It takes a year or so, and they will make it out of what you do.', tip: t?.tip ?? '', opens: t?.opens, shuts: t?.shuts, end: t?.end, since: k.typeSince !== undefined && t ? fmtMonth(k.typeSince) : undefined, axes: AX.map(([a, l, tip]) => ({ k: l, n: Math.round(k.axis[a] ?? 0), tip })), next: fit[0] && fit[0].k !== k.type && fit[0].n > 15 ? TYPES[fit[0].k].name.toLowerCase() : undefined, past: (k.names ?? []).slice(0, -1).map((x) => `“${x.n}”, ${fmtMonth(x.d)}`) },

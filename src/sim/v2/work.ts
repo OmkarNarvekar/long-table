@@ -10,7 +10,7 @@ import type { World } from '../types';
 import type { Ctx } from '../world';
 import { AFTER, CATCHES, COMPANY, KINDS, OPENINGS, PEOPLE, QUIET_SKINS, RESKINS, TROUBLES, WAYS, type Company, type Reskin, type X } from './data/work';
 import { defOf, taleOf } from './data/work/kind';
-import { QUIET, QUIET_BEATS, quietTale } from './data/work/quiet';
+import { QUIET, INSPECTOR, QUIET_BEATS, quietTale } from './data/work/quiet';
 import { Cap } from '../text';
 
 /** How far back the board looks. There are enough kinds now to go two years without one coming round again. */
@@ -93,10 +93,11 @@ export function premise(c: Ctx, def: JobDef, _hood: number, usual: () => Twist |
 export function installWork() {
   addWork(KINDS.map(defOf));
   addWork(QUIET); for (const q of QUIET) TALES[q.key] = quietTale();
-  for (const b of QUIET_BEATS) BEATS[b.key] = b;
+  for (const b of [...QUIET_BEATS, INSPECTOR]) BEATS[b.key] = b;
   for (const k of KINDS) { TALES[k.key] = taleOf(k); skins[k.key] = k.skin; }
   for (const { company: _company, ...t } of TROUBLES) BEATS[t.key] = { ...t, crew: t.crew ?? /\{crew1\}/.test(JSON.stringify(t)) };
   for (const [arch, lines] of Object.entries(OPENINGS)) OPEN[arch]?.push(...lines);
+  for (const def of JOBS) if (def.cat !== 'politics') def.beats = def.beats.map((b) => (b === 'inspector' ? INSPECTOR.key : b));
   for (const def of JOBS) {
     if (def.war || def.cat === 'heist') continue;
     for (const { with: cats, not, win, ...a } of WAYS) {

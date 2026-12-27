@@ -36,7 +36,7 @@ export function CornerScreen() {
   useEffect(() => { if (places && !places.some((p) => p.yours && p.id === venue)) setVenue(places.find((p) => p.yours)?.id); }, [hoodNow, places?.map((p) => (p.yours ? p.id : '')).join()]);
   if (!v) return <Loading what="Walking down the street" />;
   const past = v.street.years.find((y) => y.y === year), h = v.hoods.find((x) => x.id === v.hood)!, calls = v.court.seats > 0 ? v.court.cards.length : 0, soon = v.court.cards.some((c) => c.flag?.soon);
-  const TABS: [Tab, string, number?][] = [['table', 'Table', calls + v.raids.length], ['rackets', 'Rackets'], ['money', 'Money', v.angles.filter((a) => a.flag).length], ['street', 'Street'], ['name', 'Name']];
+  const TABS: [Tab, string, number?][] = [['table', 'Table', calls + v.raids.length], ['rackets', 'Rackets', v.placeAsks], ['money', 'Money', v.angles.filter((a) => a.flag).length], ['street', 'Street'], ['name', 'Name']];
   const pick = (id: number) => { setVenue(id); setTab('rackets'); };
   return (
     <div className="corner">
@@ -63,7 +63,7 @@ export function CornerScreen() {
       {v.none && <p className="notice calm">{v.none}</p>}
       {v.locked && <p className="notice">{v.locked}</p>}
       <nav className="corner-tabs" role="tablist" aria-label="The Corner">
-        {TABS.map(([k, l, n]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}{!!n && <em className={k === 'table' && (soon || v.raids.some((r) => r.known >= 3)) ? 'soon' : ''}>{n}</em>}</button>)}
+        {TABS.map(([k, l, n]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}{!!n && <em title={k === 'table' ? `${n} at the table: people waiting to see you, and places under threat` : k === 'rackets' ? `${n} of your places want something from you` : `${n} to look at`} className={k === 'table' && (soon || v.raids.some((r) => r.known >= 3)) ? 'soon' : ''}>{n}</em>}</button>)}
       </nav>
       {tab === 'table' && <Table v={v} act={act} busy={busy} />}
       {tab === 'rackets' && <RacketsBody hood={v.hoods.length > 1 ? v.hood : undefined} id={venue} onPick={setVenue} extra={v.place && <Inside p={v.place} v={v} act={act} busy={busy} />} />}

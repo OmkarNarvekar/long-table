@@ -289,7 +289,7 @@ sim/corner/reach.ts [8] Two questions about what is his that would make circles 
 sim/corner/rules.ts [3] Is there a rule about it? Asked from all over, so it stands on its own.
 sim/corner/types.ts [46] What the save keeps about the player's corner. All of it is plain JSON, and every part is optional.
 sim/corner/types2.ts [158] The kinds of man the street says he is. Nobody picks one. What he does adds up along a few lines (kit.ts `deed`), and the type
-sim/corner/view.ts [184] The Corner page, read out of everything in this folder, and the one door that all its buttons come in by. People are shown on the
+sim/corner/view.ts [187] The Corner page, read out of everything in this folder, and the one door that all its buttons come in by. People are shown on the
 
 ## src/sim/force
 sim/force/arcs.ts [9] What the three police stories share (threads/file.ts, threads/squad.ts, threads/blue.ts): how long before one of a kind may come
@@ -451,7 +451,7 @@ sim/v2/types.ts [219] The state of the second edition, kept in one place on the 
 sim/v2/views.ts [76] What the pages of v2 that are about the whole city, or the whole outfit, ask for.
 sim/v2/waiting.ts [30] The numbers beside the pages in the menu: who is waiting for the player to say something, and how soon. One row for each page.
 sim/v2/warboard.ts [388] The war board. The base game fights the war month by month: fronts, hunts, men in hiding. This lays the whole of it out so that
-sim/v2/work.ts [108] The shuffler. A job on the player's board is put together from parts, so that the same kind of work comes back as something
+sim/v2/work.ts [109] The shuffler. A job on the player's board is put together from parts, so that the same kind of work comes back as something
 sim/v2/workpage.ts [7] The Work page of v2: what has been heard, what isn't over yet, and what became of the rest.
 
 ## src/sim/v2/data
@@ -481,7 +481,7 @@ sim/v2/data/work/kinds1.ts [139] New kinds of work for gunmen, drivers, lookouts
 sim/v2/data/work/kinds2.ts [220] New kinds of work for the men who open things, the men who get into places, and the men who are owed a favour downtown.
 sim/v2/data/work/kinds3.ts [130] New kinds of work for talkers, bookkeepers, and anybody with a boat, a camera or a good telephone voice.
 sim/v2/data/work/lines.ts [254] What is added to a job once it has a target: somebody who is in the way of it, a catch, and what came of it afterwards.
-sim/v2/data/work/quiet.ts [36] The big things that a few careful people can do, and that nobody ever finds out about. They are jobs like any other (see
+sim/v2/data/work/quiet.ts [41] The big things that a few careful people can do, and that nobody ever finds out about. They are jobs like any other (see
 sim/v2/data/work/quietskins.ts [42] What each of the big quiet jobs can turn up as (see reskins.ts for how a row works). What is taken is always the `sale` of its
 sim/v2/data/work/reskins.ts [197] The old kinds of work, turned up as something else. A job takes one title, one sentence and one {x} from its row, and lines.ts
 sim/v2/data/work/troubles.ts [71] Things that can turn up in the middle of any job, besides the base game's ten. `company` keeps one to the work it suits.
@@ -501,8 +501,10 @@ ui/v2/Law.tsx [40] The Department in v2: how much noise you make, who keeps the 
 ui/v2/MyWars.tsx [35] My Wars: you against one other captain, and the gangs who are fighting because of somebody else.
 ui/v2/Night.tsx [53] A night, by the hour. The clock stops, and the street goes dark one window at a time.
 ui/v2/Outfits.tsx [121] Everybody else: the Long Table seen from the door, the ones along the wall, and the ones outside on the pavement.
+ui/v2/Outing.tsx [74] A job, played out on the night. The same dark street as a small night, with a file on what was seen beforehand, how much noise
 ui/v2/Start.tsx [13] The ways in, for v2: the three that begin with nothing come first, and are told as v2 plays them.
 ui/v2/Street.tsx [83] The Corner in v2. While you are small it opens on the step: your few, the beat cop, the kids across the street. What you hold is
+ui/v2/Work.tsx [120] The Work in v2. Everything there is to do, large or small, is a lead: somebody told you, somebody loses by it, and you go and d...
 ui/v2/bits.tsx [80] The small pieces that every v2 page is made of: fetching a page, a person's card, a list of things to press, a gauge.
 ui/v2/index.tsx [21] The second edition's screens. What is not listed here is the base game's own page.
 ui/v2/menu.ts [21] The side menu of v2: your own business, the family's, and the pages that open as you rise. To add a page, add a row.
