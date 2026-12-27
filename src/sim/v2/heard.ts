@@ -125,7 +125,7 @@ acts('wk', {
       const seen = eyes ? ' The barman asked if you were from the council. He\'ll remember you.' : '';
       if (f.seen < f.scenes.length) { const b = BEATS[f.scenes[f.seen++]]; return `${how} So that's one thing you know. ${helps(b.key).length ? `It'll want somebody for ${helps(b.key).slice(0, 2).join(', or ')}.` : 'It won\'t be a surprise now.'} You've written it down as “${b.title}”.${seen}`; }
       f.known = true; j.luck ??= rng.next();
-      return `${how} There's nothing left to be surprised by. ${JOB[j.def].pay[1] > 0 ? j.luck > 0.66 ? 'And there\'s more in it than anybody told you.' : j.luck > 0.33 ? 'There\'s about as much in it as they said.' : 'There\'s less in it than they said. There usually is.' : 'You know what they want, and why.'}${seen}`;
+      return `${how} There's nothing left to be surprised by. ${JOB[j.def].pay[1] > 0 ? j.luck > 0.66 ? 'And there\'s more in it than anybody told you.' : j.luck > 0.33 ? 'There\'s about as much in it as they said.' : 'There isn\'t as much in it as they said. There seldom is.' : 'You know what they want, and why.'}${seen}`;
     },
   },
   skip: { label: 'Leave it', hint: 'Somebody else may want it.', can: (z, t) => (z.v.work?.finds.some((f) => f.id === t) ? undefined : ''), run: (z, t) => { const x = work(z.w); x.finds = x.finds.filter((f) => f.id !== t); return ''; } },

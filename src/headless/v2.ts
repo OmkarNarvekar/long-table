@@ -20,6 +20,8 @@ let failures = 0;
 const fail = (what: string, e: unknown) => { failures++; if (failures < 25) console.log(`  FAIL ${what}: ${e instanceof Error ? `${e.message}\n${e.stack?.split('\n').slice(1, 4).join('\n')}` : String(e)}`); };
 interface NightPage { stage: string; leads: unknown[]; men: { id: number; no?: string }[]; beat?: { opts: { key: string }[]; home: boolean }; splits: { key: string }[] }
 const nightKeys = (n: NightPage) => (n.stage === 'dusk' ? n.leads.map((_, i) => String(i)) : n.stage === 'who' ? ['go'] : n.stage === 'beat' ? [...n.beat!.opts.map((o) => o.key), ...(n.beat!.home ? ['home'] : [])] : n.stage === 'split' ? n.splits.map((x) => x.key) : ['ok']);
+interface OutPage { stage: string; doing?: { opts: { key: string; block?: string }[] }; goods?: { rows: { who: number; block?: string }[] } }
+const outKeys = (n: OutPage) => (n.doing ? n.doing.opts.filter((o) => !o.block).map((o) => o.key) : n.goods ? ['sit', ...n.goods.rows.filter((r) => !r.block).map((r) => `buyer:${r.who}`)] : n.stage === 'who' ? ['go'] : n.stage === 'split' ? ['even', 'big', 'small'] : ['done']);
 type Any = Record<string, unknown>;
 /** Reads every string on a page, and collects everything on it that can be pressed. */
 function comb(where: string, x: unknown, out: { key: string; subs?: { key: string }[]; block?: string }[], at = '') {
@@ -45,10 +47,11 @@ for (const path of paths) {
     try { host.step(5); } catch (e) { fail('step', e); break; }
     letters();
     for (let i = 0; i < 14; i++) { const n = page('night') as NightPage | null; if (!n) break; comb('night', n, []); if (i === 0) nights++; const ch = nightKeys(n); if (!ch.length) { fail('night', 'nothing to press'); break; } try { const r = host.command({ c: 'ext', act: 'night', arg: rng.pick(ch) } as never); if (typeof r === 'string' && r) lint(slips, 'night', r); } catch (e) { fail('night', e); break; } }
+    for (let i = 0; i < 30; i++) { const n = page('outing') as OutPage | null; if (!n) break; comb('outing', n, []); if (i === 0) nights++; try { const r = host.command({ c: 'ext', act: 'outing', arg: n.stage === 'who' && i > 3 ? 'back' : rng.pick(outKeys(n)) } as never); if (typeof r === 'string' && r) lint(slips, 'outing', r); } catch (e) { fail('outing', e); break; } if (i === 29) fail('outing', `never ends, at ${n.stage}`); }
     // with DIE=days, the player keeps dying, and each outfit he leaves is of the next kind
     if (process.env.DIE && Math.floor((w().day - start) / Number(process.env.DIE)) > deaths) { deaths++; const o = mine(w()); if (o && orgOf(w(), o).tier <= 2) orgOf(w(), o).kind = (Object.keys(KINDS) as (keyof typeof KINDS)[])[deaths % 8]; die(ctxOf(w()), me(w()), 'illness'); letters(); }
     if (w().day - mark < 25) continue; mark = w().day;
-    for (const part of PARTS) for (const p of Object.keys(part.pages ?? {})) { if (p === 'night' || p === 'backroom') continue; const out: { key: string; label?: string; subs?: { key: string }[]; block?: string }[] = []; comb(p, page(p), out); const can = out.filter((a) => a.block === undefined); if (!can.length) continue; const a = rng.pick(can), sub = a.subs?.length ? rng.pick(a.subs).key : undefined; pressed[a.key.split(':')[0]] = (pressed[a.key.split(':')[0]] ?? 0) + 1; w().player.ap = 60; me(w()).wealth += 300; try { const r = host.command({ c: 'ext', act: 'do', arg: { key: a.key, arg: sub } } as never); if (typeof r === 'string' && r) lint(slips, a.key, r); } catch (e) { fail(`act ${a.key}`, e); } }
+    for (const part of PARTS) for (const p of Object.keys(part.pages ?? {})) { if (p === 'night' || p === 'outing' || p === 'backroom') continue; const out: { key: string; label?: string; subs?: { key: string }[]; block?: string }[] = []; comb(p, page(p), out); const can = out.filter((a) => a.block === undefined); if (!can.length) continue; const a = rng.pick(can), sub = a.subs?.length ? rng.pick(a.subs).key : undefined; pressed[a.key.split(':')[0]] = (pressed[a.key.split(':')[0]] ?? 0) + 1; w().player.ap = 60; me(w()).wealth += 300; try { const r = host.command({ c: 'ext', act: 'do', arg: { key: a.key, arg: sub } } as never); if (typeof r === 'string' && r) lint(slips, a.key, r); } catch (e) { fail(`act ${a.key}`, e); } }
     letters();
   }
   const o = mine(w()), W = w();

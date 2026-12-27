@@ -25,12 +25,14 @@ export function V2Law() {
           {v.bench && <Card p={r[v.bench.who]} refs={r} top="He knows you by a number" line={v.bench.given ? `${count(v.bench.given, 'name')} given` : 'You haven\'t given him a name yet'} rows={[{ k: 'With him', v: v.bench.trust }, { k: 'With yours', v: v.bench.signs, tone: v.bench.risk > 55 ? 'blood' : undefined }]} />}
           <Acts list={v.benchActs} refs={r} art="alley" />
         </div></div>
+        {/* a job that was being got ready before they all moved to The Work */}
+        {q && <>
         <div className="tab-label"><span><W k="quietjob">A QUIET JOB</W></span></div>
         {q && <section className="v2-quiet"><h2>{q.label}</h2><p className="ink2">{typo(q.line)} About {money(q.take)}. {STAGE[q.stage] ?? ''}.</p>
           <div className="v2-tests">{q.tests.map((t) => <div key={t.key} className={t.at ? 'at' : ''}><b>{t.label}</b><small>{typo(t.line)}</small><strong>{cap(t.word)}</strong>{t.good.length > 0 && <div className="small">Helping: {t.good.map(String).join(', ')}</div>}{t.bad.length > 0 && <div className="small blood">Worrying: {t.bad.map((b, i) => <span key={i}>{i ? ', ' : ''}{r[b.who] && <PersonLink p={r[b.who]} />} ({b.trait})</span>)}</div>}</div>)}</div>
           <p className="small">Coming: {q.crew.map((id, i) => <span key={id}>{i ? ', ' : ''}{r[id] && <PersonLink p={r[id]} />}</span>)}</p><Log rows={q.log.map((t) => ({ t }))} /></section>}
         <Acts wide list={v.quietActs} refs={r} art="car" />
-        {v.done.length > 0 && <div>{v.done.map((d, i) => <div key={i} className="mem"><span>{d.label}<div className="small muted">{money(d.take)}. {d.claimed ? 'Everybody knows that it was you.' : d.blamed ? `They blame ${d.blamed} for it.` : 'Nobody has ever found out.'}</div></span></div>)}</div>}
+        </>}
         {v.file.length > 0 && <><div className="tab-label"><span><Hover tip="What the police have written down. It never gets shorter.">YOUR FILE</Hover></span></div><div className="v2-file"><Log rows={v.file} /></div></>}
       </>}
     </div>

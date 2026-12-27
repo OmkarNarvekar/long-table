@@ -5,11 +5,11 @@ import type { SkillKey } from '../../types';
 export type Whose = 'own' | 'small' | 'firm' | 'crooks' | 'coming' | 'nobody';
 /** The answers as the page says them. `short` is the chip on a card, `line` is what it means for you. */
 export const WHOSE: Record<Whose, { short: string; line: string; tip: string }> = {
-  own: { short: 'Your own people\'s', line: 'You know the door, and he won\'t call the police.', tip: 'Somebody who lives where you live. It\'s easy, and he may find out. A street that\'s robbed by its own stops hiding you, and stops telling you things.' },
-  small: { short: 'A stranger\'s', line: 'He has one shop, or one house, and it isn\'t on your street.', tip: 'A small man in another neighbourhood. Nobody at home will hear about it. He\'ll feel it, though, and so will whoever he pays to stop this sort of thing.' },
+  own: { short: 'Your own people\'s', line: 'You know the door, and nobody there will call the police.', tip: 'Somebody who lives where you live. It\'s easy, and they may find out. A street that\'s robbed by its own stops hiding you, and stops telling you things.' },
+  small: { short: 'A stranger\'s', line: 'It\'s one shop, or one house, and it isn\'t on your street.', tip: 'Somebody small in another neighbourhood. Nobody at home will hear about it. They\'ll feel it, though, and so will whoever they pay to stop this sort of thing.' },
   firm: { short: 'Nobody you know', line: 'They\'ll miss it on a sheet of paper.', tip: 'A bank, a railway, a shipping line. It\'s the best money and nobody at home minds. It gets into the papers, though, and there\'s an insurance man whose whole job it is.' },
   crooks: { short: 'Other crooks\'', line: 'They can\'t call the police.', tip: 'They come themselves. The police hardly notice, and every crew in the city hears about it.' },
-  coming: { short: 'He has it coming', line: 'There are people who\'d hold the ladder.', tip: 'A man that his own street can\'t stand. They\'ll thank you for it, and nobody will have seen anything. He has paid for friends, and one of them may come looking.' },
+  coming: { short: 'Has it coming', line: 'There are people who\'d hold the ladder.', tip: 'Somebody that the whole street can\'t stand. People will thank you for it, and nobody will have seen anything. That sort pays for friends, though, and one of them may come looking.' },
   nobody: { short: 'Nobody is robbed', line: 'Somebody wants something, and pays for it.', tip: 'A favour, a service, or a game that people walk into by themselves. It makes little noise, and it makes friends.' },
 };
 /** What sort of firm it is, when it is one, by the kind of work. */
@@ -18,8 +18,8 @@ const of = (k: FirmKind, keys: string) => keys.split(' ').map((x) => [x, k] as c
 export const FIRM_OF: Record<string, FirmKind> = Object.fromEntries([
   ...of('bank', 'bank plastic skimmer x_mortgage x_boxes big_airmail'), ...of('works', 'payroll scrap x_ghosts knockoffs big_payroll big_medicine big_chips'), ...of('carrier', 'armored'), ...of('jewels', 'jeweller gems big_stones big_vault big_ice big_mint'),
   ...of('furs', 'loft big_furs'), ...of('air', 'airfield big_cargo'), ...of('broker', 'bonds'), ...of('shipping', 'truck warehouse pilfer tally x_container x_barge x_customs big_liner'), ...of('rail', 'rail x_seal big_silk'),
-  ...of('track', 'track race x_ringer big_trackmoney'), ...of('store', 'boosters crowd'), ...of('insurer', 'torch collision x_fall gallery big_paintings'), ...of('state', 'stamps queer bid gas relief snow taxstamp cigs x_clinic x_moved'),
-  ...of('oil', 'fuel'), ...of('phones', 'x_coinbox x_phones x_cable'), ...of('hotel', 'x_hotel x_strip'), ...of('realty', 'x_zoning permit'),
+  ...of('track', 'track race x_ringer big_trackmoney'), ...of('store', 'boosters crowd'), ...of('insurer', 'torch collision x_fall gallery big_paintings'), ...of('state', 'stamps queer bid gas relief snow taxstamp cigs x_clinic x_moved x_strip'),
+  ...of('oil', 'fuel'), ...of('phones', 'x_coinbox x_phones x_cable'), ...of('hotel', 'x_hotel'), ...of('realty', 'x_zoning permit'),
 ]);
 /** Work that robs one man, and what he is. The place or the mark says who. */
 export const MAN_OF = new Set('cars bustout chop pawn bucket foreclosure x_till x_market x_safe x_house x_odometer x_slots x_wine x_will x_rent x_charity x_auction x_names x_photo x_repo points sweetheart pension evict collect lesson shylock nightclub jukebox carting x_sitin big_whisky big_church big_violin big_club'.split(' '));
@@ -29,7 +29,7 @@ export const CROOKS_OF = new Set('x_game x_armoury x_getback x_clear windows big
 /** The firms of New Harrow. None of them is anybody. */
 export const FIRMS: Record<FirmKind, { n: string; from?: number; to?: number }[]> = {
   bank: [{ n: 'the Upland and General Bank' }, { n: 'the Third Commercial Bank', to: 1970 }, { n: 'the Corn Market Bank', to: 1955 }, { n: 'Unity Federal', from: 1935 }, { n: 'the Continental Reserve', from: 1960 }],
-  works: [{ n: 'Pell and Danner, who make boxes', to: 1975 }, { n: 'the Garrow Cannery', to: 1970 }, { n: 'Hollis Wire and Cable' }, { n: 'the Tamsin Machine Company', to: 1985 }, { n: 'Orbit Components', from: 1965 }, { n: 'Kestrel Laboratories', from: 1955 }],
+  works: [{ n: 'Pell and Danner Boxes', to: 1975 }, { n: 'the Garrow Cannery', to: 1970 }, { n: 'Hollis Wire and Cable' }, { n: 'the Tamsin Machine Company', to: 1985 }, { n: 'Orbit Components', from: 1965 }, { n: 'Kestrel Laboratories', from: 1955 }],
   carrier: [{ n: 'Sentinel Carriers' }, { n: 'the Steadfast Armoured Company', from: 1925 }],
   jewels: [{ n: 'Vandeleur\'s, the jewellers' }, { n: 'the Stone Exchange' }, { n: 'Lowenthal and Daughters' }, { n: 'Corbin and Tate' }],
   furs: [{ n: 'Brandt\'s, the furriers', to: 1990 }, { n: 'the Northern Skin Company', to: 1980 }, { n: 'Marchmont Leather', from: 1975 }],
@@ -43,7 +43,7 @@ export const FIRMS: Record<FirmKind, { n: string; from?: number; to?: number }[]
   state: [{ n: 'the government' }, { n: 'the City of New Harrow' }],
   oil: [{ n: 'Meridian Oil' }, { n: 'the refinery people' }],
   phones: [{ n: 'the telephone company' }],
-  hotel: [{ n: 'the Hotel Belvoir' }, { n: 'the Grand Pacific, which is on neither' }, { n: 'the Sovereign Hotels Company', from: 1950 }],
+  hotel: [{ n: 'the Hotel Belvoir' }, { n: 'the Grand Pacific Hotel' }, { n: 'the Sovereign Hotels Company', from: 1950 }],
   museum: [{ n: 'the Municipal Museum' }],
   realty: [{ n: 'Crown Heights Land and Building' }, { n: 'the Ostrander Estate' }],
 };

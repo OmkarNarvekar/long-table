@@ -194,7 +194,7 @@ export function afterView(z: Z) {
     hauls: x.hauls.map((h) => ({ id: h.id, label: h.label, worth: h.worth, hot: Math.round(h.hot), word: h.hot > 60 ? 'They\'re looking for it everywhere' : h.hot > 32 ? 'People are still talking about it' : h.hot > 16 ? 'Nearly forgotten' : 'Nobody is looking', since: Math.round((w.day - h.since) / 30), acts: offers(z, h.id, 'hl.sell', 'hl.dump') })),
     loose: x.loose.map((l) => ({ id: l.id, who: l.who, title: LOOSE[l.kind].title, tip: LOOSE[l.kind].tip, line: put(w.people[l.who], LOOSE[l.kind].step[Math.min(2, l.step)], l), step: l.step, about: l.label, acts: offers(z, l.id, 'le.pay', 'le.word', 'le.back', 'le.lie', 'le.scare') })).sort((a, b) => b.step - a.step),
     buyers: rows(w, { hot: 0, worth: 1e9 }).map(({ who, label, line, rate, bought }) => ({ who, label, line, rate: Math.round(rate * 100), bought })), secrets: x.secret.map((s) => ({ label: s.label, take: s.take, months: Math.max(0, Math.ceil((540 - (w.day - s.since)) / 30)) })),
-    known: v2(w).law.quietDone.map((d) => ({ label: d.label ?? d.what, take: d.take, claimed: !!d.claimed, blamed: d.blamed !== undefined ? w.outfits[d.blamed]?.name : undefined })).reverse(), claim: offers(z, 0, 'qj.claim'),
+    told: v2(w).law.quietDone.map((d) => ({ label: d.label ?? d.what, take: d.take, claimed: !!d.claimed, blamed: d.blamed !== undefined ? w.outfits[d.blamed]?.name : undefined })).reverse(), claim: offers(z, 0, 'qj.claim'),
   };
 }
 export const after: Part = {
