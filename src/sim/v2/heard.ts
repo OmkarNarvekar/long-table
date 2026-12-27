@@ -1,6 +1,8 @@
 // Where work comes from. Every lead has somebody who told you, somebody who loses by it, and a neighbourhood that you know well or
 // not at all. The jobs themselves are the base game's (jobs.ts); this gives each one a face when it is made, keeps the small
 // leads beside them, and says what became of the ones you left alone. The night itself is outing.ts.
+import { kindOf } from './craft';
+import { NIGHT } from './data/craft';
 import { jobOf } from '../connected';
 import { ANY_BEATS, BEATS, JOB, ROLE_LABEL } from '../data/jobs';
 import { isScore } from '../heist/build';
@@ -149,7 +151,9 @@ function moves(w: World, job: Job, f: Face): string[] {
 export function faceView(w: World, job: Job) {
   const f = work(w).faces[job.id]; if (!f) return undefined;
   const by = P(w, f.by), loser = P(w, f.loser), x = wantOf(f), home = isHome(w, job.hood);
+  const k = kindOf(JOB[job.def]);
   return {
+    night: k === 'quick' ? undefined : { label: NIGHT[k].label, tip: NIGHT[k].tip, line: NIGHT[k].line }, asked: f.asked && isAlive(P(w, f.asked.by)) ? f.asked.by : undefined,
     whose: f.whose, ...WHOSE[f.whose], by: isAlive(by) ? by.id : undefined, how: by && x && f.told !== undefined ? TOLD[f.told % TOLD.length].replace('{n}, {job},', jobOf(by).toLowerCase() === 'nothing' ? `${nm(by)}` : `${nm(by)}, ${jobOf(by).toLowerCase()},`) : undefined, wants: by && x ? about(by, x.line) : undefined,
     who: isAlive(loser) ? loser.id : undefined, firm: f.firm, home, know: Math.round(knows(w, job.hood)), knowWord: knowWord(knows(w, job.hood)), moves: moves(w, job, f),
     seen: f.scenes.slice(0, f.seen).map((k) => ({ title: BEATS[k].title, id: castOf(w, job, k)?.id, text: beatText(w, { ...job, beat: k, sure: undefined }).text.split('\n\n')[1] ?? '', helps: helps(k).slice(0, 3) })), more: f.scenes.length > f.seen, known: !!f.known,

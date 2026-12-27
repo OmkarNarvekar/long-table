@@ -1,6 +1,7 @@
 // Who stands behind whom. A gang belongs to one capo under a deal with parts, or pays and nothing more; an outfit's real
 // weight is the gangs that would come if it called. This file keeps the deals, the leash, the poaching, the gangs that decide
 // they have had enough together, and the day a family sends for you.
+import { nameOf } from './regard';
 import { evOpt as opt, registerSpecs } from '../events';
 import { yearsAgo, He, he, him, his, nm, rankPhrase } from '../text';
 import { bumpGen, remember } from '../world';
@@ -140,7 +141,7 @@ function senses(c: Ctx) {
   const { w, rng } = c, o = mine(w), g = v2(w).small;
   if (!g || !o || !leads(w, o) || w.player.auto) return;
   const org = orgOf(w, o); if (org.tier === 1) return;
-  if (!g.invited && !dealOf(w, o.id) && w.day - (g.refused ?? -900) > 500 && (cred(org) > 20 || org.noise.jobs > 45) && rng.chance(0.03 + cred(org) / 900)) { const t = suitor(c, o); if (t && orgOf(w, t).tier === 1) g.invited = { from: t.id, stage: 0, since: w.day }; }
+  if (!g.invited && !dealOf(w, o.id) && w.day - (g.refused ?? -900) > 500 && (nameOf(w, o) > 20 || org.noise.jobs > 45) && rng.chance(0.03 + nameOf(w, o) / 900)) { const t = suitor(c, o); if (t && orgOf(w, t).tier === 1) g.invited = { from: t.id, stage: 0, since: w.day }; }
   const v = g.invited; if (!v || w.pending.length) return;
   const t = w.outfits[v.from]; if (!t || t.dissolved || dealOf(w, o.id)?.to === t.id) { g.invited = undefined; return; }
   if (v.stage === 0) { v.stage = 1; tell(c, 'Somebody has been asking', anew(c, 'v2:signs', SIGNS)); return; }

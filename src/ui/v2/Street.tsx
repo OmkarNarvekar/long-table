@@ -78,6 +78,6 @@ function StepPage({ v }: { v: NonNullable<ReturnType<typeof usePage<Step>>> }) {
     </div>
   );
 }
-export function Next({ n }: { n: { label: string; rows: { k: string; have: number; need: number }[]; time: number; years: number } }) {
-  return <><div className="tab-label"><span><W k="tier">TO BE TAKEN FOR {n.label.toUpperCase()}</W></span></div><dl className="v2-need">{n.rows.map((x) => <div key={x.k} className={x.have >= x.need ? 'done' : ''}><dt>{x.k === 'Street cred' ? <W k="cred">{x.k}</W> : x.k}</dt><dd>{Math.round(x.have)} of {x.need}</dd></div>)}<div><dt><Hover tip="People need to get used to an idea.">Time</Hover></dt><dd>{Math.round(n.time * 100)}% of {n.years < 1 ? `${Math.round(n.years * 12)} months` : count(n.years, 'year')}</dd></div></dl></>;
+export function Next({ n }: { n: { label: string; rows: { k: string; have: number; need: number; cash?: boolean }[]; time: number; years: number } }) {
+  return <><div className="tab-label"><span><W k="tier">TO BE TAKEN FOR {n.label.toUpperCase()}</W></span></div><dl className="v2-need">{n.rows.map((x) => <div key={x.k} className={x.have >= x.need ? 'done' : ''}><dt>{x.k === 'Street cred' ? <W k="cred">{x.k}</W> : x.k === 'Regard' ? <W k="regard">{x.k}</W> : x.cash ? <W k="putby">{x.k}</W> : x.k}</dt><dd>{x.cash ? `${money(x.have)} of ${money(x.need)}` : `${Math.round(x.have)} of ${x.need}`}</dd></div>)}<div><dt><Hover tip="People need to get used to an idea.">Time</Hover></dt><dd>{Math.round(n.time * 100)}% of {n.years < 1 ? `${Math.round(n.years * 12)} months` : count(n.years, 'year')}</dd></div></dl></>;
 }

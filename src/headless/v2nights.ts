@@ -16,7 +16,7 @@ import { me, mine, orgOf, v2, zOf } from '../sim/v2/kit';
 import { jobMade, knows } from '../sim/v2/heard';
 import { nightView, openNight } from '../sim/v2/night';
 import { gameOf } from '../sim/v2/small';
-import { goable, outingView } from '../sim/v2/outing';
+import { goable, outingView, sense as sensible } from '../sim/v2/outing';
 import { workPage } from '../sim/v2/workpage';
 import { CASTING, NAMELESS, SNAG_CAST, WAY_CAST } from '../sim/v2/data/casting';
 import { BEATS } from '../sim/data/jobs';
@@ -43,15 +43,17 @@ const press = (h: SimHost, key: string, arg?: string) => h.command({ c: 'ext', a
 const say2 = (h: SimHost, k: string) => h.command({ c: 'ext', act: 'outing', arg: k } as never) as unknown;
 type View = NonNullable<ReturnType<typeof outingView>>;
 const view = (h: SimHost) => outingView(zOf(ctxOf(h.w!)));
+/** In the thing itself he mostly knows what he's doing (check:plays is about that part). */
+const sense = (h: SimHost) => sensible(ctxOf(h.w!));
 const keysOf = (o: View): string[] => (o.doing ? o.doing.opts.filter((x) => !x.block).map((x) => x.key) : o.who ? ['go'] : o.goods ? [...o.goods.rows.filter((r) => !r.block).map((r) => `buyer:${r.who}`), 'sit'] : o.split ? ['even', 'big', 'small', 'tip', 'short'] : ['done']);
 /** One night, start to finish. Whoever is pressing has no taste. */
 function play(h: SimHost, how: 'any' | 'auto', stages: Record<string, number>): View | undefined {
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 220; i++) {
     const o = view(h); if (!o) return undefined;
     read(`night.${o.stage}`, o); if (o.stage === 'scene' && o.doing) { const b = h.w!.jobs!.find((j) => j.id === o.job)?.beat ?? ''; if (CASTING[b]) { parts.n++; if (o.doing.who !== undefined) { parts.cast++; if (o.doing.past) parts.met++; if (!o.doing.text.includes(h.w!.people[o.doing.who].last)) parts.bad.push(`${b}: ${o.doing.text}`); if (process.env.SHOW) console.log(`   ${b}: ${o.doing.text} [${o.doing.past ?? ''}]`); } else parts.none[b] = (parts.none[b] ?? 0) + 1; } } stages[o.stage] = (stages[o.stage] ?? 0) + 1;
     if (o.stage === 'morning') { say2(h, 'done'); return o; }
     if (o.who && how === 'any') for (const m of o.who.men.slice(0, o.who.need[1])) if (!m.in && m.word !== 'no') say2(h, `man:${m.id}`);
-    const r = say2(h, how === 'auto' && !o.who ? 'auto' : rng.pick(keysOf(o))); if (typeof r === 'string' && r) { read('said', r); if (o.who) { say2(h, 'back'); return undefined; } }
+    const r = say2(h, how === 'auto' && !o.who ? 'auto' : o.play && rng.chance(0.85) ? sense(h) : rng.pick(keysOf(o))); if (typeof r === 'string' && r) { read('said', r); if (o.who) { say2(h, 'back'); return undefined; } }
   }
   say(false, 'a night that never ends', view(h)?.stage); return undefined;
 }

@@ -46,6 +46,7 @@
     "check:v2jobs": "tsx src/headless/v2jobs.ts 4242",
     "check:trail": "tsx src/headless/v2trail.ts 4242",
     "check:nights": "tsx src/headless/v2nights.ts 4242",
+    "check:plays": "tsx src/headless/v2plays.ts 4242",
     "check:heists": "tsx src/headless/heists.ts 4242",
     "check:watch": "tsx src/headless/watch.ts 4242 3",
     "check:ties": "tsx src/headless/ties.ts 4242 15",

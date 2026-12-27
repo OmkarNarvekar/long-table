@@ -6,10 +6,11 @@ import { sim } from '../client';
 import { Hover, Loading, money, PersonLink, Portrait, typo, useNav } from '../components';
 import { cap, count, usePage, W } from './bits';
 import type { Brief } from './menu';
+import { listed, PlayBoard } from './Plays';
 import { Houses, Met, NightOverlay } from './Night';
 
 type V = NonNullable<ReturnType<typeof usePage<NonNullable<ReturnType<typeof outingView>>>>>;
-const NIGHT = ['six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'one', 'two'], DAY = ['nine', 'ten', 'eleven', 'noon', 'one', 'two', 'three', 'four', 'five'];
+const NIGHT = ['six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'one', 'two', 'three', 'four', 'five', 'six'], DAY = ['nine', 'ten', 'eleven', 'noon', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
 const END: Record<string, string> = { clean: 'It went the way you said it would', messy: 'It\'s done, and somebody heard', failed: 'You came home with nothing', busted: 'It went as badly as it can', off: 'You called it off', later: 'Not tonight' };
 const RISK_TIP = 'How rough it gets for whoever is there if it goes wrong.';
 
@@ -23,17 +24,18 @@ function OutingOverlay() {
   const last = v.stage === 'morning', hours = v.dark ? NIGHT : DAY;
   return (
     <div className="veil v2-veil"><section className="v2-night v2-outing" role="dialog" aria-modal="true" aria-label={v.label}>
-      <Houses hour={v.hour} seed={v.day + v.job} men={1 + v.crew.length} day={!v.dark} />
-      <ol className="v2-clock" aria-label={`It is ${v.clock}`}>{hours.map((h, i) => <li key={h} className={i === v.hour ? 'on' : i < v.hour ? 'gone' : ''}>{h}</li>)}</ol>
+      <Houses hour={Math.min(8, v.hour)} seed={v.day + v.job} men={1 + v.crew.length} day={!v.dark} />
+      <ol className="v2-clock" aria-label={`It is ${v.clock}`}>{hours.map((h, i) => <li key={i} className={i === v.hour ? 'on' : i < v.hour ? 'gone' : ''}>{h}</li>)}</ol>
       <div className="v2-night-in">
-        <div className="v2-where">{typo(v.label)}. {v.hood}</div>
+        <div className="v2-where">{v.kind && <><Hover tip={v.kind.tip}>{v.kind.label}</Hover>. </>}{typo(v.label)}. {v.hood}{!v.who && !last && `. ${v.quarter ? `${cap(v.quarter)} ${v.clock}` : cap(v.clock)}`}</div>
         {!v.who && !last && <div className="v2-stand">
           <div className="v2-gauge"><span className="k"><W k="nightnoise">Noise</W></span><span className={`op-bar${v.noise >= 50 ? ' loud' : ''}`}><i style={{ width: `${Math.max(2, v.noise)}%` }} /></span><span className="small muted">{v.noiseLine}</span></div>
           {v.crew.length > 0 && <div className="v2-with">{v.crew.map((id) => v.refs[id] && <span key={id}><Portrait p={v.refs[id]} size={30} />{v.refs[id].first}</span>)}</div>}
         </div>}
         {v.who && <Who v={v} busy={busy} go={go} />}
         {v.doing && <>{v.doing.title && <h2>{typo(v.doing.title)}</h2>}{v.doing.seen && <p className="v2-seen">You knew about this one. <Hover tip="You went to look beforehand, so everything you try here has a better chance.">It helps.</Hover></p>}<Met p={v.doing.who === undefined ? undefined : v.refs[v.doing.who]} text={v.doing.text} past={v.doing.past} wary={v.doing.wary} />
-          <div className="choices">{v.doing.opts.map((o) => <button key={o.key} className="act" disabled={busy || !!o.block} onClick={() => go(o.key)}><span className="l">{typo(o.label)}</span>{(o.block ?? o.hint) && <span className="h">{typo(o.block ?? o.hint ?? '')}</span>}{o.odds && <span className="m">{cap(o.odds)}</span>}</button>)}</div>
+          {v.play && <PlayBoard v={v} busy={busy} go={go} />}
+          <div className="choices">{v.doing.opts.filter((o) => !v.play || listed(v.play.board, o)).map((o) => <button key={o.key} className="act" disabled={busy || !!o.block} onClick={() => go(o.key)}><span className="l">{typo(o.label)}</span>{(o.block ?? o.hint) && <span className="h">{typo(o.block ?? o.hint ?? '')}</span>}{o.odds && <span className="m">{cap(o.odds)}</span>}</button>)}</div>
           {v.worth !== undefined && <p className="small ink2">You're holding about {money(v.worth)} worth.</p>}
         </>}
         {v.goods && <><h2>{v.dark ? 'It\'s all on the cellar floor' : 'You\'ve got it'}</h2><p className="ink2">It's worth about {money(v.goods.worth)} to somebody. You can sell it tonight for a poor price, or put it in the <W k="cellar">cellar</W> and wait until nobody is looking for it.</p>
