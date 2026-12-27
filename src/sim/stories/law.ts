@@ -4,7 +4,7 @@ import { yearOf } from '../calendar';
 import { addHeat, addOutfitHeat } from '../law';
 import { He, he, him, his, nm } from '../text';
 import type { Person } from '../types';
-import { isJailed, remember, type Ctx } from '../world';
+import { isJailed, P, remember, type Ctx } from '../world';
 import {
   ageOf, bond, civilians, crew, dread, inLife, isAlive, me, money, note, off, opt, outfitOf, owes, pay, per, pickFrom, price, rep, short,
   slight, standing, stories, variant, vary, wound, year, type Story, type X,
@@ -14,6 +14,11 @@ import { mainStreet } from './flavor';
 const paper = (c: Ctx) => (['the Herald', 'the Courier', 'the Evening Ledger'] as const)[c.w.player.houseId % 3];
 const heatOf = (p: Person) => p.heat ?? 0;
 /** What a bondsman wants for putting up somebody's bail: a tenth. */
+/** Who in the man's own life would telephone at two in the morning: a mother, a wife, or nobody. */
+const kinOf = (c: Ctx, q: Person) => {
+  const m = P(c.w, q.mother), s = P(c.w, q.spouse);
+  return isAlive(m) ? 'mother' : isAlive(s) ? 'wife' : 'nobody';
+};
 const fee = (x: X) => Math.max(10, Math.round(Number(x.cost) / 100) * 10);
 const outfitHeat = (c: Ctx, p: Person, n: number) => addOutfitHeat(outfitOf(c.w, p), n);
 
@@ -173,7 +178,9 @@ export const LAW: Story[] = stories([
     title: (c, x) => `${per(c, x.man)!.first} was picked up`,
     text: (c, x) => {
       const q = per(c, x.man)!;
-      return `${q.first} ${q.last}'s mother telephoned the club at two in the morning, crying in two languages. They took him out of the bar on ${mainStreet(c.w, me(c))} in handcuffs, for an assault that happened more or less the way they say it did. Bail is ${money(Number(x.cost))}. Until somebody pays it he sits in a cell with a detective who brings him coffee and wants to talk about his future. ${q.first} is ${Math.floor(ageOf(c.w, q))}, and he has never once thought about his future.`;
+      const k = kinOf(c, q);
+      const caller = k === 'mother' ? `${q.first} ${q.last}'s mother telephoned the club at two in the morning, crying in two languages.` : k === 'wife' ? `${q.first} ${q.last}'s wife telephoned the club at two in the morning, very quietly, which was worse.` : `The night sergeant telephoned the club at two in the morning. ${q.first} ${q.last} has nobody of his own to ring, and he gave your number.`;
+      return `${caller} They took him out of the bar on ${mainStreet(c.w, me(c))} in handcuffs, for an assault that happened more or less the way they say it did. Bail is ${money(Number(x.cost))}. Until somebody pays it he sits in a cell with a detective who brings him coffee and wants to talk about his future. ${q.first} is ${Math.floor(ageOf(c.w, q))}, and he has never once thought about his future.`;
     },
     options: (c, x) => [
       off('bail', '"Pay it. Tonight. Send the lawyer with the money, and tell him to wear a tie."', `${money(Number(x.cost))}. Out by breakfast. He will remember who came.`, short(me(c), Number(x.cost))),
@@ -185,17 +192,17 @@ export const LAW: Story[] = stories([
       const { w, rng } = c;
       const p = me(c), q = per(c, x.man);
       if (!q || !isAlive(q)) return;
-      if (k === 'bail') { pay(p, Number(x.cost)); owes(w, q, p, 'was_there', 16); bond(w, q, p, 'stood_up', 8); return `${q.first} walked out at six in the morning with his tie in his pocket and the lawyer's hand on his shoulder, and saw your car across the street with the engine running. He did not wave. He didn't have to. His mother lit a candle for you at the early Mass, a big one, forty cents.`; }
+      if (k === 'bail') { pay(p, Number(x.cost)); owes(w, q, p, 'was_there', 16); bond(w, q, p, 'stood_up', 8); return `${q.first} walked out at six in the morning with his tie in his pocket and the lawyer's hand on his shoulder, and saw your car across the street with the engine running. He did not wave. He didn't have to. ${({ mother: 'His mother lit a candle for you at the early Mass, a big one, forty cents.', wife: 'His wife lit a candle for you at the early Mass, a big one, forty cents.', nobody: 'He has nobody to light a candle, so he says he will do it himself, and he has never done it.' } as Record<string, string>)[kinOf(c, q)]}`; }
       if (k === 'sign') {
         pay(p, fee(x)); owes(w, q, p, 'was_there', 13); bond(w, q, p, 'stood_up', 6);
-        if (!rng.chance(0.12)) return `The bondsman came out in his slippers, and you signed where he put his thumb. ${q.first} was home by three. On the day, he was in court twenty minutes early in his brother's suit, because his mother had told him whose name was on the paper.`;
+        if (!rng.chance(0.12)) return `The bondsman came out in his slippers, and you signed where he put his thumb. ${q.first} was home by three. On the day, he was in court twenty minutes early in a borrowed suit, ${kinOf(c, q) === 'nobody' ? 'because he knew whose name was on the paper' : `because ${kinOf(c, q) === 'mother' ? 'his mother' : 'his wife'} had told him whose name was on the paper`}.`;
         pay(p, Math.min(p.wealth * 0.6, Number(x.cost) - fee(x)));
         return `The bondsman came out in his slippers, and you signed where he put his thumb. ${q.first} was home by three. On the day, he slept through it, and the judge did not. The bondsman came round to your door for the rest of it, very politely, with his brother. ${q.first} has offered to pay you back at five dollars a week. He is good for about three weeks.`;
       }
       if (k === 'wait') { if (rng.chance(0.15)) { addHeat(p, 6); return `${q.first} drank the coffee. He swears he never said a word that mattered. He said a few things that did not matter, who drinks where, who drives what, who is sweet on whose sister. A detective can build a house out of what doesn't matter.`; } return `${q.first} sat through the night with the detective and the coffee and said nothing, the way his father taught him. You had him out by ten. He has told the story of the coffee every night this week at the bar, and the detective is now six foot four and cried.`; }
       wound(w, q, p, 'not_there', 18);
       if (rng.chance(0.25)) { addHeat(p, 10); outfitHeat(c, p, 4); return `${q.first} sat for three weeks. Around the second week he stopped waiting for you. The detective with the coffee came to the club in the spring with two other detectives and a warrant, and went straight to the one floorboard, and did not even look around first.`; }
-      return `${q.first} sat for three weeks, until his mother sold her rings. He never said a word to the cops. He hasn\'t said a word to you since, either, and he looks through you at the bar like you were a window.`;
+      return `${q.first} sat for three weeks, ${kinOf(c, q) === 'nobody' ? 'until the court gave up on him' : `until ${kinOf(c, q) === 'mother' ? 'his mother' : 'his wife'} sold her rings`}. He never said a word to the cops. He hasn\'t said a word to you since, either, and he looks through you at the bar like you were a window.`;
     },
   },
 

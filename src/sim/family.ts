@@ -266,7 +266,8 @@ export function petitionsFor(c: Ctx, o: Outfit, n: number): Petition[] {
       return { kind: 'sanction', a: p.id, b: t.id };
     },
     () => {   // a soldier wants to marry outside
-      const p = rng.pick(m.filter((x) => x.sex === 'm' && !isAlive(P(w, x.spouse)) && age(w, x) >= 20 && age(w, x) <= 40));
+      // a man who has asked does not ask again for years, whatever was said
+      const p = rng.pick(m.filter((x) => x.sex === 'm' && !isAlive(P(w, x.spouse)) && age(w, x) >= 20 && age(w, x) <= 40 && w.day - (w.player.marks?.[`mo:${x.id}`] ?? -9999) > 4 * 365));
       if (!p) return;
       return { kind: 'marry_out', a: p.id };
     },
@@ -346,6 +347,7 @@ export function rulePetition(c: Ctx, o: Outfit, boss: Person, pet: Petition, yes
       return `"Not now," the boss said. ${a.first} heard "not ever".`;
     }
     case 'marry_out': {
+      (w.player.marks ??= {})[`mo:${a.id}`] = w.day;
       if (yes) { remember(w, a.id, boss.id, { kind: 'bond', act: 'blessed_marriage', w: 10 }); return `The boss sent a case of wine to the engagement party.`; }
       remember(w, a.id, boss.id, { kind: 'slight', act: 'forbade_marriage', w: 12 });
       return `${a.first} was told to find a girl from the neighbourhood. ${He(a)} said yes, and went to see her anyway.`;
