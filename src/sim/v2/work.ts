@@ -8,8 +8,9 @@ import { yearOf, dateOf } from '../calendar';
 import { OPEN } from '../jobs';
 import type { World } from '../types';
 import type { Ctx } from '../world';
-import { AFTER, CATCHES, COMPANY, KINDS, OPENINGS, PEOPLE, RESKINS, TROUBLES, WAYS, type Company, type Reskin, type X } from './data/work';
+import { AFTER, CATCHES, COMPANY, KINDS, OPENINGS, PEOPLE, QUIET_SKINS, RESKINS, TROUBLES, WAYS, type Company, type Reskin, type X } from './data/work';
 import { defOf, taleOf } from './data/work/kind';
+import { QUIET, INSPECTOR, QUIET_BEATS, quietTale } from './data/work/quiet';
 import { Cap } from '../text';
 
 /** How far back the board looks. There are enough kinds now to go two years without one coming round again. */
@@ -19,7 +20,7 @@ const ODDS = { reskin: 0.68, person: 0.6, catch: 0.72, secondWay: 0.4, after: 0.
 /** A card is read standing up: past this many letters nothing more is added. */
 const LONG = 300;
 
-const skins: Record<string, Reskin> = { ...RESKINS };
+const skins: Record<string, Reskin> = { ...RESKINS, ...QUIET_SKINS };
 const wayKey = (k: string) => `way:${k}`;
 const companyOf = (def: JobDef): Company => COMPANY[def.key] ?? COMPANY[def.cat];
 const between = (y: number, from?: number, to?: number) => (from === undefined || y >= from) && (to === undefined || y <= to);
@@ -91,9 +92,12 @@ export function premise(c: Ctx, def: JobDef, _hood: number, usual: () => Twist |
 /** Puts the new work in with the old. Once, when the edition is put together. */
 export function installWork() {
   addWork(KINDS.map(defOf));
+  addWork(QUIET); for (const q of QUIET) TALES[q.key] = quietTale();
+  for (const b of [...QUIET_BEATS, INSPECTOR]) BEATS[b.key] = b;
   for (const k of KINDS) { TALES[k.key] = taleOf(k); skins[k.key] = k.skin; }
   for (const { company: _company, ...t } of TROUBLES) BEATS[t.key] = { ...t, crew: t.crew ?? /\{crew1\}/.test(JSON.stringify(t)) };
   for (const [arch, lines] of Object.entries(OPENINGS)) OPEN[arch]?.push(...lines);
+  for (const def of JOBS) if (def.cat !== 'politics') def.beats = def.beats.map((b) => (b === 'inspector' ? INSPECTOR.key : b));
   for (const def of JOBS) {
     if (def.war || def.cat === 'heist') continue;
     for (const { with: cats, not, win, ...a } of WAYS) {

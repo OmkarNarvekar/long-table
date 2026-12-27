@@ -20,6 +20,7 @@ const WAITING: Partial<Record<string, (w: World) => Line[]>> = {
     ];
   },
   outfits: (w) => { const o = mine(w), k = o && communityOf(o.heritage); return o && o.boss === w.player.charId ? v2(w).calls.filter((t) => t.who === k && !t.said).map((t) => ({ who: COMMUNITIES[t.who].label, text: ISSUE(t).label, days: t.day - w.day })) : []; },
+  work: (w) => (v2(w).work?.loose ?? []).filter((l) => l.step > 0).map((l) => ({ who: who(w, l.who), text: `is making trouble about “${l.label}”`, days: l.next - w.day })),
   mywars: (w) => { const o = mine(w); return o ? v2(w).killings.filter((k) => !k.answer && (k.from === o.id || k.to === o.id)).map((k) => ({ who: who(w, k.dead), text: 'is dead, and somebody has to answer for it', days: k.due - w.day })) : []; },
 };
 

@@ -24,10 +24,10 @@ const cautionFx = (x: CautionView) => [
   x.days ? `+${x.days} days` : '',
   x.hours ? `${x.hours} hour${x.hours > 1 ? 's' : ''} of yours` : '',
 ].filter(Boolean).join(' \u00b7 ');
-const payLine = (p: [number, number]) => (p[1] <= 0 ? 'no money in it' : `${money(p[0])} to ${money(p[1])}`);
+export const payLine = (p: [number, number]) => (p[1] <= 0 ? 'no money in it' : `${money(p[0])} to ${money(p[1])}`);
 
 
-const ARCH_DESC: Record<string, string> = {
+export const ARCH_DESC: Record<string, string> = {
   tough: 'A hard man: nerve is his strongest suit (a hot temper, a rough upbringing or a hard past adds to it). He is offered muscle, theft and heist work, and paper jobs fit him badly.',
   brain: 'A schemer: cunning is his strongest suit (Sharp adds to it). He is offered fixes, heists and paper work.',
   suit: 'A man with a head for paper: a college man, or acumen is his strongest suit. He is offered paper, fix and political work, and muscle and heists fit him badly.',
@@ -187,7 +187,7 @@ export function WorkScreen() {
 }
 
 /** The nine trades: what jobs ask for, how the player stands in each, and every way of getting one. */
-function Trades({ v }: { v: WorkView }) {
+export function Trades({ v }: { v: WorkView }) {
   const nav = useNav();
   const [open, setOpen] = useState<string>();
   const run = async (op: 'learn' | 'drop', role: string, title: string) => {
@@ -275,7 +275,7 @@ function sourceLine(j: JobCard) {
   }
 }
 
-function PlanJob({ j, onClose }: { j: JobCard; onClose: () => void }) {
+export function PlanJob({ j, onClose }: { j: JobCard; onClose: () => void }) {
   const nav = useNav();
   const [approach, setApproach] = useState(j.usual?.approach ?? j.def);
   const [crew, setCrew] = useState<number[]>(j.usual?.crew.map((x) => x.id) ?? []);
@@ -385,7 +385,7 @@ function PlanJob({ j, onClose }: { j: JobCard; onClose: () => void }) {
   );
 }
 
-function Deniables({ v }: { v: WorkView }) {
+export function Deniables({ v }: { v: WorkView }) {
   const nav = useNav();
   const run = async (b: BizView, name: string) => {
     const r = await sim.command<string>({ c: 'cutout', key: b.key, target: b.target });

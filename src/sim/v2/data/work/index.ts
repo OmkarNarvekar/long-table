@@ -7,3 +7,4 @@ export { RESKINS, type Reskin, type X } from './reskins';
 export { AFTER, CATCHES, COMPANY, OPENINGS, PEOPLE, type Company } from './lines';
 export { WAYS } from './ways';
 export { TROUBLES } from './troubles';
+export { QUIET_SKINS } from './quietskins';

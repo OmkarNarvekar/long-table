@@ -12,13 +12,13 @@ const HOURS = ['six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'one'
 const MORNING: Record<string, string> = { good: 'Nobody can stop grinning. Somebody\'s mother has noticed, and is saying nothing for now.', poor: 'It wasn\'t much, but it was a night out, and everybody came home from it.', bad: 'Nobody says anything on the way home. In a week it\'ll be a funny story, if you\'re lucky.' };
 
 /** The row of houses behind the night: lit early, dark late, with whoever is out walking along it. */
-function Houses({ hour, seed, men }: { hour: number; seed: number; men: number }) {
+export function Houses({ hour, seed, men, day }: { hour: number; seed: number; men: number; day?: boolean }) {
   let r = (seed * 7919 + 13) % 2147483647; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
   const dark = 0.62 - hour * 0.066, cols = 15, w = 900 / cols;
   return (
     <svg className="v2-houses" viewBox="0 0 900 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-      <rect width="900" height="150" fill="#1c2028" /><circle cx={120 + hour * 78} cy={42 - Math.sin((hour / 8) * Math.PI) * 18} r="11" fill="#d9cfba" />
-      {Array.from({ length: cols }, (_, i) => { const h = 62 + rnd() * 46, x = i * w, t = 132 - h; return <g key={i}><rect x={x} y={t} width={w - 1} height={h} fill={i % 3 ? '#2b2822' : '#26252a'} /><rect x={x - 1} y={t - 4} width={w + 1} height="5" fill="#57503f" />{Array.from({ length: 6 }, (_, k) => { const on = rnd() < dark; return <rect key={k} x={x + 9 + (k % 2) * 25} y={t + 10 + Math.floor(k / 2) * 24} width="13" height="15" fill={on ? '#e3b75a' : '#171510'} />; })}</g>; })}
+      <rect width="900" height="150" fill={day ? '#8d8f86' : '#1c2028'} /><circle cx={120 + hour * 78} cy={42 - Math.sin((hour / 8) * Math.PI) * 18} r="11" fill={day ? '#cfcab8' : '#d9cfba'} />
+      {Array.from({ length: cols }, (_, i) => { const h = 62 + rnd() * 46, x = i * w, t = 132 - h; return <g key={i}><rect x={x} y={t} width={w - 1} height={h} fill={i % 3 ? '#2b2822' : '#26252a'} /><rect x={x - 1} y={t - 4} width={w + 1} height="5" fill="#57503f" />{Array.from({ length: 6 }, (_, k) => { const on = rnd() < dark; return <rect key={k} x={x + 9 + (k % 2) * 25} y={t + 10 + Math.floor(k / 2) * 24} width="13" height="15" fill={on && !day ? '#e3b75a' : '#171510'} />; })}</g>; })}
       <rect y="132" width="900" height="18" fill="#0d0c0a" />
       {Array.from({ length: men }, (_, i) => <g key={i} transform={`translate(${60 + hour * 92 + i * 17} 142)`} fill="#0d0c0a" stroke="#7d7465" strokeWidth=".8"><path d="M-5 0-4-18Q-6-29 0-30 6-29 4-18L5 0H1L0-13-1 0Z" /><path d="M-7-35H7L5-37H3L2-41H-3L-4-37H-6Z" /><circle cy="-33" r="3.6" /></g>)}
     </svg>
@@ -39,7 +39,7 @@ export function NightOverlay() {
             <button className="act v2-stay" disabled={busy} onClick={() => go('home')}><span className="l">Stay on the step</span><span className="h">There'll be other nights. There always are.</span></button></div></>}
         {v.stage === 'who' && v.lead && <><h2>{v.lead.place}</h2><p className="ink2">{cap(v.lead.prize)}, and {v.lead.way} in the way. Who's coming?</p>
           <div className="v2-crew">{v.men.map((m) => <button key={m.id} className={`v2-man${m.in ? ' in' : ''}`} aria-pressed={m.in} disabled={busy || !!m.no} onClick={() => go(String(m.id))}>{v.refs[m.id] && <Portrait p={v.refs[m.id]} size={64} />}<b>{m.name}</b><small>{typo(m.line)}</small></button>)}</div>
-          <div className="v2-foot"><button className="btn primary" disabled={busy} onClick={() => go('go')}>Go</button><button className="btn" disabled={busy} onClick={() => go('back')}>Somewhere else</button></div></>}
+          <div className="v2-foot"><button className="btn primary" disabled={busy} onClick={() => go('go')}>Go</button><button className="btn" disabled={busy} onClick={() => go('back')}>{v.find ? 'Not tonight' : 'Somewhere else'}</button></div></>}
         {v.stage === 'beat' && v.beat && <><div className="v2-where">{v.place}{v.trouble > 0 && <span className="blood"> · somebody has noticed</span>}</div><p className="v2-beat">{typo(v.beat.text)}</p>
           <div className="choices">{v.beat.opts.map((o) => <button key={o.key} className="act" disabled={busy} onClick={() => go(o.key)}><span className="l">{typo(o.label)}</span><span className="m"><Hover tip={<><h5>{cap(oddsOf(o.p))}</h5>{o.why.map((x, i) => <div key={i} className="small">{x}</div>)}</>}>{oddsOf(o.p)}</Hover> · {o.who}</span></button>)}
             {v.beat.home && <button className="act" disabled={busy} onClick={() => go('home')}><span className="l">Take what you've got, and go home</span><span className="m">{money(v.take)}</span></button>}</div></>}

@@ -17,6 +17,8 @@ import { coloursOf } from './colours';
 import { successor } from './inherit';
 import { guarded } from './warboard';
 import { BOARD_MEMORY, idea, installWork, premise } from './work';
+import { follows, jobOver } from './after';
+import { jobLapsed, jobMade, knows } from './heard';
 import { PARTS, brief, mayTake } from './parts';
 
 const pages: Record<string, NonNullable<Part['pages']>[string]> = {}, commands: Record<string, NonNullable<Part['commands']>[string]> = {};
@@ -39,6 +41,7 @@ const second: Extension = {
   joined: (c, o, p) => { if (c.w.v2) for (const x of PARTS) x.joined?.(c, o, p); },
   day: (c) => each(c, 'day'), week: (c) => each(c, 'week'), quarter: (c) => each(c, 'quarter'), year: (c) => each(c, 'year'),
   month: (c, m) => { if (c.w.v2) for (const p of PARTS) p.month?.(c, m); },
+  jobMade: (c, job) => { if (c.w.v2) jobMade(c, job); }, jobOver: (c, job) => (c.w.v2 ? jobOver(c, job) : []), jobLapsed: (c, job) => { if (c.w.v2) jobLapsed(c, job); },
   holding: (w) => !!w.v2 && PARTS.some((p) => p.holding?.(w)),
   query: (w, page, arg) => (w.v2 ? named(w, pages[page]?.(zOf(ctxOf(w)), arg)) : undefined),
   command: (c, act, arg) => {
@@ -55,6 +58,10 @@ export function installV2() {
   TRAITS.standup.label = 'Straight';                 // "stand-up guy" is a title in v2, and has to be earned
   installWork();
   extend(second, {
+    // nothing on the board or on his plate is counted for him: hours, hurt men and people are the only limits
+    boardMost: Infinity, carry: (w) => (w.v2 ? 999 : undefined), follows: (w, job) => (w.v2 ? follows(w, job) : 1),
+    // work turns up all over the city. How near it is counts for less than how well he knows the streets
+    reach: (w, p, hood, near) => (w.v2 && p.id === w.player.charId ? Math.max(near, 0.12 + knows(w, hood) * 0.005) : near),
     boardMemory: BOARD_MEMORY, table: { fresh: [1, 2], most: 7 }, premise: (c, def, hood, usual, told) => (c.w.v2 ? premise(c, def, hood, usual, told) : undefined), idea: (w, def, month) => (w.v2 ? idea(w, def, month) : undefined),
     successor, reads, colours: (w: World) => (w.v2 ? coloursOf(w) : undefined), lightTarget: () => 3300, fullBudget: () => 520, ownGangs: (w: World) => !w.v2, ownQuarrels: (w: World) => !w.v2, guarded: (w, t, by) => guarded(w, t, by), above: (w) => (w.v2 ? above(w) : undefined), mayTake, income, offCrew: (w, p) => !!w.v2 && isUp(w, p),
     keep: (w) => (w.v2 ? PARTS.flatMap((p) => [...(p.keep?.(w) ?? [])]) : []),

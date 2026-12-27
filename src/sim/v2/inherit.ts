@@ -46,6 +46,7 @@ function takeOver(c: Ctx, dad: Person, how: HundredDays['how']) {
   v2(w).owed = undefined; delete v2(w).law.quiet; if (v2(w).law.informant) v2(w).law.informant = undefined;
   storyLine(w, `${dad.first} ${how === 'dead' ? 'died' : how === 'down' ? 'stepped down' : 'went away'}. You are ${h.first} now.`);
   const g = v2(w).small; if (g) { g.friends = g.friends.filter((f) => f.id !== h.id); if (g.second === h.id) g.second = undefined; g.night = undefined; }
+  const x = v2(w).work; if (x) { x.outing = undefined; x.loose = x.loose.filter((l) => l.who !== h.id); }
   if (how === 'dead' && g && (was?.tier ?? 4) >= 3 && nextOnes(w, dad).length > 1) { raise(c, 'v2_who', { dad: dad.id }); return; }
   settle(c);
 }

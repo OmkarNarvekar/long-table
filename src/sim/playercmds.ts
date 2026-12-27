@@ -1,4 +1,5 @@
 // The player's hand on the work, the seats and the deniables: what the screens send, checked and paid for in hours.
+import { ext } from './ext';
 import { isScore } from './heist/build';
 import type { Job } from './types';
 import { chron, isAlive, spendHours, type Ctx } from './world';
@@ -35,7 +36,7 @@ export function cmdDropJob(c: Ctx, id: number): string {
   const j = (w.jobs ?? []).find((x) => x.id === id);
   const pl = w.people[w.player.charId];
   if (!j || j.started !== undefined || j.done || j.leader !== pl?.id) return '';
-  j.done = true; j.result = 'lapsed';
+  j.done = true; j.result = 'lapsed'; ext.jobLapsed(c, j);
   const g = j.giver !== undefined ? w.people[j.giver] : undefined;
   if (g && isAlive(g) && (j.source === 'capo' || j.source === 'crew')) remember(w, g.id, pl.id, { kind: 'slight', act: 'turned_down_job', w: j.source === 'capo' ? 6 : 3 });
   return g && j.source === 'capo' ? `You told ${first(g)} you would pass on ${JOB[j.def].label.charAt(0).toLowerCase() + JOB[j.def].label.slice(1)}. ${first(g)} said that was fine, in the way that means it is not.` : 'You let it go.';

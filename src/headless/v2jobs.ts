@@ -12,7 +12,7 @@ import { TRAITS } from '../sim/data/traits';
 import { boardOf, finishJob, labelOf, makeJob, offerJobsMonthly, twistOf, usualPlan } from '../sim/jobs';
 import { workView } from '../sim/view3';
 import { dayOf, liveIn } from '../sim/calendar';
-import { KINDS, RESKINS, TROUBLES, WAYS } from '../sim/v2/data/work';
+import { KINDS, QUIET_SKINS, RESKINS, TROUBLES, WAYS } from '../sim/v2/data/work';
 import { lint, report, type Slips } from './slips';
 
 const seed = Number(process.argv[2] ?? 4242);
@@ -26,7 +26,7 @@ for (const k of Object.keys(RESKINS)) if (!JOB[k]) bad.push(`no kind ${k}`);
 for (const j of JOBS) { for (const b of j.beats) if (!BEATS[b]) bad.push(`${j.key}: no trouble ${b}`); if (new Set(j.approaches.map((a) => a.key)).size !== j.approaches.length) bad.push(`${j.key}: two ways with one key`); for (const t of Object.keys(j.fits)) if (!TRAITS[t]) bad.push(`${j.key}: no trait ${t}`); }
 for (const a of WAYS) for (const k of a.not ?? []) if (!JOB[k]) bad.push(`${a.key}: no kind ${k}`);
 say(!bad.length, 'everything the parts point at is there', bad.slice(0, 8).join('; '));
-const plain = JOBS.filter((j) => !j.war && !RESKINS[j.key] && !KINDS.some((k) => k.key === j.key)).map((j) => j.key);
+const plain = JOBS.filter((j) => !j.war && !RESKINS[j.key] && !QUIET_SKINS[j.key] && !KINDS.some((k) => k.key === j.key)).map((j) => j.key);
 say(plain.length === 0, 'every kind has a reskin', plain.join(' '));
 
 const ERAS = [1925, 1935, 1950, 1965, 1980, 1995, 2010];

@@ -228,3 +228,41 @@ pattern .dotf.c12 { fill: var(--ink-3); }
 .legend { max-height: 60vh; overflow-y: auto; overscroll-behavior: contain; padding-right: 10px; }
 @media (min-width: 1301px) { .map-side { align-self: stretch; position: relative; min-height: 420px; } .map-side > .legend { position: absolute; inset: 0; max-height: none; } }
 .v2-cheat-pick { margin-top: 8px; padding: 8px 0 0 12px; border-left: 2px solid var(--rule-2); max-height: 340px; overflow-y: auto; }
+
+/* the work: a lead is a card with a person on it, and whose money it is in the corner */
+.v2-whose { font-family: var(--cond); font-size: 15px; padding-left: 9px; border-left: 3px solid var(--rule-2); line-height: 1.15; }
+.v2-whose.own { border-color: var(--blood); color: var(--blood); }
+.v2-whose.firm { border-color: var(--law); }
+.v2-whose.crooks { border-color: var(--ink); }
+.v2-whose.coming { border-color: #7b8a4a; }
+.v2-work .jobs { align-items: start; }
+.v2-leadcard .h { margin: 0; }
+.v2-leadcard.small-lead { border-top-style: dashed; }
+.v2-from { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 10px; align-items: start; padding: 7px 0; border-top: 1px solid var(--rule); line-height: 1.35; }
+.v2-known ul, .v2-marks { margin: 4px 0; padding-left: 18px; }
+.v2-known li, .v2-marks li { margin-bottom: 4px; line-height: 1.4; }
+.v2-look { margin-top: 10px; }
+.v2-look .pick { max-height: 340px; overflow-y: auto; }
+/* a job on the night */
+.v2-stand { display: flex; flex-wrap: wrap; gap: 8px 26px; align-items: center; justify-content: space-between; margin: 6px 0 14px; padding-bottom: 10px; border-bottom: 1px solid var(--rule); }
+.v2-stand .v2-gauge { flex: 1 1 260px; }
+.v2-stand .loud i { background: var(--blood); }
+.v2-with { display: flex; flex-wrap: wrap; gap: 6px 12px; }
+.v2-with span { display: inline-flex; align-items: center; gap: 6px; font-family: var(--cond); font-size: 15px; }
+.v2-seen { margin: 0; color: #e3b75a; font-size: 15.5px; }
+.v2-ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; }
+.v2-ways .act.in { border-color: #e3b75a; background: var(--card); }
+.v2-care { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px 18px; }
+.v2-care label { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 9px; align-items: start; line-height: 1.35; }
+.v2-care label.off { opacity: .5; }
+.v2-ticks { display: grid; gap: 8px; margin: 10px 0 14px; }
+.v2-sum { display: flex; flex-wrap: wrap; gap: 0 28px; margin: 18px 0 4px; padding: 10px 0; border-top: 1px solid var(--rule-2); border-bottom: 1px solid var(--rule-2); }
+.v2-sum > div { display: grid; }
+.v2-sum small { font-family: var(--cond); font-size: 14px; color: var(--ink-3); }
+.v2-sum b { font-weight: 500; font-size: 20px; }
+.v2-took { font-size: 18px; }
+.v2-outing .v2-foot { align-items: center; flex-wrap: wrap; }
+.v2-leadcard .act .l { font-family: var(--cond); font-weight: 600; font-size: 18px; letter-spacing: 0; }
+.v2-leadcard .choices { margin: 6px 0 2px; }
+.v2-met { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 16px; align-items: start; margin-bottom: 14px; }
+.v2-met p { margin: 0 0 6px; }
