@@ -2,6 +2,7 @@
 // a widow with a flag she doesn't know how to hold. After that every door in the city that belongs to anybody is kicked in
 // until some house gives up some man. It can't be won, and nobody is asked to win it. It can be ended, by about eight roads,
 // and there's a toll on each of them. It ends by itself in eight months, because they have other work, and they keep his name.
+import { counsel } from '../somebody';
 import type { ForceHunt, Outfit, Person } from '../types';
 import { YEAR, yearOf } from '../calendar';
 import { chron, closeKin, has, isAlive, isInside, isJailed, P, remember, skill, type Ctx } from '../world';
@@ -384,7 +385,7 @@ export function bossGives(c: Ctx): string {
   const { w } = c, h = huntOn(w), m = mine(w), q = h && byOf(w, h);
   if (!h || !m || !q) return '';
   const b = P(w, m.o.boss), B = b ? He(b) : 'He', hb = b ? he(b) : 'he';
-  if (q.id === m.p.id) { addHeat(q, 10); endHunt(c, 'named', undefined, false); return `${B} gave them your name. ${B} gave you four hours first, and an envelope with a train ticket in it, which ${hb} thought was handsome. There's a warrant. Pinsker says one witness is a coin toss, and that you'd better start being nice to coins.`; }
+  if (q.id === m.p.id) { addHeat(q, 10); endHunt(c, 'named', undefined, false); return `${B} gave them your name. ${B} gave you four hours first, and an envelope with a train ticket in it, which ${hb} thought was handsome. There's a warrant. ${counsel(w)} says one witness is a coin toss, and that you'd better start being nice to coins.`; }
   const t = endHunt(c, 'given', undefined, false);
   paper(w, t, [q], 4, true, 'Arrest in police killing', 'hunt');
   return `${t} Your boss did it without asking you. ${B} says ${hb}'s sorry you had to hear it from the paper.`;

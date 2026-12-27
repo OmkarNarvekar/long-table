@@ -19,6 +19,12 @@ const outfitOf = (c: Ctx): Outfit | undefined => { const p = me(c); return p && 
 const off = (key: string, label: string, hint: string | undefined, why: string | undefined) => ({ ...opt(key, label, hint, why), off: !!why });
 const senior = (c: Ctx) => ['underboss', 'consigliere', 'capo'].includes(me(c)?.rank ?? '');
 const isBoss = (c: Ctx) => { const p = me(c); const o = outfitOf(c); return !!p && !!o && o.boss === p.id; };
+/** The person the letter is about, by name; or the words for him, if there was nobody to be had. */
+const whoOr = (c: Ctx, x: X, plain: string) => { const p = P(c.w, x.who === '' ? undefined : Number(x.who)); return p ? nm(p) : plain; };
+/** And he remembers it. */
+const owe = (c: Ctx, x: X, kind: 'debt' | 'esteem', act: string, n: number) => { const p = P(c.w, x.who === '' ? undefined : Number(x.who)); if (p && isAlive(p)) remember(c.w, p.id, me(c).id, { kind, act, w: n }); };
+/** The man who sold him a piece of the island, and brings the envelopes. */
+const islandMan = (c: Ctx) => { const p = P(c.w, ensureEras(c.w).islandMan); return p && isAlive(p) ? `${nm(p)}, who brings them,` : 'the man who brings them'; };
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const ledger = (c: Ctx, line: string, amount: number) => { (c.w.ledger ??= []).push({ day: c.w.day, line, amount }); };
 
@@ -79,7 +85,7 @@ export const ERA_LETTERS: Record<string, EventSpec> = {
 
   navy_deal: {
     title: () => 'A lieutenant commander',
-    text: (c) => `${evMonth(c)}. A man in a naval officer's uniform, with a civilian overcoat over it so nobody will see the buttons, is waiting in the back room of the club, drinking your coffee. He is from Naval Intelligence, and he is the politest man you have ever met. There have been fires on the piers, and a ship burned at its moorings in the harbour. The Navy would like the waterfront quiet for the duration: no sabotage, no strikes, longshoremen who keep their eyes open and tell the Navy what they see. He does not say what the government would give in return. He looks at your hat, and at the door, and at the ashtray.`,
+    text: (c, x) => `${evMonth(c)}. ${whoOr(c, x, 'A man')} is in a naval officer's uniform, with a civilian overcoat over it so nobody will see the buttons. He is waiting in the back room of the club, drinking your coffee. He is from Naval Intelligence, and he is the politest man you have ever met. There have been fires on the piers, and a ship burned at its moorings in the harbour. The Navy would like the waterfront quiet for the duration: no sabotage, no strikes, longshoremen who keep their eyes open and tell the Navy what they see. He does not say what the government would give in return. He looks at your hat, and at the door, and at the ashtray.`,
     options: () => [
       opt('yes', '"Tell the commander the waterfront is his."', 'Nothing burns on your piers. The federal government looks the other way while the war lasts, the docks pay a little more, and the Navy may remember a man of yours who is inside.'),
       opt('no', '"We do not work for the government."', 'Your pride intact, and the waterfront your own business.'),
@@ -88,7 +94,7 @@ export const ERA_LETTERS: Record<string, EventSpec> = {
     resolve: (c, x, k) => {
       const st = ensureEras(c.w); const o = c.w.outfits[Number(x.o)];
       if (!o) return;
-      if (k === 'yes') { st.navy = o.id; me(c).rep.cunning = Math.min(100, me(c).rep.cunning + 4); chron(c.w, { kind: 'era', head: 'The Navy\'s waterfront', text: `A lieutenant commander from Naval Intelligence met ${nm(me(c))} in the back room of a club in Kingsferry. After that nothing burned on the piers of ${o.name}, and a great many longshoremen kept their eyes open for the Navy.`, people: [me(c).id], houses: [me(c).houseId], weight: 3, public: false }); return 'The commander shook your hand at the door and said his superiors would be grateful. His palm was dry as a biscuit. Nobody wrote anything down, and everybody remembered.'; }
+      if (k === 'yes') { st.navy = o.id; owe(c, x, 'debt', 'favour', 14); me(c).rep.cunning = Math.min(100, me(c).rep.cunning + 4); chron(c.w, { kind: 'era', head: 'The Navy\'s waterfront', text: `${P(c.w, x.who === '' ? undefined : Number(x.who)) ? `Lieutenant Commander ${nm(P(c.w, x.who === '' ? undefined : Number(x.who))!)}` : 'A lieutenant commander'} from Naval Intelligence met ${nm(me(c))} in the back room of a club in Kingsferry. After that nothing burned on the piers of ${o.name}, and a great many longshoremen kept their eyes open for the Navy.`, people: [me(c).id], houses: [me(c).houseId], weight: 3, public: false }); return 'The commander shook your hand at the door and said his superiors would be grateful. His palm was dry as a biscuit. Nobody wrote anything down, and everybody remembered.'; }
       me(c).rep.honour = Math.min(100, me(c).rep.honour + 2);
       return 'The commander put his hat on and went out the back way, past the kitchen, past a cook who pretended to be asleep. Somebody else will keep the waterfront quiet, and the Navy will owe them instead.';
     },
@@ -203,26 +209,26 @@ export const ERA_LETTERS: Record<string, EventSpec> = {
 
   island_offer: {
     title: () => `A piece of ${ISLAND}`,
-    text: (c) => `${evMonth(c)}. A man with a tan and a very good watch buys you a drink at the club, and then a second one, and calls you by your first name though you never told it to him. He is selling pieces of a casino on ${ISLAND}: the government there is friendly, the tourists come in on the morning flights, and the counting room pays its partners every month, in cash, cleaner than anything in New Harrow.`,
+    text: (c, x) => `${evMonth(c)}. ${whoOr(c, x, 'A man')}${P(c.w, x.who === '' ? undefined : Number(x.who)) ? ' has' : ' with'} a tan and a very good watch${P(c.w, x.who === '' ? undefined : Number(x.who)) ? '. He' : ''} buys you a drink at the club, and then a second one, and calls you by your first name though you never told it to him. He is selling pieces of a casino on ${ISLAND}: the government there is friendly, the tourists come in on the morning flights, and the counting room pays its partners every month, in cash, cleaner than anything in New Harrow.`,
     options: (c) => { const p = me(c); return [
       off('big', '"I will take a real piece." ($5,000)', 'It pays a little every month, for as long as the island stays friendly.', p.wealth >= 5000 ? undefined : 'You do not have it'),
       off('small', '"A small piece." ($2,500)', 'Half the money, half the return, half the risk.', p.wealth >= 2500 ? undefined : 'You do not have it'),
       opt('no', '"I keep my money where I can see it."'),
     ]; },
     auto: () => 'no',
-    resolve: (c, _x, k) => {
+    resolve: (c, x, k) => {
       const p = me(c);
       const amt = k === 'big' ? 5000 : k === 'small' ? 2500 : 0;
       if (!amt) return 'The man with the tan finished his drink and went to talk to somebody else.';
-      p.wealth -= amt; p.island = amt; ledger(c, `a piece of a casino on ${ISLAND}`, -amt);
+      p.wealth -= amt; p.island = amt; ensureEras(c.w).islandMan = Number(x.who) || undefined; owe(c, x, 'esteem', 'favour', 5); ledger(c, `a piece of a casino on ${ISLAND}`, -amt);
       c.w.metrics.islandStakes++;
-      return 'You shook his hand. The first envelope came the next month, by a man who had flown up that morning.';
+      return 'You shook his hand. The first envelope came the next month. He brought it himself, off the morning flight.';
     },
   },
 
   island_rumours: {
     title: () => 'Rumours from the mountains',
-    text: (c) => `${evMonth(c)}. The envelopes from ${ISLAND} are still coming, but the man who brings them has stopped smiling. There are rebels in the mountains, he says, and nobody in the capital takes them seriously, and the men who own the casinos are moving their families to Miami. He could find a buyer for your piece, at a discount. He would not wait long to decide.`,
+    text: (c) => `${evMonth(c)}. The envelopes from ${ISLAND} are still coming, but ${islandMan(c)} has stopped smiling. There are rebels in the mountains, he says, and nobody in the capital takes them seriously, and the men who own the casinos are moving their families to Miami. He could find a buyer for your piece, at a discount. He would not wait long to decide.`,
     options: (c) => [
       opt('sell', `"Sell it." ($${Math.round((me(c).island ?? 0) * 0.7).toLocaleString()})`, 'Seventy cents on the dollar, now.'),
       opt('hold', '"Rebels. There are always rebels."', 'The envelopes keep coming, until they do not.'),
@@ -239,17 +245,18 @@ export const ERA_LETTERS: Record<string, EventSpec> = {
 
   northmoor_offer: {
     title: () => 'A building in Northmoor',
-    text: (c) => `${evMonth(c)}. A landlord from Northmoor with a nervous tic, a briefcase full of deeds and one shoe untied wants out. He has a building on Brook Avenue that burned last spring: four walls, no roof, and the boys from the block using it at night. He will sign it over for the price of a used car. Everybody you know says the borough is finished.`,
+    text: (c, x) => `${evMonth(c)}. ${whoOr(c, x, 'A landlord')} has a nervous tic, a briefcase full of deeds and one shoe untied, and he wants out. He has a building on Brook Avenue that burned last spring: four walls, no roof, and the boys from the block using it at night. He will sign it over for the price of a used car. Everybody you know says the borough is finished.`,
     options: (c) => { const p = me(c); return [
       off('two', '"I will take that one, and the one next to it." ($2,400)', 'Two burned buildings in a borough everybody says is finished.', p.wealth >= 2400 ? undefined : 'You do not have it'),
       off('one', '"I will take the one." ($1,200)', 'One burned building, and a long wait.', p.wealth >= 1200 ? undefined : 'You do not have it'),
       opt('no', '"Northmoor is finished."'),
     ]; },
     auto: () => 'no',
-    resolve: (c, _x, k) => {
+    resolve: (c, x, k) => {
       const { w } = c; const p = me(c); const st = ensureEras(w);
       const n = k === 'two' ? 2 : k === 'one' ? 1 : 0;
-      if (!n) return 'The landlord went to see somebody else. Somebody else bought it.';
+      if (!n) return `${whoOr(c, x, 'The landlord')} went to see somebody else. Somebody else bought it.`;
+      owe(c, x, 'esteem', 'favour', 6);
       const hood = w.hoods.find((h) => h.name === 'Mott Haven')?.id ?? 0;
       for (let i = 0; i < n; i++) (st.deeds ??= []).push({ owner: p.id, day: w.day, price: 1200, hood });
       p.wealth -= 1200 * n; ledger(c, `${n === 2 ? 'two burned buildings' : 'a burned building'} in Northmoor`, -1200 * n);
@@ -260,14 +267,15 @@ export const ERA_LETTERS: Record<string, EventSpec> = {
 
   northmoor_sale: {
     title: () => 'A developer',
-    text: (c) => { const st = ensureEras(c.w); const n = (st.deeds ?? []).filter((d) => d.sold === undefined).length; return `${evMonth(c)}. A young man from a development company in Battery Isle, in a suit that cost more than your first car and a haircut that cost more than the suit, wants to buy the whole block on Brook Avenue, including the ${n === 1 ? 'building' : `${n} buildings`} you bought for the price of a car when Northmoor was burning. He has a number in mind. It is a very good number. He says the number will not be there forever, and you suspect he is lying.`; },
+    text: (c, x) => { const st = ensureEras(c.w); const n = (st.deeds ?? []).filter((d) => d.sold === undefined).length; return `${evMonth(c)}. ${whoOr(c, x, 'A young man')}, from a development company in Battery Isle, in a suit that cost more than your first car and a haircut that cost more than the suit, wants to buy the whole block on Brook Avenue, including the ${n === 1 ? 'building' : `${n} buildings`} you bought for the price of a car when Northmoor was burning. He has a number in mind. It is a very good number. He says the number will not be there forever, and you suspect he is lying.`; },
     options: (c) => { const st = ensureEras(c.w); const n = (st.deeds ?? []).filter((d) => d.sold === undefined).reduce((s, d) => s + d.price * 24, 0); return [
       opt('sell', `"Sell." ($${n.toLocaleString()})`, 'Twenty-four times what you paid.'),
       opt('hold', '"Not yet."', 'The young man in the suit will be back, with a bigger number, or not at all.'),
     ]; },
     auto: () => 'sell',
-    resolve: (c, _x, k) => {
-      if (k !== 'sell') return 'The young man left his card. You put it in the drawer with the deeds.';
+    resolve: (c, x, k) => {
+      if (k !== 'sell') return `${whoOr(c, x, 'The young man')} left his card. You put it in the drawer with the deeds.`;
+      owe(c, x, 'esteem', 'favour', 6);
       const total = sellDeeds(c, me(c), 24);
       return `$${total.toLocaleString()}, clean, through a title company. The men who laughed at you in the Bad Years have stopped laughing. One of them called to ask about your health.`;
     },

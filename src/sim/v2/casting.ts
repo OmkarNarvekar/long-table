@@ -2,37 +2,36 @@
 // in the city, and somebody he has met before if there is one. They remember how they were treated, they can be seen about it
 // beforehand, and one of them may be the face at the window a year later. The parts are in data/casting.ts.
 import { hooks } from '../jobs';
+import { somebody, known as keep } from '../somebody';
 import { memoryLine, nm } from '../text';
 import type { Job } from '../types';
-import { age, ensureIndex, remember } from '../world';
-import { AFTERWARDS, CASTING, CASTS, SQUARED, TREATED } from './data/casting';
+import { age, isAlive as alive, remember } from '../world';
+import { AFTERWARDS, CASTING, CASTS, SQUARED, TREATED, type Cast } from './data/casting';
 import { about, jobAt, work } from './heard';
 import { gameOf } from './small';
 import type { Face } from './types';
 import { acts, anew, era, free, has, isAlive, lim, loyalty, me, P, pay, skill, v2, $, type Ctx, type Person, type World, type Z } from './kit';
 
 const met = (w: World, p: Person) => w.rels[`${p.id}>${w.player.charId}`]?.mems ?? [];
-/** Somebody for each part. The people of the neighbourhood first, and among them the ones he has met. */
+/** Somebody for one part. The people of the neighbourhood first, and among them the ones he has met. */
+export function castOne(c: Ctx, as: Cast, hood: number, not: Iterable<number | undefined>, mark?: number): Person | undefined {
+  const { w, rng } = c, want = CASTS[as], you = me(w), small = v2(w).small;
+  if (as === 'mark') { const p = P(w, mark); return p && free(w, p) && p.sex === want.sex ? p : undefined; }
+  if (as === 'flame' && you.sex === 'f') return undefined;
+  if (as === 'police' && hood === you.hood) { const p = P(w, small?.cop); if (p && free(w, p) && p.role === 'patrolman' && rng.chance(0.6)) return p; }
+  if (as === 'buyer') { const xs = work(w).buyers.map((x) => w.people[x.who]).filter((p) => free(w, p) && p.sex === 'm'), p = xs.length ? rng.pick(xs) : undefined; if (p) return keep(w, p); }
+  return somebody(c, { ...want, also: (p) => free(w, p) && (as !== 'widow' || (has(p, 'widower') && !alive(P(w, p.spouse)))) && (as !== 'flame' || Math.abs(age(w, p) - age(w, you)) <= 4) }, { not, hood, warm: (p) => !!small?.class1920.includes(p.id) });
+}
 export function castScenes(c: Ctx, job: Job, f: Pick<Face, 'scenes' | 'loser' | 'by'>): Record<string, number> {
-  const { w, rng } = c, out: Record<string, number> = {}, idx = ensureIndex(w), you = me(w), small = v2(w).small, taken = new Set([you.id, f.by, f.loser, job.target, ...job.crew]);
-  for (const b of f.scenes) {
-    const part = CASTING[b]; if (!part) continue; const want = CASTS[part.as];
-    if (part.as === 'mark') { const p = P(w, job.target ?? f.loser); if (p && free(w, p) && p.sex === want.sex) out[b] = p.id; continue; }
-    if (part.as === 'flame' && you.sex === 'f') continue;
-    const pool: Person[] = part.as === 'buyer' ? work(w).buyers.map((x) => w.people[x.who]).filter((p) => free(w, p) && p.sex === 'm') : [];
-    if (!pool.length) for (const id of idx.alive) {
-      const p = w.people[id]; if (taken.has(id) || p.sex !== want.sex || p.outfitId !== null || p.rank !== 'none') continue;
-      if (want.roles && !want.roles.includes(p.role)) continue;
-      const a = age(w, p); if (a < want.age[0] || a > want.age[1] || (part.as === 'flame' && Math.abs(a - age(w, you)) > 4)) continue;
-      if (part.as === 'widow' && (!has(p, 'widower') || isAlive(P(w, p.spouse)))) continue;
-      if (part.as !== 'widow' && !want.roles && (p.role === 'child' || p.role === 'patrolman')) continue;
-      pool.push(p);
-    }
-    const p = rng.weighted(pool.filter((q) => free(w, q)), (q) => (q.hood === job.hood ? 60 : 1) * (met(w, q).length || small?.class1920.includes(q.id) ? 8 : 1)); if (!p) continue;
-    if (p.tier !== 'full') { p.tier = 'full'; idx.full.add(p.id); }
-    out[b] = p.id; taken.add(p.id);
-  }
+  const out: Record<string, number> = {}, taken = [f.by, f.loser, job.target, ...job.crew];
+  for (const b of f.scenes) { const part = CASTING[b], p = part && castOne(c, part.as, job.hood, taken, job.target ?? f.loser); if (p) { out[b] = p.id; taken.push(p.id); } }
   return out;
+}
+/** A scene that nobody knew was coming: one more thing at the end, or a letter about a job that was left to run. */
+export function castNow(c: Ctx, job: Job, beat: string): Person | undefined {
+  const f = work(c.w).faces[job.id], had = castOf(c.w, job, beat); if (had || !f || !CASTING[beat]) return had;
+  const p = castOne(c, CASTING[beat].as, job.hood, [f.by, f.loser, job.target, ...job.crew, ...Object.values(f.cast ?? {})], job.target ?? f.loser); if (p) (f.cast ??= {})[beat] = p.id;
+  return p;
 }
 /** Who is playing the part, if he still can. */
 export function castOf(w: World, job: Job, beat?: string): Person | undefined { const p = beat ? P(w, work(w).faces[job.id]?.cast?.[beat]) : undefined; return p && free(w, p) ? p : undefined; }

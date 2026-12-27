@@ -6,10 +6,11 @@ import { He, he, him, his, nm } from '../text';
 import type { Person } from '../types';
 import { isJailed, P, remember, type Ctx } from '../world';
 import {
-  ageOf, bond, civilians, crew, dread, inLife, isAlive, me, money, note, off, opt, outfitOf, owes, pay, per, pickFrom, price, rep, short,
+  ageOf, bond, civilians, crew, dread, esteem, inLife, isAlive, me, money, note, off, opt, outfitOf, owes, pay, per, pickFrom, price, rep, short,
   slight, standing, stories, variant, vary, wound, year, type Story, type X,
 } from './kit';
 import { mainStreet } from './flavor';
+import { newcomer, somebody } from '../somebody';
 
 const paper = (c: Ctx) => (['the Herald', 'the Courier', 'the Evening Ledger'] as const)[c.w.player.houseId % 3];
 const heatOf = (p: Person) => p.heat ?? 0;
@@ -26,7 +27,7 @@ export const LAW: Story[] = stories([
   // ------------------------------------------------------------- the reporter
   {
     key: 'reporter', where: 'law', stamp: 'THE PAPERS', art: 'paper', every: 48, weight: (c, p) => (inLife(p) && (heatOf(p) > 15 || p.standing > 30) ? 1.8 : 0),
-    cast: (c) => ({ v: variant(c, 2), name: c.rng.pick(['Walter Brandt', 'Nora Tierney', 'Sam Levitt', 'Grace Whitlow', 'Frank Ocasio']), cost: price(c.w, 800) }),
+    cast: (c) => { const q = somebody(c, { roles: ['reporter', 'editor'], age: [20, 70] }); return q && { v: variant(c, 2), who: q.id, name: nm(q), cost: price(c.w, 800) }; },
     title: () => 'A reporter is asking questions',
     text: (c, x) => vary(x, [
       `A reporter from ${paper(c)} named ${String(x.name)} has been on ${mainStreet(c.w, me(c))} all week, buying coffee for old men and asking about you. What you do. Who you know. Where the money for the new car came from. ${String(x.name).split(' ')[0]} wears a hat with a press card in the band, like in the pictures, and is better at the job than the hat. The old men are flattered. One old man has already told the story of your christening twice, and he was not at your christening.`,
@@ -40,14 +41,15 @@ export const LAW: Story[] = stories([
     ],
     resolve: (c, x, k) => {
       const { w, rng } = c;
-      const p = me(c), name = String(x.name);
+      const p = me(c), name = String(x.name), q = per(c, x.who);
       if (k === 'talk') {
+        if (q) esteem(w, q, p, 'gave_lunch', 4);
         if (rng.chance(0.4 + p.skills.cunning / 40)) { rep(p, 'honour', 2); addHeat(p, -3); return `You took ${name} to the restaurant with the tablecloths and fed ${name.split(' ')[0]} the veal, and talked for two hours about your mother, the old country, the parish, and the bad men in other boroughs. The article ran on a Sunday under the headline A NEIGHBOURHOOD MAN. Your mother has it framed over the stove. She dusts it more than she dusts the saints.`; }
         addHeat(p, 6); outfitHeat(c, p, 3);
         return `You took ${name} to lunch and talked for two hours, carefully, and picked up the cheque. The article ran on a Sunday. Every word was something you said, in an order you never meant. Your boss read it at breakfast. He hasn't mentioned it, and he mentions everything, so he read it twice.`;
       }
-      if (k === 'editor') { pay(p, Number(x.cost)); if (rng.chance(0.7)) return `The editor had lunch with a man from a laundry company that wanted to advertise, generously, all year. The series on the men who really run the neighbourhoods was postponed, then lost, then never heard of. ${name} covers traffic court now, and drinks his lunch at a place on the corner where nobody asks him anything.`; addHeat(p, 4); return `The editor took the advertising and ran the series anyway, a week later, with a paragraph added at the end about attempts to influence the newspaper. He kept the money, too. You would not have kept the money.`; }
-      if (k === 'scare') { if (rng.chance(0.5)) { rep(p, 'menace', 2); return `${name} came out of the office one night and found two large men leaning on a car, doing nothing. The next night they were back, doing nothing, and one of them was eating an apple. ${name} asked to be moved to the sports desk by Friday, and got it.`; } addHeat(p, 12); outfitHeat(c, p, 6); rep(p, 'menace', 2); return `${name} wrote that too. The two men, the car, the apple. It ran on the front page with a photograph of the car and the licence plate, which some genius at the paper thought was a nice touch. A detective came by the club the next day to ask whose car it was. Nobody could remember. Nobody ever can.`; }
+      if (k === 'editor') { pay(p, Number(x.cost)); if (rng.chance(0.7)) return `The editor had lunch with a man from a laundry company that wanted to advertise, generously, all year. The series on the men who really run the neighbourhoods was postponed, then lost, then never heard of. ${name} covers traffic court now, and drinks ${q ? his(q) : 'a'} lunch at a place on the corner where nobody asks ${q ? him(q) : 'anybody'} anything.`; addHeat(p, 4); return `The editor took the advertising and ran the series anyway, a week later, with a paragraph added at the end about attempts to influence the newspaper. He kept the money, too. You would not have kept the money.`; }
+      if (k === 'scare') { if (q) dread(w, q, p, 'threatened', 12); if (rng.chance(0.5)) { rep(p, 'menace', 2); return `${name} came out of the office one night and found two large men leaning on a car, doing nothing. The next night they were back, doing nothing, and one of them was eating an apple. ${name} asked to be moved to the sports desk by Friday, and got it.`; } addHeat(p, 12); outfitHeat(c, p, 6); rep(p, 'menace', 2); return `${name} wrote that too. The two men, the car, the apple. It ran on the front page with a photograph of the car and the licence plate, which some genius at the paper thought was a nice touch. A detective came by the club the next day to ask whose car it was. Nobody could remember. Nobody ever can.`; }
       addHeat(p, 3);
       return `The series ran over four Sundays. You are in the third one, in a paragraph that calls you "a figure well known on ${mainStreet(w, p)}". Your children read it. Your mother read it, and called your aunt, and your aunt called everybody. The man at the newsstand gives you your paper now with two fingers, like it might be hot.`;
     },
@@ -239,7 +241,8 @@ export const LAW: Story[] = stories([
   // ------------------------------------------------------------- the boy from the block who went federal
   {
     key: 'old_friend_fed', where: 'law', stamp: 'A QUIET WORD', art: 'bar', every: 120, weight: (c, p) => (inLife(p) && year(c.w) >= 1935 ? 0.9 : 0),
-    cast: (c, p) => ({ name: c.rng.pick(['Danny Corcoran', 'Eddie Marchetti', 'Joe Feldman', 'Ray Santos', 'Tommy Breen']), v: variant(c, 2) }),
+    // a federal man of about his own age, or one who has just been posted home
+    cast: (c, p) => { const mine = ageOf(c.w, p); if (p.sex !== 'm' || mine < 25 || mine > 60) return undefined; const q = somebody(c, { sex: 'm', roles: ['agent'], age: [mine - 3, mine + 3] }) ?? newcomer(c, { role: 'agent', heritage: p.heritage, years: Math.floor(mine), hood: p.hood }); return { who: q.id, name: nm(q), v: variant(c, 2) }; },
     title: (c, x) => String(x.name),
     text: (c, x) => `${String(x.name)} grew up on your block. You played stickball in the same street until he was sent to the Jesuits and you were sent to work. He came back last year as a federal agent, and this week he slid onto the stool next to you at the lunch counter on ${mainStreet(c.w, me(c))} like it was ${yearOf(me(c).born + 3653)} and you were both ten and the ball had gone down the sewer. He asked about your mother. He asked about nothing else. He said he'd be there again Thursday, same stool, and he paid for your coffee.`,
     options: () => [
@@ -249,8 +252,9 @@ export const LAW: Story[] = stories([
     ],
     resolve: (c, x, k) => {
       const { w, rng } = c;
-      const p = me(c), name = String(x.name);
-      if (k === 'cut') { rep(p, 'honour', 1); return `You put down a dime for the coffee and left. ${name.split(' ')[0]} watched you go and finished his sandwich. It was the right thing to do. It still felt like leaving your own hat on the counter, with the old street under it.`; }
+      const p = me(c), name = String(x.name), q = per(c, x.who);
+      if (k === 'thursday' && q) esteem(w, q, p, 'gave_lunch', 4);
+      if (k === 'cut') { if (q) slight(w, q, p, 'cut_dead', 5); rep(p, 'honour', 1); return `You put down a dime for the coffee and left. ${name.split(' ')[0]} watched you go and finished his sandwich. It was the right thing to do. It still felt like leaving your own hat on the counter, with the old street under it.`; }
       if (k === 'tell') { standing(p, 2); const b = outfitOf(w, p)?.boss; if (b !== undefined) remember(w, b, p.id, { kind: 'esteem', act: 'warned_boss', w: 6 }); return `The boss heard you out and nodded and said it was good of you to come to him. Then he asked you twice if there was anything else. Anything at all. A man from the crew drives you everywhere now, a big quiet fellow who eats a lot of nuts. You have not decided whether he is there to protect you.`; }
       if (rng.chance(0.5)) { addHeat(p, 6); return `On Thursday he talked about stickball, and the Jesuits, and his wife\'s cooking, and on the way out he said that when it comes, and it is coming, a man who already talked to somebody he trusts has choices, and a man who didn\'t has none. He left his card under your saucer. You burned it in the ashtray. You remember the number. Of course you do. You never forget a number.`; }
       addHeat(p, 10); standing(p, -3);

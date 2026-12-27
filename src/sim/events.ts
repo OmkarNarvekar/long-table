@@ -1141,14 +1141,14 @@ Your lawyer has seen the papers. ${s >= 40 ? 'He says they have a great deal, an
 
   guard_offer: {
     title: () => 'A guard with an offer',
-    text: (c) => `${months(c)}. A guard on the late shift, ${c.rng.pick(['a tired man with a sick wife', 'a young one with gambling debts', 'an old one three years from his pension'])}, says he can carry letters, look the other way, and see that your people inside are left alone. For a consideration.`,
+    text: (c, x) => `${months(c)}. ${(() => { const g = P(c.w, seats.seatsOf(c.w).find((y) => y.id === Number(x.guard))?.holder); return g ? `${nm(g)}, who has the guards on the late shift,` : 'A guard on the late shift'; })()} says he can carry letters, look the other way, and see that your people inside are left alone. For a consideration.`,
     options: () => [opt('yes', '"Fine. Every month."', '$150 a month from the family. Your men inside are safer.'), opt('no', '"Not interested."')],
     auto: () => 'yes',
     resolve: (c, x, k) => {
       const s = seats.seatsOf(c.w).find((y) => y.id === Number(x.guard));
       const p = me(c);
       if (!s || k !== 'yes' || p.outfitId === null) return;
-      s.payroll[p.outfitId] = 150; seats.touchHolds();
+      s.payroll[p.outfitId] = 150; seats.touchHolds(); if (P(c.w, s.holder)) remember(c.w, s.holder!, p.id, { kind: 'debt', act: 'offered_bribe', w: 8 });
       return 'He started the next week.';
     },
   },

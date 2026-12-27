@@ -6,7 +6,7 @@ import { sim } from '../client';
 import { Hover, Loading, money, PersonLink, Portrait, typo, useNav } from '../components';
 import { cap, count, usePage, W } from './bits';
 import type { Brief } from './menu';
-import { Houses, NightOverlay } from './Night';
+import { Houses, Met, NightOverlay } from './Night';
 
 type V = NonNullable<ReturnType<typeof usePage<NonNullable<ReturnType<typeof outingView>>>>>;
 const NIGHT = ['six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'one', 'two'], DAY = ['nine', 'ten', 'eleven', 'noon', 'one', 'two', 'three', 'four', 'five'];
@@ -32,7 +32,7 @@ function OutingOverlay() {
           {v.crew.length > 0 && <div className="v2-with">{v.crew.map((id) => v.refs[id] && <span key={id}><Portrait p={v.refs[id]} size={30} />{v.refs[id].first}</span>)}</div>}
         </div>}
         {v.who && <Who v={v} busy={busy} go={go} />}
-        {v.doing && <>{v.doing.title && <h2>{typo(v.doing.title)}</h2>}{v.doing.seen && <p className="v2-seen">You knew about this one. <Hover tip="You went to look beforehand, so everything you try here has a better chance.">It helps.</Hover></p>}{v.doing.who !== undefined && v.refs[v.doing.who] ? <div className="v2-met"><Portrait p={v.refs[v.doing.who]} size={76} /><div><p className="v2-beat">{typo(v.doing.text)}</p><p className="small"><PersonLink p={v.refs[v.doing.who]} />. {v.doing.past ? <><Hover tip="What you've done before is remembered, and it changes how this goes.">You've met.</Hover> {typo(v.doing.past)}</> : "You've never met."}{v.doing.wary && <span className="blood"> You've been to talk about it, and it went badly. You're expected.</span>}</p></div></div> : <p className="v2-beat">{typo(v.doing.text)}</p>}
+        {v.doing && <>{v.doing.title && <h2>{typo(v.doing.title)}</h2>}{v.doing.seen && <p className="v2-seen">You knew about this one. <Hover tip="You went to look beforehand, so everything you try here has a better chance.">It helps.</Hover></p>}<Met p={v.doing.who === undefined ? undefined : v.refs[v.doing.who]} text={v.doing.text} past={v.doing.past} wary={v.doing.wary} />
           <div className="choices">{v.doing.opts.map((o) => <button key={o.key} className="act" disabled={busy || !!o.block} onClick={() => go(o.key)}><span className="l">{typo(o.label)}</span>{(o.block ?? o.hint) && <span className="h">{typo(o.block ?? o.hint ?? '')}</span>}{o.odds && <span className="m">{cap(o.odds)}</span>}</button>)}</div>
           {v.worth !== undefined && <p className="small ink2">You're holding about {money(v.worth)} worth.</p>}
         </>}

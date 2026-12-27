@@ -9,6 +9,7 @@ import {
   standing, stories, variant, vary, wound, type Story,
 } from './kit';
 import { gran } from './flavor';
+import { somebody } from '../somebody';
 import { PRISONS } from '../data/seats';
 
 const prisonName = (c: Ctx) => { const k = me(c).inside?.prison; return PRISONS.find((q) => q.key === k)?.name ?? 'the prison'; };
@@ -246,7 +247,7 @@ export const INSIDE: Story[] = stories([
   // ------------------------------------------------------------- a guard who can be talked to
   {
     key: 'guard_deal', where: 'inside', stamp: 'THE YARD', art: 'bars', every: 24, weight: 1.6,
-    cast: (c, p) => ({ cost: asked(c.w, p, 300), name: c.rng.pick(['Pruitt', 'Haskell', 'Dombrowski', 'Leary', 'Vance']) }),
+    cast: (c, p) => { const q = somebody(c, { sex: 'm', roles: ['guard'], age: [21, 68] }) ?? somebody(c, { sex: 'm', roles: ['patrolman'], age: [24, 60] }); if (!q) return undefined; if (q.role !== 'guard') q.role = 'guard'; return { cost: asked(c.w, p, 300), who: q.id, name: q.last }; },
     title: (c, x) => `Officer ${String(x.name)}`,
     text: (c, x) => `Officer ${String(x.name)} has three children, a mortgage, and a wife who wants a car. He has let it be known, the way they do, by standing next to you in the yard and talking to nobody about his mortgage, that a man with friends outside could have things. Letters nobody reads. A radio. Steaks. The newspaper the day it comes out, not the week after. For ${money(Number(x.cost))} a month. He picks lint off his sleeve while he says it, so it is not really a conversation.`,
     options: (c, x) => [
@@ -257,10 +258,10 @@ export const INSIDE: Story[] = stories([
       const { rng } = c;
       const p = me(c);
       if (k === 'no') return `Officer ${String(x.name)} found somebody else with friends outside. That man has a radio now, and steaks on Sundays, and a belly like a drum. He also has twice the trouble. He sings in the shower. They can hear it on three tiers.`;
-      pay(p, Number(x.cost));
+      pay(p, Number(x.cost)); const g = per(c, x.who); if (g && isAlive(g)) owes(c.w, g, p, 'offered_bribe', 8);
       if (rng.chance(0.8)) { standing(p, 2); addHeat(p, -2); return `Things began to arrive. A radio. A carton of good cigarettes. The racing pages the same day, so you can lose the same day. Better than all of it, letters going out that nobody reads. You run more of your business from that cell than some men run from an office, and the cell has a better view of the wall.`; }
       addHeat(p, 6);
-      return `Officer ${String(x.name)} took the first payment and was transferred the next week to another prison, for something else entirely. Your name was in the file he left behind. In the margin, somebody drew a little pig.`;
+      return `Officer ${String(x.name)} took the first payment and was moved the next week to the front gate, for something else entirely. Your name was in the file that they kept on him. In the margin, somebody drew a little pig.`;
     },
   },
 

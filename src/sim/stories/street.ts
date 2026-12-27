@@ -15,6 +15,7 @@ import {
   price, rep, short, slight, standing, stories, variant, vary, wound, year, clamp, has, type Story, type X,
 } from './kit';
 import { drink, game, mainStreet } from './flavor';
+import { somebody } from '../somebody';
 
 const venueOf = (c: Ctx, x: X): Venue | undefined => c.w.venues.find((v) => v.id === Number(x.venue));
 const vlabel = (v: Venue) => VENUE_KINDS[v.kind]?.label ?? 'place';
@@ -83,11 +84,11 @@ export const STREET: Story[] = stories([
   // ------------------------------------------------------------- boys robbing the old
   {
     key: 'boys', where: 'street', stamp: 'THE STREET', art: 'alley', every: 36, weight: (c, p) => (inLife(p) ? 1.6 : 0.6),
-    cast: (c, p) => ({ v: variant(c, 2), n: c.rng.int(3, 6), cost: price(c.w, 100) }),
+    cast: (c, p) => { const q = somebody(c, { sex: 'f', age: [48, 85] }); return { v: q ? variant(c, 2) : 0, n: c.rng.int(3, 6), cost: price(c.w, 100), mrs: q?.id ?? '' }; },
     title: () => 'The boys on the corner',
     text: (c, x) => vary(x, [
       `A pack of ${x.n} boys from the next block are taking purses off the old women on ${mainStreet(c.w, me(c))} on pension days. Last week one of the women went down and broke her hip, and the boys stepped over her. The old women know who you are. They have stopped you on the street, three of them, all talking, to ask what kind of neighbourhood this has become, and does your mother know what you let go on.`,
-      `By Tuesday everybody had it that somebody broke into the church poor box, and the candy store, and Mrs. ${['Russo', 'Feeney', 'Klein', 'Ortiz', 'Wong'][me(c).hood % 5]}'s apartment while she was at Mass. The butcher says it was the same ${x.n} boys. The barber says it was the same ${x.n} boys and a priest. Either way the whole block is waiting to see what you do about it, because the police are not going to.`,
+      `By Tuesday everybody had it that somebody broke into the church poor box, and the candy store, and ${per(c, x.mrs) ? nm(per(c, x.mrs)!) : 'an old woman'}'s apartment while she was out. The butcher says it was the same ${x.n} boys. The barber says it was the same ${x.n} boys and a priest. Either way the whole block is waiting to see what you do about it, because the police are not going to.`,
     ]),
     options: (c, x) => [
       opt('scare', '"Bring them to the cellar of the club. Let them see what a grown man looks like when he is angry."', 'Nobody touched. The boys will never forget it. Neither will the block.'),
@@ -105,7 +106,7 @@ export const STREET: Story[] = stories([
         if (boy) { boy.role = 'runner'; owes(w, boy, p, 'gave_work', 10); if (boy.tier !== 'full') { boy.tier = 'full'; w.idx?.full.add(boy.id); } return `The smartest of them is ${nm(boy)}, who is ${Math.floor(ageOf(w, boy))} and can add a column of numbers in his head faster than the bookkeeper can find his pencil. He runs slips for your people now, and wears a tie to do it. The others got the message without anybody having to draw it.`; }
         return `Not one of them had brains, it turned out. They had legs, though, and they used them. They are robbing old women in another borough now, and God help the old women over there.`;
       }
-      if (k === 'repay') { pay(p, Number(x.cost)); sentiment(c, p, 6, 2); rep(p, 'generosity', 3); return `Every woman who lost a purse found an envelope under her door with the same amount in it, and a little more for the aggravation. Then the boys stopped, all at once, and one of them moved to his aunt's in another city. Nobody asked why. Mrs. Feeney sent over a pie anyway.`; }
+      if (k === 'repay') { pay(p, Number(x.cost)); const mrs = per(c, x.mrs); if (mrs && isAlive(mrs)) owes(w, mrs, p, 'favour', 8); sentiment(c, p, 6, 2); rep(p, 'generosity', 3); return `Every woman who lost a purse found an envelope under her door with the same amount in it, and a little more for the aggravation. Then the boys stopped, all at once, and one of them moved to his aunt's in another city. Nobody asked why. ${per(c, x.mrs) ? nm(per(c, x.mrs)!) : 'One of them'} sent over a pie anyway.`; }
       rep(p, 'honour', 2); standing(p, -1);
       if (rng.chance(0.5)) return `The police picked up two of the boys, and let them go, and picked them up again. It took a month. The old women thanked you in the street for something you hadn't done, and you took it, because that's how the street works.`;
       return `The police came, took a report, and ate a sandwich. The old women stopped asking you about anything. A capo from your own outfit asked you, at the club, in front of people, when you'd joined the Boy Scouts, and where was your little hat.`;
@@ -158,16 +159,16 @@ export const STREET: Story[] = stories([
   // ------------------------------------------------------------- fire
   {
     key: 'fire', where: 'street', stamp: 'FIRE', art: 'fire', every: 60, weight: (c) => (year(c.w) >= 1969 && year(c.w) < 1980 ? 2.5 : 1),
-    cast: (c, p) => ({ arson: year(c.w) >= 1969 && year(c.w) < 1980 ? 1 : c.rng.chance(0.25) ? 1 : 0, cost: price(c.w, 500), n: c.rng.int(9, 24) }),
+    cast: (c) => { const set = (year(c.w) >= 1969 && year(c.w) < 1980) || c.rng.chance(0.25), q = set ? somebody(c, { sex: 'm', roles: ['landlord', 'shopkeeper', 'clerk'], age: [36, 80], also: (z) => z.hood !== me(c).hood }) : undefined; return { arson: q ? 1 : 0, landlord: q?.id ?? '', cost: price(c.w, 500), n: c.rng.int(9, 24) }; },
     title: (c) => `Fire on ${mainStreet(c.w, me(c))}`,
-    text: (c, x) => `The tenement at the end of ${mainStreet(c.w, me(c))} went up a little after two in the morning. By the time the engines came, the stairs were gone. ${x.n} families are standing on the sidewalk in blankets, and somebody's grandmother is sitting on a trunk holding a canary cage, and the Red Cross won't be there until the afternoon.${Number(x.arson) ? ' The firemen are saying, not quiet about it, that it started in three places at once. The landlord has been trying to empty that building for a year.' : ''}`,
+    text: (c, x) => `The tenement at the end of ${mainStreet(c.w, me(c))} went up a little after two in the morning. By the time the engines came, the stairs were gone. ${x.n} families are standing on the sidewalk in blankets, and somebody's grandmother is sitting on a trunk holding a canary cage, and the Red Cross won't be there until the afternoon.${Number(x.arson) ? ' The firemen are saying, not quiet about it, that it started in three places at once. The landlord is ' + nm(per(c, x.landlord)!) + ', and he has been trying to empty that building for a year.' : ''}`,
     options: (c, x) => {
       const p = me(c), cost = Number(x.cost);
       const os = [
         off('rooms', '"Rooms for everybody at the hotel on the avenue. Tonight."', `${money(cost)}. The block will never forget it.`, short(p, cost)),
         opt('hall', '"Open the social club. Cots, coffee, and the women will bring food."', 'Your club full of strangers for a week. The block will see your doors open.'),
       ];
-      if (Number(x.arson)) os.push(opt('landlord', '"Find the landlord. I want to talk to him about his building."', 'A different kind of justice. The police may see it as a different kind of crime.'));
+      if (Number(x.arson)) os.push(opt('landlord', `"Find ${nm(per(c, x.landlord)!)}. I want to talk to him about his building."`, 'A different kind of justice. The police may see it as a different kind of crime.'));
       os.push(opt('none', '"The Red Cross will be here in the afternoon."', 'Nothing. People notice nothing, too.'));
       return os;
     },
@@ -177,9 +178,10 @@ export const STREET: Story[] = stories([
       if (k === 'rooms') { pay(p, cost); sentiment(c, p, 8, 0); rep(p, 'generosity', 4); note(c, p, `${nm(p)} paid for rooms for the families burned out on ${mainStreet(w, p)}.`, [], 1, true); return `By dawn every family from the building was in a hotel room with clean sheets, and the hotel manager, who'd wanted to ask about the deposit, had been told whose account to send the bill to and decided not to ask. The ${(['Herald', 'Courier'] as const)[p.id % 2]} ran a paragraph about an anonymous benefactor. Nobody on the block thinks it was anonymous. The block thinks it's the best-kept secret in town.`; }
       if (k === 'hall') { sentiment(c, p, 6, 0); rep(p, 'generosity', 2); hoodHeat(w, p.hood, 1); return `For a week the club was full of cots and crying babies and old women playing ${game(p.heritage)} at the card tables for matchsticks, and the men did their business in the car like salesmen. At the end of the week the families found places, and the club smelled of talcum powder for a month. Nobody on the block will hear a word against you now. Try it. They'll tell you where to go.`; }
       if (k === 'landlord') {
+        const lord = per(c, x.landlord); if (!lord || !isAlive(lord)) return 'By the time you asked for him, the landlord was past talking to.';
         sentiment(c, p, 5, 6); rep(p, 'menace', 3); addHeat(p, 6); hoodHeat(w, p.hood, 4);
-        if (rng.chance(0.5)) { pay(p, -cost * 2); return `The landlord was found on his own doorstep in Kestrel Ridge, in his slippers, and by morning his jaw was wired shut. He paid every family a year's rent through his lawyer, and a little for you, for your trouble. He's sold his other buildings. He says he's retiring to Florida, where the buildings are made of something else.`; }
-        return `The landlord went to the police before you got to him, and the police gave him a man on his door, a big one, with a sandwich. He's sold the lot to a developer. The block thinks you tried. The detectives think so too, and they've written it down.`;
+        if (rng.chance(0.5)) { beating(c, p, lord, 'on his own doorstep'); pay(p, -cost * 2); return `${nm(lord)} was found on his own doorstep, in his slippers, and by morning his jaw was wired shut. He paid every family a year's rent through his lawyer, and a little for you, for your trouble. He's sold his other buildings. He says that he never liked buildings.`; }
+        remember(w, lord.id, p.id, { kind: 'dread', act: 'threatened', w: 12 }); return `${nm(lord)} went to the police before you got to him, and the police gave him a man on his door, a big one, with a sandwich. He's sold the lot to a developer. The block thinks you tried. The detectives think so too, and they've written it down.`;
       }
       sentiment(c, p, -3, 0);
       return `The Red Cross came in the afternoon with blankets and coffee. Two of the families went to relatives, the rest to a shelter in another borough. For a year you passed the building on your way to the club, windows black, a shoe still on the third-floor sill, until they tore it down. Nobody on the block said a word to you about it, and that was worse.`;
@@ -363,11 +365,11 @@ export const STREET: Story[] = stories([
   // ------------------------------------------------------------- a reformer on a box
   {
     key: 'reformer', where: 'street', stamp: 'THE STREET', art: 'paper', every: 60, weight: (c, p) => (inLife(p) ? 1.2 : 0),
-    cast: (c) => ({ v: variant(c, 2), cost: price(c.w, 400), name: c.rng.pick(['the Reverend Amos Fell', 'Miss Ida Kessler of the Citizens\' League', 'Father Daniel Shea', 'Dr. Marian Coyle of the Settlement House']) }),
-    title: (c, x) => `${String(x.name).replace(/^the /, 'The ')}`,
+    cast: (c) => { const q = somebody(c, { roles: ['priest', 'teacher'], age: [24, 75] }); return q && { v: variant(c, 2), cost: price(c.w, 400), who: q.id, name: q.role === 'priest' ? `Father ${nm(q)}` : `${nm(q)}, who teaches at the school,`, short: q.role === 'priest' ? `Father ${q.last}` : nm(q) }; },
+    title: (_c, x) => String(x.short),
     text: (c, x) => vary(x, [
-      `${Cap(String(x.name))} has been standing on a box at the corner of ${mainStreet(c.w, me(c))} every evening this month, shouting about the gambling and the shylocks and the men in good coats who own the neighbourhood. At first people laughed. This week forty of them stood and listened, and a fellow from the ${(['Herald', 'Courier'] as const)[me(c).id % 2]} was taking notes, and the box is a better box now, with a flag.`,
-      `${Cap(String(x.name))} has printed a pamphlet with a map of the neighbourhood on it and little black crosses: the card rooms, the bookmakers, the club. Children are handing it out at the subway for a penny. One of the crosses is sitting right on your front door, and it's a nice cross, neatly done.`,
+      `${String(x.name)} has been standing on a box at the corner of ${mainStreet(c.w, me(c))} every evening this month, shouting about the gambling and the shylocks and the men in good coats who own the neighbourhood. At first people laughed. This week forty of them stood and listened, and a fellow from the ${(['Herald', 'Courier'] as const)[me(c).id % 2]} was taking notes, and the box is a better box now, with a flag.`,
+      `${String(x.name)} has printed a pamphlet with a map of the neighbourhood on it and little black crosses: the card rooms, the bookmakers, the club. Children are handing it out at the subway for a penny. One of the crosses is sitting right on your front door, and it's a nice cross, neatly done.`,
     ]),
     options: (c, x) => [
       off('fund', '"Give to the cause. Generously. Anonymous, but not too anonymous."', `${money(Number(x.cost))}. Hard to denounce a man who paid for your soup kitchen.`, short(me(c), Number(x.cost))),
@@ -376,15 +378,16 @@ export const STREET: Story[] = stories([
     ],
     resolve: (c, x, k) => {
       const { w, rng } = c;
-      const p = me(c), cost = Number(x.cost);
-      if (k === 'fund') { pay(p, cost); rep(p, 'generosity', 2); if (rng.chance(0.7)) return `The soup kitchen at the settlement house has a new stove and a new roof. ${String(x.name)} preaches against the price of coal now, and the landlords, and doesn't come to your corner any more. Your corner is grateful. The soup is much improved.`; addHeat(p, 3); return `${String(x.name)} took the money, thanked you from the box, by name, to a crowd, and went right on preaching. The black cross on the map is now a bigger cross, with your name beside it. You paid for the ink.`; }
+      const p = me(c), cost = Number(x.cost), who = per(c, x.who);
+      if (k === 'fund') { pay(p, cost); rep(p, 'generosity', 2); if (who) owes(w, who, p, 'favour', 6); if (rng.chance(0.7)) return `The soup kitchen at the settlement house has a new stove and a new roof. ${String(x.short)} preaches against the price of coal now, and the landlords, and doesn't come to your corner any more. Your corner is grateful. The soup is much improved.`; addHeat(p, 3); return `${String(x.short)} took the money, thanked you from the box, by name, to a crowd, and went right on preaching. The black cross on the map is now a bigger cross, with your name beside it. You paid for the ink.`; }
       if (k === 'scare') {
-        if (rng.chance(0.55)) { sentiment(c, p, -2, 4); return `Two men in good coats stood on either side of the box for an evening, not saying anything, eating peanuts. The next evening there was no box. ${String(x.name)} has taken up a ministry in another city, somewhere quieter, with a lot of sky.`; }
+        if (who) { remember(w, who.id, p.id, { kind: 'dread', act: 'threatened', w: 14 }); }
+        if (rng.chance(0.55)) { sentiment(c, p, -2, 4); return `Two men in good coats stood on either side of the box for an evening, not saying anything, eating peanuts. The next evening there was no box. ${String(x.short)} keeps to the parish hall now, and speaks about the weather.`; }
         addHeat(p, 8); hoodHeat(w, p.hood, 6); sentiment(c, p, -5, 2);
         return `The newspapers had it by Thursday: threats against a reformer on ${mainStreet(w, p)}. There was a photograph of the box, and a bigger crowd, and two detectives from downtown standing at the back of it with their hats on, looking at the club.`;
       }
       hoodHeat(w, p.hood, 2);
-      return `The talking went on all summer. In the autumn it rained, and the crowds got smaller, and then it was cold, and there was only ${String(x.name)} and the box and three old women, and one of them was asleep. Come spring, there'll be talking again. There's always talking.`;
+      return `The talking went on all summer. In the autumn it rained, and the crowds got smaller, and then it was cold, and there was only ${String(x.short)} and the box and three old women, and one of them was asleep. Come spring, there'll be talking again. There's always talking.`;
     },
   },
 

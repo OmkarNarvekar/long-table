@@ -84,11 +84,11 @@ export interface SmallGame {
 export interface Collector { who: number; from: number; sum: number; day: number; months: number; how?: string; done?: number }
 export interface Crate { owner: number; what: string; found: number; stage: number; done?: string }
 
-export interface Lead { place: string; prize: string; way: string; tip: string; risk: number; pay: number; hood?: number }
+export interface Lead { place: string; prize: string; way: string; tip: string; risk: number; pay: number; hood?: number; who?: number }
 export interface Night {
   day: number; hour: number; stage: 'dusk' | 'who' | 'beat' | 'split' | 'morning';
   leads: Lead[]; pick?: number; crew: number[];
-  beats: { snag: string; man?: number }[]; at: number;
+  beats: { snag: string; man?: number; who?: number }[]; at: number;
   take: number; trouble: number; log: string[]; bold: number; hurt?: number; pinched?: number; out?: boolean;
   gang?: boolean; end?: string; split?: string; find?: { id?: number; by?: number; whose: Whose; hood: number };
 }

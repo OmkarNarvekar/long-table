@@ -11,7 +11,7 @@ import { answerBeat, approachOk, beatFits, beatText, cautionCost, cautionsFor, c
 import type { Job } from '../types';
 import { nm } from '../text';
 import { FAMILIAR } from './data/casting';
-import { castOf, known, named, past, treated } from './casting';
+import { castNow, castOf, known, past, treated } from './casting';
 import { buyersFor, loose, sellNow, tally, tipPaid } from './after';
 import { DARK, HELD, HELD_LOST, LEFT, MEN, MORE, PUSH_LOST, PUSHED, RAN, THING, TURN, type ManFx } from './data/outing';
 import { about, askOf, faceView, jobAt, knowOdds, learn, work } from './heard';
@@ -53,6 +53,12 @@ function next(c: Ctx, o: Outing, job: Job) {
   job.beat = undefined; o.stage = 'thing';
 }
 /** It came off. Somebody may be about to show what he is like. */
+/** The same thing, when it was a letter about a job that he had left to run. */
+export function answered(c: Ctx, job: Job, beat: string, key: string, r: { good: boolean; fx?: string }): string | undefined {
+  const who = castOf(c.w, job, beat); if (!who) return undefined;
+  const t = treated(c, job, who, key, r.good, r.fx); if (t.talks) loose(c, 'face', who.id, labelOf(job), job.hood, 0, work(c.w).faces[job.id]?.firm);
+  return t.talks ? `${nm(who)} knows your face now, and has begun to talk about it.` : t.line;
+}
 function won(c: Ctx, o: Outing, job: Job) {
   const { w, rng } = c, men = crewOf(w, job), odd = men.flatMap((p) => MEN.filter((m) => has(p, m.trait)).map((m) => ({ who: p.id, key: m.trait })));
   job.luck ??= rng.next(); o.end = 'won';
@@ -63,7 +69,7 @@ function more(c: Ctx, o: Outing, job: Job) {
   const { w, rng } = c, own = oneMoreFor(w, job), all = MORE[dark(job) ? 'dark' : 'day'], men = crewOf(w, job);
   if (JOB[job.def].pay[1] <= 0) { goods(c, o, job); return; }
   o.stage = 'more';
-  if (own && rng.chance(0.65)) { job.beat = own; job.sure = 1; noteBeat(w, own); return; }
+  if (own && rng.chance(0.65)) { job.beat = own; job.sure = 1; noteBeat(w, own); castNow(c, job, own); return; }
   const open = all.map((_, i) => i).filter((i) => men.length || !/\{n\}/.test(all[i].x)), last = v2(w).taught;
   const i = [...open].sort((a, b) => (last[`more${dark(job) ? '' : 'd'}${a}`] ?? 0) - (last[`more${dark(job) ? '' : 'd'}${b}`] ?? 0))[0]; last[`more${dark(job) ? '' : 'd'}${i}`] = w.day;
   o.extra = { i, who: men.length ? rng.pick(men).id : undefined };
@@ -157,7 +163,9 @@ const STEP: Record<Outing['stage'], Step> = {
     const { w, rng } = c;
     if (job.beat) {
       if (!beatText(w, job).opts.some((x) => x.key === k && !x.why)) return;
-      const r = answerBeat(c, job, k); if (!isAlive(me(w)) || w.player.charId !== job.leader) { shut(w); return; }
+      const who = castOf(w, job, job.beat); job.about = who?.id;
+      const r = answerBeat(c, job, k); job.about = undefined; if (!isAlive(me(w)) || w.player.charId !== job.leader) { shut(w); return; }
+      if (r && who) { const t = treated(c, job, who, k, r.good, r.fx.fx); if (t.line) o.marks.push(t.line); }
       if (r) { o.log.push(r.said); o.hour++; louder(o, (r.fx.heat ?? 0) * 2.5 + (r.good ? 0 : 22)); if (r.fx.end) { over(c, o, job, r.fx.end, r.said); return; } job.crew = job.crew.filter((id) => free(w, w.people[id])); }
       goods(c, o, job); return;
     }
@@ -225,12 +233,12 @@ export function outingView(z: Z) {
   const text = () => beatText(w, job).text.split('\n\n').slice(1).join(' ');
   const T = THING[def.cat], th = o.stage === 'thing' ? chance(w, o, job) : 0, worth = Math.round((odds.pay[0] + (job.luck ?? 0.5) * (odds.pay[1] - odds.pay[0])) * (job.payMod ?? 1) / 10) * 10;
   const M = o.extra && MORE[d ? 'dark' : 'day'][o.extra.i], S = o.man && MEN.find((x) => x.trait === o.man!.key), men = crewOf(w, job);
-  const who = o.stage === 'scene' ? castOf(w, job, job.beat) : undefined;
-  const doing: Doing | undefined = o.stage === 'scene' ? { title: BEATS[job.beat!]?.title, seen, who: who?.id, past: who && (past(w, who) ?? (FAMILIAR.has(job.beat!) ? 'It was a long time ago.' : undefined)), wary: !!f?.wary?.includes(job.beat!), text: named(w, job, job.beat!, text()), opts: beatOpts() }
+  const who = o.stage === 'scene' || o.stage === 'more' ? castOf(w, job, job.beat) : undefined;
+  const doing: Doing | undefined = o.stage === 'scene' ? { title: BEATS[job.beat!]?.title, seen, who: who?.id, past: who && (past(w, who) ?? (FAMILIAR.has(job.beat!) ? 'It was a long time ago.' : undefined)), wary: !!f?.wary?.includes(job.beat!), text: text(), opts: beatOpts() }
     : o.stage === 'thing' ? { title: undefined, seen: false, text: fill(w, job, T.x[job.id % T.x.length]), opts: [opt('plan', T.plan.label, T.plan.hint, th), opt('slow', T.slow.label, T.slow.hint, lim(th + BY.slow.odds, 0, 0.97)), opt('all', T.all.label, T.all.hint, lim(th + BY.all.odds, 0.05, 1))] }
     : o.stage === 'turn' ? { title: 'It has turned', seen: false, text: o.log[o.log.length - 1] ?? '', opts: [opt('run', 'Everybody home, now', 'You leave it all where it is, and nobody is caught.'), opt('push', 'Finish it', 'If it goes wrong now, somebody will be going downtown.', chance(w, o, job, -0.1)), ...(men.length ? [opt('door', 'Hold the door yourself, and send them out', 'Half of it goes with them. They won\'t forget it, whatever happens to you.', doorOdds(w)), ...men.map((p) => opt(`leave:${p.id}`, `Go without ${p.first}`, 'It all comes home, and one of you doesn\'t. Everybody will have seen you do it.'))] : [])] }
     : o.stage === 'man' && S && man ? { title: undefined, seen: false, text: fill(w, job, S.x, man), opts: S.opts.map((x) => opt(x.key, fill(w, job, x.label, man), fill(w, job, x.hint, man), x.base === undefined ? undefined : manOdds(w, x))) }
-    : o.stage === 'more' ? (job.beat ? { title: 'There\'s always one more thing', seen: false, text: text(), opts: beatOpts() } : M ? { title: 'There\'s always one more thing', seen: false, text: fill(w, job, M.x, P(w, o.extra?.who)), opts: [opt('go', M.go, 'Half as much again, if it comes off.', chance(w, o, job, MORE_ODDS)), opt('stay', M.stay, 'You keep all of what you have.')] } : undefined)
+    : o.stage === 'more' ? (job.beat ? { title: 'There\'s always one more thing', seen: false, who: who?.id, past: who && past(w, who), text: text(), opts: beatOpts() } : M ? { title: 'There\'s always one more thing', seen: false, text: fill(w, job, M.x, P(w, o.extra?.who)), opts: [opt('go', M.go, 'Half as much again, if it comes off.', chance(w, o, job, MORE_ODDS)), opt('stay', M.stay, 'You keep all of what you have.')] } : undefined)
     : undefined;
   return {
     stage: o.stage, job: job.id, label: labelOf(job), hood: w.hoods[job.hood].name, day: o.day, dark: d, hour: Math.min(8, o.hour), clock: hrs[h], late: d && o.hour > MIDNIGHT, noise: Math.round(o.noise), noiseLine: noiseLine(o.noise), log: o.stage === 'turn' ? o.log.slice(0, -1) : o.log,
