@@ -20,7 +20,7 @@ export const fresh = (w: World, l: LessonKey) => { const y = yearOf(w.day), x = 
 export const practice = (w: World, p: Person | undefined, k: NightKind) => (p && work(w).craft?.[p.id]?.[k]) || 0;
 export const loreOf = (w: World, p: Person | undefined): LessonKey[] => ((p && work(w).lore?.[p.id]) || []).filter((l): l is LessonKey => l in LESSON);
 export const grade = (n: number) => GRADES.find(([at]) => n >= at)![1];
-const present = (w: World) => [me(w), ...hands(w)];
+export const present = (w: World) => [me(w), ...hands(w)];
 /** How good some people are together: the best of them, and a little for each of the others who has done it before. */
 export function craftOf(w: World, men: Person[], k: NightKind): number { const xs = men.map((p) => practice(w, p, k)).sort((a, b) => b - a); return lim((xs[0] ?? 0) + xs.slice(1, 5).reduce((n, x) => n + x * 0.06, 0)); }
 /** What it is worth on a night, in the odds. */

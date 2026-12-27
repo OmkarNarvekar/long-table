@@ -7,11 +7,12 @@ import { CLUES, TAKEN } from './data/hunt';
 import { put } from './hunt';
 import { bestAt } from './trail';
 import { work } from './heard';
+import { tellsYou } from './day/block';
 import type { Robbed } from './types';
 import { acts, big, cap, era, free, isAlive, known, leads, lim, me, members, mine, nid, offers, orgs, P, pay, skill, tell, v2, $, type Ctx, type Outfit, type Part, type World, type Z } from './kit';
 
 const at = (z: Z): Robbed | undefined => v2(z.w).work?.robbed;
-const ear = (w: World) => lim(0.55 + bestAt(w, 'eyes').n * 0.07 + (skill(me(w), 'cunning') - 8) * 0.02, 0.35, 0.9);
+const ear = (w: World, hood: number) => lim(0.55 + tellsYou(w, hood) + bestAt(w, 'eyes').n * 0.07 + (skill(me(w), 'cunning') - 8) * 0.02, 0.35, 0.9);
 
 export function robbedBy(c: Ctx, by?: Outfit) {
   const { w, rng } = c, o = mine(w); if (!o?.turf.length) return;
@@ -30,7 +31,7 @@ function week(c: Ctx) {
 acts('rb', {
   ask: { label: 'Ask about it', hint: 'Up and down the street, with your hat in your hand.', hours: 2, can: (z) => (at(z) ? undefined : ''), tip: 'Each time, somebody tells you something. Most of it points the right way. Some of it was left there for you to find.',
     run: (z) => {
-      const r = at(z)!, { w, rng } = z, right = rng.chance(ear(w)), pool = r.names.filter((n) => (n.org === r.by) === right), n = pool.length ? rng.pick(pool) : r.names[0], had = new Set(r.names.flatMap((q) => q.clues)), left = CLUES.filter((s) => !r.names.some((q) => had.has(put(s, w.outfits[q.org])))), s = left.length ? put(rng.pick(left), w.outfits[n.org]) : 'Everybody has told you everything, and some of them twice.';
+      const r = at(z)!, { w, rng } = z, right = rng.chance(ear(w, r.hood)), pool = r.names.filter((n) => (n.org === r.by) === right), n = pool.length ? rng.pick(pool) : r.names[0], had = new Set(r.names.flatMap((q) => q.clues)), left = CLUES.filter((s) => !r.names.some((q) => had.has(put(s, w.outfits[q.org])))), s = left.length ? put(rng.pick(left), w.outfits[n.org]) : 'Everybody has told you everything, and some of them twice.';
       if (left.length) { n.n++; n.clues.push(s); } return s;
     } },
   name: { label: 'Say who it was', hint: 'And go and see them about it.', hours: 3, hard: true, can: (z) => (at(z) ? undefined : ''), subs: (z) => at(z)!.names.map((n) => ({ key: String(n.org), label: cap(z.w.outfits[n.org].name), hint: n.n ? `${n.n} thing${n.n > 1 ? 's' : ''} said about them.` : 'Nobody has mentioned them.' })), tip: 'If you\'re right you get it back, and the street sees it. If you\'re wrong you\'ve hurt somebody for nothing, and whoever did it is laughing.',

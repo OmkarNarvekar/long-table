@@ -2,6 +2,7 @@
 // the thing itself, what his own people are like, the one thing more, the goods, the split, and the morning. The complications
 // are the job's own (data/jobs.ts), so every kind of work plays as itself, and it is settled by the base game's own books
 // (`finishJob`), so the street, the family, the paper and everybody's memory hear of it as they would of any other.
+import { lentOdds } from './day/post';
 import { remember, spendHours } from '../world';
 import type { SkillKey } from '../types';
 import { BEATS, JOB, ROLE_LABEL } from '../data/jobs';
@@ -37,7 +38,7 @@ const crewOf = (w: World, job: Job) => job.crew.map((id) => w.people[id]).filter
 const fill = (w: World, job: Job, s: string, p?: Person) => { const v = w.venues.find((x) => x.id === job.venue); return (p ? about(p, s) : s).replace(/\{n\}/g, p?.first ?? 'Somebody').replace(/\{place\}/g, v?.name ?? 'the place').replace(/\{street\}/g, v?.street ?? streetOf(w, job.hood)); };
 
 /** How the thing itself stands: the crew and the way in, the streets, the hour, and how much noise there has been. */
-const ready = (w: World, job: Job, men: Person[]) => knowOdds(w, job.hood) + leave(w, job) + craftOdds(w, job, men);
+const ready = (w: World, job: Job, men: Person[]) => knowOdds(w, job.hood) + leave(w, job) + craftOdds(w, job, men) + lentOdds(w, job);
 function chance(w: World, o: Outing, job: Job, by = 0): number {
   const late = Math.max(0, o.hour - MIDNIGHT) * (dark(job) ? 0.05 : 0.02);
   return lim(oddsOf(w, job).p + ready(w, job, [me(w), ...crewOf(w, job)]) + by - late - o.noise / 400, 0.05, 0.96);

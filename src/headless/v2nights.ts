@@ -113,7 +113,7 @@ say(!parts.bad.length, 'whoever is cast is named in the scene', parts.bad.slice(
 {
   const long = JOBS.filter((d) => !d.war && d.approaches.some((a) => a.months) && d.from <= 1960), n = { letters: 0, parts: 0, named: 0, remembered: 0 }, bad: string[] = [];
   const g = start('street', seed + 11), W = g.w!, C = ctxOf(W); W.day = dayOf(1935, 1, 5);
-  for (let r = 0; r < 4; r++) for (const d of long) {
+  for (let r = 0; r < 12; r++) for (const d of long) {
     if (!isAlive(me(W)) || !liveIn(d.to, 1935)) continue; fit(g); me(W).prisonUntil = undefined; me(W).inside = undefined; W.player.beats = {}; W.pending = []; if (v2(W).work) v2(W).work!.out = undefined;
     const j = makeJob(C, d, me(W), me(W).hood, 'own'); jobMade(C, j); (W.jobs ??= []).includes(j) || W.jobs!.push(j); j.player = true; j.leader = me(W).id; j.started = W.day; j.due = W.day; j.approach = d.approaches.find((a) => a.months)!.key;
     jobsDaily(C); const l = W.pending.find((x) => x.kind === 'job_beat'); if (!l) continue; n.letters++; read('letter', l.text); const b = j.beat!, id = v2(W).work!.faces[j.id]?.cast?.[b];

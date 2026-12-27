@@ -70,6 +70,7 @@
     "check:force": "tsx src/headless/force.ts 4242 2",
     "check:offices": "tsx src/headless/offices.ts 4242 3",
     "check:yard": "tsx src/headless/yard.ts 4242",
+    "check:day": "tsx src/headless/v2day.ts 4242",
     "check:pen": "tsx src/headless/pen.ts 4242 2"
   },
   "repository": {

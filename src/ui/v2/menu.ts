@@ -8,7 +8,7 @@ interface Entry extends MenuItem { when?: (b: Brief) => boolean }
 const some = (b: Brief) => b.tier !== undefined, grown = (b: Brief) => some(b) && b.tier! <= 3, big = (b: Brief) => some(b) && b.tier! <= 2;
 const MENU: { title: string; items: Entry[] }[] = [
   { title: 'Your house', items: [{ key: 'house', label: 'The House', kbd: 'H' }, { key: 'dossier', label: 'The Dossier', kbd: 'D' }, { key: 'threads', label: 'The Threads', kbd: 'T' }, { key: 'board', label: 'The Board', kbd: 'B', when: grown }] },
-  { title: 'My business', items: [{ key: 'rackets', label: 'The Corner', kbd: 'K' }, { key: 'work', label: 'The Work', kbd: 'J' }, { key: 'mywars', label: 'My Wars', kbd: 'M', when: (b) => b.wars }, { key: 'ledger', label: 'The Ledger', kbd: 'L', when: grown }] },
+  { title: 'My business', items: [{ key: 'day', label: 'The Day', kbd: 'I' }, { key: 'rackets', label: 'The Corner', kbd: 'K' }, { key: 'work', label: 'The Work', kbd: 'J' }, { key: 'mywars', label: 'My Wars', kbd: 'M', when: (b) => b.wars }, { key: 'ledger', label: 'The Ledger', kbd: 'L', when: grown }] },
   { title: 'Family business', items: [{ key: 'family', label: 'The Family', kbd: 'F', when: some }, { key: 'outfits', label: 'Who\'s Who', kbd: 'O' }, { key: 'city', label: 'The City', kbd: 'C' }, { key: 'war', label: 'The War Room', kbd: 'X', when: grown }] },
   { title: 'Law and order', items: [{ key: 'law', label: 'The Department', kbd: 'W' }, { key: 'seats', label: 'Seats of Power', kbd: 'S', when: big }, { key: 'yard', label: 'The Yard', kbd: 'Y' }] },
   { title: 'The record', items: [{ key: 'chronicle', label: 'The Chronicle', kbd: 'N' }] },

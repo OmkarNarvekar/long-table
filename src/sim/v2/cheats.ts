@@ -1,5 +1,17 @@
 // What v2 adds to the Back Room. One row in a table is one button: the page is built from the table, and the base game's own
 // cheat command runs it, so undo, the record and the ironman lock come with it.
+import { KINDS_OF_NIGHT } from './plays/kit';
+import { LESSON, NIGHT, type LessonKey } from './data/craft';
+import { GOING, GOINGS } from './data/block';
+import { POST, POSTS, STAGES } from './data/posts';
+import { step } from './day/aim';
+import { begin, homes, mood } from './day/block';
+import { dayOf, lead } from './day/kit';
+import { start as hired } from './day/post';
+import { present } from './craft';
+import { addFind, work } from './heard';
+import { rate } from './regard';
+import { robbedBy } from './robbed';
 import { claimVenue } from '../street';
 import { nm } from '../text';
 import { patronOf, strike, under } from './affiliates';
@@ -11,7 +23,7 @@ import { KINDS } from './data/kinds';
 import { TAG } from './data/friends';
 import { holder } from './desks';
 import { fold, foundGang, nameIdeas, recruit, setTier } from './gangs';
-import { cap, cred, free, isAlive, lim, members, officeOf, orgOf, orgs, venuesOf, zOf, type Ctx, type Outfit, type Part, type Person, type Sub, type Z } from './kit';
+import { $, pay, yearOf, cap, cred, free, isAlive, lim, members, officeOf, orgOf, orgs, venuesOf, zOf, type Ctx, type Outfit, type Part, type Person, type Sub, type Z } from './kit';
 import { open as shelter } from './law';
 import { LESSONS } from './member';
 import { feudsOf, startFeud } from './mywars';
@@ -42,6 +54,8 @@ const theirs = (z: Z) => under(z.w, z.o!).map((d) => z.w.outfits[d.gang]);
 /** One of the player's own men, for the buttons that act on whoever is chosen further down the page. */
 const own = (z: Z, t?: Person) => hasOffice(z) ?? (!t || t.outfitId !== z.o!.id || !isAlive(t) ? 'Choose one of your own men below, under Character.' : t.rank === 'boss' || t.rank === 'underboss' || t.rank === 'consigliere' ? `${nm(t)} has a chair already.` : undefined);
 
+const life = (z: Z) => (free(z.w, z.me) ? undefined : 'Not from where you are.');
+const LESSONS_OF = (k: string) => (Object.keys(LESSON) as LessonKey[]).filter((l) => LESSON[l].kind === k);
 /** As many men, places and years of being heard of as an outfit of this size needs, so that it does not slip straight back. */
 function grow(c: Ctx, o: Outfit, tier: Tier) {
   const { w } = c, T = TIERS[tier], org = orgOf(w, o), short = T.need.men + 2 - members(w, o).length;
@@ -67,6 +81,24 @@ const GROUPS: Group[] = [
     friends: { label: 'Know your friends', hint: 'What each of them wants, what he fears, and what he has not told you.', can: (z) => (isSmall(z.w) ? (gameOf(z.w).friends.length ? undefined : 'You have no close friends yet.') : ''), run: (z) => { const fs = gameOf(z.w).friends; for (const f of fs) { f.known = ['want', 'fear', 'secret']; f.slip = undefined; } return `You know them now. ${fs.map((f) => `${z.w.people[f.id].first} wants ${TAG[f.want].line}`).join('; ')}.`; } },
     debts: { label: 'Settle everything', hint: 'The rent, the collector, the crate, and anybody who is looking for you.', can: (z) => (isSmall(z.w) ? undefined : ''), run: (z) => { const g = gameOf(z.w); if (g.rent) g.rent.owed = 0; if (g.parole) g.parole.missed = 0; g.collector = undefined; g.crate = undefined; g.hunted = undefined; g.nerve = 90; return 'Nobody is waiting for you at the bottom of the stairs.'; } },
     words: { label: 'Speak the language', hint: 'Every word, at once. No more blanks.', can: (z) => (z.v.small?.words && z.v.small.words.length < LESSONS ? undefined : ''), run: (z) => { gameOf(z.w).words = Array.from({ length: LESSONS }, (_, i) => String(i)); return 'You woke up, and the whole street was speaking to you.'; } },
+  } },
+  { key: 'day', label: 'THE DAY', tip: 'Your job, your street and what you want. All of it is on The Day page.', cheats: {
+    job: { label: 'Give me a job', hint: 'Any of them that these years have. You start as a hand.', can: life, subs: (z) => POSTS.filter((p) => (p.from ?? 0) <= yearOf(z.w.day) && (p.to ?? 9999) >= yearOf(z.w.day)).map((p) => ({ key: p.key, label: p.label, hint: p.names[0] })), run: (z, a) => { const x = hired(z.c, { key: a, name: z.rng.pick(POST[a].names), hood: z.me.hood }); return `You start on Monday at ${x.name}.`; } },
+    up: { label: 'Go up at work', hint: 'The next step, whatever they think of you.', can: (z) => (!z.v.day?.post ? 'You have no job.' : z.v.day.post.stage >= STAGES.length - 1 ? 'There is nothing above you.' : undefined), run: (z) => { const x = z.v.day!.post!; x.stage++; x.up = z.w.day; x.trust = Math.max(x.trust, 70); return `${STAGES[x.stage].label}. ${STAGES[x.stage].line}`; } },
+    trusted: { label: 'Be trusted, and know the place', hint: 'Both, all the way. You could rob it by Friday.', can: (z) => (z.v.day?.post ? undefined : 'You have no job.'), run: (z) => { const x = z.v.day!.post!; x.trust = 100; x.inside = 100; return `They'd leave you the keys to ${x.name}, and you've already got a copy.`; } },
+    going: { label: 'Have something happen', hint: 'Any of the things that go on, at work or on your street.', can: life, subs: (z) => GOINGS.filter((g) => g.at === 'street' || z.v.day?.post).map((g) => ({ key: g.key, label: g.title.replace(/\{n\}/g, 'Somebody').replace(/\{b\}/g, 'The boss') })), run: (z, a) => { for (let i = 0; i < 5; i++) { const x = GOING[a] && begin(z.c, GOING[a]); if (x) return 'It is on The Day page.'; } return 'There was nobody for it to happen to.'; } },
+    love: { label: 'What the street thinks of you', hint: 'Every neighbourhood that you call home.', can: life, subs: () => [{ key: '90', label: 'They love you' }, { key: '0', label: 'They know you, and that is all' }, { key: '-90', label: 'They hate you' }], run: (z, a) => { const d = dayOf(z.w); for (const h of homes(z.w)) d.good[h] = Number(a); return `${mood(Number(a))}.`; } },
+    aim: { label: 'Take a step towards what you want', hint: 'The step you are on is done. After the third, you have it.', can: (z) => (z.v.day?.aim ? undefined : 'You haven\'t decided what you want.'), run: (z) => { step(z.c); return z.v.day?.aim ? 'That is one step nearer.' : 'You have it.'; } },
+  } },
+  { key: 'work', label: 'THE WORK', tip: 'Jobs, what they leave behind, and what you are good at. All of it is on The Work page.', cheats: {
+    lead: { label: 'Hear of something', hint: 'A job and something small, in any neighbourhood.', can: life, subs: (z) => z.w.hoods.map((h) => ({ key: String(h.id), label: h.name })), run: (z, a) => { const l = lead(z.c, Number(a)); addFind(z.c, Number(a)); return l ? `“${l}” is on The Work page, with something small beside it.` : 'There was only something small.'; } },
+    know: { label: 'Know the whole city', hint: 'Every neighbourhood, like the back of your hand.', run: (z) => { for (const h of z.w.hoods) work(z.w).know[h.id] = 100; return 'You could find your way home from anywhere, in the dark.'; } },
+    seen: { label: 'No more surprises', hint: 'Every job on the board, scouted to the end.', can: (z) => (Object.keys(z.v.work?.faces ?? {}).length ? undefined : 'There is nothing on the board.'), run: (z) => { for (const f of Object.values(work(z.w).faces)) { f.seen = f.scenes.length; f.known = true; } return 'You have been to look at all of them.'; } },
+    cold: { label: 'Make every case go cold', hint: 'The trails, the detective, and anybody who is hunting for you.', can: (z) => (z.v.work?.cases?.length || z.v.work?.loose.length ? undefined : 'Nobody is looking for you.'), run: (z) => { const x = work(z.w); x.cases = []; x.loose = []; return 'Everybody has gone to lunch.'; } },
+    sell: { label: 'Sell what is in the cellar', hint: 'For all that it is worth, and no questions.', can: (z) => (z.v.work?.hauls.length ? undefined : 'There is nothing in the cellar.'), run: (z) => { const x = work(z.w), n = x.hauls.reduce((s, h) => s + h.worth, 0); pay(z.w, n, 'everything in the cellar'); x.hauls = []; return `The cellar is empty, and you have ${$(n)}.`; } },
+    rob: { label: 'Have your street robbed', hint: 'You will be the one with the list.', can: (z) => (!z.o?.turf.length ? 'You need an outfit that holds a street.' : z.v.work?.robbed ? 'It has been already.' : undefined), run: (z) => { robbedBy(z.c); return z.v.work?.robbed ? 'It was done while you had your dinner.' : 'Nobody dared.'; } },
+    craft: { label: 'Be good at the work', hint: 'You and everybody you can call on, at one kind of night.', can: life, subs: () => KINDS_OF_NIGHT.map((k) => ({ key: k, label: NIGHT[k].label, hint: NIGHT[k].line })), run: (z, a) => { const x = work(z.w), k = a as (typeof KINDS_OF_NIGHT)[number]; for (const p of present(z.w)) { ((x.craft ??= {})[p.id] ??= {})[k] = 90; const l = ((x.lore ??= {})[p.id] ??= []); for (const q of LESSONS_OF(k)) if (!l.includes(q)) l.push(q); } return `There is nobody better in the city at ${NIGHT[k].at}.`; } },
+    rated: { label: 'Be rated by the few who matter', hint: 'Six of them. The street will not hear about it.', can: life, run: (z) => { const ps = orgs(z.w, 1, 2).filter((o) => o !== z.o).map((o) => z.w.people[o.boss!]).filter((p) => isAlive(p)).slice(0, 6); for (const p of ps) rate(z.w, p, 80, 'in', 'has heard about you from somebody who never says anything.'); return `${ps.length} men think very highly of you, and none of them has told anybody.`; } },
   } },
   { key: 'gangs', label: 'GANGS BEHIND YOU', tip: 'Smaller outfits that answer to yours, or could.', cheats: {
     take: { label: 'Put a gang behind you', hint: 'They pay you a share, and you answer for them.', can: outfit, subs: (z) => pick(z, gangs(z).filter((o) => patronOf(z.w, o) !== z.o)), run: (z, a) => { const g = at(z, a); z.v.deals = z.v.deals.filter((d) => d.gang !== g.id); strike(z.c, g, z.o!, { depth: 'record', leash: 70 }); return `You answer for ${g.name} now, and people know it.`; } },

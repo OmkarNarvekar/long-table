@@ -13,6 +13,7 @@ import { tradeLevel } from '../trades';
 import { remember } from '../world';
 import type { Job } from '../types';
 import { COLD, COUSIN, FLOATED, LOST, LOW, MOVED, RESTLESS, SUNK, TAUGHT, TOOK, TRAIL, UNTAUGHT, warmth } from './data/trail';
+import { cools } from './day/block';
 import { huntView } from './hunt';
 import { isHome, work } from './heard';
 import { loose } from './after';
@@ -83,7 +84,7 @@ function week(c: Ctx) {
   const { w, rng } = c, x = work(w); if (!isAlive(me(w)) || w.player.auto) return; const low = (x.low ?? 0) > w.day;
   for (const k of [...cases(w)]) {
     if (k.man !== undefined && !isAlive(P(w, k.man))) k.man = detective(c)?.id;
-    if (k.man !== undefined) { k.hot = lim(k.hot - (live(w, k) ? 1 : 7) - (low ? 7 : 0)); if (k.hot <= 6 && !live(w, k)) cold(c, k); }
+    if (k.man !== undefined) { k.hot = lim(k.hot - (live(w, k) ? 1 : 7) - (low ? 7 : 0) - cools(w, k.hood)); if (k.hot <= 6 && !live(w, k)) cold(c, k); }
     else if (!k.hunt) x.cases = cases(w).filter((q) => q !== k);
   }
   if (low) {
@@ -129,7 +130,7 @@ export function trailView(z: Z) {
   return {
     cases: [...cases(w)].sort((a, b) => b.hot - a.hot).map((k) => ({
       job: k.job, label: k.label, hood: w.hoods[k.hood].name, months: Math.floor((w.day - k.day) / 30.44), tec: k.man === undefined ? undefined : { who: k.man, hot: Math.round(k.hot), word: warmth(k.hot), cooling: !live(w, k) }, got: k.got, trails: [...follow(w, k).map((l) => ({ key: l.kind as string, label: TRAIL[l.kind], step: l.step })), ...(goodsOf(w, k) ? [{ key: 'goods', label: TRAIL.goods, step: 0 }] : [])],
-      hunt: k.hunt && huntView(z, k), log: [...k.log].reverse().slice(0, 4), acts: offers(z, k.job, 'tr.law'),
+      hunt: k.hunt && huntView(z, k), log: [...k.log].reverse().slice(0, 4), acts: offers(z, k.job, 'po.swear', 'tr.law'),
     })),
     low: (x.low ?? 0) > w.day ? x.low! - w.day : undefined, lowActs: offers(z, 0, 'tr.low'),
   };

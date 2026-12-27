@@ -5,6 +5,7 @@ import './v2.css';
 import { V2War } from './Board';
 import { V2Family } from './Family';
 import { V2Law } from './Law';
+import { V2Day } from './Day';
 import { menu, type Brief } from './menu';
 import { MyWars } from './MyWars';
 import { V2BackRoom } from './BackRoom';
@@ -16,6 +17,6 @@ import { V2Work } from './Work';
 
 export const edition: Edition = {
   title: 'The Long Table', db: 'the-long-table-v2', home: 'rackets', Start: V2Start, menu,
-  screens: { rackets: V2Corner, work: V2Work, mywars: MyWars, war: V2War, family: V2Family, outfits: V2Outfits, law: V2Law },
+  screens: { day: V2Day, rackets: V2Corner, work: V2Work, mywars: MyWars, war: V2War, family: V2Family, outfits: V2Outfits, law: V2Law },
   holding: (s) => !!(s.ext as Brief | undefined)?.night, Overlay: TonightOverlay, OutfitName, BackRoom: V2BackRoom,
 };

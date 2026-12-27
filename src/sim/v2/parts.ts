@@ -12,6 +12,10 @@ import { affiliates, patronOf } from './affiliates';
 import { craft } from './craft';
 import { regard } from './regard';
 import { cheats } from './cheats';
+import { aimPart } from './day/aim';
+import { blockPart } from './day/block';
+import { dayPage } from './day/page';
+import { postPart } from './day/post';
 import { cycle } from './cycle';
 import { gangs } from './gangs';
 import { inherit } from './inherit';
@@ -29,7 +33,7 @@ import { briefOf, views } from './views';
 import type { Part } from './kit';
 import { orgOf, v2 } from './kit';
 
-export const PARTS: Part[] = [gangs, cycle, affiliates, office, tables, mywars, warboard, law, inherit, starts, smallGame, member, night, heard, outing, after, trail, hunt, robbed, craft, regard, workPage, runs, views, waiting, cheats];
+export const PARTS: Part[] = [gangs, cycle, affiliates, office, tables, mywars, warboard, law, inherit, starts, postPart, blockPart, aimPart, dayPage, smallGame, member, night, heard, outing, after, trail, hunt, robbed, craft, regard, workPage, runs, views, waiting, cheats];
 export const brief = briefOf;
 
 /** Big outfits do not look down: a small gang's place is left alone until it is loud, or rude, or worth having, and one with
