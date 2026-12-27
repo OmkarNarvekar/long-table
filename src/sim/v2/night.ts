@@ -5,12 +5,14 @@ import { HOODS } from '../data/places';
 import { addHeat as streetHeat } from '../street';
 import { jail } from '../prison';
 import { remember } from '../world';
-import { He, he } from '../text';
+import { He, he, nm } from '../text';
+import { SNAG_CAST, WAY_CAST } from './data/casting';
+import { castOne, past } from './casting';
 import { TIERS } from './data/tiers';
 import { MORNING, PLACES, PRIZES, SNAGS, SPLITS, WAYS, type Choice, type Place, type Snag } from './data/nightparts';
 import type { Lead, Night } from './types';
 import { PLACE_WHOSE, type Whose } from './data/whose';
-import { afterFind } from './after';
+import { afterFind, loose } from './after';
 import { knowOdds, work } from './heard';
 import { gameOf, helpOut, storyLine, sick } from './small';
 import { spendHours } from '../world';
@@ -22,8 +24,11 @@ const PLACE = by(PLACES), PRIZE = by(PRIZES), WAY = by(WAYS), SNAG = by(SNAGS);
 const inEra = (w: World, x: { from?: number; to?: number }) => { const y = yearOf(w.day); return (x.from ?? 0) <= y && (x.to ?? 9999) >= y; };
 const tierOf = (w: World) => { const o = mine(w); return o ? orgOf(w, o).tier : 4; };
 const streetName = (w: World, hood = me(w).hood) => { const xs = HOODS[hood]?.streets ?? ['the corner']; return xs[w.day % xs.length]; };
-const say = (w: World, s: string, n?: Night, f?: Person) => { const l = n && n.pick !== undefined ? n.leads[n.pick] : undefined; return s.replace(/\{s\}/g, streetName(w, l?.hood)).replace(/\{f\}/g, f?.first ?? 'Somebody').replace(/\{p\}/g, l ? PRIZE[l.prize].name : 'it').replace(/\{w\}/g, l ? cap(WAY[l.way].name) : 'Somebody').replace(/\{m\}/g, P(w, me(w).mother)?.first ?? 'Maria'); };
+const say = (w: World, s: string, n?: Night, f?: Person) => { const l = n && n.pick !== undefined ? n.leads[n.pick] : undefined; return s.replace(/\{s\}/g, streetName(w, l?.hood)).replace(/\{f\}/g, f?.first ?? 'Somebody').replace(/\{p\}/g, l ? PRIZE[l.prize].name : 'it').replace(/\{w\}/g, l ? (P(w, l.who) ? nm(P(w, l.who)!) : cap(WAY[l.way].name)) : 'Somebody').replace(/\{m\}/g, P(w, me(w).mother)?.first ?? 'Maria'); };
 
+/** Whoever is in the way, if it is a person: one who lives there. */
+const guardOf = (c: Ctx, way: string, hood: number) => (WAY_CAST[way] ? castOne(c, WAY_CAST[way], hood, company(c.w).map((p) => p.id))?.id : undefined);
+const wayName = (w: World, l: Lead) => { const p = P(w, l.who); return p && isAlive(p) ? `${nm(p)}, ${WAY[l.way].name}` : WAY[l.way].name; };
 /** Who could come: his own few, and the men of a gang who are about. */
 export function company(w: World): Person[] {
   const o = mine(w), g = v2(w).small, ids = new Set([...(g?.friends.map((f) => f.id) ?? [])]);
@@ -43,7 +48,7 @@ export function openNight(c: Ctx) {
     if (!things.length) continue;
     const prize = anew(c, `v2:prize:${at.key}`, things), way = anew(c, 'v2:way', WAYS.filter((x) => x.key !== 'nobody' || rng.chance(0.4)));
     seen.add(at.key);
-    leads.push({ place: at.key, prize: prize.key, way: way.key, hood: me(w).hood, tip: rng.pick(men.length ? men.map((m) => m.first) : ['A man at the baths', 'The boy who sells papers', 'Somebody\'s cousin']), risk: at.risk + (t < 4 && at.tier ? 0.03 : 0), pay: Math.round(era(w, prize.pay * PAYS * (0.8 + rng.next() * 0.5) * (t === 4 ? 1 : 1.5))) });
+    leads.push({ place: at.key, prize: prize.key, way: way.key, who: guardOf(c, way.key, me(w).hood), hood: me(w).hood, tip: rng.pick(men.length ? men.map((m) => m.first) : ['A man at the baths', 'The boy who sells papers', 'Somebody\'s cousin']), risk: at.risk + (t < 4 && at.tier ? 0.03 : 0), pay: Math.round(era(w, prize.pay * PAYS * (0.8 + rng.next() * 0.5) * (t === 4 ? 1 : 1.5))) });
   }
   if (!leads.length) return;
   g.night = { day: w.day, hour: 0, stage: 'dusk', leads, crew: [], beats: [], at: 0, take: 1, trouble: 0, log: [], bold: 0 };
@@ -55,12 +60,12 @@ export function newFind(c: Ctx, hood: number, not: string[]): { lead: Lead; whos
   const pool = t < 4 && grown.length && rng.chance(0.6) ? grown : all; if (!pool.length) return undefined;
   const at: Place = anew(c, `v2:place${t < 4 ? pool.length : ''}`, pool), things = PRIZES.filter((p) => ok(p) && at.holds.includes(p.kind)); if (!things.length) return undefined;
   const prize = anew(c, `v2:prize:${at.key}`, things), way = anew(c, 'v2:way', WAYS.filter((x) => x.key !== 'nobody' || rng.chance(0.4)));
-  return { whose: PLACE_WHOSE[at.key] ?? 'firm', lead: { place: at.key, prize: prize.key, way: way.key, tip: 'Somebody', risk: at.risk + (t < 4 && at.tier ? 0.03 : 0), pay: Math.round(era(w, prize.pay * PAYS * (0.8 + rng.next() * 0.5) * (t === 4 ? 1 : 1.5))), hood } };
+  return { whose: PLACE_WHOSE[at.key] ?? 'firm', lead: { place: at.key, prize: prize.key, way: way.key, who: guardOf(c, way.key, hood), tip: 'Somebody', risk: at.risk + (t < 4 && at.tier ? 0.03 : 0), pay: Math.round(era(w, prize.pay * PAYS * (0.8 + rng.next() * 0.5) * (t === 4 ? 1 : 1.5))), hood } };
 }
 /** A third of what it would fetch was never enough to get four men out of bed. */
 const PAYS = 3;
 const onStreet = (w: World, s: string, l: Lead) => s.replace(/\{s\}/g, streetName(w, l.hood));
-const show = (w: World, l: Lead) => ({ place: cap(onStreet(w, PLACE[l.place].name, l)), line: PLACE[l.place].line, prize: PRIZE[l.prize].name, about: PRIZE[l.prize].line, way: WAY[l.way].name, wayLine: WAY[l.way].line, tip: l.tip, pay: Math.round(l.pay / 10) * 10, risk: l.risk <= 0.02 ? 'easy' : l.risk < 0.07 ? 'fair' : l.risk < 0.12 ? 'risky' : 'very risky' });
+const show = (w: World, l: Lead) => ({ place: cap(onStreet(w, PLACE[l.place].name, l)), line: PLACE[l.place].line, prize: PRIZE[l.prize].name, about: PRIZE[l.prize].line, way: wayName(w, l), wayLine: WAY[l.way].line, tip: l.tip, pay: Math.round(l.pay / 10) * 10, risk: l.risk <= 0.02 ? 'easy' : l.risk < 0.07 ? 'fair' : l.risk < 0.12 ? 'risky' : 'very risky' });
 newFind.show = show;
 newFind.place = (w: World, l: Lead) => onStreet(w, PLACE[l.place].name, l);
 
@@ -96,9 +101,10 @@ function snag(c: Ctx, n: Night): Night['beats'][number] {
   const { w, rng } = c, used = new Set(n.beats.map((b) => b.snag)), at = PLACE[n.leads[n.pick!].place];
   const own = gameOf(w).friends.filter((f) => n.crew.includes(f.id)).flatMap((f) => SNAGS.filter((s) => !used.has(s.key) && inEra(w, s) && ((s.fear === f.fear && at.tags.includes(s.fear)) || s.want === f.want)).map((s) => ({ snag: s.key, man: f.id })));
   if (own.length && n.beats.every((b) => !SNAG[b.snag].fear && !SNAG[b.snag].want) && rng.chance(0.6)) return rng.pick(own);
-  const any = SNAGS.filter((s) => !s.fear && !s.want && !used.has(s.key) && inEra(w, s) && (!s.push || n.beats.length > 0));
-  const s: Snag = anew(c, 'v2:snag', any.length > 3 ? any : SNAGS.filter((x) => !x.fear && !x.want));
-  return { snag: s.key, man: n.crew.length ? rng.pick(n.crew) : undefined };
+  const any = SNAGS.filter((s) => !s.fear && !s.want && !used.has(s.key) && inEra(w, s) && (!s.push || n.beats.length > 0) && (s.key !== 'deal' || (P(w, n.leads[n.pick!].who)?.sex === 'm' && free(w, P(w, n.leads[n.pick!].who)))));
+  const s: Snag = anew(c, 'v2:snag', any.length > 3 ? any : SNAGS.filter((x) => !x.fear && !x.want && x.key !== 'deal'));
+  const l = n.leads[n.pick!], who = s.key === 'deal' ? l.who : SNAG_CAST[s.key] ? castOne(c, SNAG_CAST[s.key].as, l.hood ?? me(w).hood, [...n.crew, l.who])?.id : undefined;
+  return { snag: s.key, who, man: n.crew.length ? rng.pick(n.crew) : undefined };
 }
 
 /** What was not chosen tonight is still there tomorrow, on the list. */
@@ -107,6 +113,16 @@ function keepRest(c: Ctx, n: Night, pick: number) {
   n.leads.forEach((l, i) => { if (i !== pick) work(w).finds.push({ id: nid(w), lead: l, hood: l.hood ?? me(w).hood, whose: (PLACE_WHOSE[l.place] ?? 'firm') === 'small' ? 'own' : PLACE_WHOSE[l.place] ?? 'firm', since: w.day, until: w.day + rng.int(18, 40) }); });
   if (pick >= 0) { const k = PLACE_WHOSE[n.leads[pick].place] ?? 'firm'; n.find = { whose: k === 'small' ? 'own' : k, hood: n.leads[pick].hood ?? me(w).hood }; n.leads = [n.leads[pick]]; }
 }
+
+/** Whoever turned up remembers it, and one who saw it go wrong may say so. */
+function met(c: Ctx, n: Night, p: Person | undefined, won: boolean) {
+  const { w, rng } = c, g = gameOf(w), l = n.leads[n.pick!]; if (!p || !isAlive(p)) return;
+  if (p.id === g.cop) g.copLike = Math.max(-100, Math.min(100, g.copLike + (won ? 4 : -8)));
+  if (won) { remember(w, p.id, w.player.charId, { kind: 'esteem', act: 'v2_civil', w: 5 }); return; }
+  if (rng.chance(0.3)) { loose(c, 'face', p.id, newFind.place(w, l), l.hood ?? me(w).hood, 0); n.log.push(`${nm(p)} knows your face now.`); }
+}
+/** The scene, with the name of whoever is in it. */
+const scene = (w: World, n: Night, b: Night['beats'][number], man?: Person) => { const s = say(w, SNAG[b.snag].x, n, man), k = SNAG_CAST[b.snag], p = P(w, b.who); return k && p ? s.replace(k.from, k.to.replace(/\{n\}/g, nm(p))) : s; };
 
 type Step = (c: Ctx, n: Night, k: string) => string | void;
 const STEP: Record<Night['stage'], Step> = {
@@ -127,7 +143,7 @@ const STEP: Record<Night['stage'], Step> = {
     if (k === 'home' && n.at > 0) { n.stage = 'split'; n.log.push('You looked at each other, and that was that. You went home with what you had.'); if (n.take <= 0) endNight(c, n); return; }
     const o = S.opts.find((x) => x.key === k); if (!o) return;
     const won = rng.chance(oddsOf(w, n, o, b.man).p);
-    n.log.push(say(w, won ? o.ok : o.bad, n, man));
+    n.log.push(say(w, won ? o.ok : o.bad, n, man)); met(c, n, P(w, b.who), won);
     if (won) { n.take += o.take ?? 0; if (man && (S.fear || S.want)) { remember(w, man.id, w.player.charId, { kind: 'esteem', act: 'stood_up', w: 6, stack: 200 }); const f = gameOf(w).friends.find((x) => x.id === man.id), tag = S.fear ? 'fear' : 'want'; if (f && !f.known.includes(tag)) f.known.push(tag); } }
     else { n.trouble++; n.take += Math.min(0, o.take ?? 0) - 0.12; noise(w, mine(w), 'jobs', 3 + (o.noise ?? 0) * 3); }
     n.bold += o.key === 'more' ? 1 : 0; n.hour += won ? 1 : 2; n.at++;
@@ -186,7 +202,7 @@ export function nightView(z: Z) {
     stage: n.stage, day: n.day, clock: ['six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'midnight', 'one', 'two'][clock], hour: clock, late: n.hour > MIDNIGHT,
     leads: n.leads.map((l, i) => ({ i, ...show(w, l) })), lead: lead ? { i: n.pick!, ...show(w, lead) } : undefined, find: !!n.find, log: n.log, trouble: n.trouble, take: lead ? Math.round(Math.max(0, lead.pay * n.take)) : 0,
     men: lead ? company(w).map((p) => ({ id: p.id, name: p.first, in: n.crew.includes(p.id), ...mood(w, n, p) })) : [], crew: n.crew.map((id) => ({ id, name: w.people[id].first })),
-    beat: n.stage === 'beat' && S ? { text: say(w, S.x, n, man), opts: S.opts.map((o) => { const q = oddsOf(w, n, o, b.man), who = best(w, n, o.stat); return { key: o.key, label: say(w, o.label, n, man), p: q.p, why: q.why, who: who.id === w.player.charId ? 'you' : who.first, stat: o.stat }; }), home: n.at > 0 } : undefined,
+    beat: n.stage === 'beat' && S ? { who: P(w, b.who) && isAlive(P(w, b.who)) ? b.who : undefined, past: P(w, b.who) ? past(w, P(w, b.who)!) ?? (b.snag === 'known' ? 'It was a long time ago.' : undefined) : undefined, text: scene(w, n, b, man), opts: S.opts.map((o) => { const q = oddsOf(w, n, o, b.man), who = best(w, n, o.stat); return { key: o.key, label: say(w, o.label, n, man), p: q.p, why: q.why, who: who.id === w.player.charId ? 'you' : who.first, stat: o.stat }; }), home: n.at > 0 } : undefined,
     splits: n.stage === 'split' ? Object.entries(SPLITS).flatMap(([k, s]) => (k === 'need' ? g!.friends.filter((f) => n.crew.includes(f.id) && f.known.includes('want')).map((f) => ({ key: `need:${f.id}`, label: s.label.replace('{f}', w.people[f.id].first), hint: s.hint })) : k === 'pot' && !z.o ? [] : [{ key: k, label: s.label, hint: s.hint }])) : [],
     end: n.end, place: lead ? cap(say(w, PLACE[lead.place].name)) : undefined, tier: tierOf(w),
   };

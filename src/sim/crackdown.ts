@@ -86,6 +86,11 @@ export function politicalHold(w: World, oid: number, level: 'city' | 'federal'):
   }
   return Math.min(3, n);
 }
+/** The one of them who has the most of a voice in it, and is held by this outfit. */
+export function bestString(w: World, oid: number, level: 'city' | 'federal'): Person | undefined {
+  return seatsOf(w).filter((s) => STRINGS[level][s.kind] && s.holder !== undefined && seatOpen(w, s) && HOLD_FACTOR[holdOf(w, s, oid)] > 0.25)
+    .sort((a, b) => HOLD_FACTOR[holdOf(w, b, oid)] * STRINGS[level][b.kind]! - HOLD_FACTOR[holdOf(w, a, oid)] * STRINGS[level][a.kind]!).map((s) => holderOf(w, s)).find((p) => p && isAlive(p));
+}
 
 export function caseOf(w: World, cd: Crackdown): Investigation | undefined {
   return cd.case !== undefined ? (w.cases ?? []).find((x) => x.id === cd.case) : undefined;
@@ -797,6 +802,7 @@ function playerDesk(c: Ctx, cd: Crackdown, o: Outfit) {
   if (k === 'cd_inside') raise(c, k, { cd: cd.id, agent: agent!.id });
   else if (k === 'cd_witness') raise(c, k, { cd: cd.id, witness: wit!.id });
   else if (k === 'cd_feed') raise(c, k, { cd: cd.id, rival: rival!.id });
+  else if (k === 'cd_strings') raise(c, k, { cd: cd.id, who: bestString(w, o.id, cd.level)?.id ?? -1 });
   else raise(c, k, { cd: cd.id });
 }
 

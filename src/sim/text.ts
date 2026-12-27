@@ -437,6 +437,8 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     scuffled: `${doer} had it out with ${vref} behind the club in ${yr}, fists and a lot of language, and then they shared a cigarette.`,
     fought_in_the_yard: `${doer} fought ${vref} in the yard in ${yr}, in front of the whole tier, and there was a pool, and somebody won it.`,
     wrote_from_inside: `${doer} wrote from inside in ${yr}, and the letter was kept, in a drawer, under the good tablecloth.`,
+    gave_lunch: `${doer} sat down with ${vref} in ${yr} and talked for two hours, and the food was good.`,
+    cut_dead: `${doer} got up and walked out on ${vref} in ${yr}, and left a dime for the coffee.`,
     threatened: `${doer} threatened ${vref}${at} in ${yr}, politely, and asked after the family.`,
     threatened_children: `${doer} named ${you ? 'your' : his(holder)} children in a threat in ${yr}, by first name, with the ages right.`,
     exposed_secret: `${doer} let the street know ${vposs} secret in ${yr}, and the barber got it by lunch.`,

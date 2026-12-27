@@ -25,6 +25,10 @@ export interface Extension {
   year?(c: Ctx): void;
   /** A piece of work has come onto the player's board. */
   jobMade?(c: Ctx, job: Job): void;
+  /** Something has come up in the middle of one that was left to run, and the letter about it is next. */
+  beatRaised?(c: Ctx, job: Job): void;
+  /** And he has answered it. What comes back is added to what was said. */
+  beatAnswered?(c: Ctx, job: Job, beat: string, key: string, r: { good: boolean; fx?: string }): string | undefined;
   /** One that he led is over, however it went. What comes back is added to the story of it. */
   jobOver?(c: Ctx, job: Job): string[];
   /** One that nobody took up in time. */
@@ -60,6 +64,8 @@ export interface Rules {
   successor(w: World, dead: Person): Person | undefined;
   /** A letter's words as the player would read them. */
   reads(w: World, text: string, kind: string): string;
+  /** What a scene in the middle of a job says, once there is somebody in it. */
+  scene(w: World, job: Job, beat: string, text: string): string;
   /** Which colour each outfit wears, by its id: 0 is the player's own, 1 to 11 are the others, 12 is nobody's. */
   colours(w: World): Map<number, number> | undefined;
   /** A premise put together for one job on the player's board. Nothing: the base game picks one of the kind's own. */
@@ -95,6 +101,7 @@ export const RULE_DEFAULTS: Rules = {
   ownQuarrels: () => true,
   successor: () => undefined,
   reads: (_w, text) => text,
+  scene: (_w, _job, _beat, text) => text,
   colours: () => undefined,
   premise: () => undefined,
   idea: () => undefined,
@@ -124,6 +131,8 @@ export const ext = {
   joined: (c: Ctx, o: Outfit, p: Person) => { for (const x of list) x.joined?.(c, o, p); },
   jobMade: (c: Ctx, job: Job) => { for (const x of list) x.jobMade?.(c, job); },
   jobOver: (c: Ctx, job: Job): string[] => list.flatMap((x) => x.jobOver?.(c, job) ?? []),
+  beatRaised: (c: Ctx, job: Job) => { for (const x of list) x.beatRaised?.(c, job); },
+  beatAnswered: (c: Ctx, job: Job, beat: string, key: string, r: { good: boolean; fx?: string }): string => list.map((x) => x.beatAnswered?.(c, job, beat, key, r)).filter(Boolean).join(' '),
   jobLapsed: (c: Ctx, job: Job) => { for (const x of list) x.jobLapsed?.(c, job); },
   day: (c: Ctx) => { for (const x of list) x.day?.(c); },
   week: (c: Ctx) => { for (const x of list) x.week?.(c); },

@@ -3,24 +3,36 @@
 // Part B  a year of what follows: cellars, buyers, people who saw something, and the insurance man.
 // Part C  a small crew that goes out whenever it can: what a night is worth, and how many kinds of thing it meets.
 // Part D  the awkward cases: a night left open for days, a dead man on a night, a dead tipster, somebody in the family's own job.
+// Part E  the jobs that are left to run for a month: their letters have real people in them too.
 // Usage: npx tsx src/headless/v2nights.ts [seed=4242]
 import { installV2 } from '../sim/v2';
 import { SimHost } from '../sim/host';
 import { JOB, JOBS } from '../sim/data/jobs';
 import { dayOf, liveIn } from '../sim/calendar';
-import { boardOf, labelOf, makeJob } from '../sim/jobs';
+import { boardOf, labelOf, makeJob, jobsDaily } from '../sim/jobs';
 import { die } from '../sim/life';
-import { ctxOf } from '../sim/world';
+import { ctxOf, isAlive } from '../sim/world';
 import { me, mine, orgOf, v2, zOf } from '../sim/v2/kit';
 import { jobMade, knows } from '../sim/v2/heard';
+import { nightView, openNight } from '../sim/v2/night';
+import { gameOf } from '../sim/v2/small';
 import { goable, outingView } from '../sim/v2/outing';
 import { workPage } from '../sim/v2/workpage';
-import { CASTING } from '../sim/v2/data/casting';
+import { CASTING, NAMELESS, SNAG_CAST, WAY_CAST } from '../sim/v2/data/casting';
+import { BEATS } from '../sim/data/jobs';
 import { Rng, seedRng } from '../sim/rng';
 import { lint, report, type Slips } from './slips';
 
 installV2();
+const vet: [boolean, string, string][] = [];
 const seed = Number(process.argv[2] ?? 4242), slips: Slips = new Map(), rng = new Rng(seedRng(seed));
+// ---------------------------------------------------------------- every scene is either cast, or has a reason not to be
+{
+  const PERSON = /\b(man|men|woman|women|boys?|girl|lady|widow|priest|monsignor|father|clerk|guards?|driver|watchman|wife|doctor|judge|owner|foreman|manager|promoter|captain|inspector|patrolman|policeman|detectives?|reporter|undertaker|caterer|landlord|customer|dentist|checker|cousin|brother|he|she|they)\b/i;
+  const loose = Object.values(BEATS).filter((b) => PERSON.test(b.text) && !CASTING[b.key] && !NAMELESS[b.key]).map((b) => b.key), gone = [...Object.keys(CASTING), ...Object.keys(NAMELESS)].filter((k) => !BEATS[k]);
+  const dead = Object.entries(CASTING).filter(([k, p]) => BEATS[k] && !p.from.test(BEATS[k].text.replace(/\{(street|paper|hood|crew1)\}/g, 'Somewhere'))).map(([k]) => k);
+  vet.push([!loose.length, 'every scene with a stranger in it is cast, or says why not', loose.join(' ')], [!gone.length, 'and every part is for a scene there is', gone.join(' ')], [!dead.length, 'and its words still fit the scene', dead.join(' ')]);
+}
 const parts = { n: 0, cast: 0, met: 0, bad: [] as string[], none: {} as Record<string, number> };
 let failures = 0;
 const say = (ok: boolean, what: string, more = '') => { console.log(`${ok ? '  ok  ' : '  FAIL'} ${what}${more ? ` (${more})` : ''}`); if (!ok) failures++; };
@@ -83,6 +95,7 @@ for (let s = 0; s < 4; s++) {
 console.log('C ', JSON.stringify({ jobs: all.big.length, typical: med(all.big), won: med(all.big.filter((x) => x > 0)), small: all.small.length, typicalSmall: med(all.small), ends: all.ends, whose: [...all.faces], loose: [...all.loose], away: all.away, sold, answered, idle: Math.round((idle / days) * 100) }));
 say(med(all.big.filter((x) => x > 0)) > 180, 'a night pays more than it used to'); say(all.faces.size >= 5, 'work of every sort is heard of'); say(all.loose.size >= 3, 'things come home');
 
+for (const v of vet) say(...v);
 console.log('cast', JSON.stringify({ ...parts, squared }));
 say(!parts.bad.length, 'whoever is cast is named in the scene', parts.bad.slice(0, 5).join(' | ')); say(parts.cast > parts.n * 0.85, 'strangers are people', `${parts.cast} of ${parts.n}, ${parts.met} met before, ${squared} seen first`);
 
@@ -93,6 +106,31 @@ say(!parts.bad.length, 'whoever is cast is named in the scene', parts.bad.slice(
   const j2 = open(); if (view(g)) { const go = say2(g, 'go'); die(C, me(W), 'illness'); letters(g); g.step(3); say(view(g) === null, 'a dead man has no night', String(go || '')); say(j2?.done !== false || j2.started === undefined, 'and his job is over'); }
   const j3 = mk(ks[0]), f = v2(W).work!.faces[j3.id]; if (f.by !== undefined && f.by !== me(W).id) die(C, W.people[f.by], 'illness'); press(g, `out.go:${j3.id}`); if (view(g)) play(g, 'auto', stages); read('page', workPage.pages!.work(zOf(ctxOf(W)), undefined as never)); say(!view(g), 'a dead tipster asks for nothing');
   say(boardOf(W).every((j) => labelOf(j).length > 2), 'the board reads');
+}
+// ---------------------------------------------------------------- E  the ones that are left to run: a letter in the middle
+{
+  const long = JOBS.filter((d) => !d.war && d.approaches.some((a) => a.months) && d.from <= 1960), n = { letters: 0, parts: 0, named: 0, remembered: 0 }, bad: string[] = [];
+  const g = start('street', seed + 11), W = g.w!, C = ctxOf(W); W.day = dayOf(1935, 1, 5);
+  for (let r = 0; r < 4; r++) for (const d of long) {
+    if (!isAlive(me(W)) || !liveIn(d.to, 1935)) continue; fit(g); me(W).prisonUntil = undefined; me(W).inside = undefined; W.player.beats = {}; W.pending = []; if (v2(W).work) v2(W).work!.out = undefined;
+    const j = makeJob(C, d, me(W), me(W).hood, 'own'); jobMade(C, j); (W.jobs ??= []).includes(j) || W.jobs!.push(j); j.player = true; j.leader = me(W).id; j.started = W.day; j.due = W.day; j.approach = d.approaches.find((a) => a.months)!.key;
+    jobsDaily(C); const l = W.pending.find((x) => x.kind === 'job_beat'); if (!l) continue; n.letters++; read('letter', l.text); const b = j.beat!, id = v2(W).work!.faces[j.id]?.cast?.[b];
+    if (CASTING[b] && CASTING[b].as !== 'mark') { n.parts++; if (id !== undefined) { n.named++; if (!l.text.includes(W.people[id].last)) bad.push(`${b}: ${l.text}`); } }
+    const os = l.options.filter((o) => !o.off); const was = id === undefined ? 0 : W.rels[`${id}>${me(W).id}`]?.mems?.length ?? 0; const said = g.command({ c: 'decide', id: l.id, key: rng.pick(os).key } as never); read('answer', said); if (id !== undefined && (W.rels[`${id}>${me(W).id}`]?.mems?.length ?? 0) > was) n.remembered++;
+  }
+    console.log('E ', JSON.stringify(n)); say(n.letters > 8, 'jobs left to run send letters'); say(!bad.length && n.named >= n.parts * 0.85, 'and the strangers in them are people', bad.slice(0, 2).join(' | '));
+}
+{
+  // and the small nights: whoever is in the way, and whoever turns up
+  const g = start('street', seed + 12), W = g.w!, C = ctxOf(W), s = { ways: 0, who: 0, snags: 0, met: 0 }, odd: string[] = [];
+  for (let i = 0; i < 60; i++) {
+    fit(g); W.pending = []; const m = gameOf(W); openNight(C); if (!m.night) continue; const o = m.night; for (const l of o.leads) if (WAY_CAST[l.way]) { s.ways++; if (l.who !== undefined) s.who++; }
+    const act = (k: string) => read('small said', g.command({ c: 'ext', act: 'night', arg: k } as never)), see = () => nightView(zOf(ctxOf(W)))!;
+    act('0'); act('go');
+    for (let t = 0; t < 8 && m.night?.stage === 'beat'; t++) { const v = see(), b = m.night.beats[m.night.at]; read('small', v); if (SNAG_CAST[b.snag]) { s.snags++; if (b.who !== undefined) { s.met++; if (!v.beat!.text.includes(W.people[b.who].last)) odd.push(v.beat!.text); } } if (b.snag === 'deal' && b.who === undefined) odd.push('nobody to bargain with'); act(rng.pick(v.beat!.opts).key); }
+    m.night = undefined; if (!isAlive(me(W))) break; me(W).prisonUntil = undefined; me(W).inside = undefined;
+  }
+  console.log('E2', JSON.stringify(s)); say(s.snags > 5 && s.met >= s.snags * 0.85 && s.who >= s.ways * 0.85 && !odd.length, 'small nights have real people in them', odd.slice(0, 2).join(' | '));
 }
 failures += report(slips);
 console.log(failures ? `\n${failures} to look at` : '\nall well');

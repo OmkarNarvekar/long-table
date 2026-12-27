@@ -2,6 +2,7 @@
 // wants to come over, one who has been locked up, one who is drifting. A man who said yes to the player (talk/hire.ts) and the
 // one who had him until then. And the ways of getting a man out of whoever has him, which stand under "Run together" on his
 // page. Registered at startup (see wire.ts).
+import { counsel } from './somebody';
 import { anew } from './again';
 import { evOpt as opt, raise, registerSpecs } from './events';
 import { allowWait } from './director';
@@ -233,10 +234,10 @@ export function wireCrews() {
     },
     man_inside: {
       title: (c, x) => `They've got ${first(who(c, x))}`,
-      text: (c, x) => { const m = who(c, x); return `${nm(m)} is in a cell, and ${he(m)} gave them your name, only as the person to telephone. A man who's with you has a right to expect something. A lawyer named Pinsker will take it on for $${era(c, 250)}, and he's awake at this hour, which is most of what you're paying for.`; },
+      text: (c, x) => { const m = who(c, x); return `${nm(m)} is in a cell, and ${he(m)} gave them your name, only as the person to telephone. A man who's with you has a right to expect something. A lawyer called ${counsel(c.w)} will take it on for $${era(c, 250)}, and he's awake at this hour, which is most of what you're paying for.`; },
       options: (c, x) => {
         const n = era(c, 250), short = me(c).wealth < n;
-        return [{ ...opt('lawyer', `Send Pinsker ($${n})`, 'He is out sooner, or at least not alone in there. The others will see it.', short ? 'You do not have it.' : undefined), off: short }, opt('home', `Send something round to ${his(who(c, x))} people ($${era(c, 40)})`, 'He asked for a lawyer and got a ham.'), opt('leave', 'Let him sit', 'He knew what the work was. So do the rest of them, now.')];
+        return [{ ...opt('lawyer', `Send ${counsel(c.w)} ($${n})`, 'He is out sooner, or at least not alone in there. The others will see it.', short ? 'You do not have it.' : undefined), off: short }, opt('home', `Send something round to ${his(who(c, x))} people ($${era(c, 40)})`, 'He asked for a lawyer and got a ham.'), opt('leave', 'Let him sit', 'He knew what the work was. So do the rest of them, now.')];
       },
       auto: (c) => (me(c).wealth > era(c, 700) ? 'lawyer' : 'home'),
       resolve: (c, x, k) => {
@@ -247,7 +248,7 @@ export function wireCrews() {
           pay(c, era(c, 250), `a lawyer for ${nm(m)}`);
           if (!m.inside && m.prisonUntil && m.prisonUntil > c.w.day) m.prisonUntil = c.w.day + Math.ceil((m.prisonUntil - c.w.day) * 0.5);
           remember(c.w, m.id, p.id, { kind: 'debt', act: 'looked_after_inside', w: 14 }); bump(c.w, leadOf(m), 2);
-          return `Pinsker went in with a cigar behind his ear and came out with a date. ${first(m)} asked him who was paying, and he said who.`;
+          return `${counsel(c.w)} went in with a cigar behind his ear and came out with a date. ${first(m)} asked him who was paying, and he said who.`;
         }
         if (k === 'home') { pay(c, Math.min(Math.max(0, p.wealth), era(c, 40)), `something for ${nm(m)}'s people`); remember(c.w, m.id, p.id, { kind: 'debt', act: 'looked_after_inside', w: 5 }); return `A boy went up with a ham and an envelope. ${first(m)}'s people sent back the plate, washed.`; }
         remember(c.w, m.id, p.id, { kind: 'slight', act: 'left_holding', w: 10 }); bump(c.w, leadOf(m), -3);

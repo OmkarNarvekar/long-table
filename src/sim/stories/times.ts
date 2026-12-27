@@ -12,6 +12,8 @@ import {
   pay, per, pickFrom, price, rep, short, sib, slight, spouseOf, standing, stories, variant, vary, wound, year, type Story, type Where,
 } from './kit';
 import { drink, game, gran, mainStreet, sunday } from './flavor';
+import { somebody } from '../somebody';
+import { ensureIndex } from '../world';
 
 const between = (c: Ctx, a: number, b: number) => year(c.w) >= a && year(c.w) <= b;
 const once = (c: Ctx, k: string) => !marked(c.w, `era:${k}`);
@@ -383,7 +385,7 @@ export const TIMES: Story[] = stories([
   }),
   era('developer', 1985, 2012, {
     stamp: 'THE CITY', art: 'crane',
-    cast: (c, p) => ({ cost: price(c.w, 30000), name: c.rng.pick(['Harlan Pryce', 'the Mandel Group', 'Corwin Holdings', 'Westbrook Partners']) }),
+    cast: (c) => { const q = somebody(c, { sex: 'm', roles: ['lawyer', 'clerk', 'landlord', 'politician', 'shopkeeper'], age: [32, 68], also: (z) => z.hood !== me(c).hood }); return q && { cost: price(c.w, 30000), who: q.id, name: nm(q) }; },
     title: () => 'An offer for the old block',
     text: (c, x) => `A developer, ${String(x.name)}, in a camel coat and a pair of shoes that have never met a puddle, wants the whole block: the tenements, the bakery, the old social club where your people have met since before you were born. There will be glass towers and a gym and a coffee shop that sells coffee for four dollars a cup, and nobody will know what a cannoli is. For the club alone the offer is ${money(Number(x.cost))}. The old men at the club say it's the end of the world. The young ones have already priced the boats.`,
     options: () => [opt('sell', '"Sell. Everything has its time. Even us."', 'A great deal of clean money. The old block becomes somebody else\'s, with a gym.'), opt('refuse', '"The club is not for sale. Not at any price. Tell him that."', 'The old place stays. The towers go up around it.'), opt('squeeze', '"Sell, but only after the developer understands about the concrete, and the carting, and the unions."', 'Clean money and dirty money both, from the same towers.')],
@@ -398,7 +400,7 @@ export const TIMES: Story[] = stories([
   // ================================================================ the long shadow
   era('memoir', 1995, 2019, {
     stamp: 'THE LONG SHADOW', art: 'paper',
-    cast: (c, p) => { const r = pickFrom(c, crew(c.w, p, (q) => ageOf(c.w, q) >= 50)); return { man: r?.id ?? '', cost: price(c.w, 5000), v: variant(c, 2) }; },
+    cast: (c, p) => { const r = pickFrom(c, crew(c.w, p, (q) => ageOf(c.w, q) >= 50)); return { man: r?.id ?? '', cost: price(c.w, 5000), v: r ? variant(c, 2) : 1 }; },
     title: () => 'The book',
     text: (c, x) => { const r = per(c, x.man); return vary(x, [`${r ? `${r.first} ${r.last}, who sat at your table for twenty years,` : 'A man who sat at your table for twenty years'} has written a book, or had one written for him by a man from a magazine who wears a scarf. It's called THE LIFE, and it's on the front table at every bookshop in the city, and your name is in the index eleven times, and not one of them is flattering. A television producer has called your lawyer.`, `A television producer from California wants to make a series about families like yours. He's been to the old neighbourhood with a camera, and talked to old women who remember your father, and one who remembers your father's dog. He'd like to talk to you. He'd pay ${money(Number(x.cost))} to "consult". He means it as a compliment. He's wearing sandals.`]); },
     options: (c, x) => [opt('consult', '"Tell him I\'ll consult. For the right money. And I want a say in the casting."', `${money(Number(x.cost))}. Your life, made into something with music over it.`), opt('sue', '"Get the lawyers. All of them. And the one who does the cousin\'s taxes."', 'Expensive. Slow. A great deal more publicity.'), opt('ignore', '"Nobody who knows anything reads those books. Ignore it."', 'True. Everybody else does.')],
@@ -441,12 +443,14 @@ export const TIMES: Story[] = stories([
   }),
   era('newcomers', 1990, 2019, {
     stamp: 'THE CITY', art: 'table', weight: 1.5,
-    cast: (c, p) => (inLife(p) ? { who: c.rng.pick(['an Albanian crew from the Ridge', 'Colombians from Corona Flats', 'Russians from the boardwalk', 'a Dominican crew from Fort Ashe']), name: c.rng.pick(['Gjon', 'Ilir', 'Arkady', 'Hector', 'Ramón', 'Viktor']) } : undefined),
+    // one of the new outfits really has a young man like this, or nobody comes
+    cast: (c, p) => { if (!inLife(p)) return undefined; const NEW = ['albanian', 'colombian', 'russian', 'dominican', 'puertorican']; const q = pickFrom(c, [...ensureIndex(c.w).alive].map((id) => c.w.people[id]).filter((z) => z.sex === 'm' && z.outfitId !== null && z.outfitId !== p.outfitId && NEW.includes(z.heritage) && !NEW.slice(0, 4).includes(p.heritage) && ageOf(c.w, z) >= 20 && ageOf(c.w, z) <= 42 && !isJailed(c.w, z))); const o = q && outfitOf(c.w, q); return q && o ? { man: q.id, who: o.name, name: nm(q) } : undefined; },
     title: () => 'Young men with old manners',
     text: (c, x) => `A young man named ${String(x.name)}, from ${String(x.who)}, asked for a meeting, through a lawyer, which is new. He came alone, in a suit better than yours, with a watch you'd have killed for in 1960, and kissed your hand, which is old. His people are taking over the streets your people have stopped caring about. He would like your blessing, and your advice, and he would pay for both. He would also, he said, very respectfully, like to know where your people's streets end.`,
     options: () => [opt('bless', '"Take what we don\'t use. Pay a share. Keep the peace, and keep the noise down."', 'The future pays rent to the past, for a while.'), opt('refuse', '"Every street in this borough is ours, whether we use it or not. Ask my grandfather."', 'The old claim. Somebody will test it.'), opt('teach', '"Sit. Eat something. Let me tell you how it was done."', 'An old man\'s advice. He may even listen.')],
     resolve: (c, x, k) => {
-      const p = me(c);
+      const p = me(c), q = per(c, x.man);
+      if (q && isAlive(q)) { if (k === 'bless') owes(c.w, q, p, 'favour', 10); else if (k === 'refuse') slight(c.w, q, p, 'refused_favour', 8); else esteem(c.w, q, p, 'gave_lunch', 10); }
       if (k === 'bless') { p.wealth += price(c.w, 1500); rep(p, 'cunning', 2); return `${String(x.name)} pays a share on the first of the month, in an envelope, through the lawyer, and the envelope smells of cologne. His people are on the streets your people left, and the peace has held. Some of the old men say you sold the borough. Some of those same old men have started buying from his people, at a discount.`; }
       if (k === 'refuse') { rep(p, 'menace', 2); standing(p, 2); return `${String(x.name)} thanked you very respectfully and left, and three weeks later a card game your people have run since the war was robbed by men in masks who spoke a language nobody at the table knew, and who took the sandwiches. The test has started.`; }
       rep(p, 'honour', 2); esteem2(c, p);

@@ -9,7 +9,7 @@ import { he, He, him, his, nm } from '../text';
 import type { Job } from '../types';
 import { FIRM_OF, FIRMS, CROOKS_OF, GONE, GONE_NOBODY, KNOWN, LEAN, LOOKED, MAN_OF, SCOUT, TOLD, WANTS, WHOSE, type Whose } from './data/whose';
 import { TIERS } from './data/tiers';
-import { castOf, castScenes, named } from './casting';
+import { castOf, castScenes } from './casting';
 import { newFind } from './night';
 import type { Face, WorkV2 } from './types';
 import { acts, anew, cap, free, has, isAlive, lim, me, mine, nid, noise, offers, orgOf, orgs, P, tell, v2, yearOf, type Ctx, type Part, type Person, type World, type Z } from './kit';
@@ -152,7 +152,7 @@ export function faceView(w: World, job: Job) {
   return {
     whose: f.whose, ...WHOSE[f.whose], by: isAlive(by) ? by.id : undefined, how: by && x && f.told !== undefined ? TOLD[f.told % TOLD.length].replace('{n}, {job},', jobOf(by).toLowerCase() === 'nothing' ? `${nm(by)}` : `${nm(by)}, ${jobOf(by).toLowerCase()},`) : undefined, wants: by && x ? about(by, x.line) : undefined,
     who: isAlive(loser) ? loser.id : undefined, firm: f.firm, home, know: Math.round(knows(w, job.hood)), knowWord: knowWord(knows(w, job.hood)), moves: moves(w, job, f),
-    seen: f.scenes.slice(0, f.seen).map((k) => ({ title: BEATS[k].title, id: castOf(w, job, k)?.id, text: named(w, job, k, beatText(w, { ...job, beat: k, sure: undefined }).text.split('\n\n')[1] ?? ''), helps: helps(k).slice(0, 3) })), more: f.scenes.length > f.seen, known: !!f.known,
+    seen: f.scenes.slice(0, f.seen).map((k) => ({ title: BEATS[k].title, id: castOf(w, job, k)?.id, text: beatText(w, { ...job, beat: k, sure: undefined }).text.split('\n\n')[1] ?? '', helps: helps(k).slice(0, 3) })), more: f.scenes.length > f.seen, known: !!f.known,
   };
 }
 const findPlace = (w: World, f: WorkV2['finds'][number]) => newFind.place(w, f.lead);

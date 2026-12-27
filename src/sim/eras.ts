@@ -13,6 +13,7 @@ import { members } from './outfits';
 import { foundOutfit, liveOutfits, outfitStrength } from './family';
 import { venuesOf } from './street';
 import { raise } from './events';
+import { newcomer, somebody } from './somebody';
 import { Cap, He, him, his, nm, numberWord } from './text';
 import { die } from './life';
 import { addEvidence, addHeat, addOutfitHeat, ensureLaw, openCase, witnessProtection } from './law';
@@ -213,7 +214,7 @@ function navyDeal(c: Ctx) {
   const o = best.o;
   const boss = P(w, o.boss);
   if (!boss) return;
-  if (playerBossOf(w, o)) { raise(c, 'navy_deal', { o: o.id }); return; }
+  if (playerBossOf(w, o)) { raise(c, 'navy_deal', { o: o.id, who: newcomer(c, { role: 'official', heritage: 'anglo', years: rng.int(31, 44), hood: boss.hood }).id }); return; }
   const st = ensureEras(w);
   const yes = st.stance[o.id] === 'navy' || rng.chance(has(boss, 'proud') ? 0.5 : 0.75);
   if (yes) st.navy = o.id;
@@ -245,7 +246,7 @@ function islandOffer(c: Ctx) {
   const { w } = c;
   const p = me(w);
   if (!p || !isAlive(p) || w.player.auto || isInside(w, p) || p.wealth < 2500 || p.island) return false;
-  raise(c, 'island_offer', {});
+  raise(c, 'island_offer', { who: somebody(c, { sex: 'm', roles: ['clerk', 'shopkeeper', 'lawyer', 'politician'], age: [30, 58], also: (q) => q.hood !== p.hood })?.id ?? '' });
 }
 
 /** October 1957: the invitations go out to Alder Falls. */
@@ -413,7 +414,7 @@ function northmoorOffer(c: Ctx) {
   const { w } = c;
   const p = me(w);
   if (!p || !isAlive(p) || w.player.auto || isInside(w, p) || p.wealth < 1200) return false;
-  raise(c, 'northmoor_offer', {});
+  raise(c, 'northmoor_offer', { who: somebody(c, { sex: 'm', roles: ['landlord', 'shopkeeper', 'clerk'], age: [38, 78], also: (q) => q.hood !== p.hood })?.id ?? '' });
 }
 
 /** 1990, and again after 2004: money comes back to Northmoor. */
@@ -433,7 +434,7 @@ function northmoorSale(c: Ctx) {
   const p = me(w);
   if (!p || !isAlive(p)) { for (const d of deeds) d.sold = w.day; return; }
   if (w.player.auto) { sellDeeds(c, p, 24); return; }
-  raise(c, 'northmoor_sale', {});
+  raise(c, 'northmoor_sale', { who: somebody(c, { sex: 'm', roles: ['clerk', 'lawyer', 'student'], age: [23, 36], also: (q) => q.hood !== p.hood })?.id ?? '' });
 }
 
 export function sellDeeds(c: Ctx, p: Person, times: number): number {

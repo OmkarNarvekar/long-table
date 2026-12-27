@@ -5,7 +5,7 @@
 import type { CrackStance, Delegation, Person, World } from './types';
 import { chron, has, isAlive, isInside, P, remember, skill, type Ctx } from './world';
 import { evMonth, evOpt as opt, type EventCtx, type EventSpec } from './events';
-import { first, He, his, him, nm } from './text';
+import { first, He, he, his, him, nm } from './text';
 import { members } from './outfits';
 import { failedHit, murder } from './acts';
 import { enlist } from './family';
@@ -98,10 +98,10 @@ const crackdown: Record<string, EventSpec> = {
   },
   cd_strings: {
     title: () => 'A friend at City Hall',
-    text: (c, x) => { const cd = cdOf(c, x); if (!cd) return ''; return `${evMonth(c)}. A man whose envelope you have paid for years asks to see you, in a steam room, where neither of you is wearing anything that could hold a wire. He wears a towel and a gold watch, and sweats on both. ${cd.level === 'federal' ? 'He knows a senator who would like to ask the Justice Department why so much money is being spent in one city.' : 'The council\'s finance committee, he says, could find the inquiry\'s budget excessive. The editorial page could ask what it has found.'} It would cost something extra.`; },
+    text: (c, x) => { const cd = cdOf(c, x); if (!cd) return ''; const f = per(c, x.who); return `${evMonth(c)}. ${f ? `${nm(f)}, who has had your envelopes,` : 'A man whose envelope you have paid'} asks to see you ${f?.sex === 'f' ? 'on a bench by the river, with a dog that belongs to somebody else. She has nothing in her hands and wants you to notice it.' : 'in a steam room, where neither of you is wearing anything that could hold a wire. He wears a towel and a gold watch, and sweats on both.'} ${cd.level === 'federal' ? `${f ? He(f) : 'He'} knows a senator who would like to ask the Justice Department why so much money is being spent in one city.` : `The council's finance committee, ${f ? he(f) : 'he'} says, could find the inquiry's budget excessive. The editorial page could ask what it has found.`} It would cost something extra.`; },
     options: (c) => { const o = outfitOf(c); return [off('pull', '"Do it." ($1,000)', 'The inquiry loses money, men and patience. An honest columnist may notice who asked.', o && o.cash >= 1000 ? undefined : 'The family does not have it'), opt('leave', '"Not now."')]; },
     auto: () => 'pull',
-    resolve: (c, x, k) => { const cd = cdOf(c, x); const o = outfitOf(c); if (!cd || cd.ended || !o || k !== 'pull') return k === 'leave' ? 'You thanked him and left the steam room first.' : ''; return pullStrings(c, cd, o, me(c)); },
+    resolve: (c, x, k) => { const cd = cdOf(c, x); const o = outfitOf(c); if (!cd || cd.ended || !o || k !== 'pull') return k === 'leave' ? `You thanked ${per(c, x.who) ? him(per(c, x.who)!) : 'him'}, and left first.` : ''; return pullStrings(c, cd, o, me(c)); },
   },
   cd_raid: {
     title: (c, x) => { const v = c.w.venues.find((y) => y.id === Number(x.venue)); return v ? `A raid on ${v.name}` : 'A raid'; },

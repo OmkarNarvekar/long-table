@@ -1023,7 +1023,8 @@ export function beatFits(w: World, job: Job, b: string): boolean {
   if (b === 'dog' || b === 'flat') return job.venue !== undefined || ['heist', 'theft'].includes(JOB[job.def]?.cat ?? '');
   if (b === 'getaway') return job.crew.length > 0;
   if (b === 'fighter_balks' || b === 'bodyguard') return job.target !== undefined;
-  if (b === 'hard_case' || b === 'sob_story') return job.target !== undefined;
+  if (b === 'sob_story') { const t = P(w, job.target); return t?.sex === 'm' && isAlive(P(w, t.spouse)); }
+  if (b === 'hard_case') return job.target !== undefined;
   if (b === 'fire' || b === 'rival_men' || b === 'partner_skims') return job.venue !== undefined;
   return !!BEATS[b] && (!BEATS[b].crew || job.crew.length > 0);
 }
@@ -1033,7 +1034,7 @@ let raiseFn: ((c: Ctx, kind: string, ctx: Record<string, string | number>) => vo
 export function bindRaise(fn: (c: Ctx, kind: string, ctx: Record<string, string | number>) => void) { raiseFn = fn; }
 function raiseBeat(c: Ctx, job: Job) {
   if (!raiseFn) { finishJob(c, job); return; }
-  job.beatOpen = true;
+  job.beatOpen = true; ext.beatRaised(c, job);
   raiseFn(c, 'job_beat', { job: job.id, cat: JOB[job.def].cat });
 }
 
@@ -1078,7 +1079,7 @@ export function beatText(w: World, job: Job): { title: string; text: string; opt
     return { ...o, label: fill(o.label), hint: fill(o.hint) + (o.role && roles.has(o.role) ? ` You have ${ROLE_LABEL[o.role]}.` : o.role ? ` You have no ${ROLE_LABEL[o.role]}.` : ''), why, facts };
   });
   const so = job.sure ? `\n\nThere is about ${soFar(w, job)} in it so far, before anybody is paid.` : '';
-  return { title: b.title, text: `${labelOf(job)}, ${w.hoods[job.hood]?.name ?? ''}.\n\n${fill(b.text)}${so}`, opts };
+  return { title: b.title, text: `${labelOf(job)}, ${w.hoods[job.hood]?.name ?? ''}.\n\n${rules.scene(w, job, b.key, fill(b.text))}${so}`, opts };
 }
 
 /** The options of a complication: the ordinary ones, and whatever a trait on the leader or the crew opens. */
@@ -1175,7 +1176,7 @@ export function resolveBeat(c: Ctx, jobId: number, key: string): string {
   const { w, rng } = c;
   const job = (w.jobs ?? []).find((j) => j.id === jobId);
   if (!job || job.done) return '';
-  const r = answerBeat(c, job, key);
+  const beat = job.beat ?? '', r = answerBeat(c, job, key), more = r && ext.beatAnswered(c, job, beat, key, { good: r.good, fx: r.fx.fx }); if (r && more) r.said += ` ${more}`;
   if (!r) { finishJob(c, job); return job.text ?? ''; }
   if (r.fx.end) return endEarly(c, job, r.fx.end, r.said);
   if (r.fx.fx === 'delay') { job.due = w.day + rng.int(12, 20); job.beat = 'done'; return `${r.said} It happens later in the month.`; }

@@ -1,6 +1,7 @@
 // Letters about what men know and who is talking: a man in a cell who was on your jobs, one who feels cheated and has worked out what
 // it is worth, a detective who knows too much about one night; the squad being got together downtown; and the boy from a street
 // that thinks well of you. Registered at startup (see wire.ts).
+import { counsel } from './somebody';
 import { evOpt as opt, raise, registerSpecs } from './events';
 import { allowWait } from './director';
 import type { Person } from './types';
@@ -40,7 +41,7 @@ export function wireKnows() {
       options: (c, x) => {
         const m = who(c, x), n = era(c, 250), h = era(c, 40);
         return [
-          { ...opt('lawyer', `Send Pinsker, tonight ($${n})`, `A lawyer in the room, and ${he(m)} is out sooner. The surest way to keep ${him(m)} quiet.`, cost(c, n)), off: !!cost(c, n) },
+          { ...opt('lawyer', `Send ${counsel(c.w)}, tonight ($${n})`, `A lawyer in the room, and ${he(m)} is out sooner. The surest way to keep ${him(m)} quiet.`, cost(c, n)), off: !!cost(c, n) },
           { ...opt('home', `Look after ${his(m)} people ($${h})`, 'It helps, some. A ham is not a lawyer.', cost(c, h)), off: !!cost(c, h) },
           opt('word', 'Have somebody say hello to him in there'.replace('him', him(m)), `${He(m)} will be frightened of you, and will keep quiet while ${he(m)} is. ${He(m)} will not forget it.`),
           opt('leave', `“${first(m)} knows what to do”`, 'Costs nothing. You find out what kind of man he is.'.replace('man he', m.sex === 'm' ? 'man he' : 'woman she')),
@@ -55,7 +56,7 @@ export function wireKnows() {
           pay(c, era(c, 250), `a lawyer for ${nm(m)}`);
           if (!m.inside && m.prisonUntil && m.prisonUntil > w.day) m.prisonUntil = w.day + Math.ceil((m.prisonUntil - w.day) * 0.5);
           remember(w, m.id, p.id, { kind: 'debt', act: 'looked_after_inside', w: 14 }); bump(w, leadOf(m), 2); hush(w, m, 14);
-          return `Pinsker told the detective to finish his own sandwich. ${first(m)} has said nothing since but ${his(m)} name, and ${he(m)} spelled it for them.`;
+          return `${counsel(c.w)} told the detective to finish his own sandwich. ${first(m)} has said nothing since but ${his(m)} name, and ${he(m)} spelled it for them.`;
         }
         if (k === 'home' && !cost(c, era(c, 40))) { pay(c, era(c, 40), `something for ${nm(m)}'s people`); remember(w, m.id, p.id, { kind: 'debt', act: 'looked_after_inside', w: 5 }); hush(w, m, 6); return `A boy went up four flights with a ham and an envelope. By visiting day ${first(m)} had heard about the ham from three people.`; }
         if (k === 'word') {
