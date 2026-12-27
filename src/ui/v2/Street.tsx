@@ -57,7 +57,7 @@ function StepPage({ v }: { v: NonNullable<ReturnType<typeof usePage<Step>>> }) {
 
       <div className="columns">
         <div>
-          <div className="tab-label"><span>WHAT TO DO WITH THE DAY</span></div><Acts list={v.acts} refs={r} art="street" />
+          <div className="tab-label"><span>WHAT TO DO WITH THE DAY</span></div><p className="ink2">Your job, what's going on in the street, how you run your corner and what you want are all on <button className="plink" onClick={() => nav.go('day')}>The Day</button>.</p><Acts list={v.acts} refs={r} art="street" />
           {g && g.acts.length > 0 && <><div className="tab-label"><span>{g.in ? 'YOU AND THE ONE WHO RUNS IT' : 'OTHER PEOPLE\'S CREWS'}</span></div>{g.in && g.leader !== undefined && g.refs[g.leader] && <p>{<PersonLink p={g.refs[g.leader]} />} runs it. {count(g.men.filter((m) => m.line.startsWith('Would')).length, 'man', 'men')} would come with you if you left.</p>}<Acts list={g.acts} refs={g.refs} art="alley" /></>}
         </div>
         <div>

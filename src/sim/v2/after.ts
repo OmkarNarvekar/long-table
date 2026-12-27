@@ -1,6 +1,8 @@
 // What a job leaves behind. Goods sit in a cellar until somebody buys them, and a buyer is a person. Somebody saw a face, somebody
 // is spending, somebody wasn't paid. Whose money it was decides who minds, and who is quietly pleased. None of it is over when
 // the night is.
+import { blind } from './day/block';
+import { dayJobOver, onBooks } from './day/post';
 import { jobOf } from '../connected';
 import { FIRM_OF } from './data/whose';
 import { JOB } from '../data/jobs';
@@ -67,8 +69,10 @@ export function tipPaid(c: Ctx, job: Job, yes: boolean, short: boolean): string[
   if (short && b && b.id !== me(w).id) { if (rng.chance(0.28)) { remember(w, b.id, me(w).id, { kind: 'slight', act: 'v2_half', w: 14 }); out.push(`You told them that it was half. ${nm(b)} nodded, and asked you to say the number again.`); } else out.push('You told them that it was half, and they thanked you for it.'); }
   return out;
 }
-export function loose(c: Ctx, kind: Loose['kind'], who: number, label: string, hood: number, take: number, firm?: string, haul?: number, job?: number) {
+export function loose(c: Ctx, kind: Loose['kind'], who: number, label: string, hood: number, take: number, firm?: string, haul?: number, job?: number, told = false) {
   const { w, rng } = c, x = work(w); if (x.loose.some((l) => l.who === who && l.kind === kind)) return;
+  // a pay slip explains a new hat, and a street that likes him has seen nothing
+  if ((kind === 'spender' && onBooks(w, who)) || (kind === 'face' && !told && isHome(w, hood) && blind(c, hood))) return;
   x.loose.push({ id: nid(w), kind, who, label, hood, take, firm, haul, job: job ?? (x.cases ?? []).find((k) => k.label === label && w.day - k.day < 3)?.job, day: w.day, next: w.day + rng.int(...(kind === 'insurer' ? [25, 40] : [12, 24]) as [number, number]), step: 0 });
 }
 
@@ -86,6 +90,7 @@ export function jobOver(c: Ctx, job: Job): string[] {
   } else job.held = undefined;
   if (at) x.low = undefined;
   const din = (home ? 1 : 0.4) * (f.whose === 'firm' ? 4 : f.whose === 'nobody' || f.whose === 'crooks' ? 1 : 2) * (loud ? 2.5 : 1) * (take > era(w, 2000) ? 1.6 : 1); noise(w, o, 'jobs', din);
+  out.push(...dayJobOver(c, job));
   if (came) switch (f.whose) {
     case 'own': {
       if (loser && isAlive(loser) && rng.chance(loud ? 0.7 : 0.25)) { remember(w, loser.id, me(w).id, { kind: 'slight', act: 'v2_robbed_me', w: 16 }); known(w, o, 1, -5); if (o) moveSentiment(w, job.hood, o.id, -7, 3); out.push(`${nm(loser)} knows that it was you. ${He(loser)} hasn't said so. ${He(loser)} crosses the road now.`); }
@@ -200,7 +205,7 @@ export function afterView(z: Z) {
   const { w } = z, x = work(w);
   return {
     hauls: x.hauls.map((h) => ({ id: h.id, label: h.label, worth: h.worth, hot: Math.round(h.hot), word: h.hot > 60 ? 'They\'re looking for it everywhere' : h.hot > 32 ? 'People are still talking about it' : h.hot > 16 ? 'Nearly forgotten' : 'Nobody is looking', since: Math.round((w.day - h.since) / 30), acts: offers(z, h.id, 'hl.sell', 'hl.dump') })),
-    loose: x.loose.map((l) => ({ id: l.id, who: l.who, job: l.job, title: LOOSE[l.kind].title, tip: LOOSE[l.kind].tip, line: put(w.people[l.who], LOOSE[l.kind].step[Math.min(2, l.step)], l), step: l.step, about: l.label, acts: offers(z, l.id, 'tr.sink', 'tr.cousin', 'tr.move', 'tr.teach', 'le.pay', 'le.word', 'le.back', 'le.lie', 'le.scare') })).sort((a, b) => b.step - a.step),
+    loose: x.loose.map((l) => ({ id: l.id, who: l.who, job: l.job, title: LOOSE[l.kind].title, tip: LOOSE[l.kind].tip, line: put(w.people[l.who], LOOSE[l.kind].step[Math.min(2, l.step)], l), step: l.step, about: l.label, acts: offers(z, l.id, 'tr.sink', 'bk.hide', 'tr.cousin', 'tr.move', 'tr.teach', 'le.pay', 'le.word', 'le.back', 'le.lie', 'le.scare') })).sort((a, b) => b.step - a.step),
     buyers: rows(w, { hot: 0, worth: 1e9 }).map(({ who, label, line, rate, bought }) => ({ who, label, line, rate: Math.round(rate * 100), bought })), secrets: x.secret.map((s) => ({ label: s.label, take: s.take, months: Math.max(0, Math.ceil((540 - (w.day - s.since)) / 30)) })),
     told: v2(w).law.quietDone.map((d) => ({ label: d.label ?? d.what, take: d.take, claimed: !!d.claimed, blamed: d.blamed !== undefined ? w.outfits[d.blamed]?.name : undefined })).reverse(), claim: offers(z, 0, 'qj.claim'),
   };

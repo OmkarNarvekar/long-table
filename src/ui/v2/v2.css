@@ -354,3 +354,15 @@ pattern .dotf.c12 { fill: var(--ink-3); }
 .v2-craft { display: grid; gap: 14px; margin: 8px 0; }
 .v2-chip.old { opacity: .5; text-decoration: line-through; }
 @media (max-width: 560px) { .v2-plan { gap: 9px; } .v2-room { padding: 5px 5px; font-size: 12.5px; } .v2-room .n { font-size: 14px; } .v2-room.dr::after { width: 11px; } .v2-room.dd::before { height: 11px; } .v2-one { grid-template-columns: 84px minmax(0, 1fr); gap: 12px; } .v2-clock li { font-size: 11px; } }
+
+/* The Day */
+.v2-going { align-self: start; }
+.v2-going:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.v2-going > p { margin: 8px 0 10px; }
+.v2-going .choices { margin-top: 0; }
+.v2-post { margin: 4px 0 2px; font-size: 1.25rem; }
+.v2-mates { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 10px 0; }
+.v2-mates > div { display: flex; gap: 8px; align-items: center; }
+.v2-learned { margin: 6px 0 10px; padding-left: 18px; }
+.v2-home { margin: 8px 0 14px; }
+.v2-home .seg { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px; }

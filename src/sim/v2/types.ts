@@ -1,5 +1,7 @@
 // The state of the second edition, kept in one place on the World (`w.v2`). Plain JSON, like everything else in a save.
 // Each part of v2 owns one branch of it, and new fields are optional so that an older v2 save still opens.
+import type { AimKey } from './data/aims';
+import type { Way } from './data/block';
 import type { DeskKey } from './data/desks';
 import type { KindKey } from './data/kinds';
 import type { FriendTag } from './data/friends';
@@ -210,7 +212,25 @@ export interface WorkV2 {
   /** The few who rate the work, what they call the crew, and the month in which one of them last asked for something. */
   rates?: Rate[]; called?: string; asked?: number; poached?: number; era?: number;
 }
+/** His job in the daytime (day/post.ts). `trust` is what the boss there thinks of him, `inside` how much he has seen, both 0 to 100. */
+export interface PostV2 { key: string; name: string; hood: number; since: number; boss: number; mates: number[]; trust: number; inside: number; stage: number; up?: number; made: number; missed: number; sworn: number[]; /** The job that robs the place, once he has decided to. */ robbed?: number }
+/** Something that is going on by day, and who it's about (day/block.ts). */
+export interface GoingV2 { id: number; key: string; who: number; b?: number; since: number; until: number; hood: number }
+/** What he wants for himself, how far he has got, and who has found out (day/aim.ts). */
+export interface AimV2 { key: AimKey; since: number; step: number; who?: number; was?: number; paid?: number; ship?: number; clear?: number; told?: boolean; known?: number }
+export interface DayV2 {
+  post?: PostV2; openings: { key: string; name: string; hood: number }[]; openAt: number; barred: Record<string, number>;
+  goings: GoingV2[]; later: { key: string; who: number; day: number; hood: number }[]; had: Record<string, number>;
+  /** What each home neighbourhood thinks of him, -100 to 100, and how he has chosen to run it. */
+  good: Record<number, number>; way: Record<number, Way>;
+  standing: { rent: boolean; parole: boolean; cop: boolean };
+  /** Something from work, for the next night of that kind. */
+  lent?: { key: string; night: NightKind; until: number };
+  /** His men who have a pay slip from it. */
+  books: number[]; aim?: AimV2; dones: AimKey[]; log: { d: number; t: string }[];
+}
 export interface V2 {
+  day?: DayV2;
   work?: WorkV2;
   ver: 1;
   orgs: Record<number, Org>;

@@ -1,6 +1,7 @@
 import type { PathKey } from './data/paths';
 import { Rng, seedRng } from './rng';
 import { dayOf, yearOf, YEAR } from './calendar';
+import { isTaken } from './data/realnames';
 import { FIRST, LAST } from './data/names';
 import { HOODS, VENUES } from './data/places';
 import { CODES, INHERITED, TEMPERAMENT, TRAITS, VICES } from './data/traits';
@@ -122,6 +123,8 @@ export function makePerson(c: Ctx, o: PersonOpts): Person {
   // A first name drawn off the same list a surname comes from can match it ("Leka Leka"). Take the next name down the
   // list instead. No dice are rolled for it, so nothing else in the world shifts.
   if (!o.first && p.first === p.last) p.first = nextOther(FIRST[o.heritage][sex], p.first, p.last);
+  // nor may he turn out to be somebody who really lived, and was in the papers for it
+  if (!o.first && isTaken(p.first, p.last)) p.first = FIRST[o.heritage][sex].find((n) => n !== p.last && n !== p.first && !isTaken(n, p.last)) ?? p.first;
   w.people[p.id] = p;
   for (const par of parents) par.children.push(p.id);
   p.ambition = rollAmbition(rng, p, w.day);
