@@ -4,6 +4,8 @@ import { heardView } from './heard';
 import type { Part, Z } from './kit';
 import { robbedView } from './robbed';
 import { trailView } from './trail';
+import { craftView } from './craft';
+import { regardView } from './regard';
 
-export const workView = (z: Z) => ({ ...heardView(z), ...afterView(z), ...trailView(z), robbed: robbedView(z) });
+export const workView = (z: Z) => ({ ...heardView(z), ...afterView(z), ...trailView(z), robbed: robbedView(z), craft: craftView(z), regard: regardView(z) });
 export const workPage: Part = { key: 'workpage', pages: { work: workView } };

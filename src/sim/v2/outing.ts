@@ -20,6 +20,10 @@ import { DARK, HELD, HELD_LOST, LEFT, MEN, MORE, PUSH_LOST, PUSHED, RAN, THING, 
 import { about, askOf, faceView, jobAt, knowOdds, learn, work } from './heard';
 import { tired } from './night';
 import type { Outing } from './types';
+import { craftOdds, kindOf, learnt } from './craft';
+import { NIGHT } from './data/craft';
+import { read } from './regard';
+import { begin, press, show, tableOf, wisest, type Board } from './plays';
 import { acts, anew, boss, free, has, isAlive, lim, list, me, mine, oddsWord, P, skill, v2, type Ctx, type Part, type Person, type World, type Z, $ } from './kit';
 
 const MIDNIGHT = 6;
@@ -33,9 +37,10 @@ const crewOf = (w: World, job: Job) => job.crew.map((id) => w.people[id]).filter
 const fill = (w: World, job: Job, s: string, p?: Person) => { const v = w.venues.find((x) => x.id === job.venue); return (p ? about(p, s) : s).replace(/\{n\}/g, p?.first ?? 'Somebody').replace(/\{place\}/g, v?.name ?? 'the place').replace(/\{street\}/g, v?.street ?? streetOf(w, job.hood)); };
 
 /** How the thing itself stands: the crew and the way in, the streets, the hour, and how much noise there has been. */
+const ready = (w: World, job: Job, men: Person[]) => knowOdds(w, job.hood) + leave(w, job) + craftOdds(w, job, men);
 function chance(w: World, o: Outing, job: Job, by = 0): number {
   const late = Math.max(0, o.hour - MIDNIGHT) * (dark(job) ? 0.05 : 0.02);
-  return lim(oddsOf(w, job).p + knowOdds(w, job.hood) + leave(w, job) + by - late - o.noise / 400, 0.05, 0.96);
+  return lim(oddsOf(w, job).p + ready(w, job, [me(w), ...crewOf(w, job)]) + by - late - o.noise / 400, 0.05, 0.96);
 }
 const louder = (o: Outing, n: number) => { o.noise = lim(o.noise + n); };
 const pays = (job: Job, n: number) => { job.payMod = (job.payMod ?? 1) * n; };
@@ -49,11 +54,16 @@ function shut(w: World) { const x = work(w); x.outing = undefined; }
 // ------------------------------------------------------------------ the steps
 
 type Step = (c: Ctx, o: Outing, job: Job, k: string) => string | void;
-/** On to the next thing that was waiting for him, or to what he came for. */
+const table = (c: Ctx, o: Outing, job: Job) => tableOf(c, o, job, chance(c.w, o, job));
+/** How many things are done before the next surprise. */
+const BETWEEN = 4;
+/** On to the next thing that was waiting for him, or to what he came for. The first of them comes at the door, and the others in the middle of it. */
 function next(c: Ctx, o: Outing, job: Job) {
   const { w } = c, f = work(w).faces[job.id];
-  while (f && o.at < f.scenes.length) { const b = f.scenes[o.at]; if (beatFits(w, job, b)) { job.beat = b; o.stage = 'scene'; return; } o.at++; }
+  if (o.play && o.play.n < (o.play.cut ?? 0)) { job.beat = undefined; o.stage = 'thing'; return; }
+  while (f && o.at < f.scenes.length && (o.play || o.at < 1 || kindOf(JOB[job.def]) === 'quick')) { const b = f.scenes[o.at]; if (beatFits(w, job, b)) { job.beat = b; o.stage = 'scene'; return; } o.at++; }
   job.beat = undefined; o.stage = 'thing';
+  if (!o.play && kindOf(JOB[job.def]) !== 'quick') { o.hour = Math.max(o.hour, dark(job) ? 4 : 1); if (begin(table(c, o, job))) o.play!.cut = BETWEEN; }
 }
 /** It came off. Somebody may be about to show what he is like. */
 /** The same thing, when it was a letter about a job that he had left to run. */
@@ -70,7 +80,8 @@ function won(c: Ctx, o: Outing, job: Job) {
 }
 function more(c: Ctx, o: Outing, job: Job) {
   const { w, rng } = c, own = oneMoreFor(w, job), all = MORE[dark(job) ? 'dark' : 'day'], men = crewOf(w, job);
-  if (JOB[job.def].pay[1] <= 0) { goods(c, o, job); return; }
+  // in a building the one thing more was in the rooms
+  if (JOB[job.def].pay[1] <= 0 || o.play?.k === 'in') { goods(c, o, job); return; }
   o.stage = 'more';
   if (own && rng.chance(0.65)) { job.beat = own; job.sure = 1; noteBeat(w, own); castNow(c, job, own); return; }
   const open = all.map((_, i) => i).filter((i) => men.length || !/\{n\}/.test(all[i].x)), last = v2(w).taught;
@@ -87,7 +98,7 @@ const above = (w: World) => { const o = mine(w), b = boss(w, o); return b && b.i
 
 /** The accounts, done the way the base game does them, with the night that he had instead of dice. */
 function settle(c: Ctx, o: Outing, job: Job, fate: NonNullable<Job['fate']>) {
-  const { w } = c, came = fate === 'clean' || fate === 'messy';
+  const { w } = c, came = fate === 'clean' || fate === 'messy', men = [me(w), ...crewOf(w, job)], met = o.play?.met ?? [];
   job.fate = fate; job.beat = undefined; job.sure = undefined; job.cut = o.cut;
   if (came && o.short) job.told = 0.5;
   job.heatMod = (job.heatMod ?? 0) + (o.noise - 25) / 6;
@@ -95,6 +106,7 @@ function settle(c: Ctx, o: Outing, job: Job, fate: NonNullable<Job['fate']>) {
   if (!isAlive(me(w)) || w.player.charId !== job.leader) { shut(w); return; }
   if (came) { o.marks.push(...tipPaid(c, job, o.tip, o.short)); if (o.buyer !== undefined) o.marks.push(...sellNow(c, job, o.buyer)); }
   learn(w, job.hood, 8); tally(c, came ? (fate === 'clean' ? 'good' : 'poor') : 'bad', labelOf(job), came && !job.held ? job.take ?? 0 : 0);
+  o.marks.push(...learnt(c, job, men, { bad: !came, met }), ...read(c, job, { came, clean: fate === 'clean', noise: o.noise, sold: o.buyer }));
   work(w).out = w.day; o.stage = 'morning';
 }
 function over(c: Ctx, o: Outing, job: Job, how: 'off' | 'fail', said: string) { o.story = endEarly(c, job, how, said); o.end = how === 'off' ? 'off' : 'failed'; tally(c, how === 'off' ? 'poor' : 'bad', labelOf(job), 0); work(c.w).out = c.w.day; o.stage = 'morning'; }
@@ -134,6 +146,14 @@ const STEP: Record<Outing['stage'], Step> = {
     next(c, o, job);
   },
   thing: (c, o, job, k) => {
+    if (o.play) {
+      const e = press(table(c, o, job), k); if (!isAlive(me(c.w)) || c.w.player.charId !== job.leader) { shut(c.w); return; }
+      job.crew = job.crew.filter((id) => free(c.w, c.w.people[id]));
+      if (!e) { if (o.play.n >= (o.play.cut ?? 0) && o.at < (work(c.w).faces[job.id]?.scenes.length ?? 0) && calm(o)) { o.play.cut = o.play.n + BETWEEN; interrupt(c, o, job); } return; }
+      if (e.end === 'turn') { turn(c, o, job); return; }
+      if (e.end === 'home') { o.log.push(e.said); settle(c, o, job, 'failed'); return; }
+      pays(job, e.pay); louder(o, oddsOf(c.w, job).heat * 0.7); won(c, o, job); return;
+    }
     const { rng, w } = c, by = BY[k as keyof typeof BY]; if (!by) return;
     const p = chance(w, o, job, by.odds); o.hour += by.hour; louder(o, by.noise + oddsOf(w, job).heat * 0.7); pays(job, by.pay);
     if (rng.chance(p)) { o.log.push(anew(c, `v2:did:${dark(job) ? 'd' : ''}`, dark(job) ? DID : DID_DAY)); won(c, o, job); } else turn(c, o, job);
@@ -190,6 +210,11 @@ const STEP: Record<Outing['stage'], Step> = {
   },
   morning: (c, _o, _job) => { shut(c.w); },
 };
+/** Nobody rings the doorbell while the watchman is standing in the room. */
+const calm = (o: Outing) => { const s = o.play?.s as { guard?: { face?: boolean }; hold?: unknown; how?: boolean; chase?: boolean; check?: unknown; done?: boolean } | undefined; return !(s?.guard?.face || s?.hold || s?.how || s?.chase || s?.check || s?.done); };
+function interrupt(c: Ctx, o: Outing, job: Job) {
+  const f = work(c.w).faces[job.id]; while (f && o.at < f.scenes.length) { const b = f.scenes[o.at]; if (beatFits(c.w, job, b)) { job.beat = b; o.stage = 'scene'; return; } o.at++; }
+}
 const DID = ['It took nineteen minutes. It felt like a christening.', 'It went the way you\'d said it would. Everybody looked at you as if you\'d done a trick.', 'Nobody dropped anything. Nobody spoke. Somebody hiccuped, once.', 'You\'d thought about this so often that doing it was dull. That\'s how it ought to be.'];
 const DID_DAY = ['He shook your hand, and held on to it for longer than he needed to. That was a yes.', 'It went through. The girl stamped it twice, for luck.', 'You were out on the pavement again before you believed it.', 'Nobody asked a single question. You\'d practised the answers to eleven.'];
 /** The three ways of doing the thing itself. */
@@ -208,7 +233,7 @@ function sensible(c: Ctx, o: Outing, job: Job): string {
   switch (o.stage) {
     case 'who': return 'go';
     case 'scene': return best(beatText(w, job).opts);
-    case 'thing': return chance(w, o, job) > 0.7 ? 'plan' : 'slow';
+    case 'thing': if (o.play) return wisest(table(c, o, job)); return chance(w, o, job) > 0.7 ? 'plan' : 'slow';
     case 'turn': return 'run';
     case 'man': return MEN.find((x) => x.trait === o.man?.key)?.opts[0].key ?? '';
     case 'more': return job.beat ? best(beatText(w, job).opts) : 'stay';
@@ -217,39 +242,45 @@ function sensible(c: Ctx, o: Outing, job: Job): string {
     default: return 'done';
   }
 }
+export const sense = (c: Ctx): string => { const x = outNow(c.w); return x ? sensible(c, x.o, x.job) : ''; };
 export function answer(c: Ctx, k: string): string {
   const at = outNow(c.w); if (!at) { shut(c.w); return ''; }
-  if (k === 'auto') { for (let i = 0; i < 16; i++) { const x = outNow(c.w); if (!x || x.o.stage === 'morning') break; const s = STEP[x.o.stage](c, x.o, x.job, sensible(c, x.o, x.job)); if (s) return s; } return ''; }
+  if (k === 'auto') { for (let i = 0; i < 160; i++) { const x = outNow(c.w); if (!x || x.o.stage === 'morning') break; const s = STEP[x.o.stage](c, x.o, x.job, sensible(c, x.o, x.job)); if (s) return s; } return ''; }
   return STEP[at.o.stage](c, at.o, at.job, k) ?? '';
 }
 
 // ------------------------------------------------------------------ the page
 
-const HOURS = ['six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'midnight', 'one', 'two', 'three', 'four'];
-const DAY = ['nine', 'ten', 'eleven', 'noon', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'];
+const QUARTER = ['', 'a quarter past', 'half past', 'nearly'];
+const HOURS = ['six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'midnight', 'one', 'two', 'three', 'four', 'five', 'six in the morning'];
+const DAY = ['nine', 'ten', 'eleven', 'noon', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine at night'];
 export const noiseLine = (n: number) => (n < 15 ? 'Nobody has heard a thing' : n < 35 ? 'A curtain has moved' : n < 50 ? 'Somebody is listening' : n < 75 ? 'People are awake' : 'The whole street is at the window');
 interface Doing { title?: string; seen: boolean; text: string; opts: { key: string; label: string; hint?: string; odds?: string; p?: number; block?: string }[]; /** Who it is, what he remembers about you, and if he was expecting you. */ who?: number; past?: string; wary?: boolean }
 export function outingView(z: Z) {
-  const { w } = z, at = outNow(w); if (!at) return null; const { o, job } = at, def = JOB[job.def], f = work(w).faces[job.id], d = dark(job), hrs = d ? HOURS : DAY, h = Math.min(hrs.length - 1, o.hour);
+  const { w } = z, at = outNow(w); if (!at) return null; const { o, job } = at, def = JOB[job.def], f = work(w).faces[job.id], d = dark(job), hrs = d ? HOURS : DAY, h = Math.min(hrs.length - 1, Math.floor(o.hour));
   const opt = (key: string, label: string, hint?: string, p?: number, block?: string) => ({ key, label, hint, odds: p === undefined ? undefined : oddsWord(p), p, block });
   const seen = !!f && o.at < f.seen, face = faceView(w, job), man = P(w, o.man?.who), ask = askOf(w, f), up = above(w), odds = oddsOf(w, job, o.way, o.stage === 'who' ? o.crew : undefined, o.cut, o.care);
+  const sure = lim(odds.p + ready(w, job, [z.me, ...o.crew.map((id) => w.people[id])]), 0.05, 0.96);
   const beatOpts = () => beatText(w, job).opts.map((x) => opt(x.key, x.label, [x.hint, x.facts?.because].filter(Boolean).join(' '), x.facts?.odds !== undefined ? lim(x.facts.odds / 100 + (o.stage === 'scene' ? (seen ? SEEN : 0) + known(w, job, job.beat!, x.key) : 0), 0, 0.97) : undefined, x.why ? (x.why.startsWith('$') ? `You haven't got ${x.why}.` : 'You\'ve nobody to go to.') : undefined));
   const text = () => beatText(w, job).text.split('\n\n').slice(1).join(' ');
   const T = THING[def.cat], th = o.stage === 'thing' ? chance(w, o, job) : 0, worth = Math.round((odds.pay[0] + (job.luck ?? 0.5) * (odds.pay[1] - odds.pay[0])) * (job.payMod ?? 1) / 10) * 10;
   const M = o.extra && MORE[d ? 'dark' : 'day'][o.extra.i], S = o.man && MEN.find((x) => x.trait === o.man!.key), men = crewOf(w, job);
   const who = o.stage === 'scene' || o.stage === 'more' ? castOf(w, job, job.beat) : undefined;
-  const doing: Doing | undefined = o.stage === 'scene' ? { title: BEATS[job.beat!]?.title, seen, who: who?.id, past: who && (past(w, who) ?? (FAMILIAR.has(job.beat!) ? 'It was a long time ago.' : undefined)), wary: !!f?.wary?.includes(job.beat!), text: text(), opts: beatOpts() }
+  const play = o.stage === 'thing' && o.play ? show(tableOf(z.c, o, job, th)) : undefined, kind = kindOf(def);
+  const doing: Doing | undefined = play ? { title: undefined, seen: false, text: play.text, opts: play.opts.map((x) => opt(x.key, x.label, x.hint, x.p, x.block)) } : o.stage === 'scene' ? { title: BEATS[job.beat!]?.title, seen, who: who?.id, past: who && (past(w, who) ?? (FAMILIAR.has(job.beat!) ? 'It was a long time ago.' : undefined)), wary: !!f?.wary?.includes(job.beat!), text: text(), opts: beatOpts() }
     : o.stage === 'thing' ? { title: undefined, seen: false, text: fill(w, job, T.x[job.id % T.x.length]), opts: [opt('plan', T.plan.label, T.plan.hint, th), opt('slow', T.slow.label, T.slow.hint, lim(th + BY.slow.odds, 0, 0.97)), opt('all', T.all.label, T.all.hint, lim(th + BY.all.odds, 0.05, 1))] }
     : o.stage === 'turn' ? { title: 'It has turned', seen: false, text: o.log[o.log.length - 1] ?? '', opts: [opt('run', 'Everybody home, now', 'You leave it all where it is, and nobody is caught.'), opt('push', 'Finish it', 'If it goes wrong now, somebody will be going downtown.', chance(w, o, job, -0.1)), ...(men.length ? [opt('door', 'Hold the door yourself, and send them out', 'Half of it goes with them. They won\'t forget it, whatever happens to you.', doorOdds(w)), ...men.map((p) => opt(`leave:${p.id}`, `Go without ${p.first}`, 'It all comes home, and one of you doesn\'t. Everybody will have seen you do it.'))] : [])] }
     : o.stage === 'man' && S && man ? { title: undefined, seen: false, text: fill(w, job, S.x, man), opts: S.opts.map((x) => opt(x.key, fill(w, job, x.label, man), fill(w, job, x.hint, man), x.base === undefined ? undefined : manOdds(w, x))) }
     : o.stage === 'more' ? (job.beat ? { title: 'There\'s always one more thing', seen: false, who: who?.id, past: who && past(w, who), text: text(), opts: beatOpts() } : M ? { title: 'There\'s always one more thing', seen: false, text: fill(w, job, M.x, P(w, o.extra?.who)), opts: [opt('go', M.go, 'Half as much again, if it comes off.', chance(w, o, job, MORE_ODDS)), opt('stay', M.stay, 'You keep all of what you have.')] } : undefined)
     : undefined;
   return {
-    stage: o.stage, job: job.id, label: labelOf(job), hood: w.hoods[job.hood].name, day: o.day, dark: d, hour: Math.min(8, o.hour), clock: hrs[h], late: d && o.hour > MIDNIGHT, noise: Math.round(o.noise), noiseLine: noiseLine(o.noise), log: o.stage === 'turn' ? o.log.slice(0, -1) : o.log,
+    stage: o.stage, job: job.id, label: labelOf(job), hood: w.hoods[job.hood].name, day: o.day, dark: d, hour: Math.min(12, Math.floor(o.hour)), quarter: QUARTER[Math.floor((o.hour % 1) * 4)], clock: hrs[h], late: d && o.hour > MIDNIGHT, noise: Math.round(o.noise), noiseLine: noiseLine(o.noise), log: o.stage === 'turn' ? o.log.slice(0, -1) : o.log,
+    kind: kind === 'quick' ? undefined : { key: kind, label: NIGHT[kind].label, tip: NIGHT[kind].tip }, play: play && o.play ? { k: o.play.k, board: play.board as Board } : undefined,
+    inRoom: [who?.id, ...(play ? [(play.board as { who?: number }).who, (play.board as { guard?: { who?: number } }).guard?.who] : [])],
     face, crew: men.map((p) => p.id), worth: o.end && o.stage !== 'morning' && def.pay[1] > 0 ? worth : undefined, doing,
     who: o.stage === 'who' ? {
       ways: ways(w, job).map((a) => ({ key: a.key, label: a.label, hint: a.hint, on: a.key === o.way, cost: a.cost, block: approachOk(w, job, a, z.me) })), need: def.crew, roles: [...new Set([...def.roles, ...(ways(w, job).find((a) => a.key === o.way)?.roles ?? [])])].map((r) => ({ label: ROLE_LABEL[r], missing: odds.missing.includes(r) })),
-      men: crewCandidates(w, job).map((x) => ({ id: x.id, in: o.crew.includes(x.id), word: x.word, why: x.why, roles: x.roles.map((r) => ROLE_LABEL[r]), odd: MEN.find((m) => has(w.people[x.id], m.trait))?.trait })), odds: oddsWord(lim(odds.p + knowOdds(w, job.hood) + leave(w, job))), p: lim(odds.p + knowOdds(w, job.hood) + leave(w, job)), tell: tellView(w, job), pay: odds.pay, danger: odds.danger, notes: odds.notes,
+      men: crewCandidates(w, job).map((x) => ({ id: x.id, in: o.crew.includes(x.id), word: x.word, why: x.why, roles: x.roles.map((r) => ROLE_LABEL[r]), odd: MEN.find((m) => has(w.people[x.id], m.trait))?.trait })), odds: oddsWord(sure), p: sure, tell: tellView(w, job), pay: odds.pay, danger: odds.danger, notes: odds.notes,
       care: cautionsFor(job).filter((x) => !x.days).map((x) => ({ key: x.key, label: x.label, hint: cautionWhy(w, job, x, z.me) ?? x.hint, on: o.care.includes(x.key), off: !!cautionWhy(w, job, x, z.me), cost: cautionCost(w, job, x), hours: x.hours ?? 0 })), hours: 3 + o.care.reduce((n, x) => n + (CAUTION[x]?.hours ?? 0), 0), have: w.player.ap ?? 0,
     } : undefined,
     goods: o.stage === 'goods' ? { worth, rows: buyersFor(z.c).map((b) => ({ ...b, pays: Math.round(worth * b.rate / 10) * 10 })) } : undefined,

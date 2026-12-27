@@ -8,6 +8,7 @@ import { Fold, Hover, Loading, money, PersonLink, Portrait, T, typo, useNav } fr
 import { useQuery } from '../hooks';
 import { ARCH_DESC, Deniables, payLine, PlanJob, Trades } from '../screens/Work';
 import { Acts, cap, Card, count, Gauge, Log, usePage, W } from './bits';
+import { Craft, Regard } from './Craft';
 import { Cases, LooseCard, Robbed } from './Trail';
 
 type V = NonNullable<ReturnType<typeof usePage<ReturnType<typeof workView>>>>;
@@ -54,6 +55,8 @@ export function V2Work() {
         <Acts list={v.look} art="street" /></div>
         <div><div className="tab-label"><span><W k="knowing">WHERE YOU KNOW YOUR WAY</W></span></div>{v.known.map((h) => <Gauge key={h.name} label={h.name} n={h.n} />)}</div></div>
 
+      <div className="columns"><div><Craft v={v} /></div><div><Regard v={v} /></div></div>
+
       {b.ideas.length > 0 && <Fold id="v2-ideas" title="YOUR OWN IDEAS" aside="an hour to put together"><div className="ideas">{b.ideas.map((x) => <div key={`${x.key}-${x.hoodId}`} className="idea"><div className="top"><span className="cat">{x.cat}</span>{x.fit && <span className="fit">{x.fit}</span>}</div><div className="l">{x.label}</div><div className="h">{x.blurb}</div><div className="foot"><span className="muted small">{x.hood}</span><button className="btn" disabled={!b.you.canLead || b.you.hours < 1} onClick={() => void idea(x.key, x.hoodId)}>Put it together</button></div></div>)}</div></Fold>}
 
       <div className="columns">
@@ -88,10 +91,11 @@ function Lead({ j, f, r, you, onPlan, onSend, onDrop }: { j: JobCard; f?: Face; 
   const best = j.approaches.find((a) => a.key === j.def) ?? j.approaches[0], pay = j.usual?.pay ?? best?.pay, by = f?.by !== undefined ? r[f.by] : undefined, who = f?.who !== undefined ? r[f.who] : undefined, mine = f?.acts.some((a) => a.key.startsWith('out.go'));
   return (
     <article className={`jobcard ${j.cat} v2-leadcard`}>
-      <div className="top"><span className="cat">{j.catLabel}</span>{f && <Chip f={f} />}</div>
+      <div className="top"><span className="cat">{f?.night ? <Hover tip={<><h5>{f.night.label}</h5><div>{f.night.tip}</div></>}>{f.night.label}</Hover> : j.catLabel}</span>{f && <Chip f={f} />}</div>
       <div className="l">{typo(j.label)}</div>
       <div className="small muted">{j.venue ? `${j.venue}, ` : ''}{j.hood}{f && <>: <W k="knowing">{f.home ? 'home' : f.knowWord}</W></>}. Until {j.expires}.</div>
       <p className="h">{typo(j.blurb)}</p>
+      {f?.asked !== undefined && r[f.asked] && <div className="job-mark small"><PersonLink p={r[f.asked]} /> <W k="asked">asked for you</W>.</div>}
       {j.meant && <div className="job-mark small">This was put aside for <PersonLink p={j.meant} />'s crew.</div>}
       {j.eye && <div className="job-mark small"><PersonLink p={j.eye.by} />'s crew will have it on {j.eye.until}, if you don't.</div>}
       {by && <div className="v2-from"><Portrait p={by} size={38} /><div className="small">{f?.how ? typo(f.how) : <><PersonLink p={by} /> wants it done.</>} {f?.wants && <span className="ink2">{typo(f.wants)}</span>}</div></div>}

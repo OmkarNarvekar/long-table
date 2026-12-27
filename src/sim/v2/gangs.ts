@@ -11,9 +11,10 @@ import { age, bumpGen, isPlayer, remember } from '../world';
 import { he, nm } from '../text';
 import { ALIAS, smallNames, YOURS } from './data/names';
 import { TIER_LIST, TIERS } from './data/tiers';
+import { money, nameOf, purse, regardOf } from './regard';
 import { HABITS, kindFor } from './data/kinds';
 import type { Org, Tier } from './types';
-import { anew, boss, cap, cred, hands, has, isAlive, known, lim, makeOrg, me, members, mine, nid, note, noise, orgOf, orgs, skill, tell, v2, venuesOf, type Ctx, type Outfit, type Part, type Person, type World } from './kit';
+import { anew, boss, cap, cred, hands, has, isAlive, known, leads, lim, makeOrg, me, members, mine, nid, note, noise, orgOf, orgs, skill, tell, v2, venuesOf, type Ctx, type Outfit, type Part, type Person, type World } from './kit';
 
 const fill = (w: World, s: string, hood: number, lead?: Person) => s.replace('{s}', (HOODS[hood]?.streets[0] ?? 'Corner').replace(/^the /, '').replace(/^./, (x) => x.toUpperCase())).replace('{h}', w.hoods[hood]?.name.replace(/^The /, '') ?? '').replace('{l}', lead?.last ?? 'Corner').replace('{n}', lead?.first ?? 'Somebody');
 const taken = (w: World, name: string) => allOutfits(w).some((o) => o.name.toLowerCase() === name.toLowerCase());
@@ -120,17 +121,19 @@ const EASIER = 0.62;
 
 /** Is it fit for the next size, or no longer fit for its own? Acceptance, not a bar: it has to hold for a while. */
 function measure(c: Ctx, o: Outfit) {
-  const { w, rng } = c, org = orgOf(w, o), men = members(w, o).length, places = venuesOf(w, o).length, cr = cred(org);
+  const { w, rng } = c, org = orgOf(w, o), men = members(w, o).length, held = venuesOf(w, o).length, cr = nameOf(w, o);
+  // a crew that the big men rate can have money in the wall where another would have doors
+  const quiet = (need: number, name: number) => (leads(w, o) && regardOf(w) >= name && money(w, o) >= purse(w, need) ? Math.max(held, need) : held);
   const up = (org.tier - 1) as Tier, N = org.tier > 1 ? TIERS[up].need : undefined;
   const own = hands(w, o);
   const next = !!N && !own && !!inLine(w, up), k = next ? EASIER : 1;
-  if (N && men >= N.men * k && places >= N.places * k && cr >= N.cred * k && (!own || org.tier < 4)) {
+  if (N && men >= N.men * k && quiet(N.places, N.cred) >= N.places * k && cr >= N.cred * k && (!own || org.tier < 4)) {
     org.high = (org.high ?? 0) + 1;
     const crowded = up === 1 && orgs(w, 1).length >= TIERS[1].range[1];
     if (org.high >= N.years * (next ? 2 : 12) && !crowded && rng.chance(up === 1 && !next ? 0.04 : 0.25)) { setTier(c, o, up); return; }
   } else org.high = Math.max(0, (org.high ?? 0) - 1);
   const T = TIERS[org.tier];
-  if (org.tier < 4 && (men < T.men[0] * 0.75 || places < T.places[0] * 0.4)) { org.low = (org.low ?? 0) + 1; if (org.low >= (own ? 14 : 9)) setTier(c, o, (org.tier + 1) as Tier); }
+  if (org.tier < 4 && (men < T.men[0] * 0.75 || quiet(T.places[0], T.need.cred * 0.7) < T.places[0] * 0.4)) { org.low = (org.low ?? 0) + 1; if (org.low >= (own ? 14 : 9)) setTier(c, o, (org.tier + 1) as Tier); }
   else org.low = 0;
 }
 
@@ -234,8 +237,8 @@ export const tierWord = (w: World, o: Outfit) => TIERS[orgOf(w, o).tier].label;
 export const nextTier = (w: World, o: Outfit) => {
   const g = orgOf(w, o);
   if (g.tier === 1) return undefined;
-  const T = TIERS[(g.tier - 1) as Tier], N = T.need;
-  return { label: T.label, rows: [{ k: 'Men', have: members(w, o).length, need: N.men }, { k: 'Places', have: venuesOf(w, o).length, need: N.places }, { k: 'Street cred', have: cred(g), need: N.cred }], time: Math.min(1, (g.high ?? 0) / Math.max(1, N.years * 12)), years: N.years };
+  const T = TIERS[(g.tier - 1) as Tier], N = T.need, own = leads(w, o), quiet = own && regardOf(w) > cred(g), held = venuesOf(w, o).length;
+  return { label: T.label, rows: [{ k: 'Men', have: members(w, o).length, need: N.men }, quiet && held < N.places ? { k: 'Money put by', have: Math.min(money(w, o), purse(w, N.places)), need: purse(w, N.places), cash: true } : { k: 'Places', have: held, need: N.places }, quiet ? { k: 'Regard', have: regardOf(w), need: N.cred } : { k: 'Street cred', have: cred(g), need: N.cred }] as { k: string; have: number; need: number; cash?: boolean }[], time: Math.min(1, (g.high ?? 0) / Math.max(1, N.years * 12)), years: N.years };
 };
 
 /** The player names it, however small it is. The street may take a while to learn it. */

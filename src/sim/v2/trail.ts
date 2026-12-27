@@ -3,6 +3,7 @@
 // and the way we work. With nothing left to follow, a case goes cold in weeks and takes its noise with it. Nothing here asks how big
 // the crew is except where size is the reason: five men can move to another room by Friday, and forty can't.
 import type { Role } from '../data/jobs';
+import { craftOdds } from './craft';
 import { JOB } from '../data/jobs';
 import { addHeat, casesAgainst, openCase as openFile } from '../law';
 import { labelOf, pickVictim } from '../jobs';
@@ -44,7 +45,7 @@ function detective(c: Ctx): Person | undefined {
 
 /** A job is over, and somebody minds. Which trails it has left depends on who was there and how it was done. */
 export function leaves(c: Ctx, job: Job, f: Face, o: { loud: boolean; came: boolean; din: number; noise: number }): Case | undefined {
-  const { w, rng } = c, x = work(w), label = labelOf(job), take = job.take ?? 0, away = !isHome(w, job.hood), theft = f.whose !== 'nobody', crew = job.crew.map((id) => w.people[id]).filter((p) => free(w, p)), care = (job.cautions?.length ?? 0) * 0.05;
+  const { w, rng } = c, x = work(w), label = labelOf(job), take = job.take ?? 0, away = !isHome(w, job.hood), theft = f.whose !== 'nobody', crew = job.crew.map((id) => w.people[id]).filter((p) => free(w, p)), practised = craftOdds(w, job, [me(w), ...crew]), care = (job.cautions?.length ?? 0) * 0.05 + practised;
   const cat = JOB[job.def].cat, way = `${cat}:${job.approach ?? ''}`, before = (x.ways ?? []).filter((q) => q === way).length; x.ways = [...(x.ways ?? []), way].slice(-5);
   // doing something else is the best answer there is to a policeman who thinks that he knows how you work
   for (const l of x.loose.filter((q) => q.kind === 'style')) { const k = caseAt(w, l.job ?? -1); if (way !== l.firm) { x.loose = x.loose.filter((q) => q !== l); if (k) jot(w, k, 'The next one was nothing like it. He has crossed something out.'); } else l.step = Math.min(2, l.step + 1); }
@@ -53,7 +54,8 @@ export function leaves(c: Ctx, job: Job, f: Face, o: { loud: boolean; came: bool
   if (rng.chance(lim(0.1 + q * 0.38 + (away ? 0.08 : 0) + (JOB[job.def].goods ? 0.08 : 0) - Math.max(0, ...[me(w), ...crew].map((p) => tradeLevel(p, 'wheelman'))) * 0.09 - care, 0.01, 0.7))) put('car', pickVictim(c, job.hood, 'civilian'));
   const seen = crew.length ? rng.pick(crew) : undefined; if (seen && rng.chance(lim(0.05 + q * 0.36 - (skill(seen, 'discretion') - 9) * 0.02 - care, 0.01, 0.6))) put('known', seen);
   if (rng.chance(lim(many(w) / 90 + q * 0.1 - care, 0.01, 0.5))) put('room', pickVictim(c, me(w).hood, 'civilian'));
-  const tec = detective(c); if (before >= 2 && tec && rng.chance(0.65)) put('style', tec, way);
+  const tec = detective(c); // people who are good at something do it the same way every time
+  if (before >= 2 && tec && rng.chance(0.6 + practised)) put('style', tec, way);
   // whatever came home that night belongs to it, however it got there
   for (const l of x.loose) if (l.job === undefined && l.label === label && w.day - l.day < 3) l.job = job.id;
   const quiet = f.whose === 'crooks' && !o.loud;

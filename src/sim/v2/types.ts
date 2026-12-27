@@ -164,6 +164,8 @@ export interface Face {
   cast?: Record<string, number>; wary?: string[];
   /** What he has told the people whose ground it is. */
   tell?: Tell;
+  /** One of the few asked for this by name, and whether something was wrong with it. */
+  asked?: { by: number; rotten?: boolean };
 }
 /** A small thing somebody has heard about: a night's work, with no plan and no file. */
 export interface Find { id: number; lead: Lead; hood: number; by?: number; whose: Whose; since: number; until: number }
@@ -182,11 +184,17 @@ export interface Hunt { of: number; man: number; due: number; told: Tell; list: 
 export interface Truth { id: number; label: string; of: number; blamed?: number; who: number[]; day: number; take: number }
 /** Somebody has robbed the player's own street. */
 export interface Robbed { id: number; by: number; hood: number; take: number; what: number; day: number; due: number; names: { org: number; n: number; clues: string[] }[] }
+/** The five kinds of night, by what is being done. */
+export type NightKind = 'in' | 'road' | 'lean' | 'hold' | 'talk';
 export interface Outing {
   job: number; day: number; stage: 'who' | 'scene' | 'thing' | 'turn' | 'man' | 'more' | 'goods' | 'split' | 'morning';
   way: string; crew: number[]; care: string[]; cut: 'even' | 'big' | 'small'; story?: string; extra?: { i: number; who?: number }; hour: number; noise: number; at: number;
   log: string[]; marks: string[]; man?: { who: number; key: string }; end?: string; tip: boolean; short: boolean; buyer?: number;
+  /** The thing itself, being played: which kind, where it has got to, how many steps in, and what there was to learn from. */
+  play?: { k: NightKind; s: unknown; n: number; met: string[]; /** Nothing else interrupts before this many things are done. */ cut?: number };
 }
+/** Somebody whose opinion is worth having, and what he thinks of the work. */
+export interface Rate { who: number; n: number; line: NightKind; why: string; d: number }
 export interface WorkV2 {
   faces: Record<number, Face>; finds: Find[]; hauls: Haul[]; buyers: Buyer[]; loose: Loose[];
   /** How well he knows each neighbourhood, 0 to 100, and where he has gone to look. */
@@ -197,6 +205,10 @@ export interface WorkV2 {
   secret: { label: string; take: number; since: number; job: number }[];
   outing?: Outing; out?: number;
   cases?: Case[]; truths?: Truth[]; robbed?: Robbed; /** The detective who gets his jobs. */ tec?: number; /** Everybody is staying in, until this day. */ low?: number; /** The last few jobs, by the way they were done. */ ways?: string[];
+  /** What each man has learned: how far he has got with each kind of night, 0 to 100, and what he knows by name. */
+  craft?: Record<number, Partial<Record<NightKind, number>>>; lore?: Record<number, string[]>;
+  /** The few who rate the work, what they call the crew, and the month in which one of them last asked for something. */
+  rates?: Rate[]; called?: string; asked?: number; poached?: number; era?: number;
 }
 export interface V2 {
   work?: WorkV2;
