@@ -4,6 +4,7 @@ import type { DeskKey } from './data/desks';
 import type { KindKey } from './data/kinds';
 import type { FriendTag } from './data/friends';
 import type { CommunityKey, IssueKey } from './data/tables';
+import type { Whose } from './data/whose';
 
 export type Tier = 1 | 2 | 3 | 4;
 
@@ -83,13 +84,13 @@ export interface SmallGame {
 export interface Collector { who: number; from: number; sum: number; day: number; months: number; how?: string; done?: number }
 export interface Crate { owner: number; what: string; found: number; stage: number; done?: string }
 
-export interface Lead { place: string; prize: string; way: string; tip: string; risk: number; pay: number }
+export interface Lead { place: string; prize: string; way: string; tip: string; risk: number; pay: number; hood?: number }
 export interface Night {
   day: number; hour: number; stage: 'dusk' | 'who' | 'beat' | 'split' | 'morning';
   leads: Lead[]; pick?: number; crew: number[];
   beats: { snag: string; man?: number }[]; at: number;
   take: number; trouble: number; log: string[]; bold: number; hurt?: number; pinched?: number; out?: boolean;
-  gang?: boolean; end?: string; split?: string;
+  gang?: boolean; end?: string; split?: string; find?: { id?: number; by?: number; whose: Whose; hood: number };
 }
 
 export interface Office {
@@ -146,14 +147,45 @@ export interface LawV2 {
   umbrellas: { gang: number; from: number; since: number; price: number }[];
   informant?: { handler: number; since: number; given: number; trust: number; signs: number; lies: number; ask?: { day: number; grade: number }; names: number[] };
   file: { d: number; t: string }[];
-  quiet?: QuietJob; quietDone: { d: number; what: string; take: number; claimed?: boolean; blamed?: number }[];
+  quiet?: QuietJob; quietDone: { d: number; what: string; label?: string; take: number; claimed?: boolean; blamed?: number }[];
   scalps: number[];
 }
 export interface QuietJob { what: string; hood: number; crew: number[]; take: number; stage: 'plan' | 'sale' | 'silence'; since: number; next: number; prep: number; trouble: number; way?: string; log: string[]; from?: number; step?: number; who?: number; ready?: boolean }
 
 export interface HundredDays { since: number; until: number; dad: number; who: number; signs: number; seen: number[]; done?: boolean; lost: number; how: 'dead' | 'down' | 'gone'; stage: number; next: number; weight: number; dadTier: Tier; friend?: boolean }
 
+/** Where a job on the board came from, and who it takes from. One for each, made with it (heard.ts). */
+export interface Face {
+  whose: Whose; by?: number; want?: string; told?: number;
+  loser?: number; firm?: string;
+  /** What will happen on the night, in order, and how many of those he has already seen coming. */
+  scenes: string[]; seen: number; known?: boolean;
+}
+/** A small thing somebody has heard about: a night's work, with no plan and no file. */
+export interface Find { id: number; lead: Lead; hood: number; by?: number; whose: Whose; since: number; until: number }
+/** Goods in a cellar. The job they came from is still open until they are sold. */
+export interface Haul { id: number; job: number; label: string; what: string; worth: number; hot: number; since: number; hood: number; firm?: string; tip?: boolean }
+export type BuyerKind = 'quick' | 'patient' | 'talker' | 'choosy';
+export interface Buyer { who: number; kind: BuyerKind; since: number; bought: number }
+/** Something from a job that isn't finished with him. */
+export interface Loose { id: number; kind: 'face' | 'spender' | 'unpaid' | 'insurer' | 'friends'; who: number; label: string; day: number; next: number; step: number; take: number; hood: number; firm?: string; haul?: number }
+export interface Outing {
+  job: number; day: number; stage: 'who' | 'scene' | 'thing' | 'turn' | 'man' | 'more' | 'goods' | 'split' | 'morning';
+  way: string; crew: number[]; care: string[]; cut: 'even' | 'big' | 'small'; story?: string; extra?: { i: number; who?: number }; hour: number; noise: number; at: number;
+  log: string[]; marks: string[]; man?: { who: number; key: string }; end?: string; tip: boolean; short: boolean; buyer?: number;
+}
+export interface WorkV2 {
+  faces: Record<number, Face>; finds: Find[]; hauls: Haul[]; buyers: Buyer[]; loose: Loose[];
+  /** How well he knows each neighbourhood, 0 to 100, and where he has gone to look. */
+  know: Record<number, number>; looking: { hood: number; due: number }[];
+  /** What became of the leads he left alone. */
+  gone: { d: number; t: string }[];
+  /** Big things that nobody knows he did: eighteen months of silence and they are his for good. */
+  secret: { label: string; take: number; since: number; job: number }[];
+  outing?: Outing; out?: number;
+}
 export interface V2 {
+  work?: WorkV2;
   ver: 1;
   orgs: Record<number, Org>;
   deals: Deal[];

@@ -1256,9 +1256,10 @@ function addJobHeat(c: Ctx, job: Job, n: number) {
   if (n <= 0) return;
   hooks.hoodHeat?.(w, job.hood, n);
   const people = [job.leader, ...job.crew].map((id) => w.people[id]).filter(isAlive);
-  for (const p of people) hooks.addHeat?.(p, n / 2);
+  const home = rules.follows(w, job);
+  for (const p of people) hooks.addHeat?.(p, (n / 2) * home);
   const o = job.outfit !== null ? w.outfits[job.outfit] : undefined;
-  if (o) hooks.outfitHeat?.(o, n / 6);
+  if (o) hooks.outfitHeat?.(o, (n / 6) * home);
 }
 
 const YEARS: Record<JobDef['cat'], [number, number]> = { heist: [4, 15], theft: [1, 5], hustle: [0, 1], fix: [1, 3], muscle: [1, 4], paper: [2, 8], smuggling: [2, 8], politics: [0, 2], family: [1, 4] };
@@ -1359,7 +1360,7 @@ export function finishJob(c: Ctx, job: Job, fromBeat = false, worked?: Odds): st
     if (result === 'busted') {
       w.metrics.jobsBusted++;
       const careful = leader.id === w.player.charId ? 0 : 0.1;   // other men run when they hear the sirens, and know a back way
-      const caught = all.filter((x) => rng.chance((x.id === leader.id ? 0.5 : 0.6) - careful));
+      const caught = job.nabbed ? all.filter((x) => job.nabbed!.includes(x.id)) : all.filter((x) => rng.chance((x.id === leader.id ? 0.5 : 0.6) - careful));
       if (!caught.length) caught.push(rng.pick(all));
       taken = caught;
       for (const x of caught) pinch(c, x, def, job);

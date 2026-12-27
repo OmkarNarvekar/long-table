@@ -74,6 +74,8 @@ export interface Rules {
   carry(w: World, p: Person): number | undefined;
   /** How near a neighbourhood is to a man looking for work, from 0 to 1. `near` is the base game's own answer. */
   reach(w: World, p: Person, hood: number, near: number): number;
+  /** How much of a job's heat comes home with the men who did it, from 0 to 1. The neighbourhood it happened in feels all of it. */
+  follows(w: World, job: Job): number;
   /** The Corner's table: how many new people come in a month however many are still waiting, and how many can wait at once. */
   table: { fresh: [number, number]; most: number };
   /** What the player calls the one he answers to, where "your capo" would be wrong for his outfit whatever his rank. */
@@ -100,6 +102,7 @@ export const RULE_DEFAULTS: Rules = {
   boardMost: 5,
   carry: () => undefined,
   reach: (_w, _p, _hood, near) => near,
+  follows: () => 1,
   table: { fresh: [0, 0], most: 5 },
   above: () => undefined,
   keep: () => [],

@@ -1,4 +1,8 @@
 // The systems of the second edition, in the order the month runs them.
+import { after } from './after';
+import { heard } from './heard';
+import { outing } from './outing';
+import { workPage } from './workpage';
 import { waiting } from './waiting';
 import type { Outfit, Venue, World } from '../types';
 import { affiliates, patronOf } from './affiliates';
@@ -20,7 +24,7 @@ import { briefOf, views } from './views';
 import type { Part } from './kit';
 import { orgOf, v2 } from './kit';
 
-export const PARTS: Part[] = [gangs, cycle, affiliates, office, tables, mywars, warboard, law, inherit, starts, smallGame, member, night, runs, views, waiting, cheats];
+export const PARTS: Part[] = [gangs, cycle, affiliates, office, tables, mywars, warboard, law, inherit, starts, smallGame, member, night, heard, outing, after, workPage, runs, views, waiting, cheats];
 export const brief = briefOf;
 
 /** Big outfits do not look down: a small gang's place is left alone until it is loud, or rude, or worth having, and one with

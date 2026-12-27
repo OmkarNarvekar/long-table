@@ -1,6 +1,13 @@
 // How people remember what v2 lets you do to them. {who} is whoever did it, {you} is the one remembering, {your} is theirs.
 // Kept beside the base game's own table (`memoryLine` in text.ts), which looks here for an act that it does not know.
 export const MEMORIES: Record<string, string> = {
+  v2_robbed_me: '{who} robbed {you} in {yr}, and said good morning to {you} the day after.',
+  v2_tip: '{who} remembered in {yr} who had brought the news, and paid what was asked.',
+  v2_no_tip: '{who} heard about a job from {you} in {yr}, did very well out of it, and forgot to say so.',
+  v2_half: '{who} said in {yr} that it was half of what it was, with a straight face.',
+  v2_shown_up: '{who} showed {you} up in front of the others in {yr}, in the middle of a job.',
+  v2_did_it: '{who} said in {yr} that it would be done, and it was done.',
+  v2_paid_quiet: '{who} paid {you} in {yr} for something that {you} hadn\'t seen.',
   v2_hands: '{who} caught {you} outside {your} own door in {yr}, and people came to their windows.',
   v2_blow: '{who} robbed, frightened and embarrassed {your} people in {yr}, one after the other, and slept well.',
   v2_gave_up: '{who} gave one of our own to the other side in {yr}, to stop a war. It did stop.',

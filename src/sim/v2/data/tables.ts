@@ -1,5 +1,5 @@
 // Who sits down with whom. Outfits of the same people have a table of their own for things that are bigger than one outfit.
-// Any outfit that holds a corner has a voice there, weighted by its size and its street cred. A new custom is a new row.
+// Who has a voice there is in ../tables.ts (`seated`), weighted by size and street cred. A new custom is a new row.
 import type { Heritage } from '../../types';
 import type { KindKey } from './kinds';
 
