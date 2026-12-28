@@ -9,7 +9,7 @@ import { fillSeat, holderOf, payFor, seatOpen, seatsOf, touchHolds, vacate } fro
 import { addHeat, moveSentiment, releaseVenue } from '../../street';
 import { He, nm } from '../../text';
 import type { Job, Seat, SeatKind } from '../../types';
-import { remember } from '../../world';
+import { age, ensureIndex, remember } from '../../world';
 import { patronOf } from '../affiliates';
 import { grudge, hurt, powers, strength } from '../chairs/kit';
 import { AGAIN, GOING, QUESTIONS } from '../data/town';
@@ -48,10 +48,19 @@ function voice(c: Ctx, q: Draft, p: Person | undefined, n: number, w0: number, w
   q.ps.push({ who: p.id, o, n: lean, w: w0, why: why ?? rng.pick(pool), hidden: !why && rng.chance(0.3) ? true : undefined });
 }
 const any = (c: Ctx) => { const n = c.rng.int(12, 60); return c.rng.chance(0.5) ? n : -n; };
+const FOLK = new WeakMap<World, { day: number; by: Map<number, Person[]> }>();
+/** The grown people of every street, sorted once in a day. Whoever the city already follows closely comes first, because the rest cost it time. */
+function folk(w: World, hood: number): Person[] {
+  let m = FOLK.get(w); if (!m || m.day !== w.day) {
+    const by = new Map<number, Person[]>(); for (const id of ensureIndex(w).alive) { const p = w.people[id]; if (p.outfitId !== null || p.rank !== 'none' || p.id === me(w).id) continue; const a = age(w, p); if (a < 22 || a > 64) continue; const l = by.get(p.hood); if (l) l.push(p); else by.set(p.hood, [p]); }
+    FOLK.set(w, (m = { day: w.day, by }));
+  }
+  const all = (m.by.get(hood) ?? []).filter(isAlive), full = all.filter((p) => p.tier === 'full'); return full.length >= 12 ? full : all;
+}
 /** Somebody from the street, and before that somebody from the street that the player has dealings with. */
 function shop(c: Ctx, hood: number): Person | undefined {
   const { w, rng } = c, had = Object.keys(w.rels).length ? [...work(w).buyers.map((b) => b.who), ...(v2(w).day?.goings ?? []).map((g) => (g as { who?: number }).who ?? -1)].map((id) => P(w, id)).filter((p): p is Person => isAlive(p) && p.hood === hood && p.outfitId === null) : [];
-  return had.length && rng.chance(0.45) ? rng.pick(had) : pickVictim(c, hood, 'civilian');
+  return had.length && rng.chance(0.45) ? rng.pick(had) : rng.pick(folk(w, hood));
 }
 const shops = (c: Ctx, q: Draft, hood: number, n: number) => { for (let i = 0; i < n; i++) voice(c, q, shop(c, hood), any(c), 7); };
 const official = (c: Ctx, q: Draft, kind: SeatKind, hood: number | undefined, w0 = 14) => { const s = at(c.w, kind, hood); if (s && s.id !== q.seat) voice(c, q, holderOf(c.w, s), any(c), w0); };
@@ -123,7 +132,8 @@ const OFTEN: Record<QuestionKey, number> = { street: 6, ward: 2, captain: 3, str
 const CITY: QuestionKey[] = ['narcotics', 'bid', 'da', 'peace'];
 const same = (w: World, d: Draft) => town(w).questions.some((q) => q.k === d.k && (q.hood === d.hood || CITY.includes(d.k)) && q.seat === d.seat && q.a === d.a) || (d.seat !== undefined && ['ward', 'captain', 'bid', 'bars'].includes(d.k) && town(w).questions.some((q) => q.seat === d.seat && ['ward', 'captain', 'bid', 'bars', 'election'].includes(q.k)));
 export function open(c: Ctx, k: QuestionKey, hood: number, more: Partial<Question> = {}): Question | undefined {
-  const { w, rng } = c, d = MAKERS[k](c, hood); if (!d || d.ps.length < 4 || same(w, d)) return undefined;
+  const { w, rng } = c; if (!CITY.includes(k) && k !== 'election' && k !== 'strike' && town(w).questions.some((x) => x.k === k && x.hood === hood)) return undefined;
+  const d = MAKERS[k](c, hood); if (!d || d.ps.length < 4 || same(w, d)) return undefined; for (const s of d.ps) { const p = P(w, s.who)!; if (p.tier !== 'full') { p.tier = 'full'; ensureIndex(w).full.add(p.id); } }
   const q: Question = { id: nid(w), since: w.day, due: w.day + rng.int(...DAYS[k]), pull: 0, log: [], ...d, ...more } as Question; town(w).questions.push(q); return q;
 }
 export function openSome(c: Ctx) {
