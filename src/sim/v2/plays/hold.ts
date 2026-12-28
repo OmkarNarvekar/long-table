@@ -2,7 +2,7 @@
 // hear them first, from a long way off, and you can be wrong about where. Standing there wears a man down, and being pushed wears him
 // down faster. Between hours you do one thing: move them, or feed them, or go out and talk.
 import { He, nm } from '../../text';
-import { COFFEE, COMERS, LIGHT, NERVE_WORD, OUT, OUT_BAD, PLACES, QUIET, SCENE_OF, SPOKE, SPOKE_BAD, type Scene } from '../data/hold';
+import { COFFEE, COMERS, LIGHT, NERVE_WORD, OUT, OUT_BAD, PLACES, ROOM_OUT, ROOM_OUT_BAD, QUIET, SCENE_OF, SPOKE, SPOKE_BAD, type Scene } from '../data/hold';
 import { work } from '../heard';
 import { anew, has, isAlive, lim, me, skill, type Person } from '../kit';
 import { tradeLevel } from '../../trades';
@@ -31,7 +31,7 @@ export const hold = {
   view(t, s) {
     const x = COMERS[s.scene][s.coming.who], opts: Opt[] = [], live = s.posts.map((p, i) => ({ ...p, i })).filter((p) => !p.lost);
     opts.push({ key: 'stand', label: 'Let them come', hint: 'Everybody stays where he is for the next hour.', p: holds(t, s, s.coming.heard) || 0.02 });
-    if (!s.did) opts.push({ key: 'coffee', label: 'See that they get something hot', hint: 'Everybody feels better for it.' }, { key: 'speak', label: 'Say a few words', hint: 'It might be what they need, or it might be a speech.', p: speaks(t) }, { key: 'meet', label: 'Go out and meet them', hint: 'On your own, in the road. It takes some of the push out of it.', p: meets(t) });
+    if (!s.did) opts.push({ key: 'coffee', label: 'See that they get something hot', hint: 'Everybody feels better for it.' }, { key: 'speak', label: 'Say a few words', hint: 'It might be what they need, or it might be a speech.', p: speaks(t) }, { key: 'meet', label: SCENE_OF[t.job.def] === 'room' ? 'Get between them yourself' : 'Go out and meet them', hint: SCENE_OF[t.job.def] === 'room' ? 'On your own, with your hands empty. It takes some of the push out of it.' : 'On your own, in the road. It takes some of the push out of it.', p: meets(t) });
     if (live.length > 1) for (const p of t.men) for (const q of live) if (s.at[p.id] !== q.i) opts.push({ key: `put:${p.id}:${q.i}`, label: `${p.id === me(t.w).id ? 'You' : p.first} to ${q.name.replace(/^The/, 'the')}`, hint: '' });
     return {
       text: `You can hear ${x.far}${s.posts.length > 1 ? `. It's coming from ${s.posts[s.coming.heard].name.replace(/^The/, 'the')}, or it sounds like it` : ''}.${s.did ? ' You\'ve done what you can this hour.' : ''}`,
@@ -44,7 +44,7 @@ export const hold = {
     if (op === 'put') { const id = Number(a), i = Number(b); if (t.men.some((p) => p.id === id) && s.posts[i] && !s.posts[i].lost) s.at[id] = i; return; }
     if (op === 'coffee' && !s.did) { s.did = true; all(s, t, t.knows('coffee') ? 22 : 11); t.met('coffee'); t.say(anew(t.c, 'v2:coffee', COFFEE)); return; }
     if (op === 'speak' && !s.did) { s.did = true; const ok = rng.chance(speaks(t)); all(s, t, ok ? 19 : -7); t.say(anew(t.c, `v2:spoke${ok}`, ok ? SPOKE : SPOKE_BAD)); return; }
-    if (op === 'meet' && !s.did) { s.did = true; if (rng.chance(meets(t))) { s.coming.soft = 0.42; t.say(anew(t.c, 'v2:out', OUT)); } else { const p = me(t.w); p.health = Math.max(25, p.health - rng.int(6, 16)); s.nerve[p.id] = lim((s.nerve[p.id] ?? 60) - 15); t.say(anew(t.c, 'v2:outbad', OUT_BAD)); } return; }
+    if (op === 'meet' && !s.did) { s.did = true; if (rng.chance(meets(t))) { s.coming.soft = 0.42; t.say(SCENE_OF[t.job.def] === 'room' ? anew(t.c, 'v2:outr', ROOM_OUT) : anew(t.c, 'v2:out', OUT)); } else { const p = me(t.w); p.health = Math.max(25, p.health - rng.int(6, 16)); s.nerve[p.id] = lim((s.nerve[p.id] ?? 60) - 15); t.say(anew(t.c, 'v2:outbad', SCENE_OF[t.job.def] === 'room' ? ROOM_OUT_BAD : OUT_BAD)); } return; }
     if (op !== 'stand') return;
     const i = s.coming.post, here = manned(t, s, i), P0 = s.posts[i]; t.later(1);
     if (s.coming.heard !== i) { t.met('boots'); t.say(`It was ${P0.name.replace(/^The/, 'the')}, all the time.`); }

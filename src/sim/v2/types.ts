@@ -168,6 +168,10 @@ export interface Face {
   tell?: Tell;
   /** One of the few asked for this by name, and whether something was wrong with it. */
   asked?: { by: number; rotten?: boolean };
+  /** It was given him by somebody who wants a question to go his way (see town/). */
+  q?: { id: number; side: 1 | -1 };
+  /** Work that came to him because he is known for a trade, and a promise that this job would keep. */
+  hire?: { k: TradeKey; need?: number; for?: number; o?: number; against?: number; war?: number }; pr?: number;
 }
 /** A small thing somebody has heard about: a night's work, with no plan and no file. */
 export interface Find { id: number; lead: Lead; hood: number; by?: number; whose: Whose; since: number; until: number }
@@ -252,6 +256,8 @@ export interface V2 {
   runs?: { mode: Partial<Record<string, 'ask' | 'after' | 'handle'>>; seen: number };
   /** What the bosses and captains make of each other (chairs/). */
   city?: CityV2;
+  /** What the city is arguing about, and what has been promised over it (town/). */
+  town?: TownV2;
   taught: Record<string, number>;
   /** Letters v2 holds back so that no two big things open at once. */
   big?: number;
@@ -313,4 +319,30 @@ export interface CityV2 {
   broke: Record<number, number[]>;
   log: { d: number; o: number; who?: number; t: string; why: string; open: boolean }[];
   carried: number; lost: number; next: number;
+}
+
+// ------------------------------------------------------------------ what the city is arguing about (town/)
+
+export type QuestionKey = 'street' | 'ward' | 'captain' | 'strike' | 'parish' | 'block' | 'election' | 'narcotics' | 'bid' | 'da' | 'peace' | 'bars';
+/** Somebody with a say in it. `n` is how he leans, -100 to 100, and `w` is what his word is worth. */
+export interface Side { who: number; o?: number; n: number; w: number; why: string; /** He has given his word. */ got?: 1 | -1; /** To both sides. */ two?: boolean; /** The player knows that. */ caught?: boolean; hidden?: boolean; tried?: number }
+/** Something open, with a day on it. All of it added up is above nothing for yes. */
+export interface Question { id: number; k: QuestionKey; hood?: number; seat?: number; a?: number; b?: number; n?: number; m?: number; war?: number; ev?: number; venue?: number; since: number; due: number; pull: number; put?: number; ps: Side[]; log: { d: number; t: string }[]; said?: 1 | -1; hand?: number }
+export type PromiseKind = 'voice' | 'quiet' | 'job' | 'money' | 'one';
+/** Somebody's word. `mine` is the player's; the others were given to him. */
+export interface Pledge { id: number; who: number; mine: boolean; k: PromiseKind; q?: number; side?: 1 | -1; hood?: number; sum?: number; day: number; due: number; what: string; asked?: boolean; over?: { d: number; how: 'kept' | 'broken' | 'let' } }
+export type TradeKey = 'peace' | 'word' | 'men' | 'guns' | 'find' | 'thing';
+/** Somebody in the city needs something done by people who are known for it. `to` is the outfit that has it. */
+export interface Need { id: number; k: TradeKey; who: number; o: number; against?: number; war?: number; hood: number; day: number; due: number; pay: number; to?: number; mine?: boolean; lost?: boolean }
+export type TaleKey = 'took' | 'own' | 'coming' | 'crooks' | 'vanished' | 'kept' | 'broke' | 'peace' | 'spoiled' | 'mercy' | 'leaned' | 'lost' | 'hired';
+/** A story about somebody, and how far it has got. `of` is an outfit, or -1 for the player on his own. */
+export interface Tale { id: number; k: TaleKey; of: number; who?: number; saw?: number; d: number; what: string; at: number[]; grew: number; quiet?: boolean; false?: boolean; from?: string }
+export type OfficeWant = 'up' | 'rich' | 'clean' | 'rest';
+export interface OfficeHead { of: number; want: OfficeWant; friend?: number; foe?: number; known?: boolean; did?: { d: number; t: string }; help?: number }
+export interface TownV2 {
+  questions: Question[]; done: { d: number; k: QuestionKey; t: string; yes: boolean; mine?: 1 | -1 }[]; promises: Pledge[];
+  trades: Record<number, Partial<Record<TradeKey, number>>>; needs: Need[]; gone: { d: number; t: string }[];
+  tales: Tale[]; heads: Record<number, OfficeHead>;
+  /** How far in the door the player's outfit has got: 0 nobody, 1 talked about, 2 sent for, 3 brought along, 4 a chair. */
+  door: number; carried: number; left?: number;
 }

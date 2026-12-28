@@ -1,5 +1,6 @@
 // How a boss sees the city. Once a quarter he asks himself who could finish him, who is growing too fast, whom he needs, who would come,
 // and who gains if he moves. The answers give him a line, with a name in it, and he holds it for years. Then he does something about it.
+import { KEYS, myScore } from '../town/trades';
 import { holdOf, ownerOf, seatOpen, seatsOf, seatValue, vacate } from '../../seats';
 import { outfitHold } from '../../unions';
 import { atWar, warsOf } from '../../ops';
@@ -35,7 +36,7 @@ function ofYou(c: Ctx, o: Outfit, b: Person): { o?: number; t: string } {
   if (like < -25 || (u && grudge(o, u) > 40)) return say('hated');
   if (u && orgOf(w, u).tier <= 2 && seems(w, o, u) > strength(w, o) * 0.95) return say('big');
   if (like > 25) return say('liked');
-  if (r > 25) return say(has(b, 'paranoid') || r > 75 ? 'wary' : 'useful');
+  if (r > 25 || KEYS.some((k) => myScore(w, k) >= 40)) return say(has(b, 'paranoid') || r > 75 ? 'wary' : 'useful');
   return say(u && nameOf(w, u) > 18 ? 'small' : 'none');
 }
 

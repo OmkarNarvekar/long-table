@@ -1,6 +1,7 @@
 // What a job leaves behind. Goods sit in a cellar until somebody buys them, and a buyer is a person. Somebody saw a face, somebody
 // is spending, somebody wasn't paid. Whose money it was decides who minds, and who is quietly pleased. None of it is over when
 // the night is.
+import { townJobOver } from './town/page';
 import { blind } from './day/block';
 import { dayJobOver, onBooks } from './day/post';
 import { jobOf } from '../connected';
@@ -90,7 +91,7 @@ export function jobOver(c: Ctx, job: Job): string[] {
   } else job.held = undefined;
   if (at) x.low = undefined;
   const din = (home ? 1 : 0.4) * (f.whose === 'firm' ? 4 : f.whose === 'nobody' || f.whose === 'crooks' ? 1 : 2) * (loud ? 2.5 : 1) * (take > era(w, 2000) ? 1.6 : 1); noise(w, o, 'jobs', din);
-  out.push(...dayJobOver(c, job));
+  out.push(...dayJobOver(c, job), ...townJobOver(c, job, came, loud, at ? at.noise : loud ? 60 : 12));
   if (came) switch (f.whose) {
     case 'own': {
       if (loser && isAlive(loser) && rng.chance(loud ? 0.7 : 0.25)) { remember(w, loser.id, me(w).id, { kind: 'slight', act: 'v2_robbed_me', w: 16 }); known(w, o, 1, -5); if (o) moveSentiment(w, job.hood, o.id, -7, 3); out.push(`${nm(loser)} knows that it was you. ${He(loser)} hasn't said so. ${He(loser)} crosses the road now.`); }
