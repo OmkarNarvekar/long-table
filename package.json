@@ -72,6 +72,7 @@
     "check:yard": "tsx src/headless/yard.ts 4242",
     "check:day": "tsx src/headless/v2day.ts 4242",
     "check:chairs": "tsx src/headless/v2chairs.ts 4242",
+    "check:high": "tsx src/headless/v2high.ts 4242",
     "check:town": "tsx src/headless/v2town.ts 4242 2 6",
     "check:pen": "tsx src/headless/pen.ts 4242 2"
   },

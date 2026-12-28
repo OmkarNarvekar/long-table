@@ -310,7 +310,7 @@ function account(w: World, v: Venue, s: Snap, win: boolean): string {
   if (!has(v, 'steel')) miss.push('the door was only wood');
   if (!s.staff.some((x) => x.as === POST.door.label)) miss.push('there was no man on the door');
   const m = miss.slice(0, 2).map((x, i) => (i ? low1(x) : x)).join(', and ');
-  return win ? `${up[0] ? `The best thing you had there was this: ${low1(up[0].t)}.` : ''} ${m ? `${m}.` : ''} ${down.length ? `${down[0].t}.` : ''}`.replace(/ +/g, ' ').trim() : `What held it: ${up.slice(0, 3).map((x) => low1(x.t)).join('; ')}.${!s.r.known && m ? ` ${m}, so nobody had warned you.` : ''}`;
+  return win ? `${up[0] ? `The best thing you had there was this: ${low1(up[0].t)}.` : ''} ${m ? `${m}.` : ''} ${down.length ? `${down[0].t}.` : ''}`.replace(/ +/g, ' ').trim() : `${up.length ? `What held it: ${up.slice(0, 3).map((x) => low1(x.t)).join('; ')}.` : 'It held, and nobody could tell you why.'}${!s.r.known && m ? ` ${m}, so nobody had warned you.` : ''}`;
 }
 const low1 = (t: string) => (/^(The|You|A|One|Nobody|There|Men|Somebody|Something|They|Everybody|\d)/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t);
 

@@ -25,6 +25,7 @@ export const TALES: Record<TaleKey, TaleKind> = {
   leaned: { say: ['{o} frightened {w}', '{o} sat in somebody\'s kitchen and ate an apple. It was {w}'], big: ['{o} hung {w} out of a window by the feet'], does: { street: -6, trade: -1, crews: 5, bosses: 0, police: -4 }, glad: false },
   lost: { say: ['{o} made a mess of {w}', '{o} tried {w}, and had to run for a tram'], big: ['{o} tried {w}, and had to be let out by the caretaker'], does: { street: 0, trade: -6, crews: -8, bosses: -5, police: -3 }, glad: false },
   hired: { say: ['{o} were sent for, about {w}, and it was done', 'if you want {w} done, you ask {o}'], big: ['{o} did {w}, and wouldn\'t take the tip'], does: { street: 1, trade: 9, crews: 4, bosses: 7, police: -2 }, glad: true },
+  back: { say: ['{o} lost {w}, and came back for it', 'everybody had buried {o}, over {w}, and then the door opened'], big: ['{o} came back for {w} after twenty years at sea, with a parrot'], does: { street: 7, trade: 4, crews: 12, bosses: 6, police: -4 }, glad: true },
 };
 export const SPREAD = ['{p} told it in the barber\'s', '{p} told her sister', '{p} told it at a christening', '{p} told it to a man who drives a bread van', '{p} told it twice, and the second time was better'];
 export const PINNED = ['You told it in three places, with a different name in it. By the Sunday it was {b} who\'d done it, and they\'d been seen.', 'You said how surprised you were at {b}. People are always glad to be told something about {b}.'];

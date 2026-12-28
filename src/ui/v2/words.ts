@@ -104,6 +104,18 @@ export const WORDS = {
   tale: w('A story', 'Something that you did, somebody who was there, and how far it has got. It goes from one neighbourhood to the next with a person, and it grows on the way. Street cred is made of these.'),
   untold: w('Your best work', 'It was so quiet that nobody knows whose it was. People who hire thieves admire it all the same. You can say that it was you. Then everybody will know, and that includes the police.'),
   grown: w('It has grown', 'There\'s more in it than there was. It does more for you, and more against you.'),
+  stand: w('Where you stand', 'Go yourself, send a man, or only let it be known. Each step back is safer for you, and leaves one more person who could say your name.'),
+  ladder: w('Who can name you', 'They have somebody, and he knows who sent him. They ask him every few weeks. If he says it, they go and get the next one, and at the end of it there\'s you. If he\'s asked three times and says nothing, they stop.'),
+  willhesay: w('Will he say it', 'It depends on how much he thinks of whoever sent him, what he\'s like, whether his family is being looked after, and if there\'s a lawyer beside him.'),
+  ownchair: w('Your own chair', 'Every boss in the city holds a line, and so do you, if you say what it is. A captain has a man above him who holds one, and is asked for things on account of it.'),
+  myline: w('What the family is for', 'You say it once, and hold it for years. Your captains bring you work that suits it, if they like it. Say something else whenever you want.'),
+  behind: w('Are they behind you', 'A captain has things that he wants for himself. If your line costs him money he\'ll be slow about it, and slow in a war too. Talk to him, pay him, promise him something, or make an example of one.'),
+  shrunk: w('What\'s left of them', 'How big they are now, beside how big they were when you said it. When enough has gone, it\'s finished, and everybody who was afraid of them will have noticed who did it.'),
+  above: w('The man above you', 'He has a line of his own, and he asks his captains for things. Do it, say no, or say yes and hope that he forgets. He keeps count.'),
+  quietcrew: w('A quiet crew', 'Men of yours whose work nobody upstairs is told about. When you go out with only these, nothing goes up and the police don\'t connect it with the family. If your boss hears about it, he\'ll want to know what else he hasn\'t heard.'),
+  fallen: w('After it', 'You had something, and you haven\'t now. Stay out of sight until they stop looking, see who still opens the door, and work for somebody if you have to. There\'s no day on it.'),
+  looking: w('Looking for you', 'How hard they\'re trying. It fades by itself, and faster if you stay in or move. If they catch up with you, it may be with a man who used to be yours.'),
+  talkedof: w('Talk of you', 'How many people say that it was better before. It brings men to your corner, and gets them out of their chairs if you walk in on a dinner.'),
 } as const;
 export type WordKey = keyof typeof WORDS;
 Object.assign(GLOSSARY, WORDS);

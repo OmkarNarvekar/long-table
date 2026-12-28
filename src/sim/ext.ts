@@ -31,6 +31,8 @@ export interface Extension {
   beatAnswered?(c: Ctx, job: Job, beat: string, key: string, r: { good: boolean; fx?: string }): string | undefined;
   /** One that he led is over, however it went. What comes back is added to the story of it. */
   jobOver?(c: Ctx, job: Job): string[];
+  /** One that he sent somebody else on is over. What comes back is said in place of the base game's own last word on it. */
+  sentOver?(c: Ctx, job: Job, caught: Person[]): string | undefined;
   /** One that nobody took up in time. */
   jobLapsed?(c: Ctx, job: Job): void;
   /** The clock waits: something of the extension's is open in front of the player. */
@@ -149,6 +151,7 @@ export const ext = {
   joined: (c: Ctx, o: Outfit, p: Person) => { for (const x of list) x.joined?.(c, o, p); },
   jobMade: (c: Ctx, job: Job) => { for (const x of list) x.jobMade?.(c, job); },
   jobOver: (c: Ctx, job: Job): string[] => list.flatMap((x) => x.jobOver?.(c, job) ?? []),
+  sentOver: (c: Ctx, job: Job, caught: Person[]): string | undefined => { for (const x of list) { const r = x.sentOver?.(c, job, caught); if (r !== undefined) return r; } return undefined; },
   beatRaised: (c: Ctx, job: Job) => { for (const x of list) x.beatRaised?.(c, job); },
   beatAnswered: (c: Ctx, job: Job, beat: string, key: string, r: { good: boolean; fx?: string }): string => list.map((x) => x.beatAnswered?.(c, job, beat, key, r)).filter(Boolean).join(' '),
   jobLapsed: (c: Ctx, job: Job) => { for (const x of list) x.jobLapsed?.(c, job); },

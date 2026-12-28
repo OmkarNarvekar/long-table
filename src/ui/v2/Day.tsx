@@ -2,6 +2,7 @@
 import type { dayView } from '../../sim/v2/day/page';
 import { WAYS, type Way } from '../../sim/v2/data/block';
 import { Hover, Linked, Loading, money, PersonLink, Portrait, typo, useNav } from '../components';
+import { Fallen } from './High';
 import { Acts, cap, Card, count, Gauge, Log, order, Pull, usePage, W } from './bits';
 
 type V = NonNullable<ReturnType<typeof usePage<ReturnType<typeof dayView>>>>;
@@ -15,6 +16,7 @@ export function V2Day() {
     <div className="v2-day">
       <header className="corner-head"><div><h1>The day</h1><p className="ink2">{v.street}. {v.post ? `${v.post.stage >= 3 ? 'You own' : 'You work at'} ${v.post.name.replace(/^The /, 'the ')}.` : 'You haven\'t got a job that you could tell your mother about.'}</p></div></header>
 
+      <Fallen v={v} />
       <div className="tab-label"><span><W k="goings">GOING ON</W></span><span>{v.goings.length ? count(v.goings.length, 'thing') : ''}</span></div>
       {v.goings.length > 0 ? <div className="desk-grid v2-grid">{[...street, ...work].map((g) => <Going key={g.id} g={g} v={v} />)}</div> : <p className="muted">It's quiet. Somebody is beating a carpet.</p>}
 

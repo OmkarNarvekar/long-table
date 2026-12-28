@@ -29,7 +29,7 @@ import { KINDS } from './data/kinds';
 import { TAG } from './data/friends';
 import { holder } from './desks';
 import { fold, foundGang, nameIdeas, recruit, setTier } from './gangs';
-import { $, pay, yearOf, P, nid, era, cap, cred, free, isAlive, lim, members, officeOf, orgOf, orgs, venuesOf, zOf, type Ctx, type Outfit, type Part, type Person, type Sub, type Z } from './kit';
+import { $, pay, yearOf, P, nid, era, cap, cred, free, isAlive, lim, members, officeOf, orgOf, orgs, venuesOf, zOf, type Ctx, type Outfit, type Part, type Person, type Sub, type Z, raise } from './kit';
 import { open as shelter } from './law';
 import { LESSONS } from './member';
 import { feudsOf, startFeud } from './mywars';
@@ -43,6 +43,12 @@ import { TALES } from './data/tales';
 import { DOOR, TRADE } from './data/trades';
 import type { QuestionKey, TaleKey, TradeKey } from './types';
 import { labelOf } from '../jobs';
+import { remember } from '../world';
+import { ASKS as ORDERS } from './data/high';
+import { want } from './high/captain';
+import { fallOf, walkOut } from './high/fall';
+import { high, isCaptain } from './high/kit';
+import { ladder } from './high/stand';
 import { headAt, offices } from './town/offices';
 import { owes, town, usId } from './town/kit';
 import { owed } from './town/promises';
@@ -51,7 +57,7 @@ import { tell as tellTale, told } from './town/tales';
 import { KEYS as TRADES, need, rank, take } from './town/trades';
 
 const ASKS: Record<QuestionKey, string> = { street: 'Who collects on a street', ward: 'Does a ward boss go', captain: 'Is a captain moved', strike: 'Does a strike hold', parish: 'Is a card room shut', block: 'Do they knock down a row', election: 'An election', narcotics: 'Do the big families sell it', bid: 'Two outfits after one man in office', da: 'Whom the district attorney goes after', peace: 'Does a war stop', bars: 'Are the back rooms raided' };
-const STORY: Record<TaleKey, string> = { took: 'A big job', own: 'You robbed your own street', coming: 'He had it coming', crooks: 'You robbed another crew', vanished: 'Nobody knows who did it', kept: 'You kept your word', broke: 'You broke your word', peace: 'You settled something', spoiled: 'Your room wasn\'t safe', mercy: 'You let a man go', leaned: 'You frightened somebody', lost: 'It went wrong', hired: 'You were sent for' };
+const STORY: Record<TaleKey, string> = { took: 'A big job', own: 'You robbed your own street', coming: 'He had it coming', crooks: 'You robbed another crew', vanished: 'Nobody knows who did it', kept: 'You kept your word', broke: 'You broke your word', peace: 'You settled something', spoiled: 'Your room wasn\'t safe', mercy: 'You let a man go', leaned: 'You frightened somebody', lost: 'It went wrong', hired: 'You were sent for', back: 'You came back' };
 
 export interface CheatDef {
   label: string; hint: string;
@@ -164,6 +170,16 @@ const GROUPS: Group[] = [
     feud: { label: 'Start one with him', hint: 'Whoever is chosen below, if he is in the life.', can: (z, t) => outfit(z) ?? (!t || t.id === z.me.id || !isAlive(t) || t.outfitId === null ? 'Choose somebody below, in any outfit but no friend of yours.' : feudsOf(z.w, z.me.id).some((f) => f.a === t.id || f.b === t.id) ? 'You are at it already.' : undefined), run: (z, _a, t) => { startFeud(z.c, z.me, t!); return `It is you and ${nm(t!)} now.`; } },
     end: { label: 'End them all', hint: 'Every war of your own, called off.', can: (z) => (feudsOf(z.w, z.me.id).length ? undefined : 'You have none.'), run: (z) => { for (const f of feudsOf(z.w, z.me.id)) f.done = { d: z.w.day, how: 'It was dropped. Neither of them could say why.' }; return 'You are nobody\'s enemy, for a week or so.'; } },
     board: { label: 'Turn over the war board', hint: 'Every face on their side, his habits, and where he will be.', can: (z) => (boardsOf(z.w).length ? undefined : 'There is no war on the board.'), run: (z) => { for (const b of boardsOf(z.w)) { const x = z.w.wars.find((y) => y.id === b.war)!, e = z.w.outfits[x.a === z.o?.id ? x.b : x.a]; for (const p of members(z.w, e)) b.seen[p.id] = 3; } return 'You know where all of them have breakfast.'; } },
+  } },
+  { key: 'high', label: 'THE TOP, AND THE BOTTOM', tip: 'What the man above wants, what your captains think of your line, who can name you, and what is left when you\'ve lost it.', cheats: {
+    ask: { label: 'Be asked for something', hint: 'By the man above you, today.', can: (z) => (!isCaptain(z.w) ? '' : high(z.w).ask ? 'He\'s waiting for something already.' : undefined), subs: () => (Object.keys(ORDERS) as (keyof typeof ORDERS)[]).map((k) => ({ key: k, label: ORDERS[k].label })), run: (z, a) => { const b = z.w.people[z.o!.boss!], x = want(z.c, b, z.o!, a as keyof typeof ORDERS); if (!x) return 'He couldn\'t think of anybody to do it to.'; high(z.w).ask = x; raise(z.c, 'v2_order', {}); return 'He has sent for you.'; } },
+    done: { label: 'Do whatever he asked for', hint: 'And let him find out that you did.', can: (z) => (high(z.w).ask ? undefined : ''), run: (z) => { const h = high(z.w), b = z.w.people[h.ask!.by]; h.ask = undefined; h.kept++; remember(z.w, b.id, z.me.id, { kind: 'esteem', act: 'v2_did_as_asked', w: 20 }); return 'He is delighted, and can\'t say with what.'; } },
+    round: { label: 'Bring them all round', hint: 'Every captain is for your line, for a year.', can: (z) => (high(z.w).line ? undefined : ''), run: (z) => { for (const p of members(z.w, z.o!)) if (p.rank === 'capo') high(z.w).said[p.id] = { n: 50, until: z.w.day + 365 }; return 'They\'ve never agreed with anything so much.'; } },
+    taken: { label: 'Have one of your men taken', hint: 'He knows who sent him, and they\'re asking.', can: (z) => (z.o && members(z.w, z.o).filter((p) => p.id !== z.me.id && free(z.w, p)).length > 1 ? undefined : ''), run: (z) => { const [a, b] = members(z.w, z.o!).filter((p) => p.id !== z.me.id && free(z.w, p)); ladder(z.c, a, b, 'something at the docks', a.hood); return 'It\'s on The Work page.'; } },
+    silent: { label: 'Everybody keeps quiet', hint: 'Nobody who has been taken says your name.', can: (z) => (high(z.w).ladders.length ? undefined : ''), run: (z) => { high(z.w).ladders = []; return 'They\'ve all asked for a priest.'; } },
+    fall: { label: 'Lose all of it', hint: 'Tonight, by the kitchen door.', can: (z) => (z.o && !fallOf(z.w) && ['boss', 'underboss', 'capo', 'consigliere'].includes(z.me.rank) && orgOf(z.w, z.o).tier <= 3 ? undefined : ''), run: (z) => walkOut(z.c, 'walked') },
+    forget: { label: 'Nobody is looking for you', hint: 'They\'ve been told that you\'re dead.', can: (z) => (fallOf(z.w) ? undefined : ''), run: (z) => { fallOf(z.w)!.hot = 0; return 'There was a small service. It rained.'; } },
+    talk: { label: 'Everybody wants you back', hint: 'They\'ve all begun to say how it was.', can: (z) => (fallOf(z.w) ? undefined : ''), run: (z) => { const f = fallOf(z.w)!; f.back = 40; f.helped = [...new Set([...f.helped, ...f.men.slice(0, 8)])]; return 'It wasn\'t like that, but nobody corrects them.'; } },
   } },
   { key: 'city', label: 'THE CITY', tip: 'The tide that every outfit lives in. It fills up with new crews, something sparks, there is a bloodletting, and then a quiet.', cheats: {
     tide: { label: 'Turn the tide', hint: 'Go straight to another part of the cycle.', subs: (z) => (Object.keys(CYCLE) as (keyof typeof CYCLE)[]).filter((k) => k !== z.v.cycle.phase).map((k) => ({ key: k, label: CYCLE[k].label, hint: CYCLE[k].line })), run: (z, a) => { const cy = z.v.cycle; cy.phase = a as typeof cy.phase; cy.since = z.w.day; if (a === 'blood') cy.peak = 0; return `${CYCLE[cy.phase].label}. ${CYCLE[cy.phase].line}`; } },

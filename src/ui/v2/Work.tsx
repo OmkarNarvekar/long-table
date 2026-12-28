@@ -1,5 +1,6 @@
 // The Work in v2. Everything there is to do, large or small, is a lead: somebody told you, somebody loses by it, and you go and do it
 // yourself, send a man, or leave it. Under it, what the last jobs left behind.
+import { Ladders } from './High';
 import { useState } from 'react';
 import type { JobCard, WorkView } from '../../sim/view3';
 import type { workView } from '../../sim/v2/workpage';
@@ -33,6 +34,7 @@ export function V2Work() {
       </div>
 
       {v.robbed && <Robbed v={v.robbed} />}
+      <Ladders v={v} />
       {(v.cases.length > 0 || v.low !== undefined) && <Cases v={v} />}
       {other.length > 0 && <><div className="tab-label blood"><span><W k="loose">NOT OVER YET</W></span></div>
         <div className="desk-grid v2-grid">{other.map((l) => <LooseCard key={l.id} l={l} r={r} about />)}</div></>}
@@ -105,7 +107,7 @@ function Lead({ j, f, r, you, onPlan, onSend, onDrop }: { j: JobCard; f?: Face; 
       <dl className="figures">{pay && <div><dt><Hover tip="What it should bring in, before anybody is paid.">Pays</Hover></dt><dd>{payLine(pay)}</dd></div>}<div><dt><Hover tip="How rough it gets for whoever is there if it goes wrong.">Risk</Hover></dt><dd>{j.danger}</dd></div></dl>
       <Acts list={f?.acts} art="alley" />
       <div className="foot"><button className="btn" onClick={onDrop}>Let it go</button>
-        {j.send && <button className="btn" disabled={you.hours < 1} title={`${j.send.n} does it, and about ${money(j.send.pay[0])} to ${money(j.send.pay[1])} comes up to you. The risk is his.`} onClick={onSend}>Send {j.send.n.split(' ')[0]}</button>}
+        {j.send && !f?.acts.some((a) => a.key.startsWith('up.')) && <button className="btn" disabled={you.hours < 1} title={`${j.send.n} does it, and about ${money(j.send.pay[0])} to ${money(j.send.pay[1])} comes up to you. The risk is his.`} onClick={onSend}>Send {j.send.n.split(' ')[0]}</button>}
         {(j.score || !mine) && <button className="btn primary" disabled={!you.canLead || !j.fits} title={j.fits ? undefined : j.noFit} onClick={onPlan}>{j.score ? 'Open the file' : 'Set it up'}</button>}</div>
     </article>
   );

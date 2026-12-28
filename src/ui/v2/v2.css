@@ -393,3 +393,14 @@ pattern .dotf.c12 { fill: var(--ink-3); }
 .v2-tales { list-style: none; margin: 4px 0 14px; padding: 0; } .v2-tales > li { padding: 10px 0; border-bottom: 1px dotted var(--rule, #b9ae95); } .v2-tales p { margin: 0 0 3px; } .v2-tales .bad > p { color: var(--blood, #7a1f1f); } .v2-tales .mark { display: inline-block; margin-right: 10px; }
 .v2-tales .btn { margin: 6px 0; } .v2-tales .mark.down { color: var(--blood, #7a1f1f); }
 @media (max-width: 760px) { .v2-sides { grid-template-columns: minmax(0, 1fr); gap: 14px; } .v2-scale { grid-template-columns: 1fr 1fr; } .v2-scale .bar { grid-column: 1 / -1; grid-row: 1; } .v2-scale > span:first-child { text-align: left; } .v2-scale > span:last-child { text-align: right; } .v2-trades li, .v2-says li { grid-template-columns: 118px minmax(0, 1fr); gap: 2px 10px; } .v2-trades li > :last-child, .v2-says li > :last-child { grid-column: 2; } .v2-door { flex-wrap: wrap; } .v2-door li { flex: 1 0 30%; border-right-width: 1px; } }
+
+/* the ladder of names, his own chair, and the fall */
+.v2-rungs { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
+.v2-rungs li { display: flex; align-items: center; gap: 8px; position: relative; opacity: .75; }
+.v2-rungs li.now { opacity: 1; font-weight: 600; }
+.v2-rungs li.past { opacity: .45; }
+.v2-rungs li + li::before { content: '\203A'; margin-right: 4px; }
+.v2-rungs small { display: block; font-weight: 400; }
+.v2-own h3 { margin: 14px 0 8px; }
+.v2-own .columns h3 { margin-top: 0; }
+.v2-own .v2-go { margin-top: 14px; }
