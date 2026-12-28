@@ -24,6 +24,7 @@ import type { Outing } from './types';
 import { craftOdds, kindOf, learnt } from './craft';
 import { NIGHT } from './data/craft';
 import { read } from './regard';
+import { offBooks } from './high/captain';
 import { begin, press, show, tableOf, wisest, type Board } from './plays';
 import { acts, anew, boss, free, has, isAlive, lim, list, me, mine, oddsWord, P, skill, v2, type Ctx, type Part, type Person, type World, type Z, $ } from './kit';
 
@@ -102,6 +103,7 @@ function settle(c: Ctx, o: Outing, job: Job, fate: NonNullable<Job['fate']>) {
   const { w } = c, came = fate === 'clean' || fate === 'messy', men = [me(w), ...crewOf(w, job)], met = o.play?.met ?? [];
   job.fate = fate; job.beat = undefined; job.sure = undefined; job.cut = o.cut;
   if (came && o.short) job.told = 0.5;
+  if (came && offBooks(w, job)) job.told = 0;
   job.heatMod = (job.heatMod ?? 0) + (o.noise - 25) / 6;
   o.story = finishJob(c, job, true); o.end = fate;
   if (!isAlive(me(w)) || w.player.charId !== job.leader) { shut(w); return; }

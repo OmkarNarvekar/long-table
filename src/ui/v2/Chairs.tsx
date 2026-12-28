@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import type { chairsView } from '../../sim/v2/chairs/page';
 import { Hover, Linked, Loading, money, PersonLink, Portrait, typo } from '../components';
+import { OwnChair } from './High';
 import { Acts, cap, count, Log, usePage, W } from './bits';
 
 type V = NonNullable<ReturnType<typeof usePage<ReturnType<typeof chairsView>>>>;
@@ -15,6 +16,7 @@ export function V2Chairs() {
   return (
     <div className="v2-chairs-page">
       <header className="corner-head"><div><h1>The chairs</h1><p className="ink2">The city, as each of them sees it. You know what you've been told.</p></div></header>
+      <OwnChair v={v} />
       {v.errands.length > 0 && <><div className="tab-label"><span><W k="coat">IN YOUR COAT</W></span><span>{v.carried ? `${count(v.carried, 'letter')} carried` : ''}</span></div><div className="desk-grid v2-grid">{v.errands.map((e) => <Letter key={e.id} e={e} v={v} />)}</div></>}
       {v.wars.length > 0 && <Wars v={v} />}
       {v.mine.length > 0 && <><div className="tab-label"><span><W k="understanding">WHAT YOU'VE AGREED</W></span></div><ul className="v2-pacts">{v.mine.map((p) => <li key={p.key}><PactLine p={p} v={v} /><Acts list={p.acts} refs={v.refs} art="envelope" /></li>)}</ul></>}

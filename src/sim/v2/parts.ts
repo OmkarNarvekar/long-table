@@ -11,6 +11,7 @@ import type { Outfit, Venue, World } from '../types';
 import { affiliates, patronOf } from './affiliates';
 import { craft } from './craft';
 import { regard } from './regard';
+import { highPart } from './high/page';
 import { chairs, leftAlone } from './chairs/page';
 import { townPart } from './town/page';
 import { best } from './town/trades';
@@ -36,7 +37,7 @@ import { briefOf, views } from './views';
 import type { Part } from './kit';
 import { orgOf, v2 } from './kit';
 
-export const PARTS: Part[] = [gangs, cycle, affiliates, office, tables, chairs, mywars, warboard, law, inherit, starts, postPart, blockPart, aimPart, dayPage, smallGame, member, night, heard, outing, after, trail, hunt, robbed, craft, regard, townPart, workPage, runs, views, waiting, cheats];
+export const PARTS: Part[] = [gangs, cycle, affiliates, office, tables, chairs, highPart, mywars, warboard, law, inherit, starts, postPart, blockPart, aimPart, dayPage, smallGame, member, night, heard, outing, after, trail, hunt, robbed, craft, regard, townPart, workPage, runs, views, waiting, cheats];
 export const brief = briefOf;
 
 /** Big outfits do not look down: a small gang's place is left alone until it is loud, or rude, or worth having, and one with

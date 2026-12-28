@@ -703,14 +703,15 @@ function deputyCrew(job: Job, dep: Person, pool: Person[], def: JobDef, a: JobAp
 function deputyWays(w: World, job: Job, def: JobDef, sender: Person): JobApproach[] {
   return def.approaches.filter((a) => !a.need && hasWay(job, a) && !(a.from && yearOf(w.day) < a.from) && (a.cost ?? 0) <= sender.wealth);
 }
-/** Who would take it, and how it would go in his hands: the best of the men he has free. */
-export function sendPlan(w: World, job: Job): { dep: Person; approach: string; crew: number[]; odds: Odds } | undefined {
+/** Who would take it, and how it would go in his hands: the best of the men he has free, or of the ones that he has in mind. */
+export function sendPlan(w: World, job: Job, only?: number[]): { dep: Person; approach: string; crew: number[]; odds: Odds } | undefined {
   const pl = me(w), def = JOB[job.def];
   if (!pl || !def || !canSend(w, pl) || pl.outfitId === null || job.score) return undefined;
   const pool = freeMen(w, w.outfits[pl.outfitId], job).filter((x) => x.id !== pl.id);
   let best: { dep: Person; approach: string; crew: number[]; odds: Odds; v: number } | undefined;
   for (const dep of pool) {
-    if (pl.rank === 'capo' ? !(dep.capo === pl.id && (dep.rank === 'soldier' || dep.rank === 'associate')) : !(dep.rank === 'capo' || dep.rank === 'soldier')) continue;
+    if (only && !only.includes(dep.id)) continue;
+    if (!only && (pl.rank === 'capo' ? !(dep.capo === pl.id && (dep.rank === 'soldier' || dep.rank === 'associate')) : !(dep.rank === 'capo' || dep.rank === 'soldier'))) continue;
     if (feel(w, dep.id, pl.id).affection < -20 || pl.rivals?.includes(dep.id)) continue;
     for (const a of deputyWays(w, job, def, pl)) {
       const crew = deputyCrew(job, dep, pool, def, a, pl);
@@ -722,7 +723,7 @@ export function sendPlan(w: World, job: Job): { dep: Person; approach: string; c
   return best && { dep: best.dep, approach: best.approach, crew: best.crew, odds: best.odds };
 }
 /** The captain does not go. One of his men does, with his own, and the job is that man's. */
-export function sendOn(c: Ctx, jobId: number): string {
+export function sendOn(c: Ctx, jobId: number, only?: number[]): string {
   const { w, rng } = c;
   const pl = me(w);
   const job = (w.jobs ?? []).find((j) => j.id === jobId);
@@ -730,7 +731,7 @@ export function sendOn(c: Ctx, jobId: number): string {
   if (!canSend(w, pl)) return 'You have nobody to send.';
   if (job.score) return 'A job like this is not sent. You go yourself or you do not go.';
   if ((w.player.ap ?? 0) < 1) return 'Sending a man takes an hour, and you do not have one today.';
-  const plan = sendPlan(w, job);
+  const plan = sendPlan(w, job, only);
   if (!plan) return 'There is nobody of yours free who would take it.';
   const def = JOB[job.def], a = def.approaches.find((x) => x.key === plan.approach)!;
   if (a.cost) { pl.wealth -= a.cost; (w.ledger ??= []).push({ day: w.day, line: `expenses on a job: ${low(a.label)}`, amount: -a.cost }); }
@@ -1370,7 +1371,7 @@ export function finishJob(c: Ctx, job: Job, fromBeat = false, worked?: Odds): st
     }
     if (!job.fate && def.danger > 0.1 && rng.chance(def.danger * 0.6 * care.hurt)) { const x = rng.pick(all); x.health -= rng.int(10, 40); if (x.health <= 0 && hooks.die) { const where = jobPlace(w, job); hooks.die(c, x, 'killed on a job', { place: where, scene: 'job', job: job.def }); lines.push(jobDeathLine(rng, w, x, x.id === w.player.charId, where)); } else lines.push(`${x.id === w.player.charId ? 'You' : first(x)} came home hurt.`); }
   }
-  const sent = sentAfter(c, job, result, leader, taken);
+  const sent = job.by === w.player.charId && !mine ? ext.sentOver(c, job, taken) ?? sentAfter(c, job, result, leader, taken) : sentAfter(c, job, result, leader, taken);
   if (sent) lines.push(sent);
   return afterwards(c, job, def, a, result, leader, crew, all, o, take, lines, fromBeat);
 }

@@ -18,6 +18,7 @@ import { successor } from './inherit';
 import { guarded } from './warboard';
 import { BOARD_MEMORY, idea, installWork, premise } from './work';
 import { follows, jobOver } from './after';
+import { sentOver } from './high/stand';
 import { jobLapsed, jobMade, knows } from './heard';
 import { rulesOfChairs } from './chairs/page';
 import { castNow, named as namedScene } from './casting';
@@ -44,7 +45,7 @@ const second: Extension = {
   joined: (c, o, p) => { if (c.w.v2) for (const x of PARTS) x.joined?.(c, o, p); },
   day: (c) => each(c, 'day'), week: (c) => each(c, 'week'), quarter: (c) => each(c, 'quarter'), year: (c) => each(c, 'year'),
   month: (c, m) => { if (c.w.v2) for (const p of PARTS) p.month?.(c, m); },
-  jobMade: (c, job) => { if (c.w.v2) jobMade(c, job); }, jobOver: (c, job) => (c.w.v2 ? jobOver(c, job) : []), jobLapsed: (c, job) => { if (c.w.v2) jobLapsed(c, job); },
+  jobMade: (c, job) => { if (c.w.v2) jobMade(c, job); }, jobOver: (c, job) => (c.w.v2 ? jobOver(c, job) : []), sentOver: (c, job, caught) => sentOver(c, job, caught), jobLapsed: (c, job) => { if (c.w.v2) jobLapsed(c, job); },
   beatRaised: (c, job) => { if (c.w.v2 && job.beat) job.about = castNow(c, job, job.beat)?.id; },
   beatAnswered: (c, job, beat, key, r) => { if (!c.w.v2) return undefined; job.about = undefined; return answered(c, job, beat, key, r); },
   holding: (w) => !!w.v2 && PARTS.some((p) => p.holding?.(w)),

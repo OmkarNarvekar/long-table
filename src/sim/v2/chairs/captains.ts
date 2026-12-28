@@ -7,7 +7,7 @@ import { age, remember } from '../../world';
 import type { War } from '../../types';
 import { BORDER_T, POLICY, SLOW, WORST } from '../data/chairs';
 import type { Border, Captain, PolicyKind } from '../types';
-import { boss, free, hands, has, isAlive, loyalty, members, nid, P, type Ctx, type Outfit, type Person, type World } from '../kit';
+import { boss, free, hands, has, isAlive, loyalty, members, nid, P, type Ctx, type Outfit, type Person, type World, me } from '../kit';
 import { city, isPower, jot, powers, put } from './kit';
 
 export const capos = (w: World, o: Outfit): Person[] => members(w, o).filter((p) => p.rank === 'capo' && isAlive(p));
@@ -23,9 +23,11 @@ function wants(c: Ctx, o: Outfit, p: Person): Captain {
   const k = rng.weighted(out, (x) => x[1])?.[0] ?? 'safe'; return { of: o.id, k, who: k === 'dead' ? foe!.id : undefined, hood: k === 'street' ? rng.pick(w.hoods.filter((h) => !o.turf.includes(h.id) && o.turf.some((q) => w.hoods[q].borough === h.borough))) ?.id ?? p.hood : undefined, since: w.day };
 }
 /** What a war against that one is to him: above nothing he gains, below nothing he loses. */
+/** What his boss has said to him about it, when the boss is the player (high/line.ts). */
+const toldBy = (w: World, p: Person) => { const s = w.v2?.high?.said[p.id]; return s && s.until > w.day && p.outfitId === me(w).outfitId ? s.n : 0; };
 export function stake(w: World, p: Person, e: Outfit): number {
   const x = captain(w, p), b = borderOf(w, p.id), with_ = b && P(w, b.a === p.id ? b.b : b.a);
-  return 6 + (has(p, 'hotblooded') ? 12 : 0) + (x?.k === 'street' && x.hood !== undefined && e.turf.includes(x.hood) ? 26 : 0) + (x?.k === 'dead' && P(w, x.who)?.outfitId === e.id ? 34 : 0) + (x?.k === 'chair' ? 6 : 0) - (x?.k === 'safe' ? 20 : 0) - (x?.k === 'son' ? 10 : 0) - (with_?.outfitId === e.id ? 38 : 0) - (e.turf.includes(p.hood) ? 9 : 0);
+  return 6 + (has(p, 'hotblooded') ? 12 : 0) + (x?.k === 'street' && x.hood !== undefined && e.turf.includes(x.hood) ? 26 : 0) + (x?.k === 'dead' && P(w, x.who)?.outfitId === e.id ? 34 : 0) + (x?.k === 'chair' ? 6 : 0) - (x?.k === 'safe' ? 20 : 0) - (x?.k === 'son' ? 10 : 0) - (with_?.outfitId === e.id ? 38 : 0) - (e.turf.includes(p.hood) ? 9 : 0) + toldBy(w, p);
 }
 /** What the captains between them make of a war, as a factor on how much the boss wants one. */
 export function council(w: World, o: Outfit, e: Outfit): number { if (!w.v2?.city) return 1; const m = capos(w, o); if (!m.length) return 1; return Math.max(0.65, Math.min(1.3, 1 + m.reduce((n, p) => n + stake(w, p, e), 0) / m.length / 70)); }

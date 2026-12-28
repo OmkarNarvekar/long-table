@@ -67,6 +67,7 @@ export function reckon(c: Ctx, o: Outfit, all = powers(c.w)): Reckoning {
 }
 
 function choose(c: Ctx, o: Outfit, b: Person, r: Reckoning, x: { fears?: Outfit; rising?: Outfit; others: Outfit[]; hot: number; worry: Map<number, number> }): Line {
+  if (hands(c.w, o) && c.w.v2?.high?.line) { const l = c.w.v2.high.line; return { k: l.k, o: l.o, since: l.since }; }   // he chooses his own
   const { w, rng } = c, me0 = strength(w, o), t = (k: string, n: number) => (has(b, k) ? n : 0), out: [Line, number][] = [], add = (k: LineKey, n: number, q?: Outfit, seat?: number) => { if (n > 0) out.push([{ k, o: q?.id, seat, since: w.day }, n]); };
   if (x.rising) add('hold', 1.5 + t('ambitious', 0.4) - t('coward', 0.8) + (standing(w, o.id, x.rising.id).length ? 0.8 : 0), x.rising);
   if (x.fears) { add('hold', 0.9 + t('hotblooded', 0.5) + t('paranoid', 0.4) - t('coward', 0.7), x.fears); if (atPeace(w, o, x.fears) && grudge(o, x.fears) < 60) add('court', 0.7 + t('coward', 0.9) + t('shy', 0.7) + t('patient', 0.3) - t('proud', 0.6), x.fears); }

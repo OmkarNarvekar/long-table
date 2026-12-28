@@ -166,7 +166,7 @@ const findPlace = (w: World, f: WorkV2['finds'][number]) => newFind.place(w, f.l
 export function heardView(z: Z) {
   const { w } = z, x = work(w);
   return {
-    faces: Object.fromEntries(boardOf(w).flatMap((j) => { const f = faceView(w, j); return f ? [[j.id, { ...f, acts: offers(z, j.id, 'wk.scout', 'wh.see', 'out.go') }]] : []; })),
+    faces: Object.fromEntries(boardOf(w).flatMap((j) => { const f = faceView(w, j); return f ? [[j.id, { ...f, acts: offers(z, j.id, 'wk.scout', 'wh.see', 'out.go', 'up.send', 'up.word') }]] : []; })),
     finds: x.finds.map((f) => ({ id: f.id, ...newFind.show(w, f.lead), hood: w.hoods[f.hood].name, home: isHome(w, f.hood), knowWord: knowWord(knows(w, f.hood)), whose: f.whose, short: WHOSE[f.whose].short, tip2: WHOSE[f.whose].tip, by: isAlive(P(w, f.by)) ? f.by : undefined, days: Math.max(0, f.until - w.day), acts: offers(z, f.id, 'fd.go', 'wk.skip') })).sort((a, b) => a.days - b.days),
     look: offers(z, 0, 'wk.look'), looking: x.looking.map((l) => ({ hood: w.hoods[l.hood].name, days: Math.max(1, l.due - w.day) })), gone: [...x.gone].reverse().slice(0, 8),
     known: w.hoods.map((h) => ({ name: h.name, n: Math.round(knows(w, h.id)) })).filter((h) => h.n >= 15).sort((a, b) => b.n - a.n).slice(0, 10),

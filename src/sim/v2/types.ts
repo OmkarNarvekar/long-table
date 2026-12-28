@@ -258,6 +258,8 @@ export interface V2 {
   city?: CityV2;
   /** What the city is arguing about, and what has been promised over it (town/). */
   town?: TownV2;
+  /** Where he stands: men he sends, the man above him, the line he holds, and the day he loses it all (high/). */
+  high?: HighV2;
   taught: Record<string, number>;
   /** Letters v2 holds back so that no two big things open at once. */
   big?: number;
@@ -334,7 +336,7 @@ export interface Pledge { id: number; who: number; mine: boolean; k: PromiseKind
 export type TradeKey = 'peace' | 'word' | 'men' | 'guns' | 'find' | 'thing';
 /** Somebody in the city needs something done by people who are known for it. `to` is the outfit that has it. */
 export interface Need { id: number; k: TradeKey; who: number; o: number; against?: number; war?: number; hood: number; day: number; due: number; pay: number; to?: number; mine?: boolean; lost?: boolean }
-export type TaleKey = 'took' | 'own' | 'coming' | 'crooks' | 'vanished' | 'kept' | 'broke' | 'peace' | 'spoiled' | 'mercy' | 'leaned' | 'lost' | 'hired';
+export type TaleKey = 'took' | 'own' | 'coming' | 'crooks' | 'vanished' | 'kept' | 'broke' | 'peace' | 'spoiled' | 'mercy' | 'leaned' | 'lost' | 'hired' | 'back';
 /** A story about somebody, and how far it has got. `of` is an outfit, or -1 for the player on his own. */
 export interface Tale { id: number; k: TaleKey; of: number; who?: number; saw?: number; d: number; what: string; at: number[]; grew: number; quiet?: boolean; false?: boolean; from?: string }
 export type OfficeWant = 'up' | 'rich' | 'clean' | 'rest';
@@ -345,4 +347,24 @@ export interface TownV2 {
   tales: Tale[]; heads: Record<number, OfficeHead>;
   /** How far in the door the player's outfit has got: 0 nobody, 1 talked about, 2 sent for, 3 brought along, 4 a chair. */
   door: number; carried: number; left?: number;
+}
+
+// ------------------------------------------------------------------ the top of the ladder, and the bottom of it (high/)
+
+export type AskKind = 'hit' | 'money' | 'men' | 'still' | 'hear';
+/** Something the man above him wants by a day. `loud` is what has spoiled it, `slow` that he said yes and didn't mean it. */
+export interface AskV2 { k: AskKind; by: number; o?: number; m?: number; sum?: number; job?: number; since: number; due: number; slow?: boolean; loud?: boolean }
+/** Who can name him over one job. `rungs` runs from the man they have up to the one he spoke to himself, and `at` is how far they have got. */
+export interface Ladder { id: number; label: string; hood: number; rungs: number[]; at: number; next: number; held: number; fam?: boolean; law?: boolean; since: number; log: { d: number; t: string }[] }
+export type FallWhy = 'lost' | 'broken' | 'walked' | 'door' | 'inside';
+/** He had something and hasn't now. `hot` is how hard they look for him, `serve` the man he works for, `back` how much people talk of his coming back. */
+export interface FallV2 { since: number; why: FallWhy; of: number; name: string; rank: string; tier: Tier; home: number; hot: number; by?: number; men: number[]; box: number; host?: number; serve?: number; served?: number; scene?: number; back: number; sold: number[]; helped: number[]; found?: number }
+export interface HighV2 {
+  /** Jobs that somebody else was sent on, and whoever carried the words. */
+  sent: Record<number, { via?: number; day: number }>; ladders: Ladder[];
+  ask?: AskV2; kept: number; broke: number; own: number[]; ownKnown?: boolean; ownJobs?: number;
+  line?: Line & { was?: number; hits?: number; took?: number }; said: Record<number, { n: number; until: number }>;
+  /** Who he was yesterday, to know when he has lost it. */
+  was?: { id: number; outfit: number; name: string; rank: string; tier: Tier; men: number[]; inside?: number };
+  fall?: FallV2; falls: { from: number; to: number; name: string; how: string }[]; seen: number[]; log: { d: number; t: string }[];
 }
