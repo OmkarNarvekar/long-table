@@ -18,6 +18,7 @@ export const WORK_KIND: Record<string, NightKind | 'quick'> = {
   strike: 'hold', union_vote: 'hold', show: 'hold', x_guard: 'hold', x_door: 'hold', dice: 'hold', rally: 'hold', x_lookout: 'hold', shotgun: 'road', x_carry: 'road',
   fight: 'lean', race: 'lean', points: 'lean', jury: 'lean', inspector: 'lean', licence: 'lean', x_moved: 'lean', x_judge: 'lean', x_coroner: 'lean', nightclub: 'lean', jukebox: 'lean', ballots: 'in', x_tickets: 'in', labels: 'road', taxstamp: 'road', fuel: 'road', knockoffs: 'road',
   book: 'talk', shylock: 'talk', x_sitin: 'talk', x_customs: 'talk', cd_witness: 'lean', body: 'road', escort: 'road',
+  h_peace: 'hold', h_men: 'hold', h_guns: 'road', h_find: 'talk',
 };
 export const CAT_KIND: Record<JobCat, NightKind | 'quick'> = { heist: 'in', theft: 'in', smuggling: 'road', muscle: 'lean', fix: 'talk', paper: 'talk', politics: 'talk', hustle: 'quick', family: 'quick' };
 /** Road work where the load is yours already, and the trick is to get it home. The rest is somebody else's truck. */

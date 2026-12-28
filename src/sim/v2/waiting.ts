@@ -1,5 +1,6 @@
 // The numbers beside the pages in the menu: who is waiting for the player to say something, and how soon. One row for each page.
 import type { CallCount } from '../viewtypes';
+import { waitingInTown } from './town/page';
 import { ctxOf } from '../world';
 import { nm } from '../text';
 import { DESKS } from './data/desks';
@@ -19,7 +20,7 @@ const WAITING: Partial<Record<string, (w: World) => Line[]>> = {
       ...(f.vote && f.vote.back === undefined && mayVote(w, o, p) ? [{ who: 'The Pencil', text: 'the men are voting, and you haven\'t', days: f.vote.day - w.day }] : []),
     ];
   },
-  outfits: (w) => { const o = mine(w), k = o && communityOf(o.heritage); return o && o.boss === w.player.charId ? v2(w).calls.filter((t) => t.who === k && !t.said).map((t) => ({ who: COMMUNITIES[t.who].label, text: ISSUE(t).label, days: t.day - w.day })) : []; },
+  town: (w) => [...waitingInTown(w), ...((): { who: string; text: string; days: number }[] => { const o = mine(w), k = o && communityOf(o.heritage); return o && o.boss === w.player.charId ? v2(w).calls.filter((t) => t.who === k && !t.said).map((t) => ({ who: COMMUNITIES[t.who].label, text: ISSUE(t).label, days: t.day - w.day })) : []; })()],
   work: (w) => [...(v2(w).work?.loose ?? []).filter((l) => l.step > 0).map((l) => ({ who: who(w, l.who), text: `is making trouble about “${l.label}”`, days: l.next - w.day })),
     ...(v2(w).work?.cases ?? []).filter((k) => k.hunt && k.hunt.due - w.day < 21).map((k) => ({ who: who(w, k.hunt!.man), text: `has nearly made up his mind about “${k.label}”`, days: k.hunt!.due - w.day })),
     ...(v2(w).work?.robbed ? [{ who: 'Your street', text: 'is waiting to hear who robbed it', days: v2(w).work!.robbed!.due - w.day }] : [])],

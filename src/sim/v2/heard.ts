@@ -12,6 +12,7 @@ import type { Job } from '../types';
 import { FIRM_OF, FIRMS, CROOKS_OF, GONE, GONE_NOBODY, KNOWN, LEAN, LOOKED, MAN_OF, SCOUT, TOLD, WANTS, WHOSE, type Whose } from './data/whose';
 import { TIERS } from './data/tiers';
 import { castOf, castScenes } from './casting';
+import { pushLines, tag } from './town/questions';
 import { newFind } from './night';
 import type { Face, WorkV2 } from './types';
 import { acts, anew, cap, free, has, isAlive, lim, me, mine, nid, noise, offers, orgOf, orgs, P, tell, v2, yearOf, type Ctx, type Part, type Person, type World, type Z } from './kit';
@@ -66,6 +67,7 @@ export function jobMade(c: Ctx, job: Job) {
   const own = giver !== undefined && giver.outfitId !== null && giver.outfitId === me(w).outfitId;
   const lose = loses(c, job), scenes = isScore(job) ? [] : scenesFor(c, job);
   work(w).faces[job.id] = { ...lose, by: by?.id, want: own ? undefined : anew(c, 'v2:want', WANTS).key, told: rng.int(0, TOLD.length - 1), scenes, seen: 0, cast: castScenes(c, job, { scenes, loser: lose.loser, by: by?.id }) };
+  tag(c, job);
 }
 /** Nobody took it up. Somebody else may have, and then the street says who. */
 export function jobLapsed(c: Ctx, job: Job) { const f = work(c.w).faces[job.id]; gone(c, `${labelOf(job)}, ${c.w.hoods[job.hood]?.name ?? ''}`, job.hood, JOB[job.def].pay[1] * 0.6, f?.whose === 'nobody'); delete work(c.w).faces[job.id]; }
@@ -145,6 +147,7 @@ function moves(w: World, job: Job, f: Face): string[] {
   const hit = f.whose === 'crooks' ? Object.values(w.outfits).find((o) => o.boss === f.loser && !o.dissolved) : undefined;
   if (hit) { const e = foes(hit.id)[0]; out.push(e ? `${cap(hit.name)} are at war with ${e.name}, who'd be glad to hear of it.` : `${cap(hit.name)} will want to know who.`); }
   if (g && g !== hit) { const e = foes(g.id)[0]; out.push(`It's ${g.name}'s ground${e ? `, and they're busy with ${e.name}` : '. They\'d expect to be asked'}.`); }
+  out.push(...pushLines(w, job, f));
   if (f.whose === 'own') out.push('If it gets about, you\'ll have to walk down that street every morning.');
   return out;
 }

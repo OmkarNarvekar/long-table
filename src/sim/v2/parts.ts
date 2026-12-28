@@ -12,6 +12,8 @@ import { affiliates, patronOf } from './affiliates';
 import { craft } from './craft';
 import { regard } from './regard';
 import { chairs, leftAlone } from './chairs/page';
+import { townPart } from './town/page';
+import { best } from './town/trades';
 import { cheats } from './cheats';
 import { aimPart } from './day/aim';
 import { blockPart } from './day/block';
@@ -34,7 +36,7 @@ import { briefOf, views } from './views';
 import type { Part } from './kit';
 import { orgOf, v2 } from './kit';
 
-export const PARTS: Part[] = [gangs, cycle, affiliates, office, tables, chairs, mywars, warboard, law, inherit, starts, postPart, blockPart, aimPart, dayPage, smallGame, member, night, heard, outing, after, trail, hunt, robbed, craft, regard, workPage, runs, views, waiting, cheats];
+export const PARTS: Part[] = [gangs, cycle, affiliates, office, tables, chairs, mywars, warboard, law, inherit, starts, postPart, blockPart, aimPart, dayPage, smallGame, member, night, heard, outing, after, trail, hunt, robbed, craft, regard, townPart, workPage, runs, views, waiting, cheats];
 export const brief = briefOf;
 
 /** Big outfits do not look down: a small gang's place is left alone until it is loud, or rude, or worth having, and one with
@@ -45,6 +47,8 @@ export function mayTake(w: World, o: Outfit, v: Venue): boolean {
   const g = w.outfits[v.owner]; if (!g) return true;
   const pat = patronOf(w, g);
   if (pat?.id === o.id || patronOf(w, o)?.id === g.id) return false;
+  // a crew that everybody hires is worth more to them where it is
+  if ((best(w, g.id)?.n ?? 0) >= 45 && (o.grudges?.[g.id] ?? 0) < 30) return false;
   if (!g.small) return true;
   if (pat) return (o.grudges?.[pat.id] ?? 0) > 35;
   const org = orgOf(w, g);

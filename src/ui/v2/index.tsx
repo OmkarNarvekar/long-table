@@ -12,12 +12,13 @@ import { MyWars } from './MyWars';
 import { V2BackRoom } from './BackRoom';
 import { TonightOverlay } from './Outing';
 import { OutfitName, V2Outfits } from './Outfits';
+import { V2Town } from './Town';
 import { V2Start } from './Start';
 import { V2Corner } from './Street';
 import { V2Work } from './Work';
 
 export const edition: Edition = {
   title: 'The Long Table', db: 'the-long-table-v2', home: 'rackets', Start: V2Start, menu,
-  screens: { day: V2Day, rackets: V2Corner, work: V2Work, mywars: MyWars, war: V2War, family: V2Family, outfits: V2Outfits, chairs: V2Chairs, law: V2Law },
+  screens: { day: V2Day, rackets: V2Corner, work: V2Work, mywars: MyWars, war: V2War, family: V2Family, outfits: V2Outfits, chairs: V2Chairs, town: V2Town, law: V2Law },
   holding: (s) => !!(s.ext as Brief | undefined)?.night, Overlay: TonightOverlay, OutfitName, BackRoom: V2BackRoom,
 };
