@@ -11,6 +11,7 @@ import type { Outfit, Venue, World } from '../types';
 import { affiliates, patronOf } from './affiliates';
 import { craft } from './craft';
 import { regard } from './regard';
+import { chairs, leftAlone } from './chairs/page';
 import { cheats } from './cheats';
 import { aimPart } from './day/aim';
 import { blockPart } from './day/block';
@@ -33,13 +34,14 @@ import { briefOf, views } from './views';
 import type { Part } from './kit';
 import { orgOf, v2 } from './kit';
 
-export const PARTS: Part[] = [gangs, cycle, affiliates, office, tables, mywars, warboard, law, inherit, starts, postPart, blockPart, aimPart, dayPage, smallGame, member, night, heard, outing, after, trail, hunt, robbed, craft, regard, workPage, runs, views, waiting, cheats];
+export const PARTS: Part[] = [gangs, cycle, affiliates, office, tables, chairs, mywars, warboard, law, inherit, starts, postPart, blockPart, aimPart, dayPage, smallGame, member, night, heard, outing, after, trail, hunt, robbed, craft, regard, workPage, runs, views, waiting, cheats];
 export const brief = briefOf;
 
 /** Big outfits do not look down: a small gang's place is left alone until it is loud, or rude, or worth having, and one with
  *  a friend is his friend's business. */
 export function mayTake(w: World, o: Outfit, v: Venue): boolean {
   if (!w.v2 || v.owner === undefined) return true;
+  if (leftAlone(w, o, v.owner, v.hood)) return false;
   const g = w.outfits[v.owner]; if (!g) return true;
   const pat = patronOf(w, g);
   if (pat?.id === o.id || patronOf(w, o)?.id === g.id) return false;

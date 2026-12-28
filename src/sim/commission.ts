@@ -8,6 +8,7 @@ import { liveOutfits, outfitStrength } from './family';
 import { atWar, sitDown, startOp } from './ops';
 import { nm, his } from './text';
 import { raise } from './events';
+import { rules } from './ext';
 
 export const COMMISSION_YEAR = 1931;
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -139,7 +140,7 @@ export function commissionYearly(c: Ctx) {
       const boss = P(w, o.boss);
       if (!boss || !isAlive(boss)) continue;
       if (boss.id === w.player.charId && !w.player.auto) { playerSeat = true; continue; }
-      (prefer(c, m, o, boss) > 0 ? ayes : nays).push(id);
+      (prefer(c, m, o, boss) + rules.sway(w, m, o) > 0 ? ayes : nays).push(id);
     }
     if (playerSeat) raise(c, 'commission_vote', { motion: JSON.stringify(m), ayes: JSON.stringify(ayes), nays: JSON.stringify(nays) });
     else settle(c, m, { day: w.day, motion: m.text, ayes, nays, passed: ayes.length > nays.length, about: m.about });

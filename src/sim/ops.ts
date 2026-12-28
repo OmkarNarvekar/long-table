@@ -432,12 +432,12 @@ export function considerWar(c: Ctx, o: Outfit) {
   if (warsOf(w, o.id).length >= 2) return;
   const g = o.grudges ?? {};
   let worst: Outfit | undefined, wv = 0;
-  for (const k in g) { if (g[k] > wv) { wv = g[k]; worst = w.outfits[Number(k)]; } }
+  for (const k in g) { const x = w.outfits[Number(k)], n = x ? rules.grudge(w, o, x, g[k]) : 0; if (n > wv) { wv = n; worst = x; } }
   if (!worst || worst.dissolved || atWar(w, o.id, worst.id)) return;
   const truce = inTruce(w, o.id, worst.id);
   if (truce && !(wv >= 160 && (has(boss, 'hotblooded') || has(boss, 'vindictive')) && rng.chance(0.25))) return;
   const threshold = (60 + (has(boss, 'patient') ? 30 : 0) - (has(boss, 'hotblooded') ? 18 : 0) - (has(boss, 'vindictive') ? 10 : 0) + (has(boss, 'coward') ? 25 : 0)) / eraMod(w, o.id, 'war') * (1 + 1.2 * outfitHold(w, o.id, worst.id));
-  const ratio = outfitStrength(w, o) / Math.max(1, outfitStrength(w, worst));
+  const ratio = (outfitStrength(w, o) + rules.allies(w, o, worst)) / Math.max(1, outfitStrength(w, worst));
   if (wv >= threshold && ratio >= 0.7 && rng.chance(0.5)) declareWar(c, o, worst, warCause(w, o, worst));
 }
 
