@@ -8,7 +8,7 @@ import { addHeat } from './law';
 import { jobWith } from './jobs';
 import { members } from './outfits';
 import { addHeat as hoodHeat, moveSentiment } from './street';
-import { first } from './text';
+import { first, He, he } from './text';
 import type { Person, Rank, World } from './types';
 import { age, chron, ensureIndex, isAlive, isInside, remember, spendHours, type Ctx } from './world';
 import type { PersonRef } from './viewtypes';
@@ -62,7 +62,7 @@ export function putOnWeekly(c: Ctx, id: number, on: boolean): { ok: boolean; tex
   if (!on) {
     if (!list.includes(id)) return no(`${first(p)} is not on a weekly.`);
     s.weekly = list.filter((x) => x !== id);
-    return yes(`${first(p)} is off the weekly. He will notice the first Friday, and say nothing, and remember.`);
+    return yes(`${first(p)} is off the weekly. ${He(p)} will notice the first Friday, and say nothing, and remember.`);
   }
   if (list.includes(id)) return no(`${first(p)} is on a weekly already.`);
   if (!isCrewOf(w, pl, p)) return no(`${first(p)} is not one of yours.`);
@@ -74,7 +74,7 @@ export function putOnWeekly(c: Ctx, id: number, on: boolean): { ok: boolean; tex
   pl.wealth -= cost;
   ledger(w, `a weekly for ${first(p)}`, -cost);
   remember(w, p.id, pl.id, { kind: 'esteem', act: 'on_the_weekly', w: 9 });
-  return yes(`${first(p)} is on a weekly: ${money(cost)} a month, on the first Friday, in an envelope with no name on it. He comes quicker when you call, and now and then he brings you something.`);
+  return yes(`${first(p)} is on a weekly: ${money(cost)} a month, on the first Friday, in an envelope with no name on it. ${He(p)} comes quicker when you call, and now and then ${he(p)} brings you something.`);
 }
 
 // ---------------------------------------------------------------- standing arrangements

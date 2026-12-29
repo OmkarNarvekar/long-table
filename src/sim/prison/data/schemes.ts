@@ -5,7 +5,7 @@ import { enlist } from '../../family';
 import { YEAR, yearOf } from '../../calendar';
 import { remember, skill } from '../../world';
 import { price } from '../../stories/kit';
-import { first, nm } from '../../text';
+import { first, nm, His, He, he, him, his } from '../../text';
 import { catchOut, promise, tell } from '../danger';
 import { registerMove, registerScheme, SCHEMES, schemeDef, type Branch, type Mv } from '../kit';
 import { carOf, hereIn, meOf, staffAt } from '../state';
@@ -69,8 +69,8 @@ registerScheme({
     {
       label: 'Squeeze his supply', hint: 'Make it cost more to be him. A parcel that does not arrive, a cook who gets a better offer.', days: 2, hours: 2,
       odds: (m) => clamp(0.6 + ((carOf(m.cars, m.me)?.men.length ?? 1) - 1) * 0.04),
-      win: (m, who) => [{ w: 1, text: `${first(who!)}'s deliveries went wrong three weeks in a row. His people noticed, and some of them started looking at yours.`, fx: [{ k: 'do', run: (x) => { const s = x.ps.sec![x.sec]; if (x.held) s.inf[x.held.key] = Math.max(0, (s.inf[x.held.key] ?? 0) - 12); } }, { k: 'tension', d: 3 }] }],
-      lose: (m, who) => [{ w: 1, text: `${first(who!)} saw who was behind it. He did not say anything. He is a patient man.`, fx: [{ k: 'do', run: (x) => { if (who) promise(x.c, x.ps, who, x.me, 'beat', 'You went after his living.'); } }] }],
+      win: (m, who) => [{ w: 1, text: `${first(who!)}'s deliveries went wrong three weeks in a row. ${His(who!)} people noticed, and some of them started looking at yours.`, fx: [{ k: 'do', run: (x) => { const s = x.ps.sec![x.sec]; if (x.held) s.inf[x.held.key] = Math.max(0, (s.inf[x.held.key] ?? 0) - 12); } }, { k: 'tension', d: 3 }] }],
+      lose: (m, who) => [{ w: 1, text: `${first(who!)} saw who was behind it. ${He(who!)} did not say anything. ${He(who!)} is a patient man.`, fx: [{ k: 'do', run: (x) => { if (who) promise(x.c, x.ps, who, x.me, 'beat', 'You went after his living.'); } }] }],
     },
     {
       label: 'Put your men in', hint: 'It takes bodies. You need people here besides yourself.', days: 2, hours: 2,
@@ -82,7 +82,7 @@ registerScheme({
     {
       label: 'Take it', hint: 'In front of everybody, so that nobody can say later that it was not done.', days: 2, hours: 3, hard: true, burns: true,
       odds: (m) => clamp(0.5 + ((carOf(m.cars, m.me)?.power ?? 0) - (m.held?.power ?? 0)) / ((carOf(m.cars, m.me)?.power ?? 1) + (m.held?.power ?? 1)) * 0.4 + 0.1),
-      win: (m, who) => [{ w: 1, text: `${first(who!)} came to the doorway and found your people there, not hiding. He looked at them, and at you, and went back the way he had come. By lock-up it was known.`, fx: [{ k: 'juice', act: 'takeover', base: 22 }, { k: 'fear', d: 10 }, { k: 'tension', d: 6 }, { k: 'do', run: (x) => {
+      win: (m, who) => [{ w: 1, text: `${first(who!)} came to the doorway and found your people there, not hiding. ${He(who!)} looked at them, and at you, and went back the way ${he(who!)} had come. By lock-up it was known.`, fx: [{ k: 'juice', act: 'takeover', base: 22 }, { k: 'fear', d: 10 }, { k: 'tension', d: 6 }, { k: 'do', run: (x) => {
         const s = x.ps.sec![x.sec]; const mine = carOf(x.cars, x.me)?.key ?? 'loners';
         for (const k of Object.keys(s.inf)) s.inf[k] = Math.min(s.inf[k], 12);
         s.inf[mine] = 72; s.held = mine; s.since = x.w.day;
@@ -103,7 +103,7 @@ registerScheme({
     {
       label: 'Learn his hours', hint: 'Where he goes, who he goes with, when the guard on his door is looking elsewhere.', days: 0, hours: 1,
       odds: (m) => clamp(0.6 + (skill(m.me, 'cunning') - 8) * 0.03),
-      win: (m, who) => [{ w: 1, text: `${first(who!)} showers at the same hour every day, alone, because he thinks that is a thing a man can do. The guard on the door eats at a quarter to.`, fx: [] }],
+      win: (m, who) => [{ w: 1, text: `${first(who!)} showers at the same hour every day, alone, because ${he(who!)} thinks that is a thing a man can do. The guard on the door eats at a quarter to.`, fx: [] }],
       lose: () => [{ w: 1, text: 'He changed his hours the day you started watching. It was either luck or somebody told him.', fx: [{ k: 'scrut', d: 4 }] }],
     },
     {
@@ -121,7 +121,7 @@ registerScheme({
         x.w.metrics.prisonKillings++; murder(x.c, crew, who!, { place: 'in the showers' });
         my(x).stash.blades = Math.max(0, (my(x).stash.blades ?? 1) - 1);
       } }] }],
-      lose: (m, who) => [{ w: 1, text: `${first(who!)} had two friends with him in the showers. It was nobody's idea of an accident.`, fx: [{ k: 'do', run: (x) => { catchOut(x.c, x.ps, x.me, 0.9, 'The man you used talked in a day.', true); if (who) promise(x.c, x.ps, who, x.me, 'shank', 'You came for him and missed.'); } }, { k: 'fear', d: -5 }] }],
+      lose: (m, who) => [{ w: 1, text: `${first(who!)} had two friends with ${him(who!)} in the showers. It was nobody's idea of an accident.`, fx: [{ k: 'do', run: (x) => { catchOut(x.c, x.ps, x.me, 0.9, 'The man you used talked in a day.', true); if (who) promise(x.c, x.ps, who, x.me, 'shank', 'You came for him and missed.'); } }, { k: 'fear', d: -5 }] }],
     },
   ],
   done: (m, who) => `${nm(who!)} will not shower again. Nobody has been charged. Everybody knows who was asked, and who said yes.`,
@@ -203,26 +203,26 @@ registerScheme({
     {
       label: 'Sound him out', hint: 'Buy him a coffee. Learn what he is afraid of, what he wants, and who he hates already.', days: 0, hours: 1,
       odds: (m) => clamp(0.65 + (skill(m.me, 'presence') - 8) * 0.025),
-      win: (m, who) => [{ w: 1, text: `${first(who!)} has eleven years left and no friends, and he said so as if it were somebody else's. He did not once ask what you wanted.`, fx: [{ k: 'do', run: (x) => {
+      win: (m, who) => [{ w: 1, text: `${first(who!)} has eleven years left and no friends, and ${he(who!)} said so as if it were somebody else's. ${He(who!)} did not once ask what you wanted.`, fx: [{ k: 'do', run: (x) => {
         const mine = carOf(x.cars, x.me);
         const rivals = hereIn(x.w, x.ps, x.sec).concat(hereIn(x.w, x.ps, 'yard')).filter((y) => y.inside && carOf(x.cars, y) !== mine && y.id !== who!.id && y.outfitId !== null);
         const run = my(x).schemes?.find((z) => z.key === 'patsy' && z.who === who!.id);
         if (run) run.note = String((rivals.sort((a, b) => b.inside!.juice - a.inside!.juice)[0] ?? { id: 0 }).id);
       } }] }],
-      lose: (m, who) => [{ w: 1, text: `${first(who!)} listened, nodded, and told the next man he talked to what you had said. You were not wrong about him. You were wrong about when.`, fx: [{ k: 'lose', juice: 2 }, { k: 'scrut', d: 4 }] }],
+      lose: (m, who) => [{ w: 1, text: `${first(who!)} listened, nodded, and told the next man ${he(who!)} talked to what you had said. You were not wrong about ${him(who!)}. You were wrong about when.`, fx: [{ k: 'lose', juice: 2 }, { k: 'scrut', d: 4 }] }],
     },
     {
       label: 'Make him the offer', hint: 'Your name behind his, a place when he gets out. One thing in return, and a blade to do it with.', days: 2, hours: 1, burns: true,
       needs: (m) => (my(m).stash.blades ? undefined : 'You need a blade to hand him.'),
       odds: (m, who) => clamp(0.55 + (m.me.inside!.juice - (who?.inside?.juice ?? 0)) / 150 + (skill(who!, 'nerve') - 8) * 0.02),
-      win: (m, who) => [{ w: 1, text: `You said it plainly, in the yard, with your back to the wall. ${first(who!)} took the sock without looking inside it. "Who," he said. It was the only question he had.`, fx: [{ k: 'do', run: (x) => { my(x).stash.blades = Math.max(0, (my(x).stash.blades ?? 1) - 1); remember(x.w, who!.id, x.me.id, { kind: 'bond', act: 'did_time_together', w: 12 }); } }] }],
-      lose: (m, who) => [{ w: 1, text: `${first(who!)} gave the sock back, very carefully, and said he was not that kind of man. By tomorrow he will have told somebody what kind of man you are.`, fx: [{ k: 'do', run: (x) => { catchOut(x.c, x.ps, x.me, 0.35, 'He said what you had asked.'); } }, { k: 'lose', juice: 3 }] }],
+      win: (m, who) => [{ w: 1, text: `You said it plainly, in the yard, with your back to the wall. ${first(who!)} took the sock without looking inside it. "Who," ${he(who!)} said. It was the only question ${he(who!)} had.`, fx: [{ k: 'do', run: (x) => { my(x).stash.blades = Math.max(0, (my(x).stash.blades ?? 1) - 1); remember(x.w, who!.id, x.me.id, { kind: 'bond', act: 'did_time_together', w: 12 }); } }] }],
+      lose: (m, who) => [{ w: 1, text: `${first(who!)} gave the sock back, very carefully, and said ${he(who!)} was not that kind of man. By tomorrow ${he(who!)} will have told somebody what kind of man you are.`, fx: [{ k: 'do', run: (x) => { catchOut(x.c, x.ps, x.me, 0.35, 'He said what you had asked.'); } }, { k: 'lose', juice: 3 }] }],
     },
     {
       label: 'Let him do it', hint: 'Not your hand, not your cell, not your block. You will be somewhere with a dozen witnesses.', days: 2, hours: 1, hard: true, burns: true,
       needs: (m) => (m.w.day >= 0 ? undefined : undefined),
       odds: (m, who) => clamp(0.66 + (skill(who!, 'nerve') - 8) * 0.025),
-      win: (m, who) => [{ w: 1, text: `It was in the yard, at the weights, in front of everyone. ${first(who!)} did it the way you would have wanted it done, and sat down on the bench afterwards, waiting for the guards, as if he had been told that was what happens next. You were at the other end of the yard, doing curls.`, fx: [{ k: 'fear', d: 6 }, { k: 'tension', d: 5 }, { k: 'juice', act: 'patsy', base: 6 }, { k: 'do', run: (x) => {
+      win: (m, who) => [{ w: 1, text: `It was in the yard, at the weights, in front of everyone. ${first(who!)} did it the way you would have wanted it done, and sat down on the bench afterwards, waiting for the guards, as if ${he(who!)} had been told that was what happens next. You were at the other end of the yard, doing curls.`, fx: [{ k: 'fear', d: 6 }, { k: 'tension', d: 5 }, { k: 'juice', act: 'patsy', base: 6 }, { k: 'do', run: (x) => {
         const run = my(x).schemes?.find((z) => z.key === 'patsy' && z.who === who!.id);
         const v = run?.note ? x.w.people[Number(run.note)] : undefined;
         if (v?.inside && who?.inside) {
@@ -231,17 +231,17 @@ registerScheme({
           who.inside.until += Math.round(x.c.rng.int(6, 18) * YEAR / 12); who.prisonUntil = who.inside.until;
         }
       } }] }],
-      lose: (m, who) => [{ w: 1, text: `${first(who!)} froze at the weights, with it in his hand, and the other man saw it. He was in the hole by dinner. By supper he was telling a captain who had put it there.`, fx: [{ k: 'do', run: (x) => { catchOut(x.c, x.ps, x.me, 0.75, `${nm(who!)} named you.`, true); if (who?.inside) meOf(who.inside).hole = x.w.day + 30; } }, { k: 'fear', d: -6 }, { k: 'scrut', d: 18 }] }],
+      lose: (m, who) => [{ w: 1, text: `${first(who!)} froze at the weights, with it in ${his(who!)} hand, and the other man saw it. ${He(who!)} was in the hole by dinner. By supper ${he(who!)} was telling a captain who had put it there.`, fx: [{ k: 'do', run: (x) => { catchOut(x.c, x.ps, x.me, 0.75, `${nm(who!)} named you.`, true); if (who?.inside) meOf(who.inside).hole = x.w.day + 30; } }, { k: 'fear', d: -6 }, { k: 'scrut', d: 18 }] }],
     },
     {
       label: 'Keep your word', hint: 'Vouch for him to your people. If you do not, he knows what you did, and he has all the time in the world.', days: 2, hours: 1,
       needs: (m) => (m.me.outfitId === null ? 'You have nobody to vouch him to.' : undefined),
       odds: (m) => clamp(0.7 + m.me.inside!.juice / 300),
-      win: (m, who) => [{ w: 1, text: `You put ${first(who!)}'s name in front of the right man on the outside, and said you would answer for him. When he gets out he will have a place, and a very long memory.`, fx: [{ k: 'do', run: (x) => { if (who && x.me.outfitId !== null) { enlist(x.c, x.w.outfits[x.me.outfitId], who, x.me); remember(x.w, who.id, x.me.id, { kind: 'bond', act: 'did_time_together', w: 30 }); x.w.metrics.recruitedInside++; } } }] }],
-      lose: (m, who) => [{ w: 1, text: `Your people said they would think about ${first(who!)}. He has been told. He has nothing but time to think about it too.`, fx: [{ k: 'do', run: (x) => { if (who) promise(x.c, x.ps, who, x.me, 'shank', 'You promised him a place and did not keep it.'); } }] }],
+      win: (m, who) => [{ w: 1, text: `You put ${first(who!)}'s name in front of the right man on the outside, and said you would answer for ${him(who!)}. When ${he(who!)} gets out ${he(who!)} will have a place, and a very long memory.`, fx: [{ k: 'do', run: (x) => { if (who && x.me.outfitId !== null) { enlist(x.c, x.w.outfits[x.me.outfitId], who, x.me); remember(x.w, who.id, x.me.id, { kind: 'bond', act: 'did_time_together', w: 30 }); x.w.metrics.recruitedInside++; } } }] }],
+      lose: (m, who) => [{ w: 1, text: `Your people said they would think about ${first(who!)}. ${He(who!)} has been told. ${He(who!)} has nothing but time to think about it too.`, fx: [{ k: 'do', run: (x) => { if (who) promise(x.c, x.ps, who, x.me, 'shank', 'You promised him a place and did not keep it.'); } }] }],
     },
   ],
-  done: (m, who) => `${nm(who!)} did the thing, and your name was nowhere near it. He will keep your confidence as long as the promise holds.`,
+  done: (m, who) => `${nm(who!)} did the thing, and your name was nowhere near it. ${He(who!)} will keep your confidence as long as the promise holds.`,
 });
 
 // ---------------------------------------------------------------- the two moves

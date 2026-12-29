@@ -21,7 +21,7 @@ const rivals = (c: Ctx, p: Person, test: (q: Person) => boolean = () => true) =>
 export const TABLE: Story[] = stories([
   // ------------------------------------------------------------- the fall
   {
-    key: 'take_fall', where: 'table', stamp: 'A REQUEST', art: 'court', every: 96, weight: (c, p) => (inLife(p) && !made(p) || p.rank === 'soldier' ? 1.2 : 0),
+    key: 'take_fall', men: ['capo'], where: 'table', stamp: 'A REQUEST', art: 'court', every: 96, weight: (c, p) => (inLife(p) && !made(p) || p.rank === 'soldier' ? 1.2 : 0),
     cast: (c, p) => {
       const up = above(c.w, p);
       if (!up || !inLife(p)) return;
@@ -60,13 +60,13 @@ export const TABLE: Story[] = stories([
 
   // ------------------------------------------------------------- the boss's day
   {
-    key: 'tribute', where: 'table', stamp: 'THE TABLE', art: 'envelope', every: 24, weight: (c, p) => (bossOf(c.w, p) ? 2 : 0),
+    key: 'tribute', men: ['boss'], where: 'table', stamp: 'THE TABLE', art: 'envelope', every: 24, weight: (c, p) => (bossOf(c.w, p) ? 2 : 0),
     cast: (c, p) => { const b = bossOf(c.w, p); if (!b) return; return { boss: b.id, occ: c.rng.pick(['birthday', 'daughter', 'anniversary']), cost: asked(c.w, p, 250) }; },
     title: (c, x) => `${per(c, x.boss)!.first} ${per(c, x.boss)!.last}'s ${String(x.occ) === 'daughter' ? 'daughter is married' : String(x.occ) === 'birthday' ? 'birthday' : 'anniversary'}`,
     text: (c, x) => {
       const b = per(c, x.boss)!;
       const occ = String(x.occ);
-      const what = occ === 'daughter' ? `${b.first} ${b.last}'s daughter is being married on Saturday at the cathedral, and the reception is at a hotel on Fifth Parade with an orchestra and an ice swan that cost more than your car.` : occ === 'birthday' ? `${b.first} ${b.last} is sixty, or says he is, and the party is in the back room of a restaurant that closes to the public for the night. There will be veal. There will be a speech. There will be a second speech by a man who wasn't asked.` : `${b.first} ${b.last} has been married thirty years, which in this life is a miracle on the order of the loaves and fishes, and the party is at his house, with the whole outfit and their wives, and a cake the size of a hubcap.`;
+      const what = occ === 'daughter' ? `${b.first} ${b.last}'s daughter is being married on Saturday at the cathedral, and the reception is at a hotel on Fifth Parade with an orchestra and an ice swan that cost more than your car.` : occ === 'birthday' ? `${b.first} ${b.last} is sixty, or says he is, and the party is in the back room of a restaurant that closes to the public for the night. There will be veal. There will be a speech. There will be a second speech by a man who wasn't asked.` : `${b.first} ${b.last} has been married thirty years, which in this life is a miracle on the order of the loaves and fishes, and the party is at ${his(b)} house, with the whole outfit and their wives, and a cake the size of a hubcap.`;
       return `${what} Everybody from ${outfitName(c, me(c))} will be there with an envelope. Nobody opens an envelope in front of anybody. Somebody opens them afterwards, in a back room, and writes the amounts in a book, and the book is read very carefully.`;
     },
     options: (c, x) => {
@@ -92,7 +92,7 @@ export const TABLE: Story[] = stories([
 
   // ------------------------------------------------------------- a partner who skims
   {
-    key: 'partner_skims', where: 'table', stamp: 'THE ENVELOPES', art: 'envelope', every: 48, weight: (c, p) => (inLife(p) && crew(c.w, p).length ? 1.6 : 0),
+    key: 'partner_skims', men: ['mate'], where: 'table', stamp: 'THE ENVELOPES', art: 'envelope', every: 48, weight: (c, p) => (inLife(p) && crew(c.w, p).length ? 1.6 : 0),
     cast: (c, p) => {
       const q = pickFrom(c, crew(c.w, p, (z) => z.rank === 'associate' || z.rank === 'soldier'));
       if (!q) return;
@@ -125,7 +125,7 @@ export const TABLE: Story[] = stories([
         wound(w, q, p, 'sold_out', 18); q.standing = Math.max(0, q.standing - 12);
         return `${q.first} paid it back with interest, in front of the capo, with his hat in his hand, and got moved to a crew in another borough. ${He(q)} knows who told. Men like that wait a long time, and they send a nice card first.`;
       }
-      if (rng.chance(0.5)) return `The second street came in right the following week, and every week after. Maybe ${q.first} noticed you counting. Maybe ${he(q)} just lost his nerve. You'll never know which, and you'll never trust ${him(q)} with a sandwich again.`;
+      if (rng.chance(0.5)) return `The second street came in right the following week, and every week after. Maybe ${q.first} noticed you counting. Maybe ${he(q)} just lost ${his(q)} nerve. You'll never know which, and you'll never trust ${him(q)} with a sandwich again.`;
       p.wealth -= Math.min(p.wealth, cost / 4);
       return `The second street kept coming in light. You made it up from your own pocket for a while, so the envelope upstairs would come out right, and then you couldn't anymore, and now you have a problem bigger than the one you started with, and it's yours.`;
     },
@@ -133,7 +133,7 @@ export const TABLE: Story[] = stories([
 
   // ------------------------------------------------------------- vouching
   {
-    key: 'vouch', where: 'table', stamp: 'A REQUEST', art: 'table', every: 36, weight: (c, p) => (made(p) ? 1.8 : 0),
+    key: 'vouch', men: ['boy'], where: 'table', stamp: 'A REQUEST', art: 'table', every: 36, weight: (c, p) => (made(p) ? 1.8 : 0),
     cast: (c, p) => {
       const q = pickFrom(c, crew(c.w, p, (z) => z.rank === 'associate' && ageOf(c.w, z) >= 19 && ageOf(c.w, z) <= 35));
       if (!q) return;
@@ -156,13 +156,13 @@ export const TABLE: Story[] = stories([
       }
       if (k === 'look') { slight(w, q, p, 'kept_waiting', 8); return `${q.first} said he understood, and went back to work, and worked harder, and that's what a man does when he's been told no and means to make it expensive. In a year you'll know more about him. So will he about you.`; }
       slight(w, q, p, 'kept_waiting', 14);
-      return `${q.first} asked somebody else, a capo from the other side of the outfit, who said yes before the question was done. ${q.first} will be grateful to that man the rest of his life. He remembers who said no, too, and what you were wearing.`;
+      return `${q.first} asked somebody else, from the other side of the outfit, who said yes before the question was done. ${q.first} will be grateful for that the rest of his life. He remembers who said no, too, and what you were wearing.`;
     },
   },
 
   // ------------------------------------------------------------- a drink from the other side
   {
-    key: 'rival_drink', where: 'table', stamp: 'A QUIET WORD', art: 'bar', every: 48, weight: (c, p) => (inLife(p) ? 1.4 : 0),
+    key: 'rival_drink', men: ['rival'], needs: ['a boss over him'], where: 'table', stamp: 'A QUIET WORD', art: 'bar', every: 48, weight: (c, p) => (inLife(p) ? 1.4 : 0),
     cast: (c, p) => {
       const r = pickFrom(c, rivals(c, p, (q) => ['soldier', 'capo'].includes(q.rank)));
       if (!r) return;
@@ -195,7 +195,7 @@ export const TABLE: Story[] = stories([
 
   // ------------------------------------------------------------- the gold watch
   {
-    key: 'gold_watch', where: 'table', stamp: 'THE TABLE', art: 'table', every: 60, weight: (c, p) => (bossOf(c.w, p) && capoOf(c.w, p) && p.standing >= 20 ? 1.4 : 0),
+    key: 'gold_watch', men: ['boss', 'capo'], where: 'table', stamp: 'THE TABLE', art: 'table', every: 60, weight: (c, p) => (bossOf(c.w, p) && capoOf(c.w, p) && p.standing >= 20 ? 1.4 : 0),
     cast: (c, p) => { const b = bossOf(c.w, p), k = capoOf(c.w, p); if (!b || !k || b.id === k.id) return; return { boss: b.id, capo: k.id }; },
     title: () => 'A gift from the head of the table',
     text: (c, x) => {
@@ -220,7 +220,7 @@ export const TABLE: Story[] = stories([
 
   // ------------------------------------------------------------- an errand out of town
   {
-    key: 'out_of_town', where: 'table', stamp: 'AN ERRAND', art: 'car', every: 60, weight: (c, p) => (bossOf(c.w, p) && p.standing >= 15 ? 1.3 : 0),
+    key: 'out_of_town', men: ['boss'], where: 'table', stamp: 'AN ERRAND', art: 'car', every: 60, weight: (c, p) => (bossOf(c.w, p) && p.standing >= 15 ? 1.3 : 0),
     cast: (c, p) => {
       const y = year(c.w);
       const place = y < 1959 && y >= 1946 ? 'Havana' : y < 1945 ? c.rng.pick(['Chicago', 'Hot Springs', 'Saratoga']) : y < 1980 ? c.rng.pick(['Las Vegas', 'Miami', 'Chicago']) : c.rng.pick(['Atlantic City', 'Miami', 'Montreal']);
@@ -242,7 +242,7 @@ export const TABLE: Story[] = stories([
       const { w, rng } = c;
       const p = me(c), b = per(c, x.boss), place = String(x.place);
       if (!b || !isAlive(b)) return;
-      if (k === 'send') { slight(w, b, p, 'waited', 6); return `${b.first} sent a capo from the other side of the outfit, who came back from ${place} with a tan and a story about a man from Detroit that he tells at the club every Friday. Your boss laughs every time, and looks at you while he does.`; }
+      if (k === 'send') { slight(w, b, p, 'waited', 6); return `${b.first} sent a man from the other side of the outfit, who came back from ${place} with a tan and a story about a man from Detroit that he tells at the club every Friday. Your boss laughs every time, and looks at you while he does.`; }
       if (k === 'listen') { standing(p, 3); esteem(w, b, p, 'trusted_with', 6); return `You sat at a table in ${place} for three days with men from five cities and said nearly nothing. On the train home you wrote it all down from memory on hotel paper and gave it to ${b.first}, who read it twice, burned it in the ashtray, and looked at you like he was seeing you for the first time.`; }
       pay(p, Number(x.cost)); standing(p, 5);
       if (rng.chance(0.7)) { esteem(w, b, p, 'trusted_with', 10); rep(p, 'cunning', 2); return `You picked up every check in ${place} for three days. By the second night the man from Chicago was calling you by your first name, and on the last day he said if you ever needed anything in his city, you only had to ask. ${b.first} said, when you told him, "Good." From ${b.first}, that's a speech.`; }
@@ -253,7 +253,7 @@ export const TABLE: Story[] = stories([
 
   // ------------------------------------------------------------- the old soldier
   {
-    key: 'old_soldier', where: 'table', stamp: 'THE OLD DAYS', art: 'table', every: 60, weight: (c, p) => (inLife(p) ? 1.2 : 0),
+    key: 'old_soldier', men: ['old', 'capo'], where: 'table', stamp: 'THE OLD DAYS', art: 'table', every: 60, weight: (c, p) => (inLife(p) ? 1.2 : 0),
     cast: (c, p) => {
       const o = pickFrom(c, crew(c.w, p, (q) => ageOf(c.w, q) >= 68));
       if (!o) return;
@@ -273,15 +273,15 @@ export const TABLE: Story[] = stories([
       const { w } = c;
       const p = me(c), o = per(c, x.old), cp = per(c, x.capo);
       if (o && isAlive(o)) bond(w, o, p, 'kept_in_touch', 12);
-      if (k === 'use' && cp && isAlive(cp)) { dread(w, cp, p, 'knows_past', 14); standing(p, 3); return `You said three words to ${cp.first} at the bar, the name of the boat and the date. He didn't look at you. He finished his drink and ordered another and paid for yours. Since then he's been very generous to you at the table, and very careful, and you've taken to sitting with your back to the wall.`; }
-      if (k === 'keep' && cp) { remember(w, p.id, cp.id, { kind: 'dread', act: 'his_past', w: 6 }); return `You kept it. It sits in you like a stone in a shoe. Every time you see ${cp.first} at the table you think about the river and the boat, and you smile, and he smiles back, and you both pass the bread.`; }
+      if (k === 'use' && cp && isAlive(cp)) { dread(w, cp, p, 'knows_past', 14); standing(p, 3); return `You said three words to ${cp.first} at the bar, the name of the boat and the date. ${He(cp)} didn't look at you. ${He(cp)} finished ${his(cp)} drink and ordered another and paid for yours. Since then ${he(cp)}'s been very generous to you at the table, and very careful, and you've taken to sitting with your back to the wall.`; }
+      if (k === 'keep' && cp) { remember(w, p.id, cp.id, { kind: 'dread', act: 'his_past', w: 6 }); return `You kept it. It sits in you like a stone in a shoe. Every time you see ${cp.first} at the table you think about the river and the boat, and you smile, and ${he(cp)} smiles back, and you both pass the bread.`; }
       return `The old man died in the spring. At the funeral you were the only one who knew all of it, and then you decided you didn't, and you watched them lower the box, and ate two plates of the baked ziti after, and felt lighter than you had in years.`;
     },
   },
 
   // ------------------------------------------------------------- the wedding table
   {
-    key: 'wedding_table', where: 'table', stamp: 'A WEDDING', art: 'table', every: 36, weight: (c, p) => (inLife(p) ? 1.5 : 0),
+    key: 'wedding_table', men: ['man'], where: 'table', stamp: 'A WEDDING', art: 'table', every: 36, weight: (c, p) => (inLife(p) ? 1.5 : 0),
     cast: (c, p) => {
       const h = pickFrom(c, crew(c.w, p, (q) => q.rank !== 'associate' && q.standing >= p.standing));
       if (!h) return;
@@ -306,7 +306,7 @@ export const TABLE: Story[] = stories([
 
   // ------------------------------------------------------------- a quarrel in the crew
   {
-    key: 'crew_quarrel', where: 'table', stamp: 'A JUDGMENT', art: 'bar', every: 30, weight: (c, p) => (['capo', 'underboss', 'boss'].includes(p.rank) ? 2 : made(p) ? 0.8 : 0),
+    key: 'crew_quarrel', men: ['a', 'b'], where: 'table', stamp: 'A JUDGMENT', art: 'bar', every: 30, weight: (c, p) => (['capo', 'underboss', 'boss'].includes(p.rank) ? 2 : made(p) ? 0.8 : 0),
     cast: (c, p) => {
       const men = c.rng.shuffle(crew(c.w, p, (q) => q.rank === 'soldier' || q.rank === 'associate')).slice(0, 2);
       if (men.length < 2) return;
@@ -333,7 +333,7 @@ export const TABLE: Story[] = stories([
 
   // ------------------------------------------------------------- the boss's boy
   {
-    key: 'boss_son', where: 'table', stamp: 'A REQUEST', art: 'car', every: 72, weight: (c, p) => { const b = bossOf(c.w, p); return b && b.children.some((id) => { const q = c.w.people[id]; return isAlive(q) && q.sex === 'm' && ageOf(c.w, q) >= 18 && ageOf(c.w, q) <= 30; }) ? 1.4 : 0; },
+    key: 'boss_son', men: ['boss'], where: 'table', stamp: 'A REQUEST', art: 'car', every: 72, weight: (c, p) => { const b = bossOf(c.w, p); return b && b.children.some((id) => { const q = c.w.people[id]; return isAlive(q) && q.sex === 'm' && ageOf(c.w, q) >= 18 && ageOf(c.w, q) <= 30; }) ? 1.4 : 0; },
     cast: (c, p) => {
       const b = bossOf(c.w, p);
       const s = b ? pickFrom(c, b.children.map((id) => c.w.people[id]).filter((q) => isAlive(q) && q.sex === 'm' && ageOf(c.w, q) >= 18 && ageOf(c.w, q) <= 30 && !isJailed(c.w, q))) : undefined;
@@ -359,7 +359,7 @@ export const TABLE: Story[] = stories([
 
   // ------------------------------------------------------------- the apprentice
   {
-    key: 'apprentice', where: 'table', stamp: 'THE YOUNG ONES', art: 'street', every: 48, weight: (c, p) => (made(p) && ageOf(c.w, p) >= 35 ? 1.4 : 0),
+    key: 'apprentice', men: ['boy'], where: 'table', stamp: 'THE YOUNG ONES', art: 'street', every: 48, weight: (c, p) => (made(p) && ageOf(c.w, p) >= 35 ? 1.4 : 0),
     cast: (c, p) => { const q = pickFrom(c, crew(c.w, p, (z) => z.rank === 'associate' && ageOf(c.w, z) <= 24 && z.mentor === undefined)); if (!q) return; return { boy: q.id }; },
     title: (c, x) => `${per(c, x.boy)!.first} watches you`,
     text: (c, x) => {
@@ -379,7 +379,7 @@ export const TABLE: Story[] = stories([
 
   // ------------------------------------------------------------- the wake
   {
-    key: 'wake', where: 'table', stamp: 'THE WAKE', art: 'church', every: 24, weight: (c, p) => (inLife(p) ? 1.6 : 0),
+    key: 'wake', men: ['dead'], women: ['widow'], where: 'table', stamp: 'THE WAKE', art: 'church', every: 24, weight: (c, p) => (inLife(p) ? 1.6 : 0),
     cast: (c, p) => {
       const { w } = c;
       let dead: Person | undefined;

@@ -1,7 +1,7 @@
 // Promises are what politics is paid in. A promise is somebody's word, with a day on it. The player's are kept or broken by what he
 // does. Other people's are given to him, and some of them turn out to have bad memories.
 import { evOpt as opt, registerSpecs } from '../../events';
-import { He, he, nm } from '../../text';
+import { agree, He, he, nm } from '../../text';
 import type { Job } from '../../types';
 import { remember } from '../../world';
 import { BROKE, CALLED_IN, KEPT, PAID_BACK, PROMISES, WELSHED } from '../data/town';
@@ -18,7 +18,7 @@ import { tell as story } from './tales';
 export function pledge(c: Ctx, who: Person, k: PromiseKind, more: Partial<Pledge> = {}): Pledge {
   const { w } = c, sum = more.sum ?? era(w, 120), q = more.q !== undefined ? questionAt(w, more.q) : undefined;
   const p: Pledge = { id: nid(w), who: who.id, mine: true, k, day: w.day, due: q && k === 'voice' ? q.due : w.day + (k === 'one' ? 9999 : 60), hood: who.hood, sum: k === 'money' ? sum : undefined, what: '', ...more };
-  p.what = say(PROMISES[k].what, w, { h: p.hood, sum, s: q ? `“${answerOf(w, q, p.side ?? 1)}”` : undefined }).replace(/^./, (x) => (k === 'money' ? x : x.toLowerCase())); if (k === 'voice' && q) { p.what = `to say “${answerOf(w, q, p.side ?? 1)}”, about “${titleOf(w, q)}”`; q.said = p.side; }
+  p.what = say(agree(PROMISES[k].what, who), w, { h: p.hood, sum, s: q ? `“${answerOf(w, q, p.side ?? 1)}”` : undefined }).replace(/^./, (x) => (k === 'money' ? x : x.toLowerCase())); if (k === 'voice' && q) { p.what = `to say “${answerOf(w, q, p.side ?? 1)}”, about “${titleOf(w, q)}”`; q.said = p.side; }
   if (k === 'job') { const j = findWork(c, who.hood); if (j) { jobMade(c, j); if (!(w.jobs ??= []).includes(j)) w.jobs.push(j); j.expires = Math.max(j.expires, p.due + 1); const f = work(w).faces[j.id]; if (f) { f.by = who.id; f.want = undefined; f.pr = p.id; } p.what = `to do “${labelOf(j)}”`; } else p.k = 'one', p.due = w.day + 9999, p.what = PROMISES.one.what; }
   town(w).promises.push(p); return p;
 }
@@ -95,6 +95,6 @@ export function wire() {
   });
 }
 export function pledgesView(z: Z) {
-  const { w } = z, row = (p: Pledge) => ({ id: p.id, who: p.who, k: p.k, label: PROMISES[p.k].label, tip: PROMISES[p.k].tip, what: p.what, days: p.due - w.day > 5000 ? undefined : Math.max(0, p.due - w.day), over: p.over?.how }), all = openPledges(w), gone = town(w).promises.filter((p) => p.over && p.over.how !== 'let');
+  const { w } = z, row = (p: Pledge) => ({ id: p.id, who: p.who, k: p.k, label: agree(PROMISES[p.k].label, P(w, p.who)), tip: agree(PROMISES[p.k].tip, P(w, p.who)), what: p.what, days: p.due - w.day > 5000 ? undefined : Math.max(0, p.due - w.day), over: p.over?.how }), all = openPledges(w), gone = town(w).promises.filter((p) => p.over && p.over.how !== 'let');
   return { given: all.filter((p) => p.mine).map(row), owed: all.filter((p) => !p.mine).map(row), kept: gone.filter((p) => p.mine && p.over!.how === 'kept').length, broken: gone.filter((p) => p.mine && p.over!.how === 'broken').length, past: gone.slice(-8).reverse().map(row) };
 }

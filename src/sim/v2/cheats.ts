@@ -19,7 +19,7 @@ import { addFind, work } from './heard';
 import { rate } from './regard';
 import { robbedBy } from './robbed';
 import { claimVenue } from '../street';
-import { nm } from '../text';
+import { nm, him } from '../text';
 import { patronOf, strike, under } from './affiliates';
 import { gameOf, addFriend, isSmall } from './small';
 import { COMMUNITIES, communityOf, ISSUES, type IssueKey } from './data/tables';
@@ -158,7 +158,7 @@ const GROUPS: Group[] = [
       return n > was ? `${n - was} more ${n - was === 1 ? 'desk has' : 'desks have'} somebody at ${n - was === 1 ? 'it' : 'them'}.` : 'There was no desk to fill, or nobody to fill it.'; } },
     pencil: { label: 'Make him the Pencil', hint: 'Whoever is chosen below. No vote, and no hard feelings.', can: (z, t) => own(z, t) ?? (pencilOf(z.w, z.o!) === t ? 'He is the Pencil.' : undefined), run: (z, _a, t) => { seat(z.w, z.o!, t!, 'vote'); officeOf(z.w, z.o!).vote = undefined; return `${nm(t!)} is the Pencil.`; } },
     up: { label: 'Send him Upstairs', hint: 'Whoever is chosen below comes off the street.', can: (z, t) => own(z, t) ?? (t!.rank === 'capo' ? 'He has a crew to run.' : isUp(z.w, t!) ? 'He is up there already.' : upstairs(z.w, z.o!).length >= TIERS[orgOf(z.w, z.o!).tier].up ? 'There is no chair left up there.' : undefined), run: (z, _a, t) => { goUp(z.w, z.o!, t!); return `${nm(t!)} has a coat hook Upstairs.`; } },
-    down: { label: 'Bring him back down', hint: 'Whoever is chosen below, and as a stand-up guy.', can: (z, t) => own(z, t) ?? (isUp(z.w, t!) ? undefined : 'He is not Upstairs.'), run: (z, _a, t) => { comeDown(z.w, z.o!, t!, true); return `${nm(t!)} is back on the street, and they were glad to see him.`; } },
+    down: { label: 'Bring him back down', hint: 'Whoever is chosen below, and as a stand-up guy.', can: (z, t) => own(z, t) ?? (isUp(z.w, t!) ? undefined : 'He is not Upstairs.'), run: (z, _a, t) => { comeDown(z.w, z.o!, t!, true); return `${nm(t!)} is back on the street, and they were glad to see ${him(t!)}.`; } },
   } },
   { key: 'law', label: 'THE LAW', tip: 'What the police have heard of your outfit. Jobs and rackets are two different files.', cheats: {
     quiet: { label: 'Empty both files', hint: 'Nobody has heard of any jobs, or of any rackets.', can: outfit, run: (z) => { orgOf(z.w, z.o!).noise = { jobs: 0, rackets: 0 }; return 'Two drawers at the precinct are empty.'; } },

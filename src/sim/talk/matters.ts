@@ -10,7 +10,7 @@ import { isFriend } from '../ties';
 import { infl } from '../kit';
 import { hush, hushPrice, knowsView } from '../knows';
 import { secretPhrase } from '../player';
-import { Cap, first, He, he, him, his, memoryLine, nm, yearOfDay } from '../text';
+import { Cap, first, He, he, him, his, memoryLine, nm, yearOfDay, theirs } from '../text';
 import { about, line } from './voice';
 import { fearOf, knowsOf, knowsPlot, learnPlot, schemeWords, toldOf, worstEnemy } from './tells';
 import { square, squareSubs, sorest } from './topics';
@@ -153,7 +153,7 @@ const seen: MatterDef = {
   answers: (w, _me, x, _t, q) => { const y = P(w, q.who); return [
     mv('say', `Tell ${him(x)} what was said`, `${first(y)} would not like it.`),
     mv('mine', 'Say you eat with whom you like', undefined),
-    mv('lie', 'Say it was about a debt, and nothing', `Your cunning against ${his(x)}.`),
+    mv('lie', 'Say it was about a debt, and nothing', `Your cunning against ${theirs(x)}.`),
   ]; },
   run: (c, me, x, t, q, key) => {
     const { w, rng } = c, y = P(w, q.who);

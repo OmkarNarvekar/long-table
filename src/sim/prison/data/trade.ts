@@ -1,7 +1,7 @@
 // The money inside: what is moved through a section, what is lent, what is owed and what is called in. A car that
 // holds a place skims everything that passes; a man without one pays, or goes on tick and owes.
 import { remember, skill } from '../../world';
-import { first } from '../../text';
+import { first, He, he } from '../../text';
 import { price } from '../../stories/kit';
 import { catchOut } from '../danger';
 import { goodDef, registerMove, sectionDef, type Mv } from '../kit';
@@ -84,7 +84,7 @@ registerMove({
     return { target: o.from, label: `Call in what ${x.first} ${x.last} owes`, hard: true, hint: `$${Math.round(o.amt * 1.5)} with the interest. Nobody forgets who they paid.` };
   }),
   odds: (m, t) => clamp(0.5 + my(m).fear / 200 + (skill(m.me, 'nerve') - 8) * 0.02 - ((m.w.people[t!]?.inside?.juice ?? 0) - m.me.inside!.juice) / 200),
-  win: (m, t) => { const o = my(m).owed.find((z) => z.from === t)!; return [{ w: 1, text: `${first(m.w.people[t!])} found it. He did not argue, and he looked at the floor while he counted, which is how you know the whole tier is watching.`, fx: [{ k: 'cash', d: Math.round(o.amt * 1.5) }, { k: 'fear', d: 4 }, { k: 'juice', act: `collect:${t}`, base: 4 }, { k: 'do', run: (x) => { my(x).owed = my(x).owed.filter((z) => z.from !== t); } }] }]; },
+  win: (m, t) => { const o = my(m).owed.find((z) => z.from === t)!; return [{ w: 1, text: `${first(m.w.people[t!])} found it. ${He(m.w.people[t!])} did not argue, and ${he(m.w.people[t!])} looked at the floor while ${he(m.w.people[t!])} counted, which is how you know the whole tier is watching.`, fx: [{ k: 'cash', d: Math.round(o.amt * 1.5) }, { k: 'fear', d: 4 }, { k: 'juice', act: `collect:${t}`, base: 4 }, { k: 'do', run: (x) => { my(x).owed = my(x).owed.filter((z) => z.from !== t); } }] }]; },
   lose: (m, t) => [{ w: 1, text: `${first(m.w.people[t!])} said next week, and said it where others could hear. A debt you cannot collect is a rumour about you.`, fx: [{ k: 'fear', d: -4 }, { k: 'lose', juice: 2 }] }],
 });
 

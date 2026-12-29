@@ -14,7 +14,7 @@ import { foundOutfit, liveOutfits, outfitStrength } from './family';
 import { venuesOf } from './street';
 import { raise } from './events';
 import { newcomer, somebody } from './somebody';
-import { Cap, He, him, his, nm, numberWord } from './text';
+import { Cap, He, him, his, nm, numberWord, he } from './text';
 import { die } from './life';
 import { addEvidence, addHeat, addOutfitHeat, ensureLaw, openCase, witnessProtection } from './law';
 import { activeInformant } from './informants';
@@ -264,7 +264,7 @@ function summitInvite(c: Ctx) {
     // an underboss goes too, sometimes; the player's own seat at it is the boss's call
     const ub = members(w, o).find((m) => m.rank === 'underboss' && !isInside(w, m));
     if (ub && rng.chance(0.4)) {
-      if (ub.id === p?.id && !w.player.auto) raise(c, 'notice', { title: 'A drive upstate', text: `${nm(boss)} wants you to drive him up to ${SUMMIT_TOWN} next month, to a house in the country where the men from every family in the country will be. Wear a good suit. Say nothing.` });
+      if (ub.id === p?.id && !w.player.auto) raise(c, 'notice', { title: 'A drive upstate', text: `${nm(boss)} wants you to drive ${him(boss)} up to ${SUMMIT_TOWN} next month, to a house in the country where the men from every family in the country will be. Wear a good suit. Say nothing.` });
       st.summit.push(ub.id);
     }
   }
@@ -320,7 +320,7 @@ function hearings(c: Ctx) {
     else if (roll < 0.9) chron(w, { kind: 'hearings', text: `${nm(p)} sent the committee a letter from a doctor on Fifth Parade, describing a heart condition nobody had ever noticed. The committee sent a marshal. ${He(p)} was found at the track.`, people: [p.id], houses: [p.houseId], weight: 2, public: true });
     else {
       jail(c, p, 1, 'contempt of Congress');
-      chron(w, { kind: 'hearings', text: `${nm(p)} told the committee he had never heard of any such organisation, and then lost his temper on camera. The senators cited him for contempt. He did a year.`, people: [p.id], houses: [p.houseId], weight: 3, public: true });
+      chron(w, { kind: 'hearings', text: `${nm(p)} told the committee ${he(p)} had never heard of any such organisation, and then lost ${his(p)} temper on camera. The senators cited ${him(p)} for contempt. ${He(p)} did a year.`, people: [p.id], houses: [p.houseId], weight: 3, public: true });
     }
   }
 }
@@ -378,7 +378,7 @@ function famousRat(c: Ctx) {
   if (inf) inf.burned = w.day;
   chron(w, {
     kind: 'era', head: `${rat.last} talks`,
-    text: `${nm(rat)}, a soldier in ${o.name}, sat in front of a Senate committee and the television cameras and told the country about the oath, the card burned in the palm, the men at the long tables, and the name the families call themselves when there is nobody else in the room. Afterwards there was a price on his head larger than anything he had ever earned. The marshals took him somewhere with no winters.`,
+    text: `${nm(rat)}, a soldier in ${o.name}, sat in front of a Senate committee and the television cameras and told the country about the oath, the card burned in the palm, the men at the long tables, and the name the families call themselves when there is nobody else in the room. Afterwards there was a price on ${his(rat)} head larger than anything ${he(rat)} had ever earned. The marshals took ${him(rat)} somewhere with no winters.`,
     people: [rat.id], houses: [rat.houseId], weight: 5, public: true,
   });
   if (pl && pl.outfitId === o.id && !w.player.auto) raise(c, 'notice', { title: `${rat.last} on television`, text: `${nm(rat)} sat at your table. Now ${rat.sex === 'm' ? 'he' : 'she'} is on television, describing it. Every man in the family is going over what he ever said in front of ${rat.first}, and the boss has stopped eating at the club.` });
@@ -519,7 +519,7 @@ function newOutfit(c: Ctx, heritage: Heritage, hoodNames: string[], trade: 'coca
   w.metrics.newOutfits++;
   const where = w.hoods[hood].name;
   const text = trade === 'cocaine'
-    ? `There is a new outfit in ${where}, and it does not ask anybody's permission. ${nm(leader)} came up from the south with a suitcase of cocaine and a list of customers, and the men who tried to tax his corner were found in the trunk of a car at the airfield.`
+    ? `There is a new outfit in ${where}, and it does not ask anybody's permission. ${nm(leader)} came up from the south with a suitcase of cocaine and a list of customers, and the men who tried to tax ${his(leader)} corner were found in the trunk of a car at the airfield.`
     : trade === 'crack'
       ? `On the corners of ${where} they are selling cocaine cooked into rocks, five dollars a vial, and the boys selling it work for ${nm(leader)}. ${He(leader)} is ${age(w, leader)}. ${He(leader)} has more money than most capos and pays nobody for the privilege.`
       : `A crew from across the Adriatic has started taking scores in ${where} that the old families considered theirs: jewellery exchanges, armoured cars, an after-hours game on the Parade. ${nm(leader)} does not attend funerals, and does not seem to be afraid of anybody.`;
@@ -603,7 +603,7 @@ export function draft(c: Ctx, p: Person, until?: number) {
   for (const v of w.venues) if (v.manager === p.id) v.manager = undefined;
   (ensureEras(w).away ??= []).push(p.id);
   w.metrics.drafted++;
-  if (p.houseId === w.player.houseId && p.id !== w.player.charId) chron(w, { kind: 'war', text: `${nm(p)} got his letter from the draft board and went to the induction centre with a paper bag of his mother's sandwiches.`, people: [p.id], houses: [p.houseId], weight: 2, public: false });
+  if (p.houseId === w.player.houseId && p.id !== w.player.charId) chron(w, { kind: 'war', text: `${nm(p)} got ${his(p)} letter from the draft board and went to the induction centre with a paper bag of ${his(p)} mother's sandwiches.`, people: [p.id], houses: [p.houseId], weight: 2, public: false });
 }
 
 /** Home from the war: older, harder, and sometimes not entirely home. */

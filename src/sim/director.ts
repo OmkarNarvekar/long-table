@@ -2,7 +2,10 @@
 // same choices, to the same person. What it decides is when. A crisis reaches the desk at once; a neighbour's request,
 // a priest's visit or an offer from a man in a good suit waits for a quiet morning, so that a week with a funeral in it
 // is not also a week of christenings, and a month with nothing in it gets something to read.
-import type { DirectorState, World } from './types';
+// It is also the door: `directorPasses` reads every letter against the player before it goes on the desk.
+import type { Decision, DirectorState, World } from './types';
+import { ears } from './ears';
+import { fits, holds, wants } from './fits';
 import { isAlive, type Ctx } from './world';
 
 /** Letters that can wait, and the most days each may wait. Everything else is a crisis and is never held. */
@@ -31,6 +34,38 @@ export function ensureDirector(w: World): DirectorState {
 }
 
 type Dir = DirectorState & { lastCrisis: number; lastFlavour: number; forPlayer: number };
+
+/** What a piece of writing says about the people in it. Any letter, scene, table story or case can carry one. */
+export interface Casting {
+  /** Keys of the cast that the words call "he": it is only told when they are men. Words that follow the person (he(p), his(p)) need none. */
+  men?: string[];
+  /** The same, for the ones the words call "she". */
+  women?: string[];
+  /** What an option or a result takes for granted about the player, by its name in fits.ts ("men who answer to him"). A title and a letter are read by the gate and need not say. */
+  needs?: string[];
+}
+/** Are the people who were cast who the words say they are, and has the player got what the rest of it leans on? */
+export function directorCasts(w: World, as: Casting, x: Record<string, number | string>): boolean {
+  const wrong = (keys: string[] | undefined, sex: 'm' | 'f') => !!keys?.some((k) => { const q = x[k] === undefined || x[k] === '' ? undefined : w.people[Number(x[k])]; return !!q && q.sex !== sex; });
+  return !as.needs?.some((k) => !holds(w, k)) && !wrong(as.men, 'm') && !wrong(as.women, 'f');
+}
+
+/**
+ * The last thing asked of every letter, new or old, as it is about to be handed over: is it true of this player? The words are read
+ * for what they take for granted (fits.ts): capos, a boss, men of his own, a son. A letter that could wait is not delivered at all if
+ * he hasn't got them. A crisis is always delivered, because somebody is dead whether the wording is right or not. In both, an answer
+ * that leans on something he hasn't got is taken off, as long as two that he can give are left.
+ */
+export function directorPasses(w: World, d: Decision, as: Casting = {}): boolean {
+  if ((CAN_WAIT[d.kind] !== undefined || d.kind.startsWith('st_')) && d.kind !== 'thread_beat') {   // a turn of a thread is waited on: it is always delivered
+    const no = wants(w, `${d.title}. ${d.text}`);
+    if (!directorCasts(w, as, d.ctx)) no.push('a different cast');
+    if (no.length) { ears.refused?.(w, d.kind, no); return false; }
+  }
+  const good = d.options.filter((o) => fits(w, `${o.label}. ${o.hint ?? ''}`));
+  if (good.length < d.options.length && good.filter((o) => !o.off).length >= 2) d.options = good;
+  return true;
+}
 
 /** Asked by raise() before a letter goes on the desk: true means the Director is holding it for later. */
 export function directorHolds(c: Ctx, kind: string, ctx: Record<string, number | string>): boolean {

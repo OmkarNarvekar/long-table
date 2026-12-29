@@ -5,7 +5,7 @@
 import { rules } from '../ext';
 import type { Outfit, Person, Thread, World } from '../types';
 import { age, has, isAlive, isJailed, loyalty, remember, skill, type Ctx } from '../world';
-import { first, nm } from '../text';
+import { first, nm, his, he, him } from '../text';
 import { beating } from '../acts';
 import { startScheme } from '../schemes';
 import { atWar } from '../ops';
@@ -24,7 +24,7 @@ const CAUSES: Cause[] = [
   { key: 'truck', hurt: 10, third: (a, b, oa, ob) => `A truck of ${oa.name}'s went missing between the pier and the warehouse, forty crates of Canadian whiskey and a driver who now says he was asleep. ${nm(a)} says it was ${nm(b)}'s men. ${ob.name} says it was the pier, and the pier says it was the driver.` },
   { key: 'bar', hurt: 8, third: (a, b, oa, ob) => `A bar owner on Cutler Street has been paying both ${oa.name} and ${ob.name}, and each is sure he's the only one. ${nm(a)} and ${nm(b)} turned up in his back room on the same Thursday, and the owner spent an hour hiding in the cellar with the pickles.` },
   { key: 'beaten', hurt: 12, third: (a, b) => `One of ${nm(a)}'s boys was beaten leaving a club in ${nm(b)}'s part of town. He says he didn't start it. He says he was only dancing. He's seventeen stone, with a broken nose, and nobody wants to be the one to say it to his face.` },
-  { key: 'runner', hurt: 8, third: (a, b) => `${nm(b)}'s men have been taking bets on ${nm(a)}'s corner, under his own awning. A runner was told to move along. He moved along to the nearest phone and made a call.` },
+  { key: 'runner', hurt: 8, third: (a, b) => `${nm(b)}'s men have been taking bets on ${nm(a)}'s corner, under ${his(a)} own awning. A runner was told to move along. He moved along to the nearest phone and made a call.` },
   { key: 'funeral', hurt: 6, third: (a, b, oa, ob) => `At a funeral on the south side the cars of ${oa.name} and ${ob.name} blocked each other in for twenty minutes, and neither driver would back up. The widow walked to the cemetery. ${nm(a)} and ${nm(b)} stood at the church door pretending not to see it.` },
   { key: 'cop', hurt: 10, third: (a, b) => `The sergeant who used to look away for ${nm(a)} has started looking at ${nm(a)}'s corners instead, and eating at a better restaurant. Somebody is paying him more. ${nm(a)} thinks it's ${nm(b)}, and has said so to the sergeant's wife.` },
   { key: 'job', hurt: 8, third: (a, b, oa, ob) => `${nm(b)} of ${ob.name} had a job planned, and ${nm(a)} of ${oa.name} would not let it stand. The street has heard both versions, and each is kinder to its teller.` },
@@ -108,12 +108,12 @@ const skirmish: Arc = {
     if (t.stage === 'incident') {
       if (ask) return {
         stamp: 'THE STREET', art: 'alley', me: true, title: `${oa.name} and ${ob.name}`,
-        text: `${cause.third(a, b, oa, ob)} ${you ? 'It is your corner, and your name is being said in rooms you are not in.' : `${first(a)} is one of yours, and he's come to you with his hat in his hands.`} The old men will want to know what you did about it. The other side will want to know what you didn't.`,
+        text: `${cause.third(a, b, oa, ob)} ${you ? 'It is your corner, and your name is being said in rooms you are not in.' : `${first(a)} is one of yours, and ${he(a)}'s come to you with ${his(a)} hat in ${his(a)} hands.`} The old men will want to know what you did about it. The other side will want to know what you didn't.`,
         opts: [
           { key: 'message', label: 'Send a message they will understand', hint: `Nerve ${nerve}. Somebody gets hurt, and they answer.`, w: 1, facts: { odds: pct(0.5 + (nerve - 8) * 0.04), basis: `Nerve ${nerve}`, good: 'they know you answered, and your crew sees it', bad: 'you were seen, and it is yours to answer for' },
             run: (c2) => { const ok = dice(c2, pct(0.5 + (nerve - 8) * 0.04)); grudge(ob, oa, ok ? 8 : 14); heatBy(t, ok ? 14 : 22); if (p && ok) p.standing += 1; go(c2, t, 'answer', [20, 45]); return ok ? `One of ${first(b)}'s boys went home with a split lip and a message, and walked into his mother's kitchen to explain it. Nobody saw who sent him, and everybody knew.` : `It went wrong. A man was seen, a car was remembered, and a little old lady on the second floor had the licence plate. ${first(b)} has the name now. It will be answered.`; } },
           { key: 'talk', label: `Send a man to talk to ${first(b)}`, hint: `Cunning ${cun}, or presence ${pres}. Quiet. It might work.`, w: 2, facts: { odds: pct(0.45 + (Math.max(cun, pres) - 8) * 0.035), basis: `${cun >= pres ? 'Cunning' : 'Presence'} ${Math.max(cun, pres)}`, good: 'the old men on both sides hear that you are reasonable', bad: 'they take it for fear' },
-            run: (c2) => { if (dice(c2, pct(0.45 + (Math.max(cun, pres) - 8) * 0.035))) { heatBy(t, -14); grudge(oa, ob, -4); go(c2, t, 'parley', [25, 50]); return `It went quietly, over espresso. ${first(b)} said it was his men and not his word, and that he would speak to them, and that he had a nephew who would be speaking to them hardest. No apology. None was needed.`; } heatBy(t, 8); go(c2, t, 'answer', [20, 45]); return `${first(b)} listened, nodded, stirred his coffee, and smiled. It was the smile of a man who has agreed to nothing and wants you to see him not agreeing.`; } },
+            run: (c2) => { if (dice(c2, pct(0.45 + (Math.max(cun, pres) - 8) * 0.035))) { heatBy(t, -14); grudge(oa, ob, -4); go(c2, t, 'parley', [25, 50]); return `It went quietly, over espresso. ${first(b)} said it was ${his(b)} men and not ${his(b)} word, and that ${he(b)} would speak to them, and that ${he(b)} had a nephew who would be speaking to them hardest. No apology. None was needed.`; } heatBy(t, 8); go(c2, t, 'answer', [20, 45]); return `${first(b)} listened, nodded, stirred ${his(b)} coffee, and smiled. It was the smile of a man who has agreed to nothing and wants you to see ${him(b)} not agreeing.`; } },
           { key: 'ignore', label: 'Let it lie, for now', hint: 'Nobody can say you started it. Some will say you let it start.', w: 2, run: (c2) => { heatBy(t, 6); if (p && !you) slight(c2.w, a, p, 'did_nothing', 5); go(c2, t, 'answer', [30, 60]); return 'You said it was not worth the trouble. The boys who work the street heard you say it, and you can count on them to remember it at the worst time.'; } },
         ],
       };
@@ -130,7 +130,7 @@ const skirmish: Arc = {
         opts: [
           { key: 'hit', label: 'Hit back, properly', hint: 'Somebody goes to hospital. The old men on both sides hear about it.', w: 1, run: (c2) => { grudge(ob, oa, 12); heatBy(t, 20); if (p) p.standing += 1; if (!t.done) go(c2, t, 'blood', [10, 30]); return `You sent men. A man was taken out of his car, spoken to at length, and put back in it a good deal worse. By morning everyone will know whose crew did it, because you wanted them to.`; } },
           { key: 'sitdown', label: 'Ask the old men for a sit-down', hint: 'It says you are reasonable. It might also say you are scared.', w: 2, run: (c2) => { heatBy(t, -8); go(c2, t, 'parley', [15, 35]); return 'You sent word upstairs that the two sides should meet. It will take a week, and a great many telephone calls, and somebody will want a favour.'; } },
-          { key: 'wait', label: 'Take it and wait', hint: 'It costs you standing with the boys who want a fight.', w: 1, run: (c2) => { heatBy(t, 4); if (p && !you) slight(c2.w, a, p, 'did_nothing', 4); go(c2, t, 'parley', [25, 50]); return 'You took it, and waited. Some of your men will not forgive it, and they will tell you in the club. Some will thank you in a year, if they are alive.'; } },
+          { key: 'wait', label: 'Take it and wait', hint: 'It costs you standing with the boys who want a fight.', w: 1, run: (c2) => { heatBy(t, 4); if (p && !you) slight(c2.w, a, p, 'did_nothing', 4); go(c2, t, 'parley', [25, 50]); return 'You took it, and waited. Some of the men will not forgive it, and they will tell you in the club. Some will thank you in a year, if they are alive.'; } },
         ],
       };
       return { stamp: 'THE STREET', art: 'car', title: 'The answer', text: '', opts: [
@@ -156,7 +156,7 @@ const skirmish: Arc = {
     // blood
     return { stamp: 'THE STREET', art: 'alley', title: 'Blood', text: '', opts: [
       mk('beating', 'A man is badly hurt', 1, (c2) => { beating(c2, has(a, 'hotblooded') || t.heat > 60 ? a : b, has(a, 'hotblooded') || t.heat > 60 ? b : a); grudge(oa, ob, 14); grudge(ob, oa, 14); close(c2, t, 'blood', 'Blood was drawn.'); news(c2, t, `A man of ${ob.name} was beaten almost to death behind a club on the south side. The street says it was ${oa.name}'s doing. The street is rarely wrong about this kind of thing, and never in a hurry to say so to a cop.`, 2, true); return `A man was beaten half to death on a Sunday night, after Mass, in his good coat. Everyone understands that the matter between ${oa.name} and ${ob.name} is no longer a matter between two crews.`; }, undefined),
-      mk('kill', 'A man is killed', t.heat >= 75 && (has(a, 'ruthless') || has(b, 'ruthless')) ? 1 : 0, (c2) => { startScheme(c2, 'murder', a, b, 'the skirmish', { noRecruit: true }); grudge(oa, ob, 20); grudge(ob, oa, 20); close(c2, t, 'killing', 'It ended in a killing.'); return `${nm(a)} has made up his mind about ${nm(b)}. The men who know him have stopped asking what he's doing Thursday.`; }, undefined),
+      mk('kill', 'A man is killed', t.heat >= 75 && (has(a, 'ruthless') || has(b, 'ruthless')) ? 1 : 0, (c2) => { startScheme(c2, 'murder', a, b, 'the skirmish', { noRecruit: true }); grudge(oa, ob, 20); grudge(ob, oa, 20); close(c2, t, 'killing', 'It ended in a killing.'); return `${nm(a)} has made up ${his(a)} mind about ${nm(b)}. The men who know ${him(a)} have stopped asking what ${he(a)}'s doing Thursday.`; }, undefined),
       mk('stand', 'Both sides stand down', 1.5, (c2) => { heatBy(t, -25); grudge(oa, ob, -6); close(c2, t, 'put away', 'They stood down.'); return 'Both sides stood down in the same week. Each claims the other blinked first. Each of them is lying, and each of them knows it.'; }, undefined),
     ] };
   },

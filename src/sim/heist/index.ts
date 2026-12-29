@@ -6,7 +6,7 @@ import { JOB } from '../data/jobs';
 import { raise } from '../events';
 import { approachOk, crewCandidates, jobCapacity, jobLoad, jobNoun, labelOf, loadOf, pickVictim, scoreHooks } from '../jobs';
 import { seedRng } from '../rng';
-import { first } from '../text';
+import { first, he, He, his } from '../text';
 import type { Job, Person, World } from '../types';
 import { nm } from '../text';
 import { age, isAlive, isInside, P, remember, type Ctx } from '../world';
@@ -163,7 +163,7 @@ function askMan(c: Ctx, job: Job, id: number): string {
   if (s.asked?.[id] === -1 || cand.word === 'no') return `${first(x)} has said no.`;
   const yes = rng.chance(Math.min(0.85, (cand.will + 6) / 24));
   (s.asked ??= {})[id] = yes ? 1 : -1;
-  if (!yes) { remember(w, pl.id, x.id, { kind: 'slight', act: 'turned_down_job', w: 4 }); return rng.pick([`${first(x)} said he would think about it. He has thought about it.`, `${first(x)} looked at his shoes for a while, and then said no.`, `"Not this one," said ${first(x)}, and did not say why.`]).replace(/\bhe\b/g, x.sex === 'f' ? 'she' : 'he').replace(/\bhis\b/g, x.sex === 'f' ? 'her' : 'his').replace(/\. He has/, x.sex === 'f' ? '. She has' : '. He has'); }
+  if (!yes) { remember(w, pl.id, x.id, { kind: 'slight', act: 'turned_down_job', w: 4 }); return rng.pick([`${first(x)} said ${he(x)} would think about it. ${He(x)} has thought about it.`, `${first(x)} looked at ${his(x)} shoes for a while, and then said no.`, `"Not this one," said ${first(x)}, and did not say why.`]).replace(/\bhe\b/g, x.sex === 'f' ? 'she' : 'he').replace(/\bhis\b/g, x.sex === 'f' ? 'her' : 'his').replace(/\. He has/, x.sex === 'f' ? '. She has' : '. He has'); }
   setPlan(c, job, { ...s.plan!, crew: [...s.plan!.crew, id] });
   return rng.pick([`${first(x)} is in.`, `"What time?" said ${first(x)}. That is a yes.`, `${first(x)} asked who else was coming, and then said all right.`]);
 }

@@ -104,7 +104,7 @@ export function callers(w: World): { k: Caller; label: string; hint: string }[] 
   return [
     ...(h ? [{ k: 'home' as const, label: `${nm(h)}, your ${kinLabel(w, pl, h) ?? 'cousin'}`, hint: 'You\'d sleep better for a month. It would be remembered on the day that you walk out.' }] : []),
     { k: 'law' as const, label: 'Your lawyer', hint: par !== undefined && par > w.day ? 'The parole board would see you about six weeks sooner.' : 'The guards would be told to leave you alone for a while.' },
-    ...(o ? [{ k: 'old' as const, label: `${nm(o)}'s messenger`, hint: `${nm(o)} would know that you're still ${his(o)} man. He'd bring three cartons.` }] : []),
+    ...(o ? [{ k: 'old' as const, label: `${nm(o)}'s messenger`, hint: `${nm(o)} would know that you're still ${his(o)} man. ${He(o)}'d bring three cartons.` }] : []),
     ...(m ? [{ k: 'mind' as const, label: `${nm(m)}, about the corner`, hint: `${He(m)} would remember whose it is, and you could tell ${him(m)} how to go about it.` }] : []),
   ];
 }
@@ -238,7 +238,7 @@ const friendSpec: EventSpec = {
     const p = makePerson(c, { sex: 'm', age: rng.int(27, 46), heritage: her, houseId: house.id, last: n, hood, tier: 'full', role: x.r === 'clerk' ? 'clerk' : x.r === 'mate' ? 'enforcer' : 'runner' }); house.name = n; house.head = p.id;
     p.skills[sk] = Math.min(18, Math.max(12, p.skills[sk] + 4)); gainTrait(w, p, 'didtime', 'inside, with you'); remember(w, p.id, me(w).id, { kind: 'bond', act: 'did_time_with', w: 24 }); cornerOf(w).won[p.id] = w.day + 12 * YEAR; deed(w, { friends: 5, love: 2 });
     chron(w, { kind: 'action', text: `${nm(p)}, who did time with you, came to live on your street.`, people: [me(w).id, p.id], houses: [me(w).houseId], weight: 1, public: false });
-    return `${nm(p)} came in and stood with his back to the wall, where he could see both doors. You were standing there too. It took a minute for either of you to notice.\n\nHe lives on your street now. He'd say yes to any post you offered him.`;
+    return `${nm(p)} came in and stood with ${his(p)} back to the wall, where ${he(p)} could see both doors. You were standing there too. It took a minute for either of you to notice.\n\nHe lives on your street now. ${He(p)}'d say yes to any post you offered ${him(p)}.`;
   },
 };
 

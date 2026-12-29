@@ -26,7 +26,7 @@ const living = (w: Ctx['w'], id: number | undefined) => { const q = P(w, id); re
 export const KIN: Story[] = stories([
   // ------------------------------------------------------------- the old man, the old woman
   {
-    key: 'old_parent', where: 'family', stamp: 'THE OLD PEOPLE', art: 'door', every: 30, weight: 2,
+    key: 'old_parent', men: ['brother'], where: 'family', stamp: 'THE OLD PEOPLE', art: 'door', every: 30, weight: 2,
     cast: (c, p) => {
       const { w, rng } = c;
       const olds = [living(w, p.father), living(w, p.mother)].filter((q): q is Person => !!q && ageOf(w, q) >= 70 && !isJailed(w, q));
@@ -146,7 +146,7 @@ export const KIN: Story[] = stories([
 
   // ------------------------------------------------------------- the brother in debt
   {
-    key: 'brother_debt', where: 'family', stamp: 'A DEBT', art: 'cards', every: 36, weight: 2,
+    key: 'brother_debt', men: ['rival'], where: 'family', stamp: 'A DEBT', art: 'cards', every: 36, weight: 2,
     cast: (c, p) => {
       const { w, rng } = c;
       const b = pickFrom(c, sib(w, p).filter((s) => s.sex === 'm' && !isJailed(w, s) && ageOf(w, s) >= 18 && ageOf(w, s) <= 65));
@@ -277,7 +277,7 @@ export const KIN: Story[] = stories([
 
   // ------------------------------------------------------------- the feast table
   {
-    key: 'feast_table', where: 'family', stamp: 'THE TABLE AT HOME', art: 'table', every: 24, weight: 2,
+    key: 'feast_table', men: ['a'], where: 'family', stamp: 'THE TABLE AT HOME', art: 'table', every: 24, weight: 2,
     cast: (c, p) => {
       const { w, rng } = c;
       const lonely = pickFrom(c, crew(w, p, (q) => q.spouse === undefined && ageOf(w, q) < 30 && !q.children.length));
@@ -303,7 +303,7 @@ export const KIN: Story[] = stories([
       const { w } = c;
       const p = me(c), a = per(c, x.a), b = bossOf(w, p);
       switch (String(x.kind)) {
-        case 'lonely': return [opt('ask', `"Tell ${a!.first} to come. He is family tonight."`, 'A small thing. Men remember small things.'), opt('no', '"Family only."', 'The way it has always been.')];
+        case 'lonely': return [opt('ask', `"Tell ${a!.first} to come. ${He(a!)} is family tonight."`, 'A small thing. Men remember small things.'), opt('no', '"Family only."', 'The way it has always been.')];
         case 'enemy': return [opt('ask', `"Ask ${a!.first}. It's ${feastDay(p.heritage)}. Even we can stand each other for one night."`, 'Maybe the beginning of the end of it. Maybe a scene at the table.'), opt('no', '"Not in my house."', 'The quarrel goes on another year.')];
         case 'boss': return b ? [opt('ask', `"Invite ${b.first} and his wife."`, 'An honour to have him. A risk, if it goes wrong at the table.'), opt('no', '"The boss has his own family."', 'Safer. Smaller.')] : [opt('no', 'Go on')];
         default: return [opt('no', 'Go on')];
@@ -390,7 +390,7 @@ export const KIN: Story[] = stories([
 
   // ------------------------------------------------------------- the brother who talks
   {
-    key: 'brother_talks', where: 'family', stamp: 'A WORRY', art: 'bar', every: 48, weight: 1.6,
+    key: 'brother_talks', men: ['brother'], where: 'family', stamp: 'A WORRY', art: 'bar', every: 48, weight: 1.6,
     cast: (c, p) => {
       const { w } = c;
       if (!inLife(p)) return;

@@ -235,7 +235,7 @@ export function perform(c: Ctx, m: Mine, cop: Person, key: string, arg: string |
     const q = P(w, Number(arg));
     if (!q || !isAlive(q)) return 'He has been found already, by somebody else.';
     q.hiding = undefined;
-    return `${who} had it in nine days. ${nm(q)} is in a rooming house on ${rng.pick(w.hoods[q.hood] ? ['the third floor back', 'the second floor, over a laundry', 'the top floor, with the blinds down'] : ['the third floor'])}, sending out for sandwiches. He tips badly, which is how they found him.`.replace('He tips', `${He(q)} tips`);
+    return `${who} had it in nine days. ${nm(q)} is in a rooming house on ${rng.pick(w.hoods[q.hood] ? ['the third floor back', 'the second floor, over a laundry', 'the top floor, with the blinds down'] : ['the third floor'])}, sending out for sandwiches. ${He(q)} tips badly, which is how they found ${him(q)}.`.replace('He tips', `${He(q)} tips`);
   }
   if (key === 'file') {
     const v = casesAgainst(w, m.o.id).find((x) => x.agency === 'police' && x.evidence.some((e) => !e.lost));

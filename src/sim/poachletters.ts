@@ -6,7 +6,7 @@ import { bump, leadOf } from './crews';
 import { infl } from './kit';
 import { jobNoun, meantJob } from './jobs';
 import { pairOf, poachHooks, rulingOdds, settle, takenLately } from './poach';
-import { first, He, he, him, his, nm, numberWord } from './text';
+import { first, He, he, him, his, nm, numberWord, theirs } from './text';
 import type { Person, Poaching } from './types';
 import { has, isAlive, isInside, loyalty, P, remember, skill, type Ctx } from './world';
 
@@ -104,7 +104,7 @@ export function wirePoach() {
           return `${nm(b)} heard you out with ${his(b)} eyes on the ball game. A job belongs to the man who does it, ${he(b)} said. ${T} laughed at that, and went on laughing after everybody had stopped.`;
         }
         bump(c.w, s.from.id, -3);
-        return `You let it go. ${T} nodded to you at the club on Friday, very friendly, and your own men saw ${him(s.taker)} do it.`;
+        return `You let it go. ${T} nodded to you at the club on Friday, very friendly, and the whole room saw ${him(s.taker)} do it.`;
       },
     },
     work_mine: {
@@ -112,7 +112,7 @@ export function wirePoach() {
       text: (c, x) => {
         const s = sides(c, x);
         if (!s) return gone;
-        return `“I had a man sitting in a car for three nights,” ${nm(s.from)} says. “Three nights. He goes in, and there's nothing there, because you were there Monday.” ${He(s.from)} has a list, on the back of a menu: ${times(takenLately(c.w, s.x))} in two years that were ${his(s.from)} and went to your crew. ${He(s.from)} hasn't taken ${his(s.from)} coat off.`;
+        return `“I had a man sitting in a car for three nights,” ${nm(s.from)} says. “Three nights. He goes in, and there's nothing there, because you were there Monday.” ${He(s.from)} has a list, on the back of a menu: ${times(takenLately(c.w, s.x))} in two years that were ${theirs(s.from)} and went to your crew. ${He(s.from)} hasn't taken ${his(s.from)} coat off.`;
       },
       options: (c, x) => {
         const s = sides(c, x), n = s ? owed(c, takenLately(c.w, s.x)) : 0, short = me(c).wealth < n;

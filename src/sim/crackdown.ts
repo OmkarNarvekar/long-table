@@ -9,7 +9,7 @@ import { YEAR, yearOf } from './calendar';
 import type { Agency, Crackdown, CrackStance, Investigation, Outfit, Person, SeatKind, Venue, World } from './types';
 import { chron, has, isAlive, isInside, nid, P, remember, skill, type Ctx } from './world';
 import { members } from './outfits';
-import { first, He, his, him, nm, numberWord } from './text';
+import { first, He, his, him, nm, numberWord, he } from './text';
 import { makePerson } from './gen';
 import { liveOutfits, newHouseFor } from './family';
 import { addEvidence, addHeat as personHeat, addOutfitHeat, addOutrage, casesAgainst, ensureLaw, fedSerious, openCase } from './law';
@@ -511,13 +511,13 @@ function burnInside(c: Ctx, cd: Crackdown, o: Outfit, ins: Person) {
   cd.will = clamp(cd.will + 10);
   addOutrage(w, 6, o.id);
   sendToPrison(c, ins, 'halloran', w.day + rng.int(90, 200), 'bribery', undefined, true);
-  ensureLaw(w).scandals.push({ day: w.day, text: `A member of ${cd.name} was arrested in his own office: ${nm(ins)}, who had been taking money from ${o.name}.` });
+  ensureLaw(w).scandals.push({ day: w.day, text: `A member of ${cd.name} was arrested in ${his(ins)} own office: ${nm(ins)}, who had been taking money from ${o.name}.` });
   w.metrics.scandals++;
   log(cd, 'shadow', w.day, `${nm(ins)}, who had been taking ${o.name}'s money, was arrested at ${his(ins)} own desk. ${He(ins)} has not said yet what ${he2(ins)} will trade for a shorter sentence.`);
   chron(w, { kind: 'scandal', head: 'Task force man arrested', text: `${nm(ins)} of ${cd.name} was led out of the federal building in handcuffs, accused of selling the task force's secrets to ${o.name}.`, people: [ins.id], houses: [ins.houseId], weight: 3, public: true });
   const inv = caseOf(w, cd);
   const boss = P(w, o.boss);
-  if (inv && inv.phase !== 'closed' && boss) addEvidence(inv, 'witness', boss.id, rng.int(5, 10), w.day, `${nm(ins)}, who says who paid him`, ins.id);
+  if (inv && inv.phase !== 'closed' && boss) addEvidence(inv, 'witness', boss.id, rng.int(5, 10), w.day, `${nm(ins)}, who says who paid ${him(ins)}`, ins.id);
 }
 
 const WEAKNESS: Record<string, string> = { gambler: 'owes a bookmaker in Steinway Corners more than a year of his salary', drinker: 'drinks his lunch, and his dinner', greedy: 'has a wife with expensive tastes and a salary that does not cover them', crooked: 'has taken money before', philanderer: 'keeps a girl in an apartment his wife does not know about' };
@@ -548,7 +548,7 @@ export function tryBuy(c: Ctx, cd: Crackdown, o: Outfit, by: Person, agentId?: n
     remember(w, agent.id, by.id, { kind: 'debt', act: 'offered_bribe', w: 10 });
     touchHolds();
     log(cd, 'shadow', w.day, `${cap(o.name)} has a man inside ${cd.name}. ${w.player.fog && me(w)?.outfitId !== o.id ? '' : `It is ${nm(agent)}.`}`.trim());
-    return `${nm(agent)} took the envelope in a church, counted it in the confessional, and said he would call when there was something to say. You have a man inside ${cd.name}.`;
+    return `${nm(agent)} took the envelope in a church, counted it in the confessional, and said ${he(agent)} would call when there was something to say. You have a man inside ${cd.name}.`;
   }
   (cd.bought ??= []).push(agent.id);
   cd.will = clamp(cd.will + 8);

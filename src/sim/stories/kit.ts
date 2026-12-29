@@ -9,11 +9,15 @@ import { makePerson, promote } from '../gen';
 import { raise } from '../events';
 import { PARISHES } from '../data/seats';
 import type { EventCtx, EventSpec } from '../events';
+import { directorCasts, type Casting } from '../director';
+import { fits, holds } from '../fits';
+import { realKin } from '../realkin';
+import { ownWords } from '../text';
 
 export type Where = 'family' | 'street' | 'table' | 'law' | 'inside' | 'era';
 export type X = EventCtx;
 
-export interface Story {
+export interface Story extends Casting {
   key: string;
   where: Where;
   /** How likely, against the other scenes that could happen this month. */
@@ -139,6 +143,18 @@ export function newKin(c: Ctx, p: Person, sex: 'm' | 'f', ageY: number, role = '
 /** A second scene that follows from the first, at once. */
 export function follow(c: Ctx, s: Story, x: X) {
   raise(c, storyKind(s.key), { ...x, me: c.w.player.charId, art: s.art, stamp: s.stamp }, true);
+}
+
+/** Who would do it for him: his own men, if any answer to him, and if not the men from the club. `n` for only some of them ("Two"). */
+export const lads = (c: Ctx, n = '') => (holds(c.w, 'men who answer to him') ? (n ? `${n} of your men` : 'Your men') : n ? `${n} men from the club` : 'The men from the club');
+
+/** The only way to cast a scene. It asks the scene for its people, and then asks whether they are who the words say they are. */
+export function castStory(c: Ctx, s: Story, p: Person): X | undefined {
+  const x = directorCasts(c.w, { needs: s.needs }, {}) ? s.cast(c, p) : undefined;
+  if (!x || !directorCasts(c.w, s, x)) return undefined;
+  // a scene the gate would turn away at the door is not cast, so that the month goes to another
+  const y = { ...x, me: p.id };
+  return fits(c.w, ownWords(c.w, realKin(c.w, `${s.title(c, y)}. ${s.text(c, y)}`))) ? x : undefined;
 }
 
 const ALL: Story[] = [];

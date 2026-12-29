@@ -46,6 +46,7 @@ Do not run the whole battery or repeat runs. After a change: `npx tsc -p .` and 
 - Every new feature or mechanic gets hover helpers on its labels, stats and ranks (`Hover` and `T`, recipe "A hover helper" in docs/HANDOFF.md). A tap opens them on a phone.
 
 - Read `docs/VOICE.md` before writing or rewriting any game text; `node scripts/voice-lint.mjs --files <files>` is its blacklist.
+- Every letter, scene and Corner story has to be true of the player who reads it: his rank, his men, his family, and he or she for everybody in it. Read "The Director's rule" in docs/HANDOFF.md, and run `npm run check:letters` after adding or changing any.
 - A letter that a player will see more than twice picks its title and opening with `anew` (`src/sim/again.ts`).
 - Game text uses British spelling, no em or en dashes, and short concrete declaratives in a quiet Puzo-like voice. The city and its names are final and original: no real mob, Godfather or triad names.
 - `src/headless/slips.ts` lints generated text for slips such as "1 things", doubled words, a/an, and leftover `undefined` or `{x}`. The headless checks run it, so new text is covered by the check for its area.

@@ -10,7 +10,7 @@ import { parish } from '../stories/kit';
 import { shopsOf } from '../proprietors';
 import { rankValue } from '../outfits';
 import { isFriend } from '../ties';
-import { first, He, he, him, his } from '../text';
+import { first, He, he, him, his, theirs } from '../text';
 import { luck, registerPlaces, type PlaceDef } from './kit';
 import { outfitFor } from './wants';
 
@@ -321,7 +321,7 @@ const LIST: PlaceDef[] = [
   {
     key: 'neutral', hours: 2, turns: 4, private: true, guard: 12, temper: 4,
     label: () => 'Somewhere neither of you is known',
-    hint: (_w, _me, x) => `Word is sent, and a place is agreed. Two men wait outside, one of yours and one of ${his(x)}.`,
+    hint: (_w, _me, x) => `Word is sent, and a place is agreed. Two men wait outside, one of yours and one of ${theirs(x)}.`,
     at: () => 'a lunch counter by the ferry',
     fits: (w, me, x) => loose(w, me, x) && x.houseId !== me.houseId && !wouldCome(w, me, x) && !under(me, x) && !(isLawman(w, x) && x.outfitId === null),
     block: (w, me, x) => (hatred(w, x.id, me.id) >= 70 ? `${first(x)} would not sit in a room with you.` : undefined),

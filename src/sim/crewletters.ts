@@ -114,7 +114,7 @@ export function wireCrews() {
       title: (c, x) => `${first(who(c, x))} wants to be with you`,
       text: (c, x) => {
         const m = who(c, x), s = ownerOf(c.w, m);
-        return `${nm(m)} waited by your car for forty minutes, in the wrong shoes for it. ${s ? `${He(m)}'s with ${nm(s)}, on paper. ${first(s)} takes his piece every Friday and couldn't tell you the name of ${his(m)} wife.`.replace('takes his', `takes ${his(s)}`) : `${He(m)}'s with nobody in particular.`} “I do my work with you anyhow,” ${he(m)} says. “I'd as soon it was official.”`;
+        return `${nm(m)} waited by your car for forty minutes, in the wrong shoes for it. ${s ? `${He(m)}'s with ${nm(s)}, on paper. ${first(s)} takes ${his(s)} piece every Friday and couldn't tell you the name of ${his(m)} wife.`.replace('takes his', `takes ${his(s)}`) : `${He(m)}'s with nobody in particular.`} “I do my work with you anyhow,” ${he(m)} says. “I'd as soon it was official.”`;
       },
       options: (c, x) => {
         const m = who(c, x), s = ownerOf(c.w, m), bar = whyNotOwn(c.w, m, true), price = era(c, 150);

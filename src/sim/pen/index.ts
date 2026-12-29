@@ -1,6 +1,7 @@
 // Doing time, month by month: the letters that ask him out into the yard, what an hour out there leaves behind it, what his rooms
 // bring in, and who plays what when he would sooner not. The rules of the hour are in hour.ts and of getting something done in
 // fix.ts. What it is made of is in docs/YARD.md.
+import { he, He } from '../text';
 import type { EventSpec } from '../events';
 import { evOpt as opt, raise, registerSpecs } from '../events';
 import { allowWait } from '../director';
@@ -194,7 +195,7 @@ const yardSpec: EventSpec = {
   title: (c, x) => { const pen = penOf(c.w); return pen && (pen.crews[x.k as CrewKey].grudge.me ?? 0) >= 5 ? anew(c, 'pen:t1', ['Somebody is waiting for you', 'They\'ve taken their cards in', 'Don\'t go out today']) : anew(c, 'pen:t2', ['Yard time', 'An hour of sky', 'The gate is open']); },
   text: (c, x) => {
     const pen = penOf(c.w); if (!pen) return gone; const k = x.k as CrewKey, b = bossName(pen, k), s = P(c.w, pen.sought);
-    const first = s ? `${s.first} ${s.last} has told people what he's going to do to you. He's going to do it out there, in front of everybody, because otherwise what's the use.` : anew(c, 'pen:call', [`${b}'s men are going out today, all of them, and two of them hate the cold.`, `“Is it true that you're leaving us the bench?” one of ${b}'s men asked you at breakfast. He wouldn't say where he'd heard it.`, `The yard is being cut up again. ${b} has been seen drawing it on a table with his finger, in the soup.`, `${b} sent word that he'd like to see you by the wall, for a talk. He sent it by the biggest man he's got.`]);
+    const first = s ? `${s.first} ${s.last} has told people what ${he(s)}'s going to do to you. ${He(s)}'s going to do it out there, in front of everybody, because otherwise what's the use.` : anew(c, 'pen:call', [`${b}'s men are going out today, all of them, and two of them hate the cold.`, `“Is it true that you're leaving us the bench?” one of ${b}'s men asked you at breakfast. He wouldn't say where he'd heard it.`, `The yard is being cut up again. ${b} has been seen drawing it on a table with his finger, in the soup.`, `${b} sent word that he'd like to see you by the wall, for a talk. He sent it by the biggest man he's got.`]);
     return `${first}\n\nYou've got an hour out there, and ${pen.crews.me.men.filter((m) => !m.boss && !m.back).length} men who'd stand with you.`;
   },
   options: (c) => [opt('go', 'Go out', 'You play the hour yourself. The clock stops until you come in.'), ...asking(c.w), opt('auto', 'Go out, and do what you usually do', 'It plays itself, in your usual manner, and you\'re told.'), opt('stay', 'Stay on the tier', 'Nobody can touch you in there. You\'d lose a place, and some of your name.')],

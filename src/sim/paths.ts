@@ -100,7 +100,7 @@ function oldWound(c: Ctx, house: House, victims: Person[], exclude: number | und
   const idx = ensureIndex(w); idx.alive.delete(gf.id); idx.full.delete(gf.id);
   killer.kills++;
   for (const v of victims) remember(w, v.id, killer.id, { kind: 'wound', act: 'killed_kin', w: v.born < day - 16 * YEAR ? 70 : 35, w0: 70, day, victim: gf.id, inherited: v.born < day - 16 * YEAR ? undefined : 1, witnesses: rng.int(2, 9), place: 'on the piers' });
-  chron(w, { kind: 'telling', text: `In the ${house.name} house they still set out a glass for ${gf.first} at Christmas. ${nm(killer)} killed him in ${yearOf(day)}, and is still alive, and still walks to Mass on Sundays.`, people: [gf.id, killer.id], houses: [house.id, killer.houseId], weight: 2, public: false, day: w.day - 2 });
+  chron(w, { kind: 'telling', text: `In the ${house.name} house they still set out a glass for ${gf.first} at Christmas. ${nm(killer)} killed ${him(gf)} in ${yearOf(day)}, and is still alive, and still walks to Mass on Sundays.`, people: [gf.id, killer.id], houses: [house.id, killer.houseId], weight: 2, public: false, day: w.day - 2 });
 }
 
 const maleFirst = (c: Ctx, her: Heritage, given?: string) => given?.trim() || undefined;
@@ -510,7 +510,7 @@ const friendsOf = (c: Ctx) => { const p = me(c); const r = ensureIndex(c.w).rels
 export const PATH_LETTERS: Record<string, EventSpec> = {
   pl_soldier: {
     title: () => 'Count twice',
-    text: (c) => { const p = me(c); const f = P(c.w, p.father); return `${evMonth(c)}. ${f ? `${nm(f)} put you to work on the numbers this spring. "Count twice," he told you. "Talk never." Then he smacked the back of your head so you would remember it.` : 'You run the numbers on the corner.'} Tonight the drop is heavy: a longshoreman hit for three hundred dollars, and the bank on Mulberry Wards will not pay out till somebody carries it the money first. Your father is at the club, losing at cards. The money is in a cigar box under the counter, and every kid on the stoop knows it.`; },
+    text: (c) => { const p = me(c); const f = P(c.w, p.father); return `${evMonth(c)}. ${f ? `${nm(f)} put you to work on the numbers this spring. "Count twice," ${he(f)} told you. "Talk never." Then ${he(f)} smacked the back of your head so you would remember it.` : 'You run the numbers on the corner.'} Tonight the drop is heavy: a longshoreman hit for three hundred dollars, and the bank on Mulberry Wards will not pay out till somebody carries it the money first. Your father is at the club, losing at cards. The money is in a cigar box under the counter, and every kid on the stoop knows it.`; },
     options: () => [opt('carry', '"Carry it yourself, tonight. Who robs a kid?"', 'Nerve. The streets between here and the bank are dark, and everybody knows what is in the box.'), opt('father', '"Wait for your father."', 'Safe. He will want to know why you needed him.'), opt('stoop', '"Get the boys off the stoop to walk with you."', 'Company, witnesses, and a favour you will owe.')],
     auto: () => 'carry',
     resolve: (c, _x, k) => {
@@ -543,7 +543,7 @@ export const PATH_LETTERS: Record<string, EventSpec> = {
     resolve: (c, _x, k) => {
       const { w } = c; const p = me(c); const b = bossOf(c); const o = outfitOf(c);
       if (!o || !b) return '';
-      if (k === 'earn') { const capo = members(w, o).filter((m) => m.rank === 'capo').sort((a, x) => x.standing - a.standing)[0]; if (capo) { p.capo = capo.id; p.mentor = capo.id; remember(w, capo.id, p.id, { kind: 'esteem', act: 'humble', w: 8 }); } return `${capo ? `You went to work for ${nm(capo)}, who said he would believe it when he saw it.` : 'You went to work.'} Your uncle nodded as if you had passed something.`; }
+      if (k === 'earn') { const capo = members(w, o).filter((m) => m.rank === 'capo').sort((a, x) => x.standing - a.standing)[0]; if (capo) { p.capo = capo.id; p.mentor = capo.id; remember(w, capo.id, p.id, { kind: 'esteem', act: 'humble', w: 8 }); } return `${capo ? `You went to work for ${nm(capo)}, who said ${he(capo)} would believe it when ${he(capo)} saw it.` : 'You went to work.'} Your uncle nodded as if you had passed something.`; }
       if (k === 'table') { p.skills.presence = Math.min(18, p.skills.presence + 1); p.standing += 4; for (const m of members(w, o)) if (m.rank === 'capo') remember(w, m.id, p.id, { kind: 'slight', act: 'never_earned_it', w: 6 }); return 'You stand behind his chair now, at the club and at the sit-downs. You hear everything. The capos have stopped talking when you come in.'; }
       for (const k2 of members(w, o).filter((m) => m.houseId === b.houseId && m.id !== b.id)) { const r = w.rels[`${k2.id}>${p.id}`]; if (r) for (const m of r.mems) if (m.act === 'never_earned_it') m.w *= 0.4; remember(w, k2.id, p.id, { kind: 'esteem', act: 'humble', w: 8 }); }
       return 'You took your cousins to the fights and paid for everything. It is a start.';

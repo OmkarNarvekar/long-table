@@ -10,8 +10,9 @@ import type { Person, World } from '../types';
 import { age, ensureIndex, has, isAlive, isInside, nid, P, remember, type Ctx } from '../world';
 import { CATCHES, LEFT, NEEDS, REFUSED, RETURNS } from './asks';
 import { CASES, MANNERS_IN, QUARRELS, QUARREL_YEARS, type Ans, type Who } from './cases';
-import { $, busy, cornerOf, deed, earn, era, fresh, lim, mark, me, odds, once, pct, purse, say, SEATS, spend, standIn, yr } from './kit';
+import { $, busy, cornerOf, deed, earn, era, fresh, lim, mark, me, odds, once, own, pct, purse, say, SEATS, spend, standIn, yr } from './kit';
 import { rules } from '../ext';
+import { fits as suitsHim } from '../fits';
 import { ownPlaces } from './raids';
 import type { Axis, Waiting } from './types';
 
@@ -52,7 +53,7 @@ function familiar(t: string, ps: (Person | undefined)[]): string {
 }
 /** What is said across the table, the same all month. */
 export function story(w: World, x: Waiting): { title: string; text: string } {
-  const s = plainStory(w, x); return { title: s.title, text: familiar(s.text, [P(w, x.who), P(w, x.about)]) };
+  const s = plainStory(w, x); return { title: s.title, text: familiar(own(w, s.text), [P(w, x.who), P(w, x.about)]) };
 }
 function plainStory(w: World, x: Waiting): { title: string; text: string } {
   const p = P(w, x.who)!, b = P(w, x.about), seat = MANNERS_IN.find(([t]) => t && has(p, t))?.[1] ?? [], plain = MANNERS_IN[MANNERS_IN.length - 1][1], pool = [...seat, ...plain], sit = tell(pool[(x.id * 7 + x.v) % pool.length], p);
@@ -102,11 +103,17 @@ export function options(w: World, x: Waiting): Opt[] {
     { key: 'two', label: `Find for ${b ? first(b) : 'the other one'}`, hint: '{f} came to you first, and wouldn\'t forget it.', f: fx('l2 f1 p-8'), out: q[3] },
     { key: 'both', label: 'Find a way that suits them both', hint: 'It takes some thinking. It may please nobody.', f: fx('l6 p7 ocunning'), out: `${q[4]}||You had a very good idea, and they both hated it. They went home together, agreeing about you.` },
   ]; }
-  return CASE.get(x.k)!.opts.map(toOpt);
+  // an answer that leans on men, or a capo, or a mother that he hasn't got isn't offered
+  const l = CASE.get(x.k)!.opts.map(toOpt), can = l.filter((o) => suits(w, o.label, o.hint, o.out));
+  return can.length >= 2 ? can : l;
 }
 
 // ---------------------------------------------------------------- who comes
 
+/** Is it true of the man who sits at this table? The words themselves say what they take for granted (fits.ts). Every story is asked before it is dealt. */
+export const suits = (w: World, ...words: string[]) => suitsHim(w, words.join(' '));
+/** Everything a case might say, but for its answers: those are looked at one by one, in `options`. */
+const wordsOf = (d: (typeof CASES)[number]) => [...d.tells, d.gone, d.well ?? '', d.ill ?? ''];
 const okYear = (w: World, from?: number, to?: number) => (from === undefined || yr(w) >= from) && (to === undefined || yr(w) <= to);
 const SHOP = new Set(['shopkeeper', 'baker', 'landlord']), WORK = new Set(['dockworker', 'clerk', 'idle', 'baker', 'guard']), NOT = new Set(['patrolman', 'sergeant', 'detective', 'captain', 'agent', 'prosecutor', 'judge', 'politician', 'official', 'bishop', 'priest', 'warden', 'child', 'editor']);
 function fits(w: World, p: Person, k: Who): boolean {
@@ -122,6 +129,12 @@ function fits(w: World, p: Person, k: Who): boolean {
     case 'parent': return a >= 32 && a < 62;
     default: return a >= 21;
   }
+}
+/** Does a story have to be told by a man, or by a woman? And the other one in it? */
+export function sexFor(key: string): ['m' | 'f' | undefined, 'm' | 'f' | undefined] {
+  if (key.startsWith('q:')) return Q_SEX[quarrel(key)[0]] ?? [undefined, 'm'];
+  const who = key.startsWith('n:') ? need(key).n[1] : CASE.get(key)!.who;
+  return [SEX[key] ?? (who === 'man' || who === 'young' || who === 'worker' ? 'm' : who === 'woman' || who === 'widow' ? 'f' : undefined), 'm'];
 }
 /** Where his people are: the neighbourhood of his table, and every other one where he has a place. */
 export const hoodsOf = (w: World): number[] => [...new Set([cornerOf(w).hood, ...ownPlaces(w).map((v) => v.hood)])];
@@ -139,7 +152,7 @@ function newcomer(c: Ctx, pool: Person[]): Omit<Waiting, 'since' | 'until'> | un
   const pickFor = (who: Who, sex?: 'm' | 'f') => { const l = from.filter((p) => fits(w, p, who) && (!sex || p.sex === sex)); return l.length ? rng.pick(l) : undefined; };
   const roll = rng.next();
   if (roll < 0.42) {
-    const list = CASES.filter((d) => okYear(w, d.from, d.to) && !heard(w, d.k) && (!d.for || (t && d.for.split(' ').includes(t))));
+    const list = CASES.filter((d) => okYear(w, d.from, d.to) && !heard(w, d.k) && (!d.for || (t && d.for.split(' ').includes(t))) && suits(w, ...wordsOf(d)));
     for (const d of rng.shuffle(list).sort((a, b) => Number(!!b.for) - Number(!!a.for)).slice(0, 5)) {
       const p = pickFor(d.who, SEX[d.k]); if (!p) continue;
       const about = d.tells.concat(d.opts.map((o) => o[4])).some((x) => x.includes('{x}')) ? outsider(c) : undefined;
@@ -147,14 +160,14 @@ function newcomer(c: Ctx, pool: Person[]): Omit<Waiting, 'since' | 'until'> | un
     }
   }
   if (roll < 0.62) {
-    const list = QUARRELS.map((q, i) => ({ q, i })).filter(({ q, i }) => !heard(w, `q:${i}`) && okYear(w, ...(QUARREL_YEARS[q[0]] ?? [])));
+    const list = QUARRELS.map((q, i) => ({ q, i })).filter(({ q, i }) => !heard(w, `q:${i}`) && okYear(w, ...(QUARREL_YEARS[q[0]] ?? [])) && suits(w, ...q));
     if (list.length) { const { q, i } = rng.pick(list), [a, b] = Q_SEX[q[0]] ?? [undefined, 'm'], p = pickFor('any', a), other = p && from.filter((x) => x.id !== p.id && x.houseId !== p.houseId && x.hood === p.hood && age(w, x) >= 21 && (!b || x.sex === b)); if (p && other?.length) { told(w, `q:${i}`); return { id, k: `q:${i}`, who: p.id, about: rng.pick(other).id, v: rng.int(0, 5) }; } }
   }
-  const ns = rng.shuffle(NEEDS.filter((n) => okYear(w, n[6], n[7]) && !k.recent.slice(-26).includes(`n:${n[0]}`)));
+  const ns = rng.shuffle(NEEDS.filter((n) => okYear(w, n[6], n[7]) && !k.recent.slice(-26).includes(`n:${n[0]}`) && suits(w, n[2], n[4], n[5])));
   for (const n of ns) {
     const p = pickFor(n[1]); if (!p) continue;
-    const cs = CATCHES.filter((q) => !k.recent.slice(-20).includes(`c:${q[0]}`) && !heard(w, `${n[0]}:${q[0]}`));
-    const q = rng.pick(cs.length ? cs : CATCHES);
+    const cs = CATCHES.filter((q) => !k.recent.slice(-20).includes(`c:${q[0]}`) && !heard(w, `${n[0]}:${q[0]}`) && suits(w, q[1], q[2]));
+    const q = rng.pick(cs.length ? cs : CATCHES.filter((y) => suits(w, y[1], y[2])));
     told(w, `n:${n[0]}`); told(w, `c:${q[0]}`); told(w, `${n[0]}:${q[0]}`);
     return { id, k: `n:${n[0]}:${q[0]}`, who: p.id, v: rng.int(0, 5) };
   }
@@ -199,7 +212,7 @@ function gone(c: Ctx, x: Waiting) {
   k.waiting = k.waiting.filter((y) => y !== x);
   if (x.back) { remember(w, p.id, me(w).id, { kind: 'slight', act: 'table_missed', w: 3 }); return; }
   const t = d ? tell(d.gone, p, b) : x.k.startsWith('q:') ? tell(`{n} and {x} settled it between them, over ${quarrel(x.k)[0]}. {f} has a black eye, and {x} has two.`, p, b) : tell(fresh(c, 'left', LEFT), p, b);
-  k.near.push({ d: w.day, t }); if (k.near.length > 14) k.near.shift();
+  k.near.push({ d: w.day, t: own(w, t) }); if (k.near.length > 14) k.near.shift();
   remember(w, p.id, me(w).id, { kind: 'slight', act: 'table_missed', w: 6 }); moveSentiment(w, p.hood, me(w).outfitId, -1.2, 0); deed(w, { love: -1 });
   if (d?.ill && rng.chance(0.6)) k.seeds.push({ k: x.k, o: 'ill', who: p.id, about: x.about, day: x.since, due: w.day + Math.round((YEARS[x.k] ?? 6) * YEAR * (0.7 + rng.next() * 0.6)) });
 }
@@ -210,7 +223,7 @@ const chanceOf = (w: World, o: Opt) => (o.f.skill ? odds(w, o.f.skill, 0.38) : 1
 export interface AnsView { key: string; label: string; hint: string; price?: number; odds?: string; block?: string; free?: boolean }
 export function answersTo(w: World, x: Waiting): AnsView[] {
   const p = P(w, x.who)!, b = P(w, x.about), k = cornerOf(w);
-  return options(w, x).map((o) => { const cost = o.f.cost ? era(w, o.f.cost) : 0; return { key: o.key, label: tell(o.label, p, b), hint: tell(o.hint, p, b), price: cost || undefined, odds: o.f.skill ? pct(chanceOf(w, o)) : undefined, free: o.free, block: !o.free && k.seats <= 0 ? 'The evening is over. There was time for three.' : cost > purse(w) ? 'You haven\'t got it on you.' : undefined }; });
+  return options(w, x).map((o) => { const cost = o.f.cost ? era(w, o.f.cost) : 0; return { key: o.key, label: own(w, tell(o.label, p, b)), hint: own(w, tell(o.hint, p, b)), price: cost || undefined, odds: o.f.skill ? pct(chanceOf(w, o)) : undefined, free: o.free, block: !o.free && k.seats <= 0 ? 'The evening is over. There was time for three.' : cost > purse(w) ? 'You haven\'t got it on you.' : undefined }; });
 }
 export function courtAct(c: Ctx, id: number, key: string): string {
   const { w, rng } = c, k = cornerOf(w), x = k.waiting.find((y) => y.id === id), no = busy(w);
@@ -218,11 +231,11 @@ export function courtAct(c: Ctx, id: number, key: string): string {
   const p = x && P(w, x.who), o = x && options(w, x).find((y) => y.key === key);
   if (!x || !isAlive(p) || !o) return 'There was nobody in the chair.';
   const b = P(w, x.about);
-  if (o.free) { x.n = 1; return tell(need(x.k).c[1], p, b); }
+  if (o.free) { x.n = 1; return own(w, tell(need(x.k).c[1], p, b)); }
   if (k.seats <= 0) return 'It got late. You have time for three people in an evening, and you have seen three.';
   const cost = o.f.cost ? era(w, o.f.cost) : 0;
   if (cost > purse(w)) return `It would be ${$(cost)}, and you haven't got it.`;
-  const ok = rng.chance(chanceOf(w, o)), [good, bad] = o.out.split('||'), text = tell(ok ? good : bad ?? good, p, b), m = ok ? 1 : 0.35;
+  const ok = rng.chance(chanceOf(w, o)), [good, bad] = o.out.split('||'), text = own(w, tell(ok ? good : bad ?? good, p, b)), m = ok ? 1 : 0.35;
   if (cost) spend(w, cost, `at the table, for ${nm(p)}`);
   if (o.f.gain) earn(w, era(w, o.f.gain), `at the table, from ${nm(p)}`);
   const a = Object.fromEntries(Object.entries(o.f.a).map(([q, n]) => [q, n! > 0 ? n! * m * 0.36 : n! * 0.36])) as Partial<Record<Axis, number>>;

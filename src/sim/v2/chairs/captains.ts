@@ -2,7 +2,7 @@
 // deal that neither boss knows about. One who earns on those streets is slow in a war there, and one who is too well liked is sent to the worst of it.
 import { warsOf } from '../../ops';
 import { diary } from '../../war';
-import { nm } from '../../text';
+import { nm, him } from '../../text';
 import { age, remember } from '../../world';
 import type { War } from '../../types';
 import { BORDER_T, POLICY, SLOW, WORST } from '../data/chairs';
@@ -44,7 +44,7 @@ export function monthly(c: Ctx) {
     for (const id of ct.slow[war.id]) { const p = P(w, id), f = rng.pick((war.fronts ?? []).filter((x) => x.ended === undefined)); if (isAlive(p) && f) f.push = (f.push ?? 0) + (p.outfitId === war.a ? -3 : 3); }
     for (const o of [w.outfits[war.a], w.outfits[war.b]]) {
       if (!isPower(w, o) || hands(w, o) || !rng.chance(0.05)) continue; const b = boss(w, o)!, p = capos(w, o).filter((x) => x.id !== w.player.charId && free(w, x) && x.standing > 45 && captain(w, x)?.k === 'chair').sort((x, y) => y.standing - x.standing)[0];
-      if (p && (has(b, 'paranoid') || has(b, 'envious') || loyalty(w, b.id, p.id) < 20)) { p.health = Math.max(20, p.health - rng.int(5, 30)); remember(w, p.id, b.id, { kind: 'slight', act: 'v2_worst_corner', w: 12 }); const t = put(w, WORST, { n: p }, p); jot(w, o, t, `${nm(b)} had heard people cheering, and it wasn't for him.`); diary(war, w.day, t); }
+      if (p && (has(b, 'paranoid') || has(b, 'envious') || loyalty(w, b.id, p.id) < 20)) { p.health = Math.max(20, p.health - rng.int(5, 30)); remember(w, p.id, b.id, { kind: 'slight', act: 'v2_worst_corner', w: 12 }); const t = put(w, WORST, { n: p }, p); jot(w, o, t, `${nm(b)} had heard people cheering, and it wasn't for ${him(b)}.`); diary(war, w.day, t); }
     }
   }
   for (const b of [...ct.borders]) {

@@ -9,8 +9,7 @@ import { die } from '../life';
 import { addHeat as hoodHeat, moveSentiment } from '../street';
 import {
   ageOf, alive, bond, bossOf, civilians, crew, dread, esteem, health, inLife, isAlive, kids, mark, marked, me, money, note, off, opt, outfitOf, owes,
-  pay, per, pickFrom, price, rep, short, sib, slight, spouseOf, standing, stories, variant, vary, wound, year, type Story, type Where,
-} from './kit';
+  pay, per, pickFrom, price, rep, short, sib, slight, spouseOf, standing, stories, variant, vary, wound, year, type Story, type Where, lads } from './kit';
 import { drink, game, gran, mainStreet, sunday } from './flavor';
 import { somebody } from '../somebody';
 import { ensureIndex } from '../world';
@@ -30,7 +29,7 @@ function era(key: string, from: number, to: number, s: Omit<Story, 'key' | 'wher
 
 export const TIMES: Story[] = stories([
   // ================================================================ the dry years
-  era('bathtub', 1920, 1932, {
+  era('bathtub', 1920, 1932, { needs: ['people of his own'],
     stamp: 'THE DRY YEARS', art: 'bar',
     cast: (c, p) => { const sp = spouseOf(c.w, p); const aunt = pickFrom(c, civilians(c.w, p, (q) => q.sex === 'f' && ageOf(c.w, q) >= 45, 30)); if (!aunt) return; return { woman: aunt.id, wife: sp?.id ?? '' }; },
     title: (c, x) => `${per(c, x.woman)!.first}'s bathtub`,
@@ -60,7 +59,7 @@ export const TIMES: Story[] = stories([
       return `${d.first} kissed you on both cheeks in front of everybody and did the Charleston in the kitchen. Your mother did not speak to you until Easter. Your daughter, a grown woman, will tell this story to her own daughters, as the moment she knew you were on her side.`;
     },
   }),
-  era('bank_run', 1929, 1933, {
+  era('bank_run', 1929, 1933, { needs: ['people of his own'],
     stamp: 'THE CRASH', art: 'vault',
     cast: (c, p) => (p.wealth > price(c.w, 500) ? { cost: Math.round(p.wealth * 0.4), bank: c.rng.pick(['the Mercantile Savings', 'the Borough Trust', 'the Bank of the United Wards', 'Halpern Brothers Savings']) } : undefined),
     title: (c, x) => `The line outside ${String(x.bank)}`,
@@ -68,14 +67,14 @@ export const TIMES: Story[] = stories([
     options: () => [opt('front', '"Send two men to the front of the line. And then to the manager\'s office."', 'Your money comes out. Everybody in the line will see whose men walked past them.'), opt('line', '(Stand in the line like everybody else.)', 'You may get it. You may not. The block will see you standing with them.'), opt('buy', '"Tell the manager I will hold my money in, and put more in, in front of everybody, if he does something for me after."', 'You keep the bank open, maybe. A bank that owes you.')],
     resolve: (c, x, k) => {
       const p = me(c), cost = Number(x.cost), bank = String(x.bank);
-      if (k === 'front') { sentiment(c, p, -5, 4); return `Your men walked past four hundred people to the door, and the policeman stepped aside, tipping his cap, and twenty minutes later they walked out again with a paper bag, whistling. ${bank} closed its doors at three o'clock. Four hundred people saw the paper bag.`; }
+      if (k === 'front') { sentiment(c, p, -5, 4); return `${lads(c)} walked past four hundred people to the door, and the policeman stepped aside, tipping his cap, and twenty minutes later they walked out again with a paper bag, whistling. ${bank} closed its doors at three o'clock. Four hundred people saw the paper bag.`; }
       if (k === 'line') { if (c.rng.chance(0.4)) { sentiment(c, p, 4, 0); return `You stood in the line for six hours, in the rain, between a baker and a woman with a baby, and got to the window at two-forty, and got out every cent. ${bank} closed at three. The baker didn't get his. You know his name. He knows yours, and he won't say it.`; } pay(p, cost); sentiment(c, p, 5, 0); return `You stood in the line for six hours between a baker and a woman with a baby who screamed the whole time. The doors closed at three, eleven people ahead of you. ${money(cost)}, gone, like everybody else's. The block won't forget you stood in that line with them. You won't forget the money, and the baker, who offered you a roll.`; }
       pay(p, cost / 2);
       if (c.rng.chance(0.5)) { p.wealth += cost; sentiment(c, p, 7, 1); rep(p, 'cunning', 3); note(c, p, `${nm(p)} walked into ${bank} in front of a crowd and deposited money, and the run on the bank stopped.`, [], 2, true); return `You walked to the front of the line with a briefcase and, in front of everyone, deposited cash. The line wavered. By evening it had gone home. ${bank} is still open, the only one on the avenue, and the manager has found, over the years, a great many ways to be grateful.`; }
       return `You deposited cash in front of everyone, and the line wavered, and then held. ${bank} closed two days later with your money and your gesture inside it. The manager wrote you a letter of apology from his sister's house in Ohio.`;
     },
   }),
-  era('last_run', 1933, 1933, {
+  era('last_run', 1933, 1933, { needs: ['people of his own'],
     stamp: 'REPEAL', art: 'crane', weight: 4,
     cast: (c, p) => (inLife(p) ? {} : undefined),
     title: () => 'The last night of the Dry Years',
@@ -90,7 +89,7 @@ export const TIMES: Story[] = stories([
     },
   }),
   // ================================================================ hard times
-  era('breadline', 1931, 1939, {
+  era('breadline', 1931, 1939, { needs: ['people of his own'],
     stamp: 'HARD TIMES', art: 'church',
     cast: (c) => ({ cost: price(c.w, 600) }),
     title: () => 'The line at the church',
@@ -105,17 +104,17 @@ export const TIMES: Story[] = stories([
       return 'The line got longer through the winter. You walked past it every morning on the way to the club, in your good coat, and stopped looking at it after the first week.';
     },
   }),
-  era('eviction', 1930, 1940, {
+  era('eviction', 1930, 1940, { men: ['man'], needs: ['people of his own'],
     stamp: 'HARD TIMES', art: 'street',
     cast: (c, p) => { const f = pickFrom(c, civilians(c.w, p, (q) => q.children.length >= 2 && ageOf(c.w, q) >= 30 && ageOf(c.w, q) <= 50, 40)); if (!f) return; return { man: f.id, cost: price(c.w, 120) }; },
     title: () => 'Furniture on the sidewalk',
     text: (c, x) => { const f = per(c, x.man)!; return `The marshals came for the ${f.last} family this morning: ${f.first}, the wife, four children. Their furniture is on the sidewalk on ${mainStreet(c.w, me(c))}: a bed, a table, a sewing machine, a picture of the Sacred Heart leaning against a lamppost. Every time the marshals carry something out, the neighbours carry it back in, and a woman in curlers is hitting a marshal with a rolled-up newspaper. The marshals have sent for the police.`; },
-    options: (c, x) => [off('rent', '"Pay the landlord. Every month they are behind, and two in advance."', `${money(Number(x.cost))}. The marshals go home.`, short(me(c), Number(x.cost))), opt('carry', '(Send the men from the club to help carry it back in.)', 'Your men on the side of the neighbours, against the law. The block will see it. So will the police.'), opt('none', '"It is not our fight."', 'The police come, and the furniture stays on the sidewalk.')],
+    options: (c, x) => [off('rent', '"Pay the landlord. Every month they are behind, and two in advance."', `${money(Number(x.cost))}. The marshals go home.`, short(me(c), Number(x.cost))), opt('carry', '(Send the men from the club to help carry it back in.)', 'The men on the side of the neighbours, against the law. The block will see it. So will the police.'), opt('none', '"It is not our fight."', 'The police come, and the furniture stays on the sidewalk.')],
     resolve: (c, x, k) => {
       const p = me(c), f = per(c, x.man);
       if (!f || !isAlive(f)) return;
       if (k === 'rent') { pay(p, Number(x.cost)); owes(c.w, f, p, 'favour_large', 18); sentiment(c, p, 6, 0); return `The marshals left at noon. The furniture went back up the stairs on the shoulders of the whole block, with the Sacred Heart carried last, like a procession. ${f.first} came to the club that night in his hat and could not speak, and he held your hand, and his wife sent a pie.`; }
-      if (k === 'carry') { sentiment(c, p, 7, 2); hoodHeat(c.w, p.hood, 4); addHeat(p, 3); owes(c.w, f, p, 'stood_up', 12); return `Your men carried the furniture back in as fast as the marshals carried it out, all afternoon, laughing, while the block cheered from the windows. When the police came, the sergeant looked at your men, and at the crowd, and decided he had somewhere else to be. The family is still there.`; }
+      if (k === 'carry') { sentiment(c, p, 7, 2); hoodHeat(c.w, p.hood, 4); addHeat(p, 3); owes(c.w, f, p, 'stood_up', 12); return `${lads(c)} carried the furniture back in as fast as the marshals carried it out, all afternoon, laughing, while the block cheered from the windows. When the police came, the sergeant looked at the men, and at the crowd, and decided he had somewhere else to be. The family is still there.`; }
       sentiment(c, p, -4, 0);
       return 'The police came at four and stood in front of the door, and the furniture stayed on the sidewalk until dark. In the morning it was gone, and so were the family, to a relative in another borough or to the shelter. The picture of the Sacred Heart was left against the lamppost for a week.';
     },
@@ -148,7 +147,7 @@ export const TIMES: Story[] = stories([
       return 'You took your hat off when you passed the window, like every man on the block, every day, until the war was over. Then you kept doing it. Some men did it for years, and nobody laughed.';
     },
   }),
-  era('ration_stamps', 1942, 1945, {
+  era('ration_stamps', 1942, 1945, { needs: ['people of his own'],
     stamp: 'THE WAR', art: 'paper',
     cast: (c, p) => { const sp = spouseOf(c.w, p); return { wife: sp?.id ?? '' }; },
     title: () => 'Meat on the table',
@@ -195,7 +194,7 @@ export const TIMES: Story[] = stories([
       return `The set came on a truck, and two men carried it up the stairs while the whole block watched. That night there were nineteen people in your front room watching a man in a cape throw another man out of a ring, and ${gran(p.heritage)} sat closest, and shouted the loudest. ${k === 'club' ? 'At the club, the men watch the fights on Fridays and stay until two, and tell each other things they would not have said before there was something else to look at.' : ''}`;
     },
   }),
-  era('veteran', 1946, 1952, {
+  era('veteran', 1946, 1952, { needs: ['people of his own'],
     stamp: 'HOME', art: 'bar',
     cast: (c, p) => { const v = pickFrom(c, [...crew(c.w, p, (q) => q.traits.includes('veteran')), ...civilians(c.w, p, (q) => q.sex === 'm' && q.traits.includes('veteran'), 30)]); if (!v) return; return { man: v.id }; },
     title: (c, x) => `${per(c, x.man)!.first} came home different`,
@@ -233,7 +232,7 @@ export const TIMES: Story[] = stories([
     },
   }),
   // ================================================================ exposure
-  era('hearings_home', 1957, 1967, {
+  era('hearings_home', 1957, 1967, { men: ['boss'],
     stamp: 'EXPOSURE', art: 'stage',
     cast: (c, p) => { const kid = pickFrom(c, kids(c.w, p).filter((k) => ageOf(c.w, k) >= 10 && ageOf(c.w, k) <= 18)); const b = bossOf(c.w, p) ?? (p.rank === 'boss' ? p : undefined); if (!kid || !b || !inLife(p)) return; return { kid: kid.id, boss: b.id }; },
     title: () => 'On television',
@@ -263,16 +262,16 @@ export const TIMES: Story[] = stories([
       return String(x.what) === 'civil' ? `${kid.first} went. In one of the towns, a sheriff's deputy who had been very rough with the marchers on Monday was very polite on Tuesday, after a telephone call from a man in Chicago who owed a man in New Harrow. ${kid.first} never knew why. You hope.` : `The draft board on the Concourse lost ${kid.first}'s file, in a filing cabinet that also held an envelope. ${kid.first} found out, eventually. ${He(kid)} was furious. ${He(kid)} was also not in the jungle.`;
     },
   }),
-  era('dark_city_65', 1965, 1965, {
+  era('dark_city_65', 1965, 1965, { needs: ['people of his own'],
     stamp: 'THE BLACKOUT', art: 'street', weight: 6,
     cast: () => ({}),
     title: () => 'The lights go out',
-    text: () => `At twenty-seven minutes past five on a Tuesday in November, every light in New Harrow went out at once: the avenue, the bridges, the towers on Exchange Hill, the subway in its tunnels. The whole city is dark under a full moon. People are directing traffic with flashlights and, in one case, a lit cigar. Nobody knows how long it will last. Your men are at the club, in the dark, with the candles somebody's mother lent them, waiting to hear what you want.`,
+    text: () => `At twenty-seven minutes past five on a Tuesday in November, every light in New Harrow went out at once: the avenue, the bridges, the towers on Exchange Hill, the subway in its tunnels. The whole city is dark under a full moon. People are directing traffic with flashlights and, in one case, a lit cigar. Nobody knows how long it will last. The men are at the club, in the dark, with the candles somebody's mother lent them, waiting to hear what you want.`,
     options: () => [opt('guard', '"Every man on the avenue, with flashlights. Nobody touches a store on our block."', 'The neighbourhood safe all night, under your protection.'), opt('help', '"Get the old people down from the top floors, and the people out of the subway."', 'A long night carrying strangers.'), opt('home', '"Everybody go home to their families. Eat something. Don\'t be heroes."', 'The night belongs to the city.')],
     resolve: (c, x, k) => {
       const p = me(c);
-      if (k === 'guard') { sentiment(c, p, 6, 3); return 'Your men stood on every corner of the avenue all night with flashlights, and not a window broke, and when the lights came back on at dawn the shopkeepers came out and shook their hands. The newspapers said the city had behaved beautifully. Your block behaved beautifully with some help.'; }
-      if (k === 'help') { sentiment(c, p, 7, 0); rep(p, 'honour', 3); return 'Your men carried an old man down eleven flights of stairs on a kitchen chair, complaining the whole way, and walked forty people out of a stuck subway train along the tracks with candles. One of the forty was a judge. He sent a case of good whiskey to the club with a card that said only "Thank you," and his name, and a number where he could be reached.'; }
+      if (k === 'guard') { sentiment(c, p, 6, 3); return `${lads(c)} stood on every corner of the avenue all night with flashlights, and not a window broke, and when the lights came back on at dawn the shopkeepers came out and shook their hands. The newspapers said the city had behaved beautifully. Your block behaved beautifully with some help.`; }
+      if (k === 'help') { sentiment(c, p, 7, 0); rep(p, 'honour', 3); return `${lads(c)} carried an old man down eleven flights of stairs on a kitchen chair, complaining the whole way, and walked forty people out of a stuck subway train along the tracks with candles. One of the forty was a judge. He sent a case of good whiskey to the club with a card that said only "Thank you," and his name, and a number where he could be reached.`; }
       for (const m of alive(c.w, [p.spouse ?? -1, ...p.children])) bond(c.w, m, p, 'was_there', 4);
       return `You walked home by moonlight and sat in the kitchen with the family and every candle in the house, and played ${game(p.heritage)} until the lights came back at dawn. Nine months later the maternity wards were full. Nobody could explain it. Everybody could.`;
     },
@@ -295,7 +294,7 @@ export const TIMES: Story[] = stories([
       return `You sat with ${kid.first} in the back room for nine days. On the tenth ${he(kid)} said ${he(kid)} was going for cigarettes, and did not come back until a month later, high, apologising. You will try again. You will go on trying.`;
     },
   }),
-  era('garbage', 1968, 1981, {
+  era('garbage', 1968, 1981, { needs: ['people of his own'],
     stamp: 'THE BAD YEARS', art: 'truck',
     cast: (c, p) => (inLife(p) ? { cost: price(c.w, 800) } : undefined),
     title: () => 'The garbage strike',
@@ -324,21 +323,21 @@ export const TIMES: Story[] = stories([
       return `A car takes ${o.first} to Mass, the market, the doctor, and a young man from the club walks ${him(o)} to the door and waits until it closes. ${He(o)} tells everybody on the block about the car. ${He(o)} is very proud of it.`;
     },
   }),
-  era('dark_city_77', 1977, 1977, {
+  era('dark_city_77', 1977, 1977, { needs: ['people of his own'],
     stamp: 'THE BLACKOUT', art: 'fire', weight: 6,
     cast: () => ({}),
     title: () => 'The lights go out again',
-    text: () => `Lightning hit the lines upstate on a hot night in July, and the city went dark again. It is not like the last time. Within an hour there are fires in Northmoor and crowds pulling the grates off stores on every avenue, and a man is wheeling a sofa down the middle of the street like it's the most natural thing in the world, and the police are nowhere. Your men are at the club with the lights from car headlamps, asking what you want.`,
+    text: () => `Lightning hit the lines upstate on a hot night in July, and the city went dark again. It is not like the last time. Within an hour there are fires in Northmoor and crowds pulling the grates off stores on every avenue, and a man is wheeling a sofa down the middle of the street like it's the most natural thing in the world, and the police are nowhere. The men are at the club with the lights from car headlamps, asking what you want.`,
     options: () => [opt('guard', '"Every man out with a bat. Nobody touches our block. Nobody."', 'Your block survives the night. Others will not.'), opt('take', '"There are warehouses full of televisions on the river road. Tonight they are anybody\'s."', 'Money in one night. A block that sees you looting with everyone else.'), opt('home', '"Everybody home. Lock the doors."', 'The night burns without you.')],
     resolve: (c, x, k) => {
       const p = me(c);
-      if (k === 'guard') { sentiment(c, p, 8, 4); rep(p, 'honour', 2); return 'Your men stood on the corners of the block with baseball bats until dawn, chewing gum, not talking. Two blocks away the avenue burned. Your block did not lose a window. The next week the shopkeepers paid early, every one, and some paid double, and the butcher cried.'; }
-      if (k === 'take') { p.wealth += price(c.w, 2000); sentiment(c, p, -4, 2); addHeat(p, 5); return 'By dawn your trucks had emptied two warehouses on the river road of televisions, stereos and a container of something nobody could identify. The block saw your trucks go by. They are not sure, any more, what you are for.'; }
+      if (k === 'guard') { sentiment(c, p, 8, 4); rep(p, 'honour', 2); return `${lads(c)} stood on the corners of the block with baseball bats until dawn, chewing gum, not talking. Two blocks away the avenue burned. Your block did not lose a window. The next week the shopkeepers paid early, every one, and some paid double, and the butcher cried.`; }
+      if (k === 'take') { p.wealth += price(c.w, 2000); sentiment(c, p, -4, 2); addHeat(p, 5); return 'By dawn four trucks had emptied two warehouses on the river road of televisions, stereos and a container of something nobody could identify. The block saw the trucks go by, and who was in the first one. They are not sure, any more, what you are for.'; }
       return 'You stayed home with the doors locked and the family around the kitchen table, listening to the sirens. In the morning, smoke was rising from Northmoor like a city at war. Your block was intact. Your block will remember you were not on it.';
     },
   }),
   // ================================================================ the reckoning
-  era('crack', 1984, 1994, {
+  era('crack', 1984, 1994, { needs: ['people of his own'],
     stamp: 'THE RECKONING', art: 'alley', weight: 3,
     cast: (c, p) => ({ v: variant(c, 2), crew: c.rng.pick(['the Crown Street boys', 'a Dominican crew from Fort Ashe', 'the Ashgrove Posse', 'kids from the projects by the river']) }),
     title: () => 'The corner',
@@ -349,7 +348,7 @@ export const TIMES: Story[] = stories([
     options: () => [opt('clear', '"Clear the corner. Tonight. Whatever it takes. I\'m not asking."', 'The old rules. A war with kids who have nothing to lose and don\'t know your name.'), opt('tax', '"They sell, they pay. Like everybody else. Money is money."', 'Money from the poison. The old women will never forgive it.'), opt('cops', '"Tell the precinct exactly where they keep it. Make a phone call. Use a handkerchief."', 'The police do your work. It is not how it was done.')],
     resolve: (c, x, k) => {
       const p = me(c);
-      if (k === 'clear') { rep(p, 'menace', 4); sentiment(c, p, 8, 6); addHeat(p, 8); hoodHeat(c.w, p.hood, 6); return c.rng.chance(0.6) ? `It was done in one night, the way things were done in the old days, with two cars and no talking, and it was in the newspapers for a week. The corner is empty. The old women walk to Mass again and one of them brought you a cake. On the next block over, two months later, the boys came back.` : `It was done, mostly. One of the boys from ${String(x.crew)} shot back, and one of your men is in the hospital with a bullet in his hip, complaining about the Jell-O. The corner is empty. The war isn't over. It just moved down the block, where it has more room.`; }
+      if (k === 'clear') { rep(p, 'menace', 4); sentiment(c, p, 8, 6); addHeat(p, 8); hoodHeat(c.w, p.hood, 6); return c.rng.chance(0.6) ? `It was done in one night, the way things were done in the old days, with two cars and no talking, and it was in the newspapers for a week. The corner is empty. The old women walk to Mass again and one of them brought you a cake. On the next block over, two months later, the boys came back.` : `It was done, mostly. One of the boys from ${String(x.crew)} shot back, and one of the men is in the hospital with a bullet in his hip, complaining about the Jell-O. The corner is empty. The war isn't over. It just moved down the block, where it has more room.`; }
       if (k === 'tax') { p.wealth += price(c.w, 2500); sentiment(c, p, -9, 2); rep(p, 'honour', -6); return 'The boys pay on Fridays, a kid in a hooded jacket handing an envelope to a man who once ran numbers for your father, and neither of them looks up. The money is very good. The old women have stopped nodding to you on the street, and the priest has stopped asking for the roof, and your own wife has stopped asking where it came from.'; }
       rep(p, 'honour', -2); standing(p, -2); sentiment(c, p, 3, 0); addHeat(p, -2);
       return `You had it passed to the precinct through a lawyer: the apartment, the stash, the times. The raid was on the news with a captain standing in front of a table of vials like a man with a fish he caught. The corner was empty for three weeks. Some of the old men at the club know where the precinct got it, and they don't look at you the same. One of them has stopped sitting in your chair.`;
@@ -368,7 +367,7 @@ export const TIMES: Story[] = stories([
       return `You went in by the kitchen door. The photograph of you going in by the kitchen door, past the dumpsters, with a cook in an apron holding it open, ran on page three under the headline HIDING. You can't win with these people. They've got a headline for everything, and the headline is always bigger than the story.`;
     },
   }),
-  era('tapes', 1983, 1998, {
+  era('tapes', 1983, 1998, { men: ['boss'],
     stamp: 'THE RECKONING', art: 'telephone',
     cast: (c, p) => { const b = bossOf(c.w, p) ?? crew(c.w, p, (q) => ['capo', 'underboss'].includes(q.rank))[0]; if (!b || !inLife(p)) return; return { boss: b.id }; },
     title: () => 'The tapes',
@@ -383,7 +382,7 @@ export const TIMES: Story[] = stories([
       return `You wrote it down, in your head, every word of reel thirty-one, and you know it by heart now, like the Hail Mary. You said it once in the shower, to the tiles. There'll be a time. There's always a time. You can wait. You've got the patience of a man with a long lease.`;
     },
   }),
-  era('developer', 1985, 2012, {
+  era('developer', 1985, 2012, { needs: ['people of his own'],
     stamp: 'THE CITY', art: 'crane',
     cast: (c) => { const q = somebody(c, { sex: 'm', roles: ['lawyer', 'clerk', 'landlord', 'politician', 'shopkeeper'], age: [32, 68], also: (z) => z.hood !== me(c).hood }); return q && { cost: price(c.w, 30000), who: q.id, name: nm(q) }; },
     title: () => 'An offer for the old block',
@@ -406,7 +405,7 @@ export const TIMES: Story[] = stories([
     options: (c, x) => [opt('consult', '"Tell him I\'ll consult. For the right money. And I want a say in the casting."', `${money(Number(x.cost))}. Your life, made into something with music over it.`), opt('sue', '"Get the lawyers. All of them. And the one who does the cousin\'s taxes."', 'Expensive. Slow. A great deal more publicity.'), opt('ignore', '"Nobody who knows anything reads those books. Ignore it."', 'True. Everybody else does.')],
     resolve: (c, x, k) => {
       const p = me(c), r = per(c, x.man);
-      if (k === 'consult') { p.wealth += Number(x.cost); addHeat(p, 4); return `The series ran for five seasons. The man who plays the character who isn't you, and is, is very handsome and talks with an accent from nowhere, and his hair never moves. You watch it on Sunday nights with the grandchildren, who think it's hilarious, and you have to admit some of it is. You laughed at the funeral scene. You told nobody.`; }
+      if (k === 'consult') { p.wealth += Number(x.cost); addHeat(p, 4); return `The series ran for five seasons. The man who plays the character who isn't you, and is, is very handsome and talks with an accent from nowhere, and his hair never moves. You watch it on Sunday nights with the family, who think it's hilarious, and you have to admit some of it is. You laughed at the funeral scene. You told nobody.`; }
       if (k === 'sue') { pay(p, price(c.w, 2000)); addHeat(p, 2); return 'The lawsuit lasted three years and put the book back on the bestseller list twice, which the lawyers say is a funny way to win. In the end the publisher settled for an amount neither side will discuss and a correction on page two hundred and twelve that nobody has ever read, including the lawyers.'; }
       if (r && isAlive(r)) wound(c.w, p, r, 'sold_out', 14);
       return `You never read it. ${kids(c.w, p).some((q) => kids(c.w, q).length) ? 'Your grandchildren' : 'The boys at the club'} did, and your ${kids(c.w, p).some((q) => q.sex === 'f') ? 'daughter' : 'barber'}, and the man at the newsstand, and the waiter at the restaurant, who brings your coffee now with a look that says he knows things about you, and some of them are even true. He tips his head at the cake. He's never done that before.`;
@@ -441,7 +440,7 @@ export const TIMES: Story[] = stories([
       return 'Nobody in the warehouse liked money that much. The man you sent to ask is now a witness, with a lawyer and a very bad haircut. The coat has been sent to a laboratory in another state, in a box with a ribbon on it.';
     },
   }),
-  era('newcomers', 1990, 2019, {
+  era('newcomers', 1990, 2019, { needs: ['people of his own'],
     stamp: 'THE CITY', art: 'table', weight: 1.5,
     // one of the new outfits really has a young man like this, or nobody comes
     cast: (c, p) => { if (!inLife(p)) return undefined; const NEW = ['albanian', 'colombian', 'russian', 'dominican', 'puertorican']; const q = pickFrom(c, [...ensureIndex(c.w).alive].map((id) => c.w.people[id]).filter((z) => z.sex === 'm' && z.outfitId !== null && z.outfitId !== p.outfitId && NEW.includes(z.heritage) && !NEW.slice(0, 4).includes(p.heritage) && ageOf(c.w, z) >= 20 && ageOf(c.w, z) <= 42 && !isJailed(c.w, z))); const o = q && outfitOf(c.w, q); return q && o ? { man: q.id, who: o.name, name: nm(q) } : undefined; },

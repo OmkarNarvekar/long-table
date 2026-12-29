@@ -298,7 +298,7 @@ const turnSpec: EventSpec = {
     if (x.what === 'face') {
       const v = volunteers(w, m, 8).filter((q) => q.rank === 'soldier')[0] ?? volunteers(w, m, 1)[0], rv = rivalFor(w, m), n = cost(w, m.top ? 700 : 260), keep = cost(w, 220), no = short(w, keep), no2 = short(w, n);
       return [
-        ...(v ? [{ ...opt('own', `“Arrest ${first(v)}”`, `${nm(v)} does about half a year, and has his picture in the paper. ${money(keep)} for his people.`.replace(/\bhis\b/g, his(v)), no), off: !!no }] : []),
+        ...(v ? [{ ...opt('own', `“Arrest ${first(v)}”`, `${nm(v)} does about half a year, and has ${his(v)} picture in the paper. ${money(keep)} for ${his(v)} people.`.replace(/\bhis\b/g, his(v)), no), off: !!no }] : []),
         ...(rv ? [opt('rival', `Tell ${him(p)} where ${rv.name} will be on Thursday`, `A big one, and it costs you nothing. If ${rv.name} learn who said so, it will cost you a good deal.`)] : []),
         { ...opt('money', `Buy ${him(p)} the mayor's brother-in-law instead (${money(n)})`, 'He sells insurance, and he isn\'t much, but the mayor has to eat with him.', no2), off: !!no2 },
         opt('no', `“You'll have to win on your looks”`, `${His(p)} chances go down, and ${he(p)}'ll remember being told.`),

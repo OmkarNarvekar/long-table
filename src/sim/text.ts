@@ -24,6 +24,8 @@ export const he = (p: Person) => (p.sex === 'm' ? 'he' : 'she');
 export const his = (p: Person) => (p.sex === 'm' ? 'his' : 'her');
 export const His = (p: Person) => (p.sex === 'm' ? 'His' : 'Her');
 export const him = (p: Person) => (p.sex === 'm' ? 'him' : 'her');
+/** Something is his, or hers. */
+export const theirs = (p: Person) => (p.sex === 'm' ? 'his' : 'hers');
 export const man = (p: Person) => (p.sex === 'm' ? 'man' : 'woman');
 
 export function street(w: World, rng: Rng, hood: number): string {
@@ -64,19 +66,23 @@ export function rankPhrase(w: World | undefined, p: Person): string {
   const n = rankName(w, p);
   return p.rank === 'boss' || p.rank === 'underboss' || p.rank === 'consigliere' ? `the ${n}` : `${an(n)} ${n}`;
 }
+const YOUR_CAPO = /\b([Yy])our (?:own )?capo\b/g;
 /** A capo and the men above him have no "your capo". A letter that says so is put right for them: the man above a capo, an underboss or a
  *  consigliere is the boss, and a boss has an underboss to speak of, or nobody. Letters are written for the commonest reader, a soldier. */
 export function notYourCapo(rank: string | undefined, s: string): string {
   if (!s || !rank || !['capo', 'underboss', 'consigliere', 'boss'].includes(rank)) return s;
   const to = rank === 'boss' ? 'underboss' : 'boss';
-  return s.replace(/\b([Yy])our capo\b/g, (_m, y: string) => (y === 'Y' ? (rank === 'boss' ? 'Your underboss' : 'The boss') : (rank === 'boss' ? 'your underboss' : 'the boss')));
+  return s.replace(YOUR_CAPO, (_m, y: string) => (y === 'Y' ? (rank === 'boss' ? 'Your underboss' : 'The boss') : (rank === 'boss' ? 'your underboss' : 'the boss')));
 }
 /** A letter written in the Italian words ("your capo", "the consigliere"), put into the words of the player's own outfit.
  *  Only the three words that mean nothing else are touched, and only in the player's outfit: the rest of a letter is left alone. */
 export function ownWords(w: World, s: string): string {
   const pl = w.people[w.player.charId], o = pl && pl.outfitId !== null ? w.outfits[pl.outfitId] : undefined;
-  const above = s && rules.above(w);
-  s = above ? s.replace(/\b([Yy])our capo\b/g, (_m, y: string) => (y === 'Y' ? Cap(above) : above)) : notYourCapo(pl?.rank, s);
+  if (!s) return s;
+  // a man whose capo is dead or gone, or who never had one, has somebody else to answer to, or nobody
+  const over = pl && pl.capo !== undefined && pl.capo !== pl.id ? w.people[pl.capo] : undefined, low = pl && !['capo', 'underboss', 'consigliere', 'boss'].includes(pl.rank);
+  const above = rules.above(w) ?? (low && (!over || over.died !== undefined) ? (o && pl.rank !== 'none' ? 'the boss' : 'whoever has work to give') : undefined);
+  s = above ? s.replace(YOUR_CAPO, (_m, y: string) => (y === 'Y' ? Cap(above) : above)) : notYourCapo(pl?.rank, s);
   if (!o || o.heritage === 'italian' || !s) return s;
   const pick = (rank: 'capo' | 'consigliere' | 'underboss', plural: boolean, up: boolean) => { const t = titleOf(o.heritage, rank); const x = t ? (plural ? t.many : t.one) : rank; return up ? x.charAt(0).toUpperCase() + x.slice(1) : x; };
   return s
@@ -228,6 +234,8 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
   const yours = subj.id === w.player.charId && subj.id !== holder.id && !(orig && orig.id !== subj.id);
   const his = (p: Person) => (yours && p.id === subj.id ? 'your' : hisOf(p)), him = (p: Person) => (yours && p.id === subj.id ? 'you' : himOf(p)), he = (p: Person) => (yours && p.id === subj.id ? 'you' : heOf(p));
   const kin = victim && victim.id !== holder.id ? (kinLabel(w, holder, victim) ?? null) : null;
+  /** The same one, doing something: "he", where vref says "him". */
+  const vsub = !victim || victim.id === holder.id ? (you ? 'you' : he(holder)) : victim.id === w.player.charId ? 'you' : nm(victim);
   const vref = victim ? (victim.id === holder.id ? (you ? 'you' : him(holder)) : victim.id === w.player.charId ? 'you' : kin ? `${you ? 'your' : his(holder)} ${kin} ${victim.first}` : nm(victim)) : (you ? 'you' : him(holder));
   const doer = orig && orig.id !== subj.id ? `${nm(orig)}, ${subj.sex === 'm' ? 'whose blood ' + subj.first + ' carries' : 'of ' + subj.first + '\'s blood'},` : yours ? 'You' : nm(subj);
   // the same two people inside a sentence, for the lines that do not start with the one who did it
@@ -465,7 +473,7 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     took_street: `${doer} said in ${yr} that ${vposs} street was not to be bothered, and it has not been.`,
     squeezed_by_place: `${doer} told ${vref} in ${yr} that the envelope was light, and named the right figure.`,
     ended_quarrel: `${doer} sat between ${vref} and an old quarrel in ${yr} until there was nothing left of it.`,
-    spoke_for_life: `${doer} said in ${yr} that ${vref} was not to be touched. It was one sentence, and it held.`,
+    spoke_for_life: `${doer} said in ${yr} that ${vsub} was not to be touched. It was one sentence, and it held.`,
     vowed: `${doer} let ${vref} know in ${yr} that there would be something done about it.`,
     spoke_against_quietly: `${doer} said something against another man in ${yr}, very gently, and ${hh} noticed how gently.`,
     made_second: `${doer} put ${vref} in the chair next to ${his(subj)} own in ${yr}.`,
@@ -616,8 +624,8 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     won_at_cards: `${doer} took ${vposs} money at cards in ${yr}, and counted it twice, slowly, in front of ${vref}.`,
     lost_at_cards: `${doer} lost to ${vref} at cards in ${yr}, paid on the spot, and made a joke of it. The joke cost ${him(subj)} a week of sleep.`,
     flattered: `${doer} said in ${yr}, in front of people, that there was never a man like ${vref}. It was the best Christmas toast anybody had heard.`,
-    heard_worse: `${doer} was the subject of a story ${vref} heard in ${yr}, over a plate of clams, from somebody who hated to bring it up.`,
-    stole_credit: `${doer} told the table in ${yr} about a job ${vref} did, and told it as his own.`,
+    heard_worse: `${doer} was the subject of a story ${vsub} heard in ${yr}, over a plate of clams, from somebody who hated to bring it up.`,
+    stole_credit: `${doer} told the table in ${yr} about a job ${vsub} did, and told it as his own.`,
     whispered: `${doer} went to the boss in ${yr} with a story about ${vref}, and it was traced back to the chair it came from.`,
     blamed_him: `${doer} put ${vref} in the frame for a mistake of ${his(subj)} own, in ${yr}.`,
     set_at_odds: `${doer} said something about ${vref} in ${yr}. At least, that is how it was told.`,
@@ -631,10 +639,10 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     // the work
     pulled_off_job: `${doer} pulled off a job with ${vref} in ${yr}, and the two of them split a lobster, and have not mentioned it since.`,
     worked_together: `${doer} and ${vnom} did a piece of work together in ${yr}, and nobody talks about it. That is the kind of job it was.`,
-    botched_job: `${doer} botched a job ${vref} was on, in ${yr}, and spent a week in a different borough.`,
+    botched_job: `${doer} botched a job ${vsub} was on, in ${yr}, and spent a week in a different borough.`,
     left_holding: `${doer} left ${vref} holding the bag on a job in ${yr}, and the bag was heavy, and smelled of fish.`,
     turned_down_job: `${doer} turned ${vref} down for a piece of work in ${yr}, with a story about a bad knee.`,
-    took_our_work: `${doer} did a job in ${yr} that ${vref} had put aside, and sent over a box of pastry afterwards, and the pastry was yesterday's.`,
+    took_our_work: `${doer} did a job in ${yr} that ${vsub} had put aside, and sent over a box of pastry afterwards, and the pastry was yesterday's.`,
     let_it_ride: `${doer} heard ${vref} out in ${yr} about the work going to another crew, said something would be done, and went back to ${his(subj)} soup.`,
     let_job_go: `${doer} let a piece of work ${vnom} offered go to waste in ${yr}, and a rival picked it up and was seen wearing a new coat.`,
     fair_end: `${doer} gave ${vref} a fair end of a job in ${yr}, and counted it out on the table in front of the crew.`,
@@ -658,7 +666,7 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     robbed_the_place: `${doer} robbed ${vref}${at} in ${yr}, to ${you ? 'your' : his(holder)} face.`,
     decent_on_a_job: `${doer} robbed the place where ${vref} worked, in ${yr}, and was decent about it.`,
     showed_mercy: `${doer} showed ${vref} mercy in ${yr}, when ${he(subj)} did not have to, and went home and was quiet at dinner.`,
-    took_rent: `${doer} took what ${vref} had, and took it hard, in ${yr}, down to the clock off the wall.`,
+    took_rent: `${doer} took what ${vsub} had, and took it hard, in ${yr}, down to the clock off the wall.`,
     stood_by_me: `${doer} stood by ${vref} when a job went wrong, in ${yr}, and drove the car with one wheel on the curb.`,
     drove_for_me: `${doer} drove ${vref} out of trouble in ${yr}, at a speed the Ford had never known.`,
     // the deniables
@@ -668,7 +676,7 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     took_my_part: `${doer} stood up for ${vref} in ${yr}, when somebody had laid a hand on ${vref === 'you' ? 'you' : 'one of the help'}.`,
     visit_seen: `${doer} gave ${vref} the chair on visiting day in ${yr}, and there was only the one chair.`,
     visit_missed: `${doer} left ${vref} standing in the corridor in ${yr}, three visiting days running.`,
-    did_time_with: `${doer} and ${vref} did time together, and walked round the same yard until ${yr}.`,
+    did_time_with: `${doer} and ${vsub} did time together, and walked round the same yard until ${yr}.`,
     table_helped: `${doer} saw ${vref} at the table in ${yr}, and did what was asked.`,
     table_refused: `${doer} heard ${vref} out in ${yr}, to the end, and said no.`,
     table_missed: `${doer} kept ${vref} waiting in ${yr}, two evenings running, and never looked over.`,
@@ -676,14 +684,14 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     spoke_up: `${doer} answered ${vref} back in ${yr}, in front of a waiter.`,
     paid_over: `${doer} sent ${vref} more than was asked in ${yr}, six months running.`,
     brought_him_in: `${doer} had an idea in ${yr}, and told ${vref} about it before doing it.`,
-    showed_them_up: `${doer} filled the envelope so fat in ${yr} that ${vref} had to explain ${vref === 'you' ? 'your' : his(holder)} own.`,
+    showed_them_up: `${doer} filled the envelope so fat in ${yr} that ${vsub} had to explain ${vsub === 'you' ? 'your' : his(holder)} own.`,
     wrongly_called: `${doer} called ${vref} a thief in ${yr}, in front of the others, and it was somebody else.`,
     beaten_for_it: `${doer} had ${vref} taken down to the cellar in ${yr}, over what was missing from the drawer.`,
     shrugged_off: `${doer} left ${vref} to it in ${yr}, and went in to dinner.`,
     kept_at_post: `${doer} kept ${hm} standing at another man's door in ${yr}, and said it suited ${hm}.`,
     hung_out: `${doer} let ${vref} take the fall alone in ${yr}, and sent a fruit basket to the jail.`,
     silenced: `${doer} had ${vref} silenced in ${yr}, and the church bells went on ringing.`,
-    gave_alibi: `${doer} swore ${vref} was somewhere else, in ${yr}, with ${his(subj)} hand on a Bible ${he(subj)} had never opened.`,
+    gave_alibi: `${doer} swore ${vsub} was somewhere else, in ${yr}, with ${his(subj)} hand on a Bible ${he(subj)} had never opened.`,
     // wars and crackdowns
     shot_down_kin: `${doer}'s task force shot ${vref} down in ${yr}, in front of a bakery, and left the door open.`,
     fed_to_feds: `${doer} gave ${you ? 'your' : his(holder)} people to the government in ${yr}, in a nice suit, with a nice smile.`,
@@ -695,14 +703,14 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     came_up_short: `${doer} came up short when the family needed it, in ${yr}, and was told so in front of a priest.`,
     stood_behind_chair: `${doer} stood behind ${vposs} chair at a sit-down, in ${yr}, and did not say a word, and did not need to.`,
     noticed_nerve: `${doer} noticed that ${vnom} came to a sit-down with empty hands, in ${yr}, and decided it was either courage or stupidity.`,
-    covered_for_me: `${doer} swore ${vref} was at ${his(subj)} table the night the police came asking, in ${yr}, and described the soup.`,
+    covered_for_me: `${doer} swore ${vsub} was at ${his(subj)} table the night the police came asking, in ${yr}, and described the soup.`,
     refused_alibi: `${doer} would not swear to where ${vnom} had been that night, in ${yr}, and went home early.`,
     took_the_boy: `${doer} took ${vposs} boy in hand when nobody else would, in ${yr}, and taught him to tie a tie.`,
     carried_envelope: `${doer} carried an envelope across town for ${vref} and asked nothing, in ${yr}, and did not peek, much.`,
-    opened_envelope: `${doer} opened an envelope that ${vref} had sealed, in ${yr}, and put it back with a steaming kettle and a worried face.`,
+    opened_envelope: `${doer} opened an envelope that ${vsub} had sealed, in ${yr}, and put it back with a steaming kettle and a worried face.`,
     christening_gift: `${doer} came to the christening with a gift that was noticed, in ${yr}: a silver cup with the baby's name misspelled, which made it more precious.`,
     skipped_christening: `${doer} was not at the christening, in ${yr}, and everybody saw the empty place, and somebody put a hat on it.`,
-    outshone: `${doer} gave more at a christening than ${vref} could, in ${yr}, and made sure it showed, from the door.`,
+    outshone: `${doer} gave more at a christening than ${vsub} could, in ${yr}, and made sure it showed, from the door.`,
     lawyers_fund: `${doer} gave to the lawyers' fund without being chased, in ${yr}, and the lawyers noticed.`,
     told_the_boss: `${doer} told ${vref} what the men were really saying, in ${yr}, and had to say it twice, because the first time was too polite.`,
     talked: `${doer} talked about ${vref} to the one person who should not have heard it, in ${yr}, at a wake, between the sandwiches.`,

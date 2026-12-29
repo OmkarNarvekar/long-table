@@ -1,3 +1,4 @@
+import { his, him, he } from './text';
 import type { PathKey } from './data/paths';
 import { Rng, seedRng } from './rng';
 import { dayOf, yearOf, YEAR } from './calendar';
@@ -480,7 +481,7 @@ function openingPages(c: Ctx, playerHouse: number, heroId: number, theirs = true
   chron(w, { kind: 'era', head: ERA.dry.head, text: ERA.dry.chapter, people: [], houses: [], weight: 5, public: true, day: w.day });
   const openers = rng.shuffle([
     (b: Person, hood: string, o: Outfit) => `${b.first} ${b.last} has kept ${hood} since ${yearOf(o.founded)}. Nothing is unloaded on its piers or sold from its pushcarts without somebody's nephew being paid, and the nephew is always called Sal.`,
-    (b: Person, hood: string) => `They say ${b.first} ${b.last} still eats lunch at the same table in ${hood} every day at one, and that nobody has sat in his chair in twenty years, not even the dog, and the dog is a brave dog.`,
+    (b: Person, hood: string) => `They say ${b.first} ${b.last} still eats lunch at the same table in ${hood} every day at one, and that nobody has sat in ${his(b)} chair in twenty years, not even the dog, and the dog is a brave dog.`,
     (b: Person, hood: string, o: Outfit) => `${b.first} ${b.last} sent word through the parish that the ${o.name.replace(/^the /, '').replace(/ outfit$/, '')} people would see to the widows this winter. In ${hood} the old women crossed themselves, and the grocers marked up the candles.`,
     (b: Person, hood: string) => `Nobody in ${hood} calls ${b.first} ${b.last} anything but Mr. ${b.last}. Nobody in ${hood} has needed to call the police in years, either. The police have noticed, and are grateful, and are not asking why.`,
     (b: Person, hood: string) => `${b.first} ${b.last}'s people collect on Fridays in ${hood}. The grocers keep the envelope by the register, next to the saint, and nobody has ever once been short, or dared to say they were.`,
@@ -498,13 +499,13 @@ function openingPages(c: Ctx, playerHouse: number, heroId: number, theirs = true
   const killer = old ? P(w, old.killer) : undefined;
   if (theirs && old && killer) {
     chron(w, {
-      kind: 'telling', text: `In the ${ph.name} house they still set out a glass for ${old.first} at Christmas. ${killer.first} ${killer.last} killed him in ${yearOf(old.died!)}, and is still alive, and still walks to Mass on Sundays.`,
+      kind: 'telling', text: `In the ${ph.name} house they still set out a glass for ${old.first} at Christmas. ${killer.first} ${killer.last} killed ${him(old)} in ${yearOf(old.died!)}, and is still alive, and still walks to Mass on Sundays.`,
       people: [old.id, killer.id], houses: [playerHouse, killer.houseId], weight: 2, public: false, day: w.day - 3,
     });
   }
   if (theirs && father) {
     chron(w, {
-      kind: 'family', text: `${father.first} ${father.last} put his son ${hero.first} to work running numbers in ${w.hoods[ph.seat].name}. "Count twice," he told him. "Talk once."`,
+      kind: 'family', text: `${father.first} ${father.last} put ${his(father)} son ${hero.first} to work running numbers in ${w.hoods[ph.seat].name}. "Count twice," ${he(father)} told ${him(hero)}. "Talk once."`,
       people: [father.id, hero.id], houses: [playerHouse], weight: 1, public: false, day: w.day,
     });
   }

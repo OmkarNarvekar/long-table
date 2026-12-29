@@ -4,7 +4,7 @@
 // never found anybody to happen to. Usage: npx tsx src/headless/stories.ts [seed=4242] [tries=6]
 import { SimHost } from '../sim/host';
 import { advanceDay } from '../sim/tick';
-import { allStories, tell } from '../sim/stories';
+import { allStories, castStory, tell } from '../sim/stories';
 import { resolveDecision } from '../sim/events';
 import { yearOf } from '../sim/calendar';
 import { age, isAlive, isJailed } from '../sim/world';
@@ -77,7 +77,7 @@ for (const target of CHECKPOINTS) {
       let x;
       const wt = typeof s.weight === 'function' ? s.weight(c, p) : s.weight ?? 1;
       if (wt <= 0 && s.weight !== 0) continue;
-      try { x = s.cast(c, p); } catch (e) { failures++; console.log(`  FAIL ${s.key} cast threw: ${(e as Error).stack?.split('\n').slice(0, 3).join(' | ')}`); break; }
+      try { x = castStory(c, s, p); } catch (e) { failures++; console.log(`  FAIL ${s.key} cast threw: ${(e as Error).stack?.split('\n').slice(0, 3).join(' | ')}`); break; }
       if (!x) continue;
       n++;
       fired.set(s.key, (fired.get(s.key) ?? 0) + 1);

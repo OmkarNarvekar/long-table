@@ -10,7 +10,7 @@ import { dig } from './mind';
 import { grantFavour, owedBy } from './favours';
 import { activeFeud, definingMemory, swearVendetta } from './hostility';
 import { wedding } from './life';
-import { nm, first, he, him, his, He, His, whom } from './text';
+import { nm, first, he, him, his, He, His, whom, theirs } from './text';
 import { members } from './outfits';
 import { addHeat as hoodHeat } from './street';
 import { PARISHES } from './data/seats';
@@ -152,7 +152,7 @@ export const VERBS: Verb[] = [
         run: (c, x) => { remember(c.w, x.t.id, x.pl.id, { kind: 'debt', act: 'paid_doctor', w: 22 * x.dim }); return `The specialist on Fifth Parade sent his bill to you. ${first(x.t)} found out who paid it from the nurse.`; } },
       { key: 'funeral', label: 'Pay for the funeral ($400)', hint: 'Somebody in {his} house died this year. The best thing a man can do for a family, and the most remembered.', cost: 400,
         show: (x) => houseMembers(x.w, x.t.houseId, false).some((m) => m.died !== undefined && x.w.day - m.died < 200),
-        run: (c, x) => { const dead = houseMembers(c.w, x.t.houseId, false).find((m) => m.died !== undefined && c.w.day - m.died < 200); remember(c.w, x.t.id, x.pl.id, { kind: 'debt', act: 'paid_funeral', w: 30 * x.dim, victim: dead?.id }); for (const k of closeKin(c.w, x.t)) if (isAlive(k)) remember(c.w, k.id, x.pl.id, { kind: 'debt', act: 'paid_funeral', w: 14, victim: dead?.id }); return `You paid for ${dead ? nm(dead) : 'the'}'s funeral: the casket, the flowers, the cars. At the cemetery ${first(x.t)} took your hand in both of ${his(x.t)} and could not say anything.`; } },
+        run: (c, x) => { const dead = houseMembers(c.w, x.t.houseId, false).find((m) => m.died !== undefined && c.w.day - m.died < 200); remember(c.w, x.t.id, x.pl.id, { kind: 'debt', act: 'paid_funeral', w: 30 * x.dim, victim: dead?.id }); for (const k of closeKin(c.w, x.t)) if (isAlive(k)) remember(c.w, k.id, x.pl.id, { kind: 'debt', act: 'paid_funeral', w: 14, victim: dead?.id }); return `You paid for ${dead ? nm(dead) : 'the'}'s funeral: the casket, the flowers, the cars. At the cemetery ${first(x.t)} took your hand in both of ${theirs(x.t)} and could not say anything.`; } },
       { key: 'christening', label: 'A gold cross for the baby ($80)', hint: 'A child was born in {his} house this year.', cost: 80,
         show: (x) => houseMembers(x.w, x.t.houseId).some((m) => x.w.day - m.born < YEAR),
         run: (c, x) => { remember(c.w, x.t.id, x.pl.id, { kind: 'debt', act: 'gold_cross', w: 12 * x.dim }); return `A gold cross on a fine chain, in a box from the jeweller on the avenue. ${first(x.t)}'s wife cried, and made the man from the jeweller's sit down and eat.`; } },

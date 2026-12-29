@@ -3,7 +3,7 @@
 import { evMonth, evOpt as opt, registerSpecs, raise } from './events';
 import { allowWait } from './director';
 import { isAlive, remember, type Ctx } from './world';
-import { first, he, his, He, nm } from './text';
+import { first, he, his, He, nm, theirs } from './text';
 import { friendBar, makeFriends, tieHooks } from './ties';
 
 const me = (c: Ctx) => c.w.people[c.w.player.charId];
@@ -16,7 +16,7 @@ export function wireTies() {
       title: (c, x) => `${first(who(c, x))} offers you ${his(who(c, x))} hand`,
       text: (c, x) => {
         const o = who(c, x);
-        return `${evMonth(c)}. ${nm(o)} found you after the others had gone and said it plainly. Over the months you have been through enough together that ${he(o)} does not think of you as one of the crowd. ${He(o)} wants it understood, by the two of you and by anyone who asks, that ${he(o)} is your friend. A man can keep only a few. ${He(o)} is asking to be one of yours, and offering you a place among ${his(o)}.`;
+        return `${evMonth(c)}. ${nm(o)} found you after the others had gone and said it plainly. Over the months you have been through enough together that ${he(o)} does not think of you as one of the crowd. ${He(o)} wants it understood, by the two of you and by anyone who asks, that ${he(o)} is your friend. A man can keep only a few. ${He(o)} is asking to be one of yours, and offering you a place among ${theirs(o)}.`;
       },
       options: (c, x) => {
         const o = who(c, x), p = me(c);

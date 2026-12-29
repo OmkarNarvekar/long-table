@@ -17,8 +17,12 @@ export const SLIPS: [string, RegExp][] = [
 
 export type Slips = Map<string, { n: number; ex: string[] }>;
 
+/** Somebody else who wants to read whatever is linted (truth.ts). */
+export const also: { read?: (where: string, s: string) => void } = {};
+
 /** Looks one piece of writing over; `where` says what it is, for the examples. */
 export function lint(slips: Slips, where: string, s: string) {
+  also.read?.(where, s);
   const note = (name: string, at: number) => {
     const h = slips.get(name) ?? { n: 0, ex: [] };
     h.n++;

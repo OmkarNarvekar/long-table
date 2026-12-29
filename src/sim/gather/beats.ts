@@ -9,7 +9,7 @@ import { rankValue } from '../outfits';
 import { addHeat } from '../law';
 import { scuffle } from '../threads/rivalry';
 import { learn } from '../rumour';
-import { first, He, he, him, his, memoryLine, nm } from '../text';
+import { first, He, he, him, his, memoryLine, nm, theirs } from '../text';
 import { openTalk } from '../talk/kit';
 import { outfitFor } from '../talk/wants';
 import { beliefOdds, learnSecret, rethink } from '../talk/tells';
@@ -297,7 +297,7 @@ const widow: BeatDef = {
     if (!d || !h || !dead) return;
     void rng;
     tell(r, d.actor === me.id
-      ? turns(c, 'widow!', [`${nm(h)} had kept you a chair in the front row. “${dead.sex === 'm' ? 'He' : 'She'} liked you,” ${he(h)} said. “${dead.sex === 'm' ? 'He' : 'She'} didn't like people.” You looked where you were supposed to look. ${He(h)} took hold of your arm. “You'd tell me,” ${he(h)} said. “If you knew.”`, `${nm(h)} took both your hands in ${his(h)}. They were very cold. ${He(h)} said you had always been straight with ${first(dead)}. ${He(h)} said that ${he(h)} was glad it was you standing there. “If you hear who it was,” ${he(h)} said.`])
+      ? turns(c, 'widow!', [`${nm(h)} had kept you a chair in the front row. “${dead.sex === 'm' ? 'He' : 'She'} liked you,” ${he(h)} said. “${dead.sex === 'm' ? 'He' : 'She'} didn't like people.” You looked where you were supposed to look. ${He(h)} took hold of your arm. “You'd tell me,” ${he(h)} said. “If you knew.”`, `${nm(h)} took both your hands in ${theirs(h)}. They were very cold. ${He(h)} said you had always been straight with ${first(dead)}. ${He(h)} said that ${he(h)} was glad it was you standing there. “If you hear who it was,” ${he(h)} said.`])
       : turns(c, 'widow', [`“They'll none of them tell me,” said ${nm(h)}. ${He(h)} was looking straight ahead of ${him(h)}, and nodding to people as they went by. “They all say how sorry they are, and then they look at each other. You tell me. Who was it?”`, `${nm(h)} had you by the sleeve before you had got your arm out of it. “You hear things,” ${he(h)} said. “Tell me who.”`, `${nm(h)} hadn't cried all evening, and people had remarked on it. ${He(h)} sat down next to you and looked at the ${shiva(w, r) ? 'empty chair' : 'box'}. “Somebody in this room knows,” ${he(h)} said. “Is it you?”`]));
     return { who: h.id, ref: d.id };
   },

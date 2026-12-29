@@ -8,7 +8,7 @@ import { members, rankValue } from '../outfits';
 import { atWar } from '../ops';
 import { isFriend } from '../ties';
 import { isOwn } from '../crews';
-import { first, He, he, him, his, nm } from '../text';
+import { first, He, he, him, his, nm, theirs } from '../text';
 import { secretPhrase } from '../player';
 import { luck, WANTS } from '../talk/kit';
 import { circleOf, knowsWant, learnWant, outfitFor } from '../talk/wants';
@@ -146,7 +146,7 @@ export function watchSpot(c: Ctx, me: Person, r: Room, key: string) {
     `Somebody had put ${first(x)} next to a deaf man. ${He(x)} was being very good about it.`,
     `${first(x)} looked at ${his(x)} watch, and looked round to see who had seen, and it was you.`,
     `They were talking about their feet. You listened to all of it.`,
-    `${first(x)} was holding a baby that wasn't ${his(x)}, at arm's length, and looking for whoever had given it to ${him(x)}.`,
+    `${first(x)} was holding a baby that wasn't ${theirs(x)}, at arm's length, and looking for whoever had given it to ${him(x)}.`,
     `Nobody passed anybody anything. ${first(x)} dropped a fork, and picked it up, and ate with it.`,
   ]));
 }
