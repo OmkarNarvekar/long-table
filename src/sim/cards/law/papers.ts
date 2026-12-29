@@ -117,6 +117,7 @@ const grandJury = scene('grand_jury', {
 });
 
 const wiretap = scene('wiretap', {
+  needs: ['people of his own'],
   formula: EVENT,
   stamp: 'A TELEPHONE CALL', art: 'telephone', every: 48, weight: (s) => (inLife(s.you) && year(s.w) >= 1928 ? 1.4 : 0),
   cast: { cost: costs(400), real: new ReasonPart({ '1': () => 6, '0': () => 4 }) },

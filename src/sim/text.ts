@@ -311,6 +311,7 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     let_me_fall: `${doer} let ${vref} take the fall in ${yr} and sent a fruit basket to the courthouse.`,
     covered_for: `${doer} covered for ${vref} in ${yr}, and never said a word about it, not even to the priest.`,
     turned_away: `${doer} turned ${vref} away from the door in ${yr}, with the chain still on.`,
+    made_it_right: `${doer} put ${vposs} money right in ${yr}, to the dollar, and said what had happened to it.`,
     paid_debts: `${doer} paid off ${vposs} debts in ${yr}, all of them, including the one to the tailor.`,
     nursed: `${doer} sat up nights with ${vref} through a sickness in ${yr}, with a basin and a rosary and a very bad crossword.`,
     kept_secret: `${doer} kept ${vposs} secret in ${yr}, and has been sitting on it like a hen.`,

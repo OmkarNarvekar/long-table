@@ -202,6 +202,7 @@ class SeatOffer extends Rivals {
   ready(c: Ctx, given: Cast): Cast { const x = super.ready(c, given); return Number(x.boss) < 0 ? { ...x, boss: '' } : x; }
 }
 const seatOffer = new SeatOffer('seat_offer', {
+  needs: ['people of his own'],
   formula: EVENT, stamp: 'THE TABLE', art: 'table', waits: null, gone,
   cast: { seat: new ReasonPart(['capo', 'underboss', 'consigliere']), boss: named({ optional: true }) },
   title: [[SEAT('capo'), 'A chair, if you want it'], ['!seat:capo', `They want you for {seat}`]],
@@ -238,6 +239,7 @@ const pick = (s: Stage) => {
   remember(s.w, p.id, k.id, { kind: 'debt', act: 'picked_him', w: 10 });
 };
 const pickedOffer = rivals('picked_offer', {
+  needs: ['people of his own'],
   formula: EVENT, stamp: 'A PLACE FOR YOU', art: 'door', waits: null, gone,
   cast: { by: named(), capo: new Over('capo', { optional: true, anywhere: true }), band: note((c, so) => Cap(PICKED_NAME[byOf(c, so).rank]?.all ?? 'his men')) },
   title: `{by.full} has a place for you`,
@@ -272,6 +274,7 @@ const owes = (s: Stage) => Math.round(Math.min(Math.max(0, s.p('who')!.wealth) *
 const feels: When = (s) => placed(s) && owes(s) >= 20;
 const cows = (s: Stage) => Math.max(0.1, Math.min(0.9, 0.3 + s.you.seat!.word / 150 - skill(s.p('who')!, 'nerve') * 0.015));
 const yours = rivals('feared_yours', {
+  needs: ['people of his own'],
   formula: EVENT, stamp: 'YOUR NAME', art: 'table', waits: null, gone,
   cast: {
     who: named(),

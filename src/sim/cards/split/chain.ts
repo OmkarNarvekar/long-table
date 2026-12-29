@@ -55,6 +55,7 @@ addWords({
 // ---------------------------------------------------------------- a right hand who has gone up
 
 const handLost = card('hand_lost', {
+  needs: ['capos in his outfit', 'soldiers', 'men who answer to him'],
   dated: true,
   cast: { who: new Past() },
   live: (s) => isAlive(s.p('who')),

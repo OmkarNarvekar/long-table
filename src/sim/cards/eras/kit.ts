@@ -38,9 +38,6 @@ export class EraCard extends SceneCard {
     if (this.extra.ownArt) delete x.art;
     return x;
   }
-  // a letter that was on the desk before it was a card, and one that settles itself with nobody playing, have only what the caller gave
-  resolve(c: Ctx, x: Cast, key: string) { const full = this.ready(c, x); if (x.me === undefined) delete full.me; return super.resolve(c, full, key); }
-  alone(c: Ctx, x: Cast) { super.alone(c, this.ready(c, x)); }
   options(c: Ctx, x: Cast) {
     const s = this.stage(c, x);
     return super.options(c, x).map((o) => { const why = this.extra.shut?.[o.key]?.(s); return why ? { ...o, req: why, off: true } : o; });

@@ -39,6 +39,7 @@ const WHO = `[man? {man.name}, who runs {venue},|The man who runs {venue}]`;
 const inBack = (s: Stage) => { const m = s.p('man'); if (m && isAlive(m)) beating(s.c, s.you, m, `in the back of ${s.w.venues.find((v) => v.id === Number(s.x.venue))!.name}`); };
 
 const wontPay = scene('wont_pay', {
+  needs: ['people of his own'],
   formula: EVENT,
   every: 24, weight: (s) => (inLife(s.you) && ourPlaces(s).length ? 2.5 : 0),
   cast: {

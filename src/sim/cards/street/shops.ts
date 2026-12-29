@@ -72,7 +72,7 @@ const boys = scene('boys', {
       does: [new Name('honour', 2), new Standing(-1)],
       goes: [
         { odds: 0.5, ends: `The police picked up two of the boys, and let them go, and picked them up again. It took a month. The old women thanked you in the street for something you hadn't done, and you took it, because that's how the street works.` },
-        { ends: `The police came, took a report, and ate a sandwich. The old women stopped asking you about anything. Somebody from your own outfit asked you, at the club, in front of people, when you'd joined the Boy Scouts, and where was your little hat.` },
+        { ends: `The police came, took a report, and ate a sandwich. The old women stopped asking you about anything. Somebody [an outfit? from your own outfit|at the bar] asked you, at the club, in front of people, when you'd joined the Boy Scouts, and where was your little hat.` },
       ],
     },
   },

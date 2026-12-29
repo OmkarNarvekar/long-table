@@ -25,10 +25,6 @@ export const given = (optional = false) => new Given(() => 0, optional);
 export type Shut = Record<string, (s: Stage) => number | string | undefined>;
 export class Short extends SceneCard {
   constructor(id: string, def: CardDef, private readonly shut: Shut = {}) { super(id, def); }
-  // Card.resolve rounds the player's money up to nothing even when an answer costs nothing, which would forgive a man his debts: they are put back
-  private owed = 0;
-  resolve(c: Ctx, x: Cast, key: string) { this.owed = Math.min(0, c.w.people[c.w.player.charId].wealth); return super.resolve(c, x, key); }
-  protected decide(s: Stage, key: string, a: Answer) { if (this.owed < 0) s.you.wealth = this.owed; return super.decide(s, key, a); }
   options(c: Ctx, x: Cast): DecisionOption[] {
     const s = this.stage(c, x);
     return super.options(c, x).map((o) => {

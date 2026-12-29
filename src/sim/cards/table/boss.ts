@@ -117,6 +117,7 @@ const tribute = scene('tribute', {
 // ---------------------------------------------------------------- the gold watch
 
 const goldWatch = scene('gold_watch', {
+  needs: ['a capo over him'],
   formula: EVENT,
   art: 'table', every: 60, weight: (s) => (bossOf(s.w, s.you) && capoOf(s.w, s.you) && s.you.standing >= 20 ? 1.4 : 0),
   cast: {
@@ -151,6 +152,7 @@ const goldWatch = scene('gold_watch', {
 // ---------------------------------------------------------------- an errand out of town
 
 const outOfTown = scene('out_of_town', {
+  needs: ['a boss over him'],
   formula: new Order('boss'),
   stamp: 'AN ERRAND', art: 'car', every: 60, weight: (s) => (bossOf(s.w, s.you) && s.you.standing >= 15 ? 1.3 : 0),
   cast: {

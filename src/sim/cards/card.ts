@@ -105,6 +105,9 @@ export class Card extends Letter {
   }
   protected date(c: Ctx) { return `${fmtMonth(c.w.day)}. `; }
 
+  /** With nobody playing it is still cast, because an answer may turn on any of it. */
+  alone(c: Ctx, x: Cast) { super.alone(c, this.ready(c, x)); }
+
   // ---------------------------------------------------------------- the answers
 
   /** The answers there are. A card with one for each of several people overrides this. */
@@ -124,17 +127,20 @@ export class Card extends Letter {
   resolve(c: Ctx, x: Cast, key: string): string | void {
     // a letter written to the head of the house before this one belongs to him, not to his heir
     if (x.me !== undefined && Number(x.me) !== c.w.player.charId) return 'It was a matter for the one who had the house before you, and it went with them.';
-    const s = this.stage(c, x), a = this.answers(s)[key];
+    // one that was on the desk before it was a card has only what it was brought with
+    if (Object.entries(this.parts).some(([k, p]) => !p.optional && x[k] === undefined)) x = { ...this.ready(c, x), ...x };
+    const s = this.stage(c, x), a = this.answers(s)[key], read = !c.w.player.auto;
     if (!a || Object.entries(this.parts).some(([k, p]) => !p.optional && x[k] !== undefined && !s.there(k)) || this.def.formula?.still(s) === false) return this.def.gone;
-    s.you.wealth = Math.max(0, s.you.wealth - this.costs(s, a));
+    const cost = this.costs(s, a);
+    if (cost > 0) s.you.wealth = Math.max(0, s.you.wealth - cost);
     const run = (does: readonly Does[] = []) => { for (const d of does) if (typeof d === 'function') d(s); else d.run(s); };
     if (a.goes) run(a.does);
     const o = this.decide(s, key, a);
     const way = o.is ?? a.is;
     if (way && this.def.formula) run(this.def.formula.after(way, [...(a.does ?? []), ...(o.does ?? [])]));
     run(o.does);
-    // on the autopilot there is nobody to read it, and not all of the parts have been filled
-    const all = o.ends === undefined || c.w.player.auto ? [] : openLines(s, o.ends);
+    // on the autopilot there is nobody to read it (an answer may be to let it have the wheel, and that one is read)
+    const all = o.ends === undefined || !read ? [] : openLines(s, o.ends);
     return all.length ? speak(s, all.length > 1 ? c.rng.pick(all) : all[0]) : undefined;
   }
   /** Which way it goes. */

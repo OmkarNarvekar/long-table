@@ -71,6 +71,7 @@ const named = (k: string, hint: string): Answer => ({
 });
 const LATER = 'You can change it later, on the chart of the family.';
 const crewName = new CrewCard('crew_name', {
+  needs: ['men who answer to him'],
   formula: EVENT, stamp: CREW, art: 'bar', waits: 60, domain: 'table',
   cast: { n0: note(), n1: note('', true), n2: note('', true), man: new Later() },
   title: 'What they call themselves',
@@ -98,6 +99,7 @@ addWords({
   crewof: (s) => { const o = s.p('by')?.outfitId; return o === undefined || o === null ? '' : ` of ${s.w.outfits[o].name}`; },
 });
 const crewWrong = new CrewCard('crew_wrong', {
+  needs: ['people of his own'],
   formula: EVENT, stamp: CREW, art: 'alley', waits: null, gone: 'It settled itself before anybody could get to it.',
   cast: { who: them(), by: them(), mine: note(0) },
   title: 'Somebody laid hands on {who}',

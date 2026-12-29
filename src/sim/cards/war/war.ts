@@ -36,7 +36,7 @@ const theWar = letter('war', {
   formula: EVENT, stamp: 'WAR', art: 'car', domain: 'war',
   cast: { war: given(), post: new NotePart(({ w }) => post(w)) },
   title: 'War with {wrthem}',
-  words: `{wrmine} and {wrthem} are at war over {wrcause}. {wrfronts} [post:boss? It is your war. The men are waiting to hear how you mean to fight it.|][post:senior? The boss has told everyone to stop sitting with their backs to doors, and to stop going to the barber at the same hour, and to stop wearing the white hat.|][post:low? Your capo has told everyone to stop sitting with their backs to doors, and to stop going to the barber at the same hour, and to stop wearing the white hat.|]`,
+  words: `{wrmine} and {wrthem} are at war over {wrcause}. {wrfronts} [post:boss? It is your war. The men are waiting to hear how you mean to fight it.|][post:senior? The boss has told everyone to stop sitting with their backs to doors, and to stop going to the barber at the same hour, and to stop wearing the white hat.|][post:low? {wrover} has told everyone to stop sitting with their backs to doors, and to stop going to the barber at the same hour, and to stop wearing the white hat.|]`,
   answers: {
     hit: stand('hit'), streets: stand('streets'), head: stand('head'), mattresses: stand('mattresses'),
     talk: { if: asBoss, say: `"Send the consigliere to talk."`, hint: 'A sit-down, sooner.', does: [(s: Stage) => { sitDown(s.c, war(s)!); }], ends: 'They sat down sooner than anyone expected.' },

@@ -126,7 +126,7 @@ const fever = scene('fever', {
 
 const joins = (s: Stage) => enlist(s.c, outfitOf(s.w, s.you)!, s.p('son')!, s.you);
 const sonIn = scene('son_in', {
-  stamp: CHILDREN, art: 'table', every: 24, weight: 2.5, needs: ['in the life', 'an outfit'],
+  stamp: CHILDREN, art: 'table', every: 24, weight: 2.5, needs: ['in the life', 'an outfit', 'people of his own'],
   cast: { son: new Child({ sex: 'm', life: false, age: [16, 22], once: 'son_in' }), wife: wife(), cost: costs(900) },
   title: `{son} wants in`,
   words: [

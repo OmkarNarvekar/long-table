@@ -25,6 +25,7 @@ class Writer extends PersonPart {
 }
 
 const letterHome = scene('letter_home', {
+  needs: ['people of his own'],
   formula: EVENT,
   stamp: 'A LETTER', art: 'envelope', every: 10, weight: 2.5,
   cast: {
@@ -112,12 +113,12 @@ const visitingDay = scene('visiting_day', {
   },
   title: `Visiting day`,
   words: [
-    [['!wife', 'man'], `Visiting day. Every [a man?man|woman] on the tier has somebody coming. A mother, a [a man?girl|fellow], a brother-in-law who brings a sermon, a lawyer at least. {gran} used to come, before. Today {man.name} from your outfit has put {man.his} name on the list, with a message {man.he} will not trust to a letter and a hat {man.he} will not take off.`],
+    [['!wife', 'man'], `Visiting day. Every [a man?man|woman] on the tier has somebody coming. A mother, a [a man?girl|fellow], a brother-in-law who brings a sermon, a lawyer at least. {gran} used to come, before. Today {man.name} from the outfit has put {man.his} name on the list, with a message {man.he} will not trust to a letter and a hat {man.he} will not take off.`],
     [['!wife', '!man'], `Visiting day. Every [a man?man|woman] on the tier has somebody coming. A mother, a [a man?girl|fellow], a brother-in-law who brings a sermon, a lawyer at least. {gran} used to come, before. Nobody put your name on the list this month, and nobody will. The chaplain, who sees the [a man?men|women] nobody sees, sits down across the glass anyway and asks if you need anything. He has a peppermint. He gives you the peppermint.`],
-    [['wife', 'kids:none'], `Visiting day. {wife} is coming on the bus, two hours each way, alone, in the good coat, the one for funerals and the bank. There is a sheet of glass and a telephone and twenty minutes.[man? {man.name} from your outfit has also asked to come, the same day, with a message.|]`],
-    [['wife', 'kids:one'], `Visiting day. {wife} is coming on the bus, two hours each way, with the child, who has been told you are working on a big job upstate. There is a sheet of glass and a telephone and twenty minutes.[man? {man.name} from your outfit has also asked to come, the same day, with a message.|]`],
-    [['wife', 'kids:more'], `Visiting day. {wife} is coming on the bus, two hours each way, with the children, who have been told you are working on a big job upstate. There is a sheet of glass and a telephone and twenty minutes.[man? {man.name} from your outfit has also asked to come, the same day, with a message.|]`],
-    ['wife', `Visiting day. {wife} wrote that {wife.he} is coming, that {wife.he} has something to tell you, that it isn't bad, and that you are not to worry. You have been worrying for a week. You have worn a groove in the floor. Your cellmate has asked you to worry somewhere else.[man? {man.name} from your outfit has also asked to come, the same day.|]`],
+    [['wife', 'kids:none'], `Visiting day. {wife} is coming on the bus, two hours each way, alone, in the good coat, the one for funerals and the bank. There is a sheet of glass and a telephone and twenty minutes.[man? {man.name} from the outfit has also asked to come, the same day, with a message.|]`],
+    [['wife', 'kids:one'], `Visiting day. {wife} is coming on the bus, two hours each way, with the child, who has been told you are working on a big job upstate. There is a sheet of glass and a telephone and twenty minutes.[man? {man.name} from the outfit has also asked to come, the same day, with a message.|]`],
+    [['wife', 'kids:more'], `Visiting day. {wife} is coming on the bus, two hours each way, with the children, who have been told you are working on a big job upstate. There is a sheet of glass and a telephone and twenty minutes.[man? {man.name} from the outfit has also asked to come, the same day, with a message.|]`],
+    ['wife', `Visiting day. {wife} wrote that {wife.he} is coming, that {wife.he} has something to tell you, that it isn't bad, and that you are not to worry. You have been worrying for a week. You have worn a groove in the floor. Your cellmate has asked you to worry somewhere else.[man? {man.name} from the outfit has also asked to come, the same day.|]`],
   ],
   answers: {
     family: {

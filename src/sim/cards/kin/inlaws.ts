@@ -68,7 +68,7 @@ const asks = new Short('kin_asks', {
     yes: {
       is: 'help',
       say: [[men, `“They'll be there tonight”`], [coin, `“Don't insult me with a paper” ({cost})`]],
-      hint: [[men, 'It helps them in their war. The other side will hold it against your outfit.'], [coin, 'You will not see it again. They will remember it.']],
+      hint: [[[men, 'an outfit'], 'It helps them in their war. The other side will hold it against your outfit.'], [coin, 'You will not see it again. They will remember it.']],
       goes: [
         gaveUp,
         { when: [men, (s) => !sent(s)], ends: `[men who answer to him? By the time your men got there it was over. {from.full} fed them anyway.|By the time anybody got there it was over. {from.full} fed whoever came anyway.]` },

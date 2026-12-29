@@ -9,6 +9,7 @@ import { P, type Ctx } from '../../world';
 import { PARISHES } from '../../data/seats';
 import type { CardDef } from '../card';
 import type { Does } from '../results';
+import { holds } from '../../fits';
 import { addWords } from '../say';
 import { Shutting } from '../street/kit';
 import type { Stage } from '../stage';
@@ -75,6 +76,8 @@ addWords({
   wrhim: (s) => (who(s)?.sex === 'f' ? 'her' : 'him'),
   /** The street that somebody lives on: yours, or {wrstreet.target}. */
   wrstreet: (s, form) => { const p = form ? (form === 'lead' ? lead(s) : s.p(form)) : s.you; return p ? streetOf(s.w, p.hood) : 'the avenue'; },
+  /** Whoever gives him his orders: his capo, if he has one. */
+  wrover: (s) => (holds(s.w, 'a capo over him') ? 'your capo' : 'the boss'),
   wrrival: (s) => s.w.outfits[s.n('rival')]?.name ?? 'them',
   wrturf: (s) => s.w.hoods[s.w.outfits[s.n('rival')]?.turf[0] ?? 0]?.name ?? 'the city',
   wrparish: (s) => PARISHES[s.w.hoods[s.you.hood]?.borough ?? ''] ?? "St. Anthony's",

@@ -139,6 +139,7 @@ const peace = blow('AN OFFER OF PEACE', 'table')('peace_offered', {
 const boss = (s: Stage) => s.you.rank === 'boss';
 
 const proposeMade = blow('THE BOOKS', 'table')('propose_made', {
+  needs: ['people of his own'],
   formula: EVENT, domain: 'table',
   choice: (s) => { const o = s.you.outfitId === null ? undefined : s.w.outfits[s.you.outfitId]; return !o || family.booksOpen(s.w, o) ? 'propose' : 'wait'; },
   cast: { man: new Given() },

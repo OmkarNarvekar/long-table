@@ -31,6 +31,7 @@ const asLow = (s: Stage) => !asBoss(s) && !senior(s.w);
 const stance = (k: CrackStance) => [tell((s) => setStance(s.c, cd(s)!, k))];
 
 const crackdown = letter('crackdown', {
+  needs: ['people of his own'],
   formula: EVENT, stamp: CRACK, art: 'court', domain: 'law',
   cast: { cd: given(), lead: prosecutor(true), honest: trait('lead', (q) => has(q, 'honest')), post: new NotePart(({ w }) => post(w)) },
   title: '{wrcd}',
@@ -53,11 +54,11 @@ const crackdown = letter('crackdown', {
     wait: { if: asSenior, say: `"Wait for word from the boss."`, ends: '' },
     head: { if: asLow, say: `"Keep your head down."`, hint: 'Less heat on you.', does: [new Heat(-12)], ends: 'You stopped going to the club. You went to work, came home, ate what you were given, and went to Mass on Sunday and sat in the front where the cameras could see you.' },
     help: {
-      if: asLow, say: `"Tell your capo you will do whatever is needed."`, hint: 'Standing, and work on your board.',
+      if: asLow, say: `"Tell {wrover} you will do whatever is needed."`, hint: 'Standing, and work on your board.',
       does: [new Standing(3), (s: Stage) => { s.x.job = offerWarJob(s.c, 'crackdown') ? 1 : 0; }],
       goes: [
-        { when: (s) => s.n('job') === 1, ends: 'Your capo looked you up and down, and grunted, and said he would remember it. He says that about most things. He is usually right. There is work on your board.' },
-        { ends: 'Your capo looked you up and down, and grunted, and said he would remember it. He says that about most things. He is usually right.' },
+        { when: (s) => s.n('job') === 1, ends: '{wrover} looked you up and down, and grunted, and said he would remember it. He says that about most things. He is usually right. There is work on your board.' },
+        { ends: '{wrover} looked you up and down, and grunted, and said he would remember it. He says that about most things. He is usually right.' },
       ],
     },
     nothing: { if: asLow, say: 'Say nothing to anybody.', ends: '' },
@@ -118,6 +119,7 @@ const witness = letter('cd_witness', {
 // ---------------------------------------------------------------- the man himself
 
 const theLead = letter('cd_lead', {
+  needs: ['people of his own'],
   formula: EVENT, stamp: CRACK, art: 'street', domain: 'law',
   cast: { cd: given(), lead: prosecutor(), routine: new NotePart(({ w }, x) => (cdOf(w, x)?.routine ? 'yes' : 'no')) },
   title: `{lead.full}'s mornings`,
@@ -140,6 +142,7 @@ const theLead = letter('cd_lead', {
 const family = (s: Stage) => s.w.outfits[s.n('rival')]?.kind === 'family';
 
 const feed = letter('cd_feed', {
+  needs: ['people of his own'],
   formula: EVENT, stamp: CRACK, art: 'paper', domain: 'law',
   cast: { cd: given(), rival: given(), dope: new NotePart(({ w }, x) => (w.outfits[Number(x.rival)]?.narcotics ? 'yes' : 'no')) },
   title: 'A gift for the task force',
@@ -198,11 +201,11 @@ const squeeze = letter('cd_squeeze', {
   formula: EVENT, stamp: CRACK, art: 'street',
   cast: { cd: given(), capo: new Over('capo', { anywhere: true }) },
   title: 'Two men in grey suits',
-  words: `Two men in grey suits and brown shoes stopped you outside [a mother living? your mother's|your] building on {wrstreet}. They knew your name, your capo's name and the name of [a man? the girl you took dancing on Saturday, and what she drinks|the fellow you went dancing with on Saturday, and what he drinks]. {wrcd}, they said, would like to talk to you. You could come in by yourself, or with handcuffs. One of them held out a card.`,
+  words: `Two men in grey suits and brown shoes stopped you outside [a mother living? your mother's|your] building on {wrstreet}. They knew your name, {wrover}'s name and the name of [a man? the girl you took dancing on Saturday, and what she drinks|the fellow you went dancing with on Saturday, and what he drinks]. {wrcd}, they said, would like to talk to you. You could come in by yourself, or with handcuffs. One of them held out a card.`,
   answers: {
     nothing: { say: `"I don't know what you're talking about."`, hint: 'Walk away. They will remember your face.', does: [new Heat(5)], ends: 'You walked away. You could feel them watching you to the corner, and the back of your shirt was wet before you got there.' },
     capo: {
-      say: `"(Tonight) Tell your capo every word."`, hint: 'Your capo will trust you more.', does: [new Esteem('capo', 'warned_boss', 12), new Standing(2)],
+      say: `"(Tonight) Tell {wrover} every word."`, hint: '{wrover} will trust you more.', does: [new Esteem('capo', 'warned_boss', 12), new Standing(2)],
       goes: [
         { when: (s) => s.x.capo !== undefined, ends: '{capo} listened to every word, poured you a drink, and said you had done the right thing.' },
         { ends: 'You told the family. They remembered it.' },

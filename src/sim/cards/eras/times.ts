@@ -26,6 +26,7 @@ const poor = (n: number) => (s: Stage) => (s.you.wealth >= n ? undefined : 'You 
 // ---------------------------------------------------------------- the war
 
 const navy = era('THE NAVY', 'piers')('navy_deal', {
+  needs: ['people of his own'],
   formula: new Offer('who'),
   cast: { o: new NotePart(() => -1), who: new Given({ sex: 'm', optional: true }) },
   title: `A lieutenant commander`,
@@ -61,7 +62,7 @@ const draft = era('THE DRAFT BOARD', 'paper')('draft_notice', {
   words: `The envelope is on the kitchen table when you come home, propped against the sugar bowl where [a mother living? your mother|somebody] put it, with a saint's card on top as if that would help. You are to report for a physical examination at the armory on Bedford Rise. Half the young men at the club got the same letter this week, and none of them can talk about anything else. [exempt? The family has let it be known it has a doctor for this kind of thing.|Some of them are already talking about which doctors can be talked to, and for how much, and whether the one on Mulberry Wards has a cousin.]`,
   answers: {
     serve: {
-      say: `"Go. It is your country too."`, hint: `You are gone until the war ends[in the life?, and your people mind your affairs as best they can|]. Not everybody comes back. The men who do are looked at differently.`,
+      say: `"Go. It is your country too."`, hint: `You are gone until the war ends[people of his own?, and your people mind your affairs as best they can|]. Not everybody comes back. The men who do are looked at differently.`,
       does: [(s) => {
         const { w, rng } = s, p = s.you, st = ensureEras(w);
         const until = dayOf(1945, 9) + rng.int(0, 120);
@@ -72,7 +73,7 @@ const draft = era('THE DRAFT BOARD', 'paper')('draft_notice', {
         w.metrics.drafted++;
         p.rep.honour = Math.min(100, p.rep.honour + 6);
       }],
-      ends: `You went to the induction centre on a Monday with a paper bag of [a mother living? your mother's sandwiches|sandwiches], enough for a battalion. [capo? Your capo said {capo.he} would keep your chair warm, and slipped you twenty dollars for the road, and told you not to be a hero.] The city will go on without you for a while, and you will hear about it in letters.`,
+      ends: `You went to the induction centre on a Monday with a paper bag of [a mother living? your mother's sandwiches|sandwiches], enough for a battalion. [a capo over him? {capo.name} said {capo.he} would keep your chair warm, and slipped you twenty dollars for the road, and told you not to be a hero.] The city will go on without you for a while, and you will hear about it in letters.`,
     },
     doctor: {
       say: [['!exempt', `"See the doctor on Mulberry Wards who owes the family." ($300)`], ['exempt', `"See the doctor on Mulberry Wards who owes the family."`]],

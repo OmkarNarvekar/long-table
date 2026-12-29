@@ -69,7 +69,5 @@ export class Path extends SceneCard {
     return this.ready(c, y);
   }
   resolve(c: Ctx, x: Cast, key: string) { return super.resolve(c, this.now(c, x), key); }
-  /** On the autopilot it arrives with no cast at all. */
-  alone(c: Ctx, x: Cast) { super.alone(c, this.ready(c, x)); }
 }
 export const path = (name: string, art: string, def: CardDef): SceneCard => new Path(name, { formula: EVENT, stamp: 'THE BEGINNING', art, waits: null, ...def });

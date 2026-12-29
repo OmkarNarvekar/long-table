@@ -101,6 +101,7 @@ const workTaken = rivals('work_taken', {
 const price = (s: Stage) => { const q = sides(s.c, s.x); return q ? owed(s.c, takenLately(s.w, q.x)) : 0; };
 const short: When = (s) => s.you.wealth < price(s);
 const workMine = rivals('work_mine', {
+  needs: ['people of his own'],
   formula: EVENT, stamp: 'WHOSE WORK IT WAS', art: 'door', waits: null, gone,
   cast: { from: named(), taker: named({ you: true }), times: note((c, so) => times(count(c, so))), end: new SumPart((c, so) => owed(c, count(c, so))) },
   title: `{from} wants to talk about {from.his} work`,
@@ -140,6 +141,7 @@ const workMine = rivals('work_mine', {
 
 const sore = (s: Stage, n: number) => { const q = pair(s); q.x.sore = Math.min(100, q.x.sore + n); };
 const workRule = rivals('work_rule', {
+  needs: ['capos in his outfit'],
   formula: new Quarrel('from', 'taker'), stamp: 'YOUR TABLE', art: 'table', waits: null, gone,
   cast: {
     from: named(), taker: named(), times: note((c, so) => times(count(c, so))),

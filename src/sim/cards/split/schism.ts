@@ -38,6 +38,7 @@ addWords({
 });
 
 const bossCard = card('schism_boss', {
+  needs: ['capos in his outfit'],
   cast: { s: which, leader },
   title: `{leader} is counting men`,
   over: { title: 'Somebody is counting men', answers: { wait: 'Leave it' } },
@@ -83,6 +84,7 @@ const bossCard = card('schism_boss', {
 });
 
 const asked = card('schism_asked', {
+  needs: ['people of his own'],
   cast: { s: which, leader, boss },
   title: `{leader} wants you with {leader.him}`,
   over: { title: 'Somebody wants you with them', answers: { wait: 'Leave it' } },
@@ -104,6 +106,7 @@ const asked = card('schism_asked', {
 });
 
 const walk = card('schism_walk', {
+  needs: ['capos in his outfit'],
   live: undefined,
   cast: { why: new NotePart(() => ''), gripe: new NotePart(() => '', true) },
   title: 'You could leave',

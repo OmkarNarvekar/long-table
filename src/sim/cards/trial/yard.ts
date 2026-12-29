@@ -50,7 +50,7 @@ const guardOffer = new Matter('guard_offer', {
   choice: () => 'yes',
   cast: { guard: given() },
   title: `A guard with an offer`,
-  words: `{trialguard} says {trialguardhe} can carry letters, look the other way, and see that your people inside are left alone. For a consideration.`,
+  words: `{trialguard} says {trialguardhe} can carry letters, look the other way, and see that [people of his own? your people inside are|you are] left alone. For a consideration.`,
   answers: {
     yes: {
       say: `"Fine. Every month."`, hint: `$150 a month from the family. [men who answer to him? Your men|The family's men] inside are safer.`,

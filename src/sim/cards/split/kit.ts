@@ -61,8 +61,6 @@ export class MatterCard extends SceneCard {
   resolve(c: Ctx, x: Cast, key: string) {
     return (this.matter.can ?? this.matter.live)?.(this.stage(c, x)) === false ? this.def.gone : super.resolve(c, x, key);
   }
-  /** On the autopilot the words are not read, but the answers are still listed, and they name people. */
-  alone(c: Ctx, x: Cast) { super.alone(c, this.ready(c, x)); }
 }
 export const matter = (usual: Partial<Matter>) => (name: string, def: Matter) => new MatterCard(name, { ...usual, ...def });
 

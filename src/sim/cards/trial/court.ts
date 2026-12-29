@@ -216,7 +216,7 @@ const verdict = new Matter('verdict', {
   words: [
     ['verdict:acquitted', `The foreman stood up, unfolded a piece of paper, and said two words. [a mother living? Your|Somebody's] mother fainted into the arms of a very surprised bailiff. You walked out into a crowd of photographers and did not smile until you were in the car.`],
     ['verdict:dropped', `The charges went away quietly, the way they do for [a man? men|women] who have talked. Nobody at the table asks how. Some of them are wondering.`],
-    [['!verdict:acquitted', '!verdict:dropped'], `[verdict:plea? You stood up and said the word your lawyer had told you to say.|The foreman did not look at you.] The judge gave you {trialyears}. [long:yes? Coldwater, or worse.|It could have been worse. Your lawyer says so, and he is still smiling.] Your people will have to look after things now. Some of them will look after them too well.`],
+    [['!verdict:acquitted', '!verdict:dropped'], `[verdict:plea? You stood up and said the word your lawyer had told you to say.|The foreman did not look at you.] The judge gave you {trialyears}. [long:yes? Coldwater, or worse.|It could have been worse. Your lawyer says so, and he is still smiling.] [people of his own? Your people will have to look after things now. Some of them will look after them too well.|Nobody will be looking after things for you now.]`],
   ],
   answers: { ok: { say: `Continue` } },
 });

@@ -54,6 +54,7 @@ addWords({
 const left = (s: Stage) => { street(s, -5, -4); remember(s.w, man(s).id, s.you.id, { kind: 'slight', act: 'shrugged_off', w: 14 }); word(s.c, man(s), -4); };
 
 const touched = card('conn_touched', {
+  needs: ['an outfit'],
   art: 'alley', waits: 30,
   cast: { venue, man: who(), by: new Given(), them: flag((c, x) => P(c.w, Number(x.by))?.outfitId !== null), sent: new Later(), k },
   now,
