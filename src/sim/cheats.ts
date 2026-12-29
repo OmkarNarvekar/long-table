@@ -14,6 +14,7 @@ import { ensureEras, eraStartDay } from './eras';
 import { ERA, stanceOf } from './data/eras';
 import type { EraKey } from './types';
 import { director } from './director';
+import { FAMILY } from './directors/family';
 import { sendSomebody } from './troubles/letters';
 import { gatherHooks } from './gather/hooks';
 import { GOAL_WORDS } from './orgbrain';
@@ -216,6 +217,7 @@ export function runCheat(c: Ctx, cmd: CheatCmd): CheatResult {
     case 'skipYears': { const target = w.day + Math.round(cmd.years * YEAR); const auto = w.player.auto; w.player.auto = true; while (w.day < target) advanceDay(c); w.player.auto = auto; mark(c, `${cmd.years} years passed in an afternoon.`, []); return ok(`Skipped ${cmd.years} years.`); }
     case 'event':
       if (cmd.kind === 'favour_asked') return sendSomebody(c) ? ok('Somebody is on the stairs.') : { ok: false, msg: 'Nobody you could help is in trouble just now.' };
+      if (cmd.kind === 'family') return !w.player.auto && director.ask(c, [FAMILY], true) ? ok('Something at home. It is on your desk.') : { ok: false, msg: 'Nothing is happening at home just now. Try again when somebody has married, or grown.' };
       raise(c, cmd.kind, eventCtx(c, cmd.kind), true); return ok(`Event ${cmd.kind} fired.`);
     case 'ext': { const said = ext.command(c, 'cheat', cmd); if (typeof said !== 'string' || !said) return { ok: false, msg: 'Nothing came of it.' }; mark(c, said, []); return ok(said); }
     case 'preset': return preset(c, cmd.name);

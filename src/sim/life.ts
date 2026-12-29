@@ -253,18 +253,18 @@ export function comingOfAge(c: Ctx, p: Person) {
     const ment = P(w, p.mentor);
     if (ment) for (const k of ['nerve', 'cunning', 'acumen', 'presence', 'discretion'] as const) p.skills[k] += Math.round((skill(ment, k) - 8) / 4);
     if (p.upbringing === 'street') { p.skills.nerve += 2; p.skills.presence += 1; }
-    if (p.upbringing === 'seminary') { p.skills.discretion += 2; if (!p.traits.includes('devout') && !p.traits.includes('godless')) gainTrait(w, p, 'devout', 'raised by the fathers'); }
+    if (p.upbringing === 'seminary') { p.skills.discretion += 2; if (!p.traits.includes('devout') && !p.traits.includes('godless')) gainTrait(w, p, 'devout', p.sex === 'f' ? 'raised by the sisters' : 'raised by the fathers'); }
     if (p.upbringing === 'college') { p.skills.acumen += 3; gainTrait(w, p, 'collegeman', 'sent to college by the family'); }
     if (!p.legit && p.sex === 'm' && crimeHouse && p.houseId !== w.player.houseId && !p.upbringing && father!.rank !== 'associate' && p.skills.cunning + p.skills.acumen >= 15) {
       const o = w.outfits[father!.outfitId!];
       if (o && !o.dissolved && o.clean >= 5000 && rng.chance(0.25)) p.legit = true;
     }
-    if (p.legit) p.role = p.upbringing === 'seminary' ? 'priest' : rng.pick(p.sex === 'f' ? ['teacher', 'clerk', 'student', 'teacher'] : ['student', 'clerk', 'teacher', 'student']);
+    if (p.legit) p.role = p.upbringing === 'seminary' ? (p.sex === 'f' ? 'teacher' : 'priest') : rng.pick(p.sex === 'f' ? ['teacher', 'clerk', 'student', 'teacher'] : ['student', 'clerk', 'teacher', 'student']);
     else if (p.sex === 'm' && crimeHouse && p.upbringing !== 'college' && p.upbringing !== 'seminary' && rng.chance(0.8)) {
       p.outfitId = father!.outfitId; p.rank = 'associate'; p.role = rng.pick(['runner', 'enforcer', 'runner']); p.standing = 5;
       bumpGen(w);
     } else if (p.upbringing === 'college') p.role = rng.pick(['lawyer', 'clerk', 'teacher', 'student']);
-    else if (p.upbringing === 'seminary') p.role = 'priest';
+    else if (p.upbringing === 'seminary') p.role = p.sex === 'f' ? 'teacher' : 'priest';
     else if (house.civilian && father) p.role = rng.chance(0.5) ? father.role : rng.pick(['clerk', 'dockworker', 'shopkeeper', 'patrolman']);
     else p.role = p.sex === 'f' ? rng.pick(['seamstress', 'clerk', 'teacher', 'homemaker']) : rng.pick(['dockworker', 'clerk', 'shopkeeper']);
     if (p.role === 'child') p.role = 'clerk';

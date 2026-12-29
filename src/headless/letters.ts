@@ -31,6 +31,7 @@ const LOOKED_AT: RegExp[] = [
   / had (?:his|her) .+ (?:barred|out of the lockup|home)/, /under (?:his|her) wing/, / gave (?:his|her) .*work at/, / gave (?:him|her) work/, / married .+ at /,
   // scenes
   /asks? how (?:she|he) is/, /She is good, he says/, /very nice manners/, /put down the pot/, /which wobbles/, /in a fur collar/, /^(?:He|She) gets it\.|He gets it\./, /complains about her cooking/, /kissed .+ on both cheeks/, /told him twice/, /dusts the saints/, /run errands for the club, whistling/, /in one plain sentence/, /speaks a little English/, /in front of the whole family, so that/, /He will probably say yes/, /His people and yours have done business/,
+  /to thank (?:him|her) in/, /looked at you for a long time when you told/, /^(?:He|She) is \d+\.$/,
   /hadn't come to ask you for that/, /come to ask if you'd mind/,
   // the table
   /never cooked/, /out for bread on Tuesday/, /come and sit by it/, /her roof was dangerous/, /she has mentioned it again/, /scratching, and he's nineteen/, /in the side chapel/, /in a pawn shop between/, /travelled in linoleum/, /boy has come home without his shoes/, /He's in the Pacific/, /He's sold the television/, /two wills and another family/, /called you something else/, /ask if you've seen her/, /he's being tested/, /the little one's books/, /worst plumber|He's a plumber|your place on Monday|kissed the floor/,
@@ -42,7 +43,7 @@ if (on('gate')) {
   for (const f of readdirSync(root, { recursive: true }) as string[]) {
     if (!f.endsWith('.ts')) continue;
     const s = readFileSync(join(root, f), 'utf8');
-    if (f !== join('directors', 'old.ts') && /\bpending\.(?:push|unshift|splice\([^)]*,[^)]*,)/.test(s)) fail(`${f} puts a letter on the desk itself. Use raise(), so that the Director sees it.`);
+    if (f !== join('directors', 'letter.ts') && /\bpending\.(?:push|unshift|splice\([^)]*,[^)]*,)/.test(s)) fail(`${f} puts a letter on the desk itself. Use raise(), so that the Director sees it.`);
     if (f !== join('stories', 'kit.ts') && !f.startsWith(`director${sep}`) && /\.cast\(c\b/.test(s)) fail(`${f} casts a scene itself. Use castStory(), so that the Director sees who is in it.`);
   }
   if (new Set(FACTS.map((n) => n.name)).size !== FACTS.length) fail('two facts about the player share a name');

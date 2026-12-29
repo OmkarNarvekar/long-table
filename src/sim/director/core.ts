@@ -35,10 +35,15 @@ export class Director {
   askRound(c: Ctx) {
     const { w } = c, p = w.people[w.player.charId];
     if (w.player.auto || !p || !isAlive(p) || (p.away && p.away.until > w.day) || w.pending.length >= this.pace.rules.desk) return;
-    const x = this.chooser.choose(c, this.subs, (by, pitch) => (by.cast ? by.cast(c, pitch) : this.office.fill(c, pitch.scene, pitch.given)));
-    if (!x) return;
+    this.ask(c, this.subs);
+  }
+  /** Asks only these, and plays what is chosen. `now`: it isn't held for a quiet morning. False if they had nothing. */
+  ask(c: Ctx, of: SubDirector[], now = false): boolean {
+    const x = this.chooser.choose(c, of, (by, pitch) => (by.cast ? by.cast(c, pitch) : this.office.fill(c, pitch.scene, pitch.given)));
+    if (!x) return false;
     x.by.chosen(c, x.pitch);
-    this.bring(c, x.pitch.scene.id, x.cast);
+    this.bring(c, x.pitch.scene.id, x.cast, now);
+    return true;
   }
   /** Says something to the room, and gathers what comes back, in the order that they were hired. One round: whoever answers can't call out in turn. */
   callOut(c: Ctx, word: Word, from?: SubDirector): { by: SubDirector; with: Cast }[] {
@@ -50,10 +55,11 @@ export class Director {
   // ---------------------------------------------------------------- bringing a scene, now or later
 
   /** Something has happened, or been chosen. `now`: it has waited long enough. */
-  bring(c: Ctx, id: string, cast: Cast, now = false) {
+  bring(c: Ctx, id: string, given: Cast, now = false) {
     const { w } = c, scene = this.byName.get(id);
     if (!scene || !scene.reaches(c)) return;
-    if (w.player.auto) { scene.alone(c, cast); return; }
+    if (w.player.auto) { scene.alone(c, given); return; }
+    const cast = scene.ready(c, given);
     for (const s of this.standIns) if (s.takes(c, scene, cast)) return;
     // the same thing is not asked twice at once
     if (w.pending.some((d) => d.kind === id && JSON.stringify(d.ctx) === JSON.stringify(cast))) return;

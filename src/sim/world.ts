@@ -132,6 +132,21 @@ export function kinLabel(w: World, of: Person, to: Person): string | undefined {
   return undefined;
 }
 
+const living = (p: Person | undefined) => (isAlive(p) ? p : undefined);
+/** What somebody is to a person, in a word that can follow "your" or a name: "nephew", "sister's husband". */
+export function kinWord(w: World, of: Person, to: Person): string | undefined {
+  const blood = kinLabel(w, of, to); if (blood) return blood;
+  const m = to.sex === 'm', by = living(P(w, to.spouse)), mine = living(P(w, of.spouse));
+  const his = by && kinLabel(w, of, by);
+  if (his === 'son' || his === 'daughter') return m ? 'son-in-law' : 'daughter-in-law';
+  if (his) return `${his}'s ${m ? 'husband' : 'wife'}`;
+  const hers = mine && kinLabel(w, mine, to);
+  return hers === 'father' || hers === 'mother' ? `${hers}-in-law` : hers ? `${mine!.sex === 'm' ? 'husband' : 'wife'}'s ${hers}` : undefined;
+}
+
+/** The same for somebody who may be no relative: one of his own men, or a friend. */
+export const tieWord = (w: World, of: Person, to: Person): string => kinWord(w, of, to) ?? (to.capo === of.id || to.sponsor === of.id ? (to.sex === 'm' ? 'man' : 'associate') : 'friend');
+
 // ----- relationships and feelings ---------------------------------------
 
 const KIND_VEC: Record<MemoryKind, Feelings> = {
