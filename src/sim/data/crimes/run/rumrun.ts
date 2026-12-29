@@ -5,6 +5,7 @@ export const rumrun = new Run({
   key: 'rumrun', label: 'Run whisky in from Rum Row', noun: 'the whisky run',
   blurb: 'A schooner from the islands rides at anchor past the three-mile limit with a thousand cases of Scotch, and the cook is selling the extra lemons.',
   cat: 'smuggling', from: 1920, to: 1933,
+  dark: true,
   place: { docks: true },
   boat: true, cargo: 'Scotch',
   crew: [2, 4], roles: ['wheelman', 'gun'], lead: { nerve: 0.6, cunning: 0.4 },

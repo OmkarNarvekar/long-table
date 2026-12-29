@@ -37,6 +37,6 @@ const TALE: { win: Record<string, string[]>; mess: string[]; fail: string[] } = 
 const low = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 export const quietDef = (b: BigJob) => new BreakIn({
   key: `big_${b.key}`, label: b.label, cat: 'heist', from: b.from ?? 1920, to: b.to ?? 2019, crew: [1, 4], roles: NEEDS[b.need], lead: b.need === 'discretion' ? { discretion: 1 } : { [b.need]: 0.6, discretion: 0.4 }, fits: { patient: 0.05, hotblooded: -0.05, drinker: -0.05 },
-  pay: [Math.round(b.take * 0.8), Math.round(b.take * 1.5)], heat: 9, danger: 0.1, base: 0.5, respect: 5, place: {}, goods: true, noun: low(b.label), blurb: b.line, cargo: b.sale, ways: WAYS.map((a) => ({ ...a, win: TALE.win[a.key] })), mess: TALE.mess, fail: TALE.fail, beats: QUIET_BEATS.map((q) => q.key),
+  pay: [Math.round(b.take * 0.8), Math.round(b.take * 1.5)], heat: 9, danger: 0.1, base: 0.5, respect: 5, place: {}, goods: true, noun: low(b.label.split(',')[0]), blurb: b.line, cargo: b.sale, ways: WAYS.map((a) => ({ ...a, win: TALE.win[a.key] })), mess: TALE.mess, fail: TALE.fail, beats: QUIET_BEATS.map((q) => q.key),
 });
 export const QUIET = BIG_JOBS.map(quietDef);

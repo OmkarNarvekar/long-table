@@ -7,8 +7,10 @@ import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CRIMES } from '../sim/data/crimes';
 import { FORMULA, Run, told, type Crime, type Ending, type Night } from '../sim/data/crimes/kit';
+import { TRAIT_BEATS } from '../sim/data/beattraits';
 import { BEATS, JOB, addWork } from '../sim/data/jobs';
 import { SimHost } from '../sim/host';
+import { RESULTS } from '../sim/jobresults';
 import { boardOf, finishJob, jobNoun, makeJob, oddsOf, oneMoreFor, paceOf } from '../sim/jobs';
 import { workView } from '../sim/view3';
 import { lint, report, type Slips } from './slips';
@@ -44,6 +46,14 @@ console.log('A. every sheet is whole');
   const lost = [...files.filter((f) => !want.includes(f)), ...want.filter((f) => !files.includes(f))];
   say(!lost.length, 'each has a file of its own, in the folder of its formula, and is on the list', lost.join(', '));
   for (const n of Object.keys(FORMULA) as Night[]) say(CRIMES.some((d) => d.night === n && d instanceof FORMULA[n]), `${CRIMES.filter((d) => d.night === n).length} ${FOLDER[n]}`);
+}
+
+{
+  const named = new Map<string, string>(), all = [...Object.values(BEATS).flatMap((b) => b.opts.flatMap((o) => [o.ok, o.bad].map((x) => [x?.fx, b.key] as const))), ...Object.entries(TRAIT_BEATS).flatMap(([k, xs]) => xs.flatMap((o) => [o.ok, o.bad].map((x) => [x?.fx, k] as const)))];
+  for (const [fx, k] of all) if (fx && !named.has(fx)) named.set(fx, k);
+  const lost = [...named].filter(([fx]) => !RESULTS[fx]).map(([fx, k]) => `${k}: ${fx}`), idle = Object.keys(RESULTS).filter((k) => !named.has(k));
+  say(!lost.length, `${named.size} kinds of result in the middle of a job, and each is an object (jobresults.ts)`, lost.join(', '));
+  say(!idle.length, 'and none that no job uses', idle.join(', '));
 }
 
 console.log('B. an ending is true of the night it ends');

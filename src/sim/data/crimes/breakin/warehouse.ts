@@ -5,6 +5,7 @@ export const warehouse = new BreakIn({
   key: 'warehouse', label: 'Burgle a warehouse', noun: 'the warehouse',
   blurb: '{place} has a back door with a padlock a child could open, and a shipment in from the railhead that nobody is sleeping on.',
   cat: 'theft', from: 1920, to: 2019, pace: 'week', goods: true,
+  dark: true, shut: true,
   place: { venues: ['warehouse'] },
   crew: [1, 3], roles: ['mechanic', 'wheelman'], lead: { cunning: 0.8, nerve: 0.2 },
   fits: { patient: 0.05, didtime: 0.05, plain: 0.03 },

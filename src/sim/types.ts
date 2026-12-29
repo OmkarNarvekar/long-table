@@ -248,6 +248,7 @@ export interface Job {
   held?: boolean;           // it is goods, and they are still in a cellar: there is nothing to share until they are sold
   told?: number;            // the part of the take that the house hears about, when it is not all of it
   mod?: number;             // success, adjusted by how the complication went
+  said?: number;            // the part of that which somebody has talked into it, or out of it, since it went on the board
   payMod?: number;
   heatMod?: number;
   cautions?: string[];      // what was done at the planning table to keep it quiet

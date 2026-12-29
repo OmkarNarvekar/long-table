@@ -5,6 +5,7 @@ export const pawn = new BreakIn({
   key: 'pawn', label: 'Rob the pawnbroker', noun: 'the pawnshop',
   blurb: "The pawnbroker on {street} keeps forty thousand dollars of other people's wedding rings in a safe he has never trusted, under a sign that says nobody is ever robbed twice.",
   cat: 'theft', from: 1920, to: 2019, goods: true,
+  shut: true,
   place: { wealthMax: 3, venues: ['storefront'] },
   building: 'shop', cargo: 'pledged watches',
   crew: [1, 2], roles: ['mechanic', 'eyes'], lead: { cunning: 0.5, nerve: 0.5 },

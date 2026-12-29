@@ -7,7 +7,7 @@ import type { workView } from '../../sim/v2/workpage';
 import { sim } from '../client';
 import { Fold, Hover, Loading, money, PersonLink, Portrait, T, typo, useNav } from '../components';
 import { useQuery } from '../hooks';
-import { ARCH_DESC, Deniables, payLine, PlanJob, Trades } from '../screens/Work';
+import { ARCH_DESC, Deniables, payLine, PlanJob, Said, Trades, wordOf } from '../screens/Work';
 import { Acts, cap, Card, count, Gauge, Log, usePage, W } from './bits';
 import { Craft, Regard } from './Craft';
 import { Cases, LooseCard, Robbed } from './Trail';
@@ -102,6 +102,7 @@ function Lead({ j, f, r, you, onPlan, onSend, onDrop }: { j: JobCard; f?: Face; 
       {j.eye && <div className="job-mark small"><PersonLink p={j.eye.by} />'s crew will have it on {j.eye.until}, if you don't.</div>}
       {by && <div className="v2-from"><Portrait p={by} size={38} /><div className="small">{f?.how ? typo(f.how) : <><PersonLink p={by} /> wants it done.</>} {f?.wants && <span className="ink2">{typo(f.wants)}</span>}</div></div>}
       {f && (who || f.firm) && <div className="small"><b><W k="whosemoney">Who loses</W>:</b> {who ? <PersonLink p={who} /> : cap(f.firm!)}. <span className="ink2">{typo(f.line)}</span></div>}
+      {j.word && <div className="small"><b><Said word={j.word} />:</b> {wordOf(j.word)}.</div>}
       {f?.moves.map((m) => <div key={m} className="small ink2">{typo(m)}</div>)}
       {f && (f.seen.length > 0 || f.more) && <div className="v2-known small"><b><W k="scouting">What you've seen</W>:</b> {f.seen.length === 0 ? 'nothing yet.' : ''}{f.seen.length > 0 && <ul>{f.seen.map((s) => <li key={s.title}><Hover tip={s.text}>{s.title}</Hover>{s.id !== undefined && r[s.id] && <>: <PersonLink p={r[s.id]} /></>}{s.helps.length > 0 && <span className="muted"> (somebody for {s.helps.join(', or ')})</span>}</li>)}</ul>}{f.known ? ' There are no more surprises in it.' : ''}</div>}
       <dl className="figures">{pay && <div><dt><Hover tip="What it should bring in, before anybody is paid.">Pays</Hover></dt><dd>{payLine(pay)}</dd></div>}<div><dt><Hover tip="How rough it gets for whoever is there if it goes wrong.">Risk</Hover></dt><dd>{j.danger}</dd></div></dl>

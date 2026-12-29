@@ -5,6 +5,7 @@ export const rail = new Run({
   key: 'rail', label: 'Stop the mail train', noun: 'the mail train', head: 'Mail train held up outside {hood}',
   blurb: 'The registered mail from the Exchange goes north on the night train in a locked car with two clerks who play pinochle. It stops four minutes at a signal outside the yards at {hood}.',
   cat: 'heist', from: 1920, to: 1962, oneGo: true, rank: 'soldier', federal: 1920,
+  dark: true,
   place: { docks: true },
   theirs: true,
   crew: [4, 6], roles: ['gun', 'mechanic', 'inside', 'wheelman'], lead: { nerve: 0.5, cunning: 0.5 },

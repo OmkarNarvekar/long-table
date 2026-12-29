@@ -237,7 +237,7 @@ function noteSeen(w: World, job: Job) {
   if (list.length > rules.boardMemory.keep) list.splice(0, list.length - rules.boardMemory.keep);
 }
 
-export function makeJob(c: Ctx, def: JobDef, leader: Person, hood: number, source: Job['source'], giver?: number, npc = false, plain = false, told?: Twist): Job {
+export function makeJob(c: Ctx, def: JobDef, leader: Person, hood: number, source: Job['source'], giver?: number, npc = false, plain = false, told?: Twist, settle?: (job: Job) => void): Job {
   const { w, rng } = c;
   const o = leader.outfitId !== null ? w.outfits[leader.outfitId] : undefined;
   // the premise only matters to the man whose board it is on: other men's jobs are not told
@@ -264,6 +264,7 @@ export function makeJob(c: Ctx, def: JobDef, leader: Person, hood: number, sourc
   if (tw) { job.twist = tw.key; if (!def.twists?.includes(tw)) job.spin = tw; }
   (w.jobs ??= []).push(job);
   if (def.war) { def.aim?.(c, job, leader); job.expires = w.day + rng.int(25, 45); }
+  settle?.(job);
   if (job.player) ext.jobMade(c, job);
   return job;
 }
@@ -1095,14 +1096,6 @@ function beatBasis(w: World, job: Job, o: BeatOpt): string {
   if (o.need === 'cover') parts.push(coverIn(w, job.outfit, job.hood) > 0 ? 'a man on the payroll helps' : 'nobody on the payroll to go to');
   return parts.join('; ');
 }
-const FX_WORDS: Record<string, string> = {
-  beat_civ: 'a civilian is beaten', beat_victim: 'the mark is beaten', kill_civ: 'a dead civilian and a front page', civ_die: 'people die', cop_shot: 'a policeman is shot and the whole city comes down on you',
-  dread_civ: 'a witness is frightened', dread_victim: 'the mark is frightened', seen: 'somebody has your face', witness: 'there is a witness', menace: 'a harder name on the street',
-  mercy: 'somebody owes you for it', hard: 'a name for hardness', honour: 'a little honour', outrage: 'the neighbourhood is angry', standing: 'standing for the whole crew', 'standing-': 'a little standing lost',
-  boss_esteem: 'the boss hears who did it', crew1_bond: 'a man of yours is in your debt', crew1_slight: 'a man of yours resents it', crew1_grudge: 'a man of yours will not forget it',
-  crew1_beaten: 'you put one of your own on the floor', hurt_crew: 'one of the crew is hurt', shootout: 'shooting, and not everybody walks away', arrest_one: 'one of the crew is picked up',
-  bust: 'the police are waiting', debtor: 'a man owes the family', delay: 'it happens later',
-};
 const heatWords = (n: number) => (n >= 25 ? 'a great deal of heat' : n >= 12 ? 'a lot of heat' : n >= 6 ? 'some heat' : n > 0 ? 'a little heat' : n <= -6 ? 'much less heat' : 'less heat');
 /** What a choice does, in plain words, for the player before he chooses. */
 function fxWords(fx: BeatFx): string {
@@ -1112,7 +1105,7 @@ function fxWords(fx: BeatFx): string {
   if (fx.pay !== undefined) out.push(fx.pay <= 0 ? 'no money from it' : fx.pay >= 1 ? (fx.pay > 1 ? 'a bigger end than planned' : 'the full pay') : `${Math.round(fx.pay * 100)} per cent of the pay`);
   if (fx.mod) out.push(fx.mod > 0 ? (fx.mod >= 0.08 ? 'much better odds for the job itself' : 'slightly better odds for the job itself') : (fx.mod <= -0.15 ? 'much worse odds for the job itself' : 'worse odds for the job itself'));
   if (fx.heat) out.push(heatWords(fx.heat));
-  if (fx.fx && FX_WORDS[fx.fx]) out.push(FX_WORDS[fx.fx]);
+  const what = fx.fx && hooks.resultWords?.(fx.fx); if (what) out.push(what);
   return out.length ? out.join(', ') : 'nothing much changes';
 }
 
@@ -1136,7 +1129,7 @@ export function answerBeat(c: Ctx, job: Job, key: string, plus = 0): { said: str
   job.mod = (job.mod ?? 0) + (fx.mod ?? 0);
   if (fx.pay !== undefined) job.payMod = (job.payMod ?? 1) * fx.pay;
   job.heatMod = (job.heatMod ?? 0) + (fx.heat ?? 0);
-  const extra = applyFx(c, job, fx.fx);
+  const extra = fx.fx ? hooks.result?.(c, job, fx.fx) : '';
   return { said: `${said}${extra ? ' ' + extra : ''}`, good, fx };
 }
 /** It was called off, or lost, on the way there. */
@@ -1163,58 +1156,6 @@ export function resolveBeat(c: Ctx, jobId: number, key: string): string {
   return `${r.said}\n\n${after}`;
 }
 
-/** The named consequences of a choice in the middle of a job. Returns a sentence when it needs one. */
-function applyFx(c: Ctx, job: Job, fx?: string): string {
-  if (!fx) return '';
-  const { w, rng } = c;
-  const pl = w.people[job.leader];
-  const crew = job.crew.map((id) => w.people[id]).filter(isAlive);
-  const victim = P(w, job.target);
-  const o = job.outfit !== null ? w.outfits[job.outfit] : undefined;
-  const named = P(w, job.about), civ = () => named && isAlive(named) ? named : victim && isAlive(victim) ? victim : pickVictim(c, job.hood, 'civilian');
-  switch (fx) {
-    case 'beat_civ': case 'beat_victim': { const v = civ(); if (v) { hooks.beating?.(c, pl, v); } return ''; }
-    case 'kill_civ': { const v = civ(); if (v) { hooks.murder?.(c, pl, v); hooks.outrage?.(w, 8, job.outfit); } return ''; }
-    case 'civ_die': { hooks.outrage?.(w, 14, job.outfit); chron(w, { kind: 'fire', head: `Fire on ${w.hoods[job.hood]?.name ?? 'the avenue'}`, text: `A fire in the night on ${w.hoods[job.hood]?.name}. Two people on the top floor did not get out. The fire marshal has found the gasoline can.`, people: [], houses: [], weight: 3, public: true }); return ''; }
-    case 'cop_shot': { hooks.outrage?.(w, 18, job.outfit); hooks.addHeat?.(pl, 40); if (o) hooks.outfitHeat?.(o, 15); chron(w, { kind: 'law', head: 'Patrolman shot', text: `A patrolman was shot on ${w.hoods[job.hood]?.name} in the early hours. The commissioner has cancelled all leave.`, people: [], houses: [], weight: 4, public: true }); return ''; }
-    case 'dread_civ': case 'dread_victim': { const v = civ(); if (v) remember(w, v.id, pl.id, { kind: 'dread', act: 'threatened', w: 22 }); return ''; }
-    case 'seen': case 'witness': hooks.addHeat?.(pl, 10); return '';
-    case 'menace': pl.rep.menace = Math.min(100, pl.rep.menace + 3); return '';
-    case 'mercy': { pl.rep.generosity = Math.min(100, pl.rep.generosity + 3); pl.rep.honour = Math.min(100, pl.rep.honour + 2); const v = civ(); if (v) { remember(w, v.id, pl.id, { kind: 'debt', act: 'showed_mercy', w: 20 }); hooks.favour?.(c, pl, v, 'small', 'let them off with what they had, on a job'); } return ''; }
-    case 'hard': pl.rep.menace = Math.min(100, pl.rep.menace + 2); pl.rep.honour = Math.max(-100, pl.rep.honour - 2); { const v = civ(); if (v) remember(w, v.id, pl.id, { kind: 'wound', act: 'took_rent', w: 14 }); } return '';
-    case 'honour': pl.rep.honour = Math.min(100, pl.rep.honour + 3); return '';
-    case 'outrage': hooks.outrage?.(w, 6, job.outfit); return '';
-    case 'standing': pl.standing = Math.min(100, pl.standing + 3); for (const x of crew) x.standing = Math.min(100, x.standing + 2); return '';
-    case 'standing-': pl.standing = Math.max(0, pl.standing - 2); return '';
-    case 'boss_esteem': { const boss = o ? P(w, o.boss) : undefined; if (boss && boss.id !== pl.id) remember(w, boss.id, pl.id, { kind: 'esteem', act: 'kicked_up', w: 10 }); return ''; }
-    case 'crew1_bond': { const x = crew[0]; if (x) { remember(w, x.id, pl.id, { kind: 'bond', act: 'fair_end', w: 10 }); } return ''; }
-    case 'crew1_slight': { const x = crew[0]; if (x) remember(w, x.id, pl.id, { kind: 'slight', act: 'short_end', w: 8 }); return ''; }
-    case 'crew1_grudge': { const x = crew[0]; if (x) remember(w, x.id, pl.id, { kind: 'humiliation', act: 'short_end', w: 18, witnesses: crew.length }); return ''; }
-    case 'crew1_beaten': { const x = crew[0]; if (x) { hooks.beating?.(c, pl, x); for (const y of crew.slice(1)) remember(w, y.id, pl.id, { kind: 'dread', act: 'saw_beating', w: 10 }); } return ''; }
-    case 'hurt_crew': { const x = crew.length ? rng.pick(crew) : undefined; if (x) { x.health -= rng.int(15, 40); return `${first(x)} was hurt.`; } return ''; }
-    case 'shootout': {
-      if (rng.chance(0.35)) { const x = [pl, ...crew].filter((y) => y.id !== w.player.charId || rng.chance(0.3)); const v = x.length ? rng.pick(x) : undefined; if (v) { v.health -= rng.int(20, 55); if (v.health <= 0 && hooks.die) { const where = jobPlace(w, job); hooks.die(c, v, 'killed in a robbery', { place: where, scene: 'job', job: job.def }); return jobDeathLine(rng, w, v, v.id === w.player.charId, where); } return `${first(v)} was hit.`; } }
-      if (rng.chance(0.25)) { hooks.outrage?.(w, 10, job.outfit); return 'A guard died on the sidewalk. It was in every paper.'; }
-      return '';
-    }
-    case 'arrest_one': { const x = crew.length ? rng.pick(crew) : pl; pinch(c, x, JOB[job.def], job); return x.id === pl.id ? '' : `${first(x)} was picked up.`; }
-    case 'bust': { job.mod = (job.mod ?? 0) - 0.6; job.heatMod = (job.heatMod ?? 0) + 6; return ''; }
-    case 'debtor': { const v = civ(); if (v) hooks.favour?.(c, pl, v, 'large', 'left them their money, on a night when nobody else would have'); return ''; }
-    case 'boss_saved': case 'boss_life': case 'boss_life_hurt': case 'boss_hurt': {
-      const boss = o ? P(w, o.boss) : undefined;
-      if (!boss || boss.id === pl.id) return '';
-      if (fx === 'boss_hurt') { boss.health -= rng.int(20, 40); remember(w, boss.id, pl.id, { kind: 'esteem', act: 'stood_by_me', w: 8 }); return ''; }
-      if (fx === 'boss_life_hurt') pl.health -= rng.int(20, 40);
-      remember(w, boss.id, pl.id, { kind: fx === 'boss_saved' ? 'esteem' : 'debt', act: fx === 'boss_saved' ? 'stood_by_me' : 'saved_life', w: fx === 'boss_saved' ? 24 : 45 });
-      if (fx !== 'boss_saved') hooks.lifeDebt?.(c, pl, boss);
-      windfall(w, pl, fx === 'boss_saved' ? 6 : 10);
-      chron(w, { kind: 'attempt', head: 'Shots on the avenue', text: `Somebody tried for ${nm(boss)} at a red light. ${nm(pl)} was driving. ${He(boss)} is alive.`, people: [boss.id, pl.id], houses: [boss.houseId, pl.houseId], weight: 3, public: true });
-      return '';
-    }
-  }
-  return '';
-}
-
 /** The pieces of other modules the work needs, bound at startup to keep the import graph free of cycles. */
 export const hooks: {
   beating?: (c: Ctx, a: Person, b: Person, place?: string) => void; murder?: (c: Ctx, a: Person, b: Person, at?: { place: string }) => void; die?: (c: Ctx, p: Person, cause: string, at?: Scene) => void;
@@ -1222,6 +1163,8 @@ export const hooks: {
   hoodHeat?: (w: World, hood: number, n: number) => void; favour?: (c: Ctx, giver: Person, receiver: Person, size?: 'small' | 'large', what?: string) => void;
   lifeDebt?: (c: Ctx, saver: Person, saved: Person) => void; sendToPrison?: (c: Ctx, p: Person, years: number, crime: string) => void;
   pinched?: (c: Ctx, p: Person, job: Job, years: number) => void; /** Somebody else will see to it: a court that is going to hear it properly. */ arrested?: (c: Ctx, p: Person, job: Job, years: number) => boolean; openCase?: (c: Ctx, o: Outfit, why: string) => void;
+  /** What a choice in the middle of it does, by name, and the words for it (jobresults.ts). */
+  result?: (c: Ctx, job: Job, name: string) => string; resultWords?: (name: string) => string;
   sentiment?: (w: World, hood: number, oid: number, respect: number, fear: number) => void; union?: (c: Ctx, o: Outfit) => void; election?: (c: Ctx, o: Outfit) => void;
 } = {};
 
@@ -1476,6 +1419,24 @@ function trespass(c: Ctx, job: Job, def: JobDef, result: Job['result'], leader: 
   const boss = P(w, owner.boss);
   if (boss && isAlive(boss)) remember(w, boss.id, leader.id, { kind: 'slight', act: 'worked_our_ground', w: loud ? 9 : 5 });
   return `${cap(owner.name)} hold ${w.hoods[job.hood]?.name ?? 'that ground'}, and word of the work reached them. They have said nothing yet.`;
+}
+
+/** The work that he could do this month, of the kinds that `want` says, and where: for whoever has a job to tell him about (cards/work). It only looks. */
+export function couldDo(w: World, p: Person, want: (def: JobDef) => boolean): { def: JobDef; hood: number; wt: number }[] {
+  const board = boardOf(w); if (board.length > rules.boardMost) return [];
+  return weightedDefs(w, p, reachOf(w, p), p.outfitId !== null ? w.outfits[p.outfitId] : undefined, (d) => !d.war && want(d) && !board.some((j) => j.def === d.key));
+}
+/** Somebody has told him about one, in a letter. It goes on the board as what they said it was, in the place they said (`venue: null` is nowhere in particular). */
+export function bringJob(c: Ctx, def: JobDef, hood: number, told: Twist, by?: Person, at: { venue?: number | null; target?: number } = {}): Job {
+  const { w, rng } = c, p = me(w), until = w.day + rng.int(60, 110);
+  // what was said about it is settled before anybody else hears of it (ext.jobMade)
+  const job = makeJob(c, def, p, hood, by && by.outfitId !== null && by.outfitId === p.outfitId ? 'crew' : 'tip', by?.id, false, true, undefined, (j) => {
+    j.spin = { ...told, heard: true }; j.expires = until;
+    if (at.venue !== undefined) { j.venue = at.venue ?? undefined; j.hood = hood; }
+    if (at.target !== undefined) j.target = at.target;
+  });
+  noteSeen(w, job);
+  return job;
 }
 
 /** A loose end: a job of his that came off can leave another on the board, with its own account of where it came from. */

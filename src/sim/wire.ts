@@ -2,6 +2,7 @@
 // the top, so they expose hook objects and this binds them once, at runtime, after every module has evaluated.
 import type { Job, Outfit, Person, World } from './types';
 import { remember, type Ctx } from './world';
+import { wireResults } from './jobresults';
 import { hooks as jobHooks, bindRaise, jobWith } from './jobs';
 import { denHooks } from './approaches';
 import { eligibleCutout, freeDeniable, proxy, pullIn } from './deniables';
@@ -19,6 +20,7 @@ import { JOB } from './data/jobs';
 import { teachWarWork } from './warwork';
 import { director } from './director';
 import { AS_USUAL, HANDED_OVER, OVERSEAS } from './directors/standins';
+import { WORK_DIRECTOR } from './directors/work';
 import { Company, roomForOne } from './directors/company';
 import { BROUGHT_LETTERS, SAGAS, SMALL_SCENES } from './directors/subjects';
 import { LONG_STORIES } from './directors/longstories';
@@ -62,6 +64,7 @@ export function wire() {
   done = true;
   bindRaise((c, kind, ctx) => raise(c, kind, ctx));
   teachWarWork();
+  wireResults();
   Object.assign(jobHooks, {
     beating: (c: Ctx, a: Person, b: Person, place?: string) => beating(c, a, b, place),
     murder: (c: Ctx, a: Person, b: Person, at?: { place: string }) => murder(c, a, b, { reason: 'a job that went wrong', ...at }),
@@ -127,7 +130,7 @@ export function wire() {
   wireScores();
   // the Director's company. A new mechanic with a sub-director of its own is hired here, or in ext.wire for v2
   director.standBy(OVERSEAS, HANDED_OVER, AS_USUAL);
-  director.hire(ORDERS_DIRECTOR, new Company('small scenes', roomForOne, SMALL_SCENES), ...BROUGHT_LETTERS, ...SAGAS, LONG_STORIES);
+  director.hire(ORDERS_DIRECTOR, WORK_DIRECTOR, new Company('small scenes', roomForOne, SMALL_SCENES), ...BROUGHT_LETTERS, ...SAGAS, LONG_STORIES);
   // what runs by itself, each with its one line on the paper down the right of the screen
   paper.hire(ROUNDS, CHAIR, WORD, IN_YOUR_NAME);
   ext.wire();
