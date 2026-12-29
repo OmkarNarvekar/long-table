@@ -1,6 +1,7 @@
 // The law in v2. What you do brings it, and how big you are decides how well you come through. A loud small outfit is the easiest
 // arrest in the city. An umbrella over it has a price. There is also the big job done so quietly that nobody is ever asked
 // about it, and the man who sits on a bench twice a month and tells a policeman things.
+import { docketView } from './court/view';
 import { evOpt as opt, registerSpecs } from '../events';
 import { crewMen } from '../crews';
 import { addHeat, addOutfitHeat, openCase } from '../law';
@@ -170,7 +171,7 @@ const noiseWord = (n: number) => (n < 8 ? 'Nobody has heard a thing' : n < 25 ? 
 export function lawView(z: Z) {
   const { w, o } = z, g = o && orgOf(w, o), l = z.v.law, q = l.quiet, u = o && umbrellaOf(w, o), i = l.informant, y = yearOf(w.day), t = g?.tier ?? 4;
   return {
-    climb: CLIMB[t], tier: t, era: [...ERAS].reverse().find(([yr]) => y >= yr)![1], noise: g ? { jobs: Math.round(g.noise.jobs), rackets: Math.round(g.noise.rackets), jobsWord: noiseWord(g.noise.jobs), racketsWord: noiseWord(g.noise.rackets) } : undefined,
+    court: docketView(w), climb: CLIMB[t], tier: t, era: [...ERAS].reverse().find(([yr]) => y >= yr)![1], noise: g ? { jobs: Math.round(g.noise.jobs), rackets: Math.round(g.noise.rackets), jobsWord: noiseWord(g.noise.jobs), racketsWord: noiseWord(g.noise.rackets) } : undefined,
     easy: o && t > 1 ? { n: Math.round(lim(scalp(w, o))), word: scalp(w, o) > 60 ? 'You are the easiest arrest in the city' : scalp(w, o) > 30 ? 'You would do, on a slow Friday' : 'There are easier ones' } : undefined,
     umbrella: u ? { from: w.outfits[u.from].name, id: u.from, price: u.price, good: cover(w, w.outfits[u.from]) > 0.6 ? 'It keeps nearly everything off' : cover(w, w.outfits[u.from]) > 0.4 ? 'It leaks a little' : 'It is mostly for show' } : undefined, holds: o ? l.umbrellas.filter((x) => x.from === o.id).map((x) => ({ id: x.gang, name: w.outfits[x.gang].name, price: x.price })) : [],
     acts: offers(z, 0, 'um.ask', 'um.drop', 'um.sell', 'um.rain'),
