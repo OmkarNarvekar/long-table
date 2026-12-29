@@ -2,6 +2,7 @@
 // the top, so they expose hook objects and this binds them once, at runtime, after every module has evaluated.
 import type { Job, Outfit, Person, World } from './types';
 import { remember, type Ctx } from './world';
+import { wireResults } from './jobresults';
 import { hooks as jobHooks, bindRaise, jobWith } from './jobs';
 import { denHooks } from './approaches';
 import { eligibleCutout, freeDeniable, proxy, pullIn } from './deniables';
@@ -57,6 +58,7 @@ export function wire() {
   done = true;
   bindRaise((c, kind, ctx) => raise(c, kind, ctx));
   teachWarWork();
+  wireResults();
   Object.assign(jobHooks, {
     beating: (c: Ctx, a: Person, b: Person, place?: string) => beating(c, a, b, place),
     murder: (c: Ctx, a: Person, b: Person, at?: { place: string }) => murder(c, a, b, { reason: 'a job that went wrong', ...at }),
