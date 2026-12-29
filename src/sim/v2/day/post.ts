@@ -6,6 +6,7 @@ import { evOpt as opt, registerSpecs } from '../../events';
 import { labelOf, liveDef, makeJob, placeFit } from '../../jobs';
 import { jail } from '../../prison';
 import { newcomer, somebody } from '../../somebody';
+import { addPay } from '../openly';
 import { He, he, nm } from '../../text';
 import type { Job } from '../../types';
 import { remember } from '../../world';
@@ -126,6 +127,7 @@ acts('po', {
 });
 
 function wire() {
+  addPay((w) => { const x = post(w); return x ? [{ t: cap(x.name), n: wage(w, x) }] : []; });
   registerSpecs({
     v2_blamed: {
       title: (c, x) => `They say that it was ${c.w.people[Number(x.who)]?.first ?? 'somebody else'}`,

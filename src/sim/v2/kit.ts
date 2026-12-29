@@ -8,7 +8,7 @@ import { infl } from '../kit';
 import type { Rng } from '../rng';
 import { members } from '../outfits';
 import { raise } from '../events';
-import type { Investigation, Outfit, Person, World } from '../types';
+import type { Investigation, Job, Outfit, Person, World } from '../types';
 import { chron, has, isAlive, isInside, isAway, loyalty, nid, P, skill, spendHours, type Ctx } from '../world';
 import { venuesOf } from '../street';
 import type { NewGameOpts } from '../gen';
@@ -150,6 +150,8 @@ export interface Part {
   charged?(c: Ctx, inv: Investigation): void;
   /** Somebody in office has just done something for the player, on whatever page. `size` is how big a thing, 0 to 100. */
   leaned?(c: Ctx, who: number, size: number, what: string): void;
+  /** Work that the player was on is over. What comes back is said in the morning. */
+  jobOver?(c: Ctx, job: Job): string[];
   /** The clock waits for this. */
   holding?(w: World): boolean;
 }

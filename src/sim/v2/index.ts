@@ -46,7 +46,7 @@ const second: Extension = {
   joined: (c, o, p) => { if (c.w.v2) for (const x of PARTS) x.joined?.(c, o, p); },
   day: (c) => each(c, 'day'), week: (c) => each(c, 'week'), quarter: (c) => each(c, 'quarter'), year: (c) => each(c, 'year'),
   month: (c, m) => { if (c.w.v2) for (const p of PARTS) p.month?.(c, m); },
-  jobMade: (c, job) => { if (c.w.v2) jobMade(c, job); }, jobOver: (c, job) => (c.w.v2 ? jobOver(c, job) : []), sentOver: (c, job, caught) => sentOver(c, job, caught), jobLapsed: (c, job) => { if (c.w.v2) jobLapsed(c, job); },
+  jobMade: (c, job) => { if (c.w.v2) jobMade(c, job); }, jobOver: (c, job) => (c.w.v2 ? [...jobOver(c, job), ...PARTS.flatMap((p) => p.jobOver?.(c, job) ?? [])] : []), sentOver: (c, job, caught) => sentOver(c, job, caught), jobLapsed: (c, job) => { if (c.w.v2) jobLapsed(c, job); },
   charged: (c, inv) => { if (c.w.v2) for (const p of PARTS) p.charged?.(c, inv); }, leaned: (c, who, size, what) => { if (c.w.v2) for (const p of PARTS) p.leaned?.(c, who, size, what); },
   beatRaised: (c, job) => { if (c.w.v2 && job.beat) job.about = castNow(c, job, job.beat)?.id; },
   beatAnswered: (c, job, beat, key, r) => { if (!c.w.v2) return undefined; job.about = undefined; return answered(c, job, beat, key, r); },
@@ -67,6 +67,7 @@ export function installV2() {
   TRAITS.blinded = { key: 'blinded', label: 'Blind', group: 'earned', desc: 'Drank something at a party. Knows everybody by their feet.', skills: { discretion: 1, nerve: -2 } };
   installWork();
   extend(second, {
+    elsewhere: (w) => (w.v2 ? ['kit', 'home'] : []),
     // nothing on the board or on his plate is counted for him: hours, hurt men and people are the only limits
     boardMost: Infinity, carry: (w) => (w.v2 ? 999 : undefined), follows: (w, job) => (w.v2 ? follows(w, job) : 1), trespass: (w, job) => !w.v2 || !!w.player.auto || !w.v2.work?.faces[job.id],
     // work turns up all over the city. How near it is counts for less than how well he knows the streets
