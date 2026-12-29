@@ -167,10 +167,11 @@ function askMan(c: Ctx, job: Job, id: number): string {
   setPlan(c, job, { ...s.plan!, crew: [...s.plan!.crew, id] });
   return rng.pick([`${first(x)} is in.`, `"What time?" said ${first(x)}. That is a yes.`, `${first(x)} asked who else was coming, and then said all right.`]);
 }
+const days = (n: number) => (n === 1 ? 'a day' : `${n} days`);
 export function callOff(c: Ctx, job: Job) {
   const { w } = c, s = job.score;
   job.done = true; job.result = 'called_off';
-  job.text = `You had the file on ${jobNoun(job.def)} for ${s ? `${Math.max(1, w.day - (job.started ?? w.day))} days` : 'a while'}, and put it in the stove.`;
+  job.text = `You had the file on ${jobNoun(job.def)} for ${s ? days(Math.max(1, w.day - (job.started ?? w.day))) : 'a while'}, and put it in the stove.`;
   if (s) { s.legs = []; s.plan = undefined; s.place = undefined; s.night = undefined; }
   const g = P(w, job.giver), pl = youOf(w);
   if (g && isAlive(g) && job.source === 'capo') remember(w, g.id, pl.id, { kind: 'slight', act: 'turned_down_job', w: 6 });
