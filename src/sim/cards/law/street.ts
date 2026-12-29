@@ -149,6 +149,7 @@ class Posted extends SceneCard {
   }
 }
 const fedDef: CardDef = {
+  mood: 'tense', size: 0.55,
   formula: new Offer('who'),
   stamp: 'A QUIET WORD', art: 'bar', every: 120, weight: (s) => (inLife(s.you) && year(s.w) >= 1935 ? 0.9 : 0),
   cast: { who: new Fed() },
