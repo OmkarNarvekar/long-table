@@ -182,7 +182,7 @@ function breakLine(c: Ctx, war: War, f: WarFront, win: Outfit, lose: Outfit) {
     f.ended = w.day; f.won = win.id;
     w.metrics.frontsWon++;
     diary(war, w.day, `${hood} belongs to ${win.name} now.`);
-    chron(w, { kind: 'war', head: `${cap(win.name)} takes ${hood}`, text: `${cap(lose.name)} has nothing left in ${hood}. The shopkeepers on ${rng.pick(w.venues.filter((v) => v.hood === f.hood).map((v) => v.street).concat(['the avenue']))} pay ${win.name} now, and say good morning to different men.`, people: [], houses: [], weight: 3, public: true });
+    chron(w, { kind: 'war', head: `${cap(win.name)} takes ${hood} from ${lose.name}`, text: `${cap(lose.name)} has nothing left in ${hood}. The shopkeepers on ${rng.pick(w.venues.filter((v) => v.hood === f.hood).map((v) => v.street).concat(['the avenue']))} pay ${win.name} now, and say good morning to different men.`, people: [], houses: [], weight: 3, public: true });
   };
   if (!vs.length) { close(); return; }
   const v = vs[0];

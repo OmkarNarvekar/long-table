@@ -32,7 +32,7 @@ function Rounds({ r, refresh }: { r: RoundsView; refresh: () => void }) {
       <div className="tab-label"><span>HOW YOU TREAT THEM</span><span>treatment · priority</span></div>
       {r.people.map((x) => (
         <div key={x.ref.id} className="mem">
-          <span><PersonLink p={x.ref} /> <span className="muted small">{x.note}{x.custom ? '' : ', as it stands'}</span></span>
+          <span><PersonLink p={x.ref} /> <span className="muted small">{[x.note, x.custom ? '' : 'as it stands'].filter(Boolean).join(', ')}</span></span>
           <span>
             <select className="btn" value={x.treat} onChange={(e) => set({ who: x.ref.id, treat: e.target.value })} aria-label={`Treatment of ${x.ref.name}`}>
               {r.treats.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}

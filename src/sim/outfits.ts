@@ -111,7 +111,7 @@ export function outfitSuccession(c: Ctx, o: Outfit, dead: Person) {
   // fill the seat he left
   if (prevRank === 'underboss' || prevRank === 'capo' || prevRank === 'consigliere') fillSeat(c, o, prevRank);
   chron(w, {
-    kind: 'succession', head: `${winner.first} ${winner.last} takes the chair`,
+    kind: 'succession', outfit: o.id, about: dead.id, head: `${nm(winner)} takes ${nm(dead)}'s chair`,
     text: mild
       ? `${nm(top)} would not sit under ${nm(next)}, and ${nm(next)} would not sit under ${nm(top)}. So they gave ${nm(dead)}'s chair to ${nm(winner)}, who had offended nobody in ${his(winner)} life and brought both of them a drink. It was to be for a year or so.`
       : losers.length

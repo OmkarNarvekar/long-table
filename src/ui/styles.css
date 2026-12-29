@@ -765,7 +765,7 @@ pattern .g-cross { fill: none; stroke: var(--ink-3); stroke-width: .45; }
 .war-card, .crack-card { border-top: 2px solid var(--ink); margin-top: 26px; padding-top: 2px; }
 .crack-card { border-top-color: var(--law); }
 /* folds: the same ledger heading, but a button that opens and shuts the section under it */
-.fold { scroll-margin-top: 12px; }
+.fold { scroll-margin-top: 84px; /* (some pages have their tabs stuck to the top) */ }
 .fold-head { appearance: none; background: none; border: 0; border-bottom: 1px solid var(--rule); width: 100%; text-align: left; cursor: pointer; align-items: baseline; gap: 12px; }
 .fold-head:hover { color: var(--ink); }
 .fold-head:focus-visible { outline: 2px solid var(--blood); outline-offset: 2px; }
@@ -1816,7 +1816,7 @@ aside.paper { border-left: 1px solid var(--rule); overflow-y: auto; padding: 14p
 .morning .item.a0 .line { font-weight: 600; }
 .morning .item.a0::before { content: ''; position: absolute; left: -11px; top: .82em; width: 5px; height: 5px; background: var(--blood); }
 .morning .item.a2 .line { color: var(--ink-3); }
-.morning .item .when { white-space: nowrap; }
+.morning .item .when { display: inline-block; max-width: 100%; }
 .morning .item .story { padding: 4px 0 4px 10px; margin: 2px 0 8px; border-left: 2px solid var(--rule-2); }
 .morning .none { font-style: italic; color: var(--ink-3); margin: 0; }
 .morning .left { margin: 6px 0 0; }
@@ -1831,7 +1831,7 @@ aside.paper { border-left: 1px solid var(--rule); overflow-y: auto; padding: 14p
 .morning .log dt { font-family: var(--cond); font-size: .9em; color: var(--ink-3); line-height: 1.5; }
 .morning .log dd { margin: 0; line-height: 1.3; }
 .morning .fold { padding: 0; }
-.morning .fold-head { margin: 0; padding: 8px 0 9px; border: 0; font-family: var(--serif); font-weight: 600; font-size: 1.02em; letter-spacing: 0; color: var(--ink); }
+.morning .fold .fold-head { margin: 0; padding: 8px 0 9px; border: 0; font-family: var(--serif); font-weight: 600; font-size: 1.02em; letter-spacing: 0; color: var(--ink); }
 .morning .fold-head .aside { font-family: var(--cond); font-weight: 500; font-size: .85em; color: var(--ink-3); }
 .morning .fold-body { padding-bottom: 10px; }
 .morning .record { display: block; border-top: 1px solid var(--ink-2); margin: 0; padding: 9px 0 0; width: 100%; text-align: left; font-style: italic; color: var(--ink-3); font-size: .94em; }
@@ -1860,7 +1860,7 @@ aside.paper { border-left: 1px solid var(--rule); overflow-y: auto; padding: 14p
 .paper-veil { position: fixed; inset: 0; z-index: 38; background: rgba(20, 17, 13, .45); display: flex; justify-content: flex-end; }
 body.paper-open { overflow: hidden; }
 .paper-veil > aside.paper { width: min(380px, 100%); height: 100%; border-left: 1px solid var(--ink); padding-top: 0; overscroll-behavior: contain; }
-.paper-veil .shut { position: sticky; top: 0; z-index: 3; display: flex; justify-content: flex-end; background: var(--card); margin: 0 -20px 12px; padding: 10px 20px; border-bottom: 1px solid var(--rule); }
+.paper-bar { position: sticky; top: 0; z-index: 3; display: flex; justify-content: flex-end; background: var(--card); margin: 0 -20px 12px; padding: 10px 20px; border-bottom: 1px solid var(--rule); }
 @media (max-width: 760px) { .toast { left: 12px; right: 12px; max-width: none; transform: none; } }
 @media (max-width: 480px) { .paper-veil > aside.paper { width: 100%; border-left: 0; box-shadow: none; } }
 /* a finger needs more to aim at than a pointer does */

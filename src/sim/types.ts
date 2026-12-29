@@ -741,6 +741,7 @@ export interface ChronicleEntry {
   weight: number;           // 1 (small) to 5 (front page)
   public: boolean;          // would the street know
   outfit?: number;          // talk that goes round one outfit: every man in it hears it, whoever it is about
+  about?: number;           // the story goes on from something that happened to this person, who isn't the first of `people`: whose chair it was, whose blood
   cheat?: boolean;
   told?: boolean;           // the player had it to his face as it happened (a button's reply, a letter), so it is in the record and not in the paper
 }

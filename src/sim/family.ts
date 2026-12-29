@@ -681,7 +681,7 @@ export function stepAside(c: Ctx, o: Outfit, boss: Person, heir: Person) {
   shakyStart(w, o, heir);
   remember(w, boss.id, heir.id, { kind: 'humiliation', act: 'made_demands', w: 16 });
   chron(w, {
-    kind: 'succession', head: `${heir.first} ${heir.last} takes the chair`,
+    kind: 'succession', outfit: o.id, about: boss.id, head: `${nm(heir)} takes ${nm(boss)}'s chair`,
     text: `${nm(boss)} stepped aside for ${nm(heir)} at a dinner nobody will describe. ${He(boss)} keeps a chair at the table and the title of counsellor. They give a man that instead of a funeral.`,
     people: [heir.id, boss.id], houses: [heir.houseId, boss.houseId], weight: 4, public: true,
   });

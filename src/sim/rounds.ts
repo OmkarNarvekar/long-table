@@ -223,17 +223,20 @@ const ACT: Record<string, (job?: string) => string> = {
   word_out: () => 'Sent word out',
   parole: () => 'Worked on the parole board',
 };
-const WITH: Record<string, (n: string) => string> = {
-  'in_lean:cut': (n) => `Took a cut from ${n}`,
-  'in_lean:stare': (n) => `Let ${n} see you looking`,
-  'in_back:stand': (n) => `Stood with ${n}`,
-  'in_tier:cover': (n) => `Watched ${n}'s back`,
-  'in_tier:cards': (n) => `Played cards with ${n}`,
-  'in_aloof:distance': (n) => `Kept clear of ${n}`,
-  'in_pass:word': (n) => `Passed the time with ${n}`,
-  'in_share:table': (n) => `Gave ${n} a seat at your table`,
-  'in_share:smokes': (n) => `Gave ${n} a carton`,
+/** What he did with a man, or with several: the names come after it. */
+const WITH: Record<string, string> = {
+  'in_lean:cut': 'Took a cut from',
+  'in_lean:stare': 'Stared at',
+  'in_back:stand': 'Stood with',
+  'in_tier:cover': 'Looked out for',
+  'in_tier:cards': 'Played cards with',
+  'in_aloof:distance': 'Kept clear of',
+  'in_pass:word': 'Passed the time with',
+  'in_share:table': 'Shared a table with',
+  'in_share:smokes': 'Gave cigarettes to',
 };
+/** Each of them once, with how many there were, the commonest first. */
+const counted = <K,>(l: K[]) => { const n = new Map<K, number>(); for (const x of l) n.set(x, (n.get(x) ?? 0) + 1); return [...n].sort((a, b) => b[1] - a[1]); };
 const times = (n: number) => (n === 1 ? '' : n === 2 ? ' twice' : ` ${numberWord(n)} times`);
 const short = (d: number) => { const t = dateOf(d); return `${MONTHS[t.m].slice(0, 3)} ${t.d}`; };
 
@@ -245,38 +248,33 @@ function namer(l: (Person | undefined)[]): (p: Person | undefined) => string {
   for (const p of new Set(l)) if (p) n.set(p.last, (n.get(p.last) ?? 0) + 1);
   return (p) => (!p ? 'a man' : (n.get(p.last) ?? 0) > 1 ? `${p.first} ${p.last}` : p.last);
 }
+/** "Scarpaci twice, Bascomb and Farrell". After three of them the rest are counted. */
+const listed = (l: string[]) => { const x = l.length > 4 ? [...l.slice(0, 3), `${numberWord(l.length - 3)} others`] : l; return x.length > 1 ? `${x.slice(0, -1).join(', ')} and ${x[x.length - 1]}` : x[0]; };
+/** Everything with men in it over some days. The same thing done with several is said once. */
+function withMen(es: RoundsEntry[], name: (id: number) => string): string[] {
+  const by = new Map<string, Map<number, number>>();
+  for (const { p } of es) if (p && WITH[p.k]) { const m = by.get(p.k) ?? new Map<number, number>(); by.set(p.k, m.set(p.id, (m.get(p.id) ?? 0) + 1)); }
+  return [...by].map(([k, m]) => `${WITH[k]} ${listed([...m].sort((a, b) => b[1] - a[1]).map(([id, n]) => `${name(id)}${times(n)}`))}`);
+}
+/** What some days came to, against the last one before them. */
+function cameTo(log: RoundsEntry[], es: RoundsEntry[]): string[] {
+  const j = (l: RoundsEntry[]) => l.filter((e) => e.j !== undefined).pop()?.j, to = j(es), from = j(log.slice(0, log.indexOf(es[0])));
+  return to === undefined || from === undefined || to === from ? [] : [`Juice ${to > from ? 'up' : 'down'} ${Math.abs(to - from)}`];
+}
 /** The last week day by day, and everything before that a week at a time. */
 export function roundsLog(w: World, job?: string): RoundsLogLine[] {
   const r = w.player.rounds;
   if (!r) return [];
   const call = namer(r.log.map((e) => (e.p ? w.people[e.p.id] : undefined))), name = (id: number) => call(w.people[id]);
-  const lines: RoundsLogLine[] = [];
-  const recent = r.log.filter((e) => w.day - e.d < 7);
-  for (const e of recent.slice().reverse()) {
-    const bits: string[] = [];
-    if (e.stop) bits.push(e.stop);
-    if (e.a && ACT[e.a]) bits.push(`${ACT[e.a](job)}.`);
-    if (e.p && WITH[e.p.k]) bits.push(`${WITH[e.p.k](name(e.p.id))}.`);
-    if (bits.length) lines.push({ head: short(e.d), text: bits.join(' ') });
-  }
-  const older = r.log.filter((e) => w.day - e.d >= 7);
-  const weeks = new Map<number, RoundsEntry[]>();
-  for (const e of older) { const k = Math.floor(e.d / 7); let a = weeks.get(k); if (!a) weeks.set(k, (a = [])); a.push(e); }
-  for (const k of [...weeks.keys()].sort((a, b) => b - a).slice(0, 8)) {
-    const es = weeks.get(k)!;
-    const acts = new Map<string, number>();
-    const people = new Map<string, number>();
-    const stops: string[] = [];
-    for (const e of es) {
-      if (e.stop) stops.push(e.stop);
-      if (e.a && ACT[e.a]) acts.set(ACT[e.a](job), (acts.get(ACT[e.a](job)) ?? 0) + 1);
-      if (e.p && WITH[e.p.k]) { const t = WITH[e.p.k](name(e.p.id)); people.set(t, (people.get(t) ?? 0) + 1); }
-    }
-    const part = (m: Map<string, number>) => [...m].map(([t, n], i) => `${i ? t[0].toLowerCase() + t.slice(1) : t}${times(n)}`).join(', ');
-    const text = [part(acts), part(people), ...stops.map((x) => x.replace(/\.$/, ''))].filter(Boolean).join('. ');
-    if (text) lines.push({ head: `Week of ${short(Math.min(...es.map((e) => e.d)))}`, text: `${text}.` });
-  }
-  return lines;
+  const when = new Map<string, RoundsEntry[]>();
+  for (const e of r.log) { const old = w.day - e.d >= 7, k = old ? `Week of ${short(e.d - (e.d % 7))}` : short(e.d); when.set(k, [...(when.get(k) ?? []), e]); }
+  const lines = [...when].map(([head, es]) => {
+    const acts = [...counted(es.flatMap((e) => (e.a && ACT[e.a] ? [ACT[e.a](job)] : [])))].map(([t, n], i) => `${i ? t[0].toLowerCase() + t.slice(1) : t}${times(n)}`).join(', ');
+    // (why the clock was stopped, without what he was told he could do about it)
+    const stops = es.flatMap((e) => (e.stop ? [e.stop.split(/(?<=[.!?]) /)[0].replace(/\.$/, '')] : []));
+    return { head, text: [...stops, acts, ...withMen(es, name), ...cameTo(r.log, es)].filter(Boolean).map((x) => `${x}.`).join(' ') };
+  }).filter((l) => l.text);
+  return lines.reverse();
 }
 
 // ---------------------------------------------------------------- the one line on the right of the screen
@@ -299,7 +297,6 @@ const KEEPS: Record<string, (n: string) => string> = {
   'in_share:smokes': (n) => `keep ${n} in cigarettes`,
 };
 const often = (share: number) => (share >= 0.65 ? 'most days' : share >= 0.35 ? 'every other day' : share >= 0.12 ? 'some days' : 'now and then');
-const counted = <K,>(l: K[]) => { const n = new Map<K, number>(); for (const x of l) n.set(x, (n.get(x) ?? 0) + 1); return [...n].sort((a, b) => b[1] - a[1]); };
 
 /** A month of it in two or three sentences. They are worked out afresh once a week, so that they don't change under his eye. Only the juice
  *  is today's. */
@@ -313,8 +310,9 @@ export function roundsLine(w: World): string | undefined {
   const men = counted(days.flatMap((e) => (e.p && KEEPS[e.p.k] && w.people[e.p.id] ? [`${e.p.id}|${e.p.k}`] : [])));
   const by = new Map<string, Person[]>(), had = new Set<string>();
   for (const [x] of men) { const [id, k] = x.split('|'); if (had.has(id)) continue; had.add(id); by.set(k, [...(by.get(k) ?? []), w.people[Number(id)]]); }
-  const call = namer([...by.values()].flat()), names = (l: Person[]) => (l.length > 2 ? `${call(l[0])} and ${numberWord(l.length - 1)} others` : l.map(call).join(' and '));
-  const kept = [...by].slice(0, 2).map(([k, l]) => KEEPS[k](names(l)));
+  const call = namer([...by.values()].flat()), names = (l: Person[]) => (l.length > 2 ? `${numberWord(l.length)} ${l.every((p) => p.sex === 'm') ? 'men' : l.every((p) => p.sex === 'f') ? 'women' : 'others'}` : l.map(call).join(' and '));
+  // (the two he does most, but always in the same order, or the sentence would turn round every other week)
+  const kept = Object.keys(KEEPS).filter((k) => [...by.keys()].slice(0, 2).includes(k)).map((k) => KEEPS[k](names(by.get(k)!)));
   if (kept.length) out.push(`You ${kept.join(', and ')}.`);
   const j = Math.round(pl.inside.juice), was = days.find((e) => e.j !== undefined)?.j;
   out.push(`Juice ${j}${was !== undefined && was !== j ? `, ${j > was ? 'up' : 'down'} ${Math.abs(j - was)} in a month` : ''}.`);

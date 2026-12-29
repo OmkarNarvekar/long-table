@@ -155,8 +155,9 @@ export function Stopped({ stop, bar }: { stop: NonNullable<PaperView['stop']>; b
 
 /** While the clock runs the page is reset this often and no oftener. */
 const EVERY = 1500;
-/** How long it keeps still after the last sign of somebody whose pointer is on it, and of somebody with a story open. */
-const LOOKING = 6000, READING = 20000;
+/** How long it keeps still after the last sign of somebody who has it under his pointer or his finger; of somebody who has a story of it
+ *  open as well; and of somebody who has gone off and left one open. */
+const LOOKING = 6000, READING = 120000, LEFT = 20000;
 
 /** The page as it is shown, which is not always the page as it stands this second. Clippings that move under the eye can't be read. */
 function useStill(s: Summary | undefined, reading: boolean) {
@@ -178,7 +179,7 @@ function useStill(s: Summary | undefined, reading: boolean) {
   useEffect(() => { const t = performance.now(); until.current = reading ? t + READING : Math.min(until.current, t + LOOKING); due(); }, [reading]);
   const stay = () => { until.current = performance.now() + (reading ? READING : LOOKING); };
   // a finger that is lifted has not gone anywhere
-  const leave = (e: Pointer) => { if (!reading && e.pointerType === 'mouse') { until.current = 0; due(); } };
+  const leave = (e: Pointer) => { if (e.pointerType === 'mouse') { until.current = reading ? performance.now() + LEFT : 0; due(); } };
   return { shown, still: { onPointerMove: stay, onPointerDown: stay, onTouchMove: stay, onWheel: stay, onFocus: stay, onPointerLeave: leave }, stay };
 }
 
@@ -207,7 +208,7 @@ export function MorningPaper({ s, end, onRead }: { s?: Summary; end?: ReactNode;
       {lay('lead', page.lead ? [page.lead] : [], r).map(({ key, x, open }, at) => <Lead key={key} x={x} open={open} toggle={() => press(x, 'lead', at)} />)}
       {page.parts.map((p) => <Part key={p.key} p={p} r={r} />)}
       {page.runs.length > 0 && <section>{page.runs.map((x) => <Run key={x.key} x={x} r={r} />)}</section>}
-      {page.did > 0 && <Fold id="paper.did" shut title={<Hover tip={<><h5>What you did</h5><div>Your own doing this month. You were told how each thing went as you did it, so it is kept down here and out of the news.</div></>}>What you did</Hover>} aside={page.did}><Did n={page.did} r={r} /></Fold>}
+      {(page.did > 0 || opened.some((o) => o.where === 'did+')) && <Fold id="paper.did" shut title={<Hover tip={<><h5>What you did</h5><div>Your own doing this month. You were told how each thing went as you did it, so it is kept down here and out of the news.</div></>}>What you did</Hover>} aside={page.did}><Did n={page.did} r={r} /></Fold>}
       <ToRecord at={['record']} cls="plink record">The full record is in the Chronicle</ToRecord>
     </div>
   );
@@ -235,7 +236,7 @@ export function PaperSheet({ children, shut, covered }: { children: ReactNode; s
     <Sheet>
       <div className="paper-veil" inert={covered || undefined} onClick={(e) => { if (e.target === e.currentTarget) shut(); }}>
         <aside className="paper" ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label="The Morning Paper">
-          <div className="shut"><button type="button" className="btn" onClick={shut}>Close</button></div>
+          <div className="paper-bar"><button type="button" className="btn" onClick={shut}>Close</button></div>
           {children}
         </aside>
       </div>

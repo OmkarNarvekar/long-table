@@ -165,8 +165,9 @@ function nearness(w: World, pl: Person, circle: Map<number, Near>, e: ChronicleE
 /** Who he is to the player, in a few words on the line. Whoever makes it close to home always gets them, or he'd wonder why it is there. */
 function tagOf(w: World, pl: Person, p: Person | undefined, why?: string, always = false): string | undefined {
   if (!p || p.id === pl.id) return undefined;
-  const tie = tieOf(w, pl.id, p.id), tag = tagFor(w, pl, p);
-  return tie && !/^your /.test(tag) ? `your ${tie}` : worthATag(tag) ? tag : always ? why ?? tag : undefined;
+  const tie = tieOf(w, pl.id, p.id), tag = tagFor(w, pl, p), o = outfitOf(w, p);
+  if (tie && !/^your /.test(tag)) return `your ${tie}`;
+  return worthATag(tag) ? tag : !always ? undefined : !why ? tag : o && o.id !== pl.outfitId && !o.dissolved ? `with ${o.name}, ${why}` : why;
 }
 
 // ---------------------------------------------------------------- the page
@@ -179,10 +180,11 @@ const ONE_STORY = 60;
 /** More than this many of a kind in one part are not news, unless it is his own family or the front page. */
 const ALIKE = 2;
 
-/** What a clipping is about. Two that share any of it are one story. */
-const subjects = (pl: Person, e: ChronicleEntry, line: string): string[] => [
-  line, KINDS[e.kind]?.chair && e.outfit !== undefined ? `${e.kind} of ${e.outfit}` : e.people.length && e.people[0] !== pl.id ? `about ${e.people[0]}` : line,
-];
+/** What a clipping is about. Two that share any of it are one story: a man killed, the feud over him, and who has his chair. */
+const subjects = (pl: Person, e: ChronicleEntry, line: string): string[] => {
+  const whose = (id: number | undefined) => (id !== undefined && id !== pl.id ? [`about ${id}`] : []);
+  return [line, ...(KINDS[e.kind]?.chair && e.outfit !== undefined ? [`${e.kind} of ${e.outfit}`] : whose(e.people[0])), ...whose(e.about)];
+};
 /** Put under the one that is on the page. The same words a second time are not worth unfolding. */
 const under = (x: { e: ChronicleEntry; more: ChronicleEntry[] }, e: ChronicleEntry) => { if (e.text !== x.e.text && !x.more.some((m) => m.text === e.text)) x.more.push(e); };
 
@@ -222,7 +224,12 @@ const partOf = (x: Story) => PARTS.find((p) => p.takes(x.near));
 const withMore = (w: World, pl: Person, it: PaperItem, more: ChronicleEntry[]): PaperItem => ({ ...it, more: more.length ? more.sort((a, b) => b.id - a.id).map((e) => item(w, pl, e)) : undefined });
 /** Whoever the story opens with, if it names him. */
 const leading = (w: World, e: ChronicleEntry): Person | undefined => { const p = w.people[e.people[0]]; return p && e.text.includes(nm(p)) ? p : undefined; };
-const toItem = (w: World, pl: Person, x: Story, lead = false): PaperItem => withMore(w, pl, item(w, pl, x.e, tagOf(w, pl, x.by ?? (lead || x.near >= 2 ? leading(w, x.e) : undefined), x.why, x.near >= 2)), x.more);
+function toItem(w: World, pl: Person, x: Story, lead = false): PaperItem {
+  const named = (p: Person) => x.line.includes(p.last) || x.line.includes(p.first), first = lead || x.near >= 2 ? leading(w, x.e) : undefined;
+  // the words are about whoever the line names. When the one who brings it close to home is only in the story, they say his name first
+  const who = x.by ?? (first && named(first) ? first : undefined), tag = tagOf(w, pl, who, x.why, x.near >= 2);
+  return withMore(w, pl, item(w, pl, x.e, tag && who && !named(who) ? `${nm(who)}, ${tag}` : tag), x.more);
+}
 const newest = (a: Story, b: Story) => b.e.day - a.e.day || b.e.id - a.e.id;
 
 /** What he did himself, newest first. The same thing again goes under the first of it, and so does a run of them in one evening: "You sat
@@ -248,17 +255,19 @@ export function tally(kinds: string[]): string {
   return bits.length > 1 ? `${bits.slice(0, -1).join(', ')} and ${bits[bits.length - 1]}` : bits[0] ?? '';
 }
 
-/** The story at the head of the page, if there is one worth it: the front page of the city, or something serious close to home. */
+/** The story at the head of the page, if there is one worth it: something serious close to home, which comes before what happens to
+ *  strangers, or else the front page of the city. */
 function leadOf(parts: Map<string, Story[]>, w: World): Story | undefined {
+  const pull = (x: Story) => x.score + (x.near >= 2 ? 1 : 0);
   let best: Story | undefined;
-  for (const list of parts.values()) for (const x of list) if (w.day - x.e.day <= 45 && (x.e.weight >= 4 || (x.e.weight >= 3 && x.near >= 3)) && (!best || x.score > best.score)) best = x;
+  for (const list of parts.values()) for (const x of list) if (w.day - x.e.day <= 45 && (x.e.weight >= 4 || (x.e.weight >= 3 && x.near >= 2)) && (!best || pull(x) > pull(best))) best = x;
   return best;
 }
-/** What each part has room for, and what it hasn't. */
+/** What each part has room for, and what it hasn't. The story at the head of the page has taken one line of its own part's room. */
 function split(w: World, parts: Map<string, Story[]>, lead: Story | undefined, key: string): { top: Story[]; rest: Story[] } {
-  const p = PARTS.find((x) => x.key === key)!, list = parts.get(key)!.filter((x) => x !== lead), top: Story[] = [];
+  const p = PARTS.find((x) => x.key === key)!, list = parts.get(key)!.filter((x) => x !== lead), top: Story[] = [], room = p.room - (lead && partOf(lead) === p ? 1 : 0);
   for (const x of list) {
-    if (top.length === p.room) break;
+    if (top.length === room) break;
     if (x.e.weight < p.least || (x.near < 4 && x.e.weight < 4 && top.filter((y) => y.e.kind === x.e.kind).length >= ALIKE)) continue;
     top.push(x);
   }

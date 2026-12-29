@@ -11,7 +11,7 @@ import { nm } from '../sim/text';
 import type { ChronicleEntry, World } from '../sim/types';
 import type { PaperItem, PaperMore, PaperView } from '../sim/viewtypes';
 import { installV2 } from '../sim/v2';
-import { chron, isAlive, writing } from '../sim/world';
+import { chron, isAlive, remember, writing } from '../sim/world';
 import { lint, report, type Slips } from './slips';
 
 const seed = Number(process.argv[2] ?? 4242), edition = process.argv[3] ?? 'base';
@@ -127,6 +127,36 @@ console.log(`A. the rules, one at a time (${edition})`);
     const dead = page(w).parts.flatMap((p) => p.items).find((i) => i.text.includes('in a trunk'));
     say(where('nothing left on the pier') === 'home' && where('in a trunk') === 'home' && !!dead?.tag, 'ground his own outfit has lost, and a man of his who is dead, are close to home, and it says who he was', `${where('nothing left on the pier')}, ${where('in a trunk')}, ${dead?.tag ?? 'no tag'}`);
     man.died = undefined;
+
+    clean();
+    put(`Two outfits that he has nothing to do with have made peace at a hotel. ${nm(strangers[10])} paid for the rooms.`, { kind: 'sitdown', people: [strangers[10].id], houses: [], weight: 4, public: true });
+    put(`${o.name[0].toUpperCase()}${o.name.slice(1)} has nothing left in the Flats.`, { kind: 'war', people: [], houses: [], weight: 3, public: true });
+    for (let i = 0; i < 6; i++) put(`Cousin number ${i} came to dinner and stayed.`);
+    const own = page(w), rows = own.parts.find((x) => x.key === 'home')!.items.length;
+    say(!!own.lead?.text.includes('nothing left in the Flats') && rows === 3, 'what he has lost comes before the peace of strangers, and takes one of the four lines of its part', `${own.lead?.line}, and ${rows} under it`);
+  }
+
+  clean();
+  put(`Somebody emptied a loft on the avenue, and ${nm(brother)} was seen that night with a new coat.`, { kind: 'score', head: 'Fur loft emptied', people: [brother.id], houses: [], weight: 2, public: true });
+  put(`There was a peace dinner. ${nm(strangers[16])} and ${nm(me)} embraced at the door.`, { kind: 'sitdown', head: 'Peace at last', people: [strangers[16].id, me.id], houses: [me.houseId], weight: 2, public: true });
+  const tags = page(w).parts.find((x) => x.key === 'home')!.items.map((i) => `${i.line}: ${i.tag ?? 'no tag'}`).sort().join(' | ');
+  say(tags.includes(`Fur loft emptied: ${nm(brother)}, `) && tags.includes('Peace at last: no tag'), 'who somebody is follows a line that names him, and a line that does not names him first', tags);
+
+  clean();
+  const boss = strangers[14], heir = strangers[15];
+  put(`${nm(boss)} was shot in a barber's chair.`, { kind: 'murder', people: [boss.id], houses: [], weight: 5, public: true, day: w.day - 5 });
+  put('There is blood now between the two families. The old people have stopped going to the same church.', { kind: 'feud', about: boss.id, head: 'Blood between them', people: [], houses: [], weight: 4, public: true, day: w.day - 5 });
+  put(`${nm(heir)} sits in ${nm(boss)}'s chair now.`, { kind: 'succession', outfit: 99998, about: boss.id, head: `${nm(heir)} takes ${nm(boss)}'s chair`, people: [heir.id, boss.id], houses: [], weight: 5, public: true });
+  const chair = items(page(w));
+  say(chair.length === 1 && chair[0].more?.length === 2, 'a boss killed, the blood over him and whoever has his chair are one story', chair.map((x) => `${x.line} +${x.more?.length ?? 0}`).join(' | '));
+
+  clean();
+  const foe = strangers.find((p) => p.outfitId !== null && (p.rank === 'soldier' || p.rank === 'associate'));
+  if (foe) {
+    remember(w, me.id, foe.id, { kind: 'wound', act: 'beat_me', w: 90 });
+    put(`${nm(foe)} was pulled off a ferry.`, { kind: 'murder', people: [foe.id], houses: [], weight: 2, public: true });
+    const tag = all(page(w)).find((x) => x.text.includes('off a ferry'))?.tag ?? 'no tag';
+    say(/no friend of yours/.test(tag) && tag.includes(w.outfits[foe.outfitId!].name), 'somebody he can\'t stand is close to home, and it says so, and whose man he is', tag);
   }
 
   clean();
@@ -182,7 +212,7 @@ console.log(`B. a year inside, with the rounds on (${edition})`);
   say(did > 50, 'the rounds did a year\'s work', `${did} days in the log`);
   say(small <= 40, 'and wrote next to nothing in the city\'s record', `${small} small lines, where there used to be seven hundred`);
   say(ran >= days * 0.8, 'they have one line on the page all the while', `${ran} of ${days} pages, ${lines.size} wordings`);
-  say(most <= 8, 'the page never has more than eight stories on it', `${most} at the most`);
+  say(most <= 7, 'the page never has more than seven stories on it', `${most} at the most`);
   say(longest <= 260, 'and never more than 260 words before anything is unfolded', `${longest} at the most`);
   const log = (paperMore(w, 'run:rounds').rows ?? []).map((r) => r.text);
   say(![...shown].some((t) => log.some((l) => l.length > 20 && t.includes(l))), 'nothing out of their log is on it');
