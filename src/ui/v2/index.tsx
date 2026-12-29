@@ -16,10 +16,11 @@ import { V2Town } from './Town';
 import { V2Start } from './Start';
 import { V2Corner } from './Street';
 import { V2Work } from './Work';
+import { V2Books } from './books/Books';
 import { V2Shop } from './honest/Shop';
 
 export const edition: Edition = {
   title: 'The Long Table', db: 'the-long-table-v2', home: 'rackets', Start: V2Start, menu,
-  screens: { day: V2Day, shop: V2Shop, rackets: V2Corner, work: V2Work, mywars: MyWars, war: V2War, family: V2Family, outfits: V2Outfits, chairs: V2Chairs, town: V2Town, law: V2Law },
+  screens: { day: V2Day, shop: V2Shop, books: V2Books, rackets: V2Corner, work: V2Work, mywars: MyWars, war: V2War, family: V2Family, outfits: V2Outfits, chairs: V2Chairs, town: V2Town, law: V2Law },
   holding: (s) => !!(s.ext as Brief | undefined)?.night, Overlay: TonightOverlay, OutfitName, BackRoom: V2BackRoom,
 };

@@ -18,7 +18,8 @@ import { REGS, regTell } from '../sim/corner/places';
 import { hardness, ownPlaces } from '../sim/corner/raids';
 import { TYPES, TYPE_KEYS } from '../sim/corner/types2';
 import { fitsOf } from '../sim/corner/types2';
-import { LADDERS, SPECIAL } from '../sim/data/ladders';
+import { SPECIAL } from '../sim/data/ladders';
+import { ALL } from '../sim/data/rackets';
 import { POSTS } from '../sim/data/houses';
 import { takers } from '../sim/connected';
 import { assignCrews } from '../sim/family';
@@ -86,7 +87,7 @@ console.log('A. Everybody who could sit down');
   say(n > 300, 'every trouble, quarrel and small thing can be told, and told again years later', `${n} read`);
   const p = men[1], f = women[1]; for (const d of ANGLES) for (const q of [p, f]) for (const t of [d.tell, d.won, d.lost, d.copy]) read('angle', angleText(x, { id: 1, k: d.k, who: q.id, place: 'the Copper Kettle', hood: 0, since: 0, until: 0 }, t));
   for (const d of REGS) for (const q of [p, f]) for (const t of [d.line, d.tip, d.ask, d.got]) read('regular', regTell(t, q));
-  for (const l of [...Object.values(LADDERS).flat(), ...Object.values(SPECIAL)]) { read('work', l.won); read('work', l.lost); read('work', l.desc); read('work', l.act); }
+  for (const l of [...ALL.flatMap((r) => r.ladder), ...Object.values(SPECIAL)]) { read('work', l.won); read('work', l.lost); read('work', l.desc); read('work', l.act); }
   for (const d of DREAMS) { read('dream', d.done); read('dream', d.line); }
   for (const t of TYPE_KEYS) { const d = TYPES[t]; for (const q of [d.line, d.end, d.tip, d.opens, d.shuts, ...d.becomes, d.fall.text, d.epitaph, d.heir, ...d.fall.opts.flatMap((o) => [o.label, o.hint, o.out]), d.answer.won('Joe Rizzo', 'the Copper Kettle'), d.answer.lost('Joe Rizzo', 'the Copper Kettle')]) read('type', q); }
   k.waiting = [];

@@ -1,5 +1,6 @@
 // The state of the second edition, kept in one place on the World (`w.v2`). Plain JSON, like everything else in a save.
 // Each part of v2 owns one branch of it, and new fields are optional so that an older v2 save still opens.
+import type { BooksV2 } from './books/types';
 import type { HonestV2 } from './honest/types';
 import type { AnnexV2 } from './annex/types';
 import type { CourtV2 } from './court/types';
@@ -257,7 +258,7 @@ export interface V2 {
   /** Set pieces: the stories that are going on, and when each was told (scenes/). */
   scenes?: ScenesV2;
   /** The office over the umbrella shop, once it has noticed him (annex/). */
-  annex?: AnnexV2; honest?: HonestV2;
+  annex?: AnnexV2; honest?: HonestV2; books?: BooksV2;
   days?: HundredDays;
   owed?: { told: number[]; met: number[]; deeds: number };
   /** Who the player was last week, to know when somebody else has taken over. */

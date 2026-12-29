@@ -9,7 +9,9 @@ const TOLD: Partial<Record<PathKey, Partial<PathDef>>> = {
 };
 /** The way in for somebody who belongs to nobody, and need never belong to anybody. */
 const SHOP = { key: 'shop' as PathKey, label: 'A shop of your own', line: 'You have the keys to a small shop, a loan, and no family but your own. Nobody owns you. You can live a hundred years like that, if you\'re good at it.', strength: 'A trade, a bank that will lend to you, and nothing that a policeman could find.', weakness: 'Somebody polite collects on Fridays, and no one will hit him for you.' } satisfies PathDef;
+/** And for somebody who only ever writes down what other people did. */
+const BOOKS = { key: 'books' as PathKey, label: 'The accountant', line: 'You have one room, one lamp, and other people\'s books in boxes. Every wrong figure has somebody behind it, and you\'re the one who finds out who.', strength: 'You belong to nobody, and you\'ll come to know what everybody has done. Type a woman\'s name, and you\'ll be a woman.', weakness: 'You can\'t fight, and one day somebody will ask you to write down something that isn\'t so.' } satisfies PathDef;
 const FIRST: PathKey[] = ['street', 'boat', 'inside'];
-const paths = [...FIRST.map((k) => PATHS.find((p) => p.key === k)!), SHOP, ...PATHS.filter((p) => !FIRST.includes(p.key))].map((p) => ({ ...p, ...TOLD[p.key] }));
+const paths = [...FIRST.map((k) => PATHS.find((p) => p.key === k)!), SHOP, BOOKS, ...PATHS.filter((p) => !FIRST.includes(p.key))].map((p) => ({ ...p, ...TOLD[p.key] }));
 
 export const V2Start = ({ onStarted }: { onStarted: () => void }) => <StartScreen onStarted={onStarted} paths={paths} sub="From a step on a corner to the head of the table" />;
