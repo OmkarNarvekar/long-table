@@ -73,9 +73,9 @@ export function envelopeMonth(c: Ctx) {
   // he won't pay
   if (standing(w) > 72 && goodIn(w, s.hood) > 25 && rng.chance(0.14)) { const m = P(w, who.mother), gran = isAlive(m) && m.sex === 'f' ? m : undefined; if (gran) { director.bring(c, 'v2_env_mother', { who: who.id, mother: gran.id }, true); return; } }
   if (e.months >= 13 && e.press < 45) { e.stands = 'free'; e.how = 'a year'; named(s, 14); side(w, 'street', 18); did(w, 'Went a year without paying anybody for the window.'); tell(c, 'Nobody came on Friday', `It's been a year. ${nm(who)} walked past at closing time, and looked in, and kept walking. The woman from the shop next door came out to watch ${him(who)} go. Then she went in again, and you could hear her laughing through the wall.`); return; }
-  const n = lim(0.15 + e.press / 230 - safety(s) * 0.022 - (e.guard && e.guard > w.day ? 0.12 : 0) - h.sides.city / 900, 0.02, 0.6);
+  const n = lim(0.15 + e.press / 230 - safety(w, s) * 0.022 - (e.guard && e.guard > w.day ? 0.12 : 0) - h.sides.city / 900, 0.02, 0.6);
   if (rng.chance(n)) {
-    e.seen = w.day; const roll = rng.next() + safety(s) * -0.04 + e.press / 300, hand = s.hands.length ? rng.pick(s.hands) : undefined;
+    e.seen = w.day; const roll = rng.next() + safety(w, s) * -0.04 + e.press / 300, hand = s.hands.length ? rng.pick(s.hands) : undefined;
     if (roll > 0.95) { const saved = s.ups.includes('night') || s.ups.includes('shutter') || rng.chance(0.3), cost = era(w, saved ? 60 : 260), covered = s.ups.includes('cover'); s.shut = w.day + (saved ? 6 : 40); pay(w, -Math.round(covered ? cost * 0.2 : cost), covered ? 'a fire, mostly insured' : 'a fire'); director.bring(c, 'v2_env_fire', { who: who.id, ...(saved ? { saved: 'yes' } : {}) }, true); }
     else if (roll > 0.6 && hand && isAlive(P(w, hand.id))) { const q = P(w, hand.id)!; q.health = Math.max(20, q.health - 22); hand.glad = lim(hand.glad - 12); director.bring(c, 'v2_env_driver', { who: who.id, hurt: q.id }, true); }
     else { pay(w, -era(w, s.ups.includes('shutter') ? 8 : s.ups.includes('glass') ? 42 : 26), 'a window'); director.bring(c, 'v2_env_window', { who: who.id }, true); }
