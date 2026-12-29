@@ -6,6 +6,7 @@ import { ROLES } from '../../data/places';
 import type { Mood } from '../../face';
 import { nm } from '../../text';
 import type { Person, World } from '../../types';
+import { kinLabel } from '../../world';
 
 /** A way out: what a witness can say when he is shown a paper, unless he was asked about it first. */
 export type Door = 'day' | 'time' | 'who' | 'mind';
@@ -22,6 +23,8 @@ export interface Facts {
   b?: number;
   /** Somebody mixed up in the reason. Each reason has its own. */
   o?: number;
+  /** The witness's nearest relative, if there is one: {k}, and {kin} for what they are to each other. */
+  k?: number;
   day: number; T: number; dark: boolean; clock: string; at: string; street: string; work: string;
   /** What it is about, in a few words, and whether anything was taken. */
   crime: string; theft: boolean;
@@ -45,16 +48,17 @@ const up = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** Fills in the words of a piece. {w} {c} {x} {o} {b} {da} are names, {wf} and the like first names, {wl} last names; {he} {him} {his} are the
  *  witness and {c.he} {o.he} the others; {D+3} is a date and {T-40} a time; {You} and {your} are the accused when that is the player. */
 export function fill(w: World, f: Facts, t: string, more: Record<string, string | number> = {}): string {
-  const who: Record<string, Person | undefined> = { w: w.people[f.w], c: w.people[f.c], x: w.people[f.x], o: w.people[f.o ?? -1], b: w.people[f.b ?? -1], da: w.people[f.da], j: w.people[f.judge ?? -1] };
+  const who: Record<string, Person | undefined> = { w: w.people[f.w], c: w.people[f.c], x: w.people[f.x], o: w.people[f.o ?? -1], b: w.people[f.b ?? -1], da: w.people[f.da], j: w.people[f.judge ?? -1], k: w.people[f.k ?? -1] };
   const pro = (p: Person | undefined, k: string) => { const q = PRO[k.toLowerCase() as keyof typeof PRO]; if (!q) return undefined; const s = q[p?.sex === 'f' ? 1 : 0]; return k[0] === k[0].toLowerCase() ? s : up(s); };
   return t.replace(/\{([^}]+)\}/g, (all, k: string) => {
     if (more[k] !== undefined) return String(more[k]);
     const at = k.match(/^([DTY])([+-]\d+)?$/); if (at) { const n = Number(at[2] ?? 0); return at[1] === 'D' ? date(f.day + n) : at[1] === 'T' ? hm(f.T + n) : String(yearIn(f.day) + n); }
-    const of = k.match(/^(da|[wcxobj])([fl])?$/); if (of && who[of[1]]) { const p = who[of[1]]!; return of[2] === 'f' ? p.first : of[2] === 'l' ? p.last : nm(p); }
-    const their = k.match(/^(da|[wcxobj])\.(\w+)$/); if (their) return pro(who[their[1]], their[2]) ?? all;
+    const of = k.match(/^(da|[wcxobjk])([fl])?$/); if (of && who[of[1]]) { const p = who[of[1]]!; return of[2] === 'f' ? p.first : of[2] === 'l' ? p.last : nm(p); }
+    const their = k.match(/^(da|[wcxobjk])\.(\w+)$/); if (their) return pro(who[their[1]], their[2]) ?? all;
     const own = f.own ? { You: 'You', you: 'you', your: 'your', Your: 'Your' } : { You: who.c && nm(who.c), you: who.c && nm(who.c), your: pro(who.c, 'his'), Your: pro(who.c, 'His') };
     if (k in own) return own[k as keyof typeof own] ?? all;
     if (k === 'wd') return WD[dateOf(f.day).wd];
+    if ((k === 'kin' || k === 'Kin') && who.w && who.k) { const s = kinLabel(w, who.w, who.k) ?? 'cousin'; return k === 'kin' ? s : up(s); }
     if (k === 'month') return MONTHS[dateOf(f.day).m];
     if (k === 'bribe') return bribe(f.day); if (k === 'Bribe') return up(bribe(f.day));
     if (k === 'role') return trade(who.w);

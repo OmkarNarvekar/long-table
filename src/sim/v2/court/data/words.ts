@@ -5,7 +5,7 @@ import type { Mood } from '../../../face';
 export const ASKS: Record<Ask, { name: string; tip: string; out?: string; asks: readonly string[]; answers: readonly string[]; escapes: readonly string[] }> = {
   day: { name: 'The day', tip: 'Afterwards nobody can say that it was another day.', out: 'it was another day',
     asks: ['You\'re quite sure that it was the {wd}?', 'And this was {D}? Not the day before, or the day after?', 'What makes you so sure of the day?'],
-    answers: ['It was the {wd}. I\'d swear to it. I just have.', '{D}. I put the bins out that morning.', 'It was my sister\'s birthday, and I\'d forgotten it. You don\'t mix up a day like that.'],
+    answers: ['It was the {wd}. I\'d swear to it. I just have.', '{D}. I put the bins out that morning.', 'I\'d had a tooth out that morning. You don\'t mix up a day like that.'],
     escapes: ['Oh, that. That was the next day. I\'m talking about the day before.', 'Then I\'ve mixed up the days. I still saw what I saw.'] },
   time: { name: 'The time', tip: 'Afterwards nobody can say that the time was a guess.', out: 'the time was a guess',
     asks: ['You\'re sure of the time?', 'You\'d swear to the hour?', 'Could it have been earlier than that? Or later?'],

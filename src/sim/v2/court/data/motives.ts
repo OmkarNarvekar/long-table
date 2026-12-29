@@ -3,6 +3,7 @@
 import { hatredOf, remember, ensureIndex, age } from '../../../world';
 import { addHeat } from '../../../law';
 import { him, memoryLine } from '../../../text';
+import { related, wedTo } from '../near';
 import type { Memory, Person, World } from '../../../types';
 import { free, me, mine, nid, orgs, P, venuesOf, type Ctx } from '../../kit';
 import { work } from '../../heard';
@@ -16,6 +17,8 @@ function find(c: Ctx, f: Facts, how: (p: Person) => number): Person | undefined 
   for (const id of ensureIndex(w).alive) { const p = w.people[id]; if (id === you || not.includes(id) || p.houseId === w.player.houseId || !free(w, p)) continue; const n = how(p); if (n > 0) pool.push([p, n]); }
   return c.rng.weighted(pool, ([, n]) => n)?.[0];
 }
+/** One of the witness's own. They don't have to be paid, frightened or drawn from memory. */
+const kin = (w: World, f: Facts, p: Person | undefined) => related(w, w.people[f.w], p);
 const hates = (w: World, a: Person, b: number) => { const r = w.rels[`${a.id}>${b}`]; return r ? hatredOf(r) : 0; };
 const named = (c: Ctx, who: number | undefined, act = 'v2_court_named', w = 8) => { const p = P(c.w, who); if (p && p.id !== c.w.player.charId) remember(c.w, p.id, me(c.w).id, { kind: 'slight', act, w }); };
 
@@ -23,8 +26,8 @@ class Paid extends Motive {
   readonly paper = { name: 'Bank slip', text: '{w}. {Bribe}, in cash, {D+6}. Handed in at the counter by {o}.' };
   readonly says = '{o} paid for it.';
   readonly spills = ['{Bribe}. That\'s what it was. {o} said that nobody would get hurt.', '{o} was in the fourth row, and then wasn\'t.'] as const;
-  so(c: Ctx, f: Facts) { const o = find(c, f, (p) => Math.max(0, hates(c.w, p, f.c) - 6)); return o && { o: o.id, weight: 3 }; }
-  could(c: Ctx, f: Facts) { const o = find(c, f, (p) => (p.outfitId !== null && p.outfitId !== c.w.people[f.c].outfitId ? (['boss', 'capo'].includes(p.rank) ? 4 : 1) : 0)); return o && { o: o.id }; }
+  so(c: Ctx, f: Facts) { const o = find(c, f, (p) => (kin(c.w, f, p) ? 0 : Math.max(0, hates(c.w, p, f.c) - 6))); return o && { o: o.id, weight: 3 }; }
+  could(c: Ctx, f: Facts) { const o = find(c, f, (p) => (!kin(c.w, f, p) && p.outfitId !== null && p.outfitId !== c.w.people[f.c].outfitId ? (['boss', 'capo'].includes(p.rank) ? 4 : 1) : 0)); return o && { o: o.id }; }
   told(c: Ctx, f: Facts) { named(c, f.o, 'v2_court_named', 12); }
 }
 class Affair extends Motive {
@@ -32,10 +35,10 @@ class Affair extends Motive {
   readonly says = '{He} was with {o}, and couldn\'t say so.';
   readonly spills = ['I couldn\'t say where I was. I was with {o}. I\'m always with {o}.', 'Somebody at the back stood up and left. It was the person that {o} is married to.'] as const;
   face(f: Facts) { return { who: f.o, mood: 'warm' as const }; }
-  private other(c: Ctx, f: Facts) { const { w } = c, p = w.people[f.w]; return find(c, f, (q) => { const s = P(w, q.spouse); return q.sex !== p.sex && s && s.died === undefined && s.id !== p.id && q.houseId !== p.houseId && q.outfitId === null && q.role !== 'priest' && Math.abs(age(w, q) - age(w, p)) < 13 && age(w, q) >= 21 ? (q.hood === p.hood ? 20 : 1) : 0; }); }
+  private other(c: Ctx, f: Facts) { const { w } = c, p = w.people[f.w]; return find(c, f, (q) => { const s = wedTo(w, q); return q.sex !== p.sex && s && s.id !== p.id && !kin(w, f, q) && q.houseId !== p.houseId && q.outfitId === null && q.role !== 'priest' && Math.abs(age(w, q) - age(w, p)) < 13 && age(w, q) >= 21 ? (q.hood === p.hood ? 20 : 1) : 0; }); }
   so(c: Ctx, f: Facts) {
     const { w } = c, p = w.people[f.w]; if (p.role === 'priest' || age(w, p) < 21) return undefined;
-    const real = p.secrets.find((s) => s.kind === 'affair' && s.about !== undefined && free(w, w.people[s.about]) && !taken(f).includes(s.about)); if (real) return { o: real.about, weight: 12 };
+    const real = p.secrets.find((s) => s.kind === 'affair' && s.about !== undefined && free(w, w.people[s.about]) && !taken(f).includes(s.about) && wedTo(w, w.people[s.about]) && wedTo(w, w.people[s.about])!.id !== p.id && w.people[s.about].houseId !== w.player.houseId); if (real) return { o: real.about, weight: 12 };
     const o = this.other(c, f); return o && { o: o.id, weight: 2 };
   }
   could(c: Ctx, f: Facts) { const o = c.w.people[f.w].role === 'priest' ? undefined : this.other(c, f); return o && { o: o.id }; }
@@ -58,7 +61,7 @@ class Licence extends Motive {
   readonly says = 'The police promised {him} something.';
   readonly spills = ['{o} said that my trouble over the licence would go away. It was {cf} or me.', '{o} found something to look at on the ceiling.'] as const;
   face(f: Facts) { return { who: f.o, mood: 'hard' as const }; }
-  so(c: Ctx, f: Facts) { const { w } = c, t = P(w, work(w).tec), o = t && free(w, t) && !taken(f).includes(t.id) ? t : find(c, f, (p) => (p.role === 'detective' ? 6 : p.role === 'sergeant' ? 2 : 0)); return o && { o: o.id, weight: 3 }; }
+  so(c: Ctx, f: Facts) { const { w } = c, t = P(w, work(w).tec), o = t && free(w, t) && !taken(f).includes(t.id) && !kin(w, f, t) ? t : find(c, f, (p) => (kin(w, f, p) ? 0 : p.role === 'detective' ? 6 : p.role === 'sergeant' ? 2 : 0)); return o && { o: o.id, weight: 3 }; }
   told(c: Ctx, f: Facts) { named(c, f.o); addHeat(me(c.w), 3); }
 }
 /** Only when there is something to remember. What the witness says then is what the witness remembers. */
@@ -76,17 +79,17 @@ class Other extends Motive {
   readonly says = 'It was {b} all along.';
   readonly spills = ['It was {b}. I knew it as soon as I sat down here. I\'d said a name by then, and I didn\'t like to change it.', 'The clerk wrote down {b}, and asked how it was spelt.'] as const;
   face(f: Facts) { return { who: f.b, mood: 'wary' as const }; }
-  so(c: Ctx, f: Facts) { return P(c.w, f.b) && f.b !== c.w.player.charId ? { weight: 0 } : undefined; }
+  so(c: Ctx, f: Facts) { return P(c.w, f.b) && f.b !== c.w.player.charId && !kin(c.w, f, P(c.w, f.b)) ? { weight: 0 } : undefined; }
   told(c: Ctx, f: Facts) { named(c, f.b, 'v2_court_said_my_name', 14); }
 }
 class Leant extends Motive {
-  readonly paper = { name: 'Envelope with no stamp', text: '“{w}. We know where your sister lives. Say that it was {cf}.” It\'s from the back room of {club}, and that belongs to {o}.' };
+  readonly paper = { name: 'Envelope with no stamp', text: '“{w}. We know where {threat}. Say that it was {cf}.” It\'s from the back room of {club}, and that belongs to {o}.' };
   readonly says = '{o} frightened {him} into it.';
-  readonly spills = ['They came to my sister\'s. They sat in her kitchen in their hats. They said that {o} would be very grateful.', 'Everybody looked round for {o}, and then everybody looked at the floor.'] as const;
+  readonly spills = ['{visit} in their hats. They said that {o} would be very grateful.', 'Everybody looked round for {o}, and then everybody looked at the floor.'] as const;
   face(f: Facts) { return { who: f.o, mood: 'hard' as const }; }
   private bosses(c: Ctx, f: Facts, sore: boolean) {
     const { w } = c, own = mine(w), his = w.people[f.c].outfitId, not = taken(f);
-    return orgs(w).filter((o) => { const b = P(w, o.boss); return o.id !== own?.id && o.id !== his && b && free(w, b) && !not.includes(b.id) && venuesOf(w, o).length && (!sore || (own && (o.grudges?.[own.id] ?? 0) > 12) || (his !== null && (o.grudges?.[his] ?? 0) > 12)); });
+    return orgs(w).filter((o) => { const b = P(w, o.boss); return o.id !== own?.id && o.id !== his && b && free(w, b) && !not.includes(b.id) && !kin(w, f, b) && venuesOf(w, o).length && (!sore || (own && (o.grudges?.[own.id] ?? 0) > 12) || (his !== null && (o.grudges?.[his] ?? 0) > 12)); });
   }
   so(c: Ctx, f: Facts) { const xs = this.bosses(c, f, true); return xs.length ? { o: c.rng.pick(xs).boss!, weight: 5 } : undefined; }
   could(c: Ctx, f: Facts) { const xs = this.bosses(c, f, false); return xs.length ? { o: c.rng.pick(xs).boss! } : undefined; }
@@ -128,6 +131,7 @@ export const motive = (k: string): Motive => (HIS_OWN.all.some((m) => m.key === 
 /** What some of the reasons need to know that isn't in the facts. */
 export function extras(w: World, f: Facts, lost = 0): Record<string, string> {
   const o = P(w, f.o), out = o?.outfitId != null ? w.outfits[o.outfitId] : undefined, club = out && venuesOf(w, out)[0]?.name, m = Grudge.worst(w, f), p = w.people[f.w];
-  return { club: club ?? 'a club', mark: HABITS.get(f.habit).mark, memory: m ? `Then it all came out. ${memoryLine(w, p, m, false)}` : `Nobody has ever found out what it was. You asked ${him(p)}, and ${him(p) === 'him' ? 'he' : 'she'} looked at you.`, lost: lost === 1 ? 'There\'s one that somebody has cried on' : `There are ${num(lost)} that somebody has cried on` };
+  const say = (t: string) => fill(w, f, t), near = P(w, f.k);
+  return { club: club ?? 'a club', threat: near ? say('your {kin} lives') : 'you live', visit: near ? say('They came to my {kin}\'s. They sat in {k.his} kitchen') : 'They came to my house. They sat in my kitchen', mark: HABITS.get(f.habit).mark, memory: m ? `Then it all came out. ${memoryLine(w, p, m, false)}` : `Nobody has ever found out what it was. You asked ${him(p)}, and ${him(p) === 'him' ? 'he' : 'she'} looked at you.`, lost: lost === 1 ? 'There\'s one that somebody has cried on' : `There are ${num(lost)} that somebody has cried on` };
 }
 export { fill };

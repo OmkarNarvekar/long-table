@@ -17,6 +17,7 @@ import { FEW_HOURS, WORKPLACE } from './data/words';
 import { WRINKLES } from './data/wrinkles';
 import { fill, num, yearIn, type Claim, type Facts, type Motive } from './kit';
 import { matterOf } from './matters';
+import { nearest } from './near';
 import type { CaseV2, DocketV2, KnowsV2, PaperV2 } from './types';
 
 const MOST = 6; // papers in the envelope
@@ -37,6 +38,7 @@ function open(c: Ctx, d: DocketV2, cast: Cast, da: number): { f: Facts; s: CaseV
   const { w, rng } = c, m = d.matter, job = jobOf(w, 'job' in m ? m.job : undefined), k = knowsOf(c, da), judge = P(w, seatsOf(w).find((s) => s.kind === 'judge' && s.key === 'sessions')?.holder), at = w.venues.find((v) => v.id === Number(cast.at));
   const night = Math.min(w.day - 8, job?.due ?? w.day - rng.int(30, 70)), did = m.key === 'client' ? m.did : rng.pick((job ? [job.leader, ...job.crew] : []).filter((x) => x !== m.who && x !== w.player.charId && P(w, x)?.died === undefined));
   const f: Facts = { w: Number(cast.witness), c: m.who, x: Number(cast.other), da, judge: judge && judge.died === undefined ? judge.id : undefined, b: did, day: night, T: 1200 + rng.int(0, 12) * 10, dark: true, clock: '', at: at?.name ?? 'the drugstore', street: at?.street ?? 'Tallow Street', work: WORKPLACE[w.people[Number(cast.witness)].role] ?? FEW_HOURS[Number(cast.witness) % FEW_HOURS.length], crime: m.crime, theft: (job?.take ?? 0) > 0, own: m.who === w.player.charId, formal: m.key === 'charge', habit: k.habit! };
+  f.k = nearest(w, w.people[f.w], [f.c, f.x, f.b, f.da, f.judge])?.id;
   f.clock = rng.pick(CLOCKS.all.filter((x) => x.suits(w, f))).key;
   const law = d.self ? { name: '', grade: Math.min(2, Math.max(0, Math.floor((me(w).skills.cunning - 8) / 3))), self: true } : { name: counselName(w, d.grade), grade: d.grade, self: false };
   const past = casesNow(w).past.length, weigh = matterOf(m).weighs(c, m), per = Math.max(3, 4 + law.grade + (past < 2 ? 1 : 0) + weigh.asks);

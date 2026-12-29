@@ -3,6 +3,8 @@ import { nm } from '../../../text';
 import { me, P, type Ctx } from '../../kit';
 import type { CaseV2 } from '../types';
 import { DOORS, Table, Wrinkle, fill } from '../kit';
+import { related } from '../near';
+import { jobOf } from '../state';
 import { HABITS } from './habits';
 import { PAPERS } from './papers';
 
@@ -21,7 +23,7 @@ class Forged extends Wrinkle {
 }
 class Kin extends Wrinkle {
   readonly motive = 'other';
-  weight(c: Ctx, s: CaseV2) { return P(c.w, s.f.b) && s.f.b !== me(c.w).id ? 1.2 : 0; }
+  weight(c: Ctx, s: CaseV2) { return P(c.w, s.f.b) && s.f.b !== me(c.w).id && !related(c.w, c.w.people[s.f.w], P(c.w, s.f.b)) ? 1.2 : 0; }
   note(c: Ctx, s: CaseV2) { return s.f.own ? `They asked you who else was there. You didn't say, and you noticed that they'd stopped asking about ${nm(c.w.people[s.f.b!])}.` : fill(c.w, s.f, '{cf} won\'t look at you when you ask who was really there.'); }
 }
 class Hurry extends Wrinkle {
@@ -57,8 +59,9 @@ class Coach extends Wrinkle {
 }
 /** Somebody else's neck, and he told you the truth about it. */
 class Guilty extends Wrinkle {
+  private static there(c: Ctx, s: CaseV2) { const j = jobOf(c.w, 'job' in s.matter ? s.matter.job : undefined); return !!j && [j.leader, ...j.crew].includes(me(c.w).id); }
   weight(_c: Ctx, s: CaseV2) { return s.matter.key === 'friend' ? 1 : 0; }
-  note(c: Ctx, s: CaseV2) { return fill(c.w, s.f, 'On the stairs {cf} said that it was all true, in case you\'d wondered. You hadn\'t wondered. You\'d been there.'); }
+  note(c: Ctx, s: CaseV2) { return fill(c.w, s.f, 'On the stairs {cf} said that it was all true, in case you\'d wondered. You hadn\'t wondered. ') + (Guilty.there(c, s) ? 'You\'d been there.' : 'It was your job.'); }
 }
 
 export const WRINKLES = new Table<Wrinkle>([new Honest('honest'), new Forged('forged'), new Kin('kin'), new Hurry('hurry'), new Back('back'), new Juror('juror'), new Coach('coach'), new Guilty('guilty')]);

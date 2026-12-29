@@ -5,19 +5,20 @@ import { installV2 } from '../sim/v2';
 import { SimHost } from '../sim/host';
 import { dayOf, yearOf } from '../sim/calendar';
 import { director } from '../sim/director';
-import { ctxOf, isAlive, isInside, remember } from '../sim/world';
+import { kinLabel, ctxOf, isAlive, isInside, remember } from '../sim/world';
 import { me, P } from '../sim/v2/kit';
 import { casesNow } from '../sim/v2/court/state';
 import { keep, knowsOf } from '../sim/v2/court/deal';
 import { list, prosecutor } from '../sim/v2/court/court';
 import type { Beat } from '../sim/v2/court/kit';
 import type { CaseV2, MatterV2 } from '../sim/v2/court/types';
-import { MOTIVES, HIS_OWN } from '../sim/v2/court/data/motives';
+import { MOTIVES, HIS_OWN, extras } from '../sim/v2/court/data/motives';
 import { NATURES } from '../sim/v2/court/data/natures';
 import { PAPERS, CLOCKS } from '../sim/v2/court/data/papers';
 import { TURNS } from '../sim/v2/court/data/turns';
 import { WRINKLES } from '../sim/v2/court/data/wrinkles';
 import type { courtView } from '../sim/v2/court/view';
+import { related, wedTo } from '../sim/v2/court/near';
 import type { World } from '../sim/types';
 import { lint, report, type Slips } from './slips';
 
@@ -72,6 +73,17 @@ for (const year of [1922, 1938, 1955, 1978, 2004]) {
     say(!!h.query({ q: 'summary' } as never) || true, ''); for (const k of [`nature ${s.nature}`, `paper ${s.paper}`, `turn ${s.turn}`, `motive ${s.motive}`, `wrinkle ${s.wrinkle}`, `clock ${s.f.clock}`]) count(k);
     const back = structuredClone(JSON.parse(JSON.stringify(s))) as CaseV2; say(JSON.stringify(back) === JSON.stringify(s), 'a case is plain JSON');
     if (s.wrinkle !== 'honest') { say(s.papers.length === 6, `${s.papers.length} papers`); say(s.papers.filter((p) => p.use === 'first').length === 1 && s.papers.filter((p) => p.use === 'second').length === 1, 'one paper for each story'); say(new Set(s.papers.map((p) => p.name)).size === 6, 'two papers with one name'); }
+    // everybody in it exists, and makes sense where he is
+    const man = (id?: number) => (id === undefined ? undefined : w.people[id]), wit = w.people[s.f.w], o = man(s.f.o), all = JSON.stringify([s.papers, s.lines, s.second, s.notes]);
+    if (!mark) {
+      for (const [what, q] of [['the accused', man(s.f.c)], ['the player', you], ['the prosecutor', man(s.f.da)]] as const) say(!related(w, wit, q), `the witness is family to ${what}`);
+      if (['paid', 'licence', 'leant'].includes(s.motive ?? '')) say(!!o && !related(w, wit, o), `${s.motive}: it was somebody of the witness's own`);
+      if (s.motive === 'affair') say(!!wedTo(w, o) && wedTo(w, o)!.id !== wit.id, 'an affair with nobody to stand up at the back');
+      if (s.motive === 'other') say(!related(w, wit, man(s.f.b)), 'it was the witness\'s own family, and he didn\'t know them');
+      if (s.f.k === undefined) say(!/know where your|Halifax/.test(all), 'a relative who isn\'t there'); else say(related(w, wit, man(s.f.k)), 'a relative who is no relation');
+      { const alone = extras(w, { ...s.f, k: undefined }); say(alone.threat === 'you live' && /^They came to my house/.test(alone.visit), 'words for a witness with nobody'); }
+      count(`kin ${s.f.k === undefined ? 'nobody' : kinLabel(w, wit, man(s.f.k)!)}`);
+    }
     const inside = isInside(w, w.people[m.who]); play(h, think); const t = tally[think ? 'think' : 'habit']; t[0]++; if (s.won) t[1]++;
     if (!inside) say(isInside(w, w.people[m.who]) === !s.won, `${m.key}: ${s.won ? 'won' : 'lost'}, and ${isInside(w, w.people[m.who]) ? 'inside' : 'free'}`);
     if (mark && s.won) say(prosecutor(w)?.id !== da.id, 'the prosecutor is still there'); if (mark && s.won) { const seat = w.seats!.find((q) => q.kind === 'da')!; seat.holder = Object.values(w.people).find((p) => isAlive(p) && p.role === 'prosecutor' && p.id !== da.id)?.id ?? da.id; }

@@ -8,9 +8,10 @@ import { lawyerKept, lawyerPrice } from '../../precautions';
 import { counsel } from '../../somebody';
 import { he, He, him, his, nm } from '../../text';
 import type { DecisionOption } from '../../types';
-import { remember } from '../../world';
+import { kinLabel, remember } from '../../world';
 import { $, era, isAlive, me, nid, P, pay, type Ctx, type Person } from '../kit';
 import { casesNow, jobOf } from './state';
+import { nearest } from './near';
 import type { DocketV2, MatterV2 } from './types';
 
 /** Puts it on the list, some weeks from now. */
@@ -48,6 +49,13 @@ const COMING = 'It\'ll be heard in a few weeks. The date is on the page about th
 const who = (c: Ctx, x: EventCtx) => c.w.people[Number(x.who)];
 const matterFor = (c: Ctx, x: EventCtx, key: 'pinch' | 'friend'): MatterV2 => { const j = jobOf(c.w, Number(x.job)); return { key, who: Number(x.who), job: j?.id, years: Math.max(1, Number(x.years) || 1), crime: crimeOf(c, j?.id), hood: j?.hood ?? who(c, x).hood }; };
 
+/** Whoever comes to ask about somebody who has been picked up: his own nearest, and never one of the player's. */
+const caller = (c: Ctx, p: Person): Person | undefined => { const q = nearest(c.w, p); return q && q.houseId !== c.w.player.houseId ? q : undefined; };
+function round(c: Ctx, p: Person): string {
+  const q = caller(c, p); if (!q) return `Nobody has been round to ask about ${him(p)}. There isn't anybody but you.`;
+  return `${cap(his(p))} ${kinLabel(c.w, p, q) ?? 'cousin'} ${q.first} has been round. ${He(q)}'s brought a cake, and ${he(q)}'s sitting in your kitchen until you say something.`;
+}
+
 const LETTERS: Record<string, EventSpec> = {
   v2_picked_up: {
     title: () => 'They\'ve come for you',
@@ -63,11 +71,11 @@ const LETTERS: Record<string, EventSpec> = {
   },
   v2_friend_up: {
     title: (c, x) => `They've got ${who(c, x).first}`,
-    text: (c, x) => { const p = who(c, x), j = jobOf(c.w, Number(x.job)); return `${evMonth(c)}. ${nm(p)} was picked up on ${c.w.hoods[j?.hood ?? p.hood].name}, about ${j ? `“${labelOf(j)}”` : 'some work of yours'}. ${He(p)} hasn't said who else was there, and ${he(p)} has been asked eleven times. They've found somebody who says that ${he(p)} was seen.\n\n${cap(his(p))} mother has been round. She's brought a cake, and she's sitting in your kitchen until you say something.`; },
+    text: (c, x) => { const p = who(c, x), j = jobOf(c.w, Number(x.job)); return `${evMonth(c)}. ${nm(p)} was picked up on ${c.w.hoods[j?.hood ?? p.hood].name}, about ${j ? `“${labelOf(j)}”` : 'some work of yours'}. ${He(p)} hasn't said who else was there, and ${he(p)} has been asked eleven times. They've found somebody who says that ${he(p)} was seen.\n\n${round(c, p)}`; },
     options: (c, x) => [...lawyers(c), opt('alone', `"${who(c, x).first} will have to manage."`, 'It costs nothing today.')], auto: () => 'court',
     resolve: (c, x, k) => {
       const p = who(c, x), m = matterFor(c, x, 'friend') as Extract<MatterV2, { key: 'friend' }>; if (!isAlive(p)) return;
-      if (k === 'alone') { remember(c.w, p.id, me(c.w).id, { kind: 'betrayal', act: 'left_me_inside', w: 14 }); if (c.rng.chance(0.6)) { jail(c, p, m.years, m.crime.replace(/^the /, '')); return `${p.first} got ${stretch(m.years)}. The cake was still on your table.`; } return `The jury let ${him(p)} go. ${He(p)} walked past your door on the way home, and didn't stop.`; }
+      if (k === 'alone') { remember(c.w, p.id, me(c.w).id, { kind: 'betrayal', act: 'left_me_inside', w: 14 }); if (c.rng.chance(0.6)) { jail(c, p, m.years, m.crime.replace(/^the /, '')); return `${p.first} got ${stretch(m.years)}. ${caller(c, p) ? 'The cake was still on your table.' : 'It was in the paper, on page nine.'}`; } return `The jury let ${him(p)} go. ${He(p)} walked past your door on the way home, and didn't stop.`; }
       list(c, m, { ...hire(c, k, p), scene: 'v2_trial' }); return `You'll be sitting next to ${him(p)}. ${COMING}`;
     },
   },

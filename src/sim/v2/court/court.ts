@@ -9,6 +9,7 @@ import { thing } from '../../things';
 import { nm } from '../../text';
 import { era, free, leads, me, mine, nid, P, tell, type Ctx, type Part, type Person, type World } from '../kit';
 import { Hearing } from './case';
+import { related } from './near';
 import { deal, dealReckoning, knowsOf } from './deal';
 import { crimeOf, list, wireLetters } from './letters';
 import { matterOf } from './matters';
@@ -21,7 +22,7 @@ const OFFICERS = ['patrolman', 'sergeant', 'detective', 'captain', 'judge', 'pro
 const prosecutor = (w: World): Person | undefined => { const p = P(w, seatsOf(w).find((s) => s.kind === 'da')?.holder); return p && isAlive(p) && !isInside(w, p) && p.id !== w.player.charId && p.houseId !== w.player.houseId ? p : undefined; };
 const entry = (w: World, so: Cast): DocketV2 | undefined => casesNow(w).docket.find((d) => d.id === Number(so.docket));
 /** Nobody gives evidence twice running, and nobody's family is asked. */
-const canSwear = (p: Person, { w }: Ctx, so: Cast) => { const d = entry(w, so), c = d && w.people[d.matter.who]; return !!d && !OFFICERS.includes(p.role) && p.id !== d.matter.who && p.houseId !== c?.houseId && p.houseId !== w.player.houseId && p.spouse !== w.player.charId && !casesNow(w).past.slice(-3).some((x) => x.w === p.id || x.who === p.id) && !casesNow(w).docket.some((x) => x.matter.who === p.id); };
+const canSwear = (p: Person, { w }: Ctx, so: Cast) => { const d = entry(w, so), c = d && w.people[d.matter.who]; return !!d && !OFFICERS.includes(p.role) && p.id !== d.matter.who && !related(w, p, c) && !related(w, p, me(w)) && !related(w, p, prosecutor(w)) && !casesNow(w).past.slice(-3).some((x) => x.w === p.id || x.who === p.id) && !casesNow(w).docket.some((x) => x.matter.who === p.id); };
 
 abstract class InCourt extends Scene {
   get runs() { return true; }

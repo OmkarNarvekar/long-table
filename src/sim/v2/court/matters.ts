@@ -31,7 +31,7 @@ class Charge extends Matter<Of<'charge'>> {
   odds(c: Ctx, m: Of<'charge'>) { const inv = caseFor(c.w, m.inv)!; return lim(0.88 - Math.min(1, caseStrength(c.w, inv, m.who) / 40) * 0.72 + (defendantOf(inv, m.who)?.tamper ?? 0), 0.05, 0.95); }
   weighs(c: Ctx, m: Of<'charge'>) {
     const { w } = c, inv = caseFor(w, m.inv)!, s = caseStrength(w, inv, m.who), d = defendantOf(inv, m.who)!, seat = seatsOf(w).find((x) => x.kind === 'judge' && x.key === (d.charge === 'murder' ? 'supreme' : 'sessions')), hold = seat && inv.agency === 'police' ? holdOf(w, seat, inv.outfit) : 'neutral', ours = ['owned', 'compromised', 'indebted'].includes(hold);
-    return { jury: (s < 18 ? 1 : s > 38 ? -1 : 0) + ((d.tamper ?? 0) > 0.05 ? 1 : (d.tamper ?? 0) < 0 ? -1 : 0), asks: ours ? 1 : hold === 'crusader' ? -1 : 0, note: ours ? 'The judge knows whose friend you are, and is in no hurry today.' : hold === 'crusader' ? 'The judge has said in the newspapers what he thinks of people like you.' : undefined };
+    return { jury: (s < 18 ? 1 : s > 38 ? -1 : 0) + ((d.tamper ?? 0) > 0.05 ? 1 : (d.tamper ?? 0) < 0 ? -1 : 0), asks: ours ? 1 : hold === 'crusader' ? -1 : 0, note: ours ? 'The judge knows whose friend you are, and is in no hurry today.' : hold === 'crusader' ? `The judge has said in the newspapers what ${P(w, seat?.holder)?.sex === 'f' ? 'she' : 'he'} thinks of people like you.` : undefined };
   }
   settle(c: Ctx, m: Of<'charge'>, won: boolean) { const inv = caseFor(c.w, m.inv), d = inv && defendantOf(inv, m.who); if (d) d.fixed = won ? 'acquitted' : 'guilty'; thanks(c, c.w.people[m.who], won); talked(c, won); }
 }
