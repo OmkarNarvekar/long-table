@@ -1243,7 +1243,7 @@ export const hooks: {
   outrage?: (w: World, n: number, oid: number | null) => void; addHeat?: (p: Person, n: number) => void; outfitHeat?: (o: Outfit, n: number) => void;
   hoodHeat?: (w: World, hood: number, n: number) => void; favour?: (c: Ctx, giver: Person, receiver: Person, size?: 'small' | 'large', what?: string) => void;
   lifeDebt?: (c: Ctx, saver: Person, saved: Person) => void; sendToPrison?: (c: Ctx, p: Person, years: number, crime: string) => void;
-  pinched?: (c: Ctx, p: Person, job: Job, years: number) => void; openCase?: (c: Ctx, o: Outfit, why: string) => void;
+  pinched?: (c: Ctx, p: Person, job: Job, years: number) => void; /** Somebody else will see to it: a court that is going to hear it properly. */ arrested?: (c: Ctx, p: Person, job: Job, years: number) => boolean; openCase?: (c: Ctx, o: Outfit, why: string) => void;
   sentiment?: (w: World, hood: number, oid: number, respect: number, fear: number) => void; union?: (c: Ctx, o: Outfit) => void; election?: (c: Ctx, o: Outfit) => void;
   warLive?: (w: World, o: Outfit, def: JobDef) => boolean; warTarget?: (c: Ctx, job: Job, def: JobDef, leader: Person) => void;
   warJob?: (c: Ctx, job: Job, def: JobDef, ok: boolean) => string;
@@ -1274,6 +1274,7 @@ export function pinch(c: Ctx, p: Person, def: JobDef, job: Job) {
   const raw = rng.int(lo, hi) + (def.federal && yearOf(w.day) >= def.federal ? 2 : 0);
   // an outfit's men are defended by the outfit's lawyers: the others' terms come out shorter than the player's would
   const years = p.id === w.player.charId ? raw : Math.ceil(raw * 0.6);
+  if (!w.player.auto && hooks.arrested?.(c, p, job, years)) return;
   if (p.id === w.player.charId && !w.player.auto) { hooks.pinched?.(c, p, job, years); return; }
   // an outfit looks after its own: the lawyer, the bondsman and the judge's clerk, out of the stash
   const own = job.outfit !== null ? w.outfits[job.outfit] : undefined;

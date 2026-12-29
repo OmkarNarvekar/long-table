@@ -69,6 +69,7 @@ export function wire() {
     lifeDebt: (c: Ctx, saver: Person, saved: Person) => { grantFavour(c, saver, saved, 'life', 'pulled him out of a job gone wrong'); remember(c.w, saved.id, saver.id, { kind: 'debt', act: 'saved_life', w: 40 }); },
     sendToPrison: (c: Ctx, p: Person, years: number, crime: string) => jail(c, p, years, crime),
     pinched: (c: Ctx, p: Person, job: Job, years: number) => { void p; raise(c, 'pinched', { job: job.id, years }); },
+    arrested: (c: Ctx, p: Person, job: Job, years: number) => director.callOut(c, { what: 'arrested', about: { who: p.id, job: job.id, years } }).length > 0,
     openCase: (c: Ctx, o: Outfit, why: string) => { openCase(c, 'police', o, why); },
     sentiment: (w: World, hood: number, oid: number, respect: number, fear: number) => moveSentiment(w, hood, oid, respect, fear),
     union: (c: Ctx, o: Outfit) => {

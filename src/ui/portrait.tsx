@@ -243,7 +243,7 @@ const LOOK: Record<Mood, Look> = {
   grief: { ...L0, bin: -1.7, bout: 0.9, lid: 0.7, gy: 0.35, mc: 1.6, mw: 0.92, sad: true },
 };
 
-export function engrave(p: PortraitPerson, f: FaceView, size: number, uid: string, live = false): { defs: ReactElement[]; items: ReactElement[] } {
+export function engrave(p: PortraitPerson, f: FaceView, size: number, uid: string, live = false, bare = false): { defs: ReactElement[]; items: ReactElement[] } {
   const G = genesOf(f);
   const lod = lodOf(size);
   const S = new Plate(lod, CROP[lod].w / size, uid);
@@ -332,6 +332,7 @@ export function engrave(p: PortraitPerson, f: FaceView, size: number, uid: strin
       else if (st >= 1960 && st < 1968) hat = h < 0.14 ? 'pillbox' : null;
     }
   }
+  if (bare && male) hat = null;
   const brimY = hat === 'cloche' ? browY - 1.2 : hat === 'cap' || hat === 'police' ? top + H * 0.17 : top + H * 0.2;
 
   // hair
@@ -672,7 +673,7 @@ export function engrave(p: PortraitPerson, f: FaceView, size: number, uid: strin
         : (dress === 'street' || dress === 'sport') && h > 0.78 ? 'toothpick'
         : h < (st < 1965 ? 0.32 : st < 1990 ? 0.22 : 0.08) ? 'cigarette' : undefined
       : st >= 1920 && st < 1965 && h < (dress === 'lady' ? 0.3 : 0.12) ? (dress === 'lady' && st < 1948 ? 'holder' : 'cigarette') : undefined;
-    if (!what) return;
+    if (!what || bare) return;
     const x = cx + g * mw * 0.62, y = mouthY + 0.5 + corner(g) * 0.5;
     const len = { cigar: 13, toothpick: 7.5, cigarette: 9, holder: 16 }[what], w = { cigar: 2.7, toothpick: 0.55, cigarette: 1.35, holder: 0.8 }[what];
     const a = what === 'holder' ? -0.32 : what === 'toothpick' ? 0.5 : 0.2;
@@ -1642,14 +1643,15 @@ function silhouette(p: PortraitPerson, size: number, uid: string): { defs: React
 
 // ---------------------------------------------------------------- the component
 
-/** `live`: the person is in front of the player, so there is no frame round them and no other room behind them. */
-interface Props { p: PortraitPerson; size?: number; x?: number; y?: number; live?: boolean }
+/** `live`: the person is in front of the player, so there is no frame round them and no other room behind them.
+ *  `bare`: it is a place where a man takes his hat off, and nobody smokes. */
+interface Props { p: PortraitPerson; size?: number; x?: number; y?: number; live?: boolean; bare?: boolean }
 
-function PortraitImpl({ p, size = 64, x, y, live }: Props) {
+function PortraitImpl({ p, size = 64, x, y, live, bare }: Props) {
   const uid = 'pt' + useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const known = p.intel > 0 && !!p.face;
   const c = CROP[lodOf(size)];
-  const { defs, items } = known ? engrave(p, p.face!, size, uid, live) : silhouette(p, size, uid);
+  const { defs, items } = known ? engrave(p, p.face!, size, uid, live, bare) : silhouette(p, size, uid);
   return (
     <svg className="portrait" x={x} y={y} width={size} height={size * 1.2} viewBox={`${c.x} ${c.y} ${c.w} ${f1(c.w * 1.2)}`} aria-hidden="true" style={{ filter: p.alive ? undefined : 'sepia(.45) contrast(.9)' }}>
       {defs.length > 0 && <defs>{defs}</defs>}
@@ -1661,7 +1663,7 @@ function PortraitImpl({ p, size = 64, x, y, live }: Props) {
 
 const faceKey = (f?: FaceView) => (f ? `${f.year}|${f.style}|${f.mood}|${f.frame}|${f.dress}|${f.wear}|${f.marks.join(',')}|${f.g.join(',')}` : '');
 export const Portrait = memo(PortraitImpl, (a, b) =>
-  a.size === b.size && a.live === b.live && a.x === b.x && a.y === b.y && a.p.portraitSeed === b.p.portraitSeed && a.p.sex === b.p.sex && a.p.age === b.p.age &&
+  a.size === b.size && a.live === b.live && a.bare === b.bare && a.x === b.x && a.y === b.y && a.p.portraitSeed === b.p.portraitSeed && a.p.sex === b.p.sex && a.p.age === b.p.age &&
   a.p.alive === b.p.alive && (a.p.intel > 0) === (b.p.intel > 0) && faceKey(a.p.face) === faceKey(b.p.face));
 
 // ---------------------------------------------------------------- the patterns, defined once for every portrait

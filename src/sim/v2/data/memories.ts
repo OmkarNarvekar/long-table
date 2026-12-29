@@ -1,6 +1,14 @@
 // How people remember what v2 lets you do to them. {who} is whoever did it, {you} is the one remembering, {your} is theirs.
 // Kept beside the base game's own table (`memoryLine` in text.ts), which looks here for an act that it does not know.
 export const MEMORIES: Record<string, string> = {
+  v2_court_spared: '{who} could have asked {you} in {yr}, in front of a jury, why {you} lied. {who} sat down.',
+  v2_court_shamed: '{who} told a courtroom in {yr} why {you} had lied.',
+  v2_court_fair: '{who} asked {you} one honest question in {yr}, in front of a jury.',
+  v2_court_named: '{who} said {your} name in front of a jury in {yr}.',
+  v2_court_said_my_name: '{who} told a courtroom in {yr} that it was {you}.',
+  v2_court_freed: '{who} sat next to {you} at a trial in {yr}, and {you} walked home.',
+  v2_court_tried: '{who} sat next to {you} at a trial in {yr}, all the way to the end.',
+  v2_court_finished: '{who} read a note and a receipt to a jury in {yr}, and {you} cleared {your} desk.',
   v2_covered: '{who} said in {yr} that it was a miscount, and took the blame for {you}.',
   v2_told_on: '{who} told them about {you} in {yr}, and kept the job.',
   v2_stood_for: '{who} stood up for {you} in {yr}, in front of people.',

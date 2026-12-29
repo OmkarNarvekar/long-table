@@ -1,5 +1,6 @@
 // The state of the second edition, kept in one place on the World (`w.v2`). Plain JSON, like everything else in a save.
 // Each part of v2 owns one branch of it, and new fields are optional so that an older v2 save still opens.
+import type { CourtV2 } from './court/types';
 import type { AimKey } from './data/aims';
 import type { Way } from './data/block';
 import type { DeskKey } from './data/desks';
@@ -248,6 +249,8 @@ export interface V2 {
   killings: Killing[]; seenDeeds?: number;
   calls: TableCall[]; rulings: { d: number; t: string; who: CommunityKey }[];
   law: LawV2;
+  /** Cases that are coming up, the one that is being heard, and what each prosecutor has learnt (court/). */
+  court?: CourtV2;
   days?: HundredDays;
   owed?: { told: number[]; met: number[]; deeds: number };
   /** Who the player was last week, to know when somebody else has taken over. */
