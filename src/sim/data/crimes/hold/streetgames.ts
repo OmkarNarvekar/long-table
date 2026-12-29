@@ -25,12 +25,16 @@ export const streetgames = new Hold({
       ] },
   ],
   mess: [
-    'A man out twenty dollars pulled a knife, and the corner emptied faster than a church.',
-    'A patrolman strolled by with his hands behind his back and his eyes on the sky. The corner whistled him past, but he had counted.',
+    { t: 'A man out twenty dollars pulled a knife, and the corner emptied faster than a church.', ways: ['monte', 'shell'] },
+    { t: 'A patrolman strolled by with his hands behind his back and his eyes on the sky. The corner whistled him past, but he had counted.', ways: ['monte', 'shell'] },
+    { t: "He won the last frame with one hand, which he needn't have done, and they threw him out through the door. It was shut.", ways: ['pool'] },
+    "A man followed the winnings home at a distance of half a block, and he wasn't even hiding.",
   ],
   fail: [
-    "The stranger at the crate was a policeman's brother and looked at things like a policeman. The game folded in the middle of a sentence.",
-    'The wind took the cards, the rain took the crowd, and the man on the corner stopped whistling.',
+    { t: "The stranger at the crate was a policeman's brother and looked at things like a policeman. The game folded in the middle of a sentence.", ways: ['monte', 'shell'] },
+    { t: 'The wind took the cards, the rain took the crowd, and the man on the corner stopped whistling.', ways: ['monte'] },
+    { t: 'He lost slowly, as arranged, and then he went on losing. The other man had a cheap suit as well.', ways: ['pool'] },
+    'There was a better game on the next corner, with music.',
   ],
   turns: [
     { key: 'payday', blurb: 'It is payday at the plant on {street}. The men come out at four with their envelopes in their fists and no reason to be sensible, and a few are already shouting for the dice.', pay: 1.2 },

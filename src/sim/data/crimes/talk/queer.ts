@@ -23,12 +23,15 @@ export const queer = new Talk({
       ] },
   ],
   mess: [
-    'A shopkeeper on {street} had a good eye and a good friend in the bureau.',
+    { t: 'A shopkeeper on {street} had a good eye and a good friend in the bureau.', ways: ['shops'] },
     'A bill turned up in the wrong hands on a Monday, and the Secret Service sent a man to ask where.',
+    "The printer was so proud of the portrait that he'd signed the back of one.",
   ],
   fail: [
-    'A federal man was waiting at the first shop in a coat the colour of dust. The way he held a twenty to the light said everything.',
-    'The printer had run the plates too long and the ink came out too green. The third shopkeeper held the bill up, then held up his hand.',
+    { t: 'A federal man was waiting at the first shop in a coat the colour of dust. The way he held a twenty to the light said everything.', ways: ['shops'] },
+    { t: 'The printer had run the plates too long and the ink came out too green. The third shopkeeper held the bill up, then held up his hand.', ways: ['shops'] },
+    { t: 'The clerk at the window had a lamp under his counter. It had come that morning, with a booklet.', ways: ['track'] },
+    'The paper had got damp. It came off the pile in a brick, and nobody on earth takes a brick.',
   ],
   turns: [
     { key: 'tens', blurb: 'The new tens have been out a year and nobody in a shop has learned to look at the portrait. The girl at the candy counter thinks the man on it looks constipated, and that is as far as her inspection goes.', from: 1935, to: 1990, pay: 0.9, odds: 0.04 },

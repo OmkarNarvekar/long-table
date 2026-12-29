@@ -27,11 +27,13 @@ export const labels = new Run({
   ],
   mess: [
     'A man in a hotel bar found a bad taste in his glass and said so, and a waiter looked quickly at the label.',
-    'The printer boasted about his work to a man at a bar, who happened to be a customs inspector.',
+    { t: 'The printer boasted about his work to a man at a bar, who happened to be a customs inspector.', ways: ['printer'] },
+    'The paste was cheap. On a warm night the labels slid down to the bottom of every bottle in the room.',
   ],
   fail: [
-    'The labels were perfect and the whisky was tea. The first buyer knew the difference at once and said so, loudly, in a restaurant.',
-    'A Prohibition agent found the cellar. He was following a rat.',
+    { t: 'The labels were perfect and the whisky was tea. The first buyer knew the difference at once and said so, loudly, in a restaurant.', ways: ['printer', 'sell'] },
+    { t: 'A Prohibition agent found the cellar. He was following a rat.', ways: ['printer', 'cellar'] },
+    "The bottles had been washed in the same tub as the dog. The customers couldn't say what it was, but they could say that it was something.",
   ],
   turns: [
     { key: 'hotel', blurb: 'A hotel bar on {street} pours Scotch for men who have never tasted it. They pay the Scotch price, and they say it is smoother than last time.', pay: 1.1 },

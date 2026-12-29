@@ -12,6 +12,7 @@ import { leansOf, moodBust, moodOdds, moodFrom, moodOf, MOOD_NOTE } from './mood
 import { favoursOwedTo } from './favours';
 import { YEAR, dateOf, liveIn, yearOf } from './calendar';
 import { ANY_BEATS, BEATS, GOODS, JOB, JOBS, PAPERS, payScale, ROLE_LABEL, WRONG_GOODS, type BeatDef, type BeatFx, type BeatOpt, type JobApproach, type JobDef, type Role, type Twist } from './data/jobs';
+import { told } from './data/crimes/kit';
 import { TRAIT_BEATS } from './data/beattraits';
 import { TRAITS } from './data/traits';
 import { LEVEL_BEAT, LEVEL_ODDS, LEVEL_ODDS_OTHERS } from './data/trades';
@@ -35,6 +36,9 @@ export function streetOf(w: World, hood: number): string {
   const vs = w.venues.filter((v) => v.hood === hood && v.street);
   return vs.length ? vs[hood % vs.length].street : 'the avenue';
 }
+
+/** Some places are named after the street they're on, and that is enough of the street. */
+export const atPlace = (s: string, v: Venue | undefined) => (v?.name.includes(` on ${v.street}`) ? s.replace(/\{place\} on \{street\}/g, '{place}') : s);
 
 /** What the job is called once it has happened: the payroll, the fur loft, the whisky run. */
 export const jobNoun = (key: string) => JOB[key]?.noun ?? 'the job';
@@ -190,13 +194,13 @@ export function loadOf(w: World, p: Person): number {
   return runningJobs(w, p.id).filter((j) => j.leader === p.id).reduce((n, j) => n + jobLoad(JOB[j.def]), 0);
 }
 
-export function pickVictim(c: Ctx, hood: number, kind: JobDef['victim']): Person | undefined {
+export function pickVictim(c: Ctx, hood: number, kind: JobDef['victim'], sex?: Person['sex']): Person | undefined {
   const { w, rng } = c;
   const idx = ensureIndex(w);
   const pool: Person[] = [];
   for (const id of idx.alive) {
     const p = w.people[id];
-    if (p.hood !== hood || p.outfitId !== null || p.rank !== 'none' || p.id === w.player.charId) continue;
+    if (p.hood !== hood || p.outfitId !== null || p.rank !== 'none' || p.id === w.player.charId || (sex && p.sex !== sex)) continue;
     const a = age(w, p);
     if (kind === 'boxer' ? (p.sex !== 'm' || a < 19 || a > 32) : (a < 22 || a > 64)) continue;
     pool.push(p);
@@ -243,7 +247,8 @@ export function makeJob(c: Ctx, def: JobDef, leader: Person, hood: number, sourc
   const vs = kinds ? hoodVenues(w, hood).filter((v) => kinds.includes(v.kind)) : hoodVenues(w, hood);
   let venue: Venue | undefined = vs.length ? rng.pick(vs) : undefined;
   if (def.victim === 'rival') {
-    const rivals = w.venues.filter((v) => v.owner !== undefined && v.owner !== o?.id && (o ? o.turf.includes(v.hood) || v.hood === hood : true));
+    // theirs on our side of the street, or failing that theirs anywhere: never our own place, and never somebody's who has nothing to do with it
+    const theirs = w.venues.filter((v) => v.owner !== undefined && v.owner !== o?.id), near = o ? theirs.filter((v) => o.turf.includes(v.hood) || v.hood === hood) : theirs, rivals = near.length ? near : theirs;
     venue = rivals.length ? rng.pick(rivals) : venue;
   }
   if (def.victim === 'shop') {
@@ -251,7 +256,7 @@ export function makeJob(c: Ctx, def: JobDef, leader: Person, hood: number, sourc
     venue = shops.length ? rng.pick(shops) : venue;
   }
   // another man's job is not worth waking a stranger for: nobody is made a full person to be somebody else's victim
-  const victim = !npc && (def.victim === 'civilian' || def.victim === 'boxer') ? pickVictim(c, venue?.hood ?? hood, def.victim) : undefined;
+  const victim = !npc && (def.victim === 'civilian' || def.victim === 'boxer') ? pickVictim(c, venue?.hood ?? hood, def.victim, tw?.mark ?? def.mark) : undefined;
   const job: Job = {
     id: nid(w), def: def.key, leader: leader.id, crew: [], outfit: o?.id ?? null, hood: venue?.hood ?? hood, venue: venue?.id, target: victim?.id,
     source, giver, offered: w.day, expires: w.day + rng.int(40, 75), player: leader.id === w.player.charId,
@@ -1317,8 +1322,9 @@ export function finishJob(c: Ctx, job: Job, fromBeat = false, worked?: Odds): st
     if (muddled) lines.push(muddleLine(c, muddled, leader));
     else if (result === 'messy' && !job.sure && !job.fate) {
       const tw = twistOf(job);
-      const loud = [...def.tale.mess, ...(tw?.mess ?? [])].map((t) => fillTale(w, job, job.venue !== undefined ? w.venues.find((x) => x.id === job.venue) : undefined, '', leader, crew, a, t));
-      lines.push(rng.pick(loud.length ? loud : ['It was not pretty. The street will be talking about it.', 'It went off, but loud. Too many people saw too much.', 'It worked, more or less. The precinct is very interested in the neighbourhood now.']));
+      const loud = [...told(def.tale.mess, a.key, tw?.key), ...told(tw?.mess, a.key, tw?.key)].map((t) => fillTale(w, job, job.venue !== undefined ? w.venues.find((x) => x.id === job.venue) : undefined, '', leader, crew, a, t));
+      const how = rng.pick(loud.length ? loud : ['It was not pretty. The street will be talking about it.', 'It went off, but loud. Too many people saw too much.', 'It worked, more or less. The precinct is very interested in the neighbourhood now.']);
+      if (job.payMod !== 0) lines.push(how);
     }
   } else {
     w.metrics.jobsFailed++;
@@ -1529,10 +1535,10 @@ function victimFx(c: Ctx, job: Job, def: JobDef, leader: Person, a: JobApproach,
   if (v && isAlive(v) && def.victim === 'civilian') {
     if (a.harm) { if (ok && a.harm !== 'threat') hooks.beating?.(c, leader, v); remember(w, v.id, leader.id, { kind: 'dread', act: 'threatened', w: 18 }); }
     else remember(w, v.id, leader.id, { kind: 'slight', act: 'squeezed', w: 8 });
-    if (a.harm === 'kin') for (const k of closeKin(w, v)) if (isAlive(k)) remember(w, k.id, leader.id, { kind: 'wound', act: 'beat_kin', w: 20, victim: v.id });
+    if (ok && a.harm === 'kin') for (const k of closeKin(w, v)) if (isAlive(k)) remember(w, k.id, leader.id, { kind: 'wound', act: 'beat_kin', w: 20, victim: v.id });
     if (rng.chance(has(v, 'honest') ? 0.3 : 0.06)) hooks.addHeat?.(leader, 8);
   }
-  if (def.victim === 'rival' && venue && venue.owner !== undefined && job.outfit !== null) {
+  if (def.victim === 'rival' && venue && venue.owner !== undefined && job.outfit !== null && venue.owner !== job.outfit) {
     const rival = w.outfits[venue.owner];
     if (rival && ok) { (rival.grudges ??= {})[job.outfit] = (rival.grudges[job.outfit] ?? 0) + 10; venue.closedUntil = Math.max(venue.closedUntil ?? 0, w.day + rng.int(7, 30)); hooks.sentiment?.(w, venue.hood, job.outfit, 0, 3); }
   }
@@ -1547,26 +1553,28 @@ export const OPEN: Record<string, string[]> = {
   brain: ['You had walked it twice the week before, and timed the lights.', 'You had planned it on the back of a menu, down to the minute.', 'Everything that could go wrong had been thought about, and most of it had an answer.'],
   suit: ['You read the paperwork twice and found the place where nobody was looking.', 'It was a matter of knowing which signature mattered.', 'You treated it like a business, because it is one.'],
   charmer: ['You talked your way in, and nobody thought to stop a man who smiled like that.', 'Half of it was done before anybody realised it had started, because you were talking.', 'People like you. It is the most useful thing about you.'],
-  ghost: ['Nobody saw you arrive and nobody saw you leave.', 'You were the kind of man nobody looks at twice, which was the point.', 'Quiet, careful, and gone by morning.'],
+  ghost: ['Nobody saw you arrive but a dog, and the dog went back to sleep.', 'You were the kind of man nobody looks at twice, which was the point.', 'You were quiet about it, and careful, and you wore your other hat.'],
 };
 
 function storyOf(w: World, job: Job, def: JobDef, a: JobApproach, leader: Person, crew: Person[], take: number, ok: boolean): string {
   const rng = { pick: <T,>(xs: T[]) => xs[(job.id * 7 + xs.length) % xs.length] };
   const you = leader.id === w.player.charId;
   const v = job.venue !== undefined ? w.venues.find((x) => x.id === job.venue) : undefined;
-  const where = v ? `${v.name} on ${v.street}` : w.hoods[job.hood]?.name ?? 'the neighbourhood';
+  const where = v ? atPlace('{place} on {street}', v).replace('{place}', v.name).replace('{street}', v.street) : w.hoods[job.hood]?.name ?? 'the neighbourhood';
   const crewS = crew.length ? `${crew.map((x) => first(x)).join(' and ')} ${crew.length === 1 ? 'was' : 'were'} with ${you ? 'you' : him(leader)}.` : '';
   const open = you ? rng.pick(OPEN[archetype(leader)]) : '';
   // how this kind of work ends, in its own words: for the way in that was taken, and for the premise it was
   const tale = def.tale, tw = twistOf(job);
   const fill = (t: string) => fillTale(w, job, v, where, leader, crew, a, t);
   if (!ok) {
-    const lost = [...tale.fail, ...(tw?.fail ?? [])];
+    const lost = [...told(tale.fail, a.key, tw?.key), ...told(tw?.fail, a.key, tw?.key)];
     const fails = lost.length ? lost.map(fill) : [`${def.label} at ${where} came to nothing.`, `It went wrong at ${where}, the way these things go wrong: all at once.`, `Nothing came of ${low(def.label)} at ${where} except a long night.`];
     return `${open} ${crewS} ${rng.pick(fails)}`.replace(/\s+/g, ' ').trim();
   }
   const money = take > 0 ? `$${take.toLocaleString()} came off it.` : '';
-  const won = [...(tale.win[a.key] ?? tale.win['*'] ?? []), ...(tw?.win ?? [])];
+  // what there was got left in the road, or put back where it came from: it was said how, and nothing was won
+  if (job.payMod === 0) return `${open} ${crewS} There was nothing in it for anybody.`.replace(/\s+/g, ' ').trim();
+  const won = [...told(tale.win[a.key] ?? tale.win['*'], a.key, tw?.key), ...told(tw?.win, a.key, tw?.key)];
   const line = won.length ? rng.pick(won.map(fill)) : `${cap(jobNoun(def.key))} at ${where} went the way you planned it: ${low(a.label)}.`;
   return `${open} ${crewS} ${line} ${money} ${tw?.after ? fill(tw.after) : ''}`.replace(/\s+/g, ' ').trim();
 }
@@ -1574,7 +1582,7 @@ function storyOf(w: World, job: Job, def: JobDef, a: JobApproach, leader: Person
 /** The blanks in a line about how a job ended. */
 function fillTale(w: World, job: Job, v: Venue | undefined, where: string, leader: Person, crew: Person[], a: JobApproach, t: string): string {
   const you = leader.id === w.player.charId;
-  return t.replace(/\{where\}/g, where).replace(/\{street\}/g, v?.street ?? streetOf(w, job.hood)).replace(/\{place\}/g, v?.name ?? 'the place')
+  return atPlace(t, v).replace(/\{where\}/g, where).replace(/\{street\}/g, v?.street ?? streetOf(w, job.hood)).replace(/\{place\}/g, v?.name ?? 'the place')
     .replace(/\{hood\}/g, w.hoods[job.hood]?.name ?? 'the neighbourhood').replace(/\{owner\}/g, keeperName(w, v))
     .replace(/\{leader\}/g, you ? 'you' : first(leader)).replace(/\{crew1\}/g, crew[0] ? first(crew[0]) : you ? 'a friend' : first(leader))
     .replace(/\{giver\}/g, P(w, job.giver) ? first(P(w, job.giver)!) : 'a friend').replace(/\{approach\}/g, low(a.label))
@@ -1583,6 +1591,7 @@ function fillTale(w: World, job: Job, v: Venue | undefined, where: string, leade
 
 function headline(def: JobDef, w: World, job: Job): string {
   const h = w.hoods[job.hood]?.name ?? 'the city';
+  if (job.result === 'busted') return `Detectives were waiting in ${h}`;
   return def.head ? def.head.replace(/\{hood\}/g, h) : `Robbery in ${h}`;
 }
 function publicStory(w: World, job: Job, def: JobDef, take: number, result: Job['result']): string {

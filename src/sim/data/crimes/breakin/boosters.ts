@@ -30,11 +30,16 @@ export const boosters = new BreakIn({
   ],
   mess: [
     "A salesgirl who wasn't paid enough to be loyal and wasn't paid little enough to be quiet said something to the manager.",
-    'A coat was missed that evening, then another, and the store detective has started to have a theory.',
+    { t: 'A coat was missed that evening, then another, and the store detective has started to have a theory.', ways: ['liner', 'walker'] },
+    { t: "The manager gave the woman who fainted some brandy, and she was back the next day for more of it. He'd begun to wonder.", ways: ['faint'] },
   ],
   fail: [
-    'The store had a new detective that week, an ex-sailor, who knew a stolen coat when he saw one.',
-    'The fitting rooms were locked for the sale, and the girl with the razor was stuck in the corridor with a very obvious bulge.',
+    { t: 'The store had a new detective that week, an ex-sailor, who knew a stolen coat when he saw one.', ways: ['liner', 'walker'] },
+    { t: 'The fitting rooms were locked for the sale, and the girl with the razor was stuck in the corridor with a very obvious bulge.', ways: ['liner'] },
+    { t: 'A doctor was buying scent for his wife. He knelt down, took her pulse and said in a loud voice that there was nothing the matter with her.', ways: ['faint'] },
+    { t: 'Nobody came running. The salesgirls stepped over her. It was the third that week.', ways: ['faint'] },
+    { t: 'The floorwalker was taken ill, and the man in his place was paid nothing and saw everything.', ways: ['walker'] },
+    'The doors were shut at three for a stocktaking, with everybody still inside and a man at each one.',
   ],
   turns: [
     { key: 'bridal', blurb: 'The bridal salon on {street} has forty gowns on the racks and a floorwalker told to be gracious to everybody. He is gracious to the point of tears, and does not see the girl with the very large hatbox.', pay: 1.1 },

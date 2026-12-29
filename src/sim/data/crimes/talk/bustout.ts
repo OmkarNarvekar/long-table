@@ -23,7 +23,7 @@ export const bustout = new Talk({
       ] },
   ],
   mess: [
-    'A supplier with a long memory and a short temper turned up at the restaurant on the last night and sat at the best table.',
+    'A supplier with a long memory and a short temper turned up on the last night and sat at the best table.',
     'The owner left a note on the door that was nasty about the family, and the neighbours read it.',
   ],
   fail: [

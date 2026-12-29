@@ -24,11 +24,13 @@ export const plastic = new Talk({
   ],
   mess: [
     'A woman in the suburbs found a charge for a hotel she had never seen and wrote the company a letter.',
-    'A waiter was seen copying a number, and a manager wrote down his name.',
+    { t: 'A waiter was seen copying a number, and a manager wrote down his name.', ways: ['waiters'] },
+    { t: 'One whole street had been waiting three weeks for its cards, and its people had begun to talk to each other about it.', ways: ['mailroom'] },
   ],
   fail: [
-    "The restaurant had been warned and the waiters had been warned, and the cards in the book that month were the police's.",
-    'The mail room was full of inspectors who had been counting the envelopes for a week.',
+    { t: "The restaurant had been warned and the waiters had been warned, and the cards in the book that month were the police's.", ways: ['waiters'] },
+    { t: 'The mail room was full of inspectors who had been counting the envelopes for a week.', ways: ['mailroom'] },
+    'The man in the back room had bought forty television sets on the one card. The company rang its owner to congratulate him.',
   ],
   turns: [
     { key: 'hotel', blurb: 'The concierge at the hotel on {street} sees four hundred cards a day. He has a pocket reader, a daughter at college and a hat he has been told to keep his mouth under.', pay: 1.1 },

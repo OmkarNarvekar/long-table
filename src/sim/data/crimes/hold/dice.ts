@@ -25,11 +25,14 @@ export const dice = new Hold({
   ],
   mess: [
     "Somebody's cousin shot a seven he had no business shooting, and the argument carried to the next parish.",
-    'A stick-up man in a stocking mask came down the cellar stairs. He was very quickly sorry.',
+    { t: 'A stick-up man in a stocking mask came down the cellar stairs. He was very quickly sorry.', ways: ['floating'] },
+    { t: 'The tuba player put down his tuba and joined the game, and the whole of {street} noticed the hole in the march.', ways: ['bandstand'] },
   ],
   fail: [
-    'The feast broke up early for rain. The bandstand stood empty and the dice stayed in your pocket, warm and useless.',
-    "The cops weren't a cellar behind that night. They were in it, with a very large lamp.",
+    { t: 'The feast broke up early for rain. The bandstand stood empty and the dice stayed in your pocket, warm and useless.', ways: ['bandstand'] },
+    { t: "The cops weren't a cellar behind that night. They were in it, with a very large lamp.", ways: ['floating'] },
+    { t: "The boy on the corner sent them all to last night's cellar. The woman who lives there charged them for coffee.", ways: ['floating'] },
+    'The dice turned out to belong to somebody, and he came for them with four cousins.',
   ],
   turns: [
     { key: 'procession', blurb: "At six the saint goes down {street} on eight men's shoulders, with dollar bills pinned to his robe. The whole district is on the pavement with its pockets full, and the confraternity will bet on anything that moves, including the saint.", pay: 1.15 },

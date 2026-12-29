@@ -58,7 +58,7 @@ sim/hostility.ts [213] From grudge to rival to nemesis; and blood feuds between 
 sim/house.ts [766] A place taken in hand. Most places tick over: a man minds them and the money comes. The player can take a few in hand and run
 sim/houseletters.ts [196] What comes up at a place that is in hand (house.ts): the small matters that land on the man who is running it, and the day it
 sim/informants.ts [332] Informants. Anyone can flip; whether they do depends on pressure. A flipped man acts exactly as before, and leaks.
-sim/jobs.ts [1708] The work. Jobs come down from the capo, in as tips from people who owe you, or out of your own head. Who leads,
+sim/jobs.ts [1717] The work. Jobs come down from the capo, in as tips from people who owe you, or out of your own head. Who leads,
 sim/kinview.ts [129] What the player can see and do about his family's marriages and about who comes after him: the two sections of the House
 sim/kit.ts [184] What a man owns: the guns and the cars that tip a job his way, and the things about the house that quietly make him better
 sim/knowletters.ts [19] Letters about what men know and who is talking: a man in a cell who was on your jobs, one who feels cheated and has worked out...
@@ -107,7 +107,7 @@ sim/seats.ts [861] Seats of power: offices held by named people. A small house t
 sim/somebody.ts [37] Who a letter or a scene is about, when it is about somebody the player hasn't met. Anybody he deals with, pays, threatens or is
 sim/spend.ts [483] Where the money goes. A man who makes it has to spend it on something: the guns and the car that tip the work his way, the house
 sim/standing.ts [51] Standing is what the street thinks of a man. It comes quickly to a man with no name and slowly to a man who has one,
-sim/street.ts [508] The street: venues, the rackets run from them, the money that comes off them, the heat they draw,
+sim/street.ts [515] The street: venues, the rackets run from them, the money that comes off them, the heat they draw,
 sim/table.ts [276] The player's side of the Family: the Sunday table when they sit at the head of it, and the business they can
 sim/text.ts [945] The prose. Short sentences, concrete, quiet. Never winks.
 sim/things.ts [16] Papers and objects that last: a pawn ticket, a gun, a watch. Each has an owner and a past, so that it can turn up again twenty...
@@ -123,14 +123,14 @@ sim/unions.ts [362] Marriages between houses in the life, and what they are wort
 sim/variety.ts [81] More than one way to tell the letters that come most often: the slap in public, the beating, the offer of peace,
 sim/view.ts [536] What the player can see. Information is the scarce resource; this is where the fog lives.
 sim/view2.ts [243] Layer 2 views: the street map, the Family, the Ledger. Filtered through the fog like everything else.
-sim/view3.ts [476] Views for the work, the seats of power, the law and the yard. Filtered through the fog like everything else.
+sim/view3.ts [470] Views for the work, the seats of power, the law and the yard. Filtered through the fog like everything else.
 sim/viewfavours.ts [90] The book of debts and the word going round, as the player reads them: the Ledger, the House page and a person's own page.
 sim/viewtypes.ts [552] Shapes the simulation hands to the screens. Everything here has already been filtered through the fog.
 sim/war.ts [332] Wars as campaigns: the neighbourhoods fought over and the skirmishes in them, how each side means to fight, the men
 sim/warbook.ts [94] The book of a war, written while it is fought: what each side had when it began and when it stopped, whose seat fell empty and
 sim/warpast.ts [334] Past wars, as a man in New Harrow could tell them afterwards: what it was over, who died on each side and who is said to have
 sim/warroom.ts [438] The War Room: the wars your outfit is fighting and the state's war on it, seen from your chair, with what a man of
-sim/warwork.ts [328] The work a war or a crackdown puts on the board: a hit, a fire, the corners to hold, a driver for the shooters,
+sim/warwork.ts [329] The work a war or a crackdown puts on the board: a hit, a fire, the corners to hold, a driver for the shooters,
 sim/watch.ts [490] The watch: what the player's outfit hears of other outfits' operations, how soon it hears, and what it can do about them.
 sim/who.ts [133] Who is this? A letter that names the capo, the boss or somebody's father should say which is which, because the names of
 sim/wire.ts [123] Startup wiring. Several modules need pieces of others that would make the import graph circular if imported at
@@ -145,7 +145,7 @@ sim/data/eras.ts [372] The century, in eight eras. Each changes the rules the wh
 sim/data/gloss.ts [30] Plain-English explanations for the period words the game uses. The stance names are the way the men at the table
 sim/data/houses.ts [220] What a place that is run properly has to choose from (sim/house.ts): who it is for, the posts in it, what can be put into it,
 sim/data/houses2.ts [104] The finer points of a place in hand (sim/house.ts): how each trade is worked, what is earned on the side, what can be put on for a
-sim/data/jobs.ts [377] The work: the shape of a job a crew can pull, and the things that go wrong in the middle of them. The kinds of work themselves are
+sim/data/jobs.ts [380] The work: the shape of a job a crew can pull, and the things that go wrong in the middle of them. The kinds of work themselves are
 sim/data/ladders.ts [23] One special room for each kind of place, whatever is run out of it. It adds nothing to the take by itself: it opens a piece of...
 sim/data/names.ts [92] First names, surnames and nicknames by heritage
 sim/data/namesMore.ts [65] (no description)
@@ -334,7 +334,7 @@ sim/cards/kin/troubles.ts [251] The letters a favour goes through: somebody at t
 sim/cards/law/index.ts [5] (no description)
 sim/cards/law/kit.ts [29] What the letters of the law share: their words, and how the law looks at his whole outfit.
 sim/cards/law/papers.ts [185] What comes on paper and over the wire: the reporter, the detective with something to sell, the grand jury, the clicking telepho...
-sim/cards/law/street.ts [214] What the law does on the street: bail, the woman who saw, the boy from the block who went federal, and the lineup.
+sim/cards/law/street.ts [215] What the law does on the street: bail, the woman who saw, the boy from the block who went federal, and the lineup.
 
 ## src/sim/cards/orders
 sim/cards/orders/errands.ts [226] The orders that cost nights and nerve: the sit-down, the alibi, the boy, the envelope, and the drive.
@@ -428,115 +428,115 @@ sim/corner/view.ts [189] The Corner page, read out of everything in this folder,
 
 ## src/sim/data/crimes
 sim/data/crimes/index.ts [113] Every kind of crime. Each has a file of its own, in the folder of its formula, and what a sheet can say is in kit.ts. A new one...
-sim/data/crimes/kit.ts [100] What a crime is. Everything about one kind of work is on its own sheet, in a file of its own: who and what it wants, the ways i...
+sim/data/crimes/kit.ts [113] What a crime is. Everything about one kind of work is on its own sheet, in a file of its own: who and what it wants, the ways i...
 
 ## src/sim/data/crimes/breakin
-sim/data/crimes/breakin/airfield.ts [39] The night freight at Harrow Field. (A crime: see ../kit.ts.)
-sim/data/crimes/breakin/ballots.ts [44] Stuff the ballot boxes. (A crime: see ../kit.ts.)
-sim/data/crimes/breakin/bank.ts [49] Rob a bank. (A crime: see ../kit.ts.)
-sim/data/crimes/breakin/boosters.ts [52] Send in the boosters. (A crime: see ../kit.ts.)
-sim/data/crimes/breakin/cars.ts [54] Cars for the chop shop. (A crime: see ../kit.ts.)
+sim/data/crimes/breakin/airfield.ts [40] The night freight at Harrow Field. (A crime: see ../kit.ts.)
+sim/data/crimes/breakin/ballots.ts [46] Stuff the ballot boxes. (A crime: see ../kit.ts.)
+sim/data/crimes/breakin/bank.ts [57] Rob a bank. (A crime: see ../kit.ts.)
+sim/data/crimes/breakin/boosters.ts [57] Send in the boosters. (A crime: see ../kit.ts.)
+sim/data/crimes/breakin/cars.ts [55] Cars for the chop shop. (A crime: see ../kit.ts.)
 sim/data/crimes/breakin/chop.ts [52] Strip a car for parts. (A crime: see ../kit.ts.)
 sim/data/crimes/breakin/crowd.ts [55] Work the crowd. (A crime: see ../kit.ts.)
-sim/data/crimes/breakin/gallery.ts [46] Lift a painting. (A crime: see ../kit.ts.)
-sim/data/crimes/breakin/jeweller.ts [51] Knock over a jeweller. (A crime: see ../kit.ts.)
-sim/data/crimes/breakin/loft.ts [51] Clean out a fur loft. (A crime: see ../kit.ts.)
-sim/data/crimes/breakin/pawn.ts [52] Rob the pawnbroker. (A crime: see ../kit.ts.)
-sim/data/crimes/breakin/payroll.ts [53] Take the payroll. (A crime: see ../kit.ts.)
+sim/data/crimes/breakin/gallery.ts [48] Lift a painting. (A crime: see ../kit.ts.)
+sim/data/crimes/breakin/jeweller.ts [53] Knock over a jeweller. (A crime: see ../kit.ts.)
+sim/data/crimes/breakin/loft.ts [52] Clean out a fur loft. (A crime: see ../kit.ts.)
+sim/data/crimes/breakin/pawn.ts [57] Rob the pawnbroker. (A crime: see ../kit.ts.)
+sim/data/crimes/breakin/payroll.ts [54] Take the payroll. (A crime: see ../kit.ts.)
 sim/data/crimes/breakin/pilfer.ts [49] Short a cargo on the piers. (A crime: see ../kit.ts.)
 sim/data/crimes/breakin/scrap.ts [53] Move the war plant's copper. (A crime: see ../kit.ts.)
-sim/data/crimes/breakin/stamps.ts [45] Steal ration stamps. (A crime: see ../kit.ts.)
+sim/data/crimes/breakin/stamps.ts [49] Steal ration stamps. (A crime: see ../kit.ts.)
 sim/data/crimes/breakin/torch.ts [53] Torch a business for the insurance. (A crime: see ../kit.ts.)
-sim/data/crimes/breakin/track.ts [47] Rob the track's cash room. (A crime: see ../kit.ts.)
-sim/data/crimes/breakin/warehouse.ts [49] Burgle a warehouse. (A crime: see ../kit.ts.)
+sim/data/crimes/breakin/track.ts [50] Rob the track's cash room. (A crime: see ../kit.ts.)
+sim/data/crimes/breakin/warehouse.ts [51] Burgle a warehouse. (A crime: see ../kit.ts.)
 
 ## src/sim/data/crimes/hold
-sim/data/crimes/hold/afterhours.ts [51] Open an after-hours spot. (A crime: see ../kit.ts.)
+sim/data/crimes/hold/afterhours.ts [54] Open an after-hours spot. (A crime: see ../kit.ts.)
 sim/data/crimes/hold/bingo.ts [47] Take a share of the parish bingo. (A crime: see ../kit.ts.)
 sim/data/crimes/hold/cards.ts [56] Run a card game. (A crime: see ../kit.ts.)
-sim/data/crimes/hold/dice.ts [46] A crap game at the feast. (A crime: see ../kit.ts.)
+sim/data/crimes/hold/dice.ts [49] A crap game at the feast. (A crime: see ../kit.ts.)
 sim/data/crimes/hold/marathon.ts [48] Back a dance marathon. (A crime: see ../kit.ts.)
-sim/data/crimes/hold/rally.ts [51] Fill the hall. (A crime: see ../kit.ts.)
-sim/data/crimes/hold/show.ts [49] Mind a singer's room. (A crime: see ../kit.ts.)
-sim/data/crimes/hold/streetgames.ts [49] Run a street game. (A crime: see ../kit.ts.)
-sim/data/crimes/hold/strike.ts [51] Break a strike. (A crime: see ../kit.ts.)
+sim/data/crimes/hold/rally.ts [56] Fill the hall. (A crime: see ../kit.ts.)
+sim/data/crimes/hold/show.ts [51] Mind a singer's room. (A crime: see ../kit.ts.)
+sim/data/crimes/hold/streetgames.ts [53] Run a street game. (A crime: see ../kit.ts.)
+sim/data/crimes/hold/strike.ts [53] Break a strike. (A crime: see ../kit.ts.)
 sim/data/crimes/hold/union_vote.ts [44] Win a union election. (A crime: see ../kit.ts.)
 
 ## src/sim/data/crimes/lean
-sim/data/crimes/lean/carting.ts [48] Take a carting route. (A crime: see ../kit.ts.)
-sim/data/crimes/lean/cd_bail.ts [18] Raise bail for the boys. (A crime: see ../kit.ts.)
-sim/data/crimes/lean/cd_witness.ts [18] Talk to a witness. (A crime: see ../kit.ts.)
-sim/data/crimes/lean/collect.ts [54] Collect a bad debt. (A crime: see ../kit.ts.)
-sim/data/crimes/lean/evict.ts [48] Empty a building for a developer. (A crime: see ../kit.ts.)
-sim/data/crimes/lean/fight.ts [47] Fix a fight. (A crime: see ../kit.ts.)
-sim/data/crimes/lean/inspector.ts [44] Square a building inspector. (A crime: see ../kit.ts.)
-sim/data/crimes/lean/jukebox.ts [48] Put the machines in. (A crime: see ../kit.ts.)
-sim/data/crimes/lean/jury.ts [41] See to a jury. (A crime: see ../kit.ts.)
+sim/data/crimes/lean/carting.ts [52] Take a carting route. (A crime: see ../kit.ts.)
+sim/data/crimes/lean/cd_bail.ts [33] Raise bail for the boys. (A crime: see ../kit.ts.)
+sim/data/crimes/lean/cd_witness.ts [33] Talk to a witness. (A crime: see ../kit.ts.)
+sim/data/crimes/lean/collect.ts [55] Collect a bad debt. (A crime: see ../kit.ts.)
+sim/data/crimes/lean/evict.ts [49] Empty a building for a developer. (A crime: see ../kit.ts.)
+sim/data/crimes/lean/fight.ts [49] Fix a fight. (A crime: see ../kit.ts.)
+sim/data/crimes/lean/inspector.ts [48] Square a building inspector. (A crime: see ../kit.ts.)
+sim/data/crimes/lean/jukebox.ts [51] Put the machines in. (A crime: see ../kit.ts.)
+sim/data/crimes/lean/jury.ts [46] See to a jury. (A crime: see ../kit.ts.)
 sim/data/crimes/lean/lesson.ts [50] Teach a welcher a lesson. (A crime: see ../kit.ts.)
 sim/data/crimes/lean/licence.ts [42] Save a liquor licence. (A crime: see ../kit.ts.)
 sim/data/crimes/lean/nightclub.ts [48] Cut in on a club. (A crime: see ../kit.ts.)
-sim/data/crimes/lean/points.ts [47] Shave points in a college game. (A crime: see ../kit.ts.)
-sim/data/crimes/lean/race.ts [51] Fix a race. (A crime: see ../kit.ts.)
-sim/data/crimes/lean/shapeup.ts [45] Run the shape-up for a month. (A crime: see ../kit.ts.)
-sim/data/crimes/lean/war_burn.ts [18] Burn their place. (A crime: see ../kit.ts.)
-sim/data/crimes/lean/war_drive.ts [17] Drive for the shooters. (A crime: see ../kit.ts.)
-sim/data/crimes/lean/war_hit.ts [18] Hit one of theirs. (A crime: see ../kit.ts.)
-sim/data/crimes/lean/war_hold.ts [18] Hold the corners. (A crime: see ../kit.ts.)
-sim/data/crimes/lean/war_snatch.ts [18] Take their bagman's satchel. (A crime: see ../kit.ts.)
-sim/data/crimes/lean/windows.ts [55] Send a message to a rival's place. (A crime: see ../kit.ts.)
+sim/data/crimes/lean/points.ts [49] Shave points in a college game. (A crime: see ../kit.ts.)
+sim/data/crimes/lean/race.ts [53] Fix a race. (A crime: see ../kit.ts.)
+sim/data/crimes/lean/shapeup.ts [46] Run the shape-up for a month. (A crime: see ../kit.ts.)
+sim/data/crimes/lean/war_burn.ts [33] Burn their place. (A crime: see ../kit.ts.)
+sim/data/crimes/lean/war_drive.ts [28] Drive for the shooters. (A crime: see ../kit.ts.)
+sim/data/crimes/lean/war_hit.ts [32] Hit one of theirs. (A crime: see ../kit.ts.)
+sim/data/crimes/lean/war_hold.ts [33] Hold the corners. (A crime: see ../kit.ts.)
+sim/data/crimes/lean/war_snatch.ts [33] Take their bagman's satchel. (A crime: see ../kit.ts.)
+sim/data/crimes/lean/windows.ts [57] Send a message to a rival's place. (A crime: see ../kit.ts.)
 
 ## src/sim/data/crimes/run
-sim/data/crimes/run/armored.ts [45] Take an armoured car. (A crime: see ../kit.ts.)
-sim/data/crimes/run/body.ts [45] Get rid of a body. (A crime: see ../kit.ts.)
-sim/data/crimes/run/bonds.ts [45] A brokerage messenger's satchel. (A crime: see ../kit.ts.)
-sim/data/crimes/run/cigs.ts [49] A load of cigarettes from the south. (A crime: see ../kit.ts.)
+sim/data/crimes/run/armored.ts [49] Take an armoured car. (A crime: see ../kit.ts.)
+sim/data/crimes/run/body.ts [49] Get rid of a body. (A crime: see ../kit.ts.)
+sim/data/crimes/run/bonds.ts [49] A brokerage messenger's satchel. (A crime: see ../kit.ts.)
+sim/data/crimes/run/cigs.ts [51] A load of cigarettes from the south. (A crime: see ../kit.ts.)
 sim/data/crimes/run/driver.ts [41] Drive the boss for a month. (A crime: see ../kit.ts.)
 sim/data/crimes/run/escort.ts [41] Meet a man off the train. (A crime: see ../kit.ts.)
-sim/data/crimes/run/ferry.ts [49] Run it across the river. (A crime: see ../kit.ts.)
-sim/data/crimes/run/fuel.ts [39] A fuel tax daisy chain. (A crime: see ../kit.ts.)
-sim/data/crimes/run/gems.ts [46] Switch the courier's case. (A crime: see ../kit.ts.)
-sim/data/crimes/run/guns.ts [47] Move a trunk of guns. (A crime: see ../kit.ts.)
-sim/data/crimes/run/hearse.ts [49] Run it in a hearse. (A crime: see ../kit.ts.)
-sim/data/crimes/run/knockoffs.ts [49] Move the knock-offs. (A crime: see ../kit.ts.)
-sim/data/crimes/run/labels.ts [48] Print the labels. (A crime: see ../kit.ts.)
-sim/data/crimes/run/package.ts [51] Move a package. (A crime: see ../kit.ts.)
-sim/data/crimes/run/rail.ts [47] Stop the mail train. (A crime: see ../kit.ts.)
-sim/data/crimes/run/reefer.ts [48] Run a refrigerated truck. (A crime: see ../kit.ts.)
-sim/data/crimes/run/rumrun.ts [49] Run whisky in from Rum Row. (A crime: see ../kit.ts.)
+sim/data/crimes/run/ferry.ts [52] Run it across the river. (A crime: see ../kit.ts.)
+sim/data/crimes/run/fuel.ts [41] A fuel tax daisy chain. (A crime: see ../kit.ts.)
+sim/data/crimes/run/gems.ts [50] Switch the courier's case. (A crime: see ../kit.ts.)
+sim/data/crimes/run/guns.ts [49] Move a trunk of guns. (A crime: see ../kit.ts.)
+sim/data/crimes/run/hearse.ts [51] Run it in a hearse. (A crime: see ../kit.ts.)
+sim/data/crimes/run/knockoffs.ts [51] Move the knock-offs. (A crime: see ../kit.ts.)
+sim/data/crimes/run/labels.ts [50] Print the labels. (A crime: see ../kit.ts.)
+sim/data/crimes/run/package.ts [55] Move a package. (A crime: see ../kit.ts.)
+sim/data/crimes/run/rail.ts [50] Stop the mail train. (A crime: see ../kit.ts.)
+sim/data/crimes/run/reefer.ts [50] Run a refrigerated truck. (A crime: see ../kit.ts.)
+sim/data/crimes/run/rumrun.ts [52] Run whisky in from Rum Row. (A crime: see ../kit.ts.)
 sim/data/crimes/run/shotgun.ts [45] Ride shotgun on a load. (A crime: see ../kit.ts.)
-sim/data/crimes/run/still.ts [48] Set up a still in a tenement. (A crime: see ../kit.ts.)
-sim/data/crimes/run/taxstamp.ts [43] Print the tax stamps. (A crime: see ../kit.ts.)
-sim/data/crimes/run/truck.ts [53] Take a truck. (A crime: see ../kit.ts.)
+sim/data/crimes/run/still.ts [51] Set up a still in a tenement. (A crime: see ../kit.ts.)
+sim/data/crimes/run/taxstamp.ts [45] Print the tax stamps. (A crime: see ../kit.ts.)
+sim/data/crimes/run/truck.ts [55] Take a truck. (A crime: see ../kit.ts.)
 
 ## src/sim/data/crimes/talk
-sim/data/crimes/talk/bid.ts [48] Rig a construction bid. (A crime: see ../kit.ts.)
+sim/data/crimes/talk/bid.ts [49] Rig a construction bid. (A crime: see ../kit.ts.)
 sim/data/crimes/talk/book.ts [52] Book the big fight. (A crime: see ../kit.ts.)
 sim/data/crimes/talk/bucket.ts [48] Open a bucket shop. (A crime: see ../kit.ts.)
 sim/data/crimes/talk/bustout.ts [49] Bust out a restaurant. (A crime: see ../kit.ts.)
-sim/data/crimes/talk/cd_books.ts [18] Move the books before the raid. (A crime: see ../kit.ts.)
-sim/data/crimes/talk/cd_plant.ts [18] Give the task force a present. (A crime: see ../kit.ts.)
-sim/data/crimes/talk/cd_story.ts [18] Give a columnist a story. (A crime: see ../kit.ts.)
-sim/data/crimes/talk/cd_tail.ts [18] Learn the prosecutor's habits. (A crime: see ../kit.ts.)
-sim/data/crimes/talk/collision.ts [48] Stage a collision. (A crime: see ../kit.ts.)
+sim/data/crimes/talk/cd_books.ts [33] Move the books before the raid. (A crime: see ../kit.ts.)
+sim/data/crimes/talk/cd_plant.ts [33] Give the task force a present. (A crime: see ../kit.ts.)
+sim/data/crimes/talk/cd_story.ts [33] Give a columnist a story. (A crime: see ../kit.ts.)
+sim/data/crimes/talk/cd_tail.ts [33] Learn the prosecutor's habits. (A crime: see ../kit.ts.)
+sim/data/crimes/talk/collision.ts [49] Stage a collision. (A crime: see ../kit.ts.)
 sim/data/crimes/talk/draft.ts [50] Keep a boy out of the army. (A crime: see ../kit.ts.)
-sim/data/crimes/talk/foreclosure.ts [47] Bid at the sheriff's sale. (A crime: see ../kit.ts.)
-sim/data/crimes/talk/gas.ts [45] Sell black-market gasoline coupons. (A crime: see ../kit.ts.)
-sim/data/crimes/talk/medicinal.ts [48] Write medicinal prescriptions. (A crime: see ../kit.ts.)
-sim/data/crimes/talk/numbers.ts [47] Start a numbers bank. (A crime: see ../kit.ts.)
-sim/data/crimes/talk/padlock.ts [48] Get the padlock lifted. (A crime: see ../kit.ts.)
+sim/data/crimes/talk/foreclosure.ts [51] Bid at the sheriff's sale. (A crime: see ../kit.ts.)
+sim/data/crimes/talk/gas.ts [47] Sell black-market gasoline coupons. (A crime: see ../kit.ts.)
+sim/data/crimes/talk/medicinal.ts [50] Write medicinal prescriptions. (A crime: see ../kit.ts.)
+sim/data/crimes/talk/numbers.ts [48] Start a numbers bank. (A crime: see ../kit.ts.)
+sim/data/crimes/talk/padlock.ts [51] Get the padlock lifted. (A crime: see ../kit.ts.)
 sim/data/crimes/talk/papers.ts [49] Get a cousin's papers. (A crime: see ../kit.ts.)
-sim/data/crimes/talk/pension.ts [39] Borrow from a union pension fund. (A crime: see ../kit.ts.)
+sim/data/crimes/talk/pension.ts [40] Borrow from a union pension fund. (A crime: see ../kit.ts.)
 sim/data/crimes/talk/permit.ts [51] Shake loose a permit. (A crime: see ../kit.ts.)
-sim/data/crimes/talk/plastic.ts [46] Run stolen credit cards. (A crime: see ../kit.ts.)
-sim/data/crimes/talk/queer.ts [48] Pass counterfeit twenties. (A crime: see ../kit.ts.)
-sim/data/crimes/talk/relief.ts [47] Pad the relief payroll. (A crime: see ../kit.ts.)
+sim/data/crimes/talk/plastic.ts [48] Run stolen credit cards. (A crime: see ../kit.ts.)
+sim/data/crimes/talk/queer.ts [51] Pass counterfeit twenties. (A crime: see ../kit.ts.)
+sim/data/crimes/talk/relief.ts [49] Pad the relief payroll. (A crime: see ../kit.ts.)
 sim/data/crimes/talk/shylock.ts [51] Lend a man the money. (A crime: see ../kit.ts.)
-sim/data/crimes/talk/skimmer.ts [47] Skim the cash machines. (A crime: see ../kit.ts.)
+sim/data/crimes/talk/skimmer.ts [52] Skim the cash machines. (A crime: see ../kit.ts.)
 sim/data/crimes/talk/snow.ts [47] Get the snow contract. (A crime: see ../kit.ts.)
-sim/data/crimes/talk/stock.ts [45] Pump a penny stock. (A crime: see ../kit.ts.)
-sim/data/crimes/talk/sweetheart.ts [41] Sign a sweetheart contract. (A crime: see ../kit.ts.)
-sim/data/crimes/talk/tally.ts [52] Make the pier's count come out short. (A crime: see ../kit.ts.)
-sim/data/crimes/talk/war_find.ts [18] Find where he sleeps. (A crime: see ../kit.ts.)
+sim/data/crimes/talk/stock.ts [49] Pump a penny stock. (A crime: see ../kit.ts.)
+sim/data/crimes/talk/sweetheart.ts [42] Sign a sweetheart contract. (A crime: see ../kit.ts.)
+sim/data/crimes/talk/tally.ts [53] Make the pier's count come out short. (A crime: see ../kit.ts.)
+sim/data/crimes/talk/war_find.ts [33] Find where he sleeps. (A crime: see ../kit.ts.)
 
 ## src/sim/data/rackets
 sim/data/rackets/counter.ts [141] The counter rackets: people walk in with money, and most of them come back. A sheet is explained in kit.ts.
@@ -967,7 +967,7 @@ npm run check:city | headless/city.ts [210] The city as a hub: click a neighbour
 npm run check:coolheat | headless/coolheat.ts [73] Putting out the fire: every way to cool heat on the spot, once. Each must cost money, take heat off the thing it names, keep its
 npm run check:corner | headless/corner.ts [154] The corner (src/sim/corner). Part A puts every person who could come to the table in the chair and reads all that can be said to
 npm run check:crews | headless/crews.ts [319] Crews, places and the work between them: moves the player plans, men of his own, how tight a crew is, how a place is run, and
-npm run check:crimes | headless/crimes.ts [113] The crimes (sim/data/crimes): is each sheet whole, does everything it points at exist, is everything about a crime on its sheet...
+npm run check:crimes | headless/crimes.ts [133] The crimes (sim/data/crimes): is each sheet whole, does everything it points at exist, is everything about a crime on its sheet...
 npm run check:deaths | headless/deaths.ts [99] The dead are written down once, with where and how they went. Checks: a hitman shot by the man he came for is reported at the
 npm run check:director | headless/director.ts [153] The Director's side of the bargain, for whoever comes to work for it. A made-up sub-director is hired in a real city and tries...
 npm run check:economy | headless/economy.ts [456] The economy: what the work pays, what a man can carry, what the rest of the city does, and where the money goes.
@@ -984,7 +984,7 @@ npm run check:gripes | headless/gripes.ts [139] What a capo has against how the 
 npm run check:heists | headless/heists.ts [304] The big scores, played from the first look to the last dollar.
 npm run check:home | headless/home.ts [427] At home, with the crew, and between families: what the dossier offers besides "pull a job". Checks who is offered what,
 npm run check:house | headless/house.ts [322] Places in hand (house.ts). Part A sets each thing up by hand and reads every word of it; part B plays the same years four ways,...
-npm run check:jobs | headless/jobs.ts [360] The work: is there enough of it, and does the board show the same thing twice?
+npm run check:jobs | headless/jobs.ts [361] The work: is there enough of it, and does the board show the same thing twice?
 npm run check:kin | headless/kin.ts [193] Marriages between houses and the choosing of an heir. Part A sets each thing up by hand and checks it does what it says; part B
 (no npm script) | headless/kinhelp.ts [45] For kin.ts: a situation for each letter of the family, so that every one can be raised and answered every way.
 (no npm script) | headless/letters.ts [119] Does every letter pass through the Director, and is it true of the player who reads it? Run it after writing any letter, scene or

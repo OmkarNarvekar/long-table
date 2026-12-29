@@ -29,8 +29,11 @@ export const jukebox = new Lean({
     'A machine ate a coin, a customer broke the glass, and a policeman was called to settle a quarrel about a song.',
   ],
   fail: [
-    'The bar had bought its own machine the week before, a modern one with chrome, and was proud of it.',
-    'The man who owned the old route had heard you were coming. He was waiting on the pavement with four friends.',
+    { t: 'The bar had bought its own machine the week before, a modern one with chrome, and was proud of it.', ways: ['free', 'rival'] },
+    { t: 'The man who owned the old route had heard you were coming. He was waiting on the pavement with four friends.', ways: ['rival'] },
+    { t: "The owner's mother heard one record, and had the machine put out on the pavement.", ways: ['free'] },
+    { t: "The old man's sons had sold it out from under him the week before, to somebody who doesn't sell.", ways: ['route'] },
+    'The owner had signed with somebody else on the Tuesday, and that somebody was sitting at the bar with a stack of dimes.',
   ],
   turns: [
     { key: 'old_country', blurb: 'The old men at {place} want records from the old country, and the machine in the corner has played nothing but the Hit Parade since the war. One of them has threatened to bring his own accordion.', pay: 0.9 },

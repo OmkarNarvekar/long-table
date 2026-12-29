@@ -27,11 +27,13 @@ export const taxstamp = new Run({
   ],
   mess: [
     'A tax inspector bought a pack at a bar and held the stamp to the light a long time.',
-    'A printer in the next shop heard the press at night and said so.',
+    { t: 'A printer in the next shop heard the press at night and said so.', ways: ['plates'] },
+    'The stamps came off in the damp. By the end of a wet week there was a drift of them on the floor of every bar in {hood}.',
   ],
   fail: [
     'The state changed the colour of its stamp on the first of the month, and a great many old stamps sat in a drawer.',
-    "The clerk who sold his discards had been seen, and by that afternoon he was at the state attorney's office.",
+    { t: "The clerk who sold his discards had been seen, and by that afternoon he was at the state attorney's office.", ways: ['reuse'] },
+    'The gum was wrong. They stuck to the printer, the driver and each other, and to nothing else.',
   ],
   turns: [
     { key: 'wholesaler', blurb: 'A wholesaler on {street} wants stamps by the thousand and has no wish to know where they came from. He wants a receipt, though.', pay: 1.1 },

@@ -23,12 +23,16 @@ export const inspector = new Lean({
       ] },
   ],
   mess: [
-    'The inspector thanked you at the top of his voice in front of a clerk, and the clerk wrote it down.',
-    'The newspaper he was handed had a headline about corruption on the front page.',
+    { t: 'The inspector thanked you at the top of his voice in front of a clerk, and the clerk wrote it down.', ways: ['envelope'] },
+    { t: 'The newspaper he was handed had a headline about corruption on the front page.', ways: ['envelope'] },
+    { t: 'He told his wife himself, that same night, to be ahead of you. She has written to the mayor.', ways: ['dirt'] },
+    'He bought himself a hat, and everybody in his office asked him about it.',
   ],
   fail: [
-    'The inspector took the newspaper and gave it to his superior, and the superior opened it.',
-    "The inspector's Saturday was perfectly respectable, a church, a wife and a nice dog.",
+    { t: 'The inspector took the newspaper and gave it to his superior, and the superior opened it.', ways: ['envelope'] },
+    { t: "The inspector's Saturday was perfectly respectable, a church, a wife and a nice dog.", ways: ['dirt'] },
+    { t: "He'd told his wife about the Saturdays years ago. She came to the door and asked if you wanted to see the other photographs.", ways: ['dirt'] },
+    'He wrote it all down in front of you in a neat hand, and read it back for corrections.',
   ],
   turns: [
     { key: 'fire', blurb: 'The fire marshal has been to the club on {street} three times this month with a measuring tape and a new notebook. He measures the same door every time and writes down something different.', pay: 1 },

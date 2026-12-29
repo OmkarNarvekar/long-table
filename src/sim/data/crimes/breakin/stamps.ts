@@ -25,11 +25,15 @@ export const stamps = new BreakIn({
   ],
   mess: [
     'An inspector counted the sheets twice that week and the count came up short, and he is a man who counts a third time.',
-    'A woman at the ration board saw a man leaving in a coat too heavy for the weather.',
+    { t: 'A woman at the ration board saw a man leaving in a coat too heavy for the weather.', ways: ['board'] },
+    { t: "The printer's boy carried the parcel to the door for you, and asked what was spoiled about it.", ways: ['printer'] },
   ],
   fail: [
-    'The cabinet held the usual: forms, a pot of paste and a calendar from a funeral parlour. The stamps had gone to the bank on Friday.',
-    'A warden on his rounds saw the light in the window, and he was a man who took the war very seriously, with a whistle.',
+    { t: 'The cabinet held the usual: forms, a pot of paste and a calendar from a funeral parlour. The stamps had gone to the bank on Friday.', ways: ['board'] },
+    { t: 'A warden on his rounds saw the light in the window, and he was a man who took the war very seriously, with a whistle.', ways: ['board'] },
+    { t: "The printer had found religion, or a policeman had found the printer. There were last year's calendars in the parcel.", ways: ['printer'] },
+    { t: "They'd put a soldier in the printing shop that week to watch the numbers go on. He was nineteen, and he watched them.", ways: ['printer'] },
+    "The stamps had changed colour on the first of the month. What you had was last month's, and very neat.",
   ],
   turns: [
     { key: 'cousin', blurb: 'The clerk who stamps the books at the ration board on {street} has a cousin who has spent a month trying to get his mother more sugar. She makes a cake for every saint and the saints are many.', odds: 0.05 },

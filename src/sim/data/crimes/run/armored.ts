@@ -25,11 +25,15 @@ export const armored = new Run({
   ],
   mess: [
     "The armoured car's guard got off two rounds and they went into a shop front on {street}. The shop sold hats. The owner wants to talk about the hats.",
-    "It was done, but the truck was left behind with the keys in it and somebody's name in the logbook. Whose handwriting, God help us.",
+    { t: "It was done, but the truck was left behind with the keys in it and somebody's name in the logbook. Whose handwriting, God help us.", ways: ['road'] },
+    { t: "The guard with the debts overdid it. He'd tied himself up, and the detectives asked him to show them how.", ways: ['depot'] },
   ],
   fail: [
-    "The depot had a new man on the gate that week, a very young one with a very old rifle. He didn't know the rules, and that is the worst thing in a guard.",
-    'The armoured car came round the bend a quarter of an hour early, with a second car behind it that nobody had mentioned. Somebody should have been asked about that second car.',
+    { t: "The depot had a new man on the gate that week, a very young one with a very old rifle. He didn't know the rules, and that is the worst thing in a guard.", ways: ['depot'] },
+    { t: 'The armoured car came round the bend a quarter of an hour early, with a second car behind it that nobody had mentioned. Somebody should have been asked about that second car.', ways: ['road'] },
+    { t: 'The guard on your side had told his wife, and she had sent him to confession. The gate was shut, and there was a priest standing beside it.', ways: ['depot'] },
+    { t: 'The truck went across the road and stalled, and the armoured car went round it on the grass.', ways: ['road'] },
+    'The back was full of nickels, a week of them, and nobody could lift one bag.',
   ],
   turns: [
     { key: 'department', blurb: 'Every Thursday the armoured car for the department stores on {street} stops twice at the same depot, and the second time the guards are tired and one of them is eating.', odds: 0.03 },

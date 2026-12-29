@@ -28,7 +28,8 @@ export const shapeup = new Lean({
   ],
   fail: [
     "The union's man was on the pier that morning with a notebook, and the shape-up was an honest line of men.",
-    'The men did not pay. They stood in the line with their hands in their pockets looking at the ground, all three hundred of them, and nobody was picked.',
+    { t: 'The men did not pay. They stood in the line with their hands in their pockets looking at the ground, all three hundred of them, and nobody was picked.', ways: ['kickback'] },
+    { t: 'The parish opened a loan society in the basement that week, at three per cent, with doughnuts.', ways: ['loans'] },
   ],
   turns: [
     { key: 'boss', blurb: "The hiring boss at {place} picks his gangs each morning from the crowd, and his habits have become expensive: a new coat, a girl in Brooklyn, a horse he doesn't talk about.", pay: 1.1 },

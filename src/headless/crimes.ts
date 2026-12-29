@@ -6,7 +6,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CRIMES } from '../sim/data/crimes';
-import { FORMULA, Run, type Crime, type Night } from '../sim/data/crimes/kit';
+import { FORMULA, Run, told, type Crime, type Ending, type Night } from '../sim/data/crimes/kit';
 import { BEATS, JOB, addWork } from '../sim/data/jobs';
 import { SimHost } from '../sim/host';
 import { boardOf, finishJob, jobNoun, makeJob, oddsOf, oneMoreFor, paceOf } from '../sim/jobs';
@@ -34,7 +34,7 @@ console.log('A. every sheet is whole');
     for (const l of d.leads ?? []) if (!JOB[l.def] || l.def === d.key) hole(d, `leads to ${l.def}`);
     for (const m of d.more) { if (BEATS[m.key] !== m) hole(d, `${m.key} is not on the list of moments`); if ((m.ways ?? []).some((i) => !d.approaches[i])) hole(d, `${m.key} is after a way in that it hasn't got`); }
     for (const k of Object.keys(d.tale.win)) if (!d.approaches.some((a) => a.key === k)) hole(d, `an ending for ${k}, which is not a way in`);
-    if (!d.war && d.approaches.some((a) => !a.twist && !d.tale.win[a.key]?.length)) hole(d, 'a way in with no ending');
+    if (d.approaches.some((a) => !a.twist && !d.tale.win[a.key]?.length)) hole(d, 'a way in with no ending');
     if (d.victim === 'civilian' && !d.approaches.some((a) => a.harm) && d.night === 'lean') hole(d, 'leans on somebody, and no way in says what it does to him');
     if (d.war && !(d.live && d.aim && d.after)) hole(d, 'war work that was never taught its part (warwork.ts)');
   }
@@ -46,7 +46,27 @@ console.log('A. every sheet is whole');
   for (const n of Object.keys(FORMULA) as Night[]) say(CRIMES.some((d) => d.night === n && d instanceof FORMULA[n]), `${CRIMES.filter((d) => d.night === n).length} ${FOLDER[n]}`);
 }
 
-console.log('B. nobody else keeps a table of them');
+console.log('B. an ending is true of the night it ends');
+{
+  const lost: string[] = [], few: string[] = [];
+  for (const d of CRIMES) {
+    const t = d.tale, turns = d.twists ?? [], names = new Set([...d.approaches.map((a) => a.key), ...turns.map((x) => x.key)]);
+    const lines: Ending[] = [...Object.values(t.win).flat(), ...t.mess, ...t.fail, ...turns.flatMap((x) => [...(x.win ?? []), ...(x.mess ?? []), ...(x.fail ?? [])])];
+    for (const x of lines) if (typeof x !== 'string') for (const k of [...(x.ways ?? []), ...(x.turns ?? []), ...(x.not ?? [])]) if (!names.has(k)) lost.push(`${d.key}: ${k}`);
+    for (const a of d.approaches) for (const tw of [undefined, ...turns]) {
+      if (a.twist && a.twist !== tw?.key) continue;
+      const n = (from: Ending[] | undefined, own: Ending[] | undefined) => told(from, a.key, tw?.key).length + told(own, a.key, tw?.key).length;
+      const at = `${d.key}/${a.key}${tw ? '/' + tw.key : ''}`, two = tw || a.twist ? 1 : 2;
+      if (!n(t.win[a.key], tw?.win)) few.push(`${at} won`);
+      if (!(d.war && !t.mess.length) && n(t.mess, tw?.mess) < two) few.push(`${at} loud`);
+      if (n(t.fail, tw?.fail) < two) few.push(`${at} lost`);
+    }
+  }
+  say(!lost.length, 'a line that belongs to one way in, or to one thing it turned up as, names one there is', lost.join(', '));
+  say(!few.length, 'there are true endings for every way in and everything that it can turn up as', `${few.length}: ${few.slice(0, 60).join(', ')}`);
+}
+
+console.log('C. nobody else keeps a table of them');
 {
   /** The second edition dresses the same crimes up for its own page, and the base game may not know of it. */
   const MAY = /^(v2\/data\/work\/|v2\/data\/casting|heist\/)/;
@@ -69,7 +89,7 @@ console.log('B. nobody else keeps a table of them');
   say(rules.length <= NAMED, `${rules.length} lines go by a crime's name, and no more than ${NAMED} may`, rules.length > NAMED ? rules.join('; ') : '');
 }
 
-console.log('C. a crime nobody has heard of');
+console.log('D. a crime nobody has heard of');
 {
   let asked = 0, after = 0;
   const made = new Run({

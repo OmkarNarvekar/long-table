@@ -24,8 +24,10 @@ export const ballots = new BreakIn({
       ] },
   ],
   mess: [
-    'A man was turned away from the poll for having voted twice already, and shouted the name of the man who voted for him.',
-    'A reporter counted the names on the register and the dead among them, and counted again.',
+    { t: 'A man was turned away from the poll for having voted twice already, and shouted the name of the man who voted for him.', ways: ['graveyard'] },
+    { t: 'A reporter counted the names on the register and the dead among them, and counted again.', ways: ['graveyard'] },
+    { t: 'One of the watchers told his wife why he was home so early, and she put on her hat and went to the newspaper.', ways: ['watchers'] },
+    'There were more votes in the box than there were doors in the district, and somebody has been round counting the doors.',
   ],
   fail: [
     "The watchers stayed, every one, with notebooks and a lawyer, and nothing could be done that wasn't observed.",

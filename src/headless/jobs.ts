@@ -9,6 +9,7 @@ import { newWorld } from '../sim/gen';
 import { ctxOf } from '../sim/world';
 import { dateOf, dayOf, liveIn, yearOf } from '../sim/calendar';
 import { ANY_BEATS, BEATS, JOB, JOBS, type JobDef, type Twist } from '../sim/data/jobs';
+import type { Ending } from '../sim/data/crimes/kit';
 import { BEATS_MORE } from '../sim/data/beatsMore';
 import { boardOf, finishJob, makeJob, offerJobsMonthly, oddsOf, placeFit } from '../sim/jobs';
 import { workView } from '../sim/view3';
@@ -99,7 +100,7 @@ console.log('A. the catalogue');
   say(untold.length === 0, 'every kind of work has its own endings', `${untold.length} without: ${untold.slice(0, 8).join(', ')}`);
 
   // the prose: all of it, with the blanks filled in
-  const slips: Slips = new Map();
+  const slips: Slips = new Map(), words = (x: Ending) => (typeof x === 'string' ? x : x.t);
   const L = (where: string, s: string | undefined) => {
     if (!s) return;
     const t = fillSample(s);
@@ -111,11 +112,11 @@ console.log('A. the catalogue');
     for (const a of j.approaches) { L(`${j.key}/${a.key} label`, a.label); L(`${j.key}/${a.key} hint`, a.hint); }
     for (const t of j.twists ?? []) {
       L(`${j.key}.${t.key} blurb`, t.blurb); L(`${j.key}.${t.key} label`, t.label); L(`${j.key}.${t.key} note`, t.note);
-      for (const x of [...(t.win ?? []), ...(t.mess ?? []), ...(t.fail ?? [])]) L(`${j.key}.${t.key} ending`, x);
+      for (const x of [...(t.win ?? []), ...(t.mess ?? []), ...(t.fail ?? [])]) L(`${j.key}.${t.key} ending`, words(x));
     }
     for (const l of j.leads ?? []) L(`${j.key} lead`, l.note);
     const t = j.tale;
-    { for (const [k, ls] of Object.entries(t.win)) for (const x of ls) L(`${j.key}/${k} won`, x); for (const x of t.mess) L(`${j.key} messy`, x); for (const x of t.fail) L(`${j.key} lost`, x); }
+    { for (const [k, ls] of Object.entries(t.win)) for (const x of ls) L(`${j.key}/${k} won`, words(x)); for (const x of t.mess) L(`${j.key} messy`, words(x)); for (const x of t.fail) L(`${j.key} lost`, words(x)); }
   }
   for (const b of Object.values(BEATS)) {
     L(`beat ${b.key} title`, b.title); L(`beat ${b.key} text`, b.text);

@@ -13,7 +13,8 @@ export const collision = new Talk({
   ways: [
     { key: 'brake', label: 'A truck that stops hard on the avenue', hint: 'Nobody means any harm. Everybody has a neck.', skill: 'nerve', roles: ['wheelman'],
       win: [
-        'The truck stopped hard on the avenue in front of a very good car. Nobody meant any harm, and everyone in the car found they had a neck.',
+        { t: 'The truck stopped hard on the avenue in front of a very good car. Nobody meant any harm, and everyone in the car found they had a neck.', not: ['bus', 'cab', 'mall'] },
+        'There was a bang, not a loud one, and then nothing, and then everybody discovered that they had a neck.',
       ] },
     { key: 'doctor', label: 'A doctor who writes it up as serious', hint: 'The bills do the rest. He is paid a third, and is very thorough.', skill: 'presence', odds: 0.05, need: 'debt',
       win: [
@@ -29,7 +30,7 @@ export const collision = new Talk({
     'A policeman at the scene had been to the same wedding as the driver, and wrote that down.',
   ],
   fail: [
-    'The truck stopped, the car did not, and the car belonged to a judge who was in no mood to be hit.',
+    { t: 'The truck stopped, the car did not, and the car belonged to a judge who was in no mood to be hit.', not: ['bus', 'cab', 'mall'] },
     'The insurance company had a man on the avenue that afternoon with a camera, and every passenger was photographed climbing out with a healthy neck.',
   ],
   turns: [
