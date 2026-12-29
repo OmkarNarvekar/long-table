@@ -146,6 +146,7 @@ export const ERA_LETTERS: Record<string, EventSpec> = {
   },
 
   home_from_war: {
+    overseas: true,
     title: () => 'Home',
     text: (c, x) => `${evMonth(c)}. The troopship came into the harbour at dawn, past the piers you used to know by name. You have been away in ${x.where}. The city looks smaller, and louder, and exactly the same, and the first thing you smell is frying onions. ${outfitOf(c) ? 'Somebody from the club is waiting at the bottom of the gangway, with a car.' : 'Nobody is waiting at the bottom of the gangway.'}`,
     options: (c) => [
@@ -208,6 +209,7 @@ export const ERA_LETTERS: Record<string, EventSpec> = {
   },
 
   island_offer: {
+    wait: 90,
     title: () => `A piece of ${ISLAND}`,
     text: (c, x) => `${evMonth(c)}. ${whoOr(c, x, 'A man')}${P(c.w, x.who === '' ? undefined : Number(x.who)) ? ' has' : ' with'} a tan and a very good watch${P(c.w, x.who === '' ? undefined : Number(x.who)) ? '. He' : ''} buys you a drink at the club, and then a second one, and calls you by your first name though you never told it to him. He is selling pieces of a casino on ${ISLAND}: the government there is friendly, the tourists come in on the morning flights, and the counting room pays its partners every month, in cash, cleaner than anything in New Harrow.`,
     options: (c) => { const p = me(c); return [
@@ -227,6 +229,7 @@ export const ERA_LETTERS: Record<string, EventSpec> = {
   },
 
   island_rumours: {
+    wait: 45,
     title: () => 'Rumours from the mountains',
     text: (c) => `${evMonth(c)}. The envelopes from ${ISLAND} are still coming, but ${islandMan(c)} has stopped smiling. There are rebels in the mountains, he says, and nobody in the capital takes them seriously, and the men who own the casinos are moving their families to Miami. He could find a buyer for your piece, at a discount. He would not wait long to decide.`,
     options: (c) => [
@@ -244,6 +247,7 @@ export const ERA_LETTERS: Record<string, EventSpec> = {
   },
 
   northmoor_offer: {
+    wait: 90,
     title: () => 'A building in Northmoor',
     text: (c, x) => `${evMonth(c)}. ${whoOr(c, x, 'A landlord')} has a nervous tic, a briefcase full of deeds and one shoe untied, and he wants out. He has a building on Brook Avenue that burned last spring: four walls, no roof, and the boys from the block using it at night. He will sign it over for the price of a used car. Everybody you know says the borough is finished.`,
     options: (c) => { const p = me(c); return [
@@ -266,6 +270,7 @@ export const ERA_LETTERS: Record<string, EventSpec> = {
   },
 
   northmoor_sale: {
+    wait: 60,
     title: () => 'A developer',
     text: (c, x) => { const st = ensureEras(c.w); const n = (st.deeds ?? []).filter((d) => d.sold === undefined).length; return `${evMonth(c)}. ${whoOr(c, x, 'A young man')}, from a development company in Battery Isle, in a suit that cost more than your first car and a haircut that cost more than the suit, wants to buy the whole block on Brook Avenue, including the ${n === 1 ? 'building' : `${n} buildings`} you bought for the price of a car when Northmoor was burning. He has a number in mind. It is a very good number. He says the number will not be there forever, and you suspect he is lying.`; },
     options: (c) => { const st = ensureEras(c.w); const n = (st.deeds ?? []).filter((d) => d.sold === undefined).reduce((s, d) => s + d.price * 24, 0); return [

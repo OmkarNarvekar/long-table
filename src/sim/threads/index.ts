@@ -3,7 +3,7 @@
 // they did is written into the story's log, where the player can read it. New stories begin from what is already true
 // between people: a grudge, a brother, a vacant chair, a man who owes another.
 import { evMonth, raise, registerSpecs, type EventSpec } from '../events';
-import { allowWait, personKeys } from '../director';
+import { allowWait, personKeys } from '../directors/old';
 import { houseMembers, hoursLeft, isAlive, isJailed, noHours, spendHours, type Ctx } from '../world';
 import { members } from '../outfits';
 import type { DecisionOption, Thread, World } from '../types';
@@ -41,6 +41,8 @@ const beatFor = (c: Ctx, x: Record<string, number | string>): { t: Thread; b: Be
 const optsOf = (b: Beat): DecisionOption[] => b.opts.map((o) => ({ key: o.key, label: o.label, hint: o.hint, req: o.req, off: o.off, facts: o.facts }));
 
 const SPEC: EventSpec = {
+  gate: false,   // a turn of a story is waited on: it is always delivered
+  urgent: (x) => !!x.rung,   // and the oath and the race for a chair are never held for a quiet morning
   title: (c, x) => beatFor(c, x)?.b.title ?? 'An old matter',
   text: (c, x) => { const f = beatFor(c, x); return f ? `${evMonth(c)}. ${f.b.text}` : `${evMonth(c)}. It had been settled before the letter was opened.`; },
   options: (c, x) => { const f = beatFor(c, x); return f ? optsOf(f.b) : [{ key: 'ok', label: 'Leave it' }]; },

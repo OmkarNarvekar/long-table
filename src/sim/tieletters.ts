@@ -1,7 +1,7 @@
 // The letters of friends and rivals: a man offers his hand, and the news when a friendship ends, a rival is named, or a friend dies.
 // Registered at startup (see wire.ts).
 import { evMonth, evOpt as opt, registerSpecs, raise } from './events';
-import { allowWait } from './director';
+import { allowWait } from './directors/old';
 import { isAlive, remember, type Ctx } from './world';
 import { first, he, his, He, nm, theirs } from './text';
 import { friendBar, makeFriends, tieHooks } from './ties';

@@ -3,7 +3,7 @@
 // that thinks well of you. Registered at startup (see wire.ts).
 import { counsel } from './somebody';
 import { evOpt as opt, raise, registerSpecs } from './events';
-import { allowWait } from './director';
+import { allowWait } from './directors/old';
 import type { Person } from './types';
 import { isAlive, isInside, P, remember, skill, type Ctx } from './world';
 import { first, He, he, him, his, nm } from './text';

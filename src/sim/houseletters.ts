@@ -1,7 +1,7 @@
 // What comes up at a place that is in hand (house.ts): the small matters that land on the man who is running it, and the day it
 // has been good for so long that people have started calling it something. Registered at startup (see wire.ts).
 import { evOpt as opt, raise, registerSpecs } from './events';
-import { allowWait } from './director';
+import { allowWait } from './directors/old';
 import { isAlive, P, skill, type Ctx } from './world';
 import { Cap, first, He, he, his, nm } from './text';
 import { infl } from './kit';

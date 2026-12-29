@@ -1,6 +1,6 @@
 // The player and the men who hold a place: the letters when he has crossed one of them (feared.ts runs the clock), what he can
 // do when the place is his, and the two men a boss chooses to sit beside him. Registered at startup (see wire.ts).
-import { allowWait } from './director';
+import { allowWait } from './directors/old';
 import { evMonth, evOpt as opt, raise, registerSpecs } from './events';
 import { believed, closeReckoning, crossing, handling, holdsPlace, moveWord, reckonHooks, secondOf, strikeBack } from './feared';
 import { suspect } from './informants';

@@ -2,7 +2,8 @@
 import { anew } from './again';
 import { TRADE } from './data/trades';
 import { specialities } from './trades';
-import { directorHolds, directorPasses, directorShown, type Casting } from './director';
+import { director } from './director';
+import { oldLetter, registerSpecs, type Choose, type Spec } from './directors/old';
 import { ears } from './ears';
 import { fmtMonth, YEAR } from './calendar';
 import type { Decision, DecisionOption, Delegation, Person, World } from './types';
@@ -12,17 +13,8 @@ import { tidy } from './prose';
 import { realKin } from './realkin';
 import { offerMatch } from './matches';
 import { heirLine } from './heirs';
-import { misjudges } from './feared';
 
 type Ctxt = Record<string, number | string>;
-
-interface Spec extends Casting {
-  title: (c: Ctx, x: Ctxt) => string;
-  text: (c: Ctx, x: Ctxt) => string;
-  options: (c: Ctx, x: Ctxt) => DecisionOption[];
-  resolve: (c: Ctx, x: Ctxt, key: string) => string | void;
-  auto?: (c: Ctx, x: Ctxt) => string;
-}
 
 const me = (c: Ctx) => c.w.people[c.w.player.charId];
 const per = (c: Ctx, id: number | string | undefined) => (id === undefined ? undefined : c.w.people[Number(id)]);
@@ -39,140 +31,74 @@ const DOMAIN: Record<string, keyof Delegation> = {
   election: 'seats', guard_offer: 'seats',
   case_known: 'law', law_trouble: 'law', witness: 'law', rat_sign: 'law', rat_found: 'law',
 };
-const DELEGATE_ROLE: Record<keyof Delegation, string> = { table: 'consigliere', street: 'underboss', war: 'underboss', commission: 'consigliere', factions: 'underboss', notices: '', seats: 'consigliere', law: 'consigliere' };
 
 /** True when the player has handed this part of the business to their people (or the game is running itself). */
 export function delegated(w: World, d: keyof Delegation): boolean { return !!w.player.auto || !!w.player.delegate?.[d]; }
 
-/** Who answers for the player: the man in the seat if there is one, else the nearest thing to it. */
-function standIn(c: Ctx, d: keyof Delegation): Person | undefined {
-  const p = me(c);
-  if (!p || p.outfitId === null) return undefined;
-  const m = outfits.members(c.w, c.w.outfits[p.outfitId]).filter((x) => x.id !== p.id);
-  const want = DELEGATE_ROLE[d];
-  return m.find((x) => x.rank === want) ?? m.find((x) => x.rank === 'underboss') ?? m.find((x) => x.rank === 'consigliere') ?? m.filter((x) => x.rank === 'capo').sort((a, b) => b.standing - a.standing)[0];
-}
+const outfitOf = (c: Ctx) => { const p = me(c); return p?.outfitId !== null && p ? c.w.outfits[p.outfitId] : undefined; };
+/** What the player's people say to these when he is not in the room: his own temperament, applied sensibly. */
+const WHO_ANSWERS: Record<string, Choose> = {
+  petition: (c, x) => {
+    const { w } = c, p = me(c), o = outfitOf(c);
+    if (!o) return 'no';
+    const pet = { kind: String(x.kind) as PetitionKind, a: Number(x.a), b: Number(x.b) >= 0 ? Number(x.b) : undefined, venue: Number(x.venue) >= 0 ? Number(x.venue) : undefined, amount: Number(x.amount) || undefined };
+    return family.aiRuling(w, o, p, pet) ? 'yes' : 'no';
+  },
+  propose_made: (c) => booksOpenFor(c) ? 'propose' : 'wait',
+  faction_invite: () => 'decline',
+  faction_demand: (c, x) => {
+    const { w, rng } = c, p = me(c), o = outfitOf(c);
+    const f = w.factions.find((y) => y.id === Number(x.faction));
+    if (!f || !o) return 'refuse';
+    const said = family.aiAnswer(w, p, f, family.factionStrength(w, o, f), rng.next());
+    // a stand-in can give away a good deal, but not the chair
+    return f.demand === 'step_aside' && said === 'concede' ? 'refuse' : said;
+  },
+  war: (c, x) => {
+    const { w } = c, p = me(c), o = outfitOf(c);
+    if (p.rank !== 'boss') return 'ok';
+    const war = w.wars.find((y) => y.id === Number(x.war));
+    const other = war && o ? w.outfits[war.a === o.id ? war.b : war.a] : undefined;
+    if (!o || !other) return 'mattresses';
+    const ratio = family.outfitStrength(w, o) / Math.max(1, family.outfitStrength(w, other));
+    return ratio >= 1.1 ? 'hit' : ratio >= 0.8 ? 'mattresses' : 'talk';
+  },
+  sitdown: (c, x) => {
+    const { w } = c, p = me(c), o = outfitOf(c);
+    const war = w.wars.find((y) => y.id === Number(x.war));
+    if (!war || !o) return 'peace';
+    const mine = war.a === o.id ? war.losses.a : war.losses.b, theirs = war.a === o.id ? war.losses.b : war.losses.a;
+    return mine > theirs || (w.day - war.started) > 365 || !has(p, 'vengeful') ? 'peace' : 'refuse';
+  },
+  election: (c, x) => {
+    const { w } = c, o = outfitOf(c);
+    const e = (w.elections ?? []).find((y) => y.id === Number(x.election));
+    if (!e || !o) return 'none';
+    const pick = seats.preferredCandidateFor(w, e, o);
+    return pick === undefined ? 'none' : `back_${pick}`;
+  },
+  case_known: (c) => { const o = outfitOf(c); return (o?.heat ?? 0) > 45 ? 'quiet' : 'ignore'; },
+  law_trouble: (c) => { const o = outfitOf(c); return o && o.cash + o.clean > 12000 ? 'best' : o && o.cash + o.clean > 3000 ? 'local' : 'alone'; },
+  witness: (c) => { const p = me(c); return has(p, 'cruel') || has(p, 'vindictive') || has(p, 'hotblooded') ? 'kill' : 'family'; },
+  rat_sign: () => 'watch',
+  rat_found: (c) => { const p = me(c); return has(p, 'merciful') ? 'away' : 'kill'; },
+  guard_offer: () => 'yes',
+  commission_vote: (c, x) => {
+    const p = me(c), o = outfitOf(c);
+    if (!o) return 'abstain';
+    const pref = commission.prefer(c, JSON.parse(String(x.motion)), o, p);
+    return pref > 0.8 ? 'aye' : pref < -0.8 ? 'nay' : 'abstain';
+  },
+};
 
-/** What the player's people choose when the player is not in the room: the player's own temperament, applied sensibly. */
-function delegateChoice(c: Ctx, kind: string, x: Ctxt, spec: Spec): string | undefined {
-  const { w, rng } = c;
-  const chooser = CHOOSERS[kind];
-  if (chooser) return chooser(c, x) ?? (spec.auto ? spec.auto(c, x) : spec.options(c, x)[0]?.key);
-  const p = me(c);
-  const o = p?.outfitId !== null && p ? w.outfits[p.outfitId] : undefined;
-  switch (kind) {
-    case 'petition': {
-      if (!o) return 'no';
-      const pet = { kind: String(x.kind) as PetitionKind, a: Number(x.a), b: Number(x.b) >= 0 ? Number(x.b) : undefined, venue: Number(x.venue) >= 0 ? Number(x.venue) : undefined, amount: Number(x.amount) || undefined };
-      return family.aiRuling(w, o, p, pet) ? 'yes' : 'no';
-    }
-    case 'propose_made': return booksOpenFor(c) ? 'propose' : 'wait';
-    case 'faction_invite': return 'decline';
-    case 'faction_demand': {
-      const f = w.factions.find((y) => y.id === Number(x.faction));
-      if (!f || !o) return 'refuse';
-      const said = family.aiAnswer(w, p, f, family.factionStrength(w, o, f), rng.next());
-      // a stand-in can give away a good deal, but not the chair
-      return f.demand === 'step_aside' && said === 'concede' ? 'refuse' : said;
-    }
-    case 'war': {
-      if (p.rank !== 'boss') return 'ok';
-      const war = w.wars.find((y) => y.id === Number(x.war));
-      const other = war && o ? w.outfits[war.a === o.id ? war.b : war.a] : undefined;
-      if (!o || !other) return 'mattresses';
-      const ratio = family.outfitStrength(w, o) / Math.max(1, family.outfitStrength(w, other));
-      return ratio >= 1.1 ? 'hit' : ratio >= 0.8 ? 'mattresses' : 'talk';
-    }
-    case 'sitdown': {
-      const war = w.wars.find((y) => y.id === Number(x.war));
-      if (!war || !o) return 'peace';
-      const mine = war.a === o.id ? war.losses.a : war.losses.b, theirs = war.a === o.id ? war.losses.b : war.losses.a;
-      return mine > theirs || (w.day - war.started) > 365 || !has(p, 'vengeful') ? 'peace' : 'refuse';
-    }
-    case 'election': {
-      const e = (w.elections ?? []).find((y) => y.id === Number(x.election));
-      if (!e || !o) return 'none';
-      const pick = seats.preferredCandidateFor(w, e, o);
-      return pick === undefined ? 'none' : `back_${pick}`;
-    }
-    case 'case_known': return (o?.heat ?? 0) > 45 ? 'quiet' : 'ignore';
-    case 'law_trouble': return o && o.cash + o.clean > 12000 ? 'best' : o && o.cash + o.clean > 3000 ? 'local' : 'alone';
-    case 'witness': return has(p, 'cruel') || has(p, 'vindictive') || has(p, 'hotblooded') ? 'kill' : 'family';
-    case 'rat_sign': return 'watch';
-    case 'rat_found': return has(p, 'merciful') ? 'away' : 'kill';
-    case 'guard_offer': return 'yes';
-    case 'commission_vote': {
-      if (!o) return 'abstain';
-      const pref = commission.prefer(c, JSON.parse(String(x.motion)), o, p);
-      return pref > 0.8 ? 'aye' : pref < -0.8 ? 'nay' : 'abstain';
-    }
-  }
-  return spec.auto ? spec.auto(c, x) : spec.options(c, x)[0]?.key;
-}
-
-/** Raise a decision for the player. In automatic (headless) play, or for a part of the business the player
- *  has delegated, it resolves at once and the chronicle records who answered. */
-const EVENINGS = new Set(['gather_wedding', 'gather_wake', 'gather_table', 'gather_feast']);
-export function raise(c: Ctx, kind: string, ctx: Ctxt, force = false) {
-  const { w } = c;
-  const spec = SPECS[kind];
-  if (!spec) return;
-  const pl = me(c);
-  if (!pl && kind !== 'house_ended') return;
-  if (w.player.auto) {
-    const opts = spec.options(c, ctx);
-    const key = spec.auto ? spec.auto(c, ctx) : opts[0]?.key;
-    if (key) spec.resolve(c, ctx, key);
-    return;
-  }
-  // away at the war: the family answers everything, and the letters wait in a shoebox for the soldier to come home
-  if (isAlive(pl) && pl.away && pl.away.until > w.day && kind !== 'home_from_war') {
-    const opts = spec.options(c, ctx);
-    const key = spec.auto ? spec.auto(c, ctx) : opts.find((o) => !o.off)?.key;
-    const title = spec.title(c, ctx);
-    const out = key ? spec.resolve(c, ctx, key) : undefined;
-    chron(w, { kind: 'delegated', text: `${title.replace(/[.!?]$/, '')}. You were overseas; your people dealt with it.${out ? ' ' + out : ''}`, people: [pl.id], houses: [w.player.houseId], weight: 1, public: false });
-    return;
-  }
-  const dom = DOMAIN[kind];
-  if (dom && w.player.delegate?.[dom] && isAlive(pl)) {
-    const title = spec.title(c, ctx);
-    const text = tidy(spec.text(c, ctx));
-    let key = delegateChoice(c, kind, ctx, spec);
-    const who = dom === 'notices' ? undefined : standIn(c, dom);
-    // how good a man he put in the chair decides how often it is answered wrong; what could cost him the chair itself is left alone
-    let badly = false;
-    if (who && pl.rank === 'boss' && dom !== 'factions' && c.rng.chance(misjudges(w, who, pl))) {
-      const other = spec.options(c, ctx).filter((o) => !o.off && o.key !== key);
-      if (other.length) { key = c.rng.pick(other).key; badly = true; }
-    }
-    const opt = spec.options(c, ctx).find((o) => o.key === key);
-    const out = key ? spec.resolve(c, ctx, key) : undefined;
-    const said = opt && opt.key !== 'ok' ? optionWords(opt.label).text : '';
-    const line = dom === 'notices'
-      ? `${title.replace(/[.!?]$/, '')}. ${text.replace(/^[A-Z][a-z]+ \d{4}\. /, '')}`
-      : `${title.replace(/[.!?]$/, '')}. ${who ? `${nm(who)} answered for you${badly ? ', and it was not the answer you would have given' : ''}` : 'Your people answered for you'}${said ? `: “${said}”` : ''}.${out ? ' ' + out : ''}`;
-    chron(w, { kind: dom === 'notices' ? 'notice' : 'delegated', text: line, people: [pl.id, ...(who ? [who.id] : [])], houses: [w.player.houseId], weight: 1, public: false });
-    return;
-  }
-  // he has said how he likes his evenings, and to stop asking: he goes, it is played his way, and he is shown how it went
-  if (w.player.manner?.on && EVENINGS.has(kind) && isAlive(pl) && spec.options(c, ctx).some((o) => o.key === 'usual')) { spec.resolve(c, ctx, 'usual'); return; }
-  // don't stack the same question twice
-  if (w.pending.some((d) => d.kind === kind && JSON.stringify(d.ctx) === JSON.stringify(ctx))) return;
-  // the Director keeps what can wait for a quieter morning; it is never dropped, and never changed
-  if (!force && directorHolds(c, kind, ctx)) return;
-  const say = (s: string) => ownWords(w, realKin(w, s));   // nobody in a letter is a relative the player hasn't got
-  const d: Decision = { id: nid(w), day: w.day, kind, title: tidy(say(spec.title(c, ctx))), text: tidy(say(spec.text(c, ctx))), options: spec.options(c, ctx).map((o) => ({ ...o, label: say(o.label), ...(o.hint ? { hint: say(o.hint) } : {}) })), ctx };
-  if (!directorPasses(w, d, spec)) return;
-  w.pending.push(d);
-  ears.letter?.(w, d);
-  directorShown(w, kind);
-}
+/** Raise a decision for the player. The Director decides whether it goes on the desk now; with nobody playing, or for a part of the business that
+ *  he has handed over, it is answered at once (directors/standins.ts). `force`: it isn't held. */
+export function raise(c: Ctx, kind: string, ctx: Ctxt, force = false) { director.bring(c, kind, ctx, force); }
 
 /** When the player hands something over, whatever was waiting on their desk for it goes with it. */
 export function sweepDelegated(c: Ctx) {
   const { w } = c;
-  const moving = w.pending.filter((d) => DOMAIN[d.kind] && w.player.delegate?.[DOMAIN[d.kind]]);
+  const moving = w.pending.filter((d) => { const dom = oldLetter(d.kind)?.domain; return dom && w.player.delegate?.[dom]; });
   if (!moving.length) return;
   w.pending = w.pending.filter((d) => !moving.includes(d));
   for (const d of moving) raise(c, d.kind, d.ctx);
@@ -212,12 +138,12 @@ export function resolveDecision(c: Ctx, id: number, key: string): string | void 
   const d = w.pending.find((x) => x.id === id);
   if (!d) return;
   w.pending = w.pending.filter((x) => x.id !== id);
-  const spec = SPECS[d.kind];
-  const raw0 = spec?.resolve(c, d.ctx, key);
+  const letter = oldLetter(d.kind);
+  const raw0 = letter?.spec.resolve(c, d.ctx, key);
   const out = typeof raw0 === 'string' ? tidy(ownWords(w, realKin(w, raw0))) : raw0;
   if (typeof out === 'string') ears.answer?.(w, d, out);
   const opt = d.options.find((o) => o.key === key);
-  if (opt && d.kind !== 'succession') {
+  if (opt && !letter?.spec.ownPaper) {
     const head = d.title.replace(/[.!?]$/, '');
     const who = { people: [w.player.charId], houses: [w.player.houseId], weight: 1, public: false };
     if (d.options.length > 1) {
@@ -225,7 +151,7 @@ export function resolveDecision(c: Ctx, id: number, key: string): string | void 
     } else {
       // a letter with one button asks nothing, so there is no answer to write down. News goes in the paper as news, the same
       // way it does when the player has handed notices to the family; a scene with nothing to report goes in no paper at all
-      const news = DOMAIN[d.kind] === 'notices' ? d.text.replace(/^[A-Z][a-z]+ \d{4}\. /, '') : '';
+      const news = letter?.domain === 'notices' ? d.text.replace(/^[A-Z][a-z]+ \d{4}\. /, '') : '';
       const body = [news, typeof out === 'string' ? out : ''].filter(Boolean).join(' ');
       if (body && !printed(w, body)) chron(w, { kind: 'notice', text: `${head}. ${body}`, ...who });
     }
@@ -556,6 +482,7 @@ const SPECS: Record<string, Spec> = {
   },
 
   peace_offered: {
+    wait: 14,
     title: (c, x) => `${per(c, x.from)!.first} ${per(c, x.from)!.last} wants to talk`,
     text: (c, x) => { const f = per(c, x.from)!; const m = hostility.definingMemory(c.w, me(c).id, f.id); return `${months(c)}. ${variety.peaceText(c.w, f)}${m ? `\n\nYou have not forgotten. ${memoryLine(c.w, me(c), m, true)}` : ''}`; },
     options: () => [opt('accept', '"Tell him I will come. Tell him I will bring the wine."', 'Grievances lighten. Not all of them.'), opt('refuse', '"Tell him I remember."', 'He will remember being refused.')],
@@ -629,6 +556,7 @@ const SPECS: Record<string, Spec> = {
   },
 
   succession: {
+    ownPaper: true,
     title: (c, x) => `${per(c, x.dead)!.first} ${per(c, x.dead)!.last} is gone`,
     text: (c, x) => { const d = per(c, x.dead)!, h = per(c, x.heir)!; const kin = kinLabel(c.w, h, d); return `${fmtMonth(d.died ?? c.w.day)}. ${nm(d)} is dead${d.cause === 'murder' ? ', killed' : ''} at ${age(c.w, d)}. The house goes on.\n\nYou are ${nm(h)}${kin ? `, ${his(d)} ${kinLabel(c.w, d, h) ?? 'heir'}` : ''}. You are ${age(c.w, h)}. Everything ${d.first} owed, everything ${he(d)} was owed, every grudge ${he(d)} carried, is yours now.${heirLine(c.w, h, d, !!Number(x.named))}`; },
     options: (c, x) => {
@@ -655,6 +583,7 @@ const SPECS: Record<string, Spec> = {
   },
 
   house_ended: {
+    anybody: true,
     title: () => 'The end of the house',
     text: (c, x) => `${months(c)}. ${nm(per(c, x.dead))} is dead, and there is nobody left of the house to carry the name. The phone stops ringing. The book is closed.`,
     options: () => [opt('ok', '"Turn to the last page."')],
@@ -662,6 +591,7 @@ const SPECS: Record<string, Spec> = {
   },
 
   telling: {
+    wait: 10,
     title: (_c, x) => `${x.occasion}`,
     text: (c, x) => String(x.text),
     options: () => [opt('tell', '"Tell it again. They must never forget."', 'The young will carry the grievance further.'), opt('rest', '"Enough. Let it rest this year. Pass the ham."', 'The young will forget some of it. Some of the old ones will not forgive you for it.')],
@@ -676,6 +606,7 @@ const SPECS: Record<string, Spec> = {
   },
 
   upbringing: {
+    wait: 60,
     title: (c, x) => `${per(c, x.child)!.first}'s schooling`,
     text: (c, x) => { const k = per(c, x.child)!; return `${months(c)}. ${k.first} is ${age(c.w, k)}. ${He(k)} ${c.rng.pick(['asks questions about where the money comes from', 'has started running errands for men on the corner, and comes home with quarters', 'reads everything in the house twice, the almanac and the gas bills included', 'fights in the schoolyard and wins, and then explains why to the nun'])}. Where ${he(k)} grows up will decide what ${he(k)} becomes.`; },
     options: (c) => { const p = me(c); return [opt('home', '"Home. Under my roof, at my table."', 'Family first. A balanced child.'), opt('street', '"The street will teach what I cannot."', 'Nerve and presence. And the life.'), opt('trade', '"Beside me. He will learn what I do."', `He grows up at your elbow and starts out able in your best trade${p.id && specialities(p, 1)[0] ? `, ${TRADE[specialities(p, 1)[0]].name.toLowerCase()}` : ''}.`), opt('seminary', '"Send him to the fathers. A priest in the family never hurt anybody."', 'Discretion, faith. Out of the life, maybe.'), opt('college', `"College. Whatever it costs."`, `$2,000. Acumen, law, the legitimate branch.${p.wealth < 2000 ? ' You cannot afford it yet.' : ''}`)]; },
@@ -684,6 +615,7 @@ const SPECS: Record<string, Spec> = {
   },
 
   marriage_offer: {
+    wait: 45,
     title: (c, x) => `A match for ${per(c, x.groom)!.first}`,
     text: (c, x) => { const g = per(c, x.groom)!, b = per(c, x.bride)!; const bf = per(c, b.father); const h = c.w.houses[b.houseId]; return `${months(c)}. It reaches you through a barber, a nun and a man who sells ice, so it is official by now: ${bf ? nm(bf) : 'the ' + h.name + ' family'} has let it be known that ${his(bf ?? b)} daughter ${b.first} is ${age(c.w, b)} and not yet promised. ${g.id === me(c).id ? 'You are' : `${g.first} is`} ${age(c.w, g)}.${hostility.activeFeud(c.w, g.houseId, b.houseId) ? `\n\nThere is blood between your families, and a wedding could end it. The mothers are already circling.` : ''}`; },
     options: () => [opt('accept', '"Set the date."', 'Two families become one, with everything each of them owes.'), opt('decline', '"Tell her father I am honoured, and it cannot be done."', 'Her father will take it as it is meant.')],
@@ -697,6 +629,7 @@ const SPECS: Record<string, Spec> = {
   },
 
   notice: {
+    wait: 14,
     title: (_c, x) => String(x.title),
     text: (_c, x) => String(x.text),
     options: () => [opt('ok', 'Continue')],
@@ -706,6 +639,7 @@ const SPECS: Record<string, Spec> = {
   // ---------------------------------------------------------------- layer 2: the Family and the street
 
   petition: {
+    wait: 21,
     title: (c, x) => ({ dispute: 'Two men, one racket', sanction: 'A request for permission', marry_out: 'A soldier in love', widow: 'A widow at the table', made: 'A man who wants the oath', loan: 'A loan from the stash', complaint: 'A complaint about a capo' } as Record<string, string>)[String(x.kind)] ?? 'The Sunday table',
     text: (c, x) => {
       const a = per(c, x.a)!, b = per(c, Number(x.b) >= 0 ? x.b : undefined);
@@ -817,6 +751,7 @@ const SPECS: Record<string, Spec> = {
   },
 
   op_result: {
+    wait: 14,
     title: (_c, x) => String(x.title),
     text: (c, x) => `${months(c)}. ${String(x.text)}`,
     options: () => [opt('ok', 'Continue')],
@@ -826,6 +761,7 @@ const SPECS: Record<string, Spec> = {
   // ---------------------------------------------------------------- layer 3: power and the law
 
   election: {
+    wait: 4,
     title: (c, x) => { const e = (c.w.elections ?? []).find((y) => y.id === Number(x.election)); return e ? `Election season: ${e.office.replace(/^President, /, '')}` : 'Election season'; },
     text: (c, x) => {
       const e = (c.w.elections ?? []).find((y) => y.id === Number(x.election));
@@ -1274,21 +1210,14 @@ export function pendingFor(w: World): Decision[] { return w.pending; }
 // ---------------------------------------------------------------- letters written by other modules
 // Jobs, the deniables and the evenings register their own letters at startup (see wire.ts), so this file does not
 // have to import them and module evaluation stays cycle-safe.
-export type EventSpec = Spec;
+export { registerSpecs, type Spec as EventSpec } from './directors/old';
 export type EventCtx = Ctxt;
-/** Letters of events.ts that a later file rewrites on purpose. Any other name used twice is one letter written over another, which is how a gang
- *  leader came to be told about nobody at all: `npm run check:letters` fails on it. */
-const REWRITTEN = new Set(['war', 'asked_to_join']);
-export const clashes: string[] = [];
+/** Two letters that share a name without saying so: one has been written over the other, which is how a gang leader came to be told
+ *  about nobody at all. `npm run check:letters` fails on it. A letter that means to do it says `replaces`. */
+export const clashes = director.clashes;
 /** Every letter there is, by name. */
-export const letterKinds = () => Object.keys(SPECS);
-const CHOOSERS: Record<string, (c: Ctx, x: Ctxt) => string | undefined> = {};
-export function registerSpecs(extra: Record<string, Spec>, domains: Record<string, keyof Delegation> = {}, choosers: Record<string, (c: Ctx, x: Ctxt) => string | undefined> = {}) {
-  for (const k of Object.keys(extra)) if (SPECS[k] && SPECS[k] !== extra[k] && !REWRITTEN.has(k)) clashes.push(k);
-  Object.assign(SPECS, extra);
-  Object.assign(DOMAIN, domains);
-  Object.assign(CHOOSERS, choosers);
-}
+export const letterKinds = () => director.names();
+registerSpecs(SPECS, DOMAIN, WHO_ANSWERS);
 export const evOpt = (key: string, label: string, hint?: string, req?: string): DecisionOption => ({ key, label, hint, req });
 export const evMonth = (c: Ctx) => fmtMonth(c.w.day);
 export { closeKin, His, YEAR };

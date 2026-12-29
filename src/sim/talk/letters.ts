@@ -5,7 +5,7 @@ import type { Person, Talk, Word, World } from '../types';
 import { fmtMonth, YEAR, yearOf } from '../calendar';
 import { age, chron, has, hatred, hoursLeft, isAlive, isAway, isJailed, isLawman, loyalty, P, remember, skill, spendHours, type Ctx } from '../world';
 import { evOpt as opt, raise, registerSpecs } from '../events';
-import { allowWait, personKeys } from '../director';
+import { allowWait, personKeys } from '../directors/old';
 import { prisonShort } from '../prison';
 import { rankValue } from '../outfits';
 import { tableHooks } from '../family';

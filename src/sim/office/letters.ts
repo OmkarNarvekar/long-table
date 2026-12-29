@@ -1,7 +1,7 @@
 // The letters the offices send: a man who wants something, word of what is coming, and a man who has gone over to somebody else.
 import type { DecisionOption, Outfit, Person, Seat } from '../types';
 import { evOpt as opt, raise, registerSpecs, type EventSpec } from '../events';
-import { allowWait } from '../director';
+import { allowWait } from '../directors/old';
 import type { Ctx } from '../world';
 import { He, he } from '../text';
 import { cap, mine, money, oweLine } from '../force/kit';

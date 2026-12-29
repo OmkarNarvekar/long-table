@@ -4,14 +4,16 @@
 // capo, men of his own, a son. Half of the men in the life are made women first, so that a letter which never asks is caught.
 //   npm run check:letters   (all four parts at once, about a minute; one of them: npx tsx src/headless/letters.ts [seed=4242] [part=all|gate|scenes|table|v2])
 import { readdirSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { wire } from '../sim/wire';
 import { SimHost } from '../sim/host';
 import { advanceDay } from '../sim/tick';
-import { clashes, resolveDecision } from '../sim/events';
+import { clashes, letterKinds, resolveDecision } from '../sim/events';
 import { allStories, castStory, tell } from '../sim/stories';
 import { ears } from '../sim/ears';
-import { NEEDS, wants } from '../sim/fits';
+import { FACTS } from '../sim/director';
+import { wants } from '../sim/fits';
 import { age, isAlive, isJailed } from '../sim/world';
 import { cornerOf } from '../sim/corner/kit';
 import { answersTo, courtMonthly, story } from '../sim/corner/court';
@@ -35,15 +37,15 @@ const LOOKED_AT: RegExp[] = [
 ];
 
 // ---------------------------------------------------------------- the gate: there is one way on to the desk, and one way to cast a scene
+const root = join(dirname(fileURLToPath(import.meta.url)), '../sim');
 if (on('gate')) {
-  const root = join(dirname(fileURLToPath(import.meta.url)), '../sim');
   for (const f of readdirSync(root, { recursive: true }) as string[]) {
     if (!f.endsWith('.ts')) continue;
     const s = readFileSync(join(root, f), 'utf8');
-    if (f !== 'events.ts' && /\bpending\.(?:push|unshift|splice\([^)]*,[^)]*,)/.test(s)) fail(`${f} puts a letter on the desk itself. Use raise(), so that the Director sees it.`);
-    if (f !== join('stories', 'kit.ts') && /\.cast\(c\b/.test(s)) fail(`${f} casts a scene itself. Use castStory(), so that the Director sees who is in it.`);
+    if (f !== join('directors', 'old.ts') && /\bpending\.(?:push|unshift|splice\([^)]*,[^)]*,)/.test(s)) fail(`${f} puts a letter on the desk itself. Use raise(), so that the Director sees it.`);
+    if (f !== join('stories', 'kit.ts') && !f.startsWith(`director${sep}`) && /\.cast\(c\b/.test(s)) fail(`${f} casts a scene itself. Use castStory(), so that the Director sees who is in it.`);
   }
-  if (new Set(NEEDS.map((n) => n[0])).size !== NEEDS.length) fail('two needs in fits.ts share a name');
+  if (new Set(FACTS.map((n) => n.name)).size !== FACTS.length) fail('two facts about the player share a name');
 }
 
 const seen = watch({ mixed: true }), turned: Record<string, number> = {};
@@ -97,8 +99,24 @@ if (on('scenes') || on('table')) {
 }
 
 // ---------------------------------------------------------------- the second edition: a gang on a corner has no capo, and nobody may say that it has
-installV2();
+installV2(); wire();
 if (clashes.length) fail(`two letters are called ${[...new Set(clashes)].join(' and ')}: the second has replaced the first`);
+// every letter is known by now, in both editions
+if (on('gate')) {
+  // the Director knows nobody: its own files say no letter, rank or kind of business, and import nothing that does
+  const names = new Set(letterKinds()), ranks = ['associate', 'soldier', 'capo', 'consigliere', 'underboss', 'boss'];
+  if (names.size < 300) fail('the letters are not wired, so the Director\'s files could not be read against them');
+  for (const f of readdirSync(join(root, 'director'))) {
+    const code = readFileSync(join(root, 'director', f), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+    for (const [, from] of code.matchAll(/from '([^']+)'/g)) if (!/^\.\/\w+$|^\.\.\/(?:types|world)$/.test(from)) fail(`director/${f} imports ${from}. The Director doesn't know who works for it.`);
+    for (const [, said] of code.matchAll(/['"`]([^'"`\n]+)['"`]/g)) if (names.has(said) || ranks.includes(said)) fail(`director/${f} says "${said}". That belongs to whoever looks after it.`);
+    if (/\.rank\b|\.kind\.startsWith/.test(code)) fail(`director/${f} looks at a rank or at how a name begins.`);
+  }
+  // and the ones who work for it don't know each other
+  const files = (readdirSync(root, { recursive: true }) as string[]).filter((f) => f.endsWith('.ts') && !f.startsWith(`director${sep}`)).map((f) => ({ f, s: readFileSync(join(root, f), 'utf8') }));
+  const subs = files.filter((x) => /extends SubDirector\b/.test(x.s)).map((x) => x.f.replace(/(?:[\\/]index)?\.ts$/, ''));
+  for (const { f, s } of files) if (subs.includes(f.replace(/(?:[\\/]index)?\.ts$/, ''))) for (const [, from] of s.matchAll(/from '(\.[^']+)'/g)) { const at = join(dirname(f), from); if (subs.includes(at)) fail(`${f} imports another sub-director, ${at}. Use director.callOut, or leave something in the city.`); }
+}
 if (on('v2')) for (const path of ['street', 'boat']) {
   const h = new SimHost(); h.command({ c: 'new', opts: { seed, path, heritage: 'italian' } as never });
   const w = h.w!, end = w.day + 400; let first = 0;

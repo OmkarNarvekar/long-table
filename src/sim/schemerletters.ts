@@ -2,7 +2,7 @@
 // ear, somebody has told the player's work as his own, or a friend has come with something that another man is supposed to have
 // said. In the first the name is not given, and in the last it may not be true. Finding out is what brings a schemer into the open.
 import { evMonth, evOpt as opt, raise, registerSpecs } from './events';
-import { allowWait } from './director';
+import { allowWait } from './directors/old';
 import { caught, did, slyHooks } from './schemers';
 import { Cap, first, He, he, him, his, nm } from './text';
 import type { Outfit, Person } from './types';

@@ -10,7 +10,7 @@ import { dateOf, fmtMonth, yearOf } from '../calendar';
 import { age, closeKin, feel, hatred, hoursLeft, houseMembers, isAlive, isAway, isInside, P, remember, spendHours, type Ctx } from '../world';
 import { promote } from '../gen';
 import { evOpt as opt, raise, registerSpecs } from '../events';
-import { allowWait, personKeys } from '../director';
+import { allowWait, personKeys } from '../directors/old';
 import { members, rankValue } from '../outfits';
 import { atWar } from '../ops';
 import { addHeat } from '../law';
@@ -123,6 +123,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export function wireGatherLetters() {
   registerSpecs({
     gather_wedding: {
+      evening: true,
       title: (c, x) => cap(pair(c, x)),
       text: (c, x) => {
         const { w } = c, me = pl(c), h = per(c, x.host), a = per(c, x.groom), b = per(c, x.bride), at = whereIs(w, 'wedding', h, a.id), who = whoLine(c, { kind: 'wedding', host: h.id, about: [a.id, b.id] });
@@ -167,6 +168,7 @@ export function wireGatherLetters() {
     },
 
     gather_wake: {
+      evening: true,
       title: (c, x) => cap(wakeTitle(per(c, x.dead), per(c, x.host))),
       text: (c, x) => {
         const { w, rng } = c, me = pl(c), h = per(c, x.host), d = per(c, x.dead), at = whereIs(w, 'wake', h, d.id), who = whoLine(c, { kind: 'wake', host: h.id, about: [d.id] });
@@ -193,6 +195,7 @@ export function wireGatherLetters() {
     },
 
     gather_table: {
+      evening: true,
       title: (c, x) => `${cap(DAY(c.w, per(c, x.host)))} at ${nm(per(c, x.host))}'s`,
       text: (c, x) => {
         const { w, rng } = c, h = per(c, x.host), s = P(w, h.spouse), who = whoLine(c, { kind: 'table', host: h.id, about: [] }), day = DAY(w, h);
@@ -220,6 +223,7 @@ export function wireGatherLetters() {
     },
 
     gather_feast: {
+      evening: true,
       title: (c) => anew(c, 't:feast', ['The lights are up', 'They\'re getting the saint down', 'Sausage and brass', 'The street is shut', 'Forty men and a statue']),
       text: (c, x) => {
         const { w } = c, me = pl(c), h = per(c, x.host), st = whereIs(w, 'feast', me, 0), who = whoLine(c, { kind: 'feast', host: h.id, about: [] });

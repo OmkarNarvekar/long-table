@@ -5,7 +5,7 @@
 import { counsel } from './somebody';
 import { anew } from './again';
 import { evOpt as opt, raise, registerSpecs } from './events';
-import { allowWait } from './director';
+import { allowWait } from './directors/old';
 import { has, hatred, isAlive, isInside, loyalty, remember, type Ctx } from './world';
 import { Cap, first, He, he, him, his, nm, numberWord } from './text';
 import { infl } from './kit';

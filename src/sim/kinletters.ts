@@ -2,7 +2,7 @@
 // what happens when somebody is killed across the aisle; and the sons who were not named. Registered at startup (see wire.ts).
 import { gatherHooks } from './gather/hooks';
 import { evMonth, evOpt as opt, raise, registerSpecs } from './events';
-import { allowWait, personKeys } from './director';
+import { allowWait, personKeys } from './directors/old';
 import { crewBar, giveCrew, heirState, namedHeir, walkOut } from './heirs';
 import { agree, breakOff, elderOf, hold, will } from './matches';
 import { startFaction } from './family';

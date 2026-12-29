@@ -954,7 +954,14 @@ export interface DirectorState {
   quietSince: number;                    // the day the desk was last cleared
   longestQuiet: number;                  // in days, for the record
   lastCrisis?: number; lastFlavour?: number; forPlayer?: number;
+  /** Scenes that are still being played, what was said about the ones that are over, and the day until which a big one has bought some quiet. */
+  open?: { kind: string; ctx: Record<string, number | string> }[];
+  over?: { kind: string; day: number; ending: string; changed?: number[]; size?: number; unfinished?: string }[];
+  quietUntil?: number;
 }
+
+/** A paper or an object that lasts, with an owner and a past (things.ts). */
+export interface Thing { id: number; kind: string; name: string; made: number; owner?: number; place?: number; gone?: number; past: { day: number; text: string; who?: number }[] }
 
 export interface World {
   /** The second version of the game: its own state, made and read only by v2/. */
@@ -1061,6 +1068,7 @@ export interface World {
   // the century
   eras?: EraState;
   director?: DirectorState;
+  things?: Thing[];
   /** The stories that run between people for months or years: quarrels, vendettas, plans, the road up (see threads/). */
   threads?: Thread[];
   /** Promises made by the player and to him (see talk/word.ts). */

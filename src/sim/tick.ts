@@ -13,7 +13,7 @@ import { favoursOwedBy, favoursOwedTo, lapseFavours } from './favours';
 import { outfitTick, settleStanding } from './outfits';
 import { maybeNickname } from './acts';
 import { raise, seasonalPlayerEvents } from './events';
-import { directorDaily, directorMonthly } from './director';
+import { director } from './director';
 import { checkEnd, trackLine } from './ending';
 import { threadsWeekly } from './threads';
 import { layerThreeMonthly, layerThreeQuarterly, layerThreeYearly, layerTwoMonthly, layerTwoQuarterly, layerTwoYearly } from './layers';
@@ -40,7 +40,7 @@ export function advanceDay(c: Ctx): boolean {
   if (w.people[w.player.charId]?.inside) { prisonDaily(c); penDaily(c); }
   proxyDaily(c);
   troublesDaily(c);
-  directorDaily(c, (k, x) => raise(c, k, x, true));
+  director.daily(c);
   ext.day(c);
   const t = dateOf(w.day);
   const monthStart = t.d === 1;
@@ -57,7 +57,7 @@ export function monthly(c: Ctx, month: number) {
   const idx = ensureIndex(w);
   const full: Person[] = [...idx.full].map((id) => w.people[id]);
   w.player.freeUsed = {};
-  directorMonthly(w);
+  director.tidy(c);
 
   lifeTick(c, full.filter(isAlive), 1);
   marriageTick(c, full.filter(isAlive), 1);

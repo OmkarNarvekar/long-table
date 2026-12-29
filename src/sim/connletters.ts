@@ -3,7 +3,7 @@
 // has stood in another man's place for long enough. Registered at startup (see wire.ts).
 import { connAt, connHooks, connOf, dropMan, type Stand, stoodLong, takers, takeOn } from './connected';
 import { POSTS, type Post } from './data/houses';
-import { allowWait } from './director';
+import { allowWait } from './directors/old';
 import { evOpt as opt, raise, registerSpecs } from './events';
 import { enlist } from './family';
 import { handPlace, mayRun, mindBar } from './ground';

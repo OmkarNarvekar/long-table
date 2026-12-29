@@ -9,7 +9,7 @@ import { yearOf } from './calendar';
 import type { Favour, FavourSize, Person, SkillKey, Trouble, TroubleKind, World } from './types';
 import { age, chron, closeKin, ensureIndex, feel, getRel, has, hatred, he, him, houseMembers, isAlive, isInside, kinLabel, nid, P, remember, type Ctx } from './world';
 import { bookWords, decideCallIn, favoursOwedTo, FAVOUR_WEIGHT, grantFavour, holderOf, settleFavour, whatDone } from './favours';
-import { quietFor } from './director';
+import { director } from './director';
 import { standingGain } from './acts';
 import { raise } from './events';
 import { members } from './outfits';
@@ -603,4 +603,4 @@ export function troublesDaily(c: Ctx) {
 }
 
 /** Is it quiet enough on the player's desk for a knock at the door? */
-export const lullOf = (w: World) => { const q = quietFor(w); return q >= 90 ? 12 : q >= 60 ? 3 : 1; };
+export const lullOf = (w: World) => { const q = director.quietFor(w); return q >= 90 ? 12 : q >= 60 ? 3 : 1; };
