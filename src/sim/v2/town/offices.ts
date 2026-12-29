@@ -2,7 +2,7 @@
 // one is counting the days. What each wants decides whom he goes after and whose friend he is. When one of them falls, the men he
 // put in go with him.
 import { digInto, fillSeat, holderOf, seatOpen, vacate } from '../../seats';
-import { He, he, nm } from '../../text';
+import { He, he, him, nm } from '../../text';
 import type { Seat, SeatKind } from '../../types';
 import { age, remember } from '../../world';
 import { grudge, hurt, powers } from '../chairs/kit';
@@ -30,7 +30,7 @@ export function headAt(c: Ctx, s: Seat): OfficeHead | undefined {
 export function fallUnder(c: Ctx, s: Seat, was: Person): string[] {
   const { w, rng } = c, out: string[] = [];
   for (const x of rng.shuffle(under(w, s)).slice(0, 4)) { const h = holderOf(w, x)!; if (!rng.chance(0.4)) continue; vacate(c, x, 'removed'); const n = fillSeat(c, x, 'appointed', true); out.push(`${nm(h)} went with ${nm(was)}, and ${nm(n)} has ${officeIn(x)}.`); }
-  if (out.length) note(w, `${out.join(' ')} It was like pulling a tablecloth.`, [was], 3, true, 'And the ones underneath', 'politics'); return out;
+  if (out.length) note(w, `${out.join(' ')} It was like pulling a tablecloth.`, [was], 3, true, `${nm(was)} goes, and takes ${out.length === 1 ? 'another one' : 'the rest'} with ${him(was)}`, 'politics'); return out;
 }
 /** A season in which each of them does something about it. */
 export function quarter(c: Ctx) {

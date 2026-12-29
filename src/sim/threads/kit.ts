@@ -77,8 +77,8 @@ export function go(c: Ctx, t: Thread, stage: string, wait: [number, number]) {
 }
 export function say(c: Ctx, t: Thread, text: string) { t.log.push({ day: c.w.day, text: tidy(text) }); if (t.log.length > 30) t.log.shift(); }
 /** Put it in the paper, too: for the turns the whole street would hear of. */
-export function news(c: Ctx, t: Thread, text: string, weight = 1, pub = false) {
-  chron(c.w, { kind: 'thread', text: tidy(text), people: who(c, t).map((p) => p.id), houses: [...new Set(who(c, t).map((p) => p.houseId))], weight, public: pub });
+export function news(c: Ctx, t: Thread, text: string, weight = 1, pub = false, head?: string) {
+  chron(c.w, { kind: 'thread', head, text: tidy(text), people: who(c, t).map((p) => p.id), houses: [...new Set(who(c, t).map((p) => p.houseId))], weight, public: pub });
 }
 export function close(c: Ctx, t: Thread, outcome: string, line?: string) {
   if (t.done) return;

@@ -11,7 +11,7 @@ import { bumpGen, gainTrait,
 import { inheritFriends, inheritGrievances, performTelling } from './memory';
 import { activeFeud, carriesFeud, endFeud, feudsOf, passVendetta } from './hostility';
 import { makePerson, marry, promote, rollAmbition } from './gen';
-import { obituary, nm, his, He, him, numberWord, first , weddingPlace } from './text';
+import { obituary, nm, his, He, him, numberWord, first, folk, weddingPlace } from './text';
 import { outfitSuccession } from './outfits';
 import { raise } from './events';
 import { mentor } from './acts';
@@ -102,7 +102,7 @@ function funeral(c: Ctx, p: Person, cause: string) {
   if (!important && cause !== 'murder') return;
   if (cause === 'murder') {
     if (mourners.length >= 3 || absent.length) chron(w, {
-      kind: 'funeral', text: `${numberWord(Math.min(20, 6 + mourners.length * 2)).replace(/^./, (x) => x.toUpperCase())} cars followed ${nm(p)}'s hearse, and a man with a trumpet walked behind them all the way to the gate. ${absent.length ? `${absent.slice(0, 2).map(nm).join(' and ')} sent no flowers. The florist on the corner kept a list.` : 'Every family that mattered sent flowers, and every one of them sent more than the last.'}`,
+      kind: 'funeral', head: `The funeral of ${p.first} ${p.last}`, text: `${numberWord(Math.min(20, 6 + mourners.length * 2)).replace(/^./, (x) => x.toUpperCase())} cars followed ${nm(p)}'s hearse, and a man with a trumpet walked behind them all the way to the gate. ${absent.length ? `${absent.slice(0, 2).map(nm).join(' and ')} sent no flowers. The florist on the corner kept a list.` : 'Every family that mattered sent flowers, and every one of them sent more than the last.'}`,
       people: [p.id, ...absent.map((a) => a.id)], houses: [p.houseId], weight: 2, public: true,
     });
     return;
@@ -132,7 +132,7 @@ function deathbedForgiveness(c: Ctx, p: Person, cause: string) {
         for (const mm of r.mems) if (mm.kind === 'wound' || mm.kind === 'humiliation') mm.w *= has(m, 'vindictive') ? 0.85 : 0.45;
       }
     }
-    endFeud(c, f, 'forgiveness', `At the end, ${nm(p)} asked for a priest and then for ${his(p)} sons. ${He(p)} told them the ${other.name}s were forgiven, and made them say it back. ${his(p).replace(/^./, (x) => x.toUpperCase())} sons said it.`);
+    endFeud(c, f, 'forgiveness', `At the end, ${nm(p)} asked for a priest and then for ${his(p)} sons. ${He(p)} told them the ${folk(other.name)} were forgiven, and made them say it back. ${his(p).replace(/^./, (x) => x.toUpperCase())} sons said it.`);
   }
 }
 
@@ -391,7 +391,7 @@ export function wedding(c: Ctx, groom: Person, bride: Person) {
     else if (groom.standing >= 30 || groom.houseId === w.player.houseId || bride.tier === 'full' && w.houses[brideHouse] && !w.houses[brideHouse].civilian) chron(w, {
       kind: 'wedding', text: rng.pick([
         `${nm(groom)} married ${bride.first} ${w.houses[brideHouse]?.name ?? bride.last} at ${weddingPlace(rng, groom.heritage)}. ${numberWord(rng.int(80, 300) > 200 ? 20 : rng.int(4, 12)).replace(/^./, (x) => x.toUpperCase())} envelopes were left on the gift table before the soup was served.`,
-        `The ${w.houses[groom.houseId].name}s and the ${w.houses[brideHouse]?.name ?? bride.last}s are family now. ${nm(groom)} and ${bride.first} were married at ${weddingPlace(rng, groom.heritage)}, and the band played until the police asked them politely to stop.`,
+        `The ${folk(w.houses[groom.houseId].name)} and the ${folk(w.houses[brideHouse]?.name ?? bride.last)} are family now. ${nm(groom)} and ${bride.first} were married at ${weddingPlace(rng, groom.heritage)}, and the band played until the police asked them politely to stop.`,
       ]), people: [groom.id, bride.id], houses: [groom.houseId, brideHouse], weight: 2, public: true,
     });
     noteUnion(c, groom, bride, brideHouse);

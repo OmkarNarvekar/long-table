@@ -2,7 +2,7 @@
 import { dateOf, yearOf } from './calendar';
 import { ensureProprietors } from './proprietors';
 import type { Person, World } from './types';
-import { age, ensureIndex, has, houseMembers, isAlive, pruneRels, type Ctx } from './world';
+import { age, ensureIndex, has, houseMembers, isAlive, pruneRels, writing, type Ctx } from './world';
 import { comingOfAge, immigration, lifeTick, marriageTick } from './life';
 import { think } from './mind';
 import { tickSchemes, tickSecrets } from './schemes';
@@ -20,8 +20,9 @@ import { layerThreeMonthly, layerThreeQuarterly, layerThreeYearly, layerTwoMonth
 import { doRounds } from './rounds';
 import { ext, rules } from './ext';
 
-/** Advance one day. Returns true if a month boundary was crossed. */
-export function advanceDay(c: Ctx): boolean {
+/** Advance one day. Returns true if a month boundary was crossed. What a day brings is news, whatever set the days going. */
+export function advanceDay(c: Ctx): boolean { return writing('news', () => aDay(c)); }
+function aDay(c: Ctx): boolean {
   const { w } = c;
   wire();
   if (w.player.rounds?.on) doRounds(c);

@@ -511,7 +511,7 @@ export function approachActions(w: World, pl: Person, t: Person, hours: number, 
       if (a.show && !a.show(x)) continue;
       const cost = typeof a.cost === 'function' ? a.cost(x) : a.cost ?? 0;
       const need = Math.max(1, (a.hours ?? v.hours) - discount);
-      const why = blocked ?? a.block?.(x) ?? (cost > pl.wealth ? `You cannot spare $${cost.toLocaleString()}.` : hours < need ? `Not enough hours left today (${need} needed).` : undefined);
+      const why = blocked ?? a.block?.(x) ?? (cost > 0 && cost > pl.wealth ? `You cannot spare $${cost.toLocaleString()}.` : hours < need ? `Not enough hours left today (${need} needed).` : undefined);
       const p = a.odds?.(x);
       const kindWord = v.key === 'evening' && ['dinner', 'drinks', 'cabaret', 'fights', 'track', 'church', 'sunday', 'ruckus', 'piers', 'ballgame'].includes(a.key) ? tasteWord(taste(x, a.key)) : undefined;
       opts.push({
@@ -545,7 +545,7 @@ export function runApproach(c: Ctx, verbKey: string, optKey: string | undefined,
   const why = a.block?.(x);
   if (why) return { ok: false, text: why, hours: 0 };
   const cost = typeof a.cost === 'function' ? a.cost(x) : a.cost ?? 0;
-  if (cost > pl.wealth) return { ok: false, text: `You cannot spare $${cost.toLocaleString()}.`, hours: 0 };
+  if (cost > 0 && cost > pl.wealth) return { ok: false, text: `You cannot spare $${cost.toLocaleString()}.`, hours: 0 };
   const need = Math.max(1, (a.hours ?? v.hours) - discount);
   if ((w.player.ap ?? 0) < need) return { ok: false, text: `Not enough hours left today (${need} needed).`, hours: 0 };
   w.player.ap = (w.player.ap ?? 0) - need;

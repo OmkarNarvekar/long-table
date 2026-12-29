@@ -5,7 +5,7 @@ import type { PenView } from '../../sim/pen/view';
 import type { Role } from '../../sim/pen/people';
 import type { CrewKey, Spot } from '../../sim/pen/types';
 import { sim } from '../client';
-import { Fold, Hover, PersonLink, useNav } from '../components';
+import { Fold, Hover, PersonLink, useNav, useSpot } from '../components';
 import { useQuery } from '../hooks';
 import { CREW, PrisonCut, YardMap, type YardMan } from '../PenScene';
 import { play } from '../sound';
@@ -24,6 +24,7 @@ export function PenPage({ v, block, rounds, facts }: { v: PenView; block: ReactN
   const act = async (key: string) => { if (busy) return ''; setBusy(true); try { const r = await send(key); nav.refresh(); return r; } finally { setBusy(false); } };
   const live = v.fix && v.fix.phase !== 'done', mine = v.spots.filter((s) => s.held === 'me').length;
   const TABS: [Tab, string, string?][] = [['yard', 'The yard'], ['done', 'Get it done', live ? (v.fix!.phase === 'week' ? String(v.fix!.left) : '!') : undefined], ['out', 'Outside', v.out.minder?.canTell ? '!' : undefined], ['block', 'The block'], ['time', 'Autoplay']];
+  useSpot(TABS.map(([k]) => k), setTab);
   return (
     <div className="pen">
       <div className="pen-stats">

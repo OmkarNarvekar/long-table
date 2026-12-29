@@ -14,11 +14,12 @@ import { patronOf } from '../affiliates';
 import { grudge, hurt, powers, strength } from '../chairs/kit';
 import { AGAIN, GOING, QUESTIONS } from '../data/town';
 import { moveGood } from '../day/kit';
+import { opening } from '../../paper';
 import type { Face, Question, QuestionKey, Side } from '../types';
 import { anew, boss, cap, free, hands, has, isAlive, known, lim, loyalty, me, mine, nid, noise, note, orgOf, orgs, P, raise, teach, tell, v2, venuesOf, yearOf, type Ctx, type Outfit, type Person, type World } from '../kit';
 import { settlePledges } from './promises';
 import { fallUnder } from './offices';
-import { about, isHome, namesOf, near, outfitAt, say, seatAt, town, usId, voiceOf, work } from './kit';
+import { about, isHome, namesOf, near, outfitAt, say, seatAt, town, usId, voiceOf, work, type Names } from './kit';
 
 export const questionAt = (w: World, id: number): Question | undefined => town(w).questions.find((q) => q.id === id);
 export const line = (w: World, q: Question, s: string) => say(s, w, namesOf(w, q));
@@ -244,6 +245,15 @@ const THEN: Record<QuestionKey, Then> = {
   peace: (c, q, yes) => { const war = c.w.wars.find((x) => x.id === q.war); if (yes && war && !war.ended) { const t = sitDown(c, war); return t && war.ended ? ` ${cap(t).replace(/, (?=[^,]*$)/, ' and ').replace(/\.?$/, '.')}` : ''; } return ''; },
   bars: (c, q, yes) => { const { w } = c; if (q.hood === undefined) return ''; addHeat(w, q.hood, yes ? -15 : 32); if (!yes) for (const v of w.venues.filter((x) => x.hood === q.hood && x.owner !== undefined)) v.heat = Math.min(100, v.heat + 16); return ''; },
 };
+/** What the paper calls it. When the first thing it says is about somebody by name, that will do; "It held." and "They came at ten" want the
+ *  question put before them. */
+function headFor(w: World, q: Question, x: Names, text: string, yes: boolean): string | undefined {
+  const d = QUESTIONS[q.k], first = opening(text).toLowerCase();
+  if (!/^(it|they|he|she|there) /.test(first) && [x.a?.name, x.b?.name, x.n && nm(x.n), x.m && nm(x.m), x.v, x.h !== undefined && w.hoods[x.h].name].some((s) => s && first.includes(s.toLowerCase()))) return undefined;
+  // ("Do they go after the Rossis? He goes after them" would have everybody asking who)
+  const answer = d.label.includes('{n}') ? yes ? d.yes : d.no : (yes ? d.yes : d.no).replace(/^He\b/, '{n}');
+  return say(`${x.h === undefined || d.label.includes('{h}') ? d.label : `{h}: ${d.label.charAt(0).toLowerCase()}${d.label.slice(1)}`}? ${answer}`, w, x);
+}
 export function settle(c: Ctx, q: Question, forced?: boolean) {
   const { w, rng } = c, t = town(w), x = namesOf(w, q), s = seatAt(w, q.seat); t.questions = t.questions.filter((y) => y !== q); for (const f of Object.values(work(w).faces)) if (f.q?.id === q.id) f.q = undefined;
   const e = q.ev !== undefined ? (w.elections ?? []).find((y) => y.id === q.ev) : undefined; for (const p of q.ps) if (p.two && !p.caught) p.n = rng.chance(0.5) ? 60 : -60;
@@ -252,7 +262,7 @@ export function settle(c: Ctx, q: Question, forced?: boolean) {
   const own = settlePledges(c, q, side), us = mine(w), told = [text];
   if (q.said) { known(w, us, q.said === side ? 1.5 : 0.5, q.said === side ? 1.5 : 0); told.push(q.said === side ? Math.abs(q.hand ?? 0) > 8 ? 'You were on the right side of it, and there are people who know what you did about it.' : 'You were on the right side of it.' : 'You were on the wrong side of it. People will remember where you stood, and some of them will like you for it.'); for (const p of alive(w, q)) if (Math.abs(p.n) > 45 && !p.hidden) remember(w, p.who, me(w).id, p.n * q.said > 0 ? { kind: 'esteem', act: 'v2_my_side', w: 6 } : { kind: 'slight', act: 'v2_other_side', w: 4 }); }
   told.push(...own); const seen = q.said || Math.abs(q.hand ?? 0) > 5 || own.length > 0 || (q.hood !== undefined && isHome(w, q.hood)) || (us && (q.a === us.id || q.b === us.id));
-  if (seen) tell(c, anew(c, 'v2:settled', ['That\'s settled', 'They\'ve made up their minds', 'The day came']), told.join('\n\n')); note(w, text, [x.n, x.m], q.hood === undefined ? 3 : 2, true, undefined, 'politics');
+  if (seen) tell(c, anew(c, 'v2:settled', ['That\'s settled', 'They\'ve made up their minds', 'The day came']), told.join('\n\n')); note(w, text, [x.n, x.m], q.hood === undefined ? 3 : 2, true, headFor(w, q, x, text, yes), 'politics');
 }
 export function daily(c: Ctx) {
   const { w } = c, t = v2(w).town; if (!t) return;

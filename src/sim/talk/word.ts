@@ -64,7 +64,7 @@ export function endWord(c: Ctx, x: Word, end: 'kept' | 'broken' | 'void') {
     remember(w, to.id, by.id, { kind: 'bond', act: 'kept_word', w: 5 + 4 * n });
     honour(by, n);
     WORDS[x.what]?.onKept?.(c, x);
-    if (by.id === you && n >= 2) chron(w, { kind: 'life', text: `${nm(by)} had given ${nm(to)} ${his(by)} word ${wordText(w, x)}, and kept it.`, people: [by.id, to.id], houses: [by.houseId], weight: 1, public: false });
+    if (by.id === you && n >= 2) chron(w, { kind: 'life', text: `You had given ${nm(to)} your word ${wordText(w, x)}, and you kept it.`, people: [by.id, to.id], houses: [by.houseId], weight: 1, public: false });
     return;
   }
   remember(w, to.id, by.id, { kind: 'betrayal', act: 'broke_word', w: 7 + 5 * n });
@@ -79,7 +79,7 @@ export function endWord(c: Ctx, x: Word, end: 'kept' | 'broken' | 'void') {
     remember(w, id, by.id, { kind: 'slight', act: 'broke_word_to_kin', w: 2 + 2 * n, victim: to.id });
     told++;
   }
-  chron(w, { kind: 'life', text: `${nm(by)} gave ${nm(to)} ${his(by)} word ${wordText(w, x)}. The day came and went.`, people: [by.id, to.id], houses: [by.houseId, to.houseId], weight: n >= 2 ? 2 : 1, public: false });
+  chron(w, { kind: 'life', text: `${by.id === you ? 'You' : nm(by)} gave ${to.id === you ? 'you' : nm(to)} ${by.id === you ? 'your' : his(by)} word ${wordText(w, x)}. The day came and went.`, people: [by.id, to.id], houses: [by.houseId, to.houseId], weight: n >= 2 ? 2 : 1, public: false });
 }
 
 /** Hooks the letters bind (letters.ts), so this file stays at the bottom of the pile. */

@@ -232,7 +232,7 @@ function resolveOp(c: Ctx, op: Operation, o: Outfit, leader: Person, v: Venue | 
       o.cash -= spend;
       moveSentiment(w, hood, o.id, spend / 120, 0);
       w.hoodState[hood].heat *= 0.8;
-      if (rng.chance(0.3)) chron(w, { kind: 'generosity', text: `${cap(o.name)} paid for a new roof on the church in ${w.hoods[hood].name}, and turkeys went up the stairs of every building on ${rng.pick(w.hoods[hood] ? [w.hoods[hood].name] : ['the block'])} at Christmas. The priest said a Mass for the donors, who were not named.`, people: [], houses: [], weight: 2, public: true });
+      if (rng.chance(0.3)) chron(w, { kind: 'generosity', head: `A new roof from ${o.name}`, text: `${cap(o.name)} paid for a new roof on the church in ${w.hoods[hood].name}, and turkeys went up the stairs of every building on ${rng.pick(w.hoods[hood] ? [w.hoods[hood].name] : ['the block'])} at Christmas. The priest said a Mass for the donors, who were not named.`, people: [], houses: [], weight: 2, public: true });
       finish(op, 'done');
       break;
     }
