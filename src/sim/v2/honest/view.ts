@@ -20,6 +20,7 @@ import { priceWord, record, roomFor } from './stores';
 import { endingWord, yearsLeft } from './turn';
 import type { ShopV2, Side } from './types';
 
+type Other = ReturnType<typeof import('../fiddle/fiddle').fiddleView>;
 /** Anything else that has something to show on a shop's page adds it here, under a name of its own. */
 const MORE: ((z: Z, s: ShopV2) => Record<string, unknown> | undefined)[] = [];
 export const addToPage = (f: (typeof MORE)[number]) => { if (!MORE.includes(f)) MORE.push(f); };
@@ -68,7 +69,7 @@ function shopView(z: Z, s: ShopV2) {
     books: last ? { sales: last.sales, goods: last.goods, wages: last.wages, rent: last.rent, tax: last.tax, other: last.other, net: last.net, why: last.why } : undefined,
     ...people(z, s), stores: stores(w, s), ...standing(w, s), ups: s.ups.map((u) => UP[u]?.label ?? u), rival: s.rival ? { name: cap(s.rival.name), found: !!s.rival.found, word: s.rival.hard > 35 ? 'Cheaper than you, and it doesn\'t seem to need the money' : 'Still there' } : undefined,
     order: orderView(w, s), acts: { mind: offers(z, s.id, ...shopActs.mind), day: offers(z, s.id, ...shopActs.day), people: offers(z, s.id, ...shopActs.people), stores: offers(z, s.id, ...shopActs.stores), grow: offers(z, s.id, ...shopActs.grow) }, rivalActs: s === first(w) ? offers(z, 0, 'hh.rival') : [],
-    ...Object.assign({}, ...MORE.map((f) => f(z, s))) as { back?: ReturnType<typeof backView> },
+    ...Object.assign({}, ...MORE.map((f) => f(z, s))) as { back?: ReturnType<typeof backView>; other?: Other },
   };
 }
 export function honestView(z: Z) {

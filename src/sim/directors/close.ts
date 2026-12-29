@@ -37,6 +37,8 @@ export const RING = {
   men: (w, p) => Object.values(w.people).filter((q) => q.capo === p.id || q.sponsor === p.id),
   /** No blood, but they think the world of each other. */
   friends: (w, p) => Object.values(w.rels).filter((r) => r.a === p.id && r.f.affection > 25 && feel(w, r.b, p.id).affection > 25).map((r) => w.people[r.b]).filter((q) => q && !kinWord(w, p, q)),
+  /** Somebody from his own outfit. It's the widest there is, for a part that has to be filled. */
+  mates: (w, p) => (p.outfitId === null ? [] : Object.values(w.people).filter((q) => q.outfitId === p.outfitId)),
 } satisfies Record<string, Ring>;
 
 /** Why he can't be the one. `of` is whoever the part is close to. */

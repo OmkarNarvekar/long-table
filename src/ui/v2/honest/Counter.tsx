@@ -5,11 +5,12 @@ import type { Page } from '../../../sim/v2/named';
 import { Hover, money, PersonLink, Portrait, typo } from '../../components';
 import { Acts, cap, count, Gauge, Log, Tabs, useTab, W, type Row } from '../bits';
 import { Back } from './Back';
+import { Other } from '../fiddle/Other';
 
 export type HonestPage = Exclude<NonNullable<ReturnType<typeof honestView>>, { none: true }>;
 export type V = Page<HonestPage>;
 type S = V['shops'][number];
-type Part = 'books' | 'people' | 'stores' | 'grow' | 'back';
+type Part = 'books' | 'people' | 'stores' | 'grow' | 'back' | 'other';
 
 export const Face = ({ v, id, t, low, children }: { v: V; id: number; t: ReactNode; low?: boolean; children?: ReactNode }) => (v.refs[id] ? <div><Portrait p={v.refs[id]} size={42} /><div><PersonLink p={v.refs[id]} /><div className={`small ${low ? 'blood' : 'muted'}`}>{t}</div>{children}</div></div> : null);
 const line = (k: Row['k'], n: number, out = false): Row => ({ k, v: money(out ? -n : n) });
@@ -18,7 +19,7 @@ const Label = ({ children }: { children: ReactNode }) => <div className="small m
 export function Shops({ v }: { v: V }) {
   const [at, setAt] = useTab<string>('shop-which', ''), [part, setPart] = useTab<Part>('shop-part', 'books'), s = v.shops.find((x) => String(x.id) === at) ?? v.shops[0];
   if (!s) return <p className="notice">You haven't got a shop at the moment. When you've saved a little, somebody will find you a stall.</p>;
-  const parts: { key: Part; label: ReactNode; n?: number }[] = [{ key: 'books', label: 'Books' }, { key: 'people', label: 'People', n: s.need > s.hands.length ? s.need - s.hands.length : undefined }, { key: 'stores', label: 'Stores' }, { key: 'grow', label: 'Its name' }, ...(s.back ? [{ key: 'back' as Part, label: 'Back' }] : [])], on = parts.some((p) => p.key === part) ? part : 'books';
+  const parts: { key: Part; label: ReactNode; n?: number }[] = [{ key: 'books', label: 'Books' }, { key: 'people', label: 'People', n: s.need > s.hands.length ? s.need - s.hands.length : undefined }, { key: 'stores', label: 'Stores' }, { key: 'grow', label: 'Its name' }, ...(s.back ? [{ key: 'back' as Part, label: 'Back' }] : []), ...(s.other ? [{ key: 'other' as Part, label: 'The other way' }] : [])], on = parts.some((p) => p.key === part) ? part : 'books';
   return (
     <section className="v2-shop">
       {v.shops.length > 1 && <div className="hs-row" role="tablist" aria-label="Which shop">{v.shops.map((x) => <button key={x.id} role="tab" aria-selected={x === s} onClick={() => setAt(String(x.id))}><b>{x.name}</b><span className={x.next < 0 ? 'blood' : ''}>{x.shut ? 'Shut' : `${money(x.next)} a month`}</span></button>)}</div>}
@@ -39,6 +40,7 @@ export function Shops({ v }: { v: V }) {
       {on === 'stores' && <Stores v={v} s={s} />}
       {on === 'grow' && <Grow v={v} s={s} />}
       {on === 'back' && s.back && <Back b={s.back} refs={v.refs} />}
+      {on === 'other' && s.other && <Other v={s.other} refs={v.refs} />}
     </section>
   );
 }

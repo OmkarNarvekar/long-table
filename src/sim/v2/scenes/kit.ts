@@ -5,9 +5,11 @@
 //
 // Nothing here knows any story. The Screenwriter (writer.ts) offers them, and other sub-directors can have stories of their own.
 import { Card, type CardDef } from '../../cards/card';
+import { asksFor } from '../../cards/say';
 import { Result, type Does } from '../../cards/results';
 import { Stage, type When } from '../../cards/stage';
 import { director, fact, Scene, type Cast, type Part } from '../../director';
+import { dayOf } from '../../calendar';
 import { free, isAlive, me, nid, v2, yearOf, type Ctx, type World } from '../kit';
 import type { RunV2, ScenesV2 } from './types';
 
@@ -46,22 +48,30 @@ export interface StoryDef {
   /** Years before the same story can be told again. */
   rests: number;
   weight?: number;
+  /** What the Back Room and the checks do first, so that there's something for it to be about. */
+  arranges?: (c: Ctx) => void;
   /** What is told if it can't go on. Mostly nothing: things come to nothing. */
   fades?: string;
 }
 
 /** A part that the scene can be played without. */
 const loose = (p: Part): Part => (p.optional ? p : Object.create(p, { optional: { value: true } }) as Part);
+/** And one that it can't, whatever the story could have begun without. */
+const firm = (p: Part): Part => (p.optional ? Object.create(p, { optional: { value: false } }) as Part : p);
 
 export class Chapter extends Card {
   constructor(readonly story: Story, readonly key: string, readonly own: ChapterDef) {
     const all = { ...story.def.cast, ...story.def.later };
-    super(`${story.id}_${key}`, { ...own, waits: null, cast: Object.fromEntries(Object.entries(all).map(([k, p]) => [k, own.with?.includes(k) ? p : loose(p)])) });
+    super(`${story.id}_${key}`, { ...own, waits: null, cast: Object.fromEntries(Object.entries(all).map(([k, p]) => [k, own.with?.includes(k) ? firm(p) : loose(p)])) });
+    const costs = Object.values(own.answers).flatMap((a) => (a.cost === undefined ? [] : [typeof a.cost === 'string' ? a.cost : a.cost[0]]));
+    for (const k of [...this.written().flatMap((l) => { const a = asksFor(l.line, this.parts); return [...a.uses.map((u) => u.key), ...a.whens.map((x) => x.replace('!', '').split(':')[0])]; }), ...costs]) if (this.parts[k] && ['note', 'sum'].includes(this.parts[k].of)) this.says.add(k);
   }
+  /** The sums and the words that it says. It works them out for itself: only people have to be asked for (`meets`). */
+  private readonly says = new Set<string>();
   protected get art() { return this.own.art ?? 'street'; }
   ready(c: Ctx, given: Cast): Cast {
     const x: Cast = { ...given, ...this.own.brings?.(c, given) };
-    for (const k of this.own.meets ?? []) if (x[k] === undefined) { const one = director.office.late(c, this.parts[k], x); if (one !== undefined) x[k] = one; }
+    for (const k of new Set([...this.own.meets ?? [], ...this.says])) if (x[k] === undefined) { const one = director.office.late(c, this.parts[k], x); if (one !== undefined) x[k] = one; }
     return this.looks(c, { ...x, me: c.w.player.charId });
   }
   open(c: Ctx, x: Cast): boolean {
@@ -151,6 +161,11 @@ export function moveOn(c: Ctx) {
 export class Then extends Result {
   constructor(readonly chapter: string, readonly after: readonly [number, number] = [0, 0]) { super(); }
   run(s: Stage) { const r = runOf(s.w, s.x.run); if (r) { r.next = this.chapter; r.day = s.w.day + s.rng.int(this.after[0], this.after[1]); } }
+}
+/** The next chapter, on a date that everybody will remember, or in a few weeks if that has gone by. */
+export class On extends Result {
+  constructor(readonly chapter: string, readonly year: number, readonly month: number, readonly date: number) { super(); }
+  run(s: Stage) { const r = runOf(s.w, s.x.run); if (r) { r.next = this.chapter; r.day = Math.max(s.w.day + 20, dayOf(this.year, this.month, this.date)); } }
 }
 /** Something that happens on a day, by itself. */
 export class Deed extends Result {

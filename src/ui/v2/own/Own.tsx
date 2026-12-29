@@ -6,11 +6,12 @@ import type { OwnView } from '../../../sim/v2/own/view';
 import { Hover, Loading, money, PersonLink, Portrait, typo } from '../../components';
 import { Acts, cap, Tabs, usePage, useTab, W } from '../bits';
 import { Glyph } from './Glyph';
+import { Owed } from '../owed/Owed';
 import './own.css';
 
 type V = Page<OwnView>;
 type Thing = V['sorts'][number]['things'][number];
-type Tab = 'things' | 'house' | 'shops' | 'talk';
+type Tab = 'things' | 'house' | 'shops' | 'owed' | 'talk';
 const Qual = ({ q }: { q: keyof typeof QUALS }) => <Hover tip={<><h5>{QUALS[q].label}</h5><div>{QUALS[q].tip}</div></>}>{QUALS[q].label}</Hover>;
 const Quals = ({ list }: { list: (keyof typeof QUALS)[] }) => (list.length ? <span className="own-quals">{list.map((q) => <span key={q}><Qual q={q} /></span>)}</span> : null);
 const Shows = ({ n }: { n: number }) => (n > 0 ? <span className="own-n" aria-label={`Adds ${n} to what you show`}>+{n}</span> : null);
@@ -110,10 +111,11 @@ export function V2Own() {
           <details><summary className="small">What pays you openly</summary><dl className="v2-need">{y.pays.map((x, i) => <div key={i}><dt>{typo(x.t)}</dt><dd>{money(x.n)}</dd></div>)}</dl><p className="small ink2"><W k="ownpays">Every month</W>, most of it goes towards explaining the rest.</p></details></div>
       </div>
       {y.loud > 0 && y.acts.length > 0 && <details className={`own-tell${y.n > 35 ? ' loud' : ''}`}><summary>Say something about the money</summary><Acts list={y.acts} refs={v.refs} art="papers" /></details>}
-      <Tabs label="What you have" on={tab} set={setTab} list={[{ key: 'things', label: 'Your things' }, { key: 'house', label: 'The house' }, { key: 'shops', label: 'The shops' }, { key: 'talk', label: 'What they say' }]} />
+      <Tabs label="What you have" on={tab} set={setTab} list={[{ key: 'things', label: 'Your things' }, { key: 'house', label: 'The house' }, { key: 'shops', label: 'The shops' }, { key: 'owed', label: 'Who owes what' }, { key: 'talk', label: 'What they say' }]} />
       {tab === 'things' && <Things v={v} shop={() => setTab('shops')} />}
       {tab === 'house' && <House v={v} />}
       {tab === 'shops' && <Dealers v={v} />}
+      {tab === 'owed' && <Owed />}
       {tab === 'talk' && <Talk v={v} />}
       <p className="small muted own-cash">You have {money(v.wealth)}.</p>
     </div>

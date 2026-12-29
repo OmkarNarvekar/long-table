@@ -14,7 +14,7 @@ const noticed = (how: string, label: string, hint: string): CheatDef => ({ label
 } });
 export const sceneLevers: { key: string; label: string; tip: string; cheats: Record<string, CheatDef> } = {
   key: 'scenes', label: 'SET PIECES', tip: 'Longer stories that were written beforehand, and wait for the right people. They usually come once in a few years.', cheats: {
-    ...Object.fromEntries(SET_PIECES.map((s): [string, CheatDef] => [s.id, { label: s.def.name ?? s.id, hint: s.def.about ?? 'It begins today, if the city has everybody that it needs.', can: (z) => here(z) ?? (canBegin(z.c, s) ? undefined : 'Not in this year, or you\'ve had it.'), run: (z) => (begin(z.c, s) ? 'It has begun.' : 'The city hasn\'t got everybody that it needs.') }])),
+    ...Object.fromEntries(SET_PIECES.map((s): [string, CheatDef] => [s.id, { label: s.def.name ?? s.id, hint: s.def.about ?? 'It begins today, if the city has everybody that it needs.', can: (z) => here(z) ?? (canBegin(z.c, s) ? undefined : 'Not in this year, or you\'ve had it.'), run: (z) => (s.def.arranges?.(z.c), begin(z.c, s) ? 'It has begun.' : 'The city hasn\'t got everybody that it needs.') }])),
     next: { label: 'The next chapter, now', hint: 'Don\'t wait the weeks out.', can: (z) => here(z) ?? (running(z) ? undefined : 'There\'s nothing going on.'), run: (z) => { const r = running(z)!; r.day = z.w.day; for (const d of r.due) d.day = Math.min(d.day, z.w.day + 1); tellNext(z.c, r); return 'It\'s on the desk.'; } },
     caught: noticed('caught', 'The Annex: you were caught', 'They come because of something you did badly.'),
     knew: noticed('knew', 'The Annex: you were too good', 'They come because of something you did well.'),

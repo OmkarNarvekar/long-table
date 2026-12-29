@@ -1,6 +1,7 @@
 // The Office: a consigliere with a book of favours, a Pencil who runs the Upstairs, and the men at the desks. It is where a
 // family's money is made safe and made to grow. A good one lifts every racket the outfit has; a bad one sounds just as sure of
 // himself. The men elect the Pencil. The Bag Men are a different road and belong to the consigliere.
+import { lawIncome } from './firm/vote';
 import { isPicked, crewMen } from '../crews';
 import { evOpt as opt } from '../events';
 import { director } from '../director';
@@ -36,7 +37,7 @@ export function income(w: World, oid: number, racket: string, hood: number): num
   const g = orgOf(w, o), scale = { 1: 1, 2: 0.7, 3: 0.35, 4: 0 }[g.tier], f = v2(w).offices[oid];
   let m = 1 + scale * (((f?.counts.grade ?? 45) - 45) / 55) * 0.2;
   for (const r of Object.values(w.v2.offices)) for (const s of r.schemes) if (s.hood === hood && s.until > w.day) { const d = SCHEMES.find((x) => x.key === s.key)!; if (r === f && (d.racket === 'all' || d.racket.includes(racket as never))) m += s.gain; else if (r !== f && d.hurts?.includes(racket as never)) m -= s.gain * 0.6; }
-  return Math.max(0.5, m);
+  return Math.max(0.35, m + lawIncome(w, racket));
 }
 const steady = (p: Person) => (has(p, 'coward') ? 14 : 0) + (has(p, 'content') ? 8 : 0) + (has(p, 'patient') ? 4 : 0) + (has(p, 'shy') ? 4 : 0) - (has(p, 'ambitious') ? 12 : 0) - (has(p, 'hothead') ? 8 : 0);
 /** Who would take the quieter road: careful men, men who have been frightened, and old ones without the juice for a crew. */
