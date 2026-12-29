@@ -3,7 +3,7 @@ import { YEAR } from './calendar';
 import type { BloodFeud, Memory, Person, World } from './types';
 import { age, chron, ensureIndex, getRel, has, hatred, hatredOf, houseMembers, isAlive, nid, P, skill, type Ctx } from './world';
 import { grudgeHeir } from './memory';
-import { nm, he, his, him, He, yearOfDay, first } from './text';
+import { nm, he, his, him, He, yearOfDay, first, folk } from './text';
 
 let feudKey = '';
 let feudIdx = new Map<string, BloodFeud>();
@@ -17,8 +17,8 @@ export function activeFeud(w: World, h1: number, h2: number): BloodFeud | undefi
   return f && !f.ended ? f : undefined;
 }
 
-/** Blood between houses. Fed by killings, ended by a sit-down, a marriage, extinction or a deathbed. */
-export function feedFeud(c: Ctx, wronged: number, culprit: number, cause: string, death: boolean): BloodFeud | undefined {
+/** Blood between houses. Fed by killings, ended by a sit-down, a marriage, extinction or a deathbed. `over` is whoever was killed. */
+export function feedFeud(c: Ctx, wronged: number, culprit: number, cause: string, death: boolean, over?: number): BloodFeud | undefined {
   const { w } = c;
   if (wronged === culprit) return undefined;
   const hw = w.houses[wronged], hc = w.houses[culprit];
@@ -31,7 +31,7 @@ export function feedFeud(c: Ctx, wronged: number, culprit: number, cause: string
     w.feuds.push(f);
     w.metrics.feudsStarted++;
     chron(w, {
-      kind: 'feud', head: `Blood between the ${hw.name}s and the ${hc.name}s`,
+      kind: 'feud', about: over, head: `Blood between the ${folk(hw.name)} and the ${folk(hc.name)}`,
       text: `There is blood now between the ${hw.name} family and the ${hc.name} family. It began with ${cause}. The old people on both sides have stopped going to the same church.`,
       people: [], houses: [wronged, culprit], weight: 4, public: true,
     });
@@ -49,9 +49,9 @@ export function endFeud(c: Ctx, f: BloodFeud, reason: NonNullable<BloodFeud['end
   const years = Math.max(1, Math.round((w.day - f.started) / YEAR));
   const dead = f.deaths.a + f.deaths.b;
   const heads: Record<string, string> = {
-    sitdown: `The ${A.name}s and the ${B.name}s sit down`,
-    marriage: `A wedding ends the ${A.name}–${B.name} feud`,
-    extinction: `The ${A.name}–${B.name} feud ends with the last of a line`,
+    sitdown: `The ${folk(A.name)} and the ${folk(B.name)} sit down`,
+    marriage: `A wedding ends the feud of ${A.name} and ${B.name}`,
+    extinction: `The feud of ${A.name} and ${B.name} ends with the last of a line`,
     forgiveness: `A deathbed forgiveness`,
     faded: `An old feud, quietly over`,
   };
@@ -201,7 +201,7 @@ export function passVendetta(c: Ctx, dead: Person) {
     } else {
       p.vendetta = undefined;
       chron(w, {
-        kind: 'nemesis_end', head: 'Cheated of it',
+        kind: 'nemesis_end', head: `${nm(p)} is too late for ${nm(dead)}`,
         text: `${nm(dead)} died before ${nm(p)} could reach ${him(dead)}. ${nm(p)} went to the funeral and stood at the back, and nobody could read ${his(p)} face.`,
         people: [p.id, dead.id], houses: [p.houseId, dead.houseId], weight: 2, public: false,
       });

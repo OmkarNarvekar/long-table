@@ -3,13 +3,13 @@
 // or a clipping names gets placed, whoever wrote it.
 import type { Decision, Person, World } from './types';
 import { age, ensureIndex, isAlive, isAway, isInside, isLawman, kinLabel, kinWord, P } from './world';
-import { first, nm, roleLabel } from './text';
+import { an, first, nm, roleLabel } from './text';
 import { members } from './outfits';
 
 /** A person a piece of writing names: what the page calls him, and who he is to the player. */
 export interface NamedRef { id: number; name: string; tag: string; match: string[] }
 
-const a = (s: string) => `${/^[aeiou]/i.test(s) ? 'an' : 'a'} ${s}`;
+const a = (s: string) => `${an(s)} ${s}`;
 
 /** A few words on who somebody is to the player: enough to place the name. */
 export function tagFor(w: World, pl: Person, p: Person): string {
@@ -45,6 +45,8 @@ export function tagFor(w: World, pl: Person, p: Person): string {
   if (p.role === 'homemaker' && p.sex === 'f') return `a ${late}housewife${w.hoods[p.hood] ? ` in ${w.hoods[p.hood].name}` : ''}`;
   const role = roleLabel(p, w);
   const hood = w.hoods[p.hood]?.name;
+  // (nobody is "a retired")
+  if (/^(retired|out of work)$/.test(role)) return late ? `late of ${hood ?? 'the city'}` : `${role}${hood ? ` in ${hood}` : ''}`;
   return `${late}${a(role)}${hood ? ` in ${hood}` : ''}`.replace(/^late a/, 'a late').replace(/^late an/, 'a late');
 }
 

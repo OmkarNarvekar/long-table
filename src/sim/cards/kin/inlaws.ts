@@ -37,7 +37,9 @@ const foeOf = (s: Stage) => {
   return war && o ? s.w.outfits[war.a === o.id ? war.b : war.a] : undefined;
 };
 const sent = (s: Stage) => {
-  const u = union(s)!, war = s.w.wars.find((y) => y.id === s.n('war') && !y.ended), o = theirOutfit(s, u), own = myOutfit(s);
+  // the marriage may have ended while the letter lay on the table
+  const u = union(s); if (!u) return undefined;
+  const war = s.w.wars.find((y) => y.id === s.n('war') && !y.ended), o = theirOutfit(s, u), own = myOutfit(s);
   return !war || !o || !own || (war.a !== o.id && war.b !== o.id) ? undefined : { u, war, o, own };
 };
 const men: When = 'what:men';

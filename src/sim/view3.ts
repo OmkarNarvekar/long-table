@@ -406,7 +406,7 @@ export interface PlaceView {
 }
 
 export interface YardView {
-  you?: { prison: string; since: string; until: string; pretrial: boolean; juice: number; job?: string; crime: string; parole?: string; actions: BizView[]; inmates: { ref: PersonRef; crime: string; until: string; juice: number; side: string; tag?: string }[]; rounds: RoundsView; place?: PlaceView };
+  you?: { prison: string; since: string; until: string; pretrial: boolean; juice: number; job?: string; crime: string; /** The month the parole board would first see him. */ parole?: string; /** It would see him now. */ board?: boolean; actions: BizView[]; inmates: { ref: PersonRef; crime: string; until: string; juice: number; side: string; tag?: string }[]; rounds: RoundsView; place?: PlaceView };
   prisons: { key: string; name: string; tension: number; kitchen?: string; laundry?: string; riots: number; ours: number; total: number }[];
   ours: { ref: PersonRef; prison: string; crime: string; until: string; pretrial: boolean }[];
 }
@@ -426,7 +426,7 @@ function roundsView(w: World, pl: Person, src: ReturnType<typeof sources>): Roun
       const t = treatOf(w, pl, p, guard);
       return { ref: ref(w, p, src), guard, treat: t.t, pri: t.pri, custom: t.custom, note: guard ? 'the guard' : p.outfitId !== null && p.outfitId === pl.outfitId ? 'one of ours' : p.outfitId !== null ? (w.outfits[p.outfitId]?.name ?? '') : '' };
     }),
-    log: roundsLog(w, pl.inside?.job),
+    log: roundsLog(w, pl.inside?.job).slice(0, 15),
   };
 }
 
@@ -459,7 +459,7 @@ export function yardView(w: World): YardView {
     const here = all.filter((x) => x.inside!.prison === ins.prison && x.id !== pl.id);
     view.you = {
       prison: PRISON_NAME(ins.prison), since: fmtMonth(ins.since), until: fmtMonth(ins.until), pretrial: !!ins.pretrial, juice: Math.round(ins.juice), job: ins.job, crime: ins.crime,
-      parole: ins.parole !== undefined ? fmtMonth(ins.parole) : undefined, actions: prisonActions(w),
+      parole: ins.parole !== undefined && ins.parole > w.day ? fmtMonth(ins.parole) : undefined, board: ins.parole !== undefined && ins.parole <= w.day || undefined, actions: prisonActions(w),
       rounds: roundsView(w, pl, src),
       place: placeView(w, pl, src),
       inmates: here.sort((a, b) => b.inside!.juice - a.inside!.juice).slice(0, 24).map((x) => ({ ref: ref(w, x, src), crime: x.inside!.crime, until: fmtMonth(x.inside!.until), juice: Math.round(x.inside!.juice), side: oid !== null && x.outfitId === oid ? 'ours' : x.outfitId !== null ? (w.outfits[x.outfitId]?.name ?? 'another outfit') : '', tag: roundsTag(w, pl, x) })),

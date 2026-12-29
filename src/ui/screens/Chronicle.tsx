@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { BookChapter, BookView } from '../../sim/epilogue';
 import type { ChronicleView, HouseView } from '../../sim/viewtypes';
-import { Loading, Named, typo, useNav } from '../components';
+import { Loading, Named, typo, useNav, useSpot } from '../components';
 import { useQuery } from '../hooks';
 import { FamilyTree } from './House';
 
@@ -17,19 +17,21 @@ export function Clip({ e }: { e: ChronicleView }) {
 
 type View = 'book' | 'record';
 
-// the routine write-ups of your own jobs are the bulk of the clutter, so they start hidden
+// the ordinary jobs, the errands and the people you sat down with are the bulk of the clutter, so they start hidden
 const JOBS_KEY = 'longtable.chronicle.jobnotes';
-function useJobNotes(): [boolean, (v: boolean) => void] {
+/** Whether they are shown, a way to say so for good, and a way to show them for this one visit. */
+function useJobNotes(): [boolean, (v: boolean) => void, () => void] {
   const [on, setOn] = useState(() => { try { return localStorage.getItem(JOBS_KEY) === '1'; } catch { return false; } });
-  return [on, (v) => { setOn(v); try { localStorage.setItem(JOBS_KEY, v ? '1' : '0'); } catch { /* private mode */ } }];
+  return [on, (v) => { setOn(v); try { localStorage.setItem(JOBS_KEY, v ? '1' : '0'); } catch { /* private mode */ } }, () => setOn(true)];
 }
 function JobToggle({ on, set }: { on: boolean; set: (v: boolean) => void }) {
-  return <button className={on ? 'on' : ''} aria-pressed={on} title="The routine write-up of each ordinary job. Big scores still make the paper." onClick={() => set(!on)}>{on ? 'Job notes: shown' : 'Job notes: hidden'}</button>;
+  return <button className={on ? 'on' : ''} aria-pressed={on} title="What you did from day to day: the ordinary jobs, the errands, and who you sat down with. Big scores still make the paper." onClick={() => set(!on)}>{on ? 'Everyday business: shown' : 'Everyday business: hidden'}</button>;
 }
 
 export function ChronicleScreen() {
   const [view, setView] = useState<View>('book');
   const nav = useNav();
+  useSpot<View>(['book', 'record'], setView);
   return (
     <div className={view === 'book' ? 'chron-screen book-mode' : 'chron-screen'}>
       <div className="chron-bar no-print">
@@ -54,7 +56,9 @@ type Filter = 'all' | 'mine' | 'front';
 function Record() {
   const [filter, setFilter] = useState<Filter>('all');
   const [limit, setLimit] = useState(150);
-  const [jobs, setJobs] = useJobNotes();
+  const [jobs, setJobs, showJobs] = useJobNotes();
+  // the ways here from the Morning Paper: his own doings, or all of it, and either way with the everyday ones that it counted
+  useSpot(['did', 'whole'], (k) => { if (k === 'did') setFilter('mine'); showJobs(); });
   const entries = useQuery<ChronicleView[]>({ q: 'chronicle', limit, mineOnly: filter === 'mine', minWeight: filter === 'front' ? 3 : undefined, noJobs: !jobs }, [filter, limit, jobs]);
   if (!entries) return <Loading what="Pulling the clippings" />;
   const byYear = new Map<number, ChronicleView[]>();

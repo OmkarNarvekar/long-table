@@ -378,6 +378,8 @@ export interface Venue {
   ask?: { who: number; k: string; since: number; due: number };                         // it is, or was, run properly by the player (house.ts)
   /** A real shop in front of the racket (places/front.ts), and the day until which City Hall won't hear of another. */
   shop?: import('./places/types').Shopfront;
+  /** The people who pay here, by name, in a place that the player runs himself (sim/lists). */
+  names?: import('./lists/types').PayList;
   barred?: number;
   pension?: number;                         // a dead man's family has an envelope out of it every month (see gather/)
 }
@@ -744,7 +746,9 @@ export interface ChronicleEntry {
   weight: number;           // 1 (small) to 5 (front page)
   public: boolean;          // would the street know
   outfit?: number;          // talk that goes round one outfit: every man in it hears it, whoever it is about
+  about?: number;           // the story goes on from something that happened to this person, who isn't the first of `people`: whose chair it was, whose blood
   cheat?: boolean;
+  told?: boolean;           // the player had it to his face as it happened (a button's reply, a letter), so it is in the record and not in the paper
 }
 
 /** A story that runs for months or years between people. Each one has a stage, a day the next thing happens, and a log of what has been said. */
@@ -1271,13 +1275,14 @@ export interface LawState {
 
 export type RoundsFocus = 'quiet' | 'standing' | 'earn' | 'safe' | 'balanced';
 export type RoundsTreat = 'threaten' | 'protect' | 'aloof' | 'neutral' | 'fawn' | 'leave';
-export interface RoundsEntry { d: number; a?: string; p?: { id: number; k: string }; stop?: string }
+export interface RoundsEntry { d: number; a?: string; p?: { id: number; k: string }; stop?: string; /** his juice at the end of it */ j?: number }
 export interface RoundsState {
   on: boolean;
   warnSeen?: number;
   cardSeen?: number;
   holeSeen?: number;
   lockSeen?: number;
+  riotSeen?: number;
   focus: RoundsFocus;
   /** What the player chose for a man; anybody not here gets the default for how the player stands with him. */
   treat: Record<number, { t: RoundsTreat; pri: 1 | 2 | 3 }>;

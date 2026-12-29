@@ -248,6 +248,7 @@ export function aimChoices(w: World, lead: number): CrewAim[] {
   if (near !== undefined) out.push({ ...base, kind: 'take', hood: near, goal: 1 });
   return out;
 }
+const lowFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 export function aimLine(w: World, a: CrewAim): string {
   const hood = a.hood !== undefined ? w.hoods[a.hood]?.name ?? 'the neighbourhood' : '';
   switch (a.kind) {
@@ -307,8 +308,7 @@ function settleAim(c: Ctx, lead: Person, s: CrewState) {
   const mineCrew = leadOf(pl) === lead.id;
   s.tight = clamp(s.tight + (met ? 8 : -3), 0, 100);
   if (!mineCrew) return;
-  const what = aimLine(w, a);
-  const low = what.charAt(0).toLowerCase() + what.slice(1);
+  const low = lowFirst(aimLine(w, a));
   let text: string;
   if (lead.id === pl.id) {
     if (met) for (const x of crewMen(w, lead.id)) remember(w, x.id, pl.id, { kind: 'esteem', act: 'met_the_aim', w: 5 });
@@ -319,7 +319,7 @@ function settleAim(c: Ctx, lead: Person, s: CrewState) {
     text = met ? `${nm(lead)} asked one thing of the crew this season: ${low}. It's done. ${helped ? `${He(lead)} knows how much of it was you.` : `${He(lead)} also knows who had nothing to do with it.`}`
       : `${nm(lead)} asked one thing of the crew this season: ${low}. It didn't happen. ${He(lead)} read the paper through the whole of dinner.`;
   }
-  chron(w, { kind: 'notice', text, people: [lead.id], houses: [w.player.houseId], weight: 1, public: false });
+  chron(w, { kind: 'notice', head: `The crew's aim, ${met ? 'done' : 'missed'}: ${low}`, text, people: [lead.id], houses: [w.player.houseId], weight: 1, public: false });
 }
 
 /** The crew was asked to take a place: a man of it who is not the player goes and has a word with the owner. */
@@ -625,7 +625,7 @@ export function crewsMonthly(c: Ctx, month: number) {
     else {
       s.aim = pick;
       const k = w.people[mineLead!];
-      chron(w, { kind: 'notice', text: `${nm(k)} had the crew in the back room on Sunday and said there was one thing ${he(k)} wanted by the end of the season. ${aimLine(w, pick)}.`, people: [k.id], houses: [w.player.houseId], weight: 1, public: false });
+      chron(w, { kind: 'notice', head: `The crew's aim: ${lowFirst(aimLine(w, pick))}`, text: `${nm(k)} had the crew in the back room on Sunday and said there was one thing ${he(k)} wanted by the end of the season. ${aimLine(w, pick)}.`, people: [k.id], houses: [w.player.houseId], weight: 1, public: false });
     }
   }
   if (isInside(w, pl)) return;

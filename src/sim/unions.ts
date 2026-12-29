@@ -8,7 +8,7 @@ import { infl } from './kit';
 import { atWar, sitDown, warsOf } from './ops';
 import { members } from './outfits';
 import { liveOutfits } from './family';
-import { first, He, his, nm } from './text';
+import { first, folk, He, his, nm } from './text';
 import type { Outfit, Person, Rank, Union, War, World } from './types';
 import { age, bumpGen, chron, feel, forgetHouseMembers, houseMembers, isAlive, isInside, nid, P, remember, type Ctx } from './world';
 
@@ -166,7 +166,7 @@ export function unionsMonthly(c: Ctx) {
     if (war) warAcross(c, u, war, oa, ob);
     if (u.hold < 3) {
       endUnion(w, u, 'The two families stopped pretending.');
-      if (mySide(w, u) || m.standing >= 40) chron(w, { kind: 'marriage_end', text: `The ${w.houses[u.a].name}s and the ${w.houses[u.b].name}s are still married, on paper. ${nm(speaker(w, u.b))} sent back the christening spoons.`, people: [m.id, f.id], houses: [u.a, u.b], weight: 2, public: true });
+      if (mySide(w, u) || m.standing >= 40) chron(w, { kind: 'marriage_end', text: `The ${folk(w.houses[u.a].name)} and the ${folk(w.houses[u.b].name)} are still married, on paper. ${nm(speaker(w, u.b))} sent back the christening spoons.`, people: [m.id, f.id], houses: [u.a, u.b], weight: 2, public: true });
       continue;
     }
     if (mySide(w, u) && manual(w) && !war && w.day - (u.wants ?? u.day) > 540 && u.hold >= 30 && rng.chance(0.045)) theyAsk(c, u);

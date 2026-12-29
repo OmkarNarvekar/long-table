@@ -5,6 +5,7 @@ import { MORE_LINES } from '../text';
 import { MEMORIES } from './data/memories';
 import { extend, type Extension } from '../ext';
 import { registerSpecs, evOpt } from '../events';
+import { paper } from '../paper';
 import type { CallCount } from '../viewtypes';
 import type { World } from '../types';
 import { above, teach, v2, zOf, perform, type Ctx, type Part } from './kit';
@@ -34,6 +35,10 @@ const second: Extension = {
       v2_note: { title: (_c, x) => String(x.title), text: (_c, x) => String(x.text), options: () => [evOpt('ok', 'Put it away')], resolve: () => {} },
       v2_teach: { title: (_c, x) => String(x.title), text: (_c, x) => String(x.text), options: () => [evOpt('ok', 'I see'), evOpt('skip', 'I\'ll work it out', 'No more of these explanations.')], resolve: (c, _x, k) => { if (k === 'skip') (c.w.v2!.taught.all = c.w.day); } },
     }, { v2_note: 'notices' });
+    paper.knows({
+      politics: { one: 'a turn in politics', many: 'turns in politics' },
+      cycle: { one: 'a change in the weather', many: 'changes in the weather' },
+    });
     for (const p of PARTS) { p.wire?.(); Object.assign(pages, p.pages); Object.assign(commands, p.commands); }
   },
   prepare: (o) => ({ ...o, lightPopulation: Math.max(o.lightPopulation ?? 0, 3300) }),

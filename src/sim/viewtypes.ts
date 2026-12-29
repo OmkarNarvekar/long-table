@@ -272,6 +272,51 @@ export interface HubShop {
   pays?: string; ours: boolean;
 }
 
+// ---------------------------------------------------------------- the paper on the right (paper/)
+
+/** One item: a line to take in at a glance, and the story under it. */
+export interface PaperItem {
+  id: number;
+  line: string;
+  /** The line is a headline of its own, and not the first words of the story. */
+  headed: boolean;
+  text: string;
+  /** At the head of the page only: as much of the story as is shown under the headline before it is pressed, and whether there is more. */
+  brief?: string;
+  cut?: boolean;
+  when: string;
+  /** 0 this week, 1 this month, 2 before that. */
+  age: 0 | 1 | 2;
+  /** Who it is about, to the player: "your cousin", "the underboss". */
+  tag?: string;
+  who?: NamedRef[];
+  /** The rest of the same story, newest first. */
+  more?: PaperItem[];
+}
+/** A part of the page. `also` counts what there was no room for. */
+export interface PaperPart { key: string; title: string; tip: string; items: PaperItem[]; also?: string; none?: string }
+/** The way to a page: what the link says, and where on the page it leads. Any tab or fold there that goes by one of the names in `at` opens. */
+export interface PaperPage { key: string; label: string; at?: string[] }
+/** Something that runs by itself, in a line. `terms` are the words in it that have a helper, by their names in the glossary, and `log` is what
+ *  the way into its log says, if it keeps one. */
+export interface PaperRun { key: string; label: string; tip: string; line: string; terms?: Record<string, string>; page?: PaperPage; log?: string }
+export interface PaperRow { head: string; text: string }
+export interface PaperView {
+  lead?: PaperItem;
+  parts: PaperPart[];
+  runs: PaperRun[];
+  /** One of them has stopped the clock. */
+  stop?: { text: string; page?: PaperPage };
+  /** How many things the player did himself this month. */
+  did: number;
+  /** The newest clipping that is close to him, by its number: how a small screen knows there is something new behind the button. */
+  fresh: number;
+  /** The last thing in his own house that makes a noise. */
+  sound?: { id: number; play: 'shot' | 'toll' };
+}
+/** What is unfolded: more items, or the lines of a log. */
+export interface PaperMore { items?: PaperItem[]; rows?: PaperRow[]; /** How many more there are, that are not shown here. */ left?: number }
+
 /** How many people on a page are waiting on the player, for the number beside its name. */
 export interface CallCount { n: number; soon: boolean; lines: { who: string; text: string; tie?: string }[] }
 
@@ -281,7 +326,7 @@ export interface Summary {
   houseName: string;
   pending: DecisionView[];
   chronCount: number;
-  lastEntries: ChronicleView[];
+  paper?: PaperView;
   version: number;
   gameOver: boolean;
   /** The book is closed: the hundred years are up, or the last of the house is dead. `shown` once the last chapter has been put in front of the player. */
@@ -505,6 +550,8 @@ export interface InHandView {
   base: number; take: number; pct: number; heat: number; lines: HouseLine[]; pace: 'quiet' | 'steady' | 'squeeze';
   /** What stands in front of it, or could. */
   front: import('./places/front').FrontView; frontKeeper?: PersonRef;
+  /** The people who pay there, where the trade lives off people with names, and their faces. */
+  names?: import('./lists/list').ListView; nameRefs: Record<number, PersonRef>;
   cond: number; reg: number; regLabel: string; till: number; upkeep: number;
   trend: { cond: number; reg: number }; year: number[]; net: number; past: number[];
   mgr?: { ref: PersonRef; you: boolean; pit: boolean; level: number; word: string; next?: number; xp: number; way?: string };

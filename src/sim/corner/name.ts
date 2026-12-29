@@ -135,7 +135,7 @@ export function writeRule(c: Ctx, k: string): string {
   (w.rules ??= []).push({ k, day: w.day, by: me(w).id, until: w.day + 32 * YEAR });
   deed(w, { reach: 15, love: k === 'share' ? 8 : 0, clean: k === 'quiet' || k === 'powder' ? 5 : 0 });
   mark(w, `The families sat down, and it was agreed: ${x.line}.`);
-  chron(w, { kind: 'law', text: `The heads of the families met at a hotel in the mountains, and the snow was bad, and it was settled that ${x.line}. It was ${nm(me(w))} who said it, and the others who nodded.`, people: [me(w).id], houses: [me(w).houseId], weight: 4, public: true });
+  chron(w, { kind: 'commission', head: 'The heads of the families agree on a rule', text: `The heads of the families met at a hotel in the mountains, and the snow was bad, and it was settled that ${x.line}. It was ${nm(me(w))} who said it, and the others who nodded.`, people: [me(w).id], houses: [me(w).houseId], weight: 4, public: true });
   return `There were nine of them, and the hotel had run out of veal. You said it once, in an ordinary voice. The eldest looked round the table to see who'd argue, and nobody was looking at him. They were looking at you. It's a rule now, and it'll outlive some of you.`;
 }
 /** What it cost, for a letter that ends in money. */

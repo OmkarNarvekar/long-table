@@ -93,7 +93,7 @@ function weekly(c: Ctx) {
   if (isAlive(p)) snap(w);
   const d = v2(w).days; if (!d || d.done || !isAlive(p) || age(w, p) < 14 || w.pending.length) return;
   if (d.next <= w.day && d.stage < STAGES.length) { cast(c, d); const st = STAGES[d.stage++], n = Math.floor(rng.next() * st.scenes.length); d.next = STAGES[d.stage] ? Math.max(w.day + 9, d.since + STAGES[d.stage].day) : d.until; raise(c, 'v2_days', { st: d.stage - 1, n }); return; }
-  if (d.stage >= STAGES.length && w.day >= d.until) { if (d.signs >= 3 || w.day - d.since > 700) { d.done = true; const o = mine(w); known(w, o, 8 + (100 - d.lost) / 8, 6); note(w, `People have stopped saying whose child ${nm(p)} is.`, [p], 2, true, `${p.first}`); storyLine(w, 'They use your own name now.'); tell(c, 'Your own name', words(w, rng.pick(NAMED), d)); } else { d.until = w.day + 90; d.signs++; tell(c, 'A hundred days', words(w, NOT_YET, d)); } return; }
+  if (d.stage >= STAGES.length && w.day >= d.until) { if (d.signs >= 3 || w.day - d.since > 700) { d.done = true; const o = mine(w); known(w, o, 8 + (100 - d.lost) / 8, 6); note(w, `People have stopped saying whose child ${nm(p)} is.`, [p], 2, true, `${nm(p)} has a name of ${his(p)} own`); storyLine(w, 'They use your own name now.'); tell(c, 'Your own name', words(w, rng.pick(NAMED), d)); } else { d.until = w.day + 90; d.signs++; tell(c, 'A hundred days', words(w, NOT_YET, d)); } return; }
   const dad = w.people[d.dad]; if (d.how === 'down' && isAlive(dad) && rng.chance(0.05)) raise(c, 'v2_oldman', { n: Math.floor(rng.next() * OLD_MAN.length) });
 }
 

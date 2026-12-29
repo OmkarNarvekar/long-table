@@ -177,29 +177,31 @@ export function dossier(w: World, id: number): Dossier | undefined {
     family: [], favours: [], actions: [], bio: bio(w, p), hood: w.hoods[p.hood]?.name ?? '', chronicle: [], likeness: L >= 1 ? likeness(w, p) : undefined,
     outfit: p.outfitId !== null ? w.outfits[p.outfitId]?.name : undefined,
   };
-  d.seat = seatView(w, p, L);
+  // what a man has to be alive for: a chair, a crew, places to mind, a course to finish, his health and his money
+  const here = isAlive(p);
+  if (here) d.seat = seatView(w, p, L);
   if (d.seat && p.id === pl?.id) d.seat.powers = powersLeft(w);
   if (p.id === pl?.id && frozenOut(w, p)) d.frozen = 'Somebody has said a word about you. The work has stopped coming, and it will be a few months.';
-  if (L >= 1 && isPicked(w, p)) {
+  if (L >= 1 && here && isPicked(w, p)) {
     const k = w.people[p.capo!];
     d.picked = `${p.id === pl?.id ? 'You are' : `${p.first} is`} ${PICKED_NAME[k.rank].one}: one of the few who answer to ${k.id === pl?.id ? 'you' : nm(k)} and nobody else. ${k.rank === 'underboss' ? 'When they get out of a car, people go inside.' : 'They say please and thank you, and they have already spoken to your landlord.'}`;
   }
-  if (L >= 1) d.crewed = crewLine(w, p);
+  if (L >= 1 && here) d.crewed = crewLine(w, p);
   if (L >= 1) {
     d.skillWords = {} as Record<SkillKey, string>;
     for (const k of SKILLS) d.skillWords[k] = SKILL_WORDS(skill(p, k));
     d.knownFor = tradeViews(w, p);
-    d.runs = runsOf(w, p, src);
+    if (here) d.runs = runsOf(w, p, src);
     const career = careerRows(w, p, L);
     if (career.length) d.career = career;
     const sly = ployRows(w, p, L >= 3).filter((x) => isAlive(p) || x.out);
     if (sly.length) d.sly = sly.map((x) => ({ year: yearOf(x.day), line: x.line, out: x.out }));
-    if (p.course && (p.id === w.player.charId || p.houseId === w.player.houseId || L >= 2)) d.course = `Learning ${TRADE[p.course.role].name.toLowerCase()}, until ${fmtMonth(p.course.until)}.`;
+    if (here && p.course && (p.id === w.player.charId || p.houseId === w.player.houseId || L >= 2)) d.course = `Learning ${TRADE[p.course.role].name.toLowerCase()}, until ${fmtMonth(p.course.until)}.`;
     if (p.id === w.player.charId) d.ahead = ahead(w, p);
     const assoc: { rel: string; q: Person }[] = [];
     const seen = new Set<number>([p.id]);
     const add = (q: Person | undefined, rel: string) => { if (q && isAlive(q) && !seen.has(q.id) && assoc.length < 8) { seen.add(q.id); assoc.push({ rel, q }); } };
-    add(P(w, p.capo), 'answers to');
+    add(P(w, p.capo), here ? 'answers to' : 'answered to');
     if (p.outfitId !== null && w.outfits[p.outfitId]) add(P(w, w.outfits[p.outfitId].boss), 'the boss');
     for (const q of crewOf(w, p.id)) add(q, 'in his crew');
     // runs with: only the men who have done several jobs with him. The game counts that for the player alone.
@@ -211,7 +213,8 @@ export function dossier(w: World, id: number): Dossier | undefined {
     for (const k of SKILLS) d.skills[k] = skill(p, k);
     d.ambition = AMBITION_TEXT[p.ambition.kind] + (p.ambition.target !== undefined && P(w, p.ambition.target) ? `: ${nm(P(w, p.ambition.target))}` : '');
     d.fear = FEAR_TEXT[p.fear];
-    d.health = Math.round(p.health); d.wealth = Math.round(p.wealth); d.kills = L >= 3 ? Math.max(p.kills, killingsBy(w, p.id).length) : undefined;
+    if (here) { d.health = Math.round(p.health); d.wealth = Math.round(p.wealth); }
+    d.kills = L >= 3 ? Math.max(p.kills, killingsBy(w, p.id).length) : undefined;
     if (L >= 3 || p.id === w.player.charId) {
       const rows = (ks: Killing[]) => ks.slice().reverse().map((k) => deadRow(w, k, src)).filter((r): r is DeadRow => !!r);
       const mine = rows(killingsBy(w, p.id)), withHim = rows(killingsWith(w, p.id));
@@ -505,7 +508,6 @@ export function summary(w: World, speed: number, paused: boolean): Summary {
     houseName: w.houses[w.player.houseId]?.name ?? '',
     pending: w.pending.map((d) => ({ ...d, text: rules.reads(w, d.text, d.kind), who: whoIn(w, d), cast: castOf(w, d, rules.reads(w, d.text, d.kind)) })),
     chronCount: w.chronicle.length,
-    lastEntries: visibleChronicle(w, { limit: 6 }),
     version,
     gameOver: !p || !isAlive(p),
     ending: w.ended ? { kind: w.ended.kind, shown: !!w.ended.shown, year: yearOf(w.ended.day) } : undefined,

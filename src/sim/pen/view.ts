@@ -84,7 +84,7 @@ export function penView(w: World): PenView | undefined {
 function outView(w: World): PenView['out'] {
   const pen = penOf(w)!, m = w.player.corner && cornerOf(w).minder, p = minderOf(w), v = pen.visits ?? {}, can = callers(w), way = m && (m.told ?? m.way);
   return {
-    minder: m && p && way ? { ref: ref(w, p), way: MANNERS[way].label, hint: MANNERS[way].hint, own: Math.round(m.own), word: ownWord(m.own), told: !!m.told, canTell: m.word !== undefined && w.day - m.word <= 62, log: m.log.slice(-6).reverse().map((l) => ({ d: fmtMonth(l.d), t: l.t })) } : undefined,
+    minder: m && p && way ? { ref: ref(w, p), way: MANNERS[way].label, hint: MANNERS[way].hint, own: Math.round(m.own), word: ownWord(m.own, p), told: !!m.told, canTell: m.word !== undefined && w.day - m.word <= 62, log: m.log.slice(-6).reverse().map((l) => ({ d: fmtMonth(l.d), t: l.t })) } : undefined,
     ways: (Object.keys(MANNERS) as Manner[]).map((k) => ({ k, label: MANNERS[k].label, hint: MANNERS[k].hint })),
     visits: can.map((x) => ({ label: x.label, n: v[x.k] ?? 0, tip: x.hint })), missed: pen.missed ?? 0, home: can.find((x) => x.k === 'home')?.label, heard: !!pen.heard, friend: whisperer(pen)?.n,
   };

@@ -288,9 +288,10 @@ function riot(c: Ctx, ps: PrisonState, here: Person[]) {
   }
   // the warden answers for it
   const warden = seatsOf(w).find((s) => s.kind === 'warden' && s.key === ps.key);
+  const n = rng.int(1, 3);
   chron(w, {
     kind: 'riot', head: `Riot at ${prisonShort(ps.key)}`,
-    text: `${cap(ps.name)} burned for ${numberWord(rng.int(1, 3))} ${rng.pick(['hours', 'days'])}. It started ${rng.pick(['in the mess hall over the food', 'in the yard over a card debt', 'in D block, nobody agrees how', 'when a guard hit the wrong man'])}.${dead.length ? ` ${nm(dead[0])} did not come out.` : ''} The prison is locked down; nobody moves without a guard.`,
+    text: `${cap(ps.name)} burned for ${numberWord(n)} ${rng.pick(['hour', 'day'])}${n === 1 ? '' : 's'}. It started ${rng.pick(['in the mess hall over the food', 'in the yard over a card debt', 'in D block, nobody agrees how', 'when a guard hit the wrong man'])}.${dead.length ? ` ${nm(dead[0])} did not come out.` : ''} The prison is locked down; nobody moves without a guard.`,
     people: [...hurt.map((p) => p.id), ...dead.map((p) => p.id)], houses: [], weight: 4, public: true,
   });
   // transfers: the men who ran the yard are scattered
