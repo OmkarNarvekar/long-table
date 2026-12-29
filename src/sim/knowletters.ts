@@ -20,7 +20,7 @@ type X = Record<string, number | string>;
 const me = (c: Ctx) => c.w.people[c.w.player.charId];
 const who = (c: Ctx, x: X) => c.w.people[Number(x.who)];
 /** All he has on the player is that the player told him to. */
-const sentOnly = (c: Ctx, m: Person): boolean => { const xs = whatHeKnows(c.w, m, me(c).id); return xs.length > 0 && xs.every((x) => !x.men.includes(me(c).id)); };
+export const sentOnly = (c: Ctx, m: Person): boolean => { const xs = whatHeKnows(c.w, m, me(c).id); return xs.length > 0 && xs.every((x) => !x.men.includes(me(c).id)); };
 const era = (c: Ctx, n: number) => Math.round((n * infl(c.w)) / 5) * 5;
 const pay = (c: Ctx, n: number, line: string) => { me(c).wealth -= n; (c.w.ledger ??= []).push({ day: c.w.day, line, amount: -n }); };
 const cost = (c: Ctx, n: number) => (me(c).wealth < n ? 'You do not have it.' : undefined);
