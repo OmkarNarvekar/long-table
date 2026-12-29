@@ -9,7 +9,9 @@ import type { ForceRace, ForceRunner, ForceSide, Outfit, Person, Seat } from '..
 import { YEAR, yearOf } from '../calendar';
 import { age, has, isAlive, isInside, P, remember, skill, type Ctx } from '../world';
 import { first, He, he, him, His, his, nm, numberWord } from '../text';
-import { evOpt as opt, raise, type EventSpec } from '../events';
+import { evOpt as opt, raise } from '../events';
+import { PersonPart } from '../directors/parts';
+import { Race, type Open, type Running } from './live';
 import { makePerson } from '../gen';
 import { liveOutfits, newHouseFor } from '../family';
 import { members } from '../outfits';
@@ -25,7 +27,6 @@ import { comeToTerms, raidOn, termsFor } from './precinct';
 import { volunteers, whisper } from './collar';
 import { reseat, styled } from './moves';
 
-type X = Record<string, number | string>;
 /** How long City Hall takes to make up its mind. */
 const LONG = 100;
 const FIT: Record<string, number> = { detectives: 9, vice: 6.5, captain: 4 };
@@ -255,16 +256,20 @@ const LEFT = (was: Person | undefined, how: string): string => {
   return `${n} has taken ${his(was)} pension and a cottage. There was a dinner, and a clock.`;
 };
 
-const raceSpec: EventSpec = {
-  title: (c) => { const n = raceOn(c.w)?.men.length ?? 3; return c.rng.pick(['The chair is empty', `${cap(numberWord(n))} men and a chair`, 'Who will have the Department']); },
-  text: (c, x) => {
-    const { w } = c, r = raceOn(w), act = r && P(w, r.acting);
-    if (!r) return 'There was talk about the commissioner\'s chair, and by the time you heard it somebody was sitting there.';
+const open = ({ w }: { w: Ctx['w'] }, d: Running): Open | undefined => { const r = raceOn(w); return r && { ...d, r }; };
+/** Whoever a letter is about, by the key that the race brings him with. */
+const him9 = () => new PersonPart({ age: [0, 120], anywhere: true, you: true });
+
+const RACE = new Race<Open>('fp_race', {
+  waits: 25,
+  gone: { title: 'The chair is empty', words: 'There was talk about the commissioner\'s chair, and by the time you heard it somebody was sitting there.', ok: 'Never mind' },
+  late: () => 'It was settled before you got there.',
+  title: ({ c }, { r }) => c.rng.pick(['The chair is empty', `${cap(numberWord(r.men.length))} men and a chair`, 'Who will have the Department']),
+  words: ({ w, x }, { r }) => {
+    const act = P(w, r.acting);
     return `${LEFT(P(w, x.was === '' ? undefined : Number(x.was)), String(x.how))} ${act ? `An old man named ${act.last} is minding the chair, and has been told not to touch anything.` : ''} ${cap(numberWord(r.men.length))} want it. ${lineup(w, r)} City Hall will choose in about three months, and until then City Hall is open to suggestions.`;
   },
-  options: (c) => {
-    const { w } = c, r = raceOn(w), m = mine(w);
-    if (!r || !m) return [opt('out', 'Never mind')];
+  choices: ({ w }, { r, m }) => {
     const st = stake(w, m), no = short(w, st.n), all = short(w, st.n * 1.5);
     return [
       ...r.men.map((x) => { const p = P(w, x.id)!; return { ...opt(`b:${x.id}`, `Back ${named(w, x)} (${money(st.n)})`, `${priced(r, x)} If ${he(p)} wins, ${he(p)} owes you. If ${he(p)} loses, the winner will know whose money it was.`, no), off: !!no }; }),
@@ -272,29 +277,28 @@ const raceSpec: EventSpec = {
       opt('out', 'Stay out of it', 'Nobody owes you, and nobody has your name on a card. Some of the captains will be moved whoever wins. You can still change your mind, from the Department page.'),
     ];
   },
-  auto: () => 'out',
-  resolve: (c, _x, k) => {
-    const { w } = c, r = raceOn(w), m = mine(w);
-    if (!r || !m) return 'It was settled before you got there.';
+  auto: 'out',
+  chosen: ({ c, w }, { r, m }, k) => {
     if (k.startsWith('b:')) { const id = Number(k.slice(2)), x = r.men.find((y) => y.id === id), p = P(w, id); if (!x || !p) return 'He has withdrawn, for his health.'; backWith(c, r, m, id); return backed(c, x, p); }
     if (k === 'all') { const st = stake(w, m); spend(w, Math.round(st.n * 1.5), 'three friends at headquarters'); r.both = true; for (const x of r.men) put(r, x.id, m.o.id, st.n / 2, st.push * 0.3); return `${cap(numberWord(r.men.length))} hatboxes, by ${numberWord(r.men.length)} different boys. Each of them telephoned to thank you for the confidence, and asked, lightly, if you'd sent anything to anybody else.`; }
     return `You sent the old man in the chair a cushion, and nobody else anything.`;
   },
-};
+}, open);
 
-const turnSpec: EventSpec = {
-  title: (c, x) => { const p = P(c.w, Number(x.who)); return !p ? 'The chair' : x.what === 'face' ? c.rng.pick([`${p.last} needs a bigger face`, 'The mayor reads the Clarion']) : c.rng.pick(['There is a photograph', `Somebody has something on ${p.last}`]); },
-  text: (c, x) => {
-    const { w } = c, r = raceOn(w), me9 = r?.men.find((y) => y.id === Number(x.who)), p = P(w, Number(x.who));
-    if (!r || !me9 || !p) return 'It has been settled already.';
+type Running9 = Open & { p: Person; me9: ForceRunner };
+const TURN = new Race<Running9>('fp_race_turn', {
+  waits: 12,
+  cast: { who: him9() },
+  gone: { title: 'The chair', words: 'It has been settled already.', ok: 'Never mind' },
+  late: () => 'It was settled while you were thinking about it.',
+  title: ({ c, x }, { p }) => (x.what === 'face' ? c.rng.pick([`${p.last} needs a bigger face`, 'The mayor reads the Clarion']) : c.rng.pick(['There is a photograph', `Somebody has something on ${p.last}`])),
+  words: ({ w, x }, { r, p, me9 }) => {
     const top = r.men.slice().sort((a, b) => b.push - a.push)[0], lead = top.id === me9.id, who = brief(w, me9);
     if (x.what === 'face') return `${who} is ${lead ? 'in front, by about a nose' : `two lengths behind ${brief(w, top)}`}, and the mayor reads the Clarion. What ${he(p)} needs, ${he(p)} says, is to arrest somebody the mayor has heard of, by Friday, and be photographed doing it. ${He(p)}'s tried the boy who robs the shops. The mayor hasn't heard of him.`;
     const y = r.men.find((z) => z.id !== me9.id)!, yp = P(w, y.id)!;
     return `There is a photograph. ${who} is in it, and so is a lady who isn't Mrs. ${p.last}, and so is a pony. ${brief(w, y)} has it, and ${his(yp)} people have offered it to the Bulletin for Sunday. ${who} says there's an explanation for the pony.`.replace("a lady who isn't Mrs.", p.sex === 'f' ? "a gentleman who isn't Mr." : "a lady who isn't Mrs.");
   },
-  options: (c, x) => {
-    const { w } = c, r = raceOn(w), m = mine(w), p = P(w, Number(x.who));
-    if (!r || !m || !p) return [opt('no', 'Never mind')];
+  choices: ({ w, x }, { m, p }) => {
     if (x.what === 'face') {
       const v = volunteers(w, m, 8).filter((q) => q.rank === 'soldier')[0] ?? volunteers(w, m, 1)[0], rv = rivalFor(w, m), n = cost(w, m.top ? 700 : 260), keep = cost(w, 220), no = short(w, keep), no2 = short(w, n);
       return [
@@ -311,10 +315,8 @@ const turnSpec: EventSpec = {
       opt('no', 'Let it run', `${His(p)} chances go down badly. So does what ${he(p)} thinks of you.`),
     ];
   },
-  auto: () => 'no',
-  resolve: (c, x, k) => {
-    const { w, rng } = c, r = raceOn(w), m = mine(w), p = P(w, Number(x.who)), me9 = r?.men.find((y) => y.id === Number(x.who));
-    if (!r || !m || !p || !me9) return 'It was settled while you were thinking about it.';
+  auto: 'no',
+  chosen: ({ c, w, rng, x }, { r, m, p, me9 }, k) => {
     const who = brief(w, me9), up = (n: number) => { me9.push = Math.max(2, me9.push + n); };
     if (k === 'own') {
       const v = volunteers(w, m, 8).filter((q) => q.rank === 'soldier')[0] ?? volunteers(w, m, 1)[0];
@@ -343,7 +345,7 @@ const turnSpec: EventSpec = {
     up(x.what === 'face' ? -2 : -7); remember(w, p.id, m.p.id, { kind: 'slight', act: 'left_him_to_it', w: 6 });
     return x.what === 'face' ? `${who} said that ${he(p)} quite understood. ${He(p)} arrested the boy who robs the shops again, with better lighting.` : `It ran on Sunday, on page one, with the pony's eyes blacked out. ${who} hasn't telephoned.`;
   },
-};
+}, (s, d) => { const o = open(s, d), p = P(s.w, Number(s.x.who)), me9 = o?.r.men.find((y) => y.id === Number(s.x.who)); return o && p && me9 ? { ...o, p, me9 } : undefined; });
 /** An outfit worth giving away: whoever the player likes least and has a door open. */
 function rivalFor(w: Ctx['w'], m: Mine): Outfit | undefined {
   return liveOutfits(w).filter((o) => o.id !== m.o.id && members(w, o).length > 3).sort((a, b) => (m.o.grudges?.[b.id] ?? 0) - (m.o.grudges?.[a.id] ?? 0) || a.id - b.id)[0];
@@ -354,11 +356,15 @@ function wishes(w: Ctx['w'], m: Mine): { soft?: Seat; foe?: Seat } {
   const g = groundOf(w, m).map((x) => x.s).filter((s) => { const h = holderOf(w, s); return h && h.houseId !== m.p.houseId && s.kin === undefined; });
   return { foe: g.find((s) => s.crusade?.against === m.o.id || (preOf(w, s).aim?.at === m.o.id)), soft: g.find((s) => !dealOf(w, s) && s.crusade?.against !== m.o.id) };
 }
-const endSpec: EventSpec = {
-  title: (c, x) => { const p = P(c.w, Number(x.who)); return p ? c.rng.pick([`Commissioner ${p.last}`, `${p.last} has the chair`]) : 'The new commissioner'; },
-  text: (c, x) => {
-    const { w, rng } = c, p = P(w, Number(x.who)), m = mine(w), lost = P(w, x.lost === '' ? undefined : Number(x.lost));
-    if (!p || !m) return 'There is somebody in the chair. He seems to like it.';
+type Won = Running & { /** Whoever got it. */ p: Person };
+const END = new Race<Won>('fp_race_end', {
+  waits: 20,
+  cast: { who: him9() },
+  gone: { title: 'The new commissioner', words: 'There is somebody in the chair. He seems to like it.', ok: 'Very well' },
+  late: () => 'It was a short conversation.',
+  title: ({ c }, { p }) => c.rng.pick([`Commissioner ${p.last}`, `${p.last} has the chair`]),
+  words: ({ w, rng, x }, { p }) => {
+    const lost = P(w, x.lost === '' ? undefined : Number(x.lost));
     const side = sideOf(p), air = WEATHER[side].line, who = `Commissioner ${p.last}`;
     if (x.how === 'won') return rng.pick([
       `${who} was sworn in on Monday, with ${his(p)} hand on a Bible and ${his(p)} eye on the photographer. On Tuesday ${he(p)} sent a car for you. ${He(p)} had you sit in the chair, to see how it felt, and then ${he(p)} had you get out of it. “You were with me when I was nobody,” ${he(p)} said. ${He(p)}'d like to do something about that, today, while ${he(p)}'s still being congratulated.`,
@@ -369,9 +375,7 @@ const endSpec: EventSpec = {
     if (x.how === 'both') return `${who} has the chair, and thanked you for your confidence in ${him(p)}. The other two have thanked you as well. Nobody has compared anything. ${air}`;
     return `They've given it to ${nm(p)}. ${He(p)} ${quirkOf(p)}. ${air} ${He(p)}'ll be moving some captains about before the month is out, and everybody who pays one will be up half the night with a list.`;
   },
-  options: (c, x) => {
-    const { w } = c, m = mine(w), p = P(w, Number(x.who));
-    if (!m || !p) return [opt('ok', 'Very well')];
+  choices: ({ w, x }, { m, p }) => {
     if (x.how === 'won') {
       const g = wishes(w, m), soft = g.soft && holderOf(w, g.soft), foe = g.foe && holderOf(w, g.foe), mineToo = desks(w).some((s) => dealOf(w, s));
       return [
@@ -391,10 +395,8 @@ const endSpec: EventSpec = {
     const n = cost(w, 160), no = short(w, n);
     return [{ ...opt('gift', `Something for the office (${money(n)})`, `A clock, or a rug. ${He(p)}'ll know who it's from, and it's a start.`, no), off: !!no }, opt('ok', `Let ${him(p)} settle in`, 'Nothing is owed on either side.')];
   },
-  auto: (_c, x) => (x.how === 'won' ? 'owe' : x.how === 'lost' || x.how === 'caught' ? 'ham' : 'ok'),
-  resolve: (c, x, k) => {
-    const { w } = c, m = mine(w), p = P(w, Number(x.who));
-    if (!m || !p) return 'It was a short conversation.';
+  auto: ({ x }) => (x.how === 'won' ? 'owe' : x.how === 'lost' || x.how === 'caught' ? 'ham' : 'ok'),
+  chosen: ({ c, w }, { m, p }, k) => {
     const debt = () => { const f = favoursOwedBy(w, p.houseId).find((y) => y.debtor === p.id && y.creditor === m.p.id); if (f) settleFavour(c, f, true, p, m.p); };
     const seat = (n: string) => desks(w).find((s) => s.id === Number(n));
     if (k.startsWith('foe:') || k.startsWith('soft:')) {
@@ -415,7 +417,7 @@ const endSpec: EventSpec = {
     if (k === 'gift') { spend(w, cost(w, 160), 'a clock for headquarters'); remember(w, p.id, m.p.id, { kind: 'esteem', act: 'did_business', w: 9 }); return `It was a clock. ${He(p)}'s got it on the wall behind the desk, and it's four minutes fast, so everybody who goes in to see ${him(p)} is told they're late.`; }
     return `${He(p)} has had the carpet changed.`;
   },
-};
-export const RACE_SPECS: Record<string, EventSpec> = { fp_race: raceSpec, fp_race_turn: turnSpec, fp_race_end: endSpec };
+}, ({ w, x }, d) => { const p = P(w, Number(x.who)); return p && { ...d, p }; });
+export const RACE_LETTERS = [RACE, TURN, END];
 
 export function wireChair() { chairHook.open = openRace; }

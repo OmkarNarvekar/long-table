@@ -2,14 +2,17 @@
 // family's money is made safe and made to grow. A good one lifts every racket the outfit has; a bad one sounds just as sure of
 // himself. The men elect the Pencil. The Bag Men are a different road and belong to the consigliere.
 import { isPicked, crewMen } from '../crews';
-import { evOpt as opt, registerSpecs } from '../events';
+import { evOpt as opt } from '../events';
+import { director } from '../director';
+import { Live } from '../cards/live';
+import type { Stage } from '../cards/stage';
 import { He, he, him, his, nm } from '../text';
 import { age, bumpGen, remember } from '../world';
 import { DESKS, DESK_KEYS, type DeskKey } from './data/desks';
 import { SCHEMES } from './data/schemes';
 import { onProbation } from './affiliates';
 import { deskMonthly, deskOf, deskView, holder } from './desks';
-import { acts, anew, cap, era, free, hands, has, isAlive, lean, leads, lim, loyalty, me, members, mine, note, offers, officeOf, orgOf, orgs, P, raise, skill, teach, tell, v2, venuesOf, yearOf, $, type Ctx, type Outfit, type Part, type Person, type World, type Z } from './kit';
+import { acts, era, free, hands, has, isAlive, lean, leads, lim, loyalty, me, members, mine, note, offers, officeOf, orgOf, orgs, P, raise, skill, teach, tell, v2, venuesOf, yearOf, $, type Ctx, type Outfit, type Part, type Person, type World, type Z } from './kit';
 
 export const consOf = (w: World, o: Outfit): Person | undefined => members(w, o).find((p) => p.rank === 'consigliere');
 export const underOf = (w: World, o: Outfit): Person | undefined => members(w, o).find((p) => p.rank === 'underboss');
@@ -168,24 +171,19 @@ acts('of', {
   scheme: { label: (z, t) => SCHEMES[t].label, hint: (z, t) => SCHEMES[t].hint, hours: 1, can: (z, t) => (!z.o || orgOf(z.w, z.o).tier > 2 || !(leads(z.w, z.o) || z.me.rank === 'consigliere') ? '' : yearOf(z.w.day) < (SCHEMES[t].from ?? 0) ? '' : officeOf(z.w, z.o).book < SCHEMES[t].book ? `It takes ${SCHEMES[t].book} favours, and there are ${Math.floor(officeOf(z.w, z.o).book)} in the book.` : officeOf(z.w, z.o).schemes.length >= (orgOf(z.w, z.o).tier === 1 ? 3 : 1) ? 'He can only keep so many plates in the air.' : undefined), subs: (z, t) => [...new Set(venuesOf(z.w, z.o!).map((v) => v.hood))].filter((h) => fits(z.w, z.o!, SCHEMES[t].key, h)).map((h) => ({ key: String(h), label: z.w.hoods[h].name, hint: `${$(schemeCost(z.w, z.o!, SCHEMES[t].key, h))} out of the outfit's money, for ${SCHEMES[t].months} months. It should bring in about three times that.` })), run: (z, t, a) => { const h = Number(a), n = schemeCost(z.w, z.o!, SCHEMES[t].key, h); if (z.o!.cash < n) return `There isn't ${$(n)} in the box.`; arrange(z.w, z.o!, SCHEMES[t].key, h, z.me.id); return SCHEMES[t].line.replace('{h}', z.w.hoods[h].name); } },
 });
 
-function wire() {
-  registerSpecs({
-    v2_vote: {
-      title: () => 'A week to find a Pencil',
-      text: (c, x) => { const o = c.w.outfits[Number(x.o)], f = officeOf(c.w, o), t = tally(c.w, o); return `There's nobody running the Upstairs, and the consigliere has started doing sums on tablecloths. ${f.vote?.names.map((id) => nm(c.w.people[id])).join(', ')} have put their names in. The men will vote in a week. From what you hear, ${t[0] ? `${nm(c.w.people[t[0].id])} has ${t[0].votes} of them already` : 'nobody has asked anybody yet'}.`; },
-      options: (c, x) => { const o = c.w.outfits[Number(x.o)]; return [...(officeOf(c.w, o).vote?.names ?? []).map((id) => { const p = c.w.people[id]; return opt(String(id), `Back ${nm(p)}`, `${isPicked(c.w, p) ? 'A Bag Man already, which the men won\'t like. ' : officeOf(c.w, o).up[id] ? 'From the desks. ' : 'From the street. '}${skill(p, 'acumen') >= 12 ? 'Counts well.' : 'Counts slowly.'}`); }), opt('none', 'Say nothing', 'Nobody can say that you backed the wrong man.')]; },
-      auto: () => 'none',
-      resolve: (c, x, k) => { const f = officeOf(c.w, c.w.outfits[Number(x.o)]); if (k !== 'none' && f.vote) { f.vote.back = Number(k); remember(c.w, Number(k), me(c.w).id, { kind: 'debt', act: 'backed_for_the_chair', w: 8 }); return `Word got to ${him(c.w.people[Number(k)])} before you had finished your coffee.`; } return 'You said that they were all good men. Everybody nodded, and everybody noticed.'; },
-    },
-    v2_up: {
-      title: (c) => anew(c, 'v2:up', ['One of yours wants a chair', 'He\'s tired of standing in doorways', 'He has asked about the stairs']),
-      text: (c, x) => { const p = c.w.people[Number(x.who)]; return `${nm(p)} has asked if ${he(p)} could go upstairs. ${age(c.w, p) > 45 ? `${His(p)} knees are bad, and ${he(p)} says that the street has got younger.` : (p.heat ?? 0) > 25 ? `A detective has been to ${his(p)} mother's twice this month.` : `${He(p)} hasn't been sleeping since the business in the spring.`} ${He(p)} would still be one of us. ${He(p)} just wouldn't be one of yours.`; },
-      options: () => [opt('yes', '"Go on. Take a cushion."', 'You lose a man, and gain a friend at a desk.'), opt('no', '"I need you down here."', 'The consigliere may take him anyway.')], auto: () => 'yes',
-      resolve: (c, x, k) => { const { w, rng } = c, p = w.people[Number(x.who)], o = mine(w); if (!o || !isAlive(p) || p.outfitId !== o.id) return; if (k === 'yes') { goUp(w, o, p); remember(w, p.id, me(w).id, { kind: 'debt', act: 'let_it_go', w: 14 }); return `${He(p)} shook your hand and went up. An hour later a paper bag came down on a string, with a bun in it.`; } const cn = consOf(w, o); if (cn && rng.chance(0.3 + skill(cn, 'presence') / 60)) { goUp(w, o, p, true); return `On Tuesday ${he(p)} wasn't there. ${nm(cn)} says that ${he(cn)} was sure you had been told.`; } remember(w, p.id, me(w).id, { kind: 'slight', act: 'kept_down', w: 10 }); return `${He(p)} said that ${he(p)} understood. ${He(p)} has been standing in the doorway ever since, very straight.`; },
-    },
-  });
+/** The vote for a Pencil: whoever has put his name in is an answer. */
+class Ballot extends Live<Outfit> {
+  protected matter(s: Stage) { return s.w.outfits[Number(s.x.o)]; }
 }
-const His = (p: Person) => cap(his(p));
+const ballot = () => new Ballot('v2_vote', {
+  stamp: 'THE FAMILY', art: 'paper', waits: null,
+  title: 'A week to find a Pencil',
+  words: (s, o) => { const f = officeOf(s.w, o), t = tally(s.w, o); return `There's nobody running the Upstairs, and the consigliere has started doing sums on tablecloths. ${f.vote?.names.map((id) => nm(s.w.people[id])).join(', ')} have put their names in. The men will vote in a week. From what you hear, ${t[0] ? `${nm(s.w.people[t[0].id])} has ${t[0].votes} of them already` : 'nobody has asked anybody yet'}.`; },
+  choices: (s, o) => [...(officeOf(s.w, o).vote?.names ?? []).map((id) => { const p = s.w.people[id]; return opt(String(id), `Back ${nm(p)}`, `${isPicked(s.w, p) ? 'A Bag Man already, which the men won\'t like. ' : officeOf(s.w, o).up[id] ? 'From the desks. ' : 'From the street. '}${skill(p, 'acumen') >= 12 ? 'Counts well.' : 'Counts slowly.'}`); }), opt('none', 'Say nothing', 'Nobody can say that you backed the wrong man.')],
+  auto: 'none',
+  chosen: (s, o, k) => { const f = officeOf(s.w, o); if (k !== 'none' && f.vote) { f.vote.back = Number(k); remember(s.w, Number(k), me(s.w).id, { kind: 'debt', act: 'backed_for_the_chair', w: 8 }); return `Word got to ${him(s.w.people[Number(k)])} before you had finished your coffee.`; } return 'You said that they were all good men. Everybody nodded, and everybody noticed.'; },
+});
+function wire() { director.add(ballot()); }
 
 export function officeView(z: Z) {
   const { w, o } = z; if (!o) return null;

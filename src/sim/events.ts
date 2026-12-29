@@ -190,9 +190,8 @@ function elderGrievance(c: Ctx, elder: Person) {
 
 
 // ---------------------------------------------------------------- letters written by other modules
-// The letters are cards (cards/), which their sub-directors bring. A mechanic with a letter whose answers it works out as it is read
-// registers it from its own files (directors/window.ts).
-export { registerSpecs, type Spec as EventSpec } from './directors/window';
+// Every letter is a card (cards/), which its sub-director brings. One whose answers a mechanic works out as it is read is a live card
+// (cards/live.ts), beside that mechanic, which adds it with `director.add`.
 export type EventCtx = Ctxt;
 /** Two letters that share a name without saying so: one has been written over the other, which is how a gang leader came to be told
  *  about nobody at all. `npm run check:letters` fails on it. A letter that means to do it says `replaces`. */

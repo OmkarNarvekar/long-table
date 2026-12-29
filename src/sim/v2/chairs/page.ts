@@ -116,7 +116,7 @@ export function chairsView(z: Z, arg?: unknown) {
 function pactRow(z: Z, p: Parameters<typeof otherIn>[1]) { const { w } = z; return { key: `p${p.id}`, k: p.k as PactKind, label: PACTS[p.k].label, tip: PACTS[p.k].tip, text: pacts.line(w, p), until: new Date(Date.UTC(1920, 0, 1) + p.until * 864e5).getUTCFullYear(), secret: p.secret, by: p.voucher !== undefined && isAlive(P(w, p.voucher)) ? p.voucher : undefined }; }
 
 export const chairs: Part = {
-  key: 'chairs', wire: () => { pacts.wire(); errand.wire(); },
+  key: 'chairs',
   day: errand.daily, week: (c) => { if (c.w.v2?.city) pacts.weekly(c); },
   month: (c) => { if (!c.w.v2?.city?.heads || !Object.keys(c.w.v2.city.heads).length) { reckons.quarter(c); captains.quarter(c); } captains.monthly(c); pacts.monthly(c); errand.monthly(c); },
   quarter: (c) => { captains.quarter(c); reckons.quarter(c); },

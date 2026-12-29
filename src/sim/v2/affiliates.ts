@@ -2,14 +2,13 @@
 // weight is the gangs that would come if it called. This file keeps the deals, the leash, the poaching, the gangs that decide
 // they have had enough together, and the day a family sends for you.
 import { nameOf } from './regard';
-import { evOpt as opt, registerSpecs } from '../events';
-import { yearsAgo, He, he, him, his, nm, rankPhrase } from '../text';
+import { yearsAgo, He, he, nm } from '../text';
 import { bumpGen, remember } from '../world';
 import { KINDS } from './data/kinds';
 import { TIERS } from './data/tiers';
 import { fold } from './gangs';
 import type { Deal, PolicyKey } from './types';
-import { acts, anew, big, boss, cap, cred, era, free, hands, has, isAlive, known, lean, leads, lim, loyalty, me, members, mine, nid, note, noise, offers, officeOf, orgOf, orgs, P, pay, raise, skill, teach, tell, v2, venuesOf, $, type Ctx, type Outfit, type Part, type Person, type World, type Z } from './kit';
+import { acts, anew, big, boss, cap, cred, era, free, hands, has, isAlive, known, lean, leads, lim, loyalty, me, members, mine, nid, note, noise, offers, officeOf, orgOf, orgs, P, pay, raise, skill, tell, v2, venuesOf, $, type Ctx, type Outfit, type Part, type Person, type World, type Z } from './kit';
 
 export const dealOf = (w: World, gang: number): Deal | undefined => v2(w).deals.filter((d) => d.gang === gang).sort((a, b) => DEPTH[b.depth] - DEPTH[a.depth])[0];
 const DEPTH = { paying: 0, record: 1, close: 2 } as const;
@@ -38,7 +37,7 @@ export function strike(c: Ctx, gang: Outfit, to: Outfit, o: Partial<Deal> = {}):
   const b = boss(w, gang), k = contact(w, d); if (b && k) remember(w, b.id, k.id, { kind: 'bond', act: 'did_business', w: 6, stack: 400 });
   return d;
 }
-const drop = (w: World, d: Deal) => { v2(w).deals = v2(w).deals.filter((x) => x !== d); };
+export const drop = (w: World, d: Deal) => { v2(w).deals = v2(w).deals.filter((x) => x !== d); };
 
 // ------------------------------------------------------------------ months
 
@@ -75,9 +74,9 @@ function poaching(c: Ctx) {
   const { w, rng } = c;
   for (const d of v2(w).deals.slice()) {
     if (d.leash > 42 || !rng.chance(0.025 * (45 - d.leash) / 20)) continue;
-    const g = w.outfits[d.gang], from = w.outfits[d.to], to = suitor(c, g, from.id); if (!to || hands(w, g)) { if (to && hands(w, g) && big(w)) raise(c, 'v2_poach', { from: to.id, now: from.id }); continue; }
+    const g = w.outfits[d.gang], from = w.outfits[d.to], to = suitor(c, g, from.id); if (!to || hands(w, g)) { if (to && hands(w, g) && big(w)) { const b = boss(w, to); raise(c, 'v2_poach', { from: to.id, now: from.id, ...(b ? { head: b.id } : {}) }); } continue; }
     const k = contact(w, d);
-    if (k?.id === w.player.charId && !w.player.auto) { raise(c, 'v2_poached', { gang: g.id, to: to.id }); continue; }
+    if (k?.id === w.player.charId && !w.player.auto) { const b = boss(w, g); raise(c, 'v2_poached', { gang: g.id, to: to.id, ...(b ? { head: b.id } : {}) }); continue; }
     drop(w, d); strike(c, g, to, { depth: 'record', cut: 0.12, leash: 55 });
     (from.grudges ??= {})[to.id] = (from.grudges[to.id] ?? 0) + 9; const nk = contact(w, dealOf(w, g.id)!); if (k && nk) remember(w, k.id, nk.id, { kind: 'slight', act: 'poached_man', w: 10 });
     // when one goes, its neighbours think again
@@ -149,67 +148,6 @@ function senses(c: Ctx) {
   if (v.stage === 2 && big(w)) { const capo = members(w, t).filter((p) => p.rank === 'capo' && free(w, p)).sort((a, b) => Number(b.hood === org.hood) - Number(a.hood === org.hood) || b.standing - a.standing)[0] ?? boss(w, t); if (capo) { const kind = org.noise.jobs > 45 ? 'warning' : org.tier <= 3 && cred(org) > 34 ? 'offer' : 'price'; raise(c, 'v2_lunch', { who: capo.id, from: t.id, kind }); } }
 }
 
-function wire() {
-  registerSpecs({
-    v2_lunch: {
-      title: (c) => anew(c, 'v2:lunch', ['Lunch', 'He got your name right', 'You are to have the fish']),
-      text: (c, x) => { const w = c.w, p = w.people[Number(x.who)], t = w.outfits[Number(x.from)], o = mine(w)!, d = $(era(w, 40 + members(w, o).length * 6)); return `The boy who brought the message said your name properly, both halves of it. So on Tuesday you're in the back of a restaurant in a borrowed tie, and ${nm(p)}, ${rankPhrase(w, p)} in ${t.name}, is cutting up a sole for the two of you. ${He(p)} talks about the sole. ${({ offer: `Then ${he(p)} says that ${he(p)} has been hearing about ${o.name}, that a young man can get tired of looking over his own shoulder, and that ${he(p)} knows some people who could look over it for him.`, price: `Then ${he(p)} says that ${o.name} have been working on a street where ${t.name} have always had friends, and that friends generally send something. ${He(p)} thinks ${d} a month. ${He(p)} has bones on the side of his plate in a very neat row.`, warning: `Then ${he(p)} says that there has been a great deal of noise. Policemen have been waking up. ${He(p)} puts down the knife. "I'd hate for them to be told whose noise it is," ${he(p)} says.` } as Record<string, string>)[String(x.kind)]}`; },
-      options: (c, x) => { const kind = String(x.kind); return [opt('yes', kind === 'offer' ? '"I\'d be glad of it."' : '"What does it take?"', 'You are on record with them. A cut every month, and somebody who comes when you call. They will expect you to come, too.'), opt('bargain', '"Ten per cent, and we pick our own work."', 'A lighter hand, if you have the name to ask for it.'), opt('stall', '"I\'d have to talk to my friends."', 'It buys a season. It also uses up his patience.'), opt('no', '"We\'re doing all right."', 'Nobody has a hold on you, and nobody will pick up the telephone for you either.'), opt('join', '"Take us in. All of us."', cred(orgOf(c.w, mine(c.w)!)) > 38 ? 'You go in as somebody, with your own men and your own places.' : 'You go in at the bottom, with your friends beside you.')]; },
-      auto: () => 'yes',
-      resolve: (c, x, k) => {
-        const { w, rng } = c, g = v2(w).small!, p = w.people[Number(x.who)], t = w.outfits[Number(x.from)], o = mine(w)!, mePl = me(w); g.invited = undefined; if (!isAlive(p)) return 'He was dead by the weekend, so it did not come up.';
-        teach(c, 'affiliate', 'What it means to have a friend', `Your friend with the good memory explains it on the way home. A gang can pay a family and be left alone. It can be on record, which means that they come when you are in trouble. Or it can be close, and then their wars are your wars. What you have is a deal with one man, ${nm(p)}. If ${he(p)} goes, some of it may go with ${him(p)}. You'll find it under The Corner.`);
-        if (k === 'yes' || k === 'bargain') { const good = k === 'yes' || rng.chance(lim(0.25 + cred(orgOf(w, o)) / 90 + skill(mePl, 'presence') * 0.015, 0.1, 0.85)); const d = strike(c, o, t, { capo: p.rank === 'capo' ? p.id : undefined, depth: 'record', cut: k === 'bargain' && good ? 0.1 : 0.17, leash: k === 'yes' ? 58 : good ? 52 : 40 }); if (k === 'bargain' && good) orgOf(w, o).word = lim(orgOf(w, o).word + 6); known(w, o, 5, 2); return k === 'yes' ? `${He(p)} poured you some wine, and told you about ${his(p)} daughter's teeth. ${Math.round(d.cut * 100)} per cent, on the first of the month. You walked home down the middle of the pavement.` : good ? `${He(p)} looked at you for the time it takes to butter bread. "Ten," ${he(p)} said. "For the first year. Because I liked how you asked."` : `"No," ${he(p)} said, quite kindly. "Seventeen." And ${he(p)} gave you ${his(p)} potato.`; }
-        if (k === 'join') { const strong = cred(orgOf(w, o)) > 38, friends = members(w, o).filter((q) => q.id !== mePl.id); const yrs = bringIn(c, o, t, p); mePl.rank = 'associate'; mePl.capo = p.rank === 'capo' ? p.id : undefined; mePl.standing = Math.max(mePl.standing, strong ? 19 : 6); mePl.joined = w.day; for (const q of friends) { q.rank = 'associate'; q.sponsor = undefined; if (strong) q.sponsor = mePl.id; } return `${He(p)} put down the fork and shook your hand with the fish still on ${his(p)} fingers. You are with ${t.name} now, all of you. ${strong ? 'You keep your places and your own few men, and you answer to him.' : 'You start where everybody starts, by the door, holding coats.'} It'll be ${yrs === 1 ? 'a year' : `${yrs === 2 ? 'two' : 'three'} years`} before any of you has a say in anything.`; }
-        if (k === 'stall') { g.invited = { from: t.id, stage: 1, since: w.day + 70 }; remember(w, p.id, mePl.id, { kind: 'slight', act: 'kept_waiting', w: 5 }); return `"Talk to your friends," ${he(p)} said. "Give them my regards." ${He(p)} paid for the fish and let you see what it had cost.`; }
-        g.refused = w.day; known(w, o, 4, 7); remember(w, p.id, mePl.id, { kind: 'slight', act: 'refused_hand', w: 9 }); (t.grudges ??= {})[o.id] = (t.grudges[o.id] ?? 0) + 8;
-        return `${He(p)} nodded for some time. "That's a shame," ${he(p)} said, "because I was going to say yes to the pudding." You had the bus fare, and you walked anyway.`;
-      },
-    },
-    v2_poach: {
-      title: () => 'Somebody else would like you',
-      text: (c, x) => { const w = c.w, t = w.outfits[Number(x.from)], n = w.outfits[Number(x.now)], b = boss(w, t); return `A man has bought your whole table a drink. He is with ${t.name}. He's heard that ${n.name} take seventeen in the hundred and never send a card at Christmas. ${b ? nm(b) : 'His boss'} would take ten. There was some talk of getting a cousin of yours out of Coldwater, and some talk of one of you being made one day. He left his number on a matchbook.`; },
-      options: () => [opt('go', 'Ring the number', 'A lighter cut and new friends. The old ones will hear within the week.'), opt('tell', 'Take the matchbook to your own man', 'He\'ll be pleased with you. He may even do something about the seventeen.'), opt('both', 'Pay both of them, and tell neither', 'Two umbrellas. Some outfits don\'t mind, and some mind a great deal.'), opt('burn', 'Light a cigarette with it', 'You gave your word.')],
-      auto: () => 'burn',
-      resolve: (c, x, k) => {
-        const { w } = c, o = mine(w); if (!o) return; const t = w.outfits[Number(x.from)], n = w.outfits[Number(x.now)], d = v2(w).deals.find((q) => q.gang === o.id && q.to === n?.id), man = d && contact(w, d);
-        if (!d) return 'By the time you rang, the number belonged to a dentist.';
-        if (k === 'go') { drop(w, d); strike(c, o, t, { depth: 'record', cut: 0.1, leash: 56 }); (n.grudges ??= {})[o.id] = (n.grudges[o.id] ?? 0) + 16; if (man) remember(w, man.id, w.player.charId, { kind: 'betrayal', act: 'walked_out', w: 18 }); known(w, o, 3, -5); return 'It was a woman who answered. She said, "Oh good." There has been a different car at the end of the street since then, and the first car has not left.'; }
-        if (k === 'tell') { d.leash = lim(d.leash + 14); d.cut = Math.max(0.1, d.cut - 0.03); if (man) remember(w, man.id, w.player.charId, { kind: 'esteem', act: 'told_the_truth', w: 14 }); return `${man ? nm(man) : 'Your man'} read the matchbook on both sides. "Seventeen," he said. "Did we say seventeen?" It's ${Math.round(d.cut * 100)} now.`; }
-        if (k === 'both') { v2(w).deals.push({ id: nid(w), gang: o.id, to: t.id, depth: 'paying', cut: 0.1, war: false, since: w.day, leash: 45 }); return `You pay on the first and the fifteenth, with two different boys. ${orgOf(w, n).policy === 'us' ? `${cap(n.name)} have a rule about that.` : `${cap(n.name)} have never said that you couldn't.`}`; }
-        known(w, o, 0, 3); return 'It burnt very well. The man had gone by then, and he had paid for the drinks.';
-      },
-    },
-    v2_poached: {
-      title: () => 'One of your gangs has been offered more',
-      text: (c, x) => { const w = c.w, g = w.outfits[Number(x.gang)], t = w.outfits[Number(x.to)], b = boss(w, g); return `${b ? nm(b) : 'Their leader'} has come to see you with ${b ? his(b) : 'his'} hat in ${b ? his(b) : 'his'} hands, and it's the hat that worries you. ${cap(t.name)} have offered ${g.name} ten in the hundred and somebody to call at night. ${b ? He(b) : 'He'} thought you should hear it from ${b ? him(b) : 'him'}. ${b ? He(b) : 'He'} is looking at the hat.`; },
-      options: (c) => [opt('match', 'Take less from them', 'They stay. The others will hear what you gave.'), opt('gift', `${$(era(c.w, 250))}, and your arm round his shoulders`, 'Money once instead of every month.', me(c.w).wealth < era(c.w, 250) ? 'You haven\'t got it.' : undefined), opt('scare', '"And who walks you home?"', 'It works on some people.'), opt('let', '"Go on, then. No hard feelings."', 'You lose them, and they never forget that you said it.')],
-      auto: () => 'match',
-      resolve: (c, x, k) => {
-        const { w, rng } = c, g = w.outfits[Number(x.gang)], t = w.outfits[Number(x.to)], d = v2(w).deals.find((q) => q.gang === g?.id && q.to === mine(w)?.id), b = boss(w, g); if (!d || !b || !t) return 'They had already gone.';
-        const go = () => { drop(w, d); strike(c, g, t, { depth: 'record', cut: 0.1 }); };
-        if (k === 'match') { d.cut = Math.max(0.08, d.cut - 0.05); d.leash = lim(d.leash + 20); return `${nm(b)} put the hat on. ${He(b)} was humming by the time ${he(b)} got to the stairs.`; }
-        if (k === 'gift') { pay(w, -era(w, 250), `something for ${g.name}`); d.leash = lim(d.leash + 30); remember(w, b.id, me(w).id, { kind: 'debt', act: 'generous', w: 14 }); return 'He tried to give some of it back. You both pretended that he was going to.'; }
-        if (k === 'scare') { if (rng.chance(0.35 + skill(me(w), 'nerve') * 0.025)) { d.leash = lim(d.leash + 9); remember(w, b.id, me(w).id, { kind: 'dread', act: 'threatened', w: 12 }); return `${He(b)} said that ${he(b)} had only come to tell you. ${He(b)} left by the back, and somebody saw ${him(b)} running.`; } go(); return `${He(b)} thought about that. The next envelope went to ${t.name}, with a note in it about you.`; }
-        go(); remember(w, b.id, me(w).id, { kind: 'esteem', act: 'fair_end', w: 16 }); return `${nm(b)} shook your hand for a long time. ${He(b)} still sends you a bottle on your birthday.`;
-      },
-    },
-    v2_together: {
-      title: () => 'Nobody has come',
-      text: (c, x) => { const p = c.w.people[Number(x.who)]; return `It is Friday, and there are no envelopes. At ten ${nm(p)} came in alone, sat down without being asked, and said that ${he(p)} was speaking for ${String(x.n)} gangs. They want what they were promised, and they want the cut down. "They're all sitting in a cinema," ${he(p)} said. "It's a musical. I said I'd be back before the end."`; },
-      options: () => [opt('give', 'Give them the better cut', 'They pay on Monday, all of them. So does everybody else who hears, at the new price.'), opt('buy', `Offer him something for himself`, 'He may take it. The others may find out.'), opt('split', 'Send a car to the cinema for one of them', 'You don\'t need all of them. You need the first one to break.'), opt('hard', 'Make an example of him', 'They will all pay. Some of them will pay you back.')],
-      auto: () => 'give',
-      resolve: (c, x, k) => {
-        const { w, rng } = c, o = mine(w)!, p = w.people[Number(x.who)], ds = under(w, o).filter((d) => d.leash < 40), all = (n: number, cut = 0) => { for (const d of ds) { d.leash = lim(d.leash + n); d.cut = Math.max(0.08, d.cut - cut); } };
-        if (k === 'give') { all(24, 0.05); known(w, o, 0, 5); return 'He shook hands, looked at the clock and ran. He missed the last song.'; }
-        if (k === 'buy') { const ok = has(p, 'greedy') || rng.chance(0.45); if (ok) { all(6); o.cash -= era(w, 400); return 'He was a long time putting it in his coat. He told them that he had got the best deal there was.'; } all(-8); return 'He left it on the table. He told them how much it was, too.'; }
-        if (k === 'split') { const n = ds.slice(1); for (const d of n) d.leash = lim(d.leash + 14); if (ds[0]) drop(w, ds[0]); return `By midnight there were ${n.length} envelopes on the table and one name that nobody would say.`; }
-        p.health = Math.max(8, p.health - 45); remember(w, p.id, w.player.charId, { kind: 'wound', act: 'beaten_for_it', w: 24 }); for (const d of ds) { d.leash = lim(d.leash - 6); } known(w, o, 3, -4); noise(w, o, 'rackets', 8); return 'They heard about it as they were coming out of the cinema. The envelopes came, every one of them, and not one of the boys who brought them sat down.';
-      },
-    },
-  });
-}
-
 // ------------------------------------------------------------------ what can be pressed
 
 const deal = (z: Z, t: number) => v2(z.w).deals.find((d) => d.id === t);
@@ -263,7 +201,7 @@ export function gangsView(z: Z) {
 export const leashWord = (n: number) => (n > 80 ? 'would walk into the river for you' : n > 62 ? 'solid' : n > 45 ? 'content enough' : n > 28 ? 'looking about' : 'one bad month from gone');
 
 export const affiliates: Part = {
-  key: 'affiliates', wire,
+  key: 'affiliates',
   found: (c) => { const { w, rng } = c; for (const g of orgs(w, 2, 3)) if (rng.chance(orgOf(w, g).tier === 2 ? 0.6 : 0.62)) { const t = suitor(c, g); if (t) strike(c, g, t, { depth: rng.chance(0.25) ? 'close' : rng.chance(0.6) ? 'record' : 'paying', leash: rng.int(34, 74), cut: rng.pick([0.1, 0.15, 0.15, 0.2]) }); } for (const d of v2(w).deals) if (d.depth === 'close') d.war = true; },
   month: monthly, pages: { gangs: gangsView },
 };

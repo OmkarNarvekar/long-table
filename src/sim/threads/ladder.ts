@@ -144,7 +144,7 @@ const oath: Arc = {
       const opts: TOpt[] = cands.map(({ q, l }) => {
         const odds = pct(0.3 + l / 45 + (q.id === p.capo ? 0.12 : 0) + (q.id === m?.id ? 0.08 : 0));
         return {
-          key: `ask_${q.id}`, label: `Ask ${nm(q)} to put your name up`, hint: `${rankWord(q)}. He thinks ${l >= 12 ? 'well' : l >= 5 ? 'something' : 'little'} of you. He'll want his cut, and a sponsor takes it for years.`, w: q.id === m?.id ? 3 : 2,
+          key: `ask_${q.id}`, label: `Ask ${nm(q)} to put your name up`, hint: `${rankWord(q).charAt(0).toUpperCase()}${rankWord(q).slice(1)}. He thinks ${l >= 12 ? 'well' : l >= 5 ? 'something' : 'little'} of you. He'll want his cut, and a sponsor takes it for years.`, w: q.id === m?.id ? 3 : 2,
           facts: { odds, basis: `${first(q)}'s regard for you is ${l}`, good: `${first(q)} puts your name up and you owe ${him(q)} for it`, bad: 'he says no, and the table hears that you asked' },
           run: (c2) => {
             if (dice(c2, odds)) {
@@ -380,7 +380,7 @@ const race: Arc = {
       const opts: TOpt[] = high.map(({ q, l }) => {
         const odds = pct(0.32 + l / 50 + (q.rank === 'underboss' ? 0.1 : 0));
         return {
-          key: `patron_${q.id}`, label: `Ask ${nm(q)} to put your name in front of the old man`, hint: `${rankWord(q)}. ${l >= 10 ? 'He likes you.' : 'He hasn\'t made up his mind about you.'} A good gift goes with the asking (${money(gift)}).`, w: 2,
+          key: `patron_${q.id}`, label: `Ask ${nm(q)} to put your name in front of the old man`, hint: `${rankWord(q).charAt(0).toUpperCase()}${rankWord(q).slice(1)}. ${l >= 10 ? 'He likes you.' : 'He hasn\'t made up his mind about you.'} A good gift goes with the asking (${money(gift)}).`, w: 2,
           facts: { odds, basis: `${first(q)}'s regard is ${l}`, good: 'his word counts for you, and you will owe him for it', bad: 'he declines, and a man who declines remembers being asked' },
           off: p.wealth < gift, req: p.wealth < gift ? money(gift) : undefined,
           run: (c2) => {

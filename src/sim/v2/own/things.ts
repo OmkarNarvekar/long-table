@@ -1,0 +1,77 @@
+// What can be done with a thing once it's his: worn, given, cleaned up, got rid of. And what a night's work does to it.
+import { JOB } from '../../data/jobs';
+import { labelOf } from '../../jobs';
+import { addHeat } from '../../law';
+import { fmtMonth } from '../../calendar';
+import { He, he, nm } from '../../text';
+import { somebody } from '../../somebody';
+import { age, remember, tieWord } from '../../world';
+import type { Job } from '../../types';
+import { acts, anew, cap, era, free, isAlive, lim, me, P, pay, yearOf, type Ctx, type Person, type World, type Z } from '../kit';
+import { gameOf } from '../small';
+import { SORTS, THING, THINGS } from './data/things';
+import { add, a, def, family, gone, ownOf, the, thing, use, useOf, wearing, wrote, inUse, fits } from './state';
+import { shows } from './show';
+import type { Item } from './types';
+
+const mineOf = (z: Z, t: number) => { const x = thing(z.w, t); return x && !x.pawn ? x : undefined; };
+/** People he could give it to: his own, his friends, whoever he answers to. */
+export function gets(w: World): Person[] {
+  const p = me(w), o = p.outfitId === null ? undefined : w.outfits[p.outfitId], ids = [p.spouse, ...family(w).map((q) => q.id), ...gameOf(w).friends.map((f) => f.id), p.capo, o?.boss, ...(w.player.guys ?? []).slice(0, 4)];
+  return [...new Set(ids)].map((id) => P(w, id)).filter((q): q is Person => free(w, q) && q.id !== p.id && age(w, q) >= 12).slice(0, 10);
+}
+/** How much it means: what it's worth, and more if it was on you, and more again if it was somebody's before that. */
+const means = (x: Item) => Math.round(Math.min(26, 4 + shows(x) * 0.9 + (x.on ? 5 : 0) + (x.had.length - 1) * 3));
+export function give(w: World, x: Item, q: Person): number {
+  const n = means(x); remember(w, q.id, me(w).id, { kind: 'bond', act: x.on ? 'v2_o_wrist' : 'v2_o_gave', w: n, what: def(x).n }); ownOf(w).had[`gave:${q.id}`] = w.day; gone(w, x, `given to ${nm(q)}`); if (x.whose === q.id) x.whose = undefined; return n;
+}
+acts('os', {
+  use: { label: (z, t) => { const x = mineOf(z, t); return !x ? '' : def(x).sort === 'room' ? 'Put it out' : def(x).sort === 'car' ? 'Drive this one' : def(x).sort === 'gun' ? 'Carry this one' : 'Put it on'; }, hint: (z, t) => { const x = mineOf(z, t), y = x && inUse(z.w, def(x).sort); return y && def(x!).sort !== 'room' ? `In place of ${the(y)}.` : 'People would see it.'; }, anywhere: true, can: (z, t) => { const x = mineOf(z, t); return !x || x.on ? '' : !fits(z.w, x.k) ? 'It wouldn\'t fit you. It might fit somebody you know.' : undefined; }, run: (z, t) => { use(z.w, mineOf(z, t)!); return ''; } },
+  off: { label: (z, t) => { const x = mineOf(z, t); return x && def(x).sort === 'room' ? 'Put it away' : 'Leave it at home'; }, hint: 'Nobody would see it. It\'d still be yours.', anywhere: true, can: (z, t) => (mineOf(z, t)?.on ? undefined : ''), run: (z, t) => { use(z.w, mineOf(z, t)!, false); return ''; } },
+  give: {
+    label: 'Give it to somebody', hint: (z, t) => (mineOf(z, t)?.on ? 'Off your own back, or your own wrist. That means more.' : 'It\'d mean more if you\'d been wearing it.'), tip: 'What it means goes by what it\'s worth, by whether you had it on, and by whose it was before you. They\'ll remember it.', can: (z, t) => { const x = mineOf(z, t); return !x || def(x).sort === 'gun' || !def(x).show ? '' : undefined; },
+    subs: (z, t) => { const x = mineOf(z, t); return !x ? [] : gets(z.w).filter((q) => !def(x).sex || def(x).sex === q.sex).map((q) => ({ key: String(q.id), label: nm(q), hint: cap(tieWord(z.w, z.me, q)) })); },
+    run: (z, t, k) => { const { w } = z, x = mineOf(z, t)!, q = P(w, Number(k))!, on = x.on, n = give(w, x, q); return `${on ? anew(z.c, 'own:off', [`You took it off and held it out. ${nm(q)} looked at the place where it had been.`, `It was still warm. ${nm(q)} didn't put it on until you'd gone, and then ${he(q)} went to look at it in a shop window.`]) : `${nm(q)} undid the paper without tearing it, and folded the paper.`} ${n >= 18 ? `${He(q)} hasn't got anything else like it, and ${he(q)} knows what it was to you.` : `${He(q)} said that you shouldn't have, and has shown it to four people.`}`; },
+  },
+  paint: { label: 'Have it done in another colour', hint: 'By a man with a shed. Nobody could say that it was the same one.', hours: 1, price: (z) => era(z.w, 28), tip: 'Whoever described it described something that isn\'t there any more.', can: (z, t) => { const x = mineOf(z, t); return !x || def(x).sort !== 'car' || !x.seen ? '' : undefined; }, run: (z, t) => { const x = mineOf(z, t)!; x.seen = undefined; wrote(z.w, x, 'It was painted, in somebody\'s shed.'); return 'He did it overnight, with the doors shut. There\'s a thumbprint in it, by the lamp. He\'s sorry about that.'; } },
+  sink: { label: 'Get rid of it', hint: 'Off the end of a pier, at night.', hours: 2, tip: 'What it has done goes with it.', can: (z, t) => { const x = mineOf(z, t); return !x || !['gun', 'car', 'coat'].includes(def(x).sort) || !(x.seen || def(x).sort === 'gun') ? '' : undefined; }, run: (z, t) => { const { w } = z, x = mineOf(z, t)!, hot = (x.seen ?? 0) > 0; gone(w, x, `off the end of a pier, in ${fmtMonth(w.day)}`); if (hot) addHeat(z.me, -Math.min(12, 4 + (x.seen ?? 0) / 8)); return hot ? 'It went in with hardly any noise. You stood there until the rings had gone, and then you walked home another way.' : 'It went in. A man fishing two piers down said good evening.'; } },
+  name: { label: 'Have your name put in it', hint: 'Inside, where only whoever has it will see.', price: (z) => era(z.w, 3), can: (z, t) => { const x = mineOf(z, t); return !x || def(x).sort !== 'watch' || x.log.some((l) => l.t.startsWith('Your name')) ? '' : undefined; }, tip: 'It stays there. So will the name of everybody who has it after you.', run: (z, t) => { const x = mineOf(z, t)!; wrote(z.w, x, `Your name was put in it, and the year, ${yearOf(z.w.day)}.`); return 'It\'s very small. There\'s room for another five underneath, and the engraver showed you where they\'d go.'; } },
+});
+
+// ---------------------------------------------------------------- a night's work
+
+/** What came along, and whether anybody could say what it looked like afterwards. Now and then something comes home in a pocket. */
+export function afterWork(c: Ctx, job: Job): string[] {
+  const { w, rng } = c, p = me(w), d = JOB[job.def], out: string[] = []; if (!d || job.leader !== p.id && !job.crew.includes(p.id) || !job.result || job.result === 'called_off' || job.result === 'lapsed') return out;
+  const hood = w.hoods[job.hood]?.name ?? 'the city', what = labelOf(job).toLowerCase(), clean = job.result === 'clean';
+  for (const x of wearing(w)) {
+    const t = def(x); if (!['car', 'gun', 'coat'].includes(t.sort)) continue; if (t.sort === 'coat' && clean) continue; if (t.sort !== 'coat' && !t.kit) continue;
+    if (t.sort === 'gun' && !d.roles.includes('gun') && !d.roles.includes('muscle')) continue;
+    if (x.log.filter((l) => l.t.startsWith('It was there')).length < 8) wrote(w, x, clean ? `It was there the night of "${what}", in ${hood}.` : `It was there the night of "${what}", in ${hood}, and that night went badly.`);
+    // plain things are forgotten, and good ones aren't
+    if (!clean && !t.quals?.includes('plain') && rng.chance(t.quals?.includes('known') ? 0.6 : 0.25)) { x.seen = lim((x.seen ?? 0) + 40); out.push(`Somebody saw ${the(x)}, and could describe it.`); }
+  }
+  if (clean && (d.cat === 'theft' || d.cat === 'heist') && rng.chance(0.16)) {
+    const pool = THINGS.filter((t) => ['watch', 'ring', 'room'].includes(t.sort) && t.price >= 28 && t.price <= 400 && (t.from ?? 0) <= yearOf(w.day) && (t.to ?? 9999) >= yearOf(w.day)), k = rng.pick(pool), whose = somebody(c, { age: [28, 82], also: (q) => q.houseId !== p.houseId }, { hood: job.hood });
+    if (k && whose) { add(w, k.key, { whose: whose.id, say: `You took it, in ${hood}. It belonged to ${nm(whose)}.` }); out.push(`${cap(a(k.key))} came home in your pocket. It belonged to ${nm(whose)}.`); }
+  }
+  return out;
+}
+/** What he has brought with him that makes a difference to a load. */
+export const gear = (w: World, job: Job) => { const car = v2own(w) && inUse(w, 'car'), t = car && def(car), goods = !!JOB[job.def]?.goods || ['theft', 'smuggling'].includes(JOB[job.def]?.cat ?? ''); return t && goods && t.quals?.includes('roomy') ? { pay: 1.12, say: `There was room for all of it in ${the(car)}.` } : undefined; };
+const v2own = (w: World) => w.v2?.own;
+
+// ---------------------------------------------------------------- handing it on
+
+/** Somebody else has his things now. */
+export function passed(c: Ctx): Item[] {
+  const { w } = c, o = ownOf(w), dad = w.people[o.of], h = me(w); o.of = h.id; o.talk = []; o.wants = {}; o.name = undefined; o.dined = undefined; const kin = dad && dad.houseId === h.houseId;
+  // somebody who isn't family gets what was in his pockets, and one good thing that he'd have wanted them to have
+  const best = o.things.filter((x) => ['watch', 'ring', 'hat', 'coat'].includes(def(x).sort) && !x.pawn).sort((a, b) => def(b).show - def(a).show)[0];
+  if (!kin) { for (const x of [...o.things]) if (def(x).sort !== 'gun' && x !== best) o.things.splice(o.things.indexOf(x), 1); o.rooms = {}; o.loud = 0; o.can = era(w, 40); }
+  for (const x of o.things) { x.had.push(h.id); wrote(w, x, `${dad ? `${dad.first} left it to you` : 'It was left to you'}, in ${fmtMonth(w.day)}.`); if (def(x).sex && def(x).sex !== h.sex) x.on = false; }
+  o.told = {}; if (!o.things.some((x) => def(x).sort === 'hat')) add(w, 'cap', { say: 'It was on the hook by the door.' });
+  // people are used to it by now, and somebody has been through the papers
+  o.loud *= 0.4; return o.things.filter((x) => ['watch', 'ring', 'coat', 'car'].includes(def(x).sort) && def(x).show >= 4);
+}
+export { SORTS, THING, useOf, isAlive, pay };

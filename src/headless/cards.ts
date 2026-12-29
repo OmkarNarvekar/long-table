@@ -4,11 +4,13 @@
 //   as read: each is cast for many players over the years, everything that it could say to them is read (men and women, ranks and relatives,
 //     names with nobody behind them, sloppy prose), and one answer is given, in turn
 // Usage: npm run check:cards   (npx tsx src/headless/cards.ts [seed=4242] [tries=8] [the start of a name, or several] [quick|eras])
+// `v2`: the second edition's as well (its letters are read in a city of its own, and all of it is one word more: npx tsx src/headless/cards.ts 4242 8 v2_ v2)
 // `eras` goes through the whole century, for the letters that belong to one time in it
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SimHost } from '../sim/host';
+import { installV2 } from '../sim/v2';
 import { advanceDay } from '../sim/tick';
 import { ears } from '../sim/ears';
 import { raise, resolveDecision } from '../sim/events';
@@ -21,18 +23,27 @@ import { Close } from '../sim/directors/close';
 import { Later, personForms, PersonPart } from '../sim/directors/parts';
 import { age, isAlive, isInside, isJailed, P, remember, siblings, type Ctx } from '../sim/world';
 import type { Person } from '../sim/types';
+import { MORE_LINES } from '../sim/text';
 import { lint, report, type Slips } from './slips';
+import { Live } from '../sim/cards/live';
+import { V2_LETTERS } from '../sim/v2/letters';
 import { INSIDE_CARDS } from '../sim/cards/inside';
 import { audit, FEM, MASC, MEN, WOMEN } from './truth';
 
 const seed = Number(process.argv[2] ?? 4242), tries = Number(process.argv[3] ?? 8), only = (process.argv[4] ?? '').split(','), mode = process.argv[5] ?? '';
 let bad = 0;
 const said = new Set<string>(), fail = (s: string) => { if (said.has(s)) return; said.add(s); bad++; console.log(`FAIL ${s}`); };
+/** The second edition's own letters are read in the second edition: `v2` asks for all of them, and `v2_` at the start of a name for some. */
+const second = mode === 'v2' || only.some((o) => o.startsWith('v2_')); if (second) installV2();
 const h = new SimHost(); h.newGame({ seed });
-const cards = director.names().map((n) => director.scene(n)).filter((s): s is Card => s instanceof Card && only.some((o) => s.id.startsWith(o)));
+// the second edition's letters (v2/letters/) and live cards. Its honest shops and its set pieces have checks of their own
+const own = new Set<unknown>(V2_LETTERS);
+const cards = director.names().map((n) => director.scene(n)).filter((s): s is Card => s instanceof Card && only.some((o) => s.id.startsWith(o)) && (mode !== 'v2' || own.has(s) || s.id.startsWith('v2_o_') || (s instanceof Live && s.id.startsWith('v2_') && !s.id.startsWith('v2_h_'))));
 
 // ---------------------------------------------------------------- as written
 const lines = new Set([...readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../sim/text.ts'), 'utf8').matchAll(/^\s{4}([a-z_]+): /gm)].map((m) => m[1]));
+// the second edition keeps its lines in a table of its own (v2/data/memories.ts)
+for (const k of Object.keys(MORE_LINES)) lines.add(k);
 const facts = new Set(FACTS.map((f) => f.name)), forms = new Set(personForms());
 const names = (w: When | undefined): string[] => (w === undefined || typeof w === 'function' ? [] : typeof w === 'string' ? [w] : w.flatMap(names));
 /** Lines looked at by hand: the "he" in them is somebody passing through, who is always a man. */
@@ -78,11 +89,12 @@ for (const card of cards) {
   for (const [key, a] of Object.entries(def.answers) as [string, Answer][]) {
     const under = names(a.if), ways: readonly Outcome[] = a.goes ?? [a], last = ways[ways.length - 1];
     say(`${key} answer`, a.say, under, byCode(a.if)); say(`${key} hint`, a.hint, under, byCode(a.if));
+    if (a.booked !== undefined) { say(`${key} ledger`, a.booked, under, byCode(a.if)); if (a.cost === undefined) fail(`${id}, ${key}: the ledger has a line for a sum that it doesn't cost`); }
     if (a.cost !== undefined && !((typeof a.cost === 'string' ? a.cost : a.cost[0]) in parts)) fail(`${id}, ${key}: it costs a sum that there isn't`);
     if (a.goes && (last.when !== undefined && !(Array.isArray(last.when) && !last.when.length) || last.odds !== undefined)) fail(`${id}, ${key}: the last way that it can go isn't certain`);
     for (const [i, o] of ways.entries()) {
       say(`${key} ending ${i + 1}`, o.ends, [...under, ...names(a.goes ? o.when : undefined)], byCode(a.if) || byCode(a.goes ? o.when : undefined));
-      if (o.ends === undefined && Object.keys(def.answers).length > 1) fail(`${id}, ${key}: way ${i + 1} has no ending`);
+      if (o.ends === undefined && !o.tells && Object.keys(def.answers).length > 1) fail(`${id}, ${key}: way ${i + 1} has no ending`);
     }
     for (const d of [...(a.does ?? []), ...(a.goes ?? []).flatMap((o) => o.does ?? [])]) {
       if (d instanceof Feels && !lines.has(d.act)) fail(`${id}, ${key}: "${d.act}" is remembered, and has no line in text.ts`);
@@ -114,7 +126,7 @@ if (existsSync(here)) for (const file of readdirSync(here).filter((n) => n.endsW
 const ties: Record<string, Record<string, number>> = {};
 const slips: Slips = new Map(), told = new Map<string, number>(), heard = new Map<string, Set<string>>(), given = new Map<string, Set<string>>(), off: Record<string, number> = {};
 ears.refused = (_w, k, n) => { for (const x of n) off[`${k}: ${x}`] = (off[`${k}: ${x}`] ?? 0) + 1; };
-const YEARS: Record<string, number[]> = { quick: [1927], eras: [1927, 1931, 1933, 1937, 1943, 1949, 1953, 1965, 1970, 1977, 1983, 1988, 1997, 2008, 2014] };
+const YEARS: Record<string, number[]> = { quick: [1927], v2: [1923], eras: [1927, 1931, 1933, 1937, 1943, 1949, 1953, 1965, 1970, 1977, 1983, 1988, 1997, 2008, 2014] };
 for (const year of YEARS[mode] ?? [1926, 1948, 1975]) {
   const w = h.w!, c = h.c!, until = Math.round((year - 1920) * 365.25);
   w.player.auto = true; while (w.day < until) advanceDay(c); w.player.auto = false; w.pending = [];
@@ -149,7 +161,7 @@ for (const year of YEARS[mode] ?? [1926, 1948, 1975]) {
         for (const [k, part] of Object.entries(card.parts)) if (part instanceof Later && full[k] === undefined) full[k] = other(c, (q) => q.sex === (part.want.sex ?? x!.sex ?? q.sex))!.id;
         for (const { at, line, text } of card.everything(c, full)) {
           (heard.get(card.id) ?? heard.set(card.id, new Set()).get(card.id)!).add(line);
-          lint(slips, `${card.id} ${at}`, text);
+          if (!at.endsWith(' ledger')) lint(slips, `${card.id} ${at}`, text);   // a line in the ledger is half a sentence
           for (const f of audit(w, text, ids())) if (f.what !== 'gender') fail(`${card.id}, ${at}, told to ${p.outfitId === null ? 'nobody' : p.rank}: ${f.what}, ${f.why}: ${text.slice(0, 300)}`);
         }
         raise(c, card.id, x, true);

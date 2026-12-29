@@ -1,7 +1,10 @@
 // Handing it on, at every size. Money can be left to somebody. What is owed passes only to whoever was told about it, and the
 // chair, the corner and the crew are lent: every one of them decides again. Then come the first hundred days, which end
 // when people stop saying whose child you are.
-import { evOpt as opt, registerSpecs } from '../events';
+import { evOpt as opt } from '../events';
+import { director } from '../director';
+import { Live, type LiveDef } from '../cards/live';
+import type { Stage } from '../cards/stage';
 import { heirsOpen, heirState, namedHeir, readiness } from '../heirs';
 import { splitOutfit } from '../family';
 import { jail } from '../prison';
@@ -61,7 +64,7 @@ function settle(c: Ctx) {
   else if (!o && d.dadTier <= 2 && v2(w).was?.outfit != null && !w.outfits[v2(w).was!.outfit!].dissolved && age(w, h) >= 16) raise(c, 'v2_clean', {});
 }
 
-function words(w: World, t: string, d: HundredDays): string {
+export function words(w: World, t: string, d: HundredDays): string {
   const dad = w.people[d.dad], ab = P(w, d.seen[0]), came = P(w, d.seen[1]), test = P(w, d.seen[2]);
   const kin = d.friend ? dad.first : kinLabel(w, dad, me(w)) ?? dad.first;
   return t.replace(/\{dad\}\{n\}/g, dad.first).replace(/([Yy]our) \{dad\}/g, (_m, y: string) => (d.friend || !kinLabel(w, dad, me(w)) ? dad.first : `${y} ${kin}`)).replace(/\{dad\}/g, dad.first).replace(/\{him\}/g, him(dad)).replace(/\{his\}/g, his(dad)).replace(/\{absent\}/g, ab ? nm(ab) : 'one of the neighbours').replace(/\{came\}/g, came ? nm(came) : 'the old baker').replace(/\{test\}/g, test ? nm(test) : 'one of the regulars').replace(/(^|[.!?] )(one of the|the old)/g, (_m, a: string, b: string) => a + cap(b));
@@ -97,30 +100,33 @@ function weekly(c: Ctx) {
   const dad = w.people[d.dad]; if (d.how === 'down' && isAlive(dad) && rng.chance(0.05)) raise(c, 'v2_oldman', { n: Math.floor(rng.next() * OLD_MAN.length) });
 }
 
-function wire() {
-  registerSpecs({
-    v2_who: {
-      title: () => 'Who goes on', text: (c, x) => { const d = w0(c, x); return `They have put ${d.first} in the ground, and it is still raining. ${d.first} was ${age(c.w, d)}. There isn't any house to go on with, or any business. There's a step, and the people who used to sit on it. One of them will get up and do something about it.`; },
-      options: (c, x) => { const { w } = c, d = w0(c, x); return [me(w), ...nextOnes(w, d).filter((p) => p.id !== me(w).id)].slice(0, 5).map((p) => { const kin = kinLabel(w, p, d), g = v2(w).small; return opt(String(p.id), `${nm(p)}, ${age(w, p)}`, `${kin ? cap(`${his(d)} ${kin}`) : g?.second === p.id ? `${cap(his(d))} second` : 'A friend, who was there'}. ${kin ? 'Has the name, and a reason.' : 'Has the men, or some of them. The family will watch what happens to it.'}`); }); },
-      auto: (c) => String(me(c.w).id),
-      resolve: (c, x, k) => { const { w } = c, dad = w0(c, x), h = w.people[Number(k)], d = v2(w).days!, before = me(w); if (isAlive(h) && h.id !== before.id) { const o = mine(w); w.player.charId = h.id; w.player.houseId = h.houseId; if (o && o.boss === before.id) { if (h.outfitId !== o.id) join(c, o, h); before.rank = 'associate'; before.capo = h.id; o.boss = h.id; h.rank = 'boss'; h.capo = undefined; } d.friend = h.houseId !== dad.houseId && h.birthHouse !== dad.houseId; const g = gameOf(w); if (!g.friends.some((f) => f.id === before.id) && before.outfitId === h.outfitId) { const his = g.friends.find((f) => f.id === h.id); if (his) g.friends.push({ ...his, id: before.id }); else addFriend(c, before); } g.friends = g.friends.filter((f) => f.id !== h.id && f.id !== undefined); bumpGen(w); } snap(w); v2(w).was!.rank = 'boss'; settle(c); return d.friend ? `You are ${nm(me(w))}. You went to see ${dad.first}'s mother. She gave you ${his(dad)} coat, and it nearly fits.` : `You are ${nm(me(w))}. You've got ${his(dad)} coat, and it nearly fits.`; },
-    },
-    v2_pass: { title: (c, x) => PASS[x.kind as 'set']!.title, text: (c, x) => words(c.w, PASS[x.kind as 'set']!.text, v2(c.w).days!), options: (c, x) => options(c, PASS[x.kind as 'set']!, v2(c.w).days!), auto: (_c, x) => PASS[x.kind as 'set']!.picks[0].key, resolve: (c, x, k) => choose(c, PASS[x.kind as 'set']!, k) },
-    v2_days: { title: (c, x) => words(c.w, STAGES[Number(x.st)].scenes[Number(x.n)].title, v2(c.w).days!), text: (c, x) => words(c.w, STAGES[Number(x.st)].scenes[Number(x.n)].text, v2(c.w).days!), options: (c, x) => options(c, STAGES[Number(x.st)].scenes[Number(x.n)], v2(c.w).days!), auto: (_c, x) => STAGES[Number(x.st)].scenes[Number(x.n)].picks[0].key,
-      resolve: (c, x, k) => { const { w } = c, d = v2(w).days!, ab = P(w, d.seen[0]), came = P(w, d.seen[1]), h = me(w); if (STAGES[Number(x.st)].key === 'funeral') { if (came) remember(w, h.id, came.id, { kind: 'bond', act: 'v2_buried', w: 9 }); if (ab) remember(w, h.id, ab.id, { kind: 'slight', act: 'v2_too_soon', w: 6 }); } return choose(c, STAGES[Number(x.st)].scenes[Number(x.n)], k); } },
-    v2_clean: {
-      title: () => 'The one they kept out of it', text: (c) => { const d = v2(c.w).days!, dad = c.w.people[d.dad]; return `You were never told anything, and you learned early not to ask. ${dad.first} used to say that one of you was going to have clean hands. Now there are two men in the hall with their hats off. They'd like to know if you are coming. They won't ask twice, and the taller one looks as if he hopes that you'll say no.`; },
-      options: () => [opt('in', 'Get your coat', 'You\'ll start near the bottom, with a famous name.'), opt('corner', 'Go down to the corner yourself', 'On your own, with whoever turns up.'), opt('out', 'Stay out of it', 'There\'s money, and a good name for nobody in particular. The door stays open.')], auto: () => 'in',
-      resolve: (c, _x, k) => { const { w } = c, d = v2(w).days!, h = me(w), id = v2(w).was?.outfit, dadO = Object.values(w.outfits).find((o) => !o.dissolved && o.id === (w.people[d.dad].outfitId ?? id)); if (k === 'in' && dadO) { join(c, dadO, h, 'associate'); h.standing = Math.max(h.standing, 18); const cp = members(w, dadO).filter((p) => p.rank === 'capo').sort((a, b) => loyalty(w, b.id, d.dad) - loyalty(w, a.id, d.dad))[0]; h.capo = cp?.id ?? dadO.boss; d.signs++; return 'You got your coat. The taller one held the door, and looked at the floor. In the car somebody gave you a hat. It had been your size all along.'; } if (k === 'corner') { d.signs++; h.skills.nerve = Math.min(18, h.skills.nerve + 1); return 'You said that you\'d walk. By the time you got to the corner there were two boys there who had heard whose child you were, and one who hadn\'t. You liked that one best.'; } return 'You thanked them, and shut the door. You could hear them on the path, not saying anything. Then you heard them laugh, and it sounded like relief.'; },
-    },
-    v2_oldman: {
-      title: (c) => `${c.w.people[v2(c.w).days!.dad].first} is only there for the warm`, text: (c, x) => words(c.w, OLD_MAN[Number(x.n)], v2(c.w).days!),
-      options: () => [opt('ask', 'Ask his advice, where people can see', 'He\'s earned it. It puts off your own day.'), opt('word', 'Have a word with him, at home', 'It may hurt him.'), opt('chair', 'Move the radiator', 'Everybody will understand.')], auto: () => 'ask',
-      resolve: (c, _x, k) => { const { w, rng } = c, d = v2(w).days!, dad = w.people[d.dad], h = me(w); if (k === 'ask') { known(w, mine(w), 0, 5); d.until += 10; remember(w, dad.id, h.id, { kind: 'bond', act: 'asked_advice', w: 6 }); return `${He(dad)} gave it, and it was good. ${He(dad)} was so pleased that ${he(dad)} did it again, later, about the soup.`; } if (k === 'word') { if (rng.chance(0.45 + skill(h, 'presence') / 50)) { d.signs++; known(w, mine(w), 4); return `${He(dad)} looked at ${his(dad)} hands. "I know," ${he(dad)} said. "I hear myself doing it." ${He(dad)} comes on Thursdays now, and plays cards.`; } remember(w, dad.id, h.id, { kind: 'slight', act: 'kept_waiting', w: 10 }); return `${He(dad)} said that ${he(dad)} had only been keeping it warm for you. ${He(dad)} has not come in since, and everybody asks where ${he(dad)} is.`; } d.signs++; known(w, mine(w), 6, -6); remember(w, dad.id, h.id, { kind: 'humiliation', act: 'kept_waiting', w: 16 }); return `Two men carried it out while ${he(dad)} was at lunch. ${He(dad)} came back, and stood where it had been for a while with ${his(dad)} coat on.`; },
-    },
-  }, { v2_oldman: 'notices' });
+/** The letters of the days after a death, or a handing on. */
+class After extends Live<HundredDays> {
+  constructor(id: string, def: LiveDef<HundredDays>) { super(id, { stamp: 'WHAT HE LEFT', art: 'paper', waits: null, ...def }); }
+  protected matter(s: Stage) { return v2(s.w).days; }
 }
-const w0 = (c: Ctx, x: Record<string, unknown>) => c.w.people[Number(x.dad)];
+const gone = (s: Stage) => s.w.people[Number(s.x.dad)];
+const passing = (s: Stage) => PASS[s.x.kind as 'set']!;
+const scene = (s: Stage) => STAGES[Number(s.x.st)].scenes[Number(s.x.n)];
+function wire() {
+  director.add(
+    new After('v2_who', {
+      title: 'Who goes on', words: (s) => { const d = gone(s); return `They have put ${d.first} in the ground, and it is still raining. ${d.first} was ${age(s.w, d)}. There isn't any house to go on with, or any business. There's a step, and the people who used to sit on it. One of them will get up and do something about it.`; },
+      choices: (s) => { const { w } = s, d = gone(s); return [me(w), ...nextOnes(w, d).filter((p) => p.id !== me(w).id)].slice(0, 5).map((p) => { const kin = kinLabel(w, d, p), g = v2(w).small; return opt(String(p.id), `${nm(p)}, ${age(w, p)}`, `${kin ? cap(`${his(d)} ${kin}`) : g?.second === p.id ? `${cap(his(d))} second` : 'A friend, who was there'}. ${kin ? 'Has the name, and a reason.' : 'Has the men, or some of them. The family will watch what happens to it.'}`); }); },
+      auto: (s) => String(me(s.w).id),
+      chosen: (s, d, k) => { const { c, w } = s, dad = gone(s), h = w.people[Number(k)], before = me(w); if (isAlive(h) && h.id !== before.id) { const o = mine(w); w.player.charId = h.id; w.player.houseId = h.houseId; if (o && o.boss === before.id) { if (h.outfitId !== o.id) join(c, o, h); before.rank = 'associate'; before.capo = h.id; o.boss = h.id; h.rank = 'boss'; h.capo = undefined; } d.friend = h.houseId !== dad.houseId && h.birthHouse !== dad.houseId; const g = gameOf(w); if (!g.friends.some((f) => f.id === before.id) && before.outfitId === h.outfitId) { const his = g.friends.find((f) => f.id === h.id); if (his) g.friends.push({ ...his, id: before.id }); else addFriend(c, before); } g.friends = g.friends.filter((f) => f.id !== h.id && f.id !== undefined); bumpGen(w); } snap(w); v2(w).was!.rank = 'boss'; settle(c); return d.friend ? `You are ${nm(me(w))}. You went to see ${dad.first}'s mother. She gave you ${his(dad)} coat, and it nearly fits.` : `You are ${nm(me(w))}. You've got ${his(dad)} coat, and it nearly fits.`; },
+    }),
+    new After('v2_pass', {
+      title: (s) => passing(s).title, words: (s, d) => words(s.w, passing(s).text, d),
+      choices: (s, d) => options(s.c, passing(s), d), auto: (s) => passing(s).picks[0].key, chosen: (s, _d, k) => choose(s.c, passing(s), k),
+    }),
+    new After('v2_days', {
+      title: (s, d) => words(s.w, scene(s).title, d), words: (s, d) => words(s.w, scene(s).text, d),
+      choices: (s, d) => options(s.c, scene(s), d), auto: (s) => scene(s).picks[0].key,
+      chosen: (s, d, k) => { const { w } = s, ab = P(w, d.seen[0]), came = P(w, d.seen[1]), h = me(w); if (STAGES[Number(s.x.st)].key === 'funeral') { if (came) remember(w, h.id, came.id, { kind: 'bond', act: 'v2_buried', w: 9 }); if (ab) remember(w, h.id, ab.id, { kind: 'slight', act: 'v2_too_soon', w: 6 }); } return choose(s.c, scene(s), k); },
+    }),
+  );
+}
 
 // ------------------------------------------------------------------ getting somebody ready, and going
 

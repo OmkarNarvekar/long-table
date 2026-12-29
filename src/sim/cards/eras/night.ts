@@ -22,7 +22,9 @@ const t = (s: Stage) => s.p('t')!;
 const skillOdds = (s: Stage, k: 'nerve' | 'presence', base: number) => base + (skill(s.you, k) - 10) * 0.04;
 const arrest = (s: Stage, heat: number) => { s.w.metrics.arrests++; addHeat(s.you, heat); };
 
+const NIGHTS: Record<string, string> = { brawl: 'bar', dancer: 'stage', dealer: 'cards', cells: 'bars' };
 const moment = era('LATER THAT NIGHT', 'bar')('moment', {
+  art: (s) => NIGHTS[String(s.x.kind)],
   formula: EVENT, waits: 6,
   cast: {
     t: new Given(), kind: new ReasonPart(['brawl', 'dancer', 'dealer', 'cells']),
@@ -110,7 +112,7 @@ const moment = era('LATER THAT NIGHT', 'bar')('moment', {
     },
   },
   auto: (s) => ({ brawl: 'leave', dancer: 'watch', dealer: 'quiet', cells: 'talk' } as Record<string, string>)[String(s.x.kind)],
-}, { ownArt: true });
+});
 
 /** What is now known about him: that he has a weakness, and that the player knows it. */
 function vice(s: Stage) {

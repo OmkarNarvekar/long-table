@@ -313,45 +313,12 @@ export function Vignette({ k, className }: { k: ArtKey | string | undefined; cla
   );
 }
 
-/** Which engraving heads which letter. */
-export const LETTER_ART: Record<string, ArtKey> = {
-  kin_killed: 'church', survived_attempt: 'car', beaten: 'alley', insulted: 'table', skim_found: 'envelope',
-  plot_found: 'telephone', warned_of_plot: 'telephone', plot_betrayed: 'telephone', asked_to_join: 'alley', scheme_ready: 'car', favour_called: 'envelope',
-  favour_asked: 'envelope', peace_offered: 'table', new_boss: 'table', promoted: 'table', made: 'church', passed_over: 'table', succession: 'church',
-  match_offer: 'church', match_counter: 'envelope', match_bolt: 'door', kin_wedding: 'church', kin_asks: 'door', kin_war: 'telephone', kin_widow: 'church', kin_blood: 'church',
-  heir_passed: 'table', heir_lesson: 'table', heir_brother: 'door', notice: 'paper', petition: 'table', racket_given: 'street',
-  faction_invite: 'alley', faction_demand: 'alley', war: 'car', sitdown: 'table', commission_vote: 'table', op_result: 'paper', election: 'paper',
-  case_known: 'court', indicted: 'court', trial_lawyer: 'court', trial_witness: 'court', verdict: 'court', verdict_news: 'court', law_trouble: 'court', witness: 'court',
-  rat_sign: 'telephone', rat_found: 'telephone', test_result: 'telephone', flip_offer: 'court', exposed: 'paper', yard_test: 'bars', guard_offer: 'bars', propose_made: 'table',
-  score_word: 'vault', score_tonight: 'car', score_night: 'vault', score_short: 'envelope', score_face: 'court', score_letters: 'envelope', score_loud: 'car', score_back: 'envelope',
-  job_beat: 'alley', job_done: 'paper', pinched: 'bars', deniable_report: 'telephone', deniable_caught: 'bars', deniable_cracking: 'bar', deniable_flipped: 'court',
-  neighbour: 'door', home_trouble: 'door', help_offered: 'envelope', priest_visit: 'church',
-  talk_call: 'telephone', word_due: 'envelope', word_broke: 'door', word_house: 'door', word_inherited: 'church', chair_refused: 'table', plot_seen: 'telephone',
-  gather_photo: 'door', gather_wedding: 'church', gather_wake: 'church', gather_table: 'table', gather_feast: 'street', gather_ours: 'church', gather_own: 'table',
-  seat_offer: 'table', picked_offer: 'door', feared_yours: 'table', feared_warning: 'car', feared_price: 'envelope', feared_due: 'alley', feared_last: 'door', name_second: 'table',
-  gripe_ask: 'door', gripe_mine: 'table',
-  work_taken: 'car', work_mine: 'door', work_rule: 'table',
-  pen_yard: 'bars', pen_fix: 'bars', pen_owed: 'bars', pen_done: 'bars', pen_minder: 'telephone', pen_raid: 'envelope', pen_visit: 'bars', pen_hole: 'bars', pen_gate: 'car', pen_back: 'table', pen_friend: 'street',
-  cn_waiting: 'table', cn_urgent: 'table', cn_played: 'table', cn_raid: 'street', cn_held: 'alley', cn_lost: 'alley', cn_name: 'street', cn_fall: 'street', cn_heir: 'table', cn_ride: 'car', cn_dinner: 'table', cn_rules: 'table', cn_short: 'envelope', cn_angle: 'piers', cn_copied: 'street', cn_sold: 'telephone', cn_table_found: 'bar', cn_owner: 'door', cn_theft: 'bar',
-  conn_touched: 'alley', conn_pinched: 'bars', conn_trouble: 'bar', post_restless: 'bar',
-  house_name: 'bar', house_matter: 'bar',
-  crew_aim: 'table', crew_name: 'bar', crew_wrong: 'alley', crew_square: 'envelope', crew_even: 'table', man_asks: 'car', man_inside: 'bars', man_drifting: 'door',
-  // wars and crackdowns
-  crackdown: 'court', cd_inside: 'envelope', cd_witness: 'court', cd_lead: 'street', cd_feed: 'paper', cd_strings: 'envelope', cd_raid: 'telephone',
-  cd_squeeze: 'street', cd_end: 'paper', war_ambush: 'car', war_chance: 'table', war_defector: 'alley', war_feeler: 'church', war_restless: 'door',
-  // the century
-  era_turn: 'paper', navy_deal: 'piers', draft_notice: 'paper', home_from_war: 'piers', summit_invite: 'car', subpoena: 'court',
-  island_offer: 'cards', island_rumours: 'cards', northmoor_offer: 'fire', northmoor_sale: 'paper',
-  // the ways in
-  pl_soldier: 'envelope', pl_street: 'street', pl_born: 'table', pl_married: 'church', pl_godson: 'piers', pl_recognised: 'bar',
-  pl_professional: 'court', pl_boat: 'crane', pl_inside: 'bars', pl_defector: 'table',
-};
+
 /** Where two people sit down (sim/talk/places.ts), and the picture over it. */
 export const PLACE_ART: Record<string, ArtKey> = {
   kitchen: 'table', club: 'cards', coffee: 'table', dinner: 'table', bar: 'bar', walk: 'piers', mass: 'church', cards: 'cards', track: 'track', fights: 'ring',
   cabaret: 'stage', sunday: 'table', office: 'envelope', wait: 'street', drive: 'car', counter: 'street', neutral: 'table', visit: 'bars', yard: 'bars', called: 'door', room: 'table', aside: 'door',
 };
-export const MOMENT_ART: Record<string, ArtKey> = { brawl: 'bar', dancer: 'stage', dealer: 'cards', cells: 'bars' };
 export const JOB_ART: Record<string, ArtKey> = { heist: 'vault', theft: 'truck', hustle: 'cards', fix: 'ring', muscle: 'alley', paper: 'paper', smuggling: 'crane', politics: 'court', family: 'car' };
 
 /** Which engraving heads the story of something the player did with a person. */

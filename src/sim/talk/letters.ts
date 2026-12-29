@@ -1,11 +1,17 @@
 // The letters that pass between two people: he asks to see you, the day on a promise is coming, somebody did not keep his, and
 // they have come for a man whose house you said you would look after. And, once a month, the round that keeps all of it
 // moving: what everybody near the player is after, who has paid, whose word has run out. Registered at startup (wire.ts).
-import type { Person, Talk, Word, World } from '../types';
+import type { DecisionOption, Person, Talk, Word, World } from '../types';
 import { fmtMonth, YEAR, yearOf } from '../calendar';
 import { age, chron, has, hatred, hoursLeft, isAlive, isAway, isJailed, isLawman, loyalty, P, remember, skill, spendHours, type Ctx } from '../world';
-import { evOpt as opt, raise, registerSpecs } from '../events';
-import { allowWait, personKeys } from '../directors/window';
+import { evOpt as opt, raise } from '../events';
+import { director } from '../director';
+import { NotePart } from '../directors/parts';
+import { EVENT } from '../cards/formula';
+import { Slight } from '../cards/results';
+import type { Stage } from '../cards/stage';
+import { Told } from '../cards/told';
+import { Dead, Named, TheirWord, wordOf } from './card';
 import { prisonShort } from '../prison';
 import { rankValue } from '../outfits';
 import { tableHooks } from '../family';
@@ -23,7 +29,6 @@ const cash = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const per = (c: Ctx, v: unknown) => c.w.people[Number(v)];
 const month = (c: Ctx) => fmtMonth(c.w.day);
-const wordOf = (c: Ctx, v: unknown): Word | undefined => c.w.words?.find((q) => q.id === Number(v));
 const above = (me: Person, x: Person) => me.outfitId !== null && me.outfitId === x.outfitId && rankValue(x.rank) - rankValue(me.rank) >= 2;
 const pays = (w: World, me: Person, n: number, line: string) => { me.wealth -= n; (w.ledger ??= []).push({ day: w.day, line, amount: -n }); };
 
@@ -162,170 +167,181 @@ export function payBack(c: Ctx, id: number): string {
   return `You paid ${nm(to)} the ${cash(n)}. ${has(to, 'greedy') ? `${He(to)} counted it with ${his(to)} back to you, and then faced you, and counted it again.` : early ? `${He(to)} said there had been no hurry, and put it away quickly.` : `${He(to)} did not count it, and let you see that ${he(to)} had not.`}`;
 }
 
+/** Whoever the letter is about, and the player. */
+const two = (s: Stage) => ({ o: s.p('who')!, me: s.you });
+const unwelcome = (s: Stage) => { const { o, me } = two(s); return whyNotSit(s.w, me, o); };
+const upstairs = (s: Stage) => above(s.you, s.p('who')!);
+const athome = (s: Stage) => s.p('who')!.houseId === s.you.houseId;
+const shut = (s: Stage) => isJailed(s.w, s.p('who')!) || isJailed(s.w, s.you);
+/** He goes to him, or has him come. What stopped it, if anything did, is kept for the ending. */
+const sitDown = (s: Stage, place?: string) => openTalk(s.c, s.p('who')!.id, { came: true, free: true, ...(place ? { place } : {}) });
+const CAME_TO_NOTHING = [{ when: 'why', ends: 'It came to nothing. {why}' }, { ends: '' }];
+const putOff = (weight: number) => new Slight('who', 'put_him_off', weight);
+const SAID_TWICE = '{who.He} said it was nothing, it would keep. {who.He} said it twice.';
+
+const CALL = new Told('talk_call', {
+  formula: EVENT, stamp: 'A WORD WITH YOU', art: 'telephone', waits: 40,
+  cast: { who: new Named(), why: new NotePart(() => '', true) },
+  title: (s) => { const { o, me } = two(s); return above(me, o) ? `${first(o)} has sent for you` : o.houseId === me.houseId ? `${first(o)} wants a minute` : `${first(o)} wants to see you`; },
+  words: (s) => { const { o, me } = two(s); return howItCame(s.c, me, o); },
+  faces: (s): Record<string, Partial<DecisionOption>> => { const no = unwelcome(s); return no ? { go: { req: no, off: true }, here: { req: no, off: true } } : {}; },
+  answers: {
+    go: {
+      say: [[athome, 'Sit down'], [upstairs, 'Go now'], [(s) => isJailed(s.w, s.you), 'See {who.him} on Sunday'], [shut, 'Take the bus up'], 'Go and see {who.him}'],
+      hint: [[(s) => !upstairs(s) && !athome(s), '{who.He} has something to say, and a place to say it.']],
+      does: [(s) => { const no = sitDown(s); if (no) s.x.why = no; }],
+      goes: CAME_TO_NOTHING,
+    },
+    here: {
+      if: (s) => !athome(s) && !upstairs(s) && !shut(s) && s.p('who')!.outfitId === s.you.outfitId,
+      say: 'Have {who.him} come to you',
+      hint: [[(s) => has(s.p('who')!, 'proud'), '{who.He} asked, so {who.he} will come. {who.He} will notice which of you did the walking.'], '{who.He} asked, so {who.he} will come. It will be your chair.'],
+      does: [(s) => {
+        const { o, me } = two(s), no = sitDown(s, over(me, o) ? 'office' : 'kitchen');
+        if (no) s.x.why = no;
+        else if (has(o, 'proud') && s.w.player.talk) s.w.player.talk.guard = Math.min(100, s.w.player.talk.guard + 6);
+      }],
+      goes: CAME_TO_NOTHING,
+    },
+    wait: {
+      say: [[upstairs, 'Send word that you are not well'], 'Say it will have to wait'],
+      hint: [[upstairs, 'It is a bold thing to tell {who.him}.'], '{who.He} asked once. {who.He} may not ask again.'],
+      goes: [
+        { when: upstairs, does: [putOff(9)], ends: 'The answer came back by the same road. It was “Is that so.”' },
+        { when: (s) => has(s.p('who')!, 'proud'), does: [putOff(6)], ends: SAID_TWICE },
+        { does: [putOff(3)], ends: SAID_TWICE },
+      ],
+    },
+  },
+  auto: 'wait',
+});
+
+const DUE = new TheirWord('word_due', {
+  stamp: 'YOUR WORD', art: 'envelope', waits: 14, cast: { to: new Named() }, them: 'to', open: true,
+  title: (_s, { q, o }) => (q?.what === 'money' ? `What you owe ${first(o)}` : `${first(o)} is counting the days`),
+  words: ({ c, w }, { q, o }) => {
+    if (!q) return `${month(c)}. It has been settled.`;
+    return `${month(c)}. You gave ${nm(o)} your word ${wordText(w, q)}. That was in ${fmtMonth(q.day)}, and it is good until ${fmtMonth(q.due)}. ${waiting(w, o)}`;
+  },
+  choices: ({ w }, { q, o, me }) => {
+    if (!q || q.done !== undefined) return [opt('ok', 'Good')];
+    const odds = timeOdds(w, me, o);
+    const time = { ...opt('time', `Ask ${him(o)} for more time`, 'Half a year.'), facts: { odds, basis: `your presence, and what ${he(o)} thinks of you`, good: `${he(o)} gives it to you`, bad: `${he(o)} does not, and the day stands` } };
+    if (q.what === 'money') {
+      const n = q.amount ?? 0, short = me.wealth < n;
+      return [{ ...opt('pay', `Pay ${him(o)} the ${cash(n)}`, 'And that is the end of it.', short ? `You do not have ${cash(n)}.` : undefined), off: short }, time, opt('no', `Tell ${him(o)} you have not got it`, `To ${his(o)} face. It is worth something. It is not worth ${cash(n)}.`)];
+    }
+    return [opt('see', 'Say that it is in hand', `Then it had better be. ${cap(his(o))} page says what you could do about it. If ${he(o)} can see you at it, ${he(o)} may let the day go by.`), time, opt('no', `Tell ${him(o)} it cannot be done`, `${He(o)} will think less of you. ${He(o)} would think worse if the day went by.`)];
+  },
+  auto: 'see',
+  answered: ({ c, w, rng }, { q, o, me }, k) => {
+    if (k === 'pay') return payBack(c, q.id);
+    if (k === 'time') {
+      if (rng.chance(timeOdds(w, me, o) / 100)) { q.due = w.day + 200; q.warned = false; remember(w, o.id, me.id, { kind: 'slight', act: 'asked_for_time', w: 2 }); return `${first(o)} gave you until ${fmtMonth(q.due)}. ${has(o, 'greedy') ? `${He(o)} said there would be something on top for ${his(o)} patience, and that you would know what was right.` : `${He(o)} said ${he(o)} had waited longer for worse.`}`; }
+      return `${first(o)} heard you out, and asked what month you had said it in. You told ${him(o)}. ${He(o)} nodded, and that was the answer.`;
+    }
+    if (k === 'no') return takeBack(c, q.id);
+  },
+});
+
+const BROKE = new TheirWord('word_broke', {
+  stamp: 'A BROKEN WORD', art: 'door', waits: 30, cast: { by: new Named() }, them: 'by',
+  title: (_s, { q, o }) => (q?.what === 'money' ? `${first(o)} has not paid you` : `${first(o)} gave you ${his(o)} word`),
+  words: ({ c }, { q }) => `${month(c)}. ${q ? broken(c, q) : ''}`,
+  choices: ({ w }, { q, o, me }) => {
+    const no = whyNotSit(w, me, o) ?? (isAway(w, me) ? 'You are overseas.' : undefined);
+    const out = [{ ...opt('see', `Go and see ${him(o)} about it`, 'Say it across a table.', no), off: !!no }];
+    if (q?.what === 'money') {
+      const odds = collectOdds(w, me, o);
+      out.push({ ...opt('more', `Give ${him(o)} until the spring`, `${He(o)} will remember it, one way or the other.`), off: false });
+      out.push({ ...opt('send', 'Send somebody round for it', `${cap(his(o))} pockets, and then ${his(o)} watch.`), off: false, facts: { odds, basis: `your name, against ${his(o)} nerve`, good: 'you get what there is to get', bad: `${he(o)} laughs, and people hear about it` } } as (typeof out)[number]);
+    }
+    out.push({ ...opt('tell', `Let it be known what ${his(o)} word is worth`, `It will follow ${him(o)} about. ${He(o)} will know who sent it.`), off: false });
+    out.push({ ...opt('let', 'Say nothing, and remember it'), off: false });
+    return out;
+  },
+  auto: 'let',
+  answered: ({ c, w, rng }, { q, o, me }, k) => {
+    const n = q.amount ?? 0;
+    if (k === 'see') { const no = openTalk(c, o.id, { free: true }); if (no) return `It came to nothing. ${no}`; const t = w.player.talk; if (t) got(t, `${first(o)} knows what you came about.`); return; }
+    if (k === 'more') { giveWord(c, { by: o.id, to: me.id, what: 'money', days: 200, amount: n }); remember(w, o.id, me.id, { kind: 'debt', act: 'gave_me_time', w: 9 }); return `You told ${him(o)} the spring would do. ${first(o)} took your hand in both of ${o.sex === 'm' ? 'his' : 'hers'}. It was a good performance, or it was real, and you will know which by the spring.`; }
+    if (k === 'send') {
+      if (rng.chance(collectOdds(w, me, o) / 100)) {
+        const v = Math.min(n, Math.max(0, Math.round(o.wealth)));
+        o.wealth -= v; me.wealth += v; (w.ledger ??= []).push({ day: w.day, line: `collected from ${nm(o)}`, amount: v });
+        remember(w, o.id, me.id, { kind: 'dread', act: 'sent_round', w: 11 }); remember(w, o.id, me.id, { kind: 'wound', act: 'sent_round', w: 9 });
+        me.rep.menace = Math.min(100, me.rep.menace + 2);
+        return v >= n ? `They came back with all of it, in small notes, and a wristwatch. You sent the wristwatch back.` : `They came back with ${cash(v)}, a wristwatch, and a set of silver spoons. You kept the ${cash(v)} and called it even. ${He(o)} will not call it that.`;
+      }
+      remember(w, o.id, me.id, { kind: 'wound', act: 'sent_round', w: 8 }); me.standing = Math.max(0, me.standing - 2);
+      return `${first(o)} was having ${his(o)} dinner. ${He(o)} asked the two men if they had eaten, and gave them each a chop, and told them there was no money, and they came back and told you about the chop.`;
+    }
+    if (k === 'tell') { o.rep.honour = Math.max(-100, o.rep.honour - 10); o.standing = Math.max(0, o.standing - 4); remember(w, o.id, me.id, { kind: 'humiliation', act: 'told_on_me', w: 11 }); return `You told two people, and picked them well. By Sunday a man at the bar had asked ${first(o)} for the money before he poured.`; }
+  },
+});
+
+const HOUSE = new TheirWord('word_house', {
+  stamp: 'YOUR WORD', art: 'door', waits: null, cast: { who: new Named() }, them: 'who', open: true,
+  title: (_s, { o }) => `They have taken ${first(o)}`,
+  words: ({ c, w }, { o }) => {
+    const wife = wifeOf(w, o), kids = small(w, o);
+    const home = wife ? `${first(wife)} stood on the step with a coat over ${wife.sex === 'f' ? 'her nightdress' : 'his pyjamas'} until the car had turned the corner, and then went in and made the beds.` : kids.length ? `The children are with a neighbour, who has asked for how long.` : 'There was a light on for two days before anybody thought to go in and put it out.';
+    return `${month(c)}. They came for ${nm(o)} at six in the morning. ${home}${wife && kids.length ? ` There ${kids.length === 1 ? 'is one at school' : `are ${kids.length} of them at school`}.` : ''} You had given ${him(o)} your word that you would look after ${his(o)} house.`;
+  },
+  choices: ({ w }, { o, me }) => {
+    const n = keepCost(w), short = me.wealth < n, late = hoursLeft(w) < 3, own = inHand(w, me);
+    const who = first(wifeOf(w, o) ?? small(w, o)[0] ?? o);
+    return [
+      { ...opt('go', own < 10 ? 'Go round yourself, and see what wants fixing' : 'Go round yourself, with something in your hand', `${late ? 'The rest of the day' : 'Three hours'}, ${own < 10 ? 'whatever is in your pocket' : cash(own)}, and again next month. ${who} will know your face.`, isJailed(w, me) ? 'You are inside yourself.' : undefined), off: isJailed(w, me) },
+      { ...opt('money', `Send ${cash(n)}, and have it taken round by the month`, 'It is what you said you would do.', short ? 'You do not have it.' : undefined), off: short },
+      { ...opt('no', 'You have a house of your own', `${first(o)} will hear. They get letters.`), off: false },
+    ];
+  },
+  auto: ({ w, you }) => (you.wealth > keepCost(w) * 2 ? 'money' : 'no'),
+  answered: ({ c, w }, { q, o, me }, k) => {
+    const wife = wifeOf(w, o), n = keepCost(w), what = `for ${first(o)}'s house`;
+    if (k === 'no') { endWord(c, q, 'broken'); if (wife) remember(w, wife.id, me.id, { kind: 'slight', act: 'left_the_house', w: 14, victim: o.id }); return `Nobody came to your door about it. The grocer stopped ${wife ? first(wife) : 'the family'}'s credit on the first of the month, and it was the grocer who told you.`; }
+    if (k === 'go') { spendHours(w, Math.min(3, hoursLeft(w))); const own = inHand(w, me); if (own > 0) pays(w, me, own, what); } else pays(w, me, n, what);
+    endWord(c, q, 'kept');
+    const v = k === 'go' ? 20 : 14;
+    remember(w, o.id, me.id, { kind: 'debt', act: 'kept_my_house', w: v });
+    if (wife) remember(w, wife.id, me.id, { kind: 'debt', act: 'kept_my_house', w: v });
+    for (const kid of small(w, o)) remember(w, kid.id, me.id, { kind: 'bond', act: 'kept_my_house', w: 9 });
+    return k === 'go' ? `You sat in ${his(o)} kitchen with your hat on your knee. ${wife ? `${first(wife)} counted nothing and thanked you for the fish.` : 'You fixed the tap, because it was there.'} You went again in the new month, and the month after that, and people saw you go.`
+      : `An envelope went round on the first of the month, by a man with a kind face whom you keep for the purpose. ${wife ? `${first(wife)} sent back a cake.` : 'The rent was paid, and the milk.'}`;
+  },
+});
+
+const INHERITED = new TheirWord('word_inherited', {
+  stamp: 'YOUR WORD', art: 'church', waits: 60, cast: { to: new Named(), dead: new Dead() }, them: 'to',
+  title: (_s, { o }) => `${first(o)} gave you a little time`,
+  words: ({ c, w, x }, { q, o }) => {
+    const dead = per(c, x.dead);
+    return `${month(c)}. ${nm(o)} waited until the flowers had been taken away. ${He(o)} said that ${nm(dead)} had given ${him(o) === 'her' && his(dead) === 'her' ? 'her word to her' : `${him(o)} ${his(dead)} word`} ${q ? wordText(w, q) : 'on something'}, and ${he(o)} was not saying it was yours to keep. ${He(o)} was only saying it had been given.`;
+  },
+  choices: (_s, { q, o, me }) => {
+    const n = q?.amount ?? 0;
+    return [
+      ...(q?.what === 'money' ? [{ ...opt('pay', `Pay ${him(o)} the ${cash(n)} now`, undefined, me.wealth < n ? 'You do not have it.' : undefined), off: me.wealth < n }] : []),
+      { ...opt('take', 'Say that it is your word now', `${He(o)} will hold you to it. ${He(o)} will also tell people.`), off: false },
+      { ...opt('no', 'Say that it went into the ground', `${He(o)} is not wrong to have asked. You are not wrong either.`), off: false },
+    ];
+  },
+  auto: 'no',
+  answered: ({ c, w }, { q, o, me }, k) => {
+    q.by = me.id; q.done = undefined; q.end = undefined;
+    if (k === 'pay') return payBack(c, q.id);
+    if (k === 'take') { q.due = Math.max(q.due, w.day + 300); q.warned = false; remember(w, o.id, me.id, { kind: 'esteem', act: 'took_on_the_word', w: 12 }); me.rep.honour = Math.min(100, me.rep.honour + 3); return `${first(o)} took ${his(o)} hat off, which ${he(o)} had not done at the grave.`; }
+    endWord(c, q, 'void');
+    remember(w, o.id, me.id, { kind: 'slight', act: 'took_it_back', w: 6 });
+    return `${first(o)} said that was fair. ${He(o)} said it again at the door, to the coat stand.`;
+  },
+});
+
+export const TALK_LETTERS = [CALL, DUE, BROKE, HOUSE, INHERITED];
 export function wireTalkLetters() {
-  registerSpecs({
-    talk_call: {
-      title: (c, x) => { const o = per(c, x.who), me = meOf(c.w)!; return above(me, o) ? `${first(o)} has sent for you` : o.houseId === me.houseId ? `${first(o)} wants a minute` : `${first(o)} wants to see you`; },
-      text: (c, x) => { const o = per(c, x.who), me = meOf(c.w)!; return `${month(c)}. ${howItCame(c, me, o)}`; },
-      options: (c, x) => {
-        const { w } = c, o = per(c, x.who), me = meOf(w)!;
-        const home = o.houseId === me.houseId, up = above(me, o), shut = isJailed(w, o) || isJailed(w, me);
-        const no = whyNotSit(w, me, o);
-        const out = [{ ...opt('go', home ? 'Sit down' : up ? 'Go now' : shut ? (isJailed(w, me) ? `See ${him(o)} on Sunday` : 'Take the bus up') : `Go and see ${him(o)}`, up ? undefined : home ? undefined : `${He(o)} has something to say, and a place to say it.`, no), off: !!no }];
-        if (!home && !up && !shut && o.outfitId === me.outfitId) out.push({ ...opt('here', `Have ${him(o)} come to you`, `${He(o)} asked, so ${he(o)} will come. ${has(o, 'proud') ? `${He(o)} will notice which of you did the walking.` : 'It will be your chair.'}`, no), off: !!no });
-        out.push({ ...opt('wait', up ? 'Send word that you are not well' : 'Say it will have to wait', up ? `It is a bold thing to tell ${him(o)}.` : `${He(o)} asked once. ${He(o)} may not ask again.`), off: false });
-        return out;
-      },
-      auto: () => 'wait',
-      resolve: (c, x, k) => {
-        const { w } = c, o = per(c, x.who), me = meOf(w);
-        if (!me || !isAlive(o)) return;
-        if (k === 'wait') {
-          const up = above(me, o);
-          remember(w, o.id, me.id, { kind: 'slight', act: 'put_him_off', w: up ? 9 : has(o, 'proud') ? 6 : 3 });
-          return up ? `The answer came back by the same road. It was “Is that so.”` : `${He(o)} said it was nothing, it would keep. ${He(o)} said it twice.`;
-        }
-        const no = openTalk(c, o.id, { came: true, free: true, ...(k === 'here' ? { place: over(me, o) ? 'office' : 'kitchen' } : {}) });
-        if (no) return `It came to nothing. ${no}`;
-        if (k === 'here' && has(o, 'proud') && w.player.talk) w.player.talk.guard = Math.min(100, w.player.talk.guard + 6);
-        return;
-      },
-    },
-
-    word_due: {
-      title: (c, x) => { const q = wordOf(c, x.word), o = per(c, x.to); return q?.what === 'money' ? `What you owe ${first(o)}` : `${first(o)} is counting the days`; },
-      text: (c, x) => {
-        const { w } = c, q = wordOf(c, x.word), o = per(c, x.to);
-        if (!q) return `${month(c)}. It has been settled.`;
-        return `${month(c)}. You gave ${nm(o)} your word ${wordText(w, q)}. That was in ${fmtMonth(q.day)}, and it is good until ${fmtMonth(q.due)}. ${waiting(w, o)}`;
-      },
-      options: (c, x) => {
-        const { w } = c, q = wordOf(c, x.word), o = per(c, x.to), me = meOf(w)!;
-        if (!q || q.done !== undefined) return [opt('ok', 'Good')];
-        const odds = timeOdds(w, me, o);
-        const time = { ...opt('time', `Ask ${him(o)} for more time`, 'Half a year.'), facts: { odds, basis: `your presence, and what ${he(o)} thinks of you`, good: `${he(o)} gives it to you`, bad: `${he(o)} does not, and the day stands` } };
-        if (q.what === 'money') {
-          const n = q.amount ?? 0, short = me.wealth < n;
-          return [{ ...opt('pay', `Pay ${him(o)} the ${cash(n)}`, 'And that is the end of it.', short ? `You do not have ${cash(n)}.` : undefined), off: short }, time, opt('no', `Tell ${him(o)} you have not got it`, `To ${his(o)} face. It is worth something. It is not worth ${cash(n)}.`)];
-        }
-        return [opt('see', 'Say that it is in hand', `Then it had better be. ${cap(his(o))} page says what you could do about it. If ${he(o)} can see you at it, ${he(o)} may let the day go by.`), time, opt('no', `Tell ${him(o)} it cannot be done`, `${He(o)} will think less of you. ${He(o)} would think worse if the day went by.`)];
-      },
-      auto: () => 'see',
-      resolve: (c, x, k) => {
-        const { w, rng } = c, q = wordOf(c, x.word), o = per(c, x.to), me = meOf(w);
-        if (!q || q.done !== undefined || !me || !isAlive(o)) return;
-        if (k === 'pay') return payBack(c, q.id);
-        if (k === 'time') {
-          if (rng.chance(timeOdds(w, me, o) / 100)) { q.due = w.day + 200; q.warned = false; remember(w, o.id, me.id, { kind: 'slight', act: 'asked_for_time', w: 2 }); return `${first(o)} gave you until ${fmtMonth(q.due)}. ${has(o, 'greedy') ? `${He(o)} said there would be something on top for ${his(o)} patience, and that you would know what was right.` : `${He(o)} said ${he(o)} had waited longer for worse.`}`; }
-          return `${first(o)} heard you out, and asked what month you had said it in. You told ${him(o)}. ${He(o)} nodded, and that was the answer.`;
-        }
-        if (k === 'no') {
-          return takeBack(c, q.id);
-        }
-        return;
-      },
-    },
-
-    word_broke: {
-      title: (c, x) => { const q = wordOf(c, x.word), o = per(c, x.by); return q?.what === 'money' ? `${first(o)} has not paid you` : `${first(o)} gave you ${his(o)} word`; },
-      text: (c, x) => { const q = wordOf(c, x.word); return `${month(c)}. ${q ? broken(c, q) : ''}`; },
-      options: (c, x) => {
-        const { w } = c, q = wordOf(c, x.word), o = per(c, x.by), me = meOf(w)!, no = whyNotSit(w, me, o) ?? (isAway(w, me) ? 'You are overseas.' : undefined);
-        const out = [{ ...opt('see', `Go and see ${him(o)} about it`, 'Say it across a table.', no), off: !!no }];
-        if (q?.what === 'money') {
-          const odds = collectOdds(w, me, o);
-          out.push({ ...opt('more', `Give ${him(o)} until the spring`, `${He(o)} will remember it, one way or the other.`), off: false });
-          out.push({ ...opt('send', 'Send somebody round for it', `${cap(his(o))} pockets, and then ${his(o)} watch.`), off: false, facts: { odds, basis: `your name, against ${his(o)} nerve`, good: 'you get what there is to get', bad: `${he(o)} laughs, and people hear about it` } } as (typeof out)[number]);
-        }
-        out.push({ ...opt('tell', `Let it be known what ${his(o)} word is worth`, `It will follow ${him(o)} about. ${He(o)} will know who sent it.`), off: false });
-        out.push({ ...opt('let', 'Say nothing, and remember it'), off: false });
-        return out;
-      },
-      auto: () => 'let',
-      resolve: (c, x, k) => {
-        const { w, rng } = c, q = wordOf(c, x.word), o = per(c, x.by), me = meOf(w);
-        if (!q || !me || !isAlive(o)) return;
-        const n = q.amount ?? 0;
-        if (k === 'see') { const no = openTalk(c, o.id, { free: true }); if (no) return `It came to nothing. ${no}`; const t = w.player.talk; if (t) got(t, `${first(o)} knows what you came about.`); return; }
-        if (k === 'more') { giveWord(c, { by: o.id, to: me.id, what: 'money', days: 200, amount: n }); remember(w, o.id, me.id, { kind: 'debt', act: 'gave_me_time', w: 9 }); return `You told ${him(o)} the spring would do. ${first(o)} took your hand in both of ${o.sex === 'm' ? 'his' : 'hers'}. It was a good performance, or it was real, and you will know which by the spring.`; }
-        if (k === 'send') {
-          if (rng.chance(collectOdds(w, me, o) / 100)) {
-            const v = Math.min(n, Math.max(0, Math.round(o.wealth)));
-            o.wealth -= v; me.wealth += v; (w.ledger ??= []).push({ day: w.day, line: `collected from ${nm(o)}`, amount: v });
-            remember(w, o.id, me.id, { kind: 'dread', act: 'sent_round', w: 11 }); remember(w, o.id, me.id, { kind: 'wound', act: 'sent_round', w: 9 });
-            me.rep.menace = Math.min(100, me.rep.menace + 2);
-            return v >= n ? `They came back with all of it, in small notes, and a wristwatch. You sent the wristwatch back.` : `They came back with ${cash(v)}, a wristwatch, and a set of silver spoons. You kept the ${cash(v)} and called it even. ${He(o)} will not call it that.`;
-          }
-          remember(w, o.id, me.id, { kind: 'wound', act: 'sent_round', w: 8 }); me.standing = Math.max(0, me.standing - 2);
-          return `${first(o)} was having ${his(o)} dinner. ${He(o)} asked the two men if they had eaten, and gave them each a chop, and told them there was no money, and they came back and told you about the chop.`;
-        }
-        if (k === 'tell') { o.rep.honour = Math.max(-100, o.rep.honour - 10); o.standing = Math.max(0, o.standing - 4); remember(w, o.id, me.id, { kind: 'humiliation', act: 'told_on_me', w: 11 }); return `You told two people, and picked them well. By Sunday a man at the bar had asked ${first(o)} for the money before he poured.`; }
-        return;
-      },
-    },
-
-    word_house: {
-      title: (c, x) => `They have taken ${first(per(c, x.who))}`,
-      text: (c, x) => {
-        const { w } = c, o = per(c, x.who), wife = wifeOf(w, o), kids = small(w, o);
-        const home = wife ? `${first(wife)} stood on the step with a coat over ${wife.sex === 'f' ? 'her nightdress' : 'his pyjamas'} until the car had turned the corner, and then went in and made the beds.` : kids.length ? `The children are with a neighbour, who has asked for how long.` : 'There was a light on for two days before anybody thought to go in and put it out.';
-        return `${month(c)}. They came for ${nm(o)} at six in the morning. ${home}${wife && kids.length ? ` There ${kids.length === 1 ? 'is one at school' : `are ${kids.length} of them at school`}.` : ''} You had given ${him(o)} your word that you would look after ${his(o)} house.`;
-      },
-      options: (c, x) => {
-        const { w } = c, o = per(c, x.who), me = meOf(w)!, n = keepCost(w), short = me.wealth < n, late = hoursLeft(w) < 3, own = inHand(w, me);
-        const who = first(wifeOf(w, o) ?? small(w, o)[0] ?? o);
-        return [
-          { ...opt('go', own < 10 ? 'Go round yourself, and see what wants fixing' : 'Go round yourself, with something in your hand', `${late ? 'The rest of the day' : 'Three hours'}, ${own < 10 ? 'whatever is in your pocket' : cash(own)}, and again next month. ${who} will know your face.`, isJailed(w, me) ? 'You are inside yourself.' : undefined), off: isJailed(w, me) },
-          { ...opt('money', `Send ${cash(n)}, and have it taken round by the month`, 'It is what you said you would do.', short ? 'You do not have it.' : undefined), off: short },
-          { ...opt('no', 'You have a house of your own', `${first(o)} will hear. They get letters.`), off: false },
-        ];
-      },
-      auto: (c) => { const me = meOf(c.w); return me && me.wealth > keepCost(c.w) * 2 ? 'money' : 'no'; },
-      resolve: (c, x, k) => {
-        const { w } = c, q = wordOf(c, x.word), o = per(c, x.who), me = meOf(w);
-        if (!q || q.done !== undefined || !me || !isAlive(o)) return;
-        const wife = wifeOf(w, o), n = keepCost(w), what = `for ${first(o)}'s house`;
-        if (k === 'no') { endWord(c, q, 'broken'); if (wife) remember(w, wife.id, me.id, { kind: 'slight', act: 'left_the_house', w: 14, victim: o.id }); return `Nobody came to your door about it. The grocer stopped ${wife ? first(wife) : 'the family'}'s credit on the first of the month, and it was the grocer who told you.`; }
-        if (k === 'go') { spendHours(w, Math.min(3, hoursLeft(w))); const own = inHand(w, me); if (own > 0) pays(w, me, own, what); } else pays(w, me, n, what);
-        endWord(c, q, 'kept');
-        const v = k === 'go' ? 20 : 14;
-        remember(w, o.id, me.id, { kind: 'debt', act: 'kept_my_house', w: v });
-        if (wife) remember(w, wife.id, me.id, { kind: 'debt', act: 'kept_my_house', w: v });
-        for (const kid of small(w, o)) remember(w, kid.id, me.id, { kind: 'bond', act: 'kept_my_house', w: 9 });
-        return k === 'go' ? `You sat in ${his(o)} kitchen with your hat on your knee. ${wife ? `${first(wife)} counted nothing and thanked you for the fish.` : 'You fixed the tap, because it was there.'} You went again in the new month, and the month after that, and people saw you go.`
-          : `An envelope went round on the first of the month, by a man with a kind face whom you keep for the purpose. ${wife ? `${first(wife)} sent back a cake.` : 'The rent was paid, and the milk.'}`;
-      },
-    },
-
-    word_inherited: {
-      title: (c, x) => `${first(per(c, x.to))} gave you a little time`,
-      text: (c, x) => {
-        const { w } = c, o = per(c, x.to), dead = per(c, x.dead), q = wordOf(c, x.word);
-        return `${month(c)}. ${nm(o)} waited until the flowers had been taken away. ${He(o)} said that ${nm(dead)} had given ${him(o)} ${his(dead)} word ${q ? wordText(w, q) : 'on something'}, and ${he(o)} was not saying it was yours to keep. ${He(o)} was only saying it had been given.`;
-      },
-      options: (c, x) => {
-        const o = per(c, x.to), q = wordOf(c, x.word), n = q?.amount ?? 0, me = meOf(c.w)!;
-        return [
-          ...(q?.what === 'money' ? [{ ...opt('pay', `Pay ${him(o)} the ${cash(n)} now`, undefined, me.wealth < n ? 'You do not have it.' : undefined), off: me.wealth < n }] : []),
-          { ...opt('take', 'Say that it is your word now', `${He(o)} will hold you to it. ${He(o)} will also tell people.`), off: false },
-          { ...opt('no', 'Say that it went into the ground', `${He(o)} is not wrong to have asked. You are not wrong either.`), off: false },
-        ];
-      },
-      auto: () => 'no',
-      resolve: (c, x, k) => {
-        const { w } = c, q = wordOf(c, x.word), o = per(c, x.to), me = meOf(w);
-        if (!q || !me || !isAlive(o)) return;
-        q.by = me.id; q.done = undefined; q.end = undefined;
-        if (k === 'pay') return payBack(c, q.id);
-        if (k === 'take') { q.due = Math.max(q.due, w.day + 300); q.warned = false; remember(w, o.id, me.id, { kind: 'esteem', act: 'took_on_the_word', w: 12 }); me.rep.honour = Math.min(100, me.rep.honour + 3); return `${first(o)} took ${his(o)} hat off, which ${he(o)} had not done at the grave.`; }
-        endWord(c, q, 'void');
-        remember(w, o.id, me.id, { kind: 'slight', act: 'took_it_back', w: 6 });
-        return `${first(o)} said that was fair. ${He(o)} said it again at the door, to the coat stand.`;
-      },
-    },
-  });
-  allowWait('talk_call', 40); allowWait('word_due', 14); allowWait('word_broke', 30); allowWait('word_inherited', 60);
-  personKeys('to');
+  director.add(...TALK_LETTERS);
+  // letters elsewhere name a person by this key too
 
   wordHooks.due = (c, x) => raise(c, 'word_due', { word: x.id, to: x.to });
   wordHooks.broken = (c, x) => { if (x.to === c.w.player.charId) raise(c, 'word_broke', { word: x.id, by: x.by }); };

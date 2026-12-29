@@ -1,0 +1,47 @@
+// What the player owns, as the save keeps it (`w.v2.own`).
+import type { Act } from '../kit';
+
+export type Sort = 'coat' | 'suit' | 'hat' | 'watch' | 'ring' | 'room' | 'car' | 'gun';
+export type Quality = 'plain' | 'known' | 'fine' | 'warm' | 'fast' | 'roomy' | 'hidden' | 'quiet';
+/** One thing, with everything that has happened to it. */
+export interface Item {
+  id: number; k: string;
+  /** What was paid for it. */
+  paid: number;
+  /** It's on him, or in use. */
+  on?: boolean;
+  /** Whose it was before it was stolen, and whether they have been met. */
+  whose?: number;
+  /** It was seen somewhere that it shouldn't have been: how well it's remembered, 0 to 100. */
+  seen?: number;
+  /** Everybody who has had it, the first one first. */
+  had: number[];
+  log: { d: number; t: string }[];
+  /** At the pawnbroker's: what it takes to get it back, and until when. */
+  pawn?: { owed: number; due: number };
+}
+export interface Offer { id: number; k: string; price: number; whose?: number; log?: string; best?: boolean }
+export interface Dealer { who: number; good: number; stock: Offer[]; day: number; tick?: { owed: number; due: number; what: string }; haggled?: number }
+export type SpotKey = 'front' | 'back' | 'small' | 'cellar' | 'yard' | 'up' | 'gate';
+export interface OwnV2 {
+  /** Whose things these are, so that it's noticed when somebody else has them. */
+  of: number; n: number; things: Item[]; lost: { d: number; t: string }[];
+  /** What each part of the house is used for. */
+  rooms: Partial<Record<SpotKey, string>>;
+  /** What the family lives on: 0 to 2. And how the table is laid when somebody comes. */
+  board: 0 | 1 | 2; lay: 0 | 1 | 2; dined?: number;
+  dealers: Record<string, Dealer>;
+  /** Money that could be spent in front of anybody, and money that was spent with nothing to say for it. */
+  can: number; loud: number;
+  /** When each of the ways to explain money was last used. */
+  told: Record<string, number>;
+  /** Somebody whose name it's in. */
+  name?: { who: number; n: number; day: number };
+  /** What people have said lately. */
+  talk: { d: number; id: number; t: string; good: boolean }[];
+  wants: Record<string, { who: number; since: number; asked?: boolean }>; had: Record<string, number>;
+  last?: number;
+  /** Somebody of his who is lying low in the house. */
+  hid?: number;
+}
+export interface ThingRow { id: number; k: string; sort: Sort; n: string; line: string; on: boolean; show: number; worth: number; quals: Quality[]; past: { y: number; t: string }[]; owners: { y?: string; n: string }[]; hot: boolean; seen?: string; pawn?: { owed: number; due: string }; acts: Act[] }

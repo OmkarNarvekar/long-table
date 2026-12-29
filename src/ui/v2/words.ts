@@ -217,6 +217,22 @@ export const WORDS = {
   bkwant: w('What you have to make up', 'Money that\'s real, and that nobody can explain. You have to write a month in which the shop earned it.'),
   bkasks: w('What will be asked', 'He asks the same things of a lie that he\'d ask of the truth: could they have made it, what out of, and with whose hands. Change one line, and look at what the others say about it.', 'He remembers what you\'ve done before.'),
   bkwaste: w('What it costs', 'Goods that nobody uses and wages for nobody still have to be paid. The client pays it. A lie that costs less than the money is a good one.'),
+  ownshow: w('What you show', 'What people can see from the street: your coat, your car, your house, and what your family eats. Out of 100. The mark on the bar is what they\'d expect of somebody in your position.', 'Showing more brings respect, envy and people with their hands out. Showing much less makes them wonder.'),
+  ownsay: w('What you can\'t explain', 'Money that you\'ve spent where people could see, and that no job of yours would pay for. Out of 100. Above 35, somebody from the tax office may come and ask.', 'It wears off slowly. Honest money wears it off faster, and there are things that you can say about it.'),
+  ownpays: w('What pays you openly', 'Every month, most of what comes in at the front door goes towards explaining what you\'ve got. An honest shop, a job in the daytime or a lodger all count.'),
+  owncan: w('Could be spent openly', 'You could spend this much tomorrow and nobody would wonder where it came from. Anything above it has to be explained.'),
+  ownpast: w('What has happened to it', 'Whatever you own keeps its own history. Something with three names in it is worth more than it was in the shop, and people can tell.', 'When you die, it goes to whoever comes after you.'),
+  ownhad: w('Who has had it', 'Everybody that it has belonged to, the first one first.'),
+  ownseen: w('Somebody saw it', 'It was with you on a night\'s work, and it has been described. If a policeman sees it, he may know it. You can have it painted, or lose it, or not take it out.'),
+  ownhot: w('It was somebody else\'s', 'It was cheap, and that\'s why. Whoever lost it lives in this city, and rides the same trams.'),
+  ownworth: w('What it would fetch', 'What somebody in the trade would give you for it today. An old name in it helps, and so does being known in the shop.'),
+  ownpawn: w('At the pawnbroker\'s', 'You\'ve had money for it. Pay it back by the day on the ticket, or it goes in the window.'),
+  ownrooms: w('What the rooms are for', 'There are always more uses than rooms. Press a room to decide what it\'s for. You can change your mind, and you won\'t get the money back.'),
+  ownboard: w('What the family lives on', 'You pay it every month, for everybody in the house. They remember it. So does the butcher, and people ask him.'),
+  owntable: w('Dinner', 'Everybody who comes likes to see something different. A priest and a boss don\'t want the same tablecloth. Before they come, you can put things away, or bring everything out.'),
+  owndealer: w('Who you buy from', 'A person, with a few things to sell and an opinion of you. When they like you they keep the good things back, and let you pay later.'),
+  owntick: w('On account', 'You\'ve taken it home, and haven\'t paid. There are three months. After that, you\'ll be asked for it in front of people.'),
+  owntalk: w('What they say', 'People who have seen what you\'ve got, and what they made of it. They tell others.'),
 } as const;
 export type WordKey = keyof typeof WORDS;
 Object.assign(GLOSSARY, WORDS);

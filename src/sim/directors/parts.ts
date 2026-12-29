@@ -4,7 +4,7 @@ import { Part, type Cast, type Ref } from '../director';
 import { VENUE_KINDS } from '../data/rackets';
 import { known } from '../somebody';
 import { an, he, He, him, his, His, nm, theirs } from '../text';
-import type { Person, Thing, Venue } from '../types';
+import type { Outfit, Person, Thing, Venue } from '../types';
 import { age, ensureIndex, isAlive, isAway, isInside, tieWord, type Ctx } from '../world';
 
 /** What a part asks for. `also` can look at the parts before this one. */
@@ -86,6 +86,21 @@ export class PlacePart extends Part {
     const forms: Record<string, string> = { '': v.name, name: v.name, street: v.street, kind: VENUE_KINDS[v.kind]?.label ?? 'place', hood: c.w.hoods[v.hood]?.name ?? 'the neighbourhood' };
     if (forms[form] === undefined) throw new Error(`a place can't be said as "${form}"`);
     return forms[form];
+  }
+}
+/** A family, or a gang. {them} is its name, {them.boss} whoever runs it. */
+export class OutfitPart extends Part {
+  readonly of = 'outfit';
+  readonly sole = false;
+  readonly optional: boolean;
+  constructor(readonly want: Asks<Outfit> = {}) { super(); this.optional = !!want.optional; }
+  fits(c: Ctx, so: Cast): [Ref, number][] { return Object.values(c.w.outfits).filter((o) => !o.dissolved && (!this.want.also || this.want.also(o, c, so))).map((o) => [o.id, this.want.better?.(o, c, so) ?? 1]); }
+  there(c: Ctx, who: Ref | undefined) { return who !== undefined && who !== '' && !!c.w.outfits[Number(who)] && !c.w.outfits[Number(who)].dissolved; }
+  say(c: Ctx, who: Ref, form = '') {
+    const o = c.w.outfits[Number(who)], b = o?.boss === undefined ? undefined : c.w.people[o.boss]; if (!o) throw new Error('an outfit that is not in the city');
+    if (form === '' || form === 'name') return o.name;
+    if (form === 'boss') return b && isAlive(b) ? sayPerson(c, b, 'name') : 'nobody';
+    throw new Error(`an outfit can't be said as "${form}"`);
   }
 }
 /** A paper or an object that somebody made, once, and that is still about (things.ts). */

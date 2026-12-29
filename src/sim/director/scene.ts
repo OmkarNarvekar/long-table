@@ -36,9 +36,9 @@ export abstract class Scene {
     return this.needs.every((f) => f.holds(c.w)) && Object.entries(this.parts).every(([k, p]) => (cast[k] === undefined ? p.optional : p.holds(c, cast[k], cast)));
   }
   /** Whom and what it is using, so that nobody is in two scenes at once. */
-  uses(cast: Cast): string[] { return Object.entries(this.parts).flatMap(([k, p]) => (cast[k] === undefined || !p.sole ? [] : [`${p.of}:${cast[k]}`])); }
+  uses(cast: Cast): string[] { return Object.entries(this.parts).flatMap(([k, p]) => (cast[k] === undefined || cast[k] === -1 || !p.sole ? [] : [`${p.of}:${cast[k]}`])); }
   /** The people in it. */
-  who(cast: Cast): number[] { return Object.entries(this.parts).flatMap(([k, p]) => (p.of === 'person' && typeof cast[k] === 'number' ? [Number(cast[k])] : [])); }
+  who(cast: Cast): number[] { return Object.entries(this.parts).flatMap(([k, p]) => (p.of === 'person' && typeof cast[k] === 'number' && Number(cast[k]) >= 0 ? [Number(cast[k])] : [])); }
   /** Nobody is playing: it settles itself, with no more of a cast than it was brought with. */
   abstract alone(c: Ctx, cast: Cast): void;
   /** Put it in front of the player, wherever this kind of scene is shown. False if it could not be told after all. */

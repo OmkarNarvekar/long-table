@@ -6,9 +6,12 @@ import { beating, failedHit, murder } from '../acts';
 import { addHeat as hoodHeat, claimVenue } from '../street';
 import { crewMen, isPicked } from '../crews';
 import { crewNameOf } from '../crewnames';
-import { evOpt as opt, registerSpecs } from '../events';
+import { evOpt as opt } from '../events';
+import { director, type Cast } from '../director';
+import { Live } from '../cards/live';
+import type { Stage } from '../cards/stage';
 import { addHeat } from '../law';
-import { atWar, closeWar, declareWar, recordLoss, warsOf } from '../ops';
+import { atWar, closeWar, declareWar, recordLoss } from '../ops';
 import { inmates } from '../prison';
 import { scuffle } from '../threads/rivalry';
 import { diary, isHiding, sideOf } from '../war';
@@ -20,10 +23,10 @@ import { KINDS } from './data/kinds';
 import { COMMUNITIES, communityOf } from './data/tables';
 import { AIMS, CATS, HABITS, NERVES, RUN_END, STAKE_WHY, TASK_KEYS, TASKS, TERMS, WHY_OPEN, type CatKey } from './data/war';
 import { contact, patronOf, strike, under } from './affiliates';
-import { consOf, isUp, underOf, upstairs } from './office';
+import { consOf, isUp, upstairs } from './office';
 import { TIERS } from './data/tiers';
 import type { Board, TaskKey } from './types';
-import { acts, anew, big, boss, cap, era, free, has, isAlive, isInside, known, leads, lim, list, loyalty, me, members, mine, monthsSince, note, offers, officeOf, orgOf, orgs, P, pay, raise, skill, teach, tell, v2, venuesOf, $, type Ctx, type Outfit, type Part, type Person, type World, type Z } from './kit';
+import { acts, anew, big, boss, cap, era, free, has, isAlive, isInside, known, leads, lim, list, loyalty, me, members, mine, monthsSince, offers, officeOf, orgOf, orgs, P, pay, raise, skill, teach, tell, v2, venuesOf, $, type Ctx, type Outfit, type Part, type Person, type World, type Z } from './kit';
 
 const warOf = (w: World, b: Board | undefined): War | undefined => (b ? w.wars.find((x) => x.id === b.war) : undefined);
 export const boardsOf = (w: World) => v2(w).boards.filter((b) => { const x = warOf(w, b); return x && !x.ended; });
@@ -31,8 +34,8 @@ const foe = (w: World, war: War, o: Outfit) => w.outfits[war.a === o.id ? war.b 
 const sign = (war: War, o: Outfit) => (war.a === o.id ? 1 : -1);
 const say = (s: string, p: Person) => s.replace(/\{n\}/g, nm(p));
 const log = (b: Board, w: World, t: string, tone?: string) => { b.log.push({ d: w.day, t, tone }); if (b.log.length > 40) b.log.shift(); };
-const crewLeads = (w: World, o: Outfit): Person[] => members(w, o).filter((p) => (p.rank === 'capo' || p.rank === 'underboss') && free(w, p));
-const push = (war: War, o: Outfit, hood: number, n: number) => { const f = (war.fronts ?? []).find((x) => x.hood === hood && x.ended === undefined); if (f) f.push = (f.push ?? 0) + n * sign(war, o); };
+export const crewLeads = (w: World, o: Outfit): Person[] => members(w, o).filter((p) => (p.rank === 'capo' || p.rank === 'underboss') && free(w, p));
+export const push = (war: War, o: Outfit, hood: number, n: number) => { const f = (war.fronts ?? []).find((x) => x.hood === hood && x.ended === undefined); if (f) f.push = (f.push ?? 0) + n * sign(war, o); };
 
 // ------------------------------------------------------------------ who may order what
 
@@ -84,7 +87,7 @@ const hands = (w: World, o: Outfit) => leads(w, o) && !w.player.auto;
 /** Somebody on the other side is yours, or was once. */
 function tie(c: Ctx, war: War, o: Outfit, e: Outfit) {
   const { w } = c, p = me(w), kin = closeKin(w, p).concat(closeKin(w, p).flatMap((k) => closeKin(w, k))).find((x) => isAlive(x) && x.id !== p.id && x.outfitId === e.id), old = members(w, e).find((x) => (v2(w).small?.class1920.includes(x.id) || loyalty(w, p.id, x.id) > 35) && free(w, x)), x = kin ?? old;
-  if (!x || w.player.auto) return; raise(c, 'v2_tie', { who: x.id, blood: kin ? 1 : 0, how: kin ? kinLabel(w, p, x) ?? 'one of the family' : 'an old friend', war: war.id, code: orgOf(w, o).code });
+  if (!x || w.player.auto) return; raise(c, 'v2_tie', { who: x.id, blood: kin ? 1 : 0, how: kin ? kinLabel(w, p, x) ?? (x.sex === 'f' ? 'kinswoman' : 'kinsman') : 'an old friend', war: war.id, code: orgOf(w, o).code });
 }
 
 // ------------------------------------------------------------------ a week of it
@@ -223,41 +226,27 @@ function after(c: Ctx, war: War) {
   if (hands(w, o)) raise(c, 'v2_after', { war: war.id, widows: widows.length, dead: dead.length, hero: hero && hero.kills > 0 ? hero.id : -1 });
 }
 
-function wire() {
-  registerSpecs({
-    v2_morning: { title: (c) => anew(c, 'v2:morning', ['The morning after', 'What came back', 'Coffee, and the news', 'Who is late for breakfast']), text: (_c, x) => String(x.text), options: () => [opt('ok', 'Go and look at the board'), opt('less', 'Only tell me the big things')], resolve: (c, _x, k) => { if (k === 'less') for (const b of v2(c.w).boards) b.pace = 'big'; } },
-    v2_called: {
-      title: () => 'They are calling in what you owe', text: (c, x) => `${cap(c.w.outfits[Number(x.to)].name)} are at war with ${c.w.outfits[Number(x.against)].name}, and a man has come to tell you what time to be ready. He has a list with your name on it, and there's a tick already beside it.`,
-      options: () => [opt('go', 'Turn out with everybody you have', 'They\'ll remember that you came. So will the other side.'), opt('stall', 'Have a cold', 'You\'ll be a week late, and then another week.'), opt('switch', 'Send the same list to the other side', 'They would pay for that. You would have a new friend and an old one.')], auto: () => 'stall',
-      resolve: (c, x, k) => { const { w } = c, o = mine(w), to = w.outfits[Number(x.to)], ag = w.outfits[Number(x.against)], war = w.wars.find((q) => q.id === Number(x.war)); if (!o || !war) return; const d = v2(w).deals.find((q) => q.gang === o.id && q.to === to.id); if (k === 'go') { if (d) { d.leash = lim(d.leash + 15); d.war = true; } known(w, o, 6, 8); push(war, to, orgOf(w, o).hood, 6 * TIERS[orgOf(w, o).tier].weight); (ag.grudges ??= {})[o.id] = (ag.grudges[o.id] ?? 0) + 12; for (const p of members(w, o)) if (p.id !== w.player.charId && c.rng.chance(0.15)) p.health = Math.max(20, p.health - 25); return 'You went in two cars and a bread van. It was mostly standing about in the cold next to people with guns. They fed you afterwards.'; } if (k === 'switch') { v2(w).deals = v2(w).deals.filter((q) => q !== d); strike(c, o, ag, { depth: 'record', leash: 55, war: true }); (to.grudges ??= {})[o.id] = (to.grudges[o.id] ?? 0) + 30; pay(w, era(w, 250), `${ag.name} said thank you`); known(w, o, 5, -8); return 'They gave you $' + era(w, 250) + ' and a very firm handshake, and somebody drove you home by a different road.'; } if (d) d.leash = lim(d.leash - 12); known(w, o, 0, -6); return 'You had a cold. Your brother had one as well, and so did the man with the van. "There\'s a lot of it about," their man said, and wrote something down.'; },
-    },
-    v2_tie: {
-      title: (c, x) => { const p = c.w.people[Number(x.who)]; return `${p.first} is on the other side`; },
-      text: (c, x) => { const { w } = c, p = w.people[Number(x.who)], o = mine(w)!, b = boss(w, o); const lead = `${nm(p)} is ${String(x.how) === 'an old friend' ? 'an old friend' : `your ${String(x.how)}`}, and is with the people you are fighting.`; const line = leads(w, o) ? `Everybody at the table knows it. They have stopped talking about ${him(p)} when you come in, which you had not asked them to do.` : Number(x.blood) ? (String(x.code) === 'any' ? `${b ? nm(b) : 'Your boss'} asked after ${him(p)} this morning. "You'll see ${him(p)} before we do," ${b ? he(b) : 'he'} said. It wasn't quite a question.` : `Nobody has asked you to do anything about it, and nobody will. That isn't done here. They go quiet when you walk in instead, and somebody shuts a drawer.`) : `${b ? nm(b) : 'Your boss'} says that you could get close to ${him(p)}. ${b ? He(b) : 'He'} says that it is a pity, and ${b ? he(b) : 'he'} says it very kindly.`; return `${lead} ${line}`; },
-      options: (_c, x) => [...(Number(x.blood) && String(x.code) !== 'any' ? [] : [opt('do', '"I\'ll see to it."', 'You could reach where nobody else can. You\'d have to live with it.')]), opt('warn', 'Send word to stay indoors', 'If it comes out, you warned the other side.'), opt('bring', 'Ask your friend to come over to you', 'It might be yes. It might be a very bad evening.'), opt('aside', 'Say that you want no part of it', 'Your people will understand. Some of them will understand too well.')], auto: () => 'aside',
-      resolve: (c, x, k) => { const { w, rng } = c, p = w.people[Number(x.who)], pl = me(w), o = mine(w), b = boss(w, o), bd = v2(w).boards.find((q) => q.war === Number(x.war)); if (!isAlive(p) || !o) return; if (k === 'do') { if (rng.chance(0.6)) { murder(c, pl, p, { reason: 'the war', war: Number(x.war), place: `in ${his(p)} own kitchen` }); recordLoss(w, Number(x.war), p); pl.standing = Math.min(100, pl.standing + 8); return `${He(p)} put the coffee on when ${he(p)} saw who it was. You have not been able to drink coffee since.`; } remember(w, p.id, pl.id, { kind: 'betrayal', act: 'tried_to_kill', w: 60 }); return `${He(p)} looked at your hand in your coat, and then at you. "Go home," ${he(p)} said. "Go home, and I didn't see you."`; } if (k === 'warn') { remember(w, p.id, pl.id, { kind: 'debt', act: 'v2_warned_me', w: 35 }); if (rng.chance(0.3) && b && !leads(w, o)) { remember(w, b.id, pl.id, { kind: 'betrayal', act: 'v2_warned_them', w: 18 }); return 'The message got there. So did somebody else\'s nephew, who had been behind your boy in the queue.'; } return `${He(p)} has stopped sitting by the window. That's all that you will ever hear about it.`; } if (k === 'bring') { if (loyalty(w, p.id, pl.id) + rng.int(-25, 25) > 32) { p.outfitId = o.id; p.capo = pl.rank === 'capo' ? pl.id : o.boss; p.rank = p.rank === 'associate' ? 'associate' : 'soldier'; if (bd) bd.watched = lim(bd.watched + 4); return `${He(p)} came over on the Sunday, with one suitcase. ${He(p)} knows where a good many people sleep.`; } remember(w, p.id, pl.id, { kind: 'slight', act: 'tried_to_turn', w: 10 }); return `"You come over here," ${he(p)} said. You both laughed. Then you both stood there.`; } if (b && !leads(w, o)) remember(w, b.id, pl.id, { kind: 'slight', act: 'v2_stood_out', w: 4 }); return 'They\'ve given you the books to look after until it is over. It\'s a warm room, and you hate it.'; },
-    },
-    v2_guards: {
-      title: (c, x) => `${nm(c.w.people[Number(x.from)])} is worried about you`,
-      text: (c, x) => { const { w } = c, k = w.people[Number(x.from)], b = v2(w).boards.find((q) => q.war === Number(x.war)); const st = b?.stake[k.id] ?? 0; return `${He(k)} wants to put four of ${his(k)} own men on your door, day and night. "If anything happened to you," ${he(k)} says, and doesn't finish it. ${st > 20 ? `${He(k)} is doing well out of this war, and people have noticed that the ones who would end it are the ones without guards.` : `${He(k)} looks as if ${he(k)} means it.`} They would know when you sleep, and who comes.`; },
-      options: () => [opt('yes', 'Have them in', 'Much harder to reach. As long as that is what they want.'), opt('mix', 'Two of his, and two of somebody else\'s', 'Safer, in one way. He\'ll see what you mean by it.'), opt('no', '"Look after your own door."', 'It is an insult, if he meant it.')], auto: () => 'mix',
-      resolve: (c, x, k) => { const { w } = c, p = me(w), q = w.people[Number(x.from)], b = v2(w).boards.find((z) => z.war === Number(x.war)); if (!b) return; if (k !== 'no') b.guards.push({ of: p.id, from: q.id, since: w.day }); if (k === 'mix') { const y = crewLeads(w, mine(w)!).find((z) => z.id !== q.id && z.rank === 'capo'); if (y) b.guards.push({ of: p.id, from: y.id, since: w.day }); remember(w, q.id, p.id, { kind: 'slight', act: 'v2_doubted', w: 3 }); return 'The four of them sit in the hall and watch the door, and each other.'; } if (k === 'no') { remember(w, q.id, p.id, { kind: 'slight', act: 'v2_no_guards', w: 9 }); return `${He(q)} buttoned ${his(q)} coat all the way up. It's a short walk to the car.`; } remember(w, q.id, p.id, { kind: 'esteem', act: 'trusted_me', w: 10 }); return 'There is one on the stairs who hums. By the end of the week you know all of the tunes.'; },
-    },
-    v2_won: { title: () => 'You have what you came for', text: () => 'It\'s done. The thing this was about is yours, or gone, or in the ground. The men are still out tonight, because nobody has told them to stop. Stopping is harder than you\'d think. Somebody always has one more name.', options: () => [opt('talk', 'Ask for a table, tonight', 'You are ahead. It\'s the best time, and it feels like the worst.'), opt('on', 'A little longer', 'You might get more. You might get a different war.')], auto: () => 'talk', resolve: (c, x, k) => { if (k === 'talk') { raise(c, 'v2_terms', { war: Number(x.war) }); return 'You sent the old man. He took his good umbrella.'; } return 'You told them a little longer. Two of them looked at the floor.'; } },
-    v2_terms: {
-      title: () => 'What you want for stopping',
-      text: (c, x) => { const { w } = c, war = w.wars.find((q) => q.id === Number(x.war)), o = mine(w); if (!war || !o) return 'There is nothing left to talk about.'; const e = foe(w, war, o), r = standing(w, war, o); return `${cap(e.name)} have sent two men and a cake. ${COMMUNITIES[communityOf(e.heritage)].custom} ${r > 12 ? 'They have lost more than you have, and they know that you know.' : r > -8 ? 'Neither of you is winning. Everybody is very polite.' : 'They\'re ahead, and they let you see it. You won\'t get much.'} What you ask for tonight is what they will be thinking about in ten years.`; },
-      options: (c, x) => { const { w } = c, war = w.wars.find((q) => q.id === Number(x.war)), o = mine(w); if (!war || !o || war.ended) return [opt('gone', 'Let it go')]; const r = standing(w, war, o); return TERMS.filter((t) => t.harsh * 6 - 8 <= r || t.key === 'nothing').map((t) => opt(t.key, t.label, t.hint)).concat(r < -8 ? [opt('yield', 'Ask what they want', 'You give up some ground, and it stops.')] : []); }, auto: () => 'nothing',
-      resolve: (c, x, k) => { const { w } = c, war = w.wars.find((q) => q.id === Number(x.war)), o = mine(w); if (!war || !o || war.ended) return; return peace(c, war, o, k); },
-    },
-    v2_after: {
-      title: () => 'What it left behind',
-      text: (c, x) => { const { w } = c, n = Number(x.widows), h = P(w, Number(x.hero)); return `It's over, and you can hear the street again. ${n ? `There ${n === 1 ? 'is one widow' : `are ${n} widows`}, and ${n === 1 ? 'she has' : 'they have'} started counting who comes to the door.` : Number(x.dead) ? 'The dead ones had nobody, and that is somebody\'s fault too.' : 'You lost nobody. People find that suspicious.'} ${h ? `${nm(h)} has been sitting in the front of the club with ${his(h)} coat open since Tuesday, waiting to be thanked.` : ''} And there are eleven boys on the corner who've learnt one trade.`; },
-      options: (c, x) => { const { w } = c, n = Math.max(1, Number(x.widows)); return [opt('widows', `See to the widows: ${$(era(w, 200) * n)}`, 'It is what a family that lasts does. The men will hear.'), ...(Number(x.hero) >= 0 ? [opt('hero', 'Give the hero what he is waiting for', 'He\'ll want more next time. So will everybody watching.')] : []), opt('boys', 'Find work for the boys', 'Dull work. It keeps the next one from starting.'), opt('no', 'Go back to business', 'Everybody notices that, too.')]; }, auto: () => 'widows',
-      resolve: (c, x, k) => { const { w } = c, o = mine(w)!, n = Math.max(1, Number(x.widows)), pl = me(w); if (k === 'widows') { o.cash -= era(w, 200) * n; known(w, o, 1, 8); for (const p of members(w, o)) if (p.id !== pl.id && c.rng.chance(0.5)) remember(w, p.id, pl.id, { kind: 'esteem', act: 'v2_widows', w: 6 }); return 'You went yourself, with your hat in your hand. One of them wouldn\'t let you in, so you left it with the neighbour.'; } if (k === 'hero') { const h = w.people[Number(x.hero)]; h.standing = Math.min(100, h.standing + 14); h.wealth += era(w, 400); o.cash -= era(w, 400); remember(w, h.id, pl.id, { kind: 'debt', act: 'v2_hero', w: 22 }); return `${nm(h)} got an envelope and a table by the window. ${He(h)} has told the story twice already, and there was one more man in it the second time.`; } if (k === 'boys') { for (const h of o.turf) v2(w).temp[h] = lim((v2(w).temp[h] ?? 0) - 18); return 'They are loading fruit at five in the morning, all eleven, and they hate you. It\'s the best thing that you have done all year.'; } known(w, o, 0, -6); return 'You were at your desk by nine. Somebody had left a pair of small shoes on it, and nobody would say who.'; },
-    },
-  }, { v2_morning: 'war', v2_guards: 'war' });
+// ------------------------------------------------------------------ what it is stopped for
+
+interface Sides { war: War; o: Outfit; e: Outfit }
+/** A letter about the war that you are in, and who is on the other side of it. */
+class AtWar extends Live<Sides> {
+  protected matter(s: Stage): Sides | undefined { const war = s.w.wars.find((q) => q.id === s.n('war')), o = mine(s.w); return war && o ? { war, o, e: foe(s.w, war, o) } : undefined; }
+  private gone(c: Ctx, x: Cast) { return this.matter(this.stage(c, x)) === undefined; }
+  protected get over() { return { title: 'What you want for stopping', words: 'There is nothing left to talk about.' }; }
+  override options(c: Ctx, x: Cast) { return this.gone(c, x) ? [{ key: 'gone', label: 'Let it go' }] : super.options(c, x); }
+  override auto(c: Ctx, x: Cast) { return this.gone(c, x) ? 'gone' : super.auto(c, x); }
+  override resolve(c: Ctx, x: Cast, key: string) { return this.gone(c, x) ? undefined : super.resolve(c, x, key); }
 }
+const terms = () => new AtWar('v2_terms', {
+  stamp: 'THE WAR', art: 'car', waits: null,
+  title: 'What you want for stopping',
+  words: (s, { war, o, e }) => { const r = standing(s.w, war, o); return `${cap(e.name)} have sent two men and a cake. ${COMMUNITIES[communityOf(e.heritage)].custom} ${r > 12 ? 'They have lost more than you have, and they know that you know.' : r > -8 ? 'Neither of you is winning. Everybody is very polite.' : 'They\'re ahead, and they let you see it. You won\'t get much.'} What you ask for tonight is what they will be thinking about in ten years.`; },
+  choices: (s, { war, o }) => { if (war.ended) return [opt('gone', 'Let it go')]; const r = standing(s.w, war, o); return TERMS.filter((t) => t.harsh * 6 - 8 <= r || t.key === 'nothing').map((t) => opt(t.key, t.label, t.hint)).concat(r < -8 ? [opt('yield', 'Ask what they want', 'You give up some ground, and it stops.')] : []); },
+  auto: (_s, { war }) => (war.ended ? 'gone' : 'nothing'),
+  chosen: (s, { war, o }, k) => { if (!war.ended) return peace(s.c, war, o, k); },
+});
+function wire() { director.add(terms()); }
 /** Who is ahead, from our side of it. */
 export function standing(w: World, war: War, o: Outfit): number { const s = sideOf(war, o.id)!, t = s === 'a' ? 'b' : 'a', e = foe(w, war, o); return (war.losses[t] - war.losses[s]) * 5 + (war.leaders[t] - war.leaders[s]) * 9 + (war.fronts ?? []).reduce((n, f) => n + (f.won === o.id ? 12 : f.won !== undefined ? -12 : (f.p * sign(war, o)) / 9), 0) + (o.cash > 0 && e.cash <= 0 ? 10 : 0) - (o.cash <= 0 ? 10 : 0); }
 function peace(c: Ctx, war: War, o: Outfit, k: string): string {

@@ -9,6 +9,7 @@ import { quarter as quarterOf, reckon } from './chairs/reckon';
 import { courtLevers } from './court/levers';
 import { sceneLevers } from './scenes/levers';
 import { honestLevers } from './honest/levers';
+import { ownLevers } from './own/levers';
 import { bookLevers } from './books/levers';
 import { coverLevers } from './cover/levers';
 import { KINDS_OF_NIGHT } from './plays/kit';
@@ -173,6 +174,7 @@ const GROUPS: Group[] = [
   } },
   courtLevers,
   sceneLevers,
+  ownLevers,
   honestLevers,
   bookLevers,
   coverLevers,
