@@ -64,6 +64,8 @@ export interface Sheet<K extends string = string> {
   hosts: VenueKind[];
   /** What a small one looks like, behind an honest shop: what it's called there, and what there is to see. Without it, it can't be kept that small. */
   behind?: [string, string];
+  /** It lives off a few people with names (sim/lists): shopkeepers on a round, or the ones who owe. */
+  list?: 'round' | 'loans';
   /** Anything else it needs. `powder` is whether the outfit deals in it at all. */
   needs?: (at: Spot) => boolean;
   /** An outfit that kept its stills goes on with it for a while after its years are over (era.ts). */
