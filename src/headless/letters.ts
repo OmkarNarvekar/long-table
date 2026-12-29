@@ -61,7 +61,7 @@ function table(h: SimHost, p: Person, times: number): number {
     w.pending = []; const k = cornerOf(w); k.waiting = []; courtMonthly(c);
     for (const x of k.waiting) {
       n++; const s = story(w, x), all = [`${s.title}. ${s.text}`, ...answersTo(w, x).map((a) => `${a.label}. ${a.hint}`)];
-      for (const t of all) ears.answer?.(w, { id: 0, kind: `table ${x.k}`, day: w.day, title: '', text: '', options: [], ctx: { a: x.who, b: x.about ?? -1 } } as never, t);
+      for (const t of all) ears.answer?.(w, { id: 0, kind: `table ${x.k}`, day: w.day, title: '', text: '', options: [], ctx: { a: x.who, b: x.about ?? -1, kin: x.kin ?? -1 } } as never, t);
     }
   }
   w.pending = [];

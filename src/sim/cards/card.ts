@@ -3,6 +3,7 @@
 // A family of letters extends `Card` with what they share (cards/family/card.ts), and a letter says only where it differs. A letter
 // that is odd in one way extends its family and overrides the one step that is odd.
 import { anew } from '../again';
+import { ears } from '../ears';
 import { director, fact, type Cast, type Fact, type Part } from '../director';
 import { dollars } from '../directors/parts';
 import { Letter } from '../directors/letter';
@@ -96,6 +97,13 @@ export class Card extends Letter {
   }
   protected missing(w: World, x: Cast) { return [...this.needs.filter((f) => !f.holds(w)).map((f) => f.name), ...Object.entries(this.parts).filter(([k, p]) => !p.optional && x[k] === undefined).map(([k]) => `somebody for "${k}"`)]; }
 
+  /** Nothing goes out with a hole in it, news or not. */
+  open(c: Ctx, x: Cast): boolean {
+    const no = Object.entries(this.parts).filter(([k, p]) => !p.optional && x[k] === undefined).map(([k]) => `somebody for "${k}"`);
+    if (no.length) { ears.refused?.(c.w, this.id, no); return false; }
+    return super.open(c, x);
+  }
+
   // ---------------------------------------------------------------- the words
 
   title(c: Ctx, x: Cast) { const s = this.stage(c, x), all = openLines(s, this.def.title); return speak(s, all.length > 1 ? anew(c, `t:${this.id}`, all) : all[0]); }
@@ -130,7 +138,7 @@ export class Card extends Letter {
     // one that was on the desk before it was a card has only what it was brought with
     if (Object.entries(this.parts).some(([k, p]) => !p.optional && x[k] === undefined)) x = { ...this.ready(c, x), ...x };
     const s = this.stage(c, x), a = this.answers(s)[key], read = !c.w.player.auto;
-    if (!a || Object.entries(this.parts).some(([k, p]) => !p.optional && x[k] !== undefined && !s.there(k)) || this.def.formula?.still(s) === false) return this.def.gone;
+    if (!a || Object.entries(this.parts).some(([k, p]) => !p.optional && x[k] !== undefined && x[k] !== '' && !s.there(k)) || this.def.formula?.still(s) === false) return this.def.gone;
     const cost = this.costs(s, a);
     if (cost > 0) s.you.wealth = Math.max(0, s.you.wealth - cost);
     const run = (does: readonly Does[] = []) => { for (const d of does) if (typeof d === 'function') d(s); else d.run(s); };

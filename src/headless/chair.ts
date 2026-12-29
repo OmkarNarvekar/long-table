@@ -10,8 +10,8 @@ import { performPrisonAction, prisonActions, releaseFromPrison, sendToPrison } f
 import { performAction, playerActions } from '../sim/player';
 import { businessActions } from '../sim/table';
 import { hasAName, raise, resolveDecision, seasonalPlayerEvents } from '../sim/events';
-import { INSIDE } from '../sim/stories/inside';
-import { castStory } from '../sim/scenekit';
+import { director } from '../sim/director';
+import type { Card } from '../sim/cards/card';
 import { seedRng } from '../sim/rng';
 import { wire } from '../sim/wire';
 import { lint, report, type Slips } from './slips';
