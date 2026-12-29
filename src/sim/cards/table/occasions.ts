@@ -16,6 +16,7 @@ const scene = scenes({ stamp: 'THE TABLE', art: 'table' });
 // ---------------------------------------------------------------- a drink from the other side
 
 const rivalDrink = scene('rival_drink', {
+  mood: 'tense', size: 0.65,
   formula: new Offer('rival'),
   needs: ['a boss over him'],
   stamp: 'A QUIET WORD', art: 'bar', every: 48, weight: (s) => (inLife(s.you) ? 1.4 : 0),
@@ -51,6 +52,7 @@ const rivalDrink = scene('rival_drink', {
 // ---------------------------------------------------------------- the wedding table
 
 const weddingTable = scene('wedding_table', {
+  mood: 'light', size: 0.2,
   formula: EVENT,
   stamp: 'A WEDDING', art: 'table', every: 36, weight: (s) => (inLife(s.you) ? 1.5 : 0),
   cast: {
@@ -90,6 +92,7 @@ const talker = (s: Stage) => {
 };
 
 const wake = scene('wake', {
+  mood: 'dark', size: 0.6,
   formula: new Kindness('widow'),
   stamp: 'THE WAKE', art: 'church', every: 24, weight: (s) => (inLife(s.you) ? 1.6 : 0),
   cast: {

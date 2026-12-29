@@ -15,6 +15,7 @@ const scene = scenes({ stamp: 'THE STREET', art: 'street' });
 // ---------------------------------------------------------------- the boxer
 
 const boxer = scene('boxer', {
+  mood: 'tense', size: 0.45,
   formula: EVENT,
   stamp: 'THE FIGHT', art: 'ring', every: 60, weight: (s) => (inLife(s.you) && year(s.w) < 1990 ? 1.3 : 0), needs: ['people of his own'],
   cast: { boy: new Neighbour({ sex: 'm', age: [18, 26] }), cost: costs(2000) },
@@ -47,6 +48,7 @@ const boxer = scene('boxer', {
 // ---------------------------------------------------------------- the blizzard
 
 const blizzard = scene('blizzard', {
+  mood: 'warm', size: 0.5,
   formula: EVENT,
   stamp: 'THE WEATHER', art: 'street', every: 72, weight: (s) => { const m = dateOf(s.w.day).m; return m === 11 || m <= 1 ? 3 : 0; }, needs: ['people of his own'],
   cast: { cost: costs(400) },
@@ -74,6 +76,7 @@ const blizzard = scene('blizzard', {
 // ---------------------------------------------------------------- the old friend
 
 const oldFriend = scene('old_friend', {
+  mood: 'warm', size: 0.4,
   formula: new Plea('friend', undefined, 10),
   stamp: 'AN OLD FRIEND', art: 'bar', every: 48, weight: 1.4,
   cast: {
@@ -114,6 +117,7 @@ const oldFriend = scene('old_friend', {
 class Preacher extends Office { constructor() { super(['priest', 'teacher'], { age: [24, 75], life: false, also: (q) => q.role !== 'priest' || q.sex === 'm' }); } }
 
 const reformer = scene('reformer', {
+  mood: 'plain', size: 0.4,
   formula: EVENT,
   stamp: 'THE STREET', art: 'paper', every: 60, weight: (s) => (inLife(s.you) ? 1.2 : 0),
   cast: {

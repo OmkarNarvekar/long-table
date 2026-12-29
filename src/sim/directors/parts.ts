@@ -27,7 +27,7 @@ const FORMS: Record<string, (p: Person, c: Ctx) => string> = {
   '': (p) => p.first, first: (p) => p.first, full: (p) => nm(p), last: (p) => p.last, name: (p) => `${p.first} ${p.last}`,
   he, He, him, his, His, theirs, self: (p) => (p.sex === 'm' ? 'himself' : 'herself'),
   man: (p) => (p.sex === 'm' ? 'man' : 'woman'), boy: (p) => (p.sex === 'm' ? 'boy' : 'girl'), son: (p) => (p.sex === 'm' ? 'son' : 'daughter'), father: (p) => (p.sex === 'm' ? 'father' : 'mother'),
-  brother: (p) => (p.sex === 'm' ? 'brother' : 'sister'), wife: (p) => (p.sex === 'm' ? 'husband' : 'wife'),
+  brother: (p) => (p.sex === 'm' ? 'brother' : 'sister'), wife: (p) => (p.sex === 'm' ? 'husband' : 'wife'), spouse: (p) => (p.sex === 'm' ? 'wife' : 'husband'),
   /** What he is to the player: nephew, sister's husband, man, friend. */
   kin: (p, c) => tieWord(c.w, c.w.people[c.w.player.charId], p),
   age: (p, c) => String(Math.floor(age(c.w, p))), role: (p) => `${an(p.role)} ${p.role}`, hood: (p, c) => c.w.hoods[p.hood]?.name ?? 'the neighbourhood', station: (p, c) => (c.w.hoods[p.hood]?.name ?? 'local').replace(/^The /, ''),

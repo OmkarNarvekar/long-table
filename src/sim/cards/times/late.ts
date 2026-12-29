@@ -22,6 +22,7 @@ const mine = () => new Spouse({ optional: true });
 // ---------------------------------------------------------------- exposure
 
 const hearingsHome = scene('hearings_home', {
+  mood: 'tense', size: 0.65,
   formula: new Plea('kid'),
   stamp: 'EXPOSURE', art: 'stage', weight: inYears(1957, 1967), needs: ['in the life'],
   cast: { kid: new Child({ age: [10, 18] }), boss: new BossOrYou() },
@@ -50,6 +51,7 @@ const hearingsHome = scene('hearings_home', {
 });
 
 const march = scene('march', {
+  mood: 'tense', size: 0.6,
   formula: EVENT,
   stamp: 'EXPOSURE', art: 'street', weight: inYears(1961, 1970),
   cast: { kid: new Child({ age: [17, 24] }), what: new NotePart(({ w }) => (year(w) < 1966 ? 'civil' : 'war')), mate: mine() },
@@ -90,6 +92,7 @@ const march = scene('march', {
 });
 
 const darkCity65 = scene('dark_city_65', {
+  mood: 'plain', size: 0.5,
   formula: EVENT,
   stamp: 'THE BLACKOUT', art: 'street', weight: inYears(1965, 1965, 6), needs: ['people of his own'],
   title: `The lights go out`,
@@ -114,6 +117,7 @@ const darkCity65 = scene('dark_city_65', {
 // ---------------------------------------------------------------- the bad years
 
 const heroin = scene('heroin', {
+  mood: 'dark', size: 0.8,
   formula: new Kindness('kid'),
   stamp: 'THE BAD YEARS', art: 'alley', weight: inYears(1966, 1982, 2.5),
   cast: { kid: new OwnOrNephew({ age: [16, 28], also: (p, { w }) => !isJailed(w, p) }), cost: costs(2000) },
@@ -152,6 +156,7 @@ const heroin = scene('heroin', {
 });
 
 const garbage = scene('garbage', {
+  mood: 'plain', size: 0.35,
   formula: EVENT,
   stamp: 'THE BAD YEARS', art: 'truck', weight: inYears(1968, 1981), needs: ['people of his own', 'in the life'],
   cast: { cost: costs(800) },
@@ -177,6 +182,7 @@ const garbage = scene('garbage', {
 });
 
 const mugged = scene('mugged', {
+  mood: 'tense', size: 0.35,
   formula: new Kindness('old'),
   stamp: 'THE BAD YEARS', art: 'alley', weight: inYears(1970, 1992),
   cast: { old: new OldParent({ age: [65, 120] }) },
@@ -205,6 +211,7 @@ const mugged = scene('mugged', {
 });
 
 const darkCity77 = scene('dark_city_77', {
+  mood: 'tense', size: 0.7,
   formula: EVENT,
   stamp: 'THE BLACKOUT', art: 'fire', weight: inYears(1977, 1977, 6), needs: ['people of his own'],
   title: `The lights go out again`,
@@ -228,6 +235,7 @@ const darkCity77 = scene('dark_city_77', {
 // ---------------------------------------------------------------- the reckoning
 
 const crack = scene('crack', {
+  mood: 'dark', size: 0.7,
   formula: EVENT,
   stamp: 'THE RECKONING', art: 'alley', weight: inYears(1984, 1994, 3), needs: ['people of his own'],
   cast: {
@@ -263,6 +271,7 @@ const crack = scene('crack', {
 });
 
 const tabloid = scene('tabloid', {
+  mood: 'light', size: 0.4,
   formula: EVENT,
   stamp: 'THE PAPERS', art: 'paper', weight: (s) => (s.you.standing >= 30 ? inYears(1982, 1999)(s) : 0), needs: ['in the life'],
   cast: { nick: new NotePart((c) => c.rng.pick(['the Velvet Glove', 'the Gentleman', 'the Tailor', 'Sunday Best', 'the Teflon Man of the Avenue'])) },
@@ -284,6 +293,7 @@ const tabloid = scene('tabloid', {
 
 const wifeOf = (s: Stage) => !!spouseOf(s.w, s.p('boss')!);
 const tapes = scene('tapes', {
+  mood: 'dark', size: 0.65,
   formula: new Caught('boss'),
   stamp: 'THE RECKONING', art: 'telephone', weight: inYears(1983, 1998), needs: ['in the life'],
   cast: { boss: new BossOrCapo(), mate: mine() },
@@ -314,6 +324,7 @@ const tapes = scene('tapes', {
 });
 
 const developer = scene('developer', {
+  mood: 'plain', size: 0.45,
   formula: new Offer('who'),
   stamp: 'THE CITY', art: 'crane', weight: inYears(1985, 2012), needs: ['people of his own'],
   cast: {
@@ -345,6 +356,7 @@ const developer = scene('developer', {
 
 const manBit = `has written a book, or had one written for him by a man from a magazine who wears a scarf. It's called THE LIFE, and it's on the front table at every bookshop in the city, and your name is in the index eleven times, and not one of them is flattering. A television producer has called your lawyer.`;
 const memoir = scene('memoir', {
+  mood: 'plain', size: 0.4,
   formula: EVENT,
   stamp: 'THE LONG SHADOW', art: 'paper', weight: inYears(1995, 2019),
   cast: {
@@ -377,6 +389,7 @@ const memoir = scene('memoir', {
 });
 
 const clubCloses = scene('club_closes', {
+  mood: 'dark', size: 0.4,
   formula: EVENT,
   stamp: 'THE LONG SHADOW', art: 'bar', weight: inYears(1998, 2019, 1.5),
   title: `The last of the old ones`,
@@ -403,6 +416,7 @@ const clubCloses = scene('club_closes', {
 });
 
 const coldCase = scene('cold_case', {
+  mood: 'tense', size: 0.75,
   formula: EVENT,
   stamp: 'THE LONG SHADOW', art: 'court', weight: inYears(1995, 2019), needs: ['an old killing'],
   cast: { yr: new NotePart((c) => year(c.w) - c.rng.int(25, 40)), mate: mine() },
@@ -436,6 +450,7 @@ const NEW = ['albanian', 'colombian', 'russian', 'dominican', 'puertorican'];
 const oldEnough = (s: Stage) => year(s.w) - ageOf(s.w, s.you) <= 1944;
 const newWords = (watch: string) => `A young man named {man.full}, from {man.outfit}, asked for a meeting, through a lawyer, which is new. He came alone, in a suit better than yours, with a watch ${watch}, and kissed your hand, which is old. His people are taking over the streets your people have stopped caring about. He would like your blessing, and your advice, and he would pay for both. He would also, he said, very respectfully, like to know where your people's streets end.`;
 const newcomers = scene('newcomers', {
+  mood: 'tense', size: 0.6,
   formula: new Offer('man'),
   stamp: 'THE CITY', art: 'table', weight: inYears(1990, 2019, 1.5), needs: ['people of his own', 'in the life'],
   // one of the new outfits really has a young man like this, or nobody comes

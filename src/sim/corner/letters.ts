@@ -53,7 +53,7 @@ export function wireCorner() {
       text: (c, x) => { const r = raidOf(c.w, Number(x.op)), v = r && raidView(c.w, r); return v ? (v.who ? `${v.who.name}, of ${v.outfit}, means to have ${v.place}. ${v.why ?? ''} ${v.when}` : `There was a stranger at ${v.place} who asked what time it shut, and how many doors it had. ${x.l} ${v.when} You don't know whose man he was.`) : 'Whoever it was has found something else to do.'; },
       options: (c, x) => { const r = raidOf(c.w, Number(x.op)), v = r && raidView(c.w, r); return v ? [go('Everything that you can do about it is there.'), ...(v.answers.some((a) => a.key.startsWith('raid.pit')) ? [opt('pit', 'Leave it to the pit boss', 'He does what he can with who is there.')] : []), opt('leave', '"Let them come."', 'It would be settled by whoever is there on the night.')] : [opt('leave', 'Good', '')]; },
       auto: () => 'leave',
-      resolve: (c, x, k) => { const r = raidOf(c.w, Number(x.op)); if (k === 'pit' && r) { r.told = 9; return 'He moved the good glasses downstairs, and sent the cat to his sister\'s.'; } return k === 'leave' && r ? 'You said that you\'d sleep on it. You didn\'t sleep.' : ''; },
+      resolve: (c, x, k) => { const r = raidOf(c.w, Number(x.op)); if (k === 'pit' && r) { r.told = 9; return 'He moved the good glasses downstairs, and sent the cat to his sister\'s.'; } return k === 'leave' && r ? 'You had the lock on the back door changed, and left the rest to whoever was there on the night.' : ''; },
     },
     cn_held: {
       title: (c, x) => `They came for ${venueOf(c.w, Number(x.venue))?.name ?? 'the place'}, and went home`,

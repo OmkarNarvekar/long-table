@@ -38,7 +38,7 @@ const beaten = blow('A BEATING', 'alley')('beaten', {
     answer: {
       say: `"We answer it. Same coin, same place."`, hint: `{by}'s ribs, for yours. It will not end there.`,
       goes: [
-        { when: (s) => isAlive(s.p('by')), does: [(s) => { schemes.startScheme(s.c, 'beating', s.you, s.p('by')!, 'answer'); }], ends: `Your boys are already looking for {by.him}. One of them brought a tyre iron, for conversation.` },
+        { when: (s) => isAlive(s.p('by')), does: [(s) => { schemes.startScheme(s.c, 'beating', s.you, s.p('by')!, 'answer'); }], ends: `[people of his own? Your boys|A couple of friends] are already looking for {by.him}. One of them brought a tyre iron, for conversation.` },
         swallow,
       ],
     },
@@ -99,7 +99,7 @@ const insulted = asking({ stamp: 'IN PUBLIC', art: 'table', waits: null }, { rui
     },
     ruin: {
       if: (s) => skill(s.you, 'cunning') >= 10,
-      say: [[married, `"(Cunning) Funny {by.man}. I wonder what {by.his} {by.wife} knows."`], [(s) => !married(s), `"(Cunning) Funny {by.man}. I wonder what {by.his} neighbours know."`]],
+      say: [[married, `"(Cunning) Funny {by.man}. I wonder what {by.his} {by.spouse} knows."`], [(s) => !married(s), `"(Cunning) Funny {by.man}. I wonder what {by.his} neighbours know."`]],
       hint: `Start digging. A slow answer, and a worse one.`,
       does: [(s) => { schemes.startScheme(s.c, 'ruin', s.you, s.p('by')!, 'the slap', { noRecruit: true }); }],
       ends: `You have started asking questions, quietly, of people who owe you a favour or a dollar.`,

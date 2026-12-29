@@ -33,6 +33,7 @@ class Bail extends SceneCard {
   stage(c: Ctx, x: Cast): Stage { if (x.fee === undefined && x.cost !== undefined) x.fee = tenth(Number(x.cost)); return super.stage(c, x); }
 }
 const bail = new Bail('st_bail', {
+  mood: 'tense', size: 0.5,
   formula: new Kindness('man'),
   stamp: 'A TELEPHONE CALL', art: 'telephone', every: 30, weight: (s) => (inLife(s.you) ? 1.4 : 0),
   cast: {
@@ -89,6 +90,7 @@ const bail = new Bail('st_bail', {
 // ---------------------------------------------------------------- the woman who saw
 
 const witness = scene('witness_neighbour', {
+  mood: 'tense', size: 0.7,
   formula: EVENT,
   stamp: 'A WITNESS', art: 'door', every: 48, weight: (s) => (inLife(s.you) && ((s.you.heat ?? 0) > 10 || s.you.kills > 0) ? 1.4 : 0),
   cast: {
@@ -181,6 +183,7 @@ const oldFriendFed = new Posted('st_old_friend_fed', fedDef);
 // ---------------------------------------------------------------- the lineup
 
 const lineup = scene('lineup', {
+  mood: 'tense', size: 0.7,
   formula: EVENT,
   stamp: 'PICKED UP', art: 'court', every: 60, weight: (s) => (inLife(s.you) && (s.you.heat ?? 0) > 20 ? 1.5 : 0),
   title: `The lineup`,

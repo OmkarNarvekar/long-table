@@ -13,6 +13,8 @@ export interface PaceRules {
   held: number;
   /** With this much on the desk, nobody is asked for more. */
   desk: number;
+  /** Days with nothing at all before what is brewing is hurried along, and the fewest between one such push and the next. */
+  flat: number; steer: number;
 }
 export class Pace {
   constructor(readonly rules: PaceRules) {}
@@ -26,6 +28,6 @@ export type Dir = DirectorState & { lastCrisis: number; lastFlavour: number; for
 export function notes(w: World): Dir {
   if (!w.director) w.director = { held: [], shown: [], quietSince: w.day, longestQuiet: 0 };
   const d = w.director;
-  d.lastCrisis ??= -999; d.lastFlavour ??= -999; d.forPlayer ??= w.player.charId;
+  d.since ??= w.day; d.lastCrisis ??= -999; d.lastFlavour ??= -999; d.forPlayer ??= w.player.charId;
   return d as Dir;
 }

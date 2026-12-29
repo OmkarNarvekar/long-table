@@ -9,6 +9,7 @@ import { inLife } from '../../scenekit';
 const scene = scenes({ stamp: 'THE STREET', art: 'street' });
 
 const merchantLoan = scene('merchant_loan', {
+  mood: 'warm', size: 0.35,
   formula: new Loan('man', undefined, 16),
   stamp: 'A REQUEST', art: 'envelope', every: 30, weight: (s) => (s.you.wealth > 2000 ? 1.4 : 0),
   cast: { man: new Neighbour({ age: [30, 60], roles: ['shopkeeper', 'baker', 'clerk', 'seamstress'] }), cost: costsAbout(800, 2000),
@@ -37,6 +38,7 @@ const merchantLoan = scene('merchant_loan', {
 });
 
 const boys = scene('boys', {
+  mood: 'plain', size: 0.35,
   formula: EVENT,
   art: 'alley', every: 36, weight: (s) => (inLife(s.you) ? 1.6 : 0.6), needs: ['people of his own'],
   cast: {

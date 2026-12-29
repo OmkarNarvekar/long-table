@@ -11,6 +11,7 @@ import { costs } from '../scene';
 import { outfitHeat, scene, spend } from './kit';
 
 const reporter = scene('reporter', {
+  mood: 'tense', size: 0.45,
   formula: new Offer('who'),
   stamp: 'THE PAPERS', art: 'paper', every: 48, weight: (s) => (inLife(s.you) && ((s.you.heat ?? 0) > 15 || s.you.standing > 30) ? 1.8 : 0),
   cast: { who: new Office(['reporter', 'editor'], { age: [20, 70], life: false }), cost: costs(800) },
@@ -52,6 +53,7 @@ const reporter = scene('reporter', {
 });
 
 const dirtyCop = scene('dirty_cop', {
+  mood: 'tense', size: 0.65,
   formula: new Offer('cop'),
   stamp: 'THE LAW', art: 'telephone', every: 48, weight: (s) => (inLife(s.you) ? 1.6 : 0),
   cast: {
@@ -86,6 +88,7 @@ const dirtyCop = scene('dirty_cop', {
 });
 
 const grandJury = scene('grand_jury', {
+  mood: 'tense', size: 0.7,
   formula: EVENT,
   stamp: 'A SUBPOENA', art: 'court', every: 72, weight: (s) => (inLife(s.you) && year(s.w) >= 1930 ? 1.2 : 0),
   cast: { man: new Mates({ sex: 'm', also: (q) => q.rank !== 'associate' }) },
@@ -117,6 +120,7 @@ const grandJury = scene('grand_jury', {
 });
 
 const wiretap = scene('wiretap', {
+  mood: 'tense', size: 0.55,
   needs: ['people of his own'],
   formula: EVENT,
   stamp: 'A TELEPHONE CALL', art: 'telephone', every: 48, weight: (s) => (inLife(s.you) && year(s.w) >= 1928 ? 1.4 : 0),
@@ -148,6 +152,7 @@ const wiretap = scene('wiretap', {
 });
 
 const taxMan = scene('tax_man', {
+  mood: 'tense', size: 0.7,
   formula: EVENT,
   stamp: 'THE TREASURY', art: 'paper', every: 96, weight: (s) => (s.you.wealth > price(s.w, 10000) && year(s.w) >= 1930 ? 1.5 : 0),
   cast: { cost: costs(2500), double: new SumPart((_c, x) => Number(x.cost) * 2) },

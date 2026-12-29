@@ -33,7 +33,7 @@ const moment = era('LATER THAT NIGHT', 'bar')('moment', {
   title: [['kind:brawl', `Somebody says something`], ['kind:dancer', `Closing time at the club`], ['kind:dealer', `The dealer's hands`], ['kind:cells', `The patrol wagon`]],
   words: [
     ['kind:brawl', `Past midnight, {place}. A longshoreman at the bar, with forearms like hams and half a bottle in him, has been looking at {t} all night, and now he says it out loud: something about {t.his} [tm:m? mother|husband], and something about a goat. The room goes quiet. The bartender picks up a bottle he does not need. {t} looks at you.`],
-    ['kind:dancer', `The last show is over. {t} has had a great deal of champagne, none of it paid for, and is putting on {t.his} coat with one arm in the wrong sleeve to leave with one of the dancers. [sp? {t.His} {t.wife} is at home.] You are the only one at the table who knows {t.him}.`],
+    ['kind:dancer', `The last show is over. {t} has had a great deal of champagne, none of it paid for, and is putting on {t.his} coat with one arm in the wrong sleeve to leave with one of the dancers. [sp? {t.His} {t.spouse} is at home.] You are the only one at the table who knows {t.him}.`],
     ['kind:dealer', `Three in the morning, the room over the social club. You have been watching the man with the cards, and he is dealing {t} seconds: slowly, carefully, from the bottom, all night. {t} is down six hundred dollars and keeps saying it is not {t.his} night. The game belongs to {house}.`],
     ['kind:cells', `The patrol wagon is outside, and two patrolmen are coming in with their sticks out, a big one and a bigger one. You and {t} are standing in the middle of what used to be a bar. Somebody's bridgework is on the floor.`],
   ],
@@ -64,12 +64,12 @@ const moment = era('LATER THAT NIGHT', 'bar')('moment', {
     cover: {
       if: 'kind:dancer', say: `"Go on. I was with you all night."`, hint: `You will cover for {t.him}. {t.He} owes you, and you know something.`,
       does: [(s) => { vice(s); const w = t(s), sp = P(s.w, w.spouse); grantFavour(s.c, s.you, w, 'small', sp ? `covered for ${him(w)} with ${nm(sp)}` : `said nothing about ${him(w)} and the dancer`); }],
-      ends: [['sp', `{t} left with the dancer. Two days later {t.his} {t.wife} asked you where you had both been, and you told the story you had agreed. {t} owes you, and you know something.`], ['!sp', `{t} left with the dancer. {t} owes you, and you know something.`]],
+      ends: [['sp', `{t} left with the dancer. Two days later {t.his} {t.spouse} asked you where you had both been, and you told the story you had agreed. {t} owes you, and you know something.`], ['!sp', `{t} left with the dancer. {t} owes you, and you know something.`]],
     },
     home: {
       if: 'kind:dancer', say: `"I'm taking you home, {t}."`, hint: `{t.His} family will be grateful. {t.He} may not be.`,
       does: [(s) => { const sec = vice(s), sp = P(s.w, t(s).spouse); if (sp && isAlive(sp)) remember(s.w, sp.id, s.you.id, { kind: 'debt', act: 'night_out', w: 10 }); remember(s.w, t(s).id, s.you.id, { kind: 'slight', act: 'night_out', w: 5 }); sec.knownBy = sec.knownBy.filter((id) => id === s.you.id); }],
-      ends: [['sp', `You put {t} in a taxi and rode home with {t.him}. {t.He} did not speak to you for a week. {t.His} {t.wife} sent you a cake with a note, and the note said thank you, and the cake was too good to be a coincidence.`], ['!sp', `You put {t} in a taxi and rode home with {t.him}. {t.He} did not speak to you for a week.`]],
+      ends: [['sp', `You put {t} in a taxi and rode home with {t.him}. {t.He} did not speak to you for a week. {t.His} {t.spouse} sent you a cake with a note, and the note said thank you, and the cake was too good to be a coincidence.`], ['!sp', `You put {t} in a taxi and rode home with {t.him}. {t.He} did not speak to you for a week.`]],
     },
     watch: { if: 'kind:dancer', say: `"Say nothing."`, hint: `You saw it. That is worth something, later.`, does: [(s) => { vice(s); }], ends: `{t} left with the dancer, and you finished your drink. You saw it, and the dancer saw you see it. That is worth something, some day. Possibly a lot.` },
     call: {

@@ -64,7 +64,7 @@ const bless = {
   does: [marry, new Bond('daughter', 'blessed', 16), new Bond('man', 'blessed', 10)],
   goes: [
     { when: 'kind:cop', does: [(s: Stage) => addHeat(s.you, -4)], ends: `{man} came to Sunday dinner in his good suit and called you [a man? sir|ma'am] eleven times, and refused a second helping in case it counted as a bribe. They were married at {parish} in the spring. There is a cop in the family now. The uncles sat him at the table nearest the door, and nobody said it was on purpose.` },
-    { when: ['kind:rival', (s: Stage) => s.p('man')!.outfitId !== null], ends: `They were married in the spring, and the two families sat on opposite sides of the aisle like armies waiting for the priest to leave. The men from {man.outfit} kissed the bride and left envelopes like everybody else. It is a lot harder to shoot a man at his own wife's christening party. Not impossible. Harder.` },
+    { when: ['kind:rival', (s: Stage) => s.p('man')!.outfitId !== null], ends: `They were married in the spring, and the two families sat on opposite sides of the aisle like armies waiting for the priest to leave. The men from {man.outfit} kissed the bride and left envelopes like everybody else. It is a lot harder to shoot a man when you have danced at the same wedding. Not impossible. Harder.` },
     { ends: `{man} came to dinner and ate everything that was put in front of him, twice, and asked for the recipe, which counted for more than anything he said. They were married in the spring. {daughter} cried at the door of the church, and so did you, behind a pillar, where nobody could see. A cousin saw. A cousin always sees.` },
   ] as Outcome[],
 };
@@ -95,6 +95,7 @@ const suitorAnswer = new Match('st_suitor_answer', ['daughter', 'man'], {
 
 const INTRO = `{daughter} brought a young man to the stoop on Sunday and introduced him in the offhand voice of a girl who has rehearsed it in the mirror all week. His name is {man.name}.`;
 const suitor = new Match('st_suitor', ['daughter', 'man'], {
+  mood: 'tense', size: 0.45,
   stamp: MATCH, gone, every: 18, weight: 3,
   cast: {
     daughter: new Child({ sex: 'f', age: [17, 26], once: ['suitor', 3], also: single }),

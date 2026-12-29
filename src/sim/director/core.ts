@@ -3,6 +3,7 @@
 // held for a quiet morning, and is told then if it is still true.
 import type { World } from '../types';
 import { isAlive, type Ctx } from '../world';
+import { arcOf } from './arc';
 import { CastingOffice } from './casting';
 import type { Chooser } from './chooser';
 import { notes, type Dir, type Pace } from './pace';
@@ -39,15 +40,32 @@ export class Director {
   askRound(c: Ctx) {
     const { w } = c, p = w.people[w.player.charId];
     if (w.player.auto || !p || !isAlive(p) || (p.away && p.away.until > w.day) || w.pending.length >= this.pace.rules.desk) return;
+    this.steer(c);
     this.ask(c, this.subs);
   }
   /** Asks only these, and plays what is chosen. `now`: it isn't held for a quiet morning. False if they had nothing. */
   ask(c: Ctx, of: SubDirector[], now = false): boolean {
-    const x = this.chooser.choose(c, of, (by, pitch) => (by.cast ? by.cast(c, pitch) : this.office.fill(c, pitch.scene, pitch.given)));
+    const x = this.chooser.choose(c, of, (by, pitch) => (by.cast ? by.cast(c, pitch) : this.office.fill(c, pitch.scene, pitch.given, true)));
     if (!x) return false;
+    this.office.keep(c, x.pitch.scene, x.cast, x.pitch.given);
+    if (x.why) notes(c.w).why = { kind: x.pitch.scene.id, day: c.w.day, because: x.why };
     x.by.chosen(c, x.pitch);
     this.bring(c, x.pitch.scene.id, x.cast, now);
     return true;
+  }
+  /** Once a month it looks at what is on its way already. In flat years the nearest of them comes sooner, and after too much the next one waits.
+   *  It adds nothing and settles nothing: the trouble was coming, and how it ends is up to the people in it. One at a time, and seldom. */
+  private steer(c: Ctx) {
+    const { w } = c, d = notes(w), { rules } = this.pace, arc = arcOf(w, d);
+    if (w.day - (d.moved?.day ?? -999) < rules.steer) return;
+    const flat = arc.phase === 'breaking' && w.day - d.quietSince >= rules.flat && !d.held.length, full = arc.phase === 'resting';
+    if (!flat && !full) return;
+    const all = this.subs.flatMap((s) => s.brewing(c)), gap = 40;
+    const x = flat ? all.filter((b) => b.day - w.day > gap / 2).sort((a, b) => a.day - b.day || b.size - a.size)[0] : all.filter((b) => b.day - w.day <= gap / 2).sort((a, b) => b.size - a.size)[0];
+    if (!x) return;
+    const to = flat ? w.day + c.rng.int(1, 9) : Math.max(x.day, w.day) + gap;
+    d.moved = { what: x.what, day: w.day, from: x.day, to };
+    x.move(c, to);
   }
   /** Says something to the room, and gathers what comes back, in the order that they were hired. One round: whoever answers can't call out in turn. */
   callOut(c: Ctx, word: Word, from?: SubDirector): { by: SubDirector; with: Cast }[] {
@@ -71,7 +89,7 @@ export class Director {
     // it is open before it begins, so that one which is over at once has something to report on
     const open = { kind: id, ctx: cast };
     if (scene.runs) (notes(w).open ??= []).push(open);
-    if (scene.open(c, cast)) this.shown(w, scene);
+    if (scene.open(c, cast)) this.shown(w, scene, cast);
     else if (scene.runs) this.shut(notes(w), open);
   }
   private holds(w: World, scene: Scene, cast: Cast): boolean {
@@ -83,13 +101,16 @@ export class Director {
     w.metrics.directorHeld++;
     return true;
   }
-  private shown(w: World, scene: Scene) {
+  private shown(w: World, scene: Scene, cast: Cast) {
     const d = notes(w);
     if (scene.waits !== undefined) d.lastFlavour = w.day; else d.lastCrisis = w.day;
     d.longestQuiet = Math.max(d.longestQuiet, w.day - d.quietSince);
     d.quietSince = w.day;
     d.shown.push(w.day);
     if (d.shown.length > 24) d.shown.shift();
+    const who = scene.who(cast).filter((x) => x !== w.player.charId);
+    (d.told ??= []).push({ kind: scene.id, day: w.day, tone: scene.tone, size: scene.size, ...(scene.like.length ? { like: [...scene.like] } : {}), ...(who.length ? { who } : {}) });
+    if (d.told.length > 40) d.told.shift();
   }
   /** Daily: if the desk is clear and the moment is right, or a held scene can't wait any longer, one is told. */
   daily(c: Ctx) {
@@ -139,9 +160,9 @@ export class Director {
     if (w.day - d.quietSince >= 28) w.metrics.quietMonths++;
     for (const x of d.open ?? []) if (!this.byName.get(x.kind)?.still(c, x.ctx)) this.shut(d, x);
   }
-  /** What it is holding, for the Back Room's "see the reasoning". */
+  /** What it is holding, and how it sees the story, for the Back Room's "see the reasoning". */
   view(w: World) {
     const d = notes(w);
-    return { held: d.held.map((h) => ({ kind: h.kind, since: h.day, by: h.urgency })), quietDays: w.day - d.quietSince, longestQuiet: d.longestQuiet };
+    return { held: d.held.map((h) => ({ kind: h.kind, since: h.day, by: h.urgency })), quietDays: w.day - d.quietSince, longestQuiet: d.longestQuiet, arc: arcOf(w, d), why: d.why, moved: d.moved };
   }
 }

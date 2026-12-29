@@ -20,6 +20,7 @@ const nobodyAtHisSide = (q: Person, { w }: Ctx) => !isAlive(P(w, q.spouse));
 // ---------------------------------------------------------------- the dry years
 
 const bathtub = era('bathtub', 1920, 1932, {
+  mood: 'tense', size: 0.45,
   formula: EVENT, stamp: 'THE DRY YEARS', art: 'bar', needs: ['people of his own'],
   cast: { woman: new Neighbour({ sex: 'f', age: [45, 120], also: nobodyAtHisSide, better: (q) => (q.spouse === undefined ? 1 : 8) }) },
   title: `{woman}'s bathtub`,
@@ -46,6 +47,7 @@ const bathtub = era('bathtub', 1920, 1932, {
 });
 
 const flapper = era('flapper', 1922, 1931, {
+  mood: 'light', size: 0.25,
   formula: EVENT, stamp: 'THE DRY YEARS', art: 'stage', needs: ['people of his own'],
   cast: {
     daughter: new Child({ sex: 'f', age: [16, 21] }),
@@ -80,6 +82,7 @@ const flapper = era('flapper', 1922, 1931, {
 // ---------------------------------------------------------------- the crash
 
 const bankRun = era('bank_run', 1929, 1933, {
+  mood: 'tense', size: 0.55,
   formula: EVENT, stamp: 'THE CRASH', art: 'vault', needs: ['people of his own'],
   only: (s) => s.you.wealth > price(s.w, 500),
   cast: {
@@ -113,6 +116,7 @@ const bankRun = era('bank_run', 1929, 1933, {
 });
 
 const lastRun = era('last_run', 1933, 1933, {
+  mood: 'plain', size: 0.45,
   formula: EVENT, stamp: 'REPEAL', art: 'crane', weight: 4, needs: ['people of his own', 'in the life'],
   title: `The last night of the Dry Years`,
   words: `In two weeks it will be legal. Every bar on the avenue is painting its name on its window for the first time in thirteen years, and every owner is already complaining about the license fee. Your people have one last shipment coming in off the ships, a big one, bought months ago at the old prices, and nobody to sell it to at the old prices ever again.`,
@@ -130,6 +134,7 @@ const lastRun = era('last_run', 1933, 1933, {
 // ---------------------------------------------------------------- hard times
 
 const breadline = era('breadline', 1931, 1939, {
+  mood: 'dark', size: 0.4,
   formula: EVENT, stamp: 'HARD TIMES', art: 'church', needs: ['people of his own'],
   cast: {
     cost: costs(600),
@@ -161,6 +166,7 @@ const breadline = era('breadline', 1931, 1939, {
 
 const living = (w: Ctx['w'], p: Person) => p.children.filter((k) => isAlive(w.people[k])).length;
 const eviction = era('eviction', 1930, 1940, {
+  mood: 'warm', size: 0.45,
   formula: new Kindness('man'), stamp: 'HARD TIMES', art: 'street', needs: ['people of his own'],
   cast: {
     man: new Neighbour({ sex: 'm', age: [30, 50], also: (q, { w }) => living(w, q) >= 2 && P(w, q.spouse)?.sex === 'f' && isAlive(P(w, q.spouse)) }),
@@ -191,6 +197,7 @@ const eviction = era('eviction', 1930, 1940, {
 });
 
 const radioFight = era('radio_fight', 1934, 1949, {
+  mood: 'light', size: 0.15,
   formula: EVENT, stamp: 'THE FIGHT', art: 'ring', weight: 1.5,
   cast: { fighter: new ReasonPart(['Joe Kerrigan', 'the Brown Bomber of Detroit', 'Tony Galento-Ruiz', 'Kid Halloran']), pa: new Parent({ sex: 'm', optional: true }) },
   title: `The fight on the radio`,
@@ -216,6 +223,7 @@ const radioFight = era('radio_fight', 1934, 1949, {
 // ---------------------------------------------------------------- the war
 
 const goldStar = era('gold_star', 1942, 1945, {
+  mood: 'dark', size: 0.65,
   formula: new Kindness('woman'), stamp: 'THE WAR', art: 'church', weight: 3,
   cast: { woman: new Neighbour({ sex: 'f', age: [40, 120], also: (q) => catholic(q) }), cost: costs(300) },
   title: `A gold star in {woman.name}'s window`,
@@ -236,6 +244,7 @@ const goldStar = era('gold_star', 1942, 1945, {
 });
 
 const rationStamps = era('ration_stamps', 1942, 1945, {
+  mood: 'plain', size: 0.2,
   formula: EVENT, stamp: 'THE WAR', art: 'paper', needs: ['people of his own'],
   cast: { wife: new Spouse({ optional: true }) },
   title: `Meat on the table`,
@@ -263,6 +272,7 @@ const rationStamps = era('ration_stamps', 1942, 1945, {
 });
 
 const bondRally = era('bond_rally', 1942, 1945, {
+  mood: 'light', size: 0.3,
   formula: EVENT, stamp: 'THE WAR', art: 'stage',
   only: (s) => s.you.wealth > price(s.w, 1000),
   cast: { cost: costs(2500), half: new SumPart((_c, x) => Number(x.cost) / 2), star: new ReasonPart(['Vivian Marlowe', 'Jack Devereaux', 'the Andrews-Kemp Sisters']) },
@@ -293,6 +303,7 @@ const bondRally = era('bond_rally', 1942, 1945, {
 const kidsAtHome = (s: Stage) => young(s, 18).length > 0, noKids = (s: Stage) => !kidsAtHome(s);
 const forTheSet = (s: Stage) => young(s, 18);
 const television = era('television', 1948, 1956, {
+  mood: 'light', size: 0.2,
   formula: EVENT, stamp: 'THE BOOM', art: 'stage',
   cast: { cost: costs(400), two: new SumPart((_c, x) => Number(x.cost) * 2), nb: new Neighbour({ sex: 'f', age: [25, 65], optional: true, also: (q, { w }) => isAlive(P(w, q.spouse)) }) },
   title: `The television set`,
@@ -344,6 +355,7 @@ const hire = (s: Stage) => {
   const o = outfitOf(s.w, p); if (o) { v.outfitId = o.id; v.rank = 'associate'; v.role = 'enforcer'; v.capo = p.rank === 'capo' ? p.id : p.capo; bumpGen(s.w); }
 };
 const veteran = era('veteran', 1946, 1952, {
+  mood: 'dark', size: 0.6,
   formula: new Kindness('man'), stamp: 'HOME', art: 'bar', needs: ['people of his own'],
   cast: { man: new Veteran() },
   title: `{man} came home different`,
@@ -375,6 +387,7 @@ const HOUSE_LINE = `The {house}s moved out to the new houses past the airfield.`
 const lawn = (s: Stage) => { for (const k of young(s, 14)) k.legit = k.legit || s.rng.chance(0.3); };
 const onTheLawn = [new Bond((s) => young(s, 14), 'generous', 4), lawn, new Standing(-1), new Written(HOUSE_LINE, undefined, { public: true })];
 const suburbs = era('suburbs', 1950, 1965, {
+  mood: 'warm', size: 0.45,
   formula: new Plea('wife'), stamp: 'THE BOOM', art: 'car',
   cast: {
     wife: new Spouse({ also: (_q, { w }) => w.people[w.player.charId].children.some((k) => isAlive(w.people[k]) && age(w, w.people[k]) < 14) }),

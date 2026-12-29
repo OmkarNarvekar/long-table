@@ -39,6 +39,7 @@ const WHO = `[man? {man.name}, who runs {venue},|The man who runs {venue}]`;
 const inBack = (s: Stage) => { const m = s.p('man'); if (m && isAlive(m)) beating(s.c, s.you, m, `in the back of ${s.w.venues.find((v) => v.id === Number(s.x.venue))!.name}`); };
 
 const wontPay = scene('wont_pay', {
+  mood: 'plain', size: 0.25,
   needs: ['people of his own'],
   formula: EVENT,
   every: 24, weight: (s) => (inLife(s.you) && ourPlaces(s).length ? 2.5 : 0),
@@ -106,6 +107,7 @@ const wontPay = scene('wont_pay', {
 
 const short = (s: Stage, n: number) => (s.you.wealth < n ? `$${Math.round(n).toLocaleString('en-US')}` : undefined);
 const beatCop = new Shutting('st_beat_cop', {
+  mood: 'plain', size: 0.3,
   formula: EVENT,
   stamp: 'THE LAW', art: 'street', every: 48, weight: (s) => (inLife(s.you) ? 1.8 : 0),
   cast: { cop: new Office(['patrolman'], { sex: 'm', age: [18, 34] }), cost: costs(50), wed: wed('cop'), mum: mum('cop') },
@@ -154,6 +156,7 @@ class Landlord extends PersonPart {
 }
 const scorch = [new Block(5, 6), new Name('menace', 3), new Heat(6), new HoodHeat(4)];
 const fire = scene('fire', {
+  mood: 'dark', size: 0.65,
   formula: EVENT,
   stamp: 'FIRE', art: 'fire', every: 60, weight: (s) => (burning(year(s.w)) ? 2.5 : 1),
   cast: {
@@ -197,6 +200,7 @@ const fire = scene('fire', {
 
 const hard = (s: Stage) => has(s.you, 'cruel') || has(s.you, 'greedy');
 const bigHit = scene('big_hit', {
+  mood: 'light', size: 0.45,
   formula: EVENT,
   stamp: 'THE NUMBER', art: 'paper', every: 48, weight: (s) => (inLife(s.you) ? 1.5 : 0),
   cast: {
@@ -248,6 +252,7 @@ const bigHit = scene('big_hit', {
 // ---------------------------------------------------------------- the pushcart judge
 
 const pushcarts = scene('pushcarts', {
+  mood: 'light', size: 0.15,
   formula: new Quarrel('old', 'man'),
   stamp: 'A JUDGMENT', art: 'street', every: 30, weight: (s) => (s.you.standing >= 15 || inLife(s.you) ? 1.5 : 0.4),
   cast: { old: new Neighbour({ sex: 'm', age: [55, 120] }), man: new Neighbour({ sex: 'm', age: [20, 35] }), goods: new ReasonPart(['fruit', 'fish', 'hot chestnuts', 'shoelaces and razor blades', 'ices']) },

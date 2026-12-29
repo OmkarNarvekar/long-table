@@ -15,6 +15,7 @@ const scene = scenes({ stamp: 'THE TABLE', art: 'table' });
 // ---------------------------------------------------------------- vouching
 
 const vouch = scene('vouch', {
+  mood: 'tense', size: 0.5,
   formula: new Plea('boy'),
   stamp: 'A REQUEST', art: 'table', every: 36, weight: (s) => (made(s.you) ? 1.8 : 0),
   cast: {
@@ -49,6 +50,7 @@ const vouch = scene('vouch', {
 // ---------------------------------------------------------------- the apprentice
 
 const apprentice = scene('apprentice', {
+  mood: 'warm', size: 0.25,
   formula: new Plea('boy'),
   stamp: 'THE YOUNG ONES', art: 'street', every: 48, weight: (s) => (made(s.you) && age(s.w, s.you) >= 35 ? 1.4 : 0),
   cast: { boy: new Mates({ age: [16, 24], also: (q) => q.rank === 'associate' && q.mentor === undefined }) },
@@ -74,6 +76,7 @@ const junior = (q: { rank: string }) => q.rank === 'soldier' || q.rank === 'asso
 const fight = (what: string) => `{a.name} and {b.name} came to blows at the club on Saturday and had to be pulled apart by four men and a waiter. ${what} Each of them has come to you separately to explain why the other one is a liar and a pig. Each of them is waiting, hat on.`;
 
 const crewQuarrel = scene('crew_quarrel', {
+  mood: 'light', size: 0.25,
   formula: new Quarrel('a', 'b'),
   stamp: 'A JUDGMENT', art: 'bar', every: 30, weight: (s) => (['capo', 'underboss', 'boss'].includes(s.you.rank) ? 2 : made(s.you) ? 0.8 : 0),
   cast: { a: new Mates({ also: junior }), b: new Mates({ also: (q, _c, x) => junior(q) && q.id !== Number(x.a) }), over: new ReasonPart(['money', 'woman', 'insult', 'corner']) },
@@ -113,6 +116,7 @@ const promise = `{old.He} made you promise not to tell anybody till {old.he} was
 const kept = new Bond('old', 'kept_in_touch', 12);
 
 const oldSoldier = scene('old_soldier', {
+  mood: 'tense', size: 0.55,
   formula: EVENT,
   stamp: 'THE OLD DAYS', art: 'table', every: 60, weight: (s) => (inLife(s.you) ? 1.2 : 0),
   cast: {

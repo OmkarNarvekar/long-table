@@ -25,6 +25,7 @@ class Writer extends PersonPart {
 }
 
 const letterHome = scene('letter_home', {
+  mood: 'dark', size: 0.5,
   needs: ['people of his own'],
   formula: EVENT,
   stamp: 'A LETTER', art: 'envelope', every: 10, weight: 2.5,
@@ -102,6 +103,7 @@ addFacts(new Fact('visitors not of his choosing', ({ w }) => !w.player.pen?.visi
 const under14 = (c: Ctx) => me(c).children.filter((id) => isAlive(c.w.people[id]) && age(c.w, c.w.people[id]) < 14).length;
 
 const visitingDay = scene('visiting_day', {
+  mood: 'warm', size: 0.35,
   formula: EVENT,
   stamp: 'VISITING DAY', every: 12, weight: 2, needs: ['visitors not of his choosing'],
   cast: {

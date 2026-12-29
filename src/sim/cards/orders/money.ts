@@ -19,6 +19,7 @@ const WHY = [
 addWords({ ordwhy: (s) => WHY[s.n('v') % WHY.length].replace('{ordboss}', s.p('boss')?.sex === 'f' ? 'the old lady' : 'the old man') });
 
 const kickUp = order('kick_up', {
+  mood: 'tense', size: 0.35,
   formula: new Order('capo'),
   every: 15, weight: demand(3.2),
   cast: {
@@ -60,6 +61,7 @@ const kickUp = order('kick_up', {
 // ---------------------------------------------------------------- the lawyers
 
 const legalFund = order('legal_fund', {
+  mood: 'plain', size: 0.25,
   formula: new Order('capo'),
   art: 'court', every: 26, weight: demand(2.4),
   cast: {
@@ -100,6 +102,7 @@ const legalFund = order('legal_fund', {
 // ---------------------------------------------------------------- a christening on Sunday
 
 const christening = order('christening', {
+  mood: 'plain', size: 0.3,
   formula: new Order('boss'),
   stamp: 'THE TABLE', art: 'church', every: 40, weight: demand(1.6),
   cast: {

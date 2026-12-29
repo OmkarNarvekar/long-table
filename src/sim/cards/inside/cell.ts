@@ -26,6 +26,7 @@ const sharing = (c: Ctx, q: Person, kind: string) => {
 const anyFor = (kind: string) => (c: Ctx) => ([...ensureIndex(c.w).alive].some((id) => sharing(c, c.w.people[id], kind)) ? 1 : 0);
 
 const cellmate = scene('cellmate', {
+  mood: 'warm', size: 0.3,
   formula: EVENT,
   every: 12, weight: 2,
   cast: {
@@ -38,7 +39,7 @@ const cellmate = scene('cellmate', {
   title: `A new {mate.man} in the cell`,
   words: [
     ['kind:kid', `They put a {mate.boy} in with you. {mate.name}, {mate.age}, in for a car that was not {mate.his} and a cousin who was not talking, and {mate.he} shook so hard the first night that the bunk rattled like a streetcar. The [a man?men|women] in the yard look at {mate.him} the way they look at a new pair of shoes. {mate.He} has no people inside. {mate.He} has worked out who you are, and sits near you at meals. Not too near. {mate.He} has manners, the poor kid.`],
-    ['kind:talker', `Your new cellmate, {mate.name}, talks. About {mate.his} case, {mate.his} lawyer, {mate.his} {mate.wife}'s cooking, {mate.his} {mate.wife}'s sister, the [a man?men|women] {mate.he} knows outside. Then, on the third night, in the dark, about your case and the [a man?men|women] you know outside. {mate.He} asks very good questions for a {mate.man} who says {mate.he} is in for forgery. {mate.He} asks them kind of sleepy, too, like a {mate.man} who got paid by the question.`],
+    ['kind:talker', `Your new cellmate, {mate.name}, talks. About {mate.his} case, {mate.his} lawyer, {mate.his} {mate.spouse}'s cooking, {mate.his} {mate.spouse}'s sister, the [a man?men|women] {mate.he} knows outside. Then, on the third night, in the dark, about your case and the [a man?men|women] you know outside. {mate.He} asks very good questions for a {mate.man} who says {mate.he} is in for forgery. {mate.He} asks them kind of sleepy, too, like a {mate.man} who got paid by the question.`],
     ['kind:old', `Your new cellmate is {mate.name}, {mate.age} years old, four prisons in three states, and calm as a stone in a river. {mate.He} stopped counting years around {since}. {mate.He} reads the Bible and the racing form, in that order, and {mate.he} watches the door. On the second day {mate.he} told you, without being asked, which guards can be talked to and which ones only say they can. "The ones who say it," {mate.he} told you, "are lying."`],
   ],
   answers: {
@@ -82,6 +83,7 @@ const cellmate = scene('cellmate', {
 // ---------------------------------------------------------------- the work assignment
 const work = (job: string) => (s: { you: Person }) => { if (s.you.inside) s.you.inside.job = job; };
 const prisonJob = scene('prison_job', {
+  mood: 'plain', size: 0.2,
   formula: EVENT,
   every: 36, weight: 1.5,
   cast: {
@@ -129,6 +131,7 @@ class Guard extends PersonPart {
 }
 
 const guardDeal = scene('guard_deal', {
+  mood: 'plain', size: 0.3,
   formula: new Offer('who'),
   stamp: 'THE YARD', every: 24, weight: 1.6,
   cast: {
@@ -159,6 +162,7 @@ const guardDeal = scene('guard_deal', {
 
 // ---------------------------------------------------------------- the riot
 const riot = scene('riot', {
+  mood: 'tense', size: 0.85,
   formula: EVENT,
   stamp: 'THE YARD', art: 'fire', every: 120, weight: (s) => (yearOf(s.w.day) >= 1968 && yearOf(s.w.day) < 1985 ? 2 : 0.3),
   title: `The yard is burning`,

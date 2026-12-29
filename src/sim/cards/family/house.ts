@@ -53,6 +53,7 @@ const wentHome = (jar: string) => [
 ];
 const quarrel = ({ w }: Ctx, s: Person) => hatred(w, w.player.charId, s.id) > 20 || hatred(w, s.id, w.player.charId) > 20;
 const oldParent = scene('old_parent', {
+  mood: 'warm', size: 0.5,
   stamp: 'THE OLD PEOPLE', every: 30, weight: 2,
   cast: {
     old: new Parent({ age: [70, 120] }), brother: new Sibling({ optional: true, also: (s, c) => quarrel(c, s) }),
@@ -105,6 +106,7 @@ const oldParent = scene('old_parent', {
 class Flowers extends Mates { protected pool(c: Ctx) { const p = me(c); return [...crew(c.w, p, (q) => feel(c.w, q.id, p.id).affection > 10), ...sib(c.w, p)]; } }
 const VISIT = `It is {span} since {dead} died. The family went up to the cemetery on Sunday with flowers [an old woman in the family? and a folding chair for {gran}], and stood around the stone in their good coats.`;
 const anniversary = scene('anniversary', {
+  mood: 'dark', size: 0.65,
   stamp: 'THE DEAD', art: 'church', every: 48, weight: 1.5,
   cast: {
     dead: new Departed((q, { w }) => w.day - q.died! > 365 && w.day - q.died! < 30 * 365 && q.cause !== 'witsec', { once: ['anniv', 8] }),
@@ -141,6 +143,7 @@ const anniversary = scene('anniversary', {
 
 const DEBT = `He owes {cost} to [rival? {rival.name}, who is with {rival.outfit}|a shylock on the avenue]`;
 const brotherDebt = scene('brother_debt', {
+  mood: 'tense', size: 0.65,
   stamp: 'A DEBT', art: 'cards', every: 36, weight: 2,
   cast: {
     brother: new Sibling({ sex: 'm', age: [18, 65] }), mate: new MateOf('brother'),
@@ -186,6 +189,7 @@ const brotherDebt = scene('brother_debt', {
 class Above extends PersonPart { constructor() { super({ optional: true, age: [16, 120] }); } protected pool(c: Ctx) { const p = above(c.w, me(c)); return p ? [p] : []; } }
 const loose = (q: Person) => has(q, 'drinker') || has(q, 'gambler') || q.skills.discretion < 9;
 const brotherTalks = scene('brother_talks', {
+  mood: 'tense', size: 0.7,
   stamp: 'A WORRY', art: 'bar', every: 48, weight: 1.6, needs: ['in the life'],
   cast: { brother: new Sibling({ sex: 'm', life: true, also: (q, c) => q.outfitId === me(c).outfitId && q.rank !== 'none' && loose(q) }), over: new Above() },
   title: `{brother} talks when he drinks`,
@@ -220,6 +224,7 @@ const arrives = (role: (m: boolean) => string) => (s: Stage) => {
   for (const d of [new Owes('cousin', 'sent_for', 18), new Bond('cousin', 'took_me_in', 12), new Written(`{cousin.full} came to the city from {town} and went to {you}'s house.`, 'cousin')]) d.run(s);
 };
 const cousin = scene('cousin', {
+  mood: 'warm', size: 0.35,
   stamp: 'OFF THE BOAT', art: 'piers', every: 72, weight: ({ w }) => (year(w) < 1965 ? 1.6 : 0.7), needs: ['over twenty-five'],
   cast: { n: town(), sex: new ReasonPart({ m: () => 3, f: () => 1 }), age: new ReasonPart(['17', '18', '19', '20', '21', '22', '23', '24']), wife: new Spouse({ optional: true }), cousin: new Later() },
   title: `A cousin from [from down home? down home|the old country]`,
@@ -239,6 +244,7 @@ const cousin = scene('cousin', {
 
 const together = (whom: (s: Stage) => Person[]) => new Bond((s) => whom(s).filter((m) => m.id !== s.x.out), 'was_there', 3);
 const photograph = scene('photograph', {
+  mood: 'light', size: 0.25,
   stamp: 'THE HOUSE', every: 120, weight: 0.8, needs: ['three at home'],
   cast: { cost: costs(120), out: new Sibling({ optional: true, also: (b, { w }) => hatred(w, w.player.charId, b.id) > 15 }), wife: new Spouse({ optional: true }) },
   title: `The family photograph`,
@@ -259,6 +265,7 @@ const photograph = scene('photograph', {
 class Boss extends PersonPart { constructor() { super({ optional: true, sex: 'm', age: [16, 120] }); } protected pool(c: Ctx) { const p = bossOf(c.w, me(c)); return p ? [p] : []; } }
 const FEAST = `{Feastday} is at your house this year, and {keeper} has been cooking since Tuesday. There is room for two more at the table[a child who understands?, if the children sit on the piano bench].`;
 const feastTable = scene('feast_table', {
+  mood: 'warm', size: 0.3,
   stamp: 'THE TABLE AT HOME', art: 'table', every: 24, weight: 12, needs: ['the feast this month'],
   cast: {
     pal: new Mates({ optional: true, sex: 'm', age: [16, 29], also: (q) => q.spouse === undefined && !q.children.length }),
@@ -299,6 +306,7 @@ const feastTable = scene('feast_table', {
 // ---------------------------------------------------------------- the house at the shore
 
 const shoreHouse = scene('shore_house', {
+  mood: 'light', size: 0.4,
   stamp: 'THE HOUSE', art: 'piers', every: 240, needs: ['a child who understands'],
   weight: ({ w, you }) => (!marked(w, `shore:${you.houseId}`) && you.wealth > price(w, 6000) && year(w) >= 1922 ? 1 : 0),
   cast: { cost: costs(5000), place: new NotePart(({ w }) => (year(w) < 1950 ? 'a bungalow on the beach at Sorrel Island, with a porch and an outdoor shower' : 'a house on the water out past the airfield, with a dock and a lawn going down to it')) },

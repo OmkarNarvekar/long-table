@@ -317,7 +317,7 @@ export const tableHooks: { mayPromise?: (w: World, boss: Person, a: Person) => b
 /** The boss rules. Every ruling is remembered by everyone at the table. `how`: out of his own pocket, less than was asked, or his word for later. */
 export function rulePetition(c: Ctx, o: Outfit, boss: Person, pet: Petition, yes: boolean, how?: 'mine' | 'less' | 'first'): string {
   const { w, rng } = c;
-  const a = P(w, pet.a), b = P(w, pet.b);
+  const a = P(w, pet.a), b = P(w, pet.b), mine = boss.id === w.player.charId;
   w.metrics.petitions++;
   if (!a || !isAlive(a)) return 'The man who asked is not here to hear it.';
   switch (pet.kind) {
@@ -381,14 +381,14 @@ export function rulePetition(c: Ctx, o: Outfit, boss: Person, pet: Petition, yes
         const lack = missing(madeChecks(w, o, a));
         return `"Not yet," ${nm(boss)} said. ${He(boss)} did not say why. You knew: you are still short of ${lack.length > 1 ? lack.slice(0, -1).join(', ') + ' and ' + lack[lack.length - 1] : lack[0] ?? 'the right night'}.`;
       }
-      return booksOpen(w, o) ? `"Next year," the boss said, as he had said last year.` : `The books are closed. Everyone knows the books are closed. ${a.first} asked anyway.`;
+      return booksOpen(w, o) ? `"Next year," ${mine ? 'you said, as you had' : `the boss said, as ${he(boss)} had`} said last year.` : `The books are closed. Everyone knows the books are closed. ${a.first} asked anyway.`;
     }
     case 'loan': {
       const amt = pet.amount ?? 1000;
       if (how === 'mine') { boss.wealth = Math.max(0, boss.wealth - amt); a.wealth += amt; remember(w, a.id, boss.id, { kind: 'debt', act: 'favour', w: 16 }); return `You took it out of your own pocket at the table, and did not count it. ${a.first} counted it on the stairs.`; }
       if (yes && o.cash > amt) { o.cash -= amt; a.wealth += amt; remember(w, a.id, boss.id, { kind: 'debt', act: 'favour', w: 12 }); return `$${amt.toLocaleString()} from the stash, and no talk of interest. Not yet.`; }
       remember(w, a.id, boss.id, { kind: 'slight', act: 'refused_loan', w: 8 });
-      return `"Go to the shylock like everyone else," the boss said, and the table laughed.`;
+      return `"Go to the shylock like everyone else," ${mine ? 'you' : 'the boss'} said, and the table laughed.`;
     }
     case 'complaint': {
       if (!b) return '';

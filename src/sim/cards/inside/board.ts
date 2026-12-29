@@ -7,6 +7,7 @@ import { sooner } from './kit';
 const scene = scenes({ stamp: 'THE BOARD', art: 'court' });
 
 const parole = scene('parole', {
+  mood: 'tense', size: 0.7,
   formula: EVENT,
   every: 24, weight: (s) => { const until = s.you.inside?.until ?? s.you.prisonUntil; return until && until - s.w.day > 300 ? 1.8 : 0; },
   needs: ['serving a sentence'],

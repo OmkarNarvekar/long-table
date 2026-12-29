@@ -26,6 +26,7 @@ const envelopes = (s: Stage) => {
 const tray = () => new NotePart(() => 6);
 
 const firstRite = scene('rite', {
+  mood: 'warm', size: 0.35,
   stamp: CHILDREN, art: 'church', every: 6, weight: 4,
   cast: {
     kid: new Child({ once: 'rite', also: (k, { w }) => { const r = rite(w.people[w.player.charId].heritage), a = age(w, k); return !!r && a >= r.ages[0] && a <= r.ages[1] && (!r.sons || k.sex === 'm'); } }),
@@ -88,6 +89,7 @@ const weaker = (odds: number) => [
   { odds, does: [new Health('kid', -18)], ends: `The fever broke on the fifth day. {kid} was thin and white for the rest of the winter, and the doctor says {kid.his} heart will not be as strong as it should have been. {kid.He} is alive. {keeper} went to church every morning for a month.` },
 ];
 const fever = scene('fever', {
+  mood: 'dark', size: 0.75,
   stamp: CHILDREN, every: 30, weight: ({ w }) => (year(w) < 1950 ? 2 : 0.8),
   cast: {
     kid: new Child({ age: [0, 12], once: ['fever', 3] }),
@@ -126,6 +128,7 @@ const fever = scene('fever', {
 
 const joins = (s: Stage) => enlist(s.c, outfitOf(s.w, s.you)!, s.p('son')!, s.you);
 const sonIn = scene('son_in', {
+  mood: 'tense', size: 0.7,
   stamp: CHILDREN, art: 'table', every: 24, weight: 2.5, needs: ['in the life', 'an outfit', 'people of his own'],
   cast: { son: new Child({ sex: 'm', life: false, age: [16, 22], once: 'son_in' }), wife: wife(), cost: costs(900) },
   title: `{son} wants in`,
@@ -172,6 +175,7 @@ const sonIn = scene('son_in', {
 
 const leaves = (clean: boolean) => [(s: Stage) => { leaveLife(s.c, s.p('son')!, clean); if (!clean) s.p('son')!.legit = false; }, new Bond('son', 'kept_out', 16), new Bond('wife', 'kept_out', 10), new Written(`{son.full} left the life, with his {you.father}'s blessing.`, 'son')];
 const sonOut = scene('son_out', {
+  mood: 'warm', size: 0.65,
   stamp: CHILDREN, art: 'table', every: 36, weight: 1.5,
   cast: { son: new Child({ sex: 'm', age: [16, 30], once: 'son_out', also: (k, { w }) => k.rank === 'associate' && k.outfitId === w.people[w.player.charId].outfitId }), wife: wife(), where: new ReasonPart(['the docks', 'the avenue', 'the freight road']) },
   title: `{son} wants out`,
@@ -193,6 +197,7 @@ const SCHOOL = 'what:law,business,college';
 const learns = (s: Stage) => { if (s.holds(SCHOOL)) new Learns('daughter', 'acumen', 2).run(s); s.p('daughter')!.legit = true; };
 const dear = (x: { what?: unknown }) => x.what === 'law' || x.what === 'college';
 const daughterWants = scene('daughter_wants', {
+  mood: 'warm', size: 0.5,
   stamp: CHILDREN, every: 24, weight: 2,
   cast: {
     daughter: new Child({ sex: 'f', age: [16, 22], once: 'dwants', also: (k) => k.spouse === undefined }),
@@ -243,6 +248,7 @@ const daughterWants = scene('daughter_wants', {
 // ---------------------------------------------------------------- a split lip
 
 const splitLip = scene('split_lip', {
+  mood: 'warm', size: 0.3,
   stamp: CHILDREN, art: 'street', every: 24, weight: 2,
   cast: {
     son: new Child({ sex: 'm', age: [11, 17], once: ['lip', 4] }),
@@ -272,6 +278,7 @@ const splitLip = scene('split_lip', {
 // ---------------------------------------------------------------- what do you do
 
 const whatYouDo = scene('what_you_do', {
+  mood: 'tense', size: 0.45,
   stamp: CHILDREN, every: 60, weight: 1.5, needs: ['in the life'],
   cast: { kid: new Child({ age: [8, 13], once: 'whatdo' }) },
   title: `{kid} asks a question`,
@@ -289,6 +296,7 @@ const whatYouDo = scene('what_you_do', {
 // ---------------------------------------------------------------- the runaway
 
 const runaway = scene('runaway', {
+  mood: 'tense', size: 0.7,
   stamp: CHILDREN, art: 'car', every: 36, weight: 1,
   cast: { kid: new Child({ age: [14, 17], once: 'ran' }), city: new ReasonPart(['Chicago', 'Philadelphia', 'Miami', 'Boston', 'New Orleans', 'California']) },
   title: `{kid} is gone`,
@@ -309,6 +317,7 @@ const runaway = scene('runaway', {
 // ---------------------------------------------------------------- the grandchild
 
 const grandchild = scene('grandchild', {
+  mood: 'warm', size: 0.6,
   stamp: 'THE FONT', art: 'font', every: 24, weight: 2,
   cast: {
     kid: new Grandchild({ age: [0, 0], once: 'gk', also: (g, { w }) => w.day - g.born < 160 }),

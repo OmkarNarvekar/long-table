@@ -18,6 +18,7 @@ const bothMen: When = (s) => s.p('capo')!.sex === 'm' && s.p('rival')!.sex === '
 const CALAMARI = (voice: string, like: string) => `The whole thing took forty minutes and nobody raised ${voice} voice, because everybody could see the shape of what everybody else was carrying. They split a plate of calamari like ${like}. {capo} drove you home and said nothing the whole way. For {capo.him} that is a medal.`;
 
 const sitDown = order('sit_down', {
+  mood: 'tense', size: 0.45,
   formula: EVENT,
   art: 'table', every: 18, weight: demand(2.4),
   cast: { ...asker(), rival: new Rival({ also: (q) => q.rank === 'soldier' || q.rank === 'capo' }) },
@@ -52,10 +53,11 @@ const sitDown = order('sit_down', {
 // ---------------------------------------------------------------- I was with you on Tuesday
 
 const alibi = order('alibi', {
+  mood: 'tense', size: 0.6,
   formula: new Order('capo'),
   art: 'telephone', every: 14, weight: demand(2.2),
   cast: { ...asker(), wife: new Spouse({ optional: true }) },
-  title: ['I was with you on Tuesday', 'Where you were on Thursday', 'You had supper with {capo.him}', 'It is a small lie'],
+  title: ['I was with you on Tuesday', 'Where you both were on Tuesday', 'You had supper with {capo.him}', 'It is a small lie'],
   words: `{capo.name} telephoned the house at an hour that is not a telephone hour, [wife? so your {wife.wife} answered, in {wife.his} robe, and held out the receiver like a dead fish|and got you out of bed, and you stood holding the receiver like a dead fish]. Two detectives have been asking where {capo.he} was on Tuesday night. "I was with you. At the club, till two. You remember. We had the fish. The sole." {capo.He} waits. The line is very clear. {capo.He} says nothing more, because {capo.he} already said it.`,
   answers: {
     swear: {
@@ -87,6 +89,7 @@ const alibi = order('alibi', {
 const tooBig: Nonsense = (p, _c: Ctx, _x, of) => p.outfitId !== null && (p.outfitId !== of.outfitId || rankValue(p.rank) > rankValue('associate'));
 
 const nephew = order('nephew', {
+  mood: 'light', size: 0.25,
   formula: new Order('capo'),
   art: 'bar', every: 20, weight: demand(1.8),
   cast: {
@@ -145,6 +148,7 @@ const WRONG_GLUE = (then: string) => `The flap had been sealed with the wrong gl
 const LATE = `It went across town the next afternoon. {capo} said "Good" in a voice that was saving a different word for later, in private, with the door shut.`;
 
 const envelopeRun = order('envelope_run', {
+  mood: 'plain', size: 0.3,
   formula: new Order('capo'),
   every: 16, weight: demand(3),
   cast: {
@@ -184,6 +188,7 @@ const envelopeRun = order('envelope_run', {
 // ---------------------------------------------------------------- drive the old man
 
 const drive = order('drive_the_old_man', {
+  mood: 'tense', size: 0.5,
   formula: EVENT,
   art: 'car', every: 28, weight: demand(1.6),
   cast: {

@@ -14,5 +14,6 @@ export const ordersRate = (c: Ctx, p: Person): number => {
 };
 class Orders extends Subject {
   readonly tries = 6;
+  readonly claim = 3;
 }
 export const ORDERS_DIRECTOR = new Orders('orders', ORDERS_CARDS, (c, p) => !isJailed(c.w, p) && c.rng.chance(ordersRate(c, p)));

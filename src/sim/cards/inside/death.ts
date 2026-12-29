@@ -14,6 +14,7 @@ const scene = scenes({ stamp: 'A DEATH', art: 'church' });
 const family = (s: Stage) => [s.you.spouse, ...s.you.children, ...(P(s.w, s.you.father)?.children ?? [])].map((id) => P(s.w, id)).filter((q) => isAlive(q) && q.id !== s.you.id);
 
 const deathOutside = scene('death_outside', {
+  mood: 'dark', size: 0.7,
   formula: EVENT,
   every: 6, weight: 3,
   cast: {

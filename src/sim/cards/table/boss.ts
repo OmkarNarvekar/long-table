@@ -28,6 +28,7 @@ const goAway = [
 ];
 
 const takeFall = scene('take_fall', {
+  mood: 'tense', size: 0.8,
   formula: new Order('capo'),
   stamp: 'A REQUEST', art: 'court', every: 96, weight: (s) => ((inLife(s.you) && !made(s.you)) || s.you.rank === 'soldier' ? 1.2 : 0),
   cast: { capo: new Over('above'), years: new NotePart(({ rng }) => rng.int(2, 4)), wife: new Spouse({ optional: true, anywhere: true, age: [16, 120] }) },
@@ -70,6 +71,7 @@ const gifts = [
 const poorGift = ['silver cigarette case', 'painting of the harbour', 'set of crystal glasses'].map((thing) => `You gave {boss} a ${thing}. {boss.He} thanked you warmly, with both hands. You heard later, from a man who was there when the gifts were opened, what {boss.he} said about it. It wasn't warm. It involved a pawnshop.`);
 
 const tribute = scene('tribute', {
+  mood: 'plain', size: 0.35,
   formula: EVENT,
   art: 'envelope', every: 24, weight: (s) => (bossOf(s.w, s.you) ? 2 : 0),
   cast: {
@@ -117,6 +119,7 @@ const tribute = scene('tribute', {
 // ---------------------------------------------------------------- the gold watch
 
 const goldWatch = scene('gold_watch', {
+  mood: 'light', size: 0.45,
   needs: ['a capo over him'],
   formula: EVENT,
   art: 'table', every: 60, weight: (s) => (bossOf(s.w, s.you) && capoOf(s.w, s.you) && s.you.standing >= 20 ? 1.4 : 0),
@@ -152,6 +155,7 @@ const goldWatch = scene('gold_watch', {
 // ---------------------------------------------------------------- an errand out of town
 
 const outOfTown = scene('out_of_town', {
+  mood: 'plain', size: 0.5,
   needs: ['a boss over him'],
   formula: new Order('boss'),
   stamp: 'AN ERRAND', art: 'car', every: 60, weight: (s) => (bossOf(s.w, s.you) && s.you.standing >= 15 ? 1.3 : 0),
@@ -187,6 +191,7 @@ const outOfTown = scene('out_of_town', {
 // ---------------------------------------------------------------- the boss's boy
 
 const bossSon = scene('boss_son', {
+  mood: 'plain', size: 0.4,
   formula: EVENT,
   stamp: 'A REQUEST', art: 'car', every: 72,
   weight: (s) => { const b = bossOf(s.w, s.you); return b && b.children.some((id) => { const q = s.w.people[id]; return isAlive(q) && q.sex === 'm' && age(s.w, q) >= 18 && age(s.w, q) <= 30; }) ? 1.4 : 0; },

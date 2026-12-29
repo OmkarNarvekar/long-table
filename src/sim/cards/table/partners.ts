@@ -9,6 +9,7 @@ import { costsAbout, scenes } from '../scene';
 const scene = scenes({ stamp: 'THE TABLE', art: 'table' });
 
 const partnerSkims = scene('partner_skims', {
+  mood: 'tense', size: 0.55,
   formula: new Caught('mate', 22),
   stamp: 'THE ENVELOPES', art: 'envelope', every: 48, weight: (s) => (inLife(s.you) && crew(s.w, s.you).length ? 1.6 : 0),
   cast: { mate: new Mates({ also: (q) => q.rank === 'associate' || q.rank === 'soldier' }), up: new Over('above', { optional: true, also: (q, _c, x) => q.id !== Number(x.mate) }), cost: costsAbout(400, 1200) },

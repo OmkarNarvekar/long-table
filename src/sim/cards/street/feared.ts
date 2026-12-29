@@ -17,6 +17,7 @@ const you = (c: Ctx) => c.w.people[c.w.player.charId];
 const holder = (rank: string, not?: string) => new Mates({ also: (q: Person, c) => { const p = you(c); return inLife(p) && p.rank !== 'boss' && p.rank !== not && q.rank === rank && holdsPlace(q) && q.houseId !== p.houseId && !!q.seat && believed(q.seat.word) !== 'easy'; } });
 
 const sentFor = scene('sent_for', {
+  mood: 'tense', size: 0.65,
   formula: EVENT,
   stamp: 'SENT FOR', art: 'car', every: 30, weight: 2.2,
   cast: { by: holder('underboss', 'consigliere') },
@@ -48,6 +49,7 @@ const faithOf = ({ w }: Ctx, id: unknown) => w.people[Number(id)].heritage;
 /** He knows one more thing about you now, whatever you say. */
 const learnsIt = (s: Stage) => { const k = s.p('by')!; for (const q of s.you.secrets) if (q.kind !== 'informant' && !q.knownBy.includes(k.id)) { q.knownBy.push(k.id); break; } };
 const counselKnows = scene('counsel_knows', {
+  mood: 'tense', size: 0.65,
   formula: EVENT,
   stamp: 'A QUIET WORD', art: 'table', every: 36, weight: 2,
   cast: {
@@ -81,6 +83,7 @@ const counselKnows = scene('counsel_knows', {
 });
 
 const holdTheDoor = scene('hold_the_door', {
+  mood: 'dark', size: 0.5,
   formula: new Order('by'),
   stamp: 'FROM ABOVE', art: 'alley', every: 30, weight: 2.2,
   cast: { by: new Over('capo', { also: (k, c) => { const p = you(c); return (p.rank === 'associate' || p.rank === 'soldier') && k.houseId !== p.houseId && holdsPlace(k) && !!k.seat && believed(k.seat.word) === 'terror'; } }) },

@@ -78,6 +78,7 @@ export class Window extends Letter {
     const { w } = c;
     return !Object.entries(x).some(([k, v]) => PEOPLE.has(k) && typeof v === 'number' && w.people[v] && !isAlive(w.people[v]));
   }
+  who(x: Cast) { return Object.entries(x).filter(([k, v]) => PEOPLE.has(k) && typeof v === 'number' && v >= 0).map(([, v]) => Number(v)); }
   uses(x: Cast) { return Object.entries(x).filter(([k, v]) => PEOPLE.has(k) && typeof v === 'number' && v >= 0).map(([, v]) => `person:${v}`); }
   protected missing(w: World, x: Cast) { return castFits(w, this.spec, x) ? [] : ['a different cast']; }
 }

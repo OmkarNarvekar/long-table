@@ -52,6 +52,8 @@ export interface CardDef {
   gone?: string;
   stamp?: string;
   art?: string;
+  /** How it feels to read, and how loud it is, from 0.1 (a joke at the table) to 0.9 (somebody could die). The Director goes by both when it chooses. */
+  mood?: Mood; size?: number;
   /** The most days it can wait for a quiet morning. null: it is news, and is told at once. */
   waits?: number | null;
   /** For the ones that are told when there is room: how likely, against the others, and how many months before it comes round again. */
@@ -66,6 +68,10 @@ export interface CardDef {
   anybody?: boolean; overseas?: boolean; evening?: boolean; ownPaper?: boolean;
 }
 
+/** How a scene feels, and what that is to the Director: from -1, grief, to 1, a joke. */
+const MOODS = { light: 0.8, warm: 0.5, plain: 0.1, tense: -0.4, dark: -0.9 };
+export type Mood = keyof typeof MOODS;
+
 export class Card extends Letter {
   /** The usual, for a family of cards to change. */
   protected get stamp(): string { return this.def.stamp ?? 'A MATTER'; }
@@ -76,6 +82,9 @@ export class Card extends Letter {
   constructor(id: string, readonly def: CardDef) { super(id); this.parts = { ...def.cast, ...def.formula?.parts }; this.needs = (def.needs ?? []).map(fact); }
 
   get waits() { return this.def.waits === null ? undefined : this.def.waits ?? this.wait; }
+  get tone() { return MOODS[this.def.mood ?? (this.waits === undefined ? 'tense' : 'plain')]; }
+  get size() { return this.def.size ?? super.size; }
+  get like() { const { formula } = this.def; return [this.stamp, ...(formula && Object.keys(formula.ways).length ? [formula.name] : [])]; }
   get domain() { return this.def.domain; }
   get anybody() { return !!this.def.anybody; }
   get overseas() { return !!this.def.overseas; }
