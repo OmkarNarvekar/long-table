@@ -9,6 +9,7 @@ import { Hover, Loading, money, PersonLink, typo, useNav } from '../components';
 import { useQuery } from '../hooks';
 import { StreetScene } from '../StreetScene';
 import { CornerScreen } from '../screens/Corner';
+import { ToTheShop } from './honest/Shop';
 import { Acts, cap, Card, count, Gauge, Log, order, Tabs, usePage, useTab, W, type Row } from './bits';
 
 type Step = NonNullable<ReturnType<typeof streetView>>;
@@ -17,7 +18,9 @@ type Gang = { in: boolean; of?: string; leader?: number; men: { id: number; line
 export function V2Corner() {
   const [tab, setTab] = useTab<'step' | 'places'>('corner', 'step');
   const v = usePage<Step>('street');
-  if (v === undefined) return <Loading what="Walking down the street" />;
+  const shop = usePage<{ on: boolean }>('honest');
+  if (shop?.on) return <ToTheShop />;
+  if (v === undefined || shop === undefined) return <Loading what="Walking down the street" />;
   if (v === null) return <CornerScreen />;
   return <><Tabs label="The corner" on={tab} set={setTab} list={[{ key: 'step', label: 'The step' }, { key: 'places', label: 'Table and places' }]} />{tab === 'places' ? <CornerScreen /> : <StepPage v={v} />}</>;
 }

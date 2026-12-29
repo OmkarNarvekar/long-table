@@ -5,10 +5,11 @@ import { isSmall } from '../small';
 import { aimView } from './aim';
 import { blockView } from './block';
 import { postView } from './post';
+import { first, isHonest } from '../honest/state';
 
 export const dayView = (z: Z) => ({
   ...postView(z), ...blockView(z), want: aimView(z), street: z.w.hoods[z.me.hood].name,
-  fall: fallView(z),
-  acts: isSmall(z.w) ? offers(z, 0, 'st.crew', 'st.place', 'st.walk', 'st.step', 'st.tin') : [], collector: v2(z.w).small?.collector && !v2(z.w).small!.collector!.done ? v2(z.w).small!.collector!.who : undefined,
+  fall: fallView(z), shop: isHonest(z.w) ? first(z.w)?.name : undefined,
+  acts: isSmall(z.w) && !isHonest(z.w) ? offers(z, 0, 'st.crew', 'st.place', 'st.walk', 'st.step', 'st.tin') : [], collector: v2(z.w).small?.collector && !v2(z.w).small!.collector!.done ? v2(z.w).small!.collector!.who : undefined,
 });
 export const dayPage: Part = { key: 'daypage', pages: { day: dayView } };

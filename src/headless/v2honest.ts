@@ -1,0 +1,123 @@
+// Honest lives, played by somebody sensible who never crosses the line: the shop, Sundays, the envelope, and whatever turns up. Everything
+// said is linted, the shop has to be able to last, and a line that was crossed has to show on the page about his hands.
+//   npx tsx src/headless/v2honest.ts [seed=4242] [lives=4] [years=12]
+import { installV2 } from '../sim/v2';
+import { SimHost } from '../sim/host';
+import { yearOf } from '../sim/calendar';
+import { ctxOf, isAlive } from '../sim/world';
+import { me, P, perform, zOf, offer } from '../sim/v2/kit';
+import { honestOf, isHonest } from '../sim/v2/honest/state';
+import { STAND } from '../sim/v2/honest/data/stand';
+import { happen } from '../sim/v2/honest/happening';
+import { arrive } from '../sim/v2/honest/envelope';
+import { honestLevers } from '../sim/v2/honest/levers';
+import { begin, tellNext } from '../sim/v2/scenes/kit';
+import { director } from '../sim/director';
+import { DECK } from '../sim/v2/honest/data/deck';
+import { FEARS } from '../sim/v2/honest/data/fears';
+import { hire, settled } from '../sim/v2/honest/shop';
+import { makePerson } from '../sim/gen';
+import { lint, report, type Slips } from './slips';
+
+installV2();
+const [seed, lives, years] = [4242, 4, 12].map((d, i) => Number(process.argv[2 + i] ?? d));
+const slips: Slips = new Map(), seen: Record<string, number> = {}, titles: Record<string, string> = {}, ends: Record<string, number> = {};
+let bad = 0;
+const no = (t: string) => { bad++; if (bad < 25) console.log(`  NO  ${t}`); };
+const tick = (k: string) => { seen[k] = (seen[k] ?? 0) + 1; };
+function comb(where: string, x: unknown): void {
+  if (typeof x === 'string') { if (x.includes(' ') && (where !== 'page' || /^[A-Z"]/.test(x))) lint(slips, where, x); }
+  else if (Array.isArray(x)) x.forEach((y) => comb(where, y));
+  else if (x && typeof x === 'object') Object.values(x).forEach((y) => comb(where, y));
+}
+const PLAN = ['together', 'alone', 'police', 'boss', 'pay', 'stand'], FROM = ['italian', 'irish', 'jewish', 'black', 'chinese'];
+/** Answers that are over the line. */
+const LINE = new Set(['v2_h_sacks:buy', 'v2_h_inspector:pay', 'v2_h_wages:two', 'v2_h_till:yes', 'v2_h_bid:fruit', 'v2_h_ration:buy', 'v2_h_fires:yes', 'v2_stand_visit:out', 'v2_stand_lamp:less', 'v2_stand_glasses:no', 'v2_stand_owe:no', 'v2_h_suits:sell']);
+const ours = (kind: string) => ['v2_h_', 'v2_env', 'v2_stand'].some((k) => kind.startsWith(k));
+
+for (let n = 0; n < lives; n++) {
+  const h = new SimHost(), crook = n % 4 === 3, plan = PLAN[n % PLAN.length];
+  h.command({ c: 'new', opts: { seed: seed + n, path: 'shop', heritage: FROM[n % FROM.length] } as never });
+  if (me(h.w!).outfitId !== null || !isHonest(h.w!)) no('he belongs to somebody on the first day');
+  const z = () => zOf(ctxOf(h.w!));
+  const act = (key: string, t: number, arg = '') => {
+    const o = offer(z(), key, t);
+    if (o.block !== undefined || (o.subs && !o.subs.some((s) => s.key === arg))) return false;
+    comb(key, [o.label, o.hint, o.subs]); comb(`${key} after`, perform(ctxOf(h.w!), `${key}:${t}`, arg)); tick(key); return true;
+  };
+  let asked = 0, last = -1, grew = -1; const began = h.w!.day;
+  for (let turn = 0; turn < 60000 && h.w!.day - began < years * 365.25; turn++) {
+    const w = h.w!, day = w.day - began, month = Math.floor(day / 30), fresh = month !== last;
+    for (const d of [...w.pending]) {
+      const mine = ours(d.kind); tick(d.kind); titles[d.kind] ??= d.title;
+      if (mine) { comb(d.kind, [d.title, d.text]); comb(`${d.kind} answers`, d.options.map((o) => [o.label, o.hint])); }
+      const open = d.options.filter((o) => !o.off && (crook || !LINE.has(`${d.kind}:${o.key}`))), times = (k: string) => seen[`${d.kind}:${k}`] ?? 0;
+      let o = [...open].sort((a, b) => times(a.key) - times(b.key))[0] ?? d.options[0];
+      if (d.kind === 'v2_envelope') o = open.find((q) => q.key === (plan === 'pay' ? 'pay' : plan === 'alone' || plan === 'stand' ? 'no' : 'think')) ?? o;
+      if (d.kind.startsWith('v2_env_') && plan !== 'pay') o = (plan === 'stand' ? open.find((q) => q.key === 'stand') : undefined) ?? open.find((q) => q.key !== 'pay') ?? o;
+      tick(`${d.kind}:${o.key}`);
+      const r = h.command({ c: 'decide', id: d.id, key: o.key } as never);
+      if (mine) { comb(`${d.kind}:${o.key} after`, r); if (process.env.READ) console.log(`\n[${yearOf(w.day)}] ${d.title}\n${d.text}\n > ${o.label}\n${String(r)}`); }
+      w.pending = w.pending.filter((q) => q.id !== d.id);
+    }
+    w.player.talk = undefined; if (w.ended) break;
+    const x = honestOf(w);
+    if (x && isHonest(w) && isAlive(me(w)) && fresh) {
+      last = month;
+      const g = x.table.asked[asked++ % (x.table.asked.length || 1)], e = x.envelope; if (g) act('ht.sit', 0, String(g.id));
+      if (e && e.stands !== 'free' && e.stands !== 'agreed') {
+        if (plan === 'together') { const a = e.allies.find((q) => !q.with && (q.until ?? 0) <= w.day && q.fear !== 'tied'); if (a) act('hn.talk', a.id, FEARS[a.fear].right); else if (!act('hn.friday', 0)) act('hn.stop', 0); }
+        if (plan === 'police') act('hn.police', 0, String(e.police.find((q) => q.straight)?.id));
+        if (plan === 'boss') act('hn.boss', 0);
+        if (plan !== 'pay' && plan !== 'boss' && plan !== 'together') act('hn.stop', 0);
+      }
+      for (const s of [...x.shops]) {
+        if (s.hands.length < 2) act('hs.hire', s.id);
+        if (s.keeper === undefined && s !== x.shops[0]) { const o = offer(z(), 'hs.keeper', s.id); if (o.subs?.length) act('hs.keeper', s.id, o.subs[0].key); }
+        const here = settled(w, s);
+        for (const k of ['price', 'goods'] as const) for (const v of [0, 1, 2] as const) if (day > 400 && s[k] !== v && settled(w, s, { [k]: v }) > here + 12) { act(`hs.${k}`, s.id, String(v)); break; }
+        if (day > 700 && s.wage === 1) act('hs.wage', s.id, '2');
+        if (me(w).wealth > 900) { act('hs.bigger', s.id); const o = offer(z(), 'hs.add', s.id); if (o.subs?.length) act('hs.add', s.id, o.subs[Math.floor(day / 30) % o.subs.length].key); }
+      }
+      if (x.shops[0]) act('hs.counter', x.shops[0].id);
+      if (x.shops[0]?.rival?.found) act('hh.rival', 0, 'tax');
+      if (month % 11 === 0) comb('page', h.query({ q: 'ext', page: 'honest' } as never));
+    }
+    // another day of the month is for growing: a day has only so many hours in it
+    if (x && isHonest(w) && isAlive(me(w)) && day % 30 > 12 && month !== grew) {
+      grew = month; const o = offer(z(), 'hs.open', 0), rich = me(w).wealth;
+      if (x.shops.length < 9 && o.block === undefined && o.subs?.length && rich > (o.price ?? 0) * 1.6) act('hs.open', 0, o.subs[month % o.subs.length].key);
+      else if (x.shops.length < 9 && !x.loan && day > 900) { const b = offer(z(), 'hs.borrow', 0); if (b.subs?.length) act('hs.borrow', 0, b.subs[0].key); }
+      else for (const s of x.shops) if (!s.owned && s.size === 3 && rich > 40 * (s.books.at(-1)?.net ?? 1e9)) { act('hs.buy', s.id); break; }
+      if (process.env.YEARS && month % 48 < 1) console.log(`   ${n} ${yearOf(w.day)}: $${Math.round(rich - (x.loan?.owed ?? 0))}, ${x.shops.length} shops earning ${x.shops.reduce((a, s) => a + (s.books.at(-1)?.net ?? 0), 0)}, ${me(w).first}. Bosses ${Object.values(w.outfits).filter((o) => !o.dissolved && !o.small).map((o) => Math.round(P(w, o.boss)?.wealth ?? 0)).sort((a, b) => b - a).slice(0, 4).join(' ')}`);
+    }
+    h.step(3);
+  }
+  const w = h.w!, x = honestOf(w)!, p = me(w), bosses = Object.values(w.outfits).filter((o) => !o.dissolved && !o.small).map((o) => P(w, o.boss)?.wealth ?? 0).sort((a, b) => b - a);
+  ends[x.envelope ? `${plan}: ${x.envelope.stands} (${x.envelope.how ?? ''})` : `${plan}: no envelope`] = 1;
+  const over = x.hands.find((q) => q.crossed); if (!crook && over) no(`he never crossed the line, and the page says "${over.t}"`);
+  const plain = JSON.stringify(x); if (plain.includes('null') || plain.includes('NaN')) no('the save isn\'t plain');
+  console.log(`life ${n} (${plan}${crook ? ', takes everything' : ''}): ${yearOf(w.day)} ${p.first}, ${isHonest(w) ? 'honest' : 'not honest'}, $${Math.round(p.wealth)}, owes ${Math.round(x.loan?.owed ?? 0)}, credit ${Math.round(x.credit)}, sides ${Object.values(x.sides).map(Math.round).join(' ')}, ${x.hands.length} lines`);
+  console.log(`   shops: ${x.shops.map((s) => `${s.trade}${s.size} name ${Math.round(s.name_)} homes ${Math.round(s.custom)} net ${s.books.at(-1)?.net}`).join('; ')}`);
+  console.log(`   the richest bosses have ${bosses.slice(0, 5).map((b) => Math.round(b)).join(' ')}`);
+}
+console.log(Object.keys(ends).join('; '));
+console.log(Object.entries(seen).filter(([k]) => !k.includes(':') && !k.includes('.')).sort((a, b) => b[1] - a[1]).map(([k, v]) => (ours(k) ? `${k} ${v}` : `${k} ${v} "${titles[k]}"`)).join(', '));
+
+// every answer of every letter, and the witness chair told both ways, whether or not a life happened to bring them
+{
+  const h = new SimHost(); h.command({ c: 'new', opts: { seed, path: 'shop', heritage: 'irish' } } as never); h.step(400); const w = h.w!, c = ctxOf(w); h.w!.pending = []; if (!honestOf(w)!.envelope) arrive(c);
+  const missing: string[] = [], e = honestOf(w)!.envelope!, ids = Object.keys(DECK).map((k) => `v2_h_${k}`);
+  const tell = (id: string, given: Record<string, number | string>) => { w.pending = []; w.player.talk = undefined; if (!honestOf(w)!.shops[0].hands.length) hire(c, honestOf(w)!.shops[0]); if (/offered|sweet/.test(id)) for (const sex of ['m', 'f'] as const) { const p = me(w), q = makePerson(c, { sex, age: 21, heritage: p.heritage, houseId: p.houseId, last: p.last, hood: p.hood, tier: 'full', mother: p.mother }); const m = P(w, p.mother)!; if (!m.children.includes(q.id)) m.children.push(q.id); } if (id.startsWith('v2_h_')) happen(c, id.slice(5)); else director.bring(c, id, given, true); return w.pending.find((d) => d.kind === id); };
+  const all = (id: string, given: Record<string, number | string> = {}, run = false) => {
+    const keys = tell(id, given)?.options.map((o) => o.key); if (!keys) { missing.push(id); return; }
+    for (const k of keys) for (let i = 0; i < 3; i++) { me(w).wealth = 60000; const d = i || k !== keys[0] ? tell(id, given) : w.pending.find((q) => q.kind === id); if (!d) { missing.push(`${id}:${k}`); continue; } comb(id, [d.title, d.text, d.options.map((o) => [o.label, o.hint])]); comb(`${id}:${k} after`, h.command({ c: 'decide', id: d.id, key: k } as never)); if (run) break; }
+  };
+  for (const id of ids) all(id);
+  const who = e.who, hurt = honestOf(w)!.shops[0].hands[0]?.id ?? e.allies[0].id;
+  all('v2_envelope', { who, sum: 14 }); all('v2_env_window', { who }); all('v2_env_driver', { who, hurt }); all('v2_env_fire', { who }); all('v2_env_fire', { who, saved: 1 }); all('v2_env_mother', { who, mother: e.allies[1].id });
+  for (const honest of [false, true]) { w.pending = []; delete w.v2!.scenes; begin(c, STAND, { who }, 1); for (let i = 0; i < 9; i++) { for (const r of w.v2!.scenes!.open) if (r.next) { r.day = w.day; tellNext(c, r); } const d = w.pending.find((q) => q.kind.startsWith('v2_stand')); if (!d) break; comb(d.kind, [d.title, d.text, d.options.map((o) => [o.label, o.hint])]); const k = d.options.find((o) => (honest ? ['go', 'true_', 'ok'] : ['go', 'less', 'no', 'ok']).includes(o.key))!; tick(`told ${d.kind}`); comb(`${d.kind} after`, h.command({ c: 'decide', id: d.id, key: k.key } as never)); w.pending = []; } }
+  console.log(`every answer: ${missing.length ? `could not be cast here: ${missing.join(', ')}` : 'all of them told'}. The chair: ${Object.keys(seen).filter((k) => k.startsWith('told')).map((k) => k.slice(14)).join(', ')}`);
+  comb('levers', Object.values(honestLevers.cheats).map((x) => [x.label, x.hint]));
+}
+bad += report(slips); process.exit(bad ? 1 : 0);

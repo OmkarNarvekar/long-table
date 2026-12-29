@@ -14,7 +14,7 @@ export function V2Day() {
   const work = v.goings.filter((g) => g.at === 'post'), street = v.goings.filter((g) => g.at === 'street');
   return (
     <div className="v2-day">
-      <header className="corner-head"><div><h1>The day</h1><p className="ink2">{v.street}. {v.post ? `${v.post.stage >= 3 ? 'You own' : 'You work at'} ${v.post.name.replace(/^The /, 'the ')}.` : 'You haven\'t got a job that you could tell your mother about.'}</p></div></header>
+      <header className="corner-head"><div><h1>The day</h1><p className="ink2">{v.street}. {v.post ? `${v.post.stage >= 3 ? 'You own' : 'You work at'} ${v.post.name.replace(/^The /, 'the ')}.` : v.shop ? `You keep ${v.shop}.` : 'You haven\'t got a job that you could tell your mother about.'}</p></div></header>
 
       <Fallen v={v} />
       <div className="tab-label"><span><W k="goings">GOING ON</W></span><span>{v.goings.length ? count(v.goings.length, 'thing') : ''}</span></div>
@@ -46,6 +46,7 @@ function Going({ g, v }: { g: V['goings'][number]; v: V }) {
 
 function Post({ v }: { v: V }) {
   const x = v.post, r = v.refs;
+  if (!x && v.shop) return <><div className="tab-label"><span><W k="post">YOUR JOB</W></span></div><p className="ink2">You keep {v.shop}, and it keeps you. Everything about it is on the page called The Shop.</p></>;
   if (!x) return <><div className="tab-label"><span><W k="post">YOUR JOB</W></span></div><p className="ink2">A man with no job has no reason to have money, and nobody to say where he was. He doesn't hear anything, either.</p><Acts list={v.take} refs={r} art="street" /></>;
   return <>
     <div className="tab-label"><span><W k="post">YOUR JOB</W></span><span>{money(x.pay)} a month</span></div>

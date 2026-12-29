@@ -404,3 +404,8 @@ pattern .dotf.c12 { fill: var(--ink-3); }
 .v2-own h3 { margin: 14px 0 8px; }
 .v2-own .columns h3 { margin-top: 0; }
 .v2-own .v2-go { margin-top: 14px; }
+
+.v2-shop { margin-bottom: 26px; }
+.v2-allies > div { padding: 10px 0; border-bottom: 1px dotted var(--rule-2); }
+.v2-allies > div > div:first-child { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+.v2-honest .v2-log li.crossed { border-left-color: var(--blood); }
