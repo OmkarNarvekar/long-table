@@ -1,7 +1,7 @@
 // Putting out the fire. Heat fades by itself, and the retainers in precautions.ts speed it up a little, but a man in a hurry can
 // pay for it to be done now. Every one of these is fast, none of them is cheap, and the ones that lean on a policeman can go wrong
 // and leave you poorer and watched. Four kinds of heat: yours, your outfit's, a place's and a neighbourhood's.
-import { asked, price } from './stories/kit';
+import { asked, price } from './scenekit';
 import { policeCover } from './seats';
 import { addHeat, venuesOf } from './street';
 import { members } from './outfits';

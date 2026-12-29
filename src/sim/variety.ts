@@ -3,7 +3,7 @@
 // so a letter reads the same if it is read twice, and differently the next time it happens.
 import type { Heritage, Person, World } from './types';
 import { numberWord } from './text';
-import { feast, drink, sunday } from './stories/flavor';
+import { feast, drink, sunday } from './flavor';
 import { HOODS } from './data/places';
 
 const He = (p: Person) => (p.sex === 'm' ? 'He' : 'She');

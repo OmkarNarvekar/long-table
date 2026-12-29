@@ -274,7 +274,7 @@ function hunt(c: Ctx, war: War, mine: Outfit, them: Outfit, theirs: Person[]) {
     const street = w.venues.find((v) => v.hood === t.hood)?.street ?? 'a side street';
     const where = rng.pick(SAFEHOUSE).replace('{street}', street).replace(/\bhis\b/g, t.sex === 'm' ? 'his' : 'her');
     diary(war, w.day, `${cap(mine.name)} found where ${nm(t)} is sleeping: ${where}.`);
-    if (t.id === w.player.charId) raise(c, 'notice', { title: 'They know where you sleep', text: `A boy who runs numbers for your crew came up the back stairs out of breath: men from ${mine.name} were asking about ${where}, by name. It is time to sleep somewhere else.` });
+    if (t.id === w.player.charId) raise(c, 'notice', { title: 'They know where you sleep', text: `A boy who runs numbers for the outfit came up the back stairs out of breath: men from ${mine.name} were asking about ${where}, by name. It is time to sleep somewhere else.` });
     if ((posture === 'head' || posture === 'hit' && rng.chance(0.4)) && !w.ops.some((op) => !op.done && op.target === t.id && op.outfit === mine.id)) {
       const shooter = members(w, mine).filter((m) => (m.rank === 'soldier' || m.rank === 'associate') && !isInside(w, m) && m.id !== w.player.charId).sort((x, y) => skill(y, 'nerve') - skill(x, 'nerve'))[0];
       if (shooter) { const op = startOp(c, mine, 'hit', shooter, { target: t.id, war: war.id }); if (op) op.progress = 45; }

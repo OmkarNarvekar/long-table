@@ -9,7 +9,7 @@ import { catchOut, promise, tell } from '../danger';
 import { earnJuice } from '../juice';
 import { others, secName } from '../play';
 import { buyable, carOf, hereIn, meOf, staffAt } from '../state';
-import { price } from '../../stories/kit';
+import { price } from '../../scenekit';
 
 const clamp = (n: number, lo = 0.05, hi = 0.95) => Math.max(lo, Math.min(hi, n));
 const my = (m: Mv) => meOf(m.me.inside!);

@@ -2,7 +2,7 @@
 // the rat. They live in the Yard tab only. Each stage asks something of the player and answers for him if he does not.
 import { beating } from '../../acts';
 import { enlist } from '../../family';
-import { price } from '../../stories/kit';
+import { price } from '../../scenekit';
 import { first, nm, his, he, him, He } from '../../text';
 import { remember, skill } from '../../world';
 import { catchOut } from '../danger';

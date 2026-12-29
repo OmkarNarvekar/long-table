@@ -2,8 +2,8 @@
 // a hundred men are hard to hold: "Carmine Tedesco (your capo)". Works from the words on the page, so whatever a letter
 // or a clipping names gets placed, whoever wrote it.
 import type { Decision, Person, World } from './types';
-import { ensureIndex, isAlive, kinLabel, kinWord, P } from './world';
-import { nm, roleLabel } from './text';
+import { age, ensureIndex, isAlive, isAway, isInside, isLawman, kinLabel, kinWord, P } from './world';
+import { first, nm, roleLabel } from './text';
 import { members } from './outfits';
 
 /** A person a piece of writing names: what the page calls him, and who he is to the player. */
@@ -46,6 +46,17 @@ export function tagFor(w: World, pl: Person, p: Person): string {
   const role = roleLabel(p, w);
   const hood = w.hoods[p.hood]?.name;
   return `${late}${a(role)}${hood ? ` in ${hood}` : ''}`.replace(/^late a/, 'a late').replace(/^late an/, 'a late');
+}
+
+/** A line on somebody in a story, for a player who wants to know whether he is worth a favour. `others` are the rest of the people in it, the one who is asking first. */
+export function castLine(w: World, pl: Person, p: Person, others: Person[]): string {
+  const tag = tagFor(w, pl, p), mine = !!kinWord(w, pl, p), out = p.outfitId !== null && !w.outfits[p.outfitId]?.dissolved;
+  const kid = age(w, p) < 13, whose = mine ? undefined : others.filter((o) => o.id !== p.id && o.id !== pl.id).map((o) => [o, kinWord(w, o, p)] as const).find(([, k]) => k);
+  const does = kid || (mine && p.role === 'homemaker') ? '' : mine ? `${a(roleLabel(p, w))}${out ? ` with ${w.outfits[p.outfitId!].name}` : ''}` : tag;
+  const bits = [String(age(w, p)), mine ? tag : '', whose ? `${first(whose[0])}'s ${whose[1]}` : '', does.replace(/^an? (retired|out of work)\b/, '$1')].filter(Boolean).join(', ');
+  if (!isAlive(p)) return `Dead. ${mine ? tag : whose ? `${first(whose[0])}'s ${whose[1]}` : tag}`.replace(/\. ./, (m) => m.toUpperCase()) + '.';
+  const now = isInside(w, p) ? 'Inside.' : isAway(w, p) ? `Away${p.away?.where ? `: ${p.away.where}` : ''}.` : !out && !isLawman(w, p) && p.role !== 'priest' && age(w, p) >= 16 && age(w, p) < 50 ? 'Runs with nobody.' : '';
+  return `${bits}.${now ? ` ${now}` : ''}`;
 }
 
 /** The tags worth showing in the paper, where there are a great many names: family, the hierarchy, the heads of other outfits. */

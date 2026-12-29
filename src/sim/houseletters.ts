@@ -1,26 +1,24 @@
 // What comes up at a place that is in hand (house.ts): the small matters that land on the man who is running it, and the day it
 // has been good for so long that people have started calling it something. Registered at startup (see wire.ts).
-import { evOpt as opt, raise, registerSpecs } from './events';
-import { allowWait } from './directors/old';
+import { evOpt as opt, raise } from './events';
 import { isAlive, P, skill, type Ctx } from './world';
-import { Cap, first, He, he, his, nm } from './text';
+import { first, He, he, his, nm } from './text';
 import { infl } from './kit';
 import type { DecisionOption, Person, Venue } from './types';
-import { NAMES, type NameKind } from './data/houses';
 import { RACKETS } from './data/rackets';
-import { giveName, houseHooks, payFrom, sortOf } from './house';
+import { houseHooks, payFrom, sortOf } from './house';
 import { addHeat, moveSentiment } from './street';
 
 type X = Record<string, number | string>;
-const place = (c: Ctx, x: X): Venue | undefined => c.w.venues.find((v) => v.id === Number(x.venue) && v.book?.on);
+export const place = (c: Ctx, x: X): Venue | undefined => c.w.venues.find((v) => v.id === Number(x.venue) && v.book?.on);
 const $ = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
-const era = (c: Ctx, n: number) => Math.max(10, Math.round((n * infl(c.w)) / 10) * 10);
-const lim = (n: number) => Math.max(0, Math.min(100, n));
-const minder = (c: Ctx, v: Venue): Person | undefined => { const m = P(c.w, v.manager); return isAlive(m) && m.id !== c.w.player.charId ? m : undefined; };
-const cond = (v: Venue, n: number) => { v.book!.cond = lim(v.book!.cond + n); };
-const reg = (v: Venue, n: number) => { v.book!.reg = Math.max(v.book!.name === 'straight' ? 60 : 0, lim(v.book!.reg + n)); };
+export const era = (c: Ctx, n: number) => Math.max(10, Math.round((n * infl(c.w)) / 10) * 10);
+export const lim = (n: number) => Math.max(0, Math.min(100, n));
+export const minder = (c: Ctx, v: Venue): Person | undefined => { const m = P(c.w, v.manager); return isAlive(m) && m.id !== c.w.player.charId ? m : undefined; };
+export const cond = (v: Venue, n: number) => { v.book!.cond = lim(v.book!.cond + n); };
+export const reg = (v: Venue, n: number) => { v.book!.reg = Math.max(v.book!.name === 'straight' ? 60 : 0, lim(v.book!.reg + n)); };
 /** Has the place and the player got this much between them? */
-const short = (c: Ctx, v: Venue, n: number) => v.book!.till + c.w.people[c.w.player.charId].wealth < n;
+export const short = (c: Ctx, v: Venue, n: number) => v.book!.till + c.w.people[c.w.player.charId].wealth < n;
 
 interface Matter {
   key: string; title: string; when: (c: Ctx, v: Venue) => boolean;
@@ -195,26 +193,4 @@ export function wireHouses() {
     seen[`house:${m.key}`] = c.w.day + 1100;
     raise(c, kind, { ...ctx, m: m.key });
   };
-  registerSpecs({
-    house_matter: {
-      title: (_c, x) => byKey(x.m)?.title ?? 'A matter at the place',
-      text: (c, x) => { const v = place(c, x), m = byKey(x.m); return v && m ? m.text(c, v) : 'It sorted itself out before you got there.'; },
-      options: (c, x) => { const v = place(c, x), m = byKey(x.m); return v && m ? m.opts(c, v) : [opt('ok', 'Go home')]; },
-      auto: (_c, x) => byKey(x.m)?.auto ?? 'ok',
-      resolve: (c, x, k) => { const v = place(c, x), m = byKey(x.m); return v && m ? m.run(c, v, k) : 'You went home.'; },
-    },
-    house_name: {
-      title: () => 'What they say about it',
-      text: (c, x) => { const v = place(c, x); return v ? `A cab driver told you about ${v.name} on Tuesday, and he told it to you as news. He doesn't know whose it is. It has been good for a year now, every night of it, and a place that is good for a year gets talked about. What gets said is still up to you.` : 'Nobody is saying anything about it any more.'; },
-      options: (c, x) => (place(c, x) ? [...(['straight', 'money', 'blind'] as NameKind[]).map((k) => opt(k, `Known ${NAMES[k].label.charAt(0).toLowerCase()}${NAMES[k].label.slice(1)}`, `${NAMES[k].hint} It lasts as long as you keep the place in hand.`)), opt('none', 'Let them say nothing', 'You will be asked again in a year.')] : [opt('none', 'Go home')]),
-      auto: () => 'straight',
-      resolve: (c, x, k) => {
-        const v = place(c, x);
-        if (!v || !(k in NAMES)) return 'You told the driver you had never heard of it.';
-        giveName(v, k as NameKind);
-        return k === 'straight' ? `${Cap(v.name)}: they pay what they owe there, and they pay it the same night. A priest has been heard to say it.` : k === 'money' ? `${Cap(v.name)}: that's where the real money goes. Men who have never been in it say they were there on the night.` : `${Cap(v.name)}: ask anybody who was there, and there was nobody there.`;
-      },
-    },
-  }, { house_name: 'street', house_matter: 'street' });
-  allowWait('house_name', 60); allowWait('house_matter', 40);
 }

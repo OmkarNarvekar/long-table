@@ -6,7 +6,7 @@ import { age, closeKin, has, isAlive, isJailed, kinLabel, loyalty, remember, ski
 import { agree, first, he, him, his, nm } from '../text';
 import { schemesAgainst } from '../schemes';
 import { addHeat } from '../law';
-import { asked, askedOf, bond, dread, esteem, owes, slight, wound } from '../stories/kit';
+import { asked, askedOf, bond, dread, esteem, owes, slight, wound } from '../scenekit';
 import { bump, close, go, heatBy, isMe, live, me, news, num, openThread, per, registerArc, say, vary, type Arc, type TAct, type TOpt } from './kit';
 
 const pct = (x: number) => Math.round(Math.max(0.12, Math.min(0.92, x)) * 100);
@@ -117,7 +117,7 @@ const bondArc: Arc = {
       const cause = betrayed ? 'it' : vary(t, 'q', ['money', 'old', 'crew']);
       const text = betrayed ? `${B} knows. It took a year. It always does. ${Cap(Hz)} came to the club on a Friday and stood in the door and looked at you in front of everybody, and said nothing at all, and left. A man with a gun would have been easier to take, and ${Hz} knew it.`
         : cause === 'money' ? `You and ${B} fell out over money, like every family. It began as a remark at the table about the loan, and it ended with both of you screaming across a baptism cake, in front of the priest. Your mother was in the next room, crossing herself.`
-          : cause === 'old' ? `${B} said something about the old man, your ${kin === 'father' || kin === 'uncle' ? 'own' : 'family\'s'} name, and what it was worth. You said something back about ${Hs} wife, or ${Hs} luck at the track. The room went quiet. Somebody put a plate down very, very carefully.`
+          : cause === 'old' ? `${B} said something about the old man, your ${kin === 'father' || kin === 'uncle' ? 'own' : 'family\'s'} name, and what it was worth. You said something back about ${Hs} ${b.sex === 'f' ? 'husband' : 'wife'}, or ${Hs} luck at the track. The room went quiet. Somebody put a plate down very, very carefully.`
             : `${B} said it's easy for some people. You got made, or promoted, or noticed, and ${Hz} didn't. ${Cap(Hz)} never said it to your face. ${Cap(Hz)} said it to a cousin who said it to a barber who said it to you. It's a small thing, and it sits there like a stone in a shoe.`;
       return {
         stamp: 'THE FAMILY', art: 'door', me: true, title: `${B} and you`, text,

@@ -1,5 +1,6 @@
 // A letter: the kind of scene that goes on the desk, has answers, and is written up in the paper when it has been answered. What it says
-// and what its answers do is up to the ones that extend it: `Card` (cards/card.ts), and `OldLetter` (old.ts) for those not moved over yet.
+// and what its answers do is up to the ones that extend it: `Card` (cards/card.ts), which is nearly all of them, and `Window` (window.ts), whose answers a mechanic
+// works out as it is read.
 import { Scene, type Cast } from '../director';
 import { ears } from '../ears';
 import { fits, wants } from '../fits';

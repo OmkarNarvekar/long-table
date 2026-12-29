@@ -3,8 +3,10 @@ import type { PlaceView } from './ground';
 import type { ChronicleEntry, Decision, FeelingKey, Feelings, GripeKey, Rank, SkillKey } from './types';
 import type { NamedRef } from './who';
 
+/** Somebody a letter or a story is about, and a line on him: how old, what he does, whose he is, and who he runs with. */
+export interface CastRow { ref: PersonRef; line: string }
 /** A letter as the screen sees it: with the people it names, and who they are to the player. */
-export type DecisionView = Decision & { who?: NamedRef[] };
+export type DecisionView = Decision & { who?: NamedRef[]; cast?: CastRow[] };
 import type { FaceView } from './face';
 
 export interface PersonRef {

@@ -14,6 +14,11 @@ export abstract class Scene {
   parts: Record<string, Part> = {};
   /** What has to be true of the player. */
   needs: readonly Fact[] = [];
+  /** What the Director goes by when it weighs one scene against another. How it feels, from -1 (grief) to 1 (a joke), how loud it is, from 0 to 1,
+   *  and what it is like: any words will do, as long as two scenes that a player would think alike share one. */
+  get tone(): number { return 0; }
+  get size(): number { return this.waits === undefined ? 0.6 : 0.4; }
+  get like(): readonly string[] { return []; }
   /** The most days it can wait for a quiet morning. Without it the scene is news, and is told at once. */
   get waits(): number | undefined { return undefined; }
   /** Written over another scene of the same name on purpose. */
@@ -32,6 +37,8 @@ export abstract class Scene {
   }
   /** Whom and what it is using, so that nobody is in two scenes at once. */
   uses(cast: Cast): string[] { return Object.entries(this.parts).flatMap(([k, p]) => (cast[k] === undefined || !p.sole ? [] : [`${p.of}:${cast[k]}`])); }
+  /** The people in it. */
+  who(cast: Cast): number[] { return Object.entries(this.parts).flatMap(([k, p]) => (p.of === 'person' && typeof cast[k] === 'number' ? [Number(cast[k])] : [])); }
   /** Nobody is playing: it settles itself, with no more of a cast than it was brought with. */
   abstract alone(c: Ctx, cast: Cast): void;
   /** Put it in front of the player, wherever this kind of scene is shown. False if it could not be told after all. */
@@ -50,6 +57,9 @@ export interface Pitch {
   /** Something left unfinished that it takes up. */
   picksUp?: string;
 }
+/** Something that is on its way already, on a day of its own: a quarrel that is going to break, a debt that will be called in. The Director may
+ *  hurry it along when the years are flat, or hold it back while there has been too much. Whoever has it says how, and leaves a sign of it. */
+export interface Brewing { what: string; day: number; /** 0 to 1 */ size: number; move(c: Ctx, day: number): void }
 /** What is said about it afterwards. */
 export interface Report { ending: string; changed?: number[]; /** 0 to 1. A big one buys the player some quiet. */ size?: number; unfinished?: string }
 /** Something called out to the room: a need or a piece of news, from nobody in particular. */
@@ -59,12 +69,16 @@ export abstract class SubDirector {
   abstract readonly name: string;
   /** Pitches it will see turned down for want of a cast before it gives up for the month. */
   readonly tries: number = 10;
+  /** How loudly it asks, against the others who have something this month. */
+  readonly claim: number = 1;
   /** Its scenes, and whoever answers in the player's place in its part of the game. Asked for once, when it is hired. */
   scenes(): Scene[] { return []; }
   standIns(): StandIn[] { return []; }
   /** Has it anything to offer this month? */
   ready(_c: Ctx): boolean { return false; }
   pitches(_c: Ctx): Pitch[] { return []; }
+  /** What it has that is on its way, and could come sooner or later. */
+  brewing(_c: Ctx): Brewing[] { return []; }
   /** Its way of filling a scene, if it isn't to be left to the casting office. */
   cast?(c: Ctx, p: Pitch): Cast | undefined;
   /** Its pitch was taken. */

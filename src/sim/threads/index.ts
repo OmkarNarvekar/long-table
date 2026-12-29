@@ -3,7 +3,7 @@
 // they did is written into the story's log, where the player can read it. New stories begin from what is already true
 // between people: a grudge, a brother, a vacant chair, a man who owes another.
 import { evMonth, raise, registerSpecs, type EventSpec } from '../events';
-import { allowWait, personKeys } from '../directors/old';
+import { allowWait, personKeys } from '../directors/window';
 import { houseMembers, hoursLeft, isAlive, isJailed, noHours, spendHours, type Ctx } from '../world';
 import { members } from '../outfits';
 import type { DecisionOption, Thread, World } from '../types';

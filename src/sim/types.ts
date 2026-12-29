@@ -958,6 +958,11 @@ export interface DirectorState {
   open?: { kind: string; ctx: Record<string, number | string> }[];
   over?: { kind: string; day: number; ending: string; changed?: number[]; size?: number; unfinished?: string }[];
   quietUntil?: number;
+  /** The day it began to keep notes, the last scenes that were told, why the last one was chosen, and what was last hurried along or held back. */
+  since?: number;
+  told?: { kind: string; day: number; tone: number; size: number; like?: string[]; who?: number[] }[];
+  why?: { kind: string; day: number; because: string[] };
+  moved?: { what: string; day: number; from: number; to: number };
 }
 
 /** A paper or an object that lasts, with an owner and a past (things.ts). */

@@ -1,7 +1,7 @@
 // What a piece of writing takes for granted about the player, and whether it is so. "Your capo" needs a capo, "the capos" need an
 // outfit that has some, "your men" need men. Nobody has to declare any of it: the needs are read off the words themselves, so a
 // letter written tomorrow is held to them as well. What there is to need is said in directors/outfitfacts.ts and directors/familyfacts.ts.
-// A letter asks before it goes out (directors/old.ts), the Corner's table asks before it deals a story, and `npm run check:letters`
+// A letter asks before it goes out (directors/letter.ts), the Corner's table asks before it deals a story, and `npm run check:letters`
 // asks about everything the game writes.
 import { fact, FACTS, look } from './director';
 import type { World } from './types';
