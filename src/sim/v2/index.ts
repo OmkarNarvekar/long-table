@@ -41,7 +41,8 @@ const second: Extension = {
     c.w.v2 = { ver: 1, orgs: {}, deals: [], temp: {}, cycle: { ...CYCLE_START, since: c.w.day }, offices: {}, boards: [], feuds: [], killings: [], calls: [], rulings: [], law: { umbrellas: [], file: [], quietDone: [], scalps: [] }, taught: {}, start: opts.path ?? '' };
     for (const p of PARTS) p.found?.(c, opts);
   },
-  begin: (c, opts, year) => PARTS.some((p) => p.begin?.(c, opts, year)),
+  // a later start: whoever the city was lived through before is nobody to this player, who hasn't inherited anything from him
+  begin: (c, opts, year) => { const v = c.w.v2; if (v) { delete v.was; delete v.days; delete v.owed; } return PARTS.some((p) => p.begin?.(c, opts, year)); },
   joined: (c, o, p) => { if (c.w.v2) for (const x of PARTS) x.joined?.(c, o, p); },
   day: (c) => each(c, 'day'), week: (c) => each(c, 'week'), quarter: (c) => each(c, 'quarter'), year: (c) => each(c, 'year'),
   month: (c, m) => { if (c.w.v2) for (const p of PARTS) p.month?.(c, m); },

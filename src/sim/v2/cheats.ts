@@ -9,6 +9,7 @@ import { quarter as quarterOf, reckon } from './chairs/reckon';
 import { courtLevers } from './court/levers';
 import { sceneLevers } from './scenes/levers';
 import { honestLevers } from './honest/levers';
+import { bookLevers } from './books/levers';
 import { KINDS_OF_NIGHT } from './plays/kit';
 import { LESSON, NIGHT, type LessonKey } from './data/craft';
 import { GOING, GOINGS } from './data/block';
@@ -172,6 +173,7 @@ const GROUPS: Group[] = [
   courtLevers,
   sceneLevers,
   honestLevers,
+  bookLevers,
   { key: 'wars', label: 'YOUR OWN WARS', tip: 'A war between two men and their crews, short of a war between outfits. The full kind is under War and the state.', cheats: {
     feud: { label: 'Start one with him', hint: 'Whoever is chosen below, if he is in the life.', can: (z, t) => outfit(z) ?? (!t || t.id === z.me.id || !isAlive(t) || t.outfitId === null ? 'Choose somebody below, in any outfit but no friend of yours.' : feudsOf(z.w, z.me.id).some((f) => f.a === t.id || f.b === t.id) ? 'You are at it already.' : undefined), run: (z, _a, t) => { startFeud(z.c, z.me, t!); return `It is you and ${nm(t!)} now.`; } },
     end: { label: 'End them all', hint: 'Every war of your own, called off.', can: (z) => (feudsOf(z.w, z.me.id).length ? undefined : 'You have none.'), run: (z) => { for (const f of feudsOf(z.w, z.me.id)) f.done = { d: z.w.day, how: 'It was dropped. Neither of them could say why.' }; return 'You are nobody\'s enemy, for a week or so.'; } },
