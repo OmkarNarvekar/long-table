@@ -20,47 +20,47 @@ import { YEAR } from './calendar';
 
 type X = Record<string, number | string>;
 const me = (w: World): Person => w.people[w.player.charId];
-const place = (c: Ctx, x: X): Venue | undefined => c.w.venues.find((v) => v.id === Number(x.venue) && (v.book?.on || v.pit !== undefined));
+export const place = (c: Ctx, x: X): Venue | undefined => c.w.venues.find((v) => v.id === Number(x.venue) && (v.book?.on || v.pit !== undefined));
 /** Whoever the letter is about, if he is still standing where he was. */
-const at = (c: Ctx, x: X): { v: Venue; p: Person; k: Stand } | undefined => {
+export const at = (c: Ctx, x: X): { v: Venue; p: Person; k: Stand } | undefined => {
   const v = place(c, x), p = P(c.w, Number(x.man)), k: Stand | undefined = !v || !p ? undefined : v.pit === p.id ? 'pit' : POSTS.find((q) => v.book?.posts[q] === p.id);
   return v && k && isAlive(p) ? { v, p, k } : undefined;
 };
 const $ = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
-const era = (c: Ctx, n: number) => Math.max(10, Math.round((n * infl(c.w)) / 10) * 10);
-const reg = (v: Venue, n: number) => { if (!v.book) return; v.book!.reg = Math.max(v.book!.name === 'straight' ? 60 : 0, Math.min(100, v.book!.reg + n)); };
-const short = (c: Ctx, v: Venue, n: number) => (v.book?.till ?? 0) + me(c.w).wealth < n;
+export const era = (c: Ctx, n: number) => Math.max(10, Math.round((n * infl(c.w)) / 10) * 10);
+export const reg = (v: Venue, n: number) => { if (!v.book) return; v.book!.reg = Math.max(v.book!.name === 'straight' ? 60 : 0, Math.min(100, v.book!.reg + n)); };
+export const short = (c: Ctx, v: Venue, n: number) => (v.book?.till ?? 0) + me(c.w).wealth < n;
 const GONE = 'It sorted itself out before you got there.';
 const home = [opt('ok', 'Go home')];
 const WHERE: Record<Stand, string> = { pit: 'runs the place for you', book: 'keeps the book', floor: 'looks after the floor', door: 'stands on the door', deal: 'does the buying', street: 'stands on the pavement', front: 'has his name on the licence' };
-const does = (p: Person, k: Stand) => WHERE[k].replace('his', his(p));
+export const does = (p: Person, k: Stand) => WHERE[k].replace('his', his(p));
 
 /** Everybody else who works for the player hears how it was handled. */
-function word(c: Ctx, not: Person, w: number) {
+export function word(c: Ctx, not: Person, w: number) {
   const { w: world } = c, pl = me(world);
   if (pl.outfitId === null) return;
   for (const x of connOf(world, pl.outfitId)) if (x.id !== not.id && x.tier === 'full') remember(world, x.id, pl.id, w > 0 ? { kind: 'bond', act: 'took_my_part', w, victim: not.id } : { kind: 'slight', act: 'shrugged_off', w: -w, victim: not.id });
 }
 /** How many of the others go home for good, when one of them has been left to it. */
-function walk(c: Ctx, not: Person, odds: number): number {
+export function walk(c: Ctx, not: Person, odds: number): number {
   const { w } = c, pl = me(w);
   let n = 0;
   if (pl.outfitId !== null) for (const v of w.venues) if (v.owner === pl.outfitId && !v.book?.auto) for (const { p } of connAt(w, v)) if (p.id !== not.id && c.rng.chance(odds * (has(p, 'coward') ? 2 : has(p, 'fearless') ? 0.3 : 1))) { dropMan(w, v, p); n++; }
   return n;
 }
-const went = (n: number) => (n === 0 ? '' : n === 1 ? ' One of the others handed in his apron the same week.' : ` ${n} of the others handed in their aprons the same week.`);
+export const went = (n: number) => (n === 0 ? '' : n === 1 ? ' One of the others handed in his apron the same week.' : ` ${n} of the others handed in their aprons the same week.`);
 
 /** The strongest man the player could send, besides himself. */
-const heavy = (w: World): Person | undefined => {
+export const heavy = (w: World): Person | undefined => {
   const pl = me(w), o = pl.outfitId !== null ? w.outfits[pl.outfitId] : undefined;
   return o && members(w, o).filter((x) => x.id !== pl.id && (x.rank === 'associate' || x.rank === 'soldier') && (x.capo === pl.id || x.sponsor === pl.id || pl.rank === 'boss' || (w.player.guys ?? []).includes(x.id)) && !isInside(w, x)).sort((a, b) => skill(b, 'nerve') - skill(a, 'nerve') || a.id - b.id)[0];
 };
 /** The places he could be given: one nobody minds, or one of the player's own. */
-const openPlace = (w: World, x: Person): Venue | undefined => w.venues.filter((v) => v.racket && mayRun(w, v) && (v.manager === undefined || v.manager === w.player.charId) && !((v.closedUntil ?? 0) > w.day) && !mindBar(w, v, x)).sort((a, b) => Number(a.manager !== undefined) - Number(b.manager !== undefined) || Number(!!a.book?.on) - Number(!!b.book?.on) || a.tier - b.tier || a.id - b.id)[0];
+export const openPlace = (w: World, x: Person): Venue | undefined => w.venues.filter((v) => v.racket && mayRun(w, v) && (v.manager === undefined || v.manager === w.player.charId) && !((v.closedUntil ?? 0) > w.day) && !mindBar(w, v, x)).sort((a, b) => Number(a.manager !== undefined) - Number(b.manager !== undefined) || Number(!!a.book?.on) - Number(!!b.book?.on) || a.tier - b.tier || a.id - b.id)[0];
 
 /** What he could tell them, and about whom. A man sees what goes past his post, and one who did work for you before remembers that as well. */
 const SAW: Record<Stand, number> = { pit: 10, book: 9, front: 7, deal: 6, floor: 4, door: 3, street: 2 };
-function talks(c: Ctx, v: Venue, p: Person, k: Stand): string {
+export function talks(c: Ctx, v: Venue, p: Person, k: Stand): string {
   const { w } = c, pl = me(w), old = (p.cutout?.jobs ?? 0) > 0, m = P(w, v.manager);
   // the book leads to whoever reads it; the rest only ever saw the man who runs the place
   const who = old || k === 'book' || k === 'pit' || !isAlive(m) ? pl : m, n = SAW[k] + (old ? 8 : 0);

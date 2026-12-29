@@ -20,14 +20,14 @@ const me = (c: Ctx) => c.w.people[c.w.player.charId];
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 const cash$ = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 const SEASON = 90;
-const SENIOR = new Set(['capo', 'underboss', 'consigliere']);
+export const SENIOR = new Set(['capo', 'underboss', 'consigliere']);
 const gone = 'It had settled itself before the letter was opened.';
 
 /** 0 for a house of thirty men or fewer, 1 for eighty: the big ones are the ones that come apart. */
 const bigness = (w: World, o: Outfit) => clamp((members(w, o).length - 30) / 50, 0, 1);
 
 export const brewing = (w: World, o: Outfit): Schism | undefined => (w.schisms ?? []).find((s) => !s.ended && s.outfit === o.id);
-const sc = (c: Ctx, x: Record<string, number | string>): Schism | undefined => (c.w.schisms ?? []).find((s) => s.id === Number(x.s) && !s.ended);
+export const sc = (c: Ctx, x: Record<string, number | string>): Schism | undefined => (c.w.schisms ?? []).find((s) => s.id === Number(x.s) && !s.ended);
 
 // ---------------------------------------------------------------- what is wrong with a man
 
@@ -88,7 +88,7 @@ export function shakyStart(w: World, o: Outfit, boss: Person) {
 const crewOf = (w: World, o: Outfit, k: Person, boss: Person) => members(w, o).filter((p) => p.capo === k.id && loyalty(w, p.id, k.id) > loyalty(w, p.id, boss.id));
 
 /** Who a capo would go with today: above 0 is the leader. Money and promises already put on him are in `paid`. */
-function lean(w: World, o: Outfit, s: Schism, k: Person): number {
+export function lean(w: World, o: Outfit, s: Schism, k: Person): number {
   const L = w.people[s.leader], B = w.people[s.boss];
   return loyalty(w, k.id, L.id) - loyalty(w, k.id, B.id) + (hatred(w, k.id, B.id) - hatred(w, k.id, L.id)) * 0.25 + strainOf(w, o, k).n * 0.25 - 26 + 5 * bigness(w, o) - soreAt(w, k.id, L.id) * 0.2 + (s.paid[k.id] ?? 0);
 }
@@ -109,10 +109,10 @@ export function brewSchism(c: Ctx, o: Outfit, leader: Person, cause: string, gri
   return s;
 }
 
-function end(w: World, s: Schism, outcome: string) { s.ended = w.day; s.outcome = outcome; w.metrics.schismsEnded = (w.metrics.schismsEnded ?? 0) + 1; }
+export function end(w: World, s: Schism, outcome: string) { s.ended = w.day; s.outcome = outcome; w.metrics.schismsEnded = (w.metrics.schismsEnded ?? 0) + 1; }
 
 /** Put money on the capos who could go either way. Positive `sign` is the leader's money. */
-function bid(w: World, o: Outfit, s: Schism, sign: 1 | -1, budget: number): number {
+export function bid(w: World, o: Outfit, s: Schism, sign: 1 | -1, budget: number): number {
   const wavering = members(w, o).filter((k) => k.id !== s.leader && k.id !== s.boss && SENIOR.has(k.rank) && Math.abs(lean(w, o, s, k) - (sign === 1 ? 4 : -4)) < 16 && !(k.id === w.player.charId && s.player))
     .sort((a, b) => Math.abs(lean(w, o, s, a)) - Math.abs(lean(w, o, s, b)));
   const pay = wavering.length ? Math.min(budget, 1800 * wavering.length) / wavering.length : 0;
@@ -122,7 +122,7 @@ function bid(w: World, o: Outfit, s: Schism, sign: 1 | -1, budget: number): numb
 }
 
 /** The leader promises the second chair of the new house to the capo he most wants, once. */
-function promise(w: World, o: Outfit, s: Schism) {
+export function promise(w: World, o: Outfit, s: Schism) {
   if (s.promised !== undefined) return;
   const k = members(w, o).filter((x) => x.id !== s.leader && x.id !== s.boss && SENIOR.has(x.rank) && x.id !== w.player.charId).sort((a, b) => lean(w, o, s, b) - lean(w, o, s, a) || b.standing - a.standing)[0];
   if (!k) return;
@@ -356,7 +356,7 @@ export function wireSchism() {
 
 const cleanWhy = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-function sitOdds(c: Ctx, s: Schism): number {
+export function sitOdds(c: Ctx, s: Schism): number {
   const L = c.w.people[s.leader], B = me(c);
   return clamp(0.3 + loyalty(c.w, L.id, B.id) / 150 + skill(B, 'presence') * 0.02 - strainOf(c.w, c.w.outfits[s.outfit], L).n / 220, 0.12, 0.8);
 }

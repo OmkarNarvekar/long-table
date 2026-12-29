@@ -21,10 +21,10 @@ const me = (c: Ctx) => c.w.people[c.w.player.charId];
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 const usd = (n: number) => `$${n.toLocaleString('en-US')}`;
-const pay = (c: Ctx, n: number, line: string) => { if (!n) return; me(c).wealth -= n; (c.w.ledger ??= []).push({ day: c.w.day, line, amount: -n }); };
+export const pay = (c: Ctx, n: number, line: string) => { if (!n) return; me(c).wealth -= n; (c.w.ledger ??= []).push({ day: c.w.day, line, amount: -n }); };
 const gone = 'It had settled itself before the letter was opened.';
 
-function scene(c: Ctx, x: X): { inv: Investigation; t: Trail; v?: Person } | undefined {
+export function scene(c: Ctx, x: X): { inv: Investigation; t: Trail; v?: Person } | undefined {
   const inv = caseFor(c.w, Number(x.inv));
   if (!inv || inv.phase === 'closed' || !inv.trail) return undefined;
   return { inv, t: inv.trail, v: x.who === undefined ? undefined : P(c.w, Number(x.who)) };
@@ -32,32 +32,32 @@ function scene(c: Ctx, x: X): { inv: Investigation; t: Trail; v?: Person } | und
 const kinWord = (w: World, v: Person, k: Person) => kinLabel(w, v, k) ?? 'cousin';
 
 /** The five ways to do something about a man who can name you, as answers to a letter or on his page. */
-const HINT: Record<Cut, (c: Ctx, v: Person) => string> = {
+export const HINT: Record<Cut, (c: Ctx, v: Person) => string> = {
   kill: (c, v) => { const s = shooterFor(c.w, me(c), v); return `${pct(cutOdds(c, me(c), v, 'kill'))}. What he hasn't said, he never will. ${s ? `${first(s)} would do it, and then ${first(s)} can name you.` : 'There is nobody to send.'} If it goes wrong, he runs straight to them.`.replace(/\bhe\b/g, he(v)); },
   away: (c, v) => `${pct(cutOdds(c, me(c), v, 'away'))} that ${he(v)} goes. ${usd(cutCost(c.w, 'away', v))}. Nobody dies of it. ${He(v)} may get homesick.`,
   kin: (c, v) => { const k = brotherOf(c.w, v); return k ? `${pct(cutOdds(c, me(c), v, 'kin'))}. ${usd(cutCost(c.w, 'kin', v))} for the ticket and the suit. If ${he(v)} cares about ${first(k)}, ${he(v)} takes it all back. Neither of them will forgive you.` : `${He(v)} has nobody.`; },
   carry: (c, v) => `${pct(cutOdds(c, me(c), v, 'carry'))} that ${he(v)} says yes. ${He(v)} swears it was ${his(v)} own idea and does the years. You keep ${his(v)} family, every month, until ${he(v)} is out.`,
   pay: (c, v) => `${usd(cutCost(c.w, 'pay', v))}. ${He(v)} is a good deal less likely to talk for a year and a half. If ${he(v)} already has, you've bought ${him(v)} a coat.`,
 };
-const LABEL: Record<Cut, (c: Ctx, v: Person) => string> = {
+export const LABEL: Record<Cut, (c: Ctx, v: Person) => string> = {
   kill: (_c, v) => `Have ${first(v)} killed`,
   away: (_c, v) => `Send ${him(v)} out of the country`,
   kin: (c, v) => { const k = brotherOf(c.w, v); return k ? `Send for ${his(v)} ${kinWord(c.w, v, k)}, ${first(k)}` : `Send for ${his(v)} brother`; },
   carry: (_c, v) => `Ask ${him(v)} to say it was all ${his(v)} idea`,
   pay: (_c, v) => `Look after ${him(v)}`,
 };
-const WAYS: Cut[] = ['pay', 'away', 'carry', 'kin', 'kill'];
-const barred = (c: Ctx, v: Person, how: Cut): string | undefined => {
+export const WAYS: Cut[] = ['pay', 'away', 'carry', 'kin', 'kill'];
+export const barred = (c: Ctx, v: Person, how: Cut): string | undefined => {
   const n = cutCost(c.w, how, v);
   if (how === 'kill' && !shooterFor(c.w, me(c), v)) return 'There is nobody to send.';
   if (how === 'away' && (isInside(c.w, v) || v.fugitive !== undefined)) return `${He(v)} is not going anywhere from in there.`;
   if (me(c).wealth < n) return how === 'carry' ? `Have ${usd(n)} by you first: three months for ${his(v)} family.` : 'You do not have it.';
   return undefined;
 };
-const waysFor = (c: Ctx, v: Person) => WAYS.filter((h) => h !== 'kin' || brotherOf(c.w, v));
+export const waysFor = (c: Ctx, v: Person) => WAYS.filter((h) => h !== 'kin' || brotherOf(c.w, v));
 
 /** What was done, told. */
-function tell(c: Ctx, v: Person, how: Cut, r: CutResult): string {
+export function tell(c: Ctx, v: Person, how: Cut, r: CutResult): string {
   const F = first(v), H = He(v), h = he(v), hi = his(v), hm = him(v);
   if (how === 'kill') {
     if (!r.shooter) return 'There was nobody to send.';
@@ -104,7 +104,7 @@ export function cmdHand(c: Ctx, id?: number): string {
 }
 
 /** The player's man above has decided something about him, and he has only the man's manners to go by. */
-function kindly(c: Ctx, by: Person, how: string, k: string, inv: Investigation | undefined): string {
+export function kindly(c: Ctx, by: Person, how: string, k: string, inv: Investigation | undefined): string {
   const { w, rng } = c, p = me(c), B = first(by), strikes = () => { const s = shooterFor(w, by, p); return startScheme(c, 'murder', by, p, 'he could have named somebody', { accomplices: s ? [s] : [], noRecruit: true }); };
   if (k === 'go') {
     if (how === 'kill') { const s = strikes(); s.progress = 55; return `You went. You caught two flounder and ${he(by)} caught a boot. On the way in ${he(by)} let you walk ahead of ${him(by)} on the jetty, and there was a second car in the lot with its lights off. Somebody's children came along just then with a dog. ${B} said you should do this again.`; }
@@ -123,7 +123,7 @@ function kindly(c: Ctx, by: Person, how: string, k: string, inv: Investigation |
   if (k === 'run') { p.outfitId = null; p.rank = 'none'; p.capo = undefined; ensureIndex(w).gen++; remember(w, by.id, p.id, { kind: 'slight', act: 'refused_favour', w: 8 }); return `You sent word that you had a cold, and by Saturday you had left the outfit, the flat and a good overcoat.`; }
   return 'You said you had a cold.';
 }
-const askOdds = (c: Ctx, by: Person) => clamp(0.35 + (skill(me(c), 'presence') - 8) * 0.035 + loyalty(c.w, by.id, me(c).id) / 200 - (has(by, 'cruel') ? 0.15 : 0) - (has(by, 'paranoid') ? 0.12 : 0), 0.1, 0.85);
+export const askOdds = (c: Ctx, by: Person) => clamp(0.35 + (skill(me(c), 'presence') - 8) * 0.035 + loyalty(c.w, by.id, me(c).id) / 200 - (has(by, 'cruel') ? 0.15 : 0) - (has(by, 'paranoid') ? 0.12 : 0), 0.1, 0.85);
 
 export function wireChainLetters() {
   wireChain();
@@ -328,7 +328,7 @@ export function wireChainLetters() {
   }, { chain_sign: 'law', carry_missed: 'notices' });
   wireVerbs();
 }
-const slipOdds = (c: Ctx) => clamp(0.3 - (skill(me(c), 'discretion') - 7) * 0.02 - (skill(me(c), 'cunning') - 7) * 0.01, 0.08, 0.45);
+export const slipOdds = (c: Ctx) => clamp(0.3 - (skill(me(c), 'discretion') - 7) * 0.02 - (skill(me(c), 'cunning') - 7) * 0.01, 0.08, 0.45);
 
 // ---------------------------------------------------------------- on a man's page
 
