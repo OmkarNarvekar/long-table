@@ -12,6 +12,7 @@ import { honestLevers } from './honest/levers';
 import { ownLevers } from './own/levers';
 import { bookLevers } from './books/levers';
 import { lawLevers } from './practice/levers';
+import { firmLevers } from './firm/levers';
 import { livesLevers } from './lives/levers';
 import { tapeLevers } from './tape/levers';
 import { owedLevers } from './owed/levers';
@@ -185,6 +186,7 @@ const GROUPS: Group[] = [
   bookLevers,
   lawLevers,
   livesLevers,
+  firmLevers,
   tapeLevers, dinnerLevers,
   coverLevers,
   { key: 'wars', label: 'YOUR OWN WARS', tip: 'A war between two men and their crews, short of a war between outfits. The full kind is under War and the state.', cheats: {

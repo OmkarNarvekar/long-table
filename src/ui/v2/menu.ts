@@ -11,7 +11,7 @@ const MENU: { title: string; items: Entry[] }[] = [
   { title: 'My business', items: [{ key: 'day', label: 'The Day', kbd: 'I' }, { key: 'shop', label: 'The Shop', kbd: 'G', when: (b) => !!b.honest?.shops || some(b) || straight(b) }, { key: 'books', label: 'The Books', kbd: 'U', when: (b) => !!b.books }, { key: 'practice', label: 'The Practice', kbd: 'P', when: (b) => !!b.practice }, { key: 'living', label: 'Your Work', kbd: 'P', when: (b) => !!b.living }, { key: 'rackets', label: 'The Corner', kbd: 'K', when: (b) => !straight(b) }, { key: 'work', label: 'The Work', kbd: 'J', when: (b) => !straight(b) }, { key: 'mywars', label: 'My Wars', kbd: 'M', when: (b) => b.wars }, { key: 'ledger', label: 'The Ledger', kbd: 'L', when: grown }] },
   { title: 'Family business', items: [{ key: 'family', label: 'The Family', kbd: 'F', when: some }, { key: 'town', label: 'The Talk', kbd: 'Q' }, { key: 'outfits', label: 'Who\'s Who', kbd: 'O' }, { key: 'chairs', label: 'The Chairs', kbd: 'V' }, { key: 'city', label: 'The City', kbd: 'C' }, { key: 'war', label: 'The War Room', kbd: 'X', when: grown }] },
   { title: 'Law and order', items: [{ key: 'law', label: 'The Department', kbd: 'W' }, { key: 'seats', label: 'Seats of Power', kbd: 'S', when: big }, { key: 'yard', label: 'The Yard', kbd: 'Y' }] },
-  { title: 'The record', items: [{ key: 'chronicle', label: 'The Chronicle', kbd: 'N' }] },
+  { title: 'The record', items: [{ key: 'firm', label: 'The Long Run', kbd: 'A' }, { key: 'chronicle', label: 'The Chronicle', kbd: 'N' }] },
   { title: 'Cheats', items: [{ key: 'backroom', label: 'The Back Room', kbd: 'R' }] },
 ];
 const NAMES: Record<number, string> = { 4: 'Your crew', 3: 'The outfit' };

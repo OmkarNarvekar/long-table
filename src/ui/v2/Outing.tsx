@@ -22,7 +22,7 @@ const NIGHT = ['six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'one'
 const END: Record<string, string> = { clean: 'It went the way you said it would', messy: 'It\'s done, and somebody heard', failed: 'You came home with nothing', busted: 'It went as badly as it can', off: 'You called it off', later: 'Not tonight' };
 const RISK_TIP = 'How rough it gets for whoever is there if it goes wrong.';
 
-export const TonightOverlay = () => { const b = sim.latest?.ext as Brief | undefined; return b?.court ? <CourtOverlay /> : b?.tape ? <TapeOverlay /> : b?.dinner ? <DinnerOverlay /> : b?.bigday ? <BigDay /> : b?.bail ? <NightCourt /> : b?.out ? <OutingOverlay /> : b?.living?.open ? <LivingOverlay /> : b?.practice?.open ? <PracticeOverlay /> : b?.books?.open ? <DeskOverlay /> : <NightOverlay />; };
+export const TonightOverlay = () => { const b = sim.latest?.ext as Brief | undefined; return b?.court ? <CourtOverlay /> : b?.tape ? <TapeOverlay /> : b?.dinner ? <DinnerOverlay /> : b?.bigday ? <BigDay /> : b?.bail ? <NightCourt /> : b?.out ? <OutingOverlay /> : b?.vote ? <LivingOverlay page="firmnow" act="firm" /> : b?.living?.open ? <LivingOverlay /> : b?.practice?.open ? <PracticeOverlay /> : b?.books?.open ? <DeskOverlay /> : <NightOverlay />; };
 
 function OutingOverlay() {
   const nav = useNav(), v = usePage<NonNullable<ReturnType<typeof outingView>>>('outing'), [busy, setBusy] = useState(false);

@@ -319,6 +319,18 @@ export const WORDS = {
   prhide: w('Leave the name out', 'It\'s worth less, and it doesn\'t hurt anybody unless people work it out. About one time in three they do.'),
   prhold: w('Hold it until tomorrow', 'You\'d get five more calls. The other paper is ringing the same people, and might have it first.'),
   prside: w('Ask for his side of it', 'It costs you a call. If there\'s only one person behind something, a lawyer is much less likely to write to you if you rang. And he might make you an offer.'),
+  frlaws: w('The law', 'Nine people decide it, in a room with bad chairs. Whatever they pass is for the whole city, and it goes on until somebody has it taken down.'),
+  frpromise: w('What you\'ve promised', 'They voted for you because you said that you\'d do something. They\'ll come for it in two or three months. If you don\'t do it, some of the others will hear.'),
+  frstraight: w('Going straight', 'You shut every place that isn\'t honest, and find something else for everybody to do. When it\'s done there\'s a firm, and not a family.'),
+  frplaces: w('Places still to go', 'Anything with a racket in it. You can shut it, sell it to somebody who\'ll go on with it, or give it away.'),
+  frtotal: w('What it came to', 'Everything that you and whoever had your chair before you have made and done, since the first day. It goes on when you die, and whoever comes after you will read it.'),
+  frshare: w('How much of it was honest', 'Every month\'s money goes into one side or the other. Shops, wages, rent and fees are honest. Everything else is everything else.'),
+  frglad: w('Glad', 'The people who remember something good that you did for them.'),
+  frsore: w('The list without a heading', 'The people who remember something else.'),
+  vtfive: w('Five out of nine', 'You need five of them. Before they vote you can only guess, from what they\'ve told you, and from what they\'re like.'),
+  vthours: w('Your hours', 'One for each thing that you do. Somebody else is going round as well, and twice in the night they\'ll turn somebody who was only just with you.'),
+  vtargue: w('What to say', 'You can make one point to each of them. If it\'s about something they care about, it\'s worth a great deal. If it isn\'t, they\'ll look at the clock. What they\'re like tells you what they care about.'),
+  vteye: w('Catch somebody\'s eye', 'Once, while they\'re voting, you can look at whoever is about to stand up. It goes by your presence.'),
 } as const;
 export type WordKey = keyof typeof WORDS;
 Object.assign(GLOSSARY, WORDS);
