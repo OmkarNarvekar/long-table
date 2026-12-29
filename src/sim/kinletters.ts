@@ -25,7 +25,7 @@ const free = (c: Ctx, id: number | string) => { const p = who(c, id); return isA
 const GONE = 'By the time you answered there was nothing left to answer.';
 const ourWord = (c: Ctx, p: Person) => (p.id === me(c).id ? 'you' : first(p));
 /** The man of ours who could be handed over: nobody of the player's blood, and nobody who sits at the table. */
-const canGive = (c: Ctx, k: Person) => isAlive(k) && k.houseId !== me(c).houseId && k.outfitId === me(c).outfitId && k.outfitId !== null && (k.rank === 'associate' || k.rank === 'soldier') && ['boss', 'underboss', 'capo'].includes(me(c).rank);
+export const canGive = (c: Ctx, k: Person) => isAlive(k) && k.houseId !== me(c).houseId && k.outfitId === me(c).outfitId && k.outfitId !== null && (k.rank === 'associate' || k.rank === 'soldier') && ['boss', 'underboss', 'capo'].includes(me(c).rank);
 
 export function wireKin() {
   registerSpecs({

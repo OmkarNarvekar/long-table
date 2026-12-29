@@ -27,10 +27,10 @@ const some = <T,>(c: Ctx, list: T[], salt = 0): T => list[(c.w.day + salt) % lis
 
 // ---------------------------------------------------------------- what can be offered
 
-const oddsWord = (p: number | undefined) => (p === undefined || p >= 0.9 ? '' : p >= 0.75 ? ' Good odds.' : p >= 0.55 ? ' Better than even.' : p >= 0.4 ? ' Even odds.' : ' Long odds.');
-const owes = (p: Person, s: FavourSize) => (s === 'small' ? ` ${He(p)} will owe you for it.` : s === 'large' ? ` ${He(p)} will owe you a good deal.` : ` ${He(p)} will owe you ${his(p)} life.`);
+export const oddsWord = (p: number | undefined) => (p === undefined || p >= 0.9 ? '' : p >= 0.75 ? ' Good odds.' : p >= 0.55 ? ' Better than even.' : p >= 0.4 ? ' Even odds.' : ' Long odds.');
+export const owes = (p: Person, s: FavourSize) => (s === 'small' ? ` ${He(p)} will owe you for it.` : s === 'large' ? ` ${He(p)} will owe you a good deal.` : ` ${He(p)} will owe you ${his(p)} life.`);
 /** The player's own ways of putting it right: two that take a friend or some nerve, one that takes money, and one he can't manage yet. */
-function mine(c: Ctx, t: Trouble, tail: (w: Way) => string, most = 3): DecisionOption[] {
+export function mine(c: Ctx, t: Trouble, tail: (w: Way) => string, most = 3): DecisionOption[] {
   const all = waysToHelp(c.w, me(c), t);
   const can = all.filter((w) => !w.block);
   const paid = can.filter((w) => w.cost)[0];
@@ -41,12 +41,12 @@ function mine(c: Ctx, t: Trouble, tail: (w: Way) => string, most = 3): DecisionO
   return out;
 }
 /** Somebody who owes the player could be sent instead. */
-function sent(c: Ctx, t: Trouble): DecisionOption[] {
+export function sent(c: Ctx, t: Trouble): DecisionOption[] {
   const b = brokersFor(c.w, me(c), t)[0];
   return b ? [opt(`by:${b.favour.id}`, `"${titled({ p: b.by })} owes me something. I will send ${him(b.by)}."`, `${He(b.by)} ${b.way.able}. That uses up what ${he(b.by)} owes you.${oddsWord(b.way.odds)}`)] : [];
 }
 /** How it ended, for an answer that came late. */
-function late(c: Ctx, t: Trouble | undefined): string {
+export function late(c: Ctx, t: Trouble | undefined): string {
   const by = who(c, t?.end?.by), z = t && zOf(c.w, t);
   if (!t?.end || !z) return 'By the time you gave an answer it had settled itself, the way half of these things do.';
   if (t.end.how === 'helped' && by && by.id !== z.who.id) return `By the time you gave an answer, ${nm(by)} had seen to it.${isYou(z) ? '' : ` ${first(z.who)} was very polite about it${ourHouse(z) ? '.' : ' when you met.'}`}`;
@@ -58,7 +58,7 @@ function late(c: Ctx, t: Trouble | undefined): string {
 // ---------------------------------------------------------------- somebody at the door
 
 /** What is already between the two of them, if anything is. */
-function before(c: Ctx, n: Person): string {
+export function before(c: Ctx, n: Person): string {
   const { w } = c, p = me(c);
   const f = openBetween(w, p.id, n.id), g = openBetween(w, n.id, p.id);
   if (g) return ` You owe ${him(n)} one as it is, and ${he(n)} has the manners not to say so.`;
@@ -69,7 +69,7 @@ function before(c: Ctx, n: Person): string {
 }
 const trade = (p: Person) => { const r = ROLES[p.role]?.label; return !r || p.role === 'homemaker' || p.role === 'idle' || p.role === 'retired' || p.role === 'student' || p.role === 'child' ? '' : r; };
 /** `n` counts the callers the player has had, so that no two in a row come up the stairs the same way. */
-function doorstep(c: Ctx, p: Person, n: number): string {
+export function doorstep(c: Ctx, p: Person, n: number): string {
   const hood = c.w.hoods[p.hood]?.name ?? 'the block', job = trade(p), known = `${nm(p)}${job ? `, the ${job},` : ''}`;
   const hands = p.sex === 'm' ? `${his(p)} hat in ${his(p)} hands` : `${his(p)} good handbag held in front of ${him(p)}`;
   const ma = isAlive(P(c.w, me(c).mother));
@@ -86,7 +86,7 @@ function doorstep(c: Ctx, p: Person, n: number): string {
     `${nm(p)} let two people go ahead of ${him(p)} at the counter so that ${he(p)} would be next to you when you paid.`,
   ], n);
 }
-function across(c: Ctx, p: Person, n: number): string {
+export function across(c: Ctx, p: Person, n: number): string {
   const t = titled({ p });
   if (CLERGY.has(p.role)) return pick([
     `${t} came to the house after the eleven o'clock, took his coffee black with three sugars, and looked up at your ceiling with envy.`,
@@ -110,13 +110,13 @@ function across(c: Ctx, p: Person, n: number): string {
     `${t} was in your kitchen when you got home. Whoever let ${him(p)} in had given ${him(p)} soup, and ${he(p)} had not started it.`,
   ], n);
 }
-const TURNED_AWAY = (c: Ctx, n: Person): string[] => [
+export const TURNED_AWAY = (c: Ctx, n: Person): string[] => [
   `You said you were sorry. ${first(n)} said not at all, not at all, and went down the stairs holding on to the rail.`,
   `${first(n)} thanked you for your time. By Sunday the butcher had heard that you said no, and the slices were thin.`,
   `${first(n)} nodded for a while and asked whether there was anybody else you could think of. You could not think of anybody.`,
   ...(isAlive(P(c.w, n.spouse)) ? [`You said it could not be done. ${first(n)} said that was what ${his(n)} ${n.sex === 'm' ? 'wife' : 'husband'} had told ${him(n)} you would say.`] : []),
 ];
-const TURNED_DOWN = (n: Person): string[] => [
+export const TURNED_DOWN = (n: Person): string[] => [
   `${brief(n)} said ${he(n)} understood, and paid for the coffee, and left the change.`,
   `"No, no," ${brief(n)} said. "You are right. I should not have asked." ${He(n)} went on saying it all the way to the door.`,
   `${brief(n)} shook your hand with both of ${theirs(n)}. A slap would have been easier to sit through.`,
@@ -166,9 +166,9 @@ function request(at: (c: Ctx, p: Person, n: number) => string, title: (n: Person
 
 // ---------------------------------------------------------------- trouble at home
 
-const kin = (w: World, p: Person, q: Person) => kinLabel(w, p, q);
+export const kin = (w: World, p: Person, q: Person) => kinLabel(w, p, q);
 /** The people the player could go to about it, the likeliest first, with how likely that is. */
-function patrons(c: Ctx, t: Trouble): { p: Person; way: Way; yes: number }[] {
+export function patrons(c: Ctx, t: Trouble): { p: Person; way: Way; yes: number }[] {
   const { w } = c, pl = me(c), z = zOf(w, t);
   if (!z) return [];
   const ids = new Set<number>(ensureIndex(w).relsBy.get(pl.id) ?? []);
@@ -189,7 +189,7 @@ function patrons(c: Ctx, t: Trouble): { p: Person; way: Way; yes: number }[] {
   const seen = new Set<string>();
   return out.sort((a, b) => b.yes * (b.way.odds ?? 1) - a.yes * (a.way.odds ?? 1)).filter((q) => !seen.has(q.way.key) && !!seen.add(q.way.key)).slice(0, 2);
 }
-function hushAtHome(c: Ctx, t: Trouble, n: number): string {
+export function hushAtHome(c: Ctx, t: Trouble, n: number): string {
   const { w } = c, p = me(c), z = zOf(w, t);
   if (!z) return '';
   if (z.who.id === p.id) return pick([
@@ -215,7 +215,7 @@ function hushAtHome(c: Ctx, t: Trouble, n: number): string {
 // ---------------------------------------------------------------- a debt called in
 
 /** How he turns up to collect. Only people who are there are spoken of: his youngest carries the message if he has one. */
-function arrival(c: Ctx, cr: Person, n: number): string {
+export function arrival(c: Ctx, cr: Person, n: number): string {
   const { w } = c, p = me(c), t = titled({ p: cr });
   const young = (q: Person) => q.children.map((id) => w.people[id]).find((k) => isAlive(k) && k.houseId === q.houseId && age(w, k) >= 5 && age(w, k) <= 12);
   const kid = young(cr), mine1 = young(p);
@@ -230,9 +230,9 @@ function arrival(c: Ctx, cr: Person, n: number): string {
   ], n);
 }
 
-const worth = (w: World, f: Favour) => price(w, f.size === 'small' ? 120 : f.size === 'large' ? 500 : 1500);
-const fits = (f: Favour, w: Way) => FAVOUR_WEIGHT[w.size] <= FAVOUR_WEIGHT[f.size] * 2.4;
-const dockOf = (w: World, p: Person) => { for (const inv of w.cases ?? []) if (inv.phase === 'indicted') { const def = inv.defendants?.find((q) => q.id === p.id && !q.verdict); if (def) return { inv, def }; } return undefined; };
+export const worth = (w: World, f: Favour) => price(w, f.size === 'small' ? 120 : f.size === 'large' ? 500 : 1500);
+export const fits = (f: Favour, w: Way) => FAVOUR_WEIGHT[w.size] <= FAVOUR_WEIGHT[f.size] * 2.4;
+export const dockOf = (w: World, p: Person) => { for (const inv of w.cases ?? []) if (inv.phase === 'indicted') { const def = inv.defendants?.find((q) => q.id === p.id && !q.verdict); if (def) return { inv, def }; } return undefined; };
 /** Whoever has it in for him worst, near enough to be sat across a room from. */
 function foeOf(w: World, p: Person, not: Person): Person | undefined {
   let best: Person | undefined, bh = 22;
@@ -292,7 +292,7 @@ export function collectMonthly(c: Ctx) {
 }
 
 /** What he says he wants, once he is sitting down. */
-function wants(c: Ctx, x: X, cr: Person): string {
+export function wants(c: Ctx, x: X, cr: Person): string {
   const v = Number(x.v ?? cr.id);
   const { w } = c, q = who(c, x.other), k = who(c, x.kid), amt = money(Number(x.amt ?? 0)), t = trouble(c, x);
   switch (x.ask) {
@@ -322,7 +322,7 @@ function wants(c: Ctx, x: X, cr: Person): string {
   }
   return `${He(cr)} says you will know what it is worth.`;
 }
-const YES: Record<string, (c: Ctx, x: X, cr: Person) => DecisionOption> = {
+export const YES: Record<string, (c: Ctx, x: X, cr: Person) => DecisionOption> = {
   money: (_c, x) => opt('yes', `"Here. Count it if you like." (${money(Number(x.amt))})`, 'It is worth that, and then it is finished.'),
   stash: () => opt('yes', '"Leave it there. I never saw it."', 'A month of not looking under your own bed. If the police come for something else, they will look.'),
   where: (c) => opt('yes', '"You were here until two. We had the rabbit."', `Discretion ${skill(me(c), 'discretion')}. They will come and ask you what you ate.`),
@@ -335,10 +335,10 @@ const YES: Record<string, (c: Ctx, x: X, cr: Person) => DecisionOption> = {
   parish: (_c, x, cr) => opt('yes', `${pick(PARISH, Number(x.v ?? cr.id)).yes} (${money(Number(x.amt))})`, 'The parish will know who paid. They always say they won\'t tell.'),
   story: (c, x) => opt('yes', '"Write this down."', `${nm(who(c, x.other)!)} will be read about over breakfast. It could get back to you.`),
 };
-const PAID = new Set(['money', 'godfather', 'dinner', 'parish']);
+export const PAID = new Set(['money', 'godfather', 'dinner', 'parish']);
 
 /** Done. Says what happened, and what the book says it went on. */
-function doIt(c: Ctx, x: X, cr: Person): { text: string; used: string } {
+export function doIt(c: Ctx, x: X, cr: Person): { text: string; used: string } {
   const { w, rng } = c, p = me(c), q = who(c, x.other), k = who(c, x.kid), amt = Number(x.amt ?? 0);
   if (PAID.has(String(x.ask))) { p.wealth -= amt; (w.ledger ??= []).push({ day: w.day, line: x.ask === 'money' ? `${titled({ p: cr })}, settling up` : x.ask === 'godfather' ? `a christening gown, for ${titled({ p: cr })}` : x.ask === 'dinner' ? `a table at the Commodore, for ${titled({ p: cr })}` : `the parish ${pick(PARISH, Number(x.v ?? cr.id)).thing}, for ${titled({ p: cr })}`, amount: -amt }); }
   switch (x.ask) {
