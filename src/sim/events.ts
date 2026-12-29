@@ -992,7 +992,7 @@ import { earnJuice } from './prison/juice';
 
 function booksOpenFor(c: Ctx): boolean { const p = me(c); const o = p.outfitId !== null ? c.w.outfits[p.outfitId] : undefined; return !o || family.booksOpen(c.w, o); }
 
-function resolvePlotAgainst(c: Ctx, plotter: Person, k: string): string | void {
+export function resolvePlotAgainst(c: Ctx, plotter: Person, k: string): string | void {
   const { w, rng } = c; const p = me(c);
   for (const s of w.schemes) if (!s.done && s.owner === plotter.id && s.target === p.id) { s.done = true; s.exposed = true; }
   if (!isAlive(plotter)) return;
