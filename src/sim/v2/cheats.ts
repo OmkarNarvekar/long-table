@@ -7,6 +7,7 @@ import { findOut, hidden } from './chairs/page';
 import { agree, line } from './chairs/pacts';
 import { quarter as quarterOf, reckon } from './chairs/reckon';
 import { courtLevers } from './court/levers';
+import { sceneLevers } from './scenes/levers';
 import { KINDS_OF_NIGHT } from './plays/kit';
 import { LESSON, NIGHT, type LessonKey } from './data/craft';
 import { GOING, GOINGS } from './data/block';
@@ -168,6 +169,7 @@ const GROUPS: Group[] = [
     trust: { label: 'Clean up after the informant', hint: 'Your policeman trusts you, and nobody has noticed a thing.', can: (z) => (z.v.law.informant ? undefined : ''), run: (z) => { const i = z.v.law.informant!; i.trust = 95; i.signs = 0; i.lies = 0; return 'He believes every word, and so does everybody else.'; } },
   } },
   courtLevers,
+  sceneLevers,
   { key: 'wars', label: 'YOUR OWN WARS', tip: 'A war between two men and their crews, short of a war between outfits. The full kind is under War and the state.', cheats: {
     feud: { label: 'Start one with him', hint: 'Whoever is chosen below, if he is in the life.', can: (z, t) => outfit(z) ?? (!t || t.id === z.me.id || !isAlive(t) || t.outfitId === null ? 'Choose somebody below, in any outfit but no friend of yours.' : feudsOf(z.w, z.me.id).some((f) => f.a === t.id || f.b === t.id) ? 'You are at it already.' : undefined), run: (z, _a, t) => { startFeud(z.c, z.me, t!); return `It is you and ${nm(t!)} now.`; } },
     end: { label: 'End them all', hint: 'Every war of your own, called off.', can: (z) => (feudsOf(z.w, z.me.id).length ? undefined : 'You have none.'), run: (z) => { for (const f of feudsOf(z.w, z.me.id)) f.done = { d: z.w.day, how: 'It was dropped. Neither of them could say why.' }; return 'You are nobody\'s enemy, for a week or so.'; } },

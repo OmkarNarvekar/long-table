@@ -1,0 +1,54 @@
+// The set pieces, played from the first chapter to the last, with other people in them each time. Everything that is said is linted, every
+// chapter and every answer has to turn up, nobody in it may be made up, and the save has to stay plain.
+//   npx tsx src/headless/v2scenes.ts [seed=4242] [cities=6] [lives in each=30]
+import { installV2 } from '../sim/v2';
+import { SimHost } from '../sim/host';
+import { ctxOf, isAlive } from '../sim/world';
+import { me, mine, v2 } from '../sim/v2/kit';
+import { annexOf } from '../sim/v2/annex/state';
+import { VISIT } from '../sim/v2/annex/data/visit';
+import { begin, scenesNow, STORIES, type Story } from '../sim/v2/scenes/kit';
+import type { World } from '../sim/types';
+import { SET_PIECES } from '../sim/v2/scenes/writer';
+import { lint, report, type Slips } from './slips';
+
+installV2();
+const [seed, cities, lives] = [4242, 6, 30].map((d, i) => Number(process.argv[2 + i] ?? d)), slips: Slips = new Map(), seen: Record<string, number> = {}, ends: Record<string, number> = {};
+let bad = 0, short = 0; const no = (what: string) => { bad++; if (bad < 30) console.log(`  NO  ${what}`); }, count = (r: Record<string, number>, k: string) => { r[k] = (r[k] ?? 0) + 1; };
+const PATHS = ['soldier', 'street', 'married', 'born', 'professional', 'godson'], HERITAGE = ['italian', 'irish', 'jewish'];
+for (let n = 0; n < cities; n++) {
+  const h = new SimHost(); h.command({ c: 'new', opts: { seed: seed + n, path: PATHS[n % PATHS.length], heritage: HERITAGE[n % 3] } as never });
+  h.w!.player.auto = true; for (let i = 0; i < 60; i++) { h.w!.pending = []; h.w!.player.talk = undefined; h.step(5); } h.w!.player.auto = false;
+  const start = structuredClone({ ...h.w!, idx: undefined }) as unknown as World;
+  for (let life = 0; life < lives; life++) {
+    const w = structuredClone(start); h.w = w; const c = ctxOf(w); (h as unknown as { c: typeof c }).c = c; const rng = c.rng; for (let i = 0; i < life * 3 + n; i++) rng.next();
+    for (const p of Object.values(w.people)) if (p.id === me(w).id) p.wealth = 50000;
+    const story: Story = SET_PIECES[life % SET_PIECES.length]; if (w.pending.length) w.pending = [];
+    if (!begin(c, story)) { short++; continue; }
+    // a chapter that only comes when somebody has died or gone away: the last lives go straight to it
+    const spare = Object.values(story.chapters).filter((ch) => !seen[ch.id]); if (n === cities - 1 && spare.length && life > lives / 2) { w.pending = []; scenesNow(w).open[0].next = spare[0].key; }
+    const read: string[] = []; let still = 0;
+    for (let day = 0; day < 400 && (scenesNow(w).open.length || w.pending.length) && still < 3; day++) {
+      const mine_ = w.pending.filter((d) => [...STORIES.keys()].some((id) => d.kind.startsWith(`${id}_`)));
+      for (const d of w.pending.filter((q) => !mine_.includes(q))) w.pending = w.pending.filter((q) => q !== d);
+      for (const d of mine_) {
+        lint(slips, d.kind, d.title); lint(slips, d.kind, d.text); for (const o of d.options) { lint(slips, `${d.kind}:${o.key}`, o.label); if (o.hint) lint(slips, `${d.kind}:${o.key}`, o.hint); }
+        count(seen, d.kind); const open = d.options.filter((o) => !o.off), least = Math.min(...open.map((o) => seen[`${d.kind}:${o.key}`] ?? 0)), o = rng.pick(open.filter((q) => (seen[`${d.kind}:${q.key}`] ?? 0) <= least + 1)); count(seen, `${d.kind}:${o.key}`);
+        const out = h.command({ c: 'decide', id: d.id, key: o.key } as never) as { text?: string } | string | undefined, t = typeof out === 'string' ? out : out?.text; if (t) lint(slips, `${d.kind}:${o.key} after`, t);
+        read.push(`[${String(d.ctx.stamp ?? '')}] ${d.title}\n${d.text}\n > ${o.label}\n${t ?? ''}`); w.pending = w.pending.filter((q) => q.id !== d.id);
+      }
+      w.player.talk = undefined; if (!isAlive(me(w))) break;
+      const r = scenesNow(w).open[0]; if (r && r.next !== undefined && r.day > w.day + 1) { const skip = r.day - w.day - 1; r.day -= skip; for (const d of r.due) d.day -= skip; }
+      h.step(1);
+    }
+    for (const r of scenesNow(w).open) if (isAlive(me(w))) no(`${r.story} never ended (at ${r.at}, next ${r.next}, over ${r.over})`);
+    if (JSON.stringify(w.v2) !== JSON.stringify(JSON.parse(JSON.stringify(w.v2))) || /null/.test(JSON.stringify([w.v2!.scenes, w.v2!.annex ?? 0]))) no(`the save isn't plain: ${JSON.stringify([w.v2!.scenes, w.v2!.annex ?? 0]).slice(0, 300)}`);
+    const a = annexOf(w); count(ends, a ? `Annex ${a.how}, ${a.stands}` : 'no Annex'); for (const l of [...(a?.file ?? []), ...(a?.on ?? [])]) lint(slips, 'annex file', l.t);
+    h.query({ q: 'ext', page: 'law' } as never);
+    if (process.env.READ && life < Number(process.env.READ)) console.log(`\n######## city ${n} life ${life} (${me(w).first}, ${mine(w)?.name})\n${read.join('\n\n')}`);
+  }
+}
+for (const s of [...SET_PIECES, VISIT]) for (const ch of Object.values(s.chapters)) { if (!seen[ch.id]) no(`${ch.id} was never told`); else for (const a of Object.keys(ch.own.answers)) if (!seen[`${ch.id}:${a}`]) no(`${ch.id}:${a} was never chosen (${seen[ch.id]} tellings)`); }
+console.log(`${cities * lives} lives, ${short} had nobody for it. ${Object.entries(ends).map(([k, v]) => `${k} ${v}`).join(', ')}`);
+if (process.env.ALL) console.log(Object.entries(seen).map(([k, v]) => `${k} ${v}`).join('\n'));
+void v2; bad += report(slips) as unknown as number || 0; process.exit(bad ? 1 : 0);

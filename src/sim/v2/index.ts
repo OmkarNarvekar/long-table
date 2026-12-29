@@ -62,6 +62,7 @@ const second: Extension = {
 export function installV2() {
   Object.assign(MORE_LINES, MEMORIES);
   TRAITS.standup.label = 'Straight';                 // "stand-up guy" is a title in v2, and has to be earned
+  TRAITS.blinded = { key: 'blinded', label: 'Blind', group: 'earned', desc: 'Drank something at a party. Knows everybody by their feet.', skills: { discretion: 1, nerve: -2 } };
   installWork();
   extend(second, {
     // nothing on the board or on his plate is counted for him: hours, hurt men and people are the only limits

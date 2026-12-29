@@ -12,7 +12,7 @@ export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 export const W = ({ k, children }: { k: WordKey; children?: ReactNode }) => <T k={k}>{children}</T>;
 export const usePage = <V,>(page: string, arg?: unknown): Page<V> | null | undefined => useQuery<Page<V> | null>({ q: 'ext', page, arg });
-type Refs = Record<number, PersonRef>;
+export type Refs = Record<number, PersonRef>;
 
 /** Do something on a v2 page. What came of it is a letter, or for something small a line at the foot of the page. */
 export function useDo() {

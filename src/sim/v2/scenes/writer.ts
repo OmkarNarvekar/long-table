@@ -1,0 +1,27 @@
+// The Screenwriter: the sub-director with the set pieces. The Director's other scenes come up by chance, out of whatever is going on. These
+// were written beforehand, and wait until the city has everybody that they need. Chance decides if one begins, and after that it goes on.
+// It names no story: they are in `data/`, and a new one is one more line in SET_PIECES.
+import { director, SubDirector, type Pitch, type Scene } from '../../director';
+import { free, me, type Ctx, type Part } from '../kit';
+import { BARRELS } from './data/barrels';
+import { canBegin, moveOn, scenesNow, type Story } from './kit';
+
+export const SET_PIECES: readonly Story[] = [BARRELS];
+/** How likely it is in any month that one could begin, the days a new life is left alone, and the days between the last one and the next. */
+const CHANCE = 0.12, SETTLE = 150, REST = 700;
+
+class Screenwriter extends SubDirector {
+  readonly name = 'the Screenwriter';
+  scenes(): Scene[] { return SET_PIECES.flatMap((s) => s.scenes()); }
+  ready(c: Ctx) {
+    const { w } = c; if (!w.v2 || !free(w, me(w))) return false;
+    const x = scenesNow(w); x.since ??= w.day;
+    return !x.open.length && w.day - x.since >= SETTLE && w.day - (x.last ?? -1e6) >= REST && c.rng.chance(CHANCE);
+  }
+  pitches(c: Ctx): Pitch[] { return SET_PIECES.filter((s) => canBegin(c, s)).map((s) => ({ scene: s, weight: s.def.weight ?? 1, size: 0.8, matters: 0.8 })); }
+  chosen(c: Ctx) { scenesNow(c.w).last = c.w.day; }
+}
+export const scenes: Part = {
+  key: 'scenes', wire: () => director.hire(new Screenwriter()), day: moveOn,
+  keep: (w) => (w.v2?.scenes?.open ?? []).flatMap((r) => Object.values(r.cast).map(Number).filter((n) => w.people[n] !== undefined)),
+};
