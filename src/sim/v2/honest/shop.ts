@@ -62,7 +62,7 @@ export function meetRegular(c: Ctx, s: ShopV2): Person | undefined {
 export function open(c: Ctx, trade: string, hood: number, o: { ready?: number } = {}): ShopV2 {
   const { w, rng } = c, t = TRADE[trade], h = honestOf(w)!, used = new Set(h.shops.map((s) => s.venue)), at = w.venues.find((v) => v.kind === t.venue && v.hood === hood && !v.racket && v.owner === undefined && !used.has(v.id));
   const s: ShopV2 = { id: newId(w), trade, name: rng.pick(t.names).replace('{last}', me(w).last), hood, venue: at?.id, since: w.day, price: 1, goods: 1, wage: 1, way: t.ways[0].key, name_: 34 + (o.ready ?? 0), custom: 0, hands: [], regulars: [], ups: [], size: 1, owned: false, books: [] };
-  while (h.shops.some((x) => x.name === s.name)) s.name = `${s.name} Too`;
+  for (let n = 0, was = s.name; h.shops.some((x) => x.name === s.name); n++) s.name = `${was} ${['Too', 'Three', 'Four', 'Five', 'Six'][n] ?? n + 2}`;
   h.shops.push(s); while (s.hands.length < need(s)) hire(c, s); for (let i = 0; i < 4; i++) meetRegular(c, s); s.custom = share(w, s) * seats(s) * (o.ready ? 0.8 : 0.45); if (at) at.proprietor = me(w).id; return s;
 }
 

@@ -1,6 +1,6 @@
 // The prison kit: the shapes and the registries every part of the prison is declared in. A section, a good, a move is
 // a data entry; nothing else in the prison knows the name of any of them. Content files call register* and are
-// imported once from prison/index.ts, the way stories/ and threads/ are.
+// imported once from prison/index.ts, the way threads/ is.
 import type { Person, PrisonKey, PrisonState, Screw, World } from '../types';
 import type { Ctx } from '../world';
 

@@ -7,8 +7,8 @@ import { die, wedding } from '../../life';
 import { Later, NotePart, PersonPart, ReasonPart, SumPart } from '../../directors/parts';
 import { activeFeud } from '../../hostility';
 import { startScheme } from '../../schemes';
-import { keepsATree } from '../../stories/flavor';
-import { has, year } from '../../stories/kit';
+import { keepsATree } from '../../flavor';
+import { has, year } from '../../scenekit';
 import type { Person } from '../../types';
 import { age, closeKin, isAlive, P, recompute, rel, skill } from '../../world';
 import { Bond, Dread, Esteem, Health, Heat, Learns, Name, Owes, Shame, Slight, Standing } from '../results';
@@ -19,6 +19,7 @@ import { Child, Eldest, InLaw, Spouse } from './kin';
 const HOME = 'AT HOME';
 
 const hours = scene('hours', {
+  mood: 'tense', size: 0.45,
   stamp: HOME, every: 30, weight: 2, needs: ['in the life', 'somebody at home'],
   cast: {
     wife: new Spouse(), cost: costs(150), dear: new SumPart((_c, x) => Number(x.cost) * 2),   // a bracelet costs twice what a dinner does
@@ -46,6 +47,7 @@ const hours = scene('hours', {
 });
 
 const gunFound = scene('gun_found', {
+  mood: 'tense', size: 0.55,
   stamp: HOME, every: 60, weight: 1.2, needs: ['in the life', 'somebody at home'],
   cast: {
     wife: new Spouse(), what: new ReasonPart({ pistol: ({ w }) => dateOf(w.day).m === 11 && keepsATree(w.people[w.player.charId].heritage) ? 2 : 0, money: () => 1 }), can: new SumPart((c, x) => costs(500).fits(c, x)[0][0] as number * 8),
@@ -84,6 +86,7 @@ const AT_HOME = `{wife} died at home in the spring, in your bed, with the window
 const lost = (care: number, ends = AT_HOME) => ({ odds: (s: Stage) => (year(s.w) < 1950 ? 0.35 : 0.22) * care, does: [(s: Stage) => die(s.c, s.p('wife')!, GRAVE[String(s.x.ill)])], ends });
 const nursed = (s: Stage) => { if (!has(s.you, 'widower')) new Esteem('wife', 'was_there', 10).run(s); };
 const spouseIll = scene('spouse_ill', {
+  mood: 'dark', size: 0.75,
   stamp: HOME, every: 120, weight: 0.7, needs: ['somebody at home'],
   cast: {
     wife: new Spouse({ age: [38, 120], once: ['sick', 15] }),
@@ -118,6 +121,7 @@ const spouseIll = scene('spouse_ill', {
 // ---------------------------------------------------------------- temptation
 
 const temptation = scene('temptation', {
+  mood: 'tense', size: 0.5,
   stamp: 'AT NIGHT', art: 'stage', every: 48, needs: ['somebody at home'], weight: ({ you }) => (has(you, 'familyman') ? 0 : has(you, 'philanderer') ? 3 : 1),
   cast: {
     woman: new PersonPart({ age: [22, 38], also: (q, { w }) => { const you = w.people[w.player.charId]; return q.sex !== you.sex && q.spouse === undefined && q.hood === you.hood && q.houseId !== you.houseId; } }),
@@ -145,6 +149,7 @@ const PLACE = 'a place of his own';
 addFacts(new Fact(PLACE, ({ w, p }) => (p.outfitId !== null && p.rank !== 'associate' && p.rank !== 'none') || w.venues.some((v) => v.manager === p.id || v.partner === p.id)));
 const JOB = 'kind:job';
 const inLaws = scene('in_laws', {
+  mood: 'plain', size: 0.25,
   stamp: 'THE IN-LAWS', art: 'table', every: 60, weight: 1.3, needs: ['somebody at home'],
   cast: {
     wife: new Spouse(), pa: new InLaw('father', { optional: true }), ma: new InLaw('mouth', { optional: true, age: [21, 120] }),
@@ -154,7 +159,7 @@ const inLaws = scene('in_laws', {
   title: [[JOB, `{brother} needs a job`], ['kind:snub', `The in-laws`]],
   words: [
     [JOB, `{wife}'s {brother.kin} {brother} has lost another job, his third this year. {wife} has not asked you for anything. {wife.He} has mentioned it four times. {brother} is not a bad man, exactly. He is not a good worker, exactly, either. You have [a place of his own? places where a man can be given a job and a chair.|no place of your own to put him in, but you know people who do.]`],
-    ['kind:snub', `{wife}'s family are having a christening, and the invitation came addressed only to {wife}. {ma} has never thought much of what you do, but {ma.he} has always been polite about it, in the way of people who know where their rent comes from in a hard year. This is not polite.`],
+    ['kind:snub', `{wife}'s family are having a christening, and the invitation came addressed only to {wife}. {wife.His} mother, {ma}, has never thought much of what you do, but {ma.he} has always been polite about it, in the way of people who know where their rent comes from in a hard year. This is not polite.`],
   ],
   answers: {
     front: { if: [JOB, PLACE], say: `"Give him something at one of our places. A desk, a title."`, hint: `Family on the payroll of a front. He will owe you, and he will be underfoot.`, does: [(s) => { s.p('brother')!.role = 'clerk'; }, new Owes('brother', 'gave_work', 12), new Bond('wife', 'generous', 10)], ends: `{brother} has a desk at the vending company now, and a title on the door that nobody can explain. He comes in at ten and leaves at four and is extremely loyal to you, in the way of a man who knows exactly how unemployable he is.` },

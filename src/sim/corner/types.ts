@@ -6,9 +6,9 @@ export type Axis = 'love' | 'fear' | 'money' | 'secrets' | 'family' | 'friends' 
 export type TypeKey = 'king' | 'earner' | 'lion' | 'soldier' | 'terror' | 'brain' | 'fixer' | 'showman' | 'ghost' | 'snake' | 'out';
 
 /** Somebody waiting to be seen (court.ts). `v` is which telling of it he got, so that it reads the same all month. */
-export interface Waiting { id: number; k: string; who: number; about?: number; v: number; since: number; until: number; warned?: boolean; n?: number; back?: { k: string; o: string; day: number } }
+export interface Waiting { id: number; k: string; who: number; about?: number; /** The relative it is about (ties.ts). Without one, he is only passing through. */ kin?: number; v: number; since: number; until: number; warned?: boolean; n?: number; back?: { k: string; o: string; day: number } }
 /** Something done at the table that has not finished happening. */
-export interface Seed { k: string; o: string; who: number; about?: number; day: number; due: number }
+export interface Seed { k: string; o: string; who: number; about?: number; kin?: number; day: number; due: number }
 export interface Raid {
   op: number; venue: number; why: 'greed' | 'grudge' | 'blood' | 'rise'; since: number;
   /** 0: nobody has noticed. 1: a stranger. 2: a name. 3: a night. */

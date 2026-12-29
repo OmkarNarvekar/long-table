@@ -175,8 +175,8 @@ next one starts.
 `npm run playtest` has a robot player play three games for 25 years each, through every screen, action and letter.
 `npm run check:starts` builds every entry path in 1920, 1946 and 1970 and checks what each one promises.
 `npm run check:backroom` pulls every lever in the Back Room and checks the city survives it.
-`npm run check:stories` walks one city through the century and plays every scene of family, street, table, law, prison and the times on real people, answering every option, and checks that each one reads cleanly.
-`npm run check:epilogue` plays four houses for a hundred years (one ended early by hand), reads the last chapter and the bound Chronicle off each, and lints every clipping of the century. The robot playtest and `check:stories` lint every letter and scene the same way, for the usual slips: a count of one with a plural noun, a doubled word, a sentence that starts in lower case.
+`npm run check:cards` tells every letter and small scene to hundreds of players of every rank, tries every answer, and checks that the people in it are real and that each one reads cleanly. `npm run check:telling` plays a few lives and measures how the Director chooses.
+`npm run check:epilogue` plays four houses for a hundred years (one ended early by hand), reads the last chapter and the bound Chronicle off each, and lints every clipping of the century. The robot playtest and `check:cards` lint every letter and scene the same way, for the usual slips: a count of one with a plural noun, a doubled word, a sentence that starts in lower case.
 
 ## Layout
 

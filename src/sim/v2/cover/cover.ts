@@ -8,7 +8,6 @@ import type { Need } from '../room';
 import { holder } from '../desks';
 import { postOf } from './data/posts';
 import { monthly as friendsMonthly, wireFriends } from './friends';
-import * as patron from './patron';
 import * as rivals from './rivals';
 import { coverOf, friendOf, friends, keeps, ready, sayC, titleOf, weigh } from './state';
 import * as storm from './storm';
@@ -36,8 +35,8 @@ acts('cs', {
 const digOdds = (w: World) => { const o = mine(w); return lim(0.3 + (skill(w.people[w.player.charId], 'cunning') - 9) * 0.03 + (o && holder(w, o, 'ear') ? 0.25 : 0), 0.1, 0.85); };
 
 export const cover: Part = {
-  key: 'cover', wire: () => { wireFriends(); storm.wireStorm(); patron.wirePatron(); director.hire(new Umbrella()); director.hire(new patron.Patron()); },
-  week: storm.weekly, month: (c) => { friendsMonthly(c); patron.monthly(c); rivals.monthly(c); storm.monthly(c); }, leaned,
+  key: 'cover', wire: () => { wireFriends(); storm.wireStorm(); director.hire(new Umbrella()); },
+  week: storm.weekly, month: (c) => { friendsMonthly(c); rivals.monthly(c); storm.monthly(c); }, leaned,
   pages: { cover: coverView }, begin: (c) => { delete c.w.v2!.cover; return false; },
   keep: (w) => { const x = w.v2?.cover; return x ? [...x.friends.map((f) => f.id), ...(x.storm ? [x.storm.by] : []), ...(x.clouds ? [x.clouds.by] : [])] : []; },
 };

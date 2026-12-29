@@ -21,10 +21,12 @@ export const RING = {
   mate: (w, p) => [mate(w, p)],
   parents: (w, p) => parents(w, p),
   children: (w, p) => kids(w, p),
+  grandchildren: (w, p) => kids(w, p).flatMap((q) => kids(w, q)),
   siblings: (w, p) => sibs(w, p),
   /** His sister's husband, his brother's wife. */
   siblingsMates: (w, p) => sibs(w, p).map((q) => mate(w, q)),
   childrensMates: (w, p) => kids(w, p).map((q) => mate(w, q)),
+  matesParents: (w, p) => { const m = mate(w, p); return m ? parents(w, m) : []; },
   matesSiblings: (w, p) => sibs(w, mate(w, p)),
   matesNephews: (w, p) => sibs(w, mate(w, p)).flatMap((q) => kids(w, q)),
   nephews: (w, p) => sibs(w, p).flatMap((q) => kids(w, q)),

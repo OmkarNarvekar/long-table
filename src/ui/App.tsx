@@ -119,9 +119,13 @@ export function App() {
     try { localStorage.setItem('lt-theme', theme); localStorage.setItem('lt-contrast', contrast); localStorage.setItem('lt-scale', String(scale)); } catch { /* private mode */ }
   }, [theme, contrast, scale]);
 
+  // a letter that is waiting for an answer is set aside while the map or somebody's page shows, so a name in it can be looked up; a bar brings it back
+  const [aside, setAside] = useState(false);
+  const pendingNow = !!summary?.pending.length, waitingRef = useRef(false);
+  waitingRef.current = pendingNow;
   const go = useCallback((s: Screen, id?: number) => {
     setScreen(s);
-    if (s === 'dossier') setPerson(id);
+    if (s === 'dossier') { setPerson(id); if (waitingRef.current) setAside(true); }
     if (s === 'house') setHouseId(id);
     mainRef.current?.scrollTo({ top: 0 });
   }, []);
@@ -131,9 +135,6 @@ export function App() {
   const closeStory = useCallback(() => { setStory(undefined); setTick((t) => t + 1); }, []);
   const openEpilogue = useCallback(() => setEpiOpen(true), []);
   const [mapTo, setMapTo] = useState<Nav['mapTo']>();
-  // a letter that is waiting for an answer is set aside while the map shows, so a name in it can be looked up; a bar brings it back
-  const [aside, setAside] = useState(false);
-  const pendingNow = !!summary?.pending.length;
   const toMap = useCallback((hood: number, venue?: number) => { setMapTo((m) => ({ hood, venue, n: (m?.n ?? 0) + 1 })); go('city'); if (pendingNow) setAside(true); }, [go, pendingNow]);
   useEffect(() => { setAside(false); }, [summary?.pending[0]?.id]);
   const [places, setPlaces] = useState<PlaceRow[]>([]);

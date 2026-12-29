@@ -10,7 +10,7 @@ import { addHeat, sentiment } from '../street';
 import { first, He, he, him, His, his, nm } from '../text';
 import type { Person, Venue, World } from '../types';
 import { ensureIndex, hoursFor, isAlive, isInside, loyalty, noHours, P, remember, skill, spendHours, type Ctx } from '../world';
-import { ref } from '../view';
+import { castRows, ref } from '../view';
 import { RACKETS } from '../data/rackets';
 import type { PersonRef } from '../viewtypes';
 import { answersTo, courtAct, hoodsOf, playTable, story, waitingCount } from './court';
@@ -57,9 +57,11 @@ const feelBar = (w: World, p: Person) => { const n = loyalty(w, p.id, me(w).id);
 const choice = (key: string, label: string, hint: string, o: Partial<Choice> = {}): Choice => ({ key, label, hint, hours: 0, ...o });
 const H = () => hoursFor('racket_word');
 
+/** Everybody a story at the table names: the one who is asking, whoever it is about, and the relative in it. */
+const inIt = (w: World, x: Waiting, text: string) => [P(w, x.who), ...[P(w, x.kin), P(w, x.about)].filter((p) => p && text.includes(first(p)))];
 function waitingCard(w: World, x: Waiting): Card {
   const p = P(w, x.who)!, s = story(w, x), k = cornerOf(w);
-  return card(w, p, { house: s.title, side: `${cap(jobOf(p))}, ${w.hoods[p.hood].name}`, quirk: s.text, flag: { text: k.seats > 0 ? 'A word with you' : 'You have run out of evening', due: fmtMonth(x.until), soon: x.until - w.day <= 32 }, trust: feelBar(w, p),
+  return card(w, p, { house: s.title, side: `${cap(jobOf(p))}, ${w.hoods[p.hood].name}`, quirk: s.text, cast: castRows(w, inIt(w, x, s.text)), flag: { text: k.seats > 0 ? 'A word with you' : 'You have run out of evening', due: fmtMonth(x.until), soon: x.until - w.day <= 32 }, trust: feelBar(w, p),
     groups: [{ key: 'give', label: 'Answer', choices: answersTo(w, x).map((a) => choice(`court.${a.key}:${x.id}`, a.label, a.hint, { price: a.price, odds: a.odds, block: a.block })) }] });
 }
 function angleCard(w: World, id: number): Card | undefined {

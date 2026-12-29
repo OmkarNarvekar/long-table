@@ -4,7 +4,7 @@ import { beating, murder } from '../../acts';
 import { enlist } from '../../family';
 import { YEAR, yearOf } from '../../calendar';
 import { remember, skill } from '../../world';
-import { price } from '../../stories/kit';
+import { price } from '../../scenekit';
 import { first, nm, His, He, he, him, his } from '../../text';
 import { catchOut, promise, tell } from '../danger';
 import { registerMove, registerScheme, SCHEMES, schemeDef, type Branch, type Mv } from '../kit';

@@ -11,7 +11,7 @@ import { by, Crosses, Did, Leans, Press, Shop, Stands } from '../results';
 import { honestOf } from '../state';
 
 const lied = (s: Stage) => s.n('lies'), adds = new Marks('lies', (s) => s.n('lies') + 1), plus = new Marks('held', (s) => s.n('held') + 1);
-export const STAND = new Story('v2_stand', {
+export const STAND = new Story('v2_h_stand', {
   rests: 0, first: 'visit', cast: {}, later: { who: new Later(), brief: new Later(), friend: new Later() },
   deeds: { sent: (s) => { const p = s.p('who'); if (isAlive(p)) jail(s.c, p, 4, 'a fire that somebody saw'); } },
   fades: 'There won\'t be a trial. There\'s nobody left to put in the dock.',

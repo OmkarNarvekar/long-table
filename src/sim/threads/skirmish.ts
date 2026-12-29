@@ -10,7 +10,7 @@ import { beating } from '../acts';
 import { startScheme } from '../schemes';
 import { atWar } from '../ops';
 import { members } from '../outfits';
-import { esteem, slight } from '../stories/kit';
+import { esteem, slight } from '../scenekit';
 import { close, go, heatBy, isMe, live, me, news, num, openThread, per, registerArc, say, type Arc, type TAct, type TOpt } from './kit';
 
 const pct = (x: number) => Math.round(Math.max(0.12, Math.min(0.92, x)) * 100);

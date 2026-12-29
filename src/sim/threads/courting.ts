@@ -6,7 +6,7 @@ import type { Faction, Outfit, Person, Thread, World } from '../types';
 import { has, isAlive, loyalty, remember, skill, type Ctx } from '../world';
 import { first, nm, him, he, his, He } from '../text';
 import { endFaction, factionLabel } from '../family';
-import { esteem, slight, bond, price } from '../stories/kit';
+import { esteem, slight, bond, price } from '../scenekit';
 import { bump, close, go, heatBy, isMe, live, me, num, openThread, per, registerArc, say, type Arc, type TAct, type TOpt } from './kit';
 
 const pct = (x: number) => Math.round(Math.max(0.12, Math.min(0.92, x)) * 100);

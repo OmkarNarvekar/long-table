@@ -4,7 +4,7 @@ import type { CoolOffer, CoolScope } from '../../sim/coolheat';
 import type { ChainView } from '../../sim/chainview';
 import type { Choice, DeskView, ForceView } from '../../sim/force/view';
 import type { Caller } from '../../sim/office/calls';
-import { Fold, Hover, Loading, money, PersonLink, Portrait, setFolds, T, useNav } from '../components';
+import { Fold, Hover, Loading, money, PersonLink, Portrait, setFolds, T, useNav, WhosIn } from '../components';
 import { useQuery } from '../hooks';
 import { sim } from '../client';
 
@@ -95,6 +95,7 @@ export function Desk({ d, cmd = 'force', tone = '' }: { d: Omit<DeskView, 'sideK
       </header>
       {d.flag && <div className={`desk-flag${d.flag.soon ? ' soon' : ''}`}><b><T k={WANTS[cmd]}>Wants</T></b><span>{d.flag.text}{d.flag.due ? `, by ${d.flag.due}` : ''}<Tie tie={d.flag.tie} /></span></div>}
       {d.quirk && <p className="quirk">{d.quirk}</p>}
+      <WhosIn cast={d.cast} />
       <dl>
         {d.places && <div><dt>Yours</dt><dd>{d.places}</dd></div>}
         {d.rows.map((r) => <div key={r.k} className={r.tone}><dt>{r.tip ? <Hover tip={r.tip}><span>{r.k}</span></Hover> : r.k}</dt><dd>{r.v}</dd></div>)}

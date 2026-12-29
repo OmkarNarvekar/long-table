@@ -2,8 +2,8 @@
 import { evOpt as opt, registerSpecs } from '../../events';
 import { He, he, nm } from '../../text';
 import { remember } from '../../world';
-import { SubDirector, type Cast, type Word } from '../../director';
-import { boss, era, $, known, leads, lim, mine, me, P, raise, teach, tell, v2, type Ctx, type Outfit, type World } from '../kit';
+import { director, SubDirector, type Cast, type Word } from '../../director';
+import { boss, era, $, known, leads, lim, mine, me, P, raise, teach, tell, v2, type Ctx, type Outfit, type Part, type World } from '../kit';
 import { cover, open, priceOf, umbrellaOf } from '../law';
 import { consOf } from '../office';
 import { friends, jotCover, weigh } from './state';
@@ -19,7 +19,7 @@ const yours = (w: World) => { const o = mine(w); return o && leads(w, o) ? umbre
 /** What's left of it. An old one that never had terms has as many calls as it needs. */
 export const callsLeft = (u: { calls?: number; left?: number } | undefined) => (!u ? 0 : u.calls === undefined ? 9 : u.left ?? u.calls);
 
-export class Patron extends SubDirector {
+class Patron extends SubDirector {
   readonly name = 'whoever holds the umbrella';
   hears(c: Ctx, word: Word): Cast | undefined {
     const { w } = c, x = word.about, u = yours(w), from = u && w.outfits[u.from], who = from && (consOf(w, from) ?? boss(w, from)); if (!u || !from || !who || !x) return undefined;
@@ -36,9 +36,9 @@ export function monthly(c: Ctx) {
 /** One of theirs, whom you said you'd keep dry, was in the rain. */
 export function letDown(c: Ctx, o: Outfit) { const { w } = c, l = v2(w).law, b = boss(w, o), d = v2(w).deals.find((q) => q.gang === o.id); if (d) d.leash = lim(d.leash - 9); if (b) remember(w, b.id, me(w).id, { kind: 'slight', act: 'v2_cover_wet', w: 9 }); const goes = c.rng.chance(0.45); if (goes) l.umbrellas = l.umbrellas.filter((u) => u.gang !== o.id); known(w, mine(w), 0, -3); tell(c, 'They rang, and nobody answered', `${o.name.charAt(0).toUpperCase()}${o.name.slice(1)} pay you to keep the rain off, and the police went through their place on Friday. You had nobody who could have rung them.${b ? ` ${nm(b)} asked what the money was for. ${goes ? `${He(b)} won't be sending any more of it.` : `${He(b)} said it quite nicely, and ${he(b)} will only say it nicely once.`}` : ''}`); }
 
-export function wirePatron() {
+function wirePatron() {
   registerSpecs({
-    v2_terms: {
+    v2_umbrella_terms: {
       title: () => 'What they\'d want for it', text: (c, x) => { const { w } = c, f = w.outfits[Number(x.from)], b = f && (consOf(w, f) ?? boss(w, f)); return `${b ? nm(b) : 'He'} knew what you'd come about before you sat down. An umbrella is only a few people who'll pick up a telephone, and each of them will only pick it up so many times. So how many times did you have in mind?`; },
       options: (c, x) => { const { w } = c, o = mine(w), f = w.outfits[Number(x.from)]; return [...(o && f ? TERMS.map((t) => opt(t.key, `${t.label}: ${$(round(priceOf(w, o, f) * t.price))} a month`, t.hint)) : []), opt('no', 'Think about it', 'It\'ll cost more after a raid.')]; }, auto: () => 'full',
       resolve: (c, x, k) => { const { w } = c, o = mine(w), f = w.outfits[Number(x.from)], t = TERMS.find((q) => q.key === k); if (!t || !o || !f) return '"Take your time," he said. He looked out of the window, at the sky.'; sign(c, o, f, t); return t.says; },
@@ -47,3 +47,4 @@ export function wirePatron() {
 }
 const round = (n: number) => Math.max(5, Math.round(n / 5) * 5);
 export function sign(c: Ctx, o: Outfit, f: Outfit, t: Terms) { const { w } = c, b = boss(w, f); open(w, o, f, round(priceOf(w, o, f) * t.price)); const u = umbrellaOf(w, o); if (u) Object.assign(u, { calls: t.calls, left: t.calls, turn: w.day + 365, both: t.both }); if (b) remember(w, b.id, me(w).id, { kind: 'esteem', act: 'asked_advice', w: 5 }); jotCover(w, `${f.name.charAt(0).toUpperCase()}${f.name.slice(1)} hold one over you: ${t.label.toLowerCase()}.`); void era; }
+export const patron: Part = { key: 'patron', wire: () => { wirePatron(); director.hire(new Patron()); }, month: monthly };

@@ -3,18 +3,16 @@
 // the fearless wait. A boss the player does not play does it on his own; the player gets a letter for his share, sized to his rank. When
 // the player is the boss he calls it himself from the Law page (coolheat.ts, "Pass the hat"). The money does what the player's own
 // envelopes do (`envelopeEffect`).
-import { evMonth, evOpt as opt, raise, registerSpecs } from './events';
+import { raise } from './events';
 import { crackdownOn } from './crackdown';
 import { gatherHat, hatGivers, hatShare, hatTarget, settleHat, skimOf } from './coolheat';
 import { liveOutfits } from './family';
-import { first, nm } from './text';
+import { nm } from './text';
 import type { Outfit, Person, World } from './types';
-import { chron, has, isAlive, isInside, P, remember, type Ctx } from './world';
+import { chron, has, isAlive, isInside, P, type Ctx } from './world';
 
-type X = Record<string, number | string>;
 const me = (w: World) => w.people[w.player.charId];
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
-const cash$ = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 const GAP = 270;   // days between two collections in one outfit
 
 type Why = 'law' | 'heat' | 'wanted';
@@ -61,50 +59,7 @@ function go(c: Ctx, o: Outfit, boss: Person, why: Why) {
   if (pl && pl.outfitId === o.id) chron(w, { kind: 'notice', text: `${nm(boss)} sent the hat round the made men. ${r.ok ? 'The Department took it, and the heat on the outfit went down.' : 'The Department took it, and nothing came of it.'}`, people: [boss.id], houses: [w.player.houseId], weight: 1, public: false });
 }
 
-const WHY: Record<Why, string> = {
-  law: 'The task force has been through the neighbourhood twice, and a third of the outfit has been to the same barber, so as not to be alone.',
-  heat: 'The papers have found the outfit, and the precincts have started to remember faces.',
-  wanted: 'There is a man downtown with a photograph of the boss on his desk, and he has stopped being polite about it.',
-};
 
-function gone(c: Ctx, x: X) { const o = c.w.outfits[Number(x.o)], b = P(c.w, Number(x.boss)); return !o || o.dissolved || !b || !isAlive(b); }
 
 export function wireHat() {
-  registerSpecs({
-    hat_pass: {
-      title: () => 'The hat is going round',
-      text: (c, x) => {
-        const b = P(c.w, Number(x.boss))!;
-        if (gone(c, x)) return 'It was settled before the letter was opened.';
-        const nature = has(b, 'greedy') ? ` ${first(b)} counts a hat the way ${first(b)} counts everything.` : has(b, 'coward') ? ` ${first(b)} wants it done this week, and does not say why.` : has(b, 'proud') ? ` ${first(b)} has not enjoyed asking, and has made that clear.` : '';
-        return `${evMonth(c)}. ${WHY[x.why as Why]} ${nm(b)} has asked every made man to put something in a hat, for envelopes through the Department. Your share, by your place, is ${cash$(Number(x.share))}.${nature} Somebody will remember who put in what.`;
-      },
-      options: (c, x) => {
-        if (gone(c, x)) return [opt('refuse', 'Leave it')];
-        const w = c.w, share = Number(x.share), half = Math.round(share / 2), p = me(w);
-        return [
-          opt('full', 'Put in your share', `${cash$(share)}. ${first(P(w, Number(x.boss))!)} will think well of it.`, p.wealth < share ? cash$(share) : undefined),
-          opt('short', p.wealth < half ? 'Put in what you have' : 'Put in half', `${cash$(Math.min(half, Math.max(0, p.wealth)))}. It will be noticed, and so will the rest.`),
-          opt('refuse', 'Keep your hands in your pockets', 'Nothing out of your pocket. He will remember it, and so will the men who did pay.'),
-        ];
-      },
-      auto: (c, x) => (me(c.w).wealth >= Number(x.share) ? 'full' : 'short'),
-      resolve: (c, x, k) => {
-        if (gone(c, x)) return 'It was settled before the letter was opened.';
-        const { w } = c, o = w.outfits[Number(x.o)], b = P(w, Number(x.boss))!, p = me(w);
-        const share = Number(x.share);
-        const put = k === 'full' ? Math.min(share, p.wealth) : k === 'short' ? Math.min(Math.round(share / 2), Math.max(0, p.wealth)) : 0;
-        p.wealth -= put;
-        if (put > 0) (w.ledger ??= []).push({ day: w.day, line: 'put into the hat for the Department', amount: -put });
-        if (k === 'full') remember(w, b.id, p.id, { kind: 'esteem', act: 'paid_the_hat', w: 5 });
-        else if (k === 'short') remember(w, b.id, p.id, { kind: 'slight', act: 'refused_the_hat', w: 2 });
-        else remember(w, b.id, p.id, { kind: 'slight', act: 'refused_the_hat', w: 7 });
-        const r = settleHat(c, o, b, Number(x.pot) + put, Number(x.skim));
-        const end = r.ok ? 'The Department took it, and the heat on the outfit has gone down.' : 'The Department took it, and nothing came of it.';
-        return k === 'full' ? `You put in ${cash$(put)}. ${first(b)} nodded, and did not write it down. ${end}`
-          : k === 'short' ? `You put in ${cash$(put)}, which is not nothing, and which is not what was asked. ${first(b)} looked at it for a while. ${end}`
-          : `You put nothing in. ${first(b)} said nothing either, which was louder. ${end}`;
-      },
-    },
-  });
 }

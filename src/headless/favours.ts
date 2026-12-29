@@ -115,7 +115,7 @@ console.log('C. who comes to collect');
   const seats = (w.seats ?? []).map((s) => P(w, s.holder)).filter((p): p is Person => isAlive(p) && p.houseId !== pl.houseId);
   const cap = seats.find((p) => isAlive(P(w, p.spouse)))!, wife = P(w, cap.spouse)!;
   const f = grantFavour(c, cap, pl, 'large', 'kept his brother out of the lockup');
-  const letter = () => { raise(c, 'favour_called', { favour: f.id, creditor: wife.id }, true); const t = w.pending[w.pending.length - 1].text; w.pending = []; return t; };
+  const letter = () => { raise(c, 'favour_called', { favour: f.id, creditor: wife.id, v: 0, n: 0 }, true); const t = w.pending[w.pending.length - 1].text; w.pending = []; return t; };
   const alive = letter();
   say(!/\bis dead\b/.test(alive) && alive.includes(cap.first) && alive.includes(wife.first), 'sent by a living man, the letter says who sent her', `"${alive.split('\n')[0].slice(0, 140)}"`);
   die(c, cap, 'illness');
