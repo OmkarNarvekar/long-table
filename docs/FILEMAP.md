@@ -571,14 +571,14 @@ sim/data/shops/weather.ts [7] The century's trade: how much people have to spend
 
 ## src/sim/force
 sim/force/arcs.ts [9] What the three police stories share (threads/file.ts, threads/squad.ts, threads/blue.ts): how long before one of a kind may come
-sim/force/chair.ts [421] The fight for the commissioner's chair. The Department has a succession like any other house, and it is just as polite. When the
+sim/force/chair.ts [423] The fight for the commissioner's chair. The Department has a succession like any other house, and it is just as polite. When the
 sim/force/cmds.ts [49] What the player does about the police from the Department page. A key is the group and the thing ("give:own", "ask:812:ring",
 sim/force/collar.ts [163] What a captain can be given. Money he can get anywhere. What he cannot get anywhere is an arrest with a face on it, and a
 sim/force/feds.ts [63] The federal men are a second gang: smaller, better dressed, from out of town, and the Department can't stand them. A house can...
 sim/force/hunt.ts [416] A dead policeman. The Department has buried men before and knows how it goes: white gloves, a few thousand of them walking,
 sim/force/index.ts [84] The Department's month, and its wiring. What is in this folder is listed at the top of kit.ts.
 sim/force/kit.ts [305] The Department: the biggest outfit in the city, and the only one nobody beats. It has a boss with a chair, captains who
-sim/force/letters.ts [561] What the player reads about the Department: the word before a raid, a captain who needs a face for the newspapers, the terms he
+sim/force/letters.ts [30] The Department's letters, put in the Director's hands at startup (see wire.ts): a captain's (captains.ts), the hunt's (hunt-let...
 sim/force/moves.ts [364] What can be done to a man with a badge. Nobody beats the Department, but one man can be got out of one chair, or made to
 sim/force/precinct.ts [375] The captains. A captain holds his ground the way a capo holds his: somebody above him wants something every month, and he
 sim/force/response.ts [83] When somebody telephones. How long the police take, how many of them come, and what sort of mood they are in. The work asks
@@ -628,7 +628,7 @@ sim/office/calls.ts [61] Who wants something of the player just now, and is wait
 sim/office/cmds.ts [28] What the player does from the Seats of Power page. A key is the group and the thing ("ask:strike", "give:pay1", "terms:drop"),
 sim/office/index.ts [18] The offices' month, and their wiring. What is in this folder is listed at the top of kit.ts.
 sim/office/kit.ts [100] The offices: everybody in a seat of power who is not a policeman. The pastor, the ward boss, the union president, the editor,
-sim/office/letters.ts [92] The letters the offices send: a man who wants something, word of what is coming, and a man who has gone over to somebody else.
+sim/office/letters.ts [58] The letters the offices send: a man who wants something, word of what is coming, and a man who has gone over to somebody else.
 sim/office/moves.ts [70] Terms with a man in an office, and what can be done against him. The old four ways of getting him (the envelope, what you know,
 sim/office/view.ts [103] The offices as the player sees them: what each man takes, what he brought in, what he wants, and everything that can be done
 sim/office/wants.ts [192] What the men in the offices are after. Money is only part of it: the pastor has a roof, the union has a picket line, the ward
@@ -636,10 +636,10 @@ sim/office/worth.ts [113] What an office is worth by the month, to whichever out
 
 ## src/sim/pen
 sim/pen/fix.ts [150] Getting something done. Five days to see people, one night when it goes through their hands, and one thing to say at the end of...
-sim/pen/home.ts [362] What a sentence does to the life outside, and what is left of it at the gate: the man who minds the corner, the one chair in the
+sim/pen/home.ts [265] What a sentence does to the life outside, and what is left of it at the gate: the man who minds the corner, the one chair in the
 sim/pen/hour.ts [220] An hour in the yard. Four crews, six places to stand, and a man in the tower. Everybody's next move is on show, if you hold the
-sim/pen/index.ts [232] Doing time, month by month: the letters that ask him out into the yard, what an hour out there leaves behind it, what his rooms
-sim/pen/inside.ts [55] The letters of a man who is inside. They are all about his time there (`Pen`), and once he is out, or has stopped running it, t...
+sim/pen/index.ts [233] Doing time, month by month: the letters that ask him out into the yard, what an hour out there leaves behind it, what his rooms
+sim/pen/inside.ts [12] The letters of a man who is inside. They are all about his time there (`Pen`), and once he is out, or has stopped running it, t...
 sim/pen/kit.ts [74] Making the pen, and the small things every part of it uses.
 sim/pen/people.ts [106] The men who run the rooms, what each of them wants, and what a man could get done with them. All the writing for "get something
 sim/pen/types.ts [36] What the player has going inside: his crew and the three others in the yard, the men who run the rooms, and the thing he is
@@ -971,7 +971,7 @@ sim/v2/town/tales.ts [85] Street cred is made of stories. Each is a thing that s
 sim/v2/town/trades.ts [125] A crew can live by what it's known for. Wars and accidents make work: somebody needs a room, or men, or crates, or a man found....
 
 ## src/sim/yard
-sim/yard/index.ts [51] The men inside, and what is done for them from the street: their month, the letter they send, and the buttons on the Yard page.
+sim/yard/index.ts [38] The men inside, and what is done for them from the street: their month, the letter they send, and the buttons on the Yard page.
 sim/yard/view.ts [88] The Yard, seen from the street: the player's men inside, what each of them wants, and the people who hold the keys.
 sim/yard/wants.ts [290] What the men inside want from the man outside. A prisoner has a great deal of time and one or two things on his mind: a lawyer
 
