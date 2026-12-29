@@ -34,7 +34,7 @@ export function myPlot(w: World): Scheme | undefined {
   const s = activeScheme(w, w.player.charId);
   return s && (s.kind === 'murder' || s.kind === 'beating' || s.kind === 'oust') ? s : undefined;
 }
-const backersOf = (w: World, s: Scheme) => s.accomplices.map((id) => w.people[id]).filter((q): q is Person => isAlive(q));
+export const backersOf = (w: World, s: Scheme) => s.accomplices.map((id) => w.people[id]).filter((q): q is Person => isAlive(q));
 
 // ---------------------------------------------------------------- what it adds up to
 

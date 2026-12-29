@@ -22,11 +22,11 @@ function scene(c: Ctx, x: X): { by: Person; o: Outfit; boss?: Person; about?: Pe
   if (x.about !== undefined && (!isAlive(a) || a.outfitId !== o.id)) return undefined;
   return { by, o, boss: isAlive(b) && b.id !== p.id ? b : undefined, about: a };
 }
-const findOdds = (c: Ctx, by: Person) => clamp(0.42 + (skill(me(c), 'cunning') - skill(by, 'cunning')) * 0.035, 0.12, 0.85);
-const denyOdds = (c: Ctx) => clamp(0.4 + (skill(me(c), 'presence') - 7) * 0.035 + (me(c).standing - 30) / 250, 0.15, 0.85);
-const roomOdds = (c: Ctx, by: Person) => clamp(0.5 + (skill(me(c), 'presence') - skill(by, 'presence')) * 0.035, 0.15, 0.85);
+export const findOdds = (c: Ctx, by: Person) => clamp(0.42 + (skill(me(c), 'cunning') - skill(by, 'cunning')) * 0.035, 0.12, 0.85);
+export const denyOdds = (c: Ctx) => clamp(0.4 + (skill(me(c), 'presence') - 7) * 0.035 + (me(c).standing - 30) / 250, 0.15, 0.85);
+export const roomOdds = (c: Ctx, by: Person) => clamp(0.5 + (skill(me(c), 'presence') - skill(by, 'presence')) * 0.035, 0.15, 0.85);
 /** The story sticks: less of a name, and a boss who looks at him differently. */
-const sticks = (c: Ctx, boss: Person | undefined, n = 1) => { up(me(c), -3 * n); if (boss) remember(c.w, boss.id, me(c).id, { kind: 'slight', act: 'heard_worse', w: 8 * n }); };
+export const sticks = (c: Ctx, boss: Person | undefined, n = 1) => { up(me(c), -3 * n); if (boss) remember(c.w, boss.id, me(c).id, { kind: 'slight', act: 'heard_worse', w: 8 * n }); };
 
 export function wireSchemers() {
   slyHooks.raise = (c, kind, ctx) => raise(c, kind, ctx);
