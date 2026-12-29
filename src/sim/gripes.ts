@@ -10,6 +10,7 @@ import { infl } from './kit';
 import { first, He, he, him, his, nm, numberWord, theirs } from './text';
 import type { GripeKey, Outfit, Person, Venue, War, World } from './types';
 import { chron, feel, has, hatred, isAlive, isInside, loyalty, P, remember, skill, type Ctx } from './world';
+import { isA } from './data/rackets';
 
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 const cash$ = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
@@ -81,7 +82,7 @@ export function drugSide(w: World, k: Person): { wants: number; hates: number } 
   return { wants: young, hates: old >= 14 ? old : 0 };
 }
 const looksAway = (o: Outfit, id: number) => !!o.away?.includes(id);
-const deals = (w: World, o: Outfit) => o.narcotics && w.venues.some((v) => v.owner === o.id && v.racket === 'narcotics');
+const deals = (w: World, o: Outfit) => o.narcotics && w.venues.some((v) => v.owner === o.id && isA(v.racket, 'drugs'));
 
 /** What the facts deserve today, before a man's loyalty takes the edge off. */
 export function due(w: World, o: Outfit, k: Person, key: GripeKey, crews: Map<number, Crew>, others: number): number {
@@ -233,7 +234,7 @@ const ease = (w: World, k: Person, key: GripeKey, days: number) => { (k.eased ??
 export function setDrugs(c: Ctx, o: Outfit, on: boolean) {
   const { w } = c;
   o.narcotics = on; o.away = undefined;
-  if (!on) for (const v of w.venues) if (v.owner === o.id && v.racket === 'narcotics') v.racket = undefined;
+  if (!on) for (const v of w.venues) if (v.owner === o.id && isA(v.racket, 'drugs')) v.racket = undefined;
   for (const k of members(w, o)) if (o.boss !== undefined && k.id !== o.boss && w.day - k.born >= 50 * YEAR) remember(w, k.id, o.boss, { kind: on ? 'slight' : 'esteem', act: on ? 'allowed_narcotics' : 'forbade_narcotics', w: 8 });
 }
 
@@ -361,7 +362,7 @@ export function gripesMonthly(c: Ctx) {
   const { w, rng } = c;
   const pl = w.people[w.player.charId], live = isAlive(pl) && !isInside(w, pl);
   const outfits = Object.values(w.outfits).filter((o) => !o.dissolved);
-  const dealers = yearOf(w.day) >= 1950 ? new Set(w.venues.filter((v) => v.racket === 'narcotics' && v.owner !== undefined).map((v) => v.owner!)) : new Set<number>();
+  const dealers = yearOf(w.day) >= 1950 ? new Set(w.venues.filter((v) => isA(v.racket, 'drugs') && v.owner !== undefined).map((v) => v.owner!)) : new Set<number>();
   for (const o of outfits) {
     const boss = P(w, o.boss);
     if (!boss || !isAlive(boss)) continue;

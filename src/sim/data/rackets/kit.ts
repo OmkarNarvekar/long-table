@@ -4,6 +4,7 @@
 import { liveIn } from '../../calendar';
 import type { OutfitKind, SkillKey, VenueKind } from '../../types';
 import type { Crowd } from '../houses';
+import type { Role } from '../jobs';
 import type { Term } from '../houses2';
 
 // ---------------------------------------------------------------- what it can become
@@ -19,6 +20,23 @@ export type Step = [string, number, string, string, SkillKey, string, string, st
 const y = (t: string): Yield => Object.fromEntries(t.split(' ').filter(Boolean).map((x) => [x[0], Number(x.slice(1))]));
 export const work = ([label, cost, desc, act, skill, good, bad, won, lost]: Step): Work => ({ label, cost, desc, act, skill, good: y(good), bad: y(bad), won, lost });
 
+// ---------------------------------------------------------------- what it is like
+
+/** What a racket is like. The police, the courts, the wards and the rest ask for these and never for a racket by name, so a new one is
+ *  known to all of them on the day it is added. The line is what the player reads about it on a place (`toldOf` in house.ts). */
+export const LABELS = {
+  gambling: 'People bet at it. A ward boss who is a friend makes it pay better, the vice squad comes for it, and gambling is the charge in court.',
+  drink: 'It sells drink. A ward boss who is a friend makes it pay better.',
+  drugs: 'The vice squad comes for it, and a federal case starts here sooner than anywhere.',
+  lending: 'It lends money, and loansharking is the charge in court.',
+  building: 'A friend at City Hall can send it contracts.',
+  tables: 'A man can leave his wages there.',
+  waterfront: 'It lives on the ships.',
+  trucks: "It lives on what is in other people's trucks.",
+  strikable: 'It takes a gang of men to work it, and men can walk out.',
+} as const;
+export type Label = keyof typeof LABELS;
+
 // ---------------------------------------------------------------- the sheet
 
 /** The time of year. Months are 0 to 11, and `n` is a share of the take. */
@@ -32,6 +50,16 @@ export interface Sheet<K extends string = string> {
   blurb: string;
   /** The years it can be run, both included. */
   from: number; to: number;
+  /** What it is like, as far as anybody else cares. */
+  is: Label[];
+  /** The unions it needs the goodwill of (data/seats.ts). */
+  unions?: string[];
+  /** The improvements and the nights that are only for a racket with a use for them (data/houses.ts, data/houses2.ts). */
+  uses?: string[];
+  /** What a man gets better at by minding one. */
+  minds?: Role[];
+  /** A boy could be trusted with it. It is what a man's first place runs. */
+  starter?: boolean;
   /** Where it can be run from. */
   hosts: VenueKind[];
   /** Anything else it needs. `powder` is whether the outfit deals in it at all. */
@@ -87,6 +115,7 @@ export abstract class Racket<K extends string = string> {
   live(year: number): boolean { return year >= this.from && liveIn(this.to, year); }
   /** Whether it could be run there now. */
   suits(at: Spot): boolean { return this.live(at.year) && this.hosts.includes(at.kind) && (!this.needs || this.needs(at)); }
+  isA(...labels: Label[]): boolean { return this.is.some((x) => labels.includes(x)); }
   /** How much an outfit of this kind is drawn to it. */
   pull(kind: OutfitKind): number { return (this.income / 300) * (this.taste?.[kind] ?? 1) * (this.rush ?? 1); }
 }

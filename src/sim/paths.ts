@@ -21,6 +21,7 @@ import type { Role } from './data/jobs';
 import { settle, specialities } from './trades';
 import { type PathKey, type StartOpts } from './data/paths';
 import { earnJuice } from './prison/juice';
+import { isA, starter } from './data/rackets';
 export { PATH, PATHS, heritagesFor, BOOKMARKS, type PathKey, type PathDef, type StartOpts } from './data/paths';
 
 
@@ -80,7 +81,7 @@ function giveDrop(c: Ctx, hero: Person, o: Outfit | undefined, hood: number) {
   const v = free[0] ?? theirs[0];
   if (!v) return;
   if (v.owner !== o.id) claimVenue(c, v, o, true);
-  if (!v.racket || v.racket === 'bootlegging') v.racket = 'numbers';
+  if (!v.racket || isA(v.racket, 'drink')) v.racket = starter();
   v.manager = hero.id;
 }
 

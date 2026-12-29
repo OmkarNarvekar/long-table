@@ -4,7 +4,7 @@ import { rules } from './ext';
 import { eraMod, stanceMod } from './era';
 import { dateOf, dayOf, YEAR, yearOf } from './calendar';
 import { COURTS, holderHeritage, integrityOdds, PAPERS, PARISHES, SEAT_DEFS, UNIONS } from './data/seats';
-import type { Election, Heritage, Hold, Institution, Outfit, Person, Seat, SeatKind, World } from './types';
+import type { Election, Heritage, Hold, Institution, Outfit, Person, RacketKind, Seat, SeatKind, World } from './types';
 import { age, chron, ensureIndex, getRel, has, hatred, houseMembers, isAlive, isInside, nid, P, remember, skill, type Ctx } from './world';
 import { first, nm, numberWord } from './text';
 import { step } from './career';
@@ -17,6 +17,7 @@ import { cashReserve } from './street';
 import { delegated, raise } from './events';
 import { definingMemory } from './hostility';
 import { memoryLine } from './text';
+import { isA, RACKETS, under } from './data/rackets';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export const seatsOf = (w: World) => w.seats ?? [];
@@ -63,7 +64,7 @@ export function seedSeats(c: Ctx) {
   add('mayor', 'Mayor of New Harrow');
   add('council', 'President of the City Council');
   for (const b of boroughs) add('ward', `Ward boss of ${b}`, { hoods: w.hoods.filter((h) => h.borough === b).map((h) => h.id), area: b, key: b });
-  UNIONS.forEach((u) => add('union', `President, ${u.name}`, { key: u.key, opens: u.opens ?? 1900, area: u.rackets.join(', ') }));
+  UNIONS.forEach((u) => add('union', `President, ${u.name}`, { key: u.key, opens: u.opens ?? 1900, area: under(u.key).join(', ') }));
   for (const p of PAPERS) add('editor', `Editor of ${p.name}`, { key: p.key, weight: p.kind === 'broadsheet' ? 4 : 3 });
   add('columnist', 'Columnist at the Evening Clarion', { key: 'clarion' });
   add('bishop', 'Bishop of New Harrow');
@@ -348,12 +349,11 @@ export function racketBoost(w: World, oid: number, racket: string, hood: number)
   for (const s of seatsOf(w)) {
     if (s.holder === undefined) continue;
     if (s.kind === 'union') {
-      const u = UNIONS.find((x) => x.key === s.key);
-      if (!u || !u.rackets.includes(racket)) continue;
+      if (!s.key || !RACKETS[racket as RacketKind]?.unions?.includes(s.key)) continue;
       const f = HOLD_FACTOR[holdOf(w, s, oid)];
       if (f > 0) m += 0.3 * f;
       else if (f < 0) m -= 0.1;
-    } else if (s.kind === 'ward' && s.hoods.includes(hood) && (racket === 'gambling' || racket === 'bootlegging' || racket === 'numbers')) {
+    } else if (s.kind === 'ward' && s.hoods.includes(hood) && isA(racket, 'gambling', 'drink')) {
       const f = HOLD_FACTOR[holdOf(w, s, oid)];
       if (f > 0) m += 0.12 * f;
     }
@@ -573,8 +573,8 @@ export function seatValue(w: World, s: Seat, o: Outfit): number {
   switch (s.kind) {
     case 'captain': v += venues.filter((x) => s.hoods.includes(x.hood)).length * 1.2; break;
     case 'ward': case 'priest': v += s.hoods.filter((h) => turf.has(h)).length * 0.8; break;
-    case 'vice': v += venues.filter((x) => x.racket === 'gambling' || x.racket === 'numbers' || x.racket === 'narcotics').length * 0.5; break;
-    case 'union': { const u = UNIONS.find((x) => x.key === s.key); v += venues.filter((x) => x.racket && u?.rackets.includes(x.racket)).length * 1.5; break; }
+    case 'vice': v += venues.filter((x) => isA(x.racket, 'gambling', 'drugs')).length * 0.5; break;
+    case 'union': { const line = under(s.key ?? ''); v += venues.filter((x) => x.racket && line.includes(x.racket)).length * 1.5; break; }
     case 'da': case 'judge': case 'clerk': case 'detectives': v += (o.heat ?? 0) / 12 + (w.cases ?? []).filter((x) => x.outfit === o.id && x.phase !== 'closed').length * 4; break;
     case 'warden': case 'guards': case 'parole': v += members(w, o).filter((m) => m.inside).length * 2.5; break;
     case 'editor': case 'columnist': v += (o.heat ?? 0) / 20 + (w.law?.outrage ?? 0) / 25; break;

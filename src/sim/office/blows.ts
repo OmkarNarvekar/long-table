@@ -7,7 +7,7 @@ import { has, skill, type Ctx } from '../world';
 import { nm, he, his, He } from '../text';
 import { moveSentiment } from '../street';
 import { addOutfitHeat, addOutrage } from '../law';
-import { UNIONS } from '../data/seats';
+import { under } from '../data/rackets';
 import { liveOutfits } from '../family';
 import { ownerOf, payFor } from '../seats';
 import { cap, cost, lim, mine, money, oddsOf, short, SHUT, shutShare, spend, struck, type Mine } from '../force/kit';
@@ -20,7 +20,7 @@ const open = (w: W, v: Venue) => !!v.racket && !((v.closedUntil ?? 0) > w.day);
 
 /** What of an outfit's he could shut. */
 export function reachOf(w: W, s: Seat, oid: number): Venue[] {
-  const line = s.kind === 'union' ? UNIONS.find((u) => u.key === s.key)?.rackets ?? [] : undefined;
+  const line = s.kind === 'union' ? under(s.key ?? '') : undefined;
   return w.venues.filter((v) => v.owner === oid && open(w, v) && (line ? line.includes(v.racket!) : !s.hoods.length || s.hoods.includes(v.hood))).sort((a, b) => b.tier - a.tier || a.id - b.id);
 }
 /** Could he hurt this outfit today, and how? */

@@ -9,6 +9,7 @@ import { moveSentiment } from '../street';
 import { He, His, nm } from '../text';
 import { pickCivilian } from './home';
 import { backWhen, booked, brief, CITY, CLERGY, free, friendIn, inLife, isYou, money, oddsOf, ourHouse, pick, POLICE, price, theirs, Theirs, titled, turfOf, yours, Yours, type KindDef, type Z } from './kit';
+import { isA } from '../data/rackets';
 
 const sameRoof = (c: Ctx, p: Person, ok: (k: Person) => boolean) => closeKin(c.w, p).filter((k) => isAlive(k) && k.id !== p.id && k.houseId === p.houseId && k.hood === p.hood && k.id !== c.w.player.charId && free(c.w, k) && ok(k));
 const kidOf = (z: { w: Z['w'] }, p: Person, lo: number, hi: number) => p.children.map((id) => z.w.people[id]).find((k) => isAlive(k) && k.houseId === p.houseId && age(z.w, k) >= lo && age(z.w, k) <= hi);
@@ -158,7 +159,6 @@ const gone: KindDef = {
 
 // ---------------------------------------------------------------- a man with a system
 
-const TABLES = new Set(['gambling', 'bookmaking', 'numbers', 'afterhours']);
 const cards: KindDef = {
   key: 'cards', days: [20, 36],
   title: (z) => `${z.about.first} and the cards`,
@@ -175,7 +175,7 @@ const cards: KindDef = {
   find: (c, p) => {
     const { w } = c;
     const k = sameRoof(c, p, (q) => age(w, q) >= 18 && has(q, 'gambler') && !inLife(q))[0];
-    const v = k && w.venues.find((x) => x.hood === k.hood && x.owner !== undefined && TABLES.has(String(x.racket)) && !shutUp({ w }, x));
+    const v = k && w.venues.find((x) => x.hood === k.hood && x.owner !== undefined && isA(x.racket, 'tables') && !shutUp({ w }, x));
     return k && v ? { about: k.id, venue: v.id, cost: price(w, 130) } : undefined;
   },
   over: (z) => !isAlive(z.about) || !has(z.about, 'gambler') || !z.venue || shutUp(z, z.venue) || !free(z.w, z.about),

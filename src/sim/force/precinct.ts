@@ -19,6 +19,7 @@ import { addHeat as hoodHeat, moveSentiment } from '../street';
 import { addHeat, addOutfitHeat, ensureLaw } from '../law';
 import { moodOf } from '../mood';
 import { beatCover } from '../precautions';
+import { isA } from '../data/rackets';
 import {
   addSore, answersFor, cap, chairSide, dealOf, deskAt, desks, forceOf, groundOf, handles, holderOf, house9, lim, mayHit, me, mine, note, owes, paper, pinch, placesOn, preOf,
   running, seatOpen, seePre, sideOf, soreOf, struck, trustIn, WEATHER, youOwe, type Mine,
@@ -66,7 +67,7 @@ export const SEASON = 190;
 export function termsFor(w: Ctx['w'], s: Seat, o: Outfit): { pay: number; rules: ForceRule[] } {
   const h = holderOf(w, s);
   if (!h) return { pay: 0, rules: [] };
-  const side = sideOf(h), places = placesOn(w, o.id, s), loud = places.filter((v) => v.racket === 'narcotics').length;
+  const side = sideOf(h), places = placesOn(w, o.id, s), loud = places.filter((v) => isA(v.racket, 'drugs')).length;
   const size = lim(0.55 + places.length * 0.13 + loud * 0.25, 0.55, 2.4);
   const pay = side === 'school' ? 0 : Math.max(10, Math.round((payFor(w, s) * size * (side === 'front' ? 0.6 : 1.05) * (has(h, 'greedy') || has(h, 'spendthrift') ? 1.25 : 1) * WEATHER[chairSide(w)].money * (1 + soreOf(w, o.id) / 130) * (seePre(w, s).scared && o.id === me(w)?.outfitId ? 0.6 : 1)) / 5) * 5);
   const wants: ForceRule[] = [];
@@ -125,7 +126,7 @@ function watchRules(c: Ctx, s: Seat, x: Precinct) {
     const k = (w.killings ?? []).filter((q) => q.day > w.day - 32 && q.day >= d.since && q.killerOutfit === d.outfit).find((q) => { const v = w.people[q.victim]; return v && s.hoods.includes(v.hood); });
     if (k) return strike(c, s, 'blood', nm(w.people[k.victim]));
   }
-  if (d.rules.includes('dope') && w.venues.some((v) => v.owner === d.outfit && v.racket === 'narcotics' && s.hoods.includes(v.hood) && running(w, v))) return strike(c, s, 'dope');
+  if (d.rules.includes('dope') && w.venues.some((v) => v.owner === d.outfit && isA(v.racket, 'drugs') && s.hoods.includes(v.hood) && running(w, v))) return strike(c, s, 'dope');
   if (d.rules.includes('noise') && s.hoods.some((h) => (w.hoodState[h]?.heat ?? 0) > 66)) return strike(c, s, 'noise');
   if (d.rules.includes('season') && w.day - (d.gave ?? d.since) > SEASON) { d.gave = w.day - 60; return strike(c, s, 'season'); }
 }

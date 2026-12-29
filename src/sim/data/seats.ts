@@ -51,12 +51,12 @@ export const INSTITUTIONS: { key: Institution; label: string; blurb: string }[] 
   { key: 'federal', label: 'State and federal', blurb: 'Pardons, and the agencies that come later and cannot be bought.' },
 ];
 
-export const UNIONS: { key: string; name: string; rackets: string[]; opens?: number; heritage: Heritage[] }[] = [
-  { key: 'longshore', name: "Longshoremen's Local 791", rackets: ['docks', 'hijacking'], heritage: ['irish', 'italian'] },
-  { key: 'drivers', name: "Drivers and Helpers, Local 202", rackets: ['hijacking', 'carting'], heritage: ['irish', 'jewish'] },
-  { key: 'building', name: 'Hod Carriers and Building Laborers, Local 30', rackets: ['construction'], heritage: ['italian', 'irish'] },
-  { key: 'hotels', name: 'Hotel and Restaurant Workers, Local 6', rackets: ['labour', 'gambling'], heritage: ['jewish', 'italian'] },
-  { key: 'carters', name: "Private Carters' Association", rackets: ['carting'], opens: 1930, heritage: ['italian'] },
+export const UNIONS: { key: string; name: string; opens?: number; heritage: Heritage[] }[] = [
+  { key: 'longshore', name: "Longshoremen's Local 791", heritage: ['irish', 'italian'] },
+  { key: 'drivers', name: "Drivers and Helpers, Local 202", heritage: ['irish', 'jewish'] },
+  { key: 'building', name: 'Hod Carriers and Building Laborers, Local 30', heritage: ['italian', 'irish'] },
+  { key: 'hotels', name: 'Hotel and Restaurant Workers, Local 6', heritage: ['jewish', 'italian'] },
+  { key: 'carters', name: "Private Carters' Association", opens: 1930, heritage: ['italian'] },
 ];
 
 export const PAPERS: { key: string; name: string; kind: 'broadsheet' | 'tabloid' }[] = [
