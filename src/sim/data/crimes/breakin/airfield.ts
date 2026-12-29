@@ -23,8 +23,9 @@ export const airfield = new BreakIn({
       ] },
   ],
   mess: [
-    'A watchman looked at the clipboard twice, and he will remember the boots were wrong. He mentioned the boots to three people already.',
+    { t: 'A watchman looked at the clipboard twice, and he will remember the boots were wrong. He mentioned the boots to three people already.', ways: ['uniforms'] },
     'The flight came in early, and for ten minutes the whole apron was lit up like a stage and you were the only act.',
+    { t: 'The clerk was so frightened that he had a second piece of pie, and told the girl at the counter why.', ways: ['clerk'] },
   ],
   fail: [
     "The night supervisor had been told the vault was due an inspection. He stood at the door with his arms folded like he'd been waiting all his life for you.",

@@ -27,8 +27,9 @@ export const cars = new BreakIn({
     "One of the cars wouldn't start, and the man who was meant to be driving it stood in the street a long minute with a face like a dropped pie.",
   ],
   fail: [
-    'The Cadillac had an alarm nobody mentioned, and it was the loudest thing in the district. Dogs three streets over joined in.',
-    'The lot was empty. The dealer moved the stock that afternoon for no reason anyone could find, and the night man was waiting by the gate with a flashlight and a long face.',
+    { t: 'The Cadillac had a horn that stuck, and it was the loudest thing in the district. Dogs three streets over joined in.', ways: ['street'] },
+    { t: 'The lot was empty. The dealer moved the stock that afternoon for no reason anyone could find, and the night man was waiting by the gate with a flashlight and a long face.', ways: ['lot'] },
+    'The chop shop had been raided that morning. You drove about for half the night with something very shiny and nowhere to take it.',
   ],
   turns: [
     { key: 'dealer', blurb: 'A dealer on {street} has twelve new cars on the lot and one night man, who has a girl. She comes by at ten. He is not looking at the cars.', pay: 1.1, odds: 0.03 },

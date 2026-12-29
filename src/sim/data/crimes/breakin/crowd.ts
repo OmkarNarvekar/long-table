@@ -15,7 +15,7 @@ export const crowd = new BreakIn({
     { key: 'bump', label: 'The bump and the lift', hint: 'A shoulder, an apology and a lighter wallet. It takes quick hands.', skill: 'cunning',
       win: [
         "A shoulder, an apology and a lighter wallet. The man on the pavement kept looking over the heads of the crowd with a puzzled face, like he'd lost a thought.",
-        'It takes quick hands and a quicker conscience, and by the end of the afternoon there were eleven wallets in the lining of a coat.',
+        'It takes quick hands and a quicker conscience, and by the end of the afternoon there were more wallets in the lining of a coat than anybody had counted.',
       ] },
     { key: 'team', label: 'A team of three: one to stall, one to lift, one to carry', hint: 'Better money, and three men for a witness to pick out.', skill: 'presence', odds: 0.04, pay: 1.3, roles: ['talker'],
       win: [

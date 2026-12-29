@@ -25,12 +25,16 @@ export const foreclosure = new Talk({
       ] },
   ],
   mess: [
-    'A woman on the steps told the men with their hands in their pockets what she thought of them, and the sheriff did not stop her.',
-    'A newspaper man took a photograph of the steps, with the faces.',
+    { t: 'A woman on the steps told the men with their hands in their pockets what she thought of them, and the sheriff did not stop her.', ways: ['steps', 'straw'] },
+    { t: 'A newspaper man took a photograph of the steps, with the faces.', ways: ['steps', 'straw'] },
+    { t: "One of the notes turned out to be a judge's sister's.", ways: ['notes'] },
+    "The clerk wrote down a name that he'd been asked not to.",
   ],
   fail: [
-    'A rival bidder brought a lawyer and fifty friends. The sheriff, who had not expected a crowd, sold the house to a stranger.',
-    'The bank called the sale off the night before and would not say why, and the steps were empty at ten.',
+    { t: 'A rival bidder brought a lawyer and fifty friends. The sheriff, who had not expected a crowd, sold the house to a stranger.', ways: ['steps', 'straw'] },
+    { t: 'The bank called the sale off the night before and would not say why, and the steps were empty at ten.', ways: ['steps', 'straw'] },
+    { t: 'Somebody had offered the bank thirty cents.', ways: ['notes'] },
+    'They paid. An uncle had come from Ohio that morning with the whole of it in a sock.',
   ],
   turns: [
     { key: 'shops', blurb: 'The sheriff is selling the shops on {street}, one an hour. The owners stand on the steps in their aprons and watch their own awnings go.', pay: 1.1 },

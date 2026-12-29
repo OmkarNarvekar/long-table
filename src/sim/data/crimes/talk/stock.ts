@@ -23,12 +23,16 @@ export const stock = new Talk({
       ] },
   ],
   mess: [
-    'A dentist in Ohio asked to see the mine, and the question went to a man at the Commission.',
-    'The price fell on a Friday, and a few of the young men spoke to a reporter.',
+    { t: 'A dentist in Ohio asked to see the mine, and the question went to a man at the Commission.', ways: ['boiler'] },
+    { t: 'The price fell on a Friday, and a few of the young men spoke to a reporter.', ways: ['boiler'] },
+    { t: 'One of his clients was a retired judge, who read his statements with a ruler.', ways: ['broker'] },
+    'Somebody flew out to have a look at the company, and there was a man there selling lemonade.',
   ],
   fail: [
-    'The Commission suspended trading on the Tuesday. The phones went on ringing in a room where nobody dared pick them up.',
-    'The stock went up and then down, and the dentists all wanted their money back at once, in a loud chorus.',
+    { t: 'The Commission suspended trading on the Tuesday. The phones went on ringing in a room where nobody dared pick them up.', ways: ['boiler'] },
+    { t: 'The stock went up and then down, and the dentists all wanted their money back at once, in a loud chorus.', ways: ['boiler'] },
+    { t: 'The broker owed somebody else more, and had owed it for longer.', ways: ['broker'] },
+    'The certificates came back from the printer with the name of another company on them, and it was a real one.',
   ],
   turns: [
     { key: 'pump', blurb: 'A drug company with a cure and no licence is about to be talked up by every broker with a telephone, first thing Monday. Half of them will believe it by lunch, which is the beauty of it.', pay: 1.2, heat: 3 },

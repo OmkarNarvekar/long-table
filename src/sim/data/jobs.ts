@@ -2,10 +2,10 @@
 // objects, one file each, in crimes/ (a job on the board is one of those, at a time and a place).
 // A job is shaped by where it happens, who the crew are, and who is leading it. A man raised on the docks and a man
 // with a law degree get different offers, different odds and different stories.
-import type { RacketKind, SkillKey, VenueKind } from '../types';
+import type { RacketKind, Sex, SkillKey, VenueKind } from '../types';
 import { BEATS_MORE } from './beatsMore';
 import { CRIMES } from './crimes';
-import type { Crime, Night, Odd } from './crimes/kit';
+import type { Crime, Ending, Night, Odd } from './crimes/kit';
 export { payScale } from './crimes/kit';
 
 export type JobCat = 'heist' | 'theft' | 'hustle' | 'fix' | 'muscle' | 'paper' | 'smuggling' | 'politics' | 'family';
@@ -70,11 +70,12 @@ export interface Twist {
   /** What came of it afterwards, told last when it went well. */
   after?: string;
   /** More lines for how it ends, mixed in with the kind's own. */
-  win?: string[]; mess?: string[]; fail?: string[];
+  win?: Ending[]; mess?: Ending[]; fail?: Ending[];
+  mark?: Sex;
 }
 
 /** How a kind of job ends, in its own words. `win` is by the way in that was taken ('*' for any); {where} {crew} {leader} {owner} {street} are filled. */
-export interface Tale { win: Record<string, string[]>; mess: string[]; fail: string[] }
+export interface Tale { win: Record<string, Ending[]>; mess: Ending[]; fail: Ending[] }
 
 /** A loose end a finished job can leave: another job, on the board, with a line that says where it came from. */
 export interface Lead { def: string; chance: number; on?: 'clean' | 'any'; note: string }
@@ -93,6 +94,8 @@ export interface JobDef extends Odd {
   rank?: 'soldier' | 'capo';
   months?: number;
   victim?: 'civilian' | 'shop' | 'rival' | 'boxer' | 'enemy' | 'enemy_venue' | 'witness';
+  /** The words are about a man, or about a woman, so that is who it is done to. A premise can say otherwise. */
+  mark?: Sex;
   /** Work that only exists while the outfit is at war, or under a crackdown. */
   war?: 'war' | 'crackdown';
   goods?: boolean;

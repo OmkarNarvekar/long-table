@@ -4,7 +4,7 @@ import { Lean } from '../kit';
 export const evict = new Lean({
   key: 'evict', label: 'Empty a building for a developer', noun: 'the building',
   blurb: "A man from a real estate company wants the rent-controlled tenants out of a building on {street}, and he'd rather not hear how, he gets sick.",
-  cat: 'muscle', from: 1950, to: 2019, victim: 'civilian',
+  cat: 'muscle', from: 1950, to: 2019, victim: 'civilian', mark: 'm',
   place: { wealthMax: 3 },
   crew: [1, 2], roles: ['muscle'], lead: { nerve: 0.6, acumen: 0.4 },
   fits: { greedy: 0.05, collegeman: 0.03, merciful: -0.06 },
@@ -28,11 +28,12 @@ export const evict = new Lean({
   ],
   fail: [
     'The tenants had a lawyer, a priest and a petition, and the building stayed full.',
-    'A building inspector came that week and found the heat on, the water on and not a rat anywhere. He never did work out why.',
+    { t: 'A building inspector came that week and found the heat on, the water on and not a rat anywhere. He never did work out why.', ways: ['freeze'] },
+    { t: 'They took the money, every one of them, and stayed.', ways: ['buyout'] },
   ],
   turns: [
     { key: 'rooming', blurb: 'The rooming house on {street} has forty tenants and two bathrooms, and an owner who would like it to have none of the first and plenty of the second, at a higher rent.', pay: 1.1 },
-    { key: 'old_man', blurb: "{victim}, who is eighty-one and has lived on {street} since before the war, won't take money to leave. His sister is in the building. So is her parrot, which swears.", pay: 0.8, odds: -0.04 },
+    { key: 'old_man', blurb: "{victim} was born in the building on {street}, in the same bed, and won't take money to leave. His sister is in the building. So is her parrot, which swears.", pay: 0.8, odds: -0.04 },
     { key: 'shop_below', blurb: 'The man who owns the shop under the building on {street} wants the flats above it empty for a year so the shop can be sold to a chain. The chain sells hosiery, and the owner calls it progress.', pay: 1.2 },
     { key: 'unsafe', blurb: 'The city has declared the building on {street} unsafe. A man in a good camel coat is very sorry about it, and very interested in who owns the lot.', odds: 0.04, heat: 1 },
   ],

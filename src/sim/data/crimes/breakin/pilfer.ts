@@ -3,7 +3,7 @@ import { BreakIn } from '../kit';
 
 export const pilfer = new BreakIn({
   key: 'pilfer', label: 'Short a cargo on the piers', noun: 'the short cargo',
-  blurb: 'A freighter is unloading at {place}: whisky, radios, Swiss watches. Every ship arrives lighter than it left, and nobody has ever once found out why.',
+  blurb: 'A freighter is unloading at the foot of {street}: whisky, radios, Swiss watches. Every ship arrives lighter than it left, and nobody has ever once found out why.',
   cat: 'theft', from: 1920, to: 1975, pace: 'week', oneGo: true,
   place: { docks: true },
   crew: [1, 3], roles: ['inside', 'muscle'], lead: { cunning: 0.6, presence: 0.4 },
@@ -31,11 +31,11 @@ export const pilfer = new BreakIn({
     'The company had a man on the pier that night who counted everything himself. The count came out right, and that was the end of it.',
   ],
   turns: [
-    { key: 'coffee', blurb: 'A coffee ship has been tied up three days at {place} waiting for a berth. Every night the hatch crew goes down with a sack, and the whole pier smells like breakfast.', pay: 0.9, odds: 0.04 },
+    { key: 'coffee', blurb: 'A coffee ship has been tied up three days at the foot of {street} waiting for a berth. Every night the hatch crew goes down with a sack, and the whole pier smells like breakfast.', pay: 0.9, odds: 0.04 },
     { key: 'strike', blurb: "The pier is dead for the strike, and the ship's cargo is guarded by two men who have just been told they won't be paid. They are not eager.", odds: 0.06, wt: 0.8 },
-    { key: 'banana', blurb: 'A boat from the islands is unloading bananas and something else at {place}. The something else is not on the manifest and has been seen to move.', from: 1920, to: 1970, pay: 1.15 },
-    { key: 'perfume', blurb: 'A French boat with perfume and champagne is in at {place} before Christmas. The men who sling the cargo have a cousin for every case and a wife for every bottle of scent.', months: [9, 10, 11], pay: 1.25, heat: 1 },
-    { key: 'containers', blurb: 'The new container ships stack cargo to the sky. The crane man at {place} can drop a box wherever he likes and call it an accident, and he has a boat to pay for.', from: 1966, pay: 1.2 },
+    { key: 'banana', blurb: 'A boat from the islands is unloading bananas and something else at the foot of {street}. The something else is not on the manifest and has been seen to move.', from: 1920, to: 1970, pay: 1.15 },
+    { key: 'perfume', blurb: 'A French boat with perfume and champagne is in at the foot of {street} before Christmas. The men who sling the cargo have a cousin for every case and a wife for every bottle of scent.', months: [9, 10, 11], pay: 1.25, heat: 1 },
+    { key: 'containers', blurb: 'The new container ships stack cargo to the sky. The crane man on {street} can drop a box wherever he likes and call it an accident, and he has a boat to pay for.', from: 1966, pay: 1.2 },
   ],
   leads: [
     { def: 'tally', chance: 0.35, note: 'The checker who counted short says a bigger boat is in Friday. The tally clerk, he adds, is a man who can be taught to count differently.' },

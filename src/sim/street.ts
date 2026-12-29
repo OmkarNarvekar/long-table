@@ -48,12 +48,19 @@ export function seedStreet(c: Ctx) {
   }
 }
 
+/** The last way to tell two places apart: the street, or, for one that is called after its street already, the look of it. */
+function byStreet(name: string, street: string, taken: Set<string>): string {
+  if (!name.endsWith(` on ${street}`)) return `${name} on ${street}`;
+  const looks = ['corner', 'narrow', 'green', 'old', 'blue', 'yellow'].map((x) => name.replace(/^a /, `the ${x} `));
+  return looks.find((x) => !taken.has(x)) ?? looks[0];
+}
+
 /** A name no other place in the city has: a map link needs one, and so does a man asking "which one?". */
 function freshName(w: World, kind: VenueKind, pick: <T>(a: T[]) => T, n: () => number, street: string): string {
   const taken = new Set(w.venues.map((v) => v.name));
   let name = venueName(kind, pick, n, street);
   for (let i = 0; i < 12 && taken.has(name); i++) name = venueName(kind, pick, n, street);
-  if (taken.has(name)) name = `${name} on ${street}`;
+  if (taken.has(name)) name = byStreet(name, street, taken);
   return name;
 }
 
@@ -501,7 +508,7 @@ export function renameTwins(w: World) {
       const pick = <T,>(a: T[]) => a[(v.id * 2654435761 + salt * 40503) % a.length];
       name = venueName(v.kind, pick, () => v.id, v.kind === 'storefront' ? streets[salt % streets.length] : v.street);
     }
-    if (seen.has(name)) name = `${v.name} on ${v.street}`;
+    if (seen.has(name)) name = byStreet(v.name, v.street, seen);
     v.name = name;
     seen.add(name);
   }

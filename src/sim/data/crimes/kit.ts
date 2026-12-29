@@ -9,8 +9,21 @@ import type { BeatDef, BeatOpt, JobApproach, JobDef, Lead, Tale, Twist } from '.
 
 // ---------------------------------------------------------------- the sheet
 
+/** A line about how it ended. Most are true whatever happened. One that isn't says when it is: only after these ways in, only when it had
+ *  turned up as one of these, or not after or as any of these. */
+export type Ending = string | { t: string; ways?: string[]; turns?: string[]; not?: string[] };
+/** The lines that are true of this night. */
+export function told(lines: Ending[] | undefined, way: string, turn?: string): string[] {
+  const out: string[] = [];
+  for (const x of lines ?? []) {
+    if (typeof x === 'string') out.push(x);
+    else if ((!x.ways || x.ways.includes(way)) && (!x.turns || (!!turn && x.turns.includes(turn))) && !x.not?.some((n) => n === way || n === turn)) out.push(x.t);
+  }
+  return out;
+}
+
 /** A way in, and how it ends when it comes off. (`win` stands by itself after the line that says who was along. No money in it.) */
-export interface Way extends JobApproach { win: string[] }
+export interface Way extends JobApproach { win: Ending[] }
 /** One more: it has gone the way it was meant to, and there is more to be had by whoever stays for it. `ways` are the places, in the
  *  crime's own list, of the ways in that it makes sense after. */
 export interface Moment extends Omit<BeatDef, 'key' | 'opts'> { opts: Omit<BeatOpt, 'key'>[] }
@@ -35,7 +48,7 @@ export interface Odd {
 export interface Sheet extends Omit<JobDef, 'approaches' | 'twists' | 'leads' | 'tale' | 'more' | 'night' | 'building' | 'theirs' | 'boat' | 'scene'> {
   ways: Way[];
   /** How it goes off loud, and how it does not go off at all. (There is no {where} in these.) */
-  mess?: string[]; fail?: string[];
+  mess?: Ending[]; fail?: Ending[];
   /** The things it can turn up as. */
   turns?: Twist[];
   /** The loose ends it can leave: another crime, on the board. */

@@ -30,11 +30,12 @@ export const loft = new BreakIn({
   ],
   mess: [
     'The truck at the kerb was seen by a boy with a paper route, and he has a very good memory for a boy, and a mother who talks.',
-    'A pelt fell off the load on the stair. The police found it by the second morning and wanted to know whose it was. Nobody was in a hurry to say.',
+    'A pelt fell off the load on the way down. The police found it by the second morning and wanted to know whose it was. Nobody was in a hurry to say.',
   ],
   fail: [
     'A tenant on the third floor who had never once worked late was working late. He heard the whole thing, and he was a man who loved a telephone.',
-    'The loft was empty, or near it. The winter stock went to the cold store on Monday, and the one man who knew that was in the hospital having his gall bladder out.',
+    { t: 'The loft was empty, or near it. The stock had gone to the cold store on Monday, and the one man who knew that was in the hospital having his gall bladder out.', not: ['cold'] },
+    'There was a new lock on the door, as big as a hymn book. The whole night went on finding out how good it was.',
   ],
   turns: [
     { key: 'season', blurb: "The fall furs just came in at a loft on {street}. Every dealer in the district comes to feel them on Monday, and they talk about mink like it's their mother.", months: [8, 9], pay: 1.2 },
