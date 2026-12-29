@@ -9,6 +9,7 @@ export const SLIPS: [string, RegExp][] = [
   ['"an" before a consonant', /\ban (?:[bcdfgjklmnpqrstvwxz]\w*)\b(?<!\ban (?:hour|honest|heir|honour|honor|MP|FBI|X))/],
   ['a sentence that starts in lower case', /(?<!\b(?:St|Mr|Mrs|Dr|Jr|Sr|vs|No|Mt|Ft|Co|Inc)\.)[.!?] [a-z]{3,}/],
   ['a word the machine left in', /undefined|NaN|\[object|\{[a-z]+\}|\bnull\b/],
+  ['two sentences run together', /[a-z]{2}[.!?]["”]?[A-Z][a-z]/],
   ['a double space', /  +/],
   ['"the the"', /\bthe the\b|\ba the\b|\bthe a\b/i],
   ['a button written up as an answer', /You answered, “(?:Go on|Continue|Carry on|Read it)\.?”/i],

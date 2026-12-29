@@ -1,7 +1,7 @@
 // What the player can see. Information is the scarce resource; this is where the fog lives.
 import { rules } from './ext';
 import { ERA } from './data/eras';
-import { whoIn, whoInClip } from './who';
+import { castLine, whoIn, whoInClip } from './who';
 import { eraKey } from './era';
 import { fmtDate, fmtLong, fmtMonth, MONTHS, dateOf, yearOf } from './calendar';
 import { faceOf, frameOf, likeness, moodOf } from './face';
@@ -14,11 +14,11 @@ import { LEVELS, TRADE } from './data/trades';
 import { ahead } from './turnings';
 import { traitDoes, traitFrom } from './traitinfo';
 import { levelAt, tradesOf } from './trades';
-import type { ChronicleEntry, FeelingKey, Feelings, Killing, Person, Rel, SkillKey, World } from './types';
+import type { Decision, ChronicleEntry, FeelingKey, Feelings, Killing, Person, Rel, SkillKey, World } from './types';
 import { FEELINGS, SKILLS } from './types';
 import { diedLine, killingsBy, killingsWith, sceneLabel } from './deaths';
 import { runsOf } from './view2';
-import type { BoardView, ChronicleView, DeadRow, CityHouse, CityView, Dossier, TradeView, FeelingView, HouseView, MemoryView, PersonRef, Summary, TreeNode } from './viewtypes';
+import type { BoardView, CastRow, ChronicleView, DeadRow, CityHouse, CityView, Dossier, TradeView, FeelingView, HouseView, MemoryView, PersonRef, Summary, TreeNode } from './viewtypes';
 import { crewOf } from './family';
 import { friendsOf, rivalsOf, tieOf } from './ties';
 import { knowsView } from './knows';
@@ -486,6 +486,14 @@ export function cityView(w: World): CityView {
 
 // ---------------------------------------------------------------- summary
 
+/** The people in a story, for the list under it. A name is a real person, so everybody who is named has a page; whoever isn't named is only passing through. */
+export function castRows(w: World, who: (Person | undefined)[], most = 6): CastRow[] {
+  const pl = w.people[w.player.charId], l = [...new Set(who)].filter((p): p is Person => !!p && p.id !== pl?.id);
+  return pl ? l.slice(0, most).map((p) => ({ ref: ref(w, p), line: castLine(w, pl, p, l) })) : [];
+}
+/** The same for a letter, from the words as the player reads them: a name that has been blanked is not given away here. */
+const castOf = (w: World, d: Decision, shown: string) => { const hay = `${d.title} ${shown} ${d.options.map((o) => o.label).join(' ')}`; return castRows(w, whoIn(w, d).filter((x) => x.match.some((m) => hay.includes(m))).map((x) => w.people[x.id])); };
+
 let version = 0;
 export function summary(w: World, speed: number, paused: boolean): Summary {
   version++;
@@ -495,7 +503,7 @@ export function summary(w: World, speed: number, paused: boolean): Summary {
     day: w.day, dateLong: fmtLong(w.day), speed, paused, seed: w.seed,
     player: pr && p ? { ...pr, wealth: Math.round(p.wealth), health: Math.round(p.health), ap: w.player.ap ?? 0, apMax: dayHours(w), delegate: w.player.delegate ?? {} } : undefined,
     houseName: w.houses[w.player.houseId]?.name ?? '',
-    pending: w.pending.map((d) => ({ ...d, text: rules.reads(w, d.text, d.kind), who: whoIn(w, d) })),
+    pending: w.pending.map((d) => ({ ...d, text: rules.reads(w, d.text, d.kind), who: whoIn(w, d), cast: castOf(w, d, rules.reads(w, d.text, d.kind)) })),
     chronCount: w.chronicle.length,
     version,
     gameOver: !p || !isAlive(p),

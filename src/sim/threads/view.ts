@@ -9,6 +9,7 @@ import { ctxOf, has, hoursLeft, isAlive, loyalty, skill } from '../world';
 import { describeScheme } from '../schemes';
 import { outfitStrength } from '../family';
 import { atWar } from '../ops';
+import { SAGAS } from '../directors/subjects';
 import { ARCS, heatWord, live, me, threadsOf } from './kit';
 import { circleOf } from './index';
 import { roadFor, type RoadView } from './ladder';
@@ -22,10 +23,13 @@ export interface ThreadCardView {
 }
 export interface SchemeCardView { id: number; label: string; target: PersonRef; word: string; progress: number; accomplices: PersonRef[]; since: string; risk: string; ready: boolean; why: string }
 export interface PlanTargetView { id: number; name: string; kind: string; grudge: number; weight: string; war: boolean }
+export interface SagaView { key: string; name: string; line: string; since: string; over: boolean; monthly: number; owing: number; paid: number; people: PersonRef[]; told: { when: string; text: string }[] }
 export interface ClosedView { name: string; noun: string; outcome: string; when: string; last?: string }
 export interface ThreadsView {
   /** The player's plots with other people in them (talk/view.ts), which have cards of their own. */
   plots?: PlotView[];
+  /** The headline stories he is in (directors/saga.ts). */
+  sagas: SagaView[];
   schemes: SchemeCardView[]; road?: RoadView; mine: ThreadCardView[]; around: ThreadCardView[]; closed: ClosedView[]; plans: PlanTargetView[]; hours: number;
 }
 
@@ -114,7 +118,8 @@ export function threadsView(w: World): ThreadsView {
     plans.sort((a, b) => b.grudge - a.grudge);
     plans.length = Math.min(plans.length, 6);
   }
-  return { schemes, road: roadFor(c), mine, around: around.slice(0, 8), closed, plans, hours: hoursLeft(w) };
+  const sagas = SAGAS.flatMap((s) => { const v = s.view(w); return v ? [{ ...v, people: v.people.map(rf) }] : []; });
+  return { sagas, schemes, road: roadFor(c), mine, around: around.slice(0, 8), closed, plans, hours: hoursLeft(w) };
 }
 
 /** How a scheme of the player's stands, in words: used by the page and by the dossier of the man it is against. */

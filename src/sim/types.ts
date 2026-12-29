@@ -1,5 +1,6 @@
 import type { RngState } from './rng';
 import type { Twist } from './data/jobs';
+import type { ALL } from './data/rackets';
 import type { Score } from './heist/types';
 
 export type SkillKey = 'nerve' | 'cunning' | 'acumen' | 'presence' | 'discretion';
@@ -338,9 +339,8 @@ export interface Outfit {
   shaky?: { boss: number; until: number; size: number }; // a new boss of a big outfit, not yet trusted (schism.ts)
 }
 
-export type RacketKind = 'bootlegging' | 'numbers' | 'loansharking' | 'protection' | 'gambling' | 'hijacking' | 'docks' | 'blackmarket'
-  | 'construction' | 'carting' | 'narcotics' | 'labour' | 'fraud' | 'realestate'
-  | 'vending' | 'garment' | 'airport' | 'chop' | 'afterhours' | 'fish' | 'cigarettes' | 'parking' | 'bookmaking' | 'counterfeit';
+/** The rackets there are. The list is in data/rackets/index.ts. */
+export type RacketKind = (typeof ALL)[number]['key'];
 export type VenueKind = 'social_club' | 'bar' | 'candy_store' | 'bakery' | 'pier' | 'warehouse' | 'garage' | 'restaurant' | 'nightclub'
   | 'laundromat' | 'union_hall' | 'yard' | 'storefront' | 'track';
 
@@ -399,7 +399,7 @@ export interface HouseBook {
   hist: number[];                           // the last two years, month by month
   grade?: Partial<Record<import('./data/houses').Fit, number>>;   // how many times each has been done, when it is more than once
   goal?: import('./data/houses').Fit | 'grow';   // what the till is saving for; bought the month it can be
-  term?: string;                            // how the trade is worked, if it isn't the usual way (data/houses2.ts TERMS)
+  term?: string;                            // how the trade is worked, if it isn't the usual way (`terms` on the racket's sheet, data/rackets/)
   sides?: import('./data/houses2').Side[];  // what is earned on the side
   night?: number;                           // the day something else can be put on
   tried?: number;                           // the day the competition can be dealt with again
@@ -960,6 +960,11 @@ export interface DirectorState {
   open?: { kind: string; ctx: Record<string, number | string> }[];
   over?: { kind: string; day: number; ending: string; changed?: number[]; size?: number; unfinished?: string }[];
   quietUntil?: number;
+  /** The day it began to keep notes, the last scenes that were told, why the last one was chosen, and what was last hurried along or held back. */
+  since?: number;
+  told?: { kind: string; day: number; tone: number; size: number; like?: string[]; who?: number[] }[];
+  why?: { kind: string; day: number; because: string[] };
+  moved?: { what: string; day: number; from: number; to: number };
 }
 
 /** A paper or an object that lasts, with an owner and a past (things.ts). */
@@ -997,6 +1002,8 @@ export interface World {
     spend?: SpendState;
     /** His corner: who is waiting, what he keeps from the old man, what the street calls him (corner/). */
     corner?: import('./corner/types').Corner;
+    /** The headline stories that he is in, by name (directors/saga.ts). */
+    sagas?: Record<string, import('./directors/saga').SagaState>;
     /** What he has going inside: the yard, the men who run the rooms, and what he is trying to get done (pen/). */
     pen?: import('./pen/types').Pen;
     /** The men he knew in there who will come and find him when they get out. */

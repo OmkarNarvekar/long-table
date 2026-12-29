@@ -9,6 +9,7 @@ import { settleFavour } from '../favours';
 import { members } from '../outfits';
 import { AGENCY_LABEL, addOutfitHeat, casesAgainst } from '../law';
 import { crackdownOn } from '../crackdown';
+import { ext } from '../ext';
 import { fillSeat, ownerOf, touchHolds, vacate } from '../seats';
 import { giveWord, wordOn } from '../talk/word';
 import {
@@ -19,6 +20,7 @@ import { others, whisper, type Sub } from './collar';
 import type { CopHook } from '../troubles/services';
 import { cool as coolStreets, raidOn } from './precinct';
 import { fedOn, hinder } from './feds';
+import { isA } from '../data/rackets';
 
 export type PayKey = 'owed' | 'cash' | 'account' | 'free';
 export interface Pay { key: PayKey; label: string; block?: string }
@@ -87,7 +89,7 @@ export function servicesFor(w: Ctx['w'], cop: Person): Service[] {
     if (ps.length) add('guard', 16, 'A policeman outside one of your places', 'Three months of a man in uniform yawning on the step. Nobody comes to break it up.', { subs: ps.slice(0, 5).map((v) => ({ key: String(v.id), label: cap(v.name) })) });
   }
   if (post === 'vice') {
-    const rs = Object.values(w.outfits).filter((o) => !o.dissolved && o.id !== m.o.id && w.venues.some((v) => v.owner === o.id && (v.racket === 'gambling' || v.racket === 'numbers' || v.racket === 'narcotics'))).sort((a, b) => (m.o.grudges?.[b.id] ?? 0) - (m.o.grudges?.[a.id] ?? 0) || a.id - b.id).slice(0, 5);
+    const rs = Object.values(w.outfits).filter((o) => !o.dissolved && o.id !== m.o.id && w.venues.some((v) => v.owner === o.id && isA(v.racket, 'gambling', 'drugs'))).sort((a, b) => (m.o.grudges?.[b.id] ?? 0) - (m.o.grudges?.[a.id] ?? 0) || a.id - b.id).slice(0, 5);
     add('raid', 40, 'Send the squad to somebody\'s card room', 'Anywhere in the city. They like a long drive.', { subs: rs.map((o) => ({ key: String(o.id), label: cap(o.name) })), tip: true });
   }
   if (post === 'detectives' || post === 'detective' || post === 'captain') {
@@ -171,7 +173,7 @@ export function ask(c: Ctx, cop: Person, key: string, pay: PayKey, arg?: string)
   const target = arg ?? sv.subs?.[0]?.key;
   const no = settle(c, m, cop, sv, pay, at.seat);
   if (no) return no;
-  rests(w, cop, key);
+  rests(w, cop, key); if (USED[key]) ext.leaned(c, cop.id, 40, `${USED[key].charAt(0).toUpperCase()}${USED[key].slice(1)}`);
   return perform(c, m, cop, key, target, pay);
 }
 
@@ -219,7 +221,7 @@ export function perform(c: Ctx, m: Mine, cop: Person, key: string, arg: string |
   if (key === 'raid') {
     const r = w.outfits[Number(arg)];
     if (!r || r.dissolved) return 'They are out of business already.';
-    const mine9 = w.venues.filter((v) => v.owner === r.id && v.racket && !(v.closedUntil && v.closedUntil > w.day) && (at?.post === 'vice' ? v.racket === 'gambling' || v.racket === 'numbers' || v.racket === 'narcotics' : desk?.hoods.includes(v.hood))).sort((a, b) => b.tier - a.tier || a.id - b.id);
+    const mine9 = w.venues.filter((v) => v.owner === r.id && v.racket && !(v.closedUntil && v.closedUntil > w.day) && (at?.post === 'vice' ? isA(v.racket, 'gambling', 'drugs') : desk?.hoods.includes(v.hood))).sort((a, b) => b.tier - a.tier || a.id - b.id);
     if (!mine9.length) return `${r.name} had nothing open by the time they got there.`;
     if (pay === 'free' && !rng.chance(lim(0.4 + (r.heat ?? 0) / 120 + skill(m.p, 'presence') / 60 - (m.o.heat ?? 0) / 200, 0.2, 0.9))) return `${who} listened, and wrote it down, and asked how you came to know so much about it. Then ${he(cop)} did nothing at all.`;
     const home = desk ?? desks(w).find((s) => s.hoods.includes(mine9[0].hood))!;

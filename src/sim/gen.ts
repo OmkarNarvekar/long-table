@@ -384,7 +384,7 @@ export function newWorld(opts: NewGameOpts): World {
   // the player's own corner: a numbers drop the hero runs, and a place on the waterfront his father runs
   const gp = rng.shuffle(w.venues.filter((v) => v.hood === ph.seat && v.owner === undefined));
   const drop = gp.find((v) => v.kind === 'candy_store' || v.kind === 'bakery' || v.kind === 'storefront') ?? gp[0];
-  if (drop) { claimVenue(c, drop, firstOutfit, true); drop.racket = 'numbers'; drop.manager = hero.id; }
+  if (drop) { claimVenue(c, drop, firstOutfit, true); drop.racket = starter(); drop.manager = hero.id; }
   const wharf = gp.find((v) => v !== drop && (v.kind === 'pier' || v.kind === 'warehouse' || v.kind === 'bar'));
   if (wharf) { claimVenue(c, wharf, firstOutfit, true); wharf.manager = father.id; }
   refreshTurf(w, firstOutfit);
@@ -521,3 +521,4 @@ import { ensureLaw } from './law';
 import { ensurePrisons } from './prison';
 import { seedStances } from './eras';
 import { ERA } from './data/eras';
+import { starter } from './data/rackets';

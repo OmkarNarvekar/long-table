@@ -5,9 +5,8 @@
 import type { Person, World } from './types';
 import { yearOf } from './calendar';
 import { TRAITS } from './data/traits';
-import { age, chron, closeKin, ensureIndex, gainTrait, has, isAlive, isInside, loseTrait, P, rel, type Ctx } from './world';
-import { evMonth, evOpt as opt, raise, registerSpecs } from './events';
-import { allowWait } from './directors/old';
+import { age, chron, ensureIndex, gainTrait, has, isAlive, isInside, loseTrait, P, type Ctx } from './world';
+import { raise } from './events';
 import { first, nm } from './text';
 
 export interface Way {
@@ -177,7 +176,7 @@ export function turn(c: Ctx, p: Person, t: Turning, key: string): string | undef
 }
 
 /** The way a man goes when nobody asks him. */
-function leanWay(c: Ctx, p: Person, t: Turning): Way {
+export function leanWay(c: Ctx, p: Person, t: Turning): Way {
   const open = t.ways.filter((x) => wayOpen(p, x));
   return c.rng.weighted(open, (x) => x.wt * (1 + (x.push ?? []).filter((k) => has(p, k)).length * 0.9)) ?? t.ways[t.ways.length - 1];
 }
@@ -218,17 +217,5 @@ export function ahead(w: World, p: Person): { cause: string; now: number; of: nu
   });
 }
 
-const it = (c: Ctx, x: Record<string, number | string>) => TURNING[String(x.turn)];
-const me = (c: Ctx) => c.w.people[c.w.player.charId];
 export function wireTurnings() {
-  registerSpecs({
-    turning: {
-      title: (c, x) => it(c, x).title,
-      text: (c, x) => `${evMonth(c)}. ${it(c, x).text(c.w, me(c))}`,
-      options: (c, x) => it(c, x).ways.filter((w) => wayOpen(me(c), w)).map((w) => opt(w.key, w.label, w.hint)),
-      auto: (c, x) => leanWay(c, me(c), it(c, x)).key,
-      resolve: (c, x, k) => turn(c, me(c), it(c, x), k),
-    },
-  });
-  allowWait('turning', 60);
 }

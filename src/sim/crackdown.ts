@@ -21,6 +21,7 @@ import { die } from './life';
 import { failedHit, murder } from './acts';
 import { releaseFromPrison, sendToPrison } from './prison';
 import { SHUT, shutShare } from './force/kit';
+import { isA } from './data/rackets';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const me = (w: World) => w.people[w.player.charId];
@@ -156,7 +157,7 @@ function pickLead(c: Ctx, o: Outfit, level: 'city' | 'federal'): { lead: Person;
 function reasonFor(c: Ctx, o: Outfit): string {
   const { w, rng } = c;
   const law = ensureLaw(w);
-  const narc = w.venues.some((v) => v.owner === o.id && v.racket === 'narcotics');
+  const narc = w.venues.some((v) => v.owner === o.id && isA(v.racket, 'drugs'));
   const war = w.wars.some((x) => !x.ended && (x.a === o.id || x.b === o.id));
   const opts: string[] = ['a grand jury report on the rackets that the papers printed in full'];
   if (narc) opts.push(`heroin in the schoolyards of ${w.hoods[o.turf[0] ?? 0]?.name ?? 'the city'}`);
@@ -611,7 +612,7 @@ export function feedRival(c: Ctx, cd: Crackdown, o: Outfit, rival: Outfit, by: P
     const theirs = venuesOf(w, rival).filter((v) => v.racket && !(v.closedUntil && v.closedUntil > w.day));
     for (const v of rng.shuffle(theirs).slice(0, 2)) { v.closedUntil = w.day + rng.int(60, 150); v.stash = 0; }
     cd.will = clamp(cd.will - 10);
-    text = `An address in a envelope with no name on it: ${rival.name}'s ${rival.narcotics ? 'heroin' : 'money'}, and where it sleeps. The task force kicked the door in the same week.`;
+    text = `An address in an envelope with no name on it: ${rival.name}'s ${rival.narcotics ? 'heroin' : 'money'}, and where it sleeps. The task force kicked the door in the same week.`;
     const year = yearOf(w.day);
     if (!rc && !lineage(w, cd).includes(rival.id) && lineage(w, cd).length < 3 && ((rival.heat ?? 0) > (o.heat ?? 0) || rng.chance(0.3)) && cd.scalps < cd.appetite * 0.6) {
       divert(c, cd, o, rival);

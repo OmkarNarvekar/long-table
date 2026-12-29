@@ -1,10 +1,10 @@
 // On the road. Either something has to be stopped, and it's one of several that will go by, or there is a load to bring home and more
 // than one way to do it. In the first you are looking for marks and get one moment; in the second you are trading hours for risk.
+import { JOB } from '../../data/jobs';
 import { castOf } from '../casting';
 import { loose } from '../after';
 import { labelOf, pickVictim } from '../../jobs';
 import { nm } from '../../text';
-import { STOPS, WET } from '../data/craft';
 import { CLEAR, EMPTY_ROAD, FOUGHT, GAVE, HAPPENED, HOWS, KNOWN_TROUBLE, LOST_THEM, MARKS, NOT_STOPPED, RIGHT, SPOTS, STILL, WATERS, WAYS, WRONG, type HowKey, type SpotKey, type Way } from '../data/road';
 import { knows as knowsStreet, work } from '../heard';
 import { anew, lim, me, skill, yearOf } from '../kit';
@@ -93,7 +93,7 @@ function optsRun(t: Table, s: Run): Opt[] {
 }
 
 export const road = {
-  begin(t) { if (STOPS.has(t.job.def)) return beginStop(t); const wet = WET.has(t.job.def); return { mode: 'run', wet, leg: 0, legs: 4, load: 1, tail: 0, since: 0, roads: roadsFor(t, { wet }) }; },
+  begin(t) { if (JOB[t.job.def].theirs) return beginStop(t); const wet = !!JOB[t.job.def].boat; return { mode: 'run', wet, leg: 0, legs: 4, load: 1, tail: 0, since: 0, roads: roadsFor(t, { wet }) }; },
   view(t, s) {
     if (s.mode === 'run') return { text: s.hold ? 'They\'re standing in front of you, and one of them is looking at what\'s on the back.' : s.leg === 0 ? 'It\'s all aboard, and it\'s yours to get home. There\'s more than one way.' : `${['', 'A quarter', 'Half', 'Three quarters'][s.leg] ?? 'Most'} of the way. ${s.tail >= 60 ? 'He\'s right behind you.' : s.tail >= 25 ? 'There\'s somebody back there.' : 'Nobody behind you.'}`, board: { kind: 'run' as const, wet: s.wet, leg: Math.min(s.leg, s.legs), legs: s.legs, load: Math.round(s.load * 100), tail: Math.round(s.tail), hours: s.since, late: LATE, men: t.men.length, stuck: !!s.hold, roads: s.hold ? [] : s.roads.map((r, i) => ({ i, name: r.w.name, hours: r.w.hours, what: r.sure ? r.w.what : undefined })) }, opts: optsRun(t, s) };
     const can = s.spot ? MARKS.length - s.hidden[0].length : 0;

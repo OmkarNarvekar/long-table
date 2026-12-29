@@ -6,7 +6,7 @@ import type { AmbitionKind, EraKey, FearKind } from '../../sim/types';
 import { ERAS } from '../../sim/data/eras';
 import { TRAITS } from '../../sim/data/traits';
 import { TRADE, TRADE_KEYS, LEVELS } from '../../sim/data/trades';
-import { PersonLink, useNav } from '../components';
+import { Hover, PersonLink, useNav } from '../components';
 import { useQuery } from '../hooks';
 import { edition } from '../../edition/ui';
 import { sim } from '../client';
@@ -300,7 +300,7 @@ function Machinery({ run, target, isMe }: { run: (c: CheatCmd) => void; target?:
               {HAPPENINGS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </select>
           </div>
-          <p className="small muted">Jumping lets the years pass with your family run by its own people, as a long absence would. The reasoning appears in the console.</p>
+          <p className="small muted">Jumping lets the years pass with your family run by its own people, as a long absence would. How the city is thinking appears in the console, with what <Hover tip={<><h5>The Director</h5><div>It chooses which scene you are told next, and when. It goes by how big and how sad the last few were, by whom you know, and by what was left unfinished. It uses only what is in the city already, and it never settles how anything ends.</div><div className="small">Resting: there has been a lot, so the next will be small. Building: things are getting bigger. Breaking: it has been quiet for long enough.</div></>}><span className="term">the Director</span></Hover> makes of your story.</p>
         </div>
       </div>
     </>

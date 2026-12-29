@@ -11,7 +11,7 @@ import { outfitStrength } from '../family';
 import { members } from '../outfits';
 import { venuesOf } from '../street';
 import { addHeat } from '../law';
-import { esteem, price, slight } from '../stories/kit';
+import { esteem, price, slight } from '../scenekit';
 import { bump, close, go, heatBy, isMe, live, me, news, num, openThread, per, registerArc, say, type Arc, type TAct, type TOpt } from './kit';
 
 const pct = (x: number) => Math.round(Math.max(0.12, Math.min(0.92, x)) * 100);

@@ -5,6 +5,8 @@ import type { outingView } from '../../sim/v2/outing';
 import { sim } from '../client';
 import { Hover, Loading, money, PersonLink, Portrait, typo, useNav } from '../components';
 import { cap, count, usePage, W } from './bits';
+import { DeskOverlay } from './books/Desk';
+import { NightCourt } from './bail/Night';
 import { CourtOverlay } from './court/Court';
 import type { Brief } from './menu';
 import { listed, PlayBoard } from './Plays';
@@ -15,7 +17,7 @@ const NIGHT = ['six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'one'
 const END: Record<string, string> = { clean: 'It went the way you said it would', messy: 'It\'s done, and somebody heard', failed: 'You came home with nothing', busted: 'It went as badly as it can', off: 'You called it off', later: 'Not tonight' };
 const RISK_TIP = 'How rough it gets for whoever is there if it goes wrong.';
 
-export const TonightOverlay = () => { const b = sim.latest?.ext as Brief | undefined; return b?.court ? <CourtOverlay /> : b?.out ? <OutingOverlay /> : <NightOverlay />; };
+export const TonightOverlay = () => { const b = sim.latest?.ext as Brief | undefined; return b?.court ? <CourtOverlay /> : b?.bail ? <NightCourt /> : b?.out ? <OutingOverlay /> : b?.books?.open ? <DeskOverlay /> : <NightOverlay />; };
 
 function OutingOverlay() {
   const nav = useNav(), v = usePage<NonNullable<ReturnType<typeof outingView>>>('outing'), [busy, setBusy] = useState(false);

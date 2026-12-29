@@ -49,7 +49,9 @@ const SAY = {
 const NOTE = {
   'src/sim': 'the simulation: pure TypeScript, deterministic, no DOM',
   'src/sim/data': 'content tables of text and numbers. Open only when the task is about what they say',
-  'src/sim/stories': 'storylets: scenes that arrive as letters (shape in kit.ts)',
+  'src/sim/director': 'the Director: asks, chooses, picks the day. Names no mechanic',
+  'src/sim/directors': 'who works for the Director, and the parts and facts they cast with',
+  'src/sim/cards': 'letters, a folder for each subject (docs/CARDS.md)',
   'src/sim/threads': 'stories that run for months (shape in kit.ts)',
   'src/ui': 'React UI and the client that talks to the worker',
   'src/ui/screens': 'one file per screen',

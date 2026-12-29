@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CallCount, Summary } from '../sim/viewtypes';
 import { sim } from './client';
 import { EngravingDefs, HalftoneDefs, money, NavCtx, type Nav, type Screen, type StoryLetter, TipProvider, Hover, PlacesCtx, type PlaceRow } from './components';
@@ -122,12 +122,20 @@ export function App() {
     try { localStorage.setItem('lt-theme', theme); localStorage.setItem('lt-contrast', contrast); localStorage.setItem('lt-scale', String(scale)); } catch { /* private mode */ }
   }, [theme, contrast, scale]);
 
-  // where on the page a link leads, for the page to open there. Whoever goes there uses it up, so a second look at the page is as he left it
+  // a letter that is waiting for an answer is set aside while the map or somebody's page shows, so a name in it can be looked up; a bar brings it back
+  const [aside, setAside] = useState(false);
+  const pendingNow = !!summary?.pending.length, waitingRef = useRef(false);
+  waitingRef.current = pendingNow;
+  // where on the page a link leads, for the page to open there. Whoever goes there uses it up. A page reached by a link starts afresh,
+  // and so does the next one after it, or the menu would lead back to where the link had been
   const [spot, setSpot] = useState<string[]>();
+  const [visit, setVisit] = useState(0), linked = useRef(false);
   const go = useCallback((s: Screen, id?: number, at?: string[]) => {
     setScreen(s);
+    if (at || linked.current) setVisit((n) => n + 1);
+    linked.current = !!at;
     setSpot(at && [...at]);
-    if (s === 'dossier') setPerson(id);
+    if (s === 'dossier') { setPerson(id); if (waitingRef.current) setAside(true); }
     if (s === 'house') setHouseId(id);
     setPaperOpen(false);
     mainRef.current?.scrollTo({ top: 0 });
@@ -143,9 +151,6 @@ export function App() {
   const closeStory = useCallback(() => { setStory(undefined); setTick((t) => t + 1); }, []);
   const openEpilogue = useCallback(() => setEpiOpen(true), []);
   const [mapTo, setMapTo] = useState<Nav['mapTo']>();
-  // a letter that is waiting for an answer is set aside while the map shows, so a name in it can be looked up; a bar brings it back
-  const [aside, setAside] = useState(false);
-  const pendingNow = !!summary?.pending.length;
   const toMap = useCallback((hood: number, venue?: number) => { setMapTo((m) => ({ hood, venue, n: (m?.n ?? 0) + 1 })); go('city'); if (pendingNow) setAside(true); }, [go, pendingNow]);
   useEffect(() => { setAside(false); }, [summary?.pending[0]?.id]);
   const [places, setPlaces] = useState<PlaceRow[]>([]);
@@ -268,7 +273,7 @@ export function App() {
           <main className="page" ref={mainRef}>
             {s?.away && <div className="away-banner" role="status"><b>OVERSEAS.</b> You have been in uniform since {s.away.since}{s.away.where ? `, ${s.away.where}` : ''}. Your people answer your letters and keep your chair warm; there are no hours in the day for anything here until you come home, around {s.away.until}.</div>}
             {!Own && PAGE_ART[screen] && !s?.away && <Vignette key={`art-${screen}`} k={PAGE_ART[screen]} className="page-art" />}
-            {Own ? <Own /> : <>
+            <Fragment key={visit}>{Own ? <Own /> : <>
             {screen === 'house' && <HouseScreen id={houseId} />}
             {screen === 'dossier' && <DossierScreen id={person} />}
             {screen === 'board' && <BoardScreen />}
@@ -284,7 +289,7 @@ export function App() {
             {screen === 'ledger' && <LedgerScreen />}
             {screen === 'chronicle' && <ChronicleScreen />}
             {screen === 'backroom' && <BackRoomScreen />}
-            </>}
+            </>}</Fragment>
           </main>
           {!narrow && <aside className="paper" aria-label="The Morning Paper" inert={covered || undefined}>{paper}</aside>}
         </div>

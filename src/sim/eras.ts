@@ -21,6 +21,7 @@ import { activeInformant } from './informants';
 import { jail, releaseFromPrison } from './prison';
 import { makePerson } from './gen';
 import { practiseQuietly } from './trades';
+import { those, RACKETS } from './data/rackets';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const list = (xs: string[]) => xs.length <= 1 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`;
@@ -515,7 +516,7 @@ function newOutfit(c: Ctx, heritage: Heritage, hoodNames: string[], trade: 'coca
   const take = [...free, ...weak].slice(0, rng.int(2, 3));
   const o = foundOutfit(c, { kind: 'gang', heritage, boss: leader, men: men.slice(1), venues: take, cash: trade === 'heists' ? 4000 : 6000, hood });
   o.narcotics = trade !== 'heists';
-  for (const v of take) if (o.narcotics && ['bar', 'nightclub', 'storefront', 'pier', 'warehouse'].includes(v.kind)) v.racket = 'narcotics';
+  for (const v of take) { const drug = those('drugs').find((k) => RACKETS[k].hosts.includes(v.kind)); if (o.narcotics && drug) v.racket = drug; }
   w.metrics.newOutfits++;
   const where = w.hoods[hood].name;
   const text = trade === 'cocaine'

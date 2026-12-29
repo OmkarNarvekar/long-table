@@ -10,8 +10,9 @@ import { AGENCY_LABEL, addHeat, addOutfitHeat, addOutrage, casesAgainst, closeCa
 import { moveSentiment, venuesOf } from '../street';
 import { releaseFromPrison } from '../prison';
 import { fillSeat, payFor, touchHolds, vacate } from '../seats';
-import { UNIONS } from '../data/seats';
+import { isA, under } from '../data/rackets';
 import { JOB } from '../data/jobs';
+import { ext } from '../ext';
 import { makeJob } from '../jobs';
 import { deskAt, cap, cost, covers, mine, money, owes, paper as print, short, spend, answersFor, type Mine } from '../force/kit';
 import { raidOn } from '../force/precinct';
@@ -30,7 +31,7 @@ interface Ask {
 }
 const asSub = (p: Person, hint?: string): Sub => ({ key: String(p.id), label: nm(p), hint });
 const openIn = (w: W, oid: number, ok: (v: Venue) => boolean): Venue[] => w.venues.filter((v) => v.owner === oid && v.racket && !((v.closedUntil ?? 0) > w.day) && ok(v)).sort((a, b) => b.tier - a.tier || a.id - b.id);
-const trades = (s: Seat) => UNIONS.find((u) => u.key === s.key)?.rackets ?? [];
+const trades = (s: Seat) => under(s.key ?? '');
 const foes = (w: W, m: Mine, ok: (v: Venue) => boolean): Sub[] => rivals(w, m).map((o) => ({ o, n: openIn(w, o.id, ok).length })).filter((x) => x.n > 0).slice(0, 5).map((x) => ({ key: String(x.o.id), label: cap(x.o.name), hint: `${x.n} ${x.n === 1 ? 'place' : 'places'} he could reach` }));
 /** Somebody always finds out in the end, or does not. */
 const wind = (c: Ctx, m: Mine, o: Outfit, p: number, n: number): string => { if (!c.rng.chance(p)) return ''; (o.grudges ??= {})[m.o.id] = (o.grudges[m.o.id] ?? 0) + n; return ` ${cap(o.name)} know who asked for it.`; };
@@ -57,7 +58,7 @@ const ASKS: Ask[] = [
     run: (c, m, s, h) => { const n = payFor(c.w, s) * 10; m.o.cash += n; offOf(c.w, s).loan = { left: 12, per: Math.round(n * 1.2 / 12) }; (c.w.ledger ??= []).push({ day: c.w.day, line: 'a loan from the pension fund', amount: n }); return `${money(n)}, in a grip, from a room with a picture of a clipper ship. You signed for a mattress factory. It's ${money(Math.round(n * 1.2 / 12))} a month for a year, and ${called(s, h)} would like you to think about the widows.`; } },
   { key: 'books', kinds: ['union', 'ward', 'council'], size: 12, again: 120, label: 'Put a man of yours on the books', hint: 'A wage, a card and a reason to be up in the morning. He cools down, and he owes you.', subs: (w, m) => members(w, m.o).filter((q) => q.id !== m.p.id && !isInside(w, q) && (q.rank === 'associate' || q.rank === 'soldier') && (m.top || q.capo === m.p.capo || q.capo === m.p.id)).sort((a, b) => (b.heat ?? 0) - (a.heat ?? 0)).slice(0, 5).map((q) => asSub(q, (q.heat ?? 0) >= 25 ? 'the police know his name' : undefined)),
     run: (c, m, s, h, arg) => { const q = P(c.w, Number(arg))!; addHeat(q, -30); q.wealth += cost(c.w, 200); remember(c.w, q.id, m.p.id, { kind: 'debt', act: 'gave_work', w: 14 }); return `${nm(q)} is ${s.kind === 'union' ? 'a checker, second class' : 'an inspector of kerbs'}. ${He(q)} has a card with ${his(q)} photograph on it, and ${he(q)} has shown it to everybody, twice. When a policeman asks ${him(q)} what ${he(q)} does now, ${he(q)} can say.`; } },
-  { key: 'load', kinds: ['union'], size: 10, again: 100, label: 'Where the good loads are', hint: 'A checker with a pencil. There will be a truck on your board, and nobody else will know about it.', show: (_w, _m, s) => trades(s).includes('hijacking'),
+  { key: 'load', kinds: ['union'], size: 10, again: 100, label: 'Where the good loads are', hint: 'A checker with a pencil. There will be a truck on your board, and nobody else will know about it.', show: (_w, _m, s) => trades(s).some((r) => isA(r, 'trucks')),
     run: (c, m, s, h) => { const j = makeJob(c, JOB.truck, m.p, m.p.hood, 'tip', h.id); j.expires = c.w.day + 60; return `A checker wrote a number on a matchbook and left the matchbook. It's a truck, and what's in it, and where the driver stops for pie. It is on your board.`; } },
   // ---- the wards and City Hall
   { key: 'padlocks', kinds: ['ward'], size: 20, again: 60, label: 'Get the padlocks off', hint: 'Every place of yours in the ward that is shut opens tomorrow.', subs: undefined, block: (w, m, s) => (venuesOf(w, m.o).some((v) => s.hoods.includes(v.hood) && (v.closedUntil ?? 0) > w.day) ? undefined : 'Nothing of yours is shut in {his} ward.'),
@@ -198,6 +199,7 @@ export function askFor(c: Ctx, s: Seat, key: string, pay: string | undefined, ar
   }
   cool(w, `oa:${s.id}:${key}`, a.again);
   const text = a.run(c, m, s, h, t);
+  if (!a.free) ext.leaned(c, h.id, a.size, v.label);
   log(w, `${called(s, h)}: ${v.label.charAt(0).toLowerCase()}${v.label.slice(1)}${v.subs ? ` (${v.subs.find((x) => x.key === t)?.label})` : ''}. It was done.`, s.id);
   return text;
 }

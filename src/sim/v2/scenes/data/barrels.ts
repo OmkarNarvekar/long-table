@@ -10,7 +10,7 @@ import { Close, RING } from '../../../directors/close';
 import { Later, NotePart, PersonPart, SumPart } from '../../../directors/parts';
 import { die, wedding } from '../../../life';
 import { newcomer } from '../../../somebody';
-import { askedOf } from '../../../stories/kit';
+import { askedOf } from '../../../scenekit';
 import { makeThing } from '../../../things';
 import { He, nm } from '../../../text';
 import type { Person } from '../../../types';
@@ -87,7 +87,7 @@ export const BARRELS = new Story('v2_barrels', {
     offer: {
       stamp: 'THE STREET', art: 'car', with: ['driver', 'seller'],
       title: 'Six barrels, every other week',
-      words: `{driver} has found somebody. His name is {seller.name}, and he has a garage in {seller.hood} with nineteen barrels in it that say Glasgow on the side. They've never been to Glasgow. He wants them moved, six at a time, at night, by people who don't stop for a sandwich. It's worth {cut} to you, and {cut} again every month that it goes on.\n\n{driver} has seen the garage and shaken his hand. {driver.He} says that the stuff takes the varnish off a table, and that it's a compliment.`,
+      words: `{driver} has found somebody. His name is {seller.name}, and he has a garage in {seller.hood} with nineteen barrels in it that say Glasgow on the side. They've never been to Glasgow. He wants them moved, six at a time, at night, by people who don't stop for a sandwich. It's worth {cut} to you, and {cut} again every month that it goes on.\n\n{driver} has seen the garage and shaken hands on it. {driver.He} says that the stuff takes the varnish off a table, and that it's a compliment.`,
       answers: {
         taste: { say: `"All right. And somebody opens every barrel before it moves."`, hint: `A little less money, because it's slow. {driver} will complain about it.`, does: [new Earns('cut', 0.8, 'the barrels'), new Then('tuesday', [45, 90])], ends: `{driver} bought a tin cup and a hammer, and asked you how many nights a person was supposed to do this for. The first six barrels went out on Thursday. They tasted terrible in the ordinary way.` },
         take: { say: `"Tell him yes."`, hint: `All of the money, and no fuss.`, does: [new Earns('cut', 1, 'the barrels'), new Then('tuesday', [45, 90])], ends: `The first six went out on Thursday. The truck was back before the milk, {seller} paid in fives, and he'd put a bow on them.` },

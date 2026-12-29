@@ -2,7 +2,7 @@
 // ground and what each will take, and whatever is going on now. Everything he can do about any of it is a Choice, and the same list is
 // read again when he presses one (cmds.ts), so the page can never offer what the engine would refuse.
 import type { ForceSide, Person, Seat, World } from '../types';
-import type { PersonRef } from '../viewtypes';
+import type { CastRow, PersonRef } from '../viewtypes';
 import { fmtMonth, yearOf } from '../calendar';
 import { P } from '../world';
 import { He, he, him, his, nm, numberWord } from '../text';
@@ -31,6 +31,8 @@ export interface DeskView {
   /** What he is waiting on the player for. */
   flag?: Flag;
   places?: string; rows: { k: string; v: string; tone?: 'blood' | 'law'; tip?: string }[]; trust?: { n: number; word: string; tip?: string }; notes: string[]; groups: DeskGroup[];
+  /** The other people in what he is asking. */
+  cast?: CastRow[];
 }
 export interface ForceView {
   /** Why there is nothing he can do on this page today. */

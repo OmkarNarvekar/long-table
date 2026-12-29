@@ -11,6 +11,7 @@ import { boss, me, type World } from '../../kit';
 import { by, byName, Credit, Crosses, Did, Jots, Leans, local, Money, Shop, Shuts, sum } from '../results';
 import { first, honestOf, hooks, side } from '../state';
 import { settled } from '../shop';
+import { wasAsked, whoCould } from '../../room';
 
 export interface DeckDef extends CardDef { years?: readonly [number, number]; when?: (w: World) => boolean }
 /** What the shop has in it: something to eat, something that people can't do without, or anything on a shelf at all. */
@@ -25,6 +26,8 @@ const kin = (o: object = {}) => new Close([RING.siblings, RING.children, RING.si
 const rivalIs = (by_?: (s: Stage) => number | undefined, hard = 46) => (s: Stage) => { const x = first(s.w); if (x) x.rival = { name: s.rng.pick(['the Bargain Corner', 'Three Brothers', 'the New Economy', 'the Penny Wise']), hard, ...(by_ ? { by: by_(s) } : {}) }; };
 
 
+/** Somebody who could have a word at City Hall, if he knows anybody. */
+const hall = (s: Stage) => whoCould(s.c, 'hall', me(s.w).hood)[0];
 export const DECK: Record<string, DeckDef> = {
   sacks: {
     cast: { man: local({ ...adult(24, 60) }), save: sum(48) }, when: stocks, stamp: 'THE BACK DOOR', art: 'car', every: 70, weight: 1.2,
@@ -48,6 +51,7 @@ export const DECK: Record<string, DeckDef> = {
     answers: {
       pay: { say: `Put {box} in the other hand.`, cost: 'box', hint: `He'd go away, and he'd be back at Christmas.`, does: [Crosses('Paid an inspector to like the drains.', 'man'), new Leans('city', 3)], ends: `"They're very good drains," he said.` },
       wait: { say: `"Then I'd like that in writing."`, hint: `It could be three weeks. City Hall may think more of you, or less.`, goes: [{ when: (s) => (honestOf(s.w)?.sides.city ?? 0) > 52 || !!honestOf(s.w)?.had.papers, does: [new Leans('city', 3), Did('Has never paid a man for a piece of paper.')], ends: `He began to write, and got as far as your name. Then he stopped, and looked at it. Somebody downtown had mentioned it. "It's probably only a smell," he said.` }, { odds: by('presence', 0.2), does: [Did('Has never paid a man for a piece of paper.')], ends: `He'd run out of forms. He'd come back with one. That was some time ago.` }, { does: [new Shuts(20), new Leans('city', -4), Did('Shut for three weeks sooner than pay an inspector.')], ends: `It took you twenty days, a new pipe, and four visits to a room with one chair in it. When you opened again there was a queue, because people like to know what it was.` }] },
+      ring: { say: `"You'd better ring the office. I'll give you a name."`, if: (s) => !!hall(s), hint: `Somebody you know could see to it. It's one more thing that they've done for you.`, does: [(s) => { const h = hall(s); if (h) wasAsked(s.c, h.key, 'hall', 'Rang the office about an inspector'); }, new Leans('city', 1)], ends: `He rang from your telephone, and listened, and said "Yes, sir" three times. He put his hat on the right way up. They were very good drains, he said.` },
       fix: { say: `Take your coat off, and ask him to show you.`, hint: `There might be something wrong with the drains.`, cost: ['box', 0.5], does: [new Leans('city', 6), new Shop(2)], ends: `There was something wrong with the drains. You were both down there for an hour and a half. He turned out to know a great deal about it, and to have nobody to tell.` },
     },
   },

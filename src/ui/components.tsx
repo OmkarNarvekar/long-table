@@ -1,13 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import type { TradeView, PersonRef, DeadRow } from '../sim/viewtypes';
+import type { CastRow, TradeView, PersonRef, DeadRow } from '../sim/viewtypes';
 import type { NamedRef } from '../sim/who';
 import { TRAITS } from '../sim/data/traits';
 import { HOODS } from '../sim/data/places';
 
 // ---------------------------------------------------------------- navigation
 
-export type Screen = 'house' | 'board' | 'dossier' | 'city' | 'rackets' | 'family' | 'work' | 'seats' | 'law' | 'war' | 'yard' | 'threads' | 'ledger' | 'chronicle' | 'backroom' | 'mywars' | 'shop' | 'day' | 'chairs' | 'outfits' | 'town';
+export type Screen = 'house' | 'board' | 'dossier' | 'city' | 'rackets' | 'family' | 'work' | 'seats' | 'law' | 'war' | 'yard' | 'threads' | 'ledger' | 'chronicle' | 'backroom' | 'mywars' | 'shop' | 'books' | 'day' | 'chairs' | 'outfits' | 'town';
 /** The story of something the player just did, shown as a letter in the middle of the page. */
 export interface StoryLetter { title: string; text: string; art?: string; stamp?: string }
 export interface Nav { screen: Screen; person?: number; /** `at` says where on the page the link leads, by the names of a tab, a fold, or both: see `useSpot` */ go: (s: Screen, person?: number, at?: string[]) => void; spot?: string[]; toast: (msg: string) => void; refresh: () => void; tick: number; letter: (l: StoryLetter) => void; epilogue: () => void; /** opens the file on a big score */ score: (job: number) => void;
@@ -242,6 +242,7 @@ export const GLOSSARY: Record<string, { title: string; body: ReactNode }> = {
   screws: { title: 'The guards', body: <>The men who walk the doors. One on your side counts for your outfit where he walks: your people carry more weight there and are watched less. Some can't be bought, and some are bought already.</> },
   guard: { title: 'Guard', body: <>How much he holds back. While it stands high he raises nothing of his own and a request is less likely to go well. It comes down as the talk goes well.</> },
   temper: { title: 'Temper', body: <>How sore he is. The higher it stands, the worse a request goes.</> },
+  whosin: { title: 'Who\'s in this', body: <>Everybody who is named here is real and lives in the city. Click a name for his page: what he does, who he runs with, and what he thinks of you. Do somebody a good turn and he remembers it, and so does the relative that it was for, which makes him easier to bring in. If a relative isn't named, he's only passing through and there's nobody to look up.</> },
   rumour: { title: 'Rumour', body: <>News travels through people, and each telling can blur it. Your version of a killing and the street's version may differ, and the street's version is the one that shapes <T k="respect">respect</T>.</> },
 };
 
@@ -510,6 +511,12 @@ export function Named({ text, who, seen, link, fmt = (s: string) => s }: { text:
   }
   out.push(<PlacedText key={`p${k++}`} text={t.slice(last)} />);
   return <>{out}</>;
+}
+
+/** The people in a letter or a story, each with the way to his page. */
+export function WhosIn({ cast }: { cast?: CastRow[] }) {
+  if (!cast?.length) return null;
+  return <div className="whosin"><span className="small-caps"><T k="whosin" /></span>{cast.map((r) => <div key={r.ref.id}><PersonLink p={r.ref} /> <span className="small ink2">{r.line}</span></div>)}</div>;
 }
 
 export function Loading({ what = 'Fetching the file' }: { what?: string }) { return <div className="loading">{what}…</div>; }

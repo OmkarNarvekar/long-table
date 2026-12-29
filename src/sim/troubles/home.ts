@@ -11,6 +11,7 @@ import { inmates, prisonShort } from '../prison';
 import { addHeat as hoodHeat } from '../street';
 import { He, His } from '../text';
 import { booked, CITY, civilian, CLERGY, free, friendIn, houseMoney, inLife, isYou, kinWord, money, oddsOf, onWhen, ourHouse, overHisHead, pick, placeOf, POLICE, price, sinceWhen, theirs, Theirs, titled, Yours, yours, type KindDef, type Z } from './kit';
+import { isA } from '../data/rackets';
 
 const adultKin = (c: Ctx, p: Person, ok: (k: Person) => boolean) => closeKin(c.w, p).filter((k) => isAlive(k) && k.id !== p.id && ok(k));
 const jailMonths = (d: number) => `${['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven'][Math.min(11, Math.max(1, Math.round(d / 30.4)))]} months`;
@@ -484,7 +485,7 @@ const drafted: KindDef = {
     },
     {
       key: 'pier', size: 'large',
-      can: (z, h) => h.role === 'unionman' || (inLife(h) && (h.rank !== 'associate') && z.w.venues.some((v) => v.owner === h.outfitId && (v.kind === 'pier' || v.racket === 'docks'))),
+      can: (z, h) => h.role === 'unionman' || (inLife(h) && (h.rank !== 'associate') && z.w.venues.some((v) => v.owner === h.outfitId && (v.kind === 'pier' || isA(v.racket, 'waterfront')))),
       label: () => '"A man loading ships for the Navy does not get on one."',
       hint: () => 'A card and a hook. Essential work, stamped by the government.',
       able: (z) => `can get ${z.about.first} a card on the Navy pier, where they do not draft`,

@@ -6,7 +6,7 @@ import { yearOf, dateOf } from '../calendar';
 import { age, has, hatred, houseMembers, isAlive, isJailed, isLawman, kinLabel, P } from '../world';
 import { infl } from '../kit';
 import { prisonShort } from '../prison';
-import { parish } from '../stories/kit';
+import { parish } from '../scenekit';
 import { shopsOf } from '../proprietors';
 import { rankValue } from '../outfits';
 import { isFriend } from '../ties';

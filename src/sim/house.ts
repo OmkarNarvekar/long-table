@@ -4,12 +4,14 @@
 // Only so many can be in hand at once, whatever the player holds, which is what lets a small crew live well on three places.
 //
 // `houseCalc` is the one sum behind the money, the page and the forecast, so the three cannot disagree.
-import type { HouseBook, Outfit, Person, SkillKey, Venue, World } from './types';
+import type { HouseBook, Outfit, Person, RacketKind, SkillKey, Venue, World } from './types';
 import { dateOf, fmtMonth, YEAR, yearOf } from './calendar';
 import { RACKETS } from './data/rackets';
+import { LABELS, WORDS, type Racket, type TradeSort } from './data/rackets/kit';
+import { UNIONS } from './data/seats';
 import {
-  BACK, CROWD, CROWDS, FIT_KEYS, FITS, GROW, FIT_FULL, FIT_GROUPS, FIT_HEAT_LEAST, FIT_IDLE, fitWorth, FULL_COST, FULL_FROM, FULL_KEEP, grown, HIS_WAY, LINK_TAKE, OVER_COST, ORDERS, RIVAL_MOST, RIVAL_TRADE, SPECS, TIMES, LINKS, MAX_LINKS, NAME_NEEDS, NAMES, POST, POST_PAY, CONN_PAY, DRILL, POSTS, REGULARS, SORT, SPORTING, STEWARD_LEVELS, WAYS,
-  type Crowd, type Fit, type FitGroup, type NameKind, type Orders, type Setup, type SpecDef, type Post, type TradeSort, type Way,
+  BACK, CROWD, CROWDS, FIT_KEYS, FITS, GROW, FIT_FULL, FIT_GROUPS, FIT_HEAT_LEAST, FIT_IDLE, fitWorth, FULL_COST, FULL_FROM, FULL_KEEP, grown, HIS_WAY, LINK_TAKE, OVER_COST, ORDERS, RIVAL_MOST, RIVAL_TRADE, SPECS, LINKS, MAX_LINKS, NAME_NEEDS, NAMES, POST, POST_PAY, CONN_PAY, DRILL, POSTS, STEWARD_LEVELS, WAYS,
+  type Crowd, type Fit, type FitGroup, type NameKind, type Orders, type Setup, type SpecDef, type Post, type Way,
 } from './data/houses';
 import { AGAINST, BEAT_DAYS, does, NIGHT_KEYS, NIGHT_REST, nightFits, NIGHTS, SIDE_CROWD, SIDE_KEYS, sideFits, SIDES, SIDES_FREE, termsFor, TRY_REST, type After, type Against, type Effect, type Night, type Side, type Term } from './data/houses2';
 import { chron, has, hoursFor, isAlive, isInside, noHours, P, skill, spendHours, type Ctx } from './world';
@@ -33,7 +35,7 @@ export const PLAIN = { cond: 50, reg: 40 };
 export const houseHooks: { raise?: (c: Ctx, kind: string, ctx: Record<string, string | number>) => void } = {};
 
 export const inHand = (v: Venue): boolean => !!v.book?.on;
-export const sortOf = (v: Venue): TradeSort => (v.racket ? SORT[v.racket] : 'counter');
+export const sortOf = (v: Venue): TradeSort => (v.racket ? RACKETS[v.racket].sort : 'counter');
 
 // ---------------------------------------------------------------- running a house: the man
 
@@ -120,7 +122,7 @@ export const handsUsed = (w: World): Venue[] => { const o = me(w)?.outfitId; ret
 export const postRoom = (_v: Venue): number => POSTS.length;
 /** The player can put in as many improvements as he can pay for. A man left to it stops when he runs out of ideas, and a better one has more of them. */
 const hisRoom = (v: Venue, m: Person): number => v.tier + 1 + stewardOf(m);
-export const fits = (v: Venue, k: Fit): boolean => { const f = FITS[k]; return !!f && (!f.after || !!v.book?.fit.includes(f.after)) && (!f.kinds || f.kinds.includes(v.kind)) && (!f.rackets || (!!v.racket && f.rackets.includes(v.racket))) && (!f.sorts || f.sorts.includes(sortOf(v))) && (!f.front || v.front); };
+export const fits = (v: Venue, k: Fit): boolean => { const f = FITS[k]; return !!f && (!f.after || !!v.book?.fit.includes(f.after)) && (!f.kinds || f.kinds.includes(v.kind)) && (!f.rackets || (!!v.racket && f.rackets.includes(v.racket))) && (!f.asks || (!!v.racket && !!RACKETS[v.racket].uses?.includes(k))) && (!f.sorts || f.sorts.includes(sortOf(v))) && (!f.front || v.front); };
 /** Has anybody invented it? */
 const made = (w: World, k: Fit): boolean => yearOf(w.day) >= (FITS[k].from ?? 0);
 /** How many times it has been done: 0 if it isn't there. */
@@ -179,7 +181,7 @@ function setupOf(w: World, v: Venue, b: HouseBook, mgr: Person | undefined, at: 
   return { racket: v.racket!, crowd: b.crowd, fit: b.fit, pace: pace > 1 ? 'squeeze' : pace < 1 ? 'quiet' : 'steady', cond: at.cond, reg: at.reg, links: a.links.length, linked: a.links.map((l) => l.v.racket!), book: n('book'), floor: n('floor'), door: n('door'), deal: n('deal'), street: n('street'), sides: sidesOf(v, b).length, grade: b.fit.reduce((x, k) => Math.max(x, gradeOf(b, k)), 0), full: POSTS.filter((k) => atPost(w, b, k, a.out)).length >= 4, level: mgr ? stewardOf(mgr) : 0 };
 }
 /** The specialities this trade could have. */
-const specsFor = (v: Venue): SpecDef[] => SPECS.filter((d) => v.racket && (!d.sort || d.sort === SORT[v.racket]) && (!d.rackets || d.rackets.includes(v.racket)));
+const specsFor = (v: Venue): SpecDef[] => SPECS.filter((d) => v.racket && (!d.sort || d.sort === RACKETS[v.racket].sort) && (!d.rackets || d.rackets.includes(v.racket)));
 const specOf = (v: Venue, s: Setup): SpecDef | undefined => specsFor(v).filter((d) => d.needs.every((x) => x.ok(s))).sort((a, b) => b.take - a.take)[0];
 
 interface Sum { take: number; heat: number; wear: number; care: number; gain: number; loss: number; upkeep: number; respect: number; lines: HouseLine[] }
@@ -189,18 +191,18 @@ interface State { cond: number; reg: number }
 const told = (x: Person): number => (x.conn ? TOLD : 1);
 export function houseCalc(w: World, v: Venue, b: HouseBook, mgr: Person | undefined, at: State = b, a: Around = around(w, v), pace: { take: number } = paceOfPlace(v)): Sum {
   const out = a.out;
-  const sort = sortOf(v), lines: HouseLine[] = [];
+  const words = WORDS[sortOf(v)], lines: HouseLine[] = [];
   let take = 1, heat = 1;
   const mul = (label: string, f: number, tip: string) => { take *= f; if (Math.abs(f - 1) >= 0.005) lines.push({ label, pct: Math.round((f - 1) * 100), tip }); };
   mul('Condition', 0.75 + at.cond / 200, 'An ordinary place is at 50. Every 10 points are worth 5% of the take, up or down.');
-  mul(REGULARS[sort], 0.8 + at.reg / 200, 'An ordinary place is at 40. Every 10 points are worth 5% of the take, up or down.');
+  mul(words.regulars, 0.8 + at.reg / 200, 'An ordinary place is at 40. Every 10 points are worth 5% of the take, up or down.');
   const on = b.on;
   const level = on && mgr ? stewardOf(mgr) : 0, way = on ? wayOf(mgr) : undefined;
   let wear = 3, care = 3, gain = 1 + (at.cond - 50) / 25, loss = 1, respect = 0, extra = 0;
   if (on) {
-    if (b.crowd === 'block') { mul(CROWD.block.label[sort], 0.94, CROWD.block.hint); heat *= 0.67; gain += 0.6; respect += 0.25; }
-    if (b.crowd === 'sport') { mul(CROWD.sport.label[sort], v.racket && SPORTING.includes(v.racket) ? 1.15 : 1.06, CROWD.sport.hint); heat *= 1.25; wear *= 1.2; }
-    if (b.crowd === 'quality') { mul(CROWD.quality.label[sort], lim(0.72 + (w.hoods[v.hood].wealth - 1) * 0.09 + (at.cond >= 65 ? 0.18 : 0), 0.7, 1.26), CROWD.quality.hint); gain -= 0.4; }
+    if (b.crowd === 'block') { mul(words.crowd.block, 0.94, CROWD.block.hint); heat *= 0.67; gain += 0.6; respect += 0.25; }
+    if (b.crowd === 'sport') { mul(words.crowd.sport, v.racket && RACKETS[v.racket].sporting ? 1.15 : 1.06, CROWD.sport.hint); heat *= 1.25; wear *= 1.2; }
+    if (b.crowd === 'quality') { mul(words.crowd.quality, lim(0.72 + (w.hoods[v.hood].wealth - 1) * 0.09 + (at.cond >= 65 ? 0.18 : 0), 0.7, 1.26), CROWD.quality.hint); gain -= 0.4; }
     if (level) { extra += 0.03 * level; lines.push({ label: mgr!.id === w.player.charId ? 'You know how to run it' : `${first(mgr!)} knows how to run it`, pct: 3 * level, tip: '3% for each step from green to master.' }); }
     if (way === 'bookman') { extra += 0.05; lines.push({ label: 'A careful bookkeeper', pct: 5, tip: 'His way with a house. Nothing is kept back, either.' }); }
     const bk = atPost(w, b, 'book', out), fl = atPost(w, b, 'floor', out), dr = atPost(w, b, 'door', out);
@@ -246,7 +248,7 @@ export function houseCalc(w: World, v: Venue, b: HouseBook, mgr: Person | undefi
   }
   take *= 1 + extra;
   if (on && b.auto && take > 1) { const was = take; take = 1 + (take - 1) * HIS_WAY[level]; lines.push({ label: mgr ? `${first(mgr)} runs it, not you` : 'Nobody runs it', pct: Math.round((take / was - 1) * 100), tip: 'A man gets between 35% and 65% of the extra out of a place, going by how good he is at running one. You would get all of it.' }); }
-  const t = on && v.racket ? TIMES[v.racket] : undefined;
+  const t = on && v.racket ? RACKETS[v.racket].season : undefined;
   if (t && t.up.includes(a.month)) mul('A good time of year', 1 + t.n, t.line);
   else if (t && t.down.includes(a.month)) mul('A slow time of year', 1 - t.n, t.line);
   if (pace.take > 1) { wear *= 1.8; loss += 3.5; } else if (pace.take < 1) { wear *= 0.6; gain += 0.8; }
@@ -367,7 +369,7 @@ function hisWay(c: Ctx, v: Venue) {
   const { w } = c, b = v.book!, m = runner(w, v);
   if (!b.auto || !isAlive(m)) return;
   b.back = b.auto === 'build' && built(b) < hisRoom(v, m) ? 2 : 1;
-  b.crowd = b.auto === 'quiet' ? 'block' : stewardOf(m) < 1 ? 'any' : v.racket && SPORTING.includes(v.racket) ? 'sport' : w.hoods[v.hood].wealth >= 4 && b.cond >= 65 ? 'quality' : b.crowd === 'quality' ? 'any' : b.crowd;
+  b.crowd = b.auto === 'quiet' ? 'block' : stewardOf(m) < 1 ? 'any' : v.racket && RACKETS[v.racket].sporting ? 'sport' : w.hoods[v.hood].wealth >= 4 && b.cond >= 65 ? 'quality' : b.crowd === 'quality' ? 'any' : b.crowd;
   if (!(w.player.delegate?.street && me(w).rank === 'boss')) {
     if (b.auto === 'quiet') v.pace = 'quiet';
     else if (b.auto === 'earn') v.pace = v.heat > 40 ? undefined : v.pace === 'squeeze' ? (b.reg > 42 && b.cond > 42 ? 'squeeze' : undefined) : b.reg > 62 && b.cond > 58 ? 'squeeze' : undefined;
@@ -623,7 +625,7 @@ export const growCost = (w: World, v: Venue): number => Math.round((GROW.cost * 
 function growBar(w: World, v: Venue): string | undefined {
   const b = v.book!;
   if (v.tier >= 3) return 'It is as big as it can get.';
-  if (b.cond < GROW.cond || b.reg < GROW.reg) return `It has to be worth it first: condition at ${GROW.cond}, and ${REGULARS[sortOf(v)].toLowerCase()} at ${GROW.reg}.`;
+  if (b.cond < GROW.cond || b.reg < GROW.reg) return `It has to be worth it first: condition at ${GROW.cond}, and ${WORDS[sortOf(v)].regulars.toLowerCase()} at ${GROW.reg}.`;
   if ((v.turning ?? 0) > w.day) return 'It is shut already.';
   if (b.till + me(w).wealth < growCost(w, v)) return 'Not enough put by.';
   return undefined;
@@ -676,7 +678,7 @@ const weeks = (days: number) => { const n = Math.max(1, Math.round(days / 7)); r
 export function inHandView(w: World, id: number): InHandView | undefined {
   const v = w.venues.find((x) => x.id === id), pl = me(w);
   if (!v || !pl || !mayRun(w, v) || !v.racket) return undefined;
-  const mgr = runner(w, v), sort = sortOf(v), on = !!v.book?.on, b = v.book ? { ...v.book } : { ...blank(w), on: false };
+  const mgr = runner(w, v), words = WORDS[sortOf(v)], { season } = RACKETS[v.racket], on = !!v.book?.on, b = v.book ? { ...v.book } : { ...blank(w), on: false };
   const usual = usualGross(w, v), base = usual / houseFactors(w, v, mgr).take;
   const out = outNow(w), live: HouseBook = { ...b, on: true, auto: undefined }, pace = paceOfPlace(v);
   // a place that ticks over is shown as it would be the day it was taken in hand
@@ -695,15 +697,15 @@ export function inHandView(w: World, id: number): InHandView | undefined {
   const purse = b.till + pl.wealth;
   const could = LINKS.filter((l) => l.a === v.racket || l.b === v.racket).map((l) => (l.a === v.racket ? l.b : l.a));
   return {
-    id: v.id, name: v.name, hood: w.hoods[v.hood].name, racket: RACKETS[v.racket].label, tier: v.tier, on, locked: whyNot(w, v),
+    id: v.id, name: v.name, hood: w.hoods[v.hood].name, racket: RACKETS[v.racket].label, told: toldOf(w, v.racket), tier: v.tier, on, locked: whyNot(w, v),
     shut: (v.closedUntil ?? 0) > w.day ? `It is padlocked, for about ${weeks(v.closedUntil! - w.day)}. The sums are for when it opens.` : (v.turning ?? 0) > w.day ? `Nothing comes in for about ${weeks(v.turning! - w.day)}, while the work is done. The sums are for after that.` : undefined,
     hands: { used: handsUsed(w).length, max: handsFor(pl) },
     base: near10(base), take: near10(usual), pct: Math.round(k.take * 100), heat: Math.round(k.heat * pace.heat * 100), lines: k.lines, pace: v.pace ?? 'steady',
-    cond: Math.round(b.cond), reg: Math.round(b.reg), regLabel: REGULARS[sort], till: Math.round(b.till), upkeep: near10(base * k.upkeep),
+    cond: Math.round(b.cond), reg: Math.round(b.reg), regLabel: words.regulars, till: Math.round(b.till), upkeep: near10(base * k.upkeep),
     trend: { cond: now.cond, reg: now.reg }, year: now.take, net: near10(now.net), past: b.hist.slice(),
     mgr: mgr ? { ref: ref(w, mgr), you: mgr.id === pl.id, pit: mgr.id === v.pit, level, word: STEWARD_LEVELS[level].word, next: level < 3 ? STEWARD_LEVELS[level + 1].at : undefined, xp: Math.floor(houseXp(mgr)), way } : undefined,
     back: BACK.map((x, i) => ({ key: i, label: x.label, hint: x.hint, on: b.back === i, d: i === b.back ? 0 : worth({ back: i }) })),
-    crowd: CROWDS.map((x) => ({ key: x, label: CROWD[x].label[sort], hint: CROWD[x].hint, on: b.crowd === x, d: x === b.crowd ? 0 : worth({ crowd: x }) })),
+    crowd: CROWDS.map((x) => ({ key: x, label: words.crowd[x], hint: CROWD[x].hint, on: b.crowd === x, d: x === b.crowd ? 0 : worth({ crowd: x }) })),
     posts: POSTS.map((x) => { const p = P(w, b.posts[x]); return { key: x, label: POST[x].label, hint: POST[x].hint, word: POST[x].word, who: p ? { ref: ref(w, p), n: skill(p, POST[x].skill), out: !atPost(w, b, x, out), conn: !!p.conn, long: stoodLong(w, p), ...schooling(w, v, x, p) } : undefined, open: mineNow && (!!p || held < postRoom(v)), men: [...men(x), ...hired(x)].map((y) => ({ ref: ref(w, y), n: skill(y, POST[x].skill), conn: y.outfitId === null ? (y.cutout && !y.cutout.done ? 'your deniable' : jobOf(y)) : undefined, d: p ? undefined : worth({ posts: { [x]: y.id } }) })) }; }),
     postRoom: postRoom(v), refused: refusers(w, v, near).map((x) => ({ ref: ref(w, x.p), why: x.why })),
     groups: (Object.keys(FIT_GROUPS) as FitGroup[]).map((g) => ({ key: g, label: FIT_GROUPS[g].label, hint: FIT_GROUPS[g].hint })),
@@ -733,7 +735,7 @@ export function inHandView(w: World, id: number): InHandView | undefined {
     could: [...new Set(could)].filter((x) => !a.links.some((l) => l.v.racket === x)).map((x) => ({ label: RACKETS[x].label, line: LINKS.find((l) => (l.a === x && l.b === v.racket) || (l.b === x && l.a === v.racket))!.line })),
     auto: b.auto, orders: his ? (Object.keys(ORDERS) as Orders[]).map((x) => ({ key: x, label: ORDERS[x].label, hint: ORDERS[x].hint, on: b.auto === x })) : [],
     specs: specsFor(v).map((d) => ({ key: d.key, label: d.label, desc: d.desc, on: mineNow && d === best, needs: d.needs.map((x) => ({ label: x.label, ok: x.ok(set) })) })).sort((x, y) => Number(y.on) - Number(x.on) || y.needs.filter((n) => n.ok).length / y.needs.length - x.needs.filter((n) => n.ok).length / x.needs.length),
-    rivals: a.rivals, time: TIMES[v.racket] ? { up: TIMES[v.racket]!.up, down: TIMES[v.racket]!.down, n: Math.round(TIMES[v.racket]!.n * 100), line: TIMES[v.racket]!.line } : undefined, month: a.month,
+    rivals: a.rivals, time: season ? { up: season.up, down: season.down, n: Math.round(season.n * 100), line: season.line } : undefined, month: a.month,
     paces: (['quiet', 'steady', 'squeeze'] as const).map((x) => ({ key: x, label: PACE[x].label, hint: PACE[x].hint, on: (v.pace ?? 'steady') === x, d: near10(forecast(w, v, live, mgr, base, a, PACE[x]).net - now.net) })),
     grow: v.tier < 3 ? { cost: growCost(w, v), off: b.on ? growBar(w, v) : undefined, needs: { cond: GROW.cond, reg: GROW.reg }, days: GROW.days } : undefined,
     known: b.name ? { label: NAMES[b.name].label, hint: NAMES[b.name].hint } : undefined, best: b.best ?? 0, needs: NAME_NEEDS,
@@ -758,8 +760,13 @@ export function houseRows(w: World): HousesView | undefined {
       if (b.cond > 80 && b.reg > 75 && v.pace !== 'squeeze') want.push('it would stand a squeeze');
       if (v.heat > 45) want.push('it is hot');
     }
-    return { id: v.id, name: v.name, hood: w.hoods[v.hood].name, hoodId: v.hood, racket: RACKETS[v.racket!].label, on: !!b?.on && !b.auto, auto: b?.auto ? ORDERS[b.auto].label : undefined, spec: b?.on && !b.auto ? specOf(v, setupOf(w, v, b, m, b, around(w, v, out), paceOfPlace(v).take))?.label : undefined, take: near10(usualGross(w, v)), cond: Math.round(b?.cond ?? PLAIN.cond), reg: Math.round(b?.reg ?? PLAIN.reg), links: linksOf(w, v).length, mgr: m ? ref(w, m) : undefined, known: b?.name ? NAMES[b.name].label : undefined, want };
+    return { id: v.id, name: v.name, hood: w.hoods[v.hood].name, hoodId: v.hood, racket: RACKETS[v.racket!].label, told: toldOf(w, v.racket!), on: !!b?.on && !b.auto, auto: b?.auto ? ORDERS[b.auto].label : undefined, spec: b?.on && !b.auto ? specOf(v, setupOf(w, v, b, m, b, around(w, v, out), paceOfPlace(v).take))?.label : undefined, take: near10(usualGross(w, v)), cond: Math.round(b?.cond ?? PLAIN.cond), reg: Math.round(b?.reg ?? PLAIN.reg), links: linksOf(w, v).length, mgr: m ? ref(w, m) : undefined, known: b?.name ? NAMES[b.name].label : undefined, want };
   }).sort((a, b) => Number(b.on) - Number(a.on) || b.take - a.take || a.id - b.id);
   return { rows: rows.slice(0, 14), more: Math.max(0, rows.length - 14), hands: { used: handsUsed(w).length, max: handsFor(pl) }, orders: (Object.keys(ORDERS) as Orders[]).map((x) => ({ key: x, label: ORDERS[x].label, hint: ORDERS[x].hint, on: w.player.orders === x })), theirs: all.filter((v) => v.manager !== undefined && v.manager !== pl.id).length };
 }
 
+/** What a man would tell you about a racket: what it is, who looks after it, who comes for it, and the union it needs. */
+export function toldOf(w: World, k: RacketKind): string {
+  const r: Racket = RACKETS[k], unions = UNIONS.filter((u) => r.unions?.includes(u.key) && (u.opens ?? 0) <= yearOf(w.day)).map((u) => u.name);
+  return [r.blurb, ...r.is.map((l) => LABELS[l]), unions.length ? `${unions.length > 1 ? 'The unions with a say in it are' : 'The union with a say in it is'} the ${unions.join(', and the ')}.` : ''].filter(Boolean).join(' ');
+}

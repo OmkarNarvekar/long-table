@@ -1,6 +1,7 @@
 // The parts that a scene can have in it: a person, a place, a paper or an object, a reason. Each says who or what would do, and the casting
 // office (director/casting.ts) picks one that is free.
 import { Part, type Cast, type Ref } from '../director';
+import { VENUE_KINDS } from '../data/rackets';
 import { known } from '../somebody';
 import { an, he, He, him, his, His, nm, theirs } from '../text';
 import type { Person, Thing, Venue } from '../types';
@@ -26,7 +27,7 @@ const FORMS: Record<string, (p: Person, c: Ctx) => string> = {
   '': (p) => p.first, first: (p) => p.first, full: (p) => nm(p), last: (p) => p.last, name: (p) => `${p.first} ${p.last}`,
   he, He, him, his, His, theirs, self: (p) => (p.sex === 'm' ? 'himself' : 'herself'),
   man: (p) => (p.sex === 'm' ? 'man' : 'woman'), boy: (p) => (p.sex === 'm' ? 'boy' : 'girl'), son: (p) => (p.sex === 'm' ? 'son' : 'daughter'), father: (p) => (p.sex === 'm' ? 'father' : 'mother'),
-  brother: (p) => (p.sex === 'm' ? 'brother' : 'sister'), wife: (p) => (p.sex === 'm' ? 'husband' : 'wife'),
+  brother: (p) => (p.sex === 'm' ? 'brother' : 'sister'), wife: (p) => (p.sex === 'm' ? 'husband' : 'wife'), spouse: (p) => (p.sex === 'm' ? 'wife' : 'husband'),
   /** What he is to the player: nephew, sister's husband, man, friend. */
   kin: (p, c) => tieWord(c.w, c.w.people[c.w.player.charId], p),
   age: (p, c) => String(Math.floor(age(c.w, p))), role: (p) => `${an(p.role)} ${p.role}`, hood: (p, c) => c.w.hoods[p.hood]?.name ?? 'the neighbourhood', station: (p, c) => (c.w.hoods[p.hood]?.name ?? 'local').replace(/^The /, ''),
@@ -79,6 +80,13 @@ export class PlacePart extends Part {
   readonly optional: boolean;
   constructor(readonly want: Asks<Venue> = {}) { super(); this.optional = !!want.optional; }
   fits(c: Ctx, so: Cast): [Ref, number][] { return c.w.venues.filter((v) => !this.want.also || this.want.also(v, c, so)).map((v) => [v.id, this.want.better?.(v, c, so) ?? 1]); }
+  /** {shop} is its name, {shop.street} the street that it is on, {shop.kind} what sort of place it is. */
+  say(c: Ctx, who: Ref, form = '') {
+    const v = c.w.venues.find((q) => q.id === Number(who)); if (!v) throw new Error('a place that is not in the city');
+    const forms: Record<string, string> = { '': v.name, name: v.name, street: v.street, kind: VENUE_KINDS[v.kind]?.label ?? 'place', hood: c.w.hoods[v.hood]?.name ?? 'the neighbourhood' };
+    if (forms[form] === undefined) throw new Error(`a place can't be said as "${form}"`);
+    return forms[form];
+  }
 }
 /** A paper or an object that somebody made, once, and that is still about (things.ts). */
 export class ThingPart extends Part {

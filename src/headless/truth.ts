@@ -40,7 +40,8 @@ export function namedIn(w: World, text: string, ids: number[] = []): { ps: Perso
   return { ps: [...ps], ghosts };
 }
 
-export function audit(w: World, text: string, ids: number[] = []): Finding[] {
+/** `two`: it is told by one person about another, so a he or a she may be either of them. */
+export function audit(w: World, text: string, ids: number[] = [], two = false): Finding[] {
   const out: Finding[] = [];
   if (!text || text.length < 8) return out;
   ensureIndex(w);
@@ -52,10 +53,12 @@ export function audit(w: World, text: string, ids: number[] = []): Finding[] {
   const ss = text.split(/(?<=[.!?”"])\s+/);
   let last: Person | undefined;
   for (const s of ss) {
-    const here = cast.filter((p) => new RegExp(`(?<![\\p{L}])${p.first}(?![\\p{L}])`, 'u').test(s));
+    // "Elena's grandson Pietro has come home without his shoes" is about Pietro
+    const said = s.replace(/\p{Lu}[\p{L}'’]*['’]s (?=(?:[a-z]+ )?\p{Lu})/gu, '');
+    const here = cast.filter((p) => new RegExp(`(?<![\\p{L}])${p.first}(?![\\p{L}])`, 'u').test(said));
     const only = here.length === 1 ? here[0] : !here.length && last && /^["“]?(?:He|His|Him|She|Her)\b/.test(s) ? last : undefined;
     if (here.length === 1) last = here[0]; else if (here.length > 1) last = undefined;
-    if (!only) continue;
+    if (!only || (two && ids.some((id) => id !== only.id && id !== pl.id && w.people[id]?.sex !== only.sex))) continue;
     const after = here.length ? s.slice(s.indexOf(only.first)) : s;
     if (only.sex === 'f' ? MASC.test(after) && !MEN.test(s.replace(only.first, '')) : FEM.test(after) && !WOMEN.test(s.replace(only.first, ''))) out.push({ what: 'gender', why: `${only.first} is a ${only.sex === 'f' ? 'woman' : 'man'}`, text: s });
   }
@@ -81,7 +84,7 @@ export function watch(opts: { mixed?: boolean } = {}): Map<string, Seen> {
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const read = (w: World, where: string, text: string, ids: number[] = []) => {
     now = w;
-    for (const f of audit(w, text, ids)) { const k = `${f.what}|${f.why.replace(/^\S+ is/, '')}|${shape(w, f.text)}`, h = seen.get(k); if (h) h.n++; else seen.set(k, { ...f, where, rank: w.people[w.player.charId]?.rank ?? '', n: 1 }); }
+    for (const f of audit(w, text, ids, where.startsWith('table'))) { const k = `${f.what}|${f.why.replace(/^\S+ is/, '')}|${shape(w, f.text)}`, h = seen.get(k); if (h) h.n++; else seen.set(k, { ...f, where, rank: w.people[w.player.charId]?.rank ?? '', n: 1 }); }
     // only now that these words are read, because they were written with the old names
     if (opts.mixed && w.day - day > 15 || w.day < day) { day = w.day; if (opts.mixed) { if (!done.has(w)) done.set(w, new Set()); mix(w, rnd, done.get(w)!); } }
   };

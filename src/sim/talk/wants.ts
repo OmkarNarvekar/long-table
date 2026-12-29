@@ -14,7 +14,7 @@ import { friendsOf, rivalsOf } from '../ties';
 import { grantFavour } from '../favours';
 import { reconcile } from '../acts';
 import { infl } from '../kit';
-import { leaveLife } from '../stories/kit';
+import { leaveLife } from '../scenekit';
 import { handPlace, mayRun, mindBar } from '../ground';
 import { shopsOf } from '../proprietors';
 import { definingMemory } from '../hostility';

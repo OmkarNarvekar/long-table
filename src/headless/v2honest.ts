@@ -32,8 +32,8 @@ function comb(where: string, x: unknown): void {
 }
 const PLAN = ['together', 'alone', 'police', 'boss', 'pay', 'stand'], FROM = ['italian', 'irish', 'jewish', 'black', 'chinese'];
 /** Answers that are over the line. */
-const LINE = new Set(['v2_h_sacks:buy', 'v2_h_inspector:pay', 'v2_h_wages:two', 'v2_h_till:yes', 'v2_h_bid:fruit', 'v2_h_ration:buy', 'v2_h_fires:yes', 'v2_stand_visit:out', 'v2_stand_lamp:less', 'v2_stand_glasses:no', 'v2_stand_owe:no', 'v2_h_suits:sell']);
-const ours = (kind: string) => ['v2_h_', 'v2_env', 'v2_stand'].some((k) => kind.startsWith(k));
+const LINE = new Set(['v2_h_sacks:buy', 'v2_h_inspector:pay', 'v2_h_wages:two', 'v2_h_till:yes', 'v2_h_bid:fruit', 'v2_h_ration:buy', 'v2_h_fires:yes', 'v2_h_stand_visit:out', 'v2_h_stand_lamp:less', 'v2_h_stand_glasses:no', 'v2_h_stand_owe:no', 'v2_h_suits:sell']);
+const ours = (kind: string) => ['v2_h_', 'v2_env', 'v2_h_stand'].some((k) => kind.startsWith(k));
 
 for (let n = 0; n < lives; n++) {
   const h = new SimHost(), crook = n % 4 === 3, plan = PLAN[n % PLAN.length];
@@ -116,8 +116,8 @@ console.log(Object.entries(seen).filter(([k]) => !k.includes(':') && !k.includes
   for (const id of ids) all(id);
   const who = e.who, hurt = honestOf(w)!.shops[0].hands[0]?.id ?? e.allies[0].id;
   all('v2_envelope', { who, sum: 14 }); all('v2_env_window', { who }); all('v2_env_driver', { who, hurt }); all('v2_env_fire', { who }); all('v2_env_fire', { who, saved: 1 }); all('v2_env_mother', { who, mother: e.allies[1].id });
-  for (const honest of [false, true]) { w.pending = []; delete w.v2!.scenes; begin(c, STAND, { who }, 1); for (let i = 0; i < 9; i++) { for (const r of w.v2!.scenes!.open) if (r.next) { r.day = w.day; tellNext(c, r); } const d = w.pending.find((q) => q.kind.startsWith('v2_stand')); if (!d) break; comb(d.kind, [d.title, d.text, d.options.map((o) => [o.label, o.hint])]); const k = d.options.find((o) => (honest ? ['go', 'true_', 'ok'] : ['go', 'less', 'no', 'ok']).includes(o.key))!; tick(`told ${d.kind}`); comb(`${d.kind} after`, h.command({ c: 'decide', id: d.id, key: k.key } as never)); w.pending = []; } }
-  console.log(`every answer: ${missing.length ? `could not be cast here: ${missing.join(', ')}` : 'all of them told'}. The chair: ${Object.keys(seen).filter((k) => k.startsWith('told')).map((k) => k.slice(14)).join(', ')}`);
+  for (const honest of [false, true]) { w.pending = []; delete w.v2!.scenes; begin(c, STAND, { who }, 1); for (let i = 0; i < 9; i++) { for (const r of w.v2!.scenes!.open) if (r.next) { r.day = w.day; tellNext(c, r); } const d = w.pending.find((q) => q.kind.startsWith('v2_h_stand')); if (!d) break; comb(d.kind, [d.title, d.text, d.options.map((o) => [o.label, o.hint])]); const k = d.options.find((o) => (honest ? ['go', 'true_', 'ok'] : ['go', 'less', 'no', 'ok']).includes(o.key))!; tick(`told ${d.kind}`); comb(`${d.kind} after`, h.command({ c: 'decide', id: d.id, key: k.key } as never)); w.pending = []; } }
+  console.log(`every answer: ${missing.length ? `could not be cast here: ${missing.join(', ')}` : 'all of them told'}. The chair: ${Object.keys(seen).filter((k) => k.startsWith('told')).map((k) => k.slice(16)).join(', ')}`);
   comb('levers', Object.values(honestLevers.cheats).map((x) => [x.label, x.hint]));
 }
 bad += report(slips); process.exit(bad ? 1 : 0);

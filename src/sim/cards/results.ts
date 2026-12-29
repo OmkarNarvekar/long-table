@@ -1,6 +1,9 @@
 // What an answer can do. Each is a small object that does one thing, to whoever has the part; if nobody has it, nothing happens. A mechanic
 // adds its own by extending `Result`. What is too odd to be worth a name is a function, in the card.
-import { addHeat } from '../law';
+import { addSecret } from '../acts';
+import { grantFavour } from '../favours';
+import { addHeat, addOutfitHeat } from '../law';
+import { addHeat as hoodHeat, moveSentiment } from '../street';
 import type { ChronicleEntry, MemoryKind, Person } from '../types';
 import { chron, remember } from '../world';
 import { speak } from './say';
@@ -53,6 +56,46 @@ export class Learns extends Result {
 export class Heat extends Result {
   constructor(readonly by: number, readonly who: Who = 'you') { super(); }
   run(s: Stage) { for (const p of people(s, this.who)) addHeat(p, this.by); }
+}
+/** The player is given a sum, or a share of it. */
+export class Gain extends Result {
+  constructor(readonly sum: string, readonly share = 1) { super(); }
+  run(s: Stage) { s.you.wealth += Math.round(s.n(this.sum) / this.share); }
+}
+/** What his streets think of his outfit: respect, and fear. */
+export class Block extends Result {
+  constructor(readonly respect: number, readonly fear = 0) { super(); }
+  run(s: Stage) { if (s.you.outfitId !== null) moveSentiment(s.w, s.you.hood, s.you.outfitId, this.respect, this.fear); }
+}
+/** The police take an interest in his streets. */
+export class HoodHeat extends Result {
+  constructor(readonly by: number) { super(); }
+  run(s: Stage) { hoodHeat(s.w, s.you.hood, this.by); }
+}
+/** The law looks harder at his whole outfit. */
+export class OutfitHeat extends Result {
+  constructor(readonly by: number) { super(); }
+  run(s: Stage) { const o = s.you.outfitId === null ? undefined : s.w.outfits[s.you.outfitId]; if (o) addOutfitHeat(o, this.by); }
+}
+/** Somebody else goes up or down in his outfit. */
+export class Rises extends Result {
+  constructor(readonly who: Who, readonly by: number) { super(); }
+  run(s: Stage) { for (const p of people(s, this.who)) p.standing = within(p.standing + this.by, 0, 100); }
+}
+/** He owes the player a favour, one that can be called in from his page. (It is remembered as well.) */
+export class Marker extends Result {
+  constructor(readonly who: Who, readonly size: 'small' | 'large' | 'life', readonly what: string) { super(); }
+  run(s: Stage) { for (const p of people(s, this.who)) grantFavour(s.c, s.you, p, this.size, this.what); }
+}
+/** He works at something else from now on. */
+export class Works extends Result {
+  constructor(readonly who: Who, readonly role: string) { super(); }
+  run(s: Stage) { for (const p of people(s, this.who)) p.role = this.role; }
+}
+/** Something that he would rather nobody knew, and that the player does. */
+export class Secret extends Result {
+  constructor(readonly who: Who, readonly what: Parameters<typeof addSecret>[2]) { super(); }
+  run(s: Stage) { for (const p of people(s, this.who)) addSecret(s.w, p, this.what).knownBy.push(s.you.id); }
 }
 /** A line in the chronicle, about the player and these. */
 export class Written extends Result {

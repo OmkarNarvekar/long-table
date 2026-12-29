@@ -18,6 +18,7 @@ import { arrive, envelopeMonth, envelopeView, ENVELOPE_CARDS } from './envelope'
 import './results';
 import { draws, hire, isShut, limit, open, rate, seats, settled, share, shopActs, shopMonth, tradeOf, wayOf, weather, need, worth } from './shop';
 import { did, first, honestOf, hooks, isHonest, jotShop, named, side } from './state';
+import { CROOKED } from '../crooked';
 import { fresh } from './fresh';
 import { fade, invite } from './table';
 import type { Side } from './types';
@@ -26,12 +27,11 @@ import type { Side } from './types';
 
 addWords({ thing: (s: Stage) => hooks(s.w).find((h) => h.knows === s.p('who')?.id)?.t ?? 'Something you did.', shopname: (s: Stage) => first(s.w)?.name ?? 'the shop' });
 
-/** Letters that belong to the other trade: the Corner's, the night's, and errands for people with a boss. */
-const CROOKED = /^(cn_|v2_carry|v2_begin|v2_gate|v2_taken|v2_teach|pl_|of_|op_|war|faction|commission|st_(tribute|kick_up|envelope_run|bathtub|drive_the_old_man|big_hit|legal_fund|sit_down|sent_for|out_of_town|alibi|pushcarts|dirty_cop|rival_drink|merchant_loan|hours|bail|cousin|nephew|old_friend)|sly_|v2_barrels|v2_job|job_)/;
 const HIS_OWN: StandIn = { takes: (c, s) => isHonest(c.w) && CROOKED.test(s.id) };
 
 class HonestLife extends SubDirector {
   readonly name = 'the honest life';
+  readonly claim = 2;
   scenes(): Scene[] { return [...HAPPENINGS, ...ENVELOPE_CARDS, ...STAND.scenes()]; }
   standIns(): StandIn[] { return [HIS_OWN]; }
   ready(c: Ctx) { const h = honestOf(c.w); return isHonest(c.w) && !!first(c.w) && free(c.w, me(c.w)) && c.w.day - h!.since > 50 && c.w.day - (h!.had.last ?? -99) > 55; }

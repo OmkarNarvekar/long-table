@@ -1,6 +1,8 @@
 // The Family in v2: the house cut open, and behind it the Upstairs, the gangs, who runs what, and who comes after. The base game's
 // own page (the chart, the money, the factions) is a tab of it.
 import type { clubView } from '../../sim/v2/views';
+import type { slipsView } from '../../sim/v2/slips/slips';
+import './cover/cover.css';
 import type { officeView } from '../../sim/v2/office';
 import type { gangsView } from '../../sim/v2/affiliates';
 import type { heirsView } from '../../sim/v2/inherit';
@@ -35,6 +37,13 @@ export function V2Family() {
   );
 }
 
+/** Who's in the consigliere's book, and why. */
+function Slips() {
+  const v = usePage<NonNullable<ReturnType<typeof slipsView>>>('slips'); if (!v || (!v.list.length && !v.used.length)) return null;
+  return <><div className="tab-label"><span><W k="slips">WHO OWES YOU</W></span><span>{count(v.n, 'favour')}</span></div>
+    <div className="cv-slips">{v.list.map((x) => <div key={x.id} className="cv-slip">{v.refs[x.who] ? <PersonLink p={v.refs[x.who]} /> : 'Somebody'}, {x.y}<small>{typo(x.label)}. {typo(x.why)}.</small><small>Good for: {x.can.join(', ').toLowerCase()}</small></div>)}</div>
+    {v.used.length > 0 && <Log rows={v.used.map((u) => ({ t: `${u.y}. ${u.t}` }))} />}</>;
+}
 type OfficeV = NonNullable<ReturnType<typeof officeView>>;
 function Office() {
   const v = usePage<OfficeV>('office');
@@ -45,6 +54,7 @@ function Office() {
     <>
       <h1>Upstairs</h1><p className="ink2">{typo(v.gradeWord)}</p>
       <div className="v2-gauges">{v.grade !== undefined && <Gauge label={<Hover tip="How well the Office is run: the consigliere's head, the Pencil's, and the people at the desks.">How good it is</Hover>} n={v.grade} word={v.gain > 0 ? `It adds ${v.gain}% to what every place earns.` : v.gain < 0 ? `It costs you ${-v.gain}% of what every place earns.` : undefined} />}<div className="v2-gauge"><span className="k"><W k="bookf">The book of favours</W></span><b>{v.book}</b></div></div>
+      <Slips />
       {d.idea && <Card p={r[d.idea.who]} refs={r} top="Has an idea" quirk={d.idea.text} acts={d.idea.acts} art="table" tabs="Answer him" flag="Waiting on you" />}
       {d.matters.length > 0 && <><div className="tab-label"><span><W k="desk">ON THE DESKS THIS WEEK</W></span></div><div className="desk-grid v2-grid">{d.matters.map((m) => <Card key={m.id} p={r[m.who!]} refs={r} name={m.title} top={m.desk} line={`${count(m.days, 'day')} left`} flag={m.days < 6 ? 'Soon' : undefined} acts={m.acts} tabs="Decide" art="envelope"><p className="v2-text">{typo(m.text)}</p></Card>)}</div></>}
       {v.vote && <><div className="tab-label"><span><W k="pencil">THE MEN ARE CHOOSING A PENCIL</W></span><span>{count(v.vote.days, 'day')} left</span></div><Acts list={v.vote.acts} art="table" />

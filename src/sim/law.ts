@@ -3,6 +3,7 @@
 import { dateOf, YEAR, yearOf } from './calendar';
 import { fade as precautionFade } from './precautions';
 import { eraMod } from './era';
+import { ext } from './ext';
 import type { Agency, Deed, Defendant, Evidence, EvidenceKind, Investigation, LawState, Outfit, Person, PrisonKey, Seat, World } from './types';
 import { age, chron, ensureIndex, has, isAlive, isAway, isInside, nid, P, remember, skill, type Ctx } from './world';
 import { first, nm, numberWord } from './text';
@@ -157,7 +158,7 @@ export function lawMonthly(c: Ctx) {
     if (o.dissolved) continue;
     const men = members(w, o);
     const avgHeat = men.reduce((n, m) => n + (m.heat ?? 0), 0) / Math.max(1, men.length);
-    const narc = w.venues.filter((v) => v.owner === o.id && v.racket === 'narcotics').length;
+    const narc = w.venues.filter((v) => v.owner === o.id && isA(v.racket, 'drugs')).length;
     const war = Object.values(w.outfits).some((x) => x.id !== o.id && !x.dissolved && atWar(w, o.id, x.id));
     o.heat = Math.max(0, Math.min(100, (o.heat ?? 0) * 0.965 + avgHeat / 40 + Math.min(4, narc * 0.3) + (war ? 1.2 : 0)));
     // new cases
@@ -357,8 +358,8 @@ function chargeFor(w: World, inv: Investigation, pid: number): string {
   if (inv.agency === 'tax') return 'tax evasion';
   if (inv.agency === 'narcotics') return 'narcotics trafficking';
   if (inv.agency === 'federal') return 'conspiracy';
-  const rackets = new Set(w.venues.filter((v) => v.owner === inv.outfit && v.manager === pid).map((v) => v.racket));
-  return rackets.has('loansharking') ? 'loansharking' : rackets.has('gambling') || rackets.has('numbers') ? 'gambling' : 'extortion';
+  const his = w.venues.filter((v) => v.owner === inv.outfit && v.manager === pid).map((v) => v.racket);
+  return his.some((r) => isA(r, 'lending')) ? 'loansharking' : his.some((r) => isA(r, 'gambling')) ? 'gambling' : 'extortion';
 }
 
 /** The indictment: arrests at dawn, bail hearings, and names in the paper. */
@@ -417,6 +418,7 @@ export function indict(c: Ctx, inv: Investigation) {
     if (p.id === pl?.id) raise(c, 'indicted', { inv: inv.id });
     else if (pl && isAlive(pl) && !d.cooperating && (p.houseId === pl.houseId || (pl.outfitId === inv.outfit && (pl.rank === 'boss' || (pl.rank === 'capo' && p.capo === pl.id))))) raise(c, 'law_trouble', { inv: inv.id, man: p.id });
   }
+  ext.charged(c, inv);
   // AI families defend their men
   for (const d of defs) {
     const p = w.people[d.id];
@@ -546,6 +548,7 @@ export function witnessProtection(c: Ctx, p: Person) {
 }
 
 import { die as dieFn } from './life';
+import { isA } from './data/rackets';
 
 // ---------------------------------------------------------------- player-facing helpers
 

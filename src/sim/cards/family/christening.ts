@@ -63,6 +63,7 @@ const hersToo = (s: Stage) => s.there('hers') && s.there('wife');
 const HEAD = `The christening is on Sunday at {parish}, and the baby needs a godfather.`;
 const TAIL = `It is the oldest honour there is: the man you choose is family now, in the way that counts, and every guest at the party will do the arithmetic before the cake is cut.`;
 export const CHRISTENING_CARDS: FamilyCard[] = [new Christening('christening', {
+  mood: 'plain', size: 0.3,
   stamp: 'THE FONT', art: 'font', waits: 30,
   cast: { kid: new Child({ anywhere: true, age: [0, 17] }), wife: new Spouse({ optional: true }), ma: new Parent({ sex: 'f', optional: true }), hers: new InLaw('mother', { optional: true }), uncle: new Close([RING.matesSiblings, RING.siblings, RING.siblingsMates, RING.uncles, RING.parents, RING.cousins, RING.nephews], { optional: true, sex: 'm' }), god: new Later({ sex: 'm' }) },
   title: `{kid} is christened`,

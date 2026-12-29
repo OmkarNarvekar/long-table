@@ -1,0 +1,19 @@
+// The slips in the consigliere's book. Each is somebody who was helped once, and what that person could do in return. A new one is one more row.
+import type { Need } from '../../room';
+
+export interface SlipKind {
+  key: string; label: string; can: readonly Need[]; roles: readonly string[]; from?: number; to?: number; sex?: 'm' | 'f';
+  /** Why: what was done for them. */ why: readonly string[];
+  /** What it's like when it's called in. */ does: Partial<Record<Need, string>>;
+  /** What the trail says about it afterwards. */ paid: string;
+}
+export const SLIPS: readonly SlipKind[] = [
+  { key: 'clerk', label: 'A clerk at the courthouse', can: ['bench', 'paper'], roles: ['clerk'], why: ['You paid for the ring', 'The rent was four months behind', 'A brother who drank, and doesn\'t now'], does: { bench: '{n} put it at the bottom of the pile, and then went home with a headache, and took the pile.', paper: '{n} has a stove at home. It was a cold night.' }, paid: 'Lost something, once' },
+  { key: 'patrol', label: 'A patrolman\'s wife', can: ['raid'], roles: ['homemaker', 'seamstress'], sex: 'f', why: ['His leg, and the doctor for it', 'The boy, and the window that he broke', 'Coal, the winter that he was on strike'], does: { raid: 'A boy came in with a message from his mother. She said that his father wouldn\'t be home for supper, and that you\'d know why.' }, paid: 'Sent a boy round' },
+  { key: 'printer', label: 'A printer at the newspaper', can: ['print'], roles: ['labourer', 'clerk', 'reporter'], to: 1988, why: ['The union gave him his card back', 'His daughter\'s teeth', 'Somebody stopped asking him for money'], does: { print: 'Six lines were dropped on the floor at two in the morning. There wasn\'t time to pick them up.' }, paid: 'Dropped six lines' },
+  { key: 'inspector', label: 'Somebody in the licence office', can: ['hall'], roles: ['clerk', 'official'], why: ['A nephew, and a job indoors', 'A matter of some raffle money', 'The mother wanted a window on the park side'], does: { hall: '{n} stamped it twice, so that it looked as if somebody had thought about it.' }, paid: 'Stamped something' },
+  { key: 'bailiff', label: 'A bailiff', can: ['bench'], roles: ['clerk', 'labourer', 'doorman'], why: ['He bet on a horse, and then on another one', 'You spoke to the landlord', 'His father\'s funeral, with four cars'], does: { bench: '{n} called the wrong name, very loudly, and then let whoever stood up go home.' }, paid: 'Called the wrong name' },
+  { key: 'widow', label: 'A magistrate\'s sister', can: ['bench', 'hall'], roles: ['homemaker', 'teacher'], sex: 'f', why: ['The roof', 'Some letters, that were found and sent back', 'Company, on Sundays'], does: { bench: '{n} rang her brother at half past nine, and reminded him who\'d taught him to read.', hall: '{n} went in person. She took her knitting, and said that she\'d wait.' }, paid: 'Had a word with her brother' },
+  { key: 'telephone', label: 'An engineer from the telephone company', can: ['raid', 'paper'], roles: ['labourer', 'mechanic', 'clerk'], from: 1930, why: ['You found out who\'d taken his truck', 'A cousin who needed a sponsor', 'He was cheated on a house, and then he wasn\'t'], does: { raid: 'The line went dead for a minute, and then a man said, "I\'m only testing it. You\'ll want to be out by five."', paper: 'Every number that you\'d rung in March was on a list. {n} had the only copy, and has eaten it, or says so.' }, paid: 'Tested the line' },
+  { key: 'temp', label: 'Somebody who fixes the machines at City Hall', can: ['paper', 'hall'], roles: ['clerk', 'student', 'mechanic'], from: 1975, why: ['A fine, for something that everybody does', 'A deposit on a flat', 'Papers for a sister'], does: { paper: 'The machine lost a day. It was a Tuesday. {n} said that it happens.', hall: '{n} moved it to the top of the queue, and the queue is only a number.' }, paid: 'Lost a Tuesday' },
+];

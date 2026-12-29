@@ -1,9 +1,12 @@
-// The work: every kind of job a crew can pull, and the things that go wrong in the middle of them.
+// The work: the shape of a job a crew can pull, and the things that go wrong in the middle of them. The kinds of work themselves are
+// objects, one file each, in crimes/ (a job on the board is one of those, at a time and a place).
 // A job is shaped by where it happens, who the crew are, and who is leading it. A man raised on the docks and a man
 // with a law degree get different offers, different odds and different stories.
-import type { RacketKind, SkillKey, VenueKind } from '../types';
-import { TWISTS, LEADS } from './twists';
-import { MORE_JOBS, MORE_BEATS } from './jobs2';
+import type { RacketKind, Sex, SkillKey, VenueKind } from '../types';
+import { BEATS_MORE } from './beatsMore';
+import { CRIMES } from './crimes';
+import type { Crime, Ending, Night, Odd } from './crimes/kit';
+export { payScale } from './crimes/kit';
 
 export type JobCat = 'heist' | 'theft' | 'hustle' | 'fix' | 'muscle' | 'paper' | 'smuggling' | 'politics' | 'family';
 /** What a man brings to a crew: the nine trades (data/trades.ts, trades.ts). */
@@ -27,6 +30,10 @@ export interface JobApproach {
   key: string; label: string; hint: string; skill: SkillKey;
   odds?: number; pay?: number; heat?: number; cost?: number; roles?: Role[];
   need?: 'tip' | 'debt' | 'cover'; from?: number; menace?: number; honour?: number; trait?: string; months?: number;
+  /** What it does to the person it is done to, when there is one: a threat, a beating, or a beating in front of his family. */
+  harm?: 'threat' | 'beating' | 'kin';
+  /** The place is ashes afterwards. */
+  burns?: boolean;
   /** A way in that only one premise of the kind has (the key of a Twist). Put there from the twist, never written by hand. */
   twist?: string;
 }
@@ -63,16 +70,17 @@ export interface Twist {
   /** What came of it afterwards, told last when it went well. */
   after?: string;
   /** More lines for how it ends, mixed in with the kind's own. */
-  win?: string[]; mess?: string[]; fail?: string[];
+  win?: Ending[]; mess?: Ending[]; fail?: Ending[];
+  mark?: Sex;
 }
 
 /** How a kind of job ends, in its own words. `win` is by the way in that was taken ('*' for any); {where} {crew} {leader} {owner} {street} are filled. */
-export interface Tale { win: Record<string, string[]>; mess: string[]; fail: string[] }
+export interface Tale { win: Record<string, Ending[]>; mess: Ending[]; fail: Ending[] }
 
 /** A loose end a finished job can leave: another job, on the board, with a line that says where it came from. */
 export interface Lead { def: string; chance: number; on?: 'clean' | 'any'; note: string }
 
-export interface JobDef {
+export interface JobDef extends Odd {
   key: string; label: string; cat: JobCat;
   from: number; to: number;
   crew: [number, number];
@@ -86,6 +94,8 @@ export interface JobDef {
   rank?: 'soldier' | 'capo';
   months?: number;
   victim?: 'civilian' | 'shop' | 'rival' | 'boxer' | 'enemy' | 'enemy_venue' | 'witness';
+  /** The words are about a man, or about a woman, so that is who it is done to. A premise can say otherwise. */
+  mark?: Sex;
   /** Work that only exists while the outfit is at war, or under a crackdown. */
   war?: 'war' | 'crackdown';
   goods?: boolean;
@@ -93,561 +103,39 @@ export interface JobDef {
   blurb: string;
   approaches: JobApproach[];
   beats: string[];
-  /** The premises it turns up as (put here from data/twists.ts). */
+  /** How the night goes: the crime's formula (crimes/kit.ts). */
+  night: Night;
+  /** Over in one go, where the others can be played through (v2). */
+  oneGo?: boolean;
+  /** What each formula wants to know: the kind of building, whether the load is somebody else's until you take it, whether it goes by
+   *  water, and what is being held. */
+  building?: 'office' | 'house' | 'yard' | 'shop'; theirs?: boolean; boat?: boolean; scene?: 'strike' | 'door' | 'guard' | 'street' | 'room';
+  /** Whichever way it is done, the place is ashes afterwards. */
+  burns?: boolean;
+  /** `false` for work that nobody thinks up for himself: it is brought to him. */
+  idea?: boolean;
+  /** The premises it turns up as. */
   twists?: Twist[];
+  /** How it ends, in its own words. */
+  tale: Tale;
+  /** The moment when there is more to be had by whoever stays for it, and a second for other years. */
+  more: BeatDef[];
   /** The loose ends it can leave. */
   leads?: Lead[];
   /** What it is called once it has happened ('the payroll'), and the clipping if it made the papers ('Payroll taken in {hood}'). */
-  noun?: string; head?: string;
+  noun: string; head?: string;
   /** How long it takes, when it is not a month's work: an errand ('quick') or a week's. */
   pace?: 'quick' | 'week';
   /** What is being moved, when it is one thing. */
   cargo?: string;
 }
 
-const J = (d: JobDef) => d;
-
-export const JOBS: JobDef[] = [
-  // ---------------------------------------------------------------- the big scores
-  J({ key: 'payroll', label: 'Take the payroll', cat: 'heist', from: 1920, to: 1975, crew: [2, 4], roles: ['wheelman', 'gun', 'eyes'], lead: { nerve: 0.6, cunning: 0.4 },
-    fits: { veteran: 0.12, raisedinside: 0.1, hardened: 0.1, hotblooded: 0.05, orphan: 0.05, collegeman: -0.06 }, pay: [4000, 18000], heat: 16, danger: 0.3, base: 0.5, respect: 6,
-    place: { venues: ['warehouse', 'yard', 'garage'], wealthMax: 3 },
-    blurb: 'A plant on {street} pays in cash every other Friday, and the cash walks four blocks from the bank in a canvas bag with one old guard and his bad knee.',
-    approaches: [
-      { key: 'sidewalk', label: 'On the sidewalk, between the bank and the gate', hint: 'Fast and loud. Guns out, bags in the car, nobody stops to count.', skill: 'nerve', roles: ['gun'] },
-      { key: 'office', label: 'In the paymaster\'s office, while they count it', hint: 'Somebody has to know which door. Quiet, if the paymaster keeps his head.', skill: 'cunning', odds: 0.06, heat: -4, need: 'tip' },
-      { key: 'box', label: 'Box the car in on the way', hint: 'Two cars and a driver with ice water in him. The guards never get out.', skill: 'nerve', odds: 0.04, heat: 4, roles: ['wheelman'] },
-    ], beats: ['guards', 'hero', 'getaway', 'split'] }),
-  J({ key: 'bank', label: 'Rob a bank', cat: 'heist', from: 1920, to: 2019, crew: [2, 4], roles: ['gun', 'wheelman', 'mechanic'], lead: { nerve: 0.5, cunning: 0.5 },
-    fits: { veteran: 0.1, raisedinside: 0.08, patient: 0.06, sharp: 0.06, didtime: 0.05 }, pay: [6000, 35000], heat: 24, danger: 0.35, base: 0.42, respect: 8,
-    place: { wealthMin: 3 }, federal: 1934,
-    blurb: 'The savings bank on {street} looks like a funeral parlour and holds twice what you\'d guess in the vault on Mondays.',
-    approaches: [
-      { key: 'noon', label: 'At noon, with masks', hint: 'Ninety seconds inside. Everything depends on some clerk deciding he is not a hero.', skill: 'nerve', roles: ['gun'] },
-      { key: 'wall', label: 'Through the wall over a long weekend', hint: 'A rented shop next door, three days of digging, a safe to open. Nobody to point at you.', skill: 'cunning', odds: 0.06, heat: -8, roles: ['mechanic'], months: 2 },
-      { key: 'manager', label: 'The manager opens it, because you have his wife', hint: 'It works nearly every time. And the street will have a word for the man who does it.', skill: 'nerve', odds: 0.14, menace: 8, honour: -12, trait: 'cruel' },
-    ], beats: ['alarm', 'guards', 'hero', 'getaway', 'split'] }),
-  J({ key: 'armored', label: 'Take an armoured car', cat: 'heist', from: 1930, to: 2019, crew: [3, 5], roles: ['gun', 'wheelman', 'inside'], lead: { nerve: 0.5, cunning: 0.5 },
-    fits: { veteran: 0.12, hardened: 0.08, patient: 0.06, sharp: 0.06 }, pay: [20000, 110000], heat: 32, danger: 0.45, base: 0.34, respect: 12, rank: 'soldier',
-    place: { venues: ['warehouse', 'garage', 'yard'] }, federal: 1934,
-    blurb: 'The armoured car that collects from the track and the department stores ends its week at a depot on {street}, and the whole week is in the back.',
-    approaches: [
-      { key: 'depot', label: 'At the depot, with a guard on our side', hint: 'A guard with a bookie leaves a door on the latch.', skill: 'cunning', odds: 0.15, need: 'tip' },
-      { key: 'road', label: 'On the road, a truck across it', hint: 'Shotguns and a stolen dump truck. Loud, quick, and the neighbours will say they heard thunder.', skill: 'nerve', roles: ['wheelman'], heat: 6 },
-    ], beats: ['guards', 'split', 'getaway', 'heat_after'] }),
-  J({ key: 'jeweller', label: 'Knock over a jeweller', cat: 'heist', from: 1920, to: 2019, crew: [1, 2], roles: ['talker', 'eyes'], lead: { nerve: 0.4, presence: 0.6 },
-    fits: { handsome: 0.08, sharp: 0.05, hotblooded: 0.03 }, pay: [2500, 12000], heat: 12, danger: 0.2, base: 0.55, respect: 5, goods: true,
-    place: { wealthMin: 3 },
-    blurb: 'A jeweller on {street} keeps the good stones in a tray under the counter, and closes up alone on Thursdays, humming.',
-    approaches: [
-      { key: 'smash', label: 'Smash the window and run', hint: 'Whatever is in the window. Crude, and the whole block hears it.', skill: 'nerve', heat: 5, pay: 0.6 },
-      { key: 'closing', label: 'Through the door at closing time', hint: 'A gun on the counter, the blinds down, and a man in an apron asking you to please not shout.', skill: 'presence' },
-      { key: 'appraisal', label: 'As buyers, for the good stones', hint: 'A good suit and a story about a wedding. The tray comes out all by itself.', skill: 'presence', roles: ['talker'], odds: 0.05, pay: 1.25, trait: 'handsome' },
-    ], beats: ['hero', 'alarm', 'seen', 'fence_low'] }),
-  J({ key: 'loft', label: 'Clean out a fur loft', cat: 'heist', from: 1920, to: 1995, crew: [2, 3], roles: ['mechanic', 'wheelman'], lead: { cunning: 0.7, discretion: 0.3 },
-    fits: { patient: 0.08, sharp: 0.06, didtime: 0.06, plain: 0.04 }, pay: [2000, 9000], heat: 6, danger: 0.08, base: 0.58, respect: 4, goods: true,
-    place: { venues: ['warehouse'], wealthMin: 2, wealthMax: 4 },
-    blurb: 'The furrier on the fourth floor of a loft on {street} has the winter stock in, minks and Persian lamb, and half the wives in the borough are waiting on it.',
-    approaches: [
-      { key: 'roof', label: 'Over the roof and in through the skylight', hint: 'Rope, gloves, and a roof that is colder than you were told.', skill: 'nerve' },
-      { key: 'watchman', label: 'The night watchman takes an envelope and a nap', hint: '$200, and he sleeps through it like a baby.', skill: 'cunning', odds: 0.1, cost: 200 },
-      { key: 'alarm', label: 'Cut the alarm wire first', hint: 'Only if you have a man who knows the box.', skill: 'cunning', roles: ['mechanic'], odds: 0.05, heat: -2, from: 1935 },
-    ], beats: ['alarm', 'watchman', 'fence_low', 'seen'] }),
-  J({ key: 'airfield', label: 'The night freight at Harrow Field', cat: 'heist', from: 1948, to: 2019, crew: [2, 4], roles: ['inside', 'wheelman', 'books'], lead: { cunning: 0.7, presence: 0.3 },
-    fits: { sharp: 0.08, patient: 0.06, connected: 0.08, excop: 0.04 }, pay: [8000, 90000], heat: 18, danger: 0.15, base: 0.46, respect: 10, goods: true,
-    place: { hoods: ['Airfield', 'Steinway Corners', 'Long Reach City', 'Corona Flats'] }, federal: 1948,
-    blurb: 'The cargo vault at the airfield holds whatever the night flights bring: furs, watches, sometimes cash in a crate, all waiting on the morning trucks.',
-    approaches: [
-      { key: 'clerk', label: 'A cargo clerk who owes a shylock', hint: 'He tells you which night and leaves the vault key where you can copy it. He cries a little first.', skill: 'cunning', odds: 0.12, need: 'tip' },
-      { key: 'uniforms', label: 'In coveralls, with a forklift and a clipboard', hint: 'Nobody in the world stops a man with a clipboard.', skill: 'presence', roles: ['talker'] },
-    ], beats: ['alarm', 'split', 'fence_low', 'heat_after'] }),
-  J({ key: 'bonds', label: 'A brokerage messenger\'s satchel', cat: 'heist', from: 1950, to: 1995, crew: [1, 2], roles: ['eyes', 'books'], lead: { cunning: 0.5, acumen: 0.5 },
-    fits: { collegeman: 0.14, sharp: 0.06, modern: 0.04 }, pay: [5000, 45000], heat: 10, danger: 0.1, base: 0.58, respect: 6, goods: true,
-    place: { wealthMin: 4 }, federal: 1950,
-    blurb: 'A messenger walks bearer bonds between two brokerage houses at noon, carrying them in a satchel he swings like a lunch pail.',
-    approaches: [
-      { key: 'snatch', label: 'Snatch it on the street', hint: 'A shove, a car at the curb, and he sits down in the gutter.', skill: 'nerve', roles: ['eyes'] },
-      { key: 'clerk', label: 'A back-office clerk who plays the horses', hint: 'He tells you which bag and which day, as long as it\'s the third race first.', skill: 'cunning', odds: 0.1, pay: 1.2, need: 'tip' },
-      { key: 'pledge', label: 'Pledge the paper as collateral, out of state', hint: 'A bank in another city lends against it at full value. Clever, and the feds take it personally.', skill: 'acumen', pay: 1.5, heat: 4, roles: ['books'] },
-    ], beats: ['fence_low', 'seen', 'heat_after'] }),
-  // ---------------------------------------------------------------- theft
-  J({ key: 'truck', label: 'Take a truck', cat: 'theft', from: 1920, to: 2019, crew: [1, 3], roles: ['wheelman', 'muscle'], lead: { nerve: 0.6, cunning: 0.4 },
-    fits: { orphan: 0.06, robust: 0.04, hotblooded: 0.04, excop: 0.04, collegeman: -0.04 }, pay: [900, 4500], heat: 6, danger: 0.15, base: 0.62, respect: 3, goods: true,
-    place: { venues: ['pier', 'garage', 'warehouse'] },
-    blurb: 'Every Tuesday at five a truck leaves {place} with a load somebody will pay good money for, and the driver stops for pie.',
-    approaches: [
-      { key: 'light', label: 'At a red light, a gun in the window', hint: 'The old way.', skill: 'nerve' },
-      { key: 'driver', label: 'The driver is in on it, for a fifth', hint: 'He leaves the keys in it and reports it stolen an hour later, after his pie.', skill: 'cunning', odds: 0.14, pay: 0.8 },
-      { key: 'badge', label: 'A fake police stop', hint: 'A borrowed uniform, a red light on the dashboard, and a straight face.', skill: 'cunning', odds: 0.06, heat: -2, trait: 'excop' },
-    ], beats: ['wrong_cargo', 'beat_cop', 'driver_fight', 'fence_low'] }),
-  J({ key: 'cars', label: 'Cars for the chop shop', cat: 'theft', from: 1925, to: 2019, crew: [0, 2], roles: ['wheelman', 'mechanic'], lead: { cunning: 0.5, nerve: 0.5 },
-    fits: { orphan: 0.06, slow: -0.04, robust: 0.02 }, pay: [400, 1800], heat: 3, danger: 0.04, base: 0.76, respect: 1,
-    place: {},
-    blurb: 'The chop shop under the el pays by the car, no questions, and this month the owner is crazy for Cadillacs.',
-    approaches: [
-      { key: 'street', label: 'Off the street, one at a time', hint: 'A slim jim and a steady hand.', skill: 'nerve' },
-      { key: 'lot', label: 'Off a dealer\'s lot, six at once', hint: 'A man who knows the lot, a car carrier, and more luck than you deserve.', skill: 'cunning', pay: 1.6, heat: 2, roles: ['mechanic'] },
-    ], beats: ['beat_cop', 'owner_back'] }),
-  J({ key: 'warehouse', label: 'Burgle a warehouse', cat: 'theft', from: 1920, to: 2019, crew: [1, 3], roles: ['mechanic', 'wheelman'], lead: { cunning: 0.8, nerve: 0.2 },
-    fits: { patient: 0.05, didtime: 0.05, plain: 0.03 }, pay: [800, 5000], heat: 4, danger: 0.06, base: 0.66, respect: 2, goods: true,
-    place: { venues: ['warehouse'] },
-    blurb: '{place} has a back door with a padlock a child could open, and a shipment in from the railhead that nobody is sleeping on.',
-    approaches: [
-      { key: 'night', label: 'At night with a truck and a crowbar', hint: 'In, load, out, before the beat cop finishes his coffee.', skill: 'nerve' },
-      { key: 'key', label: 'With a copy of the foreman\'s key', hint: 'Somebody who owes you knows the foreman.', skill: 'cunning', odds: 0.12, need: 'tip' },
-    ], beats: ['watchman', 'wrong_cargo', 'fence_low'] }),
-  J({ key: 'stamps', label: 'Steal ration stamps', cat: 'theft', from: 1942, to: 1946, crew: [1, 2], roles: ['mechanic', 'books'], lead: { cunning: 0.6, acumen: 0.4 },
-    fits: { sharp: 0.05, greedy: 0.04 }, pay: [2000, 9000], heat: 6, danger: 0.05, base: 0.62, respect: 3, federal: 1942,
-    place: { wealthMin: 2 },
-    blurb: 'The ration board on {street} keeps sheets of gasoline and sugar stamps in a cabinet with a two-dollar lock, and the clerk wears the key on a shoelace.',
-    approaches: [
-      { key: 'board', label: 'From the ration board at night', hint: 'In through the coal chute.', skill: 'cunning' },
-      { key: 'printer', label: 'From the printer, before they are numbered', hint: 'Unnumbered sheets are worth twice as much.', skill: 'acumen', pay: 1.3, roles: ['books'] },
-    ], beats: ['watchman', 'fence_low'] }),
-  J({ key: 'pilfer', label: 'Short a cargo on the piers', cat: 'theft', from: 1920, to: 1975, crew: [1, 3], roles: ['inside', 'muscle'], lead: { cunning: 0.6, presence: 0.4 },
-    fits: { offtheboat: 0.08, robust: 0.04, oldschool: 0.03 }, pay: [700, 3500], heat: 3, danger: 0.05, base: 0.72, respect: 2,
-    place: { docks: true },
-    blurb: 'A freighter is unloading at {place}: whisky, radios, Swiss watches. Every ship arrives lighter than it left, and nobody has ever once found out why.',
-    approaches: [
-      { key: 'checker', label: 'Pay the checker to miscount', hint: '$150 and the tally sheet says whatever you like.', skill: 'acumen', odds: 0.06, cost: 150 },
-      { key: 'sling', label: 'Drop a sling load and call it breakage', hint: 'The insurance pays for the broken crates. The crates were fine, and the sling operator has a cousin.', skill: 'nerve' },
-    ], beats: ['wrong_cargo', 'watchman'] }),
-  // ---------------------------------------------------------------- hustles
-  J({ key: 'cards', label: 'Run a card game', cat: 'hustle', from: 1920, to: 2019, crew: [1, 2], roles: ['talker', 'muscle'], lead: { acumen: 0.5, presence: 0.5 },
-    fits: { gambler: 0.08, handsome: 0.04, collegeman: 0.04, spendthrift: 0.03 }, pay: [500, 2600], heat: 2, danger: 0.1, base: 0.74, respect: 2, months: 1,
-    place: { venues: ['social_club', 'bar', 'restaurant', 'nightclub'] },
-    blurb: 'The room over {place} sits empty on Thursday nights, and half the men in this neighbourhood are dying to lose their wives\' money in it.',
-    approaches: [
-      { key: 'high', label: 'A high game for the garment men', hint: 'Big pots, big bellies, and a rake that pays for the month.', skill: 'presence', pay: 1.4, roles: ['talker'] },
-      { key: 'regular', label: 'A Thursday game that never closes', hint: 'Steady, friendly, and every week, with sandwiches.', skill: 'acumen', odds: 0.06 },
-      { key: 'mechanic', label: 'A mechanic dealing seconds', hint: 'A man with soft hands takes the big pots. If anyone notices, somebody goes home in a taxi, and it isn\'t you.', skill: 'cunning', pay: 1.7, odds: -0.06, roles: ['mechanic'] },
-    ], beats: ['stickup', 'cheat_caught'] }),
-  J({ key: 'dice', label: 'A crap game at the feast', cat: 'hustle', from: 1920, to: 2019, crew: [1, 2], roles: ['muscle', 'eyes'], lead: { presence: 0.5, acumen: 0.5 },
-    fits: { gambler: 0.06, oldschool: 0.04 }, pay: [400, 2200], heat: 2, danger: 0.08, base: 0.76, respect: 2,
-    place: { heritage: ['italian'], months: [7, 8] },
-    blurb: 'For ten nights the feast fills {street} with sausage smoke and brass. Behind the bandstand there is room for a blanket and a pair of dice.',
-    approaches: [
-      { key: 'bandstand', label: 'Behind the bandstand, under the lights', hint: 'The priest pretends he\'s looking at the saint. Everybody else plays.', skill: 'presence' },
-      { key: 'floating', label: 'A floating game, a new cellar every night', hint: 'Harder on the cops, harder on the stick-up men, harder on your knees.', skill: 'cunning', heat: -1 },
-    ], beats: ['stickup', 'beat_cop'] }),
-  J({ key: 'afterhours', label: 'Open an after-hours spot', cat: 'hustle', from: 1934, to: 2019, crew: [1, 2], roles: ['talker', 'muscle'], lead: { acumen: 0.5, presence: 0.5 },
-    fits: { drinker: 0.06, handsome: 0.06, spendthrift: 0.04, philanderer: 0.04 }, pay: [900, 3800], heat: 4, danger: 0.1, base: 0.7, respect: 2, months: 1,
-    place: { night: true },
-    blurb: 'The bars on {street} close at four. Nobody in them wants to go home, and nobody is looking forward to who is waiting there.',
-    approaches: [
-      { key: 'cellar', label: 'A cellar with a peephole', hint: 'Bottles at a dollar a shot and a big man on the door who knows every face.', skill: 'acumen' },
-      { key: 'loft', label: 'A loft with a band and a coat check', hint: 'The theatre crowd, the swells, and money that does not count its change.', skill: 'presence', pay: 1.4, heat: 2 },
-    ], beats: ['beat_cop', 'brawl'] }),
-  J({ key: 'book', label: 'Book the big fight', cat: 'hustle', from: 1920, to: 2019, crew: [0, 1], roles: ['books', 'muscle'], lead: { acumen: 0.8, nerve: 0.2 },
-    fits: { gambler: 0.06, sharp: 0.05, collegeman: 0.04 }, pay: [600, 4200], heat: 2, danger: 0.05, base: 0.7, respect: 2,
-    place: {},
-    blurb: 'The whole neighbourhood wants a piece of the middleweight fight on Saturday, and the regular book is in the hospital with a gallbladder and a loud wife.',
-    approaches: [
-      { key: 'lay', label: 'Lay off the big money', hint: 'Spread the risk with the other books. Smaller, safer, and nobody writes you a poem.', skill: 'acumen', odds: 0.08, pay: 0.8 },
-      { key: 'hold', label: 'Hold every bet ourselves', hint: 'If the favourite wins, it is a fine week. If he loses, it is a very long one.', skill: 'nerve', pay: 1.7, odds: -0.1 },
-    ], beats: ['welcher', 'beat_cop'] }),
-  // ---------------------------------------------------------------- fixes
-  J({ key: 'fight', label: 'Fix a fight', cat: 'fix', from: 1920, to: 1975, crew: [0, 1], roles: ['talker', 'fixer'], lead: { cunning: 0.6, presence: 0.4 },
-    fits: { gambler: 0.1, sharp: 0.06, veteran: 0.03 }, pay: [2000, 15000], heat: 5, danger: 0.05, base: 0.55, respect: 4, victim: 'boxer',
-    place: { night: true },
-    blurb: 'On Friday a heavyweight who has never touched the canvas fights a nobody with a cauliflower ear. The odds are eight to one, and the nobody is not complaining.',
-    approaches: [
-      { key: 'pay', label: 'Buy the fighter\'s end', hint: '$1,000, and he lies down in the fourth.', skill: 'acumen', cost: 1000, odds: 0.06 },
-      { key: 'scare', label: 'Tell him about his mother\'s stairs', hint: 'Fear works on big men. Bigger the man, the more he has to lose.', skill: 'nerve', menace: 4 },
-      { key: 'water', label: 'Something in the other man\'s water', hint: 'A cornerman who owes somebody, with a bottle in his bucket.', skill: 'cunning', roles: ['inside'] },
-    ], beats: ['fighter_balks', 'press', 'split'] }),
-  J({ key: 'race', label: 'Fix a race', cat: 'fix', from: 1920, to: 2019, crew: [0, 2], roles: ['fixer', 'inside'], lead: { cunning: 0.7, acumen: 0.3 },
-    fits: { gambler: 0.12, sharp: 0.04 }, pay: [1500, 12000], heat: 4, danger: 0.03, base: 0.55, respect: 3,
-    place: { hoods: ['Ozone Gardens', 'Corona Flats', 'Linden Crossing', 'Forest Rise', 'Rushmeadow'] },
-    blurb: 'The fifth at the Gardens on Saturday has seven horses and four jockeys who need money for their mothers, or so they say.',
-    approaches: [
-      { key: 'jockeys', label: 'Buy the jockeys', hint: '$800 between them. They hold their horses back and look sorry about it.', skill: 'acumen', cost: 800, odds: 0.04 },
-      { key: 'sponge', label: 'A sponge up the favourite\'s nose', hint: 'A stable boy who drinks and will do anything for a pint.', skill: 'cunning', roles: ['inside'] },
-      { key: 'ringer', label: 'Run a ringer under another horse\'s name', hint: 'A fast horse with a slow horse\'s papers. Huge, if nobody looks in its mouth.', skill: 'cunning', pay: 1.5, odds: -0.08 },
-    ], beats: ['fighter_balks', 'press'] }),
-  J({ key: 'points', label: 'Shave points in a college game', cat: 'fix', from: 1945, to: 1985, crew: [0, 1], roles: ['talker', 'books'], lead: { presence: 0.5, cunning: 0.5 },
-    fits: { collegeman: 0.14, gambler: 0.06, handsome: 0.03 }, pay: [3000, 20000], heat: 6, danger: 0.02, base: 0.52, respect: 3,
-    place: { wealthMin: 3 },
-    blurb: 'The college across the river has a star forward. His father lost his job in the spring, and it is the only thing the boy talks about.',
-    approaches: [
-      { key: 'star', label: 'Get to the star forward', hint: 'He doesn\'t have to lose. He only has to win by less, which every boy thinks is honest.', skill: 'presence', roles: ['talker'] },
-      { key: 'ref', label: 'Get to the referee', hint: 'Two whistles at the right time, and a ref who needs a new roof.', skill: 'cunning' },
-    ], beats: ['fighter_balks', 'press'] }),
-  // ---------------------------------------------------------------- muscle
-  J({ key: 'collect', label: 'Collect a bad debt', cat: 'muscle', from: 1920, to: 2019, crew: [0, 1], roles: ['muscle'], lead: { nerve: 0.5, presence: 0.5 },
-    fits: { hotblooded: 0.04, robust: 0.04, handsome: 0.02, merciful: -0.04 }, pay: [300, 1400], heat: 2, danger: 0.08, base: 0.74, respect: 2, victim: 'civilian',
-    place: {},
-    blurb: '{victim} borrowed at six for five in the spring, and now the lights go out when anybody knocks.',
-    approaches: [
-      { key: 'talk', label: 'Sit down with him and talk', hint: 'Explain it to him like a friend. A friend with a long memory and a short temper.', skill: 'presence' },
-      { key: 'lean', label: 'Lean on him', hint: 'A hand on the back of his neck, in front of his own building, with his neighbours watching.', skill: 'nerve', menace: 3 },
-      { key: 'car', label: 'Take his car and his watch', hint: 'He can buy them back.', skill: 'cunning', pay: 0.8 },
-    ], beats: ['hard_case', 'sob_story'] }),
-  J({ key: 'lesson', label: 'Teach a welcher a lesson', cat: 'muscle', from: 1920, to: 2019, crew: [0, 1], roles: ['muscle'], lead: { nerve: 1 },
-    fits: { cruel: 0.06, hotblooded: 0.06, robust: 0.04, merciful: -0.08 }, pay: [200, 800], heat: 3, danger: 0.06, base: 0.82, respect: 2, victim: 'civilian',
-    place: {},
-    blurb: '{victim} has been telling people on {street} that the shylock can whistle for it. He does the whistle.',
-    approaches: [
-      { key: 'fists', label: 'Fists, in the alley', hint: 'He will walk again.', skill: 'nerve' },
-      { key: 'bat', label: 'A bat, in front of his building', hint: 'For the neighbours to see.', skill: 'nerve', heat: 3, menace: 4 },
-      { key: 'wife', label: 'In front of his wife', hint: 'Nobody forgets it, least of all her.', skill: 'nerve', menace: 5, honour: -4, trait: 'cruel' },
-    ], beats: ['hard_case', 'sob_story'] }),
-  J({ key: 'strike', label: 'Break a strike', cat: 'muscle', from: 1920, to: 1960, crew: [2, 4], roles: ['muscle', 'muscle'], lead: { nerve: 0.8, presence: 0.2 },
-    fits: { hotblooded: 0.05, veteran: 0.04, robust: 0.05, devout: -0.03 }, pay: [1500, 5000], heat: 8, danger: 0.25, base: 0.6, respect: 3,
-    place: { venues: ['warehouse', 'yard', 'pier', 'garage'] },
-    blurb: 'The men at {place} have walked out, and the owner will pay anything to see them walk back in, preferably with a limp.',
-    approaches: [
-      { key: 'clubs', label: 'Ax handles on the picket line', hint: 'It ends the strike. The union will remember who did it.', skill: 'nerve', menace: 4 },
-      { key: 'leaders', label: 'Pay the strike leaders to sell it', hint: '$500 for three men who will say the deal is good.', skill: 'presence', cost: 500, odds: 0.05, roles: ['fixer'] },
-    ], beats: ['brawl', 'press'] }),
-  J({ key: 'union_vote', label: 'Win a union election', cat: 'muscle', from: 1920, to: 2019, crew: [1, 3], roles: ['muscle', 'talker'], lead: { presence: 0.7, nerve: 0.3 },
-    fits: { oldschool: 0.05, offtheboat: 0.04, connected: 0.06 }, pay: [600, 2400], heat: 4, danger: 0.1, base: 0.6, respect: 4,
-    place: { seat: 'union' },
-    blurb: 'The local votes for its officers next month, and a reformer with a mimeograph machine and a clean collar thinks he can win.',
-    approaches: [
-      { key: 'count', label: 'Count the ballots ourselves', hint: 'Who cares how they vote? Who counts is all there is.', skill: 'cunning', roles: ['books'] },
-      { key: 'floor', label: 'Stand in the aisles of the hall', hint: 'Men vote different with you standing there.', skill: 'nerve', roles: ['muscle'], menace: 2 },
-    ], beats: ['press', 'brawl'] }),
-  J({ key: 'evict', label: 'Empty a building for a developer', cat: 'muscle', from: 1950, to: 2019, crew: [1, 2], roles: ['muscle'], lead: { nerve: 0.6, acumen: 0.4 },
-    fits: { greedy: 0.05, collegeman: 0.03, merciful: -0.06 }, pay: [1000, 4500], heat: 4, danger: 0.05, base: 0.66, respect: 2, victim: 'civilian',
-    place: { wealthMax: 3 },
-    blurb: 'A man from a real estate company wants the rent-controlled tenants out of a building on {street}, and he\'d rather not hear how, he gets sick.',
-    approaches: [
-      { key: 'buyout', label: 'Pay them to go', hint: '$400 spread around, and most of them take it and cry.', skill: 'acumen', cost: 400, odds: 0.08 },
-      { key: 'freeze', label: 'No heat, no water, and rats in the hall', hint: 'It works. The whole block will know whose rats they are.', skill: 'nerve', menace: 3 },
-    ], beats: ['press', 'hard_case'] }),
-  J({ key: 'shapeup', label: 'Run the shape-up for a month', cat: 'muscle', from: 1920, to: 1960, crew: [0, 1], roles: ['muscle'], lead: { presence: 0.8, nerve: 0.2 },
-    fits: { offtheboat: 0.06, robust: 0.04, oldschool: 0.04 }, pay: [500, 1700], heat: 2, danger: 0.04, base: 0.8, respect: 3, months: 1,
-    place: { docks: true },
-    blurb: 'Every morning at seven, three hundred men stand at the head of {place} with their hats in their hands, waiting to be picked.',
-    approaches: [
-      { key: 'kickback', label: 'A dollar a day from every man picked', hint: 'They pay it, because the other thing is going home.', skill: 'presence' },
-      { key: 'loans', label: 'Loan them money till payday, at the vig', hint: 'More money, and men who owe you.', skill: 'acumen', pay: 1.3, roles: ['books'] },
-    ], beats: ['hard_case', 'press'] }),
-  J({ key: 'shotgun', label: 'Ride shotgun on a load', cat: 'muscle', from: 1920, to: 2019, crew: [0, 1], roles: ['gun'], lead: { nerve: 1 },
-    fits: { veteran: 0.08, robust: 0.03, hardened: 0.04 }, pay: [300, 1500], heat: 2, danger: 0.18, base: 0.78, respect: 2,
-    place: {},
-    blurb: 'A load goes across two boroughs tonight, and the people who own it want a man with a gun on the seat, and don\'t want to hear about his back.',
-    approaches: [
-      { key: 'cab', label: 'In the cab, the gun on your knee', hint: 'You see everything coming. You also get to smell the driver.', skill: 'nerve' },
-      { key: 'behind', label: 'In a car behind it', hint: 'Nobody knows you\'re there until it matters.', skill: 'cunning', roles: ['wheelman'] },
-    ], beats: ['hijackers', 'beat_cop'] }),
-  // ---------------------------------------------------------------- paper
-  J({ key: 'torch', label: 'Torch a business for the insurance', cat: 'paper', from: 1920, to: 2019, crew: [0, 1], roles: ['mechanic'], lead: { cunning: 0.8, nerve: 0.2 },
-    fits: { patient: 0.04, sharp: 0.04 }, pay: [1000, 6000], heat: 6, danger: 0.12, base: 0.66, respect: 2, victim: 'shop',
-    place: { venues: ['restaurant', 'storefront', 'bakery', 'candy_store', 'garage'] },
-    blurb: 'The owner of {place} is drowning, and his policy is worth more than his business. He asked whether something could happen, and he asked it looking at his shoes.',
-    approaches: [
-      { key: 'wiring', label: 'Bad wiring behind the fuse box', hint: 'The fire marshal writes it up as an accident and has a drink on it.', skill: 'cunning', roles: ['mechanic'], odds: 0.04 },
-      { key: 'gasoline', label: 'Gasoline and a match', hint: 'Fast, sure, and the fire marshal can smell it from his car.', skill: 'nerve', heat: 4 },
-    ], beats: ['fire', 'press'] }),
-  J({ key: 'bustout', label: 'Bust out a restaurant', cat: 'paper', from: 1930, to: 2019, crew: [1, 2], roles: ['books', 'talker'], lead: { acumen: 0.7, presence: 0.3 },
-    fits: { collegeman: 0.1, greedy: 0.06, sharp: 0.05, merciful: -0.04 }, pay: [5000, 28000], heat: 6, danger: 0.02, base: 0.6, respect: 4, victim: 'shop', months: 2,
-    place: { venues: ['restaurant', 'nightclub'] },
-    blurb: 'The owner of {place} owes the family more than the place is worth. He signs it over, and the place keeps its good name with the suppliers for six more weeks.',
-    approaches: [
-      { key: 'credit', label: 'Order on credit from every supplier, sell it out the back', hint: 'Veal, liquor, linen, all on account. Then the doors close, and the tablecloths go to a cousin in Queens.', skill: 'acumen', roles: ['books'] },
-      { key: 'burn', label: 'Strip it, then burn it', hint: 'The insurance pays for stock that was never there.', skill: 'cunning', pay: 1.2, heat: 5 },
-    ], beats: ['press', 'sob_story'] }),
-  J({ key: 'queer', label: 'Pass counterfeit twenties', cat: 'paper', from: 1920, to: 2019, crew: [1, 3], roles: ['talker', 'eyes'], lead: { cunning: 0.7, presence: 0.3 },
-    fits: { sharp: 0.05, handsome: 0.04, plain: 0.04 }, pay: [800, 5000], heat: 6, danger: 0.03, base: 0.64, respect: 2, federal: 1920,
-    place: {},
-    blurb: 'A printer in a basement has run off twenty thousand in twenties. They look fine under a shopkeeper\'s lamp, and the printer is very proud of the portrait.',
-    approaches: [
-      { key: 'shops', label: 'One bill at a time, in shops', hint: 'Buy a pack of gum, take the change. A thousand packs of gum.', skill: 'cunning' },
-      { key: 'track', label: 'At the betting windows at the track', hint: 'Bad bills go in, good bills come out, and a man at the window never looks up.', skill: 'presence', pay: 1.3, roles: ['talker'] },
-    ], beats: ['buyer_cop', 'seen'] }),
-  J({ key: 'plastic', label: 'Run stolen credit cards', cat: 'paper', from: 1970, to: 2019, crew: [1, 2], roles: ['inside', 'books'], lead: { cunning: 0.6, acumen: 0.4 },
-    fits: { modern: 0.08, collegeman: 0.06, sharp: 0.04, oldschool: -0.05 }, pay: [1500, 9000], heat: 5, danger: 0.02, base: 0.64, respect: 2, federal: 1970,
-    place: {},
-    blurb: 'Waiters at the good restaurants copy down card numbers for a dollar each, and a man in a back room turns them into television sets.',
-    approaches: [
-      { key: 'waiters', label: 'Through waiters at the good restaurants', hint: 'Slow, steady, and tips are down.', skill: 'cunning', roles: ['inside'] },
-      { key: 'mailroom', label: 'Out of the post office mail room', hint: 'New cards still in their envelopes, gone before anybody knows to miss them.', skill: 'cunning', odds: 0.08, pay: 1.3, need: 'tip' },
-    ], beats: ['buyer_cop', 'seen'] }),
-  J({ key: 'stock', label: 'Pump a penny stock', cat: 'paper', from: 1980, to: 2019, crew: [1, 3], roles: ['talker', 'books'], lead: { acumen: 0.6, presence: 0.4 },
-    fits: { collegeman: 0.18, modern: 0.08, sharp: 0.06, oldschool: -0.06, slow: -0.08 }, pay: [10000, 90000], heat: 8, danger: 0.01, base: 0.55, respect: 5, rank: 'soldier', federal: 1980,
-    place: { wealthMin: 3 },
-    blurb: 'A company with a mine in Nevada and no ore in it has a million shares at three cents, and a brokerage on {street} would sell the mine\'s shadow.',
-    approaches: [
-      { key: 'boiler', label: 'A boiler room with twenty phones', hint: 'Boys in white shirts calling dentists in Ohio, who love a tip.', skill: 'presence', roles: ['talker'] },
-      { key: 'broker', label: 'A broker who owes us', hint: 'He puts it in his widows\' accounts himself.', skill: 'acumen', odds: 0.1, need: 'debt' },
-    ], beats: ['press', 'heat_after', 'split'] }),
-  J({ key: 'fuel', label: 'A fuel tax daisy chain', cat: 'paper', from: 1980, to: 2005, crew: [1, 2], roles: ['books', 'fixer'], lead: { acumen: 1 },
-    fits: { collegeman: 0.16, modern: 0.06, sharp: 0.05 }, pay: [15000, 100000], heat: 7, danger: 0.01, base: 0.56, respect: 6, rank: 'soldier', federal: 1980,
-    place: { venues: ['garage', 'yard', 'storefront'] },
-    blurb: 'Gasoline passes through six companies on paper in one afternoon, and the one that owes the tax exists for a week, long enough to get a phone number.',
-    approaches: [
-      { key: 'chain', label: 'A chain of companies that last a week each', hint: 'Lawyers, notaries, and a dead man as president. He signs better than he did alive.', skill: 'acumen', roles: ['books'] },
-      { key: 'stations', label: 'Through the stations on the turnpike', hint: 'Station owners who like a discount and don\'t ask where it came from.', skill: 'presence' },
-    ], beats: ['heat_after', 'split'] }),
-  J({ key: 'bid', label: 'Rig a construction bid', cat: 'paper', from: 1946, to: 2019, crew: [0, 1], roles: ['fixer', 'books'], lead: { acumen: 0.5, presence: 0.5 },
-    fits: { collegeman: 0.12, oldschool: 0.04, connected: 0.06 }, pay: [5000, 30000], heat: 3, danger: 0.01, base: 0.6, respect: 5,
-    place: { racket: 'construction' },
-    blurb: 'The city is putting a new school out to bid, and six concrete companies want it. Only one is going to bid low, and everybody knows who it\'ll be.',
-    approaches: [
-      { key: 'club', label: 'The club decides who bids low this time', hint: 'Everybody gets a turn. Everybody pays, and the club buys the lunch.', skill: 'presence', roles: ['fixer'] },
-      { key: 'inspector', label: 'The inspector finds problems with the other bids', hint: '$1,000 to a man with a clipboard and a sore tooth.', skill: 'acumen', cost: 1000, odds: 0.08 },
-    ], beats: ['press', 'inspector'] }),
-  J({ key: 'pension', label: 'Borrow from a union pension fund', cat: 'paper', from: 1950, to: 2019, crew: [0, 1], roles: ['books', 'fixer'], lead: { acumen: 0.6, presence: 0.4 },
-    fits: { collegeman: 0.14, connected: 0.06, greedy: 0.04 }, pay: [10000, 60000], heat: 6, danger: 0.01, base: 0.55, respect: 6, rank: 'soldier', federal: 1958,
-    place: { seat: 'union' },
-    blurb: 'The pension fund of a local the family is friendly with sits on money that belongs to old men who won\'t need it for twenty years, if they live.',
-    approaches: [
-      { key: 'loan', label: 'A loan for a hotel in the desert town', hint: 'The hotel is real. Some of the money even goes into it.', skill: 'acumen', roles: ['books'] },
-      { key: 'trustees', label: 'The trustees vote the way they are told', hint: 'They were picked for it. They know they were.', skill: 'presence', roles: ['fixer'] },
-    ], beats: ['heat_after', 'press'] }),
-  J({ key: 'gas', label: 'Sell black-market gasoline coupons', cat: 'paper', from: 1942, to: 1946, crew: [1, 2], roles: ['books', 'talker'], lead: { acumen: 0.8, presence: 0.2 },
-    fits: { greedy: 0.06, sharp: 0.04 }, pay: [2000, 9000], heat: 4, danger: 0.02, base: 0.68, respect: 2,
-    place: { venues: ['garage'] },
-    blurb: 'Every man with a car wants more than his A sticker allows, and {place} will sell anything for cash and a good story.',
-    approaches: [
-      { key: 'stations', label: 'Through the filling stations', hint: 'Station owners sell them at the pump.', skill: 'acumen' },
-      { key: 'print', label: 'Print our own', hint: 'Twice the money, and Washington takes it personally.', skill: 'cunning', pay: 1.4, heat: 5 },
-    ], beats: ['buyer_cop', 'fence_low'] }),
-  // ---------------------------------------------------------------- smuggling
-  J({ key: 'rumrun', label: 'Run whisky in from Rum Row', cat: 'smuggling', from: 1920, to: 1933, crew: [2, 4], roles: ['wheelman', 'gun'], lead: { nerve: 0.6, cunning: 0.4 },
-    fits: { veteran: 0.06, offtheboat: 0.04, hotblooded: 0.04 }, pay: [1500, 8000], heat: 6, danger: 0.2, base: 0.62, respect: 3,
-    place: { docks: true },
-    blurb: 'A schooner from the islands rides at anchor past the three-mile limit with a thousand cases of Scotch, and the cook is selling the extra lemons.',
-    approaches: [
-      { key: 'boat', label: 'Out past the limit in a fast boat', hint: 'Twin engines, no lights, and the Coast Guard somewhere out there with a searchlight and a grudge.', skill: 'nerve', roles: ['wheelman'] },
-      { key: 'customs', label: 'Off a freighter at the pier, the customs man paid', hint: '$300 and the cases are machine parts. The inspector never saw a machine in his life.', skill: 'cunning', cost: 300, odds: 0.08 },
-    ], beats: ['coastguard', 'hijackers', 'wrong_cargo'] }),
-  J({ key: 'still', label: 'Set up a still in a tenement', cat: 'smuggling', from: 1920, to: 1933, crew: [1, 2], roles: ['mechanic'], lead: { acumen: 0.7, cunning: 0.3 },
-    fits: { offtheboat: 0.06, patient: 0.04 }, pay: [600, 2600], heat: 4, danger: 0.1, base: 0.7, respect: 1, months: 1,
-    place: { wealthMax: 2 },
-    blurb: 'A widow on {street} will rent her back room to a copper still for ten dollars a week, and she\'ll light a candle for you on Sunday.',
-    approaches: [
-      { key: 'cellar', label: 'In a cellar on the block', hint: 'Everybody smells it. Everybody\'s uncle has a glass.', skill: 'acumen' },
-      { key: 'farm', label: 'On a farm upstate', hint: 'Bigger, quieter, and a long drive.', skill: 'cunning', heat: -2, months: 2 },
-    ], beats: ['fire', 'beat_cop'] }),
-  J({ key: 'cigs', label: 'A load of cigarettes from the south', cat: 'smuggling', from: 1950, to: 2019, crew: [1, 2], roles: ['wheelman', 'books'], lead: { cunning: 0.6, nerve: 0.4 },
-    fits: { orphan: 0.03, greedy: 0.04 }, pay: [1200, 6000], heat: 4, danger: 0.06, base: 0.68, respect: 2,
-    place: {},
-    blurb: 'Cigarettes cost half as much four states south, because nobody down there taxes them. The difference fits in a truck, with room for a ham.',
-    approaches: [
-      { key: 'truck', label: 'A rented truck, straight up the highway', hint: 'Twelve hours of driving and a state trooper at every other exit.', skill: 'nerve', roles: ['wheelman'] },
-      { key: 'boxcar', label: 'In a boxcar, the brakeman paid', hint: '$200, and the railroad does the driving while the brakeman looks at the clouds.', skill: 'cunning', cost: 200, odds: 0.06 },
-    ], beats: ['tail', 'hijackers'] }),
-  J({ key: 'guns', label: 'Move a trunk of guns', cat: 'smuggling', from: 1920, to: 2019, crew: [0, 1], roles: ['eyes', 'wheelman'], lead: { discretion: 0.7, nerve: 0.3 },
-    fits: { veteran: 0.08, excop: 0.04, plain: 0.04 }, pay: [1500, 8000], heat: 7, danger: 0.08, base: 0.66, respect: 3, federal: 1934,
-    place: {},
-    blurb: 'A trunk of army surplus sits in a garage, and some men in another country want it badly enough to pay in American.',
-    approaches: [
-      { key: 'floor', label: 'In a car with a false floor', hint: 'A long drive with a heavy car.', skill: 'discretion' },
-      { key: 'boat', label: 'Out by boat to the islands', hint: 'More money, more ocean.', skill: 'cunning', pay: 1.4, from: 1950 },
-    ], beats: ['tail', 'buyer_cop'] }),
-  J({ key: 'package', label: 'Move a package', cat: 'smuggling', from: 1950, to: 2019, crew: [0, 2], roles: ['eyes', 'gun'], lead: { discretion: 0.6, nerve: 0.4 },
-    fits: { modern: 0.08, greedy: 0.06, addict: -0.1, oldschool: -0.06 }, pay: [5000, 40000], heat: 14, danger: 0.22, base: 0.58, respect: 3, federal: 1950, narcotics: true,
-    place: { docks: true },
-    blurb: 'A seaman off a ship from Marseille is carrying something in his coat that is worth more than the ship. He keeps patting the pocket.',
-    approaches: [
-      { key: 'ship', label: 'Off a ship, from a seaman with a heavy coat', hint: 'A bar near the piers, a handshake, a coat on a hook.', skill: 'discretion' },
-      { key: 'carriage', label: 'A woman with a baby carriage', hint: 'Nobody in the world searches a baby.', skill: 'cunning', odds: 0.05 },
-      { key: 'panels', label: 'In the door panels of a new car', hint: 'Shipped in, driven off the pier, taken apart in a garage under a bad bulb.', skill: 'cunning', pay: 1.2, roles: ['mechanic'] },
-    ], beats: ['buyer_cop', 'tail', 'split'] }),
-  // ---------------------------------------------------------------- politics
-  J({ key: 'ballots', label: 'Stuff the ballot boxes', cat: 'politics', from: 1920, to: 2019, crew: [1, 3], roles: ['muscle', 'eyes'], lead: { cunning: 0.6, nerve: 0.4 },
-    fits: { oldschool: 0.04, connected: 0.06, honest: -0.2 }, pay: [400, 1600], heat: 4, danger: 0.05, base: 0.66, respect: 3,
-    place: { months: [9, 10], electionYear: true },
-    blurb: 'The ward boss needs his man to win in a district where the dead have always voted early, and often.',
-    approaches: [
-      { key: 'graveyard', label: 'Vote the graveyard and the empty lots', hint: 'Names off the headstones, addresses off the rubble, and one very enthusiastic Mr. Dunne.', skill: 'cunning' },
-      { key: 'watchers', label: 'Lean on the poll watchers', hint: 'The watchers remember a sick aunt and go home early.', skill: 'nerve', menace: 2 },
-    ], beats: ['press', 'beat_cop'] }),
-  J({ key: 'inspector', label: 'Square a building inspector', cat: 'politics', from: 1920, to: 2019, crew: [0, 0], roles: ['fixer'], lead: { acumen: 0.6, presence: 0.4 },
-    fits: { connected: 0.08, collegeman: 0.04 }, pay: [0, 0], heat: 0, danger: 0, base: 0.75, respect: 2,
-    place: {},
-    blurb: 'An inspector keeps finding violations at the family\'s places on {street}, and each one is another week of closed doors and a wasted order of eggplant.',
-    approaches: [
-      { key: 'envelope', label: 'An envelope folded in a newspaper', hint: '$300, every month, until one of you dies.', skill: 'acumen', cost: 300, odds: 0.08 },
-      { key: 'dirt', label: 'Something about where he goes on Saturdays', hint: 'Every man has a Saturday.', skill: 'cunning' },
-    ], beats: ['honest_man'] }),
-  // ---------------------------------------------------------------- family work
-  J({ key: 'windows', label: 'Send a message to a rival\'s place', cat: 'family', from: 1920, to: 2019, crew: [1, 2], roles: ['muscle'], lead: { nerve: 1 },
-    fits: { hotblooded: 0.06, cruel: 0.04, patient: -0.04 }, pay: [0, 0], heat: 6, danger: 0.12, base: 0.78, respect: 3, victim: 'rival',
-    place: {},
-    blurb: '{rival} has been selling on our side of {street} like it\'s a fair. The family wants it to stop, and the family would like nobody to die over a cannoli.',
-    approaches: [
-      { key: 'bricks', label: 'Bricks through the windows at three in the morning', hint: 'Plain enough. They\'ll know whose it was by breakfast.', skill: 'nerve' },
-      { key: 'visit', label: 'Two men in good coats at the lunch hour, and a quiet word with the owner', hint: 'Nothing broken. Nobody in that room forgets who stood at the counter, and who ordered nothing.', skill: 'presence', heat: -2 },
-      { key: 'supplier', label: 'Turn the supplier\'s truck back at the corner', hint: 'No bread, no beer, no ice. A place can\'t argue with an empty cooler.', skill: 'cunning', heat: -2 },
-      { key: 'car', label: 'Burn the owner\'s car outside his house', hint: 'His wife will watch it from the window in her slip. That does not get forgiven.', skill: 'nerve', heat: 3 },
-    ], beats: ['beat_cop', 'rival_men'] }),
-  J({ key: 'body', label: 'Get rid of a body', cat: 'family', from: 1920, to: 2019, crew: [0, 1], roles: ['eyes', 'wheelman'], lead: { discretion: 0.7, nerve: 0.3 },
-    fits: { plain: 0.06, patient: 0.04, cruel: 0.03, devout: -0.04 }, pay: [0, 300], heat: 0, danger: 0.02, base: 0.78, respect: 4,
-    place: {},
-    blurb: 'There is a carpet in the trunk of a car parked behind {place}. Nobody asks what\'s in it. It\'s a very good carpet.',
-    approaches: [
-      { key: 'river', label: 'The river, wrapped in chain', hint: 'The river gives things back sometimes. Ask any fisherman.', skill: 'nerve' },
-      { key: 'lime', label: 'Lime, in a farm field upstate', hint: 'Slow, sure, and a long night with a shovel and a bad back.', skill: 'discretion', odds: 0.06 },
-      { key: 'crusher', label: 'The crusher at the salvage yard', hint: 'A car goes in. A cube comes out.', skill: 'cunning', odds: 0.1, from: 1950 },
-    ], beats: ['seen', 'tail'] }),
-  J({ key: 'driver', label: 'Drive the boss for a month', cat: 'family', from: 1920, to: 2019, crew: [0, 0], roles: [], lead: { discretion: 0.6, presence: 0.4 },
-    fits: { plain: 0.04, oldschool: 0.06, trusting: 0.02 }, pay: [0, 250], heat: 0, danger: 0.04, base: 0.9, respect: 6, months: 1,
-    place: {},
-    blurb: 'The boss\'s driver is in the hospital with his appendix. Somebody has to sit outside the restaurants and keep his eyes open, and not eat the boss\'s bread.',
-    approaches: [
-      { key: 'quiet', label: 'Keep your mouth shut and your eyes open', hint: 'You hear things in that car. By Friday you\'ve forgotten all of them.', skill: 'discretion' },
-      { key: 'useful', label: 'Make yourself useful', hint: 'Errands, a word in the right ear, the right restaurant. He notices.', skill: 'presence' },
-    ], beats: ['ambush'] }),
-  // ---------------------------------------------------------------- the war
-  J({ key: 'war_hit', label: 'Hit one of theirs', cat: 'muscle', war: 'war', from: 1920, to: 2019, crew: [0, 2], roles: ['gun', 'wheelman'], lead: { nerve: 0.8, discretion: 0.2 },
-    fits: { hotblooded: 0.06, veteran: 0.1, hardened: 0.08, cruel: 0.05, scarred: 0.04, devout: -0.04 }, pay: [400, 1500], heat: 18, danger: 0.35, base: 0.5, respect: 9, victim: 'enemy',
-    place: {},
-    blurb: '{victim} of {rival} drinks at the same bar on {street} every night until eleven and walks home alone. He wears the same hat.',
-    approaches: [
-      { key: 'door', label: 'At the door of the bar, as he comes out', hint: 'Quick, close, with whoever is on the sidewalk to see it.', skill: 'nerve', roles: ['gun'], heat: 4 },
-      { key: 'car', label: 'From a car at the corner', hint: 'A driver who doesn\'t panic, and a window rolled down.', skill: 'nerve', roles: ['wheelman'], odds: 0.03 },
-      { key: 'friend', label: 'A friend of his brings him somewhere quiet', hint: 'Somebody he trusts tells him there\'s money in it. It works. And the street will say what kind of man arranges that.', skill: 'cunning', odds: 0.12, honour: -8, heat: -6, need: 'tip' },
-    ], beats: ['bodyguard', 'beat_cop', 'seen', 'getaway'] }),
-  J({ key: 'war_burn', label: 'Burn their place', cat: 'muscle', war: 'war', from: 1920, to: 2019, crew: [1, 2], roles: ['wheelman', 'eyes'], lead: { nerve: 0.6, cunning: 0.4 },
-    fits: { hotblooded: 0.05, cruel: 0.04, patient: 0.02 }, pay: [200, 700], heat: 14, danger: 0.12, base: 0.62, respect: 5, victim: 'enemy_venue',
-    place: {},
-    blurb: '{place} on {street} belongs to {rival}. It is old wood and old grease, and it closes at two.',
-    approaches: [
-      { key: 'gas', label: 'Gasoline through the mail slot at four', hint: 'It burns to the waterline. If anybody is asleep upstairs, it is murder.', skill: 'nerve', heat: 4 },
-      { key: 'bomb', label: 'A bomb under the bar', hint: 'The whole street hears it. Nobody reads that message wrong.', skill: 'cunning', heat: 10, menace: 6, roles: ['mechanic'] },
-      { key: 'windows', label: 'Only the windows and the stock', hint: 'Bricks, bats and a warning. It reopens on Monday, and they understand.', skill: 'nerve', odds: 0.1, heat: -6, pay: 0.5 },
-    ], beats: ['fire', 'watchman', 'beat_cop', 'rival_men'] }),
-  J({ key: 'war_hold', label: 'Hold the corners', cat: 'muscle', war: 'war', from: 1920, to: 2019, crew: [1, 3], roles: ['muscle', 'muscle'], lead: { nerve: 0.6, presence: 0.4 },
-    fits: { hotblooded: 0.04, veteran: 0.06, hardened: 0.06, humble: 0.02 }, pay: [0, 400], heat: 8, danger: 0.18, base: 0.6, respect: 6,
-    place: {},
-    blurb: '{rival} have been strolling their men down {street} in {hood} like they own the sidewalk. The capo wants men on the corners every night until they quit.',
-    approaches: [
-      { key: 'show', label: 'Stand there in numbers, coats open', hint: 'Let them count you. Let them lose count.', skill: 'presence' },
-      { key: 'clubs', label: 'Meet them with ax handles', hint: 'The first night decides everything after.', skill: 'nerve', menace: 3, heat: 4 },
-      { key: 'stores', label: 'Go door to door with the shopkeepers', hint: 'Coffee in every store, a word about who is staying, and a pastry you do not refuse.', skill: 'presence', roles: ['talker'], odds: 0.04, heat: -4 },
-    ], beats: ['brawl', 'beat_cop', 'press'] }),
-  J({ key: 'war_drive', label: 'Drive for the shooters', cat: 'muscle', war: 'war', from: 1920, to: 2019, crew: [0, 1], roles: ['wheelman'], lead: { nerve: 0.5, discretion: 0.5 },
-    fits: { veteran: 0.05, plain: 0.05, patient: 0.04 }, pay: [200, 600], heat: 10, danger: 0.2, base: 0.62, respect: 7,
-    place: {},
-    blurb: 'Two of the family\'s shooters need a driver tonight who won\'t panic at a red light in {hood}. The capo says it\'s you. He doesn\'t say why.',
-    approaches: [
-      { key: 'wheel', label: 'Keep the engine running and your hands steady', hint: 'Nothing clever. Just don\'t stall it.', skill: 'nerve', roles: ['wheelman'] },
-      { key: 'quiet', label: 'A stolen car, swapped plates, a route driven twice', hint: 'Slower to set up, and nobody follows you home.', skill: 'cunning', odds: 0.06, heat: -4 },
-    ], beats: ['getaway', 'tail', 'beat_cop'] }),
-  J({ key: 'war_snatch', label: 'Take their bagman\'s satchel', cat: 'muscle', war: 'war', from: 1920, to: 2019, crew: [1, 2], roles: ['muscle', 'wheelman'], lead: { nerve: 0.6, cunning: 0.4 },
-    fits: { hotblooded: 0.04, veteran: 0.06, sharp: 0.04 }, pay: [1500, 8000], heat: 10, danger: 0.2, base: 0.55, respect: 6, victim: 'enemy',
-    place: {},
-    blurb: 'Every Friday {victim} walks {rival}\'s collections from their places in {hood} to a bank on {street}, in a satchel with a brass lock.',
-    approaches: [
-      { key: 'street', label: 'On the street, a gun in his ribs', hint: 'Fast. He\'ll know who sent you before you finish.', skill: 'nerve' },
-      { key: 'box', label: 'Box his car in at a light', hint: 'Two cars and a good driver.', skill: 'nerve', roles: ['wheelman'], odds: 0.04 },
-      { key: 'teller', label: 'A teller tells you which Friday is the big one', hint: 'Somebody at the bank who owes you, and hates the job.', skill: 'cunning', odds: 0.1, pay: 1.3, need: 'tip' },
-    ], beats: ['guards', 'getaway', 'hero', 'seen'] }),
-  J({ key: 'war_find', label: 'Find where he sleeps', cat: 'family', war: 'war', from: 1920, to: 2019, crew: [0, 1], roles: ['eyes'], lead: { cunning: 0.7, discretion: 0.3 },
-    fits: { patient: 0.06, sharp: 0.05, plain: 0.05 }, pay: [0, 200], heat: 2, danger: 0.08, base: 0.55, respect: 6, victim: 'enemy',
-    place: {},
-    blurb: '{victim} of {rival} hasn\'t slept at home in weeks. Somebody in {hood} keeps carrying groceries up to a room, a lot of groceries.',
-    approaches: [
-      { key: 'follow', label: 'Follow the groceries', hint: 'A week on a stoop behind a newspaper, and the same crossword.', skill: 'discretion', roles: ['eyes'] },
-      { key: 'pay', label: 'Pay the delivery boy', hint: '$200 and a boy who dreams of being in the life.', skill: 'acumen', cost: 200, odds: 0.08 },
-      { key: 'debt', label: 'Ask a family that owes yours', hint: 'Somebody on that block owes you one.', skill: 'cunning', odds: 0.12, need: 'debt' },
-    ], beats: ['tail', 'seen'] }),
-  // ---------------------------------------------------------------- the crackdown
-  J({ key: 'cd_books', label: 'Move the books before the raid', cat: 'paper', war: 'crackdown', from: 1920, to: 2019, crew: [0, 1], roles: ['books', 'wheelman'], lead: { cunning: 0.5, discretion: 0.5 },
-    fits: { patient: 0.05, sharp: 0.05, plain: 0.04 }, pay: [0, 200], heat: 0, danger: 0.02, base: 0.7, respect: 5,
-    place: {},
-    blurb: 'The task force is going through the family\'s places in {hood} one at a time, with a photographer. The ledgers at {place} can\'t be there when they arrive.',
-    approaches: [
-      { key: 'trunk', label: 'Into the trunk of a car, tonight', hint: 'Simple, if nobody is watching the street. Somebody is always watching the street.', skill: 'discretion' },
-      { key: 'church', label: 'Into a church basement', hint: 'A priest whose roof the family paid for. Nobody searches a church.', skill: 'cunning', odds: 0.1, need: 'debt' },
-      { key: 'burn', label: 'Burn them in the furnace', hint: 'Nothing to find. Nothing to collect on, either.', skill: 'nerve', odds: 0.15, pay: 0 },
-    ], beats: ['tail', 'agents', 'seen'] }),
-  J({ key: 'cd_witness', label: 'Talk to a witness', cat: 'fix', war: 'crackdown', from: 1920, to: 2019, crew: [0, 1], roles: ['talker', 'muscle'], lead: { presence: 0.6, nerve: 0.4 },
-    fits: { handsome: 0.03, cruel: 0.04, hardened: 0.04, merciful: -0.03 }, pay: [0, 300], heat: 6, danger: 0.06, base: 0.55, respect: 7, victim: 'witness',
-    place: {},
-    blurb: '{victim} was seen going into the courthouse by the side door, in a hat. The family would like {victim} to develop a poor memory.',
-    approaches: [
-      { key: 'money', label: 'An envelope and a ticket to Florida', hint: '$1,000. Everybody likes Florida.', skill: 'acumen', cost: 1000, odds: 0.1 },
-      { key: 'scare', label: 'Two men outside the building, every night', hint: 'Nobody says a word. Two men in overcoats, smoking, every night.', skill: 'nerve', menace: 4, heat: 3 },
-      { key: 'gone', label: 'The witness does not testify', hint: 'Permanently. A dead witness is on the front page, and the feds come to dinner.', skill: 'nerve', honour: -10, menace: 8, heat: 20 },
-    ], beats: ['agents', 'seen'] }),
-  J({ key: 'cd_tail', label: 'Learn the prosecutor\'s habits', cat: 'family', war: 'crackdown', from: 1920, to: 2019, crew: [0, 1], roles: ['eyes'], lead: { discretion: 0.7, cunning: 0.3 },
-    fits: { patient: 0.06, plain: 0.06, sharp: 0.04 }, pay: [0, 0], heat: 3, danger: 0.06, base: 0.6, respect: 8,
-    place: {},
-    blurb: '{lead} has made the family a life\'s work. The boss wants to know where {lead} eats, where {lead} walks, and when {lead} is alone.',
-    approaches: [
-      { key: 'walk', label: 'Walk behind for a month', hint: 'A different hat every day, and a cough.', skill: 'discretion' },
-      { key: 'doorman', label: 'Pay the doorman', hint: '$200, and by Friday he wants more.', skill: 'acumen', cost: 200, odds: 0.08 },
-      { key: 'car', label: 'A different parked car every night', hint: 'If you have a man who can get cars.', skill: 'cunning', roles: ['wheelman'] },
-    ], beats: ['agents', 'tail'] }),
-  J({ key: 'cd_story', label: 'Give a columnist a story', cat: 'politics', war: 'crackdown', from: 1920, to: 2019, crew: [0, 0], roles: ['talker'], lead: { presence: 0.6, cunning: 0.4 },
-    fits: { collegeman: 0.08, handsome: 0.04, sharp: 0.05 }, pay: [0, 0], heat: 2, danger: 0, base: 0.5, respect: 5,
-    place: {},
-    blurb: 'A columnist at the Evening Ledger would print something unkind about {lead}, if it were true, or true enough to survive lunch.',
-    approaches: [
-      { key: 'dirt', label: 'Something true about a brother-in-law', hint: 'Everybody has a brother-in-law, and nobody likes him.', skill: 'cunning', odds: 0.05 },
-      { key: 'money', label: 'An envelope for the columnist', hint: '$500. Nobody pays a columnist what he thinks he\'s worth.', skill: 'acumen', cost: 500 },
-      { key: 'lie', label: 'Something that is not true at all', hint: 'It works until somebody checks, and somebody always checks.', skill: 'presence', odds: -0.05, honour: -4 },
-    ], beats: ['press'] }),
-  J({ key: 'cd_plant', label: 'Give the task force a present', cat: 'paper', war: 'crackdown', from: 1920, to: 2019, crew: [0, 1], roles: ['eyes', 'books'], lead: { cunning: 0.8, discretion: 0.2 },
-    fits: { sharp: 0.06, patient: 0.04, cruel: 0.02 }, pay: [0, 0], heat: 0, danger: 0.05, base: 0.55, respect: 6, victim: 'enemy_venue',
-    place: {},
-    blurb: '{rival} keep their money and their merchandise at {place} on {street}. The task force doesn\'t know that yet. Wouldn\'t it be a shame?',
-    approaches: [
-      { key: 'letter', label: 'An unsigned letter to the task force', hint: 'Typed on a public library machine, with a stamp licked by a stranger.', skill: 'cunning' },
-      { key: 'cop', label: 'A word in the ear of a detective who owes the family', hint: 'He gets the credit. You get the result.', skill: 'presence', odds: 0.08 },
-      { key: 'stash', label: 'Leave something extra there for them to find', hint: 'A gun with a history. It makes a better headline.', skill: 'nerve', odds: -0.05, heat: 4, menace: 2 },
-    ], beats: ['agents', 'seen'] }),
-  J({ key: 'cd_bail', label: 'Raise bail for the boys', cat: 'hustle', war: 'crackdown', from: 1920, to: 2019, crew: [0, 1], roles: ['talker', 'books'], lead: { acumen: 0.6, presence: 0.4 },
-    fits: { generous: 0.05, connected: 0.06, sharp: 0.03 }, pay: [0, 0], heat: 0, danger: 0, base: 0.65, respect: 6,
-    place: {},
-    blurb: 'Half the crew is in the Halloran lockup waiting on a bail hearing, and the bondsmen want cash, in small bills, today.',
-    approaches: [
-      { key: 'card', label: 'A card game where the house never loses', hint: 'Steady money from people who can afford to lose it.', skill: 'acumen' },
-      { key: 'collect', label: 'Call in every debt on the street at once', hint: 'Fast. The street remembers being squeezed, and who did the squeezing.', skill: 'nerve', menace: 3, heat: 3 },
-      { key: 'parish', label: 'A collection at the parish, for the families', hint: 'The priest passes the plate. The widows give, and watch each other do it.', skill: 'presence', honour: 3 },
-    ], beats: ['brawl', 'cheat_caught'] }),
-  ...MORE_JOBS,
-];
-
-export const JOB = Object.fromEntries(JOBS.map((j) => [j.key, j])) as Record<string, JobDef>;
-
-// The premises and the loose ends are written apart from the kinds, and put on them here. A premise's own way in joins the kind's
-// approaches, marked as the premise's, so that a job of another premise never shows it. (A kind that is not there is for the
-// jobs check to find; the game goes on without it.)
-for (const [key, list] of Object.entries(TWISTS)) {
-  const def = JOB[key];
-  if (!def) continue;
-  def.twists = list;
-  for (const tw of list) if (tw.approach) def.approaches.push({ ...tw.approach, twist: tw.key });
-}
-for (const [key, list] of Object.entries(LEADS)) if (JOB[key]) JOB[key].leads = list;
-
-/** The money was too easy. Against what the data above says a job is worth, small work pays about half, the middling a third
- *  or less, and the big scores a fifth down to a tenth. Smooth along the log of the job's own middle, so no job sits on a cliff. */
-const PAY_CURVE: [number, number][] = [[2.9, 0.5], [3.5, 0.3], [4.0, 0.19], [4.7, 0.1]];
-export function payScale(def: JobDef): number {
-  const mid = (def.pay[0] + def.pay[1]) / 2;
-  if (mid <= 0) return 1;
-  const x = Math.log10(mid);
-  if (x <= PAY_CURVE[0][0]) return PAY_CURVE[0][1];
-  for (let i = 1; i < PAY_CURVE.length; i++) {
-    const [x1, y1] = PAY_CURVE[i];
-    if (x <= x1) { const [x0, y0] = PAY_CURVE[i - 1]; return y0 + ((y1 - y0) * (x - x0)) / (x1 - x0); }
-  }
-  return PAY_CURVE[PAY_CURVE.length - 1][1];
-}
-
-// What a man has to put up front for an approach shrinks with what the job pays, or the dearer ways in would never be worth it.
-function scaleCosts(def: JobDef) {
-  const k = payScale(def);
-  if (k >= 1) return;
-  for (const a of def.approaches) {
-    if (!a.cost || a.cost <= 1) continue;
-    const old = a.cost;
-    a.cost = Math.max(10, Math.round((old * k) / 10) * 10);
-    a.hint = a.hint.split('$' + old.toLocaleString('en-US')).join('$' + a.cost.toLocaleString('en-US'));
-  }
-}
-for (const def of JOBS) scaleCosts(def);
+export const JOBS: Crime[] = [...CRIMES];
+export const JOB = Object.fromEntries(JOBS.map((j) => [j.key, j])) as Record<string, Crime>;
 
 /** More kinds of work, put in once at the start by an edition. */
-export function addWork(defs: JobDef[]) {
-  for (const def of defs) { if (JOB[def.key]) continue; JOBS.push(def); JOB[def.key] = def; scaleCosts(def); }
+export function addWork(more: Crime[]) {
+  for (const def of more) { if (JOB[def.key]) continue; JOBS.push(def); JOB[def.key] = def; for (const b of def.more) BEATS[b.key] = b; }
 }
 
 // ---------------------------------------------------------------- complications
@@ -880,7 +368,7 @@ export const BEATS: Record<string, BeatDef> = Object.fromEntries([
     { key: 'walk', label: 'Do it on foot', hint: 'Slower out. Riskier.', base: 0.6, ok: { mod: -0.03 }, bad: { mod: -0.1 }, okText: 'You walked out with it in a laundry bag, past two policemen who wished you good evening.', badText: 'It is a long way on foot when everybody is looking for you.' },
     { key: 'wait', label: 'Fix it and come back', hint: 'Another night.', ok: { fx: 'delay' }, okText: 'You came back a week later with two spares.' },
   ] }),
-  ...MORE_BEATS,
+  ...BEATS_MORE, ...CRIMES.flatMap((k) => k.more),
 ].map((b) => [b.key, b]));
 
 /** Complications that can come up on any job, whatever it is. */

@@ -511,6 +511,9 @@ function reasoning(w: World): string {
   }
   const d = director.view(w);
   lines.push(`The Director: ${d.held.length ? `holding ${d.held.map((h) => h.kind.replace(/_/g, ' ')).join(', ')}` : 'holding nothing'}; ${d.quietDays} ${d.quietDays === 1 ? 'day' : 'days'} since the last letter.`);
+  const plain = (s: string) => s.replace(/^st_/, '').replace(/_/g, ' '), ago = (day: number) => { const n = w.day - day; return n < 1 ? 'today' : `${n} ${n === 1 ? 'day' : 'days'} ago`; };
+  lines.push(`The story is ${d.arc.phase}: the next scene should be ${d.arc.wants < 0.35 ? 'a small one' : d.arc.wants < 0.6 ? 'of a middling size' : 'a big one'}.${d.why ? ` The last it chose was "${plain(d.why.kind)}", ${ago(d.why.day)}${d.why.because.length ? `, because ${d.why.because.join(', and ')}` : ''}.` : ''}`);
+  if (d.moved) lines.push(`It ${d.moved.to < d.moved.from ? 'hurried along' : 'held back'} something that was on its way already (${plain(d.moved.what)}), ${ago(d.moved.day)}.`);
   return lines.join('\n');
 }
 

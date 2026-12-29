@@ -20,6 +20,8 @@ export abstract class Part {
   given(_c: Ctx, _who: Ref): void {}
   /** Only one scene at a time can have it. A person can't be in two places, but two people can want the same sum. */
   readonly sole: boolean = true;
+  /** It may be somebody who is in the scene already: the man over you may be the boss himself. */
+  readonly shares: boolean = false;
   /** Is there still anybody or anything behind it? */
   there(_c: Ctx, who: Ref | undefined): boolean { return who !== undefined && who !== ''; }
   /** How it is said in a sentence. `form` is what the sentence asks for ("his", "full"), and `so` is the rest of the cast. */
@@ -31,22 +33,24 @@ export class CastingOffice {
   constructor(private readonly inUse: (c: Ctx) => Set<string>) {}
   /** Everybody who could have the part and is free. */
   free(c: Ctx, part: Part, so: Cast = {}, busy = this.inUse(c)): [Ref, number][] { return part.fits(c, so).filter(([x, n]) => n > 0 && !(part.sole && busy.has(`${part.of}:${x}`))); }
-  /** Fills a scene. Nothing, if there is a part that nobody suits. */
-  fill(c: Ctx, scene: Scene, given: Cast = {}): Cast | undefined {
-    const busy = this.inUse(c), cast: Cast = { ...given }, put: [Part, Ref][] = [];
+  /** Fills a scene. Nothing, if there is a part that nobody suits. `trying`: it may come to nothing, so nobody is told that he has a part (`keep` does that). */
+  fill(c: Ctx, scene: Scene, given: Cast = {}, trying = false): Cast | undefined {
+    const others = this.inUse(c), busy = new Set(others), cast: Cast = { ...given };
     if (!scene.needs.every((f) => f.holds(c.w))) return undefined;
     for (const [k, part] of Object.entries(scene.parts)) {
       if (cast[k] !== undefined) { if (!part.holds(c, cast[k], cast)) return undefined; }
       else {
-        const one = this.one(c, this.free(c, part, cast, busy));
+        const one = this.one(c, this.free(c, part, cast, part.shares ? others : busy));
         if (!one) { if (part.optional) continue; return undefined; }
-        cast[k] = one[0]; put.push([part, one[0]]);
+        cast[k] = one[0];
       }
       busy.add(`${part.of}:${cast[k]}`);
     }
-    for (const [part, x] of put) part.given(c, x);
+    if (!trying) this.keep(c, scene, cast, given);
     return cast;
   }
+  /** The scene is going to be played: whoever was found for it is told so. */
+  keep(c: Ctx, scene: Scene, cast: Cast, given: Cast = {}) { for (const [k, part] of Object.entries(scene.parts)) if (given[k] === undefined && cast[k] !== undefined) part.given(c, cast[k]); }
   /** Where there is only one there is nothing to throw dice for. */
   private one(c: Ctx, all: [Ref, number][]) { return all.length > 1 ? c.rng.weighted(all, ([, n]) => n) : all[0]; }
   /** One more, for a scene that is already being played. The caller keeps it in the scene's cast. */

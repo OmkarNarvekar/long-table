@@ -9,7 +9,7 @@ import { raise } from '../events';
 import { crewMen, isPicked, PICK_STANDING, pickable, PICKED_NAME, pickedRoom, pickMan, placeField, placeRoom, placeScore, placeWhy } from '../crews';
 import { isInside } from '../world';
 import { members } from '../outfits';
-import { esteem } from '../stories/kit';
+import { esteem } from '../scenekit';
 import { bump, close, go, live, me, num, openThread, per, registerArc, vary, type Arc, type Beat, type TOpt } from './kit';
 
 const SEATS = ['underboss', 'consigliere'] as const;

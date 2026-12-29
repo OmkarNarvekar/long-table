@@ -1,7 +1,7 @@
 // Days on the block. Most of them are weather: a fight, a bad meal, a bus from the city. Each one leaves something
 // behind, in the tension, in what the guards see, in who is here, so that a quiet week and a bad week are different.
 import { newConvict } from '../../prison';
-import { price } from '../../stories/kit';
+import { price } from '../../scenekit';
 import { first, his, He, theirs } from '../../text';
 import { registerEvent, sectionDef, sectionName } from '../kit';
 import { shakedown, tell } from '../danger';

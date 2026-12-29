@@ -9,10 +9,8 @@ import { newWorld } from '../sim/gen';
 import { ctxOf } from '../sim/world';
 import { dateOf, dayOf, liveIn, yearOf } from '../sim/calendar';
 import { ANY_BEATS, BEATS, JOB, JOBS, type JobDef, type Twist } from '../sim/data/jobs';
-import { MORE_BEATS } from '../sim/data/jobs2';
-import { ONE_MORE } from '../sim/data/onemore';
-import { LEADS, TWISTS } from '../sim/data/twists';
-import { TALES } from '../sim/data/tales';
+import type { Ending } from '../sim/data/crimes/kit';
+import { BEATS_MORE } from '../sim/data/beatsMore';
 import { boardOf, finishJob, makeJob, offerJobsMonthly, oddsOf, placeFit } from '../sim/jobs';
 import { workView } from '../sim/view3';
 import { wire } from '../sim/wire';
@@ -53,10 +51,6 @@ console.log('A. the catalogue');
   say(thin.length === 0, 'every kind of work has enough to choose from in every era', thin.slice(0, 5).join(', '));
   say(thinnest >= 50, 'and no era is thin overall', `${thinnest} kinds live at the thinnest`);
 
-  // the premises, the endings and the loose ends all belong to kinds that exist
-  const stray = [...Object.keys(TWISTS), ...Object.keys(LEADS), ...Object.keys(TALES)].filter((k) => !JOB[k]);
-  say(stray.length === 0, 'every premise, loose end and ending is for a kind that exists', stray.slice(0, 5).join(', '));
-
   // every kind turns up in more than one way, and in every era it is live
   const few = board.filter((j) => (j.twists?.length ?? 0) < (WORKING.has(j.cat) ? 3 : 2)).map((j) => j.key);
   say(few.length === 0, 'every kind of work turns up in several different ways', `${few.length} short: ${few.slice(0, 8).join(', ')}`);
@@ -96,8 +90,7 @@ console.log('A. the catalogue');
   // how it ends: a line for every way in, and more than one way to lose
   const untold: string[] = [];
   for (const j of board) {
-    const t = TALES[j.key];
-    if (!t) { untold.push(j.key); continue; }
+    const t = j.tale;
     const ways = j.approaches.filter((a) => !a.twist);
     const wins = Object.values(t.win).reduce((n, l) => n + l.length, 0);
     const own = new Set((j.twists ?? []).flatMap((x) => (x.win?.length && x.approach ? [x.approach.key] : [])));
@@ -107,7 +100,7 @@ console.log('A. the catalogue');
   say(untold.length === 0, 'every kind of work has its own endings', `${untold.length} without: ${untold.slice(0, 8).join(', ')}`);
 
   // the prose: all of it, with the blanks filled in
-  const slips: Slips = new Map();
+  const slips: Slips = new Map(), words = (x: Ending) => (typeof x === 'string' ? x : x.t);
   const L = (where: string, s: string | undefined) => {
     if (!s) return;
     const t = fillSample(s);
@@ -119,11 +112,11 @@ console.log('A. the catalogue');
     for (const a of j.approaches) { L(`${j.key}/${a.key} label`, a.label); L(`${j.key}/${a.key} hint`, a.hint); }
     for (const t of j.twists ?? []) {
       L(`${j.key}.${t.key} blurb`, t.blurb); L(`${j.key}.${t.key} label`, t.label); L(`${j.key}.${t.key} note`, t.note);
-      for (const x of [...(t.win ?? []), ...(t.mess ?? []), ...(t.fail ?? [])]) L(`${j.key}.${t.key} ending`, x);
+      for (const x of [...(t.win ?? []), ...(t.mess ?? []), ...(t.fail ?? [])]) L(`${j.key}.${t.key} ending`, words(x));
     }
-    for (const l of LEADS[j.key] ?? []) L(`${j.key} lead`, l.note);
-    const t = TALES[j.key];
-    if (t) { for (const [k, ls] of Object.entries(t.win)) for (const x of ls) L(`${j.key}/${k} won`, x); for (const x of t.mess) L(`${j.key} messy`, x); for (const x of t.fail) L(`${j.key} lost`, x); }
+    for (const l of j.leads ?? []) L(`${j.key} lead`, l.note);
+    const t = j.tale;
+    { for (const [k, ls] of Object.entries(t.win)) for (const x of ls) L(`${j.key}/${k} won`, words(x)); for (const x of t.mess) L(`${j.key} messy`, words(x)); for (const x of t.fail) L(`${j.key} lost`, words(x)); }
   }
   for (const b of Object.values(BEATS)) {
     L(`beat ${b.key} title`, b.title); L(`beat ${b.key} text`, b.text);
@@ -133,15 +126,16 @@ console.log('A. the catalogue');
 
   // the new complications are worth having, and somebody raises them
   const used = new Set<string>([...ANY_BEATS, ...JOBS.flatMap((j) => j.beats), ...JOBS.flatMap((j) => (j.twists ?? []).flatMap((t) => t.beats ?? []))]);
-  const extra = new Set(ONE_MORE.map((b) => b.key)), troubles = MORE_BEATS.filter((b) => !extra.has(b.key));
+  const troubles = BEATS_MORE;
   const lonely = troubles.filter((b) => !used.has(b.key)).map((b) => b.key);
   say(lonely.length === 0, 'every new complication is raised by some kind of work', lonely.join(', '));
   const thinBeat = troubles.filter((b) => b.opts.length < 3 || b.opts.some((o) => !o.hint || !o.okText) || b.text.length < 60).map((b) => b.key);
   say(thinBeat.length === 0, 'and has choices, each with something to say', thinBeat.join(', '));
   say(troubles.length >= 14, 'there are new complications', `${troubles.length}`);
   // the nights that go well, and offer more: each belongs to a kind of work, and to ways of doing it that exist, and one of its answers is always safe
-  const odd = ONE_MORE.filter((b) => { const d = JOB[b.key.slice(5).replace(/2$/, '')]; return !d || (b.ways ?? []).some((i) => !d.approaches[i]) || b.opts.length < 2 || !b.opts.some((o) => o.base === undefined) || b.opts.some((o) => !o.hint || !o.okText || (o.base !== undefined && (!o.badText || !o.bad))) || b.text.length < 60; }).map((b) => b.key);
-  say(!odd.length, 'every offer of more belongs to its work and can be turned down', `${ONE_MORE.length}${odd.length ? `: ${odd.join(', ')}` : ''}`);
+  const offers = JOBS.flatMap((d) => d.more.map((b) => ({ d, b })));
+  const odd = offers.filter(({ d, b }) => { return (b.ways ?? []).some((i) => !d.approaches[i]) || b.opts.length < 2 || !b.opts.some((o) => o.base === undefined) || b.opts.some((o) => !o.hint || !o.okText || (o.base !== undefined && (!o.badText || !o.bad))) || b.text.length < 60; }).map(({ b }) => b.key);
+  say(!odd.length, 'every offer of more belongs to its work and can be turned down', `${offers.length}${odd.length ? `: ${odd.join(', ')}` : ''}`);
 }
 
 // ---------------------------------------------------------------- B. the board
@@ -283,10 +277,9 @@ console.log('D. the loose ends');
 {
   const bad: string[] = [];
   let n = 0;
-  for (const [key, list] of Object.entries(LEADS)) {
-    const def = JOB[key];
-    if (!def) continue;
-    for (const l of list) {
+  for (const def of JOBS) {
+    const key = def.key;
+    for (const l of def.leads ?? []) {
       n++;
       const to = JOB[l.def];
       if (!to) { bad.push(`${key} -> ${l.def} does not exist`); continue; }
@@ -301,10 +294,10 @@ console.log('D. the loose ends');
   say(bad.length === 0, 'each one leads somewhere real', bad.slice(0, 4).join('; '));
 
   // one is forced, and the job it leaves is on the board with its own words
-  const key = Object.keys(LEADS).find((k) => JOB[k] && !JOB[k].war && LEADS[k].some((l) => l.on !== 'any'));
+  const key = JOBS.find((d) => !d.war && d.leads?.some((l) => l.on !== 'any'))?.key;
   if (key) {
     const def = JOB[key];
-    const lead = LEADS[key].find((l) => l.on !== 'any')!;
+    const lead = def.leads!.find((l) => l.on !== 'any')!;
     const was = lead.chance;
     lead.chance = 1;
     const to = JOB[lead.def];

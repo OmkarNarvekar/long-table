@@ -6,7 +6,8 @@ import { pitOf, runner } from './connected';
 import { yearOf, YEAR } from './calendar';
 import { beatFade } from './precautions';
 import { HOODS } from './data/places';
-import { RACKETS, RACKET_KEYS, racketLive, venueName, VENUE_KINDS } from './data/rackets';
+import { RACKETS, RACKET_KEYS, venueName, VENUE_KINDS } from './data/rackets';
+import type { Spot } from './data/rackets/kit';
 import type { HoodState, Outfit, Person, RacketKind, Venue, VenueKind, World } from './types';
 import { acumenTake, keepShare, RANK_TAKE } from './minding';
 import { mindRank } from './crews';
@@ -47,12 +48,19 @@ export function seedStreet(c: Ctx) {
   }
 }
 
+/** The last way to tell two places apart: the street, or, for one that is called after its street already, the look of it. */
+function byStreet(name: string, street: string, taken: Set<string>): string {
+  if (!name.endsWith(` on ${street}`)) return `${name} on ${street}`;
+  const looks = ['corner', 'narrow', 'green', 'old', 'blue', 'yellow'].map((x) => name.replace(/^a /, `the ${x} `));
+  return looks.find((x) => !taken.has(x)) ?? looks[0];
+}
+
 /** A name no other place in the city has: a map link needs one, and so does a man asking "which one?". */
 function freshName(w: World, kind: VenueKind, pick: <T>(a: T[]) => T, n: () => number, street: string): string {
   const taken = new Set(w.venues.map((v) => v.name));
   let name = venueName(kind, pick, n, street);
   for (let i = 0; i < 12 && taken.has(name); i++) name = venueName(kind, pick, n, street);
-  if (taken.has(name)) name = `${name} on ${street}`;
+  if (taken.has(name)) name = byStreet(name, street, taken);
   return name;
 }
 
@@ -85,25 +93,13 @@ export function seedHoldings(c: Ctx) {
 
 // ---------------------------------------------------------------- rackets
 
+/** The place and the outfit, as far as a racket cares about them. */
+export const spotOf = (w: World, v: Venue, o: Outfit): Spot => ({ year: yearOf(w.day), kind: v.kind, docks: w.hoods[v.hood].docks, wealth: w.hoods[v.hood].wealth, powder: narcoticsAllowed(w, o) });
+
 /** What an outfit of this kind would run from this venue now. */
 export function racketFor(w: World, v: Venue, o: Outfit, rng: Ctx['rng']): RacketKind | undefined {
-  const year = yearOf(w.day);
-  const opts: [RacketKind, number][] = [];
-  for (const k of RACKET_KEYS) {
-    const d = RACKETS[k];
-    if (!racketLive(k, year) || !d.hosts.includes(v.kind)) continue;
-    if (k === 'narcotics' && !narcoticsAllowed(w, o)) continue;
-    if ((k === 'docks' || k === 'fish') && !w.hoods[v.hood].docks) continue;
-    if (k === 'garment' && w.hoods[v.hood].wealth < 2) continue;
-    let wt = d.income / 300;
-    if (o.kind === 'syndicate' && (k === 'gambling' || k === 'numbers' || k === 'labour' || k === 'realestate')) wt *= 1.8;
-    if (o.kind === 'crew' && (k === 'hijacking' || k === 'docks' || k === 'protection')) wt *= 1.6;
-    if (o.kind === 'gang' && (k === 'protection' || k === 'numbers' || k === 'narcotics')) wt *= 1.8;
-    if (o.kind === 'gang' && (k === 'construction' || k === 'labour' || k === 'fraud' || k === 'realestate')) wt *= 0.2;
-    if (k === 'bootlegging') wt *= 1.5;
-    opts.push([k, wt]);
-  }
-  return rng.weighted(opts, (x) => x[1])?.[0];
+  const at = spotOf(w, v, o);
+  return rng.weighted(RACKET_KEYS.filter((k) => RACKETS[k].suits(at)), (k) => RACKETS[k].pull(o.kind));
 }
 
 export function narcoticsAllowed(w: World, o: Outfit): boolean {
@@ -232,7 +228,7 @@ export function streetMonthly(c: Ctx) {
     const sent0 = w.hoodState[v.hood].sent[o.id];
     const slip = (!mg0 || !isAlive(mg0) ? 0.012 : 0) + ((overstretched.get(o.id) ?? 0) > 1.2 ? 0.015 : 0) + (sent0 && sent0.respect < -30 && sent0.fear < 30 ? 0.01 : 0);
     if (slip > 0 && v.kind !== 'track' && rng.chance(slip)) { releaseVenue(w, v); w.metrics.venueChanges++; continue; }
-    if (v.racket && !racketLive(v.racket, year) && !(v.racket === 'bootlegging' && stillsAlive(w, o.id))) pivot(c, v, o);
+    if (v.racket && !RACKETS[v.racket].live(year) && !(RACKETS[v.racket].stills && stillsAlive(w, o.id))) pivot(c, v, o);
     if (v.turning !== undefined) { if (v.turning > w.day) { v.skim = undefined; continue; } v.turning = undefined; }
     if (!v.racket) { if (rng.chance(0.08)) v.racket = racketFor(w, v, o, rng); continue; }
     const d = RACKETS[v.racket];
@@ -355,12 +351,12 @@ function launder(c: Ctx, o: Outfit, men: number) {
 /** When an era ends a racket (Repeal ends bootlegging), the venue is turned to something else. */
 function pivot(c: Ctx, v: Venue, o: Outfit) {
   const { w, rng } = c;
-  const old = v.racket!;
+  const { over } = RACKETS[v.racket!];
   v.racket = racketFor(w, v, o, rng);
   w.metrics.pivots++;
-  if (old === 'bootlegging' && rng.chance(0.05)) {
+  if (over && rng.chance(0.05)) {
     chron(w, {
-      kind: 'pivot', text: `The night Repeal came in, they poured the last of the bonded stock at ${v.name} down the drain on ${v.street}, because it was cheaper than paying the tax on it. ${v.racket ? `By spring it was running ${RACKETS[v.racket].label}.` : 'By spring it was just a place again.'}`,
+      kind: 'pivot', text: over({ place: v.name, street: v.street, next: v.racket && RACKETS[v.racket].label }),
       people: [], houses: [], weight: 2, public: true,
     });
   }
@@ -512,7 +508,7 @@ export function renameTwins(w: World) {
       const pick = <T,>(a: T[]) => a[(v.id * 2654435761 + salt * 40503) % a.length];
       name = venueName(v.kind, pick, () => v.id, v.kind === 'storefront' ? streets[salt % streets.length] : v.street);
     }
-    if (seen.has(name)) name = `${v.name} on ${v.street}`;
+    if (seen.has(name)) name = byStreet(v.name, v.street, seen);
     v.name = name;
     seen.add(name);
   }

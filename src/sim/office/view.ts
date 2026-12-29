@@ -7,8 +7,8 @@ import { has } from '../world';
 import { He } from '../text';
 import { intelOn, ref, sources } from '../view';
 import { HOLD_LABEL, holdOf } from '../seats';
-import { INSTITUTIONS, UNIONS } from '../data/seats';
-import { RACKETS } from '../data/rackets';
+import { INSTITUTIONS } from '../data/seats';
+import { RACKETS, under } from '../data/rackets';
 import { cap, mine, money, oweLine, type Mine } from '../force/kit';
 import type { Choice, DeskView } from '../force/view';
 import { called, holderOf, offices, pays, rivalOwner, seeOff, standWord, stands, sour } from './kit';
@@ -45,7 +45,7 @@ const IDLE: Record<string, string> = {
 };
 /** What he does, with a union's own trades by name. */
 const does = (s: Seat): string => {
-  const trades = s.kind === 'union' ? UNIONS.find((u) => u.key === s.key)?.rackets.map((r) => RACKETS[r as keyof typeof RACKETS].label.toLowerCase()).join(' and ') : undefined;
+  const trades = s.kind === 'union' ? under(s.key ?? '').map((r) => RACKETS[r].label.toLowerCase()).join(' and ') : undefined;
   return (DOES[s.kind] ?? 'What the office allows').replace('these trades', trades ?? 'these trades');
 };
 const COULD = { strike: 'shut your places', inspect: 'send inspectors to your places', sermon: 'preach against you', series: 'print a series about you', hearing: 'hold a hearing about you' };

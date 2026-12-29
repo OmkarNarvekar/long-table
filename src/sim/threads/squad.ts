@@ -17,18 +17,19 @@ import { addSore, answersFor, bigMatter, callHim, cap, chairSide, cost, dealOf, 
 import { officer } from '../force/precinct';
 import { volunteers, whisper } from '../force/collar';
 import { close, go, me, num, openThread, per, registerArc, vary, type Arc, type Beat, type TAct } from './kit';
+import { isA } from '../data/rackets';
 
 const lead = (c: Ctx, t: Thread): Person | undefined => { const p = per(c.w, t.b); return p && isAlive(p) ? p : undefined; };
 const kidOf = (c: Ctx, t: Thread): Person | undefined => { const p = per(c.w, t.c); return p && isAlive(p) ? p : undefined; };
 const room = (c: Ctx, t: Thread): Venue | undefined => c.w.venues.find((v) => v.id === Number(t.vars.room));
 const about = (c: Ctx): Mine | undefined => { const m = mine(c.w); return m && !isInside(c.w, m.p) && !m.p.hiding ? m : undefined; };
 /** Anywhere with cash on a table. */
-const TILL = new Set(['gambling', 'numbers', 'bookmaking', 'afterhours', 'loansharking', 'bootlegging']);
-const rooms = (c: Ctx, m: Mine) => venuesOf(c.w, m.o).filter((v) => running(c.w, v) && TILL.has(v.racket!) && answersFor(c.w, m, v)).sort((a, b) => b.tier - a.tier || a.id - b.id);
+const cashy = (v: Venue) => isA(v.racket, 'gambling', 'drink', 'lending');
+const rooms = (c: Ctx, m: Mine) => venuesOf(c.w, m.o).filter((v) => running(c.w, v) && cashy(v) && answersFor(c.w, m, v)).sort((a, b) => b.tier - a.tier || a.id - b.id);
 const has1 = (t: Thread, k: string) => num(t, k) > 0;
 /** Is there anything about the player in the notebook? */
 const inBook = (t: Thread) => has1(t, 'paid') || has1(t, 'bought') || has1(t, 'lent');
-const other = (c: Ctx, m: Mine): Outfit | undefined => liveOutfits(c.w).filter((o) => o.id !== m.o.id && venuesOf(c.w, o).some((v) => running(c.w, v) && TILL.has(v.racket!))).sort((a, b) => (m.o.grudges?.[b.id] ?? 0) - (m.o.grudges?.[a.id] ?? 0) || b.cash - a.cash || a.id - b.id)[0];
+const other = (c: Ctx, m: Mine): Outfit | undefined => liveOutfits(c.w).filter((o) => o.id !== m.o.id && venuesOf(c.w, o).some((v) => running(c.w, v) && cashy(v))).sort((a, b) => (m.o.grudges?.[b.id] ?? 0) - (m.o.grudges?.[a.id] ?? 0) || b.cash - a.cash || a.id - b.id)[0];
 
 /** What is on the tables on a Friday: a night's money, never a man's living. */
 const till = (w: Ctx['w'], m: Mine, v: Venue | undefined, share = 1) => Math.round(Math.min(cost(w, 1400), Math.max(cost(w, 60), (m.o.cash * 0.05 + cost(w, 160) * (v?.tier ?? 1)) * share), Math.max(0, m.o.cash)) / 10) * 10;

@@ -13,7 +13,7 @@ import { makePerson } from '../gen';
 import { gainTrait } from '../world';
 import { fillSeat, seatOfPerson, touchHolds, vacate } from '../seats';
 import { members } from '../outfits';
-import { mainStreet } from '../stories/flavor';
+import { mainStreet } from '../flavor';
 import { startThreadCool, threadReady } from '../force/arcs';
 import { addSore, cap, cost, deskAt, desks, forceOf, holderOf, house9, lim, mine, money, note, oddsOf, paper, pinch, placesOn, preOf, short, spend, type Mine } from '../force/kit';
 import { aimAt, comeToTerms, moveSentiment } from '../force/precinct';
