@@ -1,6 +1,5 @@
-// The five kinds of night, which work is which, and what a man can learn from a hard one. Each lesson does one thing in the play it
+// The five kinds of night, and what a man can learn from a hard one. Each lesson does one thing in the play it
 // belongs to (plays/), and some of them go out of date. craft.ts keeps who knows what.
-import type { JobCat } from '../../data/jobs';
 import type { NightKind } from '../types';
 
 export interface KindDef { label: string; line: string; tip: string; /** How it is said of a crew: 'good at ...' */ at: string }
@@ -11,24 +10,6 @@ export const NIGHT: Record<NightKind, KindDef> = {
   hold: { label: 'Holding a line', line: 'A door, a corner or a gate, until it gets light.', at: 'holding a door', tip: 'You choose who stands where, and people come. Your men\'s nerve runs down as the night goes on, and you have to be standing there at dawn.' },
   talk: { label: 'Talking your way', line: 'One room, one man, and what you tell him.', at: 'talking its way into places', tip: 'He asks, and you answer. Every lie makes him like you better, and he\'ll ask about it again later. You\'ll need to remember what you said.' },
 };
-/** Which work is which kind of night. Anything that isn't here goes by its category, and what has neither is over in one go. */
-export const WORK_KIND: Record<string, NightKind | 'quick'> = {
-  bonds: 'quick', gems: 'quick', rail: 'quick', cars: 'quick', pilfer: 'quick', chop: 'quick', crowd: 'quick', boosters: 'quick', x_till: 'quick', x_coinbox: 'quick', x_game: 'quick', collision: 'quick', foreclosure: 'quick',
-  armored: 'road', truck: 'road', x_getaway: 'road', tally: 'talk', torch: 'in', x_wire: 'in',
-  strike: 'hold', union_vote: 'hold', show: 'hold', x_guard: 'hold', x_door: 'hold', dice: 'hold', rally: 'hold', x_lookout: 'hold', shotgun: 'road', x_carry: 'road',
-  fight: 'lean', race: 'lean', points: 'lean', jury: 'lean', inspector: 'lean', licence: 'lean', x_moved: 'lean', x_judge: 'lean', x_coroner: 'lean', nightclub: 'lean', jukebox: 'lean', ballots: 'in', x_tickets: 'in', labels: 'road', taxstamp: 'road', fuel: 'road', knockoffs: 'road',
-  book: 'talk', shylock: 'talk', x_sitin: 'talk', x_customs: 'talk', cd_witness: 'lean', body: 'road', escort: 'road',
-  h_peace: 'hold', h_men: 'hold', h_guns: 'road', h_find: 'talk',
-};
-export const CAT_KIND: Record<JobCat, NightKind | 'quick'> = { heist: 'in', theft: 'in', smuggling: 'road', muscle: 'lean', fix: 'talk', paper: 'talk', politics: 'talk', hustle: 'quick', family: 'quick' };
-/** Road work where the load is yours already, and the trick is to get it home. The rest is somebody else's truck. */
-export const STOPS = new Set(['armored', 'truck']);
-export const WET = new Set(['rumrun', 'ferry', 'x_barge']);
-/** What the building is, so that the rooms are the right rooms. */
-export const PLACE_OF: Record<string, 'office' | 'house' | 'yard' | 'shop'> = {
-  payroll: 'office', bank: 'office', bonds: 'office', x_safe: 'office', x_boxes: 'office', x_wire: 'office', ballots: 'office', x_tickets: 'office', track: 'office', stamps: 'office', jeweller: 'shop', pawn: 'shop', loft: 'shop', torch: 'shop', gallery: 'house', x_house: 'house', x_hotel: 'house', x_wine: 'house', x_strip: 'house',
-};
-
 export interface Lesson { kind: NightKind; label: string; /** What it does, for the page. */ does: string; /** How it is told, the morning after. */ how: string; from?: number; to?: number }
 export const LESSONS = {
   dogs: { kind: 'in', label: 'Dogs like liver', does: 'A dog is only a delay, and never a noise.', how: 'It was {n} who worked out about the liver. Everybody carries some now, in waxed paper, and nobody will sit next to them on the tram.' },

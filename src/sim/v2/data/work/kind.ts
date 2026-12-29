@@ -1,12 +1,13 @@
 // A short way to write a new kind of work. Everything about it is in one place: what it is, the ways in and how each one ends,
 // how it goes loud or goes wrong, and the things it can turn up as (see reskins.ts). `kinds*.ts` are lists of these.
-import type { JobApproach, JobCat, JobDef, Role } from '../../../data/jobs';
+import type { JobCat, JobDef, Role } from '../../../data/jobs';
+import { FORMULA, type Crime, type Night, type Way } from '../../../data/crimes/kit';
 import type { VenueKind } from '../../../types';
 import type { Reskin } from './reskins';
 
-export interface Way extends JobApproach { win: string[] }
-export interface Kind {
-  key: string; label: string; cat: JobCat; years?: [number, number];
+export type { Way };
+export interface Kind extends Pick<JobDef, 'oneGo' | 'building' | 'boat' | 'theirs' | 'scene'> {
+  key: string; label: string; cat: JobCat; /** The formula it goes by. */ night: Night; years?: [number, number];
   roles: Role[]; crew: [number, number]; lead: JobDef['lead'];
   pay: [number, number]; heat: number; danger: number; base: number; respect?: number;
   at?: VenueKind[]; place?: JobDef['place']; victim?: JobDef['victim']; pace?: JobDef['pace']; goods?: boolean; federal?: number;
@@ -22,14 +23,15 @@ const APT: Partial<Record<Role, Record<string, number>>> = {
   books: { bookman: 0.06, collegeman: 0.05, slow: -0.05 }, muscle: { robust: 0.05, hotblooded: 0.03, sickly: -0.05 }, fixer: { connected: 0.07, smooth: 0.04, crooked: 0.03 },
 };
 
-export function defOf(k: Kind): JobDef {
+/** The crime that it is, in the base game's shape. */
+export function defOf(k: Kind): Crime {
   const fits: Record<string, number> = {};
   for (const r of new Set(k.roles)) for (const [t, n] of Object.entries(APT[r] ?? {})) fits[t] = Math.round(((fits[t] ?? 0) + n) * 100) / 100;
-  return {
+  const some = <K extends keyof Kind>(...ks: K[]) => Object.fromEntries(ks.filter((x) => k[x] !== undefined).map((x) => [x, k[x]])) as Pick<Kind, K>;
+  return new FORMULA[k.night]({
     key: k.key, label: k.label, cat: k.cat, from: k.years?.[0] ?? 1920, to: k.years?.[1] ?? 2019, crew: k.crew, roles: k.roles, lead: k.lead, fits,
     pay: k.pay, heat: k.heat, danger: k.danger, base: k.base, respect: k.respect ?? 2, place: { ...k.place, ...(k.at ? { venues: k.at } : {}) },
     ...(k.victim ? { victim: k.victim } : {}), ...(k.pace ? { pace: k.pace } : {}), ...(k.goods ? { goods: true } : {}), ...(k.federal ? { federal: k.federal } : {}), ...(k.head ? { head: k.head } : {}),
-    noun: k.noun, blurb: k.blurb, beats: k.beats, approaches: k.ways.map(({ win: _win, ...a }) => a),
-  };
+    noun: k.noun, blurb: k.blurb, beats: k.beats, ways: k.ways, mess: k.mess, fail: k.fail, ...some('oneGo', 'building', 'boat', 'theirs', 'scene'),
+  });
 }
-export const taleOf = (k: Kind) => ({ win: Object.fromEntries(k.ways.map((x) => [x.key, x.win])), mess: k.mess, fail: k.fail });

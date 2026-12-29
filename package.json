@@ -67,6 +67,7 @@
     "check:gender": "tsx src/headless/gender.ts 4242 25",
     "check:aims": "tsx src/headless/aims.ts 4 20",
     "check:rackets": "tsx src/headless/rackets.ts 4242",
+    "check:crimes": "tsx src/headless/crimes.ts 4242",
     "check:house": "tsx src/headless/house.ts 4242 6",
     "check:corner": "tsx src/headless/corner.ts 4242 6",
     "check:crews": "tsx src/headless/crews.ts 4242 5",
