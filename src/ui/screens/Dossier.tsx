@@ -46,7 +46,7 @@ export function DossierScreen({ id }: { id?: number }) {
           <dt>House</dt><dd><button className="plink" onClick={() => nav.go('house', p.houseId)}>{p.house}</button></dd>
           <dt>Place</dt><dd>{p.role}</dd>
           {d.outfit && <><dt><T k="outfit">Outfit</T></dt><dd>{d.outfit}</dd></>}
-          <dt>Lives in</dt><dd><HoodLink name={d.hood} /></dd>
+          <dt>{p.alive ? 'Lives in' : 'Lived in'}</dt><dd><HoodLink name={d.hood} /></dd>
           {p.kin && <><dt>To you</dt><dd>your {p.kin}</dd></>}
           <dt><T k="standing">Standing</T></dt><dd>{p.standing}</dd>
           {d.hand?.by && <><dt><T k="righthand">Right hand</T></dt><dd><PersonLink p={d.hand.by} /></dd></>}
@@ -91,8 +91,8 @@ export function DossierScreen({ id }: { id?: number }) {
         {you && d.mine && <Mine d={d} />}
 
         <FoldAll ids={DOSSIER_FOLDS} />
-        {!you && d.towardYou && <FeelingBlock title={p.sex === 'm' ? 'WHAT HE FEELS ABOUT YOU' : 'WHAT SHE FEELS ABOUT YOU'} f={d.towardYou} />}
-        {!you && !d.towardYou && <><div className="tab-label"><span>{p.sex === 'm' ? 'WHAT HE FEELS ABOUT YOU' : 'WHAT SHE FEELS ABOUT YOU'}</span></div><div className="fogged">You have no one close enough to {p.sex === 'm' ? 'him' : 'her'} to know what {p.sex === 'm' ? 'he' : 'she'} remembers about you. <T k="intel">Why?</T></div></>}
+        {!you && d.towardYou && <FeelingBlock title={`WHAT ${p.sex === 'm' ? 'HE' : 'SHE'} ${p.alive ? 'FEELS' : 'FELT'} ABOUT YOU`} f={d.towardYou} />}
+        {!you && !d.towardYou && p.alive && <><div className="tab-label"><span>{p.sex === 'm' ? 'WHAT HE FEELS ABOUT YOU' : 'WHAT SHE FEELS ABOUT YOU'}</span></div><div className="fogged">You have no one close enough to {p.sex === 'm' ? 'him' : 'her'} to know what {p.sex === 'm' ? 'he' : 'she'} remembers about you. <T k="intel">Why?</T></div></>}
         {!you && d.youToward && <FeelingBlock title={p.sex === 'm' ? 'WHAT YOU FEEL ABOUT HIM' : 'WHAT YOU FEEL ABOUT HER'} f={d.youToward} you />}
         {((d.scheme && !d.between?.plot) || (d.stories && d.stories.length > 0)) && (
           <Fold id="d.stories" title={you ? 'THE STORIES YOU ARE IN' : 'WHAT IS RUNNING BETWEEN YOU'} aside={`${(d.stories?.length ?? 0) + (d.scheme && !d.between?.plot ? 1 : 0)}`}>
@@ -112,12 +112,12 @@ export function DossierScreen({ id }: { id?: number }) {
         )}
         <Fold id="d.character" title="CHARACTER" aside={d.hiddenTraits > 0 ? `${d.hiddenTraits} trait${d.hiddenTraits > 1 ? 's' : ''} unknown` : undefined}>
         {d.knownFor && <>
-          <h4 className="who-h">What {you ? 'you can' : p.sex === 'm' ? 'he can' : 'she can'} do <span className="muted small">the trades jobs ask for</span></h4>
+          <h4 className="who-h">What {you ? 'you' : p.sex === 'm' ? 'he' : 'she'} {p.alive ? 'can' : 'could'} do <span className="muted small">the trades jobs ask for</span></h4>
           {d.knownFor.length === 0 && <p className="muted small">Nothing in particular.</p>}
           {d.knownFor.map((k) => <TradeRow key={k.role} k={k} />)}
           {d.course && <p className="small ink2">{d.course}</p>}
         </>}
-        {d.traits.length + d.hiddenTraits > 0 && <h4 className="who-h"><T k="nature">What {you ? 'you are' : p.sex === 'm' ? 'he is' : 'she is'} like, and why</T></h4>}
+        {d.traits.length + d.hiddenTraits > 0 && <h4 className="who-h"><T k="nature">What {you ? 'you' : p.sex === 'm' ? 'he' : 'she'} {!p.alive ? 'was' : you ? 'are' : 'is'} like, and why</T></h4>}
         {d.traits.map((t) => (
           <div key={t.key} className="trait-row">
             <TraitChip k={t.key} />
@@ -149,7 +149,7 @@ export function DossierScreen({ id }: { id?: number }) {
           ))}
           <p className="muted small">When one of these comes, you get a letter and you choose which way it takes you.</p>
         </>}
-        {(d.ambition || d.fear) && <p className="small" style={{ marginTop: 8 }}>{d.ambition && <><b className="cond">Ambition.</b> {d.ambition}. </>}{d.fear && <><b className="cond">Fears.</b> {d.fear}.</>}</p>}
+        {(d.ambition || d.fear) && <p className="small" style={{ marginTop: 8 }}>{d.ambition && <><b className="cond">Ambition.</b> {d.ambition}. </>}{d.fear && <><b className="cond">{p.alive ? 'Fears' : 'Feared'}.</b> {d.fear}.</>}</p>}
         </Fold>
 
         {d.nemesis && <><div className="tab-label"><span><T k="nemesis">NEMESIS</T></span></div><p><PersonLink p={d.nemesis.who} />, since {d.nemesis.since}.</p></>}
@@ -163,7 +163,7 @@ export function DossierScreen({ id }: { id?: number }) {
         )}
 
         {d.grudges && d.grudges.length > 0 && <>
-          <Fold id="d.grudges" title={`KNOWN RIVALS AND ENEMIES · WHAT ${you ? 'YOU CARRY' : p.sex === 'm' ? 'HE CARRIES' : 'SHE CARRIES'}`} aside={<T k="grudge">grudge · rival · nemesis</T>}>
+          <Fold id="d.grudges" title={`KNOWN RIVALS AND ENEMIES · WHAT ${you ? 'YOU CARRY' : `${p.sex === 'm' ? 'HE' : 'SHE'} ${p.alive ? 'CARRIES' : 'CARRIED'}`}`} aside={<T k="grudge">grudge · rival · nemesis</T>}>
           {d.grudges.map((g) => <div key={g.who.id} className="mem wound"><span><PersonLink p={g.who} /> <span className="muted small">{g.level}{g.quarrel ? ` · a ${g.quarrel} between them` : ''}</span><br /><span className="small ink2">{g.help && g.line ? <Hover tip={g.help}><span className="term">{g.line}</span></Hover> : g.line}</span></span><span className="wt">{g.hatred}</span></div>)}
           </Fold>
         </>}
