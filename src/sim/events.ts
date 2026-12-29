@@ -18,7 +18,7 @@ type Ctxt = Record<string, number | string>;
 const me = (c: Ctx) => c.w.people[c.w.player.charId];
 const per = (c: Ctx, id: number | string | undefined) => (id === undefined ? undefined : c.w.people[Number(id)]);
 /** The men who stood for a chair and did not get it, as the event was told them (a comma list of ids). */
-const lostClaimants = (c: Ctx, x: Ctxt): Person[] => String(x.lost ?? '').split(',').filter((v) => v !== '').map((v) => c.w.people[Number(v)]).filter((q): q is Person => !!q && isAlive(q));
+export const lostClaimants = (c: Ctx, x: Ctxt): Person[] => String(x.lost ?? '').split(',').filter((v) => v !== '').map((v) => c.w.people[Number(v)]).filter((q): q is Person => !!q && isAlive(q));
 
 /** Which part of the business a decision belongs to, for the autopilot. */
 const DOMAIN: Record<string, keyof Delegation> = {
@@ -990,7 +990,7 @@ function addHeatTo(p: Person, n: number) { p.heat = Math.min(100, (p.heat ?? 0) 
 import { bumpGen } from './world';
 import { earnJuice } from './prison/juice';
 
-function booksOpenFor(c: Ctx): boolean { const p = me(c); const o = p.outfitId !== null ? c.w.outfits[p.outfitId] : undefined; return !o || family.booksOpen(c.w, o); }
+export function booksOpenFor(c: Ctx): boolean { const p = me(c); const o = p.outfitId !== null ? c.w.outfits[p.outfitId] : undefined; return !o || family.booksOpen(c.w, o); }
 
 function resolvePlotAgainst(c: Ctx, plotter: Person, k: string): string | void {
   const { w, rng } = c; const p = me(c);
