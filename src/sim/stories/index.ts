@@ -3,9 +3,11 @@ import { ALSO, anew } from '../again';
 import { evMonth, raise, registerSpecs, type EventSpec } from '../events';
 import { director, SubDirector, type Pitch } from '../director';
 import { allowWait, personKeys } from '../directors/old';
+import { Subject } from '../directors/subject';
 import type { Person } from '../types';
 import { age, isJailed, type Ctx } from '../world';
-import { allStories, castStory, me, storyKind, type Story, type X } from './kit';
+import { MOVED, ORDER_CARDS } from '../directors/subjects';
+import { allStories as everyStory, castStory, me, storyKind, type Story, type X } from './kit';
 import './street';
 import './table';
 import './law';
@@ -17,6 +19,8 @@ import { ORDERS, ordersRate } from './orders';
 /** The keys a storylet uses for the people in it; a held scene whose people have died is not delivered. */
 personKeys('kid', 'son', 'daughter', 'wife', 'husband', 'brother', 'sister', 'cousin', 'friend', 'cop', 'reporter', 'old', 'man', 'woman', 'boy', 'girl', 'mate', 'priest', 'rival', 'widow', 'stranger', 'pal', 'kin');
 
+/** The ones that are still written the old way. */
+const allStories = () => everyStory().filter((s) => !MOVED.has(storyKind(s.key)));
 let wired = false;
 export function wireStories() {
   if (wired) return;
@@ -62,7 +66,12 @@ class Orders extends Stories {
   readonly name = 'orders';
   readonly tries = 6;
   protected rolls(c: Ctx, p: Person) { return !isJailed(c.w, p) && c.rng.chance(ordersRate(c, p)); }
-  protected has() { return ORDERS; }
+  protected has() { return ORDERS.filter((s) => !MOVED.has(storyKind(s.key))); }
+  scenes() { return [...ORDER_CARDS]; }
+  pitches(c: Ctx): Pitch[] { return [...super.pitches(c), ...this.cards.pitches(c)]; }
+  cast(c: Ctx, p: Pitch) { return 'story' in p ? super.cast(c, p) : director.office.fill(c, p.scene, p.given ?? {}); }
+  chosen(c: Ctx, p: Pitch) { if ('story' in p) super.chosen(c, p); else this.cards.chosen(c, p); }
+  private readonly cards = new Subject('orders', ORDER_CARDS);
 }
 /** The rest of the small scenes, which share a turn with the family's (wire.ts). */
 class SmallScenes extends Stories {

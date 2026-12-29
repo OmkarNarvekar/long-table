@@ -6,7 +6,8 @@ import { anew } from '../again';
 import { director, fact, type Cast, type Fact, type Part } from '../director';
 import { dollars } from '../directors/parts';
 import { Letter } from '../directors/letter';
-import type { DecisionOption, World } from '../types';
+import type { DecisionOption, Delegation, World } from '../types';
+import type { Formula } from './formula';
 import { fmtMonth } from '../calendar';
 import type { Ctx } from '../world';
 import type { Does } from './results';
@@ -18,6 +19,8 @@ export interface Outcome {
   when?: When;
   /** How likely, 0 to 1. Without it, it is certain. */
   odds?: number | ((s: Stage) => number);
+  /** Which of the formula's ways this is. Without it, an outcome is whatever its answer is. */
+  is?: string;
   does?: readonly Does[];
   /** What the player reads. */
   ends?: Say;
@@ -34,6 +37,8 @@ export interface Answer extends Outcome {
   goes?: readonly Outcome[];
 }
 export interface CardDef {
+  /** What kind of story it is (formula.ts): who has to be in it, and who remembers what. */
+  formula?: Formula;
   cast?: Record<string, Part>;
   /** Facts about the player that have to be so. */
   needs?: readonly string[];
@@ -51,6 +56,13 @@ export interface CardDef {
   /** For the ones that are told when there is room: how likely, against the others, and how many months before it comes round again. */
   weight?: number | ((s: Stage) => number);
   every?: number;
+  /** It can wait as a rule, but not when this is so. */
+  urgent?: (x: Cast) => boolean;
+  /** Which part of the business it belongs to, for when that has been handed over, and what is said for him then. */
+  domain?: keyof Delegation;
+  choice?: (s: Stage) => string | undefined;
+  /** For whoever is left when there is no player; it finds him overseas; an evening, which he may have said how he likes; it writes itself up. */
+  anybody?: boolean; overseas?: boolean; evening?: boolean; ownPaper?: boolean;
 }
 
 export class Card extends Letter {
@@ -60,9 +72,16 @@ export class Card extends Letter {
   protected get wait(): number { return 30; }
   readonly parts: Record<string, Part>;
   readonly needs: readonly Fact[];
-  constructor(id: string, readonly def: CardDef) { super(id); this.parts = def.cast ?? {}; this.needs = (def.needs ?? []).map(fact); }
+  constructor(id: string, readonly def: CardDef) { super(id); this.parts = { ...def.cast, ...def.formula?.parts }; this.needs = (def.needs ?? []).map(fact); }
 
   get waits() { return this.def.waits === null ? undefined : this.def.waits ?? this.wait; }
+  get domain() { return this.def.domain; }
+  get anybody() { return !!this.def.anybody; }
+  get overseas() { return !!this.def.overseas; }
+  get evening() { return !!this.def.evening; }
+  get ownPaper() { return !!this.def.ownPaper; }
+  urgent(x: Cast) { return !!this.def.urgent?.(x); }
+  choice(c: Ctx, x: Cast) { return this.def.choice?.(this.stage(c, x)) ?? super.choice(c, x); }
   stage(c: Ctx, x: Cast): Stage { return new Stage(c, x, this.parts); }
   /** How likely it is this month, against the others. */
   weight(c: Ctx): number { const n = this.def.weight ?? 1; return typeof n === 'number' ? n : n(this.stage(c, {})); }
@@ -106,11 +125,13 @@ export class Card extends Letter {
     // a letter written to the head of the house before this one belongs to him, not to his heir
     if (x.me !== undefined && Number(x.me) !== c.w.player.charId) return 'It was a matter for the one who had the house before you, and it went with them.';
     const s = this.stage(c, x), a = this.answers(s)[key];
-    if (!a || Object.entries(this.parts).some(([k, p]) => !p.optional && x[k] !== undefined && !s.there(k))) return this.def.gone;
+    if (!a || Object.entries(this.parts).some(([k, p]) => !p.optional && x[k] !== undefined && !s.there(k)) || this.def.formula?.still(s) === false) return this.def.gone;
     s.you.wealth = Math.max(0, s.you.wealth - this.costs(s, a));
     const run = (does: readonly Does[] = []) => { for (const d of does) if (typeof d === 'function') d(s); else d.run(s); };
     if (a.goes) run(a.does);
     const o = this.decide(s, key, a);
+    const way = o.is ?? a.is;
+    if (way && this.def.formula) run(this.def.formula.after(way, [...(a.does ?? []), ...(o.does ?? [])]));
     run(o.does);
     // on the autopilot there is nobody to read it, and not all of the parts have been filled
     const all = o.ends === undefined || c.w.player.auto ? [] : openLines(s, o.ends);
@@ -123,7 +144,7 @@ export class Card extends Letter {
 
   // ---------------------------------------------------------------- for the checks
 
-  still(c: Ctx, x: Cast) { return this.needs.every((f) => f.holds(c.w)) && Object.entries(this.parts).every(([k, p]) => x[k] === undefined || x[k] === '' || p.holds(c, x[k], x)); }
+  still(c: Ctx, x: Cast) { return this.def.formula?.still(this.stage(c, x)) !== false && this.needs.every((f) => f.holds(c.w)) && Object.entries(this.parts).every(([k, p]) => x[k] === undefined || x[k] === '' || p.holds(c, x[k], x)); }
   /** Everything it could say with this cast, and where. */
   everything(c: Ctx, x: Cast): { at: string; line: string; text: string }[] {
     const s = this.stage(c, x), out: { at: string; line: string; text: string }[] = [], put = (at: string, say?: Say) => { if (say !== undefined) for (const l of openLines(s, say)) out.push({ at, line: l, text: speak(s, l) }); };

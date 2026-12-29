@@ -24,7 +24,7 @@ import { ERA_CHOOSERS, ERA_DOMAINS, ERA_LETTERS } from './eraletters';
 import { director } from './director';
 import { AS_USUAL, HANDED_OVER, OVERSEAS } from './directors/standins';
 import { Company } from './directors/company';
-import { FAMILY } from './directors/family';
+import { SMALL_SCENES } from './directors/subjects';
 import { ORDERS_DIRECTOR, roomForOne, STORY_DIRECTOR, wireStories } from './stories';
 import { wireThreads } from './threads';
 import type { Scene } from './deaths';
@@ -131,6 +131,6 @@ export function wire() {
   wireScores();
   // the Director's company. A new mechanic with a sub-director of its own is hired here, or in ext.wire for v2
   director.standBy(OVERSEAS, HANDED_OVER, AS_USUAL);
-  director.hire(ORDERS_DIRECTOR, new Company('small scenes', roomForOne, [FAMILY, STORY_DIRECTOR]));
+  director.hire(ORDERS_DIRECTOR, new Company('small scenes', roomForOne, [...SMALL_SCENES, STORY_DIRECTOR]));
   ext.wire();
 }

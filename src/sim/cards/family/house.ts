@@ -17,6 +17,7 @@ import { age, closeKin, feel, hatred, houseMembers, isAlive, remember, type Ctx 
 import { Bond, both, Esteem, Health, Heat, Learns, Name, Owes, Pay, Shame, Slight, Standing, Wound, Written } from '../results';
 import { addWords } from '../say';
 import type { Stage } from '../stage';
+import { Mates } from '../people';
 import { askedFor, costs, FamilyCard, scene } from './card';
 import { Departed, Eldest, InLaw, Keeper, KillerOf, MateOf, Parent, Sibling, Spouse } from './kin';
 
@@ -27,11 +28,6 @@ const town = () => new ReasonPart(['0', '1', '2', '3']);
 const home = (s: Stage) => alive(s.w, [s.you.spouse ?? -1, ...s.you.children]);
 /** Brothers and sisters too. */
 const wide = (s: Stage) => [...home(s), ...sib(s.w, s.you)];
-class Mates extends PersonPart {
-  constructor(want: AsksPerson = {}) { super({ age: [16, 120], ...want }); }
-  protected pool(c: Ctx) { return crew(c.w, me(c)); }
-  protected weigh() { return 1; }
-}
 
 // ---------------------------------------------------------------- the old man, the old woman
 

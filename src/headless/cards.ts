@@ -4,7 +4,7 @@
 //   as read: each is cast for many players over the years, everything that it could say to them is read (men and women, ranks and relatives,
 //     names with nobody behind them, sloppy prose), and one answer is given, in turn
 // Usage: npm run check:cards   (npx tsx src/headless/cards.ts [seed=4242] [tries=8] [the start of a name])
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SimHost } from '../sim/host';
@@ -23,11 +23,11 @@ import type { Person } from '../sim/types';
 import { lint, report, type Slips } from './slips';
 import { audit, FEM, MASC, MEN, WOMEN } from './truth';
 
-const seed = Number(process.argv[2] ?? 4242), tries = Number(process.argv[3] ?? 8), only = process.argv[4] ?? '';
+const seed = Number(process.argv[2] ?? 4242), tries = Number(process.argv[3] ?? 8), only = (process.argv[4] ?? '').split(',');
 let bad = 0;
 const said = new Set<string>(), fail = (s: string) => { if (said.has(s)) return; said.add(s); bad++; console.log(`FAIL ${s}`); };
 const h = new SimHost(); h.newGame({ seed });
-const cards = director.names().map((n) => director.scene(n)).filter((s): s is Card => s instanceof Card && s.id.startsWith(only));
+const cards = director.names().map((n) => director.scene(n)).filter((s): s is Card => s instanceof Card && only.some((o) => s.id.startsWith(o)));
 
 // ---------------------------------------------------------------- as written
 const lines = new Set([...readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../sim/text.ts'), 'utf8').matchAll(/^\s{4}([a-z_]+): /gm)].map((m) => m[1]));
@@ -55,6 +55,14 @@ for (const card of cards) {
     }
   };
   const say = (at: string, s: string | readonly (string | readonly [When, string])[] | undefined, under: string[] = []) => { for (const l of s === undefined ? [] : typeof s === 'string' ? [s] : s) if (typeof l === 'string') read(at, l, under); else read(at, l[1], [...under, ...names(l[0])]); };
+  // the formula: every answer is one of the ways that a story of this kind can go, and it can go all of the ways that it has to
+  const f = def.formula;
+  if (f && Object.keys(f.ways).length) {
+    const is = (a: Answer) => [a.is, ...(a.goes ?? []).map((o) => o.is)].filter((k): k is string => !!k), all = new Set(Object.values(def.answers).flatMap(is));
+    for (const [key, a] of Object.entries(def.answers)) { if (!is(a).length) fail(`${id}, ${key}: it is ${f.name}, and this answer doesn't say which way it is (${Object.keys(f.ways).join(', ')})`); for (const k of is(a)) if (!(k in f.ways)) fail(`${id}, ${key}: "${k}" isn't a way that ${f.name} can go`); }
+    for (const m of f.must) if (![m].flat().some((k) => all.has(k))) fail(`${id}: it isn't ${f.name} if nobody can ${[m].flat().join(' or ')}`);
+    for (const d of Object.values(f.ways).flat()) if (d instanceof Feels) { if (!lines.has(d.act)) fail(`${id}: "${d.act}" is remembered, and has no line in text.ts`); if (typeof d.who === 'string' && !(d.who in parts)) fail(`${id}: ${f.name} has a "${d.who}", and nobody has the part`); }
+  }
   say('title', def.title); say('words', def.words);
   for (const [key, a] of Object.entries(def.answers) as [string, Answer][]) {
     const under = names(a.if), ways: readonly Outcome[] = a.goes ?? [a], last = ways[ways.length - 1];
@@ -88,6 +96,9 @@ const BROUGHT: Record<string, (c: Ctx, p: Person, n: number) => Cast | undefined
   romance_found: (c, p, n) => { const l = p.sex === 'm' || !isAlive(P(c.w, p.spouse)) ? other(c, (q) => q.sex !== p.sex && age(c.w, q) < 45) : undefined, f = l && P(c.w, l.father); return l && { lover: l.id, kin: isAlive(f) && f.id !== p.id && !isInside(c.w, f) ? f.id : '', pub: n % 2 }; },
   st_suitor_answer: (c, _p, n) => { const x = director.office.fill(c, director.scene('st_suitor')!, {}); return x && { daughter: x.daughter, man: x.man, kind: x.kind, good: n % 2 }; },
 };
+// whoever looks after a subject says here what its letters are brought with: brought/<subject>.ts, `export const BROUGHT = { name: (c, p, n) => cast }`
+const here = join(dirname(fileURLToPath(import.meta.url)), 'brought');
+if (existsSync(here)) for (const file of readdirSync(here).filter((n) => n.endsWith('.ts'))) Object.assign(BROUGHT, ((await import(join(here, file))) as { BROUGHT: typeof BROUGHT }).BROUGHT);
 /** Who got the parts for somebody close, for a person to read through: is anybody in the list nonsense? */
 const ties: Record<string, Record<string, number>> = {};
 const slips: Slips = new Map(), told = new Map<string, number>(), heard = new Map<string, Set<string>>(), given = new Map<string, Set<string>>(), off: Record<string, number> = {};
@@ -141,6 +152,7 @@ for (const card of cards) {
 for (const [k, n] of Object.entries(off)) fail(`turned away at the desk ${n}x: ${k}`);
 for (const [k, n] of Object.entries(ties)) console.log(`  somebody close, ${k}: ${Object.entries(n).sort((a, b) => b[1] - a[1]).map(([t, m]) => `${t} ${m}`).join(', ')}`);
 bad += report(slips);
+const none = cards.filter((k) => !k.def.formula).map((k) => k.id); if (none.length) console.log(`  no formula: ${none.join(', ')}`);
 console.log(`${cards.length} cards, told ${[...told.values()].reduce((a, b) => a + b, 0)} times`);
 console.log(bad ? `cards: ${bad} to put right` : 'cards: every one is whole, and true of whoever read it');
 process.exit(bad ? 1 : 0);
