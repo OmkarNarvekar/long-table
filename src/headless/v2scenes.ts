@@ -4,6 +4,7 @@
 import { installV2 } from '../sim/v2';
 import { cityIn } from './aged';
 import { isAlive } from '../sim/world';
+import { dinnerOf, dining } from '../sim/v2/dinner/kit';
 import { onAir } from '../sim/v2/tape/kit';
 import { me, mine, v2, yearOf, type Ctx } from '../sim/v2/kit';
 import { annexOf } from '../sim/v2/annex/state';
@@ -17,7 +18,7 @@ installV2();
 const [seed, cities, lives] = [4242, 4, 30].map((d, i) => Number(process.argv[2 + i] ?? d)), slips: Slips = new Map(), seen: Record<string, number> = {}, ends: Record<string, number> = {};
 const told = new Set<string>(); let bad = 0, short = 0; const no = (what: string) => { bad++; if (bad < 30) console.log(`  NO  ${what}`); }, count = (r: Record<string, number>, k: string) => { r[k] = (r[k] ?? 0) + 1; };
 /** The years that the cities are in, so that every story has some of its own. */
-const YEARS = [1920, 1970];
+const YEARS = (process.env.YEARS ?? '1920,1970,1943,1952,1929,1992').split(',').map(Number);
 const PATHS = ['soldier', 'married', 'born', 'godson'], HERITAGE = ['italian', 'irish', 'jewish'];
 /** ONLY=1 plays one of the cities, so that they can be played side by side. */
 const only = process.env.ONLY;
@@ -25,14 +26,15 @@ for (let n = 0; n < cities; n++) {
   if (only !== undefined && Number(only) !== n) continue;
   const h = cityIn(YEARS[n % YEARS.length], seed + n, PATHS[n % PATHS.length], HERITAGE[n % 3]);
   const start = h.w!, fresh = JSON.stringify({ ...start, idx: undefined });
-  const ours = SET_PIECES.filter((s) => { const y = yearOf(start.day), [a, b] = s.def.years ?? [0, 9999]; return y >= a && y <= b; }); if (!ours.length) continue;
+  const ours = SET_PIECES.filter((s) => { if (process.env.STORY && s.id !== process.env.STORY) return false; const y = yearOf(start.day), [a, b] = s.def.years ?? [0, 9999]; return y >= a && y <= b; }); if (!ours.length) continue;
   for (let life = 0; life < lives; life++) {
     h.load(JSON.parse(fresh) as World); const w = h.w!, c = (h as unknown as { c: Ctx }).c, rng = c.rng; for (let i = 0; i < life * 3 + n; i++) rng.next();
-    for (const p of Object.values(w.people)) if (p.id === me(w).id) p.wealth = 50000;
-    const story: Story = ours[life % ours.length]; if (w.pending.length) w.pending = [];
-    if (!begin(c, story)) { short++; continue; } told.add(story.id);
-    // a chapter that only comes when somebody has died or gone away: the last lives go straight to it
-    const spare = Object.values(story.chapters).filter((ch) => !seen[ch.id]); if (n >= cities - YEARS.length && spare.length && life > lives / 2) { w.pending = []; scenesNow(w).open[0].next = spare[0].key; }
+    for (const p of Object.values(w.people)) if (p.id === me(w).id) { p.wealth = 50000; if (life % 2 === 0) p.rep.honour = 40; }
+    const story: Story = ours[Math.floor(life / 2 + (life % 2) * (ours.length > 1 ? 1 : 0)) % ours.length]; if (w.pending.length) w.pending = [];
+    story.def.arranges?.(c); if (!begin(c, story)) { short++; continue; } told.add(story.id);
+    // half of the lives go straight to the chapter that has been told least, of those that have everybody they need
+    const run = scenesNow(w).open[0], rare = Object.values(story.chapters).filter((ch) => (ch.own.with ?? []).every((k) => run.cast[k] !== undefined || ch.own.meets?.includes(k) || ch.own.brings)).sort((x, y) => (seen[x.id] ?? 0) - (seen[y.id] ?? 0))[0];
+    if (life % 2 && rare && (life > lives / 4 || !seen[rare.id])) { w.pending = []; run.next = rare.key; run.day = w.day; }
     const read: string[] = []; let still = 0;
     for (let day = 0; day < 400 && (scenesNow(w).open.length || w.pending.length) && still < 3; day++) {
       const mine_ = w.pending.filter((d) => [...STORIES.keys()].some((id) => d.kind.startsWith(`${id}_`)));
@@ -45,6 +47,9 @@ for (let n = 0; n < cities; n++) {
       }
       // whatever a chapter has opened is played by a machine: there are other checks for how that goes
       for (let g = 0; g < 80 && onAir(w); g++) { if (g % 2) h.command({ c: 'ext', act: 'tape', arg: { do: ['rise', 'home', 'close'][g % 3] } } as never); else h.command({ c: 'ext', act: 'tape', arg: { do: 'auto' } } as never); }
+      const table = dinnerOf(w); if (table && dining(w)) { h.command({ c: 'ext', act: 'dinner', arg: { do: 'auto' } } as never); if (table.peace) table.end = ['found', 'quiet', 'shot', 'broke'][life % 4]; else if (life % 5 === 4) table.end = '0'; }
+      // and sometimes it goes as well as it can, which a machine wouldn't manage by itself
+      const tape = w.v2!.tape; if (tape && life % 3 === 0) { if (tape.play) tape.play.end = 'rival'; else tape.reel = tape.reel.filter((l) => l.how !== 'plain').slice(0, 1); }
       w.player.talk = undefined; if (!isAlive(me(w))) break;
       const r = scenesNow(w).open[0]; if (r && r.next !== undefined && r.day > w.day + 1) { const skip = r.day - w.day - 1; r.day -= skip; for (const d of r.due) d.day -= skip; }
       h.step(1);
@@ -56,7 +61,7 @@ for (let n = 0; n < cities; n++) {
     if (process.env.READ && life < Number(process.env.READ)) console.log(`\n######## city ${n} life ${life} (${me(w).first}, ${mine(w)?.name})\n${read.join('\n\n')}`);
   }
 }
-for (const s of [...SET_PIECES, VISIT].filter((x) => only === undefined || (x.def.years ? told.has(x.id) : false))) for (const ch of Object.values(s.chapters)) { if (!seen[ch.id]) no(`${ch.id} was never told`); else for (const a of Object.keys(ch.own.answers)) if (!seen[`${ch.id}:${a}`]) no(`${ch.id}:${a} was never chosen (${seen[ch.id]} tellings)`); }
+for (const s of [...SET_PIECES, VISIT].filter((x) => (only === undefined && !process.env.STORY && !process.env.YEARS) || told.has(x.id))) for (const ch of Object.values(s.chapters)) { if (!seen[ch.id]) no(`${ch.id} was never told`); else for (const a of Object.keys(ch.own.answers)) if (!seen[`${ch.id}:${a}`]) no(`${ch.id}:${a} was never chosen (${seen[ch.id]} tellings)`); }
 console.log(`${cities * lives} lives, ${short} had nobody for it. ${Object.entries(ends).map(([k, v]) => `${k} ${v}`).join(', ')}`);
 if (process.env.ALL) console.log(Object.entries(seen).map(([k, v]) => `${k} ${v}`).join('\n'));
 void v2; bad += report(slips) as unknown as number || 0; process.exit(bad ? 1 : 0);

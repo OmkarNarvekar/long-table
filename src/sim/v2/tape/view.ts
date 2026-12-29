@@ -45,7 +45,7 @@ export function tapeView(c: Ctx) {
     const p = t.play, e = P(w, p.ear);
     return { ...base, on: 'pages' as const, who: e?.id, name: e ? nm(e) : 'Somebody', lines: p.script.map((s) => ({ n: s.n, t: s.t, by: s.by, note: s.note, acted: !!s.acted })) };
   }
-  if (t.play && !t.play.end) {
+  if (t.play && !t.play.end && t.play.next <= w.day) {
     const p = t.play;
     return {
       ...base, inRoom: p.men, on: 'thursday' as const, room: roomName(c, p.room), stage: p.stage, n: p.n + 1, of: NIGHTS, say: SAID, told: p.told, men: p.men.filter((id) => P(w, id)).map((id) => ({ id })), signs: p.signs,

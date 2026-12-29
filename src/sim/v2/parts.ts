@@ -45,13 +45,14 @@ import { books } from './books/books';
 import { practice } from './practice/practice';
 import { own } from './own/own';
 import { tape } from './tape/tape';
+import { dinner } from './dinner/dinner';
 import { tables } from './tables';
 import { warboard } from './warboard';
 import { briefOf, views } from './views';
 import type { Part } from './kit';
 import { orgOf, v2 } from './kit';
 
-export const PARTS: Part[] = [gangs, cycle, affiliates, office, tables, chairs, highPart, mywars, warboard, law, bail, cover, patron, slips, court, scenes, annex, inherit, honest, back, bigday, books, practice, own, tape, starts, postPart, blockPart, aimPart, dayPage, smallGame, member, night, heard, outing, after, trail, hunt, robbed, craft, regard, townPart, workPage, runs, views, waiting, cheats];
+export const PARTS: Part[] = [gangs, cycle, affiliates, office, tables, chairs, highPart, mywars, warboard, law, bail, cover, patron, slips, court, scenes, annex, inherit, honest, back, bigday, books, practice, own, tape, dinner, starts, postPart, blockPart, aimPart, dayPage, smallGame, member, night, heard, outing, after, trail, hunt, robbed, craft, regard, townPart, workPage, runs, views, waiting, cheats];
 export const brief = briefOf;
 
 /** Big outfits do not look down: a small gang's place is left alone until it is loud, or rude, or worth having, and one with

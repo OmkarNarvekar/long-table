@@ -5,6 +5,7 @@
 import { Bond, Dread, Esteem, Heat, Learns, Name, Owes, Slight, Written, type Does } from '../../../cards/results';
 import '../../../cards/family/card';
 import type { Stage } from '../../../cards/stage';
+import '../cast';
 import { Close, kinTo, outranks, atOdds, RING } from '../../../directors/close';
 import { Later, NotePart, PersonPart, sayPerson, SumPart } from '../../../directors/parts';
 import { newHouseFor } from '../../../family';
@@ -43,7 +44,7 @@ const act: Does[] = [
   (s) => { openPlay(s.c, s.n('ear'), String(s.x.sort), s.p('insider')?.id); }, new Then('kinsman', [24, 34]),
 ];
 const KNOWN = {
-  pull: { say: `Pull it out of the wall.`, hint: `You'd be safe tonight. They'd start again somewhere, and you wouldn't be told where.`, does: [new Noise('rackets', -8), new Marks('pulled', 'yes'), new Then('kinsman', [10, 20])], ends: `It was behind the picture of the Pope, about the size of a coat button. You put it in the soup. On Friday there was no van in the street, and by the Friday after there was a different one, two streets away.` },
+  pull: { say: `Pull it out of the wall.`, hint: `You'd be safe tonight. They'd start again somewhere, and you wouldn't be told where.`, does: [new Noise('rackets', -8), new Marks('pulled', 'yes'), new Then('kinsman', [10, 20])], ends: `It was behind the picture of {portrait}, about the size of a coat button. You put it in the soup. On Friday there was no van in the street, and by the Friday after there was a different one, two streets away.` },
   silent: { say: `Leave it there, and never say anything in that room again.`, hint: `Somebody has to go on talking in there, or they'd wonder. They won't know why it's always them.`, does: [new Noise('rackets', -12), new Noise('jobs', -8), new Name('cunning', 3), new Then('kinsman', [10, 20])], ends: `You do your business in the yard now, in your overcoats. Two of them have been left in the warm to talk about anything that they like. They think that it's an honour.` },
   talk: { say: `Leave it there, and give them something to listen to.`, hint: `You'd write it, and they'd act it, every other Thursday. Some of it had better be true.`, does: act, ends: `You looked at the room for a while, the way that you'd look at a stage. There are two bad chairs, and nobody can ever hear the end by the window.` },
 };
@@ -54,7 +55,7 @@ export const RECORDING = new Story('v2_recording', {
   cast: {
     room: new NotePart(({ w }) => roomOf(w)?.name ?? 'the club'),
     cons: new PersonPart({ optional: true, also: (p, { w }) => wiseOne(w, p) }),
-    insider: new Close([RING.siblingsMates, RING.matesSiblings, RING.nephews, RING.childrensMates, RING.cousins, RING.uncles, RING.friends, RING.men], { age: [19, 72], never: [outranks, atOdds, kinTo('cons')], also: (p, { w }) => !!roomOf(w) && p.rank !== 'consigliere' && p.rank !== 'boss' }),
+    insider: new Close([RING.siblingsMates, RING.matesSiblings, RING.nephews, RING.childrensMates, RING.cousins, RING.uncles, RING.friends, RING.men, RING.mates], { age: [19, 72], never: [outranks, atOdds, kinTo('cons')], also: (p, { w }) => !!roomOf(w) && p.rank !== 'consigliere' && p.rank !== 'boss' }),
   },
   later: { ear: new Later(), price: new SumPart(({ w }) => askedOf(w, me(w), 1100)), small: new SumPart(({ w }) => askedOf(w, me(w), 190)), why: new NotePart((c, so) => { const p = c.w.people[Number(so.insider)]; return p ? REASONS.find(([is]) => is(c.w, p))![1]((f) => sayPerson(c, p, f)) : 'Nobody could say why.'; }), bench: new NotePart((_c, so) => (EARS.find((e) => e.key === so.sort) ?? EARS[0]).def.bench) },
   doors: {
@@ -70,7 +71,7 @@ export const RECORDING = new Story('v2_recording', {
     supper: {
       stamp: 'THURSDAY', art: 'table', with: ['insider'], mood: 'warm', size: 0.4,
       title: 'There\'s veal on a Thursday',
-      words: `It's the table at the back of {room}, and it's been the same table for years. {insider.name} got here before you did, which {insider.he} never does. {insider.He}'s your {insider.kin}, so {insider.he} gets fed whether there's business or not. {insider.He} has kept you the good chair, the one under the picture of the Pope, and says that you'll be out of the draught.\n\nThere are five things that want saying before the coffee, and the people who'll go and do them are all here.`,
+      words: `It's the table at the back of {room}, and it's been the same table for years. {insider.name} got here before you did, which {insider.he} never does. {insider.He}'s your {insider.kin}, so {insider.he} gets fed whether there's business or not. {insider.He} has kept you the good chair, the one under the picture of {portrait}, and says that you'll be out of the draught.\n\nThere are five things that want saying before the coffee, and the people who'll go and do them are all here.`,
       answers: {
         sit: { say: `Sit down, and say them.`, hint: `You'll choose how you put each one.`, does: [(s) => { openMeeting(s.c, s.p('insider')?.id); }, new Then('after', [20, 40])], ends: `Somebody poured. Somebody shut the door.` },
         home: { say: `"I've got a headache. It can all wait."`, hint: `Nothing gets done this week, and nothing gets said.`, does: [new Slight('insider', 'v2_tape_left', 2)], ends: `You had the veal wrapped up, and went home. {insider} came out to the car after you. {insider.He} said that you ought to come back in, just for the coffee, and then {insider.he} said it again.` },
@@ -81,14 +82,14 @@ export const RECORDING = new Story('v2_recording', {
     walk: {
       stamp: 'PAST THE CHURCH', art: 'street', with: ['cons'], broken: 'gap', mood: 'tense', size: 0.7,
       title: '{cons} would like some air',
-      words: `It's freezing, and {cons.name} hates walking. {cons.He} took your arm at the door of {room} and talked about {cons.his} knees as far as the church. Then {cons.he} stopped talking about {cons.his} knees.\n\n"The telephone man came twice in March," {cons.he} says. "The first time, he was fat." {cons.He} waits for a tram to go by. "It's behind the Pope. I've not touched it. They don't know that we know, and there's nobody else who does. There's something else as well, and I'd like to be sure of it before I say it."`,
+      words: `It's freezing, and {cons.name} hates walking. {cons.He} took your arm at the door of {room} and talked about {cons.his} knees as far as the church. Then {cons.he} stopped talking about {cons.his} knees.\n\n"The telephone man came twice in March," {cons.he} says. "The first time, he was fat." {cons.He} waits for a tram to go by. "It's behind {portrait}. I've not touched it. They don't know that we know, and there's nobody else who does. There's something else as well, and I'd like to be sure of it before I say it."`,
       opens: [new Learns('cons', 'acumen', 1)],
       answers: KNOWN,
     },
     found: {
-      stamp: 'BEHIND THE POPE', art: 'table', mood: 'tense', size: 0.7,
+      stamp: 'BEHIND THE PICTURE', art: 'table', mood: 'tense', size: 0.7,
       title: 'It\'s the size of a coat button',
-      words: `Somebody at that table had wanted things said twice, and it had been bothering you like a stone in a shoe. So this morning you went to {room} by yourself, before the cook. You looked under the chairs, and in the lamp. You took down the picture of the Pope, and there was a hole behind it, very neat, with a coat button in it, and the coat button had a wire.\n\nThe telephone man came twice in March. You remember it now. The first time, he was fat. You hung the Pope up again and went and stood in the street, and your hands were cold.`,
+      words: `Somebody at that table had wanted things said twice, and it had been bothering you like a stone in a shoe. So this morning you went to {room} by yourself, before the cook. You looked under the chairs, and in the lamp. You took down the picture of {portrait}, and there was a hole behind it, very neat, with a coat button in it, and the coat button had a wire.\n\nThe telephone man came twice in March. You remember it now. The first time, he was fat. You hung {portrait} up again and went and stood in the street, and your hands were cold.`,
       opens: [new Learns('you', 'cunning', 1)],
       answers: KNOWN,
     },
@@ -97,7 +98,7 @@ export const RECORDING = new Story('v2_recording', {
       title: 'The telephone man came twice',
       words: `It isn't anything. The cook at {room} mentioned it, because he'd had to make two lots of coffee. A man came to mend the telephone, and it hadn't been broken. A week later another one came to see if it was mended.\n\nThere's a van that's been outside the shoe shop since then with a flat tyre. The shoe shop says that it doesn't mind.`,
       answers: {
-        look: { say: `Have the room taken to pieces.`, hint: `It goes by your cunning, and by who does the looking.`, cost: 'small', goes: [{ odds: (s) => Math.max(0.2, Math.min(0.9, 0.3 + skill(s.you, 'cunning') * 0.035)), does: [new Then('found', [2, 5])], ends: `They had the floor up, and found a hundred and forty hairpins. Nobody had looked at the walls. You lay awake thinking about the walls.` }, { does: [new Then('tape', [420, 780])], ends: `They had the floor up, the lamp down, and the stuffing out of the good chair. They found a hundred and forty hairpins and a ring that somebody's wife had cried about. The Pope went back up last of all, a bit crooked.` }] },
+        look: { say: `Have the room taken to pieces.`, hint: `It goes by your cunning, and by who does the looking.`, cost: 'small', goes: [{ odds: (s) => Math.max(0.2, Math.min(0.9, 0.3 + skill(s.you, 'cunning') * 0.035)), does: [new Then('found', [2, 5])], ends: `They had the floor up, and found a hundred and forty hairpins. Nobody had looked at the walls. You lay awake thinking about the walls.` }, { does: [new Then('tape', [420, 780])], ends: `They had the floor up, the lamp down, and the stuffing out of the good chair. They found a hundred and forty hairpins and a ring that somebody's wife had cried about. {Portrait} went back up last of all, a bit crooked.` }] },
         move: { say: `Eat somewhere else for a while.`, hint: `Whatever has been said has been said.`, does: [new Noise('rackets', -5), new Marks('moved', 'yes'), new Then('tape', [420, 780])], ends: `You eat at a place by the bridge now. The veal's not as good. The van got its tyre mended the same week.` },
         leave: { say: `"So the telephone works."`, hint: `It's probably only the telephone.`, does: [new Then('tape', [420, 780])], ends: `It does. It's never worked better. There's a sort of click on it, when you pick it up, as if somebody were glad that you'd called.` },
       },
@@ -137,19 +138,19 @@ export const RECORDING = new Story('v2_recording', {
     },
     gone_quiet: {
       stamp: 'IN THE MORNING', art: 'street', mood: 'plain', size: 0.3,
-      title: 'The van has gone', words: `It went in the night. It left a clean patch on the road, exactly the shape of a van. The cook at {room} says that a man came about the telephone, a thin one, and was four minutes behind the Pope, and took a coffee standing up.\n\nWhatever they'd hoped for, they haven't got enough of it.`,
-      answers: { ok: { say: `Fill in the hole.`, does: [new Noise('rackets', -6), new Heat(-8), (s) => { tapeNow(s.w).play = undefined; tapeNow(s.w).reel = []; }], ends: `It took one spoon of plaster. Nobody sits under the Pope all the same.` } },
+      title: 'The van has gone', words: `It went in the night. It left a clean patch on the road, exactly the shape of a van. The cook at {room} says that a man came about the telephone, a thin one, and was four minutes behind {portrait}, and took a coffee standing up.\n\nWhatever they'd hoped for, they haven't got enough of it.`,
+      answers: { ok: { say: `Fill in the hole.`, does: [new Noise('rackets', -6), new Heat(-8), (s) => { tapeNow(s.w).play = undefined; tapeNow(s.w).reel = []; }], ends: `It took one spoon of plaster. Nobody sits under {portrait} all the same.` } },
     },
     fishy: {
       stamp: 'THE LAW', art: 'court', mood: 'light', size: 0.4,
       title: 'They\'ve had it for a year',
       words: `Your lawyer has seen what they've got, and he had to go and sit down. There was a microphone in {room}. They listened to your table all through that spring, and four people typed it out. It's veal. It's somebody's feet. There are eleven minutes in which nobody speaks at all, and somebody can be heard drawing on a tablecloth.\n\nThe prosecutor asked for another month, and the judge asked what for.`,
-      answers: { ok: { say: `"Did they get the recipe?"`, does: [new Talk(6, 4), new Heat(-10), new Name('cunning', 5), (s) => { tapeNow(s.w).reel = []; }, new Says('noticed', () => ({ how: 'knew' }))], ends: `They did. It's Exhibit Four. You've had it framed, and it's hanging where the Pope was.` } },
+      answers: { ok: { say: `"Did they get the recipe?"`, does: [new Talk(6, 4), new Heat(-10), new Name('cunning', 5), (s) => { tapeNow(s.w).reel = []; }, new Says('noticed', () => ({ how: 'knew' }))], ends: `They did. It's Exhibit Four. You've had it framed, and it's hanging where {portrait} was.` } },
     },
     summons: {
       stamp: 'THE LAW', art: 'court', meets: ['price', 'small'], mood: 'dark', size: 0.9,
       title: 'They\'d like to play you something',
-      words: `It was behind the Pope, in {room}, and it was there that Thursday. You'd nearly forgotten that Thursday. They've got a reel of it, and they're going to play it to twelve people, and stop it now and then to ask you what you meant.\n\nYou're allowed to see the pages first. It's all there. They've even typed the coughs. It says exactly what you said.`,
+      words: `It was behind {portrait}, in {room}, and it was there that Thursday. You'd nearly forgotten that Thursday. They've got a reel of it, and they're going to play it to twelve people, and stop it now and then to ask you what you meant.\n\nYou're allowed to see the pages first. It's all there. They've even typed the coughs. It says exactly what you said.`,
       answers: {
         best: { say: `Get the best lawyer that there is.`, hint: `They'll start out thinking a bit better of you.`, cost: 'price', does: [(s) => { openHearing(s.c, 2); }, new Deed('verdict', 1)], ends: `He read it through twice, and asked you who the plumber was. Then he told you not to tell him.` },
         local: { say: `Get the man that you've always had.`, hint: `He knows you, for better or worse. He's a kind man, and he shouts.`, cost: 'small', does: [(s) => { openHearing(s.c, 1); }, new Deed('verdict', 1)], ends: `The old man read it as far as the third page. "You've a lovely speaking voice," he said.` },
