@@ -37,6 +37,8 @@ function takeOver(c: Ctx, dad: Person, how: HundredDays['how']) {
   const { w } = c, h = me(w), was = v2(w).was, o = was?.outfit != null ? w.outfits[was.outfit] : undefined, od = owed(w);
   const ready = lim(readiness(w, h) * 0.55 + od.told.length * 3 + od.met.length * 6 + od.deeds * 14 + (how === 'down' ? 12 : 0), 5, 95), lost = (100 - ready) / 100;
   const led = was?.rank === 'boss' && o && !o.dissolved, friend = h.houseId !== dad.houseId && h.birthHouse !== dad.houseId;
+  // the money comes straight to you, as the page about it says
+  if (how !== 'gone' && dad.wealth > 0) { const n = Math.round(dad.wealth); dad.wealth = 0; pay(w, n, `what ${dad.first} left you`); }
   // what nobody told you about is gone; enemies need no telling
   if (how === 'dead') for (const f of w.favours) if (f.status === 'open' && f.creditor === dad.id && !od.told.includes(f.id) && c.rng.chance(friend ? 0.9 : 0.6)) f.status = 'lapsed';
   if (led && was!.tier! >= 3) { if (h.outfitId !== o.id) join(c, o, h); const b = boss(w, o); if (b && b.id !== h.id && b.id !== dad.id) b.rank = 'associate'; o.boss = h.id; h.rank = 'boss'; h.capo = undefined; for (const p of members(w, o)) if (p.id !== h.id && p.rank === 'associate') p.capo = h.id; bumpGen(w); }

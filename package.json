@@ -48,6 +48,7 @@
     "check:economy": "tsx src/headless/economy.ts 4242",
     "check:jobs": "tsx src/headless/jobs.ts 4242",
     "check:scenes": "tsx src/headless/v2scenes.ts 4242 6 30",
+    "check:honest": "tsx src/headless/v2honest.ts 4242 3 7",
     "check:court": "tsx src/headless/v2court.ts 4242 60",
     "check:v2jobs": "tsx src/headless/v2jobs.ts 4242",
     "check:trail": "tsx src/headless/v2trail.ts 4242",
