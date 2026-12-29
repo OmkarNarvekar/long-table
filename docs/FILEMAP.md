@@ -200,7 +200,7 @@ sim/threads/blue.ts [209] Your own man in blue. A neighbour's child wants to be 
 sim/threads/bond.ts [217] Bond: a relation inside the family that is built, or lost, one scene at a time. A favour asked, a confidence given, a
 sim/threads/courting.ts [151] Courting: a faction inside the player's own outfit wants him, or, if he is the boss, wants something from him.
 sim/threads/file.ts [207] The detective with a file on you. Most policemen have a precinct. This one has you. Nobody told him to, he isn't paid any extra
-sim/threads/index.ts [177] The Threads engine. Once a month every story that is due has its next turn: if the player is in it, the turn is a letter
+sim/threads/index.ts [146] The Threads engine. Once a month every story that is due has its next turn: if the player is in it, the turn is a letter
 sim/threads/kit.ts [110] Threads: the stories that run between people for months or years. A scene on its own is over by the end of the month;
 sim/threads/ladder.ts [563] The ladder. Two stories the player lives through on his way up, each told as a run of scenes rather than a number
 sim/threads/place.ts [182] An open place among the Button Men or the Bag Men. The small brother of the race for a capo's chair (ladder.ts): the word goes
@@ -594,7 +594,7 @@ sim/gather/guests.ts [156] Who comes, where they stand, and what the player can 
 sim/gather/hooks.ts [11] The four places in the sim where an evening can begin: somebody is married, somebody is buried, the player inherits, and
 sim/gather/index.ts [24] Weddings, wakes, feasts and the boss's table: the lists fill themselves when these files are read (see kit.ts).
 sim/gather/kit.ts [116] A room full of people, and the player walking through it: weddings, wakes, the street feast, Christmas at the old man's, and
-sim/gather/letters.ts [444] How an evening gets to the player: a card with a bell on it, a wreath to be sent, the boss's wife on the telephone, the
+sim/gather/letters.ts [433] How an evening gets to the player: a card with a bell on it, a wreath to be sent, the boss's wife on the telephone, the
 sim/gather/plan.ts [96] The player's own evening, before the doors open: who is asked, who isn't, and which two sit next to him. There are never
 sim/gather/rooms.ts [190] The five kinds of evening: where each is held, the parts of the room, how it looks when the player walks in, how he is
 sim/gather/run.ts [395] The evening as it is played, from the door to the coats. There is time for five to seven things. Going over to somebody
@@ -681,7 +681,7 @@ sim/talk/backing.ts [57] What a promise to stand behind somebody is worth on the
 sim/talk/hire.ts [165] "Come and work for me", asked of the man himself. It is an ordinary ask (asks.ts), so he adds it up and the player sees the
 sim/talk/index.ts [17] Dealing with people: everything in talk/ is a list that registers itself when its file is loaded, so this file only has
 sim/talk/kit.ts [253] Dealing with one person: the kit it is written with. Five lists live here, and anything in the game may add to them:
-sim/talk/letters.ts [407] The letters that pass between two people: he asks to see you, the day on a promise is coming, somebody did not keep his, and
+sim/talk/letters.ts [424] The letters that pass between two people: he asks to see you, the day on a promise is coming, somebody did not keep his, and
 sim/talk/lines.ts [1309] What people say across a table, by the way they talk. A line is picked by what is being said (`want_shut`: he is asked
 sim/talk/matters.ts [425] What the other man puts to the player. A sit-down is not a machine that answers questions: he has his own list. He has a
 sim/talk/places.ts [370] Where two people sit down. The place is the first thing the player decides, and it decides a good deal: how long there

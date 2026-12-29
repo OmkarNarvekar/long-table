@@ -2,12 +2,13 @@
 // with choices; if not, the people in it choose among what they would do, the way they do everywhere else, and what
 // they did is written into the story's log, where the player can read it. New stories begin from what is already true
 // between people: a grudge, a brother, a vacant chair, a man who owes another.
-import { evMonth, raise, registerSpecs, type EventSpec } from '../events';
-import { allowWait, personKeys } from '../directors/window';
+import { raise } from '../events';
+import { director } from '../director';
+import { Turn } from './turn';
 import { houseMembers, hoursLeft, isAlive, isJailed, noHours, spendHours, type Ctx } from '../world';
 import { members } from '../outfits';
-import type { DecisionOption, Thread, World } from '../types';
-import { ARCS, close, live, me, say, threadsOf, type Beat } from './kit';
+import type { Thread, World } from '../types';
+import { ARCS, close, live, me, say, threadsOf } from './kit';
 import './ladder';
 import './place';
 import './rivalry';
@@ -22,47 +23,15 @@ import './blue';
 
 const MAX_LIVE = 44;
 
+export const THREAD_LETTERS = [new Turn('thread_beat')];
+
 let wired = false;
 /** Registers the letter every turn of a story arrives as. Called once, at startup (see wire.ts). */
 export function wireThreads() {
   if (wired) return;
   wired = true;
-  registerSpecs({ thread_beat: SPEC });
-  allowWait('thread_beat', 40);
-  personKeys('a', 'b', 'who');
+  director.add(...THREAD_LETTERS);
 }
-
-const beatFor = (c: Ctx, x: Record<string, number | string>): { t: Thread; b: Beat } | undefined => {
-  const t = threadsOf(c.w).find((y) => y.id === Number(x.th) && !y.done);
-  if (!t || t.stage !== x.st) return undefined;
-  const b = ARCS[t.kind]?.beat(c, t);
-  return b ? { t, b } : undefined;
-};
-const optsOf = (b: Beat): DecisionOption[] => b.opts.map((o) => ({ key: o.key, label: o.label, hint: o.hint, req: o.req, off: o.off, facts: o.facts }));
-
-const SPEC: EventSpec = {
-  gate: false,   // a turn of a story is waited on: it is always delivered
-  urgent: (x) => !!x.rung,   // and the oath and the race for a chair are never held for a quiet morning
-  title: (c, x) => beatFor(c, x)?.b.title ?? 'An old matter',
-  text: (c, x) => { const f = beatFor(c, x); return f ? `${evMonth(c)}. ${f.b.text}` : `${evMonth(c)}. It had been settled before the letter was opened.`; },
-  options: (c, x) => { const f = beatFor(c, x); return f ? optsOf(f.b) : [{ key: 'ok', label: 'Leave it' }]; },
-  auto: (c, x) => {
-    const f = beatFor(c, x);
-    const open = f?.b.opts.filter((o) => !o.off) ?? [];
-    if (!open.length) return 'ok';
-    return open.reduce((m, o) => ((o.w ?? 1) > (m.w ?? 1) ? o : m)).key;
-  },
-  resolve: (c, x, k) => {
-    const f = beatFor(c, x);
-    if (!f) return 'It got settled without you, and nobody thought to mention it.';
-    const o = f.b.opts.find((y) => y.key === k && !y.off);
-    if (!o) return undefined;
-    c.w.metrics.threadScenes = (c.w.metrics.threadScenes ?? 0) + 1;
-    const out = o.run(c);
-    if (typeof out === 'string' && out) say(c, f.t, out);
-    return out;
-  },
-};
 
 /** True when this story has a letter on the desk, or one the Director is keeping for a quiet morning. */
 function waiting(w: World, t: Thread): boolean {
