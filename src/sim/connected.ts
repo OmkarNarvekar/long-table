@@ -10,7 +10,7 @@ import { RACKETS } from './data/rackets';
 import { eligibleCutout } from './deniables';
 import { sentiment } from './street';
 import { He, he, his } from './text';
-import type { HouseBook, Person, RacketKind, Venue, World } from './types';
+import type { HouseBook, Person, Venue, World } from './types';
 import { age, ensureIndex, has, hatred, isAlive, isInside, loyalty, P, skill, type Ctx } from './world';
 
 const me = (w: World): Person => w.people[w.player.charId];
@@ -44,14 +44,8 @@ export const connOf = (w: World, oid: number): Person[] => w.venues.flatMap((v) 
 
 // ---------------------------------------------------------------- who would do it
 
-/** What decent people think of the trade. */
-const TRADE: Partial<Record<RacketKind, number>> = {
-  narcotics: -3.5, protection: -1.5, loansharking: -1, hijacking: -1, counterfeit: -1.2, chop: -0.6, fraud: -0.4,
-  bootlegging: 0.8, numbers: 0.6, bookmaking: 0.4, afterhours: 0.3, vending: 1, parking: 1.2, realestate: 1, fish: 0.8, carting: 0.8, construction: 0.8,
-};
 /** Trades where a woman on the floor is nothing out of the way, and people who keep books for a living. */
 const ROOMS = new Set<Venue['kind']>(['bar', 'restaurant', 'nightclub', 'candy_store', 'bakery', 'storefront', 'laundromat']);
-const ROUGH = new Set<RacketKind>(['narcotics', 'protection', 'hijacking', 'loansharking', 'chop', 'docks']);
 const LETTERED = new Set(['clerk', 'shopkeeper']);
 const widowed = (w: World, x: Person) => { const s = P(w, x.spouse) ?? P(w, x.exSpouses?.[x.exSpouses.length - 1]); return !!s && !isAlive(s); };
 
@@ -60,7 +54,7 @@ const widowed = (w: World, x: Person) => { const s = P(w, x.spouse) ?? P(w, x.ex
 export function rightFor(w: World, v: Venue, x: Person, k: Post): boolean {
   if (x.sex === 'm') return true;
   const year = yearOf(w.day), late = year >= 1970, husband = P(w, x.spouse);
-  if (v.racket && ROUGH.has(v.racket) && k !== 'front') return false;
+  if (v.racket && RACKETS[v.racket].rough && k !== 'front') return false;
   if (!late && husband && isAlive(husband)) return false;
   if (k === 'book') return LETTERED.has(x.role);
   if (k === 'floor') return ROOMS.has(v.kind) && (v.kind !== 'bar' || year >= 1942);
@@ -89,7 +83,7 @@ export function willing(w: World, v: Venue, x: Person, k: Post): { yes: boolean;
   t('content', -1.8, `${he(x)} likes ${his(x)} life the way it is`); t('coward', k === 'door' ? -4 : -1.8, `${he(x)} is afraid of who might come through the door`);
   t('familyman', x.children.length ? -1.5 : -0.5, `${he(x)} has a family to think of`); t('humble', -0.7, `${he(x)} doesn't care to be looked at`);
   for (const [key, d] of [['crooked', 2], ['hardened', 2], ['greedy', 1.8], ['gambler', 1.5], ['ambitious', 1.2], ['climber', 1.2], ['addict', 1], ['godless', 0.8], ['spendthrift', 0.8], ['fearless', 0.6], ['drinker', 0.5]] as const) t(key, d);
-  const trade = v.racket ? TRADE[v.racket] ?? 0 : 0;
+  const trade = v.racket ? RACKETS[v.racket].standing : 0;
   add(trade, `${he(x)} won't go near ${v.racket ? RACKETS[v.racket].label : 'it'}`);
   if (k === 'front') add(-0.8, `${he(x)} won't have ${his(x)} name on the paper`);
   if (v.heat > 45) add(-1.2, `${he(x)} has seen the police cars outside`);
