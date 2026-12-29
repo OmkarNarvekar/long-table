@@ -58,13 +58,13 @@ const braid = scene('work_braid', {
 
 const market = scene('work_market', {
   mood: 'light', size: 0.3, every: 60, weight: 2.8, formula: new Offer('who', 4),
-  cast: { what: new Tip((d) => (d.night === 'in' || d.night === 'road') && (d.cat === 'theft' || d.cat === 'smuggling')), who: new Neighbour({ age: [22, 74] }) },
+  cast: { what: new Tip((d) => (d.night === 'road' || !!d.place.venues) && (d.cat === 'theft' || d.cat === 'smuggling')), who: new Neighbour({ age: [22, 74] }) },
   title: `It's a secret`,
   words: `"It's a secret," says {who.name}, at the top of {who.his} voice, in the middle of the market. It's about {what}. {who.He} had it from somebody who works there, and {who.he} hasn't told a soul but you, and the man with the onions, and {who.his} doctor. The man with the onions nods. So do two people with a van, whom you've never seen before in your life.`,
   answers: {
     now: {
       is: 'take', say: `Go before the van does.`, hint: `${YES} It should pay better than usual, and too many people know about it.`,
-      does: [new OnBoard('what', { key: 'market', blurb: `The whole market knows about it, and so do two people with a van. It's still there, as far as anybody has heard, and there's more of it than usual.`, after: `On the way home you passed a van going the other way, quite fast.`, odds: -0.06, pay: 1.35, heat: 2 })],
+      does: [new OnBoard('what', { key: 'market', blurb: `The whole market knows about it, and so do two people with a van. It's still there, as far as anybody has heard, and there's more of it than usual.`, after: `On the way home you passed a van going the other way, fast.`, odds: -0.06, pay: 1.35, heat: 2 })],
       ends: `{who} wished you luck with it, by name, from the other side of the market.`,
     },
     leave: {
@@ -82,17 +82,19 @@ const market = scene('work_market', {
 
 const goat = scene('work_goat', {
   mood: 'light', size: 0.35, every: 72, weight: 3, formula: new Offer('who', 5), needs: ['in the life', 'people of his own'],
-  cast: { what: new Tip((d) => d.night === 'in' && d.cat === 'theft'), who: new Mates({ also: (p, { w }) => p.id !== w.outfits[w.people[w.player.charId].outfitId ?? -1]?.boss }) },
+  cast: { what: new Tip((d) => d.night === 'in' && d.cat === 'theft', { place: true }), who: new Mates({ also: (p, { w }) => p.id !== w.outfits[w.people[w.player.charId].outfitId ?? -1]?.boss }) },
   title: `There's a goat in it`,
   words: `{who.name} has a plan. It's for {what}, and it's on a napkin, on both sides. There's a ladder in it, and two priests, and a goat. {who.He} takes you through it with a fork. The priests are so that nobody asks about the ladder. You ask about the goat. The goat, {who} says, is for later.`,
   answers: {
     goat: {
-      is: 'take', say: `"Get the goat."`, hint: `${YES} It'll be harder {who}'s way, and it should pay better.`, does: [new Bond('who', 'listened', 7)],
-      goes: [{ does: [new OnBoard('what', { key: 'goat', blurb: `It's {who.name}'s plan, and it's on a napkin. There are two priests in it, and a ladder, and a goat.`, after: `Nobody asked about the ladder. {who} was right about the goat, and it has been agreed that nobody will ever bring it up.`, odds: -0.07, pay: 1.35 })], ends: `{who} knew somebody with a goat. It was outside.` }],
+      is: 'take', say: `"Get the goat."`, hint: `${YES} It'll be harder {who}'s way, and it should pay better.`,
+      does: [new Bond('who', 'listened', 7), new OnBoard('what', { key: 'goat', blurb: `It's {who.name}'s plan, and it's on a napkin. There are two priests in it, and a ladder, and a goat.`, after: `Nobody asked about the ladder. {who} was right about the goat, and it has been agreed that nobody will ever bring it up.`, odds: -0.07, pay: 1.35 })],
+      ends: `{who} knew somebody with a goat. It was outside.`,
     },
     plain: {
-      is: 'take', say: `"It's good. Lose the goat."`, hint: `${YES} It should be a bit easier than usual.`, does: [new Esteem('who', 'listened', 3)],
-      goes: [{ does: [new OnBoard('what', { key: 'nogoat', blurb: `It's {who.name}'s plan, with the goat taken out. There's still a ladder in it. {who.He} would like it remembered that there was a goat.`, after: `There was no goat. {who} mentioned it twice on the way home.`, odds: 0.05 })], ends: `{who} crossed it out very slowly, and then wrote it in again on the other side, smaller.` }],
+      is: 'take', say: `"It's good. Lose the goat."`, hint: `${YES} It should be easier than usual.`,
+      does: [new Esteem('who', 'listened', 3), new OnBoard('what', { key: 'nogoat', blurb: `It's {who.name}'s plan, with the goat taken out. There's still a ladder in it. {who.He} would like it remembered that there was a goat.`, after: `There was no goat. {who} mentioned it twice on the way home.`, odds: 0.05 })],
+      ends: `{who} crossed it out very slowly, and then wrote it in again on the other side, smaller.`,
     },
     lunch: {
       is: 'refuse', say: `"Eat your lunch."`, hint: `Free. No job.`, does: [new Slight('who', 'turned_away', 3)],

@@ -76,8 +76,8 @@ const ladder = scene('work_ladder', {
       ends: `You wrote "Ladder" on the back of it. It came home the same night, with forty dollars tied to the top rung, and a ham.`,
     },
     no: {
-      is: 'refuse', say: `"I'm not a library."`, hint: `Free. No job.`, does: [
-      ends: `{who} said that {who.he} quite understood, and thanked you, and walked backwards as far as the stairs. {kin} has lent the ladder to somebody else.`,
+      is: 'refuse', say: `"I'm not a library."`, hint: `Free. No job.`,
+      ends: `{who} said that {who.he} understood, and thanked you, and walked backwards as far as the stairs. {kin} has lent the ladder to somebody else.`,
     },
   },
   auto: 'note',

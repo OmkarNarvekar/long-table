@@ -5,8 +5,8 @@ import type { Cast, Ref } from '../../director';
 import { Part } from '../../director';
 import { NotePart, PersonPart, dollars, type AsksPerson } from '../../directors/parts';
 import { JOB, type JobDef } from '../../data/jobs';
-import { boardOf, bringJob, couldDo, jobNoun, liveDef } from '../../jobs';
-import { me } from '../../scenekit';
+import { boardOf, bringJob, couldDo, jobNoun, liveDef, placeFit, reachOf } from '../../jobs';
+
 import { memoryLine } from '../../text';
 import type { Job, Person, Venue, World } from '../../types';
 import { dateOf, MONTHS } from '../../calendar';
@@ -15,6 +15,7 @@ import { Result } from '../results';
 import { speak } from '../say';
 import type { Stage } from '../stage';
 
+const you = (w: World): Person => w.people[w.player.charId];
 export const jobBy = (w: World, id: Ref | undefined): Job | undefined => (w.jobs ?? []).find((j) => j.id === Number(id));
 const place = (w: World, id: number | undefined): Venue | undefined => (id === undefined ? undefined : w.venues.find((v) => v.id === id));
 const hoodName = (w: World, h: number) => w.hoods[h]?.name ?? 'the neighbourhood';
@@ -23,8 +24,8 @@ const hoodName = (w: World, h: number) => w.hoods[h]?.name ?? 'the neighbourhood
 type Like = (d: JobDef, j: Job) => boolean;
 /** In somewhere at night to take something, or out on the road. Nobody was talked to. */
 export const atNight: Like = (d) => (d.night === 'in' || d.night === 'road') && (d.cat === 'theft' || d.cat === 'heist' || d.cat === 'smuggling');
-/** Something was taken out of a place. */
-export const tookFrom: Like = (d) => d.night === 'in' && (d.cat === 'theft' || d.cat === 'heist');
+/** Something was taken out of a building, with a door and a peg to hang a hat on. */
+export const tookFrom: Like = (d) => d.night === 'in' && (d.cat === 'heist' || (d.cat === 'theft' && !!d.place.venues));
 /** The same, from a place with a door and a name. */
 export const fromPlace: Like = (d, j) => tookFrom(d, j) && !!d.place.venues?.length && j.venue !== undefined;
 /** Somebody who had done nothing to anybody had it done to them, and was frightened. */
@@ -71,19 +72,25 @@ function sayJob(w: World, j: Job, form: string): string {
 /** A job that somebody could tell him about: one that he could really do, where it really is. {what} is "the warehouse", {what.place} its name. */
 export class Tip extends Part {
   readonly of = 'tip';
+  /** `place`: it has to be somewhere with a door and a name. `where`: and there. */
   constructor(private readonly like: (d: JobDef) => boolean, private readonly q: { place?: boolean; where?: (v: Venue, c: Ctx, so: Cast) => boolean } = {}) { super(); }
   static of(ref: Ref | undefined): { def: string; hood: number; venue?: number } { const [def, hood, venue] = String(ref ?? '').split(':'); return { def, hood: Number(hood), venue: venue ? Number(venue) : undefined }; }
   fits(c: Ctx, so: Cast): [Ref, number][] {
-    const { w } = c, p = me(w), mine = p.outfitId, { q } = this;
+    const { w } = c, p = you(w), mine = p.outfitId, { q } = this;
     // the scores have their own way in, and are never somebody's gossip
     return couldDo(w, p, (d) => d.cat !== 'heist' && this.like(d)).flatMap(({ def, hood, wt }): [Ref, number][] => {
       if (!q.place && !q.where) return [[`${def.key}:${hood}:`, wt]];
-      const kinds = def.place.venues, vs = w.venues.filter((v) => (def.victim === 'rival' || v.hood === hood) && (!kinds || kinds.includes(v.kind)) && (mine === null || v.owner !== mine) && !((v.closedUntil ?? 0) > w.day) && (!q.where || q.where(v, c, so)));
-      return vs.map((v): [Ref, number] => [`${def.key}:${v.hood}:${v.id}`, wt / vs.length]);
+      const kinds = def.place.venues; if (q.place && !kinds) return [];
+      // the nearest of the places that will do, wherever the work is best this month
+      const far = def.victim === 'rival' ? undefined : reachOf(w, p), all = w.venues.flatMap((v): [Venue, number][] => {
+        const near = far ? far.get(v.hood) ?? 0 : 1; if (near <= 0 || (kinds && !kinds.includes(v.kind)) || (mine !== null && v.owner === mine) || (v.closedUntil ?? 0) > w.day || (q.where && !q.where(v, c, so))) return [];
+        return !far || placeFit(w, def, v.hood, mine === null ? undefined : w.outfits[mine]) > 0 ? [[v, near]] : [];
+      }), sum = all.reduce((n, [, x]) => n + x, 0);
+      return all.map(([v, near]): [Ref, number] => [`${def.key}:${v.hood}:${v.id}`, (wt * near) / sum]);
     });
   }
   holds(c: Ctx, ref: Ref) { return this.there(c, ref); }
-  there(c: Ctx, ref: Ref | undefined) { const t = Tip.of(ref), d = JOB[t.def], p = me(c.w); return !!d && liveDef(c.w, d, p.outfitId === null ? undefined : c.w.outfits[p.outfitId]) && !boardOf(c.w).some((j) => j.def === t.def); }
+  there(c: Ctx, ref: Ref | undefined) { const t = Tip.of(ref), d = JOB[t.def], p = you(c.w); return !!d && liveDef(c.w, d, p.outfitId === null ? undefined : c.w.outfits[p.outfitId]) && !boardOf(c.w).some((j) => j.def === t.def); }
   say({ w }: Ctx, ref: Ref, form = '') {
     const t = Tip.of(ref);
     switch (form) {
@@ -99,7 +106,7 @@ export class Tip extends Part {
 /** Somebody who was on it with him. */
 export class CrewOf extends PersonPart {
   constructor(private readonly job = 'job', want: AsksPerson = {}) { super({ age: [16, 120], ...want }); }
-  protected pool({ w }: Ctx, so: Cast) { return (jobBy(w, so[this.job])?.crew ?? []).map((id) => w.people[id]).filter((p) => !!p && p.outfitId === me(w).outfitId); }
+  protected pool({ w }: Ctx, so: Cast) { return (jobBy(w, so[this.job])?.crew ?? []).map((id) => w.people[id]).filter((p) => !!p && p.outfitId === you(w).outfitId); }
   protected weigh() { return 1; }
 }
 /** Whoever it was done to. */
@@ -119,21 +126,21 @@ const sorest = (w: World, a: number, b: number) => (w.rels[`${a}>${b}`]?.mems ??
 /** Somebody in another outfit who has done something to the player that he remembers. */
 export class Foe extends PersonPart {
   constructor(want: AsksPerson = {}) { super({ age: [16, 120], life: true, ...want }); }
-  protected pool({ w }: Ctx): Iterable<Person> { const you = me(w); return [...ensureIndex(w).alive].map((id) => w.people[id]).filter((p) => p.outfitId !== null && p.outfitId !== you.outfitId && !!sorest(w, you.id, p.id)); }
+  protected pool({ w }: Ctx): Iterable<Person> { const him = you(w); return [...ensureIndex(w).alive].map((id) => w.people[id]).filter((p) => p.outfitId !== null && p.outfitId !== him.outfitId && !!sorest(w, him.id, p.id)); }
   protected weigh({ w }: Ctx, p: Person) { return sorest(w, w.player.charId, p.id)?.w ?? 0; }
 }
 /** Somebody the player has done something to, and who hasn't forgotten it. He isn't one of his own. */
 export class Sore extends PersonPart {
   constructor(want: AsksPerson = {}) { super({ age: [18, 120], ...want }); }
-  protected pool({ w }: Ctx): Iterable<Person> { const you = me(w); return [...ensureIndex(w).alive].map((id) => w.people[id]).filter((p) => p.houseId !== you.houseId && (p.outfitId === null || p.outfitId !== you.outfitId) && !!sorest(w, p.id, you.id)); }
+  protected pool({ w }: Ctx): Iterable<Person> { const him = you(w); return [...ensureIndex(w).alive].map((id) => w.people[id]).filter((p) => p.houseId !== him.houseId && (p.outfitId === null || p.outfitId !== him.outfitId) && !!sorest(w, p.id, him.id)); }
   protected weigh({ w }: Ctx, p: Person) { return sorest(w, p.id, w.player.charId)?.w ?? 0; }
 }
 /** What it was, as the pages tell it: what they did to the player, or what the player did to them. */
 export class What extends NotePart {
   constructor(who: string, whose: 'yours' | 'theirs') {
     super(({ w }, so) => {
-      const you = me(w), p = P(w, Number(so[who])); if (!p) return '';
-      const m = whose === 'yours' ? sorest(w, you.id, p.id) : sorest(w, p.id, you.id); return m ? memoryLine(w, whose === 'yours' ? you : p, m, whose === 'yours') : '';
+      const him = you(w), p = P(w, Number(so[who])); if (!p) return '';
+      const m = whose === 'yours' ? sorest(w, him.id, p.id) : sorest(w, p.id, him.id); return m ? memoryLine(w, whose === 'yours' ? him : p, m, whose === 'yours') : '';
     });
   }
 }
@@ -151,7 +158,7 @@ export class OnBoard extends Result {
   }
 }
 /** Can he do the same thing again, in the same place? */
-export const again = (j: Job, { w }: Ctx) => { const p = me(w), v = place(w, j.venue); return !!v && !((v.closedUntil ?? 0) > w.day) && (p.outfitId === null || v.owner !== p.outfitId) && couldDo(w, p, (d) => d.key === j.def).length > 0; };
+export const again = (j: Job, { w }: Ctx) => { const p = you(w), v = place(w, j.venue); return !!v && !((v.closedUntil ?? 0) > w.day) && (p.outfitId === null || v.owner !== p.outfitId) && couldDo(w, p, (d) => d.key === j.def).length > 0; };
 /** It came from a letter, and this is the story that it came with. */
 export const cameWith = (key: string): Like => (_d, j) => j.spin?.key === `w_${key}`;
 /** One that is waiting on the board goes easier, or harder. */

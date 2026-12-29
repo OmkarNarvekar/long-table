@@ -1428,7 +1428,7 @@ export function couldDo(w: World, p: Person, want: (def: JobDef) => boolean): { 
 /** Somebody has told him about one, in a letter. It goes on the board as what they said it was, in the place they said. */
 export function bringJob(c: Ctx, def: JobDef, hood: number, told: Twist, by?: Person, at: { venue?: number; target?: number } = {}): Job {
   const { w, rng } = c, p = me(w), job = makeJob(c, def, p, hood, by && by.outfitId !== null && by.outfitId === p.outfitId ? 'crew' : 'tip', by?.id, false, true);
-  job.spin = told; job.hood = hood; job.expires = w.day + rng.int(60, 110);
+  job.spin = { ...told, heard: true }; job.hood = hood; job.expires = w.day + rng.int(60, 110);
   if (at.venue !== undefined) job.venue = at.venue;
   if (at.target !== undefined) job.target = at.target;
   noteSeen(w, job);

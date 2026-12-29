@@ -72,6 +72,8 @@ export interface Twist {
   /** More lines for how it ends, mixed in with the kind's own. */
   win?: Ending[]; mess?: Ending[]; fail?: Ending[];
   mark?: Sex;
+  /** Somebody told him about it in a letter, and this is what they said (cards/work). */
+  heard?: true;
 }
 
 /** How a kind of job ends, in its own words. `win` is by the way in that was taken ('*' for any); {where} {crew} {leader} {owner} {street} are filled. */
