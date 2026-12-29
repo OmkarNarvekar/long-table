@@ -105,9 +105,11 @@ export function lineOf(w: World, e: Pick<ChronicleEntry, 'kind' | 'head' | 'text
  *  his brother's, and a first name may be another man's: it counts when nobody else's surname comes after it. */
 function saysWho(w: World, e: ChronicleEntry, line: string, p: Person): boolean {
   if (line.includes(`${p.first} ${p.last}`) || line.includes(nm(p))) return true;
-  const at = line.indexOf(p.first);
-  if (at >= 0 && !/^(\p{L}| \p{Lu})/u.test(line.slice(at + p.first.length))) return true;
-  return e.people[0] === p.id && line.includes(p.last) && !Object.values(w.outfits).some((o) => o.name.includes(p.last) && line.includes(o.name));
+  /** What comes straight after a name in the line, if it is there. */
+  const after = (name: string) => { const at = line.indexOf(name); return at < 0 ? undefined : line.slice(at + name.length); };
+  const given = after(p.first), family = after(p.last);
+  if (given !== undefined && !/^(\p{L}| \p{Lu})/u.test(given)) return true;
+  return e.people[0] === p.id && family !== undefined && !/^\p{L}/u.test(family) && !Object.values(w.outfits).some((o) => o.name.includes(p.last) && line.includes(o.name));
 }
 /** Everybody the story names, so that a name in it is the way to his page. Nobody who is in it and not named: the paper doesn't know. */
 function namedIn(w: World, pl: Person, e: ChronicleEntry): NamedRef[] {

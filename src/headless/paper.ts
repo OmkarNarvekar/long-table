@@ -161,6 +161,10 @@ console.log(`A. the rules, one at a time (${edition})`);
   const tags = page(w).parts.find((x) => x.key === 'home')!.items.map((i) => `${i.line}: ${i.tag ?? 'no tag'}`).sort().join(' | ');
   say(/Fur loft emptied: (your \w+|[^|]*, your \w+,) is in the story/.test(tags) && tags.includes('Peace at last: no tag'), 'when a line doesn\'t name whoever brings it close to home, it says that he is in the story', tags);
   if (rival && chief) say(tags.includes(`for ${rival.name}: ${nm(chief)}, `), 'and an outfit that is called after somebody is not him', chief.last);
+  clean();
+  put(`${nm(brother)} was married at St. Lucy's, and the band played until the police asked them politely to stop.`, { kind: 'wedding', head: `The ${brother.last}s and the Whitlocks are family now`, people: [brother.id], houses: [], weight: 2, public: true });
+  const wed = page(w).parts.find((x) => x.key === 'home')!.items[0];
+  say(!!wed?.tag?.endsWith(' is in the story'), 'and neither is a whole family', wed ? `${wed.line}: ${wed.tag}` : 'missing');
 
   clean();
   const dead = strangers[17], far = 'The bells rang for early Mass, and the baker had his shutters half up. '.repeat(4);
