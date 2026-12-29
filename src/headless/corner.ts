@@ -9,6 +9,9 @@ import { cornerOf, oldMan } from '../sim/corner/kit';
 import { CASES, QUARRELS } from '../sim/corner/cases';
 import { CATCHES, NEEDS } from '../sim/corner/asks';
 import { courtAct, options, story, tell, sexFor } from '../sim/corner/court';
+import { formulaOf, FORMULAS } from '../sim/corner/formulas';
+import { kinOf } from '../sim/corner/court';
+import { castRows } from '../sim/view';
 import { DREAMS } from '../sim/corner/life';
 import { ANGLES, angleText, envelopeMonthly } from '../sim/corner/money';
 import { REGS, regTell } from '../sim/corner/places';
@@ -53,13 +56,33 @@ console.log('A. Everybody who could sit down');
   const x = w(), k = cornerOf(x), folk = Object.values(x.people).filter((p) => isAlive(p) && p.outfitId === null && x.day - p.born > 9000), men = folk.filter((p) => p.sex === 'm'), women = folk.filter((p) => p.sex === 'f');
   let n = 0;
   const all = [...CASES.map((q) => q.k), ...QUARRELS.map((_, i) => `q:${i}`), ...NEEDS.flatMap((q, i) => CATCHES.filter((_, j) => (i + j) % 5 === 0).map((r) => `n:${q[0]}:${r[0]}`))];
-  for (const key of all) for (const p of [men[n % men.length], women[n % women.length]]) for (const back of [undefined, 'well', 'ill']) {
+  // the relatives in it are real, so a story goes to people who have one; and to one who hasn't, if it can be about somebody passing through
+  const untold: string[] = [], who = new Map<string, Set<string>>();
+  const askers = (key: string, sex: 'm' | 'f') => {
+    const f = formulaOf(key), l = sex === 'm' ? men : women, one = l[n % l.length]; if (!f) return [{ p: one, kin: undefined as typeof one | undefined }];
+    const at = n % l.length, with1 = [...l.slice(at), ...l.slice(0, at)].map((p) => ({ p, kin: f.cast(x, p)[0] })).filter((y) => y.kin).slice(0, 2), none = f.needs ? undefined : l.find((p) => !f.cast(x, p).length);
+    return [...with1, ...(none ? [{ p: none, kin: undefined }] : [])];
+  };
+  for (const key of all) { let told = 0; for (const { p, kin } of [...askers(key, 'm'), ...askers(key, 'f')]) for (const back of [undefined, 'well', 'ill']) {
     const d = CASES.find((q) => q.k === key), [one, two] = sexFor(key), b = (two === 'f' ? women : men)[(n + 3) % 40]; if (one && p.sex !== one) { n++; continue; } if (back && d && !d[back as 'well']) continue;
-    const wt = { id: 9000 + n, k: key, who: p.id, about: b.id, v: n % 6, since: x.day, until: x.day + 60, ...(back ? { back: { k: key, o: back, day: x.day - 2000 } } : {}) };
-    const s = story(x, wt); read('case', s.title); read('case', s.text);
-    for (const o of options(x, wt)) { read('answer', tell(o.label, p, b)); read('answer', tell(o.hint, p, b)); for (const t of o.out.split('||')) read('outcome', tell(t, p, b)); }
-    if (d) read('gone', tell(d.gone, p, b)); n++;
-  }
+    const wt = { id: 9000 + n, k: key, who: p.id, about: b.id, v: n % 6, kin: kin?.id, since: x.day, until: x.day + 60, ...(back ? { back: { k: key, o: back, day: x.day - 2000 } } : {}) };
+    const s = story(x, wt), K = kinOf(x, wt); read('case', s.title); read('case', s.text);
+    for (const o of options(x, wt)) { read('answer', tell(o.label, p, b, '', K)); read('answer', tell(o.hint, p, b, '', K)); for (const t of o.out.split('||')) read('outcome', tell(t, p, b, '', K)); }
+    if (d) read('gone', tell(d.gone, p, b, '', K)); n++; told++;
+    if (kin) { const row = castRows(x, [p, b, kin]).find((r) => r.ref.id === kin.id); read('who', row?.line); const l = who.get(key) ?? new Set(); if (l.size < 3) l.add(`${p.first} ${p.last}, ${K.kin} (${row?.line})`); who.set(key, l); }
+  } if (!told) untold.push(key); }
+  if (process.argv.includes('who')) for (const [key, l] of who) console.log(`       ${key}: ${[...l].join(' | ')}`);
+  say(untold.length <= 2, 'every story about a relative found somebody real for it', untold.length ? `nobody in this city for ${untold.join(', ')}` : `${who.size} of them`);
+  // a relative who is typed into a story can't be looked up, so he is a gap for the formula to fill
+  const KIN = "son|daughter|nephew|niece|brother|sister|cousin|uncle|aunt|wife|husband|mother|father|grandson|granddaughter|grandmother|grandfather|brother-in-law|sister-in-law|son-in-law";
+  // the brother on the boat lives here once he has been let in; the rest belong to nobody who has a name
+  const PASSING = ['{f} has a brother on a boat', 'think that it\'s his wife', 'his father\'s jacket', 'It\'s his brother-in-law', 'The other lady has gone back to her mother\'s'];
+  const typed: string[] = [], look = (key: string, t: string) => { for (const m of t.matchAll(new RegExp(`(?:\\{(?:f|n|x)\\}'s|\\{(?:f|n|he)\\} (?:has|has got|'s got) (?:a|an|two)|\\{his\\}|\\b(?:his|her|my)) (?:(?:\\w+) )?(?:${KIN})s?\\b`, 'gi'))) if (!m[0].includes('{kin}') && !PASSING.some((q) => t.includes(q))) typed.push(`${key}: ${m[0]} (${t.slice(Math.max(0, m.index - 30), m.index + 60)})`); };
+  for (const d of CASES) for (const t of [...d.tells, d.gone, d.well, d.ill, ...d.opts.flatMap((o) => [o[1], o[2], o[4]])]) if (t) look(d.k, t);
+  for (const q of NEEDS) look(`n:${q[0]}`, q.filter((y) => typeof y === 'string').join(' ')); for (const q of CATCHES) look(`c:${q[0]}`, q.filter((y) => typeof y === 'string').join(' '));
+  console.log(typed.join('\n'));
+  say(!typed.length, 'no story at the table talks about a relative nobody can look up', `${typed.length} do`);
+  void FORMULAS;
   say(n > 300, 'every trouble, quarrel and small thing can be told, and told again years later', `${n} read`);
   const p = men[1], f = women[1]; for (const d of ANGLES) for (const q of [p, f]) for (const t of [d.tell, d.won, d.lost, d.copy]) read('angle', angleText(x, { id: 1, k: d.k, who: q.id, place: 'the Copper Kettle', hood: 0, since: 0, until: 0 }, t));
   for (const d of REGS) for (const q of [p, f]) for (const t of [d.line, d.tip, d.ask, d.got]) read('regular', regTell(t, q));
