@@ -20,7 +20,7 @@ type X = Record<string, number | string>;
 const me = (c: Ctx) => c.w.people[c.w.player.charId];
 const cap1 = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const cash$ = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
-const rec = (c: Ctx, x: X): Reckoning | undefined => (c.w.reckonings ?? []).find((r) => r.id === Number(x.r) && !r.end);
+export const rec = (c: Ctx, x: X): Reckoning | undefined => (c.w.reckonings ?? []).find((r) => r.id === Number(x.r) && !r.end);
 const byOf = (c: Ctx, x: X): Person => c.w.people[Number(x.by)];
 const ledger = (c: Ctx, n: number, line: string) => { me(c).wealth += n; (c.w.ledger ??= []).push({ day: c.w.day, line, amount: n }); };
 
@@ -45,19 +45,19 @@ reckonHooks.step = (c, r) => {
   raise(c, kind, x);
 };
 
-const step = (c: Ctx, r: Reckoning, stage: Reckoning['stage'], days: number) => { r.stage = stage; r.due = c.w.day + days; };
+export const step = (c: Ctx, r: Reckoning, stage: Reckoning['stage'], days: number) => { r.stage = stage; r.due = c.w.day + days; };
 /** Somebody at home who can tell him to leave it: the player's own boss, unless that is who he is or who he crossed. */
-function above(c: Ctx, by: Person): Person | undefined {
+export function above(c: Ctx, by: Person): Person | undefined {
   const p = me(c), o = p.outfitId !== null ? c.w.outfits[p.outfitId] : undefined, b = o && P(c.w, o.boss);
   return isAlive(b) && b.id !== p.id && b.id !== by.id && !isInside(c.w, b) ? b : undefined;
 }
-const aboveOdds = (c: Ctx, by: Person, b: Person) => clamp(0.4 + (loyalty(c.w, b.id, me(c).id) - (by.outfitId === b.outfitId ? loyalty(c.w, b.id, by.id) : 10)) / 110 + skill(me(c), 'presence') * 0.012 - (by.rank === 'capo' ? 0 : 0.12), 0.1, 0.9);
-const sorryOdds = (c: Ctx, by: Person) => clamp((by.seat?.temper === 'terror' ? 0.36 : by.seat?.temper === 'steady' ? 0.58 : 0.9) + (skill(me(c), 'presence') - 8) * 0.03 - (has(by, 'vindictive') ? 0.12 : 0) + (has(by, 'forgiving') ? 0.15 : 0), 0.1, 0.95);
+export const aboveOdds = (c: Ctx, by: Person, b: Person) => clamp(0.4 + (loyalty(c.w, b.id, me(c).id) - (by.outfitId === b.outfitId ? loyalty(c.w, b.id, by.id) : 10)) / 110 + skill(me(c), 'presence') * 0.012 - (by.rank === 'capo' ? 0 : 0.12), 0.1, 0.9);
+export const sorryOdds = (c: Ctx, by: Person) => clamp((by.seat?.temper === 'terror' ? 0.36 : by.seat?.temper === 'steady' ? 0.58 : 0.9) + (skill(me(c), 'presence') - 8) * 0.03 - (has(by, 'vindictive') ? 0.12 : 0) + (has(by, 'forgiving') ? 0.15 : 0), 0.1, 0.95);
 const word = (n: number) => (n >= 0.7 ? 'Likely to work.' : n >= 0.45 ? 'Could go either way.' : 'A long shot.');
 
 const aboveOpt = (c: Ctx, by: Person) => { const b = above(c, by); return b ? [opt('above', `"I'm taking this to ${first(b)}."`, `${nm(b)} can tell ${him(by)} to leave it. ${word(aboveOdds(c, by, b))} If ${he(b)} won't, you've made it worse.`)] : []; };
 const strikeOpt = (c: Ctx, by: Person) => (activeScheme(c.w, me(c).id) ? [] : [opt('strike', `"Then ${he(by)} goes before I do."`, `You start planning to have ${nm(by)} killed. It takes months, people talk, and ${he(by)} is still coming.`)]);
-function goAbove(c: Ctx, r: Reckoning, by: Person): string | undefined {
+export function goAbove(c: Ctx, r: Reckoning, by: Person): string | undefined {
   const b = above(c, by);
   if (!b) return undefined;
   if (c.rng.chance(aboveOdds(c, by, b))) {
@@ -278,7 +278,7 @@ export function wireFeared() {
 
 // ---------------------------------------------------------------- the boss names his two men
 
-type Seat = 'underboss' | 'consigliere';
+export type Seat = 'underboss' | 'consigliere';
 const canSit = (w: World, o: Outfit, p: Person, seat: Seat) => p.id !== o.boss && p.outfitId === o.id && p.rank !== seat && rankValue(p.rank) >= rankValue('soldier') && (o.kind !== 'family' || p.traits.includes('made')) && age(w, p) >= 21 && !isInside(w, p);
 const fit = (p: Person, seat: Seat) => (skill(p, seat === 'underboss' ? 'nerve' : 'cunning') + skill(p, 'presence')) / 2;
 export function shortList(w: World, o: Outfit | undefined, seat: Seat): Person[] {
@@ -286,7 +286,7 @@ export function shortList(w: World, o: Outfit | undefined, seat: Seat): Person[]
   const boss = o.boss ?? -1;
   return members(w, o).filter((p) => canSit(w, o, p, seat) && (p.rank === 'capo' || p.rank === 'soldier')).sort((a, b) => fit(b, seat) * 3 + b.standing / 2 + loyalty(w, b.id, boss) * 0.3 - (fit(a, seat) * 3 + a.standing / 2 + loyalty(w, a.id, boss) * 0.3) || a.id - b.id).slice(0, 4);
 }
-function aboutHim(w: World, p: Person, seat: Seat): string {
+export function aboutHim(w: World, p: Person, seat: Seat): string {
   const f = fit(p, seat), l = loyalty(w, p.id, w.player.charId);
   const good = f >= 13 ? 'Very good at it' : f >= 9 ? 'Good enough at it' : 'Out of his depth in it'.replace('his', his(p));
   const true_ = l >= 45 ? `and ${he(p)}'s yours to the bone` : l >= 20 ? `and loyal, as far as you can tell` : `and you wouldn't turn your back on ${him(p)}`;
