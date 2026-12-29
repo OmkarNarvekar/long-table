@@ -17,6 +17,8 @@ import { DECK } from '../sim/v2/honest/data/deck';
 import { FEARS } from '../sim/v2/honest/data/fears';
 import { hire, settled } from '../sim/v2/honest/shop';
 import { makePerson } from '../sim/gen';
+import { yearsLeft } from '../sim/v2/honest/turn';
+import { byThemselves, close, dayOn } from '../sim/v2/bigday/day';
 import { lint, report, type Slips } from './slips';
 
 installV2();
@@ -45,7 +47,7 @@ for (let n = 0; n < lives; n++) {
     if (o.block !== undefined || (o.subs && !o.subs.some((s) => s.key === arg))) return false;
     comb(key, [o.label, o.hint, o.subs]); comb(`${key} after`, perform(ctxOf(h.w!), `${key}:${t}`, arg)); tick(key); return true;
   };
-  let asked = 0, last = -1, grew = -1; const began = h.w!.day;
+  const rich = () => me(h.w!).wealth; let asked = 0, last = -1, grew = -1; const began = h.w!.day;
   for (let turn = 0; turn < 60000 && h.w!.day - began < years * 365.25; turn++) {
     const w = h.w!, day = w.day - began, month = Math.floor(day / 30), fresh = month !== last;
     for (const d of [...w.pending]) {
@@ -53,6 +55,7 @@ for (let n = 0; n < lives; n++) {
       if (mine) { comb(d.kind, [d.title, d.text]); comb(`${d.kind} answers`, d.options.map((o) => [o.label, o.hint])); }
       const open = d.options.filter((o) => !o.off && (crook || !LINE.has(`${d.kind}:${o.key}`))), times = (k: string) => seen[`${d.kind}:${k}`] ?? 0;
       let o = [...open].sort((a, b) => times(a.key) - times(b.key))[0] ?? d.options[0];
+      if (d.kind === 'v2_h_whisper' && me(w).wealth < 4000) o = open.find((q) => q.key === (times('ask') < 3 ? 'ask' : 'no')) ?? o;
       if (d.kind === 'v2_envelope') o = open.find((q) => q.key === (plan === 'pay' ? 'pay' : plan === 'alone' || plan === 'stand' ? 'no' : 'think')) ?? o;
       if (d.kind.startsWith('v2_env_') && plan !== 'pay') o = (plan === 'stand' ? open.find((q) => q.key === 'stand') : undefined) ?? open.find((q) => q.key !== 'pay') ?? o;
       tick(`${d.kind}:${o.key}`);
@@ -60,7 +63,7 @@ for (let n = 0; n < lives; n++) {
       if (mine) { comb(`${d.kind}:${o.key} after`, r); if (process.env.READ) console.log(`\n[${yearOf(w.day)}] ${d.title}\n${d.text}\n > ${o.label}\n${String(r)}`); }
       w.pending = w.pending.filter((q) => q.id !== d.id);
     }
-    w.player.talk = undefined; if (w.ended) break;
+    w.player.talk = undefined; if (w.ended) break; if (dayOn(w)) { byThemselves(ctxOf(w)); tick(`big day: ${dayOn(w)!.end!.k}`); close(ctxOf(w)); }
     const x = honestOf(w);
     if (x && isHonest(w) && isAlive(me(w)) && fresh) {
       last = month;
@@ -79,7 +82,13 @@ for (let n = 0; n < lives; n++) {
         if (day > 700 && s.wage === 1) act('hs.wage', s.id, '2');
         if (me(w).wealth > 900) { act('hs.bigger', s.id); const o = offer(z(), 'hs.add', s.id); if (o.subs?.length) act('hs.add', s.id, o.subs[Math.floor(day / 30) % o.subs.length].key); }
       }
-      if (x.shops[0]) act('hs.counter', x.shops[0].id);
+      for (const s of [...x.shops]) {
+        const first_ = (k: string) => offer(z(), k, s.id).subs, buy = (k: string, by: number, arg = '') => { const o = offer(z(), k, s.id); return o.block === undefined && rich() > (o.price ?? 0) * by && act(k, s.id, arg || o.subs?.[(month + s.id) % o.subs.length]?.key); };
+        buy('hg.grow', 2); if (month % 2) buy('hg.work', 1); if (day > 300) buy('hk.try', 5); if ((yearsLeft(w, s) ?? 9) < 3) buy('hs.turn', 1.5);
+        if (month % 17 === 3) { buy('hb.stock', 1, first_('hb.stock')?.[0]?.key); buy('hb.from', 1); buy('hb.fix', 1); } if (month % 9 === 4 && s.hands[0]) { const o = offer(z(), 'hw.post', s.hands[0].id); if (o.subs) act('hw.post', s.hands[0].id, o.subs[month % 5].key); }
+        if (x.shops.length < 6 && day > 1500) buy('hs.branch', 3);
+      }
+      if (x.shops[0]) { act('bd.ask', x.shops[0].id); act('hs.counter', x.shops[0].id); }
       if (x.shops[0]?.rival?.found) act('hh.rival', 0, 'tax');
       if (month % 11 === 0) comb('page', h.query({ q: 'ext', page: 'honest' } as never));
     }
