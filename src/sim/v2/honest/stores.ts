@@ -16,7 +16,9 @@ import type { ShopV2 } from './types';
 export const monthOf = (w: World, s: ShopV2) => era(w, sums(w, { ...s, stock: undefined, fixed: undefined, shut: undefined }).goods);
 /** How many months there's room for. What's made every morning out of fresh things won't keep for long. */
 export const roomFor = (s: ShopV2) => (!tradeOf(s).isA('shelf') ? 0 : s.ups.includes('store') ? (tradeOf(s).isA('food') ? 8 : 12) : 3);
-const lay = (w: World, s: ShopV2, n: number) => { pay(w, -monthOf(w, s) * n, `${MARKET[mainOf(s)].one}, for ${n} months`); const had = s.stock, at = priceNow(w, mainOf(s)); s.stock = { left: (had?.left ?? 0) + n, at: had ? (had.at * had.left + at * n) / (had.left + n) : at }; };
+/** In the cellar, at today's price. Whoever is paying has paid. */
+export const putBy = (w: World, s: ShopV2, n: number) => { const had = s.stock, at = priceNow(w, mainOf(s)); s.stock = { left: (had?.left ?? 0) + n, at: had ? (had.at * had.left + at * n) / (had.left + n) : at }; };
+const lay = (w: World, s: ShopV2, n: number) => { pay(w, -monthOf(w, s) * n, `${MARKET[mainOf(s)].one}, for ${n} months`); putBy(w, s, n); };
 const word = (p: number) => (p > 1.6 ? 'Twice what it should be, or near it' : p > 1.25 ? 'Very dear' : p > 1.08 ? 'Dear' : p < 0.78 ? 'Very cheap' : p < 0.93 ? 'Cheap' : 'What it usually is');
 export const priceWord = word;
 const agree = (w: World, s: ShopV2) => { s.fixed = { at: priceNow(w, mainOf(s)) * 1.04, until: w.day + 365 }; };

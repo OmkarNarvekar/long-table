@@ -11,6 +11,7 @@ import { envelopeView } from './envelope';
 import { has, ladder } from './grow';
 import { farWord, markOf } from './known';
 import { ears, mainOf, marketOf, priceNow, shockOf } from './market';
+import { orderView } from './orders';
 import { doorway } from './owner';
 import { posted, suits, wordFor } from './posts';
 import { draws, isShut, limit, need, rate, seats, settled, share, shopActs, tradeOf, wayOf, weather, worth } from './shop';
@@ -66,7 +67,7 @@ function shopView(z: Z, s: ShopV2) {
     why: draws(w, s).sort((a, b) => Math.abs(b.n) - Math.abs(a.n)).map((f) => ({ t: f.t, n: Math.round(f.n * room) })), next: Math.round(era(w, Math.abs(next)) * Math.sign(next)),
     books: last ? { sales: last.sales, goods: last.goods, wages: last.wages, rent: last.rent, tax: last.tax, other: last.other, net: last.net, why: last.why } : undefined,
     ...people(z, s), stores: stores(w, s), ...standing(w, s), ups: s.ups.map((u) => UP[u]?.label ?? u), rival: s.rival ? { name: cap(s.rival.name), found: !!s.rival.found, word: s.rival.hard > 35 ? 'Cheaper than you, and it doesn\'t seem to need the money' : 'Still there' } : undefined,
-    acts: { day: offers(z, s.id, ...shopActs.day), people: offers(z, s.id, ...shopActs.people), stores: offers(z, s.id, ...shopActs.stores), grow: offers(z, s.id, ...shopActs.grow) }, rivalActs: s === first(w) ? offers(z, 0, 'hh.rival') : [],
+    order: orderView(w, s), acts: { mind: offers(z, s.id, ...shopActs.mind), day: offers(z, s.id, ...shopActs.day), people: offers(z, s.id, ...shopActs.people), stores: offers(z, s.id, ...shopActs.stores), grow: offers(z, s.id, ...shopActs.grow) }, rivalActs: s === first(w) ? offers(z, 0, 'hh.rival') : [],
     ...Object.assign({}, ...MORE.map((f) => f(z, s))) as { back?: ReturnType<typeof backView> },
   };
 }
@@ -75,7 +76,7 @@ export function honestView(z: Z) {
   return {
     on: isHonest(w), owner: !!h.owner, since: yearOf(h.since), weather: y[2], supply: h.supply > 1.2 ? 'Dear, and getting talked about' : h.supply > 1.07 ? 'A little dear' : h.supply < 0.93 ? 'Cheap' : 'What it should be',
     sides: (['city', 'trade', 'street'] as Side[]).map((k) => ({ key: k, label: SIDES[k].label, n: Math.round(h.sides[k]), word: h.sides[k] > 62 ? SIDES[k].high : h.sides[k] < 20 ? SIDES[k].low : SIDES[k].mid })),
-    bank: { owed: h.loan ? Math.round(h.loan.owed) : 0, pays: h.loan?.pays ?? 0, credit: Math.round(h.credit), word: WORDY(h.credit, ['They look at your shoes', 'They know your name', 'They\'d lend to you', 'They\'d lend to you over lunch', 'He stands up when you come in']), limit: Math.round(era(w, limit(w))), rate: (rate(w) * 100).toFixed(1), acts: offers(z, 0, 'hs.borrow', 'hs.repay') }, open: offers(z, 0, 'hs.open'),
+    bank: { owed: h.loan ? Math.round(h.loan.owed) : 0, pays: h.loan?.pays ?? 0, credit: Math.round(h.credit), word: WORDY(h.credit, ['They look at your shoes', 'They know your name', 'They\'d lend to you', 'They\'d lend to you over lunch', 'He stands up when you come in']), limit: Math.round(era(w, limit(w))), rate: (rate(w) * 100).toFixed(1), acts: offers(z, 0, 'hs.borrow', 'hs.repay') }, open: offers(z, 0, 'hs.open'), all: offers(z, 0, 'ho.all'),
     shops: h.shops.map((s) => shopView(z, s)), market: market(w),
     table: { sat: h.table.sat !== undefined, asked: h.table.asked.filter((a) => isAlive(P(w, a.id))).map((a) => { const p = P(w, a.id)!, g = GUESTS.find((q) => q.side === a.side && q.is(w, p)) ?? GUESTS.find((q) => q.side === a.side && q.any)!; return { id: a.id, side: SIDES[a.side].label, who: cap(g.who(w, p)), offers: g.offers, heard: g.heard }; }), past: h.table.past.slice(-5).reverse().map((x) => ({ id: x.id, y: yearOf(x.d) })), acts: offers(z, 0, 'ht.sit') },
     envelope: envelopeOn(z), hands: [...h.hands].reverse().slice(0, 40).map((x) => ({ y: yearOf(x.d), t: x.t, crossed: !!x.crossed, out: !!x.out, by: x.crossed && !x.out && x.knows !== undefined && isAlive(P(w, x.knows)) ? x.knows : undefined })), clean: !h.hands.some((x) => x.crossed), handsActs: offers(z, 0, 'hh.leave'), log: [...h.log].reverse().slice(0, 14).map((x) => ({ d: x.d, t: x.t })),

@@ -42,7 +42,7 @@ export function stockUp(c: Ctx, s: ShopV2) { history(c); const l = suppliers(c, 
 const buying = (w: World) => new Set(honestOf(w)!.shops.flatMap((s) => Object.keys(TRADE[s.trade].buys) as Goods[]));
 function begin(c: Ctx, x: Shock, g: Goods, who: Person | undefined, real: boolean, ahead: number) {
   const { w, rng } = c, m = marketOf(w), from = w.day + Math.round(ahead * 30.44), n: NewsV2 = { k: x.key, g, from, until: from + Math.round(rng.int(...x.months) * 30.44), real, ...(who ? { who: who.id } : {}) };
-  m.news.push(n); if (who && !w.player.auto) raise(c, 'v2_h_whisper', { who: who.id, k: x.key, g, day: from });
+  m.news.push(n); if (who && !w.player.auto && honestOf(w)!.shops.some((s) => !s.orders && TRADE[s.trade].buys[g])) raise(c, 'v2_h_whisper', { who: who.id, k: x.key, g, day: from });
 }
 /** Somebody who'd hear things: he works for him, or buys from him, or sends him what he sells. */
 const listeners = (w: World) => { const h = honestOf(w)!; return [...new Set([...h.shops.flatMap((s) => [...s.hands.map((x) => x.id), ...s.regulars.map((x) => x.id), ...(s.from ? [s.from.id] : [])])])].map((id) => P(w, id)).filter((p): p is Person => free(w, p)); };
@@ -62,7 +62,7 @@ export function marketMonth(c: Ctx) {
       n.on = true; if (n.who !== undefined) { const e = (m.ears[n.who] ??= [0, 0]); e[n.real ? 0 : 1]++; }
       if (hot) jotShop(w, n.real ? x.comes : `${x.never || 'It never came to anything.'}`);
       if (!n.real) { m.news = m.news.filter((q) => q !== n); continue; }
-      if (hot && !w.player.auto && x.to > 1.2) { const s = honestOf(w)!.shops.find((q) => q.stock && q.stock.left >= 2 && mainOf(q) === n.g); if (s) raise(c, 'v2_h_shortage', { shop: s.id, k: x.key, g: n.g }); }
+      if (hot && !w.player.auto && x.to > 1.2) { const s = honestOf(w)!.shops.find((q) => !q.orders && q.stock && q.stock.left >= 2 && mainOf(q) === n.g); if (s) raise(c, 'v2_h_shortage', { shop: s.id, k: x.key, g: n.g }); }
     }
     if (n.until < w.day) { m.news = m.news.filter((q) => q !== n); if (hot) jotShop(w, `${MARKET[n.g].label.replace(/ and .*/, '')} is coming back to what it was.`); }
   }
