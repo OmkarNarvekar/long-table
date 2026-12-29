@@ -428,7 +428,7 @@ sim/corner/envelope.ts [27] The envelope. What goes up out of the player's place
 sim/corner/formulas.ts [169] The formulas of the stories that are told at the table. A formula is a kind of story: who has to be in it, what makes sense, who
 sim/corner/index.ts [23] The corner, month by month. What it is made of is in docs/CORNER.md.
 sim/corner/kit.ts [65] The small things every part of the corner uses: the state, money of the day, what the street remembers.
-sim/corner/letters.ts [152] The letters of the corner: somebody is waiting, somebody is coming, somebody has noticed. A letter that only says that there is
+sim/corner/letters.ts [323] The letters of the corner: somebody is waiting, somebody is coming, somebody has noticed. A letter that only says that there is
 sim/corner/life.ts [112] What it is all for: the dream he is putting money by for, the small signs that he is somebody on that street, the thing he is t...
 sim/corner/money.ts [194] Money that the old man may or may not hear about: what comes of the envelope each month, the angles (a person, a place and a need,
 sim/corner/name.ts [150] What the street calls him. Every month what he is and what he has done pull at a few lines (love, fear, money and the rest), the
