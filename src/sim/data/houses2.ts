@@ -56,17 +56,17 @@ export const sideFits = (r: RacketKind | undefined, kind: VenueKind, k: Side): b
 /** What a night leaves behind it. `till` is dollars in a small place before the war; `heatBy` multiplies the heat on the place now. */
 export interface After { reg?: number; cond?: number; till?: number; heat?: number; heatBy?: number; love?: number; teach?: number; say: string }
 export type Night = 'free' | 'tournament' | 'fight' | 'saint' | 'band' | 'clearout' | 'dinner' | 'sample' | 'races' | 'ribbon' | 'scrub' | 'supper' | 'lesson';
-export interface NightDef { label: string; desc: string; cost: number; skill: SkillKey; sorts?: TradeSort[]; rackets?: RacketKind[]; good: After; bad: After }
+export interface NightDef { label: string; desc: string; cost: number; skill: SkillKey; sorts?: TradeSort[]; /** Only a racket that has a use for it, by its own sheet. */ asks?: true; good: After; bad: After }
 export const NIGHTS: Record<Night, NightDef> = {
   free: { label: 'Drinks on the house', desc: 'One night, nobody pays, and everybody is told who to thank.', cost: 130, skill: 'presence', sorts: ['counter'],
     good: { reg: 12, love: 2, say: 'They were three deep at the counter by eight. A bus driver sang, and then he drove everybody home.' }, bad: { reg: 3, cond: -7, say: 'Forty people nobody had ever seen drank it dry in an hour, and one of them took the clock.' } },
-  tournament: { label: 'A tournament', desc: 'Sixteen men, one table at the end of it, and the house takes a piece of every pot.', cost: 220, skill: 'acumen', rackets: ['gambling', 'afterhours', 'bookmaking'],
+  tournament: { label: 'A tournament', desc: 'Sixteen men, one table at the end of it, and the house takes a piece of every pot.', cost: 220, skill: 'acumen', asks: true,
     good: { till: 700, reg: 5, heat: 5, say: 'It finished at ten past seven in the morning. A dentist won, and he has been back every week to give it to you.' }, bad: { till: 60, reg: -4, heat: 5, say: 'Two of the sixteen were working together, and everybody saw it before the man running the table did.' } },
   fight: { label: 'Fight night', desc: 'The big fight, a loud set in the corner, and a dollar at the door.', cost: 110, skill: 'nerve', sorts: ['counter'],
     good: { till: 260, reg: 6, heat: 3, say: 'It went eleven rounds. There was a better one by the coats, and that was over in a minute.' }, bad: { till: 120, cond: -9, heat: 6, say: 'The champion went down in the first, and then so did the shelves.' } },
   saint: { label: 'A table for the saint\'s day', desc: 'Sausage, peppers, a statue with dollar bills pinned to it, and the priest in the good chair.', cost: 160, skill: 'presence',
     good: { reg: 7, love: 5, say: 'The priest stayed for the sausage, and then he stayed for the cards. The whole street ate.' }, bad: { reg: 2, love: 2, cond: -4, say: 'It rained on the sausage. They dropped the saint on the step, and an old lady has told everybody what that means.' } },
-  band: { label: 'A band for the night', desc: 'Five men, four of them good.', cost: 180, skill: 'presence', rackets: ['afterhours', 'gambling', 'vending', 'loansharking'],
+  band: { label: 'A band for the night', desc: 'Five men, four of them good.', cost: 180, skill: 'presence', asks: true,
     good: { till: 240, reg: 8, heat: 4, say: 'People danced between the tables, and a woman lost a shoe and never came back for it. It\'s behind the bar.' }, bad: { till: 60, reg: -2, heat: 7, say: 'The trumpet player had been drinking since lunch. They could hear him at the precinct, and they came to ask him to stop.' } },
   clearout: { label: 'Clear the shelves', desc: 'Everything goes, tonight, to anybody with a truck.', cost: 40, skill: 'cunning', sorts: ['goods'],
     good: { till: 620, reg: -5, heat: 6, say: 'It was gone by three, down to the shelves. Then a man bought the shelves.' }, bad: { till: 280, reg: -9, heat: 9, say: 'They stood about with their hands in their pockets until the price came down, and then it came down again.' } },
@@ -88,7 +88,7 @@ export const NIGHTS: Record<Night, NightDef> = {
 export const NIGHT_KEYS = Object.keys(NIGHTS) as Night[];
 /** Days before the same place can put anything else on. */
 export const NIGHT_REST = 60;
-export const nightFits = (r: RacketKind | undefined, k: Night): boolean => { const d = NIGHTS[k]; return !!r && (!d.sorts || d.sorts.includes(RACKETS[r].sort)) && (!d.rackets || d.rackets.includes(r)); };
+export const nightFits = (r: RacketKind | undefined, k: Night): boolean => { const d = NIGHTS[k]; return !!r && (!d.sorts || d.sorts.includes(RACKETS[r].sort)) && (!d.asks || !!RACKETS[r].uses?.includes(k)); };
 
 // ---------------------------------------------------------------- the competition
 

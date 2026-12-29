@@ -8,7 +8,7 @@ import { members } from '../outfits';
 import { liveOutfits } from '../family';
 import { cashReserve, sentiment } from '../street';
 import { payFor, ownerOf, officeName, racketBoost } from '../seats';
-import { UNIONS } from '../data/seats';
+import { isA, under } from '../data/rackets';
 import { addOutfitHeat, casesAgainst } from '../law';
 import { me } from '../force/kit';
 import { numberWord } from '../text';
@@ -16,12 +16,11 @@ import { holderOf, holds, offices, offOf } from './kit';
 
 /** The share of another family's takings that labour peace costs it. */
 const PEACE = 0.08;
-const BUILDS = new Set(['construction', 'carting', 'parking', 'realestate', 'labour']);
 
 /** What he does for whoever holds him, in one line, for the page. */
 export const DOES: Record<string, string> = {
   union: 'Thirty per cent more from these trades, eight per cent off what every other family makes in them, and jobs nobody has to turn up for',
-  ward: 'Your padlocks come off early, the numbers and the card rooms pay better, and there are jobs nobody has to turn up for',
+  ward: 'Your padlocks come off early, gambling and drink pay better in his ward, and there are jobs nobody has to turn up for',
   mayor: 'City contracts for your building trades, and less interest in you downtown',
   council: 'City contracts for your building trades, paid by cheque',
   priest: 'A parish that likes you a little better every month, and complains less',
@@ -49,14 +48,14 @@ export function worthOf(c: Ctx, s: Seat, o: Outfit): Gain {
   const clean = (n: number, line: string) => { const k = Math.round(n); if (k <= 0) return; o.clean += k; g.money += k; g.paid += k; g.lines.push(`${line}: $${k.toLocaleString('en-US')}`); };
   const open = w.venues.filter((v) => v.owner === o.id && v.racket && !(v.closedUntil && v.closedUntil > w.day));
   if (s.kind === 'union') {
-    const u = UNIONS.find((x) => x.key === s.key);
-    if (!u) return g;
-    const inLine = open.filter((v) => u.rackets.includes(v.racket!)), more = inLine.reduce((n, v) => { const b = racketBoost(w, o.id, v.racket!, v.hood); return n + (v.earned ?? 0) * (0.3 * f) / Math.max(1, b); }, 0);
+    const line = under(s.key ?? '');
+    if (!line.length) return g;
+    const inLine = open.filter((v) => line.includes(v.racket!)), more = inLine.reduce((n, v) => { const b = racketBoost(w, o.id, v.racket!, v.hood); return n + (v.earned ?? 0) * (0.3 * f) / Math.max(1, b); }, 0);
     if (more >= 1) { g.money += Math.round(more); g.lines.push(`More from your own places in the trade: $${Math.round(more).toLocaleString('en-US')}`); }
     if (own) {
       let cut = 0; const from = new Set<number>();
       for (const v of w.venues) {
-        if (v.owner === undefined || v.owner === o.id || !v.racket || !u.rackets.includes(v.racket) || !v.earned) continue;
+        if (v.owner === undefined || v.owner === o.id || !v.racket || !line.includes(v.racket) || !v.earned) continue;
         const r = w.outfits[v.owner];
         if (!r || r.dissolved) continue;
         const n = Math.min(Math.max(0, r.cash), Math.round(v.earned * PEACE));
@@ -68,11 +67,11 @@ export function worthOf(c: Ctx, s: Seat, o: Outfit): Gain {
   } else if (s.kind === 'ward' || s.kind === 'mayor' || s.kind === 'council') {
     if (own) clean(fee * 0.4, 'Jobs nobody turns up for');
     if (s.kind === 'ward') {
-      const more = open.filter((v) => s.hoods.includes(v.hood) && (v.racket === 'gambling' || v.racket === 'bootlegging' || v.racket === 'numbers')).reduce((n, v) => n + (v.earned ?? 0) * 0.12 * f, 0);
+      const more = open.filter((v) => s.hoods.includes(v.hood) && isA(v.racket, 'gambling', 'drink')).reduce((n, v) => n + (v.earned ?? 0) * 0.12 * f, 0);
       if (more >= 1) { g.money += Math.round(more); g.lines.push(`Better trade in the ward: $${Math.round(more).toLocaleString('en-US')}`); }
       if (own) { const shut = w.venues.filter((v) => v.owner === o.id && s.hoods.includes(v.hood) && (v.closedUntil ?? 0) > w.day + 5); for (const v of shut) v.closedUntil = Math.max(w.day + 1, v.closedUntil! - 15); if (shut.length) g.lines.push(`${shut.length === 1 ? 'A padlock is' : 'Padlocks are'} coming off two weeks sooner`); }
     } else if (own) {
-      clean(open.filter((v) => BUILDS.has(v.racket!)).reduce((n, v) => n + (v.earned ?? 0) * (s.kind === 'mayor' ? 0.12 : 0.18), 0), 'City contracts');
+      clean(open.filter((v) => isA(v.racket, 'building')).reduce((n, v) => n + (v.earned ?? 0) * (s.kind === 'mayor' ? 0.12 : 0.18), 0), 'City contracts');
       if (s.kind === 'mayor') { addOutfitHeat(o, -0.8); g.lines.push('Downtown was told you are a businessman'); }
     }
   } else if (s.kind === 'priest' || s.kind === 'bishop') {

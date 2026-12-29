@@ -4,6 +4,7 @@ import { Paper } from './kit';
 export const construction = new Paper({
   key: 'construction', label: 'construction and concrete', from: 1946, to: 2019,
   blurb: 'Every new building in the city pays a little extra for its concrete.',
+  is: ['building', 'strikable'], unions: ['building'], uses: ['wire'], minds: ['fixer'],
   hosts: ['yard', 'union_hall'],
   income: 1150, heat: 0.5, street: 0, standing: 0.8,
   taste: { gang: 0.2 },
@@ -22,6 +23,7 @@ export const construction = new Paper({
 export const carting = new Paper({
   key: 'carting', label: 'garbage carting', from: 1950, to: 2019,
   blurb: 'Route monopolies. Boring, and very lucrative.',
+  is: ['building', 'strikable'], unions: ['drivers', 'carters'], uses: ['dock'], minds: ['wheelman'],
   hosts: ['yard', 'garage'],
   income: 640, heat: 0.6, street: 0, standing: 0.8,
   season: { up: [4, 5, 6], down: [0, 1, 2], n: 0.08, line: 'People throw things out in the spring.' },
@@ -39,6 +41,7 @@ export const carting = new Paper({
 export const labour = new Paper({
   key: 'labour', label: 'labour racketeering', from: 1920, to: 2019,
   blurb: 'Union locals and their pension funds: the bridge to politics.',
+  is: ['building', 'strikable'], unions: ['hotels'], uses: ['private'], minds: ['muscle', 'fixer'],
   hosts: ['union_hall'],
   income: 600, heat: 1.6, street: 0, standing: 0,
   taste: { syndicate: 1.8, gang: 0.2 },
@@ -57,6 +60,7 @@ export const labour = new Paper({
 export const fraud = new Paper({
   key: 'fraud', label: 'fuel tax and stock fraud', from: 1980, to: 2019,
   blurb: 'White-collar crime for the modern family.',
+  is: [], uses: ['wire', 'press'], minds: ['books'],
   hosts: ['storefront', 'garage', 'yard'],
   income: 1050, heat: 1.4, street: 0, standing: -0.4,
   taste: { gang: 0.2 },
@@ -75,6 +79,7 @@ export const fraud = new Paper({
 export const realestate = new Paper({
   key: 'realestate', label: 'real estate', from: 1970, to: 2019,
   blurb: 'Buy Northmoor at the bottom and sell it at the top.',
+  is: ['building'], uses: ['wire'], minds: ['books'],
   hosts: ['storefront', 'yard', 'restaurant', 'laundromat', 'nightclub'],
   income: 760, heat: 0.2, street: 0, clean: true, standing: 1,
   taste: { syndicate: 1.8, gang: 0.2 },

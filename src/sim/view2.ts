@@ -16,7 +16,7 @@ import { ensureIndex, isAlive, P, skill } from './world';
 import { mindingWords } from './minding';
 import { members } from './outfits';
 import { controlLevel, hoodShares, venuesOf, washesOf } from './street';
-import { houseRows } from './house';
+import { houseRows, toldOf } from './house';
 import { booksOpen, liveOutfits, outfitStrength } from './family';
 import { factionViews, pastFactions } from './factionview';
 import { atWar, describeOp, warsOf } from './ops';
@@ -71,7 +71,7 @@ export function venueView(w: World, v: Venue, src?: Set<number>): VenueView {
     id: v.id, hood: v.hood, hoodName: w.hoods[v.hood].name, kind: v.kind, kindLabel: VENUE_KINDS[v.kind].label, name: v.name, street: v.street,
     pit: mineOutfit && P(w, v.pit) ? ref(w, P(w, v.pit)!, src) : undefined,
     owner: o?.id, ownerName: o?.name, manager: mgr && (mineOutfit || !w.player.fog || (src ?? sources(w)).has(mgr.id)) ? ref(w, mgr, src) : undefined,
-    racket: v.racket, racketLabel: v.racket ? RACKETS[v.racket].label : undefined, tier: v.tier, front: v.front,
+    racket: v.racket, racketLabel: v.racket ? RACKETS[v.racket].label : undefined, racketTold: v.racket ? toldOf(w, v.racket) : undefined, tier: v.tier, front: v.front,
     heat: Math.round(v.heat), closed: !!(v.closedUntil && v.closedUntil > w.day), earned: knowsBooks ? v.earned ?? 0 : undefined,
     mine: !!pl && v.manager === pl.id, ours: mineOutfit, actions: venueActions(w, v), notes: placeNotes(w, v), run: placeView(w, v, src),
   };

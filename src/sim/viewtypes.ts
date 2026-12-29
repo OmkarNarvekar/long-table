@@ -308,7 +308,7 @@ export interface BizView { key: string; label: string; hint: string; enabled: bo
 
 export interface VenueView {
   id: number; hood: number; hoodName: string; kind: string; kindLabel: string; name: string; street: string;
-  owner?: number; ownerName?: string; pit?: PersonRef; manager?: PersonRef; racket?: string; racketLabel?: string; tier: number; front: boolean;
+  owner?: number; ownerName?: string; pit?: PersonRef; manager?: PersonRef; racket?: string; racketLabel?: string; racketTold?: string; tier: number; front: boolean;
   heat: number; closed: boolean; earned?: number; mine: boolean; ours: boolean; actions: BizView[];
   /** What stands out about it just now: a man away, trade up, softened up. */
   notes?: string[];
@@ -494,11 +494,11 @@ export interface OrgView {
 export interface HouseLine { label: string; pct: number; tip: string }
 /** A change the player is thinking about, for the forecast. */
 export interface HousePlan { back?: number; crowd?: import('./data/houses').Crowd; posts?: Partial<Record<import('./data/houses').Post, number>>; fit?: import('./data/houses').Fit; term?: string; side?: import('./data/houses2').Side }
-export interface HouseRow { id: number; name: string; hood: string; hoodId: number; racket: string; on: boolean; take: number; cond: number; reg: number; links: number; mgr?: PersonRef; known?: string; auto?: string; spec?: string; want: string[] }
+export interface HouseRow { id: number; name: string; hood: string; hoodId: number; racket: string; told: string; on: boolean; take: number; cond: number; reg: number; links: number; mgr?: PersonRef; known?: string; auto?: string; spec?: string; want: string[] }
 export interface HousesView { rows: HouseRow[]; more: number; hands: { used: number; max: number }; orders: { key: string; label: string; hint: string; on: boolean }[]; theirs: number }
 /** Everything on the page of a place that is, or could be, in hand. `d` is dollars a month after a year, against carrying on. */
 export interface InHandView {
-  id: number; name: string; hood: string; racket: string; tier: number; on: boolean; locked?: string; shut?: string;
+  id: number; name: string; hood: string; racket: string; told: string; tier: number; on: boolean; locked?: string; shut?: string;
   hands: { used: number; max: number };
   base: number; take: number; pct: number; heat: number; lines: HouseLine[]; pace: 'quiet' | 'steady' | 'squeeze';
   cond: number; reg: number; regLabel: string; till: number; upkeep: number;

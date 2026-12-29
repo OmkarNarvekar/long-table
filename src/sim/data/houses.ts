@@ -55,6 +55,8 @@ export interface FitDef {
   also?: string;
   take?: number; heat?: number; wear?: number; grow?: number;
   kinds?: VenueKind[]; rackets?: RacketKind[]; sorts?: TradeSort[]; front?: boolean; from?: number;
+  /** Only a racket that has a use for it, by its own sheet. */
+  asks?: true;
   /** One of the steps of a trade: it needs the step before it, and does not crowd the place. */
   step?: boolean; after?: Fit;
 }
@@ -62,15 +64,15 @@ const ROOMS: VenueKind[] = ['bar', 'restaurant', 'nightclub', 'social_club'];
 /** `cost` is dollars in a small place before the war; a bigger one costs more to fit out, and prices rise. */
 export const FITS = {
   counting: { group: 'money', label: 'A counting room', cost: 420, take: 0.06, desc: 'A table, a lamp and one door.', also: 'Nobody can keep any back.' },
-  private: { group: 'money', label: 'A private room', cost: 640, take: 0.1, rackets: ['gambling', 'bookmaking', 'afterhours', 'loansharking', 'labour', 'narcotics'], desc: 'Six chairs, good whisky and no clock.' },
-  dock: { group: 'money', label: 'A loading door', cost: 520, take: 0.1, rackets: ['bootlegging', 'hijacking', 'docks', 'blackmarket', 'garment', 'airport', 'fish', 'cigarettes', 'carting', 'chop'], desc: 'A truck can back in and nobody sees what comes off it.' },
-  wire: { group: 'money', label: 'Extra telephone lines', cost: 340, take: 0.08, rackets: ['numbers', 'bookmaking', 'gambling', 'loansharking', 'fraud', 'realestate', 'construction'], desc: 'Four more lines, in the name of a man who died.' },
+  private: { group: 'money', label: 'A private room', cost: 640, take: 0.1, asks: true, desc: 'Six chairs, good whisky and no clock.' },
+  dock: { group: 'money', label: 'A loading door', cost: 520, take: 0.1, asks: true, desc: 'A truck can back in and nobody sees what comes off it.' },
+  wire: { group: 'money', label: 'Extra telephone lines', cost: 340, take: 0.08, asks: true, desc: 'Four more lines, in the name of a man who died.' },
   books: { group: 'money', label: 'A second set of books', cost: 450, front: true, desc: 'One for the tax man, in better handwriting.', also: 'The front washes twice as much money.' },
   machines: { group: 'money', label: 'A row of machines', cost: 360, take: 0.05, wear: 1.05, kinds: ['bar', 'social_club', 'candy_store', 'nightclub', 'laundromat', 'storefront'], desc: 'The one by the door pays out now and then, to encourage people.' },
   hoist: { group: 'money', label: 'A goods hoist', cost: 480, take: 0.07, sorts: ['goods'], desc: 'Two floors in nine seconds. It has carried a piano, a safe, and once a horse.' },
-  coldroom: { group: 'money', label: 'A cold room', cost: 540, take: 0.08, rackets: ['fish', 'blackmarket', 'hijacking', 'airport', 'docks', 'bootlegging'], desc: 'It keeps for a month in there. So does whatever is behind the beef.' },
+  coldroom: { group: 'money', label: 'A cold room', cost: 540, take: 0.08, asks: true, desc: 'It keeps for a month in there. So does whatever is behind the beef.' },
   drafting: { group: 'money', label: 'A drawing office', cost: 520, take: 0.08, sorts: ['paper'], desc: 'Two men in sleeve garters, who can make a drain look necessary.' },
-  press: { group: 'money', label: 'A press in the cellar', cost: 460, take: 0.07, heat: 1.05, rackets: ['numbers', 'counterfeit', 'fraud', 'cigarettes', 'blackmarket', 'bookmaking'], desc: 'Slips, stamps and letterheads. It also did a very nice job of a wedding invitation.' },
+  press: { group: 'money', label: 'A press in the cellar', cost: 460, take: 0.07, heat: 1.05, asks: true, desc: 'Slips, stamps and letterheads. It also did a very nice job of a wedding invitation.' },
   safe: { group: 'money', label: 'A safe in the floor', cost: 300, desc: 'Under the third tile from the wall, under the ice box, under a cat.', also: 'A raid finds a quarter of what the place has put by, and leaves the rest.' },
   kitchen: { group: 'custom', label: 'A proper kitchen', cost: 480, grow: 1.4, kinds: ['bar', 'restaurant', 'nightclub', 'social_club', 'bakery', 'candy_store'], desc: 'People come for the cards and stay for the veal.' },
   bar: { group: 'custom', label: 'A long mahogany bar', cost: 520, grow: 0.8, take: 0.03, kinds: ROOMS, desc: 'It came out of a hotel, at night, in three pieces.' },
