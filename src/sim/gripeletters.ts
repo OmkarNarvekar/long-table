@@ -21,11 +21,11 @@ export const GRIPE_TITLE: Record<GripeKey, string> = { cut: 'The cut', outgrown:
 /** The player's own house, if he is the boss of it, or his house and his boss if he is a capo in it. */
 const house = (w: World): Outfit | undefined => { const p = me(w); return p && isAlive(p) && p.outfitId !== null ? w.outfits[p.outfitId] : undefined; };
 /** The capo a letter to the boss is about, while he still has the complaint. */
-function asker(c: Ctx, x: X): { o: Outfit; k: Person; key: GripeKey } | undefined {
+export function asker(c: Ctx, x: X): { o: Outfit; k: Person; key: GripeKey } | undefined {
   const o = house(c.w), k = P(c.w, Number(x.who)), key = x.key as GripeKey;
   return o && o.boss === me(c.w).id && isAlive(k) && k.outfitId === o.id && k.rank === 'capo' && (k.gripes?.[key] ?? 0) >= HEARD ? { o, k, key } : undefined;
 }
-function mine(c: Ctx, x: X): { o: Outfit; k: Person; b: Person; key: GripeKey } | undefined {
+export function mine(c: Ctx, x: X): { o: Outfit; k: Person; b: Person; key: GripeKey } | undefined {
   const o = house(c.w), k = me(c.w), b = o && P(c.w, o.boss), key = x.key as GripeKey;
   return o && k.rank === 'capo' && isAlive(b) && b.id !== k.id && (k.gripes?.[key] ?? 0) >= HEARD ? { o, k, b, key } : undefined;
 }
@@ -43,7 +43,7 @@ function says(w: World, o: Outfit, k: Person, key: GripeKey): string {
 }
 
 /** The player's own complaint, in his own head. */
-function mineText(w: World, o: Outfit, k: Person, b: Person, key: GripeKey): string {
+export function mineText(w: World, o: Outfit, k: Person, b: Person, key: GripeKey): string {
   const g = crewsOf(w, o).get(k.id);
   switch (key) {
     case 'cut': return `Your places brought in ${cash$(g?.earned ?? 0)} last month and ${pct(rateOf(o, k.id))} of it went up the stairs to ${nm(b)}. You've seen the stairs. Nobody has painted them.`;
@@ -75,7 +75,7 @@ function granted(w: World, o: Outfit, k: Person, b: Person, key: GripeKey, fix: 
 /** The chance a boss gives a capo what he asks for. */
 export const askOdds = (w: World, b: Person, k: Person) => clamp(0.34 + loyalty(w, b.id, k.id) / 170 + skill(k, 'presence') * 0.018 + k.standing / 500 - (has(b, 'greedy') ? 0.12 : 0) - (has(b, 'ruthless') ? 0.05 : 0), 0.12, 0.85);
 
-function askBoss(c: Ctx, m: { o: Outfit; k: Person; b: Person; key: GripeKey }): string {
+export function askBoss(c: Ctx, m: { o: Outfit; k: Person; b: Person; key: GripeKey }): string {
   const { w } = c, { o, k, b, key } = m;
   k.askedBoss = w.day;
   let fix: FixKey = 'no';
