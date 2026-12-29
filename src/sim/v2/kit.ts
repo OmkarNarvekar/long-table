@@ -8,7 +8,7 @@ import { infl } from '../kit';
 import type { Rng } from '../rng';
 import { members } from '../outfits';
 import { raise } from '../events';
-import type { Outfit, Person, World } from '../types';
+import type { Investigation, Outfit, Person, World } from '../types';
 import { chron, has, isAlive, isInside, isAway, loyalty, nid, P, skill, spendHours, type Ctx } from '../world';
 import { venuesOf } from '../street';
 import type { NewGameOpts } from '../gen';
@@ -146,6 +146,10 @@ export interface Part {
   calls?(w: World): Record<string, CallCount | undefined>;
   keep?(w: World): Iterable<number>;
   begin?(c: Ctx, opts: NewGameOpts, year?: number): boolean;
+  /** A big case has just been brought against an outfit. */
+  charged?(c: Ctx, inv: Investigation): void;
+  /** Somebody in office has just done something for the player, on whatever page. `size` is how big a thing, 0 to 100. */
+  leaned?(c: Ctx, who: number, size: number, what: string): void;
   /** The clock waits for this. */
   holding?(w: World): boolean;
 }

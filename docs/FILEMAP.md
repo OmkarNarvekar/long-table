@@ -35,7 +35,7 @@ sim/era.ts [61] How the era, and each outfit's stance toward it, bends the rules
 sim/eraletters.ts [293] Letters the century puts on the player's desk: the new times and how to meet them, the draft board, the Navy's
 sim/eras.ts [663] The century turns. The era engine keeps which era the city is in and how every outfit chose to meet it, writes
 sim/events.ts [1090] Decisions put in front of the player. Two to four options; none obviously right; costs visible, outcomes not.
-sim/ext.ts [168] The seam for a version of the game built on top of this one. An extension registers here once, at startup, and the
+sim/ext.ts [174] The seam for a version of the game built on top of this one. An extension registers here once, at startup, and the
 sim/face.ts [270] Faces. What a person looks like comes from the blood and from the life.
 sim/facegenes.ts [4] The order of a face's genes, shared by the simulation (which works them out) and the screens (which draw them).
 sim/factionview.ts [78] What a man in the outfit is told about its factions. The street hears what a faction says it is about, whose crowd it is,
@@ -64,7 +64,7 @@ sim/kinview.ts [129] What the player can see and do about his family's marriages
 sim/kit.ts [184] What a man owns: the guns and the cars that tip a job his way, and the things about the house that quietly make him better
 sim/knowletters.ts [154] Letters about what men know and who is talking: a man in a cell who was on your jobs, one who feels cheated and has worked out...
 sim/knows.ts [224] What men know. Every man remembers the work he was on: the job, the place, and who else was standing there. While he is content
-sim/law.ts [556] The law: an opponent with its own people and plans. Heat feeds cases; cases gather evidence through watchers,
+sim/law.ts [558] The law: an opponent with its own people and plans. Heat feeds cases; cases gather evidence through watchers,
 sim/layers.ts [158] Hooks for the systems layered on top of the people engine.
 sim/legit.ts [211] The other side of the family. Children kept out of the life, careers paid for years before they pay, the seats those
 sim/letters.ts [344] Letters that open in the middle of the screen: complications in the middle of a job, word from a deniable, the
@@ -151,7 +151,7 @@ sim/data/ladders.ts [23] One special room for each kind of place, whatever is ru
 sim/data/names.ts [92] First names, surnames and nicknames by heritage
 sim/data/namesMore.ts [65] (no description)
 sim/data/paths.ts [37] The ways into the life, and the peoples a city holds in a given year. Data only, so the start screen can read it.
-sim/data/places.ts [138] The five boroughs, their neighbourhoods and map outlines
+sim/data/places.ts [139] The five boroughs, their neighbourhoods and map outlines
 sim/data/realnames.ts [13] The city is made up, and so is everybody in it. Ordinary names put together at random can still come out as somebody who really
 sim/data/seats.ts [113] The seats of power, kept as data: offices, who tends to hold them in each era, what an envelope costs.
 sim/data/titles.ts [139] (no description)
@@ -445,7 +445,7 @@ sim/force/letters.ts [561] What the player reads about the Department: the word 
 sim/force/moves.ts [364] What can be done to a man with a badge. Nobody beats the Department, but one man can be got out of one chair, or made to
 sim/force/precinct.ts [373] The captains. A captain holds his ground the way a capo holds his: somebody above him wants something every month, and he
 sim/force/response.ts [83] When somebody telephones. How long the police take, how many of them come, and what sort of mood they are in. The work asks
-sim/force/services.ts [270] What a policeman can be asked for, and how it is paid: with what he owes, with money if he takes money, or on account, which
+sim/force/services.ts [271] What a policeman can be asked for, and how it is paid: with what he owes, with money if he takes money, or on account, which
 sim/force/view.ts [169] The Department as the player sees it: how big it is, whose turn it is downtown, where he stands with them, the captains on his own
 
 ## src/sim/gather
@@ -485,7 +485,7 @@ sim/heist/view.ts [346] What the player sees of a score, at each part of it: the
 sim/heist/ways.ts [209] Every way into every big score, set up for the night: which place, how it is played (quiet, under a story, or with the guns
 
 ## src/sim/office
-sim/office/asks.ts [203] What a man in an office can be asked for, and how it is paid: with what he owes, with the envelope (one thing a season), or with
+sim/office/asks.ts [205] What a man in an office can be asked for, and how it is paid: with what he owes, with the envelope (one thing a season), or with
 sim/office/blows.ts [128] What an office does to you when somebody else holds it, or when the man in it has had enough. The union shuts your places, the
 sim/office/calls.ts [61] Who wants something of the player just now, and is waiting: the captains who are short of an arrest, and the men in the offices.
 sim/office/cmds.ts [28] What the player does from the Seats of Power page. A key is the group and the thing ("ask:strike", "give:pay1", "terms:drop"),
@@ -567,7 +567,7 @@ sim/troubles/services.ts [503] What a man who owes you can do about it, by who h
 sim/v2/affiliates.ts [269] Who stands behind whom. A gang belongs to one capo under a deal with parts, or pays and nothing more; an outfit's real
 sim/v2/after.ts [218] What a job leaves behind. Goods sit in a cellar until somebody buys them, and a buyer is a person. Somebody saw a face, somebody
 sim/v2/casting.ts [81] The strangers in a job are people. When a job turns up, each scene that has a stranger in it is cast with somebody who really l...
-sim/v2/cheats.ts [218] What v2 adds to the Back Room. One row in a table is one button: the page is built from the table, and the base game's own
+sim/v2/cheats.ts [220] What v2 adds to the Back Room. One row in a table is one button: the page is built from the table, and the base game's own
 sim/v2/colours.ts [21] Who wears whose colour, on the map and in Who's Who. It says one thing: which big outfit somebody belongs to or answers to.
 sim/v2/craft.ts [104] Getting good at it. Each man has his own practice at each of the five kinds of night, and knows some things by name. Only work...
 sim/v2/crooked.ts [3] Letters that take it for granted that whoever reads them is a crook. Anybody who lives another way turns them away with a stand...
@@ -576,10 +576,10 @@ sim/v2/desks.ts [94] What the desks do. The words, prices and people are in data
 sim/v2/gangs.ts [274] The four sizes of outfit in one city: making them, naming them, their lean living, and how one becomes the next size up or
 sim/v2/heard.ts [178] Where work comes from. Every lead has somebody who told you, somebody who loses by it, and a neighbourhood that you know well or
 sim/v2/hunt.ts [166] A crew that was robbed wants to know who. It gives one of its own men the job, and he has a list and a day. Trails that were
-sim/v2/index.ts [79] The second edition of the sim, put together. Each system is a `Part`; this file only lists them and passes the clock, the
+sim/v2/index.ts [80] The second edition of the sim, put together. Each system is a `Part`; this file only lists them and passes the clock, the
 sim/v2/inherit.ts [164] Handing it on, at every size. Money can be left to somebody. What is owed passes only to whoever was told about it, and the
-sim/v2/kit.ts [151] What every part of v2 shares: the state, the outfits by size, money, and the one way that anything the player can press is
-sim/v2/law.ts [189] The law in v2. What you do brings it, and how big you are decides how well you come through. A loud small outfit is the easiest
+sim/v2/kit.ts [155] What every part of v2 shares: the state, the outfits by size, money, and the one way that anything the player can press is
+sim/v2/law.ts [199] The law in v2. What you do brings it, and how big you are decides how well you come through. A loud small outfit is the easiest
 sim/v2/member.ts [35] Being somebody in a small outfit without being the one who runs it: getting in, getting on, taking it over, or walking out with
 sim/v2/mywars.ts [205] A man's own wars. A capo fights another capo with his own few men, his own gangs and his own money, and both bosses watch the
 sim/v2/named.ts [22] The pages of v2 name people by number. Before a page leaves, everybody on it is looked up once, so that the screens can draw
@@ -587,16 +587,17 @@ sim/v2/night.ts [235] A night. The clock stops at dusk, there are three leads, s
 sim/v2/oddsword.ts [2] How likely a thing is, in words: the game never shows a player a percentage for this. Shared with the screens.
 sim/v2/office.ts [208] The Office: a consigliere with a book of favours, a Pencil who runs the Upstairs, and the men at the desks. It is where a
 sim/v2/outing.ts [303] A job, done by the player himself, tonight. The clock stops. Who comes and which way in, then whatever was waiting for him there,
-sim/v2/parts.ts [62] The systems of the second edition, in the order the month runs them.
+sim/v2/parts.ts [65] The systems of the second edition, in the order the month runs them.
 sim/v2/regard.ts [120] Being known by the right six people. A buyer, a captain or a boss who can read a job sees who did it and thinks about it; he ha...
 sim/v2/robbed.ts [46] The other way about: somebody has robbed the player's own street, and he is the one with the list. He asks, and people tell him
+sim/v2/room.ts [14] Asking the room for a hand. Somebody needs a thing done tonight: a page lost, a word with a judge, a story kept out of the pape...
 sim/v2/runs.ts [31] Who runs what. Each part of the business has a person whose job it is, and one of three ways: he asks first, he tells you
 sim/v2/small.ts [350] The small game: a few friends, a block, a man who collects, a crate that belonged to somebody, and the people he was young
 sim/v2/starts.ts [75] The three ways in from nothing: the corner, the boat and the prison gate. Each uses the base game's own builder for the
 sim/v2/tables.ts [148] The tables. Every community has one. The street outfits and the big ones have a voice there, and so does a street gang that the
 sim/v2/trail.ts [141] What they have on him. Every job that somebody minds about is a case: a detective who thinks about it, and the trails he can
-sim/v2/types.ts [381] The state of the second edition, kept in one place on the World (`w.v2`). Plain JSON, like everything else in a save.
-sim/v2/views.ts [80] What the pages of v2 that are about the whole city, or the whole outfit, ask for.
+sim/v2/types.ts [386] The state of the second edition, kept in one place on the World (`w.v2`). Plain JSON, like everything else in a save.
+sim/v2/views.ts [81] What the pages of v2 that are about the whole city, or the whole outfit, ask for.
 sim/v2/waiting.ts [34] The numbers beside the pages in the menu: who is waiting for the player to say something, and how soon. One row for each page.
 sim/v2/warboard.ts [389] The war board. The base game fights the war month by month: fronts, hunts, men in hiding. This lays the whole of it out so that
 sim/v2/work.ts [108] The shuffler. A job on the player's board is put together from parts, so that the same kind of work comes back as something
@@ -610,6 +611,20 @@ sim/v2/annex/types.ts [16] What a save keeps about the office over the umbrella 
 
 ## src/sim/v2/annex/data
 sim/v2/annex/data/visit.ts [81] The Annex's first visit: somebody is sitting in his kitchen. They've noticed him, because he was caught at something or because...
+
+## src/sim/v2/bail
+sim/v2/bail/bail.ts [44] The sub-director for bail. It answers when somebody of the player's has been taken, puts on the night at the courthouse, and ke...
+sim/v2/bail/bonds.ts [110] The bonds that come out of a night: whose money it was, the day that it's due, and what happens if he isn't there. A bond is a...
+sim/v2/bail/kit.ts [51] What a night at the courthouse is made of. Each piece is an object that says when it can be used and what it does. The night it...
+sim/v2/bail/night.ts [126] A night at the courthouse. Some of your people are in the cage, a magistrate is hearing them until morning, and you have so man...
+sim/v2/bail/types.ts [22] What a save keeps of the courthouse at night: ids and words, nothing else.
+sim/v2/bail/view.ts [37] The courthouse as the player sees it. Which line is the mistake, and how long a man would last, never leave the sim: only his f...
+
+## src/sim/v2/bail/data
+sim/v2/bail/data/flaws.ts [40] The mistakes that policemen make at three in the morning. Each spoils one line of one man's sheet, so that it doesn't agree wit...
+sim/v2/bail/data/lenders.ts [13] Three people in the city will stand bail for a stranger at this hour. They don't do it for the same reasons. What each will tak...
+sim/v2/bail/data/natures.ts [39] How a man is behind the bars. What he says tells you what he's afraid of, and what he's afraid of tells you what to say to him.
+sim/v2/bail/data/securities.ts [42] What can be put up against a bond. Each one is something real, and each goes to somebody else if the man doesn't come to court.
 
 ## src/sim/v2/books
 sim/v2/books/books.ts [111] The accountant: a start that belongs to nobody, the sub-director that brings what happens to somebody who keeps other people's...
@@ -643,7 +658,7 @@ sim/v2/chairs/reckon.ts [140] How a boss sees the city. Once a quarter he asks h
 ## src/sim/v2/court
 sim/v2/court/case.ts [179] The rules of a case. A witness is lying about one thing, a paper proves it, and anybody who is shown a paper looks for a way ou...
 sim/v2/court/court.ts [144] The Court: the sub-director that looks after everything that is heard in front of a jury. It answers when somebody has been arr...
-sim/v2/court/deal.ts [116] Deals a case: who the witness is, what he says, which line of it is a lie, why, and which papers are in the envelope. Everybody...
+sim/v2/court/deal.ts [119] Deals a case: who the witness is, what he says, which line of it is a lie, why, and which papers are in the envelope. Everybody...
 sim/v2/court/kit.ts [170] What a case in court is made of. Every piece is an object that says when it can be used, what it says and what it does; the case
 sim/v2/court/lawyer.ts [7] Who stands up for him: the one the court gives you, your own man, or the best there is.
 sim/v2/court/letters.ts [96] How a case begins: somebody has been picked up, and there are a few weeks in which to find a lawyer. The hearing itself is on t...
@@ -654,6 +669,7 @@ sim/v2/court/paper.ts [22] What the newspaper made of it the next morning.
 sim/v2/court/state.ts [8] (no description)
 sim/v2/court/types.ts [38] What a save keeps of the courts: ids and words, nothing else.
 sim/v2/court/view.ts [43] The courtroom as the player sees it. What a paper is good for, and which line is the lie, never leave the sim: only what a face...
+sim/v2/court/word.ts [16] Having somebody speak to somebody, before a case is heard. Whoever could is asked of the room, and it goes down against them.
 
 ## src/sim/v2/court/data
 sim/v2/court/data/habits.ts [24] Every prosecutor has one small vanity, and writes with it. It is on the note that he sends you after your first case, on the re...
@@ -663,6 +679,22 @@ sim/v2/court/data/papers.ts [102] The papers. Each one proves one line of a stor
 sim/v2/court/data/turns.ts [29] The second story. When the first one has gone, the witness changes it, and the paper that spoils the new one was in your hand a...
 sim/v2/court/data/words.ts [52] What is said in the room by everybody else, and the questions themselves.
 sim/v2/court/data/wrinkles.ts [67] What isn't usual about a day in court. Each one can only happen when it is true, and tells you as much as you could know before...
+
+## src/sim/v2/cover
+sim/v2/cover/cover.ts [44] The umbrella: the people who keep the rain off the player. They answer when anything in the game asks the room who could do som...
+sim/v2/cover/friends.ts [109] The people themselves: how you come to know one, what a month does to them, what they ask for, and how one of them goes.
+sim/v2/cover/levers.ts [35] The Back Room's levers for the courthouse, the umbrella and the storm.
+sim/v2/cover/patron.ts [49] Standing under somebody else's umbrella. It has terms: so many telephone calls a year, and sometimes your friends as well as yo...
+sim/v2/cover/rivals.ts [47] Other people's umbrellas. Somebody keeps the rain off every outfit in the city, and can only carry so much, the same as yours.
+sim/v2/cover/state.ts [32] Where the umbrella is kept, and the small sums that everything about it does.
+sim/v2/cover/storm.ts [113] A storm. Somebody with a clean collar has been told to find out who has been helping whom, and goes to see your people, one a w...
+sim/v2/cover/types.ts [17] What a save keeps of the umbrella: who is in it, what each has done, and how much he's carrying.
+sim/v2/cover/uses.ts [23] What you can ask of them when nothing has gone wrong yet: a page out of a file, a name out of a newspaper, a padlock off a door...
+sim/v2/cover/view.ts [27] The umbrella, as the player sees it: who's in it, how each of them is, and what the sky looks like.
+
+## src/sim/v2/cover/data
+sim/v2/cover/data/asks.ts [18] What people in an umbrella ask for in return. It's never only money, and it always comes at a bad time. `eases` is how much lig...
+sim/v2/cover/data/posts.ts [40] The people an umbrella is made of. Each keeps off one or two kinds of rain, over part of the city or all of it. A new one is on...
 
 ## src/sim/v2/data
 sim/v2/data/after.ts [27] What is left when a job is over: the people who buy what you can't keep, and the ones who won't leave it alone.
@@ -683,7 +715,7 @@ sim/v2/data/inside.ts [29] The rooms of the places that people get into at night
 sim/v2/data/kinds.ts [56] The kinds of outfit: how each leans between the Office and the Street, how it lives, fights and passes on. Habits, not
 sim/v2/data/law.ts [59] The law, by the size of who it is looking at; what a policeman wants from a man who talks to him; and the big quiet jobs, with
 sim/v2/data/lean.ts [20] What people are afraid of, how you get at it, and what they do when you do. What a man is like decides which of these is his.
-sim/v2/data/memories.ts [199] How people remember what v2 lets you do to them. {who} is whoever did it, {you} is the one remembering, {your} is theirs.
+sim/v2/data/memories.ts [214] How people remember what v2 lets you do to them. {who} is whoever did it, {you} is the one remembering, {your} is theirs.
 sim/v2/data/names.ts [16] What small outfits call themselves. A pattern may use the street, the neighbourhood, the leader's name or a trade of the block.
 sim/v2/data/nightparts.ts [135] The parts a night is made of: a place, a prize, whoever is in the way and what goes wrong. A night takes one of each, and
 sim/v2/data/nightparts2.ts [98] More parts for a night out. See nightparts.ts for how they are put together; the shapes are in nightshape.ts.
@@ -745,7 +777,7 @@ sim/v2/honest/table.ts [40] The Sunday table. There's one dinner in a month that
 sim/v2/honest/types.ts [39] What a save keeps about somebody who lives honestly: the shops, the three sides, the envelope, and what their hands have done.
 
 ## src/sim/v2/honest/data
-sim/v2/honest/data/deck.ts [214] What happens to somebody who keeps an honest shop. Every one of these pulls two ways: there's a cheap answer that somebody will...
+sim/v2/honest/data/deck.ts [218] What happens to somebody who keeps an honest shop. Every one of these pulls two ways: there's a cheap answer that somebody will...
 sim/v2/honest/data/fears.ts [17] What each shopkeeper is afraid of. The line is what you can see; the right thing to say has to be worked out from it.
 sim/v2/honest/data/guests.ts [25] Who can come to dinner. A row says who it is, what they do for him, and which of the others hears about it.
 sim/v2/honest/data/stand.ts [64] The witness chair. He saw a face, and he's going to say so. He's telling the truth, and somebody clever is paid to make it look...
@@ -771,6 +803,13 @@ sim/v2/scenes/writer.ts [27] The Screenwriter: the sub-director with the set pie
 ## src/sim/v2/scenes/data
 sim/v2/scenes/data/barrels.ts [250] Bad barrels. Between 1920 and 1932 the government had poison put into factory alcohol, so that nobody would drink it, and peopl...
 
+## src/sim/v2/slips
+sim/v2/slips/slips.ts [49] The consigliere's book, with names in it. The number that every desk counts by (`office.book`) stays as it is; this keeps a lis...
+sim/v2/slips/types.ts [3] What a save keeps of the consigliere's book: who owes, for what, and since when.
+
+## src/sim/v2/slips/data
+sim/v2/slips/data/kinds.ts [19] The slips in the consigliere's book. Each is somebody who was helped once, and what that person could do in return. A new one i...
+
 ## src/sim/v2/town
 sim/v2/town/kit.ts [37] What the town shares: the state, what the player's word is worth, and how a line gets its names.
 sim/v2/town/offices.ts [79] The people in office want things too. One is after a bigger chair, one can't pay for his boat, one has read a book about honest...
@@ -793,13 +832,13 @@ ui/v2/Chairs.tsx [57] The Chairs: what every boss and captain makes of the city,
 ui/v2/Club.tsx [54] The house your outfit lives in, cut open: the boss and the Office at the top, the club under them, the street at the bottom.
 ui/v2/Craft.tsx [26] What the crew is good at, what it knows by name, and the few people whose opinion of it counts.
 ui/v2/Day.tsx [86] The Day: a job among people, a street with something going on in it, a corner that remembers how it's treated, and something to...
-ui/v2/Family.tsx [107] The Family in v2: the house cut open, and behind it the Upstairs, the gangs, who runs what, and who comes after. The base game's
+ui/v2/Family.tsx [117] The Family in v2: the house cut open, and behind it the Upstairs, the gangs, who runs what, and who comes after. The base game's
 ui/v2/High.tsx [80] The top of the ladder and the bottom of it: who can name him (on The Work), his own chair (on The Chairs), and what is left whe...
 ui/v2/Law.tsx [44] The Department in v2: how much noise you make, who keeps the rain off, the quiet job, and the man on the bench.
 ui/v2/MyWars.tsx [35] My Wars: you against one other captain, and the gangs who are fighting because of somebody else.
 ui/v2/Night.tsx [57] A night, by the hour. The clock stops, and the street goes dark one window at a time.
 ui/v2/Outfits.tsx [108] Everybody else: the Long Table seen from the door, the ones along the wall, and the ones outside on the pavement.
-ui/v2/Outing.tsx [80] A job, played out on the night. The same dark street as a small night, with a file on what was seen beforehand, how much noise
+ui/v2/Outing.tsx [81] A job, played out on the night. The same dark street as a small night, with a file on what was seen beforehand, how much noise
 ui/v2/Plays.tsx [102] The boards of the five kinds of night: the plan of a building, the road, a man across a table, the doors to be held, and what
 ui/v2/Start.tsx [17] The ways in, for v2: the three that begin with nothing come first, and are told as v2 plays them.
 ui/v2/Street.tsx [90] The Corner in v2. While you are small it opens on the step: your few, the beat cop, the kids across the street. What you hold is
@@ -811,10 +850,14 @@ ui/v2/index.tsx [26] The second edition's screens. What is not listed here is th
 ui/v2/menu.ts [21] The side menu of v2: your own business, the family's, and the pages that open as you rise. To add a page, add a row.
 ui/v2/odds.ts [1] (no description)
 ui/v2/v2.css [411] The second edition. The same paper and ink; the dark rooms are the street scene's own palette.
-ui/v2/words.ts [176] The words that v2 adds, explained. They join the base game's glossary, so <T k="cred"> works on any page.
+ui/v2/words.ts [196] The words that v2 adds, explained. They join the base game's glossary, so <T k="cred"> works on any page.
 
 ## src/ui/v2/annex
 ui/v2/annex/Annex.tsx [21] The Annex, on the page about the law: who comes to see you, what they owe you, what they've written, and what you have on them.
+
+## src/ui/v2/bail
+ui/v2/bail/Night.tsx [78] A night at the courthouse: the cage, what the police wrote down, the three who'll put up money, and so many calls until morning...
+ui/v2/bail/bail.css [40] The cage at the courthouse. The same paper and ink as the courtroom, and bars over whoever is still in there.
 
 ## src/ui/v2/books
 ui/v2/books/Books.tsx [80] The page for somebody who keeps other people's books: the desk and its boxes, what he knows, what he has signed, and a family's...
@@ -827,6 +870,10 @@ ui/v2/court/Docket.tsx [15] What is on the court's list, on the page about the l
 ui/v2/court/court.css [139] The courtroom. It keeps its own paper and ink whatever the theme is: the room is always lit the same.
 ui/v2/court/sound.ts [71] The sound of a courtroom, made in the browser out of noise and a few plain waves, like the rest of the game's. It follows the one
 ui/v2/court/stage.ts [61] Plays a script (`Beat[]`) out on the courtroom stage, one beat after another. It knows the kinds of beat and nothing about the...
+
+## src/ui/v2/cover
+ui/v2/cover/Cover.tsx [65] The umbrella, drawn. Every panel of it is somebody, shaded by how much they're carrying. Touch one to see who it is.
+ui/v2/cover/cover.css [30] The umbrella: ink on paper, darker where somebody is carrying more.
 
 ## src/ui/v2/honest
 ui/v2/honest/Shop.tsx [120] The page for somebody who keeps a shop: the shop and its books, Sundays, the envelope, and what he has done with his hands.
@@ -899,6 +946,7 @@ npm run check:v2 | headless/v2.ts [66] The second edition, played by somebody wi
 npm run check:books | headless/v2books.ts [113] Lives spent with other people's books. First every kind of trouble is dealt many times and read by somebody careful, who has to...
 npm run check:chairs | headless/v2chairs.ts [99] The view from the chair (v2/chairs/*).
 npm run check:court | headless/v2court.ts [105] Cases in court, heard a few hundred times in five different decades by two players: one who thinks, and one with a habit. Every...
+npm run check:cover | headless/v2cover.ts [94] The courthouse at night, the umbrella and the storm. Nights are dealt many times and played by somebody careful, somebody carel...
 npm run check:day | headless/v2day.ts [157] The day (v2/day/*), pressed every way there is.
 npm run check:high | headless/v2high.ts [110] The top of the ladder and the bottom of it (v2/high/*).
 npm run check:honest | headless/v2honest.ts [123] Honest lives, played by somebody sensible who never crosses the line: the shop, Sundays, the envelope, and whatever turns up. E...

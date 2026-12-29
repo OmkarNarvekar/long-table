@@ -9,6 +9,7 @@ import { settleFavour } from '../favours';
 import { members } from '../outfits';
 import { AGENCY_LABEL, addOutfitHeat, casesAgainst } from '../law';
 import { crackdownOn } from '../crackdown';
+import { ext } from '../ext';
 import { fillSeat, ownerOf, touchHolds, vacate } from '../seats';
 import { giveWord, wordOn } from '../talk/word';
 import {
@@ -171,7 +172,7 @@ export function ask(c: Ctx, cop: Person, key: string, pay: PayKey, arg?: string)
   const target = arg ?? sv.subs?.[0]?.key;
   const no = settle(c, m, cop, sv, pay, at.seat);
   if (no) return no;
-  rests(w, cop, key);
+  rests(w, cop, key); if (USED[key]) ext.leaned(c, cop.id, 40, `${USED[key].charAt(0).toUpperCase()}${USED[key].slice(1)}`);
   return perform(c, m, cop, key, target, pay);
 }
 
