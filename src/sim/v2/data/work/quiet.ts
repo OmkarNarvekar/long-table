@@ -1,6 +1,7 @@
 // The big things that a few careful people can do, and that nobody ever finds out about. They are jobs like any other (see
 // kind.ts), always goods, and always worth sitting on. The eighteen of them, and their years, are in ../law.ts.
 import type { BeatDef, JobApproach, JobDef } from '../../../data/jobs';
+import { BreakIn } from '../../../data/crimes/kit';
 import { BIG_JOBS, type BigJob } from '../law';
 
 /** What can happen on a night like that. */
@@ -29,13 +30,13 @@ const WAYS: JobApproach[] = [
   { key: 'front', label: 'In by the front, with the right papers', hint: 'A uniform, a form in three colours, and a straight face.', skill: 'cunning', roles: ['talker'], odds: 0.02 },
   { key: 'fast', label: 'Four minutes, and everybody shouting', hint: 'It works, and the whole city hears that it did.', skill: 'nerve', roles: ['wheelman'], heat: 9, odds: 0.05, pay: 1.1 },
 ];
-const low = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
-export const quietDef = (b: BigJob): JobDef => ({
-  key: `big_${b.key}`, label: b.label, cat: 'heist', from: b.from ?? 1920, to: b.to ?? 2019, crew: [1, 4], roles: NEEDS[b.need], lead: b.need === 'discretion' ? { discretion: 1 } : { [b.need]: 0.6, discretion: 0.4 }, fits: { patient: 0.05, hotblooded: -0.05, drinker: -0.05 },
-  pay: [Math.round(b.take * 0.8), Math.round(b.take * 1.5)], heat: 9, danger: 0.1, base: 0.5, respect: 5, place: {}, goods: true, noun: low(b.label), blurb: b.line, cargo: b.sale, approaches: WAYS.map((a) => ({ ...a })), beats: QUIET_BEATS.map((q) => q.key),
-});
-export const QUIET = BIG_JOBS.map(quietDef);
-export const quietTale = () => ({
+const TALE: { win: Record<string, string[]>; mess: string[]; fail: string[] } = {
   win: { dark: ['Nobody was seen and nobody was hurt. It was eleven hours before anybody noticed, and then they thought that it had been tidied away.', 'You were home by three. You lay there listening for it, and there was only the milkman.'], front: ['Somebody held the door for you on the way out. He said to mind the step.', 'They have a signature for it. It\'s a very nice signature, and it belongs to a man who died in 1911.'], fast: ['Four minutes, and somebody had counted them out loud. Your ears rang until Sunday.'] },
   mess: ['It\'s done, and somebody heard it being done.', 'It\'s done, but there\'s a glove missing, and everybody has looked at everybody else\'s hands.'], fail: ['It\'s still there. You\'d got as far as touching it.', 'You came home with nothing but a screwdriver that isn\'t yours.'],
+};
+const low = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+export const quietDef = (b: BigJob) => new BreakIn({
+  key: `big_${b.key}`, label: b.label, cat: 'heist', from: b.from ?? 1920, to: b.to ?? 2019, crew: [1, 4], roles: NEEDS[b.need], lead: b.need === 'discretion' ? { discretion: 1 } : { [b.need]: 0.6, discretion: 0.4 }, fits: { patient: 0.05, hotblooded: -0.05, drinker: -0.05 },
+  pay: [Math.round(b.take * 0.8), Math.round(b.take * 1.5)], heat: 9, danger: 0.1, base: 0.5, respect: 5, place: {}, goods: true, noun: low(b.label), blurb: b.line, cargo: b.sale, ways: WAYS.map((a) => ({ ...a, win: TALE.win[a.key] })), mess: TALE.mess, fail: TALE.fail, beats: QUIET_BEATS.map((q) => q.key),
 });
+export const QUIET = BIG_JOBS.map(quietDef);

@@ -8,7 +8,6 @@ import { remember } from '../../world';
 import { castOf } from '../casting';
 import { loose } from '../after';
 import { labelOf } from '../../jobs';
-import { PLACE_OF } from '../data/craft';
 import { CAUGHT, DAWN, EXTRA, HID, OPEN, OPEN_SELF, QUIET_ROOM, ROOMS, SHOUTED, SNAG, TALKED, TIED, type Place, type Snag } from '../data/inside';
 import { knows as knowsStreet, work } from '../heard';
 import { anew, isAlive, lim, me, P, skill, yearOf } from '../kit';
@@ -23,7 +22,7 @@ export interface Inside {
 const COLS = 4, ROWS = 3, LIGHT = 22;
 const next = (s: Inside, i: number) => s.doors.filter(([a, b]) => a === i || b === i).map(([a, b]) => (a === i ? b : a));
 function far(s: Pick<Inside, 'doors' | 'rooms'>, from: number): number[] { const d = s.rooms.map(() => 99), q = [from]; d[from] = 0; for (const i of q) for (const [a, b] of s.doors) { const j = a === i ? b : b === i ? a : -1; if (j >= 0 && d[j] > d[i] + 1) { d[j] = d[i] + 1; q.push(j); } } return d; }
-export const placeOf = (key: string): Place => PLACE_OF[key] ?? 'yard';
+export const placeOf = (key: string): Place => JOB[key]?.building ?? 'yard';
 const wise = (t: Table, r: Room): boolean => (r.snag === 'dog' && t.knows('dogs')) || (r.snag === 'bell' && (yearOf(t.w.day) < 1955 ? t.knows('wires') : t.knows('panel')));
 /** How likely this room is to make a noise when somebody walks into it. */
 export function risk(t: Table, s: Inside, r: Room): number {

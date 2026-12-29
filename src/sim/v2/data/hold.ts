@@ -1,6 +1,5 @@
 // Doors, gates and corners, who comes to them, and what an hour of standing there does to a man.
 export type Scene = 'strike' | 'door' | 'guard' | 'street' | 'room';
-export const SCENE_OF: Record<string, Scene> = { strike: 'strike', union_vote: 'strike', rally: 'strike', show: 'door', x_door: 'door', dice: 'door', x_guard: 'guard', x_lookout: 'street', h_men: 'door', h_peace: 'room' };
 export const PLACES: Record<Scene, string[]> = { strike: ['The main gate', 'The side road', 'The railway end'], door: ['The front door', 'The alley', 'The kitchen way'], guard: ['The stairs', 'The street door', 'The roof'], street: ['The corner', 'The court', 'The roof'], room: ['The two big chairs', 'The door to the street', 'The kitchen'] };
 /** Who comes: how he sounds from a long way off, how he looks close to, and how hard he pushes. */
 export interface Comer { push: number; far: string; near: string; held: string; lost: string }
