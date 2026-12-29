@@ -26,6 +26,7 @@ const fail = (s: string) => { bad++; console.log(`FAIL ${s}`); };
 
 /** Sentences that the reader gets wrong, looked at by hand: the "he" in them is somebody else. */
 const LOOKED_AT: RegExp[] = [
+  /^She'd been wondering what a person had to do/, /and she'd no idea s?he could spell/,   // the girl at the baker's, and a policeman's mother
   // the news: a good turn is about the one it was done for, and a wing belongs to whoever has it
   / had (?:his|her) .+ (?:barred|out of the lockup|home)/, /under (?:his|her) wing/, / gave (?:his|her) .*work at/, / gave (?:him|her) work/, / married .+ at /,
   // scenes
