@@ -980,13 +980,13 @@ Your lawyer has seen the papers. ${s >= 40 ? 'He says they have a great deal, an
   },
 };
 
-function payFromPurse(c: Ctx, p: Person, cost: number) {
+export function payFromPurse(c: Ctx, p: Person, cost: number) {
   if (cost <= 0) return;
   const o = p.outfitId !== null ? c.w.outfits[p.outfitId] : undefined;
   if (o && (p.rank === 'boss' || p.rank === 'underboss') && o.cash + o.clean >= cost) { if (o.cash >= cost) o.cash -= cost; else { o.clean -= cost - Math.max(0, o.cash); o.cash = Math.min(0, o.cash); } }
   else p.wealth -= cost;
 }
-function addHeatTo(p: Person, n: number) { p.heat = Math.min(100, (p.heat ?? 0) + n); }
+export function addHeatTo(p: Person, n: number) { p.heat = Math.min(100, (p.heat ?? 0) + n); }
 import { bumpGen } from './world';
 import { earnJuice } from './prison/juice';
 
