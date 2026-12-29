@@ -9,7 +9,7 @@ import { liveOutfits } from '../family';
 import { closeCase } from '../law';
 import { crackdownOn, endCrackdown } from '../crackdown';
 import { touchHolds } from '../seats';
-import { mainStreet } from '../stories/flavor';
+import { mainStreet } from '../flavor';
 import { addSore, cap, chair, desks, forceOf, holderOf, lim, note, paper, POLICE_SEATS, seatsOf, sideOf, type Mine } from './kit';
 import { aimAt, endTerms } from './precinct';
 import { reseat } from './moves';

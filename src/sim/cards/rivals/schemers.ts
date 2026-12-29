@@ -4,7 +4,7 @@ import { caught, did } from '../../schemers';
 import { denyOdds, findOdds, roomOdds, sticks } from '../../schemerletters';
 import type { Cast } from '../../director';
 import { SumPart } from '../../directors/parts';
-import { bossOf } from '../../stories/kit';
+import { bossOf } from '../../scenekit';
 import { nm } from '../../text';
 import type { Outfit } from '../../types';
 import { isAlive, P, remember, type Ctx } from '../../world';

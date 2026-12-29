@@ -30,7 +30,7 @@ const hers = (s: Stage, line: string) => (woman(s) ? line.replace('while you wer
 const n = (s: Stage) => Number(s.x.n ?? caller(s).id);
 addWords({
   knDoorstep: (s) => hers(s, doorstep(s.c, caller(s), n(s))),
-  knAcross: (s) => across(s.c, caller(s), n(s)),
+  knAcross: (s) => across(caller(s), n(s)),
   knBefore: (s) => before(s.c, caller(s)),
   knAsk: (s) => { const t = trouble(s); return t ? `\n\n${troubleAsk(s.w, t)}` : ''; },
   knTitled: (s) => titled({ p: caller(s) }),

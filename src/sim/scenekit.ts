@@ -1,45 +1,13 @@
-// Storylets: the small scenes of a life, written as letters. Each one says where it happens (at home, on the street,
-// at the table, with the law, inside, or in the times), who it needs, and how long it can wait for a quiet morning.
-// Once a month the kit looks at the player's life and, when the desk has room, lets one of the scenes that could
-// happen, happen. Nothing here decides anything for the player: every scene ends in a choice.
-import { fmtMonth, YEAR, yearOf } from '../calendar';
-import type { DecisionOption, Outfit, Person, World } from '../types';
-import { age, bumpGen, chron, has, houseMembers, isAlive, isJailed, P, remember, siblings, type Ctx } from '../world';
-import { makePerson, promote } from '../gen';
-import { raise } from '../events';
-import { PARISHES } from '../data/seats';
-import type { EventCtx, EventSpec } from '../events';
-import { castFits, type Casting } from '../directors/old';
-import { fits, holds } from '../fits';
-import { realKin } from '../realkin';
-import { ownWords } from '../text';
+// What the scenes and the mechanics behind them have in common: the player's people (his capo, his boss, his crew, the neighbours), what a
+// thing costs this year and what would be asked of a man in his place, and the short ways of leaving a memory.
+import { fmtMonth, YEAR, yearOf } from './calendar';
+import type { DecisionOption, Outfit, Person, World } from './types';
+import { age, bumpGen, chron, has, houseMembers, isAlive, isJailed, P, remember, siblings, type Ctx } from './world';
+import { makePerson, promote } from './gen';
+import { PARISHES } from './data/seats';
+import { holds } from './fits';
 
-export type Where = 'family' | 'street' | 'table' | 'law' | 'inside' | 'era';
-export type X = EventCtx;
-
-export interface Story extends Casting {
-  key: string;
-  where: Where;
-  /** How likely, against the other scenes that could happen this month. */
-  weight?: number | ((c: Ctx, p: Person) => number);
-  /** Months before the same scene can come round again (default 60). */
-  every?: number;
-  /** Most days the Director may hold it for a quiet morning (default 30). */
-  wait?: number;
-  stamp: string;
-  art: string;
-  /** Who is in it, and anything the text needs fixed at the start. Undefined: it cannot happen now. */
-  cast: (c: Ctx, p: Person) => X | undefined;
-  title: (c: Ctx, x: X) => string;
-  /** The letter, without the date; the kit puts the month in front. */
-  text: (c: Ctx, x: X) => string;
-  options: (c: Ctx, x: X) => DecisionOption[];
-  /** Scenes with a lane of their own (see orders.ts): picked on their own roll each month, not against the rest. */
-  lane?: 'orders';
-  /** What the autopilot answers (default: the last option that can be chosen, which is the careful one). */
-  auto?: (c: Ctx, x: X) => string;
-  resolve: (c: Ctx, x: X, key: string) => string | void;
-}
+type X = Record<string, number | string>;
 
 export const me = (c: Ctx) => c.w.people[c.w.player.charId];
 export const per = (c: Ctx, id: number | string | undefined): Person | undefined => (id === undefined || id === '' ? undefined : c.w.people[Number(id)]);
@@ -73,9 +41,6 @@ export function cast(c: Ctx, q: Person) { if (q.tier !== 'full') promote(c, q); 
 export const pickFrom = <T>(c: Ctx, xs: readonly T[]): T | undefined => (xs.length ? c.rng.pick(xs) : undefined);
 export const variant = (c: Ctx, n: number) => c.rng.int(0, n - 1);
 export const vary = <T>(x: X, xs: readonly T[]): T => xs[Number(x.v ?? 0) % xs.length];
-export const yearsOld = (w: World, p: Person) => Math.floor(age(w, p));
-export const daysSince = (w: World, d: number) => w.day - d;
-export const ofSex = (p: Person, m: string, f: string) => (p.sex === 'm' ? m : f);
 export function note(c: Ctx, p: Person, text: string, people: number[] = [], weight = 1, pub = false) {
   chron(c.w, { kind: 'life', text, people: [p.id, ...people], houses: [p.houseId], weight, public: pub });
 }
@@ -140,26 +105,7 @@ export function newKin(c: Ctx, p: Person, sex: 'm' | 'f', ageY: number, role = '
   const q = makePerson(c, { sex, age: ageY, heritage: p.heritage, houseId: p.houseId, last: c.w.houses[p.houseId]?.name ?? p.last, hood: p.hood, tier: 'full', role });
   return q;
 }
-/** A second scene that follows from the first, at once. */
-export function follow(c: Ctx, s: Story, x: X) {
-  raise(c, storyKind(s.key), { ...x, me: c.w.player.charId, art: s.art, stamp: s.stamp }, true);
-}
-
 /** Who would do it for him: his own men, if any answer to him, and if not the men from the club. `n` for only some of them ("Two"). */
 export const lads = (c: Ctx, n = '') => (holds(c.w, 'men who answer to him') ? (n ? `${n} of your men` : 'Your men') : n ? `${n} men from the club` : 'The men from the club');
 
-/** The only way to cast a scene. It asks the scene for its people, and then asks whether they are who the words say they are. */
-export function castStory(c: Ctx, s: Story, p: Person): X | undefined {
-  const x = castFits(c.w, { needs: s.needs }, {}) ? s.cast(c, p) : undefined;
-  if (!x || !castFits(c.w, s, x)) return undefined;
-  // a scene the gate would turn away at the door is not cast, so that the month goes to another
-  const y = { ...x, me: p.id };
-  return fits(c.w, ownWords(c.w, realKin(c.w, `${s.title(c, y)}. ${s.text(c, y)}`))) ? x : undefined;
-}
-
-const ALL: Story[] = [];
-export function stories(list: Story[]) { ALL.push(...list); return list; }
-export const allStories = () => ALL;
-export const storyKind = (key: string) => `st_${key}`;
 export const yearsAgo = (w: World, d: number) => Math.max(1, Math.round((w.day - d) / YEAR));
-export type { EventSpec };

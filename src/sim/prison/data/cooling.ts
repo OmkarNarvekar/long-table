@@ -1,6 +1,6 @@
 // Ways to cool the heat. A man who is watched cannot trade, scheme or sleep, so there is always a price at which the
 // watching can be eased: a word to a guard, a quiet week, a priest, a lawyer, a hole in the wall for what he keeps.
-import { price } from '../../stories/kit';
+import { price } from '../../scenekit';
 import { registerMove, sectionDef, type Mv } from '../kit';
 import { recent } from '../juice';
 import { meOf, staffAt } from '../state';

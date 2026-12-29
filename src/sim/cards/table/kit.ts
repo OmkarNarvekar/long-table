@@ -2,7 +2,7 @@
 import { mentor } from '../../acts';
 import type { Cast, Ref } from '../../director';
 import { PersonPart } from '../../directors/parts';
-import { mark, marked, me } from '../../stories/kit';
+import { mark, marked, me } from '../../scenekit';
 import type { Person } from '../../types';
 import type { Ctx } from '../../world';
 import { Bond } from '../results';

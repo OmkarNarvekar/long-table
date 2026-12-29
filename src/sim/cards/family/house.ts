@@ -9,8 +9,8 @@ import { die } from '../../life';
 import { letStoryRest, performTelling } from '../../memory';
 import { Later, NotePart, PersonPart, ReasonPart, SumPart, type AsksPerson } from '../../directors/parts';
 
-import { oldPlace } from '../../stories/flavor';
-import { above, alive, asked, bossOf, crew, has, inLife, kids, mark, marked, newKin, outfitOf, price, sib, year, yearsAgo } from '../../stories/kit';
+import { oldPlace } from '../../flavor';
+import { above, alive, asked, bossOf, crew, has, inLife, kids, mark, marked, newKin, outfitOf, price, sib, year, yearsAgo } from '../../scenekit';
 import { numberWord } from '../../text';
 import type { Person } from '../../types';
 import { age, closeKin, feel, hatred, houseMembers, isAlive, remember, type Ctx } from '../../world';

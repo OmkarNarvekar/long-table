@@ -1,7 +1,7 @@
 // The nights out: a drink with the other side, a daughter's wedding, and a wake.
 import { Close, RING } from '../../directors/close';
 import { Later, NotePart } from '../../directors/parts';
-import { crew, inLife, isAlive, pickFrom } from '../../stories/kit';
+import { crew, inLife, isAlive, pickFrom } from '../../scenekit';
 import { P, remember } from '../../world';
 import { MateOf } from '../family/kin';
 import { EVENT, Kindness, Offer } from '../formula';

@@ -1,5 +1,5 @@
 // The Director, and what is needed to work for it. Nothing in this folder may know a letter, a rank or a mechanic by name, or import a file
-// that does: `npm run check:letters` fails if it does. What plugs in is in directors/, stories/ and the files of each mechanic.
+// that does: `npm run check:letters` fails if it does. What plugs in is in directors/, cards/ and the files of each mechanic.
 import { InTurn } from './chooser';
 import { Director } from './core';
 import { Pace } from './pace';

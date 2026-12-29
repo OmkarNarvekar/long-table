@@ -1,7 +1,7 @@
 // Being near one of the men people are afraid of, on a day when you have done nothing at all.
 import { ReasonPart, SumPart } from '../../directors/parts';
 import { holdsPlace } from '../../feared';
-import { inLife, price } from '../../stories/kit';
+import { inLife, price } from '../../scenekit';
 import { skill, type Ctx } from '../../world';
 import type { Stage } from '../stage';
 import type { Person } from '../../types';

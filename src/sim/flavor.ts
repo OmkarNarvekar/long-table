@@ -1,7 +1,7 @@
 // What a family's table, church and old people look like, by where the family came from. Small things, used lightly.
-import type { Heritage, Person, World } from '../types';
-import { P } from '../world';
-import { HOODS } from '../data/places';
+import type { Heritage, Person, World } from './types';
+import { P } from './world';
+import { HOODS } from './data/places';
 
 type H = Heritage | 'default';
 const by = <T>(t: Partial<Record<H, T>>, h: Heritage): T => (t[h] ?? t.default)!;

@@ -3,7 +3,7 @@ import { Close, RING } from '../../directors/close';
 import { costs, scenes } from '../scene';
 import { NotePart, ReasonPart } from '../../directors/parts';
 import { dateOf } from '../../calendar';
-import { inLife, year } from '../../stories/kit';
+import { inLife, year } from '../../scenekit';
 import { nm, numberWord } from '../../text';
 import { isAlive } from '../../world';
 import { EVENT, Plea } from '../formula';

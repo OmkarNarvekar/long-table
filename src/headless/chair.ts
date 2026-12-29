@@ -11,7 +11,7 @@ import { performAction, playerActions } from '../sim/player';
 import { businessActions } from '../sim/table';
 import { hasAName, raise, resolveDecision, seasonalPlayerEvents } from '../sim/events';
 import { INSIDE } from '../sim/stories/inside';
-import { castStory } from '../sim/stories/kit';
+import { castStory } from '../sim/scenekit';
 import { seedRng } from '../sim/rng';
 import { wire } from '../sim/wire';
 import { lint, report, type Slips } from './slips';
@@ -201,14 +201,14 @@ console.log('the cell');
 // ---------------------------------------------------------------- visiting day
 console.log('visiting day');
 {
-  const story = INSIDE.find((s) => s.key === 'visiting_day')!;
+  const story = director.scene('st_visiting_day') as Card, cast = (x: ReturnType<typeof ctxOf>) => { x.w.pending = []; x.w.director = undefined; return story.ready(x, director.office.fill(x, story) ?? {}); };
   const t = fresh(base, 9);
   const c = ctxOf(t);
   const pl = t.people[t.player.charId];
   sendToPrison(c, pl, 'coldwater', t.day + 700, 'a payroll robbery');
   // a man with an outfit gets a man from it
-  const withOutfit = castStory(c, story, pl) ?? {};
-  say(withOutfit.man !== '' && withOutfit.man !== undefined, 'a man with an outfit is visited by somebody from it', String(withOutfit.man));
+  const withOutfit = cast(c);
+  say(withOutfit.man !== undefined, 'a man with an outfit is visited by somebody from it', String(withOutfit.man));
   say(/outfit/.test(story.text(c, withOutfit)), 'and the letter says so');
   // a man with none is not
   for (const married of [false, true]) {
@@ -217,10 +217,10 @@ console.log('visiting day');
     const up = u.people[u.player.charId];
     up.outfitId = null; up.rank = 'none'; up.capo = undefined;
     if (!married) up.spouse = undefined;
-    const x = castStory(uc, story, up) ?? {};
+    const x = cast(uc);
     const text = story.text(uc, x);
     const opts = story.options(uc, x);
-    say(x.man === '' && !/outfit/i.test(text), `a man with no outfit${married ? ' and a wife' : ''} is not visited by one`, text.slice(0, 60));
+    say(x.man === undefined && !/outfit/i.test(text), `a man with no outfit${married ? ' and a wife' : ''} is not visited by one`, text.slice(0, 60));
     say(opts.length >= 2 && !opts.some((o) => /outfit|business/i.test(o.label) || o.key === 'business'), 'and is not offered any business to do', opts.map((o) => o.key).join(','));
     for (const o of opts) {
       const r = story.resolve(uc, x, o.key);

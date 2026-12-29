@@ -4,6 +4,9 @@
 import { director, SubDirector, type Pitch, type Scene, type StandIn, type Word, type Cast } from '../director';
 import type { Ctx } from '../world';
 
+/** Is there room for a small scene this month? The longer that nothing has happened, the likelier it is. */
+export const roomForOne = (c: Ctx) => { const q = director.quietFor(c.w); return c.rng.chance(q >= 90 ? 0.95 : q >= 45 ? 0.6 : 0.34); };
+
 export class Company extends SubDirector {
   private readonly whose = new WeakMap<Pitch, SubDirector>();
   /** `room`: is there room for one this month? */

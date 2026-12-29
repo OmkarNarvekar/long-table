@@ -5,7 +5,7 @@ import { addSecret } from '../../acts';
 import { addHeat } from '../../law';
 import { rankValue } from '../../outfits';
 import { cover } from '../../seats';
-import { has } from '../../stories/kit';
+import { has } from '../../scenekit';
 import { addHeat as hoodHeat, moveSentiment } from '../../street';
 import { titled } from '../../troubles/kit';
 import { nm, he, him } from '../../text';

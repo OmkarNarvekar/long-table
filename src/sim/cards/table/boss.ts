@@ -2,7 +2,7 @@
 import { Close, RING } from '../../directors/close';
 import { NotePart, ReasonPart, SumPart } from '../../directors/parts';
 import { jail } from '../../prison';
-import { bossOf, capoOf, crew, inLife, isAlive, made, price, year } from '../../stories/kit';
+import { bossOf, capoOf, crew, inLife, isAlive, made, price, year } from '../../scenekit';
 import { age, feel, P, remember } from '../../world';
 import { Spouse } from '../family/kin';
 import { EVENT, Order } from '../formula';

@@ -7,7 +7,7 @@ import { Office } from '../people';
 import { Block, Bond, Dread, Esteem, Gain, Health, Heat, HoodHeat, Learns, Name, Owes, Slight, Standing, Wound, Written } from '../results';
 import { costs, scenes, type SceneCard } from '../scene';
 import type { Stage } from '../stage';
-import { alive, ageOf, crew, outfitOf, price, spouseOf, year } from '../../stories/kit';
+import { alive, ageOf, crew, outfitOf, price, spouseOf, year } from '../../scenekit';
 import { isJailed, P } from '../../world';
 import { BossOrCapo, BossOrYou, inYears, motherAbout, OldParent, OwnOrNephew, wasThere } from './latekit';
 

@@ -1,6 +1,6 @@
 // The letters of the corner: somebody is waiting, somebody is coming, somebody has noticed. A letter that only says that there is
 // something to see to has `corner` for an option, and the page opens on it (Decision.tsx).
-import { allowWait } from '../directors/old';
+import { allowWait } from '../directors/window';
 import { evOpt as opt, raise, registerSpecs } from '../events';
 import { first, He, he, him, His, his, nm } from '../text';
 import type { DecisionOption, Person } from '../types';

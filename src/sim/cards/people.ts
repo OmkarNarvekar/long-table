@@ -2,7 +2,7 @@
 // the men of his outfit, whoever is over him, the neighbours, the law, and the places that are his.
 import type { Cast } from '../director';
 import { PersonPart, PlacePart, type AsksPerson } from '../directors/parts';
-import { above, bossOf, capoOf, civilians, crew, me } from '../stories/kit';
+import { above, bossOf, capoOf, civilians, crew, me } from '../scenekit';
 import type { Person, Venue } from '../types';
 import { ensureIndex, isInside, type Ctx } from '../world';
 

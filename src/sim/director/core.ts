@@ -26,8 +26,7 @@ export class Director {
   add(...scenes: Scene[]) {
     for (const s of scenes) {
       const had = this.byName.get(s.id);
-      if (had && !s.replaces && s.yields && !had.yields) continue;
-      if (had && !s.replaces && !(had.yields && !s.yields)) this.clashes.push(s.id);
+      if (had && !s.replaces) this.clashes.push(s.id);
       this.byName.set(s.id, s);
     }
   }

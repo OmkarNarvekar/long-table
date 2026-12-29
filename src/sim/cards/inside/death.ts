@@ -1,6 +1,6 @@
 // A death outside.
 import { NotePart } from '../../directors/parts';
-import { note } from '../../stories/kit';
+import { note } from '../../scenekit';
 import { nm } from '../../text';
 import { isAlive, P } from '../../world';
 import { EVENT } from '../formula';

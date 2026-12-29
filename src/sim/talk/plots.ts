@@ -4,24 +4,21 @@
 // front of the old man and say so. Asking is an ordinary ask (asks.ts); this file is who could be asked, what it adds up
 // to, and what happens on the day.
 import type { Outfit, Person, Rank, Scheme, World } from '../types';
-import { age, chron, closeKin, feel, getRel, has, hatred, hoursLeft, isAlive, isInside, isJailed, loyalty, noHours, P, remember, skill, spendHours, type Ctx } from '../world';
-import { evOpt as opt, raise, registerSpecs } from '../events';
+import { age, chron, closeKin, has, hatred, hoursLeft, isAlive, isInside, isJailed, loyalty, noHours, P, remember, skill, spendHours, type Ctx } from '../world';
+import { raise } from '../events';
 import { activeScheme, killOdds, nearHim, startScheme } from '../schemes';
 import { fillSeat, members, rankValue } from '../outfits';
 import { crewMen } from '../crews';
-import { splitOutfit, stepAside } from '../family';
-import { startOp } from '../ops';
+import { stepAside } from '../family';
 import { warn } from '../acts';
 import { definingMemory, swearVendetta } from '../hostility';
-import { grantFavour, settleFavour } from '../favours';
 import { VERBS } from '../approaches';
 import { infl } from '../kit';
-import { fmtMonth } from '../calendar';
-import { first, He, he, him, his, nm, Cap, theirs } from '../text';
+import { first, He, he, him, his, nm, Cap } from '../text';
 import { step } from '../career';
 import { circleOf, outfitFor, isMade } from './wants';
 import { wordOn, endWord } from './word';
-import { registerAsks, luck, meOf, type Note } from './kit';
+import { registerAsks, meOf, type Note } from './kit';
 import { askSheet } from './asks';
 
 const pct = (v: number) => Math.max(3, Math.min(97, Math.round(v)));
@@ -64,7 +61,7 @@ export function countVoices(w: World, s: Scheme): Count {
 
 /** What each of them would bring to it. */
 export function brings(w: World, s: Scheme, x: Person): string {
-  const t = w.people[s.target], me = w.people[s.owner];
+  const t = w.people[s.target];
   if (seatPlot(s)) {
     const b = P(w, outfitFor(w, t)?.boss);
     if (x.rank === 'capo') { const n = crewMen(w, x.id).length; return n ? `${He(x)} speaks for ${n === 1 ? 'one man' : `${n} men`} besides ${x.sex === 'm' ? 'himself' : 'herself'}.` : `${Cap(his(x))} is a capo's voice.`; }
@@ -293,104 +290,6 @@ export function putToTable(c: Ctx, id: number): string {
   if (lost) { const men = crewMen(w, me.id); me.rank = 'soldier'; const next = men.filter((q) => isMade(q)).sort((a, b) => b.standing - a.standing)[0]; if (next) { fillSeat(c, o, 'capo', next, true); for (const q of men) if (q.id !== next.id) q.capo = next.id; me.capo = next.id; } }
   return `You put it to ${boss ? nm(boss) : 'the table'}, and ${boss ? he(boss) : 'they'} let you get to the end of it. Then ${boss ? he(boss) : 'somebody'} opened the door to the next room, and ${nm(t)} was in there, with a cup of coffee, and had been the whole time.${lost ? `\n\nYou went in with a crew and came out without one.` : ''}`;
 }
-
-registerSpecs({
-  chair_refused: {
-    title: (c, x) => `${first(c.w.people[Number(x.boss)])} is still in the chair`,
-    text: (c, x) => {
-      const { w } = c, b = w.people[Number(x.boss)], s = w.schemes.find((q) => q.id === Number(x.scheme)), n = s ? backersOf(w, s).length : 0;
-      return `${fmtMonth(w.day)}. ${nm(b)} looked round the table, and took ${his(b)} time over it. ${n === 0 ? 'Every one of them was looking at you.' : n === 1 ? 'One of them was on his feet, and wishing he was not.' : `${Cap(['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'][n] ?? 'a number')} of them were on their feet with you. The rest had found something to look at.`} “Sit down,” ${he(b)} said. “The meat's getting cold.”`;
-    },
-    options: (c, x) => {
-      const { w } = c, b = w.people[Number(x.boss)], s = w.schemes.find((q) => q.id === Number(x.scheme)), go = s ? backersOf(w, s) : [], me = meOf(w)!;
-      return [
-        { ...opt('sit', 'Sit down', `It is over. ${He(b)} will not forget it, and the ones who stood up will not either.`), off: false },
-        { ...opt('walk', 'Walk out, and take them with you', go.length >= 2 ? `${list(go.slice(0, 4).map(first))} would come. You would have an outfit of your own, and theirs across the street from it.` : 'You would be walking out alone.', go.length < 2 ? 'Two men, at the least' : undefined), off: go.length < 2 },
-        { ...opt('blood', `Sit down, and have it out of ${him(b)} another way`, `A murder plot, and ${he(b)} knows your face now. Nerve ${skill(me, 'nerve')} against ${skill(b, 'nerve')}.`), off: false },
-      ];
-    },
-    auto: () => 'sit',
-    resolve: (c, x, k) => {
-      const { w, rng } = c, b = w.people[Number(x.boss)], s = w.schemes.find((q) => q.id === Number(x.scheme)), me = meOf(w), o = outfitFor(w, b), go = s ? backersOf(w, s) : [];
-      if (!me || !o || !isAlive(b)) return;
-      const angry = has(b, 'cruel') || has(b, 'paranoid') || has(b, 'hotblooded');
-      if (k === 'walk' && go.length >= 2) {
-        const n = splitOutfit(c, o, me, go, 'the chair');
-        return `You took your hat, and there was a sound of chairs. ${list(go.slice(0, 4).map(first))} came down the stairs behind you, and stood about on the pavement, not knowing which way to walk. Nobody came after you that night. The new house has a name before it has a telephone: ${n.name}.`;
-      }
-      if (k === 'blood') {
-        const p = startScheme(c, 'murder', me, b, 'the chair', { accomplices: go.filter((q) => skill(q, 'nerve') >= 8).slice(0, 4), noRecruit: true });
-        p.progress = 45;
-        if (angry && rng.chance(0.45)) startOp(c, o, 'hit', b, { target: me.id });
-        return `You sat down. You ate the meat. ${first(b)} passed you the salt before you asked for it, and each of you knew.`;
-      }
-      me.standing = Math.max(0, me.standing - 12);
-      for (const q of go) remember(w, q.id, me.id, { kind: 'slight', act: 'led_me_wrong', w: 11 });
-      remember(w, me.id, b.id, { kind: 'humiliation', act: 'told_to_sit', w: 14, witnesses: 6 });
-      if (angry && rng.chance(0.3)) startOp(c, o, 'hit', b, { target: me.id });
-      return `You sat down. The others sat down after you, one at a time, and somebody asked for the peppers. ${go.length ? `${first(go[0])} did not look at you again that evening.` : ''}`.trim();
-    },
-  },
-  plot_seen: {
-    title: (c, x) => `${first(c.w.people[Number(x.target)])} knows`,
-    text: (c, x) => { const t = c.w.people[Number(x.target)]; return `${fmtMonth(c.w.day)}. ${nm(t)} has changed ${his(t)} barber. ${He(t)} goes home by a different street, and there is a man with ${him(t)} now who walks on the outside. Nobody told ${him(t)}. ${He(t)} saw the same car twice, and could count. Whatever you were getting ready is finished, and ${he(t)} knows whose it was.`; },
-    options: (c, x) => { const t = c.w.people[Number(x.target)]; return [opt('ok', 'Call them all off'), opt('go', `Go and see ${him(t)}, and say it was never so`, 'Your presence, and your face.')]; },
-    auto: () => 'ok',
-    resolve: (c, x, k) => {
-      const { w, rng } = c, t = w.people[Number(x.target)], me = meOf(w);
-      if (k !== 'go' || !me || !isAlive(t)) return;
-      if (rng.chance(Math.max(0.05, Math.min(0.7, 0.18 + (skill(me, 'presence') + skill(me, 'cunning') - skill(t, 'cunning') * 1.4) * 0.025 + (has(t, 'trusting') ? 0.2 : 0) - (has(t, 'paranoid') ? 0.15 : 0))))) {
-        for (const m of getRel(w, t.id, me.id)?.mems ?? []) if (m.act === 'plotted_murder') m.w *= 0.45;
-        remember(w, t.id, me.id, { kind: 'slight', act: 'made_excuses', w: 4 });
-        return `${first(t)} listened with ${his(t)} head on one side. You were asked where you had been on three different evenings, and you had been somewhere on all three. ${He(t)} half believes you, and has kept the man on the outside.`;
-      }
-      return `${first(t)} would not come to the door. A voice behind it said ${he(t)} was at Mass. It was a Tuesday, and it was ${his(t)} voice.`;
-    },
-  },
-  asked_to_join: {
-    replaces: true,
-    title: (c, x) => `${nm(c.w.people[Number(x.owner)])} needs somebody`,
-    text: (c, x) => {
-      const { w } = c, o = w.people[Number(x.owner)], t = w.people[Number(x.target)], s = w.schemes.find((q) => q.id === Number(x.scheme)), debt = Number(x.favour) >= 0;
-      const why = s?.reason && !/^(your order|pressure)$/.test(s.reason) ? ` ${He(o)} says it is for ${s.reason}.` : '';
-      return `${fmtMonth(w.day)}. ${nm(o)} walked you twice round the block before ${he(o)} said it. ${s?.kind === 'beating' ? `${nm(t)} is to be hurt, and ${he(o)} wants somebody there who will know when to stop.` : `${nm(t)} is to die, and ${he(o)} is one short.`}${why}${debt ? ` ${He(o)} mentioned what your house owes ${theirs(o)}. ${He(o)} mentioned it to a lamp post, but you were standing next to it.` : wordOn(w, w.player.charId, 'join', { to: o.id, who: t.id }) ? ` You had told ${him(o)} you would be there.` : ''}`;
-    },
-    options: (c, x) => {
-      const { w } = c, o = w.people[Number(x.owner)], t = w.people[Number(x.target)], debt = Number(x.favour) >= 0, pledge = wordOn(w, w.player.charId, 'join', { to: o.id, who: t.id });
-      return [
-        opt('join', `Tell ${him(o)} you are in it`, debt ? 'And the debt is paid. You will be part of whatever comes after.' : 'You will be part of it, and of whatever comes after.'),
-        opt('price', 'Ask what is in it for you', debt || pledge ? 'It is an odd time to ask.' : `${He(o)} may think less of you. ${He(o)} may also have an envelope.`),
-        opt('refuse', 'Say no', pledge ? 'You gave your word. It will be told.' : debt ? 'Refusing a debt is a betrayal, and will be written down.' : `${He(o)} will remember that you know.`),
-        opt('warn', `Say yes, and go and tell ${nm(t)}`, `${first(t)} would owe you a life. ${first(o)} may work out who it was.`),
-      ];
-    },
-    auto: (c, x) => (loyalty(c.w, c.w.player.charId, Number(x.owner)) > loyalty(c.w, c.w.player.charId, Number(x.target)) ? 'join' : 'refuse'),
-    resolve: (c, x, k) => {
-      const { w, rng } = c, me = meOf(w), o = w.people[Number(x.owner)], t = w.people[Number(x.target)], s = w.schemes.find((q) => q.id === Number(x.scheme)), f = w.favours.find((q) => q.id === Number(x.favour) && q.status === 'open');
-      if (!me || !isAlive(o) || !isAlive(t)) return 'It came to nothing. One of them was dead before the month was out.';
-      const pledge = wordOn(w, me.id, 'join', { to: o.id, who: t.id });
-      const get = () => { if (s && !s.done && !s.accomplices.includes(me.id)) s.accomplices.push(me.id); if (f) settle(c, f.id, true, me, o); if (pledge) endWord(c, pledge, 'kept'); };
-      if (k === 'join') { get(); remember(w, o.id, me.id, { kind: 'bond', act: 'in_it_together', w: 13 }); return `${first(o)} put a hand on the back of your neck and left it there a moment. You will be told the day on the day.`; }
-      if (k === 'price') {
-        const n = Math.round((has(o, 'greedy') ? 60 : 160) * infl(w) / 10) * 10;
-        if (!f && !pledge && o.wealth > n * 2 && rng.chance(0.62 - (has(o, 'proud') ? 0.15 : 0))) { o.wealth -= n; me.wealth += n; (w.ledger ??= []).push({ day: w.day, line: `${nm(o)}, for being there`, amount: n }); get(); return `${first(o)} had it on ${him(o)} already: $${n.toLocaleString('en-US')}, in a tobacco tin. ${He(o)} had hoped you would not ask.`; }
-        remember(w, o.id, me.id, { kind: 'slight', act: 'asked_the_price', w: 8 });
-        if (f) settle(c, f.id, false, me, o); if (pledge) endWord(c, pledge, 'broken');
-        return `“Forget it,” ${first(o)} said. “Forget I asked.” ${He(o)} walked back the other way.`;
-      }
-      if (k === 'refuse') {
-        if (f) settle(c, f.id, false, me, o); else if (pledge) endWord(c, pledge, 'broken'); else remember(w, o.id, me.id, { kind: 'slight', act: 'refused_favour', w: 8 });
-        return `${first(o)} said ${he(o)} understood. ${He(o)} asked you, twice, who you were seeing that night, and where.`;
-      }
-      if (s && !s.done) {
-        s.done = true; s.exposed = true; warn(c, me, t, o); grantFavour(c, me, t, 'life', 'heard about it in time, and got word to him');
-        if (rng.chance(0.35)) { remember(w, o.id, me.id, { kind: 'betrayal', act: 'gave_up_plot', w: 55 }); if (pledge) endWord(c, pledge, 'broken'); return `${first(t)} did not sleep at home that night, or for a month of nights. ${first(o)} went through everybody who had known, which was three people, and crossed off two.`; }
-      }
-      return `${first(t)} did not sleep at home that night. ${first(o)} does not know who it was. ${He(o)} is being very pleasant to everybody.`;
-    },
-  },
-});
-function settle(c: Ctx, id: number, ok: boolean, me: Person, o: Person) { const f = c.w.favours.find((q) => q.id === id); if (f && f.status === 'open') settleFavour(c, f, ok, me, o); }
 
 /** Go now, ready or not. */
 export function goNow(c: Ctx, id: number): string {

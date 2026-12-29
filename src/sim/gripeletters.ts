@@ -1,13 +1,13 @@
 // The letters about how the house is run (see gripes.ts): a capo has come to the player, who is the boss, with a complaint, and a
 // player who is a capo himself has one of his own. Also what the Family page shows and does about them.
-import { evMonth, evOpt as opt, raise, registerSpecs } from './events';
+import { raise } from './events';
 import { bossWould, bloodPrice, carePrice, crewsOf, doFix, drugSide, fixesFor, gripeHooks, gripeLine, gripesOf, gripeWord, HEARD, rateOf, warBill, type FixKey } from './gripes';
 import { members } from './outfits';
 import { first, he, him, his, nm, numberWord } from './text';
 import type { GripeKey, Outfit, Person, World } from './types';
 import { ref } from './view';
 import type { GripesView } from './viewtypes';
-import { chron, has, isAlive, isInside, loyalty, noHours, P, remember, skill, spendHours, type Ctx } from './world';
+import { chron, has, isAlive, isInside, loyalty, noHours, P, skill, spendHours, type Ctx } from './world';
 
 type X = Record<string, number | string>;
 const me = (w: World) => w.people[w.player.charId];
@@ -30,17 +30,6 @@ export function mine(c: Ctx, x: X): { o: Outfit; k: Person; b: Person; key: Grip
   return o && k.rank === 'capo' && isAlive(b) && b.id !== k.id && (k.gripes?.[key] ?? 0) >= HEARD ? { o, k, b, key } : undefined;
 }
 
-/** What he says when he sits down. */
-function says(w: World, o: Outfit, k: Person, key: GripeKey): string {
-  switch (key) {
-    case 'cut': return `“I send ${pct(rateOf(o, k.id))} up those stairs every month,” ${he(k)} says. “I been trying to think what comes back down.”`;
-    case 'outgrown': return `“My guys ask me things,” ${he(k)} says. “They used to ask you. I'm just telling you, so you hear it from me.”`;
-    case 'war': return `“I go to the funerals,” ${he(k)} says. “I stand there. The mother looks at me. What do I tell her it was for? You tell me and I'll tell her.”`;
-    case 'drugs': return drugSide(w, k).hates ? `“My father shook your hand,” ${he(k)} says, which isn't true, but you know what ${he(k)} means. “We had one rule in this house. One.”`
-      : `“There's a kid on my corner, nineteen, he's got a car I can't afford,” ${he(k)} says. “I looked in the window of it. It's got a little bar in it.”`;
-    case 'inside': return `“She came to my house,” ${he(k)} says. “With the kids. I gave her what I had on me. I had eleven dollars on me.”`;
-  }
-}
 
 /** The player's own complaint, in his own head. */
 export function mineText(w: World, o: Outfit, k: Person, b: Person, key: GripeKey): string {
@@ -87,57 +76,6 @@ export function askBoss(c: Ctx, m: { o: Outfit; k: Person; b: Person; key: Gripe
 
 export function wireGripes() {
   gripeHooks.raise = (c, kind, ctx) => raise(c, kind, ctx);
-  registerSpecs({
-    gripe_ask: {
-      title: (c, x) => `${first(c.w.people[Number(x.who)])} has something to say`,
-      text: (c, x) => {
-        const a = asker(c, x);
-        if (!a) return gone;
-        const { o, k, key } = a, n = k.gripes?.[key] ?? 0;
-        return `${evMonth(c)}. ${nm(k)} waits until the others have gone and then doesn't go. ${says(c.w, o, k, key)} ${gripeLine(c.w, o, k, key)} ${n >= 32 ? `It has been like this a long time, and ${he(k)} is past being polite about it.` : `${loyalty(c.w, k.id, me(c.w).id) >= 45 ? `${first(k)} is fond of you, and it took ${him(k)} a month to bring it up.` : `${first(k)} has said it to other people first.`}`}`;
-      },
-      options: (c, x) => {
-        const a = asker(c, x);
-        if (!a) return [opt('no', 'Leave it')];
-        const f = fixesFor(c.w, a.o, a.k, a.key), can = f.filter((y) => !y.bar);
-        return can.map((y) => opt(y.key, y.label, y.hint));
-      },
-      // whoever is minding the table for him does what a sensible boss would
-      auto: (c, x) => { const a = asker(c, x); return a ? bossWould(c, a.o, me(c.w), a.k, a.key) : 'no'; },
-      resolve: (c, x, k) => { const a = asker(c, x); return a ? doFix(c, a.o, a.k, a.key, k as FixKey) : gone; },
-    },
-    gripe_mine: {
-      title: (_c, x) => ({ cut: 'What goes up the stairs', outgrown: 'The front room', war: 'Somebody else\'s war', drugs: 'The one rule', inside: 'The envelopes' })[x.key as GripeKey],
-      text: (c, x) => {
-        const m = mine(c, x);
-        if (!m) return gone;
-        return `${evMonth(c)}. ${mineText(c.w, m.o, m.k, m.b, m.key)} Your men have started bringing it up. They bring it up when they think you're not listening, a little louder than they need to.`;
-      },
-      options: (c, x) => {
-        const m = mine(c, x);
-        if (!m) return [opt('quiet', 'Leave it')];
-        return [
-          opt('ask', `Take it to ${first(m.b)}`, `About ${pct(askOdds(c.w, m.b, m.k))} that ${he(m.b)} listens. What ${he(m.b)} does about it is up to ${him(m.b)}.`),
-          opt('talk', 'Say it to the other capos', `The ones who feel the same will feel it more. It may get back to ${first(m.b)}.`),
-          opt('quiet', 'Say nothing', 'It costs nothing, and it doesn\'t go away.'),
-        ];
-      },
-      auto: () => 'ask',
-      resolve: (c, x, k) => {
-        const m = mine(c, x);
-        if (!m) return gone;
-        if (k === 'ask') return askBoss(c, m);
-        if (k === 'talk') {
-          const same = members(c.w, m.o).filter((y) => y.rank === 'capo' && y.id !== m.k.id && (y.gripes?.[m.key] ?? 0) >= 4);
-          for (const y of same) { y.gripes![m.key] = Math.min(60, y.gripes![m.key]! + 9); remember(c.w, y.id, m.k.id, { kind: 'esteem', act: 'listened', w: 6 }); }
-          const back = c.rng.chance(0.3);
-          if (back) remember(c.w, m.b.id, m.k.id, { kind: 'slight', act: 'made_demands', w: 9 });
-          return `${same.length ? `You said it over cards, as a joke. ${same.length === 1 ? `${nm(same[0])} didn't laugh, and stayed behind to help you put the chairs up.` : `${numberWord(same.length).replace(/^./, (q) => q.toUpperCase())} of the others didn't laugh.`}` : 'You said it over cards, as a joke. They laughed. It turned out they thought it was a joke.'}${back ? ` ${first(m.b)} has heard about it. ${first(m.b)} told you the joke back.` : ''}`;
-        }
-        return 'You said nothing. You paid for the coffee, and left too big a tip.';
-      },
-    },
-  }, { gripe_ask: 'table' });
 }
 
 // ---------------------------------------------------------------- the Family page

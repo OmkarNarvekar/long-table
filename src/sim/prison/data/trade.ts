@@ -2,7 +2,7 @@
 // holds a place skims everything that passes; a man without one pays, or goes on tick and owes.
 import { remember, skill } from '../../world';
 import { first, He, he } from '../../text';
-import { price } from '../../stories/kit';
+import { price } from '../../scenekit';
 import { catchOut } from '../danger';
 import { goodDef, registerMove, sectionDef, type Mv } from '../kit';
 import { others } from '../play';

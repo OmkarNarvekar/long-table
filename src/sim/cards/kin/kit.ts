@@ -2,7 +2,7 @@
 // answers that are shown and closed, and the look of a letter that is a window on a mechanic.
 import type { Cast, Ref } from '../../director';
 import { NotePart, PersonPart } from '../../directors/parts';
-import type { DecisionOption } from '../../types';
+import type { DecisionOption, Person } from '../../types';
 import { isAlive, type Ctx } from '../../world';
 import type { Answer, CardDef } from '../card';
 import { SceneCard } from '../scene';
@@ -49,3 +49,6 @@ export class Window extends SceneCard {
   /** Not one about a trouble that has settled itself while it waited. */
   still(c: Ctx, x: Cast) { return super.still(c, x) && (typeof x.trouble !== 'number' || !!c.w.troubles?.some((t) => t.id === x.trouble && !t.end)); }
 }
+
+/** The man of ours who could be handed over: nobody of the player's blood, and nobody who sits at the table. */
+export const canGive = (c: Ctx, k: Person) => { const me = c.w.people[c.w.player.charId]; return isAlive(k) && k.houseId !== me.houseId && k.outfitId === me.outfitId && k.outfitId !== null && (k.rank === 'associate' || k.rank === 'soldier') && ['boss', 'underboss', 'capo'].includes(me.rank); };

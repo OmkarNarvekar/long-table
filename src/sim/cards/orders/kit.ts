@@ -1,7 +1,7 @@
 // What the orders have in common: who asks, how likely it is to be asked of a man in his place, and the words that turn on who the boss is.
 import type { Nonsense } from '../../directors/close';
 import { NotePart } from '../../directors/parts';
-import { above, inLife } from '../../stories/kit';
+import { above, inLife } from '../../scenekit';
 import { closeKin } from '../../world';
 import { Over } from '../people';
 import { addWords } from '../say';

@@ -3,7 +3,7 @@ import { addOutfitHeat } from '../../law';
 import { yearOf } from '../../calendar';
 import { age, isAlive } from '../../world';
 import { numberWord } from '../../text';
-import { outfitOf, price } from '../../stories/kit';
+import { outfitOf, price } from '../../scenekit';
 import type { Person, World } from '../../types';
 import { addWords } from '../say';
 import { scenes } from '../scene';

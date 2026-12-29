@@ -2,19 +2,18 @@
 // asking, and has one man to do something about. Or he is the man in the middle, with a detective on one side of him and somebody
 // who is being very pleasant on the other. Also the job of carrying another man's word, and the ways to take a link out from a page.
 import { VERBS, type AX } from './approaches';
-import { act, brotherOf, chainHooks, cut, cutCost, cutOdds, live, shooterFor, stepUp, trailOf, wireChain, type Cut, type CutResult } from './chain';
-import { evMonth, evOpt as opt, raise, registerSpecs } from './events';
+import { brotherOf, chainHooks, cut, cutCost, cutOdds, live, shooterFor, stepUp, trailOf, wireChain, type Cut, type CutResult } from './chain';
+import { raise } from './events';
 import { couldCarry, dropHand, gives, handHooks, handOf, muddle, nameHand } from './hands';
-import { activeInformant, flip } from './informants';
-import { namesUp, pathOf, TONGUE, tongueOf, whatHeKnows, workList } from './knows';
-import { addEvidence, caseFor } from './law';
+import { flip } from './informants';
+import { namesUp, pathOf, whatHeKnows, workList } from './knows';
+import { caseFor } from './law';
 import { infl } from './kit';
-import { sendToPrison } from './prison';
 import { startScheme } from './schemes';
-import { Cap, first, He, he, him, His, his, nm } from './text';
+import { first, He, he, him, his, nm } from './text';
 import { YEAR } from './calendar';
 import type { Investigation, Person, Trail, World } from './types';
-import { ctxOf, ensureIndex, has, isAlive, isAway, isInside, kinLabel, loyalty, P, remember, skill, type Ctx } from './world';
+import { ctxOf, ensureIndex, has, isAway, isInside, kinLabel, loyalty, P, remember, skill, type Ctx } from './world';
 
 type X = Record<string, number | string>;
 const me = (c: Ctx) => c.w.people[c.w.player.charId];
@@ -22,7 +21,6 @@ const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 const usd = (n: number) => `$${n.toLocaleString('en-US')}`;
 export const pay = (c: Ctx, n: number, line: string) => { if (!n) return; me(c).wealth -= n; (c.w.ledger ??= []).push({ day: c.w.day, line, amount: -n }); };
-const gone = 'It had settled itself before the letter was opened.';
 
 export function scene(c: Ctx, x: X): { inv: Investigation; t: Trail; v?: Person } | undefined {
   const inv = caseFor(c.w, Number(x.inv));
@@ -130,202 +128,6 @@ export function wireChainLetters() {
   chainHooks.raise = (c, kind, ctx) => raise(c, kind, ctx);
   handHooks.offer = (c, by, why) => raise(c, 'hand_offer', { by: by.id, patsy: why === 'patsy' ? 1 : 0 });
   handHooks.lost = (c, who) => raise(c, 'hand_lost', { who: who.id });
-  registerSpecs({
-    hand_lost: {
-      title: (c, x) => { const v = P(c.w, Number(x.who)); return v ? `${first(v)} has been made capo` : 'A man you used to send word by'; },
-      text: (c, x) => {
-        const v = P(c.w, Number(x.who));
-        if (!isAlive(v)) return gone;
-        return `${evMonth(c)}. ${nm(v)} is a capo now, and a capo doesn't carry another capo's word. From today you give your orders to your men yourself. ${He(v)} still knows what ${he(v)} carried for you. If you want somebody new to say it for you, it has to be one of your own soldiers. You don't have to decide today.`;
-      },
-      options: (c) => {
-        const p = me(c);
-        const men = Object.values(c.w.people).filter((q) => couldCarry(c.w, p, q)).sort((a, b) => loyalty(c.w, b.id, p.id) - loyalty(c.w, a.id, p.id)).slice(0, 3);
-        return [...men.map((q) => opt(`n${q.id}`, `Name ${nm(q)}`, `${He(q)} carries your word from today.`)), opt('hold', 'Hold off', 'Do your own talking for now. You can name somebody later, on the Department page.')];
-      },
-      auto: () => 'hold',
-      resolve: (c, _x, k) => k.startsWith('n') ? cmdHand(c, Number(k.slice(1))) : 'You will go on giving your orders yourself, and think about who.',
-    },
-    chain_sign: {
-      title: () => 'They are asking whose idea it was',
-      text: (c, x) => {
-        const s = scene(c, x), v = s?.v;
-        if (!s || !isAlive(v)) return gone;
-        const doer = P(c.w, s.t.path[0]);
-        return `${evMonth(c)}. Two detectives had a long lunch at the place across from the club and paid for it themselves, which nobody can remember happening. They were asking about ${s.t.what}. They know who did it. What they want now is who told ${doer && doer.id !== v.id ? nm(doer) : him(v)} to. Somebody has been helping them, and you don't know who, or how far up they've got. You know this much: you said it to ${nm(v)}, and to nobody else. ${first(v)} is the one ${v.sex === 'm' ? 'man' : 'woman'} alive who can put your name to it.`;
-      },
-      options: (c, x) => {
-        const v = scene(c, x)?.v;
-        if (!isAlive(v)) return [opt('leave', 'Leave it')];
-        return [...waysFor(c, v).map((h) => { const no = barred(c, v, h); return { ...opt(h, LABEL[h](c, v), HINT[h](c, v), no), off: !!no }; }), opt('leave', `"${first(v)}'s all right"`, `Costs nothing. People say ${he(v)} ${TONGUE[tongueOf(c, v)].replace('himself', v.sex === 'm' ? 'himself' : 'herself')}.`)];
-      },
-      auto: (c, x) => { const v = scene(c, x)?.v; return isAlive(v) && !barred(c, v, 'pay') ? 'pay' : 'leave'; },
-      resolve: (c, x, k) => {
-        const s = scene(c, x);
-        if (!s || !isAlive(s.v)) return gone;
-        if (k === 'leave') return `You left ${first(s.v)} alone. ${He(s.v)} waved to you from the barber's chair on Friday, with the sheet on.`;
-        return playerCut(c, s.v, k as Cut);
-      },
-    },
-    chain_squeeze: {
-      title: () => 'They only want one name',
-      text: (c, x) => {
-        const s = scene(c, x), p = me(c), i = s ? s.t.path.indexOf(p.id) : -1, up = s && i >= 0 ? P(c.w, s.t.path[i + 1]) : undefined;
-        if (!s || !isAlive(up)) return gone;
-        const lead = P(c.w, s.inv.lead);
-        return `${evMonth(c)}. ${lead ? nm(lead) : 'A detective'} was sitting on your front step when you got home, eating an apple. Somebody has already told ${lead ? him(lead) : 'him'} it was you who passed on the word about ${s.t.what}. ${lead ? He(lead) : 'He'} isn't even angry about it. "You didn't dream it up," ${lead ? he(lead) : 'he'} said. "Somebody told you. I only want the one name, and then you can go in to your dinner." The one name is ${nm(up)}.`;
-      },
-      options: (c, x) => {
-        const s = scene(c, x), p = me(c), up = s ? P(c.w, s.t.path[s.t.path.indexOf(p.id) + 1]) : undefined;
-        if (!s || !isAlive(up)) return [opt('shut', 'Go in to dinner')];
-        return [
-          opt('shut', '"Mind the cat on your way out"', 'They keep what they have on you, and it stays with you. They may be back.'),
-          opt('warn', `Go and tell ${first(up)}`, `${He(up)} will think better of you for it. ${He(up)} will also know that you're the only thing between ${him(up)} and them.`),
-          opt('carry', '"It was my idea"', `You plead to it and do three to six years. It stops with you. ${first(up)} will owe you for it.`),
-          opt('name', `"${nm(up)}"`, 'You become an informant. Your own trouble goes quiet, and every day after this you could be found out.'),
-        ];
-      },
-      auto: () => 'shut',
-      resolve: (c, x, k) => {
-        const s = scene(c, x), p = me(c), i = s ? s.t.path.indexOf(p.id) : -1, up = s && i >= 0 ? P(c.w, s.t.path[i + 1]) : undefined;
-        if (!s || !isAlive(up)) return gone;
-        if (k === 'name') { stepUp(c, s.inv, s.t, p); return `You said it to the apple, more or less. ${Cap(he(P(c.w, s.inv.lead) ?? p))} wrote it down, and spelled it right the first time, so they'd had it already and only wanted to hear it. Your dinner was cold.`; }
-        if (k === 'carry') {
-          const y = c.rng.int(3, 6);
-          s.t.end = c.w.day; s.t.how = 'cut'; (s.inv.worked ??= []).push(s.t.work);
-          addEvidence(s.inv, 'witness', p.id, 6, c.w.day, 'his own word that it was his idea', p.id);
-          remember(c.w, up.id, p.id, { kind: 'debt', act: 'carried_it', w: 34 });
-          p.standing = Math.min(100, p.standing + 10);
-          const o = up.outfitId !== null ? c.w.outfits[up.outfitId] : undefined, n = Math.round(1500 * infl(c.w) / 50) * 50;
-          if (o && o.cash > n * 2) { o.cash -= n; p.wealth += n; (c.w.ledger ??= []).push({ day: c.w.day, line: `from ${nm(up)}, for the family`, amount: n }); }
-          sendToPrison(c, p, 'coldwater', c.w.day + y * YEAR, 'something you said was your own idea', s.inv.id);
-          return `You told the judge you'd thought of it in the bath. ${y} years. ${first(up)} was in the back of the court with ${his(up)} hat off, and ${he(up)} was at your house before you were in the van.`;
-        }
-        if (k === 'warn') {
-          remember(c.w, up.id, p.id, { kind: 'esteem', act: 'came_and_said', w: 12 });
-          const hard = has(up, 'cruel') || has(up, 'paranoid') || has(up, 'coward');
-          if (c.rng.chance(hard ? 0.6 : 0.2)) raise(c, 'chain_kind', { inv: s.inv.id, by: up.id, how: hard && c.rng.chance(0.6) ? 'kill' : 'pay' });
-          return `${first(up)} thanked you, and asked who else you'd told, and then asked it again while ${he(up)} was pouring. "Nobody," you said, both times.`;
-        }
-        return `You went in to your dinner. In the morning there was an apple core on the step.`;
-      },
-    },
-    // `how` is what he has in mind. The letter gives only his manners
-    chain_kind: {
-      title: (c, x) => `${first(P(c.w, Number(x.by)))} wants to take you fishing`,
-      text: (c, x) => {
-        const by = P(c.w, Number(x.by)), s = scene(c, x);
-        if (!isAlive(by)) return gone;
-        const sign = x.how === 'kill' ? `When you came into the club ${he(by)} stopped talking, and the man ${he(by)} was talking to went out by the kitchen.` : x.how === 'pay' ? `${He(by)} asked if you were all right for money.` : `${He(by)} has bought a new reel, and will show it to anybody who stands still.`;
-        return `${evMonth(c)}. ${nm(by)} has started being nice to you. ${He(by)} asked after your mother by name. ${He(by)} held your coat. Now ${he(by)} wants the two of you to drive out to the island on Saturday, early, for the flounder. In all the time you've known ${him(by)} ${he(by)} has never mentioned a flounder.${s ? ` They have been asking about ${s.t.what} again, and you're the one who could tell them who wanted it.` : ''} ${sign}`;
-      },
-      options: (c, x) => {
-        const by = P(c.w, Number(x.by)), s = scene(c, x);
-        if (!isAlive(by)) return [opt('go', 'Leave it')];
-        return [
-          opt('go', '"I\'ll bring the sandwiches"', 'It may be only fishing.'),
-          opt('ask', `(Presence) Ask ${him(by)} what this is`, `${pct(askOdds(c, by))} that it clears the air. If not, ${he(by)} knows that you know.`),
-          opt('strike', `Say yes, and get to ${him(by)} first`, `You start arranging it. If you're wrong about ${him(by)}, you've killed a man for asking after your mother.`),
-          ...(s && !activeInformant(c.w, me(c).id) ? [opt('law', 'Ring the detective', `You give them ${first(by)}, and you belong to them.`)] : []),
-          opt('run', 'Get out while it\'s dark', 'You leave the outfit tonight, with nothing. Nobody will look for you very hard.'),
-        ];
-      },
-      auto: () => 'go',
-      resolve: (c, x, k) => { const by = P(c.w, Number(x.by)); return isAlive(by) ? kindly(c, by, String(x.how), k, scene(c, x)?.inv) : gone; },
-    },
-    chain_counsel: {
-      title: () => 'You heard it before the boss did',
-      text: (c, x) => {
-        const s = scene(c, x), v = s?.v, b = s ? P(c.w, s.t.path[s.t.path.length - 1]) : undefined;
-        if (!s || !isAlive(v) || !isAlive(b)) return gone;
-        return `${evMonth(c)}. A clerk at the courthouse, who likes his Scotch and never has to buy it, tells you they're asking about ${s.t.what}, and that they've stopped asking who did it. They want who ordered it. You sat in the room when ${first(b)} gave the word, and ${he(b)} gave it to ${nm(v)}. If ${first(v)} goes, it stops at ${him(v)}. If ${first(v)} stays, it goes on up to ${first(b)}, and somebody will have to look after things. ${first(b)} hasn't heard. ${He(b)} is upstairs, asking where ${his(b)} glasses are.`;
-      },
-      options: (c, x) => {
-        const s = scene(c, x), v = s?.v, b = s ? P(c.w, s.t.path[s.t.path.length - 1]) : undefined;
-        if (!s || !isAlive(v) || !isAlive(b)) return [opt('tell', 'Leave it')];
-        const n = cutCost(c.w, 'away', v), no = me(c).wealth < n ? 'You do not have it.' : isInside(c.w, v) ? `${He(v)} is locked up.` : undefined;
-        return [
-          opt('tell', `Go up and tell ${him(b)}`, `${He(b)} will thank you, and decide about ${first(v)} ${b.sex === 'm' ? 'himself' : 'herself'}.`),
-          { ...opt('see', `See to ${first(v)} yourself`, `${usd(n)} to send ${him(v)} abroad, ${pct(cutOdds(c, b, v, 'away'))} that ${he(v)} goes. ${first(b)} will owe you more for hearing about it afterwards.`, no), off: !!no },
-          opt('open', 'Say nothing about it', `The way up to ${first(b)} stays open, and there's a chair at the top of it. ${pct(slipOdds(c))} that it comes back to you.`),
-        ];
-      },
-      auto: () => 'tell',
-      resolve: (c, x, k) => {
-        const s = scene(c, x), v = s?.v, b = s ? P(c.w, s.t.path[s.t.path.length - 1]) : undefined, p = me(c), w = c.w;
-        if (!s || !isAlive(v) || !isAlive(b)) return gone;
-        if (k === 'see') {
-          if (w.people[p.id].wealth < cutCost(w, 'away', v)) return 'You do not have it.';
-          const r = cut(c, b, v, 'away');
-          if (r.ok) { pay(c, cutCost(w, 'away', v), `a passage for ${nm(v)}`); remember(w, b.id, p.id, { kind: 'debt', act: 'came_and_said', w: 24 }); p.standing = Math.min(100, p.standing + 3); return `${tell(c, v, 'away', r)} You told ${first(b)} on the Sunday, when it was done. ${He(b)} took ${his(b)} glasses off and looked at you, and put them back on.`; }
-          return `${tell(c, v, 'away', r)} You'll have to tell ${first(b)} now, and tell ${him(b)} that you tried.`;
-        }
-        if (k === 'open') {
-          w.metrics.leftOpen = (w.metrics.leftOpen ?? 0) + 1;
-          if (c.rng.chance(slipOdds(c))) { remember(w, b.id, p.id, { kind: 'betrayal', act: 'kept_it_back', w: 32 }); return `You found ${his(b)} glasses for ${him(b)}, and said it was a quiet week. On Thursday the clerk had one more Scotch than usual and told ${him(b)} the whole thing, and what day he'd told you.`; }
-          return `You found ${his(b)} glasses for ${him(b)}. "Anything?" ${he(b)} asked. You said it was a quiet week.`;
-        }
-        remember(w, b.id, p.id, { kind: 'esteem', act: 'came_and_said', w: 14 });
-        act(c, s.inv, b, v, true);
-        return `${first(b)} listened to it standing at the window. "${first(v)}," ${he(b)} said. "I held ${his(v)} kid at the font." Then ${he(b)} asked you to send somebody up, and to shut the door.`;
-      },
-    },
-    hand_offer: {
-      title: (c, x) => { const by = P(c.w, Number(x.by)); return by ? `${first(by)} wants somebody to carry ${his(by)} word` : 'A quiet word'; },
-      text: (c, x) => {
-        const by = P(c.w, Number(x.by));
-        if (!isAlive(by)) return gone;
-        const sign = Number(x.patsy)
-          ? `${He(by)} asked who you had at home, and seemed pleased when it wasn't many. ${(by.handsLost ?? 0) > 0 ? 'Nobody has mentioned the man who did it before you.' : `The two men who have been with ${him(by)} longest are studying their shoes.`}`
-          : `${He(by)} said ${he(by)}'d thought about it, and that there were men ${he(by)}'d known longer that ${he(by)} wouldn't ask. ${He(by)} told you which ones, too.`;
-        return `${evMonth(c)}. ${nm(by)} doesn't want to be heard giving orders any more. When there's something serious to be done, ${he(by)}'ll tell you, and you'll tell whoever does it. You go on working like everybody else. People will see you coming out of ${his(by)} office, and that's worth something on the street. You'd also be the one ${me(c).sex === 'm' ? 'man' : 'woman'} who can say what was said in there. ${sign}`;
-      },
-      options: (c, x) => {
-        const by = P(c.w, Number(x.by));
-        if (!isAlive(by)) return [opt('no', 'Leave it')];
-        return [
-          opt('yes', '"Who do I tell?"', `A little standing for each serious order you carry. If the man you told talks, he names you. If you talk, you name ${him(by)}.`),
-          opt('why', '(Cunning) "Why me?"', `${pct(clamp(0.35 + (skill(me(c), 'cunning') - 7) * 0.05, 0.1, 0.9))} that you see what ${he(by)} has in mind. You can still take it.`),
-          opt('no', '"I\'d only get it wrong"', `${He(by)} will find somebody else, and think a little less of you.`),
-        ];
-      },
-      auto: () => 'yes',
-      resolve: (c, x, k) => {
-        const by = P(c.w, Number(x.by)), p = me(c);
-        if (!isAlive(by) || by.outfitId !== p.outfitId) return gone;
-        const why = Number(x.patsy) ? 'patsy' as const : 'trust' as const;
-        if (k === 'no') { remember(c.w, by.id, p.id, { kind: 'slight', act: 'refused_carry', w: 4 }); return `${first(by)} said that was a pity, and looked past you, at the next man along.`; }
-        if (k === 'why') {
-          const saw = c.rng.chance(clamp(0.35 + (skill(p, 'cunning') - 7) * 0.05, 0.1, 0.9));
-          raise(c, 'hand_offer2', { ...x, saw: saw ? 1 : 0 }, true);
-          return saw ? (why === 'patsy' ? `"Because you're reliable," ${he(by)} said, and couldn't remember your middle name, or your wife's first one. You've seen men picked for that before. They get picked because the funeral will be small.` : `"Because the last time you were told to keep your mouth shut you kept it shut for a year and a half," ${he(by)} said, "and I only meant till Tuesday." ${He(by)} means it.`) : `"Why not you?" ${he(by)} said, and laughed, and you laughed. You're no further on.`;
-        }
-        if (!couldCarry(c.w, by, p)) return gone;
-        nameHand(c.w, by, p, why);
-        return `The first one came on the Monday. ${first(by)} said it into the sink with the tap running, and you said it again to a man in a parked car. It got shorter on the way.`;
-      },
-    },
-    hand_offer2: {
-      title: (c, x) => `${first(P(c.w, Number(x.by)))} is waiting for an answer`,
-      text: (c, x) => { const by = P(c.w, Number(x.by)); return isAlive(by) ? `${nm(by)} still wants you to carry ${his(by)} word. ${Number(x.saw) ? (Number(x.patsy) ? `You think ${he(by)} wants somebody who won't be missed.` : `You think ${he(by)} wants somebody ${he(by)} can trust, and has looked for one.`) : `You can't tell what ${he(by)} wants with you.`}` : gone; },
-      options: () => [opt('yes', '"All right"', 'You carry the word. A little standing each time it is serious.'), opt('no', '"Find somebody else"', 'He will think a little less of you.')],
-      auto: () => 'yes',
-      resolve: (c, x, k) => {
-        const by = P(c.w, Number(x.by)), p = me(c);
-        if (!isAlive(by) || !couldCarry(c.w, by, p)) return gone;
-        if (k === 'no') { remember(c.w, by.id, p.id, { kind: 'slight', act: 'refused_carry', w: 4 }); return `${first(by)} said to forget ${he(by)} asked. You could see ${he(by)} wasn't going to.`; }
-        nameHand(c.w, by, p, Number(x.patsy) ? 'patsy' : 'trust');
-        return `You shook on it. ${first(by)}'s hand was dry and yours wasn't.`;
-      },
-    },
-    carry_missed: {
-      title: (c, x) => `${first(P(c.w, Number(x.who)))}'s family has had nothing this month`,
-      text: (c, x) => { const v = P(c.w, Number(x.who)); return isAlive(v) ? `${nm(v)} is doing your years, and the envelope you promised didn't go. You didn't have it to send. ${His(v)} people have been polite. ${Number(x.n) >= 2 ? 'That is twice. They have stopped being polite, and somebody has looked up the visiting hours.' : 'They asked if it had been left with a neighbour.'} After the third, ${he(v)} is likely to remember whose idea it was.` : gone; },
-      options: () => [opt('ok', 'Find the money')],
-      auto: () => 'ok',
-      resolve: () => undefined,
-    },
-  }, { chain_sign: 'law', carry_missed: 'notices' });
   wireVerbs();
 }
 export const slipOdds = (c: Ctx) => clamp(0.3 - (skill(me(c), 'discretion') - 7) * 0.02 - (skill(me(c), 'cunning') - 7) * 0.01, 0.08, 0.45);

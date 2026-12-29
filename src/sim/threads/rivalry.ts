@@ -7,7 +7,7 @@ import { first, nm, He, his, he, His } from '../text';
 import { beating, reconcile } from '../acts';
 import { startScheme } from '../schemes';
 import { members } from '../outfits';
-import { esteem, slight, bond } from '../stories/kit';
+import { esteem, slight, bond } from '../scenekit';
 import { bump, close, go, heatBy, isMe, live, me, news, num, openThread, per, registerArc, say, between, vary, type Arc, type Beat, type TAct, type TOpt } from './kit';
 
 const pct = (x: number) => Math.round(Math.max(0.12, Math.min(0.92, x)) * 100);

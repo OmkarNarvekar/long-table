@@ -5,9 +5,7 @@ import { remember, type Ctx } from './world';
 import { hooks as jobHooks, bindRaise, jobWith } from './jobs';
 import { denHooks } from './approaches';
 import { eligibleCutout, freeDeniable, proxy, pullIn } from './deniables';
-import { raise, registerSpecs } from './events';
-import { PATH_LETTERS } from './paths';
-import { LETTERS, LETTER_CHOOSERS, LETTER_DOMAINS } from './letters';
+import { raise } from './events';
 import { beating, doFavour, murder } from './acts';
 import { die } from './life';
 import { addHeat, addOutfitHeat, addOutrage, openCase } from './law';
@@ -19,13 +17,11 @@ import { seatsOf, touchHolds } from './seats';
 import { first, nm } from './text';
 import { JOB } from './data/jobs';
 import { warJob, warLive, warTarget } from './warwork';
-import { WAR_CHOOSERS, WAR_DOMAINS, WAR_LETTERS } from './warletters';
-import { ERA_CHOOSERS, ERA_DOMAINS, ERA_LETTERS } from './eraletters';
 import { director } from './director';
 import { AS_USUAL, HANDED_OVER, OVERSEAS } from './directors/standins';
-import { Company } from './directors/company';
+import { Company, roomForOne } from './directors/company';
 import { BROUGHT_LETTERS, SMALL_SCENES } from './directors/subjects';
-import { ORDERS_DIRECTOR, roomForOne, STORY_DIRECTOR, wireStories } from './stories';
+import { ORDERS_DIRECTOR } from './directors/orders';
 import { wireThreads } from './threads';
 import type { Scene } from './deaths';
 import { wireTies } from './tieletters';
@@ -42,14 +38,12 @@ import { wireChainLetters } from './chainletters';
 import { wireSchism } from './schism';
 import { wireKnows } from './knowletters';
 import { wireTurnings } from './turnings';
-import { wireKin } from './kinletters';
 import { wireTalk } from './talk';
 import { wireGather } from './gather';
 import { wireForce } from './force';
 import { wireOffices } from './office';
 import { wireYard } from './yard';
 import { wirePen } from './pen';
-import { wireTroubles } from './troubles/letters';
 import { wireScores } from './heist';
 import { ext } from './ext';
 
@@ -99,12 +93,6 @@ export function wire() {
       return `${nm(other)} has an idea: ${JOB[j.def].label.charAt(0).toLowerCase() + JOB[j.def].label.slice(1)}. It is on your board, with ${first(other)} in mind for the crew.`;
     },
   });
-  registerSpecs(LETTERS, LETTER_DOMAINS, LETTER_CHOOSERS);
-  // After the general letters, so the war letter here replaces the older, simpler one.
-  registerSpecs(WAR_LETTERS, WAR_DOMAINS, WAR_CHOOSERS);
-  registerSpecs(ERA_LETTERS, ERA_DOMAINS, ERA_CHOOSERS);
-  registerSpecs(PATH_LETTERS, {}, {});
-  wireStories();
   wireThreads();
   wireTies();
   wireCrews();
@@ -120,17 +108,15 @@ export function wire() {
   wireHat();
   wireKnows();
   wireTurnings();
-  wireKin();
   wireTalk();
   wireGather();
   wireForce();
   wireOffices();
   wireYard();
   wirePen();
-  wireTroubles();
   wireScores();
   // the Director's company. A new mechanic with a sub-director of its own is hired here, or in ext.wire for v2
   director.standBy(OVERSEAS, HANDED_OVER, AS_USUAL);
-  director.hire(ORDERS_DIRECTOR, new Company('small scenes', roomForOne, [...SMALL_SCENES, STORY_DIRECTOR]), ...BROUGHT_LETTERS);
+  director.hire(ORDERS_DIRECTOR, new Company('small scenes', roomForOne, SMALL_SCENES), ...BROUGHT_LETTERS);
   ext.wire();
 }

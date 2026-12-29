@@ -4,7 +4,7 @@ import { addHeat } from '../../law';
 import { wedding } from '../../life';
 import { NotePart, PersonPart, ReasonPart, type AsksPerson } from '../../directors/parts';
 import type { Cast } from '../../director';
-import { has } from '../../stories/kit';
+import { has } from '../../scenekit';
 import type { Person, World } from '../../types';
 import { isAlive, P, type Ctx } from '../../world';
 import { raise } from '../../events';

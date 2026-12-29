@@ -1,7 +1,7 @@
 // What the law does on the street: bail, the woman who saw, the boy from the block who went federal, and the lineup.
 import type { Cast, Ref } from '../../director';
 import { newcomer } from '../../somebody';
-import { inLife, outfitOf, year } from '../../stories/kit';
+import { inLife, outfitOf, year } from '../../scenekit';
 import { Close, RING } from '../../directors/close';
 import { PersonPart, SumPart } from '../../directors/parts';
 import type { Person } from '../../types';

@@ -2,7 +2,7 @@
 // lawn. Each happens at most once to a house, in its own years.
 import { NotePart, PersonPart, ReasonPart, SumPart } from '../../directors/parts';
 import { Close, RING } from '../../directors/close';
-import { civilians, crew, me, outfitOf, price } from '../../stories/kit';
+import { civilians, crew, me, outfitOf, price } from '../../scenekit';
 import { numberWord } from '../../text';
 import type { Person } from '../../types';
 import { age, bumpGen, isAlive, P, type Ctx } from '../../world';

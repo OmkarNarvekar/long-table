@@ -4,7 +4,7 @@ import { EVENT, Loan } from '../formula';
 import { Neighbour } from '../people';
 import { Block, Gain, Marker, Name, Owes, Standing, Works, Wound } from '../results';
 import { costs, costsAbout, scenes } from '../scene';
-import { inLife } from '../../stories/kit';
+import { inLife } from '../../scenekit';
 
 const scene = scenes({ stamp: 'THE STREET', art: 'street' });
 

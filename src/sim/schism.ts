@@ -5,23 +5,20 @@
 // as well, and only then the split, or the man backing down because nobody came. A new boss of a big house is shaky for a
 // while, which only matters to the capos who do not already trust him. Used by outfits.ts (a close succession) and tick.
 import { YEAR } from './calendar';
-import { evMonth, evOpt as opt, raise, registerSpecs } from './events';
+import { raise } from './events';
 import { liveOutfits, splitOutfit } from './family';
 import { members } from './outfits';
 import { startOp } from './ops';
 import { gripesOf, gripeWhy } from './gripes';
 import { soreAt, worstFor } from './poach';
-import { startScheme } from './schemes';
-import { first, He, he, him, nm, his, theirs } from './text';
+import { He, him, nm } from './text';
 import type { GripeKey, Outfit, Person, Schism, World } from './types';
 import { chron, ensureIndex, has, hatred, isAlive, isInside, loyalty, P, remember, skill, type Ctx } from './world';
 
 const me = (c: Ctx) => c.w.people[c.w.player.charId];
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
-const cash$ = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 const SEASON = 90;
 export const SENIOR = new Set(['capo', 'underboss', 'consigliere']);
-const gone = 'It had settled itself before the letter was opened.';
 
 /** 0 for a house of thirty men or fewer, 1 for eighty: the big ones are the ones that come apart. */
 const bigness = (w: World, o: Outfit) => clamp((members(w, o).length - 30) / 50, 0, 1);
@@ -224,137 +221,8 @@ export function schismMonthly(c: Ctx) {
 // ---------------------------------------------------------------- the letters
 
 export function wireSchism() {
-  registerSpecs({
-    schism_boss: {
-      title: (c, x) => `${first(c.w.people[Number(sc(c, x)?.leader ?? 0)])} is counting men`,
-      text: (c, x) => {
-        const s = sc(c, x), L = s && c.w.people[s.leader];
-        if (!s || !L) return gone;
-        const o = c.w.outfits[s.outfit];
-        const with_ = members(c.w, o).filter((k) => k.id !== L.id && k.id !== s.boss && SENIOR.has(k.rank) && lean(c.w, o, s, k) >= 0).length;
-        return `${evMonth(c)}. ${nm(L)} has been to see people. Over ${s.cause}, they say, and the way they say it tells you they have heard it from ${him(L)}. ${with_ ? `${with_ === 1 ? 'One capo is' : `${with_} capos are`} listening.` : 'So far nobody is listening, but nobody has told you so either.'} It will come to a head within three months. Whatever you give the others now, you will not have to give them later.`;
-      },
-      options: (c, x) => {
-        const s = sc(c, x), o = s && c.w.outfits[s.outfit], L = s && c.w.people[s.leader];
-        if (!s || !o || !L) return [opt('wait', 'Leave it')];
-        return [
-          opt('pay', 'Open the till for the capos who wobble', `Up to ${cash$(Math.min(3000, Math.max(0, o.cash) * 0.4))} of the family's money goes where it counts. It is what ${first(L)} is doing.`),
-          opt('sit', `Sit ${first(L)} down`, `${Math.round(sitOdds(c, s) * 100)}% to settle it. If it fails he knows you are worried.`),
-          opt('break', `Break ${first(L)} in front of the others`, `He is a soldier by Sunday. The men who liked him will remember who did it${has(L, 'ruthless') ? ', and he is not a forgiving man' : ''}.`),
-          opt('wait', 'Wait and see', 'The others will decide without you.'),
-        ];
-      },
-      auto: () => 'pay',
-      resolve: (c, x, k) => {
-        const s = sc(c, x);
-        if (!s) return gone;
-        const o = c.w.outfits[s.outfit], L = c.w.people[s.leader], p = me(c);
-        if (k === 'pay') {
-          const budget = Math.min(3000, Math.max(0, o.cash) * 0.4);
-          if (budget < 300) return 'There was nothing in the till worth giving, and everybody at the table knew it by Friday.';
-          o.cash -= bid(c.w, o, s, -1, budget);
-          return `You had envelopes sent to the right houses, with nothing written inside. A capo does not need to be told what it is for.`;
-        }
-        if (k === 'sit') {
-          if (c.rng.chance(sitOdds(c, s))) {
-            end(c.w, s, 'settled');
-            if (L.gripes) for (const g of gripesOf(L)) L.gripes[g.key] = g.n * 0.4;
-            remember(c.w, L.id, p.id, { kind: 'esteem', act: 'listened', w: 12 });
-            return `You asked ${first(L)} what ${he(L)} wanted, and then you let ${him(L)} say all of it. ${He(L)} left with a handshake and a promise about the kick-up. Nobody is counting men now.`;
-          }
-          for (const id of Object.keys(s.paid)) s.paid[Number(id)] += 3;
-          return `${first(L)} nodded at the right places. ${He(L)} left sooner than ${he(L)} had to.`;
-        }
-        if (k === 'break') {
-          end(c.w, s, 'crushed');
-          L.rank = 'soldier'; L.standing = Math.max(0, L.standing - 20);
-          remember(c.w, L.id, p.id, { kind: 'humiliation', act: 'crushed_faction', w: 24 });
-          for (const k2 of members(c.w, o)) if (k2.id !== L.id && lean(c.w, o, s, k2) > 0) remember(c.w, k2.id, p.id, { kind: 'dread', act: 'crushed_faction', w: 14 });
-          if (has(L, 'ruthless') && c.rng.chance(0.5) && !c.w.schemes.some((z) => z.owner === L.id && !z.done)) startScheme(c, 'murder', L, p, 'the chair he was shamed out of');
-          return `${first(L)} was told in front of six men. ${He(L)} was a soldier by the time the coffee came, and nobody offered ${him(L)} a seat on the way out.`;
-        }
-        return 'You said nothing. Several people watched you say it.';
-      },
-    },
-    schism_asked: {
-      title: (c, x) => `${first(c.w.people[Number(sc(c, x)?.leader ?? 0)])} wants you with him`,
-      text: (c, x) => {
-        const s = sc(c, x), L = s && c.w.people[s.leader];
-        if (!s || !L) return gone;
-        return `${evMonth(c)}. ${nm(L)} finds you after Mass and walks you round the block twice. ${He(L)} is leaving ${c.w.outfits[s.outfit].name}, ${he(L)} says, over ${s.cause}, and ${he(L)} does not intend to leave alone. "A man who gets in early is somebody I remember," ${he(L)} says. ${first(c.w.people[s.boss])} has not been told. Everybody else seems to know.`;
-      },
-      options: (c, x) => {
-        const s = sc(c, x), B = s && c.w.people[s.boss];
-        return [
-          opt('go', 'Go with him', `Your place goes with you. ${B ? `${first(B)} will call it a betrayal, and there will be a war to be on the wrong end of.` : ''}`),
-          opt('stay', 'Stay where you are', `${B ? `${first(B)} will remember who stayed.` : ''} Your own crew stays with you.`),
-          opt('wait', 'Say you will think about it', 'You will not be asked twice. What you do is decided by who you are closest to when the season ends.'),
-        ];
-      },
-      auto: () => 'stay',
-      resolve: (c, x, k) => {
-        const s = sc(c, x);
-        if (!s) return gone;
-        const L = c.w.people[s.leader], B = c.w.people[s.boss], p = me(c);
-        if (k === 'go') { s.player = 'go'; remember(c.w, L.id, p.id, { kind: 'esteem', act: 'listened', w: 10 }); return `${first(L)} shook your hand with both of ${theirs(L)}. "You will not be sorry," ${he(L)} said, and it was the kind of thing a man says when ${he(L)} has already thought about being sorry.`; }
-        if (k === 'stay') { s.player = 'stay'; if (isAlive(B)) remember(c.w, B.id, p.id, { kind: 'esteem', act: 'listened', w: 8 }); return `${first(L)} took it well, or looked it. You will not be walking round that block again.`; }
-        return `${first(L)} said ${he(L)} understood. ${He(L)} has the face of a man who has already counted you.`;
-      },
-    },
-    schism_walk: {
-      title: () => 'You could leave',
-      text: (c, x) => `${evMonth(c)}. ${cleanWhy(String(x.why))}. It has been so for a long time, and men have started saying it to you before you have said it yourself. A few capos would come. A few more would, if they were bought. There would be a war, and nobody ever stays surprised about that.`,
-      options: () => [
-        opt('walk', 'Start counting men', 'A season of bidding for the other capos, yours and the boss\'s. Then you go, or you do not.'),
-        opt('swallow', 'Swallow it', 'You will not be asked again for two years.'),
-      ],
-      auto: () => 'swallow',
-      resolve: (c, x, k) => {
-        const p = me(c), o = c.w.outfits[p.outfitId ?? -1];
-        if (k === 'walk' && o && isAlive(P(c.w, o.boss)) && brewSchism(c, o, p, x.gripe ? String(x.why) : `the way ${P(c.w, o.boss)!.first} runs ${o.name}`, x.gripe as GripeKey | undefined)) return 'You started eating in different places. People noticed which places.';
-        return 'You said nothing, and it went back where it lives.';
-      },
-    },
-    schism_lead: {
-      title: () => 'The bidding',
-      text: (c, x) => {
-        const s = sc(c, x);
-        if (!s) return gone;
-        const o = c.w.outfits[s.outfit];
-        const ks = members(c.w, o).filter((k) => k.id !== s.leader && k.id !== s.boss && SENIOR.has(k.rank));
-        const yes = ks.filter((k) => lean(c.w, o, s, k) >= 6).length;
-        return `${evMonth(c)}. ${yes} of the other ${ks.length} ${ks.length === 1 ? 'capo' : 'capos'} would go with you today. ${first(c.w.people[s.boss])} has not been idle, and some of the men who were not sure last month have started to lean ${his(c.w.people[s.boss])} way. The season ends in ${Math.max(1, Math.round((s.until - c.w.day) / 30))} ${Math.round((s.until - c.w.day) / 30) <= 1 ? 'month' : 'months'}.`;
-      },
-      options: (c, x) => {
-        const s = sc(c, x);
-        return [
-          opt('pay', 'Pay the men who wobble', `Up to ${cash$(Math.min(3000, Math.max(0, me(c).wealth) * 0.3))} of your own money.`),
-          ...(s && s.promised === undefined ? [opt('promise', 'Promise somebody the second chair', 'The best of the capos hears he would be underboss of the new house. Only once.')] : []),
-          opt('hold', 'Hold your nerve', 'Nothing changes this month.'),
-          opt('drop', 'Call it off', 'It ends here. You eat at the table again, and it costs you something.'),
-        ];
-      },
-      auto: (c) => (me(c).wealth > 4000 ? 'pay' : 'hold'),
-      resolve: (c, x, k) => {
-        const s = sc(c, x);
-        if (!s) return gone;
-        const o = c.w.outfits[s.outfit], p = me(c);
-        if (k === 'pay') {
-          const budget = Math.min(3000, Math.max(0, p.wealth) * 0.3);
-          if (budget < 300) return 'You went through your pockets and then your drawers. It was not enough to be an argument.';
-          const spent = bid(c.w, o, s, 1, budget);
-          p.wealth -= spent; (c.w.ledger ??= []).push({ day: c.w.day, line: 'Money for the capos', amount: -spent });
-          return 'You sent envelopes to the right houses. A man who takes one has made up his mind to be asked again.';
-        }
-        if (k === 'promise') { promise(c.w, o, s); const k2 = s.promised !== undefined ? c.w.people[s.promised] : undefined; return k2 ? `You told ${nm(k2)} the second chair was ${theirs(k2)}. ${He(k2)} did not argue.` : 'There was nobody you could say it to.'; }
-        if (k === 'drop') { end(c.w, s, 'backed down'); p.standing = Math.max(0, p.standing - 8); remember(c.w, s.boss, p.id, { kind: 'slight', act: 'made_demands', w: 10 }); return 'You were back at the table on Sunday. Nobody asked, and it was all anyone talked about.'; }
-        return 'You kept your hands where they could be seen.';
-      },
-    },
-  });
 }
 
-const cleanWhy = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export function sitOdds(c: Ctx, s: Schism): number {
   const L = c.w.people[s.leader], B = me(c);

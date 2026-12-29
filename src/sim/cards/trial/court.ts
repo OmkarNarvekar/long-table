@@ -12,7 +12,7 @@ import { raise, addHeatTo, payFromPurse } from '../../events';
 import { jobNoun } from '../../jobs';
 import { JOB } from '../../data/jobs';
 import { Later, PersonPart, NotePart } from '../../directors/parts';
-import { has } from '../../stories/kit';
+import { has } from '../../scenekit';
 import { isAlive, remember, skill } from '../../world';
 import { yearOfDay } from '../../text';
 import { mum } from '../street/kit';

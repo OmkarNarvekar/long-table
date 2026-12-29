@@ -13,7 +13,7 @@ import { booksOpen } from '../family';
 import { startScheme } from '../schemes';
 import { endWord, wordOn } from '../talk/word';
 import { addHeat } from '../law';
-import { bond, esteem, owes, price, slight } from '../stories/kit';
+import { bond, esteem, owes, price, slight } from '../scenekit';
 import { bump, close, go, isMe, live, me, num, openThread, per, registerArc, say, vary, type Arc, type Beat, type TOpt } from './kit';
 
 const pct = (x: number) => Math.round(Math.max(0.12, Math.min(0.92, x)) * 100);

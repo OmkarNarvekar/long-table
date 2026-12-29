@@ -18,8 +18,6 @@ export abstract class Scene {
   get waits(): number | undefined { return undefined; }
   /** Written over another scene of the same name on purpose. */
   get replaces(): boolean { return false; }
-  /** Gives way to another scene of the same name. */
-  get yields(): boolean { return false; }
   /** It stays open after it has been handed over, until it reports. */
   get runs(): boolean { return false; }
   /** The cast as it goes in: whatever the one who brought it left out is added here. */

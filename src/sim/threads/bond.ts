@@ -6,7 +6,7 @@ import { age, closeKin, has, isAlive, isJailed, kinLabel, loyalty, remember, ski
 import { agree, first, he, him, his, nm } from '../text';
 import { schemesAgainst } from '../schemes';
 import { addHeat } from '../law';
-import { asked, askedOf, bond, dread, esteem, owes, slight, wound } from '../stories/kit';
+import { asked, askedOf, bond, dread, esteem, owes, slight, wound } from '../scenekit';
 import { bump, close, go, heatBy, isMe, live, me, news, num, openThread, per, registerArc, say, vary, type Arc, type TAct, type TOpt } from './kit';
 
 const pct = (x: number) => Math.round(Math.max(0.12, Math.min(0.92, x)) * 100);

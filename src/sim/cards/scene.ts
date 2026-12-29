@@ -1,7 +1,7 @@
 // A card that can be told when there is room for a small scene: how often, how likely, and how it is stamped. Every subject's cards are these.
 import type { Ref } from '../director';
 import { SumPart } from '../directors/parts';
-import { asked, askedOf, price } from '../stories/kit';
+import { asked, askedOf, price } from '../scenekit';
 import type { Ctx } from '../world';
 import { Card, type CardDef } from './card';
 import './words';

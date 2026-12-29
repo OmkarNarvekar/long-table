@@ -1,6 +1,6 @@
 // What the times' cards share: a scene that is only told in its own years and only once to a house, and a few things that
 // they ask about the house.
-import { kids, marked, price, sib, year, ageOf } from '../../stories/kit';
+import { kids, marked, price, sib, year, ageOf } from '../../scenekit';
 import type { CardDef } from '../card';
 import { scenes } from '../scene';
 import { addWords } from '../say';

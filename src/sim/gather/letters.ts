@@ -10,7 +10,7 @@ import { dateOf, fmtMonth, yearOf } from '../calendar';
 import { age, closeKin, feel, hatred, hoursLeft, houseMembers, isAlive, isAway, isInside, P, remember, spendHours, type Ctx } from '../world';
 import { promote } from '../gen';
 import { evOpt as opt, raise, registerSpecs } from '../events';
-import { allowWait, personKeys } from '../directors/old';
+import { allowWait, personKeys } from '../directors/window';
 import { members, rankValue } from '../outfits';
 import { atWar } from '../ops';
 import { addHeat } from '../law';
@@ -347,7 +347,7 @@ function hostFor(c: Ctx, ids: (number | undefined)[], not: number[]): Person | u
 gatherHooks.wedding = (c, groom, bride, brideHouse) => {
   const { w } = c, me0 = P(w, w.player.charId);
   if (!isAlive(me0) || w.player.auto || groom.id === me0.id || bride.id === me0.id) return;
-  if ([groom, bride].some((x) => x.father === me0.id || x.mother === me0.id)) return;   // his own children's weddings are his own evening (kinletters.ts)
+  if ([groom, bride].some((x) => x.father === me0.id || x.mother === me0.id)) return;   // his own children's weddings are his own evening (cards/kin)
   const family = closeKin(w, me0).some((k) => k.id === groom.id || k.id === bride.id) || groom.houseId === me0.houseId || brideHouse === me0.houseId;
   const me = free(c, family ? 0 : 120);
   // the cards come thick in the summer, and only a few of them are worth the suit: other people's weddings are most of a year apart

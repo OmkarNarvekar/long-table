@@ -5,7 +5,7 @@ import { bump, evenWith, joinYou, leadOf, ruling, sendTo, squarePrice, tookHim, 
 import { grantFavour, owedBy } from '../../favours';
 import { dollars, Later, SumPart } from '../../directors/parts';
 import { YEAR } from '../../calendar';
-import { has } from '../../stories/kit';
+import { has } from '../../scenekit';
 import { him, nm, numberWord } from '../../text';
 import { loyalty, remember, type Ctx } from '../../world';
 import { EVENT } from '../formula';

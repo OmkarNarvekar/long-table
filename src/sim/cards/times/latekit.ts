@@ -1,7 +1,7 @@
 // The later years: the parts, words and facts that only these letters need.
 import { addFacts, Fact } from '../../director';
 import { PersonPart, type AsksPerson } from '../../directors/parts';
-import { alive, bossOf, crew, kids, sib, year } from '../../stories/kit';
+import { alive, bossOf, crew, kids, sib, year } from '../../scenekit';
 import { numberWord } from '../../text';
 import type { Person } from '../../types';
 import { age, isAlive, isInside, P, type Ctx } from '../../world';

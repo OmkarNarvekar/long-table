@@ -1,8 +1,8 @@
-// The adaptor. A letter written as an `EventSpec` (its title, words and answers all made by functions) is made to look like a scene, so
-// that the Director can treat it like any other while the letters are moved over, a subject at a time. When the last has gone, this goes.
+// A window on a mechanic: the call with four days to run, the yard at ten in the morning, the plan of a big score. What it says and what can
+// be answered is whatever the mechanic has going on when it is read, so its steps are the mechanic's own functions, handed over as an
+// `EventSpec`. Everything else is a card (cards/card.ts): a new letter is a card unless its answers are worked out as it is read.
 //
-// It also has the words of a letter read, to find out what they take for granted about the player (fits.ts), because letters like these
-// don't say.
+// Letters like these don't say what they take for granted about the player, so the words are read to find out (fits.ts).
 import { director, fact, type Cast } from '../director';
 import type { DecisionOption, Delegation, World } from '../types';
 import { isAlive, type Ctx } from '../world';
@@ -51,15 +51,12 @@ export type Choose = (c: Ctx, x: Cast) => string | undefined;
 const WAITS: Record<string, number> = {}, DOMAIN: Record<string, keyof Delegation> = {}, CHOOSERS: Record<string, Choose> = {};
 /** The keys that name a person, across letters of this sort. */
 const PEOPLE = new Set(['child', 'a', 'b', 'who', 'target', 'from', 'by', 'asker', 'neighbour', 'person', 'holder', 'victim', 'capo', 'boss', 'chosen', 'debtor', 'creditor', 'spouse', 'suitor', 'kid', 'other', 'leader', 'priest']);
-const STILL: ((w: World, x: Cast) => boolean)[] = [];
 /** Letters that are registered elsewhere say here how long they can wait, */
 export function allowWait(kind: string, days: number) { WAITS[kind] = days; }
 /** which of their keys name people, */
 export function personKeys(...keys: string[]) { for (const k of keys) PEOPLE.add(k); }
-/** and what has to be so still when one of them has waited. */
-export function stillSo(test: (w: World, x: Cast) => boolean) { STILL.push(test); }
 
-export class OldLetter extends Letter {
+export class Window extends Letter {
   constructor(id: string, readonly spec: Spec) { super(id); }
   title(c: Ctx, x: Cast) { return this.spec.title(c, x); }
   text(c: Ctx, x: Cast) { return this.spec.text(c, x); }
@@ -68,7 +65,6 @@ export class OldLetter extends Letter {
   resolve(c: Ctx, x: Cast, key: string) { return this.spec.resolve(c, x, key); }
   get waits() { return WAITS[this.id] ?? this.spec.wait; }
   get replaces() { return !!this.spec.replaces; }
-  get yields() { return true; }
   get domain() { return DOMAIN[this.id]; }
   get anybody() { return !!this.spec.anybody; }
   get overseas() { return !!this.spec.overseas; }
@@ -80,16 +76,16 @@ export class OldLetter extends Letter {
   /** A letter about somebody who has since died is not delivered: there is nobody left to answer it about. */
   still(c: Ctx, x: Cast) {
     const { w } = c;
-    return !Object.entries(x).some(([k, v]) => PEOPLE.has(k) && typeof v === 'number' && w.people[v] && !isAlive(w.people[v])) && STILL.every((f) => f(w, x));
+    return !Object.entries(x).some(([k, v]) => PEOPLE.has(k) && typeof v === 'number' && w.people[v] && !isAlive(w.people[v]));
   }
   uses(x: Cast) { return Object.entries(x).filter(([k, v]) => PEOPLE.has(k) && typeof v === 'number' && v >= 0).map(([, v]) => `person:${v}`); }
   protected missing(w: World, x: Cast) { return castFits(w, this.spec, x) ? [] : ['a different cast']; }
 }
-const oldLetter = (kind: string): OldLetter | undefined => { const s = director.scene(kind); return s instanceof OldLetter ? s : undefined; };
+const windowOf = (kind: string): Window | undefined => { const s = director.scene(kind); return s instanceof Window ? s : undefined; };
 
 /** `domains`: which part of the business a letter belongs to. `choosers`: what is said to it when that part has been handed over. */
 export function registerSpecs(extra: Record<string, Spec>, domains: Record<string, keyof Delegation> = {}, choosers: Record<string, Choose> = {}) {
-  for (const [k, s] of Object.entries(extra)) if (oldLetter(k)?.spec !== s) director.add(new OldLetter(k, s));
+  for (const [k, s] of Object.entries(extra)) if (windowOf(k)?.spec !== s) director.add(new Window(k, s));
   Object.assign(DOMAIN, domains);
   Object.assign(CHOOSERS, choosers);
 }

@@ -5,7 +5,7 @@ import { Close, RING } from '../../directors/close';
 import { PlacePart, PersonPart, ReasonPart, type AsksPerson } from '../../directors/parts';
 import { remember, isAlive, has, skill, type Ctx } from '../../world';
 import { cover } from '../../seats';
-import { inLife, outfitOf, price, year } from '../../stories/kit';
+import { inLife, outfitOf, price, year } from '../../scenekit';
 import { EVENT, Quarrel } from '../formula';
 import { MinderOf, Neighbour, Office } from '../people';
 import { Block, Dread, Esteem, Gain, Heat, HoodHeat, Name, OutfitHeat, Owes, Pay, Secret, Slight, Standing, Written, Wound } from '../results';

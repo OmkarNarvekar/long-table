@@ -7,7 +7,7 @@ import { addHeat } from '../../law';
 import { members } from '../../outfits';
 import { jail } from '../../prison';
 import { seatsOf } from '../../seats';
-import { capoOf, bossOf } from '../../stories/kit';
+import { capoOf, bossOf } from '../../scenekit';
 import type { Outfit } from '../../types';
 import { chron, has, P, type Ctx } from '../../world';
 import { he, his, him, He, nm } from '../../text';

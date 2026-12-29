@@ -3,7 +3,7 @@ import { addFacts, Fact } from '../../director';
 import { NotePart, PersonPart, ReasonPart, } from '../../directors/parts';
 import type { Person } from '../../types';
 import { age, isAlive, isJailed, P, type Ctx } from '../../world';
-import { above, crew, inLife } from '../../stories/kit';
+import { above, crew, inLife } from '../../scenekit';
 import { EVENT } from '../formula';
 import { Child, Sibling, Spouse } from '../family/kin';
 import { Over } from '../people';

@@ -1,8 +1,8 @@
 // The men under and beside him: who wants to be spoken for, who is watching, who is fighting, and the old one with a story.
 import { addSecret, reconcile } from '../../acts';
 import { NotePart, ReasonPart } from '../../directors/parts';
-import { drink } from '../../stories/flavor';
-import { inLife, made } from '../../stories/kit';
+import { drink } from '../../flavor';
+import { inLife, made } from '../../scenekit';
 import { age } from '../../world';
 import { EVENT, Plea, Quarrel } from '../formula';
 import { Mates } from '../people';

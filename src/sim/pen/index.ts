@@ -4,7 +4,7 @@
 import { he, He } from '../text';
 import type { EventSpec } from '../events';
 import { evOpt as opt, raise, registerSpecs } from '../events';
-import { allowWait } from '../directors/old';
+import { allowWait } from '../directors/window';
 import { die } from '../life';
 import { murder } from '../acts';
 import { mannerOf } from '../manner';

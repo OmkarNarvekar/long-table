@@ -3,7 +3,7 @@
 import { AGENCY_LABEL, bestLawyer, caseFor, defendantOf } from '../../law';
 import { members } from '../../outfits';
 import { seatsOf } from '../../seats';
-import { has } from '../../stories/kit';
+import { has } from '../../scenekit';
 import { nm, numberWord } from '../../text';
 import { isAlive, skill, type Ctx } from '../../world';
 import { dateOf } from '../../calendar';

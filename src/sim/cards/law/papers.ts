@@ -2,7 +2,7 @@
 import { jail } from '../../prison';
 import { remember } from '../../world';
 import { known } from '../../somebody';
-import { crew, inLife, price, year } from '../../stories/kit';
+import { crew, inLife, price, year } from '../../scenekit';
 import { NotePart, ReasonPart, SumPart } from '../../directors/parts';
 import { EVENT, Offer } from '../formula';
 import { Mates, Office } from '../people';

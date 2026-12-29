@@ -2,8 +2,8 @@
 // one of these words is alive and in the city.
 import { dateOf } from '../calendar';
 import { addFacts, Fact } from '../director';
-import { drink, fromLine, feast, feastDay, feastMonths, game, gran, mainStreet, matriarch, papa, rite, studio, sunday } from '../stories/flavor';
-import { borough, civilians, hoodName, inLife, outfitOf, parish, lads, year } from '../stories/kit';
+import { drink, fromLine, feast, feastDay, feastMonths, game, gran, mainStreet, matriarch, papa, rite, studio, sunday } from '../flavor';
+import { borough, civilians, hoodName, inLife, outfitOf, parish, lads, year } from '../scenekit';
 import { an } from '../text';
 import type { Person, World } from '../types';
 import { age, isAlive, isInside, P, type Ctx } from '../world';

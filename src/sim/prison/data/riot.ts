@@ -1,7 +1,7 @@
 // The days a prison burns. For three days the sections are shut, the guards are outnumbered, and every man in the place
 // is doing one of five things. What he did is answered for afterwards, by the men who came to count.
 import { beating, murder } from '../../acts';
-import { price } from '../../stories/kit';
+import { price } from '../../scenekit';
 import { first, he } from '../../text';
 import { hatred, skill } from '../../world';
 import { catchOut, tell } from '../danger';

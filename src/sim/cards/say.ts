@@ -23,19 +23,22 @@ export const linesOf = (say: Say): readonly Line[] => (typeof say === 'string' ?
 /** The ones that are true. */
 export const openLines = (s: Stage, say: Say): string[] => linesOf(say).filter((l) => typeof l === 'string' || s.holds(l[0])).map((l) => (typeof l === 'string' ? l : l[1]));
 
+/** Does a sentence begin here, after what has been said so far? */
+const begins = (so: string) => !so.trim() || /[.!?]["”]? +$|\n$/.test(so) || /(^|[.!?]["”]? +|\n)["“]$/.test(so);
 export function speak(s: Stage, line: string): string {
-  return line
-    .replace(EITHER, (_m, when: string, yes: string, no = '') => (s.holds(when.trim()) ? yes : no).trim())
-    .replace(GAP, (_m, key: string, form = '', share: string | undefined, at: number, all: string) => {
-      if (key === 'you') return sayPerson(s.c, s.you, form || 'full');
-      const part = s.parts[key], start = at === 0 || /[.!?]["”]? +$|\n$/.test(all.slice(0, at)) || /(^|[.!?]["”]? +|\n)["“]$/.test(all.slice(0, at));
-      if (part) { const v = s.x[key]; if (v === undefined || v === '') throw new Error(`nobody has the part of "${key}" in: ${line.slice(0, 80)}`); const said = part.say(s.c, share ? Number(v) / Number(share) : v, form, s.x); return start ? up(said) : said; }
-      // a word that begins a sentence has a capital, whatever it turns out to be
-      if (WORDS[key]) { const word = WORDS[key](s, form); return start ? up(word) : word; }
-      if (WORDS[low(key)]) return up(WORDS[low(key)](s, form));
-      throw new Error(`"${key}" is neither a part nor a word, in: ${line.slice(0, 80)}`);
-    })
-    .replace(/  +/g, ' ').replace(/ ([.,;])/g, '$1').trim();
+  let so = '', from = 0;   // what has been said, and how far into the line that is
+  const all = line.replace(EITHER, (_m, when: string, yes: string, no = '') => (s.holds(when.trim()) ? yes : no).trim());
+  for (const m of all.matchAll(GAP)) { so += all.slice(from, m.index); from = m.index + m[0].length; so += gap(s, line, m[1], m[2] ?? '', m[3], begins(so)); }
+  return (so + all.slice(from)).replace(/  +/g, ' ').replace(/ ([.,;])/g, '$1').trim();
+}
+function gap(s: Stage, line: string, key: string, form: string, share: string | undefined, start: boolean): string {
+  if (key === 'you') return sayPerson(s.c, s.you, form || 'full');
+  const part = s.parts[key];
+  if (part) { const v = s.x[key]; if (v === undefined || v === '') throw new Error(`nobody has the part of "${key}" in: ${line.slice(0, 80)}`); const said = part.say(s.c, share ? Number(v) / Number(share) : v, form, s.x); return start ? up(said) : said; }
+  // a word that begins a sentence has a capital, whatever it turns out to be
+  if (WORDS[key]) { const word = WORDS[key](s, form); return start ? up(word) : word; }
+  if (WORDS[low(key)]) return up(WORDS[low(key)](s, form));
+  throw new Error(`"${key}" is neither a part nor a word, in: ${line.slice(0, 80)}`);
 }
 
 /** The pieces of a line, each with what has to be so for it to be said. */

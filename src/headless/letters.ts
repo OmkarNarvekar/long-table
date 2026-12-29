@@ -2,7 +2,7 @@
 // Corner story. It fails when two letters share a name, when a letter or a scene goes round the gate, when one talks about a man as a
 // woman (or the other way), when it names somebody who isn't there, and when it takes for granted something the player hasn't got: a
 // capo, men of his own, a son. Half of the men in the life are made women first, so that a letter which never asks is caught.
-//   npm run check:letters   (all four parts at once, about a minute; one of them: npx tsx src/headless/letters.ts [seed=4242] [part=all|gate|scenes|table|v2])
+//   npm run check:letters   (with the cards themselves, src/headless/cards.ts, all at once; one of them: npx tsx src/headless/letters.ts [seed=4242] [part=all|gate|table|v2])
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,7 +10,6 @@ import { wire } from '../sim/wire';
 import { SimHost } from '../sim/host';
 import { advanceDay } from '../sim/tick';
 import { clashes, letterKinds, resolveDecision } from '../sim/events';
-import { allStories, castStory, tell } from '../sim/stories';
 import { ears } from '../sim/ears';
 import { FACTS } from '../sim/director';
 import { wants } from '../sim/fits';
@@ -44,7 +43,6 @@ if (on('gate')) {
     if (!f.endsWith('.ts')) continue;
     const s = readFileSync(join(root, f), 'utf8');
     if (f !== join('directors', 'letter.ts') && /\bpending\.(?:push|unshift|splice\([^)]*,[^)]*,)/.test(s)) fail(`${f} puts a letter on the desk itself. Use raise(), so that the Director sees it.`);
-    if (f !== join('stories', 'kit.ts') && !f.startsWith(`director${sep}`) && /\.cast\(c\b/.test(s)) fail(`${f} casts a scene itself. Use castStory(), so that the Director sees who is in it.`);
   }
   if (new Set(FACTS.map((n) => n.name)).size !== FACTS.length) fail('two facts about the player share a name');
 }
@@ -70,33 +68,19 @@ function table(h: SimHost, p: Person, times: number): number {
   return n;
 }
 
-// ---------------------------------------------------------------- the scenes, told to a player of every rank, and the table
-if (on('scenes') || on('table')) {
+// ---------------------------------------------------------------- the Corner's table, dealt to a player of every rank
+if (on('table')) {
   const h = new SimHost(); h.newGame({ seed });
-  const told = new Map<string, number>(); let dealt = 0;
+  let dealt = 0;
   for (const year of [1924, 1943, 1974]) {
     const w = h.w!, c = h.c!, until = Math.round((year - 1920) * 365.25);
     const ear = { ...ears }; ears.letter = ears.answer = ears.line = undefined;
     w.player.auto = true; while (w.day < until) advanceDay(c); w.player.auto = false; w.pending = [];
     Object.assign(ears, ear);
     const all = grown(w), by = RANKS.map((r) => c.rng.shuffle(all.filter((p) => rankOf(p) === r)));
-    const women = c.rng.shuffle(all.filter((p) => p.sex === 'f'));
-    if (on('scenes')) for (const s of allStories()) for (const pool of [...by, women]) {
-      let n = 0;
-      for (const p of pool.slice(0, 40)) {
-        if (n >= 1) break;
-        if (!isAlive(p) || isJailed(w, p) !== (s.where === 'inside')) continue;
-        w.player.charId = p.id; w.player.houseId = p.houseId; w.pending = []; p.away = undefined;
-        if ((typeof s.weight === 'function' ? s.weight(c, p) : s.weight ?? 1) <= 0 && s.weight !== 0) continue;
-        const x = castStory(c, s, p); if (!x) continue;
-        n++; told.set(s.key, (told.get(s.key) ?? 0) + 1); tell(c, s, x, true);
-        const d = w.pending.find((q) => q.kind === `st_${s.key}`); if (!d) { fail(`${s.key} was cast, and then turned away at the desk`); continue; }
-        const o = d.options.filter((q) => !q.off)[told.get(s.key)! % Math.max(1, d.options.filter((q) => !q.off).length)]; if (o) resolveDecision(c, d.id, o.key);
-      }
-    }
-    if (on('table')) for (const pool of by.slice(1)) for (const p of pool.filter((q) => isAlive(q) && !isJailed(w, q)).slice(0, 2)) dealt += table(h, p, 14);
+    for (const pool of by.slice(1)) for (const p of pool.filter((q) => isAlive(q) && !isJailed(w, q)).slice(0, 2)) dealt += table(h, p, 14);
   }
-  console.log(`scenes: ${told.size} of ${allStories().length} told, ${[...told.values()].reduce((a, b) => a + b, 0)} times. The table: ${dealt} people came`);
+  console.log(`the table: ${dealt} people came`);
 }
 
 // ---------------------------------------------------------------- the second edition: a gang on a corner has no capo, and nobody may say that it has

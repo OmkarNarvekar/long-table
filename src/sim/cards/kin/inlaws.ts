@@ -1,7 +1,7 @@
 // What comes of a marriage across two houses: they ask for something, there is a war, one of the two is buried, somebody is killed.
 import { raise } from '../../events';
 import { ReasonPart, sayPerson, SumPart, dollars } from '../../directors/parts';
-import { canGive } from '../../kinletters';
+import { canGive } from './kit';
 import type { Person, Union } from '../../types';
 import { age, chron, isAlive, loyalty, P, remember, skill } from '../../world';
 import { cap, comeHome, endUnion, era, liveUnions, mySide, ours, outfitOfHouse, pocket, putOut, speaker, theirHouse, unionsOf, wear } from '../../unions';

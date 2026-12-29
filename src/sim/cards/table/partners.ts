@@ -1,6 +1,6 @@
 // The men he works beside: who is short, who is sore, and who wants to be spoken for.
 import { addSecret } from '../../acts';
-import { crew, inLife } from '../../stories/kit';
+import { crew, inLife } from '../../scenekit';
 import { Caught } from '../formula';
 import { Mates, Over } from '../people';
 import { Bond, Dread, Esteem, Gain, Owes, Pay, Rises, Standing, Wound } from '../results';

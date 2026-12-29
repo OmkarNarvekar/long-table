@@ -1,7 +1,7 @@
 // The orders that cost money: a little more this month, the lawyers, and the christening.
 import { Close, RING } from '../../directors/close';
 import { ReasonPart, SumPart } from '../../directors/parts';
-import { price } from '../../stories/kit';
+import { price } from '../../scenekit';
 import { Order } from '../formula';
 import { Block, Esteem, HoodHeat, Name, Pay, Slight, Standing } from '../results';
 import { addWords } from '../say';

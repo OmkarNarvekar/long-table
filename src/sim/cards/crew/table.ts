@@ -7,7 +7,7 @@ import { members } from '../../outfits';
 import { friendBar, makeFriends } from '../../ties';
 import { leanWay, turn, TURNING, wayOpen } from '../../turnings';
 import { dollars, Later, ReasonPart, SumPart } from '../../directors/parts';
-import { has } from '../../stories/kit';
+import { has } from '../../scenekit';
 import { first, nm, numberWord } from '../../text';
 import { isAlive, loyalty, P, remember } from '../../world';
 import type { Answer } from '../card';
