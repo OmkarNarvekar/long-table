@@ -11,15 +11,15 @@ import { giveName, houseHooks, payFrom, sortOf } from './house';
 import { addHeat, moveSentiment } from './street';
 
 type X = Record<string, number | string>;
-const place = (c: Ctx, x: X): Venue | undefined => c.w.venues.find((v) => v.id === Number(x.venue) && v.book?.on);
+export const place = (c: Ctx, x: X): Venue | undefined => c.w.venues.find((v) => v.id === Number(x.venue) && v.book?.on);
 const $ = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
-const era = (c: Ctx, n: number) => Math.max(10, Math.round((n * infl(c.w)) / 10) * 10);
-const lim = (n: number) => Math.max(0, Math.min(100, n));
-const minder = (c: Ctx, v: Venue): Person | undefined => { const m = P(c.w, v.manager); return isAlive(m) && m.id !== c.w.player.charId ? m : undefined; };
-const cond = (v: Venue, n: number) => { v.book!.cond = lim(v.book!.cond + n); };
-const reg = (v: Venue, n: number) => { v.book!.reg = Math.max(v.book!.name === 'straight' ? 60 : 0, lim(v.book!.reg + n)); };
+export const era = (c: Ctx, n: number) => Math.max(10, Math.round((n * infl(c.w)) / 10) * 10);
+export const lim = (n: number) => Math.max(0, Math.min(100, n));
+export const minder = (c: Ctx, v: Venue): Person | undefined => { const m = P(c.w, v.manager); return isAlive(m) && m.id !== c.w.player.charId ? m : undefined; };
+export const cond = (v: Venue, n: number) => { v.book!.cond = lim(v.book!.cond + n); };
+export const reg = (v: Venue, n: number) => { v.book!.reg = Math.max(v.book!.name === 'straight' ? 60 : 0, lim(v.book!.reg + n)); };
 /** Has the place and the player got this much between them? */
-const short = (c: Ctx, v: Venue, n: number) => v.book!.till + c.w.people[c.w.player.charId].wealth < n;
+export const short = (c: Ctx, v: Venue, n: number) => v.book!.till + c.w.people[c.w.player.charId].wealth < n;
 
 interface Matter {
   key: string; title: string; when: (c: Ctx, v: Venue) => boolean;

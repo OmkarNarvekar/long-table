@@ -28,16 +28,16 @@ const hadHim = (c: Ctx, x: X) => c.w.people[Number(x.from)];
 const cash$ = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 const yearsOf = (c: Ctx, m: Person) => (m.joined === undefined ? 4 : Math.floor((c.w.day - m.joined) / YEAR));
 /** How many he had, with this one still at the table. */
-const hadMen = (c: Ctx, h: Person) => (h.rank === 'capo' ? crewMen(c.w, h.id).filter((q) => q.id !== h.id).length : members(c.w, c.w.outfits[h.outfitId!]).filter((q) => q.sponsor === h.id).length) + 1;
+export const hadMen = (c: Ctx, h: Person) => (h.rank === 'capo' ? crewMen(c.w, h.id).filter((q) => q.id !== h.id).length : members(c.w, c.w.outfits[h.outfitId!]).filter((q) => q.sponsor === h.id).length) + 1;
 /** What the one above them both is likely to say, in his own terms. */
-function likely(c: Ctx, m: Person, h: Person): string {
+export function likely(c: Ctx, m: Person, h: Person): string {
   const l = leanOf(c.w, m, h), j = l.judge!;
   return l.n >= 12 ? `${He(j)} thinks more of you than ${he(j)} does of ${first(h)}, and will say so.` : l.n >= -4 ? `${He(j)} will most likely let you have ${him(m)} and name a price, about ${cash$(l.price)}. ${first(h)} won't thank you for it.` : `${He(j)} thinks more of ${first(h)}. You could lose the man and the argument.`;
 }
 /** Can it be put to somebody above them both? Not when he is the one who has the man. */
-const above = (c: Ctx, m: Person, h: Person) => { const j = leanOf(c.w, m, h).judge; return j && isAlive(j) && j.id !== h.id && j.id !== me(c).id && !isInside(c.w, j) ? j : undefined; };
+export const above = (c: Ctx, m: Person, h: Person) => { const j = leanOf(c.w, m, h).judge; return j && isAlive(j) && j.id !== h.id && j.id !== me(c).id && !isInside(c.w, j) ? j : undefined; };
 /** The man the player would miss least, to give in place of the one he took. */
-function least(c: Ctx, m: Person): Person | undefined {
+export function least(c: Ctx, m: Person): Person | undefined {
   const p = me(c), mine = p.rank === 'capo' ? crewMen(c.w, p.id) : ownMen(c.w);
   return mine.filter((q) => q.id !== m.id && q.id !== p.id && q.rank === 'associate' && q.houseId !== p.houseId && !isInside(c.w, q)).sort((a, b) => loyalty(c.w, a.id, p.id) - loyalty(c.w, b.id, p.id) || a.id - b.id)[0];
 }

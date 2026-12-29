@@ -177,7 +177,7 @@ export function turn(c: Ctx, p: Person, t: Turning, key: string): string | undef
 }
 
 /** The way a man goes when nobody asks him. */
-function leanWay(c: Ctx, p: Person, t: Turning): Way {
+export function leanWay(c: Ctx, p: Person, t: Turning): Way {
   const open = t.ways.filter((x) => wayOpen(p, x));
   return c.rng.weighted(open, (x) => x.wt * (1 + (x.push ?? []).filter((k) => has(p, k)).length * 0.9)) ?? t.ways[t.ways.length - 1];
 }
