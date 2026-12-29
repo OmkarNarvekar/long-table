@@ -47,6 +47,7 @@ function Going({ g, v }: { g: V['goings'][number]; v: V }) {
 function Post({ v }: { v: V }) {
   const x = v.post, r = v.refs;
   if (!x && v.law) return <><div className="tab-label"><span><W k="post">YOUR JOB</W></span></div><p className="ink2">You've got a certificate, some chairs and a smell of bread. It's all on the page called The Practice.</p></>;
+  if (!x && v.life) return <><div className="tab-label"><span><W k="post">YOUR JOB</W></span></div><p className="ink2">{typo(v.life)}</p></>;
   if (!x && v.desk) return <><div className="tab-label"><span><W k="post">YOUR JOB</W></span></div><p className="ink2">You've got a desk, a lamp and other people's boxes. It's all on the page called The Books.</p></>;
   if (!x && v.shop) return <><div className="tab-label"><span><W k="post">YOUR JOB</W></span></div><p className="ink2">You keep {v.shop}, and it keeps you. Everything about it is on the page called The Shop.</p></>;
   if (!x) return <><div className="tab-label"><span><W k="post">YOUR JOB</W></span></div><p className="ink2">A man with no job has no reason to have money, and nobody to say where he was. He doesn't hear anything, either.</p><Acts list={v.take} refs={r} art="street" /></>;
