@@ -5,6 +5,7 @@ import type { CoverV2 } from './cover/types';
 import type { SlipsV2 } from './slips/types';
 import type { BooksV2 } from './books/types';
 import type { PracticeV2 } from './practice/types';
+import type { FiddleV2 } from './fiddle/types';
 import type { DinnerV2 } from './dinner/types';
 import type { TapeV2 } from './tape/types';
 import type { BigDayV2 } from './bigday/types';
@@ -268,7 +269,7 @@ export interface V2 {
   scenes?: ScenesV2;
   /** The office over the umbrella shop, once it has noticed him (annex/). */
   bail?: BailV2; cover?: CoverV2; slips?: SlipsV2;
-  annex?: AnnexV2; honest?: HonestV2; own?: OwnV2; books?: BooksV2; practice?: PracticeV2; bigday?: BigDayV2; tape?: TapeV2; dinner?: DinnerV2;
+  annex?: AnnexV2; honest?: HonestV2; own?: OwnV2; books?: BooksV2; practice?: PracticeV2; bigday?: BigDayV2; tape?: TapeV2; fiddle?: FiddleV2; dinner?: DinnerV2;
   days?: HundredDays;
   owed?: { told: number[]; met: number[]; deeds: number };
   /** Who the player was last week, to know when somebody else has taken over. */

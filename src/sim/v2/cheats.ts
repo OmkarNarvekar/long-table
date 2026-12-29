@@ -13,6 +13,7 @@ import { ownLevers } from './own/levers';
 import { bookLevers } from './books/levers';
 import { lawLevers } from './practice/levers';
 import { tapeLevers } from './tape/levers';
+import { fiddleLevers } from './fiddle/levers';
 import { dinnerLevers } from './dinner/levers';
 import { coverLevers } from './cover/levers';
 import { KINDS_OF_NIGHT } from './plays/kit';
@@ -178,7 +179,7 @@ const GROUPS: Group[] = [
   courtLevers,
   sceneLevers,
   ownLevers,
-  honestLevers,
+  honestLevers, fiddleLevers,
   bookLevers,
   lawLevers,
   tapeLevers, dinnerLevers,

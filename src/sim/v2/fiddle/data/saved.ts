@@ -1,0 +1,15 @@
+// What he could carry out of his own shop before it burns. Every one of them is something that he'd miss, and every one leaves a gap that
+// somebody could see. `gap` is what the insurance man says about it. `took`, `lost`: what is said when he takes it, and if he doesn't.
+import type { ShopV2 } from '../../honest/types';
+import { isAlive, me, P, type World } from '../../kit';
+import { markOf } from '../../honest/known';
+export interface Saved { key: string; label: (w: World, s: ShopV2) => string; hint: string; is?: (w: World, s: ShopV2) => boolean; took: string; lost: string; gap: string; /** How much it tells somebody who looks. */ tells: number }
+export const SAVED: Saved[] = [
+  { key: 'photo', label: (w) => (isAlive(P(w, me(w).mother)) ? 'The photograph of your mother, by the till' : 'Your mother\'s photograph, by the till. There isn\'t another one'), hint: 'It has been on that nail since you opened.', took: 'It came off the nail easily. The wall behind it is a different colour.', lost: 'the photograph', gap: 'There\'s a nail, by where the till was, and a clean square round it. The smoke went all round something. It wasn\'t there when the smoke was.', tells: 26 },
+  { key: 'mark', label: (_w, s) => (s.known ? `Whatever ${markOf(s)[0]} is made with` : 'The recipes, in the tin'), is: (_w, s) => !!s.known, hint: 'You could open again without the walls. You couldn\'t open again without that.', took: 'You put it under your coat. You could smell it all the way home.', lost: 'the recipes', gap: 'Everybody that I\'ve asked has told me about the one thing that you make. I thought I\'d find what you make it with. I\'ve been through the ashes with a sieve.', tells: 22 },
+  { key: 'books', label: () => 'The account books', hint: 'He\'ll want to see them. He\'ll also want to know why you\'ve got them.', took: 'They were heavier than you remembered.', lost: 'the books', gap: 'You\'ve brought me all of your books. They\'re very neat. Most people\'s are kept in the shop.', tells: 18 },
+  { key: 'wall', label: () => 'The pictures from the big days', is: (_w, s) => !!s.wall?.length, hint: 'You\'re laughing in one of them.', took: 'You took them down in the order that they went up.', lost: 'the pictures', gap: 'There are four little hooks in a row, along the back wall. What do you hang on hooks like that?', tells: 16 },
+  { key: 'cat', label: () => 'The cat', hint: 'She\'s asleep on the warm part of the counter.', took: 'She went into the basket without a word, as if she\'d been told.', lost: 'the cat', gap: 'The woman next door says that you\'ve got a cat, and that it never leaves the shop. She says that it was on your windowsill at home, on the night of the fire. She\'s fond of it.', tells: 24 },
+  { key: 'tools', label: () => 'The good tools', hint: 'You bought them with the first money you ever had to spare.', took: 'You wrapped each of them in a tea towel.', lost: 'the tools', gap: 'I\'ve got a list here of what was lost. It says, one set of tools, the best. They don\'t burn, you know. I can\'t find them.', tells: 20 },
+];
+export const SAVE = Object.fromEntries(SAVED.map((x) => [x.key, x])) as Record<string, Saved>;
