@@ -3,13 +3,13 @@
 // or a clipping names gets placed, whoever wrote it.
 import type { Decision, Person, World } from './types';
 import { age, ensureIndex, isAlive, isAway, isInside, isLawman, kinLabel, kinWord, P } from './world';
-import { first, nm, roleLabel } from './text';
+import { an, first, nm, roleLabel } from './text';
 import { members } from './outfits';
 
 /** A person a piece of writing names: what the page calls him, and who he is to the player. */
 export interface NamedRef { id: number; name: string; tag: string; match: string[] }
 
-const a = (s: string) => `${/^[aeiou]/i.test(s) ? 'an' : 'a'} ${s}`;
+const a = (s: string) => `${an(s)} ${s}`;
 
 /** A few words on who somebody is to the player: enough to place the name. */
 export function tagFor(w: World, pl: Person, p: Person): string {

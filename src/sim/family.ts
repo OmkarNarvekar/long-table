@@ -540,7 +540,8 @@ export function factionsQuarterly(c: Ctx) {
       } else if (f.demanded && !f.ultimatum && f.outcome === 'refused' && strength >= 0.3 && w.day - f.demanded > 120) {
         f.ultimatum = w.day;
         w.metrics.ultimatums++;
-        talk(w, f, o, `${nm(leader)} sent word to ${nm(boss)}: ${ultimatumLine(f)}. ${He(leader)} did not ask for an answer. ${He(leader)} said when ${he(leader)} would come for it.`, 3);
+        const yours = boss.id === w.player.charId;
+        talk(w, f, o, `${nm(leader)} sent word to ${yours ? 'you' : nm(boss)}: ${ultimatumLine(f)}. ${He(leader)} did not ask for an answer. ${He(leader)} said when ${he(leader)} would come for it.`, 3, true, `An ultimatum for ${yours ? 'you' : `${boss.first} ${boss.last}`}`);
       } else if (f.ultimatum && w.day - f.ultimatum > 150) {
         resolveUltimatum(c, o, f, strength);
       } else if (f.outcome === 'refused' && !f.ultimatum && f.demanded && w.day - f.demanded > 3 * 365) {

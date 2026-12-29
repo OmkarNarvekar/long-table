@@ -1,6 +1,6 @@
 // What a sentence does to the life outside, and what is left of it at the gate: the man who minds the corner, the one chair in the
 // visiting room, the hole, the marks he takes home, who is waiting when the door opens, and who comes to find him afterwards.
-import { dateOf, MONTHS, YEAR } from '../calendar';
+import { YEAR } from '../calendar';
 import { LAST } from '../data/names';
 import { evOpt as opt, raise, type EventSpec } from '../events';
 import { newHouseFor } from '../family';
@@ -8,7 +8,7 @@ import { makePerson } from '../gen';
 import { MANNERS, type Manner } from '../manner';
 import { anew } from '../again';
 import { nm, He, he, him, his, numberWord } from '../text';
-import type { Routine } from '../paper';
+import { dated, type Routine } from '../paper';
 import type { Heritage, Person, World } from '../types';
 import { closeKin, chron, gainTrait, has, isAlive, isInside, kinLabel, loyalty, P, remember, skill, writing, type Ctx } from '../world';
 import { cornerOf, deed, earn, era, me, oldMan, purse, spend, standIn } from '../corner/kit';
@@ -78,7 +78,7 @@ export const CHAIR: Routine = {
     const n = m.log.filter((l) => w.day - l.d <= 31).length;
     return `${nm(p)} has it, and ${n ? `saw ${numberWord(n)} ${n === 1 ? 'person' : 'people'} this month` : 'had nobody to see this month'}. ${ownWord(m.own, p)}.`;
   },
-  log: (w) => (w.player.corner?.minder?.log ?? []).slice().reverse().map((l) => { const t = dateOf(l.d); return { head: `${MONTHS[t.m].slice(0, 3)} ${t.d}`, text: l.t }; }),
+  log: (w) => (w.player.corner?.minder?.log ?? []).slice().reverse().map((l) => dated(l.d, l.t)),
 };
 /** What reaches him about one case. The table's own words are written to whoever sat at it, so only the part that isn't about him is passed on. */
 const heard = (t: string) => { const l = t.match(/[^.!?”"]+[.!?]+[”"]?\s*|[“"][^”"]+[”"]\s*/g) ?? [t], keep = l.slice(0, 2), rest = l.slice(2).join(''); return (keep.join('') + (/\b(you|your|yours)\b/i.test(rest) ? '' : rest)).trim(); };

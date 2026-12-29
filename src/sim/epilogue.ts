@@ -12,7 +12,7 @@ import { mainStreet } from './flavor';
 import type { ChronicleEntry, Outfit, Person, Seat, World } from './types';
 import type { ChronicleView } from './viewtypes';
 import { age, isAlive, P } from './world';
-import { Cap, he, He, him, his, hoodName, nm, numberWord, obituary, roleLabel } from './text';
+import { an, Cap, he, He, him, his, hoodName, nm, numberWord, obituary, roleLabel } from './text';
 import { entryVisible } from './view';
 import { houseMembers } from './world';
 
@@ -51,7 +51,6 @@ export interface BookView {
 
 const ORD = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth', 'thirteenth', 'fourteenth', 'fifteenth', 'sixteenth', 'seventeenth', 'eighteenth', 'nineteenth', 'twentieth', 'twenty-first', 'twenty-second', 'twenty-third', 'twenty-fourth', 'twenty-fifth', 'twenty-sixth', 'twenty-seventh', 'twenty-eighth', 'twenty-ninth', 'thirtieth', 'thirty-first'];
 const dateWords = (day: number) => { const t = dateOf(day); return `the ${ORD[t.d]} of ${MONTHS[t.m]}, ${t.y}`; };
-const an = (word: string) => (/^[aeiou]/i.test(word) ? 'an' : 'a');
 const plural = (n: number, one: string, many = one + 's') => `${numberWord(n)} ${n === 1 ? one : many}`;
 const usd = (n: number) => (n >= 1e6 ? `$${(n / 1e6).toFixed(1).replace(/\.0$/, '')} million` : n >= 1e4 ? `$${(Math.round(n / 1000) * 1000).toLocaleString('en-US')}` : `$${Math.round(n / 100) * 100}`.replace(/(\d)(\d{3})$/, '$1,$2'));
 const pct = (x: number) => `${Math.round(x * 100)}%`;

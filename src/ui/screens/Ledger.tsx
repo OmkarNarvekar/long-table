@@ -1,5 +1,5 @@
 import type { LedgerView } from '../../sim/viewtypes';
-import { Hover, Loading, money, T } from '../components';
+import { Hover, Landing, Loading, money, T } from '../components';
 import { useQuery } from '../hooks';
 import { VenueRow } from './City';
 import { DebtRow, TroubleRow } from './Debts';
@@ -37,7 +37,7 @@ export function LedgerScreen() {
         </div>
       </div>
 
-      <div className="tab-label"><span>WORD OF TROUBLE</span></div>
+      <Landing id="ledger.word"><span>WORD OF TROUBLE</span></Landing>
       <p className="small muted">What has gone wrong for people you hear about. Put it right for one of them and he owes you. Leave it and somebody else might.</p>
       {l.word.length === 0 && <p className="muted">Nobody you know of is in trouble this week. It won't last.</p>}
       {l.word.map((t) => <TroubleRow key={t.id} t={t} />)}

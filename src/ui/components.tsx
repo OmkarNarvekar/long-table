@@ -144,18 +144,27 @@ function landOn(el: HTMLElement) {
   if (el.parentElement) grown.observe(el.parentElement);
   here();
 }
-/** A section under a ledger heading that folds shut. Leave interactive things out of `aside`: the heading is itself a button. A link that
- *  leads to it opens it, and brings it into view once. */
-export function Fold({ id, title, aside, shut: dflt = false, tone, children }: { id: string; title: ReactNode; aside?: ReactNode; shut?: boolean; tone?: 'blood' | 'law'; children: ReactNode }) {
-  const all = useSyncExternalStore(subscribeFolds, foldsNow);
-  const shut = id in all ? all[id] === 1 : dflt, { spot } = useNav(), box = useRef<HTMLElement>(null);
+/** Brings a part of the page into view, once, when a link leads to it by name. `open` is whatever has to be done first. */
+function useLanding<E extends HTMLElement>(id: string, open?: () => void) {
+  const { spot } = useNav(), box = useRef<E>(null);
   useEffect(() => {
     const i = spot?.indexOf(id) ?? -1;
     if (i < 0) return;
     spot!.splice(i, 1);
-    setFolds([id], false);
+    open?.();
     if (box.current) landOn(box.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [spot, id]);
+  return box;
+}
+/** A heading that a link can lead to. A `Fold` is one too. */
+export const Landing = ({ id, children }: { id: string; children: ReactNode }) => <div ref={useLanding<HTMLDivElement>(id)} className="tab-label landing">{children}</div>;
+
+/** A section under a ledger heading that folds shut. Leave interactive things out of `aside`: the heading is itself a button. A link that
+ *  leads to it opens it, and brings it into view once. */
+export function Fold({ id, title, aside, shut: dflt = false, tone, children }: { id: string; title: ReactNode; aside?: ReactNode; shut?: boolean; tone?: 'blood' | 'law'; children: ReactNode }) {
+  const all = useSyncExternalStore(subscribeFolds, foldsNow);
+  const shut = id in all ? all[id] === 1 : dflt, box = useLanding<HTMLElement>(id, () => setFolds([id], false));
   return (
     <section ref={box} className={`fold${shut ? ' shut' : ''}`}>
       <button type="button" className={`tab-label fold-head${tone ? ' ' + tone : ''}`} aria-expanded={!shut} onClick={() => setFolds([id], !shut)}>

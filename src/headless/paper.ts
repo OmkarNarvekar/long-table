@@ -2,7 +2,9 @@
 // something that runs by itself crowd it, never let one part push another off the page, and never give away who did it.
 // Part A tries each rule on a clean page. Part B is a year inside with the rounds on, which used to write 700 lines. Part C plays a
 // soldier and a boss for two years and reads every page. Part D is a save from before there were any marks.
+// Part E reads the source for a kind of news that nobody has named.
 // Usage: npx tsx src/headless/paper.ts [seed=4242] [base|v2]
+import { readdirSync, readFileSync } from 'node:fs';
 import { SimHost } from '../sim/host';
 import { opening, paper, paperMore, paperView, readAlready, tally } from '../sim/paper';
 import { KINDS } from '../sim/paper/kinds';
@@ -98,6 +100,31 @@ console.log(`A. the rules, one at a time (${edition})`);
   say(!has('by the collar'), 'and so is what was done to him in front of people, when the letter was about that');
   readAlready(w, { day, text: 'January 1921. The Tallow Street men and the Dock Street men are at war over what somebody\'s brother did, and what somebody\'s father will not forget. You will want to move your mother.' });
   say(!has('will not forget') && has('a lease on a bakery'), 'and so is what the whole city was told in the same words, whichever name came first');
+  const [groom, bride, other] = strangers.slice(20, 23), public2 = { houses: [], weight: 2, public: true };
+  put(`${nm(groom)} married ${nm(bride)} at St. Lucy's, and nobody fell in the fountain.`, { kind: 'wedding', people: [groom.id, bride.id], ...public2 });
+  put(`${nm(groom)} and ${nm(other)} have bought a boat between them.`, { kind: 'outfit', people: [groom.id, other.id], ...public2 });
+  readAlready(w, { day, text: `There was a card with a bell on it. ${bride.first} is marrying ${nm(groom)} on Sunday.`, ctx: { host: other.id + 1, groom: groom.id, bride: bride.id } });
+  say(!has('in the fountain') && has('bought a boat'), 'and so is the wedding that the letter asked him to, but not what else the groom has been doing');
+
+  clean();
+  const axes = 'The axes are still in their brown paper.';
+  put(`That's settled. ${axes} You were on the right side of it.`, { kind: 'notice' });
+  put(`${axes} The back rooms are as they were.`, { kind: 'raid', people: [], ...public2 });
+  const once = items(page(w));
+  for (const s of ['A dentist was robbed on the stairs of his own house.', 'A bakery was robbed on the avenue in the rain.']) put(`${s} Nobody on the street had seen anything at all.`, { kind: 'score', people: [], ...public2 });
+  say(once.length === 1 && once[0].more?.length === 1, 'the same news as a letter that was handed over and as a clipping is one story', once.map((x) => `${x.line} +${x.more?.length ?? 0}`).join(' | '));
+  say(items(page(w)).length === 3, 'and two robberies that nobody saw are two');
+
+  clean();
+  const poor = strangers.filter((p) => p.houseId !== me.houseId).slice(23, 27), was = w.troubles, word = () => page(w).runs.find((r) => r.key === 'word')?.line;
+  // (nobody has told him about the first of them)
+  w.troubles = poor.map((p, i) => ({ id: 900000 + i, kind: 'rent', who: p.id, cost: 10, v: 0, since: w.day - i, due: w.day + 20, heard: i !== 0 }));
+  put(`Word about ${nm(poor[1])} got as far as your kitchen. He is two months behind.`, { kind: 'trouble', head: `${poor[1].first} ${poor[1].last}: two months behind on the rent`, people: [poor[1].id], houses: [poor[1].houseId, me.houseId] });
+  say(word() === poor.slice(1, 3).map((p) => `${p.first} ${p.last}: two months behind on the rent.`).join(' ') && !has('as far as your kitchen') && paperMore(w, 'run:word').rows?.length === 1, 'whoever he has heard is in trouble is on one line, the newest two by name, with what he heard in its log', word());
+  w.troubles = []; w.day += 3; put(`${nm(poor[1])} has been put out on the sidewalk, with the beds.`, { kind: 'trouble', people: [poor[1].id], houses: [poor[1].houseId, me.houseId] });
+  const lost = word(); w.day += 20;
+  say(!!lost?.includes('on the sidewalk') && !word() && !has('on the sidewalk'), 'it says what became of him, for a while, and then it is gone', lost);
+  w.day -= 23; w.troubles = was;
 
   clean();
   const n = w.chronicle.length;
@@ -221,6 +248,8 @@ console.log(`A. the rules, one at a time (${edition})`);
   say(!page(w).stop && !host.summary()!.paused, 'and starting the clock again is all it takes to put it away');
   const mr = opening('Mr. Rossi took his whole family to St. Agatha’s. They stayed.');
   say(mr === 'Mr. Rossi took his whole family to St. Agatha’s', 'a line stops at the end of a sentence and not at "Mr."', mr);
+  const cry = opening('You answered, “Tell it to me again from the beginning. I liked the part with the goat.” He did.');
+  say(cry === 'You answered, “Tell it to me again from the beginning”', 'and what somebody says is in quotation marks at both ends, wherever it stops', cry);
   const left = [tally(['raid', 'raid', 'wedding', 'nobody_knows']), tally(['raid', 'wedding', 'birth']), tally(['raid', 'raid', 'wedding', 'birth', 'fire', 'fire'])];
   say(left.join(' | ') === 'two raids, a wedding and one other | a raid, a wedding and a birth | two raids, two fires and two others', 'what is left over is counted in words, two kinds at the most and the rest together', left.join(' | '));
 }
@@ -234,11 +263,12 @@ console.log(`B. a year inside, with the rounds on (${edition})`);
   jail(c, w.people[w.player.charId], 4, 'a payroll robbery');
   host.command({ c: 'rounds', on: true } as never);
   const seen = new Map<number, ChronicleEntry>(), from = w.nextId;
-  let most = 0, longest = 0, days = 0, ran = 0; const shown = new Set<string>(), lines = new Set<string>();
+  let most = 0, longest = 0, days = 0, ran = 0, troubled = 0; const shown = new Set<string>(), lines = new Set<string>();
   live(host, 365, () => {
     for (let i = w.chronicle.length - 1; i >= 0 && w.chronicle[i].id >= from; i--) seen.set(w.chronicle[i].id, w.chronicle[i]);
     if (!w.people[w.player.charId].inside || w.day % 5) return;
     const p = page(w); days++; most = Math.max(most, items(p).length); longest = Math.max(longest, words(p));
+    if (p.runs.some((y) => y.key === 'word')) troubled++;
     const r = p.runs.find((y) => y.key === 'rounds'); if (r) { ran++; lines.add(r.line); lint(slips, 'rounds', r.line); }
     for (const y of all(p)) shown.add(y.text);
   });
@@ -248,6 +278,7 @@ console.log(`B. a year inside, with the rounds on (${edition})`);
   say(ran >= days * 0.8, 'they have one line on the page all the while', `${ran} of ${days} pages, ${lines.size} wordings`);
   say(most <= 7, 'the page never has more than seven stories on it', `${most} at the most`);
   say(longest <= 260, 'and never more than 260 words before anything is unfolded', `${longest} at the most`);
+  say(!troubled, 'and he isn\'t asked to think about anybody\'s rent, when he can do nothing for them in there');
   const log = (paperMore(w, 'run:rounds').rows ?? []).map((r) => r.text);
   say(![...shown].some((t) => log.some((l) => l.length > 20 && t.includes(l))), 'nothing out of their log is on it');
 }
@@ -305,6 +336,25 @@ console.log(`D. a save from before the marks (${edition})`);
   for (const e of old.chronicle) delete e.told;
   const next = new SimHost(); next.load(old);
   say(!all(page(next.w!)).some((x) => x.text.includes('rounds of the yard')), 'an old save opens on a clean page', `${items(page(next.w!)).length} stories`);
+}
+
+// ---------------------------------------------------------------- E. every kind has a name
+
+console.log(`E. the names of things (${edition})`);
+{
+  /** What the player did himself, and what was done in his name, is never counted among the news. */
+  const his = new Set(['cheat', 'choice', 'delegated']), nameless = new Map<string, string>();
+  for (const f of readdirSync('src/sim', { recursive: true }) as string[]) {
+    if (!f.endsWith('.ts') || (edition === 'base' && f.startsWith('v2'))) continue;
+    const s = readFileSync(`src/sim/${f}`, 'utf8');
+    for (const m of s.matchAll(/\bchron\(/g)) {
+      const from = m.index! + m[0].length;
+      let at = from, deep = 1;
+      while (deep && at < s.length) { deep += s[at] === '(' ? 1 : s[at] === ')' ? -1 : 0; at++; }
+      for (const [, k] of (/\bkind: ([^,]+)/.exec(s.slice(from, at))?.[1] ?? '').replace(/[!=]== '\w+'/g, '').matchAll(/'([a-z_]+)'/g)) if (!KINDS[k] && !his.has(k)) nameless.set(k, f);
+    }
+  }
+  say(!nameless.size, 'every kind of news that is written anywhere has a name in paper/kinds.ts, or from paper.knows', [...nameless].map(([k, f]) => `${k} in ${f}`).join(', '));
 }
 
 if (report(slips)) failures++;

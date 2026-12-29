@@ -250,7 +250,9 @@ const THEN: Record<QuestionKey, Then> = {
 function headFor(w: World, q: Question, x: Names, text: string, yes: boolean): string | undefined {
   const d = QUESTIONS[q.k], first = opening(text).toLowerCase();
   if (!/^(it|they|he|she|there) /.test(first) && [x.a?.name, x.b?.name, x.n && nm(x.n), x.m && nm(x.m), x.v, x.h !== undefined && w.hoods[x.h].name].some((s) => s && first.includes(s.toLowerCase()))) return undefined;
-  return say(`${x.h === undefined || d.label.includes('{h}') ? d.label : `{h}: ${d.label.charAt(0).toLowerCase()}${d.label.slice(1)}`}? ${yes ? d.yes : d.no}`, w, x);
+  // ("Do they go after the Rossis? He goes after them" would have everybody asking who)
+  const answer = d.label.includes('{n}') ? yes ? d.yes : d.no : (yes ? d.yes : d.no).replace(/^He\b/, '{n}');
+  return say(`${x.h === undefined || d.label.includes('{h}') ? d.label : `{h}: ${d.label.charAt(0).toLowerCase()}${d.label.slice(1)}`}? ${answer}`, w, x);
 }
 export function settle(c: Ctx, q: Question, forced?: boolean) {
   const { w, rng } = c, t = town(w), x = namesOf(w, q), s = seatAt(w, q.seat); t.questions = t.questions.filter((y) => y !== q); for (const f of Object.values(work(w).faces)) if (f.q?.id === q.id) f.q = undefined;

@@ -124,7 +124,7 @@ function Run({ x, r }: { x: PaperRun; r: Reading }) {
     <div className="run">
       <p><b><Hover tip={<><h5>{x.label}</h5><div>{x.tip}</div></>}>{x.label}</Hover></b> <Worded text={typo(x.line)} terms={x.terms} /></p>
       <div className="when">
-        {x.log && <button type="button" className="plink" aria-expanded={open} onClick={() => r.fold(key, open)}>{open ? 'Fold it away' : 'Day by day'}</button>}
+        {x.log && <button type="button" className="plink" aria-expanded={open} onClick={() => r.fold(key, open)}>{open ? 'Fold it away' : x.log}</button>}
         {x.page && <To page={x.page} />}
       </div>
       {more?.rows && <dl className="log">{more.rows.map((l, i) => <div key={i}><dt>{l.head}</dt><dd>{typo(l.text)}</dd></div>)}</dl>}

@@ -84,7 +84,7 @@ const robbed: KindDef = {
       told: (z) => [`It came in a box with straw in it. ${ourHouse(z) ? 'Nobody in the house will throw away the box. Nobody will throw away the straw.' : `${z.who.first} has kept the box. ${He(z.who)} has kept the straw.`}`],
     },
   ],
-  worse: (_c, z) => (isYou(z) ? `Your ${goods(z)} was in a window on Carver Street for nine dollars. You went back with the nine dollars, and it had been sold.` : `${nm(z.who)}'s ${goods(z)} was in a window on Carver Street for nine dollars, and then one day it was not. ${He(z.who)} used to go past and look at it.`),
+  worse: (_c, z) => (isYou(z) ? `Your ${goods(z)} was in a window on Carver Street for nine dollars. You went back with the nine dollars, and it had been sold.` : `${nm(z.who)}'s ${goods(z)} was in a window on Carver Street for nine dollars. ${He(z.who)} used to go past and look at it, and then one day it was not there.`),
 };
 
 // ---------------------------------------------------------------- gone with a suitcase

@@ -297,8 +297,9 @@ export interface PaperItem {
 export interface PaperPart { key: string; title: string; tip: string; items: PaperItem[]; also?: string; none?: string }
 /** The way to a page: what the link says, and where on the page it leads. Any tab or fold there that goes by one of the names in `at` opens. */
 export interface PaperPage { key: string; label: string; at?: string[] }
-/** Something that runs by itself, in a line. `terms` are the words in it that have a helper, by their names in the glossary. */
-export interface PaperRun { key: string; label: string; tip: string; line: string; terms?: Record<string, string>; page?: PaperPage; log: boolean }
+/** Something that runs by itself, in a line. `terms` are the words in it that have a helper, by their names in the glossary, and `log` is what
+ *  the way into its log says, if it keeps one. */
+export interface PaperRun { key: string; label: string; tip: string; line: string; terms?: Record<string, string>; page?: PaperPage; log?: string }
 export interface PaperRow { head: string; text: string }
 export interface PaperView {
   lead?: PaperItem;

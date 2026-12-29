@@ -319,7 +319,7 @@ export function reconcile(c: Ctx, a: Person, b: Person, how: string) {
     chron(w, {
       kind: 'reconcile', text: rng.pick([
         `${nm(a)} and ${nm(b)} shook hands ${how}. It was noted who smiled.`,
-        `${nm(a)} sent word to ${nm(b)}, and they met ${how}. Whatever was between them is, for now, set down.`,
+        `${nm(a)} sent word to ${nm(b)} that it had gone on long enough. They met ${how}. Whatever was between them is, for now, set down.`,
       ]), people: [a.id, b.id], houses: [a.houseId, b.houseId], weight: 2, public: true,
     });
   }
@@ -356,7 +356,7 @@ export function revealSecret(c: Ctx, owner: Person, s: Secret, by: Person | unde
       // the spouse's own blood takes it personally too
       for (const k of closeKin(w, spouse)) if (isAlive(k) && k.id !== owner.id && k.sex === 'm') remember(w, k.id, lover.id, { kind: 'wound', act: 'affair', w: 30, victim: spouse.id });
       chron(w, {
-        kind: 'affair', head: publicly ? 'A scandal on the avenue' : undefined, text: rng.pick([
+        kind: 'affair', head: publicly ? `A scandal on the avenue: ${owner.first} ${owner.last} and ${lover.first} ${lover.last}` : undefined, text: rng.pick([
           `${nm(spouse)} found out about ${nm(owner)} and ${nm(lover)}. ${publicly ? 'So did everyone else.' : 'For now, only the family knows.'}`,
           `A letter in the wrong coat pocket. ${nm(spouse)} read it twice at the kitchen table. ${nm(lover)} has not been seen on ${his(spouse)} side of the street since.`,
         ]), people: [owner.id, lover.id, spouse.id], houses: [owner.houseId, lover.houseId], weight: publicly ? 3 : 2, public: publicly,
@@ -371,7 +371,7 @@ export function revealSecret(c: Ctx, owner: Person, s: Secret, by: Person | unde
       const men = closeKin(w, her).filter((k) => isAlive(k) && k.sex === 'm' && k.id !== him_.id && age(w, k) >= 16);
       for (const k of men) remember(w, k.id, him_.id, { kind: 'wound', act: 'courted_my_daughter', w: 38, victim: her.id });
       chron(w, {
-        kind: 'romance', head: publicly ? 'A scandal on the avenue' : undefined, text: rng.pick([
+        kind: 'romance', head: publicly ? `A scandal on the avenue: ${owner.first} ${owner.last} and ${lover.first} ${lover.last}` : undefined, text: rng.pick([
           `${nm(him_)} and ${nm(her)} were seen together where nobody was supposed to be looking. The men of ${her.last}'s house have been told. ${publicly ? 'So has everybody else.' : 'For now, only the family knows.'}`,
           `Somebody's aunt saw ${nm(her)} on the pier with ${nm(him_)}, and a piece of news does not stay in an aunt. ${publicly ? 'By Sunday it was in the church porch.' : 'It is being kept inside the house, for the moment.'}`,
         ]), people: [owner.id, lover.id], houses: [owner.houseId, lover.houseId], weight: publicly ? 3 : 2, public: publicly,

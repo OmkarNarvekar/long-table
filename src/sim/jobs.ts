@@ -1601,7 +1601,7 @@ function publicStory(w: World, job: Job, def: JobDef, take: number, result: Job[
   const h = w.hoods[job.hood]?.name ?? 'the city';
   const n = jobNoun(def.key).replace(/^the /, '');
   if (result === 'busted') return `Detectives were waiting in ${h} when men came for the ${n}. Arrests were made.`;
-  return `${cap(jobNoun(def.key))} in ${h}: ${take > 0 ? `$${take.toLocaleString()} gone, by the police estimate,` : 'nothing taken, by the police estimate,'} and no arrests. The detective bureau says it has leads. Nobody on ${h} believes it.`;
+  return `${cap(jobNoun(def.key))} in ${h}: ${take > 0 ? `$${take.toLocaleString()} gone, by the police estimate,` : 'nothing taken, by the police estimate,'} and no arrests. The detective bureau says it has leads. Nobody in ${h} believes it.`;
 }
 
 // ---------------------------------------------------------------- the rest of the city works too

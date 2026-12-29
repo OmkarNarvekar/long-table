@@ -768,7 +768,7 @@ pattern .g-cross { fill: none; stroke: var(--ink-3); stroke-width: .45; }
 .war-card, .crack-card { border-top: 2px solid var(--ink); margin-top: 26px; padding-top: 2px; }
 .crack-card { border-top-color: var(--law); }
 /* folds: the same ledger heading, but a button that opens and shuts the section under it */
-.fold { scroll-margin-top: 84px; /* (some pages have their tabs stuck to the top) */ }
+.fold, .landing { scroll-margin-top: 84px; /* (some pages have their tabs stuck to the top) */ }
 .fold-head { appearance: none; background: none; border: 0; border-bottom: 1px solid var(--rule); width: 100%; text-align: left; cursor: pointer; align-items: baseline; gap: 12px; }
 .fold-head:hover { color: var(--ink); }
 .fold-head:focus-visible { outline: 2px solid var(--blood); outline-offset: 2px; }
