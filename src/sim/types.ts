@@ -1,5 +1,6 @@
 import type { RngState } from './rng';
 import type { Twist } from './data/jobs';
+import type { ALL } from './data/rackets';
 import type { Score } from './heist/types';
 
 export type SkillKey = 'nerve' | 'cunning' | 'acumen' | 'presence' | 'discretion';
@@ -338,9 +339,8 @@ export interface Outfit {
   shaky?: { boss: number; until: number; size: number }; // a new boss of a big outfit, not yet trusted (schism.ts)
 }
 
-export type RacketKind = 'bootlegging' | 'numbers' | 'loansharking' | 'protection' | 'gambling' | 'hijacking' | 'docks' | 'blackmarket'
-  | 'construction' | 'carting' | 'narcotics' | 'labour' | 'fraud' | 'realestate'
-  | 'vending' | 'garment' | 'airport' | 'chop' | 'afterhours' | 'fish' | 'cigarettes' | 'parking' | 'bookmaking' | 'counterfeit';
+/** The rackets there are. The list is in data/rackets/index.ts. */
+export type RacketKind = (typeof ALL)[number]['key'];
 export type VenueKind = 'social_club' | 'bar' | 'candy_store' | 'bakery' | 'pier' | 'warehouse' | 'garage' | 'restaurant' | 'nightclub'
   | 'laundromat' | 'union_hall' | 'yard' | 'storefront' | 'track';
 
@@ -399,7 +399,7 @@ export interface HouseBook {
   hist: number[];                           // the last two years, month by month
   grade?: Partial<Record<import('./data/houses').Fit, number>>;   // how many times each has been done, when it is more than once
   goal?: import('./data/houses').Fit | 'grow';   // what the till is saving for; bought the month it can be
-  term?: string;                            // how the trade is worked, if it isn't the usual way (data/houses2.ts TERMS)
+  term?: string;                            // how the trade is worked, if it isn't the usual way (`terms` on the racket's sheet, data/rackets/)
   sides?: import('./data/houses2').Side[];  // what is earned on the side
   night?: number;                           // the day something else can be put on
   tried?: number;                           // the day the competition can be dealt with again

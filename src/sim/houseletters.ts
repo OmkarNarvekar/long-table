@@ -6,7 +6,8 @@ import { isAlive, P, skill, type Ctx } from './world';
 import { Cap, first, He, he, his, nm } from './text';
 import { infl } from './kit';
 import type { DecisionOption, Person, Venue } from './types';
-import { NAMES, SPORTING, type NameKind } from './data/houses';
+import { NAMES, type NameKind } from './data/houses';
+import { RACKETS } from './data/rackets';
 import { giveName, houseHooks, payFrom, sortOf } from './house';
 import { addHeat, moveSentiment } from './street';
 
@@ -43,7 +44,7 @@ const MATTERS: Matter[] = [
     },
   },
   {
-    key: 'sharp', title: 'A man who keeps winning', auto: 'out', when: (_c, v) => !!v.racket && SPORTING.includes(v.racket),
+    key: 'sharp', title: 'A man who keeps winning', auto: 'out', when: (_c, v) => !!v.racket && !!RACKETS[v.racket].sporting,
     text: (_c, v) => `There's a man at ${v.name} in a brown suit who has won eleven nights out of twelve. He tips the kid who brings the coffee. The regulars have noticed, and two of them have stopped sitting down when he does.`,
     opts: () => [opt('out', 'Walk him to the corner', 'Regulars up 6. A little heat on the place.'), opt('house', 'Let him play for the house', 'Trade is up for two months. Regulars down 10, once they work it out.'), opt('leave', 'Maybe he is lucky', 'Regulars down 5.')],
     run: (c, v, k) => {
