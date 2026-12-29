@@ -5,8 +5,7 @@ import { he, He } from '../text';
 import { director } from '../director';
 import { Notice } from '../cards/live';
 import { Inside } from './inside';
-import { evOpt as opt, raise, registerSpecs } from '../events';
-import { allowWait } from '../directors/window';
+import { evOpt as opt, raise } from '../events';
 import { die } from '../life';
 import { murder } from '../acts';
 import { mannerOf } from '../manner';
@@ -21,7 +20,7 @@ import { act as hourAct, finish as closeBooks, openHour, pass, playOut, send, SP
 import { deal, goalsNow, goalText, night, nightAct, playFix, startFix } from './fix';
 import { bossName, cap, carKey, grudge, inHole, makePen, muster, newKeeper, note, penOf, prisonOf, RIVALS, worst, youIn } from './kit';
 import { GOALS, type Goal, type Role } from './people';
-import { askRound, atTheGate, HOME_SPECS, homeMonthly, scar, tellMinder, whisperer } from './home';
+import { askRound, atTheGate, HOME_LETTERS, homeMonthly, scar, tellMinder, whisperer } from './home';
 import { gateHook } from '../prison';
 import type { CrewKey, Hour, Pen, Room, Spot } from './types';
 
@@ -229,5 +228,5 @@ const OWED = new Inside('pen_owed', {
 });
 /** He never played it out, so it went ahead without him. */
 const DONE = new Notice('pen_done', { stamp: 'THE YARD', art: 'bars', title: ({ x }) => GOALS[x.k as Goal]?.title ?? 'The night', words: ({ x }) => `You left it so long that it went ahead without you.\n\n${x.t}`, ok: 'So that was that' });
-export const PEN_LETTERS = [YARD, FIX, OWED, DONE];
-export function wirePen() { sought.call = (c, by) => { const pen = penOf(c.w); if (!pen) return false; callYard(c, by); return true; }; director.add(...PEN_LETTERS); registerSpecs({ ...HOME_SPECS }); allowWait('pen_minder', 20); allowWait('pen_visit', 15); allowWait('pen_friend', 40); gateHook.out = atTheGate; }
+export const PEN_LETTERS = [YARD, FIX, OWED, DONE, ...HOME_LETTERS];
+export function wirePen() { sought.call = (c, by) => { const pen = penOf(c.w); if (!pen) return false; callYard(c, by); return true; }; director.add(...PEN_LETTERS); gateHook.out = atTheGate; }

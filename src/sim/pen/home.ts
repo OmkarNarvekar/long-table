@@ -2,7 +2,13 @@
 // visiting room, the hole, the marks he takes home, who is waiting when the door opens, and who comes to find him afterwards.
 import { YEAR } from '../calendar';
 import { LAST } from '../data/names';
-import { evOpt as opt, raise, type EventSpec } from '../events';
+import { evOpt as opt, raise } from '../events';
+import type { Cast } from '../director';
+import { Later, NotePart } from '../directors/parts';
+import type { Outcome } from '../cards/card';
+import { EVENT } from '../cards/formula';
+import type { Stage } from '../cards/stage';
+import type { LiveDef } from '../cards/live';
 import { newHouseFor } from '../family';
 import { makePerson } from '../gen';
 import { MANNERS, type Manner } from '../manner';
@@ -17,6 +23,7 @@ import type { Raid } from '../corner/types';
 import { meOf } from '../prison/state';
 import { earnJuice } from '../prison/juice';
 import { fill, inHole, note, penOf, youIn } from './kit';
+import { Anybody, Inside, OldMan, Told, While } from './inside';
 import type { Pen } from './types';
 
 /** The day of a visit, by who had the chair. */
@@ -81,20 +88,29 @@ function mindRaid(c: Ctx, r: Raid, p: Person, how?: string) {
 /** Word of a raid, brought to him inside. */
 raidLetters.inside = (c: Ctx, op: number) => { if (minderOf(c.w) && penOf(c.w)?.biz !== 'auto' && youIn(c.w)) raise(c, 'pen_raid', { op }); };
 
-const raidSpec: EventSpec = {
-  title: (c) => anew(c, 'pen:rt', ['Word from the street', 'Somebody has been counting doors', 'A note in a sandwich']),
-  text: (c, x) => { const { w } = c, p = minderOf(w), r = raidOf(w, Number(x.op)), v = w.venues.find((q) => q.id === r?.venue); return !p || !r || !v ? 'It had blown over before the note reached you.' : `Somebody means to take ${v.name}. ${nm(p)} got a note in to you, inside a ham sandwich, and there's mustard on the important part.\n\n${He(p)} can do one thing about it before ${he(p)} hears from you again. What should ${he(p)} do?`; },
-  options: (c, x) => { const { w } = c, r = raidOf(w, Number(x.op)), p = minderOf(w); if (!r || !p) return [opt('ok', 'Eat the sandwich')]; standIn.id = p.id; try { const l = answers(w, r), g = (k: string, label: string) => { const d = l.find((y) => y.key === k); return d ? [{ ...opt(`m:${k}`, label, d.price ? `${d.hint} It would cost $${d.price}.` : d.hint), off: !!d.block || (!!d.price && me(w).wealth < d.price) }] : []; }; return [...g('men', 'Put a man in it at night'), ...g('copper', 'Get a policeman to stand outside'), ...g('pay', 'Pay them'), opt('his', `“You're there. I'm not.”`, `${He(p)} would do it ${his(p)} own way.`)]; } finally { standIn.id = undefined; } },
-  auto: () => 'his',
-  resolve: (c, x, key) => { const { w } = c, r = raidOf(w, Number(x.op)), p = minderOf(w); if (!r || !p) return 'It was a good sandwich.'; standIn.id = p.id; try { return mindRaid(c, r, p, key.startsWith('m:') ? key.slice(2) : undefined) || `${nm(p)} did what ${he(p)} could.`; } finally { standIn.id = undefined; } },
-};
-const minderSpec: EventSpec = {
-  title: (c) => anew(c, 'pen:mt', ['Who minds the corner?', 'Somebody has to sit in your chair', 'Your chair is empty']),
-  text: (c) => `They let you have one telephone call that nobody listens to, or so they say.\n\nPeople still come to your table in ${c.w.hoods[cornerOf(c.w).hood].name}. They stand about, and then they go home again. Somebody could sit there for you. He'd do it his own way, and the longer you're gone, the more of it would be his.`,
-  options: (c) => [...minders(c.w).map((p) => { const k = kinLabel(c.w, me(c.w), p); return opt(`p:${p.id}`, `${nm(p)}${k ? `, your ${k}` : ''}`, `${MANNERS[wayOf(p)].label}. ${MIND_LINE[wayOf(p)].replace(/He'd/g, `${He(p)}'d`)}`); }), opt('no', 'Nobody. Let them wait.', 'Nobody new would come, and a raid would have to be met by whoever was there.')],
-  auto: (c) => { const l = minders(c.w); return l.length ? `p:${l[0].id}` : 'no'; },
-  resolve: (c, _x, key) => { const p = key.startsWith('p:') ? P(c.w, Number(key.slice(2))) : undefined; return isAlive(p) ? appoint(c.w, p) : 'You said to put the chairs up on the tables.'; },
-};
+/** A note about a raid. If it has blown over before he reads it, there is still the sandwich. */
+class Sandwich extends Inside {
+  constructor(id: string, def: LiveDef<Pen>) { super(id, def); }
+  protected matter(s: Stage) { const r = raidOf(s.w, Number(s.x.op)); return r && minderOf(s.w) && s.w.venues.some((q) => q.id === r.venue) ? super.matter(s) : undefined; }
+  protected get over() { return { title: 'An old matter', words: 'It had blown over before the note reached you.', ok: 'Eat the sandwich' }; }
+  resolve(c: Ctx, x: Cast, key: string) { return this.matter(this.stage(c, x)) ? super.resolve(c, x, key) : 'It was a good sandwich.'; }
+}
+const RAID = new Sandwich('pen_raid', {
+  stamp: 'TROUBLE COMING', art: 'envelope',
+  title: ({ c }) => anew(c, 'pen:rt', ['Word from the street', 'Somebody has been counting doors', 'A note in a sandwich']),
+  words: ({ w, x }) => { const p = minderOf(w)!, r = raidOf(w, Number(x.op))!, v = w.venues.find((q) => q.id === r.venue)!; return `Somebody means to take ${v.name}. ${nm(p)} got a note in to you, inside a ham sandwich, and there's mustard on the important part.\n\n${He(p)} can do one thing about it before ${he(p)} hears from you again. What should ${he(p)} do?`; },
+  choices: ({ w, x }) => { const r = raidOf(w, Number(x.op))!, p = minderOf(w)!; standIn.id = p.id; try { const l = answers(w, r), g = (k: string, label: string) => { const d = l.find((y) => y.key === k); return d ? [{ ...opt(`m:${k}`, label, d.price ? `${d.hint} It would cost $${d.price}.` : d.hint), off: !!d.block || (!!d.price && me(w).wealth < d.price) }] : []; }; return [...g('men', 'Put a man in it at night'), ...g('copper', 'Get a policeman to stand outside'), ...g('pay', 'Pay them'), opt('his', `“You're there. I'm not.”`, `${He(p)} would do it ${his(p)} own way.`)]; } finally { standIn.id = undefined; } },
+  auto: 'his',
+  chosen: ({ c, w, x }, _pen, key) => { const r = raidOf(w, Number(x.op))!, p = minderOf(w)!; standIn.id = p.id; try { return mindRaid(c, r, p, key.startsWith('m:') ? key.slice(2) : undefined) || `${nm(p)} did what ${he(p)} could.`; } finally { standIn.id = undefined; } },
+});
+const MINDER = new Inside('pen_minder', {
+  stamp: 'YOUR TABLE', art: 'telephone', waits: 20,
+  title: ({ c }) => anew(c, 'pen:mt', ['Who minds the corner?', 'Somebody has to sit in your chair', 'Your chair is empty']),
+  words: ({ w }) => `They let you have one telephone call that nobody listens to, or so they say.\n\nPeople still come to your table in ${w.hoods[cornerOf(w).hood].name}. They stand about, and then they go home again. Somebody could sit there for you. He'd do it his own way, and the longer you're gone, the more of it would be his.`,
+  choices: ({ w }) => [...minders(w).map((p) => { const k = kinLabel(w, me(w), p); return opt(`p:${p.id}`, `${nm(p)}${k ? `, your ${k}` : ''}`, `${MANNERS[wayOf(p)].label}. ${MIND_LINE[wayOf(p)].replace(/He'd/g, `${He(p)}'d`)}`); }), opt('no', 'Nobody. Let them wait.', 'Nobody new would come, and a raid would have to be met by whoever was there.')],
+  auto: ({ w }) => { const l = minders(w); return l.length ? `p:${l[0].id}` : 'no'; },
+  chosen: ({ w }, _pen, key) => { const p = key.startsWith('p:') ? P(w, Number(key.slice(2))) : undefined; return isAlive(p) ? appoint(w, p) : 'You said to put the chairs up on the tables.'; },
+});
 
 // ---------------------------------------------------------------- one chair
 
@@ -125,11 +141,14 @@ export function visit(c: Ctx, k: Caller): string {
   const t = fill(anew(c, `pen:v:${k}`, SEEN[k]), who ? { n: nm(who), he: he(who), his: his(who), him: him(who), He: He(who) } : {});
   note(w, t); return `${t}${k === 'mind' ? '\n\nYou can tell him how to go about it, on the Yard page, under Outside.'.replace('him', m ? him(m) : 'him') : ''}`;
 }
-const visitSpec: EventSpec = {
-  title: (c) => anew(c, 'pen:vt', ['One chair', 'Visiting day', 'Sunday, from two till three']),
-  text: (c) => { const h = homeOne(c.w), pen = penOf(c.w), n = pen?.missed ?? 0; return `${anew(c, 'pen:vx', ['There\'s one chair on the other side of the glass, and it\'s screwed to the floor.', 'You\'ve shaved. Everybody has shaved. It\'s the only day that the place smells of soap.', 'They\'re all in the corridor. The guard has a list, and there\'s room on it for one.'])} Who do you see?${h && n >= 2 ? `\n\n${nm(h)} has come ${n === 2 ? 'twice' : 'time after time'} now, and gone home again.` : ''}`; },
-  options: (c) => callers(c.w).map((x) => opt(x.k, x.label, x.hint)), auto: (c) => usual(c.w), resolve: (c, _x, key) => visit(c, key as Caller),
-};
+const VISIT = new Inside('pen_visit', {
+  stamp: 'VISITING DAY', art: 'bars', waits: 15,
+  title: ({ c }) => anew(c, 'pen:vt', ['One chair', 'Visiting day', 'Sunday, from two till three']),
+  words: ({ c, w }, pen) => { const h = homeOne(w), n = pen.missed ?? 0; return `${anew(c, 'pen:vx', ['There\'s one chair on the other side of the glass, and it\'s screwed to the floor.', 'You\'ve shaved. Everybody has shaved. It\'s the only day that the place smells of soap.', 'They\'re all in the corridor. The guard has a list, and there\'s room on it for one.'])} Who do you see?${h && n >= 2 ? `\n\n${nm(h)} has come ${n === 2 ? 'twice' : 'time after time'} now, and gone home again.` : ''}`; },
+  choices: ({ w }) => callers(w).map((x) => opt(x.k, x.label, x.hint)),
+  auto: ({ w }) => usual(w),
+  chosen: ({ c }, _pen, key) => visit(c, key as Caller),
+});
 /** Left to himself he goes round them, and starts at home. */
 const usual = (w: World): Caller => { const v = penOf(w)?.visits ?? {}; return callers(w).map((x, i) => ({ k: x.k, n: (v[x.k] ?? 0) + i / 10 })).sort((a, b) => a.n - b.n)[0].k; };
 
@@ -141,20 +160,25 @@ const DARK: Record<string, [string, string, string[]]> = {
   arms: ['Do your press-ups', 'It\'s something to do, and you\'d come out stronger than you went in.', ['You did four hundred. Then you did them again, because you\'d lost count.', 'Your arms shook so much that you spilled the soup. You did fifty more, and licked the floor.']],
   still: ['Lie there and give them nothing', 'The guards would lose interest in you.', ['He looks through the slot every hour. By Thursday he\'d started saying good night.', 'You were so quiet that somebody came in to see if you had died. He said that he was sorry to have bothered you.']],
 };
-const holeSpec: EventSpec = {
-  title: (c) => anew(c, 'pen:ht', ['The dark', 'Nine feet by five', 'You can hear your own eyes']),
-  text: (c) => anew(c, 'pen:hx', ['There\'s no light, and no bed. There\'s a pipe, a slot and a bucket. You\'ve found all the corners. There are four.', 'It could be Tuesday. The soup comes at what you\'ve decided is noon. Somebody a long way off is singing, and he only knows half of it.', 'You lay and listened to the footsteps. The heavy one is on nights. The one who drags his foot is kind, and he leaves the slot open a minute longer than he ought to.']) + '\n\nYou\'ve got nothing except time. What do you do with it?',
-  options: () => Object.keys(DARK).map((k) => opt(k, DARK[k][0], DARK[k][1])), auto: () => 'arms',
-  resolve: (c, _x, k) => {
-    const { w, rng } = c, pen = penOf(w), pl = youIn(w), d = DARK[k]; if (!pen || !pl || !d) return 'They let you out.';
-    const my = meOf(pl.inside!); let more = '';
-    if (k === 'pipe') pen.heard = true;
-    if (k === 'arms') { pl.health = Math.min(100, pl.health + 9); earnJuice(w, pl, 'hole_arms', 3); }
-    if (k === 'still') my.scrut = Math.max(0, my.scrut - 22);
-    if (k === 'voice') { pen.voice = (pen.voice ?? 0) + 1; if (pen.voice >= 2 && pen.crews.me.men.length < 7) { pen.voice = 0; const used = new Set(Object.values(pen.crews).flatMap((x) => x.men.map((m) => m.n))), n = rng.pick(LAST.irish.filter((x) => !used.has(x))); pen.crews.me.men.push({ id: ++pen.nid, n }); more = ` His name is ${n}. When you're both out he walks across the yard and stands next to you, and that's that.`; } }
-    const t = anew(c, `pen:h:${k}`, d[2]) + more; note(w, t); return t;
-  },
-};
+/** What he does with it, and what he has to say for it afterwards. */
+function inTheDark({ c, w, rng }: Stage, k: string): string {
+  const pen = penOf(w)!, pl = youIn(w)!, my = meOf(pl.inside!); let more = '';
+  if (k === 'pipe') pen.heard = true;
+  if (k === 'arms') { pl.health = Math.min(100, pl.health + 9); earnJuice(w, pl, 'hole_arms', 3); }
+  if (k === 'still') my.scrut = Math.max(0, my.scrut - 22);
+  if (k === 'voice') { pen.voice = (pen.voice ?? 0) + 1; if (pen.voice >= 2 && pen.crews.me.men.length < 7) { pen.voice = 0; const used = new Set(Object.values(pen.crews).flatMap((x) => x.men.map((m) => m.n))), n = rng.pick(LAST.irish.filter((x) => !used.has(x))); pen.crews.me.men.push({ id: ++pen.nid, n }); more = ` His name is ${n}. When you're both out he walks across the yard and stands next to you, and that's that.`; } }
+  const t = anew(c, `pen:h:${k}`, DARK[k][2]) + more; note(w, t); return t;
+}
+const HOLE = new Told('pen_hole', {
+  stamp: 'THE HOLE', art: 'bars', waits: null,
+  formula: new While((s) => !!youIn(s.w) && !!penOf(s.w)), gone: 'They let you out.',
+  // the man on the other side of the wall, and the one at the slot
+  cast: { man: new Later({ sex: 'm' }) },
+  title: ['The dark', 'Nine feet by five', 'You can hear your own eyes'],
+  words: ['There\'s no light, and no bed. There\'s a pipe, a slot and a bucket. You\'ve found all the corners. There are four.', 'It could be Tuesday. The soup comes at what you\'ve decided is noon. Somebody a long way off is singing, and he only knows half of it.', 'You lay and listened to the footsteps. The heavy one is on nights. The one who drags his foot is kind, and he leaves the slot open a minute longer than he ought to.'].map((t) => `${t}\n\nYou've got nothing except time. What do you do with it?`),
+  answers: Object.fromEntries(Object.entries(DARK).map(([k, [say, hint, ends]]) => [k, { say, hint, ends }])),
+  auto: 'arms',
+}, { act: inTheDark });
 /** Every day that he is inside: only the dark has days in it. */
 export function penDaily(c: Ctx) {
   const { w } = c, pen = penOf(w), pl = youIn(w); if (!pen || !pl || w.player.auto || pen.biz === 'auto') return;
@@ -187,60 +211,133 @@ export function atTheGate(c: Ctx, p: Person, how: string) {
   if (m) raise(c, 'pen_back', { who: m.id });
   else if (k?.minder) k.minder = undefined;
 }
-const gateSpec: EventSpec = {
-  title: (c) => anew(c, 'pen:gt', ['The gate', 'Out', 'Your own shoes']),
-  text: (c, x) => {
-    const { w } = c, h = P(w, Number(x.home)), m = P(w, Number(x.mind)), left = P(w, Number(x.left)), old = oldMan(w), who: string[] = [], y = Number(x.years);
-    if (h) who.push(`${nm(h)} is there, in ${his(h)} good coat, holding yours. ${He(h)} says that you've got thin, and then ${he(h)} fixes your collar for much longer than it needs.`);
-    if (x.old && old) who.push(`There's a car across the road with its engine running. ${nm(old)} sent it. The driver has got out and taken his hat off.`);
-    if (m) who.push(`${nm(m)} has brought your chair. ${He(m)} thought that you'd laugh.`);
-    if (!who.length) who.push(`There's nobody there. There's a bus stop, and a dog.${left ? ` You'd written to ${nm(left)} with the date.` : ''}`);
-    return `They give you back your watch, which has stopped, and ${y >= 5 ? 'a suit that belonged to a younger man' : 'your own shoes'}.${x.keys ? ' Behind you, all along the wall, men are banging on the windows.' : ''}\n\n${who.join('\n\n')}`;
+/** Who is on the pavement: the old man if he has been seen to, and the date only matters when nobody is. */
+function atTheDoor({ w }: Ctx, x: Cast): Cast {
+  const here = (id: number | string | undefined) => isAlive(P(w, Number(id))), pa = Number(x.old) ? oldMan(w)?.id ?? '' : '';
+  const alone = !here(x.home) && pa === '' && !here(x.mind);
+  return { pa, why: alone ? 1 : '', left: alone ? x.left : '' };
+}
+const out = (clothes: string) => `They give you back your watch, which has stopped, and ${clothes}.[keys:1? Behind you, all along the wall, men are banging on the windows.|]\n\n[home? {home.full} is there, in {home.his} good coat, holding yours. {home.He} says that you've got thin, and then {home.he} fixes your collar for much longer than it needs.]\n\n[pa? There's a car across the road with its engine running. {pa.full} sent it. The driver has got out and taken his hat off.]\n\n[mind? {mind.full} has brought your chair. {mind.He} thought that you'd laugh.]\n\n[why? There's nobody there. There's a bus stop, and a dog.] [left? You'd written to {left.full} with the date.]`;
+const GATE = new Told('pen_gate', {
+  stamp: 'THE GATE', art: 'car', waits: null,
+  formula: EVENT,
+  cast: { home: new Anybody(), left: new Anybody(), mind: new Anybody(), pa: new OldMan(), old: new NotePart(() => 0), keys: new NotePart(() => 0), years: new NotePart(() => 0), why: new NotePart(() => '', true) },
+  title: ['The gate', 'Out', 'Your own shoes'],
+  words: [[(s) => s.n('years') >= 5, out('a suit that belonged to a younger man')], [(s) => s.n('years') < 5, out('your own shoes')]],
+  answers: {
+    home: {
+      if: 'home', say: 'Go home with {home.him}', hint: 'There\'s supper.',
+      does: [(s) => { const h = s.p('home'); s.you.health = Math.min(100, s.you.health + 12); if (h) remember(s.w, h.id, s.you.id, { kind: 'bond', act: 'visit_seen', w: 12 }); }],
+      ends: 'You couldn\'t sleep. The bed was too soft, and nobody counted you. About four in the morning you went and lay on the floor, and somebody put a blanket over you and didn\'t say anything.',
+    },
+    old: {
+      if: 'pa', say: 'Get into the car', hint: '{pa.full} would like to look at you.',
+      does: [({ w, you }) => { you.standing = Math.min(100, you.standing + 5); cornerOf(w).env.credit = Math.min(100, cornerOf(w).env.credit + 10); gift(w, 160); }],
+      ends: '[pa? {pa.full} looked at you for some time, and then held your face in both hands. “You never said a word,” {pa.he} said. There was an envelope under the plate, and nobody mentioned it.]',
+    },
+    corner: {
+      say: 'Walk down your own street', hint: 'Let them see that you\'re back.', does: [({ w }) => deed(w, { love: 5, show: 3 })],
+      ends: 'You only meant to walk to the end of it. The barber came out with the towel still over his arm. By the time you got to the corner there were thirty people behind you, and somebody had put a loaf under each of your arms.',
+    },
+    walk: {
+      say: 'Just walk', hint: 'It\'s been a long time since you went further than a wall.', does: [({ w, you }) => { you.health = Math.min(100, you.health + 5); deed(w, { self: 3 }); }],
+      ends: 'You walked until it got dark, and then you kept on, because nobody had told you to come in.',
+    },
   },
-  options: (c, x) => { const h = P(c.w, Number(x.home)), old = oldMan(c.w); return [...(h ? [opt('home', `Go home with ${him(h)}`, 'There\'s supper.')] : []), ...(x.old && old ? [opt('old', 'Get into the car', `${nm(old)} would like to look at you.`)] : []), opt('corner', 'Walk down your own street', 'Let them see that you\'re back.'), opt('walk', 'Just walk', 'It\'s been a long time since you went further than a wall.')]; },
-  auto: (_c, x) => (Number(x.home) >= 0 ? 'home' : 'corner'),
-  resolve: (c, x, key) => {
-    const { w } = c, pl = me(w), h = P(w, Number(x.home)), old = oldMan(w);
-    if (key === 'home' && h) { pl.health = Math.min(100, pl.health + 12); remember(w, h.id, pl.id, { kind: 'bond', act: 'visit_seen', w: 12 }); return 'You couldn\'t sleep. The bed was too soft, and nobody counted you. About four in the morning you went and lay on the floor, and somebody put a blanket over you and didn\'t say anything.'; }
-    if (key === 'old' && old) { pl.standing = Math.min(100, pl.standing + 5); cornerOf(w).env.credit = Math.min(100, cornerOf(w).env.credit + 10); return `${nm(old)} looked at you for some time, and then held your face in both hands. “You never said a word,” ${he(old)} said. There was an envelope under the plate, and nobody mentioned it.${gift(w, 160)}`; }
-    if (key === 'corner') { deed(w, { love: 5, show: 3 }); return 'You only meant to walk to the end of it. The barber came out with the towel still over his arm. By the time you got to the corner there were thirty people behind you, and somebody had put a loaf under each of your arms.'; }
-    pl.health = Math.min(100, pl.health + 5); deed(w, { self: 3 }); return 'You walked until it got dark, and then you kept on, because nobody had told you to come in.';
-  },
+  auto: (s) => (s.n('home') >= 0 ? 'home' : 'corner'),
+}, { now: atTheDoor });
+const gift = (w: World, n: number) => earn(w, era(w, n), 'an envelope, the day you came home');
+/** Whoever is in his chair, and is still there to be asked to get out of it. */
+const seated = (s: Stage) => s.there('who') && !!s.w.player.corner?.minder;
+const owns = (lo: number, hi = 101) => (s: Stage) => seated(s) && s.n('own') >= lo && s.n('own') < hi;
+/** He gets out of it, one way or another. */
+const rise = ({ w }: Stage) => { w.player.corner!.minder = undefined; };
+const thanks = (s: Stage, t: number) => remember(s.w, s.p('who')!.id, s.you.id, { kind: 'debt', act: 'table_helped', w: t });
+const handsOver = (s: Stage, line: string) => { const kept = s.n('kept'); if (kept) earn(s.w, kept, `${line} ${nm(s.p('who'))}`); };
+const GETS_UP: Outcome = {
+  does: [(s) => { deed(s.w, { fear: 7 }); handsOver(s, 'taken back from'); }],
+  ends: 'It went quiet. You\'d spent all that time in a place where you learn how to stand, and {who.he} hadn\'t. {who.He} got up.[kept? {who.He} left $\{kept} on the table without being asked.|]',
 };
-const gift = (w: World, n: number) => { earn(w, era(w, n), 'an envelope, the day you came home'); return ''; };
-const backSpec: EventSpec = {
-  title: (c, x) => { const p = P(c.w, Number(x.who)); return p ? `${nm(p)} is in your chair` : 'Your chair'; },
-  text: (c, x) => { const { w } = c, p = P(w, Number(x.who)), m = w.player.corner?.minder; if (!p || !m) return 'It was empty, and somebody had dusted it.'; const n = m.own; return n >= 65 ? `${nm(p)} doesn't get up. There are four men behind ${him(p)} that you've never seen before.\n\n“We've made some changes,” ${he(p)} says. ${m.kept ? 'You can see some of the changes. They\'re on his fingers.'.replace('his', his(p)) : ''}` : n >= 35 ? `${nm(p)} gets up, but not at once.\n\n“They're used to me now,” ${he(p)} says. “I've been two years learning their names. I thought that maybe there'd be something in it for me.”`.replace('two years', w.day - m.since > 500 ? 'years' : 'months') : `${nm(p)} is standing up before you're through the door. The book is on the table, with a pencil in it, and every page is added up.\n\n“It's all there,” ${he(p)} says. “I never sat in the good chair.” There's dust on it.`; },
-  options: (c, x) => { const { w } = c, p = P(w, Number(x.who)), m = w.player.corner?.minder; if (!p || !m) return [opt('ok', 'Sit down')]; const pr = era(w, 150); return [{ ...opt('pay', `Give ${him(p)} $${pr}, in front of people`, 'He\'d be proud of it.'.replace('He', He(p))), off: purse(w) < pr }, ...(m.own >= 35 ? [opt('share', 'Let him keep what he\'s made'.replace('him', him(p)).replace('he', he(p)), 'You\'d get the chair and nothing that went with it.'), opt('out', `“Get up.”`, m.own >= 65 ? 'It could go badly. He has got friends in the room.'.replace('He', He(p)) : 'He\'d get up. He\'d remember it.'.replace(/He/g, He(p)))] : [opt('thank', 'Shake his hand'.replace('his', his(p)), 'And sit down in the good chair.')])]; },
-  auto: (c) => ((c.w.player.corner?.minder?.own ?? 0) >= 35 ? 'share' : 'thank'),
-  resolve: (c, x, key) => {
-    const { w, rng } = c, p = P(w, Number(x.who)), k = w.player.corner, m = k?.minder, pl = me(w); if (!p || !k || !m) return 'You sat down.';
-    k.minder = undefined; const kept = Math.round(m.kept), good = (t: number) => remember(w, p.id, pl.id, { kind: 'debt', act: 'table_helped', w: t });
-    if (key === 'pay') { spend(w, era(w, 150), `to ${nm(p)}, for minding your corner`); good(14); if (kept) earn(w, kept, `handed over by ${nm(p)}`); return `${He(p)} counted it later, where nobody could see.${kept ? ` In the morning there was a cigar box on your table with $${kept} in it, and no note.` : ''} ${He(p)}'d do it again.`; }
-    if (key === 'thank') { good(6); if (kept) earn(w, kept, `handed over by ${nm(p)}`); return 'You sat down. It creaked in the same place.'; }
-    if (key === 'share') { good(10); p.wealth += kept; deed(w, { love: 2, fear: -3 }); return `“That's fair,” ${he(p)} said. Everybody in the room thought that it was more than fair, and some of them were working out what they might ask for.`; }
-    const ok = m.own < 65 || rng.chance(Math.min(0.85, 0.35 + skill(pl, 'nerve') * 0.03));
-    remember(w, p.id, pl.id, { kind: 'humiliation', act: 'table_refused', w: 14 });
-    if (ok) { deed(w, { fear: 7 }); if (kept) earn(w, kept, `taken back from ${nm(p)}`); return `It went quiet. You'd spent all that time in a place where you learn how to stand, and ${he(p)} hadn't. ${He(p)} got up.${kept ? ` ${He(p)} left $${kept} on the table without being asked.` : ''}`; }
-    pl.health = Math.max(10, pl.health - 14); pl.standing = Math.max(0, pl.standing - 4); deed(w, { fear: -5 }); return `${He(p)} didn't get up. One of the four walked you to the door, with your arm up behind your back, and told you to come again when you'd rested. You came again on the Thursday, early, with a chair leg. You've got your corner. You've got a cracked rib as well, and people know about both.`;
+const BACK = new Told('pen_back', {
+  stamp: 'YOUR TABLE', art: 'table', waits: null,
+  formula: new While(seated), gone: 'You sat down.',
+  cast: { who: new Anybody(), own: new NotePart(() => 0, true), kept: new NotePart(() => '', true), long: new NotePart(() => '', true), price: new NotePart(() => 0) },
+  title: [[seated, '{who.full} is in your chair'], [(s) => !seated(s), 'Your chair']],
+  words: [
+    [(s) => !seated(s), 'It was empty, and somebody had dusted it.'],
+    [owns(65), '{who.full} doesn\'t get up. There are four men behind {who.him} that you\'ve never seen before.\n\n“We\'ve made some changes,” {who.he} says. [kept? You can see some of the changes. They\'re on {who.his} fingers.|]'],
+    [owns(35, 65), '{who.full} gets up, but not at once.\n\n“They\'re used to me now,” {who.he} says. “I\'ve been [long?years|months] learning their names. I thought that maybe there\'d be something in it for me.”'],
+    [owns(0, 35), '{who.full} is standing up before you\'re through the door. The book is on the table, with a pencil in it, and every page is added up.\n\n“It\'s all there,” {who.he} says. “I never sat in the good chair.” There\'s dust on it.'],
+  ],
+  answers: {
+    ok: { if: (s) => !seated(s), say: 'Sit down', ends: 'You sat down.' },
+    pay: {
+      if: seated, say: 'Give {who.him} $\{price}, in front of people', hint: '{who.He}\'d be proud of it.',
+      does: [rise, (s) => { spend(s.w, s.n('price'), `to ${nm(s.p('who'))}, for minding your corner`); thanks(s, 14); handsOver(s, 'handed over by'); }],
+      ends: '{who.He} counted it later, where nobody could see.[kept? In the morning there was a cigar box on your table with $\{kept} in it, and no note.|] {who.He}\'d do it again.',
+    },
+    share: {
+      if: owns(35), say: 'Let {who.him} keep what {who.he}\'s made', hint: 'You\'d get the chair and nothing that went with it.',
+      does: [rise, (s) => { thanks(s, 10); s.p('who')!.wealth += s.n('kept'); deed(s.w, { love: 2, fear: -3 }); }],
+      ends: '“That\'s fair,” {who.he} said. Everybody in the room thought that it was more than fair, and some of them were working out what they might ask for.',
+    },
+    out: {
+      if: owns(35), say: '“Get up.”',
+      hint: [[owns(65), 'It could go badly. {who.He} has got friends in the room.'], [(s) => !owns(65)(s), '{who.He}\'d get up. {who.He}\'d remember it.']],
+      does: [rise, (s) => remember(s.w, s.p('who')!.id, s.you.id, { kind: 'humiliation', act: 'table_refused', w: 14 })],
+      goes: [
+        { when: (s) => s.n('own') < 65, ...GETS_UP },
+        { odds: (s) => Math.min(0.85, 0.35 + skill(s.you, 'nerve') * 0.03), ...GETS_UP },
+        {
+          does: [({ w, you }) => { you.health = Math.max(10, you.health - 14); you.standing = Math.max(0, you.standing - 4); deed(w, { fear: -5 }); }],
+          ends: '{who.He} didn\'t get up. One of the four walked you to the door, with your arm up behind your back, and told you to come again when you\'d rested. You came again on the Thursday, early, with a chair leg. You\'ve got your corner. You\'ve got a cracked rib as well, and people know about both.',
+        },
+      ],
+    },
+    thank: {
+      if: owns(0, 35), say: 'Shake {who.his} hand', hint: 'And sit down in the good chair.',
+      does: [rise, (s) => { thanks(s, 6); handsOver(s, 'handed over by'); }],
+      ends: 'You sat down. It creaked in the same place.',
+    },
   },
-};
-const friendSpec: EventSpec = {
-  title: (c, x) => anew(c, 'pen:ft', [`${x.n} is standing outside`, `“You said to look you up”`]),
-  text: (c, x) => `${x.n} has been across the road since the morning, in a suit that they gave him at the gate. ${LATER[String(x.r)]?.[1] ?? ''}\n\n“I wasn't sure that you'd know me,” he says, “with a hat on.”`,
-  options: (c) => { const pr = era(c.w, 60); return [opt('work', '“Come in. You\'re working for me.”', 'He\'d take any post that you gave him, at any place of yours, and he\'d remember why.'), { ...opt('money', `Give him $${pr} and a train ticket`, 'It would square it.'), off: purse(c.w) < pr }, opt('no', '“That was in there.”', 'He\'d go. People would hear of it.')]; },
-  auto: () => 'work',
-  resolve: (c, x, key) => {
-    const { w, rng } = c, n = String(x.n);
-    if (key === 'money') { spend(w, era(w, 60), `a train ticket for ${n}`); deed(w, { love: 2 }); return `He looked at it. “I've got a sister in the country,” he said. “I always said I had. I might go and see if it's true.”`; }
-    if (key === 'no') { deed(w, { self: 4, love: -3 }); return 'He nodded for a while. “No,” he said. “That\'s right.” He shook your hand, and he had gone before you\'d thought of anything else to say.'; }
-    const her = ((Object.keys(LAST) as Heritage[]).find((h) => LAST[h].includes(n)) ?? 'anglo'), hood = cornerOf(w).hood, house = newHouseFor(c, her, hood), sk = (LATER[String(x.r)]?.[0] ?? 'nerve') as 'nerve';
-    const p = makePerson(c, { sex: 'm', age: rng.int(27, 46), heritage: her, houseId: house.id, last: n, hood, tier: 'full', role: x.r === 'clerk' ? 'clerk' : x.r === 'mate' ? 'enforcer' : 'runner' }); house.name = n; house.head = p.id;
-    p.skills[sk] = Math.min(18, Math.max(12, p.skills[sk] + 4)); gainTrait(w, p, 'didtime', 'inside, with you'); remember(w, p.id, me(w).id, { kind: 'bond', act: 'did_time_with', w: 24 }); cornerOf(w).won[p.id] = w.day + 12 * YEAR; deed(w, { friends: 5, love: 2 });
-    chron(w, { kind: 'action', text: `${nm(p)}, who did time with you, came to live on your street.`, people: [me(w).id, p.id], houses: [me(w).houseId], weight: 1, public: false });
-    return `${nm(p)} came in and stood with ${his(p)} back to the wall, where ${he(p)} could see both doors. You were standing there too. It took a minute for either of you to notice.\n\nHe lives on your street now. ${He(p)}'d say yes to any post you offered ${him(p)}.`;
+  auto: (s) => (s.n('own') >= 35 ? 'share' : 'thank'),
+}, {
+  now: ({ w }, x) => { const m = w.player.corner?.minder; return { own: m?.own ?? 0, kept: Math.round(m?.kept ?? 0) || '', long: m && w.day - m.since > 500 ? 1 : '', price: era(w, 150), who: x.who }; },
+  shut: (s, key) => key === 'pay' && purse(s.w) < s.n('price'),
+});
+
+/** He has come in off the pavement, and lives here now. */
+function takeOn(s: Stage) {
+  const { c, w, rng, x } = s, n = String(x.n);
+  const her = ((Object.keys(LAST) as Heritage[]).find((h) => LAST[h].includes(n)) ?? 'anglo'), hood = cornerOf(w).hood, house = newHouseFor(c, her, hood), sk = (LATER[String(x.r)]?.[0] ?? 'nerve') as 'nerve';
+  const p = makePerson(c, { sex: 'm', age: rng.int(27, 46), heritage: her, houseId: house.id, last: n, hood, tier: 'full', role: x.r === 'clerk' ? 'clerk' : x.r === 'mate' ? 'enforcer' : 'runner' }); house.name = n; house.head = p.id;
+  p.skills[sk] = Math.min(18, Math.max(12, p.skills[sk] + 4)); gainTrait(w, p, 'didtime', 'inside, with you'); remember(w, p.id, me(w).id, { kind: 'bond', act: 'did_time_with', w: 24 }); cornerOf(w).won[p.id] = w.day + 12 * YEAR; deed(w, { friends: 5, love: 2 });
+  chron(w, { kind: 'action', text: `${nm(p)}, who did time with you, came to live on your street.`, people: [me(w).id, p.id], houses: [me(w).houseId], weight: 1, public: false });
+  x.man = p.id;
+}
+const FRIEND = new Told('pen_friend', {
+  stamp: 'FROM INSIDE', art: 'street', waits: 40,
+  formula: EVENT,
+  cast: { n: new NotePart(() => ''), r: new NotePart(() => ''), man: new Later({ sex: 'm' }), price: new NotePart(() => 0) },
+  title: ['{n} is standing outside', '“You said to look you up”'],
+  words: `{n} has been across the road since the morning, in a suit that they gave him at the gate. ${Object.entries(LATER).map(([k, [, t]]) => `[r:${k}? ${t}|]`).join('')}\n\n“I wasn't sure that you'd know me,” he says, “with a hat on.”`,
+  answers: {
+    work: {
+      say: '“Come in. You\'re working for me.”', hint: 'He\'d take any post that you gave him, at any place of yours, and he\'d remember why.', does: [takeOn],
+      ends: '{man.full} came in and stood with {man.his} back to the wall, where {man.he} could see both doors. You were standing there too. It took a minute for either of you to notice.\n\nHe lives on your street now. {man.He}\'d say yes to any post you offered {man.him}.',
+    },
+    money: {
+      say: 'Give him $\{price} and a train ticket', hint: 'It would square it.',
+      does: [(s) => { spend(s.w, s.n('price'), `a train ticket for ${s.x.n}`); deed(s.w, { love: 2 }); }],
+      ends: 'He looked at it. “I\'ve got a sister in the country,” he said. “I always said I had. I might go and see if it\'s true.”',
+    },
+    no: {
+      say: '“That was in there.”', hint: 'He\'d go. People would hear of it.', does: [({ w }) => deed(w, { self: 4, love: -3 })],
+      ends: 'He nodded for a while. “No,” he said. “That\'s right.” He shook your hand, and he had gone before you\'d thought of anything else to say.',
+    },
   },
-};
+  auto: 'work',
+}, { now: ({ w }) => ({ price: era(w, 60) }), shut: (s, key) => key === 'money' && purse(s.w) < s.n('price') });
 
 /** Every month: the visits and the empty chair while he is in, and after that whoever has got out behind him. */
 export function homeMonthly(c: Ctx) {
@@ -262,4 +359,4 @@ export function tellMinder(w: World, way: string): string {
 /** Somebody who has been out of the yard tells him what is coming, before he goes. */
 export const whisperer = (pen: Pen) => pen.keepers.find((x) => (x.role === 'guard' || x.role === 'medic' || x.role === 'priest') && (x.warm >= 2 || x.st === 'owes'));
 export const askRound = (w: World): boolean => { const pen = penOf(w); if (!pen) return false; if (!whisperer(pen)) { if (pen.smokes < 2) return false; pen.smokes -= 2; } pen.heard = true; return true; };
-export const HOME_SPECS: Record<string, EventSpec> = { pen_minder: minderSpec, pen_raid: raidSpec, pen_visit: visitSpec, pen_hole: holeSpec, pen_gate: gateSpec, pen_back: backSpec, pen_friend: friendSpec };
+export const HOME_LETTERS = [MINDER, RAID, VISIT, HOLE, GATE, BACK, FRIEND];
