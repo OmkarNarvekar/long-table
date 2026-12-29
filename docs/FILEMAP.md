@@ -605,9 +605,9 @@ sim/heist/after.ts [396] What a night comes to. Who got home and who was carried
 sim/heist/build.ts [158] From a job on the board to a building a man can walk about in: which plan it is, what is in it and what that is worth, who
 sim/heist/deeds.ts [191] The things that can happen on the night, one at a time: a noise, a call to the precinct, a man tied to a chair, a shot. The
 sim/heist/env.ts [142] What every rule of the night has in its hands: the place, the men, the clock and the night's own dice. The night never
-sim/heist/index.ts [290] A score from the day it is taken on to the day the money is divided. The board offers it; taking it on opens a file; the men
+sim/heist/index.ts [291] A score from the day it is taken on to the day the money is divided. The board offers it; taking it on opens a file; the men
 sim/heist/kerb.ts [109] The street scores: a man with a bag, or a car with one in the back, is coming down the road, and somebody has to choose the
-sim/heist/letters.ts [180] The letters of a score: the word the men bring back, the night itself, and what comes of it in the weeks after: a capo who
+sim/heist/letters.ts [297] The letters of a score: the word the men bring back, the night itself, and what comes of it in the weeks after: a capo who
 sim/heist/lines.ts [151] The words of the night that are not a question: what the crew sees and says while the clock runs. A line is a template.
 sim/heist/night.ts [950] The night itself: a clock that runs while the men work. Each turn of it the people in the building walk where they walk, the
 sim/heist/plans.ts [373] The ten places a score can happen in, drawn as plans: a hundred wide, and no taller than fits above the buttons on a phone.
