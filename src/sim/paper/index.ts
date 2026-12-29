@@ -78,12 +78,12 @@ export const paper = {
 
 const short = (w: World, day: number) => { const t = dateOf(day), m = MONTHS[t.m].slice(0, 3), d = t.d, y = t.y; return y === dateOf(w.day).y ? `${m} ${d}` : `${m} ${y}`; };
 const ABBR = /(?:^|\s)(?:St|Mr|Mrs|Dr|Fr|No|Jr|Sr|Lt|Capt|Sgt|Det|Gen|Ave|[A-Z])\.$/;
+/** Where each sentence of a piece of writing ends. */
+export const stops = (text: string): number[] => [...text.matchAll(/[.!?]["”’']?(?=\s|$)/g)].map((m) => m.index! + m[0].length).filter((at) => !ABBR.test(text.slice(0, at)));
 /** The first sentence of a piece of writing, or the first two when the first says next to nothing ("Election night."). */
 export function opening(text: string, most = 96): string {
   let end = 0;
-  for (const m of text.matchAll(/[.!?]["”’']?(?=\s|$)/g)) {
-    const at = m.index! + m[0].length, soFar = text.slice(0, at);
-    if (ABBR.test(soFar)) continue;
+  for (const at of stops(text)) {
     if (end && at > most) break;
     end = at;
     if (at >= 36) break;
@@ -101,6 +101,14 @@ export function lineOf(w: World, e: Pick<ChronicleEntry, 'kind' | 'head' | 'text
   return e.head ? e.head.replace(/\.$/, '') : opening(e.text);
 }
 
+/** Whether a line says who somebody is, so that a word after it would be taken to be about him. A surname alone may be his outfit's or
+ *  his brother's, and a first name may be another man's: it counts when nobody else's surname comes after it. */
+function saysWho(w: World, e: ChronicleEntry, line: string, p: Person): boolean {
+  if (line.includes(`${p.first} ${p.last}`) || line.includes(nm(p))) return true;
+  const at = line.indexOf(p.first);
+  if (at >= 0 && !/^(\p{L}| \p{Lu})/u.test(line.slice(at + p.first.length))) return true;
+  return e.people[0] === p.id && line.includes(p.last) && !Object.values(w.outfits).some((o) => o.name.includes(p.last) && line.includes(o.name));
+}
 /** Everybody the story names, so that a name in it is the way to his page. Nobody who is in it and not named: the paper doesn't know. */
 function namedIn(w: World, pl: Person, e: ChronicleEntry): NamedRef[] {
   const out: NamedRef[] = [];
@@ -141,10 +149,12 @@ function circleOf(w: World, pl: Person, house: Set<number>): Map<number, Near> {
   }
   return m;
 }
+/** It is only talked about in his own house. */
+const within = (pl: Person, e: ChronicleEntry) => !e.public && e.houses.includes(pl.houseId);
 /** How near a clipping is, and the person who makes it so. Only who is named in it counts: that a man of his had a hand in something
  *  the paper has not worked out is not for the paper to give away. */
 function nearness(w: World, pl: Person, circle: Map<number, Near>, e: ChronicleEntry): { near: number; by?: Person; why?: string } {
-  const o = outfitOf(w, pl), own = !e.public && e.houses.includes(pl.houseId);
+  const o = outfitOf(w, pl), own = within(pl, e);
   // (what is only talked about in his own house is told in first names)
   const named = (p: Person) => e.text.includes(nm(p)) || (own && e.text.includes(p.first));
   let near = e.people.includes(pl.id) ? 5 : own ? 3 : o && e.outfit === o.id ? 2 : 0;
@@ -222,13 +232,28 @@ function layOut(w: World, pl: Person, house: Set<number>): { parts: Map<string, 
 }
 const partOf = (x: Story) => PARTS.find((p) => p.takes(x.near));
 const withMore = (w: World, pl: Person, it: PaperItem, more: ChronicleEntry[]): PaperItem => ({ ...it, more: more.length ? more.sort((a, b) => b.id - a.id).map((e) => item(w, pl, e)) : undefined });
+/** There is one of him, and no need of his name. */
+const ONLY_ONE = /^the |^your (late )?(father|mother|wife|husband|capo)$/;
 /** Whoever the story opens with, if it names him. */
 const leading = (w: World, e: ChronicleEntry): Person | undefined => { const p = w.people[e.people[0]]; return p && e.text.includes(nm(p)) ? p : undefined; };
 function toItem(w: World, pl: Person, x: Story, lead = false): PaperItem {
-  const named = (p: Person) => x.line.includes(p.last) || x.line.includes(p.first), first = lead || x.near >= 2 ? leading(w, x.e) : undefined;
-  // the words are about whoever the line names. When the one who brings it close to home is only in the story, they say his name first
-  const who = x.by ?? (first && named(first) ? first : undefined), tag = tagOf(w, pl, who, x.why, x.near >= 2);
-  return withMore(w, pl, item(w, pl, x.e, tag && who && !named(who) ? `${nm(who)}, ${tag}` : tag), x.more);
+  const named = (p: Person) => saysWho(w, x.e, x.line, p), first = lead || x.near >= 2 ? leading(w, x.e) : undefined;
+  // what is only talked about in his own house needs nobody to bring it close to home
+  const who = x.by && (named(x.by) || !within(pl, x.e)) ? x.by : first && named(first) ? first : undefined, tag = tagOf(w, pl, who, x.why, x.near >= 2);
+  // the words are taken to be about whoever the line names. When the one who brings it close to home is only in the story, they say so
+  const words = !tag || !who || named(who) ? tag : `${ONLY_ONE.test(tag) ? tag : `${nm(who)}, ${tag},`} is in the story`;
+  return withMore(w, pl, { ...item(w, pl, x.e, words), ...(lead && brief(w, x)) }, x.more);
+}
+/** A story this long is shown whole at the head of the page. A longer one stops at the end of a sentence, after about so much of it. */
+const WHOLE = 260, ENOUGH = 210;
+/** What is shown under the headline before it is pressed: nothing that the headline has just said, and as far as whoever it names. */
+function brief(w: World, x: Story): Pick<PaperItem, 'brief' | 'cut'> {
+  const text = x.e.text.startsWith(x.line) ? x.e.text.slice(x.line.length).replace(/^[.\s]+/, '') : x.e.text;
+  if (text.length <= WHOLE) return { brief: text };
+  const ends = stops(text), about = x.e.people.map((id) => w.people[id]).filter((p) => p && x.line.includes(`${p.first} ${p.last}`)).map((p) => text.indexOf(nm(p)));
+  const upTo = Math.min(Math.max(...about, 0), ENOUGH * 1.6), end = ends.find((at) => at > upTo) ?? text.length;
+  const at = Math.max(end, ...ends.filter((n) => n <= ENOUGH));
+  return { brief: text.slice(0, at), cut: at < text.length };
 }
 const newest = (a: Story, b: Story) => b.e.day - a.e.day || b.e.id - a.e.id;
 
@@ -255,12 +280,14 @@ export function tally(kinds: string[]): string {
   return bits.length > 1 ? `${bits.slice(0, -1).join(', ')} and ${bits[bits.length - 1]}` : bits[0] ?? '';
 }
 
+/** Days a story can be at the head of the page: what is close to home, and what has happened to strangers. */
+const AT_HEAD = [45, 21];
 /** The story at the head of the page, if there is one worth it: something serious close to home, which comes before what happens to
  *  strangers, or else the front page of the city. */
 function leadOf(parts: Map<string, Story[]>, w: World): Story | undefined {
   const pull = (x: Story) => x.score + (x.near >= 2 ? 1 : 0);
   let best: Story | undefined;
-  for (const list of parts.values()) for (const x of list) if (w.day - x.e.day <= 45 && (x.e.weight >= 4 || (x.e.weight >= 3 && x.near >= 2)) && (!best || pull(x) > pull(best))) best = x;
+  for (const list of parts.values()) for (const x of list) if (w.day - x.e.day <= AT_HEAD[x.near >= 2 ? 0 : 1] && (x.e.weight >= 4 || (x.e.weight >= 3 && x.near >= 2)) && (!best || pull(x) > pull(best))) best = x;
   return best;
 }
 /** What each part has room for, and what it hasn't. The story at the head of the page has taken one line of its own part's room. */
@@ -326,13 +353,22 @@ export function paperMore(w: World, key: string): PaperMore {
   return some(rest.slice(0, UNFOLDED).map((x) => toItem(w, pl, x)), rest.length);
 }
 
+const wordsOf = (s: string) => new Set(s.toLowerCase().match(/[\p{L}\p{N}’']+/gu));
+/** Whether what he has read says what a clipping opens with, in nearly the same words and whatever their order. A few words are no proof. */
+function saysIt(read: Set<string>, e: ChronicleEntry): boolean {
+  const l = [...wordsOf(opening(e.text, 400))];
+  return l.length >= 8 && l.filter((x) => read.has(x)).length >= l.length * 0.9;
+}
 /** The player has just put down a letter, and what it told him is old news: whatever was written up lately in the same words, and what was
  *  written on the same day of the same business, between him and nobody but the people in the letter. */
-export function readAlready(w: World, letter: Pick<Decision, 'day' | 'text'>) {
-  const me = w.people[w.player.charId], inIt = (id: number) => id === me?.id || (!!w.people[id] && letter.text.includes(nm(w.people[id])));
+export function readAlready(w: World, letter: Pick<Decision, 'day' | 'text'>, reply = '') {
+  const me = w.people[w.player.charId], read = wordsOf(`${letter.text} ${reply}`), inIt = (id: number) => id === me?.id || (!!w.people[id] && letter.text.includes(nm(w.people[id])));
+  /** It happened to him, or behind the door to somebody who was talking about him. Something the whole city talks about is news all the same. */
+  const hisOwn = (e: ChronicleEntry) => !!me && (!e.public || e.weight <= 2) && (e.people.includes(me.id) || (!e.public && e.text.includes(nm(me))));
   for (let i = w.chronicle.length - 1; i >= 0; i--) {
     const e = w.chronicle[i];
     if (w.day - e.day > 45) return;
-    if (letter.text.includes(e.text.slice(0, 50)) || (!e.public && e.day === letter.day && e.people.some((id) => id !== me?.id) && e.people.every(inIt) && !!me && (e.people.includes(me.id) || e.text.includes(nm(me))))) e.told = true;
+    if (e.told) continue;
+    if (letter.text.includes(e.text.slice(0, 50)) || saysIt(read, e) || (e.day === letter.day && hisOwn(e) && e.people.some((id) => id !== me?.id) && e.people.every(inIt))) e.told = true;
   }
 }

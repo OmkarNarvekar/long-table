@@ -33,12 +33,19 @@ function start(path = 'soldier') {
   host.command({ c: 'new', opts: { seed, path, heritage: 'italian' } as never });
   return { host, w: host.w!, c: host.c! };
 }
+/** Every run of ten words in what the letters have said, and in the reply to each, with the letter: enough to know the same telling by. */
+const read = new Map<string, { said: string; day: number }>();
+const tens = (s: string) => { const l = s.toLowerCase().match(/[\p{L}\p{N}’']+/gu) ?? []; return l.slice(9).map((_, i) => l.slice(i, i + 10).join(' ')); };
+/** The letter that has lately said what a clipping opens with: the same words, about the same people and places. */
+const saidBy = (text: string, now: number) => { const s = opening(text, 400), names = s.match(/\p{Lu}[\p{L}’']+/gu) ?? []; return tens(s).map((t) => read.get(t)).find((l) => l && now - l.day <= 45 && names.every((n) => l.said.includes(n))); };
 /** Answers whatever is waiting the way somebody would who only wants to get on. */
 function clear(host: SimHost) {
   const w = host.w!;
   for (let g = 0; w.pending.length && g < 60; g++) {
-    const d = w.pending[0], o = d.options.find((x) => !x.off) ?? d.options[0];
-    if (o) host.command({ c: 'decide', id: d.id, key: o.key }); else w.pending.shift();
+    const d = w.pending[0], o = d.options.find((x) => !x.off) ?? d.options[0], text = d.text;
+    if (!o) { w.pending.shift(); continue; }
+    const said = `${text} ${host.command({ c: 'decide', id: d.id, key: o.key }) || ''}`;
+    for (const t of tens(said)) read.set(t, { said, day: w.day });
   }
   if (w.player.talk) host.command({ c: 'talk_close' });
   if (w.player.room) host.command({ c: 'room', op: 'close' });
@@ -84,6 +91,13 @@ console.log(`A. the rules, one at a time (${edition})`);
   put('Your aunt has a new hat.', { people: [me.id], weight: 1 });
   readAlready(w, { day, text: `There was a knock. ${nm(brother)} wanted the keys, and he had his hat in his hand.` });
   say(!has('keys to the store') && has('a new hat'), 'once he has answered the letter, what was written of it the same day is old news');
+  put('The Dock Street men and the Tallow Street men are at war over what somebody\'s brother did, and what somebody\'s father will not forget.', { kind: 'war', people: [], houses: [], weight: 4, public: true });
+  put('The Tallow Street men have taken a lease on a bakery, and nobody knows what they want with the ovens.', { kind: 'outfit', people: [], houses: [], weight: 4, public: true });
+  put(`${nm(strangers[2])} took ${nm(me)} by the collar in front of four people.`, { kind: 'slap', people: [strangers[2].id, me.id], weight: 2, public: true });
+  readAlready(w, { day, text: `${nm(strangers[2])} looks at your hand as if there was something on it.` });
+  say(!has('by the collar'), 'and so is what was done to him in front of people, when the letter was about that');
+  readAlready(w, { day, text: 'January 1921. The Tallow Street men and the Dock Street men are at war over what somebody\'s brother did, and what somebody\'s father will not forget. You will want to move your mother.' });
+  say(!has('will not forget') && has('a lease on a bakery'), 'and so is what the whole city was told in the same words, whichever name came first');
 
   clean();
   const n = w.chronicle.length;
@@ -139,8 +153,24 @@ console.log(`A. the rules, one at a time (${edition})`);
   clean();
   put(`Somebody emptied a loft on the avenue, and ${nm(brother)} was seen that night with a new coat.`, { kind: 'score', head: 'Fur loft emptied', people: [brother.id], houses: [], weight: 2, public: true });
   put(`There was a peace dinner. ${nm(strangers[16])} and ${nm(me)} embraced at the door.`, { kind: 'sitdown', head: 'Peace at last', people: [strangers[16].id, me.id], houses: [me.houseId], weight: 2, public: true });
+  const rival = Object.values(w.outfits).find((x) => !x.dissolved && x.id !== me.outfitId && isAlive(w.people[x.boss!]) && x.name.includes(w.people[x.boss!].last)), chief = rival && w.people[rival.boss!];
+  if (rival && chief) {
+    remember(w, me.id, chief.id, { kind: 'wound', act: 'beat_me', w: 90 });
+    put(`${nm(chief)} was sent a cake by the harbour police.`, { kind: 'sitdown', head: `Trouble at the pier for ${rival.name}`, people: [chief.id], houses: [], weight: 2, public: true });
+  }
   const tags = page(w).parts.find((x) => x.key === 'home')!.items.map((i) => `${i.line}: ${i.tag ?? 'no tag'}`).sort().join(' | ');
-  say(tags.includes(`Fur loft emptied: ${nm(brother)}, `) && tags.includes('Peace at last: no tag'), 'who somebody is follows a line that names him, and a line that does not names him first', tags);
+  say(/Fur loft emptied: (your \w+|[^|]*, your \w+,) is in the story/.test(tags) && tags.includes('Peace at last: no tag'), 'when a line doesn\'t name whoever brings it close to home, it says that he is in the story', tags);
+  if (rival && chief) say(tags.includes(`for ${rival.name}: ${nm(chief)}, `), 'and an outfit that is called after somebody is not him', chief.last);
+
+  clean();
+  const dead = strangers[17], far = 'The bells rang for early Mass, and the baker had his shutters half up. '.repeat(4);
+  put(`${far}The man in the doorway was ${nm(dead)}. ${'Nobody on the street had heard a thing. '.repeat(6)}`, { kind: 'murder', head: `${dead.first} ${dead.last} killed`, people: [dead.id], houses: [], weight: 5, public: true });
+  const lead = page(w).lead;
+  say(!!lead?.brief?.includes(nm(dead)) && !!lead.cut && lead.brief.length < lead.text.length, 'as much of the lead story is shown as it takes to come to whoever is in the headline', lead ? `${lead.brief?.length} of ${lead.text.length}` : 'no lead');
+  clean();
+  put(`${nm(dead)} was shot at the opera, in a box he had not paid for. The tenor went on to the end of the act.`, { kind: 'outfit', people: [dead.id], houses: [], weight: 5, public: true });
+  const plain = page(w).lead;
+  say(!!plain && !plain.headed && plain.brief === 'The tenor went on to the end of the act.' && !plain.cut, 'and what the headline has said is not said again under it', plain ? `${plain.line} | ${plain.brief}` : 'no lead');
 
   clean();
   const boss = strangers[14], heir = strangers[15];
@@ -223,9 +253,11 @@ console.log(`B. a year inside, with the rounds on (${edition})`);
 const unknown = new Map<string, number>();
 for (const as of ['soldier', 'boss', 'handed over'] as const) {
   console.log(`C. two years as ${as === 'handed over' ? 'a boss with everything handed over' : `a ${as}`} (${edition})`);
+  read.clear();
   const { host, w } = start();
   live(host, 20);
   if (as !== 'soldier') host.command({ c: 'cheat', cmd: { op: 'rank', rank: 'boss' } } as never);
+  if (as === 'boss') { clear(host); host.command({ c: 'cheat', cmd: { op: 'war' } } as never); }
   if (as === 'handed over') host.command({ c: 'delegate', set: { table: true, street: true, war: true, commission: true, factions: true, notices: true, seats: true, law: true } } as never);
   const bad: string[] = [], pages = { n: 0, words: 0, most: 0, blank: 0, ms: 0, cut: 0, lines: 0 };
   const known = new Set<string>(), cuts: string[] = [];
@@ -242,6 +274,7 @@ for (const as of ['soldier', 'boss', 'handed over'] as const) {
       if (e && !KINDS[e.kind]) unknown.set(e.kind, (unknown.get(e.kind) ?? 0) + 1);
       if (!x.line.trim() || x.line.length > 110) bad.push(`a line of ${x.line.length} letters: ${x.line.slice(0, 80)}`);
       if (known.has(`${x.id}`)) continue;
+      if (saidBy(x.text, w.day)) bad.push(`a letter had said it already: ${x.line}`);
       known.add(`${x.id}`); pages.lines++; if (x.line.endsWith('…')) { pages.cut++; cuts.push(x.line); }
       lint(slips, 'line', x.line); if (/[—–]/.test(x.line)) bad.push(`a dash: ${x.line}`);
     }

@@ -25,7 +25,7 @@ function Story({ x }: { x: PaperItem }) {
     <div className="story">
       <p><Named link text={x.text} who={x.who} seen={seen} fmt={typo} /></p>
       {more.map((m) => <p key={m.id}><span className="when">{m.when}</span> <Named link text={m.text} who={m.who} seen={seen} fmt={typo} /></p>)}
-      {x.more && x.more.length > more.length && <p><ToRecord at={['record']}>There is more of it in the Chronicle</ToRecord></p>}
+      {x.more && x.more.length > more.length && <p><ToRecord at={['record', 'whole']}>There is more of it in the Chronicle</ToRecord></p>}
     </div>
   );
 }
@@ -41,14 +41,14 @@ function Item({ x, open, toggle }: { x: PaperItem; open: boolean; toggle: () => 
     </li>
   );
 }
-/** The story at the head of the page. A long one is cut at the end of a sentence until it is pressed. */
+/** The story at the head of the page, with the start of it under the headline until it is pressed. A headline that is only the first words
+ *  of the story has the names in it that lead somewhere, and gives way to the whole of it. */
 function Lead({ x, open, toggle }: { x: PaperItem; open: boolean; toggle: () => void }) {
-  const cut = Math.max(x.text.lastIndexOf('. ', 210), x.text.lastIndexOf('? ', 210)) + 1, short = x.text.length > 260 && cut > 60 ? x.text.slice(0, cut) : x.text;
-  const rest = short !== x.text || !!x.more?.length;
+  const seen = new Set<number>(), short = x.brief ?? x.text, rest = x.cut || !!x.more?.length;
   return (
     <article className={`lead${open ? ' open' : ''}`}>
-      <h4>{typo(x.line)}</h4>
-      {open ? <Story x={x} /> : <div className="story"><p><Named link text={short} who={x.who} fmt={typo} /></p></div>}
+      {(x.headed || !open) && <h4>{x.headed ? typo(x.line) : <Named link text={x.line} who={x.who} seen={seen} fmt={typo} />}</h4>}
+      {open ? <Story x={x} /> : short && <div className="story"><p><Named link text={short} who={x.who} seen={seen} fmt={typo} /></p></div>}
       <div className="when"><span>{[x.when, x.tag].filter(Boolean).join(' · ')}</span>{rest && <button type="button" className="plink" aria-expanded={open} onClick={toggle}>{open ? 'Less' : x.more?.length ? `The whole story, ${x.more.length + 1} parts` : 'The whole story'}</button>}</div>
     </article>
   );
@@ -114,7 +114,7 @@ function Part({ p, r }: { p: PaperPart; r: Reading }) {
       {empty && p.none && <p className="none">{p.none}</p>}
       {p.also && <button type="button" className="also" aria-expanded={open} onClick={() => r.fold(p.key, open)}>{open ? 'Fold it away' : typo(p.also)}</button>}
       {more?.items && <Items where={`${p.key}+`} list={more.items} r={r} />}
-      <Left n={more?.left} at={['record']} />
+      <Left n={more?.left} at={['record', 'whole']} />
     </section>
   );
 }

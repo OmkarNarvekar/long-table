@@ -57,8 +57,8 @@ function Record() {
   const [filter, setFilter] = useState<Filter>('all');
   const [limit, setLimit] = useState(150);
   const [jobs, setJobs, showJobs] = useJobNotes();
-  // the way here from "What you did" on the Morning Paper: his own doings, the everyday ones with them
-  useSpot(['did'], () => { setFilter('mine'); showJobs(); });
+  // the ways here from the Morning Paper: his own doings, or all of it, and either way with the everyday ones that it counted
+  useSpot(['did', 'whole'], (k) => { if (k === 'did') setFilter('mine'); showJobs(); });
   const entries = useQuery<ChronicleView[]>({ q: 'chronicle', limit, mineOnly: filter === 'mine', minWeight: filter === 'front' ? 3 : undefined, noJobs: !jobs }, [filter, limit, jobs]);
   if (!entries) return <Loading what="Pulling the clippings" />;
   const byYear = new Map<number, ChronicleView[]>();

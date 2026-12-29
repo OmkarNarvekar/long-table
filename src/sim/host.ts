@@ -362,7 +362,7 @@ export class SimHost {
     if (!this.w || !this.c) return undefined;
     switch (cmd.c) {
       // a letter answered: the clock goes back to the slowest speed, so the next month does not arrive before it is read
-      case 'decide': { const d = this.w.pending.find((x) => x.id === cmd.id); const r = resolveDecision(this.c, cmd.id, cmd.key) ?? ''; if (d) { this.speed = 1; this.reading = !!r; readAlready(this.w, d); } return r; }
+      case 'decide': { const d = this.w.pending.find((x) => x.id === cmd.id); const r = resolveDecision(this.c, cmd.id, cmd.key) ?? ''; if (d) { this.speed = 1; this.reading = !!r; readAlready(this.w, d, r); } return r; }
       case 'act': return performAction(this.c, cmd.key, cmd.target, cmd.opt);
       case 'sit': return openSitdown(this.c, cmd.who, { place: cmd.place }) ?? '';
       case 'say': { say(this.c, cmd.key, cmd.sub); return talkView(this.w); }

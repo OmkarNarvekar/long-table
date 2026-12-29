@@ -281,6 +281,9 @@ export interface PaperItem {
   /** The line is a headline of its own, and not the first words of the story. */
   headed: boolean;
   text: string;
+  /** At the head of the page only: as much of the story as is shown under the headline before it is pressed, and whether there is more. */
+  brief?: string;
+  cut?: boolean;
   when: string;
   /** 0 this week, 1 this month, 2 before that. */
   age: 0 | 1 | 2;
