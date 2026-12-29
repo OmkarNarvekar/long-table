@@ -24,7 +24,7 @@ import { fundCovers, kitAfterJob, kitEffect, onWeekly, owns } from './kit';
 import { CAUTION, MAX_CAUTIONS, stack, type Caution } from './data/cautions';
 import { members, rankValue } from './outfits';
 import { ext, rules } from './ext';
-import { agree, nm, first, he, him, his, He, numberWord, Cap } from './text';
+import { an, agree, nm, first, he, him, his, He, numberWord, Cap } from './text';
 import { jobDeathLine, jobPlace, type Scene } from './deaths';
 
 const me = (w: World) => w.people[w.player.charId];
@@ -1055,7 +1055,7 @@ export function beatText(w: World, job: Job): { title: string; text: string; opt
     facts.good = fxWords(o.ok);
     if (o.bad) facts.bad = fxWords(o.bad);
     if (o.who) facts.because = `Open to ${o.who.id === pl.id ? 'you' : first(o.who)} because ${o.who.id === pl.id ? 'you are' : `${he(o.who)} is`} ${TRAITS[o.trait!]?.label.toLowerCase() ?? o.trait}.`;
-    return { ...o, label: fill(o.label), hint: fill(o.hint) + (o.role && roles.has(o.role) ? ` You have ${ROLE_LABEL[o.role]}.` : o.role ? ` You have no ${ROLE_LABEL[o.role]}.` : ''), why, facts };
+    return { ...o, label: fill(o.label), hint: fill(o.hint) + (o.role && roles.has(o.role) ? ` You have ${o.role === 'muscle' ? '' : `${an(ROLE_LABEL[o.role])} `}${ROLE_LABEL[o.role]}.` : o.role ? ` You have no ${ROLE_LABEL[o.role]}.` : ''), why, facts };
   });
   const so = job.sure ? `\n\nThere is about ${soFar(w, job)} in it so far, before anybody is paid.` : '';
   return { title: b.title, text: `${labelOf(job)}, ${w.hoods[job.hood]?.name ?? ''}.\n\n${rules.scene(w, job, b.key, fill(b.text))}${so}`, opts };
