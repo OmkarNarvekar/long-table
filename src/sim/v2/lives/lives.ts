@@ -13,16 +13,18 @@ import { BANK_LETTERS } from './bank/letters';
 import { FIRM } from './build/build';
 import { HALL } from './hall/hall';
 import { HALL_LETTERS } from './hall/letters';
+import { PRESS } from './press/press';
+import { PRESS_LETTERS } from './press/letters';
 import { BUILD_LETTERS } from './build/letters';
 import type { Life } from './kit';
 
-export const LIVES = [BANK, FIRM, HALL] as unknown as Life[];
+export const LIVES = [BANK, FIRM, HALL, PRESS] as unknown as Life[];
 export const lifeOf = (w: World): Life | undefined => LIVES.find((l) => l.holds(w));
 export const inLife = (w: World): boolean => !!lifeOf(w)?.on(w);
 /** He lives like that, and he's in nobody's outfit. */
 export const ownLife = (w: World): Life | undefined => LIVES.find((l) => l.own(w));
 const NOT_HIS: StandIn = { takes: (c, s) => !!ownLife(c.w) && CROOKED.test(s.id) };
-const LETTERS = [...BANK_LETTERS, ...BUILD_LETTERS, ...HALL_LETTERS];
+const LETTERS = [...BANK_LETTERS, ...BUILD_LETTERS, ...HALL_LETTERS, ...PRESS_LETTERS];
 
 /** Whoever comes after him. */
 class NextOne extends Live<Life> { protected matter(s: Stage) { const l = LIVES.find((x) => x.key === s.x.life), b = l?.of(s.w); return b && b.who !== s.w.player.charId ? l : undefined; } }

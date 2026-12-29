@@ -12,12 +12,13 @@ import '../bigday/bigday.css';
 import './lives.css';
 import { Morning, Run } from './BankNow';
 import { Strike } from './HallNow';
+import { Night } from './PressNow';
 
 export interface Now { kind: string; refs: Record<number, PersonRef> }
 /** What every one of them is given: the view, a way to do something, and a way out. */
 export interface Play<V> { v: V & { refs: Record<number, PersonRef> }; go: <R = unknown>(arg: unknown, noise?: string) => Promise<R | undefined>; home: () => Promise<void>; busy: boolean; pace: { current: Pace }; snd: ReactNode }
-const PLAYS: Record<string, (p: Play<never>) => ReactNode> = { morning: Morning as never, run: Run as never, strike: Strike as never };
-const LABEL: Record<string, string> = { morning: 'Tuesday morning', run: 'The day that they came for it', strike: 'The strike' }, TUNE: Record<string, string> = { run: 'press' };
+const PLAYS: Record<string, (p: Play<never>) => ReactNode> = { morning: Morning as never, run: Run as never, strike: Strike as never, night: Night as never };
+const LABEL: Record<string, string> = { morning: 'Tuesday morning', run: 'The day that they came for it', strike: 'The strike', night: 'The night desk' }, TUNE: Record<string, string> = { run: 'press' };
 const get = () => sim.query<Now | null>({ q: 'ext', page: 'livingnow' });
 
 export function LivingOverlay() {

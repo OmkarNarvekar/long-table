@@ -8,6 +8,9 @@ import { SHOWS } from '../sim/v2/lives/bank/data/topics';
 import { FIRM, left, canSpend, hardPrice, newSite, priceOf } from '../sim/v2/lives/build/build';
 import { HALL, soup, works } from '../sim/v2/lives/hall/hall';
 import { openStrike } from '../sim/v2/lives/hall/strike';
+import { PRESS, tip } from '../sim/v2/lives/press/press';
+import { openNight } from '../sim/v2/lives/press/night';
+import { STORIES } from '../sim/v2/lives/press/data/stories';
 import { REASONS } from '../sim/v2/lives/build/data/reasons';
 import type { BankV2, RunV2 } from '../sim/v2/lives/bank/types';
 
@@ -60,4 +63,19 @@ if (want('hall')) {
   const g = r as unknown as Record<string, number>; if (g.reads <= g.first || g.reads <= g.stubborn) r.no('reading him ought to be worth more than taking the first offer, or never taking one'); if (!r.well('the hall')) bad++;
 }
 if (want('hallyears')) { const r = rig(1920, 12, 'hall', 'v2_l_'), b = HALL.of(r.w)!; r.months(96, () => { if (b.who !== me(r.w).id) return; r.act('ha.stamps'); r.act('ha.sing'); for (const x of b.works.filter((q) => !q.shut)) { r.act('ha.talk', x.n); r.act('ha.look', x.n); if (b.tin > soup(r.w, x) * 5) r.act('ha.strike', x.n, ['pay', 'hours', 'safe', 'name'].find((k) => !x.terms.includes(k))); if (b.now) HALL.alone(r.c, b); } }); console.log(`  eight years: name ${b.name.toFixed(0)}, tin ${b.tin.toFixed(0)}, won ${b.won}, lost ${b.lost}, pocket ${me(r.w).wealth.toFixed(0)}`); r.page('living'); if (!r.well('years of the hall')) bad++; }
+if (want('press')) {
+  const r = rig(1930, 21, 'press', 'v2_l_'), b = PRESS.of(r.w)!; r.page('living'); type NV = NonNullable<ReturnType<typeof PRESS.now>>; const now = () => PRESS.now({ c: r.c, w: r.w } as never, b) as NV, go = (x: object) => { const q = PRESS.press(r.c, b, x); r.words('night', q); return q; };
+  const how: Record<string, () => void> = {
+    // everybody once, everything on the page
+    all: () => { for (const x of now().cast) go({ do: 'ring', who: x.k }); for (const x of now().cast) go({ do: 'ring', who: x.k }); const f = now().facts.map((q) => q.f); go({ do: 'print', lead: f[0], rest: f }); },
+    // whatever most people say
+    most: () => { for (let i = 0; i < 2; i++) for (const x of now().cast) go({ do: 'ring', who: x.k }); const f = [...now().facts].sort((a, z) => z.by.length - a.by.length); go({ do: 'print', lead: f[0].f, rest: f.slice(1).filter((q) => q.by.length > 1).map((q) => q.f) }); },
+    // asks how they know when two of them use the same words, and rings the other side
+    asks: () => { for (const x of now().cast) go({ do: 'ring', who: x.k }); for (const two of [...now().facts].sort((a, z) => z.by.length - a.by.length).slice(0, 2)) for (const w of two.by.slice(0, 2)) if (now().left) go({ do: 'how', who: w, f: two.f }); while (now().left > 0) { const x = now().cast.find((q) => !q.done); if (!x) break; go({ do: 'ring', who: x.k }); } const bad = (f: NV['facts'][number]) => f.private || f.f !== 'prize' && !f.by.some((k) => now().cast.find((q) => q.k === k)!.heard.some((h) => h.f === f.f && h.how && !STORIES[b.now!.tip.key].cast[k].says!.find((y) => y.f === f.f)!.from)), fs = now().facts.filter((f) => !bad(f)).concat(now().facts.filter((f) => !f.private && f.by.length === 1 && bad(f))).sort((a, z) => z.by.length - a.by.length || Number(z.f === 'prize') - Number(a.f === 'prize')); go({ do: 'print', lead: fs[0].f, rest: fs.slice(1).filter((f) => !bad(f)).map((f) => f.f) }); },
+  };
+  const keys = Object.keys(STORIES).filter((k) => k !== 'killing'), get: Record<string, number> = {};
+  for (const [k, f] of Object.entries(how)) { let up = 0, wrong = 0, n = 0, hurt = 0; for (const key of [...keys, ...keys]) { r.fresh(); b.name = 30; b.foes = []; b.friends = []; const t = tip(r.c, b, key); if (!t) { r.no(`no cast for ${key}`); continue; } openNight(r.c, b, t); r.words(`${key} view`, now()); f(); const v = now(); if (!v.end) { r.no(`${key} never went to print`); b.now = undefined; continue; } r.words(`${key} end`, v); n++; up += b.name - 30; if (v.end.page.wrong) wrong++; if (v.end.marks.some((m) => m.t.includes('everybody knows it'))) hurt++; if (r.read && k === 'asks') console.log(`\n== ${v.label}\n${v.end.page.head}\n${v.end.page.lines.join('\n')}\n--\n${v.end.marks.map((m) => m.t).join('\n')}\n${v.end.t}`); go({ do: 'home' }); } get[k] = up / n; console.log(`  the front page, ${k}: name ${(up / n).toFixed(1)}, ${wrong} wrong, ${hurt} hurt, of ${n}`); }
+  if (get.asks <= get.most || get.asks <= get.all) r.no('asking how they know ought to be worth it'); if (!r.well('the night desk')) bad++;
+}
+if (want('pressyears')) { const r = rig(1924, 33, 'press', 'v2_l_'), b = PRESS.of(r.w)!; let real = 0; r.months(120, () => { if (b.who !== me(r.w).id) return; r.act('pr.desk'); r.act('pr.lunch'); const t = b.tips.find((q) => q.key === 'killing') ?? b.tips[0]; if (t && r.act('pr.work', t.n) !== undefined && b.now) { if (t.key === 'killing') real++; const v = PRESS.now({ c: r.c, w: r.w } as never, b)!; r.words('view', v); PRESS.alone(r.c, b); } }); console.log(`  ten years: name ${b.name.toFixed(0)}, sells ${b.sold}, ${b.right} right, ${b.wrong} wrong, ${real} about real killings, ${b.friends.length} friends, ${b.foes.length} foes, pocket ${me(r.w).wealth.toFixed(0)}`); r.page('living'); if (!r.well('years of the paper')) bad++; }
 console.log(bad ? 'NOT RIGHT' : 'the honest trades: all right'); process.exit(bad ? 1 : 0);

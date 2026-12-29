@@ -25,7 +25,7 @@ export const TOPICS: Record<string, Topic> = {
   },
   hands: {
     label: 'Say nothing, and look at them', tip: 'What can be seen from your side of the desk. It costs a question, because it takes as long.',
-    plain: ['There\'s flour, or something like it, in the lines of {his} hands. It\'s been there for years. {His} shoes have been mended twice, by the same person.', '{He} ironed that collar this morning, and only did the front of it.', '{He} doesn\'t mind being looked at. {He} is reading your notice about spitting.', '{He} has got a burn on one hand, and an old hat, and {he} has put the hat under the chair, so that you won\'t have to look at it.'],
+    plain: ['There\'s flour, or chalk, in the lines of {his} hands. It\'s been there for years. {His} shoes have been mended twice, by the same person.', '{He} ironed that collar this morning, and only did the front of it.', '{He} doesn\'t mind being looked at. {He} is reading your notice about spitting.', '{He} has got a burn on one hand, and an old hat, and {he} has put the hat under the chair, so that you won\'t have to look at it.'],
     sore: ['{He} has got a mark on one finger, where there used to be a ring.', '{He} put {his} hands under the desk. They\'d been shaking.', 'The coat is a good one, and it isn\'t {his}. It was made for somebody who ate.'],
     smooth: ['The hands are very clean. They\'re the cleanest hands that have ever come in here to ask for {thing}.', '{He} has got new shoes, and there\'s a train ticket in {his} hatband. It only goes one way.', '{He} looked at you looking, and smiled, and turned over {his} hand. There was nothing on it. There was nothing on it at all.'],
   },

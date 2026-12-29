@@ -309,6 +309,16 @@ export const WORDS = {
   haevenings: w('Your evenings', 'Three a week. An hour in somebody\'s kitchen keeps them there for about two weeks more. Go and see the ones with a short bar and a lot of people behind them.'),
   hathursday: w('The meeting', 'You can say one thing to all of them each week. The truth about the tin is best while there\'s plenty in it. Saying that he\'s nearly finished is best when he is.'),
   hasoupnow: w('Soup', 'What you give out on Friday. Hungry people lose their nerve faster, every week, and it doesn\'t come back while it lasts.'),
+  prtip: w('The spike', 'Whatever has come in lately and might be a story. You can work on one of them each month. They go cold after about three months.'),
+  prfriends: w('People who pick up', 'You left something out for them once, or you bought them lunch. On any night you can ask one of them about one thing, for nothing, and they\'ll tell you if it\'s true.'),
+  prfoesn: w('People who\'ve been in it', 'You\'ve put their names on the front page. If they\'re in one of the families, they might send you something.'),
+  prsold: w('How many it sells', 'It goes up when you\'re right about something that matters, and down when you\'re wrong.'),
+  prhow: w('How do you know?', 'It costs you a call. They\'ll say if they saw it, or who told them. If two people had it from the same man, you\'ve only got one, and you\'ve found out something about him.'),
+  prtwo: w('Two people', 'It\'s safe to print if two people told you, and neither of them had it from the other, or from somebody who\'s been going round. Nobody will tell you when they did. You\'ve got to ask.'),
+  prlead: w('The top of the page', 'Whatever goes at the top counts twice. If it isn\'t true, that counts twice as well.'),
+  prhide: w('Leave the name out', 'It\'s worth less, and it doesn\'t hurt anybody unless people work it out. About one time in three they do.'),
+  prhold: w('Hold it until tomorrow', 'You\'d get five more calls. The other paper is ringing the same people, and might have it first.'),
+  prside: w('Ask for his side of it', 'It costs you a call. If there\'s only one person behind something, a lawyer is much less likely to write to you if you rang. And he might make you an offer.'),
 } as const;
 export type WordKey = keyof typeof WORDS;
 Object.assign(GLOSSARY, WORDS);

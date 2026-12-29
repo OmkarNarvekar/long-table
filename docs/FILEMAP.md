@@ -909,7 +909,7 @@ sim/v2/data/inside.ts [29] The rooms of the places that people get into at night
 sim/v2/data/kinds.ts [56] The kinds of outfit: how each leans between the Office and the Street, how it lives, fights and passes on. Habits, not
 sim/v2/data/law.ts [59] The law, by the size of who it is looking at; what a policeman wants from a man who talks to him; and the big quiet jobs, with
 sim/v2/data/lean.ts [20] What people are afraid of, how you get at it, and what they do when you do. What a man is like decides which of these is his.
-sim/v2/data/memories.ts [413] How people remember what v2 lets you do to them. {who} is whoever did it, {you} is the one remembering, {your} is theirs.
+sim/v2/data/memories.ts [424] How people remember what v2 lets you do to them. {who} is whoever did it, {you} is the one remembering, {your} is theirs.
 sim/v2/data/names.ts [16] What small outfits call themselves. A pattern may use the street, the neighbourhood, the leader's name or a trade of the block.
 sim/v2/data/nightparts.ts [135] The parts a night is made of: a place, a prize, whoever is in the way and what goes wrong. A night takes one of each, and
 sim/v2/data/nightparts2.ts [98] More parts for a night out. See nightparts.ts for how they are put together; the shapes are in nightshape.ts.
@@ -1045,8 +1045,8 @@ sim/v2/letters/war.ts [152] The letters of a war: who turns out, who is on the o
 
 ## src/sim/v2/lives
 sim/v2/lives/kit.ts [95] A life that belongs to nobody. The bank, the building firm, the hall and the paper each make one of these and say only what's t...
-sim/v2/lives/levers.ts [28] The Back Room's levers for the honest trades: becoming one of them, and anything that would take years to see.
-sim/v2/lives/lives.ts [44] The honest lives that aren't a shop, a set of books or a lawyer's stairs. This only knows that there are some: each of them is...
+sim/v2/lives/levers.ts [33] The Back Room's levers for the honest trades: becoming one of them, and anything that would take years to see.
+sim/v2/lives/lives.ts [46] The honest lives that aren't a shop, a set of books or a lawyer's stairs. This only knows that there are some: each of them is...
 sim/v2/lives/types.ts [9] What a save keeps about somebody who lives by an honest trade that isn't a shop, a set of books or a lawyer's stairs. Each life...
 
 ## src/sim/v2/lives/bank
@@ -1079,7 +1079,13 @@ sim/v2/lives/hall/types.ts [7] A union hall over a barber's: who stands for how 
 sim/v2/lives/hall/data/works.ts [79] The places where people work, the kinds of owner that they work for, and what each of those is like when it goes on for too long.
 
 ## src/sim/v2/lives/press
-sim/v2/lives/press/types.ts [2] (no description)
+sim/v2/lives/press/letters.ts [65] What comes to the desk in the morning: whoever was in it, and whoever would like to know who told him.
+sim/v2/lives/press/night.ts [87] One night. Who he rings, what they say, how they know, and then what he puts on the front page and what he leaves on the floor.
+sim/v2/lives/press/press.ts [66] The reporter. Something comes in at nine, and the paper goes to print at one. In between there are about nine telephone calls,...
+sim/v2/lives/press/types.ts [8] A newspaper at night: what has come in, who has been rung, what they said and who told them, and every front page that he's made.
+
+## src/sim/v2/lives/press/data
+sim/v2/lives/press/data/stories.ts [248] What comes in on the night desk. Every story has something true that matters, something false that two or three people will say...
 
 ## src/sim/v2/owed
 sim/v2/owed/kit.ts [13] Money between people. The page, the letters and the months all go through here.
@@ -1229,7 +1235,7 @@ ui/v2/Night.tsx [57] A night, by the hour. The clock stops, and the street goes 
 ui/v2/Outfits.tsx [108] Everybody else: the Long Table seen from the door, the ones along the wall, and the ones outside on the pavement.
 ui/v2/Outing.tsx [86] A job, played out on the night. The same dark street as a small night, with a file on what was seen beforehand, how much noise
 ui/v2/Plays.tsx [102] The boards of the five kinds of night: the plan of a building, the road, a man across a table, the doors to be held, and what
-ui/v2/Start.tsx [25] The ways in, for v2: the three that begin with nothing come first, and are told as v2 plays them.
+ui/v2/Start.tsx [27] The ways in, for v2: the three that begin with nothing come first, and are told as v2 plays them.
 ui/v2/Street.tsx [94] The Corner in v2. While you are small it opens on the step: your few, the beat cop, the kids across the street. What you hold is
 ui/v2/Town.tsx [115] The Talk: what the city is arguing about, what has been promised over it, the people in office, the trades that a crew can live...
 ui/v2/Trail.tsx [51] What they have on him: each job that somebody is still looking into, who is looking, which trails are warm, and the list that a
@@ -1239,7 +1245,7 @@ ui/v2/index.tsx [29] The second edition's screens. What is not listed here is th
 ui/v2/menu.ts [21] The side menu of v2: your own business, the family's, and the pages that open as you rise. To add a page, add a row.
 ui/v2/odds.ts [1] (no description)
 ui/v2/v2.css [411] The second edition. The same paper and ink; the dark rooms are the street scene's own palette.
-ui/v2/words.ts [314] The words that v2 adds, explained. They join the base game's glossary, so <T k="cred"> works on any page.
+ui/v2/words.ts [324] The words that v2 adds, explained. They join the base game's glossary, so <T k="cred"> works on any page.
 
 ## src/ui/v2/annex
 ui/v2/annex/Annex.tsx [21] The Annex, on the page about the law: who comes to see you, what they owe you, what they've written, and what you have on them.
@@ -1288,9 +1294,11 @@ ui/v2/lives/BankNow.tsx [62] The bank by the hour. On a Tuesday there are three 
 ui/v2/lives/Build.tsx [48] The builder's page: the street as it stands, drawn, with whoever lives in it at the window, and everything that has ever been p...
 ui/v2/lives/Hall.tsx [25] The hall's page: the tin, and every place where somebody has asked him what he's going to do about it.
 ui/v2/lives/HallNow.tsx [44] A strike, a week at a time. The line stands along the gate, and it gets shorter, or it doesn't. He's at the window, and all tha...
-ui/v2/lives/Living.tsx [31] The page for whichever honest trade he lives by. The head of it is the same for all of them, and the rest belongs to the trade.
-ui/v2/lives/Now.tsx [39] Whatever is being played out by the hour, in one of the honest trades. The room is the same: whoever is in front of him, what's...
-ui/v2/lives/lives.css [40] The honest trades. Their pages use the ledger's own ink, and what's played by the hour uses the courtroom's paper.
+ui/v2/lives/Living.tsx [32] The page for whichever honest trade he lives by. The head of it is the same for all of them, and the rest belongs to the trade.
+ui/v2/lives/Now.tsx [40] Whatever is being played out by the hour, in one of the honest trades. The room is the same: whoever is in front of him, what's...
+ui/v2/lives/Press.tsx [33] The reporter's page: whatever is on the spike, and the front pages that he's kept.
+ui/v2/lives/PressNow.tsx [52] The night desk. There's a telephone, with five people on the other end of it, and there's a page with nothing on it. He goes ba...
+ui/v2/lives/lives.css [49] The honest trades. Their pages use the ledger's own ink, and what's played by the hour uses the courtroom's paper.
 
 ## src/ui/v2/owed
 ui/v2/owed/Owed.tsx [22] Who owes whom, and what's under the floor.
@@ -1435,7 +1443,7 @@ npm run check:fiddle | headless/v2fiddle.ts [75] Cheating in business, by people
 npm run check:high | headless/v2high.ts [110] The top of the ladder and the bottom of it (v2/high/*).
 npm run check:honest | headless/v2honest.ts [153] Honest lives, played by somebody sensible who never crosses the line: the shop, Sundays, the envelope, and whatever turns up. E...
 npm run check:v2jobs | headless/v2jobs.ts [71] The work in v2: is every part of it well made, and does the board repeat itself?
-npm run check:lives | headless/v2lives.ts [63] The honest trades, one after another: does playing well beat playing badly, does playing badly hurt, and is every word that goe...
+npm run check:lives | headless/v2lives.ts [81] The honest trades, one after another: does playing well beat playing badly, does playing badly hurt, and is every word that goe...
 npm run check:nights | headless/v2nights.ts [139] The nights in v2: every kind of job, played by hand from the first question to the morning, and what comes home afterwards.
 npm run check:owed | headless/v2owed.ts [26] Money between people: lending it, borrowing it, and looking after somebody else's.   npx tsx src/headless/v2owed.ts [seed=4242]...
 npm run check:own | headless/v2own.ts [94] What a man owns (sim/v2/own): plays a few lives that buy, wear, give, pawn, move house, dine and explain, and one that is left...
