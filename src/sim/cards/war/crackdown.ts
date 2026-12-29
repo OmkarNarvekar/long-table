@@ -57,8 +57,8 @@ const crackdown = letter('crackdown', {
       if: asLow, say: `"Tell {wrover} you will do whatever is needed."`, hint: 'Standing, and work on your board.',
       does: [new Standing(3), (s: Stage) => { s.x.job = offerWarJob(s.c, 'crackdown') ? 1 : 0; }],
       goes: [
-        { when: (s) => s.n('job') === 1, ends: '{wrover} looked you up and down, and grunted, and said he would remember it. He says that about most things. He is usually right. There is work on your board.' },
-        { ends: '{wrover} looked you up and down, and grunted, and said he would remember it. He says that about most things. He is usually right.' },
+        { when: (s) => s.n('job') === 1, ends: '{wrover} looked you up and down, and grunted, and said {wroverhe} would remember it. {Wroverhe} says that about most things. {Wroverhe} is usually right. There is work on your board.' },
+        { ends: '{wrover} looked you up and down, and grunted, and said {wroverhe} would remember it. {Wroverhe} says that about most things. {Wroverhe} is usually right.' },
       ],
     },
     nothing: { if: asLow, say: 'Say nothing to anybody.', ends: '' },

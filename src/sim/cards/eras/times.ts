@@ -73,7 +73,7 @@ const draft = era('THE DRAFT BOARD', 'paper')('draft_notice', {
         w.metrics.drafted++;
         p.rep.honour = Math.min(100, p.rep.honour + 6);
       }],
-      ends: `You went to the induction centre on a Monday with a paper bag of [a mother living? your mother's sandwiches|sandwiches], enough for a battalion. [a capo over him? {capo.name} said {capo.he} would keep your chair warm, and slipped you twenty dollars for the road, and told you not to be a hero.] The city will go on without you for a while, and you will hear about it in letters.`,
+      ends: `You went to the induction centre on a Monday with a paper bag of [a mother living? your mother's sandwiches|sandwiches], enough for a battalion. [capo? {capo.name} said {capo.he} would keep your chair warm, and slipped you twenty dollars for the road, and told you not to be a hero.] The city will go on without you for a while, and you will hear about it in letters.`,
     },
     doctor: {
       say: [['!exempt', `"See the doctor on Mulberry Wards who owes the family." ($300)`], ['exempt', `"See the doctor on Mulberry Wards who owes the family."`]],

@@ -78,6 +78,7 @@ addWords({
   wrstreet: (s, form) => { const p = form ? (form === 'lead' ? lead(s) : s.p(form)) : s.you; return p ? streetOf(s.w, p.hood) : 'the avenue'; },
   /** Whoever gives him his orders: his capo, if he has one. */
   wrover: (s) => (holds(s.w, 'a capo over him') ? 'your capo' : 'the boss'),
+  wroverhe: (s) => ((holds(s.w, 'a capo over him') ? P(s.w, s.you.capo) : P(s.w, outfitOf(s.w)?.boss))?.sex === 'f' ? 'she' : 'he'),
   wrrival: (s) => s.w.outfits[s.n('rival')]?.name ?? 'them',
   wrturf: (s) => s.w.hoods[s.w.outfits[s.n('rival')]?.turf[0] ?? 0]?.name ?? 'the city',
   wrparish: (s) => PARISHES[s.w.hoods[s.you.hood]?.borough ?? ''] ?? "St. Anthony's",

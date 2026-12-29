@@ -45,7 +45,7 @@ for (const card of cards) {
   const sure = (sex: 'm' | 'f') => Object.values(parts).some((p) => p instanceof PersonPart && p.want.sex === sex);
   const read = (at: string, line: string, under: string[]) => {
     // he and she come from the cast ({kid.he}). Written out, they need somebody who can only be the one or the other, or a word for one in the line
-    const bare = line.replace(/\{[Gg]ran\}/g, 'the old woman').replace(/\{[^}]*\}/g, 'X'), fine = LOOKED_AT.some((r) => r.test(line));
+    const bare = line.replace(/\{[Gg]ran\}/g, 'the old woman').replace(/\{[^}]*\}/g, 'X').replace(/\[[^\][?]+\?/g, '['), fine = LOOKED_AT.some((r) => r.test(line));
     if (!fine && MASC.test(bare) && !sure('m') && !MEN.test(bare)) fail(`${id}, ${at}: it says "he" outright, and nobody in it has to be a man: ${line.slice(0, 160)}`);
     if (!fine && FEM.test(bare) && !sure('f') && !WOMEN.test(bare)) fail(`${id}, ${at}: it says "she" outright, and nobody in it has to be a woman: ${line.slice(0, 160)}`);
     const a = asksFor(line, parts);
