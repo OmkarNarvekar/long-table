@@ -53,6 +53,7 @@
     "check:books": "tsx src/headless/v2books.ts 4242 3 8 24",
     "check:practice": "tsx src/headless/v2practice.ts 4242 2 8 14",
     "check:fiddle": "tsx src/headless/v2fiddle.ts",
+    "check:owed": "tsx src/headless/v2owed.ts",
     "check:dinner": "tsx src/headless/v2dinner.ts",
     "check:tape": "npx tsx src/headless/v2tape.ts",
     "check:cover": "tsx src/headless/v2cover.ts",
