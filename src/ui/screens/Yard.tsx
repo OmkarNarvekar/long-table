@@ -217,14 +217,14 @@ export function YardScreen() {
   return (
     <div className="yard">
       <h1>The Yard</h1>
-      {pen && v.you ? <p className="ink2">{v.you.prison}, for {v.you.crime}. Out {v.you.until}{v.you.parole ? `, and the board in ${v.you.parole}` : ''}.</p> : <p className="ink2">Halloran Island for the ones waiting on a trial or doing short time, Coldwater for the long stretches, and the federal pen once the government takes an interest. Inside, juice is everything: who you are, who you know, who will hurt somebody for you. The kitchen and the laundry are where things move.</p>}
+      {pen && v.you ? <p className="ink2">{v.you.prison}, for {v.you.crime}. Out {v.you.until}{v.you.parole ? <>, and the <T k="parole">board</T> in {v.you.parole}</> : v.you.board ? <>, and the <T k="parole">parole board</T> will hear you now</> : null}.</p> : <p className="ink2">Halloran Island for the ones waiting on a trial or doing short time, Coldwater for the long stretches, and the federal pen once the government takes an interest. Inside, juice is everything: who you are, who you know, who will hurt somebody for you. The kitchen and the laundry are where things move.</p>}
       {v.you && (() => {
         const you = v.you, facts = (
           <dl className="facts small">
             <dt>Charged with</dt><dd>{you.crime}</dd>
             <dt>Since</dt><dd>{you.since}</dd>
             <dt>{you.pretrial ? 'Trial' : 'Out'}</dt><dd>{you.until}</dd>
-            {you.parole && <><dt>Parole</dt><dd>{you.parole}</dd></>}
+            {(you.parole || you.board) && <><dt><T k="parole">Parole</T></dt><dd>{you.parole ?? 'the board will hear you now'}</dd></>}
             <dt><T k="juice">Juice</T></dt><dd><span className="juice"><i style={{ width: `${Math.min(100, you.juice)}%` }} /></span> {you.juice}</dd>
             {you.job && <><dt>Works</dt><dd>the {you.job}</dd></>}
           </dl>

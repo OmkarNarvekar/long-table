@@ -31,16 +31,23 @@ import { isA } from './data/rackets';
 // ---------------------------------------------------------------- names and strength
 
 const TONGS = ['the Five Winds Tong', 'the Jade Gate Tong', 'the Golden Lantern Tong', 'the Iron Lotus Tong'];
-export function outfitName(o: Pick<Outfit, 'kind' | 'heritage'>, boss: Person | undefined, hood?: number): string {
-  const last = boss?.last ?? 'nameless';
-  const street = hood !== undefined ? HOODS[hood]?.streets[0] : undefined;
-  if (o.kind === 'family') return `the ${last} family`;
-  if (o.kind === 'syndicate') return o.heritage === 'black' ? `the ${last} bank` : `the ${last} combination`;
-  const CREW_OF: Partial<Record<Outfit['heritage'], string>> = { russian: 'brotherhood', irish: 'gang', albanian: 'clan', anglo: 'company' };
-  if (o.kind === 'crew') return `the ${last} ${CREW_OF[o.heritage] ?? 'crew'}`;
-  if (o.heritage === 'chinese') return TONGS[(boss?.id ?? 0) % TONGS.length];
-  const boys = CREW_WORDS[o.heritage]?.[0] ?? 'Boys';
-  return street ? `the ${street.replace(/^the /, '')} ${boys}` : `the ${last} ${boys.toLowerCase()}`;
+const CREW_OF: Partial<Record<Heritage, string>> = { russian: 'brotherhood', irish: 'gang', albanian: 'clan', anglo: 'company' };
+/** What people might call it, the likeliest first: by the boss's name or the corner it stands on, then by his whole name, or the next street along. */
+function outfitNames(o: Pick<Outfit, 'kind' | 'heritage'>, boss: Person | undefined, hood?: number): string[] {
+  const after = (what: string) => [`the ${boss?.last ?? 'nameless'} ${what}`, ...(boss ? [`the ${boss.first} ${boss.last} ${what}`] : [])];
+  if (o.kind === 'family') return after('family');
+  if (o.kind === 'syndicate') return after(o.heritage === 'black' ? 'bank' : 'combination');
+  if (o.kind === 'crew') return after(CREW_OF[o.heritage] ?? 'crew');
+  const words = CREW_WORDS[o.heritage] ?? ['Boys'], [corner, ...along] = (hood !== undefined && HOODS[hood]?.streets) || [];
+  const streets = corner ? [corner.replace(/^the /, ''), ...along.filter((s) => !s.startsWith('the '))] : [];
+  const boys = words.flatMap((x) => streets.map((s) => `the ${s} ${x}`)), n = (boss?.id ?? 0) % TONGS.length;
+  return [...(o.heritage === 'chinese' ? [...TONGS.slice(n), ...TONGS.slice(0, n)] : []), ...boys, ...after(words[0].toLowerCase())];
+}
+export const outfitName = (o: Pick<Outfit, 'kind' | 'heritage'>, boss: Person | undefined, hood?: number): string => outfitNames(o, boss, hood)[0];
+/** The likeliest name that no other outfit in the city goes by. */
+function freeName(w: World, o: Outfit, boss: Person | undefined, hood?: number): string {
+  const names = outfitNames(o, boss, hood), used = new Set(allOutfits(w).filter((x) => x !== o).map((x) => x.name));
+  return [...names, ...w.hoods.map((h) => `${names[0]} of ${h.name}`)].find((n) => !used.has(n)) ?? names[0];
 }
 
 export function outfitStrength(w: World, o: Outfit): number {
@@ -860,7 +867,7 @@ export function foundOutfit(c: Ctx, f: FoundOpts): Outfit {
   for (const p of ranked.slice(1)) if (p.rank === 'underboss' || p.rank === 'consigliere' || p.rank === 'boss') p.rank = 'capo';
   for (const p of ranked.slice(1, 3)) if (rankValue(p.rank) < rankValue('capo') && p.standing >= 25) p.rank = 'capo';
   for (const v of f.venues) claimVenue(c, v, o, true);
-  o.name = outfitName(o, f.boss, f.hood ?? f.boss.hood);
+  o.name = freeName(w, o, f.boss, f.hood ?? f.boss.hood);
   refreshTurf(w, o);
   if (f.parent !== undefined && w.outfits[f.parent]) refreshTurf(w, w.outfits[f.parent]);
   w.metrics.outfitsFounded++;
@@ -950,7 +957,7 @@ export function familyYearly(c: Ctx) {
   for (const o of liveOutfits(w)) {
     if (o.kind === 'gang' && venuesOf(w, o).length >= 6 && members(w, o).length >= 8) {
       o.kind = o.heritage === 'italian' ? 'family' : 'crew';
-      o.name = outfitName(o, P(w, o.boss));
+      o.name = freeName(w, o, P(w, o.boss));
       chron(w, { kind: 'outfit', head: `${cap(o.name)} on the way up`, text: `Nobody calls them boys any more. ${cap(o.name)} holds ${venuesOf(w, o).length} rackets in ${o.turf.map((t) => w.hoods[t].name).slice(0, 2).join(' and ')}, and the older outfits have started inviting them to funerals.`, people: [o.boss ?? -1].filter((x) => x >= 0), houses: [], weight: 3, public: true });
     }
   }
