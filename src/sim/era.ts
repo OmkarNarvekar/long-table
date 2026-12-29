@@ -3,6 +3,7 @@
 import { ERA, stanceOf, type EraDef, type EraMods, type StanceDef } from './data/eras';
 import { yearOf } from './calendar';
 import type { EraKey, RacketKind, World } from './types';
+import { isA } from './data/rackets';
 
 type MulKey = 'heat' | 'fed' | 'tax' | 'recruit' | 'war' | 'seatCost' | 'draft' | 'commission' | 'all';
 
@@ -50,7 +51,7 @@ export function eraRacket(w: World, oid: number, r: RacketKind): number {
   const era = ERA[e.key];
   const s = stanceFor(w, oid);
   let m = (era.racket?.[r] ?? 1) * (era.all ?? 1) * (s?.racket?.[r] ?? 1) * (s?.all ?? 1);
-  if (r === 'docks' && e.key === 'war' && e.navy === oid) m *= 1.1;
+  if (isA(r, 'waterfront') && e.key === 'war' && e.navy === oid) m *= 1.1;
   return m;
 }
 

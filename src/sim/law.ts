@@ -157,7 +157,7 @@ export function lawMonthly(c: Ctx) {
     if (o.dissolved) continue;
     const men = members(w, o);
     const avgHeat = men.reduce((n, m) => n + (m.heat ?? 0), 0) / Math.max(1, men.length);
-    const narc = w.venues.filter((v) => v.owner === o.id && v.racket === 'narcotics').length;
+    const narc = w.venues.filter((v) => v.owner === o.id && isA(v.racket, 'drugs')).length;
     const war = Object.values(w.outfits).some((x) => x.id !== o.id && !x.dissolved && atWar(w, o.id, x.id));
     o.heat = Math.max(0, Math.min(100, (o.heat ?? 0) * 0.965 + avgHeat / 40 + Math.min(4, narc * 0.3) + (war ? 1.2 : 0)));
     // new cases
@@ -357,8 +357,8 @@ function chargeFor(w: World, inv: Investigation, pid: number): string {
   if (inv.agency === 'tax') return 'tax evasion';
   if (inv.agency === 'narcotics') return 'narcotics trafficking';
   if (inv.agency === 'federal') return 'conspiracy';
-  const rackets = new Set(w.venues.filter((v) => v.owner === inv.outfit && v.manager === pid).map((v) => v.racket));
-  return rackets.has('loansharking') ? 'loansharking' : rackets.has('gambling') || rackets.has('numbers') ? 'gambling' : 'extortion';
+  const his = w.venues.filter((v) => v.owner === inv.outfit && v.manager === pid).map((v) => v.racket);
+  return his.some((r) => isA(r, 'lending')) ? 'loansharking' : his.some((r) => isA(r, 'gambling')) ? 'gambling' : 'extortion';
 }
 
 /** The indictment: arrests at dawn, bail hearings, and names in the paper. */
@@ -546,6 +546,7 @@ export function witnessProtection(c: Ctx, p: Person) {
 }
 
 import { die as dieFn } from './life';
+import { isA } from './data/rackets';
 
 // ---------------------------------------------------------------- player-facing helpers
 

@@ -4,10 +4,11 @@
 // Only so many can be in hand at once, whatever the player holds, which is what lets a small crew live well on three places.
 //
 // `houseCalc` is the one sum behind the money, the page and the forecast, so the three cannot disagree.
-import type { HouseBook, Outfit, Person, SkillKey, Venue, World } from './types';
+import type { HouseBook, Outfit, Person, RacketKind, SkillKey, Venue, World } from './types';
 import { dateOf, fmtMonth, YEAR, yearOf } from './calendar';
 import { RACKETS } from './data/rackets';
-import { WORDS, type TradeSort } from './data/rackets/kit';
+import { LABELS, WORDS, type Racket, type TradeSort } from './data/rackets/kit';
+import { UNIONS } from './data/seats';
 import {
   BACK, CROWD, CROWDS, FIT_KEYS, FITS, GROW, FIT_FULL, FIT_GROUPS, FIT_HEAT_LEAST, FIT_IDLE, fitWorth, FULL_COST, FULL_FROM, FULL_KEEP, grown, HIS_WAY, LINK_TAKE, OVER_COST, ORDERS, RIVAL_MOST, RIVAL_TRADE, SPECS, LINKS, MAX_LINKS, NAME_NEEDS, NAMES, POST, POST_PAY, CONN_PAY, DRILL, POSTS, STEWARD_LEVELS, WAYS,
   type Crowd, type Fit, type FitGroup, type NameKind, type Orders, type Setup, type SpecDef, type Post, type Way,
@@ -121,7 +122,7 @@ export const handsUsed = (w: World): Venue[] => { const o = me(w)?.outfitId; ret
 export const postRoom = (_v: Venue): number => POSTS.length;
 /** The player can put in as many improvements as he can pay for. A man left to it stops when he runs out of ideas, and a better one has more of them. */
 const hisRoom = (v: Venue, m: Person): number => v.tier + 1 + stewardOf(m);
-export const fits = (v: Venue, k: Fit): boolean => { const f = FITS[k]; return !!f && (!f.after || !!v.book?.fit.includes(f.after)) && (!f.kinds || f.kinds.includes(v.kind)) && (!f.rackets || (!!v.racket && f.rackets.includes(v.racket))) && (!f.sorts || f.sorts.includes(sortOf(v))) && (!f.front || v.front); };
+export const fits = (v: Venue, k: Fit): boolean => { const f = FITS[k]; return !!f && (!f.after || !!v.book?.fit.includes(f.after)) && (!f.kinds || f.kinds.includes(v.kind)) && (!f.rackets || (!!v.racket && f.rackets.includes(v.racket))) && (!f.asks || (!!v.racket && !!RACKETS[v.racket].uses?.includes(k))) && (!f.sorts || f.sorts.includes(sortOf(v))) && (!f.front || v.front); };
 /** Has anybody invented it? */
 const made = (w: World, k: Fit): boolean => yearOf(w.day) >= (FITS[k].from ?? 0);
 /** How many times it has been done: 0 if it isn't there. */
@@ -696,7 +697,7 @@ export function inHandView(w: World, id: number): InHandView | undefined {
   const purse = b.till + pl.wealth;
   const could = LINKS.filter((l) => l.a === v.racket || l.b === v.racket).map((l) => (l.a === v.racket ? l.b : l.a));
   return {
-    id: v.id, name: v.name, hood: w.hoods[v.hood].name, racket: RACKETS[v.racket].label, tier: v.tier, on, locked: whyNot(w, v),
+    id: v.id, name: v.name, hood: w.hoods[v.hood].name, racket: RACKETS[v.racket].label, told: toldOf(w, v.racket), tier: v.tier, on, locked: whyNot(w, v),
     shut: (v.closedUntil ?? 0) > w.day ? `It is padlocked, for about ${weeks(v.closedUntil! - w.day)}. The sums are for when it opens.` : (v.turning ?? 0) > w.day ? `Nothing comes in for about ${weeks(v.turning! - w.day)}, while the work is done. The sums are for after that.` : undefined,
     hands: { used: handsUsed(w).length, max: handsFor(pl) },
     base: near10(base), take: near10(usual), pct: Math.round(k.take * 100), heat: Math.round(k.heat * pace.heat * 100), lines: k.lines, pace: v.pace ?? 'steady',
@@ -759,8 +760,13 @@ export function houseRows(w: World): HousesView | undefined {
       if (b.cond > 80 && b.reg > 75 && v.pace !== 'squeeze') want.push('it would stand a squeeze');
       if (v.heat > 45) want.push('it is hot');
     }
-    return { id: v.id, name: v.name, hood: w.hoods[v.hood].name, hoodId: v.hood, racket: RACKETS[v.racket!].label, on: !!b?.on && !b.auto, auto: b?.auto ? ORDERS[b.auto].label : undefined, spec: b?.on && !b.auto ? specOf(v, setupOf(w, v, b, m, b, around(w, v, out), paceOfPlace(v).take))?.label : undefined, take: near10(usualGross(w, v)), cond: Math.round(b?.cond ?? PLAIN.cond), reg: Math.round(b?.reg ?? PLAIN.reg), links: linksOf(w, v).length, mgr: m ? ref(w, m) : undefined, known: b?.name ? NAMES[b.name].label : undefined, want };
+    return { id: v.id, name: v.name, hood: w.hoods[v.hood].name, hoodId: v.hood, racket: RACKETS[v.racket!].label, told: toldOf(w, v.racket!), on: !!b?.on && !b.auto, auto: b?.auto ? ORDERS[b.auto].label : undefined, spec: b?.on && !b.auto ? specOf(v, setupOf(w, v, b, m, b, around(w, v, out), paceOfPlace(v).take))?.label : undefined, take: near10(usualGross(w, v)), cond: Math.round(b?.cond ?? PLAIN.cond), reg: Math.round(b?.reg ?? PLAIN.reg), links: linksOf(w, v).length, mgr: m ? ref(w, m) : undefined, known: b?.name ? NAMES[b.name].label : undefined, want };
   }).sort((a, b) => Number(b.on) - Number(a.on) || b.take - a.take || a.id - b.id);
   return { rows: rows.slice(0, 14), more: Math.max(0, rows.length - 14), hands: { used: handsUsed(w).length, max: handsFor(pl) }, orders: (Object.keys(ORDERS) as Orders[]).map((x) => ({ key: x, label: ORDERS[x].label, hint: ORDERS[x].hint, on: w.player.orders === x })), theirs: all.filter((v) => v.manager !== undefined && v.manager !== pl.id).length };
 }
 
+/** What a man would tell you about a racket: what it is, who looks after it, who comes for it, and the union it needs. */
+export function toldOf(w: World, k: RacketKind): string {
+  const r: Racket = RACKETS[k], unions = UNIONS.filter((u) => r.unions?.includes(u.key) && (u.opens ?? 0) <= yearOf(w.day)).map((u) => u.name);
+  return [r.blurb, ...r.is.map((l) => LABELS[l]), unions.length ? `${unions.length > 1 ? 'The unions with a say in it are' : 'The union with a say in it is'} the ${unions.join(', and the ')}.` : ''].filter(Boolean).join(' ');
+}

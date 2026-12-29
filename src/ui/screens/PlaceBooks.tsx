@@ -108,7 +108,7 @@ export function Books({ id: first, onClose, onPick }: { id: number; onClose?: ()
         {!h || h.id !== id ? <Loading what="Fetching the books" /> : (
           <><div className="plan-body">
             {onClose && <h2 id="house-title">{cap(h.name)}</h2>}
-            <p className="ink2">{cap(h.racket)}, {h.hood}. {['', 'A small place.', 'A fair-sized place.', 'As big as they come.'][h.tier]} {h.known && <>Known <Hover tip={h.known.hint}><span>{h.known.label.charAt(0).toLowerCase() + h.known.label.slice(1)}</span></Hover>.</>}</p>
+            <p className="ink2"><Hover tip={h.told}>{cap(h.racket)}</Hover>, {h.hood}. {['', 'A small place.', 'A fair-sized place.', 'As big as they come.'][h.tier]} {h.known && <>Known <Hover tip={h.known.hint}><span>{h.known.label.charAt(0).toLowerCase() + h.known.label.slice(1)}</span></Hover>.</>}</p>
             {h.locked && <p className="notice">{h.locked}</p>}
             {h.shut && <p className="notice">{h.shut}</p>}
             {said && <p className="notice" role="status">{said}</p>}
@@ -291,7 +291,7 @@ export function HousesSection({ h }: { h: HousesView }) {
       <div className="hs-rows">
         {h.rows.map((r) => (
           <div key={r.id} className={`hs-row${r.on ? ' on' : ''}`}>
-            <div><button type="button" className="plink" onClick={() => setOpen(r.id)}>{cap(r.name)}</button>{r.on && <span className="tag">In hand</span>}<div className="small muted">{cap(r.racket)}, {r.hood}{r.auto && r.mgr ? `. ${r.mgr.first} runs it: ${r.auto.toLowerCase()}` : ''}{r.spec ? `. ${r.spec}` : ''}{r.known ? `. Known ${r.known.charAt(0).toLowerCase()}${r.known.slice(1)}` : ''}</div>
+            <div><button type="button" className="plink" onClick={() => setOpen(r.id)}>{cap(r.name)}</button>{r.on && <span className="tag">In hand</span>}<div className="small muted"><Hover tip={r.told}>{cap(r.racket)}</Hover>, {r.hood}{r.auto && r.mgr ? `. ${r.mgr.first} runs it: ${r.auto.toLowerCase()}` : ''}{r.spec ? `. ${r.spec}` : ''}{r.known ? `. Known ${r.known.charAt(0).toLowerCase()}${r.known.slice(1)}` : ''}</div>
               {r.want.length > 0 && <div className="small blood">{r.want.join(', ').replace(/^./, (x) => x.toUpperCase())}.</div>}</div>
             <div className="small muted"><Hover tip="Out of 100. An ordinary place is at 50 for condition and 40 for the people who come back.">Condition {r.cond}, custom {r.reg}</Hover></div>
             <div className="amt">{money(r.take)}</div>

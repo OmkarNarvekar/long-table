@@ -4,6 +4,7 @@ import { Goods } from './kit';
 export const bootlegging = new Goods({
   key: 'bootlegging', label: 'bootlegging', from: 1920, to: 1933,
   blurb: 'Whisky off the boats and gin out of the bathtubs. The founding fortune, until Repeal.',
+  is: ['drink'], uses: ['dock', 'coldroom'], minds: ['wheelman'],
   hosts: ['warehouse', 'pier', 'garage', 'bar'], stills: true,
   income: 950, heat: 2.6, street: 1, standing: 0.8,
   rush: 1.5,
@@ -23,6 +24,7 @@ export const bootlegging = new Goods({
 export const hijacking = new Goods({
   key: 'hijacking', label: 'hijacking and fencing', from: 1920, to: 2019,
   blurb: 'Trucks off the piers and later the airfield. It needs men on the inside.',
+  is: ['trucks', 'strikable'], unions: ['longshore', 'drivers'], uses: ['dock', 'coldroom'], minds: ['wheelman'],
   hosts: ['pier', 'garage', 'warehouse'],
   income: 520, heat: 3.5, street: 0, spiky: true, standing: -1, rough: true,
   taste: { crew: 1.6 },
@@ -41,6 +43,7 @@ export const hijacking = new Goods({
 export const docks = new Goods({
   key: 'docks', label: 'the docks', from: 1920, to: 1975,
   blurb: 'Theft, kickbacks and the shape-up. Nothing moves without the longshore local.',
+  is: ['waterfront', 'strikable'], unions: ['longshore'], uses: ['dock', 'coldroom'], minds: ['muscle', 'inside'],
   hosts: ['pier', 'union_hall'], needs: (at) => at.docks,
   income: 560, heat: 1.6, street: 0, standing: 0, rough: true,
   taste: { crew: 1.6 },
@@ -59,6 +62,7 @@ export const docks = new Goods({
 export const blackmarket = new Goods({
   key: 'blackmarket', label: 'the black market', from: 1942, to: 1946,
   blurb: 'Ration stamps and gasoline while the boys are overseas.',
+  is: [], uses: ['dock', 'coldroom', 'press'], minds: ['inside'],
   hosts: ['warehouse', 'garage', 'storefront'],
   income: 1100, heat: 1, street: 0, standing: 0,
   season: null,
@@ -76,6 +80,7 @@ export const blackmarket = new Goods({
 export const narcotics = new Goods({
   key: 'narcotics', label: 'narcotics', from: 1950, to: 2019,
   blurb: 'Enormous money. It splits families and brings the federal government to the door.',
+  is: ['drugs'], uses: ['private'], minds: ['fixer', 'eyes'],
   hosts: ['bar', 'nightclub', 'storefront', 'pier', 'warehouse'], needs: (at) => at.powder,
   income: 1900, heat: 7, street: -4, standing: -3.5, rough: true,
   taste: { gang: 1.8 },
@@ -94,6 +99,7 @@ export const narcotics = new Goods({
 export const garment = new Goods({
   key: 'garment', label: 'the garment trucks', from: 1920, to: 1995,
   blurb: 'Nothing leaves the cutting rooms unless one of our trucks carries it.',
+  is: ['strikable'], uses: ['dock'], minds: ['inside', 'fixer'],
   hosts: ['garage', 'warehouse', 'yard'], needs: (at) => at.wealth >= 2,
   income: 560, heat: 0.6, street: 0, standing: 0,
   season: { up: [1, 2, 7, 8], down: [5, 10, 11], n: 0.14, line: 'Two seasons a year, and everything is late for both.' },
@@ -111,6 +117,7 @@ export const garment = new Goods({
 export const airport = new Goods({
   key: 'airport', label: 'airfield cargo', from: 1948, to: 2019,
   blurb: 'Furs, cash and watches come in on the night freight at Harrow Field. Some of it goes missing between the plane and the truck.',
+  is: ['strikable'], uses: ['dock', 'coldroom'], minds: ['inside'],
   hosts: ['warehouse', 'garage'],
   income: 680, heat: 2.2, street: 0, standing: 0, spiky: true,
   season: { up: [9, 10, 11], down: [1, 2, 3], n: 0.14, line: 'Furs fly in the autumn.' },
@@ -128,6 +135,7 @@ export const airport = new Goods({
 export const chop = new Goods({
   key: 'chop', label: 'a chop shop', from: 1930, to: 2019,
   blurb: 'A car goes in on Tuesday and comes out on Thursday as four doors, an engine and a set of wheels.',
+  is: [], uses: ['dock'], minds: ['wheelman'],
   hosts: ['garage', 'yard'],
   income: 380, heat: 1.4, street: 0, standing: -0.6, rough: true,
   season: null,
@@ -145,6 +153,7 @@ export const chop = new Goods({
 export const fish = new Goods({
   key: 'fish', label: 'the fish market', from: 1920, to: 2005,
   blurb: 'Every crate unloaded at the market pays a nickel to the men in the white coats.',
+  is: [], uses: ['dock', 'coldroom'], minds: ['inside'],
   hosts: ['pier', 'warehouse'], needs: (at) => at.docks,
   income: 360, heat: 0.4, street: 0, standing: 0.8,
   season: { up: [1, 2, 3], down: [6, 7, 8], n: 0.18, line: 'Forty days of Lent, and then the summer, when nobody wants to stand near it.' },
@@ -162,6 +171,7 @@ export const fish = new Goods({
 export const cigarettes = new Goods({
   key: 'cigarettes', label: 'untaxed cigarettes', from: 1950, to: 2019,
   blurb: 'Trucks up from the south with no tax stamps on the cartons, and a quarter a pack in it for everybody.',
+  is: [], uses: ['dock', 'press'], minds: ['inside', 'eyes'],
   hosts: ['warehouse', 'storefront', 'garage', 'candy_store'],
   income: 520, heat: 1, street: 0, standing: 0,
   season: null,
@@ -179,6 +189,7 @@ export const cigarettes = new Goods({
 export const counterfeit = new Goods({
   key: 'counterfeit', label: 'counterfeit money', from: 1920, to: 2019,
   blurb: 'Twenties printed in a basement. The Secret Service takes it personally.',
+  is: [], uses: ['press'], minds: ['mechanic'],
   hosts: ['storefront', 'warehouse'],
   income: 480, heat: 2.6, street: 0, spiky: true, standing: -1.2,
   season: { up: [10, 11, 7], down: [0, 1, 2], n: 0.14, line: 'A busy till doesn\'t look at a twenty.' },

@@ -10,6 +10,7 @@ import { ROLE_LABEL, type JobDef, type Role } from './data/jobs';
 import { LEVELS, TRADE, TRADE_KEYS, TRADE_SLOTS } from './data/trades';
 import { chron, ensureIndex, has, isAlive, isInside, P, skill, type Ctx } from './world';
 import { first, He, nm } from './text';
+import { RACKETS } from './data/rackets';
 
 /** How he takes to a trade: his attributes, and the traits that help. 11 and up is a natural. */
 export function aptitude(p: Person, r: Role): number {
@@ -226,7 +227,7 @@ export function tradesMonthly(c: Ctx, month: number) {
     if (v.manager === undefined || !v.racket || (v.closedUntil ?? 0) > w.day) continue;
     const m = P(w, v.manager);
     if (!m || !isAlive(m) || isInside(w, m)) continue;
-    const can = TRADE_KEYS.filter((r) => TRADE[r].rackets.includes(v.racket!) && hasRoom(m, r));
+    const can = TRADE_KEYS.filter((r) => RACKETS[v.racket!].minds?.includes(r) && hasRoom(m, r));
     if (!can.length) continue;
     const r = can.sort((a, b) => (tradesOf(m)[b] ?? 0) - (tradesOf(m)[a] ?? 0) || aptitude(m, b) - aptitude(m, a))[0];
     practiseQuietly(c, m, r, 1, `minding ${v.name}, ${yearOf(w.day)}`);
