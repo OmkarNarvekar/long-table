@@ -13,8 +13,8 @@ import { MATTER_KEYS, matterFits } from '../sim/houseletters';
 import { handsFor, handsUsed, houseAct, houseMonth, inHandView, ordersAll } from '../sim/house';
 import { ledgerView } from '../sim/view2';
 import { FIT_KEYS, FITS, NAMES, ORDERS, POST, POSTS, SPECS, WAYS, type Fit } from '../sim/data/houses';
-import { AGAINST, NIGHT_KEYS, NIGHTS, SIDE_KEYS, TERMS } from '../sim/data/houses2';
-import { RACKET_KEYS } from '../sim/data/rackets';
+import { AGAINST, NIGHT_KEYS, NIGHTS, SIDE_KEYS } from '../sim/data/houses2';
+import { RACKET_KEYS, RACKETS } from '../sim/data/rackets';
 import { traitDoes } from '../sim/traitinfo';
 import { lint, report, type Slips } from './slips';
 import { connOf, hireBar, patience, refusers, rightFor, setPit, stoodLong, street, takeOn, takers, willing } from '../sim/connected';
@@ -105,7 +105,7 @@ console.log('A. one place, by hand');
     say((['any', 'block', 'sport', 'quality'] as const).some((crowd) => (['quiet', 'steady', 'squeeze'] as const).some((pace) => d.needs.every((n) => n.ok({ ...s, crowd, pace })))), `${d.label} can be had`);
   }
   // each trade's page, read
-  for (const r of RACKET_KEYS) { v.racket = r; readPage(inHandView(w, v.id)); for (const t of TERMS[r]) { houseAct(c, v.id, 'term', t.key); say(v.book!.term === t.key, `${r}: ${t.label}`); } readPage(inHandView(w, v.id)); houseAct(c, v.id, 'term', 'usual'); }
+  for (const r of RACKET_KEYS) { v.racket = r; readPage(inHandView(w, v.id)); for (const t of RACKETS[r].terms) { houseAct(c, v.id, 'term', t.key); say(v.book!.term === t.key, `${r}: ${t.label}`); } readPage(inHandView(w, v.id)); houseAct(c, v.id, 'term', 'usual'); }
   // on the side, one night, and the competition: every one of them, both ways
   for (const k of SIDE_KEYS) { const r = RACKET_KEYS.find((x) => { v.racket = x; return inHandView(w, v.id)!.sides.some((y) => y.key === k); }); if (!r) { console.log(`       ${k} needs another kind of place`); continue; } houseAct(c, v.id, 'side', k); say(!!v.book!.sides?.includes(k), `on the side: ${k}`); readPage(inHandView(w, v.id)); houseAct(c, v.id, 'side', k); }
   for (const k of NIGHT_KEYS) {

@@ -4,12 +4,12 @@ import { runner } from './connected';
 import type { Job, Outfit, Person, RacketKind, Venue, World } from './types';
 import type { PersonRef } from './viewtypes';
 import { yearOf } from './calendar';
-import { RACKET_KEYS, RACKETS, racketLive } from './data/rackets';
+import { RACKET_KEYS, RACKETS } from './data/rackets';
 import { JOB, type JobDef } from './data/jobs';
 import { chron, has, hoursFor, isAlive, isInside, loyalty, noHours, P, remember, skill, spendHours, type Ctx } from './world';
 import { mindCap } from './minding';
 import { members } from './outfits';
-import { addHeat, claimVenue, narcoticsAllowed, releaseVenue, usualGross } from './street';
+import { addHeat, claimVenue, narcoticsAllowed, releaseVenue, spotOf, usualGross } from './street';
 import { delegated } from './events';
 import { atWar } from './ops';
 import { bump, helpedCool, isOwn, leadOf, leads, capRank, sawHim } from './crews';
@@ -69,9 +69,8 @@ export function mayRun(w: World, v: Venue): boolean {
 
 /** What an outfit could run from this place. */
 export function racketsAt(w: World, v: Venue, o: Outfit): RacketKind[] {
-  const h = w.hoods[v.hood];
-  return RACKET_KEYS.filter((k) => racketLive(k, yearOf(w.day)) && RACKETS[k].hosts.includes(v.kind)
-    && !(k === 'narcotics' && !narcoticsAllowed(w, o)) && !((k === 'docks' || k === 'fish') && !h.docks) && !(k === 'garment' && h.wealth < 2));
+  const at = spotOf(w, v, o);
+  return RACKET_KEYS.filter((k) => RACKETS[k].suits(at));
 }
 
 /** How many places each man is minding. */

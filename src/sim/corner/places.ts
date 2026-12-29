@@ -2,7 +2,9 @@
 // the back, the man whose name is over the door, whoever is stealing, and running a place into the ground for the money.
 import { fmtMonth, YEAR } from '../calendar';
 import { POST, POSTS, type Fit } from '../data/houses';
-import { LADDERS, SPECIAL, type Work, type Yield } from '../data/ladders';
+import { SPECIAL } from '../data/ladders';
+import { RACKETS } from '../data/rackets';
+import type { Work, Yield } from '../data/rackets/kit';
 import { dropMan, nextDoor } from '../connected';
 import { clearPlace } from '../ground';
 import { inHand } from '../house';
@@ -22,7 +24,7 @@ const hour = (w: World): string | undefined => { const h = hoursFor('racket_word
 
 // ---------------------------------------------------------------- the work
 
-export const workOf = (k: string): Work | undefined => { if (k.startsWith('rm_')) return SPECIAL[k.slice(3) as keyof typeof SPECIAL]; const m = /^up_(\w+?)(\d)$/.exec(k); return m ? LADDERS[m[1] as keyof typeof LADDERS]?.[Number(m[2]) - 1] : undefined; };
+export const workOf = (k: string): Work | undefined => { if (k.startsWith('rm_')) return SPECIAL[k.slice(3) as keyof typeof SPECIAL]; const m = /^up_(\w+?)(\d)$/.exec(k); return m ? RACKETS[m[1] as keyof typeof RACKETS]?.ladder[Number(m[2]) - 1] : undefined; };
 /** What each of his places can be put to this month. */
 export function worksOf(w: World, v: Venue): { key: string; x: Work; odds: number; block?: string }[] {
   const k = cornerOf(w), moved = k.moved === monthNo(w);

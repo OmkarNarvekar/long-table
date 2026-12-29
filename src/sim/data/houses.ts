@@ -1,29 +1,19 @@
 // What a place that is run properly has to choose from (sim/house.ts): who it is for, the posts in it, what can be put into it,
 // which trades feed one another, and the kind of name it can get. Numbers here are shares of the month's take: 0.06 is 6%.
-import { LADDERS, SPECIAL } from './ladders';
+import { SPECIAL } from './ladders';
+import { ALL } from './rackets';
+import type { TradeSort } from './rackets/kit';
 import type { RacketKind, SkillKey, VenueKind } from '../types';
-
-/** The three families of trade. The same three choices of customer are called different things in each. */
-export type TradeSort = 'counter' | 'goods' | 'paper';
-export const SORT: Record<RacketKind, TradeSort> = {
-  numbers: 'counter', loansharking: 'counter', protection: 'counter', gambling: 'counter', afterhours: 'counter', bookmaking: 'counter', vending: 'counter', parking: 'counter',
-  bootlegging: 'goods', hijacking: 'goods', docks: 'goods', blackmarket: 'goods', narcotics: 'goods', garment: 'goods', airport: 'goods', chop: 'goods', fish: 'goods', cigarettes: 'goods', counterfeit: 'goods',
-  construction: 'paper', carting: 'paper', labour: 'paper', fraud: 'paper', realestate: 'paper',
-};
-/** What the people who keep coming back are called. */
-export const REGULARS: Record<TradeSort, string> = { counter: 'Regulars', goods: 'Steady buyers', paper: 'Standing contracts' };
 
 export type Crowd = 'any' | 'block' | 'sport' | 'quality';
 export const CROWDS: Crowd[] = ['any', 'block', 'sport', 'quality'];
-export const CROWD: Record<Crowd, { label: Record<TradeSort, string>; hint: string }> = {
-  any: { label: { counter: 'Anybody', goods: 'Anybody', paper: 'Anybody' }, hint: 'Whoever comes in. Nothing gained and nothing lost.' },
-  block: { label: { counter: 'The block', goods: 'The neighbourhood', paper: 'Small jobs nearby' }, hint: 'People who live round the corner. They spend 6% less, bring a third less heat, keep coming back, and think better of your outfit for it.' },
-  sport: { label: { counter: 'The sporting crowd', goods: 'The trade', paper: 'Whoever pays fastest' }, hint: 'Men with cash and no early start. They spend 6% more, and half as much again in cards, books and late clubs. They bring a quarter more heat and wear the place out faster.' },
-  quality: { label: { counter: 'The quality', goods: 'One big buyer', paper: 'The big contracts' }, hint: 'Money from uptown. It pays best in a rich neighbourhood and in a place kept at 65 or better. In a poor street or a shabby room, they don\'t come twice.' },
+/** What each choice does. What a customer is called depends on the kind of trade (`WORDS` in rackets/kit.ts). */
+export const CROWD: Record<Crowd, { hint: string }> = {
+  any: { hint: 'Whoever comes in. Nothing gained and nothing lost.' },
+  block: { hint: 'People who live round the corner. They spend 6% less, bring a third less heat, keep coming back, and think better of your outfit for it.' },
+  sport: { hint: 'Men with cash and no early start. They spend 6% more, and half as much again in cards, books and late clubs. They bring a quarter more heat and wear the place out faster.' },
+  quality: { hint: 'Money from uptown. It pays best in a rich neighbourhood and in a place kept at 65 or better. In a poor street or a shabby room, they don\'t come twice.' },
 };
-/** Trades the sporting crowd comes out for. */
-export const SPORTING: RacketKind[] = ['gambling', 'bookmaking', 'afterhours'];
-
 export type Post = 'book' | 'door' | 'floor' | 'deal' | 'street' | 'front';
 export const POSTS: Post[] = ['book', 'floor', 'door', 'deal', 'street', 'front'];
 export const POST: Record<Post, { label: string; skill: SkillKey; word: string; hint: string }> = {
@@ -118,7 +108,7 @@ export const fitWorth = (t: number): number => { const x = t - FIT_FULL; return 
 export const FIT_HEAT_LEAST = 0.4;
 /** What the walls are still worth when nobody is making the most of them. */
 export const FIT_IDLE = 0.5;
-for (const [r, list] of Object.entries(LADDERS)) list.forEach((x, i) => { FITS[`up_${r}${i + 1}` as Fit] = { group: 'trade', step: true, label: x.label, cost: x.cost, desc: x.desc, also: `Lets you: ${x.act.charAt(0).toLowerCase()}${x.act.slice(1)}.`, rackets: [r as RacketKind], ...(i ? { after: `up_${r}${i}` as Fit } : {}) }; });
+for (const { key: r, ladder } of ALL) ladder.forEach((x, i) => { FITS[`up_${r}${i + 1}` as Fit] = { group: 'trade', step: true, label: x.label, cost: x.cost, desc: x.desc, also: `Lets you: ${x.act.charAt(0).toLowerCase()}${x.act.slice(1)}.`, rackets: [r as RacketKind], ...(i ? { after: `up_${r}${i}` as Fit } : {}) }; });
 for (const [k, x] of Object.entries(SPECIAL)) FITS[`rm_${k}` as Fit] = { group: 'trade', step: true, label: x.label, cost: x.cost, desc: x.desc, also: `Lets you: ${x.act.charAt(0).toLowerCase()}${x.act.slice(1)}.`, kinds: [k as VenueKind] };
 export const FIT_KEYS = Object.keys(FITS) as Fit[];
 
@@ -166,27 +156,6 @@ export const NAME_NEEDS = { cond: 70, reg: 70, months: 12 };
 export const WAYS = ['bookman', 'goodhost', 'housekeeper', 'tightfist', 'quiethouse', 'slack'] as const;
 export type Way = typeof WAYS[number];
 export const STEWARD_LEVELS = [{ at: 0, word: 'Green' }, { at: 8, word: 'Able' }, { at: 24, word: 'Good' }, { at: 60, word: 'Master' }] as const;
-
-/** The time of year. Months are 0 to 11. Only a place in hand is run closely enough to feel it. */
-export const TIMES: Partial<Record<RacketKind, { up: number[]; down: number[]; n: number; line: string }>> = {
-  bookmaking: { up: [8, 9, 10], down: [1, 2, 6], n: 0.14, line: 'The big games are in the autumn, and nobody bets in February.' },
-  gambling: { up: [10, 11, 0], down: [5, 6, 7], n: 0.12, line: 'Cards are for cold nights. In summer they sit on the roof.' },
-  afterhours: { up: [10, 11, 4], down: [0, 1, 7], n: 0.15, line: 'December drinks. January is sorry about it.' },
-  bootlegging: { up: [9, 10, 11], down: [0, 1, 2], n: 0.18, line: 'Everybody stocks up for Christmas, and gives it up for Lent.' },
-  loansharking: { up: [0, 1, 11], down: [4, 5, 6], n: 0.14, line: 'The presents were bought in December. The money is borrowed in January.' },
-  construction: { up: [4, 5, 6, 7, 8], down: [11, 0, 1, 2], n: 0.15, line: 'Concrete doesn\'t set in the frost.' },
-  carting: { up: [4, 5, 6], down: [0, 1, 2], n: 0.08, line: 'People throw things out in the spring.' },
-  docks: { up: [8, 9, 10], down: [0, 1, 2], n: 0.12, line: 'The ships come in heavy before Christmas, and half empty after it.' },
-  hijacking: { up: [9, 10, 11], down: [1, 2, 3], n: 0.14, line: 'Before Christmas, every truck has something worth having.' },
-  airport: { up: [9, 10, 11], down: [1, 2, 3], n: 0.14, line: 'Furs fly in the autumn.' },
-  fish: { up: [1, 2, 3], down: [6, 7, 8], n: 0.18, line: 'Forty days of Lent, and then the summer, when nobody wants to stand near it.' },
-  garment: { up: [1, 2, 7, 8], down: [5, 10, 11], n: 0.14, line: 'Two seasons a year, and everything is late for both.' },
-  vending: { up: [5, 6, 7], down: [0, 1, 2], n: 0.1, line: 'Long evenings and cold drinks.' },
-  parking: { up: [10, 11, 5], down: [0, 1, 7], n: 0.1, line: 'Shoppers and shows.' },
-  realestate: { up: [3, 4, 5], down: [10, 11, 0], n: 0.12, line: 'Nobody moves house in the snow.' },
-  fraud: { up: [2, 3, 9], down: [6, 7, 11], n: 0.12, line: 'It goes by the tax year, like everything honest.' },
-  counterfeit: { up: [10, 11, 7], down: [0, 1, 2], n: 0.14, line: 'A busy till doesn\'t look at a twenty.' },
-};
 
 /** Somebody else in the same trade in the same neighbourhood: what each costs, and the most it can come to. */
 export const RIVAL_TRADE = 0.05, RIVAL_MOST = 0.15;
