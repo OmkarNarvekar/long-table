@@ -5,25 +5,29 @@ import { he, He, his, nm } from '../../text';
 import { age } from '../../world';
 import { acts, anew, cap, era, free, isAlive, lim, me, P, pay, skill, tell, yearOf, $, type Ctx, type Person, type World, type Z } from '../kit';
 import { goodIn } from '../day/kit';
-import { TRADE, TRADES, UP, UPS, WEATHER, type TradeDef, type WayDef } from './data/trades';
+import { liveShops, starters, TRADE, UP, UPS, weatherIn, type TradeDef, type WayDef } from './data/trades';
 import { PRICE, GOODS, WAGE, LIKES, LEFT, CAME, COUNTER, HIRED } from './data/words';
 import { did, first, honestOf, jotShop, named, newId, shopAt, side } from './state';
 import type { Dial, Likes, ShopV2 } from './types';
 
 export const tradeOf = (s: ShopV2): TradeDef => TRADE[s.trade];
-export const wayOf = (s: ShopV2): WayDef => tradeOf(s).ways.find((x) => x.key === s.way) ?? tradeOf(s).ways[0];
-export const liveTrades = (w: World) => TRADES.filter((t) => (t.from ?? 0) <= yearOf(w.day) && (t.to ?? 9999) > yearOf(w.day));
-export const weather = (w: World) => [...WEATHER].reverse().find(([y]) => yearOf(w.day) >= y)!;
+export const wayOf = (s: ShopV2): WayDef => tradeOf(s).wayOf(s.way);
+export const liveTrades = (w: World) => liveShops(yearOf(w.day));
+export const weather = (w: World) => weatherIn(yearOf(w.day));
 const month = (w: World) => Math.floor((w.day % 365) / 30.44) + 1;
 const ups = (s: ShopV2) => s.ups.map((k) => UP[k]).filter(Boolean);
 const total = (s: ShopV2, k: 'draw' | 'good' | 'spend' | 'save' | 'safe' | 'run') => ups(s).reduce((a, u) => a + (u[k] ?? 0), 0);
-export const seats = (s: ShopV2) => tradeOf(s).homes * [1, 1.55, 2.2][s.size - 1];
-export const need = (s: ShopV2) => tradeOf(s).hands + (s.size - 1) * 2;
+export const seats = (s: ShopV2) => tradeOf(s).seats(s.size);
+export const need = (s: ShopV2) => tradeOf(s).needs(s.size);
 export const isShut = (w: World, s: ShopV2) => (s.shut ?? 0) > w.day;
 export const safety = (s: ShopV2) => total(s, 'safe');
 const keeper = (w: World, s: ShopV2) => (s === first(w) && s.keeper === undefined ? me(w) : P(w, s.keeper));
 
 export interface Factor { t: string; n: number }
+/** Anything else in the game that has a say in who comes, or in what a month does to a shop, says so here. The shop never knows who it was. */
+const DRAWS: ((w: World, s: ShopV2) => Factor[])[] = [], MONTHS: ((c: Ctx, s: ShopV2) => void)[] = [];
+export const addDraw = (f: (typeof DRAWS)[number]) => { if (!DRAWS.includes(f)) DRAWS.push(f); };
+export const addMonth = (f: (typeof MONTHS)[number]) => { if (!MONTHS.includes(f)) MONTHS.push(f); };
 /** Why as many people come as do, out of everybody who could. */
 export function draws(w: World, s: ShopV2): Factor[] {
   const t = tradeOf(s), way = wayOf(s), craft = s.hands.length ? s.hands.reduce((a, h) => a + h.craft, 0) / s.hands.length : 0, k = keeper(w, s), run = k && free(w, k) ? (skill(k, 'presence') + skill(k, 'acumen')) / 2 : 0;
@@ -32,17 +36,17 @@ export function draws(w: World, s: ShopV2): Factor[] {
     { t: 'People who pass the door', n: 0.12 }, { t: `What you sell, and who makes it`, n: best }, { t: PRICE[s.price].why, n: [0.09, 0, -0.17 + best * 0.4][s.price] },
     { t: 'What people say about you', n: (s.name_ - 40) / 100 * 0.42 }, { t: way.label, n: way.draw ?? 0 }, { t: 'Signs, lamps and the rest of it', n: total(s, 'draw') },
     { t: k === me(w) ? 'You, behind the counter' : k ? `${nm(k)}, who runs it` : 'Nobody is running it', n: run ? (run - 8) * 0.012 : -0.14 }, { t: `Your name in ${w.hoods[s.hood].name}`, n: goodIn(w, s.hood) / 100 * 0.1 },
-    ...(s.hands.length < need(s) ? [{ t: 'Too few hands', n: -0.09 * (need(s) - s.hands.length) }] : []), ...(s.rival ? [{ t: `${cap(s.rival.name)}, across the road`, n: -0.05 - s.rival.hard / 100 * (s.price === 0 ? 0.1 : 0.2) * (1 - best * 0.6) }] : []),
+    ...(s.hands.length < need(s) ? [{ t: 'Too few hands', n: -0.09 * (need(s) - s.hands.length) }] : []), ...(s.rival ? [{ t: `${cap(s.rival.name)}, across the road`, n: -0.05 - s.rival.hard / 100 * (s.price === 0 ? 0.1 : 0.2) * (1 - best * 0.6) }] : []), ...DRAWS.flatMap((f) => f(w, s)),
   ].filter((f) => Math.abs(f.n) >= 0.005);
 }
 export const share = (w: World, s: ShopV2) => lim(draws(w, s).reduce((a, f) => a + f.n, 0), 0.03, 0.96);
 /** A month's sums, for as many households as buy there. */
 export function sums(w: World, s: ShopV2, custom = s.custom) {
-  const t = tradeOf(s), way = wayOf(s), h = honestOf(w)!, mood = weather(w)[1], best = t.best.includes(month(w)) ? 1.16 : 0.97, shut = isShut(w, s) ? 0.1 : 1, own = h.shops.some((x) => x !== s && !isShut(w, x) && tradeOf(x).feeds?.includes(s.trade));
-  const units = custom * t.spend * (1 + (way.spend ?? 0) + total(s, 'spend')) * mood * best * shut, sales = units * [0.91, 1, 1.13][s.price], supply = 1 + (h.supply - 1) * (s.ups.includes('store') ? 0.5 : 1);
-  const goods = units * t.goods * [0.86, 1, 1.2][s.goods] * supply * (1 - total(s, 'save') - (own ? 0.08 : 0)), wages = s.hands.length * 31 * [0.84, 1, 1.24][s.wage] + (s.keeper !== undefined ? 48 : 0);
-  const rent = s.owned ? t.rent * 0.2 : t.rent * [1, 1.9, 3.1][s.size - 1], other = total(s, 'run') + Math.max(0, way.cost ?? 0) * sales, y = yearOf(w.day), gross = sales - goods - wages - rent - other, tax = Math.max(0, gross) * (y < 1935 ? 0.03 : y < 1942 ? 0.08 : y < 1980 ? 0.24 : 0.2);
-  return { sales, goods, wages, rent, other, tax, net: gross - tax, own };
+  const t = tradeOf(s), way = wayOf(s), h = honestOf(w)!, own = h.shops.some((x) => x !== s && !isShut(w, x) && tradeOf(x).feeds?.includes(s.trade));
+  return { ...t.month({
+    custom, year: yearOf(w.day), price: s.price, goods: s.goods, wage: s.wage, size: s.size, owned: s.owned, hands: s.hands.length, keeper: s.keeper !== undefined, supply: 1 + (h.supply - 1) * (s.ups.includes('store') ? 0.5 : 1), mood: weather(w)[1],
+    best: t.best.includes(month(w)), shut: isShut(w, s), spend: (way.spend ?? 0) + total(s, 'spend'), save: total(s, 'save') + (own ? 0.08 : 0), run: total(s, 'run'), cost: way.cost,
+  }), own };
 }
 /** What a month would come to once everybody had got used to a change. */
 export const settled = (w: World, s: ShopV2, change: Partial<ShopV2> = {}) => { const x = { ...s, ...change }; return sums(w, x, share(w, x) * seats(x)).net; };
@@ -60,7 +64,7 @@ export function meetRegular(c: Ctx, s: ShopV2): Person | undefined {
   if (p) s.regulars.push({ id: p.id, likes: rng.pick(['price', 'goods', 'kind', 'quick'] as Likes[]), glad: 52, since: w.day }); return p;
 }
 export function open(c: Ctx, trade: string, hood: number, o: { ready?: number } = {}): ShopV2 {
-  const { w, rng } = c, t = TRADE[trade], h = honestOf(w)!, used = new Set(h.shops.map((s) => s.venue)), at = w.venues.find((v) => v.kind === t.venue && v.hood === hood && !v.racket && v.owner === undefined && !used.has(v.id));
+  const { w, rng } = c, t = TRADE[trade], h = honestOf(w)!, used = new Set(h.shops.map((s) => s.venue)), at = t.hosts.map((k) => w.venues.find((v) => v.kind === k && v.hood === hood && !v.racket && v.owner === undefined && !used.has(v.id))).find(Boolean);
   const s: ShopV2 = { id: newId(w), trade, name: rng.pick(t.names).replace('{last}', me(w).last), hood, venue: at?.id, since: w.day, price: 1, goods: 1, wage: 1, way: t.ways[0].key, name_: 34 + (o.ready ?? 0), custom: 0, hands: [], regulars: [], ups: [], size: 1, owned: false, books: [] };
   for (let n = 0, was = s.name; h.shops.some((x) => x.name === s.name); n++) s.name = `${was} ${['Too', 'Three', 'Four', 'Five', 'Six'][n] ?? n + 2}`;
   h.shops.push(s); while (s.hands.length < need(s)) hire(c, s); for (let i = 0; i < 4; i++) meetRegular(c, s); s.custom = share(w, s) * seats(s) * (o.ready ? 0.8 : 0.45); if (at) at.proprietor = me(w).id; return s;
@@ -88,7 +92,7 @@ export function shopMonth(c: Ctx) {
     if (s.rival) { s.rival.hard = lim(s.rival.hard + (s.rival.by === undefined ? -1.6 : 0.3)); if (s.rival.hard < 8) { jotShop(w, `${cap(s.rival.name)} has shut. There's a rectangle on the wall where the sign was.`); s.rival = undefined; } else why.push(`${cap(s.rival.name)} is cheaper than you`); }
     const m = { d: w.day, sales: real(w, x.sales), goods: real(w, x.goods), wages: real(w, x.wages), rent: real(w, x.rent), tax: real(w, x.tax), other: real(w, x.other), net: real(w, x.net), custom: Math.round(s.custom), why: why.slice(0, 4) };
     if (Math.abs(s.custom - before) > before * 0.06) why.push(s.custom > before ? 'More people came than last month' : 'Fewer people came than last month');
-    s.books.push(m); if (s.books.length > 24) s.books.shift(); pay(w, m.net, s.name);
+    s.books.push(m); if (s.books.length > 24) s.books.shift(); pay(w, m.net, s.name); for (const f of MONTHS) f(c, s);
   }
   bank(c);
 }
@@ -102,7 +106,7 @@ function bank(c: Ctx) {
     else if (l.missed === 1 || l.missed === 3) { h.credit = lim(h.credit - 5); jotShop(w, 'You couldn\'t pay the bank this month. He was kind about it, and wrote it down.'); }
   }
   // he's never left with nothing at all: the street has a stall for somebody it knows
-  if (!h.shops.length && p.wealth >= era(w, 90)) { const s = open(c, liveTrades(w).some((t) => t.key === 'grocer') ? 'grocer' : 'cafe', p.hood); s.name = 'The Saturday stall'; pay(w, -era(w, 90), 'a stall'); s.custom *= 0.5; }
+  if (!h.shops.length && p.wealth >= era(w, 90)) { const s = open(c, starters(yearOf(w.day))[0].key, p.hood); s.name = 'The Saturday stall'; pay(w, -era(w, 90), 'a stall'); s.custom *= 0.5; }
 }
 export const rate = (w: World) => lim(0.1 - (honestOf(w)?.credit ?? 0) * 0.0005, 0.045, 0.1);
 export const limit = (w: World) => { const h = honestOf(w)!; return Math.max(0, h.shops.reduce((a, s) => a + Math.max(0, settled(w, s)), 0) * (4 + h.credit * 0.12) + (h.credit > 25 ? 400 : 0)); };
@@ -116,7 +120,6 @@ const dial = (k: 'price' | 'goods' | 'wage', words: { label: string; hint: strin
   label, hint, tip, can: has, subs: (z: Z, t: number) => words.map((x, i) => ({ key: String(i), label: x.label, hint: X(z, t)[k] === i ? 'As it is now.' : `${x.hint} ${guess(z, X(z, t), { [k]: i as Dial })}` })).filter((_x, i) => X(z, t)[k] !== i),
   run: (z: Z, t: number, a: string) => { const s = X(z, t); s[k] = Number(a) as Dial; if (k === 'wage') for (const h of s.hands) h.glad = lim(h.glad + (Number(a) - 1) * 8); return words[Number(a)].done; },
 });
-const openable = (z: Z) => liveTrades(z.w).filter((t) => t.key !== 'undertaker' || z.w.day > 0);
 const NEW = 950;
 acts('hs', {
   counter: { label: 'Stand behind the counter', hint: 'Talk to people, and find out how it\'s going.', hours: 3, tip: 'Whoever is in the shop that day gets to know you. It adds to what people say about the place.', can: (z, t) => has(z, t) ?? (isShut(z.w, X(z, t)) ? 'It\'s shut.' : undefined),
@@ -125,7 +128,7 @@ acts('hs', {
   goods: dial('goods', GOODS, 'Change what you buy', 'What goes into it.', 'The best costs a fifth more, and people talk about it.'),
   wage: dial('wage', WAGE, 'Change the wages', 'What you pay the people who work there.', 'People who are paid well stay, and get better at it every year. Somebody who leaves takes that with them.'),
   way: { label: 'Run it another way', hint: 'There are three ways to run any trade.', can: has, tip: 'Each way brings different people. You can change it whenever you like.', subs: (z, t) => { const s = X(z, t); return tradeOf(s).ways.filter((x) => x.key !== s.way).map((x) => ({ key: x.key, label: x.label, hint: `${x.line} ${guess(z, s, { way: x.key })}` })); }, run: (z, t, a) => { const s = X(z, t); s.way = a; return `${wayOf(s).line} You start on Monday.`; } },
-  add: { label: 'Add something', hint: 'A sign, a shutter, a van.', can: has, subs: (z, t) => { const s = X(z, t), y = yearOf(z.w.day); return UPS.filter((u) => !s.ups.includes(u.key) && (u.from ?? 0) <= y && (u.to ?? 9999) >= y && (!u.trades || u.trades.includes(s.trade))).map((u) => ({ key: u.key, label: `${u.label}: ${$(era(z.w, u.cost))}`, hint: `${u.line} ${u.safe && u.safe > 0 && !u.draw ? 'It helps on a bad night.' : guess(z, s, { ups: [...s.ups, u.key] })}` })); },
+  add: { label: 'Add something', hint: 'A sign, a shutter, a van.', can: has, subs: (z, t) => { const s = X(z, t), y = yearOf(z.w.day); return UPS.filter((u) => !s.ups.includes(u.key) && (u.from ?? 0) <= y && (u.to ?? 9999) >= y && (!u.only || tradeOf(s).isA(u.only))).map((u) => ({ key: u.key, label: `${u.label}: ${$(era(z.w, u.cost))}`, hint: `${u.line} ${u.safe && u.safe > 0 && !u.draw ? 'It helps on a bad night.' : guess(z, s, { ups: [...s.ups, u.key] })}` })); },
     run: (z, t, a) => { const u = UP[a], n = era(z.w, u.cost); if (z.me.wealth < n) return `You haven't got ${$(n)}.`; pay(z.w, -n, u.label.toLowerCase()); X(z, t).ups.push(a); return u.line; } },
   hire: { label: 'Take somebody on', hint: 'You could use another pair of hands.', hours: 1, can: (z, t) => has(z, t) ?? (X(z, t).hands.length >= need(X(z, t)) + 1 ? '' : undefined), run: (z, t) => { const s = X(z, t), p = hire(z.c, s); return anew(z.c, 'v2:hired', HIRED).replace(/\{n\}/g, nm(p)).replace(/\{He\}/g, He(p)).replace(/\{he\}/g, he(p)).replace(/\{his\}/g, his(p)); } },
   keeper: { label: 'Have somebody run it', hint: 'So that you don\'t have to be there. They\'re paid for it.', hours: 1, tip: 'Every shop after the first needs somebody to run it. How well they do depends on their presence and their acumen.', can: has,
@@ -135,7 +138,7 @@ acts('hs', {
   buy: { label: 'Buy the building', hint: 'No more rent, and nobody can put you out.', price: (z, t) => { const s = shopAt(z.w, t); return s ? era(z.w, 1900 * s.size) : 0; }, tip: 'A landlord can sell you to somebody else. If you own the walls, he can\'t.', can: (z, t) => { const s = shopAt(z.w, t); return !s || s.owned ? '' : undefined; }, run: (z, t) => { X(z, t).owned = true; did(z.w, 'Owns the walls round the shop.'); return 'The landlord kept you standing for a while, out of habit. Then he got up and gave you the chair.'; } },
   sell: { label: 'Sell it', hint: 'To somebody who has plans for it.', hard: true, can: has, run: (z, t) => { const s = X(z, t), n = era(z.w, worth(z.w, s)); close(z.w, s); pay(z.w, n, `${s.name}, sold`); return `You got ${$(n)} for ${s.name}. He's going to change the colour. You told him about the step.`; } },
   open: { label: 'Open another shop', hint: 'In another street, or another trade.', hours: 3, price: (z) => era(z.w, NEW * (1 + ((honestOf(z.w)?.shops.length ?? 1) - 1) * 0.9)), tip: 'It takes about a year for people to find it, and each one costs more to open than the last. Somebody has to run it for you. Some trades supply others, and that saves money at both ends.', can: (z) => { const h = honestOf(z.w); return !h ? '' : h.shops.some((s) => s.keeper === undefined && s !== first(z.w)) ? 'One of yours has nobody running it already.' : undefined; },
-    subs: (z) => { const h = honestOf(z.w)!, hoods = [z.me.hood, ...z.w.hoods.map((x) => x.id)].filter((x, i, a) => a.indexOf(x) === i).slice(0, 3); return openable(z).filter((t) => !h.shops.some((s) => s.trade === t.key && s.hood === hoods[0])).slice(0, 7).map((t, i) => { const at = hoods[i % hoods.length], fed = h.shops.some((s) => tradeOf(s).feeds?.includes(t.key)); return { key: `${t.key}:${at}`, label: `${t.label}, in ${z.w.hoods[at].name}`, hint: `It needs ${t.hands} to run it.${fed ? ' One of yours would supply it.' : ''}` }; }); },
+    subs: (z) => { const h = honestOf(z.w)!, hoods = [z.me.hood, ...z.w.hoods.map((x) => x.id)].filter((x, i, a) => a.indexOf(x) === i).slice(0, 3); return liveTrades(z.w).filter((t) => !h.shops.some((s) => s.trade === t.key && s.hood === hoods[0])).slice(0, 7).map((t, i) => { const at = hoods[i % hoods.length], fed = h.shops.some((s) => tradeOf(s).feeds?.includes(t.key)); return { key: `${t.key}:${at}`, label: `${t.label}, in ${z.w.hoods[at].name}`, hint: `It needs ${t.hands} to run it.${fed ? ' One of yours would supply it.' : ''}` }; }); },
     run: (z, _t, a) => { const [k, hood] = a.split(':'), s = open(z.c, k, Number(hood)); const p = s.hands[0]; s.keeper = undefined; side(z.w, 'trade', 4); return `${cap(s.name)} opened on a Thursday. ${nm(P(z.w, p.id)!)} was there before you, on the step, with a broom. It needs somebody to run it.`; } },
   borrow: { label: 'Borrow from the bank', hint: 'They\'ll want to see the books.', hours: 1, tip: 'What they\'ll lend depends on what you earn and on how long they\'ve known you. A crook can\'t do this at all, because he has no books that he\'d show to anybody.', can: (z) => { const h = honestOf(z.w); return !h ? '' : h.loan ? 'You owe them already.' : limit(z.w) < 150 ? 'They don\'t know you well enough yet.' : undefined; },
     subs: (z) => [0.35, 0.65, 1].map((q) => { const n = Math.round(limit(z.w) * q / 50) * 50; return { key: String(n), label: $(era(z.w, n)), hint: `${$(era(z.w, n / 40))} a month, at ${(rate(z.w) * 100).toFixed(1)}%.` }; }), run: (z, _t, a) => { const n = era(z.w, Number(a)); honestOf(z.w)!.loan = { owed: n, pays: Math.max(5, Math.round(n / 40)), since: z.w.day, missed: 0 }; pay(z.w, n, 'the bank'); side(z.w, 'trade', 2); return 'He read your books with a pencil behind his ear and never took it down. That\'s a good sign, he said. It\'s when he takes it down.'; } },

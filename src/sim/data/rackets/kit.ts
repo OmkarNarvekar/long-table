@@ -62,6 +62,8 @@ export interface Sheet<K extends string = string> {
   starter?: boolean;
   /** Where it can be run from. */
   hosts: VenueKind[];
+  /** What a small one looks like, behind an honest shop: what it's called there, and what there is to see. Without it, it can't be kept that small. */
+  behind?: [string, string];
   /** Anything else it needs. `powder` is whether the outfit deals in it at all. */
   needs?: (at: Spot) => boolean;
   /** An outfit that kept its stills goes on with it for a while after its years are over (era.ts). */
@@ -116,6 +118,8 @@ export abstract class Racket<K extends string = string> {
   /** Whether it could be run there now. */
   suits(at: Spot): boolean { return this.live(at.year) && this.hosts.includes(at.kind) && (!this.needs || this.needs(at)); }
   isA(...labels: Label[]): boolean { return this.is.some((x) => labels.includes(x)); }
+  /** Whether there could be a small one behind somebody's shop. */
+  hides(year: number): boolean { return !!this.behind && this.live(year); }
   /** How much an outfit of this kind is drawn to it. */
   pull(kind: OutfitKind): number { return (this.income / 300) * (this.taste?.[kind] ?? 1) * (this.rush ?? 1); }
 }
