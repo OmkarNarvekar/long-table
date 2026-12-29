@@ -71,6 +71,7 @@
     "check:aims": "tsx src/headless/aims.ts 4 20",
     "check:bigday": "tsx src/headless/v2bigday.ts 77 5",
     "check:shops": "tsx src/headless/shops.ts",
+    "check:lists": "tsx src/headless/lists.ts",
     "check:fronts": "tsx src/headless/fronts.ts 4242",
     "check:rackets": "tsx src/headless/rackets.ts 4242",
     "check:crimes": "tsx src/headless/crimes.ts 4242",
