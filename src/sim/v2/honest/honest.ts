@@ -13,7 +13,7 @@ import { acts, cap, era, free, isAlive, lim, me, mine, offers, P, pay, raise, te
 import { STAND } from './data/stand';
 import { GUESTS } from './data/guests';
 import { LIKES, PRICE, GOODS, WAGE, SIDES } from './data/words';
-import { TRADE, UP } from './data/trades';
+import { starters, UP } from './data/trades';
 import { arrive, envelopeMonth, envelopeView, ENVELOPE_CARDS } from './envelope';
 import './results';
 import { draws, hire, isShut, limit, open, rate, seats, settled, share, shopActs, shopMonth, tradeOf, wayOf, weather, need, worth } from './shop';
@@ -49,7 +49,7 @@ function start(c: Ctx, o: NewGameOpts, year?: number) {
   const mother = makePerson(c, { sex: 'f', age: oldest + c.rng.int(19, 26), heritage: p.heritage, houseId: p.houseId, last: p.last, hood: p.hood, tier: 'full', role: 'homemaker' });
   for (const q of kin) { q.mother = mother.id; mother.children.push(q.id); }
   bumpGen(w);
-  v2(w).start = 'shop'; const h = v2(w).honest = fresh(w), live = ['bakery', 'grocer', 'cafe', 'tailor', 'barber', 'ice'].filter((k) => (TRADE[k].to ?? 9999) > yearOf(w.day)), s = open(c, c.rng.pick(live.length ? live : ['coffee']), p.hood); p.wealth = era(w, 130);
+  v2(w).start = 'shop'; const h = v2(w).honest = fresh(w), s = open(c, c.rng.pick(starters(yearOf(w.day))).key, p.hood); p.wealth = era(w, 130);
   h.loan = { owed: era(w, 620), pays: era(w, 14), since: w.day, missed: 0 }; invite(c); raise(c, 'v2_h_begin', { shop: s.id }, true);
 }
 const BEGIN = new Card('v2_h_begin', {

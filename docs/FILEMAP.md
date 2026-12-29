@@ -552,6 +552,16 @@ sim/data/rackets/index.ts [26] The rackets, all of them, and how to ask for one:
 sim/data/rackets/kit.ts [127] What a racket is. Everything about one of them is on its own sheet, in counter.ts, goods.ts or paper.ts, and the rest of the ga...
 sim/data/rackets/paper.ts [96] The paper rackets: contracts, permits and signatures. A sheet is explained in kit.ts.
 
+## src/sim/data/shops
+sim/data/shops/bench.ts [57] The shops that sell a pair of hands. A sheet is explained in kit.ts.
+sim/data/shops/index.ts [22] The honest shops, all of them, and how to ask for one: `SHOPS[key]`. Each has its own sheet, in the file of its kind, and what...
+sim/data/shops/kit.ts [100] What an honest shop is. Everything about one trade is on its own sheet, in the file of its kind, and the rest of the game asks...
+sim/data/shops/kitchen.ts [57] The shops that make something every morning and throw away what isn't sold. A sheet is explained in kit.ts.
+sim/data/shops/round.ts [13] The shops that go to the customer. A sheet is explained in kit.ts.
+sim/data/shops/shelf.ts [57] The shops that sell what somebody else made. A sheet is explained in kit.ts.
+sim/data/shops/ups.ts [24] What can be added to an honest shop: to any of them, or to the ones that it's for. `safe` is worth something on a bad night, an...
+sim/data/shops/weather.ts [7] The century's trade: how much people have to spend, by the year that each stretch begins. 1 is an ordinary year.
+
 ## src/sim/force
 sim/force/arcs.ts [9] What the three police stories share (threads/file.ts, threads/squad.ts, threads/blue.ts): how long before one of a kind may come
 sim/force/chair.ts [421] The fight for the commissioner's chair. The Department has a succession like any other house, and it is just as polite. When the
@@ -889,19 +899,19 @@ sim/v2/honest/envelope.ts [126] The envelope. Somebody polite wants money every 
 sim/v2/honest/fresh.ts [4] An honest life on its first morning, before there's a shop in it.
 sim/v2/honest/happening.ts [15] What can happen to somebody who keeps a shop: one letter for each row of the deck.
 sim/v2/honest/honest.ts [108] An honest life: a start that belongs to nobody, the sub-director that brings what happens to somebody who keeps a shop, and who...
-sim/v2/honest/levers.ts [28] The Back Room's levers for an honest life.
+sim/v2/honest/levers.ts [29] The Back Room's levers for an honest life.
 sim/v2/honest/results.ts [32] Results that only an honest life has: what the three sides think, what goes down on the page about his hands, and what the shop...
-sim/v2/honest/shop.ts [144] An honest shop: its sums, its month, and everything that can be done with it. Every number that goes into a month is a `Factor`...
+sim/v2/honest/shop.ts [147] An honest shop: its sums, its month, and everything that can be done with it. Every number that goes into a month is a `Factor`...
 sim/v2/honest/state.ts [27] Where an honest life is kept, and the small things that everything in it does.
 sim/v2/honest/table.ts [40] The Sunday table. There's one dinner in a month that counts, and three sides who'd like to be at it. Whoever comes is pleased, and
 sim/v2/honest/types.ts [39] What a save keeps about somebody who lives honestly: the shops, the three sides, the envelope, and what their hands have done.
 
 ## src/sim/v2/honest/data
-sim/v2/honest/data/deck.ts [218] What happens to somebody who keeps an honest shop. Every one of these pulls two ways: there's a cheap answer that somebody will...
+sim/v2/honest/data/deck.ts [220] What happens to somebody who keeps an honest shop. Every one of these pulls two ways: there's a cheap answer that somebody will...
 sim/v2/honest/data/fears.ts [17] What each shopkeeper is afraid of. The line is what you can see; the right thing to say has to be worked out from it.
 sim/v2/honest/data/guests.ts [25] Who can come to dinner. A row says who it is, what they do for him, and which of the others hears about it.
 sim/v2/honest/data/stand.ts [64] The witness chair. He saw a face, and he's going to say so. He's telling the truth, and somebody clever is paid to make it look...
-sim/v2/honest/data/trades.ts [73] The honest trades. A row is a trade: what it sells, what it costs to sell it, three ways to run it, and what can be added to it.
+sim/v2/honest/data/trades.ts [3] The honest trades. Each is a sheet of its own in the base game (src/sim/data/shops/), so that a crook can keep one as well.
 sim/v2/honest/data/words.ts [18] What is said in and about an honest shop.
 
 ## src/sim/v2/plays
@@ -1064,6 +1074,7 @@ npm run check:rounds | headless/rounds.ts [101] The rounds: the auto mode for da
 npm run check:sagas | headless/sagas.ts [52] The headline stories (directors/saga.ts), lived through. Each kind of start in 1920 is played until the year after the story is...
 (no npm script) | headless/same.ts [23] Is the game the same as it was? Runs another check with fixed dice and writes down every letter, answer, refusal and line of the
 npm run check:schemers | headless/schemers.ts [107] Men who get on behind other men's backs (schemers.ts). Part A sets a family up by hand and answers every letter every way, and
+npm run check:shops | headless/shops.ts [41] The honest shops (sim/data/shops): is each sheet whole, does an ordinary month in an ordinary year leave something over, and do...
 (no npm script) | headless/slips.ts [46] The usual sloppy-prose slips, looked for by the headless checks in anything the game writes: clippings, letters, scenes.
 npm run check:standing | headless/standing.ts [246] Standing and the oath. Standing is slow to earn once a man has a name, and being made is something a man earns.
 npm run check:starts | headless/starts.ts [202] Every way into the life, at every bookmark: builds each entry path in 1920, 1946 and 1970, checks the house, the
