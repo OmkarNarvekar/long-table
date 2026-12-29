@@ -17,7 +17,7 @@ import { usId } from '../town/kit';
 import { tell as tale } from '../town/tales';
 import { $, anew, era, has, isAlive, known, lim, loyalty, me, mine, orgOf, P, pay, skill } from '../kit';
 import { EVENT, him, letters, Order, Plea, Reckoning, sum, type Stage } from './kit';
-import { bare, Of, OutfitOf, then, TOLD } from './own';
+import { bare, Of, OutfitOf, then, TOLD } from './own_high';
 
 const pc = (n: number) => String(Math.round(n * 100));
 addWords({

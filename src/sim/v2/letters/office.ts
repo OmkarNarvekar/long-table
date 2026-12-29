@@ -5,7 +5,7 @@ import { age, remember } from '../../world';
 import { consOf, goUp } from '../office';
 import { me, mine, skill } from '../kit';
 import { him, letters, Plea } from './kit';
-import { bare, then, TOLD } from './own';
+import { bare, then, TOLD } from './own_high';
 
 addWords({
   v2_why_up: (s) => { const p = s.p('who')!; return age(s.w, p) > 45 ? `${His(p)} knees are bad, and ${he(p)} says that the street has got younger.` : (p.heat ?? 0) > 25 ? `A detective has been to ${his(p)} mother's twice this month.` : `${He(p)} hasn't been sleeping since the business in the spring.`; },

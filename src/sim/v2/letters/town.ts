@@ -19,7 +19,7 @@ import { tell as story } from '../town/tales';
 import { myScore, score, small, take } from '../town/trades';
 import { anew, boss, era, isAlive, known, lim, loyalty, me, mine, noise, orgOf, P, pay, skill, v2 } from '../kit';
 import { EVENT, him, letters, Offer, Order, Reckoning, Summons, them, type Stage } from './kit';
-import { bare, Of, Shut, then, TOLD } from './own';
+import { bare, Of, Shut, then, TOLD } from './own_high';
 
 type K = keyof typeof CALLED_IN;
 const pledge = (s: Stage) => town(s.w).promises.find((p) => p.id === Number(s.x.p));

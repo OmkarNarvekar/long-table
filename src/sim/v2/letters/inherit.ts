@@ -7,7 +7,7 @@ import { join } from '../gangs';
 import { words } from '../inherit';
 import { known, loyalty, me, members, mine, skill, v2 } from '../kit';
 import { EVENT, letters, type Stage } from './kit';
-import { Of, then, TOLD } from './own';
+import { Of, then, TOLD } from './own_high';
 
 const days = (s: Stage) => v2(s.w).days!;
 const dadOf = (s: Stage) => s.w.people[days(s).dad];

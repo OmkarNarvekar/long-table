@@ -10,7 +10,7 @@ import { city, hurt, isPower, put } from '../chairs/kit';
 import { agree, askLine, breakIt, comeIn, type Terms, willing } from '../chairs/pacts';
 import { $, anew, boss, cred, era, isAlive, known, me, mine, orgOf, P, raise } from '../kit';
 import { letters, Offer, Plea, them, type Stage } from './kit';
-import { bare, Of, OutfitOf, Shut, sumOf, then, TOLD } from './own';
+import { bare, Of, OutfitOf, Shut, sumOf, then, TOLD } from './own_high';
 
 const terms = (s: Stage) => JSON.parse(String(s.x.terms)) as Terms;
 const errand = (x: Record<string, unknown>) => JSON.parse(String(x.e)) as Errand;
