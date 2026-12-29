@@ -5,7 +5,7 @@ import type { officeView } from '../../sim/v2/office';
 import type { gangsView } from '../../sim/v2/affiliates';
 import type { heirsView } from '../../sim/v2/inherit';
 import type { runsView } from '../../sim/v2/runs';
-import { Hover, Loading, PersonLink, typo, useNav } from '../components';
+import { Hover, Loading, PersonLink, typo, useNav, useSpot } from '../components';
 import { FamilyScreen } from '../screens/Family';
 import { Acts, cap, Card, count, Gauge, Log, order, Pull, Tabs, usePage, useTab, W, type Row } from './bits';
 import { ClubHouse } from './Club';
@@ -15,6 +15,7 @@ type Club = NonNullable<ReturnType<typeof clubView>>;
 type Tab = 'house' | 'up' | 'gangs' | 'runs' | 'heirs' | 'chart';
 export function V2Family() {
   const [tab, setTab] = useTab<Tab>('family', 'house'), v = usePage<Club>('club');
+  useSpot<Tab>(v ? v.tier <= 2 ? ['runs'] : ['chart'] : [], setTab);
   if (v === undefined) return <Loading what="Climbing the stairs" />;
   if (v === null) return <><h1>The Family</h1><p className="ink2">You don't belong to anybody. That's cheaper, and colder.</p><Heirs /></>;
   const list: { key: Tab; label: string; on: boolean }[] = [{ key: 'house', label: v.tier === 4 ? 'The step' : 'The house', on: true }, { key: 'up', label: 'Upstairs', on: v.tier <= 3 }, { key: 'gangs', label: v.tier <= 2 ? 'The gangs' : 'Who you answer to', on: true }, { key: 'runs', label: 'Who runs what', on: v.tier <= 2 }, { key: 'heirs', label: 'Who comes after', on: true }, { key: 'chart', label: 'The chart and the books', on: true }];

@@ -9,6 +9,8 @@ export interface Kind {
   line?: (name: string) => string;
   /** What is heard when it happens in the player's own house. */
   sound?: 'shot' | 'toll';
+  /** It is about who sits in an outfit's chair, so one after another in the same outfit is one story. */
+  chair?: true;
 }
 const k = (one: string, many: string, more: Partial<Kind> = {}): Kind => ({ one, many, ...more });
 
@@ -51,7 +53,7 @@ export const KINDS: Record<string, Kind> = {
   // the outfits
   promotion: k('a promotion', 'promotions'),
   made: k('a new made man', 'new made men'),
-  succession: k('a new boss', 'new bosses'),
+  succession: k('a new boss', 'new bosses', { chair: true }),
   sly: k('a quiet step up', 'quiet steps up'),
   crew: k('a story about a crew', 'stories about crews'),
   table: k('a request at the table', 'requests at the table'),

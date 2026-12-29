@@ -55,7 +55,7 @@ export function ask(c: Ctx, o: Outfit, q: Outfit, t: Terms, why: string): Pact |
 export function breakIt(c: Ctx, p: Pact, by: Outfit, why: string) {
   const { w, rng } = c, q = otherIn(w, p, by.id), v = p.voucher !== undefined ? w.people[p.voucher] : undefined, b = boss(w, by); if (p.over) return; p.over = { d: w.day, how: 'broken', by: by.id }; close(w, p);
   (city(w).broke[by.id] ??= []).push(w.day); known(w, by, 0, -10); hurt(q, by, 24); if (isAlive(v) && b) remember(w, v.id, b.id, { kind: 'humiliation', act: 'v2_vouched', w: 16 }); const qb = boss(w, q); if (qb && b) remember(w, qb.id, b.id, { kind: 'betrayal', act: 'v2_broke_word', w: 16 });
-  jot(w, by, `${by.name} broke their understanding with ${q.name}`, why, true); note(w, isAlive(v) ? put(w, rng.pick(BROKE), { a: by, b: q, n: v }) : `${cap(by.name)} had an understanding with ${q.name}. They haven't now.`, [b, qb, v], 3, true, 'Somebody\'s word');
+  jot(w, by, `${by.name} broke their understanding with ${q.name}`, why, true); note(w, isAlive(v) ? put(w, rng.pick(BROKE), { a: by, b: q, n: v }) : `${cap(by.name)} had an understanding with ${q.name}. They haven't now.`, [b, qb, v], 3, true, `${cap(by.name)} breaks with ${q.name}`);
 }
 function close(w: World, p: Pact) { if (p.seat !== undefined) { const s = w.seats?.find((x) => x.id === p.seat); if (s && s.payroll[p.a] !== undefined && s.payroll[p.b] !== undefined) { delete s.payroll[p.b]; touchHolds(); } } }
 /** An outfit finds out about one that it wasn't told of. */
@@ -73,7 +73,7 @@ export const besides = (w: World, war: War, side: number) => (w.v2?.city?.beside
 export function comeIn(c: Ctx, q: Outfit, war: War, side: Outfit, why: string): boolean {
   const { w, rng } = c, e = w.outfits[war.a === side.id ? war.b : war.a], b = boss(w, side); if (!e || e.dissolved || !isPower(w, q) || atWar(w, q.id, e.id) || q === e) return false;
   const n = declareWar(c, q, e, `what they are doing to ${side.name}`); if (!n) return false; const ct = city(w); ct.beside.push({ war: n.id, main: war.id, o: q.id, with: side.id }); ct.wars.push(n.id);
-  jot(w, q, `${q.name} came into the war beside ${side.name}`, why, true); note(w, put(w, rng.pick(CAME), { x: q, a: e, b: side }), [boss(w, q), b, boss(w, e)], 4, true, 'Another one comes in', 'war'); diary(war, w.day, `${cap(q.name)} came in beside ${side.name}.`);
+  jot(w, q, `${q.name} came into the war beside ${side.name}`, why, true); note(w, put(w, rng.pick(CAME), { x: q, a: e, b: side }), [boss(w, q), b, boss(w, e)], 4, true, `${cap(q.name)} comes in beside ${side.name}`, 'war'); diary(war, w.day, `${cap(q.name)} came in beside ${side.name}.`);
   const qb = boss(w, q); if (b && qb) remember(w, b.id, qb.id, { kind: 'debt', act: 'v2_stood_by', w: 22 }); hurt(side, q, -30); return true;
 }
 /** Those who said that they would come are sent for, and some of them come. */

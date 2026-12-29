@@ -93,7 +93,7 @@ function together(c: Ctx) {
     const lead = sour.map((d) => boss(w, w.outfits[d.gang])).filter((p): p is Person => isAlive(p)).sort((a, b) => skill(b, 'presence') - skill(a, 'presence'))[0]; if (!lead) continue;
     if (hands(w, to)) { raise(c, 'v2_together', { who: lead.id, n: sour.length }); continue; }
     if (rng.chance(0.55)) for (const d of sour) { d.cut = Math.max(0.08, d.cut - 0.05); d.leash = lim(d.leash + 18); }
-    else { const t2 = suitor(c, w.outfits[sour[0].gang], to.id); for (const d of sour) { drop(w, d); if (t2 && rng.chance(0.7)) strike(c, w.outfits[d.gang], t2, { depth: 'record', cut: 0.12 }); } note(w, `${nm(lead)} got ${sour.length} gangs into one room, and none of them pays ${to.name} any more. ${cap(to.name)} found out when nobody came on Friday.`, [lead], 3, true, 'Nobody came on Friday'); }
+    else { const t2 = suitor(c, w.outfits[sour[0].gang], to.id); for (const d of sour) { drop(w, d); if (t2 && rng.chance(0.7)) strike(c, w.outfits[d.gang], t2, { depth: 'record', cut: 0.12 }); } note(w, `${nm(lead)} got ${sour.length} gangs into one room, and none of them pays ${to.name} any more. ${cap(to.name)} found out when nobody came on Friday.`, [lead], 3, true, `${cap(to.name)} loses ${sour.length} gangs in a day`); }
   }
 }
 

@@ -290,15 +290,17 @@ export interface PaperItem {
 }
 /** A part of the page. `also` counts what there was no room for. */
 export interface PaperPart { key: string; title: string; tip: string; items: PaperItem[]; also?: string; none?: string }
-/** Something that runs by itself, in a line. */
-export interface PaperRun { key: string; label: string; tip: string; line: string; page?: { key: string; label: string }; log: boolean }
+/** The way to a page: what the link says, and where on the page it leads. Any tab or fold there that goes by one of the names in `at` opens. */
+export interface PaperPage { key: string; label: string; at?: string[] }
+/** Something that runs by itself, in a line. `terms` are the words in it that have a helper, by their names in the glossary. */
+export interface PaperRun { key: string; label: string; tip: string; line: string; terms?: Record<string, string>; page?: PaperPage; log: boolean }
 export interface PaperRow { head: string; text: string }
 export interface PaperView {
   lead?: PaperItem;
   parts: PaperPart[];
   runs: PaperRun[];
   /** One of them has stopped the clock. */
-  stop?: { text: string; page?: { key: string; label: string } };
+  stop?: { text: string; page?: PaperPage };
   /** How many things the player did himself this month. */
   did: number;
   /** The newest clipping that is close to him, by its number: how a small screen knows there is something new behind the button. */
@@ -307,7 +309,7 @@ export interface PaperView {
   sound?: { id: number; play: 'shot' | 'toll' };
 }
 /** What is unfolded: more items, or the lines of a log. */
-export interface PaperMore { items?: PaperItem[]; rows?: PaperRow[] }
+export interface PaperMore { items?: PaperItem[]; rows?: PaperRow[]; /** How many more there are, that are not shown here. */ left?: number }
 
 /** How many people on a page are waiting on the player, for the number beside its name. */
 export interface CallCount { n: number; soon: boolean; lines: { who: string; text: string; tie?: string }[] }

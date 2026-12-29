@@ -765,6 +765,7 @@ pattern .g-cross { fill: none; stroke: var(--ink-3); stroke-width: .45; }
 .war-card, .crack-card { border-top: 2px solid var(--ink); margin-top: 26px; padding-top: 2px; }
 .crack-card { border-top-color: var(--law); }
 /* folds: the same ledger heading, but a button that opens and shuts the section under it */
+.fold { scroll-margin-top: 12px; }
 .fold-head { appearance: none; background: none; border: 0; border-bottom: 1px solid var(--rule); width: 100%; text-align: left; cursor: pointer; align-items: baseline; gap: 12px; }
 .fold-head:hover { color: var(--ink); }
 .fold-head:focus-visible { outline: 2px solid var(--blood); outline-offset: 2px; }
@@ -1785,9 +1786,12 @@ main.page > *:nth-child(2) { animation-delay: .04s; } main.page > *:nth-child(3)
 /* One line to an item. What is new this week is set bold, with a mark in the margin; what is older than a month is set grey. */
 aside.paper { border-left: 1px solid var(--rule); overflow-y: auto; padding: 14px 20px 48px; background: var(--card); box-shadow: inset 8px 0 12px -12px rgba(28, 25, 21, .35); outline: none; }
 .morning { font-size: .94em; line-height: 1.4; }
+/* the grey of the small print is a shade nearer the ink here than elsewhere, because there is a lot of it and it is small */
+:root:not([data-contrast='high']) .morning { --ink-3: #6c6355; }
+:root[data-theme='dark']:not([data-contrast='high']) .morning { --ink-3: #9a907a; }
 .morning > h3 { font-family: var(--serif); font-weight: 600; font-size: 32px; letter-spacing: -.022em; line-height: 1; text-align: center; white-space: nowrap; border-top: 4px solid var(--ink); padding: 10px 0 9px; margin: 0; }
 .morning .dateline { display: flex; justify-content: space-between; border-top: 1px solid var(--ink); border-bottom: 3px double var(--ink); padding: 2px 0 3px; margin-bottom: 12px; font-size: 13.5px; font-style: italic; color: var(--ink-2); }
-.morning .when { font-family: var(--cond); font-size: 13.5px; color: var(--ink-3); }
+.morning .when { font-family: var(--cond); font-size: .85em; color: var(--ink-3); }
 .morning div.when { display: flex; flex-wrap: wrap; gap: 0 12px; align-items: baseline; }
 .morning .when .plink { color: var(--ink-2); }
 .morning p { margin: 0 0 .5em; text-wrap: pretty; }
@@ -1815,6 +1819,8 @@ aside.paper { border-left: 1px solid var(--rule); overflow-y: auto; padding: 14p
 .morning .item .when { white-space: nowrap; }
 .morning .item .story { padding: 4px 0 4px 10px; margin: 2px 0 8px; border-left: 2px solid var(--rule-2); }
 .morning .none { font-style: italic; color: var(--ink-3); margin: 0; }
+.morning .left { margin: 6px 0 0; }
+.morning .left .plink { font-style: italic; color: var(--ink-2); }
 .morning .run + .run { margin-top: 10px; }
 .morning .run p { color: var(--ink-2); margin-bottom: 3px; }
 .morning .run b { font-weight: 600; color: var(--ink); margin-right: .15em; }
@@ -1822,22 +1828,48 @@ aside.paper { border-left: 1px solid var(--rule); overflow-y: auto; padding: 14p
 .morning .also:hover { color: var(--blood); }
 .morning .log { margin: 6px 0 0; font-size: .95em; }
 .morning .log > div { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 8px; padding: 4px 0; border-top: 1px dotted var(--rule); }
-.morning .log dt { font-family: var(--cond); font-size: 13.5px; color: var(--ink-3); line-height: 1.6; }
+.morning .log dt { font-family: var(--cond); font-size: .9em; color: var(--ink-3); line-height: 1.5; }
 .morning .log dd { margin: 0; line-height: 1.3; }
 .morning .fold { padding: 0; }
 .morning .fold-head { margin: 0; padding: 8px 0 9px; border: 0; font-family: var(--serif); font-weight: 600; font-size: 1.02em; letter-spacing: 0; color: var(--ink); }
-.morning .fold-head .aside { font-family: var(--cond); font-weight: 500; font-size: 14px; color: var(--ink-3); }
+.morning .fold-head .aside { font-family: var(--cond); font-weight: 500; font-size: .85em; color: var(--ink-3); }
 .morning .fold-body { padding-bottom: 10px; }
 .morning .record { display: block; border-top: 1px solid var(--ink-2); margin: 0; padding: 9px 0 0; width: 100%; text-align: left; font-style: italic; color: var(--ink-3); font-size: .94em; }
 .paper-stop { border: 1px solid var(--blood); border-left-width: 4px; background: var(--card); padding: 9px 12px 11px; margin: 0 0 14px; }
 .paper-stop p { margin: 0 0 8px; line-height: 1.32; }
+.paper-stop .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.paper-stop.bar { position: fixed; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 36; max-width: 560px; margin: 0 auto; box-shadow: var(--shadow); }
+.app:has(~ .paper-stop.bar) main.page { padding-bottom: 180px; }
+/* a reply that comes up while something has the foot of the screen goes to the head of it */
+.paper-stop.bar ~ .toast, .letter-aside ~ .toast { top: 12px; bottom: auto; }
 
 /* on a small screen it is behind a button in the masthead, and opens over the page */
-@media screen and (min-width: 961px) and (max-width: 1180px) { .masthead { gap: 13px; } .masthead .date { font-size: 21px; } }
-/* between a phone and a small laptop there is no room for all of it in one row: the date goes under, where it can be read */
-@media screen and (min-width: 761px) and (max-width: 960px) { .masthead { flex-wrap: wrap; gap: 6px 16px; } .masthead .title { flex: 1; overflow: hidden; text-overflow: ellipsis; } .masthead .date { order: 3; flex: 1 0 100%; text-align: left; } .masthead .date small { display: inline; margin-left: 12px; } }
+/* (the masthead has the button in it as well now, so a long date is let run on to a second line) */
+@media screen and (min-width: 961px) and (max-width: 1180px) { .masthead { gap: 13px; } .masthead .date { font-size: 21px; line-height: 1.05; white-space: normal; text-wrap: balance; } }
+@media screen and (min-width: 961px) and (max-width: 1060px) { .masthead .date { font-size: 18px; } .masthead .date small { display: none; } }
+/* between a phone and a small laptop there is no room for all of it in one row: the date goes under, and the player with it */
+@media screen and (min-width: 761px) and (max-width: 960px) {
+  .masthead { flex-wrap: wrap; gap: 6px 16px; }
+  .masthead .title { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+  .masthead .date { order: 3; flex: 1 1 55%; text-align: left; }
+  .masthead .date small { display: inline; margin-left: 12px; }
+  .masthead .date + .stat { order: 4; }
+}
 .paper-btn { position: relative; }
 .paper-btn.fresh::after { content: ''; position: absolute; top: -4px; right: -4px; width: 9px; height: 9px; background: var(--blood); }
 .paper-veil { position: fixed; inset: 0; z-index: 38; background: rgba(20, 17, 13, .45); display: flex; justify-content: flex-end; }
-.paper-veil > aside.paper { width: min(380px, 100%); height: 100%; border-left: 1px solid var(--ink); }
-.paper-veil .shut { display: block; margin: 0 0 12px auto; }
+body.paper-open { overflow: hidden; }
+.paper-veil > aside.paper { width: min(380px, 100%); height: 100%; border-left: 1px solid var(--ink); padding-top: 0; overscroll-behavior: contain; }
+.paper-veil .shut { position: sticky; top: 0; z-index: 3; display: flex; justify-content: flex-end; background: var(--card); margin: 0 -20px 12px; padding: 10px 20px; border-bottom: 1px solid var(--rule); }
+@media (max-width: 760px) { .toast { left: 12px; right: 12px; max-width: none; transform: none; } }
+@media (max-width: 480px) { .paper-veil > aside.paper { width: 100%; border-left: 0; box-shadow: none; } }
+/* a finger needs more to aim at than a pointer does */
+@media (hover: none) {
+  .morning .item > button { padding-top: 9px; padding-bottom: 10px; }
+  .morning .item > button::after { top: 15px; }
+  .morning .item.open > button::after { top: 13px; }
+  .morning .item.a0::before { top: 1.1em; }
+  .morning .also, .morning .left .plink, .morning .record { padding-top: 11px; padding-bottom: 11px; }
+  .morning div.when { gap: 0 18px; }
+  .morning div.when .plink { padding: 9px 0; }
+}

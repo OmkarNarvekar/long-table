@@ -5,6 +5,7 @@
 //   2. Whatever runs by itself gets one line however much it does, and keeps its own log. That is a `Routine`.
 //   3. Each part of the page has its own room, so a busy month in one can't push another off it. What doesn't fit is counted.
 //   4. An item is one line, with the story under it for whoever opens it. Bigger news stays longer.
+//   5. The same thing again is the same line: the funeral goes under the killing, and the third beating under the second.
 // Nothing in here knows a mechanic by name. A routine is hired and a new kind of news is described from outside: "The Morning
 // Paper" in docs/HANDOFF.md.
 import { dateOf, MONTHS } from '../calendar';
@@ -12,9 +13,9 @@ import { members } from '../outfits';
 import { inmates } from '../prison';
 import { nm, numberWord } from '../text';
 import { tieOf } from '../ties';
-import type { ChronicleEntry, Person, World } from '../types';
+import type { ChronicleEntry, Decision, Outfit, Person, World } from '../types';
 import { entryVisible } from '../view';
-import type { PaperItem, PaperMore, PaperRow, PaperView } from '../viewtypes';
+import type { PaperItem, PaperMore, PaperPage, PaperRow, PaperView } from '../viewtypes';
 import { tagFor, worthATag, type NamedRef } from '../who';
 import { closeKin, ensureIndex, hatredOf, houseMembers } from '../world';
 import { KINDS, type Kind } from './kinds';
@@ -27,12 +28,16 @@ export interface Routine {
   tip: string;
   /** What it has been up to lately, in a sentence or two that seldom change. Nothing while it isn't running. */
   line(w: World): string | undefined;
+  /** Words in that line with a helper of their own: the word, and its name in the glossary. */
+  terms?: Record<string, string>;
   /** It has stopped the clock and handed the day back, and this is why. */
   stop?(w: World): string | undefined;
-  /** Its own log, newest first, for whoever unfolds it. */
+  /** The player has read why, and has started the clock again. */
+  goOn?(w: World): void;
+  /** Its own log, newest first, for whoever unfolds it. The top of it is shown. */
   log?(w: World): PaperRow[];
-  /** The page where it is set, and what the link says. */
-  page?: { key: string; label: string };
+  /** Where it is set. */
+  page?: PaperPage;
   /** The kinds of clipping that are its doing, and so are its line here and nobody else's news. */
   owns?: string[];
 }
@@ -114,50 +119,72 @@ function item(w: World, pl: Person, e: ChronicleEntry, tag?: string): PaperItem 
 
 // ---------------------------------------------------------------- how near it is to him
 
-/** Everybody who matters to the player, and how much: his blood 4, his friends, rivals and crew 3, the men on his tier 2. */
-function circleOf(w: World, pl: Person, house: Set<number>): Map<number, number> {
-  const m = new Map<number, number>();
-  const put = (id: number | undefined, n: number) => { if (id !== undefined && id !== pl.id && (m.get(id) ?? 0) < n) m.set(id, n); };
+/** How much somebody matters to the player, 0 to 4, and what he is to him where his name and his rank don't say. */
+interface Near { n: number; why?: string }
+const outfitOf = (w: World, pl: Person): Outfit | undefined => (pl.outfitId !== null ? w.outfits[pl.outfitId] : undefined);
+/** In his own outfit: his crew, whoever has the chair, and to a boss the men who sit nearest it. */
+const inHis = (o: Outfit, pl: Person, p: Person): Near => ({ n: p.capo === pl.id || p.sponsor === pl.id || p.id === o.boss || (o.boss === pl.id && p.rank !== 'soldier' && p.rank !== 'associate') ? 3 : 2 });
+/** Everybody who matters to him: his blood 4, his friends, his rivals and his crew 3, the men on his tier 2. */
+function circleOf(w: World, pl: Person, house: Set<number>): Map<number, Near> {
+  const m = new Map<number, Near>();
+  const put = (id: number | undefined, n: number, why?: string) => { if (id !== undefined && id !== pl.id && (m.get(id)?.n ?? 0) < n) m.set(id, { n, why }); };
   for (const id of house) put(id, 4);
   for (const p of closeKin(w, pl)) put(p.id, 4);
   for (const id of [...(pl.friends ?? []), ...(pl.rivals ?? []), pl.capo, pl.sponsor, pl.mentor, pl.vendetta?.target]) put(id, 3);
   for (const t of w.threads ?? []) if (t.done === undefined && (t.a === pl.id || t.b === pl.id || t.c === pl.id)) for (const id of [t.a, t.b, t.c]) put(id, 3);
-  const o = pl.outfitId !== null ? w.outfits[pl.outfitId] : undefined;
-  if (o) for (const p of members(w, o)) put(p.id, p.capo === pl.id || p.sponsor === pl.id || p.id === o.boss ? 3 : 2);
-  if (pl.inside) for (const p of inmates(w, pl.inside.prison)) put(p.id, 2);
-  for (const [id, r] of ensureIndex(w).rm.get(pl.id) ?? []) if (r.f.affection + r.f.trust >= 80 || (r.mems.length && hatredOf(r) >= 30)) put(id, 3);
+  const o = outfitOf(w, pl);
+  if (o) for (const p of members(w, o)) put(p.id, inHis(o, pl, p).n);
+  if (pl.inside) for (const p of inmates(w, pl.inside.prison)) put(p.id, 2, 'inside with you');
+  for (const [id, r] of ensureIndex(w).rm.get(pl.id) ?? []) {
+    if (r.f.affection + r.f.trust >= 80) put(id, 3, 'close to you');
+    else if (r.mems.length && hatredOf(r) >= 30) put(id, 3, 'no friend of yours');
+  }
   return m;
 }
 /** How near a clipping is, and the person who makes it so. Only who is named in it counts: that a man of his had a hand in something
  *  the paper has not worked out is not for the paper to give away. */
-function nearness(w: World, pl: Person, circle: Map<number, number>, e: ChronicleEntry): { near: number; by?: Person } {
-  let near = e.people.includes(pl.id) ? 5 : !e.public && e.houses.includes(pl.houseId) ? 3 : e.outfit !== undefined && e.outfit === pl.outfitId ? 2 : 0;
-  let by: Person | undefined, most = 0;
+function nearness(w: World, pl: Person, circle: Map<number, Near>, e: ChronicleEntry): { near: number; by?: Person; why?: string } {
+  const o = outfitOf(w, pl), own = !e.public && e.houses.includes(pl.houseId);
+  // (what is only talked about in his own house is told in first names)
+  const named = (p: Person) => e.text.includes(nm(p)) || (own && e.text.includes(p.first));
+  let near = e.people.includes(pl.id) ? 5 : own ? 3 : o && e.outfit === o.id ? 2 : 0;
+  let by: Person | undefined, most: Near = { n: 0 };
   for (const id of e.people) {
-    const n = circle.get(id) ?? 0;
-    if (n > most && e.text.includes(nm(w.people[id]))) { most = n; by = w.people[id]; }
+    const p = w.people[id];
+    if (!p || id === pl.id) continue;
+    // a dead man is in nobody's outfit any more, and he was still one of his
+    const c = circle.get(id) ?? (o && p.outfitId === o.id ? inHis(o, pl, p) : undefined);
+    if (c && c.n > most.n && named(p)) { most = c; by = p; }
   }
-  near = Math.max(near, most);
+  near = Math.max(near, most.n);
   // a war or a quarrel between names has nobody in it: it is his when it is about his outfit, or his house
-  const o = pl.outfitId !== null ? w.outfits[pl.outfitId] : undefined;
-  if (near < 3 && o && e.text.includes(o.name)) near = e.people.length ? 2 : 3;
+  if (near < 3 && o && e.text.toLowerCase().includes(o.name.toLowerCase())) near = e.people.length ? 2 : 3;
   if (near < 3 && !e.people.length && e.houses.includes(pl.houseId)) near = 3;
-  return { near, by };
+  return { near, by, why: most.why };
 }
-/** Who he is to the player, when that is worth a word on the line. */
-function tagOf(w: World, pl: Person, p: Person | undefined): string | undefined {
-  if (!p) return undefined;
+/** Who he is to the player, in a few words on the line. Whoever makes it close to home always gets them, or he'd wonder why it is there. */
+function tagOf(w: World, pl: Person, p: Person | undefined, why?: string, always = false): string | undefined {
+  if (!p || p.id === pl.id) return undefined;
   const tie = tieOf(w, pl.id, p.id), tag = tagFor(w, pl, p);
-  return tie && !/^your /.test(tag) ? `your ${tie}` : worthATag(tag) ? tag : undefined;
+  return tie && !/^your /.test(tag) ? `your ${tie}` : worthATag(tag) ? tag : always ? why ?? tag : undefined;
 }
 
 // ---------------------------------------------------------------- the page
 
-interface Story { e: ChronicleEntry; score: number; near: number; by?: Person; more: ChronicleEntry[] }
+interface Story { e: ChronicleEntry; line: string; score: number; near: number; by?: Person; why?: string; more: ChronicleEntry[] }
 /** His own doing, or his own meddling in the Back Room: he knows. */
 const his = (e: ChronicleEntry) => !!(e.told || e.cheat);
-/** Things about one person this many days apart are one story: the killing, the notice and the funeral. */
+/** Things about the same person, or the same chair, this many days apart are one story: the killing, the notice and the funeral. */
 const ONE_STORY = 60;
+/** More than this many of a kind in one part are not news, unless it is his own family or the front page. */
+const ALIKE = 2;
+
+/** What a clipping is about. Two that share any of it are one story. */
+const subjects = (pl: Person, e: ChronicleEntry, line: string): string[] => [
+  line, KINDS[e.kind]?.chair && e.outfit !== undefined ? `${e.kind} of ${e.outfit}` : e.people.length && e.people[0] !== pl.id ? `about ${e.people[0]}` : line,
+];
+/** Put under the one that is on the page. The same words a second time are not worth unfolding. */
+const under = (x: { e: ChronicleEntry; more: ChronicleEntry[] }, e: ChronicleEntry) => { if (e.text !== x.e.text && !x.more.some((m) => m.text === e.text)) x.more.push(e); };
 
 /** Everybody who was ever of his house. In a long game that is a search through a hundred years of people, so it is made once for a page. */
 const houseOf = (w: World, pl: Person) => new Set(houseMembers(w, pl.houseId, false).map((p) => p.id));
@@ -165,42 +192,59 @@ const houseOf = (w: World, pl: Person) => new Set(houseMembers(w, pl.houseId, fa
 function layOut(w: World, pl: Person, house: Set<number>): { parts: Map<string, Story[]>; did: ChronicleEntry[] } {
   const circle = circleOf(w, pl, house);
   const routine = new Set(ROUTINES.flatMap((r) => r.owns ?? []));
-  const stories: Story[] = [], about = new Map<number, Story>(), did: ChronicleEntry[] = [];
+  const stories: Story[] = [], known = new Map<string, Story>(), did: ChronicleEntry[] = [];
   for (let i = w.chronicle.length - 1; i >= 0; i--) {
     const e = w.chronicle[i], old = w.day - e.day;
     if (old > REACH) break;
     if (routine.has(e.kind) || !entryVisible(w, e, house)) continue;
-    if (his(e)) { if (old <= MONTH) did.push(e); continue; }
+    // what a letter told him about the city is not his doing, only no longer news
+    if (his(e)) { if (old <= MONTH && e.people.includes(pl.id)) did.push(e); continue; }
     const life = LIFE[e.weight] ?? REACH;
     if (old > life) continue;
-    const { near, by } = nearness(w, pl, circle, e), score = e.weight + near * 0.6 - (2 * old) / life;
-    const who = e.people[0] !== pl.id ? e.people[0] : undefined, was = who !== undefined ? about.get(who) : undefined;
-    if (was && was.e.day - e.day <= ONE_STORY) {
-      // the biggest of it is the line, and the rest goes underneath
-      if (e.weight > was.e.weight) { was.more.push(was.e); was.e = e; } else was.more.push(e);
-      if (near > was.near) { was.near = near; was.by = by; }
+    const { near, by, why } = nearness(w, pl, circle, e), score = e.weight + near * 0.6 - (2 * old) / life, line = lineOf(w, e);
+    const about = subjects(pl, e, line), was = about.map((k) => known.get(k)).find((x) => x && x.e.day - e.day <= ONE_STORY);
+    if (was) {
+      // the biggest of it is the line, and of two as big the newest. The rest goes underneath
+      if (e.weight > was.e.weight) { const x = was.e; was.e = e; was.line = line; under(was, x); } else under(was, e);
+      if (near > was.near) { was.near = near; was.by = by; was.why = why; }
       was.score = Math.max(was.score, score);
       continue;
     }
-    const x: Story = { e, near, by, score, more: [] };
+    const x: Story = { e, line, near, by, why, score, more: [] };
     stories.push(x);
-    if (who !== undefined) about.set(who, x);
+    for (const k of about) known.set(k, x);
   }
   const parts = new Map<string, Story[]>(PARTS.map((p) => [p.key, []]));
-  for (const x of stories.sort((a, b) => b.score - a.score || b.e.id - a.e.id)) parts.get(PARTS.find((p) => p.takes(x.near))!.key)!.push(x);
+  for (const x of stories.sort((a, b) => b.score - a.score || b.e.id - a.e.id)) parts.get(partOf(x)!.key)!.push(x);
   return { parts, did };
 }
-const toItem = (w: World, pl: Person, x: Story): PaperItem => ({ ...item(w, pl, x.e, tagOf(w, pl, x.by)), more: x.more.length ? x.more.sort((a, b) => b.id - a.id).map((e) => item(w, pl, e)) : undefined });
+const partOf = (x: Story) => PARTS.find((p) => p.takes(x.near));
+const withMore = (w: World, pl: Person, it: PaperItem, more: ChronicleEntry[]): PaperItem => ({ ...it, more: more.length ? more.sort((a, b) => b.id - a.id).map((e) => item(w, pl, e)) : undefined });
+/** Whoever the story opens with, if it names him. */
+const leading = (w: World, e: ChronicleEntry): Person | undefined => { const p = w.people[e.people[0]]; return p && e.text.includes(nm(p)) ? p : undefined; };
+const toItem = (w: World, pl: Person, x: Story, lead = false): PaperItem => withMore(w, pl, item(w, pl, x.e, tagOf(w, pl, x.by ?? (lead || x.near >= 2 ? leading(w, x.e) : undefined), x.why, x.near >= 2)), x.more);
 const newest = (a: Story, b: Story) => b.e.day - a.e.day || b.e.id - a.e.id;
 
-/** "Two weddings, a funeral and four other items". */
+/** What he did himself, newest first. The same thing again goes under the first of it, and so does a run of them in one evening: "You sat
+ *  down with", six times over, at a wedding. */
+function deeds(w: World, did: ChronicleEntry[]): { e: ChronicleEntry; more: ChronicleEntry[] }[] {
+  const out: { e: ChronicleEntry; more: ChronicleEntry[] }[] = [], known = new Map<string, (typeof out)[number]>();
+  for (const e of did) {
+    const line = lineOf(w, e), keys = [line, `${e.day} ${line.split(' ', 4).join(' ')}`], was = keys.map((k) => known.get(k)).find(Boolean);
+    if (was) { under(was, e); continue; }
+    const x = { e, more: [] }; out.push(x); for (const k of keys) known.set(k, x);
+  }
+  return out;
+}
+
+/** "Two weddings, a funeral and four others". */
 export function tally(kinds: string[]): string {
   const n = new Map<string, number>();
   for (const k of kinds) { const name = KINDS[k]?.many ?? ''; n.set(name, (n.get(name) ?? 0) + 1); }
-  const known = [...n].filter(([name]) => name).sort((a, b) => b[1] - a[1]), shown = known.slice(0, 3);
+  const known = [...n].filter(([name]) => name).sort((a, b) => b[1] - a[1]), shown = known.slice(0, n.size <= 3 && !n.has('') ? 3 : 2);
   const rest = kinds.length - shown.reduce((s, [, c]) => s + c, 0), one = new Map(Object.values(KINDS).map((k) => [k.many, k.one]));
   const bits = shown.map(([many, c]) => (c === 1 ? one.get(many)! : `${numberWord(c)} ${many}`));
-  if (rest) bits.push(`${numberWord(rest)} ${bits.length ? 'other ' : ''}${rest === 1 ? 'item' : 'items'}`);
+  if (rest) bits.push(`${numberWord(rest)} ${bits.length ? (rest === 1 ? 'other' : 'others') : rest === 1 ? 'item' : 'items'}`);
   return bits.length > 1 ? `${bits.slice(0, -1).join(', ')} and ${bits[bits.length - 1]}` : bits[0] ?? '';
 }
 
@@ -210,31 +254,41 @@ function leadOf(parts: Map<string, Story[]>, w: World): Story | undefined {
   for (const list of parts.values()) for (const x of list) if (w.day - x.e.day <= 45 && (x.e.weight >= 4 || (x.e.weight >= 3 && x.near >= 3)) && (!best || x.score > best.score)) best = x;
   return best;
 }
-/** Whoever the story opens with, if it names him. */
-const leading = (w: World, e: ChronicleEntry): Person | undefined => { const p = w.people[e.people[0]]; return p && e.text.includes(nm(p)) ? p : undefined; };
 /** What each part has room for, and what it hasn't. */
 function split(w: World, parts: Map<string, Story[]>, lead: Story | undefined, key: string): { top: Story[]; rest: Story[] } {
-  const p = PARTS.find((x) => x.key === key)!, list = parts.get(key)!.filter((x) => x !== lead), top = list.filter((x) => x.e.weight >= p.least).slice(0, p.room);
+  const p = PARTS.find((x) => x.key === key)!, list = parts.get(key)!.filter((x) => x !== lead), top: Story[] = [];
+  for (const x of list) {
+    if (top.length === p.room) break;
+    if (x.e.weight < p.least || (x.near < 4 && x.e.weight < 4 && top.filter((y) => y.e.kind === x.e.kind).length >= ALIKE)) continue;
+    top.push(x);
+  }
   return { top: top.sort(newest), rest: list.filter((x) => !top.includes(x) && w.day - x.e.day <= MONTH).sort(newest) };
 }
+
+/** Something that runs by itself has stopped the clock: which, and why. */
+function halted(w: World): { r: Routine; text: string } | undefined {
+  for (const r of ROUTINES) { const text = r.stop?.(w); if (text) return { r, text }; }
+  return undefined;
+}
+export const stopped = (w: World): boolean => !!halted(w);
+/** The player has started the clock again. */
+export function carryOn(w: World) { for (const r of ROUTINES) r.goOn?.(w); }
 
 export function paperView(w: World): PaperView | undefined {
   const pl = w.people[w.player.charId];
   if (!pl) return undefined;
-  const house = houseOf(w, pl), { parts, did } = layOut(w, pl, house), lead = leadOf(parts, w);
-  // two that are set on the same page need one way to it between them
-  const ways = new Set<string>(), way = (r: Routine) => { if (!r.page || ways.has(r.page.key)) return undefined; ways.add(r.page.key); return r.page; };
-  const runs = ROUTINES.flatMap((r) => { const line = r.line(w); return line ? [{ key: r.key, label: r.label, tip: r.tip, line, page: way(r), log: !!r.log }] : []; });
-  const halted = ROUTINES.map((r) => ({ r, text: r.stop?.(w) })).find((x) => x.text);
+  const house = houseOf(w, pl), { parts, did } = layOut(w, pl, house), lead = leadOf(parts, w), stop = halted(w);
+  const runs = ROUTINES.flatMap((r) => { const line = r.line(w); return line ? [{ key: r.key, label: r.label, tip: r.tip, line, terms: r.terms, page: r.page, log: !!r.log }] : []; });
   return {
-    lead: lead && { ...toItem(w, pl, lead), tag: tagOf(w, pl, lead.by ?? leading(w, lead.e)) },
+    lead: lead && toItem(w, pl, lead, true),
     parts: PARTS.map((p) => {
-      const { top, rest } = split(w, parts, lead, p.key);
-      return { key: p.key, title: p.title, tip: p.tip, items: top.map((x) => toItem(w, pl, x)), also: rest.length ? tally(rest.map((x) => x.e.kind)) : undefined, none: top.length || (lead && p.takes(lead.near) && PARTS.find((q) => q.takes(lead.near)) === p) ? undefined : p.none };
+      // a part with nothing in it to read doesn't say what it left out
+      const { top, rest } = split(w, parts, lead, p.key), some = top.length > 0 || (!!lead && partOf(lead) === p);
+      return { key: p.key, title: p.title, tip: p.tip, items: top.map((x) => toItem(w, pl, x)), also: some && rest.length ? `Also ${tally(rest.map((x) => x.e.kind))}` : undefined, none: some ? undefined : p.none };
     }),
     runs,
-    stop: halted && { text: halted.text!, page: runs.some((x) => x.key === halted.r.key) ? halted.r.page : undefined },
-    did: did.length,
+    stop: stop && { text: stop.text, page: runs.some((x) => x.key === stop.r.key) ? stop.r.page : undefined },
+    did: deeds(w, did).length,
     fresh: [...parts.values()].flat().filter((x) => x.near >= 2 && w.day - x.e.day <= MONTH).reduce((n, x) => Math.max(n, x.e.id), -1),
     sound: lastSound(w, pl, house),
   };
@@ -249,22 +303,27 @@ function lastSound(w: World, pl: Person, house: Set<number>): PaperView['sound']
   return undefined;
 }
 
+/** How much of each is shown when it is unfolded. After that it is quicker to read in the Chronicle, or on the page where it is set. */
+const UNFOLDED = 12, LOGGED = 8;
 /** What is folded away, fetched when it is unfolded: the rest of a part, what the player did, or a routine's log. */
 export function paperMore(w: World, key: string): PaperMore {
   const pl = w.people[w.player.charId], r = ROUTINES.find((x) => key === `run:${x.key}`);
-  if (r) return { rows: r.log?.(w) ?? [] };
+  if (r) { const l = r.log?.(w) ?? []; return { rows: l.slice(0, LOGGED), left: Math.max(0, l.length - LOGGED) }; }
   if (!pl) return {};
-  const { parts, did } = layOut(w, pl, houseOf(w, pl));
-  if (key === 'did') return { items: did.slice(0, 12).map((e) => item(w, pl, e)) };
+  const { parts, did } = layOut(w, pl, houseOf(w, pl)), some = (l: PaperItem[], n: number): PaperMore => ({ items: l, left: Math.max(0, n - UNFOLDED) });
+  if (key === 'did') { const l = deeds(w, did); return some(l.slice(0, UNFOLDED).map((x) => withMore(w, pl, item(w, pl, x.e), x.more)), l.length); }
   if (!parts.has(key)) return {};
-  return { items: split(w, parts, leadOf(parts, w), key).rest.slice(0, 14).map((x) => toItem(w, pl, x)) };
+  const { rest } = split(w, parts, leadOf(parts, w), key);
+  return some(rest.slice(0, UNFOLDED).map((x) => toItem(w, pl, x)), rest.length);
 }
 
-/** The player has just put down a letter. Whatever was written up lately in the same words is old news to him. */
-export function readAlready(w: World, letter: string) {
+/** The player has just put down a letter, and what it told him is old news: whatever was written up lately in the same words, and what was
+ *  written on the same day of the same business, between him and nobody but the people in the letter. */
+export function readAlready(w: World, letter: Pick<Decision, 'day' | 'text'>) {
+  const me = w.people[w.player.charId], inIt = (id: number) => id === me?.id || (!!w.people[id] && letter.text.includes(nm(w.people[id])));
   for (let i = w.chronicle.length - 1; i >= 0; i--) {
     const e = w.chronicle[i];
     if (w.day - e.day > 45) return;
-    if (!e.told && e.weight <= 2 && letter.includes(e.text.slice(0, 50))) e.told = true;
+    if (letter.text.includes(e.text.slice(0, 50)) || (!e.public && e.day === letter.day && e.people.some((id) => id !== me?.id) && e.people.every(inIt) && !!me && (e.people.includes(me.id) || e.text.includes(nm(me))))) e.told = true;
   }
 }

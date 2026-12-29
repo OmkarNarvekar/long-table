@@ -645,7 +645,7 @@ export function answerDemand(c: Ctx, o: Outfit, f: Faction, answer: string): str
     remember(w, boss.id, leader.id, { kind: 'slight', act: 'made_demands', w: 8 });
     endFaction(w, f, 'conceded');
     const said = `${boss.first} gave them what they asked for. Some at the table called it wisdom.`;
-    talk(w, f, o, said, 3);
+    talk(w, f, o, said, 3, true, `${nm(boss)} gives ${nm(leader)} what ${he(leader)} asked for`);
     return said;
   }
   if (answer === 'crush') {
@@ -655,14 +655,14 @@ export function answerDemand(c: Ctx, o: Outfit, f: Faction, answer: string): str
     if (has(boss, 'ruthless') && boss.id !== w.player.charId) startOp(c, o, 'hit', boss, { target: leader.id });
     endFaction(w, f, 'crushed');
     const broken = `${leader.first} was broken back to soldier in front of the men who had followed ${him(leader)}. Nobody followed ${him(leader)} home.`;
-    talk(w, f, o, broken, 3);
+    talk(w, f, o, broken, 3, true, `${nm(boss)} breaks ${nm(leader)} back to soldier`);
     return broken;
   }
   remember(w, leader.id, boss.id, { kind: 'slight', act: 'refused_demands', w: 14 });
   for (const id of f.members) if (id !== leader.id) remember(w, id, boss.id, { kind: 'slight', act: 'refused_demands', w: 8 });
   f.outcome = 'refused';
   const no = `${boss.first} heard them out and said no. They left the way they came, together.`;
-  talk(w, f, o, no, 3);
+  talk(w, f, o, no, 3, true, `${nm(boss)} says no to ${nm(leader)}`);
   return no;
 }
 
@@ -914,7 +914,7 @@ export function dissolveOutfit(c: Ctx, o: Outfit, reason: string, into?: Outfit)
   bumpGen(w);
   if (into) { refreshTurf(w, into); assignCrews(c, into); w.metrics.absorbed++; }
   chron(w, {
-    kind: 'outfit_end', head: into ? `${cap(into.name)} takes in ${o.name}` : `The end of ${o.name}`,
+    kind: 'outfit_end', head: into ? `${cap(o.name)} folded into ${into.name}` : `The end of ${o.name}`,
     text: into ? `What was left of ${o.name} sat down with ${into.name} and stood up part of it. ${reason}` : `${cap(o.name)} is finished. ${reason} Its rackets are being divided by people who were not invited to the funeral.`,
     people: [], houses: [], weight: 4, public: true,
   });

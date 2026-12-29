@@ -10,33 +10,47 @@ import { HOODS } from '../sim/data/places';
 export type Screen = 'house' | 'board' | 'dossier' | 'city' | 'rackets' | 'family' | 'work' | 'seats' | 'law' | 'war' | 'yard' | 'threads' | 'ledger' | 'chronicle' | 'backroom' | 'mywars' | 'shop' | 'day' | 'chairs' | 'outfits' | 'town';
 /** The story of something the player just did, shown as a letter in the middle of the page. */
 export interface StoryLetter { title: string; text: string; art?: string; stamp?: string }
-export interface Nav { screen: Screen; person?: number; go: (s: Screen, person?: number) => void; toast: (msg: string) => void; refresh: () => void; tick: number; letter: (l: StoryLetter) => void; epilogue: () => void; /** opens the file on a big score */ score: (job: number) => void;
+export interface Nav { screen: Screen; person?: number; /** `at` says where on the page the link leads, by the names of a tab, a fold, or both: see `useSpot` */ go: (s: Screen, person?: number, at?: string[]) => void; spot?: string[]; toast: (msg: string) => void; refresh: () => void; tick: number; letter: (l: StoryLetter) => void; epilogue: () => void; /** opens the file on a big score */ score: (job: number) => void;
   /** opens the street map on a neighbourhood, and on one of its places if `venue` is given */
   map: (hood: number, venue?: number) => void; mapTo?: { hood: number; venue?: number; n: number } }
 export const NavCtx = createContext<Nav>({ screen: 'house', go: () => {}, toast: () => {}, refresh: () => {}, tick: 0, letter: () => {}, epilogue: () => {}, score: () => {}, map: () => {} });
 export const useNav = () => useContext(NavCtx);
+/** A page with tabs hands over the names of them here, and opens on the one that a link leads to, once. A `Fold` sees to itself. */
+export function useSpot<K extends string>(tabs: readonly K[], set: (tab: K) => void) {
+  const { spot } = useNav();
+  useEffect(() => {
+    const k = tabs.find((t) => spot?.includes(t));
+    if (!k) return;
+    spot!.splice(spot!.indexOf(k), 1);
+    set(k);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [spot, tabs.join()]);
+}
 
 // ---------------------------------------------------------------- nested tooltips
 
-interface Layer { node: ReactNode; x: number; y: number; w: number; h: number }
-interface TipApi { open: (level: number, rect: DOMRect, node: ReactNode) => void; leave: (level: number) => void; stay: (level: number) => void; level: number }
+interface Layer { node: ReactNode; from: Element; x: number; y: number; w: number; h: number }
+interface TipApi { open: (level: number, from: Element, node: ReactNode) => void; gone: (level: number, from: Element) => void; leave: (level: number) => void; stay: (level: number) => void; level: number }
 const TipCtx = createContext<TipApi | null>(null);
 
 export function TipProvider({ children }: { children: ReactNode }) {
   const [stack, setStack] = useState<Layer[]>([]);
   const timers = useRef<Map<number, number>>(new Map());
   const clear = (level: number) => { const t = timers.current.get(level); if (t) { window.clearTimeout(t); timers.current.delete(level); } };
-  const open = useCallback((level: number, rect: DOMRect, node: ReactNode) => {
+  const open = useCallback((level: number, from: Element, node: ReactNode) => {
     for (let l = 0; l <= level; l++) clear(l);
-    setStack((s) => [...s.slice(0, level), { node, x: rect.left, y: rect.bottom, w: rect.width, h: rect.height }]);
+    const rect = from.getBoundingClientRect();
+    setStack((s) => [...s.slice(0, level), { node, from, x: rect.left, y: rect.bottom, w: rect.width, h: rect.height }]);
   }, []);
+  // whatever it was explaining has left the page, and it goes too
+  const gone = useCallback((level: number, from: Element) => setStack((s) => (s[level]?.from === from ? s.slice(0, level) : s)), []);
   const leave = useCallback((level: number) => {
     if (noHover()) return; // a phone sends no honest leave: a tap elsewhere closes it (below)
     clear(level);
     timers.current.set(level, window.setTimeout(() => setStack((s) => s.slice(0, level)), 220));
   }, []);
   const stay = useCallback((level: number) => { for (let l = 0; l <= level; l++) clear(l); }, []);
-  const api = useMemo(() => ({ open, leave, stay, level: 0 }), [open, leave, stay]);
+  const api = useMemo(() => ({ open, gone, leave, stay, level: 0 }), [open, gone, leave, stay]);
   useEffect(() => {
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setStack([]); };
     // On a phone there is no hover: a tap opens a helper (see Hover), and a tap anywhere else closes it.
@@ -84,16 +98,18 @@ const noHover = () => typeof window !== 'undefined' && !!window.matchMedia?.('(h
 export function Hover({ tip, children, className, as = 'span' }: { tip: ReactNode | (() => ReactNode); children: ReactNode; className?: string; as?: 'span' | 'div' | 'g' }) {
   const api = useContext(TipCtx);
   const ref = useRef<Element>(null);
-  const show = () => { if (api && ref.current) api.open(api.level, ref.current.getBoundingClientRect(), typeof tip === 'function' ? (tip as () => ReactNode)() : tip); };
+  const show = () => { if (api && ref.current) api.open(api.level, ref.current, typeof tip === 'function' ? (tip as () => ReactNode)() : tip); };
   const hide = () => api?.leave(api.level);
+  // a tap puts the focus on whatever was tapped. That is not somebody asking what it means: `tap` is, and so is the Tab key
+  const focus = (e: React.FocusEvent) => { if (!noHover() || (e.target as Element).matches(':focus-visible')) show(); };
   // A tap opens it. Inside a button or a link it must not also press that button.
   const tap = (e: React.MouseEvent) => { if (noHover()) { e.stopPropagation(); e.preventDefault(); show(); } };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => () => api?.leave(api.level), []);
+  useEffect(() => { const el = ref.current; return () => { if (el) api?.gone(api.level, el); }; }, []);
   if (as === 'g') return <g ref={ref as React.RefObject<SVGGElement>} onMouseEnter={show} onMouseLeave={hide}>{children}</g>;
   const Tag = as as 'span';
   const cls = className ?? (as === 'span' ? 'term' : undefined);
-  return <Tag ref={ref as React.RefObject<HTMLSpanElement>} className={cls} onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide} onClick={as === 'span' && cls && (cls.includes('term') || cls.includes('chip')) ? tap : undefined} tabIndex={cls && (cls.includes('term') || cls.includes('chip')) ? 0 : undefined}>{children}</Tag>;
+  return <Tag ref={ref as React.RefObject<HTMLSpanElement>} className={cls} onMouseEnter={show} onMouseLeave={hide} onFocus={focus} onBlur={hide} onClick={as === 'span' && cls && (cls.includes('term') || cls.includes('chip')) ? tap : undefined} tabIndex={cls && (cls.includes('term') || cls.includes('chip')) ? 0 : undefined}>{children}</Tag>;
 }
 
 // ---------------------------------------------------------------- sheets
@@ -117,12 +133,31 @@ export function setFolds(ids: string[], shut: boolean) {
   foldListeners.forEach((f) => f());
 }
 
-/** A section under a ledger heading that folds shut. Leave interactive things out of `aside`: the heading is itself a button. */
+const MOVES = ['wheel', 'touchmove', 'keydown', 'pointerdown'] as const;
+/** Brings something to the top of the page, and keeps it there for the second that the rest of the page takes to come in, unless the player moves first. */
+function landOn(el: HTMLElement) {
+  const here = () => el.scrollIntoView({ block: 'start' }), grown = new ResizeObserver(here);
+  const off = () => { grown.disconnect(); window.clearTimeout(late); for (const m of MOVES) window.removeEventListener(m, off); };
+  const late = window.setTimeout(off, 1200);
+  for (const m of MOVES) window.addEventListener(m, off, { passive: true });
+  grown.observe(el);
+  if (el.parentElement) grown.observe(el.parentElement);
+  here();
+}
+/** A section under a ledger heading that folds shut. Leave interactive things out of `aside`: the heading is itself a button. A link that
+ *  leads to it opens it, and brings it into view once. */
 export function Fold({ id, title, aside, shut: dflt = false, tone, children }: { id: string; title: ReactNode; aside?: ReactNode; shut?: boolean; tone?: 'blood' | 'law'; children: ReactNode }) {
   const all = useSyncExternalStore(subscribeFolds, foldsNow);
-  const shut = id in all ? all[id] === 1 : dflt;
+  const shut = id in all ? all[id] === 1 : dflt, { spot } = useNav(), box = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const i = spot?.indexOf(id) ?? -1;
+    if (i < 0) return;
+    spot!.splice(i, 1);
+    setFolds([id], false);
+    if (box.current) landOn(box.current);
+  }, [spot, id]);
   return (
-    <section className={`fold${shut ? ' shut' : ''}`}>
+    <section ref={box} className={`fold${shut ? ' shut' : ''}`}>
       <button type="button" className={`tab-label fold-head${tone ? ' ' + tone : ''}`} aria-expanded={!shut} onClick={() => setFolds([id], !shut)}>
         <span><i className="chev" aria-hidden="true" />{title}</span>{aside !== undefined && aside !== null && <span className="aside">{aside}</span>}
       </button>
@@ -181,6 +216,7 @@ export const GLOSSARY: Record<string, { title: string; body: ReactNode }> = {
   acumen: { title: 'Head for money', body: <>The skill that runs a racket. It sets how many places a man can mind (one if he is hopeless, two for most, three for a good head, four for a master, and one more for each step up: senior associate, soldier, capo, underboss or consigliere, then boss) and how much of each place's take he actually brings in. A master brings in about half as much again from the same counter as a middling man, and a hopeless one loses a third of it. Men picked by the underboss or the consigliere hold one place, or two in an outfit of 40, whatever their head for money, and bring in a fifth more from it. Bookkeeping, a good education and a greedy streak all raise it.</> },
   rackets: { title: 'Rackets', body: <>Each place hosts one racket: numbers, a book, protection, loans and the rest. What it pays depends on the racket, how big the place is (small, middling, big), how well off the neighbourhood is, the heat on it, and above all who minds it: his head for money lifts the take, his discretion keeps the heat off, and his nerve helps hold the place if someone moves on it.</> },
   heat: { title: 'Heat', body: <>How much the law is looking at a place. Heat cuts what it earns, and it builds faster under a man who talks. Quiet men draw less.</> },
+  juice: { title: 'Juice', body: <>Your standing inside. You earn it by doing things that could go wrong, and the same thing twice in a season earns less. It fades if you don't keep it up, it can be lost, and there are things in there that you can only get by spending it.</> },
   standing: { title: 'Standing', body: <>Weight inside the outfit and on the street. It rises with deeds and favours to the right people, and falls when you are seen to take an insult.</> },
   made: { title: 'Made', body: <>Took the oath. A made man cannot be touched without sanction, and is expected to keep silence. To be made you need five things: a name on the street (standing), something they can point to (a kill, three clean jobs, time inside without talking, or a fearsome reputation), a made man to put your name up, your years served (two or three; nobody is made under 21), and the books open.</> },
   career: { title: 'A career', body: <>Every step up or down a man's life has taken, with the reason the game really used when it was decided: who was in line, who spoke for him, which seat fell empty. Steps from before the game began writing them down show no reason. Rises that owe something to quiet work stay out of it until you know the man through and through, or it comes out.</> },
@@ -213,6 +249,13 @@ export function T({ k, children }: { k: string; children?: ReactNode }) {
   const g = GLOSSARY[k];
   if (!g) return <>{children}</>;
   return <Hover className="term" tip={<><h5>{g.title}</h5><div>{g.body}</div></>}>{children ?? g.title}</Hover>;
+}
+
+/** A line in which some words have a helper: `terms` is the word, and its name in the glossary. Each is marked once. */
+export function Worded({ text, terms = {} }: { text: string; terms?: Record<string, string> }) {
+  const words = Object.keys(terms).filter((x) => GLOSSARY[terms[x]]), left = new Set(words);
+  if (!words.length) return <>{text}</>;
+  return <>{text.split(new RegExp(`(?<![\\p{L}])(${words.map(escRe).join('|')})(?![\\p{L}])`, 'u')).map((x, i) => (left.delete(x) ? <T key={i} k={terms[x]}>{x}</T> : x))}</>;
 }
 
 export function TraitChip({ k }: { k: string }) {

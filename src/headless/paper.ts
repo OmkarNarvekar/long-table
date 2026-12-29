@@ -4,7 +4,7 @@
 // soldier and a boss for two years and reads every page. Part D is a save from before there were any marks.
 // Usage: npx tsx src/headless/paper.ts [seed=4242] [base|v2]
 import { SimHost } from '../sim/host';
-import { opening, paper, paperMore, paperView, tally } from '../sim/paper';
+import { opening, paper, paperMore, paperView, readAlready, tally } from '../sim/paper';
 import { KINDS } from '../sim/paper/kinds';
 import { jail } from '../sim/prison';
 import { nm } from '../sim/text';
@@ -67,6 +67,23 @@ console.log(`A. the rules, one at a time (${edition})`);
   say(!has('hat for the bishop') && below('hat for the bishop') && page(w).did === 1, 'what a button told him is under "What you did", and is not news');
   writing('told', () => put('A great man was shot at your table.', { weight: 4, public: true }));
   say(has('A great man was shot'), 'something big makes the paper, whoever told him first');
+  writing('told', () => put('You told the table that it was your decision, and it was.', { weight: 3 }));
+  writing('told', () => put(`${nm(strangers[5])} has lost his ward.`, { people: [strangers[5].id], houses: [], weight: 2, public: true }));
+  say(!has('it was your decision') && below('it was your decision'), 'a private matter does not, whatever its weight');
+  say(!has('lost his ward') && !below('lost his ward'), 'and what a letter said about the city is neither news nor his doing');
+
+  clean();
+  for (const n of ['Rossi', 'Bianchi', 'Verdi', 'Neri']) writing('told', () => put(`You sat down with ${n} at the wedding.`));
+  writing('told', () => put('You bought a round.')); w.day += 3; writing('told', () => put('You bought a round.')); w.day -= 3;
+  const mine = paperMore(w, 'did').items ?? [];
+  say(mine.length === 2 && page(w).did === 2 && mine.some((x) => x.more?.length === 3), 'four people at one wedding are one line under "What you did", and so is the same thing twice', mine.map((x) => `${x.line} +${x.more?.length ?? 0}`).join(' | '));
+
+  clean();
+  const day = w.day;
+  put(`${nm(brother)} asked you for the keys to the store.`, { people: [brother.id, me.id], weight: 3 });
+  put('Your aunt has a new hat.', { people: [me.id], weight: 1 });
+  readAlready(w, { day, text: `There was a knock. ${nm(brother)} wanted the keys, and he had his hat in his hand.` });
+  say(!has('keys to the store') && has('a new hat'), 'once he has answered the letter, what was written of it the same day is old news');
 
   clean();
   const n = w.chronicle.length;
@@ -94,13 +111,33 @@ console.log(`A. the rules, one at a time (${edition})`);
 
   clean();
   put(`${nm(strangers[3])} was found in the river.`, { kind: 'murder', people: [strangers[3].id, brother.id], houses: [], weight: 3, public: true });
-  const x = all(page(w)).find((y) => y.text.includes('in the river'));
+  const x = all(page(w)).find((y) => y.text.includes('in the river')), where = (s: string) => page(w).parts.find((p) => p.items.some((i) => i.text.includes(s)))?.key ?? (page(w).lead?.text.includes(s) ? 'lead' : 'nowhere');
   say(!!x && !x.tag && !x.who!.some((r) => r.id === brother.id), 'it never lets on that his own brother did it', x ? `tag ${x.tag ?? 'none'}` : 'missing');
 
   clean();
   for (const [k, t] of [['murder', 'was killed on the steps.'], ['funeral', 'was buried on a Tuesday.'], ['notice', 'left a widow and a truck.']]) put(`${nm(strangers[4])} ${t}`, { kind: k, people: [strangers[4].id], houses: [], weight: k === 'murder' ? 3 : 2, public: true });
   const one = items(page(w)).filter((y) => y.text.includes(nm(strangers[4])));
   say(one.length === 1 && one[0].more?.length === 2, 'a killing, the funeral and the notice are one line with the rest under it', `${one.length} line, ${one[0]?.more?.length ?? 0} under it`);
+
+  clean();
+  const o = me.outfitId !== null ? w.outfits[me.outfitId] : undefined, man = Object.values(w.people).find((p) => isAlive(p) && o && p.outfitId === o.id && p.id !== me.id && p.houseId !== me.houseId && p.id !== o.boss);
+  if (o && man) {
+    put(`${o.name[0].toUpperCase()}${o.name.slice(1)} has nothing left on the pier.`, { kind: 'war', people: [], houses: [], weight: 2, public: true });
+    man.died = w.day; put(`${nm(man)} was found in a trunk.`, { kind: 'murder', people: [man.id], houses: [], weight: 2, public: true });
+    const dead = page(w).parts.flatMap((p) => p.items).find((i) => i.text.includes('in a trunk'));
+    say(where('nothing left on the pier') === 'home' && where('in a trunk') === 'home' && !!dead?.tag, 'ground his own outfit has lost, and a man of his who is dead, are close to home, and it says who he was', `${where('nothing left on the pier')}, ${where('in a trunk')}, ${dead?.tag ?? 'no tag'}`);
+    man.died = undefined;
+  }
+
+  clean();
+  for (let i = 0; i < 3; i++) put('The bakery on the corner is on fire.', { kind: 'fire', people: [], houses: [], weight: 2, public: true, day: w.day - i * 5 });
+  for (const s of strangers.slice(6, 8)) put(`${nm(s)} sits in the chair now.`, { kind: 'succession', head: `${nm(s)} takes the chair`, people: [s.id], houses: [], outfit: 99999, weight: 2, public: true });
+  for (const s of strangers.slice(8, 13)) put(`${nm(s)} was beaten behind the market.`, { kind: 'beating', people: [s.id], houses: [], weight: 2, public: true });
+  const lines = page(w).parts.find((x) => x.key === 'town')!.items.map((i) => i.line);
+  say(lines.filter((l) => l.includes('on fire')).length <= 1 && lines.filter((l) => l.includes('takes the chair')).length === 1 && lines.filter((l) => l.includes('beaten')).length <= 2, 'the same words again, and one boss after another in one chair, are one line, and no more than two of a kind', lines.join(' | '));
+  clean();
+  put(`${nm(strangers[9])} is said to be looking for a house.`, { kind: 'outfit', people: [strangers[9].id], houses: [], weight: 1, public: true });
+  say(!page(w).parts.some((p) => p.also), 'small talk with nothing over it is not even counted');
 
   clean();
   let on = true;
@@ -111,9 +148,17 @@ console.log(`A. the rules, one at a time (${edition})`);
   say(q.stop?.text === 'It has stopped.' && paperMore(w, 'run:check').rows?.length === 1, 'and can stop the clock, say why, and show its log');
   on = false;
   say(!page(w).runs.some((r) => r.key === 'check') && !page(w).stop, 'and is gone from the page when it is over');
+  let halt = false;
+  paper.hire({ key: 'check2', label: 'The other check', tip: 'Only here for the check.', line: () => undefined, stop: () => (halt ? 'Look at this.' : undefined), goOn: () => { halt = false; } });
+  clear(host); host.command({ c: 'speed', speed: 5 }); halt = true; host.frame(400);
+  const at = w.day; clear(host); for (let i = 0; i < 5; i++) host.frame(400);
+  say(host.summary()!.paused && w.day === at && !!page(w).stop, 'when it stops the clock, the clock stays stopped');
+  host.command({ c: 'pause', paused: false });
+  say(!page(w).stop && !host.summary()!.paused, 'and starting the clock again is all it takes to put it away');
   const mr = opening('Mr. Rossi took his whole family to St. Agatha’s. They stayed.');
   say(mr === 'Mr. Rossi took his whole family to St. Agatha’s', 'a line stops at the end of a sentence and not at "Mr."', mr);
-  say(tally(['raid', 'raid', 'wedding', 'nobody_knows']) === 'two raids, a wedding and one other item', 'what is left over is counted in words', tally(['raid', 'raid', 'wedding', 'nobody_knows']));
+  const left = [tally(['raid', 'raid', 'wedding', 'nobody_knows']), tally(['raid', 'wedding', 'birth']), tally(['raid', 'raid', 'wedding', 'birth', 'fire', 'fire'])];
+  say(left.join(' | ') === 'two raids, a wedding and one other | a raid, a wedding and a birth | two raids, two fires and two others', 'what is left over is counted in words, two kinds at the most and the rest together', left.join(' | '));
 }
 
 // ---------------------------------------------------------------- B. a year inside
@@ -170,7 +215,7 @@ for (const as of ['soldier', 'boss', 'handed over'] as const) {
       known.add(`${x.id}`); pages.lines++; if (x.line.endsWith('…')) { pages.cut++; cuts.push(x.line); }
       lint(slips, 'line', x.line); if (/[—–]/.test(x.line)) bad.push(`a dash: ${x.line}`);
     }
-    for (const s of [...p.parts.flatMap((y) => [y.also && `Also ${y.also}`, y.none]), ...p.runs.map((r) => r.line), p.stop?.text]) if (s) lint(slips, 'page', s);
+    for (const s of [...p.parts.flatMap((y) => [y.also, y.none]), ...p.runs.map((r) => r.line), p.stop?.text]) if (s) lint(slips, 'page', s);
     for (const y of p.parts) for (const z of (paperMore(w, y.key) as PaperMore).items ?? []) if (ids.includes(z.id)) bad.push(`in the news and in what there was no room for: ${z.line}`);
   });
   say(!bad.length, `${pages.n} pages read`, bad.length ? `${bad.length} wrong` : `${Math.round(pages.words / pages.n)} words on average, ${pages.most} at the most, ${(pages.ms / pages.n).toFixed(1)} ms each`);

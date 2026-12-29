@@ -201,7 +201,7 @@ export function passVendetta(c: Ctx, dead: Person) {
     } else {
       p.vendetta = undefined;
       chron(w, {
-        kind: 'nemesis_end', head: 'Cheated of it',
+        kind: 'nemesis_end', head: `${nm(p)} is too late for ${nm(dead)}`,
         text: `${nm(dead)} died before ${nm(p)} could reach ${him(dead)}. ${nm(p)} went to the funeral and stood at the back, and nobody could read ${his(p)} face.`,
         people: [p.id, dead.id], houses: [p.houseId, dead.houseId], weight: 2, public: false,
       });

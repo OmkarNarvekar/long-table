@@ -1269,6 +1269,7 @@ export interface RoundsState {
   cardSeen?: number;
   holeSeen?: number;
   lockSeen?: number;
+  riotSeen?: number;
   focus: RoundsFocus;
   /** What the player chose for a man; anybody not here gets the default for how the player stands with him. */
   treat: Record<number, { t: RoundsTreat; pri: 1 | 2 | 3 }>;

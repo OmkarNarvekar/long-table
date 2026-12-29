@@ -6,6 +6,8 @@
 export function tidy(s: string): string {
   return s
     .replace(/[ \t]{2,}/g, ' ').replace(/ +\n/g, '\n').trim()
+    // “Not yet.”. and Mr. Rossi’s..
+    .replace(/([.!?][”"’])\.(?=\s|$)/g, '$1').replace(/([^.])\.\.(?=\s|$)/g, '$1.')
     // "the Reverend Amos Fell", "the Bank of the United Wards" at the head of a sentence
     .replace(/(^|[.!?]["”]?\s+|\n)the (?=\w)/g, (_m, a: string) => `${a}The `)
     .replace(/(^|[.!?]["”]?\s+|\n)you\b/g, (_m, a: string) => `${a}You`)

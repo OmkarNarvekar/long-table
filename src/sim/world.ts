@@ -335,8 +335,8 @@ export function chron(w: World, e: Omit<ChronicleEntry, 'id' | 'day'> & { day?: 
   if (entry.head) entry.head = tidy(entry.head);
   // the small change of something that keeps its own log is not written down a second time here
   if (under === 'quiet' && entry.weight <= 1 && !entry.public) return entry;
-  // what he was just told is in the record, and is not news to him; anything bigger still makes the paper
-  if (under === 'told' && entry.weight <= 2) entry.told = true;
+  // what he was just told is in the record, and is not news to him. Only what the whole city talks about makes the paper all the same
+  if (under === 'told' && (entry.weight <= 2 || !entry.public)) entry.told = true;
   w.chronicle.push(entry); ears.line?.(w, entry);
   return entry;
 }
