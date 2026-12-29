@@ -12,6 +12,7 @@ const CHANCE = 0.12, SETTLE = 150, REST = 700;
 
 class Screenwriter extends SubDirector {
   readonly name = 'the Screenwriter';
+  readonly claim = 5;   // it has thrown its own dice already, and it isn't often that it could
   scenes(): Scene[] { return SET_PIECES.flatMap((s) => s.scenes()); }
   ready(c: Ctx) {
     const { w } = c; if (!w.v2 || !free(w, me(w))) return false;

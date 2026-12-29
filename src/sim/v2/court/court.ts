@@ -90,6 +90,7 @@ const refresh = (w: World) => { for (const d of w.v2?.court?.docket ?? []) if (d
 const REST = 200, FEW = 0.6;
 class Court extends SubDirector {
   readonly name = 'court';
+  readonly claim = 2;
   scenes() { return [TRIAL, RECKONING]; }
   ready({ w }: Ctx) { return !!w.v2 && free(w, me(w)) && !!prosecutor(w) && !inCourt(w); }
   /** What it could bring this month: a client, for somebody who is a lawyer, and a prosecutor who has had enough. */

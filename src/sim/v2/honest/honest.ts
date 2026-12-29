@@ -32,6 +32,7 @@ const HIS_OWN: StandIn = { takes: (c, s) => isHonest(c.w) && CROOKED.test(s.id) 
 
 class HonestLife extends SubDirector {
   readonly name = 'the honest life';
+  readonly claim = 2;
   scenes(): Scene[] { return [...HAPPENINGS, ...ENVELOPE_CARDS, ...STAND.scenes()]; }
   standIns(): StandIn[] { return [HIS_OWN]; }
   ready(c: Ctx) { const h = honestOf(c.w); return isHonest(c.w) && !!first(c.w) && free(c.w, me(c.w)) && c.w.day - h!.since > 50 && c.w.day - (h!.had.last ?? -99) > 55; }

@@ -10,7 +10,7 @@ import { Close, RING } from '../../../directors/close';
 import { Later, NotePart, PersonPart, SumPart } from '../../../directors/parts';
 import { die, wedding } from '../../../life';
 import { newcomer } from '../../../somebody';
-import { askedOf } from '../../../stories/kit';
+import { askedOf } from '../../../scenekit';
 import { makeThing } from '../../../things';
 import { He, nm } from '../../../text';
 import type { Person } from '../../../types';
