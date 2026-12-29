@@ -104,6 +104,8 @@ export interface Rules {
   seatWorth(w: World, s: Seat, o: Outfit): number;
   /** What bends his vote at the Commission: added to what he would have said. */
   sway(w: World, m: { kind: string; outfit?: number; killer?: number; war?: number }, o: Outfit): number;
+  /** Pages of the shop that he buys from elsewhere, and that the ledger leaves out. */
+  elsewhere(w: World): readonly string[];
   /** People the yearly tidy-up must keep in detail. */
   keep(w: World): Iterable<number>;
 }
@@ -136,6 +138,7 @@ export const RULE_DEFAULTS: Rules = {
   covets: () => 0,
   seatWorth: () => 0,
   sway: () => 0,
+  elsewhere: () => [],
   keep: () => [],
 };
 export const rules: Rules = { ...RULE_DEFAULTS };

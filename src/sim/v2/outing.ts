@@ -24,6 +24,7 @@ import type { Outing } from './types';
 import { craftOdds, kindOf, learnt } from './craft';
 import { NIGHT } from './data/craft';
 import { read } from './regard';
+import { gearFor } from './gear';
 import { offBooks } from './high/captain';
 import { begin, press, show, tableOf, wisest, type Board } from './plays';
 import { acts, anew, boss, free, has, isAlive, lim, list, me, mine, oddsWord, P, skill, v2, type Ctx, type Part, type Person, type World, type Z, $ } from './kit';
@@ -91,7 +92,7 @@ function more(c: Ctx, o: Outing, job: Job) {
   o.extra = { i, who: men.length ? rng.pick(men).id : undefined };
 }
 function goods(c: Ctx, o: Outing, job: Job) {
-  job.beat = undefined; job.sure = undefined; o.extra = undefined;
+  job.beat = undefined; job.sure = undefined; o.extra = undefined; for (const g of gearFor(c.w, job)) { pays(job, g.pay); o.log.push(g.say); }
   if (JOB[job.def].goods && buyersFor(c).length) { o.stage = 'goods'; return; }
   split(c, o, job);
 }

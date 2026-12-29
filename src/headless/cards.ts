@@ -33,11 +33,12 @@ import { audit, FEM, MASC, MEN, WOMEN } from './truth';
 const seed = Number(process.argv[2] ?? 4242), tries = Number(process.argv[3] ?? 8), only = (process.argv[4] ?? '').split(','), mode = process.argv[5] ?? '';
 let bad = 0;
 const said = new Set<string>(), fail = (s: string) => { if (said.has(s)) return; said.add(s); bad++; console.log(`FAIL ${s}`); };
-if (mode === 'v2') installV2();
+/** The second edition's own letters are read in the second edition: `v2` asks for all of them, and `v2_` at the start of a name for some. */
+const second = mode === 'v2' || only.some((o) => o.startsWith('v2_')); if (second) installV2();
 const h = new SimHost(); h.newGame({ seed });
 // the second edition's letters (v2/letters/) and live cards. Its honest shops and its set pieces have checks of their own
 const own = new Set<unknown>(V2_LETTERS);
-const cards = director.names().map((n) => director.scene(n)).filter((s): s is Card => s instanceof Card && only.some((o) => s.id.startsWith(o)) && (mode !== 'v2' || own.has(s) || (s instanceof Live && s.id.startsWith('v2_') && !s.id.startsWith('v2_h_'))));
+const cards = director.names().map((n) => director.scene(n)).filter((s): s is Card => s instanceof Card && only.some((o) => s.id.startsWith(o)) && (mode !== 'v2' || own.has(s) || s.id.startsWith('v2_o_') || (s instanceof Live && s.id.startsWith('v2_') && !s.id.startsWith('v2_h_'))));
 
 // ---------------------------------------------------------------- as written
 const lines = new Set([...readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../sim/text.ts'), 'utf8').matchAll(/^\s{4}([a-z_]+): /gm)].map((m) => m[1]));

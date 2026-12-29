@@ -4,6 +4,7 @@
 import { JOB } from '../../data/jobs';
 import { labelOf, liveDef, makeJob, placeFit } from '../../jobs';
 import { newcomer, somebody } from '../../somebody';
+import { addPay } from '../openly';
 import { He, he, nm } from '../../text';
 import type { Job } from '../../types';
 import { remember } from '../../world';
@@ -123,6 +124,8 @@ acts('po', {
   quit: { label: 'Give it up', hint: 'And hand in the apron.', can: (z) => { const x = post(z.w); return !x ? '' : x.robbed !== undefined ? 'Not until you\'ve done what you\'re planning.' : undefined; }, hard: true, run: (z) => { const x = X(z), own = owns(x), s = line(z.w, x, anew(z.c, 'v2:quit', QUIT)); if (own) pay(z.w, Math.round(price(z.w, { ...x, stage: 2 }) * 0.8), `${x.name}, sold`); leave(z.w, own ? 'You sold it.' : 'You left.'); return own ? 'You sold it to a man with a cigar, who has plans. You kept the first pencil.' : s; } },
 });
 
+const wire = () => addPay((w) => { const x = post(w); return x ? [{ t: cap(x.name), n: wage(w, x) }] : []; });
+
 export function postView(z: Z) {
   const { w } = z, d = dayOf(w), x = d.post, ops = offers(z, 0, 'po.take');
   if (!x) return { post: undefined, take: ops };
@@ -136,4 +139,4 @@ export function postView(z: Z) {
     acts: offers(z, 0, 'po.lend', 'po.drink', 'po.look', 'po.buy', 'po.books', 'po.inside', 'po.quit'),
   } };
 }
-export const postPart: Part = { key: 'post', month, keep: (w) => { const x = post(w); return x ? [x.boss, ...x.mates] : []; } };
+export const postPart: Part = { key: 'post', wire, month, keep: (w) => { const x = post(w); return x ? [x.boss, ...x.mates] : []; } };

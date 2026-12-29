@@ -1,5 +1,5 @@
 /* The second edition. The same paper and ink; the dark rooms are the street scene's own palette. */
-.v2-family, .v2-outfits, .v2-law, .v2-wars, .v2-step, .v2-board { --night: #15130f; --night-2: #211e18; --lamp: #e3b75a; --rim: #57503f; --pale: #ebe3d1; }
+.v2-family, .v2-outfits, .v2-law, .v2-wars, .v2-step, .v2-board, .v2-own { --night: #15130f; --night-2: #211e18; --lamp: #e3b75a; --rim: #57503f; --pale: #ebe3d1; }
 .v2-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 12px; align-items: start; }
 .v2-card.dim { opacity: .72; border-top-color: var(--rule-2); }
 .v2-card .choices, .v2-face-card .choices { grid-template-columns: minmax(0, 1fr); }

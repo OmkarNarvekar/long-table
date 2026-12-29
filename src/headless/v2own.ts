@@ -1,0 +1,94 @@
+// What a man owns (sim/v2/own): plays a few lives that buy, wear, give, pawn, move house, dine and explain, and one that is left something.
+// Every page, button and answer is read for slips. npm run check:own [seed lives years]
+import { SimHost } from '../sim/host';
+import { installV2 } from '../sim/v2';
+import { bumpGen, ctxOf, isAlive } from '../sim/world';
+import { me, offer, perform, yearOf, zOf } from '../sim/v2/kit';
+import { boardCost, SPOT_KEYS } from '../sim/v2/own/home';
+import { def, ownOf, wearing } from '../sim/v2/own/state';
+import { corner, loudness, show } from '../sim/v2/own/show';
+import { STORIES } from '../sim/v2/own/data/stories';
+import { EXTRAS } from '../sim/v2/own/data/homes';
+import { die } from '../sim/life';
+import { lint, report, type Slips } from './slips';
+
+installV2();
+const [seed, lives, years] = [4242, 4, 6].map((d, i) => Number(process.argv[2 + i] ?? d));
+const slips: Slips = new Map();
+const seen: Record<string, number> = {};
+let bad = 0;
+let turns = 0;
+const no = (t: string) => { bad++; if (bad < 25) console.log(`  NO  ${t}`); };
+const tick = (k: string) => { seen[k] = (seen[k] ?? 0) + 1; };
+function comb(where: string, x: unknown): void {
+  if (typeof x === 'string') { if (x.includes(' ') && (where !== 'page' || /^[A-Z"]/.test(x))) lint(slips, where, x); }
+  else if (Array.isArray(x)) x.forEach((y) => comb(where, y));
+  else if (x && typeof x === 'object') Object.values(x).forEach((y) => comb(where, y));
+}
+const HOW = ['rich', 'careful', 'crook', 'poor'];
+const GIVEN: Record<string, number> = { rich: 900, crook: 600, careful: 150, poor: 0 };
+/** What is done with a thing, by the month. */
+const CHORES: Record<number, string> = { 1: 'os.give', 2: 'os.off', 3: 'os.pawn', 4: 'os.use', 5: 'os.back', 7: 'os.paint', 9: 'os.name', 11: 'os.sink', 13: 'os.sell' };
+
+for (let n = 0; n < lives; n++) {
+  const h = new SimHost(), how = HOW[n % 4];
+  h.command({ c: 'new', opts: { seed: seed + n, heritage: ['italian', 'irish', 'jewish', 'black'][n % 4], path: how === 'careful' ? 'shop' : 'street' } } as never);
+  const z = () => zOf(ctxOf(h.w!)), began = h.w!.day;
+  let last = -1, passed = false;
+  const act = (key: string, t = 0): boolean => {
+    const o = offer(z(), key, t);
+    if (o.block !== undefined) { if (o.block) comb(`${key} no`, o.block); return false; }
+    if (o.subs && !o.subs.length) return false;
+    const k = o.subs ? o.subs[turns++ % o.subs.length].key : '', was = me(h.w!).wealth;
+    comb(key, [o.label, o.hint, o.subs]);
+    const r = perform(ctxOf(h.w!), `${key}:${t}`, k); comb(`${key} after`, r);
+    if (process.env.READ) console.log(`  > ${o.label}: ${r}`);
+    if (me(h.w!).wealth < -1 && was >= 0) no(`${key} left him with ${me(h.w!).wealth} (he had ${was})`);
+    tick(key); return true;
+  };
+  for (let turn = 0; turn < 40000 && h.w!.day - began < years * 365.25; turn++) {
+    const w = h.w!, day = w.day - began, month = Math.floor(day / 30);
+    for (const d of [...w.pending]) {
+      const mine = d.kind.startsWith('v2_o_'), times = (k: string) => seen[`${d.kind}:${k}`] ?? 0;
+      const o = d.options.filter((q) => !q.off).sort((a, b) => times(a.key) - times(b.key))[0] ?? d.options[0];
+      if (mine) { tick(d.kind); tick(`${d.kind}:${o.key}`); comb(d.kind, [d.title, d.text, d.options.map((q) => [q.label, q.hint])]); }
+      const r = h.command({ c: 'decide', id: d.id, key: o.key } as never);
+      if (mine) { comb(`${d.kind}:${o.key}`, r); if (process.env.READ) console.log(`\n[${yearOf(w.day)}] ${d.title}\n${d.text}\n > ${o.label}\n${String(r)}\n`); }
+      w.pending = w.pending.filter((q) => q.id !== d.id);
+    }
+    w.player.talk = undefined;
+    if (w.ended) break;
+    if (month !== last && isAlive(me(w))) {
+      last = month; const p = me(w), o = ownOf(w); p.wealth += GIVEN[how];
+      const page = h.query({ q: 'ext', page: 'own' } as never); comb('page', page);
+      if (/undefined|NaN/.test(JSON.stringify(page))) no('the page has a hole in it');
+      const all = Object.values(o.dealers), d = all[month % Math.max(1, all.length)];
+      for (const f of d ? [...d.stock] : []) {
+        if (month % 3 === 1) act('ob.haggle', f.id);
+        if (month % 5 === 2) act('ob.tick', f.id);
+        if (p.wealth > f.price * (how === 'crook' ? 1.1 : 2.5) && act('ob.buy', f.id)) break;
+      }
+      if (month % 4 === 3) all.forEach((_d, k) => act('ob.settle', k));
+      for (const x of [...o.things]) { const k = CHORES[(month + x.id) % 14]; if (k) act(k, x.id); }
+      act('oh.room', month % SPOT_KEYS.length);
+      if (month % 6 === 5) act('oh.move');
+      if (month % 5 === 0) act('oh.extra', (month / 5) % EXTRAS.length);
+      if (month % 9 === 4) act('oh.board');
+      if (month % 4 === 2) act('oh.lay');
+      act('oh.dinner');
+      if (loudness(w) > 25 && !process.env.SILENT) STORIES.forEach((x, t) => (x.who ? act('oe.sign') : act('oe.say', t)));
+      for (const x of wearing(w)) if (def(x).sort !== 'room' && wearing(w).filter((y) => def(y).sort === def(x).sort).length > 1) no(`he has two of them on: ${def(x).sort}`);
+      if (process.env.YEARS && month % 12 === 0) console.log(`   ${how} ${yearOf(w.day)}: $${Math.round(p.wealth)}, shows ${show(w)}, unexplained ${Math.round(o.loud)} (${Math.round(loudness(w))}), ${corner(w).key}, ${o.things.length} things, table ${boardCost(w)}`);
+    }
+    if (n === 0 && !passed && day > years * 280) { passed = true; die(ctxOf(w), me(w), 'his heart'); bumpGen(w); }
+    h.step(3);
+  }
+  const w = h.w!, o = ownOf(w), plain = JSON.stringify(o);
+  if (plain.includes('null') || plain.includes('NaN')) no('the save isn\'t plain');
+  if (passed && !w.ended) { if (o.of !== me(w).id) no('nobody has noticed whose things they are'); tick('left to somebody'); }
+  console.log(`life ${n} (${how}): ${yearOf(w.day)} ${me(w).first}, $${Math.round(me(w).wealth)}, shows ${show(w)}, unexplained ${Math.round(o.loud)}, ${corner(w).key}, ${o.things.length} things, ${o.lost.length} gone, ${o.talk.length} opinions`);
+}
+console.log(Object.entries(seen).sort().map(([k, v]) => `${k} ${v}`).join(', '));
+report(slips);
+if (bad || slips.size) { console.log(`${bad} wrong, ${slips.size} slips`); process.exit(1); }
+console.log('What he owns: all right.');

@@ -2,6 +2,7 @@
 // that makes him better at it, the table that makes the men his, and the arrangements that look after them when it goes wrong.
 // Some of it is bought once, some of it is kept up by the month and lapses the month he cannot pay, and some of it is an evening.
 // The kit and the house are in kit.ts, where the work and the clock can reach them without coming here.
+import { rules } from './ext';
 import { gatherHooks } from './gather/hooks';
 import { dateOf } from './calendar';
 import { addHeat } from './law';
@@ -474,7 +475,7 @@ export function spendView(w: World): SpendView {
       { key: 'men', label: 'Looking after the men', blurb: 'The men will go through a wall for you if they know what happens when they go through one.', cards: cards.men },
       { key: 'kit', label: 'Guns and cars', blurb: 'A man is only as good as what he carries and what he drives. Both go to the police when you are caught, so expect to buy them again.', cards: cards.kit },
       { key: 'home', label: 'The house', blurb: 'Nobody notices a man\'s house until they are in it. Then they think of nothing else.', cards: cards.home },
-    ],
+    ].filter((g) => !rules.elsewhere(w).includes(g.key)) as SpendView['groups'],
     weekly: [...set].map((id) => w.people[id]).filter((p): p is Person => !!p && isAlive(p)).map((p) => ({ ref: ref(w, p, src), price: weeklyPrice(w, p) })),
     crew: crew.filter((p) => !set.has(p.id)).map((p) => ({ ref: ref(w, p, src), price: weeklyPrice(w, p), why: undefined })),
   };
