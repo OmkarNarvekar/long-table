@@ -36,7 +36,8 @@ for (const racket of ['protection', 'loansharking'] as const) {
   const x1 = a.l().xs[1]; const f1 = x1.fear, l1 = x1.like; a.act(`lean:${x1.who}`); say(x1.fear > f1 && x1.like < l1, 'leaning on them frightens them, and they like it no better');
   a.act(`off:${a.l().xs[2].who}`); say(a.l().will(a.l().xs[2]) === 0, 'somebody who is let off pays nothing for a while'); void fears;
   const cash = a.p.wealth, add = page().names!.could[0]; a.act(`add:${add.id}`); say(!!a.l().of(add.id) && (racket === 'loansharking' ? a.p.wealth < cash : a.p.wealth === cash), 'a new name goes on it', `$${Math.round(cash - a.p.wealth)}`);
-  a.act(`drop:${add.id}`); say(!a.l().of(add.id), 'and comes off it');
+  a.act(`drop:${add.id}`); say(!a.l().of(add.id) && !a.l().could().some((q) => q.who === add.id), 'and comes off it, and can\'t be asked again the same day');
+  { const had = a.l().xs.map((q) => q.who).join(), n = a.p.wealth; houseAct(a.c, a.v.id, 'leave'); a.w.day += 40; houseAct(a.c, a.v.id, 'take'); say(a.l().xs.map((q) => q.who).join() === had && a.p.wealth <= n, 'letting the place go and taking it back changes nobody'); }
   for (const y of a.l().xs) for (const n of [0, 1, 2]) a.act(`ask:${y.who}:${n}`);
 
   // three ways to run it for three years, on the same city
@@ -45,7 +46,7 @@ for (const racket of ['protection', 'loansharking'] as const) {
   const alone = way('left alone', () => {}), soft = way('kind', (s) => { fill(s); for (const y of s.l().xs) { y.ask = 0; if (!s.l().bar(y)) s.act(`call:${y.who}`); } });
   const good = way('looked after', (s) => { fill(s); for (const y of s.l().xs) { y.ask = 1; if (!s.l().bar(y)) s.act(`${y.late > 1 && y.like > 40 ? 'lean' : 'call'}:${y.who}`); } });
   const hard = way('squeezed', (s) => { fill(s); for (const y of s.l().xs) { y.ask = 2; if (!s.l().bar(y)) s.act(`lean:${y.who}`); } });
-  way('minded', (s) => { s.v.book!.auto ??= 'earn'; });
+  const mind = way('minded', (s) => { s.v.book!.auto ??= 'earn'; }); say(mind.left >= 3 && mind.factor > 0.8, 'a minder keeps it going');
   say(good.pays > alone.pays && good.pays > hard.pays, 'the ones who are looked after pay more often than the rest'); say(soft.like > hard.like, 'and they know the difference'); say(hard.factor < 1.5 && soft.factor > 0.7, 'no way of doing it is a mint or a ruin');
   if (racket === 'protection') {
     const s = set(2), l = s.l(), y = l.xs.find((q) => q.spot !== undefined); if (y) { s.w.people[y.who].died = s.w.day; ensureIndex(s.w); s.run(45, s.hold); say(!l.of(y.who), 'when a shopkeeper dies the envelope goes with the shop', s.v.names?.log?.map((q) => q.t).join(' | ')); }

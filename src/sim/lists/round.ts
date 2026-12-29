@@ -3,9 +3,9 @@
 import { ensureProprietors, SHOP_KINDS } from '../proprietors';
 import { nm } from '../text';
 import type { Person, Venue } from '../types';
-import { age, ensureIndex, isInside, P, type Ctx } from '../world';
+import { age, ensureIndex, isInside, P, remember, type Ctx } from '../world';
 import { anew } from '../again';
-import { lim, me, mix, onLists, People, type Why } from './list';
+import { lim, me, mix, People, type Why } from './list';
 import type { Payer } from './types';
 
 /** Somebody who keeps a shop that the city has no place for. */
@@ -22,12 +22,12 @@ export class Round extends People {
   readonly title = 'WHO PAYS'; readonly line = 'The ones on the round';
   readonly tip = 'A few shopkeepers with names. They make up about a third of what a place like this takes. The rest is small change from people whom nobody has written down.';
   readonly asks = [
-    { label: 'Something small', hint: 'Six tenths of the usual. They think better of you every month that it stays there.' },
+    { label: 'Something small', hint: 'Six tenths of the usual. They think better of you every month that it stays there, and a shop that is left some money grows.' },
     { label: 'The usual', hint: 'What everybody pays, and grumbles about.' },
     { label: 'All they can bear', hint: 'Nearly half as much again. They like you less every month, more of them come up short, and a shop that is squeezed gets poorer.' },
   ] as const;
   readonly words = {
-    add: 'Call on them', addTip: 'You go in and admire the window. They pay from the next month.', drop: 'Take them off it', dropTip: 'They never pay again, and they won\'t forget who said so.',
+    add: 'Call on them', addTip: 'You go in and admire the window. They pay from the next month.', drop: 'Take them off it', dropTip: 'They pay nothing from now on, for years at least, and they\'ll remember that you let them.',
     off: 'Let them off', offTip: 'Nothing for two months. It clears what they\'re behind with, and they\'ll think better of you.', none: 'Nobody in this neighbourhood keeps a shop that isn\'t on it already, or somebody else\'s.',
   };
   private shop(x: Payer): Venue | undefined { const v = this.w.venues.find((q) => q.id === x.spot); return v?.proprietor === x.who ? v : undefined; }
@@ -38,7 +38,7 @@ export class Round extends People {
   }
   about(x: Payer) { const v = this.shop(x), p = this.person(x); return v ? `Keeps ${v.name}${v.name.includes(v.street) ? '' : `, on ${v.street}`}` : p?.role === 'baker' ? 'Has a bakery round the corner' : 'Has a shop round the corner'; }
   could(): Payer[] {
-    const { w, v } = this, had = onLists(w), mine = me(w), out: Payer[] = [], add = (p: Person | undefined, spot?: Venue) => {
+    const { w, v } = this, had = this.not(), mine = me(w), out: Payer[] = [], add = (p: Person | undefined, spot?: Venue) => {
       if (!p || had.has(p.id) || p.outfitId !== null || p.died !== undefined || p.houseId === mine?.houseId || p.conn || isInside(w, p) || age(w, p) < 21) return;
       had.add(p.id); out.push({ who: p.id, since: w.day, like: 36, fear: 38, ask: 1, late: 0, can: Math.round((spot ? 0.75 + spot.tier * 0.25 : 0.75 + (mix(w, 3) + p.id) % 5 * 0.08) * 100) / 100, ...(spot ? { spot: spot.id } : {}) });
     };
@@ -48,7 +48,7 @@ export class Round extends People {
     if (out.length < this.most) for (const id of ensureIndex(w).alive) { const p = w.people[id]; if (p.hood === v.hood && KEEPS.has(p.role) && !keeps.has(id)) add(p); }
     return out.sort((a, b) => mix(w, a.who) - mix(w, b.who));
   }
-  protected wears(x: Payer) { if (x.ask === 2) x.can = Math.max(0.45, x.can * 0.975); else if (x.can < 1) x.can = Math.min(1, x.can + (x.ask === 0 ? 0.015 : 0.005)); }
+  protected wears(x: Payer) { if (x.ask === 2) x.can = Math.max(0.45, x.can * 0.975); else if (x.ask === 0) x.can = Math.max(x.can, Math.min(1.5, x.can + 0.014)); else if (x.can < 1) x.can = Math.min(1, x.can + 0.005); }
   protected paid() { /* it is in the take already */ }
   protected lost(_c: Ctx, x: Payer) { const p = this.person(x); if (p) this.note(`${nm(p)} has stopped paying, and the rest of the street has noticed.`); }
   protected died(_c: Ctx, x: Payer) {
@@ -57,5 +57,5 @@ export class Round extends People {
     this.xs.push({ ...x, who: next.id, since: this.w.day, like: lim(x.like - 8), fear: 30, late: 0, seen: undefined, talks: undefined, off: undefined }); this.note(`${nm(was)} has died. ${nm(next)} has the shop now, and has found the envelope under the till.`);
   }
   saidAdd(c: Ctx, _x: Payer, p: Person) { return anew(c, 'round:add', ADD).split('{n}').join(nm(p)); }
-  saidDrop(c: Ctx, _x: Payer, p: Person) { return anew(c, 'round:drop', DROP).split('{n}').join(nm(p)); }
+  saidDrop(c: Ctx, _x: Payer, p: Person) { remember(this.w, p.id, me(this.w)!.id, { kind: 'debt', act: 'favour', w: 7 }); return anew(c, 'round:drop', DROP).split('{n}').join(nm(p)); }
 }

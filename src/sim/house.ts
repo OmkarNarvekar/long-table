@@ -171,12 +171,12 @@ export function linksOf(w: World, v: Venue, racket = v.racket): { v: Venue; line
 }
 
 /** What the neighbourhood and the other places do to it. Looked up once, however many months are being worked out. */
-interface Around { out: Set<number>; links: { v: Venue; line: string }[]; rivals: number; month: number }
+interface Around { named?: ReturnType<typeof listLine>; out: Set<number>; links: { v: Venue; line: string }[]; rivals: number; month: number }
 /** The other places in the neighbourhood in the same trade that are still in its way. */
 export const rivalsOf = (w: World, v: Venue): Venue[] => w.venues.filter((q) => q.id !== v.id && q.hood === v.hood && q.racket === v.racket && q.owner !== undefined && !((q.closedUntil ?? 0) > w.day));
 const beaten = (w: World, b: HouseBook | undefined, q: Venue): boolean => (b?.beat?.[q.id] ?? 0) > w.day;
 function around(w: World, v: Venue, out = outNow(w)): Around {
-  return { out, links: v.book?.on ? linksOf(w, v) : [], rivals: v.book?.on ? rivalsOf(w, v).filter((q) => !beaten(w, v.book, q)).length : 0, month: dateOf(w.day).m };
+  return { out, named: v.book?.on ? listLine(w, v) : undefined, links: v.book?.on ? linksOf(w, v) : [], rivals: v.book?.on ? rivalsOf(w, v).filter((q) => !beaten(w, v.book, q)).length : 0, month: dateOf(w.day).m };
 }
 function setupOf(w: World, v: Venue, b: HouseBook, mgr: Person | undefined, at: State, a: Around, pace: number): Setup {
   const n = (k: Post) => { const p = atPost(w, b, k, a.out); return p ? skill(p, POST[k].skill) : 0; };
@@ -202,7 +202,7 @@ export function houseCalc(w: World, v: Venue, b: HouseBook, mgr: Person | undefi
   const level = on && mgr ? stewardOf(mgr) : 0, way = on ? wayOf(mgr) : undefined;
   let wear = 3, care = 3, gain = 1 + (at.cond - 50) / 25, loss = 1, respect = 0, extra = 0;
   // the ones with names, where the trade lives off people like that
-  const named = on ? listLine(w, v) : undefined; if (named) mul(named.label, named.factor, named.tip);
+  const { named } = a; if (on && named) mul(named.label, named.factor, named.tip);
   if (on) {
     if (b.crowd === 'block') { mul(words.crowd.block, 0.94, CROWD.block.hint); heat *= 0.67; gain += 0.6; respect += 0.25; }
     if (b.crowd === 'sport') { mul(words.crowd.sport, v.racket && RACKETS[v.racket].sporting ? 1.15 : 1.06, CROWD.sport.hint); heat *= 1.25; wear *= 1.2; }

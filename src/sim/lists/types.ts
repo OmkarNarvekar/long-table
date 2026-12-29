@@ -16,9 +16,20 @@ export interface Payer {
   spot?: number;
   /** What they still owe, in the money of 1920, and what it was for. */
   owed?: number; why?: string;
+  /** It came out of the player's own pocket, and what comes off it goes back there. */
+  lent?: 1;
   /** Nobody asks them for anything until this day. */
   off?: number;
   /** The day that you last went round, and the day that they began to talk to somebody with a notebook. */
   seen?: number; talks?: number;
 }
-export interface PayList { xs: Payer[]; /** The last things that happened on it, newest last. */ log?: { d: number; t: string }[] }
+export interface PayList {
+  xs: Payer[];
+  /** Whose list it is. It is kept while the place only ticks over, and torn up when somebody else has the place. */
+  by?: number;
+  /** How many there were to be had when it was begun, if that was fewer than an ordinary place lives off. */
+  norm?: number;
+  /** The ones who have left it, and the day that they could be asked again. */
+  out?: { who: number; until: number }[];
+  /** The last things that happened on it, newest last. */ log?: { d: number; t: string }[];
+}

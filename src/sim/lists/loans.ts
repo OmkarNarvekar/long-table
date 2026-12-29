@@ -3,8 +3,8 @@
 import { anew } from '../again';
 import { nm } from '../text';
 import type { Person } from '../types';
-import { age, ensureIndex, isAlive, isInside, P, remember, type Ctx } from '../world';
-import { listHooks, me, mix, now, onLists, People, type Why } from './list';
+import { age, ensureIndex, isAlive, isInside, isJailed, P, remember, type Ctx } from '../world';
+import { listHooks, me, mix, now, People, type Why } from './list';
 import type { Payer } from './types';
 
 /** What people borrow for, and about how much, in the money of 1920. */
@@ -23,10 +23,10 @@ const DROP = ['You tore the page out and gave it to {n}, who read it, and folded
 export class Loans extends People {
   readonly kind = 'loans';
   readonly title = 'WHO OWES'; readonly line = 'The ones who owe';
-  readonly tip = 'A few people with names, who came to you when nobody else would have them. What they give for the use of the money is about a third of what a place like this takes. What comes off the sum itself goes back in your pocket.';
+  readonly tip = 'A few people with names, who came to you when nobody else would have them. What they give for the use of the money is about a third of what a place like this takes. The sum itself comes down slowly, and if it was your own money it goes back in your pocket.';
   readonly asks = [
-    { label: 'Easy', hint: 'Seven tenths of the usual, and the sum comes down quickly. One day they\'ll be clear of you, and they\'ll say so to people.' },
-    { label: 'The usual', hint: 'Six for five. The sum comes down slowly.' },
+    { label: 'Easy', hint: 'Seven tenths of the usual, and the sum comes down twice as quickly. One day they\'ll be clear of you, and they\'ll say so to people.' },
+    { label: 'The usual', hint: 'Six for five, for the use of the money. The sum itself comes down by about 4% a month.' },
     { label: 'Interest on the interest', hint: 'Half as much again, and the sum goes up. They like you less every month, and more of them come up short.' },
   ] as const;
   readonly words = {
@@ -43,7 +43,7 @@ export class Loans extends People {
   about(x: Payer) { return `$${this.sum(x).toLocaleString('en-US')}, for ${FOR[x.why ?? 'rent']?.line ?? 'the rent'}`; }
   price(x: Payer) { return this.sum(x); }
   could(): Payer[] {
-    const { w, v } = this, had = onLists(w), mine = me(w), out: Payer[] = [];
+    const { w, v } = this, had = this.not(), mine = me(w), out: Payer[] = [];
     for (const id of ensureIndex(w).alive) {
       const p = w.people[id]; if (p.hood !== v.hood || p.outfitId !== null || had.has(id) || p.houseId === mine?.houseId || p.conn || !w.houses[p.houseId]?.civilian || isInside(w, p) || age(w, p) < 21 || age(w, p) > 68) continue;
       const m = mix(w, id), why = WHYS[Math.floor(m / 9) % WHYS.length];
@@ -53,16 +53,16 @@ export class Loans extends People {
   }
   protected paid(_c: Ctx, x: Payer) {
     const { w } = this, was = this.owes(x), pl = me(w)!, off = was * [0.08, 0.04, -0.03][x.ask]; x.owed = Math.min(260, was - off);
-    if (off > 0) { const n = now(w, off); pl.wealth += n; (w.ledger ??= []).push({ day: w.day, line: 'back from people who owed you', amount: n }); }
+    if (off > 0 && x.lent && !this.v.book?.auto) { const n = now(w, off); pl.wealth += n; (w.ledger ??= []).push({ day: w.day, line: 'back from people who owed you', amount: n }); }
     if (x.owed < 9) this.clear(x);
   }
   /** The last of it. */
-  clear(x: Payer) { const p = this.person(x); this.drop(x); if (!p) return; this.note(`${nm(p)} has paid you all of it.`); remember(this.w, p.id, me(this.w)!.id, { kind: 'esteem', act: 'did_business', w: 5 }); }
+  clear(x: Payer) { const p = this.person(x); this.drop(x, 1.5); if (!p) return; this.note(`${nm(p)} has paid you all of it.`); remember(this.w, p.id, me(this.w)!.id, { kind: 'esteem', act: 'did_business', w: 5 }); }
   protected lost(_c: Ctx, x: Payer) { const p = this.person(x); if (p) this.note(`${nm(p)} has stopped answering the door, and the $${this.sum(x).toLocaleString('en-US')} has gone with the furniture.`); }
   protected died(c: Ctx, x: Payer) {
     const { w } = this, was = P(w, x.who); this.drop(x); if (!was) return; const left = P(w, was.spouse), kept = this.v.book?.on && !this.v.book.auto;
     this.note(`${nm(was)} has died, and owed you $${this.sum(x).toLocaleString('en-US')}.`);
-    if (kept && isAlive(left) && left.outfitId === null && !w.player.auto) listHooks.raise?.(c, 'debt_widowed', { who: left.id, dead: was.id, venue: this.v.id, sum: this.sum(x), owed: Math.round(this.owes(x)), why: x.why ?? 'rent' });
+    if (kept && isAlive(left) && left.outfitId === null && !w.player.auto && !isJailed(w, me(w))) listHooks.raise?.(c, 'debt_widowed', { who: left.id, dead: was.id, venue: this.v.id, sum: this.sum(x), owed: Math.round(this.owes(x)), why: x.why ?? 'rent' });
   }
   saidAdd(c: Ctx, _x: Payer, p: Person) { return anew(c, 'loans:add', ADD).split('{n}').join(nm(p)); }
   saidDrop(c: Ctx, _x: Payer, p: Person) { remember(this.w, p.id, me(this.w)!.id, { kind: 'debt', act: 'favour', w: 12 }); return anew(c, 'loans:drop', DROP).split('{n}').join(nm(p)); }

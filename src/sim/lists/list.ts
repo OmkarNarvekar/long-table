@@ -5,6 +5,7 @@
 import { anew } from '../again';
 import { yearOf } from '../calendar';
 import { RACKETS } from '../data/rackets';
+import { runner } from '../connected';
 import { infl } from '../kit';
 import { his, nm } from '../text';
 import type { Person, Venue, World } from '../types';
@@ -21,6 +22,8 @@ const MONTH = 30.44;
 
 /** How much of the take is these people. The rest is small change from people whom nobody has written down. */
 const NAMED = 0.35, BEST = 1.5;
+/** How well they have to think of him, taken together, before they begin to look out for him. */
+export const FRIENDS = 62;
 /** How long one visit lasts them. */
 const VISIT = 60;
 export const listHooks: { raise?: (c: Ctx, kind: string, ctx: Record<string, string | number>) => void } = {};
@@ -44,6 +47,8 @@ export abstract class People {
   get plain(): number { return 3 + this.v.tier; }
   note(t: string) { const l = this.list; (l.log ??= []).push({ d: this.w.day, t }); if (l.log.length > 12) l.log.shift(); }
 
+  /** The ones who could be asked: nobody who has left this list not long ago, or is on another. */
+  protected not(): Set<number> { const { w } = this, s = onLists(w); for (const o of this.v.names?.out ?? []) if (o.until > w.day) s.add(o.who); return s; }
   /** What it is worth in a month that they pay: 1 is an ordinary payer at the usual. */
   abstract worth(x: Payer): number;
   /** What they have against it, or for it, that is only true of this kind. */
@@ -79,18 +84,21 @@ export abstract class People {
       ...this.also(x),
     ].filter((y) => Math.abs(y.n) >= 0.005);
   }
-  will(x: Payer, ask = x.ask): number { return this.isOff(x) ? 0 : lim(this.why(x, ask).reduce((n, y) => n + y.n, 0), 0.05, 0.98); }
+  will(x: Payer, ask = x.ask): number { return this.isOff(x) || isInside(this.w, P(this.w, x.who)!) ? 0 : lim(this.why(x, ask).reduce((n, y) => n + y.n, 0), 0.05, 0.98); }
   /** What one of them adds to an ordinary place's take, as a share of it. */
-  adds(x: Payer): number { return (NAMED * this.worth(x) * this.will(x)) / (this.plain * 0.8); }
+  adds(x: Payer): number { return (NAMED * this.worth(x) * this.will(x)) / this.usual; }
+  /** What an ordinary list here comes to. A neighbourhood with two shops in it can't be asked for five. */
+  get usual(): number { return Math.max(1, this.v.names?.norm ?? this.plain) * 0.8; }
   /** What the whole list does to the take. An ordinary list comes to 1. */
-  get factor(): number { return this.v.names ? lim(1 - NAMED + this.xs.reduce((n, x) => n + this.adds(x), 0), 1 - NAMED, BEST) : 1; }
+  get factor(): number { return this.v.names && (this.xs.length || this.v.names.norm !== 0) ? lim(1 - NAMED + this.xs.reduce((n, x) => n + this.adds(x), 0), 1 - NAMED, BEST) : 1; }
 
   // ---- the month
 
   /** The ones who were paying before he ever looked. */
   begin(c: Ctx) {
-    if (this.v.names) return; this.v.names = { xs: [] };
+    if (this.v.names) return; this.v.names = { xs: [], by: this.v.owner };
     for (const x of c.rng.shuffle(this.could()).slice(0, this.plain)) { x.like = c.rng.int(34, 58); x.fear = c.rng.int(24, 44); x.since = this.w.day - c.rng.int(60, 900); this.xs.push(x); }
+    if (this.xs.length < this.plain) this.list.norm = this.xs.length;
   }
   month(c: Ctx) {
     this.begin(c); const { w } = this;
@@ -105,26 +113,29 @@ export abstract class People {
       else if (x.like < 20 && c.rng.chance(x.fear < 55 ? 0.07 : 0.03)) { x.talks = w.day; this.note(`${nm(p)} has been seen having coffee with a man who had a notebook.`); }
       if (x.late >= this.gone(x)) { this.lost(c, x); this.drop(x); for (const y of this.xs) y.fear = lim(y.fear - 4); }
     }
-    const mind = P(w, this.v.manager);
+    // somebody who is well treated keeps an eye on the street for you
+    if (this.xs.length > 2 && this.xs.reduce((n, x) => n + x.like, 0) / this.xs.length > FRIENDS) this.v.heat = lim(this.v.heat - 3);
+    const mind = runner(w, this.v);
     if (this.v.book?.auto && mind) this.minded(c, mind);
   }
   /** Whoever minds the place for him sees to it in his own way. */
   private minded(c: Ctx, m: Person) {
     const hard = m.traits.includes('cruel') || m.traits.includes('wrathful');
     for (const x of this.xs) if (x.late >= 2) { if (hard) { x.fear = lim(x.fear + 14); x.like = lim(x.like - 10); x.late = 0; } else { x.off = this.w.day + 45; x.late = 0; x.like = lim(x.like + 5); } }
-    if (this.xs.length < this.plain && c.rng.chance(0.4)) { const x = this.could()[0]; if (x && !this.price(x)) this.xs.push(x); }
+    if (this.xs.length < this.plain && c.rng.chance(0.4)) { const x = this.could()[0]; if (x) this.xs.push(x); }
   }
   /** Everybody the page shows: the ones on it, and the ones who could be. */
   shown(): Person[] { return [...this.xs, ...(this.v.names ? this.could().slice(0, 3) : [])].flatMap((x) => this.person(x) ?? []); }
   /** How many months in a row before they are never coming back. Somebody who is squeezed goes sooner. */
   gone(x: Payer) { return x.ask === 2 ? 3 : 5; }
-  drop(x: Payer) { this.list.xs = this.xs.filter((y) => y !== x); }
+  /** Off it, and not to be asked again for some years. */
+  drop(x: Payer, years = 6) { const l = this.list; l.xs = l.xs.filter((y) => y !== x); l.out = [...(l.out ?? []).filter((o) => o.until > this.w.day && o.who !== x.who), { who: x.who, until: this.w.day + Math.round(years * 365) }]; }
 
   // ---- what he can do about one of them. `say` puts it in the record.
 
   ask(x: Payer, n: 0 | 1 | 2): string { x.ask = n; return this.asks[n].hint; }
   bar(x: Payer): string | undefined { const d = VISIT - (this.w.day - (x.seen ?? -VISIT)); return d > 0 ? `You were there not long ago. Leave it for about ${Math.max(1, Math.ceil(d / 7))} more week${Math.ceil(d / 7) > 1 ? 's' : ''}.` : undefined; }
-  call(x: Payer) { x.seen = this.w.day; x.like = lim(x.like + 6 + Math.max(0, skill(me(this.w)!, 'presence') - 6) * 0.9); if (x.talks !== undefined && x.like > 34) x.talks = undefined; }
+  call(x: Payer) { x.seen = this.w.day; x.like = lim(x.like + 9 + Math.max(0, skill(me(this.w)!, 'presence') - 6) * 0.9); if (x.talks !== undefined && x.like > 34) x.talks = undefined; }
   lean(x: Payer) {
     x.seen = this.w.day; x.fear = lim(x.fear + 14 + Math.max(0, skill(me(this.w)!, 'nerve') - 6) * 1.2); x.like = lim(x.like - 13); x.late = Math.max(0, x.late - 1); this.v.heat = lim(this.v.heat + 3);
     remember(this.w, x.who, me(this.w)!.id, { kind: 'dread', act: 'threatened', w: 8 });
@@ -150,7 +161,8 @@ export const onLists = (w: World): Set<number> => new Set(w.venues.flatMap((v) =
 export function listsMonthly(c: Ctx) {
   const { w } = c;
   for (const v of w.venues) {
-    if (!v.racket || !v.book?.on) { if (v.names && !v.book?.on) v.names = undefined; continue; }
+    if (v.names && v.names.by !== v.owner) v.names = undefined;
+    if (!v.racket || !v.book?.on) continue;
     const l = peopleOf(w, v); if (!l) { v.names = undefined; continue; }
     if ((v.closedUntil ?? 0) > w.day || (v.turning ?? 0) > w.day) { l.begin(c); for (const x of l.xs) x.fear = lim(x.fear - 3); continue; }
     l.month(c);
@@ -169,10 +181,10 @@ export function listAct(c: Ctx, v: Venue, key: string | undefined, say: (t: stri
   const { w } = c, l = peopleOf(w, v), [act, id, how] = (key ?? '').split(':'), pl = me(w)!; if (!l) return 'Not possible.'; l.begin(c);
   if (act === 'add') {
     const x = l.could().find((y) => y.who === Number(id)), p = x && l.person(x); if (!x || !p) return 'Not possible.';
-    if (l.xs.length >= l.most) return `You have ${l.most} names, and that is as many as a place this size can keep up with.`;
+    if (l.xs.length >= l.most) return `You have ${l.most} names, and that is all that a place this size can carry.`;
     const n = l.price(x); if (pl.wealth < n) return `You haven't got $${n.toLocaleString('en-US')}.`; if ((w.player.ap ?? 0) < HOUR) return 'Not enough hours left today.';
     spendHours(w, HOUR); if (n) { pl.wealth -= n; (w.ledger ??= []).push({ day: w.day, line: `lent to ${nm(p)}`, amount: -n }); }
-    x.since = w.day; l.list.xs.push(x); return say(l.saidAdd(c, x, p));
+    x.since = w.day; if (n) x.lent = 1; l.list.xs.push(x); return say(l.saidAdd(c, x, p));
   }
   const x = l.of(id), p = x && l.person(x); if (!x || !p) return 'They aren\'t on it any more.';
   if (act === 'ask') { const n = Number(how); return n === 0 || n === 1 || n === 2 ? l.ask(x, n) : 'Not possible.'; }
@@ -202,16 +214,16 @@ export interface ListView {
   xs: { id: number; about: string; ask: 0 | 1 | 2; pays: number; will: number; why: Why[]; like: number; fear: number; late: number; off?: number; talks: boolean; bar?: string }[];
   asks: { label: string; hint: string }[];
   could: { id: number; about: string; price: number }[]; full: boolean;
-  words: People['words']; log: { d: number; t: string }[];
+  words: People['words']; /** Nobody has written the names down yet: it is done at the end of the month. */ unread?: boolean; friends: boolean; log: { d: number; t: string }[];
 }
 /** `usual` is what an ordinary place like it takes in a month. */
 export function listView(w: World, v: Venue, usual: number): ListView | undefined {
   const l = peopleOf(w, v); if (!l) return undefined;
   const near = (n: number) => Math.round(n / 5) * 5;
   return {
-    kind: l.kind, title: l.title, tip: l.tip, pct: Math.round((l.factor - 1) * 100), most: l.most, asks: l.asks.map((a) => ({ ...a })), words: l.words, full: l.xs.length >= l.most,
+    kind: l.kind, title: l.title, tip: l.tip, pct: Math.round((l.factor - 1) * 100), most: l.most, asks: l.asks.map((a) => ({ ...a })), words: l.words, unread: !v.names, friends: l.xs.length > 2 && l.xs.reduce((n, x) => n + x.like, 0) / l.xs.length > FRIENDS, full: l.xs.length >= l.most,
     xs: l.xs.filter((x) => l.person(x)).map((x) => ({
-      id: x.who, about: l.about(x), ask: x.ask, pays: near((usual * NAMED * l.worth(x)) / (l.plain * 0.8)), will: Math.round(l.will(x) * 100), why: l.why(x).map((y) => ({ ...y, n: Math.round(y.n * 100) })),
+      id: x.who, about: l.about(x), ask: x.ask, pays: near((usual * NAMED * l.worth(x)) / l.usual), will: Math.round(l.will(x) * 100), why: l.why(x).map((y) => ({ ...y, n: Math.round(y.n * 100) })),
       like: Math.round(x.like), fear: Math.round(x.fear), late: x.late, off: l.isOff(x) ? Math.ceil((x.off! - w.day) / 7) : undefined, talks: x.talks !== undefined, bar: l.bar(x),
     })),
     could: v.names ? l.could().slice(0, 3).map((x) => ({ id: x.who, about: l.about(x), price: l.price(x) })) : [], log: [...(v.names?.log ?? [])].slice(-5).reverse(),

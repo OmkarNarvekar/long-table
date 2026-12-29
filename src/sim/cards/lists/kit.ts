@@ -53,6 +53,8 @@ export class Hushed extends ToPayer { protected to(_s: Stage, x: Payer) { x.talk
 export class CaughtUp extends ToPayer { protected to(_s: Stage, x: Payer) { x.late = 0; } }
 /** What they owe is so many times what it was. */
 export class Owed extends ToPayer { constructor(readonly by: number, who = 'who') { super(who); } protected to(_s: Stage, x: Payer) { if (x.owed !== undefined) x.owed = Math.min(260, x.owed * this.by); } }
+/** It is the player's own money now, and comes back to him. */
+export class Lent extends ToPayer { protected to(_s: Stage, x: Payer) { x.lent = 1; } }
 /** The shop does better, or worse. */
 export class Trade extends ToPayer { constructor(readonly by: number, who = 'who') { super(who); } protected to(_s: Stage, x: Payer) { x.can = Math.max(0.45, Math.min(1.9, x.can * this.by)); } }
 /** The debt is somebody else's now. */

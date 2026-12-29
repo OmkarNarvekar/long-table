@@ -250,7 +250,7 @@ ui/screens/Kin.tsx [212] Two sections of the House page: who comes after the pla
 ui/screens/Law.tsx [326] The Department (W): the captains, their terms, the sides downtown, the hunt, the fight for the chair, open files
 ui/screens/Ledger.tsx [73] The Ledger: your money, the places you answer for, the favour book
 ui/screens/Move.tsx [99] The planning table for a move on a place: who goes in first, who watches the street, who stays to run it, and the odds.
-ui/screens/Names.tsx [55] The people who pay at a place, by name: the shopkeepers on a round, or the ones who owe. One table for both, because the sim sa...
+ui/screens/Names.tsx [57] The people who pay at a place, by name: the shopkeepers on a round, or the ones who owe. One table for both, because the sim sa...
 ui/screens/OrgChart.tsx [265] The outfit as a chart
 ui/screens/PastWars.tsx [125] The past wars tab of the War Room: the list of finished wars, and the page for each one (data from sim/warpast.ts).
 ui/screens/Pen.tsx [241] The Yard page while the player is doing time: the yard and who holds it, the thing he is trying to get done and the men it goes
@@ -352,9 +352,9 @@ sim/cards/law/street.ts [215] What the law does on the street: bail, the woman w
 
 ## src/sim/cards/lists
 sim/cards/lists/index.ts [4] (no description)
-sim/cards/lists/kit.ts [59] What the cards about the people who pay share. A card asks for somebody on one of the player's own lists (sim/lists), and an an...
+sim/cards/lists/kit.ts [61] What the cards about the people who pay share. A card asks for somebody on one of the player's own lists (sim/lists), and an an...
 sim/cards/lists/loans.ts [228] The ones who owe, and what they bring instead of the money.
-sim/cards/lists/round.ts [194] The shopkeepers on a round, and what goes on between them and whoever comes for the envelope.
+sim/cards/lists/round.ts [195] The shopkeepers on a round, and what goes on between them and whoever comes for the envelope.
 
 ## src/sim/cards/orders
 sim/cards/orders/errands.ts [226] The orders that cost nights and nerve: the sit-down, the alibi, the boy, the envelope, and the drive.
@@ -629,10 +629,10 @@ sim/heist/ways.ts [209] Every way into every big score, set up for the night: wh
 
 ## src/sim/lists
 sim/lists/index.ts [7] The two kinds of list there are. A third is a class of its own (a `People`), one line here, and `list` on the sheet of its racket.
-sim/lists/list.ts [219] The people who pay. Protection and lending don't live off whoever walks in: they live off a few people with names, and each of...
+sim/lists/list.ts [231] The people who pay. Protection and lending don't live off whoever walks in: they live off a few people with names, and each of...
 sim/lists/loans.ts [69] The ones who owe: a sum, what it was for, and what they give for the use of it. What they pay every month is in the place's tak...
 sim/lists/round.ts [61] A round: the shopkeepers who hand something over every month so that nothing happens to the window. Where the city has the shop...
-sim/lists/types.ts [24] What a save keeps about the people who pay: the shopkeepers on a round and the ones who owe. The list belongs to the place that...
+sim/lists/types.ts [35] What a save keeps about the people who pay: the shopkeepers on a round and the ones who owe. The list belongs to the place that...
 
 ## src/sim/office
 sim/office/asks.ts [205] What a man in an office can be asked for, and how it is paid: with what he owes, with the envelope (one thing a season), or with
@@ -1110,7 +1110,7 @@ npm run check:jobs | headless/jobs.ts [361] The work: is there enough of it, and
 npm run check:kin | headless/kin.ts [193] Marriages between houses and the choosing of an heir. Part A sets each thing up by hand and checks it does what it says; part B
 (no npm script) | headless/kinhelp.ts [45] For kin.ts: a situation for each letter of the family, so that every one can be raised and answered every way.
 (no npm script) | headless/letters.ts [121] Does every letter pass through the Director, and is it true of the player who reads it? Run it after writing any letter, scene or
-npm run check:lists | headless/lists.ts [57] The people who pay (sim/lists). The player is given a round of shopkeepers, and then a book of people who owe, and each is run...
+npm run check:lists | headless/lists.ts [58] The people who pay (sim/lists). The player is given a round of shopkeepers, and then a book of people who owe, and each is run...
 npm run map:sheet | headless/mapsheet.tsx [38] Renders the street map to a standalone HTML page, for looking at the engraving without starting a game.
 npm run check:memories | headless/memories.ts [81] Memories are read aloud on a dossier, so each one has to say who did what to whom and never the same person twice.
 npm run check:names | headless/names.ts [76] The player is one person. A new game is started the way the title page starts it: with a given name and a family

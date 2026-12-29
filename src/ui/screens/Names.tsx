@@ -8,9 +8,9 @@ import { Choices, Level } from './PlaceBooks';
 
 const LIKE = 'Out of 100. It goes up when you call on them, let them off, or ask for less, and down when you lean on them or ask for more. Left alone, it drifts back to the middle. Somebody who likes you pays when it isn\'t easy to.';
 const FEAR = 'Out of 100. It goes up when you lean on them, and wears off by itself. Somebody who is afraid pays, and somebody who is afraid and doesn\'t like you talks.';
-const LATE = 'Months in a row without paying. After five they are gone for good, or after three if they\'re asked for all they can bear.';
-const CALL = 'An hour. They like you better for it, more so if you\'re good company, and it can stop them talking to somebody.';
-const LEAN = 'An hour. They\'re more afraid of you, and find some of what they\'re behind with. They like you less, and the place draws more heat.';
+const LATE = 'Months in a row without paying. The take allows for some of that already. After five they are gone for good, or after three if they\'re asked for all they can bear.';
+const CALL = 'An hour. They like you better for it, more so if you\'re good company, and it can stop them talking to somebody. Once in two months is enough.';
+const LEAN = 'An hour. They\'re more afraid of you, and count as a month less behind. They like you less, and the place draws more heat.';
 const pc = (n: number) => `${n > 0 ? '+' : n < 0 ? '\u2212' : ''}${Math.abs(n)}`;
 
 export function Names({ v, refs, off, act }: { v: ListView; refs: Record<number, PersonRef>; off: boolean; act: (key: string) => void }) {
@@ -19,7 +19,9 @@ export function Names({ v, refs, off, act }: { v: ListView; refs: Record<number,
   return (
     <>
       <div className="tab-label"><span><Hover tip={v.tip}>{v.title}</Hover></span><span><Hover tip="What they do to the place's take, against an ordinary list. It's on the sum too."><span>{v.pct === 0 ? 'as usual' : `${pc(v.pct)}% on the take`}</span></Hover></span></div>
-      {v.xs.length === 0 && <p className="small muted">Nobody. A place like this lives off people, and it has to have some.</p>}
+      {v.friends && <p className="small"><Hover tip="They like you well enough, taken together, to tell you who has been asking questions. The place loses a few points of heat every month that it stays so."><span>They look out for you.</span></Hover></p>}
+      {v.unread && <p className="small muted">Nobody has written the names down yet. You'll have them at the end of the month.</p>}
+      {!v.unread && v.xs.length === 0 && <p className="small muted">Nobody. A place like this lives off people, and it has to have some.</p>}
       {v.xs.map((x) => (
         <div key={x.id} className="payer">
           <div className="payer-h">
