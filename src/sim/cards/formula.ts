@@ -120,3 +120,8 @@ export class Pair extends Formula {
 /** Something happens, and it is nobody's favour and nobody's fault: a flood, a letter from the Treasury, a night out. */
 export class Event extends Formula { readonly name = 'something that happens'; readonly ways = {}; }
 export const EVENT = new Event();
+
+/** The same kind of story, for a mechanic that does its own remembering: it can go the same ways, and nothing is remembered but what the card says for itself. */
+export function asWritten<F extends Formula>(formula: F): F {
+  return Object.assign(Object.create(Object.getPrototypeOf(formula)) as F, formula, { ways: Object.fromEntries(Object.keys(formula.ways).map((way) => [way, []])) });
+}

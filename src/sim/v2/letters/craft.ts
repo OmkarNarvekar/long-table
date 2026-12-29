@@ -8,9 +8,8 @@ import { LESSON, NIGHT } from '../data/craft';
 import { work } from '../heard';
 import type { NightKind } from '../types';
 import { boss, isAlive, list, me, mine } from '../kit';
-import { Bond, EVENT, him, NotePart, Owes, them, type Stage } from './kit';
 import { brought } from '../../cards/scene';
-import { Booked } from './own';
+import { Bond, EVENT, him, NotePart, Owes, type Stage, them } from './kit';
 
 const letter = brought({ stamp: 'THE WORK', art: 'table', waits: null });
 const leaves = (s: Stage) => { goes(s.c, s.p('who')!, s.n('to')); };
@@ -31,8 +30,8 @@ export const CRAFT_LETTERS = [
     auto: (s) => (s.you.wealth >= s.n('cost') * 3 ? 'match' : 'word'),
     answers: {
       match: {
-        say: 'Give {who.him} what they would: {cost}', hint: `And {who.he}'ll tell people what {who.he} got.`, cost: 'cost',
-        does: [new Booked('cost', '{who.full}, for staying'), (s) => { s.p('who')!.wealth += s.n('cost'); }, new Owes('who', 'v2_kept_me', 12)],
+        say: 'Give {who.him} what they would: {cost}', hint: `And {who.he}'ll tell people what {who.he} got.`, cost: 'cost', booked: '{who.full}, for staying',
+        does: [(s) => { s.p('who')!.wealth += s.n('cost'); }, new Owes('who', 'v2_kept_me', 12)],
         ends: '{who.full} counted it and went pink. {who.He} has told them no, and told them why, and for how much.',
       },
       word: {

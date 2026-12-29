@@ -9,8 +9,8 @@ import { capos, stake } from '../chairs/captains';
 import { city, hurt, isPower, put } from '../chairs/kit';
 import { agree, askLine, breakIt, comeIn, type Terms, willing } from '../chairs/pacts';
 import { $, anew, boss, cred, era, isAlive, known, me, mine, orgOf, P, raise } from '../kit';
-import { letters, Offer, Plea, them, type Stage } from './kit';
-import { bare, Of, OutfitOf, Shut, sumOf, then, TOLD } from './own_high';
+import { SumPart } from '../../directors/parts';
+import { asWritten, Found, FoundOutfit, letters, note, Offer, Plea, type Stage, them } from './kit';
 
 const terms = (s: Stage) => JSON.parse(String(s.x.terms)) as Terms;
 const errand = (x: Record<string, unknown>) => JSON.parse(String(x.e)) as Errand;
@@ -30,60 +30,60 @@ const street = letters({ stamp: 'THE CHAIRS', art: 'street' });
 const GONE_ERRAND = 'It had been settled by then.';
 
 export const CHAIR_LETTERS = [
-  new Shut('v2_offer', {
+  table('v2_offer', {
     stamp: 'THE CHAIRS', art: 'table',
-    formula: bare(new Offer('him')),
+    formula: asWritten(new Offer('him')),
     needs: ['people of his own'],
-    cast: { a: them(), him: new Of(({ w }, so) => boss(w, w.outfits[Number(so.a)])?.id) },
+    cast: { a: them(), him: new Found(({ w }, so) => boss(w, w.outfits[Number(so.a)])?.id) },
     title: '{a} would like a word',
     words: '{him.full} has sent somebody with a cake. Under the cake there\'s a card. {him.He} would like {v2_asks}. {v2_offer_how}\n\nYour own people think that {him.he} means it. They thought that about the last one.',
     gone: 'By the time that you had an answer, there was nobody to give it to.',
     auto: 'yes',
     answers: {
-      yes: { is: 'take', say: 'Agree to it', hint: 'Everybody will know. That\'s part of what it\'s worth.', ends: TOLD, does: then((s) => offered(s, 'yes')) },
-      quiet: { is: 'take', if: (s) => ['stand', 'leave'].includes(terms(s).k), say: 'Agree, and tell nobody', hint: 'It\'s worth more while nobody knows, and a good deal less on the day that they do.', ends: TOLD, does: then((s) => offered(s, 'quiet')) },
-      no: { is: 'refuse', say: 'Send back the plate', hint: 'With thanks. {him.He}\'ll remember that there was no note.', ends: TOLD, does: then((s) => offered(s, 'no')) },
+      yes: { shut: (s) => { const t = terms(s), o = mine(s.w); return t.k === 'lend' && (!o || o.cash < (t.sum ?? 0)) ? 'The box hasn\'t got that much in it.' : undefined; }, is: 'take', say: 'Agree to it', hint: 'Everybody will know. That\'s part of what it\'s worth.', tells: (s) => offered(s, 'yes') },
+      quiet: { is: 'take', if: (s) => ['stand', 'leave'].includes(terms(s).k), say: 'Agree, and tell nobody', hint: 'It\'s worth more while nobody knows, and a good deal less on the day that they do.', tells: (s) => offered(s, 'quiet') },
+      no: { is: 'refuse', say: 'Send back the plate', hint: 'With thanks. {him.He}\'ll remember that there was no note.', tells: (s) => offered(s, 'no') },
     },
-  }, 'yes', 'The box hasn\'t got that much in it.', (s) => { const t = terms(s), o = mine(s.w); return t.k === 'lend' && (!o || o.cash < (t.sum ?? 0)); }),
+  }),
   table('v2_stand', {
-    formula: bare(new Plea('him')),
-    cast: { side: them(), foe: new OutfitOf(({ w }, so) => { const war = w.wars.find((q) => q.id === Number(so.war)); return war && (war.a === Number(so.side) ? war.b : war.a); }) },
+    formula: asWritten(new Plea('him')),
+    cast: { side: them(), foe: new FoundOutfit(({ w }, so) => { const war = w.wars.find((q) => q.id === Number(so.war)); return war && (war.a === Number(so.side) ? war.b : war.a); }) },
     title: '{side} have sent for you',
     words: 'It has started, between {side} and {foe}. You said that you\'d stand with them. A boy has come to remind you, very politely, and he\'s still in the hall. He\'s got his cap in his hands.\n\nIf you go, it\'s your war as well. If you don\'t, everybody will know what your word weighs.',
     gone: 'It was over before you\'d found your hat.',
     auto: 'go',
     answers: {
-      go: { is: 'help', say: 'Go in with them', hint: 'It\'s what you said.', ends: TOLD, does: then((s) => stood(s, 'go')) },
-      money: { is: 'half', say: 'Send money', hint: 'It isn\'t what you said. It\'s something.', ends: TOLD, does: then((s) => stood(s, 'money')) },
-      no: { is: 'refuse', say: 'Send a ham', hint: 'And break your word.', ends: TOLD, does: then((s) => stood(s, 'no')) },
+      go: { is: 'help', say: 'Go in with them', hint: 'It\'s what you said.', tells: (s) => stood(s, 'go') },
+      money: { is: 'half', say: 'Send money', hint: 'It isn\'t what you said. It\'s something.', tells: (s) => stood(s, 'money') },
+      no: { is: 'refuse', say: 'Send a ham', hint: 'And break your word.', tells: (s) => stood(s, 'no') },
     },
   }),
   // ---- carrying
   street('v2_carry', {
-    formula: bare(new Offer('from')),
-    cast: { from: new Of((_c, so) => errand(so).from), to: new Of((_c, so) => errand(so).to), pay: sumOf((_c, so) => errand(so).pay) },
+    formula: asWritten(new Offer('from')),
+    cast: { from: new Found((_c, so) => errand(so).from), to: new Found((_c, so) => errand(so).to), pay: new SumPart((_c, so) => errand(so).pay) },
     title: '{v2_carry_title}',
     words: '{v2_carry_ask}\n\n{v2_carry_why} It\'s worth {pay}. You\'ve got {v2_days} days.',
     gone: 'By the time that you said yes, there was nobody at the other end.',
     auto: 'take',
     answers: {
-      take: { is: 'take', say: 'Put it in your coat', hint: 'What you do with it after that is up to you.', ends: TOLD, does: then((s) => carried(s, true)) },
-      no: { is: 'refuse', say: 'You\'d rather not', hint: '{from.He}\'ll find somebody else, and it\'ll get there without you.', ends: TOLD, does: then((s) => carried(s, false)) },
+      take: { is: 'take', say: 'Put it in your coat', hint: 'What you do with it after that is up to you.', tells: (s) => carried(s, true) },
+      no: { is: 'refuse', say: 'You\'d rather not', hint: '{from.He}\'ll find somebody else, and it\'ll get there without you.', tells: (s) => carried(s, false) },
     },
   }),
   street('v2_lose', {
-    formula: bare(new Offer('who')),
-    cast: { who: new Of((_c, so) => Number(so.who)), from: new Of(({ w }, so) => city(w).errands.find((e) => e.id === Number(so.e))?.from) },
+    formula: asWritten(new Offer('who')),
+    cast: { who: new Found((_c, so) => Number(so.who)), from: new Found(({ w }, so) => city(w).errands.find((e) => e.id === Number(so.e))?.from) },
     title: ['Things get lost', 'It could blow away', '{who.He} was by your door'],
     words: '{v2_lose}',
     gone: GONE_ERRAND,
     auto: 'maybe',
     answers: {
-      maybe: { is: 'take', say: '"I\'ve lost things before."', hint: 'It isn\'t a promise. {who.He}\'ll pay if it never gets there.', ends: TOLD, does: then((s) => asked(s, (e, p) => { e.lose = { who: p.id, pay: Number(s.x.pay) }; return `${nm(p)} put on ${he(p) === 'he' ? 'his' : 'her'} hat. "It's windy," ${he(p)} said.`; })) },
-      no: { is: 'refuse', say: '"Not this week."', hint: '{who.He}\'ll remember it, and so will you.', ends: TOLD, does: then((s) => asked(s, (_e, p) => { remember(s.w, p.id, me(s.w).id, { kind: 'slight', act: 'v2_wouldnt_lose', w: 6 }); return `${He(p)} said that it had only been an idea.`; })) },
-      tell: { is: 'refuse', say: 'Tell the man who sent it', hint: 'That one of {from.his} own captains was at your door.', ends: TOLD, does: then((s) => asked(s, (e, p) => {
+      maybe: { is: 'take', say: '"I\'ve lost things before."', hint: 'It isn\'t a promise. {who.He}\'ll pay if it never gets there.', tells: (s) => asked(s, (e, p) => { e.lose = { who: p.id, pay: Number(s.x.pay) }; return `${nm(p)} put on ${he(p) === 'he' ? 'his' : 'her'} hat. "It's windy," ${he(p)} said.`; }) },
+      no: { is: 'refuse', say: '"Not this week."', hint: '{who.He}\'ll remember it, and so will you.', tells: (s) => asked(s, (_e, p) => { remember(s.w, p.id, me(s.w).id, { kind: 'slight', act: 'v2_wouldnt_lose', w: 6 }); return `${He(p)} said that it had only been an idea.`; }) },
+      tell: { is: 'refuse', say: 'Tell the man who sent it', hint: 'That one of {from.his} own captains was at your door.', tells: (s) => asked(s, (e, p) => {
         const { w } = s, a = P(w, e.from); if (isAlive(a)) { remember(w, a.id, me(w).id, { kind: 'debt', act: 'v2_told', w: 14 }); remember(w, a.id, p.id, { kind: 'betrayal', act: 'v2_border', w: 14 }); rate(w, a, 12, 'talk', 'came back up the stairs to tell him something that he needed to know'); } remember(w, p.id, me(w).id, { kind: 'betrayal', act: 'v2_told_boss', w: 26 }); p.standing = Math.max(0, p.standing - 10); return `${a ? nm(a) : 'He'} thanked you, and didn't look surprised. ${nm(p)} knows who said it.`;
-      })) },
+      }) },
     },
   }),
 ];

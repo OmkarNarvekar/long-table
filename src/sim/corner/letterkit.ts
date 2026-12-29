@@ -3,7 +3,6 @@
 import { fmtMonth } from '../calendar';
 import { Part, type Cast, type Ref } from '../director';
 import type { Answer, CardDef } from '../cards/card';
-import { Formula } from '../cards/formula';
 import { SceneCard } from '../cards/scene';
 import { addWords } from '../cards/say';
 import type { Stage } from '../cards/stage';
@@ -22,14 +21,6 @@ import type { TypeKey } from './types';
 export const go = (hint = 'It opens on your table.'): DecisionOption => opt('corner', 'Go to the Corner', hint);
 /** The same, as an answer on a card. */
 export const goThere = (hint: Answer['hint'], rest: Partial<Answer> = {}): Answer => ({ say: go().label, hint, ends: '', ...rest });
-
-/** A kind of story, for which the mechanic does its own remembering: the ways that it can go are the formula's, and it adds nothing to them. */
-export class Unsaid extends Formula {
-  readonly name: string;
-  readonly ways: Formula['ways'];
-  readonly must: Formula['must'];
-  constructor(of: Formula) { super(); this.name = of.name; this.must = of.must; this.ways = Object.fromEntries(Object.keys(of.ways).map((k) => [k, []])); }
-}
 
 // ---------------------------------------------------------------- the cast
 
@@ -75,15 +66,14 @@ export class Angled extends Told {
 // ---------------------------------------------------------------- the words
 
 const heard = new WeakMap<Stage, Record<string, string>>();
-/** What the mechanic found out as it did what was answered: `keep(s, 'said', ...)` is read back as {cn_said}, and 'sum' as {cn_sum}. */
-export const keep = (s: Stage, key: 'said' | 'sum', text: string) => { heard.set(s, { ...heard.get(s), [key]: text }); };
+/** What the mechanic found out as it did what was answered: `keep(s, 'sum', ...)` is read back as {cn_sum}. */
+export const keep = (s: Stage, key: 'sum', text: string) => { heard.set(s, { ...heard.get(s), [key]: text }); };
 /** An answer that the mechanic carries out, and says what came of it. */
-export const then = (run: (s: Stage) => string): Pick<Answer, 'does' | 'ends'> => ({ does: [(s) => keep(s, 'said', run(s))], ends: '{cn_said}' });
+export const then = (run: (s: Stage) => string): Pick<Answer, 'tells'> => ({ tells: run });
 
 export const names = (c: Ctx, l: { who: number }[]) => { const s = l.map((x) => P(c.w, x.who)).filter((p): p is Person => !!p).map((p) => sayPerson(c, p, 'full')); return s.length < 2 ? s.join('') : `${s.slice(0, -1).join(', ')} and ${s[s.length - 1]}`; };
 const money = (n: number) => (s: Stage) => $(era(s.w, n));
 addWords({
-  cn_said: (s) => heard.get(s)?.said ?? '',
   cn_sum: (s) => heard.get(s)?.sum ?? '',
   cn_80: money(80), cn_200: money(200), cn_220: money(220), cn_260: money(260),
   cn_cunning28: (s) => pct(odds(s.w, 'cunning', 0.28)),
@@ -100,16 +90,9 @@ addWords({
 
 // ---------------------------------------------------------------- the card
 
-/** An answer that can be there and closed for a reason that isn't money. */
-export interface CornerAnswer extends Answer { shut?: (s: Stage) => string | undefined }
 export class CornerCard extends SceneCard {
-  constructor(id: string, def: CardDef & { answers: Record<string, CornerAnswer> }) { super(id, def); }
   /** These have never been headed with the month. */
-  protected date() { return ''; }
+  constructor(id: string, def: CardDef) { super(id, { dated: false, ...def }); }
   /** -1 is nobody. */
   ready(c: Ctx, given: Cast): Cast { return super.ready(c, Object.fromEntries(Object.entries(given).filter(([k, v]) => !(k in this.parts && v === -1)))); }
-  options(c: Ctx, x: Cast): DecisionOption[] {
-    const s = this.stage(c, x), all = this.answers(s) as Record<string, CornerAnswer>;
-    return super.options(c, x).map((o) => { const why = all[o.key].shut?.(s); return why ? { ...o, req: why, off: true } : o; });
-  }
 }

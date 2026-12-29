@@ -1,6 +1,6 @@
 // The letters of a score: the word the men bring back, the night itself, and what comes of it in the weeks after: a capo who
 // reads the paper, a watchman with an album of photographs in front of him, a man in the crew who has bought something yellow.
-import { Caught, Offer, Reckoning } from '../cards/formula';
+import { asWritten, Caught, Offer, Reckoning } from '../cards/formula';
 import { director } from '../director';
 import { evMonth, evOpt as opt } from '../events';
 import { Later, NotePart, PersonPart, ReasonPart, SumPart, dollars } from '../directors/parts';
@@ -12,7 +12,7 @@ import type { Job, Person, World } from '../types';
 import { chron, has, isAlive, nid, P, remember, skill, type Ctx } from '../world';
 import { hears } from './after';
 import { approachOf } from './build';
-import { Heard, jobOf, judge, Kept, OfTheScore, Owner, Scored, TheJob } from './cardkit';
+import { Heard, jobOf, judge, OfTheScore, Owner, Scored, TheJob } from './cardkit';
 import { touchHolds } from '../seats';
 
 const round = (n: number) => (n < 200 ? Math.max(5, Math.round(n / 5) * 5) : Math.round(n / 50) * 50);
@@ -73,7 +73,7 @@ const slight = (kg: number) => (s: Stage) => remember(s.w, s.p('capo')!.id, s.yo
 
 const SHORT = new Scored('score_short', {
   stamp: 'THE SHORT ENVELOPE', art: 'envelope', waits: null, mood: 'plain',
-  formula: new Kept(new Reckoning('capo')),
+  formula: asWritten(new Reckoning('capo')),
   cast: {
     job: new TheJob(), n: new SumPart(() => 0), who: new Later(), capo: new Heard(),
     told: new NotePart((_c, so) => dollars(Number(so.n) * 0.6)),
@@ -129,7 +129,7 @@ const seeOdds = ({ you }: Stage) => clampP(0.55 + (skill(you, 'presence') - 6) *
 
 const FACE = new Scored('score_face', {
   stamp: 'A WITNESS', art: 'court', waits: null, mood: 'plain',
-  formula: new Kept(new Caught('who')),
+  formula: asWritten(new Caught('who')),
   cast: { job: new TheJob(), who: man(), noun: new NotePart((c, so) => { const j = jobOf(c.w, so); return j ? jobNoun(j.def) : 'the job'; }) },
   title: '{who} has been shown some photographs',
   words: 'A detective sat in {who.full}\'s kitchen on Thursday with an album on his knees and turned the pages for an hour. {who.full} was there in the building, the night of {noun}. {who.He} stopped at your picture, went on, and came back to it. {who.He} has told them {who.he} would like to sleep on it.',
@@ -177,7 +177,7 @@ const reward = ({ w }: Stage) => era(w, 900);
 
 const LETTERS = new Scored('score_letters', {
   stamp: 'WHAT WAS IN THE BOX', art: 'envelope', waits: null, mood: 'plain',
-  formula: new Kept(new Caught('judge')),
+  formula: asWritten(new Caught('judge')),
   cast: { reward: new SumPart(({ w }) => era(w, 900)), judge: new Later() },
   title: 'The judge\'s letters',
   words: 'They are in a cigar box on top of your wardrobe: forty-one of them, tied with a ribbon, that came out of the vault with the rest. A judge wrote them to a lady across the river, while his wife was at the sea. He was a long-winded man, on and off the bench, and in every one of them he says to burn it.',
@@ -222,7 +222,7 @@ const stopOdds = ({ you }: Stage) => clampP(0.6 + (skill(you, 'presence') - 6) *
 
 const LOUD_MONEY = new Scored('score_loud', {
   stamp: 'LOOSE MONEY', art: 'car', waits: null, mood: 'plain',
-  formula: new Kept(new Caught('who')),
+  formula: asWritten(new Caught('who')),
   cast: {
     job: new TheJob(), who: man(),
     what: new ReasonPart(Object.fromEntries(LOUD.map(([k], i) => [k, (_c: Ctx, so) => Number(so.who) % LOUD.length === i]))),
@@ -262,7 +262,7 @@ const THING: Record<string, string> = { jeweller: 'one ring, with a family\'s in
 
 const BACK = new Scored('score_back', {
   stamp: 'WHAT WAS IN THE BOX', art: 'envelope', waits: null, mood: 'plain',
-  formula: new Kept(new Offer('boss')),
+  formula: asWritten(new Offer('boss')),
   cast: { job: new TheJob(), n: new SumPart(() => 0), thing: new NotePart((c, so) => THING[jobOf(c.w, so)?.def ?? ''] ?? 'some of it'), boss: new Owner() },
   title: 'A man from the insurance',
   words: 'He has a brown case and a clean handkerchief, and before he sits down he wants it understood that he is not a policeman. His company would give {n} to have {thing} back, and would not ask where it had been. "We find it is cheaper," he says. He says it without shame, like a man giving you the price of coal.',

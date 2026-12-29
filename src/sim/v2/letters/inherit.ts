@@ -6,8 +6,7 @@ import { OLD_MAN } from '../data/heirs';
 import { join } from '../gangs';
 import { words } from '../inherit';
 import { known, loyalty, me, members, mine, skill, v2 } from '../kit';
-import { EVENT, letters, type Stage } from './kit';
-import { Of, then, TOLD } from './own_high';
+import { EVENT, Found, letters, type Stage } from './kit';
 
 const days = (s: Stage) => v2(s.w).days!;
 const dadOf = (s: Stage) => s.w.people[days(s).dad];
@@ -25,22 +24,22 @@ export const INHERIT_LETTERS = [
     words: 'You were never told anything, and you learned early not to ask. {v2_gone} used to say that one of you was going to have clean hands. Now there are two men in the hall with their hats off. They\'d like to know if you are coming. They won\'t ask twice, and the taller one looks as if he hopes that you\'ll say no.',
     auto: 'in',
     answers: {
-      in: { say: 'Get your coat', hint: 'You\'ll start near the bottom, with a famous name.', ends: TOLD, does: then((s) => clean(s, 'in')) },
-      corner: { say: 'Go down to the corner yourself', hint: 'On your own, with whoever turns up.', ends: TOLD, does: then((s) => clean(s, 'corner')) },
-      out: { say: 'Stay out of it', hint: 'There\'s money, and a good name for nobody in particular. The door stays open.', ends: TOLD, does: then((s) => clean(s, 'out')) },
+      in: { say: 'Get your coat', hint: 'You\'ll start near the bottom, with a famous name.', tells: (s) => clean(s, 'in') },
+      corner: { say: 'Go down to the corner yourself', hint: 'On your own, with whoever turns up.', tells: (s) => clean(s, 'corner') },
+      out: { say: 'Stay out of it', hint: 'There\'s money, and a good name for nobody in particular. The door stays open.', tells: (s) => clean(s, 'out') },
     },
   }),
   left('v2_oldman', {
     formula: EVENT,
     domain: 'notices',
-    cast: { dad: new Of(({ w }) => w.v2?.days?.dad) },
+    cast: { dad: new Found(({ w }) => w.v2?.days?.dad) },
     title: '{dad} is only there for the warm',
     words: '{v2_oldman}',
     auto: 'ask',
     answers: {
-      ask: { say: 'Ask {dad.his} advice, where people can see', hint: '{dad.He}\'s earned it. It puts off your own day.', ends: TOLD, does: then((s) => oldMan(s, 'ask')) },
-      word: { say: 'Have a word with {dad.him}, at home', hint: 'It may hurt {dad.him}.', ends: TOLD, does: then((s) => oldMan(s, 'word')) },
-      chair: { say: 'Move the radiator', hint: 'Everybody will understand.', ends: TOLD, does: then((s) => oldMan(s, 'chair')) },
+      ask: { say: 'Ask {dad.his} advice, where people can see', hint: '{dad.He}\'s earned it. It puts off your own day.', tells: (s) => oldMan(s, 'ask') },
+      word: { say: 'Have a word with {dad.him}, at home', hint: 'It may hurt {dad.him}.', tells: (s) => oldMan(s, 'word') },
+      chair: { say: 'Move the radiator', hint: 'Everybody will understand.', tells: (s) => oldMan(s, 'chair') },
     },
   }),
 ];

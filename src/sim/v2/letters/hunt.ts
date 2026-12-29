@@ -8,11 +8,10 @@ import { Later, SumPart } from '../../directors/parts';
 import type { CardDef } from '../../cards/card';
 import type { Cast } from '../../director';
 import type { Ctx } from '../../world';
-import { him, Plea, Reckoning, them, type Stage } from './kit';
-import { bare, Ledger, note, Says, Theirs, Unless, unless } from './found';
+import { asWritten, FoundOutfit, him, letters, note, Plea, Reckoning, Says, type Stage, them } from './kit';
 
 const usual = { stamp: 'THE STREET', art: 'door' };
-const may = unless(usual);
+const letter = letters(usual);
 
 // ---- they know
 const of = (s: Stage) => s.w.outfits[s.n('of')];
@@ -27,17 +26,13 @@ const forget = (s: Stage) => { const t = truthAt(s.w, s.x.id)!; t.who = t.who.fi
 const spill = (n = 1) => (s: Stage) => { const t = truthAt(s.w, s.x.id)!; if (out(s.c, t, n)) s.x.too = t.blamed!; };
 const HAND = `Three weeks later somebody from {them} didn't shake your hand.[too? {too} have heard too. They had a man in bed for a month over it.]`;
 
-/** "Did they?" she said: the one place where a pronoun starts after a quotation and isn't the start of a sentence. */
-class Remembers extends Unless {
-  override text(c: Ctx, x: Cast) { return super.text(c, x).replace(/(did they\?" )(He|She) said/, (_m, a: string, b: string) => `${a}${b.toLowerCase()} said`); }
-}
 const TRUTH: CardDef = {
-  formula: bare(new Plea('who')),
+  formula: asWritten(new Plea('who')),
   cast: {
     who: him(),
-    them: new Theirs((c, so) => { const t = truth(c, so); return t && c.w.outfits[t.of]; }, true),
-    blamed: new Theirs((c, so) => { const b = c.w.outfits[truth(c, so)?.blamed ?? -1]; return standing(b) ? b : undefined; }, true),
-    too: new Theirs(undefined, true),
+    them: new FoundOutfit((c, so) => { const t = truth(c, so); return t && c.w.outfits[t.of]; }, { optional: true, stays: true }),
+    blamed: new FoundOutfit((c, so) => { const b = c.w.outfits[truth(c, so)?.blamed ?? -1]; return standing(b) ? b : undefined; }, { optional: true, stays: true }),
+    too: new FoundOutfit(() => undefined, { optional: true, stays: true }),
     job: note((c, so) => truth(c, so)?.label ?? 'the job'),
     ago: new Says((_c, y) => (Number(y) === 1 ? 'a year' : `${y} years`), (c, so) => { const t = truth(c, so); return t ? Math.max(1, Math.round((c.w.day - t.day) / 365)) : 1; }),
     rent: new SumPart((c, so) => { const t = truth(c, so); return t ? asks(c.w, t) : 0; }),
@@ -51,8 +46,8 @@ const TRUTH: CardDef = {
   answers: {
     drop: { is: 'help', if: '!them', say: 'Buy a round', ends: 'It was a good evening. Nobody said anything.' },
     pay: {
-      is: 'help', if: 'them', say: 'See to the rent: {rent}', hint: `{who.He}'ll be happy for years, or for a while.`, cost: 'rent',
-      does: [(s) => { const p = s.p('who')!; p.wealth += s.n('rent'); remember(s.w, p.id, s.you.id, { kind: 'debt', act: 'v2_paid_quiet', w: 9 }); if (!has(p, 'greedy')) forget(s); }, new Ledger('rent', '{who.full}, who has a good memory')],
+      is: 'help', if: 'them', say: 'See to the rent: {rent}', hint: `{who.He}'ll be happy for years, or for a while.`, cost: 'rent', booked: '{who.full}, who has a good memory',
+      does: [(s) => { const p = s.p('who')!; p.wealth += s.n('rent'); remember(s.w, p.id, s.you.id, { kind: 'debt', act: 'v2_paid_quiet', w: 9 }); if (!has(p, 'greedy')) forget(s); }],
       goes: [
         { when: (s) => has(s.p('who')!, 'greedy'), ends: '{who.full} was so grateful that it was hard to watch. {who.He} has bought a new glass to look into.' },
         { ends: '{who.full} was so grateful that it was hard to watch. {who.He} has gone back to telling people about the fire.' },
@@ -77,8 +72,9 @@ const TRUTH: CardDef = {
 };
 
 export const HUNT_LETTERS = [
-  may((s) => !standing(of(s)) || !mine(s.w), 'By the time that you had an answer there was nobody to give it to.')('v2_found', {
-    formula: bare(new Reckoning('man')),
+  letter('v2_found', {
+    settled: (s) => (!standing(of(s)) || !mine(s.w) ? { said: 'By the time that you had an answer there was nobody to give it to.' } : undefined),
+    formula: asWritten(new Reckoning('man')),
     cast: { of: them(), man: new Later(), label: note(), lied: note(), back: new SumPart((_c, so) => Math.round((Number(so.take) * 1.25) / 5) * 5) },
     gone: 'By the time that you had an answer there was nobody to give it to.',
     title: '{of} know',
@@ -86,8 +82,8 @@ export const HUNT_LETTERS = [
     auto: (s) => (me(s.w).wealth >= s.n('back') ? 'pay' : 'work'),
     answers: {
       pay: {
-        is: 'pay', say: 'Give it all back, and a quarter on top: {back}', hint: `It's over, and they'll say that you behaved well.`, cost: 'back',
-        does: [angry, (s) => { const g = of(s), o = mine(s.w)!; g.cash += s.n('back'); grudge(g, o, -10); known(s.w, o, 4, 5); }, new Ledger('back', '{of}, who had found out')],
+        is: 'pay', say: 'Give it all back, and a quarter on top: {back}', hint: `It's over, and they'll say that you behaved well.`, cost: 'back', booked: '{of}, who had found out',
+        does: [angry, (s) => { const g = of(s), o = mine(s.w)!; g.cash += s.n('back'); grudge(g, o, -10); known(s.w, o, 4, 5); }],
         ends: `{man.full} counted it, and gave you back a ten that you'd put in twice. {of} have told people that you made a mistake and paid for it. In some streets that's a compliment.`,
       },
       work: {
@@ -115,5 +111,5 @@ export const HUNT_LETTERS = [
       },
     },
   }),
-  new Remembers('v2_truth', { waits: null, ...usual, ...TRUTH }, (s) => !truthAt(s.w, s.x.id) || !s.p('who'), 'It was a good evening. Nobody said anything.'),
+  letter('v2_truth', { settled: (s) => (!truthAt(s.w, s.x.id) || !s.p('who') ? { said: 'It was a good evening. Nobody said anything.' } : undefined), ...TRUTH }),
 ];

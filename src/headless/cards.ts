@@ -84,11 +84,12 @@ for (const card of cards) {
   for (const [key, a] of Object.entries(def.answers) as [string, Answer][]) {
     const under = names(a.if), ways: readonly Outcome[] = a.goes ?? [a], last = ways[ways.length - 1];
     say(`${key} answer`, a.say, under, byCode(a.if)); say(`${key} hint`, a.hint, under, byCode(a.if));
+    if (a.booked !== undefined) { say(`${key} ledger`, a.booked, under, byCode(a.if)); if (a.cost === undefined) fail(`${id}, ${key}: the ledger has a line for a sum that it doesn't cost`); }
     if (a.cost !== undefined && !((typeof a.cost === 'string' ? a.cost : a.cost[0]) in parts)) fail(`${id}, ${key}: it costs a sum that there isn't`);
     if (a.goes && (last.when !== undefined && !(Array.isArray(last.when) && !last.when.length) || last.odds !== undefined)) fail(`${id}, ${key}: the last way that it can go isn't certain`);
     for (const [i, o] of ways.entries()) {
       say(`${key} ending ${i + 1}`, o.ends, [...under, ...names(a.goes ? o.when : undefined)], byCode(a.if) || byCode(a.goes ? o.when : undefined));
-      if (o.ends === undefined && Object.keys(def.answers).length > 1) fail(`${id}, ${key}: way ${i + 1} has no ending`);
+      if (o.ends === undefined && !o.tells && Object.keys(def.answers).length > 1) fail(`${id}, ${key}: way ${i + 1} has no ending`);
     }
     for (const d of [...(a.does ?? []), ...(a.goes ?? []).flatMap((o) => o.does ?? [])]) {
       if (d instanceof Feels && !lines.has(d.act)) fail(`${id}, ${key}: "${d.act}" is remembered, and has no line in text.ts`);

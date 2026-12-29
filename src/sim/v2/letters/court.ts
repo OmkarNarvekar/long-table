@@ -6,13 +6,13 @@ import { He } from '../../text';
 import { crimeOf, list } from '../court/letters';
 import { jobOf } from '../court/state';
 import { era, isAlive } from '../kit';
-import { him, NotePart } from './kit';
-import { Matter, Silent } from './own_cover';
+import { asWritten, him, letters, NotePart, Plea } from './kit';
+const letter = letters({ stamp: 'THE LAW', art: 'court' });
 
 export const COURT_LETTERS = [
-  new Matter('v2_client', {
-    stamp: 'THE LAW', art: 'court', waits: null,
-    formula: new Silent('who'),
+  letter('v2_client', {
+    settled: (s) => { const p = s.p('who')!; return isAlive(p) ? undefined : { said: `${He(p)} thanked you, and went down the stairs very carefully.` }; },
+    formula: asWritten(new Plea('who')),
     cast: {
       who: him(),
       fee: new SumPart(({ w }) => era(w, 45)),
@@ -30,8 +30,5 @@ export const COURT_LETTERS = [
       },
       no: { is: 'refuse', say: '"I\'m very busy just now."', hint: 'Somebody else can have it.', ends: '{who.He} thanked you, and went down the stairs very carefully.' },
     },
-  }, {
-    // he has died since he was on the stairs
-    settled: (s) => { const p = s.p('who')!; return isAlive(p) ? undefined : `${He(p)} thanked you, and went down the stairs very carefully.`; },
   }),
 ];

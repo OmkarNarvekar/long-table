@@ -6,7 +6,6 @@ import { fmtMonth, YEAR, yearOf } from '../calendar';
 import { age, chron, has, hatred, hoursLeft, isAlive, isAway, isJailed, isLawman, loyalty, P, remember, skill, spendHours, type Ctx } from '../world';
 import { evOpt as opt, raise } from '../events';
 import { director } from '../director';
-import { personKeys } from '../directors/window';
 import { NotePart } from '../directors/parts';
 import { EVENT } from '../cards/formula';
 import { Slight } from '../cards/results';
@@ -342,7 +341,6 @@ export const TALK_LETTERS = [CALL, DUE, BROKE, HOUSE, INHERITED];
 export function wireTalkLetters() {
   director.add(...TALK_LETTERS);
   // letters elsewhere name a person by this key too
-  personKeys('to');
 
   wordHooks.due = (c, x) => raise(c, 'word_due', { word: x.id, to: x.to });
   wordHooks.broken = (c, x) => { if (x.to === c.w.player.charId) raise(c, 'word_broke', { word: x.id, by: x.by }); };

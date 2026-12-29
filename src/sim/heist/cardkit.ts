@@ -1,7 +1,6 @@
 // What the letters of a score are built from: the job that they are about, the people who are found when they are cast, the card whose
 // answers show their odds, and the live card for the ones that are a window on the plan.
 import { type Answer, type CardDef } from '../cards/card';
-import type { Formula } from '../cards/formula';
 import { Live, type LiveDef } from '../cards/live';
 import { SceneCard } from '../cards/scene';
 import type { Stage } from '../cards/stage';
@@ -41,19 +40,6 @@ export class Owner extends PersonPart {
   constructor() { super({ anywhere: true, age: [0, 130], optional: true }); }
   fits(c: Ctx, so: Cast): [Ref, number][] { const j = jobOf(c.w, so), b = j && j.def !== 'bonds' ? P(c.w, j.score?.real.boss) : undefined; return b && isAlive(b) ? [[b.id, 1]] : []; }
   given() {}
-}
-
-// ---------------------------------------------------------------- the formula
-
-/** A story of a formula's kind that leaves behind only what its own answers say: these letters had their memories before they had a formula. */
-export class Kept implements Formula {
-  readonly name: string;
-  readonly must: Formula['must'];
-  readonly ways: Formula['ways'];
-  readonly parts = {};
-  constructor(as: Formula) { this.name = as.name; this.must = as.must; this.ways = Object.fromEntries(Object.keys(as.ways).map((k) => [k, []])); }
-  still() { return true; }
-  after() { return []; }
 }
 
 // ---------------------------------------------------------------- the answers that show their odds

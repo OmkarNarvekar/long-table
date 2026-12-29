@@ -11,7 +11,10 @@ import { SimHost } from '../sim/host';
 import { advanceDay } from '../sim/tick';
 import { clashes, letterKinds, resolveDecision } from '../sim/events';
 import { ears } from '../sim/ears';
-import { FACTS } from '../sim/director';
+import { Card } from '../sim/cards/card';
+import { Live } from '../sim/cards/live';
+import { director, FACTS } from '../sim/director';
+import { Letter } from '../sim/directors/letter';
 import { wants } from '../sim/fits';
 import { age, isAlive, isJailed } from '../sim/world';
 import { cornerOf } from '../sim/corner/kit';
@@ -91,6 +94,13 @@ if (clashes.length) fail(`two letters are called ${[...new Set(clashes)].join(' 
 // every letter is known by now, in both editions
 if (on('gate')) {
   // the Director knows nobody: its own files say no letter, rank or kind of business, and import nothing that does
+  // Every letter is a card: written down (cards/card.ts), or on a mechanic's own live choices (cards/live.ts). There is no third way, so a
+  // change to what all letters do reaches every one of them, and the checks can read them all.
+  for (const k of letterKinds()) {
+    const l = director.scene(k); if (!(l instanceof Letter)) continue;
+    if (!(l instanceof Card)) fail(`${k} is a sort of letter of its own. Make it a card, or a Live one (docs/CARDS.md).`);
+    else if (!(l instanceof Live) && (!l.def.title.length || !l.def.words.length)) fail(`${k} works out its own words, and isn't a Live card (docs/CARDS.md).`);
+  }
   const names = new Set(letterKinds()), ranks = ['associate', 'soldier', 'capo', 'consigliere', 'underboss', 'boss'];
   if (names.size < 300) fail('the letters are not wired, so the Director\'s files could not be read against them');
   for (const f of readdirSync(join(root, 'director'))) {

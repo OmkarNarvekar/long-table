@@ -2,7 +2,7 @@
 // nothing left to answer.
 import { Live, type LiveDef } from '../cards/live';
 import { SceneCard } from '../cards/scene';
-import type { Answer, CardDef, Outcome } from '../cards/card';
+import type { CardDef } from '../cards/card';
 import { Event } from '../cards/formula';
 import type { Stage } from '../cards/stage';
 import type { Cast, Ref } from '../director';
@@ -35,21 +35,10 @@ export class OldMan extends PersonPart {
   protected pool({ w }: Ctx) { const p = oldMan(w); return p ? [p] : []; }
 }
 
-interface Odd {
-  /** What is worked out afresh each time that it is read or answered. */
-  now?: (c: Ctx, x: Cast) => Cast;
-  /** An answer that does something and then says what, in words that can't be written down beforehand. */
-  act?: (s: Stage, key: string) => string;
-  /** An answer that is shown and can't be given. */
-  shut?: (s: Stage, key: string) => boolean;
-}
-/** A card about time inside, or what came of it. It carries no date. */
+/** A card about time inside, or what came of it. It carries no date. `now` is what is worked out afresh each time that it is read or answered. */
 export class Told extends SceneCard {
-  constructor(id: string, def: CardDef, private readonly odd: Odd = {}) { super(id, def); }
-  stage(c: Ctx, x: Cast) { return super.stage(c, { ...x, ...this.odd.now?.(c, x) }); }
-  protected date() { return ''; }
+  constructor(id: string, def: CardDef, private readonly now?: (c: Ctx, x: Cast) => Cast) { super(id, { dated: false, ...def }); }
+  stage(c: Ctx, x: Cast) { return super.stage(c, { ...x, ...this.now?.(c, x) }); }
   text(c: Ctx, x: Cast) { return super.text(c, x).replace(/\n{3,}/g, '\n\n'); }   // a paragraph about somebody who isn't there leaves no gap
-  options(c: Ctx, x: Cast) { const s = this.stage(c, x); return super.options(c, x).map((o) => (this.odd.shut?.(s, o.key) ? { ...o, off: true } : o)); }
-  protected decide(s: Stage, key: string, a: Answer): Outcome { return this.odd.act ? { ends: this.odd.act(s, key) } : super.decide(s, key, a); }
   who(x: Cast) { return super.who(x).filter((id: Ref) => Number(id) >= 0); }
 }

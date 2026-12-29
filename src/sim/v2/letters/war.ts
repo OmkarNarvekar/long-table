@@ -7,16 +7,15 @@ import { TIERS } from '../data/tiers';
 import { strike } from '../affiliates';
 import { boss, era, known, leads, lim, me, members, mine, orgOf, raise, v2 } from '../kit';
 import { crewLeads, push } from '../warboard';
-import { EVENT, him, letters, Money, Offer, Order, sum, them, type Stage } from './kit';
-import { bare, Found, MaybeHim, note, unless } from './found';
 import { SumPart } from '../../directors/parts';
+import { asWritten, EVENT, Found, him, letters, Maybe, Money, note, Offer, Order, type Stage, sum, them } from './kit';
 
 const usual = { stamp: 'THE WAR', art: 'car' };
-const letter = letters(usual), may = unless(usual);
+const letter = letters(usual);
 const warAt = (s: Stage) => s.w.wars.find((q) => q.id === s.n('war'));
 const boardAt = (s: Stage) => v2(s.w).boards.find((q) => q.war === s.n('war'));
 /** Your own boss. */
-const don = () => new Found(({ w }) => boss(w, mine(w)));
+const don = () => new Found(({ w }) => boss(w, mine(w)), { stays: true });
 
 // ---- called to another outfit's war
 const deal = (s: Stage) => v2(s.w).deals.find((q) => q.gang === mine(s.w)!.id && q.to === s.n('to'));
@@ -49,8 +48,9 @@ export const WAR_LETTERS = [
       less: { say: 'Only tell me the big things', does: [(s) => { for (const b of v2(s.w).boards) b.pace = 'big'; }], ends: [] },
     },
   }),
-  may((s) => !mine(s.w) || !warAt(s))('v2_called', {
-    formula: bare(new Order('to')),
+  letter('v2_called', {
+    settled: (s) => (!mine(s.w) || !warAt(s) ? {} : undefined),
+    formula: asWritten(new Order('to')),
     cast: { to: them(), against: them(), thanks: sum(250) },
     title: 'They are calling in what you owe',
     words: `{to} are at war with {against}, and a man has come to tell you what time to be ready. He has a list with your name on it, and there's a tick already beside it.`,
@@ -61,7 +61,8 @@ export const WAR_LETTERS = [
       switch: { is: 'refuse', say: 'Send the same list to the other side', hint: 'They would pay for that. You would have a new friend and an old one.', does: [change], ends: 'They gave you {thanks} and a very firm handshake, and somebody drove you home by a different road.' },
     },
   }),
-  may((s) => !mine(s.w))('v2_tie', {
+  letter('v2_tie', {
+    settled: (s) => (!mine(s.w) ? {} : undefined),
     formula: EVENT,
     cast: { who: him(), boss: don(), how: note() },
     title: '{who} is on the other side',
@@ -99,8 +100,9 @@ export const WAR_LETTERS = [
       aside: { say: 'Say that you want no part of it', hint: [['people of his own', 'Your people will understand. Some of them will understand too well.'], ['!people of his own', 'Some of them will understand too well.']], does: [(s) => { const b = boss(s.w, mine(s.w)); if (b && !top(s)) remember(s.w, b.id, s.you.id, { kind: 'slight', act: 'v2_stood_out', w: 4 }); }], ends: `They've given you the books to look after until it is over. It's a warm room, and you hate it.` },
     },
   }),
-  may((s) => !boardAt(s))('v2_guards', {
-    formula: bare(new Offer('from')), domain: 'war',
+  letter('v2_guards', {
+    settled: (s) => (!boardAt(s) ? {} : undefined),
+    formula: asWritten(new Offer('from')), domain: 'war',
     cast: { from: him(), doing: note(({ w }, so) => ((v2(w).boards.find((q) => q.war === Number(so.war))?.stake[Number(so.from)] ?? 0) > 20 ? 'well' : 'ill')) },
     title: '{from.full} is worried about you',
     words: `{from.He} wants to put four of {from.his} own men on your door, day and night. "If anything happened to you," {from.he} says, and doesn't finish it. [doing:well?{from.He} is doing well out of this war, and people have noticed that the ones who would end it are the ones without guards.|{from.He} looks as if {from.he} means it.] They would know when you sleep, and who comes.`,
@@ -129,10 +131,11 @@ export const WAR_LETTERS = [
       on: { say: 'A little longer', hint: 'You might get more. You might get a different war.', ends: 'You told them a little longer. Two of them looked at the floor.' },
     },
   }),
-  may((s) => !mine(s.w))('v2_after', {
+  letter('v2_after', {
+    settled: (s) => (!mine(s.w) ? {} : undefined),
     formula: EVENT,
     cast: {
-      hero: new MaybeHim(), widows: note(), dead: note(),
+      hero: new Maybe(), widows: note(), dead: note(),
       toll: note((_c, so) => (Number(so.widows) > 1 ? 'many' : Number(so.widows) ? 'one' : Number(so.dead) ? 'alone' : 'none')),
       fund: new SumPart(({ w }, so) => era(w, 200) * Math.max(1, Number(so.widows))),
     },

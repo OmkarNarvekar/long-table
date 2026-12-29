@@ -2,9 +2,8 @@
 import { bumpGen, isAlive } from '../../world';
 import { gameOf } from '../small';
 import { me, v2 } from '../kit';
-import { EVENT, him, letters, Story, type Stage } from './kit';
 import { Later } from '../../directors/parts';
-import { named } from './own';
+import { EVENT, him, letters, named, note, type Stage, Story } from './kit';
 
 const letter = letters({ stamp: 'THE GATE', art: 'door' });
 

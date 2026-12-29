@@ -5,11 +5,10 @@ import { isAlive, remember } from '../../world';
 import { bringIn, contact, drop, strike, under } from '../affiliates';
 import { gameOf } from '../small';
 import { boss, cred, era, has, known, lim, me, members, mine, nid, noise, orgOf, skill, teach, v2 } from '../kit';
-import { Dread, Esteem, EVENT, him as person, NotePart, Owes, Slight, sum, Talk, type Stage } from './kit';
 import { Later, SumPart } from '../../directors/parts';
-import { Booked, guarded, named } from './own';
+import { Dread, Esteem, EVENT, him as person, letters, named, note, NotePart, Owes, Slight, type Stage, sum, Talk } from './kit';
 
-const led = guarded({ stamp: 'THE CORNER', art: 'table' });
+const letter = letters({ stamp: 'THE CORNER', art: 'table' });
 const needOutfit = (s: Stage) => (mine(s.w) ? undefined : {});
 
 // ---- lunch
@@ -60,11 +59,12 @@ addWords({
 });
 
 export const GANG_LETTERS = [
-  led('v2_lunch', (s) => {
+  letter('v2_lunch', {
+    settled: (s) => {
     if (!mine(s.w)) return {};
     if (isAlive(s.p('who'))) return undefined;
     sent(s); return { said: 'He was dead by the weekend, so it did not come up.' };
-  }, {
+  },
     formula: EVENT,
     cast: {
       who: person(), from: named(), kind: new NotePart(() => 'price'),
@@ -104,7 +104,8 @@ export const GANG_LETTERS = [
       },
     },
   }),
-  led('v2_poach', unrung, {
+  letter('v2_poach', {
+    settled: unrung,
     formula: EVENT,
     cast: { from: named(), now: named(), head: person(true), man: new Later(), cut: new NotePart(() => 17) },
     needs: ['men who answer to him'],
@@ -127,7 +128,8 @@ export const GANG_LETTERS = [
       burn: { say: 'Light a cigarette with it', hint: 'You gave your word.', does: [new Talk(0, 3)], ends: 'It burnt very well. The man had gone by then, and he had paid for the drinks.' },
     },
   }),
-  led('v2_poached', (s) => { const { t, d, b } = theirs(s); return d && b && t ? undefined : { said: 'They had already gone.' }; }, {
+  letter('v2_poached', {
+    settled: (s) => { const { t, d, b } = theirs(s); return d && b && t ? undefined : { said: 'They had already gone.' }; },
     formula: EVENT,
     cast: { gang: named(), to: named(), head: person(true), cost: sum(250) },
     title: 'One of your gangs has been offered more',
@@ -136,7 +138,7 @@ export const GANG_LETTERS = [
     auto: 'match',
     answers: {
       match: { say: 'Take less from them', hint: 'They stay. The others will hear what you gave.', does: [leads2, (s) => { const { d } = theirs(s); d.cut = Math.max(0.08, d.cut - 0.05); d.leash = lim(d.leash + 20); }], ends: '{v2lead} put the hat on. {v2lead.He} was humming by the time {v2lead.he} got to the stairs.' },
-      gift: { say: '{cost}, and your arm round {v2lead.his} shoulders', hint: 'Money once instead of every month.', cost: 'cost', does: [leads2, new Booked('cost', 'something for {gang}'), (s) => { const { d } = theirs(s); d.leash = lim(d.leash + 30); }, new Owes(itsBoss, 'generous', 14)], ends: '{v2lead.He} tried to give some of it back. You both pretended that {v2lead.he} was going to.' },
+      gift: { say: '{cost}, and your arm round {v2lead.his} shoulders', hint: 'Money once instead of every month.', cost: 'cost', booked: 'something for {gang}', does: [leads2, (s) => { const { d } = theirs(s); d.leash = lim(d.leash + 30); }, new Owes(itsBoss, 'generous', 14)], ends: '{v2lead.He} tried to give some of it back. You both pretended that {v2lead.he} was going to.' },
       scare: {
         say: '"And who walks you home?"', hint: 'It works on some people.', does: [leads2],
         goes: [
@@ -147,7 +149,8 @@ export const GANG_LETTERS = [
       let: { say: '"Go on, then. No hard feelings."', hint: 'You lose them, and they never forget that you said it.', does: [leads2, gone, new Esteem(itsBoss, 'fair_end', 16)], ends: '{v2lead} shook your hand for a long time. {v2lead.He} still sends you a bottle on your birthday.' },
     },
   }),
-  led('v2_together', needOutfit, {
+  letter('v2_together', {
+    settled: needOutfit,
     formula: EVENT,
     cast: { who: person(), n: new NotePart(() => 3), left: new NotePart(() => 'there were 2 envelopes') },
     title: 'Nobody has come',

@@ -5,13 +5,12 @@ import { COMMUNITIES, communityOf } from '../data/tables';
 import { boss, era, free, known, lim, me, members, mine, skill, v2 } from '../kit';
 import { apply, cent, end, other } from '../mywars';
 import { Later, SumPart } from '../../directors/parts';
-import { Offer, Order, Reckoning, them, type Stage } from './kit';
-import { bare, Found, note, Theirs, unless } from './found';
+import { asWritten, Found, FoundOutfit, letters, note, Offer, Order, Reckoning, type Stage, them } from './kit';
 
-const may = unless({ stamp: 'YOUR OWN', art: 'bar' });
-const don = () => new Found(({ w }) => boss(w, mine(w)));
+const letter = letters({ stamp: 'YOUR OWN', art: 'bar' });
+const don = () => new Found(({ w }) => boss(w, mine(w)), { stays: true });
 /** The other man in it. */
-const foe = () => new Found(({ w }, so) => { const f = v2(w).feuds.find((q) => q.id === Number(so.f)); return f && other(w, f); });
+const foe = () => new Found(({ w }, so) => { const f = v2(w).feuds.find((q) => q.id === Number(so.f)); return f && other(w, f); }, { stays: true });
 const feud = (s: Stage) => v2(s.w).feuds.find((q) => q.id === s.n('f'));
 const killing = (s: Stage) => v2(s.w).killings.find((q) => q.by === s.n('by') && q.dead === s.n('dead'));
 const answered = (how: Parameters<typeof apply>[2]) => (s: Stage) => apply(s.c, killing(s)!, how);
@@ -21,8 +20,9 @@ const given = (s: Stage) => String(s.x.how) === 'give';
 const flee = (s: Stage) => { const { w } = s, p = me(w); p.hiding = w.day + 300; p.outfitId = null; p.rank = 'none'; p.capo = undefined; p.wealth *= 0.35; for (const v of w.venues) if (v.manager === p.id) v.manager = undefined; };
 
 export const MYWAR_LETTERS = [
-  may((s) => !killing(s))('v2_answer', {
-    formula: bare(new Reckoning('to')),
+  letter('v2_answer', {
+    settled: (s) => (!killing(s) ? {} : undefined),
+    formula: asWritten(new Reckoning('to')),
     cast: {
       to: them(), by: new Later({ you: true }), dead: new Later(),
       whose: note(({ w }, so) => (Number(so.by) === w.player.charId ? 'you' : 'him')),
@@ -39,9 +39,9 @@ export const MYWAR_LETTERS = [
       stand: { is: 'stand', say: `"{by.He}'s ours, and {by.he} stays ours."`, hint: [['people of his own', 'Your own people will love you. It is a war.'], ['!people of his own', 'It is a war.']], does: [answered('stand')], ends: `{by.He} picked up {by.his} hat and put it on. "I said that to my wife," {by.he} said. "I said, {you.he}'ll say that." {by.full} hasn't been able to speak since.` },
     },
   }),
-  may(() => false)('v2_mine', {
-    formula: bare(new Reckoning('boss')),
-    cast: { boss: don(), dead: new Later(), to: new Theirs(undefined, true), how: note() },
+  letter('v2_mine', {
+    formula: asWritten(new Reckoning('boss')),
+    cast: { boss: don(), dead: new Later(), to: new FoundOutfit(() => undefined, { optional: true, stays: true }), how: note() },
     title: 'You were the one who did it',
     words: [
       ['how:give', '{boss.full} was three hours in a room with them about {dead.full}. Then {boss.he} came out and could not look at you. A friend of yours who was holding the coats says that you have been given to them, and that you have until it gets dark.'],
@@ -63,8 +63,9 @@ export const MYWAR_LETTERS = [
       sorry: { is: 'own', if: (s) => !given(s), say: `"I'll make it good."`, hint: 'You owe {boss.him}, and you both know how much.', does: [(s) => { const b = boss(s.w, mine(s.w)); if (b) remember(s.w, s.you.id, b.id, { kind: 'debt', act: 'stood_by_me', w: 20 }); }], ends: '"Yes," {boss.he} said. "You will."' },
     },
   }),
-  may((s) => !feud(s))('v2_patience', {
-    formula: bare(new Order('boss')),
+  letter('v2_patience', {
+    settled: (s) => (!feud(s) ? {} : undefined),
+    formula: asWritten(new Order('boss')),
     cast: {
       boss: don(), foe: foe(),
       sides: note(({ w }, so) => { const f = v2(w).feuds.find((q) => q.id === Number(so.f)); return f && f.ao !== f.bo ? 'two' : 'one'; }),
@@ -85,8 +86,9 @@ export const MYWAR_LETTERS = [
       no: { is: 'refuse', say: 'Leave your hands in your pockets', hint: `It isn't over. It just is not allowed any more.`, does: [(s) => { const b = boss(s.w, mine(s.w)); feud(s)!.patience = 25; if (b) remember(s.w, b.id, s.you.id, { kind: 'slight', act: 'refused_orders', w: 14 }); s.you.standing = Math.max(0, s.you.standing - 6); }], ends: 'Nobody said anything. A clock was going. You were told that you could go, and you noticed that {foe.he} was not told that {foe.he} could.' },
     },
   }),
-  may((s) => !feud(s))('v2_yield', {
-    formula: bare(new Offer('foe')),
+  letter('v2_yield', {
+    settled: (s) => (!feud(s) ? {} : undefined),
+    formula: asWritten(new Offer('foe')),
     cast: { foe: foe(), won: note() },
     title: [['won:1', '{foe.He} has had enough'], ['!won:1', 'You have had enough']],
     words: [

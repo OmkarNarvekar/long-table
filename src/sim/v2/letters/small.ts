@@ -8,11 +8,9 @@ import { addFriend, gameOf, scrap, storyLine, takeIn } from '../small';
 import { join, setTier } from '../gangs';
 import type { Collector } from '../types';
 import { boss, cap, cred, era, heeds, isAlive, known, lean, lim, me, members, mine, orgOf, pay, raise, skill, type World } from '../kit';
-import { Esteem, EVENT, him, Invited, letters, Money, Nerve, Noise, NotePart, Owes, Reckoning, Shame, Story, sum, Talk, them, Wound, bossIn, type Stage } from './kit';
-import { guarded, named } from './own';
+import { asWritten, bossIn, Esteem, EVENT, him, Invited, letters, Maybe, Money, named, Nerve, Noise, NotePart, Owes, Reckoning, Shame, Slight, type Stage, Story, sum, Talk, them, Wound } from './kit';
 
 const letter = letters({ stamp: 'THE STEP', art: 'street' });
-const led = guarded({ stamp: 'THE STEP', art: 'street' });
 /** Somebody who was set up by having a crate left where he sleeps. */
 class Betrayed extends Result {
   constructor(private readonly who: number) { super(); }
@@ -142,26 +140,26 @@ export const SMALL_LETTERS = [
   }),
   // ---- whose crate was it
   letter('v2_crate2', {
-    formula: new Reckoning('who', 12),
+    formula: asWritten(new Reckoning('who')),
     cast: { who: him(), cost: sum(300) },
     title: 'About that crate',
     words: `{who.name} has worked it out. {who.He} didn't send anybody: {who.he} came {who.self}, on foot, with a paper bag of figs, and sat down on your step in a two hundred dollar suit. "I'm not angry," {who.he} said. {who.He} ate a fig. "I was angry in the spring."`,
     auto: 'own',
     answers: {
-      own: { is: 'own', say: '"It was us. What do we owe you?"', hint: '{who.He} came alone. That means something.', does: [settled, new Talk(5, 6), asked(1)], ends: `{who.He} said that you owed {who.him} one evening, some day. {who.He} didn't say which. {who.He} left the figs.` },
-      pay: { is: 'own', say: `Put {cost} in {who.his} hand`, hint: 'It is less than it was worth, and {who.he} knows that you know.', cost: 'cost', does: [settled, new Talk(5, 6), asked(1)], ends: `{who.He} counted it, took half, and gave you back the other half with a fig on top.` },
-      deny: { is: 'deny', say: '"What crate?"', hint: '{who.He} will look at you for a long time.', does: [settled, new Talk(4, -6), hunted(40)], ends: `{who.He} folded up the bag and put it in {who.his} pocket, and thanked you for the seat.` },
+      own: { is: 'own', say: '"It was us. What do we owe you?"', hint: '{who.He} came alone. That means something.', does: [settled, new Esteem('who', 'told_the_truth', 12), new Talk(5, 6), asked(1)], ends: `{who.He} said that you owed {who.him} one evening, some day. {who.He} didn't say which. {who.He} left the figs.` },
+      pay: { is: 'own', say: `Put {cost} in {who.his} hand`, hint: 'It is less than it was worth, and {who.he} knows that you know.', cost: 'cost', booked: 'for a crate', does: [settled, new Esteem('who', 'told_the_truth', 12), new Talk(5, 6), asked(1)], ends: `{who.He} counted it, took half, and gave you back the other half with a fig on top.` },
+      deny: { is: 'deny', say: '"What crate?"', hint: '{who.He} will look at you for a long time.', does: [settled, new Slight('who', 'lied_to', 14), new Talk(4, -6), hunted(40)], ends: `{who.He} folded up the bag and put it in {who.his} pocket, and thanked you for the seat.` },
     },
   }),
   // ---- somebody the outfit has robbed comes to collect
   letter('v2_hunted', {
-    formula: new Reckoning('head', 8),
-    cast: { by: them(), head: him(true), cost: sum(120) },
+    formula: asWritten(new Reckoning('head')),
+    cast: { by: them(), head: new Maybe(), cost: sum(120) },
     title: `There's a car at the end of the street`,
     words: `It has been there since Sunday, and the men in it eat their lunch off the dashboard. They are {by}. [head? {head.name} is said to have asked how old you are, and to have laughed.] Your friends are taking turns at the window. Somebody will have to go out there.`,
     auto: 'sorry',
     answers: {
-      sorry: { is: 'pay', say: 'Go out to them, with {cost} and an apology', hint: 'It costs you money and a red face.', cost: 'cost', does: [new Talk(2, 1)], ends: `The man at the wheel wiped his fingers first. He said that you had a nerve, and that he'd had one too at your age, and to look after your knees.` },
+      sorry: { is: 'pay', say: 'Go out to them, with {cost} and an apology', hint: 'It costs you money and a red face.', cost: 'cost', booked: 'an apology', does: [new Talk(2, 1)], ends: `The man at the wheel wiped his fingers first. He said that you had a nerve, and that he'd had one too at your age, and to look after your knees.` },
       hide: { is: 'run', say: 'Over the roofs, and stay with an aunt', hint: `Six weeks of somebody else's soup. They get bored.`, does: [(s) => { const g = gameOf(s.w); g.next = Math.max(g.next, s.w.day + 45); }, new Nerve(-8), new Noise('jobs', -8)], ends: 'It was cabbage, mostly. When you came back the car had gone. So had some of the looks you used to get.' },
       stand: {
         is: 'stand', say: 'Sit on the step and look at them', hint: `If they get out of the car it will hurt. If they don't, everybody will know.`,
@@ -196,7 +194,8 @@ export const SMALL_LETTERS = [
       no: { say: `"You've got the wrong street."`, hint: 'Fewer mouths.', goes: [{ when: offStep, ends: GONE }, { does: [came, new Talk(1, 0)], ends: '{who.He} said sorry and picked up the bag. {who.He} looked back twice.' }] },
     },
   }),
-  led('v2_gangnight', needOutfit, {
+  letter('v2_gangnight', {
+    settled: needOutfit,
     formula: EVENT,
     cast: { kids: them(true), head: him(true) },
     title: 'Both sides of the street',
@@ -231,7 +230,8 @@ export const SMALL_LETTERS = [
     },
   }),
   // ---- being asked to step aside
-  led('v2_aside', needOutfit, {
+  letter('v2_aside', {
+    settled: needOutfit,
     formula: EVENT,
     cast: { who: him() },
     title: 'They have been talking',

@@ -12,12 +12,10 @@ import { gameOf } from '../small';
 import { era, free, heeds, known, leads, lim, me, members, mine, noise, orgOf, orgs, P, pay, skill, v2 } from '../kit';
 import { consOf } from '../office';
 import { Later, SumPart } from '../../directors/parts';
-import { Caught, EVENT, Money, Order, Reckoning, sum, type Stage } from './kit';
-import { bare, Found, Ledger, note, Says, Theirs, unless } from './found';
 import { Gain, Result } from '../../cards/results';
+import { asWritten, Caught, EVENT, Found, FoundOutfit, letters, Money, named, note, Order, Reckoning, Says, type Stage, sum } from './kit';
 
-const may = unless({ stamp: 'THE LAW', art: 'badge' });
-const always = may(() => false);
+const letter = letters({ stamp: 'THE LAW', art: 'badge' });
 
 // ---- the raid
 const home = (s: Stage) => s.n('from') < 0;
@@ -92,10 +90,10 @@ class Half extends Result {
 }
 
 export const LAW_LETTERS = [
-  always('v2_sweep', {
+  letter('v2_sweep', {
     formula: EVENT,
     cast: {
-      from: new Theirs(undefined, true), pat: new Theirs(({ w }) => patronOf(w, mine(w)), true), lawyer: new Theirs(undefined, true),
+      from: new FoundOutfit(() => undefined, { optional: true, stays: true }), pat: new FoundOutfit(({ w }) => patronOf(w, mine(w)), { optional: true, stays: true }), lawyer: new FoundOutfit(() => undefined, { optional: true, stays: true }),
       says: note(() => '', true), first: new Later(), second: new Later(), many: note(() => 'several'), bail: sum(160),
     },
     title: ['Through both doors', 'They have a list', 'Friday, after the banks have shut', 'An easy arrest'],
@@ -145,8 +143,9 @@ export const LAW_LETTERS = [
       ask: { if: [home, '!pat'], say: 'Ask one of the big outfits for a lawyer', hint: 'They will say yes. After a raid the price is very different.', does: [raided, askLawyer], goes: lawyered },
     },
   }),
-  may((s) => !L(s.w).quiet)('v2_slip', {
-    formula: bare(new Caught('who')), domain: 'notices',
+  letter('v2_slip', {
+    settled: (s) => (!L(s.w).quiet ? {} : undefined),
+    formula: asWritten(new Caught('who')), domain: 'notices',
     cast: { who: new Later({ you: true }), line: note(), step: note(), cost: sum(60) },
     title: '{who} is making it hard',
     words: `{line} [step:1?It's nothing yet. It is what nothing looks like just before it is something.|People have started to look. One more like that, and it is all out.]`,
@@ -162,10 +161,10 @@ export const LAW_LETTERS = [
         ],
       },
       give: {
-        is: 'spare', say: 'Give {who.him} what {who.he} wants, quietly: {cost}', hint: 'It costs you, and it nearly always works.', cost: 'cost',
+        is: 'spare', say: 'Give {who.him} what {who.he} wants, quietly: {cost}', hint: 'It costs you, and it nearly always works.', cost: 'cost', booked: 'something for {who}, to keep quiet',
         goes: [
           { ...yours, does: [calm, new Gain('cost')] },
-          { does: [(s) => { L(s.w).quiet!.step = 0; remember(s.w, s.n('who'), s.you.id, { kind: 'debt', act: 'generous', w: 6 }); }, new Ledger('cost', 'something for {who}, to keep quiet')], ends: `It was not even a big thing. {who.full} has not stopped smiling, and hasn't said why to anybody.` },
+          { does: [(s) => { L(s.w).quiet!.step = 0; remember(s.w, s.n('who'), s.you.id, { kind: 'debt', act: 'generous', w: 6 }); }], ends: `It was not even a big thing. {who.full} has not stopped smiling, and hasn't said why to anybody.` },
         ],
       },
       away: {
@@ -178,10 +177,10 @@ export const LAW_LETTERS = [
       leave: { is: 'leave', say: 'Leave {who.him} be', hint: 'It may pass.', goes: [yours, { ends: 'You left it. You have started waking up at four.' }] },
     },
   }),
-  always('v2_leak', {
-    formula: bare(new Reckoning('from')),
+  letter('v2_leak', {
+    formula: asWritten(new Reckoning('from')),
     cast: {
-      from: new Theirs(undefined, true), other: new Theirs(undefined, true),
+      from: new FoundOutfit(() => undefined, { optional: true, stays: true }), other: new FoundOutfit(() => undefined, { optional: true, stays: true }),
       job: new Says((_c, v, _so, form) => (form === 'low' ? String(v).charAt(0).toLowerCase() + String(v).slice(1) : String(v)), (_c, so) => label(so)),
       half: new SumPart(({ w }, so) => Math.min(me(w).wealth, Number(so.take) / 8)),
     },
@@ -208,9 +207,10 @@ export const LAW_LETTERS = [
       claim: { is: 'stand', if: (s) => !theirs(s), say: 'Wave back', hint: 'It will be worth something, to be known for this.', does: [(s) => { known(s.w, mine(s.w), 18, 6); addHeat(s.you, 30); }], ends: `You waved. By night everybody in the neighbourhood knew that it was you, and so did everybody's cousin downtown.` },
     },
   }),
-  may((s) => !bench(s))('v2_handler', {
-    formula: bare(new Order('handler')),
-    cast: { handler: new Found(({ w }) => P(w, L(w).informant?.handler)), where: note(), grade: new Says((_c, v) => GRADES[Number(v)]), given: new Later() },
+  letter('v2_handler', {
+    settled: (s) => (!bench(s) ? {} : undefined),
+    formula: asWritten(new Order('handler')),
+    cast: { handler: new Found(({ w }) => P(w, L(w).informant?.handler), { stays: true }), where: note(), grade: new Says((_c, v) => GRADES[Number(v)]), given: new Later() },
     title: ['Twice a month', '{handler.He} wants a name', 'The bench', 'Your friend in the brown hat'],
     words: `{handler.full} met you {where}. {handler.He} asked about your family, because {handler.he} always does. Then {handler.he} said that {handler.he} needs a name, and that it should be {grade}. [grade:2,3?The last two did well for {handler.him}. That's the trouble with doing well.|{handler.He} didn't look at you while {handler.he} said it.]`,
     auto: 'half',
@@ -236,9 +236,9 @@ export const LAW_LETTERS = [
       },
     },
   }),
-  always('v2_found_out', {
-    formula: bare(new Reckoning('cons')),
-    cast: { cons: new Found(({ w }) => { const o = mine(w), k = o && consOf(w, o); return k && k.id !== w.player.charId ? k : undefined; }, true), said: new Later() },
+  letter('v2_found_out', {
+    formula: asWritten(new Reckoning('cons')),
+    cast: { cons: new Found(({ w }) => { const o = mine(w), k = o && consOf(w, o); return k && k.id !== w.player.charId ? k : undefined; }, { optional: true, stays: true }), said: new Later() },
     title: 'Somebody has been counting',
     words: [
       ['cons', `{cons.full} ${LIST} {cons.he} says. {cons.He} looks as if {cons.he} has been up all night trying to.`],

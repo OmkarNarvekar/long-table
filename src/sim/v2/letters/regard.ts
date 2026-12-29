@@ -6,8 +6,7 @@ import { work } from '../heard';
 import { haggles, rate, rates, take } from '../regard';
 import { REFUSED } from '../data/regard';
 import type { NightKind } from '../types';
-import { him, letters, Offer, type Stage } from './kit';
-import { bare, note, Says, Theirs } from './found';
+import { asWritten, FoundOutfit, him, letters, note, Offer, Says, type Stage } from './kit';
 
 const letter = letters({ stamp: 'THE WORK', art: 'table' });
 const line = (s: Stage) => String(s.x.line) as NightKind;
@@ -17,10 +16,10 @@ const think = (n: number, why = '') => (s: Stage) => rate(s.w, s.p('by'), n, lin
 
 export const REGARD_LETTERS = [
   letter('v2_asked', {
-    formula: bare(new Offer('by')),
+    formula: asWritten(new Offer('by')),
     cast: {
       by: him(),
-      their: new Theirs(({ w }, so) => { const o = w.people[Number(so.by)]?.outfitId; return o === null || o === undefined ? undefined : w.outfits[o]; }, true),
+      their: new FoundOutfit(({ w }, so) => { const o = w.people[Number(so.by)]?.outfitId; return o === null || o === undefined ? undefined : w.outfits[o]; }, { optional: true, stays: true }),
       called: note(({ w }) => work(w).called ?? '', true),
       def: new Says((_c, v) => JOB[String(v)].label), hood: new Says((c, v) => c.w.hoods[Number(v)].name),
       // what the boy says of it is written for a man

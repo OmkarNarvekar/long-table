@@ -88,7 +88,7 @@ const eraTurn = new EraTurn('era_turn', { stamp: 'THE TIMES', art: 'paper', cast
 const jobCast = () => ({ job: new NotePart(() => -1), cat: new NotePart(() => '') });
 /** The job is the job, whoever has the house now: nothing here is stamped with whose letter it was, or a job would be left waiting for an answer for good. */
 class Beat extends Window {
-  ready(c: Ctx, given: Cast) { const x = super.ready(c, given); delete x.me; return x; }
+  ready(c: Ctx, given: Cast) { const x = super.ready(c, given); delete x.me; delete x.art; return x; }   // its picture is its kind of job's (Decision.tsx)
   title(c: Ctx, x: Cast) { const j = jobOf(c, x); return j && j.beat ? beatText(c.w, j).title : 'The work'; }
   text(c: Ctx, x: Cast) { const j = jobOf(c, x); return j && j.beat ? `${this.date(c)}${beatText(c.w, j).text}` : this.date(c).trim(); }
   options(c: Ctx, x: Cast): DecisionOption[] {
@@ -105,6 +105,7 @@ class Beat extends Window {
   }
 }
 class Done extends Window {
+  ready(c: Ctx, given: Cast) { const x = super.ready(c, given); delete x.art; return x; }
   title(c: Ctx, x: Cast) { const j = jobOf(c, x); if (!j) return 'The work'; const n = jobNoun(j.def); return j.result === 'clean' ? `${cap(n)}: clean` : j.result === 'messy' ? `${cap(n)}: done, and loud` : j.result === 'busted' ? `${cap(n)}: the police were waiting` : `${cap(n)}: nothing`; }
   text(c: Ctx, x: Cast) { const j = jobOf(c, x); return j ? `${this.date(c)}${j.text ?? ''}` : ''; }
   options(): DecisionOption[] { return [opt('ok', 'Go on')]; }

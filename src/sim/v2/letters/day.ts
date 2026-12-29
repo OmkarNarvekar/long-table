@@ -9,11 +9,10 @@ import { aimOf, check, RULES } from '../day/aim';
 import { bossOf, lead, moveGood } from '../day/kit';
 import { leave, post } from '../day/post';
 import { cap, isAlive, lim, me, pay, skill, v2 } from '../kit';
-import { Bond, Esteem, him, Kindness, NotePart, Offer, Owes, Slight, sum, Talk, type Stage } from './kit';
-import { Booked, guarded, named } from './own';
+import { Bond, Esteem, him, Kindness, letters, named, NotePart, Offer, Owes, Slight, type Stage, sum, Talk } from './kit';
 
-const offer = guarded({ stamp: 'THE DAY', art: 'table' });
-const kindness = guarded({ stamp: 'THE DAY', art: 'paper' });
+const offer = letters({ stamp: 'THE DAY', art: 'table' });
+const kindness = letters({ stamp: 'THE DAY', art: 'paper' });
 
 // ---- he knows what you want
 const moot = (s: Stage) => { const a = aimOf(s.w); return isAlive(s.p('who')) && a && a.key === s.x.key ? undefined : { said: 'It had stopped mattering by the time that you answered.' }; };
@@ -37,14 +36,14 @@ const boss = (s: Stage) => { const b = bossOf(s.w); if (b) s.x.boss = b.id; };
 
 addWords({
   v2aim: (s) => AIMS[s.x.key as AimKey].said,
-  v2told: (s) => String(s.x.told ?? ''),
   v2tolead: (s) => String(s.x.more ?? ''),
   /** Where he works, or worked. */
   v2place: (s) => { const d = post(s.w); return d ? cap(d.name) : 'The place'; },
 });
 
 export const DAY_LETTERS = [
-  offer('v2_aim', moot, {
+  offer('v2_aim', {
+    settled: moot,
     formula: new Offer('who'),
     cast: { who: him(), key: new NotePart(() => 'house'), mark: him(true), club: named() },
     title: '{who.He} knows what you want[key:ruin?, and who|]',
@@ -55,25 +54,25 @@ export const DAY_LETTERS = [
       yes: {
         is: 'take', say: '"What would it cost me?"', hint: `{who.He}'ll help, and you'll owe {who.him}.`, does: [new Owes('you', 'v2_helped', 14, 'who'), new Bond('who', 'v2_owes_me', 10)],
         goes: [
-          { when: worked, does: [helps(true)], ends: `"Nothing," said {who.full}. "What are friends for?" {v2told}{v2tolead}` },
-          { does: [helps(false)], ends: `"Nothing," said {who.full}. {v2told}` },
+          { when: worked, does: [helps(true)], ends: `"Nothing," said {who.full}. "What are friends for?" {told}{v2tolead}` },
+          { does: [helps(false)], ends: `"Nothing," said {who.full}. {told}` },
         ],
       },
       lie: {
         is: 'refuse', say: '"Me? I want a dog."', hint: [[(s) => skill(s.you, 'cunning') >= 11, 'You can say it with a straight face.'], [(s) => skill(s.you, 'cunning') < 11, `{who.He}'ll be watching your face.`]],
         goes: [
           { odds: (s) => lim(0.45 + (skill(s.you, 'cunning') - 9) * 0.045, 0.1, 0.93), does: [(s) => { const a = aimOf(s.w)!; a.known = undefined; a.since = s.w.day; }], ends: `You talked about dogs for twenty minutes. {who.full} went away certain that {who.he} had been told something stupid by somebody stupid. You'll have to get a dog.` },
-          { odds: 0.7, does: inTheWay, ends: `"What kind of dog?" said {who.full}, and you couldn't think of one.\n\n{v2told}` },
+          { odds: 0.7, does: inTheWay, ends: `"What kind of dog?" said {who.full}, and you couldn't think of one.\n\n{told}` },
           { ends: NOTHING },
         ],
       },
       no: {
         is: 'refuse', say: `"It's nobody's business."`, hint: `It isn't. That has never stopped anybody.`,
-        goes: [{ odds: 0.55, does: inTheWay, ends: `"As you like," said {who.full}. {who.He} paid for your coffee.\n\n{v2told}` }, { ends: NOTHING }],
+        goes: [{ odds: 0.55, does: inTheWay, ends: `"As you like," said {who.full}. {who.He} paid for your coffee.\n\n{told}` }, { ends: NOTHING }],
       },
     },
   }),
-  kindness('v2_blamed', () => undefined, {
+  kindness('v2_blamed', {
     formula: new Kindness('who'),
     cast: { who: him(), boss: him(true), take: new NotePart(() => 0), cost: sum(110) },
     title: 'They say that it was {who}',
@@ -87,8 +86,8 @@ export const DAY_LETTERS = [
         ends: `You went on with your work. {who.full} got over a year. There's a new face at the next bench who whistles. The job's a good one, and nobody has asked you anything. You've stopped bringing sandwiches.`,
       },
       lawyer: {
-        is: 'give', say: 'Send a lawyer, from nobody: {cost}', hint: `They haven't got much. A good one would have it thrown out.`, cost: 'cost',
-        does: [new Booked('cost', 'a lawyer, for somebody'), new Owes('who', 'v2_lawyer', 18), (s) => { const d = post(s.w); if (d) d.trust = lim(d.trust - 4); }],
+        is: 'give', say: 'Send a lawyer, from nobody: {cost}', hint: `They haven't got much. A good one would have it thrown out.`, cost: 'cost', booked: 'a lawyer, for somebody',
+        does: [new Owes('who', 'v2_lawyer', 18), (s) => { const d = post(s.w); if (d) d.trust = lim(d.trust - 4); }],
         ends: `{who.He} was out in nine days. The lawyer had a stammer, and he used it. {who.full} has been asking everybody who paid, and has begun to look at you when {who.he} asks.`,
       },
       own: {

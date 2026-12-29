@@ -2,7 +2,7 @@
 // something to see to has `corner` for an answer, and the page opens on it (Decision.tsx). Most are cards. The ones about the evening at
 // the table, a raid on one of his places and the name that he has are live cards: what can be answered is whatever is so when it is read.
 import { director, type Part } from '../director';
-import { Caught, EVENT, Reckoning, Summons } from '../cards/formula';
+import { asWritten, Caught, EVENT, Reckoning, Summons } from '../cards/formula';
 import { Live, Notice, type LiveDef } from '../cards/live';
 import type { Stage } from '../cards/stage';
 import { NotePart } from '../directors/parts';
@@ -15,7 +15,7 @@ import { found, moneyHooks, soldOut, angleOf } from './money';
 import { courtHooks, mannerWord, playTable } from './court';
 import { ownerOf, ownerSnaps, placeHooks } from './places';
 import { $, cornerOf, deed, era, fresh, lim, me, odds, oldMan, pct, purse, spend } from './kit';
-import { Angled, CornerCard, go, goThere, keep, Kind, Named, names, Spot, then, Told, Unsaid } from './letterkit';
+import { Angled, CornerCard, go, goThere, keep, Kind, Named, names, Spot, then, Told } from './letterkit';
 import { applyFall, dinner, nameHooks, ride, RULES, wouldFollow, writeRule } from './name';
 import { backOdds, raidLead, raidLetters, raidOf, raidView, takeBack, venueOf } from './raids';
 import { TYPES, type TypeDef } from './types2';
@@ -180,7 +180,7 @@ const HEIR = new CornerCard('cn_heir', {
 // ---------------------------------------------------------------- the road
 
 const RIDE = new CornerCard('cn_ride', {
-  stamp: 'THE CORNER', art: 'car', waits: 20, formula: new Unsaid(new Summons('by')),
+  stamp: 'THE CORNER', art: 'car', waits: 20, formula: asWritten(new Summons('by')),
   title: 'A car has pulled up',
   words: 'It\'s ten at night, and you\'re forty yards from your door. The back window\'s down. There are three of them in it, and you know the one in front; you\'ve had Christmas at his house. “Get in,” he says. “{cn_wants} wants a word.” {cn_otherway} You\'ve got too big too quickly, and somebody has been counting.',
   auto: 'in',
@@ -192,7 +192,7 @@ const RIDE = new CornerCard('cn_ride', {
 });
 const lunch = (how: 'loyal' | 'walk' | 'kill') => then((s) => dinner(s.c, how, s.n('boss')));
 const DINNER = new CornerCard('cn_dinner', {
-  stamp: 'LUNCH', art: 'table', waits: 40, formula: new Unsaid(new Summons('boss')),
+  stamp: 'LUNCH', art: 'table', waits: 40, formula: asWritten(new Summons('boss')),
   cast: { boss: new Named() },
   title: 'A table for three o\'clock',
   words: '{boss.full} has asked you to have lunch, just the two of you, at the place by the water that does the clams. {cn_heard} Somebody has pointed out that {boss.he} always sits with {boss.his} back to the window, that the washroom\'s at the rear, and that a man who went to wash his hands at ten past three wouldn\'t see anything at all.',
@@ -210,7 +210,7 @@ const DINNER = new CornerCard('cn_dinner', {
 /** The one above him who had the envelope, and the sum that was made up to him. */
 const envelope = (s: Stage) => ({ w: s.w, p: s.p('who')!, e: cornerOf(s.w).env, pl: me(s.w) });
 const SHORT = new CornerCard('cn_short', {
-  stamp: 'THE ENVELOPE', art: 'envelope', waits: 45, formula: new Unsaid(new Reckoning('who')),
+  stamp: 'THE ENVELOPE', art: 'envelope', waits: 45, formula: asWritten(new Reckoning('who')),
   cast: { who: new Named() },
   title: 'About the envelope',
   words: '{who.full} had it on the table in front of {who.him} when you came in. {who.He} hadn\'t opened it. {who.He} had put it on the kitchen scales. “It used to weigh more,” {who.he} said. “I\'m not saying anything. I\'m an old {who.man}, and I\'ve got bad scales.”',
@@ -260,7 +260,7 @@ const COPIED = new CornerCard('cn_copied', {
 });
 const informed = (how: string) => then((s) => soldOut(s.c, s.n('who'), how));
 const SOLD = new CornerCard('cn_sold', {
-  stamp: 'YOUR FRIENDS', art: 'telephone', waits: 30, formula: new Unsaid(new Caught('who')),
+  stamp: 'YOUR FRIENDS', art: 'telephone', waits: 30, formula: asWritten(new Caught('who')),
   cast: { who: new Named() },
   needs: ['people of his own'],
   title: '{who.full} has been talking',
@@ -274,7 +274,7 @@ const SOLD = new CornerCard('cn_sold', {
 });
 const asked = (how: string) => then((s) => found(s.c, s.n('who'), how));
 const FOUND = new CornerCard('cn_table_found', {
-  stamp: 'YOUR FRIENDS', art: 'bar', waits: 45, formula: new Unsaid(new Reckoning('old')),
+  stamp: 'YOUR FRIENDS', art: 'bar', waits: 45, formula: asWritten(new Reckoning('old')),
   cast: { who: new Named(false, { sex: 'm' }), old: new Named(true) },
   title: 'Who you have been eating with',
   words: '{old.full} poured you a glass first. “A man I know was at the pictures,” {old.he} said, “and he saw you in the third row, next to {who.full}. Now, I like the pictures. What was it about?”',
@@ -293,7 +293,7 @@ const keeper = (s: Stage) => { const v = venueOf(s.w, s.n('venue')), p = v && ow
 const gone = (s: Stage) => !keeper(s);
 const snapped = (how: string) => then((s) => ownerSnaps(s.c, s.n('venue'), how));
 const OWNER = new CornerCard('cn_owner', {
-  stamp: 'THE CORNER', art: 'door', waits: 30, formula: new Unsaid(new Reckoning('who')),
+  stamp: 'THE CORNER', art: 'door', waits: 30, formula: asWritten(new Reckoning('who')),
   cast: { venue: venue(), who: new Named() },
   title: [[keeper, '{who.full} is standing on the corner'], [gone, 'The name over the door']],
   words: [[keeper, 'It\'s {who.his} name over the door at {venue}. {who.He} went out this morning without a coat and left the till open, and {who.he}\'s been on the corner for an hour, across from the station house, looking at the lamp. One of the boys is with {who.him}. He says that {who.he} isn\'t crying. {who.He} only keeps saying what the place used to take on a Saturday.'], [gone, 'The shop was empty, and the bell was gone.']],

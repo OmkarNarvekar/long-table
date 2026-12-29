@@ -176,9 +176,9 @@ const HOLE = new Told('pen_hole', {
   cast: { man: new Later({ sex: 'm' }) },
   title: ['The dark', 'Nine feet by five', 'You can hear your own eyes'],
   words: ['There\'s no light, and no bed. There\'s a pipe, a slot and a bucket. You\'ve found all the corners. There are four.', 'It could be Tuesday. The soup comes at what you\'ve decided is noon. Somebody a long way off is singing, and he only knows half of it.', 'You lay and listened to the footsteps. The heavy one is on nights. The one who drags his foot is kind, and he leaves the slot open a minute longer than he ought to.'].map((t) => `${t}\n\nYou've got nothing except time. What do you do with it?`),
-  answers: Object.fromEntries(Object.entries(DARK).map(([k, [say, hint, ends]]) => [k, { say, hint, ends }])),
+  answers: Object.fromEntries(Object.entries(DARK).map(([k, [say, hint, ]]) => [k, { say, hint, tells: (s: Stage) => inTheDark(s, k) }])),
   auto: 'arms',
-}, { act: inTheDark });
+});
 /** Every day that he is inside: only the dark has days in it. */
 export function penDaily(c: Ctx) {
   const { w } = c, pen = penOf(w), pl = youIn(w); if (!pen || !pl || w.player.auto || pen.biz === 'auto') return;
@@ -245,13 +245,14 @@ const GATE = new Told('pen_gate', {
     },
   },
   auto: (s) => (s.n('home') >= 0 ? 'home' : 'corner'),
-}, { now: atTheDoor });
+}, atTheDoor);
 const gift = (w: World, n: number) => earn(w, era(w, n), 'an envelope, the day you came home');
 /** Whoever is in his chair, and is still there to be asked to get out of it. */
 const seated = (s: Stage) => s.there('who') && !!s.w.player.corner?.minder;
 const owns = (lo: number, hi = 101) => (s: Stage) => seated(s) && s.n('own') >= lo && s.n('own') < hi;
 /** He gets out of it, one way or another. */
 const rise = ({ w }: Stage) => { w.player.corner!.minder = undefined; };
+const poor = (s: Stage) => purse(s.w) < s.n('price') || undefined;
 const thanks = (s: Stage, t: number) => remember(s.w, s.p('who')!.id, s.you.id, { kind: 'debt', act: 'table_helped', w: t });
 const handsOver = (s: Stage, line: string) => { const kept = s.n('kept'); if (kept) earn(s.w, kept, `${line} ${nm(s.p('who'))}`); };
 const GETS_UP: Outcome = {
@@ -272,7 +273,7 @@ const BACK = new Told('pen_back', {
   answers: {
     ok: { if: (s) => !seated(s), say: 'Sit down', ends: 'You sat down.' },
     pay: {
-      if: seated, say: 'Give {who.him} $\{price}, in front of people', hint: '{who.He}\'d be proud of it.',
+      if: seated, shut: poor, say: 'Give {who.him} $\{price}, in front of people', hint: '{who.He}\'d be proud of it.',
       does: [rise, (s) => { spend(s.w, s.n('price'), `to ${nm(s.p('who'))}, for minding your corner`); thanks(s, 14); handsOver(s, 'handed over by'); }],
       ends: '{who.He} counted it later, where nobody could see.[kept? In the morning there was a cigar box on your table with $\{kept} in it, and no note.|] {who.He}\'d do it again.',
     },
@@ -301,10 +302,7 @@ const BACK = new Told('pen_back', {
     },
   },
   auto: (s) => (s.n('own') >= 35 ? 'share' : 'thank'),
-}, {
-  now: ({ w }, x) => { const m = w.player.corner?.minder; return { own: m?.own ?? 0, kept: Math.round(m?.kept ?? 0) || '', long: m && w.day - m.since > 500 ? 1 : '', price: era(w, 150), who: x.who }; },
-  shut: (s, key) => key === 'pay' && purse(s.w) < s.n('price'),
-});
+}, ({ w }, x) => { const m = w.player.corner?.minder; return { own: m?.own ?? 0, kept: Math.round(m?.kept ?? 0) || '', long: m && w.day - m.since > 500 ? 1 : '', price: era(w, 150), who: x.who }; });
 
 /** He has come in off the pavement, and lives here now. */
 function takeOn(s: Stage) {
@@ -327,7 +325,7 @@ const FRIEND = new Told('pen_friend', {
       ends: '{man.full} came in and stood with {man.his} back to the wall, where {man.he} could see both doors. You were standing there too. It took a minute for either of you to notice.\n\nHe lives on your street now. {man.He}\'d say yes to any post you offered {man.him}.',
     },
     money: {
-      say: 'Give him $\{price} and a train ticket', hint: 'It would square it.',
+      shut: poor, say: 'Give him $\{price} and a train ticket', hint: 'It would square it.',
       does: [(s) => { spend(s.w, s.n('price'), `a train ticket for ${s.x.n}`); deed(s.w, { love: 2 }); }],
       ends: 'He looked at it. “I\'ve got a sister in the country,” he said. “I always said I had. I might go and see if it\'s true.”',
     },
@@ -337,7 +335,7 @@ const FRIEND = new Told('pen_friend', {
     },
   },
   auto: 'work',
-}, { now: ({ w }) => ({ price: era(w, 60) }), shut: (s, key) => key === 'money' && purse(s.w) < s.n('price') });
+}, ({ w }) => ({ price: era(w, 60) }));
 
 /** Every month: the visits and the empty chair while he is in, and after that whoever has got out behind him. */
 export function homeMonthly(c: Ctx) {

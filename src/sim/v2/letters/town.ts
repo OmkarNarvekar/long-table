@@ -18,8 +18,7 @@ import { giveUp } from '../town/questions';
 import { tell as story } from '../town/tales';
 import { myScore, score, small, take } from '../town/trades';
 import { anew, boss, era, isAlive, known, lim, loyalty, me, mine, noise, orgOf, P, pay, skill, v2 } from '../kit';
-import { EVENT, him, letters, Offer, Order, Reckoning, Summons, them, type Stage } from './kit';
-import { bare, Of, Shut, then, TOLD } from './own_high';
+import { asWritten, EVENT, Found, him, letters, Offer, Order, Reckoning, type Stage, Summons, them } from './kit';
 
 type K = keyof typeof CALLED_IN;
 const pledge = (s: Stage) => town(s.w).promises.find((p) => p.id === Number(s.x.p));
@@ -53,56 +52,56 @@ const room = letters({ stamp: 'THE TABLE', art: 'table' });
 
 export const TOWN_LETTERS = [
   street('v2_told_off', {
-    formula: bare(new Reckoning('him')),
-    cast: { to: them(), him: new Of(({ w }, so) => boss(w, w.outfits[Number(so.to)])?.id, true) },
+    formula: asWritten(new Reckoning('him')),
+    cast: { to: them(), him: new Found(({ w }, so) => boss(w, w.outfits[Number(so.to)])?.id, { optional: true }) },
     title: 'You\'ve lost a street',
     words: 'Nobody in {v2_street} had an envelope for your man. They were very nice about it. {v2_taker} from {to} is standing in the road, looking at your place, and measuring it with {v2_thumb} thumb.',
     gone: 'By then there was nobody standing in the road.',
     auto: 'give',
     answers: {
-      give: { is: 'pay', say: 'Give them the keys', hint: 'You lose a place there. It\'s what was decided.', ends: TOLD, does: then((s) => toldOff(s, true)) },
-      keep: { is: 'stand', say: 'Keep it', hint: 'They\'ll have to come and get it, and everybody will know that you were told.', ends: TOLD, does: then((s) => toldOff(s, false)) },
+      give: { is: 'pay', say: 'Give them the keys', hint: 'You lose a place there. It\'s what was decided.', tells: (s) => toldOff(s, true) },
+      keep: { is: 'stand', say: 'Keep it', hint: 'They\'ll have to come and get it, and everybody will know that you were told.', tells: (s) => toldOff(s, false) },
     },
   }),
-  new Shut('v2_called_in', {
+  street('v2_called_in', {
     stamp: 'THE TALK', art: 'street',
-    formula: bare(new Reckoning('who')),
-    cast: { who: new Of(({ w }, so) => town(w).promises.find((p) => p.id === Number(so.p))?.who) },
+    formula: asWritten(new Reckoning('who')),
+    cast: { who: new Found(({ w }, so) => town(w).promises.find((p) => p.id === Number(so.p))?.who) },
     title: '{v2_calledin_title}',
     words: '{v2_calledin}',
     gone: 'He never came back for the answer.',
     auto: 'yes',
     answers: {
-      yes: { is: 'pay', say: '{v2_calledin_yes}', hint: '{v2_calledin_hint}', ends: TOLD, does: then((s) => calledIn(s, 'yes')) },
-      later: { is: 'run', say: '"Ask me next month."', hint: '{who.He}\'ll ask. {who.He}\'ll be less nice about it.', ends: TOLD, does: then((s) => calledIn(s, 'later')) },
-      no: { is: 'deny', say: '"I don\'t remember saying that."', hint: 'You remember. So does {who.he}, and {who.he}\'ll tell people.', ends: TOLD, does: then((s) => calledIn(s, 'no')) },
+      yes: { shut: (s) => (s.x.k === 'money' && s.you.wealth < Number(s.x.sum) ? 'You haven\'t got it.' : undefined), is: 'pay', say: '{v2_calledin_yes}', hint: '{v2_calledin_hint}', tells: (s) => calledIn(s, 'yes') },
+      later: { is: 'run', say: '"Ask me next month."', hint: '{who.He}\'ll ask. {who.He}\'ll be less nice about it.', tells: (s) => calledIn(s, 'later') },
+      no: { is: 'deny', say: '"I don\'t remember saying that."', hint: 'You remember. So does {who.he}, and {who.he}\'ll tell people.', tells: (s) => calledIn(s, 'no') },
     },
-  }, 'yes', 'You haven\'t got it.', (s) => s.x.k === 'money' && s.you.wealth < Number(s.x.sum)),
+  }),
   // ---- the rooms
   room('v2_sent_for', {
-    formula: bare(new Summons('who')),
+    formula: asWritten(new Summons('who')),
     cast: { who: him() },
     title: ['Somebody wants a look at you', 'You\'re to come with them'],
     words: 'Two men in good coats were waiting by your door, and they were very polite about it. {who.full} would like to see you. It was a room with a carpet. {who.He} was eating an egg.\n\n"So you\'re the one," {who.he} said. "I thought you\'d be taller. What is it that you want?"',
     gone: 'Nobody came back for you.',
     auto: 'work',
     answers: {
-      work: { is: 'please', say: '"Work."', hint: 'It\'s true, and it\'s what {who.he}\'d like to hear.', ends: TOLD, does: then((s) => onCarpet(s, 'work')) },
-      left: { is: 'cool', say: '"To be left alone."', hint: '{who.He} may respect it. {who.He} may wonder what you\'re hiding.', ends: TOLD, does: then((s) => onCarpet(s, 'left')) },
-      chair: { is: 'dare', say: '"Your chair, one day."', hint: 'It\'s a risk. Some of them would laugh.', ends: TOLD, does: then((s) => onCarpet(s, 'chair')) },
+      work: { is: 'please', say: '"Work."', hint: 'It\'s true, and it\'s what {who.he}\'d like to hear.', tells: (s) => onCarpet(s, 'work') },
+      left: { is: 'cool', say: '"To be left alone."', hint: '{who.He} may respect it. {who.He} may wonder what you\'re hiding.', tells: (s) => onCarpet(s, 'left') },
+      chair: { is: 'dare', say: '"Your chair, one day."', hint: 'It\'s a risk. Some of them would laugh.', tells: (s) => onCarpet(s, 'chair') },
     },
   }),
   room('v2_brought', {
-    formula: bare(new Summons('who')),
+    formula: asWritten(new Summons('who')),
     cast: { who: him() },
     title: 'You can stand by the wall',
     words: '{who.full} has brought you along. It\'s {v2_where}. You\'re to stand by the wall, and not to touch the food. {v2_custom}\n\nThey were on the third thing when somebody looked round. "What does your friend think?" he said. It was meant as a joke, and then nobody laughed, and they all waited.',
     gone: 'By the time that you got there, he was past asking.',
     auto: 'short',
     answers: {
-      short: { is: 'please', say: 'Say something short and sensible', hint: 'You\'ll be thought sound.', ends: TOLD, does: then((s) => byTheWall(s, 'short')) },
-      true: { is: 'dare', say: 'Tell them what everybody has been too polite to say', hint: 'It\'ll be remembered, one way or the other.', ends: TOLD, does: then((s) => byTheWall(s, 'true')) },
-      nothing: { is: 'cool', say: '"I\'m only here to hold the coats."', hint: 'They\'ll like you. They won\'t think about you.', ends: TOLD, does: then((s) => byTheWall(s, 'nothing')) },
+      short: { is: 'please', say: 'Say something short and sensible', hint: 'You\'ll be thought sound.', tells: (s) => byTheWall(s, 'short') },
+      true: { is: 'dare', say: 'Tell them what everybody has been too polite to say', hint: 'It\'ll be remembered, one way or the other.', tells: (s) => byTheWall(s, 'true') },
+      nothing: { is: 'cool', say: '"I\'m only here to hold the coats."', hint: 'They\'ll like you. They won\'t think about you.', tells: (s) => byTheWall(s, 'nothing') },
     },
   }),
   room('v2_left_out', {
@@ -113,34 +112,34 @@ export const TOWN_LETTERS = [
     gone: 'By the time that you got there, he was past asking.',
     auto: 'swallow',
     answers: {
-      swallow: { say: 'Say nothing', hint: 'They\'ll notice that you said nothing.', ends: TOLD, does: then((s) => leftOut(s, 'swallow')) },
-      ask: { say: 'Go and ask {who.full} why', hint: 'To {who.his} face, with your hat on.', ends: TOLD, does: then((s) => leftOut(s, 'ask')) },
-      sorry: { say: 'Make them sorry', hint: 'Something of theirs could go missing. Everybody will know why.', ends: TOLD, does: then((s) => leftOut(s, 'sorry')) },
+      swallow: { say: 'Say nothing', hint: 'They\'ll notice that you said nothing.', tells: (s) => leftOut(s, 'swallow') },
+      ask: { say: 'Go and ask {who.full} why', hint: 'To {who.his} face, with your hat on.', tells: (s) => leftOut(s, 'ask') },
+      sorry: { say: 'Make them sorry', hint: 'Something of theirs could go missing. Everybody will know why.', tells: (s) => leftOut(s, 'sorry') },
     },
   }),
   // ---- the trades
   street('v2_wanted', {
-    formula: bare(new Offer('who')),
-    cast: { who: new Of(({ w }, so) => town(w).needs.find((y) => y.id === Number(so.need))?.who, true) },
+    formula: asWritten(new Offer('who')),
+    cast: { who: new Found(({ w }, so) => town(w).needs.find((y) => y.id === Number(so.need))?.who, { optional: true }) },
     title: '{v2_wanted_title}',
     words: '{v2_wanted}',
     gone: 'By the time that you had an answer, there was nobody to give it to.',
     auto: 'yes',
     answers: {
-      yes: { is: 'take', say: '"When do you want it?"', hint: 'It goes on your list.', ends: TOLD, does: then((s) => wanted(s, 'yes')) },
-      dear: { is: 'take', say: '"It\'ll cost you half as much again."', hint: '{v2_dear}', ends: TOLD, does: then((s) => wanted(s, 'dear')) },
-      no: { is: 'refuse', say: '"Not for them."', hint: '{v2_refusal}', ends: TOLD, does: then((s) => wanted(s, 'no')) },
+      yes: { is: 'take', say: '"When do you want it?"', hint: 'It goes on your list.', tells: (s) => wanted(s, 'yes') },
+      dear: { is: 'take', say: '"It\'ll cost you half as much again."', hint: '{v2_dear}', tells: (s) => wanted(s, 'dear') },
+      no: { is: 'refuse', say: '"Not for them."', hint: '{v2_refusal}', tells: (s) => wanted(s, 'no') },
     },
   }),
   // ---- the table
   room('v2_ruling', {
-    formula: bare(new Order('who')),
+    formula: asWritten(new Order('who')),
     title: 'The table has decided about you',
     words: '{v2_ruled} They told you to your face, which was correct, and then somebody passed you the bread. They\'re waiting to see what you\'ll do with your hands.',
     auto: 'yes',
     answers: {
-      yes: { is: 'do', say: 'Take a piece of the bread', hint: 'You do as you were told, and you keep your chair.', ends: TOLD, does: then((s) => ruled(s, true)) },
-      no: { is: 'refuse', say: 'Put on your hat', hint: 'You keep the thing, and you lose the table. Nobody there will speak for you again.', ends: TOLD, does: then((s) => ruled(s, false)) },
+      yes: { is: 'do', say: 'Take a piece of the bread', hint: 'You do as you were told, and you keep your chair.', tells: (s) => ruled(s, true) },
+      no: { is: 'refuse', say: 'Put on your hat', hint: 'You keep the thing, and you lose the table. Nobody there will speak for you again.', tells: (s) => ruled(s, false) },
     },
   }),
 ];
