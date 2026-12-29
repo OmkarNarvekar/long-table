@@ -20,7 +20,8 @@ const all = ALL as readonly Shop[];
     const hole = (t: string) => holes.push(`${s.key}: ${t}`);
     if (!s.names.length || !s.stuff || !s.hand) hole('something isn\'t said'); if (!s.hosts.length || s.hosts.some((h) => !VENUE_KINDS[h])) hole('nowhere to keep it');
     if (s.is.some((l) => !LABELS[l])) hole('no such label'); if (new Set(s.ways.map((x) => x.key)).size !== 3) hole('it wants three ways'); if (s.feeds?.some((k) => !SHOPS[k])) hole('it feeds a shop that isn\'t there');
-    if (s.best.some((m) => m < 1 || m > 12)) hole('no such month'); read(s.key, { ...s, stuff: '', hand: '' });
+    const sum = Object.values(s.buys).reduce((a, b) => a + b, 0); if (Math.abs(sum - 1) > 0.001) hole(`its goods come to ${sum}`); if (s.steps.length !== 3 || s.steps.some((x) => !Object.keys(x.lift).length || !Object.keys(x.good).length || !Object.keys(x.bad).length || Object.values({ ...x.good, ...x.bad, ...x.lift }).some((n) => !Number.isFinite(n)))) hole('it wants three things to grow into, each with a good end and a bad one'); if (s.marks.length !== 3 || s.day.orders.length < 2 || s.day.jobs.length !== 4 || s.day.jobs.filter((j) => j.fine).length !== 1) hole('its big day isn\'t whole');
+    if (s.best.some((m) => m < 1 || m > 12)) hole('no such month'); read(s.key, { ...s, stuff: '', hand: '', marks: s.marks.map((m) => m[1]), day: { jobs: s.day.jobs, orders: s.day.orders.map((o) => o[1]) } });
   }
   say(!holes.length, `${ALL.length} shops, nothing left out`, holes.join('; ')); say(new Set(all.map((s) => s.key)).size === ALL.length, 'no two of the same name');
   const idle = Object.keys(LABELS).filter((l) => !all.some((s) => s.is.includes(l as never))); say(!idle.length, 'every label is somebody\'s', idle.join(', '));

@@ -24,6 +24,7 @@ import { outNow } from './out';
 import { connHooks, dropMan, dropPost, hireBar, jobOf, patience, PIT_PAY, pitOf, refusers, runner, stoodLong, street, takeOn, takers, TOLD } from './connected';
 import { first, He, nm } from './text';
 import { ref } from './view';
+import { listAct, listLine, listView, peopleOf } from './lists/list';
 import { frontAct, frontShows, frontView, type FrontAct } from './places/front';
 import type { HouseLine, HousePlan, HouseRow, HousesView, InHandView } from './viewtypes';
 
@@ -170,12 +171,12 @@ export function linksOf(w: World, v: Venue, racket = v.racket): { v: Venue; line
 }
 
 /** What the neighbourhood and the other places do to it. Looked up once, however many months are being worked out. */
-interface Around { out: Set<number>; links: { v: Venue; line: string }[]; rivals: number; month: number }
+interface Around { named?: ReturnType<typeof listLine>; out: Set<number>; links: { v: Venue; line: string }[]; rivals: number; month: number }
 /** The other places in the neighbourhood in the same trade that are still in its way. */
 export const rivalsOf = (w: World, v: Venue): Venue[] => w.venues.filter((q) => q.id !== v.id && q.hood === v.hood && q.racket === v.racket && q.owner !== undefined && !((q.closedUntil ?? 0) > w.day));
 const beaten = (w: World, b: HouseBook | undefined, q: Venue): boolean => (b?.beat?.[q.id] ?? 0) > w.day;
 function around(w: World, v: Venue, out = outNow(w)): Around {
-  return { out, links: v.book?.on ? linksOf(w, v) : [], rivals: v.book?.on ? rivalsOf(w, v).filter((q) => !beaten(w, v.book, q)).length : 0, month: dateOf(w.day).m };
+  return { out, named: v.book?.on ? listLine(w, v) : undefined, links: v.book?.on ? linksOf(w, v) : [], rivals: v.book?.on ? rivalsOf(w, v).filter((q) => !beaten(w, v.book, q)).length : 0, month: dateOf(w.day).m };
 }
 function setupOf(w: World, v: Venue, b: HouseBook, mgr: Person | undefined, at: State, a: Around, pace: number): Setup {
   const n = (k: Post) => { const p = atPost(w, b, k, a.out); return p ? skill(p, POST[k].skill) : 0; };
@@ -200,6 +201,8 @@ export function houseCalc(w: World, v: Venue, b: HouseBook, mgr: Person | undefi
   const on = b.on;
   const level = on && mgr ? stewardOf(mgr) : 0, way = on ? wayOf(mgr) : undefined;
   let wear = 3, care = 3, gain = 1 + (at.cond - 50) / 25, loss = 1, respect = 0, extra = 0;
+  // the ones with names, where the trade lives off people like that
+  const { named } = a; if (on && named) mul(named.label, named.factor, named.tip);
   if (on) {
     if (b.crowd === 'block') { mul(words.crowd.block, 0.94, CROWD.block.hint); heat *= 0.67; gain += 0.6; respect += 0.25; }
     if (b.crowd === 'sport') { mul(words.crowd.sport, v.racket && RACKETS[v.racket].sporting ? 1.15 : 1.06, CROWD.sport.hint); heat *= 1.25; wear *= 1.2; }
@@ -395,17 +398,17 @@ function hisWay(c: Ctx, v: Venue) {
 function letGo(w: World, b: HouseBook) { for (const k of POSTS) dropPost(w, b, k); b.on = false; b.posts = {}; b.at = undefined; b.name = undefined; b.best = 0; b.till = 0; b.auto = undefined; b.goal = undefined; b.sides = undefined; b.term = undefined; }
 /** It has gone to somebody else. The walls stay, and so does whatever was built into them. */
 export function houseLost(w: World, v: Venue) {
-  const p = P(w, v.pit); if (p) dropMan(w, v, p); v.pit = undefined; v.ask = undefined;
+  const p = P(w, v.pit); if (p) dropMan(w, v, p); v.pit = undefined; v.ask = undefined; v.names = undefined;
   const b = v.book;
   if (!b) return;
   letGo(w, b); b.cond *= 0.8; b.reg *= 0.5; b.hist = []; b.log = undefined; b.beat = undefined;
 }
 /** Another trade, another set of people. */
-export function houseTurned(v: Venue) { const b = v.book; if (b) { b.reg *= 0.6; b.name = undefined; b.best = 0; b.crowd = 'any'; b.term = undefined; b.sides = undefined; b.beat = undefined; b.goal = undefined; } }
+export function houseTurned(v: Venue) { const b = v.book; v.names = undefined; if (b) { b.reg *= 0.6; b.name = undefined; b.best = 0; b.crowd = 'any'; b.term = undefined; b.sides = undefined; b.beat = undefined; b.goal = undefined; } }
 
 // ---------------------------------------------------------------- the player's hand on it
 
-export type HouseAct = FrontAct | 'take' | 'leave' | 'back' | 'crowd' | 'post' | 'fit' | 'strip' | 'orders' | 'grow' | 'goal' | 'term' | 'side' | 'night' | 'rival' | 'teach';
+export type HouseAct = FrontAct | 'name' | 'take' | 'leave' | 'back' | 'crowd' | 'post' | 'fit' | 'strip' | 'orders' | 'grow' | 'goal' | 'term' | 'side' | 'night' | 'rival' | 'teach';
 /** It is his to run from now on, on these orders. The posts, the till and whatever is built into it stay as they are. */
 function handOver(c: Ctx, v: Venue, k: Orders) {
   v.book = v.book ? { ...v.book, on: true } : blank(c.w);
@@ -470,6 +473,7 @@ export function houseAct(c: Ctx, id: number, act: HouseAct, key?: string, who?: 
     if ((w.player.ap ?? 0) < hoursFor('take_over_running')) return noHours(hoursFor('take_over_running'));
     spendHours(w, hoursFor('take_over_running'));
     v.book = v.book ? { ...v.book, on: true, auto: undefined, since: w.day, ...(v.book.on ? {} : { back: 1, crowd: 'any' as Crowd }) } : blank(w);
+    peopleOf(w, v)?.begin(c);
     return say(`You went through ${v.name} with a pencil, from the roof to the drains. It's in hand now.`);
   }
   const b = v.book;
@@ -477,6 +481,7 @@ export function houseAct(c: Ctx, id: number, act: HouseAct, key?: string, who?: 
   if (b.auto && act !== 'leave') return 'It is his to run. Take it in hand first.';
   switch (act) {
     case 'shop': case 'shopway': case 'shopshut': return frontAct(c, v, act, say, key);
+    case 'name': return listAct(c, v, key, say);
     case 'leave': { const till = Math.round(b.till), o = w.outfits[v.owner!]; o.cash += till; letGo(w, b); return say(`${cap(v.name)} can look after itself.${till ? ` The $${till.toLocaleString('en-US')} it had put by went to the house.` : ''}`); }
     case 'back': { const n = Number(key); if (!BACK[n]) return 'Not possible.'; b.back = n; return ''; }
     case 'crowd': if (!CROWDS.includes(key as Crowd)) return 'Not possible.'; if (b.crowd !== key) { b.crowd = key as Crowd; b.reg = Math.max(regFloor(b), b.reg - 8); } return '';
@@ -702,7 +707,7 @@ export function inHandView(w: World, id: number): InHandView | undefined {
     id: v.id, name: v.name, hood: w.hoods[v.hood].name, racket: RACKETS[v.racket].label, told: toldOf(w, v.racket), tier: v.tier, on, locked: whyNot(w, v),
     shut: (v.closedUntil ?? 0) > w.day ? `It is padlocked, for about ${weeks(v.closedUntil! - w.day)}. The sums are for when it opens.` : (v.turning ?? 0) > w.day ? `Nothing comes in for about ${weeks(v.turning! - w.day)}, while the work is done. The sums are for after that.` : undefined,
     hands: { used: handsUsed(w).length, max: handsFor(pl) },
-    base: near10(base), take: near10(usual), pct: Math.round(k.take * 100), heat: Math.round(k.heat * pace.heat * frontShows(w, v) * 100), front: frontView(w, v), frontKeeper: v.shop?.who !== undefined && P(w, v.shop.who) ? ref(w, P(w, v.shop.who)!) : undefined, lines: k.lines, pace: v.pace ?? 'steady',
+    base: near10(base), take: near10(usual), pct: Math.round(k.take * 100), heat: Math.round(k.heat * pace.heat * frontShows(w, v) * 100), front: frontView(w, v), names: listView(w, v, base), nameRefs: Object.fromEntries((peopleOf(w, v)?.shown() ?? []).map((p) => [p.id, ref(w, p)])), frontKeeper: v.shop?.who !== undefined && P(w, v.shop.who) ? ref(w, P(w, v.shop.who)!) : undefined, lines: k.lines, pace: v.pace ?? 'steady',
     cond: Math.round(b.cond), reg: Math.round(b.reg), regLabel: words.regulars, till: Math.round(b.till), upkeep: near10(base * k.upkeep),
     trend: { cond: now.cond, reg: now.reg }, year: now.take, net: near10(now.net), past: b.hist.slice(),
     mgr: mgr ? { ref: ref(w, mgr), you: mgr.id === pl.id, pit: mgr.id === v.pit, level, word: STEWARD_LEVELS[level].word, next: level < 3 ? STEWARD_LEVELS[level + 1].at : undefined, xp: Math.floor(houseXp(mgr)), way } : undefined,

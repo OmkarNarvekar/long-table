@@ -6,6 +6,7 @@ import type { HousesView, InHandView } from '../../sim/viewtypes';
 import { Hover, Loading, money, PersonLink, Sheet, T, TraitChip, useNav } from '../components';
 import { useQuery } from '../hooks';
 import { sim } from '../client';
+import { Names } from './Names';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const months = (ms: number[]) => ms.map((m) => MONTHS[m]).join(', ');
@@ -16,7 +17,7 @@ const D_TIP = 'The figure on each choice is what it would change in a month\'s m
 
 interface Choice { key: string | number; label: string; hint: string; on: boolean; d?: number }
 /** A row of choices: what each would be worth on its face, all of them explained on the heading, and the one that stands underneath. */
-function Choices({ head, tip, xs, pick, off }: { head: string; tip: string; xs: Choice[]; pick: (k: string) => void; off?: boolean }) {
+export function Choices({ head, tip, xs, pick, off }: { head: string; tip: string; xs: Choice[]; pick: (k: string) => void; off?: boolean }) {
   const on = xs.find((x) => x.on);
   return (
     <div className="hs-set">
@@ -33,7 +34,7 @@ function Choices({ head, tip, xs, pick, off }: { head: string; tip: string; xs: 
   );
 }
 /** Nought to a hundred, with a mark for the ordinary place and another for where it is heading. */
-function Level({ label, tip, now, then, plain }: { label: string; tip: ReactNode; now: number; then?: number; plain: number }) {
+export function Level({ label, tip, now, then, plain }: { label: string; tip: ReactNode; now: number; then?: number; plain: number }) {
   return (
     <div className="hs-level">
       <Hover tip={tip}><span>{label}</span></Hover>
@@ -114,7 +115,7 @@ function OutFront({ h, off, act }: { h: InHandView; off: boolean; act: (a: House
     </>
   );
 }
-const TABS = [['run', 'How it\'s run'], ['build', 'What\'s in it'], ['front', 'Out front'], ['men', 'The men'], ['street', 'The street'], ['be', 'What it could be']] as const;
+const TABS = [['run', 'How it\'s run'], ['build', 'What\'s in it'], ['names', 'Who pays'], ['front', 'Out front'], ['men', 'The men'], ['street', 'The street'], ['be', 'What it could be']] as const;
 type Tab = typeof TABS[number][0];
 
 export function HouseSheet({ id, onClose }: { id: number; onClose: () => void }) {
@@ -182,7 +183,7 @@ export function Books({ id: first, onClose, onPick }: { id: number; onClose?: ()
                 )}
                 {mine && (
                   <div className="hs-tabs" role="tablist" aria-label="The books">
-                    {TABS.map(([k, l]) => <button key={k} type="button" role="tab" className="btn" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>)}
+                    {TABS.filter(([k]) => k !== 'names' || h.names).map(([k, l]) => <button key={k} type="button" role="tab" className="btn" aria-selected={tab === k} onClick={() => setTab(k)}>{k === 'names' && h.names?.kind === 'loans' ? 'Who owes' : l}</button>)}
                   </div>
                 )}
                 {mine && tab === 'run' && (
@@ -220,6 +221,7 @@ export function Books({ id: first, onClose, onPick }: { id: number; onClose?: ()
                     )}
                   </>
                 )}
+                {mine && tab === 'names' && h.names && <Names key={id} v={h.names} refs={h.nameRefs} off={off} act={(k) => act('name', k)} />}
                 {mine && tab === 'front' && <OutFront h={h} off={off} act={act} />}
                 {mine && tab === 'men' && (
                   <>

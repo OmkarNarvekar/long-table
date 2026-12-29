@@ -30,6 +30,7 @@ import { wireCrews } from './crewletters';
 import { wireHouses } from './houseletters';
 import { wireConnected } from './connletters';
 import { wireFronts } from './places/front';
+import { wireLists } from './lists';
 import { wireCorner } from './corner/letters';
 import { wireFeared } from './fearedletters';
 import { wireGripes } from './gripeletters';
@@ -101,6 +102,7 @@ export function wire() {
   wireHouses();
   wireConnected();
   wireFronts(raise);
+  wireLists(raise);
   wireCorner();
   wireFeared();
   wireSchism();
