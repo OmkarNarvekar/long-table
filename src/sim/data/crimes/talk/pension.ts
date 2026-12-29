@@ -13,8 +13,9 @@ export const pension = new Talk({
   ways: [
     { key: 'loan', label: 'A loan for a hotel in the desert town', hint: 'The hotel is real. Some of the money even goes into it.', skill: 'acumen', roles: ['books'],
       win: [
-        "The fund lent the money for a hotel in the desert town. The hotel was real and some of the money went into it. The rest sat in a bank under a name that is not the family's.",
-        'A board picked for the purpose approved the loan, and the hotel went up in the sun like a wedding cake. The old men of the local never saw it.',
+        { t: "The fund lent the money for a hotel in the desert town. The hotel was real and some of the money went into it. The rest sat in a bank under a name that is not the family's.", not: ['nursing_home', 'building'] },
+        { t: 'A board picked for the purpose approved the loan, and the hotel went up in the sun like a wedding cake. The old men of the local never saw it.', not: ['nursing_home', 'building'] },
+        'The fund lent the money on the strength of a drawing. Some of it went into the building, and the rest went to a bank with a palm tree on its writing paper.',
       ] },
     { key: 'trustees', label: 'The trustees vote the way they are told', hint: 'They were picked for it. They know they were.', skill: 'presence', roles: ['fixer'],
       win: [

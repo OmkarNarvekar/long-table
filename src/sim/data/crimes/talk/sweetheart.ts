@@ -25,8 +25,9 @@ export const sweetheart = new Talk({
       ] },
   ],
   mess: [
-    'A pressman read the contract in the washroom and said something, and the washroom was full of pressmen.',
+    { t: 'A pressman read the contract in the washroom and said something, and the washroom was full of pressmen.', not: ['hotel', 'drivers', 'docks'] },
     'A reporter at the signing asked about the bonus. Nobody answered.',
+    "The president of the local had a new car at the next meeting. He'd parked it round the corner, but it was a small corner.",
   ],
   fail: [
     'The membership read the contract before the signing, every word, and voted it down loud enough to hear in the street.',

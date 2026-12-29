@@ -25,11 +25,13 @@ export const gas = new Talk({
   ],
   mess: [
     'A woman in the line said her coupon had been refused at the very next station, and her husband was an inspector.',
-    'A boy at a gas station told a bar how many coupons the owner kept in the safe.',
+    { t: 'A boy at a gas station told a bar how many coupons the owner kept in the safe.', ways: ['stations'] },
+    { t: 'The ink came off. You could tell who had bought from you by looking at their steering wheels.', ways: ['print'] },
   ],
   fail: [
     'The Office of Price Administration had a man at every pump that week in a plain coat.',
-    'The printer was caught with a plate, a roll of paper and a confession that ran to three pages.',
+    { t: 'The printer was caught with a plate, a roll of paper and a confession that ran to three pages.', ways: ['print'] },
+    'The board changed the colour of the coupon on the Monday and gave nobody any warning, which was the whole idea.',
   ],
   turns: [
     { key: 'sticker', blurb: 'A clerk at the ration board will turn A stickers into B stickers for ten dollars a book, and keeps both kinds in a drawer under his lunch.', odds: 0.04 },

@@ -23,12 +23,14 @@ export const fuel = new Run({
       ] },
   ],
   mess: [
-    'A state auditor noticed that one of the companies had never had a telephone.',
+    { t: 'A state auditor noticed that one of the companies had never had a telephone.', ways: ['chain'] },
     'A truck driver who was paid next to nothing talked to a woman in a bar, and she had a brother in the state tax office.',
+    "An accountant with nothing to do at Christmas added up one page, and then he couldn't stop.",
   ],
   fail: [
-    'The tax people were quicker than anyone counted on, and the first company in the chain became a name on a warrant.',
-    'The stations bought the gasoline, then bought it somewhere cheaper, and a tank farm full of it sat in the rain.',
+    { t: 'The tax people were quicker than anyone counted on, and the first company in the chain became a name on a warrant.', ways: ['chain'] },
+    { t: 'The stations bought the gasoline, then bought it somewhere cheaper, and a tank farm full of it sat in the rain.', ways: ['stations'] },
+    'The refinery wanted paying in advance this time, in full, by a cheque from somebody who existed.',
   ],
   turns: [
     { key: 'dealer', blurb: 'A distributor on {street} has paid no tax on forty million gallons. The books are three companies deep and the third is a dentist.', pay: 1.2 },

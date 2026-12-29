@@ -25,12 +25,14 @@ export const reefer = new Run({
       ] },
   ],
   mess: [
-    'An inspector put his hand on the trailer wall and said it was colder than it ought to be.',
+    { t: 'An inspector put his hand on the trailer wall and said it was colder than it ought to be.', ways: ['wall', 'produce'] },
     'The driver stopped at the wrong place for coffee and talked too long about his cargo.',
+    'Something dripped from the tailgate all the way through {hood}, and a great many cats came out to see what it was.',
   ],
   fail: [
     'The gauge broke, the compressor quit, and a truckload of perishables started to sweat on a hot road. So did the driver.',
-    'The truck was opened at the weigh station for no reason anyone could give, and the false wall had a familiar knock.',
+    { t: 'The truck was opened at the weigh station for no reason anyone could give, and the false wall had a familiar knock.', ways: ['wall'] },
+    'It was the wrong trailer. You opened the doors on four tons of lettuce.',
   ],
   turns: [
     { key: 'fish', label: 'Run it in the fish truck', blurb: 'The fish truck at dawn smells so bad that no inspector in living memory has opened the back. Men have retired on that smell.', odds: 0.03 },
@@ -41,7 +43,7 @@ export const reefer = new Run({
   ],
   more: [
     { title: 'Nine tons of peaches', text: 'The false wall is empty, and nobody looked behind it. That leaves nine tons of peaches, sweating, and ripe by about lunchtime. The driver says the market opens in forty minutes.', ways: [0], opts: [
-      { label: '"Then why are we standing here?"', hint: 'Honest money. You may have to shout.', skill: 'acumen', base: 0.6, ok: { pay: 1.3 }, bad: { pay: 0.95 }, okText: 'You sold the lot off the tailgate by seven. It was the easiest money of the year, and every cent of it was legal, and nobody will believe you.', badText: 'They were over by seven. {street} was slippery for a week.' },
+      { label: '"Then why are we standing here?"', hint: 'Honest money. You may have to shout.', skill: 'acumen', base: 0.6, ok: { pay: 1.3 }, bad: { pay: 0.95 }, okText: 'You sold the lot off the tailgate by seven. It was the easiest money of the year, and every cent of it was legal, and nobody will believe you.', badText: 'You were still there at seven, giving it away. The street was slippery for a week.' },
       { label: '"Take them to the school."', hint: 'What was behind the wall, and a good deed.', ok: { fx: 'mercy' }, okText: 'It came to eleven peaches a child. The nuns have asked you not to do it again.' },
     ] },
   ],

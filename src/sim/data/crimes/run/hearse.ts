@@ -27,11 +27,13 @@ export const hearse = new Run({
   ],
   mess: [
     'A wreath slid off the hearse roof on a corner, and a case of rye showed underneath.',
-    'A mourner cried out at an odd moment, and the priest looked up sharp.',
+    { t: 'A mourner cried out at an odd moment, and the priest looked up sharp.', ways: ['funeral'] },
+    'A bottle broke at the crossing, and a line of men formed up behind the hearse with their hats off, breathing in.',
   ],
   fail: [
-    'A young patrolman at the bridge had lost his grandfather that spring and wished to pay his respects. He asked to see the coffin.',
-    'The undertaker across the road had told the agents, and the agents reached the cemetery the same time as the hearse, carrying spades.',
+    { t: 'A young patrolman at the bridge had lost his grandfather that spring and wished to pay his respects. He asked to see the coffin.', ways: ['funeral', 'dawn'] },
+    { t: 'The undertaker across the road had told the agents, and the agents reached the cemetery the same time as the hearse, carrying spades.', ways: ['funeral', 'gate'] },
+    'There was somebody in the coffin. The undertaker had been told a time and a street, and had got one of them wrong.',
   ],
   turns: [
     { key: 'alderman', label: "Run it in an alderman's hearse", blurb: 'An alderman has died, and his funeral will have two hundred cars and a band. The hearse rides a ton heavier than it should, and nobody is going to say so to a widow.', pay: 1.3, heat: 1 },

@@ -4,7 +4,7 @@ import { Talk } from '../kit';
 export const shylock = new Talk({
   key: 'shylock', label: 'Lend a man the money', noun: 'the loan',
   blurb: 'A man on {street} with a good trade and a bad winter needs two hundred dollars by Friday, and three banks have told him, in three different voices, that he is not the sort they lend to.',
-  cat: 'hustle', from: 1920, to: 2019, pace: 'week', victim: 'civilian',
+  cat: 'hustle', from: 1920, to: 2019, pace: 'week', victim: 'civilian', mark: 'm',
   place: {},
   crew: [0, 1], roles: ['books', 'muscle'], lead: { acumen: 0.6, presence: 0.4 },
   fits: { greedy: 0.06, collegeman: 0.04, cruel: 0.04, merciful: -0.06 },
@@ -30,7 +30,7 @@ export const shylock = new Talk({
   ],
   fail: [
     'He had borrowed from three other men that week, and all three got there before you did.',
-    'The shop was shut and the family gone. The key was under the mat with a note that said nothing at all.',
+    'The house was shut up and the family gone. The key was under the mat with a note that said nothing at all.',
   ],
   turns: [
     { key: 'wedding', label: 'Lend a man the money for a wedding', blurb: "{victim} wants his daughter's wedding to be the best on {street}. The hall, the band and the priest come to more than a year of his wages, and his brother-in-law has already been to see the cake.", pay: 1.1 },

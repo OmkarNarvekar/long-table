@@ -611,7 +611,7 @@ export function feedRival(c: Ctx, cd: Crackdown, o: Outfit, rival: Outfit, by: P
     const theirs = venuesOf(w, rival).filter((v) => v.racket && !(v.closedUntil && v.closedUntil > w.day));
     for (const v of rng.shuffle(theirs).slice(0, 2)) { v.closedUntil = w.day + rng.int(60, 150); v.stash = 0; }
     cd.will = clamp(cd.will - 10);
-    text = `An address in a envelope with no name on it: ${rival.name}'s ${rival.narcotics ? 'heroin' : 'money'}, and where it sleeps. The task force kicked the door in the same week.`;
+    text = `An address in an envelope with no name on it: ${rival.name}'s ${rival.narcotics ? 'heroin' : 'money'}, and where it sleeps. The task force kicked the door in the same week.`;
     const year = yearOf(w.day);
     if (!rc && !lineage(w, cd).includes(rival.id) && lineage(w, cd).length < 3 && ((rival.heat ?? 0) > (o.heat ?? 0) || rng.chance(0.3)) && cd.scalps < cd.appetite * 0.6) {
       divert(c, cd, o, rival);

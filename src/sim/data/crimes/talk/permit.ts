@@ -26,7 +26,7 @@ export const permit = new Talk({
   ],
   mess: [
     'The permit came, but the clerk who stamped it was seen leaving by the back door with his hat low, and a reporter noticed.',
-    'The builder boasted about it at a dinner, and the man at the next table was no friend.',
+    { t: 'The builder boasted about it at a dinner, and the man at the next table was no friend.', not: ['stand', 'church_hall'] },
   ],
   fail: [
     'The permit was refused a third time with a new reason, and the clerk would not look up.',

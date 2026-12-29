@@ -29,8 +29,10 @@ export const fight = new Lean({
     'A reporter at ringside wrote that it was the worst fight he had ever seen. The commission read it.',
   ],
   fail: [
-    'The fighter took the envelope, then looked at his wife in the third row and fought like a lion. He won.',
+    { t: 'The fighter took the envelope, then looked at his wife in the third row and fought like a lion. He won.', ways: ['pay'] },
     'The favourite knocked the nobody out in the first round, as everybody in the district said he would, and the money went down with him.',
+    { t: 'His mother turned out to live on the ground floor.', ways: ['scare'] },
+    { t: "The water went to the wrong corner. The nobody lay down in the second round, smiled at the lamps and wouldn't get up.", ways: ['water'] },
   ],
   turns: [
     { key: 'local_hero', blurb: "The neighbourhood's own boy fights at the Garden on Friday, and a whole street is going to bet its rent on him. That makes it worth a good deal to somebody that he lies down. His mother is bringing a cake.", pay: 1.3, heat: 3 },

@@ -33,8 +33,11 @@ export const track = new BreakIn({
     'A bag split on the cinders, and a good deal of the money went the way of the horses.',
   ],
   fail: [
-    'The track changed how it carried the cash that month. The cash room held ledgers and one very surprised clerk, who offered you a cigar.',
-    'The last race was run an hour early, the crowd went home in the rain, and every guard they had was in that room.',
+    { t: 'The track changed how it carried the cash that month. The cash room held ledgers and one very surprised clerk, who offered you a cigar.', ways: ['after', 'teller'] },
+    { t: 'The last race was run an hour early, the crowd went home in the rain, and every guard they had was in that room.', ways: ['after', 'teller'] },
+    { t: "The deposit went out by the front gate that Saturday, in the steward's own car, with the steward's wife sitting on it.", ways: ['road'] },
+    { t: 'The car on the service road had four policemen in it, going home from the last race and singing. They stopped singing.', ways: ['road'] },
+    'The bags were full of losing tickets. Somebody sweeps them up and saves them for his grandson.',
   ],
   turns: [
     { key: 'derby', label: 'Rob the track on Derby day', blurb: "By the last race on Derby day the whole city has been through {place} and left its savings. The cash room holds a year's profit in canvas bags, and the guards are sunburned and thinking about their suppers.", months: [4, 5], pay: 1.4, heat: 2 },

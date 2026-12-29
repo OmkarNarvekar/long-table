@@ -26,7 +26,8 @@ export const numbers = new Talk({
   ],
   mess: [
     'A runner got picked up with a pocket full of slips. He has been to the station before, and the slips are with the sergeant.',
-    'A number nobody expected came in on a Friday and the bank paid out plenty. The district still talks about it.',
+    { t: 'A number nobody expected came in on a Friday and the bank paid out plenty. The district still talks about it.', ways: ['runners', 'banker'] },
+    { t: 'The number came in thin three Fridays running, and an old man on a stoop had chalked all three of them on the wall.', ways: ['fix'] },
   ],
   fail: [
     "The runners were all picked up on the same morning, and the bank in the back of the grocer's was a counter with nothing on it.",

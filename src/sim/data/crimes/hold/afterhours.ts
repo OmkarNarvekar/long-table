@@ -23,12 +23,15 @@ export const afterhours = new Hold({
       ] },
   ],
   mess: [
-    'A man who never got the password kept knocking until somebody opened, and the neighbours counted every knock.',
+    { t: 'A man who never got the password kept knocking until somebody opened, and the neighbours counted every knock.', ways: ['cellar'] },
     'Somebody sang in the street at four in the morning. A policeman never forgets a song.',
+    { t: 'The printer downstairs came in early and found a trombone on his machine.', ways: ['loft'] },
   ],
   fail: [
-    'The agents came down the steps at eleven with an axe and a cheerful interest in the bottles.',
-    'A dead night. The theatres were dark for a holiday, the swells were all in the country, and the only customers were the band.',
+    { t: 'The agents came down the steps at eleven with an axe and a cheerful interest in the bottles.', ways: ['cellar'] },
+    { t: 'A dead night. The theatres were dark for a holiday, the swells were all in the country, and the only customers were the band.', ways: ['loft'] },
+    { t: "The floor had been passed for paper and not for dancing. At two o'clock the printer could see somebody's shoe.", ways: ['loft'] },
+    "The first customer was the landlord, and he'd only come to find out what the noise was.",
   ],
   turns: [
     { key: 'band', blurb: 'The band from the Rialto finishes at two and has nowhere to go but the back room on {street}. The room fills with people who want to hear the trumpet, and the trumpet wants a drink.', pay: 1.15 },

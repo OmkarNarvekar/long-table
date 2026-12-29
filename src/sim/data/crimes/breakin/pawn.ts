@@ -29,12 +29,17 @@ export const pawn = new BreakIn({
       ] },
   ],
   mess: [
-    'The pawnbroker had a button, and it rang in the next shop, whose owner has a loud voice.',
-    "A woman who'd come to redeem a ring saw all of it, and won't be redeeming it now.",
+    { t: 'The pawnbroker had a button, and it rang in the next shop, whose owner has a loud voice.', ways: ['customer'] },
+    { t: "A woman who'd come to redeem a ring saw all of it, and won't be redeeming it now.", ways: ['customer'] },
+    { t: 'The skylight came down before you did, and it was heard over the organ.', ways: ['sunday'] },
+    { t: 'The clerk wept so hard over the robbery that a detective sat down beside him and asked what was really the matter.', ways: ['clerk'] },
+    'A wedding ring rolled out of the bag and into the gutter. Half the street was on its knees looking for it when the police came round.',
   ],
   fail: [
     'The safe was empty. The pawnbroker had been robbed twice in the spring and had started leaving his money at the bank, like a Christian.',
-    'The back latch was on and the shutters were on, and the pawnbroker sat in the back with a shotgun and nothing to do all night.',
+    { t: 'The back latch was on and the shutters were on, and the pawnbroker sat in the back with a shotgun and nothing to do all night.', ways: ['clerk'] },
+    { t: 'The pawnbroker had a cold and had stayed at home from church. Home was a cot in the back, under the skylight.', ways: ['sunday'] },
+    { t: "He looked at the gun, and then at the price ticket still tied to it. He asked whether you'd care to pledge it.", ways: ['customer'] },
   ],
   turns: [
     { key: 'jewels', blurb: 'Pawnbroker {owner} took in a diamond ring from a woman who cried and a gold watch from a man who did not. Both are in the safe over the weekend, and he has been telling people which one he feels sorry for.', pay: 1.1 },

@@ -27,15 +27,17 @@ export const warehouse = new BreakIn({
     'A dog in the next yard barked the whole time, and his owner has a telephone and nothing else to do.',
   ],
   fail: [
-    "The shipment hadn't come in from the railhead. The warehouse was full of crates of nothing much, and a good deal of it was carried to the truck before anybody found out.",
-    'The foreman changed the lock that morning without a word to anybody, because of a dream his wife had.',
+    { t: "The shipment hadn't come in from the railhead. The warehouse was full of crates of nothing much, and a good deal of it was carried to the truck before anybody found out.", not: ['cold', 'tenant', 'fire_damaged'] },
+    { t: 'The foreman changed the lock that morning without a word to anybody, because of a dream his wife had.', ways: ['key'] },
+    { t: 'The beat patrolman had sore feet, and sat down on the loading dock to rest them. He rested them for two hours.', ways: ['night'] },
+    'Somebody had been there the night before with a bigger truck. There was nothing left on the floor but a shoe.',
   ],
   turns: [
-    { key: 'bonded', blurb: "A bonded shed at {place} holds whisky that has paid its duty and waits for a boat. The night watchman is somebody's uncle, and the somebody is not saying whose.", from: 1934, pay: 1.2 },
-    { key: 'cold', blurb: 'A cold store at {place} has two tons of frozen meat, a broken compressor and a sale on Tuesday. By Tuesday the meat is gravy. Move it Monday.', odds: 0.04, pay: 0.8, heat: -1 },
+    { key: 'bonded', blurb: "{place} holds whisky that has paid its duty and waits for a boat. The night watchman is somebody's uncle, and the somebody is not saying whose.", from: 1934, pay: 1.2 },
+    { key: 'cold', blurb: '{place} has two tons of frozen meat, a broken compressor and a sale on Tuesday. By Tuesday the meat is gravy. Move it Monday.', odds: 0.04, pay: 0.8, heat: -1 },
     { key: 'holiday_stock', blurb: 'Every toy soldier, tin drum and tinsel angel in the city sits in {place} for six weeks before Christmas, and the lock on the door is the same one they bought in 1931.', months: [8, 9, 10], pay: 1.3 },
     { key: 'tenant', blurb: "Somebody rents half of {place} for a business of his own and just brought in forty crates of things he'd rather the landlord didn't see. He's been sweating through his collar all week.", pay: 0.9, heat: -2 },
-    { key: 'fire_damaged', blurb: 'A warehouse at {place} had a small fire last week, and the insurance company has not sent anyone yet. Everything in it is damaged, so cheap, and everything smells of smoke, so nobody asks.', odds: 0.05, pay: 0.8 },
+    { key: 'fire_damaged', blurb: '{place} had a small fire last week, and the insurance company has not sent anyone yet. Everything in it is damaged, so cheap, and everything smells of smoke, so nobody asks.', odds: 0.05, pay: 0.8 },
   ],
   leads: [
     { def: 'truck', chance: 0.35, note: 'The foreman says the load goes out at five on Tuesdays. The driver carries no gun, only a rosary on the mirror and a great deal of faith.' },

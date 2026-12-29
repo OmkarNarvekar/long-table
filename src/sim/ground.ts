@@ -269,10 +269,10 @@ export function applyMark(c: Ctx, job: Job, leader: Person): string | undefined 
   const clean = job.result === 'clean', loud = job.result === 'messy', busted = job.result === 'busted';
   const until = w.day + SEASON;
   if (mark === 'cool' || mark === 'guard' || mark === 'lift') {
-    if (!clean) { v.heat = Math.min(100, v.heat + (busted ? 22 : loud ? 14 : 9)); if (!loud) return `The precinct has written down the name of ${v.name}.`; return `Half the street saw it, and saw it was ${v.name}.`; }
+    if (!clean) { v.heat = Math.min(100, v.heat + (busted ? 22 : loud ? 14 : 9)); if (!loud) return `The precinct has written down the name of ${v.name}.`; return `Half the street saw it, and half the street knows that ${v.name} is yours.`; }
     if (mark === 'cool') { v.heat *= 0.35; addHeat(w, v.hood, -Math.min(10, w.hoodState[v.hood].heat * 0.2)); helpedCool(w, leader, v.hood); return `Nobody is looking at ${v.name} now.`; }
     if (mark === 'guard') { v.guardUntil = until; return `Nobody will try ${v.name} for a while.`; }
-    v.boostUntil = until; return `Trade is up at ${v.name}.`;
+    v.boostUntil = until; return `Word got round, and trade is up at ${v.name}.`;
   }
   if (mark === 'owe') {
     if (clean || (loud && rng.chance(0.3))) { v.owes = { outfit: job.outfit, until: w.day + 150 }; return `The man at ${v.name} says he owes you one. He'd come in with you now, if you asked.`; }

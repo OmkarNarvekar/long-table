@@ -24,12 +24,14 @@ export const guns = new Run({
       ] },
   ],
   mess: [
-    'A customs man in the next lane looked into the back of the car and then very carefully away.',
-    'A crate split on the quay, and the barrel of a rifle caught the lamp.',
+    { t: 'A customs man in the next lane looked into the back of the car and then very carefully away.', ways: ['floor'] },
+    { t: 'A crate split on the quay, and the barrel of a rifle caught the lamp.', ways: ['boat'] },
+    "There was a soldier's name painted inside the lid of the trunk, and he was still in the army.",
   ],
   fail: [
-    'The buyer on the other side did not show. The boat rocked all night in the dark off a beach where nobody lit a lamp.',
+    { t: 'The buyer on the other side did not show. The boat rocked all night in the dark off a beach where nobody lit a lamp.', ways: ['boat'] },
     'A federal man was in the garage that morning with a long list and a short temper.',
+    { t: "The axle broke nine miles short of the border. The floor wasn't the only false thing about that car.", ways: ['floor'] },
   ],
   turns: [
     { key: 'surplus', blurb: 'Army surplus is cheap and nobody asks. A warehouse in the next state sells carbines by the crate, and the sergeant who runs it still salutes the money.', from: 1945, to: 1955, pay: 1.1 },

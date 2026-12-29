@@ -13,6 +13,7 @@ import { addHeat as hoodHeat } from './street';
 import { addEvidence, addOutrage } from './law';
 import { caseOf, crackdownOn, feedable, feedRival, witnessesOf } from './crackdown';
 import { isHiding } from './war';
+import { streetOf } from './jobs';
 import { releaseFromPrison } from './prison';
 
 const clamp = (n: number, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, n));
@@ -177,11 +178,11 @@ export function teachWarWork() {
   });
 
   atWar(JOB.war_hold, {
-    after: ({ c, w, rng, job, leader, crew, ok, en, push }) => {
+    after: ({ c, w, rng, job, leader, crew, ok, en, v, push }) => {
     if (ok) {
       push(job.hood, 25);
       for (const x of crew) remember(w, x.id, leader.id, { kind: 'bond', act: 'held_the_line', w: 8 });
-      return `By the end of the month ${en?.name ?? 'they'} had stopped walking their men down ${w.venues.find((q) => q.hood === job.hood)?.street ?? 'the avenue'}.`;
+      return `By the end of the month ${en?.name ?? 'they'} had stopped walking their men down ${v?.street ?? streetOf(w, job.hood)}.`;
     }
     const enemyMen = en ? members(w, en).filter((m) => !isInside(w, m) && m.id !== w.player.charId) : [];
     const victim = crew.length ? rng.pick(crew) : undefined;
@@ -192,7 +193,7 @@ export function teachWarWork() {
   });
 
   atWar(JOB.war_drive, {
-    after: ({ c, w, rng, o, ok, war, en, esteem }) => {
+    after: ({ c, w, rng, leader, o, ok, war, en, esteem }) => {
     if (!ok) return '';
     const op = w.ops.find((x) => !x.done && x.outfit === o.id && x.war === war.id && x.kind === 'hit');
     if (op) op.progress += 60;
@@ -202,7 +203,7 @@ export function teachWarWork() {
       if (shooter && targets.length) { const op2 = startOp(c, o, 'hit', shooter, { target: rng.pick(targets).id, war: war.id }); if (op2) op2.progress = 60; }
     }
     esteem(10, 'drove_for_me');
-    return 'The shooters came back, and so did you.';
+    return `The shooters came back, and so did ${leader.id === w.player.charId ? 'you' : first(leader)}.`;
     },
   });
 
@@ -244,7 +245,7 @@ export function teachWarWork() {
       if (v) { job.venue = v.id; job.hood = v.hood; }
     },
     after: ({ w, rng, job, leader, o, ok, cd, inv, esteem }) => {
-    if (!ok) { if (inv && inv.phase !== 'closed') addEvidence(inv, 'financial', leader.id, rng.int(4, 8), w.day, 'ledgers found in the trunk of a car'); cd.will = clamp(cd.will + 3); return 'The task force found the ledgers anyway, and your name in the trunk with them.'; }
+    if (!ok) { if (inv && inv.phase !== 'closed') addEvidence(inv, 'financial', leader.id, rng.int(4, 8), w.day, job.approach === 'trunk' ? 'ledgers found in the trunk of a car' : 'ledgers found in the raid'); cd.will = clamp(cd.will + 3); const whose = leader.id === w.player.charId ? 'your' : `${first(leader)}'s`; return job.approach === 'trunk' ? `The task force found the ledgers anyway, and ${whose} name in the trunk with them.` : `The task force found the ledgers anyway, with ${whose} name in the margin.`; }
     let n = 0;
     if (inv) for (const e of inv.evidence) if (!e.lost && (e.kind === 'financial' || e.kind === 'physical') && n < 2) { e.lost = true; e.what += ' (the books went missing)'; n++; }
     cd.warned ??= {};

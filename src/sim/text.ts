@@ -668,7 +668,7 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     showed_mercy: `${doer} showed ${vref} mercy in ${yr}, when ${he(subj)} did not have to, and went home and was quiet at dinner.`,
     took_rent: `${doer} took what ${vsub} had, and took it hard, in ${yr}, down to the clock off the wall.`,
     stood_by_me: `${doer} stood by ${vref} when a job went wrong, in ${yr}, and drove the car with one wheel on the curb.`,
-    drove_for_me: `${doer} drove ${vref} out of trouble in ${yr}, at a speed the Ford had never known.`,
+    drove_for_me: `${doer} drove for ${vref} in ${yr}, and never once asked where.`,
     // the deniables
     pulled_in: `${doer} pulled ${vref} into ${his(subj)} business in ${yr}, on a handshake and a promise about Christmas.`,
     cut_loose: `${doer} cut ${vref} loose in ${yr}, when ${you ? 'you were' : he(holder) + ' was'} no more use to ${him(subj)}.`,

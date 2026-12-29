@@ -28,7 +28,8 @@ export const bid = new Talk({
   ],
   fail: [
     'A new man at the city had been told to look at every bid. He looked at every one, and he was not a man you could tell anything.',
-    'One of the six companies refused to join the club, bid low, meant it, and won.',
+    { t: 'One of the six companies refused to join the club, bid low, meant it, and won.', ways: ['club'] },
+    { t: "The inspector found problems with every one of the bids, yours first. He was very thorough once he'd started.", ways: ['inspector'] },
   ],
   turns: [
     { key: 'bridge', blurb: 'The city is putting a bridge approach out to bid, and the concrete companies have a very comfortable arrangement among themselves. They share a golf club. None of them can play.', pay: 1.3 },

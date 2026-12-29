@@ -14,11 +14,11 @@ export const knockoffs = new Run({
   ways: [
     { key: 'container', label: 'Buy a container, label it, and move it fast', hint: 'Bulk and speed. The port is full of men who can see one thing and not another.', skill: 'acumen', roles: ['books'],
       win: [
-        'A container, a label and a quick move. The port was full of men who could see one thing and not another, and the shipment was on its way to the swap meets before the paper dried.',
+        { t: 'A container, a label and a quick move. The port was full of men who could see one thing and not another, and the shipment was on its way to the swap meets before the paper dried.', not: ['films'] },
       ] },
     { key: 'loft', label: 'A loft with a dozen sewing machines', hint: 'Cheaper cloth and a closer market. The women sew for a dollar an hour and ask no questions.', skill: 'cunning', odds: 0.03, pay: 1.1, heat: 3,
       win: [
-        'A dozen sewing machines in a loft, women sewing for a dollar an hour and asking no questions. The goods were stitched and shipped by the end of the month.',
+        { t: 'A dozen sewing machines in a loft, women sewing for a dollar an hour and asking no questions. The goods were stitched and shipped by the end of the month.', not: ['films', 'watches', 'perfume'] },
       ] },
     { key: 'meet', label: 'Move them through the swap meets', hint: 'Slow, and in cash. The stallholders are happy to be told it is a reproduction.', skill: 'presence', odds: 0.02, heat: -2,
       win: [
@@ -26,19 +26,21 @@ export const knockoffs = new Run({
       ] },
   ],
   mess: [
-    "A customs inspector looked into the container, then into the manifest, then into the leader's eyes.",
+    { t: "A customs inspector looked into the container, then into the manifest, then into the leader's eyes.", ways: ['container'], not: ['films'] },
     'A woman at a swap meet held one up to the light and said, in a clear voice, that it was not the real thing.',
+    'The name had one letter wrong, and a schoolteacher noticed it.',
   ],
   fail: [
-    'The container was seized at the port on a tip, forty thousand pieces and a lawyer from the brand in a very good coat.',
+    { t: 'The container was seized at the port on a tip, forty thousand pieces and a lawyer from the brand in a very good coat.', ways: ['container'], not: ['films'] },
     'The market had fifty other sellers that week with the same goods, and by Friday the price had fallen to nothing.',
+    'The brand had sent two young men with a camera, and they bought one of everything.',
   ],
   turns: [
-    { key: 'watches', blurb: 'A container of watches with the right name on the dial sits in the port under a customs seal. The man in the office is a friend, and he likes the look of one on his wrist.', pay: 1.2 },
-    { key: 'perfume', blurb: 'A shipment of perfume in the right bottle and the wrong contents waits in a warehouse near {street}. It smells like a bus station in a dress.', odds: 0.03 },
+    { key: 'watches', blurb: 'A container of watches with the right name on the dial sits in the port under a customs seal. The man in the office is a friend, and he likes the look of one on his wrist.', pay: 1.2, win: [{ t: "They keep very good time until about Thursday, and by Thursday they'd all been sold.", ways: ['loft'] }] },
+    { key: 'perfume', blurb: 'A shipment of perfume in the right bottle and the wrong contents waits in a warehouse near {street}. It smells like a bus station in a dress.', odds: 0.03, win: [{ t: 'The bottles were right. By the time that anybody got home and took the stopper out, you were in another street.', ways: ['loft'] }] },
     { key: 'sneakers', label: 'Move the knock-off sneakers', blurb: 'Every child in {hood} wants the sneakers. They cost two hundred dollars in the shops and forty in a container from overseas, and the children cannot tell, or will not.', from: 1980, pay: 1.1 },
     { key: 'tourists', blurb: 'The tourists come through {street} in July with their cameras, their cash and an appetite for a bargain. They will buy a gold watch off a man with no shirt.', months: [5, 6, 7], pay: 1.25 },
-    { key: 'films', label: 'Move the knock-off films', blurb: 'A man in a loft on {street} has a hundred machines that can copy a film overnight. The film is not even in the cinemas yet, and he sells it with the popcorn.', from: 1998, pay: 1.3, heat: 2 },
+    { key: 'films', label: 'Move the knock-off films', blurb: 'A man in a loft on {street} has a hundred machines that can copy a film overnight. The film is not even in the cinemas yet, and he sells it with the popcorn.', from: 1998, pay: 1.3, heat: 2, win: [{ t: 'A hundred machines ran all night, and by Friday the whole of {hood} knew how it ended.', ways: ['container', 'loft'] }] },
   ],
   more: [
     { title: 'The real shop', text: "Every bag has gone. The woman who has the real shop on the avenue, the one with the doorman, has been to see the man at the swap meet. She can't tell them apart either. She would like three hundred.", opts: [

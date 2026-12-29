@@ -25,12 +25,17 @@ export const jury = new Lean({
       ] },
   ],
   mess: [
-    'The verdict came in, but a juror told his wife, his wife told her sister, and her sister told the newspaper.',
+    { t: 'The verdict came in, but a juror told his wife, his wife told her sister, and her sister told the newspaper.', ways: ['foreman', 'drum'] },
     'The judge stared at the jury a full minute after the verdict, the way a man stares at a stopped clock.',
+    { t: "The witness forgot his own name as well, which was more than he'd been asked for, and the judge wrote that down.", ways: ['forget'] },
   ],
   fail: [
-    'The foreman turned out to be a man of principle, which nobody had mentioned. He stood up in the jury room and said so for two hours.',
-    'A clerk who disliked the family changed the drum that morning, and the twelve called were twelve nobody knew.',
+    { t: 'The foreman turned out to be a man of principle, which nobody had mentioned. He stood up in the jury room and said so for two hours.', ways: ['foreman'] },
+    { t: 'A clerk who disliked the family changed the drum that morning, and the twelve called were twelve nobody knew.', ways: ['drum'] },
+    { t: "The foreman's brother-in-law wasn't speaking to him, on account of a ladder.", ways: ['foreman'] },
+    { t: 'The clerk read the wrong drum. Somewhere down the hall a man was let off for bigamy.', ways: ['drum'] },
+    { t: 'The witness remembered everything. He remembered you, too, and pointed.', ways: ['forget'] },
+    'There was a mistrial over a sandwich, and the whole business was put off until the autumn, with a new jury.',
   ],
   turns: [
     { key: 'cousin', blurb: 'A cousin of the family is on trial for assault. The man he hit has a brother on the force, and the brother plans to sit in the front row and chew gum.', odds: -0.02 },
