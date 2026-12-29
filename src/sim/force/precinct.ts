@@ -4,7 +4,8 @@
 //
 // A house may come to terms with a captain. He says what he takes and what he won't have. Keep to it and the phone rings
 // before the wagons. Break it three times and he is worse than a stranger, because he knows where everything is.
-import { connHooks, frontHelp } from '../connected';
+import { frontHelp } from '../connected';
+import { afterRaid } from '../places/raided';
 import { yearOf } from '../calendar';
 import type { ForceRule, Hold, Outfit, Person, Precinct, Seat, Venue } from '../types';
 import { has, isAlive, isInside, P, remember, skill, type Ctx } from '../world';
@@ -168,7 +169,7 @@ export function raidOn(c: Ctx, s: Seat, o: Outfit, places: Venue[], how: { days?
   for (const v of places) {
     const [lo, hi] = how.days ?? [30, 90];
     v.closedUntil = Math.max(v.closedUntil ?? 0, w.day + Math.round(rng.int(lo, hi) * (v.book?.fit.includes('steel') ? 0.5 : 1) * frontHelp(w, v)));
-    connHooks.raided?.(c, v);
+    afterRaid(c, v);
     seized += v.stash; v.stash = 0;
     if (v.book?.till) { const n = Math.round(v.book.till * (v.book.fit.includes('safe') ? 0.25 : 0.5)); seized += n; v.book.till -= n; } v.heat *= 0.35;
     const cut = Math.round(Math.min(Math.max(0, o.cash), 260 * v.tier) * 0.5);

@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import type { honestView } from '../../../sim/v2/honest/honest';
 import { Hover, Linked, Loading, money, PersonLink, Portrait, typo, useNav } from '../../components';
 import { Acts, cap, Card, count, Gauge, Log, Tabs, usePage, useTab, W, type Row } from '../bits';
+import { Back } from './Back';
 
 type V = NonNullable<ReturnType<typeof usePage<NonNullable<ReturnType<typeof honestView>>>>>;
 type Tab = 'shop' | 'sunday' | 'envelope' | 'hands';
@@ -66,6 +67,7 @@ function Shops({ v }: { v: V }) {
           </div></div>
           <p className="small ink2">Prices: {s.price.toLowerCase()}. Goods: {s.goods.toLowerCase()}. Wages: {s.wage.toLowerCase()}.{s.ups.length ? ` You've added ${s.ups.map((u) => u.charAt(0).toLowerCase() + u.slice(1)).join(', ')}.` : ''} It would sell for about {money(s.worth)}.</p>
           <Acts list={s.acts} refs={v.refs} art="door" />
+          {s.back && <Back b={s.back} refs={v.refs} />}
         </section>
       );
     })}

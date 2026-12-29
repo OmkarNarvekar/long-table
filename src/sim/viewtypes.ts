@@ -503,6 +503,8 @@ export interface InHandView {
   id: number; name: string; hood: string; racket: string; told: string; tier: number; on: boolean; locked?: string; shut?: string;
   hands: { used: number; max: number };
   base: number; take: number; pct: number; heat: number; lines: HouseLine[]; pace: 'quiet' | 'steady' | 'squeeze';
+  /** What stands in front of it, or could. */
+  front: import('./places/front').FrontView; frontKeeper?: PersonRef;
   cond: number; reg: number; regLabel: string; till: number; upkeep: number;
   trend: { cond: number; reg: number }; year: number[]; net: number; past: number[];
   mgr?: { ref: PersonRef; you: boolean; pit: boolean; level: number; word: string; next?: number; xp: number; way?: string };

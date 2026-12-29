@@ -16,6 +16,7 @@ import { outNow } from './out';
 import { earsIn } from './watch';
 import { first, He, nm } from './text';
 import { ref } from './view';
+import { frontShows } from './places/front';
 import { houseFactors, houseLost, housesMonthly, houseTurned, watched } from './house';
 
 export type PlaceSetting = 'pace' | 'racket' | 'mind' | 'drop' | 'callin';
@@ -42,7 +43,7 @@ export function placeFactors(w: World, v: Venue, mgr: Person | undefined): { tak
   return {
     take: p.take * ((v.boostUntil ?? 0) > w.day ? LIFT : 1) * h.take,
     // a man who talks draws eyes to the place he stands in, and a quiet one does not
-    heat: h.heat * p.heat * (mgr ? 1 + (7 - skill(mgr, 'discretion')) / 30 : 1.1),
+    heat: h.heat * p.heat * frontShows(w, v) * (mgr ? 1 + (7 - skill(mgr, 'discretion')) / 30 : 1.1),
   };
 }
 /** Does the man who runs it keep some back? Only in the player's outfit, where somebody might look at the figures. */
@@ -219,7 +220,7 @@ function callIn(c: Ctx, v: Venue, pl: Person, o: Outfit): string {
 }
 
 /** A place that changes hands starts clean. */
-export function clearPlace(w: World, v: Venue) { houseLost(w, v); v.pace = undefined; v.turning = undefined; v.guardUntil = undefined; v.boostUntil = undefined; v.weak = undefined; v.owes = undefined; v.skim = undefined; v.won = undefined; }
+export function clearPlace(w: World, v: Venue) { houseLost(w, v); v.pace = undefined; v.turning = undefined; v.guardUntil = undefined; v.boostUntil = undefined; v.weak = undefined; v.owes = undefined; v.skim = undefined; v.won = undefined; v.shop = undefined; }
 
 /** Monthly: an underboss who has been given the street runs the hot places quietly and the rest as they are. */
 export function groundMonthly(c: Ctx) {
