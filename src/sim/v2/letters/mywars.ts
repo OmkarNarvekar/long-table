@@ -36,7 +36,7 @@ export const MYWAR_LETTERS = [
       give: { is: 'own', if: (s) => s.n('by') !== s.you.id, say: 'Give them {by.full}', hint: 'It ends there. Everybody who ever worked for you will know that you did it.', does: [answered('give')], ends: 'You did not say {by.his} name. You looked at the door that {by.he} was behind. {by.full} came out when {by.he} was called, and asked if {by.he} should bring a coat.' },
       pay: { is: 'pay', say: 'Pay: {price}, and a place of theirs to choose', hint: 'Expensive, and it is over, mostly.', does: [answered('pay')], ends: 'They counted it on the billiard table. The man picked up his hat, and it was heavier.' },
       deny: { is: 'deny', say: `"It wasn't us."`, hint: 'Somebody else may be blamed for it. Or they may find out that you lied, too.', does: [answered('deny')], ends: 'You swore. The man looked at you for a long time, and then he looked round the room at everybody else.' },
-      stand: { is: 'stand', say: `"{by.He}'s ours, and {by.he} stays ours."`, hint: [['people of his own', 'Your own people will love you. It is a war.'], ['!people of his own', 'It is a war.']], does: [answered('stand')], ends: `Their man picked up his hat and put it on. "I said that to my wife," he said. "I said, {you.he}'ll say that." {by.full} hasn't been able to speak since.` },
+      stand: { is: 'stand', say: `[whose:you?"I'm not going anywhere."|"{by.He}'s ours, and {by.he} stays ours."]`, hint: [['people of his own', 'Your own people will love you. It is a war.'], ['!people of his own', 'It is a war.']], does: [answered('stand')], ends: `Their man picked up his hat and put it on. "I said that to my wife," he said. "I said, {you.he}'ll say that." [whose:you?Nobody in the room has looked at you since|{by.full} hasn't been able to speak since].` },
     },
   }),
   letter('v2_mine', {
@@ -72,7 +72,7 @@ export const MYWAR_LETTERS = [
       over: note(({ w }, so) => v2(w).feuds.find((q) => q.id === Number(so.f))?.over ?? 'something'),
     },
     title: 'The two of you have been sent for',
-    words: '{boss.full} has had enough. [sides:two?So has the other one. They are sitting side by side, which you had not seen before|{boss.He} is sitting behind the desk with {boss.his} coat on], and there are two chairs in front of them. {foe.full} is in one already. It began about {over}, and nobody in the room can say how that turned into this.',
+    words: '{boss.full} has had enough. [sides:two?So has the other one. They are sitting side by side, which you had not seen before|{boss.He} is sitting behind the desk with {boss.his} coat on], and there are two chairs in front of [sides:two?them|{boss.him}]. {foe.full} is in one already. It began about {over}, and nobody in the room can say how that turned into this.',
     auto: 'shake',
     answers: {
       shake: { is: 'do', say: 'Shake {foe.his} hand', hint: 'It is over. Whoever was ahead stays ahead.', does: [(s) => settle(s)], ends: '{foe.His} hand was wet. So was yours. They made the two of you share a car home.' },

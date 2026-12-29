@@ -148,7 +148,7 @@ export const classLine = (w: World, id: number) => { const p = w.people[id], g =
 
 // ------------------------------------------------------------------ months
 
-const WHY_JOIN: [string, string][] = [['hungry', 'He has eaten once since Sunday, and says so before you ask.'], ['hiding', 'He would rather not say which street he has come from.'], ['trouble', 'He saw you come off a roof last month and has thought about nothing else.'], ['sent', 'He is very well fed for a boy with a paper bag.'], ['home', 'His father has married again.']];
+const WHY_JOIN: [string, string][] = [['hungry', 'He has eaten once since Sunday, and says so before you ask.'], ['hiding', 'He would rather not say which street he has come from.'], ['trouble', 'He saw you come off a roof last month and has thought about nothing else.'], ['sent', 'He is very well fed for somebody with a paper bag.'], ['home', 'His father has married again.']];
 const CRATE = ['a rolled painting of a cow', 'nine ledgers with a ribbon round them', 'eleven pistols in grease', 'a christening robe, wrapped round four hundred gold coins', 'a box of letters from a lady, and he has numbered them'];
 function months(c: Ctx) {
   const { w, rng } = c, g = v2(w).small, p = me(w), o = mine(w);

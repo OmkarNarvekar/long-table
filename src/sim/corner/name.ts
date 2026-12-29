@@ -90,7 +90,7 @@ export function ride(c: Ctx, how: string): string {
   if (how === 'talk' && rng.chance(rideOdds(w, 'talk'))) { deed(w, { friends: 10, reach: 6, fear: 4 }); return 'You talked from the bridge to the gasworks. You talked about his brother. The driver pulled over and sat with his hands on the wheel, and then he took you home. He\'ll say that you got away. You owe him a good deal, and he knows how much.'; }
   if (how === 'run' && rng.chance(rideOdds(w, 'run'))) { deed(w, { reach: 5, fear: 3, self: 4 }); manHeat(pl, 4); return 'You went over a wall and through somebody\'s washing. They drove round for an hour with the windows down, calling your name quite nicely. You\'ve still got a pillowcase.'; }
   scar(how === 'in' ? 32 : 45); deed(w, { fear: 10, reach: 5, family: how === 'in' ? 4 : -4 }); pl.standing = Math.min(100, pl.standing + (how === 'in' ? 5 : 2));
-  return `${how === 'in' ? 'You got in, and nobody said anything until the river.' : 'It didn\'t work, and it made them angry.'} They did it on a beach with their coats off. You were told that you were a clever boy, and that clever boys wait. Then they left you there, and you walked eleven miles. There's a mark on your face that people will ask about once. ${old ? `${nm(old)} sent soup.` : 'Somebody sent soup.'}`;
+  return `${how === 'in' ? 'You got in, and nobody said anything until the river.' : 'It didn\'t work, and it made them angry.'} They did it on a beach with their coats off. You were told that you were a clever ${pl.sex === 'f' ? 'girl, and that clever girls' : 'boy, and that clever boys'} wait. Then they left you there, and you walked eleven miles. There's a mark on your face that people will ask about once. ${old ? `${nm(old)} sent soup.` : 'Somebody sent soup.'}`;
 }
 
 /** Who would go with him if he walked. */
@@ -144,7 +144,7 @@ export function applyFall(c: Ctx, t: TypeKey, key: string): string {
   if (!o) return '';
   if (o.cost) { if (o.cost > 0) spend(w, Math.min(Math.max(0, pl.wealth), era(w, o.cost)), low(TYPES[t].fall.title)); else earn(w, era(w, -o.cost), low(TYPES[t].fall.title)); }
   deed(w, o.deed); if (o.standing) pl.standing = lim(pl.standing + o.standing, 0, 100); if (o.heat) manHeat(pl, o.heat); if (o.sus) k.env.sus = lim(k.env.sus + o.sus, 0, 100);
-  return o.out;
+  return pl.sex === 'f' ? o.out.replace('a good boy', 'a good girl') : o.out;
 }
 const low = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 export { say };

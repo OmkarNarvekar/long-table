@@ -29,7 +29,7 @@ export const COVER_LETTERS = [
     auto: (s) => (s.you.wealth > era(s.w, askOf(s.x.a).cost ?? 0) * 4 ? 'yes' : 'no'),
     answers: {
       yes: {
-        is: 'help', say: ASKS_C.map((a): [string, string] => [`a:${a.key}`, `${card(a.yes[0])}${a.cost ? ': ${cost}' : ''}`]), hint: each((a) => a.yes[1]), cost: 'cost', booked: 'something for {who.name}',
+        is: 'help', say: ASKS_C.map((a): [string, string] => [`a:${a.key}`, `${card(a.yes[0])}${a.cost ? ': {cost}' : ''}`]), hint: each((a) => a.yes[1]), cost: 'cost', booked: 'something for {who.name}',
         does: [(s) => { const a = askOf(s.x.a), f = theFriend(s); f.load = lim(f.load - a.eases); f.warm = lim(f.warm + a.warms); a.does?.(zOf(s.c), f); }, new Owes('who', 'v2_cover_saw', 14)],
         ends: each((a) => a.ends),
       },
