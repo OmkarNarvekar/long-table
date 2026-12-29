@@ -51,6 +51,8 @@ export const WORDS = {
   backthird: w('The third', 'Whoever has the street takes a third of anything like that. They don\'t ask. They\'d have heard about it anyway.'),
   shophands: w('Who works here', 'They get better at it every year that they stay. Pay them badly and they go, and take that with them.'),
   cleanshop: w('Clean money', 'It comes with a receipt. Nobody will ever ask where it came from, and you can buy anything with it in daylight.'),
+  hsorder: w('Their orders', 'What you\'ve told whoever runs it. They do the hiring, the buying, the prices and the rest without asking you, and take on big orders by themselves. The better they are, the more they get round to.', 'You\'re still asked about anything that can\'t be undone.'),
+  hstill: w('Put by', 'A share of every good month stays in the shop, and pays for whatever they do to it. You get it back if you take the shop back.'),
   hsother: w('Everything else', 'Vans, lamps, and the other things that you\'ve added. Every shop after the first also takes a little of what all of them sell, because nobody can look after them all.'),
   hsjobs: w('Five jobs', 'The work, the counter, the round, the buying and the books. Each goes by something different in a person. If you don\'t choose, they sort it out themselves, and not badly.', 'Press somebody\'s job to give them another. A second pair of hands at the same job is worth less than half of the first.'),
   hsfrom: w('Who sends it', 'Everybody who sells to you is good at something. One is cheap, one never fails, and one has the best of it. Whoever you leave will hear about it.'),

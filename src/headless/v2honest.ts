@@ -141,4 +141,13 @@ console.log(Object.entries(seen).filter(([k]) => !k.includes(':') && !k.includes
     x.shops[0].trade = 'ice'; w.day = Math.round((1953.5 - 1900) * 365.25); comb('page', h.query({ q: 'ext', page: 'honest' } as never)); w.player.ap = 9; const t = offer(z(), 'hs.turn', x.shops[0].id); comb('hs.turn', [t, perform(ctxOf(w), t.key, t.subs?.[0]?.key)]); if (x.shops[0].trade === 'ice') no(`it wouldn't turn: ${t.block}`);
   }
 }
+// a shop that's left to somebody: it keeps its people, does something with the money, and doesn't ask him about every sack of flour
+for (const k of ['build', 'earn', 'quiet']) {
+  const h = new SimHost(); h.command({ c: 'new', opts: { seed: seed + 9, path: 'shop' } } as never); const w = h.w!, z = () => zOf(ctxOf(w)); w.player.ap = 6; w.pending = []; me(w).wealth += 1500;
+  const o = offer(z(), 'ho.orders', honestOf(w)!.shops[0].id); comb('ho.orders', [o, perform(ctxOf(w), o.key, k)]); const s = honestOf(w)!.shops[0], asked: Record<string, number> = {}; if (s.keeper === undefined) no('nobody was found to run it');
+  const all: string[] = [], began = w.day; for (let i = 0; i < 900 && w.day - began < 6 * 365; i++) { for (const d of w.pending) if (d.kind.startsWith('v2_h')) asked[d.kind] = (asked[d.kind] ?? 0) + 1; w.pending = []; w.player.talk = undefined; h.step(3); for (const x of s.done ?? []) if (!all.includes(x.t)) all.push(x.t); }
+  comb('page', h.query({ q: 'ext', page: 'honest' } as never)); comb('what they did', all.map((t) => `${t}.`)); if (!honestOf(w)!.shops.includes(s)) no(`told to ${k}, they lost the shop`); else if (asked.v2_h_order) no('a big order still came to him'); if (s.hands.length < 1) no('it lost its people');
+  console.log(`left to somebody (${k}): ${s.name}, a ${s.trade}, ${Math.round(s.custom)} homes, name ${Math.round(s.name_)}, grown ${s.grown ?? 0}, ${s.ups.length} added, ${s.books.at(-1)?.net} a month, ${s.till ?? 0} put by. ${all.slice(-6).join('; ')}`);
+  if (!all.length) no('they never did anything'); const b = offer(z(), 'ho.orders', s.id); w.player.ap = 6; comb('ho.orders back', perform(ctxOf(w), b.key, 'back')); if (s.orders || s.keeper !== undefined) no('he can\'t have it back');
+}
 bad += report(slips); process.exit(bad ? 1 : 0);

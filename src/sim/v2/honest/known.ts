@@ -77,23 +77,24 @@ export function knownMonth(c: Ctx, s: ShopV2) {
   const { w, rng } = c, h = honestOf(w)!, t = s.trying;
   if (t) {
     const x = s.hands.find((q) => q.id === t.by); if (!x) { s.trying = undefined; jotShop(w, `Whoever was working on ${markOf(s, t.k)[0]} has gone.`); }
-    else { t.done += 9 + x.craft * 0.2 + (s.goods === 2 ? 7 : 0) + rng.int(0, 6); if (t.done >= 100) { s.trying = undefined; s.known = { k: t.k, by: t.by, fame: 10, since: w.day }; const [mark, line] = markOf(s); jotShop(w, `${cap(mark)} is on sale at ${s.name}.`); if (!w.player.auto) director.bring(c, 'v2_h_mark', { who: t.by, shop: s.id, mark, line, place: s.name }, true); } }
+    else { t.done += 9 + x.craft * 0.2 + (s.goods === 2 ? 7 : 0) + rng.int(0, 6); if (t.done >= 100) { s.trying = undefined; s.known = { k: t.k, by: t.by, fame: 10, since: w.day }; const [mark, line] = markOf(s); jotShop(w, `${cap(mark)} is on sale at ${s.name}.`); if (!w.player.auto && !s.orders) director.bring(c, 'v2_h_mark', { who: t.by, shop: s.id, mark, line, place: s.name }, true); } }
   }
   const k = s.known; if (!k) return; const x = s.hands.find((q) => q.id === k.by), p = P(w, k.by), craft = x?.craft ?? makerOf(w, s)?.craft ?? 25;
   if (!x && !k.paper) { lose(c, s, isAlive(p) ? 'gone' : 'dead'); return; }
   k.fame = lim(k.fame + ((craft - 22) / 38 + [-1, 0.3, 1][s.goods]) * (1 - k.fame / 110) - (x ? 0 : 0.35)); if (x && k.part) { x.glad = Math.max(x.glad, 80); const n = s.books[s.books.length - 1]?.net ?? 0; if (n > 0) pay(w, -Math.round(n / 10), `${p!.first}'s tenth of ${s.name}`); }
   if (w.player.auto || !x || w.day - (h.had.mark ?? -999) < 240 || w.pending.length > 2) return;
   const given = { who: k.by, shop: s.id, mark: markOf(s)[0], line: markOf(s)[1], place: s.name, paper: k.paper ? 1 : 0 };
-  const what = !k.part && k.fame > 22 && rng.chance(0.07) ? 'v2_h_mark_offer' : k.fame > 48 && !h.had[`tins:${s.id}`] && rng.chance(0.06) ? 'v2_h_mark_tins' : k.fame > 30 && !s.rival && rng.chance(0.04) ? 'v2_h_mark_copy' : undefined;
+  const what = !k.part && k.fame > 22 && rng.chance(0.07) ? 'v2_h_mark_offer' : k.fame > 48 && !h.had[`tins:${s.id}`] && rng.chance(0.06) ? 'v2_h_mark_tins' : k.fame > 30 && !s.rival && !s.orders && rng.chance(0.04) ? 'v2_h_mark_copy' : undefined;
   if (what) { h.had.mark = w.day; if (what.endsWith('tins')) h.had[`tins:${s.id}`] = w.day; director.bring(c, what, given, true); }
 }
 
+export const startOn = (s: ShopV2, k: number, h: { id: number; glad: number }) => { s.trying = { k, by: h.id, done: 0 }; h.glad = lim(h.glad + 6); };
 acts('hk', {
   try: {
     label: 'Come up with something of your own', hint: 'Something that people would cross the bridge for.', hours: 2, price: (z, t) => (shopAt(z.w, t) ? era(z.w, 40) : 0),
     tip: 'Whoever does the work tries things out before you open, for about four months. If it comes off, the shop is known for it, and people come from further away every year. It belongs to whoever thought of it.',
     can: (z, t) => { const s = shopAt(z.w, t); return !s || s.known ? '' : s.trying ? 'Somebody is at it already.' : !makerOf(z.w, s) ? 'Nobody here does the work itself.' : makerOf(z.w, s)!.craft < 34 ? 'Nobody here is good enough yet.' : undefined; },
     subs: (z, t) => TRADE[shopAt(z.w, t)!.trade].marks.map(([name, line], i) => ({ key: String(i), label: cap(name), hint: line })),
-    run: (z, t, a) => { const s = shopAt(z.w, t)!, h = makerOf(z.w, s)!, p = P(z.w, h.id)!; s.trying = { k: Number(a), by: h.id, done: 0 }; h.glad = lim(h.glad + 6); return `You asked ${nm(p)} if it could be done. ${He(p)} said no, and was still there at nine o'clock, with the lamp on.`; },
+    run: (z, t, a) => { const s = shopAt(z.w, t)!, h = makerOf(z.w, s)!, p = P(z.w, h.id)!; startOn(s, Number(a), h); return `You asked ${nm(p)} if it could be done. ${He(p)} said no, and was still there at nine o'clock, with the lamp on.`; },
   },
 });
