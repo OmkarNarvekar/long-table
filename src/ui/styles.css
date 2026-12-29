@@ -1740,7 +1740,7 @@ main.page > *:nth-child(2) { animation-delay: .04s; } main.page > *:nth-child(3)
 .nightcard .night-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; } .nightcard .pot { font-family: var(--type); font-size: 30px; color: var(--blood); } .night-text { font-size: 21px; line-height: 1.42; min-height: 88px; } .night-risk { margin: 14px 0; display: grid; gap: 5px; } .nightcard .foot { display: flex; justify-content: space-between; gap: 10px; } .nightcard .foot .btn { min-height: 46px; flex: 1; } .nightcard .op-bar { display: block; } .nightcard .op-bar i { background: var(--blood); }
 .scout { margin-bottom: 8px; }
 @media (max-width: 760px) {
-  .corner-scene .scene { height: 236px; } .corner-scene figcaption { flex-direction: column; align-items: stretch; gap: 6px; } .corner-years input { flex: 1; width: auto; }
+  .corner-scene .scene-pan { overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; } .corner-scene .scene { height: 236px; width: auto; aspect-ratio: 1180 / 384; max-width: none; } .corner-scene figcaption { flex-direction: column; align-items: stretch; gap: 6px; } .corner-years input { flex: 1; width: auto; }
   .corner-tabs button { padding: 8px 10px; font-size: 16.5px; } .corner .desks { grid-template-columns: minmax(0, 1fr); } .env > div { grid-template-columns: 1fr; gap: 2px; }
 }
 .room-usual { display: inline-flex; gap: 8px; align-items: center; margin: 0 10px; }

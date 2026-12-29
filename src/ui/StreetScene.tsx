@@ -1,7 +1,7 @@
 // The player's street, drawn from the state of it: what is lit, what is boarded up, who is out, which doors are his, what is parked
 // at the kerb. The same street comes out the same way every time, and a year from the past is drawn from what was written down then.
 // Everything is flat ink and lamplight: no gradients.
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 
 export interface SceneProps {
   hood: number; name: string; year: number; month?: number; look: number[]; heat?: number; nick?: string; table?: boolean;
@@ -51,7 +51,11 @@ export function StreetScene({ hood, name, year, month, look, heat = 0, nick, tab
   // the lamps stand between the buildings, where they hide nobody's sign, and come on from the middle outwards
   const posts = drawn.slots.slice(1).map((s) => s.x - 1).sort((a, b) => Math.abs(a - W / 2) - Math.abs(b - W / 2));
   const his = drawn.slots.find((s) => s.p?.yours && s.p.id === on) ?? drawn.slots.find((s) => s.p?.yours);
+  // on a phone the street is wider than the screen: it pans, and opens on his door (or the middle) so nothing is cut off for good
+  const pan = useRef<HTMLDivElement>(null), at = his ? his.x + his.w / 2 : W / 2;
+  useEffect(() => { const el = pan.current, sv = el?.firstElementChild as SVGElement | null | undefined; if (el && sv && el.scrollWidth > el.clientWidth + 1) el.scrollLeft = at * (sv.getBoundingClientRect().width / W) - el.clientWidth / 2; }, [hood, on, at]);
   return (
+    <div className="scene-pan" ref={pan}>
     <svg className="scene" viewBox={`0 0 ${W} 384`} preserveAspectRatio="xMidYMax slice" role="group" aria-label={`${name} in ${year}`}>
       <defs><pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><path d="M0 0V5" stroke={INK} strokeWidth="1.3" /></pattern></defs>
       <rect width={W} height={384} fill="#1c2028" /><circle cx={W - 175} cy={50} r={20} fill="#d9cfba" /><circle cx={W - 183} cy={45} r={18} fill="#1c2028" />
@@ -86,5 +90,6 @@ export function StreetScene({ hood, name, year, month, look, heat = 0, nick, tab
       {(look[5] ?? 0) >= 3 && <Car x={(his?.x ?? 300) - 4} year={year} c={(look[5] ?? 0) >= 7 ? DEEP : '#7b1e1e'} />}{heat > 30 && <Car x={W - 190} year={year} c="#5f6872" law />}
       {drawn.winter && Array.from({ length: 46 }, (_, i) => <circle key={i} className="flake" cx={q() * W} cy={q() * G} r={1 + q() * 1.5} fill="#e8e6de" style={{ animationDelay: `${(-q() * 9).toFixed(1)}s` }} />)}
     </svg>
+    </div>
   );
 }
