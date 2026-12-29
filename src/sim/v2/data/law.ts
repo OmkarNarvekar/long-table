@@ -20,7 +20,7 @@ export const NEMESIS: Record<KindKey, string[]> = {
   cells: ['A telephone that should have been thrown in the river was thrown in a bin.', 'They followed one man from a car wash, and then the next one, and then the next.'],
   young: ['The nearest detective has numbers to make by Friday.', 'He\'s heard that you are easy. He has told his wife that it\'ll be a good month.'],
 };
-export const SWEEP = ['They came at five, through both doors at once.', 'It was a Friday, so that nobody could get bail until Monday. They had thought of that.', 'There were nine of them and one dog. The dog was very good.', 'They had a list. It had been typed.'];
+export const SWEEP = ['They came at five, through both doors at once.', 'It was a Friday, after the banks had shut, so that nobody could get at any money. They had thought of that.', 'There were nine of them and one dog. The dog was very good.', 'They had a list. It had been typed.'];
 
 export interface BigJob { key: string; label: string; line: string; take: number; from?: number; to?: number; need: 'nerve' | 'cunning' | 'discretion'; sale: string }
 export const BIG_JOBS: BigJob[] = [

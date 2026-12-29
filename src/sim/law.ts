@@ -3,6 +3,7 @@
 import { dateOf, YEAR, yearOf } from './calendar';
 import { fade as precautionFade } from './precautions';
 import { eraMod } from './era';
+import { ext } from './ext';
 import type { Agency, Deed, Defendant, Evidence, EvidenceKind, Investigation, LawState, Outfit, Person, PrisonKey, Seat, World } from './types';
 import { age, chron, ensureIndex, has, isAlive, isAway, isInside, nid, P, remember, skill, type Ctx } from './world';
 import { first, nm, numberWord } from './text';
@@ -417,6 +418,7 @@ export function indict(c: Ctx, inv: Investigation) {
     if (p.id === pl?.id) raise(c, 'indicted', { inv: inv.id });
     else if (pl && isAlive(pl) && !d.cooperating && (p.houseId === pl.houseId || (pl.outfitId === inv.outfit && (pl.rank === 'boss' || (pl.rank === 'capo' && p.capo === pl.id))))) raise(c, 'law_trouble', { inv: inv.id, man: p.id });
   }
+  ext.charged(c, inv);
   // AI families defend their men
   for (const d of defs) {
     const p = w.people[d.id];

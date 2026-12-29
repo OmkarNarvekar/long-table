@@ -47,6 +47,7 @@ const second: Extension = {
   day: (c) => each(c, 'day'), week: (c) => each(c, 'week'), quarter: (c) => each(c, 'quarter'), year: (c) => each(c, 'year'),
   month: (c, m) => { if (c.w.v2) for (const p of PARTS) p.month?.(c, m); },
   jobMade: (c, job) => { if (c.w.v2) jobMade(c, job); }, jobOver: (c, job) => (c.w.v2 ? jobOver(c, job) : []), sentOver: (c, job, caught) => sentOver(c, job, caught), jobLapsed: (c, job) => { if (c.w.v2) jobLapsed(c, job); },
+  charged: (c, inv) => { if (c.w.v2) for (const p of PARTS) p.charged?.(c, inv); }, leaned: (c, who, size, what) => { if (c.w.v2) for (const p of PARTS) p.leaned?.(c, who, size, what); },
   beatRaised: (c, job) => { if (c.w.v2 && job.beat) job.about = castNow(c, job, job.beat)?.id; },
   beatAnswered: (c, job, beat, key, r) => { if (!c.w.v2) return undefined; job.about = undefined; return answered(c, job, beat, key, r); },
   holding: (w) => !!w.v2 && PARTS.some((p) => p.holding?.(w)),

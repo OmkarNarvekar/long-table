@@ -1,5 +1,7 @@
 // Deals a case: who the witness is, what he says, which line of it is a lie, why, and which papers are in the envelope. Everybody and every
 // place in it is found by the casting office, and every piece is chosen by asking the pieces themselves.
+import { nm } from '../../text';
+import { heard } from './word';
 import { casesNow } from './state';
 import { counselName } from './lawyer';
 
@@ -41,12 +43,13 @@ function open(c: Ctx, d: DocketV2, cast: Cast, da: number): { f: Facts; s: CaseV
   f.k = nearest(w, w.people[f.w], [f.c, f.x, f.b, f.da, f.judge])?.id;
   f.clock = rng.pick(CLOCKS.all.filter((x) => x.suits(w, f))).key;
   const law = d.self ? { name: '', grade: Math.min(2, Math.max(0, Math.floor((me(w).skills.cunning - 8) / 3))), self: true } : { name: counselName(w, d.grade), grade: d.grade, self: false };
-  const past = casesNow(w).past.length, weigh = matterOf(m).weighs(c, m), per = Math.max(3, 4 + law.grade + (past < 2 ? 1 : 0) + weigh.asks);
+  const past = casesNow(w).past.length, weigh = matterOf(m).weighs(c, m), per = Math.max(3, 4 + law.grade + (past < 2 ? 1 : 0) + weigh.asks + Number(heard(d)));
   const s: CaseV2 = {
     id: nid(w), matter: m, scene: d.scene, f, day: w.day, law, nature: 'fair', notes: [], lines: [], papers: [], reasons: [], stage: 'before', round: 1, shut: [], pointed: false, fright: 0, nerve: 4,
-    left: per, per, hints: 1 + law.grade, jury: Math.max(1, Math.min(5, (past < 2 ? 3 : k.faced < 4 ? 2 : 1) + weigh.jury)), broke: 0, tries: 0, wary: [],
+    left: per, per, hints: 1 + law.grade, jury: Math.max(1, Math.min(5, (past < 2 ? 3 : k.faced < 4 ? 2 : 1) + weigh.jury + Number(heard(d)))), broke: 0, tries: 0, wary: [],
   };
   if (weigh.note) s.notes.push(weigh.note);
+  if (heard(d)) s.notes.push(`${nm(w.people[d.help!])} has had a word with somebody. The judge said good morning to you.`);
   return { f, s, k };
 }
 

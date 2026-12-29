@@ -1,0 +1,40 @@
+// The people an umbrella is made of. Each keeps off one or two kinds of rain, over part of the city or all of it. A new one is one more row:
+// what he keeps off, where he's found, how much he can carry, and what it's called when he has done it.
+import type { SeatKind } from '../../../types';
+import type { Need } from '../../room';
+
+export interface PostDef {
+  key: string; label: string; keeps: readonly Need[]; tip: string;
+  /** Held by whoever is in this chair, and only by him. */ seat?: readonly SeatKind[];
+  /** Looked for among people with this work. */ roles?: readonly string[]; role?: string; sex?: 'm' | 'f';
+  /** His own streets only. */ local?: boolean; from?: number; to?: number;
+  /** How much each thing weighs on him: 1 is the usual, and less is a stronger back. */ back: number;
+  /** Respectable. What he does isn't a crime, so nobody comes to ask him about it. */ clean?: boolean;
+  /** How you got to know him. */ met: string;
+  does: Partial<Record<Need, string>>;
+}
+const P = (key: string, o: Omit<PostDef, 'key'>): PostDef => ({ key, ...o });
+export const POSTS_C: readonly PostDef[] = [
+  P('sergeant', { label: 'A desk sergeant', keeps: ['raid'], roles: ['patrolman', 'sergeant'], role: 'sergeant', sex: 'm', local: true, back: 1.15, tip: 'Hears where the wagon is going before it goes. Only on his own streets.', met: '{He} likes a hot lunch, and the station hasn\'t got a stove.', does: { raid: 'The telephone rang twice, and stopped. It was the sergeant. That\'s all that {he} ever does, and it\'s enough.' } }),
+  P('clerk', { label: 'A night clerk at the courthouse', keeps: ['bench', 'paper'], roles: ['clerk'], role: 'clerk', back: 1.1, tip: 'Files things. Now and then, files one of them somewhere else.', met: 'Nobody had said good evening to {him} since the spring.', does: { bench: 'One sheet went into the wrong tray. It\'s a very deep tray.', paper: 'A page went to be copied, and is still being copied.' } }),
+  P('reporter', { label: 'A newspaper reporter', keeps: ['print'], roles: ['reporter'], role: 'reporter', back: 0.9, tip: 'Can\'t kill a story, but can spell your name wrong in it.', met: 'You gave {him} a better story, about somebody else.', does: { print: 'It came out on page nineteen, under the tide tables, about a man with a different name.' } }),
+  P('heeler', { label: 'The ward boss\'s right hand', keeps: ['hall', 'raid'], roles: ['wardheeler', 'clerk'], role: 'wardheeler', local: true, back: 1, tip: 'Knows which inspector it\'ll be, and what they drink.', met: 'You found {him} forty votes, and {he} counted them.', does: { hall: 'The inspector went to the right number on the wrong street.', raid: 'Somebody from the ward club came by, for no reason, and stayed until you\'d all put your coats on.' } }),
+  P('nurse', { label: 'The night nurse at the city hospital', keeps: ['bench'], roles: ['homemaker', 'seamstress', 'clerk'], role: 'clerk', sex: 'f', back: 0.95, tip: 'Can say that a man was in bed at the time, and has a chart that says so.', met: 'You brought your uncle in at two in the morning, and stayed until he slept. So did {he}.', does: { bench: 'Your friend had been in a bed on the third floor since noon, it turned out, with a temperature. There was a chart.' } }),
+  P('switchboard', { label: 'A girl on the police switchboard', keeps: ['raid'], roles: ['clerk', 'seamstress'], role: 'clerk', sex: 'f', from: 1928, to: 1982, back: 1.05, tip: 'Puts through every call that the police make, all over the city.', met: 'You found {his} brother a job indoors.', does: { raid: 'It was a woman\'s voice. "Your order will be there at five," {he} said. You hadn\'t ordered anything.' } }),
+  P('computer', { label: 'Somebody in the records office', keeps: ['paper', 'raid'], roles: ['clerk', 'student'], role: 'clerk', from: 1978, back: 1.2, tip: 'Has the password. Everything that {he} opens is written down, with the time.', met: '{He} was the only one there under fifty, and nobody would show {him} where the coffee was.', does: { paper: 'The file says that it was opened at 11.14, and saved at 11.15. It\'s shorter now.', raid: 'It was a message with no words in it, only a street and a time.' } }),
+  // ---- the chairs: whoever is in one of these, and is yours, is part of it
+  P('captain', { label: 'A police captain', keeps: ['raid'], seat: ['captain', 'commissioner', 'detectives', 'vice'], back: 0.8, tip: 'Decides who gets raided. Belongs to whoever pays, on the Seats and Department pages.', met: 'You pay {him}.', does: { raid: 'The captain had them all looking for a lost dog that night, on the other side of the river.' } }),
+  P('judge', { label: 'A judge', keeps: ['bench'], seat: ['judge'], back: 0.7, tip: 'Can carry more than anybody, and has further to fall.', met: 'You know each other from dinners.', does: { bench: 'The judge telephoned the magistrate at home, and asked after his garden.' } }),
+  P('da', { label: 'Somebody in the prosecutor\'s office', keeps: ['paper', 'bench'], seat: ['da', 'clerk'], back: 0.85, tip: 'Reads it before anybody else does.', met: 'You were useful once, at the right time.', does: { paper: 'It was read, and initialled, and put at the bottom.', bench: 'The prosecutor\'s man stood up and said that they weren\'t ready. He\'d been ready all week.' } }),
+  P('editor', { label: 'An editor', keeps: ['print'], seat: ['editor', 'columnist'], back: 0.8, tip: 'Can kill a story. Would sooner have a bigger one.', met: 'You buy a great deal of advertising.', does: { print: 'There was a picture of a horse there instead.' } }),
+  P('ward', { label: 'Somebody at City Hall', keeps: ['hall'], seat: ['ward', 'council', 'mayor'], back: 0.75, tip: 'Licences, inspectors, contracts, and who gets the chair when it\'s empty.', met: 'You were with {him} when nobody else was.', does: { hall: 'The letter came with a seal on it. It said that there\'d been a mistake, and that it was theirs.' } }),
+  // ---- and the ones who do nothing wrong
+  P('priest', { label: 'The parish priest', keeps: ['bench'], seat: ['priest', 'bishop'], clean: true, back: 0.9, tip: 'Speaks for a man, in his collar. Nobody can say that it isn\'t allowed.', met: 'You mended the roof.', does: { bench: 'The priest got up, in his collar, and said that he\'d known the family for thirty years. The magistrate had been to his school.' } }),
+  P('banker', { label: 'The manager of a respectable bank', keeps: ['hall', 'bench'], roles: ['clerk', 'shopkeeper'], role: 'official', clean: true, back: 1.2, tip: 'Will say that you\'re a person of good standing, on paper with a crest. It takes a long time to become one.', met: 'You were the only customer who ever read the small print.', does: { hall: 'The bank wrote them a letter, with a crest on it.', bench: 'A letter with a crest came round by hand. It said that the family was well known to the bank.' } }),
+  P('doctor', { label: 'A doctor with a brass plate', keeps: ['bench', 'print'], roles: ['clerk', 'teacher'], role: 'official', clean: true, back: 1.15, tip: 'Everybody owes {him} something, and {he} has never mentioned it.', met: 'You paid for the new wing. It\'s only a room, but they call it a wing.', does: { bench: 'The doctor said that a night in there would kill him. The doctor has a very good voice.', print: 'The editor\'s wife is a patient. Nothing was said that shouldn\'t have been.' } }),
+];
+export const postOf = (k: string): PostDef => { const p = POSTS_C.find((x) => x.key === k); if (!p) throw new Error(`no such post: ${k}`); return p; };
+export const KEEPS: Record<Need, { label: string; tip: string }> = {
+  raid: { label: 'Raids', tip: 'A warning, before they come up the stairs.' }, bench: { label: 'The courthouse', tip: 'Bail, a magistrate, a kind word before a trial.' }, paper: { label: 'Papers', tip: 'Something that they\'ve written down about you, and then can\'t find.' },
+  print: { label: 'Newspapers', tip: 'What people read about you with their eggs.' }, hall: { label: 'City Hall', tip: 'Licences, inspectors and padlocks.' },
+};

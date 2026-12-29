@@ -12,6 +12,7 @@ import { releaseFromPrison } from '../prison';
 import { fillSeat, payFor, touchHolds, vacate } from '../seats';
 import { isA, under } from '../data/rackets';
 import { JOB } from '../data/jobs';
+import { ext } from '../ext';
 import { makeJob } from '../jobs';
 import { deskAt, cap, cost, covers, mine, money, owes, paper as print, short, spend, answersFor, type Mine } from '../force/kit';
 import { raidOn } from '../force/precinct';
@@ -198,6 +199,7 @@ export function askFor(c: Ctx, s: Seat, key: string, pay: string | undefined, ar
   }
   cool(w, `oa:${s.id}:${key}`, a.again);
   const text = a.run(c, m, s, h, t);
+  if (!a.free) ext.leaned(c, h.id, a.size, v.label);
   log(w, `${called(s, h)}: ${v.label.charAt(0).toLowerCase()}${v.label.slice(1)}${v.subs ? ` (${v.subs.find((x) => x.key === t)?.label})` : ''}. It was done.`, s.id);
   return text;
 }

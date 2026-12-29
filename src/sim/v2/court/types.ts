@@ -26,7 +26,7 @@ export interface CaseV2 {
 export interface NewsV2 { day: number; head: string; sub: string; who: number; mood: string; body: string[]; small: string }
 /** What one prosecutor has learnt about the player, and what there has been between them. */
 export interface KnowsV2 { of: number; faced: number; won: number; asked: Partial<Record<Door, number>>; used: Record<string, number>; first?: number; habit?: string; note?: number; slip?: number }
-export interface DocketV2 { id: number; day: number; matter: MatterV2; grade: number; self?: boolean; scene: string; /** Named in another case. */ from?: number }
+export interface DocketV2 { id: number; day: number; matter: MatterV2; grade: number; self?: boolean; scene: string; /** Named in another case. */ from?: number; /** Who spoke to the bench beforehand, or -1 if it did no good. */ help?: number }
 export interface CourtV2 {
   open?: CaseV2; docket: DocketV2[]; knows: Record<number, KnowsV2>;
   /** Lately, so that nothing comes round too soon. */

@@ -49,6 +49,7 @@
     "check:jobs": "tsx src/headless/jobs.ts 4242",
     "check:scenes": "tsx src/headless/v2scenes.ts 4242 6 30",
     "check:books": "tsx src/headless/v2books.ts 4242 3 8 24",
+    "check:cover": "tsx src/headless/v2cover.ts",
     "check:honest": "tsx src/headless/v2honest.ts 4242 3 7",
     "check:court": "tsx src/headless/v2court.ts 4242 60",
     "check:v2jobs": "tsx src/headless/v2jobs.ts 4242",
