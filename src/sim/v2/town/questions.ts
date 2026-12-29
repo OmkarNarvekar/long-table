@@ -1,13 +1,12 @@
 // What the city is arguing about. A question is found in something real: two crews on one street, a captain nobody can stand, a war that
 // costs too much. People with a say in it lean one way or the other, each for a reason. Every job pushes, and so do the outfits. When
 // the day comes it's added up, and something in the city changes hands.
-import { evOpt as opt, registerSpecs } from '../../events';
 import { pickVictim } from '../../jobs';
 import { addOutfitHeat } from '../../law';
 import { sitDown } from '../../ops';
 import { fillSeat, holderOf, payFor, seatOpen, seatsOf, touchHolds, vacate } from '../../seats';
 import { addHeat, moveSentiment, releaseVenue } from '../../street';
-import { He, nm } from '../../text';
+import { nm } from '../../text';
 import type { Job, Seat, SeatKind } from '../../types';
 import { age, ensureIndex, remember } from '../../world';
 import { patronOf } from '../affiliates';
@@ -224,7 +223,7 @@ function votes(w: World, q: Question) {
 
 const sore = (a: Outfit | undefined, b: Outfit | undefined, n: number) => { if (a && b && a !== b) hurt(a, b, n); };
 /** The loser on a street gives up a place to the winner. */
-function giveUp(c: Ctx, from: Outfit, to: Outfit, hood: number): string {
+export function giveUp(c: Ctx, from: Outfit, to: Outfit, hood: number): string {
   const { w } = c, v = venuesOf(w, from).filter((x) => x.hood === hood).sort((x, y) => x.tier - y.tier)[0]; moveSentiment(w, hood, to.id, 6, 2); if (!v) return '';
   releaseVenue(w, v); v.owner = to.id; v.manager = to.boss; v.since = w.day; return ` ${cap(v.name)} is ${mine(w) === to ? 'yours' : `${to.name}'s`} now.`;
 }
@@ -267,18 +266,3 @@ function moot(w: World, q: Question): boolean {
   if ((q.a !== undefined && !outfitAt(w, q.a)) || (q.b !== undefined && !outfitAt(w, q.b))) return true; if (q.war !== undefined && w.wars.find((x) => x.id === q.war)?.ended) return true;
   if (q.n !== undefined && !isAlive(P(w, q.n))) return true; if (q.seat !== undefined && q.k !== 'election' && seatAt(w, q.seat)?.holder !== q.n) return true; if (q.k === 'street' && ![q.a, q.b].every((o) => venuesOf(w, w.outfits[o!]).some((v) => v.hood === q.hood))) return true; return false;
 }
-export function wire() {
-  registerSpecs({
-    v2_told_off: {
-      title: () => 'You\'ve lost a street',
-      text: (c, x) => { const o = c.w.outfits[Number(x.to)], b = boss(c.w, o), h = c.w.hoods[Number(x.hood)].name; return `Nobody in ${h} had an envelope for your man. They were very nice about it. ${b ? nm(b) : 'Somebody'} from ${o?.name ?? 'the other side'} is standing in the road, looking at your place, and measuring it with ${b?.sex === 'f' ? 'her' : 'his'} thumb.`; },
-      options: () => [opt('give', 'Give them the keys', 'You lose a place there. It\'s what was decided.'), opt('keep', 'Keep it', 'They\'ll have to come and get it, and everybody will know that you were told.')], auto: () => 'give',
-      resolve: (c, x, k) => {
-        const { w } = c, o = w.outfits[Number(x.to)], u = mine(w), hood = Number(x.hood); if (!o || o.dissolved || !u) return 'By then there was nobody standing in the road.';
-        if (k === 'give') { hurt(o, u, -12); return `You gave them the keys. One of them didn't fit anything, and you didn't mention it.${giveUp(c, u, o, hood)}`; }
-        hurt(o, u, 26); known(w, u, 6, -5); return `You told them that you'd mislaid the keys. ${o.boss !== undefined && P(w, o.boss) ? `${He(P(w, o.boss)!)} nodded` : 'They nodded'}, and looked at the door, and at how it was hung.`;
-      },
-    },
-  });
-}
-

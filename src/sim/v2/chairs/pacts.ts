@@ -1,11 +1,9 @@
 // Understandings between families, and the third man in a war. An understanding has terms, a day it ends, and somebody who gave his word
 // for both. A secret one is the best kind, until somebody's driver tells somebody's cook.
-import { evOpt as opt, registerSpecs } from '../../events';
 import { claimVenue } from '../../street';
 import { atWar, declareWar, sitDown, warsOf } from '../../ops';
 import { diary } from '../../war';
 import { payFor, touchHolds } from '../../seats';
-import { He, he, nm } from '../../text';
 import { remember } from '../../world';
 import type { War } from '../../types';
 import { consOf } from '../office';
@@ -16,7 +14,6 @@ import { atPeace, between, breaks, chance, city, grudge, headOf, hurt, isPower, 
 import { courier } from './errand';
 
 export type Terms = { k: PactKind; against?: number; hood?: number; seat?: number; sum?: number };
-const X = (x: Record<string, unknown>, k: string) => Number(x[k]);
 export const line = (w: World, p: Pact | (Terms & { a: number; b: number })) => put(w, PACTS[p.k].t, { a: w.outfits[p.a], b: w.outfits[p.b], x: p.against !== undefined ? w.outfits[p.against] : undefined, w: what(w, p), sum: p.sum });
 export const askLine = (w: World, t: Terms) => put(w, PACTS[t.k].ask, { x: t.against !== undefined ? w.outfits[t.against] : undefined, w: what(w, t), sum: t.sum }).replace(/^T/, 't');
 /** Somebody who is believed on both sides. */
@@ -126,26 +123,5 @@ export function monthly(c: Ctx) {
   for (const war of w.wars) if (!war.ended) thirds(c, war);
 }
 
-export function wire() {
-  registerSpecs({
-    v2_offer: {
-      title: (c, x) => `${cap(c.w.outfits[X(x, 'a')]?.name ?? 'Somebody')} would like a word`,
-      text: (c, x) => { const { w } = c, a = w.outfits[X(x, 'a')], b = boss(w, a), t = JSON.parse(String(x.terms)) as Terms; if (!b) return 'The man who wrote it is dead.'; return `${nm(b)} has sent somebody with a cake. Under the cake there's a card. ${He(b)} would like ${askLine(w, t)}. ${t.k === 'stand' ? 'If either of you ends up at war with them, the other one comes. That\'s all it says, and it\'s quite a lot.' : t.k === 'lend' ? `You\'d get it back in a year and a half, with a quarter on top.` : 'It would be for four years, or thereabouts.'}\n\nYour own people think that ${he(b)} means it. They thought that about the last one.`; },
-      options: (c, x) => { const t = JSON.parse(String(x.terms)) as Terms, o = mine(c.w); return [opt('yes', 'Agree to it', 'Everybody will know. That\'s part of what it\'s worth.', t.k === 'lend' && (!o || o.cash < (t.sum ?? 0)) ? 'The box hasn\'t got that much in it.' : undefined), ...(t.k === 'stand' || t.k === 'leave' ? [opt('quiet', 'Agree, and tell nobody', 'It\'s worth more while nobody knows, and a good deal less on the day that they do.')] : []), opt('no', 'Send back the plate', 'With thanks. He\'ll remember that there was no note.')]; },
-      resolve: (c, x, k) => { const { w } = c, a = w.outfits[X(x, 'a')], o = mine(w), t = JSON.parse(String(x.terms)) as Terms; if (!isPower(w, a) || !o) return 'By the time that you had an answer, there was nobody to give it to.'; if (k === 'no') { hurt(a, o, 5); return 'It went back washed. That was noticed, too.'; } const [l, r] = t.k === 'lend' ? [o, a] : [a, o]; agree(c, l, r, t, String(x.why), { secret: k === 'quiet' }); return k === 'quiet' ? 'You shook hands in a car. You got out first, and walked the wrong way for two streets.' : 'You had lunch, in a window, where people could see it.'; },
-    },
-    v2_stand: {
-      title: (c, x) => `${cap(c.w.outfits[X(x, 'side')]?.name ?? 'They')} have sent for you`,
-      text: (c, x) => { const { w } = c, war = w.wars.find((q) => q.id === X(x, 'war')), s = w.outfits[X(x, 'side')], e = war && w.outfits[war.a === s?.id ? war.b : war.a]; return `It has started, between ${s?.name} and ${e?.name}. You said that you'd stand with them. A boy has come to remind you, very politely, and he's still in the hall. He's got his cap in his hands.\n\nIf you go, it's your war as well. If you don't, everybody will know what your word weighs.`; },
-      options: () => [opt('go', 'Go in with them', 'It\'s what you said.'), opt('money', 'Send money', 'It isn\'t what you said. It\'s something.'), opt('no', 'Send a ham', 'And break your word.')],
-      resolve: (c, x, k) => {
-        const { w } = c, p = city(w).pacts.find((q) => q.id === X(x, 'pact')), war = w.wars.find((q) => q.id === X(x, 'war')), s = w.outfits[X(x, 'side')], o = mine(w); if (!p || !war || war.ended || !isPower(w, s) || !o) return 'It was over before you\'d found your hat.';
-        if (k === 'go') return comeIn(c, o, war, s, 'You\'d said that you would.') ? 'The boy ran. You could hear him telling people all the way down the street.' : 'You were in it already.';
-        if (k === 'money') { const n = Math.min(Math.max(0, o.cash) * 0.3, era(w, 3000)); o.cash -= n; s.cash += n; hurt(s, o, 10); known(w, o, 0, -4); p.over = { d: w.day, how: 'ended' }; return `${$(n)}, in a shoebox. They sent back the box, with a note in it that said thank you, and nothing else.`; }
-        breakIt(c, p, o, 'You stayed at home.'); return 'It was a good ham. They sent it back.';
-      },
-    },
-  });
-}
 export const pactPart = { monthly, weekly };
 export { me };

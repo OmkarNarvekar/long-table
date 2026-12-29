@@ -1,15 +1,17 @@
 // The day that he loses it. Somebody hides him, somebody looks for him, and he can go to work for a man who used to bring him his coat.
 // It is over when he stands on a corner again, when he takes the old chair back, or when he says that it is.
-import { evOpt as opt, registerSpecs } from '../../events';
+import { evOpt as opt } from '../../events';
+import { director } from '../../director';
+import { Live, type LiveDef } from '../../cards/live';
+import type { Stage } from '../../cards/stage';
 import { murder } from '../../acts';
-import { he, nm } from '../../text';
+import { nm } from '../../text';
 import { age, bumpGen, houseMembers, remember } from '../../world';
 import type { Outfit } from '../../types';
 import { hurt, isPower, jot, powers } from '../chairs/kit';
 import * as D from '../data/high';
 import { foundGang, join, leave } from '../gangs';
 import { addFriend, gameOf, storyLine } from '../small';
-import { usId } from '../town/kit';
 import { tell as tale } from '../town/tales';
 import type { FallV2, FallWhy } from '../types';
 import { acts, anew, boss, cap, era, free, has, heeds, isAlive, isInside, known, leads, lim, loyalty, me, members, mine, offers, orgOf, P, pay, raise, skill, teach, tell, $, type Ctx, type Person, type World, type Z } from '../kit';
@@ -120,48 +122,34 @@ export function month(c: Ctx) {
   const x = Object.values(w.outfits).find((q) => q.dissolved && w.day - q.dissolved < 150 && !q.small && !h.seen.includes(-q.id) && q.boss !== undefined && free(w, P(w, q.boss)) && P(w, q.boss)!.outfitId === null); if (!x) return;
   h.seen.push(-x.id); if (rng.chance(0.65)) raise(c, 'v2_was_somebody', { who: x.boss!, of: x.name });
 }
-export function wire() {
-  registerSpecs({
-    v2_fallen: {
-      title: (c) => D.FELL[fallOf(c.w)?.why ?? 'lost'].title, text: (c) => { const f = fallOf(c.w); return `${say(anew(c, `v2:fell:${f?.why}`, D.FELL[f?.why ?? 'lost'].text), { x: f?.name ?? 'it' })}\n\n${D.WHERE}`; },
-      options: (c) => { const f = fallOf(c.w); return [...(f ? hosts(c.w, f) : []).map((x) => opt(String(x.p.id), nm(x.p), x.hint)), opt('room', 'In a room, by the week', `Somewhere that nobody knows you. ${$(era(c.w, 12))}.`), opt('far', 'As far away as you can get', 'They won\'t find you there. Nobody else will either.')]; }, auto: () => 'room',
-      resolve: (c, _x, k) => { const { w, rng } = c, f = fallOf(w), p = me(w); if (!f) return 'You slept.'; if (k === 'room' || k === 'far') { pay(w, -Math.min(p.wealth, era(w, 12)), 'a room, by the week'); p.hood = rng.pick(w.hoods.filter((h) => h.id !== f.home)).id; f.hot = lim(f.hot - (k === 'far' ? 26 : 10)); if (k === 'far') f.back -= 3; return k === 'far' ? D.FAR : D.ROOM; } const q = w.people[Number(k)]; f.host = q.id; f.helped.push(q.id); f.back += 3; f.hot = lim(f.hot - 5); p.hood = q.hood; return say(anew(c, 'v2:tookin', D.TOOK_IN), { n: q }); },
-    },
-    v2_caught_up: {
-      title: () => 'They\'ve found you', text: (c, x) => { const f = fallOf(c.w), q = P(c.w, Number(x.man)); return `${say(anew(c, 'v2:caughtup', D.FOUND), { n: q })}${f && q && f.men.includes(q.id) ? ` ${say(D.FOUND_OLD, { n: q })}` : ''}`; },
-      options: (c, x) => { const { w } = c, q = P(w, Number(x.man)), n = q ? letGo(w, q) : 0; return [opt('ask', flip(q, 'Ask him to say that you weren\'t in'), `About ${Math.round(n * 100)} in 100.`), opt('run', 'Run', `About ${Math.round(runs(w) * 100)} in 100.`), ...(me(w).wealth >= era(w, 90) ? [opt('pay', flip(q, 'Give him what you\'ve got'), `${$(price(w))}.`)] : []), opt('fight', flip(q, 'Go at him'), `About ${Math.round(q ? fights(w, q) * 100 : 0)} in 100. It could kill you.`)]; }, auto: () => 'run',
-      resolve: (c, x, k) => {
-        const { w, rng } = c, f = fallOf(w), q = P(w, Number(x.man)), p = me(w), S = D.FOUND_SAY; if (!f || !isAlive(q)) return 'There was nobody on the stairs after all.';
-        const beaten = (t: string) => { p.health = Math.max(8, p.health - 34); pay(w, -Math.round(p.wealth * 0.5), 'what they took off you'); f.hot = 0; f.by = undefined; return say(t, { n: q }); };
-        if (k === 'ask') { if (!rng.chance(letGo(w, q))) return beaten(S.notlet); f.hot = lim(f.hot - 30); f.back += 2; remember(w, p.id, q.id, { kind: 'debt', act: 'v2_wrong_day', w: 22 }); return say(S.let, { n: q }); }
-        if (k === 'run') { if (!rng.chance(runs(w))) return beaten(S.caught); f.hot = lim(f.hot - 12); f.host = undefined; p.hood = rng.pick(w.hoods.filter((h) => h.id !== p.hood)).id; return S.ran; }
-        if (k === 'pay') { const n = price(w); pay(w, -n, `${nm(q)}, for not finding you`); q.wealth += n; f.hot = lim(f.hot - 36); return say(S.paid, { n: q, v: $(n) }); }
-        if (rng.chance(fights(w, q))) { q.health = Math.max(10, q.health - 30); f.hot = lim(f.hot + 14); f.back += 6; remember(w, q.id, p.id, { kind: 'humiliation', act: 'beaten', w: 14 }); return say(S.fought, { n: q }); }
-        if (rng.chance(0.4)) { murder(c, q, p, { reason: `he'd lost ${f.name}` }); return `${nm(q)} was quicker.`; } return beaten(S.caught);
-      },
-    },
-    v2_serve: {
-      title: (_c, x) => D.SCENES[Number(x.n)].title, text: (c, x) => say(D.SCENES[Number(x.n)].text, { n: P(c.w, fallOf(c.w)?.serve) }),
-      options: (c, x) => D.SCENES[Number(x.n)].picks.map((p) => opt(p.key, flip(P(c.w, fallOf(c.w)?.serve), p.label), flip(P(c.w, fallOf(c.w)?.serve), p.hint))), auto: (_c, x) => D.SCENES[Number(x.n)].picks[0].key,
-      resolve: (c, x, k) => { const { w } = c, f = fallOf(w), q = P(w, f?.serve), s = D.SCENES[Number(x.n)].picks.find((p) => p.key === k) ?? D.SCENES[Number(x.n)].picks[0]; if (!f || !q) return 'By then you didn\'t work there.'; f.served = Number(x.n) + 1; f.back += s.back ?? 0; f.hot = lim(f.hot + (s.hot ?? 0)); const g = gameOf(w); g.nerve = lim(g.nerve + (s.nerve ?? 0)); if (s.cash) pay(w, Math.max(-me(w).wealth, era(w, s.cash)), 'something at work'); if (s.him) remember(w, q.id, me(w).id, s.him > 0 ? { kind: 'esteem', act: 'v2_worked_for_me', w: s.him } : { kind: 'slight', act: 'v2_above_it', w: -s.him }); return say(s.say, { n: q }); },
-    },
-    v2_door: {
-      title: () => 'Go home by another street', text: (c, x) => say('{n} caught your sleeve in the corridor. "Don\'t go home by the bridge tonight," {he} said. "And don\'t come to dinner on Sunday." {he} looked at the door that {m} had just gone out of.', { n: P(c.w, Number(x.from)), m: P(c.w, Number(x.by)) }),
-      options: (c, x) => { const q = P(c.w, Number(x.by)); return [opt('go', 'Go now, over the back wall', 'You lose all of it, and you\'re alive to miss it.'), opt('stay', 'Go to dinner on Sunday', `And sit where you can see ${q ? nm(q) : 'the door'}.`), opt('talk', `Have it out with ${q ? nm(q) : 'them'}`, `About ${Math.round(q ? outTalk(c.w, q) * 100 : 0)} in 100. If it goes badly it'll be sooner.`)]; }, auto: () => 'stay',
-      resolve: (c, x, k) => { const { w, rng } = c, q = P(w, Number(x.by)), s = w.schemes.find((y) => y.owner === q?.id && y.target === me(w).id && y.kind === 'murder' && !y.done); if (!isAlive(q) || !s) return 'It had been called off, or put off.'; if (k === 'go') { walkOut(c, 'door'); return 'You didn\'t stop for your hat.'; } if (k === 'stay') return 'You had the veal. Everybody was very attentive.'; if (rng.chance(outTalk(w, q))) { s.done = true; remember(w, q.id, me(w).id, { kind: 'debt', act: 'v2_had_it_out', w: 10 }); return `You told ${nm(q)} what you'd heard, and waited. It was a long wait. Then ${he(q)} took something out of ${he(q) === 'he' ? 'his' : 'her'} coat and put it on the table, and you both looked at it, and it was finished.`; } s.progress = Math.min(99, s.progress + 25); return `${nm(q)} was very hurt that you could think so. ${cap(he(q))} has asked what time you usually go to bed.`; },
-    },
-    v2_was_somebody: {
-      title: () => 'Somebody at the door', text: (c, x) => say(anew(c, 'v2:washim', D.YOUR_LIKE), { n: P(c.w, Number(x.who)), x: String(x.of) }),
-      options: (c, x) => { const q = P(c.w, Number(x.who)), hater = powers(c.w).find((y) => y.id !== mine(c.w)?.id); return [opt('in', flip(q, 'Take him in'), flip(q, 'He\'ll work for you. He knows a great deal.')), opt('money', flip(q, 'Give him the fare to somewhere warm'), `${$(era(c.w, 80))}. He won't forget it.`.replace('He', q?.sex === 'f' ? 'She' : 'He')), ...(hater ? [opt('tell', flip(q, `Tell ${hater.name} where he is`), 'They\'d be grateful. Nobody else would.')] : []), opt('no', 'Say that you\'re sorry', 'And shut the door.')]; }, auto: () => 'no',
-      resolve: (c, x, k) => { const { w } = c, q = P(w, Number(x.who)), o = mine(w), S = D.YOUR_LIKE_SAY; if (!isAlive(q)) return 'The step was empty when you looked again.'; if (k === 'in' && o) { join(c, o, q, orgOf(w, o).tier <= 2 ? 'soldier' : 'associate'); q.capo = me(w).id; q.standing = Math.max(q.standing, 35); remember(w, q.id, me(w).id, { kind: 'debt', act: 'v2_opened_door', w: 26 }); for (const y of powers(w)) if (y !== o && (y.grudges?.[q.id] ?? 0) > 10) hurt(y, o, 6); return say(S.in, { n: q }); } if (k === 'money') { pay(w, -Math.min(me(w).wealth, era(w, 80)), `${nm(q)}, for the fare`); remember(w, q.id, me(w).id, { kind: 'debt', act: 'v2_opened_door', w: 14 }); known(w, o, 1, 3); return say(S.money, { n: q }); } if (k === 'tell') { const y = powers(w).find((z) => z.id !== o?.id); if (y && o) { hurt(y, o, -10); known(w, o, 2, -7); remember(w, q.id, me(w).id, { kind: 'betrayal', act: 'v2_told_them', w: 24 }); tale(c, { k: 'broke', what: `${nm(q)}, who had come to your door`, hood: me(w).hood, of: usId(w) }); } return say(S.tell, { n: q, x: y?.name ?? 'them' }); } return say(S.no, { n: q }); },
-    },
-  });
+/** What the letters about a fall are about: the one that he has had. */
+class Fallen extends Live<FallV2> {
+  constructor(id: string, def: LiveDef<FallV2>) { super(id, { stamp: 'AFTER IT', art: 'street', waits: null, ...def }); }
+  protected matter(s: Stage) { return fallOf(s.w); }
 }
-const price = (w: World) => Math.round(Math.max(era(w, 90), me(w).wealth * 0.4));
-const letGo = (w: World, q: Person) => lim(0.12 + warm(w, q) / 90 + (has(q, 'merciful') ? 0.12 : 0) + (skill(me(w), 'presence') - 8) * 0.012, 0.03, 0.92);
-const runs = (w: World) => lim(0.5 + (skill(me(w), 'cunning') - 8) * 0.02 - Math.max(0, age(w, me(w)) - 40) * 0.01 + (me(w).health - 70) / 400, 0.1, 0.85);
-const fights = (w: World, q: Person) => lim(0.4 + (skill(me(w), 'nerve') - skill(q, 'nerve')) * 0.03 - Math.max(0, age(w, me(w)) - 45) * 0.01, 0.06, 0.85);
-const outTalk = (w: World, q: Person) => lim(0.25 + heeds(w, q, me(w)) / 200 + (skill(me(w), 'presence') - 8) * 0.02 - (has(q, 'vindictive') ? 0.12 : 0), 0.05, 0.8);
+const scene = (s: Stage) => D.SCENES[Number(s.x.n)];
+const chief = (s: Stage) => P(s.w, fallOf(s.w)?.serve);
+export function wire() {
+  director.add(
+    new Fallen('v2_fallen', {
+      gone: { title: D.FELL.lost.title, words: 'You slept.' },
+      title: (_s, f) => D.FELL[f.why].title, words: (s, f) => `${say(anew(s.c, `v2:fell:${f.why}`, D.FELL[f.why].text), { x: f.name })}\n\n${D.WHERE}`,
+      choices: (s, f) => [...hosts(s.w, f).map((x) => opt(String(x.p.id), nm(x.p), x.hint)), opt('room', 'In a room, by the week', `Somewhere that nobody knows you. ${$(era(s.w, 12))}.`), opt('far', 'As far away as you can get', 'They won\'t find you there. Nobody else will either.')], auto: 'room',
+      chosen: (s, f, k) => { const { c, w, rng } = s, p = me(w); if (k === 'room' || k === 'far') { pay(w, -Math.min(p.wealth, era(w, 12)), 'a room, by the week'); p.hood = rng.pick(w.hoods.filter((h) => h.id !== f.home)).id; f.hot = lim(f.hot - (k === 'far' ? 26 : 10)); if (k === 'far') f.back -= 3; return k === 'far' ? D.FAR : D.ROOM; } const q = w.people[Number(k)]; f.host = q.id; f.helped.push(q.id); f.back += 3; f.hot = lim(f.hot - 5); p.hood = q.hood; return say(anew(c, 'v2:tookin', D.TOOK_IN), { n: q }); },
+    }),
+    new Fallen('v2_serve', {
+      gone: { words: 'By then you didn\'t work there.' },
+      title: (s) => scene(s).title, words: (s) => say(scene(s).text, { n: chief(s) }),
+      choices: (s) => scene(s).picks.map((p) => opt(p.key, flip(chief(s), p.label), flip(chief(s), p.hint))), auto: (s) => scene(s).picks[0].key,
+      chosen: (st, f, k) => { const { w } = st, q = chief(st), s = scene(st).picks.find((p) => p.key === k) ?? scene(st).picks[0]; if (!q) return 'By then you didn\'t work there.'; f.served = Number(st.x.n) + 1; f.back += s.back ?? 0; f.hot = lim(f.hot + (s.hot ?? 0)); const g = gameOf(w); g.nerve = lim(g.nerve + (s.nerve ?? 0)); if (s.cash) pay(w, Math.max(-me(w).wealth, era(w, s.cash)), 'something at work'); if (s.him) remember(w, q.id, me(w).id, s.him > 0 ? { kind: 'esteem', act: 'v2_worked_for_me', w: s.him } : { kind: 'slight', act: 'v2_above_it', w: -s.him }); return say(s.say, { n: q }); },
+    }),
+  );
+}
+export const price = (w: World) => Math.round(Math.max(era(w, 90), me(w).wealth * 0.4));
+export const letGo = (w: World, q: Person) => lim(0.12 + warm(w, q) / 90 + (has(q, 'merciful') ? 0.12 : 0) + (skill(me(w), 'presence') - 8) * 0.012, 0.03, 0.92);
+export const runs = (w: World) => lim(0.5 + (skill(me(w), 'cunning') - 8) * 0.02 - Math.max(0, age(w, me(w)) - 40) * 0.01 + (me(w).health - 70) / 400, 0.1, 0.85);
+export const fights = (w: World, q: Person) => lim(0.4 + (skill(me(w), 'nerve') - skill(q, 'nerve')) * 0.03 - Math.max(0, age(w, me(w)) - 45) * 0.01, 0.06, 0.85);
+export const outTalk = (w: World, q: Person) => lim(0.25 + heeds(w, q, me(w)) / 200 + (skill(me(w), 'presence') - 8) * 0.02 - (has(q, 'vindictive') ? 0.12 : 0), 0.05, 0.8);
 
 export function fallView(z: Z) {
   const { w } = z, f = F(z); if (!f) return undefined; const o = theOld(w, f), b = boss(w, o);

@@ -100,7 +100,7 @@ export function townJobOver(c: Ctx, job: Job, came: boolean, loud: boolean, din:
   const p = tales.standingOfPlayer(w, 'police'); if (came && p < -15 && !f.hire) noise(w, P(w, w.player.charId)?.outfitId === null ? undefined : outfitAt(w, P(w, w.player.charId)!.outfitId!), 'jobs', -p / 25); return out;
 }
 export const townPart: Part = {
-  key: 'town', wire: () => { questions.wire(); promises.wire(); trades.wire(); rooms.wire(); },
+  key: 'town',
   day: (c) => { if (!c.w.v2?.town) return; questions.daily(c); promises.daily(c); },
   month: (c, m) => { const first = !c.w.v2?.town?.questions.length; if (first || !Object.keys(town(c.w).heads).length) offices.quarter(c); trades.monthly(c); questions.stir(c); questions.openSome(c); tales.spread(c); rooms.monthly(c); void m; },
   quarter: (c) => { if (c.w.v2?.town) offices.quarter(c); },

@@ -1,15 +1,14 @@
 // Carrying messages. Big men don't telephone each other: somebody walks across the city with the words. He can deliver them, read them,
 // change them, sell them, arrive a day late or lose them. What is in the envelope is real, and so is what comes of it.
-import { evOpt as opt, registerSpecs } from '../../events';
 import { declareWar } from '../../ops';
 import { He, he, him, nm } from '../../text';
 import { remember } from '../../world';
-import { DELIVERED, ERRANDS, LOSE, NO, READ_BADLY, READ_WELL, YES } from '../data/chairs';
+import { DELIVERED, ERRANDS, NO, READ_BADLY, READ_WELL, YES } from '../data/chairs';
 import { rate, regardOf } from '../regard';
 import type { Errand, ErrandKind } from '../types';
-import { acts, anew, boss, cap, cred, era, free, has, isAlive, known, lim, loyalty, me, mine, nid, orgOf, P, pay, raise, skill, tell, $, type Ctx, type Outfit, type Person, type World, type Z } from '../kit';
+import { acts, anew, boss, cap, era, free, has, isAlive, known, lim, loyalty, me, mine, nid, orgOf, P, pay, raise, skill, tell, $, type Ctx, type Outfit, type Person, type World, type Z } from '../kit';
 import { atPeace, chance, city, grudge, headOf, hurt, isPower, jot, powers, put, standing } from './kit';
-import { borderOf, capos, found, stake } from './captains';
+import { borderOf, found } from './captains';
 import { agree, askLine, comeIn, type Terms, willing } from './pacts';
 
 const E = (w: World, id: number) => city(w).errands.find((x) => x.id === id);
@@ -90,32 +89,5 @@ acts('er', {
 
 export function errandsView(z: Z) {
   const { w } = z; return city(w).errands.map((x) => ({ id: x.id, from: x.from, who: x.to, fromOf: w.outfits[x.fo]?.name, toOf: w.outfits[x.ao]?.name, days: Math.max(0, x.due - w.day), pay: x.pay, inside: x.read ? inside(w, x) : undefined, torn: !!x.torn, bent: x.bent, lose: x.lose && { by: x.lose.who, pay: x.lose.pay } }));
-}
-export function wire() {
-  const get = (x: Record<string, unknown>) => JSON.parse(String(x.e)) as Errand;
-  registerSpecs({
-    v2_carry: {
-      title: (c, x) => anew(c, 'v2:carry', ERRANDS[get(x).k].titles),
-      text: (c, x) => { const { w } = c, e = get(x), a = P(w, e.from)!, b = P(w, e.to)!, o = mine(w); return `${put(w, anew(c, `v2:carry:${e.k}`, ERRANDS[e.k].ask), { n: a, m: b }, a)}\n\n${city(w).carried ? 'You\'ve done this before, and nobody has heard about it. That\'s why it\'s you.' : o && cred(orgOf(w, o)) > 35 ? 'It\'s you because people will think that you\'re there about something else.' : 'It\'s you because nobody looks at you.'} It's worth ${$(e.pay)}. You've got ${e.due - e.day} days.`; },
-      options: () => [opt('take', 'Put it in your coat', 'What you do with it after that is up to you.'), opt('no', 'You\'d rather not', 'He\'ll find somebody else, and it\'ll get there without you.')],
-      resolve: (c, x, k) => {
-        const { w, rng } = c, e = get(x), a = P(w, e.from), b = P(w, e.to), o = w.outfits[e.fo], q = w.outfits[e.ao]; if (!isAlive(a) || !isAlive(b) || !isPower(w, o) || !isPower(w, q)) return 'By the time that you said yes, there was nobody at the other end.';
-        if (k === 'no') { if (e.k === 'offer' && rng.chance(willing(w, q, o, e.pact as Terms))) agree(c, o, q, e.pact as Terms, 'It was put to him in a letter, and somebody else had carried it.'); return `${He(a)} nodded. ${He(a)} has a nephew with a bicycle.`; }
-        e.due += w.day - e.day; e.day = w.day; city(w).errands.push(e);
-        const foe = e.pact?.against !== undefined ? w.outfits[e.pact.against] : e.k === 'last' ? q : undefined, m = foe && capos(w, o).filter((p) => p.id !== me(w).id && stake(w, p, foe) < 0).sort((p, y) => stake(w, p, foe) - stake(w, y, foe))[0]; if (m && rng.chance(0.55)) raise(c, 'v2_lose', { e: e.id, who: m.id, pay: Math.round((e.pay * 2.5) / 5) * 5 });
-        return `It's in your coat. It's on the page called The Chairs as well, with everything that you could do about it.`;
-      },
-    },
-    v2_lose: {
-      title: (c) => anew(c, 'v2:lose', ['Things get lost', 'It could blow away', 'He was by your door']),
-      text: (c, x) => put(c.w, LOSE[0], { n: P(c.w, Number(x.who)), sum: Number(x.pay) }, P(c.w, Number(x.who))),
-      options: () => [opt('maybe', '"I\'ve lost things before."', 'It isn\'t a promise. He\'ll pay if it never gets there.'), opt('no', '"Not this week."', 'He\'ll remember it, and so will you.'), opt('tell', 'Tell the man who sent it', 'That one of his own captains was at your door.')],
-      resolve: (c, x, k) => {
-        const { w } = c, e = E(w, Number(x.e)), p = P(w, Number(x.who)); if (!e || !isAlive(p)) return 'It had been settled by then.'; if (k === 'maybe') { e.lose = { who: p.id, pay: Number(x.pay) }; return `${nm(p)} put on ${he(p) === 'he' ? 'his' : 'her'} hat. "It's windy," ${he(p)} said.`; }
-        if (k === 'no') { remember(w, p.id, me(w).id, { kind: 'slight', act: 'v2_wouldnt_lose', w: 6 }); return `${He(p)} said that it had only been an idea.`; }
-        const a = P(w, e.from); if (isAlive(a)) { remember(w, a.id, me(w).id, { kind: 'debt', act: 'v2_told', w: 14 }); remember(w, a.id, p.id, { kind: 'betrayal', act: 'v2_border', w: 14 }); rate(w, a, 12, 'talk', 'came back up the stairs to tell him something that he needed to know'); } remember(w, p.id, me(w).id, { kind: 'betrayal', act: 'v2_told_boss', w: 26 }); p.standing = Math.max(0, p.standing - 10); return `${a ? nm(a) : 'He'} thanked you, and didn't look surprised. ${nm(p)} knows who said it.`;
-      },
-    },
-  });
 }
 export { monthly, daily, standing };

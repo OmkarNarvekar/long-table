@@ -1,17 +1,15 @@
 // Three sorts of table. Two crews can sit down with somebody between them. A neighbourhood has a table of its own, and anybody who holds a
 // place there has a chair at it. The big one has to be earned: they talk about him, one of them wants a look at him, somebody brings him
 // along, somebody asks what he thinks, and then there's a chair. Until he has got that far, nobody means anything by not asking him.
-import { evOpt as opt, registerSpecs } from '../../events';
-import { He, he, nm } from '../../text';
-import { remember } from '../../world';
+import { he, nm } from '../../text';
 import { patronOf } from '../affiliates';
 import { hurt } from '../chairs/kit';
 import { COMMUNITIES, communityOf } from '../data/tables';
 import { DOOR } from '../data/trades';
-import { nameOf, rate, regardOf } from '../regard';
+import { nameOf, regardOf } from '../regard';
 import { ASKED, seated, sponsor, voices } from '../tables';
 import type { Question } from '../types';
-import { acts, anew, big, boss, cap, cred, era, free, isAlive, known, leads, lim, loyalty, me, mine, orgOf, orgs, P, raise, skill, tell, v2, venuesOf, type Ctx, type Outfit, type Person, type World, type Z } from '../kit';
+import { acts, big, boss, cap, cred, era, free, isAlive, known, leads, lim, loyalty, me, mine, orgOf, orgs, raise, skill, tell, v2, venuesOf, type Ctx, type Outfit, type Person, type World, type Z } from '../kit';
 import { openPledges, outfitAt, town } from './kit';
 import { answerOf, push, questionAt } from './questions';
 import { standingOfPlayer, tell as story } from './tales';
@@ -37,42 +35,6 @@ export function monthly(c: Ctx) {
   // they sat down without him, and by now he might have expected otherwise
   const sat = v2(w).rulings.filter((r) => r.who === k && w.day - r.d < 31); if (sat.length && t.door === 3 && (t.left ?? -999) < w.day - 300 && rng.chance(0.4) && big(w)) { t.left = w.day; raise(c, 'v2_left_out', { who: rng.pick(vs).boss! }); }
 }
-export function wire() {
-  const p = (c: Ctx, x: Record<string, unknown>) => P(c.w, Number(x.who));
-  registerSpecs({
-    v2_sent_for: {
-      title: (c) => anew(c, 'v2:sentfor', ['Somebody wants a look at you', 'You\'re to come with them']), text: (c, x) => { const b = p(c, x); return `Two men in good coats were waiting by your door, and they were very polite about it. ${b ? nm(b) : 'Somebody'} would like to see you. It was a room with a carpet. ${b?.sex === 'f' ? 'She' : 'He'} was eating an egg.\n\n"So you're the one," ${b ? he(b) : 'he'} said. "I thought you'd be taller. What is it that you want?"`; },
-      options: () => [opt('work', '"Work."', 'It\'s true, and it\'s what he\'d like to hear.'), opt('left', '"To be left alone."', 'He may respect it. He may wonder what you\'re hiding.'), opt('chair', '"Your chair, one day."', 'It\'s a risk. Some of them would laugh.')], auto: () => 'work',
-      resolve: (c, x, k) => {
-        const { w, rng } = c, b = p(c, x), t = town(w); if (!isAlive(b)) return 'Nobody came back for you.'; t.door = 2;
-        if (k === 'work') { rate(w, b, 14, 'talk', 'came when he was sent for, and didn\'t talk too much.'); remember(w, b.id, me(w).id, { kind: 'esteem', act: 'v2_on_carpet', w: 8 }); return `"Everybody wants work," said ${nm(b)}, and finished the egg. ${He(b)} told somebody to write your name down.`; }
-        if (k === 'left') { known(w, mine(w), 0, 3); return `${nm(b)} looked at you for a good while. "So would I," ${he(b)} said. You were given a lift home.`; }
-        if (rng.chance(lim(0.3 + (skill(me(w), 'presence') - 8) * 0.05, 0.08, 0.9))) { remember(w, b.id, me(w).id, { kind: 'esteem', act: 'v2_on_carpet', w: 18 }); known(w, mine(w), 4, 3); return `Nobody moved. Then ${nm(b)} laughed, and couldn't stop, and had to be hit on the back. ${He(b)} has been telling everybody.`; }
-        remember(w, b.id, me(w).id, { kind: 'slight', act: 'v2_carpet_bad', w: 9 }); return `Nobody moved. ${nm(b)} put down the spoon. "Take him home," ${he(b)} said, "and let him walk some of it."`;
-      },
-    },
-    v2_brought: {
-      title: () => 'You can stand by the wall', text: (c, x) => { const { w } = c, b = p(c, x), k = COMMUNITIES[communityOf(mine(w)?.heritage ?? me(w).heritage)]; return `${b ? nm(b) : 'Somebody'} has brought you along. It's ${k.where}. You're to stand by the wall, and not to touch the food. ${k.custom}\n\nThey were on the third thing when somebody looked round. "What does your friend think?" he said. It was meant as a joke, and then nobody laughed, and they all waited.`; },
-      options: () => [opt('short', 'Say something short and sensible', 'You\'ll be thought sound.'), opt('true', 'Tell them what everybody has been too polite to say', 'It\'ll be remembered, one way or the other.'), opt('nothing', '"I\'m only here to hold the coats."', 'They\'ll like you. They won\'t think about you.')], auto: () => 'short',
-      resolve: (c, x, k) => {
-        const { w, rng } = c, b = p(c, x), o = mine(w), t = town(w), vs = o ? voices(w, communityOf(o.heritage)).filter((q) => q !== o) : []; t.door = 3; if (b) remember(w, me(w).id, b.id, { kind: 'debt', act: 'v2_brought_me', w: 14 });
-        if (k === 'short') { known(w, o, 2, 5); for (const q of vs.slice(0, 5)) rate(w, boss(w, q), 5, 'talk', 'was asked what he thought, and it took him nine words.'); return 'You said it in nine words. Somebody nodded, and they went on to the fourth thing. On the way out a man whom you\'d never met did up your top button.'; }
-        if (k === 'true') { if (rng.chance(lim(0.4 + (skill(me(w), 'presence') + skill(me(w), 'cunning') - 16) * 0.03, 0.15, 0.9))) { known(w, o, 6, 7); for (const q of vs.slice(0, 6)) rate(w, boss(w, q), 11, 'talk', 'said it, in front of everybody, and was right.'); return 'You said it. There was a silence that you could have hung a coat on. Then the oldest one there said that he\'d been waiting eleven years for somebody to say that.'; } known(w, o, 4, -4); if (b) remember(w, b.id, me(w).id, { kind: 'slight', act: 'v2_shown_up', w: 9 }); return `You said it. ${b ? nm(b) : 'Your friend'} shut ${b?.sex === 'f' ? 'her' : 'his'} eyes. It was true, and there was somebody in the room that it was true about.`; }
-        for (const q of vs.slice(0, 4)) { const y = boss(w, q); if (y) remember(w, y.id, me(w).id, { kind: 'esteem', act: 'v2_on_carpet', w: 5 }); } return 'They all laughed, and somebody gave you his coat. He came back for it at the end, and gave you a dollar, and you kept it.';
-      },
-    },
-    v2_left_out: {
-      title: () => 'They sat down without you', text: (c, x) => { const { w } = c, b = p(c, x), r = v2(w).rulings.filter((q) => q.who === communityOf(mine(w)?.heritage ?? 'italian')).slice(-1)[0]; return `You heard about it from the man who does the fish. They'd all been there. ${r ? r.t : ''}\n\nA year ago you wouldn't have expected to be asked. ${b ? `${nm(b)} saw you across the street afterwards, and looked in a shop window. It was a shop that sells trusses.` : ''}`; },
-      options: (c, x) => { const b = p(c, x); return [opt('swallow', 'Say nothing', 'They\'ll notice that you said nothing.'), opt('ask', `Go and ask ${b ? nm(b) : 'one of them'} why`, 'To his face, with your hat on.'), opt('sorry', 'Make them sorry', 'Something of theirs could go missing. Everybody will know why.')]; }, auto: () => 'swallow',
-      resolve: (c, x, k) => {
-        const { w, rng } = c, b = p(c, x), o = mine(w), t = town(w); if (!o) return ''; if (k === 'swallow') { known(w, o, 0, 3); return 'You sent the fish man a bottle, and asked him to keep his ears open. By the end of the week two people had told you how well you\'d taken it.'; }
-        if (!isAlive(b)) return 'By the time that you got there, he was past asking.'; if (k === 'ask') { if (rng.chance(lim(0.45 + loyalty(w, b.id, me(w).id) / 150 + (skill(me(w), 'presence') - 8) * 0.03, 0.12, 0.92))) { known(w, o, 3, 5); rate(w, b, 9, 'talk', 'came and asked him to his face.'); return `${nm(b)} went red. "It was nobody's idea," ${he(b)} said. "It was that nobody had the idea." You'll be told, the next time.`; } known(w, o, 2, -3); return `"Were you expecting to be?" said ${nm(b)}. ${He(b)} seemed really to want to know.`; }
-        const e = outfitAt(w, b.outfitId ?? undefined); if (e) { hurt(e, o, 20); hurt(o, e, 6); e.cash -= era(w, 300); } known(w, o, 9, -3); t.door = 2; story(c, { k: 'crooks', what: e ? `a truck of ${e.name}'s, over a chair` : 'a truck, over a chair', hood: me(w).hood }); return `It was only a truck. It was found the next day in a field, with a kitchen chair on its roof. Everybody in the city understood it, and ${nm(b)} understood it best.`;
-      },
-    },
-  });
-}
-
 // ------------------------------------------------------------------ the two smaller ones
 
 const Q = (z: Z, t: number) => questionAt(z.w, t);
