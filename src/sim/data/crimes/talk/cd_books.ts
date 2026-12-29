@@ -11,8 +11,23 @@ export const cd_books = new Talk({
   pay: [0, 200], heat: 0, danger: 0.02, base: 0.7, respect: 5,
   beats: ['tail', 'agents', 'seen'],
   ways: [
-    { key: 'trunk', label: 'Into the trunk of a car, tonight', hint: 'Simple, if nobody is watching the street. Somebody is always watching the street.', skill: 'discretion', win: [] },
-    { key: 'church', label: 'Into a church basement', hint: 'A priest whose roof the family paid for. Nobody searches a church.', skill: 'cunning', odds: 0.1, need: 'debt', win: [] },
-    { key: 'burn', label: 'Burn them in the furnace', hint: 'Nothing to find. Nothing to collect on, either.', skill: 'nerve', odds: 0.15, pay: 0, win: [] },
+    { key: 'trunk', label: 'Into the trunk of a car, tonight', hint: 'Simple, if nobody is watching the street. Somebody is always watching the street.', skill: 'discretion',
+      win: [
+        'The ledgers went into the trunk under a blanket and a spare wheel. They were across the river before the photographer had loaded his camera.',
+      ] },
+    { key: 'church', label: 'Into a church basement', hint: 'A priest whose roof the family paid for. Nobody searches a church.', skill: 'cunning', odds: 0.1, need: 'debt',
+      win: [
+        'Eleven ledgers went into the church basement, between the Christmas crib and the folding chairs. One of the shepherds is standing on the spring quarter.',
+      ] },
+    { key: 'burn', label: 'Burn them in the furnace', hint: 'Nothing to find. Nothing to collect on, either.', skill: 'nerve', odds: 0.15, pay: 0,
+      win: [
+        'They burned slowly, being mostly figures. The furnace was still warm at noon, and the whole building said how nice it was.',
+      ] },
+  ],
+  fail: [
+    { t: 'The car was stopped at the end of the street for a broken lamp.', ways: ['trunk'] },
+    { t: 'The priest had a visitor when they got there, and the visitor had a warrant.', ways: ['church'] },
+    { t: 'The furnace had been out since March.', ways: ['burn'] },
+    'They came a day early, and by the back.',
   ],
 });

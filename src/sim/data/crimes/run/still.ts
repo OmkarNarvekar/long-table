@@ -24,12 +24,15 @@ export const still = new Run({
       ] },
   ],
   mess: [
-    'The smell reached the end of the street, and a woman at a window said the word Prohibition very loudly to the iceman.',
-    "A neighbour's boy came down the cellar stairs for a ball and went back up fast, with plenty to tell.",
+    { t: 'The smell reached the end of the street, and a woman at a window said the word Prohibition very loudly to the iceman.', ways: ['cellar'] },
+    { t: "A neighbour's boy came down the cellar stairs for a ball and went back up fast, with plenty to tell.", ways: ['cellar'] },
+    { t: 'The cows got at the mash. People drove out from the county seat to look at the cows.', ways: ['farm'] },
+    "The first batch turned a man's moustache green, and he has been showing people.",
   ],
   fail: [
-    'The still blew on the second night, a clap like a gun and a fountain of mash through the ceiling. The whole house stood in the street in its nightclothes, white as flour.',
-    'A Prohibition agent came to the farm door to ask the way to somewhere else, and stood there a good while sniffing.',
+    { t: 'The still blew on the second night, a clap like a gun and a fountain of mash through the ceiling. The whole house stood in the street in its nightclothes, white as flour.', ways: ['cellar'] },
+    { t: 'A Prohibition agent came to the farm door to ask the way to somewhere else, and stood there a good while sniffing.', ways: ['farm'] },
+    'The man who sold you the copper had sold it to three other people, and all of them had come for it.',
   ],
   turns: [
     { key: 'church', blurb: 'The cellar of the church hall on {street} has a dry floor and a good drain. The sexton needs money since his wife took ill and has agreed to hear nothing, which for a sexton is easy.', odds: 0.04 },

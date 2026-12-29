@@ -25,12 +25,14 @@ export const relief = new Talk({
       ] },
   ],
   mess: [
-    'A relief inspector noticed that the crew in the photograph had the same face in the front row eleven times.',
+    { t: 'A relief inspector noticed that the crew in the photograph had the same face in the front row eleven times.', ways: ['foreman', 'paymaster'] },
     "A man in the trench said he had never been paid for a week he hadn't worked, and was overheard.",
+    { t: 'One of the porches was still painted government green.', ways: ['lumber'] },
   ],
   fail: [
-    'The audit came a month early. The auditor, a young man in a hat, counted every man twice, and the payroll was back to its true size by dinner.',
+    { t: 'The audit came a month early. The auditor, a young man in a hat, counted every man twice, and the payroll was back to its true size by dinner.', ways: ['foreman', 'paymaster'] },
     "A man on the project wrote to the President, and the President's office wrote to the project.",
+    { t: 'The lumber had been counted, and then it had been nailed to something.', ways: ['lumber'] },
   ],
   turns: [
     { key: 'park', blurb: 'A project to dig a park in {hood} has six hundred names on the books and three hundred men in the pit. The foreman is a cousin of somebody, and the somebody eats well.', pay: 1.1 },

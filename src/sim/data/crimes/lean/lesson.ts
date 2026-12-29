@@ -4,7 +4,7 @@ import { Lean } from '../kit';
 export const lesson = new Lean({
   key: 'lesson', label: 'Teach a welcher a lesson', noun: 'the lesson',
   blurb: '{victim} has been telling people on {street} that the shylock can whistle for it. He does the whistle.',
-  cat: 'muscle', from: 1920, to: 2019, pace: 'quick', victim: 'civilian',
+  cat: 'muscle', from: 1920, to: 2019, pace: 'quick', victim: 'civilian', mark: 'm',
   place: {},
   crew: [0, 1], roles: ['muscle'], lead: { nerve: 1 },
   fits: { cruel: 0.06, hotblooded: 0.06, robust: 0.04, merciful: -0.08 },

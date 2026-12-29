@@ -25,12 +25,17 @@ export const skimmer = new Talk({
       ] },
   ],
   mess: [
-    'A woman at the machine noticed the slot was too wide and told the bank.',
+    { t: 'A woman at the machine noticed the slot was too wide and told the bank.', ways: ['machine'] },
     'A card was used in three cities on the same day, and a bank in the suburbs called the police.',
+    { t: 'A customer asked the waiter why he needed to take the card for a walk.', ways: ['waiter'] },
+    { t: "The shop copied its own landlord's.", ways: ['shop'] },
   ],
   fail: [
-    'The bank had a technician at the machine that morning, a patient man with a screwdriver.',
-    'The waiter was moved to the day shift before he could be paid, and nobody told you.',
+    { t: 'The bank had a technician at the machine that morning, a patient man with a screwdriver.', ways: ['machine'] },
+    { t: 'The waiter was moved to the day shift before he could be paid, and nobody told you.', ways: ['waiter'] },
+    { t: 'Somebody had got to that machine first. There was a reader on it already, and it was better than yours.', ways: ['machine'] },
+    { t: 'Nobody came to the phone shop. There was another one opposite, with a balloon.', ways: ['shop'] },
+    'The bank changed every card in the city that week, with a letter to say how sorry it was.',
   ],
   turns: [
     { key: 'station', blurb: 'A petrol station on {street} has a pump that takes cards from the whole turnpike. Nobody has ever looked inside the card reader, including the owner.', pay: 1.1 },

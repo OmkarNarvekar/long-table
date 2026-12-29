@@ -26,12 +26,17 @@ export const rally = new Hold({
       ] },
   ],
   mess: [
-    'The sandwiches ran out and the crowd was loud about it, and a reporter heard the man at the back say who paid for the beer.',
+    { t: 'The sandwiches ran out and the crowd was loud about it, and a reporter heard the man at the back say who paid for the beer.', ways: ['buses'] },
     "A man in the hall shouted the wrong candidate's name at the right moment, was escorted out by four men, and cheered by the rest.",
+    { t: 'One of your men was asked on the way out who had sent him, and he told them, and spelled it.', ways: ['heckle'] },
+    { t: "The big drum went through a tailor's window on the corner, with the drummer.", ways: ['parade'] },
   ],
   fail: [
-    'The buses were late, the beer was warm, and the candidate spoke to a hall that held six hundred and contained forty-two.',
-    'The other side paid the bus company more. The buses went to the other hall, and the sandwiches went with them.',
+    { t: 'The buses were late, the beer was warm, and the candidate spoke to a hall that held six hundred and contained forty-two.', ways: ['buses'] },
+    { t: 'The other side paid the bus company more. The buses went to the other hall, and the sandwiches went with them.', ways: ['buses'] },
+    { t: 'The other man was good at it. He answered every one of them by name, and two of your forty signed up.', ways: ['heckle'] },
+    { t: 'The band had been told the wrong street. It marched round the gasworks twice, and the stokers cheered.', ways: ['parade'] },
+    'The candidate was arrested on the Wednesday, about something else.',
   ],
   turns: [
     { key: 'torches', label: 'Fill the hall for the torchlight parade', blurb: 'The torchlight parade on the eve of the vote wants six hundred men with a torch and a bottle each. Every man has his price, and half of them want it in advance.', pay: 1.2 },

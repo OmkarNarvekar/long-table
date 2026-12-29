@@ -29,8 +29,10 @@ export const jeweller = new BreakIn({
       ] },
   ],
   mess: [
-    "The jeweller had a button under the counter, and by the time anybody noticed he'd pressed it the street was full of men in uniform eating the free cigars.",
+    { t: "The jeweller had a button under the counter, and by the time anybody noticed he'd pressed it the street was full of men in uniform eating the free cigars.", ways: ['closing', 'appraisal'] },
     'A stone fell out of a bag onto the pavement, and the street will be talking for years about the man who stooped for it.',
+    { t: 'The glass went everywhere, and so did the blood, all of it yours. There was enough on the sill to paint a door.', ways: ['smash'] },
+    { t: "The window dresser couldn't help himself. He stopped to straighten a necklace, and a man out with his dog saw him do it.", ways: ['dresser'] },
   ],
   fail: [
     'The jeweller had a brother in the back with a revolver he had never fired and was very glad of the chance.',
@@ -41,7 +43,7 @@ export const jeweller = new BreakIn({
     { key: 'exchange', blurb: 'The diamond exchange on {street} is a room of men in dark coats passing stones in envelopes and shaking hands on it. Fridays they all go home early, to their wives, for fish.', from: 1930, pay: 1.15, heat: 2 },
     { key: 'christmas', blurb: 'A jeweller on {street} has the Christmas window in. The whole stock sits in velvet trays for the week behind one pane of glass and a card that says Please Admire.', months: [10, 11], pay: 1.3, heat: 2 },
     { key: 'showroom', label: 'Knock over the showroom', blurb: 'A showroom on {street} is by appointment only: a bell, a very quiet man, and a buzzer that lets you in and locks the door behind you. Nobody gets a cigar.', from: 1950, odds: -0.03, pay: 1.3, heat: 2 },
-    { key: 'dresser', blurb: 'The window dresser at a jeweller on {street} was fired after eleven years and is very sorry about it, in a bar, loudly. He knows every case, every key and which one rings.', approach: { key: 'dresser', label: 'The fired window dresser lets you in', hint: 'He knows the cases and the alarm. He wants a share and an apology, in that order.', skill: 'cunning', odds: 0.08 }, win: ['The window dresser let you in by the stock-room door with a bow and an apology of his own. He knew the cases and which of them rang. He went home with his share and slept eleven hours.'] },
+    { key: 'dresser', blurb: 'The window dresser at a jeweller on {street} was fired after eleven years and is very sorry about it, in a bar, loudly. He knows every case, every key and which one rings.', approach: { key: 'dresser', label: 'The fired window dresser lets you in', hint: 'He knows the cases and the alarm. He wants a share and an apology, in that order.', skill: 'cunning', odds: 0.08 }, win: [{ t: 'The window dresser let you in by the stock-room door with a bow and an apology of his own. He knew the cases and which of them rang. He went home with his share and slept eleven hours.', ways: ['dresser'] }] },
     { key: 'pearls', blurb: 'A jeweller on {street} keeps a rope of pearls on a velvet stand in the window by day and in a tin by night. The tin has a lid and no lock, and he is proud of the lid.', odds: 0.03, pay: 1.1 },
   ],
   leads: [

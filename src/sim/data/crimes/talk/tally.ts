@@ -20,7 +20,7 @@ export const tally = new Talk({
     { key: 'swap', label: 'Change the labels on the dock', hint: 'Sixty crates of machine parts go to a warehouse in another port. Somebody does the stencils.', skill: 'acumen', roles: ['books'],
       win: [
         'The stencils were done in the night, and sixty crates marked for one port were on their way to another by dawn, and the paperwork agreed with them.',
-        'Somebody changed the labels in the dark. The machine parts went to a warehouse in the other port, and the whisky went where the machine parts were meant to go.',
+        { t: 'Somebody changed the labels in the dark. The machine parts went to a warehouse in the other port, and the whisky went where the machine parts were meant to go.', not: ['fruit', 'bonded', 'machines'] },
       ] },
     { key: 'net', label: 'A crane man who drops a net at the right moment', hint: 'A net of crates splits on the quay, and every man on the pier turns up helpful, with his own truck.', skill: 'nerve', heat: 3, roles: ['muscle'],
       win: [
@@ -29,8 +29,9 @@ export const tally = new Talk({
       ] },
   ],
   mess: [
-    'A union man counted the empty slings that evening and found one of them had been used twice.',
+    { t: 'A union man counted the empty slings that evening and found one of them had been used twice.', ways: ['chalk', 'net'] },
     "The ship's mate noticed that the tally and the hold didn't agree, and he is a man who writes letters.",
+    "A crate came down on a man's foot, and he told the hospital what had been in the crate.",
   ],
   fail: [
     'The tally clerk was replaced that morning by a man who counted everything and then counted it again out of habit.',

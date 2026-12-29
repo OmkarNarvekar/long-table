@@ -29,12 +29,14 @@ export const truck = new Run({
       ] },
   ],
   mess: [
-    'The driver got the number of the plates, and the plates were not as false as they might have been.',
+    { t: 'The driver got the number of the plates, and the plates were not as false as they might have been.', ways: ['light', 'badge'] },
     'The load was heavier than it looked, and the truck left a line of broken crates down {street} that the police followed to the end of the block.',
+    { t: 'The driver told his story so well that the police asked him to tell it again. It came out better the second time.', ways: ['driver'] },
   ],
   fail: [
     "The truck wasn't on the road that Tuesday, or any Tuesday that week. The load had been moved and nobody mentioned it.",
-    'The driver was a man with a family and a short temper, and he had a pistol under the seat and knew how to use it.',
+    { t: 'The driver was a man with a family and a short temper, and he had a pistol under the seat and knew how to use it.', ways: ['light', 'badge'] },
+    { t: "The driver wanted a third now, and so did the man that he'd told about it.", ways: ['driver'] },
   ],
   turns: [
     { key: 'beer', blurb: 'A brewery truck leaves {place} every Monday at five with forty barrels. The driver stops at the same bar every time, for one beer, which is a lie.', from: 1934, odds: 0.03 },

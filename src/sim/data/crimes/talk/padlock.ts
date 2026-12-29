@@ -25,12 +25,15 @@ export const padlock = new Talk({
       ] },
   ],
   mess: [
-    'The padlock came off, but a federal man stood across the street three days behind a newspaper, and the owner could not sleep.',
+    { t: 'The padlock came off, but a federal man stood across the street three days behind a newspaper, and the owner could not sleep.', ways: ['clerk', 'letter'] },
     'The owner thanked everyone in the district at the top of his voice. That was a mistake.',
+    { t: 'The new place had the old bartender, the old piano and the old customers, and an agent has recognised the piano.', ways: ['next'] },
   ],
   fail: [
-    'The judge had been warned to expect an approach, so he did not sit that week, and the order stood.',
-    'The padlock stayed. A second went on the back door, and the notice on the front was in a very good typeface.',
+    { t: 'The judge had been warned to expect an approach, so he did not sit that week, and the order stood.', ways: ['clerk', 'letter'] },
+    { t: 'The padlock stayed. A second went on the back door, and the notice on the front was in a very good typeface.', ways: ['clerk', 'letter'] },
+    { t: "The agents padlocked next door as well. They'd brought two, in case.", ways: ['next'] },
+    'The judge died on the Thursday, nobody else could find the file, and the padlock stayed where it was.',
   ],
   turns: [
     { key: 'christmas', label: 'Get the padlock off before Christmas', blurb: 'Federal agents hung a padlock on {place} the week before the holidays. The owner has twenty staff, a hundred Christmas bookings and a note at the bank due on the first, and he has stopped sleeping.', months: [10, 11], pay: 1.3 },

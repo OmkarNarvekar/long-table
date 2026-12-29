@@ -33,8 +33,10 @@ export const windows = new Lean({
       ] },
   ],
   mess: [
-    'A woman across the street saw a car and wrote down the number. Her husband told her to throw it away.',
-    'A patrolman on the corner heard the glass and took his time arriving.',
+    { t: 'A woman across the street saw a car and wrote down the number. Her husband told her to throw it away.', ways: ['bricks', 'car', 'supplier'] },
+    { t: 'A patrolman on the corner heard the glass and took his time arriving.', ways: ['bricks'] },
+    { t: 'One of the good coats had a laundry ticket pinned to it, with an address.', ways: ['visit'] },
+    'The owner told everybody who came in that week whose name to remember, and he spelled it for them.',
   ],
   fail: [
     'The place was guarded that night by four men on chairs with shotguns on their knees, and the street was the quietest it had ever been.',

@@ -18,7 +18,7 @@ export const book = new Talk({
       ] },
     { key: 'hold', label: 'Hold every bet ourselves', hint: 'If the favourite wins, it is a fine week. If he loses, it is a very long one.', skill: 'nerve', pay: 1.7, odds: -0.1,
       win: [
-        'The favourite let them down at the rail, every dollar stayed in the room, and a lot of men went home to think about their rent.',
+        'The favourite let them down, every dollar stayed in the room, and a lot of men went home to think about their rent.',
         'Every bet held in the one room, and the result went the way the money hoped. The back room was a pleasant place that Saturday night.',
       ] },
   ],
@@ -27,7 +27,7 @@ export const book = new Talk({
     'The man who owed the most would not pay, and said so at the bar. The bar enjoyed it.',
   ],
   fail: [
-    'The favourite won at a canter, the whole district got paid, and the book sat there pale as a candle with an empty drawer.',
+    'The favourite won with something to spare, the whole district got paid, and the book sat there pale as a candle with an empty drawer.',
     "Nobody placed a bet. The event was called off at the last minute, the money went back, and a week's work went with it.",
   ],
   turns: [

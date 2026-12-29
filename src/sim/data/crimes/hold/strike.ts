@@ -24,12 +24,14 @@ export const strike = new Hold({
       ] },
   ],
   mess: [
-    'A man on the line went to the hospital, and the union is saying what it means to say about the man who put him there.',
+    { t: 'A man on the line went to the hospital, and the union is saying what it means to say about the man who put him there.', ways: ['clubs'] },
     'The owner boasted at his club that the strike was over. The club has a waiter with a brother in the local.',
+    { t: 'One of the three bought a car with it the same week, and drove it to the hall.', ways: ['leaders'] },
   ],
   fail: [
-    'The line held. A hundred men stood arm in arm in front of the gate and sang, and the strikebreakers turned round at the corner.',
-    'The leaders took the money and then told the men everything, in the hall, in tears. The strike was solid another month.',
+    { t: 'The line held. A hundred men stood arm in arm in front of the gate and sang, and the strikebreakers turned round at the corner.', ways: ['clubs'] },
+    { t: 'The leaders took the money and then told the men everything, in the hall, in tears. The strike was solid another month.', ways: ['leaders'] },
+    "The owner had settled at midnight, for a nickel. He hadn't thought to telephone.",
   ],
   turns: [
     { key: 'dock', blurb: 'The longshoremen at {place} have walked out over a nickel an hour, and the ship in the berth has a perishable cargo. The smell is already coming up the pier.', docks: true, pay: 1.2 },

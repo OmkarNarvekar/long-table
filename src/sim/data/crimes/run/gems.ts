@@ -29,12 +29,16 @@ export const gems = new Run({
       ] },
   ],
   mess: [
-    'The courier shouted, and a policeman shouted louder, and for a minute on {street} all the traffic stopped to watch.',
-    'A woman at a window three floors up saw it and told the police exactly what she saw: a tall man and a short one and a very good coat.',
+    { t: 'The courier shouted, and a policeman shouted louder, and for a minute on {street} all the traffic stopped to watch.', ways: ['bump', 'cab'] },
+    { t: 'A woman at a window three floors up saw it and told the police exactly what she saw: a tall man and a short one and a very good coat.', ways: ['bump'] },
+    { t: 'The clerk with the debts paid them all on the Friday, in front of everybody he owed.', ways: ['cutter'] },
+    'One stone fell through a hole in a coat lining and was handed in by a child, who got his picture in the paper.',
   ],
   fail: [
-    'The courier took the other street, as he does once a year, and the corner where you waited stayed dead quiet.',
-    "The chain on the case was a better one than it looked, and the courier wouldn't let go of it, not even for a gun.",
+    { t: 'The courier took the other street, as he does once a year, and the corner where you waited stayed dead quiet.', ways: ['bump', 'cab'] },
+    { t: "The chain on the case was a better one than it looked, and the courier wouldn't let go of it, not even for a gun.", ways: ['bump', 'cab'] },
+    { t: 'The clerk lost his nerve and told the cutter, and the cutter gave him a raise.', ways: ['cutter'] },
+    'The case had his lunch in it. The stones had gone on ahead, with a woman nobody had noticed.',
   ],
   turns: [
     { key: 'new_courier', blurb: "The cutters' regular courier is in the hospital with his back, and the man they sent instead has never done the walk. He has been told twice to keep to the big streets and sweats through his collar to prove he will.", odds: 0.05, note: 'The new man does not know the walk.' },

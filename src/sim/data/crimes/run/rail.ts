@@ -29,12 +29,15 @@ export const rail = new Run({
       ] },
   ],
   mess: [
-    'The engineer heard a sledge on the iron and blew his whistle, and for ten minutes the whole line knew.',
+    { t: 'The engineer heard a sledge on the iron and blew his whistle, and for ten minutes the whole line knew.', ways: ['signal'] },
     "A brakeman with a lantern saw the last of it from the top of the next car, and hasn't stopped telling people, with gestures.",
+    'A mailbag burst, and for a week people all along the line had letters that were meant for Albany.',
   ],
   fail: [
-    "The train didn't stop at the signal that night. It went through at forty miles an hour with the whistle going and left you standing in its wind, holding a lantern.",
-    "The mail car held four clerks, where you were told two, and the four had a way of looking at a man that said they'd been here before.",
+    { t: "The train didn't stop at the signal that night. It went through at forty miles an hour with the whistle going and left you standing in its wind, holding a lantern.", ways: ['signal'] },
+    { t: "The mail car held four clerks, where you were told two, and the four had a way of looking at a man that said they'd been here before.", ways: ['signal', 'clerk'] },
+    { t: 'The wrong car came off. It was full of hens, and it took them all night to stop.', ways: ['siding'] },
+    'The train was put through on the other line, on account of a cow. You could hear it going by a mile away, keeping good time.',
   ],
   turns: [
     { key: 'exchange', blurb: 'The Exchange sends its registered packets north on Thursdays. The clerk who seals the mail bags has been seen at the track more often than a clerk should be, and he bets like a man who knows he will be rich by Friday.', pay: 1.2 },

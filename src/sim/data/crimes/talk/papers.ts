@@ -21,7 +21,7 @@ export const papers = new Talk({
       ] },
     { key: 'bride', label: 'A wife on paper by Wednesday', hint: 'A girl from the parish and a registrar. She is paid, and she will want a very good dress.', skill: 'presence', odds: 0.02, pay: 1.1,
       win: [
-        'A girl from the parish, a registrar on Wednesday morning and a very good dress. The new arrival was married before the boat finished unloading.',
+        { t: 'A girl from the parish, a registrar on Wednesday morning and a very good dress. The new arrival was married before the boat finished unloading.', not: ['war_bride'] },
       ] },
   ],
   mess: [
@@ -37,7 +37,7 @@ export const papers = new Talk({
     { key: 'relatives', blurb: 'A man at the cannery has a sister on the boat from Naples with a baby, a rosary and a letter that says she is a seamstress. She has never held a needle in her life.', pay: 0.9 },
     { key: 'brother', blurb: "A man in the parish has a brother on a boat who is afraid of the questions. The brother's papers say one thing and his face says another, and the face is the one that sweats.", odds: -0.02, pay: 1.1 },
     { key: 'quota', label: 'Find a place in the quota', blurb: 'The quota for the old country is full for the year. A family in the parish has a mother, two brothers and a grandfather who are not on it, and the grandfather has already sold his goat.', from: 1924, pay: 1.3, heat: 2 },
-    { key: 'war_bride', label: "Get a war bride's papers", blurb: 'A soldier from the parish married a girl in Italy and told nobody, least of all his mother. Now the girl and her mother are on a boat with papers that are not in order, and the mother has opinions.', from: 1945, to: 1955, pay: 0.8, heat: -2 },
+    { key: 'war_bride', label: "Get a war bride's papers", blurb: 'A soldier from the parish married a girl in Italy and told nobody, least of all his mother. Now the girl and her mother are on a boat with papers that are not in order, and the mother has opinions.', from: 1945, to: 1955, pay: 0.8, heat: -2, win: ["The girl's mother explained it all to the inspector from the beginning, in Italian, with her hands. He stamped everything so that he could go home."] },
     { key: 'stowaway', blurb: 'A deckhand on a freighter in the harbour has a cousin hiding in the coal bunker. The customs men are working down the ship from the bow, and the cousin is coughing.', docks: true, odds: -0.04, pay: 1.2, heat: 2 },
   ],
   more: [

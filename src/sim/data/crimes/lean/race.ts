@@ -29,8 +29,10 @@ export const race = new Lean({
     'A man in the grandstand lost his temper and shouted that the race was fixed. It was.',
   ],
   fail: [
-    'The favourite won by a length. The jockeys studied their boots, and the money spent on them went down the track with the dust.',
+    { t: 'The favourite won by a length. The jockeys studied their boots, and the money spent on them went down the track with the dust.', ways: ['jockeys'] },
     'The stewards had their eye on the race that day: a hundred men with notebooks and nothing else to do.',
+    { t: 'The sponge went up the wrong horse. The favourite had a clear head and the whole track to himself.', ways: ['sponge'] },
+    { t: 'The ringer ran exactly like the horse whose papers it had.', ways: ['ringer'] },
   ],
   turns: [
     { key: 'claiming', blurb: 'A claiming race on a muddy Tuesday has six horses nobody wants and a seventh that somebody does. The stewards have gone to lunch. Corned beef, the usual.', odds: 0.04, pay: 0.8 },

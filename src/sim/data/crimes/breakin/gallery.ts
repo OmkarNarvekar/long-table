@@ -19,13 +19,13 @@ export const gallery = new BreakIn({
       ] },
     { key: 'copy', label: 'A copy on the wall, and nobody the wiser for a year', hint: 'A forger wants three weeks and his supper brought in. The cleanest way, and the slowest.', skill: 'cunning', odds: 0.08, heat: -8, months: 1, cost: 1200,
       win: [
-        "Three weeks, and a very patient man with a very fine brush. The owner looks at the painting on his wall every morning and hasn't noticed a thing.",
+        "Three weeks, and a very patient man with a very fine brush. The owner looks at the painting every morning and hasn't noticed a thing.",
         "The forger's copy went up in the night and the original came down, and the two of them passed on the stair like strangers on a train.",
       ] },
     { key: 'party', label: 'As a guest, at her own party', hint: 'A good suit and a better story. The painting leaves later, in a different coat.', skill: 'presence', odds: 0.05, trait: 'handsome', roles: ['talker'],
       win: [
         "A good suit and a better story, and the painting left the party an hour after the guests did, in a different coat, in somebody else's car.",
-        'The owner was a wonderful host and showed the whole room the painting himself. The whole room admired it, and one of them went back for it at three in the morning.',
+        'The owner made a wonderful host, and took the whole room up to see the painting. Everybody admired it, and one of them went back for it at three in the morning.',
       ] },
   ],
   mess: [
@@ -34,7 +34,9 @@ export const gallery = new BreakIn({
   ],
   fail: [
     'The owner had the painting taken down that week to be cleaned, and the wall where it hung was a pale rectangle with a nail in it.',
-    'The painting over the stairs was a copy already. The real one was in a bank, and a man who knew had looked at you very carefully on the way in.',
+    { t: 'The painting over the stairs was a copy already. The real one was in a bank, and a man who knew had looked at you very carefully on the way in.', not: ['restorer', 'auction', 'loan'] },
+    { t: 'The door had a new lock that morning, because the man who minds the picture had lost his key. There were two more men on until he found it.', turns: ['loan', 'restorer', 'auction'] },
+    { t: 'There was a nurse sitting up with somebody in the next room, with the door open and a book. It was a long book.', not: ['loan', 'restorer', 'auction'] },
   ],
   turns: [
     { key: 'bequest', blurb: 'A dead collector left a small painting to the museum, and it hangs in the hall of his house on {street} one more month while the lawyers argue over the stairs. The housekeeper dusts it with a sock.', pay: 1.1 },

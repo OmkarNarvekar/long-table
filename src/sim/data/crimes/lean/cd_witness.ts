@@ -11,8 +11,23 @@ export const cd_witness = new Lean({
   pay: [0, 300], heat: 6, danger: 0.06, base: 0.55, respect: 7,
   beats: ['agents', 'seen'],
   ways: [
-    { key: 'money', label: 'An envelope and a ticket to Florida', hint: '$1,000. Everybody likes Florida.', skill: 'acumen', cost: 1000, odds: 0.1, win: [] },
-    { key: 'scare', label: 'Two men outside the building, every night', hint: 'Nobody says a word. Two men in overcoats, smoking, every night.', skill: 'nerve', menace: 4, heat: 3, win: [] },
-    { key: 'gone', label: 'The witness does not testify', hint: 'Permanently. A dead witness is on the front page, and the feds come to dinner.', skill: 'nerve', honour: -10, menace: 8, heat: 20, win: [] },
+    { key: 'money', label: 'An envelope and a ticket to Florida', hint: '$1,000. Everybody likes Florida.', skill: 'acumen', cost: 1000, odds: 0.1,
+      win: [
+        'The envelope went under the door with the ticket in it. The suitcase was already in the hall.',
+      ] },
+    { key: 'scare', label: 'Two men outside the building, every night', hint: 'Nobody says a word. Two men in overcoats, smoking, every night.', skill: 'nerve', menace: 4, heat: 3,
+      win: [
+        'Two men in overcoats smoked outside the building for nine nights. On the tenth somebody sent them down a plate of supper and a message.',
+      ] },
+    { key: 'gone', label: 'The witness does not testify', hint: 'Permanently. A dead witness is on the front page, and the feds come to dinner.', skill: 'nerve', honour: -10, menace: 8, heat: 20,
+      win: [
+        "The policeman on the door had gone round the corner for a sandwich. He'd been told which corner.",
+      ] },
+  ],
+  fail: [
+    { t: 'The envelope came back in the morning post, with the ticket. There was a stamp on it to pay.', ways: ['money'] },
+    { t: 'A policeman went and stood with them, and offered them a light.', ways: ['scare'] },
+    { t: "The policeman on the door didn't like sandwiches.", ways: ['gone'] },
+    'There was a man from the task force in the kitchen, eating soup.',
   ],
 });

@@ -26,11 +26,15 @@ export const carting = new Lean({
   ],
   mess: [
     'A hauler who lost the route stood on the pavement and cried, and a photographer happened to be passing.',
-    'The city auditor asked about the price at a meeting and was told the matter would be looked into.',
+    { t: 'The city auditor asked about the price at a meeting and was told the matter would be looked into.', ways: ['bid'] },
+    'One of the old trucks tipped its last load on the steps of the church, on its way out of the business.',
   ],
   fail: [
-    "The other man's drivers were at every yard at dawn with a great many friends.",
-    'The restaurants were frightened, but they were more frightened of the old hauler, and his trucks went round on Monday as usual.',
+    { t: "The other man's drivers were at every yard at dawn with a great many friends.", ways: ['route'] },
+    { t: 'The restaurants were frightened, but they were more frightened of the old hauler, and his trucks went round on Monday as usual.', ways: ['route', 'sitdown'] },
+    { t: 'Two of the haulers had married the same woman, one after the other, and it came up before the coffee did.', ways: ['sitdown'] },
+    { t: 'There was one envelope higher than yours. Nobody could explain that one either.', ways: ['bid'] },
+    'The oldest of the haulers took his hat off and called a meeting of all the others, and they decided that they liked things the way they were.',
   ],
   turns: [
     { key: 'strike', label: 'Take the route in a strike', blurb: "The haulers on {street} walked out, and the restaurants' garbage is piling up in the road till the gulls complain. A man with a truck and no principles is worth a fortune this week.", pay: 1.35, heat: 2 },

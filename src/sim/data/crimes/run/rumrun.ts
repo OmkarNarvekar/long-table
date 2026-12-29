@@ -24,12 +24,15 @@ export const rumrun = new Run({
       ] },
   ],
   mess: [
-    'The Coast Guard cutter swept its searchlight across the bay for a quarter of an hour, and the boat ran home with her engines howling.',
-    'A case fell off the pier with a clink that was nothing like the sound of machine parts.',
+    { t: 'The Coast Guard cutter swept its searchlight across the bay for a quarter of an hour, and the boat ran home with her engines howling.', ways: ['boat'] },
+    { t: 'A case fell off the pier with a clink that was nothing like the sound of machine parts.', ways: ['customs'] },
+    'Somebody on the night shift had opened a case to make sure of it. By two in the morning he was sure of it, and singing.',
   ],
   fail: [
-    'The schooner was not there. The sea was empty from the lighthouse to the horizon, and the boat ran about all night in the fog hunting a thousand cases of Scotch and the people who owned them.',
-    'The Coast Guard cutter was waiting at the limit with all her lights out, and a polite young officer with a megaphone.',
+    { t: 'The schooner was not there. The sea was empty from the lighthouse to the horizon, and the boat ran about all night in the fog hunting a thousand cases of Scotch and the people who owned them.', ways: ['boat'] },
+    { t: 'The Coast Guard cutter was waiting at the limit with all her lights out, and a polite young officer with a megaphone.', ways: ['boat'] },
+    { t: 'The customs man had been moved to another pier, and the new one wanted to see the machine.', ways: ['customs'] },
+    'The cases were all there, and every one of them was full of sand.',
   ],
   turns: [
     { key: 'winter', blurb: 'A schooner has sat offshore a week in ice and fog. The captain wants to be rid of his cargo before his crew is rid of him, and the cook has started praying out loud.', months: [11, 0, 1], pay: 1.2, odds: -0.03 },

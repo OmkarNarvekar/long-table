@@ -23,12 +23,14 @@ export const points = new Lean({
       ] },
   ],
   mess: [
-    'A sports writer noticed the whistles and wrote four lines about them. Four lines is plenty.',
+    { t: 'A sports writer noticed the whistles and wrote four lines about them. Four lines is plenty.', ways: ['ref'] },
     'A coach with a long memory told the dressing room he had not liked the look of the thing.',
+    { t: 'The boy missed four easy ones in a row, and then he looked up at the stand to see whether that was enough.', ways: ['star'] },
   ],
   fail: [
     'The home side won by twenty, the star scored four times, and every man who bet the spread lost his week.',
-    'The referee had a bad cold and an honest substitute, and nothing happened that had been paid for.',
+    { t: 'The referee had a bad cold and an honest substitute, and nothing happened that had been paid for.', ways: ['ref'] },
+    { t: "The boy's father found work on the Thursday, and the boy played like it.", ways: ['star'] },
   ],
   turns: [
     { key: 'bowl', blurb: 'The big bowl game is a week off. A team that has never been out of the top ten has a centre whose mother is sick, he says, and who wants a doctor for her, and a coat.', months: [11, 0], pay: 1.35, heat: 2 },

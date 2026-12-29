@@ -26,11 +26,13 @@ export const medicinal = new Talk({
   ],
   mess: [
     'A Prohibition agent was seen at the pharmacy twice in a week, buying nothing.',
-    'The doctor fell sick with remorse and said so, at the top of his voice, at a dinner.',
+    { t: 'The doctor fell sick with remorse and said so, at the top of his voice, at a dinner.', ways: ['doctor'] },
+    'Half the parish had the same complaint, spelled the same way, in the same hand. A schoolteacher saw two of them side by side.',
   ],
   fail: [
-    "The agents had been to the doctor's office on Monday with a warrant and a pleasant manner, and the pad was in the stove.",
-    'The state board closed the pharmacy over an irregularity in its books, and every prescription went worthless overnight.',
+    { t: "The agents had been to the doctor's office on Monday with a warrant and a pleasant manner, and the pad was in the stove.", ways: ['doctor'] },
+    { t: 'The state board closed the pharmacy over an irregularity in its books, and every prescription went worthless overnight.', ways: ['pad', 'pharmacy'] },
+    'The wholesaler had none left. There was a great deal of illness about that month.',
   ],
   turns: [
     { key: 'dentist', blurb: "A dentist on {street} writes a prescription for a pint of whisky with every filling. His patients' teeth have never been so well looked after, and neither has his boat.", pay: 0.9 },

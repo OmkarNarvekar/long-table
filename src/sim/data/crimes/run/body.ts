@@ -28,12 +28,16 @@ export const body = new Run({
       ] },
   ],
   mess: [
-    'A fisherman at the end of the pier saw a car at four in the morning and wondered about it all day.',
-    'The shovel was left behind, and the shovel had a name burned into the handle.',
+    { t: 'A fisherman at the end of the pier saw a car at four in the morning and wondered about it all day.', ways: ['river'] },
+    { t: 'The shovel was left behind, and the shovel had a name burned into the handle.', ways: ['lime'] },
+    { t: 'The cube went for scrap with a shoe showing. The man at the foundry has kept the shoe.', ways: ['crusher'] },
+    "The carpet was missed. It had been a present from somebody's mother.",
   ],
   fail: [
-    'A boy walking his dog found something in the weeds. The dog had found it first.',
-    'The river gave it back on the third day at the foot of a bridge, to a very surprised bridge-keeper.',
+    { t: 'A boy walking his dog found something in the weeds. The dog had found it first.', ways: ['lime'] },
+    { t: 'The river gave it back on the third day at the foot of a bridge, to a very surprised bridge-keeper.', ways: ['river'] },
+    { t: 'The crusher stopped halfway, as it does when it rains, and the yard man sent for his brother-in-law, who is a patrolman.', ways: ['crusher'] },
+    "The car wouldn't start, and a policeman very kindly helped to push it.",
   ],
   turns: [
     { key: 'farm', blurb: 'A farm out past the last bus stop has a pond and a farmer who owes the family and has never once asked what for. He keeps pigs, and the pigs are not fussy.', odds: 0.04, heat: -1 },
