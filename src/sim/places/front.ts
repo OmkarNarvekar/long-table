@@ -1,8 +1,8 @@
 // A real shop, put in front of a place that the player's outfit holds. Somebody from the street stands behind the counter, people come in for
 // bread, and the racket goes on behind the door. The shop pays its own way in clean money and it hides the back. It is also the first thing
 // that the police walk through (kept.ts).
-import { yearOf } from '../calendar';
-import { SHOP, SHOPS, WEATHER, type Shop } from '../data/shops';
+import { dateOf, yearOf } from '../calendar';
+import { SHOPS, shopsFor as fits, weatherIn, type Shop } from '../data/shops';
 import { infl } from '../kit';
 import { newcomer, somebody } from '../somebody';
 import { nm } from '../text';
@@ -11,7 +11,9 @@ import { isAlive, isInside, P, skill, type Ctx } from '../world';
 import { findKept, Kept, LICENCE, type Reason } from './kept';
 import { onRaid } from './raided';
 
-const YEAR = 365, SEATS = [1, 1.55, 2.2];
+const YEAR = 365;
+/** How big it is: a place's own tier, as far as a shop goes by it. */
+const size = (v: Venue) => Math.min(3, v.tier) as 1 | 2 | 3;
 const lim = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
 const me = (w: World): Person | undefined => w.people[w.player.charId];
 const money = (w: World, n: number) => Math.sign(n) * Math.round((Math.abs(n) * infl(w)) / 5) * 5;
@@ -23,7 +25,7 @@ export class Front extends Kept {
   get ref() { return `v${this.v.id}`; }
   get place() { return this.v.name; }
   get hood() { return this.v.hood; }
-  get shop(): Shop { return SHOP[this.s.trade]; }
+  get shop(): Shop { return SHOPS[this.s.trade]; }
   get racket() { return this.v.racket; }
   get keeper() { const p = P(this.w, this.s.who); return isAlive(p) ? p : undefined; }
   get full() { return lim(this.s.custom / this.seats, 0, 1); }
@@ -36,25 +38,29 @@ export class Front extends Kept {
   lose() { this.v.shop = undefined; this.v.front = false; this.v.barred = this.w.day + 4 * YEAR; }
 
   private get s() { return this.v.shop!; }
-  get seats() { return this.shop.homes * SEATS[this.v.tier - 1]; }
-  get way() { return this.shop.ways.find((x) => x.key === this.s.way) ?? this.shop.ways[0]; }
+  get seats() { return this.shop.seats(size(this.v)); }
+  get way() { return this.shop.wayOf(this.s.way); }
   /** Why as many people come as do. */
   draws(way = this.way): Reason[] {
     const k = this.keeper, run = k && !isInside(this.w, k) ? (skill(k, 'presence') + skill(k, 'acumen')) / 2 : 0;
     return [
       { t: 'People who pass the door', n: 0.3, tip: 'There is always somebody who only wants what is in the window.' },
       { t: 'What people say about the shop', n: (this.s.name - 40) / 100 * 0.4, tip: 'It grows by itself, slowly, if nothing happens. A raid takes a good piece of it in one night.' },
-      { t: way.label, n: way.draw ?? 0, tip: way.line },
+      { t: way.label, n: (way.draw ?? 0) + (way.good ?? 0), tip: way.line },
       { t: k ? nm(k) : 'Nobody behind the counter', n: run ? (run - 7) * 0.014 : -0.16, tip: 'Whoever keeps the shop. Presence and a head for money are what count.' },
       ...this.brings(),
     ].filter((x) => Math.abs(x.n) >= 0.005);
   }
   share(way = this.way) { return lim(this.draws(way).reduce((n, x) => n + x.n, 0), 0.03, 0.92); }
-  sum(custom = this.s.custom, way = this.way) { return this.shop.month({ custom, way, size: this.v.tier, mood: [...WEATHER].reverse().find(([y]) => yearOf(this.w.day) >= y)![1], shut: shutNow(this.w, this.v) }); }
+  /** What a month comes to, by the shop's own sums. On an average one, when it's for the page. */
+  sum(custom = this.s.custom, way = this.way, best = this.shop.best.includes(dateOf(this.w.day).m + 1)) {
+    const year = yearOf(this.w.day);
+    return this.shop.month({ custom, year, size: size(this.v), mood: weatherIn(year)[1], best, shut: shutNow(this.w, this.v), spend: way.spend, cost: way.cost });
+  }
   /** What a month would come to, once people are used to it. */
-  settled(way = this.way) { return money(this.w, this.sum(this.share(way) * this.seats, way).net); }
+  settled(way = this.way) { return money(this.w, this.sum(this.share(way) * this.seats, way, false).net); }
 }
-export const frontOf = (w: World, v: Venue): Front | undefined => (v.shop && SHOP[v.shop.trade] ? new Front(w, v) : undefined);
+export const frontOf = (w: World, v: Venue): Front | undefined => (v.shop && SHOPS[v.shop.trade] ? new Front(w, v) : undefined);
 const ours = (w: World, v: Venue) => { const p = me(w); return !!p && p.outfitId !== null && v.owner === p.outfitId; };
 /** How much of the attention gets past the front: 1 where there is none. */
 export const frontShows = (w: World, v: Venue): number => frontOf(w, v)?.shows ?? 1;
@@ -71,7 +77,7 @@ function keeperFor(c: Ctx, v: Venue, not?: number): Person {
 
 export type FrontAct = 'shop' | 'shopway' | 'shopshut';
 /** What could stand in front of this place. */
-export const shopsFor = (w: World, v: Venue): Shop[] => SHOPS.filter((s) => s.suits(v.kind, yearOf(w.day)));
+export const shopsFor = (w: World, v: Venue): Shop[] => fits(v.kind, yearOf(w.day));
 export const shopCost = (w: World, v: Venue) => money(w, 280 * v.tier);
 /** Why there can be no shop here, if there can't. */
 export function shopBar(w: World, v: Venue): string | undefined {
@@ -87,12 +93,12 @@ export const aShop = (s: Shop) => s.label.charAt(0).toLowerCase() + s.label.slic
 export function frontAct(c: Ctx, v: Venue, act: FrontAct, say: (t: string) => string, key?: string): string {
   const { w } = c, f = frontOf(w, v);
   if (act === 'shop') {
-    const s = SHOP[key ?? ''], bar = f ? 'There is one there already.' : shopBar(w, v);
+    const s = SHOPS[key ?? ''], bar = f ? 'There is one there already.' : shopBar(w, v);
     if (bar) return bar;
     if (!s || !shopsFor(w, v).includes(s)) return 'Not possible.';
     book(w, `${aShop(s)} in front of ${v.name}`, -shopCost(w, v));
     const k = keeperFor(c, v); v.proprietor = k.id; v.front = true;
-    v.shop = { trade: s.key, since: w.day, who: k.id, way: s.ways[0].key, custom: s.homes * SEATS[v.tier - 1] * 0.15, name: 36, hits: [] };
+    v.shop = { trade: s.key, since: w.day, who: k.id, way: s.ways[0].key, custom: s.seats(size(v)) * 0.15, name: 36, hits: [] };
     return say(`${nm(k)} opened on the Monday, with ${s.stuff} on credit and a bell on the door. Real people came in and bought real things. There's a curtain at the back, and nobody has asked about the curtain.`);
   }
   if (!f) return 'There is no shop there.';

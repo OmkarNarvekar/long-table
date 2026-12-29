@@ -15,6 +15,7 @@ import { GUESTS } from './data/guests';
 import { LIKES, PRICE, GOODS, WAGE, SIDES } from './data/words';
 import { starters, UP } from './data/trades';
 import { arrive, envelopeMonth, envelopeView, ENVELOPE_CARDS } from './envelope';
+import { backView } from './back';
 import './results';
 import { draws, hire, isShut, limit, open, rate, seats, settled, share, shopActs, shopMonth, tradeOf, wayOf, weather, need, worth } from './shop';
 import { did, first, honestOf, hooks, isHonest, jotShop, named, side } from './state';
@@ -92,7 +93,7 @@ export function honestView(z: Z) {
       books: last ? { sales: last.sales, goods: last.goods, wages: last.wages, rent: last.rent, tax: last.tax, other: last.other, net: last.net, why: last.why } : undefined,
       keeper: s.keeper !== undefined && k ? { id: k.id } : undefined, mine: s === first(w) && s.keeper === undefined, hands: s.hands.map((q) => ({ id: q.id, craft: WORDY(q.craft, ['Learning', 'Does it well enough', 'Good', 'People ask for them']), glad: WORDY(q.glad, ['Looking for something else', 'Not very happy', 'Happy enough', 'Wouldn\'t work anywhere else']), low: q.glad < 25 })), need: need(s),
       regulars: s.regulars.map((r) => ({ id: r.id, likes: LIKES[r.likes].word, glad: WORDY(r.glad, ['Is thinking of going elsewhere', 'Comes in, and says so', 'Wouldn\'t go anywhere else']), low: r.glad < 33 })), ups: s.ups.map((u) => UP[u]?.label ?? u), rival: s.rival ? { name: cap(s.rival.name), found: !!s.rival.found, word: s.rival.hard > 35 ? 'Cheaper than you, and it doesn\'t seem to need the money' : 'Still there' } : undefined,
-      acts: offers(z, s.id, ...shopActs), rivalActs: s === first(w) ? offers(z, 0, 'hh.rival') : [],
+      back: backView(z, s), acts: offers(z, s.id, ...shopActs), rivalActs: s === first(w) ? offers(z, 0, 'hh.rival') : [],
     }; }),
     table: { sat: h.table.sat !== undefined, asked: h.table.asked.filter((a) => isAlive(P(w, a.id))).map((a) => { const p = P(w, a.id)!, g = GUESTS.find((q) => q.side === a.side && q.is(w, p)) ?? GUESTS.find((q) => q.side === a.side && q.any)!; return { id: a.id, side: SIDES[a.side].label, who: cap(g.who(w, p)), offers: g.offers, heard: g.heard }; }), past: h.table.past.slice(-5).reverse().map((x) => ({ id: x.id, y: yearOf(x.d) })), acts: offers(z, 0, 'ht.sit') },
     envelope: envelopeOn(z), hands: [...h.hands].reverse().slice(0, 40).map((x) => ({ y: yearOf(x.d), t: x.t, crossed: !!x.crossed, out: !!x.out, by: x.crossed && !x.out && x.knows !== undefined && isAlive(P(w, x.knows)) ? x.knows : undefined })), clean: !h.hands.some((x) => x.crossed), handsActs: offers(z, 0, 'hh.leave'), log: [...h.log].reverse().slice(0, 14).map((x) => ({ d: x.d, t: x.t })),

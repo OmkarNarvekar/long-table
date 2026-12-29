@@ -21,10 +21,8 @@ export interface Back {
   racket: RacketKind; since: number;
   /** Attention, 0 to 100, as a place's own. */
   heat: number;
-  hits: number[];
-  earned?: number;
-  /** The outfit whose street it is. It has a share, because it would have had one anyway. */
-  share?: number;
+  /** What it made last month, after the share, and the outfit whose street it is, which has the share. */
+  earned?: number; share?: number;
   /** Nothing is on there until this day. */
   rests?: number;
 }

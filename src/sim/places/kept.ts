@@ -36,6 +36,9 @@ export abstract class Kept {
   /** Is it open, and is something going on behind it? */
   abstract readonly open: boolean;
 
+  /** The front is what he lives by, and not only something to stand behind. */
+  readonly own: boolean = false;
+
   /** Fewer people buy there, and they say less for it. */
   abstract hurt(custom: number, name: number): void;
   /** Nothing goes on in the back for this long. */

@@ -46,7 +46,7 @@ const hats = scene('front_hats', {
       ends: `{man} was surprised at how much a drain could be worth. The report says that they're the best on the street. {who} has moved the hooks.`,
     },
     talk: {
-      say: `"They're for sale."`, hint: `It goes by your nerve, and by how straight you can keep your face.`,
+      say: `"They're for sale."`, hint: `It goes by how cunning you are, and by how straight you can keep your face.`,
       goes: [
         { odds: (s) => 0.3 + s.you.skills.cunning * 0.03, does: [new Name('cunning', 3)], ends: `You sold {man.him} one. It was somebody's best grey felt, and it suited {man.him}. The somebody walked home bareheaded in the rain, and has forgiven you, more or less.` },
         { does: [new Marks(), new Hurts(0, 5)], ends: `{man} turned one over and read out the name inside it, and then the next one. {man.He} knew two of them. There's a mark on the licence, and it says "hats".` },
@@ -63,9 +63,9 @@ const hats = scene('front_hats', {
 
 const sums = scene('front_sums', {
   mood: 'plain', size: 0.35, every: 72, weight: 1.2, formula: new Plea('who', undefined, 9),
-  cast: { place: new FrontPart((k) => k.full > 0.35), who: new KeeperOf(), cost: askedFor(180) },
+  cast: { place: new FrontPart((k) => !k.own && k.full > 0.35), who: new KeeperOf(), cost: askedFor(180) },
   title: '{who} has done the sums twice',
-  words: `{who.full} waits until {place} has shut, and then {who.he} puts a book in front of you. It's the shop's. {who.He} has ruled the lines {who.himself}. "I know what it's for," {who.he} says. "I'm not a child. But it's making money. People come here for what I sell them." {who.He} wants a second pair of hands, and a proper sign, and for the men in the back to use the yard.`,
+  words: `{who.full} waits until {place} has shut, and then {who.he} puts a book in front of you. It's the shop's. {who.He} has ruled the lines {who.self}. "I know what it's for," {who.he} says. "I'm not a child. But it's making money. People come here for what I sell them." {who.He} wants a second pair of hands, and a proper sign, and for the men in the back to use the yard.`,
   answers: {
     yes: {
       is: 'help', say: `"All right. All three."`, cost: 'cost', hint: `{cost}. More people will come, and they'll see fewer of the others.`,
@@ -138,7 +138,7 @@ const table = scene('front_table', {
 const bun = scene('front_beat', {
   mood: 'light', size: 0.3, every: 60, weight: 1.3, formula: EVENT,
   cast: { place: new FrontPart(), who: new KeeperOf(), cop: new Office(['patrolman'], { age: [20, 58] }), cost: askedFor(80) },
-  title: 'He comes in at ten past eleven',
+  title: 'Every day at ten past eleven',
   words: `{cop.name} walks past {place} every day, and for three weeks now {cop.he} has come in. {cop.He} buys one small thing, and pays for it, and eats it or puts it in {cop.his} pocket, and looks at the curtain. {who} thinks that {cop.he} knows. {who.He} also thinks that {cop.he} might only be shy.`,
   answers: {
     ask: {

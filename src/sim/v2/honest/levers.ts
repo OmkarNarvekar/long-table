@@ -8,6 +8,7 @@ import { begin } from '../scenes/kit';
 import { arrive } from './envelope';
 import { fresh } from './fresh';
 import { happen } from './happening';
+import { raided } from './back';
 import { open } from './shop';
 import { first, honestOf, isHonest, named, side } from './state';
 import { invite } from './table';
@@ -23,6 +24,7 @@ export const honestLevers: { key: string; label: string; tip: string; cheats: Re
     chair: { label: 'The witness chair', hint: 'It goes to trial tomorrow, and you saw a face.', can: (z) => need(z) ?? (honestOf(z.w)!.envelope ? undefined : 'Nobody has asked you for anything yet.'), run: (z) => { begin(z.c, STAND, { who: honestOf(z.w)!.envelope!.who }, 1); return 'You\'ve had a letter from the court.'; } },
     love: { label: 'The whole street likes you', hint: 'What they say about all of your shops goes up.', can: need, run: (z) => { for (const s of honestOf(z.w)!.shops) named(s, 60); return 'Somebody has left a cake on the step.'; } },
     three: { label: 'Everybody wants you for dinner', hint: 'All three sides think better of you.', can: need, run: (z) => { for (const k of ['city', 'trade', 'street'] as Side[]) side(z.w, k, 40); return 'You\'ll need another chair.'; } },
+    backraid: { label: 'The police, through the shop', hint: 'They find whatever is in the back.', can: (z) => need(z) ?? (honestOf(z.w)!.shops.some((s) => s.back) ? undefined : 'There\'s nothing in the back of any of them.'), run: (z) => { raided(z.c, honestOf(z.w)!.shops.find((s) => s.back)!); return 'They didn\'t use the yard.'; } },
     till: { label: 'A good year', hint: 'Enough to open another shop.', can: need, run: (z) => { pay(z.w, era(z.w, 3000), 'a good year'); return 'It was all in small coins.'; } },
     ...Object.fromEntries(Object.entries(DECK).map(([k, d]): [string, CheatDef] => [`h_${k}`, { label: `Today: ${nameOf(d.title, k)}`, hint: 'It\'s on the desk, if the city has the people for it.', can: need, run: (z) => (happen(z.c, k) ? 'It\'s on the desk.' : 'The city hasn\'t got the people for it today.') }])),
   },

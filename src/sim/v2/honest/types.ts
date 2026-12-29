@@ -1,4 +1,5 @@
 // What a save keeps about somebody who lives honestly: the shops, the three sides, the envelope, and what their hands have done.
+import type { Back } from '../../places/types';
 export type Side = 'city' | 'trade' | 'street';
 export type Likes = 'price' | 'goods' | 'kind' | 'quick';
 export type Dial = 0 | 1 | 2;
@@ -17,6 +18,8 @@ export interface ShopV2 {
   shut?: number;
   rival?: { name: string; by?: number; hard: number; found?: boolean };
   books: MonthV2[];
+  /** Something behind it (back.ts). The licence remembers its raids for longer than the back lasts. */
+  back?: Back; hits?: number[];
 }
 /** What a shopkeeper on the street is afraid of. It's what decides the thing to say. */
 export type Fear = 'window' | 'money' | 'shame' | 'alone' | 'tied';

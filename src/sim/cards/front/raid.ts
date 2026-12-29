@@ -42,7 +42,7 @@ const raided = letter('front_raided', {
 const licence = letter('front_licence', {
   mood: 'dark', size: 0.6, waits: null,
   cast: { place: new NotePart(() => 'the shop'), who: anybody(true), cost: askedFor(150) },
-  title: 'He took it out of the frame',
+  title: 'An empty frame on a nail',
   words: `The man from City Hall had brought his own screwdriver. He took the licence for {place} down off the wall, slid it out of the frame, and put the frame back on its nail. There's a number, he said. It isn't his number. It's three.\n\n[who? {who.name} asked him if he wanted anything from the shop, since he was there, and since nobody else would be. He bought something. He paid for it.|Nobody was behind the counter by then.] There are boards across the window, and somebody has written on the boards already.`,
   answers: {
     see: {
@@ -51,7 +51,7 @@ const licence = letter('front_licence', {
       ends: `{who} counted it, because {who.he} has always counted things, and said that it was too much by about a third. You told {who.him} to keep the frame as well.`,
     },
     go: {
-      say: `Walk past it.`, hint: `It's only a front.`,
+      say: `Walk past it.`, hint: `There's nothing in there any more.`,
       ends: `You walked past it. There was a boy outside with a nickel, reading the boards. He asked you when it would be open.`,
     },
   },
