@@ -443,9 +443,14 @@ export function typo(s: string): string {
 }
 const escRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+function NameLink({ x, children }: { x: NamedRef; children: ReactNode }) {
+  const nav = useNav();
+  return <Hover className="who" tip={<><h5>{x.name}</h5>{x.tag && <div className="small">{cap1(x.tag)}.</div>}<div className="small muted">Click to open the file.</div></>}><button type="button" className="plink" onClick={() => nav.go('dossier', x.id)}>{children}</button></Hover>;
+}
 /** Writing with the names in it placed: the first time a person is named, a small stamp says who he is to you. `seen` is shared
- *  by the paragraphs of one piece, so each person is placed once. */
-export function Named({ text, who, seen, fmt = (s: string) => s }: { text: string; who?: NamedRef[]; seen?: Set<number>; fmt?: (s: string) => string }) {
+ *  by the paragraphs of one piece, so each person is placed once. With `link` there is no stamp: his name is the way to his page, and
+ *  the helper on it says who he is. */
+export function Named({ text, who, seen, link, fmt = (s: string) => s }: { text: string; who?: NamedRef[]; seen?: Set<number>; link?: boolean; fmt?: (s: string) => string }) {
   const t = fmt(text);
   if (!who?.length) return <PlacedText text={t} />;
   const pairs = who.flatMap((x) => x.match.map((m) => [fmt(m), x] as const)).sort((a, b) => b[0].length - a[0].length);
@@ -455,8 +460,9 @@ export function Named({ text, who, seen, fmt = (s: string) => s }: { text: strin
   let last = 0, k = 0;
   for (let m = re.exec(t); m; m = re.exec(t)) {
     const hit = pairs.find(([s]) => s === m[1])?.[1];
-    out.push(<PlacedText key={`p${k++}`} text={t.slice(last, m.index)} />, m[1]);
-    if (hit && !placed.has(hit.id)) { placed.add(hit.id); out.push(<span key={k++} className="wtag" title={`${hit.name}: ${hit.tag}`}>{hit.tag}</span>); }
+    const first = hit && !placed.has(hit.id);
+    out.push(<PlacedText key={`p${k++}`} text={t.slice(last, m.index)} />, link && first ? <NameLink key={k++} x={hit}>{m[1]}</NameLink> : m[1]);
+    if (first) { placed.add(hit.id); if (!link) out.push(<span key={k++} className="wtag" title={`${hit.name}: ${hit.tag}`}>{hit.tag}</span>); }
     last = m.index + m[1].length;
   }
   out.push(<PlacedText key={`p${k++}`} text={t.slice(last)} />);

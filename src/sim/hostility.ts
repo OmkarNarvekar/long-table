@@ -50,8 +50,8 @@ export function endFeud(c: Ctx, f: BloodFeud, reason: NonNullable<BloodFeud['end
   const dead = f.deaths.a + f.deaths.b;
   const heads: Record<string, string> = {
     sitdown: `The ${A.name}s and the ${B.name}s sit down`,
-    marriage: `A wedding ends the ${A.name}–${B.name} feud`,
-    extinction: `The ${A.name}–${B.name} feud ends with the last of a line`,
+    marriage: `A wedding ends the feud of ${A.name} and ${B.name}`,
+    extinction: `The feud of ${A.name} and ${B.name} ends with the last of a line`,
     forgiveness: `A deathbed forgiveness`,
     faded: `An old feud, quietly over`,
   };

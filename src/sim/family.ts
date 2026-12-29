@@ -439,7 +439,7 @@ export function aiSundayTables(c: Ctx) {
       const result = rulePetition(c, o, boss, pet, yes);
       const a = P(w, pet.a);
       if (a && pl && (a.houseId === pl.houseId || pet.b === pl.id) && result) {
-        chron(w, { kind: 'table', text: `At ${nm(boss)}'s table, ${petitionLine(w, pet)} ${result}`, people: [boss.id, pet.a, ...(pet.b !== undefined ? [pet.b] : [])], houses: [a.houseId], weight: 1, public: false });
+        chron(w, { kind: 'table', head: petitionLine(w, pet), text: `At ${nm(boss)}'s table, ${petitionLine(w, pet)} ${result}`, people: [boss.id, pet.a, ...(pet.b !== undefined ? [pet.b] : [])], houses: [a.houseId], weight: 1, public: false });
       }
     }
     o.lastTable = w.day;
@@ -720,13 +720,13 @@ function resolveUltimatum(c: Ctx, o: Outfit, f: Faction, strength: number) {
 }
 
 /** Something said about a faction, in the outfit: kept with the faction, and put in the chronicle for the men of that outfit. */
-function talk(w: World, f: Faction, o: Outfit, text: string, weight = 2, toChronicle = true) {
+function talk(w: World, f: Faction, o: Outfit, text: string, weight = 2, toChronicle = true, head?: string) {
   (f.talk ??= []).push({ day: w.day, text });
   if (f.talk.length > 12) f.talk.shift();
   const pl = w.people[w.player.charId];
   if (!toChronicle || !pl || pl.outfitId !== o.id) return;
   const l = w.people[f.leader];
-  chron(w, { kind: 'faction', text, people: l ? [l.id] : [], houses: l ? [l.houseId] : [], weight, public: false, outfit: o.id });
+  chron(w, { kind: 'faction', head, text, people: l ? [l.id] : [], houses: l ? [l.houseId] : [], weight, public: false, outfit: o.id });
 }
 
 /** What a faction says it is about, and what its leader wants for himself, from the state of the outfit and the men in it. */
@@ -789,7 +789,7 @@ export function startFaction(c: Ctx, o: Outfit, kind: FactionKind, leader: Perso
   leaveFaction(w, leader);
   leader.faction = f.id;
   w.metrics.factionsFormed++;
-  talk(w, f, o, `${factionBirthLine(w, f, o)} ${r.why}`);
+  talk(w, f, o, `${factionBirthLine(w, f, o)} ${r.why}`, 2, true, factionBirthHead(w, f));
   bossHearsOf(c, o, f);
   return f;
 }
@@ -801,7 +801,7 @@ export function putDemand(c: Ctx, o: Outfit, f: Faction, strength: number) {
   const leader = w.people[f.leader];
   f.demand = demandFor(f);
   f.demanded = w.day;
-  talk(w, f, o, `${nm(leader)} took ${f.members.length - 1 > 0 ? numberWordOf(f.members.length - 1) + ' men' : 'nobody'} to ${nm(boss)} and asked ${him(boss)} to ${demandText(f, w)}.`, 3);
+  talk(w, f, o, `${nm(leader)} took ${f.members.length - 1 > 0 ? numberWordOf(f.members.length - 1) + ' men' : 'nobody'} to ${nm(boss)} and asked ${him(boss)} to ${demandText(f, w)}.`, 3, true, `${nm(leader)} makes a demand of ${nm(boss)}`);
   if (boss.id === w.player.charId) { raise(c, 'faction_demand', { faction: f.id }); return; }
   answerDemand(c, o, f, aiAnswer(w, boss, f, strength, rng.next()));
 }
@@ -809,6 +809,18 @@ export function putDemand(c: Ctx, o: Outfit, f: Faction, strength: number) {
 const SMALL = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 const numberWordOf = (n: number) => (n <= 10 ? SMALL[n] : n <= 15 ? 'a dozen' : 'a score of');
 
+/** The same in a few words, for the paper on the right. */
+function factionBirthHead(w: World, f: Faction): string {
+  const l = w.people[f.leader], name = `${l.first} ${l.last}`;
+  switch (f.kind) {
+    case 'young': return 'The younger men are drinking on their own';
+    case 'narcotics': return `${name} talks about powder`;
+    case 'old_guard': return `The old men met at ${name}'s house`;
+    case 'claimant': return `${name} has men of ${his(l)} own now`;
+    case 'blood': return `${name} misses Sunday dinner`;
+    case 'legit': return `${name} talks about restaurants`;
+  }
+}
 function factionBirthLine(w: World, f: Faction, o: Outfit): string {
   const l = w.people[f.leader];
   switch (f.kind) {
@@ -937,7 +949,7 @@ export function familyYearly(c: Ctx) {
     if (o.kind === 'gang' && venuesOf(w, o).length >= 6 && members(w, o).length >= 8) {
       o.kind = o.heritage === 'italian' ? 'family' : 'crew';
       o.name = outfitName(o, P(w, o.boss));
-      chron(w, { kind: 'outfit', text: `Nobody calls them boys any more. ${cap(o.name)} holds ${venuesOf(w, o).length} rackets in ${o.turf.map((t) => w.hoods[t].name).slice(0, 2).join(' and ')}, and the older outfits have started inviting them to funerals.`, people: [o.boss ?? -1].filter((x) => x >= 0), houses: [], weight: 3, public: true });
+      chron(w, { kind: 'outfit', head: `${cap(o.name)} on the way up`, text: `Nobody calls them boys any more. ${cap(o.name)} holds ${venuesOf(w, o).length} rackets in ${o.turf.map((t) => w.hoods[t].name).slice(0, 2).join(' and ')}, and the older outfits have started inviting them to funerals.`, people: [o.boss ?? -1].filter((x) => x >= 0), houses: [], weight: 3, public: true });
     }
   }
   // breakaways are schism.ts now: a grievance, a season of bidding, and only then the split

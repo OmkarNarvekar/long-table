@@ -742,6 +742,7 @@ export interface ChronicleEntry {
   public: boolean;          // would the street know
   outfit?: number;          // talk that goes round one outfit: every man in it hears it, whoever it is about
   cheat?: boolean;
+  told?: boolean;           // the player had it to his face as it happened (a button's reply, a letter), so it is in the record and not in the paper
 }
 
 /** A story that runs for months or years between people. Each one has a stage, a day the next thing happens, and a log of what has been said. */
@@ -1261,7 +1262,7 @@ export interface LawState {
 
 export type RoundsFocus = 'quiet' | 'standing' | 'earn' | 'safe' | 'balanced';
 export type RoundsTreat = 'threaten' | 'protect' | 'aloof' | 'neutral' | 'fawn' | 'leave';
-export interface RoundsEntry { d: number; a?: string; p?: { id: number; k: string }; stop?: string }
+export interface RoundsEntry { d: number; a?: string; p?: { id: number; k: string }; stop?: string; /** his juice at the end of it */ j?: number }
 export interface RoundsState {
   on: boolean;
   warnSeen?: number;

@@ -102,7 +102,7 @@ function funeral(c: Ctx, p: Person, cause: string) {
   if (!important && cause !== 'murder') return;
   if (cause === 'murder') {
     if (mourners.length >= 3 || absent.length) chron(w, {
-      kind: 'funeral', text: `${numberWord(Math.min(20, 6 + mourners.length * 2)).replace(/^./, (x) => x.toUpperCase())} cars followed ${nm(p)}'s hearse, and a man with a trumpet walked behind them all the way to the gate. ${absent.length ? `${absent.slice(0, 2).map(nm).join(' and ')} sent no flowers. The florist on the corner kept a list.` : 'Every family that mattered sent flowers, and every one of them sent more than the last.'}`,
+      kind: 'funeral', head: `The funeral of ${p.first} ${p.last}`, text: `${numberWord(Math.min(20, 6 + mourners.length * 2)).replace(/^./, (x) => x.toUpperCase())} cars followed ${nm(p)}'s hearse, and a man with a trumpet walked behind them all the way to the gate. ${absent.length ? `${absent.slice(0, 2).map(nm).join(' and ')} sent no flowers. The florist on the corner kept a list.` : 'Every family that mattered sent flowers, and every one of them sent more than the last.'}`,
       people: [p.id, ...absent.map((a) => a.id)], houses: [p.houseId], weight: 2, public: true,
     });
     return;

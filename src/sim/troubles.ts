@@ -421,8 +421,8 @@ function goingRound(c: Ctx) {
   t.heard = true;
   t.next = w.day + rng.int(18, 30);   // he sits on it for a few weeks before he asks anybody
   t.due = Math.max(t.due, w.day + 21);
-  const line = troubleLine(w, t);
-  chron(w, { kind: 'trouble', people: [p.id, ...(t.about !== undefined && t.about !== p.id ? [t.about] : [])], houses: [p.houseId, pl.houseId], weight: 1, public: false, text: pick([
+  const line = troubleLine(w, t), title = troubleTitle(w, t).replace(/^(An?|The|His|Her|Sick|Out|Owes|Burying|Running|Bricks|Two)\b/, (x) => x.toLowerCase());
+  chron(w, { kind: 'trouble', head: `${p.first} ${p.last}: ${title}`, people: [p.id, ...(t.about !== undefined && t.about !== p.id ? [t.about] : [])], houses: [p.houseId, pl.houseId], weight: 1, public: false, text: pick([
     `Word about ${nm(p)} got as far as your kitchen. ${line}`,
     `They were talking about ${nm(p)} outside the church. ${line}`,
     `Somebody at the next table had it about ${nm(p)}. ${line}`,

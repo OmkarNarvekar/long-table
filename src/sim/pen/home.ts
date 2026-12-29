@@ -1,15 +1,16 @@
 // What a sentence does to the life outside, and what is left of it at the gate: the man who minds the corner, the one chair in the
 // visiting room, the hole, the marks he takes home, who is waiting when the door opens, and who comes to find him afterwards.
-import { YEAR } from '../calendar';
+import { dateOf, MONTHS, YEAR } from '../calendar';
 import { LAST } from '../data/names';
 import { evOpt as opt, raise, type EventSpec } from '../events';
 import { newHouseFor } from '../family';
 import { makePerson } from '../gen';
 import { MANNERS, type Manner } from '../manner';
 import { anew } from '../again';
-import { nm, He, he, him, his } from '../text';
+import { nm, He, he, him, his, numberWord } from '../text';
+import type { Routine } from '../paper';
 import type { Heritage, Person, World } from '../types';
-import { closeKin, chron, gainTrait, has, isAlive, isInside, kinLabel, loyalty, P, remember, skill, type Ctx } from '../world';
+import { closeKin, chron, gainTrait, has, isAlive, isInside, kinLabel, loyalty, P, remember, skill, writing, type Ctx } from '../world';
 import { cornerOf, deed, earn, era, me, oldMan, purse, spend, standIn } from '../corner/kit';
 import { minding, playTable } from '../corner/court';
 import { answers, freeMen, ownPlaces, raidAct, raidLetters, raidOf } from '../corner/raids';
@@ -43,14 +44,15 @@ export function minders(w: World): Person[] {
 }
 export const minderOf = (w: World): Person | undefined => { const m = w.player.corner?.minder, p = P(w, m?.id); return isAlive(p) && !isInside(w, p) ? p : undefined; };
 /** How much of it he has come to think of as his. */
-export const ownWord = (n: number) => (n >= 65 ? 'He calls it his corner' : n >= 35 ? 'People have started to ask for him' : 'He tells everybody that he\'s only minding it');
+export const ownWord = (n: number, p: Person) => (n >= 65 ? `${He(p)} calls it ${his(p)} corner` : n >= 35 ? `People have started to ask for ${him(p)}` : `${He(p)} tells everybody that ${he(p)}'s only minding it`);
 function appoint(w: World, p: Person): string {
   cornerOf(w).minder = { id: p.id, since: w.day, own: 0, kept: 0, way: wayOf(p), log: [] };
   const t = `${nm(p)} has your chair, and the key to the back room. ${He(p)} asked if there was anything that ${he(p)} should know. You had two minutes left, so you told ${him(p)} about the drain.`;
   note(w, t); return t;
 }
 /** Once a month, in his chair. False when there's nobody to do it, and then they wait. */
-minding.sit = (c: Ctx, month: () => void): boolean => {
+minding.sit = (c: Ctx, month: () => void): boolean => writing('quiet', () => sitIn(c, month));
+function sitIn(c: Ctx, month: () => void): boolean {
   const { w, rng } = c, k = cornerOf(w), p = minderOf(w), m = k.minder; if (!youIn(w) || !p || !m) return false;
   standIn.id = p.id;
   try {
@@ -66,6 +68,17 @@ minding.sit = (c: Ctx, month: () => void): boolean => {
   m.own = Math.max(0, Math.min(100, m.own + 2.2 + grasping * 1.6 - Math.max(0, loyal) / 28 + rng.next()));
   const took = era(w, 10 * ownPlaces(w).length + 8); if (grasping || m.own > 45) m.kept += took; else earn(w, took, `sent in by ${nm(p)}, for your corner`);
   return true;
+}
+/** What the paper on the right makes of it: a line, and his log under it. */
+export const CHAIR: Routine = {
+  key: 'chair', label: 'Your chair', page: { key: 'yard', label: 'The Yard' },
+  tip: 'Somebody sits at your table on the corner while you are inside, and gives the answers. What he said to everybody is kept in his own log, and this is the sum of it. The longer he sits there, the more of it is his. You can tell him how you want it done after he has been in to see you.',
+  line: (w) => {
+    const p = minderOf(w), m = w.player.corner?.minder; if (!p || !m || !youIn(w)) return undefined;
+    const n = m.log.filter((l) => w.day - l.d <= 31).length;
+    return `${nm(p)} has it, and ${n ? `saw ${numberWord(n)} ${n === 1 ? 'person' : 'people'} this month` : 'had nobody to see this month'}. ${ownWord(m.own, p)}.`;
+  },
+  log: (w) => (w.player.corner?.minder?.log ?? []).slice(-8).reverse().map((l) => { const t = dateOf(l.d); return { head: `${MONTHS[t.m].slice(0, 3)} ${t.d}`, text: l.t }; }),
 };
 /** What reaches him about one case. The table's own words are written to whoever sat at it, so only the part that isn't about him is passed on. */
 const heard = (t: string) => { const l = t.match(/[^.!?”"]+[.!?]+[”"]?\s*|[“"][^”"]+[”"]\s*/g) ?? [t], keep = l.slice(0, 2), rest = l.slice(2).join(''); return (keep.join('') + (/\b(you|your|yours)\b/i.test(rest) ? '' : rest)).trim(); };

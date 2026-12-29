@@ -5,7 +5,8 @@ import { EngravingDefs, HalftoneDefs, money, NavCtx, type Nav, type Screen, type
 import { DossierScreen } from './screens/Dossier';
 import { HouseScreen } from './screens/House';
 import { BoardScreen } from './screens/Board';
-import { ChronicleScreen, Clip } from './screens/Chronicle';
+import { ChronicleScreen } from './screens/Chronicle';
+import { MorningPaper, PaperButton, PaperSheet, Stopped, useNarrow } from './Paper';
 import { CityScreen } from './screens/City';
 import { FamilyScreen } from './screens/Family';
 import { LedgerScreen } from './screens/Ledger';
@@ -88,7 +89,14 @@ export function App() {
   const [contrast, setContrast] = useState<string>(() => { try { return localStorage.getItem('lt-contrast') ?? 'normal'; } catch { return 'normal'; } });
   const [scale, setScale] = useState<number>(() => { try { return Number(localStorage.getItem('lt-scale') ?? 1); } catch { return 1; } });
   const [sound, setSound] = useState<boolean>(soundEnabled);
-  const lastEntry = useRef(-1);
+  // the paper has a column of its own, or on a small screen a button. `paperSeen` is the newest thing in it when it was last open
+  const narrow = useNarrow();
+  const [paperOpen, setPaperOpen] = useState(false);
+  const [paperSeen, setPaperSeen] = useState(-1);
+  const shutPaper = useCallback(() => setPaperOpen(false), []);
+  const freshNow = summary?.paper?.fresh ?? -1;
+  useEffect(() => { if (!narrow || paperOpen) setPaperSeen(freshNow); }, [narrow, paperOpen, freshNow]);
+  const lastSound = useRef(-1);
   const lastMonth = useRef(-1);
   const lastYear = useRef(-1);
   const lastDay = useRef(-1);
@@ -105,13 +113,9 @@ export function App() {
     if (lastYear.current !== -1 && y !== lastYear.current && !s.ironman) autosave();
     lastYear.current = y;
     // what the house hears: a shot a long way off, and the bell for its own dead (only if sound is on, and never at the first look)
-    const top = s.lastEntries.reduce((n, e) => Math.max(n, e.id), -1);
-    if (lastEntry.current !== -1) {
-      const fresh = s.lastEntries.filter((e) => e.id > lastEntry.current && e.mine);
-      if (fresh.some((e) => e.kind === 'murder')) play('shot');
-      else if (fresh.some((e) => e.kind === 'death' || e.kind === 'funeral')) play('toll');
-    }
-    lastEntry.current = Math.max(lastEntry.current, top);
+    const noise = s.paper?.sound;
+    if (noise && lastSound.current !== -1 && noise.id > lastSound.current) play(noise.play);
+    lastSound.current = noise?.id ?? Math.max(lastSound.current, 0);
   }), []);
   useEffect(() => {
     const r = document.documentElement;
@@ -123,9 +127,15 @@ export function App() {
     setScreen(s);
     if (s === 'dossier') setPerson(id);
     if (s === 'house') setHouseId(id);
+    setPaperOpen(false);
     mainRef.current?.scrollTo({ top: 0 });
   }, []);
-  const showToast = useCallback((m: string) => { setToast(m); window.setTimeout(() => setToast((t) => (t === m ? undefined : t)), 3200); }, []);
+  // a reply is said once, here, and the paper won't say it again: a long one stays up long enough to be read
+  const toastOff = useRef(0);
+  const showToast = useCallback((m: string) => {
+    setToast(m); window.clearTimeout(toastOff.current);
+    toastOff.current = window.setTimeout(() => setToast(undefined), Math.min(12000, Math.max(3200, 1200 + m.split(/\s+/).length * 300)));
+  }, []);
   const refresh = useCallback(() => setTick((t) => t + 1), []);
   const letter = useCallback((l: StoryLetter) => setStory(l), []);
   const closeStory = useCallback(() => { setStory(undefined); setTick((t) => t + 1); }, []);
@@ -211,6 +221,7 @@ export function App() {
   const s = summary;
   const Own = edition.screens?.[screen];
   const decision = s?.pending[0];
+  const paper = <MorningPaper s={s} end={s?.gameOver && <div className="notice">Your house has no one left in the life. The phone has stopped ringing, and the book is closed. <button className="plink" onClick={openEpilogue}>Read the last chapter</button></div>} />;
   return (
     <NavCtx.Provider value={nav}>
       <PlacesCtx.Provider value={placesCtx}>
@@ -223,6 +234,7 @@ export function App() {
             {s?.player && <div className="stat"><span><b>{s.player.first} {s.player.last}</b>, {s.player.age} · {money(s.player.wealth)}</span></div>}
             {s?.player && <Hover as="div" className="stat" tip="Hours left today for dealing with people and planning work. Six every morning, and a seventh if you keep a man to drive you."><span className="evenings">{Array.from({ length: s.player.apMax }, (_, i) => <i key={i} className={i < s.player!.ap ? 'on' : ''} />)}</span><span>{s.player.ap}h today</span></Hover>}
             <Speed s={s} />
+            {narrow && <PaperButton page={s?.paper} seen={paperSeen} open={() => setPaperOpen(true)} />}
           </header>
           <nav className="rail" aria-label="Screens">
             {menuOf(s).map((g) => <div className="grp" key={g.title} role="group" aria-label={g.title}>
@@ -241,6 +253,7 @@ export function App() {
             </div>
           </nav>
           <main className="page" ref={mainRef}>
+            {narrow && s?.paper?.stop && <Stopped stop={s.paper.stop} />}
             {s?.away && <div className="away-banner" role="status"><b>OVERSEAS.</b> You have been in uniform since {s.away.since}{s.away.where ? `, ${s.away.where}` : ''}. Your people answer your letters and keep your chair warm; there are no hours in the day for anything here until you come home, around {s.away.until}.</div>}
             {!Own && PAGE_ART[screen] && !s?.away && <Vignette key={`art-${screen}`} k={PAGE_ART[screen]} className="page-art" />}
             {Own ? <Own /> : <>
@@ -261,18 +274,14 @@ export function App() {
             {screen === 'backroom' && <BackRoomScreen />}
             </>}
           </main>
-          <aside className="paper" aria-label="Latest news">
-            <h3>The Morning Paper</h3>
-            <div className="dateline"><span>New Harrow</span><span>{s?.dateLong}</span></div>
-            {s?.lastEntries.map((e) => <Clip key={e.id} e={e} />)}
-            {s?.gameOver && <div className="notice">Your house has no one left in the life. The phone has stopped ringing, and the book is closed. <button className="plink" onClick={openEpilogue}>Read the last chapter</button></div>}
-          </aside>
+          {!narrow && <aside className="paper" aria-label="Latest news">{paper}</aside>}
         </div>
         {/* sheets opened from a page land here: over the page, under any letter that arrives */}
         <div id="sheets" />
+        {narrow && paperOpen && <PaperSheet shut={shutPaper}>{paper}</PaperSheet>}
         {story ? <StoryCard l={story} onClose={closeStory} /> : s?.talk ? <TalkCard /> : s?.room ? <RoomCard /> : s?.hour ? <HourCard /> : held && edition.Overlay ? <edition.Overlay /> : score !== undefined ? <ScoreOverlay key={score} id={score} note={due === score && first?.kind === 'score_tonight' ? first.text : undefined} onClose={closeScore} /> : (decision || answered) && (aside && !answered ? <div className="letter-aside" role="region" aria-label="A letter is waiting"><span>A letter is waiting for your answer: <i>{decision!.title}</i></span><button type="button" className="btn primary" onClick={() => setAside(false)}>Back to the letter</button></div> : <DecisionCard d={(decision ?? answered?.d)!} done={answered} setDone={setAnswered} />)}
         {epiOpen && !decision && !answered && !story && !s?.talk && !s?.room && !s?.hour && !held && <EpilogueBook onAct={endEpilogue} />}
-        {toast && <div className="toast" role="status">{toast}</div>}
+        {toast && <div className="toast" role="status" title="Press to put it away" onClick={() => setToast(undefined)}>{toast}</div>}
       </TipProvider>
       </PlacesCtx.Provider>
     </NavCtx.Provider>

@@ -4,6 +4,7 @@
 // It uses the same actions and the same hours as the buttons do, so it can never do more than a player could by hand,
 // and it only ever picks from a short list of safe ones: never a fight, a killing, an escape or a recruit.
 // It stops the clock, and hands the day back, for anything that is a decision.
+// What it does goes in its own log and not in the city's: on the right of the screen the whole of it is one line (`ROUNDS`).
 import { dateOf, MONTHS, yearOf } from './calendar';
 import { atWar } from './ops';
 import { approachActions, runApproach } from './approaches';
@@ -12,7 +13,8 @@ import { prisonActionsAuto } from './prison/play';
 import { meOf } from './prison/state';
 import { seatsOf } from './seats';
 import { numberWord } from './text';
-import { feel, hatred, isAlive, type Ctx } from './world';
+import type { Routine } from './paper';
+import { feel, hatred, isAlive, writing, type Ctx } from './world';
 import type { Person, RoundsEntry, RoundsFocus, RoundsState, RoundsTreat, World } from './types';
 
 export const FOCUS: { key: RoundsFocus; label: string; hint: string }[] = [
@@ -203,12 +205,13 @@ export function doRounds(c: Ctx) {
 
   const entry: RoundsEntry = { d: w.day };
   const k = chooseOverall(c, pl, r);
-  if (k) { performPrisonAction(c, k, 0, true); entry.a = k; }
+  if (k) { writing('quiet', () => performPrisonAction(c, k, 0, true)); entry.a = k; }
   const pick = chooseOne(c, pl, r);
   if (pick && pl.inside) {
-    const res = runApproach(c, pick.verb, pick.opt, pick.t, 0);
+    const res = writing('quiet', () => runApproach(c, pick.verb, pick.opt, pick.t, 0));
     if (res.ok) { entry.p = { id: pick.t.id, k: `${pick.verb}:${pick.opt}` }; r.last[pick.t.id] = w.day; }
   }
+  if (pl.inside) entry.j = Math.round(pl.inside.juice);
   if (entry.a || entry.p) r.log.push(entry);
   if (r.log.length > 150) r.log.splice(0, r.log.length - 150);
 }
@@ -270,3 +273,52 @@ export function roundsLog(w: World, job?: string): RoundsLogLine[] {
   }
   return lines;
 }
+
+// ---------------------------------------------------------------- the one line on the right of the screen
+
+const DOES: Record<string, (job?: string) => string> = {
+  yard: () => 'hold court in the yard',
+  job: (job) => `work the ${job ?? 'kitchen'}`,
+  word_out: () => 'send word out',
+  parole: () => 'work on the parole board',
+};
+const KEEPS: Record<string, (n: string) => string> = {
+  'in_lean:cut': (n) => `take a cut from ${n}`,
+  'in_lean:stare': (n) => `let ${n} see you looking`,
+  'in_back:stand': (n) => `stand with ${n}`,
+  'in_tier:cover': (n) => `look out for ${n}`,
+  'in_tier:cards': (n) => `play cards with ${n}`,
+  'in_aloof:distance': (n) => `keep clear of ${n}`,
+  'in_pass:word': (n) => `pass the time with ${n}`,
+  'in_share:table': (n) => `have ${n} at your table`,
+  'in_share:smokes': (n) => `keep ${n} in cigarettes`,
+};
+const often = (share: number) => (share >= 0.65 ? 'most days' : share >= 0.35 ? 'every other day' : share >= 0.12 ? 'some days' : 'now and then');
+/** Two men by name, and more than that by number. Two of one name are told apart. */
+const names = (l: Person[]) => (l.length > 2 ? `${numberWord(l.length)} others` : l.map((p) => (l.some((q) => q !== p && q.last === p.last) ? `${p.first} ${p.last}` : p.last)).join(' and '));
+const counted = <K,>(l: K[]) => { const n = new Map<K, number>(); for (const x of l) n.set(x, (n.get(x) ?? 0) + 1); return [...n].sort((a, b) => b[1] - a[1]); };
+
+/** A month of it in two or three sentences that hardly change from one day to the next. */
+export function roundsLine(w: World): string | undefined {
+  const r = w.player.rounds, pl = w.people[w.player.charId];
+  if (!r?.on || !pl?.inside) return undefined;
+  const days = r.log.filter((e) => w.day - e.d <= 30 && !e.stop);
+  if (!days.length) return 'They begin when the clock does.';
+  const out: string[] = [], acts = counted(days.flatMap((e) => (e.a && DOES[e.a] ? [e.a] : []))).slice(0, 2);
+  if (acts.length) out.push(`You ${acts.map(([a, n]) => `${DOES[a](pl.inside!.job)} ${often(n / days.length)}`).join(' and ')}.`);
+  const men = counted(days.flatMap((e) => (e.p && KEEPS[e.p.k] && w.people[e.p.id] ? [`${e.p.id}|${e.p.k}`] : [])));
+  const by = new Map<string, Person[]>(), had = new Set<string>();
+  for (const [x] of men) { const [id, k] = x.split('|'); if (had.has(id)) continue; had.add(id); by.set(k, [...(by.get(k) ?? []), w.people[Number(id)]]); }
+  const kept = [...by].slice(0, 2).map(([k, l]) => KEEPS[k](names(l)));
+  if (kept.length) out.push(`You ${kept.join(', and ')}.`);
+  const j = Math.round(pl.inside.juice), was = days.find((e) => e.j !== undefined)?.j;
+  out.push(`Juice ${j}${was !== undefined && was !== j ? `, ${j > was ? 'up' : 'down'} ${Math.abs(j - was)} in a month` : ''}.`);
+  return out.join(' ');
+}
+export const ROUNDS: Routine = {
+  key: 'rounds', label: 'Your rounds', page: { key: 'yard', label: 'The Yard' },
+  tip: 'The days inside are being spent for you. Whatever the rounds do is summed up in this line, and kept day by day in their own log. When they stop the clock, the reason is at the top of this page. Turn them off, or tell them how to treat a man, at the Yard.',
+  line: roundsLine,
+  stop: (w) => w.player.rounds?.halt,
+  log: (w) => roundsLog(w, w.people[w.player.charId]?.inside?.job).slice(0, 8),
+};

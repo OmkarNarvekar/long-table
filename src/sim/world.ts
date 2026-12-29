@@ -318,10 +318,25 @@ export function pruneRels(w: World) {
   for (const [a, s] of idx.relsBy) if (!idx.alive.has(a) || !s.size) { idx.relsBy.delete(a); idx.rm.delete(a); }
 }
 
+/** How whatever is being written just now came about. Nobody who writes a clipping has to say: whoever sets things going does, once.
+ *  'told': the player has this moment read it, in the reply to a button he pressed or a letter he answered.
+ *  'quiet': it goes on by itself, day after day, and keeps a log of its own. */
+export type Under = 'told' | 'quiet' | 'news';
+let under: Under = 'news';
+export function writing<T>(how: Under, fn: () => T): T {
+  const was = under;
+  under = how;
+  try { return fn(); } finally { under = was; }
+}
+
 export function chron(w: World, e: Omit<ChronicleEntry, 'id' | 'day'> & { day?: number }): ChronicleEntry {
   const entry: ChronicleEntry = { id: nid(w), day: e.day ?? w.day, ...e } as ChronicleEntry;
   entry.text = tidy(entry.text);
   if (entry.head) entry.head = tidy(entry.head);
+  // the small change of something that keeps its own log is not written down a second time here
+  if (under === 'quiet' && entry.weight <= 1 && !entry.public) return entry;
+  // what he was just told is in the record, and is not news to him; anything bigger still makes the paper
+  if (under === 'told' && entry.weight <= 2) entry.told = true;
   w.chronicle.push(entry); ears.line?.(w, entry);
   return entry;
 }

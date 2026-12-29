@@ -1,0 +1,200 @@
+// The Morning Paper, down the right of the screen (sim/paper/). It must never tell the player what he has just been told, never let
+// something that runs by itself crowd it, never let one part push another off the page, and never give away who did it.
+// Part A tries each rule on a clean page. Part B is a year inside with the rounds on, which used to write 700 lines. Part C plays a
+// soldier and a boss for two years and reads every page. Part D is a save from before there were any marks.
+// Usage: npx tsx src/headless/paper.ts [seed=4242] [base|v2]
+import { SimHost } from '../sim/host';
+import { opening, paper, paperMore, paperView, tally } from '../sim/paper';
+import { KINDS } from '../sim/paper/kinds';
+import { jail } from '../sim/prison';
+import { nm } from '../sim/text';
+import type { ChronicleEntry, World } from '../sim/types';
+import type { PaperItem, PaperMore, PaperView } from '../sim/viewtypes';
+import { installV2 } from '../sim/v2';
+import { chron, isAlive, writing } from '../sim/world';
+import { lint, report, type Slips } from './slips';
+
+const seed = Number(process.argv[2] ?? 4242), edition = process.argv[3] ?? 'base';
+if (edition === 'v2') installV2();
+let failures = 0;
+const say = (ok: boolean, what: string, detail = '') => { console.log(`${ok ? '  ok  ' : '  FAIL'} ${what}${detail ? ` (${detail})` : ''}`); if (!ok) failures++; };
+const slips: Slips = new Map();
+
+// ---------------------------------------------------------------- reading a page
+
+const items = (p: PaperView): PaperItem[] => [...(p.lead ? [p.lead] : []), ...p.parts.flatMap((x) => x.items)];
+const all = (p: PaperView): PaperItem[] => items(p).flatMap((x) => [x, ...(x.more ?? [])]);
+/** Every word that is there before anything is unfolded. */
+const words = (p: PaperView) => [p.stop?.text, p.lead?.line, p.lead?.text, ...p.parts.flatMap((x) => [x.title, ...x.items.map((i) => `${i.line} ${i.when} ${i.tag ?? ''}`), x.also, x.none]), ...p.runs.map((r) => `${r.label} ${r.line}`)].filter(Boolean).join(' ').split(/\s+/).length;
+const page = (w: World) => paperView(w)!;
+
+function start(path = 'soldier') {
+  const host = new SimHost();
+  host.command({ c: 'new', opts: { seed, path, heritage: 'italian' } as never });
+  return { host, w: host.w!, c: host.c! };
+}
+/** Answers whatever is waiting the way somebody would who only wants to get on. */
+function clear(host: SimHost) {
+  const w = host.w!;
+  for (let g = 0; w.pending.length && g < 60; g++) {
+    const d = w.pending[0], o = d.options.find((x) => !x.off) ?? d.options[0];
+    if (o) host.command({ c: 'decide', id: d.id, key: o.key }); else w.pending.shift();
+  }
+  if (w.player.talk) host.command({ c: 'talk_close' });
+  if (w.player.room) host.command({ c: 'room', op: 'close' });
+  if (w.player.pen?.hour) { host.command({ c: 'pen', key: 'leaveit' } as never); host.command({ c: 'pen', key: 'in' } as never); }
+  for (let i = 0; edition === 'v2' && i < 30 && host.query({ q: 'ext', page: 'outing' } as never); i++) host.command({ c: 'ext', act: 'outing', arg: 'back' } as never);
+}
+const live = (host: SimHost, days: number, each: () => void = () => {}) => {
+  const w = host.w!;
+  for (let i = 0; i < days && isAlive(w.people[w.player.charId]); i++) { if (w.player.rounds?.halt) host.command({ c: 'pause', paused: false }); host.step(1); clear(host); each(); }
+};
+
+// ---------------------------------------------------------------- A. the rules, one at a time
+
+console.log(`A. the rules, one at a time (${edition})`);
+{
+  const { host, w } = start();
+  live(host, 40);
+  const me = w.people[w.player.charId], strangers = Object.values(w.people).filter((p) => isAlive(p) && p.tier === 'full' && p.houseId !== me.houseId && p.outfitId !== me.outfitId);
+  const brother = Object.values(w.people).find((p) => isAlive(p) && p.houseId === me.houseId && p.id !== me.id)!;
+  const clean = () => { w.chronicle.length = 0; };
+  const put = (text: string, more: Partial<ChronicleEntry> = {}) => chron(w, { kind: 'action', text, people: [me.id], houses: [me.houseId], weight: 1, public: false, ...more });
+  const has = (s: string) => all(page(w)).some((x) => x.text.includes(s)), below = (s: string) => (paperMore(w, 'did').items ?? []).some((x) => x.text.includes(s));
+
+  clean();
+  writing('told', () => put('You bought a hat for the bishop.'));
+  say(!has('hat for the bishop') && below('hat for the bishop') && page(w).did === 1, 'what a button told him is under "What you did", and is not news');
+  writing('told', () => put('A great man was shot at your table.', { weight: 4, public: true }));
+  say(has('A great man was shot'), 'something big makes the paper, whoever told him first');
+
+  clean();
+  const n = w.chronicle.length;
+  writing('quiet', () => { for (let i = 0; i < 40; i++) put(`You walked the yard, lap ${i}.`); });
+  say(w.chronicle.length === n, 'what goes on by itself keeps its own log and writes nothing here');
+  writing('quiet', () => put('He was found behind the laundry.', { weight: 3, public: true }));
+  say(has('behind the laundry'), 'unless it is something that the street would hear of');
+  let thrown = false; try { writing('quiet', () => { throw new Error('x'); }); } catch { thrown = true; }
+  put('Your mother sent a cake.');
+  say(thrown && has('sent a cake'), 'and it is news again as soon as that is over, even when it breaks');
+
+  clean();
+  put(`${nm(strangers[0])} was shot at the opera.`, { kind: 'murder', people: [strangers[0].id], houses: [], weight: 4, public: true });
+  for (let i = 0; i < 30; i++) put(`Cousin number ${i} came to dinner and stayed.`);
+  for (let i = 0; i < 30; i++) put(`Pushcart ${i} was sold.`, { people: [strangers[1 + (i % 20)].id], houses: [], weight: 2, public: true });
+  const p = page(w), home = p.parts.find((x) => x.key === 'home')!, town = p.parts.find((x) => x.key === 'town')!;
+  say(home.items.length <= 4 && town.items.length <= 3, 'sixty things in a day still fit the page', `${home.items.length} close to home, ${town.items.length} about town`);
+  say(!!p.lead?.line.includes('killed') && p.lead.text.includes('at the opera'), 'the killing is still at the head of it', p.lead?.line);
+  say(!!home.also && !!town.also, 'and what there was no room for is counted', `${home.also} | ${town.also}`);
+  say(paperMore(w, 'home').items!.length > 5, 'and can be unfolded');
+  w.day += 40;
+  say(!!page(w).lead || items(page(w)).some((x) => x.text.includes('at the opera')), 'forty days later the killing is there and the dinners are gone', `${items(page(w)).length} on the page`);
+  say(!has('came to dinner'), 'no dinners');
+  w.day -= 40;
+
+  clean();
+  put(`${nm(strangers[3])} was found in the river.`, { kind: 'murder', people: [strangers[3].id, brother.id], houses: [], weight: 3, public: true });
+  const x = all(page(w)).find((y) => y.text.includes('in the river'));
+  say(!!x && !x.tag && !x.who!.some((r) => r.id === brother.id), 'it never lets on that his own brother did it', x ? `tag ${x.tag ?? 'none'}` : 'missing');
+
+  clean();
+  for (const [k, t] of [['murder', 'was killed on the steps.'], ['funeral', 'was buried on a Tuesday.'], ['notice', 'left a widow and a truck.']]) put(`${nm(strangers[4])} ${t}`, { kind: k, people: [strangers[4].id], houses: [], weight: k === 'murder' ? 3 : 2, public: true });
+  const one = items(page(w)).filter((y) => y.text.includes(nm(strangers[4])));
+  say(one.length === 1 && one[0].more?.length === 2, 'a killing, the funeral and the notice are one line with the rest under it', `${one.length} line, ${one[0]?.more?.length ?? 0} under it`);
+
+  clean();
+  let on = true;
+  paper.hire({ key: 'check', label: 'The check', tip: 'Only here for the check.', owns: ['check_kind'], line: () => (on ? 'It is running.' : undefined), stop: () => (on ? 'It has stopped.' : undefined), log: () => [{ head: 'Jan 1', text: 'It ran.' }], page: { key: 'house', label: 'The House' } });
+  put('The check did something again.', { kind: 'check_kind', weight: 2 });
+  const q = page(w);
+  say(!has('did something again') && q.runs.some((r) => r.key === 'check' && r.line === 'It is running.'), 'a new mechanic hires itself a line from outside, and its clippings stay off the page');
+  say(q.stop?.text === 'It has stopped.' && paperMore(w, 'run:check').rows?.length === 1, 'and can stop the clock, say why, and show its log');
+  on = false;
+  say(!page(w).runs.some((r) => r.key === 'check') && !page(w).stop, 'and is gone from the page when it is over');
+  const mr = opening('Mr. Rossi took his whole family to St. Agatha’s. They stayed.');
+  say(mr === 'Mr. Rossi took his whole family to St. Agatha’s', 'a line stops at the end of a sentence and not at "Mr."', mr);
+  say(tally(['raid', 'raid', 'wedding', 'nobody_knows']) === 'two raids, a wedding and one other item', 'what is left over is counted in words', tally(['raid', 'raid', 'wedding', 'nobody_knows']));
+}
+
+// ---------------------------------------------------------------- B. a year inside
+
+console.log(`B. a year inside, with the rounds on (${edition})`);
+{
+  const { host, w, c } = start();
+  live(host, 40);
+  jail(c, w.people[w.player.charId], 4, 'a payroll robbery');
+  host.command({ c: 'rounds', on: true } as never);
+  const seen = new Map<number, ChronicleEntry>(), from = w.nextId;
+  let most = 0, longest = 0, days = 0, ran = 0; const shown = new Set<string>(), lines = new Set<string>();
+  live(host, 365, () => {
+    for (let i = w.chronicle.length - 1; i >= 0 && w.chronicle[i].id >= from; i--) seen.set(w.chronicle[i].id, w.chronicle[i]);
+    if (!w.people[w.player.charId].inside || w.day % 5) return;
+    const p = page(w); days++; most = Math.max(most, items(p).length); longest = Math.max(longest, words(p));
+    const r = p.runs.find((y) => y.key === 'rounds'); if (r) { ran++; lines.add(r.line); lint(slips, 'rounds', r.line); }
+    for (const y of all(p)) shown.add(y.text);
+  });
+  const did = w.player.rounds?.log.filter((e) => e.a || e.p).length ?? 0, small = [...seen.values()].filter((e) => e.kind === 'action' && !e.told).length;
+  say(did > 50, 'the rounds did a year\'s work', `${did} days in the log`);
+  say(small <= 40, 'and wrote next to nothing in the city\'s record', `${small} small lines, where there used to be seven hundred`);
+  say(ran >= days * 0.8, 'they have one line on the page all the while', `${ran} of ${days} pages, ${lines.size} wordings`);
+  say(most <= 8, 'the page never has more than eight stories on it', `${most} at the most`);
+  say(longest <= 260, 'and never more than 260 words before anything is unfolded', `${longest} at the most`);
+  const log = (paperMore(w, 'run:rounds').rows ?? []).map((r) => r.text);
+  say(![...shown].some((t) => log.some((l) => l.length > 20 && t.includes(l))), 'nothing out of their log is on it');
+}
+
+// ---------------------------------------------------------------- C. two years outside, as a soldier and as a boss
+
+const unknown = new Map<string, number>();
+for (const as of ['soldier', 'boss', 'handed over'] as const) {
+  console.log(`C. two years as ${as === 'handed over' ? 'a boss with everything handed over' : `a ${as}`} (${edition})`);
+  const { host, w } = start();
+  live(host, 20);
+  if (as !== 'soldier') host.command({ c: 'cheat', cmd: { op: 'rank', rank: 'boss' } } as never);
+  if (as === 'handed over') host.command({ c: 'delegate', set: { table: true, street: true, war: true, commission: true, factions: true, notices: true, seats: true, law: true } } as never);
+  const bad: string[] = [], pages = { n: 0, words: 0, most: 0, blank: 0, ms: 0, cut: 0, lines: 0 };
+  const known = new Set<string>(), cuts: string[] = [];
+  live(host, 730, () => {
+    if (w.day % 6) return;
+    const t = performance.now(), p = page(w); pages.ms += performance.now() - t;
+    const n = words(p), list = all(p), by = new Map(w.chronicle.slice(-600).map((e) => [e.id, e]));
+    pages.n++; pages.words += n; pages.most = Math.max(pages.most, n); if (!items(p).length) pages.blank++;
+    const ids = list.map((x) => x.id);
+    if (new Set(ids).size !== ids.length) bad.push(`the same clipping twice on ${host.summary()!.dateLong}`);
+    for (const x of list) {
+      const e = by.get(x.id);
+      if (e?.told) bad.push(`told already: ${x.text.slice(0, 70)}`);
+      if (e && !KINDS[e.kind]) unknown.set(e.kind, (unknown.get(e.kind) ?? 0) + 1);
+      if (!x.line.trim() || x.line.length > 110) bad.push(`a line of ${x.line.length} letters: ${x.line.slice(0, 80)}`);
+      if (known.has(`${x.id}`)) continue;
+      known.add(`${x.id}`); pages.lines++; if (x.line.endsWith('…')) { pages.cut++; cuts.push(x.line); }
+      lint(slips, 'line', x.line); if (/[—–]/.test(x.line)) bad.push(`a dash: ${x.line}`);
+    }
+    for (const s of [...p.parts.flatMap((y) => [y.also && `Also ${y.also}`, y.none]), ...p.runs.map((r) => r.line), p.stop?.text]) if (s) lint(slips, 'page', s);
+    for (const y of p.parts) for (const z of (paperMore(w, y.key) as PaperMore).items ?? []) if (ids.includes(z.id)) bad.push(`in the news and in what there was no room for: ${z.line}`);
+  });
+  say(!bad.length, `${pages.n} pages read`, bad.length ? `${bad.length} wrong` : `${Math.round(pages.words / pages.n)} words on average, ${pages.most} at the most, ${(pages.ms / pages.n).toFixed(1)} ms each`);
+  for (const b of [...new Set(bad)].slice(0, 6)) console.log('    e.g.', b);
+  say(pages.words / pages.n <= 170, 'a page can be taken in at a glance', `${Math.round(pages.words / pages.n)} words`);
+  say(pages.cut <= pages.lines * 0.08, 'nearly every line is whole', `${pages.cut} of ${pages.lines} cut short`);
+  if (process.env.CUTS || pages.cut > pages.lines * 0.08) for (const t of cuts) console.log('    cut:', t);
+}
+say(!unknown.size, 'every kind of news has a name in paper/kinds.ts', [...unknown].map(([k, n]) => `${k} ${n}`).join(', '));
+
+// ---------------------------------------------------------------- D. a save from before
+
+console.log(`D. a save from before the marks (${edition})`);
+{
+  const { host, w } = start();
+  live(host, 30);
+  const me = w.people[w.player.charId];
+  for (let i = 0; i < 60; i++) chron(w, { kind: 'action', text: `You made your rounds of the yard, time ${i}.`, people: [me.id], houses: [me.houseId], weight: 1, public: false });
+  const old = JSON.parse(JSON.stringify(host.query({ q: 'save' }))) as World;
+  for (const e of old.chronicle) delete e.told;
+  const next = new SimHost(); next.load(old);
+  say(!all(page(next.w!)).some((x) => x.text.includes('rounds of the yard')), 'an old save opens on a clean page', `${items(page(next.w!)).length} stories`);
+}
+
+if (report(slips)) failures++;
+if (failures) { console.log(`\npaper: ${failures} FAILED`); process.exit(1); }
+console.log('\npaper: all well');

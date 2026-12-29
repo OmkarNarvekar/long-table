@@ -204,7 +204,7 @@ export function beating(c: Ctx, actor: Person, target: Person, place?: string) {
   standingGain(actor, 2);
   const f = activeFeud(w, target.houseId, actor.houseId);
   if (f) feedFeud(c, target.houseId, actor.houseId, '', false);
-  chron(w, { kind: 'beating', text: beatingText(rng, actor, target, pl), people: [target.id, actor.id], houses: [target.houseId, actor.houseId], weight: 2, public: true });
+  chron(w, { kind: 'beating', head: `${target.first} ${target.last} beaten`, text: beatingText(rng, actor, target, pl), people: [target.id, actor.id], houses: [target.houseId, actor.houseId], weight: 2, public: true });
   if (target.health <= 0) {
     target.health = 1;
     if (rng.chance(0.5)) { die(c, target, 'beating', actor.id, { place: pl, scene: 'beating' }); w.metrics.murders++; actor.kills++; }
@@ -227,10 +227,10 @@ export function slap(c: Ctx, actor: Person, target: Person, place?: string) {
   // the room thinks a little less of the man who took it
   target.standing = Math.max(0, target.standing - 2);
   const notable = (p: Person) => p.standing >= 35 || p.rank === 'boss' || p.rank === 'underboss' || p.rank === 'capo' || p.houseId === w.player.houseId || w.houses[p.houseId]?.head === p.id;
-  const stale = lately(w, 'slap', actor.id, target.id, 150);
+  const stale = lately(w, 'slap', actor.id, target.id, 150), head = `${actor.first} ${actor.last} shames ${target.first} ${target.last} in public`;
   if (stale) { /* the same two men, again: it happened, and the street shrugged */ }
-  else if (notable(actor) || notable(target)) chron(w, { kind: 'slap', text: slapText(rng, actor, target, pl, n), people: [target.id, actor.id], houses: [target.houseId, actor.houseId], weight: 2, public: true });
-  else if (rng.chance(0.2)) chron(w, { kind: 'slap', text: slapText(rng, actor, target, pl, n), people: [target.id, actor.id], houses: [target.houseId, actor.houseId], weight: 1, public: false });
+  else if (notable(actor) || notable(target)) chron(w, { kind: 'slap', head, text: slapText(rng, actor, target, pl, n), people: [target.id, actor.id], houses: [target.houseId, actor.houseId], weight: 2, public: true });
+  else if (rng.chance(0.2)) chron(w, { kind: 'slap', head, text: slapText(rng, actor, target, pl, n), people: [target.id, actor.id], houses: [target.houseId, actor.houseId], weight: 1, public: false });
   if (target.id === w.player.charId) raise(c, 'insulted', { by: actor.id, place: pl, n });
 }
 
@@ -240,7 +240,7 @@ export function insult(c: Ctx, actor: Person, target: Person) {
   w.metrics.insults++;
   remember(w, target.id, actor.id, { kind: 'slight', act: 'insulted', w: 10 + (has(target, 'proud') ? 6 : 0) });
   if ((actor.standing >= 30 || target.standing >= 30 || actor.houseId === w.player.houseId || target.houseId === w.player.houseId) && rng.chance(0.25) && !lately(w, 'insult', actor.id, target.id, 150)) chron(w, {
-    kind: 'insult', text: rng.pick([
+    kind: 'insult', head: `${actor.first} ${actor.last} insults ${target.first} ${target.last}`, text: rng.pick([
       `${nm(actor)} said something about ${nm(target)}'s ${rng.pick(['mother', 'wife', 'brother', 'business'])} that was repeated before the evening was out.`,
       `${nm(actor)} kept ${nm(target)} waiting an hour outside the club, then sent word ${he(actor)} was busy.`,
       `${nm(actor)} did not stand when ${nm(target)} came into the room.`,
