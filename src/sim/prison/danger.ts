@@ -4,7 +4,7 @@
 // a man makes a name.
 import { beating as acts_beating, murder as acts_murder } from '../acts';
 import type { Person, PrisonState, Threat, World } from '../types';
-import { hatred, isAlive, skill, type Ctx } from '../world';
+import { chron, hatred, isAlive, skill, type Ctx } from '../world';
 import { atWar } from '../ops';
 import { first, nm, he, his } from '../text';
 import { YEAR } from '../calendar';
@@ -37,6 +37,8 @@ export function catchOut(c: Ctx, ps: PrisonState, me: Person, p: number, why: st
   if (addTime && (my.record ?? 0) >= 2) { const m = rng.int(3, 12); me.inside!.until += Math.round((m * YEAR) / 12); me.prisonUntil = me.inside!.until; more = ` The board added ${m} months.`; }
   const line = `They found out. ${why} ${days} days in ${sectionName(sectionDef('hole')!, ps.key)}.${more}`;
   tell(me, line);
+  // a month gone is not the small change of the day, however he came by it
+  if (me.id === w.player.charId) chron(w, { kind: 'prison', head: `You go to the hole for ${days} days`, text: line, people: [me.id], houses: [me.houseId], weight: 2, public: false });
   return line;
 }
 

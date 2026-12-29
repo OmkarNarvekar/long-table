@@ -48,7 +48,12 @@ import { wireForce } from './force';
 import { wireOffices } from './office';
 import { wireYard } from './yard';
 import { wirePen } from './pen';
+import { CHAIR } from './pen/home';
 import { wireScores } from './heist';
+import { paper } from './paper';
+import { IN_YOUR_NAME } from './paper/inyourname';
+import { ROUNDS } from './rounds';
+import { WORD } from './troubles/word';
 import { ext } from './ext';
 
 let done = false;
@@ -125,5 +130,7 @@ export function wire() {
   // the Director's company. A new mechanic with a sub-director of its own is hired here, or in ext.wire for v2
   director.standBy(OVERSEAS, HANDED_OVER, AS_USUAL);
   director.hire(ORDERS_DIRECTOR, new Company('small scenes', roomForOne, SMALL_SCENES), ...BROUGHT_LETTERS, ...SAGAS, LONG_STORIES);
+  // what runs by itself, each with its one line on the paper down the right of the screen
+  paper.hire(ROUNDS, CHAIR, WORD, IN_YOUR_NAME);
   ext.wire();
 }

@@ -3,7 +3,6 @@ import { ext } from './ext';
 import { isScore } from './heist/build';
 import type { Job } from './types';
 import { chron, isAlive, spendHours, type Ctx } from './world';
-import { JOB } from './data/jobs';
 import { planJob, sendOn, startOwnIdea } from './jobs';
 import { bringIn, calm, cutLoose, sendAway, silence, standBehind } from './deniables';
 import { deniableActions } from './view3';
@@ -11,7 +10,7 @@ import { approachSeat, digInto, seatsOf, touchHolds, type ApproachMethod } from 
 import { seatsView } from './view3';
 import { forceAct } from './force/cmds';
 import { remember } from './world';
-import { first } from './text';
+import { first, He } from './text';
 
 export function cmdPlanJob(c: Ctx, job: number, approach: string, crew: number[], cut: Job['cut'], cautions: string[] = []): string {
   return planJob(c, job, approach, crew, cut, cautions);
@@ -39,7 +38,7 @@ export function cmdDropJob(c: Ctx, id: number): string {
   j.done = true; j.result = 'lapsed'; ext.jobLapsed(c, j);
   const g = j.giver !== undefined ? w.people[j.giver] : undefined;
   if (g && isAlive(g) && (j.source === 'capo' || j.source === 'crew')) remember(w, g.id, pl.id, { kind: 'slight', act: 'turned_down_job', w: j.source === 'capo' ? 6 : 3 });
-  return g && j.source === 'capo' ? `You told ${first(g)} you would pass on ${JOB[j.def].label.charAt(0).toLowerCase() + JOB[j.def].label.slice(1)}. ${first(g)} said that was fine, in the way that means it is not.` : 'You let it go.';
+  return g && j.source === 'capo' ? `You told ${first(g)} to give it to somebody else. ${He(g)} said that was fine, in the way that means it is not.` : 'You let it go.';
 }
 
 export function cmdCutout(c: Ctx, key: string, target: number): string {

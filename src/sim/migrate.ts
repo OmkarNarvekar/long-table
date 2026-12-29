@@ -37,6 +37,17 @@ export function migrate(c: Ctx) {
   // every shop has a family behind its counter, whatever the save was made with
   ensureProprietors(w);
   forgetUnasked(w);
+  alreadyTold(w);
+}
+
+/** Everything the player did used to be written up as news. An older save is let off the last few months of it, so that the paper opens clean. */
+function alreadyTold(w: World) {
+  if (w.chronicle.some((e) => e.told)) return;
+  for (let i = w.chronicle.length - 1; i >= 0 && w.day - w.chronicle[i].day <= 140; i--) {
+    const e = w.chronicle[i];
+    if (e.weight <= 1 && !e.public && (e.kind === 'action' || e.kind === 'choice')) e.told = true;
+    if (e.weight <= 2 && e.people[0] === w.player.charId) e.told = true;
+  }
 }
 
 /** The good turns the game once handed out at random, about landlords and cousins nobody had. Nobody asked for them, so nobody owes. */

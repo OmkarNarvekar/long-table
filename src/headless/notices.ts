@@ -1,5 +1,6 @@
-// A letter that only says "Go on" is not a choice. Answering one must not write "You answered, 'Continue'" into the Morning
-// Paper: the paper carries the news itself (what the shakedown came to), and a real choice still reads as a choice.
+// A letter that only says "Go on" is not a choice. Answering one must not write "You answered, 'Continue'" into the record: it
+// carries the news itself (what the shakedown came to), and a real choice still reads as a choice. The paper on the right leaves
+// out what the letter has just said (headless/paper.ts has the rest of its rules).
 // Part A builds the letters by hand (a shakedown report, a letter with two answers). Part B plays a real shakedown through the
 // same host the screens use, and reads the paper on the right afterwards. Part C lets six years of real letters come and
 // answers every one the way a player would.
@@ -15,6 +16,7 @@ import { choiceLine, raise, resolveDecision } from '../sim/events';
 import { visibleChronicle } from '../sim/view';
 import { wire } from '../sim/wire';
 import type { Decision, DecisionOption, World } from '../sim/types';
+import type { PaperMore } from '../sim/viewtypes';
 
 const seed = Number(process.argv[2] ?? 4242);
 wire();
@@ -87,10 +89,13 @@ console.log('B. a real shakedown, start to finish');
     if (d) {
       const body = d.text.replace(/^[A-Z][a-z]+ \d{4}\. /, '');
       host.command({ c: 'decide', id: d.id, key: d.options[0].key });
-      const clips = (host.summary()?.lastEntries ?? []).map((e) => e.text);
-      console.log('    the paper now reads:', clips.slice(0, 2).map((t) => t.slice(0, 110)).join(' | '));
-      say(!clips.some((t) => ACK.test(t)), 'the paper on the right does not say "You answered, Continue"');
-      say(clips.some((t) => t.includes(body.slice(0, 40))), 'the paper says what the shakedown came to');
+      const record = visibleChronicle(w, { limit: 12 }).map((e) => e.text), p = host.summary()!.paper!, came = (l: string[]) => l.some((t) => t.includes(body.slice(0, 40)));
+      const news = [p.lead, ...p.parts.flatMap((x) => x.items)].flatMap((x) => (x ? [x.text, ...(x.more ?? []).map((y) => y.text)] : []));
+      const did = ((host.query({ q: 'paper', key: 'did' }) as PaperMore).items ?? []).map((x) => x.text);
+      console.log('    the record now reads:', record.slice(0, 2).map((t) => t.slice(0, 110)).join(' | '));
+      say(![...record, ...news, ...did].some((t) => ACK.test(t)), 'nothing on the right or in the record says "You answered, Continue"');
+      say(came(record) && came(did), 'the record says what the shakedown came to, and so does "What you did"');
+      say(!came(news), 'and the news does not tell him again what the letter has just told him');
     }
   }
 }

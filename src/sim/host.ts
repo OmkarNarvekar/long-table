@@ -7,7 +7,7 @@ import { gripeAct, gripesView } from './gripeletters';
 import type { Delegation, GripeKey, MatchTerms, MoveParts, World } from './types';
 import { setPrecaution } from './precautions';
 import { cmdCool } from './coolheat';
-import { ctxOf, type Ctx } from './world';
+import { ctxOf, writing, type Ctx } from './world';
 import { newWorld, type NewGameOpts } from './gen';
 import { advanceDay, livingCost } from './tick';
 import { callsNow } from './office/calls';
@@ -19,6 +19,7 @@ import { cornerAct, cornerView } from './corner';
 import { raidOf, strikeOdds } from './corner/raids';
 import { racketAct, racketsCount, racketsView } from './rackets';
 import { boardView, cityView, dossier, houseView, search, summary, visibleChronicle } from './view';
+import { carryOn, paperMore, paperView, readAlready, stopped } from './paper';
 import { performAction } from './player';
 import { resolveDecision, sweepDelegated } from './events';
 import { realKin } from './realkin';
@@ -38,7 +39,7 @@ import { wire } from './wire';
 import { ext } from './ext';
 import { install } from '../edition/sim';
 import { cmdHand } from './chainletters';
-import { clearHalt, cmdRounds, type RoundsCmd } from './rounds';
+import { cmdRounds, type RoundsCmd } from './rounds';
 import { jobPlanView, lawView, seatsView, workView, yardView } from './view3';
 import { forceView } from './force/view';
 import { forceAct } from './force/cmds';
@@ -76,6 +77,7 @@ export type Query =
   | { q: 'house'; id?: number }
   | { q: 'board'; id?: number }
   | { q: 'org'; id?: number }
+  | { q: 'paper'; key: string }   // what is folded away on it: `key` is a part, 'did', or 'run:' and a routine
   | { q: 'chronicle'; person?: number; house?: number; limit?: number; minWeight?: number; mineOnly?: boolean; noJobs?: boolean; before?: number }
   | { q: 'city' }
   | { q: 'search'; text: string }
@@ -253,9 +255,9 @@ export class SimHost {
       this.acc -= 1;
       advanceDay(this.c);
       moved = true;
+      // something that runs by itself hands the day back: a hearing, a hurt, a riot, a release. A letter on the same day doesn't start it again
+      if (stopped(this.w)) { this.paused = true; this.acc = 0; break; }
       if (this.w.pending.length || this.held()) { this.acc = 0; break; }
-      // the rounds hand the day back: a hearing, a hurt, a riot, a release
-      if (this.w.player.rounds?.halt) { this.paused = true; this.acc = 0; break; }
       // the book is full, or the house is finished: stop the clock once, so the last chapter can be read
       if (this.w.ended && this.w.ended.day !== this.noticedEnd) { this.noticedEnd = this.w.ended.day; this.paused = true; this.acc = 0; break; }
       const pl = this.w.people[this.w.player.charId];
@@ -267,10 +269,10 @@ export class SimHost {
 
   step(days: number) {
     if (!this.w || !this.c) return;
-    for (let i = 0; i < days; i++) { advanceDay(this.c); if (this.w.pending.length || this.held() || this.w.player.rounds?.halt) break; }
+    for (let i = 0; i < days; i++) { advanceDay(this.c); if (this.w.pending.length || this.held() || stopped(this.w)) break; }
   }
 
-  summary(): Summary | undefined { return this.w ? { ...summary(this.w, this.speed, this.paused), calls: { ...callsNow(this.w), yard: penCount(this.w) ?? yardCount(this.w), rackets: racketsCount(this.w), ...ext.calls(this.w) }, ext: ext.brief(this.w) } : undefined; }
+  summary(): Summary | undefined { return this.w ? { ...summary(this.w, this.speed, this.paused), calls: { ...callsNow(this.w), yard: penCount(this.w) ?? yardCount(this.w), rackets: racketsCount(this.w), ...ext.calls(this.w) }, ext: ext.brief(this.w), paper: paperView(this.w) } : undefined; }
 
   query(q: Query): unknown {
     const w = this.w;
@@ -280,6 +282,7 @@ export class SimHost {
       case 'house': return houseView(w, q.id ?? w.player.houseId);
       case 'board': return boardView(w, q.id);
       case 'chronicle': return visibleChronicle(w, q);
+      case 'paper': return paperMore(w, q.key);
       case 'city': return cityView(w);
       case 'search': return search(w, q.text);
       case 'map': return mapView(w);
@@ -345,16 +348,21 @@ export class SimHost {
       case 'new': this.newGame(cmd.opts); this.kept = undefined; return true;
       case 'history': return this.history();
       case 'load': this.load(cmd.world); this.kept = undefined; return true;
-      case 'speed': this.speed = Math.max(1, Math.min(5, cmd.speed)); this.paused = false; this.reading = false; clearHalt(this.w!); return true;
-      case 'pause': this.paused = cmd.paused; if (!cmd.paused) { this.reading = false; clearHalt(this.w!); } return true;
+      case 'speed': this.speed = Math.max(1, Math.min(5, cmd.speed)); this.paused = false; this.reading = false; carryOn(this.w!); return true;
+      case 'pause': this.paused = cmd.paused; if (!cmd.paused) { this.reading = false; carryOn(this.w!); } return true;
       case 'read': this.reading = false; return true;
       case 'step': this.step(cmd.days); return true;
       case 'epilogue_seen': if (this.w?.ended) this.w.ended.shown = true; return true;
     }
+    // everything below is something the player does and is told about there and then, so it is not news to him afterwards
+    return writing('told', () => this.deed(cmd));
+  }
+
+  private deed(cmd: Command): unknown {
     if (!this.w || !this.c) return undefined;
     switch (cmd.c) {
       // a letter answered: the clock goes back to the slowest speed, so the next month does not arrive before it is read
-      case 'decide': { const open = this.w.pending.some((d) => d.id === cmd.id); const r = resolveDecision(this.c, cmd.id, cmd.key) ?? ''; if (open) { this.speed = 1; this.reading = !!r; } return r; }
+      case 'decide': { const d = this.w.pending.find((x) => x.id === cmd.id); const r = resolveDecision(this.c, cmd.id, cmd.key) ?? ''; if (d) { this.speed = 1; this.reading = !!r; readAlready(this.w, d, r); } return r; }
       case 'act': return performAction(this.c, cmd.key, cmd.target, cmd.opt);
       case 'sit': return openSitdown(this.c, cmd.who, { place: cmd.place }) ?? '';
       case 'say': { say(this.c, cmd.key, cmd.sub); return talkView(this.w); }

@@ -152,7 +152,7 @@ export function murder(c: Ctx, actor: Person, target: Person, o: MurderOpts = {}
   if (believed && entry?.victim === target.id) entry.said = believed.id;
   repFromDeed(w, believed ?? actor, deed, 2);
   standingGain(actor, 6);
-  if (believed && believed.houseId !== target.houseId) feedFeud(c, target.houseId, believed.houseId, `the killing of ${nm(target)} in ${yearOfDay(w.day)}`, true);
+  if (believed && believed.houseId !== target.houseId) feedFeud(c, target.houseId, believed.houseId, `the killing of ${nm(target)} in ${yearOfDay(w.day)}`, true, target.id);
   afterKilling(c, actor, target, believed);
   killedAcross(c, actor, target, believed);
   onMurder(c, actor, target, deed);
@@ -204,7 +204,7 @@ export function beating(c: Ctx, actor: Person, target: Person, place?: string) {
   standingGain(actor, 2);
   const f = activeFeud(w, target.houseId, actor.houseId);
   if (f) feedFeud(c, target.houseId, actor.houseId, '', false);
-  chron(w, { kind: 'beating', text: beatingText(rng, actor, target, pl), people: [target.id, actor.id], houses: [target.houseId, actor.houseId], weight: 2, public: true });
+  chron(w, { kind: 'beating', head: `${target.first} ${target.last} beaten`, text: beatingText(rng, actor, target, pl), people: [target.id, actor.id], houses: [target.houseId, actor.houseId], weight: 2, public: true });
   if (target.health <= 0) {
     target.health = 1;
     if (rng.chance(0.5)) { die(c, target, 'beating', actor.id, { place: pl, scene: 'beating' }); w.metrics.murders++; actor.kills++; }
@@ -227,10 +227,10 @@ export function slap(c: Ctx, actor: Person, target: Person, place?: string) {
   // the room thinks a little less of the man who took it
   target.standing = Math.max(0, target.standing - 2);
   const notable = (p: Person) => p.standing >= 35 || p.rank === 'boss' || p.rank === 'underboss' || p.rank === 'capo' || p.houseId === w.player.houseId || w.houses[p.houseId]?.head === p.id;
-  const stale = lately(w, 'slap', actor.id, target.id, 150);
+  const stale = lately(w, 'slap', actor.id, target.id, 150), head = `${actor.first} ${actor.last} shames ${target.first} ${target.last} in public`;
   if (stale) { /* the same two men, again: it happened, and the street shrugged */ }
-  else if (notable(actor) || notable(target)) chron(w, { kind: 'slap', text: slapText(rng, actor, target, pl, n), people: [target.id, actor.id], houses: [target.houseId, actor.houseId], weight: 2, public: true });
-  else if (rng.chance(0.2)) chron(w, { kind: 'slap', text: slapText(rng, actor, target, pl, n), people: [target.id, actor.id], houses: [target.houseId, actor.houseId], weight: 1, public: false });
+  else if (notable(actor) || notable(target)) chron(w, { kind: 'slap', head, text: slapText(rng, actor, target, pl, n), people: [target.id, actor.id], houses: [target.houseId, actor.houseId], weight: 2, public: true });
+  else if (rng.chance(0.2)) chron(w, { kind: 'slap', head, text: slapText(rng, actor, target, pl, n), people: [target.id, actor.id], houses: [target.houseId, actor.houseId], weight: 1, public: false });
   if (target.id === w.player.charId) raise(c, 'insulted', { by: actor.id, place: pl, n });
 }
 
@@ -240,7 +240,7 @@ export function insult(c: Ctx, actor: Person, target: Person) {
   w.metrics.insults++;
   remember(w, target.id, actor.id, { kind: 'slight', act: 'insulted', w: 10 + (has(target, 'proud') ? 6 : 0) });
   if ((actor.standing >= 30 || target.standing >= 30 || actor.houseId === w.player.houseId || target.houseId === w.player.houseId) && rng.chance(0.25) && !lately(w, 'insult', actor.id, target.id, 150)) chron(w, {
-    kind: 'insult', text: rng.pick([
+    kind: 'insult', head: `${actor.first} ${actor.last} insults ${target.first} ${target.last}`, text: rng.pick([
       `${nm(actor)} said something about ${nm(target)}'s ${rng.pick(['mother', 'wife', 'brother', 'business'])} that was repeated before the evening was out.`,
       `${nm(actor)} kept ${nm(target)} waiting an hour outside the club, then sent word ${he(actor)} was busy.`,
       `${nm(actor)} did not stand when ${nm(target)} came into the room.`,
@@ -319,7 +319,7 @@ export function reconcile(c: Ctx, a: Person, b: Person, how: string) {
     chron(w, {
       kind: 'reconcile', text: rng.pick([
         `${nm(a)} and ${nm(b)} shook hands ${how}. It was noted who smiled.`,
-        `${nm(a)} sent word to ${nm(b)}, and they met ${how}. Whatever was between them is, for now, set down.`,
+        `${nm(a)} sent word to ${nm(b)} that it had gone on long enough. They met ${how}. Whatever was between them is, for now, set down.`,
       ]), people: [a.id, b.id], houses: [a.houseId, b.houseId], weight: 2, public: true,
     });
   }
@@ -356,7 +356,7 @@ export function revealSecret(c: Ctx, owner: Person, s: Secret, by: Person | unde
       // the spouse's own blood takes it personally too
       for (const k of closeKin(w, spouse)) if (isAlive(k) && k.id !== owner.id && k.sex === 'm') remember(w, k.id, lover.id, { kind: 'wound', act: 'affair', w: 30, victim: spouse.id });
       chron(w, {
-        kind: 'affair', head: publicly ? 'A scandal on the avenue' : undefined, text: rng.pick([
+        kind: 'affair', head: publicly ? `A scandal on the avenue: ${owner.first} ${owner.last} and ${lover.first} ${lover.last}` : undefined, text: rng.pick([
           `${nm(spouse)} found out about ${nm(owner)} and ${nm(lover)}. ${publicly ? 'So did everyone else.' : 'For now, only the family knows.'}`,
           `A letter in the wrong coat pocket. ${nm(spouse)} read it twice at the kitchen table. ${nm(lover)} has not been seen on ${his(spouse)} side of the street since.`,
         ]), people: [owner.id, lover.id, spouse.id], houses: [owner.houseId, lover.houseId], weight: publicly ? 3 : 2, public: publicly,
@@ -371,7 +371,7 @@ export function revealSecret(c: Ctx, owner: Person, s: Secret, by: Person | unde
       const men = closeKin(w, her).filter((k) => isAlive(k) && k.sex === 'm' && k.id !== him_.id && age(w, k) >= 16);
       for (const k of men) remember(w, k.id, him_.id, { kind: 'wound', act: 'courted_my_daughter', w: 38, victim: her.id });
       chron(w, {
-        kind: 'romance', head: publicly ? 'A scandal on the avenue' : undefined, text: rng.pick([
+        kind: 'romance', head: publicly ? `A scandal on the avenue: ${owner.first} ${owner.last} and ${lover.first} ${lover.last}` : undefined, text: rng.pick([
           `${nm(him_)} and ${nm(her)} were seen together where nobody was supposed to be looking. The men of ${her.last}'s house have been told. ${publicly ? 'So has everybody else.' : 'For now, only the family knows.'}`,
           `Somebody's aunt saw ${nm(her)} on the pier with ${nm(him_)}, and a piece of news does not stay in an aunt. ${publicly ? 'By Sunday it was in the church porch.' : 'It is being kept inside the house, for the moment.'}`,
         ]), people: [owner.id, lover.id], houses: [owner.houseId, lover.houseId], weight: publicly ? 3 : 2, public: publicly,

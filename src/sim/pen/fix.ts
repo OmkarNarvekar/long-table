@@ -3,7 +3,7 @@ import { mannerOf } from '../manner';
 import { meOf } from '../prison/state';
 import { earnJuice } from '../prison/juice';
 import type { World } from '../types';
-import type { Ctx } from '../world';
+import { chron, type Ctx } from '../world';
 import { bossName, carKey, CHAIRS, fill, freshWant, grudge, mateOf, name, note, usedNames, PAY, penOf, prisonOf, topRival, WEEK, withYou, youIn } from './kit';
 import { GOALS, GOAL_KEYS, PASS, ROLES, SNAGS, WANTS, type Goal, type Role } from './people';
 import type { Fix, Keeper, Pen, Room } from './types';
@@ -101,7 +101,7 @@ export function nightAct(c: Ctx, key: string): string {
 function finish(c: Ctx, key: string): string {
   const { w } = c, pen = penOf(w)!, f = pen.fix!, me = youIn(w)!, my = meOf(me.inside!), ps = prisonOf(w)!, G = GOALS[f.goal], top = topRival(pen), loud = key === 'loud', q = Math.max(1, f.q) / 3;
   f.phase = 'done'; f.opts = undefined;
-  if (key === 'bad') { f.won = false; earn(w, 'botched', 1); f.lines = [fill(G.bad, words(f))]; note(w, `${G.title}. It came to nothing.`); after(c, pen); return f.lines[0]; }
+  if (key === 'bad') { f.won = false; earn(w, 'botched', 1); f.lines = [fill(G.bad, words(f))]; note(w, `${G.title}. It came to nothing.`); print(w, `${G.title}: it came to nothing`, f.lines[0]); after(c, pen); return f.lines[0]; }
   const room = (r: Room, share: number) => { if (share > 0) { pen.rooms[r] = share; ps.sec![r].inf[carKey(w)] = 80 * share; } };
   f.won = true; earn(w, `fix_${f.goal}`, 6 + 10 * q + (loud ? 3 : 0));
   if (loud) { grudge(pen, top, 3); my.fear = Math.min(100, my.fear + 5); }
@@ -117,10 +117,11 @@ function finish(c: Ctx, key: string): string {
     case 'bed': { me.wealth += Math.round((loud ? 250 : 600) * q); if (loud) earn(w, 'bed_shared', 8); break; }
   }
   f.lines = [fill(G.ends.find((e) => e.k === key)?.out ?? '', words(f))];
-  note(w, `${G.title}. ${f.lines[0]}`); after(c, pen);
+  note(w, `${G.title}. ${f.lines[0]}`); print(w, `${G.title}: it came through`, f.lines[0]); after(c, pen);
   return f.lines[0];
 }
 const earn = (w: World, act: string, n: number) => earnJuice(w, youIn(w)!, act, n);
+const print = (w: World, head: string, text: string) => { const me = youIn(w)!; chron(w, { kind: 'prison', head, text, people: [me.id], houses: [me.houseId], weight: 1, public: false }); };
 /** The favour has been called in. The ones who were helped think well of him, and have something new on their minds. */
 function after(c: Ctx, pen: Pen) { for (const k of pen.keepers) if (k.st) { k.told = k.want; k.want = freshWant(c, pen, k); k.st = undefined; k.chair = k.warm >= 2 ? k.chair : undefined; } }
 

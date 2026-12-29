@@ -40,7 +40,7 @@ export function agree(c: Ctx, a: Outfit, b: Outfit, t: Terms, why: string, o: { 
   if (t.k === 'lend' && t.sum) { a.cash -= t.sum; b.cash += t.sum; }
   if (t.seat !== undefined) { const s = w.seats?.find((x) => x.id === t.seat); if (s && s.payroll[a.id] !== undefined && s.payroll[b.id] === undefined) { s.payroll[b.id] = payFor(w, s); touchHolds(); } }
   jot(w, a, line(w, p), why, !p.secret); if (mineIn(w, p)) ct.seen.push(p.id);
-  if (!p.secret && t.k !== 'lend') note(w, `${line(w, p)}. It was done over lunch, and ${a.name} paid.`, [boss(w, a), boss(w, b)], 2);
+  if (!p.secret && t.k !== 'lend') note(w, `${line(w, p)}. It was done over lunch, and ${a.name} paid.`, [boss(w, a), boss(w, b)], 2, true, `${cap(a.name)} and ${b.name} come to an understanding`);
   return p;
 }
 /** One outfit goes to another with something in mind. The player is asked in a letter, and may be the one who carries it. */
@@ -55,7 +55,7 @@ export function ask(c: Ctx, o: Outfit, q: Outfit, t: Terms, why: string): Pact |
 export function breakIt(c: Ctx, p: Pact, by: Outfit, why: string) {
   const { w, rng } = c, q = otherIn(w, p, by.id), v = p.voucher !== undefined ? w.people[p.voucher] : undefined, b = boss(w, by); if (p.over) return; p.over = { d: w.day, how: 'broken', by: by.id }; close(w, p);
   (city(w).broke[by.id] ??= []).push(w.day); known(w, by, 0, -10); hurt(q, by, 24); if (isAlive(v) && b) remember(w, v.id, b.id, { kind: 'humiliation', act: 'v2_vouched', w: 16 }); const qb = boss(w, q); if (qb && b) remember(w, qb.id, b.id, { kind: 'betrayal', act: 'v2_broke_word', w: 16 });
-  jot(w, by, `${by.name} broke their understanding with ${q.name}`, why, true); note(w, isAlive(v) ? put(w, rng.pick(BROKE), { a: by, b: q, n: v }) : `${cap(by.name)} had an understanding with ${q.name}. They haven't now.`, [b, qb, v], 3, true, 'Somebody\'s word');
+  jot(w, by, `${by.name} broke their understanding with ${q.name}`, why, true); note(w, isAlive(v) ? put(w, rng.pick(BROKE), { a: by, b: q, n: v }) : `${cap(by.name)} had an understanding with ${q.name}. They haven't now.`, [b, qb, v], 3, true, `${cap(by.name)} breaks with ${q.name}`);
 }
 function close(w: World, p: Pact) { if (p.seat !== undefined) { const s = w.seats?.find((x) => x.id === p.seat); if (s && s.payroll[p.a] !== undefined && s.payroll[p.b] !== undefined) { delete s.payroll[p.b]; touchHolds(); } } }
 /** An outfit finds out about one that it wasn't told of. */
@@ -73,7 +73,7 @@ export const besides = (w: World, war: War, side: number) => (w.v2?.city?.beside
 export function comeIn(c: Ctx, q: Outfit, war: War, side: Outfit, why: string): boolean {
   const { w, rng } = c, e = w.outfits[war.a === side.id ? war.b : war.a], b = boss(w, side); if (!e || e.dissolved || !isPower(w, q) || atWar(w, q.id, e.id) || q === e) return false;
   const n = declareWar(c, q, e, `what they are doing to ${side.name}`); if (!n) return false; const ct = city(w); ct.beside.push({ war: n.id, main: war.id, o: q.id, with: side.id }); ct.wars.push(n.id);
-  jot(w, q, `${q.name} came into the war beside ${side.name}`, why, true); note(w, put(w, rng.pick(CAME), { x: q, a: e, b: side }), [boss(w, q), b, boss(w, e)], 4, true, 'Another one comes in', 'war'); diary(war, w.day, `${cap(q.name)} came in beside ${side.name}.`);
+  jot(w, q, `${q.name} came into the war beside ${side.name}`, why, true); note(w, put(w, rng.pick(CAME), { x: q, a: e, b: side }), [boss(w, q), b, boss(w, e)], 4, true, `${cap(q.name)} comes in beside ${side.name}`, 'war'); diary(war, w.day, `${cap(q.name)} came in beside ${side.name}.`);
   const qb = boss(w, q); if (b && qb) remember(w, b.id, qb.id, { kind: 'debt', act: 'v2_stood_by', w: 22 }); hurt(side, q, -30); return true;
 }
 /** Those who said that they would come are sent for, and some of them come. */
@@ -87,7 +87,7 @@ function called(c: Ctx, war: War) {
       if (hands(w, q)) { raise(c, 'v2_stand', { pact: p.id, war: war.id, side: id }); continue; }
       const n = 0.5 + orgOf(w, q).word / 260 + (headOf(w, q)?.rows.fears?.o === e.id ? 0.12 : 0) + loyalty(w, b.id, side.boss!) / 250 - (has(b, 'coward') ? 0.28 : 0) - (seems(w, q, e) > strength(w, q) * 1.7 ? 0.18 : 0) - warsOf(w, q.id).length * 0.25 - (q.cash < 0 ? 0.2 : 0);
       if (rng.chance(chance(n)) && comeIn(c, q, war, side, `${line(w, p)}. That had been agreed, and he kept to it.`)) continue;
-      note(w, put(w, rng.pick(DIDNT), { x: q, b: side }), [b, boss(w, side)], 3); breakIt(c, p, q, 'When it came to it, he counted the other side again, and stayed at home.');
+      note(w, put(w, rng.pick(DIDNT), { x: q, b: side }), [b, boss(w, side)], 3, true, `${cap(q.name)} doesn't come in beside ${side.name}`); breakIt(c, p, q, 'When it came to it, he counted the other side again, and stayed at home.');
     }
     // and one or two whom nobody sent for
     for (const q of powers(w)) { const l = headOf(w, q)?.line; if (q !== side && q !== e && !hands(w, q) && l?.o === e.id && (l.k === 'hold' || l.k === 'repay') && atPeace(w, q, e) && atPeace(w, q, side) && !between(w, q.id, e.id) && !warsOf(w, q.id).length && rng.chance(0.13)) { comeIn(c, q, war, side, `Nobody had asked. He'd been waiting for somebody else to start on ${e.name}.`); break; } }
@@ -120,7 +120,7 @@ export function monthly(c: Ctx) {
     }
     // somebody thinks better of it
     for (const o of [a, b]) { const q = o === a ? b : a, r = headOf(w, o), d = boss(w, o); if (!r || !d || hands(w, o) || p.over || p.k === 'lend') continue; const l = r.line, cross = l.o === q.id && ['hold', 'swallow', 'repay'].includes(l.k); if (rng.chance((cross ? 0.05 : 0) + ((r.sour[q.id] ?? 0) > 18 ? 0.05 : 0) + (grudge(o, q) > 55 ? 0.04 : 0) + (has(d, 'twofaced') ? 0.008 : 0))) breakIt(c, p, o, cross ? `It had served its turn. He wanted what ${q.name} had.` : 'He had been told that the other one meant to do it first.'); }
-    if (p.secret && !p.over && rng.chance(0.012)) { p.secret = false; const t = put(w, rng.pick(LEAKED), { a, b }); note(w, t, [boss(w, a), boss(w, b)], 3); if (!ct.seen.includes(p.id)) ct.seen.push(p.id); for (const q of powers(w)) if (q.id === p.against) learns(c, q, p, 'It was a driver who said it.'); }
+    if (p.secret && !p.over && rng.chance(0.012)) { p.secret = false; const t = put(w, rng.pick(LEAKED), { a, b }); note(w, t, [boss(w, a), boss(w, b)], 3, true, `${cap(a.name)} and ${b.name} turn out to be friends`); if (!ct.seen.includes(p.id)) ct.seen.push(p.id); for (const q of powers(w)) if (q.id === p.against) learns(c, q, p, 'It was a driver who said it.'); }
   }
   ct.beside = ct.beside.filter((x) => w.wars.some((y) => y.id === x.war && !y.ended)); ct.wars = ct.wars.filter((id) => w.wars.some((y) => y.id === id && !y.ended));
   for (const war of w.wars) if (!war.ended) thirds(c, war);

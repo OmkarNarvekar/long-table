@@ -1139,7 +1139,7 @@ export function endEarly(c: Ctx, job: Job, how: 'off' | 'fail', text: string): s
   freeCrew(w, job);
   addJobHeat(c, job, Math.max(0, job.heatMod ?? 0));
   job.text = text;
-  chron(w, { kind: 'action', text, people: [pl.id, ...job.crew], houses: [pl.houseId], weight: 1, public: false });
+  chron(w, { kind: 'action', head: jobLine(w, job), text, people: [pl.id, ...job.crew], houses: [pl.houseId], weight: 1, public: false });
   return text;
 }
 
@@ -1319,7 +1319,7 @@ function afterwards(c: Ctx, job: Job, def: JobDef, a: JobApproach, result: NonNu
   if (big) chron(w, { kind: 'score', head: print?.head ?? headline(def, w, job), text: print?.text ?? publicStory(w, job, def, take, result), people: [], houses: [], weight: take > 20000 ? 4 : 3, public: true });
   const sentByYou = job.by === w.player.charId && !mine;
   if (mine || sentByYou) {
-    chron(w, { kind: 'action', text, people: [leader.id, ...job.crew], houses: [leader.houseId], weight: 1, public: false });
+    chron(w, { kind: 'action', head: jobLine(w, job), text, people: [leader.id, ...job.crew], houses: [leader.houseId], weight: 1, public: false });
     if (!fromBeat && raiseFn) raiseFn(c, 'job_done', { job: job.id, cat: JOB[job.def].cat });
   }
   return text;
@@ -1546,6 +1546,9 @@ function fillTale(w: World, job: Job, v: Venue | undefined, where: string, leade
     .replace(/(^|[.!?] )([a-z])/g, (_m, x: string, y: string) => x + y.toUpperCase());
 }
 
+const WENT: Record<NonNullable<Job['result']>, string> = { clean: 'it went clean', messy: 'it was messy', failed: 'nothing came of it', busted: 'the police were there', called_off: 'called off', lapsed: 'nobody went' };
+/** What the player's own list calls it: which job, where, and how it went. */
+const jobLine = (w: World, job: Job) => `${cap(jobNoun(job.def))}${w.hoods[job.hood] ? ` in ${w.hoods[job.hood].name}` : ''}: ${WENT[job.result ?? 'failed']}`;
 function headline(def: JobDef, w: World, job: Job): string {
   const h = w.hoods[job.hood]?.name ?? 'the city';
   if (job.result === 'busted') return `Detectives were waiting in ${h}`;
@@ -1555,7 +1558,7 @@ function publicStory(w: World, job: Job, def: JobDef, take: number, result: Job[
   const h = w.hoods[job.hood]?.name ?? 'the city';
   const n = jobNoun(def.key).replace(/^the /, '');
   if (result === 'busted') return `Detectives were waiting in ${h} when men came for the ${n}. Arrests were made.`;
-  return `${cap(jobNoun(def.key))} in ${h}: ${take > 0 ? `$${take.toLocaleString()} gone, by the police estimate,` : 'nothing taken, by the police estimate,'} and no arrests. The detective bureau says it has leads. Nobody on ${h} believes it.`;
+  return `${cap(jobNoun(def.key))} in ${h}: ${take > 0 ? `$${take.toLocaleString()} gone, by the police estimate,` : 'nothing taken, by the police estimate,'} and no arrests. The detective bureau says it has leads. Nobody in ${h} believes it.`;
 }
 
 // ---------------------------------------------------------------- the rest of the city works too

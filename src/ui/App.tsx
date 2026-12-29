@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CallCount, Summary } from '../sim/viewtypes';
 import { sim } from './client';
 import { EngravingDefs, HalftoneDefs, money, NavCtx, type Nav, type Screen, type StoryLetter, TipProvider, Hover, PlacesCtx, type PlaceRow } from './components';
 import { DossierScreen } from './screens/Dossier';
 import { HouseScreen } from './screens/House';
 import { BoardScreen } from './screens/Board';
-import { ChronicleScreen, Clip } from './screens/Chronicle';
+import { ChronicleScreen } from './screens/Chronicle';
+import { MorningPaper, PaperButton, PaperSheet, Stopped, useNarrow } from './Paper';
 import { CityScreen } from './screens/City';
 import { FamilyScreen } from './screens/Family';
 import { LedgerScreen } from './screens/Ledger';
@@ -88,7 +89,13 @@ export function App() {
   const [contrast, setContrast] = useState<string>(() => { try { return localStorage.getItem('lt-contrast') ?? 'normal'; } catch { return 'normal'; } });
   const [scale, setScale] = useState<number>(() => { try { return Number(localStorage.getItem('lt-scale') ?? 1); } catch { return 1; } });
   const [sound, setSound] = useState<boolean>(soundEnabled);
-  const lastEntry = useRef(-1);
+  // the paper has a column of its own, or on a small screen a button. `paperSeen` is the newest thing in it when it was last open
+  const narrow = useNarrow();
+  const [paperOpen, setPaperOpen] = useState(false);
+  const [paperSeen, setPaperSeen] = useState(-1);
+  const shutPaper = useCallback(() => setPaperOpen(false), []);
+  useEffect(() => { if (!narrow) setPaperOpen(false); }, [narrow]);
+  const lastSound = useRef(-1);
   const lastMonth = useRef(-1);
   const lastYear = useRef(-1);
   const lastDay = useRef(-1);
@@ -105,13 +112,9 @@ export function App() {
     if (lastYear.current !== -1 && y !== lastYear.current && !s.ironman) autosave();
     lastYear.current = y;
     // what the house hears: a shot a long way off, and the bell for its own dead (only if sound is on, and never at the first look)
-    const top = s.lastEntries.reduce((n, e) => Math.max(n, e.id), -1);
-    if (lastEntry.current !== -1) {
-      const fresh = s.lastEntries.filter((e) => e.id > lastEntry.current && e.mine);
-      if (fresh.some((e) => e.kind === 'murder')) play('shot');
-      else if (fresh.some((e) => e.kind === 'death' || e.kind === 'funeral')) play('toll');
-    }
-    lastEntry.current = Math.max(lastEntry.current, top);
+    const noise = s.paper?.sound;
+    if (noise && lastSound.current !== -1 && noise.id > lastSound.current) play(noise.play);
+    lastSound.current = noise?.id ?? Math.max(lastSound.current, 0);
   }), []);
   useEffect(() => {
     const r = document.documentElement;
@@ -123,13 +126,26 @@ export function App() {
   const [aside, setAside] = useState(false);
   const pendingNow = !!summary?.pending.length, waitingRef = useRef(false);
   waitingRef.current = pendingNow;
-  const go = useCallback((s: Screen, id?: number) => {
+  // where on the page a link leads, for the page to open there. Whoever goes there uses it up. A page reached by a link starts afresh,
+  // and so does the next one after it, or the menu would lead back to where the link had been
+  const [spot, setSpot] = useState<string[]>();
+  const [visit, setVisit] = useState(0), linked = useRef(false);
+  const go = useCallback((s: Screen, id?: number, at?: string[]) => {
     setScreen(s);
+    if (at || linked.current) setVisit((n) => n + 1);
+    linked.current = !!at;
+    setSpot(at && [...at]);
     if (s === 'dossier') { setPerson(id); if (waitingRef.current) setAside(true); }
     if (s === 'house') setHouseId(id);
+    setPaperOpen(false);
     mainRef.current?.scrollTo({ top: 0 });
   }, []);
-  const showToast = useCallback((m: string) => { setToast(m); window.setTimeout(() => setToast((t) => (t === m ? undefined : t)), 3200); }, []);
+  // a reply is said once, here, and the paper won't say it again: a long one stays up long enough to be read
+  const toastOff = useRef(0);
+  const showToast = useCallback((m: string) => {
+    setToast(m); window.clearTimeout(toastOff.current);
+    toastOff.current = window.setTimeout(() => setToast(undefined), Math.min(12000, Math.max(3200, 1200 + m.split(/\s+/).length * 300)));
+  }, []);
   const refresh = useCallback(() => setTick((t) => t + 1), []);
   const letter = useCallback((l: StoryLetter) => setStory(l), []);
   const closeStory = useCallback(() => { setStory(undefined); setTick((t) => t + 1); }, []);
@@ -140,7 +156,7 @@ export function App() {
   const [places, setPlaces] = useState<PlaceRow[]>([]);
   useEffect(() => { if (started) sim.query<PlaceRow[]>({ q: 'placenames' }).then((r) => { if (r) setPlaces(r); }); }, [started, tick]);
   const placesCtx = useMemo(() => ({ rows: places }), [places]);
-  const nav: Nav = useMemo(() => ({ screen, person, go, toast: showToast, refresh, tick, letter, epilogue: openEpilogue, score: setScoreId, map: toMap, mapTo }), [screen, person, go, showToast, refresh, tick, letter, openEpilogue, toMap, mapTo]);
+  const nav: Nav = useMemo(() => ({ screen, person, go, spot, toast: showToast, refresh, tick, letter, epilogue: openEpilogue, score: setScoreId, map: toMap, mapTo }), [screen, person, go, spot, showToast, refresh, tick, letter, openEpilogue, toMap, mapTo]);
 
   // the book is full, or the house is finished: put the last chapter in front of the player, once
   const ending = summary?.ending;
@@ -193,37 +209,50 @@ export function App() {
   // keyboard: space pauses, 1–5 sets speed, letters open screens
   useEffect(() => {
     if (!started) return;
+    // whether he is getting about by the keyboard. The browser can't be asked: once a key is down it says yes to whoever clicked, too
+    let tabbing = false;
+    const onPointer = () => { tabbing = false; };
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Tab') tabbing = true;
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (sim.latest?.pending.length || sim.latest?.talk || sim.latest?.room || sim.latest?.hour || open(sim.latest) || scoreOpen.current || storyOpen.current || answeredOpen.current || epiRef.current) return;
+      // somebody going through the paper with the Tab key is pressing what he has come to, and not stopping the clock
+      if (e.key === ' ' && tabbing && (e.target as HTMLElement)?.closest?.('.morning')) return;
       if (e.key === ' ') { e.preventDefault(); sim.command({ c: 'pause', paused: !sim.latest?.paused }); return; }
       if (/^[1-5]$/.test(e.key)) { sim.command({ c: 'speed', speed: Number(e.key) }); return; }
       const item = menuOf(sim.latest).flatMap((g) => g.items).find((n) => n.kbd.toLowerCase() === e.key.toLowerCase());
-      if (item && !e.metaKey && !e.ctrlKey) go(item.key);
+      if (e.metaKey || e.ctrlKey) return;
+      if (item) go(item.key);
+      else if (e.key.toLowerCase() === 'p') { tabbing = true; if (narrow) setPaperOpen((o) => !o); else document.querySelector<HTMLElement>('aside.paper button')?.focus(); }
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [started, go]);
+    window.addEventListener('pointerdown', onPointer, true);
+    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('pointerdown', onPointer, true); };
+  }, [started, go, narrow]);
 
   if (!ready) return <div className="loading">Setting the table…</div>;
-  if (!started) return <><HalftoneDefs /><EngravingDefs /><TipProvider><Start onStarted={() => { setStarted(true); go(edition.home ?? 'house'); }} /></TipProvider></>;
+  if (!started) return <><HalftoneDefs /><EngravingDefs /><TipProvider><Start onStarted={() => { setStarted(true); setPaperSeen(-1); go(edition.home ?? 'house'); }} /></TipProvider></>;
 
   const s = summary;
   const Own = edition.screens?.[screen];
   const decision = s?.pending[0];
+  // whatever has come in over the page has come in over the paper too
+  const covered = !!story || !!s?.talk || !!s?.room || !!s?.hour || held || score !== undefined || !!answered || (!!decision && !aside);
+  const paper = <MorningPaper s={s} onRead={setPaperSeen} end={s?.gameOver && <div className="notice">Your house has no one left in the life. The phone has stopped ringing, and the book is closed. <button className="plink" onClick={openEpilogue}>Read the last chapter</button></div>} />;
   return (
     <NavCtx.Provider value={nav}>
       <PlacesCtx.Provider value={placesCtx}>
       <TipProvider>
         <HalftoneDefs /><EngravingDefs />
-        <div className="app" inert={epiOpen && !decision && !answered && !story && !s?.talk && !s?.room && !s?.hour && !held ? true : undefined}>
+        <div className="app" inert={(epiOpen && !decision && !answered && !story && !s?.talk && !s?.room && !s?.hour && !held) || (narrow && paperOpen) ? true : undefined}>
           <header className="masthead">
             <div className="title">{edition.title}<small>the {s?.houseName} house</small></div>
             <div className="date" title={s?.era?.line}>{s?.dateLong}{s?.era && <small>{s.era.name}</small>}</div>
             {s?.player && <div className="stat"><span><b>{s.player.first} {s.player.last}</b>, {s.player.age} · {money(s.player.wealth)}</span></div>}
             {s?.player && <Hover as="div" className="stat" tip="Hours left today for dealing with people and planning work. Six every morning, and a seventh if you keep a man to drive you."><span className="evenings">{Array.from({ length: s.player.apMax }, (_, i) => <i key={i} className={i < s.player!.ap ? 'on' : ''} />)}</span><span>{s.player.ap}h today</span></Hover>}
             <Speed s={s} />
+            {narrow && <PaperButton page={s?.paper} seen={paperSeen} open={() => setPaperOpen(true)} />}
           </header>
           <nav className="rail" aria-label="Screens">
             {menuOf(s).map((g) => <div className="grp" key={g.title} role="group" aria-label={g.title}>
@@ -244,7 +273,7 @@ export function App() {
           <main className="page" ref={mainRef}>
             {s?.away && <div className="away-banner" role="status"><b>OVERSEAS.</b> You have been in uniform since {s.away.since}{s.away.where ? `, ${s.away.where}` : ''}. Your people answer your letters and keep your chair warm; there are no hours in the day for anything here until you come home, around {s.away.until}.</div>}
             {!Own && PAGE_ART[screen] && !s?.away && <Vignette key={`art-${screen}`} k={PAGE_ART[screen]} className="page-art" />}
-            {Own ? <Own /> : <>
+            <Fragment key={visit}>{Own ? <Own /> : <>
             {screen === 'house' && <HouseScreen id={houseId} />}
             {screen === 'dossier' && <DossierScreen id={person} />}
             {screen === 'board' && <BoardScreen />}
@@ -260,20 +289,17 @@ export function App() {
             {screen === 'ledger' && <LedgerScreen />}
             {screen === 'chronicle' && <ChronicleScreen />}
             {screen === 'backroom' && <BackRoomScreen />}
-            </>}
+            </>}</Fragment>
           </main>
-          <aside className="paper" aria-label="Latest news">
-            <h3>The Morning Paper</h3>
-            <div className="dateline"><span>New Harrow</span><span>{s?.dateLong}</span></div>
-            {s?.lastEntries.map((e) => <Clip key={e.id} e={e} />)}
-            {s?.gameOver && <div className="notice">Your house has no one left in the life. The phone has stopped ringing, and the book is closed. <button className="plink" onClick={openEpilogue}>Read the last chapter</button></div>}
-          </aside>
+          {!narrow && <aside className="paper" aria-label="The Morning Paper" inert={covered || undefined}>{paper}</aside>}
         </div>
+        {narrow && !paperOpen && !covered && s?.paper?.stop && <Stopped bar stop={s.paper.stop} />}
         {/* sheets opened from a page land here: over the page, under any letter that arrives */}
         <div id="sheets" />
+        {narrow && paperOpen && <PaperSheet shut={shutPaper} covered={covered}>{paper}</PaperSheet>}
         {story ? <StoryCard l={story} onClose={closeStory} /> : s?.talk ? <TalkCard /> : s?.room ? <RoomCard /> : s?.hour ? <HourCard /> : held && edition.Overlay ? <edition.Overlay /> : score !== undefined ? <ScoreOverlay key={score} id={score} note={due === score && first?.kind === 'score_tonight' ? first.text : undefined} onClose={closeScore} /> : (decision || answered) && (aside && !answered ? <div className="letter-aside" role="region" aria-label="A letter is waiting"><span>A letter is waiting for your answer: <i>{decision!.title}</i></span><button type="button" className="btn primary" onClick={() => setAside(false)}>Back to the letter</button></div> : <DecisionCard d={(decision ?? answered?.d)!} done={answered} setDone={setAnswered} />)}
         {epiOpen && !decision && !answered && !story && !s?.talk && !s?.room && !s?.hour && !held && <EpilogueBook onAct={endEpilogue} />}
-        {toast && <div className="toast" role="status">{toast}</div>}
+        {toast && <div className="toast" role="status" title="Press to put it away" onClick={() => setToast(undefined)}>{toast}</div>}
       </TipProvider>
       </PlacesCtx.Provider>
     </NavCtx.Provider>

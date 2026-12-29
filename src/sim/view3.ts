@@ -426,7 +426,7 @@ function roundsView(w: World, pl: Person, src: ReturnType<typeof sources>): Roun
       const t = treatOf(w, pl, p, guard);
       return { ref: ref(w, p, src), guard, treat: t.t, pri: t.pri, custom: t.custom, note: guard ? 'the guard' : p.outfitId !== null && p.outfitId === pl.outfitId ? 'one of ours' : p.outfitId !== null ? (w.outfits[p.outfitId]?.name ?? '') : '' };
     }),
-    log: roundsLog(w, pl.inside?.job),
+    log: roundsLog(w, pl.inside?.job).slice(0, 15),
   };
 }
 
