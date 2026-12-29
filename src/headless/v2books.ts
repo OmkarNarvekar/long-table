@@ -103,6 +103,7 @@ for (let n = 0; n < lives; n++) {
     h.step(1); if (!keepsBooks(w) && booksOf(w)) { if (!w.pending.length && booksOf(w)!.who === me(w).id) no('lost the books'); } letters(h, true); const b = booksOf(w); if (!b || w.ended) break;
     if (b.open) { evenings++; press(c, 'ready'); if (d % 2) { b.open.stage = 'desk'; const who = reads(c); press(c, 'ready'); press(c, { k: 'name', who: who ?? 0 }); const us = (b.open.stage as string) === 'use' ? usesFor(found(c, b.open, clientOf(w, b.open.client)!)) : []; if (us.length) press(c, { k: 'use', use: us[d % us.length].key } as never); } else press(c, { k: 'name', who: 0 }); if ((b.open.stage as string) === 'use') press(c, { k: 'use', use: usesFor(found(c, b.open, clientOf(w, b.open.client)!))[0].key } as never); comb('evening', eveningView(zOf(c))); press(c, 'home'); if (b.open) no('the desk wouldn\'t close'); }
     if (b.forge) { solve(c); pressForge(c, 'sign'); comb('forged', eveningView(zOf(c))); pressForge(c, 'home'); if (b.forge) pressForge(c, 'no'); }
+    if (d === 14 && w.v2!.days) no('somebody who had only just begun has inherited a family');
     if (d % 30 === 5) { const page = booksView(zOf(c)); if (page) { comb('page', page); for (const k of page.clients) if (k.odd) perform(c, `bk.sit:${k.k}`); for (const a of [...page.deskActs, ...(page.family?.acts ?? [])]) if (!a.block && !a.hard && a.key !== 'bk.part:0') comb(a.key, perform(c, a.key, a.subs?.[0]?.key)); } }
   }
   const b = booksOf(w); if (b && JSON.stringify(b).length > 60000) no('the books have grown too heavy for a save');
