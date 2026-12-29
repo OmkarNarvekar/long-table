@@ -315,17 +315,17 @@ export function Vignette({ k, className }: { k: ArtKey | string | undefined; cla
 
 /** Which engraving heads which letter. */
 export const LETTER_ART: Record<string, ArtKey> = {
-  kin_killed: 'church', survived_attempt: 'car', beaten: 'alley', insulted: 'table', betrayed_spouse: 'door', affair_found: 'door', romance_found: 'door', skim_found: 'envelope',
+  kin_killed: 'church', survived_attempt: 'car', beaten: 'alley', insulted: 'table', skim_found: 'envelope',
   plot_found: 'telephone', warned_of_plot: 'telephone', plot_betrayed: 'telephone', asked_to_join: 'alley', scheme_ready: 'car', favour_called: 'envelope',
-  favour_asked: 'envelope', peace_offered: 'table', new_boss: 'table', promoted: 'table', made: 'church', passed_over: 'table', succession: 'church', came_of_age: 'church',
-  house_ended: 'church', telling: 'table', upbringing: 'font', marriage_offer: 'church', match_offer: 'church', match_counter: 'envelope', match_bolt: 'door', kin_wedding: 'church', kin_asks: 'door', kin_war: 'telephone', kin_widow: 'church', kin_blood: 'church',
+  favour_asked: 'envelope', peace_offered: 'table', new_boss: 'table', promoted: 'table', made: 'church', passed_over: 'table', succession: 'church',
+  match_offer: 'church', match_counter: 'envelope', match_bolt: 'door', kin_wedding: 'church', kin_asks: 'door', kin_war: 'telephone', kin_widow: 'church', kin_blood: 'church',
   heir_passed: 'table', heir_lesson: 'table', heir_brother: 'door', notice: 'paper', petition: 'table', racket_given: 'street',
   faction_invite: 'alley', faction_demand: 'alley', war: 'car', sitdown: 'table', commission_vote: 'table', op_result: 'paper', election: 'paper',
   case_known: 'court', indicted: 'court', trial_lawyer: 'court', trial_witness: 'court', verdict: 'court', verdict_news: 'court', law_trouble: 'court', witness: 'court',
   rat_sign: 'telephone', rat_found: 'telephone', test_result: 'telephone', flip_offer: 'court', exposed: 'paper', yard_test: 'bars', guard_offer: 'bars', propose_made: 'table',
   score_word: 'vault', score_tonight: 'car', score_night: 'vault', score_short: 'envelope', score_face: 'court', score_letters: 'envelope', score_loud: 'car', score_back: 'envelope',
   job_beat: 'alley', job_done: 'paper', pinched: 'bars', deniable_report: 'telephone', deniable_caught: 'bars', deniable_cracking: 'bar', deniable_flipped: 'court',
-  christening: 'font', neighbour: 'door', home_trouble: 'door', help_offered: 'envelope', priest_visit: 'church',
+  neighbour: 'door', home_trouble: 'door', help_offered: 'envelope', priest_visit: 'church',
   talk_call: 'telephone', word_due: 'envelope', word_broke: 'door', word_house: 'door', word_inherited: 'church', chair_refused: 'table', plot_seen: 'telephone',
   gather_photo: 'door', gather_wedding: 'church', gather_wake: 'church', gather_table: 'table', gather_feast: 'street', gather_ours: 'church', gather_own: 'table',
   seat_offer: 'table', picked_offer: 'door', feared_yours: 'table', feared_warning: 'car', feared_price: 'envelope', feared_due: 'alley', feared_last: 'door', name_second: 'table',

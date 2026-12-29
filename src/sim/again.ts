@@ -15,6 +15,5 @@ export const ALSO: Record<string, string[]> = {
   sit_down: ['Somebody to stand there', 'You needn\'t say anything', 'Two chairs and a wall', 'Wear the dark one'],
   envelope_run: ['It weighs about a pound', 'Don\'t stop for coffee', 'A man who is expecting you', 'It isn\'t sealed'],
   legal_fund: ['A bill from downtown', 'Three hundred words, at a dollar a word', 'The man with the briefcase', 'Somebody has to pay him'],
-  feast_table: ['Next to the bandstand', 'A table and a tin', 'The saint and the sausages'],
   alibi: ['Where you were on Thursday', 'You had supper with him', 'It is a small lie'],
 };

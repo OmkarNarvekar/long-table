@@ -20,6 +20,8 @@ export abstract class Scene {
   get replaces(): boolean { return false; }
   /** It stays open after it has been handed over, until it reports. */
   get runs(): boolean { return false; }
+  /** The cast as it goes in: whatever the one who brought it left out is added here. */
+  ready(_c: Ctx, cast: Cast): Cast { return cast; }
   /** It can wait as a rule, but not this time. */
   urgent(_cast: Cast): boolean { return false; }
   /** Is there anybody to tell it to? */
@@ -29,8 +31,8 @@ export abstract class Scene {
     return this.needs.every((f) => f.holds(c.w)) && Object.entries(this.parts).every(([k, p]) => (cast[k] === undefined ? p.optional : p.holds(c, cast[k], cast)));
   }
   /** Whom and what it is using, so that nobody is in two scenes at once. */
-  uses(cast: Cast): string[] { return Object.entries(this.parts).flatMap(([k, p]) => (cast[k] === undefined ? [] : [`${p.of}:${cast[k]}`])); }
-  /** Nobody is playing: it settles itself. */
+  uses(cast: Cast): string[] { return Object.entries(this.parts).flatMap(([k, p]) => (cast[k] === undefined || !p.sole ? [] : [`${p.of}:${cast[k]}`])); }
+  /** Nobody is playing: it settles itself, with no more of a cast than it was brought with. */
   abstract alone(c: Ctx, cast: Cast): void;
   /** Put it in front of the player, wherever this kind of scene is shown. False if it could not be told after all. */
   abstract open(c: Ctx, cast: Cast): boolean;

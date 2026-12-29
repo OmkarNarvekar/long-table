@@ -8,7 +8,7 @@ import { tidy } from '../prose';
 import { nm } from '../text';
 import type { Delegation, Person } from '../types';
 import { chron, isAlive, type Ctx } from '../world';
-import { OldLetter } from './old';
+import { Letter } from './letter';
 
 const me = (c: Ctx) => c.w.people[c.w.player.charId];
 
@@ -16,9 +16,9 @@ const me = (c: Ctx) => c.w.people[c.w.player.charId];
 export const OVERSEAS: StandIn = {
   takes(c, s, x) {
     const { w } = c, pl = me(c);
-    if (!(s instanceof OldLetter) || s.spec.overseas || !isAlive(pl) || !pl.away || pl.away.until <= w.day) return false;
-    const { spec } = s, opts = spec.options(c, x), key = spec.auto ? spec.auto(c, x) : opts.find((o) => !o.off)?.key;
-    const title = spec.title(c, x), out = key ? spec.resolve(c, x, key) : undefined;
+    if (!(s instanceof Letter) || s.overseas || !isAlive(pl) || !pl.away || pl.away.until <= w.day) return false;
+    const opts = s.options(c, x), key = s.auto(c, x) ?? opts.find((o) => !o.off)?.key;
+    const title = s.title(c, x), out = key ? s.resolve(c, x, key) : undefined;
     chron(w, { kind: 'delegated', text: `${title.replace(/[.!?]$/, '')}. You were overseas; your people dealt with it.${out ? ' ' + out : ''}`, people: [pl.id], houses: [w.player.houseId], weight: 1, public: false });
     return true;
   },
@@ -35,19 +35,19 @@ function inTheChair(c: Ctx, d: keyof Delegation): Person | undefined {
 /** He has handed that part of the business over. */
 export const HANDED_OVER: StandIn = {
   takes(c, s, x) {
-    const { w } = c, pl = me(c), dom = s instanceof OldLetter ? s.domain : undefined;
-    if (!(s instanceof OldLetter) || !dom || !w.player.delegate?.[dom] || !isAlive(pl)) return false;
-    const { spec } = s, title = spec.title(c, x), text = tidy(spec.text(c, x));
+    const { w } = c, pl = me(c), dom = s instanceof Letter ? s.domain : undefined;
+    if (!(s instanceof Letter) || !dom || !w.player.delegate?.[dom] || !isAlive(pl)) return false;
+    const title = s.title(c, x), text = tidy(s.text(c, x));
     let key = s.choice(c, x);
     const who = dom === 'notices' ? undefined : inTheChair(c, dom);
     // how good a man he put in the chair decides how often it is answered wrong; what could cost him the chair itself is left alone
     let badly = false;
     if (who && pl.rank === 'boss' && dom !== 'factions' && c.rng.chance(misjudges(w, who, pl))) {
-      const other = spec.options(c, x).filter((o) => !o.off && o.key !== key);
+      const other = s.options(c, x).filter((o) => !o.off && o.key !== key);
       if (other.length) { key = c.rng.pick(other).key; badly = true; }
     }
-    const opt = spec.options(c, x).find((o) => o.key === key);
-    const out = key ? spec.resolve(c, x, key) : undefined;
+    const opt = s.options(c, x).find((o) => o.key === key);
+    const out = key ? s.resolve(c, x, key) : undefined;
     const said = opt && opt.key !== 'ok' ? optionWords(opt.label).text : '';
     const line = dom === 'notices'
       ? `${title.replace(/[.!?]$/, '')}. ${text.replace(/^[A-Z][a-z]+ \d{4}\. /, '')}`
@@ -60,8 +60,8 @@ export const HANDED_OVER: StandIn = {
 /** He has said how he likes his evenings, and to stop asking: he goes, it is played his way, and he is shown how it went. */
 export const AS_USUAL: StandIn = {
   takes(c, s, x) {
-    if (!(s instanceof OldLetter) || !s.spec.evening || !c.w.player.manner?.on || !isAlive(me(c)) || !s.spec.options(c, x).some((o) => o.key === 'usual')) return false;
-    s.spec.resolve(c, x, 'usual');
+    if (!(s instanceof Letter) || !s.evening || !c.w.player.manner?.on || !isAlive(me(c)) || !s.options(c, x).some((o) => o.key === 'usual')) return false;
+    s.resolve(c, x, 'usual');
     return true;
   },
 };

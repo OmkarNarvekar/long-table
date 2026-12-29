@@ -1,13 +1,12 @@
 // Decisions put in front of the player. Two to four options; none obviously right; costs visible, outcomes not.
 import { anew } from './again';
-import { TRADE } from './data/trades';
-import { specialities } from './trades';
 import { director } from './director';
-import { oldLetter, registerSpecs, type Choose, type Spec } from './directors/old';
+import { Letter } from './directors/letter';
+import { registerSpecs, type Choose, type Spec } from './directors/old';
 import { ears } from './ears';
 import { fmtMonth, YEAR } from './calendar';
 import type { Decision, DecisionOption, Delegation, Person, World } from './types';
-import { ensureIndex, age, chron, closeKin, getRel, has, houseMembers, isAlive, kinLabel, nid, P, recompute, rel, remember, skill, type Ctx } from './world';
+import { ensureIndex, age, chron, closeKin, getRel, has, houseMembers, isAlive, kinLabel, P, recompute, rel, remember, skill, type Ctx } from './world';
 import { nm, he, his, him, He, His, first, numberWord, agree, yearOfDay, Cap, memoryLine, ownWords } from './text';
 import { tidy } from './prose';
 import { realKin } from './realkin';
@@ -95,10 +94,11 @@ const WHO_ANSWERS: Record<string, Choose> = {
  *  he has handed over, it is answered at once (directors/standins.ts). `force`: it isn't held. */
 export function raise(c: Ctx, kind: string, ctx: Ctxt, force = false) { director.bring(c, kind, ctx, force); }
 
+const letterOf = (kind: string): Letter | undefined => { const s = director.scene(kind); return s instanceof Letter ? s : undefined; };
 /** When the player hands something over, whatever was waiting on their desk for it goes with it. */
 export function sweepDelegated(c: Ctx) {
   const { w } = c;
-  const moving = w.pending.filter((d) => { const dom = oldLetter(d.kind)?.domain; return dom && w.player.delegate?.[dom]; });
+  const moving = w.pending.filter((d) => { const dom = letterOf(d.kind)?.domain; return dom && w.player.delegate?.[dom]; });
   if (!moving.length) return;
   w.pending = w.pending.filter((d) => !moving.includes(d));
   for (const d of moving) raise(c, d.kind, d.ctx);
@@ -138,12 +138,12 @@ export function resolveDecision(c: Ctx, id: number, key: string): string | void 
   const d = w.pending.find((x) => x.id === id);
   if (!d) return;
   w.pending = w.pending.filter((x) => x.id !== id);
-  const letter = oldLetter(d.kind);
-  const raw0 = letter?.spec.resolve(c, d.ctx, key);
+  const letter = letterOf(d.kind);
+  const raw0 = letter?.resolve(c, d.ctx, key);
   const out = typeof raw0 === 'string' ? tidy(ownWords(w, realKin(w, raw0))) : raw0;
   if (typeof out === 'string') ears.answer?.(w, d, out);
   const opt = d.options.find((o) => o.key === key);
-  if (opt && !letter?.spec.ownPaper) {
+  if (opt && !letter?.ownPaper) {
     const head = d.title.replace(/[.!?]$/, '');
     const who = { people: [w.player.charId], houses: [w.player.houseId], weight: 1, public: false };
     if (d.options.length > 1) {
@@ -177,7 +177,6 @@ import * as law from './law';
 import * as informants from './informants';
 import { noteKilling } from './knows';
 import * as prison from './prison';
-import { performTelling, letStoryRest } from './memory';
 import * as variety from './variety';
 
 const months = (c: Ctx) => fmtMonth(c.w.day);
@@ -315,84 +314,6 @@ const SPECS: Record<string, Spec> = {
       p.standing = Math.max(0, p.standing - 3);
       for (const m of houseMembers(w, p.houseId)) if (m.id !== p.id && has(m, 'proud')) remember(w, m.id, p.id, { kind: 'slight', act: 'insulted', w: 5 });
       return 'You let it pass. Two men at the bar said you were a gentleman. Three said something else.';
-    },
-  },
-
-  betrayed_spouse: {
-    title: (c, x) => `${per(c, x.spouse)!.first} and ${per(c, x.lover)!.first}`,
-    text: (c, x) => { const s = per(c, x.spouse)!, l = per(c, x.lover)!; return `${months(c)}. Somebody's cousin saw them. Of course somebody's cousin saw them. You know about ${nm(s)} and ${nm(l)}, you have known since yesterday, and you have not eaten since. ${s.first} does not yet know that you know.`; },
-    options: (c, x) => { const l = per(c, x.lover)!; return [
-      opt('kill', `"${l.first} ${l.last} doesn't see Easter."`, 'A murder plot. The neighbourhood will know why.'),
-      opt('confront', '"Put them in a room together. I want to watch their faces."', 'Ugly and loud, and then it is over. Maybe.'),
-      opt('silent', '"Say nothing. For the children."', 'You will carry it. They will not know you carry it.'),
-    ]; },
-    auto: (c) => (has(me(c), 'hotblooded') || has(me(c), 'vindictive') ? 'kill' : 'silent'),
-    resolve: (c, x, k) => {
-      const { w } = c; const p = me(c); const l = per(c, x.lover)!; const s = per(c, x.spouse)!;
-      if (k === 'kill' && isAlive(l)) { schemes.startScheme(c, 'murder', p, l, 'the affair'); return `You have asked a friend to find out where ${he(l)} drinks.`; }
-      if (k === 'confront') { if (isAlive(l)) acts.slap(c, p, l); remember(w, s.id, p.id, { kind: 'slight', act: 'insulted', w: 10 }); return 'The windows were open. The whole street heard, and by noon the baker had it in three versions, all of them worse.'; }
-      return 'Supper was on the table at six, as always. You ate the veal. You tasted nothing, and said it was good.';
-    },
-  },
-
-  affair_found: {
-    title: () => 'Found out',
-    text: (c, x) => `${months(c)}. ${nm(per(c, x.spouse))} knows. ${He(per(c, x.spouse)!)} has not said a word to you in four days. Your supper is on the table at the usual hour, and nobody sits with you while you eat it.`,
-    options: () => [opt('beg', '"I was a fool. Tell me what it costs."', 'Pride, for peace at home.'), opt('deny', '"It is lies. Whoever told you, it is lies."', 'Cunning. If it works it works.'), opt('nothing', '"Say nothing and keep your head down."', '')],
-    auto: () => 'beg',
-    resolve: (c, x, k) => {
-      const { w, rng } = c; const p = me(c); const s = per(c, x.spouse)!;
-      const r = rel(w, s.id, p.id);
-      if (k === 'beg') { for (const m of r.mems) if (m.act === 'affair_spouse') m.w *= 0.6; recompute(r); return 'There were flowers from a cart on the corner, then a long silence, then supper. You paid for the flowers twice, once at the cart and once at the table.'; }
-      if (k === 'deny' && rng.chance(0.2 + skill(p, 'cunning') * 0.03)) { for (const m of r.mems) if (m.act === 'affair_spouse') m.w *= 0.3; recompute(r); return `${He(s)} half believes you. Half is enough.`; }
-      return 'It did not blow over. It went underground, the way a bad tooth does, and it will come up at Christmas.';
-    },
-  },
-
-  romance_found: {
-    title: (c, x) => `${first(per(c, x.lover))} and you, found out`,
-    text: (c, x) => {
-      const l = per(c, x.lover)!, k = per(c, x.kin);
-      return `${months(c)}. It is out. ${k ? `${nm(k)} knows` : 'The family knows'} about you and ${first(l)}${Number(x.pub) ? ', and by now so does half the neighbourhood, with improvements' : ''}. ${k ? `${He(k)} has not said a word to you, and passed you the bread all through Sunday dinner without once looking up.` : 'Your mother has started lighting candles.'}`;
-    },
-    options: () => [
-      opt('marry', '"I will go to the father myself. Hat in my hand, shoes shined."', 'Do it properly, while it can still be made into a marriage. Standing and presence decide it.'),
-      opt('end', '"It is over. I will send word by somebody who can keep their mouth shut."', 'Pride, for peace. It will cost some of both.'),
-      opt('brazen', '(Nerve) "I will say it to their faces. On their own front step."', 'If you carry it they will respect the nerve. If you do not, you will carry something else home.'),
-    ],
-    auto: () => 'end',
-    resolve: (c, x, k) => {
-      const { w, rng } = c; const p = me(c); const l = per(c, x.lover)!;
-      if (!isAlive(l)) return 'There is nobody left to answer for it.';
-      const her = p.sex === 'f' ? p : l;
-      const men = closeKin(w, her).filter((m) => isAlive(m) && m.sex === 'm' && m.id !== p.id && m.id !== l.id && age(w, m) >= 16);
-      const soften = (f: number) => { for (const m of men) { const r = rel(w, m.id, p.id); for (const mem of r.mems) if (mem.act === 'courted_my_daughter') mem.w *= f; recompute(r); } };
-      if (k === 'marry') {
-        const e = isAlive(P(w, her.father)) ? P(w, her.father) : men[0];
-        const f = e ? rel(w, e.id, p.id).f : { affection: 0, respect: 0, fear: 0, trust: 0 };
-        const score = f.affection * 0.4 + f.respect * 0.4 + p.standing * 0.3 + skill(p, 'presence') + (hostility.activeFeud(w, p.houseId, her.houseId) ? -10 : 0) + (Number(x.pub) ? 6 : 0) + rng.gauss() * 10;
-        const free = !isAlive(P(w, p.spouse)) && !isAlive(P(w, l.spouse));
-        if (free && score > 8) {
-          const [g, b] = p.sex === 'm' ? [p, l] : [l, p];
-          lifeWedding(c, g, b);
-          return `${e ? nm(e) : 'The family'} heard you out in the front room with the door shut and a plate of untouched biscotti between you. The answer was yes in the end, and not warmly. The banns will be read on Sunday. At the wedding nobody will say a word to you that is not a toast, and the toasts will be long.`;
-        }
-        if (e) remember(w, p.id, e.id, { kind: 'humiliation', act: 'refused_hand', w: 8 });
-        return `${e ? nm(e) : 'The family'} heard you out, and said no, and offered you coffee on the way out. That was worse. The door is closed for now. Closed is not locked, and nobody is handing you the key.`;
-      }
-      if (k === 'brazen') {
-        if (rng.chance(Math.max(0.1, Math.min(0.85, 0.35 + (skill(p, 'nerve') - 8) * 0.04 + p.standing / 300)))) {
-          soften(0.4);
-          for (const m of men) remember(w, m.id, p.id, { kind: 'esteem', act: 'stood_by_her', w: 6 });
-          return `You went to the house yourself, in daylight, with your hat in your hand, and said it to their faces. Nobody offered you a chair. Nobody put a hand on you either, which you had been counting on less than you let on, and when you left the old man said to the others that at least the boy had come.`;
-        }
-        p.health = Math.max(10, p.health - 15);
-        for (const m of men) remember(w, p.id, m.id, { kind: 'humiliation', act: 'beaten_at_door', w: 9, witnesses: 6 });
-        return `You said it on their step. They heard you out. Then two of them put you on the pavement, and the whole street leaned out of its windows to watch. You will walk funny for a week, and you will remember which brother kicked.`;
-      }
-      soften(0.5);
-      p.rep.honour = Math.max(0, p.rep.honour - 2);
-      return `You sent word that it was over, by a woman they trust. It was received. Nothing was sent back, and in that family nothing sent back means yes. It will be a long time before anybody forgets, and longer before the aunts stop bringing it up.`;
     },
   },
 
@@ -572,59 +493,6 @@ const SPECS: Record<string, Spec> = {
       c.w.player.auto = true;
       c.w.player.regencyUntil = h.born + Math.round(16 * YEAR);
       return `The uncles and the old men kept the books and the envelopes and the feuds. ${h.first} went to school.`;
-    },
-  },
-
-  came_of_age: {
-    title: (c) => `${me(c).first} comes of age`,
-    text: (c) => { const p = me(c); return `${months(c)}. ${nm(p)} is ${age(c.w, p)}. The family kept the house the way you would have kept it, or close. The envelopes went out. The old debts were remembered, and the old grudges got dusted off every Sunday after Mass. Nobody on the street forgot whose house it was.\n\nNow it is ${his(p)} to run.`; },
-    options: () => [opt('ok', '"Take it up."')],
-    resolve: () => undefined,
-  },
-
-  house_ended: {
-    anybody: true,
-    title: () => 'The end of the house',
-    text: (c, x) => `${months(c)}. ${nm(per(c, x.dead))} is dead, and there is nobody left of the house to carry the name. The phone stops ringing. The book is closed.`,
-    options: () => [opt('ok', '"Turn to the last page."')],
-    resolve: () => undefined,
-  },
-
-  telling: {
-    wait: 10,
-    title: (_c, x) => `${x.occasion}`,
-    text: (c, x) => String(x.text),
-    options: () => [opt('tell', '"Tell it again. They must never forget."', 'The young will carry the grievance further.'), opt('rest', '"Enough. Let it rest this year. Pass the ham."', 'The young will forget some of it. Some of the old ones will not forgive you for it.')],
-    auto: () => 'tell',
-    resolve: (c, _x, k) => {
-      const { w } = c;
-      if (k === 'tell') { const t = performTelling(c, w.player.houseId, 'holiday'); return t ? `${t.elder.first} told it standing up, with the hands, and more detail than last year. The children listened with their mouths open.` : 'There was nobody old enough to tell it.'; }
-      letStoryRest(w, w.player.houseId);
-      for (const m of houseMembers(w, w.player.houseId)) if (age(w, m) >= 55 && has(m, 'vindictive')) remember(w, m.id, w.player.charId, { kind: 'slight', act: 'insulted', w: 8 });
-      return 'The children talked about baseball. The old ones said nothing, and ate twice as much as usual to have something to do with their mouths.';
-    },
-  },
-
-  upbringing: {
-    wait: 60,
-    title: (c, x) => `${per(c, x.child)!.first}'s schooling`,
-    text: (c, x) => { const k = per(c, x.child)!; return `${months(c)}. ${k.first} is ${age(c.w, k)}. ${He(k)} ${c.rng.pick(['asks questions about where the money comes from', 'has started running errands for men on the corner, and comes home with quarters', 'reads everything in the house twice, the almanac and the gas bills included', 'fights in the schoolyard and wins, and then explains why to the nun'])}. Where ${he(k)} grows up will decide what ${he(k)} becomes.`; },
-    options: (c) => { const p = me(c); return [opt('home', '"Home. Under my roof, at my table."', 'Family first. A balanced child.'), opt('street', '"The street will teach what I cannot."', 'Nerve and presence. And the life.'), opt('trade', '"Beside me. He will learn what I do."', `He grows up at your elbow and starts out able in your best trade${p.id && specialities(p, 1)[0] ? `, ${TRADE[specialities(p, 1)[0]].name.toLowerCase()}` : ''}.`), opt('seminary', '"Send him to the fathers. A priest in the family never hurt anybody."', 'Discretion, faith. Out of the life, maybe.'), opt('college', `"College. Whatever it costs."`, `$2,000. Acumen, law, the legitimate branch.${p.wealth < 2000 ? ' You cannot afford it yet.' : ''}`)]; },
-    auto: (c) => (c.rng.chance(0.2) ? 'college' : 'street'),
-    resolve: (c, x, k) => { const kid = per(c, x.child)!; if (k === 'college') { if (me(c).wealth < 2000 && !c.w.player.auto) return 'There is not the money. He stays home, and does not speak to you at supper.'; me(c).wealth -= 2000; } kid.upbringing = k; },
-  },
-
-  marriage_offer: {
-    wait: 45,
-    title: (c, x) => `A match for ${per(c, x.groom)!.first}`,
-    text: (c, x) => { const g = per(c, x.groom)!, b = per(c, x.bride)!; const bf = per(c, b.father); const h = c.w.houses[b.houseId]; return `${months(c)}. It reaches you through a barber, a nun and a man who sells ice, so it is official by now: ${bf ? nm(bf) : 'the ' + h.name + ' family'} has let it be known that ${his(bf ?? b)} daughter ${b.first} is ${age(c.w, b)} and not yet promised. ${g.id === me(c).id ? 'You are' : `${g.first} is`} ${age(c.w, g)}.${hostility.activeFeud(c.w, g.houseId, b.houseId) ? `\n\nThere is blood between your families, and a wedding could end it. The mothers are already circling.` : ''}`; },
-    options: () => [opt('accept', '"Set the date."', 'Two families become one, with everything each of them owes.'), opt('decline', '"Tell her father I am honoured, and it cannot be done."', 'Her father will take it as it is meant.')],
-    auto: () => 'accept',
-    resolve: (c, x, k) => {
-      const { w } = c; const g = per(c, x.groom)!, b = per(c, x.bride)!;
-      if (k === 'accept' && isAlive(g) && isAlive(b) && !isAlive(P(w, b.spouse)) && !isAlive(P(w, g.spouse))) { lifeWedding(c, g, b); return; }
-      const bf = per(c, b.father); if (bf && isAlive(bf)) remember(w, bf.id, me(c).id, { kind: 'slight', act: 'insulted', w: 10 });
-      return 'The answer went back with the priest, and a tray of pastries, so nobody could say you were rude.';
     },
   },
 
@@ -1146,7 +1014,6 @@ function resolvePlotAgainst(c: Ctx, plotter: Person, k: string): string | void {
   return 'You took the train upstate to a cousin\'s farm and stayed until the leaves turned. You learned to milk a cow, badly.';
 }
 
-import { wedding as lifeWedding } from './life';
 
 /** Fathers bring their daughters to a man the street has heard of: some standing in the outfit, and a reputation to go with it.
  *  A son is weighed by his father's name. */

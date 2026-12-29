@@ -141,10 +141,10 @@ const ours = () => members(W(), outfit()).filter((m) => m.id !== me().id && isAl
   } else check(false, 'adopt', 'no child to adopt');
   const old = Object.values(W().people).find((p) => isAlive(p) && p.houseId !== me().houseId && age(W(), p) > age(W(), me()));
   if (old) check(!okOf(cheat({ op: 'adopt', id: old.id })), 'nobody adopts someone older');
-  for (const kind of ['insulted', 'favour_asked', 'peace_offered', 'warned_of_plot', 'plot_found']) {
+  for (const kind of ['insulted', 'favour_asked', 'family', 'peace_offered', 'warned_of_plot', 'plot_found']) {
     const n0 = W().pending.length + W().chronicle.length;
     const ev = cheat({ op: 'event', kind });
-    check(okOf(ev) && (kind === 'favour_asked' || W().pending.length + W().chronicle.length > n0), `make something happen: ${kind}`, msg(ev));
+    check(okOf(ev) && (kind === 'favour_asked' || kind === 'family' || W().pending.length + W().chronicle.length > n0), `make something happen: ${kind}`, msg(ev));
   }
   W().pending = [];
 }

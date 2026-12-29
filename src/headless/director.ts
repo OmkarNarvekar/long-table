@@ -6,10 +6,11 @@ import { newWorld } from '../sim/gen';
 import { Director, Fact, Pace, Scene, SubDirector, type Cast, type Pitch, type Word } from '../sim/director';
 import { InTurn } from '../sim/director/chooser';
 import { PersonPart, PlacePart, ReasonPart, ThingPart } from '../sim/directors/parts';
+import { atOdds, Close, kinTo, outranks, RING } from '../sim/directors/close';
 import { befell, destroy, makeThing, thing } from '../sim/things';
 import { die } from '../sim/life';
 import { beginLife } from '../sim/paths';
-import { ctxOf, isAlive, P } from '../sim/world';
+import { ctxOf, isAlive, P, rel } from '../sim/world';
 import { wire } from '../sim/wire';
 
 const seed = Number(process.argv[2] ?? 4242);
@@ -103,6 +104,31 @@ say(alone.join() === 'errand' && !w.director!.held.length, 'with nobody playing,
 boss.add(new Errand('errand')); say(boss.clashes.join() === 'errand', 'two scenes with one name are noticed');
 const copy = JSON.parse(JSON.stringify({ d: w.director, t: w.things }));
 say(JSON.stringify(copy.d) === JSON.stringify(w.director) && copy.t.length === 2, 'all of it can be saved');
+
+// somebody close: a made-up family, one relative at a time. You are the boss, and your consigliere tells you that somebody let a man in
+const folks = Object.values(w.people).filter((p) => isAlive(p) && p.outfitId === null && w.day - p.born > 26 * 365 && w.day - p.born < 55 * 365 && !p.spouse && !p.children.length && !p.father && !p.mother && p.sex === 'm' && p.id !== w.player.charId);
+const take = () => folks.shift()!;
+const pa = take(), you = take(), sis = take(), teller = take(), nephew = take(), friend = take();
+sis.sex = 'f';
+for (const p of [you, sis]) { p.father = pa.id; pa.children.push(p.id); }
+w.player.charId = you.id;
+const o = w.outfits[Number(Object.keys(w.outfits)[0])], join = (p: typeof you, rank: typeof you.rank) => { p.outfitId = o.id; p.rank = rank; };
+join(you, 'boss'); join(teller, 'consigliere');
+const traitor = new Close([RING.siblingsMates, RING.nephews, RING.friends], { sex: 'm', never: [outranks, atOdds, kinTo('teller')] });
+const who = () => { const x = traitor.fits(c, { teller: teller.id }); return x.length === 1 ? Number(x[0][0]) : x.length ? -1 : undefined; };
+say(who() === undefined, 'nobody close: the part stays empty, and nobody is made up');
+rel(w, you.id, friend.id).f.affection = 60; rel(w, friend.id, you.id).f.affection = 60;
+say(who() === friend.id && traitor.say(c, friend.id, 'kin', { teller: teller.id }) === 'friend', 'with no family left it is a friend');
+nephew.mother = sis.id; sis.children.push(nephew.id);
+say(who() === nephew.id && traitor.say(c, nephew.id, 'kin') === 'nephew', 'a nephew comes before a friend');
+const husband = take(); sis.spouse = husband.id; husband.spouse = sis.id;
+say(who() === husband.id && traitor.say(c, husband.id, 'kin') === "sister's husband", "your sister's husband comes before a nephew");
+join(husband, 'boss'); you.rank = 'capo';
+say(who() === nephew.id, 'but not when he is your boss'); husband.outfitId = null; husband.rank = 'none'; you.rank = 'boss';
+sis.spouse = teller.id; teller.spouse = sis.id; husband.spouse = undefined;
+say(who() === nephew.id, 'and not when he is the one who is telling you');
+nephew.father = teller.id; teller.children.push(nephew.id);
+say(who() === friend.id, 'nor is it his own son');
 
 console.log(failures ? `${failures} failures` : 'director: as agreed');
 process.exit(failures ? 1 : 0);

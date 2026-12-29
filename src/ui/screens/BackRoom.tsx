@@ -14,7 +14,7 @@ import { sim } from '../client';
 const SKILLS = ['nerve', 'cunning', 'acumen', 'presence', 'discretion'] as const;
 const AMBITIONS: [AmbitionKind, string][] = [['rise', 'To rise in the outfit'], ['chair', 'The boss\'s chair'], ['wealth', 'To be rich'], ['legit', 'To go straight'], ['children', 'A future for the children'], ['peace', 'To keep the family safe']];
 const FEARS: [FearKind, string][] = [['prison', 'Prison'], ['poverty', 'Being poor again'], ['bullet', 'A bullet'], ['disgrace', 'Disgrace'], ['god', 'God'], ['children', 'Losing a child']];
-const HAPPENINGS: [string, string][] = [['insulted', 'Someone insults you in public'], ['favour_asked', 'Someone comes to ask a favour'], ['peace_offered', 'A rival offers peace'], ['warned_of_plot', 'Word of a plot against you'], ['plot_found', 'A plot is found out']];
+const HAPPENINGS: [string, string][] = [['insulted', 'Someone insults you in public'], ['favour_asked', 'Someone comes to ask a favour'], ['family', 'Something happens at home'], ['peace_offered', 'A rival offers peace'], ['warned_of_plot', 'Word of a plot against you'], ['plot_found', 'A plot is found out']];
 
 export function BackRoomScreen() {
   const nav = useNav();

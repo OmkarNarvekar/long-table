@@ -1,0 +1,145 @@
+// A card: one letter, all in one place. Who is in it, what has to be true, what it says, the answers, what each does, and how it ends.
+//
+// A family of letters extends `Card` with what they share (cards/family/card.ts), and a letter says only where it differs. A letter
+// that is odd in one way extends its family and overrides the one step that is odd.
+import { anew } from '../again';
+import { director, fact, type Cast, type Fact, type Part } from '../director';
+import { dollars } from '../directors/parts';
+import { Letter } from '../directors/letter';
+import type { DecisionOption, World } from '../types';
+import { fmtMonth } from '../calendar';
+import type { Ctx } from '../world';
+import type { Does } from './results';
+import { linesOf, openLines, speak, type Say } from './say';
+import { Stage, type When } from './stage';
+
+/** One way that an answer can go. */
+export interface Outcome {
+  when?: When;
+  /** How likely, 0 to 1. Without it, it is certain. */
+  odds?: number | ((s: Stage) => number);
+  does?: readonly Does[];
+  /** What the player reads. */
+  ends?: Say;
+}
+export interface Answer extends Outcome {
+  say: Say;
+  hint?: Say;
+  /** Only offered when this is so. */
+  if?: When;
+  /** A sum (the name of the part), or a share of it: ['cost', 5] is a fifth. It is closed to a player who hasn't got it, and paid when it is chosen. */
+  cost?: string | readonly [string, number];
+  /** The ways that it can go, in order: the first that is so, and that the dice allow, is the one. The last must be certain. What the answer
+   *  itself `does` is done first, whichever it is. Without this, the answer is its own only outcome. */
+  goes?: readonly Outcome[];
+}
+export interface CardDef {
+  cast?: Record<string, Part>;
+  /** Facts about the player that have to be so. */
+  needs?: readonly string[];
+  title: Say;
+  words: Say;
+  answers: Record<string, Answer>;
+  /** What the autopilot answers. Without it, the last answer that is open, which is the careful one. */
+  auto?: string | ((s: Stage) => string);
+  /** What is said when somebody in it has gone by the time that it is answered. */
+  gone?: string;
+  stamp?: string;
+  art?: string;
+  /** The most days it can wait for a quiet morning. null: it is news, and is told at once. */
+  waits?: number | null;
+  /** For the ones that are told when there is room: how likely, against the others, and how many months before it comes round again. */
+  weight?: number | ((s: Stage) => number);
+  every?: number;
+}
+
+export class Card extends Letter {
+  /** The usual, for a family of cards to change. */
+  protected get stamp(): string { return this.def.stamp ?? 'A MATTER'; }
+  protected get art(): string { return this.def.art ?? 'paper'; }
+  protected get wait(): number { return 30; }
+  readonly parts: Record<string, Part>;
+  readonly needs: readonly Fact[];
+  constructor(id: string, readonly def: CardDef) { super(id); this.parts = def.cast ?? {}; this.needs = (def.needs ?? []).map(fact); }
+
+  get waits() { return this.def.waits === null ? undefined : this.def.waits ?? this.wait; }
+  stage(c: Ctx, x: Cast): Stage { return new Stage(c, x, this.parts); }
+  /** How likely it is this month, against the others. */
+  weight(c: Ctx): number { const n = this.def.weight ?? 1; return typeof n === 'number' ? n : n(this.stage(c, {})); }
+
+  // ---------------------------------------------------------------- the cast
+
+  /** Whoever brought it says who it is about. The rest of the parts are filled here, and it is stamped. */
+  ready(c: Ctx, given: Cast): Cast {
+    const x: Cast = { ...given };
+    for (const [k, part] of Object.entries(this.parts)) if (x[k] === undefined) { const one = director.office.late(c, part, x); if (one !== undefined) x[k] = one; }
+    return { ...x, me: x.me ?? c.w.player.charId, art: this.art, stamp: this.stamp };
+  }
+  protected missing(w: World, x: Cast) { return [...this.needs.filter((f) => !f.holds(w)).map((f) => f.name), ...Object.entries(this.parts).filter(([k, p]) => !p.optional && x[k] === undefined).map(([k]) => `somebody for "${k}"`)]; }
+
+  // ---------------------------------------------------------------- the words
+
+  title(c: Ctx, x: Cast) { const s = this.stage(c, x), all = openLines(s, this.def.title); return speak(s, all.length > 1 ? anew(c, `t:${this.id}`, all) : all[0]); }
+  text(c: Ctx, x: Cast) {
+    const s = this.stage(c, x), all = openLines(s, this.def.words);
+    return `${this.date(c)}${speak(s, all.length < 2 ? all[0] : x.v !== undefined ? all[Number(x.v) % all.length] : anew(c, `w:${this.id}`, all))}`;
+  }
+  protected date(c: Ctx) { return `${fmtMonth(c.w.day)}. `; }
+
+  // ---------------------------------------------------------------- the answers
+
+  /** The answers there are. A card with one for each of several people overrides this. */
+  answers(_s: Stage): Record<string, Answer> { return this.def.answers; }
+  options(c: Ctx, x: Cast): DecisionOption[] {
+    const s = this.stage(c, x);
+    return Object.entries(this.answers(s)).filter(([, a]) => s.holds(a.if)).map(([key, a]) => {
+      const cost = this.costs(s, a), short = cost > 0 && cost > s.you.wealth, hint = a.hint === undefined ? undefined : openLines(s, a.hint)[0];
+      return { key, label: speak(s, openLines(s, a.say)[0]), ...(hint ? { hint: speak(s, hint) } : {}), ...(short ? { req: dollars(cost), off: true } : {}) };
+    });
+  }
+  private costs(s: Stage, a: Answer): number { return a.cost === undefined ? 0 : typeof a.cost === 'string' ? s.n(a.cost) : s.n(a.cost[0]) / a.cost[1]; }
+  auto(c: Ctx, x: Cast) {
+    const s = this.stage(c, x), { auto } = this.def, open = () => this.options(c, x).filter((o) => !o.off).map((o) => o.key);
+    return typeof auto === 'function' ? auto(s) : auto ?? open().pop();
+  }
+  resolve(c: Ctx, x: Cast, key: string): string | void {
+    // a letter written to the head of the house before this one belongs to him, not to his heir
+    if (x.me !== undefined && Number(x.me) !== c.w.player.charId) return 'It was a matter for the one who had the house before you, and it went with them.';
+    const s = this.stage(c, x), a = this.answers(s)[key];
+    if (!a || Object.entries(this.parts).some(([k, p]) => !p.optional && x[k] !== undefined && !s.there(k))) return this.def.gone;
+    s.you.wealth = Math.max(0, s.you.wealth - this.costs(s, a));
+    const run = (does: readonly Does[] = []) => { for (const d of does) if (typeof d === 'function') d(s); else d.run(s); };
+    if (a.goes) run(a.does);
+    const o = this.decide(s, key, a);
+    run(o.does);
+    // on the autopilot there is nobody to read it, and not all of the parts have been filled
+    const all = o.ends === undefined || c.w.player.auto ? [] : openLines(s, o.ends);
+    return all.length ? speak(s, all.length > 1 ? c.rng.pick(all) : all[0]) : undefined;
+  }
+  /** Which way it goes. */
+  protected decide(s: Stage, _key: string, a: Answer): Outcome {
+    return (a.goes ?? [a]).find((o) => s.holds(o.when) && (o.odds === undefined || s.rng.chance(typeof o.odds === 'number' ? o.odds : o.odds(s)))) ?? {};
+  }
+
+  // ---------------------------------------------------------------- for the checks
+
+  still(c: Ctx, x: Cast) { return this.needs.every((f) => f.holds(c.w)) && Object.entries(this.parts).every(([k, p]) => x[k] === undefined || x[k] === '' || p.holds(c, x[k], x)); }
+  /** Everything it could say with this cast, and where. */
+  everything(c: Ctx, x: Cast): { at: string; line: string; text: string }[] {
+    const s = this.stage(c, x), out: { at: string; line: string; text: string }[] = [], put = (at: string, say?: Say) => { if (say !== undefined) for (const l of openLines(s, say)) out.push({ at, line: l, text: speak(s, l) }); };
+    put('title', this.def.title); put('words', this.def.words);
+    for (const [key, a] of Object.entries(this.answers(s))) if (s.holds(a.if)) {
+      put(`${key} answer`, a.say); put(`${key} hint`, a.hint);
+      for (const [i, o] of (a.goes ?? [a]).entries()) if (s.holds(o.when)) put(`${key} ending ${i + 1}`, o.ends);
+    }
+    return out;
+  }
+  /** Every line on it, as it is written. */
+  written(): { at: string; line: string; when: When | undefined }[] {
+    const out: { at: string; line: string; when: When | undefined }[] = [], put = (at: string, say?: Say) => { for (const l of say === undefined ? [] : linesOf(say)) out.push({ at, line: typeof l === 'string' ? l : l[1], when: typeof l === 'string' ? undefined : l[0] }); };
+    put('title', this.def.title); put('words', this.def.words);
+    for (const [key, a] of Object.entries(this.def.answers)) { put(`${key} answer`, a.say); put(`${key} hint`, a.hint); for (const [i, o] of (a.goes ?? [a]).entries()) put(`${key} ending ${i + 1}`, o.ends); }
+    return out;
+  }
+}
+export { Stage, type When };
