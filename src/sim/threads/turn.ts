@@ -3,7 +3,7 @@
 import type { Cast } from '../director';
 import { Live } from '../cards/live';
 import type { Stage } from '../cards/stage';
-import { Named, somebody, taken } from '../talk/card';
+import { Named } from '../talk/card';
 import type { Thread } from '../types';
 import type { Ctx } from '../world';
 import { ARCS, say, threadsOf, type Beat } from './kit';
@@ -46,8 +46,6 @@ export class Turn extends Live<Story> {
   /** A story is like nothing but itself: its stamp changes with the arc. */
   get like(): string[] { return []; }
   ready(_c: Ctx, x: Cast): Cast { return x; }
-  who(x: Cast) { return somebody(super.who(x)); }
-  uses(x: Cast) { return taken(super.uses(x)); }
   /** The date goes in front of all of it, and of what is said when it is over. */
   text(c: Ctx, x: Cast) { return `${this.date(c)}${super.text(c, x)}`; }
   resolve(c: Ctx, x: Cast, key: string): string | void { return this.matter(this.stage(c, x)) ? super.resolve(c, x, key) : 'It got settled without you, and nobody thought to mention it.'; }

@@ -40,5 +40,4 @@ export class Told extends SceneCard {
   constructor(id: string, def: CardDef, private readonly now?: (c: Ctx, x: Cast) => Cast) { super(id, { dated: false, ...def }); }
   stage(c: Ctx, x: Cast) { return super.stage(c, { ...x, ...this.now?.(c, x) }); }
   text(c: Ctx, x: Cast) { return super.text(c, x).replace(/\n{3,}/g, '\n\n'); }   // a paragraph about somebody who isn't there leaves no gap
-  who(x: Cast) { return super.who(x).filter((id: Ref) => Number(id) >= 0); }
 }

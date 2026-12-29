@@ -9,7 +9,6 @@ import { evOpt as opt } from '../events';
 import { fmtMonth } from '../calendar';
 import { Live } from '../cards/live';
 import type { Stage } from '../cards/stage';
-import { somebody, taken } from '../talk/card';
 import { playEvening } from './auto';
 import { fair, ROOMS } from './kit';
 import { openRoom } from './run';
@@ -56,8 +55,6 @@ export class Evening extends Live<Person> {
     });
   }
   protected matter(s: Stage) { return s.p('host'); }
-  who(x: Cast) { return somebody(super.who(x)); }
-  uses(x: Cast) { return taken(super.uses(x)); }
 
   protected envelopes(s: Stage, h: Person): DecisionOption[] {
     const { w } = s, me = s.you, kind = this.ev.kind, sits = !!this.ev.sits?.(h), n = amounts(w, me);

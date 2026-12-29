@@ -112,7 +112,7 @@ const moment = era('LATER THAT NIGHT', 'bar')('moment', {
     },
   },
   auto: (s) => ({ brawl: 'leave', dancer: 'watch', dealer: 'quiet', cells: 'talk' } as Record<string, string>)[String(s.x.kind)],
-}, { ownArt: true });
+});
 
 /** What is now known about him: that he has a weakness, and that the player knows it. */
 function vice(s: Stage) {
