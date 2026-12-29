@@ -26,13 +26,13 @@ for (let r = 0; r < rounds; r++) {
     for (let i = 0; i < 40 && dayOn(w) && !dayOn(w)!.end; i++) {
       const d = dayOn(w)!, v = bigDayView(c)!, jobs = jobsOf(w, d); comb([v.what, v.line, v.snag, v.moodWord]);
       if (v.snag) { snags[d.snag!.k] = (snags[d.snag!.k] ?? 0) + 1; const l = v.snag.opts.filter((o) => !o.block); comb(answer(c, (c.rng.pick(l)).key)); continue; }
-      if (v.more) { const behind = d.done.reduce((a, q, k) => a + q / d.need[k], 0) / 4; comb(moreOf(c, who === 'anything' ? c.rng.chance(0.5) : behind > 0.62)); continue; }
+      if (v.more) { const behind = d.done.reduce((a, q, k) => a + q / d.need[k], 0) / 4; comb(moreOf(c, who === 'anything' ? c.rng.chance(0.5) : behind > 0.75)); continue; }
       const up = d.team.filter((m) => (m.away ?? 0) <= d.hour);
       if (who === 'anything') for (const m of up) place(c, m.id, c.rng.pick([...jobs.map((j) => j.key), DOOR, CHECK, REST]));
       else {
         // he leaves people where the rhythm is, rests the tired, minds the door when it needs it, and hurries when there's no other way
         plan(w, d, true); const left = d.hours - d.hour, at = d.done.reduce((a, q, k) => a + q / d.need[k], 0) / 4; d.hurry = left <= 2 && at < 1 - left * 0.18;
-        if (d.flaws > 1 && d.hour > 3) { const m = [...up].sort((a, b) => good(w, d, b.id, 'acumen') - good(w, d, a.id, 'acumen'))[0]; if (m) place(c, m.id, CHECK); }
+        if (d.flaws > 2 && at > d.hour / d.hours) { const m = [...up].sort((a, b) => good(w, d, b.id, 'acumen') - good(w, d, a.id, 'acumen'))[0]; if (m) place(c, m.id, CHECK); }
 
       }
       comb(hour(c));

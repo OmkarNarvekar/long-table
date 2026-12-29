@@ -82,7 +82,39 @@ function Built({ g, h, off, act }: { g: InHandView['groups'][number]; h: InHandV
     </div>
   );
 }
-const TABS = [['run', 'How it\'s run'], ['build', 'What\'s in it'], ['men', 'The men'], ['street', 'The street'], ['be', 'What it could be']] as const;
+/** Reasons with a number each: what it is on its face, and why when it is asked. */
+export const Why = ({ xs, unit = '%' }: { xs: { t: string; n: number; tip: string }[]; unit?: string }) => <div className="hs-sum">{xs.map((x) => <div key={x.t} className={x.n < 0 ? 'neg' : ''}><Hover tip={x.tip}><span>{x.t}</span></Hover><span>{x.n > 0 ? '+' : x.n < 0 ? '\u2212' : ''}{Math.abs(x.n)}{unit}</span></div>)}</div>;
+/** How many raids the licence has left in it. */
+export function Licence({ marks, hits, years }: { marks: number; hits: number; years: number }) {
+  return <p className="small"><Hover tip={`Each raid is marked on the licence, and City Hall counts the last ${years} years. At the ${['', 'first', 'second', 'third', 'fourth'][hits]} they take it away, and the shop with it.`}><span>The licence</span></Hover>: {marks === 0 ? 'nothing on it.' : <span className={marks >= hits - 1 ? 'blood' : ''}>{marks === 1 ? 'one mark' : `${marks} marks`} on it. {hits - marks === 1 ? 'The next one takes it.' : `${hits - marks} more would take it.`}</span>}</p>;
+}
+/** The shop in front of it: what it hides, who comes, and how it is run. Or what could be put there. */
+function OutFront({ h, off, act }: { h: InHandView; off: boolean; act: (a: HouseAct, key?: string) => void }) {
+  const f = h.front, n = f.now, [sure, setSure] = useState(false);
+  if (!n) return (
+    <>
+      <div className="tab-label"><span><T k="realfront">A REAL SHOP IN FRONT</T></span><span>{f.could.length ? money(f.cost) : ''}</span></div>
+      <p className="small">Somebody with a clean name keeps it, and people come in for what's in the window. It pays its own way in clean money, and it hides what goes on behind it. It's also the first thing that the police would walk through.</p>
+      {f.bar && <p className="small muted">{f.bar}</p>}
+      {f.could.map((x) => <div key={x.key} className="hs-fit"><Hover tip={x.hint}><span>{x.label}</span></Hover><span className="hs-do"><button type="button" className="btn" disabled={off || !!f.bar} onClick={() => act('shop', x.key)}>Open it</button></span></div>)}
+    </>
+  );
+  return (
+    <>
+      <div className="tab-label"><span><T k="realfront">OUT FRONT</T></span><span>{n.label}</span></div>
+      <p className="small">{h.frontKeeper ? <><PersonLink p={h.frontKeeper} /> keeps it.</> : 'Nobody is behind the counter.'} <Hover tip="How many households buy there, of the ones who could."><span>Households</span></Hover>: {n.custom} of {n.seats}. {n.net !== undefined && <>It made <b>{money(n.net)}</b> last month, </>}<Hover tip="What a month would come to when people are used to things as they are. It's clean, and it's yours."><span>and it's heading for</span></Hover> {money(n.next)}.</p>
+      <Level label="What they say about it" now={n.name} plain={40} tip="Out of 100. It comes slowly, by itself, and a raid takes a good piece of it in one night. A good name brings people in, and it makes the back harder to believe." />
+      <Licence marks={n.marks} hits={n.hits} years={n.years} />
+      <div className="tab-label"><span><Hover tip="A share of the attention that the back would have drawn without it. The figure for heat in the books has it in already.">WHAT IT HIDES</Hover></span><span>{n.hidden}%</span></div>
+      <Why xs={n.cover} />
+      <div className="tab-label"><span><Hover tip="Shares of the households that could buy there.">WHY PEOPLE COME, AND WHY THEY DON'T</Hover></span></div>
+      <Why xs={n.draws} />
+      <Choices head="How the shop is run" tip="Any trade can be run three ways, and each brings different people. The figure is a month's clean money, once they're used to it." xs={n.ways} pick={(k) => act('shopway', k)} off={off} />
+      {sure ? <button type="button" className="plink small blood" onClick={() => { setSure(false); act('shopshut'); }}>Yes, shut the shop</button> : <button type="button" className="plink small" disabled={off} onClick={() => setSure(true)}>Shut the shop</button>}
+    </>
+  );
+}
+const TABS = [['run', 'How it\'s run'], ['build', 'What\'s in it'], ['front', 'Out front'], ['men', 'The men'], ['street', 'The street'], ['be', 'What it could be']] as const;
 type Tab = typeof TABS[number][0];
 
 export function HouseSheet({ id, onClose }: { id: number; onClose: () => void }) {
@@ -188,6 +220,7 @@ export function Books({ id: first, onClose, onPick }: { id: number; onClose?: ()
                     )}
                   </>
                 )}
+                {mine && tab === 'front' && <OutFront h={h} off={off} act={act} />}
                 {mine && tab === 'men' && (
                   <>
                     <div className="tab-label"><span><Hover tip={<>People who stand in the place all month. One of your crew is paid 3% of the take, and a <T k="connected">connected guy</T> 2%. Each gets better at the post by standing there. A bigger place has room for more, and so does the flat upstairs.</>}>AT THEIR POSTS</Hover></span><span>room for {h.postRoom}</span></div>

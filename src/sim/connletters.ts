@@ -5,6 +5,7 @@ import { connAt, connHooks, connOf, dropMan, type Stand, stoodLong } from './con
 import { POSTS } from './data/houses';
 import { raise } from './events';
 import { mayRun, mindBar } from './ground';
+import { onRaid } from './places/raided';
 import { infl } from './kit';
 import { addEvidence, addHeat as manHeat, casesAgainst } from './law';
 import { members } from './outfits';
@@ -132,5 +133,5 @@ function raided(c: Ctx, v: Venue) {
 }
 
 export function wireConnected() {
-  connHooks.monthly = monthly; connHooks.raided = raided;
+  connHooks.monthly = monthly; onRaid(raided);
 }

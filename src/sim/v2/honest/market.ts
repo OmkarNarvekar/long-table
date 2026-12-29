@@ -35,7 +35,9 @@ export function suppliers(c: Ctx, g: Goods) {
   }
   m.from[g] = had; return had;
 }
-export function stockUp(c: Ctx, s: ShopV2) { const l = suppliers(c, mainOf(s)); if (!s.from || !isAlive(P(c.w, s.from.id))) { const x = l.find((q) => q.k === 'plain') ?? l[0]; s.from = { ...x }; } }
+/** Two ordinary years, so that there's something to look back on. */
+function history(c: Ctx) { const m = marketOf(c.w); for (const g of GOODS_KEYS) if (!m.p[g]) { let n = 100; m.p[g] = Array.from({ length: 24 }, () => (n = Math.round(lim(n + (100 - n) * 0.3 + (c.rng.next() - 0.5) * 12, 70, 140)))); } }
+export function stockUp(c: Ctx, s: ShopV2) { history(c); const l = suppliers(c, mainOf(s)); if (!s.from || !isAlive(P(c.w, s.from.id))) { const x = l.find((q) => q.k === 'plain') ?? l[0]; s.from = { ...x }; } }
 
 const buying = (w: World) => new Set(honestOf(w)!.shops.flatMap((s) => Object.keys(TRADE[s.trade].buys) as Goods[]));
 function begin(c: Ctx, x: Shock, g: Goods, who: Person | undefined, real: boolean, ahead: number) {

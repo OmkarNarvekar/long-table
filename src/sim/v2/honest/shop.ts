@@ -158,4 +158,4 @@ acts('hs', {
   repay: { label: 'Pay the bank off', hint: 'All of it, today.', price: (z) => Math.round(honestOf(z.w)?.loan?.owed ?? 0), can: (z) => (honestOf(z.w)?.loan ? undefined : ''), run: (z) => { const h = honestOf(z.w)!; h.loan = undefined; h.credit = lim(h.credit + 10); did(z.w, 'Paid back a bank before it asked.'); return 'He looked almost sorry. He\'d enjoyed the visits.'; } },
 });
 /** What can be done with a shop, by the part of the page that it's on. */
-export const shopActs = { day: ['hs.counter', 'hg.work', 'hs.price', 'hs.way', 'bd.ask'], people: ['hs.hire', 'hs.keeper', 'hs.wage'], stores: ['hs.goods', 'hb.stock', 'hb.fix', 'hb.from'], grow: ['hg.grow', 'hk.try', 'hs.add', 'hs.bigger', 'hs.buy', 'hs.branch', 'hs.turn', 'hs.sell'] };
+export const shopActs = { day: ['hs.counter', 'hg.work', 'hs.price', 'hs.way', 'bd.ask'], people: ['hs.hire', 'hs.keeper', 'hs.wage'], stores: ['hs.goods', 'hm.stock', 'hm.fix', 'hm.from'], grow: ['hg.grow', 'hk.try', 'hs.add', 'hs.bigger', 'hs.buy', 'hs.branch', 'hs.turn', 'hs.sell'] };

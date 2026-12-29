@@ -376,6 +376,9 @@ export interface Venue {
   pit?: number;
   /** Something the runner or one of the staff has asked the player for (rackets.ts). */
   ask?: { who: number; k: string; since: number; due: number };                         // it is, or was, run properly by the player (house.ts)
+  /** A real shop in front of the racket (places/front.ts), and the day until which City Hall won't hear of another. */
+  shop?: import('./places/types').Shopfront;
+  barred?: number;
   pension?: number;                         // a dead man's family has an envelope out of it every month (see gather/)
 }
 

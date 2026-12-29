@@ -1,6 +1,7 @@
 // The pages about a shop, as whoever owns it would see them. What isn't known to him isn't here: whether a rumour is true never leaves the sim.
 import { fmtMonth } from '../../calendar';
 import { era, isAlive, offers, P, yearOf, cap, type World, type Z } from '../kit';
+import type { backView } from './back';
 import { GOODS_KEYS, MARKET, SUPPLIER } from './data/markets';
 import { POSTS } from './data/posts';
 import { GUESTS } from './data/guests';
@@ -66,7 +67,7 @@ function shopView(z: Z, s: ShopV2) {
     books: last ? { sales: last.sales, goods: last.goods, wages: last.wages, rent: last.rent, tax: last.tax, other: last.other, net: last.net, why: last.why } : undefined,
     ...people(z, s), stores: stores(w, s), ...standing(w, s), ups: s.ups.map((u) => UP[u]?.label ?? u), rival: s.rival ? { name: cap(s.rival.name), found: !!s.rival.found, word: s.rival.hard > 35 ? 'Cheaper than you, and it doesn\'t seem to need the money' : 'Still there' } : undefined,
     acts: { day: offers(z, s.id, ...shopActs.day), people: offers(z, s.id, ...shopActs.people), stores: offers(z, s.id, ...shopActs.stores), grow: offers(z, s.id, ...shopActs.grow) }, rivalActs: s === first(w) ? offers(z, 0, 'hh.rival') : [],
-    ...Object.assign({}, ...MORE.map((f) => f(z, s))) as { back?: unknown },
+    ...Object.assign({}, ...MORE.map((f) => f(z, s))) as { back?: ReturnType<typeof backView> },
   };
 }
 export function honestView(z: Z) {

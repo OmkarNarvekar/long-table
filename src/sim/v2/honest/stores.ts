@@ -23,7 +23,7 @@ const agree = (w: World, s: ShopV2) => { s.fixed = { at: priceNow(w, mainOf(s)) 
 /** What's known about whoever is telling him. */
 export function record(w: World, id: number): string {
   const p = P(w, id)!, [yes, no] = ears(w, id), n = (k: number) => (k === 1 ? 'once' : k === 2 ? 'twice' : `${k} times`);
-  return !yes && !no ? `${He(p)} has never told you anything like this before` : !no ? `${He(p)} has told you something like this ${n(yes)} before, and ${he(p)} was right` : !yes ? `${He(p)} has told you something like this ${n(no)} before, and nothing came of it` : `${He(p)} has been right ${n(yes)} and wrong ${n(no)}`;
+  return !yes && !no ? `${He(p)} has never told you anything like this before` : !no ? `${He(p)} has told you a thing of this sort ${n(yes)} before, and ${he(p)} was right` : !yes ? `${He(p)} has told you a thing of this sort ${n(no)} before, and nothing came of it` : `${He(p)} has been right ${n(yes)} and wrong ${n(no)}`;
 }
 const shopBuying = (w: World, g: Goods) => { const l = honestOf(w)!.shops; return l.find((s) => mainOf(s) === g) ?? l.find((s) => tradeOf(s).buys[g]); };
 
@@ -59,7 +59,7 @@ export function wireStores() {
 }
 
 const S = (z: Z, t: number) => shopAt(z.w, t);
-acts('hb', {
+acts('hm', {
   stock: { label: 'Buy ahead', hint: 'As much as there\'s room for, at today\'s price.', hours: 2, tip: 'You pay for it all today. Until it runs out, it doesn\'t matter what the price does. A store room holds a good deal more than a back passage.', can: (z, t) => { const s = S(z, t); return !s || !roomFor(s) ? '' : roomFor(s) - (s.stock?.left ?? 0) < 1 ? 'There\'s no room for any more.' : undefined; },
     subs: (z, t) => { const s = S(z, t)!, one = monthOf(z.w, s), room = roomFor(s) - (s.stock?.left ?? 0); return [1, 3, 6, 9, 12].filter((n) => n <= room).map((n) => ({ key: String(n), label: `${n === 1 ? 'A month' : `${n} months`} of it: ${$(one * n)}`, hint: n * one > z.me.wealth ? 'You haven\'t got that much.' : `${MARKET[mainOf(s)].label.replace(/ and .*/, '')} is ${word(priceNow(z.w, mainOf(s))).toLowerCase()} today.` })); },
     run: (z, t, a) => { const s = S(z, t)!, n = Number(a); if (monthOf(z.w, s) * n > z.me.wealth) return 'You haven\'t got that much.'; lay(z.w, s, n); return n > 3 ? 'It came on two lorries. The man counted it in, and you counted it in, and you were one apart, so you did it again.' : 'It\'s in the passage. You have to turn sideways now.'; } },

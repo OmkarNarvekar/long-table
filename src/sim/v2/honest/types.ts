@@ -1,5 +1,6 @@
 // What a save keeps about somebody who lives honestly: the shops, the three sides, the envelope, and what their hands have done.
 import type { Goods } from '../../data/shops/kit';
+import type { Back } from '../../places/types';
 export type Side = 'city' | 'trade' | 'street';
 export type Likes = 'price' | 'goods' | 'kind' | 'quick';
 export type Dial = 0 | 1 | 2;
@@ -28,6 +29,8 @@ export interface ShopV2 {
   trying?: { k: number; by: number; done: number };
   /** Photographs of the big days. */
   wall?: { d: number; t: string; best?: boolean }[];
+  /** Something behind it (back.ts). The licence remembers its raids for longer than the back lasts. */
+  back?: Back; hits?: number[];
 }
 /** Something that's going to happen to a price, or is happening. `real` never leaves the sim until its day. */
 export interface NewsV2 { k: string; g: Goods; from: number; until: number; real: boolean; who?: number; on?: boolean }

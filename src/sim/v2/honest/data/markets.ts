@@ -45,9 +45,9 @@ export const SHOCKS: Shock[] = [
 export interface SupplierDef { key: string; label: string; line: string; price: number; good?: number; /** How often he lets you down, in a month. */ fails?: number; /** How much of a rise he keeps off you. */ keeps?: number }
 /** Whoever sends it is somebody, and they aren't all the same. */
 export const SUPPLIER: Record<string, SupplierDef> = {
-  plain: { key: 'plain', label: 'Comes when he says', line: 'The ordinary price, on a Tuesday, whatever the weather.', price: 1 },
-  cheap: { key: 'cheap', label: 'Cheap, and usually there', line: 'Eight per cent less than anybody. About one month in seven he doesn\'t turn up.', price: 0.92, fails: 0.14 },
+  plain: { key: 'plain', label: 'Never late', line: 'The ordinary price, on a Tuesday, whatever the weather.', price: 1 },
+  cheap: { key: 'cheap', label: 'Cheap, and usually there', line: 'Eight per cent less than anybody. About one month in seven, nothing comes.', price: 0.92, fails: 0.14 },
   grand: { key: 'grand', label: 'Sends to the Regent', line: 'Seven per cent dearer, and people can tell.', price: 1.07, good: 0.06 },
-  friend: { key: 'friend', label: 'Remembers who paid him', line: 'Three per cent dearer. When there isn\'t enough to go round, you only pay half of the rise.', price: 1.03, keeps: 0.5 },
+  friend: { key: 'friend', label: 'Remembers who paid', line: 'Three per cent dearer. When there isn\'t enough to go round, you only pay half of the rise.', price: 1.03, keeps: 0.5 },
 };
 export const FAILED = ['{n} didn\'t come. {He} sent a boy with a note, and the note was about {his} back.', '{n} came on Friday, with half of it.', 'You waited for {n} until noon, and then you put a card in the window.'];

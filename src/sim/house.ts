@@ -24,6 +24,7 @@ import { outNow } from './out';
 import { connHooks, dropMan, dropPost, hireBar, jobOf, patience, PIT_PAY, pitOf, refusers, runner, stoodLong, street, takeOn, takers, TOLD } from './connected';
 import { first, He, nm } from './text';
 import { ref } from './view';
+import { frontAct, frontShows, frontView, type FrontAct } from './places/front';
 import type { HouseLine, HousePlan, HouseRow, HousesView, InHandView } from './viewtypes';
 
 const me = (w: World): Person => w.people[w.player.charId];
@@ -404,7 +405,7 @@ export function houseTurned(v: Venue) { const b = v.book; if (b) { b.reg *= 0.6;
 
 // ---------------------------------------------------------------- the player's hand on it
 
-export type HouseAct = 'take' | 'leave' | 'back' | 'crowd' | 'post' | 'fit' | 'strip' | 'orders' | 'grow' | 'goal' | 'term' | 'side' | 'night' | 'rival' | 'teach';
+export type HouseAct = FrontAct | 'take' | 'leave' | 'back' | 'crowd' | 'post' | 'fit' | 'strip' | 'orders' | 'grow' | 'goal' | 'term' | 'side' | 'night' | 'rival' | 'teach';
 /** It is his to run from now on, on these orders. The posts, the till and whatever is built into it stay as they are. */
 function handOver(c: Ctx, v: Venue, k: Orders) {
   v.book = v.book ? { ...v.book, on: true } : blank(c.w);
@@ -475,6 +476,7 @@ export function houseAct(c: Ctx, id: number, act: HouseAct, key?: string, who?: 
   if (!b?.on) return 'It is not in hand.';
   if (b.auto && act !== 'leave') return 'It is his to run. Take it in hand first.';
   switch (act) {
+    case 'shop': case 'shopway': case 'shopshut': return frontAct(c, v, act, say, key);
     case 'leave': { const till = Math.round(b.till), o = w.outfits[v.owner!]; o.cash += till; letGo(w, b); return say(`${cap(v.name)} can look after itself.${till ? ` The $${till.toLocaleString('en-US')} it had put by went to the house.` : ''}`); }
     case 'back': { const n = Number(key); if (!BACK[n]) return 'Not possible.'; b.back = n; return ''; }
     case 'crowd': if (!CROWDS.includes(key as Crowd)) return 'Not possible.'; if (b.crowd !== key) { b.crowd = key as Crowd; b.reg = Math.max(regFloor(b), b.reg - 8); } return '';
@@ -700,7 +702,7 @@ export function inHandView(w: World, id: number): InHandView | undefined {
     id: v.id, name: v.name, hood: w.hoods[v.hood].name, racket: RACKETS[v.racket].label, told: toldOf(w, v.racket), tier: v.tier, on, locked: whyNot(w, v),
     shut: (v.closedUntil ?? 0) > w.day ? `It is padlocked, for about ${weeks(v.closedUntil! - w.day)}. The sums are for when it opens.` : (v.turning ?? 0) > w.day ? `Nothing comes in for about ${weeks(v.turning! - w.day)}, while the work is done. The sums are for after that.` : undefined,
     hands: { used: handsUsed(w).length, max: handsFor(pl) },
-    base: near10(base), take: near10(usual), pct: Math.round(k.take * 100), heat: Math.round(k.heat * pace.heat * 100), lines: k.lines, pace: v.pace ?? 'steady',
+    base: near10(base), take: near10(usual), pct: Math.round(k.take * 100), heat: Math.round(k.heat * pace.heat * frontShows(w, v) * 100), front: frontView(w, v), frontKeeper: v.shop?.who !== undefined && P(w, v.shop.who) ? ref(w, P(w, v.shop.who)!) : undefined, lines: k.lines, pace: v.pace ?? 'steady',
     cond: Math.round(b.cond), reg: Math.round(b.reg), regLabel: words.regulars, till: Math.round(b.till), upkeep: near10(base * k.upkeep),
     trend: { cond: now.cond, reg: now.reg }, year: now.take, net: near10(now.net), past: b.hist.slice(),
     mgr: mgr ? { ref: ref(w, mgr), you: mgr.id === pl.id, pit: mgr.id === v.pit, level, word: STEWARD_LEVELS[level].word, next: level < 3 ? STEWARD_LEVELS[level + 1].at : undefined, xp: Math.floor(houseXp(mgr)), way } : undefined,

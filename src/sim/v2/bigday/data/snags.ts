@@ -127,7 +127,7 @@ export const SNAGS: Snag[] = [
     key: 'song', weight: 0.9, when: (t) => one(t), title: (t) => `${t.p('who').first} has begun to sing`, text: (t) => `Nobody asked ${him(t.p('who'))} to. It's an old one, with a great many verses, and ${he(t.p('who'))} has a voice like a gate. One at a time the others are coming in on the end of the line.`,
     opts: (t) => [
       o('join', 'Come in on the chorus', 'You\'d all forget your feet.', () => { t.tire(undefined, -2.5); glad(t.w, t.x.who, 6); return 'There were people at the back window, listening. You did all the verses, including the one about the bishop.'; }),
-      o('beat', 'Bang out the time on a tin', 'It\'d go faster to a beat.', () => { const i = going(t); if (i >= 0) t.push(i, 0.12); return 'By the fourth verse you could have set a clock by them.'; }),
+      o('beat', 'Bang out the time on a tin', 'It\'d go faster if they kept time.', () => { const i = going(t); if (i >= 0) t.push(i, 0.12); return 'By the fourth verse you could have set a clock by them.'; }),
     ],
   },
   {

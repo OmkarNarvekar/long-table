@@ -3,7 +3,7 @@
 // where. Things go wrong, and people ask for more.
 import type { Job } from '../../data/shops/kit';
 import { cap, era, free, lim, me, P, pay, skill, type Ctx, type World } from '../kit';
-import { remember } from '../../world';
+import { age, remember } from '../../world';
 import { sums, seats, tradeOf } from '../honest/shop';
 import { did, honestOf, isHonest, jotShop, named, shopAt, side } from '../honest/state';
 import type { ShopV2 } from '../honest/types';
@@ -22,16 +22,19 @@ const rhythm = (m: MateV2) => 1 + Math.min(0.45, m.run * 0.15), weary = (m: Mate
 export const can = (w: World, d: DayV2, m: MateV2, j: Job, stays = m.at === j.key) => (1.7 + good(w, d, m.id, j.by) * 4.6) * (stays ? rhythm(m) : 1) * weary(m) * (d.hurry ? 1.35 : 1);
 export const spoils = (w: World, d: DayV2, m: MateV2) => lim(0.46 - good(w, d, m.id, 'craft') * 0.5 + Math.max(0, m.tired - 1) * 0.045 + (d.hurry ? 0.16 : 0), 0.02, 0.8);
 export const here = (d: DayV2, m: MateV2) => (m.away ?? 0) <= d.hour;
-const share = (d: DayV2, i: number) => (d.need[i] ? Math.min(1, d.done[i] / d.need[i]) : 1);
+const share = (d: DayV2, i: number) => { const n = d.need[i] ? d.done[i] / d.need[i] : 1; return n > 0.985 ? 1 : n; };
 /** Nobody can ice what hasn't been baked. A job can get as far as the one before it, and a little of the first comes through at once. */
 export const upTo = (d: DayV2, i: number) => (i === 0 ? d.need[i] : d.need[i] * Math.min(1, share(d, i - 1) + (share(d, i - 1) > 0.05 && share(d, i - 1) < 1 ? 0.04 : 0)));
-export const finished = (d: DayV2) => d.done.every((n, i) => n >= d.need[i] - 0.01);
+export const finished = (d: DayV2) => share(d, d.need.length - 1) >= 1;
 
 export function openDay(c: Ctx, s: ShopV2, order: [string, string], who: number, press = 1): boolean {
   const { w } = c, big = bigOf(w), t = tradeOf(s); if (big.now) return false;
   const team: MateV2[] = [...(free(w, me(w)) ? [me(w).id] : []), ...(s.keeper !== undefined && free(w, P(w, s.keeper)) ? [s.keeper] : []), ...s.hands.map((h) => h.id).filter((id) => free(w, P(w, id)))].filter((id, i, a) => a.indexOf(id) === i).slice(0, 7).map((id) => ({ id, at: REST, run: 0, tired: 0 }));
+  // a small shop can't do it alone, and somebody always comes: his own family first, and then whoever is fond of the place
+  const kin = Object.values(w.people).filter((p) => p.houseId === me(w).houseId && p.outfitId === null && free(w, p) && age(w, p) >= 14 && age(w, p) < 74).sort((a, b) => age(w, a) - age(w, b)).map((p) => p.id), fond = s.regulars.filter((r) => r.id !== who && r.glad > 40 && free(w, P(w, r.id))).map((r) => r.id);
+  for (const id of [...kin, ...fond]) if (team.length < 4 && !team.some((m) => m.id === id)) team.push({ id, at: REST, run: 0, tired: 0, helper: true });
   if (team.length < 2) return false;
-  const strength = team.reduce((a, m) => a + t.day.jobs.reduce((b, j) => b + 1.7 + good(w, { shop: s.id } as DayV2, m.id, j.by) * 4.6, 0) / 4, 0), all = t.day.jobs.reduce((a, j) => a + j.need, 0), scale = (strength * HOURS * 0.4) / all * press;
+  const strength = team.reduce((a, m) => a + t.day.jobs.reduce((b, j) => b + 1.7 + good(w, { shop: s.id } as DayV2, m.id, j.by) * 4.6, 0) / 4, 0), all = t.day.jobs.reduce((a, j) => a + j.need, 0), scale = (strength * HOURS * 0.75) / all * press;
   big.now = { shop: s.id, what: order[0], line: order[1], who, pay: Math.round(era(w, Math.max(70, sums(w, s, seats(w, s) * 0.5).sales * 0.42)) * press / 5) * 5, hour: 0, hours: HOURS, need: t.day.jobs.map((j) => Math.max(4, Math.round(j.need * scale))), done: [0, 0, 0, 0], team, flaws: 0, mood: 70, had: [], log: [], ...(press > 1 ? { press: true } : {}) };
   big.last = w.day; big.n++; plan(w, big.now); return true;
 }
@@ -65,8 +68,8 @@ export function plan(w: World, d: DayV2, keen = false) {
   const ahead = d.done.map((n) => n);
   while (left.length) {
     // the first job that has room for another pair of hands, and whoever is best at it
-    let i = jobs.findIndex((_j, k) => ahead[k] < upTo({ ...d, done: ahead }, k) - 0.5); if (i < 0) i = -1;
-    const behind = jobs.map((_j, k) => ({ k, gap: upTo({ ...d, done: ahead }, k) - ahead[k] })).filter((q) => q.gap > 1).sort((a, b) => b.gap / d.need[b.k] - a.gap / d.need[a.k])[0]; if (behind) i = behind.k;
+    let i = jobs.findIndex((_j, k) => ahead[k] < upTo({ ...d, done: ahead }, k) - 0.05); if (i < 0) i = -1;
+    const behind = jobs.map((_j, k) => ({ k, gap: upTo({ ...d, done: ahead }, k) - ahead[k] })).filter((q) => q.gap > 0.05).sort((a, b) => b.gap / d.need[b.k] - a.gap / d.need[a.k])[0]; if (behind) i = behind.k;
     if (i < 0) { put(left[0], REST); continue; } const by = (m: MateV2) => can(w, d, m, jobs[i], keen && m.at === jobs[i].key), m = [...left].sort((a, b) => by(b) - by(a))[0]; ahead[i] += by(m); put(m, jobs[i].key);
   }
 }
@@ -79,11 +82,11 @@ export function hour(c: Ctx): string {
     let n = 0; const on = up.filter((m) => m.at === j.key);
     for (const m of on) { let q = can(w, d, m, j, true) * (0.86 + rng.next() * 0.28); if (m.run >= 2 && m.tired < 5 && rng.chance(0.2)) { q *= 1.6; out.push(`${first_(m)} ${m.id === w.player.charId ? 'have' : 'has'} got the rhythm of it now, and nobody dares to speak.`); } n += q; if (j.fine && d.done[i] < upTo(d, i) && rng.chance(spoils(w, d, m))) { d.flaws++; out.push(m.id === w.player.charId ? 'One of yours isn\'t right. Somebody will notice.' : `One of ${first_(m)}'s isn't right, and ${P(w, m.id)!.sex === 'f' ? 'she' : 'he'} knows it.`); } }
     const top = upTo(d, i); if (on.length && d.done[i] >= top - 0.01 && d.done[i] < d.need[i]) out.push(`There's nothing ready yet for ${j.label.charAt(0).toLowerCase()}${j.label.slice(1)}. ${on.length === 1 ? first_(on[0]) : 'They'} stood and waited.`);
-    const was = d.done[i]; d.done[i] = Math.min(top, was + n); if (was < d.need[i] && d.done[i] >= d.need[i] - 0.01) out.push(`${j.label}: that's all of it.`);
+    const was = d.done[i]; d.done[i] = Math.min(top, was + n); if (share(d, i) >= 1) d.done[i] = d.need[i]; if (was < d.need[i] && d.done[i] >= d.need[i]) out.push(`${j.label}: that's all of it.`);
   }
   const door = up.filter((m) => m.at === DOOR), eyes = up.filter((m) => m.at === CHECK);
   if (door.length) d.mood = lim(d.mood + Math.max(...door.map((m) => 5 + good(w, d, m.id, 'presence') * 16))); else { d.mood = lim(d.mood - rng.int(9, 14)); if (d.mood < 25) out.push('There are people at the front who only want what they always have. They\'ve started talking to each other.'); }
-  for (const m of eyes) if (d.flaws && rng.chance(0.42 + good(w, d, m.id, 'acumen') * 0.45)) { d.flaws--; out.push(`${first_(m)} found one that wasn't right, and put it right.`); }
+  for (const m of [...eyes, ...eyes]) if (d.flaws && rng.chance(0.42 + good(w, d, m.id, 'acumen') * 0.45)) { d.flaws--; out.push(`${first_(m)} found one that wasn't right, and put it right.`); }
   for (const m of d.team) { if (!here(d, m)) continue; m.run++; m.tired = lim(m.tired + (m.at === REST ? -3 : m.at === DOOR || m.at === CHECK ? 0.5 : d.hurry ? 2 : 1), 0, 12); }
   d.hour++; d.hurry = false; d.log.push(...out.slice(0, 3)); if (d.log.length > 9) d.log = d.log.slice(-9);
   if (finished(d) || d.hour >= d.hours) finish(c);
@@ -103,7 +106,7 @@ function finish(c: Ctx) {
   const { w } = c, d = dayOn(w)!, s = shopAt(w, d.shop)!, h = honestOf(w)!, all = finished(d), how = d.done[3] / d.need[3], k = all ? (d.flaws === 0 ? 'perfect' : d.flaws <= 2 ? 'good' : 'rough') : how > 0.78 ? 'short' : 'bad', [mult, name, craft] = GRADE[k], early = d.hours - d.hour;
   const money = Math.round(d.pay * mult * (1 + (all ? early * 0.06 : 0))), marks: string[] = []; pay(w, money, d.what); named(s, name); h.credit = lim(h.credit + name * 0.5);
   for (const m of d.team) { const x = s.hands.find((q) => q.id === m.id); if (x) { x.craft = lim(x.craft + craft); x.glad = lim(x.glad + (all ? 9 : -2)); } if (m.id !== me(w).id && all) remember(w, m.id, me(w).id, { kind: 'bond', act: 'v2_h_day', w: 8 }); }
-  marks.push(all ? early > 0 ? `It went out of the door with ${early === 1 ? 'an hour' : `${early} hours`} to spare` : 'It went out of the door as the clock struck' : `About ${Math.round(how * 100)} in every hundred went out of the door`);
+  marks.push(all ? early > 0 ? `It went out of the door with ${early === 1 ? 'an hour' : `${early} hours`} to spare` : 'It went out of the door as the clock struck' : how < 0.02 ? 'None of it went out of the door' : `About ${Math.min(98, Math.round(how * 100))} in every hundred went out of the door`);
   marks.push(d.flaws === 0 ? (all ? 'There wasn\'t one that you\'d have changed' : 'What there was of it was right') : `${d.flaws === 1 ? 'One of them wasn\'t' : `${cap(['', '', 'two', 'three', 'four', 'five'][d.flaws] ?? 'a good many')} of them weren't`} right, and somebody noticed`);
   if (d.mood < 25) { named(s, -3); s.custom *= 0.97; marks.push('Some of your own people went home with nothing'); } else if (d.mood > 72) { s.custom *= 1.03; marks.push('Nobody at the front had to wait'); }
   if (s.known && k === 'perfect') { s.known.fame = lim(s.known.fame + 10); marks.push('They\'re asking who made it'); } 

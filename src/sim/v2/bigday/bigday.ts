@@ -12,8 +12,10 @@ import { answer, bigOf, byThemselves, close, dayOn, hour, moreOf, openDay, place
 import { bigDayView } from './view';
 
 const REST = 210;
-const able = (w: World, s: ShopV2) => (s.shut ?? 0) <= w.day && s.hands.filter((h) => free(w, P(w, h.id))).length >= 1 && s.books.length > 1;
+const able = (w: World, s: ShopV2) => (s.shut ?? 0) <= w.day && s.hands.filter((h) => free(w, P(w, h.id))).length >= 1;
 const shops = (w: World) => (honestOf(w)?.shops ?? []).filter((s) => able(w, s));
+/** Nobody asks for that much from a place that opened last week. */
+const heardOf = (w: World) => shops(w).some((s) => s.books.length > 2);
 const open_ = (w: World) => !!w.v2 && !w.player.auto && !dayOn(w) && free(w, me(w)) && shops(w).length > 0;
 const orderOf = (w: World, so: Record<string, unknown>) => { const s = shopAt(w, Number(so.shop)); return s ? tradeOf(s).day.orders[Number(so.n)] ?? tradeOf(s).day.orders[0] : ['', '']; };
 const begin = (press: number) => (s: { c: Ctx; w: World; n: (k: string) => number; p: (k: string) => { id: number } | undefined }) => { const x = shopAt(s.w, s.n('shop')); if (x) openDay(s.c, x, orderOf(s.w, { shop: x.id, n: s.n('n') }) as [string, string], s.p('who')?.id ?? me(s.w).id, press); };
@@ -41,7 +43,7 @@ class BigDays extends SubDirector {
   readonly name = 'big days';
   readonly claim = 2;
   scenes() { return [ORDER]; }
-  ready({ w }: Ctx) { return open_(w) && w.day - bigOf(w).last > REST && w.day - (honestOf(w)?.since ?? w.day) > 100; }
+  ready({ w }: Ctx) { return open_(w) && heardOf(w) && w.day - bigOf(w).last > REST && w.day - (honestOf(w)?.since ?? w.day) > 100; }
   pitches(): Pitch[] { return [{ scene: ORDER, weight: 3, matters: 0.6 }]; }
 }
 
@@ -55,7 +57,7 @@ function press(c: Ctx, a: Press): string {
 /** Somebody asks for one, today. */
 export function anOrder(c: Ctx): boolean { const cast = open_(c.w) ? director.office.fill(c, ORDER) : undefined; if (!cast) return false; const n = c.w.pending.length; director.bring(c, ORDER.id, cast, true); return c.w.pending.length > n; }
 acts('bd', {
-  ask: { label: 'Look for a big order', hint: 'Put it about that you could do something out of the ordinary.', hours: 2, tip: 'Somebody wants more than the shop has ever done in one morning. If you say yes, you\'ll run it yourself, hour by hour. Once or twice a year is as much as anybody can stand.', can: (z, t) => (!shopAt(z.w, t) || z.w.player.auto ? '' : z.w.day - bigOf(z.w).last < REST ? 'They\'re still talking about the last one, and so are your feet.' : !open_(z.w) ? 'There\'s nobody to do it with.' : undefined),
+  ask: { label: 'Look for a big order', hint: 'Put it about that you could do something out of the ordinary.', hours: 2, tip: 'Somebody wants more than the shop has ever done in one morning. If you say yes, you\'ll run it yourself, hour by hour. Once or twice a year is as much as anybody can stand.', can: (z, t) => (!shopAt(z.w, t) || z.w.player.auto ? '' : z.w.day - bigOf(z.w).last < REST ? 'They\'re still talking about the last one, and so are your feet.' : !open_(z.w) ? 'There\'s nobody to do it with.' : !heardOf(z.w) ? 'Nobody asks for that much from a place that has only just opened.' : undefined),
     run: (z) => { if (z.rng.chance(0.35 + (honestOf(z.w)!.shops[0]?.name_ ?? 30) / 160) && anOrder(z.c)) return 'You mentioned it to two people, and by the evening somebody had come to see you.'; bigOf(z.w).last = Math.max(bigOf(z.w).last, z.w.day - REST + 25); return 'You mentioned it to two people. They said that they\'d mention it.'; } },
 });
 export const bigday: Part = {
