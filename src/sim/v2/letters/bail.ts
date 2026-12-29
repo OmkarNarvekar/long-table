@@ -9,7 +9,7 @@ import { SECURITIES } from '../bail/data/securities';
 import { wasAsked, whoCould } from '../room';
 import { nm } from '../../text';
 import { EVENT, him, NotePart, ReasonPart, Slight, them, type Stage } from './kit';
-import { Found, Ledger, Matter } from './own';
+import { Found, Ledger, Matter } from './own_cover';
 import { SumPart } from '../../directors/parts';
 import type { Cast } from '../../director';
 import type { World } from '../../types';

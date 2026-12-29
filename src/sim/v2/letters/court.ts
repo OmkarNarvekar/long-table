@@ -7,7 +7,7 @@ import { crimeOf, list } from '../court/letters';
 import { jobOf } from '../court/state';
 import { era, isAlive } from '../kit';
 import { him, NotePart } from './kit';
-import { Matter, Silent } from './own';
+import { Matter, Silent } from './own_cover';
 
 export const COURT_LETTERS = [
   new Matter('v2_client', {

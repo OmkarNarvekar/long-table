@@ -8,7 +8,7 @@ import { fall } from '../cover/friends';
 import { didList, friendOf } from '../cover/state';
 import { era, lim, me, zOf } from '../kit';
 import { him, NotePart, Owes, ReasonPart, sum, type Stage } from './kit';
-import { Ledger, Matter, Silent } from './own';
+import { Ledger, Matter, Silent } from './own_cover';
 
 const umbrella = { stamp: 'THE UMBRELLA', art: 'telephone', waits: null } as const;
 /** A friend's line is written for either sex, with {n} and {f} for his names. */
