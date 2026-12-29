@@ -6,7 +6,7 @@ Find a file with `grep -n -i <word> docs/FILEMAP.md`. Paths are under `src/` unl
 ## src/sim (the simulation: pure TypeScript, deterministic, no DOM)
 sim/acts.ts [447] What people do to each other. Each act writes memories, deeds, reputation and a line in the record.
 sim/again.ts [10] Letters that come round again. A man isn't told the same thing in the same words until he has been told it in nearly all the
-sim/approaches.ts [608] What the player can do with a person, and the different ways of doing it. Every verb has approaches; the odds
+sim/approaches.ts [609] What the player can do with a person, and the different ways of doing it. Every verb has approaches; the odds
 sim/approaches2.ts [212] Favours, from the player's side of the dossier: what is wrong in this person's life and how he could put it right, what this
 sim/approaches3.ts [747] The slice of life: time at home with the family, the men of the crew at the club, and the quiet dealings between
 sim/approachesInside.ts [314] Inside: what a man can do about the men he is locked up with, and how little he can do about anybody else. A cell has
@@ -38,7 +38,7 @@ sim/ext.ts [174] The seam for a version of the game built on top of this one. An
 sim/face.ts [270] Faces. What a person looks like comes from the blood and from the life.
 sim/facegenes.ts [4] The order of a face's genes, shared by the simulation (which works them out) and the screens (which draw them).
 sim/factionview.ts [78] What a man in the outfit is told about its factions. The street hears what a faction says it is about, whose crowd it is,
-sim/family.ts [1039] The Family: crews and kick-ups, recruiting, the Sunday table, factions, splits, and the birth and death
+sim/family.ts [1046] The Family: crews and kick-ups, recruiting, the Sunday table, factions, splits, and the birth and death
 sim/favours.ts [247] The favour ledger: the real currency, and a short book. One debt stands between two people at a time. A second good turn the same
 sim/feared.ts [309] What a man's place is worth in fear. A capo has men on your street, an underboss says who is sent, and a consigliere has the
 sim/fearedletters.ts [396] The player and the men who hold a place: the letters when he has crossed one of them (feared.ts runs the clock), what he can
@@ -121,7 +121,7 @@ sim/turnings.ts [221] How a man changes. He is born with one or two things in hi
 sim/types.ts [1397] Every shape in the game: Person, World, Job, Thread, Metrics and the rest
 sim/unions.ts [362] Marriages between houses in the life, and what they are worth. A union holds two families to each other: it cools the
 sim/variety.ts [81] More than one way to tell the letters that come most often: the slap in public, the beating, the offer of peace,
-sim/view.ts [535] What the player can see. Information is the scarce resource; this is where the fog lives.
+sim/view.ts [538] What the player can see. Information is the scarce resource; this is where the fog lives.
 sim/view2.ts [243] Layer 2 views: the street map, the Family, the Ledger. Filtered through the fog like everything else.
 sim/view3.ts [470] Views for the work, the seats of power, the law and the yard. Filtered through the fog like everything else.
 sim/viewfavours.ts [90] The book of debts and the word going round, as the player reads them: the Ledger, the House page and a person's own page.
@@ -218,7 +218,7 @@ ui/StreetScene.tsx [90] The player's street, drawn from the state of it: what is
 ui/art.tsx [380] Vignette drawings for letters (ArtKey, Vignette, LETTER_ART)
 ui/citymap.tsx [363] The street map: the engraved plate with the neighbourhoods laid over it, hatched for whoever holds each.
 ui/client.ts [80] Talks to the simulation: in a Web Worker where possible, on the main thread if the browser refuses.
-ui/components.tsx [532] Shared UI parts and the Screen and Nav types
+ui/components.tsx [533] Shared UI parts and the Screen and Nav types
 ui/engraving.tsx [415] The engraved plate under the street map: water-lining off every shore, the street grid, parks and marsh,
 ui/frontispiece.tsx [149] The frontispiece: the long table itself, at night, before anybody has sat down. Drawn the way an engraver would cut it, in
 ui/heist.css [316] The screens of a big score: the file, the night on its plan, the road, the table. A manila file by day. By night the lamps are
@@ -1168,6 +1168,6 @@ npm run check:scenes | headless/v2scenes.ts [54] The set pieces, played from the
 npm run check:town | headless/v2town.ts [148] The Talk (v2/town/*): what the city is arguing about.
 npm run check:trail | headless/v2trail.ts [110] What they have on him (v2/trail.ts, v2/hunt.ts, v2/robbed.ts), played by a careless crew and by a careful one.
 npm run check:watch | headless/watch.ts [85] The watch: do you hear of other outfits' operations in step with how well you hold the ground, can you get in their way,
-npm run check:who | headless/who.ts [70] "Who is this?" Every letter and every clipping that names someone the player should be able to place says who they are
+npm run check:who | headless/who.ts [103] "Who is this?" Every letter and every clipping that names someone the player should be able to place says who they are
 npm run check:yard | headless/yard.ts [106] The Yard from the outside (sim/yard): puts a boss's and a capo's men inside, makes each of them want each thing once, sees to it
 ./scripts/check-centuries.sh N YEARS | N seeds of a YEARS-year world in parallel, against the 42 criteria (npm run check:centuries is 20 x 100)
