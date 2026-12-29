@@ -3,6 +3,7 @@
 //   npx tsx src/headless/v2honest.ts [seed=4242] [lives=4] [years=12]
 import { installV2 } from '../sim/v2';
 import { SimHost } from '../sim/host';
+import { SHOPS } from '../sim/data/shops';
 import { yearOf } from '../sim/calendar';
 import { ctxOf, isAlive } from '../sim/world';
 import { me, P, perform, zOf, offer } from '../sim/v2/kit';
@@ -17,6 +18,8 @@ import { DECK } from '../sim/v2/honest/data/deck';
 import { FEARS } from '../sim/v2/honest/data/fears';
 import { hire, settled } from '../sim/v2/honest/shop';
 import { makePerson } from '../sim/gen';
+import { yearsLeft } from '../sim/v2/honest/turn';
+import { byThemselves, close, dayOn } from '../sim/v2/bigday/day';
 import { lint, report, type Slips } from './slips';
 
 installV2();
@@ -45,7 +48,7 @@ for (let n = 0; n < lives; n++) {
     if (o.block !== undefined || (o.subs && !o.subs.some((s) => s.key === arg))) return false;
     comb(key, [o.label, o.hint, o.subs]); comb(`${key} after`, perform(ctxOf(h.w!), `${key}:${t}`, arg)); tick(key); return true;
   };
-  let asked = 0, last = -1, grew = -1; const began = h.w!.day;
+  const rich = () => me(h.w!).wealth; let asked = 0, last = -1, grew = -1; const began = h.w!.day;
   for (let turn = 0; turn < 60000 && h.w!.day - began < years * 365.25; turn++) {
     const w = h.w!, day = w.day - began, month = Math.floor(day / 30), fresh = month !== last;
     for (const d of [...w.pending]) {
@@ -53,6 +56,7 @@ for (let n = 0; n < lives; n++) {
       if (mine) { comb(d.kind, [d.title, d.text]); comb(`${d.kind} answers`, d.options.map((o) => [o.label, o.hint])); }
       const open = d.options.filter((o) => !o.off && (crook || !LINE.has(`${d.kind}:${o.key}`))), times = (k: string) => seen[`${d.kind}:${k}`] ?? 0;
       let o = [...open].sort((a, b) => times(a.key) - times(b.key))[0] ?? d.options[0];
+      if (d.kind === 'v2_h_whisper' && me(w).wealth < 4000) o = open.find((q) => q.key === (times('ask') < 3 ? 'ask' : 'no')) ?? o;
       if (d.kind === 'v2_envelope') o = open.find((q) => q.key === (plan === 'pay' ? 'pay' : plan === 'alone' || plan === 'stand' ? 'no' : 'think')) ?? o;
       if (d.kind.startsWith('v2_env_') && plan !== 'pay') o = (plan === 'stand' ? open.find((q) => q.key === 'stand') : undefined) ?? open.find((q) => q.key !== 'pay') ?? o;
       tick(`${d.kind}:${o.key}`);
@@ -60,7 +64,7 @@ for (let n = 0; n < lives; n++) {
       if (mine) { comb(`${d.kind}:${o.key} after`, r); if (process.env.READ) console.log(`\n[${yearOf(w.day)}] ${d.title}\n${d.text}\n > ${o.label}\n${String(r)}`); }
       w.pending = w.pending.filter((q) => q.id !== d.id);
     }
-    w.player.talk = undefined; if (w.ended) break;
+    w.player.talk = undefined; if (w.ended) break; if (dayOn(w)) { byThemselves(ctxOf(w)); tick(`big day: ${dayOn(w)!.end!.k}`); close(ctxOf(w)); }
     const x = honestOf(w);
     if (x && isHonest(w) && isAlive(me(w)) && fresh) {
       last = month;
@@ -79,7 +83,13 @@ for (let n = 0; n < lives; n++) {
         if (day > 700 && s.wage === 1) act('hs.wage', s.id, '2');
         if (me(w).wealth > 900) { act('hs.bigger', s.id); const o = offer(z(), 'hs.add', s.id); if (o.subs?.length) act('hs.add', s.id, o.subs[Math.floor(day / 30) % o.subs.length].key); }
       }
-      if (x.shops[0]) act('hs.counter', x.shops[0].id);
+      for (const s of [...x.shops]) {
+        const first_ = (k: string) => offer(z(), k, s.id).subs, buy = (k: string, by: number, arg = '') => { const o = offer(z(), k, s.id); return o.block === undefined && rich() > (o.price ?? 0) * by && act(k, s.id, arg || o.subs?.[(month + s.id) % o.subs.length]?.key); };
+        buy('hg.grow', 2); if (month % 2) buy('hg.work', 1); if (day > 300) buy('hk.try', 5); if ((yearsLeft(w, s) ?? 9) < 3) buy('hs.turn', 1.5);
+        if (month % 17 === 3) { buy('hm.stock', 1, first_('hm.stock')?.[0]?.key); buy('hm.from', 1); buy('hm.fix', 1); } if (month % 9 === 4 && s.hands[0]) { const o = offer(z(), 'hw.post', s.hands[0].id); if (o.subs) act('hw.post', s.hands[0].id, o.subs[month % 5].key); }
+        if (x.shops.length < 6 && day > 1500) buy('hs.branch', 3);
+      }
+      if (x.shops[0]) { act('bd.ask', x.shops[0].id); act('hs.counter', x.shops[0].id); }
       if (x.shops[0]?.rival?.found) act('hh.rival', 0, 'tax');
       if (month % 11 === 0) comb('page', h.query({ q: 'ext', page: 'honest' } as never));
     }
@@ -108,16 +118,27 @@ console.log(Object.entries(seen).filter(([k]) => !k.includes(':') && !k.includes
 {
   const h = new SimHost(); h.command({ c: 'new', opts: { seed, path: 'shop', heritage: 'irish' } } as never); h.step(400); const w = h.w!, c = ctxOf(w); h.w!.pending = []; if (!honestOf(w)!.envelope) arrive(c);
   const missing: string[] = [], e = honestOf(w)!.envelope!, ids = Object.keys(DECK).map((k) => `v2_h_${k}`);
-  const tell = (id: string, given: Record<string, number | string>) => { w.pending = []; w.player.talk = undefined; if (!honestOf(w)!.shops[0].hands.length) hire(c, honestOf(w)!.shops[0]); if (/offered|sweet/.test(id)) for (const sex of ['m', 'f'] as const) { const p = me(w), q = makePerson(c, { sex, age: 21, heritage: p.heritage, houseId: p.houseId, last: p.last, hood: p.hood, tier: 'full', mother: p.mother }); const m = P(w, p.mother)!; if (!m.children.includes(q.id)) m.children.push(q.id); } if (id.startsWith('v2_h_')) happen(c, id.slice(5)); else director.bring(c, id, given, true); return w.pending.find((d) => d.kind === id); };
-  const all = (id: string, given: Record<string, number | string> = {}, run = false) => {
+  const tell = (id: string, given: Record<string, number | string>) => { w.pending = []; w.player.talk = undefined; if (!honestOf(w)!.shops[0].hands.length) hire(c, honestOf(w)!.shops[0]); if (/offered|sweet/.test(id)) for (const sex of ['m', 'f'] as const) { const p = me(w), q = makePerson(c, { sex, age: 21, heritage: p.heritage, houseId: p.houseId, last: p.last, hood: p.hood, tier: 'full', mother: p.mother }); const m = P(w, p.mother)!; if (!m.children.includes(q.id)) m.children.push(q.id); } if (DECK[id.slice(5)]) happen(c, id.slice(5)); else director.bring(c, id, given, true); return w.pending.find((d) => d.kind === id); };
+  const all = (id: string, given: Record<string, number | string> = {}, run = false, before?: () => void) => {
     const keys = tell(id, given)?.options.map((o) => o.key); if (!keys) { missing.push(id); return; }
-    for (const k of keys) for (let i = 0; i < 3; i++) { me(w).wealth = 60000; const d = i || k !== keys[0] ? tell(id, given) : w.pending.find((q) => q.kind === id); if (!d) { missing.push(`${id}:${k}`); continue; } comb(id, [d.title, d.text, d.options.map((o) => [o.label, o.hint])]); comb(`${id}:${k} after`, h.command({ c: 'decide', id: d.id, key: k } as never)); if (run) break; }
+    for (const k of keys) for (let i = 0; i < 3; i++) { me(w).wealth = 60000; before?.(); const d = i || k !== keys[0] ? tell(id, given) : w.pending.find((q) => q.kind === id); if (!d) { missing.push(`${id}:${k}`); continue; } comb(id, [d.title, d.text, d.options.map((o) => [o.label, o.hint])]); comb(`${id}:${k} after`, h.command({ c: 'decide', id: d.id, key: k } as never)); if (run) break; }
   };
   for (const id of ids) all(id);
+  { const s = honestOf(w)!.shops[0], by = s.hands[0].id, mark = SHOPS[s.trade].marks[0]; for (const id of ['v2_h_mark', 'v2_h_mark_offer', 'v2_h_mark_tins', 'v2_h_mark_copy']) for (const paper of [0, 1]) { const set = () => { if (!s.hands.some((q) => q.id === by)) s.hands.push({ id: by, craft: 60, glad: 50 }); s.known = { k: 0, by, fame: 60, since: w.day, ...(paper ? { paper: true } : {}) }; s.grown = 3; s.rival = undefined; }; set(); all(id, { who: by, shop: s.id, mark: mark[0], line: mark[1], place: s.name, paper }, false, set); } s.known = undefined; }
   const who = e.who, hurt = honestOf(w)!.shops[0].hands[0]?.id ?? e.allies[0].id;
   all('v2_envelope', { who, sum: 14 }); all('v2_env_window', { who }); all('v2_env_driver', { who, hurt }); all('v2_env_fire', { who }); all('v2_env_fire', { who, saved: 1 }); all('v2_env_mother', { who, mother: e.allies[1].id });
   for (const honest of [false, true]) { w.pending = []; delete w.v2!.scenes; begin(c, STAND, { who }, 1); for (let i = 0; i < 9; i++) { for (const r of w.v2!.scenes!.open) if (r.next) { r.day = w.day; tellNext(c, r); } const d = w.pending.find((q) => q.kind.startsWith('v2_h_stand')); if (!d) break; comb(d.kind, [d.title, d.text, d.options.map((o) => [o.label, o.hint])]); const k = d.options.find((o) => (honest ? ['go', 'true_', 'ok'] : ['go', 'less', 'no', 'ok']).includes(o.key))!; tick(`told ${d.kind}`); comb(`${d.kind} after`, h.command({ c: 'decide', id: d.id, key: k.key } as never)); w.pending = []; } }
   console.log(`every answer: ${missing.length ? `could not be cast here: ${missing.join(', ')}` : 'all of them told'}. The chair: ${Object.keys(seen).filter((k) => k.startsWith('told')).map((k) => k.slice(16)).join(', ')}`);
   comb('levers', Object.values(honestLevers.cheats).map((x) => [x.label, x.hint]));
+}
+// a shop that belongs to somebody in one of the families: nobody mistakes him for a baker, and somebody else runs it
+{
+  const h = new SimHost(); h.command({ c: 'new', opts: { seed, path: 'soldier' } } as never); const w = h.w!, z = () => zOf(ctxOf(w)); w.pending = []; me(w).wealth = 50000; w.player.ap = 6;
+  comb('page', h.query({ q: 'ext', page: 'honest' } as never)); const o = offer(z(), 'ho.first', 0); if (!o.subs?.length || o.block) no(`a boss can't buy a shop: ${o.block}`); else {
+    comb('ho.first', [o, perform(ctxOf(w), 'ho.first:0', o.subs[0].key)]); const x = honestOf(w)!; if (isHonest(w) || !x.owner) no('a boss with a shop counts as an honest man'); if (x.shops[0]?.keeper === undefined) no('nobody runs it for him');
+    for (let i = 0; i < 260; i++) { for (const d of w.pending.filter((q) => q.kind.startsWith('v2_h'))) comb(d.kind, [d.title, d.text]); w.pending = []; w.player.talk = undefined; h.step(3); if (dayOn(w)) { byThemselves(ctxOf(w)); close(ctxOf(w)); } }
+    comb('page', h.query({ q: 'ext', page: 'honest' } as never)); console.log(`a boss's shop: ${x.shops.map((s) => `${s.trade}, ${Math.round(s.custom)} homes, ${s.books.at(-1)?.net} a month`).join('; ')}`);
+    x.shops[0].trade = 'ice'; w.day = Math.round((1953.5 - 1900) * 365.25); comb('page', h.query({ q: 'ext', page: 'honest' } as never)); w.player.ap = 9; const t = offer(z(), 'hs.turn', x.shops[0].id); comb('hs.turn', [t, perform(ctxOf(w), t.key, t.subs?.[0]?.key)]); if (x.shops[0].trade === 'ice') no(`it wouldn't turn: ${t.block}`);
+  }
 }
 bad += report(slips); process.exit(bad ? 1 : 0);

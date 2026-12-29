@@ -2,7 +2,7 @@
 // and never goes by its name. There are four kinds, by where the money comes from. What a month comes to is worked out here, from numbers
 // alone, so that anybody who keeps a shop can ask: an honest family, or a crook with a card table behind the oven.
 import { liveIn } from '../../calendar';
-import type { VenueKind } from '../../types';
+import type { SkillKey, VenueKind } from '../../types';
 
 // ---------------------------------------------------------------- what it is like
 
@@ -17,8 +17,35 @@ export const LABELS = {
 } as const;
 export type Label = keyof typeof LABELS;
 
-export interface Way { key: string; label: string; line: string; draw?: number; good?: number; cost?: number; spend?: number }
+/** What it buys comes from one of these, and each has a price of its own that moves (v2/honest/market.ts). */
+export type Goods = 'flour' | 'meat' | 'coffee' | 'drink' | 'cloth' | 'fuel' | 'parts' | 'timber' | 'medicine' | 'electric';
+
+// ---------------------------------------------------------------- what can be added to a month
+
+/** What something adds to a shop. `draw`, `good` and `spend` bring in more people, better work and more from each of them. `save` is less on
+ *  what is sold, `cost` a share of the sales, `reach` more households who could come, `run` dollars a month, and `safe` a bad night. */
+export interface Lift { draw?: number; good?: number; spend?: number; save?: number; cost?: number; reach?: number; run?: number; safe?: number }
+const LIFT: Record<string, keyof Lift> = { d: 'draw', g: 'good', s: 'spend', v: 'save', c: 'cost', h: 'reach', r: 'run' };
+const codes = (t: string) => t.split(' ').filter(Boolean).map((x): [string, number] => [x[0], Number(x.slice(1))]);
+/** What comes of a piece of work: `$` a share of a month's sales, `c` custom, `n` what they say about it, `g` how the hands feel, `k` what
+ *  they've learned, `t` what the trade thinks of him and `i` what the city does. */
+export type Comes = Partial<Record<'$' | 'c' | 'n' | 'g' | 'k' | 't' | 'i', number>>;
+/** One of the three things that a shop grows into, each built on the one before. It opens a piece of work that he can do now and then. */
+export interface Growth { label: string; cost: number; desc: string; lift: Lift; act: string; skill: SkillKey; good: Comes; bad: Comes; won: string; lost: string }
+export const step = (label: string, cost: number, desc: string, lift: string, act: string, skill: SkillKey, good: string, bad: string, won: string, lost: string): Growth => ({
+  label, cost, desc, lift: Object.fromEntries(codes(lift).map(([k, n]) => [LIFT[k], n])), act, skill, good: Object.fromEntries(codes(good)), bad: Object.fromEntries(codes(bad)), won, lost,
+});
+
+export interface Way extends Lift { key: string; label: string; line: string }
 export const way = (key: string, label: string, line: string, o: Partial<Way> = {}): Way => ({ key, label, line, ...o });
+
+// ---------------------------------------------------------------- the big day
+
+/** A job on a big day. The day goes through them in order, and nobody can get ahead of the one before. `fine`: a tired hand spoils it. */
+export interface Job { key: string; label: string; need: number; by: SkillKey | 'craft'; line: string; fine?: boolean }
+export const job = (key: string, label: string, need: number, by: Job['by'], line: string, fine = false): Job => ({ key, label, need, by, line, ...(fine ? { fine } : {}) });
+/** What's wanted, and what they say about it. */
+export interface BigDay { orders: [string, string][]; jobs: Job[] }
 
 // ---------------------------------------------------------------- the sheet
 
@@ -37,10 +64,17 @@ export interface Sheet<K extends string = string> {
   homes: number; spend: number; goods: number; rent: number; hands: number;
   /** What it buys, who makes it worth coming to, and what somebody who works there is down as. */
   stuff: string; hand: string; role: string;
+  /** Where what it buys comes from, in shares that make one. */
+  buys: Partial<Record<Goods, number>>;
   /** Its good months, 1 to 12. */
   best: number[];
   /** Three ways to run it. */
   ways: [Way, Way, Way];
+  /** What it grows into. */
+  steps: [Growth, Growth, Growth];
+  /** What it could be known for. It belongs to whoever thought of it. */
+  marks: [string, string][];
+  day: BigDay;
   /** Other trades that it supplies, so that owning both pays. */
   feeds?: string[];
 }
@@ -77,7 +111,7 @@ export abstract class Shop<K extends string = string> {
   isA(...labels: Label[]): boolean { return this.is.some((x) => labels.includes(x)); }
   wayOf(key: string | undefined): Way { return this.ways.find((x) => x.key === key) ?? this.ways[0]; }
   /** How many households there are room for, and how many hands it takes. */
-  seats(size: 1 | 2 | 3 = 1): number { return this.homes * [1, 1.55, 2.2][size - 1]; }
+  seats(size: 1 | 2 | 3 = 1): number { return this.homes * [1, 1.45, 1.9][size - 1]; }
   needs(size: 1 | 2 | 3 = 1): number { return this.hands + (size - 1) * 2; }
   /** What a month comes to, in 1920's money. */
   month(m: MonthIn): MonthOut {

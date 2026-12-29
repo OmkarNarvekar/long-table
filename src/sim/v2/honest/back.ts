@@ -11,6 +11,7 @@ import { acts, cap, era, isAlive, lim, me, offers, P, pay, raise, yearOf, $, typ
 import { addDraw, addMonth, close, hire, isShut, seats, weather } from './shop';
 import { allGlad, did, honestOf, isHonest, jotShop, named, shopAt, side } from './state';
 import type { ShopV2 } from './types';
+import { addToPage } from './view';
 
 /** A small one takes this much of what a whole place would. */
 const SMALL = 0.24;
@@ -29,7 +30,7 @@ export class Backed extends Kept {
   get racket(): RacketKind | undefined { return this.s.back?.racket; }
   /** Whoever was at the counter: he may not have been there himself. */
   get keeper(): Person | undefined { return [this.s.keeper, ...this.s.hands.map((h) => h.id)].map((id) => P(this.w, id)).find((p): p is Person => isAlive(p) && p.id !== this.w.player.charId); }
-  get full() { return lim(this.s.custom / seats(this.s), 0, 1); }
+  get full() { return lim(this.s.custom / seats(this.w, this.s), 0, 1); }
   get name() { return this.s.name_; }
   get hits(): number[] { return (this.s.hits ??= []); }
   get open() { const b = this.s.back; return !!b && !isShut(this.w, this.s) && (b.rests ?? 0) <= this.w.day; }
@@ -102,12 +103,12 @@ export function backView(z: Z, s: ShopV2) {
     now: b && {
       label: RACKETS[b.racket].behind?.[0] ?? cap(RACKETS[b.racket].label), line: RACKETS[b.racket].behind?.[1] ?? '', earned: b.earned, takes: x.open ? x.kept() : 0, share: o?.name, dark: dark ? Math.ceil((b.rests! - w.day) / 7) : 0,
       heat: Math.round(b.heat), word: b.heat > 55 ? 'Somebody is writing it down' : b.heat > 30 ? 'A policeman has slowed down outside' : b.heat > 12 ? 'People know, and don\'t say' : 'Nobody is looking',
-      hidden: Math.round((1 - x.shows) * 100), cover: pct(x.cover(), 100), brings: pct(x.brings(), seats(s)),
+      hidden: Math.round((1 - x.shows) * 100), cover: pct(x.cover(), 100), brings: pct(x.brings(), seats(w, s)),
     },
   };
 }
 
 export const back: Part = {
   key: 'back',
-  wire: () => { addDraw((w, s) => (s.back || s.hits?.length ? backed(w, s).brings() : [])); addMonth(month); findKept((w) => (isHonest(w) ? honestOf(w)!.shops.filter((s) => s.back).map((s) => backed(w, s)) : [])); },
+  wire: () => { addToPage((z, s) => ({ back: backView(z, s) })); addDraw((w, s) => (s.back || s.hits?.length ? backed(w, s).brings() : [])); addMonth(month); findKept((w) => (isHonest(w) ? honestOf(w)!.shops.filter((s) => s.back).map((s) => backed(w, s)) : [])); },
 };
