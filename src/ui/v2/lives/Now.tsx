@@ -11,12 +11,13 @@ import '../books/books.css';
 import '../bigday/bigday.css';
 import './lives.css';
 import { Morning, Run } from './BankNow';
+import { Strike } from './HallNow';
 
 export interface Now { kind: string; refs: Record<number, PersonRef> }
 /** What every one of them is given: the view, a way to do something, and a way out. */
 export interface Play<V> { v: V & { refs: Record<number, PersonRef> }; go: <R = unknown>(arg: unknown, noise?: string) => Promise<R | undefined>; home: () => Promise<void>; busy: boolean; pace: { current: Pace }; snd: ReactNode }
-const PLAYS: Record<string, (p: Play<never>) => ReactNode> = { morning: Morning as never, run: Run as never };
-const LABEL: Record<string, string> = { morning: 'Tuesday morning', run: 'The day that they came for it' }, TUNE: Record<string, string> = { run: 'press' };
+const PLAYS: Record<string, (p: Play<never>) => ReactNode> = { morning: Morning as never, run: Run as never, strike: Strike as never };
+const LABEL: Record<string, string> = { morning: 'Tuesday morning', run: 'The day that they came for it', strike: 'The strike' }, TUNE: Record<string, string> = { run: 'press' };
 const get = () => sim.query<Now | null>({ q: 'ext', page: 'livingnow' });
 
 export function LivingOverlay() {
@@ -35,4 +36,4 @@ export function LivingOverlay() {
 export { Face, Top };
 export const Paras = ({ t }: { t: string }) => <>{t.split('\n\n').map((x, i) => <p key={i}>{typo(x)}</p>)}</>;
 /** One thing to do, as a button with a line under it. */
-export const Opt = ({ l, h, off, on, act }: { l: ReactNode; h?: ReactNode; off?: boolean; on?: boolean; act: () => void }) => <button className="ct-opt" disabled={off} aria-pressed={on} onClick={act}><b>{l}</b>{h && <small>{h}</small>}</button>;
+export const Opt = ({ l, h, off, on, act }: { l: ReactNode; h?: ReactNode; off?: boolean; on?: boolean; act: () => void }) => <button className="ct-opt" disabled={off} aria-pressed={on} onClick={act}><b>{typeof l === 'string' ? typo(l) : l}</b>{h && <small>{typeof h === 'string' ? typo(h) : h}</small>}</button>;

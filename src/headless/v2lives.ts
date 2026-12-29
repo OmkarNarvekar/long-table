@@ -6,6 +6,8 @@ import { BANK, openMorning, owedTo } from '../sim/v2/lives/bank/bank';
 import { alone, odds, openRun } from '../sim/v2/lives/bank/run';
 import { SHOWS } from '../sim/v2/lives/bank/data/topics';
 import { FIRM, left, canSpend, hardPrice, newSite, priceOf } from '../sim/v2/lives/build/build';
+import { HALL, soup, works } from '../sim/v2/lives/hall/hall';
+import { openStrike } from '../sim/v2/lives/hall/strike';
 import { REASONS } from '../sim/v2/lives/build/data/reasons';
 import type { BankV2, RunV2 } from '../sim/v2/lives/bank/types';
 
@@ -44,4 +46,18 @@ if (want('build')) {
   };
   run('kitchen', false); run('money', false); run('quiet', true); void P;
 }
+if (want('hall')) {
+  const how: Record<string, (v: NonNullable<ReturnType<typeof HALL.now>>, r: Rig) => string> = { first: (v) => (v.offer ? 'take' : 'friday'), stubborn: () => 'friday', reads: (v) => (!v.offer ? 'friday' : v.nature === 'As poor as you are' ? 'take' : v.offer.pay >= 80 && (v.weeks < 2 || v.share < 75) ? 'take' : v.weeks < 1 || v.share < 62 ? 'take' : 'friday') };
+  const r = rig(1924, 55, 'hall', 'v2_l_'), b = HALL.of(r.w)!; r.page('living');
+  for (const [k, f] of Object.entries(how)) {
+    const ends: Record<string, number> = {}; let got = 0, weeks = 0; const N = 24; for (let i = 0; i < N; i++) {
+      r.fresh(); b.works = []; b.name = 25; let x = works(r.c, b); for (let g = 0; g < 9 && !x; g++) x = works(r.c, b); if (!x) continue; x.nature = ['proud', 'careful', 'poor', 'backed'][i % 4]; x.strikes = 1; b.tin = soup(r.w, x) * 5; openStrike(r.c, b, x, ['pay', 'hours', 'safe', 'name'][(i >> 2) % 4]); const s = b.now!;
+      for (let g = 0; g < 16 && !s.end; g++) { const v = HALL.now({ c: r.c, w: r.w } as never, b)!; r.words('strike', v); if (v.blow) { const o = v.blow.opts.filter((q) => !q.off); r.words('blow', HALL.press(r.c, b, { do: 'blow', key: o[(i + g) % o.length].key })); if (s.end) break; }
+        if (k !== 'first') { const v2 = HALL.now({ c: r.c, w: r.w } as never, b)!; for (const l of v2.leads.filter((q) => q.out).sort((a, z) => a.nerve - z.nerve).slice(0, 3)) r.words('visit', HALL.press(r.c, b, { do: 'visit', id: l.id })); r.words('meet', HALL.press(r.c, b, { do: 'meet', key: k === 'stubborn' ? ['why', 'lie', 'soon'][g % 3] : g === 0 ? 'why' : v2.weeks > 2.5 ? 'tin' : 'why' })); if (v2.weeks < 3) HALL.press(r.c, b, { do: 'soup', key: 'half' }); }
+        HALL.press(r.c, b, { do: s.end ? 'home' : f(HALL.now({ c: r.c, w: r.w } as never, b)!, r) }); if (s.end) break; }
+      if (s.end) { ends[s.end.k] = (ends[s.end.k] ?? 0) + 1; got += s.end.k === 'won' ? 1 : s.end.k === 'met' ? (s.offer?.pay ?? 0) : 0; weeks += s.week; r.words('end', s.end); } b.now = undefined; }
+    console.log(`  strikes, ${k}: ${Object.entries(ends).map(([q, n]) => `${q} ${n}`).join(', ')}; got ${(got / N).toFixed(2)}, ${(weeks / N).toFixed(1)} weeks`); (r as unknown as Record<string, number>)[k] = got / N; }
+  const g = r as unknown as Record<string, number>; if (g.reads <= g.first || g.reads <= g.stubborn) r.no('reading him ought to be worth more than taking the first offer, or never taking one'); if (!r.well('the hall')) bad++;
+}
+if (want('hallyears')) { const r = rig(1920, 12, 'hall', 'v2_l_'), b = HALL.of(r.w)!; r.months(96, () => { if (b.who !== me(r.w).id) return; r.act('ha.stamps'); r.act('ha.sing'); for (const x of b.works.filter((q) => !q.shut)) { r.act('ha.talk', x.n); r.act('ha.look', x.n); if (b.tin > soup(r.w, x) * 5) r.act('ha.strike', x.n, ['pay', 'hours', 'safe', 'name'].find((k) => !x.terms.includes(k))); if (b.now) HALL.alone(r.c, b); } }); console.log(`  eight years: name ${b.name.toFixed(0)}, tin ${b.tin.toFixed(0)}, won ${b.won}, lost ${b.lost}, pocket ${me(r.w).wealth.toFixed(0)}`); r.page('living'); if (!r.well('years of the hall')) bad++; }
 console.log(bad ? 'NOT RIGHT' : 'the honest trades: all right'); process.exit(bad ? 1 : 0);

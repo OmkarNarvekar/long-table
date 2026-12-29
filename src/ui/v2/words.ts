@@ -300,6 +300,15 @@ export const WORDS = {
   bdstate: w('What state it\'s in', 'Every building gets worse by itself, slowly, and faster if something was left out of it. The rent goes with it.'),
   bdsaved: w('What you left out', 'Only you and the foreman know. You can still open the walls and put it in. It costs about half as much again as it would have done.'),
   bdowes: w('You owe the bank', 'They lend against what you\'ve already built, and what people say about you. They want about nine in the hundred, by the year. If you owe much more than you\'re good for, they\'ll take a building.'),
+  hatin: w('The tin', 'What there is to feed everybody with when nobody\'s being paid. The dues go into it. If it\'s empty on a Friday, everybody hears that it\'s empty.'),
+  hadues: w('Dues', 'A few cents a week, from everybody who works at a place that has signed with you.'),
+  hasore: w('How angry they are', 'Under forty, they\'d be back in by Wednesday. It goes up by itself in a bad place, and faster if you stand at the gate and ask them about it.'),
+  hasoup: w('Weeks of soup', 'How long you could feed all of them. Most owners can stand it for six to nine weeks, and a poor one for four.'),
+  haleads: w('Who the others listen to', 'If one of these goes in, everybody behind them goes in as well, and it frightens the rest.'),
+  haout: w('Still out', 'How many are still standing there, of all the ones who work there. If it goes under about half, it\'s over.'),
+  haevenings: w('Your evenings', 'Three a week. An hour in somebody\'s kitchen keeps them there for about two weeks more. Go and see the ones with a short bar and a lot of people behind them.'),
+  hathursday: w('The meeting', 'You can say one thing to all of them each week. The truth about the tin is best while there\'s plenty in it. Saying that he\'s nearly finished is best when he is.'),
+  hasoupnow: w('Soup', 'What you give out on Friday. Hungry people lose their nerve faster, every week, and it doesn\'t come back while it lasts.'),
 } as const;
 export type WordKey = keyof typeof WORDS;
 Object.assign(GLOSSARY, WORDS);

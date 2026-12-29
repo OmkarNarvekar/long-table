@@ -4,6 +4,7 @@ import { Loading, typo, useNav } from '../../components';
 import { Gauge, Log, usePage, W } from '../bits';
 import { BankPage } from './Bank';
 import { BuildPage } from './Build';
+import { HallPage } from './Hall';
 import '../court/court.css';
 import '../books/books.css';
 import './lives.css';
@@ -11,7 +12,7 @@ import './lives.css';
 export interface Head { life: string; label: string; line: string; next?: string; name: number; log: { d: number; t: string }[] }
 /** A page of a life, as the sim sends it. */
 export type PageOf<F extends (...a: never[]) => unknown> = NonNullable<ReturnType<F>> & Head & { refs: Record<number, import('../../../sim/viewtypes').PersonRef> };
-const PAGES: Record<string, (p: { v: never }) => ReactNode> = { bank: BankPage as never, build: BuildPage as never };
+const PAGES: Record<string, (p: { v: never }) => ReactNode> = { bank: BankPage as never, build: BuildPage as never, hall: HallPage as never };
 export function ToTheWork() { const nav = useNav(); useEffect(() => nav.go('living'), []); return <Loading what="Finding your hat" />; }
 
 export function V2Living() {
