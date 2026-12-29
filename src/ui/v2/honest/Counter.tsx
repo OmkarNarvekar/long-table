@@ -22,6 +22,7 @@ export function Shops({ v }: { v: V }) {
   return (
     <section className="v2-shop">
       {v.shops.length > 1 && <div className="hs-row" role="tablist" aria-label="Which shop">{v.shops.map((x) => <button key={x.id} role="tab" aria-selected={x === s} onClick={() => setAt(String(x.id))}><b>{x.name}</b><span className={x.next < 0 ? 'blood' : ''}>{x.shut ? 'Shut' : `${money(x.next)} a month`}</span></button>)}</div>}
+      <Acts list={v.all} refs={v.refs} art="table" />
       <div className="tab-label"><span>{s.trade.replace(/^An? /, '').toUpperCase()}, {s.hood.toUpperCase()}</span><span>since {s.since}</span></div>
       <p className="ink2"><Hover tip={<><h5>{typo(s.way)}</h5><div>{typo(s.wayLine)}</div></>}>{typo(s.way)}</Hover>. {s.size}{s.owned ? ', and you own the walls' : ''}. {s.shut > 0 && <b>Shut for {count(s.shut, 'more week', 'more weeks')}.</b>}</p>
       {s.ending && <p className="notice"><W k="hsending">{typo(s.ending)}</W>.</p>}
@@ -29,6 +30,9 @@ export function Shops({ v }: { v: V }) {
         <Gauge label={<W k="households">Who buys here</W>} n={(s.custom / Math.max(1, s.seats)) * 100} word={`${s.custom} households, of ${s.seats} who could. ${s.heading}.`} />
         <Gauge label={<W k="shopname">What they say about it</W>} n={s.fame} word={s.fameWord} />
       </div>
+      {s.order && <div className="hs-order"><p>{v.refs[s.order.who] && <PersonLink p={v.refs[s.order.who]} />} runs it for you. <W k="hsorder">{s.order.label}</W>. <span className="small muted">{s.order.word}.{s.order.till > 0 ? <> {money(s.order.till)} <W k="hstill">put by</W>.</> : null}</span></p>
+        {s.order.done.length > 0 && <Log rows={s.order.done.map((x) => ({ d: x.d, t: `${x.t}.` }))} />}</div>}
+      <Acts list={s.acts.mind} refs={v.refs} art="door" />
       <Tabs label={s.name} on={on} set={setPart} list={parts} />
       {on === 'books' && <Books v={v} s={s} />}
       {on === 'people' && <People v={v} s={s} />}

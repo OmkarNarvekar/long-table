@@ -15,3 +15,4 @@
 .hs-goods { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px 22px; margin: 8px 0; } .hs-goods .t { display: flex; justify-content: space-between; } .hs-goods .blood { color: var(--blood); }
 .hs-line { display: block; width: 100%; height: auto; margin: 4px 0; } .hs-line polyline { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; } .hs-line .usual { stroke: var(--rule-2); stroke-width: 1; } .hs-line circle { fill: var(--ink); } .hs-line polyline.dear { stroke: var(--blood); } .hs-line circle.dear { fill: var(--blood); }
 .hs-news { display: flex; gap: 9px; padding: 7px 0; border-bottom: 1px solid var(--rule); } .hs-news > svg { flex: none; }
+.hs-order { border-left: 3px solid var(--ink); padding: 2px 0 2px 10px; margin: 10px 0; } .hs-order p { margin: 0 0 4px; } .hs-order .v2-log { font-size: 14.5px; margin: 0; }
