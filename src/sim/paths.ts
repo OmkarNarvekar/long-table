@@ -227,6 +227,7 @@ const BUILD: Record<PathKey, Builder> = {
     // the bride: the capo's own daughter
     const bride = makePerson(c, { sex: 'f', age: rng.int(19, 22), heritage: capo?.heritage ?? s.heritage, houseId: capo?.houseId ?? h.id, last: capo?.last, hood, tier: 'full', role: 'homemaker', father: capo?.id, mother: capo ? P(w, capo.spouse)?.id : undefined });
     marry(c, hero, bride);
+    hero.wedOn = bride.wedOn = w.day - 21;
     knit(c, [hero, bride, father, mother], out ? members(w, out) : [], 0.12);
     if (capo && out) {
       hero.capo = capo.id;

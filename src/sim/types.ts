@@ -126,6 +126,8 @@ export interface Person {
   turns?: string[];
   ambition: Ambition;
   fear: FearKind;
+  /** The day of his wedding, for the picture on the piano. */
+  wedOn?: number;
   father?: number; mother?: number; spouse?: number; exSpouses?: number[];
   children: number[];
   mentor?: number;

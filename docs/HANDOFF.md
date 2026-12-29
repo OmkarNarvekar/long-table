@@ -60,6 +60,8 @@ A crisis is always delivered, whatever it says, so word a crisis for anybody. Te
 
 **A screen.** Add the key to the `Screen` union in `ui/components.tsx`, a file in `ui/screens/`, a NAV entry and a `{screen === 'x' && <XScreen />}` line in `ui/App.tsx`. Its data is a `Query` in `sim/host.ts` answered by a function in `sim/view*.ts` with its shape in `viewtypes.ts`; the screen reads it with `useQuery({ q: '...' })`. Writes are `Command`s sent with `sim.command({ c: '...' })`. The UI has no automated test: build and look (Playwright and Chromium are preinstalled). A panel that opens over a page (`.veil`) goes inside `<Sheet>` (`ui/components.tsx`): left inside the page, the page's own animation holds it and it opens out of sight. A long one keeps its content in `.plan-body`, which scrolls, and its buttons in `.plan-foot`, which stays in view.
 
+**A portrait.** `ui/portrait.tsx` draws a `FaceView` (`sim/face.ts`). The look on the face is `mood` (`moodOf`: feelings about the player at intel 2 and up, the visible temper otherwise) and its shape is a row in `LOOK`. Where the picture came from is `frame` (`frameOf`). Rooms, cigars and frames are drawn only at 128 px and up; pass `live` when the person is in front of the player, which leaves off the room and the frame. A new mood or frame also needs its words in `LOOKS` or `FRAMES` (`ui/components.tsx`), which feed the hover helpers. Look at the sheet: `npx tsx src/headless/gallery.tsx out.html`.
+
 **A cheat.** Add a variant to `CheatCmd` and handle it in `runCheat` (`cheats.ts`). For the console add its verb in `parseConsole` and a line in `CONSOLE_HELP`; for a button, `ui/screens/BackRoom.tsx`. Check: `npm run check:backroom` pulls every lever.
 
 **A career step.** `step(w, p, kind, what, why, { rank, of, sly })` in `sim/career.ts`, called where a rise, a fall or an office is decided, with the reason the game really used (never one made up afterwards). Put quiet work (schemers.ts) in `sly`, not in `why`: `careerview.ts` shows it only at intel 3 or once a ploy has come out. Old saves have no steps; `careerRows` works what it can from `joined`, `career` and seat history and marks the rest "not written down". Check: `npm run check:careers`.
@@ -158,7 +160,7 @@ Outside ties live in `prison/data/outside.ts`: `orders` (visiting room only) sen
 - Rank comes before standing. Nobody jumps to boss on standing alone, and each rank promotes its own replacement (the consigliere and underboss choose theirs; a new capo comes from the high-standing senior associates).
 - A letter never goes away until an option is clicked.
 - Stories must not make the city more violent. The 20-world baseline before the Threads layer was about 380 murders per century (range 270 to 520, bar 600) and about 39 wars.
-- Names are final. Portraits wait until the owner says go.
+- Names are final.
 - The owner does not use git. Do the git work, and explain approvals plainly: the green "Merge pull request" button, then "Confirm merge".
 
 ## 4. State of play, 16 December 2026
@@ -167,7 +169,6 @@ Outside ties live in `prison/data/outside.ts`: `orders` (visiting room only) sen
 - Open: PR #5, "The economy, varied work, work across the city, and stories that run for months", on branch `claude/project-thread-ktwyyr`. It holds the economy pass, varied jobs, work from across the city (reach falls with distance; rival ground is a risk), the Threads layer and its page (key T), schemes made visible, the trims that stopped stories inflating violence, and these docs. Until it is merged, `main` has none of it.
 - Preview: a private artifact, slug `73313bb4-7dd0-4fc0-a129-82375ca2951a` (https://claude.ai/artifact/FE21daZwQeRhm9aqpS86XK), built from the game code at `f0f25cc`. To republish: `npm run build`, copy `dist/index.html` under `/home/user/` (files under `/tmp` cannot be attached), read the live version with `get_artifact`, then `publish_files` with that slug, `base_version`, `mode: "patch"` and a label, and confirm the size with `list_files`.
 - Last numbers (five worlds of 100 years, code at `f0f25cc`): all 42 criteria pass; murders 240 to 493 (mean 387); wars 18 to 57 (mean 38); a month's tick 44 to 63 ms against a bar of 65.
-- Parked: portraits (work in progress at `/mnt/project-files/portraits-wip/` and in the git stash "portraits wip").
 - Open items:
   - Richer weddings and births (its own PR when asked).
   - More civilian shops.

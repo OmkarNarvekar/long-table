@@ -116,6 +116,7 @@ function newHolder(c: Ctx, s: Seat, opts: { honest?: boolean } = {}): Person {
   if (s.kind !== 'priest' && s.kind !== 'bishop' && rng.chance(0.85)) {
     const sp = makePerson(c, { sex: female ? 'm' : 'f', age: Math.max(25, a - rng.int(-2, 7)), heritage: her, houseId: house.id, last: house.name, hood, tier: 'light', role: female ? 'clerk' : 'homemaker' });
     marry(c, female ? sp : p, female ? p : sp);
+    p.wedOn = sp.wedOn = w.day;
     const kids = rng.int(0, 3);
     for (let i = 0; i < kids; i++) {
       const ka = a - rng.int(22, 38);

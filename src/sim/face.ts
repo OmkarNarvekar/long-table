@@ -11,7 +11,7 @@
 // Nothing here is saved: the genes are worked out from the family tree each time, the same way every time.
 import { yearOf } from './calendar';
 import type { Heritage, Person, World } from './types';
-import { age, has, isInside, P } from './world';
+import { age, getRel, has, hatredOf, isInside, P } from './world';
 
 import { GENES, GI, type GeneKey } from './facegenes';
 export { GENES, GI, type GeneKey };
@@ -20,6 +20,11 @@ export { GENES, GI, type GeneKey };
 export type Dress = 'boss' | 'suit' | 'sport' | 'street' | 'work' | 'uniform' | 'priest' | 'agent' | 'detective' | 'press' | 'clerk' | 'robe' | 'prison'
   | 'child' | 'lady' | 'plain' | 'office';
 
+/** The look on a face: what a person feels about the player where the player would know it, or how the face sits at rest. */
+export type Mood = 'calm' | 'easy' | 'warm' | 'respect' | 'wary' | 'uneasy' | 'afraid' | 'contempt' | 'hard' | 'sly' | 'haughty' | 'angry' | 'hate' | 'grief';
+/** Where the picture came from. None: he sat for it. */
+export type Frame = 'mugshot' | 'wedding' | 'press' | 'funeral';
+
 /** Everything the portrait needs, and nothing it does not. Small: it travels with every reference to a person. */
 export interface FaceView {
   g: number[];      // the genes, 0 to 99
@@ -27,6 +32,9 @@ export interface FaceView {
   style: number;    // the year this person's taste stopped moving with the times
   dress: Dress;
   wear: number;     // years the life has added to the face
+  mood?: Mood;      // the look on the face
+  toYou?: boolean;  // the look is meant for the player, and not only how the face sits
+  frame?: Frame;    // where the picture came from
   marks: string[];  // scar, nose, glasses, stubble, gaunt, heavy, inside, mourning, pearls, pocket, cross, hiding, fresh (a recent beating)
 }
 
@@ -216,4 +224,47 @@ export function likeness(w: World, p: Person): string | undefined {
   const He = p.sex === 'm' ? 'He' : 'She';
   const has_ = p.died !== undefined ? 'had' : 'has';
   return `${He} ${has_} ${p.sex === 'm' ? 'his' : 'her'} ${said.join(` and ${p.sex === 'm' ? 'his' : 'her'} `)}.`;
+}
+
+/** The look on a face, as the player sees it. Feelings show only where the player knows them (level 2 of what is known
+ *  about a person, the same as on the page about him); short of that, only the temper that everybody can see. */
+export function moodOf(w: World, p: Person, lvl: number, traits: string[]): { mood: Mood; toYou: boolean } {
+  const rest = (): Mood => {
+    const t = (...ks: string[]) => ks.some((k) => traits.includes(k));
+    if (t('cruel', 'hotblooded', 'vindictive')) return 'hard';
+    if (t('paranoid', 'shy', 'coward')) return 'uneasy';
+    if (t('twofaced', 'smooth')) return 'sly';
+    if (t('proud')) return 'haughty';
+    if (t('generous', 'merciful', 'forgiving', 'trusting', 'content')) return 'easy';
+    return 'calm';
+  };
+  const you = w.player.charId;
+  if (p.died !== undefined || p.id === you || lvl < 2) return { mood: rest(), toYou: false };
+  const r = getRel(w, p.id, you);
+  if (r) {
+    const h = hatredOf(r), f = r.f;
+    const m: Mood | undefined = p.vendetta?.target === you || h >= 60 ? 'hate'
+      : f.fear >= 30 && f.fear > h ? 'afraid'
+      : h >= 22 ? 'angry'
+      : f.affection >= 30 ? 'warm'
+      : f.respect <= -12 ? 'contempt'
+      : f.affection <= -10 || f.trust <= -12 || f.fear >= 15 ? 'wary'
+      : f.respect >= 30 ? 'respect'
+      : f.affection >= 12 ? 'easy' : undefined;
+    if (m) return { mood: m, toYou: true };
+  }
+  const sp = P(w, p.spouse);
+  if (sp?.died !== undefined && w.day - sp.died < 400) return { mood: 'grief', toYou: false };
+  return { mood: rest(), toYou: false };
+}
+
+const PUBLIC_ROLES = new Set(['politician', 'judge', 'prosecutor', 'bishop', 'captain', 'editor', 'official']);
+/** Where the player's picture of him came from: the card from his funeral, the police, the wedding, the newspaper. */
+export function frameOf(w: World, p: Person, lvl: number): Frame | undefined {
+  if (p.died !== undefined) return 'funeral';
+  if (p.id === w.player.charId) return undefined;
+  if (lvl < 2 && ((isInside(w, p) && p.away === undefined) || has(p, 'didtime'))) return 'mugshot';
+  if (p.wedOn !== undefined && w.day - p.wedOn < 365) return 'wedding';
+  if (lvl < 2 && (PUBLIC_ROLES.has(p.role) || p.rank === 'boss')) return 'press';
+  return undefined;
 }
