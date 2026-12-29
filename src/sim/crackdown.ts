@@ -21,6 +21,7 @@ import { die } from './life';
 import { failedHit, murder } from './acts';
 import { releaseFromPrison, sendToPrison } from './prison';
 import { SHUT, shutShare } from './force/kit';
+import { isA } from './data/rackets';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const me = (w: World) => w.people[w.player.charId];
@@ -156,7 +157,7 @@ function pickLead(c: Ctx, o: Outfit, level: 'city' | 'federal'): { lead: Person;
 function reasonFor(c: Ctx, o: Outfit): string {
   const { w, rng } = c;
   const law = ensureLaw(w);
-  const narc = w.venues.some((v) => v.owner === o.id && v.racket === 'narcotics');
+  const narc = w.venues.some((v) => v.owner === o.id && isA(v.racket, 'drugs'));
   const war = w.wars.some((x) => !x.ended && (x.a === o.id || x.b === o.id));
   const opts: string[] = ['a grand jury report on the rackets that the papers printed in full'];
   if (narc) opts.push(`heroin in the schoolyards of ${w.hoods[o.turf[0] ?? 0]?.name ?? 'the city'}`);

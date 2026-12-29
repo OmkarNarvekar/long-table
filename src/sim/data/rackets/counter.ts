@@ -4,6 +4,7 @@ import { Counter } from './kit';
 export const numbers = new Counter({
   key: 'numbers', label: 'the numbers', from: 1920, to: 2019,
   blurb: 'A penny on three digits from the racing handle. Cash-heavy and loved on the block.',
+  is: ['gambling', 'tables'], uses: ['wire', 'press'], minds: ['books', 'eyes'], starter: true,
   hosts: ['candy_store', 'bakery', 'social_club', 'storefront', 'bar'],
   income: 320, heat: 0.5, street: 1, standing: 0.6,
   taste: { syndicate: 1.8, gang: 1.8 },
@@ -22,6 +23,7 @@ export const numbers = new Counter({
 export const loansharking = new Counter({
   key: 'loansharking', label: 'loansharking', from: 1920, to: 2019,
   blurb: 'Six for five, by Friday. Every debtor is an asset, a recruit or an informant.',
+  is: ['lending'], uses: ['private', 'wire', 'band'], minds: ['muscle', 'books'],
   hosts: ['social_club', 'bar', 'storefront', 'restaurant'],
   income: 290, heat: 0.7, street: -1, standing: -1, rough: true,
   season: { up: [0, 1, 11], down: [4, 5, 6], n: 0.14, line: 'The presents were bought in December. The money is borrowed in January.' },
@@ -39,6 +41,7 @@ export const loansharking = new Counter({
 export const protection = new Counter({
   key: 'protection', label: 'protection', from: 1920, to: 2019,
   blurb: 'The envelope by the register. Squeeze too hard and the street turns.',
+  is: [], minds: ['muscle', 'eyes'],
   hosts: ['restaurant', 'bakery', 'bar', 'storefront', 'candy_store', 'laundromat'],
   income: 200, heat: 1.2, street: -2, standing: -1.5, rough: true,
   taste: { crew: 1.6, gang: 1.8 },
@@ -57,6 +60,7 @@ export const protection = new Counter({
 export const gambling = new Counter({
   key: 'gambling', label: 'gambling', from: 1920, to: 2019,
   blurb: 'Card rooms, dice, the book on the horses.',
+  is: ['gambling', 'tables'], unions: ['hotels'], uses: ['private', 'wire', 'tournament', 'band'], minds: ['talker', 'mechanic'],
   hosts: ['social_club', 'bar', 'nightclub', 'track'],
   income: 480, heat: 1.3, street: 0, standing: 0, sporting: true,
   taste: { syndicate: 1.8 },
@@ -75,6 +79,7 @@ export const gambling = new Counter({
 export const vending = new Counter({
   key: 'vending', label: 'jukeboxes and vending machines', from: 1934, to: 2019,
   blurb: 'Every bar on the avenue takes our jukebox and our cigarette machine, and our man counts the coins.',
+  is: [], uses: ['band'], minds: ['talker'],
   hosts: ['bar', 'restaurant', 'candy_store', 'social_club', 'laundromat'],
   income: 280, heat: 0.4, street: 0, standing: 1,
   season: { up: [5, 6, 7], down: [0, 1, 2], n: 0.1, line: 'Long evenings and cold drinks.' },
@@ -92,6 +97,7 @@ export const vending = new Counter({
 export const afterhours = new Counter({
   key: 'afterhours', label: 'an after-hours club', from: 1934, to: 2019,
   blurb: 'When the bars close at four, the door on the side opens.',
+  is: ['drink', 'tables'], uses: ['private', 'tournament', 'band'], minds: ['talker'],
   hosts: ['nightclub', 'social_club', 'bar', 'storefront'],
   income: 430, heat: 1.1, street: 0, standing: 0.3, sporting: true,
   season: { up: [10, 11, 4], down: [0, 1, 7], n: 0.15, line: 'December drinks. January is sorry about it.' },
@@ -109,6 +115,7 @@ export const afterhours = new Counter({
 export const parking = new Counter({
   key: 'parking', label: 'parking garages and lots', from: 1950, to: 2019,
   blurb: 'A cash business where nobody counts the cars. The cleanest money the family makes.',
+  is: ['building'], minds: ['wheelman'],
   hosts: ['garage', 'yard'],
   income: 300, heat: 0.2, street: 0, clean: true, standing: 1.2,
   season: { up: [10, 11, 5], down: [0, 1, 7], n: 0.1, line: 'Shoppers and shows.' },
@@ -126,6 +133,7 @@ export const parking = new Counter({
 export const bookmaking = new Counter({
   key: 'bookmaking', label: 'a sports book', from: 1920, to: 2019,
   blurb: 'A wire room in the back: the fights, the races, and later every game on the radio.',
+  is: ['gambling', 'tables'], uses: ['private', 'wire', 'press', 'tournament'], minds: ['books'],
   hosts: ['storefront', 'social_club', 'candy_store', 'bar'],
   income: 420, heat: 0.9, street: 0, standing: 0.4, sporting: true,
   season: { up: [8, 9, 10], down: [1, 2, 6], n: 0.14, line: 'The big games are in the autumn, and nobody bets in February.' },

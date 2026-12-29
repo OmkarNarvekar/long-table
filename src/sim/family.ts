@@ -26,6 +26,7 @@ import { closeBook } from './warbook';
 import { startScheme } from './schemes';
 import { bloodBackers, giveWay } from './heirs';
 import { bossHearsOf, courtViaThread } from './threads/courting';
+import { isA } from './data/rackets';
 
 // ---------------------------------------------------------------- names and strength
 
@@ -629,7 +630,7 @@ export function answerDemand(c: Ctx, o: Outfit, f: Faction, answer: string): str
         break;
       }
       case 'narcotics': o.narcotics = true; break;
-      case 'no_narcotics': o.narcotics = false; for (const v of venuesOf(w, o)) if (v.racket === 'narcotics') v.racket = undefined; break;
+      case 'no_narcotics': o.narcotics = false; for (const v of venuesOf(w, o)) if (isA(v.racket, 'drugs')) v.racket = undefined; break;
       case 'step_aside': {
         stepAside(c, o, boss, leader);
         endFaction(w, f, 'conceded');
