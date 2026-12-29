@@ -2,12 +2,11 @@
 // reason to keep that to himself, except from the man above him. They ask for the crew by name when they want something done, and
 // that alone can carry it up, with no corner and no fame. It all rests on them, though. If one of them dies, what he thought dies too.
 import { JOB, JOBS } from '../data/jobs';
-import { evOpt as opt, registerSpecs } from '../events';
-import { groundOf, labelOf, liveDef, makeJob, placeFit } from '../jobs';
+import { groundOf, liveDef, makeJob, placeFit } from '../jobs';
 import { He, he, nm } from '../text';
 import { remember } from '../world';
 import type { Job, Outfit } from '../types';
-import { ASKED_WELL, CALLED, PASSED, READ, REFUSED, ROTTEN, SOUND } from './data/regard';
+import { ASKED_WELL, CALLED, PASSED, READ, ROTTEN, SOUND } from './data/regard';
 import { NIGHT } from './data/craft';
 import { craftOf, hardness, kindOf } from './craft';
 import { jobMade, work } from './heard';
@@ -57,31 +56,16 @@ export function read(c: Ctx, job: Job, o: { came: boolean; clean: boolean; noise
 
 const X = (x: Record<string, unknown>, k: string) => Number(x[k]);
 const wants = (w: World, line: NightKind, hood: number) => JOBS.filter((d) => !d.war && !d.months && !d.narcotics && d.pay[1] >= 900 && kindOf(d) === line && hardness(d) >= 34 && liveDef(w, d, mine(w)) && placeFit(w, d, hood, mine(w)) > 0);
-const haggles = (w: World, n: number) => lim(0.2 + n / 130 + (skill(me(w), 'presence') - 8) * 0.03, 0.08, 0.92);
+export const haggles = (w: World, n: number) => lim(0.2 + n / 130 + (skill(me(w), 'presence') - 8) * 0.03, 0.08, 0.92);
 export function asking(c: Ctx, r: Rate): boolean {
   const { w, rng } = c, p = w.people[r.who], hood = rng.pick(w.hoods.filter((h) => wants(w, r.line, h.id).length)); if (!hood) return false;
   const def = rng.weighted(wants(w, r.line, hood.id), (d) => 1 + hardness(d) / 30); if (!def) return false; const rotten = rng.chance(0.24);
   raise(c, 'v2_asked', { by: p.id, def: def.key, hood: hood.id, line: r.line, rotten: rotten ? 1 : 0, clue: anew(c, rotten ? 'v2:rotten' : 'v2:sound', rotten ? ROTTEN : SOUND), pay: 1.5 }); return true;
 }
 /** It goes on the list, with his name on it. */
-function take(c: Ctx, x: Record<string, unknown>, mult: number): Job {
+export function take(c: Ctx, x: Record<string, unknown>, mult: number): Job {
   const { w } = c, def = JOB[String(x.def)], j = makeJob(c, def, me(w), X(x, 'hood'), 'tip', X(x, 'by')); jobMade(c, j); (w.jobs ??= []).includes(j) || w.jobs!.push(j);
   j.payMod = (j.payMod ?? 1) * mult; j.expires = w.day + 60; const f = work(w).faces[j.id]; if (f) { f.asked = { by: X(x, 'by'), rotten: !!x.rotten }; f.by = X(x, 'by'); f.want = undefined; } if (x.rotten) j.mod = (j.mod ?? 0) - 0.14; return j;
-}
-function wire() {
-  registerSpecs({
-    v2_asked: {
-      title: (c, x) => `${c.w.people[X(x, 'by')]?.last ?? 'Somebody'} asked for you`,
-      text: (c, x) => { const { w } = c, p = w.people[X(x, 'by')], o = p.outfitId === null ? undefined : w.outfits[p.outfitId], d = JOB[String(x.def)], y = work(w); return `${nm(p)}${o ? `, who's with ${o.name},` : ''} doesn't come to your street. ${He(p)} sent a boy, with an address, and it was a table at the back.\n\n"I'm told that you're ${y.called ? `the ones they call ${y.called}` : 'the ones for this'}," ${he(p)} said. "${d.label}, in ${w.hoods[X(x, 'hood')].name}. I'll see that it's worth half as much again. I'd want it done so that nobody knows it was anybody."\n\n${String(x.clue).replace(/^He\b/, He(p)).replace(/\bhe\b/g, he(p))}`; },
-      options: (c, x) => { const { w } = c, r = rates(w).find((q) => q.who === X(x, 'by')); return [opt('yes', '"It\'ll be done."', 'It goes on your list, for two months.'), opt('price', '"It\'ll be done, for twice what it\'s worth."', haggles(w, r?.n ?? 0) > 0.55 ? 'You\'re worth it, and they know.' : 'It\'s a lot to ask, from a chair at the back.'), opt('no', '"Not this one."', 'Saying no to the wrong job is part of the work. Saying no to the right one isn\'t.')]; }, auto: () => 'yes',
-      resolve: (c, x, k) => {
-        const { w, rng } = c, p = w.people[X(x, 'by')], line = String(x.line) as NightKind, r = rates(w).find((q) => q.who === p.id); if (!isAlive(p)) return 'By the time that you had an answer there was nobody at the table.';
-        if (k === 'no') { if (x.rotten) { rate(w, p, 9, line, REFUSED); return `${nm(p)} was quiet, and let you go. The ones who took it were all in the paper by the end of the month, in a row, with numbers. ${He(p)} has told somebody that you saw it.`; } rate(w, p, -3, line, ''); return `"As you like," said ${nm(p)}. ${He(p)} finished ${p.sex === 'f' ? 'her' : 'his'} soup. ${He(p)} won't ask twice about the same thing.`; }
-        if (k === 'price' && !rng.chance(haggles(w, r?.n ?? 0))) { rate(w, p, -4, line, ''); return `${nm(p)} laughed, and got up, and paid for your coffee. "I'll tell them you asked," ${he(p)} said.`; }
-        const j = take(c, x, k === 'price' ? 2 : 1.5); return `${nm(p)} nodded, and that was all of it. “${labelOf(j)}” is on your list. ${k === 'price' ? `${He(p)} didn't even blink at the price. You ought to have asked for more.` : `${He(p)} left first, and you sat there for ten minutes, as you'd been told.`}`;
-      },
-    },
-  });
 }
 function month(c: Ctx) {
   const { w, rng } = c, x = work(w), us = mine(w); if (!isAlive(me(w)) || w.player.auto || !x.rates?.length) return;
@@ -117,4 +101,4 @@ export function regardView(z: Z) {
     regard: regardOf(w), called: x.called, acts: offers(z, 0, 'rg.speak'),
   };
 }
-export const regard: Part = { key: 'regard', wire, month, keep: (w) => (v2(w).work?.rates ?? []).map((r) => r.who) };
+export const regard: Part = { key: 'regard', month, keep: (w) => (v2(w).work?.rates ?? []).map((r) => r.who) };
