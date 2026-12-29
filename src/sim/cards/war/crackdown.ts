@@ -199,7 +199,7 @@ const raided = letter('cd_raid', {
 
 const squeeze = letter('cd_squeeze', {
   formula: EVENT, stamp: CRACK, art: 'street',
-  cast: { cd: given(), capo: new Over('capo', { anywhere: true }) },
+  cast: { cd: given(), capo: new Over('capo', { anywhere: true, optional: true }) },
   title: 'Two men in grey suits',
   words: `Two men in grey suits and brown shoes stopped you outside [a mother living? your mother's|your] building on {wrstreet}. They knew your name, {wrover}'s name and the name of [a man? the girl you took dancing on Saturday, and what she drinks|the fellow you went dancing with on Saturday, and what he drinks]. {wrcd}, they said, would like to talk to you. You could come in by yourself, or with handcuffs. One of them held out a card.`,
   answers: {
@@ -207,7 +207,7 @@ const squeeze = letter('cd_squeeze', {
     capo: {
       say: `"(Tonight) Tell {wrover} every word."`, hint: '{wrover} will trust you more.', does: [new Esteem('capo', 'warned_boss', 12), new Standing(2)],
       goes: [
-        { when: (s) => s.x.capo !== undefined, ends: '{capo} listened to every word, poured you a drink, and said you had done the right thing.' },
+        { when: 'capo', ends: '{capo} listened to every word, poured you a drink, and said you had done the right thing.' },
         { ends: 'You told the family. They remembered it.' },
       ],
     },

@@ -87,7 +87,7 @@ const hands = (w: World, o: Outfit) => leads(w, o) && !w.player.auto;
 /** Somebody on the other side is yours, or was once. */
 function tie(c: Ctx, war: War, o: Outfit, e: Outfit) {
   const { w } = c, p = me(w), kin = closeKin(w, p).concat(closeKin(w, p).flatMap((k) => closeKin(w, k))).find((x) => isAlive(x) && x.id !== p.id && x.outfitId === e.id), old = members(w, e).find((x) => (v2(w).small?.class1920.includes(x.id) || loyalty(w, p.id, x.id) > 35) && free(w, x)), x = kin ?? old;
-  if (!x || w.player.auto) return; raise(c, 'v2_tie', { who: x.id, blood: kin ? 1 : 0, how: kin ? kinLabel(w, p, x) ?? 'one of the family' : 'an old friend', war: war.id, code: orgOf(w, o).code });
+  if (!x || w.player.auto) return; raise(c, 'v2_tie', { who: x.id, blood: kin ? 1 : 0, how: kin ? kinLabel(w, p, x) ?? (x.sex === 'f' ? 'kinswoman' : 'kinsman') : 'an old friend', war: war.id, code: orgOf(w, o).code });
 }
 
 // ------------------------------------------------------------------ a week of it

@@ -155,7 +155,7 @@ export const WANTS: WantDef[] = [
 ];
 const DEF = Object.fromEntries(WANTS.map((d) => [d.key, d]));
 
-const words = (p: Person, s: string) => { const t = fill(p, p.sex === 'f' ? s.replace(/\bhim\b/g, '{him}').replace(/\bhis\b/g, '{his}').replace(/\bhe\b/g, '{he}') : s); return t.replace(/(^|[.!?] )([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase()); };
+const words = (p: Person, s: string) => { const t = fill(p, p.sex === 'f' ? s.replace(/(?<!\{)\b(him|his|he)\b(?!\})/g, '{$1}') : s); return t.replace(/(^|[.!?] )([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase()); };
 /** Text about him by name in braces; a label or a hint may also say "him", where there is no other man in it. */
 const told = (p: Person, s: string) => tidy(fill(p, s).replace(/(^|[.!?] )([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase()));
 

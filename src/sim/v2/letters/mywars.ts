@@ -30,13 +30,13 @@ export const MYWAR_LETTERS = [
       price: new SumPart(({ w }) => Math.min(Math.max(0, mine(w)?.cash ?? 0) * 0.5, era(w, 9000))),
     },
     title: 'They want an answer tonight',
-    words: `Three cars, nobody shouting. {to} have come to ask about {dead.full}, who was made, and whom nobody was given leave to touch. [whose:you?They think that it was you. It was you.|They say that it was {by.full}, and they have brought the button from {by.his} coat.] {custom} Their man has put {by.his} hat on the table, crown down. He says that it can go home with something in it.`,
+    words: `Three cars, nobody shouting. {to} have come to ask about {dead.full}, who was made, and whom nobody was given leave to touch. [whose:you?They think that it was you. It was you.|They say that it was {by.full}, and they have brought the button from {by.his} coat.] {custom} Their man has put his hat on the table, crown down. He says that it can go home with something in it.`,
     auto: 'pay',
     answers: {
       give: { is: 'own', if: (s) => s.n('by') !== s.you.id, say: 'Give them {by.full}', hint: 'It ends there. Everybody who ever worked for you will know that you did it.', does: [answered('give')], ends: 'You did not say {by.his} name. You looked at the door that {by.he} was behind. {by.full} came out when {by.he} was called, and asked if {by.he} should bring a coat.' },
       pay: { is: 'pay', say: 'Pay: {price}, and a place of theirs to choose', hint: 'Expensive, and it is over, mostly.', does: [answered('pay')], ends: 'They counted it on the billiard table. The man picked up his hat, and it was heavier.' },
       deny: { is: 'deny', say: `"It wasn't us."`, hint: 'Somebody else may be blamed for it. Or they may find out that you lied, too.', does: [answered('deny')], ends: 'You swore. The man looked at you for a long time, and then he looked round the room at everybody else.' },
-      stand: { is: 'stand', say: `"{by.He}'s ours, and {by.he} stays ours."`, hint: [['people of his own', 'Your own people will love you. It is a war.'], ['!people of his own', 'It is a war.']], does: [answered('stand')], ends: `{by.He} picked up {by.his} hat and put it on. "I said that to my wife," {by.he} said. "I said, {you.he}'ll say that." {by.full} hasn't been able to speak since.` },
+      stand: { is: 'stand', say: `"{by.He}'s ours, and {by.he} stays ours."`, hint: [['people of his own', 'Your own people will love you. It is a war.'], ['!people of his own', 'It is a war.']], does: [answered('stand')], ends: `Their man picked up his hat and put it on. "I said that to my wife," he said. "I said, {you.he}'ll say that." {by.full} hasn't been able to speak since.` },
     },
   }),
   letter('v2_mine', {

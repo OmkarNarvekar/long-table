@@ -21,6 +21,7 @@ const angle = (c: Ctx, p: Person, n: number, open: boolean): Cast | undefined =>
 };
 
 export const BROUGHT = {
+  cn_fall: (c: Ctx, _p: Person, n: number): Cast => ({ t: kind(c, n) }),
   cn_played: (): Cast => ({ t: 'You sat at your table until four, and saw three people. Nobody cried.' }),
   cn_lost: (c: Ctx, p: Person, n: number): Cast | undefined => { const v = place(c, p), by = theirs(c, p), in_ = folk(c, p); return v && by && in_ && { venue: v.id, by: by.id, what: 'They have changed the lock, and the man behind the bar.', inside: n % 2 ? in_.id : -1 }; },
   cn_held: (c: Ctx, p: Person, n: number): Cast | undefined => {

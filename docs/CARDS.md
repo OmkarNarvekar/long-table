@@ -1,6 +1,6 @@
 # Writing a letter as a card
 
-Every letter is a card, or a *live* card: one whose answers its mechanic works out as it is read ("Live cards", below). Read this, then the examples. The examples are `src/sim/cards/street/shops.ts` (`merchant_loan`, `boys`), `src/sim/cards/table/partners.ts` and `src/sim/cards/family/house.ts` (`brother_debt`, `anniversary`). "A letter as a card" in `docs/HANDOFF.md` has the short version of the rules.
+Every letter is a card, in one of three classes, and `npm run check:letters` fails on one that isn't. A card that is *written down* is the usual one. A *told* card has its answers written down, but its title and words are put together as it is read ("Told cards"). A *live* card's answers are whatever its mechanic has going on at that minute ("Live cards"). Take the first that will do. Read this, then the examples. The examples are `src/sim/cards/street/shops.ts` (`merchant_loan`, `boys`), `src/sim/cards/table/partners.ts` and `src/sim/cards/family/house.ts` (`brother_debt`, `anniversary`). "A letter as a card" in `docs/HANDOFF.md` has the short version of the rules.
 
 ## Once it is in the game
 
@@ -31,7 +31,14 @@ const letter = brought({ stamp: 'THE FAMILY', art: 'table' });      // raised by
 - `domain` and `choice` say who answers it, and how, when the player has handed that side of the business over.
 - A letter that is brought gets whoever the caller names. Make every part that the caller always gives plain, and with the least it asks of him (`age: [0, 120]`, `anywhere: true`), or the letter is lost. What has to be worked out once and kept is a part (`Later`, `NotePart`).
 - `auto` is what the autopilot answers. Without it, that is the last answer that is open, so put the careful one last. A letter that a player will see often has several titles: `title` can be a list.
+- `asWritten(formula)` is for a letter whose mechanic already remembers what was done: it keeps the formula's ways of answering and adds no memories of its own.
+- An answer's odd points are said on the answer: `shut: (s) => why` keeps it on the page and closed, with the reason, and `booked` is the line in the ledger for its `cost`. When how it ended can only be told once it is done, the way it goes has `tells: (s) => string` in place of `ends`.
+- The card's odd points are said on the card: `settled: (s) => ({ said })` when it may be over before he answers, `dated: false` for one with no date in front, and `art` can be a function of the stage.
 - For a letter with one odd step, extend `SceneCard` in your file and override that step (`answers(s)`, `title`, `text`, `decide`).
+
+## Told cards
+
+`cards/told.ts`. `new Told(id, { ...a card, title, words })`, where `title` and `words` are functions of the stage. `faces` says what an answer reads when its label has to be worked out too. Use one when the words go by more than a bracket can ask: a list of who came, the state of a war. Everything else about it, the endings included, is written down as on any card.
 
 ## Live cards
 
@@ -45,7 +52,7 @@ const letter = brought({ stamp: 'THE FAMILY', art: 'table' });      // raised by
 
 ## The second edition
 
-Its letters are in `src/sim/v2/letters/`, a file for each mechanic and a line in `index.ts`. `letters/kit.ts` has the parts (`him`, `them`, `sum`) and results (`Talk`, `Noise`, `Money`, `Invited`, `Story`, `Nerve`) that only it has. `letters/small.ts` is the example. Samples go in `src/headless/brought/v2<mechanic>.ts`, and the check is `npx tsx src/headless/cards.ts 4242 8 v2_a,v2_b v2`.
+Its letters are in `src/sim/v2/letters/`, a file for each mechanic and a line in `index.ts`. `letters/kit.ts` is the one kit for all of them: the parts (`him`, `them`, `named`, `Found`, `FoundOutfit`, `Maybe`, `note`, `sum`), the results (`Talk`, `Noise`, `Money`, `Invited`, `Story`, `Nerve`) and the words (`{v2lead}`, `{oldfriend}`) that only it has. If two mechanics need the same thing, it goes in there. `letters/small.ts` is the example. Samples go in `src/headless/brought/v2<mechanic>.ts`, and the check is `npx tsx src/headless/cards.ts 4242 8 v2_a,v2_b v2`.
 
 ## Where things go
 
