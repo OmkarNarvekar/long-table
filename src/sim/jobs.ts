@@ -1420,6 +1420,21 @@ function trespass(c: Ctx, job: Job, def: JobDef, result: Job['result'], leader: 
   return `${cap(owner.name)} hold ${w.hoods[job.hood]?.name ?? 'that ground'}, and word of the work reached them. They have said nothing yet.`;
 }
 
+/** The work that he could do this month, of the kinds that `want` says, and where: for whoever has a job to tell him about (cards/work). It only looks. */
+export function couldDo(w: World, p: Person, want: (def: JobDef) => boolean): { def: JobDef; hood: number; wt: number }[] {
+  const board = boardOf(w); if (board.length > rules.boardMost) return [];
+  return weightedDefs(w, p, reachOf(w, p), p.outfitId !== null ? w.outfits[p.outfitId] : undefined, (d) => !d.war && want(d) && !board.some((j) => j.def === d.key));
+}
+/** Somebody has told him about one, in a letter. It goes on the board as what they said it was, in the place they said. */
+export function bringJob(c: Ctx, def: JobDef, hood: number, told: Twist, by?: Person, at: { venue?: number; target?: number } = {}): Job {
+  const { w, rng } = c, p = me(w), job = makeJob(c, def, p, hood, by && by.outfitId !== null && by.outfitId === p.outfitId ? 'crew' : 'tip', by?.id, false, true);
+  job.spin = told; job.hood = hood; job.expires = w.day + rng.int(60, 110);
+  if (at.venue !== undefined) job.venue = at.venue;
+  if (at.target !== undefined) job.target = at.target;
+  noteSeen(w, job);
+  return job;
+}
+
 /** A loose end: a job of his that came off can leave another on the board, with its own account of where it came from. */
 function leaveLead(c: Ctx, job: Job, def: JobDef, result: Job['result'], leader: Person, crew: Person[]) {
   const { w, rng } = c;
