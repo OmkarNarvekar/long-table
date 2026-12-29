@@ -5,6 +5,7 @@ export const stamps = new BreakIn({
   key: 'stamps', label: 'Steal ration stamps', noun: 'the ration stamps',
   blurb: 'The ration board on {street} keeps sheets of gasoline and sugar stamps in a cabinet with a two-dollar lock, and the clerk wears the key on a shoelace.',
   cat: 'theft', from: 1942, to: 1946, pace: 'week', federal: 1942,
+  dark: true, shut: true,
   place: { wealthMin: 2 },
   building: 'office',
   crew: [1, 2], roles: ['mechanic', 'books'], lead: { cunning: 0.6, acumen: 0.4 },

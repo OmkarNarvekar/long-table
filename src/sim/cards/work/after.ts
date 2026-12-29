@@ -5,15 +5,15 @@ import { Neighbour } from '../people';
 import { EVENT, Kindness, Offer, Plea } from '../formula';
 import { Bond, Dread, Esteem, Gain, Heat, Name, OutfitHeat, Owes, Pay, Slight, Standing } from '../results';
 import { askedFor, costs, scenes } from '../scene';
-import { again, atNight, cameWith, CrewOf, Did, fromPlace, harmed, OnBoard, TellerOf, tookFrom, VictimOf } from './kit';
+import { again, cameWith, CrewOf, Did, harmed, inTheDark, OnBoard, shut, shutPlace, stranger, TellerOf, took, VictimOf } from './kit';
 
-const scene = scenes({ stamp: 'THE WORK', art: 'street' });
+const scene = scenes({ stamp: 'THE WORK', art: 'street', needs: ['at liberty'], gone: 'It had blown over by then.' });
 
 const coat = scene('work_coat', {
   mood: 'light', size: 0.2, every: 60, weight: 2.4, formula: new Plea('who', undefined, 6),
-  cast: { job: new Did({ like: atNight }), who: new CrewOf(), cost: costs(26) },
+  cast: { job: new Did({ like: inTheDark }), who: new CrewOf(), cost: costs(26) },
   title: 'The other sleeve is fine',
-  words: `{who.name} has come about {who.his} coat. It was a good coat. It went over a fence with {who.him}, on the way home on the night of {job}, and most of one sleeve is still on the fence. {who.He} has brought you the rest of it in a paper bag, with the receipt. {who.He} would like you to know that the other sleeve is fine.`,
+  words: `{who.name} has come about {who.his} coat. It was a good coat. It went over a fence with {who.him}, on the way home, the night that you did {job}, and most of one sleeve is still on the fence. {who.He} has brought you the rest of it in a paper bag, with the receipt. {who.He} would like you to know that the other sleeve is fine.`,
   answers: {
     pay: {
       is: 'help', say: `"Buy yourself another one."`, hint: `Costs {cost}.`, cost: 'cost',
@@ -24,7 +24,7 @@ const coat = scene('work_coat', {
       ends: `A tailor put in a new one. It's nearly the same colour. {who} walks about now with that side to the wall.`,
     },
     fence: {
-      is: 'refuse', say: `"So go and get the sleeve."`, hint: `Free.`,
+      is: 'refuse', say: `"So go and get the sleeve."`, hint: `Free. {who} will remember the sleeve.`,
       ends: `{who} went. Somebody had painted the fence since, and had painted the sleeve along with it.`,
     },
   },
@@ -33,9 +33,9 @@ const coat = scene('work_coat', {
 
 const hat = scene('work_hat', {
   mood: 'light', size: 0.3, every: 72, weight: 2.4, formula: EVENT,
-  cast: { job: new Did({ came: true, like: tookFrom }), who: new CrewOf() },
+  cast: { job: new Did({ came: true, like: shut }), who: new CrewOf() },
   title: 'Reward if found',
-  words: `{who.name} took a hat. It was on a peg, on the night of {job}, and it fitted, and {who.he} didn't think that it counted. {who.He} has worn it ever since, to weddings, and to the barber's, and past the police station. You turned it over this morning while {who.he} was washing {who.his} hands. There's a name in it, in ink, and an address. Underneath that it says "Reward if found".`,
+  words: `{who.name} took a hat. It was on a peg, when you did {job}, and it fitted, and {who.he} didn't think that it counted. {who.He} has worn it ever since, to weddings, and to the bank, and past the police station. You turned it over this morning while {who.he} was washing {who.his} hands. There's a name in it, in ink, and an address. Underneath that it says "Reward if found".`,
   answers: {
     stove: {
       say: `Put it in the stove.`, hint: `Free, and safe. {who} won't thank you.`, does: [new Slight('who', 'ruled_against', 4)],
@@ -44,8 +44,8 @@ const hat = scene('work_hat', {
     post: {
       say: `Post it back.`, hint: `It's the honest thing. The police may wonder where it has been.`, does: [new Name('honour', 1)],
       goes: [
-        { odds: 0.7, ends: `You put the tobacconist's address on the parcel. The reward came by return, and it was two dollars and a picture of a dog. The tobacconist is keeping the dog. {who} says that the two dollars are {who.theirs}.` },
-        { does: [new Heat(5)], ends: `You put the tobacconist's address on the parcel. A detective brought the reward round himself, and stayed to ask who had been wearing it. The tobacconist said that it was somebody very tall. {who} heard about that, and was pleased for a week.` },
+        { odds: 0.7, ends: `You gave the tobacconist's address as your own. The reward came by return, and it was two dollars and a picture of a dog. The tobacconist is keeping the dog. {who} says that the two dollars are {who.theirs}.` },
+        { does: [new Heat(5)], ends: `You gave the tobacconist's address as your own. A detective brought the reward round himself, and stayed to ask who had been wearing it. The tobacconist said that it was somebody very tall. {who} heard about that, and was pleased for a week.` },
       ],
     },
     wear: {
@@ -61,9 +61,9 @@ const hat = scene('work_hat', {
 
 const loaf = scene('work_loaf', {
   mood: 'plain', size: 0.3, every: 48, weight: 3, formula: new Kindness('who', 6),
-  cast: { job: new Did({ like: harmed, days: 500 }), who: new VictimOf() },
+  cast: { job: new Did({ came: true, like: harmed, days: 500 }), who: new VictimOf() },
   title: 'One left, with seeds on',
-  words: `There are two of you in the queue at the baker's, and you're the second. The first is {who.name}. You haven't seen {who.him} since you came about {job}, {job.when}, and you had thought that {who.he} was taller. {who.He} has just seen you in the glass of the counter. {who.He} says that {who.he} isn't in the queue, really. {who.He} was only looking. There's one loaf left, with seeds on.`,
+  words: `There are two of you in the queue at the baker's, and you're the second. The first is {who.name}. You haven't seen {who.him} since the evening when you called on {who.him}, {job.when}, and you had thought that {who.he} was taller. {who.He} has just seen you in the glass of the counter. {who.He} says that {who.he} isn't in the queue, really. {who.He} was only looking. There's one loaf left, with seeds on.`,
   answers: {
     after: {
       is: 'give', say: `"You were first."`, hint: `Free. You go home without a loaf.`,
@@ -84,7 +84,7 @@ const loaf = scene('work_loaf', {
 const cake = scene('work_cake', {
   mood: 'tense', size: 0.45, every: 60, weight: 3, formula: new Plea('kin', undefined, 8),
   cast: {
-    job: new Did({ like: harmed }), victim: new VictimOf(), kin: new Close([RING.mate, RING.children, RING.siblings, RING.parents, RING.cousins], { to: 'victim', life: false, age: [18, 90], never: [] }), cost: askedFor(60),
+    job: new Did({ came: true, like: harmed }), victim: new VictimOf(), kin: new Close([RING.mate, RING.children, RING.siblings, RING.parents, RING.cousins], { to: 'victim', life: false, age: [18, 90], never: [], also: (p, { w }) => stranger(w, p) }), cost: askedFor(60),
   },
   title: '{kin} wants somebody found',
   words: `{kin.name} is {victim.name}'s {kin.kin}, and has come to you because you know people. Somebody frightened {victim}, {job.when}, and frightened {victim.him} badly, and {victim.he} won't say who. {victim.He} has pushed the wardrobe in front of the door. {kin} thinks that it was a man from across the river, with a limp, or else the landlord. {kin.He} has made you a cake. If {kin.he} gets you a name, {kin.he} says, could you go and have a word with him, the way that you do?`,
@@ -99,7 +99,7 @@ const cake = scene('work_cake', {
     },
     me: {
       is: 'refuse', say: `"It was me."`, hint: `Free, and true. {kin} will be frightened of you too.`, does: [new Dread('kin', 'threatened', 8), new Name('honour', 2), new Name('menace', 1)],
-      ends: `{kin} laughed, and then {kin.he} stopped. {kin.He} asked if {kin.he} could have the plate back. The wardrobe has been moved to where it used to be. {victim} says that there's no sense in it now that the whole family has been.`,
+      ends: `{kin} laughed, and then {kin.he} stopped. {kin.He} asked if {kin.he} could have the plate back. The wardrobe has been moved to where it used to be. {victim} says that there's no sense in it now that the whole family has been round to see you.`,
     },
   },
   auto: 'ask',
@@ -107,12 +107,12 @@ const cake = scene('work_cake', {
 
 const cow = scene('work_cow', {
   mood: 'light', size: 0.3, every: 60, weight: 2.6, formula: EVENT,
-  cast: { job: new Did({ how: 'messy', like: atNight }), who: new CrewOf('job', { age: [24, 90] }), cost: costs(9) },
+  cast: { job: new Did({ how: 'messy', like: took }), who: new CrewOf('job', { age: [24, 90] }), cost: costs(9) },
   title: 'Page eleven, under a cow',
-  words: `It's in the paper. It's on page eleven, under a photograph of a cow, and it says that the business with {job} was the work of clumsy amateurs, very likely boys. {who.name} has read it out to everybody twice. Boys! {who.He} is {who.age}. {who.He} has written to the editor about it, three pages, in pencil, and would like you to look at the spelling.`,
+  words: `It's in the paper. It's on page eleven, under a photograph of a cow, and it says that the business with {job} was the work of clumsy amateurs, very likely children. {who.name} has read it out to everybody twice. Children! {who.He} is {who.age}. {who.He} has written to the editor about it, three pages, in pencil, and would like you to look at the spelling.`,
   answers: {
     send: {
-      say: `"Take out the bit about the window, and send it."`, hint: `If they print it, you'll all look better, to everybody, and the police read the paper too.`,
+      say: `"Take out the bit about how we did it, and send it."`, hint: `If they print it, you'll all look better. The police read the paper too.`,
       goes: [
         { odds: 0.6, does: [new Standing(2), new Heat(4), new Bond('who', 'was_there', 4)], ends: `They printed it on page two, and it's signed "A Professional". {who} has bought eleven copies. The police bought one, and have cut it out.` },
         { ends: `They didn't print it. They printed a letter about drains. {who} has stopped taking the paper, and reads yours.` },
@@ -133,10 +133,10 @@ const cow = scene('work_cow', {
 const torch = scene('work_wrong_man', {
   mood: 'tense', size: 0.55, every: 72, weight: 2.8, formula: new Plea('kin', undefined, 10),
   cast: {
-    job: new Did({ came: true, like: atNight, days: 200 }), man: new Neighbour({ sex: 'm', age: [20, 62] }), kin: new Close([RING.mate, RING.parents, RING.siblings, RING.children], { to: 'man', life: false, age: [18, 90], never: [] }), cost: askedFor(240),
+    job: new Did({ came: true, like: (d, j) => took(d, j) && inTheDark(d, j), days: 200 }), man: new Neighbour({ sex: 'm', age: [20, 62] }), kin: new Close([RING.mate, RING.parents, RING.siblings, RING.children], { to: 'man', life: false, age: [18, 90], never: [], also: (p, { w }) => stranger(w, p) }), cost: askedFor(240),
   },
   title: `They've got somebody for it`,
-  words: `The police have somebody for {job}. It's {man.name}, who was in bed at the time with a cold. He owns a torch, and that's as far as they've got. {kin.name} is his {kin.kin}, and wants a lawyer for him, and has come to you because people say that you know one. {kin.He} has brought a photograph of {man} with a pony, to show what sort of man he is. Whoever really did it must be a dog, {kin} says, to let somebody else sit there.`,
+  words: `The police have somebody for that night {job.when}, when you did {job}. It's {man.name}, who was in bed with a cold. He owns a torch, and that's as far as they've got. {kin.name} is his {kin.kin}, and wants a lawyer for him, and has come to you because people say that you know one. {kin.He} has brought a photograph of {man} with a pony, to show what sort of man he is. Whoever really did it must be a dog, {kin} says, to let somebody else sit there.`,
   answers: {
     lawyer: {
       is: 'help', say: `Send the lawyer, and pay him.`, hint: `Costs {cost}.`, cost: 'cost',
@@ -159,9 +159,9 @@ const torch = scene('work_wrong_man', {
 
 const drawing = scene('work_drawing', {
   mood: 'light', size: 0.35, every: 72, weight: 2.4, formula: EVENT,
-  cast: { job: new Did({ came: true, like: atNight }), kid: new Neighbour({ age: [6, 11], anywhere: true }), cost: costs(7) },
+  cast: { job: new Did({ came: true, like: inTheDark, also: (j, { w }) => j.hood === w.people[w.player.charId].hood }), kid: new Neighbour({ age: [6, 11], anywhere: true }), cost: costs(7) },
   title: 'A very good likeness',
-  words: `{kid.name} is {kid.age}, and doesn't sleep. {kid.He} was at the window on the night of {job}, and in the morning {kid.he} drew it, and now {kid.he} has brought it to show you. There's a moon with a face on it. There's somebody with very big hands, and it's you, because of the hat. Your name is underneath with an arrow. {kid.His} teacher wants to put it up on the wall.`,
+  words: `{kid.name} is {kid.age}, and doesn't sleep. {kid.He} was at the window, the night that you did {job}, and in the morning {kid.he} drew it, and now {kid.he} has brought it to show you. There's a moon with a face on it. There's somebody with very big hands, and it's you, because of the hat. Your name is underneath with an arrow. {kid.His} teacher wants to put it up on the wall.`,
   answers: {
     buy: {
       say: `"How much for the picture?"`, hint: `Costs {cost}.`, cost: 'cost', does: [new Bond('kid', 'listened', 6)],
@@ -170,7 +170,7 @@ const drawing = scene('work_drawing', {
     hat: {
       say: `"It's good. But my hat's darker than that."`, hint: `Free. It goes by how well you talk people into things.`,
       goes: [
-        { odds: (s) => 0.4 + s.you.skills.presence * 0.03, ends: `{kid} looked at you, and at the hat, for some time, and then rubbed out the name. It's up on the wall at the school now. The arrow says that it's the milkman.` },
+        { odds: (s) => 0.4 + s.you.skills.presence * 0.03, ends: `{kid} looked at you, and at the hat, for some time, and then rubbed out the name. It's up on the wall at the school now. The arrow says that it's the man who reads the meters.` },
         { does: [new Heat(6)], ends: `{kid} got out a crayon and made the hat darker. It's up on the wall at the school, next to the fire drill. A policeman comes in on Tuesdays to talk to them about crossing the road.` },
       ],
     },
@@ -184,21 +184,21 @@ const drawing = scene('work_drawing', {
 
 const fish = scene('work_fish', {
   mood: 'light', size: 0.3, every: 60, weight: 2.6, formula: EVENT,
-  cast: { job: new Did({ how: 'clean', like: atNight }), man: new Neighbour({ age: [30, 78] }) },
+  cast: { job: new Did({ how: 'clean', like: shut }), man: new Neighbour({ age: [30, 78] }) },
   title: '{man} did it, says {man}',
   words: `Everybody knows who was behind {job}. It was {man.name}. {man.He} won't say so, but {man.he} won't say so in a very particular way, and {man.he} has started leaving tips. At the fish counter yesterday {man.he} told the whole queue how it would have been done, by somebody, if somebody had done it. {man.He} had the wrong door, and the wrong night, and there was a part with a rope. There wasn't any rope. The queue loved the rope.`,
   answers: {
     let: {
-      say: `Let {man.him} have it.`, hint: `Free. The police buy fish as well.`, does: [new Heat(-10), new Standing(-1)],
-      ends: `Two detectives took {man} out to lunch. {man.He} came back a bad colour, and has told the fish counter that there's been a misunderstanding. They've never believed it so much.`,
+      say: `Let {man.him} have it.`, hint: `Free. The police buy fish as well, and it's {man} they'll look at. You get none of the credit.`, does: [new Heat(-10), new Standing(-1)],
+      ends: `Two detectives took {man} out to lunch. {man.He} came back a bad colour, and has told the fish counter that there's been a misunderstanding. The fish counter has never believed anything so much.`,
     },
     rope: {
       say: `Get into the queue behind {man.him}, and ask about the rope.`, hint: `Free. {man} won't say it again.`, does: [new Dread('man', 'threatened', 5), new Standing(1)],
       ends: `{man} had started to explain it before {man.he} turned round. {man.He} said that it might not have been a rope. {man.He} said that it might not have been {man.him}. You bought two mackerel.`,
     },
     right: {
-      say: `Tell {man.him} how it was really done.`, hint: `Free. It's a better story, and it has you in it.`, does: [new Standing(3), new Heat(8), new Bond('man', 'listened', 6)],
-      ends: `You had only meant to put the door right. It took an hour, and {man} asked very good questions. {man.He} tells it properly now, and does you in a deep voice, and people come from three streets away for their fish.`,
+      say: `Tell {man.him} how it was really done.`, hint: `It's a better story, and it has you in it, and the police buy fish as well.`, does: [new Standing(3), new Heat(8), new Bond('man', 'listened', 6)],
+      ends: `You had only meant to put the door right. It took an hour, and {man} asked very good questions. {man.He} tells it properly now, and does you with a cigar, and people come from three streets away for their fish.`,
     },
   },
   auto: 'let',
@@ -206,7 +206,7 @@ const fish = scene('work_fish', {
 
 const roof = scene('work_again', {
   mood: 'light', size: 0.4, every: 72, weight: 3.2, formula: new Offer('who', 5),
-  cast: { job: new Did({ came: true, like: fromPlace, days: 400, also: again }), who: new Neighbour({ age: [28, 70] }), sum: askedFor(140) },
+  cast: { job: new Did({ came: true, like: shutPlace, days: 400, also: again }), who: new Neighbour({ age: [28, 70] }), sum: askedFor(140) },
   title: 'They would like it done again',
   words: `{who.name} keeps the books at {job.place}, and wants to thank you. {who.He} isn't saying that it was you. {who.He} is saying that whoever it was who came {job.when}, the insurance paid for everything that went, and for a good deal that had never been there, and for a new roof. It was the best month that they've ever had. It's been very slow since. {who.He} seems to have left a key on your table, with a label on it. The policy runs out at the end of the year.`,
   answers: {
@@ -229,13 +229,13 @@ const roof = scene('work_again', {
 
 const watchman = scene('work_watchman', {
   mood: 'light', size: 0.35, every: 72, weight: 3.2, formula: new Offer('who', 6),
-  cast: { job: new Did({ how: 'failed', like: fromPlace, days: 400, also: again }), who: new Neighbour({ sex: 'm', age: [44, 74] }), cost: askedFor(90) },
+  cast: { job: new Did({ how: 'failed', like: shutPlace, days: 400, also: again }), who: new Neighbour({ sex: 'm', age: [44, 74] }), cost: askedFor(90) },
   title: 'The first ones who ever came',
   words: `{who.name} has the nights at {job.place}. He was there on the night when you came, {job.when}, and he has found out where you live. He isn't angry. He has been a watchman for nineteen years, and nobody had ever come before. He ran after you for two blocks, and he'd have gone on, but for his hip. Since then he has been thinking about where you went wrong, and he has made a list. He would want {cost} for the list, and for being at the other end of the building.`,
   answers: {
     buy: {
       is: 'take', say: `"Let's see the list."`, hint: `Costs {cost}. The job goes on your board again, and it should be easier.`, cost: 'cost',
-      does: [new OnBoard('job', { key: 'list', label: 'Try {job.place} again', blurb: `{job.place}, again. {who.name}, who has the nights there, has sold you a list of everything that you did wrong the first time. He'll be at the other end of the building.`, after: `{who} waved from the other end of the building.`, odds: 0.15 })],
+      does: [new OnBoard('job', { key: 'list', label: 'Try {job.place} again', blurb: `{job.place}, again. {who.name}, who has the nights there, has sold you a list of everything that you did wrong the first time. He'll be at the other end of the building.`, after: `{who} listened to all of it from the other end of the building, and says that it was a great improvement.`, odds: 0.15 })],
       ends: `There are eleven things on the list. The fourth is your shoes.`,
     },
     no: {
@@ -243,7 +243,7 @@ const watchman = scene('work_watchman', {
       ends: `He was sorry about it. He said that you knew where he was. He's there from ten until six, and there's a stove, and he brings enough soup for two.`,
     },
     hip: {
-      is: 'insult', say: `"Two blocks? With that hip?"`, hint: `Free. He'll take it badly.`, does: [new Heat(3)],
+      is: 'insult', say: `"Two blocks? With that hip?"`, hint: `Free. He'll take it badly, and so will his dog.`, does: [new Heat(3)],
       ends: `He said that it was two and a half. He has bought a dog since, out of his own money, and he has let it smell the place where you dropped your glove.`,
     },
   },
@@ -252,9 +252,9 @@ const watchman = scene('work_watchman', {
 
 const blanket = scene('work_blanket', {
   mood: 'light', size: 0.35, every: 60, weight: 2.8, formula: new Offer('who', 4),
-  cast: { job: new Did({ came: true, like: (d) => !!d.cargo && !/^an? /.test(d.cargo) }), who: new Neighbour({ age: [18, 50] }), cost: askedFor(160), haul: new SumPart((_c, so) => Math.round(Number(so.cost ?? 100) * 1.8)) },
+  cast: { job: new Did({ came: true, like: (d) => d.cat === 'theft' && !!d.cargo && !/^an? /.test(d.cargo) }), who: new Neighbour({ age: [18, 50] }), cost: askedFor(160), haul: new SumPart((_c, so) => Math.round(Number(so.cost ?? 100) * 1.8)) },
   title: 'You look like you know quality',
-  words: `{who.name} has stopped you in the street, because you look like somebody who knows quality. {who.He} has a load of {job.cargo}, round the corner, under a blanket. It fell off something, and {who.he} can't tell you what. You could tell {who.him}. You took it yourself, {job.when}, and your own chalk mark is still on the side. {who} wants {cost} for it, which is three times what you got.`,
+  words: `{who.name} has stopped you in the street, because you look like somebody who knows quality. {who.He} has a load of {job.cargo}, round the corner, under a blanket. It fell off something, and {who.he} can't tell you what. You could tell {who.him} what. You took it yourself, {job.when}, and your own mark is still on the sacking. {who} wants {cost} for it, and {who.he} says that the blanket is extra.`,
   answers: {
     buy: {
       is: 'take', say: `Buy it.`, hint: `Costs {cost}. You might sell it a second time for {haul}. It goes by your head for business.`, cost: 'cost',
@@ -264,8 +264,8 @@ const blanket = scene('work_blanket', {
       ],
     },
     mark: {
-      is: 'refuse', say: `Show {who.him} the chalk mark.`, hint: `Free. {who} will know who you are.`, does: [new Dread('who', 'threatened', 5), new Standing(1)],
-      ends: `{who} looked at the mark, and then at your sleeve, where there was some more of it. {who.He} gave you the blanket.`,
+      is: 'refuse', say: `Show {who.him} the mark on the sacking.`, hint: `Free. {who} will know who you are.`, does: [new Dread('who', 'threatened', 5), new Standing(1)],
+      ends: `{who} looked at the mark, and then at you, and then at the mark. {who.He} gave you the blanket.`,
     },
     where: {
       is: 'refuse', say: `"Where did you get it?"`, hint: `Free.`, does: [new Esteem('who', 'listened', 2)],

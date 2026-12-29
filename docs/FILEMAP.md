@@ -59,7 +59,7 @@ sim/house.ts [779] A place taken in hand. Most places tick over: a man minds the
 sim/houseletters.ts [196] What comes up at a place that is in hand (house.ts): the small matters that land on the man who is running it, and the day it
 sim/informants.ts [332] Informants. Anyone can flip; whether they do depends on pressure. A flipped man acts exactly as before, and leaks.
 sim/jobresults.ts [123] What a choice in the middle of a job can do, besides its money and its odds. Each is one object: the words for it, before the p...
-sim/jobs.ts [1677] The work. Jobs come down from the capo, in as tips from people who owe you, or out of your own head. Who leads,
+sim/jobs.ts [1681] The work. Jobs come down from the capo, in as tips from people who owe you, or out of your own head. Who leads,
 sim/kinview.ts [129] What the player can see and do about his family's marriages and about who comes after him: the two sections of the House
 sim/kit.ts [184] What a man owns: the guns and the cars that tip a job his way, and the things about the house that quietly make him better
 sim/knowletters.ts [19] Letters about what men know and who is talking: a man in a cell who was on your jobs, one who feels cheated and has worked out...
@@ -119,7 +119,7 @@ sim/trades.ts [248] What a man can do, and how he came to be able to. Jobs ask f
 sim/traitinfo.ts [75] What a trait does, in plain words, worked out from the same tables the game plays by, so the page can never say one thing
 sim/troubles.ts [613] Troubles: what has gone wrong in somebody's life, who could put it right, and what it costs him to be helped.
 sim/turnings.ts [221] How a man changes. He is born with one or two things in his nature, mostly his parents'. Everything after that happens to him
-sim/types.ts [1397] Every shape in the game: Person, World, Job, Thread, Metrics and the rest
+sim/types.ts [1398] Every shape in the game: Person, World, Job, Thread, Metrics and the rest
 sim/unions.ts [362] Marriages between houses in the life, and what they are worth. A union holds two families to each other: it cools the
 sim/variety.ts [81] More than one way to tell the letters that come most often: the slap in public, the beating, the offer of peace,
 sim/view.ts [538] What the player can see. Information is the scarce resource; this is where the fog lives.
@@ -146,7 +146,7 @@ sim/data/eras.ts [372] The century, in eight eras. Each changes the rules the wh
 sim/data/gloss.ts [30] Plain-English explanations for the period words the game uses. The stance names are the way the men at the table
 sim/data/houses.ts [222] What a place that is run properly has to choose from (sim/house.ts): who it is for, the posts in it, what can be put into it,
 sim/data/houses2.ts [104] The finer points of a place in hand (sim/house.ts): how each trade is worked, what is earned on the side, what can be put on for a
-sim/data/jobs.ts [382] The work: the shape of a job a crew can pull, and the things that go wrong in the middle of them. The kinds of work themselves are
+sim/data/jobs.ts [385] The work: the shape of a job a crew can pull, and the things that go wrong in the middle of them. The kinds of work themselves are
 sim/data/ladders.ts [23] One special room for each kind of place, whatever is run out of it. It adds nothing to the take by itself: it opens a piece of...
 sim/data/names.ts [92] First names, surnames and nicknames by heritage
 sim/data/namesMore.ts [65] (no description)
@@ -183,6 +183,7 @@ sim/directors/saga.ts [154] A headline story: one that runs for years, in chapte
 sim/directors/standins.ts [67] Who answers a letter when the player doesn't: his family while he is overseas, his own people when he has handed the work over,...
 sim/directors/subject.ts [22] The sub-director of one subject: the street, the law, the times. It has that subject's cards. Some are brought when something h...
 sim/directors/subjects.ts [51] Everybody whose scenes are cards, one line each. Whoever is hired for the small scenes shares a turn (company.ts); orders have...
+sim/directors/work.ts [25] The sub-director for the work: who comes to the player about a job. It has the tips with a story in them, the jobs that pick up...
 
 ## src/sim/cards (letters, a folder for each subject (docs/CARDS.md))
 sim/cards/card.ts [209] A card: one letter, all in one place. Who is in it, what has to be true, what it says, the answers, what each does, and how it...
@@ -269,7 +270,7 @@ ui/screens/Start.tsx [150] The start screen
 ui/screens/Talk.tsx [203] Two people at a table. The sit-down is one sheet of paper: who he is and how he is taking it on the left, what has been
 ui/screens/Threads.tsx [165] Threads (T): the stories that run for months
 ui/screens/WarRoom.tsx [214] The War Room (X): wars and crackdowns
-ui/screens/Work.tsx [429] The Work: jobs, approach, crew and split
+ui/screens/Work.tsx [431] The Work: jobs, approach, crew and split
 ui/screens/Yard.tsx [250] The Yard: prison (Halloran Island, Coldwater, the federal pen)
 
 ## scripts
@@ -432,10 +433,10 @@ sim/cards/war/war.ts [255] A war on the player's desk: the war itself, a car tha
 
 ## src/sim/cards/work
 sim/cards/work/after.ts [303] What a job leaves behind when it is over: whoever saw it, whoever paid for it, and whoever is still wearing it.
-sim/cards/work/grudges.ts [86] Work with an old grudge in it: the player's own against somebody, somebody's against the player, and one that is neither, broug...
+sim/cards/work/grudges.ts [89] Work with an old grudge in it: the player's own against somebody, somebody's against the player, and one that is neither, broug...
 sim/cards/work/index.ts [5] (no description)
-sim/cards/work/kit.ts [173] What the letters about the work share. A letter asks for a job of the player's that is over and still talked about (`Did`), one...
-sim/cards/work/tips.ts [107] Somebody has a job for him, and a reason of their own. If he says yes it is on his board, as what they said it was, and the end...
+sim/cards/work/kit.ts [188] What the letters about the work share. A letter asks for a job of the player's that is over and still talked about (`Did`), one...
+sim/cards/work/tips.ts [109] Somebody has a job for him, and a reason of their own. If he says yes it is on his board, as what they said it was, and the end...
 
 ## src/sim/corner
 sim/corner/asks.ts [80] Small things that people want, and what they leave out. A need and a catch are drawn apart from each other and told together, so
@@ -463,24 +464,24 @@ sim/data/crimes/index.ts [113] Every kind of crime. Each has a file of its own, 
 sim/data/crimes/kit.ts [113] What a crime is. Everything about one kind of work is on its own sheet, in a file of its own: who and what it wants, the ways i...
 
 ## src/sim/data/crimes/breakin
-sim/data/crimes/breakin/airfield.ts [40] The night freight at Harrow Field. (A crime: see ../kit.ts.)
+sim/data/crimes/breakin/airfield.ts [41] The night freight at Harrow Field. (A crime: see ../kit.ts.)
 sim/data/crimes/breakin/ballots.ts [46] Stuff the ballot boxes. (A crime: see ../kit.ts.)
 sim/data/crimes/breakin/bank.ts [57] Rob a bank. (A crime: see ../kit.ts.)
 sim/data/crimes/breakin/boosters.ts [57] Send in the boosters. (A crime: see ../kit.ts.)
-sim/data/crimes/breakin/cars.ts [55] Cars for the chop shop. (A crime: see ../kit.ts.)
+sim/data/crimes/breakin/cars.ts [56] Cars for the chop shop. (A crime: see ../kit.ts.)
 sim/data/crimes/breakin/chop.ts [52] Strip a car for parts. (A crime: see ../kit.ts.)
 sim/data/crimes/breakin/crowd.ts [55] Work the crowd. (A crime: see ../kit.ts.)
 sim/data/crimes/breakin/gallery.ts [48] Lift a painting. (A crime: see ../kit.ts.)
 sim/data/crimes/breakin/jeweller.ts [53] Knock over a jeweller. (A crime: see ../kit.ts.)
-sim/data/crimes/breakin/loft.ts [52] Clean out a fur loft. (A crime: see ../kit.ts.)
-sim/data/crimes/breakin/pawn.ts [57] Rob the pawnbroker. (A crime: see ../kit.ts.)
+sim/data/crimes/breakin/loft.ts [53] Clean out a fur loft. (A crime: see ../kit.ts.)
+sim/data/crimes/breakin/pawn.ts [58] Rob the pawnbroker. (A crime: see ../kit.ts.)
 sim/data/crimes/breakin/payroll.ts [54] Take the payroll. (A crime: see ../kit.ts.)
 sim/data/crimes/breakin/pilfer.ts [49] Short a cargo on the piers. (A crime: see ../kit.ts.)
 sim/data/crimes/breakin/scrap.ts [53] Move the war plant's copper. (A crime: see ../kit.ts.)
-sim/data/crimes/breakin/stamps.ts [49] Steal ration stamps. (A crime: see ../kit.ts.)
+sim/data/crimes/breakin/stamps.ts [50] Steal ration stamps. (A crime: see ../kit.ts.)
 sim/data/crimes/breakin/torch.ts [53] Torch a business for the insurance. (A crime: see ../kit.ts.)
 sim/data/crimes/breakin/track.ts [50] Rob the track's cash room. (A crime: see ../kit.ts.)
-sim/data/crimes/breakin/warehouse.ts [51] Burgle a warehouse. (A crime: see ../kit.ts.)
+sim/data/crimes/breakin/warehouse.ts [52] Burgle a warehouse. (A crime: see ../kit.ts.)
 
 ## src/sim/data/crimes/hold
 sim/data/crimes/hold/afterhours.ts [54] Open an after-hours spot. (A crime: see ../kit.ts.)
@@ -524,7 +525,7 @@ sim/data/crimes/run/bonds.ts [49] A brokerage messenger's satchel. (A crime: see
 sim/data/crimes/run/cigs.ts [51] A load of cigarettes from the south. (A crime: see ../kit.ts.)
 sim/data/crimes/run/driver.ts [41] Drive the boss for a month. (A crime: see ../kit.ts.)
 sim/data/crimes/run/escort.ts [41] Meet a man off the train. (A crime: see ../kit.ts.)
-sim/data/crimes/run/ferry.ts [52] Run it across the river. (A crime: see ../kit.ts.)
+sim/data/crimes/run/ferry.ts [53] Run it across the river. (A crime: see ../kit.ts.)
 sim/data/crimes/run/fuel.ts [41] A fuel tax daisy chain. (A crime: see ../kit.ts.)
 sim/data/crimes/run/gems.ts [50] Switch the courier's case. (A crime: see ../kit.ts.)
 sim/data/crimes/run/guns.ts [49] Move a trunk of guns. (A crime: see ../kit.ts.)
@@ -532,9 +533,9 @@ sim/data/crimes/run/hearse.ts [51] Run it in a hearse. (A crime: see ../kit.ts.)
 sim/data/crimes/run/knockoffs.ts [51] Move the knock-offs. (A crime: see ../kit.ts.)
 sim/data/crimes/run/labels.ts [50] Print the labels. (A crime: see ../kit.ts.)
 sim/data/crimes/run/package.ts [55] Move a package. (A crime: see ../kit.ts.)
-sim/data/crimes/run/rail.ts [50] Stop the mail train. (A crime: see ../kit.ts.)
+sim/data/crimes/run/rail.ts [51] Stop the mail train. (A crime: see ../kit.ts.)
 sim/data/crimes/run/reefer.ts [50] Run a refrigerated truck. (A crime: see ../kit.ts.)
-sim/data/crimes/run/rumrun.ts [52] Run whisky in from Rum Row. (A crime: see ../kit.ts.)
+sim/data/crimes/run/rumrun.ts [53] Run whisky in from Rum Row. (A crime: see ../kit.ts.)
 sim/data/crimes/run/shotgun.ts [45] Ride shotgun on a load. (A crime: see ../kit.ts.)
 sim/data/crimes/run/still.ts [51] Set up a still in a tenement. (A crime: see ../kit.ts.)
 sim/data/crimes/run/taxstamp.ts [45] Print the tax stamps. (A crime: see ../kit.ts.)
@@ -757,7 +758,7 @@ sim/v2/cycle.ts [101] The city's own weather. Unaffiliated outfits in one neighb
 sim/v2/desks.ts [95] What the desks do. The words, prices and people are in data/desks.ts; an effect here is a few lines, keyed by the name the
 sim/v2/gangs.ts [274] The four sizes of outfit in one city: making them, naming them, their lean living, and how one becomes the next size up or
 sim/v2/gear.ts [8] What he has brought along on a night. Whoever keeps his things for him says here what they do to a load; the night never asks w...
-sim/v2/heard.ts [178] Where work comes from. Every lead has somebody who told you, somebody who loses by it, and a neighbourhood that you know well or
+sim/v2/heard.ts [179] Where work comes from. Every lead has somebody who told you, somebody who loses by it, and a neighbourhood that you know well or
 sim/v2/hunt.ts [133] A crew that was robbed wants to know who. It gives one of its own men the job, and he has a list and a day. Trails that were
 sim/v2/index.ts [97] The second edition of the sim, put together. Each system is a `Part`; this file only lists them and passes the clock, the
 sim/v2/inherit.ts [170] Handing it on, at every size. Money can be left to somebody. What is owed passes only to whoever was told about it, and the
@@ -1093,7 +1094,7 @@ ui/v2/Start.tsx [17] The ways in, for v2: the three that begin with nothing come
 ui/v2/Street.tsx [90] The Corner in v2. While you are small it opens on the step: your few, the beat cop, the kids across the street. What you hold is
 ui/v2/Town.tsx [115] The Talk: what the city is arguing about, what has been promised over it, the people in office, the trades that a crew can live...
 ui/v2/Trail.tsx [51] What they have on him: each job that somebody is still looking into, who is looking, which trails are warm, and the list that a
-ui/v2/Work.tsx [129] The Work in v2. Everything there is to do, large or small, is a lead: somebody told you, somebody loses by it, and you go and d...
+ui/v2/Work.tsx [130] The Work in v2. Everything there is to do, large or small, is a lead: somebody told you, somebody loses by it, and you go and d...
 ui/v2/bits.tsx [80] The small pieces that every v2 page is made of: fetching a page, a person's card, a list of things to press, a gauge.
 ui/v2/index.tsx [27] The second edition's screens. What is not listed here is the base game's own page.
 ui/v2/menu.ts [21] The side menu of v2: your own business, the family's, and the pages that open as you rise. To add a page, add a row.
@@ -1183,6 +1184,7 @@ npm run check:backroom | headless/backroom.ts [292] The Back Room, every lever o
 (no npm script) | headless/brought/v2town.ts [19] What brings the letters of the town and its tables (sim/v2/town, sim/v2/tables.ts), for npm run check:cards.
 (no npm script) | headless/brought/v2war.ts [30] What the wars of the second edition bring their letters with (sim/v2/warboard.ts), for npm run check:cards.
 (no npm script) | headless/brought/war.ts [57] What the wars bring their letters with (crackdown.ts, war.ts, ops.ts), for npm run check:cards.
+(no npm script) | headless/brought/work.ts [38] The letters about the work, for the check of the cards (cards.ts): the player is given a past. Each time he has done a few jobs...
 npm run check:cards | headless/cards.ts [191] The letters that are cards (sim/cards): is each one whole, and is it true of whoever reads it? Run it after writing or changing...
 npm run check:careers | headless/careers.ts [65] Careers on the dossier: steps are written where a rise, a fall or an office is decided, each with a real reason, and
 npm run check:cautions | headless/cautions.ts [142] Planning a job: what a man can do at the table to bring its heat down. Every precaution costs something (money, days, hours,
@@ -1267,5 +1269,6 @@ npm run check:town | headless/v2town.ts [148] The Talk (v2/town/*): what the cit
 npm run check:trail | headless/v2trail.ts [110] What they have on him (v2/trail.ts, v2/hunt.ts, v2/robbed.ts), played by a careless crew and by a careful one.
 npm run check:watch | headless/watch.ts [85] The watch: do you hear of other outfits' operations in step with how well you hold the ground, can you get in their way,
 npm run check:who | headless/who.ts [103] "Who is this?" Every letter and every clipping that names someone the player should be able to place says who they are
+npm run check:work | headless/work.ts [75] The letters about the work (sim/cards/work). First each answer that puts a job on the board: is it the one that the letter said...
 npm run check:yard | headless/yard.ts [106] The Yard from the outside (sim/yard): puts a boss's and a capo's men inside, makes each of them want each thing once, sees to it
 ./scripts/check-centuries.sh N YEARS | N seeds of a YEARS-year world in parallel, against the 42 criteria (npm run check:centuries is 20 x 100)

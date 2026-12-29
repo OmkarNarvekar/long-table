@@ -5,6 +5,7 @@ export const airfield = new BreakIn({
   key: 'airfield', label: 'The night freight at Harrow Field', noun: 'the night freight', head: 'Cargo theft at Harrow Field',
   blurb: 'The cargo vault at the airfield holds whatever the night flights bring: furs, watches, sometimes cash in a crate, all waiting on the morning trucks.',
   cat: 'heist', from: 1948, to: 2019, federal: 1948, goods: true,
+  dark: true,
   place: { hoods: ['Airfield', 'Steinway Corners', 'Long Reach City', 'Corona Flats'] },
   crew: [2, 4], roles: ['inside', 'wheelman', 'books'], lead: { cunning: 0.7, presence: 0.3 },
   fits: { sharp: 0.08, patient: 0.06, connected: 0.08, excop: 0.04 },

@@ -5,6 +5,7 @@ export const cars = new BreakIn({
   key: 'cars', label: 'Cars for the chop shop', noun: 'the cars',
   blurb: 'The chop shop under the el pays by the car, no questions, and this month the owner is crazy for Cadillacs.',
   cat: 'theft', from: 1925, to: 2019, pace: 'week', oneGo: true,
+  dark: true,
   place: {},
   crew: [0, 2], roles: ['wheelman', 'mechanic'], lead: { cunning: 0.5, nerve: 0.5 },
   fits: { orphan: 0.06, slow: -0.04, robust: 0.02 },

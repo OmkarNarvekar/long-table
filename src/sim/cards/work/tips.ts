@@ -6,12 +6,14 @@ import { Bond, Esteem, Heat, Slight } from '../results';
 import { askedFor, costs, scenes } from '../scene';
 import { OnBoard, Tip } from './kit';
 
-const scene = scenes({ stamp: 'THE WORK', art: 'street', needs: ['in the life'] });
+const scene = scenes({ stamp: 'THE WORK', art: 'street', needs: ['in the life', 'at liberty'], gone: 'That one has gone by.' });
+/** Somewhere that is shut up at night, with something in it. */
+const SHUT = new Tip((d) => !!d.shut, { place: true });
 const YES = 'The job goes on your board.';
 
 const clock = scene('work_clock', {
   mood: 'warm', size: 0.35, every: 72, weight: 3, formula: new Offer('who', 7),
-  cast: { what: new Tip((d) => d.night === 'in' && d.cat === 'theft', { place: true }), who: new Neighbour({ age: [48, 74] }), cost: costs(16) },
+  cast: { what: SHUT, who: new Neighbour({ age: [48, 74] }), cost: costs(16) },
   title: 'Nineteen years, and a cake',
   words: `{who.name} worked at {what.place} for nineteen years. On Friday they gave {who.him} a cake with GOODBYE on it, and that was how {who.he} found out. They'd spelled {who.his} name wrong. {who.He} knows which window doesn't shut, and what's kept in there, and that there's nobody about on a Sunday. {who.He} doesn't want a share. There's a clock on the wall, by the door, and {who.he} has wound it every morning for nineteen years. {who.He} wants the clock.`,
   answers: {
@@ -34,18 +36,18 @@ const clock = scene('work_clock', {
 
 const braid = scene('work_braid', {
   mood: 'light', size: 0.4, every: 72, weight: 3, formula: new Plea('who', undefined, 9),
-  cast: { what: new Tip((d) => d.night === 'road' && (d.cat === 'theft' || d.cat === 'smuggling')), who: new Neighbour({ age: [30, 72] }), cost: askedFor(190) },
+  cast: { what: new Tip((d) => !!d.theirs), who: new Neighbour({ age: [30, 72] }), cost: askedFor(190) },
   title: 'Forty uniforms, with braid',
-  words: `{who.name} looks after the money for the firemen's band, and there isn't any. There was a horse. The new uniforms are coming on Friday, forty of them, with braid, and the man wants {cost} at the door. {who} has got nothing to put up for it, except something that {who.he} knows. It's about {what}. {who.He} knows which night, and which road, and which of the men on it will be asleep.`,
+  words: `{who.name} looks after the money for the firemen's band, and there isn't any. There was a horse. The new uniforms are coming on Friday, forty of them, with braid, and the man wants {cost} at the door. {who} has got nothing to put up for it, except something that {who.he} knows. It's about a truck, and somebody else's load. {who.He} knows which night, and which road, and that the driver stops for his supper.`,
   answers: {
     pay: {
       is: 'help', say: `"Here's your {cost}. Which road?"`, hint: `Costs {cost}. ${YES} What {who} knows should make it easier.`, cost: 'cost',
-      does: [new OnBoard('what', { key: 'braid', blurb: `{who.name} has told you which night, and which road, and which of the men on it will be asleep. It cost you forty uniforms, with braid.`, after: `On the Sunday the firemen's band went by under your window, out of step, in a great deal of braid.`, odds: 0.12 })],
+      does: [new OnBoard('what', { key: 'braid', blurb: `{who.name} has told you which night, and which road, and where the driver stops for his supper. It cost you forty uniforms, with braid.`, after: `On the Sunday the firemen's band went by under your window, out of step, in a great deal of braid.`, odds: 0.12 })],
       ends: `{who} told you the whole of it in one breath, and then ran for the uniforms.`,
     },
     later: {
       is: 'half', say: `"Tell me first. I'll pay you when it's done."`, hint: `Free. ${YES} You'll only hear half of it.`,
-      does: [new OnBoard('what', { key: 'shirts', blurb: `{who.name} has told you which night, and that one of the men on it will be asleep. {who.He} wouldn't say which one. There was the matter of some uniforms.`, odds: 0.04 })],
+      does: [new OnBoard('what', { key: 'shirts', blurb: `{who.name} has told you which night, and that the driver stops for his supper. {who.He} wouldn't say where. There was the matter of some uniforms.`, odds: 0.04 })],
       ends: `{who} thought about that, and told you half. The man took the uniforms away again. The band marched on Sunday in its shirts, and {who.name} carried the drum, because they made {who.him}.`,
     },
     no: {
@@ -58,19 +60,19 @@ const braid = scene('work_braid', {
 
 const market = scene('work_market', {
   mood: 'light', size: 0.3, every: 60, weight: 2.8, formula: new Offer('who', 4),
-  cast: { what: new Tip((d) => (d.night === 'road' || !!d.place.venues) && (d.cat === 'theft' || d.cat === 'smuggling')), who: new Neighbour({ age: [22, 74] }) },
+  cast: { what: SHUT, who: new Neighbour({ age: [22, 74] }) },
   title: `It's a secret`,
-  words: `"It's a secret," says {who.name}, at the top of {who.his} voice, in the middle of the market. It's about {what}. {who.He} had it from somebody who works there, and {who.he} hasn't told a soul but you, and the man with the onions, and {who.his} doctor. The man with the onions nods. So do two people with a van, whom you've never seen before in your life.`,
+  words: `"It's a secret," says {who.name}, at the top of {who.his} voice, in the middle of the market. It's about {what.place}. {who.He} had it from somebody who works there, and {who.he} hasn't told a soul but you, and the man with the onions, and {who.his} doctor. The man with the onions nods. So do two people with a van, whom you've never seen before in your life.`,
   answers: {
     now: {
       is: 'take', say: `Go before the van does.`, hint: `${YES} It should pay better than usual, and too many people know about it.`,
-      does: [new OnBoard('what', { key: 'market', blurb: `The whole market knows about it, and so do two people with a van. It's still there, as far as anybody has heard, and there's more of it than usual.`, after: `On the way home you passed a van going the other way, fast.`, odds: -0.06, pay: 1.35, heat: 2 })],
+      does: [new OnBoard('what', { key: 'market', blurb: `The whole market knows about {what.place}, and so do two people with a van. It's still there, as far as anybody has heard, and there's more of it than usual.`, after: `On the way home you passed a van going the other way, fast.`, odds: -0.06, pay: 1.35, heat: 2 })],
       ends: `{who} wished you luck with it, by name, from the other side of the market.`,
     },
     leave: {
       is: 'take', say: `Let the van go first, and see what it leaves.`, hint: `${YES} It should be easier, and there'll be less of it.`,
-      does: [new OnBoard('what', { key: 'van', blurb: `Two people with a van have been already, and nobody thinks that anybody would come twice. They only took what was near the door.`, odds: 0.1, pay: 0.65 })],
-      ends: `They went on the Tuesday. {who} says that they couldn't get the van open afterwards, and had to carry it.`,
+      does: [new OnBoard('what', { key: 'van', blurb: `Two people with a van have been to {what.place} already, and nobody thinks that anybody would come twice. They only took what was near the door.`, odds: 0.1, pay: 0.65 })],
+      ends: `They went on the Tuesday. {who} says that they couldn't get the van open afterwards, and had to carry everything home.`,
     },
     louder: {
       is: 'refuse', say: `"I don't know what you're talking about!"`, hint: `Free, and loud. No job.`, does: [new Heat(-3)],
@@ -81,13 +83,13 @@ const market = scene('work_market', {
 });
 
 const goat = scene('work_goat', {
-  mood: 'light', size: 0.35, every: 72, weight: 3, formula: new Offer('who', 5), needs: ['in the life', 'people of his own'],
-  cast: { what: new Tip((d) => d.night === 'in' && d.cat === 'theft', { place: true }), who: new Mates({ also: (p, { w }) => p.id !== w.outfits[w.people[w.player.charId].outfitId ?? -1]?.boss }) },
+  mood: 'light', size: 0.35, every: 72, weight: 3, formula: new Offer('who', 5), needs: ['in the life', 'at liberty', 'people of his own'],
+  cast: { what: SHUT, who: new Mates({ also: (p, { w }) => p.id !== w.outfits[w.people[w.player.charId].outfitId ?? -1]?.boss }) },
   title: `There's a goat in it`,
-  words: `{who.name} has a plan. It's for {what}, and it's on a napkin, on both sides. There's a ladder in it, and two priests, and a goat. {who.He} takes you through it with a fork. The priests are so that nobody asks about the ladder. You ask about the goat. The goat, {who} says, is for later.`,
+  words: `{who.name} has a plan. It's for {what.place}, and it's on a napkin, on both sides. There's a ladder in it, and two priests, and a goat. {who.He} takes you through it with a fork. The priests are so that nobody asks about the ladder. You ask about the goat. The goat, {who} says, is for later.`,
   answers: {
     goat: {
-      is: 'take', say: `"Get the goat."`, hint: `${YES} It'll be harder {who}'s way, and it should pay better.`,
+      is: 'take', say: `"Get the goat."`, hint: `${YES} It'll be harder with a goat, and it should pay better.`,
       does: [new Bond('who', 'listened', 7), new OnBoard('what', { key: 'goat', blurb: `It's {who.name}'s plan, and it's on a napkin. There are two priests in it, and a ladder, and a goat.`, after: `Nobody asked about the ladder. {who} was right about the goat, and it has been agreed that nobody will ever bring it up.`, odds: -0.07, pay: 1.35 })],
       ends: `{who} knew somebody with a goat. It was outside.`,
     },

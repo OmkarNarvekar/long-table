@@ -146,7 +146,7 @@ function card(w: World, job: Job): JobCard {
     load, loadWord: load === 1 ? 'an errand' : load === 2 ? 'a week\'s work' : 'a month of your time', fits, noFit: fits ? undefined : `That would be ${load} more on top of the ${carrying} you are carrying, and you can carry ${room}.`,
     ...(us ? { usual: { approach: us.approach, way: agree(def.approaches.find((x) => x.key === us.approach)!.label, mark), crew: us.crew.map((id) => ({ id, n: w.people[id].first })), p: Math.round(us.odds.p * 100), pay: us.odds.pay, heat: us.odds.heat, short: Math.max(0, def.crew[0] - us.crew.length) } } : {}),
     ...(sp ? { send: { n: `${sp.dep.first} ${sp.dep.last}`, p: Math.round(sp.odds.p * 100), pay: sp.odds.pay.map((x) => Math.round(x * (1 - (pl && pl.outfitId !== null ? w.outfits[pl.outfitId]?.kickup ?? 0.3 : 0.3)) * 0.2 / 10) * 10) as [number, number], crew: sp.crew.map((id) => w.people[id].first), ...sentWord(w, def, sp.dep) } } : {}),
-    ...(tw?.heard || job.mod ? { word: { heard: !!tw?.heard, odds: Math.round(((tw?.heard ? tw.odds ?? 0 : 0) + (job.mod ?? 0)) * 100), pay: Math.round(((tw?.heard ? tw.pay ?? 1 : 1) - 1) * 100) } } : {}),
+    ...(tw?.heard || job.said ? { word: { heard: !!tw?.heard, odds: Math.round(((tw?.heard ? tw.odds ?? 0 : 0) + (job.said ?? 0)) * 100), pay: Math.round(((tw?.heard ? tw.pay ?? 1 : 1) - 1) * 100) } } : {}),
     ...(isScore(job) ? { score: 1 as const } : {}),
     ...(job.eye && P(w, job.eye.by) ? { eye: { by: ref(w, P(w, job.eye.by)!, src), until: fmtDate(job.eye.day) } } : {}),
     ...(job.meant !== undefined && isAlive(P(w, job.meant)) ? { meant: ref(w, P(w, job.meant)!, src) } : {}),

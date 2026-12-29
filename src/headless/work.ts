@@ -32,7 +32,7 @@ if (!only) {
       card.resolve(c, x, key);
       const job = boardOf(w).find((j) => !before.has(j.id)); if (!job) { bad.push(`${at} put nothing there`); continue; }
       put[at] = (put[at] ?? 0) + 1;
-      if (job.def !== (tip?.def ?? was?.def) || (tip?.venue !== undefined && job.venue !== tip.venue) || (was && job.venue !== was.venue)) bad.push(`${at} put something else there`);
+      if (job.def !== (tip?.def ?? was?.def) || (tip?.venue !== undefined && job.venue !== tip.venue) || (was && job.venue !== was.venue && key !== 'ask')) bad.push(`${at} put something else there`);
       if (card.id === 'st_work_ladder' && job.target !== x.kin) bad.push(`${at} is against somebody else`);
       const v = workView(w)?.board.find((b) => b.id === job.id); if (!v) { bad.push(`${at} can't be seen`); continue; }
       lint(slips, at, v.blurb); lint(slips, at, labelOf(job)); if (/[{}[\]]/.test(v.blurb + v.label)) bad.push(`${at}: ${v.blurb}`);

@@ -245,7 +245,7 @@ function Job({ j, canLead, hours, onPlan, onUsual, onSend, onDrop }: { j: JobCar
       </dl>
       <dl className="facts small">
         {j.ground && <><dt><Hover tip="Whose ground the job is on, when it is not your outfit's.">Ground</Hover></dt><dd>{j.ground}</dd></>}
-        {j.word && <><dt><Hover tip={j.word.heard ? 'Somebody came to you with this job, and this is what the story they told you is worth. It is in the odds and the pay already.' : 'Somebody has been talking about this job, or has stopped. It is in the odds already.'}>What was said</Hover></dt><dd>{wordOf(j.word)}</dd></>}
+        {j.word && <><dt><Said word={j.word} /></dt><dd>{wordOf(j.word)}</dd></>}
         <dt>Crew</dt><dd>{j.crew[0] === j.crew[1] ? j.crew[0] : `${j.crew[0]} to ${j.crew[1]}`}{j.roles.length > 0 && <>: {j.roles.map((r, i) => <span key={r.role}>{i > 0 && ', '}<Hover tip={r.desc}>{r.label}</Hover></span>)}</>}</dd>
         {j.score ? <><dt>Ways in</dt><dd>{j.approaches.length === 1 ? j.approaches[0].label.toLowerCase() : `${j.approaches.length}, and a plan of the place`}</dd></> : u ? <><dt>The usual way</dt><dd>{u.way.toLowerCase()}, {u.crew.length ? `with ${andList(u.crew.map((x) => x.n))}` : 'on your own'}: {u.p} in 100{u.short > 0 && <span className="blood">, {u.short === 1 ? 'a man' : `${u.short} men`} short</span>}</dd></> : best && <><dt>Best way</dt><dd>{best.label.toLowerCase()}, {best.odds}</dd></>}
         {j.send && <><dt>Or send a man</dt><dd>{j.send.n}{j.send.crew.length ? `, with ${andList(j.send.crew)}` : ''}: {j.send.p} in 100. A fifth of what is left after the house's share comes up to you, and the risk is his.{j.send.names && <> {j.send.mid ? <>Your <T k="righthand">right hand</T>, {j.send.mid}, tells him: <T k="muddle">{j.send.muddle} in 100</T> that it arrives wrong. Only {j.send.names} <T k="cannameyou">could name you</T>.</> : <>{j.send.names} <T k="cannameyou">could name you</T> for it.</>}</>}</dd></>}
@@ -264,8 +264,10 @@ function Job({ j, canLead, hours, onPlan, onUsual, onSend, onDrop }: { j: JobCar
   );
 }
 
+/** The label for it, and what it means. */
+export const Said = ({ word }: { word: NonNullable<JobCard['word']> }) => <Hover tip={word.heard ? 'Somebody came to you with this job, and this is what the story they told you is worth. It is in the odds and the pay already.' : 'Somebody has been talking about this job, or has stopped. It is in the odds already.'}>What was said</Hover>;
 /** "12 in 100 easier, and pays 35% more" */
-function wordOf({ odds, pay }: NonNullable<JobCard['word']>) {
+export function wordOf({ odds, pay }: NonNullable<JobCard['word']>) {
   const xs = [odds && `${Math.abs(odds)} in 100 ${odds > 0 ? 'easier' : 'harder'}`, pay && `pays ${Math.abs(pay)}% ${pay > 0 ? 'more' : 'less'}`].filter(Boolean);
   return xs.length ? xs.join(', and ') : 'nothing that changes the odds';
 }

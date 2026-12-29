@@ -5,6 +5,7 @@ export const ferry = new Run({
   key: 'ferry', label: 'Run it across the river', noun: 'the crossing',
   blurb: 'A river lies between the avenue and the state line, and on a moonless night a flat boat with no lights takes nine minutes to cross it, which is eleven fewer than the bridge.',
   cat: 'smuggling', from: 1920, to: 2019,
+  dark: true,
   place: { docks: true },
   boat: true,
   crew: [1, 3], roles: ['wheelman', 'eyes', 'muscle'], lead: { nerve: 0.5, cunning: 0.5 },

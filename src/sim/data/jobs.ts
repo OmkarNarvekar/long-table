@@ -112,6 +112,9 @@ export interface JobDef extends Odd {
   /** What each formula wants to know: the kind of building, whether the load is somebody else's until you take it, whether it goes by
    *  water, and what is being held. */
   building?: 'office' | 'house' | 'yard' | 'shop'; theirs?: boolean; boat?: boolean; scene?: 'strike' | 'door' | 'guard' | 'street' | 'room';
+  /** It is done in the dark, in one night. And: it is a building with things worth having in it, shut up for the night, with nobody there or
+   *  only somebody to mind it. Whoever has a story to tell about a job asks for these (cards/work). */
+  dark?: boolean; shut?: boolean;
   /** Whichever way it is done, the place is ashes afterwards. */
   burns?: boolean;
   /** `false` for work that nobody thinks up for himself: it is brought to him. */

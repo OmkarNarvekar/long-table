@@ -19,8 +19,8 @@ export function past(c: Ctx, p: Person, n: number) {
     Object.assign(j, { done: true, result, due: w.day - 8 - ((n * 31) % 180), offered: w.day - 200, approach: (d.approaches.find((a) => a.harm) ?? d.approaches[0]).key, crew: mates.slice(n % 3, (n % 3) + 2).map((x) => x.id), take: 900, venue: v?.id ?? j.venue, ...more });
     return j;
   };
-  const night = (d: JobDef) => (d.night === 'in' || d.night === 'road') && d.cat !== 'family' && d.cat !== 'paper', placed = (d: JobDef) => d.night === 'in' && d.cat === 'theft' && !!d.place.venues;
-  did(night, 'clean'); did(night, 'messy'); did((d) => !!d.cargo, 'clean'); did(placed, 'clean'); did(placed, 'failed'); did((d) => d.victim === 'civilian', 'clean');
+  const night = (d: JobDef) => (d.night === 'in' || d.night === 'road') && d.cat !== 'family' && d.cat !== 'paper', placed = (d: JobDef) => !!d.shut && d.cat !== 'heist' && !!d.place.venues;
+  did(night, 'clean'); did(night, 'messy'); did((d) => !!d.cargo, 'clean'); did(placed, 'clean'); did(placed, 'failed'); did((d) => !!d.dark, 'clean', { hood: p.hood }); did((d) => d.cat === 'theft' && !!d.cargo, 'clean'); did((d) => d.victim === 'civilian', 'clean');
   const teller = Object.values(w.people).find((x) => isAlive(x) && x.outfitId === null && x.hood === p.hood && x.houseId !== p.houseId && (x.born ?? 0) < w.day - 40 * 365);
   did(placed, 'clean', { giver: teller?.id, spin: { key: 'w_clock', blurb: '' } });
   const them = Object.values(w.people).filter((x) => isAlive(x) && x.id !== p.id && x.outfitId !== null && x.outfitId !== p.outfitId && x.rank !== 'none').slice(n % 5, (n % 5) + 3);
@@ -30,6 +30,9 @@ export function past(c: Ctx, p: Person, n: number) {
 }
 export const BROUGHT: Record<string, Bring> = Object.fromEntries(WORK_CARDS.map((card): [string, Bring] => [card.id, (c, p, n) => {
   past(c, p, n);
-  if (card.id === 'st_work_dog') { const d = JOBS.filter((x) => (x.night === 'in' || x.night === 'road') && x.cat === 'theft' && liveDef(c.w, x)); makeJob(c, c.rng.pick(d), p, p.hood, 'own'); if (!boardOf(c.w).length) return undefined; }
+  if (card.id === 'st_work_dog') {
+    const all = JOBS.filter((x) => x.shut && x.cat !== 'heist' && x.place.venues && liveDef(c.w, x)).flatMap((d) => c.w.venues.filter((v) => d.place.venues!.includes(v.kind)).map((v) => ({ d, v })));
+    if (!all.length) return undefined; const { d, v } = c.rng.pick(all); makeJob(c, d, p, v.hood, 'own'); if (!boardOf(c.w).length) return undefined;
+  }
   return director.office.fill(c, card, {});
 }]));

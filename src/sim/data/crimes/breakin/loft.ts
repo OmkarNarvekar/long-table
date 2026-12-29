@@ -5,6 +5,7 @@ export const loft = new BreakIn({
   key: 'loft', label: 'Clean out a fur loft', noun: 'the fur loft', head: 'Fur loft emptied',
   blurb: 'The furrier on the fourth floor of a loft on {street} has the winter stock in, minks and Persian lamb, and half the wives in the borough are waiting on it.',
   cat: 'heist', from: 1920, to: 1995, goods: true,
+  dark: true, shut: true,
   place: { venues: ['warehouse'], wealthMin: 2, wealthMax: 4 },
   building: 'shop',
   crew: [2, 3], roles: ['mechanic', 'wheelman'], lead: { cunning: 0.7, discretion: 0.3 },

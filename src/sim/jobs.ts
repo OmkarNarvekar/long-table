@@ -237,7 +237,7 @@ function noteSeen(w: World, job: Job) {
   if (list.length > rules.boardMemory.keep) list.splice(0, list.length - rules.boardMemory.keep);
 }
 
-export function makeJob(c: Ctx, def: JobDef, leader: Person, hood: number, source: Job['source'], giver?: number, npc = false, plain = false, told?: Twist): Job {
+export function makeJob(c: Ctx, def: JobDef, leader: Person, hood: number, source: Job['source'], giver?: number, npc = false, plain = false, told?: Twist, settle?: (job: Job) => void): Job {
   const { w, rng } = c;
   const o = leader.outfitId !== null ? w.outfits[leader.outfitId] : undefined;
   // the premise only matters to the man whose board it is on: other men's jobs are not told
@@ -264,6 +264,7 @@ export function makeJob(c: Ctx, def: JobDef, leader: Person, hood: number, sourc
   if (tw) { job.twist = tw.key; if (!def.twists?.includes(tw)) job.spin = tw; }
   (w.jobs ??= []).push(job);
   if (def.war) { def.aim?.(c, job, leader); job.expires = w.day + rng.int(25, 45); }
+  settle?.(job);
   if (job.player) ext.jobMade(c, job);
   return job;
 }
@@ -1425,12 +1426,15 @@ export function couldDo(w: World, p: Person, want: (def: JobDef) => boolean): { 
   const board = boardOf(w); if (board.length > rules.boardMost) return [];
   return weightedDefs(w, p, reachOf(w, p), p.outfitId !== null ? w.outfits[p.outfitId] : undefined, (d) => !d.war && want(d) && !board.some((j) => j.def === d.key));
 }
-/** Somebody has told him about one, in a letter. It goes on the board as what they said it was, in the place they said. */
-export function bringJob(c: Ctx, def: JobDef, hood: number, told: Twist, by?: Person, at: { venue?: number; target?: number } = {}): Job {
-  const { w, rng } = c, p = me(w), job = makeJob(c, def, p, hood, by && by.outfitId !== null && by.outfitId === p.outfitId ? 'crew' : 'tip', by?.id, false, true);
-  job.spin = { ...told, heard: true }; job.hood = hood; job.expires = w.day + rng.int(60, 110);
-  if (at.venue !== undefined) job.venue = at.venue;
-  if (at.target !== undefined) job.target = at.target;
+/** Somebody has told him about one, in a letter. It goes on the board as what they said it was, in the place they said (`venue: null` is nowhere in particular). */
+export function bringJob(c: Ctx, def: JobDef, hood: number, told: Twist, by?: Person, at: { venue?: number | null; target?: number } = {}): Job {
+  const { w, rng } = c, p = me(w), until = w.day + rng.int(60, 110);
+  // what was said about it is settled before anybody else hears of it (ext.jobMade)
+  const job = makeJob(c, def, p, hood, by && by.outfitId !== null && by.outfitId === p.outfitId ? 'crew' : 'tip', by?.id, false, true, undefined, (j) => {
+    j.spin = { ...told, heard: true }; j.expires = until;
+    if (at.venue !== undefined) { j.venue = at.venue ?? undefined; j.hood = hood; }
+    if (at.target !== undefined) j.target = at.target;
+  });
   noteSeen(w, job);
   return job;
 }
