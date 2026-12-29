@@ -2,7 +2,7 @@
 // a hundred men are hard to hold: "Carmine Tedesco (your capo)". Works from the words on the page, so whatever a letter
 // or a clipping names gets placed, whoever wrote it.
 import type { Decision, Person, World } from './types';
-import { ensureIndex, isAlive, kinLabel, P } from './world';
+import { ensureIndex, isAlive, kinLabel, kinWord, P } from './world';
 import { nm, roleLabel } from './text';
 import { members } from './outfits';
 
@@ -40,6 +40,7 @@ export function tagFor(w: World, pl: Person, p: Person): string {
       default: return `${a(`${late}associate`)} of ${o.name}`;
     }
   }
+  const law = kinWord(w, pl, p); if (law) return `your ${late}${law}`;
   if (p.houseId === pl.houseId) return `${late ? 'late ' : ''}of your house`.trim();
   if (p.role === 'homemaker' && p.sex === 'f') return `a ${late}housewife${w.hoods[p.hood] ? ` in ${w.hoods[p.hood].name}` : ''}`;
   const role = roleLabel(p, w);

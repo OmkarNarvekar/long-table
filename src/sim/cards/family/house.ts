@@ -1,5 +1,6 @@
 // The wider house: the old people, the dead, the brothers, the cousins off the boat, the feast table and the photograph, and the days
 // that a house marks.
+import { Close, kinTo, outranks, RING } from '../../directors/close';
 import { reconcile } from '../../acts';
 import { enlist } from '../../family';
 import { yearOf } from '../../calendar';
@@ -268,7 +269,7 @@ const feastTable = scene('feast_table', {
     foe: new Sibling({ optional: true, also: (b, { w }) => hatred(w, w.player.charId, b.id) > 10 }), boss: new Boss(), wife: new MateOf('boss'),
     kind: new ReasonPart({ lonely: (_c, x) => x.pal !== undefined, enemy: (_c, x) => x.foe !== undefined, boss: (_c, x) => x.boss !== undefined && x.wife !== undefined, plain: (_c, x) => x.pal === undefined && x.foe === undefined && x.wife === undefined }),
     alone: new ReasonPart({ yes: ({ w }, x) => x.pal !== undefined && !closeKin(w, w.people[Number(x.pal)]).some(isAlive) }, true),
-    inlaw: new InLaw('sibling', { optional: true, sex: 'm', age: [18, 90] }), topic: new ReasonPart(['docks', 'union', 'election']),
+    loose: new Close([RING.matesSiblings, RING.siblingsMates, RING.uncles, RING.cousins, RING.nephews, RING.friends], { optional: true, sex: 'm', age: [18, 90], never: [outranks, kinTo('boss')] }), topic: new ReasonPart(['docks', 'union', 'election']),
   },
   title: `{Feast}`,
   words: [
@@ -287,7 +288,7 @@ const feastTable = scene('feast_table', {
         { when: ['kind:enemy', 'foe'], odds: (s) => 0.55 + feel(s.w, s.p('foe')!.id, s.you.id).affection / 200, does: [(s) => reconcile(s.c, s.you, s.p('foe')!, 'over the holiday dinner')], ends: `{foe} came late and stood in the doorway with {foe.his} hat on until {gran} got up and took it off {foe.his} head. Nobody said anything about the thing. You poured {foe.him} {drink.a} and {foe.he} drank it, and that was that.` },
         { when: ['kind:enemy', 'foe'], does: [new Wound('foe', 'shamed', 8)], ends: `{foe} came, and drank too much, and said the thing nobody says, at the table, in front of everybody. {Gran} left the room. {foe} left the house. Next year, nobody will suggest it.` },
         { when: ['kind:boss', 'boss', 'wife'], odds: 0.65, does: [new Standing(3), new Bond('boss', 'took_me_in', 8)], ends: `{boss} came with {wife} and two bottles of wine older than [a child who understands? your children|the building]. He praised {sunday}, had some more of it, and told a story about his own father that made {gran} laugh until she cried. Every man at the club knew about it by Monday.` },
-        { when: ['kind:boss', 'boss'], does: [new Slight('boss', 'shamed', 6)], ends: `{boss} came. [inlaw? Your brother-in-law {inlaw}|The man from upstairs], who had been drinking since noon, asked him at the table whether it was true what they said about the {topic}. Nobody breathed. {boss} smiled and said he did not read the newspapers. He left early.` },
+        { when: ['kind:boss', 'boss'], does: [new Slight('boss', 'shamed', 6)], ends: `{boss} came. [loose? Your {loose.kin} {loose}|The man from upstairs], who had been drinking since noon, asked him at the table whether it was true what they said about the {topic}. Nobody breathed. {boss} smiled and said he did not read the newspapers. He left early.` },
         { ends: `Nobody came, in the end. You ate {sunday} for three days.` },
       ],
     },

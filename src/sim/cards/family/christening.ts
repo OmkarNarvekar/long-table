@@ -1,5 +1,6 @@
 // A child is christened, and somebody has to be asked to stand up for it. There is one answer for each man who might do, so this card
 // makes its answers from whoever there is.
+import { Close, RING } from '../../directors/close';
 import { reconcile } from '../../acts';
 import { nm } from '../../text';
 import type { Person } from '../../types';
@@ -9,7 +10,7 @@ import type { Answer } from '../card';
 import { Bond, Esteem, Slight, Standing, Written } from '../results';
 import type { Stage } from '../stage';
 import { FamilyCard } from './card';
-import { Child, InLaw, Parent, Spouse, Uncle } from './kin';
+import { Child, InLaw, Parent, Spouse } from './kin';
 
 type Kind = 'friend' | 'great' | 'brother' | 'enemy';
 const HINT: Record<Kind, (p: Person) => string> = {
@@ -63,7 +64,7 @@ const HEAD = `The christening is on Sunday at {parish}, and the baby needs a god
 const TAIL = `It is the oldest honour there is: the man you choose is family now, in the way that counts, and every guest at the party will do the arithmetic before the cake is cut.`;
 export const CHRISTENING_CARDS: FamilyCard[] = [new Christening('christening', {
   stamp: 'THE FONT', art: 'font', waits: 30,
-  cast: { kid: new Child({ anywhere: true, age: [0, 17] }), wife: new Spouse({ optional: true }), ma: new Parent({ sex: 'f', optional: true }), hers: new InLaw('mother', { optional: true }), uncle: new Uncle({ optional: true, age: [16, 120] }), god: new Later({ sex: 'm' }) },
+  cast: { kid: new Child({ anywhere: true, age: [0, 17] }), wife: new Spouse({ optional: true }), ma: new Parent({ sex: 'f', optional: true }), hers: new InLaw('mother', { optional: true }), uncle: new Close([RING.matesSiblings, RING.siblings, RING.siblingsMates, RING.uncles, RING.parents, RING.cousins, RING.nephews], { optional: true, sex: 'm' }), god: new Later({ sex: 'm' }) },
   title: `{kid} is christened`,
   words: [
     [['ma', 'hers', 'wife'], `${HEAD} Your mother has opinions. {wife}'s mother has more. ${TAIL}`],
@@ -72,7 +73,7 @@ export const CHRISTENING_CARDS: FamilyCard[] = [new Christening('christening', {
     [['!ma', (s) => !hersToo(s)], `${HEAD} Everybody has an opinion, the butcher included. ${TAIL}`],
   ],
   answers: {
-    none: { say: `"[uncle? {uncle}|Somebody of ours]. Keep it in the family."`, hint: `Nobody outside is honoured, and nobody outside is owed.`, ends: `[uncle? {uncle}|An old man from the parish] held the baby and cried like a pipe had burst, which nobody expected, and asked three times if he was holding {kid.him} right.` },
+    none: { say: `"[uncle? My {uncle.kin} {uncle}|Somebody of ours]. Keep it in the family."`, hint: `Nobody outside is honoured, and nobody outside is owed.`, ends: `[uncle? {uncle}|An old man from the parish] held the baby and cried like a pipe had burst, which nobody expected, and asked three times if he was holding {kid.him} right.` },
   },
   auto: (s) => { const [first] = candidates(s); return first ? `g${first.p.id}` : 'none'; },
 })];

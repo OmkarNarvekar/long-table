@@ -22,8 +22,8 @@ export abstract class Part {
   readonly sole: boolean = true;
   /** Is there still anybody or anything behind it? */
   there(_c: Ctx, who: Ref | undefined): boolean { return who !== undefined && who !== ''; }
-  /** How it is said in a sentence. `form` is what the sentence asks for ("his", "full"). */
-  say(_c: Ctx, who: Ref, _form = ''): string { return String(who); }
+  /** How it is said in a sentence. `form` is what the sentence asks for ("his", "full"), and `so` is the rest of the cast. */
+  say(_c: Ctx, who: Ref, _form = '', _so: Cast = {}): string { return String(who); }
 }
 
 export class CastingOffice {

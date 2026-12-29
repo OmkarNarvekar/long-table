@@ -4,7 +4,7 @@ import { Part, type Cast, type Ref } from '../director';
 import { known } from '../somebody';
 import { an, he, He, him, his, His, nm, theirs } from '../text';
 import type { Person, Thing, Venue } from '../types';
-import { age, ensureIndex, isAlive, isAway, isInside, type Ctx } from '../world';
+import { age, ensureIndex, isAlive, isAway, isInside, tieWord, type Ctx } from '../world';
 
 /** What a part asks for. `also` can look at the parts before this one. */
 interface Asks<T> { also?: (x: T, c: Ctx, so: Cast) => boolean; /** How well it would do. The usual is 1. */ better?: (x: T, c: Ctx, so: Cast) => number; optional?: boolean }
@@ -27,6 +27,8 @@ const FORMS: Record<string, (p: Person, c: Ctx) => string> = {
   he, He, him, his, His, theirs, self: (p) => (p.sex === 'm' ? 'himself' : 'herself'),
   man: (p) => (p.sex === 'm' ? 'man' : 'woman'), boy: (p) => (p.sex === 'm' ? 'boy' : 'girl'), son: (p) => (p.sex === 'm' ? 'son' : 'daughter'), father: (p) => (p.sex === 'm' ? 'father' : 'mother'),
   brother: (p) => (p.sex === 'm' ? 'brother' : 'sister'), wife: (p) => (p.sex === 'm' ? 'husband' : 'wife'),
+  /** What he is to the player: nephew, sister's husband, man, friend. */
+  kin: (p, c) => tieWord(c.w, c.w.people[c.w.player.charId], p),
   age: (p, c) => String(Math.floor(age(c.w, p))), role: (p) => `${an(p.role)} ${p.role}`, hood: (p, c) => c.w.hoods[p.hood]?.name ?? 'the neighbourhood', station: (p, c) => (c.w.hoods[p.hood]?.name ?? 'local').replace(/^The /, ''),
   outfit: (p, c) => (p.outfitId === null ? 'nobody' : c.w.outfits[p.outfitId].name),
 };
@@ -56,10 +58,12 @@ export class PersonPart extends Part {
     return d !== undefined && w.day - d < years * 365;
   }
   fits(c: Ctx, so: Cast): [Ref, number][] {
-    const out: [Ref, number][] = [];
-    for (const p of this.pool(c, so)) if (this.suits(c, p, so) && !this.had(c, p)) out.push([p.id, this.weigh(c, p) * (this.want.better?.(p, c, so) ?? 1)]);
-    return out;
+    const out: Person[] = [];
+    for (const p of this.pool(c, so)) if (this.suits(c, p, so)) out.push(p);
+    return this.rate(c, out, so);
   }
+  /** How well each would do, without the ones who have had it already. */
+  protected rate(c: Ctx, all: Person[], so: Cast): [Ref, number][] { return all.filter((p) => !this.had(c, p)).map((p) => [p.id, this.weigh(c, p) * (this.want.better?.(p, c, so) ?? 1)]); }
   holds(c: Ctx, who: Ref, so: Cast): boolean { const p = c.w.people[Number(who)]; return !!p && this.suits(c, p, so); }
   given(c: Ctx, who: Ref) { known(c.w, c.w.people[Number(who)]); if (this.want.once) (c.w.player.marks ??= {})[markOf(this.want, who)] = c.w.day; }
   there(c: Ctx, who: Ref | undefined) { return super.there(c, who) && isAlive(c.w.people[Number(who)]); }

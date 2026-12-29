@@ -24,8 +24,6 @@ const keepers = (w: World, p: Person) => [P(w, p.spouse), ...siblings(w, p).filt
 /** Whoever keeps the house: his wife or her husband, a sister, a grown daughter. */
 export const keeper = (w: World, p: Person): Person | undefined => keepers(w, p).find((q) => isAlive(q) && !isInside(w, q));
 export class Keeper extends FirstOf { protected of_({ w }: Ctx, you: Person) { return keepers(w, you); } }
-/** An uncle of the player's child. */
-export class Uncle extends FirstOf { protected of_({ w }: Ctx, you: Person) { const m = P(w, you.spouse); return [...(m ? siblings(w, m) : []), ...siblings(w, you)].filter((q) => q.sex === 'm'); } }
 /** The husband's or wife's mother, father, or brothers and sisters. 'mouth' is whoever speaks for that family: the mother, or one of them. */
 export class InLaw extends Kin {
   constructor(private readonly which: 'mother' | 'father' | 'sibling' | 'mouth', want: AsksPerson = {}) { super({ ...(which === 'mother' ? { sex: 'f' } : which === 'father' ? { sex: 'm' } : {}), ...want }); }

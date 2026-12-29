@@ -16,6 +16,7 @@ import { Card, type Answer, type Outcome } from '../sim/cards/card';
 import { Feels, Result } from '../sim/cards/results';
 import { asksFor } from '../sim/cards/say';
 import type { When } from '../sim/cards/stage';
+import { Close } from '../sim/directors/close';
 import { Later, personForms, PersonPart } from '../sim/directors/parts';
 import { age, isAlive, isInside, isJailed, P, remember, siblings, type Ctx } from '../sim/world';
 import type { Person } from '../sim/types';
@@ -87,6 +88,8 @@ const BROUGHT: Record<string, (c: Ctx, p: Person, n: number) => Cast | undefined
   romance_found: (c, p, n) => { const l = p.sex === 'm' || !isAlive(P(c.w, p.spouse)) ? other(c, (q) => q.sex !== p.sex && age(c.w, q) < 45) : undefined, f = l && P(c.w, l.father); return l && { lover: l.id, kin: isAlive(f) && f.id !== p.id && !isInside(c.w, f) ? f.id : '', pub: n % 2 }; },
   st_suitor_answer: (c, _p, n) => { const x = director.office.fill(c, director.scene('st_suitor')!, {}); return x && { daughter: x.daughter, man: x.man, kind: x.kind, good: n % 2 }; },
 };
+/** Who got the parts for somebody close, for a person to read through: is anybody in the list nonsense? */
+const ties: Record<string, Record<string, number>> = {};
 const slips: Slips = new Map(), told = new Map<string, number>(), heard = new Map<string, Set<string>>(), given = new Map<string, Set<string>>(), off: Record<string, number> = {};
 ears.refused = (_w, k, n) => { for (const x of n) off[`${k}: ${x}`] = (off[`${k}: ${x}`] ?? 0) + 1; };
 for (const year of process.argv[5] === 'quick' ? [1927] : [1926, 1948, 1975]) {
@@ -107,6 +110,7 @@ for (const year of process.argv[5] === 'quick' ? [1927] : [1926, 1948, 1975]) {
       let x: Cast | undefined;
       try { x = brought ? brought(c, p, told.get(card.id) ?? 0) : director.office.fill(c, card, {}); if (x) x = card.ready(c, x); if (x?.good !== undefined) x.good = n % 2; } catch (e) { fail(`${card.id} could not be cast: ${(e as Error).stack?.split('\n').slice(0, 3).join(' | ')}`); break; }
       if (!x) continue;
+      for (const [k, part] of Object.entries(card.parts)) if (part instanceof Close) { const at = ties[`${card.id}.${k}`] ??= {}, tie = x[k] === undefined ? 'nobody' : part.say(c, x[k], 'kin', x); at[tie] = (at[tie] ?? 0) + 1; }
       n++; told.set(card.id, (told.get(card.id) ?? 0) + 1);
       try {
         if (!card.still(c, x)) fail(`${card.id}: it isn't so any more as soon as it has been cast, and would be dropped if it waited`);
@@ -119,7 +123,7 @@ for (const year of process.argv[5] === 'quick' ? [1927] : [1926, 1948, 1975]) {
         }
         raise(c, card.id, x, true);
         const d = w.pending.find((q) => q.kind === card.id); if (!d) { fail(`${card.id} was cast, and then turned away at the desk`); continue; }
-        const open = d.options.filter((o) => !o.off), used = given.get(card.id) ?? given.set(card.id, new Set()).get(card.id)!, o = open.find((q) => !used.has(q.key)) ?? open[n % open.length];
+        const open = d.options.filter((o) => !o.off), used = given.get(card.id) ?? given.set(card.id, new Set()).get(card.id)!, o = open.find((q) => !used.has(q.key) && !used.has(q.key.replace(/\d+$/, ''))) ?? open[n % open.length];
         if (!o) { fail(`${card.id}: every answer is closed (${JSON.stringify(d.options)})`); continue; }
         used.add(o.key.replace(/\d+$/, '')); used.add(o.key);
         const out = resolveDecision(c, d.id, o.key);
@@ -135,6 +139,7 @@ for (const card of cards) {
   if (un.length) console.log(`  not answered this time: ${card.id}, ${un.join(', ')}`);
 }
 for (const [k, n] of Object.entries(off)) fail(`turned away at the desk ${n}x: ${k}`);
+for (const [k, n] of Object.entries(ties)) console.log(`  somebody close, ${k}: ${Object.entries(n).sort((a, b) => b[1] - a[1]).map(([t, m]) => `${t} ${m}`).join(', ')}`);
 bad += report(slips);
 console.log(`${cards.length} cards, told ${[...told.values()].reduce((a, b) => a + b, 0)} times`);
 console.log(bad ? `cards: ${bad} to put right` : 'cards: every one is whole, and true of whoever read it');

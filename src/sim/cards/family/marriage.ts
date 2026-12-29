@@ -1,4 +1,5 @@
 // The marriage: the hours, the box in the closet, an illness, the in-laws, and what is found out.
+import { Close, RING } from '../../directors/close';
 import { slap, startAffair } from '../../acts';
 import { dateOf } from '../../calendar';
 import { addFacts, Fact } from '../../director';
@@ -147,12 +148,12 @@ const inLaws = scene('in_laws', {
   stamp: 'THE IN-LAWS', art: 'table', every: 60, weight: 1.3, needs: ['somebody at home'],
   cast: {
     wife: new Spouse(), pa: new InLaw('father', { optional: true }), ma: new InLaw('mouth', { optional: true, age: [21, 120] }),
-    brother: new InLaw('sibling', { optional: true, sex: 'm', life: false, age: [18, 65] }),
+    brother: new Close([RING.siblings, RING.siblingsMates, RING.nephews, RING.cousins], { to: 'wife', optional: true, sex: 'm', life: false, age: [18, 65] }),
     kind: new ReasonPart({ job: (_c, x) => (x.brother !== undefined ? 0.6 : 0), snub: (_c, x) => (x.ma !== undefined ? (x.brother !== undefined ? 0.4 : 1) : 0) }), cost: costs(300),
   },
   title: [[JOB, `{brother} needs a job`], ['kind:snub', `The in-laws`]],
   words: [
-    [JOB, `{wife}'s brother {brother} has lost another job, his third this year. {wife} has not asked you for anything. {wife.He} has mentioned it four times. {brother} is not a bad man, exactly. He is not a good worker, exactly, either. You have [a place of his own? places where a man can be given a job and a chair.|no place of your own to put him in, but you know people who do.]`],
+    [JOB, `{wife}'s {brother.kin} {brother} has lost another job, his third this year. {wife} has not asked you for anything. {wife.He} has mentioned it four times. {brother} is not a bad man, exactly. He is not a good worker, exactly, either. You have [a place of his own? places where a man can be given a job and a chair.|no place of your own to put him in, but you know people who do.]`],
     ['kind:snub', `{wife}'s family are having a christening, and the invitation came addressed only to {wife}. {ma} has never thought much of what you do, but {ma.he} has always been polite about it, in the way of people who know where their rent comes from in a hard year. This is not polite.`],
   ],
   answers: {
