@@ -1,19 +1,20 @@
 // The small game: a few friends, a block, a man who collects, a crate that belonged to somebody, and the people he was young
 // with. It runs from the first minute until his outfit is one of the street outfits. Nights are in night.ts.
-import { murder } from '../acts';
 import { jail } from '../prison';
 import { claimVenue } from '../street';
 import { makePerson } from '../gen';
 import { newHouseFor } from '../family';
-import { evOpt as opt, registerSpecs, type EventCtx } from '../events';
+import { director } from '../director';
+import { Live } from '../cards/live';
+import type { Stage } from '../cards/stage';
 import { scuffle } from '../threads/rivalry';
 import { age, bumpGen, remember } from '../world';
-import { He, he, him, nm, his, His } from '../text';
+import { He, he, him, nm, his } from '../text';
 import { ORDERS, TAG, WANTS, FEARS, SECRETS } from './data/friends';
 import { HABITS } from './data/kinds';
 import { onBooks } from './day/post';
-import { fold, foundGang, join, nameIdeas, rename, setTier } from './gangs';
-import type { Collector, Friend, SmallGame } from './types';
+import { fold, foundGang, nameIdeas, rename } from './gangs';
+import type { Friend, SmallGame } from './types';
 import { acts, anew, boss, cap, cred, era, free, has, heeds, isAlive, isInside, known, lean, leads, lim, me, members, mine, monthsSince, noise, offers, orgOf, orgs, P, pay, raise, skill, tell, v2, venuesOf, $, type Ctx, type Outfit, type Part, type Person, type World, type Z } from './kit';
 
 export const gameOf = (w: World): SmallGame => (v2(w).small ??= { friends: [], next: w.day + 5, nights: 0, story: [], orders: {}, copLike: 0, nerve: 60, class1920: [], chances: 3, hot: 0, block: {} });
@@ -102,121 +103,32 @@ export function scrap(c: Ctx, t: number): string {
   return ok ? `It lasted four minutes and has been getting longer ever since. They went home first. ${boss(w, them)?.first ?? 'Their leader'} walked, so as to be seen walking.` : 'They had brought cousins. You all got home, by different roads. The dustbin lid was the only one of you with any sense.';
 }
 
-// ------------------------------------------------------------------ the letters that make the first years
+// ------------------------------------------------------------------ the four early choices
 
-const X = (x: EventCtx, k: string) => Number(x[k]);
-function wire() {
-  registerSpecs({
-    // ---- the man who collects
-    v2_collector: {
-      title: (c) => anew(c, 'v2:ct', ['The man in the good coat', 'Two dollars from everybody', 'He does the whole street on a Friday']),
-      text: (c, x) => { const p = c.w.people[X(x, 'who')], o = c.w.outfits[X(x, 'from')]; return `${nm(p)} comes round on Fridays in a coat with a velvet collar, and every shop on the street gives ${him(p)} something out of the till. The baker gives ${him(p)} a cake as well. ${He(p)} says ${he(p)}'s with ${o?.name ?? 'people'}, and ${he(p)} says it often. This Friday ${he(p)} put ${his(p)} hand on your shoulder. "You boys have been busy," ${he(p)} said. "Fifteen a month. It's insurance." ${His(p)} nails were very clean. ${He(p)}'d like to hear by the end of the week.`; },
-      options: (c) => [opt('pay', '"Fifteen. Sure."', 'He goes away happy. You see where he goes next, and how he does it.'), opt('above', 'Find out who is above him, and go there', 'If he is what he says, somebody will be glad of your manners. You\'ll owe them.'), opt('rob', 'Take the bag off him, in daylight', 'The whole street will see it. So will whoever he is with.'), opt('outlast', '"I run a shop now. Talk to my mother."', 'Honest and slow, and he may break a window.'), ...(skill(me(c.w), 'nerve') >= 7 ? [opt('vanish', 'He could stop coming', 'You would never be able to say so to anybody.')] : [])],
-      auto: () => 'pay',
-      resolve: (c, x, k) => {
-        const { w, rng } = c, g = gameOf(w), p = w.people[X(x, 'who')], o = w.outfits[X(x, 'from')], truth = String(x.truth), b = boss(w, o), m = mine(w);
-        const q: Collector = { who: p.id, from: X(x, 'from'), sum: era(w, 15), day: w.day, months: 0, how: k }; g.collector = q;
-        if (k === 'pay') { storyLine(w, `You started paying ${nm(p)}.`); return `He counted it with one thumb. You walked behind him for the rest of the afternoon, forty yards back. Twenty-six shops, and he writes it all down in a school exercise book.`; }
-        if (k === 'above') {
-          q.done = w.day; storyLine(w, `You went over ${nm(p)}'s head.`);
-          if (truth === 'real') { if (b) remember(w, b.id, me(w).id, { kind: 'esteem', act: 'honoured_me', w: 10 }); g.invited = { from: o.id, stage: 1, since: w.day }; return `${He(p)} was theirs. A man with a toothpick heard you out in the back of a shop, and said that you had been well brought up. ${nm(p)} takes ten from you now. The man with the toothpick has written your name down.`; }
-          known(w, m, 4, 4); if (b) remember(w, b.id, me(w).id, { kind: 'debt', act: 'friends', w: 14 }); g.invited = { from: o.id, stage: 1, since: w.day };
-          return truth === 'bluff' ? `They had never heard of ${him(p)}. There was a silence, then somebody laughed so much that he had to be given water. ${nm(p)} has moved to another city. They'd like to see you again.` : `He used to be theirs. He'd been told to stop in the spring. "You did right to come," the man said, and asked how old you were.`;
-        }
-        if (k === 'rob') {
-          const ok = rng.chance(0.55 + (skill(me(w), 'nerve') - 8) * 0.03), n = era(w, 180);
-          known(w, m, 12, ok ? 6 : -4); noise(w, m, 'jobs', 12); storyLine(w, `You robbed ${nm(p)} on a Friday afternoon.`); q.done = w.day; g.hunted = truth === 'real' ? { by: o.id, due: w.day + 25 } : undefined;
-          remember(w, p.id, me(w).id, { kind: 'humiliation', act: 'robbed_him', w: 20 });
-          if (ok) { pay(w, n, 'a collector\'s bag'); return `It took nine seconds. ${$(n)}, a clean handkerchief and the exercise book. The baker had come out to look. He went in again, and put a cake in the window with nobody's name on it.${truth === 'real' ? ' By dark there was a car at the end of the street with its lamps off.' : ''}`; }
-          me(w).health = Math.max(35, me(w).health - 15); return `He was quicker than the coat. He broke your nose with the bag, in front of the whole street, then he fixed his cuffs. People will be talking about it anyway: nobody had ever tried.`;
-        }
-        if (k === 'vanish') {
-          q.done = w.day; g.nerve = lim(g.nerve - 12);
-          if (!rng.chance(0.62 + (skill(me(w), 'nerve') - 8) * 0.03)) { me(w).health = Math.max(30, me(w).health - 22); remember(w, p.id, me(w).id, { kind: 'wound', act: 'tried_to_kill', w: 40 }); g.hunted = { by: o.id, due: w.day + 20 }; return 'He turned round. It was a stair, and it was dark, and you had thought about it so many times that you had left out the part where he turns round. You got away over a roof.'; }
-          murder(c, me(w), p, { reason: 'he collected on your street', place: 'on a stair, during the feast' }); known(w, m, 3, 8); g.invited = { from: o.id, stage: 0, since: w.day }; storyLine(w, 'The man in the good coat stopped coming.');
-          return 'On Friday nobody came. The Friday after, nobody came. The baker sent up a cake that you hadn\'t asked for, and would not take money for it, and would not look at you.';
-        }
-        q.done = w.day; lean(w, m, 8); known(w, m, 1, 5); storyLine(w, 'You told the collector to talk to your mother.');
-        if (truth === 'real') { pay(w, -Math.min(me(w).wealth, era(w, 20)), 'a new window'); return 'He talked to your mother. She gave him coffee and her opinion. There was a brick on Monday, and a new window on Tuesday, and he has started to walk past on the other side.'; }
-        return 'He talked to your mother. He was in there an hour. He came out with a jar of peppers and has not been back.';
-      },
-    },
-    // ---- whose crate was it
-    v2_crate: {
-      title: () => 'Whose crate was it?',
-      text: (c, x) => { const b = c.w.people[X(x, 'who')], o = c.w.outfits[X(x, 'from')]; return `The third crate from the other night had something else in it. Under the straw there's ${String(x.what)}. Since Tuesday there have been two men going from door to door, asking very politely. They bought the barber a new chair. It belongs to ${nm(b)}, of ${o.name}. Your friends are all looking at it, and then at you.`; },
-      options: (c) => { const g = gameOf(c.w), k = g.kids !== undefined ? c.w.outfits[g.kids] : undefined; return [opt('back', 'Take it back to him yourself', 'With clean hands and your cap off. He will have a good look at you.'), opt('sell', 'Sell it tonight, for whatever it brings', 'Real money, and a man who will never stop asking.'), ...(k && !k.dissolved ? [opt('blame', `Leave the crate where ${k.name} sleep`, 'They will be asked about it. It is a dirty thing to do, and it might hold.')] : []), opt('keep', 'Put it back under the straw and say nothing', 'Nobody knows. Four of you know.')]; },
-      auto: () => 'back',
-      resolve: (c, x, k) => {
-        const { w, rng } = c, g = gameOf(w), b = w.people[X(x, 'who')], o = w.outfits[X(x, 'from')], m = mine(w), p = me(w); g.crate = { owner: b.id, what: String(x.what), found: w.day, stage: 1, done: k };
-        if (k === 'back') { remember(w, b.id, p.id, { kind: 'esteem', act: 'told_the_truth', w: 22 }); known(w, m, 5, 9); g.invited = { from: o.id, stage: 1, since: w.day }; storyLine(w, `You took it back to ${nm(b)}.`); return `He looked at it, and he looked at you. He asked who had told you to come. "Nobody," you said. He gave you a cigar and lit it for you, and watched you try not to be sick. "Nobody," he said to the other man in the room. "You hear that?"`; }
-        if (k === 'sell') { const n = era(w, 420); pay(w, n, 'something out of a crate'); noise(w, m, 'jobs', 8); g.crate.stage = 2; storyLine(w, 'You sold what was in the crate.'); return `${$(n)}, from a man with one lamp who did not ask and would rather that you didn't say. It is more money than any of you has ever seen. The two men are still going from door to door.`; }
-        if (k === 'blame') { const them = w.outfits[g.kids!], tb = boss(w, them); known(w, them, 0, -14); if (tb) { tb.health = Math.max(20, tb.health - 25); if (rng.chance(0.4)) { remember(w, tb.id, p.id, { kind: 'betrayal', act: 'set_up', w: 30 }); g.crate.stage = 2; } } storyLine(w, 'You left the crate where somebody else would be blamed.'); return `They found it on Thursday. ${tb ? `${nm(tb)} was in bed for a fortnight.` : ''} You told each other that it was them or you. {f} did not say anything, and has gone home early three nights running.`.replace('{f}', w.people[g.friends[0]?.id]?.first ?? 'Somebody'); }
-        g.crate.stage = 2; return 'You put the straw back, neatly. Everybody swore on something. One of them swore on his mother, who is a great talker.';
-      },
-    },
-    // ---- the three things that make a gang
-    v2_stranger: {
-      title: (c) => anew(c, 'v2:str', ['Somebody you don\'t know', 'He\'s been standing there since noon', 'Is this the place?']),
-      text: (c, x) => { const p = c.w.people[X(x, 'who')]; return `${He(p)} has been across the street for two days, looking at your step. Today ${he(p)} came over. ${He(p)}'s called ${nm(p)}, ${he(p)}'s ${age(c.w, p)}, and ${he(p)} has ${his(p)} other shirt in a paper bag. ${He(p)}'d heard there was somebody here. ${String(x.why)} None of you has ever seen ${him(p)} before. ${(gameOf(c.w).gang ?? {}).stranger ? '' : 'It is the first time that anybody has come to you who didn\'t grow up on the block.'}`; },
-      options: () => [opt('yes', '"Can you run?"', 'One more. He will cost you a share, and he comes with his own reasons.'), opt('try', '"Come back Thursday. We\'ll see."', 'You find out a bit about him first.'), opt('no', '"You\'ve got the wrong street."', 'Fewer mouths.')],
-      auto: () => 'yes',
-      resolve: (c, x, k) => {
-        const { w, rng } = c, g = gameOf(w), p = w.people[X(x, 'who')], o = mine(w), sent = String(x.kind) === 'sent';
-        if (!o || !isAlive(p) || p.outfitId !== null) return 'He had gone by the time you looked up.';
-        (g.gang ??= {}).stranger = true;
-        if (k === 'no') { known(w, o, 1); return 'He said sorry and picked up the bag. He looked back twice.'; }
-        if (k === 'try' && sent && rng.chance(0.7)) { known(w, o, 0, 3); return `You had somebody walk behind him on Wednesday. He went in by the back door of the police station and came out eating a doughnut. On Thursday there was nobody on the step at all.`; }
-        join(c, o, p); addFriend(c, p); if (sent) { p.turned = { by: g.cop ?? p.id, outfit: null, since: w.day }; }
-        remember(w, p.id, w.player.charId, { kind: 'debt', act: 'took_me_in', w: 14 }); storyLine(w, `${nm(p)} came and asked to join.`);
-        return `He can run. ${He(p)} sat at the end of the step, then in the middle of it, and by the end of the week somebody had given him a name you can't print.`;
-      },
-    },
-    v2_gangnight: {
-      title: () => 'Both sides of the street',
-      text: (c) => { const g = gameOf(c.w), k = c.w.outfits[g.kids ?? -1], b = boss(c.w, k); return `You have a door, there are strangers who want to come in by it, and the greengrocer has begun saying ${mine(c.w)!.name} to people who ask. All of that has been noticed from across the street. ${b ? `${nm(b)} has sent a boy over with a message, and the boy has learnt it by heart: there's one corner, and it's theirs, and ${he(b)}'ll be standing on it at nine.` : 'Somebody has painted over your name in the night, and they will be on the corner at nine.'}`; },
-      options: (c) => { const g = gameOf(c.w), k = c.w.outfits[g.kids ?? -1]; return [opt('all', 'Everybody, at nine, down the middle of the road', 'Fists, and whatever comes off a fence.'), opt('two', 'Two of you, with your hands empty', 'Talk first. It takes more nerve than the other thing.'), opt('in', k ? 'Ask them to come in with you' : 'Leave them the corner for tonight', k ? 'They\'re your age and they fight well. Somebody would have to be second.' : 'You will want it back.')]; },
-      auto: () => 'all',
-      resolve: (c, _x, k) => {
-        const { w, rng } = c, g = gameOf(w), o = mine(w)!, them = w.outfits[g.kids ?? -1], b = boss(w, them), p = me(w); (g.gang ??= {}).night = true;
-        let out = '';
-        if (k === 'all' && them && !them.dissolved) out = scrap(c, them.id);
-        else if (k === 'two') { const ok = rng.chance(0.4 + skill(p, 'presence') * 0.03); if (ok) { (g.block ??= {}).line = w.day + 700; known(w, o, 4, 7); if (b) remember(w, b.id, p.id, { kind: 'esteem', act: 'was_tested', w: 14 }); } else p.health = Math.max(35, p.health - 14); out = ok ? `You talked until the lamps went out, mostly about a girl that both of you had known. ${b ? He(b) : 'He'} took the far corner and you took the near one, and you shook on it with the whole street hanging out of its windows.` : 'It takes more nerve, and it hurts more too. But you had walked over there with empty hands, and people saw that.'; }
-        else if (k === 'in' && them && !them.dissolved) { const ok = rng.chance(lim(0.2 + cred(orgOf(w, o)) / 90 + skill(p, 'presence') * 0.015, 0.1, 0.8)); if (ok) { const n = members(w, them).length; takeIn(c, them, o); out = `${b ? nm(b) : 'He'} laughed, and then saw that you meant it. "Who's in charge?" ${b ? he(b) : 'he'} said. You looked at ${b ? him(b) : 'him'}. "All right," ${b ? he(b) : 'he'} said. That is ${n} more of you.`; } else out = `They thought about it. They thought that it was the funniest thing they had ever heard. ${scrap(c, them.id)}`; }
-        else { known(w, o, 0, -4); out = 'You let them have the corner for a night. It was cold out there, and by midnight they had gone home as well.'; }
-        setTier(c, o, 3); storyLine(w, `${cap(o.name)} is a street gang.`);
-        raise(c, 'v2_habit', { q: 'money' });
-        return out;
-      },
-    },
-    // ---- the four early choices
-    v2_habit: {
-      title: (_c, x) => HABITS[String(x.q)].q,
-      text: (c, x) => { const o = mine(c.w); return ({ money: `The box is full. It has never been full before. ${cap(o?.name ?? 'Your people')} are all sitting round it with their chins on their hands, and nobody will be the first to say what it's for.`, second: 'There\'s the big table now, and somebody has to have the chair next to yours. Three people have looked at it. One of them has dusted it.', attack: 'Somebody broke the window of your place last night and wrote a word on the door. It\'s spelt wrong. Everybody has an opinion about what happens next.', quarrel: 'Two of yours have not spoken since Friday. It is about eleven dollars and a hat. Each has been to see you, alone, to explain about the other.' } as Record<string, string>)[String(x.q)]; },
-      options: (_c, x) => HABITS[String(x.q)].a.map((a) => opt(a.key, a.label)),
-      auto: (c, x) => c.rng.pick(HABITS[String(x.q)].a).key,
-      resolve: (c, x, k) => { const o = mine(c.w); if (!o) return; const org = orgOf(c.w, o), i = HABITS[String(x.q)].a.findIndex((a) => a.key === k), a = HABITS[String(x.q)].a[i]; (org.habits ??= {})[String(x.q)] = i; lean(c.w, o, a.lean); return `So that is how you do it. Nobody wrote it down. ${{ money: 'The box was empty by Sunday, and full again by the Sunday after.', second: 'The chair next to yours has somebody in it.', attack: 'They fixed the window. They left the word on the door for a week.', quarrel: 'The hat was given to the priest.' }[String(x.q)]} It's a small thing. People have started to say what kind of outfit you are.`; },
-    },
-    // ---- being asked to step aside
-    v2_aside: {
-      title: () => 'They have been talking',
-      text: (c, x) => { const p = c.w.people[X(x, 'who')]; return `They were all there when you came in, and nobody was sitting down. ${nm(p)} had been chosen to say it, and ${he(p)} said it to the stove. ${He(p)} thinks that somebody else should have a turn at the head of things. ${He(p)} thinks that it should be ${him(p)}.`; },
-      options: () => [opt('give', 'Give him the chair', 'You stay, and you keep your friends. It is his to get wrong.'), opt('talk', '"Which of you wants to say it to my face?"', 'If they still respect you, that ends it.'), opt('fight', 'Take your coat off', 'You and him, in the yard. It\'s an old way of voting.')],
-      auto: () => 'talk',
-      resolve: (c, x, k) => {
-        const { w, rng } = c, g = gameOf(w), p = w.people[X(x, 'who')], o = mine(w); if (!o) return; g.asked = w.day;
-        const pull = members(w, o).filter((q) => q.id !== p.id && q.id !== w.player.charId).reduce((s, q) => s + heeds(w, q, me(w)) - heeds(w, q, p), 0);
-        const ok = k === 'talk' ? pull > -10 && rng.chance(0.75) : k === 'fight' && rng.chance(lim(0.5 + (skill(me(w), 'nerve') - skill(p, 'nerve')) * 0.05, 0.1, 0.9));
-        if (ok) { remember(w, p.id, me(w).id, { kind: 'humiliation', act: 'stood_up', w: 8 }); known(w, o, 1, 4); return k === 'fight' ? `It went on longer than either of you had meant it to. At the end you helped him up. ${He(p)} said that ${he(p)} had only been asking.` : 'Nobody did. One by one they sat down. Somebody put the coffee on.'; }
-        o.boss = p.id; p.rank = 'boss'; p.capo = undefined; me(w).rank = 'associate'; me(w).capo = p.id; g.leader = p.id; for (const q of members(w, o)) if (q.id !== p.id) q.capo = p.id;
-        remember(w, p.id, me(w).id, { kind: 'debt', act: 'stood_aside', w: 12 });
-        return `${nm(p)} has the chair. ${He(p)} sat in it for a minute, moved it a foot to the left, and asked you what you usually did on a Monday.`;
-      },
-    },
-  }, {});
+/** What is said of each, and what there is to see afterwards. */
+const HABIT_WORDS: Record<string, [string, string]> = {
+  money: ['', 'The box was empty by Sunday, and full again by the Sunday after.'], second: ['There\'s the big table now, and somebody has to have the chair next to yours. Three people have looked at it. One of them has dusted it.', 'The chair next to yours has somebody in it.'],
+  attack: ['Somebody broke the window of your place last night and wrote a word on the door. It\'s spelt wrong. Everybody has an opinion about what happens next.', 'They fixed the window. They left the word on the door for a week.'], quarrel: ['Two of yours have not spoken since Friday. It is about eleven dollars and a hat. Each has been to see you, alone, to explain about the other.', 'The hat was given to the priest.'],
+};
+class Habit extends Live<(typeof HABITS)[string]> {
+  protected matter(s: Stage) { return HABITS[String(s.x.q)]; }
 }
+const habit = new Habit('v2_habit', {
+  stamp: 'THE STEP', art: 'street', waits: null,
+  title: (_s, m) => m.q,
+  words: (s) => { const q = String(s.x.q); return q === 'money' ? `The box is full. It has never been full before. ${cap(mine(s.w)?.name ?? 'Your people')} are all sitting round it with their chins on their hands, and nobody will be the first to say what it's for.` : HABIT_WORDS[q][0]; },
+  choices: (_s, m) => m.a.map((a) => ({ key: a.key, label: a.label })),
+  auto: (s, m) => s.rng.pick(m.a).key,
+  chosen: (s, m, k) => {
+    const o = mine(s.w); if (!o) return;
+    const i = m.a.findIndex((a) => a.key === k);
+    (orgOf(s.w, o).habits ??= {})[String(s.x.q)] = i; lean(s.w, o, m.a[i].lean);
+    return `So that is how you do it. Nobody wrote it down. ${HABIT_WORDS[String(s.x.q)][1]} It's a small thing. People have started to say what kind of outfit you are.`;
+  },
+});
+function wire() { director.add(habit); }
 /** The kids across the street come in with him. */
-const takeIn = (c: Ctx, them: Outfit, o: Outfit) => { const ms = members(c.w, them); fold(c, them, 'They joined the boys across the street.', o); for (const p of ms) if (isAlive(p)) { remember(c.w, p.id, c.w.player.charId, { kind: 'bond', act: 'took_me_in', w: 7 }); } countIn(c); gameOf(c.w).kids = undefined; };
+export const takeIn = (c: Ctx, them: Outfit, o: Outfit) => { const ms = members(c.w, them); fold(c, them, 'They joined the boys across the street.', o); for (const p of ms) if (isAlive(p)) { remember(c.w, p.id, c.w.player.charId, { kind: 'bond', act: 'took_me_in', w: 7 }); } countIn(c); gameOf(c.w).kids = undefined; };
 
 // ------------------------------------------------------------------ the class of 1920 and how a life begins
 
@@ -260,11 +172,11 @@ function months(c: Ctx) {
     const truth = rng.pick(['real', 'bluff', 'dropped']), h = newHouseFor(c, from.heritage, p.hood), man = makePerson(c, { sex: 'm', age: rng.int(31, 47), heritage: from.heritage, houseId: h.id, last: h.name, hood: p.hood, tier: 'full', role: 'enforcer', ...(truth === 'real' ? { outfitId: from.id, rank: 'associate' as const } : {}) });
     h.head = man.id; bumpGen(w); raise(c, 'v2_collector', { who: man.id, from: from.id, truth }); return turn();
   }
-  if (!g.crate && g.nights >= 4 && leads(w, o)) { const from = rng.pick(orgs(w, 1)), who = members(w, from).filter((q) => q.rank === 'capo' || q.rank === 'boss' || q.rank === 'consigliere'); if (who.length) { raise(c, 'v2_crate', { who: rng.pick(who).id, from: from.id, what: rng.pick(CRATE) }); return turn(); } }
+  if (!g.crate && g.nights >= 4 && leads(w, o)) { const from = rng.pick(orgs(w, 1)), who = members(w, from).filter((q) => q.rank === 'capo' || q.rank === 'boss' || q.rank === 'consigliere'); if (who.length) { const k = w.outfits[g.kids ?? -1]; raise(c, 'v2_crate', { who: rng.pick(who).id, from: from.id, what: rng.pick(CRATE), ...(k && !k.dissolved ? { kids: k.id } : {}) }); return turn(); } }
   if (g.crate?.stage === 2 && w.day - g.crate.found > 150 && isAlive(w.people[g.crate.owner])) { raise(c, 'v2_crate2', { who: g.crate.owner }); return turn(); }
   if (leads(w, o) && big === 4) {
     const gg = (g.gang ??= {}); if (cred(orgOf(w, o!)) >= 15) gg.name = true; if (venuesOf(w, o!).length) gg.place = true;
-    if (gg.place && gg.stranger && gg.name && !gg.night && members(w, o!).length >= 5) { raise(c, 'v2_gangnight', {}, true); return turn(); }
+    if (gg.place && gg.stranger && gg.name && !gg.night && members(w, o!).length >= 5) { const k = w.outfits[g.kids ?? -1], b = boss(w, k); raise(c, 'v2_gangnight', { ...(k ? { kids: k.id } : {}), ...(b ? { head: b.id } : {}) }, true); return turn(); }
   }
   if (leads(w, o) && members(w, o!).length < 12 && g.nights >= 3 && rng.chance(0.18 + cred(orgOf(w, o!)) / 160 + (orgOf(w, o!).hot === 3 ? 0.3 : 0))) { const [kind, why] = rng.pick(WHY_JOIN), h = newHouseFor(c, rng.pick(w.hoods[p.hood].heritage), p.hood), q = makePerson(c, { sex: 'm', age: rng.int(16, 24), heritage: h.heritage, houseId: h.id, last: h.name, hood: p.hood, tier: 'full', role: 'runner' }); h.head = q.id; raise(c, 'v2_stranger', { who: q.id, kind, why }); return turn(); }
   if (big === 3 && leads(w, o)) { const next = Object.keys(HABITS).find((q) => orgOf(w, o!).habits?.[q] === undefined); if (next && rng.chance(0.3)) { raise(c, 'v2_habit', { q: next }); return turn(); } }

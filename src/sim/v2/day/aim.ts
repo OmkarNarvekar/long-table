@@ -1,23 +1,21 @@
 // Something of his own to want. He chooses it, it takes years, and sooner or later somebody finds out. A man who knows what you want
 // can help you to it or get in the way of it, and either is worth more to him than your street.
-import { evOpt as opt, registerSpecs } from '../../events';
 import { makePerson } from '../../gen';
 import { addressLevel } from '../../kit';
-import { He, he, him, nm } from '../../text';
+import { He, he, nm } from '../../text';
 import type { World } from '../../types';
 import { age, hatredOf, isInside, remember } from '../../world';
 import { craftOf, present } from '../craft';
 import { KINDS_OF_NIGHT } from '../plays/kit';
 import { AIM_KEYS, AIMS, type AimKey } from '../data/aims';
-import { about } from '../heard';
 import { rate, regardOf } from '../regard';
 import { addFriend, isSmall } from '../small';
 import { cases, cold } from '../trail';
 import type { AimV2 } from '../types';
-import { acts, big, boss, cap, era, free, isAlive, known, leads, lim, me, members, mine, offers, orgOf, orgs, P, pay, raise, skill, tell, v2, yearOf, $, type Ctx, type Part, type Person, type Z } from '../kit';
+import { acts, big, boss, era, free, isAlive, known, leads, lim, me, members, mine, offers, orgOf, orgs, P, pay, raise, tell, v2, yearOf, $, type Ctx, type Part, type Person, type Z } from '../kit';
 import { dayOf, fill, goodIn, jotDay, lead, moveGood } from './kit';
 
-const aimOf = (w: World): AimV2 | undefined => v2(w).day?.aim;
+export const aimOf = (w: World): AimV2 | undefined => v2(w).day?.aim;
 const kids = (w: World) => me(w).children.map((id) => w.people[id]).filter((p) => isAlive(p));
 const clean = (w: World, years: number) => kids(w).filter((p) => p.outfitId === null && age(w, p) >= years && !isInside(w, p)).sort((a, b) => age(w, b) - age(w, a))[0];
 const nerve = (w: World, n: number) => { const g = v2(w).small; if (g) g.nerve = lim(g.nerve + n); };
@@ -28,7 +26,7 @@ const nobody = (w: World) => me(w).outfitId === null && !cases(w).some((k) => k.
 interface Rule { can?: (w: World) => boolean; at: (w: World, a: AimV2) => boolean[]; /** What a friend could do about it, and an enemy. */ help: (c: Ctx, a: AimV2) => string; harm: (c: Ctx, a: AimV2) => string }
 const cash = (n: number) => (c: Ctx) => { pay(c.w, era(c.w, n), 'from somebody who wants to be helpful'); return `There was ${$(era(c.w, n))} in it, in an envelope with nothing on it.`; };
 const loss = (n: number) => (c: Ctx) => { const v = Math.min(me(c.w).wealth, Math.max(era(c.w, n), me(c.w).wealth * 0.2)); pay(c.w, -v, 'gone from the house'); return `Somebody has been in your room. ${$(v)} has gone, and they'd made the bed.`; };
-const RULES: Record<AimKey, Rule> = {
+export const RULES: Record<AimKey, Rule> = {
   kin: { can: (w) => yearOf(w.day) < 1966 && !['anglo', 'black'].includes(me(w).heritage), at: (_w, a) => [(a.paid ?? 0) >= 1, (a.paid ?? 0) >= 2, a.who !== undefined], help: (_c, a) => { a.paid = Math.min(2, (a.paid ?? 0) + 1); return '{He} knows a man in an office. It\'s been stamped, and nobody asked you for anything.'; }, harm: (_c, a) => { if (a.ship === undefined) a.paid = Math.max(0, (a.paid ?? 0) - 1); else a.ship += 60; return 'There\'s been a letter from the shipping people. There\'s a question about the papers. There wasn\'t one last week.'; } },
   house: { can: (w) => addressLevel(w) < 2, at: (w) => [me(w).wealth >= era(w, 900) || addressLevel(w) >= 1, addressLevel(w) >= 1, addressLevel(w) >= 2], help: cash(220), harm: loss(120) },
   wife: { can: (w) => !kids(w).some((p) => age(w, p) >= 16), at: (w) => [free(w, P(w, me(w).spouse)) || kids(w).length > 0, kids(w).length > 0, kids(w).some((p) => age(w, p) >= 16)], help: cash(160), harm: loss(90) },
@@ -75,7 +73,7 @@ function week(c: Ctx) { const { w } = c; if (!isAlive(me(w)) || w.player.auto) r
 function month(c: Ctx) {
   const { w, rng } = c, a = aimOf(w); if (!a || a.known !== undefined || w.player.auto || !free(w, me(w)) || w.day - a.since < 60 || !rng.chance(a.told ? 0.2 : 0.07) || !big(w)) return;
   const pool = orgs(w, 1, 2, 3).filter((o) => o !== mine(w)).flatMap((o) => members(w, o).filter((p) => (p.rank === 'capo' || p.rank === 'boss') && free(w, p) && p.id !== a.who).map((p) => ({ p, n: (o.turf.includes(me(w).hood) ? 4 : 1) + (o.grudges?.[mine(w)?.id ?? -1] ?? 0) / 20 }))), it = rng.weighted(pool, (q) => q.n)?.p;
-  if (it) { a.known = it.id; raise(c, 'v2_aim', { who: it.id, key: a.key }); }
+  if (it) { a.known = it.id; const mark = a.key === 'ruin' ? a.who : undefined; raise(c, 'v2_aim', { who: it.id, key: a.key, ...(mark === undefined ? {} : { mark }), ...(it.outfitId === null ? {} : { club: it.outfitId }) }); }
 }
 
 const X = (z: Z) => aimOf(z.w)!;
@@ -89,27 +87,10 @@ acts('am', {
   drop: { label: 'Let it go', hint: 'You were younger.', hard: true, can: (z) => (X(z) ? undefined : ''), run: (z) => { const a = X(z); dayOf(z.w).aim = undefined; nerve(z.w, -8); jotDay(z.w, `${AIMS[a.key].label}. You've stopped thinking about it.`); return 'You\'ve stopped thinking about it. You noticed on Thursday that you had.'; } },
 });
 
-function wire() {
-  registerSpecs({
-    v2_aim: {
-      title: (_c, x) => `He knows what you want${x.key === 'ruin' ? ', and who' : ''}`,
-      text: (c, x) => { const { w } = c, p = w.people[Number(x.who)], o = p.outfitId === null ? undefined : w.outfits[p.outfitId], a = aimOf(w), t = a?.key === 'ruin' ? P(w, a.who) : undefined; return `${nm(p)}${o ? `, who's with ${o.name},` : ''} was sitting in the café when you came in, at the table that you like. ${He(p)} had ordered for you, and it was the right thing.\n\n"I hear that you want ${AIMS[x.key as AimKey].said}${t ? `, and that he's called ${t.last}` : ''}," ${he(p)} said. "It's a fine thing to want. I might be able to do something about it. One way," ${he(p)} said, and moved the sugar, "or the other."`; },
-      options: (c, x) => { const p = c.w.people[Number(x.who)]; return [opt('yes', '"What would it cost me?"', `${He(p)}'ll help, and you'll owe ${him(p)}.`), opt('lie', '"Me? I want a dog."', skill(me(c.w), 'cunning') >= 11 ? 'You can say it with a straight face.' : `${He(p)}'ll be watching your face.`), opt('no', '"It\'s nobody\'s business."', 'It isn\'t. That has never stopped anybody.')]; },
-      auto: () => 'no',
-      resolve: (c, x, k) => {
-        const { w, rng } = c, p = w.people[Number(x.who)], a = aimOf(w); if (!isAlive(p) || !a || a.key !== x.key) return 'It had stopped mattering by the time that you answered.'; const r = RULES[a.key], y = me(w);
-        if (k === 'yes') { const s = about(p, r.help(c, a)); remember(w, y.id, p.id, { kind: 'debt', act: 'v2_helped', w: 14 }); remember(w, p.id, y.id, { kind: 'bond', act: 'v2_owes_me', w: 10 }); if (v2(w).work && isAlive(p)) { const h = p.hood, l = lead(c, h, p); check(c); return `"Nothing," said ${nm(p)}. "What are friends for?" ${cap(s)}${l ? ` Then ${he(p)} mentioned “${l}”, in ${w.hoods[h].name}, and how glad ${he(p)}'d be if somebody were to see to it.` : ''}`; } check(c); return `"Nothing," said ${nm(p)}. ${cap(s)}`; }
-        if (k === 'lie' && rng.chance(lim(0.45 + (skill(y, 'cunning') - 9) * 0.045, 0.1, 0.93))) { a.known = undefined; a.since = w.day; return `You talked about dogs for twenty minutes. ${nm(p)} went away certain that ${he(p)} had been told something stupid by somebody stupid. You'll have to get a dog.`; }
-        if (rng.chance(k === 'lie' ? 0.7 : 0.55)) { remember(w, y.id, p.id, { kind: 'slight', act: 'v2_in_my_way', w: 9 }); return `${k === 'lie' ? `"What kind of dog?" said ${nm(p)}, and you couldn't think of one.` : `"As you like," said ${nm(p)}. ${He(p)} paid for your coffee.`}\n\n${cap(about(p, r.harm(c, a)))}`; }
-        return `${nm(p)} looked at you for some time, and put the sugar back where it had been. "Good," ${he(p)} said. "I'd have thought less of you." It isn't clear what that means. Nothing has happened yet.`;
-      },
-    },
-  });
-}
 export function aimView(z: Z) {
   const { w } = z, d = dayOf(w), a = d.aim, doing = offers(z, 0, 'am.choose', 'am.fare', 'am.tell', 'am.drop'), dones = d.dones.map((k) => AIMS[k].label);
   if (!a) return { aim: undefined, acts: doing, dones };
   const t = AIMS[a.key], ok = RULES[a.key].at(w, a);
   return { acts: doing, dones, aim: { key: a.key, label: a.key === 'ruin' && a.who !== undefined ? `${nm(w.people[a.who])}, ruined` : t.label, line: t.line, tip: t.tip, since: yearOf(a.since), steps: t.steps.map((s, i) => ({ text: s, done: i < a.step || ok[i] })), of: a.key === 'ruin' ? a.who : undefined, by: isAlive(P(w, a.known)) ? a.known : undefined, days: a.key === 'kin' && a.ship !== undefined ? Math.max(1, a.ship - w.day) : undefined } };
 }
-export const aimPart: Part = { key: 'aim', wire, week, month, keep: (w) => { const a = aimOf(w); return a ? [a.who, a.known].filter((id): id is number => id !== undefined) : []; } };
+export const aimPart: Part = { key: 'aim', week, month, keep: (w) => { const a = aimOf(w); return a ? [a.who, a.known].filter((id): id is number => id !== undefined) : []; } };
