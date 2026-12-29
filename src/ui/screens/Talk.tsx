@@ -5,7 +5,7 @@ import type { TalkMove, TalkTone } from '../../sim/types';
 import type { AskView, TalkView } from '../../sim/viewtypes';
 import { sim } from '../client';
 import { play } from '../sound';
-import { Portrait, Sheet, T, useNav } from '../components';
+import { Portrait, Sheet, T, useNav, LookLine } from '../components';
 import { PLACE_ART, Vignette } from '../art';
 
 const TONE: Record<TalkTone, string> = { soft: 'kind', ask: 'ask', give: 'give', biz: 'business', hard: 'lean', out: '' };
@@ -54,9 +54,10 @@ export function TalkCard() {
         <div className="stamp"><span>{v.at.toUpperCase()}</span><span>{sim.latest?.dateLong}</span></div>
         <div className="talk-grid">
           <div className="talk-who">
-            <Portrait p={v.who} size={132} />
+            <Portrait p={v.who} size={132} live />
             <h2 id="talk-who">{v.who.first} {v.who.last}</h2>
             <div className="small muted">{v.who.age}, {v.who.role}{v.who.kin ? `, your ${v.who.kin}` : ''}</div>
+            <LookLine p={v.who} />
             <p className="small ink2">{v.stand}</p>
             {!v.done && <>
               <Strokes label={<T k="guard">Guard</T>} n={v.guard} word={v.guardWord} />

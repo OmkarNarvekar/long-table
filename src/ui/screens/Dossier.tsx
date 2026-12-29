@@ -2,7 +2,7 @@ import { HERITAGE_LABEL } from '../../sim/data/names';
 import type { Heritage } from '../../sim/types';
 import type { Dossier, FeelingView, MemoryView } from '../../sim/viewtypes';
 import type { FeelingKey } from '../../sim/types';
-import { DeadList, Fold, FoldAll, Hover, Loading, Meter, money, PersonLink, PlaceLink, HoodLink, Portrait, T, TradeRow, TraitChip, useNav } from '../components';
+import { DeadList, FrameLine, LookLine, Fold, FoldAll, Hover, Loading, Meter, money, PersonLink, PlaceLink, HoodLink, Portrait, T, TradeRow, TraitChip, useNav } from '../components';
 import { useQuery } from '../hooks';
 import { sim } from '../client';
 import { Clip } from './Chronicle';
@@ -37,6 +37,8 @@ export function DossierScreen({ id }: { id?: number }) {
     <div className="file">
       <div className="side">
         <Portrait p={p} size={220} />
+        <FrameLine p={p} />
+        {!you && <LookLine p={p} />}
         {d.likeness && <div className="likeness">{d.likeness}</div>}
         <div className="type">FILE NO. {String(p.id).padStart(5, '0')} · {(HERITAGE_LABEL[p.heritage as Heritage] ?? p.heritage).toUpperCase()}</div>
         <dl className="facts">

@@ -197,6 +197,7 @@ export function cmdLegit(c: Ctx, key: string, target: number): string {
       sp = makePerson(c, { sex: m.sex === 'm' ? 'f' : 'm', age: Math.max(18, Math.min(age(w, h) - 22, age(w, m) + rng.int(-3, 3))), heritage: h.heritage, houseId: h.houseId, last: sh?.name ?? h.last, hood: h.hood, tier: 'full', role: m.sex === 'm' ? 'teacher' : 'lawyer', father: h.sex === 'm' ? h.id : undefined, mother: h.sex === 'f' ? h.id : undefined });
     }
     marry(c, m, sp);
+    m.wedOn = sp.wedOn = w.day;
     remember(w, h.id, pl.id, { kind: 'bond', act: 'married_in', w: 16 });
     remember(w, pl.id, h.id, { kind: 'bond', act: 'married_in', w: 12 });
     remember(w, sp.id, pl.id, { kind: 'bond', act: 'married_in', w: 10 });
