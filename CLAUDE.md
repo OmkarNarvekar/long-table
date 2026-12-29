@@ -35,6 +35,8 @@ Do not run the whole battery or repeat runs. After a change: `npx tsc -p .` and 
 
 **The Director's core stays lean.** `src/sim/director/` names no letter, rank or mechanic and imports nothing that does (`npm run check:letters` fails otherwise). Each mechanic is a sub-director, a set of scenes, parts or facts that plugs in from outside: read "The Director, and who works for it" in docs/HANDOFF.md.
 
+**Letters are moving to cards.** A card (`sim/cards/`) is one letter in one object: cast, words, answers, results, endings. The family's have moved (`sim/cards/family/`, `sim/directors/family.ts`); write new family letters there, and read "A letter as a card" in docs/HANDOFF.md first. Check: `npm run check:cards`.
+
 **Two kinds of story content.** Storylets (`sim/stories/*.ts`, shape `Story` in `stories/kit.ts`) are one-off scenes that get a chance each month. Threads (`sim/threads/`, shape `Arc` in `threads/kit.ts`, state in `w.threads`) run for months through stages, and each turn raises a `thread_beat` letter. `ladder.ts` holds the oath and the race; the others are rivalry, skirmish, bond, vendetta, plan and courting.
 
 **Acts leave memories, and memories drive the AI.** `acts.ts` (`slap`, `beating`, `murder`, `doFavour`) writes weighted memories (`remember` in `world.ts`). `hatredOf` reads them and `mind.ts` turns hatred into plots (a beating above 25, a murder above 45), feuds and wars. So anything that writes a wound or humiliation memory moves violence across the whole city. Story AI quarrels must use `scuffle` (`threads/rivalry.ts`), never `slap` or `beating`. Every remembered `act` needs a line in `memoryLine` (`text.ts`); `npm run check:memories` fails without it.

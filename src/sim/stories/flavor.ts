@@ -75,18 +75,18 @@ export const oldPlace = (h: Heritage, n: number) => { const xs = by(OLD, h); ret
 export const fromLine = (h: Heritage, n: number) => (h === 'black' || h === 'anglo' ? `down home in ${oldPlace(h, n)}` : `back in ${oldPlace(h, n)}`);
 
 /** A child's first rite in the family's faith, if there is one at that age. */
-export interface Rite { name: string; ages: [number, number]; sons?: boolean; place: string; dress: string; party: string }
+export interface Rite { name: string; ages: [number, number]; sons?: boolean; place: string; dress: string; /** What a girl wears, when it isn't the same. */ hers?: string; party: string }
 const RITES: Partial<Record<H, Rite>> = {
-  italian: { name: 'First Communion', ages: [7, 8], place: 'church', dress: 'a white suit with a ribbon on the sleeve', party: 'a hall with a band and envelopes on a silver tray' },
-  irish: { name: 'First Communion', ages: [7, 8], place: 'church', dress: 'a white dress and a veil, or a short pants suit', party: 'the front room and every aunt in the parish' },
+  italian: { name: 'First Communion', ages: [7, 8], place: 'church', dress: 'a white suit with a ribbon on the sleeve', hers: 'a white dress and a veil', party: 'a hall with a band and envelopes on a silver tray' },
+  irish: { name: 'First Communion', ages: [7, 8], place: 'church', dress: 'a suit with short pants', hers: 'a white dress and a veil', party: 'the front room and every aunt in the parish' },
   puertorican: { name: 'First Communion', ages: [7, 8], place: 'church', dress: 'white, head to toe, with a rosary', party: 'the community hall with a cake shaped like a Bible' },
-  dominican: { name: 'First Communion', ages: [7, 8], place: 'church', dress: 'white lace, and new shoes that pinch', party: 'the basement of the church and then the apartment until morning' },
-  colombian: { name: 'First Communion', ages: [7, 8], place: 'church', dress: 'white, with gloves', party: 'a rented room above a bakery' },
+  dominican: { name: 'First Communion', ages: [7, 8], place: 'church', dress: 'white linen, and new shoes that pinch', hers: 'white lace, and new shoes that pinch', party: 'the basement of the church and then the apartment until morning' },
+  colombian: { name: 'First Communion', ages: [7, 8], place: 'church', dress: 'a white suit', hers: 'white, with gloves', party: 'a rented room above a bakery' },
   albanian: { name: 'First Communion', ages: [7, 8], place: 'church', dress: 'white, with a small gold cross', party: 'the social club with the old men dancing in a line' },
   jewish: { name: 'bar mitzvah', ages: [13, 13], sons: true, place: 'synagogue', dress: 'a new blue suit and a borrowed prayer shawl', party: 'a catering hall with a band and a sweet table' },
   russian: { name: 'bar mitzvah', ages: [13, 13], sons: true, place: 'synagogue', dress: 'a new suit with the price still in the pocket', party: 'a restaurant on the boardwalk' },
   black: { name: 'baptism', ages: [11, 13], place: 'church', dress: 'a white robe', party: 'the church hall, with the deaconesses serving' },
-  anglo: { name: 'confirmation', ages: [12, 13], place: 'church', dress: 'a blazer, or white with gloves', party: 'luncheon at the club' },
+  anglo: { name: 'confirmation', ages: [12, 13], place: 'church', dress: 'a blazer', hers: 'white, with gloves', party: 'luncheon at the club' },
 };
 export const rite = (h: Heritage): Rite | undefined => RITES[h];
 
@@ -112,3 +112,8 @@ export const papa = (p: Person) => by(PAPA, p.heritage)[p.sex === 'm' ? 0 : 1];
 
 const FEAST_DAY: Partial<Record<H, string>> = { jewish: 'Passover', black: 'Thanksgiving', chinese: 'the New Year', russian: 'New Year\'s', default: 'Christmas' };
 export const feastDay = (h: Heritage) => by(FEAST_DAY, h);
+/** The months it can fall in, counted from January at 0. */
+const FEAST_MONTHS: Partial<Record<H, number[]>> = { jewish: [3], black: [10], chinese: [0, 1], default: [11] };
+export const feastMonths = (h: Heritage) => by(FEAST_MONTHS, h);
+/** A house with a tree and a box of ornaments. */
+export const keepsATree = (h: Heritage) => !['jewish', 'russian', 'chinese'].includes(h);

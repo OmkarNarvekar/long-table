@@ -18,13 +18,19 @@ export abstract class Part {
   holds(c: Ctx, who: Ref, so: Cast): boolean { return this.fits(c, so).some(([x]) => x === who); }
   /** It has been given to this one. */
   given(_c: Ctx, _who: Ref): void {}
+  /** Only one scene at a time can have it. A person can't be in two places, but two people can want the same sum. */
+  readonly sole: boolean = true;
+  /** Is there still anybody or anything behind it? */
+  there(_c: Ctx, who: Ref | undefined): boolean { return who !== undefined && who !== ''; }
+  /** How it is said in a sentence. `form` is what the sentence asks for ("his", "full"). */
+  say(_c: Ctx, who: Ref, _form = ''): string { return String(who); }
 }
 
 export class CastingOffice {
   /** `inUse`: whatever is in a scene that is waiting or open. */
   constructor(private readonly inUse: (c: Ctx) => Set<string>) {}
   /** Everybody who could have the part and is free. */
-  free(c: Ctx, part: Part, so: Cast = {}, busy = this.inUse(c)): [Ref, number][] { return part.fits(c, so).filter(([x, n]) => n > 0 && !busy.has(`${part.of}:${x}`)); }
+  free(c: Ctx, part: Part, so: Cast = {}, busy = this.inUse(c)): [Ref, number][] { return part.fits(c, so).filter(([x, n]) => n > 0 && !(part.sole && busy.has(`${part.of}:${x}`))); }
   /** Fills a scene. Nothing, if there is a part that nobody suits. */
   fill(c: Ctx, scene: Scene, given: Cast = {}): Cast | undefined {
     const busy = this.inUse(c), cast: Cast = { ...given }, put: [Part, Ref][] = [];
@@ -32,7 +38,7 @@ export class CastingOffice {
     for (const [k, part] of Object.entries(scene.parts)) {
       if (cast[k] !== undefined) { if (!part.holds(c, cast[k], cast)) return undefined; }
       else {
-        const one = c.rng.weighted(this.free(c, part, cast, busy), ([, n]) => n);
+        const one = this.one(c, this.free(c, part, cast, busy));
         if (!one) { if (part.optional) continue; return undefined; }
         cast[k] = one[0]; put.push([part, one[0]]);
       }
@@ -41,9 +47,11 @@ export class CastingOffice {
     for (const [part, x] of put) part.given(c, x);
     return cast;
   }
+  /** Where there is only one there is nothing to throw dice for. */
+  private one(c: Ctx, all: [Ref, number][]) { return all.length > 1 ? c.rng.weighted(all, ([, n]) => n) : all[0]; }
   /** One more, for a scene that is already being played. The caller keeps it in the scene's cast. */
   late(c: Ctx, part: Part, so: Cast): Ref | undefined {
-    const one = c.rng.weighted(this.free(c, part, so), ([, n]) => n); if (one) part.given(c, one[0]);
+    const one = this.one(c, this.free(c, part, so)); if (one) part.given(c, one[0]);
     return one?.[0];
   }
 }

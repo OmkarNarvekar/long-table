@@ -9,9 +9,9 @@ import { HOODS } from '../sim/data/places';
 import { FIRST } from '../sim/data/names';
 import type { Heritage } from '../sim/types';
 
-const MASC = /\b(?:he|him|his|himself)\b/i, FEM = /\b(?:she|her|hers|herself)\b/i;
-const MEN = /\b(?:man|men|boys?|sons?|fathers?|brothers?|husbands?|uncles?|nephews?|grandfathers?|priests?|cops?|patrolm[ae]n|sergeants?|detectives?|captains?|judges?|doctors?|lawyers?|drivers?|bartenders?|barbers?|guards?|guys?|fellows?|landlords?|sailors?|kids?|cousins?|bosse?s?|capos?|grocers?|butchers?|bakers?|waiters?|clerks?|agents?|mayors?|alderm[ae]n|reporters?|friends?|somebody|someone|nobody|everybody|anybody|person|who|God|Lord|saint|dog|horse|lad|gentleman|customer|owner|foreman|inspector|partner|baby|child|Mr|Father|St|thief|witness|partner|enemy|soldier|associate|stranger|neighbour|undertaker|bookkeeper|accountant|tailor|jeweller|superintendent)\b/i;
-const WOMEN = /\b(?:wom[ae]n|girls?|daughters?|mothers?|sisters?|wi(?:fe|ves)|aunts?|nieces?|grandmothers?|nuns?|widows?|ladys?|ladies|bride|seamstress|waitress|nurse|teacher|secretary|dancer|singer|hostess|maid|nonna|landlady|Mrs|Miss|ship|boat|car|she's|cousin|kid|baby|child|somebody|someone|friend|cat|saint|Virgin|city)\b/i;
+export const MASC = /\b(?:he|him|his|himself)\b/i, FEM = /\b(?:she|her|hers|herself)\b/i;
+export const MEN = /\b(?:man|men|boys?|sons?|fathers?|brothers?|husbands?|uncles?|nephews?|grandfathers?|priests?|cops?|patrolm[ae]n|sergeants?|detectives?|captains?|judges?|doctors?|lawyers?|drivers?|bartenders?|barbers?|guards?|guys?|fellows?|landlords?|sailors?|kids?|cousins?|bosse?s?|capos?|grocers?|butchers?|bakers?|waiters?|clerks?|agents?|mayors?|alderm[ae]n|reporters?|friends?|somebody|someone|nobody|everybody|anybody|person|who|God|Lord|saint|dog|horse|lad|gentleman|customer|owner|foreman|inspector|partner|baby|child|Mr|Father|St|thief|witness|partner|enemy|soldier|associate|stranger|neighbour|undertaker|bookkeeper|accountant|tailor|jeweller|superintendent)\b/i;
+export const WOMEN = /\b(?:wom[ae]n|girls?|daughters?|mothers?|sisters?|wi(?:fe|ves)|aunts?|nieces?|grandmothers?|nuns?|widows?|ladys?|ladies|bride|seamstress|waitress|nurse|teacher|secretary|dancer|singer|hostess|maid|nonna|landlady|Mrs|Miss|ship|boat|car|she's|cousin|kid|baby|child|somebody|someone|friend|cat|saint|Virgin|city)\b/i;
 
 export interface Finding { what: 'gender' | 'needs' | 'nobody'; why: string; text: string }
 let nameIx: { w?: World; gen: number; n: number; m: Map<string, Person[]> } = { gen: -1, n: 0, m: new Map() };

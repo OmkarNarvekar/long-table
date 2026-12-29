@@ -1,0 +1,49 @@
+// How the words of a card are written. The names, he or she, and the sums come from the cast:
+//   {kid}            the first name of whoever has the part (his or hers: {kid.his}; the other forms are in directors/parts.ts)
+//   {you.father}     the same, of the player
+//   {cost}, {cost/5} a sum, or a fifth of it
+//   {feast}          a word that somebody has taught it (addWords). With a capital, {Feast}, it starts a sentence
+//   [wife? {wife} cried.|Nobody cried.]   the first when it is so, the second when it isn't (either may be empty). What can be asked: `When`
+import type { Part } from '../director';
+import { sayPerson } from '../directors/parts';
+import type { Stage, When } from './stage';
+
+/** One line, or several with what each needs. Of the ones that are true, one is told. */
+export type Line = string | readonly [When, string];
+export type Say = string | readonly Line[];
+
+const WORDS: Record<string, (s: Stage, form: string) => string> = {};
+/** Teaches the cards a word: how a family from there says grandmother, what the parish is called. */
+export function addWords(words: typeof WORDS) { Object.assign(WORDS, words); }
+
+const GAP = /\{(\w+)(?:\.(\w+))?(?:\/(\d+))?\}/g, EITHER = /\[([^\][?]+)\?([^\][|]*)(?:\|([^\][]*))?\]/g;
+const low = (s: string) => s.charAt(0).toLowerCase() + s.slice(1), up = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+export const linesOf = (say: Say): readonly Line[] => (typeof say === 'string' ? [say] : say);
+/** The ones that are true. */
+export const openLines = (s: Stage, say: Say): string[] => linesOf(say).filter((l) => typeof l === 'string' || s.holds(l[0])).map((l) => (typeof l === 'string' ? l : l[1]));
+
+export function speak(s: Stage, line: string): string {
+  return line
+    .replace(EITHER, (_m, when: string, yes: string, no = '') => (s.holds(when.trim()) ? yes : no).trim())
+    .replace(GAP, (_m, key: string, form = '', share: string | undefined, at: number, all: string) => {
+      if (key === 'you') return sayPerson(s.c, s.you, form || 'full');
+      const part = s.parts[key];
+      if (part) { const v = s.x[key]; if (v === undefined || v === '') throw new Error(`nobody has the part of "${key}" in: ${line.slice(0, 80)}`); return part.say(s.c, share ? Number(v) / Number(share) : v, form); }
+      // a word that begins a sentence has a capital, whatever it turns out to be
+      if (WORDS[key]) { const word = WORDS[key](s, form); return at === 0 || /[.!?]["”]? $|\n$/.test(all.slice(0, at)) ? up(word) : word; }
+      if (WORDS[low(key)]) return up(WORDS[low(key)](s, form));
+      throw new Error(`"${key}" is neither a part nor a word, in: ${line.slice(0, 80)}`);
+    })
+    .replace(/  +/g, ' ').replace(/ ([.,;])/g, '$1').trim();
+}
+
+/** What a line asks for, read without a city: the checks use it. */
+export function asksFor(line: string, parts: Record<string, Part>): { unknown: string[]; whens: string[]; uses: { key: string; form: string; under: string[] }[] } {
+  const unknown: string[] = [], whens: string[] = [], uses: { key: string; form: string; under: string[] }[] = [];
+  const gaps = (t: string, under: string[]) => { for (const [, key, form = ''] of t.matchAll(GAP)) { if (key !== 'you' && !(key in parts) && !WORDS[key] && !WORDS[low(key)]) unknown.push(key); else if (key in parts) uses.push({ key, form, under }); } };
+  const rest = line.replace(EITHER, (_m, when: string, yes: string, no = '') => { whens.push(when.trim()); gaps(yes, [when.trim()]); gaps(no, [`!${when.trim()}`]); return ''; });
+  gaps(rest, []);
+  if (/[[\]{}|]/.test(rest.replace(GAP, ''))) unknown.push('a bracket that was not closed');
+  return { unknown, whens, uses };
+}

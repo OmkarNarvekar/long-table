@@ -6,8 +6,6 @@ import { allowWait, personKeys } from '../directors/old';
 import type { Person } from '../types';
 import { age, isJailed, type Ctx } from '../world';
 import { allStories, castStory, me, storyKind, type Story, type X } from './kit';
-import './family';
-import './kin';
 import './street';
 import './table';
 import './law';
@@ -66,13 +64,15 @@ class Orders extends Stories {
   protected rolls(c: Ctx, p: Person) { return !isJailed(c.w, p) && c.rng.chance(ordersRate(c, p)); }
   protected has() { return ORDERS; }
 }
-/** The small scenes of a life. The longer that nothing has happened, the likelier one is. */
+/** The rest of the small scenes, which share a turn with the family's (wire.ts). */
 class SmallScenes extends Stories {
-  readonly name = 'small scenes';
-  protected rolls(c: Ctx) { const q = director.quietFor(c.w); return c.rng.chance(q >= 90 ? 0.95 : q >= 45 ? 0.6 : 0.34); }
+  readonly name = 'the street and the times';
+  protected rolls() { return true; }
   protected has(c: Ctx, p: Person) { const inside = isJailed(c.w, p); return allStories().filter((s) => !s.lane && (s.where === 'inside') === inside); }
 }
-export const STORY_DIRECTORS: SubDirector[] = [new Orders(), new SmallScenes()];
+export const ORDERS_DIRECTOR: SubDirector = new Orders(), STORY_DIRECTOR: SubDirector = new SmallScenes();
+/** Is there room for a small scene this month? The longer that nothing has happened, the likelier it is. */
+export const roomForOne = (c: Ctx) => { const q = director.quietFor(c.w); return c.rng.chance(q >= 90 ? 0.95 : q >= 45 ? 0.6 : 0.34); };
 
 const dressed = (c: Ctx, s: Story, x: X): X => ({ ...x, me: c.w.player.charId, art: s.art, stamp: s.stamp });
 /** Put a scene on the desk now (the Back Room and the checks use this). */

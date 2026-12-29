@@ -1,17 +1,17 @@
 // Letters that open in the middle of the screen: complications in the middle of a job, word from a deniable, the
 // moment an evening turns, a christening, a neighbour at the door, the priest. Registered with the event system at
 // startup (see wire.ts).
-import { YEAR, yearOf } from './calendar';
+import { YEAR } from './calendar';
 import * as precautions from './precautions';
 import type { Delegation, Job, Person, World } from './types';
-import { age, chron, closeKin, feel, has, hatred, houseMembers, isAlive, isInside, P, remember, siblings, skill, type Ctx } from './world';
+import { age, chron, closeKin, has, houseMembers, isAlive, isInside, P, remember, skill, type Ctx } from './world';
 import { evMonth, evOpt as opt, type EventCtx, type EventSpec } from './events';
 import { beatText, finishJob, jobNoun, resolveBeat } from './jobs';
 import { JOB } from './data/jobs';
 import { bringIn, calm, cutLoose, sendAway, silence, standBehind } from './deniables';
 import { first, he, him, his, He, His, nm } from './text';
 import { callCivicDebt, civicDebts, grantFavour } from './favours';
-import { reconcile, beating, addSecret } from './acts';
+import { beating, addSecret } from './acts';
 import { addHeat } from './law';
 import { jail } from './prison';
 import { cover, seatsOf } from './seats';
@@ -248,30 +248,6 @@ const moment: Record<string, EventSpec> = {
 // ---------------------------------------------------------------- life
 
 const life: Record<string, EventSpec> = {
-  christening: {
-    wait: 30,
-    title: (c, x) => `${per(c, x.kid)?.first ?? 'The baby'} is christened`,
-    text: (c, x) => { const k = per(c, x.kid)!; return `${evMonth(c)}. The christening is on Sunday at ${parish(c.w, me(c))}, and the baby needs a godfather. ${opinions(c.w, me(c))} It is the oldest honour there is: the man you choose is family now, in the way that counts, and every guest at the party will do the arithmetic before the cake is cut.`; },
-    options: (c, x) => godCands(c).map((g) => opt(`g${g.p.id}`, `"${nm(g.p)}."`, g.why)).concat([opt('none', (() => { const u = uncleOf(c.w, me(c)); return u ? `"${u.first}. Keep it in the family."` : '"Somebody of ours. Keep it in the family."'; })(), 'Nobody outside is honoured, and nobody outside is owed.')]),
-    auto: (c) => { const g = godCands(c)[0]; return g ? `g${g.p.id}` : 'none'; },
-    resolve: (c, x, k) => {
-      const { w, rng } = c;
-      const p = me(c); const kid = per(c, x.kid);
-      if (!kid) return;
-      if (k === 'none') { const u = uncleOf(w, p); return `${u ? u.first : 'An old man from the parish'} held the baby and cried like a pipe had burst, which nobody expected, and asked three times if he was holding ${him(kid)} right.`; }
-      const god = w.people[Number(k.slice(1))];
-      if (!god || !isAlive(god)) return;
-      const cand = godCands(c).find((g) => g.p.id === god.id);
-      if (cand?.kind === 'great' && feel(w, god.id, p.id).respect + feel(w, god.id, p.id).affection < 10 && rng.chance(0.5)) { remember(w, p.id, god.id, { kind: 'slight', act: 'refused_favour', w: 12 }); return `${nm(god)} sent a silver cup and a note regretting that ${he(god)} would be out of the city that Sunday. Everybody at the party knew what it meant.`; }
-      remember(w, p.id, god.id, { kind: 'bond', act: 'godfather', w: 20 });
-      remember(w, god.id, p.id, { kind: 'bond', act: 'godfather', w: 16 });
-      remember(w, kid.id, god.id, { kind: 'bond', act: 'godfather', w: 12 });
-      if (cand?.kind === 'great') { remember(w, god.id, p.id, { kind: 'esteem', act: 'godfather', w: 10 }); p.standing = Math.min(100, p.standing + 3); }
-      if (cand?.kind === 'enemy') reconcile(c, p, god, 'at the font');
-      chron(w, { kind: 'birth', text: `${nm(god)} stood godfather to ${nm(kid)} at ${parish(w, p)}.`, people: [god.id, p.id, kid.id], houses: [p.houseId], weight: 1, public: true });
-      return cand?.kind === 'enemy' ? `${nm(god)} held the baby at the font while the priest poured the water, and afterwards ${he(god)} shook your hand in front of everyone. Whatever was between you is over.` : `${nm(god)} held the baby at the font and promised before God to look after ${him(kid)}. ${cand?.kind === 'great' ? 'Half the room watched you while he did it.' : 'He meant it.'}`;
-    },
-  },
   priest_visit: {
     wait: 60,
     title: (c, x) => { const f = per(c, x.who); return f ? `${titled({ p: f })} comes to the house` : `The priest from ${parish(c.w, me(c))}`; },
@@ -332,45 +308,8 @@ const life: Record<string, EventSpec> = {
   },
 };
 
-function godCands(c: Ctx): { p: Person; kind: 'friend' | 'great' | 'brother' | 'enemy'; why: string }[] {
-  const { w } = c;
-  const pl = me(c);
-  const idx = w.idx;
-  const out: { p: Person; kind: 'friend' | 'great' | 'brother' | 'enemy'; why: string }[] = [];
-  const seen = new Set<number>();
-  const push = (p: Person | undefined, kind: 'friend' | 'great' | 'brother' | 'enemy', why: string) => { if (p && isAlive(p) && !seen.has(p.id) && p.sex === 'm' && age(w, p) >= 21 && !isInside(w, p)) { seen.add(p.id); out.push({ p, kind, why }); } };
-  const rels = idx?.relsBy.get(pl.id);
-  let friend: Person | undefined, fa = 10, great: Person | undefined, gs = pl.standing + 10, enemy: Person | undefined, eh = 10;
-  for (const id of rels ?? []) {
-    const q = w.people[id];
-    if (!isAlive(q) || q.houseId === pl.houseId || q.sex !== 'm') continue;
-    const f = feel(w, pl.id, id);
-    if (f.affection > fa) { fa = f.affection; friend = q; }
-    if (q.standing > gs && feel(w, id, pl.id).affection > -10) { gs = q.standing; great = q; }
-    const h = hatred(w, pl.id, id);
-    if (h > eh && h < 45) { eh = h; enemy = q; }
-  }
-  const bro = siblings(w, pl).find((s) => s.sex === 'm' && isAlive(s));
-  push(friend, 'friend', 'Your closest friend. A bond for life, on both sides.');
-  push(great, 'great', `${great ? first(great) : 'He'} stands far above you. A great honour to be asked, and to ask. He may find a reason to be away.`);
-  push(bro, 'brother', 'Keep it in the blood. Your brother will remember it.');
-  push(enemy, 'enemy', 'You have quarrelled. Asking him ends it, in front of everyone, if he says yes.');
-  return out.slice(0, 4);
-}
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** Whoever is in the family's own pew when a baby is baptised and nobody outside it is asked: an uncle of the child, if there is one. */
-function uncleOf(w: World, p: Person): Person | undefined {
-  const mate = P(w, p.spouse);
-  return [...(mate ? siblings(w, mate) : []), ...siblings(w, p)].find((q) => isAlive(q) && q.sex === 'm' && age(w, q) >= 16 && !isInside(w, q));
-}
-/** What the grandmothers think. Only the ones who are there to think it. */
-function opinions(w: World, p: Person): string {
-  const mate = P(w, p.spouse), ma = isAlive(P(w, p.mother)), hers = isAlive(mate) && isAlive(P(w, mate.mother));
-  if (ma && hers) return `Your mother has opinions. ${mate!.first}'s mother has more.`;
-  if (ma || hers) return `${ma ? 'Your' : `${mate!.first}'s`} mother has opinions, and has been round twice with them.`;
-  return 'Everybody has an opinion, the butcher included.';
-}
 const CATHOLIC = new Set(['italian', 'irish', 'puertorican', 'colombian', 'dominican']);
 /** The pastor of the player's own parish: a real man, with a church that really leaks. Undefined when the parish has nobody. */
 function pastorOf(w: World, p: Person): Person | undefined {

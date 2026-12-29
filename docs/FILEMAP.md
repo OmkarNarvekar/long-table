@@ -5,7 +5,7 @@ Find a file with `grep -n -i <word> docs/FILEMAP.md`. Paths are under `src/` unl
 
 ## src/sim (the simulation: pure TypeScript, deterministic, no DOM)
 sim/acts.ts [447] What people do to each other. Each act writes memories, deeds, reputation and a line in the record.
-sim/again.ts [20] Letters that come round again. A man isn't told the same thing in the same words until he has been told it in nearly all the
+sim/again.ts [19] Letters that come round again. A man isn't told the same thing in the same words until he has been told it in nearly all the
 sim/approaches.ts [608] What the player can do with a person, and the different ways of doing it. Every verb has approaches; the odds
 sim/approaches2.ts [212] Favours, from the player's side of the dossier: what is wrong in this person's life and how he could put it right, what this
 sim/approaches3.ts [747] The slice of life: time at home with the family, the men of the crew at the club, and the quiet dealings between
@@ -17,7 +17,7 @@ sim/careerview.ts [51] The dossier's career section: what the game wrote down (c
 sim/chain.ts [310] A case that climbs. When a man who did a thing on somebody's word starts talking, he can give them one name: the man who spoke to
 sim/chainletters.ts [358] Letters about whose word it was (chain.ts, hands.ts). The player gives orders, so somebody can name him: he hears that they are
 sim/chainview.ts [79] The chain as the player sees it (chain.ts, hands.ts): the man his orders go through, who could put his name to something, whom he
-sim/cheats.ts [622] The Back Room. Bend the city; then watch how it reacts to someone it cannot stop.
+sim/cheats.ts [624] The Back Room. Bend the city; then watch how it reacts to someone it cannot stop.
 sim/commission.ts [179] The Commission: the city's major families at one table. It votes on the books, on narcotics, on seats,
 sim/connected.ts [214] Connected guys: people of the neighbourhood who stand at a post in one of the player's places for a wage. They are with him, and
 sim/connletters.ts [328] The letters about the people who stand at the player's posts (connected.ts): somebody has laid a hand on one of them, one of them
@@ -34,7 +34,7 @@ sim/epilogue.ts [490] The last chapter, and the Chronicle bound as a book. Both 
 sim/era.ts [61] How the era, and each outfit's stance toward it, bends the rules. Pure lookups with no side effects, so that the
 sim/eraletters.ts [293] Letters the century puts on the player's desk: the new times and how to meet them, the draft board, the Navy's
 sim/eras.ts [663] The century turns. The era engine keeps which era the city is in and how every outfit chose to meet it, writes
-sim/events.ts [1223] Decisions put in front of the player. Two to four options; none obviously right; costs visible, outcomes not.
+sim/events.ts [1090] Decisions put in front of the player. Two to four options; none obviously right; costs visible, outcomes not.
 sim/ext.ts [168] The seam for a version of the game built on top of this one. An extension registers here once, at startup, and the
 sim/face.ts [270] Faces. What a person looks like comes from the blood and from the life.
 sim/facegenes.ts [4] The order of a face's genes, shared by the simulation (which works them out) and the screens (which draw them).
@@ -67,7 +67,7 @@ sim/knows.ts [224] What men know. Every man remembers the work he was on: the jo
 sim/law.ts [556] The law: an opponent with its own people and plans. Heat feeds cases; cases gather evidence through watchers,
 sim/layers.ts [158] Hooks for the systems layered on top of the people engine.
 sim/legit.ts [211] The other side of the family. Children kept out of the life, careers paid for years before they pay, the seats those
-sim/letters.ts [405] Letters that open in the middle of the screen: complications in the middle of a job, word from a deniable, the
+sim/letters.ts [344] Letters that open in the middle of the screen: complications in the middle of a job, word from a deniable, the
 sim/life.ts [442] People age, marry, have children, sicken and die. Every death opens a seat, a grudge or an inheritance.
 sim/manner.ts [40] How he usually carries himself. The player says it once, and from then on an evening, a table of people waiting or a matter of
 sim/mapintel.ts [98] What the map adds to the street view: how well the player hears in each neighbourhood, who he knows there, where the money is,
@@ -133,8 +133,8 @@ sim/warpast.ts [334] Past wars, as a man in New Harrow could tell them afterward
 sim/warroom.ts [438] The War Room: the wars your outfit is fighting and the state's war on it, seen from your chair, with what a man of
 sim/warwork.ts [267] The work a war or a crackdown puts on the board: a hit, a fire, the corners to hold, a driver for the shooters,
 sim/watch.ts [490] The watch: what the player's outfit hears of other outfits' operations, how soon it hears, and what it can do about them.
-sim/who.ts [120] Who is this? A letter that names the capo, the boss or somebody's father should say which is which, because the names of
-sim/wire.ts [133] Startup wiring. Several modules need pieces of others that would make the import graph circular if imported at
+sim/who.ts [121] Who is this? A letter that names the capo, the boss or somebody's father should say which is which, because the names of
+sim/wire.ts [135] Startup wiring. Several modules need pieces of others that would make the import graph circular if imported at
 sim/worker.ts [40] The simulation thread. The UI never stutters during a monthly tick.
 sim/world.ts [383] Ctx ({ w, rng }), ids, the world index, remember() for memories
 
@@ -176,12 +176,10 @@ sim/data/twistsE.ts [175] The premises of the new fixes, muscle, paper, smugglin
 sim/data/twistsF.ts [95] More premises, for the kinds and the years that the first ones left thin: so that the board has something else to show them.
 
 ## src/sim/stories (storylets: scenes that arrive as letters (shape in kit.ts))
-sim/stories/family.ts [571] At home: the children, the marriage, the rites. Scenes from the kitchen table, where the business is not supposed to
 sim/stories/feared.ts [92] Being near one of the men people are afraid of, on a day when you have done nothing at all. What happens when you have
-sim/stories/flavor.ts [114] What a family's table, church and old people look like, by where the family came from. Small things, used lightly.
+sim/stories/flavor.ts [119] What a family's table, church and old people look like, by where the family came from. Small things, used lightly.
 sim/stories/index.ts [83] The storylets, gathered: registered as letters at startup, and given their chance once a month.
 sim/stories/inside.ts [289] Inside: the cell, the yard, the letters, visiting day, the parole board. The days are long and the years are short.
-sim/stories/kin.ts [536] The wider house: the old people, the brothers, the cousins off the boat, the feast table and the photograph.
 sim/stories/kit.ts [165] Storylets: the small scenes of a life, written as letters. Each one says where it happens (at home, on the street,
 sim/stories/law.ts [289] The law: the reporter, the detective with something to sell, the grand jury, the clicking telephone, the tax man.
 sim/stories/orders.ts [326] Orders: what the people above a man ask of him. A capo does not give an associate instructions; he asks, in a way that is
@@ -277,6 +275,21 @@ edition/ui.ts [27] What an edition may change about the screens: its title, wher
 edition/v2/sim.ts [1] (no description)
 edition/v2/ui.ts [1] (no description)
 
+## src/sim/cards
+sim/cards/card.ts [145] A card: one letter, all in one place. Who is in it, what has to be true, what it says, the answers, what each does, and how it...
+sim/cards/results.ts [62] What an answer can do. Each is a small object that does one thing, to whoever has the part; if nobody has it, nothing happens....
+sim/cards/say.ts [49] How the words of a card are written. The names, he or she, and the sums come from the cast:
+sim/cards/stage.ts [29] What a card can see while it is being told or answered: the city, the player, and whoever has the parts.
+
+## src/sim/cards/family
+sim/cards/family/card.ts [68] What the letters of the family have in common: where they are shown, how long they can wait, and the words that go with a family's
+sim/cards/family/children.ts [356] The children: a first rite, a fever, the ones who want in and the ones who want out, and the first grandchild.
+sim/cards/family/christening.ts [78] A child is christened, and somebody has to be asked to stand up for it. There is one answer for each man who might do, so this...
+sim/cards/family/house.ts [358] The wider house: the old people, the dead, the brothers, the cousins off the boat, the feast table and the photograph, and the...
+sim/cards/family/kin.ts [57] The parts that a relative can have. Each knows where to look: among the children, the brothers and sisters, the old people. A m...
+sim/cards/family/marriage.ts [244] The marriage: the hours, the box in the closet, an illness, the in-laws, and what is found out.
+sim/cards/family/matches.ts [150] The matches: a young man at the door, and an offer from another house.
+
 ## src/sim/corner
 sim/corner/asks.ts [79] Small things that people want, and what they leave out. A need and a catch are drawn apart from each other and told together, so
 sim/corner/cases.ts [223] The people who come to his table, and what they have come about. A case is told in one of several ways, is answered, and in most
@@ -297,19 +310,22 @@ sim/corner/types2.ts [158] The kinds of man the street says he is. Nobody picks 
 sim/corner/view.ts [187] The Corner page, read out of everything in this folder, and the one door that all its buttons come in by. People are shown on the
 
 ## src/sim/director
-sim/director/casting.ts [49] The casting office. Everybody who stages a scene comes here for the people, places, papers and objects in it. All of them are r...
+sim/director/casting.ts [57] The casting office. Everybody who stages a scene comes here for the people, places, papers and objects in it. All of them are r...
 sim/director/chooser.ts [24] How the Director makes up its mind when it has asked round for a scene.
-sim/director/core.ts [135] The Director. It asks the sub-directors what they have, chooses, picks the day and hands over. It doesn't know what a letter is...
+sim/director/core.ts [141] The Director. It asks the sub-directors what they have, chooses, picks the day and hands over. It doesn't know what a letter is...
 sim/director/facts.ts [24] Something that is true of the player or isn't: he has men, he has a son. Whoever looks after that side of the game says what it...
 sim/director/index.ts [14] The Director, and what is needed to work for it. Nothing in this folder may know a letter, a rank or a mechanic by name, or imp...
 sim/director/pace.ts [31] How much quiet there is between one thing and the next. A crisis reaches the player at once; what can wait waits for a quiet mo...
-sim/director/scene.ts [76] What the Director and everybody who works for it have in common. A scene is anything that can be put in front of the player: a...
+sim/director/scene.ts [78] What the Director and everybody who works for it have in common. A scene is anything that can be put in front of the player: a...
 
 ## src/sim/directors
+sim/directors/company.ts [19] Several sub-directors who share one turn. The Director asks each of the ones it has hired in order, and a family with ten times...
+sim/directors/family.ts [29] The family's sub-director. It has the letters of the house: the children, the marriage, the matches, the old people and the dea...
 sim/directors/familyfacts.ts [11] What can be true of the player's family.
-sim/directors/old.ts [115] The adaptor. A letter written as an `EventSpec` (its title, words and answers all made by functions) is made to look like a sce...
+sim/directors/letter.ts [59] A letter: the kind of scene that goes on the desk, has answers, and is written up in the paper when it has been answered. What...
+sim/directors/old.ts [94] The adaptor. A letter written as an `EventSpec` (its title, words and answers all made by functions) is made to look like a sce...
 sim/directors/outfitfacts.ts [24] What can be true of the player's place in an outfit: who is over him, who answers to him.
-sim/directors/parts.ts [52] The parts that a scene can have in it: a person, a place, a paper or an object, a reason. Each says who or what would do, and t...
+sim/directors/parts.ts [118] The parts that a scene can have in it: a person, a place, a paper or an object, a reason. Each says who or what would do, and t...
 sim/directors/standins.ts [67] Who answers a letter when the player doesn't: his family while he is overseas, his own people when he has handed the work over,...
 
 ## src/sim/force
@@ -611,6 +627,7 @@ ui/v2/words.ts [121] The words that v2 adds, explained. They join the base game'
 ## Checks (src/headless: tsx scripts that build worlds, play them and lint the text; there are no unit tests)
 npm run check:aims | headless/aims.ts [26] The season's aim (crews.ts): plays worlds as a soldier and as a capo and counts how often each kind of aim is met. An aim that
 npm run check:backroom | headless/backroom.ts [292] The Back Room, every lever once: builds a game, lets some years pass, then pulls each cheat by the screen's command
+npm run check:cards | headless/cards.ts [141] The letters that are cards (sim/cards): is each one whole, and is it true of whoever reads it? Run it after writing or changing...
 npm run check:careers | headless/careers.ts [65] Careers on the dossier: steps are written where a rise, a fall or an office is decided, each with a real reason, and
 npm run check:cautions | headless/cautions.ts [142] Planning a job: what a man can do at the table to bring its heat down. Every precaution costs something (money, days, hours,
 npm run century | headless/century.ts [183] Headless century runs: 100 years in minutes, with health metrics and story samples.
@@ -639,7 +656,7 @@ npm run check:house | headless/house.ts [322] Places in hand (house.ts). Part A 
 npm run check:jobs | headless/jobs.ts [368] The work: is there enough of it, and does the board show the same thing twice?
 npm run check:kin | headless/kin.ts [193] Marriages between houses and the choosing of an heir. Part A sets each thing up by hand and checks it does what it says; part B
 (no npm script) | headless/kinhelp.ts [45] For kin.ts: a situation for each letter of the family, so that every one can be raised and answered every way.
-(no npm script) | headless/letters.ts [134] Does every letter pass through the Director, and is it true of the player who reads it? Run it after writing any letter, scene or
+(no npm script) | headless/letters.ts [135] Does every letter pass through the Director, and is it true of the player who reads it? Run it after writing any letter, scene or
 npm run map:sheet | headless/mapsheet.tsx [38] Renders the street map to a standalone HTML page, for looking at the engraving without starting a game.
 npm run check:memories | headless/memories.ts [81] Memories are read aloud on a dossier, so each one has to say who did what to whom and never the same person twice.
 npm run check:names | headless/names.ts [76] The player is one person. A new game is started the way the title page starts it: with a given name and a family

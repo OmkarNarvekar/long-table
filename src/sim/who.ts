@@ -41,6 +41,7 @@ export function tagFor(w: World, pl: Person, p: Person): string {
     }
   }
   if (p.houseId === pl.houseId) return `${late ? 'late ' : ''}of your house`.trim();
+  if (p.role === 'homemaker' && p.sex === 'f') return `a ${late}housewife${w.hoods[p.hood] ? ` in ${w.hoods[p.hood].name}` : ''}`;
   const role = roleLabel(p, w);
   const hood = w.hoods[p.hood]?.name;
   return `${late}${a(role)}${hood ? ` in ${hood}` : ''}`.replace(/^late a/, 'a late').replace(/^late an/, 'a late');
