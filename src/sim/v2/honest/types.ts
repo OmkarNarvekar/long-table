@@ -4,6 +4,8 @@ import type { Back } from '../../places/types';
 export type Side = 'city' | 'trade' | 'street';
 export type Likes = 'price' | 'goods' | 'kind' | 'quick';
 export type Dial = 0 | 1 | 2;
+/** What whoever runs a shop has been told to do with it (orders.ts). */
+export type Order = 'build' | 'earn' | 'quiet';
 export interface HandV2 { id: number; craft: number; glad: number; /** The job that he's been given. Nobody has said, if it's empty. */ post?: string }
 export interface RegularV2 { id: number; likes: Likes; glad: number; since: number }
 /** One month, as it was written down. Everything is in the money of its day. */
@@ -27,6 +29,8 @@ export interface ShopV2 {
   known?: { k: number; by: number; fame: number; since: number; paper?: boolean; part?: boolean };
   /** Something that's being tried out, by whom, and how nearly it's right. */
   trying?: { k: number; by: number; done: number };
+  /** What whoever runs it has been told, what they've put by to do it with, and what they've done lately. */
+  orders?: Order; till?: number; done?: { d: number; t: string }[];
   /** Photographs of the big days. */
   wall?: { d: number; t: string; best?: boolean }[];
   /** Something behind it (back.ts). The licence remembers its raids for longer than the back lasts. */
@@ -62,4 +66,6 @@ export interface HonestV2 {
   over?: number;
   /** He bought it, and never stood behind the counter: somebody in one of the families. */
   owner?: boolean;
+  /** What every new shop is told. */
+  orders?: Order;
 }

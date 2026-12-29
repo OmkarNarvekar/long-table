@@ -12,7 +12,7 @@ import { answer, bigOf, byThemselves, close, dayOn, hour, moreOf, openDay, place
 import { bigDayView } from './view';
 
 const REST = 210;
-const able = (w: World, s: ShopV2) => (s.shut ?? 0) <= w.day && s.hands.filter((h) => free(w, P(w, h.id))).length >= 1;
+const able = (w: World, s: ShopV2) => !s.orders && (s.shut ?? 0) <= w.day && s.hands.filter((h) => free(w, P(w, h.id))).length >= 1;
 const shops = (w: World) => (honestOf(w)?.shops ?? []).filter((s) => able(w, s));
 /** Nobody asks for that much from a place that opened last week. */
 const heardOf = (w: World) => shops(w).some((s) => s.books.length > 2);

@@ -17,7 +17,9 @@ addLift({ t: () => 'What people want these days', of: (w, s) => { const n = year
 const into = (w: World, s: ShopV2) => liveShops(yearOf(w.day)).filter((t) => t.key !== s.trade && (t.to ?? 9999) - yearOf(w.day) > 9);
 /** The same sort of work: what they know is still worth something. */
 const kin = (a: string, b: string) => TRADE[a].is.some((k) => k !== 'shelf' && TRADE[b].is.includes(k)) || TRADE[a].sort === TRADE[b].sort;
-const cost = (w: World, s: ShopV2) => era(w, 420 * s.size);
+export const turnCost = (w: World, s: ShopV2) => era(w, 420 * s.size);
+/** What it could be, the nearest first, and what it costs. */
+export const couldBe = (w: World, s: ShopV2) => into(w, s).sort((a, b) => Number(kin(s.trade, b.key)) - Number(kin(s.trade, a.key)));
 export function turn(c: Ctx, s: ShopV2, to: string) {
   const { w, rng } = c, near = kin(s.trade, to), t = TRADE[to], was = s.name; s.trade = to; s.way = t.ways[0].key; s.name = rng.pick(t.names).replace('{last}', w.people[w.player.charId].last); if (honestOf(w)!.shops.some((x) => x !== s && x.name === s.name)) s.name = `${s.name} Too`;
   for (const h of s.hands) { h.craft = Math.max(18, h.craft * (near ? 0.8 : 0.55)); h.post = undefined; } s.name_ = lim(s.name_ * (near ? 0.92 : 0.8)); s.custom *= near ? 0.8 : 0.6;
@@ -25,10 +27,10 @@ export function turn(c: Ctx, s: ShopV2, to: string) {
   jotShop(w, `${cap(was)} is ${s.name} now.`); did(w, `Turned a shop round before it was too late: it's ${t.label.charAt(0).toLowerCase()}${t.label.slice(1)} now.`);
 }
 acts('hs', {
-  turn: { label: 'Turn it into something else', hint: 'The same walls, the same people, and another trade.', hours: 3, hard: true, price: (z, t) => { const s = shopAt(z.w, t); return s ? cost(z.w, s) : 0; },
+  turn: { label: 'Turn it into something else', hint: 'The same walls, the same people, and another trade.', hours: 3, hard: true, price: (z, t) => { const s = shopAt(z.w, t); return s ? turnCost(z.w, s) : 0; },
     tip: 'No trade lasts for ever. Your people keep most of what they know if the new one is anything like the old one, and most of your customers will come and look. What it has grown into and what it was known for stay behind.',
     can: (z, t) => (shopAt(z.w, t) ? undefined : ''),
-    subs: (z, t) => { const s = shopAt(z.w, t)!; return into(z.w, s).sort((a, b) => Number(kin(s.trade, b.key)) - Number(kin(s.trade, a.key))).slice(0, 7).map((x) => ({ key: x.key, label: x.label, hint: kin(s.trade, x.key) ? 'It\'s near enough to what they know.' : 'They\'d be starting again.' })); },
+    subs: (z, t) => { const s = shopAt(z.w, t)!; return couldBe(z.w, s).slice(0, 7).map((x) => ({ key: x.key, label: x.label, hint: kin(s.trade, x.key) ? 'It\'s near enough to what they know.' : 'They\'d be starting again.' })); },
     run: (z, t, a) => { const s = shopAt(z.w, t)!; turn(z.c, s, a); allGlad(z.w, -2); return `You took the old sign down yourself. It's in the yard, with its face to the wall. ${cap(s.name)} opens on Monday, and ${s.hands[0] ? `${nm(P(z.w, s.hands[0].id)!)} has been practising` : 'somebody ought to practise'}.`; } },
   branch: { label: 'Put the name over another door', hint: 'The same shop, in another part of the city.', hours: 3, price: (z, t) => (shopAt(z.w, t) ? era(z.w, 950 * (1 + (honestOf(z.w)!.shops.length - 1) * 1.3)) : 0),
     tip: 'People over there have heard of you, so it doesn\'t begin with nothing. If what you\'re known for is written down, they can make it there as well.', can: (z, t) => { const s = shopAt(z.w, t); return !s || s.name_ < 45 ? '' : s.name_ < 60 ? 'They haven\'t heard of you over there yet.' : (yearsLeft(z.w, s) ?? 99) < 6 ? 'It\'s too late in the day for another one of these.' : undefined; },
