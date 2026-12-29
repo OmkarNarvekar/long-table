@@ -1000,6 +1000,8 @@ export interface World {
     spend?: SpendState;
     /** His corner: who is waiting, what he keeps from the old man, what the street calls him (corner/). */
     corner?: import('./corner/types').Corner;
+    /** The headline stories that he is in, by name (directors/saga.ts). */
+    sagas?: Record<string, import('./directors/saga').SagaState>;
     /** What he has going inside: the yard, the men who run the rooms, and what he is trying to get done (pen/). */
     pen?: import('./pen/types').Pen;
     /** The men he knew in there who will come and find him when they get out. */

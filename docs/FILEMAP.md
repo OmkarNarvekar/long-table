@@ -109,7 +109,7 @@ sim/spend.ts [483] Where the money goes. A man who makes it has to spend it on s
 sim/standing.ts [51] Standing is what the street thinks of a man. It comes quickly to a man with no name and slowly to a man who has one,
 sim/street.ts [515] The street: venues, the rackets run from them, the money that comes off them, the heat they draw,
 sim/table.ts [276] The player's side of the Family: the Sunday table when they sit at the head of it, and the business they can
-sim/text.ts [945] The prose. Short sentences, concrete, quiet. Never winks.
+sim/text.ts [946] The prose. Short sentences, concrete, quiet. Never winks.
 sim/things.ts [16] Papers and objects that last: a pawn ticket, a gun, a watch. Each has an owner and a past, so that it can turn up again twenty...
 sim/tick.ts [209] The clock. Days pass; most decisions land monthly; the wider city moves quarterly.
 sim/tieletters.ts [9] The letters of friends and rivals: a man offers his hand, and the news when a friendship ends, a rival is named, or a friend dies.
@@ -118,7 +118,7 @@ sim/trades.ts [248] What a man can do, and how he came to be able to. Jobs ask f
 sim/traitinfo.ts [75] What a trait does, in plain words, worked out from the same tables the game plays by, so the page can never say one thing
 sim/troubles.ts [606] Troubles: what has gone wrong in somebody's life, who could put it right, and what it costs him to be helped.
 sim/turnings.ts [221] How a man changes. He is born with one or two things in his nature, mostly his parents'. Everything after that happens to him
-sim/types.ts [1387] Every shape in the game: Person, World, Job, Thread, Metrics and the rest
+sim/types.ts [1389] Every shape in the game: Person, World, Job, Thread, Metrics and the rest
 sim/unions.ts [362] Marriages between houses in the life, and what they are worth. A union holds two families to each other: it cools the
 sim/variety.ts [81] More than one way to tell the letters that come most often: the slap in public, the beating, the offer of peace,
 sim/view.ts [536] What the player can see. Information is the scarce resource; this is where the fog lives.
@@ -178,9 +178,10 @@ sim/directors/longstories.ts [23] The sub-director of the long stories (threads/
 sim/directors/orders.ts [19] Orders from above. A man in the life is asked for things whether or not it is a quiet month, so whoever brings them is asked fi...
 sim/directors/outfitfacts.ts [24] What can be true of the player's place in an outfit: who is over him, who answers to him.
 sim/directors/parts.ts [130] The parts that a scene can have in it: a person, a place, a paper or an object, a reason. Each says who or what would do, and t...
+sim/directors/saga.ts [154] A headline story: one that runs for years, in chapters, with the same few people in it. What is answered in one decides which c...
 sim/directors/standins.ts [67] Who answers a letter when the player doesn't: his family while he is overseas, his own people when he has handed the work over,...
 sim/directors/subject.ts [22] The sub-director of one subject: the street, the law, the times. It has that subject's cards. Some are brought when something h...
-sim/directors/subjects.ts [41] Everybody whose scenes are cards, one line each. Whoever is hired for the small scenes shares a turn (company.ts); orders have...
+sim/directors/subjects.ts [45] Everybody whose scenes are cards, one line each. Whoever is hired for the small scenes shares a turn (company.ts); orders have...
 sim/directors/window.ts [92] A window on a mechanic: the call with four days to run, the yard at ten in the morning, the plan of a big score. What it says a...
 
 ## src/sim/cards (letters, a folder for each subject (docs/CARDS.md))
@@ -207,7 +208,7 @@ sim/threads/rivalry.ts [267] Rivalry: two men of the same outfit who cannot stan
 sim/threads/skirmish.ts [177] Skirmish: two crews from different outfits who keep running into each other. A truck is taken, a bar pays two masters,
 sim/threads/squad.ts [187] A crooked squad. Four detectives and one car, gone into business for themselves: they rob card rooms with their badges on, sell...
 sim/threads/vendetta.ts [249] Vendetta: a wrong that will not be let go, kept like a ledger. The player's own is told in the second person, a choice at
-sim/threads/view.ts [142] What the Threads page shows: the player's own schemes, the road up, the stories he is in, the ones he hears of, and the
+sim/threads/view.ts [147] What the Threads page shows: the player's own schemes, the road up, the stories he is in, the ones he hears of, and the
 
 ## src/ui (React UI and the client that talks to the worker)
 ui/App.tsx [304] App shell: nav, which screen shows, save and export
@@ -261,7 +262,7 @@ ui/screens/Seats.tsx [87] Seats of Power
 ui/screens/Spend.tsx [93] Spending: ways to spend money, in groups
 ui/screens/Start.tsx [150] The start screen
 ui/screens/Talk.tsx [203] Two people at a table. The sit-down is one sheet of paper: who he is and how he is taking it on the left, what has been
-ui/screens/Threads.tsx [152] Threads (T): the stories that run for months
+ui/screens/Threads.tsx [165] Threads (T): the stories that run for months
 ui/screens/WarRoom.tsx [214] The War Room (X): wars and crackdowns
 ui/screens/Work.tsx [421] The Work: jobs, approach, crew and split
 ui/screens/Yard.tsx [251] The Yard: prison (Halloran Island, Coldwater, the federal pen)
@@ -296,6 +297,12 @@ sim/cards/crew/men.ts [126] The crew as a whole: what to ask of it this season, 
 sim/cards/crew/own.ts [155] The player's own men: one who wants to come over, one who has been locked up, one who is drifting.
 sim/cards/crew/table.ts [250] What is said at the table: a capo's complaint and the player's own, a hand that is offered, the news of a friend, the hat that...
 sim/cards/crew/taken.ts [193] A man who said yes to the player, and the one who had him until then: somebody has to tell him, or he counts his men.
+
+## src/sim/cards/dry
+sim/cards/dry/early.ts [147] The Dry Years, the first half: the still, the boat, the man on the beat, and the one who sells it cheaper.
+sim/cards/dry/index.ts [13] The Dry Years: the headline story of 1920 to 1933, from the first still to the night that it is all legal again. The chapters a...
+sim/cards/dry/kit.ts [33] What the chapters of the Dry Years share: the story they belong to, the people who come back, and how it stands between them.
+sim/cards/dry/late.ts [200] The Dry Years, the second half: the load, which goes one way with a partner and another with somebody who was leaned on, the ra...
 
 ## src/sim/cards/eras
 sim/cards/eras/deniables.ts [102] Word from a man nobody knows is yours. What can be done for him, or to him, is the deniables' own business (sim/deniables.ts).
@@ -387,7 +394,7 @@ sim/cards/table/occasions.ts [129] The nights out: a drink with the other side, 
 sim/cards/table/partners.ts [47] The men he works beside: who is short, who is sore, and who wants to be spoken for.
 
 ## src/sim/cards/times
-sim/cards/times/early.ts [428] The times, the first half: what each decade does to a family on its block, from gin in the bathtub to the house with a
+sim/cards/times/early.ts [431] The times, the first half: what each decade does to a family on its block, from gin in the bathtub to the house with a
 sim/cards/times/earlykit.ts [28] What the times' cards share: a scene that is only told in its own years and only once to a house, and a few things that
 sim/cards/times/index.ts [4] (no description)
 sim/cards/times/late.ts [484] The times, from the hearings on the television to the young men from the new outfits. Each in its own years, and once to a house.
@@ -996,6 +1003,7 @@ npm run check:aims | headless/aims.ts [26] The season's aim (crews.ts): plays wo
 npm run check:backroom | headless/backroom.ts [292] The Back Room, every lever once: builds a game, lets some years pass, then pulls each cheat by the screen's command
 (no npm script) | headless/brought/blood.ts [33] What the letters about blows, plots and killings are brought with (sim/cards/blood), as acts.ts, schemes.ts, mind.ts and table....
 (no npm script) | headless/brought/crew.ts [75] What brings each of the crew's letters, for the check of the cards (cards.ts): the same keys that the real callers give.
+(no npm script) | headless/brought/dry.ts [29] The chapters of a headline story, for the check of the cards (cards.ts): each is told to somebody who has got that far, by any...
 (no npm script) | headless/brought/eras.ts [45] (no description)
 (no npm script) | headless/brought/kin.ts [137] What the letters of a marriage, of an heir and of a favour are brought with, for the check: each sample sets up in the city wha...
 (no npm script) | headless/brought/outfit.ts [60] What whoever brings the outfit's letters says about them.
@@ -1034,7 +1042,7 @@ npm run check:house | headless/house.ts [322] Places in hand (house.ts). Part A 
 npm run check:jobs | headless/jobs.ts [361] The work: is there enough of it, and does the board show the same thing twice?
 npm run check:kin | headless/kin.ts [193] Marriages between houses and the choosing of an heir. Part A sets each thing up by hand and checks it does what it says; part B
 (no npm script) | headless/kinhelp.ts [45] For kin.ts: a situation for each letter of the family, so that every one can be raised and answered every way.
-(no npm script) | headless/letters.ts [120] Does every letter pass through the Director, and is it true of the player who reads it? Run it after writing any letter, scene or
+(no npm script) | headless/letters.ts [121] Does every letter pass through the Director, and is it true of the player who reads it? Run it after writing any letter, scene or
 npm run map:sheet | headless/mapsheet.tsx [38] Renders the street map to a standalone HTML page, for looking at the engraving without starting a game.
 npm run check:memories | headless/memories.ts [81] Memories are read aloud on a dossier, so each one has to say who did what to whom and never the same person twice.
 npm run check:names | headless/names.ts [76] The player is one person. A new game is started the way the title page starts it: with a given name and a family
@@ -1053,6 +1061,7 @@ npm run check:ranks | headless/ranks.ts [12] Does a letter told to a capo or abo
 npm run read | headless/reading.ts [16] Runs another check with the reader on (truth.ts), and says what it found: `npm run read -- street 4242 3`. The check does what it
 npm run check:roles | headless/roles.ts [149] What a man can do and what he is like: the nine trades (seeded from his history, practised on jobs, taught, paid for, carried
 npm run check:rounds | headless/rounds.ts [101] The rounds: the auto mode for days inside. A day spends only the hours a man has; it picks from a short list of safe
+npm run check:sagas | headless/sagas.ts [52] The headline stories (directors/saga.ts), lived through. Each kind of start in 1920 is played until the year after the story is...
 (no npm script) | headless/same.ts [23] Is the game the same as it was? Runs another check with fixed dice and writes down every letter, answer, refusal and line of the
 npm run check:schemers | headless/schemers.ts [107] Men who get on behind other men's backs (schemers.ts). Part A sets a family up by hand and answers every letter every way, and
 (no npm script) | headless/slips.ts [46] The usual sloppy-prose slips, looked for by the headless checks in anything the game writes: clippings, letters, scenes.

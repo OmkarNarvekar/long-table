@@ -96,6 +96,19 @@ export function ThreadsScreen() {
         </Fold>
       )}
 
+      {v.sagas.map((s) => (
+        <Fold key={s.key} id={`t.saga.${s.key}`} title={s.name.toUpperCase()} aside={s.over ? 'it is over' : `since ${s.since}`}>
+          <p className="small ink2">{s.line} <Hover tip="A story that runs for years, a letter at a time. What you answer in one decides who turns up in the next, what they think of you, and how it ends. The next letter picks its own month.">How this works</Hover></p>
+          <div className="small">
+            <Hover tip="What you've been handed so far. It's paid over with each letter, and goes in your own pocket.">Paid to you</Hover> ${s.paid.toLocaleString()}
+            {s.monthly > 0 && <> · <Hover tip="What your share comes to in a month. It goes up with your rank, and with what you've put into it.">A month</Hover> about ${s.monthly.toLocaleString()}</>}
+            {s.owing > 0 && <> · <Hover tip="What has come in since the last letter. You get it with the next one. Nobody keeps more than a year and a half of it for you.">Put by</Hover> ${s.owing.toLocaleString()}</>}
+          </div>
+          {s.people.length > 0 && <div className="small"><Hover tip="The people from it who are still about, on your side or not. They remember what you did.">Who's in it</Hover>: {s.people.map((p, i) => <span key={p.id}>{i > 0 ? ', ' : ''}<PersonLink p={p} /></span>)}</div>}
+          <div className="thread-log">{s.told.map((l, i) => <div key={i} className="mem"><span className="small ink2">{l.text}</span><span className="wt">{l.when}</span></div>)}</div>
+        </Fold>
+      ))}
+
       <Fold id="t.schemes" title="YOUR SCHEMES" aside={v.schemes.length ? `${v.schemes.length} running` : 'none'}>
         {v.schemes.length === 0 && <div className="fogged">You have nothing set moving. Everything good starts with a quiet word. Schemes are started from a man's dossier: a beating, a ruin, a seduction, a skim, worse. One at a time.</div>}
         {v.plots?.map((x) => <PlotCard key={x.id} p={x} />)}

@@ -22,6 +22,7 @@
     "check:who": "tsx src/headless/who.ts 4242",
     "check:letters": "./scripts/check-letters.sh 4242",
     "check:cards": "tsx src/headless/cards.ts 4242",
+    "check:sagas": "npx tsx src/headless/sagas.ts",
     "check:telling": "npx tsx src/headless/telling.ts",
     "check:director": "tsx src/headless/director.ts 4242",
     "read": "tsx src/headless/reading.ts",
