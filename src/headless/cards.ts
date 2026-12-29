@@ -21,6 +21,7 @@ import { Later, personForms, PersonPart } from '../sim/directors/parts';
 import { age, isAlive, isInside, isJailed, P, remember, siblings, type Ctx } from '../sim/world';
 import type { Person } from '../sim/types';
 import { lint, report, type Slips } from './slips';
+import { INSIDE_CARDS } from '../sim/cards/inside';
 import { audit, FEM, MASC, MEN, WOMEN } from './truth';
 
 const seed = Number(process.argv[2] ?? 4242), tries = Number(process.argv[3] ?? 8), only = (process.argv[4] ?? '').split(',');
@@ -109,10 +110,16 @@ for (const year of process.argv[5] === 'quick' ? [1927] : [1926, 1948, 1975]) {
   const all = Object.values(w.people).filter((p) => isAlive(p) && p.tier === 'full' && age(w, p) >= 16);
   for (const card of cards) {
     let n = 0; const dead = c.rng.shuffle([...all]);
+    // the cards of prison are told to a player who is in it, for as long as the test of him lasts
+    const jailed = INSIDE_CARDS.some((k) => k.id === card.id);
+    let held: Person | undefined;
+    const free = () => { if (held) held.prisonUntil = undefined; held = undefined; };
     for (const [i, p] of dead.entries()) {
       if (n >= tries) break;
       w.day = until + [0, 95, 310, 340][i % 4]; // the feasts of the year, so that the letters about them are read
+      free();
       if (!isAlive(p) || isJailed(w, p)) continue;
+      if (jailed) { held = p; p.prisonUntil = w.day + 1000; }
       w.player.charId = p.id; w.player.houseId = p.houseId; w.player.marks = {}; w.pending = []; w.director = undefined; p.away = undefined;
       const brought = BROUGHT[card.id];
       // a quarrel in the family, every other time, for the ones that are about one
@@ -141,6 +148,7 @@ for (const year of process.argv[5] === 'quick' ? [1927] : [1926, 1948, 1975]) {
         if (typeof out === 'string') lint(slips, `${card.id}/${o.key} result`, out);
       } catch (e) { fail(`${card.id} threw: ${(e as Error).stack?.split('\n').slice(0, 4).join(' | ')}`); }
     }
+    free();
   }
 }
 for (const card of cards) {
