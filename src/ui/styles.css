@@ -1710,7 +1710,7 @@ main.page > *:nth-child(2) { animation-delay: .04s; } main.page > *:nth-child(3)
 .corner-tabs button.on { color: var(--ink); border-bottom-color: var(--blood); }
 .corner-tabs button:focus-visible, .corner-hoods button:focus-visible { outline: 2px solid var(--blood); outline-offset: -3px; }
 .corner-scene { margin: 0; border: 1px solid var(--rule-2); background: #1c2028; }
-.corner-scene .scene { display: block; width: 100%; height: clamp(220px, 32vw, 390px); }
+.corner-scene .scene { display: block; width: 100%; height: auto; aspect-ratio: 1180 / 384; }
 .corner-scene .door { cursor: pointer; } .corner-scene .door:hover > rect:first-child, .corner-scene .door:focus-visible > rect:first-child { stroke: #e3b75a; stroke-width: 3; } .corner-scene .door:focus { outline: none; }
 .corner-scene figcaption { display: flex; gap: 16px; align-items: center; justify-content: space-between; background: var(--card); border-top: 1px solid var(--rule-2); padding: 8px 14px; font-size: 16px; line-height: 1.35; }
 .corner-years { display: flex; gap: 8px; align-items: center; font-family: var(--type); flex: 0 0 auto; } .corner-years input { width: 150px; accent-color: var(--blood); min-height: 32px; }

@@ -66,7 +66,7 @@ export function StreetScene({ hood, name, year, month, look, heat = 0, nick, tab
         if (s.church) { const m = s.x + s.w / 2; return (
           <g key={s.i}><path d={`M${s.x} ${G}V${G - 128}L${m} ${G - 178} ${s.x + s.w} ${G - 128}V${G}Z`} fill={wall} /><path d={`M${m - 15} ${G - 164}v-54L${m} ${G - 262}l15 44v54z`} fill={wall} /><path d={`M${m} ${G - 286}v26M${m - 8} ${G - 277}h16`} stroke="#d9cfba" strokeWidth={3} />
             <circle cx={m} cy={G - 114} r={19} fill={drawn.lights > 3 ? LAMP : INK} /><path d={`M${m} ${G - 133}v38M${m - 19} ${G - 114}h38`} stroke={wall} strokeWidth={3} /><path d={`M${m - 20} ${G}v-46q20-28 40 0v46z`} fill={INK} stroke="#a99f88" strokeWidth={2} /></g>); }
-        const cols = Math.max(2, Math.floor(s.w / 36)), rows = Math.max(1, Math.floor((s.h - 86) / 42)), sign = (p ? p.name.replace(/^the /i, '') : s.shop ?? '').toUpperCase(), awn = AWN[(s.i + hood) % AWN.length], fit = Math.min(17, (s.w - 20) / Math.max(1, sign.length) * 2.15);
+        const cols = Math.max(2, Math.floor(s.w / 36)), rows = Math.max(1, Math.floor((s.h - 86) / 42)), sign = (p ? p.name.replace(/^the /i, '') : s.shop ?? '').toUpperCase(), awn = AWN[(s.i + hood) % AWN.length], fit = Math.min(17, (s.w - 20) / Math.max(1, sign.length) * 1.75);
         const body = (
           <>
             <rect x={s.x} y={t} width={s.w} height={s.h} fill={wall} /><rect x={s.x + s.w - 26} y={t} width={26} height={s.h} fill="url(#hatch)" /><rect x={s.x - 4} y={t - 9} width={s.w + 8} height={12} fill={drawn.winter ? '#cfd3d2' : RIM} />
