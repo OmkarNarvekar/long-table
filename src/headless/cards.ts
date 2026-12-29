@@ -22,17 +22,20 @@ import { Later, personForms, PersonPart } from '../sim/directors/parts';
 import { age, isAlive, isInside, isJailed, P, remember, siblings, type Ctx } from '../sim/world';
 import type { Person } from '../sim/types';
 import { lint, report, type Slips } from './slips';
+import { MORE_LINES } from '../sim/text';
 import { INSIDE_CARDS } from '../sim/cards/inside';
 import { audit, FEM, MASC, MEN, WOMEN } from './truth';
 
 const seed = Number(process.argv[2] ?? 4242), tries = Number(process.argv[3] ?? 8), only = (process.argv[4] ?? '').split(','), mode = process.argv[5] ?? '';
 let bad = 0;
 const said = new Set<string>(), fail = (s: string) => { if (said.has(s)) return; said.add(s); bad++; console.log(`FAIL ${s}`); };
+/** The second edition's own letters are read in the second edition: `v2_` at the start of the name asks for them. */
+const second = only.some((o) => o.startsWith('v2_')); if (second) (await import('../sim/v2')).installV2();
 const h = new SimHost(); h.newGame({ seed });
 const cards = director.names().map((n) => director.scene(n)).filter((s): s is Card => s instanceof Card && only.some((o) => s.id.startsWith(o)));
 
 // ---------------------------------------------------------------- as written
-const lines = new Set([...readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../sim/text.ts'), 'utf8').matchAll(/^\s{4}([a-z_]+): /gm)].map((m) => m[1]));
+const lines = new Set([...readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../sim/text.ts'), 'utf8').matchAll(/^\s{4}([a-z_]+): /gm)].map((m) => m[1]).concat(Object.keys(MORE_LINES)));
 const facts = new Set(FACTS.map((f) => f.name)), forms = new Set(personForms());
 const names = (w: When | undefined): string[] => (w === undefined || typeof w === 'function' ? [] : typeof w === 'string' ? [w] : w.flatMap(names));
 /** Lines looked at by hand: the "he" in them is somebody passing through, who is always a man. */
@@ -108,7 +111,7 @@ const BROUGHT: Record<string, (c: Ctx, p: Person, n: number) => Cast | undefined
   st_suitor_answer: (c, _p, n) => { const x = director.office.fill(c, director.scene('st_suitor')!, {}); return x && { daughter: x.daughter, man: x.man, kind: x.kind, good: n % 2 }; },
 };
 // whoever looks after a subject says here what its letters are brought with: brought/<subject>.ts, `export const BROUGHT = { name: (c, p, n) => cast }`
-const here = join(dirname(fileURLToPath(import.meta.url)), 'brought');
+const here = join(dirname(fileURLToPath(import.meta.url)), second ? 'brought/v2' : 'brought');
 if (existsSync(here)) for (const file of readdirSync(here).filter((n) => n.endsWith('.ts'))) Object.assign(BROUGHT, ((await import(join(here, file))) as { BROUGHT: typeof BROUGHT }).BROUGHT);
 /** Who got the parts for somebody close, for a person to read through: is anybody in the list nonsense? */
 const ties: Record<string, Record<string, number>> = {};

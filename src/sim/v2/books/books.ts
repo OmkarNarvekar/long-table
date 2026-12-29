@@ -9,11 +9,12 @@ import { He, he, him, his, nm } from '../../text';
 import { addHeat } from '../../law';
 import { age, bumpGen, remember } from '../../world';
 import { CROOKED } from '../crooked';
+import { addPay } from '../openly';
 import { acts, era, free, isAlive, lim, me, mine, P, pay, raise, v2, yearOf, $, type Ctx, type Part, type World } from '../kit';
 import { DECK, SENT, wants, type BookCard } from './data/deck';
 import { press, sit } from './evening';
 import { asked, canLie, examiner, pressForge } from './forge';
-import { clerkFor, firmsMonth, prospect, room, take, trouble, usual } from './firms';
+import { clerkFor, firmsMonth, month as takings, prospect, room, take, trouble, usual } from './firms';
 import { namesMonth } from './names';
 import { aloneWithBooks, booksOf, clientOf, jot, keepsBooks, lies, rung, talk, trusts } from './state';
 import type { BooksV2 } from './types';
@@ -104,7 +105,7 @@ acts('bk', {
 
 export const booksBrief = (w: World) => (keepsBooks(w) ? { on: aloneWithBooks(w), open: inBooks(w), odd: booksOf(w)!.clients.filter((k) => k.odd).length } : undefined);
 export const books: Part = {
-  key: 'books', wire: () => { director.hire(new Bookkeeper()); }, begin: (c, o, year) => { if ((o.path as string) !== 'books') return false; start(c, o, year); return true; }, day: daily, month: monthly, pages: { books: booksView, booksdesk: eveningView }, commands: { books: (c, arg) => (booksOf(c.w)?.open ? press(c, arg as string) : pressForge(c, arg as string)) },
+  key: 'books', wire: () => { director.hire(new Bookkeeper()); addPay((w) => (keepsBooks(w) ? [{ t: 'Keeping other people\'s books', n: Math.max(0, takings(w)) }] : [])); }, begin: (c, o, year) => { if ((o.path as string) !== 'books') return false; start(c, o, year); return true; }, day: daily, month: monthly, pages: { books: booksView, booksdesk: eveningView }, commands: { books: (c, arg) => (booksOf(c.w)?.open ? press(c, arg as string) : pressForge(c, arg as string)) },
   holding: inBooks,
   keep: (w) => { const b = booksOf(w); return b ? [b.who, ...b.clients.flatMap((k) => [k.owner, k.sender, ...k.staff.map((x) => x.id)]), ...b.clerks.map((x) => x.id), ...b.known.map((x) => x.who), ...(b.family ? [b.family.boss, ...b.family.pots.map((x) => x.who)] : []), ...Object.entries(b.had).flatMap(([k, v]) => (k.startsWith('mercy:') ? [Number(k.slice(6))] : k.startsWith('wrong:') ? [v] : []))] : []; },
 };
