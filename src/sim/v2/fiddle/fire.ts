@@ -116,7 +116,7 @@ acts('ff', {
 });
 export const FIRE: Fiddle = {
   key: 'fire', label: 'A fire', gets: 'The insurance, or a street to yourself', pays: 'Your own people, whoever sleeps over the shop, and everybody who has to insure a wooden counter after that.', acts: ['ff.own', 'ff.theirs'],
-  lift: (w) => { const d = fiddleOf(w)?.dear; return d && d > w.day ? { t: 'Insurance has gone up on the street', l: { cost: 6 } } : undefined; },
+  lift: (w) => { const d = fiddleOf(w)?.dear; return d && d > w.day ? { t: 'Insurance has gone up on the street', l: { run: 6 } } : undefined; },
   now: (z) => { const f = fireOf(z.w); return f && !f.end && f.next ? 'Somebody from the insurance hasn\'t finished with you' : undefined; },
   month: (c) => { const { w, rng } = c, f = fiddleOf(w); if (!f) return; const b = f.past.burn; if (b !== undefined && w.day - b > 400 && w.day - b < 431) { const s = honestOf(w)?.shops[0]; if (s && !s.rival && rng.chance(0.8)) { s.rival = { name: rng.pick(['the Phoenix', 'the New Corner', 'the Palace']), hard: 30 }; jotShop(w, `There's a new one where the other one was. It has a fire door.`); } } },
   keep: (w) => { const f = fireOf(w); return f ? [f.man, ...(f.upstairs !== undefined ? [f.upstairs] : []), ...(f.witness !== undefined ? [f.witness] : [])] : []; },

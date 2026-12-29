@@ -13,7 +13,7 @@ import { openRing, ringOf } from '../sim/v2/fiddle/ring';
 import { fiddleLevers } from '../sim/v2/fiddle/levers';
 import { memoryLine } from '../sim/text';
 import { releaseFromPrison } from '../sim/prison';
-import { isInside } from '../sim/world';
+import { isAlive, isInside } from '../sim/world';
 import { lint, report, type Slips } from './slips';
 
 installV2();
@@ -62,6 +62,10 @@ for (const who of ['sleeps', 'looks'] as const) for (let i = 0; i < times; i++) 
 }
 console.log(`  a price lasts ${(life.sleeps / times).toFixed(0)} months if nobody looks, and ${(life.looks / times).toFixed(0)} if somebody does (found in ${((wrong + right) / Math.max(1, right)).toFixed(1)} errands)`); if (life.looks <= life.sleeps) no('looking made no difference');
 if (CUTS.some((x) => !EYES.some((e) => e.sees.includes(x.key)))) no('nobody would ever notice one of them');
+
+// what a name on the payroll and a dear year for insurance do to the sums: they cost something, and they don't finish the shop
+{ const s = fresh(), was = settled(w, s), p = Object.values(w.people).find((q) => isAlive(q) && q.id !== me(w).id)!; fiddleNow(w).roll.push({ id: p.id, shop: s.id, since: w.day }); const one = settled(w, s); fiddleNow(w).dear = w.day + 90; const two = settled(w, s);
+  console.log(`  a month comes to ${was.toFixed(0)}; with a name on the payroll ${one.toFixed(0)}, and with dear insurance too ${two.toFixed(0)}`); if (!(one < was && two < one && was - two < 60)) no('what cheating adds to the bills is out of proportion'); }
 
 // and everything else, until each answer has been given
 for (let i = 0; i < times; i++) {

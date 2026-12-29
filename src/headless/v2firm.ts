@@ -4,7 +4,7 @@ import { firmView } from '../sim/v2/firm/firm';
 import { LAWS } from '../sim/v2/firm/data/laws';
 import type { CareKey } from '../sim/v2/firm/types';
 import { council, openVote, pressVote, voteView } from '../sim/v2/firm/vote';
-import { dirty, folk, going, straight } from '../sim/v2/firm/straight';
+import { chiefs, dirty, folk, going, straight } from '../sim/v2/firm/straight';
 import { isAlive, leads, me, mine, P, raise, zOf } from '../sim/v2/kit';
 import { die } from '../sim/life';
 import { bumpGen } from '../sim/world';
@@ -30,7 +30,7 @@ if (want('vote')) {
 }
 if (want('straight')) {
   const r = chief(1948, 19, 'v2_s_'), z = () => zOf(r.c), at = r.w.day; if (!leads(r.w, mine(r.w))) r.no('not a boss'); r.words('page', firmView(z())); r.act('sr.say'); if (!going(r.w)) r.no('it never began'); let m = 0;
-  m = r.months(60, () => { if (!going(r.w)) return; r.words('page', firmView(z())); const g = going(r.w)!, p = folk(r.w).filter((q) => !g.placed.some((x) => x.id === q.id)); for (const q of p.slice(0, 2)) r.act('sr.place', q.id, ['van', 'gate', 'shop', 'books', 'buy', 'fore', 'sell', 'chair'][q.id % 8]); const d = dirty(r.w)[0]; if (d) { const o = r.act('sr.drop', d.id, ['give', 'shut'][r.w.day % 2]); if (o === undefined) r.act('sr.drop', d.id, 'shut'); } });
+  m = r.months(60, () => { if (!going(r.w)) return; r.words('page', firmView(z())); const g = going(r.w)!, p = chiefs(r.w).filter((q) => !g.placed.some((x) => x.id === q.id)); for (const q of p.slice(0, 2)) r.act('sr.place', q.id, ['van', 'gate', 'shop', 'books', 'buy', 'fore', 'sell', 'chair'][q.id % 8]); const d = dirty(r.w)[0]; if (d) { const o = r.act('sr.drop', d.id, ['give', 'shut'][r.w.day % 2]); if (o === undefined) r.act('sr.drop', d.id, 'shut'); } });
   const s = straight(r.w); console.log(`  going straight: ${s?.done === undefined ? `not done, ${dirty(r.w).length} places left` : `done in ${Math.round((s.done - at) / 30)} months, called ${s.name}, ${s.placed.length} people`}; pocket ${me(r.w).wealth.toFixed(0)}, in an outfit ${me(r.w).outfitId !== null}`); if (s?.done === undefined) r.no('it never finished'); r.words('page', firmView(z())); void m; if (!r.well('going straight')) bad++;
 }
 if (want('book')) {

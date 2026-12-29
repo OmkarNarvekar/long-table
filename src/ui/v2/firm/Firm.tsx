@@ -37,6 +37,7 @@ function Straight({ v }: P<null>) {
     <p className="quirk">{s.places.length ? <><W k="frplaces">{count(s.places.length, 'place')} still to go</W></> : 'There aren’t any places left'}{left ? `, and ${count(left, 'person', 'people')} with nothing to do.` : ', and everybody has got something to do.'} {s.makes ? `The firm ${s.makes > 0 ? 'makes' : 'costs you'} ${money(Math.abs(s.makes))} a month.` : ''}</p>
     {s.people.length > 0 && <h2 className="lv-h">Who needs something to do</h2>}
     {s.people.map((p) => r[p.id] && <article key={p.id} className={`desk v2-card fr-one${p.job ? ' has' : ''}`}><header><Portrait p={r[p.id]} size={52} /><div><PersonLink p={r[p.id]} />, {p.years}<p>{typo(p.good)}</p>{p.job && <div className={p.low ? 'lv-bad' : 'small'}>{typo(p.job)}. {typo(p.how ?? '')}.</div>}</div></header><Acts list={p.acts} refs={r} art="table" /></article>)}
+    {s.rest > 0 && <p className="fr-line muted">There {s.rest === 1 ? 'is one more' : `are ${s.rest} more`}. They’ll go wherever these go.</p>}
     {s.places.length > 0 && <h2 className="lv-h"><W k="frplaces">What still has to go</W></h2>}
     {s.places.map((p) => <article key={p.id} className="desk v2-card"><div className="t">{typo(p.name)}</div><div className="small muted">{p.hood}. {money(p.earned)} last month{p.by !== undefined && r[p.by] ? <>. <PersonLink p={r[p.by]} /> runs it</> : ''}</div><Acts list={p.acts} refs={r} art="street" /></article>)}
     <Acts list={s.acts} refs={r} art="table" />

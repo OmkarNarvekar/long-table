@@ -97,6 +97,8 @@ export interface MonthIn {
   /** More from each customer, less on what is sold, and what else there is to pay: all three added up from its way and what has been put in. */
   spend?: number; save?: number; run?: number; cost?: number;
 }
+/** What a pair of hands is paid in a month, by how well the shop pays. */
+export const handPay = (wage: number) => 31 * [0.84, 1, 1.24][wage];
 export interface MonthOut { sales: number; goods: number; wages: number; rent: number; other: number; tax: number; net: number }
 const TAX: [number, number][] = [[1980, 0.2], [1942, 0.24], [1935, 0.08], [0, 0.03]];
 export const taxIn = (year: number) => TAX.find(([y]) => year >= y)![1];
@@ -117,7 +119,7 @@ export abstract class Shop<K extends string = string> {
   month(m: MonthIn): MonthOut {
     const { price = 1, goods: kind = 1, wage = 1, size = 1 } = m;
     const units = m.custom * this.spend * (1 + (m.spend ?? 0)) * (m.mood ?? 1) * (m.best ? 1.16 : 0.97) * (m.shut ? 0.1 : 1), sales = units * [0.91, 1, 1.13][price];
-    const goods = units * this.goods * [0.86, 1, 1.2][kind] * (m.supply ?? 1) * (1 - (m.save ?? 0)), wages = (m.hands ?? this.needs(size)) * 31 * [0.84, 1, 1.24][wage] + (m.keeper ? 48 : 0);
+    const goods = units * this.goods * [0.86, 1, 1.2][kind] * (m.supply ?? 1) * (1 - (m.save ?? 0)), wages = (m.hands ?? this.needs(size)) * handPay(wage) + (m.keeper ? 48 : 0);
     const rent = m.owned ? this.rent * 0.2 : this.rent * [1, 1.9, 3.1][size - 1], other = (m.run ?? 0) + Math.max(0, m.cost ?? 0) * sales, gross = sales - goods - wages - rent - other, tax = Math.max(0, gross) * taxIn(m.year);
     return { sales, goods, wages, rent, other, tax, net: gross - tax };
   }

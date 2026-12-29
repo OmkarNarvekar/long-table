@@ -5,7 +5,7 @@ import type { Stage } from '../../cards/stage';
 import { beating } from '../../acts';
 import { claimVenue } from '../../street';
 import { addHeat } from '../../law';
-import { He, he, him, his, nm } from '../../text';
+import { He, he, him, his, nm, numberWord } from '../../text';
 import { age, remember } from '../../world';
 import { boss, era, isAlive, lim, me, members, mine, P, pay, skill, yearOf, $, type Person } from '../kit';
 import { side } from '../honest/state';
@@ -63,7 +63,7 @@ export const FIRM_LETTERS = [
     },
   }, ({ w, x }) => { const p = alive(w, x.who), v = placeOf(w.venues, Number(x.v)); return going(w) && p && p.outfitId !== null && v && v.owner === mine(w)?.id && boss(w, w.outfits[p.outfitId])?.id === p.id ? { p, v } : undefined; }),
   new OfTheFirm<{ s: StraightV2; all: Person[] }>('v2_s_done', {
-    size: 0.85, mood: 'warm', title: 'There\'s nothing in the drawer', words: ({ w }, { s, all }) => `You looked in it out of habit. There was a pencil, and a button.\n\nIt's taken ${Math.max(1, Math.round((w.day - s.since) / 30))} months. There were ${s.places} places, and now there aren't any. ${all.length ? `${all.length === 1 ? 'There\'s one of them left, and' : `There are ${all.length} of them, and`} ${nm(all[0])} is up a ladder outside, in ${his(all[0])} good trousers, with a pot of gold paint. ${He(all[0])} would like to know what to write.` : 'There\'s a man outside, up a ladder, with a pot of gold paint, and he\'d like to know what to write.'}`,
+    size: 0.85, mood: 'warm', title: 'There\'s nothing in the drawer', words: ({ w }, { s, all }) => `You looked in it out of habit. There was a pencil, and a button.\n\nIt's taken ${took(w.day - s.since)}. There were ${s.places} places, and now there aren't any. ${all.length ? `${all.length === 1 ? 'There\'s one of them left, and' : `There are ${all.length} of them, and`} ${nm(all[0])} is up a ladder outside, in ${his(all[0])} good trousers, with a pot of gold paint. ${He(all[0])} would like to know what to write.` : 'There\'s a man outside, up a ladder, with a pot of gold paint, and he\'d like to know what to write.'}`,
     choices: ({ w }) => { const l = named(w); return [opt('name', `"${l} and Company"`, 'It\'s your own name. You\'d be putting it where people can see it.'), opt('them', '"Friends of the House"', 'They\'d all know who it meant.'), opt('street', `"The ${w.hoods[me(w).hood].name} Trading Company"`, 'Nobody would ever have to know that it was you.'), opt('no', 'Come down off the ladder', 'It would go on as it is. You\'d have some very honest gangsters.')]; }, auto: 'name',
     chosen: ({ c, w }, { all }, k) => { if (k === 'no') { mark(w, 'st'); return `${all.length ? nm(all[0]) : 'He'} came down, one step at a time. The lid went back on the paint. It'll keep.`; } const name = k === 'name' ? `${named(w)} and Company` : k === 'them' ? 'Friends of the House' : `The ${w.hoods[me(w).hood].name} Trading Company`; finish(c, name); return `The last letter went on crooked. Nobody would let him change it.\n\nYou opened at nine. Until ten nobody came, and you all stood there in clean shirts, looking at the door. Then a woman came in, and asked if you sold string. Four of you went to look for it.`; },
   }, ({ w }) => { const s = going(w); return s ? { s, all: folk(w) } : undefined; }),
@@ -77,4 +77,5 @@ export const FIRM_LETTERS = [
     },
   }, ({ w, x }) => { const d = P(w, Number(x.dead)); return d && d.id !== me(w).id ? { d } : undefined; }),
 ];
+const took = (d: number) => { const m = Math.round(d / 30); return m < 1 ? 'less than a month' : m === 1 ? 'a month' : m < 24 ? `${numberWord(m)} months` : `${numberWord(Math.round(m / 12))} years`; };
 const placeOf = (vs: import('../../types').Venue[], id: number) => vs.find((v) => v.id === id);

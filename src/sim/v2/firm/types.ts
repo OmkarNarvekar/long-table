@@ -8,6 +8,6 @@ export interface VoteV2 {
   heard: { id: number; t: string }[]; did: Record<number, string[]>; soft?: boolean; moves: number; news?: { id: number; t: string }; last?: { id?: number; t: string; ok?: boolean }; phase: 'before' | 'roll' | 'end'; order: number[]; votes: { id: number; aye: boolean }[]; eye?: number; end?: { won: boolean; t: string; marks: { good: boolean; t: string }[] };
 }
 export interface PlacedV2 { id: number; job: string; d: number; fit: number; own?: boolean; asked?: boolean }
-export interface StraightV2 { who: number; outfit: number; since: number; places: number; placed: PlacedV2[]; back: number; gone: number; done?: number; name?: string; next: number }
+export interface StraightV2 { who: number; outfit: number; since: number; places: number; placed: PlacedV2[]; back: number; gone: number; done?: number; name?: string; next: number; /** The ones who went along with the others. */ rest?: number }
 export interface TotalV2 { since: number; heads: number[]; outfits: number[]; open: number; other: number; ends: { id: number; d: number; line: string }[] }
 export interface FirmV2 { nine: CouncillorV2[]; laws: LawV2[]; promises: PromiseV2[]; vote?: VoteV2; had: Record<string, number>; log: { d: number; t: string }[]; straight?: StraightV2; total: TotalV2 }
