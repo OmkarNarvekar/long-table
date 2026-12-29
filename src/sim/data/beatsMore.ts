@@ -1,5 +1,5 @@
 // More things that go wrong, or oddly right, in the middle of the work. They belong to the new kinds of work and to the premises
-// (see jobs2.ts and twists.ts), and a few fit anywhere that people have a hand out or a window open.
+// (see crimes/), and a few fit anywhere that people have a hand out or a window open.
 import type { BeatDef } from './jobs';
 
 export const BEATS_MORE: BeatDef[] = [

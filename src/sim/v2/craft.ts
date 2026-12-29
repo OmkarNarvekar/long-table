@@ -6,7 +6,7 @@ import { evOpt as opt, registerSpecs } from '../events';
 import { He, he, his, nm } from '../text';
 import { remember } from '../world';
 import type { Job } from '../types';
-import { CAT_KIND, GRADES, LESSON, lessonsOf, NIGHT, SHIFTS, WORK_KIND, type LessonKey } from './data/craft';
+import { GRADES, LESSON, lessonsOf, NIGHT, SHIFTS, type LessonKey } from './data/craft';
 import { KINDS_OF_NIGHT } from './plays/kit';
 import { work } from './heard';
 import { hands } from './trail';
@@ -14,7 +14,7 @@ import { join } from './gangs';
 import type { NightKind } from './types';
 import { acts, big, boss, cap, era, free, heeds, isAlive, leads, lim, list, me, mine, offers, orgOf, orgs, pay, raise, teach, tell, v2, yearOf, type Ctx, type Part, type Person, type World, type Z, $ } from './kit';
 
-export const kindOf = (def: JobDef): NightKind | 'quick' => WORK_KIND[def.key] ?? CAT_KIND[def.cat];
+export const kindOf = (def: JobDef): NightKind | 'quick' => (def.oneGo ? 'quick' : def.night);
 /** Lessons are kept for the few years after they stop being any use, because he goes on telling people about them. */
 export const fresh = (w: World, l: LessonKey) => { const y = yearOf(w.day), x = LESSON[l]; return (x.from ?? 0) <= y && (x.to ?? 9999) >= y; };
 export const practice = (w: World, p: Person | undefined, k: NightKind) => (p && work(w).craft?.[p.id]?.[k]) || 0;

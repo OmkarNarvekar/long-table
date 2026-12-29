@@ -3,7 +3,7 @@
 import type { Kind } from './kind';
 
 export const KINDS4: Kind[] = [
-  { key: 'h_peace', label: 'Keep a room quiet', cat: 'muscle', roles: ['talker', 'muscle'], crew: [1, 4], lead: { presence: 0.7, nerve: 0.3 }, pay: [900, 3200], heat: 1, danger: 0.05, base: 0.56, respect: 5, noun: 'the talks',
+  { key: 'h_peace', label: 'Keep a room quiet', cat: 'muscle', night: 'hold', scene: 'room', roles: ['talker', 'muscle'], crew: [1, 4], lead: { presence: 0.7, nerve: 0.3 }, pay: [900, 3200], heat: 1, danger: 0.05, base: 0.56, respect: 5, noun: 'the talks',
     blurb: 'Two men who hate each other are going to have supper on {street}. All that you have to do is see that they get as far as the coffee.',
     ways: [
       { key: 'stand', label: 'Stand behind the chairs', hint: 'Where everybody can see your hands.', skill: 'nerve', roles: ['muscle'], win: ['Nobody reached for anything but the bread.', 'They shouted until eleven. At midnight one of them asked if there was any cheese.'] },
@@ -11,7 +11,7 @@ export const KINDS4: Kind[] = [
       { key: 'search', label: 'Search everybody at the door', hint: 'They won\'t like it, and they\'ll all be as cross as each other.', skill: 'cunning', roles: ['muscle'], odds: 0.05, honour: -1, win: ['You had a drawer full of pistols, and one set of brass teeth. Everybody got his own back.', 'It took an hour to get them all through the door. By then they were too hungry to fight.'] },
     ], beats: ['nerves', 'old_face', 'hard_case', 'seen'], mess: ['A plate was thrown. It was only a plate, and it missed.', 'They finished. The chandelier didn\'t.'], fail: ['One of them stood up, and then all of them were standing up.', 'Somebody\'s cousin said something about somebody\'s sister, before the soup.'],
     skin: { t: ['{x}, and two men who aren\'t speaking', 'A table for {x}'], s: ['There\'s to be {x} on {street}, and two of the guests have each sworn to kill the other. Somebody has to stand between them.', 'Everybody says that it\'s only {x}. Both sides have asked where the back door is.'], x: ['a christening', 'a supper', 'a card game', 'a reading of a will', 'a funeral tea', 'a game of dominoes', 'an engagement party', 'a retirement dinner'] } },
-  { key: 'h_men', label: 'Stand in somebody\'s doorway', cat: 'muscle', roles: ['muscle', 'gun'], crew: [1, 5], lead: { nerve: 0.7, presence: 0.3 }, pay: [700, 2600], heat: 3, danger: 0.14, base: 0.55, respect: 3, noun: 'the doors',
+  { key: 'h_men', label: 'Stand in somebody\'s doorway', cat: 'muscle', night: 'hold', scene: 'door', roles: ['muscle', 'gun'], crew: [1, 5], lead: { nerve: 0.7, presence: 0.3 }, pay: [700, 2600], heat: 3, danger: 0.14, base: 0.55, respect: 3, noun: 'the doors',
     blurb: 'There\'s a place on {street} that is going to be visited. The people who own it would like somebody else to be standing in the door when it is.',
     ways: [
       { key: 'show', label: 'Stand where they can see you', hint: 'With your coats open.', skill: 'nerve', roles: ['muscle'], win: ['They came as far as the lamp post, and counted, and went home.', 'There was some pushing. It was mostly one man, and he was sorry.'] },
@@ -19,7 +19,7 @@ export const KINDS4: Kind[] = [
       { key: 'talk', label: 'Go and see them beforehand', hint: 'You\'ve nothing against them. You\'re only being paid.', skill: 'presence', roles: ['talker'], pay: 0.9, win: ['They saw your point. They came at two, and broke one window for the look of it.', 'It turned out that one of them was married to {crew1}\'s cousin.'] },
     ], beats: ['nerves', 'hard_case', 'beat_cop', 'flat'], mess: ['You held the door. The window was another matter.', 'You were hit with a chair leg by somebody who\'d brought it with him.'], fail: ['There were nine of them, and they\'d been told that there were two of you.', 'They came over the roof. Nobody had mentioned a roof.'],
     skin: { t: ['Mind {x}', '{x}, for a week'], s: ['Somebody is going to try to burn down {x} on {street}. They\'d like you to be sitting in front of it.', 'There\'s {x} on {street} with nobody to look after it, and somebody has been measuring the door.'], x: ['a laundry', 'a warehouse', 'a garage', 'a card room', 'a bakery', 'a union hall', 'a boxing gym', 'a flower shop', 'a boathouse'] } },
-  { key: 'h_guns', label: 'Tractor parts', cat: 'smuggling', roles: ['wheelman', 'gun'], crew: [1, 4], lead: { nerve: 0.5, cunning: 0.5 }, pay: [1600, 6000], heat: 5, danger: 0.1, base: 0.5, respect: 3, federal: 0.05, noun: 'the crates',
+  { key: 'h_guns', label: 'Tractor parts', cat: 'smuggling', night: 'road', roles: ['wheelman', 'gun'], crew: [1, 4], lead: { nerve: 0.5, cunning: 0.5 }, pay: [1600, 6000], heat: 5, danger: 0.1, base: 0.5, respect: 3, federal: 0.05, noun: 'the crates',
     blurb: 'Nine crates marked as tractor parts are coming to {street}. There isn\'t a farm for forty miles.',
     ways: [
       { key: 'night', label: 'Bring them in at night', hint: 'Slowly, with straw.', skill: 'cunning', roles: ['wheelman'], win: ['They were in the cellar by four, under some potatoes.', 'A policeman helped you to push. He thought that they were heavy, for parts.'] },
@@ -27,7 +27,7 @@ export const KINDS4: Kind[] = [
       { key: 'paper', label: 'With all the right papers', hint: 'Somebody has to stamp them.', skill: 'acumen', roles: ['books'], cost: 90, win: ['The stamp was perfect. The inspector asked where he could get a tractor.', 'It said on the paper that they\'d been inspected twice.'] },
     ], beats: ['flat', 'beat_cop', 'nerves', 'seen'], mess: ['One crate split on the hill. You had to tell a priest that they were pipes.', 'They got there. So did somebody with a notebook.'], fail: ['It really was tractor parts.', 'They were met at the bridge by nine men in the same hat.'],
     skin: { t: ['{x}', 'Nine crates, marked as {x}'], s: ['Some crates are coming to {street}. It says on the side that they hold {x}, and four men can\'t lift one.', 'Somebody has ordered {x} for {street}, and paid in advance, and would like it to come after dark.'], x: ['tractor parts', 'church candles', 'sewing machines', 'tinned peaches', 'piano wire', 'garden tools', 'curtain rails', 'plumbing'] } },
-  { key: 'h_find', label: 'Find somebody', cat: 'fix', roles: ['talker', 'eyes'], crew: [0, 2], lead: { cunning: 0.7, presence: 0.3 }, pay: [700, 3000], heat: 1, danger: 0.04, base: 0.54, respect: 3, noun: 'the search',
+  { key: 'h_find', label: 'Find somebody', cat: 'fix', night: 'talk', roles: ['talker', 'eyes'], crew: [0, 2], lead: { cunning: 0.7, presence: 0.3 }, pay: [700, 3000], heat: 1, danger: 0.04, base: 0.54, respect: 3, noun: 'the search',
     blurb: 'A man went out for cigarettes on {street} with somebody else\'s money. He is supposed to be dead, and his sister has bought two chops.',
     ways: [
       { key: 'sister', label: 'Go and see the sister', hint: 'Bring a cake. Count the plates.', skill: 'presence', roles: ['talker'], win: ['There were three plates, and she lives alone.', 'She cried until you got up to go. Then somebody sneezed in the wardrobe.'] },

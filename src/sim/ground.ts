@@ -3,13 +3,12 @@
 import { runner } from './connected';
 import type { Job, Outfit, Person, RacketKind, Venue, World } from './types';
 import type { PersonRef } from './viewtypes';
-import { yearOf } from './calendar';
 import { RACKET_KEYS, RACKETS } from './data/rackets';
 import { JOB, type JobDef } from './data/jobs';
 import { chron, has, hoursFor, isAlive, isInside, loyalty, noHours, P, remember, skill, spendHours, type Ctx } from './world';
 import { mindCap } from './minding';
 import { members } from './outfits';
-import { addHeat, claimVenue, narcoticsAllowed, releaseVenue, spotOf, usualGross } from './street';
+import { addHeat, claimVenue, releaseVenue, spotOf, usualGross } from './street';
 import { delegated } from './events';
 import { atWar } from './ops';
 import { bump, helpedCool, isOwn, leadOf, leads, capRank, sawHim } from './crews';

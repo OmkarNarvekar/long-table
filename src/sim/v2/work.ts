@@ -3,14 +3,13 @@
 // and what came of it. The parts are in data/work/. This file only deals them, and never the same one twice while there are
 // others. The base game's own premises are dealt in with the rest.
 import { addWork, BEATS, JOBS, type JobDef, type Twist } from '../data/jobs';
-import { TALES } from '../data/tales';
 import { yearOf, dateOf } from '../calendar';
 import { OPEN } from '../jobs';
 import type { World } from '../types';
 import type { Ctx } from '../world';
 import { AFTER, CATCHES, COMPANY, KINDS, OPENINGS, PEOPLE, QUIET_SKINS, RESKINS, TROUBLES, WAYS, type Company, type Reskin, type X } from './data/work';
-import { defOf, taleOf } from './data/work/kind';
-import { QUIET, INSPECTOR, QUIET_BEATS, quietTale } from './data/work/quiet';
+import { defOf } from './data/work/kind';
+import { QUIET, INSPECTOR, QUIET_BEATS } from './data/work/quiet';
 import { Cap } from '../text';
 
 /** How far back the board looks. There are enough kinds now to go two years without one coming round again. */
@@ -92,9 +91,9 @@ export function premise(c: Ctx, def: JobDef, _hood: number, usual: () => Twist |
 /** Puts the new work in with the old. Once, when the edition is put together. */
 export function installWork() {
   addWork(KINDS.map(defOf));
-  addWork(QUIET); for (const q of QUIET) TALES[q.key] = quietTale();
+  addWork(QUIET);
   for (const b of [...QUIET_BEATS, INSPECTOR]) BEATS[b.key] = b;
-  for (const k of KINDS) { TALES[k.key] = taleOf(k); skins[k.key] = k.skin; }
+  for (const k of KINDS) skins[k.key] = k.skin;
   for (const { company: _company, ...t } of TROUBLES) BEATS[t.key] = { ...t, crew: t.crew ?? /\{crew1\}/.test(JSON.stringify(t)) };
   for (const [arch, lines] of Object.entries(OPENINGS)) OPEN[arch]?.push(...lines);
   for (const def of JOBS) if (def.cat !== 'politics') def.beats = def.beats.map((b) => (b === 'inspector' ? INSPECTOR.key : b));
@@ -103,7 +102,7 @@ export function installWork() {
     for (const { with: cats, not, win, ...a } of WAYS) {
       if (!cats.includes(def.cat) || not?.includes(def.key)) continue;
       def.approaches.push({ ...a, twist: wayKey(a.key) });
-      const tale = (TALES[def.key] ??= { win: {}, mess: [], fail: [] }); tale.win = { ...tale.win, [a.key]: win };
+      def.tale.win = { ...def.tale.win, [a.key]: win };
     }
   }
 }
