@@ -570,6 +570,7 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     paid_for_campaign: `${doer} paid for ${vposs} campaign in ${yr}, and the posters had a very flattering photograph.`,
     stopped_paying: `${doer} stopped paying ${vref} in ${yr}, and the telephone stopped ringing the next day.`,
     did_business: `${doer} did business with ${vref} in ${yr}, and kept ${his(subj)} word, and shook hands with a clean palm.`,
+    cornered_sugar: `${doer} bought up all the sugar in the borough in ${yr}, and ${vref} had to put treacle in the gin.`,
     killed_innocent: `${doer} had ${vref} killed for a rat in ${yr}, and ${victim ? he(victim) : 'he'} was not one.`,
     beat_me: `${doer} put ${vref} on the floor in front of the whole tier in ${yr}, and went back to ${his(subj)} soup.`,
     sent_away: `${doer} sent ${vref} away from the city, under suspicion, in ${yr}, on a train with a good lunch and a bad ending.`,

@@ -16,6 +16,8 @@ import { TABLE_CARDS } from '../cards/table';
 import { TIMES_CARDS } from '../cards/times';
 import { isJailed } from '../world';
 import { FAMILY } from './family';
+import { DRY_YEARS } from '../cards/dry';
+import type { Saga } from './saga';
 import { Subject } from './subject';
 
 export const SMALL_SCENES: readonly Subject[] = [
@@ -39,3 +41,5 @@ export const BROUGHT_LETTERS: readonly Subject[] = [
   new Subject('the wider family', KIN_CARDS),
   new Subject('splits, and who knows what', SPLIT_CARDS),
 ];
+/** The headline stories, which run for years (saga.ts). */
+export const SAGAS: readonly Saga[] = [DRY_YEARS];

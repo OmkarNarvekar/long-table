@@ -1,5 +1,6 @@
 // The times, the first half: what each decade does to a family on its block, from gin in the bathtub to the house with a
 // lawn. Each happens at most once to a house, in its own years.
+import { sagaOf } from '../../directors/saga';
 import { die } from '../../life';
 import { NotePart, PersonPart, ReasonPart, SumPart } from '../../directors/parts';
 import { Close, RING } from '../../directors/close';
@@ -117,6 +118,8 @@ const bankRun = era('bank_run', 1929, 1933, {
 });
 
 const lastRun = era('last_run', 1933, 1933, {
+  // whoever had a still of his own has his own last night (cards/dry)
+  only: (s) => !sagaOf(s.w, 'dry'),
   mood: 'plain', size: 0.45,
   formula: EVENT, stamp: 'REPEAL', art: 'crane', weight: 4, needs: ['people of his own', 'in the life'],
   title: `The last night of the Dry Years`,

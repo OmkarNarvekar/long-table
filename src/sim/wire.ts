@@ -20,7 +20,7 @@ import { teachWarWork } from './warwork';
 import { director } from './director';
 import { AS_USUAL, HANDED_OVER, OVERSEAS } from './directors/standins';
 import { Company, roomForOne } from './directors/company';
-import { BROUGHT_LETTERS, SMALL_SCENES } from './directors/subjects';
+import { BROUGHT_LETTERS, SAGAS, SMALL_SCENES } from './directors/subjects';
 import { LONG_STORIES } from './directors/longstories';
 import { ORDERS_DIRECTOR } from './directors/orders';
 import { wireThreads } from './threads';
@@ -118,6 +118,6 @@ export function wire() {
   wireScores();
   // the Director's company. A new mechanic with a sub-director of its own is hired here, or in ext.wire for v2
   director.standBy(OVERSEAS, HANDED_OVER, AS_USUAL);
-  director.hire(ORDERS_DIRECTOR, new Company('small scenes', roomForOne, SMALL_SCENES), ...BROUGHT_LETTERS, LONG_STORIES);
+  director.hire(ORDERS_DIRECTOR, new Company('small scenes', roomForOne, SMALL_SCENES), ...BROUGHT_LETTERS, ...SAGAS, LONG_STORIES);
   ext.wire();
 }
