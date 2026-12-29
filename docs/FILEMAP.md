@@ -339,7 +339,7 @@ sim/cards/inside/kit.ts [37] What the cards of prison have of their own: the wor
 ## src/sim/cards/kin
 sim/cards/kin/heir.ts [151] The letters of the sons and daughters who were not named, and of the one who was.
 sim/cards/kin/index.ts [7] (no description)
-sim/cards/kin/inlaws.ts [367] What comes of a marriage across two houses: they ask for something, there is a war, one of the two is buried, somebody is killed.
+sim/cards/kin/inlaws.ts [369] What comes of a marriage across two houses: they ask for something, there is a war, one of the two is buried, somebody is killed.
 sim/cards/kin/kit.ts [54] What the letters of a marriage, of an heir and of a favour share: parts for people who are only ever given by whoever brings th...
 sim/cards/kin/match.ts [195] The letters of a marriage: a match offered, answered or run away from, and the wedding.
 sim/cards/kin/troubles.ts [251] The letters a favour goes through: somebody at the door, a trouble at home, an offer nobody asked for, a debt called in. Each is a
