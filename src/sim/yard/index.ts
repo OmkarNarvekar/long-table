@@ -1,9 +1,12 @@
 // The men inside, and what is done for them from the street: their month, the letter they send, and the buttons on the Yard page.
 //   wants.ts   who counts as his, what each can want, the ways of seeing to it, the guards who can be paid
 //   view.ts    the page from the outside, and the number beside its name
-import type { EventSpec } from '../events';
-import { evOpt as opt, raise, registerSpecs } from '../events';
-import { allowWait } from '../directors/window';
+import { evOpt as opt, raise } from '../events';
+import { director, type Cast } from '../director';
+import { PersonPart } from '../directors/parts';
+import { Live, type LiveDef } from '../cards/live';
+import type { Stage } from '../cards/stage';
+import type { Person } from '../types';
 import { chron, hoursLeft, isJailed, noHours, P, spendHours, type Ctx } from '../world';
 import { nm } from '../text';
 import { mine, money } from '../force/kit';
@@ -28,11 +31,21 @@ export function yardAct(c: Ctx, x: YardCmd): string {
 }
 
 const gone = 'He is out, or it has been seen to.';
-const wantSpec: EventSpec = {
-  title: (c, x) => { const p = P(c.w, Number(x.who)), m = mine(c.w); return (p && m && wantOf(c.w, m, p)?.title) || 'Word from inside'; },
-  text: (c, x) => { const p = P(c.w, Number(x.who)), m = mine(c.w), v = p && m && wantOf(c.w, m, p); return p && v ? `${v.text}\n\n${fill(p, tieTo(c.w, m!, p) === 'doing your years' ? '{He} is in there for you. Neither of you has ever said so.' : 'A {man} who is looked after does {his} time. A {man} who isn\'t starts doing arithmetic.')}` : gone; },
-  options: (c, x) => { const p = P(c.w, Number(x.who)), ws = p ? waysFor(c.w, p) : []; return [...ws.map((y) => ({ ...opt(y.key, y.price ? `${y.label} (${money(y.price)})` : y.label, [y.odds ? `${cap(y.odds)}.` : '', y.hint].filter(Boolean).join(' '), y.block), off: !!y.block })), opt('later', ws.length ? '“Tell him I heard”'.replace('him', p!.sex === 'f' ? 'her' : 'him') : 'Good', ws.length ? 'It stays on the Yard page until the day. Let it go by and it will be remembered.' : undefined)]; },
-  auto: (c, x) => { const p = P(c.w, Number(x.who)); return (p && waysFor(c.w, p).find((y) => !y.block)?.key) || 'later'; },
-  resolve: (c, x, k) => { const p = P(c.w, Number(x.who)), m = mine(c.w); if (!p || !m || !wantOf(c.w, m, p)) return gone; if (k === 'later') return `Word went back in to ${nm(p)} that you had heard. In there that is worth about a week.`; return seeTo(c, p, k); },
-};
-export function wireYard() { allowWait('yd_want', 12); registerSpecs({ yd_want: wantSpec }, { yd_want: 'law' }); }
+interface Asked { p: Person; m: NonNullable<ReturnType<typeof mine>>; v: NonNullable<ReturnType<typeof wantOf>> }
+/** A man of his wants something from inside. It is over when he is out, or when it has been seen to. */
+class FromInside extends Live<Asked> {
+  constructor(id: string, def: LiveDef<Asked>) { super(id, { cast: { who: new PersonPart({ you: true, age: [0, 120], anywhere: true }) }, ...def }); }
+  protected matter({ w, x }: Stage) { const p = P(w, Number(x.who)), m = mine(w), v = p && m && wantOf(w, m, p); return p && m && v ? { p, m, v } : undefined; }
+  protected get over() { return { title: 'Word from inside', words: gone }; }
+  options(c: Ctx, x: Cast) { return this.matter(this.stage(c, x)) ? super.options(c, x) : [opt('later', 'Good')]; }
+  auto(c: Ctx, x: Cast) { return this.matter(this.stage(c, x)) ? super.auto(c, x) : 'later'; }
+}
+const WANT = new FromInside('yd_want', {
+  waits: 12, domain: 'law',
+  title: (_s, { v }) => v.title || 'Word from inside',
+  words: ({ w }, { p, m, v }) => `${v.text}\n\n${fill(p, tieTo(w, m, p) === 'doing your years' ? '{He} is in there for you. Neither of you has ever said so.' : 'A {man} who is looked after does {his} time. A {man} who isn\'t starts doing arithmetic.')}`,
+  choices: ({ w }, { p }) => { const ws = waysFor(w, p); return [...ws.map((y) => ({ ...opt(y.key, y.price ? `${y.label} (${money(y.price)})` : y.label, [y.odds ? `${cap(y.odds)}.` : '', y.hint].filter(Boolean).join(' '), y.block), off: !!y.block })), opt('later', ws.length ? '“Tell him I heard”'.replace('him', p.sex === 'f' ? 'her' : 'him') : 'Good', ws.length ? 'It stays on the Yard page until the day. Let it go by and it will be remembered.' : undefined)]; },
+  auto: ({ w }, { p }) => waysFor(w, p).find((y) => !y.block)?.key || 'later',
+  chosen: ({ c }, { p }, k) => (k === 'later' ? `Word went back in to ${nm(p)} that you had heard. In there that is worth about a week.` : seeTo(c, p, k)),
+});
+export function wireYard() { director.add(WANT); }

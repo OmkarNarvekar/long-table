@@ -2,9 +2,10 @@
 // bring in, and who plays what when he would sooner not. The rules of the hour are in hour.ts and of getting something done in
 // fix.ts. What it is made of is in docs/YARD.md.
 import { he, He } from '../text';
-import type { EventSpec } from '../events';
-import { evOpt as opt, raise, registerSpecs } from '../events';
-import { allowWait } from '../directors/window';
+import { director } from '../director';
+import { Notice } from '../cards/live';
+import { Inside } from './inside';
+import { evOpt as opt, raise } from '../events';
 import { die } from '../life';
 import { murder } from '../acts';
 import { mannerOf } from '../manner';
@@ -19,7 +20,7 @@ import { act as hourAct, finish as closeBooks, openHour, pass, playOut, send, SP
 import { deal, goalsNow, goalText, night, nightAct, playFix, startFix } from './fix';
 import { bossName, cap, carKey, grudge, inHole, makePen, muster, newKeeper, note, penOf, prisonOf, RIVALS, worst, youIn } from './kit';
 import { GOALS, type Goal, type Role } from './people';
-import { askRound, atTheGate, HOME_SPECS, homeMonthly, scar, tellMinder, whisperer } from './home';
+import { askRound, atTheGate, HOME_LETTERS, homeMonthly, scar, tellMinder, whisperer } from './home';
 import { gateHook } from '../prison';
 import type { CrewKey, Hour, Pen, Room, Spot } from './types';
 
@@ -191,37 +192,41 @@ export const canWalk = (w: World, pen: Pen): string | undefined => (inHole(w) ? 
 
 const gone = 'It\'s past now, whatever it was.';
 const asking = (w: World) => { const pen = penOf(w), p = pen && whisperer(pen); return !pen || pen.heard ? [] : [{ ...opt('ask', p ? `Ask ${p.n} first, and then go out` : 'Ask round first, for two cartons', 'You\'d know what everybody means to do for the first twenty minutes.'), off: !p && pen.smokes < 2 }]; };
-const yardSpec: EventSpec = {
-  title: (c, x) => { const pen = penOf(c.w); return pen && (pen.crews[x.k as CrewKey].grudge.me ?? 0) >= 5 ? anew(c, 'pen:t1', ['Somebody is waiting for you', 'They\'ve taken their cards in', 'Don\'t go out today']) : anew(c, 'pen:t2', ['Yard time', 'An hour of sky', 'The gate is open']); },
-  text: (c, x) => {
-    const pen = penOf(c.w); if (!pen) return gone; const k = x.k as CrewKey, b = bossName(pen, k), s = P(c.w, pen.sought);
+const YARD = new Inside('pen_yard', {
+  stamp: 'YARD TIME',
+  title: ({ c, x }, pen) => ((pen.crews[x.k as CrewKey].grudge.me ?? 0) >= 5 ? anew(c, 'pen:t1', ['Somebody is waiting for you', 'They\'ve taken their cards in', 'Don\'t go out today']) : anew(c, 'pen:t2', ['Yard time', 'An hour of sky', 'The gate is open'])),
+  words: ({ c, x }, pen) => {
+    const k = x.k as CrewKey, b = bossName(pen, k), s = P(c.w, pen.sought);
     const first = s ? `${s.first} ${s.last} has told people what ${he(s)}'s going to do to you. ${He(s)}'s going to do it out there, in front of everybody, because otherwise what's the use.` : anew(c, 'pen:call', [`${b}'s men are going out today, all of them, and two of them hate the cold.`, `“Is it true that you're leaving us the bench?” one of ${b}'s men asked you at breakfast. He wouldn't say where he'd heard it.`, `The yard is being cut up again. ${b} has been seen drawing it on a table with his finger, in the soup.`, `${b} sent word that he'd like to see you by the wall, for a talk. He sent it by the biggest man he's got.`]);
     return `${first}\n\nYou've got an hour out there, and ${pen.crews.me.men.filter((m) => !m.boss && !m.back).length} men who'd stand with you.`;
   },
-  options: (c) => [opt('go', 'Go out', 'You play the hour yourself. The clock stops until you come in.'), ...asking(c.w), opt('auto', 'Go out, and do what you usually do', 'It plays itself, in your usual manner, and you\'re told.'), opt('stay', 'Stay on the tier', 'Nobody can touch you in there. You\'d lose a place, and some of your name.')],
-  auto: () => 'auto',
-  resolve: (c, x, key) => {
-    const pen = penOf(c.w), me = youIn(c.w); if (!pen || !me) return gone;
-    if (key === 'ask') { askRound(c.w); goOut(c); return ''; }
+  choices: ({ w }) => [opt('go', 'Go out', 'You play the hour yourself. The clock stops until you come in.'), ...asking(w), opt('auto', 'Go out, and do what you usually do', 'It plays itself, in your usual manner, and you\'re told.'), opt('stay', 'Stay on the tier', 'Nobody can touch you in there. You\'d lose a place, and some of your name.')],
+  auto: 'auto',
+  chosen: ({ c, w, x }, pen, key) => {
+    if (key === 'ask') { askRound(w); goOut(c); return ''; }
     if (key === 'go') { goOut(c); return ''; }
     if (key === 'auto') return goOut(c, true);
-    pen.sought = undefined; const mine = (Object.keys(SPOTS) as Spot[]).filter((s) => pen.held[s] === 'me'), k = x.k as CrewKey; loseJuice(me, 5); grudge(pen, k, -1);
+    pen.sought = undefined; const mine = (Object.keys(SPOTS) as Spot[]).filter((s) => pen.held[s] === 'me'), k = x.k as CrewKey; loseJuice(youIn(w)!, 5); grudge(pen, k, -1);
     if (mine.length) pen.held[mine[mine.length - 1]] = k;
     return `You said that you had a cold. ${mine.length ? `${cap(SPOTS[mine[mine.length - 1]])} ${mine[mine.length - 1] === 'weights' || mine[mine.length - 1] === 'dice' || mine[mine.length - 1] === 'steps' ? 'are' : 'is'} ${bossName(pen, k)}'s now. ` : ''}For a week, people asked you how the cold was.`;
   },
-};
-const fixSpec: EventSpec = {
-  title: (c) => anew(c, 'pen:t3', ['Something to do', 'It can\'t all be cards', 'You\'ve been lying there thinking', 'What a man could get done in here']),
-  text: (c, x) => { const pen = penOf(c.w); if (!pen) return gone; return `${anew(c, 'pen:fixopen', ['There\'s a crack in the ceiling the shape of a boot, and you\'ve been looking at it since the count. You\'ve had an idea. You\'ve had more than one.', 'You\'ve got nothing in here except time, a few friends, and a fair idea of what people want.', 'A man can lie on his bunk and be a number. You\'ve never been any good at sums.'])}\n\nIt would mean going to see people. Every one of them wants something.${x.b ? '' : ' There\'s only the one thing worth doing at present.'}`; },
-  options: (_c, x) => [...[x.a, x.b, x.c].filter(Boolean).map((g) => opt(`g:${g}`, GOALS[g as Goal].title, `${GOALS[g as Goal].win}. ${GOALS[g as Goal].pays}`)), opt('no', 'Not this month', 'Something else will come up.')],
-  auto: (_c, x) => `g:${x.a}`,
-  resolve: (c, _x, key) => { const pen = penOf(c.w); if (!pen) return gone; if (key === 'no') return 'You turned over and looked at the wall instead.'; const f = startFix(c, key.slice(2) as Goal); return f ? `${goalText(pen, f, f.news)}\n\nIt's on the Yard page. You've got five days' worth of talking to do.` : gone; },
-};
-const owedSpec: EventSpec = {
-  title: (c, x) => { const pen = penOf(c.w); return pen ? `${bossName(pen, x.k as CrewKey)} has come to collect` : 'An old debt'; },
-  text: (c, x) => { const pen = penOf(c.w); return pen ? `You asked ${bossName(pen, x.k as CrewKey)} to leave it for a day, and he left it. Now he has sat down on the end of your bunk, without being asked, and he's admiring your blanket.\n\n“You said that you'd owe me,” he says.` : gone; },
-  options: (c) => { const pen = penOf(c.w); return [{ ...opt('pay', 'Four cartons', 'You\'d be square, and he\'d think better of you.'), off: (pen?.smokes ?? 0) < 4 }, { ...opt('work', 'Lend him a man for a month', 'You\'d have one fewer in the yard.'), off: !pen?.crews.me.men.some((m) => !m.boss && !m.back) }, opt('no', '“I don\'t remember that.”', 'He\'d remember it for you.')]; },
-  auto: () => 'pay', resolve: (c, x, key) => settleUp(c, x.k as CrewKey, key) || gone,
-};
-const doneSpec: EventSpec = { title: (_c, x) => GOALS[x.k as Goal]?.title ?? 'The night', text: (_c, x) => `You left it so long that it went ahead without you.\n\n${x.t}`, options: () => [opt('ok', 'So that was that')], auto: () => 'ok', resolve: () => '' };
-export function wirePen() { sought.call = (c, by) => { const pen = penOf(c.w); if (!pen) return false; callYard(c, by); return true; }; allowWait('pen_fix', 20); allowWait('pen_owed', 20); registerSpecs({ pen_yard: yardSpec, pen_fix: fixSpec, pen_owed: owedSpec, pen_done: doneSpec, ...HOME_SPECS }); allowWait('pen_minder', 20); allowWait('pen_visit', 15); allowWait('pen_friend', 40); gateHook.out = atTheGate; }
+});
+const FIX = new Inside('pen_fix', {
+  waits: 20,
+  title: ({ c }) => anew(c, 'pen:t3', ['Something to do', 'It can\'t all be cards', 'You\'ve been lying there thinking', 'What a man could get done in here']),
+  words: ({ c, x }) => `${anew(c, 'pen:fixopen', ['There\'s a crack in the ceiling the shape of a boot, and you\'ve been looking at it since the count. You\'ve had an idea. You\'ve had more than one.', 'You\'ve got nothing in here except time, a few friends, and a fair idea of what people want.', 'A man can lie on his bunk and be a number. You\'ve never been any good at sums.'])}\n\nIt would mean going to see people. Every one of them wants something.${x.b ? '' : ' There\'s only the one thing worth doing at present.'}`,
+  choices: ({ x }) => [...[x.a, x.b, x.c].filter(Boolean).map((g) => opt(`g:${g}`, GOALS[g as Goal].title, `${GOALS[g as Goal].win}. ${GOALS[g as Goal].pays}`)), opt('no', 'Not this month', 'Something else will come up.')],
+  auto: ({ x }) => `g:${x.a}`,
+  chosen: ({ c }, pen, key) => { if (key === 'no') return 'You turned over and looked at the wall instead.'; const f = startFix(c, key.slice(2) as Goal); return f ? `${goalText(pen, f, f.news)}\n\nIt's on the Yard page. You've got five days' worth of talking to do.` : gone; },
+});
+const OWED = new Inside('pen_owed', {
+  stamp: 'A DEBT', waits: 20, gone: { title: 'An old debt', words: gone },
+  title: ({ x }, pen) => `${bossName(pen, x.k as CrewKey)} has come to collect`,
+  words: ({ x }, pen) => `You asked ${bossName(pen, x.k as CrewKey)} to leave it for a day, and he left it. Now he has sat down on the end of your bunk, without being asked, and he's admiring your blanket.\n\n“You said that you'd owe me,” he says.`,
+  choices: (_s, pen) => [{ ...opt('pay', 'Four cartons', 'You\'d be square, and he\'d think better of you.'), off: pen.smokes < 4 }, { ...opt('work', 'Lend him a man for a month', 'You\'d have one fewer in the yard.'), off: !pen.crews.me.men.some((m) => !m.boss && !m.back) }, opt('no', '“I don\'t remember that.”', 'He\'d remember it for you.')],
+  auto: 'pay', chosen: ({ c, x }, _pen, key) => settleUp(c, x.k as CrewKey, key) || gone,
+});
+/** He never played it out, so it went ahead without him. */
+const DONE = new Notice('pen_done', { stamp: 'THE YARD', art: 'bars', title: ({ x }) => GOALS[x.k as Goal]?.title ?? 'The night', words: ({ x }) => `You left it so long that it went ahead without you.\n\n${x.t}`, ok: 'So that was that' });
+export const PEN_LETTERS = [YARD, FIX, OWED, DONE, ...HOME_LETTERS];
+export function wirePen() { sought.call = (c, by) => { const pen = penOf(c.w); if (!pen) return false; callYard(c, by); return true; }; director.add(...PEN_LETTERS); gateHook.out = atTheGate; }

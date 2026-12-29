@@ -1,11 +1,11 @@
 // What the letters about a man's own things are brought with (sim/v2/own): whoever is asked has something on, and somebody to be asked by.
-import { director, type Cast, type Scene } from '../../../sim/director';
-import type { Person } from '../../../sim/types';
-import { isAlive, type Ctx } from '../../../sim/world';
-import { ABOVE, ADMIRE, drawer, SEEN, TAX, TIN, TITLE, WANT_CARDS, WHOSE } from '../../../sim/v2/own/cards';
-import { dealers } from '../../../sim/v2/own/dealers';
-import { add, def, ownOf } from '../../../sim/v2/own/state';
-import type { Item } from '../../../sim/v2/own/types';
+import { director, type Cast, type Scene } from '../../sim/director';
+import type { Person } from '../../sim/types';
+import { isAlive, type Ctx } from '../../sim/world';
+import { ABOVE, ADMIRE, drawer, SEEN, TAX, TIN, TITLE, WANT_CARDS, WHOSE } from '../../sim/v2/own/cards';
+import { dealers } from '../../sim/v2/own/dealers';
+import { add, def, ownOf } from '../../sim/v2/own/state';
+import type { Item } from '../../sim/v2/own/types';
 
 const dress = (c: Ctx, p: Person, n: number): Item[] => {
   if (!c.w.v2) return []; c.w.v2.own = undefined; const o = ownOf(c.w); p.wealth = Math.max(p.wealth, 9000); o.things = []; o.loud = 1200 + n * 300;

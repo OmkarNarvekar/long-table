@@ -10,7 +10,7 @@ import { ASKS } from '../data/high';
 
 export const ownChair = (z: Z) => { const l = line.lineView(z), k = captain.captainView(z), go = offers(z, 0, 'fl.go'); return l || k || go.length ? { line: l, cap: k, go, falls: high(z.w).falls.length, log: [...high(z.w).log].reverse().slice(0, 5) } : undefined; };
 export const highPart: Part = {
-  key: 'high', wire: () => { captain.wire(); fall.wire(); },
+  key: 'high', wire: () => { fall.wire(); },
   day: (c) => { fall.daily(c); captain.daily(c); }, week: (c) => { stand.week(c); fall.week(c); }, month: (c) => { captain.month(c); line.month(c); fall.month(c); },
   keep: (w) => { const h = w.v2?.high; return h ? [...h.ladders.flatMap((l) => l.rungs), ...h.own, ...(h.fall ? [...h.fall.men, ...h.fall.helped, h.fall.host, h.fall.serve] : []), ...Object.values(h.sent).map((s) => s.via)].filter((x): x is number => x !== undefined) : []; },
 };

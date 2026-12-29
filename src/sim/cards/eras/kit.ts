@@ -27,17 +27,10 @@ export interface Extra {
   shut?: Record<string, (s: Stage) => string | undefined>;
   /** What a mechanic did and said, for an answer whose ending is the mechanic's own. */
   told?: Record<string, (s: Stage) => string | void>;
-  /** The page picks the engraving by what is in the letter, so none is put on it. */
-  ownArt?: boolean;
 }
 
 export class EraCard extends SceneCard {
   constructor(id: string, def: CardDef, private readonly extra: Extra = {}) { super(id, def); }
-  ready(c: Ctx, given: Cast): Cast {
-    const x = super.ready(c, given);
-    if (this.extra.ownArt) delete x.art;
-    return x;
-  }
   options(c: Ctx, x: Cast) {
     const s = this.stage(c, x);
     return super.options(c, x).map((o) => { const why = this.extra.shut?.[o.key]?.(s); return why ? { ...o, req: why, off: true } : o; });

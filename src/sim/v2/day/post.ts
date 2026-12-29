@@ -2,9 +2,7 @@
 // He can borrow something for a night, somebody will swear that he was there, and he sees how the place works. In the end he can go up
 // in it, or rob it. Robbing it is the best job he will ever hear of, and the whole trade finds out what he is if it goes wrong.
 import { JOB } from '../../data/jobs';
-import { evOpt as opt, registerSpecs } from '../../events';
 import { labelOf, liveDef, makeJob, placeFit } from '../../jobs';
-import { jail } from '../../prison';
 import { newcomer, somebody } from '../../somebody';
 import { addPay } from '../openly';
 import { He, he, nm } from '../../text';
@@ -20,7 +18,7 @@ import type { PostV2 } from '../types';
 import { acts, anew, cap, era, free, isAlive, isInside, known, lim, me, mine, noise, offers, P, pay, raise, skill, tell, v2, yearOf, $, type Ctx, type Part, type Person, type World, type Z } from '../kit';
 import { bossOf, dayOf, fill, goodIn, jotDay, moveGood } from './kit';
 
-const post = (w: World): PostV2 | undefined => v2(w).day?.post;
+export const post = (w: World): PostV2 | undefined => v2(w).day?.post;
 const def = (x: PostV2): PostDef => POST[x.key];
 const months = (w: World, x: PostV2) => Math.floor((w.day - x.since) / 30.44);
 const live = (w: World, d: PostDef) => (d.from ?? 0) <= yearOf(w.day) && (d.to ?? 9999) >= yearOf(w.day);
@@ -44,7 +42,7 @@ export function start(c: Ctx, o: { key: string; name: string; hood: number }): P
   const x = dayOf(w); x.goings = x.goings.filter((g) => g.who !== x.post?.boss && !x.post?.mates.includes(g.who)); x.books = [];
   return (x.post = { key: o.key, name: o.name, hood: o.hood, since: w.day, boss: b.id, mates: [m1.id, m2.id], trust: 22, inside: 0, stage: 0, made: 0, missed: 0, sworn: [] });
 }
-function leave(w: World, why: string) { const d = dayOf(w), x = d.post; if (!x) return; jotDay(w, `${cap(x.name)}. ${why}`); d.goings = d.goings.filter((g) => g.who !== x.boss && !x.mates.includes(g.who)); d.post = undefined; d.books = []; d.lent = undefined; }
+export function leave(w: World, why: string) { const d = dayOf(w), x = d.post; if (!x) return; jotDay(w, `${cap(x.name)}. ${why}`); d.goings = d.goings.filter((g) => g.who !== x.boss && !x.mates.includes(g.who)); d.post = undefined; d.books = []; d.lent = undefined; }
 
 // ------------------------------------------------------------------ the months
 
@@ -77,7 +75,7 @@ export function dayJobOver(c: Ctx, job: Job): string[] {
   if (came && isHome(w, job.hood)) moveGood(w, job.hood, GOOD_FROM[f.whose][loud ? 1 : 0]);
   if (d.lent && kindOf(JOB[job.def]) === d.lent.night) { const l = POST[d.lent.key]?.lend.label.replace(/^Borrow /, ''); d.lent = undefined; if (l) out.push(`${cap(l)} went back before anybody was up.`); }
   const x = d.post; if (!x || x.robbed !== job.id) return out; x.robbed = undefined; const b = bossOf(w);
-  if (!loud && came && !w.player.auto) { const m = x.mates.map((id) => w.people[id]).find((q) => free(w, q)); if (m) raise(c, 'v2_blamed', { who: m.id, take: job.take ?? 0 }); out.push(`At ${x.name} they've got everybody in a line, and you're in it.`); return out; }
+  if (!loud && came && !w.player.auto) { const m = x.mates.map((id) => w.people[id]).find((q) => free(w, q)); if (m) raise(c, 'v2_blamed', { who: m.id, take: job.take ?? 0, ...(b ? { boss: b.id } : {}) }); out.push(`At ${x.name} they've got everybody in a line, and you're in it.`); return out; }
   if (!loud) { out.push(`At ${x.name} nobody knows that anything nearly happened. You were in at eight.`); return out; }
   if (b && isAlive(b)) { remember(w, b.id, me(w).id, { kind: 'betrayal', act: 'v2_trusted', w: 26 }); out.push(`${nm(b)} knows that it was you. ${He(b)} had told people that you were like a son to ${b.sex === 'f' ? 'her' : 'him'}. Nobody in the trade will take you on for ten years.`); }
   d.barred[x.key] = w.day + 3650; if (def(x).small) moveGood(w, x.hood, -14); known(w, mine(w), 1, -6); leave(w, 'You robbed them, and they know.'); return out;
@@ -126,24 +124,7 @@ acts('po', {
   quit: { label: 'Give it up', hint: 'And hand in the apron.', can: (z) => { const x = post(z.w); return !x ? '' : x.robbed !== undefined ? 'Not until you\'ve done what you\'re planning.' : undefined; }, hard: true, run: (z) => { const x = X(z), own = owns(x), s = line(z.w, x, anew(z.c, 'v2:quit', QUIT)); if (own) pay(z.w, Math.round(price(z.w, { ...x, stage: 2 }) * 0.8), `${x.name}, sold`); leave(z.w, own ? 'You sold it.' : 'You left.'); return own ? 'You sold it to a man with a cigar, who has plans. You kept the first pencil.' : s; } },
 });
 
-function wire() {
-  addPay((w) => { const x = post(w); return x ? [{ t: cap(x.name), n: wage(w, x) }] : []; });
-  registerSpecs({
-    v2_blamed: {
-      title: (c, x) => `They say that it was ${c.w.people[Number(x.who)]?.first ?? 'somebody else'}`,
-      text: (c, x) => { const { w } = c, p = w.people[Number(x.who)], d = post(w), b = bossOf(w); return `${d ? cap(d.name) : 'The place'} was robbed by somebody who knew it. Everybody can see that. ${b ? nm(b) : 'The boss'} has thought about it for a week, and has settled on ${nm(p)}, who was late on the Tuesday and has a brother in prison. They came for ${p.sex === 'f' ? 'her' : 'him'} at dinner time. ${He(p)} still had ${p.sex === 'f' ? 'her' : 'his'} sandwich.\n\n${He(p)} looked round at all of you as ${he(p)} went. ${He(p)} wasn't looking for anybody in particular.`; },
-      options: (c) => { const n = era(c.w, 110); return [opt('let', 'Go on with your work', 'It was a good job, and nobody is looking at you.'), opt('lawyer', `Send a lawyer, from nobody: ${$(n)}`, 'They haven\'t got much. A good one would have it thrown out.', me(c.w).wealth >= n ? undefined : 'You haven\'t got it.'), opt('own', 'Go into the office, and put the money on the desk', 'You\'d lose the job, and the money. You\'d be able to look at people.')]; },
-      auto: () => 'let',
-      resolve: (c, x, k) => {
-        const { w, rng } = c, p = w.people[Number(x.who)], b = bossOf(w), d = post(w), g = v2(w).small; if (!isAlive(p)) return 'It was over before you had made up your mind.';
-        if (k === 'lawyer') { pay(w, -era(w, 110), 'a lawyer, for somebody'); remember(w, p.id, me(w).id, { kind: 'debt', act: 'v2_lawyer', w: 18 }); if (d) d.trust = lim(d.trust - 4); return `${He(p)} was out in nine days. The lawyer had a stammer, and he used it. ${nm(p)} has been asking everybody who paid, and has begun to look at you when ${he(p)} asks.`; }
-        if (k === 'own') { const n = Math.min(me(w).wealth, Number(x.take) || 0); pay(w, -n, `given back to ${d?.name ?? 'them'}`); if (b) remember(w, b.id, me(w).id, { kind: 'esteem', act: 'v2_owned_up', w: 12 }); remember(w, p.id, me(w).id, { kind: 'debt', act: 'v2_owned_up', w: 24 }); moveGood(w, me(w).hood, 16); known(w, mine(w), 0, 9); leave(w, 'You told them that it was you.'); return `${b ? nm(b) : 'The boss'} counted it, and didn't say anything until the end. "Get out," ${b ? he(b) : 'he'} said, "before I shake your hand." ${nm(p)} was home for supper. By the morning the whole street had a version of it, and in all of them you come out rather well.`; }
-        jail(c, p, rng.int(8, 20) / 12, 'a robbery that he had nothing to do with'); if (g) g.nerve = lim(g.nerve - 12); if (rng.chance(0.4)) remember(w, p.id, me(w).id, { kind: 'betrayal', act: 'v2_let_me', w: 24 });
-        return `You went on with your work. ${nm(p)} got over a year. There's a new face at the next bench who whistles. The job's a good one, and nobody has asked you anything. You've stopped bringing sandwiches.`;
-      },
-    },
-  });
-}
+const wire = () => addPay((w) => { const x = post(w); return x ? [{ t: cap(x.name), n: wage(w, x) }] : []; });
 
 export function postView(z: Z) {
   const { w } = z, d = dayOf(w), x = d.post, ops = offers(z, 0, 'po.take');

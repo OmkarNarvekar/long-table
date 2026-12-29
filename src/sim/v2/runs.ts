@@ -1,6 +1,7 @@
 // Who runs what. Each part of the business has a person whose job it is, and one of three ways: he asks first, he tells you
 // afterwards, or he gets on with it. Built on the base game's own handing-over; v2 adds the names, and one page a month.
-import { evOpt as opt, registerSpecs } from '../events';
+import { director } from '../director';
+import { Notice } from '../cards/live';
 import type { Delegation } from '../types';
 import { holder as deskPerson } from './desks';
 import { consOf, underOf } from './office';
@@ -25,7 +26,7 @@ const lines = (w: World, since: number) => w.chronicle.filter((e) => e.day > sin
 export const runsView = (z: Z) => ({ on: !!z.o && orgOf(z.w, z.o).tier <= 2, leads: leads(z.w, z.o), rows: DOMAINS.map((d) => ({ key: d.key, label: d.label, line: d.line, who: z.o ? d.who(z.w, z.o)?.id : undefined, else: d.else, mode: modeOf(z.w, d.key), off: !!d.ranks && !d.ranks.includes(z.me.rank) })), log: lines(z.w, z.w.day - 100).slice(-12).reverse() });
 export const runs: Part = {
   key: 'runs', pages: { runs: runsView },
-  wire: () => registerSpecs({ v2_month: { title: () => 'What was done in your name', text: (_c, x) => String(x.text), options: () => [opt('ok', 'Good')], resolve: () => {} } }, { v2_month: 'notices' }),
+  wire: () => director.add(new Notice('v2_month', { stamp: 'THE MONTH', art: 'paper', domain: 'notices', title: 'What was done in your name', words: (s) => String(s.x.text) })),
   commands: { run: (c, arg) => { const a = arg as { key: keyof Delegation; mode: RunMode }, w = c.w; if (!DOMAINS.some((d) => d.key === a.key)) return undefined; R(w).mode[a.key] = a.mode; (w.player.delegate ??= {})[a.key] = a.mode !== 'ask'; return undefined; } },
   month: (c: Ctx) => { const { w } = c, r = R(w), since = r.seen; r.seen = w.day; if (w.player.auto || !DOMAINS.some((d) => d.key !== 'notices' && modeOf(w, d.key) === 'after')) return; const t = lines(w, since).filter((x) => !/^You were overseas/.test(x.t)); if (t.length >= 2) raise(c, 'v2_month', { text: t.slice(-7).map((x) => x.t).join('\n\n') }); },
 };

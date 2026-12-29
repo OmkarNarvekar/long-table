@@ -2,9 +2,7 @@
 // hard for him teaches him anything, and a night that went wrong teaches most, if everybody walked away from it. It lives in the men:
 // what only one of them knows goes out of the door with him, and other people have noticed that too.
 import { JOB, type JobDef } from '../data/jobs';
-import { evOpt as opt, registerSpecs } from '../events';
-import { He, he, his, nm } from '../text';
-import { remember } from '../world';
+import { his, nm } from '../text';
 import type { Job } from '../types';
 import { GRADES, LESSON, lessonsOf, NIGHT, SHIFTS, type LessonKey } from './data/craft';
 import { KINDS_OF_NIGHT } from './plays/kit';
@@ -12,7 +10,7 @@ import { work } from './heard';
 import { hands } from './trail';
 import { join } from './gangs';
 import type { NightKind } from './types';
-import { acts, big, boss, cap, era, free, heeds, isAlive, leads, lim, list, me, mine, offers, orgOf, orgs, pay, raise, teach, tell, v2, yearOf, type Ctx, type Part, type Person, type World, type Z, $ } from './kit';
+import { acts, big, boss, era, free, heeds, isAlive, leads, lim, list, me, mine, offers, orgOf, orgs, raise, teach, tell, v2, yearOf, type Ctx, type Part, type Person, type World, type Z } from './kit';
 
 export const kindOf = (def: JobDef): NightKind | 'quick' => (def.oneGo ? 'quick' : def.night);
 /** Lessons are kept for the few years after they stop being any use, because he goes on telling people about them. */
@@ -45,7 +43,7 @@ const says = (w: World, l: LessonKey, p: Person) => { const s = LESSON[l].how; r
 
 // ------------------------------------------------------------------ what can be pressed, and what other people do about it
 
-const only = (w: World, p: Person) => loreOf(w, p).filter((l) => fresh(w, l) && !loreOf(w, me(w)).includes(l));
+export const only = (w: World, p: Person) => loreOf(w, p).filter((l) => fresh(w, l) && !loreOf(w, me(w)).includes(l));
 acts('cr', {
   show: {
     label: (z, t) => (t === z.me.id ? 'Show the others what you know' : `Have ${z.w.people[t]?.first ?? 'him'} show the rest of you`), hint: 'An evening in somebody\'s kitchen, with a chair for the watchman.', hours: 2, tip: 'What one of you knows, all of you know, for as long as any of you is about.',
@@ -56,28 +54,11 @@ acts('cr', {
 });
 /** What he knows that somebody here doesn't. */
 const news = (w: World, p: Person) => { const rest = present(w).filter((q) => q !== p).slice(0, 12); return loreOf(w, p).filter((l) => fresh(w, l) && rest.some((q) => !loreOf(w, q).includes(l))); };
-const X = (x: Record<string, unknown>, k: string) => Number(x[k]);
-const ask = (w: World, p: Person) => Math.max(era(w, 60), Math.round((era(w, 220) * Math.max(...KINDS_OF_NIGHT.map((k) => practice(w, p, k)))) / 500) * 5);
-const stays = (w: World, p: Person) => lim(heeds(w, p, me(w)) / 105 + 0.05, 0.08, 0.93);
-function goes(c: Ctx, p: Person, to: number) {
+export const ask = (w: World, p: Person) => Math.max(era(w, 60), Math.round((era(w, 220) * Math.max(...KINDS_OF_NIGHT.map((k) => practice(w, p, k)))) / 500) * 5);
+export const stays = (w: World, p: Person) => lim(heeds(w, p, me(w)) / 105 + 0.05, 0.08, 0.93);
+export function goes(c: Ctx, p: Person, to: number) {
   const { w } = c, o = w.outfits[to], g = v2(w).small; if (!o || o.dissolved) return; if (g) g.friends = g.friends.filter((f) => f.id !== p.id);
   join(c, o, p, orgOf(w, o).tier <= 2 ? 'soldier' : 'associate');
-}
-function wire() {
-  registerSpecs({
-    v2_hired: {
-      title: (c, x) => `Somebody wants ${c.w.people[X(x, 'who')]?.first ?? 'one of yours'}`,
-      text: (c, x) => { const { w } = c, p = w.people[X(x, 'who')], o = w.outfits[X(x, 'to')], k = String(x.line) as NightKind, own = only(w, p); return `${cap(o?.name ?? 'somebody')} have been buying ${nm(p)} lunch. They've heard about ${NIGHT[k]?.at ?? 'the work'}, and that ${he(p)}'s the one to ask. ${He(p)} told you ${p.sex === 'f' ? 'herself' : 'himself'}, turning ${his(p)} hat round and round. "It's good money," ${he(p)} said. "I said that I'd have to talk to you."${own.length ? `\n\n${He(p)}'s the only one of you who knows ${list(own.slice(0, 3).map((l) => `“${LESSON[l].label.toLowerCase()}”`))}.` : ''}`; },
-      options: (c, x) => { const { w } = c, p = w.people[X(x, 'who')], n = ask(w, p); return [opt('match', `Give ${p.sex === 'f' ? 'her' : 'him'} what they would: ${$(n)}`, 'And he\'ll tell people what he got.'.replace(/he/g, he(p)).replace(/He/g, He(p)), me(w).wealth >= n ? undefined : 'You haven\'t got it.'), opt('word', '"You\'d miss us."', stays(w, p) > 0.6 ? `${He(p)} would, too.` : `${He(p)} might not.`), opt('show', `"Show the others, and then go with my blessing."`, 'You lose a good hand, and keep what it knew.'), opt('go', 'Shake hands on it', 'They\'ll remember that you didn\'t make a fuss.')]; }, auto: (c, x) => (me(c.w).wealth >= ask(c.w, c.w.people[X(x, 'who')]) * 3 ? 'match' : 'word'),
-      resolve: (c, x, k) => {
-        const { w, rng } = c, p = w.people[X(x, 'who')], o = w.outfits[X(x, 'to')], y = work(w); if (!isAlive(p) || !o || o.dissolved) return 'Nothing came of it.'; const b = boss(w, o);
-        if (k === 'match') { const n = Math.min(me(w).wealth, ask(w, p)); pay(w, -n, `${nm(p)}, for staying`); p.wealth += n; remember(w, p.id, me(w).id, { kind: 'debt', act: 'v2_kept_me', w: 12 }); return `${nm(p)} counted it and went pink. ${He(p)} has told them no, and told them why, and for how much.`; }
-        if (k === 'word') { if (rng.chance(stays(w, p))) { remember(w, p.id, me(w).id, { kind: 'bond', act: 'v2_kept_me', w: 6 }); return `"I know," said ${nm(p)}. ${He(p)} sent back the hat that they'd given ${p.sex === 'f' ? 'her' : 'him'}.`; } goes(c, p, o.id); return `"I would," said ${nm(p)}, and went anyway. ${cap(o.name)} have somebody very good now, and you've got a spare chair.`; }
-        if (k === 'show') { for (const l of loreOf(w, p)) for (const q of present(w).slice(0, 13)) if (!((y.lore ??= {})[q.id] ??= []).includes(l)) y.lore[q.id].push(l); goes(c, p, o.id); remember(w, p.id, me(w).id, { kind: 'bond', act: 'v2_let_go', w: 12 }); return `It took ${p.sex === 'f' ? 'her' : 'him'} two evenings, and ${he(p)} drew diagrams. Then ${he(p)} went. ${He(p)} still comes by on Sundays, and doesn't talk about work.`; }
-        goes(c, p, o.id); remember(w, p.id, me(w).id, { kind: 'bond', act: 'v2_let_go', w: 9 }); if (b && isAlive(b)) remember(w, b.id, me(w).id, { kind: 'esteem', act: 'v2_let_go', w: 7 }); if (o.grudges && mine(w)) o.grudges[mine(w)!.id] = Math.max(0, (o.grudges[mine(w)!.id] ?? 0) - 10); return `You shook hands. ${nm(p)} went off with ${his(p)} good coat on. ${b ? `${nm(b)} sent you a ham.` : 'They sent you a ham.'}`;
-      },
-    },
-  });
 }
 function month(c: Ctx) {
   const { w, rng } = c, x = work(w); if (!isAlive(me(w)) || w.player.auto) return;
@@ -101,4 +82,4 @@ export function craftView(z: Z) {
   const keep = all.filter((p) => news(w, p).length && loreOf(w, p).some((l) => news(w, p).includes(l) && all.filter((q) => loreOf(w, q).includes(l)).length === 1)).slice(0, 3);
   return { lines, any: Object.keys(x.craft ?? {}).length > 0, acts: keep.flatMap((p) => offers(z, p.id, 'cr.show')) };
 }
-export const craft: Part = { key: 'craft', wire, month, keep: (w) => Object.keys(v2(w).work?.craft ?? {}).map(Number) };
+export const craft: Part = { key: 'craft', month, keep: (w) => Object.keys(v2(w).work?.craft ?? {}).map(Number) };

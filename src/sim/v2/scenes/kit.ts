@@ -62,7 +62,7 @@ export class Chapter extends Card {
   ready(c: Ctx, given: Cast): Cast {
     const x: Cast = { ...given, ...this.own.brings?.(c, given) };
     for (const k of this.own.meets ?? []) if (x[k] === undefined) { const one = director.office.late(c, this.parts[k], x); if (one !== undefined) x[k] = one; }
-    return { ...x, me: c.w.player.charId, art: this.art, stamp: this.stamp };
+    return this.looks(c, { ...x, me: c.w.player.charId });
   }
   open(c: Ctx, x: Cast): boolean {
     const s = this.stage(c, x); for (const d of this.own.opens ?? []) if (typeof d === 'function') d(s); else d.run(s);

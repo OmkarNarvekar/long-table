@@ -11,7 +11,11 @@ import { SimHost } from '../sim/host';
 import { advanceDay } from '../sim/tick';
 import { clashes, letterKinds, resolveDecision } from '../sim/events';
 import { ears } from '../sim/ears';
-import { FACTS } from '../sim/director';
+import { Card } from '../sim/cards/card';
+import { Live } from '../sim/cards/live';
+import { Told } from '../sim/cards/told';
+import { director, FACTS } from '../sim/director';
+import { Letter } from '../sim/directors/letter';
 import { wants } from '../sim/fits';
 import { age, isAlive, isJailed } from '../sim/world';
 import { cornerOf } from '../sim/corner/kit';
@@ -28,13 +32,14 @@ const fail = (s: string) => { bad++; console.log(`FAIL ${s}`); };
 const LOOKED_AT: RegExp[] = [
   /^She'd been wondering what a person had to do/, /and she'd no idea s?he could spell/,   // the girl at the baker's, and a policeman's mother
   // the news: a good turn is about the one it was done for, and a wing belongs to whoever has it
-  / had (?:his|her) .+ (?:barred|out of the lockup|home)/, /under (?:his|her) wing/, / gave (?:his|her) .*work at/, / paid the doctor for (?:his|her) /, / gave (?:him|her) work/, / married .+ at /,
+  / had (?:his|her) .+ (?:barred|out of the lockup|home)/, /under (?:his|her) wing/, / gave (?:his|her) .*work at/, / paid the doctor for (?:his |her\b)/, / gave (?:him|her) work/, / married .+ at /,
   // scenes
   /asks? how (?:she|he) is/, /She is good, he says/, /very nice manners/, /put down the pot/, /which wobbles/, /in a fur collar/, /^(?:He|She) gets it\.|He gets it\./, /complains about her cooking/, /kissed .+ on both cheeks/, /told him twice/, /dusts the saints/, /run errands for the club, whistling/, /in one plain sentence/, /speaks a little English/, /in front of the whole family, so that/, /He will probably say yes/, /His people and yours have done business/,
   /to thank (?:him|her) in/, /looked at you for a long time when you told/, /^(?:He|She) is \d+\.$/,
   /hadn't come to ask you for that/, /come to ask if you'd mind/,
   /^He's rather good\./, /^He's taken up gardening\./,   // the man with the trombone, and the priest who bets
   // the table
+  /^She was more ashamed of him than of anything/, /moved to the docks\.$/, /bringing her coffee in the mornings/,
   /never cooked/, /out for bread on Tuesday/, /come and sit by it/, /her roof was dangerous/, /she has mentioned it again/, /scratching, and he's nineteen/, /in the side chapel/, /in a pawn shop between/, /travelled in linoleum/, /boy has come home without his shoes/, /He's in the Pacific/, /He's sold the television/, /two wills and another family/, /called you something else/, /ask if you've seen her/, /he's being tested/, /the little one's books/, /worst plumber|He's a plumber|your place on Monday|kissed the floor/,
 ];
 
@@ -91,6 +96,13 @@ if (clashes.length) fail(`two letters are called ${[...new Set(clashes)].join(' 
 // every letter is known by now, in both editions
 if (on('gate')) {
   // the Director knows nobody: its own files say no letter, rank or kind of business, and import nothing that does
+  // Every letter is a card: written down (cards/card.ts, and cards/told.ts when only its words are worked out), or on a mechanic's own live choices (cards/live.ts). There is no third way, so a
+  // change to what all letters do reaches every one of them, and the checks can read them all.
+  for (const k of letterKinds()) {
+    const l = director.scene(k); if (!(l instanceof Letter)) continue;
+    if (!(l instanceof Card)) fail(`${k} is a sort of letter of its own. Make it a card, or a Live one (docs/CARDS.md).`);
+    else if (!(l instanceof Live || l instanceof Told) && (!l.def.title.length || !l.def.words.length)) fail(`${k} works out its own words, and is neither a Live card nor a Told one (docs/CARDS.md).`);
+  }
   const names = new Set(letterKinds()), ranks = ['associate', 'soldier', 'capo', 'consigliere', 'underboss', 'boss'];
   if (names.size < 300) fail('the letters are not wired, so the Director\'s files could not be read against them');
   for (const f of readdirSync(join(root, 'director'))) {

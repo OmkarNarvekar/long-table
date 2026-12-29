@@ -4,7 +4,7 @@ import { director, Scene, SubDirector, type Cast, type Word } from '../../direct
 import { bumpGen } from '../../world';
 import { free, isAlive, me, mine, leads, type Ctx, type Part, type Person, type World } from '../kit';
 import { bailOf, nightOn } from './kit';
-import { monthly, weekly, wireBonds } from './bonds';
+import { monthly, weekly } from './bonds';
 import { openNight, pressNight, type PressB } from './night';
 import { bailView, nightView } from './view';
 
@@ -37,7 +37,7 @@ export function charged(c: Ctx, inv: { id: number; outfit: number; defendants?: 
   director.callOut(c, { what: 'taken', about: { men: them.map((p) => p.id).join(' '), why: 'charge', hood: me(w).hood, hot: 0, inv: inv.id } });
 }
 export const bail: Part = {
-  key: 'bail', charged, begin: (c) => { delete c.w.v2!.bail; return false; }, wire: () => { wireBonds(); director.hire(new Bail()); }, week: weekly, month: monthly, holding: (w) => !!nightOn(w),
+  key: 'bail', charged, begin: (c) => { delete c.w.v2!.bail; return false; }, wire: () => { director.hire(new Bail()); }, week: weekly, month: monthly, holding: (w) => !!nightOn(w),
   pages: { bail: bailView, bailnight: (z) => nightView(z.c) }, commands: { bail: (c, a) => press(c, a as PressB) },
   keep: (w) => { const b = w.v2?.bail; return b ? [...b.lenders.map((l) => l.id), ...b.bonds.flatMap((x) => [x.who, x.by, ...(x.on.key === 'kin' && x.on.id !== undefined ? [x.on.id] : [])]), ...(b.night?.men.map((m) => m.id) ?? [])] : []; },
 };

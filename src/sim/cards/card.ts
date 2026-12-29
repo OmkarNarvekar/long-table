@@ -25,6 +25,8 @@ export interface Outcome {
   does?: readonly Does[];
   /** What the player reads. */
   ends?: Say;
+  /** An ending that is worked out as it is done, last of all, instead of `ends`. */
+  tells?: (s: Stage) => string | void;
 }
 export interface Answer extends Outcome {
   say: Say;
@@ -33,6 +35,10 @@ export interface Answer extends Outcome {
   if?: When;
   /** A sum (the name of the part), or a share of it: ['cost', 5] is a fifth. It is closed to a player who hasn't got it, and paid when it is chosen. */
   cost?: string | readonly [string, number];
+  /** What the ledger says that sum was for. Without it, the ledger says nothing. */
+  booked?: string;
+  /** Why it can't be chosen today, for a reason that isn't money. It is still shown. `true` gives no reason. */
+  shut?: (s: Stage) => string | true | undefined;
   /** The ways that it can go, in order: the first that is so, and that the dice allow, is the one. The last must be certain. What the answer
    *  itself `does` is done first, whichever it is. Without this, the answer is its own only outcome. */
   goes?: readonly Outcome[];
@@ -50,8 +56,13 @@ export interface CardDef {
   auto?: string | ((s: Stage) => string);
   /** What is said when somebody in it has gone by the time that it is answered. */
   gone?: string;
+  /** It may have been settled some other way before it is answered. Then nothing is done and nothing is paid, and this is all that is said. */
+  settled?: (s: Stage) => { said?: string } | undefined;
+  /** false: it isn't headed with the month. */
+  dated?: boolean;
   stamp?: string;
-  art?: string;
+  /** Its picture, which may go by who or what is in it. */
+  art?: string | ((s: Stage) => string);
   /** How it feels to read, and how loud it is, from 0.1 (a joke at the table) to 0.9 (somebody could die). The Director goes by both when it chooses. */
   mood?: Mood; size?: number;
   /** The most days it can wait for a quiet morning. null: it is news, and is told at once. */
@@ -75,7 +86,7 @@ export type Mood = keyof typeof MOODS;
 export class Card extends Letter {
   /** The usual, for a family of cards to change. */
   protected get stamp(): string { return this.def.stamp ?? 'A MATTER'; }
-  protected get art(): string { return this.def.art ?? 'paper'; }
+  protected get art(): NonNullable<CardDef['art']> { return this.def.art ?? 'paper'; }
   protected get wait(): number { return 30; }
   readonly parts: Record<string, Part>;
   readonly needs: readonly Fact[];
@@ -102,8 +113,10 @@ export class Card extends Letter {
   ready(c: Ctx, given: Cast): Cast {
     const x: Cast = { ...given };
     for (const [k, part] of Object.entries(this.parts)) if (x[k] === undefined) { const one = director.office.late(c, part, x); if (one !== undefined) x[k] = one; }
-    return { ...x, me: x.me ?? c.w.player.charId, art: this.art, stamp: this.stamp };
+    return this.looks(c, { ...x, me: x.me ?? c.w.player.charId });
   }
+  /** Its stamp and its picture, which go with it to the desk. */
+  protected looks(c: Ctx, x: Cast): Cast { const { art } = this; return { ...x, art: typeof art === 'function' ? art(this.stage(c, x)) : art, stamp: this.stamp }; }
   protected missing(w: World, x: Cast) { return [...this.needs.filter((f) => !f.holds(w)).map((f) => f.name), ...Object.entries(this.parts).filter(([k, p]) => !p.optional && x[k] === undefined).map(([k]) => `somebody for "${k}"`)]; }
 
   /** Nothing goes out with a hole in it, news or not. */
@@ -120,7 +133,7 @@ export class Card extends Letter {
     const s = this.stage(c, x), all = openLines(s, this.def.words);
     return `${this.date(c)}${speak(s, all.length < 2 ? all[0] : x.v !== undefined ? all[Number(x.v) % all.length] : anew(c, `w:${this.id}`, all))}`;
   }
-  protected date(c: Ctx) { return `${fmtMonth(c.w.day)}. `; }
+  protected date(c: Ctx) { return this.def.dated === false ? '' : `${fmtMonth(c.w.day)}. `; }
 
   /** With nobody playing it is still cast, because an answer may turn on any of it. */
   alone(c: Ctx, x: Cast) { super.alone(c, this.ready(c, x)); }
@@ -132,8 +145,8 @@ export class Card extends Letter {
   options(c: Ctx, x: Cast): DecisionOption[] {
     const s = this.stage(c, x);
     return Object.entries(this.answers(s)).filter(([, a]) => s.holds(a.if)).map(([key, a]) => {
-      const cost = this.costs(s, a), short = cost > 0 && cost > s.you.wealth, hint = a.hint === undefined ? undefined : openLines(s, a.hint)[0];
-      return { key, label: speak(s, openLines(s, a.say)[0]), ...(hint ? { hint: speak(s, hint) } : {}), ...(short ? { req: dollars(cost), off: true } : {}) };
+      const cost = this.costs(s, a), short = cost > 0 && cost > s.you.wealth, shut = a.shut?.(s), hint = a.hint === undefined ? undefined : openLines(s, a.hint)[0];
+      return { key, label: speak(s, openLines(s, a.say)[0]), ...(hint ? { hint: speak(s, hint) } : {}), ...(shut ? { ...(shut === true ? {} : { req: shut }), off: true } : short ? { req: dollars(cost), off: true } : {}) };
     });
   }
   private costs(s: Stage, a: Answer): number { return a.cost === undefined ? 0 : typeof a.cost === 'string' ? s.n(a.cost) : s.n(a.cost[0]) / a.cost[1]; }
@@ -147,15 +160,22 @@ export class Card extends Letter {
     // one that was on the desk before it was a card has only what it was brought with
     if (Object.entries(this.parts).some(([k, p]) => !p.optional && x[k] === undefined)) x = { ...this.ready(c, x), ...x };
     const s = this.stage(c, x), a = this.answers(s)[key], read = !c.w.player.auto;
+    const settled = this.def.settled?.(s);
+    if (settled) return settled.said;
     if (!a || Object.entries(this.parts).some(([k, p]) => !p.optional && x[k] !== undefined && x[k] !== '' && !s.there(k)) || this.def.formula?.still(s) === false) return this.def.gone;
     const cost = this.costs(s, a);
-    if (cost > 0) s.you.wealth = Math.max(0, s.you.wealth - cost);
+    if (cost > 0) {
+      s.you.wealth = Math.max(0, s.you.wealth - cost);
+      if (a.booked) (c.w.ledger ??= []).push({ day: c.w.day, line: speak(s, a.booked), amount: -Math.round(cost) });
+    }
     const run = (does: readonly Does[] = []) => { for (const d of does) if (typeof d === 'function') d(s); else d.run(s); };
     if (a.goes) run(a.does);
     const o = this.decide(s, key, a);
     const way = o.is ?? a.is;
     if (way && this.def.formula) run(this.def.formula.after(way, [...(a.does ?? []), ...(o.does ?? [])]));
     run(o.does);
+    const tells = o.tells ?? a.tells;
+    if (tells) { const said = tells(s); return read ? said || undefined : undefined; }
     // on the autopilot there is nobody to read it (an answer may be to let it have the wheel, and that one is read)
     const all = o.ends === undefined || !read ? [] : openLines(s, o.ends);
     return all.length ? speak(s, all.length > 1 ? c.rng.pick(all) : all[0]) : undefined;
@@ -173,7 +193,7 @@ export class Card extends Letter {
     const s = this.stage(c, x), out: { at: string; line: string; text: string }[] = [], put = (at: string, say?: Say) => { if (say !== undefined) for (const l of openLines(s, say)) out.push({ at, line: l, text: speak(s, l) }); };
     put('title', this.def.title); put('words', this.def.words);
     for (const [key, a] of Object.entries(this.answers(s))) if (s.holds(a.if)) {
-      put(`${key} answer`, a.say); put(`${key} hint`, a.hint);
+      put(`${key} answer`, a.say); put(`${key} hint`, a.hint); if (a.booked) put(`${key} ledger`, a.booked);
       for (const [i, o] of (a.goes ?? [a]).entries()) if (s.holds(o.when)) put(`${key} ending ${i + 1}`, o.ends);
     }
     return out;
@@ -182,7 +202,7 @@ export class Card extends Letter {
   written(): { at: string; line: string; when: When | undefined }[] {
     const out: { at: string; line: string; when: When | undefined }[] = [], put = (at: string, say?: Say) => { for (const l of say === undefined ? [] : linesOf(say)) out.push({ at, line: typeof l === 'string' ? l : l[1], when: typeof l === 'string' ? undefined : l[0] }); };
     put('title', this.def.title); put('words', this.def.words);
-    for (const [key, a] of Object.entries(this.def.answers)) { put(`${key} answer`, a.say); put(`${key} hint`, a.hint); for (const [i, o] of (a.goes ?? [a]).entries()) put(`${key} ending ${i + 1}`, o.ends); }
+    for (const [key, a] of Object.entries(this.def.answers)) { put(`${key} answer`, a.say); put(`${key} hint`, a.hint); if (a.booked) put(`${key} ledger`, a.booked); for (const [i, o] of (a.goes ?? [a]).entries()) put(`${key} ending ${i + 1}`, o.ends); }
     return out;
   }
 }

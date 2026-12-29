@@ -23,8 +23,8 @@ export const linesOf = (say: Say): readonly Line[] => (typeof say === 'string' ?
 /** The ones that are true. */
 export const openLines = (s: Stage, say: Say): string[] => linesOf(say).filter((l) => typeof l === 'string' || s.holds(l[0])).map((l) => (typeof l === 'string' ? l : l[1]));
 
-/** Does a sentence begin here, after what has been said so far? */
-const begins = (so: string) => !so.trim() || /[.!?]["”]? +$|\n$/.test(so) || /(^|[.!?]["”]? +|\n)["“]$/.test(so);
+/** Does a sentence begin here, after what has been said so far? (Not at the "he" of: "Did they?" he said.) */
+const begins = (so: string, rest: string) => !(/[?!]["”] +$/.test(so) && /^ (said|says|asked|asks|wanted|shouted)\b/.test(rest)) && (!so.trim() || /[.!?]["”]? +$|\n$/.test(so) || /(^|[.!?]["”]? +|\n)["“]$/.test(so));
 export function speak(s: Stage, line: string): string {
   let so = '', from = 0;   // what has been said, and how far into the line that is
   const all = line.replace(EITHER, (m: string, when: string, yes: string, no: string | undefined, at: number) => {
@@ -32,7 +32,7 @@ export function speak(s: Stage, line: string): string {
     // the space inside a bracket only counts where one sentence has ended and the next begins
     return (/^\s/.test(said) && /[.!?,;:]["”]?$/.test(line.slice(0, at)) ? ' ' : '') + t + (/\s$/.test(said) && /^[\w{"“]/.test(line.slice(at + m.length)) ? ' ' : '');
   });
-  for (const m of all.matchAll(GAP)) { so += all.slice(from, m.index); from = m.index + m[0].length; so += gap(s, line, m[1], m[2] ?? '', m[3], begins(so)); }
+  for (const m of all.matchAll(GAP)) { so += all.slice(from, m.index); from = m.index + m[0].length; so += gap(s, line, m[1], m[2] ?? '', m[3], begins(so, all.slice(from))); }
   return (so + all.slice(from)).replace(/  +/g, ' ').replace(/ ([.,;])/g, '$1').trim();
 }
 function gap(s: Stage, line: string, key: string, form: string, share: string | undefined, start: boolean): string {
