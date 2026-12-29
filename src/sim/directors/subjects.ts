@@ -16,6 +16,8 @@ import { TABLE_CARDS } from '../cards/table';
 import { TIMES_CARDS } from '../cards/times';
 import { isJailed } from '../world';
 import { FRONT_CARDS } from '../cards/front';
+import { LIST_CARDS } from '../cards/lists';
+import { myLists } from '../lists/list';
 import { allKept } from '../places/kept';
 import { FAMILY } from './family';
 import { DRY_YEARS } from '../cards/dry';
@@ -29,6 +31,7 @@ export const SMALL_SCENES: readonly Subject[] = [
   new Subject('the law', LAW_CARDS),
   new Subject('the times', TIMES_CARDS),
   new Subject('places with a front and a back', FRONT_CARDS, (c, p) => !isJailed(c.w, p) && allKept(c.w).some((k) => k.open)),
+  new Subject('who pays, and who owes', LIST_CARDS, (c, p) => !isJailed(c.w, p) && myLists(c.w).length > 0),
   new Subject('inside', INSIDE_CARDS, (c, p) => isJailed(c.w, p)),
 ];
 /** The ones who only have letters that are brought when something has happened. */
