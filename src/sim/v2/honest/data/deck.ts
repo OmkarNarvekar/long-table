@@ -10,12 +10,14 @@ import type { Stage } from '../../../cards/stage';
 import { boss, me, type World } from '../../kit';
 import { by, byName, Credit, Crosses, Did, Jots, Leans, local, Money, Shop, Shuts, sum } from '../results';
 import { first, honestOf, hooks, side } from '../state';
+import { isA } from '../../../data/shops';
+import type { Label } from '../../../data/shops/kit';
 import { settled } from '../shop';
 import { wasAsked, whoCould } from '../../room';
 
 export interface DeckDef extends CardDef { years?: readonly [number, number]; when?: (w: World) => boolean }
 /** What the shop has in it: something to eat, something that people can't do without, or anything on a shelf at all. */
-const trades = (...ks: string[]) => (w: World) => ks.includes(first(w)?.trade ?? ''), food_ = trades('bakery', 'grocer', 'cafe', 'coffee'), keeps = trades('bakery', 'grocer', 'cafe', 'coffee', 'ice', 'pharmacy'), stocks = (w: World) => !trades('barber', 'undertaker', 'laundromat', 'video')(w);
+const sort = (...ks: Label[]) => (w: World) => isA(first(w)?.trade, ...ks), food_ = sort('food'), keeps = sort('daily'), stocks = sort('shelf');
 const food = Object.assign((x: World | Stage) => food_('w' in x ? x.w : x), {});
 const adult = (lo: number, hi: number) => ({ age: [lo, hi] as [number, number] });
 const hand = (o: { optional?: boolean } = {}) => new PersonPart({ ...o, life: false, age: [16, 74], also: (p, { w }) => !!first(w)?.hands.some((x) => x.id === p.id), better: () => 1 });

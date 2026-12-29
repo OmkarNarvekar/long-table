@@ -1,0 +1,7 @@
+// The century's trade: how much people have to spend, by the year that each stretch begins. 1 is an ordinary year.
+export const WEATHER: [number, number, string][] = [
+  [1920, 0.94, 'Nobody has got used to the peace yet'], [1922, 1.08, 'People have money, and some of them have two hats'], [1930, 0.76, 'There are men selling apples who used to buy suits'], [1931, 0.66, 'The banks are shutting, and people pay in coins'], [1934, 0.8, 'It\'s a little better than it was, and nobody says so'], [1938, 0.86, 'It\'s dipped again'], [1941, 1.06, 'Everybody is working, and there\'s nothing in the shops'],
+  [1946, 1.14, 'They\'re all home, and they all want a kitchen'], [1958, 1.04, 'It\'s good, with a bad winter in it'], [1961, 1.12, 'People buy things because they\'re new'], [1970, 0.98, 'Prices go up while you\'re reading them'], [1974, 0.86, 'There are queues for petrol, and every third shop is to let'], [1983, 1.05, 'There\'s money downtown, and it has begun to walk up here'], [1990, 0.93, 'It\'s gone quiet again'], [1994, 1.08, 'Everybody\'s nephew works with computers'], [2001, 0.96, 'People are staying at home'], [2004, 1.05, 'Somebody will lend money to anybody'], [2008, 0.8, 'The bank is in the newspaper'], [2012, 1, 'It\'s come back, for some streets'],
+];
+const TURNED = [...WEATHER].reverse();
+export const weatherIn = (year: number) => TURNED.find(([y]) => year >= y) ?? WEATHER[0];
