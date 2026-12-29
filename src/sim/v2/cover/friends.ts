@@ -1,15 +1,14 @@
 // The people themselves: how you come to know one, what a month does to them, what they ask for, and how one of them goes.
 import { newHouseFor } from '../../family';
 import { makePerson } from '../../gen';
-import { evOpt as opt, registerSpecs } from '../../events';
 import { Hold, Seat } from '../../types';
 import { HOLD_FACTOR, holdOf, holderOf, seatOpen, seatsOf } from '../../seats';
 import { kinLabel, remember, age } from '../../world';
 import { holder } from '../desks';
-import { $, acts, anew, era, free, isAlive, known, leads, lim, me, mine, orgOf, P, pay, raise, skill, venuesOf, yearOf, zOf, type Ctx, type Person, type World, type Z } from '../kit';
+import { acts, anew, era, free, isAlive, known, leads, lim, me, mine, orgOf, P, raise, skill, venuesOf, yearOf, type Ctx, type Person, type World, type Z } from '../kit';
 import { ASKS_C } from './data/asks';
 import { KEEPS, POSTS_C, postOf, type PostDef } from './data/posts';
-import { away, coverOf, didList, friendOf, friends, holds, jotCover, sayC, titleOf, weigh } from './state';
+import { away, coverOf, friendOf, friends, holds, jotCover, sayC, titleOf, weigh } from './state';
 import type { FriendV2 } from './types';
 
 export const MOST = 8;
@@ -58,36 +57,6 @@ export function monthly(c: Ctx) {
   const f = rng.weighted(x.friends.filter((q) => !away(w, q) && q.warm > 22 && w.day - (q.asked ?? -999) > 420 && w.day - q.since > 120), (q) => 1 + q.load / 30 + q.did.length); if (!f) return;
   const a = rng.weighted(ASKS_C.filter((q) => (!q.posts || q.posts.includes(f.post)) && w.day - (x.had[`a:${q.key}`] ?? -9999) > 2200 && (q.key !== 'conscience' || f.did.length > 1)), (q) => (x.had[`a:${q.key}`] === undefined ? 3 : 1)); if (!a) return;
   x.had.ask = w.day; x.had[`a:${a.key}`] = w.day; f.asked = w.day; raise(c, 'v2_friend_asks', { who: f.id, a: a.key });
-}
-
-// ---------------------------------------------------------------- the letters
-
-const askOf = (k: unknown) => ASKS_C.find((q) => q.key === k)!;
-export function wireFriends() {
-  const at = (c: Ctx, x: Record<string, unknown>) => ({ f: friendOf(c.w, Number(x.who)), p: c.w.people[Number(x.who)] });
-  registerSpecs({
-    v2_friend_asks: {
-      title: (c, x) => sayC(c.w, anew(c, `cv:${String(x.a)}`, [...askOf(x.a).t]), at(c, x).p), text: (c, x) => sayC(c.w, askOf(x.a).x, at(c, x).p),
-      options: (c, x) => { const { w } = c, a = askOf(x.a), p = at(c, x).p, n = a.cost ? era(w, a.cost) : 0; return [opt('yes', `${sayC(w, a.yes[0], p)}${n ? `: ${$(n)}` : ''}`, sayC(w, a.yes[1], p), me(w).wealth < n ? 'You haven\'t got it.' : undefined), opt('no', sayC(w, a.no[0], p), sayC(w, a.no[1], p))]; }, auto: (c, x) => (me(c.w).wealth > era(c.w, askOf(x.a).cost ?? 0) * 4 ? 'yes' : 'no'),
-      resolve: (c, x, k) => {
-        const { w } = c, a = askOf(x.a), { f, p } = at(c, x); if (!f) return `${p.first} had stopped needing it by then.`;
-        if (k === 'yes') { if (a.cost) pay(w, -era(w, a.cost), `something for ${p.first} ${p.last}`); f.load = lim(f.load - a.eases); f.warm = lim(f.warm + a.warms); a.does?.(zOf(c), f); remember(w, p.id, me(w).id, { kind: 'debt', act: 'v2_cover_saw', w: 14 }); return sayC(w, a.ends, p); }
-        f.warm = lim(f.warm - a.cools); if (a.cools) remember(w, p.id, me(w).id, { kind: 'slight', act: 'refused_favour', w: 4 }); if (a.key === 'conscience') f.load = lim(f.load + 14); return sayC(w, a.without, p);
-      },
-    },
-    v2_friend_bends: {
-      title: (c, x) => sayC(c.w, anew(c, 'cv:bend', ['{f} wants to stop', '{f} can\'t sleep', 'One more, and then no more']), at(c, x).p),
-      text: (c, x) => { const { f, p } = at(c, x); return sayC(c.w, `${anew(c, 'cv:bendt', ['{n} didn\'t sit down. {He} said that {he} was going to say it standing up, or {he} wouldn\'t say it.', '{n} has lost eleven pounds. {He} told you so, as if you might have found them.', '{n} asked to meet you in a church, and it wasn\'t to pray.'])} ${f?.did.length ? `{He} counted it off on {his} fingers. {He} ${didList(f)}.` : ''} "I\'m only one person," {he} said.`, p); },
-      options: (c, x) => { const { w } = c, { p } = at(c, x), n = era(w, 160); return [opt('rest', sayC(w, 'Leave {him} alone for a season', p), sayC(w, '{He}\'ll be no use to you for four months, and {he}\'ll be all right.', p)), opt('pay', `Something for ${sayC(w, '{his}', p)} trouble: ${$(n)}`, 'It helps. It always helps, for a time.', me(w).wealth < n ? 'You haven\'t got it.' : undefined), opt('go', sayC(w, 'Let {him} stop', p), sayC(w, 'Shake {his} hand. {He} knows what {he} knows, and {he}\'ll be grateful.', p)), opt('lean', sayC(w, 'Remind {him} what {he}\'s done', p), sayC(w, 'All of it, in order. {He}\'ll go on. {He} won\'t forgive you.', p))]; }, auto: () => 'rest',
-      resolve: (c, x, k) => {
-        const { w } = c, { f, p } = at(c, x); if (!f) return `${p.first} had made up ${p.sex === 'f' ? 'her' : 'his'} own mind.`;
-        if (k === 'rest') { f.south = w.day + 120; f.load = lim(f.load - 45); f.warm = lim(f.warm + 10); return sayC(w, '{n} sat down, then. {He} hadn\'t thought that you\'d say it.', p); }
-        if (k === 'pay') { pay(w, -era(w, 160), `${p.first} ${p.last}'s trouble`); f.load = lim(f.load - 28); f.warm = lim(f.warm + 2); return sayC(w, '{n} looked at it, and put it in {his} hat, and put the hat on.', p); }
-        if (k === 'go') { fall(c, f, 'gone'); remember(w, p.id, me(w).id, { kind: 'debt', act: 'v2_cover_let_go', w: 18 }); return sayC(w, '{n} shook your hand for a long time. {He} crosses the road when {he} sees you now, and lifts {his} hat from the other side.', p); }
-        f.load = lim(f.load - 12); f.warm = lim(f.warm - 34); remember(w, p.id, me(w).id, { kind: 'slight', act: 'v2_cover_held', w: 18 }); return sayC(w, 'You had the dates. {n} listened to all of them. "I see," {he} said. {He}\'ll be at {his} desk on Monday.', p);
-      },
-    },
-  }, { v2_friend_asks: 'notices' });
 }
 
 // ---------------------------------------------------------------- what can be pressed

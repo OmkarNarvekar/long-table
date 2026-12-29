@@ -1,5 +1,9 @@
 // How a case begins: somebody has been picked up, and there are a few weeks in which to find a lawyer. The hearing itself is on the docket.
-import { evMonth, evOpt as opt, registerSpecs, type EventCtx, type EventSpec } from '../../events';
+import { evMonth, evOpt as opt, type EventCtx } from '../../events';
+import { director } from '../../director';
+import { Live, type LiveDef } from '../../cards/live';
+import type { Stage } from '../../cards/stage';
+import { PersonPart } from '../../directors/parts';
 import { callCivicDebt, civicDebts } from '../../favours';
 import { jail } from '../../prison';
 import { jobNoun, labelOf } from '../../jobs';
@@ -56,41 +60,47 @@ function round(c: Ctx, p: Person): string {
   return `${cap(his(p))} ${kinLabel(c.w, p, q) ?? 'cousin'} ${q.first} has been round. ${He(q)}'s brought a cake, and ${he(q)}'s sitting in your kitchen until you say something.`;
 }
 
-const LETTERS: Record<string, EventSpec> = {
-  v2_picked_up: {
-    title: () => 'They\'ve come for you',
-    text: (c, x) => { const j = jobOf(c.w, Number(x.job)), n = Math.max(1, Number(x.years) || 1); return `${evMonth(c)}. There were two of them, and they waited while you found your other shoe. It's about ${j ? `“${labelOf(j)}”` : 'a piece of work'}, on ${c.w.hoods[j?.hood ?? me(c.w).hood].name}. You were out again by supper, and you have to come back for the trial. If it goes badly it's ${stretch(n)}.\n\nThey've got one witness. Everybody only ever needs one.`; },
-    options: (c, x) => { const p = me(c.w), j = jobOf(c.w, Number(x.job)), owed = p.outfitId !== null && j ? civicDebts(c.w, p.outfitId, j.hood).length : 0; return [...lawyers(c), ...(owed ? [opt('alibi', '"Somebody over there saw me at home."', 'A family that owes yours will swear to it. The neighbourhood lawyer comes with it.')] : []), opt('plea', '"Tell them I did it."', `Half the time, for certain, and no trial: ${stretch(Math.max(1, Math.round(Number(x.years) / 2)))}.`)]; },
-    auto: (c) => (me(c.w).wealth > era(c.w, PRICE.best) * 2 ? 'best' : me(c.w).wealth > era(c.w, PRICE.local) ? 'local' : 'court'),
-    resolve: (c, x, k) => {
+/** A letter that ends in choosing a lawyer. What it is about is whoever will need him: the player, a man of his, or whoever is asking. */
+class ForTheDefence extends Live<Person> {
+  constructor(id: string, private readonly about: string, def: LiveDef<Person>) { super(id, { stamp: 'THE LAW', art: 'court', waits: null, ...def }); }
+  protected matter(s: Stage) { const p = s.p(this.about); return this.about === 'who' && !isAlive(p) ? undefined : p; }
+}
+const anybody = (you = false) => new PersonPart({ you, age: [0, 130], anywhere: true });
+
+const LETTERS = [
+  new ForTheDefence('v2_picked_up', 'you', {
+    cast: { who: anybody(true) },
+    title: 'They\'ve come for you',
+    words: ({ c, x }) => { const j = jobOf(c.w, Number(x.job)), n = Math.max(1, Number(x.years) || 1); return `${evMonth(c)}. There were two of them, and they waited while you found your other shoe. It's about ${j ? `“${labelOf(j)}”` : 'a piece of work'}, on ${c.w.hoods[j?.hood ?? me(c.w).hood].name}. You were out again by supper, and you have to come back for the trial. If it goes badly it's ${stretch(n)}.\n\nThey've got one witness. Everybody only ever needs one.`; },
+    choices: ({ c, x }) => { const p = me(c.w), j = jobOf(c.w, Number(x.job)), owed = p.outfitId !== null && j ? civicDebts(c.w, p.outfitId, j.hood).length : 0; return [...lawyers(c), ...(owed ? [opt('alibi', '"Somebody over there saw me at home."', 'A family that owes yours will swear to it. The neighbourhood lawyer comes with it.')] : []), opt('plea', '"Tell them I did it."', `Half the time, for certain, and no trial: ${stretch(Math.max(1, Math.round(Number(x.years) / 2)))}.`)]; },
+    auto: ({ w }) => (me(w).wealth > era(w, PRICE.best) * 2 ? 'best' : me(w).wealth > era(w, PRICE.local) ? 'local' : 'court'),
+    chosen: ({ c, x }, _p, k) => {
       const p = me(c.w), m = matterFor(c, x, 'pinch') as Extract<MatterV2, { key: 'pinch' }>;
       if (k === 'plea') { const n = Math.max(1, Math.round(m.years / 2)); jail(c, p, n, m.crime.replace(/^the /, '')); return `You said it to a judge who was eating a sandwich. It took four minutes, and it was ${stretch(n)}.`; }
       let said = ''; if (k === 'alibi' && p.outfitId !== null) { const a = callCivicDebt(c, p.outfitId, m.hood, 'gave_alibi'); if (a) { m.alibi = a.id; said = `${nm(a)} has sworn that you were at ${his(a)} kitchen table all night, and has told them what you ate. `; } }
       list(c, m, { ...hire(c, k === 'alibi' ? 'court' : k, p), ...(k === 'alibi' ? { grade: 1 } : {}), scene: 'v2_trial' }); return `${said}${COMING}`;
     },
-  },
-  v2_friend_up: {
-    title: (c, x) => `They've got ${who(c, x).first}`,
-    text: (c, x) => { const p = who(c, x), j = jobOf(c.w, Number(x.job)); return `${evMonth(c)}. ${nm(p)} was picked up on ${c.w.hoods[j?.hood ?? p.hood].name}, about ${j ? `“${labelOf(j)}”` : 'some work of yours'}. ${He(p)} hasn't said who else was there, and ${he(p)} has been asked eleven times. They've found somebody who says that ${he(p)} was seen.\n\n${round(c, p)}`; },
-    options: (c, x) => [...lawyers(c), opt('alone', `"${who(c, x).first} will have to manage."`, 'It costs nothing today.')], auto: () => 'court',
-    resolve: (c, x, k) => {
-      const p = who(c, x), m = matterFor(c, x, 'friend') as Extract<MatterV2, { key: 'friend' }>; if (!isAlive(p)) return;
+  }),
+
+  new ForTheDefence('v2_friend_up', 'who', {
+    cast: { who: anybody() },
+    title: (s) => `They've got ${s.p('who')!.first}`,
+    words: ({ c, x }) => { const p = who(c, x), j = jobOf(c.w, Number(x.job)); return `${evMonth(c)}. ${nm(p)} was picked up on ${c.w.hoods[j?.hood ?? p.hood].name}, about ${j ? `“${labelOf(j)}”` : 'some work of yours'}. ${He(p)} hasn't said who else was there, and ${he(p)} has been asked eleven times. They've found somebody who says that ${he(p)} was seen.\n\n${round(c, p)}`; },
+    choices: ({ c, x }) => [...lawyers(c), opt('alone', `"${who(c, x).first} will have to manage."`, 'It costs nothing today.')], auto: 'court',
+    chosen: ({ c, x }, p, k) => {
+      const m = matterFor(c, x, 'friend') as Extract<MatterV2, { key: 'friend' }>;
       if (k === 'alone') { remember(c.w, p.id, me(c.w).id, { kind: 'betrayal', act: 'left_me_inside', w: 14 }); if (c.rng.chance(0.6)) { jail(c, p, m.years, m.crime.replace(/^the /, '')); return `${p.first} got ${stretch(m.years)}. ${caller(c, p) ? 'The cake was still on your table.' : 'It was in the paper, on page nine.'}`; } return `The jury let ${him(p)} go. ${He(p)} walked past your door on the way home, and didn't stop.`; }
       list(c, m, { ...hire(c, k, p), scene: 'v2_trial' }); return `You'll be sitting next to ${him(p)}. ${COMING}`;
     },
-  },
-  v2_client: {
-    title: () => 'Somebody needs a lawyer',
-    text: (c, x) => { const p = who(c, x), j = jobOf(c.w, Number(x.job)); return `${evMonth(c)}. ${nm(p)} was on your stairs this morning, holding a hat with both hands. The police say that ${he(p)} was in on ${j ? `“${labelOf(j)}”` : 'something'}, over on ${c.w.hoods[j?.hood ?? p.hood].name}. ${He(p)} says that ${he(p)} has never been in on anything, and that ${he(p)} wouldn't know how. You've been lied to by a lot of people, and you don't think that this is one of them.`; },
-    options: (c, x) => [opt('take', '"Sit down, and start at the beginning."', `${$(Number(x.fee))} if you win, and a third of it if you don't.`), opt('no', '"I\'m very busy just now."', 'Somebody else can have it.')], auto: () => 'no',
-    resolve: (c, x, k) => { const p = who(c, x), j = jobOf(c.w, Number(x.job)); if (k !== 'take' || !isAlive(p)) return `${He(p)} thanked you, and went down the stairs very carefully.`; list(c, { key: 'client', who: p.id, job: j?.id, years: c.rng.int(1, 4), crime: crimeOf(c, j?.id), hood: j?.hood ?? p.hood, fee: Number(x.fee), did: j?.leader }, { grade: 0, self: true, scene: 'v2_trial' }); return `${He(p)} started at the beginning. It was about ${his(p)} grandfather. ${COMING}`; },
-  },
-  v2_accused: {
-    title: () => 'They say that you bought a juror',
-    text: (c, x) => `${evMonth(c)}. ${nm(c.w.people[Number(x.da)])} came to your house, which prosecutors don't do, and stood in the hall looking at your coats. There's a new charge. They say that somebody on one of your juries was paid, and that you did the paying. There's only one witness. “It's me,” said ${c.w.people[Number(x.da)].last}, and went home on foot.\n\nYou opened a drawer that you hadn't opened for a long time. The note was still there. So was the receipt.`,
-    options: (c) => lawyers(c), auto: () => 'court',
-    resolve: (c, x, k) => { const p = me(c.w); list(c, { key: 'bought', who: p.id, years: 3, crime: 'a juror who was paid', hood: p.hood }, { ...hire(c, k, p), scene: 'v2_reckoning' }); return `You put both of them in your inside pocket. ${COMING}`; },
-  },
-};
+  }),
+
+  new ForTheDefence('v2_accused', 'da', {
+    cast: { da: anybody() },
+    title: 'They say that you bought a juror',
+    words: ({ c }, da) => `${evMonth(c)}. ${nm(da)} came to your house, which prosecutors don't do, and stood in the hall looking at your coats. There's a new charge. They say that somebody on one of your juries was paid, and that you did the paying. There's only one witness. “It's me,” said ${da.last}, and went home on foot.\n\nYou opened a drawer that you hadn't opened for a long time. The note was still there. So was the receipt.`,
+    choices: ({ c }) => lawyers(c), auto: 'court',
+    chosen: ({ c }, _da, k) => { const p = me(c.w); list(c, { key: 'bought', who: p.id, years: 3, crime: 'a juror who was paid', hood: p.hood }, { ...hire(c, k, p), scene: 'v2_reckoning' }); return `You put both of them in your inside pocket. ${COMING}`; },
+  }),
+];
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-export const wireLetters = () => registerSpecs(LETTERS);
+export const wireLetters = () => director.add(...LETTERS);

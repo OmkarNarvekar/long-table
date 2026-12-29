@@ -2,15 +2,18 @@
 // time you hear who's next, and you choose what to do about it. Whoever talks says what he did, and it's all things that he really did.
 import { newHouseFor } from '../../family';
 import { makePerson } from '../../gen';
-import { evOpt as opt, registerSpecs } from '../../events';
+import { evOpt as opt } from '../../events';
+import { Live, Notice, type LiveDef } from '../../cards/live';
+import type { Stage } from '../../cards/stage';
+import { PersonPart } from '../../directors/parts';
 import { addEvidence, addOutfitHeat, casesAgainst, openCase } from '../../law';
 import { jail } from '../../prison';
 import { holderOf, seatsOf, vacate } from '../../seats';
 import { nm } from '../../text';
 import { remember } from '../../world';
-import { director } from '../../director';
+import { director, type Cast } from '../../director';
 import { holder } from '../desks';
-import { $, anew, era, free, has, isAlive, known, leads, lim, list as listOf, me, members, mine, note, P, pay, raise, skill, tell, yearOf, type Ctx, type Person, type World } from '../kit';
+import { $, anew, era, free, has, isAlive, known, leads, lim, list as listOf, me, members, mine, note, P, pay, raise, skill, yearOf, type Ctx, type Person, type World } from '../kit';
 import { coverOf, friendOf, friends, holds, jotCover, sayC, away, didList, seatIn, steady } from './state';
 import { postOf } from './data/posts';
 import { fall } from './friends';
@@ -81,33 +84,54 @@ function clear(c: Ctx, s: StormV2) {
 // ---------------------------------------------------------------- the letters
 
 const patsy = (w: World): Person | undefined => { const o = mine(w); return o && leads(w, o) ? members(w, o).filter((p) => free(w, p) && p.id !== me(w).id && ['soldier', 'associate'].includes(p.rank)).sort((a, b) => (a.rank === 'associate' ? 0 : 1) - (b.rank === 'associate' ? 0 : 1) || b.standing - a.standing)[0] : undefined; };
-export function wireStorm() {
-  registerSpecs({
-    v2_clouds: {
-      title: (c) => anew(c, 'cv:clouds', ['It smells like rain', 'Somebody has bought a filing cabinet', 'A new broom']),
-      text: (c, x) => { const { w } = c, p = w.people[Number(x.who)], q = coverOf(w).clouds, xs = friends(w).filter((f) => f.did.length).sort((a, b) => b.load - a.load)[0], who = xs && w.people[xs.id]; return `${q?.why ?? ''} ${sayC(w, anew(c, 'cv:cloudst', ['{n} has been given a room downtown with no name on the door, and four young men who don\'t drink.', 'They\'ve asked {n} to look into it, and {n} has asked for a bigger table.', '{n} was seen buying a box of coloured pins, and a map.']), p)} It isn't about anything that you did. It's about who was looking the other way.\n\nYou've got a month or two before the first of them is sent for.${who ? ` If it were up to you to worry about somebody, it'd be ${nm(who)}.` : ''}`; },
-      options: () => [opt('ok', 'Get out your address book', 'Everybody who\'s in your umbrella is on the page about the law.')], resolve: () => 'You\'ve written the names on the back of a menu. Take the weight off the ones who are bending. Nobody ever mends a roof when it\'s dry.',
-    },
-    v2_storm: {
-      title: (c, x) => { const p = c.w.people[Number(x.who)]; return sayC(c.w, anew(c, 'cv:storm', ['On Thursday they\'ll see {f}', '{f} has had a letter', 'They\'ve sent for {f}', 'It\'s {f}\'s turn']), p); },
-      text: (c, x) => { const { w } = c, f = friendOf(w, Number(x.who)), p = w.people[Number(x.who)], by = w.people[Number(x.by)], s = coverOf(w).storm, was = s?.lines[s.lines.length - 1]; return `${was ? `${was.t}\n\n` : ''}${sayC(w, anew(c, 'cv:stormt', [`{n} is next. It's a small room with a big table, and ${nm(by)} sits with ${by.sex === 'f' ? 'her' : 'his'} back to the window.`, `A letter came for {n}, with a time on it. It said that it was only a conversation.`, `Two of ${nm(by)}'s young men stopped {n} outside a bakery, and were very polite, and said Thursday.`]), p)}${f?.did.length ? ` ${p.sex === 'f' ? 'She' : 'He'} could tell them that ${p.sex === 'f' ? 'she' : 'he'} ${didList(f)}.` : ''}`; },
-      options: (c, x) => { const { w } = c, f = friendOf(w, Number(x.who)), p = w.people[Number(x.who)], o = mine(w), fee = era(w, 95), road = era(w, o && holder(w, o, 'road') ? 10 : 60), s = coverOf(w).storm, m = patsy(w), T = (t: string) => sayC(w, t, p), short = (n: number) => (me(w).wealth < n ? 'You haven\'t got it.' : undefined);
-        return [opt('trust', T('Do nothing. {He} knows what to do'), f && s ? T(`${talkWord(wouldTalk(w, f, s))}.`) : ''), opt('see', T('Go and see {him} first'), 'It helps to be asked by somebody who came in person. If you\'re seen, they\'ll wonder why.', free(w, me(w)) ? undefined : 'Not from where you are.'), opt('lawyer', `Send a lawyer in as well: ${$(fee)}`, T('{He} won\'t have to say much. But everybody will know who pays for a lawyer like that.'), short(fee)), opt('south', `Put ${T('{him}')} on a train tonight: ${$(road)}`, T('Nobody can ask {him} anything there. You\'ll do without {him} until the summer, and whoever leans on {him} will feel it.'), short(road)),
-          ...(m ? [opt('man', `Have ${nm(m)} say that it was ${m.sex === 'f' ? 'her' : 'his'} idea`, `A year inside, for something that ${m.sex === 'f' ? 'she' : 'he'} never did. ${T('{n} is out of it for good.')}`)] : []), opt('up', T('Give {him} up'), 'They\'ll be pleased, and go home a week sooner. The others will be watching.')]; }, auto: () => 'trust',
-      resolve: (c, x, k) => {
-        const { w, rng } = c, s = coverOf(w).storm, f = friendOf(w, Number(x.who)), p = w.people[Number(x.who)], o = mine(w), T = (t: string) => sayC(w, t, p); if (!s || !f) return 'They\'d changed the day, and then they\'d changed their minds.'; s.ready = k as Turn;
-        if (k === 'trust') return T('You didn\'t ring. {He}\'d have wondered why you had.');
-        if (k === 'see') { if (rng.chance(0.18)) { s.doubt += 18; return T('You walked round the lake with {him}, twice. On the second time there was a man there feeding ducks, with nothing in his bag.'); } return T('You sat in {his} kitchen. You didn\'t tell {him} what to say. You asked about {his} children, by name.'); }
-        if (k === 'lawyer') { pay(w, -era(w, 95), `a lawyer for ${nm(p)}`); return T('He\'s got silver hair and a watch chain. {n} has never stood next to anybody like that. {He}\'s had {his} shoes mended.'); }
-        if (k === 'south') { pay(w, -era(w, o && holder(w, o, 'road') ? 10 : 60), `a railway ticket for ${nm(p)}`); f.south = w.day + 230; f.load = lim(f.load - 20); return T('{He} took one suitcase, and the cat. {He} waved from the wrong window.'); }
-        if (k === 'man') { const m = patsy(w); if (m) { jail(c, m, 1, 'something that he says was his idea'.replace('he', m.sex === 'f' ? 'she' : 'he').replace('his', m.sex === 'f' ? 'her' : 'his')); remember(w, m.id, me(w).id, { kind: rng.chance(0.75) ? 'debt' : 'slight', act: 'v2_cover_took_it', w: 16 }); f.did = []; f.load = lim(f.load - 45); f.warm = lim(f.warm + 20); say(s, w, `${nm(m)} said that it had all been ${m.sex === 'f' ? 'her' : 'his'} idea, and that ${T('{n}')} had never known.`); return `${nm(m)} asked what to wear. ${m.sex === 'f' ? 'She' : 'He'} practised it on the way there. ${m.sex === 'f' ? 'She' : 'He'} was so good at it that the stenographer stopped typing.`; } return 'There wasn\'t anybody to ask.'; }
-        const seat = seatIn(w, f.seat); if (seat?.holder === f.id) vacate(c, seat, 'removed'); fall(c, f, 'given'); jail(c, p, 1.5, 'helping somebody whom nobody could name'); remember(w, p.id, me(w).id, { kind: 'betrayal', act: 'v2_cover_gave', w: 30 }); for (const q of friends(w)) { q.warm = lim(q.warm - 14); q.load = lim(q.load + 6); } s.doubt = Math.max(0, s.doubt - 25); s.of--; known(w, o, 0, -5); say(s, w, `${nm(p)} was given to them, with a ribbon on.`); return T('Somebody left a folder on their step. It was about {n}, and it was all true. {He} saw you across the street when they brought {him} out, and {he} didn\'t say anything. {He} only looked at you for as long as {he} could.');
-      },
-    },
-    v2_storm_over: {
-      title: (_c, x) => (Number(x.broke) ? 'It has come through' : Number(x.n) ? 'It has stopped raining' : 'Not a drop'),
-      text: (c, x) => { const { w } = c, by = w.people[Number(x.by)]; return Number(x.broke) ? `${nm(by)} has enough. There's a chart on the wall downtown, with string on it, and all of the string goes to one name. It's spelt correctly.\n\n${mine(w) && leads(w, mine(w)) ? 'It\'s a case now, with a number, and everybody who talked is a witness in it.' : 'They\'re on their way up the stairs.'}` : `${nm(by)} has gone back to where ${by.sex === 'f' ? 'she' : 'he'} came from, with ${by.sex === 'f' ? 'her' : 'his'} coloured pins. ${Number(x.n) ? 'They got a few names out of it, and none of them was the one that they\'d come for.' : 'Nobody told them anything. The room downtown is a shoe shop now.'}${Number(x.left) ? ' The ones who stood through it with you will be better for it. They know that they can.' : ''}`; },
-      options: () => [opt('ok', 'Open a window')], resolve: () => undefined,
-    },
-  });
+/** The week that it is, and whoever has been sent for. */
+class Weather extends Live<{ s: StormV2; f: FriendV2 }> {
+  constructor(id: string, def: LiveDef<{ s: StormV2; f: FriendV2 }>) { super(id, { ...SKY, waits: null, ...def }); }
+  protected matter(st: Stage) { const s = st.w.v2?.cover?.storm, f = friendOf(st.w, st.n('who')); return s && f ? { s, f } : undefined; }
+  protected get over() { return { words: 'They\'d changed the day, and then they\'d changed their minds.' }; }
 }
+/** News of the sky, with something to do with the hands. */
+class Forecast extends Notice {
+  options(c: Ctx, x: Cast) { return super.options(c, x).map((o) => ({ ...o, hint: 'Everybody who\'s in your umbrella is on the page about the law.' })); }
+}
+const SKY = { stamp: 'THE STORM', art: 'paper' } as const;
+const anybody = () => new PersonPart({ age: [0, 130], anywhere: true });
+
+const WEATHER = [
+  new Forecast('v2_clouds', {
+    ...SKY,
+    cast: { who: anybody() },
+    title: (s) => anew(s.c, 'cv:clouds', ['It smells like rain', 'Somebody has bought a filing cabinet', 'A new broom']),
+    words: (s) => { const { w, c } = s, p = s.p('who')!, q = coverOf(w).clouds, xs = friends(w).filter((f) => f.did.length).sort((a, b) => b.load - a.load)[0], who = xs && w.people[xs.id]; return `${q?.why ?? ''} ${sayC(w, anew(c, 'cv:cloudst', ['{n} has been given a room downtown with no name on the door, and four young men who don\'t drink.', 'They\'ve asked {n} to look into it, and {n} has asked for a bigger table.', '{n} was seen buying a box of coloured pins, and a map.']), p)} It isn't about anything that you did. It's about who was looking the other way.\n\nYou've got a month or two before the first of them is sent for.${who ? ` If it were up to you to worry about somebody, it'd be ${nm(who)}.` : ''}`; },
+    ok: 'Get out your address book',
+    chosen: () => 'You\'ve written the names on the back of a menu. Take the weight off the ones who are bending. Nobody ever mends a roof when it\'s dry.',
+  }),
+
+  new Weather('v2_storm', {
+    cast: { who: anybody(), by: anybody() },
+    title: (s) => sayC(s.w, anew(s.c, 'cv:storm', ['On Thursday they\'ll see {f}', '{f} has had a letter', 'They\'ve sent for {f}', 'It\'s {f}\'s turn']), s.p('who')!),
+    words: ({ w, c, ...st }, { s, f }) => { const p = w.people[f.id], by = w.people[Number(st.x.by)], was = s.lines[s.lines.length - 1]; return `${was ? `${was.t}\n\n` : ''}${sayC(w, anew(c, 'cv:stormt', [`{n} is next. It's a small room with a big table, and ${nm(by)} sits with ${by.sex === 'f' ? 'her' : 'his'} back to the window.`, `A letter came for {n}, with a time on it. It said that it was only a conversation.`, `Two of ${nm(by)}'s young men stopped {n} outside a bakery, and were very polite, and said Thursday.`]), p)}${f.did.length ? ` ${p.sex === 'f' ? 'She' : 'He'} could tell them that ${p.sex === 'f' ? 'she' : 'he'} ${didList(f)}.` : ''}`; },
+    choices: ({ w }, { s, f }) => { const p = w.people[f.id], o = mine(w), fee = era(w, 95), road = era(w, o && holder(w, o, 'road') ? 10 : 60), m = patsy(w), T = (t: string) => sayC(w, t, p), short = (n: number) => (me(w).wealth < n ? 'You haven\'t got it.' : undefined);
+      return [opt('trust', T('Do nothing. {He} knows what to do'), T(`${talkWord(wouldTalk(w, f, s))}.`)), opt('see', T('Go and see {him} first'), 'It helps to be asked by somebody who came in person. If you\'re seen, they\'ll wonder why.', free(w, me(w)) ? undefined : 'Not from where you are.'), opt('lawyer', `Send a lawyer in as well: ${$(fee)}`, T('{He} won\'t have to say much. But everybody will know who pays for a lawyer like that.'), short(fee)), opt('south', `Put ${T('{him}')} on a train tonight: ${$(road)}`, T('Nobody can ask {him} anything there. You\'ll do without {him} until the summer, and whoever leans on {him} will feel it.'), short(road)),
+        ...(m ? [opt('man', `Have ${nm(m)} say that it was ${m.sex === 'f' ? 'her' : 'his'} idea`, `A year inside, for something that ${m.sex === 'f' ? 'she' : 'he'} never did. ${T('{n} is out of it for good.')}`)] : []), opt('up', T('Give {him} up'), 'They\'ll be pleased, and go home a week sooner. The others will be watching.')]; },
+    auto: 'trust',
+    chosen: ({ w, c, rng }, { s, f }, k) => {
+      const p = w.people[f.id], o = mine(w), T = (t: string) => sayC(w, t, p); s.ready = k as Turn;
+      if (k === 'trust') return T('You didn\'t ring. {He}\'d have wondered why you had.');
+      if (k === 'see') { if (rng.chance(0.18)) { s.doubt += 18; return T('You walked round the lake with {him}, twice. On the second time there was a man there feeding ducks, with nothing in his bag.'); } return T('You sat in {his} kitchen. You didn\'t tell {him} what to say. You asked about {his} children, by name.'); }
+      if (k === 'lawyer') { pay(w, -era(w, 95), `a lawyer for ${nm(p)}`); return T('He\'s got silver hair and a watch chain. {n} has never stood next to anybody like that. {He}\'s had {his} shoes mended.'); }
+      if (k === 'south') { pay(w, -era(w, o && holder(w, o, 'road') ? 10 : 60), `a railway ticket for ${nm(p)}`); f.south = w.day + 230; f.load = lim(f.load - 20); return T('{He} took one suitcase, and the cat. {He} waved from the wrong window.'); }
+      if (k === 'man') { const m = patsy(w); if (m) { jail(c, m, 1, 'something that he says was his idea'.replace('he', m.sex === 'f' ? 'she' : 'he').replace('his', m.sex === 'f' ? 'her' : 'his')); remember(w, m.id, me(w).id, { kind: rng.chance(0.75) ? 'debt' : 'slight', act: 'v2_cover_took_it', w: 16 }); f.did = []; f.load = lim(f.load - 45); f.warm = lim(f.warm + 20); say(s, w, `${nm(m)} said that it had all been ${m.sex === 'f' ? 'her' : 'his'} idea, and that ${T('{n}')} had never known.`); return `${nm(m)} asked what to wear. ${m.sex === 'f' ? 'She' : 'He'} practised it on the way there. ${m.sex === 'f' ? 'She' : 'He'} was so good at it that the stenographer stopped typing.`; } return 'There wasn\'t anybody to ask.'; }
+      const seat = seatIn(w, f.seat); if (seat?.holder === f.id) vacate(c, seat, 'removed'); fall(c, f, 'given'); jail(c, p, 1.5, 'helping somebody whom nobody could name'); remember(w, p.id, me(w).id, { kind: 'betrayal', act: 'v2_cover_gave', w: 30 }); for (const q of friends(w)) { q.warm = lim(q.warm - 14); q.load = lim(q.load + 6); } s.doubt = Math.max(0, s.doubt - 25); s.of--; known(w, o, 0, -5); say(s, w, `${nm(p)} was given to them, with a ribbon on.`); return T('Somebody left a folder on their step. It was about {n}, and it was all true. {He} saw you across the street when they brought {him} out, and {he} didn\'t say anything. {He} only looked at you for as long as {he} could.');
+    },
+  }),
+
+  new Notice('v2_storm_over', {
+    ...SKY,
+    cast: { by: anybody() },
+    title: (s) => (s.n('broke') ? 'It has come through' : s.n('n') ? 'It has stopped raining' : 'Not a drop'),
+    words: (s) => { const { w, x } = s, by = w.people[Number(x.by)]; return Number(x.broke) ? `${nm(by)} has enough. There's a chart on the wall downtown, with string on it, and all of the string goes to one name. It's spelt correctly.\n\n${mine(w) && leads(w, mine(w)) ? 'It\'s a case now, with a number, and everybody who talked is a witness in it.' : 'They\'re on their way up the stairs.'}` : `${nm(by)} has gone back to where ${by.sex === 'f' ? 'she' : 'he'} came from, with ${by.sex === 'f' ? 'her' : 'his'} coloured pins. ${Number(x.n) ? 'They got a few names out of it, and none of them was the one that they\'d come for.' : 'Nobody told them anything. The room downtown is a shoe shop now.'}${Number(x.left) ? ' The ones who stood through it with you will be better for it. They know that they can.' : ''}`; },
+    ok: 'Open a window',
+  }),
+];
+export const wireStorm = () => director.add(...WEATHER);

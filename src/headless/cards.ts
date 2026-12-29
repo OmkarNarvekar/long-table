@@ -23,9 +23,9 @@ import { Close } from '../sim/directors/close';
 import { Later, personForms, PersonPart } from '../sim/directors/parts';
 import { age, isAlive, isInside, isJailed, P, remember, siblings, type Ctx } from '../sim/world';
 import type { Person } from '../sim/types';
+import { MORE_LINES } from '../sim/text';
 import { lint, report, type Slips } from './slips';
 import { INSIDE_CARDS } from '../sim/cards/inside';
-import { MEMORIES } from '../sim/v2/data/memories';
 import { audit, FEM, MASC, MEN, WOMEN } from './truth';
 
 const seed = Number(process.argv[2] ?? 4242), tries = Number(process.argv[3] ?? 8), only = (process.argv[4] ?? '').split(','), mode = process.argv[5] ?? '';
@@ -37,8 +37,8 @@ const cards = director.names().map((n) => director.scene(n)).filter((s): s is Ca
 
 // ---------------------------------------------------------------- as written
 const lines = new Set([...readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../sim/text.ts'), 'utf8').matchAll(/^\s{4}([a-z_]+): /gm)].map((m) => m[1]));
-// the second edition keeps its memory lines beside its own table, which text.ts looks in for an act that it does not know
-if (mode === 'v2') for (const act of Object.keys(MEMORIES)) lines.add(act);
+// the second edition keeps its lines in a table of its own (v2/data/memories.ts)
+for (const k of Object.keys(MORE_LINES)) lines.add(k);
 const facts = new Set(FACTS.map((f) => f.name)), forms = new Set(personForms());
 const names = (w: When | undefined): string[] => (w === undefined || typeof w === 'function' ? [] : typeof w === 'string' ? [w] : w.flatMap(names));
 /** Lines looked at by hand: the "he" in them is somebody passing through, who is always a man. */

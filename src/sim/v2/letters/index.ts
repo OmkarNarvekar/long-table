@@ -1,6 +1,9 @@
 // The letters of the second edition, a line for each mechanic that has some. The live ones are beside their mechanic, and it adds them itself.
 import type { SceneCard } from '../../cards/scene';
+import { BAIL_LETTERS } from './bail';
 import { CHAIR_LETTERS } from './chairs';
+import { COURT_LETTERS } from './court';
+import { COVER_LETTERS } from './cover';
 import { CRAFT_LETTERS } from './craft';
 import { DAY_LETTERS } from './day';
 import { GANG_LETTERS } from './gangs';
@@ -17,7 +20,10 @@ import { TOWN_LETTERS } from './town';
 import { WAR_LETTERS } from './war';
 
 export const V2_LETTERS: readonly SceneCard[] = [
+  ...BAIL_LETTERS,
   ...CHAIR_LETTERS,
+  ...COURT_LETTERS,
+  ...COVER_LETTERS,
   ...CRAFT_LETTERS,
   ...DAY_LETTERS,
   ...GANG_LETTERS,
