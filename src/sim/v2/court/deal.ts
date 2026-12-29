@@ -46,9 +46,10 @@ function open(c: Ctx, d: DocketV2, cast: Cast, da: number): { f: Facts; s: CaseV
   const past = casesNow(w).past.length, weigh = matterOf(m).weighs(c, m), per = Math.max(3, 4 + law.grade + (past < 2 ? 1 : 0) + weigh.asks + Number(heard(d)));
   const s: CaseV2 = {
     id: nid(w), matter: m, scene: d.scene, f, day: w.day, law, nature: 'fair', notes: [], lines: [], papers: [], reasons: [], stage: 'before', round: 1, shut: [], pointed: false, fright: 0, nerve: 4,
-    left: per, per, hints: 1 + law.grade, jury: Math.max(1, Math.min(5, (past < 2 ? 3 : k.faced < 4 ? 2 : 1) + weigh.jury + Number(heard(d)))), broke: 0, tries: 0, wary: [],
+    left: per, per, hints: 1 + law.grade, jury: Math.max(1, Math.min(d.seated ? 6 : 5, (past < 2 ? 3 : k.faced < 4 ? 2 : 1) + weigh.jury + Number(heard(d)) + (d.seated ?? 0))), broke: 0, tries: 0, wary: [],
   };
   if (weigh.note) s.notes.push(weigh.note);
+  if (d.seated !== undefined) s.notes.push(d.seated > 0 ? 'You chose half of the jury yourself. Two or three of them have already nodded to you.' : 'You chose half of the jury yourself, and none of them has looked at you.');
   if (heard(d)) s.notes.push(`${nm(w.people[d.help!])} has had a word with somebody. The judge said good morning to you.`);
   return { f, s, k };
 }

@@ -10,6 +10,7 @@ import { makePerson } from '../../gen';
 import { age, bumpGen } from '../../world';
 import type { NewGameOpts } from '../../gen';
 import { acts, cap, era, free, isAlive, lim, me, mine, offer, pay, perform, raise, tell, v2, yearOf, zOf, type Ctx, type Part, type World } from '../kit';
+import { gameOf } from '../small';
 import { STAND } from './data/stand';
 import { starters } from './data/trades';
 import { arrive, envelopeMonth, ENVELOPE_CARDS } from './envelope';
@@ -54,7 +55,7 @@ function start(c: Ctx, o: NewGameOpts, year?: number) {
   const mother = makePerson(c, { sex: 'f', age: oldest + c.rng.int(19, 26), heritage: p.heritage, houseId: p.houseId, last: p.last, hood: p.hood, tier: 'full', role: 'homemaker' });
   for (const q of kin) { q.mother = mother.id; mother.children.push(q.id); }
   bumpGen(w);
-  v2(w).start = 'shop'; const h = v2(w).honest = fresh(w), s = open(c, c.rng.pick(starters(yearOf(w.day))).key, p.hood); p.wealth = era(w, 130);
+  v2(w).start = 'shop'; gameOf(w).quiet = w.day + 1; /* nobody asks somebody like this to climb over a wall */ const h = v2(w).honest = fresh(w), s = open(c, c.rng.pick(starters(yearOf(w.day))).key, p.hood); p.wealth = era(w, 130);
   h.loan = { owed: era(w, 620), pays: era(w, 14), since: w.day, missed: 0 }; invite(c); raise(c, 'v2_h_begin', { shop: s.id }, true);
 }
 const BEGIN = new Card('v2_h_begin', {
