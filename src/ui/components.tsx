@@ -7,7 +7,7 @@ import { HOODS } from '../sim/data/places';
 
 // ---------------------------------------------------------------- navigation
 
-export type Screen = 'house' | 'board' | 'dossier' | 'city' | 'rackets' | 'family' | 'work' | 'seats' | 'law' | 'war' | 'yard' | 'threads' | 'ledger' | 'chronicle' | 'backroom' | 'mywars' | 'shop' | 'books' | 'day' | 'chairs' | 'outfits' | 'town' | 'own';
+export type Screen = 'house' | 'board' | 'dossier' | 'city' | 'rackets' | 'family' | 'work' | 'seats' | 'law' | 'war' | 'yard' | 'threads' | 'ledger' | 'chronicle' | 'backroom' | 'mywars' | 'shop' | 'books' | 'practice' | 'day' | 'chairs' | 'outfits' | 'town' | 'own';
 /** The story of something the player just did, shown as a letter in the middle of the page. */
 export interface StoryLetter { title: string; text: string; art?: string; stamp?: string }
 export interface Nav { screen: Screen; person?: number; /** `at` says where on the page the link leads, by the names of a tab, a fold, or both: see `useSpot` */ go: (s: Screen, person?: number, at?: string[]) => void; spot?: string[]; toast: (msg: string) => void; refresh: () => void; tick: number; letter: (l: StoryLetter) => void; epilogue: () => void; /** opens the file on a big score */ score: (job: number) => void;

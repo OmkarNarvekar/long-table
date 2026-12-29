@@ -18,10 +18,10 @@ type Forge = Extract<Any, { kind: 'forge' }>;
 type Send = (arg: unknown) => Promise<unknown>;
 const get = () => sim.query<Any | null>({ q: 'ext', page: 'booksdesk' });
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const Face = ({ p, mood, size, live }: { p?: PersonRef; mood?: Mood; size: number; live?: boolean }) => (p ? <Portrait p={mood && p.face ? { ...p, face: { ...p.face, mood } } : p} size={size} live={live} bare={live} /> : null);
+export const Face = ({ p, mood, size, live }: { p?: PersonRef; mood?: Mood; size: number; live?: boolean }) => (p ? <Portrait p={mood && p.face ? { ...p, face: { ...p.face, mood } } : p} size={size} live={live} bare={live} /> : null);
 
 /** Waits that a tap cuts short, and that stop when the page has gone. */
-class Pace {
+export class Pace {
   private next?: () => void; private gone = false; floor?: HTMLElement | null;
   wait(ms: number) { return new Promise<void>((done) => { if (this.gone || still()) { done(); return; } const end = () => { clearTimeout(t); this.next = undefined; done(); }, t = setTimeout(end, ms); this.next = end; }); }
   touch() { this.next?.(); }
@@ -112,7 +112,7 @@ function Verdict({ v, s }: { v: Evening; s: Said }) {
   return <p><b>{s.over ? 'There\'s too much' : 'It\'s short'}{gap}.</b> {typo(s.how === 'near' ? `There's nothing between “${a}” and “${b}”, so in the ${wk} it happened here.${who ? ` ${who.first} ${who.last} signed for it.` : ''}` : `In the ${wk} it happened somewhere between “${a}” and “${b}”.`)}</p>;
 }
 const Lamp = () => <svg viewBox="0 0 80 90"><path d="M22 34L30 10H50L58 34ZM40 34V74M22 82C22 76 30 74 40 74S58 76 58 82Z" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round" /><path d="M30 41L18 60M50 41L62 60M40 41" stroke="currentColor" strokeWidth="1.4" strokeDasharray="3 4" /></svg>;
-const Top = ({ title, sub, snd }: { title: string; sub: string; snd: ReactNode }) => <header className="ct-top bk-top"><div><b>{typo(cap(title))}</b><span>{typo(sub)}</span></div>{snd}</header>;
+export const Top = ({ title, sub, snd }: { title: string; sub: string; snd: ReactNode }) => <header className="ct-top bk-top"><div><b>{typo(cap(title))}</b><span>{typo(sub)}</span></div>{snd}</header>;
 
 function Names({ v, name, back, busy, snd }: { v: Evening; name: (n: number) => Promise<void>; back?: () => void; busy: boolean; snd: ReactNode }) {
   const [on, setOn] = useState<number>();

@@ -11,6 +11,7 @@ import { age, bumpGen, remember } from '../../world';
 import { CROOKED } from '../crooked';
 import { addPay } from '../openly';
 import { acts, era, free, isAlive, lim, me, mine, P, pay, raise, v2, yearOf, $, type Ctx, type Part, type World } from '../kit';
+import { gameOf } from '../small';
 import { DECK, SENT, wants, type BookCard } from './data/deck';
 import { press, sit } from './evening';
 import { asked, canLie, examiner, pressForge } from './forge';
@@ -55,7 +56,7 @@ function start(c: Ctx, o: NewGameOpts, year?: number) {
   // the ones who came over with him are his brothers and sisters, and their mother came too
   const kin = Object.values(w.people).filter((q) => isAlive(q) && q.houseId === p.houseId), mother = makePerson(c, { sex: 'f', age: Math.max(...kin.map((q) => age(w, q))) + rng.int(19, 26), heritage: p.heritage, houseId: p.houseId, last: p.last, hood: p.hood, tier: 'full', role: 'homemaker' });
   for (const q of kin) { q.mother = mother.id; mother.children.push(q.id); }
-  bumpGen(w); v2(w).start = 'books'; openDesk(c); raise(c, 'v2_b_begin', {}, true);
+  bumpGen(w); v2(w).start = 'books'; gameOf(w).quiet = w.day + 1; /* nobody asks somebody like this to climb over a wall */ openDesk(c); raise(c, 'v2_b_begin', {}, true);
 }
 /** The first box with something wrong in it comes in the second week, so that nobody has to wait to find out what this is. */
 function daily(c: Ctx) {
