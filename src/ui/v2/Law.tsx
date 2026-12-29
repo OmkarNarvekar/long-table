@@ -2,6 +2,7 @@
 import type { lawView } from '../../sim/v2/law';
 import { Hover, Loading, money, PersonLink, typo } from '../components';
 import { LawScreen } from '../screens/Law';
+import { Annex } from './annex/Annex';
 import { Docket } from './court/Docket';
 import { Acts, cap, Card, count, Gauge, Log, Tabs, usePage, useTab, W } from './bits';
 
@@ -27,6 +28,7 @@ export function V2Law() {
           <Acts list={v.benchActs} refs={r} art="alley" />
         </div></div>
         {v.court && <Docket v={v.court} refs={r} />}
+        {v.annex && <Annex v={v.annex} refs={r} />}
         {/* a job that was being got ready before they all moved to The Work */}
         {q && <>
         <div className="tab-label"><span><W k="quietjob">A QUIET JOB</W></span></div>
