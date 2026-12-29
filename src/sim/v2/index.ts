@@ -4,7 +4,8 @@ import { TRAITS } from '../data/traits';
 import { MORE_LINES } from '../text';
 import { MEMORIES } from './data/memories';
 import { extend, type Extension } from '../ext';
-import { registerSpecs, evOpt } from '../events';
+import { Live, Notice } from '../cards/live';
+import type { Stage } from '../cards/stage';
 import { director } from '../director';
 import { V2_LETTERS } from './letters';
 import type { CallCount } from '../viewtypes';
@@ -30,12 +31,19 @@ import { PARTS, brief, mayTake } from './parts';
 const pages: Record<string, NonNullable<Part['pages']>[string]> = {}, commands: Record<string, NonNullable<Part['commands']>[string]> = {};
 const each = (c: Ctx, on: 'day' | 'week' | 'quarter' | 'year') => { if (c.w.v2) for (const p of PARTS) p[on]?.(c); };
 
+// News that any part of the second edition has to give, and the once that somebody explains a thing. Whoever raises them writes them.
+const titled = (s: Stage) => String(s.x.title), written = (s: Stage) => String(s.x.text);
+const note = new Notice('v2_note', { stamp: 'A NOTE', art: 'paper', domain: 'notices', title: titled, words: written, ok: 'Put it away' });
+class Lesson extends Live<true> { protected matter(): true { return true; } }
+const lesson = new Lesson('v2_teach', {
+  stamp: 'A WORD', art: 'paper', waits: null, title: titled, words: written, auto: 'ok',
+  choices: () => [{ key: 'ok', label: 'I see' }, { key: 'skip', label: 'I\'ll work it out', hint: 'No more of these explanations.' }],
+  chosen: (s, _m, k) => { if (k === 'skip') s.w.v2!.taught.all = s.w.day; },
+});
+
 const second: Extension = {
   wire: () => {
-    registerSpecs({
-      v2_note: { title: (_c, x) => String(x.title), text: (_c, x) => String(x.text), options: () => [evOpt('ok', 'Put it away')], resolve: () => {} },
-      v2_teach: { title: (_c, x) => String(x.title), text: (_c, x) => String(x.text), options: () => [evOpt('ok', 'I see'), evOpt('skip', 'I\'ll work it out', 'No more of these explanations.')], resolve: (c, _x, k) => { if (k === 'skip') (c.w.v2!.taught.all = c.w.day); } },
-    }, { v2_note: 'notices' });
+    director.add(note, lesson);
     director.add(...V2_LETTERS);
     for (const p of PARTS) { p.wire?.(); Object.assign(pages, p.pages); Object.assign(commands, p.commands); }
   },
