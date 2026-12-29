@@ -43,7 +43,7 @@ export function NightCourt() {
   const shell = (x: ReactNode) => <div className="veil ct-veil"><section ref={root} tabIndex={-1} className="ct bk bn" role="dialog" aria-modal="true" aria-label={v.title} onClickCapture={() => { if (out < 99) skip.current?.(); }}>{x}</section></div>;
   if (v.stage === 'dawn') { const all = out >= v.men.length; return shell(
     <div className="bk-floor bn-dawn">{top('In the morning', `${v.hood}, ${v.year}`)}
-      <div className="bk-scroll">{v.men.slice(0, Math.min(out, v.men.length)).map((m) => <div key={m.id} className={`bn-end ${m.end?.k}`}><Face p={r[m.id]} mood={m.mood} size={92} /><div><b>{r[m.id]?.first} {r[m.id]?.last}</b><span className="stamp">{m.end?.k === 'home' ? 'Home' : m.end?.k === 'talked' ? 'Talked' : 'Held'}</span><p>{typo(m.end?.t ?? '')}</p></div></div>)}</div>
+      <div className="bk-scroll">{v.men.slice(0, Math.min(out, v.men.length)).map((m) => <div key={m.id} className={`bn-end is-${m.end?.k}`}><Face p={r[m.id]} mood={m.mood} size={92} /><div><b>{r[m.id]?.first} {r[m.id]?.last}</b><span className="stamp">{m.end?.k === 'home' ? 'Home' : m.end?.k === 'talked' ? 'Talked' : 'Held'}</span><p>{typo(m.end?.t ?? '')}</p></div></div>)}</div>
       {all && <div className="bk-foot"><p className="bn-sum">{tally(v)}</p><button className="ct-go" disabled={busy} onClick={() => void home()}>Go home yourself</button></div>}
     </div>); }
   const none = v.left < 1, away = !!man.out, him = p?.sex === 'f' ? 'her' : 'him', TABS = [['sheet', 'The sheet'], ['word', `Talk to ${him}`], ['bond', 'Bail'], ...(v.help.length ? [['friend', 'A friend']] : [])] as [typeof tab, string][], at = tab === 'friend' && !v.help.length ? 'sheet' : tab, lender = man.ways.find((x) => x.id === lend);
