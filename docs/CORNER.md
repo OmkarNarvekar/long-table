@@ -20,6 +20,8 @@ Buildups for each racket and venue are in `sim/data/ladders.ts`. Staff have no c
 
 **Usual manner** (`sim/manner.ts`, `sim/gather/auto.ts`): warm, open-handed, careful, hard or all business. It plays an evening or the table for him. `NEVER` in `manner.ts` lists what it won't do for him.
 
-**Not saying it twice** (`sim/again.ts`): `anew(c, key, list)` picks a line that hasn't been used lately, and `ALSO` gives other titles to the stories that come round most. Use it for any letter a player will see more than twice.
+**What kind of story it is** (`corner/formulas.ts`). A story at the table that is about somebody else (a son, a daughter's young man) names its formula: `Plea`, `Against`, `Slipping`, `Match`, `Behind`, `Arrival`. The formula finds a real relative of the one who is asking, says what makes sense, and settles who remembers it and what becomes of them. A name is a real person, who can be looked up from "Who's in this" and will remember a favour. Where nobody fits, a story marked `passing` is told about somebody without a name, and says where they are going, so that nobody looks for them. A new story with a relative in it needs a formula, or `npm run check:corner` fails.
+
+**Not saying it twice** (`sim/again.ts`): `anew(c, key, list)` picks a line that hasn't been used lately. Use it for any letter a player will see more than twice.
 
 To add somebody who comes to the table: an entry in `CASES` (or `NEEDS`, `CATCHES`, `QUARRELS`). An angle: `ANGLES` in `money.ts`. A regular: `REGS` in `places.ts`. A dream: `DREAMS` in `life.ts`. Check: `npm run check:corner`, which reads every one of them, presses the whole page for six years and tests the promises (nobody leaves unannounced, no letter without an answer).

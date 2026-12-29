@@ -49,7 +49,7 @@ const theWar = letter('war', {
         { ends: '[a capo over him? Your capo|The boss] grunted, and said he would remember it, and slapped your face lightly, twice.' },
       ],
     },
-    hide: { if: asMan, say: `"Sleep somewhere else for a while."`, hint: 'Safer. Harder to do anything.', does: [(s: Stage) => { s.you.hiding = s.w.day + 60; }], ends: 'You moved into a room over a bakery, with a cot, a hot plate, and a picture of the Pope. Your mother brings food on Sundays and tells you about your cousins.' },
+    hide: { if: asMan, say: `"Sleep somewhere else for a while."`, hint: 'Safer. Harder to do anything.', does: [(s: Stage) => { s.you.hiding = s.w.day + 60; }], ends: 'You moved into a room over a bakery, with a cot, a hot plate, and a picture of the Pope. [a mother living? Your mother|The baker\'s wife] brings food on Sundays and tells you about [a mother living? your cousins|hers].' },
   },
   auto: 'hit',
   choice: (s) => (isBoss(s.w) ? 'hit' : 'ok'),

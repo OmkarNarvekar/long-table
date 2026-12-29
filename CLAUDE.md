@@ -7,7 +7,7 @@ A browser crime-dynasty game (Crusader Kings style, Puzo in tone), 1920 to 2019,
 ## Finding things without reading the repo
 
 - `docs/FILEMAP.md` lists every file with its size and a one-line purpose. Use `grep -n -i <word> docs/FILEMAP.md`, then read only the range you need. After adding or moving files, run `node scripts/filemap.mjs`.
-- `docs/HANDOFF.md` has step-by-step recipes for the usual additions (job, storylet, thread arc, letter, dossier action, screen, cheat, remembered act, check) and the state of play. Read only the recipe you need.
+- `docs/HANDOFF.md` has step-by-step recipes for the usual additions (job, letter, thread arc, dossier action, screen, cheat, remembered act, check) and the state of play. Read only the recipe you need.
 - Do not open `src/sim/data/` (about 51k words of content tables), `dist/`, `package-lock.json` or `src/headless/` unless the task is about them.
 
 ## Commands
@@ -31,13 +31,11 @@ Do not run the whole battery or repeat runs. After a change: `npx tsc -p .` and 
 
 **Time** is `sim/tick.ts`. Most decisions land monthly: life and marriage, then every person `think`s (`mind.ts`) in a shuffled order, then schemes, secrets, rumours, memory fading, hostility and feuds, then `layerTwoMonthly` and `layerThreeMonthly` (`layers.ts` holds the hooks for the systems built on the people engine: the street, outfits and wars, then the law, jobs and letters), with quarterly and yearly passes. The Director (`sim/director/`) chooses and paces the letters.
 
-**Letters are how a decision reaches the player.** `raise(c, kind, ctx)` (`events.ts`) opens a letter from an `EventSpec` (title, text, options, `auto` for the autopilot, `resolve`). The core `SPECS` live in `events.ts`; `wire.ts` adds the rest once at startup with `registerSpecs`: `letters.ts`, `eraletters.ts`, `warletters.ts`, `paths.ts`, then the storylets (`stories/`) and the thread beat (`threads/`).
+**Letters are how a decision reaches the player.** `raise(c, kind, ctx)` (`events.ts`) brings one by name, and the Director delivers it. Nearly all are cards (`sim/cards/`, a folder for each subject): one object with the cast, words, answers, results and endings, built on a formula (`cards/formula.ts`: a plea, a quarrel, an order) that its kind of story shares. The rest are windows (`directors/window.ts`, registered with `registerSpecs`): letters whose answers a mechanic works out as they are read. Write new ones as cards: "A letter as a card" in docs/HANDOFF.md, and `docs/CARDS.md`. Checks: `npm run check:cards`, `npm run check:letters`.
 
-**The Director's core stays lean.** `src/sim/director/` names no letter, rank or mechanic and imports nothing that does (`npm run check:letters` fails otherwise). Each mechanic is a sub-director, a set of scenes, parts or facts that plugs in from outside: read "The Director, and who works for it" in docs/HANDOFF.md.
+**The Director's core stays lean.** `src/sim/director/` asks its sub-directors what they have, takes what suits the story best (`chooser.ts`, `arc.ts`), picks the day and hands over. It names no letter, rank or mechanic and imports nothing that does (`npm run check:letters` fails otherwise). Each mechanic is a sub-director, a set of scenes, parts or facts that plugs in from outside: read "The Director, and who works for it" in docs/HANDOFF.md.
 
-**Letters are moving to cards.** A card (`sim/cards/`) is one letter in one object: cast, words, answers, results, endings. The family's have moved (`sim/cards/family/`, `sim/directors/family.ts`); write new family letters there, and read "A letter as a card" in docs/HANDOFF.md first. Check: `npm run check:cards`.
-
-**Two kinds of story content.** Storylets (`sim/stories/*.ts`, shape `Story` in `stories/kit.ts`) are one-off scenes that get a chance each month. Threads (`sim/threads/`, shape `Arc` in `threads/kit.ts`, state in `w.threads`) run for months through stages, and each turn raises a `thread_beat` letter. `ladder.ts` holds the oath and the race; the others are rivalry, skirmish, bond, vendetta, plan and courting.
+**Two kinds of story content.** Small scenes are cards with `every` and `weight`, and get a chance each month (`directors/subjects.ts`). Threads (`sim/threads/`, shape `Arc` in `threads/kit.ts`, state in `w.threads`) run for months through stages, and each turn raises a `thread_beat` letter. `ladder.ts` holds the oath and the race; the others are rivalry, skirmish, bond, vendetta, plan and courting.
 
 **Acts leave memories, and memories drive the AI.** `acts.ts` (`slap`, `beating`, `murder`, `doFavour`) writes weighted memories (`remember` in `world.ts`). `hatredOf` reads them and `mind.ts` turns hatred into plots (a beating above 25, a murder above 45), feuds and wars. So anything that writes a wound or humiliation memory moves violence across the whole city. Story AI quarrels must use `scuffle` (`threads/rivalry.ts`), never `slap` or `beating`. Every remembered `act` needs a line in `memoryLine` (`text.ts`); `npm run check:memories` fails without it.
 

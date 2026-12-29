@@ -56,6 +56,7 @@ for (const card of cards) {
       if (!(parts[u.key] instanceof Later) && !there(u.key, [...under, ...u.under])) fail(`${id}, ${at}: it names {${u.key}}, who may not be there, without asking`);
     }
   };
+  if (def.every !== undefined && (def.mood === undefined || def.size === undefined)) fail(`${id}: it doesn't say how it feels ("mood") and how loud it is ("size"), so the Director can't weigh it`);
   /** What the words take for granted about the player has to be asked for: by the card (`needs`), or where it is said. A step that is a function has asked for itself. */
   const granted = (at: string, line: string, under: string[], asked: boolean) => {
     if (asked) return;
@@ -113,7 +114,7 @@ if (existsSync(here)) for (const file of readdirSync(here).filter((n) => n.endsW
 const ties: Record<string, Record<string, number>> = {};
 const slips: Slips = new Map(), told = new Map<string, number>(), heard = new Map<string, Set<string>>(), given = new Map<string, Set<string>>(), off: Record<string, number> = {};
 ears.refused = (_w, k, n) => { for (const x of n) off[`${k}: ${x}`] = (off[`${k}: ${x}`] ?? 0) + 1; };
-const YEARS: Record<string, number[]> = { quick: [1927], eras: [1927, 1931, 1937, 1943, 1949, 1953, 1965, 1970, 1977, 1983, 1988, 1997, 2008, 2014] };
+const YEARS: Record<string, number[]> = { quick: [1927], eras: [1927, 1931, 1933, 1937, 1943, 1949, 1953, 1965, 1970, 1977, 1983, 1988, 1997, 2008, 2014] };
 for (const year of YEARS[mode] ?? [1926, 1948, 1975]) {
   const w = h.w!, c = h.c!, until = Math.round((year - 1920) * 365.25);
   w.player.auto = true; while (w.day < until) advanceDay(c); w.player.auto = false; w.pending = [];

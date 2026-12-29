@@ -1,5 +1,6 @@
 // The times, the first half: what each decade does to a family on its block, from gin in the bathtub to the house with a
 // lawn. Each happens at most once to a house, in its own years.
+import { die } from '../../life';
 import { NotePart, PersonPart, ReasonPart, SumPart } from '../../directors/parts';
 import { Close, RING } from '../../directors/close';
 import { civilians, crew, me, outfitOf, price } from '../../scenekit';
@@ -376,7 +377,7 @@ const veteran = era('veteran', 1946, 1952, {
       does: [known],
       goes: [
         { odds: 0.5, ends: `{man} found his own way, slowly: a job at the docks, a girl from the parish, a baby by the spring. He nods to you on the street. He has stopped walking at night.` },
-        { ends: `{man} went under a subway train in the spring. The coroner called it an accident. The men from his old company came to the funeral in their uniforms, and stood at the back, with their hats in their hands, and left before the lunch.` },
+        { does: [(s) => die(s.c, s.p('man')!, 'a subway train, late at night')], ends: `{man} went under a subway train. The coroner called it an accident. The men from his old company came to the funeral in their uniforms, and stood at the back, with their hats in their hands, and left before the lunch.` },
       ],
     },
   },

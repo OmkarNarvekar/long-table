@@ -101,7 +101,7 @@ const gripeMine = new CrewCard('gripe_mine', {
       goes: [{ when: aggrieved, does: [(s) => { s.x.out = askBoss(s.c, mineOf(s)!); }], ends: '{crewout}' }, { ends: SETTLED }],
     },
     talk: {
-      if: aggrieved, say: 'Say it to the other capos', hint: 'The ones who feel the same will feel it more. It may get back to {boss}.',
+      if: [aggrieved, 'capos in his outfit'], say: 'Say it to the other capos', hint: 'The ones who feel the same will feel it more. It may get back to {boss}.',
       goes: [{ when: aggrieved, does: [talk], ends: '{crewout}' }, { ends: SETTLED }],
     },
     quiet: {
