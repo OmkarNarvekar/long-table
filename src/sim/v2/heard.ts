@@ -68,7 +68,7 @@ export function jobMade(c: Ctx, job: Job) {
   // somebody who came with a story has said what he wants, and how he knows
   const told = !!job.spin?.heard, lose = loses(c, job), scenes = isScore(job) ? [] : scenesFor(c, job);
   work(w).faces[job.id] = { ...lose, by: by?.id, ...(told ? {} : { want: own ? undefined : anew(c, 'v2:want', WANTS).key, told: rng.int(0, TOLD.length - 1) }), scenes, seen: 0, cast: castScenes(c, job, { scenes, loser: lose.loser, by: by?.id }) };
-  tag(c, job);
+  if (!told) tag(c, job);
 }
 /** Nobody took it up. Somebody else may have, and then the street says who. */
 export function jobLapsed(c: Ctx, job: Job) { const f = work(c.w).faces[job.id]; gone(c, `${labelOf(job)}, ${c.w.hoods[job.hood]?.name ?? ''}`, job.hood, JOB[job.def].pay[1] * 0.6, f?.whose === 'nobody'); delete work(c.w).faces[job.id]; }

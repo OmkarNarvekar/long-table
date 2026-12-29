@@ -19,12 +19,12 @@ const chair = scene('work_chair', {
   answers: {
     chair: {
       is: 'take', say: `"Monday, you said?"`, hint: `The job goes on your board, and it should be easier than usual. {foe.outfit} won't like it.`,
-      does: [new OnBoard('what', { key: 'chair', label: 'Break up {what.place}, starting with the chair', blurb: `{foe.full} has {foe.his} lunch at {what.place}, in a red leather chair of {foe.his} own. {why} There's nobody on the door on a Monday.`, after: `Nobody has seen the chair since. {foe} was told to have {foe.his} lunch standing up.`, odds: 0.1 })],
+      does: [new OnBoard('what', { key: 'chair', label: 'A message for {foe}, at {what.place}', blurb: `{foe.full} has {foe.his} lunch at {what.place}, in a red leather chair of {foe.his} own. {why} There's nobody on the door on a Monday.`, after: `{foe} has had the red chair moved well away from the window, and has {foe.his} lunch in it with {foe.his} back to the wall.`, odds: 0.1 })],
       ends: `{who} described the chair to you again, in case there should be any mistake.`,
     },
     cushion: {
       is: 'refuse', say: `Send {foe.him} a cushion for it.`, hint: `Costs {cost}. {foe} will know what you mean, and so will everybody.`, cost: 'cost', does: [new Slight('foe', 'insulted', 6), new Standing(2)],
-      ends: `It was pink, with a tassel, and there was no name with it. {foe} had the whole kitchen lined up against the wall. Then {foe.he} had it thrown out. Then {foe.he} had it brought back in, because of {foe.his} spine.`,
+      ends: `It was pink, with a tassel, and there was no name with it. {foe} had everybody in the place lined up against the wall. Then {foe.he} had it thrown out. Then {foe.he} had it brought back in, because of {foe.his} spine.`,
     },
     eat: {
       is: 'refuse', say: `"Let {foe.him} eat."`, hint: `Free. No job.`, does: [new Name('honour', 1)],
@@ -64,17 +64,17 @@ const ladder = scene('work_ladder', {
     what: new Tip((d) => d.victim === 'civilian' && d.cat === 'muscle' && d.pace === 'quick'),
   },
   title: 'You were very thorough',
-  words: `{who.name} was outside for an hour before {who.he} knocked. You called on {who.him} yourself, {past.when}, and {who.he} would like to say, first of all, that you were very thorough. {kin.name}, who is {who.his} {kin.kin}, borrowed {who.his} good ladder in the spring, and forty dollars, and laughs when {who.he} asks for them. {who} wonders if you'd ask. {who.He} would like {kin.him} asked the way that you asked {who.him}.`,
+  words: `{who.name} was outside for an hour before {who.he} knocked. You called on {who.him} yourself, {past.when}, and {who.he} would like to say, first of all, that you were very thorough. {kin.name}, who is {who.his} {kin.kin}, borrowed {who.his} good ladder in the spring, and some money with it, and laughs when {who.he} asks for them. {who} wonders if you'd ask. {who.He} would like {kin.him} asked the way that you asked {who.him}.`,
   answers: {
     ask: {
       is: 'take', say: `"What sort of ladder?"`, hint: `The job goes on your board.`,
-      does: [new OnBoard('what', { key: 'ladder', label: 'Get a ladder back', blurb: `{kin.name} owes {who.name} a good ladder and forty dollars, and laughs about it. {who} has seen how you work, from close to, and asked for you by name.`, after: `The ladder was back by the morning. {who} has painted {who.his} name on it, on every rung.`, odds: 0.06 }, 'who', 'kin')],
+      does: [new OnBoard('what', { key: 'ladder', label: 'Get a ladder back', blurb: `{kin.name} owes {who.name} money, and a good ladder, and laughs about it. {who} has seen how you work, from close to, and asked for you by name.`, after: `The ladder was back by the morning. {who} has painted {who.his} name on it, on every rung.`, odds: 0.06 }, 'who', 'kin')],
       ends: `It's a wooden one, with twelve rungs. {who} asked if {who.he} could come along and hold your coat.`,
     },
     note: {
       is: 'take', say: `Send {kin} your card.`, hint: `Free. No job. It goes by your name for hardness. If {kin} laughs at that as well, you'll look a fool.`,
       goes: [
-        { odds: (s) => 0.35 + s.you.rep.menace * 0.006, does: [new Owes('who', 'favour', 5), new Dread('kin', 'threatened', 5)], ends: `You wrote "Ladder" on the back of it. It came home the same night, with forty dollars tied to the top rung, and a ham.` },
+        { odds: (s) => 0.35 + s.you.rep.menace * 0.006, does: [new Owes('who', 'favour', 5), new Dread('kin', 'threatened', 5)], ends: `You wrote "Ladder" on the back of it. It came home the same night, with the money tied to the top rung, and a ham.` },
         { does: [new Standing(-2)], ends: `You wrote "Ladder" on the back of it. {kin} has put it up behind the bar at his club, next to the one from the man who does the drains.` },
       ],
     },

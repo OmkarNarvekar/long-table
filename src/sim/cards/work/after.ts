@@ -184,7 +184,7 @@ const drawing = scene('work_drawing', {
 
 const fish = scene('work_fish', {
   mood: 'light', size: 0.3, every: 60, weight: 2.6, formula: EVENT,
-  cast: { job: new Did({ how: 'clean', like: shut }), man: new Neighbour({ age: [30, 78] }) },
+  cast: { job: new Did({ how: 'clean', like: (d, j) => shut(d, j) && inTheDark(d, j) }), man: new Neighbour({ age: [30, 78] }) },
   title: '{man} did it, says {man}',
   words: `Everybody knows who was behind {job}. It was {man.name}. {man.He} won't say so, but {man.he} won't say so in a very particular way, and {man.he} has started leaving tips. At the fish counter yesterday {man.he} told the whole queue how it would have been done, by somebody, if somebody had done it. {man.He} had the wrong door, and the wrong night, and there was a part with a rope. There wasn't any rope. The queue loved the rope.`,
   answers: {
@@ -229,7 +229,7 @@ const roof = scene('work_again', {
 
 const watchman = scene('work_watchman', {
   mood: 'light', size: 0.35, every: 72, weight: 3.2, formula: new Offer('who', 6),
-  cast: { job: new Did({ how: 'failed', like: shutPlace, days: 400, also: again }), who: new Neighbour({ sex: 'm', age: [44, 74] }), cost: askedFor(90) },
+  cast: { job: new Did({ how: 'failed', like: (d, j) => shutPlace(d, j) && inTheDark(d, j), days: 400, also: again }), who: new Neighbour({ sex: 'm', age: [44, 74] }), cost: askedFor(90) },
   title: 'The first ones who ever came',
   words: `{who.name} has the nights at {job.place}. He was there on the night when you came, {job.when}, and he has found out where you live. He isn't angry. He has been a watchman for nineteen years, and nobody had ever come before. He ran after you for two blocks, and he'd have gone on, but for his hip. Since then he has been thinking about where you went wrong, and he has made a list. He would want {cost} for the list, and for being at the other end of the building.`,
   answers: {
@@ -254,7 +254,7 @@ const blanket = scene('work_blanket', {
   mood: 'light', size: 0.35, every: 60, weight: 2.8, formula: new Offer('who', 4),
   cast: { job: new Did({ came: true, like: (d) => d.cat === 'theft' && !!d.cargo && !/^an? /.test(d.cargo) }), who: new Neighbour({ age: [18, 50] }), cost: askedFor(160), haul: new SumPart((_c, so) => Math.round(Number(so.cost ?? 100) * 1.8)) },
   title: 'You look like you know quality',
-  words: `{who.name} has stopped you in the street, because you look like somebody who knows quality. {who.He} has a load of {job.cargo}, round the corner, under a blanket. It fell off something, and {who.he} can't tell you what. You could tell {who.him} what. You took it yourself, {job.when}, and your own mark is still on the sacking. {who} wants {cost} for it, and {who.he} says that the blanket is extra.`,
+  words: `{who.name} has stopped you in the street, because you look like somebody who knows quality. {who.He} has a load of {job.cargo}, round the corner, under a blanket. It fell off something, and {who.he} can't tell you what. You could tell {who.him} what. You took it yourself, {job.when}, and it's still tied up with your string. {who} wants {cost} for it, and {who.he} says that the blanket is extra.`,
   answers: {
     buy: {
       is: 'take', say: `Buy it.`, hint: `Costs {cost}. You might sell it a second time for {haul}. It goes by your head for business.`, cost: 'cost',
@@ -264,8 +264,8 @@ const blanket = scene('work_blanket', {
       ],
     },
     mark: {
-      is: 'refuse', say: `Show {who.him} the mark on the sacking.`, hint: `Free. {who} will know who you are.`, does: [new Dread('who', 'threatened', 5), new Standing(1)],
-      ends: `{who} looked at the mark, and then at you, and then at the mark. {who.He} gave you the blanket.`,
+      is: 'refuse', say: `Undo the knot for {who.him}, with one hand.`, hint: `Free. {who} will know who you are.`, does: [new Dread('who', 'threatened', 5), new Standing(1)],
+      ends: `{who} looked at the string, and then at you, and then at the string. {who.He} gave you the blanket.`,
     },
     where: {
       is: 'refuse', say: `"Where did you get it?"`, hint: `Free.`, does: [new Esteem('who', 'listened', 2)],

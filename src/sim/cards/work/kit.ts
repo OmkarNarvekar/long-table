@@ -117,10 +117,10 @@ export class Tip extends Part {
 // ---- the people
 /** Nobody of the player's own: his mother isn't a woman he once called on about a debt. */
 export const stranger = (w: World, p: Person) => { const him = you(w); return p.id !== him.id && p.houseId !== him.houseId && !closeKin(w, him).includes(p); };
-/** Somebody who was on it with him. */
+/** Somebody who was on it with him, and isn't of his own house. */
 export class CrewOf extends PersonPart {
   constructor(private readonly job = 'job', want: AsksPerson = {}) { super({ age: [16, 120], ...want }); }
-  protected pool({ w }: Ctx, so: Cast) { return (jobBy(w, so[this.job])?.crew ?? []).map((id) => w.people[id]).filter((p) => !!p && p.outfitId === you(w).outfitId); }
+  protected pool({ w }: Ctx, so: Cast) { return (jobBy(w, so[this.job])?.crew ?? []).map((id) => w.people[id]).filter((p) => !!p && p.outfitId === you(w).outfitId && stranger(w, p)); }
   protected weigh() { return 1; }
 }
 /** Whoever it was done to, if it wasn't somebody of his own. */
