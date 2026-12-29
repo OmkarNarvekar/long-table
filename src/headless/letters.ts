@@ -32,13 +32,14 @@ const fail = (s: string) => { bad++; console.log(`FAIL ${s}`); };
 const LOOKED_AT: RegExp[] = [
   /^She'd been wondering what a person had to do/, /and she'd no idea s?he could spell/,   // the girl at the baker's, and a policeman's mother
   // the news: a good turn is about the one it was done for, and a wing belongs to whoever has it
-  / had (?:his|her) .+ (?:barred|out of the lockup|home)/, /under (?:his|her) wing/, / gave (?:his|her) .*work at/, / paid the doctor for (?:his|her) /, / gave (?:him|her) work/, / married .+ at /,
+  / had (?:his|her) .+ (?:barred|out of the lockup|home)/, /under (?:his|her) wing/, / gave (?:his|her) .*work at/, / paid the doctor for (?:his |her\b)/, / gave (?:him|her) work/, / married .+ at /,
   // scenes
   /asks? how (?:she|he) is/, /She is good, he says/, /very nice manners/, /put down the pot/, /which wobbles/, /in a fur collar/, /^(?:He|She) gets it\.|He gets it\./, /complains about her cooking/, /kissed .+ on both cheeks/, /told him twice/, /dusts the saints/, /run errands for the club, whistling/, /in one plain sentence/, /speaks a little English/, /in front of the whole family, so that/, /He will probably say yes/, /His people and yours have done business/,
   /to thank (?:him|her) in/, /looked at you for a long time when you told/, /^(?:He|She) is \d+\.$/,
   /hadn't come to ask you for that/, /come to ask if you'd mind/,
   /^He's rather good\./, /^He's taken up gardening\./,   // the man with the trombone, and the priest who bets
   // the table
+  /^She was more ashamed of him than of anything/, /moved to the docks\.$/, /bringing her coffee in the mornings/,
   /never cooked/, /out for bread on Tuesday/, /come and sit by it/, /her roof was dangerous/, /she has mentioned it again/, /scratching, and he's nineteen/, /in the side chapel/, /in a pawn shop between/, /travelled in linoleum/, /boy has come home without his shoes/, /He's in the Pacific/, /He's sold the television/, /two wills and another family/, /called you something else/, /ask if you've seen her/, /he's being tested/, /the little one's books/, /worst plumber|He's a plumber|your place on Monday|kissed the floor/,
 ];
 

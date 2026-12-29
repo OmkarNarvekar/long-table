@@ -160,7 +160,7 @@ for (const year of YEARS[mode] ?? [1926, 1948, 1975]) {
         for (const [k, part] of Object.entries(card.parts)) if (part instanceof Later && full[k] === undefined) full[k] = other(c, (q) => q.sex === (part.want.sex ?? x!.sex ?? q.sex))!.id;
         for (const { at, line, text } of card.everything(c, full)) {
           (heard.get(card.id) ?? heard.set(card.id, new Set()).get(card.id)!).add(line);
-          lint(slips, `${card.id} ${at}`, text);
+          if (!at.endsWith(' ledger')) lint(slips, `${card.id} ${at}`, text);   // a line in the ledger is half a sentence
           for (const f of audit(w, text, ids())) if (f.what !== 'gender') fail(`${card.id}, ${at}, told to ${p.outfitId === null ? 'nobody' : p.rank}: ${f.what}, ${f.why}: ${text.slice(0, 300)}`);
         }
         raise(c, card.id, x, true);
