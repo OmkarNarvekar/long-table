@@ -95,6 +95,20 @@ export class Kindness extends Formula {
   readonly ways: Record<string, readonly Does[]>;
   constructor(to: string, n = 8) { super(); this.ways = { give: [new Bond(to, 'was_there', n)], pass: [], hurt: [new Wound(to, 'not_there', n)] }; }
 }
+/** Somebody who counts for more than he does has sent for him, to have a look at him. */
+export class Summons extends Formula {
+  readonly name = 'being sent for';
+  readonly must = ['please', ['dare', 'cool']];
+  readonly ways: Record<string, readonly Does[]>;
+  constructor(by: string, n = 8) { super(); this.ways = { please: [new Esteem(by, 'stood_up', n)], dare: [new Esteem(by, 'stood_up', n * 1.8)], cool: [], offend: [new Slight(by, 'came_up_short', n)] }; }
+}
+/** He has done something to somebody, and they have come about it. */
+export class Reckoning extends Formula {
+  readonly name = 'a reckoning';
+  readonly must = [['own', 'pay'], ['deny', 'stand', 'run']];
+  readonly ways: Record<string, readonly Does[]>;
+  constructor(to: string, n = 12) { super(); this.ways = { own: [new Esteem(to, 'told_the_truth', n)], pay: [new Esteem(to, 'told_the_truth', n / 2)], deny: [new Slight(to, 'lied_to', n)], stand: [], run: [] }; }
+}
 /** Two who would marry. They have to be free to, for as long as it is open. */
 export class Pair extends Formula {
   readonly name = 'a match';

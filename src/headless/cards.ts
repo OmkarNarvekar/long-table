@@ -4,11 +4,13 @@
 //   as read: each is cast for many players over the years, everything that it could say to them is read (men and women, ranks and relatives,
 //     names with nobody behind them, sloppy prose), and one answer is given, in turn
 // Usage: npm run check:cards   (npx tsx src/headless/cards.ts [seed=4242] [tries=8] [the start of a name, or several] [quick|eras])
+// `v2`: the second edition's as well (its letters are read in a city of its own, and all of it is one word more: npx tsx src/headless/cards.ts 4242 8 v2_ v2)
 // `eras` goes through the whole century, for the letters that belong to one time in it
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SimHost } from '../sim/host';
+import { installV2 } from '../sim/v2';
 import { advanceDay } from '../sim/tick';
 import { ears } from '../sim/ears';
 import { raise, resolveDecision } from '../sim/events';
@@ -28,6 +30,7 @@ import { audit, FEM, MASC, MEN, WOMEN } from './truth';
 const seed = Number(process.argv[2] ?? 4242), tries = Number(process.argv[3] ?? 8), only = (process.argv[4] ?? '').split(','), mode = process.argv[5] ?? '';
 let bad = 0;
 const said = new Set<string>(), fail = (s: string) => { if (said.has(s)) return; said.add(s); bad++; console.log(`FAIL ${s}`); };
+if (mode === 'v2') installV2();
 const h = new SimHost(); h.newGame({ seed });
 const cards = director.names().map((n) => director.scene(n)).filter((s): s is Card => s instanceof Card && only.some((o) => s.id.startsWith(o)));
 
@@ -114,7 +117,7 @@ if (existsSync(here)) for (const file of readdirSync(here).filter((n) => n.endsW
 const ties: Record<string, Record<string, number>> = {};
 const slips: Slips = new Map(), told = new Map<string, number>(), heard = new Map<string, Set<string>>(), given = new Map<string, Set<string>>(), off: Record<string, number> = {};
 ears.refused = (_w, k, n) => { for (const x of n) off[`${k}: ${x}`] = (off[`${k}: ${x}`] ?? 0) + 1; };
-const YEARS: Record<string, number[]> = { quick: [1927], eras: [1927, 1931, 1933, 1937, 1943, 1949, 1953, 1965, 1970, 1977, 1983, 1988, 1997, 2008, 2014] };
+const YEARS: Record<string, number[]> = { quick: [1927], v2: [1923], eras: [1927, 1931, 1933, 1937, 1943, 1949, 1953, 1965, 1970, 1977, 1983, 1988, 1997, 2008, 2014] };
 for (const year of YEARS[mode] ?? [1926, 1948, 1975]) {
   const w = h.w!, c = h.c!, until = Math.round((year - 1920) * 365.25);
   w.player.auto = true; while (w.day < until) advanceDay(c); w.player.auto = false; w.pending = [];

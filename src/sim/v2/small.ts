@@ -155,34 +155,6 @@ function wire() {
         g.crate.stage = 2; return 'You put the straw back, neatly. Everybody swore on something. One of them swore on his mother, who is a great talker.';
       },
     },
-    v2_crate2: {
-      title: () => 'About that crate',
-      text: (c) => { const b = c.w.people[gameOf(c.w).crate!.owner]; return `${nm(b)} has worked it out. ${He(b)} didn't send anybody: ${he(b)} came ${him(b)}self, on foot, with a paper bag of figs, and sat down on your step in a two hundred dollar suit. "I'm not angry," ${he(b)} said. ${He(b)} ate a fig. "I was angry in the spring."`; },
-      options: (c) => [opt('own', '"It was us. What do we owe you?"', 'He came alone. That means something.'), opt('pay', `Put ${$(era(c.w, 300))} in his hand`, 'It is less than it was worth, and he knows that you know.', me(c.w).wealth < era(c.w, 300) ? 'You have not got it.' : undefined), opt('deny', '"What crate?"', 'He will look at you for a long time.')],
-      auto: () => 'own',
-      resolve: (c, _x, k) => {
-        const { w } = c, g = gameOf(w), b = w.people[g.crate!.owner], o = w.outfits[b.outfitId ?? -1], m = mine(w); g.crate!.stage = 3;
-        if (k === 'deny') { remember(w, b.id, me(w).id, { kind: 'slight', act: 'lied_to', w: 14 }); known(w, m, 4, -6); if (o) g.hunted = { by: o.id, due: w.day + 40 }; return 'He folded up the bag and put it in his pocket, and thanked you for the seat.'; }
-        if (k === 'pay') pay(w, -era(w, 300), 'for a crate'); known(w, m, 5, 6); remember(w, b.id, me(w).id, { kind: 'esteem', act: 'told_the_truth', w: 12 }); if (o) g.invited = { from: o.id, stage: 1, since: w.day };
-        return k === 'pay' ? 'He counted it, took half, and gave you back the other half with a fig on top.' : 'He said that you owed him one evening, some day. He didn\'t say which. He left the figs.';
-      },
-    },
-    // ---- somebody the outfit has robbed comes to collect
-    v2_hunted: {
-      title: () => 'There\'s a car at the end of the street',
-      text: (c, x) => { const o = c.w.outfits[X(x, 'by')], b = boss(c.w, o); return `It has been there since Sunday, and the men in it eat their lunch off the dashboard. They are ${o.name}. ${b ? `${nm(b)} is said to have asked how old you are, and to have laughed.` : ''} Your friends are taking turns at the window. {q}`.replace('{q}', 'Somebody will have to go out there.'); },
-      options: (c) => [opt('sorry', `Go out to them, with ${$(era(c.w, 120))} and an apology`, 'It costs you money and a red face.', me(c.w).wealth < era(c.w, 120) ? 'You haven\'t got it.' : undefined), opt('hide', 'Over the roofs, and stay with an aunt', 'Six weeks of somebody else\'s soup. They get bored.'), opt('stand', 'Sit on the step and look at them', 'If they get out of the car it will hurt. If they don\'t, everybody will know.'), opt('join', '"Who do I talk to about working for you?"', 'They may even be pleased.')],
-      auto: () => 'sorry',
-      resolve: (c, x, k) => {
-        const { w, rng } = c, g = gameOf(w), o = w.outfits[X(x, 'by')], m = mine(w), p = me(w); g.hunted = undefined;
-        if (k === 'sorry') { pay(w, -era(w, 120), 'an apology'); known(w, m, 2, 1); return 'The one at the wheel wiped his fingers first. He said that you had a nerve, and that he\'d had one too at your age, and to look after your knees.'; }
-        if (k === 'hide') { g.next = Math.max(g.next, w.day + 45); g.nerve = lim(g.nerve - 8); noise(w, m, 'jobs', -8); return 'It was cabbage, mostly. When you came back the car had gone. So had some of the looks you used to get.'; }
-        if (k === 'join') { g.invited = { from: o.id, stage: 2, since: w.day }; return 'They looked at each other. One of them moved a sandwich off the back seat. "Get in," he said. "He\'ll want to see this."'; }
-        const ok = rng.chance(0.45 + (skill(p, 'nerve') - 8) * 0.03);
-        known(w, m, 9, ok ? 9 : 3); if (ok) return 'You sat there from four until it was dark. Your friends came down one at a time and sat behind you. At nine the car started up. As it went by, the driver touched his hat.';
-        p.health = Math.max(g.chances > 0 ? 35 : 12, p.health - 30); if (g.chances) g.chances--; return 'They got out of the car. It wasn\'t personal, and they told you so while they did it. {n} pulled you in by the collar afterwards.'.replace('{n}', w.people[g.friends[0]?.id]?.first ?? 'The baker');
-      },
-    },
     // ---- the three things that make a gang
     v2_stranger: {
       title: (c) => anew(c, 'v2:str', ['Somebody you don\'t know', 'He\'s been standing there since noon', 'Is this the place?']),
@@ -280,7 +252,7 @@ function months(c: Ctx) {
   slips(c, g);
   const quiet = !w.pending.length && w.day - (g.trouble ?? -99) > (g.chances > 0 ? 40 : 24), t = monthsSince(w, w.player.started);
   const big = o && orgOf(w, o).tier;
-  if (g.hunted && g.hunted.due <= w.day && w.outfits[g.hunted.by] && !w.outfits[g.hunted.by].dissolved) { raise(c, 'v2_hunted', { by: g.hunted.by }); g.trouble = w.day; return; }
+  if (g.hunted && g.hunted.due <= w.day && w.outfits[g.hunted.by] && !w.outfits[g.hunted.by].dissolved) { const { by } = g.hunted, b = boss(w, w.outfits[by]); g.hunted = undefined; raise(c, 'v2_hunted', { by, ...(b ? { head: b.id } : {}) }); g.trouble = w.day; return; }
   if (!quiet) return;
   const turn = () => { g.trouble = w.day; };
   if (!g.collector && t > 1.5 && (o || t > 5) && leads(w, o)) {
@@ -289,7 +261,7 @@ function months(c: Ctx) {
     h.head = man.id; bumpGen(w); raise(c, 'v2_collector', { who: man.id, from: from.id, truth }); return turn();
   }
   if (!g.crate && g.nights >= 4 && leads(w, o)) { const from = rng.pick(orgs(w, 1)), who = members(w, from).filter((q) => q.rank === 'capo' || q.rank === 'boss' || q.rank === 'consigliere'); if (who.length) { raise(c, 'v2_crate', { who: rng.pick(who).id, from: from.id, what: rng.pick(CRATE) }); return turn(); } }
-  if (g.crate?.stage === 2 && w.day - g.crate.found > 150 && isAlive(w.people[g.crate.owner])) { raise(c, 'v2_crate2', {}); return turn(); }
+  if (g.crate?.stage === 2 && w.day - g.crate.found > 150 && isAlive(w.people[g.crate.owner])) { raise(c, 'v2_crate2', { who: g.crate.owner }); return turn(); }
   if (leads(w, o) && big === 4) {
     const gg = (g.gang ??= {}); if (cred(orgOf(w, o!)) >= 15) gg.name = true; if (venuesOf(w, o!).length) gg.place = true;
     if (gg.place && gg.stranger && gg.name && !gg.night && members(w, o!).length >= 5) { raise(c, 'v2_gangnight', {}, true); return turn(); }

@@ -1,6 +1,6 @@
 # Writing a letter as a card
 
-Every letter is a card, but for the ones that are a window on a mechanic's own live choices (`directors/window.ts`). Read this, then the examples. The examples are `src/sim/cards/street/shops.ts` (`merchant_loan`, `boys`), `src/sim/cards/table/partners.ts` and `src/sim/cards/family/house.ts` (`brother_debt`, `anniversary`). "A letter as a card" in `docs/HANDOFF.md` has the short version of the rules.
+Every letter is a card, or a *live* card: one whose answers its mechanic works out as it is read ("Live cards", below). Read this, then the examples. The examples are `src/sim/cards/street/shops.ts` (`merchant_loan`, `boys`), `src/sim/cards/table/partners.ts` and `src/sim/cards/family/house.ts` (`brother_debt`, `anniversary`). "A letter as a card" in `docs/HANDOFF.md` has the short version of the rules.
 
 ## Once it is in the game
 
@@ -16,7 +16,7 @@ const scene = scenes({ stamp: 'THE STREET', art: 'street' });      // told when 
 const letter = brought({ stamp: 'THE FAMILY', art: 'table' });      // raised by name when something happens: has neither
 ```
 
-- `formula` (`cards/formula.ts`). What kind of story it is: `Plea`, `Against`, `Loan`, `Quarrel`, `Caught`, `Order`, `Offer`, `Kindness`, `Pair`, or `EVENT` for something that is nobody's favour and nobody's fault. Each answer then says which way it goes: `is: 'help'`. The formula adds what is remembered; if the card remembers something for the same person in its own `does`, the card wins. If the letter really is none of these, use `EVENT`; don't bend it. A kind of story that isn't there is a new class.
+- `formula` (`cards/formula.ts`). What kind of story it is: `Plea`, `Against`, `Loan`, `Quarrel`, `Caught`, `Order`, `Offer`, `Kindness`, `Pair`, `Summons`, `Reckoning`, or `EVENT` for something that is nobody's favour and nobody's fault. Each answer then says which way it goes: `is: 'help'`. The formula adds what is remembered; if the card remembers something for the same person in its own `does`, the card wins. If the letter really is none of these, use `EVENT`; don't bend it. A kind of story that isn't there is a new class.
 - `cast`: the parts, filled in order. A later one can look at the earlier ones (`also: (q, c, x) => ...`). People: `cards/people.ts` (`Mates`, `Over`, `Rival`, `Neighbour`, `Office`, `Cellmate`, `OurPlace`, `MinderOf`), `cards/family/kin.ts` (`Child`, `Spouse`, `Sibling`, `MateOf`...), `Close` (`directors/close.ts`) for anybody who matters because he is close to somebody. Others: `ReasonPart` (one of several words: a cause, a variant), `SumPart`/`costs`/`costsAbout`/`askedFor`, `NotePart` (worked out once and kept), `Later` (somebody the answer finds).
 - **A name is a real person.** Everybody with a name has a part, and is alive and in the city. Whoever has no name is only passing through. A relative who is talked about ("her son", "his brother") gets a `Close` part and is called `{asker}'s {kin.kin} {kin}`, unless the sentence is true whoever he is and the player could have no use for him. Never make up a name with the dice.
 - `optional: true` when the letter can do without. Then every line that uses it asks first: `[mate? {mate} cried.|Nobody cried.]`, or `['mate', 'a whole line']`, or `if: 'mate'` on the answer. In a letter that is raised by other code, a person it may leave out is optional too.
@@ -31,7 +31,21 @@ const letter = brought({ stamp: 'THE FAMILY', art: 'table' });      // raised by
 - `domain` and `choice` say who answers it, and how, when the player has handed that side of the business over.
 - A letter that is brought gets whoever the caller names. Make every part that the caller always gives plain, and with the least it asks of him (`age: [0, 120]`, `anywhere: true`), or the letter is lost. What has to be worked out once and kept is a part (`Later`, `NotePart`).
 - `auto` is what the autopilot answers. Without it, that is the last answer that is open, so put the careful one last. A letter that a player will see often has several titles: `title` can be a list.
-- For a letter with a mechanic's own look or way of answering, extend `SceneCard` in your file and override the one step (`answers(s)`, `title`, `text`, `decide`). If it only lists a mechanic's own live choices, it is a `Window`.
+- For a letter with one odd step, extend `SceneCard` in your file and override that step (`answers(s)`, `title`, `text`, `decide`).
+
+## Live cards
+
+`cards/live.ts`. Use one only when nobody could write the answers down beforehand: a list of whoever is in the running, whatever can be done in the yard today. An answer that is sometimes there (`if:`), sometimes shut, or costs a sum that has to be worked out is still an ordinary card's.
+
+- Each mechanic has a class of its own that extends `Live<M>`, and says in one place what all of its letters are about (`matter`: the prison he is running, the raid that is coming; undefined when it is over), how they look (`stamp`, `art`), how long they wait, and what is said when it is over (`over`). `pen/inside.ts` is the example, with its letters in `pen/index.ts`.
+- A letter then has `title`, `words`, `choices` and `chosen`, each given the stage and the matter. It never has to ask whether the matter is still there.
+- What several of a mechanic's letters do the same way (the envelopes of an evening, "leave it to him") is a method of the class.
+- People still go in `cast`, by the keys that the caller uses, so that a letter about somebody who has died isn't told.
+- `Notice` is news: something to read, and one answer.
+
+## The second edition
+
+Its letters are in `src/sim/v2/letters/`, a file for each mechanic and a line in `index.ts`. `letters/kit.ts` has the parts (`him`, `them`, `sum`) and results (`Talk`, `Noise`, `Money`, `Invited`, `Story`, `Nerve`) that only it has. `letters/small.ts` is the example. Samples go in `src/headless/brought/v2<mechanic>.ts`, and the check is `npx tsx src/headless/cards.ts 4242 8 v2_a,v2_b v2`.
 
 ## Where things go
 
