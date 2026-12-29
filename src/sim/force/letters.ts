@@ -4,7 +4,7 @@
 import type { DecisionOption, ForceRule, Outfit, Person, Seat, Venue } from '../types';
 import { yearOf } from '../calendar';
 import { evOpt as opt, raise, registerSpecs, type EventSpec } from '../events';
-import { allowWait } from '../director';
+import { allowWait } from '../directors/old';
 import { has, isAlive, isInside, P, remember, skill, type Ctx } from '../world';
 import { first, He, he, him, His, his, nm, numberWord } from '../text';
 import { members } from '../outfits';

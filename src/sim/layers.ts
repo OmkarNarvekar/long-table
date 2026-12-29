@@ -25,7 +25,7 @@ import { aiScoresMonthly, offerJobsMonthly } from './jobs';
 import { racketsMonthly } from './rackets';
 import { deniablesMonthly, turnedMonthly } from './deniables';
 import { lifeLettersMonthly } from './letters';
-import { storiesMonthly } from './stories';
+import { director } from './director';
 import { threadsMonthly } from './threads';
 import { tiesMonthly } from './ties';
 import { crewsMonthly } from './crews';
@@ -127,7 +127,7 @@ export function layerThreeMonthly(c: Ctx, month: number) {
   troublesMonthly(c);
   lifeLettersMonthly(c, month);
   collectMonthly(c);
-  storiesMonthly(c);
+  director.askRound(c);
   threadsMonthly(c);
   tiesMonthly(c, month);
   knowsMonthly(c);

@@ -348,6 +348,7 @@ registerSpecs({
     },
   },
   asked_to_join: {
+    replaces: true,
     title: (c, x) => `${nm(c.w.people[Number(x.owner)])} needs somebody`,
     text: (c, x) => {
       const { w } = c, o = w.people[Number(x.owner)], t = w.people[Number(x.target)], s = w.schemes.find((q) => q.id === Number(x.scheme)), debt = Number(x.favour) >= 0;

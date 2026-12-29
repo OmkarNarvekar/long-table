@@ -179,6 +179,7 @@ const deniable: Record<string, EventSpec> = {
 
 const moment: Record<string, EventSpec> = {
   moment: {
+    wait: 6,
     title: (c, x) => ({ brawl: 'Somebody says something', dancer: 'Closing time at the club', dealer: 'The dealer\'s hands', cells: 'The patrol wagon' } as Record<string, string>)[String(x.kind)] ?? 'Later that night',
     text: (c, x) => {
       const t = per(c, x.t)!;
@@ -248,6 +249,7 @@ const moment: Record<string, EventSpec> = {
 
 const life: Record<string, EventSpec> = {
   christening: {
+    wait: 30,
     title: (c, x) => `${per(c, x.kid)?.first ?? 'The baby'} is christened`,
     text: (c, x) => { const k = per(c, x.kid)!; return `${evMonth(c)}. The christening is on Sunday at ${parish(c.w, me(c))}, and the baby needs a godfather. ${opinions(c.w, me(c))} It is the oldest honour there is: the man you choose is family now, in the way that counts, and every guest at the party will do the arithmetic before the cake is cut.`; },
     options: (c, x) => godCands(c).map((g) => opt(`g${g.p.id}`, `"${nm(g.p)}."`, g.why)).concat([opt('none', (() => { const u = uncleOf(c.w, me(c)); return u ? `"${u.first}. Keep it in the family."` : '"Somebody of ours. Keep it in the family."'; })(), 'Nobody outside is honoured, and nobody outside is owed.')]),
@@ -271,6 +273,7 @@ const life: Record<string, EventSpec> = {
     },
   },
   priest_visit: {
+    wait: 60,
     title: (c, x) => { const f = per(c, x.who); return f ? `${titled({ p: f })} comes to the house` : `The priest from ${parish(c.w, me(c))}`; },
     text: (c, x) => {
       const f = per(c, x.who), young = me(c).children.some((id) => { const q = c.w.people[id]; return isAlive(q) && age(c.w, q) < 14; });

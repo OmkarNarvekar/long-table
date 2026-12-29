@@ -3,7 +3,7 @@
 // player did not say yes to. Registered at startup (see wire.ts); troubles.ts decides when they come.
 import { favoursOwedBy, FAVOUR_WEIGHT, holderOf, openBetween, settleFavour, bookWords, whatDone } from '../favours';
 import { evMonth, evOpt as opt, raise, registerSpecs } from '../events';
-import { allowWait } from '../director';
+import { allowWait, stillSo } from '../directors/old';
 import { ROLES } from '../data/places';
 import { addHeat, addOutfitHeat } from '../law';
 import { rankValue } from '../outfits';
@@ -526,6 +526,7 @@ export function wireTroubles() {
       },
     },
   });
+  stillSo((w, x) => typeof x.trouble !== 'number' || !!w.troubles?.some((t) => t.id === x.trouble && !t.end));   // not one about a trouble that has settled itself while it waited
   allowWait('home_trouble', 5); allowWait('help_offered', 6); allowWait('neighbour', 9); allowWait('favour_asked', 9);
 }
 

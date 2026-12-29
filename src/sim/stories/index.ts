@@ -1,9 +1,11 @@
 // The storylets, gathered: registered as letters at startup, and given their chance once a month.
 import { ALSO, anew } from '../again';
 import { evMonth, raise, registerSpecs, type EventSpec } from '../events';
-import { allowWait, personKeys, quietFor } from '../director';
-import { age, isAlive, isJailed, type Ctx } from '../world';
-import { allStories, castStory, storyKind, type Story, type X } from './kit';
+import { director, SubDirector, type Pitch } from '../director';
+import { allowWait, personKeys } from '../directors/old';
+import type { Person } from '../types';
+import { age, isJailed, type Ctx } from '../world';
+import { allStories, castStory, me, storyKind, type Story, type X } from './kit';
 import './family';
 import './kin';
 import './street';
@@ -25,7 +27,7 @@ export function wireStories() {
   for (const s of allStories()) {
     const kind = storyKind(s.key);
     specs[kind] = {
-      men: s.men, women: s.women, needs: s.needs,
+      men: s.men, women: s.women, needs: s.needs, gate: true,
       title: (c, x) => (ALSO[s.key] ? anew(c, `t:${s.key}`, [s.title(c, x), ...ALSO[s.key]]) : s.title(c, x)),
       text: (c, x) => `${evMonth(c)}. ${s.text(c, x)}`,
       options: (c, x) => s.options(c, x),
@@ -41,55 +43,41 @@ export function wireStories() {
   registerSpecs(specs);
 }
 
-/** Monthly: one scene from the player's life, if the moment is right. */
-export function storiesMonthly(c: Ctx) {
-  const { w, rng } = c;
-  if (w.player.auto) return;
-  const p = w.people[w.player.charId];
-  if (!p || !isAlive(p) || (p.away && p.away.until > w.day) || age(w, p) < 15) return;
-  if (w.pending.length >= 3) return;
-  const marks = (w.player.marks ??= {});
-  const rested = (s: Story) => { const last = marks[`st:${s.key}`]; return last === undefined || w.day - last >= (s.every ?? 60) * 30.44; };
-  // orders from above have a lane of their own: a man in the life is asked for things whether or not it is a quiet month
-  if (!isJailed(w, p) && rng.chance(ordersRate(c, p))) {
-    const pool = ORDERS.filter(rested);
-    for (let tries = 0; tries < 6 && pool.length; tries++) {
-      const s = rng.weighted(pool, (x) => (typeof x.weight === 'function' ? x.weight(c, p) : x.weight ?? 1));
-      if (!s) break;
-      pool.splice(pool.indexOf(s), 1);
-      const x = castStory(c, s, p);
-      if (!x) continue;
-      marks[`st:${s.key}`] = w.day;
-      tell(c, s, x);
-      return;
-    }
+/** What the two below have in common: a story is pitched when it has rested long enough, and is cast by its own rules (castStory). */
+abstract class Stories extends SubDirector {
+  protected abstract rolls(c: Ctx, p: Person): boolean;
+  protected abstract has(c: Ctx, p: Person): readonly Story[];
+  ready(c: Ctx) { const p = me(c); return age(c.w, p) >= 15 && this.rolls(c, p); }
+  pitches(c: Ctx): Pitch[] {
+    const p = me(c), marks = c.w.player.marks ?? {};
+    return this.has(c, p).flatMap((s) => {
+      const last = marks[`st:${s.key}`], scene = director.scene(storyKind(s.key));
+      if (!scene || (last !== undefined && c.w.day - last < (s.every ?? 60) * 30.44)) return [];
+      return [{ scene, story: s, weight: typeof s.weight === 'function' ? s.weight(c, p) : s.weight ?? 1 }];
+    });
   }
-  const q = quietFor(w);
-  if (!rng.chance(q >= 90 ? 0.95 : q >= 45 ? 0.6 : 0.34)) return;
-  const inside = isJailed(w, p);
-  const open = allStories().filter((s) => {
-    if (s.lane) return false;
-    if ((s.where === 'inside') !== inside) return false;
-    const last = marks[`st:${s.key}`];
-    return last === undefined || w.day - last >= (s.every ?? 60) * 30.44;
-  });
-  const weightOf = new Map<Story, number>();
-  for (const s of open) weightOf.set(s, typeof s.weight === 'function' ? s.weight(c, p) : s.weight ?? 1);
-  for (let tries = 0; tries < 10; tries++) {
-    const s = rng.weighted(open, (x) => weightOf.get(x) ?? 0);
-    if (!s) return;
-    weightOf.set(s, 0);
-    const x = castStory(c, s, p);
-    if (!x) continue;
-    marks[`st:${s.key}`] = w.day;
-    tell(c, s, x);
-    return;
-  }
+  cast(c: Ctx, p: Pitch) { const { story: s } = p as Pitch & { story: Story }, x = castStory(c, s, me(c)); return x && dressed(c, s, x); }
+  chosen(c: Ctx, p: Pitch) { (c.w.player.marks ??= {})[`st:${(p as Pitch & { story: Story }).story.key}`] = c.w.day; }
 }
+/** Orders from above. A man in the life is asked for things whether or not it is a quiet month, so they are asked for first. */
+class Orders extends Stories {
+  readonly name = 'orders';
+  readonly tries = 6;
+  protected rolls(c: Ctx, p: Person) { return !isJailed(c.w, p) && c.rng.chance(ordersRate(c, p)); }
+  protected has() { return ORDERS; }
+}
+/** The small scenes of a life. The longer that nothing has happened, the likelier one is. */
+class SmallScenes extends Stories {
+  readonly name = 'small scenes';
+  protected rolls(c: Ctx) { const q = director.quietFor(c.w); return c.rng.chance(q >= 90 ? 0.95 : q >= 45 ? 0.6 : 0.34); }
+  protected has(c: Ctx, p: Person) { const inside = isJailed(c.w, p); return allStories().filter((s) => !s.lane && (s.where === 'inside') === inside); }
+}
+export const STORY_DIRECTORS: SubDirector[] = [new Orders(), new SmallScenes()];
 
+const dressed = (c: Ctx, s: Story, x: X): X => ({ ...x, me: c.w.player.charId, art: s.art, stamp: s.stamp });
 /** Put a scene on the desk now (the Back Room and the checks use this). */
 export function tell(c: Ctx, s: Story, x: X, force = false) {
-  raise(c, storyKind(s.key), { ...x, me: c.w.player.charId, art: s.art, stamp: s.stamp }, force);
+  raise(c, storyKind(s.key), dressed(c, s, x), force);
 }
 
 export { allStories, castStory };

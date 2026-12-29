@@ -9,7 +9,7 @@ import { makePerson, promote } from '../gen';
 import { raise } from '../events';
 import { PARISHES } from '../data/seats';
 import type { EventCtx, EventSpec } from '../events';
-import { directorCasts, type Casting } from '../director';
+import { castFits, type Casting } from '../directors/old';
 import { fits, holds } from '../fits';
 import { realKin } from '../realkin';
 import { ownWords } from '../text';
@@ -150,8 +150,8 @@ export const lads = (c: Ctx, n = '') => (holds(c.w, 'men who answer to him') ? (
 
 /** The only way to cast a scene. It asks the scene for its people, and then asks whether they are who the words say they are. */
 export function castStory(c: Ctx, s: Story, p: Person): X | undefined {
-  const x = directorCasts(c.w, { needs: s.needs }, {}) ? s.cast(c, p) : undefined;
-  if (!x || !directorCasts(c.w, s, x)) return undefined;
+  const x = castFits(c.w, { needs: s.needs }, {}) ? s.cast(c, p) : undefined;
+  if (!x || !castFits(c.w, s, x)) return undefined;
   // a scene the gate would turn away at the door is not cast, so that the month goes to another
   const y = { ...x, me: p.id };
   return fits(c.w, ownWords(c.w, realKin(c.w, `${s.title(c, y)}. ${s.text(c, y)}`))) ? x : undefined;

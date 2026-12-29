@@ -13,7 +13,7 @@ import { grantFavour } from './favours';
 import { ensureEras, eraStartDay } from './eras';
 import { ERA, stanceOf } from './data/eras';
 import type { EraKey } from './types';
-import { directorView } from './director';
+import { director } from './director';
 import { sendSomebody } from './troubles/letters';
 import { gatherHooks } from './gather/hooks';
 import { GOAL_WORDS } from './orgbrain';
@@ -507,7 +507,7 @@ function reasoning(w: World): string {
     const war = w.wars.filter((x) => !x.ended && (x.a === o.id || x.b === o.id)).map((x) => w.outfits[x.a === o.id ? x.b : x.a]?.name).filter(Boolean);
     lines.push(`${cap(o.name)}${b ? ` (${nm(b)})` : ''}: ${o.goal ? GOAL_WORDS[o.goal.kind] : 'no plan'}${o.goal?.target !== undefined && w.outfits[o.goal.target] ? ` against ${w.outfits[o.goal.target].name}` : ''}; ${sd ? `meets the times with ${sd.short}${sd.misread ? ' (a misreading)' : ''}` : 'no stance'}${war.length ? `; at war with ${war.join(', ')}` : ''}.`);
   }
-  const d = directorView(w);
+  const d = director.view(w);
   lines.push(`The Director: ${d.held.length ? `holding ${d.held.map((h) => h.kind.replace(/_/g, ' ')).join(', ')}` : 'holding nothing'}; ${d.quietDays} ${d.quietDays === 1 ? 'day' : 'days'} since the last letter.`);
   return lines.join('\n');
 }

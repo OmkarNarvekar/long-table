@@ -3,7 +3,7 @@
 //   view.ts    the page from the outside, and the number beside its name
 import type { EventSpec } from '../events';
 import { evOpt as opt, raise, registerSpecs } from '../events';
-import { allowWait } from '../director';
+import { allowWait } from '../directors/old';
 import { chron, hoursLeft, isJailed, noHours, P, spendHours, type Ctx } from '../world';
 import { nm } from '../text';
 import { mine, money } from '../force/kit';

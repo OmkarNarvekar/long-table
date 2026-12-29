@@ -7,7 +7,7 @@ import { yearOf } from './calendar';
 import { TRAITS } from './data/traits';
 import { age, chron, closeKin, ensureIndex, gainTrait, has, isAlive, isInside, loseTrait, P, rel, type Ctx } from './world';
 import { evMonth, evOpt as opt, raise, registerSpecs } from './events';
-import { allowWait } from './director';
+import { allowWait } from './directors/old';
 import { first, nm } from './text';
 
 export interface Way {

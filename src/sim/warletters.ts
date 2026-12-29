@@ -136,6 +136,7 @@ const crackdown: Record<string, EventSpec> = {
 
 const war: Record<string, EventSpec> = {
   war: {
+    replaces: true,
     title: (c, x) => { const e = enemy(c, x); return `War with ${e?.name ?? 'them'}`; },
     text: (c, x) => { const wr = warOf(c, x); if (!wr) return ''; const mine = outfitOf(c); const e = enemy(c, x); const p = me(c); const fronts = (wr.fronts ?? []).map((f) => c.w.hoods[f.hood]?.name).filter(Boolean); return `${evMonth(c)}. ${cap(mine?.name ?? 'Your family')} and ${e?.name ?? 'them'} are at war over ${wr.cause}.${fronts.length ? ` It will be fought in ${fronts.join(', ').replace(/, ([^,]*)$/, ' and $1')}.` : ''} ${p.rank === 'boss' ? 'It is your war. The men are waiting to hear how you mean to fight it.' : 'Your capo has told everyone to stop sitting with their backs to doors, and to stop going to the barber at the same hour, and to stop wearing the white hat.'}`; },
     options: (c) => me(c).rank === 'boss'

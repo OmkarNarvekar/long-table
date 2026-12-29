@@ -29,9 +29,11 @@ Do not run the whole battery or repeat runs. After a change: `npx tsc -p .` and 
 
 **The World is plain JSON** (`sim/types.ts`). New fields are optional, and there is no save migration. `w.idx` holds Maps and must be detached before `structuredClone` or saving. `ctxOf(w)` returns the `{ w, rng }` that nearly every sim function takes.
 
-**Time** is `sim/tick.ts`. Most decisions land monthly: life and marriage, then every person `think`s (`mind.ts`) in a shuffled order, then schemes, secrets, rumours, memory fading, hostility and feuds, then `layerTwoMonthly` and `layerThreeMonthly` (`layers.ts` holds the hooks for the systems built on the people engine: the street, outfits and wars, then the law, jobs and letters), with quarterly and yearly passes. `director.ts` paces the letters.
+**Time** is `sim/tick.ts`. Most decisions land monthly: life and marriage, then every person `think`s (`mind.ts`) in a shuffled order, then schemes, secrets, rumours, memory fading, hostility and feuds, then `layerTwoMonthly` and `layerThreeMonthly` (`layers.ts` holds the hooks for the systems built on the people engine: the street, outfits and wars, then the law, jobs and letters), with quarterly and yearly passes. The Director (`sim/director/`) chooses and paces the letters.
 
 **Letters are how a decision reaches the player.** `raise(c, kind, ctx)` (`events.ts`) opens a letter from an `EventSpec` (title, text, options, `auto` for the autopilot, `resolve`). The core `SPECS` live in `events.ts`; `wire.ts` adds the rest once at startup with `registerSpecs`: `letters.ts`, `eraletters.ts`, `warletters.ts`, `paths.ts`, then the storylets (`stories/`) and the thread beat (`threads/`).
+
+**The Director's core stays lean.** `src/sim/director/` names no letter, rank or mechanic and imports nothing that does (`npm run check:letters` fails otherwise). Each mechanic is a sub-director, a set of scenes, parts or facts that plugs in from outside: read "The Director, and who works for it" in docs/HANDOFF.md.
 
 **Two kinds of story content.** Storylets (`sim/stories/*.ts`, shape `Story` in `stories/kit.ts`) are one-off scenes that get a chance each month. Threads (`sim/threads/`, shape `Arc` in `threads/kit.ts`, state in `w.threads`) run for months through stages, and each turn raises a `thread_beat` letter. `ladder.ts` holds the oath and the race; the others are rivalry, skirmish, bond, vendetta, plan and courting.
 
