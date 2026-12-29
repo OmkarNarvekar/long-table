@@ -251,6 +251,16 @@ export const WORDS = {
   owndealer: w('Who you buy from', 'A person, with a few things to sell and an opinion of you. When they like you they keep the good things back, and let you pay later.'),
   owntick: w('On account', 'You\'ve taken it home, and haven\'t paid. There are three months. After that, you\'ll be asked for it in front of people.'),
   owntalk: w('What they say', 'People who have seen what you\'ve got, and what they made of it. They tell others.'),
+  tpways: w('How you put it', 'Said plainly, it\'s always understood. Said sideways, somebody slow might take you at your word, and they\'ll catch on quicker if you keep to one way of talking. Written down or shown, nobody can overhear it, and you can only get up twice in an evening.'),
+  tptold: w('Who knows', 'Somebody who knows can say a line that you\'ve written, and a face that gives nothing away says it better. But each one who knows is one more who could mention it, and one of the people at this table may have opened a door.'),
+  tptrue: w('True', 'They can check it, and when they have, they\'ll believe you a bit longer. If it ever gets as far as a court, the people that it\'s about will hear whose voice it was.'),
+  tpdead: w('True, and it\'s a killing', 'Worth more to them than anything else that you could say. Whoever did it will hear one day who said so.'),
+  tplie: w('A lie', 'It sends them somewhere else for an evening. It works when they already believe you, and each one uses some of that up. Two in one evening is one too many.'),
+  tpsmall: w('Small talk', 'What a table really sounds like. An evening without any sounds like a play. Some of it will get under the skin of whoever\'s listening, and then you\'ll see them do something about it.'),
+  tpsigns: w('What you\'ve seen', 'If they believed something, somebody did something about it. If nothing happened, they didn\'t. The oddest ones are about whoever has the headphones on.'),
+  tpmind: w('What they couldn\'t leave alone', 'Whoever is listening has a life of their own. Think about who\'d care about all of these, and not just one of them.'),
+  tpaccount: w('What you\'ve sworn', 'If you say that the fish were for a restaurant, then all the fish were for a restaurant. Each story explains some of the odd things and not others, so read the pages before you choose one.'),
+  tpjury: w('The twelve', 'You need seven to go home, and with five or six they can\'t agree. A line that was said plainly can\'t be explained away. A line that makes sense with everything else that you\'ve said wins them over.'),
 } as const;
 export type WordKey = keyof typeof WORDS;
 Object.assign(GLOSSARY, WORDS);

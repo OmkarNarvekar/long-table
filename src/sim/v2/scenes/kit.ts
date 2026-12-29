@@ -52,11 +52,13 @@ export interface StoryDef {
 
 /** A part that the scene can be played without. */
 const loose = (p: Part): Part => (p.optional ? p : Object.create(p, { optional: { value: true } }) as Part);
+/** And one that it can't, whatever the story could have begun without. */
+const firm = (p: Part): Part => (p.optional ? Object.create(p, { optional: { value: false } }) as Part : p);
 
 export class Chapter extends Card {
   constructor(readonly story: Story, readonly key: string, readonly own: ChapterDef) {
     const all = { ...story.def.cast, ...story.def.later };
-    super(`${story.id}_${key}`, { ...own, waits: null, cast: Object.fromEntries(Object.entries(all).map(([k, p]) => [k, own.with?.includes(k) ? p : loose(p)])) });
+    super(`${story.id}_${key}`, { ...own, waits: null, cast: Object.fromEntries(Object.entries(all).map(([k, p]) => [k, own.with?.includes(k) ? firm(p) : loose(p)])) });
   }
   protected get art() { return this.own.art ?? 'street'; }
   ready(c: Ctx, given: Cast): Cast {

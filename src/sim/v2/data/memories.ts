@@ -258,4 +258,13 @@ export const MEMORIES: Record<string, string> = {
   v2_o_said_nothing: '{who} knew in {yr} that {you} had been at the tin, and said nothing.',
   v2_o_unpaid: '{who} owed {you} money in {yr}, and said "next month".',
   v2_cover_wet: '{you} paid {who} to keep the rain off in {yr}, and got wet.',
+  v2_tape_leant: '{who} had somebody stand in {your} shop in {yr} until the money turned up.',
+  v2_tape_asleep: '{who} bought {you} a refrigerator in {yr}, for having been asleep.',
+  v2_tape_left: '{who} went home in {yr} before the coffee, when {you} had asked for one more cup.',
+  v2_tape_forgave: '{who} knew in {yr} that {you} had let the telephone man in, and cut the bread all the same.',
+  v2_tape_sent: '{who} sent {you} to Florida in {yr}, for opening a door.',
+  v2_tape_wrote: '{who} wrote the Thursdays that {you} listened to in {yr}.',
+  v2_tape_burnt: '{who} asked for a match in {yr}, when {you} had an envelope.',
+  v2_tape_voice: '{who} was on the reel in {yr}, saying what {you} did for a living.',
+  v2_tape_asked: '{who} asked {you} in {yr} what they paid for listening.',
 };

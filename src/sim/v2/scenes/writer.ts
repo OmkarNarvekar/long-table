@@ -4,9 +4,10 @@
 import { director, SubDirector, type Pitch, type Scene } from '../../director';
 import { free, me, type Ctx, type Part } from '../kit';
 import { BARRELS } from './data/barrels';
+import { RECORDING } from './data/recording';
 import { canBegin, moveOn, scenesNow, type Story } from './kit';
 
-export const SET_PIECES: readonly Story[] = [BARRELS];
+export const SET_PIECES: readonly Story[] = [BARRELS, RECORDING];
 /** How likely it is in any month that one could begin, the days a new life is left alone, and the days between the last one and the next. */
 const CHANCE = 0.12, SETTLE = 150, REST = 700;
 

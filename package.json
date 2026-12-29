@@ -52,6 +52,7 @@
     "check:scenes": "tsx src/headless/v2scenes.ts 4242 6 30",
     "check:books": "tsx src/headless/v2books.ts 4242 3 8 24",
     "check:practice": "tsx src/headless/v2practice.ts 4242 2 8 14",
+    "check:tape": "npx tsx src/headless/v2tape.ts",
     "check:cover": "tsx src/headless/v2cover.ts",
     "check:own": "tsx src/headless/v2own.ts 4242 4 6",
     "check:honest": "tsx src/headless/v2honest.ts 4242 3 7",
