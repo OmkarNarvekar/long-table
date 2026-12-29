@@ -1,19 +1,17 @@
 // A crew can live by what it's known for. Wars and accidents make work: somebody needs a room, or men, or crates, or a man found. It goes to
 // whoever is known for it, and that may be the player or one of the small crews that do nothing else. Work that he's hired for is a job
 // like any other, on the same list. A trade is earned by doing it, and one bad night can lose it.
-import { evOpt as opt, registerSpecs } from '../../events';
 import { JOB, JOBS, type JobDef } from '../../data/jobs';
 import { labelOf, liveDef, makeJob, placeFit } from '../../jobs';
 import { atWar, sitDown } from '../../ops';
 import { He, he, nm } from '../../text';
 import type { Job, Outfit, World } from '../../types';
-import { remember } from '../../world';
 import { grudge, hurt, powers } from '../chairs/kit';
 import { hardness, kindOf } from '../craft';
 import { GONE_BADLY, GONE_WELL, RANKS, TRADE } from '../data/trades';
 import { rate, regardOf } from '../regard';
 import type { Need, TradeKey } from '../types';
-import { acts, anew, big, boss, cap, cred, era, free, isAlive, known, leads, lim, loyalty, me, members, mine, nid, offers, orgOf, orgs, P, raise, skill, teach, v2, type Ctx, type Z } from '../kit';
+import { acts, big, boss, cap, cred, era, free, isAlive, known, leads, lim, loyalty, me, members, mine, nid, offers, orgOf, orgs, P, raise, skill, teach, v2, type Ctx, type Z } from '../kit';
 import { jobMade } from '../heard';
 import { jotTown, near, outfitAt, say, town, usId, work } from './kit';
 import { push } from './questions';
@@ -33,7 +31,7 @@ export function did(w: World, k: TradeKey, n: number): string {
 
 // ------------------------------------------------------------------ who needs what
 
-const small = (w: World) => orgs(w, 3, 4).filter((o) => o !== mine(w) && isAlive(boss(w, o)));
+export const small = (w: World) => orgs(w, 3, 4).filter((o) => o !== mine(w) && isAlive(boss(w, o)));
 function settleIn(c: Ctx) { const { w, rng } = c, t = town(w); if (Object.keys(t.trades).some((k) => Number(k) >= 0 && Number(k) !== mine(w)?.id)) return; for (const [i, o] of rng.shuffle(small(w)).slice(0, 9).entries()) bump(w, o.id, KEYS[i % KEYS.length], rng.int(30, 75)); }
 const things = (w: World, hood: number): JobDef[] => JOBS.filter((d) => !d.war && !d.months && !d.narcotics && d.pay[1] >= 900 && kindOf(d) === 'in' && hardness(d) >= 30 && liveDef(w, d, mine(w)) && placeFit(w, d, hood, mine(w)) > 0);
 export function need(c: Ctx, k?: TradeKey): Need | undefined {
@@ -101,20 +99,6 @@ acts('tr', {
     const { w } = z, o = w.outfits[t], b = best(w, t)!, p = members(w, o).filter((x) => x.id !== o.boss && free(w, x)).sort((x, y) => skill(y, 'cunning') - skill(x, 'cunning'))[0]; hurt(o, z.o!, 18); if (!z.rng.chance(lim(0.35 + cred(orgOf(w, z.o!)) / 200 + regardOf(w) / 200, 0.1, 0.9))) return `${nm(p)} took the money, and bought ${p.sex === 'f' ? 'her' : 'his'} own boss a coat with it.`;
     p.outfitId = z.o!.id; p.capo = undefined; const n = b.n * 0.3; bump(w, t, b.k, -n); bump(w, usId(w), b.k, n); return `${nm(p)} came over on a Monday, with a notebook. ${cap(o.name)} have ${p.sex === 'f' ? 'her' : 'his'} hat, and they're keeping it.`; } },
 });
-export function wire() {
-  registerSpecs({
-    v2_wanted: {
-      title: (c, x) => { const n = town(c.w).needs.find((y) => y.id === Number(x.need)), p = n && P(c.w, n.who); return p ? `${p.last} has asked for ${n!.k === 'peace' ? 'your room' : n!.k === 'men' ? 'your men' : 'you'}` : 'You\'ve been asked for'; },
-      text: (c, x) => { const { w } = c, n = town(w).needs.find((y) => y.id === Number(x.need)); if (!n) return 'By the time that you got there, the table was empty.'; const top = small(w).filter((o) => score(w, o.id, n.k) >= 12).sort((a, b) => score(w, b.id, n.k) - score(w, a.id, n.k))[0]; return `${say(anew(c, `v2:wanted:${n.k}`, TRADE[n.k].ask), w, { n: P(w, n.who), a: outfitAt(w, n.o), b: outfitAt(w, n.against), h: n.hood }, undefined)}\n\nIt's you because of what you're known for.${top ? ` The other ones that they thought of were ${top.name}.` : ''}`; },
-      options: (c, x) => { const n = town(c.w).needs.find((y) => y.id === Number(x.need)); return [opt('yes', '"When do you want it?"', 'It goes on your list.'), opt('dear', '"It\'ll cost you half as much again."', n && myScore(c.w, n.k) > 50 ? 'There\'s nobody better, and they know.' : 'They might ask somebody else.'), opt('no', '"Not for them."', n?.against !== undefined ? 'The other side will hear that you said so.' : 'They\'ll find somebody.')]; }, auto: () => 'yes',
-      resolve: (c, x, k) => {
-        const { w, rng } = c, n = town(w).needs.find((y) => y.id === Number(x.need)), b = n && P(w, n.who); if (!n || !isAlive(b)) return 'By the time that you had an answer, there was nobody to give it to.';
-        if (k === 'no') { n.mine = undefined; const e = outfitAt(w, n.against), u = mine(w); if (e && u) hurt(e, u, -8); if (e?.boss !== undefined && isAlive(P(w, e.boss))) remember(w, e.boss, me(w).id, { kind: 'debt', act: 'v2_turned_down', w: 9 }); return `${nm(b)} said that ${he(b)} understood. ${He(b)} left a tip for the waiter that was bigger than the bill.`; }
-        if (k === 'dear' && !rng.chance(lim(0.15 + myScore(w, n.k) / 115, 0.1, 0.92))) { n.mine = undefined; n.day = w.day - 20; return `${nm(b)} laughed until ${he(b)} had to be given some water. They've asked somebody else.`; } const j = take(c, n, k === 'dear' ? 1.5 : 1); return j ? `"Good," said ${nm(b)}. “${labelOf(j)}” is on The Work page${k === 'dear' ? ', and it pays half as much again' : ''}.` : 'It turned out that there was nothing to do.';
-      },
-    },
-  });
-}
 export function tradesView(z: Z) {
   const { w } = z, t = town(w), hears = KEYS.some((k) => myScore(w, k) >= 8);
   return {

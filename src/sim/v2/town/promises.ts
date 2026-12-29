@@ -1,14 +1,13 @@
 // Promises are what politics is paid in. A promise is somebody's word, with a day on it. The player's are kept or broken by what he
 // does. Other people's are given to him, and some of them turn out to have bad memories.
-import { evOpt as opt, registerSpecs } from '../../events';
 import { agree, He, he, nm } from '../../text';
 import type { Job } from '../../types';
 import { remember } from '../../world';
-import { BROKE, CALLED_IN, KEPT, PAID_BACK, PROMISES, WELSHED } from '../data/town';
+import { BROKE, KEPT, PAID_BACK, PROMISES, WELSHED } from '../data/town';
 import { addFind, jobMade, learn } from '../heard';
 import { findWork, labelOf } from '../../jobs';
 import type { Pledge, PromiseKind, Question } from '../types';
-import { acts, anew, era, free, has, isAlive, known, lim, loyalty, me, mine, nid, noise, P, pay, raise, tell, v2, $, type Ctx, type Person, type World, type Z } from '../kit';
+import { acts, anew, era, free, has, isAlive, known, lim, loyalty, me, mine, nid, noise, P, pay, raise, tell, v2, $, type Ctx, type Person, type Z } from '../kit';
 import { near, openPledges, say, town, work } from './kit';
 import { titleOf, sideOf, questionAt, answerOf } from './questions';
 import { tell as story } from './tales';
@@ -80,20 +79,6 @@ acts('pr', {
     },
   },
 });
-export function wire() {
-  type K = keyof typeof CALLED_IN; const at = (c: Ctx, x: Record<string, unknown>) => town(c.w).promises.find((p) => p.id === Number(x.p)), names = (w: World, x: Record<string, unknown>, who?: Person) => ({ n: who, h: Number(x.hood), sum: Number(x.sum) });
-  registerSpecs({
-    v2_called_in: {
-      title: (c, x) => anew(c, `v2:calledin:${String(x.k)}`, CALLED_IN[x.k as K].t), text: (c, x) => say(CALLED_IN[x.k as K].s, c.w, names(c.w, x, P(c.w, at(c, x)?.who))),
-      options: (c, x) => [opt('yes', CALLED_IN[x.k as K].yes[0], say(CALLED_IN[x.k as K].yes[1], c.w, names(c.w, x)), x.k === 'money' && me(c.w).wealth < Number(x.sum) ? 'You haven\'t got it.' : undefined), opt('later', '"Ask me next month."', 'He\'ll ask. He\'ll be less nice about it.'), opt('no', '"I don\'t remember saying that."', 'You remember. So does he, and he\'ll tell people.')], auto: () => 'yes',
-      resolve: (c, x, k) => {
-        const { w } = c, p = at(c, x), who = p && P(w, p.who); if (!p || p.over || !isAlive(who)) return 'He never came back for the answer.';
-        if (k === 'no') return close(c, p, 'broken'); if (k === 'later') { p.asked = false; p.day = w.day; known(w, mine(w), 0, -1); return `"Next month," said ${nm(who)}, and wrote it on ${who.sex === 'f' ? 'her' : 'his'} hand.`; }
-        if (x.k === 'money') { pay(w, -Number(x.sum), `${nm(who)}, for a favour owed`); who.wealth += Number(x.sum); } else noise(w, mine(w), 'jobs', x.k === 'man' ? 5 : 3); return `${say(CALLED_IN[x.k as K].did, w, names(w, x, who))} ${close(c, p, 'kept')}`;
-      },
-    },
-  });
-}
 export function pledgesView(z: Z) {
   const { w } = z, row = (p: Pledge) => ({ id: p.id, who: p.who, k: p.k, label: agree(PROMISES[p.k].label, P(w, p.who)), tip: agree(PROMISES[p.k].tip, P(w, p.who)), what: p.what, days: p.due - w.day > 5000 ? undefined : Math.max(0, p.due - w.day), over: p.over?.how }), all = openPledges(w), gone = town(w).promises.filter((p) => p.over && p.over.how !== 'let');
   return { given: all.filter((p) => p.mine).map(row), owed: all.filter((p) => !p.mine).map(row), kept: gone.filter((p) => p.mine && p.over!.how === 'kept').length, broken: gone.filter((p) => p.mine && p.over!.how === 'broken').length, past: gone.slice(-8).reverse().map(row) };

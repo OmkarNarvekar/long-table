@@ -1,20 +1,19 @@
 // Being a captain: somebody above him has a line, and wants things for it. He can do them, say yes and do nothing, or say no. And he can
 // keep a few of his men to himself, whose work nobody upstairs has been told about.
-import { evOpt as opt, registerSpecs } from '../../events';
 import { labelOf } from '../../jobs';
-import { He, he, nm } from '../../text';
+import { nm } from '../../text';
 import { remember } from '../../world';
 import type { Job, Outfit } from '../../types';
 import { city, headOf, isPower, powers } from '../chairs/kit';
-import { ASKS, CAUGHT_SLOW, NO, QC, SLOW, UNNOTICED, YES } from '../data/high';
+import { ASKS, CAUGHT_SLOW, NO, QC, UNNOTICED } from '../data/high';
 import { rate } from '../regard';
 import { hands } from '../trail';
 import type { AskKind, AskV2 } from '../types';
-import { acts, anew, boss, era, free, has, isAlive, lim, loyalty, me, members, mine, noise, offers, P, pay, raise, skill, tell, $, type Ctx, type Person, type World, type Z } from '../kit';
+import { acts, anew, boss, era, free, has, isAlive, loyalty, me, members, mine, noise, offers, P, raise, tell, $, type Ctx, type Person, type World, type Z } from '../kit';
 import { high, isCaptain, jobAgainst, jotHigh, say } from './kit';
 
-const askOf = (w: World): AskV2 | undefined => { const a = w.v2?.high?.ask; return a && isAlive(P(w, a.by)) ? a : undefined; };
-const names = (w: World, a: AskV2) => ({ n: P(w, a.by), m: P(w, a.m), x: a.o !== undefined ? w.outfits[a.o]?.name : undefined, v: a.sum ? $(a.sum) : undefined });
+export const askOf = (w: World): AskV2 | undefined => { const a = w.v2?.high?.ask; return a && isAlive(P(w, a.by)) ? a : undefined; };
+export const names = (w: World, a: AskV2) => ({ n: P(w, a.by), m: P(w, a.m), x: a.o !== undefined ? w.outfits[a.o]?.name : undefined, v: a.sum ? $(a.sum) : undefined });
 const mineToLend = (w: World) => hands(w).filter((p) => p.capo === w.player.charId && p.outfitId === mine(w)?.id);
 
 /** What serves his line this season, and could be asked of a captain. */
@@ -66,33 +65,13 @@ acts('as', {
   tell: { label: 'Go and tell him what you\'ve heard', hint: 'What you know, and how you know it.', hours: 1, can: (z) => { const a = A(z, 'hear'); return !a ? '' : heardOf(z.w, a) ? undefined : 'You haven\'t heard anything new about that man. Ask about him, further down this page.'; }, run: (z) => kept(z.c, A(z, 'hear')!) },
   no: { label: 'Tell him that you won\'t', hint: 'To his face, before the day.', hours: 1, hard: true, can: (z) => (askOf(z.w) ? undefined : ''), tip: 'He won\'t like it. He\'ll like it better than finding out.', run: (z) => refuse(z.c) },
 });
-function refuse(c: Ctx): string { const { w } = c, a = askOf(w)!, b = P(w, a.by)!; high(w).ask = undefined; high(w).broke++; remember(w, b.id, me(w).id, { kind: 'slight', act: 'v2_told_him_no', w: has(b, 'proud') ? 10 : 5 }); me(w).standing = Math.max(0, me(w).standing - 2); const t = say(anew(c, 'v2:orderno', NO), names(w, a)); jotHigh(w, t); return t; }
+export function refuse(c: Ctx): string { const { w } = c, a = askOf(w)!, b = P(w, a.by)!; high(w).ask = undefined; high(w).broke++; remember(w, b.id, me(w).id, { kind: 'slight', act: 'v2_told_him_no', w: has(b, 'proud') ? 10 : 5 }); me(w).standing = Math.max(0, me(w).standing - 2); const t = say(anew(c, 'v2:orderno', NO), names(w, a)); jotHigh(w, t); return t; }
 
 acts('qc', {
   in: { label: 'Take one of them aside', hint: 'He works for you, and nobody else has been told.', hours: 1, can: (z) => (z.me.rank === 'capo' && isCaptain(z.w) ? undefined : ''), tip: 'When you go out with nobody but these, nothing goes up to the family and the police don\'t connect it with them. Your boss would give a lot to know. Every man that you add is another who could tell him.', subs: (z) => mineToLend(z.w).filter((p) => !high(z.w).own.includes(p.id)).sort((a, b) => loyalty(z.w, b.id, z.me.id) - loyalty(z.w, a.id, z.me.id)).slice(0, 10).map((p) => ({ key: String(p.id), label: nm(p), hint: loyalty(z.w, p.id, z.me.id) > 30 ? 'Would never say' : loyalty(z.w, p.id, z.me.id) > 5 ? 'Probably wouldn\'t say' : 'Might say' })), run: (z, _t, a) => { high(z.w).own.push(Number(a)); return say(anew(z.c, 'v2:qcin', QC.in), { n: P(z.w, Number(a)) }); } },
   out: { label: 'Put one back with the others', hint: 'He goes on the books again.', can: (z) => (high(z.w).own.length && isCaptain(z.w) ? undefined : ''), subs: (z) => high(z.w).own.map((id) => ({ key: String(id), label: nm(z.w.people[id]) })), run: (z, _t, a) => { const h = high(z.w); h.own = h.own.filter((id) => id !== Number(a)); return say(QC.out, { n: P(z.w, Number(a)) }); } },
 });
 
-export function wire() {
-  registerSpecs({
-    v2_order: {
-      title: (c) => { const a = askOf(c.w); return a ? ASKS[a.k].label : 'Nothing'; }, text: (c) => { const a = askOf(c.w); return a ? `${say(anew(c, `v2:order:${a.k}`, ASKS[a.k].ask), names(c.w, a))}${a.k === 'hit' && a.job !== undefined ? ` “${labelOf(c.w.jobs!.find((j) => j.id === a.job)!)}” is on The Work page, if you can't think of anything better.` : ''}` : 'He has forgotten what he wanted.'; },
-      options: () => [opt('yes', '"I\'ll see to it."', 'It\'s on The Chairs page, with the day on it.'), opt('slow', 'Say yes, and see how you feel', 'He may never ask. If he does, he\'ll know what you did.'), opt('no', '"I can\'t."', 'He won\'t like it.')], auto: () => 'yes',
-      resolve: (c, _x, k) => { const a = askOf(c.w); if (!a) return 'He had forgotten by the Monday.'; if (k === 'no') return refuse(c); if (k === 'slow') { a.slow = true; return say(SLOW, names(c.w, a)); } return say(anew(c, 'v2:orderyes', YES), names(c.w, a)); },
-    },
-    v2_second: {
-      title: () => 'How many men have you got?', text: (c, x) => say(anew(c, 'v2:second', QC.found), { n: P(c.w, Number(x.by)) }),
-      options: (c, x) => [opt('his', '"They\'re yours, whenever you want them."', 'He\'ll use them. He\'ll also stop looking.'), opt('sorry', 'Break it up, and bring him something', `${$(era(c.w, 300))}, and a long face.`), opt('deny', '"Who told you that?"', `${skill(me(c.w), 'cunning') > 11 ? 'You\'re good at this.' : 'You aren\'t much good at this.'} ${He(P(c.w, Number(x.by)) ?? me(c.w))} may know already.`)], auto: () => 'sorry',
-      resolve: (c, x, k) => {
-        const { w, rng } = c, h = high(w), b = P(w, Number(x.by)), p = me(w); if (!isAlive(b)) return 'He never got the chance to ask you again.';
-        if (k === 'his') { h.ownKnown = true; p.standing = Math.min(100, p.standing + 8); remember(w, b.id, p.id, { kind: 'esteem', act: 'v2_offered_them', w: 12 }); return `${nm(b)} was pleased, and tried not to be. "Good," ${he(b)} said. "Then I'll know whom to ask." Nobody will look for them now, and nothing that they do will be a secret from ${nm(b)}.`; }
-        if (k === 'sorry') { h.own = []; pay(w, -Math.min(p.wealth, era(w, 300)), `${nm(b)}, to say that you were sorry`); remember(w, b.id, p.id, { kind: 'slight', act: 'v2_second_crew', w: 5 }); return `${nm(b)} took the envelope and patted your cheek, slightly harder than was needed. They're all back on the books.`; }
-        if (rng.chance(lim(0.35 + (skill(p, 'cunning') - 8) * 0.05 + loyalty(w, b.id, p.id) / 250 - (has(b, 'paranoid') ? 0.15 : 0), 0.08, 0.9))) return `"My barber," ${nm(b)} said, and laughed, and let it go. The barber has had a bad week.`;
-        remember(w, b.id, p.id, { kind: 'betrayal', act: 'v2_second_crew', w: 22 }); p.standing = Math.max(0, p.standing - 15); h.own = []; return `${nm(b)} told you their names, one by one, and what each of them liked to eat. Then ${he(b)} told you to go home.`;
-      },
-    },
-  });
-}
 export function captainView(z: Z) {
   const { w } = z; if (!isCaptain(w)) return undefined; const h = high(w), a = askOf(w), n = a && names(w, a);
   return {

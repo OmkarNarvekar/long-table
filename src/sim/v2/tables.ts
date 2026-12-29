@@ -2,7 +2,6 @@
 // city has begun to talk about; corner boys are talked about, and not asked. What is decided can be defied at the
 // price of the chair. A table is called by somebody, visited by whoever cares, and settled on a day. Nothing is rolled: each voice
 // is somebody's opinion, and the visits before it are where the real work is done.
-import { evOpt as opt, registerSpecs } from '../events';
 import { He, he, nm } from '../text';
 import { remember } from '../world';
 import { releaseVenue } from '../street';
@@ -76,7 +75,7 @@ export function call(c: Ctx, who: CommunityKey, issue: IssueKey, by: Outfit, aga
   }
   return t;
 }
-const EFFECT: Record<IssueKey, (c: Ctx, t: TableCall, a: Outfit | undefined) => void> = {
+export const EFFECT: Record<IssueKey, (c: Ctx, t: TableCall, a: Outfit | undefined) => void> = {
   narcotics: (c, t) => { for (const o of voices(c.w, t.who)) if (!has(boss(c.w, o)!, 'greedy') || c.rng.chance(0.4)) o.narcotics = false; },
   heat: (c, _t, a) => { if (!a) return; noise(c.w, a, 'jobs', -25); for (const f of v2(c.w).feuds) if (!f.done && (f.ao === a.id || f.bo === a.id)) f.done = { d: c.w.day, how: 'A table told them to stop.' }; },
   greed: (c, t, a) => { if (!a) return; const v = venuesOf(c.w, a).filter((x) => x.id !== orgOf(c.w, a).home).sort((x, y) => x.tier - y.tier)[0], by = c.w.outfits[t.by]; if (!v) return; releaseVenue(c.w, v); if (by && !by.dissolved) { v.owner = by.id; v.manager = by.boss; v.since = c.w.day; } },
@@ -118,16 +117,6 @@ function reasons(c: Ctx) {
   }
 }
 
-function wire() {
-  registerSpecs({
-    v2_ruling: {
-      title: () => 'The table has decided about you',
-      text: (_c, x) => `${String(x.text)} They told you to your face, which was correct, and then somebody passed you the bread. They're waiting to see what you'll do with your hands.`,
-      options: () => [opt('yes', 'Take a piece of the bread', 'You do as you were told, and you keep your chair.'), opt('no', 'Put on your hat', 'You keep the thing, and you lose the table. Nobody there will speak for you again.')], auto: () => 'yes',
-      resolve: (c, x, k) => { const { w } = c, t = JSON.parse(String(x.t)) as TableCall, o = mine(w); if (!o) return; if (k === 'yes') { EFFECT[t.issue](c, t, w.outfits[t.against ?? -1]); known(w, o, 0, 2); return 'It was good bread. You were home by ten.'; } orgOf(w, o).outcast = t.who; known(w, o, 8, 4); for (const q of voices(w, t.who)) (q.grudges ??= {})[o.id] = (q.grudges[o.id] ?? 0) + 7; return 'It is a long way from a table to a door when nobody is talking. The boy with your coat had it ready.'; },
-    },
-  });
-}
 const mineT = (z: Z, t: number) => { const x = z.v.calls.find((q) => q.id === t); return x && z.o && voices(z.w, x.who).includes(z.o) && leads(z.w, z.o) ? x : undefined; };
 acts('tb', {
   yes: { label: (z, t) => { const x = z.v.calls.find((q) => q.id === t); return x ? ISSUE(x).yes : ''; }, hint: 'Where your voice will go on the day.', can: (z, t) => { const x = mineT(z, t); return !x ? '' : x.said === 'yes' ? 'That is what you have said you\'ll say.' : undefined; }, run: (z, t) => { mineT(z, t)!.said = 'yes'; return 'You have let it be known.'; } },
@@ -145,4 +134,4 @@ export function tablesView(z: Z) {
     acts: offers(z, 0, 'tb.call', 'tb.back'), rulings: z.v.rulings.filter((r) => r.who === k).slice(-8).reverse(), others: z.v.calls.filter((t) => t.who !== k).map((t) => ({ who: COMMUNITIES[t.who].label, label: ISSUE(t).label, days: Math.max(0, t.day - w.day) })),
   };
 }
-export const tables: Part = { key: 'tables', wire, week: (c) => { for (const t of v2(c.w).calls.slice()) if (t.day <= c.w.day) settle(c, t); }, month: reasons, pages: { tables: tablesView } };
+export const tables: Part = { key: 'tables', week: (c) => { for (const t of v2(c.w).calls.slice()) if (t.day <= c.w.day) settle(c, t); }, month: reasons, pages: { tables: tablesView } };
