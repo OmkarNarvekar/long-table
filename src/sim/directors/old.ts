@@ -68,6 +68,7 @@ export class OldLetter extends Letter {
   resolve(c: Ctx, x: Cast, key: string) { return this.spec.resolve(c, x, key); }
   get waits() { return WAITS[this.id] ?? this.spec.wait; }
   get replaces() { return !!this.spec.replaces; }
+  get yields() { return true; }
   get domain() { return DOMAIN[this.id]; }
   get anybody() { return !!this.spec.anybody; }
   get overseas() { return !!this.spec.overseas; }

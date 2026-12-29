@@ -20,6 +20,8 @@ export abstract class Part {
   given(_c: Ctx, _who: Ref): void {}
   /** Only one scene at a time can have it. A person can't be in two places, but two people can want the same sum. */
   readonly sole: boolean = true;
+  /** It may be somebody who is in the scene already: the man over you may be the boss himself. */
+  readonly shares: boolean = false;
   /** Is there still anybody or anything behind it? */
   there(_c: Ctx, who: Ref | undefined): boolean { return who !== undefined && who !== ''; }
   /** How it is said in a sentence. `form` is what the sentence asks for ("his", "full"), and `so` is the rest of the cast. */
@@ -33,12 +35,12 @@ export class CastingOffice {
   free(c: Ctx, part: Part, so: Cast = {}, busy = this.inUse(c)): [Ref, number][] { return part.fits(c, so).filter(([x, n]) => n > 0 && !(part.sole && busy.has(`${part.of}:${x}`))); }
   /** Fills a scene. Nothing, if there is a part that nobody suits. */
   fill(c: Ctx, scene: Scene, given: Cast = {}): Cast | undefined {
-    const busy = this.inUse(c), cast: Cast = { ...given }, put: [Part, Ref][] = [];
+    const others = this.inUse(c), busy = new Set(others), cast: Cast = { ...given }, put: [Part, Ref][] = [];
     if (!scene.needs.every((f) => f.holds(c.w))) return undefined;
     for (const [k, part] of Object.entries(scene.parts)) {
       if (cast[k] !== undefined) { if (!part.holds(c, cast[k], cast)) return undefined; }
       else {
-        const one = this.one(c, this.free(c, part, cast, busy));
+        const one = this.one(c, this.free(c, part, cast, part.shares ? others : busy));
         if (!one) { if (part.optional) continue; return undefined; }
         cast[k] = one[0]; put.push([part, one[0]]);
       }

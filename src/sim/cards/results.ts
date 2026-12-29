@@ -2,7 +2,7 @@
 // adds its own by extending `Result`. What is too odd to be worth a name is a function, in the card.
 import { addSecret } from '../acts';
 import { grantFavour } from '../favours';
-import { addHeat } from '../law';
+import { addHeat, addOutfitHeat } from '../law';
 import { addHeat as hoodHeat, moveSentiment } from '../street';
 import type { ChronicleEntry, MemoryKind, Person } from '../types';
 import { chron, remember } from '../world';
@@ -75,7 +75,7 @@ export class HoodHeat extends Result {
 /** The law looks harder at his whole outfit. */
 export class OutfitHeat extends Result {
   constructor(readonly by: number) { super(); }
-  run(s: Stage) { const o = s.you.outfitId === null ? undefined : s.w.outfits[s.you.outfitId]; if (o) o.heat = Math.max(0, (o.heat ?? 0) + this.by); }
+  run(s: Stage) { const o = s.you.outfitId === null ? undefined : s.w.outfits[s.you.outfitId]; if (o) addOutfitHeat(o, this.by); }
 }
 /** Somebody else goes up or down in his outfit. */
 export class Rises extends Result {

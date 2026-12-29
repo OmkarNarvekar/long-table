@@ -24,7 +24,12 @@ export class Director {
   /** Whoever answers in the player's place, in the order that they are asked. */
   standBy(...xs: StandIn[]) { this.standIns.push(...xs); }
   add(...scenes: Scene[]) {
-    for (const s of scenes) { if (this.byName.has(s.id) && !s.replaces) this.clashes.push(s.id); this.byName.set(s.id, s); }
+    for (const s of scenes) {
+      const had = this.byName.get(s.id);
+      if (had && !s.replaces && s.yields && !had.yields) continue;
+      if (had && !s.replaces && !(had.yields && !s.yields)) this.clashes.push(s.id);
+      this.byName.set(s.id, s);
+    }
   }
   scene(id: string): Scene | undefined { return this.byName.get(id); }
   names(): string[] { return [...this.byName.keys()]; }
@@ -116,8 +121,10 @@ export class Director {
   }
   private shut(d: Dir, x: { kind: string; ctx: Cast } | undefined) { if (x && d.open) { d.open = d.open.filter((y) => y !== x); if (!d.open.length) d.open = undefined; } }
   private inUse(c: Ctx): Set<string> {
-    const { w } = c, out = new Set<string>([`person:${w.player.charId}`]);
+    const { w } = c, out = new Set<string>();
     for (const x of [...w.pending, ...(w.director?.held ?? []), ...(w.director?.open ?? [])]) for (const u of this.byName.get(x.kind)?.uses(x.ctx) ?? []) out.add(u);
+    // the player is in all of them, and is only cast in a part that says he can be
+    out.delete(`person:${w.player.charId}`);
     return out;
   }
 

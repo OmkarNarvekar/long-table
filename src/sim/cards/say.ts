@@ -28,10 +28,10 @@ export function speak(s: Stage, line: string): string {
     .replace(EITHER, (_m, when: string, yes: string, no = '') => (s.holds(when.trim()) ? yes : no).trim())
     .replace(GAP, (_m, key: string, form = '', share: string | undefined, at: number, all: string) => {
       if (key === 'you') return sayPerson(s.c, s.you, form || 'full');
-      const part = s.parts[key];
-      if (part) { const v = s.x[key]; if (v === undefined || v === '') throw new Error(`nobody has the part of "${key}" in: ${line.slice(0, 80)}`); return part.say(s.c, share ? Number(v) / Number(share) : v, form, s.x); }
+      const part = s.parts[key], start = at === 0 || /[.!?]["”]? +$|\n$/.test(all.slice(0, at)) || /(^|[.!?]["”]? +|\n)["“]$/.test(all.slice(0, at));
+      if (part) { const v = s.x[key]; if (v === undefined || v === '') throw new Error(`nobody has the part of "${key}" in: ${line.slice(0, 80)}`); const said = part.say(s.c, share ? Number(v) / Number(share) : v, form, s.x); return start ? up(said) : said; }
       // a word that begins a sentence has a capital, whatever it turns out to be
-      if (WORDS[key]) { const word = WORDS[key](s, form); return at === 0 || /[.!?]["”]? $|\n$/.test(all.slice(0, at)) ? up(word) : word; }
+      if (WORDS[key]) { const word = WORDS[key](s, form); return start ? up(word) : word; }
       if (WORDS[low(key)]) return up(WORDS[low(key)](s, form));
       throw new Error(`"${key}" is neither a part nor a word, in: ${line.slice(0, 80)}`);
     })

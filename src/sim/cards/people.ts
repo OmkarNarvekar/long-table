@@ -14,6 +14,7 @@ export class Mates extends PersonPart {
 }
 /** Whoever is over him: 'capo', 'boss', or 'above', who is his capo if he has one and his boss if he hasn't. */
 export class Over extends PersonPart {
+  readonly shares = true;
   constructor(private readonly which: 'capo' | 'boss' | 'above' = 'above', want: AsksPerson = {}) { super({ age: [16, 120], ...want }); }
   protected pool(c: Ctx): Iterable<Person> { const p = me(c), q = this.which === 'capo' ? capoOf(c.w, p) : this.which === 'boss' ? bossOf(c.w, p) : above(c.w, p); return q ? [q] : []; }
 }
