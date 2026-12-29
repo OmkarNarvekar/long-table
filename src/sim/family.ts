@@ -379,7 +379,7 @@ export function rulePetition(c: Ctx, o: Outfit, boss: Person, pet: Petition, yes
       remember(w, a.id, boss.id, { kind: 'slight', act: 'kept_waiting', w: booksOpen(w, o) ? 12 : 5 });
       if (a.id === w.player.charId) {
         const lack = missing(madeChecks(w, o, a));
-        return `"Not yet," ${nm(boss)} said. He did not say why. You knew: you are still short of ${lack.length > 1 ? lack.slice(0, -1).join(', ') + ' and ' + lack[lack.length - 1] : lack[0] ?? 'the right night'}.`;
+        return `"Not yet," ${nm(boss)} said. ${He(boss)} did not say why. You knew: you are still short of ${lack.length > 1 ? lack.slice(0, -1).join(', ') + ' and ' + lack[lack.length - 1] : lack[0] ?? 'the right night'}.`;
       }
       return booksOpen(w, o) ? `"Next year," the boss said, as he had said last year.` : `The books are closed. Everyone knows the books are closed. ${a.first} asked anyway.`;
     }
@@ -397,7 +397,7 @@ export function rulePetition(c: Ctx, o: Outfit, boss: Person, pet: Petition, yes
         remember(w, b.id, a.id, { kind: 'wound', act: 'went_over_head', w: 20 });
         remember(w, a.id, boss.id, { kind: 'esteem', act: 'ruled_for', w: 12 });
         if (rng.chance(0.5)) { const others = members(w, o).filter((x) => x.rank === 'capo' && x.id !== b.id); if (others.length) a.capo = rng.pick(others).id; }
-        return `The boss told ${nm(b)} to treat his men better, in front of them. ${b.first} will not forget who asked.`;
+        return `The boss told ${nm(b)} to treat ${his(b)} men better, in front of them. ${b.first} will not forget who asked.`;
       }
       remember(w, a.id, boss.id, { kind: 'slight', act: 'ruled_against', w: 12 });
       remember(w, b.id, a.id, { kind: 'wound', act: 'went_over_head', w: 14 });
@@ -457,7 +457,7 @@ export function petitionLine(w: World, pet: Petition): string {
     case 'widow': return `${nm(a)}, whose husband ${b ? b.first : ''} died in the life, came to say she had not been paid.`;
     case 'made': return `${nm(a)} asked, again, to be made.`;
     case 'loan': return `${nm(a)} asked for $${(pet.amount ?? 1000).toLocaleString()} from the stash.`;
-    case 'complaint': return `${nm(a)} complained about his capo, ${b ? nm(b) : ''}.`;
+    case 'complaint': return `${nm(a)} complained about ${his(a)} capo, ${b ? nm(b) : ''}.`;
   }
 }
 

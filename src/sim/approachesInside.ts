@@ -7,7 +7,7 @@
 import { remember, skill } from './world';
 import { dig } from './mind';
 import { enlist } from './family';
-import { first } from './text';
+import { first, he, He, his, him } from './text';
 import { clamp, secretWords, VERBS, type AX } from './approaches';
 import { seatsOf } from './seats';
 import { earnJuice } from './prison/juice';
@@ -60,11 +60,11 @@ VERBS.push({
       hint: 'Where a man sits at meals says whose he is. Give him a seat and the tier will say he is yours.',
       odds: (x) => clamp(0.55 + weight(x) * 0.15 + warm(x) * 0.2 + (skill(x.pl, 'presence') - 8) * 0.02),
       run: (c, x, good) => {
-        if (!good) return `${first(x.t)} thanked you and said he was fine where he was. He ate with his own people. It was polite. The whole room saw it, and a man at the end of the table laughed into his beans.`;
+        if (!good) return `${first(x.t)} thanked you and said ${he(x.t)} was fine where ${he(x.t)} was. ${He(x.t)} ate with ${his(x.t)} own people. It was polite. The whole room saw it, and a man at the end of the table laughed into ${his(x.t)} beans.`;
         remember(c.w, x.t.id, x.pl.id, { kind: 'bond', act: 'did_time_together', w: Math.max(2, 8 * x.dim) });
         remember(c.w, x.pl.id, x.t.id, { kind: 'bond', act: 'did_time_together', w: Math.max(1, 4 * x.dim) });
         bump(x.w, x.t, 2); bump(x.w, x.pl, 1);
-        return `${first(x.t)} sat down at your table at supper with his tray held in both hands, like a man carrying something that might spill. Nobody has bothered him since. The men at the next table noticed who he sits with now.`;
+        return `${first(x.t)} sat down at your table at supper with ${his(x.t)} tray held in both hands, like a man carrying something that might spill. Nobody has bothered ${him(x.t)} since. The men at the next table noticed who ${he(x.t)} sits with now.`;
       },
     },
     {
@@ -72,10 +72,10 @@ VERBS.push({
       hint: 'Half the men in here are doing time on a sentence nobody explained to them. A man who can read the small print is worth a great deal.',
       odds: (x) => clamp(0.5 + (skill(x.pl, 'acumen') - 8) * 0.04),
       run: (c, x, good) => {
-        if (!good) return `You read it twice and it said the same thing both times. ${first(x.t)} nodded as if he had expected as much, and thanked you for trying.`;
+        if (!good) return `You read it twice and it said the same thing both times. ${first(x.t)} nodded as if ${he(x.t)} had expected as much, and thanked you for trying.`;
         remember(c.w, x.t.id, x.pl.id, { kind: 'esteem', act: 'taught_me', w: Math.max(2, 8 * x.dim) });
         remember(c.w, x.t.id, x.pl.id, { kind: 'debt', act: 'shared_commissary', w: Math.max(1, 4 * x.dim) });
-        return `You read it twice by the light from the corridor. There was a mistake in the dates, and a second in the sentence, and a third that was only a typist's. ${first(x.t)} sent it out to his lawyer that week with your pencil marks on it, and he has not forgotten who made them.`;
+        return `You read it twice by the light from the corridor. There was a mistake in the dates, and a second in the sentence, and a third that was only a typist's. ${first(x.t)} sent it out to ${his(x.t)} lawyer that week with your pencil marks on it, and ${he(x.t)} has not forgotten who made them.`;
       },
     },
   ],
@@ -91,11 +91,11 @@ VERBS.push({
       hint: 'You say nothing. You only let it be seen.',
       odds: (x) => clamp(0.62 + (skill(x.pl, 'nerve') - 8) * 0.03 + weight(x) * 0.1),
       run: (c, x, good) => {
-        if (!good) { bump(x.w, x.pl, -3); return `You stood where the yard could see you, and the yard saw that you were not as big as you looked. ${first(x.t)} studied his shoes, and a man on the bench laughed into his hand.`; }
+        if (!good) { bump(x.w, x.pl, -3); return `You stood where the yard could see you, and the yard saw that you were not as big as you looked. ${first(x.t)} studied ${his(x.t)} shoes, and a man on the bench laughed into his hand.`; }
         remember(c.w, x.t.id, x.pl.id, { kind: 'bond', act: 'was_there', w: Math.max(2, 10 * x.dim) });
         bump(x.w, x.t, 3); bump(x.w, x.pl, 1);
         x.pl.rep.honour = Math.min(100, x.pl.rep.honour + 1);
-        return `You walked out into the yard and stood next to ${first(x.t)}, close enough to touch, and said nothing. Two men who had been watching him found something else to look at, very fast. He has not stopped thanking you with his eyes since, like a dog.`;
+        return `You walked out into the yard and stood next to ${first(x.t)}, close enough to touch, and said nothing. Two men who had been watching ${him(x.t)} found something else to look at, very fast. ${He(x.t)} has not stopped thanking you with ${his(x.t)} eyes since, like a dog.`;
       },
     },
   ],
@@ -112,7 +112,7 @@ VERBS.push({
       key: 'word', label: 'A word on the tier',
       hint: 'It costs an hour, and it is remembered longer than it was worth.',
       run: (c, x) => {
-        if (withTheGuard(x)) return `You said good morning to ${first(x.t)} and he said it back. In a place like this, that is a conversation.`;
+        if (withTheGuard(x)) return `You said good morning to ${first(x.t)} and ${he(x.t)} said it back. In a place like this, that is a conversation.`;
         remember(c.w, x.t.id, x.pl.id, { kind: 'bond', act: 'did_time_together', w: Math.max(1, 3 * x.dim) });
         return `You and ${first(x.t)} stood at the rail for an hour and talked about the food, the weather and a man you both used to know. Neither of you asked for anything. It was the best hour of the week.`;
       },
@@ -148,14 +148,14 @@ VERBS.push({
       hint: 'A man with a standing order from his people has something to take. The tier calls it protection.',
       odds: (x) => clamp(0.5 + weight(x) * 0.3 + (skill(x.pl, 'nerve') - 8) * 0.02),
       run: (c, x, good) => {
-        if (!good) { bump(x.w, x.pl, -3); return `${first(x.t)} looked at you for a long time and said you could have what was in his pocket and no more. Two friends of his were leaning on the wall behind him. You walked back to your own tier slowly, with your hands out of your pockets, which was noticed.`; }
+        if (!good) { bump(x.w, x.pl, -3); return `${first(x.t)} looked at you for a long time and said you could have what was in ${his(x.t)} pocket and no more. Two friends of ${his(x.t)} were leaning on the wall behind ${him(x.t)}. You walked back to your own tier slowly, with your hands out of your pockets, which was noticed.`; }
         const take = Math.max(5, Math.round(price(x, 20) * x.dim));
         x.pl.wealth += take;
         remember(c.w, x.t.id, x.pl.id, { kind: 'dread', act: 'threatened', w: Math.max(2, 8 * x.dim) });
         remember(c.w, x.t.id, x.pl.id, { kind: 'wound', act: 'took_his_cut', w: Math.max(2, 6 * x.dim) });
         bump(x.w, x.pl, 2); bump(x.w, x.t, -3);
         x.pl.rep.menace = Math.min(100, x.pl.rep.menace + 1);
-        return `${first(x.t)} slid the cigarettes across without being asked twice, and did not look at you while he did it. It came to about $${take}, which is not much, and was never the point. The tier watched it done, and somebody started a rumour about your mother.`;
+        return `${first(x.t)} slid the cigarettes across without being asked twice, and did not look at you while ${he(x.t)} did it. It came to about $${take}, which is not much, and was never the point. The tier watched it done, and somebody started a rumour about your mother.`;
       },
     },
     {
@@ -163,10 +163,10 @@ VERBS.push({
       hint: 'A man who knows he is being watched keeps his head down. It costs an hour of standing still.',
       odds: (x) => clamp(0.6 + weight(x) * 0.2 + (skill(x.pl, 'nerve') - 8) * 0.02),
       run: (c, x, good) => {
-        if (!good) return `You stood at the end of his tier for an hour. ${first(x.t)} read a magazine and did not look up once. It was worse than being laughed at, because nobody had the decency to laugh.`;
+        if (!good) return `You stood at the end of ${his(x.t)} tier for an hour. ${first(x.t)} read a magazine and did not look up once. It was worse than being laughed at, because nobody had the decency to laugh.`;
         remember(c.w, x.t.id, x.pl.id, { kind: 'dread', act: 'threatened', w: Math.max(2, 5 * x.dim) });
         bump(x.w, x.pl, 1);
-        return `You stood at the end of his tier for the better part of an hour and did nothing at all, which in this building counts as a long conversation. ${first(x.t)} kept his eyes on the floor, and went round you the next morning the wide way.`;
+        return `You stood at the end of ${his(x.t)} tier for the better part of an hour and did nothing at all, which in this building counts as a long conversation. ${first(x.t)} kept ${his(x.t)} eyes on the floor, and went round you the next morning the wide way.`;
       },
     },
     {
@@ -179,7 +179,7 @@ VERBS.push({
           x.pl.health = Math.max(5, x.pl.health - rng.int(8, 22));
           bump(x.w, x.pl, -8);
           remember(w, x.t.id, x.pl.id, { kind: 'esteem', act: 'fought_in_the_yard', w: 5 });
-          return `${first(x.t)} was bigger than he looked, or you were smaller. You went down in the second minute and stayed down until the guards came. The yard watched all of it, and a man on the wall was taking bets before you hit the ground.`;
+          return `${first(x.t)} was bigger than ${he(x.t)} looked, or you were smaller. You went down in the second minute and stayed down until the guards came. The yard watched all of it, and a man on the wall was taking bets before you hit the ground.`;
         }
         x.t.health = Math.max(5, x.t.health - rng.int(8, 25));
         remember(w, x.t.id, x.pl.id, { kind: 'humiliation', act: 'fought_in_the_yard', w: 14, witnesses: 20 });
@@ -188,7 +188,7 @@ VERBS.push({
         x.pl.rep.menace = Math.min(100, x.pl.rep.menace + 2);
         const caught = rng.chance(0.3) && !!x.pl.inside && !x.pl.inside.pretrial;
         if (caught && x.pl.inside) { x.pl.inside.until += 30; x.pl.prisonUntil = x.pl.inside.until; }
-        return `It was over quickly. You hit ${first(x.t)} twice and he went down against the wall, and the tier made a ring round the two of you and unmade it when the guards came. He is in the infirmary. ${caught ? 'A guard saw the end of it, and thirty days were added to your time.' : 'Nobody on the staff saw a thing.'} Nobody has looked at you sideways since.`;
+        return `It was over quickly. You hit ${first(x.t)} twice and ${he(x.t)} went down against the wall, and the tier made a ring round the two of you and unmade it when the guards came. ${He(x.t)} is in the infirmary. ${caught ? 'A guard saw the end of it, and thirty days were added to your time.' : 'Nobody on the staff saw a thing.'} Nobody has looked at you sideways since.`;
       },
     },
   ],
@@ -227,11 +227,11 @@ VERBS.push({
       odds: (x) => clamp(0.45 + juice(x.pl) / 200 + skill(x.pl, 'presence') / 60),
       run: (c, x, good) => {
         const o = x.pl.outfitId !== null ? c.w.outfits[x.pl.outfitId] : undefined;
-        if (!o || !good) return `${first(x.t)} said he would think about it. He is talking to other people too, and one of them owns a laundry.`;
+        if (!o || !good) return `${first(x.t)} said ${he(x.t)} would think about it. ${He(x.t)} is talking to other people too, and one of them owns a laundry.`;
         enlist(c, o, x.t, x.pl);
         remember(c.w, x.t.id, x.pl.id, { kind: 'bond', act: 'did_time_together', w: 25 });
         c.w.metrics.recruitedInside++;
-        return `${first(x.t)} shook your hand in the yard where everyone could see. When he gets out, he works for ${o.name}.`;
+        return `${first(x.t)} shook your hand in the yard where everyone could see. When ${he(x.t)} gets out, ${he(x.t)} works for ${o.name}.`;
       },
     },
   ],

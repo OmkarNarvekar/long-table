@@ -17,7 +17,7 @@ import { grantFavour, settleFavour } from '../favours';
 import { VERBS } from '../approaches';
 import { infl } from '../kit';
 import { fmtMonth } from '../calendar';
-import { first, He, he, him, his, nm, Cap } from '../text';
+import { first, He, he, him, his, nm, Cap, theirs } from '../text';
 import { step } from '../career';
 import { circleOf, outfitFor, isMade } from './wants';
 import { wordOn, endWord } from './word';
@@ -352,7 +352,7 @@ registerSpecs({
     text: (c, x) => {
       const { w } = c, o = w.people[Number(x.owner)], t = w.people[Number(x.target)], s = w.schemes.find((q) => q.id === Number(x.scheme)), debt = Number(x.favour) >= 0;
       const why = s?.reason && !/^(your order|pressure)$/.test(s.reason) ? ` ${He(o)} says it is for ${s.reason}.` : '';
-      return `${fmtMonth(w.day)}. ${nm(o)} walked you twice round the block before ${he(o)} said it. ${s?.kind === 'beating' ? `${nm(t)} is to be hurt, and ${he(o)} wants somebody there who will know when to stop.` : `${nm(t)} is to die, and ${he(o)} is one short.`}${why}${debt ? ` ${He(o)} mentioned what your house owes ${his(o)}. ${He(o)} mentioned it to a lamp post, but you were standing next to it.` : wordOn(w, w.player.charId, 'join', { to: o.id, who: t.id }) ? ` You had told ${him(o)} you would be there.` : ''}`;
+      return `${fmtMonth(w.day)}. ${nm(o)} walked you twice round the block before ${he(o)} said it. ${s?.kind === 'beating' ? `${nm(t)} is to be hurt, and ${he(o)} wants somebody there who will know when to stop.` : `${nm(t)} is to die, and ${he(o)} is one short.`}${why}${debt ? ` ${He(o)} mentioned what your house owes ${theirs(o)}. ${He(o)} mentioned it to a lamp post, but you were standing next to it.` : wordOn(w, w.player.charId, 'join', { to: o.id, who: t.id }) ? ` You had told ${him(o)} you would be there.` : ''}`;
     },
     options: (c, x) => {
       const { w } = c, o = w.people[Number(x.owner)], t = w.people[Number(x.target)], debt = Number(x.favour) >= 0, pledge = wordOn(w, w.player.charId, 'join', { to: o.id, who: t.id });

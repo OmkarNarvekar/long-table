@@ -10,7 +10,7 @@ import { prisonShort } from '../prison';
 import { rankValue } from '../outfits';
 import { tableHooks } from '../family';
 import { infl } from '../kit';
-import { first, He, he, him, his, memoryLine, nm } from '../text';
+import { first, He, he, him, his, memoryLine, nm, theirs } from '../text';
 import { keepUp } from './repute';
 import { openWords, promiseWant, wordHooks, wordOn, wordsMonthly, wordText, endWord, giveWord } from './word';
 import { circleOf, learnWant, outfitFor, wantsMonthly } from './wants';
@@ -85,7 +85,7 @@ function howItCame(c: Ctx, me: Person, x: Person): string {
   if (isJailed(w, me)) return `There is a name on the visiting list for Sunday that you did not put there. It is ${n}'s.`;
   if (x.id === me.spouse) return rng.pick([
     `${f} turned the ${yr >= 1955 ? 'television' : 'wireless'} off. That made you look up, and it was meant to. “Have you got a minute,” ${he(x)} said, and sat down before you had answered.`,
-    `There were two cups out when you came in, and it was past eleven. ${f} had been sitting there long enough to have finished ${his(x)}.`,
+    `There were two cups out when you came in, and it was past eleven. ${f} had been sitting there long enough to have finished ${theirs(x)}.`,
   ]);
   if (x.houseId === me.houseId) return rng.pick([
     `“Sit down a minute,” ${f} said, and shut the kitchen door, which sticks, and has to be meant.`,

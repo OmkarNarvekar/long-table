@@ -8,7 +8,7 @@ import { rankValue } from '../outfits';
 import { friendsOf, isFriend, rivalsOf } from '../ties';
 import { warn as warnHim, revealSecret } from '../acts';
 import { secretPhrase } from '../player';
-import { Cap, first, He, he, him, his, memoryLine, nm, yearOfDay } from '../text';
+import { Cap, first, He, he, him, his, memoryLine, nm, yearOfDay, theirs } from '../text';
 import { about, line } from './voice';
 import { beliefOdds, blames, deadToAsk, hearsay, knowsPlot, learnPlot, learnSecret, plotOn, rethink, tellsAbout, toldOf, worstEnemy, type Tell } from './tells';
 import { reads } from './sitdown';
@@ -560,7 +560,7 @@ const HARD: TopicDef[] = [
     },
   },
   {
-    key: 'accuse', tone: 'hard', again: true, label: (_w, _m, x) => `Put something to ${him(x)}, and watch ${his(x)} face`, hint: (w, me, x) => `Your cunning against ${his(x)}. If ${he(x)} is innocent, ${he(x)} will remember that you asked.${skill(me, 'cunning') + 3 < skill(x, 'cunning') ? ` ${He(x)} is the sharper of you.` : ''}`,
+    key: 'accuse', tone: 'hard', again: true, label: (_w, _m, x) => `Put something to ${him(x)}, and watch ${his(x)} face`, hint: (w, me, x) => `Your cunning against ${theirs(x)}. If ${he(x)} is innocent, ${he(x)} will remember that you asked.${skill(me, 'cunning') + 3 < skill(x, 'cunning') ? ` ${He(x)} is the sharper of you.` : ''}`,
     weight: (w, me, x) => { const q = charges(w, me, x); return q.length ? 0.9 + Number(q.some((y) => y.proof)) * 2 : 0; },
     subs: (w, me, x, t) => charges(w, me, x).filter((q) => !t.said.includes(`accuse:${q.key}`)).map((q) => ({ key: q.key, label: q.label, hint: q.proof ? 'You know this for a fact.' : undefined })),
     said: (w, me, x, _t, sub) => `You ask ${him(x)} to ${his(x)} face about ${(charges(w, me, x).find((q) => q.key === sub)?.label ?? 'it').replace(/^[A-Z]/, (s) => s.toLowerCase())}.`,

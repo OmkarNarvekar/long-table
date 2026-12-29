@@ -99,7 +99,7 @@ const crew: WantDef = {
   weight: (_w, x) => (x.ambition.kind === 'rise' || x.ambition.kind === 'chair' ? 3 : 1.4),
   met: (_w, x) => TOP.has(x.rank),
   gone: (w, x) => !outfitFor(w, x) || x.rank === 'none' || x.rank === 'associate',
-  what: () => 'a crew of his own',
+  what: (_w, x) => `a crew of ${his(x)} own`,
   line: (w, x) => turn(w, x, 'crew', [
     `${He(x)} wants a crew. ${He(x)} has been counting who would come with ${him(x)}, and the count goes up after dinner.`,
     `${He(x)} thinks ${he(x)} should be running men by now, and ${he(x)} thinks it loudest when ${his(x)} capo is talking.`,
@@ -235,7 +235,7 @@ const rid: WantDef = {
           reconcile(c, x, y, 'at a table you set');
           for (const q of [x, y]) remember(w, q.id, me.id, { kind: 'esteem', act: 'settled_it', w: 8 });
           return rng.pick([
-            `It took until the fruit. Then ${first(y)} said what he had come to say, to the salt cellar, and ${first(x)} said the same to the bread. They shook hands because you were looking.`,
+            `It took until the fruit. Then ${first(y)} said what ${he(y)} had come to say, to the salt cellar, and ${first(x)} said the same to the bread. They shook hands because you were looking.`,
             `You let them shout for the first half hour, which was what they had both come for. After that there was not much left in it, and ${first(x)} poured ${first(y)} a glass.`,
           ]).replace('what he had come', `what ${he(y)} had come`);
         }
@@ -561,7 +561,7 @@ const move: WantDef = {
         x.capo = me.id; x.sponsor = undefined; k.wealth += price;
         remember(w, x.id, me.id, { kind: 'bond', act: 'took_him_in', w: 12 });
         remember(w, k.id, me.id, { kind: 'slight', act: 'took_his_man', w: 7 });
-        return `${nm(k)} put the envelope in ${his(k)} pocket without opening it. "He eats a lot," ${he(k)} said. ${first(x)} was at your table by four o'clock.`;
+        return `${nm(k)} put the envelope in ${his(k)} pocket without opening it. "${He(x)} eats a lot," ${he(k)} said. ${first(x)} was at your table by four o'clock.`;
       },
     }];
   },

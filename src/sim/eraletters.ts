@@ -178,7 +178,7 @@ export const ERA_LETTERS: Record<string, EventSpec> = {
       const { w } = c; const st = ensureEras(w); const p = me(c); const o = outfitOf(c);
       st.summit ??= [];
       if (k === 'go') { st.summit.push(p.id); return 'You had your good suit pressed, and your good shoes, and your wife took one look and made you change the tie.'; }
-      if (k === 'send') { const ub = o ? members(w, o).find((m) => m.rank === 'underboss') : undefined; if (ub) st.summit.push(ub.id); return ub ? `${first(ub)} had his good suit pressed.` : 'There is nobody to send. The family will not be there.'; }
+      if (k === 'send') { const ub = o ? members(w, o).find((m) => m.rank === 'underboss') : undefined; if (ub) st.summit.push(ub.id); return ub ? `${first(ub)} had ${his(ub)} good suit pressed.` : 'There is nobody to send. The family will not be there.'; }
       p.standing = Math.max(0, p.standing - 2);
       return 'You sent your regrets, and a case of wine for the host, and a note that said your stomach was bad. Nobody believed the stomach.';
     },
@@ -197,7 +197,7 @@ export const ERA_LETTERS: Record<string, EventSpec> = {
       const { w, rng } = c; const p = me(c);
       if (k === 'fifth') { addHeat(p, 15); p.rep.menace = Math.min(100, p.rep.menace + 5); p.rep.honour = Math.min(100, p.rep.honour + 2); chron(w, { kind: 'hearings', text: `${nm(p)} sat in front of the committee for two days and refused to answer ${rng.int(30, 140)} questions. The cameras showed only ${his(p)} hands, folded, and the newspapers made a great deal of the hands.`, people: [p.id], houses: [p.houseId], weight: 3, public: true }); return 'Two days of the same sentence, into a microphone, under hot lights. By the second afternoon the senators had stopped looking at you. The country had not.'; }
       if (k === 'lie') {
-        if (rng.chance(0.3 + (10 - Math.min(18, p.skills.cunning)) * 0.02)) { jail(c, p, 2, 'perjury'); chron(w, { kind: 'hearings', text: `${nm(p)} told a Senate committee that he had never heard of any such organisation. Three of its members testified the following month that they had heard of him. He was charged with perjury.`, people: [p.id], houses: [p.houseId], weight: 3, public: true }); return 'Three men you knew testified the following month. The perjury charge came by registered mail.'; }
+        if (rng.chance(0.3 + (10 - Math.min(18, p.skills.cunning)) * 0.02)) { jail(c, p, 2, 'perjury'); chron(w, { kind: 'hearings', text: `${nm(p)} told a Senate committee that ${he(p)} had never heard of any such organisation. Three of its members testified the following month that they had heard of ${him(p)}. ${He(p)} was charged with perjury.`, people: [p.id], houses: [p.houseId], weight: 3, public: true }); return 'Three men you knew testified the following month. The perjury charge came by registered mail.'; }
         p.rep.cunning = Math.min(100, p.rep.cunning + 6); addHeat(p, 8);
         return 'You told them you were in the olive oil business, and talked about olive oil until the chairman ran out of time. The senators looked foolish on the evening news. So, said your mother\'s cousin, did you, in a bad tie. The chairman has not forgotten the olive oil.';
       }

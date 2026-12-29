@@ -8,7 +8,7 @@ import { cornerMonthly } from '../sim/corner';
 import { cornerOf, oldMan } from '../sim/corner/kit';
 import { CASES, QUARRELS } from '../sim/corner/cases';
 import { CATCHES, NEEDS } from '../sim/corner/asks';
-import { courtAct, options, story, tell } from '../sim/corner/court';
+import { courtAct, options, story, tell, sexFor } from '../sim/corner/court';
 import { DREAMS } from '../sim/corner/life';
 import { ANGLES, angleText, envelopeMonthly } from '../sim/corner/money';
 import { REGS, regTell } from '../sim/corner/places';
@@ -54,11 +54,11 @@ console.log('A. Everybody who could sit down');
   let n = 0;
   const all = [...CASES.map((q) => q.k), ...QUARRELS.map((_, i) => `q:${i}`), ...NEEDS.flatMap((q, i) => CATCHES.filter((_, j) => (i + j) % 5 === 0).map((r) => `n:${q[0]}:${r[0]}`))];
   for (const key of all) for (const p of [men[n % men.length], women[n % women.length]]) for (const back of [undefined, 'well', 'ill']) {
-    const d = CASES.find((q) => q.k === key); if (back && d && !d[back as 'well']) continue;
-    const wt = { id: 9000 + n, k: key, who: p.id, about: men[(n + 3) % men.length].id, v: n % 6, since: x.day, until: x.day + 60, ...(back ? { back: { k: key, o: back, day: x.day - 2000 } } : {}) };
+    const d = CASES.find((q) => q.k === key), [one, two] = sexFor(key), b = (two === 'f' ? women : men)[(n + 3) % 40]; if (one && p.sex !== one) { n++; continue; } if (back && d && !d[back as 'well']) continue;
+    const wt = { id: 9000 + n, k: key, who: p.id, about: b.id, v: n % 6, since: x.day, until: x.day + 60, ...(back ? { back: { k: key, o: back, day: x.day - 2000 } } : {}) };
     const s = story(x, wt); read('case', s.title); read('case', s.text);
-    for (const o of options(x, wt)) { read('answer', tell(o.label, p, men[0])); read('answer', tell(o.hint, p, men[0])); for (const t of o.out.split('||')) read('outcome', tell(t, p, men[0])); }
-    if (d) read('gone', tell(d.gone, p, men[0])); n++;
+    for (const o of options(x, wt)) { read('answer', tell(o.label, p, b)); read('answer', tell(o.hint, p, b)); for (const t of o.out.split('||')) read('outcome', tell(t, p, b)); }
+    if (d) read('gone', tell(d.gone, p, b)); n++;
   }
   say(n > 300, 'every trouble, quarrel and small thing can be told, and told again years later', `${n} read`);
   const p = men[1], f = women[1]; for (const d of ANGLES) for (const q of [p, f]) for (const t of [d.tell, d.won, d.lost, d.copy]) read('angle', angleText(x, { id: 1, k: d.k, who: q.id, place: 'the Copper Kettle', hood: 0, since: 0, until: 0 }, t));

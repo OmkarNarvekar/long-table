@@ -165,9 +165,9 @@ export function wireConnected() {
         const { v, p } = a, o = by.outfitId !== null ? w.outfits[by.outfitId] : undefined;
         const stood = (n: number) => { remember(w, p.id, pl.id, { kind: 'bond', act: 'took_my_part', w: n }); word(c, p, 4); };
         if (k === 'word') {
-          if (rng.chance(Math.min(0.9, 0.3 + skill(pl, 'nerve') * 0.035))) { moveSentiment(w, v.hood, v.owner, 3, 4); stood(12); return `You found ${first(by)} at his dinner and sat down across from him. You ate one of his potatoes. He was round at ${v.name} on the Wednesday with his hat off, and ${first(p)} made him say it twice.`; }
+          if (rng.chance(Math.min(0.9, 0.3 + skill(pl, 'nerve') * 0.035))) { moveSentiment(w, v.hood, v.owner, 3, 4); stood(12); return `You found ${first(by)} at ${his(by)} dinner and sat down across from ${him(by)}. You ate one of ${his(by)} potatoes. ${He(by)} was round at ${v.name} on the Wednesday with ${his(by)} hat off, and ${first(p)} made ${him(by)} say it twice.`; }
           moveSentiment(w, v.hood, v.owner, -2, -2); if (o && v.owner !== undefined) (o.grudges ??= {})[v.owner] = (o.grudges[v.owner] ?? 0) + 4;
-          stood(6); return `${first(by)} heard you out with his mouth full. Then he asked who was minding the shop while you were out. ${first(p)} was told that you went, at least.`;
+          stood(6); return `${first(by)} heard you out with ${his(by)} mouth full. Then ${he(by)} asked who was minding the shop while you were out. ${first(p)} was told that you went, at least.`;
         }
         if (k === 'back') {
           const h = heavy(w);

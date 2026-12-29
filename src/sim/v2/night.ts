@@ -5,7 +5,7 @@ import { HOODS } from '../data/places';
 import { addHeat as streetHeat } from '../street';
 import { jail } from '../prison';
 import { remember } from '../world';
-import { He, he, nm } from '../text';
+import { He, he, nm, his, His } from '../text';
 import { SNAG_CAST, WAY_CAST } from './data/casting';
 import { castOne, past } from './casting';
 import { TIERS } from './data/tiers';
@@ -186,7 +186,7 @@ function endNight(c: Ctx, n: Night) {
   if (how === 'bad') {
     const soft = g.chances > 0, x = men.length ? rng.pick([...men, me(w)]) : me(w);
     if (soft) g.chances--;
-    if (rng.chance(0.5)) { x.health = Math.max(35, x.health - rng.int(8, 22)); n.hurt = x.id; n.log.push(x.id === w.player.charId ? 'You will be sitting down carefully for a week.' : `${x.first} is in bed with his ribs strapped. His mother opened the door and shut it again.`); }
+    if (rng.chance(0.5)) { x.health = Math.max(35, x.health - rng.int(8, 22)); n.hurt = x.id; n.log.push(x.id === w.player.charId ? 'You will be sitting down carefully for a week.' : `${x.first} is in bed with ${his(x)} ribs strapped. ${His(x)} mother opened the door and shut it again.`); }
     else if (!soft && rng.chance(0.4)) { jail(c, x, rng.pick([0.1, 0.2, 0.35]), 'breaking and entering'); n.pinched = x.id; n.log.push(x.id === w.player.charId ? 'They came for you at breakfast.' : `They picked ${x.first} up at breakfast. ${He(x)} has not said a word so far.`); }
     else { n.pinched = x.id; const fine = era(w, 25); pay(w, -Math.min(me(w).wealth, fine), 'a fine, and a word with the sergeant'); n.log.push(`A night in the cells for ${x.id === w.player.charId ? 'you' : x.first}, a clip round the ear and ${$(fine)}. The sergeant says there will not be a second time. There might be.`); }
   }

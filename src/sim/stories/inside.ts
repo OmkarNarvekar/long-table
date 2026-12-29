@@ -23,7 +23,7 @@ const inmatesNear = (c: Ctx, p: Person, test: (q: Person) => boolean) => {
 export const INSIDE: Story[] = stories([
   // ------------------------------------------------------------- the cellmate
   {
-    key: 'cellmate', where: 'inside', stamp: 'INSIDE', art: 'bars', every: 12, weight: 2,
+    key: 'cellmate', men: ['mate'], where: 'inside', stamp: 'INSIDE', art: 'bars', every: 12, weight: 2,
     cast: (c, p) => {
       const q = pickFrom(c, inmatesNear(c, p, (z) => z.outfitId !== p.outfitId || p.outfitId === null));
       return { mate: q?.id ?? '', kind: c.rng.pick(['kid', 'talker', 'old']), v: variant(c, 2) };
@@ -64,7 +64,7 @@ export const INSIDE: Story[] = stories([
 
   // ------------------------------------------------------------- the letter from home
   {
-    key: 'letter_home', where: 'inside', stamp: 'A LETTER', art: 'envelope', every: 10, weight: 2.5,
+    key: 'letter_home', men: ['kid'], where: 'inside', stamp: 'A LETTER', art: 'envelope', every: 10, weight: 2.5,
     cast: (c, p) => {
       const { w } = c;
       const sp = spouseOf(w, p);
@@ -116,7 +116,7 @@ export const INSIDE: Story[] = stories([
 
   // ------------------------------------------------------------- visiting day
   {
-    key: 'visiting_day', where: 'inside', stamp: 'VISITING DAY', art: 'bars', every: 12, weight: 2,
+    key: 'visiting_day', men: ['man'], where: 'inside', stamp: 'VISITING DAY', art: 'bars', every: 12, weight: 2,
     cast: (c, p) => {
       // on the Yard page there is one chair, and he chooses who has it (pen/home.ts)
       if (c.w.player.pen?.visits) return undefined;
@@ -246,7 +246,7 @@ export const INSIDE: Story[] = stories([
 
   // ------------------------------------------------------------- a guard who can be talked to
   {
-    key: 'guard_deal', where: 'inside', stamp: 'THE YARD', art: 'bars', every: 24, weight: 1.6,
+    key: 'guard_deal', men: ['who'], where: 'inside', stamp: 'THE YARD', art: 'bars', every: 24, weight: 1.6,
     cast: (c, p) => { const q = somebody(c, { sex: 'm', roles: ['guard'], age: [21, 68] }) ?? somebody(c, { sex: 'm', roles: ['patrolman'], age: [24, 60] }); if (!q) return undefined; if (q.role !== 'guard') q.role = 'guard'; return { cost: asked(c.w, p, 300), who: q.id, name: q.last }; },
     title: (c, x) => `Officer ${String(x.name)}`,
     text: (c, x) => `Officer ${String(x.name)} has three children, a mortgage, and a wife who wants a car. He has let it be known, the way they do, by standing next to you in the yard and talking to nobody about his mortgage, that a man with friends outside could have things. Letters nobody reads. A radio. Steaks. The newspaper the day it comes out, not the week after. For ${money(Number(x.cost))} a month. He picks lint off his sleeve while he says it, so it is not really a conversation.`,

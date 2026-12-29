@@ -106,7 +106,7 @@ export const FAMILY: Story[] = stories([
           return `${b.first} ${b.last} came, late, with two men who waited by the door. He kissed ${kid.first} on both cheeks and put an envelope in ${his(kid)} hand that ${he(kid)} was not allowed to open until he had gone. Everybody in the hall saw where he sat. There were ${n} envelopes on the tray before the night was out.`;
         }
         if (b) slight(w, p, b, 'sent_regrets', 6);
-        return `${b ? `${b.first} ${b.last} sent his regrets and ${r.place === 'synagogue' ? 'a silver cup' : 'a silver rosary'} in a box from the good jeweller's.` : 'The boss sent his regrets.'} Everybody in the hall read the card over your shoulder. There were ${n} envelopes on the tray all the same, and the band played until the manager flicked the lights.`;
+        return `${b ? `${b.first} ${b.last} sent ${his(b)} regrets and ${r.place === 'synagogue' ? 'a silver cup' : 'a silver rosary'} in a box from the good jeweller's.` : 'The boss sent his regrets.'} Everybody in the hall read the card over your shoulder. There were ${n} envelopes on the tray all the same, and the band played until the manager flicked the lights.`;
       }
       if (inLife(p)) standing(p, 2);
       note(c, p, `${nm(kid)} made ${his(kid)} ${r.name}. There were ${n} envelopes on the tray.`, [kid.id], 1, true);
@@ -273,7 +273,7 @@ export const FAMILY: Story[] = stories([
         : kind === 'rival'
           ? (good ? `${s.first} is well liked in his own outfit and nobody has a bad word to say about him, which in his line of work is close to a miracle.` : `${s.first} owes money to three different people and has a temper when he drinks. His own capo is said to be tired of him.`)
           : kind === 'outsider'
-            ? (good ? `${s.first}'s people are respectable and a little frightened of yours. He has a job with a future and a mother who goes to Mass every day.` : `${s.first}'s people have been asking about your family too, and do not like what they have heard. His mother has already told him to stop.`)
+            ? (good ? `${s.first}'s people are respectable and a little frightened of yours. He has a job with a future and a mother who goes to Mass every day.` : `${s.first}'s people have been asking about your family too, and do not like what they have heard. ${His(s)} mother has already told ${him(s)} to stop.`)
             : (good ? `${s.first} works hard and gives half his wages to his mother. The foreman says he is the best man on the shift. The priest says the same, which is rarer.` : `${s.first} plays cards for money he does not have, and has done since he was fifteen. He owes somebody on the avenue.`);
       if (s.tier !== 'full') { s.tier = 'full'; w.idx?.full.add(s.id); }
       follow(c, suitorAnswer, { daughter: d.id, man: s.id, kind, found });
@@ -326,18 +326,18 @@ export const FAMILY: Story[] = stories([
         note(c, p, `${nm(s)} came into the life under ${his(p)} father.`, [s.id], 1, false);
         return k === 'test'
           ? `You sent ${s.first} to collect from a man who does not like to pay. He came back with all of it and a cut on his knuckle he would not explain. The men at the club had already heard. He is in.${sp ? ` ${sp.first} did not speak to you for a week.` : ''}`
-          : `${s.first} kissed your hand, which he has never done, and went out to tell his friends. ${sp ? `${sp.first} heard it from the kitchen. ${He(sp)} put down the pot and did not pick it up again for an hour.` : ''}`;
+          : `${s.first} kissed your hand, which ${he(s)} has never done, and went out to tell ${his(s)} friends. ${sp ? `${sp.first} heard it from the kitchen. ${He(sp)} put down the pot and did not pick it up again for an hour.` : ''}`;
       }
       if (k === 'test') { addHeat(s, 6); bond(w, s, p, 'was_there', 4); return `You sent ${s.first} to collect from a man who does not like to pay. The man did not pay, and ${s.first} came home with a black eye and nothing else, and could not look at you. "Next year," you said. He heard what you meant.`; }
-      if (k === 'school') { pay(p, Number(x.cost)); s.legit = true; s.role = 'student'; s.skills.acumen = Math.min(20, s.skills.acumen + 2); if (sp) bond(w, sp, p, 'kept_out', 18); slight(w, s, p, 'kept_out', 10); return `${s.first} went upstate to the college in September, angry, in the suit you bought him. ${sp ? `${sp.first} cried on the platform, and then laughed.` : ''} He writes every second week. The letters are getting longer.`; }
+      if (k === 'school') { pay(p, Number(x.cost)); s.legit = true; s.role = 'student'; s.skills.acumen = Math.min(20, s.skills.acumen + 2); if (sp) bond(w, sp, p, 'kept_out', 18); slight(w, s, p, 'kept_out', 10); return `${s.first} went upstate to the college in September, angry, in the suit you bought ${him(s)}. ${sp ? `${sp.first} cried on the platform, and then laughed.` : ''} ${He(s)} writes every second week. The letters are getting longer.`; }
       slight(w, s, p, 'kept_out', 12); if (sp) bond(w, sp, p, 'kept_out', 10);
-      return rng.chance(0.3) ? `${s.first} said "Yes, ${papa(p)}," and was running numbers for somebody else's people by the end of the month. You found out from a capo in another family, who thought you knew.` : `${s.first} said "Yes, ${papa(p)}," in a voice you remember using to your own father. He has stopped coming to the club. He has not stopped thinking about it.`;
+      return rng.chance(0.3) ? `${s.first} said "Yes, ${papa(p)}," and was running numbers for somebody else's people by the end of the month. You found out from a capo in another family, who thought you knew.` : `${s.first} said "Yes, ${papa(p)}," in a voice you remember using yourself. He has stopped coming to the club. He has not stopped thinking about it.`;
     },
   },
 
   // ------------------------------------------------------------- a son who wants out
   {
-    key: 'son_out', where: 'family', stamp: 'THE CHILDREN', art: 'table', every: 36, weight: 1.5,
+    key: 'son_out', men: ['son'], where: 'family', stamp: 'THE CHILDREN', art: 'table', every: 36, weight: 1.5,
     cast: (c, p) => {
       const { w, rng } = c;
       const son = pickFrom(c, kids(w, p).filter((k) => k.rank === 'associate' && k.outfitId === p.outfitId && ageOf(w, k) <= 30 && !isJailed(w, k) && !marked(w, `son_out:${k.id}`)));
@@ -363,13 +363,13 @@ export const FAMILY: Story[] = stories([
       const { w } = c;
       const p = me(c), s = per(c, x.son);
       if (!s || !isAlive(s)) return;
-      if (k === 'stay') { wound(w, s, p, 'forbade', 14); standing(p, 1); return `${s.first} nodded and went back to work. He does it well enough. He no longer looks at you when you come into a room, the way he used to, to see if you are watching.`; }
+      if (k === 'stay') { wound(w, s, p, 'forbade', 14); standing(p, 1); return `${s.first} nodded and went back to work. ${He(s)} does it well enough. ${He(s)} no longer looks at you when you come into a room, the way ${he(s)} used to, to see if you are watching.`; }
       leaveLife(c, s, k === 'go');
       bond(w, s, p, 'kept_out', 16);
       const sp = spouseOf(w, p);
       if (sp) bond(w, sp, p, 'kept_out', 10);
       note(c, p, `${nm(s)} left the life, with ${his(p)} father's blessing.`, [s.id]);
-      if (k === 'half') { s.legit = false; return `${s.first} took the job. Once a month he has dinner at the house, and after dinner the two of you take a walk, and he tells you what he has heard. He is good at it. He hates that he is good at it.`; }
+      if (k === 'half') { s.legit = false; return `${s.first} took the job. Once a month ${he(s)} has dinner at the house, and after dinner the two of you take a walk, and ${he(s)} tells you what ${he(s)} has heard. ${He(s)} is good at it. ${He(s)} hates that ${he(s)} is good at it.`; }
       return `${s.first} left on a Saturday. He shook hands with the men at the club like a man shipping out. Some of them said he was lucky. Others said it the way you say it to a man going into the hospital. He sends a card at ${feastDay(p.heritage)}.`;
     },
   },
@@ -417,7 +417,7 @@ export const FAMILY: Story[] = stories([
       if (k === 'yes') {
         pay(p, Number(x.cost)); bond(w, d, p, 'paid_my_way', 20); d.legit = true;
         if (String(x.what) === 'law' || String(x.what) === 'business' || String(x.what) === 'college') d.skills.acumen = Math.min(20, d.skills.acumen + 2);
-        return String(x.what) === 'law' ? `${d.first} graduated third in her class. At the party she said, in front of everybody, that she owed it all to her father. Two of your capos looked at each other.` : String(x.what) === 'singer' ? `You went to hear her on a Thursday and sat at the back. She saw you halfway through the second song and did not miss a note. Afterwards the owner would not let you pay for anything, which for once you did not take as respect.` : `${d.first} went. On her first visit home she was a little bit someone else, the way they always are, and she argued with you about the newspapers at dinner, and you let her win twice.`;
+        return String(x.what) === 'law' ? `${d.first} graduated third in her class. At the party she said, in front of everybody, that she owed it all to you. Two men from the club looked at each other.` : String(x.what) === 'singer' ? `You went to hear her on a Thursday and sat at the back. She saw you halfway through the second song and did not miss a note. Afterwards the owner would not let you pay for anything, which for once you did not take as respect.` : `${d.first} went. On her first visit home she was a little bit someone else, the way they always are, and she argued with you about the newspapers at dinner, and you let her win twice.`;
       }
       if (k === 'some') {
         const what = String(x.what);

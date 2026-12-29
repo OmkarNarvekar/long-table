@@ -273,7 +273,7 @@ export function strike(c: Ctx, r: Raid, how: Force, ids: number[], self: boolean
   // a guess can land on somebody who had nothing to do with it, and he has friends
   if (o.guess && !rng.chance(0.35)) {
     const other = rng.pick(liveOutfits(w).filter((x) => x.id !== pl.outfitId && x.id !== op.outfit)), wrong = other && members(w, other).find((p) => (p.rank === 'soldier' || p.rank === 'associate') && !isInside(w, p));
-    if (wrong) { beating(c, front, wrong, `outside a pool room in ${w.hoods[wrong.hood].name}`); (other.grudges ??= {})[pl.outfitId!] = (other.grudges[pl.outfitId!] ?? 0) + 14; deed(w, { fear: 2, love: -2 }); return say(w, `It was the wrong man. ${nm(wrong)} of ${other.name} had never heard of ${v.name}, and he has now. Whoever it is that wants it still wants it.`, wrong); }
+    if (wrong) { beating(c, front, wrong, `outside a pool room in ${w.hoods[wrong.hood].name}`); (other.grudges ??= {})[pl.outfitId!] = (other.grudges[pl.outfitId!] ?? 0) + 14; deed(w, { fear: 2, love: -2 }); return say(w, `It was the wrong man. ${nm(wrong)} of ${other.name} had never heard of ${v.name}, and ${he(wrong)} has now. Whoever it is that wants it still wants it.`, wrong); }
   }
   const roll = rng.next(), word = { warn: 'warn', beat: 'beat', kill: 'kill' }[how];
   if (how === 'kill' && old && !ask) { pl.standing = Math.max(0, pl.standing - 5); remember(w, old.id, pl.id, { kind: 'slight', act: 'shrugged_off', w: 14 }); deed(w, { family: -5, self: 4 }); }
@@ -281,17 +281,17 @@ export function strike(c: Ctx, r: Raid, how: Force, ids: number[], self: boolean
     deed(w, how === 'warn' ? { secrets: 1, love: 1 } : { fear: how === 'kill' ? 10 : 5 });
     cornerOf(w).hard = Math.min(5, (cornerOf(w).hard ?? 0) + (how === 'warn' ? 0.5 : 1));
     const place = `behind a garage in ${w.hoods[lead.hood].name}`;
-    if (how === 'kill') { calledOff(c, r, undefined, 420); murder(c, front, lead, { accomplices: all.filter((x) => x !== front), reason: 'business', place, sanctioned: ask }); (w.outfits[op.outfit].grudges ??= {})[pl.outfitId!] = (w.outfits[op.outfit].grudges![pl.outfitId!] ?? 0) + 30; return say(w, `${nm(lead)} was found ${place}, with his hat put back on. Nobody is coming to ${v.name}. Somebody will come to you.`, lead); }
-    if (how === 'beat') { calledOff(c, r, rng.chance(0.4) ? 'respect' : 'more', 360); beating(c, front, lead, place); return say(w, `You found ${nm(lead)} ${place} the week before he'd meant to find you. He's in St Brendan's with his jaw wired, and he has nodded.`, lead); }
-    calledOff(c, r, 'respect'); return say(w, `${nm(lead)} was having a shave. You waited until the towel was on his face, and then you told him the date he'd picked, and the names of the men. The barber has never been so careful. It's off.`, lead);
+    if (how === 'kill') { calledOff(c, r, undefined, 420); murder(c, front, lead, { accomplices: all.filter((x) => x !== front), reason: 'business', place, sanctioned: ask }); (w.outfits[op.outfit].grudges ??= {})[pl.outfitId!] = (w.outfits[op.outfit].grudges![pl.outfitId!] ?? 0) + 30; return say(w, `${nm(lead)} was found ${place}, with ${his(lead)} hat put back on. Nobody is coming to ${v.name}. Somebody will come to you.`, lead); }
+    if (how === 'beat') { calledOff(c, r, rng.chance(0.4) ? 'respect' : 'more', 360); beating(c, front, lead, place); return say(w, `You found ${nm(lead)} ${place} the week before ${he(lead)}'d meant to find you. ${He(lead)}'s in St Brendan's with ${his(lead)} jaw wired, and ${he(lead)} has nodded.`, lead); }
+    calledOff(c, r, 'respect'); return say(w, `${nm(lead)} was having a shave. You waited until the towel was on ${his(lead)} face, and then you told ${him(lead)} the date ${he(lead)}'d picked, and the names of the men. The barber has never been so careful. It's off.`, lead);
   }
-  if (roll < o.p + o.half) { op.progress = Math.max(5, op.progress - 45); if (op.team.length > 1) op.team.pop(); return say(w, `You went to ${word} ${nm(lead)}, and got as far as the car. One of his men has gone to his sister's in the country. They'll still come, but not this month, and there'll be fewer of them.`, lead); }
+  if (roll < o.p + o.half) { op.progress = Math.max(5, op.progress - 45); if (op.team.length > 1) op.team.pop(); return say(w, `You went to ${word} ${nm(lead)}, and got as far as the car. One of ${his(lead)} men has gone to his sister's in the country. They'll still come, but not this month, and there'll be fewer of them.`, lead); }
   op.progress = Math.min(99, op.progress + 30);
   const hurt = rng.pick(all); hurt.health = Math.max(5, hurt.health - rng.int(12, 30)); for (const p of all) manHeat(p, 5);
   for (const p of men) sendOut(w, [p.id], w.day, w.day + 45, v.hood);
   if (how !== 'warn') remember(w, lead.id, pl.id, { kind: 'wound', act: 'tried_to_kill', w: how === 'kill' ? 40 : 15 });
   deed(w, { fear: -3 });
-  return say(w, `They were waiting. ${hurt.id === pl.id ? 'You were' : `${nm(hurt)} was`} hurt getting back to the car, and now everybody has to lie low. ${nm(lead)} is coming sooner than he'd planned.`, lead, hurt);
+  return say(w, `They were waiting. ${hurt.id === pl.id ? 'You were' : `${nm(hurt)} was`} hurt getting back to the car, and now everybody has to lie low. ${nm(lead)} is coming sooner than ${he(lead)}'d planned.`, lead, hurt);
 }
 
 // ---------------------------------------------------------------- the night itself (called from ops.ts)

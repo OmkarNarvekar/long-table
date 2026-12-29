@@ -11,7 +11,7 @@ import { raise } from '../events';
 import { candidatesFor, elderOf, matchable } from '../matches';
 import { promised } from '../unions';
 import { heavyGrievances, letStoryRest, performTelling } from '../memory';
-import { first, He, he, him, his, memoryLine, nm } from '../text';
+import { first, He, he, him, his, memoryLine, nm, theirs } from '../text';
 import { luck, WANTS } from '../talk/kit';
 import { giversOf, knowsWant, learnWant, placeOf } from '../talk/wants';
 import { knowsPlot, learnPlot, learnSecret, toldOf } from '../talk/tells';
@@ -207,7 +207,7 @@ const share: BeatDef = {
     return [
       mv('wait', shiva(w, r) ? 'Say it can keep until the week is up' : `Say it can keep until ${d ? he(d) : 'he'} is in the ground`, `${word(chance(nerve(me) - (above(me, a) ? 0.08 : -0.12)))}.${h ? ` ${first(h)} can hear all of this.` : ''}`),
       ...(h ? [mv('family', `Say that ${first(h)} should have an envelope out of it`, `${word(p)}. Every month, for as long as it's open.`)] : []),
-      ...(may ? [mv('me', 'Say you would take it on yourself', `${word(p - 0.1)}. ${first(b)} thinks that it's ${his(b)}, and the family will see you ask.`)] : []),
+      ...(may ? [mv('me', 'Say you would take it on yourself', `${word(p - 0.1)}. ${first(b)} thinks that it's ${theirs(b)}, and the family will see you ask.`)] : []),
       mv('eat', 'Go down and get something to eat'),
     ];
   },

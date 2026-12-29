@@ -1,5 +1,6 @@
 // On the street: the shops, the stoops, the beat cop, the fire, the feast, the corner. The neighbourhood is the
 // family's other family, and it keeps its own accounts.
+import { holds } from '../fits';
 import { beating } from '../acts';
 import { grantFavour } from '../favours';
 import { addHeat } from '../law';
@@ -12,8 +13,7 @@ import type { Person, Venue } from '../types';
 import { isJailed, P, remember, skill, type Ctx } from '../world';
 import {
   ageOf, bond, civilians, crew, esteem, hoodName, inLife, isAlive, mark, marked, me, money, note, off, opt, outfitOf, owes, pay, per, pickFrom,
-  price, rep, short, slight, standing, stories, variant, vary, wound, year, clamp, has, type Story, type X,
-} from './kit';
+  price, rep, short, slight, standing, stories, variant, vary, wound, year, clamp, has, type Story, type X, lads } from './kit';
 import { drink, game, mainStreet } from './flavor';
 import { somebody } from '../somebody';
 
@@ -27,7 +27,7 @@ const sentiment = (c: Ctx, p: Person, respect: number, fear: number) => { if (p.
 export const STREET: Story[] = stories([
   // ------------------------------------------------------------- a shopkeeper stops paying
   {
-    key: 'wont_pay', where: 'street', stamp: 'THE STREET', art: 'street', every: 24, weight: (c, p) => (inLife(p) && ours(c, p).length ? 2.5 : 0),
+    key: 'wont_pay', men: ['man'], where: 'street', stamp: 'THE STREET', art: 'street', every: 24, weight: (c, p) => (inLife(p) && ours(c, p).length ? 2.5 : 0),
     cast: (c, p) => {
       const v = pickFrom(c, ours(c, p, (v) => v.kind !== 'social_club' && v.kind !== 'union_hall'));
       if (!v) return;
@@ -62,13 +62,13 @@ export const STREET: Story[] = stories([
         if (m && isAlive(m)) beating(c, p, m, `in the back of ${v.name}`);
         sentiment(c, p, -3, 8); hoodHeat(w, p.hood, 5); rep(p, 'menace', 3);
         if (why === 'rival') standing(p, 2);
-        return m ? `Two of your men went in at closing time. One of them straightened the awning first, so it wouldn't get hurt. ${m.first} spent a week in the hospital and paid, through his wife, on the Friday he got out. Every shopkeeper on ${v.street} paid early that week, and the baker paid on Wednesday, which nobody had asked for.` : `Two of your men went in at closing time and broke everything that could be broken, and then the things that couldn't. ${v.name} paid on Monday. So did everybody else on ${v.street}, early, with their hats in their hands.`;
+        return m ? `${lads(c, 'Two')} went in at closing time. One of them straightened the awning first, so it wouldn't get hurt. ${m.first} spent a week in the hospital and paid, through his wife, on the Friday he got out. Every shopkeeper on ${v.street} paid early that week, and the baker paid on Wednesday, which nobody had asked for.` : `${lads(c, 'Two')} went in at closing time and broke everything that could be broken, and then the things that couldn't. ${v.name} paid on Monday. So did everybody else on ${v.street}, early, with their hats in their hands.`;
       }
       if (k === 'carry') { sentiment(c, p, 5, -1); rep(p, 'generosity', 2); rep(p, 'honour', 1); if (m && isAlive(m)) owes(w, m, p, 'favour', 12); return `You sent word that ${v.name} could skip until the spring. ${m ? `${m.first} came to the club to thank you in person, in his good coat, and brought a cake. It was a bad cake. You ate two slices.` : 'The cake came anyway.'} By Saturday the whole street had it that you were a soft touch, and by Sunday that you were a saint, and by Monday two other shopkeepers paid more than they owed, to get in on it.`; }
       if (k === 'find') {
         const theirs = w.venues.filter((u) => u.hood === p.hood && u.owner !== undefined && u.owner !== p.outfitId);
         const o = theirs.length ? w.outfits[rng.pick(theirs).owner!] : undefined;
-        if (o) { if (o.boss !== undefined) remember(w, p.id, o.boss, { kind: 'slight', act: 'took_venue', w: 8 }); const own = outfitOf(w, p); if (own) (own.grudges ??= {})[o.id] = (own.grudges[o.id] ?? 0) + 6; standing(p, 2); return `It took two days. The men who came in on Tuesday were from ${o.name}, young ones, testing the fence the way young ones do when their bosses aren't looking, or are. Your capo has the name now. So does your boss. Nobody has done anything yet, and everybody likes it that way until it stops.`; }
+        if (o) { if (o.boss !== undefined) remember(w, p.id, o.boss, { kind: 'slight', act: 'took_venue', w: 8 }); const own = outfitOf(w, p); if (own) (own.grudges ??= {})[o.id] = (own.grudges[o.id] ?? 0) + 6; standing(p, 2); return `It took two days. The men who came in on Tuesday were from ${o.name}, young ones, testing the fence the way young ones do when their bosses aren't looking, or are. ${holds(w, 'a boss over him') ? 'The boss has the name now.' : 'You have the name now.'} Nobody has done anything yet, and everybody likes it that way until it stops.`; }
         return `It took two days to find out that nobody came in on Tuesday. The shopkeeper made it up to see what you would do. Now he knows, and he's got a new story for his wife.`;
       }
       if (k === 'priest') {
@@ -83,7 +83,7 @@ export const STREET: Story[] = stories([
 
   // ------------------------------------------------------------- boys robbing the old
   {
-    key: 'boys', where: 'street', stamp: 'THE STREET', art: 'alley', every: 36, weight: (c, p) => (inLife(p) ? 1.6 : 0.6),
+    key: 'boys', needs: ['people of his own'], where: 'street', stamp: 'THE STREET', art: 'alley', every: 36, weight: (c, p) => (inLife(p) ? 1.6 : 0.6),
     cast: (c, p) => { const q = somebody(c, { sex: 'f', age: [48, 85] }); return { v: q ? variant(c, 2) : 0, n: c.rng.int(3, 6), cost: price(c.w, 100), mrs: q?.id ?? '' }; },
     title: () => 'The boys on the corner',
     text: (c, x) => vary(x, [
@@ -99,7 +99,7 @@ export const STREET: Story[] = stories([
     resolve: (c, x, k) => {
       const { w, rng } = c;
       const p = me(c);
-      if (k === 'scare') { sentiment(c, p, 4, 4); rep(p, 'menace', 2); return `Two of your men brought the boys into the cellar of the club one at a time and sat them on a crate under a bare bulb, and you came down the stairs slow, taking off your gloves a finger at a time. You didn't say anything for a minute. One boy wet himself. Then you talked, and it was short. The old women walk to the bank in pairs now, out of habit, and nobody bothers them.`; }
+      if (k === 'scare') { sentiment(c, p, 4, 4); rep(p, 'menace', 2); return `${lads(c, 'Two')} brought the boys into the cellar of the club one at a time and sat them on a crate under a bare bulb, and you came down the stairs slow, taking off your gloves a finger at a time. You didn't say anything for a minute. One boy wet himself. Then you talked, and it was short. The old women walk to the bank in pairs now, out of habit, and nobody bothers them.`; }
       if (k === 'recruit') {
         const boy = pickFrom(c, civilians(w, p, (q) => q.sex === 'm' && ageOf(w, q) >= 14 && ageOf(w, q) <= 19, 40));
         sentiment(c, p, 1, 2);
@@ -109,13 +109,13 @@ export const STREET: Story[] = stories([
       if (k === 'repay') { pay(p, Number(x.cost)); const mrs = per(c, x.mrs); if (mrs && isAlive(mrs)) owes(w, mrs, p, 'favour', 8); sentiment(c, p, 6, 2); rep(p, 'generosity', 3); return `Every woman who lost a purse found an envelope under her door with the same amount in it, and a little more for the aggravation. Then the boys stopped, all at once, and one of them moved to his aunt's in another city. Nobody asked why. ${per(c, x.mrs) ? nm(per(c, x.mrs)!) : 'One of them'} sent over a pie anyway.`; }
       rep(p, 'honour', 2); standing(p, -1);
       if (rng.chance(0.5)) return `The police picked up two of the boys, and let them go, and picked them up again. It took a month. The old women thanked you in the street for something you hadn't done, and you took it, because that's how the street works.`;
-      return `The police came, took a report, and ate a sandwich. The old women stopped asking you about anything. A capo from your own outfit asked you, at the club, in front of people, when you'd joined the Boy Scouts, and where was your little hat.`;
+      return `The police came, took a report, and ate a sandwich. The old women stopped asking you about anything. Somebody from your own outfit asked you, at the club, in front of people, when you'd joined the Boy Scouts, and where was your little hat.`;
     },
   },
 
   // ------------------------------------------------------------- the new beat cop
   {
-    key: 'beat_cop', where: 'street', stamp: 'THE LAW', art: 'street', every: 48, weight: (c, p) => (inLife(p) ? 1.8 : 0),
+    key: 'beat_cop', men: ['cop'], where: 'street', stamp: 'THE LAW', art: 'street', every: 48, weight: (c, p) => (inLife(p) ? 1.8 : 0),
     cast: (c, p) => {
       const { w } = c;
       const cop = pickFrom(c, (() => { const out: Person[] = []; for (const id of w.idx?.alive ?? []) { const q = w.people[id]; if (q.role === 'patrolman' && ageOf(w, q) < 35 && !isJailed(w, q)) out.push(q); if (out.length > 30) break; } return out; })());
@@ -158,7 +158,7 @@ export const STREET: Story[] = stories([
 
   // ------------------------------------------------------------- fire
   {
-    key: 'fire', where: 'street', stamp: 'FIRE', art: 'fire', every: 60, weight: (c) => (year(c.w) >= 1969 && year(c.w) < 1980 ? 2.5 : 1),
+    key: 'fire', men: ['landlord'], where: 'street', stamp: 'FIRE', art: 'fire', every: 60, weight: (c) => (year(c.w) >= 1969 && year(c.w) < 1980 ? 2.5 : 1),
     cast: (c) => { const set = (year(c.w) >= 1969 && year(c.w) < 1980) || c.rng.chance(0.25), q = set ? somebody(c, { sex: 'm', roles: ['landlord', 'shopkeeper', 'clerk'], age: [36, 80], also: (z) => z.hood !== me(c).hood }) : undefined; return { arson: q ? 1 : 0, landlord: q?.id ?? '', cost: price(c.w, 500), n: c.rng.int(9, 24) }; },
     title: (c) => `Fire on ${mainStreet(c.w, me(c))}`,
     text: (c, x) => `The tenement at the end of ${mainStreet(c.w, me(c))} went up a little after two in the morning. By the time the engines came, the stairs were gone. ${x.n} families are standing on the sidewalk in blankets, and somebody's grandmother is sitting on a trunk holding a canary cage, and the Red Cross won't be there until the afternoon.${Number(x.arson) ? ' The firemen are saying, not quiet about it, that it started in three places at once. The landlord is ' + nm(per(c, x.landlord)!) + ', and he has been trying to empty that building for a year.' : ''}`,
@@ -275,7 +275,7 @@ export const STREET: Story[] = stories([
 
   // ------------------------------------------------------------- the boxer
   {
-    key: 'boxer', where: 'street', stamp: 'THE FIGHT', art: 'ring', every: 60, weight: (c, p) => (inLife(p) && year(c.w) < 1990 ? 1.3 : 0),
+    key: 'boxer', needs: ['people of his own'], where: 'street', stamp: 'THE FIGHT', art: 'ring', every: 60, weight: (c, p) => (inLife(p) && year(c.w) < 1990 ? 1.3 : 0),
     cast: (c, p) => {
       const b = pickFrom(c, civilians(c.w, p, (q) => q.sex === 'm' && ageOf(c.w, q) >= 18 && ageOf(c.w, q) <= 26, 40));
       if (!b) return;
@@ -306,7 +306,7 @@ export const STREET: Story[] = stories([
 
   // ------------------------------------------------------------- the blizzard
   {
-    key: 'blizzard', where: 'street', stamp: 'THE WEATHER', art: 'street', every: 72, weight: (c) => { const m = dateOf(c.w.day).m; return m === 11 || m <= 1 ? 3 : 0; },
+    key: 'blizzard', needs: ['people of his own'], where: 'street', stamp: 'THE WEATHER', art: 'street', every: 72, weight: (c) => { const m = dateOf(c.w.day).m; return m === 11 || m <= 1 ? 3 : 0; },
     cast: (c) => ({ cost: price(c.w, 400) }),
     title: () => 'The snow',
     text: (c) => `It has snowed for two days and the city has stopped. The trucks can't get up ${mainStreet(c.w, me(c))}, the ${year(c.w) < 1950 ? 'coal man' : 'oil man'} won't come, and on the top floors the old people are burning chairs. Somebody's grandfather is burning his own wedding bed. Your people have trucks with chains, and a warehouse.`,

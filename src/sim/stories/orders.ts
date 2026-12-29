@@ -2,6 +2,7 @@
 // not a request, and what the man does about it is remembered. Most of these come by way of the capo and say so ("it is from
 // the old man, I am only the messenger"); a few are the old man's own. They cost money, nights and nerve, and none of them
 // has a right answer, only answers that are remembered differently.
+import { He, he } from '../text';
 import { addHeat } from '../law';
 import { addHeat as hoodHeat, moveSentiment } from '../street';
 import type { Person } from '../types';
@@ -24,7 +25,7 @@ const demand = (base: number) => (c: Ctx, p: Person) => {
 /** The man who asks, and whether he is only the messenger for the boss. */
 const asker = (c: Ctx, p: Person): { up: Person; boss: Person; routed: number } | undefined => {
   const up = above(c.w, p), boss = bossOf(c.w, p);
-  if (!up || !boss) return undefined;
+  if (!up || !boss || up.sex !== 'm' || boss.sex !== 'm') return undefined;   // the orders are written about men
   return { up, boss, routed: capoOf(c.w, p) && capoOf(c.w, p)!.id !== boss.id ? 1 : 0 };
 };
 const rivals = (c: Ctx, p: Person, test: (q: Person) => boolean = () => true) => {
@@ -62,7 +63,7 @@ export const ORDERS: Story[] = stories([
       const { w } = c;
       const p = me(c), up = per(c, x.capo), boss = per(c, x.boss), n = Number(x.amount);
       if (!up || !boss) return;
-      if (k === 'pay') { pay(p, n); esteem(w, up, p, 'kicked_up', 5); standing(p, 1); return `${up.first} didn't count it. He will count it later, in the car, with the dome light on.`; }
+      if (k === 'pay') { pay(p, n); esteem(w, up, p, 'kicked_up', 5); standing(p, 1); return `${up.first} didn't count it. ${He(up)} will count it later, in the car, with the dome light on.`; }
       if (k === 'more') { const more = Math.round((n * 1.5) / 10) * 10; pay(p, more); esteem(w, up, p, 'kicked_up_more', 8); esteem(w, boss, p, 'kicked_up_more', 6); standing(p, 2); rep(p, 'generosity', 2); return `It was in the old man's hands by Sunday, and your name was said out loud once, at the table, by a man who studied the tablecloth the whole time he said it. Your name has not been said at that table in a good way before.`; }
       if (k === 'half') { pay(p, Math.round(n / 20) * 10); slight(w, up, p, 'came_up_short', 5); return `${up.first} nodded and wrote nothing down. A man like that doesn't write things down. He has a head like a ledger and it's got your name in it, in pencil.`; }
       moveSentiment(w, p.hood, p.outfitId, -3, 3); hoodHeat(w, p.hood, 3); esteem(w, up, p, 'kicked_up', 4);
@@ -72,7 +73,7 @@ export const ORDERS: Story[] = stories([
 
   // ------------------------------------------------------------- stand behind my chair
   {
-    key: 'sit_down', where: 'table', stamp: 'FROM ABOVE', art: 'table', every: 18, weight: demand(2.4),
+    key: 'sit_down', men: ['rival'], where: 'table', stamp: 'FROM ABOVE', art: 'table', every: 18, weight: demand(2.4),
     cast: (c, p) => {
       const a = asker(c, p);
       const r = pickFrom(c, rivals(c, p, (q) => q.rank === 'soldier' || q.rank === 'capo'));
@@ -101,7 +102,7 @@ export const ORDERS: Story[] = stories([
       }
       if (k === 'clean') {
         if (rng.chance(0.55)) { esteem(w, up, p, 'stood_behind_chair', 6); esteem(w, r, p, 'noticed_nerve', 5); return `${r.first} looked at your hands once, then at your face, and never looked at your hands again. At the door he nodded to you, and he did not nod to ${up.first}, who noticed, and who ate the last of the bread in a way that could be heard.`; }
-        slight(w, up, p, 'came_up_short', 5); return `It went well enough. In the car ${up.first} asked, in a voice you could have ironed a shirt on, whether you were out of your mind. He's not wrong. You will hear it again, probably at a wedding.`;
+        slight(w, up, p, 'came_up_short', 5); return `It went well enough. In the car ${up.first} asked, in a voice you could have ironed a shirt on, whether you were out of your mind. ${He(up)}'s not wrong. You will hear it again, probably at a wedding.`;
       }
       if (rng.chance(0.4 + (skill(p, 'cunning') - 10) * 0.04)) { rep(p, 'cunning', 2); esteem(w, up, p, 'stood_behind_chair', 8); return `${r.first} touched his left cuff every time ${up.first} named a number, and never once when he named a street. You told ${up.first} in the car. By the end of the week he'd changed what he was asking for, and got it, and bought you a very good pair of gloves.`; }
       esteem(w, up, p, 'stood_behind_chair', 3); return `You watched his hands for an hour and saw a man's hands. Thick, clean, a ring on the wrong finger. ${up.first} never said it was a waste of your evening. He said "Good job," twice, in the voice of a man talking to a dog.`;
@@ -146,7 +147,7 @@ export const ORDERS: Story[] = stories([
 
   // ------------------------------------------------------------- take the boy along
   {
-    key: 'nephew', where: 'table', stamp: 'FROM ABOVE', art: 'bar', every: 20, weight: demand(1.8),
+    key: 'nephew', men: ['boy'], where: 'table', stamp: 'FROM ABOVE', art: 'bar', every: 20, weight: demand(1.8),
     cast: (c, p) => {
       const a = asker(c, p);
       if (!a) return;
@@ -179,7 +180,7 @@ export const ORDERS: Story[] = stories([
 
   // ------------------------------------------------------------- carry this across town
   {
-    key: 'envelope_run', where: 'table', stamp: 'FROM ABOVE', art: 'envelope', every: 16, weight: demand(3),
+    key: 'envelope_run', men: ['man'], where: 'table', stamp: 'FROM ABOVE', art: 'envelope', every: 16, weight: demand(3),
     cast: (c, p) => {
       const a = asker(c, p);
       if (!a) return;
@@ -286,7 +287,7 @@ export const ORDERS: Story[] = stories([
 
   // ------------------------------------------------------------- drive the old man
   {
-    key: 'drive_the_old_man', where: 'table', stamp: 'FROM ABOVE', art: 'car', every: 28, weight: demand(1.6),
+    key: 'drive_the_old_man', men: ['other'], where: 'table', stamp: 'FROM ABOVE', art: 'car', every: 28, weight: demand(1.6),
     cast: (c, p) => {
       const a = asker(c, p);
       if (!a || a.up.id === a.boss.id) return;
@@ -302,7 +303,7 @@ export const ORDERS: Story[] = stories([
     options: (c, x) => {
       const other = per(c, x.other)!;
       return [
-        opt('tell', `"They say ${other.first} ain't what he was."`, 'The truth, or what you take for it. The old man will remember that you told him.'),
+        opt('tell', `"They say ${other.first} ain't what ${he(other)} was."`, 'The truth, or what you take for it. The old man will remember that you told him.'),
         opt('shade', `"They respect ${other.first}. Nobody says a word. Not a word."`, 'Safe. He knows you are shading it, and you know he knows.'),
         opt('nothing', '"I don\'t listen to talk, sir. I drive."', 'Discretion. He may like it, or he may think you are hiding something.'),
       ];

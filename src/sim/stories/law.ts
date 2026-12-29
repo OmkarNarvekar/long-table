@@ -1,4 +1,5 @@
 // The law: the reporter, the detective with something to sell, the grand jury, the clicking telephone, the tax man.
+import { holds } from '../fits';
 import { jail } from '../prison';
 import { yearOf } from '../calendar';
 import { addHeat, addOutfitHeat } from '../law';
@@ -46,7 +47,7 @@ export const LAW: Story[] = stories([
         if (q) esteem(w, q, p, 'gave_lunch', 4);
         if (rng.chance(0.4 + p.skills.cunning / 40)) { rep(p, 'honour', 2); addHeat(p, -3); return `You took ${name} to the restaurant with the tablecloths and fed ${name.split(' ')[0]} the veal, and talked for two hours about your mother, the old country, the parish, and the bad men in other boroughs. The article ran on a Sunday under the headline A NEIGHBOURHOOD MAN. Your mother has it framed over the stove. She dusts it more than she dusts the saints.`; }
         addHeat(p, 6); outfitHeat(c, p, 3);
-        return `You took ${name} to lunch and talked for two hours, carefully, and picked up the cheque. The article ran on a Sunday. Every word was something you said, in an order you never meant. Your boss read it at breakfast. He hasn't mentioned it, and he mentions everything, so he read it twice.`;
+        return `You took ${name} to lunch and talked for two hours, carefully, and picked up the cheque. The article ran on a Sunday. Every word was something you said, in an order you never meant. ${holds(c.w, 'a boss over him') ? 'Your boss read it at breakfast. Nothing has been said about it, and something is said about everything, so it was read twice.' : 'Everybody you know read it at breakfast. Nobody has mentioned it, so they read it twice.'}`;
       }
       if (k === 'editor') { pay(p, Number(x.cost)); if (rng.chance(0.7)) return `The editor had lunch with a man from a laundry company that wanted to advertise, generously, all year. The series on the men who really run the neighbourhoods was postponed, then lost, then never heard of. ${name} covers traffic court now, and drinks ${q ? his(q) : 'a'} lunch at a place on the corner where nobody asks ${q ? him(q) : 'anybody'} anything.`; addHeat(p, 4); return `The editor took the advertising and ran the series anyway, a week later, with a paragraph added at the end about attempts to influence the newspaper. He kept the money, too. You would not have kept the money.`; }
       if (k === 'scare') { if (q) dread(w, q, p, 'threatened', 12); if (rng.chance(0.5)) { rep(p, 'menace', 2); return `${name} came out of the office one night and found two large men leaning on a car, doing nothing. The next night they were back, doing nothing, and one of them was eating an apple. ${name} asked to be moved to the sports desk by Friday, and got it.`; } addHeat(p, 12); outfitHeat(c, p, 6); rep(p, 'menace', 2); return `${name} wrote that too. The two men, the car, the apple. It ran on the front page with a photograph of the car and the licence plate, which some genius at the paper thought was a nice touch. A detective came by the club the next day to ask whose car it was. Nobody could remember. Nobody ever can.`; }
@@ -57,7 +58,7 @@ export const LAW: Story[] = stories([
 
   // ------------------------------------------------------------- a detective with something to sell
   {
-    key: 'dirty_cop', where: 'law', stamp: 'THE LAW', art: 'telephone', every: 48, weight: (c, p) => (inLife(p) ? 1.6 : 0),
+    key: 'dirty_cop', men: ['cop'], where: 'law', stamp: 'THE LAW', art: 'telephone', every: 48, weight: (c, p) => (inLife(p) ? 1.6 : 0),
     cast: (c, p) => {
       const { w } = c;
       const d = pickFrom(c, (() => { const out: Person[] = []; for (const id of w.idx?.alive ?? []) { const q = w.people[id]; if (q.role === 'detective' && !isJailed(w, q)) out.push(q); if (out.length > 20) break; } return out; })());
@@ -93,7 +94,7 @@ export const LAW: Story[] = stories([
 
   // ------------------------------------------------------------- the grand jury
   {
-    key: 'grand_jury', where: 'law', stamp: 'A SUBPOENA', art: 'court', every: 72, weight: (c, p) => (inLife(p) && year(c.w) >= 1930 ? 1.2 : 0),
+    key: 'grand_jury', men: ['man'], where: 'law', stamp: 'A SUBPOENA', art: 'court', every: 72, weight: (c, p) => (inLife(p) && year(c.w) >= 1930 ? 1.2 : 0),
     cast: (c, p) => {
       const q = pickFrom(c, crew(c.w, p, (z) => z.rank !== 'associate'));
       if (!q) return;
@@ -171,7 +172,7 @@ export const LAW: Story[] = stories([
 
   // ------------------------------------------------------------- bail
   {
-    key: 'bail', where: 'law', stamp: 'A TELEPHONE CALL', art: 'telephone', every: 30, weight: (c, p) => (inLife(p) ? 1.4 : 0),
+    key: 'bail', men: ['man'], where: 'law', stamp: 'A TELEPHONE CALL', art: 'telephone', every: 30, weight: (c, p) => (inLife(p) ? 1.4 : 0),
     cast: (c, p) => {
       const q = pickFrom(c, crew(c.w, p, (z) => z.rank === 'associate' || z.rank === 'soldier'));
       if (!q) return;
@@ -197,7 +198,7 @@ export const LAW: Story[] = stories([
       if (k === 'bail') { pay(p, Number(x.cost)); owes(w, q, p, 'was_there', 16); bond(w, q, p, 'stood_up', 8); return `${q.first} walked out at six in the morning with his tie in his pocket and the lawyer's hand on his shoulder, and saw your car across the street with the engine running. He did not wave. He didn't have to. ${({ mother: 'His mother lit a candle for you at the early Mass, a big one, forty cents.', wife: 'His wife lit a candle for you at the early Mass, a big one, forty cents.', nobody: 'He has nobody to light a candle, so he says he will do it himself, and he has never done it.' } as Record<string, string>)[kinOf(c, q)]}`; }
       if (k === 'sign') {
         pay(p, fee(x)); owes(w, q, p, 'was_there', 13); bond(w, q, p, 'stood_up', 6);
-        if (!rng.chance(0.12)) return `The bondsman came out in his slippers, and you signed where he put his thumb. ${q.first} was home by three. On the day, he was in court twenty minutes early in a borrowed suit, ${kinOf(c, q) === 'nobody' ? 'because he knew whose name was on the paper' : `because ${kinOf(c, q) === 'mother' ? 'his mother' : 'his wife'} had told him whose name was on the paper`}.`;
+        if (!rng.chance(0.12)) return `The bondsman came out in his slippers, and you signed where he put his thumb. ${q.first} was home by three. On the day, ${he(q)} was in court twenty minutes early in a borrowed suit, ${kinOf(c, q) === 'nobody' ? 'because he knew whose name was on the paper' : `because ${kinOf(c, q) === 'mother' ? 'his mother' : 'his wife'} had told him whose name was on the paper`}.`;
         pay(p, Math.min(p.wealth * 0.6, Number(x.cost) - fee(x)));
         return `The bondsman came out in his slippers, and you signed where he put his thumb. ${q.first} was home by three. On the day, he slept through it, and the judge did not. The bondsman came round to your door for the rest of it, very politely, with his brother. ${q.first} has offered to pay you back at five dollars a week. He is good for about three weeks.`;
       }
@@ -210,7 +211,7 @@ export const LAW: Story[] = stories([
 
   // ------------------------------------------------------------- the woman who saw
   {
-    key: 'witness_neighbour', where: 'law', stamp: 'A WITNESS', art: 'door', every: 48, weight: (c, p) => (inLife(p) && (heatOf(p) > 10 || p.kills > 0) ? 1.4 : 0),
+    key: 'witness_neighbour', women: ['woman'], where: 'law', stamp: 'A WITNESS', art: 'door', every: 48, weight: (c, p) => (inLife(p) && (heatOf(p) > 10 || p.kills > 0) ? 1.4 : 0),
     cast: (c, p) => {
       const q = pickFrom(c, civilians(c.w, p, (z) => ageOf(c.w, z) >= 30, 40));
       if (!q) return;
@@ -219,7 +220,7 @@ export const LAW: Story[] = stories([
     title: (c, x) => `${per(c, x.woman)!.first} ${per(c, x.woman)!.last} saw something`,
     text: (c, x) => {
       const q = per(c, x.woman)!;
-      return `${q.first} ${q.last} lives on the second floor across from the alley behind the club, and ${he(q)} was at the window the night of the thing in the alley, with the curtain pulled back the width of an eye. The detectives have been to ${his(q)} door twice. ${He(q)} has told them nothing yet. ${He(q)} has told you nothing either. ${He(q)} looks at the pavement when you pass and crosses herself, or himself, depending. ${He(q)} has two children and a husband who drinks.`;
+      return `${q.first} ${q.last} lives on the second floor across from the alley behind the club, and ${he(q)} was at the window the night of the thing in the alley, with the curtain pulled back the width of an eye. The detectives have been to ${his(q)} door twice. ${He(q)} has told them nothing yet. ${He(q)} has told you nothing either. ${He(q)} looks at the pavement when you pass and crosses ${him(q)}self. ${He(q)} has two children and a husband who drinks.`;
     },
     options: (c, x) => [
       off('help', '"A new apartment in another borough, and money for the move. A fresh start. Nice place. Elevator."', `${money(Number(x.cost))}. ${He(per(c, x.woman)!)} will be grateful and far away.`, short(me(c), Number(x.cost))),
@@ -240,7 +241,7 @@ export const LAW: Story[] = stories([
 
   // ------------------------------------------------------------- the boy from the block who went federal
   {
-    key: 'old_friend_fed', where: 'law', stamp: 'A QUIET WORD', art: 'bar', every: 120, weight: (c, p) => (inLife(p) && year(c.w) >= 1935 ? 0.9 : 0),
+    key: 'old_friend_fed', men: ['who'], where: 'law', stamp: 'A QUIET WORD', art: 'bar', every: 120, weight: (c, p) => (inLife(p) && year(c.w) >= 1935 ? 0.9 : 0),
     // a federal man of about his own age, or one who has just been posted home
     cast: (c, p) => { const mine = ageOf(c.w, p); if (p.sex !== 'm' || mine < 25 || mine > 60) return undefined; const q = somebody(c, { sex: 'm', roles: ['agent'], age: [mine - 3, mine + 3] }) ?? newcomer(c, { role: 'agent', heritage: p.heritage, years: Math.floor(mine), hood: p.hood }); return { who: q.id, name: nm(q), v: variant(c, 2) }; },
     title: (c, x) => String(x.name),

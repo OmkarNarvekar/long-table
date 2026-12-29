@@ -6,7 +6,7 @@ import { beating as acts_beating, murder as acts_murder } from '../acts';
 import type { Person, PrisonState, Threat, World } from '../types';
 import { hatred, isAlive, skill, type Ctx } from '../world';
 import { atWar } from '../ops';
-import { first, nm } from '../text';
+import { first, nm, he, his } from '../text';
 import { YEAR } from '../calendar';
 import { earnJuice } from './juice';
 import { carOf, carsOf, hereIn, meOf, staffAt } from './state';
@@ -52,7 +52,7 @@ export function promise(c: Ctx, ps: PrisonState, by: Person, me: Person, kind: T
   const where = lc(sectionName(sectionDef(sec)!, ps.key));
   tell(me, kind === 'shank'
     ? `A man who cleans ${where} says ${nm(by)} has been asking what time you shower. ${why}`
-    : `Word comes down the tier that ${nm(by)} means to have a talk with you, and that he will not be talking. ${why}`);
+    : `Word comes down the tier that ${nm(by)} means to have a talk with you, and that ${he(by)} will not be talking. ${why}`);
 }
 
 /** Who might want him hurt, and how much. */
@@ -146,7 +146,7 @@ export function land(c: Ctx, ps: PrisonState, me: Person, by: Person, t: Threat)
   if (ps.sec?.infirmary) my.at = 'infirmary';
   ps.tension = Math.min(100, ps.tension + 5);
   if (ps.sec?.[t.sec ?? 'yard']) ps.sec[t.sec ?? 'yard'].scrut = Math.min(100, ps.sec[t.sec ?? 'yard'].scrut + 15);
-  tell(me, `${nm(by)} kept his word in ${where}. ${t.kind === 'shank' ? 'You did not see the blade until you felt it.' : 'It was done with fists and a sock full of batteries.'} You woke up in the infirmary with ${first(by)}'s name in your mouth.`);
+  tell(me, `${nm(by)} kept ${his(by)} word in ${where}. ${t.kind === 'shank' ? 'You did not see the blade until you felt it.' : 'It was done with fists and a sock full of batteries.'} You woke up in the infirmary with ${first(by)}'s name in your mouth.`);
 }
 
 /** The guards turn a cell over. What they find depends on what you kept and who you pay. */

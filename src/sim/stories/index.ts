@@ -3,7 +3,7 @@ import { ALSO, anew } from '../again';
 import { evMonth, raise, registerSpecs, type EventSpec } from '../events';
 import { allowWait, personKeys, quietFor } from '../director';
 import { age, isAlive, isJailed, type Ctx } from '../world';
-import { allStories, storyKind, type Story, type X } from './kit';
+import { allStories, castStory, storyKind, type Story, type X } from './kit';
 import './family';
 import './kin';
 import './street';
@@ -25,6 +25,7 @@ export function wireStories() {
   for (const s of allStories()) {
     const kind = storyKind(s.key);
     specs[kind] = {
+      men: s.men, women: s.women, needs: s.needs,
       title: (c, x) => (ALSO[s.key] ? anew(c, `t:${s.key}`, [s.title(c, x), ...ALSO[s.key]]) : s.title(c, x)),
       text: (c, x) => `${evMonth(c)}. ${s.text(c, x)}`,
       options: (c, x) => s.options(c, x),
@@ -56,7 +57,7 @@ export function storiesMonthly(c: Ctx) {
       const s = rng.weighted(pool, (x) => (typeof x.weight === 'function' ? x.weight(c, p) : x.weight ?? 1));
       if (!s) break;
       pool.splice(pool.indexOf(s), 1);
-      const x = s.cast(c, p);
+      const x = castStory(c, s, p);
       if (!x) continue;
       marks[`st:${s.key}`] = w.day;
       tell(c, s, x);
@@ -78,7 +79,7 @@ export function storiesMonthly(c: Ctx) {
     const s = rng.weighted(open, (x) => weightOf.get(x) ?? 0);
     if (!s) return;
     weightOf.set(s, 0);
-    const x = s.cast(c, p);
+    const x = castStory(c, s, p);
     if (!x) continue;
     marks[`st:${s.key}`] = w.day;
     tell(c, s, x);
@@ -91,4 +92,4 @@ export function tell(c: Ctx, s: Story, x: X, force = false) {
   raise(c, storyKind(s.key), { ...x, me: c.w.player.charId, art: s.art, stamp: s.stamp }, force);
 }
 
-export { allStories };
+export { allStories, castStory };

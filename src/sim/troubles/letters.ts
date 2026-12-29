@@ -9,7 +9,7 @@ import { addHeat, addOutfitHeat } from '../law';
 import { rankValue } from '../outfits';
 import { seatsOf } from '../seats';
 import { addHeat as hoodHeat, moveSentiment } from '../street';
-import { first, He, he, him, his, nm } from '../text';
+import { first, He, he, him, his, nm, theirs } from '../text';
 import { askPlayer, beginFor, bestWay, brokersFor, helpWith, openTroubleOf, sendBroker, troubleAsk, troubleHome, troubleTitle, troubleTopic, waysToHelp, yesOdds, zBy, zOf, type Way } from '../troubles';
 import type { DecisionOption, Favour, FavourSize, Person, Trouble, World } from '../types';
 import { age, chron, ensureIndex, getRel, hatred, houseMembers, isAlive, kinLabel, P, remember, skill, type Ctx } from '../world';
@@ -119,7 +119,7 @@ const TURNED_AWAY = (c: Ctx, n: Person): string[] => [
 const TURNED_DOWN = (n: Person): string[] => [
   `${brief(n)} said ${he(n)} understood, and paid for the coffee, and left the change.`,
   `"No, no," ${brief(n)} said. "You are right. I should not have asked." ${He(n)} went on saying it all the way to the door.`,
-  `${brief(n)} shook your hand with both of ${his(n)}. A slap would have been easier to sit through.`,
+  `${brief(n)} shook your hand with both of ${theirs(n)}. A slap would have been easier to sit through.`,
 ];
 
 function request(at: (c: Ctx, p: Person, n: number) => string, title: (n: Person) => string) {

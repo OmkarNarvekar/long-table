@@ -6,7 +6,7 @@ import { counsel } from '../somebody';
 import type { ForceHunt, Outfit, Person } from '../types';
 import { YEAR, yearOf } from '../calendar';
 import { chron, closeKin, has, isAlive, isInside, isJailed, P, remember, skill, type Ctx } from '../world';
-import { first, He, he, him, his, nm, numberWord } from '../text';
+import { first, He, he, him, his, nm, numberWord, theirs } from '../text';
 import { raise } from '../events';
 import { die } from '../life';
 import { jail } from '../prison';
@@ -238,7 +238,7 @@ export function answerHunt(c: Ctx, key: string, sub?: string): string {
       (o.grudges ??= {})[m.o.id] = (o.grudges[m.o.id] ?? 0) + 35;
       const b = P(w, o.boss);
       if (b && isAlive(b)) remember(w, b.id, m.p.id, { kind: 'betrayal', act: 'gave_to_the_police', w: 32, victim: q.id });
-      return `${text} ${capt ? `Captain ${capt.last} shook your hand with both of his.` : ''} ${cap(o.name)} had three telephone numbers it could've come from, and they've crossed out two.`;
+      return `${text} ${capt ? `Captain ${capt.last} shook your hand with both of ${theirs(capt)}.` : ''} ${cap(o.name)} had three telephone numbers it could've come from, and they've crossed out two.`;
     }
     return `${text} ${capt ? `Captain ${capt.last} hasn't asked how you knew. ${He(capt)} said that if there was ever anything, anything at all, and ${he(capt)} wrote ${his(capt)} home number on the back of a mass card.` : ''}`;
   }

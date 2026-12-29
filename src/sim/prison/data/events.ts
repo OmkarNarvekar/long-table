@@ -2,7 +2,7 @@
 // behind, in the tension, in what the guards see, in who is here, so that a quiet week and a bad week are different.
 import { newConvict } from '../../prison';
 import { price } from '../../stories/kit';
-import { first } from '../../text';
+import { first, his, He, theirs } from '../../text';
 import { registerEvent, sectionDef, sectionName } from '../kit';
 import { shakedown, tell } from '../danger';
 import { carOf, hereIn, meOf } from '../state';
@@ -54,7 +54,7 @@ registerEvent({
     if (!x) return '';
     x.health = Math.max(8, x.health - 30); m.ps.tension = Math.min(100, m.ps.tension + 2);
     if (m.ps.sec?.infirmary) m.ps.sec.infirmary.scrut = Math.min(100, m.ps.sec.infirmary.scrut + 12);
-    return `${first(x)} was carried to the infirmary at midnight, grey and shaking, with a mouthful of something that was not his to have. He will live. The doctor asked a lot of questions and the guards asked more.`;
+    return `${first(x)} was carried to the infirmary at midnight, grey and shaking, with a mouthful of something that was not ${theirs(x)} to have. ${He(x)} will live. The doctor asked a lot of questions and the guards asked more.`;
   },
 });
 registerEvent({

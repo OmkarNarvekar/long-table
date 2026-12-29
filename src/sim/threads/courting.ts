@@ -4,7 +4,7 @@
 // (family.ts keeps the factions; this is how the player lives alongside one).
 import type { Faction, Outfit, Person, Thread, World } from '../types';
 import { has, isAlive, loyalty, remember, skill, type Ctx } from '../world';
-import { first, nm } from '../text';
+import { first, nm, him, he, his, He } from '../text';
 import { endFaction, factionLabel } from '../family';
 import { esteem, slight, bond, price } from '../stories/kit';
 import { bump, close, go, heatBy, isMe, live, me, num, openThread, per, registerArc, say, type Arc, type TAct, type TOpt } from './kit';
@@ -56,9 +56,9 @@ const courting: Arc = {
       const l = per(c.w, f.leader), boss = per(c.w, c.w.outfits[f.outfit]?.boss);
       const mine = P.faction === f.id || f.members.includes(P.id);
       if (mine && !t.vars.boss) {
-        if (out === 'backed down' || out === 'faded') { P.standing = Math.max(0, P.standing - 1); if (boss) slight(c.w, boss, P, 'was_one_of_them', 4); say(c, t, `${nm(l)} backed down, and the men who stood with him went home with their hats low. The old man remembers every one of them, and what they ordered.`); }
-        else if (out === 'coup') { P.standing += 2; say(c, t, `${nm(l)} has gone for the chair. Those who stood with him stand where he stands now, and there is no going home.`); }
-        else if (out === 'split') say(c, t, `${nm(l)} walked out with the men who stood with him, down the middle of the room with the whole club watching. You were one of them.`);
+        if (out === 'backed down' || out === 'faded') { P.standing = Math.max(0, P.standing - 1); if (boss) slight(c.w, boss, P, 'was_one_of_them', 4); say(c, t, `${nm(l)} backed down, and the men who stood with ${him(l!)} went home with their hats low. The old man remembers every one of them, and what they ordered.`); }
+        else if (out === 'coup') { P.standing += 2; say(c, t, `${nm(l)} has gone for the chair. Those who stood with ${him(l!)} stand where ${he(l!)} stands now, and there is no going home.`); }
+        else if (out === 'split') say(c, t, `${nm(l)} walked out with the men who stood with ${him(l!)}, down the middle of the room with the whole club watching. You were one of them.`);
       } else if (!t.vars.boss) say(c, t, out === 'coup' ? `${nm(l)} has gone for the chair, and you thank God and your mother's candles you were not in the room.` : `It ended: ${out}.`);
       else say(c, t, `The matter of ${factionLabel(f, c.w)} ended: ${out}.`);
       return `ended: ${out}`;
@@ -90,9 +90,9 @@ const courting: Arc = {
         ],
       };
       return {
-        stamp: 'A QUIET WORD', art: 'table', me: true, title: `${L} wants a word`, text: `${nm(l)} came to see you with ${strength - 1 > 0 ? `${strength - 1} men` : 'nobody'} behind him and his hat in his hand. He made no demand. He made a suggestion, and everybody in the room knew what a suggestion is. You have until the next table to make up your mind. After that the thing runs on its own legs.`,
+        stamp: 'A QUIET WORD', art: 'table', me: true, title: `${L} wants a word`, text: `${nm(l)} came to see you with ${strength - 1 > 0 ? `${strength - 1} men` : 'nobody'} behind ${him(l)} and ${his(l)} hat in ${his(l)} hand. ${He(l)} made no demand. ${He(l)} made a suggestion, and everybody in the room knew what a suggestion is. You have until the next table to make up your mind. After that the thing runs on its own legs.`,
         opts: [
-          mk('hear', 'Hear them, and give a little', 'It buys time and costs something. Some will call it wisdom. Some will call it something else.', 2, (c2) => { heatBy(t, -25); if (f.leader === l.id) l.standing += 2; endFaction(w, f, 'backed down'); close(c2, t, 'conceded', 'You gave a little.'); return `You gave ${L} the seat he'd wanted, and a promise about the books, and a cigar for good measure. The room let its breath out. It'll be said you're a man who listens. It'll be said by men who want something.`; }),
+          mk('hear', 'Hear them, and give a little', 'It buys time and costs something. Some will call it wisdom. Some will call it something else.', 2, (c2) => { heatBy(t, -25); if (f.leader === l.id) l.standing += 2; endFaction(w, f, 'backed down'); close(c2, t, 'conceded', 'You gave a little.'); return `You gave ${L} the seat ${he(l)}'d wanted, and a promise about the books, and a cigar for good measure. The room let its breath out. It'll be said you're a man who listens. It'll be said by men who want something.`; }),
           mk('crush', 'Take his men from him, one at a time', `Presence ${skill(P, 'presence')}. If it works he's alone. If it doesn't he's a martyr, and martyrs get statues.`, 1, (c2) => { if (dice(c2, pct(0.4 + (skill(P, 'presence') - 8) * 0.04 + (1 - Math.min(1, strength / 6)) * 0.2))) { l.standing = Math.max(0, l.standing - 10); remember(c2.w, l.id, P.id, { kind: 'humiliation', act: 'crushed_faction', w: 16, witnesses: 8 }); endFaction(w, f, 'backed down'); close(c2, t, 'crushed', 'You broke it.'); return `You took his friends from him a drink at a time, until it was ${L} alone at a table with three empty chairs. It is done. He won't forget, and neither will they.`; } heatBy(t, 20); return `You tried, and ${L} made a story of it, with himself in the part of the wronged man. His friends are closer than before and louder.`; }),
           mk('wait', 'Say you will think about it', 'It is not a no, and it is not a yes.', 2, (c2) => { heatBy(t, 8); go(c2, t, 'answer', [60, 120]); return `You told ${L} you would think about it. He thanked you for your time and put his hat on slowly. Everybody knows what it means when a man is told that.`; }),
         ],
@@ -101,7 +101,7 @@ const courting: Arc = {
 
     // ------------------------------------------------ a man in the crew is courted
     if (t.stage === 'approach') return {
-      stamp: 'A QUIET WORD', art: 'alley', me: true, title: 'A drink after the wake', text: `${nm(l)} buys you a drink at the back of the wake, between the ham and the dead man's brothers, and talks for an hour about how the family is run. ${f.why ?? ''} He wants to ${goal}. He doesn't ask you for anything. He asks what you think, and you know what that means.`,
+      stamp: 'A QUIET WORD', art: 'alley', me: true, title: 'A drink after the wake', text: `${nm(l)} buys you a drink at the back of the wake, between the ham and the dead man's brothers, and talks for an hour about how the family is run. ${f.why ?? ''} ${He(l)} wants to ${goal}. ${He(l)} doesn't ask you for anything. ${He(l)} asks what you think, and you know what that means.`,
       opts: [
         mk('hear', 'Hear him out', 'No promises. You learn what they want and what they will give.', 3, (c2) => { go(c2, t, 'case', [30, 70]); return `You let ${L} talk and said only that you would think about it. It was true. You thought about it all the way home.`; }),
         mk('join', 'Count yourself in', 'You stand with them. When they move, you move.', 1, (c2) => { join(c2); return `You told ${L} you were with him. He nodded and bought you another, and shook your hand with both of his. You are one of them now.`; }),

@@ -1,7 +1,7 @@
 // Holding a line until it gets light. There are places to stand and not enough men, and every hour somebody comes to one of them. You
 // hear them first, from a long way off, and you can be wrong about where. Standing there wears a man down, and being pushed wears him
 // down faster. Between hours you do one thing: move them, or feed them, or go out and talk.
-import { He, nm } from '../../text';
+import { He, nm, him, he } from '../../text';
 import { COFFEE, COMERS, LIGHT, NERVE_WORD, OUT, OUT_BAD, PLACES, ROOM_OUT, ROOM_OUT_BAD, QUIET, SCENE_OF, SPOKE, SPOKE_BAD, type Scene } from '../data/hold';
 import { work } from '../heard';
 import { anew, has, isAlive, lim, me, skill, type Person } from '../kit';
@@ -50,12 +50,12 @@ export const hold = {
     if (s.coming.heard !== i) { t.met('boots'); t.say(`It was ${P0.name.replace(/^The/, 'the')}, all the time.`); }
     const p = here.length ? holds(t, s, i) : 0, ok = rng.chance(p); if (p < 0.8) t.met('doorway'); t.say(`${x.near} ${ok ? x.held : x.lost}`); t.louder(ok ? 5 : 15);
     for (const q of t.men) s.nerve[q.id] = lim((s.nerve[q.id] ?? 60) - (here.includes(q) ? (ok ? 11 : 26) : 7));
-    if (!ok) { P0.lost = true; const q = here.length ? rng.pick(here) : undefined; if (q && rng.chance(0.5)) { q.health = Math.max(20, q.health - rng.int(10, 26)); t.mark(q.id === me(t.w).id ? 'You were hurt, holding a door.' : `${nm(q)} was hurt. ${He(q)} was still standing there when you got to him.`.replace('to him', q.sex === 'f' ? 'to her' : 'to him')); } }
+    if (!ok) { P0.lost = true; const q = here.length ? rng.pick(here) : undefined; if (q && rng.chance(0.5)) { q.health = Math.max(20, q.health - rng.int(10, 26)); t.mark(q.id === me(t.w).id ? 'You were hurt, holding a door.' : `${nm(q)} was hurt. ${He(q)} was still standing there when you got to ${him(q)}.`.replace('to him', q.sex === 'f' ? 'to her' : 'to him')); } }
     else if (s.posts.length > 1) { const other = rng.pick(s.posts.filter((q, j) => j !== i && !q.lost)); if (other) t.say(anew(t.c, 'v2:quietpost', QUIET).replace('{p}', other.name.replace(/^The/, 'the'))); }
     const left = s.posts.map((q, j) => (q.lost ? -1 : j)).filter((j) => j >= 0), broke = s.posts.length - left.length;
     if (!left.length || broke >= 2) return { end: 'turn' };
     for (const q of t.men) if (s.posts[s.at[q.id]]?.lost) s.at[q.id] = left[0];
-    const runs = t.men.find((q) => q.id !== me(t.w).id && (s.nerve[q.id] ?? 60) < 10); if (runs && isAlive(runs)) { t.say(`${nm(runs)} said that he'd just go and see about the car. There isn't a car.`.replace('he\'d', runs.sex === 'f' ? 'she\'d' : 'he\'d')); t.job.crew = t.job.crew.filter((id) => id !== runs.id); delete s.at[runs.id]; t.met('coffee'); }
+    const runs = t.men.find((q) => q.id !== me(t.w).id && (s.nerve[q.id] ?? 60) < 10); if (runs && isAlive(runs)) { t.say(`${nm(runs)} said that ${he(runs)}'d just go and see about the car. There isn't a car.`.replace('he\'d', runs.sex === 'f' ? 'she\'d' : 'he\'d')); t.job.crew = t.job.crew.filter((id) => id !== runs.id); delete s.at[runs.id]; t.met('coffee'); }
     s.hour++; s.did = false; if (s.hour >= HOURS) { t.say(anew(t.c, 'v2:light', LIGHT)); return { end: 'won', pay: broke ? 0.7 : 1 }; } s.coming = comes(t, s);
   },
   best(t, s) {

@@ -14,8 +14,7 @@ import { promote } from './gen';
 import { NICKS } from './data/names';
 import { defenceText } from './deaths';
 import {
-  beatingText, Cap, failedHitText, favourText, first, He, him, his, murderText, nm, numberWord, slapText, venue, yearOfDay,
-} from './text';
+  beatingText, Cap, failedHitText, favourText, first, He, him, his, murderText, nm, numberWord, slapText, venue, yearOfDay, he } from './text';
 import { raise } from './events';
 import { isPicked } from './crews';
 import { afterKilling } from './ops';
@@ -243,7 +242,7 @@ export function insult(c: Ctx, actor: Person, target: Person) {
   if ((actor.standing >= 30 || target.standing >= 30 || actor.houseId === w.player.houseId || target.houseId === w.player.houseId) && rng.chance(0.25) && !lately(w, 'insult', actor.id, target.id, 150)) chron(w, {
     kind: 'insult', text: rng.pick([
       `${nm(actor)} said something about ${nm(target)}'s ${rng.pick(['mother', 'wife', 'brother', 'business'])} that was repeated before the evening was out.`,
-      `${nm(actor)} kept ${nm(target)} waiting an hour outside the club, then sent word he was busy.`,
+      `${nm(actor)} kept ${nm(target)} waiting an hour outside the club, then sent word ${he(actor)} was busy.`,
       `${nm(actor)} did not stand when ${nm(target)} came into the room.`,
     ]), people: [actor.id, target.id], houses: [actor.houseId, target.houseId], weight: 1, public: false,
   });
@@ -256,7 +255,7 @@ export function threaten(c: Ctx, actor: Person, target: Person, children: boolea
   remember(w, target.id, actor.id, { kind: 'wound', act: children ? 'threatened_children' : 'threatened', w: children ? 26 : 10 });
   chron(w, {
     kind: 'threat', text: children
-      ? `${nm(actor)} stopped ${nm(target)} on ${his(target)} own stoop and asked after ${his(target)} children by name. Then he asked again.`
+      ? `${nm(actor)} stopped ${nm(target)} on ${his(target)} own stoop and asked after ${his(target)} children by name. Then ${he(actor)} asked again.`
       : rng.pick([`${nm(actor)} told ${nm(target)}, quietly, what happens to men who forget what they owe.`, `${nm(actor)} sent a man to stand across from ${nm(target)}'s door for a week. Just stand.`]),
     people: [actor.id, target.id], houses: [actor.houseId, target.houseId], weight: 1, public: false,
   });

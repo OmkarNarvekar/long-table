@@ -3,6 +3,7 @@ import { ageAt, YEAR } from './calendar';
 import { suits, TRAITS } from './data/traits';
 import type { ChronicleEntry, Feelings, House, Memory, MemoryKind, Person, Rel, SkillKey, World, WorldIndex } from './types';
 import { tidy } from './prose';
+import { ears } from './ears';
 
 /** Everything a system needs: the world and its random stream. */
 export interface Ctx { w: World; rng: Rng }
@@ -306,7 +307,7 @@ export function chron(w: World, e: Omit<ChronicleEntry, 'id' | 'day'> & { day?: 
   const entry: ChronicleEntry = { id: nid(w), day: e.day ?? w.day, ...e } as ChronicleEntry;
   entry.text = tidy(entry.text);
   if (entry.head) entry.head = tidy(entry.head);
-  w.chronicle.push(entry);
+  w.chronicle.push(entry); ears.line?.(w, entry);
   return entry;
 }
 

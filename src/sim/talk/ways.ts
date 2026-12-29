@@ -276,7 +276,7 @@ export function eyeWays(w: World, me: Person, x: Person, t: Want): WantWay[] {
   });
   const n = t.visits ?? 0, last = getRel(w, s.id, me.id)?.mems.find((m) => m.act === 'took_me_to_supper')?.day;
   out.push({
-    key: 'supper', label: `Take ${first(s)} to supper, and have a look at him`, hours: 2, cost: round(5 * infl(w)), reach: 3,
+    key: 'supper', label: `Take ${first(s)} to supper, and have a look at ${him(s)}`, hours: 2, cost: round(5 * infl(w)), reach: 3,
     hint: `${n ? `${Cap(numberWord(n))} so far. ` : ''}Three times would settle it. So would bringing him through two pieces of work.`,
     block: isJailed(w, s) ? 'He is inside.' : n && last !== undefined && w.day - last < 21 ? 'You saw him only the other week.' : undefined,
     run: (c) => {

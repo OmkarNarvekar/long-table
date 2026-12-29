@@ -7,7 +7,7 @@
 import { YEAR, yearOf } from './calendar';
 import { fillSeat, members } from './outfits';
 import { infl } from './kit';
-import { first, He, he, him, his, nm, numberWord } from './text';
+import { first, He, he, him, his, nm, numberWord, theirs } from './text';
 import type { GripeKey, Outfit, Person, Venue, War, World } from './types';
 import { chron, feel, has, hatred, isAlive, isInside, loyalty, P, remember, skill, type Ctx } from './world';
 
@@ -274,7 +274,7 @@ export function doFix(c: Ctx, o: Outfit, k: Person, key: GripeKey, fix: FixKey):
       // the player is asked, like anybody would ask him; the others are told
       if (k.id === w.player.charId && !w.player.auto) { gripeHooks.raise?.(c, 'seat_offer', { seat, boss: boss.id }); return ''; }
       fillSeat(c, o, seat, k, true); k.gripes = undefined;
-      return `You told ${F} the chair was ${his(k)}. ${He(k)} asked who would look after the crew, and you said that was a thing an ${seat === 'underboss' ? 'underboss' : 'adviser'} could worry about. ${He(k)} has bought a better hat.`;
+      return `You told ${F} the chair was ${theirs(k)}. ${He(k)} asked who would look after the crew, and you said that was a thing an ${seat === 'underboss' ? 'underboss' : 'adviser'} could worry about. ${He(k)} has bought a better hat.`;
     }
     case 'trim': {
       const to = smallest(w, o, k, crews)!, men = movable(w, k, g).slice(0, Math.max(2, Math.min(4, Math.round((g?.men.length ?? 0) / 3))));

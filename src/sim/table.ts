@@ -13,7 +13,7 @@ import { autoParts, MOVES, planMove } from './moves';
 import { claimVenue } from './street';
 import { setDrugs } from './gripes';
 import { raise } from './events';
-import { nm, first } from './text';
+import { nm, first, He } from './text';
 
 const me = (w: World) => w.people[w.player.charId];
 
@@ -263,7 +263,7 @@ export function performPersonBusiness(c: Ctx, key: string, t: Person): string {
     case 'propose_made': {
       if (!boss) return '';
       if ((t.noMakeUntil ?? 0) > w.day) return `${nm(t)} came in from outside. The old men will not hear of making ${t.sex === 'm' ? 'him' : 'her'} until ${yearOf(t.noMakeUntil!)}.`;
-      if (pl.id === boss.id) { makeMan(c, o, t, pl); return `${nm(t)} took the oath in the back room. He burned the card and did not flinch.`; }
+      if (pl.id === boss.id) { makeMan(c, o, t, pl); return `${nm(t)} took the oath in the back room. ${He(t)} burned the card and did not flinch.`; }
       const yes = aiRuling(w, o, boss, { kind: 'made', a: t.id }) || loyalty(w, boss.id, pl.id) > 30;
       const r = rulePetition(c, o, boss, { kind: 'made', a: t.id }, yes);
       if (yes) remember(w, t.id, pl.id, { kind: 'debt', act: 'vouched', w: 18 });

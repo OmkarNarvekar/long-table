@@ -2,7 +2,7 @@
 // table gives it. Quiet weapons cost favours out of the book, big plays take months, and matters arrive with a date on them.
 import { releaseFromPrison } from '../prison';
 import { addHeat, addOutfitHeat, caseStrength, casesAgainst, closeCase, openCase } from '../law';
-import { He, he, nm } from '../text';
+import { He, he, nm, his } from '../text';
 import { remember } from '../world';
 import { CLASHES, COMBOS, DESKS, DESK_KEYS, type DeskKey, type MatterDef } from './data/desks';
 import type { Matter } from './types';
@@ -17,7 +17,7 @@ const men = (w: World, o: Outfit) => members(w, o).filter((p) => free(w, p) && p
 /** Each takes the outfit that uses it and the one it is used on, and says what happened. `m` is how good the man is, 0.5 to 1.6. */
 const WEAPON: Record<string, (c: Ctx, o: Outfit, on: Outfit, m: number) => string> = {
   hurry: (c, _o, on, m) => { addOutfitHeat(on, 9 * m); noise(c.w, on, 'jobs', 14 * m); const cs = casesAgainst(c.w, on.id)[0]; if (!cs && c.rng.chance(0.35 * m)) openCase(c, 'da', on, 'a file that somebody found'); return `The file on ${on.name} was on the third desk from the window on Monday. On Friday it was on the first.`; },
-  ledger: (c, _o, on, m) => { const n = Math.min(Math.max(0, on.cash) * 0.12 * m, era(c.w, 6000)); on.cash -= n; const thief = c.rng.pick(men(c.w, on).filter((p) => p.rank === 'capo' || p.rank === 'soldier')), b = boss(c.w, on); if (thief && b && thief.id !== b.id) { remember(c.w, b.id, thief.id, { kind: 'betrayal', act: 'skimmed', w: 14 }); return `It was ${nm(thief)}, and it was more than you'd think. A page of it was left where ${nm(b)} has his breakfast.`; } return 'The books were clean. It is a rare thing, and he was quite moved.'; },
+  ledger: (c, _o, on, m) => { const n = Math.min(Math.max(0, on.cash) * 0.12 * m, era(c.w, 6000)); on.cash -= n; const thief = c.rng.pick(men(c.w, on).filter((p) => p.rank === 'capo' || p.rank === 'soldier')), b = boss(c.w, on); if (thief && b && thief.id !== b.id) { remember(c.w, b.id, thief.id, { kind: 'betrayal', act: 'skimmed', w: 14 }); return `It was ${nm(thief)}, and it was more than you'd think. A page of it was left where ${nm(b)} has ${his(b)} breakfast.`; } return 'The books were clean. It is a rare thing, and he was quite moved.'; },
   rumour: (c, _o, on, m) => { const ms = men(c.w, on), a = c.rng.pick(ms), b = c.rng.pick(ms.filter((x) => x !== a)); if (!a || !b) return 'There is nobody left over there to believe it.'; remember(c.w, a.id, b.id, { kind: 'slight', act: 'heard_worse', w: 9 * m }); remember(c.w, b.id, a.id, { kind: 'slight', act: 'heard_worse', w: 6 * m }); known(c.w, on, 0, -3 * m); return `By Thursday ${nm(a)} had heard it from three people, and had stopped sitting next to ${nm(b)}.`; },
   strike: (c, _o, on, m) => { const v = venuesOf(c.w, on).filter((x) => ['docks', 'hijacking', 'labour', 'construction', 'garment', 'carting', 'airport'].includes(x.racket ?? '')).concat(venuesOf(c.w, on))[0]; if (!v) return 'There was nothing over there to strike against.'; v.closedUntil = c.w.day + Math.round(30 * m); return `Forty men and a drum outside ${v.name}. They know two songs.`; },
   inspect: (c, _o, on, m) => { const v = venuesOf(c.w, on).sort((a, b) => (b.earned ?? 0) - (a.earned ?? 0))[0]; if (!v) return 'They have no premises to inspect.'; v.closedUntil = c.w.day + Math.round(35 * m); return `The mouse was found in the kitchen of ${v.name} at ten past nine. It had a ribbon on, but nobody asked.`; },

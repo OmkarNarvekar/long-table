@@ -4,7 +4,7 @@ import { atWar } from '../../ops';
 import { beating, murder } from '../../acts';
 import { enlist } from '../../family';
 import { HOLD_FACTOR, holdOf, prisonCover, seatsOf } from '../../seats';
-import { first, nm } from '../../text';
+import { first, nm, he, He, him } from '../../text';
 import { chron, remember, skill } from '../../world';
 import { members } from '../../outfits';
 import { YEAR } from '../../calendar';
@@ -105,8 +105,8 @@ registerMove({
     }));
   },
   odds: (m) => clamp(0.45 + m.me.inside!.juice / 200 + skill(m.me, 'presence') / 60),
-  win: (m, t) => { const u = m.w.people[t!]; return [{ w: 1, text: `${first(u)} shook your hand in the yard where everyone could see. When he gets out, he works for ${m.w.outfits[m.me.outfitId!].name}.`, fx: [{ k: 'juice', act: 'recruit', base: 5 }, { k: 'do', run: (x) => { enlist(x.c, x.w.outfits[x.me.outfitId!], u, x.me); remember(x.w, u.id, x.me.id, { kind: 'bond', act: 'did_time_together', w: 25 }); x.w.metrics.recruitedInside++; } }] }]; },
-  lose: (m, t) => [{ w: 1, text: `${first(m.w.people[t!])} said he would think about it. He is talking to other people too.`, fx: [] }],
+  win: (m, t) => { const u = m.w.people[t!]; return [{ w: 1, text: `${first(u)} shook your hand in the yard where everyone could see. When ${he(u)} gets out, ${he(u)} works for ${m.w.outfits[m.me.outfitId!].name}.`, fx: [{ k: 'juice', act: 'recruit', base: 5 }, { k: 'do', run: (x) => { enlist(x.c, x.w.outfits[x.me.outfitId!], u, x.me); remember(x.w, u.id, x.me.id, { kind: 'bond', act: 'did_time_together', w: 25 }); x.w.metrics.recruitedInside++; } }] }]; },
+  lose: (m, t) => [{ w: 1, text: `${first(m.w.people[t!])} said ${he(m.w.people[t!])} would think about it. ${He(m.w.people[t!])} is talking to other people too.`, fx: [] }],
 });
 
 registerMove({
@@ -128,7 +128,7 @@ registerMove({
     x.w.metrics.prisonKillings++;
     murder(x.c, shooter, e, { place: `in ${secName(x)}` });
   } }] }],
-  lose: (m, t) => [{ w: 1, text: `Your man got to him, but not all the way. ${first(m.w.people[t!])} is in the infirmary, and he knows who sent it.`, fx: [{ k: 'tension', d: 4 }, { k: 'scrutHere', d: 8 }, { k: 'do', run: (x) => {
+  lose: (m, t) => [{ w: 1, text: `Your man got to ${him(m.w.people[t!])}, but not all the way. ${first(m.w.people[t!])} is in the infirmary, and ${he(m.w.people[t!])} knows who sent it.`, fx: [{ k: 'tension', d: 4 }, { k: 'scrutHere', d: 8 }, { k: 'do', run: (x) => {
     const e = x.w.people[t!];
     const shooter = others(x.w, x.me).filter((y) => y.outfitId === x.me.outfitId)[0];
     if (shooter && e) beating(x.c, shooter, e, `in ${secName(x)}`);

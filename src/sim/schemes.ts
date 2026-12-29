@@ -4,7 +4,7 @@ import { age, ensureIndex, getRel, has, hatred, isAlive, loyalty, nid, P, rememb
 import { beating, failedHit, murder, plotDiscovered, revealSecret, startAffair, warn, slap, addSecret } from './acts';
 import { owedBy, settleFavour, decideCallIn, holderOf, grantFavour } from './favours';
 import { raise } from './events';
-import { nm, first, he, his, him, He } from './text';
+import { nm, first, he, his, him, He, theirs } from './text';
 import { jail } from './prison';
 import { addHeat, addOutrage } from './law';
 import { cover } from './seats';
@@ -158,16 +158,16 @@ export function executeScheme(c: Ctx, s: Scheme): string | void {
     }
     case 'frame': {
       const o = owner.outfitId !== null ? w.outfits[owner.outfitId] : undefined;
-      const theirs = target.outfitId !== null ? cover(w, target.outfitId, ['captain', 'detectives', 'da']) : 0;
+      const cover2 = target.outfitId !== null ? cover(w, target.outfitId, ['captain', 'detectives', 'da']) : 0;
       const ours = o ? cover(w, o.id, ['captain', 'detectives']) : 0;
-      const odds = 0.35 + skill(owner, 'cunning') * 0.025 + ours * 0.35 - theirs * 0.4;
+      const odds = 0.35 + skill(owner, 'cunning') * 0.025 + ours * 0.35 - cover2 * 0.4;
       if (rng.chance(Math.max(0.08, Math.min(0.9, odds)))) {
         w.metrics.framed++;
         const years = target.outfitId !== null ? rng.int(2, 6) : rng.int(1, 4);
         addHeat(target, 25);
         jail(c, target, years, rng.pick(['possession of an unlicensed pistol', 'receiving stolen goods', 'possession of narcotics', 'an assault he says he never committed']));
         if (rng.chance(0.25)) remember(w, target.id, owner.id, { kind: 'wound', act: 'framed', w: 40 });
-        return `The detective found what he had been told he would find. ${nm(target)} got ${years} ${years === 1 ? 'year' : 'years'}, and swore on ${his(target)} mother's grave it was not ${his(target)}. Everybody says that.`;
+        return `The detective found what he had been told he would find. ${nm(target)} got ${years} ${years === 1 ? 'year' : 'years'}, and swore on ${his(target)} mother's grave it was not ${theirs(target)}. Everybody says that.`;
       }
       addHeat(owner, 15);
       if (rng.chance(0.5)) remember(w, target.id, owner.id, { kind: 'wound', act: 'framed', w: 30 });

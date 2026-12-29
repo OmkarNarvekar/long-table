@@ -129,7 +129,7 @@ const deniable: Record<string, EventSpec> = {
   },
   deniable_cracking: {
     title: (c, x) => `${per(c, x.man)?.first ?? 'Your man'} is coming apart`,
-    text: (c, x) => { const m = per(c, x.man)!; return `${evMonth(c)}. ${nm(m)} is not sleeping. ${He(m)} has been drinking in the wrong bars and saying things that are nearly sentences, and ${his(m)} mother has been to see the priest twice this month, and the priest has been to see nobody, which is the only good news. A man like that is one bad night from walking into a precinct with his hat in his hands.`; },
+    text: (c, x) => { const m = per(c, x.man)!; return `${evMonth(c)}. ${nm(m)} is not sleeping. ${He(m)} has been drinking in the wrong bars and saying things that are nearly sentences, and ${his(m)} mother has been to see the priest twice this month, and the priest has been to see nobody, which is the only good news. A man like that is one bad night from walking into a precinct with ${his(m)} hat in ${his(m)} hands.`; },
     options: (c) => {
       const p = me(c);
       const o = p.outfitId !== null ? c.w.outfits[p.outfitId] : undefined;
@@ -185,7 +185,7 @@ const moment: Record<string, EventSpec> = {
       switch (String(x.kind)) {
         case 'brawl': return `${evMonth(c)}. Past midnight, ${String(x.place)}. A longshoreman at the bar, with forearms like hams and half a bottle in him, has been looking at ${first(t)} all night, and now he says it out loud: something about ${his(t)} ${t.sex === 'm' ? 'mother' : 'husband'}, and something about a goat. The room goes quiet. The bartender picks up a bottle he does not need. ${first(t)} looks at you.`;
         case 'dancer': return `${evMonth(c)}. The last show is over. ${first(t)} has had a great deal of champagne, none of it paid for, and is putting on ${his(t)} coat with one arm in the wrong sleeve to leave with one of the dancers. ${His(t)} ${t.sex === 'm' ? 'wife' : 'husband'} is at home. You are the only one at the table who knows ${him(t)}.`;
-        case 'dealer': return `${evMonth(c)}. Three in the morning, the room over the social club. You have been watching the dealer, and he is dealing ${first(t)} seconds: slowly, carefully, from the bottom, all night. ${first(t)} is down six hundred dollars and keeps saying it is not his night. The game belongs to ${String(x.house)}.`;
+        case 'dealer': return `${evMonth(c)}. Three in the morning, the room over the social club. You have been watching the dealer, and he is dealing ${first(t)} seconds: slowly, carefully, from the bottom, all night. ${first(t)} is down six hundred dollars and keeps saying it is not ${his(t)} night. The game belongs to ${String(x.house)}.`;
         case 'cells': return `${evMonth(c)}. The patrol wagon is outside, and two patrolmen are coming in with their sticks out, a big one and a bigger one. You and ${first(t)} are standing in the middle of what used to be a bar. Somebody's bridgework is on the floor.`;
       }
       return `${evMonth(c)}.`;

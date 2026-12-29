@@ -8,7 +8,7 @@ import type { CrewAim, CrewState, Outfit, Person, Venue, World } from './types';
 import { age, bumpGen, chron, ensureIndex, getRel, hatred, isAlive, isInside, loyalty, P, recompute, remember, skill, has, siblings, type Ctx } from './world';
 import { members } from './outfits';
 import { fundCovers, infl, onWeekly } from './kit';
-import { Cap, first, He, he, his, nm } from './text';
+import { agree, Cap, first, He, he, his, nm } from './text';
 import { startOp } from './ops';
 import { outNow } from './out';
 
@@ -122,7 +122,8 @@ export function placeWish(w: World, x: Person, k: Person): { up: number; work: n
   return { up, work, him, n: up + work + him };
 }
 /** Why he has put his name up, in a few words. */
-export function placeWhy(w: World, x: Person, k: Person): string {
+export const placeWhy = (w: World, x: Person, k: Person): string => agree(whyHe(w, x, k), x);
+function whyHe(w: World, x: Person, k: Person): string {
   const v = placeWish(w, x, k), best = Math.max(v.up, v.work, v.him);
   const you = k.id === w.player.charId;
   if (best === v.him) return you ? 'he likes you' : `he thinks a lot of ${nm(k)}`;

@@ -5,7 +5,7 @@
 import type { Outfit, Person, World } from './types';
 import { age, has, isAlive, loyalty, P } from './world';
 import { booksOpen } from './family';
-import { nm } from './text';
+import { nm, his } from './text';
 
 export interface MadeCheck { key: 'name' | 'deed' | 'sponsor' | 'years' | 'books'; label: string; ok: boolean; note: string }
 
@@ -58,7 +58,7 @@ export function madeChecks(w: World, o: Outfit, p: Person): MadeCheck[] {
     const liked = !!v && loyalty(w, v.id, p.id) >= 5;
     out.push({
       key: 'sponsor', label: 'A made man to put your name up', ok: liked,
-      note: !v ? 'There is nobody left in the outfit to put your name up.' : liked ? `${nm(v)} will put your name up.` : `${nm(v)} has not made up his mind about you.`,
+      note: !v ? 'There is nobody left in the outfit to put your name up.' : liked ? `${nm(v)} will put your name up.` : `${nm(v)} has not made up ${his(v)} mind about you.`,
     });
   }
 

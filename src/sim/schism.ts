@@ -12,7 +12,7 @@ import { startOp } from './ops';
 import { gripesOf, gripeWhy } from './gripes';
 import { soreAt, worstFor } from './poach';
 import { startScheme } from './schemes';
-import { first, He, he, him, nm } from './text';
+import { first, He, he, him, nm, his, theirs } from './text';
 import type { GripeKey, Outfit, Person, Schism, World } from './types';
 import { chron, ensureIndex, has, hatred, isAlive, isInside, loyalty, P, remember, skill, type Ctx } from './world';
 
@@ -165,7 +165,7 @@ function resolve(c: Ctx, s: Schism, o: Outfit) {
     end(w, s, 'backed down');
     L.standing = Math.max(0, L.standing - 12);
     remember(w, B.id, L.id, { kind: 'slight', act: 'made_demands', w: 14 });
-    chron(w, { kind: 'schism', text: `${nm(L)} asked and was not answered. ${He(L)} is at ${nm(B)}'s table again on Sunday, a little thinner in the face. They passed him the bread.`, people: [L.id, B.id], houses: [L.houseId], weight: 2, public: true });
+    chron(w, { kind: 'schism', text: `${nm(L)} asked and was not answered. ${He(L)} is at ${nm(B)}'s table again on Sunday, a little thinner in the face. They passed ${him(L)} the bread.`, people: [L.id, B.id], houses: [L.houseId], weight: 2, public: true });
     return;
   }
   end(w, s, 'split');
@@ -271,7 +271,7 @@ export function wireSchism() {
           remember(c.w, L.id, p.id, { kind: 'humiliation', act: 'crushed_faction', w: 24 });
           for (const k2 of members(c.w, o)) if (k2.id !== L.id && lean(c.w, o, s, k2) > 0) remember(c.w, k2.id, p.id, { kind: 'dread', act: 'crushed_faction', w: 14 });
           if (has(L, 'ruthless') && c.rng.chance(0.5) && !c.w.schemes.some((z) => z.owner === L.id && !z.done)) startScheme(c, 'murder', L, p, 'the chair he was shamed out of');
-          return `${first(L)} was told in front of six men. He was a soldier by the time the coffee came, and nobody offered him a seat on the way out.`;
+          return `${first(L)} was told in front of six men. ${He(L)} was a soldier by the time the coffee came, and nobody offered ${him(L)} a seat on the way out.`;
         }
         return 'You said nothing. Several people watched you say it.';
       },
@@ -281,7 +281,7 @@ export function wireSchism() {
       text: (c, x) => {
         const s = sc(c, x), L = s && c.w.people[s.leader];
         if (!s || !L) return gone;
-        return `${evMonth(c)}. ${nm(L)} finds you after Mass and walks you round the block twice. He is leaving ${c.w.outfits[s.outfit].name}, he says, over ${s.cause}, and he does not intend to leave alone. "A man who gets in early is somebody I remember," ${he(L)} says. ${first(c.w.people[s.boss])} has not been told. Everybody else seems to know.`;
+        return `${evMonth(c)}. ${nm(L)} finds you after Mass and walks you round the block twice. ${He(L)} is leaving ${c.w.outfits[s.outfit].name}, ${he(L)} says, over ${s.cause}, and ${he(L)} does not intend to leave alone. "A man who gets in early is somebody I remember," ${he(L)} says. ${first(c.w.people[s.boss])} has not been told. Everybody else seems to know.`;
       },
       options: (c, x) => {
         const s = sc(c, x), B = s && c.w.people[s.boss];
@@ -296,9 +296,9 @@ export function wireSchism() {
         const s = sc(c, x);
         if (!s) return gone;
         const L = c.w.people[s.leader], B = c.w.people[s.boss], p = me(c);
-        if (k === 'go') { s.player = 'go'; remember(c.w, L.id, p.id, { kind: 'esteem', act: 'listened', w: 10 }); return `${first(L)} shook your hand with both of his. "You will not be sorry," ${he(L)} said, and it was the kind of thing a man says when he has already thought about being sorry.`; }
+        if (k === 'go') { s.player = 'go'; remember(c.w, L.id, p.id, { kind: 'esteem', act: 'listened', w: 10 }); return `${first(L)} shook your hand with both of ${theirs(L)}. "You will not be sorry," ${he(L)} said, and it was the kind of thing a man says when ${he(L)} has already thought about being sorry.`; }
         if (k === 'stay') { s.player = 'stay'; if (isAlive(B)) remember(c.w, B.id, p.id, { kind: 'esteem', act: 'listened', w: 8 }); return `${first(L)} took it well, or looked it. You will not be walking round that block again.`; }
-        return `${first(L)} said he understood. He has the face of a man who has already counted you.`;
+        return `${first(L)} said ${he(L)} understood. ${He(L)} has the face of a man who has already counted you.`;
       },
     },
     schism_walk: {
@@ -323,7 +323,7 @@ export function wireSchism() {
         const o = c.w.outfits[s.outfit];
         const ks = members(c.w, o).filter((k) => k.id !== s.leader && k.id !== s.boss && SENIOR.has(k.rank));
         const yes = ks.filter((k) => lean(c.w, o, s, k) >= 6).length;
-        return `${evMonth(c)}. ${yes} of the other ${ks.length} ${ks.length === 1 ? 'capo' : 'capos'} would go with you today. ${first(c.w.people[s.boss])} has not been idle, and some of the men who were not sure last month have started to lean his way. The season ends in ${Math.max(1, Math.round((s.until - c.w.day) / 30))} ${Math.round((s.until - c.w.day) / 30) <= 1 ? 'month' : 'months'}.`;
+        return `${evMonth(c)}. ${yes} of the other ${ks.length} ${ks.length === 1 ? 'capo' : 'capos'} would go with you today. ${first(c.w.people[s.boss])} has not been idle, and some of the men who were not sure last month have started to lean ${his(c.w.people[s.boss])} way. The season ends in ${Math.max(1, Math.round((s.until - c.w.day) / 30))} ${Math.round((s.until - c.w.day) / 30) <= 1 ? 'month' : 'months'}.`;
       },
       options: (c, x) => {
         const s = sc(c, x);
@@ -346,7 +346,7 @@ export function wireSchism() {
           p.wealth -= spent; (c.w.ledger ??= []).push({ day: c.w.day, line: 'Money for the capos', amount: -spent });
           return 'You sent envelopes to the right houses. A man who takes one has made up his mind to be asked again.';
         }
-        if (k === 'promise') { promise(c.w, o, s); const k2 = s.promised !== undefined ? c.w.people[s.promised] : undefined; return k2 ? `You told ${nm(k2)} the second chair was his. He did not argue.` : 'There was nobody you could say it to.'; }
+        if (k === 'promise') { promise(c.w, o, s); const k2 = s.promised !== undefined ? c.w.people[s.promised] : undefined; return k2 ? `You told ${nm(k2)} the second chair was ${theirs(k2)}. ${He(k2)} did not argue.` : 'There was nobody you could say it to.'; }
         if (k === 'drop') { end(c.w, s, 'backed down'); p.standing = Math.max(0, p.standing - 8); remember(c.w, s.boss, p.id, { kind: 'slight', act: 'made_demands', w: 10 }); return 'You were back at the table on Sunday. Nobody asked, and it was all anyone talked about.'; }
         return 'You kept your hands where they could be seen.';
       },

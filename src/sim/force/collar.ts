@@ -80,7 +80,7 @@ export function give(c: Ctx, s: Seat, key: string, sub?: string): string {
     const n = keepCost(w, q);
     const no = short(w, n);
     if (no) return no;
-    spend(w, n, `${nm(q)}'s people, while he is away`);
+    spend(w, n, `${nm(q)}'s people, while ${he(q)} is away`);
     pinch(c, q, rng.int(55, 110));
     remember(w, q.id, m.p.id, { kind: 'debt', act: 'looked_after_inside', w: 9 });
     const tail = pleased(c, s, m, 38, 13, `brought him ${nm(q)} to arrest when his numbers were thin`);

@@ -65,7 +65,7 @@ function goes(c: Ctx, p: Person, to: number) {
 }
 function wire() {
   registerSpecs({
-    v2_poach: {
+    v2_hired: {
       title: (c, x) => `Somebody wants ${c.w.people[X(x, 'who')]?.first ?? 'one of yours'}`,
       text: (c, x) => { const { w } = c, p = w.people[X(x, 'who')], o = w.outfits[X(x, 'to')], k = String(x.line) as NightKind, own = only(w, p); return `${cap(o?.name ?? 'somebody')} have been buying ${nm(p)} lunch. They've heard about ${NIGHT[k]?.at ?? 'the work'}, and that ${he(p)}'s the one to ask. ${He(p)} told you ${p.sex === 'f' ? 'herself' : 'himself'}, turning ${his(p)} hat round and round. "It's good money," ${he(p)} said. "I said that I'd have to talk to you."${own.length ? `\n\n${He(p)}'s the only one of you who knows ${list(own.slice(0, 3).map((l) => `“${LESSON[l].label.toLowerCase()}”`))}.` : ''}`; },
       options: (c, x) => { const { w } = c, p = w.people[X(x, 'who')], n = ask(w, p); return [opt('match', `Give ${p.sex === 'f' ? 'her' : 'him'} what they would: ${$(n)}`, 'And he\'ll tell people what he got.'.replace(/he/g, he(p)).replace(/He/g, He(p)), me(w).wealth >= n ? undefined : 'You haven\'t got it.'), opt('word', '"You\'d miss us."', stays(w, p) > 0.6 ? `${He(p)} would, too.` : `${He(p)} might not.`), opt('show', `"Show the others, and then go with my blessing."`, 'You lose a good hand, and keep what it knew.'), opt('go', 'Shake hands on it', 'They\'ll remember that you didn\'t make a fuss.')]; }, auto: (c, x) => (me(c.w).wealth >= ask(c.w, c.w.people[X(x, 'who')]) * 3 ? 'match' : 'word'),
@@ -87,7 +87,7 @@ function month(c: Ctx) {
   if (s) { x.era = s.year; const best = Math.max(0, ...s.kinds.map((k) => craftOf(w, present(w), k))); for (const m of Object.values(x.craft ?? {})) for (const k of s.kinds) if (m[k]) m[k] = m[k]! * 0.66; if (best >= 18) { const p = hands(w)[0]; tell(c, s.title, `${s.text.replace(/\{n\}/g, p ? nm(p) : 'Somebody')}\n\nYou aren't as good as you were at ${list(s.kinds.map((k) => NIGHT[k].at))}. Nor is anybody else, until they've learned it again.`); } }
   if (!leads(w, mine(w)) || (x.poached ?? -999) > w.day - 400) return;
   const p = hands(w).map((q) => ({ q, k: [...KINDS_OF_NIGHT].sort((a, b) => practice(w, q, b) - practice(w, q, a))[0] })).filter((q) => practice(w, q.q, q.k) >= 36).sort((a, b) => practice(w, b.q, b.k) - practice(w, a.q, a.k))[0], to = p && rng.pick(orgs(w, 1, 2).filter((o) => o !== mine(w) && isAlive(boss(w, o))));
-  if (p && to && rng.chance(0.07) && big(w)) { x.poached = w.day; raise(c, 'v2_poach', { who: p.q.id, to: to.id, line: p.k }); }
+  if (p && to && rng.chance(0.07) && big(w)) { x.poached = w.day; raise(c, 'v2_hired', { who: p.q.id, to: to.id, line: p.k }); }
 }
 
 // ------------------------------------------------------------------ the page

@@ -8,7 +8,7 @@ import { newHouseFor } from '../family';
 import { evOpt as opt, registerSpecs, type EventCtx } from '../events';
 import { scuffle } from '../threads/rivalry';
 import { age, bumpGen, remember } from '../world';
-import { He, he, him, nm } from '../text';
+import { He, he, him, nm, his, His } from '../text';
 import { ORDERS, TAG, WANTS, FEARS, SECRETS } from './data/friends';
 import { HABITS } from './data/kinds';
 import { onBooks } from './day/post';
@@ -45,7 +45,7 @@ export function helpOut(c: Ctx, men: Person[]): string {
   const { w, rng } = c, take = era(w, rng.int(20, 90)), ok = rng.chance(0.55), p = men[0], o = mine(w);
   if (ok) { if (o) o.cash += take; known(w, o, 1); return `They went without you. ${p.first} says that it was easy, and puts ${$(take)} in the box with a face like a cat's.`; }
   noise(w, o, 'jobs', 5); p.health = Math.max(35, p.health - 10);
-  return `They went without you. ${p.first} says that it would have been all right if you had been there. He is saying it with a steak on his eye.`;
+  return `They went without you. ${p.first} says that it would have been all right if you had been there. ${He(p)} is saying it with a steak on ${his(p)} eye.`;
 }
 
 // ------------------------------------------------------------------ what he can press on his own street
@@ -76,11 +76,11 @@ acts('fr', {
     const f = friendOf(z, t)!, p = z.w.people[t], next = (['want', 'fear', 'secret'] as const).find((k) => !f.known.includes(k))!;
     remember(z.w, t, z.me.id, { kind: 'bond', act: 'friends', w: 4, stack: 120 });
     if (!z.rng.chance(next === 'secret' ? 0.35 : 0.62)) return `${p.first} talked about football for eleven streets.`;
-    f.known.push(next); return said(p, next === 'want' ? `It came out by the pump. What ${p.first} wants is ${TAG[f.want].line}.` : next === 'fear' ? `${p.first} went the long way round, and you asked him why. It is ${TAG[f.fear].line}.` : `${TAG[f.secret].line} ${p.first} told you himself, looking at the wall.`); } },
-  ease: { label: (z, t) => `See to what ${z.w.people[t].first} wants`, hint: (z, t) => { const f = friendOf(z, t); return f?.known.includes('want') ? said(z.w.people[t], TAG[f.want].ease ?? '') : ''; }, hours: 1, price: (z, t) => era(z.w, EASE[friendOf(z, t)?.want ?? ''] ?? 0), can: (z, t) => { const f = friendOf(z, t); return !f || !f.known.includes('want') || f.eased ? '' : undefined; }, run: (z, t) => { const f = friendOf(z, t)!; f.eased = z.w.day; f.slip = undefined; remember(z.w, t, z.me.id, { kind: 'debt', act: 'friends', w: 16 }); return said(z.w.people[t], `You did it, and said nothing about it. ${z.w.people[t].first} worked it out by himself in about a day. He came and stood next to you for a time.`); } },
-  second: { label: 'Sit {f} next to you', hint: 'Your second. When you are a gang he is the one they come to if you are out, and it says something about you.', can: (z, t) => own(z) ?? (friendOf(z, t) ? (G(z).second === t ? 'He is there already.' : undefined) : ''), run: (z, t) => { const g = G(z), was = P(z.w, g.second), p = z.w.people[t]; g.second = t; remember(z.w, t, z.me.id, { kind: 'esteem', act: 'spoke_for', w: 10 }); if (was && was.id !== t) remember(z.w, was.id, z.me.id, { kind: 'slight', act: 'passed_over', w: 9 }); return `${p.first} has moved his chair. ${was && was.id !== t ? `${was.first} has moved his the other way.` : 'Nobody said a word about it, and they all watched him do it.'}`; } },
-  word: { label: 'A quiet word with {f}', hint: (z, t) => said(z.w.people[t], 'He has been slipping. Say it once, kindly, before he does something that everybody sees.'), hours: 1, can: (z, t) => (friendOf(z, t)?.slip ? undefined : ''), odds: (z, t) => heeds(z.w, z.w.people[t], z.me) / 100, run: (z, t) => { const f = friendOf(z, t)!, p = z.w.people[t], ok = z.rng.chance(heeds(z.w, p, z.me) / 100 + 0.1); if (ok) { f.slip = undefined; return said(p, `${p.first} went red, and then he went home and took the thing back to the shop.`); } return said(p, `${p.first} said, "Sure, sure." He said it very quickly.`); } },
-  hard: { label: 'Put {f} up against a wall', hint: 'He will stop. He will also remember the wall.', hours: 1, hard: true, can: (z, t) => (friendOf(z, t)?.slip ? undefined : ''), run: (z, t) => { const f = friendOf(z, t)!, p = z.w.people[t]; f.slip = undefined; scuffle(z.c, z.me, p, false); known(z.w, z.o, 0, 1); return `It took a minute. ${p.first} gave the coat to his cousin, and he walks a half step behind you now.`; } },
+    f.known.push(next); return said(p, next === 'want' ? `It came out by the pump. What ${p.first} wants is ${TAG[f.want].line}.` : next === 'fear' ? `${p.first} went the long way round, and you asked ${him(p)} why. It is ${TAG[f.fear].line}.` : `${TAG[f.secret].line} ${p.first} told you ${him(p)}self, looking at the wall.`); } },
+  ease: { label: (z, t) => `See to what ${z.w.people[t].first} wants`, hint: (z, t) => { const f = friendOf(z, t); return f?.known.includes('want') ? said(z.w.people[t], TAG[f.want].ease ?? '') : ''; }, hours: 1, price: (z, t) => era(z.w, EASE[friendOf(z, t)?.want ?? ''] ?? 0), can: (z, t) => { const f = friendOf(z, t); return !f || !f.known.includes('want') || f.eased ? '' : undefined; }, run: (z, t) => { const f = friendOf(z, t)!; f.eased = z.w.day; f.slip = undefined; remember(z.w, t, z.me.id, { kind: 'debt', act: 'friends', w: 16 }); return said(z.w.people[t], `You did it, and said nothing about it. ${z.w.people[t].first} worked it out by ${him(z.w.people[t])}self in about a day. ${He(z.w.people[t])} came and stood next to you for a time.`); } },
+  second: { label: 'Sit {f} next to you', hint: 'Your second. When you are a gang he is the one they come to if you are out, and it says something about you.', can: (z, t) => own(z) ?? (friendOf(z, t) ? (G(z).second === t ? 'He is there already.' : undefined) : ''), run: (z, t) => { const g = G(z), was = P(z.w, g.second), p = z.w.people[t]; g.second = t; remember(z.w, t, z.me.id, { kind: 'esteem', act: 'spoke_for', w: 10 }); if (was && was.id !== t) remember(z.w, was.id, z.me.id, { kind: 'slight', act: 'passed_over', w: 9 }); return `${p.first} has moved ${his(p)} chair. ${was && was.id !== t ? `${was.first} has moved his the other way.` : 'Nobody said a word about it, and they all watched him do it.'}`; } },
+  word: { label: 'A quiet word with {f}', hint: (z, t) => said(z.w.people[t], 'He has been slipping. Say it once, kindly, before he does something that everybody sees.'), hours: 1, can: (z, t) => (friendOf(z, t)?.slip ? undefined : ''), odds: (z, t) => heeds(z.w, z.w.people[t], z.me) / 100, run: (z, t) => { const f = friendOf(z, t)!, p = z.w.people[t], ok = z.rng.chance(heeds(z.w, p, z.me) / 100 + 0.1); if (ok) { f.slip = undefined; return said(p, `${p.first} went red, and then ${he(p)} went home and took the thing back to the shop.`); } return said(p, `${p.first} said, "Sure, sure." ${He(p)} said it very quickly.`); } },
+  hard: { label: 'Put {f} up against a wall', hint: 'He will stop. He will also remember the wall.', hours: 1, hard: true, can: (z, t) => (friendOf(z, t)?.slip ? undefined : ''), run: (z, t) => { const f = friendOf(z, t)!, p = z.w.people[t]; f.slip = undefined; scuffle(z.c, z.me, p, false); known(z.w, z.o, 0, 1); return `It took a minute. ${p.first} gave the coat to ${his(p)} cousin, and ${he(p)} walks a half step behind you now.`; } },
 });
 /** Names go into the labels here, so the table above can stay a table. */
 const named = (z: Z, t: number, a: ReturnType<typeof import('./kit').offer>) => ({ ...a, label: a.label.replace('{f}', z.w.people[t]?.first ?? 'him') });
@@ -110,7 +110,7 @@ function wire() {
     // ---- the man who collects
     v2_collector: {
       title: (c) => anew(c, 'v2:ct', ['The man in the good coat', 'Two dollars from everybody', 'He does the whole street on a Friday']),
-      text: (c, x) => { const p = c.w.people[X(x, 'who')], o = c.w.outfits[X(x, 'from')]; return `${nm(p)} comes round on Fridays in a coat with a velvet collar, and every shop on the street gives ${him(p)} something out of the till. The baker gives him a cake as well. ${He(p)} says he's with ${o?.name ?? 'people'}, and he says it often. This Friday he put his hand on your shoulder. "You boys have been busy," he said. "Fifteen a month. It's insurance." His nails were very clean. He'd like to hear by the end of the week.`; },
+      text: (c, x) => { const p = c.w.people[X(x, 'who')], o = c.w.outfits[X(x, 'from')]; return `${nm(p)} comes round on Fridays in a coat with a velvet collar, and every shop on the street gives ${him(p)} something out of the till. The baker gives ${him(p)} a cake as well. ${He(p)} says ${he(p)}'s with ${o?.name ?? 'people'}, and ${he(p)} says it often. This Friday ${he(p)} put ${his(p)} hand on your shoulder. "You boys have been busy," ${he(p)} said. "Fifteen a month. It's insurance." ${His(p)} nails were very clean. ${He(p)}'d like to hear by the end of the week.`; },
       options: (c) => [opt('pay', '"Fifteen. Sure."', 'He goes away happy. You see where he goes next, and how he does it.'), opt('above', 'Find out who is above him, and go there', 'If he is what he says, somebody will be glad of your manners. You\'ll owe them.'), opt('rob', 'Take the bag off him, in daylight', 'The whole street will see it. So will whoever he is with.'), opt('outlast', '"I run a shop now. Talk to my mother."', 'Honest and slow, and he may break a window.'), ...(skill(me(c.w), 'nerve') >= 7 ? [opt('vanish', 'He could stop coming', 'You would never be able to say so to anybody.')] : [])],
       auto: () => 'pay',
       resolve: (c, x, k) => {
@@ -119,9 +119,9 @@ function wire() {
         if (k === 'pay') { storyLine(w, `You started paying ${nm(p)}.`); return `He counted it with one thumb. You walked behind him for the rest of the afternoon, forty yards back. Twenty-six shops, and he writes it all down in a school exercise book.`; }
         if (k === 'above') {
           q.done = w.day; storyLine(w, `You went over ${nm(p)}'s head.`);
-          if (truth === 'real') { if (b) remember(w, b.id, me(w).id, { kind: 'esteem', act: 'honoured_me', w: 10 }); g.invited = { from: o.id, stage: 1, since: w.day }; return `He was theirs. A man with a toothpick heard you out in the back of a shop, and said that you had been well brought up. ${nm(p)} takes ten from you now. The man with the toothpick has written your name down.`; }
+          if (truth === 'real') { if (b) remember(w, b.id, me(w).id, { kind: 'esteem', act: 'honoured_me', w: 10 }); g.invited = { from: o.id, stage: 1, since: w.day }; return `${He(p)} was theirs. A man with a toothpick heard you out in the back of a shop, and said that you had been well brought up. ${nm(p)} takes ten from you now. The man with the toothpick has written your name down.`; }
           known(w, m, 4, 4); if (b) remember(w, b.id, me(w).id, { kind: 'debt', act: 'friends', w: 14 }); g.invited = { from: o.id, stage: 1, since: w.day };
-          return truth === 'bluff' ? `They had never heard of him. There was a silence, then somebody laughed so much that he had to be given water. ${nm(p)} has moved to another city. They'd like to see you again.` : `He used to be theirs. He'd been told to stop in the spring. "You did right to come," the man said, and asked how old you were.`;
+          return truth === 'bluff' ? `They had never heard of ${him(p)}. There was a silence, then somebody laughed so much that he had to be given water. ${nm(p)} has moved to another city. They'd like to see you again.` : `He used to be theirs. He'd been told to stop in the spring. "You did right to come," the man said, and asked how old you were.`;
         }
         if (k === 'rob') {
           const ok = rng.chance(0.55 + (skill(me(w), 'nerve') - 8) * 0.03), n = era(w, 180);
@@ -157,7 +157,7 @@ function wire() {
     },
     v2_crate2: {
       title: () => 'About that crate',
-      text: (c) => { const b = c.w.people[gameOf(c.w).crate!.owner]; return `${nm(b)} has worked it out. He didn't send anybody: he came himself, on foot, with a paper bag of figs, and sat down on your step in a two hundred dollar suit. "I'm not angry," he said. He ate a fig. "I was angry in the spring."`; },
+      text: (c) => { const b = c.w.people[gameOf(c.w).crate!.owner]; return `${nm(b)} has worked it out. ${He(b)} didn't send anybody: ${he(b)} came ${him(b)}self, on foot, with a paper bag of figs, and sat down on your step in a two hundred dollar suit. "I'm not angry," ${he(b)} said. ${He(b)} ate a fig. "I was angry in the spring."`; },
       options: (c) => [opt('own', '"It was us. What do we owe you?"', 'He came alone. That means something.'), opt('pay', `Put ${$(era(c.w, 300))} in his hand`, 'It is less than it was worth, and he knows that you know.', me(c.w).wealth < era(c.w, 300) ? 'You have not got it.' : undefined), opt('deny', '"What crate?"', 'He will look at you for a long time.')],
       auto: () => 'own',
       resolve: (c, _x, k) => {
@@ -186,7 +186,7 @@ function wire() {
     // ---- the three things that make a gang
     v2_stranger: {
       title: (c) => anew(c, 'v2:str', ['Somebody you don\'t know', 'He\'s been standing there since noon', 'Is this the place?']),
-      text: (c, x) => { const p = c.w.people[X(x, 'who')]; return `He has been across the street for two days, looking at your step. Today he came over. He's called ${nm(p)}, he's ${age(c.w, p)}, and he has his other shirt in a paper bag. He'd heard there was somebody here. ${String(x.why)} None of you has ever seen him before. ${(gameOf(c.w).gang ?? {}).stranger ? '' : 'It is the first time that anybody has come to you who didn\'t grow up on the block.'}`; },
+      text: (c, x) => { const p = c.w.people[X(x, 'who')]; return `${He(p)} has been across the street for two days, looking at your step. Today ${he(p)} came over. ${He(p)}'s called ${nm(p)}, ${he(p)}'s ${age(c.w, p)}, and ${he(p)} has ${his(p)} other shirt in a paper bag. ${He(p)}'d heard there was somebody here. ${String(x.why)} None of you has ever seen ${him(p)} before. ${(gameOf(c.w).gang ?? {}).stranger ? '' : 'It is the first time that anybody has come to you who didn\'t grow up on the block.'}`; },
       options: () => [opt('yes', '"Can you run?"', 'One more. He will cost you a share, and he comes with his own reasons.'), opt('try', '"Come back Thursday. We\'ll see."', 'You find out a bit about him first.'), opt('no', '"You\'ve got the wrong street."', 'Fewer mouths.')],
       auto: () => 'yes',
       resolve: (c, x, k) => {

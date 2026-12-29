@@ -4,7 +4,7 @@ import { believed, holdsPlace } from '../feared';
 import { denHooks } from '../approaches';
 import type { Person } from '../types';
 import { skill, type Ctx } from '../world';
-import { He, he, him, his } from '../text';
+import { He, he, him, his, theirs } from '../text';
 import { crew, dread, esteem, inLife, me, money, off, opt, pay, per, pickFrom, price, short, slight, standing, stories, variant, vary } from './kit';
 
 const holder = (c: Ctx, p: Person, rank: string, feared = true) => (inLife(p) && p.rank !== 'boss' ? pickFrom(c, crew(c.w, p, (q) => q.rank === rank && holdsPlace(q) && q.houseId !== p.houseId && !!q.seat && (!feared || believed(q.seat.word) !== 'easy'))) : undefined);
@@ -48,7 +48,7 @@ stories([
     },
     options: (c, x) => { const n = Number(x.amount), k = per(c, x.by)!; return [
       off('gift', `"Let me do something for your church."`, `${money(n)}. ${He(k)} won't mention it again for a long time.`, short(me(c), n)),
-      opt('listen', '"What would you like me to do?"', `You're ${his(k)} now, a little. ${He(k)} will remember you were easy.`),
+      opt('listen', '"What would you like me to do?"', `You're ${theirs(k)} now, a little. ${He(k)} will remember you were easy.`),
       opt('cold', '"Look all you want."', `${He(k)} will. You'll have kept your back straight.`),
     ]; },
     auto: () => 'listen',

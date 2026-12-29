@@ -768,8 +768,8 @@ function sentAfter(c: Ctx, job: Job, result: NonNullable<Job['result']>, leader:
   if (result === 'failed') return you ? `${first(leader)} made a mess of it, and everybody knows whose work it was.` : undefined;
   if (!caught.some((x) => x.id === leader.id)) return undefined;
   // a man the police have may talk, the more so the less he loves the man who sent him
-  if (rng.chance(0.14 + Math.max(0, 40 - loyalty(w, leader.id, by.id)) / 250)) { hooks.addHeat?.(by, 10); return you ? `${first(leader)} was taken, and there is talk at the precinct that he gave up the man who sent him.` : undefined; }
-  return you ? `${first(leader)} was taken. He said nothing, which is what you pay him for.` : undefined;
+  if (rng.chance(0.14 + Math.max(0, 40 - loyalty(w, leader.id, by.id)) / 250)) { hooks.addHeat?.(by, 10); return you ? `${first(leader)} was taken, and there is talk at the precinct that ${he(leader)} gave up the man who sent ${him(leader)}.` : undefined; }
+  return you ? `${first(leader)} was taken. ${He(leader)} said nothing, which is what you pay ${him(leader)} for.` : undefined;
 }
 
 /** Who does what, for the planning table. */

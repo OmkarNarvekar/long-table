@@ -2,7 +2,7 @@
 // something real: a purse, a name, a place in the hole.
 import { beating, murder } from '../../acts';
 import { remember, skill } from '../../world';
-import { first } from '../../text';
+import { first, his, he, He, him } from '../../text';
 import { YEAR } from '../../calendar';
 import { registerMove, sectionName, sectionDef, type Mv } from '../kit';
 import { catchOut, promise, tell } from '../danger';
@@ -24,16 +24,16 @@ registerMove({
     const mineKey = carOf(m.cars, m.me)?.key;
     return hereIn(m.w, m.ps, m.sec).filter((x) => x.id !== m.me.id && x.inside && x.sex === 'm' && x.inside.juice < m.me.inside!.juice - 10 && carOf(m.cars, x)?.key !== mineKey).slice(0, 2).map((x) => ({
       target: x.id, label: `Lean on ${x.first} ${x.last}`, hard: true,
-      hint: `${x.first} has less weight than you and a carton or two to his name. The ones he runs with will hear how it went.`,
+      hint: `${x.first} has less weight than you and a carton or two to ${his(x)} name. The ones ${he(x)} runs with will hear how it went.`,
     }));
   },
   odds: (m, t) => clamp(0.55 + weight(m, m.w.people[t!]) * 0.3 + (skill(m.me, 'nerve') - 8) * 0.02),
   win: (m, t) => [{
-    w: 1, text: `${first(m.w.people[t!])} looked at your hands, then at the men behind you, and found his carton. Nobody said a word, and by lock-up the whole tier knew what a carton buys.`,
+    w: 1, text: `${first(m.w.people[t!])} looked at your hands, then at the men behind you, and found ${his(m.w.people[t!])} carton. Nobody said a word, and by lock-up the whole tier knew what a carton buys.`,
     fx: [{ k: 'cash', d: cost(m, 12) }, { k: 'fear', d: 4 }, { k: 'juice', act: `lean:${t}`, base: 4 }, { k: 'scrutHere', d: 3 }, { k: 'do', run: (x) => remember(x.w, t!, x.me.id, { kind: 'slight', act: 'leaned_on', w: 5 }) }],
   }],
   lose: (m, t) => [{
-    w: 1, text: `${first(m.w.people[t!])} did not give way. He said, loudly enough, that he did not have what you were asking for, and the yard heard it.`,
+    w: 1, text: `${first(m.w.people[t!])} did not give way. ${He(m.w.people[t!])} said, loudly enough, that ${he(m.w.people[t!])} did not have what you were asking for, and the yard heard it.`,
     fx: [{ k: 'lose', juice: 4 }, { k: 'fear', d: -4 }, { k: 'do', run: (x) => { const by = x.w.people[t!]; if (by) promise(x.c, x.ps, by, x.me, 'beat', 'You tried a man who had friends.'); } }],
   }],
 });
@@ -52,14 +52,14 @@ registerMove({
     return clamp(0.4 + (a - b) / (a + b) * 0.4 + my(m).fear / 400);
   },
   win: (m, t) => [{
-    w: 1, text: `You walked the yard with ${first(m.w.people[t!])} at your shoulder, twice, slowly. Nobody touched him. A man who had been told to do it looked at you, and put his hands back in his pockets.`,
+    w: 1, text: `You walked the yard with ${first(m.w.people[t!])} at your shoulder, twice, slowly. Nobody touched ${him(m.w.people[t!])}. A man who had been told to do it looked at you, and put his hands back in ${his(m.w.people[t!])} pockets.`,
     fx: [{ k: 'juice', act: 'shield', base: 11 }, { k: 'fear', d: 3 }, { k: 'scrutHere', d: 2 }, { k: 'do', run: (x) => {
       const k = (x.ps.marks ?? []).find((z) => z.id === t); if (k) k.prot = true;
       remember(x.w, t!, x.me.id, { kind: 'bond', act: 'was_there', w: 22 });
     } }],
   }],
   lose: (m, t) => [{
-    w: 1, text: `You stood beside ${first(m.w.people[t!])} and the yard saw that you were not enough. He thanked you afterwards, in a voice that did not carry.`,
+    w: 1, text: `You stood beside ${first(m.w.people[t!])} and the yard saw that you were not enough. ${He(m.w.people[t!])} thanked you afterwards, in a voice that did not carry.`,
     fx: [{ k: 'lose', juice: 5 }, { k: 'fear', d: -3 }],
   }],
 });
@@ -107,7 +107,7 @@ registerMove({
   },
   odds: (m) => 0.8,
   win: (m, t) => [{
-    w: 1, text: `By morning ${first(m.w.people[t!])}'s cell was turned over and what was found in it did not belong to anyone who could afford to say so. He is in the hole for a month.`,
+    w: 1, text: `By morning ${first(m.w.people[t!])}'s cell was turned over and what was found in it did not belong to anyone who could afford to say so. ${He(m.w.people[t!])} is in the hole for a month.`,
     fx: [{ k: 'juice', act: `inform:${t}`, base: 3 }, { k: 'scrutHere', d: -3 }, { k: 'do', run: (x) => {
       const u = x.w.people[t!]; if (!u?.inside) return;
       meOf(u.inside).hole = x.w.day + x.c.rng.int(20, 40);
@@ -141,7 +141,7 @@ registerMove({
   },
   odds: (m, t) => clamp(0.6 + (skill(m.me, 'nerve') - skill(m.w.people[t!], 'nerve')) * 0.03 - hereIn(m.w, m.ps, m.sec).length * 0.005),
   win: (m, t) => [
-    { w: 5, text: `You came up beside ${first(m.w.people[t!])} where the steam was thickest. It was done in the time it takes to say it. He was found sitting against the wall, holding his side, saying he had slipped.`, fx: [{ k: 'juice', act: `shank:${t}`, base: 10 }, { k: 'fear', d: 12 }, { k: 'tension', d: 6 }, { k: 'scrutHere', d: 20 }, { k: 'do', run: (x) => { const e = x.w.people[t!]; if (e) { beating(x.c, x.me, e, `in ${secName(x)}`); e.health = Math.max(6, e.health - x.c.rng.int(12, 26)); my(x).stash.blades = Math.max(0, (my(x).stash.blades ?? 1) - 1); catchOut(x.c, x.ps, x.me, 0.5, 'Somebody talked.', true); } } }] },
+    { w: 5, text: `You came up beside ${first(m.w.people[t!])} where the steam was thickest. It was done in the time it takes to say it. ${He(m.w.people[t!])} was found sitting against the wall, holding ${his(m.w.people[t!])} side, saying ${he(m.w.people[t!])} had slipped.`, fx: [{ k: 'juice', act: `shank:${t}`, base: 10 }, { k: 'fear', d: 12 }, { k: 'tension', d: 6 }, { k: 'scrutHere', d: 20 }, { k: 'do', run: (x) => { const e = x.w.people[t!]; if (e) { beating(x.c, x.me, e, `in ${secName(x)}`); e.health = Math.max(6, e.health - x.c.rng.int(12, 26)); my(x).stash.blades = Math.max(0, (my(x).stash.blades ?? 1) - 1); catchOut(x.c, x.ps, x.me, 0.5, 'Somebody talked.', true); } } }] },
     { w: 1, text: `It went in deeper than you meant. ${first(m.w.people[t!])} sat down very slowly and did not get up. By the time the whistle blew you were back at your table, and your hands were steady, which frightened you more than anything.`, fx: [{ k: 'juice', act: `shank:${t}`, base: 12 }, { k: 'fear', d: 18 }, { k: 'tension', d: 10 }, { k: 'scrutHere', d: 30 }, { k: 'do', run: (x) => { const e = x.w.people[t!]; if (e) { x.w.metrics.prisonKillings++; murder(x.c, x.me, e, { place: `in ${secName(x)}` }); my(x).stash.blades = Math.max(0, (my(x).stash.blades ?? 1) - 1); catchOut(x.c, x.ps, x.me, 0.7, 'There was only one man it could have been.', true); } } }] },
   ],
   lose: (m, t) => [{
@@ -159,7 +159,7 @@ registerMove({
     return { target: t.by, label: `Send word back to ${x?.first ?? 'him'}`, hint: 'Put it about through a man who talks that you know, and who you have and who is with you. It is not a fight. It makes one harder.' };
   }),
   odds: (m) => clamp(0.5 + my(m).fear / 250 + m.me.inside!.juice / 300 + Math.min(0.15, ((carOf(m.cars, m.me)?.men.length ?? 1) - 1) * 0.04)),
-  win: (m, t) => [{ w: 1, text: `The word reached ${first(m.w.people[t!])} before supper. He asked who else had heard it. Nobody can say if he means to go on.`, fx: [{ k: 'do', run: (x) => { my(x).warnedOff = true; const th = my(x).threats?.find((z) => z.by === t); if (th && x.c.rng.chance(0.4)) { my(x).threats = my(x).threats!.filter((z) => z !== th); tell(x.me, `${first(x.w.people[t!])} thought it over and changed his mind. For now.`); } } }, { k: 'fear', d: 3 }] }],
+  win: (m, t) => [{ w: 1, text: `The word reached ${first(m.w.people[t!])} before supper. ${He(m.w.people[t!])} asked who else had heard it. Nobody can say if ${he(m.w.people[t!])} means to go on.`, fx: [{ k: 'do', run: (x) => { my(x).warnedOff = true; const th = my(x).threats?.find((z) => z.by === t); if (th && x.c.rng.chance(0.4)) { my(x).threats = my(x).threats!.filter((z) => z !== th); tell(x.me, `${first(x.w.people[t!])} thought it over and changed ${his(x.w.people[t!])} mind. For now.`); } } }, { k: 'fear', d: 3 }] }],
   lose: () => [{ w: 1, text: 'The message went out and came back changed. They are saying you are afraid.', fx: [{ k: 'fear', d: -5 }, { k: 'lose', juice: 2 }] }],
 });
 

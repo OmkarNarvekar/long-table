@@ -4,7 +4,7 @@
 // its places the same way without a story about it (pickedMonthly in crews.ts).
 import type { Outfit, Person, Thread, World } from '../types';
 import { chron, isAlive, loyalty, remember, skill, type Ctx } from '../world';
-import { Cap, first, he, him, his, nm } from '../text';
+import { Cap, first, he, him, his, nm, He } from '../text';
 import { raise } from '../events';
 import { crewMen, isPicked, PICK_STANDING, pickable, PICKED_NAME, pickedRoom, pickMan, placeField, placeRoom, placeScore, placeWhy } from '../crews';
 import { isInside } from '../world';
@@ -105,7 +105,7 @@ const place: Arc = {
           run: (c2) => {
             into(c2);
             const ok = c2.rng.chance(odds / 100); bump(t, 'marks', ok ? 8 : -5);
-            if (button(t)) return ok ? `He opened the door on the chain and saw who it was, and took the chain off himself. ${nm(k)} had the money by dinner.` : `He went out of the back window in his socks. You stood in his kitchen with the soup still on. ${nm(k)} had heard about the socks by the time you got back.`;
+            if (button(t)) return ok ? `${He(k)} opened the door on the chain and saw who it was, and took the chain off ${him(k)}self. ${nm(k)} had the money by dinner.` : `He went out of the back window in his socks. You stood in his kitchen with the soup still on. ${nm(k)} had heard about the socks by the time you got back.`;
             return ok ? `You left your newspaper on the bench and he picked it up. He read the racing page first, which was a nice touch. ${nm(k)} asked if there had been any trouble, and there hadn't.` : `He opened it on the steps, in front of a school party, and licked his thumb. ${nm(k)} put ${his(k)} hand over ${his(k)} eyes when you told ${him(k)}.`;
           } },
         ...(rs[0] ? [{ key: 'back', label: `Say a word for ${nm(rs[0])}`, hint: `You stay where you are, and ${first(rs[0])} will know who spoke for ${him(rs[0])}.`, w: 0.5, run: (c2: Ctx) => { t.vars.l0 = num(t, 'l0') + 10; esteem(c2.w, rs[0], p, 'stood_aside', 8); go(c2, t, 'settle', [18, 28]); return `You told ${nm(k)} that ${first(rs[0])} was all right. That's most of what anybody ever says about anybody.`; } }] : []),

@@ -207,7 +207,7 @@ export function wireFeared() {
     seat_offer: {
       title: (_c, x) => (x.seat === 'capo' ? 'A chair, if you want it' : `They want you for ${x.seat}`),
       text: (c, x) => { const b = P(c.w, Number(x.boss)); return `${evMonth(c)}. ${isAlive(b) ? `${nm(b)} had you sit in the good chair and gave you the end of the bread, so you knew.` : 'They had you sit in the good chair, so you knew.'} ${x.seat === 'capo' ? "There's a crew with nobody at the head of it, and your name is the one that keeps coming up. A dozen men's troubles, a dozen men's wives on the telephone, and a piece of everything they bring in." : x.seat === 'underboss' ? "You'd say who goes and who stays home. You'd have a few men of your own, the Button Men, and a target on your back you could see from across the river." : "You'd sit at the right hand and say what nobody else will. You'd have a few men of your own, the Bag Men, and you'd never again hear a thing you could un-hear."} Nobody is going to make you.`; },
-      options: (_c, x) => [opt('yes', '"I\'m honoured."', x.seat === 'capo' ? 'The crew is yours.' : 'You keep the best of your men. The rest of your crew goes to somebody else.'), opt('no', '"I\'m better where I am."', 'No hard feelings. It goes to the next man, and you won\'t be asked again for two years.')],
+      options: (_c, x) => [opt('yes', '"I\'m honoured."', x.seat === 'capo' ? 'The crew is yours.' : 'You keep whoever is best of the people round you. The rest go to somebody else.'), opt('no', '"I\'m better where I am."', 'No hard feelings. It goes to the next man, and you won\'t be asked again for two years.')],
       auto: () => 'yes',
       resolve: (c, x, k) => {
         const p = me(c), o = c.w.outfits[p.outfitId ?? -1], seat = x.seat as 'capo' | Seat;
@@ -249,7 +249,7 @@ export function wireFeared() {
         const ease = () => { if (r) { for (const m of r.mems) if (m.kind !== 'bond' && m.kind !== 'debt' && c.w.day - m.day < 60) m.w *= 0.5; recompute(r); } };
         if (k === 'price') {
           const n = Math.round(Math.min(Math.max(0, t.wealth) * 0.25, 600 * infl(c.w)) / 5) * 5;
-          if (n >= 20 && c.rng.chance(clamp(0.3 + p.seat.word / 150 - skill(t, 'nerve') * 0.015, 0.1, 0.9))) { t.wealth -= n; ledger(c, n, `from ${nm(t)}, by way of apology`); moveWord(p, 4); ease(); return `${first(t)} came himself, at noon, through the front, with ${cash$(n)} in a cake box. There was also a cake.`.replace('himself', t.sex === 'm' ? 'himself' : 'herself'); }
+          if (n >= 20 && c.rng.chance(clamp(0.3 + p.seat.word / 150 - skill(t, 'nerve') * 0.015, 0.1, 0.9))) { t.wealth -= n; ledger(c, n, `from ${nm(t)}, by way of apology`); moveWord(p, 4); ease(); return `${first(t)} came ${him(t)}self, at noon, through the front, with ${cash$(n)} in a cake box. There was also a cake.`.replace('himself', t.sex === 'm' ? 'himself' : 'herself'); }
           moveWord(p, -5);
           return `The answer that came back was one word, and the kid who carried it asked if he could go now.`;
         }

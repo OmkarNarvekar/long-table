@@ -2,7 +2,8 @@
 import { anew } from './again';
 import { TRADE } from './data/trades';
 import { specialities } from './trades';
-import { directorHolds, directorShown } from './director';
+import { directorHolds, directorPasses, directorShown, type Casting } from './director';
+import { ears } from './ears';
 import { fmtMonth, YEAR } from './calendar';
 import type { Decision, DecisionOption, Delegation, Person, World } from './types';
 import { ensureIndex, age, chron, closeKin, getRel, has, houseMembers, isAlive, kinLabel, nid, P, recompute, rel, remember, skill, type Ctx } from './world';
@@ -15,7 +16,7 @@ import { misjudges } from './feared';
 
 type Ctxt = Record<string, number | string>;
 
-interface Spec {
+interface Spec extends Casting {
   title: (c: Ctx, x: Ctxt) => string;
   text: (c: Ctx, x: Ctxt) => string;
   options: (c: Ctx, x: Ctxt) => DecisionOption[];
@@ -162,7 +163,9 @@ export function raise(c: Ctx, kind: string, ctx: Ctxt, force = false) {
   if (!force && directorHolds(c, kind, ctx)) return;
   const say = (s: string) => ownWords(w, realKin(w, s));   // nobody in a letter is a relative the player hasn't got
   const d: Decision = { id: nid(w), day: w.day, kind, title: tidy(say(spec.title(c, ctx))), text: tidy(say(spec.text(c, ctx))), options: spec.options(c, ctx).map((o) => ({ ...o, label: say(o.label), ...(o.hint ? { hint: say(o.hint) } : {}) })), ctx };
+  if (!directorPasses(w, d, spec)) return;
   w.pending.push(d);
+  ears.letter?.(w, d);
   directorShown(w, kind);
 }
 
@@ -212,6 +215,7 @@ export function resolveDecision(c: Ctx, id: number, key: string): string | void 
   const spec = SPECS[d.kind];
   const raw0 = spec?.resolve(c, d.ctx, key);
   const out = typeof raw0 === 'string' ? tidy(ownWords(w, realKin(w, raw0))) : raw0;
+  if (typeof out === 'string') ears.answer?.(w, d, out);
   const opt = d.options.find((o) => o.key === key);
   if (opt && d.kind !== 'succession') {
     const head = d.title.replace(/[.!?]$/, '');
@@ -339,8 +343,8 @@ const SPECS: Record<string, Spec> = {
     text: (c, x) => `${months(c)}. ${variety.beatenText(c.w, me(c), per(c, x.by)!)}`,
     options: (c, x) => {
       const by = per(c, x.by)!; const p = me(c); const boss = p.outfitId !== null ? per(c, c.w.outfits[p.outfitId]?.boss) : undefined;
-      const o = [opt('answer', '"We answer it. Same coin, same place."', `Your own men, ${by.first}'s ribs. It will not end there.`)];
-      if (boss && boss.id !== by.id && isAlive(boss)) o.push(opt('boss', `"This goes to ${boss.first} ${boss.last}. That is what he is for."`, 'The boss settles disputes. He also remembers who needed him to.'));
+      const o = [opt('answer', '"We answer it. Same coin, same place."', `${by.first}'s ribs, for yours. It will not end there.`)];
+      if (boss && boss.id !== by.id && isAlive(boss)) o.push(opt('boss', `"This goes to ${boss.first} ${boss.last}. That is what ${he(boss)} is for."`, 'The boss settles disputes. He also remembers who needed him to.'));
       o.push(opt('swallow', '"Nothing. I go to work Monday."', 'Nothing happens. People see that nothing happens.'));
       return o;
     },
@@ -350,9 +354,9 @@ const SPECS: Record<string, Spec> = {
       if (k === 'answer' && isAlive(by)) { schemes.startScheme(c, 'beating', p, by, 'answer'); return 'Your boys are already looking for him. One of them brought a tyre iron, for conversation.'; }
       if (k === 'boss') {
         const boss = per(c, w.outfits[p.outfitId!]?.boss)!;
-        if (by.outfitId === p.outfitId) { remember(w, by.id, boss.id, { kind: 'humiliation', act: 'slapped_public', w: 15, witnesses: 5 }); favours.grantFavour(c, boss, p, 'small', `made ${nm(by)} apologise to him at the table`); return `${boss.first} made ${by.first} apologise at the table, in front of the soup. ${by.first} said the words like he was paying for each one. ${by.first} will remember who made him.`; }
+        if (by.outfitId === p.outfitId) { remember(w, by.id, boss.id, { kind: 'humiliation', act: 'slapped_public', w: 15, witnesses: 5 }); favours.grantFavour(c, boss, p, 'small', `made ${nm(by)} apologise to him at the table`); return `${boss.first} made ${by.first} apologise at the table, in front of the soup. ${by.first} said the words like ${he(by)} was paying for each one. ${by.first} will remember who made ${him(by)}.`; }
         favours.grantFavour(c, boss, p, 'small', `got him an apology out of ${w.outfits[by.outfitId ?? -1]?.name ?? 'another outfit'}`);
-        return `${boss.first} made one short phone call, and the other side sent an apology and a ham. You owe him now, too.`;
+        return `${boss.first} made one short phone call, and the other side sent an apology and a ham. You owe ${him(boss)} now, too.`;
       }
       p.standing = Math.max(0, p.standing - 4);
       return 'You went back to work Monday with the bruises still yellow. Everybody was very interested in their own shoes.';
@@ -531,8 +535,8 @@ const SPECS: Record<string, Spec> = {
       const s = w.schemes.find((ss) => ss.id === Number(x.scheme));
       const fav = w.favours.find((f) => f.id === Number(x.favour));
       if (k === 'join') { if (s && !s.done) s.accomplices.push(p.id); if (fav) favours.settleFavour(c, fav, true, p, o); remember(w, o.id, p.id, { kind: 'bond', act: 'friends', w: 12 }); return `You are in it now. ${o.first} squeezed your shoulder, and it hurt more than it needed to.`; }
-      if (k === 'refuse') { if (fav) favours.settleFavour(c, fav, false, p, o); else remember(w, o.id, p.id, { kind: 'slight', act: 'refused_favour', w: 8 }); return `${o.first} said he understood, and bought you a drink to prove it. He did not.`; }
-      if (s && isAlive(t)) { s.done = true; s.exposed = true; acts.warn(c, p, t, o); favours.grantFavour(c, p, t, 'life', 'warned him of a plot against his life'); if (c.rng.chance(0.35)) { remember(w, o.id, p.id, { kind: 'betrayal', act: 'gave_up_plot', w: 55 }); return `${t.first} knows, and ${o.first} has worked out how. He has stopped saying hello.`; } }
+      if (k === 'refuse') { if (fav) favours.settleFavour(c, fav, false, p, o); else remember(w, o.id, p.id, { kind: 'slight', act: 'refused_favour', w: 8 }); return `${o.first} said ${he(o)} understood, and bought you a drink to prove it. ${He(o)} did not.`; }
+      if (s && isAlive(t)) { s.done = true; s.exposed = true; acts.warn(c, p, t, o); favours.grantFavour(c, p, t, 'life', 'warned him of a plot against his life'); if (c.rng.chance(0.35)) { remember(w, o.id, p.id, { kind: 'betrayal', act: 'gave_up_plot', w: 55 }); return `${t.first} knows, and ${o.first} has worked out how. ${He(o)} has stopped saying hello.`; } }
       return `${t.first} knows. ${o.first} does not know how, and is looking hard at everybody else.`;
     },
   },
@@ -1023,7 +1027,7 @@ Your lawyer has seen the papers. ${s >= 40 ? 'He says they have a great deal, an
       if (k === 'local') { if (o) o.cash -= 600; d.lawyer = 1; remember(c.w, m.id, p.id, { kind: 'bond', act: 'looked_after_me', w: 6 }); return 'It is something. The lawyer has a gravy stain on his tie and a very warm handshake.'; }
       if (k === 'lean') { d.tamper = (d.tamper ?? 0) + 0.08; addHeatTo(p, 12); if (o) law.addOutfitHeat(o, 6); return 'Two men stood outside a witness\'s building for a week. Nobody said anything to anybody.'; }
       remember(c.w, m.id, p.id, { kind: 'betrayal', act: 'left_me_inside', w: 20 });
-      return `${m.first} got the lawyer the court gave him.`;
+      return `${m.first} got the lawyer the court gave ${him(m)}.`;
     },
   },
 
@@ -1158,12 +1162,12 @@ Your lawyer has seen the papers. ${s >= 40 ? 'He says they have a great deal, an
     text: (c, x) => {
       const m = per(c, x.man)!, F = first(m);
       return `${months(c)}. ${anew(c, 'made', [
-        `${nm(m)} has earned for your crew for years and never once come up short. He has not asked. He has stood by the door at every meeting with his hat ready, waiting for you to.`,
-        `${nm(m)}'s mother stopped you outside the church. She didn't say what it was about. She said that ${F} was a good boy, and that he wasn't getting any younger, and neither was she.`,
-        `Somebody left ${nm(m)} off the list for the dinner, because he isn't made, and he drove the rest of you there. You could see him through the window, in the car, eating out of a paper bag.`,
-        `A man in another crew has been made, and he's four years younger than ${nm(m)}. ${F} sent him a bottle. He asked the price of it twice.`,
+        `${nm(m)} has earned for your crew for years and never once come up short. ${He(m)} has not asked. ${He(m)} has stood by the door at every meeting with ${his(m)} hat ready, waiting for you to.`,
+        `${nm(m)}'s mother stopped you outside the church. She didn't say what it was about. She said that ${F} was a good boy, and that ${he(m)} wasn't getting any younger, and neither was she.`,
+        `Somebody left ${nm(m)} off the list for the dinner, because ${he(m)} isn't made, and ${he(m)} drove the rest of you there. You could see ${him(m)} through the window, in the car, eating out of a paper bag.`,
+        `A man in another crew has been made, and he's four years younger than ${nm(m)}. ${F} sent ${him(m)} a bottle. ${He(m)} asked the price of it twice.`,
         `You looked for somebody to send, and it was ${nm(m)} again. It has been ${F} every time since the spring. A man can be useful for so long that nobody thinks to thank him.`,
-        `${nm(m)} was asked who he was with, by a man with a right to ask, and he said your name. The man said, “With, or of?” ${F} told you about it as a funny story.`,
+        `${nm(m)} was asked who ${he(m)} was with, by a man with a right to ask, and ${he(m)} said your name. The man said, “With, or of?” ${F} told you about it as a funny story.`,
       ])}`;
     },
     options: () => [opt('propose', '"Put his name up."', 'If the boss says yes, he will owe you his button.'), opt('wait', '"Not yet."', 'He will keep waiting. For a while.')],
@@ -1190,8 +1194,8 @@ function resolvePlotAgainst(c: Ctx, plotter: Person, k: string): string | void {
   if (!isAlive(plotter)) return;
   if (k === 'first') { const s = schemes.startScheme(c, 'murder', p, plotter, 'self-defence'); s.progress = 55; return 'Your men are already moving, and one of them has gone out to buy new gloves.'; }
   if (k === 'confront') {
-    if (rng.chance(0.3 + skill(p, 'presence') * 0.025)) { acts.reconcile(c, p, plotter, 'in the back of a restaurant'); return `${plotter.first} looked at the tablecloth for a long time, and then put out his hand. It was damp.`; }
-    return `${plotter.first} denied everything, politely, and asked after your health twice. He will hurry now.`;
+    if (rng.chance(0.3 + skill(p, 'presence') * 0.025)) { acts.reconcile(c, p, plotter, 'in the back of a restaurant'); return `${plotter.first} looked at the tablecloth for a long time, and then put out ${his(plotter)} hand. It was damp.`; }
+    return `${plotter.first} denied everything, politely, and asked after your health twice. ${He(plotter)} will hurry now.`;
   }
   if (k === 'boss') {
     const boss = per(c, w.outfits[p.outfitId ?? -1]?.boss);
@@ -1272,8 +1276,15 @@ export function pendingFor(w: World): Decision[] { return w.pending; }
 // have to import them and module evaluation stays cycle-safe.
 export type EventSpec = Spec;
 export type EventCtx = Ctxt;
+/** Letters of events.ts that a later file rewrites on purpose. Any other name used twice is one letter written over another, which is how a gang
+ *  leader came to be told about nobody at all: `npm run check:letters` fails on it. */
+const REWRITTEN = new Set(['war', 'asked_to_join']);
+export const clashes: string[] = [];
+/** Every letter there is, by name. */
+export const letterKinds = () => Object.keys(SPECS);
 const CHOOSERS: Record<string, (c: Ctx, x: Ctxt) => string | undefined> = {};
 export function registerSpecs(extra: Record<string, Spec>, domains: Record<string, keyof Delegation> = {}, choosers: Record<string, (c: Ctx, x: Ctxt) => string | undefined> = {}) {
+  for (const k of Object.keys(extra)) if (SPECS[k] && SPECS[k] !== extra[k] && !REWRITTEN.has(k)) clashes.push(k);
   Object.assign(SPECS, extra);
   Object.assign(DOMAIN, domains);
   Object.assign(CHOOSERS, choosers);

@@ -106,7 +106,7 @@ const raidSpec: EventSpec = {
     }
     if (k === 'leave') {
       const v0 = volunteers(w, m, 1)[0], v = vs.slice().sort((a, b) => a.tier - b.tier)[0], trust = d?.trust ?? 0;
-      if (v0) { const n = keepCost(w, v0); spend(w, n, `${nm(v0)}'s people, while he is away`); v0.prisonUntil = w.day + rng.int(26, 48); w.metrics.arrests++; remember(w, v0.id, m.p.id, { kind: 'debt', act: 'looked_after_inside', w: 7 }); }
+      if (v0) { const n = keepCost(w, v0); spend(w, n, `${nm(v0)}'s people, while ${he(v0)} is away`); v0.prisonUntil = w.day + rng.int(26, 48); w.metrics.arrests++; remember(w, v0.id, m.p.id, { kind: 'debt', act: 'looked_after_inside', w: 7 }); }
       raidOn(c, s, m.o, [v], { days: [20, 38], arrest: 0, staged: true });
       p.need = lim(p.need - 34); if (d) { d.trust = lim(d.trust + 12 * (1 - trust / 130)); d.gave = w.day; d.men = (d.men ?? 0) + 1; }
       if (!owes(w, h)) grantFavour(c, m.p, h, 'small', 'left something for his men to find');

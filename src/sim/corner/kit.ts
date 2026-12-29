@@ -2,7 +2,9 @@
 import { anew } from '../again';
 import { yearOf } from '../calendar';
 import { infl } from '../kit';
+import { realKin } from '../realkin';
 import { moveSentiment } from '../street';
+import { ownWords } from '../text';
 import type { Outfit, Person, Venue, World } from '../types';
 import { chron, isAlive, isInside, P, skill, type Ctx } from '../world';
 import type { Axis, Corner } from './types';
@@ -45,10 +47,12 @@ export const spend = (w: World, n: number, line: string) => earn(w, -n, line);
 export function spendQuiet(w: World, n: number, line: string) { const e = cornerOf(w).env, s = Math.min(e.stash, n); e.stash -= s; if (n > s) spend(w, n - s, line); }
 export const purse = (w: World) => cornerOf(w).env.stash + Math.max(0, me(w).wealth);
 
-export function say(w: World, t: string, ...people: (Person | undefined)[]) { if (t) chron(w, { kind: 'action', text: t, people: [me(w).id, ...people.filter((x): x is Person => !!x).map((x) => x.id)], houses: [me(w).houseId], weight: 1, public: false }); return t; }
+/** The table's words, about people that he has, and in the words of his own outfit: what `raise` does for a letter. */
+export const own = (w: World, t: string) => ownWords(w, realKin(w, t));
+export function say(w: World, t0: string, ...people: (Person | undefined)[]) { const t = own(w, t0); if (t) chron(w, { kind: 'action', text: t, people: [me(w).id, ...people.filter((x): x is Person => !!x).map((x) => x.id)], houses: [me(w).houseId], weight: 1, public: false }); return t; }
 /** A line in the story of the street, and one in the story of a place. */
-export function mark(w: World, t: string) { const s = cornerOf(w).story; s.push({ d: w.day, t }); if (s.length > 60) s.splice(6, 1); }
-export function tale(w: World, v: Venue, t: string) { const s = (cornerOf(w).tale[v.id] ??= []); s.push({ d: w.day, t }); if (s.length > 24) s.splice(2, 1); }
+export function mark(w: World, t: string) { const s = cornerOf(w).story; s.push({ d: w.day, t: own(w, t) }); if (s.length > 60) s.splice(6, 1); }
+export function tale(w: World, v: Venue, t: string) { const s = (cornerOf(w).tale[v.id] ??= []); s.push({ d: w.day, t: own(w, t) }); if (s.length > 24) s.splice(2, 1); }
 /** The first time something happens to him. */
 export function once(w: World, k: string, t: string): boolean { const f = cornerOf(w).firsts; if (f[k] !== undefined) return false; f[k] = w.day; mark(w, t); return true; }
 export const rested = (w: World, k: string) => (cornerOf(w).used[k] ?? 0) <= w.day;

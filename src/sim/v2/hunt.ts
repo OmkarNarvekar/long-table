@@ -4,7 +4,7 @@
 // something, and it need not be true. What really happened is kept by whoever was there.
 import { evOpt as opt, registerSpecs } from '../events';
 import { groundOf, labelOf } from '../jobs';
-import { He, he, nm } from '../text';
+import { He, he, nm, his } from '../text';
 import { remember } from '../world';
 import type { Job } from '../types';
 import { AFTER, BLAMED, EARED, ENVELOPE, GAVE, HELPED, NEVER, OWNED, placed, PLANTED, SEEN, TELLS, UNHELPED, UNPLANTED } from './data/hunt';
@@ -66,7 +66,7 @@ function week(c: Ctx) {
   const { w, rng } = c, us = mine(w); if (!isAlive(me(w)) || w.player.auto) return;
   for (const k of [...cases(w)]) {
     const h = k.hunt; if (!h) continue; const g = w.outfits[h.of]; if (!standing(g) || !us || g === us) { shut(w, k); continue; }
-    let man = P(w, h.man); if (!man || !free(w, man) || man.outfitId !== g.id) { const next = members(w, g).filter((p) => p.id !== g.boss && free(w, p)).sort((a, b) => skill(b, 'cunning') - skill(a, 'cunning'))[0]; if (!next) { shut(w, k); continue; } jot(w, k, `${nm(next)} has it now. He is starting again from the beginning.`); man = next; h.man = next.id; h.list[us.id] = (h.list[us.id] ?? 0) * 0.7; }
+    let man = P(w, h.man); if (!man || !free(w, man) || man.outfitId !== g.id) { const next = members(w, g).filter((p) => p.id !== g.boss && free(w, p)).sort((a, b) => skill(b, 'cunning') - skill(a, 'cunning'))[0]; if (!next) { shut(w, k); continue; } jot(w, k, `${nm(next)} has it now. ${He(next)} is starting again from the beginning.`); man = next; h.man = next.id; h.list[us.id] = (h.list[us.id] ?? 0) * 0.7; }
     const sharp = lim(0.6 + (skill(man, 'cunning') - 8) * 0.07, 0.5, 1.5), n = live(w, k), hot = work(w).loose.filter((l) => l.job === k.job).reduce((s, l) => s + 1 + l.step, 0);
     h.list[us.id] = lim((h.list[us.id] ?? 0) + (n ? (1.2 + hot * 1.1) * sharp : -2));
     for (const id of Object.keys(h.list)) if (Number(id) !== us.id) h.list[Number(id)] = lim(h.list[Number(id)] + rng.next() * 5.4 - 1.2);
@@ -111,15 +111,15 @@ function wire() {
   registerSpecs({
     v2_found: {
       title: (c, x) => `${cap(c.w.outfits[X(x, 'of')]?.name ?? 'They')} know`,
-      text: (c, x) => { const { w } = c, g = w.outfits[X(x, 'of')], p = w.people[X(x, 'man')]; return `${nm(p)} sat down across from you and took his hat off, and put it on his knee. He told you about “${String(x.label)}”. He told you all of it, in order, including what the weather was like. He had one or two of the names wrong and he had yours right.\n\n${x.lied ? `"You came to us," he said. "You sat there. You said it would be a small thing." He seemed more hurt than angry. ` : ''}"${cap(g?.name ?? 'they')} would like to know what you think should happen," he said.`; },
+      text: (c, x) => { const { w } = c, g = w.outfits[X(x, 'of')], p = w.people[X(x, 'man')]; return `${nm(p)} sat down across from you and took ${his(p)} hat off, and put it on ${his(p)} knee. ${He(p)} told you about “${String(x.label)}”. ${He(p)} told you all of it, in order, including what the weather was like. ${He(p)} had one or two of the names wrong and ${he(p)} had yours right.\n\n${x.lied ? `"You came to us," he said. "You sat there. You said it would be a small thing." He seemed more hurt than angry. ` : ''}"${cap(g?.name ?? 'they')} would like to know what you think should happen," ${he(p)} said.`; },
       options: (c, x) => { const { w } = c, n = back(x), o = mine(w); return [opt('pay', `Give it all back, and a quarter on top: ${$(n)}`, 'It\'s over, and they\'ll say that you behaved well.', me(w).wealth >= n ? undefined : 'You haven\'t got it.'), opt('work', '"You need somebody who can do that."', o && !dealOf(w, o.id) ? 'You\'d be theirs, for a cut of what you make.' : 'You owe them one job, and a good one.'), opt('deny', '"Who told you that?"', face(w) > 0.55 ? 'He might believe you. You\'re good at this.' : 'He has come a long way to hear it.'), opt('no', 'Ask him what they mean to do about it', 'Everybody will hear that you said it.')]; }, auto: (c, x) => (me(c.w).wealth >= back(x) ? 'pay' : 'work'),
       resolve: (c, x, k) => {
         const { w, rng } = c, g = w.outfits[X(x, 'of')], o = mine(w), p = w.people[X(x, 'man')], b = P(w, g?.boss); if (!standing(g) || !o) return 'By the time that you had an answer there was nobody to give it to.'; const d = dealOf(w, o.id); if (d && d.to === g.id) d.leash = lim(d.leash - 15);
         const hunted = () => { if (v2(w).small) gameOf(w).hunted = { by: g.id, due: w.day + 25 }; };
         if (k === 'pay') { const n = Math.min(me(w).wealth, back(x)); pay(w, -n, `${g.name}, who had found out`); g.cash += n; grudge(g, o, -10); known(w, o, 4, 5); return `${nm(p)} counted it, and gave you back a ten that you'd put in twice. ${put('{o} have told people that you made a mistake and paid for it. In some streets that\'s a compliment.', g)}`; }
         if (k === 'work') { known(w, o, 5, 1); if (!d) { strike(c, o, g, { depth: 'record', leash: 46, cut: 0.2 }); return `He thought about that for as long as it takes to smoke one. "You'd ask first," he said. You said that you would. You're with ${g.name} now, and a fifth of everything goes up the hill.`; } grudge(g, o, 6); if (b && isAlive(b)) remember(w, b.id, me(w).id, { kind: 'debt', act: 'v2_owes_job', w: 6 }); return `"One," he said, "and it had better be beautiful." ${cap(g.name)} haven't said when.`; }
-        if (k === 'deny') { if (rng.chance(face(w))) { grudge(g, o, 5); return `${nm(p)} looked at you, and then at his notes. There was a gap in them and you'd found it. "I'll have to go back," he said. He won't. He's sixty pages in and he hates it.`; } grudge(g, o, 32); known(w, o, 3, -8); if (isAlive(p)) remember(w, p.id, me(w).id, { kind: 'slight', act: 'lied_to', w: 14 }); hunted(); return `He wrote that down too. "I said that you'd say that," said ${nm(p)}, and put his hat back on. "I was hoping you'd be better at it."`; }
-        grudge(g, o, 42); known(w, o, 9, 1); hunted(); return `${nm(p)} smiled for the first time. "I'll tell them you asked," he said. He finished his coffee and he paid for it, and he paid for yours.`;
+        if (k === 'deny') { if (rng.chance(face(w))) { grudge(g, o, 5); return `${nm(p)} looked at you, and then at ${his(p)} notes. There was a gap in them and you'd found it. "I'll have to go back," ${he(p)} said. ${He(p)} won't. ${He(p)}'s sixty pages in and ${he(p)} hates it.`; } grudge(g, o, 32); known(w, o, 3, -8); if (isAlive(p)) remember(w, p.id, me(w).id, { kind: 'slight', act: 'lied_to', w: 14 }); hunted(); return `${He(p)} wrote that down too. "I said that you'd say that," said ${nm(p)}, and put ${his(p)} hat back on. "I was hoping you'd be better at it."`; }
+        grudge(g, o, 42); known(w, o, 9, 1); hunted(); return `${nm(p)} smiled for the first time. "I'll tell them you asked," ${he(p)} said. ${He(p)} finished ${his(p)} coffee and ${he(p)} paid for it, and ${he(p)} paid for yours.`;
       },
     },
     v2_truth: {

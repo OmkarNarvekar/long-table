@@ -7,7 +7,7 @@ import { newWorld } from '../sim/gen';
 import { ctxOf, P } from '../sim/world';
 import { advanceDay } from '../sim/tick';
 import { resolveDecision } from '../sim/events';
-import { allStories, tell } from '../sim/stories';
+import { allStories, castStory, tell } from '../sim/stories';
 import { wire } from '../sim/wire';
 import type { Decision, World } from '../sim/types';
 
@@ -48,13 +48,13 @@ say(ORDERS.every((k) => have.has(k)), 'all eight scenes are written', ORDERS.fil
       x.pending = [];
       const px = x.people[x.player.charId];
       px.wealth = 4000;
-      const cast = s.cast(cx, px);
+      const cast = castStory(cx, s, px);
       if (!cast) continue;
       for (const o of s.options(cx, cast)) {
         if (o.off) continue;
         const y = clone(x); const cy = ctxOf(y);
         for (let k = 0; k < round; k++) cy.rng.next();
-        const cast2 = s.cast(cy, y.people[y.player.charId]);
+        const cast2 = castStory(cy, s, y.people[y.player.charId]);
         if (!cast2) continue;
         y.pending = [];
         tell(cy, s, cast2, true);

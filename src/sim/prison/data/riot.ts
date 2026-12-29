@@ -2,7 +2,7 @@
 // is doing one of five things. What he did is answered for afterwards, by the men who came to count.
 import { beating, murder } from '../../acts';
 import { price } from '../../stories/kit';
-import { first } from '../../text';
+import { first, he } from '../../text';
 import { hatred, skill } from '../../world';
 import { catchOut, tell } from '../danger';
 import { registerMove, type Mv } from '../kit';
@@ -31,7 +31,7 @@ registerMove({
   key: 'riot_score', group: 'riot', hours: 1, art: 'alley',
   offers: (m) => (on(m) ? others(m.w, m.me).filter((x) => x.inside && hatred(m.w, m.me.id, x.id) >= 18 && x.sex === 'm').slice(0, 2).map((x) => ({ target: x.id, label: `Settle it with ${x.first} ${x.last}`, hard: true, hint: 'Nobody looks at one man in a riot. It is the only day of the year he can be reached.' })) : []),
   odds: (m, t) => clamp(0.6 + (skill(m.me, 'nerve') - skill(m.w.people[t!], 'nerve')) * 0.03),
-  win: (m, t) => [{ w: 1, text: `You found ${first(m.w.people[t!])} where the smoke was thickest. It was finished before he understood who it was, and the noise around you covered everything.`, fx: [{ k: 'juice', act: `score:${t}`, base: 10 }, { k: 'fear', d: 8 }, { k: 'do', run: (x) => {
+  win: (m, t) => [{ w: 1, text: `You found ${first(m.w.people[t!])} where the smoke was thickest. It was finished before ${he(m.w.people[t!])} understood who it was, and the noise around you covered everything.`, fx: [{ k: 'juice', act: `score:${t}`, base: 10 }, { k: 'fear', d: 8 }, { k: 'do', run: (x) => {
     const e = x.w.people[t!]; if (!e) return; act(x, 'score');
     if (hatred(x.w, x.me.id, e.id) >= 45 && x.c.rng.chance(0.2)) { x.w.metrics.prisonKillings++; murder(x.c, x.me, e, { place: 'during the riot' }); } else beating(x.c, x.me, e, 'during the riot');
   } }] }],

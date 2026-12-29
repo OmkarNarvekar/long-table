@@ -11,6 +11,7 @@ import { performAction, playerActions } from '../sim/player';
 import { businessActions } from '../sim/table';
 import { hasAName, raise, resolveDecision, seasonalPlayerEvents } from '../sim/events';
 import { INSIDE } from '../sim/stories/inside';
+import { castStory } from '../sim/stories/kit';
 import { seedRng } from '../sim/rng';
 import { wire } from '../sim/wire';
 import { lint, report, type Slips } from './slips';
@@ -206,7 +207,7 @@ console.log('visiting day');
   const pl = t.people[t.player.charId];
   sendToPrison(c, pl, 'coldwater', t.day + 700, 'a payroll robbery');
   // a man with an outfit gets a man from it
-  const withOutfit = story.cast(c, pl) ?? {};
+  const withOutfit = castStory(c, story, pl) ?? {};
   say(withOutfit.man !== '' && withOutfit.man !== undefined, 'a man with an outfit is visited by somebody from it', String(withOutfit.man));
   say(/outfit/.test(story.text(c, withOutfit)), 'and the letter says so');
   // a man with none is not
@@ -216,7 +217,7 @@ console.log('visiting day');
     const up = u.people[u.player.charId];
     up.outfitId = null; up.rank = 'none'; up.capo = undefined;
     if (!married) up.spouse = undefined;
-    const x = story.cast(uc, up) ?? {};
+    const x = castStory(uc, story, up) ?? {};
     const text = story.text(uc, x);
     const opts = story.options(uc, x);
     say(x.man === '' && !/outfit/i.test(text), `a man with no outfit${married ? ' and a wife' : ''} is not visited by one`, text.slice(0, 60));
