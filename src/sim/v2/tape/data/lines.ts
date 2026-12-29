@@ -9,7 +9,7 @@ import type { CardV2 } from '../types';
 export const SMALL: Record<string, { say: readonly string[] }> = {
   sauce: { say: ['An onion, a bit of orange peel, and cinnamon. You don\'t tell anybody about the cinnamon.', 'My mother\'s sauce had cinnamon in it. She took it to her grave, and I had to work it out by smell.'] },
   word: { say: ['Eight letters, garden plant, poisonous. It isn\'t rhubarb. I\'ve tried rhubarb.', 'It\'s eight letters, and it ends in R. I\'ve been on it since Sunday. It\'s poisonous, it says.'] },
-  feet: { say: ['It\'s my feet. By four o\'clock I\'ve got ankles like a bishop. Somebody said salt.', 'He told me to take the weight off them. I said, doctor, it\'s my weight, where am I going to put it?'] },
+  feet: { say: ['It\'s my feet. By four o\'clock I\'ve got ankles like a bishop. Somebody said salt.', 'He told me to keep my weight off them. I said, doctor, it\'s my weight, where am I going to put it?'] },
   horse: { say: ['There\'s a horse in the fourth on Saturday called Aunt Teresa. I had an aunt Teresa. She never lost at anything.', 'Put it on the grey in the fourth. It looked at me. I\'m telling you, it looked at me.'] },
   ball: { say: ['He dropped it in the eighth inning. The eighth. I was sitting right there.', 'It was the eighth, and there were two men on, and I had mustard on my good trousers.'] },
   opera: { say: ['What\'s that tune, the four of them, all singing at once and nobody listening? It\'s like this table.', 'It goes up at the end, and she\'s dying, and he\'s in the wrong room. What\'s it called?'] },
