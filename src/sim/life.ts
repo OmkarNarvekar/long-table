@@ -374,6 +374,7 @@ export function wedding(c: Ctx, groom: Person, bride: Person) {
   const brideHouse = bride.houseId;
   const brideFather = P(w, bride.father);
   marry(c, groom, bride);
+  groom.wedOn = bride.wedOn = w.day;
   w.metrics.marriages++;
   if (groom.tier === 'full') {
     promote(c, bride);
@@ -433,6 +434,7 @@ export function immigration(c: Ctx, target: number) {
     if (rng.chance(0.6)) {
       const f = makePerson(c, { sex: 'f', age: a - rng.int(0, 5), heritage: her, houseId: house.id, hood, tier: 'light', role: 'homemaker' });
       marry(c, m, f);
+      m.wedOn = f.wedOn = w.day;
     }
   }
 }

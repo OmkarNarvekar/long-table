@@ -7,7 +7,7 @@
 // finer than a pixel only turns to grey.
 
 import { memo, useId, type ReactElement, type SVGProps } from 'react';
-import type { FaceView } from '../sim/face';
+import type { FaceView, Mood } from '../sim/face';
 import { GENES, type GeneKey } from '../sim/facegenes';
 import type { PersonRef } from '../sim/viewtypes';
 
@@ -113,9 +113,19 @@ function bumpy(pts: Pt[], amp: number, every = 2.6): Pt[] {
   });
 }
 
+// ---------------------------------------------------------------- the crop
+
+/** How much of the sitter the frame takes in. A small picture is nearly all face, because that is all it has room for. */
+const lodOf = (size: number): 0 | 1 | 2 => (size >= 128 ? 2 : size >= 64 ? 1 : 0);
+const CROP = [{ x: 20, y: 15.5, w: 60 }, { x: 16.5, y: 13.5, w: 67 }, { x: 9.5, y: 9, w: 81 }] as const;
+
 // ---------------------------------------------------------------- the plate
 
 type Kind = 'a' | 'b' | 'x' | 'v' | 's';
+/** Ink let down with paper: the four greys of cloth and hair. */
+const mix = (k: number) => `color-mix(in srgb, ${INK} ${k}%, ${PAPER})`;
+const MIXP = [PAPER, mix(8), mix(15), mix(24), mix(36)]; // paler, for whatever is behind him
+const MIX = [PAPER, mix(16), mix(38), mix(66), mix(90)];
 
 /** Collects the marks of one portrait. */
 class Plate {
@@ -156,21 +166,32 @@ class Plate {
   /** A tone: engraved lines where there is room for them, a flat grey where there is not. */
   tone(level: number, kind: Kind = 'a'): SVGProps<SVGPathElement> {
     const l = clamp(Math.round(level), 1, 4);
-    if (this.lod === 0) return { fill: INK, fillOpacity: [0, 0.14, 0.3, 0.52, 0.8][l] };
+    if (kind === 's') return { fill: INK, fillOpacity: [0, 0.07, 0.14, 0.27, 0.42][l] };
+    // cloth and hair are solid, so nothing shows through them; shadow is laid over what is there
+    if (kind === 'x' || kind === 'v') { if (this.lod === 0) return { fill: MIX[l] }; }
+    else if (this.lod === 0) return { fill: INK, fillOpacity: [0, 0.08, 0.16, 0.3, 0.5][l] };
     return { fill: `url(#eng-${kind}${l}${this.lod === 1 ? 'c' : ''})` };
   }
   /** A named pattern (stripes, checks, dots) where there is room, else a tone. */
   pat(name: string, level: number): SVGProps<SVGPathElement> {
-    return this.lod === 0 ? this.tone(level) : { fill: `url(#eng-${name})` };
+    return this.lod === 0 ? this.tone(level, 'x') : { fill: `url(#eng-${name})` };
   }
 }
 
 // ---------------------------------------------------------------- faces
 
 type Genes = Record<GeneKey, number>;
+const PLAIN = new Set<string>(['skin', 'hairTone', 'curl', 'grey', 'hairline', 'beard']);
+const SHAPE = GENES.filter((k) => !PLAIN.has(k));
+const BOLD = new Set<GeneKey>(['noseLen', 'noseW', 'ears', 'brow', 'jaw', 'chin', 'lips', 'eyeSize'].filter((k) => (GENES as readonly string[]).includes(k)) as GeneKey[]);
 function genesOf(f: FaceView): Genes {
   const o = {} as Genes;
   GENES.forEach((k, i) => { o[k] = (f.g[i] ?? 50) / 99; });
+  // A caricaturist's eye: push every feature away from the ordinary, and the most marked one furthest, so a man is
+  // known by his nose at the size of a stamp. The order of the genes is kept, so a likeness still runs in a family.
+  let best: GeneKey | undefined, far = 0;
+  for (const k of SHAPE) { const d = Math.abs(o[k] - 0.5); if (d > far && BOLD.has(k)) { far = d; best = k; } }
+  for (const k of SHAPE) o[k] = clamp(0.5 + (o[k] - 0.5) * (k === best ? 2.6 : 1.6), k === best ? -0.15 : 0, k === best ? 1.35 : 1);
   return o;
 }
 
@@ -202,10 +223,30 @@ interface Outfit {
   nlB: number;         // its lowest point
 }
 
-export function engrave(p: PortraitPerson, f: FaceView, size: number, uid: string): { defs: ReactElement[]; items: ReactElement[] } {
+/** What a feeling does to a face: the brows (down is more, at the inner and the outer end), the lids, the eyes, the mouth. */
+interface Look { bin: number; bout: number; lid: number; squint: number; gx: number; gy: number; mc: number; mw: number; cock?: number; lop?: number; gape?: number; furrow?: boolean; sad?: boolean }
+const L0: Look = { bin: 0, bout: 0, lid: 1, squint: 0, gx: 0, gy: 0, mc: 0, mw: 1 };
+const LOOK: Record<Mood, Look> = {
+  calm: L0,
+  easy: { ...L0, bin: -0.4, bout: -0.1, squint: 0.15, mc: -0.8, mw: 1.05 },
+  warm: { ...L0, bin: -0.7, bout: 0.1, lid: 0.92, squint: 0.45, mc: -1.8, mw: 1.16 },
+  respect: { ...L0, bin: -0.8, bout: -0.6, lid: 1.1, mc: -0.3 },
+  wary: { ...L0, bin: 0.7, bout: 0.1, lid: 0.8, squint: 0.35, gx: 0.36, mc: 0.4, mw: 0.92 },
+  uneasy: { ...L0, bin: -0.9, bout: 0.5, lid: 1.05, gx: 0.4, gy: 0.18, mc: 0.6, mw: 0.9, sad: true },
+  afraid: { ...L0, bin: -2, bout: 0.6, lid: 1.4, squint: -0.25, gx: 0.12, mc: 0.9, mw: 0.94, gape: 1.7, sad: true },
+  contempt: { ...L0, bin: 0.4, bout: 0, lid: 0.64, gy: 0.22, mc: 0.5, lop: -1.7, cock: 2 },
+  hard: { ...L0, bin: 1.1, bout: -0.1, lid: 0.8, squint: 0.2, mc: 0.5, furrow: true },
+  sly: { ...L0, bin: 0.1, bout: -0.4, lid: 0.76, squint: 0.3, gx: 0.2, mc: -0.2, lop: -1.6, cock: 0.9 },
+  haughty: { ...L0, bin: -0.6, bout: -0.9, lid: 0.66, gy: 0.25, mc: 0.6, mw: 0.94 },
+  angry: { ...L0, bin: 2, bout: -0.7, lid: 0.9, squint: 0.3, mc: 1.4, mw: 0.98, furrow: true },
+  hate: { ...L0, bin: 2.8, bout: -1.2, lid: 0.84, squint: 0.42, gy: -0.12, mc: 1.9, mw: 1.06, furrow: true },
+  grief: { ...L0, bin: -1.7, bout: 0.9, lid: 0.7, gy: 0.35, mc: 1.6, mw: 0.92, sad: true },
+};
+
+export function engrave(p: PortraitPerson, f: FaceView, size: number, uid: string, live = false): { defs: ReactElement[]; items: ReactElement[] } {
   const G = genesOf(f);
-  const lod: 0 | 1 | 2 = size >= 140 ? 2 : size >= 64 ? 1 : 0;
-  const S = new Plate(lod, 100 / size, uid);
+  const lod = lodOf(size);
+  const S = new Plate(lod, CROP[lod].w / size, uid);
   const hi = lod === 2, lo = lod === 0;
   const seed = p.portraitSeed;
   const rr = (i: number) => hash(seed * 31 + i * 7 + 1);
@@ -230,7 +271,7 @@ export function engrave(p: PortraitPerson, f: FaceView, size: number, uid: strin
   const mouthY = noseY + H * (child ? 0.085 : 0.095);
   const hwCheek = H * (0.33 + G.cheek * 0.04) * (child ? 1.06 : 1) * (heavy ? 1.04 : 1) * (gaunt ? 0.97 : 1);
   const hwTemple = hwCheek * (child ? 0.97 : 0.92);
-  const jawK = child ? 0.8 : teen ? 0.74 + G.jaw * 0.14 : 0.7 + G.jaw * 0.2;
+  const jawK = child ? 0.88 : teen ? 0.74 + G.jaw * 0.14 : 0.7 + G.jaw * 0.2;
   const hwJaw = hwCheek * jawK * (male ? 1 : 0.92) * (heavy ? 1.1 : 1) * (gaunt ? 0.95 : 1);
   const sag = adult ? c01((ea - 55) / 30) : 0;
   const jawY = mouthY + H * (adult ? 0.02 + (heavy ? 0.02 : 0) : 0) + sag * 1.2;
@@ -248,9 +289,11 @@ export function engrave(p: PortraitPerson, f: FaceView, size: number, uid: strin
   const faceD = curve(facePts, true);
 
   // features
+  const E = LOOK[f.mood ?? 'calm'] ?? LOOK.calm;
   const eyeDX = H * (child ? 0.19 : 0.172 + G.eyeSet * 0.04);
-  const ew = H * (child ? 0.1 : teen ? 0.09 + G.eyeSize * 0.015 : 0.084 + G.eyeSize * 0.02);
-  const eh = ew * (child ? 0.6 : 0.42 + G.eyeSize * 0.1) * (1 - G.lid * 0.2) * (ea > 60 ? 0.9 : 1);
+  const ew = H * (child ? 0.112 : teen ? 0.1 + G.eyeSize * 0.015 : 0.094 + G.eyeSize * 0.02);
+  const eh0 = ew * (child ? 0.74 : 0.5 + G.eyeSize * 0.13) * (1 - G.lid * 0.2) * (ea > 60 ? 0.9 : 1);
+  const eh = eh0 * E.lid;
   const nw = H * (child ? 0.055 : 0.062 + G.noseW * 0.034) * (male ? 1 : 0.9);
   const mw = H * (child ? 0.1 : 0.112 + G.mouthW * 0.05) * (male ? 1 : 0.95);
   const upL = H * (0.011 + G.lips * 0.015) * (male ? 0.8 : 1.15) * (ea > 60 ? 0.75 : 1);
@@ -274,7 +317,7 @@ export function engrave(p: PortraitPerson, f: FaceView, size: number, uid: strin
   const inside = dress === 'prison';
   type Hat = 'fedora' | 'homburg' | 'cap' | 'police' | 'cloche' | 'tilt' | 'pillbox' | null;
   let hat: Hat = null;
-  if (!child && !inside && dress !== 'priest' && dress !== 'robe' && !mk('hiding')) {
+  if (!child && !inside && dress !== 'priest' && dress !== 'robe' && !mk('hiding') && f.frame !== 'mugshot' && f.frame !== 'wedding') {
     const h = rr(20);
     if (male) {
       if (dress === 'uniform') hat = h < 0.8 ? 'police' : null;
@@ -338,6 +381,9 @@ export function engrave(p: PortraitPerson, f: FaceView, size: number, uid: strin
     if (inside) Object.assign(spec, { vol: 1.5, wide: 1, cover: false, ends: top + H * 0.36, back: 0, bun: undefined, tex: 'part', scallop: 0, fringe: 0, part: 0 });
   }
 
+  if (!inside && spec.tex !== 'crop' && !spec.bald) { spec.vol += male ? 1.3 : 0.8; if (!spec.cover) spec.wide += 0.7; }
+  const streak = adult && ea > 34 && dark > 0.5 && !spec.bald && spec.tex !== 'crop' && rr(90) < 0.09;
+
   // the beard
   type Beard = 'pencil' | 'chevron' | 'walrus' | 'handlebar' | 'horseshoe' | 'goatee' | 'full' | 'short' | null;
   let beard: Beard = null;
@@ -377,6 +423,9 @@ export function engrave(p: PortraitPerson, f: FaceView, size: number, uid: strin
   // ---------------------------------------------------------- the ground
   S.path('M0 0H100V120H0Z', { fill: PAPER });
   if (!lo) S.path('M0 0H100V120H0Z', { fill: `url(#eng-h1${lod === 1 ? 'c' : ''})`, opacity: 0.55 });
+
+  const frame = hi && !live ? f.frame : undefined;
+  if (hi && !live) drawSetting();
 
   // ---------------------------------------------------------- hair behind
   const hairTone = (shift = 0) => S.tone(clamp(hairLevel + shift, 1, 4), 'v');
@@ -438,7 +487,7 @@ export function engrave(p: PortraitPerson, f: FaceView, size: number, uid: strin
   S.path(faceD, { fill: PAPER });
   const faceClip = S.clip('f', faceD);
   // highlights left bare of the skin's stipple
-  const hl = (x: number, y: number, rx: number, ry: number) => <ellipse key={`${x}${y}`} cx={f1(x)} cy={f1(y)} rx={f1(rx)} ry={f1(ry)} fill="url(#eng-fade)" />;
+  const hl = (x: number, y: number, rx: number, ry: number) => <ellipse key={`${x}${y}`} cx={f1(x)} cy={f1(y)} rx={f1(rx)} ry={f1(ry)} fill="url(#eng-fade)" opacity={0.6} />;
   const skinMask = lo ? undefined : S.mask('m', [
     <rect key="r" x="0" y="0" width="100" height="120" fill="#fff" />,
     hl(cx - H * 0.05, browY - H * 0.12, H * 0.22, H * 0.09),
@@ -448,40 +497,28 @@ export function engrave(p: PortraitPerson, f: FaceView, size: number, uid: strin
     hl(cx - 0.8, chinY - H * 0.06, H * 0.07, H * 0.035),
   ]);
   S.group({ clipPath: faceClip }, () => {
-    if (skinLevel && (hi || skinLevel >= 3)) S.group({ mask: skinMask }, () => S.path(faceD, S.tone(skinLevel, 's')));
+    if (skinLevel) S.group({ mask: skinMask }, () => S.path(faceD, S.tone(skinLevel, 's')));
     if (inside && !lo) S.path(faceD, { fill: INK, fillOpacity: 0.06 }); // the prison pallor, a dull grey over everything
     // the turned side: contour lines that follow the cheek, thickest at the edge
     const edge = along([RS[1], RS[2], RS[3], RS[4], RS[5], RS[6], [cx, chinY]], 5);
-    const prof = (t: number) => (t < 0.14 ? lerp(0.35, 1, t / 0.14) : t < 0.68 ? 1 : lerp(1, 0.12, (t - 0.68) / 0.32));
-    const depth = hwCheek * (child ? 0.3 : 0.36) * (gaunt ? 1.15 : 1);
-    const n = lo ? 0 : child ? 3 : lod === 1 ? 3 : (male ? 6 : 4) + (skinLevel >= 3 ? 1 : 0);
-    for (let i = 0; i < n; i++) {
-      const d = (i + 0.6) / n;
-      const pts = offset(edge, () => d * depth * 1.02);
-      let run: Pt[] = [];
-      const runs: Pt[][] = [];
-      edge.forEach((_, j) => {
-        const t = j / (edge.length - 1);
-        if (prof(t) >= d) run.push(pts[j]);
-        else { if (run.length > 1) runs.push(run); run = []; }
-      });
-      if (run.length > 1) runs.push(run);
-      const wd = lod === 1 ? S.px(lerp(1.1, 0.55, i / Math.max(1, n - 1))) : lerp(0.62, 0.16, i / Math.max(1, n - 1)) * (skinLevel >= 3 ? 1.15 : 1);
-      for (const r of runs) S.path(poly(r, false), S.stroke(wd));
-    }
-    if (lo) S.path(poly([...offset(edge, () => depth * 0.8), ...edge.slice().reverse()]), S.tone(2));
+    const swell = (t: number) => (t < 0.7 ? Math.min(1, 0.35 + t * 3) : lerp(1, 0.1, (t - 0.7) / 0.3));
+    const depth = hwCheek * (child ? 0.22 : male ? 0.36 : 0.26) * (gaunt ? 1.2 : 1);
+    const band = (k: number) => poly([...offset(edge, (t) => depth * k * swell(t)), ...edge.slice().reverse()]);
+    S.path(band(1), { fill: INK, fillOpacity: child ? 0.07 : 0.1 });
+    if (!child) S.path(band(0.55), { fill: INK, fillOpacity: 0.12 });
+    if (hi && male && adult) for (let i = 0; i < 4; i++) S.path(poly(offset(edge, (t) => (0.5 + i * 1.15) * swell(t)).slice(4, -4), false), S.stroke(lerp(0.34, 0.14, i / 3), { opacity: 0.8 }));
     // reflected light on the near side: a few short lines at the jaw
-    if (hi) {
+    if (hi && male && adult) {
       const near = along(mir([RS[3], RS[4], RS[5]]), 5);
       for (let i = 0; i < 2; i++) S.path(poly(offset(near, () => -(i + 0.7) * 0.9), false), S.stroke(lerp(0.3, 0.16, i)));
     }
     // the hollow under the cheekbone
-    if (adult && !lo && (gaunt || ea >= (male ? 46 : 58))) {
+    if (adult && !lo && (gaunt || ea >= (male ? 54 : 70))) {
       for (const g of gaunt ? [-1, 1] : [1]) {
         const k = g === 1 ? 1 : 0.6;
         for (let i = 0; i < (hi ? 4 : 2); i++) {
           const y0 = eyeY + H * 0.1 + i * 1.3;
-          S.path(curve([[cx + g * hwCheek * 0.9, y0], [cx + g * hwCheek * 0.66, y0 + H * 0.06], [cx + g * (mw + 2.8), mouthY - H * 0.02 + i * 0.6]]), S.stroke(S.w((gaunt ? 0.4 : 0.2) * k * (1 - i * 0.15))));
+          S.path(curve([[cx + g * hwCheek * 0.9, y0], [cx + g * hwCheek * 0.66, y0 + H * 0.06], [cx + g * (mw + 2.8), mouthY - H * 0.02 + i * 0.6]]), S.stroke(S.w((gaunt ? 0.34 : 0.16) * k * (1 - i * 0.15)), { opacity: gaunt ? 0.6 : 0.35 }));
         }
       }
     }
@@ -489,8 +526,8 @@ export function engrave(p: PortraitPerson, f: FaceView, size: number, uid: strin
     for (const g of [-1, 1] as const) {
       const ex = cx + g * eyeDX;
       S.path(ellipse(ex - g * ew * 0.85, eyeY - eh * 0.6, ew * 0.38, eh * 1.6), S.tone(g === 1 ? 2 : 1, 'b'));
-      if (g === 1 || gaunt) S.path(ellipse(ex + g * ew * 0.35, eyeY - eh * 1.4, ew * 0.95, eh * 0.85), S.tone(gaunt ? 2 : 1, 'a'));
-      if (hi) for (let i = 0; i < 2; i++) {
+      if (gaunt || (g === 1 && male && adult)) S.path(ellipse(ex + g * ew * 0.35, eyeY - eh * 1.4, ew * 0.95, eh * 0.85), S.tone(gaunt ? 2 : 1, 'a'));
+      if (hi && male && ea > 40) for (let i = 0; i < 2; i++) {
         const y = eyeY - eh * (1.7 + i * 0.55);
         S.path(curve([[ex - g * ew * 0.95, y + 0.8 + i * 0.3], [ex, y - 0.2], [ex + g * ew * 1.05, y + 1]]), S.stroke(lerp(0.26, 0.16, i), { opacity: g === 1 ? 1 : 0.6 }));
       }
@@ -516,24 +553,195 @@ export function engrave(p: PortraitPerson, f: FaceView, size: number, uid: strin
   drawHat();
   drawGlasses();
 
-  // the plate mark
-  if (hi) S.path('M1.6 1.6H98.4V118.4H1.6Z', S.stroke(0.25, { opacity: 0.45 }));
+  if (hi) drawProp();
+  if (frame) drawFrame();
   return { defs: S.defs, items: S.items };
 
   // ============================================================ the parts
 
+  /** Where the picture was taken: a room behind him in pale greys, by his station. Only a large picture has one. */
+  function drawSetting() {
+    const V = CROP[2], x0 = V.x, x1 = V.x + V.w, y0 = V.y, y1 = V.y + V.w * 1.2;
+    const box = (x: number, y: number, w: number, h: number, k: number, line = 0.25) => S.path(poly([[x, y], [x + w, y], [x + w, y + h], [x, y + h]]), { fill: k ? MIXP[k] : PAPER, stroke: INK, strokeWidth: line, strokeOpacity: 0.5 });
+    const rule = (pts: Pt[], w = 0.3, o = 0.5) => S.path(poly(pts, false), S.stroke(w, { opacity: o }));
+    if (frame === 'mugshot') {
+      // the wall they stand him against, with the feet and inches on it
+      box(x0, y0, V.w, V.w * 1.2, 0, 0);
+      for (let i = 0; i < 14; i++) {
+        const y = y0 + 5 + i * 5.2, big = i % 4 === 0;
+        rule([[x0, y], [x1, y]], big ? 0.45 : 0.18, big ? 0.6 : 0.4);
+        if (big) for (const x of [x0 + 5, x1 - 5]) S.text(x, y - 0.9, `${6 - i / 4}'`, { textAnchor: 'middle', fontFamily: 'var(--type)', fontSize: 4, fill: INK, opacity: 0.7 });
+      }
+      return;
+    }
+    if (frame === 'press') { box(x0, y0, V.w, V.w * 1.2, 1, 0); return; }
+    if (frame === 'wedding') {
+      box(x0, y0, V.w, V.w * 1.2, 1, 0);
+      for (let i = 0; i < 9; i++) S.path(curve([[x0 + i * 10.5, y0], [x0 + i * 10.5 + 1.8, y0 + 40], [x0 + i * 10.5 - 1, y1]]), S.stroke(1.6, { opacity: 0.09 }));
+      return;
+    }
+    if (dress === 'prison') {
+      box(x0, y0, V.w, V.w * 1.2, 2, 0);
+      for (let i = 0; i < 8; i++) { const x = x0 + 4 + i * 10.6; box(x, y0 - 1, 2.6, 110, 4, 0.2); rule([[x + 0.8, y0], [x + 0.8, y1]], 0.4, 0); }
+      box(x0 - 1, y0 + 21, V.w + 2, 3.2, 4, 0.2);
+      return;
+    }
+    if (dress === 'boss' || dress === 'suit') {
+      // a club: panelling, a picture nobody looks at, a lamp on the wall
+      box(x0, y0, V.w, V.w * 1.2, dress === 'boss' ? 3 : 2, 0);
+      for (let i = 0; i < 5; i++) box(x0 + 1.5 + i * 16.2, y0 + 45, 13.4, 60, dress === 'boss' ? 4 : 3);
+      box(x0 - 1, y0 + 40, V.w + 2, 2.2, 1);
+      const g = rr(80) < 0.5 ? 0 : 1, lx = g ? x0 + 9.5 : x1 - 9.5, px = g ? x1 - 20 : x0 + 2;
+      box(px, y0 + 8, 18, 22, 1, 0.9); box(px + 2, y0 + 10, 14, 18, 2);
+      S.path(curve([[px + 2, y0 + 23], [px + 6, y0 + 18], [px + 10, y0 + 22], [px + 16, y0 + 17]]) + `V${f1(y0 + 28)}H${f1(px + 2)}Z`, { fill: MIXP[4] });
+      S.dot(lx, y0 + 17, 11, { fill: PAPER, opacity: 0.22 }); S.dot(lx, y0 + 17, 7, { fill: PAPER, opacity: 0.35 });
+      S.path(poly([[lx - 4.6, y0 + 21], [lx - 2.6, y0 + 13], [lx + 2.6, y0 + 13], [lx + 4.6, y0 + 21]]), { fill: PAPER, stroke: INK, strokeWidth: 0.35 });
+      rule([[lx, y0 + 21], [lx, y0 + 27]], 0.9, 0.8);
+      return;
+    }
+    if (dress === 'sport') {
+      // the back of a bar
+      box(x0, y0, V.w, V.w * 1.2, 2, 0);
+      for (let s = 0; s < 3; s++) {
+        const y = y0 + 20 + s * 21;
+        for (let i = 0; i < 14; i++) { const h = 8 + rr(100 + s * 20 + i) * 5, w = 3.2 + rr(150 + s * 20 + i) * 1.2, x = x0 + 1 + i * 5.9, k = 1 + Math.floor(rr(200 + s * 20 + i) * 4); box(x, y - h, w, h, k); box(x + w * 0.32, y - h - 3.6, w * 0.36, 3.6, k); }
+        box(x0 - 1, y, V.w + 2, 1.5, 4);
+      }
+      return;
+    }
+    if (dress === 'street' || dress === 'uniform') {
+      box(x0, y0, V.w, V.w * 1.2, 1, 0);
+      for (let r = 0; r < 20; r++) for (let i = -1; i < 8; i++) { const k = rr(300 + r * 9 + i); box(x0 + i * 11 + (r % 2) * 5.5, y0 + r * 5, 10.4, 4.4, k < 0.2 ? 3 : k < 0.6 ? 2 : 1, 0.12); }
+      return;
+    }
+    if (dress === 'work') {
+      // the piers: a crane, a funnel, the line of the water
+      const g = rr(80) < 0.5 ? -1 : 1, X = (d: number) => cx + g * d;
+      S.path(poly([[X(18), y0 + 66], [X(18), y0 + 44], [X(42), y0 + 40], [X(42), y0 + 66]]), { fill: MIXP[3] });
+      S.path(poly([[X(27), y0 + 43], [X(27.6), y0 + 20], [X(35), y0 + 20], [X(35.6), y0 + 43]]), { fill: MIXP[4] });
+      S.path(poly([[X(27.5), y0 + 27], [X(35.2), y0 + 27], [X(35.2), y0 + 31], [X(27.4), y0 + 31]]), { fill: PAPER, opacity: 0.8 });
+      for (let i = 0; i < 4; i++) S.dot(X(30 - i * 4.5), y0 + 15 - i * 2.6, 3 + i, { fill: INK, fillOpacity: 0.09 });
+      rule([[X(-34), y0 + 68], [X(-34), y0 + 14], [X(-14), y0 + 3]], 1.1, 0.55); rule([[X(-28), y0 + 68], [X(-34), y0 + 14]], 0.8, 0.5); rule([[X(-14), y0 + 3], [X(-28), y0 + 40]], 0.35, 0.5);
+      for (let i = 0; i < 8; i++) rule([[X(-34), y0 + 18 + i * 6.4], [X(-33.3 + i * 0.7), y0 + 22 + i * 6.4]], 0.4, 0.5);
+      for (let i = 0; i < 7; i++) rule([[x0, y0 + 67 + i * 2.6], [x1, y0 + 67 + i * 2.6]], 0.4, 0.35);
+      return;
+    }
+    if (dress === 'agent' || dress === 'detective') {
+      // an office with the blinds down
+      box(x0, y0, V.w, V.w * 1.2, 2, 0);
+      for (let i = 0; i < 16; i++) box(x0 + 4, y0 + 3 + i * 4.4, V.w - 8, 2.5, 0, 0.2);
+      for (const x of [x0 + 18, x1 - 18]) rule([[x, y0 + 2], [x, y0 + 74]], 0.5, 0.5);
+      return;
+    }
+    if (dress === 'press' || dress === 'clerk' || dress === 'office' || dress === 'robe') {
+      // shelves: files, ledgers, or the law reports
+      box(x0, y0, V.w, V.w * 1.2, 3, 0);
+      for (let s = 0; s < 5; s++) {
+        const y = y0 + 16 + s * 18; let x = x0;
+        for (let i = 0; x < x1; i++) { const w = 2.2 + rr(400 + s * 40 + i) * 2.6, h = 11 + rr(600 + s * 40 + i) * 3; box(x, y - h, w, h, dress === 'robe' ? 2 : Math.floor(rr(800 + s * 40 + i) * 4)); if (w > 3.4) rule([[x + 0.6, y - h + 2.6], [x + w - 0.6, y - h + 2.6]], 0.5, 0.6); x += w; }
+        box(x0 - 1, y, V.w + 2, 1.8, 1);
+      }
+      return;
+    }
+    if (dress === 'priest') {
+      box(x0, y0, V.w, V.w * 1.2, 3, 0);
+      const win = (k: number) => `M${50 - k} ${y1}V${y0 + 26}Q${50 - k} ${y0 + 27 - k * 0.75} 50 ${y0 + 26 - k * 0.78}Q${50 + k} ${y0 + 27 - k * 0.75} ${50 + k} ${y0 + 26}V${y1}Z`;
+      S.path(win(33), { fill: MIXP[1] }); S.path(win(31), { fill: PAPER, stroke: INK, strokeWidth: 0.6 });
+      for (let i = -5; i <= 5; i++) { rule([[50 + i * 6, y0 + 8 + Math.abs(i) * 3.6], [50 + i * 6, y1]], 0.4, 0.45); rule([[19, y0 + 32 + i * 6], [81, y0 + 26 + i * 6 + 6]], 0.25, 0.35); }
+      return;
+    }
+    // at home: striped paper, and a window or the drapes
+    box(x0, y0, V.w, V.w * 1.2, 0, 0);
+    for (let i = 0; i < 14; i++) S.path(poly([[x0 + i * 6, y0], [x0 + i * 6 + 2.4, y0], [x0 + i * 6 + 2.4, y1], [x0 + i * 6, y1]]), { fill: MIXP[1] });
+    if (dress === 'lady') for (const g of [-1, 1]) {
+      const e = g < 0 ? x0 : x1;
+      S.path(curve([[e, y0 - 2], [e - g * 19, y0 - 2], [e - g * 15, y0 + 30], [e - g * 6, y0 + 55], [e - g * 9, y1 + 2], [e, y1 + 2]], true), { fill: MIXP[3], stroke: INK, strokeWidth: 0.3, strokeOpacity: 0.6 });
+      for (let i = 1; i < 4; i++) S.path(curve([[e - g * i * 4.4, y0], [e - g * i * 3.4, y0 + 30], [e - g * i * 1.5, y0 + 55]]), S.stroke(0.4, { opacity: 0.4 }));
+    } else {
+      const wx = rr(80) < 0.5 ? x0 + 3 : x1 - 21;
+      box(wx, y0 + 6, 18, 30, 0, 0.8); rule([[wx + 9, y0 + 6], [wx + 9, y0 + 36]], 0.6, 0.6); rule([[wx, y0 + 21], [wx + 18, y0 + 21]], 0.6, 0.6); box(wx - 1.5, y0 + 36, 21, 2, 1);
+    }
+  }
+
+  /** Something in the corner of his mouth. */
+  function drawProp() {
+    if (!adult || inside || mk('mourning') || beard === 'full' || frame === 'mugshot' || frame === 'wedding' || E.gape || ['priest', 'robe', 'uniform', 'agent'].includes(dress)) return;
+    const h = rr(95), g = rr(96) < 0.5 ? -1 : 1;
+    const what = male
+      ? dress === 'boss' && h < 0.42 ? 'cigar' : dress === 'suit' && h < 0.15 ? 'cigar'
+        : (dress === 'street' || dress === 'sport') && h > 0.78 ? 'toothpick'
+        : h < (st < 1965 ? 0.32 : st < 1990 ? 0.22 : 0.08) ? 'cigarette' : undefined
+      : st >= 1920 && st < 1965 && h < (dress === 'lady' ? 0.3 : 0.12) ? (dress === 'lady' && st < 1948 ? 'holder' : 'cigarette') : undefined;
+    if (!what) return;
+    const x = cx + g * mw * 0.62, y = mouthY + 0.5 + corner(g) * 0.5;
+    const len = { cigar: 13, toothpick: 7.5, cigarette: 9, holder: 16 }[what], w = { cigar: 2.7, toothpick: 0.55, cigarette: 1.35, holder: 0.8 }[what];
+    const a = what === 'holder' ? -0.32 : what === 'toothpick' ? 0.5 : 0.2;
+    const ux = g * Math.cos(a), uy = Math.sin(a);
+    const at = (d: number, o: number): Pt => [x + ux * d - uy * o, y + uy * d + ux * o * g * g];
+    const bar = (d0: number, d1: number, w0: number, fill: string) => S.path(poly([at(d0, -w0 / 2), at(d1, -w0 / 2), at(d1, w0 / 2), at(d0, w0 / 2)]), { fill, stroke: INK, strokeWidth: 0.3 });
+    if (what === 'cigar') { bar(0, len, w, MIX[3]); bar(3, 4.8, w, PAPER); bar(len, len + 1.6, w * 0.92, MIX[1]); }
+    else if (what === 'toothpick') bar(0, len, w, PAPER);
+    else if (what === 'cigarette') { bar(0, len, w, PAPER); bar(len, len + 0.9, w, MIX[3]); }
+    else { bar(0, len * 0.6, w, INK); bar(len * 0.6, len, 1.3, PAPER); bar(len, len + 0.8, 1.3, MIX[3]); }
+    if (what === 'toothpick') return;
+    const [sx, sy] = at(len + 1.4, 0);
+    const smoke: Pt[] = [[sx, sy - 0.6], [sx + g * 4.5, sy - 8], [sx + g * 6, sy - 17], [sx + g * 10, sy - 27], [sx + g * 8.5, sy - 40]];
+    S.path(curve(smoke), S.stroke(1.7, { stroke: PAPER, opacity: 0.55 }));
+    S.path(curve(offset(along(smoke, 4), (t) => 0.4 + t * 1.6)), S.stroke(0.28, { opacity: 0.55 }));
+  }
+
+  /** What kind of picture it is: a police photograph, a wedding portrait, a cutting, or the card from the funeral. */
+  function drawFrame() {
+    const V = CROP[2], x0 = V.x, x1 = V.x + V.w, y0 = V.y, y1 = V.y + V.w * 1.2;
+    const inset = (k: number) => `M${f1(x0 + k)} ${f1(y0 + k)}H${f1(x1 - k)}V${f1(y1 - k)}H${f1(x0 + k)}Z`;
+    if (frame === 'mugshot') {
+      // the board he holds
+      const y = y1 - 15;
+      S.path(poly([[28, y], [72, y], [72, y1 + 1], [28, y1 + 1]]), { fill: MIX[4], stroke: PAPER, strokeWidth: 0.5 });
+      const t = { textAnchor: 'middle' as const, fontFamily: 'var(--type)', fill: PAPER };
+      S.text(50, y + 5, 'NEW HARROW POLICE', { ...t, fontSize: 3.5 });
+      S.text(50, y + 11.6, String(10000 + Math.floor(rr(74) * 89999)), { ...t, fontSize: 6.4, letterSpacing: 1 });
+    } else if (frame === 'press') {
+      S.path(`M${x0} ${y0}H${x1}V${y1}H${x0}Z`, { fill: 'url(#eng-news)' });
+      const y = y1 - 11.5;
+      S.path(poly([[x0, y], [x1, y], [x1, y1 + 1], [x0, y1 + 1]]), { fill: PAPER });
+      S.path(poly([[x0, y], [x1, y]], false), S.stroke(0.5));
+      for (let c = 0; c < 3; c++) for (let i = 0; i < 4; i++) S.path(poly([[x0 + 3 + c * 26, y + 2.8 + i * 2.5], [x0 + 3 + c * 26 + (i === 3 ? 12 : 23), y + 2.8 + i * 2.5]], false), S.stroke(0.85, { opacity: 0.45, strokeLinecap: 'butt', strokeDasharray: `${f1(3 + rr(500 + c * 5 + i) * 3)} 0.9 2.2 0.9` }));
+    } else if (frame === 'wedding') {
+      // an oval cut in the mount, with a ruled edge
+      const ov = ellipse(50, (y0 + y1) / 2, V.w / 2 - 3.5, V.w * 0.6 - 3.5);
+      S.path(inset(-1) + ov, { fill: PAPER, fillRule: 'evenodd' });
+      S.path(ov, S.stroke(0.7)); S.path(ellipse(50, (y0 + y1) / 2, V.w / 2 - 2, V.w * 0.6 - 2), S.stroke(0.25));
+      for (const [x, y, a, b] of [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]]) {
+        S.path(curve([[x + a * 3, y + b * 13], [x + a * 3.4, y + b * 6], [x + a * 6, y + b * 3.4], [x + a * 13, y + b * 3]]), S.stroke(0.5));
+        S.dot(x + a * 5, y + b * 5, 1, { fill: INK });
+      }
+      const fx = cx - 14.5, fy = nb + 3; // a flower in the coat
+      for (let i = 0; i < 6; i++) S.dot(fx + Math.cos(i * 1.05) * 1.7, fy + Math.sin(i * 1.05) * 1.7, 1.35, { fill: PAPER, stroke: INK, strokeWidth: 0.25 });
+      S.dot(fx, fy, 0.8, { fill: MIX[2] });
+    } else if (frame === 'funeral') {
+      S.path(inset(-1) + inset(4.4), { fill: INK, fillRule: 'evenodd' });
+      S.path(inset(5.6), S.stroke(0.4));
+      const y = y1 - 13.5;
+      S.path(poly([[x0 + 5.6, y], [x1 - 5.6, y], [x1 - 5.6, y1 - 5.6], [x0 + 5.6, y1 - 5.6]]), { fill: PAPER, stroke: INK, strokeWidth: 0.4 });
+      S.text(50, y + 5.6, `Died ${f.year}`, { textAnchor: 'middle', fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 5, fill: INK });
+    }
+  }
+
   function drawEyes() {
-    const gaze = (rr(60) - 0.5) * ew * 0.25;
+    const cockSide = rr(61) < 0.5 ? -1 : 1;
+    const gaze = E.gx ? E.gx * ew * (rr(60) < 0.5 ? -1 : 1) : (rr(60) - 0.5) * ew * 0.2;
     for (const g of [-1, 1] as const) {
       const ex = cx + g * eyeDX, ey = eyeY;
       const tilt = (G.eyeSet - 0.5) * 0.5;
       const inner: Pt = [ex - g * ew, ey + eh * 0.12];
       const outer: Pt = [ex + g * ew, ey - eh * 0.05 - tilt];
       const upper: Pt[] = [inner, [ex - g * ew * 0.5, ey - eh * 0.88], [ex + g * ew * 0.15, ey - eh * 1.02], [ex + g * ew * 0.68, ey - eh * 0.62], outer];
-      const lower: Pt[] = [outer, [ex + g * ew * 0.45, ey + eh * 0.6], [ex - g * ew * 0.3, ey + eh * 0.7], inner];
+      const lh = eh0 * (1 - E.squint);
+      const lower: Pt[] = [outer, [ex + g * ew * 0.45, ey + lh * 0.6], [ex - g * ew * 0.3, ey + lh * 0.7], inner];
       const openD = curve([...upper, ...lower.slice(1, -1)], true);
       S.path(openD, { fill: PAPER });
-      const ir = Math.min(eh * 1.02, ew * 0.5), icx = ex + gaze, icy = ey + eh * 0.12;
+      const ir = Math.min(eh0 * 1.02, ew * 0.56), icx = ex + gaze, icy = ey - eh0 * 0.06 + E.gy * eh0;
       const eClip = S.clip(g === 1 ? 'er' : 'el', openD);
       S.group({ clipPath: eClip }, () => {
         if (lo) { S.dot(icx, icy, ir * 0.9, { fill: INK }); return; }
@@ -557,11 +765,12 @@ export function engrave(p: PortraitPerson, f: FaceView, size: number, uid: strin
       const thin = !male && st >= 1925 && st < 1945;
       const bT = (male ? 1.25 + G.brow * 1.15 : thin ? 0.55 + G.brow * 0.25 : 0.75 + G.brow * 0.6) * (child ? 0.8 : 1);
       const arch = (male ? 0.5 : thin ? 2 : 1.3) + (1 - G.brow) * 0.5;
-      const bIn: Pt = [ex - g * ew * 1.05, browY + 0.9 + G.brow * 0.3];
-      const bPk: Pt = [ex + g * ew * 0.35, browY - arch];
-      const bOut: Pt = [ex + g * ew * 1.32, browY + 0.7];
+      const one = E.cock && g === cockSide ? E.cock : 0; // one brow up
+      const bIn: Pt = [ex - g * ew * (1.02 + (E.furrow ? 0.12 : 0)), browY + 0.9 + G.brow * 0.3 + E.bin - one * 0.5];
+      const bPk: Pt = [ex + g * ew * 0.35, browY - arch + (E.bin + E.bout) * 0.4 - one];
+      const bOut: Pt = [ex + g * ew * 1.32, browY + 0.7 + E.bout - one * 0.8];
       const browOp = lerp(0.45, 1, c01(lerp(G.hairTone, 0.3, grey * 0.6)));
-      S.path(cut([bIn, [lerp(bIn[0], bPk[0], 0.5), lerp(bIn[1], bPk[1], 0.62)], bPk, bOut], lo ? S.px(1.6) : bT, 0.3, 5, 0.25), { fill: INK, fillOpacity: browOp });
+      S.path(cut([bIn, [lerp(bIn[0], bPk[0], 0.5), lerp(bIn[1], bPk[1], 0.62)], bPk, bOut], lo ? Math.max(S.px(1.3), bT * 1.15) : bT, 0.3, 5, 0.25), { fill: INK, fillOpacity: browOp });
       if (hi && !thin) for (let i = 0; i < 7; i++) {
         const t = i / 6;
         const x = lerp(bIn[0], bOut[0], t), y = lerp(bIn[1], bOut[1], t) - Math.sin(t * Math.PI) * arch * 0.9;
@@ -579,6 +788,7 @@ export function engrave(p: PortraitPerson, f: FaceView, size: number, uid: strin
     const k = broke * 1.1;
     // the shadow side of the bridge
     const bridge: Pt[] = [[cx + 1.5, browY + 1.6], [cx + 1.9 + roman * 0.5 + k * 0.7, lerp(browY, noseY, 0.38)], [cx + 1.5 + nw * 0.3 + k * 0.35, lerp(browY, noseY, 0.72)], [cx + nw * 0.82, noseY - H * 0.035]];
+    if (lo) S.path(cut([[cx + 1.4 + k * 0.6, lerp(browY, noseY, 0.35)], [cx + 1.6 + nw * 0.3 + k * 0.3, lerp(browY, noseY, 0.7)], [cx + nw, noseY - H * 0.012], [cx + nw * 0.5, noseY + 0.7], [cx - nw * 0.5, noseY + 0.6]], S.px(1.25), 0.75), { fill: INK });
     if (!lo) {
       S.path(cut(bridge, S.w(lod === 1 ? 0.7 : 0.55), 0.78, 5, 0.06), { fill: INK });
       if (hi) for (let i = 1; i <= 3; i++) S.path(poly(offset(along(bridge.slice(1), 4), () => -i * 0.75).slice(1, -1), false), S.stroke(lerp(0.34, 0.16, i / 3)));
@@ -590,7 +800,7 @@ export function engrave(p: PortraitPerson, f: FaceView, size: number, uid: strin
     // the wings and the nostrils
     for (const g of [-1, 1] as const) {
       const wing: Pt[] = [[tx + g * nw * 0.72, noseY - H * 0.048], [tx + g * nw * 1.02, noseY - H * 0.016], [tx + g * nw * 0.8, noseY + 0.45], [tx + g * nw * 0.42, noseY + 0.55]];
-      if (lo) { if (g === 1) S.path(curve(wing.slice(1)), S.stroke(S.px(0.9))); continue; }
+      if (lo) continue;
       S.path(cut(wing, S.w(g === 1 ? 0.6 : 0.42), 0.45), { fill: INK });
       const snub = G.bridge < 0.3 ? 1.5 : 1;
       S.path(ellipse(tx + g * nw * 0.46, noseY + 0.05, nw * 0.25, nw * 0.12 * snub), { fill: INK, transform: `rotate(${g * 14} ${f1(tx + g * nw * 0.46)} ${f1(noseY)})` });
@@ -602,12 +812,17 @@ export function engrave(p: PortraitPerson, f: FaceView, size: number, uid: strin
     if (hi) for (const g of [-1, 1]) S.path(poly([[cx + g * 0.7, noseY + 2.3], [cx + g * 0.9, mouthY - upL - 0.3]], false), S.stroke(0.16, { opacity: 0.8 }));
   }
 
+  /** How far a corner of the mouth is drawn down (or, below nought, up). A sneer lifts one side only. */
+  function corner(g: number) { return (E.lop && g === (rr(62) < 0.5 ? -1 : 1) ? E.lop : E.mc) * H * 0.02; }
+
   function drawMouth() {
     const lipstick = !male && adult && ((st >= 1925 && st < 1966) || (st >= 1980 && st < 1995));
     const down = (adult ? sag * 0.8 : 0) + (G.jaw > 0.7 && male ? 0.2 : 0);
-    const L: Pt = [cx - mw, mouthY + 0.25 + down], R: Pt = [cx + mw, mouthY + 0.25 + down];
-    const line: Pt[] = [L, [cx - mw * 0.45, mouthY - 0.12], [cx, mouthY + 0.18], [cx + mw * 0.45, mouthY - 0.12], R];
-    if (lo) { S.path(curve(line), S.stroke(S.px(1))); return; }
+    const cL = corner(-1), cR = corner(1);
+    const L: Pt = [cx - mw * E.mw, mouthY + 0.25 + down + cL], R: Pt = [cx + mw * E.mw, mouthY + 0.25 + down + cR];
+    const line: Pt[] = [L, [cx - mw * 0.45, mouthY - 0.12 + cL * 0.12], [cx, mouthY + 0.18 - (cL + cR) * 0.16], [cx + mw * 0.45, mouthY - 0.12 + cR * 0.12], R];
+    if (E.gape) S.path(curve([L, [cx, mouthY - 0.2], R, [cx + mw * 0.4, mouthY + E.gape], [cx - mw * 0.4, mouthY + E.gape]], true), { fill: INK });
+    if (lo) { S.path(curve(line), S.stroke(S.px(1.35))); return; }
     // the upper lip turns down from the light
     const upper: Pt[] = [L, [cx - mw * 0.62, mouthY - upL * 0.6], [cx - mw * 0.28, mouthY - upL], [cx, mouthY - upL * 0.74], [cx + mw * 0.28, mouthY - upL], [cx + mw * 0.62, mouthY - upL * 0.6], R];
     S.path(curve([...upper, ...line.slice(1, -1).reverse()], true), S.tone(lipstick ? 3 : male ? 1 : 2, 'b'));
@@ -618,24 +833,26 @@ export function engrave(p: PortraitPerson, f: FaceView, size: number, uid: strin
     // the shadow under the lower lip
     S.path(curve([[cx - mw * 0.55, mouthY + loL + 0.45], [cx, mouthY + loL + 1.15], [cx + mw * 0.62, mouthY + loL + 0.3], [cx + mw * 0.25, mouthY + loL + 2.1], [cx - mw * 0.3, mouthY + loL + 1.8]], true), S.tone(lipstick ? 3 : 2, 'b'));
     // the corners
-    for (const g of [-1, 1]) S.path(poly([[cx + g * mw, mouthY + 0.25 + down], [cx + g * (mw + 0.7), mouthY + 0.55 + down * 1.3]], false), S.stroke(S.w(0.3)));
+    for (const g of [-1, 1]) S.path(poly([[cx + g * mw * E.mw, mouthY + 0.25 + down + corner(g)], [cx + g * (mw * E.mw + 0.8), mouthY + 0.35 + down * 1.3 + corner(g) * 1.35]], false), S.stroke(S.w(0.3)));
     // the chin
     if (adult || teen) {
       S.path(curve([[cx + hwChin * 0.5, chinY - H * 0.1], [cx + hwChin * 0.95, chinY - H * 0.06], [cx + hwChin * 0.55, chinY - H * 0.022]]), S.stroke(S.w(0.3)));
       if (male && G.chin > 0.82 && rr(41) < 0.6) S.path(poly([[cx + 0.1, chinY - H * 0.06], [cx, chinY - H * 0.03]], false), S.stroke(S.w(0.32)));
     }
+    // a smile pushes up the cheeks
+    if (E.mc < -0.8 && ea >= (male ? 28 : 45)) for (const g of [-1, 1]) S.path(curve([[cx + g * (nw * 1.3 + 0.8), noseY - 0.4], [cx + g * (mw * E.mw + 2), mouthY - 1.8], [cx + g * (mw * E.mw + 2.2), mouthY + 0.4]]), S.stroke(S.w(0.26)));
     if (heavy) S.path(curve([[cx - hwChin * 1.7, chinY + 0.8], [cx, chinY + 2.4], [cx + hwChin * 1.7, chinY + 0.8]]), S.stroke(S.w(0.4)));
   }
 
   /** The years, in lines. */
   function drawLines() {
     if (!adult || lo) return;
-    const t = c01((ea - 28) / 32);
-    if (ea >= 28) for (const g of [-1, 1]) {
+    const t = c01((ea - (male ? 36 : 46)) / 32);
+    if (ea >= (male ? 36 : 46)) for (const g of [-1, 1]) {
       const pts: Pt[] = [[cx + g * nw * 1.12, noseY - H * 0.045], [cx + g * (nw * 1.45 + 0.6), noseY + H * 0.015], [cx + g * (mw + 1.1), mouthY + H * 0.015], [cx + g * (mw + 1.4), mouthY + H * 0.05 + t * 1.6]];
-      S.path(cut(pts, S.w((0.25 + t * 0.5) * (g === 1 ? 1.25 : 0.9)), 0.35), { fill: INK });
+      S.path(cut(pts, S.w((0.18 + t * (male ? 0.42 : 0.26)) * (g === 1 ? 1.25 : 0.9)), 0.35), { fill: INK });
     }
-    if (ea >= 38 && !spec.fringe && hat !== 'cloche') {
+    if (ea >= (male ? 42 : 56) && !spec.fringe && hat !== 'cloche') {
       const nLines = ea >= 62 ? 3 : ea >= 50 ? 2 : 1;
       for (let i = 0; i < nLines; i++) {
         const y = browY - H * (0.075 + i * 0.045);
@@ -645,16 +862,16 @@ export function engrave(p: PortraitPerson, f: FaceView, size: number, uid: strin
         S.path(curve([[cx + 1, y - 0.05], [cx + hwTemple * 0.28, y - 0.3], [cx + hwTemple * 0.58, y + 0.55]]), S.stroke(w));
       }
     }
-    if (ea >= 44) for (const g of [-1, 1]) for (let i = 0; i < (ea >= 58 ? 3 : 2); i++) {
+    if (ea >= (male ? 46 : 54)) for (const g of [-1, 1]) for (let i = 0; i < (ea >= 58 ? 3 : 2); i++) {
       const x0 = cx + g * (eyeDX + ew + 0.7), y0 = eyeY - 0.6 + i * 1.0;
       S.path(poly([[x0, y0], [x0 + g * (1.6 + i * 0.3), y0 - 0.7 + i * 0.9]], false), S.stroke(S.w(0.22)));
     }
-    if (ea >= 50) for (const g of [-1, 1]) {
+    if (ea >= (male ? 52 : 60)) for (const g of [-1, 1]) {
       const ex = cx + g * eyeDX;
       S.path(curve([[ex - g * ew * 0.6, eyeY + eh * 1.5], [ex, eyeY + eh * 2.3], [ex + g * ew * 0.85, eyeY + eh * 1.45]]), S.stroke(S.w(0.24)));
     }
-    if (ea >= 56) for (const g of [-1, 1]) S.path(curve([[cx + g * (mw + 1.4), mouthY + H * 0.06], [cx + g * (mw + 2.1), chinY - H * 0.07], [cx + g * hwChin * 1.55, chinY - H * 0.025]]), S.stroke(S.w(0.28)));
-    if (ea >= 52 || mk('didtime')) for (const g of [-1, 1]) S.path(poly([[cx + g * 1.1, browY - 1.2], [cx + g * 0.75, browY + 1.4]], false), S.stroke(S.w(0.26)));
+    if (ea >= (male ? 58 : 66)) for (const g of [-1, 1]) S.path(curve([[cx + g * (mw + 1.4), mouthY + H * 0.06], [cx + g * (mw + 2.1), chinY - H * 0.07], [cx + g * hwChin * 1.55, chinY - H * 0.025]]), S.stroke(S.w(0.28)));
+    if ((ea >= (male ? 54 : 64) || mk('didtime') || E.furrow) && !E.sad) for (const g of [-1, 1]) S.path(poly([[cx + g * 1.1, browY - 1.2], [cx + g * 0.75, browY + 1.4]], false), S.stroke(S.w(0.26)));
   }
 
   function drawMarks() {
@@ -756,8 +973,10 @@ export function engrave(p: PortraitPerson, f: FaceView, size: number, uid: strin
       i.push([X(hwTemple * 0.84), spec.fringe - 0.8]);
       i.push([X(hwTemple * 0.42), spec.fringe + 0.2]);
     } else {
-      i.push([X(hwTemple * spec.hlTx), spec.hlT]);
-      i.push([X(hwTemple * 0.3), lerp(spec.hlT, spec.hl, 0.78)]);
+      // swept from the parting: high where it starts, falling away on the far side
+      const near = spec.part === g, swept = !!spec.part && !near && spec.tex !== 'curl';
+      i.push([X(hwTemple * spec.hlTx), spec.hlT - (near ? H * 0.02 : 0) + (swept ? H * 0.012 : 0)]);
+      i.push([X(hwTemple * 0.3), lerp(spec.hlT, spec.hl, 0.78) + (near ? -H * 0.045 : swept ? H * 0.008 : spec.part === null ? -H * 0.012 : -H * 0.02)]);
     }
     return i;
   }
@@ -765,7 +984,7 @@ export function engrave(p: PortraitPerson, f: FaceView, size: number, uid: strin
   function drawHair() {
     const level = hairLevel - (rec > 0.4 && !spec.bald ? 1 : 0);
     const fill = S.tone(Math.max(1, level), 'v');
-    const below = hat ? S.clip('hb', poly([[0, brimY + (hat === 'cloche' ? -0.5 : 0.8)], [100, brimY + (hat === 'cloche' ? -0.5 : 0.8)], [100, 120], [0, 120]])) : undefined;
+    const below = hat && hat !== 'tilt' && hat !== 'pillbox' ? S.clip('hb', poly([[0, brimY + (hat === 'cloche' ? -0.5 : 0.8)], [100, brimY + (hat === 'cloche' ? -0.5 : 0.8)], [100, 120], [0, 120]])) : undefined;
     S.group({ clipPath: below }, () => {
       if (spec.bald) {
         for (const g of [-1, 1]) {
@@ -795,7 +1014,12 @@ export function engrave(p: PortraitPerson, f: FaceView, size: number, uid: strin
         const clip = S.clip('h', d);
         S.group({ clipPath: clip }, () => hairTexture(oL, oR, iL, iR, topC, hlC));
       }
-      S.path(d, S.stroke(ow * 0.75));
+      S.path(spec.scallop > 0 ? poly(outer, false) : curve(outer), S.stroke(ow * 0.85));
+      if (hairLevel <= 2) S.path(curve([...iL, hlC, ...iR.slice().reverse()]), S.stroke(ow * 0.35, { opacity: 0.7 }));
+      if (streak) {
+        const g = pk ? -pk : 1, x = cx + g * hwTemple * 0.3;
+        S.path(curve([[x - 1.6, spec.hl + 1.5], [x - 0.6 + g * 1.2, lerp(spec.hl, top - spec.vol, 0.55)], [x + g * 3.2, top - spec.vol * 0.9], [x + g * 6, top - spec.vol * 0.7], [x + 2 + g * 2, lerp(spec.hl, top - spec.vol, 0.5)], [x + 1.8, spec.hl + 1.5]], true), { fill: PAPER, clipPath: S.clip('hs', d) });
+      }
       if (spec.part !== null && spec.part !== undefined && !lo && spec.tex !== 'curl' && spec.tex !== 'crop') {
         const px = cx + pk * hwTemple * 0.42;
         S.path(curve([[px, spec.hl + 0.3], [px + pk * 0.5, lerp(spec.hl, top - spec.vol, 0.55)], [px + pk * 0.9, top - spec.vol * 0.85]]), S.stroke(S.w(0.5), { stroke: PAPER }));
@@ -1039,12 +1263,12 @@ export function engrave(p: PortraitPerson, f: FaceView, size: number, uid: strin
         const notch: Pt = [X(tw + 1.6 + o.lapel), gorgeY + (o.peak ? -2.6 : 0)];
         const lap: Pt[] = [[X(tw + 1.6), nb + 3], notch, [X(o.lapel * 0.45 + 1.4), vb - 2.5], [X(0.2), vb]];
         S.path(poly(lap), o.pat ? S.pat(o.pat, o.level) : S.tone(o.level, 'b'));
-        S.path(poly(lap), S.stroke(S.w(0.4)));
+        const seam = S.stroke(S.w(0.38), o.level >= 3 ? { stroke: PAPER, opacity: 0.55 } : {});
+        S.path(poly(lap), seam);
         // the collar of the jacket above the notch
         const col: Pt[] = [[X(tw + 0.4), nb - 5], [X(tw + 1.6 + o.lapel * (o.peak ? 0.55 : 0.75)), gorgeY - (o.peak ? 2.2 : 1.4)], [X(tw + 1.6), nb + 3]];
         S.path(poly(col), S.tone(o.level, 'b'));
-        S.path(poly(col), S.stroke(S.w(0.35)));
-        if (hi && o.lapel > 3) S.path(poly([[X(tw + 2.2), nb + 4.2], [X(0.8), vb - 1]], false), S.stroke(0.25, { stroke: PAPER, opacity: 0.6 }));
+        S.path(poly(col), seam);
       }
       if (!lo) S.dot(cx + 0.8, vb + 2.4, 0.75, { fill: INK });
       if (o.pocket) {
@@ -1399,8 +1623,8 @@ function resample(pts: Pt[], m: number): Pt[] {
 
 /** Someone the book knows only by name: an outline with a question mark. */
 function silhouette(p: PortraitPerson, size: number, uid: string): { defs: ReactElement[]; items: ReactElement[] } {
-  const lod: 0 | 1 | 2 = size >= 140 ? 2 : size >= 64 ? 1 : 0;
-  const S = new Plate(lod, 100 / size, uid);
+  const lod = lodOf(size);
+  const S = new Plate(lod, CROP[lod].w / size, uid);
   const r = (i: number) => hash(p.portraitSeed * 31 + i);
   const child = p.age < 14;
   S.path('M0 0H100V120H0Z', { fill: PAPER });
@@ -1418,63 +1642,53 @@ function silhouette(p: PortraitPerson, size: number, uid: string): { defs: React
 
 // ---------------------------------------------------------------- the component
 
-interface Props { p: PortraitPerson; size?: number; x?: number; y?: number }
+/** `live`: the person is in front of the player, so there is no frame round them and no other room behind them. */
+interface Props { p: PortraitPerson; size?: number; x?: number; y?: number; live?: boolean }
 
-function PortraitImpl({ p, size = 64, x, y }: Props) {
+function PortraitImpl({ p, size = 64, x, y, live }: Props) {
   const uid = 'pt' + useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const known = p.intel > 0 && !!p.face;
-  const { defs, items } = known ? engrave(p, p.face!, size, uid) : silhouette(p, size, uid);
+  const c = CROP[lodOf(size)];
+  const { defs, items } = known ? engrave(p, p.face!, size, uid, live) : silhouette(p, size, uid);
   return (
-    <svg className="portrait" x={x} y={y} width={size} height={size * 1.2} viewBox="0 0 100 120" aria-hidden="true" style={{ filter: p.alive ? undefined : 'sepia(.45) contrast(.9)' }}>
+    <svg className="portrait" x={x} y={y} width={size} height={size * 1.2} viewBox={`${c.x} ${c.y} ${c.w} ${f1(c.w * 1.2)}`} aria-hidden="true" style={{ filter: p.alive ? undefined : 'sepia(.45) contrast(.9)' }}>
       {defs.length > 0 && <defs>{defs}</defs>}
       {items}
-      {!p.alive && <path d="M72 0L100 0L100 28Z" fill="var(--pt-ink)" opacity=".85" />}
+      {!p.alive && !(known && size >= 128) && <path d={`M${c.x + c.w * 0.72} ${c.y}h${f1(c.w * 0.28)}v${f1(c.w * 0.28)}Z`} fill="var(--pt-ink)" opacity=".85" />}
     </svg>
   );
 }
 
-const faceKey = (f?: FaceView) => (f ? `${f.year}|${f.style}|${f.dress}|${f.wear}|${f.marks.join(',')}|${f.g.join(',')}` : '');
+const faceKey = (f?: FaceView) => (f ? `${f.year}|${f.style}|${f.mood}|${f.frame}|${f.dress}|${f.wear}|${f.marks.join(',')}|${f.g.join(',')}` : '');
 export const Portrait = memo(PortraitImpl, (a, b) =>
-  a.size === b.size && a.x === b.x && a.y === b.y && a.p.portraitSeed === b.p.portraitSeed && a.p.sex === b.p.sex && a.p.age === b.p.age &&
+  a.size === b.size && a.live === b.live && a.x === b.x && a.y === b.y && a.p.portraitSeed === b.p.portraitSeed && a.p.sex === b.p.sex && a.p.age === b.p.age &&
   a.p.alive === b.p.alive && (a.p.intel > 0) === (b.p.intel > 0) && faceKey(a.p.face) === faceKey(b.p.face));
 
 // ---------------------------------------------------------------- the patterns, defined once for every portrait
 
-function Lines({ id, angle, gap, w, cross }: { id: string; angle: number; gap: number; w: number; cross?: boolean }) {
+function Lines({ id, angle, gap, w, tint = 0, solid, light }: { id: string; angle: number; gap: number; w: number; tint?: number; solid?: boolean; light?: boolean }) {
   return (
     <pattern id={id} width={gap} height={gap} patternUnits="userSpaceOnUse" patternTransform={`rotate(${angle})`}>
-      <line x1="0" y1={gap / 2} x2={gap} y2={gap / 2} stroke={INK} strokeWidth={w} />
-      {cross && <line x1={gap / 2} y1="0" x2={gap / 2} y2={gap} stroke={INK} strokeWidth={w * 0.85} />}
-    </pattern>
-  );
-}
-
-function Stipple({ id, gap, r }: { id: string; gap: number; r: number }) {
-  return (
-    <pattern id={id} width={gap} height={gap} patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
-      <circle cx={gap / 4} cy={gap / 4} r={r} fill={INK} />
-      <circle cx={(gap * 3) / 4} cy={(gap * 3) / 4} r={r} fill={INK} />
+      {(tint > 0 || solid) && <rect width={gap} height={gap} fill={solid ? mix(tint * 100) : INK} fillOpacity={solid ? 1 : tint} />}
+      {w > 0 && <line x1="0" y1={gap / 2} x2={gap} y2={gap / 2} stroke={light ? PAPER : INK} strokeWidth={w} strokeOpacity={light ? 0.3 : 0.75} />}
     </pattern>
   );
 }
 
 export function EngravingDefs() {
-  const sets: { k: Kind; angle: number; gap: number; w: number[]; cross?: boolean }[] = [
-    { k: 'a', angle: -52, gap: 1.6, w: [0.2, 0.34, 0.52, 0.76] },
-    { k: 'b', angle: 38, gap: 1.6, w: [0.2, 0.34, 0.52, 0.76] },
-    { k: 'x', angle: -45, gap: 1.7, w: [0.2, 0.3, 0.46, 0.68], cross: true },
-    { k: 'v', angle: 76, gap: 1.25, w: [0.18, 0.3, 0.46, 0.66] },
+  // Shadow (a, b) is a few lines over a thin wash. Cloth (x) and hair (v) are solid greys, with a grain in them.
+  const sets: { k: Kind; angle: number; gap: number; w: number[]; tint: number[]; solid?: boolean }[] = [
+    { k: 'a', angle: -52, gap: 1.5, w: [0.12, 0.18, 0.26, 0.4], tint: [0.05, 0.09, 0.16, 0.3] },
+    { k: 'b', angle: 38, gap: 1.5, w: [0.12, 0.18, 0.26, 0.4], tint: [0.05, 0.1, 0.18, 0.34] },
+    { k: 'x', angle: -48, gap: 1.3, w: [0.16, 0.22, 0.2, 0.16], tint: [0.1, 0.3, 0.64, 0.92], solid: true },
+    { k: 'v', angle: 76, gap: 1.3, w: [0, 0, 0, 0], tint: [0.1, 0.32, 0.66, 0.92], solid: true },
   ];
   const out: ReactElement[] = [];
   for (const s of sets) for (let i = 0; i < 4; i++) {
-    out.push(<Lines key={`${s.k}${i}`} id={`eng-${s.k}${i + 1}`} angle={s.angle} gap={s.gap} w={s.w[i]} cross={s.cross || (s.k === 'v' && i === 3)} />);
-    out.push(<Lines key={`${s.k}${i}c`} id={`eng-${s.k}${i + 1}c`} angle={s.angle} gap={s.gap * 2} w={s.w[i] * 1.9} cross={s.cross || (s.k === 'v' && i === 3)} />);
+    const light = s.k === 'x' && i >= 2;
+    out.push(<Lines key={`${s.k}${i}`} id={`eng-${s.k}${i + 1}`} angle={s.angle} gap={s.gap} w={s.w[i]} tint={s.tint[i]} solid={s.solid} light={light} />);
+    out.push(<Lines key={`${s.k}${i}c`} id={`eng-${s.k}${i + 1}c`} angle={s.angle} gap={s.gap * 2} w={s.solid ? 0 : s.w[i] * 1.8} tint={s.tint[i]} solid={s.solid} />);
   }
-  const dots = [0.16, 0.24, 0.32, 0.42];
-  dots.forEach((r, i) => {
-    out.push(<Stipple key={`s${i}`} id={`eng-s${i + 1}`} gap={1.45} r={r} />);
-    out.push(<Stipple key={`s${i}c`} id={`eng-s${i + 1}c`} gap={2.6} r={r * 1.75} />);
-  });
   return (
     <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">
       <defs>
@@ -1486,30 +1700,34 @@ export function EngravingDefs() {
           <stop offset="0.55" stopColor="#000" stopOpacity="0.7" />
           <stop offset="1" stopColor="#000" stopOpacity="0" />
         </radialGradient>
+        <pattern id="eng-news" width="1.5" height="1.5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <circle cx=".75" cy=".75" r=".34" fill={INK} fillOpacity=".34" />
+        </pattern>
         <pattern id="eng-pin" width="2.4" height="2.4" patternUnits="userSpaceOnUse">
-          <rect width="2.4" height="2.4" fill={INK} opacity=".82" />
+          <rect width="2.4" height="2.4" fill={mix(82)} />
           <line x1="1.2" y1="0" x2="1.2" y2="2.4" stroke={PAPER} strokeWidth=".2" opacity=".8" />
         </pattern>
         <pattern id="eng-stripe" width="2.6" height="2.6" patternUnits="userSpaceOnUse" patternTransform="rotate(40)">
-          <rect width="2.6" height="2.6" fill={INK} opacity=".78" />
+          <rect width="2.6" height="2.6" fill={mix(78)} />
           <line x1="0" y1="1.3" x2="2.6" y2="1.3" stroke={PAPER} strokeWidth=".6" />
         </pattern>
         <pattern id="eng-dots" width="2.2" height="2.2" patternUnits="userSpaceOnUse">
-          <rect width="2.2" height="2.2" fill={INK} opacity=".7" />
+          <rect width="2.2" height="2.2" fill={mix(70)} />
           <circle cx="0.55" cy="0.55" r=".38" fill={PAPER} />
           <circle cx="1.65" cy="1.65" r=".38" fill={PAPER} />
         </pattern>
         <pattern id="eng-check" width="2.4" height="2.4" patternUnits="userSpaceOnUse">
-          <rect width="2.4" height="2.4" fill={INK} opacity=".45" />
+          <rect width="2.4" height="2.4" fill={mix(45)} />
           <line x1="0" y1=".6" x2="2.4" y2=".6" stroke={INK} strokeWidth=".55" />
           <line x1=".6" y1="0" x2=".6" y2="2.4" stroke={INK} strokeWidth=".55" />
           <line x1="0" y1="1.8" x2="2.4" y2="1.8" stroke={PAPER} strokeWidth=".2" opacity=".6" />
         </pattern>
         <pattern id="eng-pstripe" width="4" height="4" patternUnits="userSpaceOnUse">
+          <rect width="4" height="4" fill={PAPER} />
           <rect width="4" height="2" fill={INK} opacity=".72" />
         </pattern>
         <pattern id="eng-knit" width="1.6" height="1.4" patternUnits="userSpaceOnUse">
-          <rect width="1.6" height="1.4" fill={INK} opacity=".3" />
+          <rect width="1.6" height="1.4" fill={mix(30)} />
           <path d="M0 .2L.8 1.2L1.6 .2" fill="none" stroke={INK} strokeWidth=".28" />
         </pattern>
       </defs>

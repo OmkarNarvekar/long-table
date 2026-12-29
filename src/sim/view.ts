@@ -4,7 +4,7 @@ import { ERA } from './data/eras';
 import { whoIn, whoInClip } from './who';
 import { eraKey } from './era';
 import { fmtDate, fmtLong, fmtMonth, MONTHS, dateOf, yearOf } from './calendar';
-import { faceOf, likeness } from './face';
+import { faceOf, frameOf, likeness, moodOf } from './face';
 import { TRAITS } from './data/traits';
 import { ployRows } from './schemers';
 import { careerRows } from './careerview';
@@ -98,14 +98,15 @@ export function deadRow(w: World, k: Killing, src?: Set<number>): DeadRow | unde
 export function ref(w: World, p: Person, src?: Set<number>, intel?: number): PersonRef {
   const lvl = intel ?? intelOn(w, p.id, src).level;
   const pl = w.people[w.player.charId];
+  const traits = lvl >= 1 ? p.traits.filter((t) => (TRAITS[t]?.group === 'earned' || lvl >= 2) && (lvl >= 3 || p.id === pl?.id || !!w.player.marks?.[`face${p.id}`] || !masked(p, t))) : [];
   return {
     id: p.id, name: nm(p), first: p.first, last: p.last, nick: p.nick, nickWhy: p.nickWhy, sex: p.sex, age: age(w, p), alive: isAlive(p),
     house: w.houses[p.houseId]?.name ?? p.last, houseId: p.houseId, rank: p.rank, role: roleLabel(p, w), intel: lvl,
     died: p.died !== undefined ? fmtDate(p.died) : undefined, heritage: p.heritage, standing: Math.round(p.standing),
-    portraitSeed: p.id * 7919 + p.born, traits: lvl >= 1 ? p.traits.filter((t) => (TRAITS[t]?.group === 'earned' || lvl >= 2) && (lvl >= 3 || p.id === pl?.id || !!w.player.marks?.[`face${p.id}`] || !masked(p, t))) : [],
+    portraitSeed: p.id * 7919 + p.born, traits,
     kin: pl && pl.id !== p.id ? kinLabel(w, pl, p) : undefined,
     tie: pl && pl.id !== p.id ? tieOf(w, pl.id, p.id) : undefined,
-    face: lvl > 0 ? faceOf(w, p) : undefined,
+    face: lvl > 0 ? { ...faceOf(w, p), ...moodOf(w, p, lvl, traits), frame: frameOf(w, p, lvl) } : undefined,
   };
 }
 

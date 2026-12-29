@@ -21,14 +21,18 @@ function hash(n: number) {
 function face(seed: number, o: Partial<FaceView> & { genes?: Partial<Record<string, number>> } = {}): FaceView {
   const g = GENES.map((_, i) => Math.round(((hash(seed * 131 + i * 17) + hash(seed * 71 + i * 3)) / 2) * 99));
   if (o.genes) for (const [k, v] of Object.entries(o.genes)) g[GI[k as keyof typeof GI]] = v!;
-  return { g, year: o.year ?? 1950, style: o.style ?? o.year ?? 1950, dress: o.dress ?? 'suit', wear: o.wear ?? 0, marks: o.marks ?? [] };
+  return { g, year: o.year ?? 1950, style: o.style ?? o.year ?? 1950, dress: o.dress ?? 'suit', wear: o.wear ?? 0, marks: o.marks ?? [], mood: o.mood, frame: o.frame };
 }
 
 interface Cell { p: PortraitPerson; cap: string }
 const cell = (seed: number, sex: 'm' | 'f', age: number, f: FaceView, cap: string, alive = true): Cell => ({ p: { portraitSeed: seed * 7919 + 13, sex, age, alive, intel: 2, face: f }, cap });
 
+// each picture is rendered on its own, so React gives them all the same ids: number them, or they share one clip path
+let drawn = 0;
+const draw = (e: ReactElement) => { const k = `n${drawn++}_`; return renderToStaticMarkup(e).replace(/id="pt/g, `id="${k}pt`).replace(/url\(#pt/g, `url(#${k}pt`); };
+
 function row(title: string, cells: Cell[], size: number): string {
-  const inner = cells.map((c) => `<figure>${renderToStaticMarkup(<Portrait p={c.p} size={size} /> as ReactElement)}<figcaption>${c.cap}</figcaption></figure>`).join('');
+  const inner = cells.map((c) => `<figure>${draw(<Portrait p={c.p} size={size} /> as ReactElement)}<figcaption>${c.cap}</figcaption></figure>`).join('');
   return `<section><h2>${title}</h2><div class="row">${inner}</div></section>`;
 }
 
@@ -57,6 +61,14 @@ sections.push(row('The law, the church, the yard', [
   cell(510, 'm', 41, face(510, { year: 1983, dress: 'prison', marks: ['inside', 'stubble', 'didtime'], wear: 8 }), '1983 inside'),
   cell(511, 'f', 36, face(511, { year: 1990, dress: 'prison', marks: ['inside'] }), '1990 inside'),
 ], 150));
+// the looks, on two people and at the size of a stamp
+const MOODS = ['calm', 'easy', 'warm', 'respect', 'wary', 'uneasy', 'afraid', 'contempt', 'hard', 'sly', 'haughty', 'angry', 'hate', 'grief'] as const;
+for (const [sex, size] of [['m', 150], ['f', 150], ['m', 46], ['f', 46]] as const) sections.push(row(`Looks, ${sex === 'm' ? 'a man' : 'a woman'}, ${size}`, MOODS.map((m) => cell(sex === 'm' ? 411 : 412, sex, 36, face(sex === 'm' ? 411 : 412, { year: 1948, dress: sex === 'm' ? 'suit' : 'lady', mood: m }), m)), size));
+// where the picture came from
+sections.push(row('Frames', (['mugshot', 'wedding', 'press', 'funeral'] as const).flatMap((fr, i) => [
+  cell(420 + i, 'm', 38, face(420 + i, { year: 1936, dress: 'suit', frame: fr, mood: 'hard' }), fr, fr !== 'funeral'),
+  cell(430 + i, 'f', 31, face(430 + i, { year: 1952, dress: 'plain', frame: fr }), fr, fr !== 'funeral'),
+]), 220));
 // one man through his life
 const life = [6, 12, 16, 22, 30, 40, 50, 60, 70, 82];
 sections.push(row('One man, 1902 to 1984', life.map((a) => cell(777, 'm', a, face(777, { year: 1902 + a, style: Math.round(1902 + a - Math.max(0, Math.min(28, (a - 32) * 0.55))), dress: a < 14 ? 'child' : a < 20 ? 'street' : a < 30 ? 'sport' : a < 45 ? 'suit' : 'boss', wear: a > 30 ? 4 : 0, marks: a >= 52 ? ['glasses'] : [] }), `${a} · ${1902 + a}`)), 130));
@@ -80,8 +92,8 @@ sections.push(row('Colouring', [0.04, 0.12, 0.22, 0.32, 0.45, 0.58, 0.7, 0.82, 0
 sections.push(row('Hairlines and greying', [0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9].map((h, i) => cell(800 + i, 'm', 30 + i * 8, face(800 + i, { year: 1960, style: 1950, dress: 'suit', genes: { hairline: Math.round(h * 99), grey: 40 } }), `hairline ${h}, ${30 + i * 8}`)), 130));
 // sizes
 const sizes = [220, 120, 92, 62, 46, 34];
-sections.push(`<section><h2>Sizes</h2><div class="row">${sizes.map((s) => `<figure>${renderToStaticMarkup(<Portrait p={cell(901, 'm', 45, face(901, { year: 1948, dress: 'boss', marks: ['glasses'] }), '').p} size={s} />)}<figcaption>${s}</figcaption></figure>`).join('')}${sizes.map((s) => `<figure>${renderToStaticMarkup(<Portrait p={cell(902, 'f', 33, face(902, { year: 1961, dress: 'lady', marks: ['pearls'] }), '').p} size={s} />)}<figcaption>${s}</figcaption></figure>`).join('')}</div></section>`);
-sections.push(`<section><h2>Unknown</h2><div class="row">${[34, 62, 150].map((s) => `<figure>${renderToStaticMarkup(<Portrait p={{ portraitSeed: 5, sex: 'm', age: 40, alive: true, intel: 0 }} size={s} />)}</figure>`).join('')}</div></section>`);
+sections.push(`<section><h2>Sizes</h2><div class="row">${sizes.map((s) => `<figure>${draw(<Portrait p={cell(901, 'm', 45, face(901, { year: 1948, dress: 'boss', marks: ['glasses'] }), '').p} size={s} />)}<figcaption>${s}</figcaption></figure>`).join('')}${sizes.map((s) => `<figure>${draw(<Portrait p={cell(902, 'f', 33, face(902, { year: 1961, dress: 'lady', marks: ['pearls'] }), '').p} size={s} />)}<figcaption>${s}</figcaption></figure>`).join('')}</div></section>`);
+sections.push(`<section><h2>Unknown</h2><div class="row">${[34, 62, 150].map((s) => `<figure>${draw(<Portrait p={{ portraitSeed: 5, sex: 'm', age: 40, alive: true, intel: 0 }} size={s} />)}</figure>`).join('')}</div></section>`);
 
 if (worldSeed !== undefined) {
   const { families } = await import('./galleryworld');

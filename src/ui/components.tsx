@@ -244,7 +244,52 @@ const groupName = (g: string) => ({ temperament: 'Temperament', code: 'Code', vi
 // ---------------------------------------------------------------- portraits
 
 import { Portrait } from './portrait';
+import type { Frame, Mood } from '../sim/face';
 export { Portrait, EngravingDefs };
+
+const LOOKS: Record<Mood, { at: string; rest: string }> = {
+  calm: { at: 'gives nothing away', rest: 'gives nothing away' },
+  easy: { at: 'is easy with you', rest: 'has an easy face' },
+  warm: { at: 'is glad to see you', rest: 'has a warm face' },
+  respect: { at: 'gives you full attention', rest: 'listens closely' },
+  wary: { at: 'is wary of you', rest: 'looks wary' },
+  uneasy: { at: 'is uneasy with you', rest: 'looks uneasy' },
+  afraid: { at: 'is afraid of you', rest: 'looks afraid' },
+  contempt: { at: 'looks down on you', rest: 'looks down on people' },
+  hard: { at: 'is hard with you', rest: 'has a hard face' },
+  sly: { at: 'is amused by you', rest: 'has a sly face' },
+  haughty: { at: 'looks past you', rest: 'has a proud face' },
+  angry: { at: 'is angry with you', rest: 'looks angry' },
+  hate: { at: 'hates the sight of you', rest: 'looks full of hate' },
+  grief: { at: 'is in mourning', rest: 'is in mourning' },
+};
+const FRAMES: Record<Frame, { what: string; why: string }> = {
+  mugshot: { what: 'A police photograph', why: 'You know this one mostly by the record, so the picture you have is the one the police took. Get to know them better and you will see them as their friends do.' },
+  wedding: { what: 'A wedding picture', why: 'Married within the last year. This is the picture on the piano.' },
+  press: { what: 'Cut from the newspaper', why: 'A public name, and you do not know them well. This is the picture the city sees. Get to know them better and you will have a truer one.' },
+  funeral: { what: 'The card from the funeral', why: 'Dead. The family had these printed, with a black edge.' },
+};
+
+/** The words under a portrait: how the person looks at the player. */
+export function LookLine({ p }: { p: PersonRef }) {
+  const m = p.face?.mood;
+  if (!m || !p.alive) return null;
+  const to = !!p.face?.toYou;
+  return (
+    <div className="small ink2 look-line">
+      {p.sex === 'f' ? 'She' : 'He'}{' '}
+      <Hover tip={<><h5>The look on a face</h5><div>{to
+        ? 'This is meant for you. The face follows what is felt about you: affection, respect, fear, trust and old injuries. Do a favour or give offence, and it changes.'
+        : 'This is only how the face sits at rest. It shows a feeling about you when there is one strong enough to show, and when you know the person well enough to read it.'}</div></>}>{to ? LOOKS[m].at : LOOKS[m].rest}</Hover>.
+    </div>
+  );
+}
+
+/** Where the picture came from, when nobody sat for it. */
+export function FrameLine({ p }: { p: PersonRef }) {
+  const f = p.face?.frame && FRAMES[p.face.frame];
+  return f ? <div className="small muted"><Hover tip={<><h5>{f.what}</h5><div>{f.why}</div></>}>{f.what}</Hover></div> : null;
+}
 import { EngravingDefs } from './portrait';
 
 /** Shared halftone patterns, defined once. */
