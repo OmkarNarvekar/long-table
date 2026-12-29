@@ -17,7 +17,7 @@ const me = (w: World): Person => w.people[w.player.charId];
 const lim = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
 
 /** Set at startup by connletters.ts: the month at the posts, and the morning after a raid. */
-export const connHooks: { monthly?: (c: Ctx, live: Venue[]) => void; raided?: (c: Ctx, v: Venue) => void } = {};
+export const connHooks: { monthly?: (c: Ctx, live: Venue[]) => void } = {};
 
 /** The connected guys at one place, and the post each has. */
 export type Stand = Post | 'pit';

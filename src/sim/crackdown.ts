@@ -4,7 +4,8 @@
 // it needs, the man on the task force who takes an envelope, the official everything depends on, the rival the target
 // feeds it, the alderman who cuts its budget. It ends when it has its scalps, when the will runs out, or when it has
 // been turned on somebody else.
-import { connHooks, frontHelp } from './connected';
+import { frontHelp } from './connected';
+import { afterRaid } from './places/raided';
 import { YEAR, yearOf } from './calendar';
 import type { Agency, Crackdown, CrackStance, Investigation, Outfit, Person, SeatKind, Venue, World } from './types';
 import { chron, has, isAlive, isInside, nid, P, remember, skill, type Ctx } from './world';
@@ -390,7 +391,7 @@ function raid(c: Ctx, cd: Crackdown, o: Outfit, open: Venue[], only?: Venue): st
   let seized = 0;
   for (const v of done) {
     v.closedUntil = Math.max(v.closedUntil ?? 0, w.day + Math.round(rng.int(60, 170) * frontHelp(w, v)));
-    connHooks.raided?.(c, v);
+    afterRaid(c, v);
     seized += v.stash; v.stash = 0;
     v.heat *= 0.4;
     const mgr = v.pit === undefined ? P(w, v.manager) : undefined;
