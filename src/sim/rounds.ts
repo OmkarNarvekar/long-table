@@ -4,6 +4,7 @@
 // It uses the same actions and the same hours as the buttons do, so it can never do more than a player could by hand,
 // and it only ever picks from a short list of safe ones: never a fight, a killing, an escape or a recruit.
 // It stops the clock, and hands the day back, for anything that is a decision.
+// What it does goes in its own log and not in the city's: on the right of the screen the whole of it is one line (`ROUNDS`).
 import { dateOf, MONTHS, yearOf } from './calendar';
 import { atWar } from './ops';
 import { approachActions, runApproach } from './approaches';
@@ -12,7 +13,8 @@ import { prisonActionsAuto } from './prison/play';
 import { meOf } from './prison/state';
 import { seatsOf } from './seats';
 import { numberWord } from './text';
-import { feel, hatred, isAlive, type Ctx } from './world';
+import type { Routine } from './paper';
+import { feel, hatred, isAlive, writing, type Ctx } from './world';
 import type { Person, RoundsEntry, RoundsFocus, RoundsState, RoundsTreat, World } from './types';
 
 export const FOCUS: { key: RoundsFocus; label: string; hint: string }[] = [
@@ -83,9 +85,6 @@ export function cmdRounds(w: World, cmd: RoundsCmd): boolean {
   }
   return true;
 }
-
-/** The player starts the clock again: whatever stopped it has been seen. */
-export function clearHalt(w: World) { if (w.player.rounds?.halt) w.player.rounds.halt = undefined; }
 
 // ---------------------------------------------------------------- a day of rounds
 
@@ -173,6 +172,8 @@ function chooseOne(c: Ctx, pl: Person, r: RoundsState): { t: Person; verb: strin
   return { t: top.p, ...o };
 }
 
+/** For this many days a riot, what he got in it and the lockdown after it are one piece of trouble, and the clock stops for it once. */
+const TROUBLE = 10;
 function stop(w: World, r: RoundsState, why: string) {
   r.halt = why;
   r.log.push({ d: w.day, stop: why });
@@ -187,28 +188,29 @@ export function doRounds(c: Ctx) {
   if (!pl || !isAlive(pl) || !pl.inside) return;
   const ins = pl.inside;
   // the things that are a decision are not the rounds' to make
-  if (r.health !== undefined && pl.health <= r.health - 8) { r.health = pl.health; stop(w, r, 'You were hurt. Somebody has made a point of you.'); return; }
-  r.health = pl.health;
-  const ps = w.prisons?.find((x) => x.key === ins.prison);
-  const my = meOf(ins);
+  const ps = w.prisons?.find((x) => x.key === ins.prison), my = meOf(ins);
+  const hurt = r.health !== undefined && pl.health <= r.health - 8, shut = (ps?.lock ?? 0) >= 2 && (r.lockSeen ?? 0) < 2;
+  const since = ps?.lastRiot === undefined ? Infinity : w.day - ps.lastRiot, riot = since <= 1 && r.riotSeen !== ps!.lastRiot;
+  r.health = pl.health; r.lockSeen = ps?.lock ?? 0;
+  if (riot) { r.riotSeen = ps!.lastRiot; stop(w, r, `There is a riot at ${prisonShort(ins.prison)}${hurt ? ', and you were hurt in it' : ''}.`); return; }
+  if (hurt) { stop(w, r, since <= 4 ? 'You were hurt in the riot.' : 'You were hurt. Somebody has made a point of you.'); return; }
+  if (shut && since > TROUBLE) { stop(w, r, 'The block is on lockdown.'); return; }
   // (while the yard is his to play, a threat comes as yard time and a storyline waits on the page, and neither stops the days)
-  // danger is a decision: word of a threat, the hole, the block shutting
+  // danger is a decision: word of a threat, the hole
   if (!w.player.pen && my.warned !== undefined && my.warned !== r.warnSeen) { r.warnSeen = my.warned; stop(w, r, 'Word has reached you that somebody means to hurt you. The rounds will not answer that for you.'); return; }
   if (!w.player.pen && my.card !== undefined && my.card !== r.cardSeen && (my.threads?.length ?? 0) > 0) { r.cardSeen = my.card; stop(w, r, 'Something on the block wants an answer from you.'); return; }
   if (my.hole && my.hole > w.day && r.holeSeen !== my.hole) { r.holeSeen = my.hole; stop(w, r, 'You are in the hole.'); return; }
-  if ((ps?.lock ?? 0) > (r.lockSeen ?? 0)) { r.lockSeen = ps?.lock; stop(w, r, 'The block is on lockdown.'); return; }
-  r.lockSeen = ps?.lock ?? 0;
-  if (ps?.lastRiot !== undefined && w.day - ps.lastRiot <= 1) { stop(w, r, `There is a riot at ${prisonShort(ins.prison)}.`); return; }
   if (!ins.pretrial && ins.parole !== undefined && w.day >= ins.parole && r.paroleSeen !== ins.parole) { r.paroleSeen = ins.parole; stop(w, r, 'The parole board will hear you now. Work on it yourself, or let the rounds try.'); return; }
 
   const entry: RoundsEntry = { d: w.day };
   const k = chooseOverall(c, pl, r);
-  if (k) { performPrisonAction(c, k, 0, true); entry.a = k; }
+  if (k) { writing('quiet', () => performPrisonAction(c, k, 0, true)); entry.a = k; }
   const pick = chooseOne(c, pl, r);
   if (pick && pl.inside) {
-    const res = runApproach(c, pick.verb, pick.opt, pick.t, 0);
+    const res = writing('quiet', () => runApproach(c, pick.verb, pick.opt, pick.t, 0));
     if (res.ok) { entry.p = { id: pick.t.id, k: `${pick.verb}:${pick.opt}` }; r.last[pick.t.id] = w.day; }
   }
+  if (pl.inside) entry.j = Math.round(pl.inside.juice);
   if (entry.a || entry.p) r.log.push(entry);
   if (r.log.length > 150) r.log.splice(0, r.log.length - 150);
 }
@@ -221,52 +223,106 @@ const ACT: Record<string, (job?: string) => string> = {
   word_out: () => 'Sent word out',
   parole: () => 'Worked on the parole board',
 };
-const WITH: Record<string, (n: string) => string> = {
-  'in_lean:cut': (n) => `Took a cut from ${n}`,
-  'in_lean:stare': (n) => `Let ${n} see you looking`,
-  'in_back:stand': (n) => `Stood with ${n}`,
-  'in_tier:cover': (n) => `Watched ${n}'s back`,
-  'in_tier:cards': (n) => `Played cards with ${n}`,
-  'in_aloof:distance': (n) => `Kept clear of ${n}`,
-  'in_pass:word': (n) => `Passed the time with ${n}`,
-  'in_share:table': (n) => `Gave ${n} a seat at your table`,
-  'in_share:smokes': (n) => `Gave ${n} a carton`,
+/** What he did with a man, or with several: the names come after it. */
+const WITH: Record<string, string> = {
+  'in_lean:cut': 'Took a cut from',
+  'in_lean:stare': 'Stared at',
+  'in_back:stand': 'Stood with',
+  'in_tier:cover': 'Looked out for',
+  'in_tier:cards': 'Played cards with',
+  'in_aloof:distance': 'Kept clear of',
+  'in_pass:word': 'Passed the time with',
+  'in_share:table': 'Shared a table with',
+  'in_share:smokes': 'Gave cigarettes to',
 };
+/** Each of them once, with how many there were, the commonest first. */
+const counted = <K,>(l: K[]) => { const n = new Map<K, number>(); for (const x of l) n.set(x, (n.get(x) ?? 0) + 1); return [...n].sort((a, b) => b[1] - a[1]); };
 const times = (n: number) => (n === 1 ? '' : n === 2 ? ' twice' : ` ${numberWord(n)} times`);
 const short = (d: number) => { const t = dateOf(d); return `${MONTHS[t.m].slice(0, 3)} ${t.d}`; };
 
 export interface RoundsLogLine { head: string; text: string }
 
+/** Men are called by their last names in there. Two of the same name are told apart. */
+function namer(l: (Person | undefined)[]): (p: Person | undefined) => string {
+  const n = new Map<string, number>();
+  for (const p of new Set(l)) if (p) n.set(p.last, (n.get(p.last) ?? 0) + 1);
+  return (p) => (!p ? 'a man' : (n.get(p.last) ?? 0) > 1 ? `${p.first} ${p.last}` : p.last);
+}
+/** "Scarpaci twice, Bascomb and Farrell". After three of them the rest are counted. */
+const listed = (l: string[]) => { const x = l.length > 4 ? [...l.slice(0, 3), `${numberWord(l.length - 3)} others`] : l; return x.length > 1 ? `${x.slice(0, -1).join(', ')} and ${x[x.length - 1]}` : x[0]; };
+/** Everything with men in it over some days. The same thing done with several is said once. */
+function withMen(es: RoundsEntry[], name: (id: number) => string): string[] {
+  const by = new Map<string, Map<number, number>>();
+  for (const { p } of es) if (p && WITH[p.k]) { const m = by.get(p.k) ?? new Map<number, number>(); by.set(p.k, m.set(p.id, (m.get(p.id) ?? 0) + 1)); }
+  return [...by].map(([k, m]) => `${WITH[k]} ${listed([...m].sort((a, b) => b[1] - a[1]).map(([id, n]) => `${name(id)}${times(n)}`))}`);
+}
+/** What some days came to, against the last one before them. */
+function cameTo(log: RoundsEntry[], es: RoundsEntry[]): string[] {
+  const j = (l: RoundsEntry[]) => l.filter((e) => e.j !== undefined).pop()?.j, to = j(es), from = j(log.slice(0, log.indexOf(es[0])));
+  return to === undefined || from === undefined || to === from ? [] : [`Juice ${to > from ? 'up' : 'down'} ${Math.abs(to - from)}`];
+}
 /** The last week day by day, and everything before that a week at a time. */
 export function roundsLog(w: World, job?: string): RoundsLogLine[] {
   const r = w.player.rounds;
   if (!r) return [];
-  const name = (id: number) => w.people[id]?.last ?? 'a man';
-  const lines: RoundsLogLine[] = [];
-  const recent = r.log.filter((e) => w.day - e.d < 7);
-  for (const e of recent.slice().reverse()) {
-    const bits: string[] = [];
-    if (e.stop) bits.push(e.stop);
-    if (e.a && ACT[e.a]) bits.push(`${ACT[e.a](job)}.`);
-    if (e.p && WITH[e.p.k]) bits.push(`${WITH[e.p.k](name(e.p.id))}.`);
-    if (bits.length) lines.push({ head: short(e.d), text: bits.join(' ') });
-  }
-  const older = r.log.filter((e) => w.day - e.d >= 7);
-  const weeks = new Map<number, RoundsEntry[]>();
-  for (const e of older) { const k = Math.floor(e.d / 7); let a = weeks.get(k); if (!a) weeks.set(k, (a = [])); a.push(e); }
-  for (const k of [...weeks.keys()].sort((a, b) => b - a).slice(0, 8)) {
-    const es = weeks.get(k)!;
-    const acts = new Map<string, number>();
-    const people = new Map<string, number>();
-    const stops: string[] = [];
-    for (const e of es) {
-      if (e.stop) stops.push(e.stop);
-      if (e.a && ACT[e.a]) acts.set(ACT[e.a](job), (acts.get(ACT[e.a](job)) ?? 0) + 1);
-      if (e.p && WITH[e.p.k]) { const t = WITH[e.p.k](name(e.p.id)); people.set(t, (people.get(t) ?? 0) + 1); }
-    }
-    const part = (m: Map<string, number>) => [...m].map(([t, n]) => `${t}${times(n)}`).join(', ');
-    const text = [part(acts), part(people), ...stops].filter(Boolean).join('. ');
-    if (text) lines.push({ head: `Week of ${short(Math.min(...es.map((e) => e.d)))}`, text: `${text}.` });
-  }
-  return lines;
+  const call = namer(r.log.map((e) => (e.p ? w.people[e.p.id] : undefined))), name = (id: number) => call(w.people[id]);
+  const when = new Map<string, RoundsEntry[]>();
+  for (const e of r.log) { const old = w.day - e.d >= 7, k = old ? `Week of ${short(e.d - (e.d % 7))}` : short(e.d); when.set(k, [...(when.get(k) ?? []), e]); }
+  const lines = [...when].map(([head, es]) => {
+    const acts = [...counted(es.flatMap((e) => (e.a && ACT[e.a] ? [ACT[e.a](job)] : [])))].map(([t, n], i) => `${i ? t[0].toLowerCase() + t.slice(1) : t}${times(n)}`).join(', ');
+    // (why the clock was stopped, without what he was told he could do about it)
+    const stops = es.flatMap((e) => (e.stop ? [e.stop.split(/(?<=[.!?]) /)[0].replace(/\.$/, '')] : []));
+    return { head, text: [...stops, acts, ...withMen(es, name), ...cameTo(r.log, es)].filter(Boolean).map((x) => `${x}.`).join(' ') };
+  }).filter((l) => l.text);
+  return lines.reverse();
 }
+
+// ---------------------------------------------------------------- the one line on the right of the screen
+
+const DOES: Record<string, (job?: string) => string> = {
+  yard: () => 'hold court in the yard',
+  job: (job) => `work the ${job ?? 'kitchen'}`,
+  word_out: () => 'send word out',
+  parole: () => 'work on the parole board',
+};
+const KEEPS: Record<string, (n: string) => string> = {
+  'in_lean:cut': (n) => `take a cut from ${n}`,
+  'in_lean:stare': (n) => `let ${n} see you looking`,
+  'in_back:stand': (n) => `stand with ${n}`,
+  'in_tier:cover': (n) => `look out for ${n}`,
+  'in_tier:cards': (n) => `play cards with ${n}`,
+  'in_aloof:distance': (n) => `keep clear of ${n}`,
+  'in_pass:word': (n) => `pass the time with ${n}`,
+  'in_share:table': (n) => `have ${n} at your table`,
+  'in_share:smokes': (n) => `keep ${n} in cigarettes`,
+};
+const often = (share: number) => (share >= 0.65 ? 'most days' : share >= 0.35 ? 'every other day' : share >= 0.12 ? 'some days' : 'now and then');
+
+/** A month of it in two or three sentences. They are worked out afresh once a week, so that they don't change under his eye. Only the juice
+ *  is today's. */
+export function roundsLine(w: World): string | undefined {
+  const r = w.player.rounds, pl = w.people[w.player.charId];
+  if (!r?.on || !pl?.inside) return undefined;
+  const upTo = w.day - (w.day % 7), done = r.log.filter((e) => !e.stop && w.day - e.d <= 35), month = done.filter((e) => e.d <= upTo && upTo - e.d < 28), days = month.length > 3 ? month : done;
+  if (!days.length) return 'They begin when the clock does.';
+  const out: string[] = [], acts = counted(days.flatMap((e) => (e.a && DOES[e.a] ? [e.a] : []))).slice(0, 2);
+  if (acts.length) out.push(`You ${acts.map(([a, n]) => `${DOES[a](pl.inside!.job)} ${often(n / days.length)}`).join(' and ')}.`);
+  const men = counted(days.flatMap((e) => (e.p && KEEPS[e.p.k] && w.people[e.p.id] ? [`${e.p.id}|${e.p.k}`] : [])));
+  const by = new Map<string, Person[]>(), had = new Set<string>();
+  for (const [x] of men) { const [id, k] = x.split('|'); if (had.has(id)) continue; had.add(id); by.set(k, [...(by.get(k) ?? []), w.people[Number(id)]]); }
+  const call = namer([...by.values()].flat()), names = (l: Person[]) => (l.length > 2 ? `${numberWord(l.length)} ${l.every((p) => p.sex === 'm') ? 'men' : l.every((p) => p.sex === 'f') ? 'women' : 'others'}` : l.map(call).join(' and '));
+  // (the two he does most, but always in the same order, or the sentence would turn round every other week)
+  const kept = Object.keys(KEEPS).filter((k) => [...by.keys()].slice(0, 2).includes(k)).map((k) => KEEPS[k](names(by.get(k)!)));
+  if (kept.length) out.push(`You ${kept.join(', and ')}.`);
+  const j = Math.round(pl.inside.juice), was = days.find((e) => e.j !== undefined)?.j;
+  out.push(`Juice ${j}${was !== undefined && was !== j ? `, ${j > was ? 'up' : 'down'} ${Math.abs(j - was)} in a month` : ''}.`);
+  return out.join(' ');
+}
+export const ROUNDS: Routine = {
+  key: 'rounds', label: 'Your rounds', page: { key: 'yard', at: ['time', 'yard-rounds'], label: 'Set your rounds' }, terms: { Juice: 'juice' },
+  tip: 'The days inside are being spent for you. Whatever the rounds do is summed up in this line, and kept day by day in their own log. When they stop the clock, the reason is at the top of this page. Turn them off, or tell them how to treat a man, at the Yard.',
+  line: roundsLine,
+  stop: (w) => w.player.rounds?.halt,
+  goOn: (w) => { if (w.player.rounds) w.player.rounds.halt = undefined; },
+  log: (w) => roundsLog(w, w.people[w.player.charId]?.inside?.job),
+};

@@ -15,7 +15,6 @@ function Rounds({ r, refresh }: { r: RoundsView; refresh: () => void }) {
   const set = async (c: Record<string, unknown>) => { await sim.command({ c: 'rounds', ...c } as never); refresh(); };
   return (
     <div className="rounds">
-      <div className="tab-label"><span>ROUNDS</span><span>{r.on ? 'on' : 'off'}</span></div>
       <p className="ink2 small">With the rounds on, each day the hours you have not spent are spent for you: one thing for yourself and one with one other man. It never fights, never goes over the wall, and hands the day back when something needs you: a letter, a hurt, a riot, the parole board, the gate.</p>
       {r.halt && <div className="fogged">{r.halt}</div>}
       <div className="actions" style={{ marginTop: 6 }}>
@@ -33,7 +32,7 @@ function Rounds({ r, refresh }: { r: RoundsView; refresh: () => void }) {
       <div className="tab-label"><span>HOW YOU TREAT THEM</span><span>treatment · priority</span></div>
       {r.people.map((x) => (
         <div key={x.ref.id} className="mem">
-          <span><PersonLink p={x.ref} /> <span className="muted small">{x.note}{x.custom ? '' : ', as it stands'}</span></span>
+          <span><PersonLink p={x.ref} /> <span className="muted small">{[x.note, x.custom ? '' : 'as it stands'].filter(Boolean).join(', ')}</span></span>
           <span>
             <select className="btn" value={x.treat} onChange={(e) => set({ who: x.ref.id, treat: e.target.value })} aria-label={`Treatment of ${x.ref.name}`}>
               {r.treats.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
@@ -226,7 +225,7 @@ export function YardScreen() {
             <dt>Since</dt><dd>{you.since}</dd>
             <dt>{you.pretrial ? 'Trial' : 'Out'}</dt><dd>{you.until}</dd>
             {you.parole && <><dt>Parole</dt><dd>{you.parole}</dd></>}
-            <dt>Juice</dt><dd><span className="juice"><i style={{ width: `${Math.min(100, you.juice)}%` }} /></span> {you.juice}</dd>
+            <dt><T k="juice">Juice</T></dt><dd><span className="juice"><i style={{ width: `${Math.min(100, you.juice)}%` }} /></span> {you.juice}</dd>
             {you.job && <><dt>Works</dt><dd>the {you.job}</dd></>}
           </dl>
         );

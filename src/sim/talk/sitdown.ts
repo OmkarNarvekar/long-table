@@ -44,7 +44,7 @@ export function placesFor(w: World, me: Person, x: Person): PlaceChoice[] {
     const d = PLACES[k];
     if (!d.fits(w, me, x)) continue;
     const cost = d.cost?.(w, me, x) ?? 0, hours = Math.max(1, d.hours - off);
-    const why = no ?? d.block?.(w, me, x) ?? (cost > me.wealth ? `You cannot spare $${cost.toLocaleString('en-US')}.` : hoursLeft(w) < hours ? noHours(hours) : undefined);
+    const why = no ?? d.block?.(w, me, x) ?? (cost > 0 && cost > me.wealth ? `You cannot spare $${cost.toLocaleString('en-US')}.` : hoursLeft(w) < hours ? noHours(hours) : undefined);
     out.push({ def: d, hours, cost, taste: Math.max(-2, Math.min(2, d.taste?.(w, x) ?? 0)), why });
   }
   return out;

@@ -21,7 +21,7 @@ npm run build      # writes dist/index.html
 npm run dev        # a live development server
 ```
 
-Keys: `space` pauses (on the night of a score it holds the clock, and `1` to `9` answer or pick a man), `1` to `5` set the speed, `H` `D` `B` `F` `C` `J` `S` `X` `W` `Y` `L` `N` `R` `K` open the screens.
+Keys: `space` pauses (on the night of a score it holds the clock, and `1` to `9` answer or pick a man), `1` to `5` set the speed, `H` `D` `B` `F` `C` `J` `S` `X` `W` `Y` `L` `N` `R` `K` open the screens. `P` goes to The Morning Paper, which is behind a button on a small screen.
 
 When the hundred years are up, on the first of January, 2020, the clock stops once and the last chapter opens: how the house
 stood, who sat in the chair, what the century cost it, what the city made of it. You can let the years run on after that: the

@@ -15,7 +15,7 @@ import { earnJuice, loseJuice } from '../prison/juice';
 import { sought } from '../prison/danger';
 import { meOf } from '../prison/state';
 import type { World } from '../types';
-import { chron, P, remember, type Ctx } from '../world';
+import { chron, P, remember, writing, type Ctx } from '../world';
 import { act as hourAct, finish as closeBooks, openHour, pass, playOut, send, SPOTS, undo } from './hour';
 import { deal, goalsNow, goalText, night, nightAct, playFix, startFix } from './fix';
 import { bossName, cap, carKey, grudge, inHole, makePen, muster, newKeeper, note, penOf, prisonOf, RIVALS, worst, youIn } from './kit';
@@ -155,7 +155,7 @@ function settleUp(c: Ctx, k: CrewKey, how: string): string {
 }
 function offer(c: Ctx, pen: Pen) {
   const g = pen.menu; if (!g.length) return;
-  if (pen.biz === 'auto') { startFix(c, g[0]); playFix(c); return; }
+  if (pen.biz === 'auto') { writing('quiet', () => { startFix(c, g[0]); playFix(c); }); return; }
   raise(c, 'pen_fix', { a: g[0], b: g[1] ?? '', c: g[2] ?? '' });
 }
 

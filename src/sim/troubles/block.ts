@@ -384,8 +384,8 @@ const shop: KindDef = {
   ],
   worse: (c, z) => {
     const v = z.venue!;
-    if (z.t.v === 0) { z.who.wealth = Math.max(0, z.who.wealth - price(c.w, 60)); return `${place(z)} has boards over the window now, and a sign on the boards that says it is open.`; }
-    if (z.t.v === 4) { z.who.wealth = Math.max(0, z.who.wealth - price(c.w, 80)); return `The man with the handkerchief came back to ${place(z)} a third time and took the till as well, with the drawer. He said good night.`; }
+    if (z.t.v === 0) { z.who.wealth = Math.max(0, z.who.wealth - price(c.w, 60)); return `${place(z)} has boards over the window now. There is a sign on the boards that says it is open.`; }
+    if (z.t.v === 4) { z.who.wealth = Math.max(0, z.who.wealth - price(c.w, 80)); return `The man with the handkerchief came back to ${place(z)} a third time. He took the till as well, with the drawer, and said good night.`; }
     if (z.t.v === 5) { z.who.wealth = Math.max(0, z.who.wealth - price(c.w, 60)); return `${place(z)} has tins in the window, and behind them more of the same tins.`; }
     if (z.t.v === 3) { if (v.owner !== undefined) moveSentiment(c.w, v.hood, v.owner, -3, 0.5); return `${z.who.first} ${z.who.last} paid the envelope on ${place(z)} out of the burial club money.`; }
     v.closedUntil = Math.max(v.closedUntil ?? 0, c.w.day + c.rng.int(45, 80));

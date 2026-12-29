@@ -505,7 +505,6 @@ export function summary(w: World, speed: number, paused: boolean): Summary {
     houseName: w.houses[w.player.houseId]?.name ?? '',
     pending: w.pending.map((d) => ({ ...d, text: rules.reads(w, d.text, d.kind), who: whoIn(w, d), cast: castOf(w, d, rules.reads(w, d.text, d.kind)) })),
     chronCount: w.chronicle.length,
-    lastEntries: visibleChronicle(w, { limit: 6 }),
     version,
     gameOver: !p || !isAlive(p),
     ending: w.ended ? { kind: w.ended.kind, shown: !!w.ended.shown, year: yearOf(w.ended.day) } : undefined,

@@ -93,7 +93,7 @@ function settle(c: Ctx, t: TableCall) {
   // before 1931 there is nobody to say that a ruling is a ruling
   const loose = yearOf(w.day) < 1931 && t.who === 'italian';
   if (ok && a && mine(w) === a && leads(w, a) && !w.player.auto) { raise(c, 'v2_ruling', { t: JSON.stringify({ ...t }), text }); }
-  else if (ok && a && a.boss !== undefined && ['greed', 'heat', 'border'].includes(t.issue) && (has(boss(w, a)!, 'proud') || loose) && rng.chance(loose ? 0.4 : 0.18)) { orgOf(w, a).outcast = t.who; note(w, `${cap(a.name)} were told by ${COMMUNITIES[t.who].label}, and ${a.name} said no. There is a chair against the wall now that nobody is to sit in.`, [boss(w, a)], 3, true, 'An empty chair'); }
+  else if (ok && a && a.boss !== undefined && ['greed', 'heat', 'border'].includes(t.issue) && (has(boss(w, a)!, 'proud') || loose) && rng.chance(loose ? 0.4 : 0.18)) { orgOf(w, a).outcast = t.who; note(w, `${cap(a.name)} were told by ${COMMUNITIES[t.who].label}, and ${a.name} said no. There is a chair against the wall now that nobody is to sit in.`, [boss(w, a)], 3, true, `${cap(a.name)} says no to ${COMMUNITIES[t.who].label}`); }
   else if (ok) EFFECT[t.issue](c, t, a);
   if (mine(w) && communityOf(mine(w)!.heritage) === t.who && !(ok && a && a === mine(w) && leads(w, a))) tell(c, `${cap(COMMUNITIES[t.who].label)} has spoken`, `${COMMUNITIES[t.who].custom} ${text} It was ${Math.round(n.yes)} for and ${Math.round(n.no)} against, by weight.`);
   else if (by && orgOf(w, by).tier === 1) note(w, `${cap(COMMUNITIES[t.who].label)} met about ${i.label.toLowerCase()}. ${text}`, [], 2);

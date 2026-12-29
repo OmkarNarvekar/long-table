@@ -25,6 +25,8 @@ import { age, isAlive, isInside, isJailed, P, remember, siblings, type Ctx } fro
 import type { Person } from '../sim/types';
 import { MORE_LINES } from '../sim/text';
 import { lint, report, type Slips } from './slips';
+import { Live } from '../sim/cards/live';
+import { V2_LETTERS } from '../sim/v2/letters';
 import { INSIDE_CARDS } from '../sim/cards/inside';
 import { audit, FEM, MASC, MEN, WOMEN } from './truth';
 
@@ -33,7 +35,9 @@ let bad = 0;
 const said = new Set<string>(), fail = (s: string) => { if (said.has(s)) return; said.add(s); bad++; console.log(`FAIL ${s}`); };
 if (mode === 'v2') installV2();
 const h = new SimHost(); h.newGame({ seed });
-const cards = director.names().map((n) => director.scene(n)).filter((s): s is Card => s instanceof Card && only.some((o) => s.id.startsWith(o)));
+// the second edition's letters (v2/letters/) and live cards. Its honest shops and its set pieces have checks of their own
+const own = new Set<unknown>(V2_LETTERS);
+const cards = director.names().map((n) => director.scene(n)).filter((s): s is Card => s instanceof Card && only.some((o) => s.id.startsWith(o)) && (mode !== 'v2' || own.has(s) || (s instanceof Live && s.id.startsWith('v2_'))));
 
 // ---------------------------------------------------------------- as written
 const lines = new Set([...readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../sim/text.ts'), 'utf8').matchAll(/^\s{4}([a-z_]+): /gm)].map((m) => m[1]));

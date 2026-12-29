@@ -8,6 +8,7 @@ import { Live, Notice } from '../cards/live';
 import type { Stage } from '../cards/stage';
 import { director } from '../director';
 import { V2_LETTERS } from './letters';
+import { paper } from '../paper';
 import type { CallCount } from '../viewtypes';
 import type { World } from '../types';
 import { above, teach, v2, zOf, perform, type Ctx, type Part } from './kit';
@@ -45,6 +46,10 @@ const second: Extension = {
   wire: () => {
     director.add(note, lesson);
     director.add(...V2_LETTERS);
+    paper.knows({
+      politics: { one: 'a turn in politics', many: 'turns in politics' },
+      cycle: { one: 'a change in the weather', many: 'changes in the weather' },
+    });
     for (const p of PARTS) { p.wire?.(); Object.assign(pages, p.pages); Object.assign(commands, p.commands); }
   },
   prepare: (o) => ({ ...o, lightPopulation: Math.max(o.lightPopulation ?? 0, 3300) }),

@@ -19,7 +19,7 @@ import { first, He, His, his as hisOf, nm } from './text';
 import { ANY_SHOP, BLOCK_KINDS } from './troubles/block';
 import { HOME_KINDS, wed } from './troubles/home';
 import { MORE_KINDS } from './troubles/more';
-import { CITY, civilian, CLERGY, free, GROWN, houseMoney, inLife, isYou, kinWord, money, pick, POLICE, price, titled, turfOf, type Found, type KindDef, type WayDef, type Z } from './troubles/kit';
+import { booked, CITY, civilian, CLERGY, free, GROWN, houseMoney, inLife, isYou, kinWord, money, pick, POLICE, price, titled, turfOf, type Found, type KindDef, type WayDef, type Z } from './troubles/kit';
 
 export const KINDS = Object.fromEntries([...HOME_KINDS, ...BLOCK_KINDS, ...MORE_KINDS].map((k) => [k.key, k])) as Record<TroubleKind, KindDef>;
 
@@ -93,6 +93,11 @@ export function troubleLine(w: World, t: Trouble, page?: Person): string {
 }
 /** The same in four or five words, for a list. */
 export function troubleTitle(w: World, t: Trouble): string { const z = zOf(w, t); return z ? def(t).title(z) : ''; }
+/** The same with his name in front: "Gino Costanzo: his accordion is gone". */
+export function troubleShort(w: World, t: Trouble): string {
+  const p = P(w, t.who);
+  return p ? `${p.first} ${p.last}: ${troubleTitle(w, t).replace(/^(An?|The|His|Her|Sick|Out|Owes|Burying|Running|Bricks|Two|Short|Nothing|No)\b/, (x) => x.toLowerCase())}` : '';
+}
 /** What he comes about: "his boy Paul", "the rent". */
 export function troubleTopic(w: World, t: Trouble): string { const z = zOf(w, t); return z ? def(t).topic(z) : ''; }
 /** As he tells it himself, on the doorstep or across a table; or as his wife does, when it is she who has come. */
@@ -220,8 +225,10 @@ function record(c: Ctx, z: Z, h: Person, what: string, d: WayDef) {
     `Nobody wrote it down. ${first(r)} could tell you the date.`, `${first(r)} has not been asked for anything yet.`,
     `${first(r)} sent round a ham. ${first(h)} sent back the string.`, `${first(r)} went to thank ${him(h)} in ${hisOf(r)} good coat.`,
   ]);
+  // (whoever has been named already is "him": "about work for his son Hyman. Rory gave him work")
+  const about = def(z.t).topic(z), did = bookWords(what, r), named = booked(z), again = !z.self && about.includes(named) && !about.includes(`${named}'s`);
   const text = rng.chance(0.5)
-    ? `${nm(r)} went to ${nm(h)} about ${def(z.t).topic(z)}. ${nm(h)} ${bookWords(what, r)}. ${tail}`
+    ? `${nm(r)} went to ${nm(h)} about ${about}. ${nm(h)} ${again ? did.replace(`${named}'s`, hisOf(z.about)).replace(named, him(z.about)) : did}. ${tail}`
     : `${nm(h)} ${whatDone(what, r)}. ${tail}`;
   chron(w, { kind: 'favour', people: [h.id, r.id], houses: [h.houseId, r.houseId], weight: 1, public: d.size !== 'large', text });
 }
@@ -422,7 +429,7 @@ function goingRound(c: Ctx) {
   t.next = w.day + rng.int(18, 30);   // he sits on it for a few weeks before he asks anybody
   t.due = Math.max(t.due, w.day + 21);
   const line = troubleLine(w, t);
-  chron(w, { kind: 'trouble', people: [p.id, ...(t.about !== undefined && t.about !== p.id ? [t.about] : [])], houses: [p.houseId, pl.houseId], weight: 1, public: false, text: pick([
+  chron(w, { kind: 'trouble', head: troubleShort(w, t), people: [p.id, ...(t.about !== undefined && t.about !== p.id ? [t.about] : [])], houses: [p.houseId, pl.houseId], weight: 1, public: false, text: pick([
     `Word about ${nm(p)} got as far as your kitchen. ${line}`,
     `They were talking about ${nm(p)} outside the church. ${line}`,
     `Somebody at the next table had it about ${nm(p)}. ${line}`,
@@ -595,7 +602,7 @@ export function troublesDaily(c: Ctx) {
       const text = def(t).worse(c, z);
       shutTrouble(w, t, 'bad');
       const near = z.who.houseId === w.player.houseId || t.heard === true;
-      if (near && text && !w.player.auto) chron(w, { kind: 'trouble', text, people: [z.who.id, ...(t.about !== undefined ? [t.about] : [])], houses: [z.who.houseId, ...(near ? [w.player.houseId] : [])], weight: 1, public: false });
+      if (near && text && !w.player.auto) chron(w, { kind: z.who.houseId === w.player.houseId ? 'life' : 'trouble', text, people: [z.who.id, ...(t.about !== undefined ? [t.about] : [])], houses: [z.who.houseId, ...(near ? [w.player.houseId] : [])], weight: 1, public: false });
       continue;
     }
     if (t.next !== undefined && t.next <= w.day && !isInside(w, z.who)) seek(c, t);

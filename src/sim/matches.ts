@@ -9,7 +9,7 @@ import { owedBy } from './favours';
 import { wedding } from './life';
 import { atWar } from './ops';
 import { claimVenue } from './street';
-import { first, He, he, him, his, nm } from './text';
+import { first, folk, He, he, him, his, nm } from './text';
 import type { Betrothal, MatchTerms, Outfit, Person, Venue, World } from './types';
 import { insideWhy } from './player';
 import { age, chron, feel, has, hatred, hoursLeft, houseMembers, isAlive, isAway, isInside, isLawman, kinLabel, nid, noHours, P, remember, spendHours, type Ctx } from './world';
@@ -182,7 +182,7 @@ export function agree(c: Ctx, k: Person, o: Person, t: MatchTerms): string {
   (w.matches ??= []).push(m);
   remember(w, e.id, pl.id, { kind: 'bond', act: 'made_the_match', w: 10 });
   if (wl.n < 0) remember(w, k.id, pl.id, { kind: 'wound', act: 'married_off', w: wl.n < -8 ? 16 : 9 });
-  chron(w, { kind: 'match', text: `${nm(k)} is promised to ${nm(o)}. ${t.cash > 0 ? `There is $${t.cash.toLocaleString()} going with it, and everybody has a different number.` : t.cash < 0 ? `The ${w.houses[o.houseId].name}s are paying for the privilege, which has been noticed.` : 'No money is changing hands, which has been noticed.'}`, people: [k.id, o.id, pl.id], houses: [pl.houseId, o.houseId], weight: 2, public: true });
+  chron(w, { kind: 'match', text: `${nm(k)} is promised to ${nm(o)}. ${t.cash > 0 ? `There is $${t.cash.toLocaleString()} going with it, and everybody has a different number.` : t.cash < 0 ? `The ${folk(w.houses[o.houseId].name)} are paying for the privilege, which has been noticed.` : 'No money is changing hands, which has been noticed.'}`, people: [k.id, o.id, pl.id], houses: [pl.houseId, o.houseId], weight: 2, public: true });
   const says = k.id === pl.id ? 'You have a suit to buy.'
     : wl.n < -8 ? `You told ${first(k)} at supper. ${He(k)} put ${his(k)} napkin on the plate, on top of the food, and went upstairs.`
       : wl.n < 0 ? `You told ${first(k)} at supper. ${He(k)} said, "If that's what you want," and passed the bread, and didn't eat any.`

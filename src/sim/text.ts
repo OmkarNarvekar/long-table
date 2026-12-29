@@ -12,7 +12,8 @@ export const monthYear = (day: number) => { const t = dateOf(day); return `${MON
 export const yearOfDay = (day: number) => dateOf(day).y;
 
 /** "a" or "an", by the sound of the next word: an agent, an official, a clerk. */
-export const an = (word: string): string => (/^[aeiou]/i.test(word) ? 'an' : 'a');
+/** By the sound of it: an apple, a union, an honest man. */
+export const an = (word: string): string => (/^(?:hour|honest|heir|(?!uni[^mn]|eu|one\b|us[eu])[aeiou])/i.test(word) ? 'an' : 'a');
 
 export function nm(p: Person | undefined): string {
   if (!p) return 'someone';
@@ -108,6 +109,8 @@ export function agree(text: string, p: Person | undefined): string {
 }
 /** An action or a hint written for anybody, on the page of somebody: {he} {him} {his} {theirs}, and {He} {His} to open a sentence. */
 export const whom = (s: string, p: Person) => (s.includes('{') ? s.replace(/\{(he|him|his|theirs|He|His)\}/g, (_m, k: string) => (k === 'he' ? he(p) : k === 'him' ? him(p) : k === 'his' ? his(p) : k === 'theirs' ? (p.sex === 'm' ? 'his' : 'hers') : k === 'He' ? He(p) : p.sex === 'm' ? 'His' : 'Her')) : s);
+/** A family by its name, all of them together: the Earlys, the Brookses. */
+export const folk = (last: string) => `${last}${/(s|x|z|ch|sh)$/i.test(last) ? 'es' : 's'}`;
 export const Cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 const MOMENTS = [
@@ -203,7 +206,7 @@ export function obituary(w: World, rng: Rng, p: Person, cause: string, note?: De
   const where = hoodName(w, p.hood);
   if (cause === 'war') return `${nm(p)} of ${where} was killed in the war, aged ${a}. ${rng.pick([`${His(p)} mother keeps the flag on the piano and dusts it before the saints.`, `${His(p)} name is on the plaque at the parish hall.`, `${He(p)} is buried overseas, among the men ${he(p)} served with, and a long way from a decent plate of macaroni.`])}`;
   const what = p.rank !== 'none' && p.outfitId !== null
-    ? rng.pick([`${He(p)} had been ${p.rank === 'boss' ? 'at the head of the table' : 'with the ' + (w.outfits[p.outfitId]?.name.replace(/^the /, '') ?? 'outfit')} for many years.`, `${He(p)} was ${roleLabel(p)} to the end, and never once missed a Sunday.`])
+    ? rng.pick([`${He(p)} had been ${p.rank === 'boss' ? 'at the head of the table' : 'with the ' + (w.outfits[p.outfitId]?.name.replace(/^the /, '') ?? 'outfit')} for many years.`, `${He(p)} was ${rankPhrase(w, p)} to the end, and never once missed a Sunday.`])
     : p.role === 'homemaker' ? `${He(p)} kept house on ${street(w, rng, p.hood)} for ${numberWord(Math.min(20, Math.max(2, Math.floor(a / 3))))} years.`
       : p.role === 'idle' ? `${He(p)} had been out of work, and was at the hiring hall by six every morning regardless.`
       : p.role === 'retired' || p.role === 'child' ? `${He(p)} lived on ${street(w, rng, p.hood)}.`

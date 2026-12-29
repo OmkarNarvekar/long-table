@@ -201,12 +201,12 @@ const nmOf = (p: Person) => `${p.first} ${p.last}`;
 
 // ---------------------------------------------------------------- somebody sick
 
-const ILLS: { what: string; says: (a: Person) => string }[] = [
-  { what: 'a fever that comes up every night at six', says: (a) => `has a fever that comes up every night at six, like a shift starting` },
-  { what: 'a cough that has gone down into the chest', says: (a) => `has a cough that has gone down into ${his(a)} chest, and sleeps sitting up in the kitchen chair` },
-  { what: 'a leg that will not heal', says: () => `has a leg that will not heal. The barber has looked at it, and so has the barber's mother` },
-  { what: 'a pain in the side', says: (a) => `has a pain in ${his(a)} side and has been telling everybody it was the clams. It has been nine days` },
-  { what: 'a heart that skips', says: (a) => `went grey on the stairs on Sunday and had to be carried up. The clinic listened to ${his(a)} heart for a minute and wrote something down` },
+const ILLS: { what: string; /** What is left of it, when he is over the worst. */ left: string; says: (a: Person) => string }[] = [
+  { what: 'a fever that comes up every night at six', left: 'a fever that still looks in at six', says: (a) => `has a fever that comes up every night at six, like a shift starting` },
+  { what: 'a cough that has gone down into the chest', left: 'a cough that never went', says: (a) => `has a cough that has gone down into ${his(a)} chest, and sleeps sitting up in the kitchen chair` },
+  { what: 'a leg that will not heal', left: 'a stick, for the leg', says: () => `has a leg that will not heal. The barber has looked at it, and so has the barber's mother` },
+  { what: 'a pain in the side', left: 'a pain that never went', says: (a) => `has a pain in ${his(a)} side and has been telling everybody it was the clams. It has been nine days` },
+  { what: 'a heart that skips', left: 'a heart that still skips', says: (a) => `went grey on the stairs on Sunday and had to be carried up. The clinic listened to ${his(a)} heart for a minute and wrote something down` },
 ];
 const ill = (z: Z) => pick(ILLS, z.t.v);
 const lives = (z: Z): boolean => z.about.died === undefined;
@@ -271,7 +271,7 @@ const sick: KindDef = {
   ],
   worse: (c, z) => {
     fail(c, z, 0.34);
-    return lives(z) ? `${z.about.first} ${z.about.last} got out of bed in the end, with ${ill(z).what} that never went. ${He(z.about)} gets as far as the corner now.` : `${z.about.first} ${z.about.last} died of ${ill(z).what}. The clinic had written "rest" on the paper.`;
+    return lives(z) ? `${z.about.first} ${z.about.last} got out of bed in the end, with ${ill(z).left}. ${He(z.about)} gets as far as the corner now.` : `${z.about.first} ${z.about.last} died of ${ill(z).what}. The clinic had written "rest" on the paper.`;
   },
 };
 /** The sickness wins, or leaves its mark. The player's own people are given better odds than the street. */
