@@ -18,6 +18,7 @@ import { era, isAlive, me, type Ctx, type Person, type World } from '../../kit';
 import { arrival, by, notIn } from '../../scenes/cast';
 import { pastOf } from '../../scenes/kit';
 import { Dies, Talk } from '../../scenes/results';
+import { unlike } from './woods';
 import { Ends, Gets, Keeps, Moves, Passes, Play, To, Uses, Vigil, type VigilAnswer } from '../kit';
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], dayName = (n: number) => DAYS[((n % 7) + 7) % 7];
@@ -92,7 +93,7 @@ export const NINEDAYS = new Vigil('ninedays', {
     slip: { label: 'The baker\'s slip', tip: 'Six hundred rolls, for five in the morning. It has been paid for in cash, and nobody has put down who by.' },
   },
   sets: (s) => {
-    s.x.doctor ??= arrival(s.c, { role: 'clerk', ages: [41, 58], sex: 'f' });
+    s.x.doctor ??= unlike(s.c, arrival(s.c, { role: 'clerk', ages: [41, 58], sex: 'f' }), s.x);
     s.x.nights = 0; s.x.d = s.rng.weighted([7, 8, 9], (n) => (n === 8 ? 5 : 3))!; s.x.blind = 'up'; if (s.x.bins === 'yes') s.x.through = 'yes';
     if (s.x.run === undefined && s.rng.chance(0.4)) s.x.floor = 'yes';   // it can be played without the story, and then it's as if he had asked, or hadn't
     s.x.bent = s.rng.pick(['settle', 'slip', 'sweep']);                  // what a sensible person would hold out for: there's more than one of those
@@ -119,7 +120,7 @@ export const NINEDAYS = new Vigil('ninedays', {
     dusk: {
       words: [
         [(s) => at(s) === 0, `Nobody has noticed, apart from the dogs. The bags have got as far as the hydrant, and {old.first}'s is still there with its bow on. {old.He} looks up the street, and down it, and pulls the blind to exactly where it was.\n\nCity Hall has said that it has no comment. For the men, that comes to {offer}.`],
-        [(s) => at(s) === 1, `Somebody has put out a sofa. It has taken people one day to see that whatever they put out tonight, nobody will ask them about it. There's a bath, and a stuffed owl, and a wedding dress in its box.\n\nThe evening paper has it on page eleven, over the tides. City Hall would pay {offer}.`],
+        [(s) => at(s) === 1, `Somebody has put out a sofa. It has taken people one day to see that whatever they put out tonight, nobody will ask them about it. There's a bath, and a stuffed owl, and a wedding dress in its box.\n\nThe evening paper has it on page twelve, over the tides. City Hall would pay {offer}.`],
         [(s) => at(s) === 2, `[ours:yes? {child}, who's yours, and {child.age},|{child.name}, from the next stoop, who's {child.age},] has a box of clothes pegs and a sign. They're a nickel each. You put one on your nose. {child.He} has counted the bags for you as well, for nothing. "There's forty-one {heaps} between here and the corner," {child.he} says, and {child.he} means the bags.\n\nCity Hall's at {offer}.`],
         [(s) => at(s) === 3, `You've had to shut the window. It's July, and there's no air in here, and there wasn't any out there. The bags are on the second step of the stoops. Two men stop to talk about it, and cross over to get away from it, and find that it's the same on that side.\n\n{pegs}. City Hall's at {offer}.`],
         [(s) => at(s) === 4, `They're on the sofa in a row, five of them, watching the street. A man in a very good suit is walking home down the middle of the road, because there isn't anywhere else, with his briefcase held over his head. A woman across the way says, "Mind the {heaps}." She says it quite kindly.\n\n{pegs}. City Hall's at {offer}.`],
@@ -152,7 +153,7 @@ export const NINEDAYS = new Vigil('ninedays', {
       words: `Somebody's coming up your back stairs, and stopping at every landing. It's {mayor.name}, the mayor. {mayor.He}'s got a handkerchief over {mayor.his} face, tied behind, and {mayor.he} leaves it there after {mayor.he} has sat down. It's like being held up by a person with very good manners.\n\nThe city could give somebody a contract, {mayor.he} says. All of it, every can in New Harrow, for ten years. Not today. On a Tuesday they'd laugh at {mayor.him}. By Friday they'd sign anything.`,
       says: { who: 'mayor', t: `So what I'm asking you to do is nothing. Could you do nothing until Friday?` }, who: 'mayor', mood: 'uneasy',
       answers: {
-        boot: { say: `Put the boot in front of {mayor.him}.`, hint: `{mayor.He} hasn't mentioned them. {mayor.He} might not have noticed.`, does: [new Moves('hall', 10), new Esteem('mayor', 'v2_nine_boot', 5)], ends: `{mayor.He} looks at it, and then through it. "What is it that they want?" {mayor.he} says. You tell {mayor.him}. {mayor.He} gets out a pencil and writes it down. Nobody had told {mayor.him}. There's a telephone number on the back of it, and {mayor.he} leaves you that half.` },
+        boot: { say: `Put the boot in front of {mayor.him}.`, hint: `{mayor.He} hasn't mentioned them. {mayor.He} might not have noticed.`, does: [new Moves('hall', 10), new Esteem('mayor', 'v2_nine_boot', 5)], ends: `{mayor.He} looks at it, and then through it. "What is it that they want?" {mayor.he} says. You tell {mayor.him}. {mayor.He} gets out a card and a pencil and writes it down. Nobody had told {mayor.him}. {mayor.He} tears the card, and leaves you the half with a telephone number on it.` },
         coffee: { say: `Give {mayor.him} a cup of coffee.`, hint: `{mayor.He}'d have to take that thing off to drink it.`, does: [new Gets('cloth'), yes('his')], ends: `{mayor.He} unties it, and puts it down by the sugar, and drinks with {mayor.his} eyes shut. {mayor.He} takes it that you've said yes. It isn't until you're washing up the cup that you see it's still there. It's linen. It has got {mayor.his} initials in the corner.` },
         nothing: { say: `"I can do nothing until Friday."`, hint: `You'd be as good as shaking hands on it.`, does: [yes('his'), new Moves('hall', 3), new Standing(1), new Esteem('mayor', 'v2_nine_nothing', 8)], ends: `You shake hands on it. Then {mayor.he} wipes {mayor.his} hand, and says that it isn't you. All the way down you can hear {mayor.him} trying not to breathe in.` },
         floor: { say: `"Seventy cents and the boots, and you can have them back tomorrow."`, if: 'floor:yes', hint: `It's what they'd really take. You're the only one who ever asked them.`, does: [yes('asked'), new Moves('hall', 8), (q) => (q as Play).note(`On the second day {mayor.name} could have had it finished for seventy cents, and asked you to wait.`, q.p('mayor')?.id)], ends: `{mayor.He} thinks about it for so long that the handkerchief stops going in and out. "If it's over tomorrow," {mayor.he} says, "then there wasn't anything the matter, was there?" {mayor.He}'d sooner have it on Friday, with a bit of a smell.` },
@@ -215,7 +216,7 @@ export const NINEDAYS = new Vigil('ninedays', {
     doctor: {
       at: 5, title: 'She walked here', noise: 'knock',
       words: [
-        ['through:yes', `The doctor walked here. There isn't another way now. Her name's {doctor.name}. Somebody has been doing the bins at her hospital all week, at night, and she'd like to thank whoever it is, and she isn't going to ask. That isn't why she's come. She's got thirty-one people in from these streets, all of them over seventy, and all of them with the same chest. There are eleven more in the corridor. She has to know how many beds to find.`],
+        ['through:yes', `The doctor walked here. There isn't another way now. Her name's {doctor.name}. Somebody has been doing the bins at her hospital all week, at night, and she'd like to thank whoever it is, and she isn't going to ask. That isn't why she's come. She's got thirty-one people in from these streets, all of them over seventy, and all of them with the same chest. There are nine more in the corridor. She has to know how many beds to find.`],
         ['!through:yes', `The doctor walked here. There isn't another way now. Her name's {doctor.name}, and she won't sit down, on account of what's on her skirt. She has two hundred and six beds, and six days of it in the yard behind the kitchens. "And what comes down from the theatre," she says. "I've been burning that myself." She thinks that they ought to have their dollar. That isn't what she's come about.`],
       ],
       says: { who: 'doctor', t: `I'm told that you're the one who can say what day.` }, who: 'doctor', mood: 'uneasy',
@@ -240,7 +241,7 @@ export const NINEDAYS = new Vigil('ninedays', {
           watch: { say: `They'll find a way through.`, hint: `They're used to it. They'd be some time.`, hard: true, sure: `The blind hasn't been up since Friday.`, does: [new Keeps('blind', 'gone'), new Moves('hall', 8), new Moves('street', -20), new Dies('old', 'a bad chest', undefined, { place: 'at home' }), new Name('honour', -8)], ends: `They do. It takes them until ten to twelve. You hear them come out again, across the way, and they come out at a walk.` },
         } : {
           drain: { say: `Go down, and put your arm in the drain.`, hint: `It's under the sofa, and you'd have to ask them to get off it.`, does: [new Moves('street', 18), new Health('you', -3), new Bond('child', 'v2_nine_drain', 6)], ends: `You get it as far as the shoulder. It's a wedding dress. It comes, and comes, and when the last of it's out the whole street goes down six inches with a noise that you can hear on the avenue, and somebody claps.` },
-          lend: { say: `Have the cellar families up, into your front room.`, hint: `There are eleven of them, and they've been living under it.`, does: [new Moves('street', 14), new Moves('hall', 4), new Name('generosity', 5)], ends: `They wipe their feet for some time. There's a grandmother, and a canary, and a boy who's never seen the street from above. He looks at it with his nose against the tape. "Which one's ours?" he says.` },
+          lend: { say: `Have the cellar families up, into your front room.`, hint: `There are seven of them, and they've been living under it.`, does: [new Moves('street', 14), new Moves('hall', 4), new Name('generosity', 5)], ends: `They wipe their feet for some time. There's a grandmother, and a canary, and a boy who's never seen the street from above. He looks at it with his nose against the tape. "Which one's ours?" he says.` },
           stay: { say: `Stay behind the glass.`, hint: `They can't be sure that it's you. It's only what it says on the wall.`, does: [new Moves('street', -14), new Moves('hall', 5)], ends: `Nobody shouts. After a bit they go in, one at a time, and the last of them shuts the front door so gently that you have to look to be sure.` },
         }),
       }),
@@ -329,7 +330,7 @@ export const NINEDAYS = new Vigil('ninedays', {
     gate: {
       title: 'Six hundred rolls',
       words: [
-        [(s) => (s as Play).has('slip'), `{steward} reads the slip twice, and turns it over in case there's any more on the back. He's been in strikes before. He knows who has their breakfast at five in the morning, and how many of them it takes to eat six hundred rolls. It's a policeman for every bag, he says. It'd be on your street first, with somebody there to film it.`],
+        [(s) => (s as Play).has('slip'), `{steward} reads the slip twice, and turns it over in case there's any more on the back. He's been in strikes before. He knows who has their breakfast at five in the morning, and how many of them it takes to eat six hundred rolls. It's six hundred policemen, he says. They'd be on your street first, with somebody there to film it.`],
         [(s) => !(s as Play).has('slip'), `{steward} listens to it standing up. You've got it from {child}, who's {child.age}, and sells pegs. He doesn't laugh. He's got [kid? a child of his own|a child in the next house] who knew that he'd be out of work before the yard did. It'd be on your street first, he says, with somebody there to film it.`],
       ],
       says: { who: 'steward', t: `So that's {ninebreak}. What do we do?` }, who: 'steward', mood: 'wary',
@@ -409,7 +410,7 @@ export const NINEDAYS = new Vigil('ninedays', {
       does: [new Standing(5), new Talk(6, -4), (s) => { if (s.x.split !== 'yes') s.x.offer = 'ten cents'; ripples(s as Play, 'contract'); }],
     },
     both: {
-      word: 'BOTH', good: true, home: 'Do the arithmetic', words: `They get their dollar, and their boots, and you get the ten years. {mayor.last} signs so hard that it's on the table underneath. Down at the gate they carry {steward} round on their shoulders, and he shouts your name, and they all shout it. It's about four in the morning when you find a pencil. The city pays you by the ton. You pay them by the hour. You do it twice, and it comes out the same.`,
+      word: 'BOTH', good: true, home: 'Do the arithmetic', words: `They get their dollar, with the boots to follow, and you get the ten years. {mayor.last} signs so hard that it's on the table underneath. Down at the gate they carry {steward} round on their shoulders, and he shouts your name, and they all shout it. It's about four in the morning when you find a pencil. The city pays you by the ton. You pay them by the hour. You do it twice, and it comes out the same.`,
       does: [new Bond('steward', 'v2_nine_dollar', 26), new Standing(6), new Name('cunning', 5), new Talk(9, 4), (s) => ripples(s as Play, 'both')],
     },
     late: {

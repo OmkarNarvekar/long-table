@@ -13,6 +13,8 @@ import type { Stage } from '../../../cards/stage';
 import type { Cast } from '../../../director';
 import { atOdds, Close, RING } from '../../../directors/close';
 import { Later, PersonPart } from '../../../directors/parts';
+import { FIRST } from '../../../data/names';
+import { isTaken } from '../../../data/realnames';
 import { marry } from '../../../gen';
 import { age, hatred, type Ctx } from '../../../world';
 import { ensureEras } from '../../../eras';
@@ -37,9 +39,15 @@ export const GUESTS = {
   tree: new PersonPart({ life: true, age: [28, 76], also: (p, { w }, so) => big(w, p) && ranking(p) && !same(p, me(w)) && !['first', 'host', 'old'].some((k) => same(p, w.people[Number(so[k])])), better: (p) => (has(p, 'hotblooded') ? 30 : 1) * (has(p, 'proud') ? 4 : 1) }),
 } as const;
 /** The state police sergeant at Alder Falls, and his wife, who buys her meat where everybody does. */
-export function couple(c: Ctx): Cast {
+/** Somebody who's new, and has no first name that anybody else in it answers to, or the player. The casting office sees to the ones it finds for itself. */
+export function unlike(c: Ctx, id: number, x: Cast): number {
+  const { people } = c.w, p = people[id], taken = new Set([me(c.w), ...Object.values(x).map((v) => people[Number(v)])].filter((q) => q && q.id !== id).map((q) => q.first)), names = FIRST[p.heritage][p.sex], from = names.indexOf(p.first) + 1;
+  if (taken.has(p.first)) p.first = [...names.slice(from), ...names.slice(0, from)].find((n) => !taken.has(n) && n !== p.last && !isTaken(n, p.last)) ?? p.first;
+  return id;
+}
+export function couple(c: Ctx, x: Cast): Cast {
   const him = arrival(c, { role: 'sergeant', heritage: 'anglo', ages: [40, 51], sex: 'm' }), her = arrival(c, { role: 'homemaker', heritage: 'anglo', ages: [38, 49], sex: 'f' }), { people, day } = c.w;
-  marry(c, people[him], people[her]); for (const id of [him, her]) people[id].away = { since: day, until: day + 420, why: 'lives upstate', where: 'Alder Falls' };
+  unlike(c, him, x); unlike(c, her, x); marry(c, people[him], people[her]); for (const id of [him, her]) people[id].away = { since: day, until: day + 420, why: 'lives upstate', where: 'Alder Falls' };
   return { sergeant: him, wife: her };
 }
 
@@ -76,7 +84,7 @@ const passed = (q: Stage) => { q.x.passed = String(q.x.place); };
 /** The ways that he can say who he is, wherever they've found him. */
 const caught = (name: string, wrong: string): Record<string, VigilAnswer> => ({
   name: { say: name, hint: `There's no law against lunch. They'd have you in the book, spelled right, for good.`, noise: 'page', does: [new Ends('name')] },
-  wrong: { say: wrong, hint: `{tree.He} wouldn't mind. {tree.He} isn't here to ask.`, if: isnt('treeAt', 'with'), noise: 'page', does: [new Ends('wrong')] },
+  wrong: { say: wrong, hint: `{tree.He} wouldn't mind, if {tree.he} hasn't used it already.`, if: isnt('treeAt', 'with'), noise: 'page', does: [new Ends('wrong')] },
 });
 const listed = (s: Stage) => { s.x.list = 'yes'; };
 /** How it ended for everybody he wasn't with, and for his coat. */
@@ -118,7 +126,7 @@ export const WOODS = new Vigil('woods', {
     labels: { label: 'Sixty labels', tip: 'Names, all of them, cut out of the linings of coats with a pair of nail scissors. Nobody else has got a list like it.' },
   },
   sets: (s) => {
-    const { x, w, rng } = s; if (x.sergeant === undefined) Object.assign(x, couple(s.c));
+    const { x, w, rng } = s; if (x.sergeant === undefined) Object.assign(x, couple(s.c, x));
     x.other = s.n('first'); x.place = 'house'; x.oldAt = 'house'; x.firstAt = 'barn'; x.treeAt = 'up'; x.coat = 'bed'; for (const k of ['ill', 'list', 'rang', 'chops', 'cut', 'read', 'pair', 'stayed']) x[k] = 'no';
     // by itself, as in the Back Room, it's sometimes somebody who had read the paper
     if (x.run === undefined) { x.boots ??= rng.chance(0.4) ? 'yes' : 'no'; x.car ??= x.boots; x.walked ??= rng.chance(0.4) ? 'yes' : 'no'; x.seat ??= rng.pick(['door', 'hat', 'no']); }
@@ -173,7 +181,7 @@ export const WOODS = new Vigil('woods', {
       answers: {
         hat: { say: `Find {old.first}'s hat.`, if: is('oldAt', 'house'), hint: `He won't go without it, and he'll go with whoever finds it.`, noise: 'shut', does: [new Keeps('oldAt', 'with'), new Bond('old', 'v2_woods_hat', 10), new Passes(), new To('bed')], ends: `It's at the bottom. He looks inside it first, and then he puts it on, in the glass, and gives you his arm.` },
         coat: { say: `Find your own coat.`, if: is('coat', 'bed'), hint: `Your tailor writes your name in them. You asked him to.`, noise: 'shut', does: [new Gets('coat'), new Keeps('coat', 'mine'), new Passes(), new To('bed')], ends: `The fifth one's yours. The third was mink.` },
-        labels: { say: `Take the nail scissors, and cut out the names.`, if: isnt('cut', 'yes'), hint: `All of them? You'd be here for an hour, and he'd be at the front door.`, does: [new Gets('labels'), new Keeps('cut', 'yes'), (s) => { if (s.x.coat === 'bed') { (s as Play).gets('coat'); s.x.coat = 'mine'; } (s as Play).pass(5); }, new To('fork')], ends: `Sixty tailors, and they all sew better than you'd like. You find your own on the way. By the end you've got a blister, and an envelope that you can hardly shut.` },
+        labels: { say: `Take the nail scissors, and cut out the names.`, if: isnt('cut', 'yes'), hint: `All of them? You'd be here for an hour, and he'd be at the front door.`, does: [(s) => { s.x.sewn = s.x.coat === 'bed' ? 'yes' : 'no'; }, new Gets('labels'), new Keeps('cut', 'yes'), (s) => { if (s.x.coat === 'bed') { (s as Play).gets('coat'); s.x.coat = 'mine'; } (s as Play).pass(5); }, new To('fork')], ends: `[sewn:yes? Sixty|Fifty-nine] tailors, and they all sew better than you'd like. [sewn:yes? You find your own on the way.|] By the end you've got a blister, and an envelope that you can hardly shut.` },
         down: { say: `Go down again.`, hint: `The house has a front and a back, and he's at the front.`, does: [new To('house')] },
       },
     },
@@ -250,7 +258,7 @@ export const WOODS = new Vigil('woods', {
       says: { who: 'sergeant', t: `I've sent down to the judge. I'll have a paper by four. You could save us both the wait.` }, who: 'sergeant', mood: 'calm',
       answers: {
         wait: { say: `"Then I'll have some pudding while you're waiting."`, hint: `He says that he's sent somebody. Which car did they go in?`, does: [new Passes(4), new To('last')], ends: `He looks at you through the glass, and you look at him. Then he laughs, once, down his nose, and it makes a patch on the pane. "It was worth a try," he says.` },
-        coats: { say: `Go up, and see to the coats before he gets it.`, if: isnt('cut', 'yes'), hint: `If there is a paper, there are fifty names on that bed. There's a pair of nail scissors.`, does: [new Gets('labels'), new Keeps('cut', 'yes'), (s) => { if (s.x.coat === 'bed') { (s as Play).gets('coat'); s.x.coat = 'mine'; } }, new Passes(5), new To('last')], ends: `It takes until the light goes, and it gives you a blister. Sixty tailors. There's one that's been darned by somebody's wife, and you do that one last.` },
+        coats: { say: `Go up, and see to the coats before he gets it.`, if: isnt('cut', 'yes'), hint: `If there is a paper, there are [coat:mine? fifty-nine|sixty] names on that bed. There's a pair of nail scissors.`, does: [(s) => { s.x.sewn = s.x.coat === 'bed' ? 'yes' : 'no'; }, new Gets('labels'), new Keeps('cut', 'yes'), (s) => { if (s.x.coat === 'bed') { (s as Play).gets('coat'); s.x.coat = 'mine'; } }, new Passes(5), new To('last')], ends: `It takes until the light goes, and it gives you a blister. [sewn:yes? Sixty|Fifty-nine] tailors. There's one that's been darned by somebody's wife, and you do that one last.` },
         out: { say: `Open the door, and give him your name.`, hint: `It'd be over. There's no law against lunch, and you'd have had it.`, noise: 'page', does: [new Ends('name')] },
         go: { say: `Go out by the back, while they're all up in the wood.`, hint: `It's a long way round from here to anywhere, and you'd be running like everybody else.`, does: [new Keeps('stayed', 'no'), (s) => walk(s as Play, 'brook')] },
       },
@@ -283,11 +291,12 @@ export const WOODS = new Vigil('woods', {
         first: { say: `"Are you coming?"`, if: is('firstAt', 'barn'), hint: `{first.He} doesn't like you, and {first.he} has two good arms.`, does: [new Keeps('firstAt', 'with'), (q) => (q as Play).comes(q.n('first')), new Passes()], ends: [['boots:yes', `{first.He} looks at your boots for longer than you'd like. "Sensible," {first.he} says, and comes.`], ['able:yes', `{first.He}'s already moving. {first.He} goes along the wall, not across the floor, and doesn't tread on anything. {first.He} has done this before, and it wasn't in a barn.`], `{first.He} takes hold of your sleeve. {first.He} doesn't let go of it until the trees.`] },
         cat: { say: `See what's moving in the hay.`, if: () => !s.seen('barn:cat'), hint: `It's either a rat or a man from Cleveland.`, spot: 'hay', does: [new Gets('cat'), new Moves('cold', -12), new Passes()], ends: `It's a grey cat, and she's furious. The collar says {wife.last}. She goes inside your jacket, turns round twice, and stays.` },
         rest: { say: [[withOld, `Sit {old.first} down in the straw.`], `Get into the hay, and lie still.`], hint: [[withOld, `It'd put some breath back into him. He'd talk.`], [at(9), `It's dry, and there's a tick on the door.`], `Three people have had the same idea. So will the police.`], does: [new Moves('breath', 24), new Moves('cold', -4), (q) => (q as Play).pass((q as Play).at >= 9 ? 3 : 1)], ends: [
-          [(q) => withOld(q) && !s.seen('barn:rest'), `"I hid in an icebox for two days, once," he says. "They went by it nine times. You know where they never looked? Where they'd been." He's quite pleased with the straw.`],
+          [(q) => withOld(q) && s.times('barn:rest') < 2, `"I hid in an icebox for two days, once," he says. "They went by it nine times. You know where they never looked? Where they'd been." He's quite pleased with the straw.`],
+          [(q) => withOld(q) && s.times('barn:rest') > 2, `He sleeps with his mouth open. You sit where you can see the door.`],
           [withOld, `He goes to sleep in the middle of a sentence about a horse. You put your hand in front of his mouth, twice, to see.`],
           [() => s.has('cat'), `The cat goes to sleep first. You lie there and listen to somebody's stomach, and it's yours.`], `You lie there with straw in your collar. Somebody near your feet is saying the rosary, very fast, and has lost count.`] },
         rug: { say: `Get down under a rug, in the back of one of the cars.`, if: at(18), hint: `They'll want to move them, and they've looked in here. You'd be going wherever they took you.`, spot: 'cars', noise: 'shut', does: [new Ends('cars')] },
-        house: go('house', `Back down to the house.`, `It's the one place that nobody's running to.`), wood: go('wood', `Up into the wood.`, `It's thick, and it goes a long way back. They'll think of that.`), field: go('field', `Along the hedge to the field.`, `It's open. There's one cow in it, and nothing else to stand behind.`),
+        house: go('house', `Back down to the house.`, `It's the one place that nobody's running to.`), wood: go('wood', `Up into the wood.`, `It's thick, and it goes a long way back. They'll think of that.`), field: go('field', `Along the hedge to the field.`, `It's open. There's one cow in it, and a low wall, and nothing else to stand behind.`),
       }),
     },
     brook: {
@@ -303,7 +312,7 @@ export const WOODS = new Vigil('woods', {
       ],
       who: (s) => (withOld(s) ? s.n('old') : withFirst(s) ? s.n('first') : undefined), mood: 'calm',
       answers: (s) => ({
-        still: { say: `Stand still in it.`, hint: `Nobody would look for you in there. You'd find out why.`, noise: 'water', does: [new Moves('near', -30), new Moves('cold', 9), new Moves('breath', -4), new Passes()], ends: [[() => s.seen('brook:still'), `A dog barks, a long way up, and somebody tells it to shut up, and it does. You move your toes, one after another. You've got nine.`], `Up on the bank a pair of boots goes by. You could count the nails. A leaf comes down, and goes round your leg, and goes on.`] },
+        still: { say: `Stand still in it.`, hint: `Nobody would look for you in there. You'd find out why.`, noise: 'water', does: [new Moves('near', -30), new Moves('cold', 9), new Moves('breath', -4), new Passes()], ends: [[() => s.times('brook:still') > 1, `A dog barks, a long way up, and somebody tells it to shut up, and it does. You move your toes, one after another. You've got nine.`], `Up on the bank a pair of boots goes by. You could count the nails. A leaf comes down, and goes round your leg, and goes on.`] },
         pin: { say: `Get the stickpin out of the hawthorn.`, if: () => !s.seen('brook:pin'), hint: `It's got thorns all round it. Somebody must have been going very fast.`, spot: 'pin', does: [new Gets('pin'), new Moves('cold', 5), new Passes()], ends: `It's four carats, on a gold stalk, and there's a bit of tie still on it. You put it in your hatband, and then you think, and put it in your sock.` },
         coat: { say: `Put your coat round {old.first}.`, needs: 'coat', if: withOld, hint: `He'd be better for it, and you'd be worse.`, does: [new Uses('coat'), new Keeps('coat', 'cut'), new Keeps('lean', 'yes'), new Moves('breath', 26), new Bond('old', 'v2_woods_coat', 20), new Passes()], ends: `He lets you do up the buttons. "It's got your name in it," he says. He gets a small knife out and sees to that himself.` },
         house: go('house', `Back up to the house.`, `There's a light on, and it's warm, and they know about it.`), wood: go('wood', `Up through the wood.`, `There's cover. There are people in it already, by the sound.`), rail: go('rail', `Down the water to the railway.`, `There's a halt for the milk. The train comes at twenty past four.`),
@@ -328,10 +337,10 @@ export const WOODS = new Vigil('woods', {
           { does: [new Moves('near', 34), new Passes()], ends: `There's a long tearing noise. {tree.He} hasn't moved, but the seat of {tree.his} trousers has, and somebody down the hill says, "Hello?"` },
         ] },
         rest: { say: `Let {old.first} sit on his log.`, if: withOld, hint: `Ten minutes. He'd tell you something, he always does.`, does: [new Moves('breath', 26), new Passes()], ends: [
-          [(q) => withFirst(q) && !s.seen('wood:rest'), `He pats the log, and {first.first} sits down next to him. "You were going to make a speech," {old.first} says. "Was I in it?" {first.first} looks at {first.his} shoes. "You were," {first.he} says.`],
-          [() => s.seen('wood:rest'), `He shuts his eyes and turns his face up to where the sun would be. "Don't tell them that I sat down," he says.`], `"I've been to a great many of these," he says. "Somebody's always made king of something. Then you look round for your coat."`] },
+          [(q) => withFirst(q) && s.times('wood:rest') < 2, `He pats the log, and {first.first} sits down next to him. "You were going to make a speech," {old.first} says. "Was I in it?" {first.first} looks at {first.his} shoes. "You were," {first.he} says.`],
+          [() => s.times('wood:rest') > 1, `He shuts his eyes and turns his face up to where the sun would be. "Don't tell them that I sat down," he says.`], `"I've been to a great many of these," he says. "Somebody's always made king of something. Then you look round for your coat."`] },
         pages: { say: `Ask {first.first} what's in {first.his} shoe.`, if: (q) => withFirst(q) && !(q as Play).seen('wood:pages'), hint: `{first.He} has stopped to empty it, and four sheets of paper have come out.`, noise: 'page', does: [new Gets('pages'), new Keeps('read', 'yes'), new Passes()], ends: [[withOld, `You read it standing up. It's a good speech. On page three it comes to {old.name}, and that part's in the past tense. {old.first} reads it over your arm, right to the end. "I was sorry to hear about it," he says.`], `You read it standing up. It's a good speech. On page three it comes to {old.name}, who was a great man and will be missed. As far as you know he's in the best of health.`] },
-        leaves: { say: `Lie down, and pull the leaves over.`, hint: `They're wet, and there are a great many of them.`, if: (q) => !withOld(q), does: [new Keeps('passed', 'wood'), new Moves('near', -26), new Moves('cold', 11), new Passes()], ends: [[() => s.seen('wood:leaves'), `You know the smell by now. A trouser leg stops by your ear, and there's a sound of water on leaves, and it isn't rain, and it goes on for some time.`], `Something with a lot of legs goes over your hand, about its business. You let it.`] },
+        leaves: { say: `Lie down, and pull the leaves over.`, hint: `They're wet, and there are a great many of them.`, if: (q) => !withOld(q), does: [new Keeps('passed', 'wood'), new Moves('near', -26), new Moves('cold', 11), new Passes()], ends: [[() => s.times('wood:leaves') > 1, `You know the smell by now. A trouser leg stops by your ear, and there's a sound of water on leaves, and it isn't rain, and it goes on for some time.`], `Something with a lot of legs goes over your hand, about its business. You let it.`] },
         barn: go('barn', `Down to the barn.`, `It's dry, whoever has been in it.`), brook: go('brook', `Down to the brook.`, `Water's cold, and nobody walks in it who doesn't have to.`), field: go('field', `Out into the field.`, `Beyond it there's a farmhouse, with smoke going up.`), lane: go('lane', `Through to the back lane.`, `[car:yes? It's where you left the car.|It goes somewhere. You can hear a truck.]`),
       }),
     },
@@ -370,7 +379,7 @@ export const WOODS = new Vigil('woods', {
     },
     kitchen: {
       words: [
-        [(q) => (q as Play).at >= 21, `It's dark outside the window. There are eleven paper masks on the table with the paint still wet, and four with nobody to wear them. There's a car turning in at the gate, and she knows the sound of it. "That'll be {sergeant.first}," she says. "He'll want his eggs."`],
+        [(q) => (q as Play).at >= 21, `It's dark outside the window. There are fourteen paper masks on the table with the paint still wet, and four with nobody to wear them. There's a car turning in at the gate, and she knows the sound of it. "That'll be {sergeant.first}," she says. "He'll want his eggs."`],
         [(q) => still2(q), `She has moved the lamp nearer. "He was a farmer when I married him," she says. "Then he found out that he liked finding things out." [catHome:yes? The cat's on the range, with her back to all of you.|There's an empty saucer by the range, with a clean edge.]`],
         [(q) => still(q) && withOld(q), `{old.first} has taken off his jacket and is drying the cups. Nobody asked him to. He holds each one up to the window, and you can see men going past in it, very small.`],
         [still, `The window's steamed up, and you've rubbed a hole in it. They've got somebody down from a haystack. He's shaking hands with all of them.`],
@@ -380,7 +389,7 @@ export const WOODS = new Vigil('woods', {
       answers: (s) => ({
         chops: { say: `"How did he come to be at the gate?"`, if: '!chops:yes', hint: `He's her husband. She'd know what he had for breakfast.`, does: [new Keeps('chops', 'yes'), new Passes()], ends: `"I went in for four chops," she says, "and there weren't any. There weren't any on the Friday, either. So he got to wondering who'd had them." She holds the mask away from her to look at it. "He does like a chop."` },
         ring: { say: `Use the telephone. Ring {dry.first}.`, if: (q) => q.there('dry') && q.x.rang !== 'yes' && (q as Play).at < 12, hint: `It's two hours by car, if {dry.he} starts now. The bill comes to this house.`, noise: 'phone', does: [new Keeps('rang', 'yes'), new Keeps('coming', (q) => q.at + 11), new Moves('near', 6), new Passes()], ends: `"Where are you?" says {dry.first}, who's got a cold. You say that you're in a policeman's kitchen. {dry.He} doesn't ask anything else. You can hear {dry.him} looking for {dry.his} keys.` },
-        coffee: { say: `Drink your coffee.`, hint: `It's warm in here, and nobody has looked for you in it.`, if: () => s.times('kitchen:coffee') < 2, does: [new Moves('breath', 14), new Passes(2)], ends: [[(q) => withOld(q) && !s.seen('kitchen:coffee'), `{old.first} asks her for the recipe for the cake, and writes it down. He's never boiled an egg in his life.`], [() => s.seen('kitchen:coffee'), `She fills it up again without asking. There's a photograph on the dresser of a thin young man with a pumpkin. "First prize," she says.`], `A line of men goes across the hill with sticks, poking at things. One of them goes in up to the waist. "That's the septic tank," she says.`] },
+        coffee: { say: `Drink your coffee.`, hint: `It's warm in here, and nobody has looked for you in it.`, if: () => s.times('kitchen:coffee') < 2, does: [new Moves('breath', 14), new Passes(2)], ends: [[(q) => withOld(q) && s.times('kitchen:coffee') < 2, `{old.first} asks her for the recipe for the cake, and writes it down. He's never boiled an egg in his life.`], [() => s.times('kitchen:coffee') > 1, `She fills it up again without asking. There's a photograph on the dresser of a thin young man with a pumpkin. "First prize," she says.`], `A line of men goes across the hill with sticks, poking at things. One of them goes in up to the waist. "That's the septic tank," she says.`] },
         mask: { say: `Take the brush, and do the whiskers.`, if: at(0, 20), once: true, hint: `They're for the school. They walk down through the village at half past four.`, does: [new Bond('wife', 'v2_woods_mask', 8), new Passes(2)], ends: `You do three cats and a pirate. There's measles, so there are four too many. "You've got a steady hand," she says. You've been told that before.` },
         wait: { say: `Sit by the range, and look at the clock.`, if: (q) => at(0, 20)(q) && s.seen('kitchen:mask') && s.times('kitchen:coffee') > 1, hint: `It's her husband's clock. It's four minutes fast, so that he's never late.`, does: [new Passes(3)], ends: `You must have shut your eyes. There's a blanket on your knees that wasn't there.` },
         walk: { say: [[(q) => withOld(q) || withFirst(q) || withTree(q), `Put the masks on, all of you, and walk down with the school.`], `Put a mask on, and walk down with the school.`], if: at(21), hint: `The road goes through the road block. So does the school.`, spot: 'masks', does: [new Ends('masks')] },
@@ -418,7 +427,7 @@ export const WOODS = new Vigil('woods', {
       who: (q) => (withFirst(q) ? q.n('first') : withOld(q) ? q.n('old') : undefined), mood: 'uneasy',
       answers: () => ({
         train: { say: `Get in with the milk.`, if: at(22), hint: `It gets to New Harrow at seven. Nobody has ever checked a ticket on it.`, spot: 'train', noise: 'engine', does: [new Ends('train')] },
-        wait: { say: `Sit down behind the cans, and wait.`, if: at(0, 21), hint: `It's a long time to look at milk, and the wind comes straight down the line.`, does: [new Moves('breath', 8), (q) => (q as Play).pass(LINE((q as Play).at + 1) === 'rail' && q.x.passed !== 'rail' ? 1 : 2)], ends: [[(q) => withFirst(q) && !(q as Play).seen('rail:wait'), `{first.first} sits down as well. You've each tried to have the other one ruined. It turns out that {first.he} plays the harmonica.`], [(q) => (q as Play).seen('rail:wait'), `You move round the cans as the wind does. There's a skin of ice on the bucket by the pump, and you watch it get to the other side.`], `A farm dog comes along the platform, and smells you, and each can, and you again. It goes home.`] },
+        wait: { say: `Sit down behind the cans, and wait.`, if: at(0, 21), hint: `It's a long time to look at milk, and the wind comes straight down the line.`, does: [new Moves('breath', 8), (q) => (q as Play).pass(LINE((q as Play).at + 1) === 'rail' && q.x.passed !== 'rail' ? 1 : 2)], ends: [[(q) => withFirst(q) && (q as Play).times('rail:wait') < 2, `{first.first} sits down as well. You've each tried to have the other one ruined. It turns out that {first.he} plays the harmonica.`], [(q) => (q as Play).times('rail:wait') > 1, `You move round the cans as the wind does. There's a skin of ice on the bucket by the pump, and you watch it get to the other side.`], `A farm dog comes along the platform, and smells you, and each can, and you again. It goes home.`] },
         brook: go('brook', `Back up the water.`, `You know what it's like in there.`), lane: go('lane', `Up the lane.`, `It's a hard hill, in those shoes.`),
       }),
     },
@@ -486,7 +495,7 @@ export const WOODS = new Vigil('woods', {
     offer: {
       at: [6, 21], if: (q) => withOld(q) && withFirst(q) && ['wood', 'brook', 'field', 'lane'].includes(String(q.x.place)) && (q as Play).g('breath') < 62, weight: 3,
       title: `Arithmetic`,
-      words: `{first.name} waits until {old.first} has stopped to do up a shoe. {first.He} takes you by the elbow, and turns you round, so that you've both got your backs to him.\n\n"Three of us won't get out of here," {first.he} says. "Two would. Put him behind that wall in his hat, and they'll find him in an hour, and give him cocoa. You know that I'm right."`,
+      words: `{first.name} waits until {old.first} has stopped to do up a shoe. {first.He} takes you by the elbow, and turns you round, so that you've both got your backs to him.\n\n"Three of us won't get out of here," {first.he} says. "Two would. Put him behind a wall in his hat, and they'll find him in an hour, and give him cocoa. You know that I'm right."`,
       who: 'first', mood: 'wary',
       answers: {
         no: { say: `"You go, then."`, hint: `{first.He}'d go. You'd be two, and it'd be the wrong two.`, does: [(q) => { q.x.firstAt = q.x.able === 'yes' ? 'gone' : 'caught'; (q as Play).leaves(q.n('first')); }, new Slight('first', 'v2_woods_go', 8), new Esteem('old', 'v2_woods_stayed', 14)], ends: [['able:yes', `{first.He} looks at you, and at the wall. {first.He} goes over it like somebody half {first.his} age. You never hear a sound from the other side. "Has {first.he} gone?" says {old.first}, doing up the other shoe. "Good. {first.He} breathes through {first.his} mouth."`], `{first.He} goes over the wall. You hear {first.him} for a long time. Then you hear a whistle, and then you don't hear {first.him}. {old.first} is doing up the other shoe.`] },
@@ -528,7 +537,7 @@ export const WOODS = new Vigil('woods', {
     heart: {
       at: [0, 24], now: true, again: true, if: (q) => withOld(q) && (q as Play).g('breath') <= 12 && !['house', 'kitchen'].includes(String(q.x.place)), noise: 'heart',
       title: `One moment`,
-      words: [[(q) => (q as Play).seen('heart:king'), `{old.first} says, "One moment," again. He sits down where he is. He has got his hat on his knees. This time he shuts his eyes, and he's listening to something, and it isn't you.\n\nThere's one doctor for eleven miles, and he's at the road block with the police.`], `{old.first} says, "One moment," and sits down where he is, on the ground, in his good trousers. He's the colour of the sky. He has got his hat on his knees, and he's holding it by the brim with both hands.\n\nThere's one doctor for eleven miles, and he's standing at the road block with the police, in case anybody falls over.`],
+      words: [[(q) => (q as Play).seen('heart:king'), `{old.first} says, "One moment," again. He sits down where he is. He has got his hat on his knees. This time he shuts his eyes, and he's listening to something, and it isn't you.\n\nThere's one doctor for ten miles, and he's at the road block with the police.`], `{old.first} says, "One moment," and sits down where he is, on the ground, in his good trousers. He's the colour of the sky. He has got his hat on his knees, and he's holding it by the brim with both hands.\n\nThere's one doctor for ten miles, and he's standing at the road block with the police, in case anybody falls over.`],
       who: 'old', mood: 'grief',
       answers: {
         carry: { say: `Get him on your back, and go down to the road.`, hint: `It's the only doctor there is. They'd write both of you down.`, does: [new Ends('carried')] },
@@ -546,11 +555,11 @@ export const WOODS = new Vigil('woods', {
       does: [brought, new Name('cunning', 8), new Tally(`You've still got the apple.`)] },
     away: { word: 'Over the hill', good: true, home: 'Turn the lamps on', words: [
       ['milk:yes', `He holds it up to the light, and he looks at you, and he looks at his truck. "It pulls to the left," he says, and gets down.\n\nYou go over the top with the lamps off and forty cans of milk in the back, all talking at once. It does pull to the left. By the time that you get to New Harrow there's butter in some of them.`],
-      [(s) => withOld(s) || withFirst(s) || withTree(s), `You go over the top with the lamps off, in low gear, with people lying on the floor in the back with their feet in each other's faces. Nobody says a word for eleven miles. Then somebody starts to laugh, and it goes all round the car, and nobody can stop.`],
+      [(s) => withOld(s) || withFirst(s) || withTree(s), `You go over the top with the lamps off, in low gear, with people lying on the floor in the back with their feet in each other's faces. Nobody says a word for fourteen miles. Then somebody starts to laugh, and it goes all round the car, and nobody can stop.`],
       `You go over the top with the lamps off, in low gear. There are three empty seats. In the mirror there's a line of torches going down the hill, and from here it's rather pretty. You drive for eleven miles before you turn the heater on.`],
       does: [(s) => { s.x.full = withOld(s) || withFirst(s) || withTree(s) ? 'yes' : 'no'; }, brought, new Name('cunning', 5), (s) => { if (s.x.full === 'yes') new Standing(6).run(s); }, (s) => (s as Play).mark(s.x.milk === 'yes' ? 'There\'s a milkman upstate with a diamond in his tie. He says that he found it in a hedge.' : s.x.full === 'yes' ? 'There are people alive who\'ll never forget the floor of that car.' : 'There was room for three.')] },
     cars: { word: 'Delivered', good: true, home: 'Shut the door quietly', words: [
-      [(s) => withOld(s) || withFirst(s), `At ten past five they come for the cars. They've got a list, and a boy for each. Yours sings. He's a careful driver, and he takes you down the hill, past the lamp and the table and the row of people with their hands in their armpits, and through the gates of the barracks, and parks.\n\nYou give him a minute. Then two rugs sit up and look at each other. It's eleven at night before you've walked to a bus.`],
+      [(s) => withOld(s) || withFirst(s), `At ten past five they come for the cars. They've got a list, and a boy for each. Yours sings. He's a careful driver, and he takes you down the hill, past the lamp and the table and the row of people with their hands in their armpits, and through the gates of the barracks, and parks.\n\nYou give him a minute. Then two rugs sit up and look at each other. It's midnight before you've walked to a bus.`],
       `At ten past five they come for the cars. They've got a list, and a boy for each. Yours sings. He's a careful driver, and he takes you down the hill, past the lamp and the table and the row of people with their hands in their armpits, and through the gates of the barracks, and parks.\n\nYou give him a minute. Then you get out on the other side, and wish good night to the man on the gate. He says mind how you go.`],
       does: [brought, new Name('cunning', 9), new Standing(3), new Tally(`They looked in every place at Alder Falls once.`)] },
     train: { word: 'The milk train', good: true, home: 'Get down', words: [
@@ -565,11 +574,11 @@ export const WOODS = new Vigil('woods', {
     lunch: { word: 'Second helping', good: true, home: 'Fold your napkin', words: [
       ['cook:yes', `He wants to know how you get the fat to go like that. You tell him something about butter. He writes it down, under sixty numbers and no names, and shakes your hand, and says that he's sorry about your afternoon.\n\nAt five you walk down the drive in the cook's hat, with the cook. He asks you if you've ever thought of doing it for a living.`],
       ['talked:yes', `It's dark when {old.first} gets to his wedding. {sergeant.name} has had pudding, and he has his chin on his hand. Twice somebody has come to the door with a lamp to ask him something, and he's told them to wait. "And did you ever see her again?" he says.\n\nIt's ten to five. He looks at his pencil. He's never taken the top off it. "I'd better go and see what they've got," he says.`],
-      ['past:yes', `You say good evening. He says good evening. You do your gloves up, on the top step, one button at a time, and he watches you do it, and there isn't anything that he's allowed to say. Sixty people ran, and he's got every one of their names.\n\n"I don't know what I'd have done," says {sergeant.name} to your back, "if you'd all just stayed in there."`],
-      ['fed:yes', `He eats it sitting down, with the plate on his knees. He eats it all, and then he looks at the plate. "I know that butcher," he says. "She went in for four chops, and there weren't any." He thinks about it, and you watch him get there. "Well, I'm damned," says {sergeant.name}.\n\nSixty people ran, and he's got their names. He gives you back the chair. "I don't know what I'd have done," he says, "if you'd all just stayed in there."`],
+      ['past:yes', `You say good evening. He says good evening. You do your gloves up, on the top step, one button at a time, and he watches you do it, and there isn't anything that he's allowed to say. Everybody else ran, and he's got every one of their names.\n\n"I don't know what I'd have done," says {sergeant.name} to your back, "if you'd all just stayed in there."`],
+      ['fed:yes', `He eats it sitting down, with the plate on his knees. He eats it all, and then he looks at the plate. "I know that butcher," he says. "She went in for four chops, and there weren't any." He thinks about it, and you watch him get there. "Well, I'm damned," says {sergeant.name}.\n\nEverybody else ran, and he's got their names. He gives you back the chair. "I don't know what I'd have done," he says, "if you'd all just stayed in there."`],
       [isnt('stayed', 'yes'), `You come in by the pantry, and it's nearly dark, and there's a place laid. {host.first} looks at your trousers and says nothing. {sergeant.name} has been on the porch since one, and he hasn't got a paper, and at ten to five he goes home for his eggs.\n\nThe pudding was plums. You have it with a rug round you, next to the stove.`],
-      `They were on the porch until ten to five, and nobody came with a paper. Sixty people ran, and he has got every one of their names. "I don't know what I'd have done," {sergeant.name} says to you from the step, "if you'd all just stayed in there."\n\nYou had two steaks, in the end. They were very good.`],
-      does: [(s) => { if (withOld(s)) { s.x.oldAt = 'home'; new Esteem('old', 'v2_woods_lunch', 14).run(s); } if (withFirst(s)) { s.x.firstAt = 'home'; new Owes('first', s.x.apron === 'yes' ? 'v2_woods_plates' : 'v2_woods_first', s.x.apron === 'yes' ? 20 : 30).run(s); } if (withTree(s)) { s.x.treeAt = 'home'; new Owes('tree', 'v2_woods_tree', 34).run(s); } s.x.coat = 'mine'; s.x.ate = 'yes'; }, settle, new Name('cunning', 6), (s) => (s as Play).mark(s.x.oldAt === 'home' ? '{old.name} asked for the end piece, and got it.' : 'Your shoes are cleaner than anybody else\'s.'), (s) => { if (s.x.apron === 'yes') (s as Play).mark('{first.name} washed a hundred and twenty plates, and broke two.'); }, (s) => { if (s.x.cut === 'yes') (s as Play).mark('You\'ve got sixty names in an envelope, and nobody else knows it.'); }] },
+      `They were on the porch until ten to five, and nobody came with a paper. Everybody else ran, and he has got every one of their names. "I don't know what I'd have done," {sergeant.name} says to you from the step, "if you'd all just stayed in there."\n\nYou had two steaks, in the end. They were very good.`],
+      does: [(s) => { if (withOld(s)) { s.x.oldAt = 'home'; new Esteem('old', 'v2_woods_lunch', 14).run(s); } if (withFirst(s)) { s.x.firstAt = 'home'; new Owes('first', s.x.apron === 'yes' ? 'v2_woods_plates' : 'v2_woods_first', s.x.apron === 'yes' ? 20 : 30).run(s); } if (withTree(s)) { s.x.treeAt = 'home'; new Owes('tree', 'v2_woods_tree', 34).run(s); } s.x.coat = 'mine'; s.x.ate = 'yes'; }, settle, new Name('cunning', 6), (s) => (s as Play).mark(s.x.oldAt === 'home' ? '{old.name} asked for the end piece, and got it.' : 'Your shoes are cleaner than anybody else\'s.'), (s) => { if (s.x.apron === 'yes') (s as Play).mark('{first.name} washed a hundred and twenty plates, and broke two.'); }, (s) => { if (s.x.cut === 'yes') (s as Play).mark('You\'ve got everybody\'s name in an envelope, and nobody else knows it.'); }] },
     name: { word: 'Spelled right', words: [
       ['stayed:yes', `He writes it down, and reads it back to you. "And what were you doing here?" he says. "Eating," you say. He looks at your plate, and he can't say that you weren't. He has sixty numbers in that book and one name.\n\nIt was perfectly legal. They'll have the rest of the names by dark, off the hill, and it'll be on the front page tomorrow with yours at the top. It won't ever come off.`],
       `He writes it down, and reads it back to you. "And what were you doing up there?" he says. "Eating," you say. He waits for the rest of it, and there isn't any. He says that in that case you'd better go home, and he gets somebody to drive you to the station with a blanket round you.\n\nIt was perfectly legal. It'll be on the front page tomorrow, with sixty others, and it won't ever come off.`],
@@ -578,7 +587,7 @@ export const WOODS = new Vigil('woods', {
       does: [(s) => { s.x.treeAt = 'caught'; s.x.lied = 'yes'; }, taken, new Heat(28), new Dread('tree', 'v2_woods_name', 18), new Tally(`A right name is legal. A wrong one's thirty days, or a fine, and you paid the fine.`)] },
     carried: { word: 'On your back', good: true, words: `He weighs nothing. He tells you to mind the wall. You come out on to the road with both hands full, and everybody stops talking, and a trooper takes his own coat off and puts it on the ground.\n\nThe doctor listens to him for some time. "Who brought him down?" he says. They want it for the book. You spell it for them.`,
       does: [(s) => { s.x.oldAt = 'saved'; if (withFirst(s)) { s.x.firstAt = 'home'; new Owes('first', 'v2_woods_first', 14).run(s); } if (withTree(s)) s.x.treeAt = 'home'; }, listed, settle, new Owes('old', 'v2_woods_back', 60), new Marker('old', 'life', 'half a mile, on your back'), new Heat(18), new Name('honour', 14), new Standing(5), new Tally(`{old.name} is alive.`), new Tally(`You're both on the list. His is the only name on it with "carried" written after it.`)] },
-    brook: { word: 'Twenty minutes', good: false, words: `He asks what time it is, and you tell him. He asks if it's stopped raining. It hasn't rained all day. After a while you see that he's put the hat on your knees, and not on his own.\n\nThey find you there with the lamp. They take their own hats off. Nobody asks you for your name until you've stood up.`,
+    brook: { word: 'Twenty minutes', good: false, words: `He asks what time it is, and you tell him. He asks if it's stopped raining. It hasn't rained all day. After a while you see that he's put the hat on your knees, and not on his own.\n\nThey find you there. They take their own hats off. Nobody asks you for your name until you've stood up.`,
       does: [(s) => { s.x.oldAt = 'dead'; if (withFirst(s)) s.x.firstAt = 'home'; if (withTree(s)) s.x.treeAt = 'home'; }, listed, settle, new Dies('old', 'a bad heart', undefined, { place: 'in the woods at Alder Falls' }), new Heat(12), new Name('honour', 10), new Tally(`{old.name} died with somebody next to him.`)] },
     torches: { word: 'Sixty-one', good: false, words: `First it's one torch and then it's six, and they're all looking at you. Somebody puts a blanket round you that smells of dog. You try to say your name, and your mouth won't do it, so they take your wallet out for you and copy it down.\n\n"That's sixty-one," somebody says. "Can we go home?"`,
       does: [taken, new Heat(20), new Health('you', -14), new Tally(`You were the last one that they found.`)] },
@@ -611,35 +620,35 @@ export const WOODS = new Vigil('woods', {
   leave: 'Somebody sensible plays the rest of it: they go to where the troopers have already looked, and then to wherever there\'s a kitchen.',
   tune: 'hush', gives: ['list', 'oldAt', 'firstAt', 'treeAt', 'ill', 'chops', 'rang', 'knows', 'seen', 'stayed', 'ate', 'lied', 'sold', 'cut', 'read', 'pair', 'apron', 'boy', 'sergeant', 'wife', 'other', 'dry'],
   memories: {
-    v2_woods_said: '{you} told {who} the truth on {who}\'s own back step, in {yr}, and it was about lunch.',
-    v2_woods_truth: '{you} wouldn\'t let {who} tell a lie down the telephone, in {yr}.',
-    v2_woods_chair: '{you} passed {who} a chair and a steak out of a window, in {yr}.',
-    v2_woods_past: '{you} walked out past {who} in {yr}, doing up {your} gloves.',
-    v2_woods_apron: '{you} gave {who} an apron in {yr}, on the day that {who} was going to be king.',
-    v2_woods_plates: '{who} did the washing up in {yr}, and nobody ever knew except {you}.',
-    v2_woods_blind: '{you} looked at {who} through a pantry window in {yr}, and pulled the blind down.',
-    v2_woods_go: '{who} did some arithmetic for {you} in the woods in {yr}, and was told to go, then.',
-    v2_woods_stayed: '{you} could have left {who} behind a wall in {yr}. {who} heard all of it.',
-    v2_woods_asked: '{you} made {who} say it to the old man\'s face, in {yr}.',
-    v2_woods_asked_him: '{you} asked {who} in {yr}, and didn\'t decide it for him.',
-    v2_woods_sums: '{who} and {you} put an old man behind a wall in {yr}, and agreed that it was only sense.',
-    v2_woods_car: '{you} told {who} to go back for the car, then, in {yr}.',
-    v2_woods_sat: '{you} sat on {who} in a wood in {yr}, until it passed.',
-    v2_woods_hat: '{you} went back for {who}\'s hat, at Alder Falls, in {yr}, with the police at the gate.',
-    v2_woods_ran: '{you} went out through the kitchen at Alder Falls in {yr}, and didn\'t look round for {who}.',
-    v2_woods_coat: '{you} took off {your} coat for {who}, standing in a brook, in {yr}.',
-    v2_woods_carried: '{you} made a chair out of hands for {who} in {yr}, and carried him in it.',
-    v2_woods_back: '{you} carried {who} half a mile to a doctor in {yr}, and was written down for it.',
-    v2_woods_left: '{you} left {who} sitting on the ground at Alder Falls in {yr}. It was a good coat.',
-    v2_woods_old: '{you} got {who} home from Alder Falls in {yr}, hat and all.',
-    v2_woods_first: '{you} got {who} out of the woods in {yr}, on the day that {who} was going to be king.',
-    v2_woods_tree: '{you} got {who} down out of a tree in {yr}, and has never mentioned it.',
-    v2_woods_sold: '{you} pushed {who} out in front of a trooper\'s torch in {yr}.',
-    v2_woods_name: '{you} told the state police in {yr} that {you} was {who}. {who} was standing there.',
-    v2_woods_lunch: '{you} sat down and finished lunch in {yr}, when everybody else ran.',
-    v2_woods_cat: '{you} came to {who}\'s back door in {yr} with the police after {you}, and the cat inside {your} jacket.',
-    v2_woods_steak: '{you} brought {who} a steak in {yr}, in a napkin. It had been hers in the first place.',
-    v2_woods_mask: '{you} painted three cats and a pirate at {who}\'s kitchen table, in {yr}.',
-    v2_woods_eggs: '{who} came home in {yr}, and {you} was in his kitchen. He went to wash his hands.',
+    v2_woods_said: '{who} told {you} the truth on {your} own back step, in {yr}, and it was about lunch.',
+    v2_woods_truth: '{who} wouldn\'t let {you} tell a lie down the telephone, in {yr}.',
+    v2_woods_chair: '{who} passed {you} a chair and a steak out of a window, in {yr}.',
+    v2_woods_past: '{who} walked out past {you} in {yr}, doing up {who}\'s gloves.',
+    v2_woods_apron: '{who} gave {you} an apron in {yr}, on the day that {you} was going to be king.',
+    v2_woods_plates: '{you} did the washing up in {yr}, and nobody ever knew except {who}.',
+    v2_woods_blind: '{who} looked at {you} through a pantry window in {yr}, and pulled the blind down.',
+    v2_woods_go: '{you} did some arithmetic for {who} in the woods in {yr}, and was told to go, then.',
+    v2_woods_stayed: '{who} could have left {you} behind a wall in {yr}. {you} heard all of it.',
+    v2_woods_asked: '{who} made {you} say it to the old man\'s face, in {yr}.',
+    v2_woods_asked_him: '{who} asked {you} in {yr}, and didn\'t decide it for him.',
+    v2_woods_sums: '{you} and {who} put an old man behind a wall in {yr}, and agreed that it was only sense.',
+    v2_woods_car: '{who} told {you} to go back for the car, then, in {yr}.',
+    v2_woods_sat: '{who} sat on {you} in a wood in {yr}, until it passed.',
+    v2_woods_hat: '{who} went back for {your} hat, at Alder Falls, in {yr}, with the police at the gate.',
+    v2_woods_ran: '{who} went out through the kitchen at Alder Falls in {yr}, and didn\'t look round for {you}.',
+    v2_woods_coat: '{who} took off {who}\'s coat for {you}, standing in a brook, in {yr}.',
+    v2_woods_carried: '{who} made a chair out of hands for {you} in {yr}, and carried him in it.',
+    v2_woods_back: '{who} carried {you} half a mile to a doctor in {yr}, and the police wrote it down.',
+    v2_woods_left: '{who} left {you} sitting on the ground at Alder Falls in {yr}. It was a good coat.',
+    v2_woods_old: '{who} got {you} home from Alder Falls in {yr}, hat and all.',
+    v2_woods_first: '{who} got {you} out of the woods in {yr}, on the day that {you} was going to be king.',
+    v2_woods_tree: '{who} got {you} down out of a tree in {yr}, and has never mentioned it.',
+    v2_woods_sold: '{who} pushed {you} out in front of a trooper\'s torch in {yr}.',
+    v2_woods_name: '{who} gave the state police {your} name in {yr}, with {you} standing there.',
+    v2_woods_lunch: '{who} sat down and finished lunch in {yr}, when everybody else ran.',
+    v2_woods_cat: '{who} came to {your} back door in {yr} with the police after {who}, and the cat inside {who}\'s jacket.',
+    v2_woods_steak: '{who} brought {you} a steak in {yr}, in a napkin. It had been hers in the first place.',
+    v2_woods_mask: '{who} painted three cats and a pirate at {your} kitchen table, in {yr}.',
+    v2_woods_eggs: '{you} came home in {yr}, and {who} was in his kitchen. He went to wash his hands.',
   },
 });
