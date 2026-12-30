@@ -263,7 +263,7 @@ export function petitionsFor(c: Ctx, o: Outfit, n: number): Petition[] {
       const v = rng.pick(vs);
       const holder = P(w, v.manager);
       const rival = rng.pick(m.filter((p) => p.id !== v.manager && p.capo !== holder?.capo && p.rank !== 'associate'));
-      if (!holder || !rival) return;
+      if (!holder || !rival || holder.id === o.boss) return;   // nobody asks the man at the head of the table for his own place
       return { kind: 'dispute', a: rival.id, b: holder.id, venue: v.id };
     },
     () => {   // a man wants permission to settle something
@@ -389,7 +389,7 @@ export function rulePetition(c: Ctx, o: Outfit, boss: Person, pet: Petition, yes
         const lack = missing(madeChecks(w, o, a));
         return `"Not yet," ${nm(boss)} said. ${He(boss)} did not say why. You knew: you are still short of ${lack.length > 1 ? lack.slice(0, -1).join(', ') + ' and ' + lack[lack.length - 1] : lack[0] ?? 'the right night'}.`;
       }
-      return booksOpen(w, o) ? `"Next year," ${mine ? 'you said, as you had' : `the boss said, as ${he(boss)} had`} said last year.` : `The books are closed. Everyone knows the books are closed. ${a.first} asked anyway.`;
+      return booksOpen(w, o) ? `"Next year," ${mine ? 'you said' : 'the boss said'}, the way it is always said.` : `The books are closed. Everyone knows the books are closed. ${a.first} asked anyway.`;
     }
     case 'loan': {
       const amt = pet.amount ?? 1000;
