@@ -9,6 +9,7 @@ import { onAir } from '../sim/v2/tape/kit';
 import { answersOf, byItself, choose, goHome, keeping, Opens, playOf } from '../sim/v2/vigils/kit';
 import { free, me, mine, v2, yearOf, type Ctx } from '../sim/v2/kit';
 import { ASKS } from '../sim/v2/annex/asks';
+import { LONG_STORIES } from '../sim/v2/annex/long';
 import { annexOf } from '../sim/v2/annex/state';
 import { VISIT } from '../sim/v2/annex/data/visit';
 import { asksFor } from '../sim/cards/say';
@@ -35,7 +36,7 @@ for (let n = 0; n < cities; n++) {
   if (only !== undefined && Number(only) !== n) continue;
   const h = cityIn(YEARS[n % YEARS.length], seed + n, PATHS[n % PATHS.length], HERITAGE[n % 3]);
   const start = h.w!, fresh = JSON.stringify({ ...start, idx: undefined });
-  const ours = [...SET_PIECES, ...ASKS].filter((s) => { if (process.env.STORY && s.id !== process.env.STORY) return false; const y = yearOf(start.day), [a, b] = s.def.years ?? [0, 9999]; return y >= a && y <= b; }); if (!ours.length) continue;
+  const ours = [...SET_PIECES, ...ASKS, ...LONG_STORIES].filter((s) => { if (process.env.STORY && s.id !== process.env.STORY) return false; const y = yearOf(start.day), [a, b] = s.def.years ?? [0, 9999]; return y >= a && y <= b; }); if (!ours.length) continue;
   const was = me(start), before = [was.id, was.rank, was.outfitId].join(), v2Before = JSON.stringify([start.v2?.scenes, start.v2?.annex]);
   for (let life = 0; life < lives; life++) {
     const now = me(h.w!); if (life % REUSE === 0 || !isAlive(now) || !free(h.w!, now) || [now.id, now.rank, now.outfitId].join() !== before) h.load(JSON.parse(fresh) as World);
@@ -87,7 +88,7 @@ for (let n = 0; n < cities; n++) {
     if (process.env.READ && life < Number(process.env.READ)) console.log(`\n######## city ${n} life ${life} (${me(w).first}, ${mine(w)?.name})\n${read.join('\n\n')}`);
   }
 }
-for (const s of [...SET_PIECES, ...ASKS, VISIT].filter((x) => (only === undefined && !process.env.STORY && !process.env.YEARS) || told.has(x.id))) for (const ch of Object.values(s.chapters)) { if (!seen[ch.id]) no(`${ch.id} was never told`); else for (const a of Object.keys(ch.own.answers)) if (!seen[`${ch.id}:${a}`]) no(`${ch.id}:${a} was never chosen (${seen[ch.id]} tellings)`); }
+for (const s of [...SET_PIECES, ...ASKS, ...LONG_STORIES, VISIT].filter((x) => (only === undefined && !process.env.STORY && !process.env.YEARS) || told.has(x.id))) for (const ch of Object.values(s.chapters)) { if (!seen[ch.id]) no(`${ch.id} was never told`); else for (const a of Object.keys(ch.own.answers)) if (!seen[`${ch.id}:${a}`]) no(`${ch.id}:${a} was never chosen (${seen[ch.id]} tellings)`); }
 console.log(`${cities * lives} lives, ${short} had nobody for it. ${Object.entries(ends).map(([k, v]) => `${k} ${v}`).join(', ')}`);
 if (process.env.ALL) console.log(Object.entries(seen).map(([k, v]) => `${k} ${v}`).join('\n'));
 void v2; bad += report(slips) as unknown as number || 0; process.exit(bad ? 1 : 0);
