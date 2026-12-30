@@ -763,16 +763,16 @@ const race: Arc = {
       const place = field.indexOf(p) + 1;
       const opts: TOpt[] = [
         { key: 'quiet', label: 'Keep working and say nothing', hint: 'The old man notices a man who doesn\'t beg. It is slow.', w: 3,
-          run: (c2) => { bump(t, 'marks', 2); shove(c2, t, 0, 3); go(c2, t, 'patron', [25, 50]); return 'You said nothing and did what you do. A man who doesn\'t ask might be given something. Might.'; } },
+          run: (c2) => { bump(t, 'marks', 2); shove(c2, t, 0, 3); go(c2, t, 'patron', [25, 50]); return ending(c2, 'race.quiet', ['You said nothing and did what you do. A man who doesn\'t ask might be given something. Might.', 'You kept your head down. When anybody said the word chair in front of you, you asked if they wanted to sit.', 'You said that you hadn\'t heard, and you said it so well that two people explained it to you.']); } },
         { key: 'loud', label: 'Put your name about', hint: 'Presence. A man who wants it and says so is either brave or a fool, and the club has a bet running on which.', w: 1,
           facts: { odds: pct(0.5 + (skill(p, 'presence') - 8) * 0.04), basis: `Presence ${skill(p, 'presence')}`, good: 'the table starts to say your name with the others', bad: 'you look like a man who is grasping' },
           run: (c2) => {
             const ok = dice(c2, pct(0.5 + (skill(p, 'presence') - 8) * 0.04));
             for (const r of rs) slight(c2.w, r, p, 'angled_for_chair', 5);
             shove(c2, t, 0, 3);
-            if (ok) { bump(t, 'marks', 5); go(c2, t, 'patron', [20, 40]); return 'You put it about, lightly, at three tables, and by Sunday your name was on the list the way a name gets on any list: somebody said it first. The others noticed who.'; }
+            if (ok) { bump(t, 'marks', 5); go(c2, t, 'patron', [20, 40]); return ending(c2, 'race.loud.won', ['You put it about, lightly, at three tables, and by Sunday your name was on the list the way a name gets on any list: somebody said it first. The others noticed who.', 'You told your barber, your butcher and a man who mends accordions. By Sunday it was being said at the table by people who thought they\'d had the idea.', 'You said it once, to the right bore, and he did the rest on foot.']); }
             bump(t, 'marks', -2); go(c2, t, 'patron', [20, 40]);
-            return 'You put it about and it came back to you as a joke. A man who wants a chair that bad, they said, ought to have been given a stool. The old man heard the joke too, and laughed at the right place.';
+            return ending(c2, 'race.loud.lost', ['You put it about and it came back to you as a joke. A man who wants a chair that bad, they said, ought to have been given a stool. The old man heard the joke too, and laughed at the right place.', 'You put it about that you were the man for it. What came back was that you\'d been seen measuring the room for curtains.', `You told four people that you wanted it. All four told ${first(r1)}, and he thanked each of them, and sent you a card for your birthday. It isn't your birthday.`]);
           } },
         { key: 'capo', label: capo ? `Ask ${first(capo)} to speak for you` : 'Ask your capo to speak for you', hint: capo ? `Your capo. He thinks ${loyalty(w, capo.id, p.id) >= 12 ? 'well' : 'something'} of you, and when he talks the table listens.` : 'You have no capo to ask.', w: 2,
           off: !capo || loyalty(w, capo.id, p.id) < 5, req: !capo ? 'No capo' : loyalty(w, capo.id, p.id) < 5 ? `${first(capo)} does not know you well enough` : undefined,
@@ -785,7 +785,9 @@ const race: Arc = {
       return {
         stamp: 'THE LADDER', art: 'table', me: true, title: 'A chair at the table',
         text: vary(t, 'w', [
-          `The old man has a capo's chair to give, and he hasn't said who gets it, and he's enjoying himself. A capo is a crew, a piece of the street and a place at the Sunday table, and every soldier who can count has been counting. Three names go round the club: yours, and ${names}. The men who count such things put you ${['first', 'second', 'third'][place - 1] ?? 'last'}.`,
+          `Somebody has carried the chair with arms out of the back room and put it at the end of the table, and it's been there since Thursday with nobody in it. Everybody walks round it. There's to be another capo. It's between you and ${names}, and the men who count such things put you ${['first', 'second', 'third'][place - 1] ?? 'last'}.`,
+          `"So who gets it?" your barber said, with the razor up, and he named you and ${names}. There's a capo's chair going, and he'd heard it before you had. He has you ${['first', 'second', 'third'][place - 1] ?? 'last'}, and he'd like to know if he ought to change his bet.`,
+          `The old man has a capo's chair to give, and he hasn't said who gets it, and he's enjoying himself. A capo is a crew, a piece of the street and a place at the Sunday table, and every soldier who can count has been counting. ${rs.length > 1 ? 'Three' : 'Two'} names go round the club: yours, and ${names}. The men who count such things put you ${['first', 'second', 'third'][place - 1] ?? 'last'}.`,
           `A chair is open, and for a week nobody has talked about anything else, not the ball game, not the weather, not the dead. ${names} ${rs.length > 1 ? 'are' : 'is'} said to want it. So, by now, do you. By the old man's likely reckoning you stand ${['first', 'second', 'third'][place - 1] ?? 'last'} of those who might get it.`,
         ]),
         opts,
@@ -809,10 +811,10 @@ const race: Arc = {
           },
         };
       });
-      opts.push({ key: 'alone', label: 'Ask nobody', hint: 'Your own name. No debts, no favours, no friends to thank.', w: 3, run: (c2) => { shove(c2, t, 1, 4); go(c2, t, 'move', [25, 50]); return 'You asked nobody. If you get it, you owe nobody. If you don\'t, nobody\'s sorry for you either, and you eat alone.'; } });
+      opts.push({ key: 'alone', label: 'Ask nobody', hint: 'Your own name. No debts, no favours, no friends to thank.', w: 3, run: (c2) => { shove(c2, t, 1, 4); go(c2, t, 'move', [25, 50]); return ending(c2, 'race.alone', ['You asked nobody. If you get it, you owe nobody. If you don\'t, nobody\'s sorry for you either, and you eat alone.', 'You decided that your name could walk in by itself. It has been seen standing in the hall.', `You asked nobody, and you saved ${money(gift)}. You've counted it twice since.`]); } });
       return {
         stamp: 'THE LADDER', art: 'envelope', me: true, title: 'Who will speak?',
-        text: `The old man decides, but he listens, mostly to whoever sits nearest the gravy. ${patron ? `${nm(patron)} speaks for you already.` : 'Nobody speaks for you yet.'} What the men beside him say about a soldier the week before a chair goes counts for more than anything the soldier ever did. ${high[0] ? `${nm(high[0].q)} is the one he listens to.` : ''}`,
+        text: `${vary(t, 'p', ['The old man decides, but he listens, mostly to whoever sits nearest the gravy.', 'It gets made up between the table and the car, and it\'s a short walk, and you\'re never the one who is taken along on it.', 'You could have a saint\'s record and a bishop\'s letter, and it would come down to what\'s said about you over the cheese.'])} ${patron ? `${nm(patron)} speaks for you already.` : 'Nobody speaks for you yet.'} What the men beside him say about a soldier the week before a chair goes counts for more than anything the soldier ever did. ${high[0] ? `${nm(high[0].q)} is the one he listens to.` : ''}`,
         opts,
       };
     }
@@ -821,14 +823,14 @@ const race: Arc = {
       const opts: TOpt[] = [
         { key: 'boss', label: 'Go to the old man yourself and say it plain', hint: 'Presence. A man who comes to the front door with it is hard to turn away.', w: 2,
           facts: { odds: pct(0.5 + (sp - 8) * 0.04), basis: `Presence ${sp}`, good: 'the old man sees who is straight with him', bad: 'you are the one who ran to him' },
-          run: (c2) => { if (dice(c2, pct(0.5 + (sp - 8) * 0.04))) { bump(t, 'marks', 4); { const bs = per(c2.w, o.boss); if (bs) esteem(c2.w, bs, p, 'came_to_him', 8); } go(c2, t, 'test', [20, 40]); return `You said it to his face, and he heard you out without moving, with a napkin tucked in his collar. When you finished he asked after your mother. It was the right question.`; } bump(t, 'marks', -3); go(c2, t, 'test', [20, 40]); return 'You said it plain, and he listened, and he said nothing. In the street afterward you couldn\'t tell if it helped. By Friday you could. It hadn\'t.'; } },
+          run: (c2) => { if (dice(c2, pct(0.5 + (sp - 8) * 0.04))) { bump(t, 'marks', 4); { const bs = per(c2.w, o.boss); if (bs) esteem(c2.w, bs, p, 'came_to_him', 8); } go(c2, t, 'test', [20, 40]); return `You said it to his face, and he heard you out without moving, with a napkin tucked in his collar. When you finished he asked after your mother. It was the right question.`; } bump(t, 'marks', -3); go(c2, t, 'test', [20, 40]); return ending(c2, 'race.boss.lost', ['You said it plain, and it was listened to, and nothing was said. In the street afterward you couldn\'t tell if it helped. By Friday you could. It hadn\'t.', `You'd come all that way, you were asked, to talk about ${first(r1)}? Did you know what they call people who do that? You do now.`]); } },
         { key: 'answer', label: `Start a quiet plot against ${first(r1)}`, hint: 'A scheme. It takes weeks, and it leaks. It is a long walk from a chair to a grave, but this is where the road starts.', w: 1,
           run: (c2) => { startScheme(c2, 'ruin', p, r1, 'the chair', { noRecruit: true }); bump(t, 'marks', 2); go(c2, t, 'test', [20, 40]); return `You began asking, quietly, where ${first(r1)} is weak: ${his(r1)} debts, ${his(r1)} wife's brother, ${his(r1)} mother's address. It is on the Threads page, with the others, until it is done or it is found out.`; } },
         { key: 'earn', label: 'Put it where it counts: bring in more than he does this month', hint: `It costs ${money(price(w, 400))} to look generous.`, w: 1,
           off: p.wealth < price(w, 400), req: p.wealth < price(w, 400) ? money(price(w, 400)) : undefined,
           run: (c2) => { p.wealth -= price(c2.w, 400); bump(t, 'marks', 3); bump(t, 'm1', -2); go(c2, t, 'test', [20, 40]); return `You put a good envelope on the table on the first of the month and a second one in the church box on the second. The old man likes a man who gives. He likes it better when somebody sees.`; } },
         { key: 'ride', label: 'Let it ride', hint: 'A man shouldn\'t answer every whisper. A man who answers none is said to deserve them.', w: 1,
-          run: (c2) => { bump(t, 'marks', -1); bump(t, 'm1', 2); go(c2, t, 'test', [20, 40]); return 'You let it ride. By the end of the month you couldn\'t say if that was dignity or the other thing, and neither could anybody else.'; } },
+          run: (c2) => { bump(t, 'marks', -1); bump(t, 'm1', 2); go(c2, t, 'test', [20, 40]); return ending(c2, 'race.ride', ['You let it ride. By the end of the month you couldn\'t say if that was dignity or the other thing, and neither could anybody else.', `You didn't answer. ${first(r1)} took it for good manners, and thanked you for it in front of people.`, 'You let it go by. It came back round the block and went by again, slower.']); } },
       ];
       return {
         stamp: 'THE LADDER', art: 'telephone', me: true, title: `${first(r1)} makes ${his(r1)} move`,
