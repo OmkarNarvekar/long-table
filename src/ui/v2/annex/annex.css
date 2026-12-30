@@ -12,8 +12,8 @@
 .ax-dust { fill: none; stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 2 2; }
 .ax-glow { fill: var(--brass); opacity: .22; }
 .ax-hit { fill: transparent; }
-.ax-name { font: 600 8px/1 var(--mono, monospace); text-anchor: middle; fill: var(--ink); text-transform: uppercase; }
-.ax-tiny { font: 600 5px/1 var(--mono, monospace); text-anchor: middle; fill: var(--ink-2); }
+.ax-name { font: 600 var(--f1)/1 var(--type); text-anchor: middle; fill: var(--ink); text-transform: uppercase; }
+.ax-tiny { font: 600 var(--f1)/1 var(--type); text-anchor: middle; fill: var(--ink-2); }
 .ax-o { cursor: help; }
 .ax-o:hover { color: var(--ink); }
 .ax-whose { text-align: center; font-style: italic; color: var(--ink-2); margin: 0 0 14px; }
