@@ -330,7 +330,7 @@ export const CLEANMAN = new Story('v2_cleanman', {
     moot: {
       stamp: 'THE MORNING PAPER', art: 'paper', mood: 'plain', size: 0.2,
       title: 'Four boxes',
-      words: `[boss? The city had a special prosecutor, for a while.|{boss.name} has died, and the city had a special prosecutor who'd been going to be very surprised.] There were some flowers in it, says the Clarion, and somebody's hat, and a good many people who sell coffee had been asked about their Mondays. It never came to anything. It's all been put into four boxes, and the boxes have been put into the basement of the courthouse, which floods.`,
+      words: `[boss? The city had a special prosecutor, for a while.|{boss.name} has died. It turns out that the city had a special prosecutor, who'd spent a good part of a year on {boss.him}.] There were some flowers in it, says the Clarion, and somebody's hat, and a good many people who sell coffee had been asked about their Mondays. It never came to anything. It's all been put into four boxes, and the boxes have been put into the basement of the courthouse, which floods.`,
       answers: { ok: { say: `Go and have a coffee.`, does: [new Learns('you', 'discretion', 0.5)], ends: `You look at who's bringing it to you. [cup? It's {cup}, as it always is.|It's somebody new.]` } },
     },
   },
