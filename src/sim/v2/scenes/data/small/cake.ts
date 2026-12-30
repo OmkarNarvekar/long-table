@@ -25,12 +25,13 @@ const HATES = 26;
 const apart = (w: World, p: Person, so: Cast, ...keys: string[]) => [me(w), ...keys.map((k) => P(w, Number(so[k] ?? -1)))].every((q) => q?.first !== p.first);
 const grown = (w: World, p: Person | undefined): p is Person => free(w, p) && age(w, p) >= 21 && p.id !== me(w).id && p.rank !== 'boss' && stranger(w, p) && p.first !== me(w).first;
 /** Whoever this one would like to bury, and could be asked to a party. */
-const hated = (w: World, p: Person) => [...ensureIndex(w).rm.get(p.id)?.values() ?? []].filter((r) => hatredOf(r) > HATES).map((r) => w.people[r.b]).filter((q) => grown(w, q) && age(w, q) < 62 && q.houseId !== p.houseId && q.first !== p.first && q.last !== p.last);
+const wouldBury = (w: World, p: Person, q: Person | undefined): q is Person => grown(w, q) && age(w, q) < 62 && q.houseId !== p.houseId && q.first !== p.first && q.last !== p.last;
+const hated = (w: World, p: Person) => [...ensureIndex(w).rm.get(p.id)?.values() ?? []].filter((r) => hatredOf(r) > HATES).map((r) => w.people[r.b]).filter((q) => wouldBury(w, p, q));
+const hates = (w: World, p: Person, q: Person) => { const r = ensureIndex(w).rm.get(p.id)?.get(q.id); return !!r && hatredOf(r) > HATES && wouldBury(w, p, q); };
 const everybody = (w: World) => [...ensureIndex(w).alive].map((id) => w.people[id]);
 const buries = (w: World, p: Person) => grown(w, p) && p.outfitId !== null && hated(w, p).length > 0;
-/** Very old, with a grown child who sees to things. */
-const sensible = (w: World, p: Person) => p.children.map((k) => P(w, k)).find((k): k is Person => free(w, k) && age(w, k) >= 28 && k.id !== me(w).id && k.first !== p.first && k.first !== me(w).first);
-const failing = (w: World, p: Person) => free(w, p) && age(w, p) >= 74 && stranger(w, p) && p.first !== me(w).first && !!sensible(w, p);
+/** A grown child who sees to things, and the very old one that the things are for. */
+const failing = (w: World, k: Person) => (free(w, k) && age(w, k) >= 28 && stranger(w, k) && k.first !== me(w).first ? [k.father, k.mother].map((id) => P(w, id)).find((p): p is Person => free(w, p) && age(w, p) >= 74 && stranger(w, p) && p.first !== me(w).first && p.first !== k.first) : undefined);
 /** The Thursday that's on the cake: next week's, whatever today is. */
 const thursday = (w: World) => { let d = w.day + 4; while (dateOf(d).wd !== 4) d++; return d; };
 
@@ -69,10 +70,10 @@ export const CAKE = new Story('v2_s_cake', {
   name: 'Whose cake is this?', about: 'It has come to your party with the wrong name on it, and a date.', small: true,
   years: [1920, 2019], rests: 50, first: 'box',
   cast: {
-    truth: new ReasonPart({ murder: ({ w }: Ctx) => (everybody(w).some((p) => buries(w, p)) ? 1.2 : 0), early: ({ w }: Ctx) => (everybody(w).some((p) => failing(w, p)) ? 1 : 0) }),
-    // whoever would like to bury somebody comes first, or else whoever would be sorry to
-    named: new PersonPart({ age: [21, 99], also: (p, { w }, so) => (so.truth === 'early' ? failing(w, p) : grown(w, p) && age(w, p) < 62 && everybody(w).some((q) => buries(w, q) && hated(w, q).includes(p))), better: (p, { w }, so) => (so.truth === 'early' ? 1 : (p.outfitId !== null && p.outfitId === mine(w)?.id ? 40 : 1) * (p.id === me(w).capo ? 3 : 1) * (p.outfitId !== null && everybody(w).some((q) => q.outfitId === p.outfitId && buries(w, q) && hated(w, q).includes(p)) ? 8 : 1)) }),
-    buyer: new PersonPart({ age: [21, 80], also: (p, { w }, so) => { const n = P(w, Number(so.named)); return !!n && (so.truth === 'early' ? sensible(w, n)?.id === p.id : buries(w, p) && hated(w, p).includes(n)); }, better: (p, { w }, so) => (p.outfitId === P(w, Number(so.named))?.outfitId ? 20 : 1) }),
+    truth: new ReasonPart({ murder: ({ w }: Ctx) => (everybody(w).some((p) => buries(w, p)) ? 1.2 : 0), early: ({ w }: Ctx) => (everybody(w).some((p) => !!failing(w, p)) ? 1 : 0) }),
+    // the one who ordered it comes first, and then whoever it was for: the other way round everybody would have to be asked about everybody
+    buyer: new PersonPart({ age: [21, 90], also: (p, { w }, so) => (so.truth === 'early' ? !!failing(w, p) : buries(w, p)), better: (p, { w }, so) => (so.truth === 'early' || p.outfitId !== mine(w)?.id ? 1 : hated(w, p).some((q) => q.outfitId === p.outfitId) ? 60 : 4) }),
+    named: new PersonPart({ age: [21, 110], also: (p, { w }, so) => { const b = P(w, Number(so.buyer)); return !!b && (so.truth === 'early' ? failing(w, b)?.id === p.id : hates(w, b, p)); }, better: (p, { w }, so) => (so.truth !== 'early' && p.outfitId !== null && p.outfitId === mine(w)?.id ? 40 : 1) * (p.id === me(w).capo ? 3 : 1) }),
     baker: new PersonPart({ life: false, roles: ['baker'], age: [24, 80], also: (p, { w }, so) => stranger(w, p) && apart(w, p, so, 'named', 'buyer') }),
     honour: new Close([RING.mate, RING.children, RING.parents, RING.siblings, RING.grandparents, RING.nephews, RING.cousins, RING.mates], { age: [2, 120], optional: true, also: (p, { w }, so) => p.rank !== 'boss' && apart(w, p, so, 'named', 'buyer', 'baker') }),
     thu: new NotePart(({ w }) => thursday(w)),

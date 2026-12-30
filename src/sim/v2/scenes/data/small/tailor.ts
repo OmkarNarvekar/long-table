@@ -23,8 +23,10 @@ const grown = (w: World, p: Person | undefined): p is Person => free(w, p) && ag
 const inLife = (w: World, p: Person | undefined): p is Person => grown(w, p) && p.outfitId !== null && p.rank !== 'boss' && !kinWord(w, me(w), p);
 /** Whoever this one hates enough, the worst first. */
 const hated = (w: World, p: Person) => [...ensureIndex(w).rm.get(p.id)?.values() ?? []].filter((r) => hatredOf(r) > HATES).map((r) => w.people[r.b]).filter((q) => grown(w, q) && q.houseId !== p.houseId && !kinWord(w, p, q));
+const hates = (w: World, p: Person, q: Person) => { const r = ensureIndex(w).rm.get(p.id)?.get(q.id); return !!r && hatredOf(r) > HATES && grown(w, q) && q.houseId !== p.houseId && !kinWord(w, p, q); };
 const hatesYou = (w: World, p: Person) => { const r = ensureIndex(w).rm.get(p.id)?.get(me(w).id); return !!r && hatredOf(r) > 14; };
 const everybody = (w: World) => [...ensureIndex(w).alive].map((id) => w.people[id]);
+const hunts = (w: World, p: Person) => inLife(w, p) && hated(w, p).some((q) => inLife(w, q) && christian(q));
 const hunters = (w: World) => everybody(w).filter((p) => inLife(w, p) && hated(w, p).length);
 const BABY = [RING.children, RING.grandchildren, RING.nephews, RING.siblings];
 const babyOf = (w: World, p: Person) => BABY.flatMap((ring) => ring(w, p)).find((q): q is Person => isAlive(q) && age(w, q) < 2);
@@ -51,8 +53,9 @@ addWords({
   /** What the street knows about one of the three. One has the same feet, one has the same hand, and one has both. */
   tl_knows: (s, form) => {
     const k = which(s, form), p = s.p(k)!, at = PLACES[form] ?? 0, stood = String(s.x.stood), baby = babyOf(s.w, p), word = baby && (kinWord(s.w, p, baby) ?? 'baby');
+    const any = ['buyer', 'red', 'blue'].some((q) => babyOf(s.w, s.p(q)!));
     const hand = said(p, k === 'red' ? RIGHT[at % RIGHT.length] : LEFT[at]), stands = STOOD[k === 'blue' ? other(stood) : stood][1](p);
-    return `${p.first} ${p.last} ${stands}, and ${hand}. ${baby ? `There's a new baby there, ${p.sex === 'm' ? 'his' : 'her'} ${word} ${baby.first}.` : 'There\'s no baby there that you know of.'}`;
+    return `${p.first} ${p.last} ${stands}, and ${hand}. ${baby ? `There's a new baby there, ${p.sex === 'm' ? 'his' : 'her'} ${word} ${baby.first}.` : any ? 'There\'s no baby there that you know of.' : ''}`.trim();
   },
 });
 
@@ -79,13 +82,15 @@ export const TAILOR = new Story('v2_s_tailor', {
     grown: new Only(({ w }) => age(w, me(w)) >= 18),
     whose: new ReasonPart({
       you: ({ w }: Ctx) => (everybody(w).some((p) => inLife(w, p) && hatesYou(w, p)) ? 2 : 0),
-      other: ({ w }: Ctx) => (hunters(w).length ? 1 : 0),
-      self: ({ w }: Ctx) => (hunters(w).some((p) => hated(w, p).some((q) => inLife(w, q) && christian(q))) ? 1 : 0),
+      other: ({ w }: Ctx) => (everybody(w).some((p) => inLife(w, p) && hated(w, p).length > 0) ? 1 : 0),
+      self: ({ w }: Ctx) => (everybody(w).some((p) => hunts(w, p)) ? 1 : 0),
     }),
     tailor: new PersonPart({ life: false, roles: ['shopkeeper', 'seamstress', 'clerk'], age: [45, 82], also: (p, { w }) => stranger(w, p) }),
+    // who would like to bury the customer comes first, if it's the customer's own funeral: the other way round everybody would be asked about everybody
+    hunter: new PersonPart({ optional: true, age: [21, 90], also: (p, { w }, so) => so.whose === 'self' && hunts(w, p) }),
     // the one who ordered it; and whoever they'd bury, or whoever would like to bury them
-    buyer: new PersonPart({ life: true, age: [21, 78], also: (p, { w }, so) => inLife(w, p) && (so.whose === 'you' ? hatesYou(w, p) : so.whose === 'other' ? hated(w, p).length > 0 : christian(p) && hunters(w).some((q) => hated(w, q).includes(p))), better: (p, { w }, so) => (so.whose !== 'self' && babyOf(w, p) ? 12 : 1) }),
-    whom: new PersonPart({ optional: true, age: [21, 90], also: (p, { w }, so) => { const b = P(w, Number(so.buyer)); return !!b && grown(w, p) && (so.whose === 'other' ? hated(w, b).includes(p) : so.whose === 'self' ? inLife(w, p) && hated(w, p).includes(b) : false); } }),
+    buyer: new PersonPart({ life: true, age: [21, 78], also: (p, { w }, so) => inLife(w, p) && (so.whose === 'you' ? hatesYou(w, p) : so.whose === 'other' ? hated(w, p).length > 0 : christian(p) && !!P(w, Number(so.hunter ?? -1)) && hates(w, P(w, Number(so.hunter))!, p)), better: (p, { w }, so) => (so.whose !== 'self' && babyOf(w, p) ? 12 : 1) }),
+    whom: new PersonPart({ optional: true, age: [21, 90], also: (p, { w }, so) => { const b = P(w, Number(so.buyer)); return !!b && grown(w, p) && (so.whose === 'other' ? hates(w, b, p) : so.whose === 'self' && p.id === Number(so.hunter)); } }),
     red: new PersonPart({ life: true, age: [21, 78], also: (p, { w }, so) => inLife(w, p) && p.sex === P(w, Number(so.buyer))?.sex && notIn('buyer', 'whom')(p, { w } as Ctx, so) }),
     blue: new PersonPart({ life: true, age: [21, 78], also: (p, { w }, so) => inLife(w, p) && p.sex === P(w, Number(so.buyer))?.sex && notIn('buyer', 'whom', 'red')(p, { w } as Ctx, so), better: (p, { w }) => (babyOf(w, p) ? 6 : 1) }),
     baby: new Close(BABY, { to: 'buyer', age: [0, 1], never: [], optional: true, anywhere: true }),
