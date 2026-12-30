@@ -1246,6 +1246,7 @@ export interface InsideMe {
   log: Record<string, { n: number; d: number }>;      // earned-juice acts, recent counts by kind
   hole?: number;                        // day you are out of the Hole
   threats?: Threat[];                   // what has been promised you, and when
+  came?: Record<number, number>;        // who has come out into the yard for you, and the day: he lets it lie for a while
   hurtUntil?: number;                   // day you are out of the infirmary
   warned?: number;                      // day of the newest warning, for Rounds to stop on
   record?: number;                      // fights and contraband on your record, for the board

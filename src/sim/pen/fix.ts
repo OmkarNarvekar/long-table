@@ -1,4 +1,5 @@
 // Getting something done. Five days to see people, one night when it goes through their hands, and one thing to say at the end of it.
+import { anew } from '../again';
 import { mannerOf } from '../manner';
 import { meOf } from '../prison/state';
 import { earnJuice } from '../prison/juice';
@@ -26,11 +27,15 @@ export function startFix(c: Ctx, goal: Goal): Fix | undefined {
   pen.did[goal] = w.day;
   const b = bossName(pen, topRival(pen));
   pen.fix = { goal, day: w.day, due: w.day + 45, left: WEEK, q: 3, step: 0, phase: 'week', used: [], news: '', snag: rng.pick(SNAGS).k, x, g, b, lines: [], out: [] };
-  pen.fix.news = fill(rng.pick(GOALS[goal].pitch), { b, x });
+  pen.fix.news = fill(anew(c, `pen:g:${goal}`, GOALS[goal].pitch), { b, x });
   return pen.fix;
 }
 
 // ---------------------------------------------------------------- seeing people
+
+const PAID = ['{n} counts them twice. “What are we talking about?” he says, and winks. It\'s a terrible wink.', '{n} puts them down his trousers, two each side, and walks off like a man who has been on a horse.', '“That\'s for the once,” says {n}, and he shuts the drawer on them.', '{n} says that he doesn\'t smoke. He takes them, and says it again.', '{n} smells one, to see if it\'s real, and then he can\'t do enough for you, up to a point. He tells you where the point is.', '“Leave it on the chair,” says {n}. There are other men\'s on the chair.'];
+const SCARED = ['{m} explained it with the door. It was only the two fingers, he says, and only for a second.', '{m} went down and stood very close to {n} for about a quarter of an hour. He didn\'t say what about.', '{m} came back with {n}\'s spectacles, and put them on your bunk. {n} will do it.', '{m} asked {n} to look after his soap for him, and showed him what was in the sock with it. {n} will do it.', '{m} followed {n} about for a day, and carried things for him. {n} has asked for it to stop.'];
+const MATE = ['{m} sighs, and pushes a guard twice his size down half a flight of stairs. He\'s shouting your name all the way to the hole. He\'s shouting that you had nothing to do with it.', '{m} walks up to a guard and tells him about his sister. You\'ve got ninety seconds, and you use them.', '{m} takes his shirt off and starts to sing. It takes four of them to get him downstairs.', '{m} faints. He does it very badly, twice, and the second time he takes a table with him.', '{m} asks a guard to hold his spectacles. He doesn\'t wear them, and the guard\'s still thinking about that when he\'s hit.'];
 
 export interface Deal { key: string; label: string; hint: string; block?: string }
 const SCARE: Partial<Record<Role, [string, string]>> = {
@@ -54,8 +59,8 @@ export function deal(c: Ctx, role: Role, key: string): string {
   if (d.block) return d.block;
   const v = wantOf(k); let out = ''; f.left--;
   if (key === 'help') { k.st = 'owes'; k.warm++; k.sore = undefined; if (v.by === 'out') pen.favour = false; if (v.by === 'chair') k.chair = true; out = v.out; }
-  if (key === 'pay') { pen.smokes -= k.sore ? PAY + 2 : PAY; k.st = 'paid'; out = c.rng.pick(['{n} counts them twice. “What are we talking about?” he says, and winks. It\'s a terrible wink.', '{n} puts them down his trousers, two each side, and walks off like a man who has been on a horse.', '“That\'s for the once,” says {n}, and he shuts the drawer on them.']); }
-  if (key === 'scare') { const m = mateOf(pen, w.day)?.n ?? 'He'; k.st = 'scared'; k.warm = 0; k.sore = 3; out = SCARE[role]?.[1] ?? c.rng.pick([`${m} explained it with the door. It was only the two fingers, he says, and only for a second.`, `${m} went down and stood very close to {n} for about a quarter of an hour. He didn't say what about.`, `${m} came back with {n}'s spectacles, and put them on your bunk. {n} will do it.`]); }
+  if (key === 'pay') { pen.smokes -= k.sore ? PAY + 2 : PAY; k.st = 'paid'; out = anew(c, 'pen:paid', PAID); }
+  if (key === 'scare') { const m = mateOf(pen, w.day)?.n ?? 'He'; k.st = 'scared'; k.warm = 0; k.sore = 3; out = SCARE[role]?.[1] ?? anew(c, 'pen:scared', SCARED).replace('{m}', m); }
   return fill(out, { n: k.n });
 }
 
@@ -81,7 +86,7 @@ function stage(c: Ctx) {
       opt('three', 'Three cartons, and a smile', `You've got ${pen.smokes}.`, pen.smokes < 3 ? `You've got ${pen.smokes}.` : undefined), opt('mate', m ? `Look at ${m.n}` : 'Look round for somebody', 'He\'d start something, and go to the hole for it. You\'d be a man short.', m ? undefined : 'There\'s nobody left to look at.'), opt('worse', 'Trust to luck', 'Some of it would get through.')];
     return;
   }
-  f.phase = 'end'; f.at = undefined; f.lines = [f.q >= 3 ? 'It all came through. Nobody dropped anything, and nobody will ever believe you.' : f.q === 2 ? 'It came through, near enough.' : 'Something came through. You\'ve seen better, and so has everybody.'];
+  f.phase = 'end'; f.at = undefined; f.lines = [anew(c, `pen:q${Math.min(3, f.q)}`, f.q >= 3 ? ['It all came through. Nobody dropped anything, and nobody will ever believe you.', 'It went like a clock. You were nearly bored.', 'It came through as you\'d drawn it, and nobody sneezed.'] : f.q === 2 ? ['It came through, near enough.', 'It\'s here, and most of it\'s the right way up.', 'It came through with a dent in it.'] : ['Something came through. You\'ve seen better, and so has everybody.', 'What\'s left of it is here. You\'ll have to make the best of that.', 'It got here. You wouldn\'t have known it.'])];
   f.opts = G.ends.map((e) => opt(e.k, fill(e.label, words(f)), fill(e.hint, words(f))));
 }
 export function nightAct(c: Ctx, key: string): string {
@@ -91,9 +96,9 @@ export function nightAct(c: Ctx, key: string): string {
   const s = SNAGS.find((x) => x.k === f.snag)!, m = mateOf(pen, w.day); let t = '';
   if (key === 'two') { pen.smokes -= 2; t = 'It gets easier straight away.'; }
   if (key === 'four') { pen.smokes -= 4; t = 'He thinks about it for as long as it takes to count to four.'; }
-  if (key === 'three') { pen.smokes -= 3; t = c.rng.pick(['He says that he couldn\'t possibly. He says it with his hand out.', 'He looks at the three cartons, and he looks at the wall. He likes the wall better all the time.']); }
-  if (key === 'worse') { f.q--; t = c.rng.pick(['It goes through. You lose some of it on the way.', 'You get by. It takes twice as long, and somebody has seen you.', 'You do it yourself, with your heart going like a drum. It isn\'t pretty.']); }
-  if (key === 'mate' && m) { m.back = w.day + 40; t = c.rng.pick([`${m.n} sighs, and pushes a guard twice his size down half a flight of stairs. He's shouting your name all the way to the hole. He's shouting that you had nothing to do with it.`, `${m.n} walks up to a guard and tells him about his sister. You've got ninety seconds, and you use them.`, `${m.n} takes his shirt off and starts to sing. It takes four of them to get him downstairs.`]); }
+  if (key === 'three') { pen.smokes -= 3; t = anew(c, 'pen:three', ['He says that he couldn\'t possibly. He says it with his hand out.', 'He looks at the three cartons, and he looks at the wall. He likes the wall better all the time.', 'He asks if you think that he can be bought. You say no. He asks what else you\'ve got.', '“For my wife,” he says. He isn\'t married. He told everybody so at Christmas.']); }
+  if (key === 'worse') { f.q--; t = anew(c, 'pen:worse', ['It goes through. You lose some of it on the way.', 'You get by. It takes twice as long, and somebody has seen you.', 'You do it yourself, with your heart going like a drum. It isn\'t pretty.', 'It gets as far as it has to. Something fell off it, two landings down, and it went on falling.', 'You\'re through, and you\'ve torn your sleeve on the only nail in the building.']); }
+  if (key === 'mate' && m) { m.back = w.day + 40; t = anew(c, 'pen:mate', MATE).replaceAll('{m}', m.n); }
   if (key.startsWith('by:')) { const r = key.slice(3) as Role; t = fill(s.by[r]![1], words(f, keeper(pen, r))); f.used.push(r); }
   f.out = t ? [t] : []; f.step++; stage(c);
   return t;

@@ -127,7 +127,7 @@ const VISITS: Tell[] = [
   'There was a guard at each end, and somebody\'s wife crying at the next table. {first} talked about {his} tomatoes. {He} hasn\'t got any tomatoes. You asked how they were.',
   '{first} asked after everybody by name, and you told {him}. Then {he} asked who had {his} chair now. You said that nobody did.',
   'You\'d forgotten how loud it is. {first} shouts everything now, the weather included, and half of the room knows what you had for dinner.',
-  'Neither of you could think of anything to say until the bell went, and then you both started.',
+  'You talked about baseball for fifty minutes. {first} had something else that {he} wanted to say, and {he} said it when the guard had already got {him} as far as the door.',
   'You brought {him} an orange. {He} held it for the whole hour, and gave it back at the end, because of the rules. {He} asked if you\'d eat it outside the gate, where {he} could see.',
   'They\'d put {first} at the wrong table, across from somebody else\'s mother. {He} had been talking to her for ten minutes when you got there, and {he} says that she\'s very worried about you.',
 ];
