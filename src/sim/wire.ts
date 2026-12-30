@@ -19,6 +19,7 @@ import { first, nm } from './text';
 import { JOB } from './data/jobs';
 import { teachWarWork } from './warwork';
 import { director } from './director';
+import { OPEN } from './directors/house';
 import { AS_USUAL, HANDED_OVER, OVERSEAS } from './directors/standins';
 import { WORK_DIRECTOR } from './directors/work';
 import { Company, roomForOne } from './directors/company';
@@ -62,6 +63,7 @@ let done = false;
 export function wire() {
   if (done) return;
   done = true;
+  director.open(OPEN);
   bindRaise((c, kind, ctx) => raise(c, kind, ctx));
   teachWarWork();
   wireResults();

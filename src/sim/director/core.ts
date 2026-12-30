@@ -1,11 +1,12 @@
 // The Director. It asks the sub-directors what they have, chooses, picks the day and hands over. It doesn't know what a letter is, or a
 // rank, or who works for it: all of that belongs to the ones it hires (`hire`). It never changes what happens. A scene that can wait is
-// held for a quiet morning, and is told then if it is still true.
+// held for a quiet morning, and is told then if it is still true. Who is playing, what is lying in front of him, who knows whom and how much
+// quiet there should be are all told to it from outside (`open`).
 import type { World } from '../types';
-import { isAlive, type Ctx } from '../world';
-import { arcOf } from './arc';
+import type { Ctx } from '../world';
 import { CastingOffice } from './casting';
 import type { Chooser } from './chooser';
+import type { House } from './house';
 import { notes, type Dir, type Pace } from './pace';
 import type { Cast, Report, Scene, StandIn, SubDirector, Word } from './scene';
 
@@ -17,7 +18,9 @@ export class Director {
   /** Names that two scenes have used without either saying so: one has written over the other. */
   readonly clashes: string[] = [];
   readonly office = new CastingOffice((c) => this.inUse(c));
-  constructor(readonly pace: Pace, private readonly chooser: Chooser) {}
+  private house!: House; private chooser!: Chooser; pace!: Pace;
+  /** The house that it plays in, how much quiet there is to be, and how it makes up its mind. Before anything else. */
+  open(x: { house: House; pace: Pace; chooser: Chooser }) { this.house = x.house; this.pace = x.pace; this.chooser = x.chooser; return this; }
 
   hire(...subs: SubDirector[]) {
     for (const s of subs) { if (this.subs.includes(s)) continue; this.subs.push(s); this.add(...s.scenes()); this.standIns.push(...s.standIns()); }
@@ -36,31 +39,39 @@ export class Director {
 
   // ---------------------------------------------------------------- asking and choosing
 
-  /** Once a month: if there is room, everybody is asked what they have, and one scene is played. */
+  /** Is there room for something that nobody is waiting for? Whoever has a small thing of his own to say asks this, and not how full a desk is. */
+  room(w: World): boolean { return this.house.seat(w) === 'here' && this.house.lying(w).length < this.pace.rules.desk; }
+  /** Is there nothing in front of him at all? For the next step of something that wants him to itself. */
+  clear(w: World): boolean { return !this.house.lying(w).length; }
+
+  /** Once a month everybody is asked what they have. The best of it is played, and then the best of what is left, for as long as there is room. */
   askRound(c: Ctx) {
-    const { w } = c, p = w.people[w.player.charId];
-    if (w.player.auto || !p || !isAlive(p) || (p.away && p.away.until > w.day) || w.pending.length >= this.pace.rules.desk) return;
+    const { w } = c;
+    if (this.house.seat(w) === 'nobody') { for (const s of this.subs) s.alone(c); return; }
+    if (!this.room(w)) return;
     this.steer(c);
-    this.ask(c, this.subs);
+    const willing = this.subs.filter((s) => s.ready(c));
+    for (let i = 0; i < this.pace.rules.round && willing.length && this.room(w); i++) { const by = this.play(c, willing); if (!by) return; willing.splice(willing.indexOf(by), 1); }
   }
   /** Asks only these, and plays what is chosen. `now`: it isn't held for a quiet morning. False if they had nothing. */
-  ask(c: Ctx, of: SubDirector[], now = false): boolean {
+  ask(c: Ctx, of: SubDirector[], now = false): boolean { return !!this.play(c, of.filter((s) => s.ready(c)), now); }
+  private play(c: Ctx, of: SubDirector[], now = false): SubDirector | undefined {
     const x = this.chooser.choose(c, of, (by, pitch) => (by.cast ? by.cast(c, pitch) : this.office.fill(c, pitch.scene, pitch.given, true)));
-    if (!x) return false;
+    if (!x) return undefined;
     this.office.keep(c, x.pitch.scene, x.cast, x.pitch.given);
     if (x.why) notes(c.w).why = { kind: x.pitch.scene.id, day: c.w.day, because: x.why };
     x.by.chosen(c, x.pitch);
     this.bring(c, x.pitch.scene.id, x.cast, now);
-    return true;
+    return x.by;
   }
   /** Once a month it looks at what is on its way already. In flat years the nearest of them comes sooner, and after too much the next one waits.
    *  It adds nothing and settles nothing: the trouble was coming, and how it ends is up to the people in it. One at a time, and seldom. */
   private steer(c: Ctx) {
-    const { w } = c, d = notes(w), { rules } = this.pace, arc = arcOf(w, d);
+    const { w } = c, d = notes(w), { rules } = this.pace, arc = this.pace.arc(w, d);
     if (w.day - (d.moved?.day ?? -999) < rules.steer) return;
     const flat = arc.phase === 'breaking' && w.day - d.quietSince >= rules.flat && !d.held.length, full = arc.phase === 'resting';
     if (!flat && !full) return;
-    const all = this.subs.flatMap((s) => s.brewing(c)), gap = 40;
+    const all = this.subs.flatMap((s) => s.brewing(c)), gap = rules.shift;
     const x = flat ? all.filter((b) => b.day - w.day > gap / 2).sort((a, b) => a.day - b.day || b.size - a.size)[0] : all.filter((b) => b.day - w.day <= gap / 2).sort((a, b) => b.size - a.size)[0];
     if (!x) return;
     const to = flat ? w.day + c.rng.int(1, 9) : Math.max(x.day, w.day) + gap;
@@ -80,11 +91,11 @@ export class Director {
   bring(c: Ctx, id: string, given: Cast, now = false) {
     const { w } = c, scene = this.byName.get(id);
     if (!scene || !scene.reaches(c)) return;
-    if (w.player.auto) { scene.alone(c, given); return; }
+    if (this.house.seat(w) === 'nobody') { scene.alone(c, given); return; }
     const cast = scene.ready(c, given);
     for (const s of this.standIns) if (s.takes(c, scene, cast)) return;
     // the same thing is not asked twice at once
-    if (w.pending.some((d) => d.kind === id && JSON.stringify(d.ctx) === JSON.stringify(cast))) return;
+    if (this.house.lying(w).some((d) => d.kind === id && JSON.stringify(d.ctx) === JSON.stringify(cast))) return;
     if (!now && this.holds(w, scene, cast)) return;
     // it is open before it begins, so that one which is over at once has something to report on
     const open = { kind: id, ctx: cast };
@@ -96,7 +107,7 @@ export class Director {
     if (scene.waits === undefined || scene.urgent(cast)) return false;
     const d = notes(w);
     if (d.forPlayer !== w.player.charId) { d.held = []; d.forPlayer = w.player.charId; }
-    if (d.held.length >= this.pace.rules.held || !this.pace.busy(w, d)) return false;
+    if (d.held.length >= this.pace.rules.held || (this.clear(w) && this.pace.quiet(w, d))) return false;
     d.held.push({ kind: scene.id, ctx: cast, day: w.day, urgency: w.day + scene.waits });
     w.metrics.directorHeld++;
     return true;
@@ -115,10 +126,11 @@ export class Director {
   /** Daily: if the desk is clear and the moment is right, or a held scene can't wait any longer, one is told. */
   daily(c: Ctx) {
     const { w } = c;
-    if (w.player.auto || !w.director?.held.length || w.pending.length) return;
+    if (!w.director?.held.length || !this.clear(w)) return;
+    const seat = this.house.seat(w); if (seat === 'nobody') return;
     const d = notes(w);
     if (d.forPlayer !== w.player.charId) { d.held = []; d.forPlayer = w.player.charId; return; }
-    if (!isAlive(w.people[w.player.charId])) return;
+    if (seat === 'gone') return;
     d.held.sort((a, b) => a.urgency - b.urgency);
     const next = d.held[0];
     if (!this.pace.quiet(w, d) && w.day < next.urgency) return;
@@ -142,7 +154,7 @@ export class Director {
   private shut(d: Dir, x: { kind: string; ctx: Cast } | undefined) { if (x && d.open) { d.open = d.open.filter((y) => y !== x); if (!d.open.length) d.open = undefined; } }
   private inUse(c: Ctx): Set<string> {
     const { w } = c, out = new Set<string>();
-    for (const x of [...w.pending, ...(w.director?.held ?? []), ...(w.director?.open ?? [])]) for (const u of this.byName.get(x.kind)?.uses(x.ctx) ?? []) out.add(u);
+    for (const x of [...this.house.lying(w), ...(w.director?.held ?? []), ...(w.director?.open ?? [])]) for (const u of this.byName.get(x.kind)?.uses(x.ctx) ?? []) out.add(u);
     // the player is in all of them, and is only cast in a part that says he can be
     out.delete(`person:${w.player.charId}`);
     return out;
@@ -155,7 +167,7 @@ export class Director {
   /** Monthly: a month in which nothing did is counted, and a scene that was left open with its cast gone is let go. */
   tidy(c: Ctx) {
     const { w } = c;
-    if (w.player.auto) return;
+    if (this.house.seat(w) === 'nobody') return;
     const d = notes(w);
     if (w.day - d.quietSince >= 28) w.metrics.quietMonths++;
     for (const x of d.open ?? []) if (!this.byName.get(x.kind)?.still(c, x.ctx)) this.shut(d, x);
@@ -163,6 +175,6 @@ export class Director {
   /** What it is holding, and how it sees the story, for the Back Room's "see the reasoning". */
   view(w: World) {
     const d = notes(w);
-    return { held: d.held.map((h) => ({ kind: h.kind, since: h.day, by: h.urgency })), quietDays: w.day - d.quietSince, longestQuiet: d.longestQuiet, arc: arcOf(w, d), why: d.why, moved: d.moved };
+    return { held: d.held.map((h) => ({ kind: h.kind, since: h.day, by: h.urgency })), quietDays: w.day - d.quietSince, longestQuiet: d.longestQuiet, arc: this.pace.arc(w, d), why: d.why, moved: d.moved };
   }
 }
