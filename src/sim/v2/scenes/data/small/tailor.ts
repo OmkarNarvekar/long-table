@@ -23,8 +23,11 @@ const grown = (w: World, p: Person | undefined): p is Person => free(w, p) && ag
 const inLife = (w: World, p: Person | undefined): p is Person => grown(w, p) && p.outfitId !== null && p.rank !== 'boss' && !kinWord(w, me(w), p);
 /** Whoever this one hates enough, the worst first. */
 const hated = (w: World, p: Person) => [...ensureIndex(w).rm.get(p.id)?.values() ?? []].filter((r) => hatredOf(r) > HATES).map((r) => w.people[r.b]).filter((q) => grown(w, q) && q.houseId !== p.houseId && !kinWord(w, p, q));
+const hates = (w: World, p: Person, q: Person) => { const r = ensureIndex(w).rm.get(p.id)?.get(q.id); return !!r && hatredOf(r) > HATES && grown(w, q) && q.houseId !== p.houseId && !kinWord(w, p, q); };
 const hatesYou = (w: World, p: Person) => { const r = ensureIndex(w).rm.get(p.id)?.get(me(w).id); return !!r && hatredOf(r) > 14; };
 const everybody = (w: World) => [...ensureIndex(w).alive].map((id) => w.people[id]);
+/** Somebody who knows him would like to. It's asked of the people he knows: the other way round everybody would be asked about everybody. */
+const hunted = (w: World, p: Person) => [...ensureIndex(w).rm.get(p.id)?.keys() ?? []].some((k) => { const q = w.people[k]; return inLife(w, q) && hates(w, q, p); });
 const hunters = (w: World) => everybody(w).filter((p) => inLife(w, p) && hated(w, p).length);
 const BABY = [RING.children, RING.grandchildren, RING.nephews, RING.siblings];
 const babyOf = (w: World, p: Person) => BABY.flatMap((ring) => ring(w, p)).find((q): q is Person => isAlive(q) && age(w, q) < 2);
@@ -51,8 +54,9 @@ addWords({
   /** What the street knows about one of the three. One has the same feet, one has the same hand, and one has both. */
   tl_knows: (s, form) => {
     const k = which(s, form), p = s.p(k)!, at = PLACES[form] ?? 0, stood = String(s.x.stood), baby = babyOf(s.w, p), word = baby && (kinWord(s.w, p, baby) ?? 'baby');
+    const any = ['buyer', 'red', 'blue'].some((q) => babyOf(s.w, s.p(q)!));
     const hand = said(p, k === 'red' ? RIGHT[at % RIGHT.length] : LEFT[at]), stands = STOOD[k === 'blue' ? other(stood) : stood][1](p);
-    return `${p.first} ${p.last} ${stands}, and ${hand}. ${baby ? `There's a new baby there, ${p.sex === 'm' ? 'his' : 'her'} ${word} ${baby.first}.` : 'There\'s no baby there that you know of.'}`;
+    return `${p.first} ${p.last} ${stands}, and ${hand}. ${baby ? `There's a new baby there, ${p.sex === 'm' ? 'his' : 'her'} ${word} ${baby.first}.` : any ? 'There\'s no baby there that you know of.' : ''}`.trim();
   },
 });
 
@@ -67,7 +71,7 @@ const settles = (a: string, b: string, how: string) => (s: Stage) => { const p =
 const guess = (form: string) => ({
   say: `{tl_name.${form}}.`, goes: [
     { when: (s: Stage) => which(s, form) === 'buyer', does: [new Learns('you', 'cunning', 0.6), new Marks('came', 'found'), new Then('fitting', [1, 2])], ends: `You say the name to {tailor}, across the counter, and nothing else. {tailor.He} drops all the pins. The second fitting's on Thursday at four, it turns out, and there's something about your sleeve that you'd like looked at again.` },
-    { does: [(s: Stage) => new Marks('took', which(s, form)).run(s), new Marks('came', 'wrong'), new Gain('price', 2), new Deed('does', 1), Saturday('saturday')], ends: `You go and sit down opposite {tl_first}, and say that you know. {tl_first} goes white, and gives you {price/2}, and asks you not to tell {tl_first}'s mother. It's a good deal of money. You'd give some of it back to know what it was for.` },
+    { does: [(s: Stage) => new Marks('took', which(s, form)).run(s), new Marks('came', 'wrong'), new Gain('price', 2), new Deed('does', 1), Saturday('saturday')], ends: `You go and sit down opposite {tl_first}, and say that you know. {tl_first} goes white, and gives you {price/2}, and says that it was only the once. You'd give it back to know what it was.` },
   ],
 });
 
@@ -79,21 +83,23 @@ export const TAILOR = new Story('v2_s_tailor', {
     grown: new Only(({ w }) => age(w, me(w)) >= 18),
     whose: new ReasonPart({
       you: ({ w }: Ctx) => (everybody(w).some((p) => inLife(w, p) && hatesYou(w, p)) ? 2 : 0),
-      other: ({ w }: Ctx) => (hunters(w).length ? 1 : 0),
-      self: ({ w }: Ctx) => (hunters(w).some((p) => hated(w, p).some((q) => inLife(w, q) && christian(q))) ? 1 : 0),
+      other: ({ w }: Ctx) => (everybody(w).some((p) => inLife(w, p) && hated(w, p).length > 0) ? 1 : 0),
+      self: ({ w }: Ctx) => (everybody(w).some((p) => inLife(w, p) && christian(p) && hunted(w, p)) ? 1 : 0),
     }),
     tailor: new PersonPart({ life: false, roles: ['shopkeeper', 'seamstress', 'clerk'], age: [45, 82], also: (p, { w }) => stranger(w, p) }),
     // the one who ordered it; and whoever they'd bury, or whoever would like to bury them
-    buyer: new PersonPart({ life: true, age: [21, 78], also: (p, { w }, so) => inLife(w, p) && (so.whose === 'you' ? hatesYou(w, p) : so.whose === 'other' ? hated(w, p).length > 0 : christian(p) && hunters(w).some((q) => hated(w, q).includes(p))), better: (p, { w }, so) => (so.whose !== 'self' && babyOf(w, p) ? 12 : 1) }),
-    whom: new PersonPart({ optional: true, age: [21, 90], also: (p, { w }, so) => { const b = P(w, Number(so.buyer)); return !!b && grown(w, p) && (so.whose === 'other' ? hated(w, b).includes(p) : so.whose === 'self' ? inLife(w, p) && hated(w, p).includes(b) : false); } }),
+    buyer: new PersonPart({ life: true, age: [21, 78], also: (p, { w }, so) => inLife(w, p) && (so.whose === 'you' ? hatesYou(w, p) : so.whose === 'other' ? hated(w, p).length > 0 : christian(p) && hunted(w, p)), better: (p, { w }, so) => (so.whose !== 'self' && babyOf(w, p) ? 12 : 1) }),
+    whom: new PersonPart({ optional: true, age: [21, 90], also: (p, { w }, so) => { const b = P(w, Number(so.buyer)); return !!b && grown(w, p) && (so.whose === 'other' ? hates(w, b, p) : so.whose === 'self' && inLife(w, p) && hates(w, p, b)); } }),
     red: new PersonPart({ life: true, age: [21, 78], also: (p, { w }, so) => inLife(w, p) && p.sex === P(w, Number(so.buyer))?.sex && notIn('buyer', 'whom')(p, { w } as Ctx, so) }),
     blue: new PersonPart({ life: true, age: [21, 78], also: (p, { w }, so) => inLife(w, p) && p.sex === P(w, Number(so.buyer))?.sex && notIn('buyer', 'whom', 'red')(p, { w } as Ctx, so), better: (p, { w }) => (babyOf(w, p) ? 6 : 1) }),
     baby: new Close(BABY, { to: 'buyer', age: [0, 1], never: [], optional: true, anywhere: true }),
     stood: new NotePart((c) => c.rng.pick(Object.keys(STOOD))), order: new NotePart((c) => c.rng.int(0, 5)), door: new NotePart((c) => (c.rng.chance(0.5) ? 'pins' : 'loss')),
     does: new NotePart((c, so: Cast) => (christian(c.w.people[Number(so.buyer)]) ? 'a christening' : 'a new baby\'s party')),
+    // nobody is told half of it: without the other one there's no story
+    whole: new ReasonPart({ yes: (_c: Ctx, so: Cast) => so.whose === 'you' || so.whom !== undefined }),
   },
   later: { price: sum(55) },
-  doors: { saturday: (s) => (s.x.whose === 'you' ? 'window' : s.x.whose === 'other' ? (isAlive(s.p('whom')) ? '' : 'pew') : 'box'), fitting: (s) => `mirrors_${String(s.x.whose)}` },
+  doors: { saturday: (s) => (s.x.whose === 'you' ? 'window' : s.x.whose === 'other' ? (s.p('whom') && !isAlive(s.p('whom')) ? 'pew' : '') : 'box'), fitting: (s) => `mirrors_${String(s.x.whose)}` },
   deeds: { does: (s) => { if (s.x.whose === 'other') killsHim(s); } },
   chapters: {
     pins: {
@@ -118,7 +124,7 @@ export const TAILOR = new Story('v2_s_tailor', {
     // -------------------------------------------------------------- side by side, and neither can move for pins
     mirrors_you: {
       stamp: 'THREE MIRRORS', art: 'door', mood: 'tense', size: 0.6, with: ['buyer', 'tailor'], broken: 'nobody', title: 'The other half of a suit',
-      words: `[came:found? You've come about the sleeve.|][came:suit? You've come to be fitted, and somebody else has been told to come at the same time, by somebody who'd like to see what happens.|][came:late? Somebody has come to ask why it won't be ready, and has been told whom to ask.|] There are two stools in the back room, and {buyer.name} is up on the other one, in half of a black suit. It's a good cut. There's chalk where the heart goes.\n\n"Who's died?" you say.\n\n"Nobody that you'd know," says {buyer.first} to the middle mirror. "It's more of a feeling." {buyer.He} looks at your jacket on the rail, with your name on it, that there was no hurry for. {tailor} has a pin at {buyer.his} neck, and has stopped breathing. Neither of you can get down without help.`,
+      words: `[came:found? You've come about the sleeve.|][came:suit? You've come to be fitted, and somebody else has been told to come at the same time, by somebody who'd like to see what happens.|][came:late? Somebody has come to ask why it won't be ready, and has been told whom to ask.|] There are two stools in the back room, and {buyer.name} is up on the other one, in half of a black suit. It's a good cut. There's chalk where the heart goes.\n\nYou ask {buyer.him} who's died.\n\n"Nobody that you'd know," says {buyer.first}, to the middle mirror. "It's more of a feeling." {buyer.He} looks at your jacket on the rail, with your name on it, that there was no hurry for. {tailor} has a pin at {buyer.his} neck, and has stopped breathing. Neither of you can get down without help.`,
       answers: {
         friday: { say: `"I'll want mine on Friday, {tailor}. I've plans for the summer."`, hint: `{buyer.He}'d see that you know, and that you're still here. It goes by your presence.`, goes: [
           { odds: by('presence', 0.35), does: [new Dread('buyer', 'v2_tail_friday', 24), new Name('cunning', 5), new Learns('you', 'presence', 0.6), (s) => new Marks('ended', 'talked').run(s)], ends: `Nobody says anything until the hem's done. Then {buyer.first} asks if it could be finished in grey, after all. "It's more use," {buyer.he} says. {tailor} has already cut it. There are people wearing worse things than a black suit with nobody to bury.` },
@@ -134,7 +140,7 @@ export const TAILOR = new Story('v2_s_tailor', {
     },
     mirrors_other: {
       stamp: 'THREE MIRRORS', art: 'door', mood: 'tense', size: 0.6, with: ['buyer', 'tailor', 'whom'], broken: 'nobody', title: 'The other half of a suit',
-      words: `[came:found? You've come about the sleeve.|][came:suit? You've come to be fitted, and somebody else has been told to come at the same time, by somebody who'd like to see what happens.|][came:late? Somebody has come to ask why it won't be ready, and has been told whom to ask.|] There are two stools in the back room, and {buyer.name} is up on the other one, in half of a black suit.\n\n"Was it anybody close?" you say.\n\n"Not very," says {buyer.first}. "We were never close." {tailor} goes away to look for the chalk, which is behind {tailor.his} ear.\n\nYou both look at the rail. {whom.name}'s good coat has been ready since last week, and somebody has turned the ticket to the wall. {buyer.first} has hated {whom.first} for years, in front of everybody, and lately {buyer.he} has stopped mentioning it.`,
+      words: `[came:found? You've come about the sleeve.|][came:suit? You've come to be fitted, and somebody else has been told to come at the same time, by somebody who'd like to see what happens.|][came:late? Somebody has come to ask why it won't be ready, and has been told whom to ask.|] There are two stools in the back room, and {buyer.name} is up on the other one, in half of a black suit.\n\nYou ask {buyer.him} if it was anybody close.\n\n"Not very," says {buyer.first}. "We were never close." {tailor} goes away to look for the chalk, which is behind {tailor.his} ear.\n\nYou both look at the rail. {whom.name}'s good coat has been ready since last week, and somebody has turned the ticket to the wall. {buyer.first} has hated {whom.first} for years, in front of everybody, and lately {buyer.he} has stopped mentioning it.`,
       answers: {
         grey: { say: `"I'd have it in grey, if I were you."`, hint: `{buyer.He}'d have to think about who else knew. It goes by your presence.`, goes: [
           { odds: by('presence', 0.35), does: [new Dread('buyer', 'v2_tail_grey', 14), new Slight('buyer', 'v2_tail_grey', 5), settles('buyer', 'whom', 'on a Saturday, over a coat'), new Name('honour', 4), new Marks('ended', 'talked')], ends: `{buyer.first} watches you do up your cuffs. "Grey," {buyer.he} says in the end, "makes me look like a bank." On Saturday {buyer.he} buys {whom.first} a drink, which neither of them enjoys, and {whom.first} never finds out what it was instead of.` },
@@ -152,7 +158,7 @@ export const TAILOR = new Story('v2_s_tailor', {
       stamp: 'THREE MIRRORS', art: 'door', mood: 'warm', size: 0.5, with: ['buyer', 'tailor', 'whom'], broken: 'nobody', title: 'One with no back in it',
       words: `[came:found? You've come about the sleeve.|][came:suit? You've come to be fitted, and somebody else has been told to come at the same time, by somebody who'd like to see what happens.|][came:late? Somebody has come to ask why it won't be ready, and has been told whom to ask.|] {buyer.name} is up on the other stool in a black suit. When {buyer.he} turns round there isn't any back to it.\n\nThat's for the box. There's only one sort of person who never turns round, and {whom.name} has been promising for years to make {buyer.first} one of them. So on Saturday {buyer.he}'s going to be dead, of something quick, with a hundredweight of sand from the shoulders down. The other suit has got a back, and a ticket in the inside pocket, and by Sunday it'll be answering to another name. That was the christening.\n\n"You wouldn't have a free shoulder?" {buyer.he} says. "I've only got five."`,
       answers: {
-        carry: { say: `Take a corner of the box.`, hint: `Six people would know, and you'd be one of them for the rest of your life.`, does: [new Marker('buyer', 'life', 'carried a box of sand'), new Name('honour', 4), new Marks('ended', 'carried'), new Marks('knew', 'yes'), Saturday('box')], ends: `"Left or right?" {buyer.he} says, and then that it doesn't matter, because it's the left that always gets the drainpipe.` },
+        carry: { say: `Take a corner of the box.`, hint: `Six people would know, and you'd be one of them for the rest of your life.`, does: [new Marker('buyer', 'life', 'carried a box of sand'), new Name('honour', 4), new Marks('ended', 'carried'), new Marks('knew', 'yes'), Saturday('box')], ends: `"Left or right?" {buyer.he} says. You tell {buyer.him} the left. {buyer.He} says that it's a pity, and won't say why.` },
         settle: { say: `Go and talk to {whom.name}.`, hint: `If it came off nobody would have to be dead. It goes by your presence, and you'd be letting {whom.him} know that there's something to talk about.`, goes: [
           { odds: by('presence', 0.3, 0.8), does: [settles('whom', 'buyer', 'over a suit with no back'), new Marker('buyer', 'large', 'saw to it that nobody had to die'), new Name('honour', 7), new Marks('ended', 'peace')], ends: `You take the suit with you, over your arm. {whom.first} holds it up to the light for some time. "{buyer.He} was going to be seen in this?" {whom.he} says. {whom.He} has it on the wall now, in a frame, and {buyer.first} has to have dinner under it twice a year.` },
           { does: [gone, new Slight('whom', 'v2_tail_word', 8), new Slight('buyer', 'v2_tail_word', 10), new Marks('ended', 'early')], ends: `{whom.first} listens to all of it, and thanks you, and sends two people round to the tailor's before you've finished your coffee. {buyer.first} has gone by the roof. {buyer.He} took the wrong suit. Somewhere up the line there's a person who can only walk into rooms.` },
@@ -186,10 +192,10 @@ export const TAILOR = new Story('v2_s_tailor', {
       },
     },
     box: {
-      stamp: 'SATURDAY', art: 'church', mood: 'light', size: 0.4, with: ['buyer'], broken: 'nobody', title: 'Mind the step',
+      stamp: 'SATURDAY', art: 'church', mood: 'light', size: 0.4, with: ['buyer', 'whom'], broken: 'nobody', title: 'Mind the step',
       opens: [gone],
       words: [
-        ['knew:yes', `You've got the left, at the front, with the drainpipe. {buyer.name}'s in the notices this morning: suddenly, at home, no visitors. The lid was open for ten minutes and everybody said how peaceful {buyer.he} looked, for a pillow with a hat on it, with the light behind.\n\nThe trouble is that whoever filled it was thinking of somebody larger. It's sand, and it moves. On every step it runs down to your end with a noise like the sea. {whom.name} has come, in the second row, to be certain, and is listening to it.`],
+        ['knew:yes', `You've got the left, at the front. {buyer.name}'s in the notices this morning: suddenly, at home, no visitors. The lid was open for ten minutes and everybody said how peaceful {buyer.he} looked, for a pillow with a hat on it, with the light behind.\n\nThe trouble is that whoever filled it was thinking of somebody larger. It's sand, and it moves. On every step it runs down to your end with a noise like the sea. {whom.name} has come, in the second row, to be certain, and is listening to it.`],
         `{buyer.name} has died: suddenly, at home, no visitors. It was in the notices this morning, and there wasn't time to find six people who'd been fond of {buyer.him}, so you've been asked to take a corner.\n\nThe lid's shut. {tailor} is by the door, blowing {tailor.his} nose, and won't look at anybody. And on the step the box tips, and something inside it runs from one end to the other with a noise like the sea.\n\nThe man in front of you doesn't turn round. {whom.name} does. {whom.He}'d always said that {whom.he}'d be here for this, and {whom.he}'s in the second row, with {whom.his} head on one side.`,
       ],
       answers: {
@@ -214,23 +220,23 @@ export const TAILOR = new Story('v2_s_tailor', {
     },
   },
   memories: {
-    v2_tail_old: '{who} did something in {yr}, in front of people. {you} could tell you what the weather was like.',
-    v2_tail_friday: 'In {yr} {who} stood on the next stool, and wanted a jacket for the Friday. {you} had told the tailor that there was no hurry.',
+    v2_tail_old: '{who} did something in {yr}, in front of people, and it\'s remembered down to the weather.',
+    v2_tail_friday: '{who} stood on the next stool in {yr}, and wanted a jacket for the Friday.',
     v2_tail_asked: '{who} asked {you} in {yr} what it was all about, and really didn\'t know.',
-    v2_tail_shore: '{you} sat outside {who}\'s house all of one Saturday in {yr}, in a new suit.',
+    v2_tail_shore: '{who} stayed indoors all of one Saturday in {yr}, with {you} across the street in a new suit.',
     v2_tail_grey: '{who} told {you} in {yr} that a suit would look better in grey.',
-    v2_tail_stools: 'In {yr} {who} had a tailor put two people who weren\'t speaking on two stools, in their shirts.',
-    v2_tail_word: 'In {yr} {who} went to have a word with somebody about a suit with no back in it.',
-    v2_tail_charged: '{you} had to pay {who} in {yr} for the use of a shoulder.',
-    v2_tail_sold: 'In {yr} {who} told somebody what was going to be in the box, and after that it wasn\'t sand.',
+    v2_tail_stools: '{who} had a tailor put two people who weren\'t speaking on two stools in {yr}, in their shirts.',
+    v2_tail_word: '{who} went to have a word with somebody in {yr} about a suit with no back in it.',
+    v2_tail_charged: '{who} charged {you} in {yr} for the use of a shoulder.',
+    v2_tail_sold: '{who} told somebody in {yr} what was going to be in the box, and after that it wasn\'t sand.',
     v2_tail_window: '{who} came out of a tailor\'s window in {yr} with glass in one ear, and sent {you} the bill.',
     v2_tail_cloth: '{who} felt {your} sleeve at a funeral in {yr}, and asked who had made it.',
-    v2_tail_monday: 'In {yr} {who} had been measured for black on the Monday. The funeral was on the Saturday, and the shooting was in between.',
+    v2_tail_monday: '{who} was measured for black on a Monday in {yr}. The funeral was on the Saturday, and the shooting was in between.',
     v2_tail_told: '{who} told a family in {yr} what day {you} had been to the tailor.',
-    v2_tail_quiet: '{you} told {who} about a suit in {yr}, days before, and {who} only said to mind the lining.',
+    v2_tail_quiet: '{who} was told about a suit in {yr}, days before, and only said to mind the lining.',
     v2_tail_sang: '{who} sang one verse four times at a funeral in {yr}, so that nobody would hear the sand.',
-    v2_tail_sand: '{who} carried a box in {yr} that sounded like the seaside, and thought that {you} wouldn\'t notice.',
-    v2_tail_shook: 'At a funeral in {yr} {who} looked at {you} over the box, and gave one shake of the head.',
+    v2_tail_sand: '{who} carried a box in {yr} that sounded like the seaside, and hoped that nobody would say so.',
+    v2_tail_shook: '{who} looked across the box at a funeral in {yr}, and gave one shake of the head.',
   },
   after: (s) => ({
     talked: 'A tailor once told {you} that nobody had died yet, and {you.he} saw to it that nobody did.', peace: 'A tailor once told {you} about a black suit, and two people who weren\'t speaking ended up shaking hands in their shirts.', warned: 'A tailor told {you} who was going to be buried on the Saturday, and {you.he} told the person whom it was going to be.',
