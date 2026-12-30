@@ -102,7 +102,7 @@ export const WOODS = new Vigil('woods', {
     const { x } = s, here = String(x.place), n = far(here, LINE(s.at)), inside = here === 'kitchen' || here === 'house';
     s.v.g.near = Math.round(s.g('near') * 0.45 + [80, 60, 32, 12][Math.min(n, 3)] * 0.55 * (inside ? 0.6 : 1));
     s.add('cold', inside ? -16 : here === 'barn' ? 0 : (s.has('coat') ? 2 : 4) + (s.at > 16 ? 2 : 0) - (s.has('cat') ? 2 : 0) - (s.has('boots') ? 1 : 0));
-    if (inside && withOld(s)) s.add('breath', 6);
+    if (withOld(s)) s.add('breath', inside ? 6 : -4);
     if (LINE(s.at) !== x.passed) x.passed = 'no';
     if (s.at === 13 && x.firstAt === 'barn') { x.firstAt = 'caught'; s.log('Somebody was shouting over by the barn, and then somebody stopped shouting.'); }
     if (s.at === 17 && x.car === 'yes' && here !== 'lane') { x.car = 'found'; s.log('A trooper has found a car in the lane, with the key in it, and he\'s wondering whose it is.'); }
@@ -370,7 +370,7 @@ export const WOODS = new Vigil('woods', {
     const take = (...ks: string[]) => ks.find((k) => open.includes(k)) ?? open[open.length - 1], b = s.v.beat;
     if (b === 'window') return 'up'; if (b === 'bed') return take('hat', 'coat', 'down'); if (b === 'heart') return take('king', 'carry'); if (b === 'gun') return take('cat', 'steak', 'lunch');
     if (b === 'house') return take('steak', 'menu', s.at < 5 ? 'brook' : 'barn'); if (b === 'stopped') return 'still'; if (b === 'asked') return 'name'; if (b === 'fork') return 'no'; if (b === 'ill') return 'chill';
-    if (b === 'brook') return s.at < 9 ? take('coat', 'stay') : 'wood'; if (b === 'barn') return take('first', 'cat', s.at < 9 ? 'house' : 'rest', 'field'); if (b === 'wood') return s.at >= 13 ? 'field' : take('ask', 'rest', 'barn');
+    if (b === 'brook') return s.at < 9 ? take('coat', 'stay') : 'wood'; if (b === 'barn') return take('first', 'cat', s.at < 9 ? 'house' : 'rest', 'field'); if (b === 'wood') return s.x.car === 'yes' && s.seen('wood:ask') ? 'lane' : s.at >= 13 ? 'field' : take('ask', 'rest', 'barn');
     if (b === 'field') return 'kitchen'; if (b === 'kitchen') return take('walk', 'chops', 'mask', 'coffee'); if (b === 'lane') return take('drive', 'kitchen'); if (b === 'rail') return take('train', 'wait'); return take('name');
   },
   leave: 'Somebody sensible plays the rest of it: they go to where the troopers have already looked, and then to wherever there\'s a kitchen.',
