@@ -30,6 +30,8 @@ export interface Pen {
   stint: number; crews: Record<CrewKey, Crew>; held: Record<Spot, CrewKey | null>; smokes: number; keepers: Keeper[]; fix?: Fix; did: Partial<Record<Goal, number>>; hour?: Hour;
   /** Who plays what: the business and the bad days. `wake`: stop and ask when his life is in it. */
   biz: 'me' | 'auto'; danger: 'me' | 'auto'; wake: boolean; asked?: boolean;
+  /** He said “not this month”: the month from which he may be asked again. And the day on which somebody last called him out into the yard. */
+  rest?: number; called?: number;
   month: number; lastYard: number; walked: number; nid: number; log: { d: number; t: string }[]; sought?: number; favour: boolean; rooms: Partial<Record<Room, number>>; keys?: number; menu: Goal[];
   /** Who has had the chair on visiting day, and how often home has been sent away in a row; whether he has been told what is coming; the hole. */
   visits?: Partial<Record<'home' | 'law' | 'old' | 'mind', number>>; missed?: number; minded?: boolean; heard?: boolean; dark?: number; voice?: number;

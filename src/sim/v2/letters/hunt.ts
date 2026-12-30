@@ -37,8 +37,10 @@ const TRUTH: CardDef = {
     ago: new Says((_c, y) => (Number(y) === 1 ? 'a year' : `${y} years`), (c, so) => { const t = truth(c, so); return t ? Math.max(1, Math.round((c.w.day - t.day) / 365)) : 1; }),
     rent: new SumPart((c, so) => { const t = truth(c, so); return t ? asks(c.w, t) : 0; }),
   },
-  title: '{who} remembers',
+  title: ['{who} remembers', '{who} has been thinking', 'Something from a while ago'],
   words: [
+    ['them', `"Do you ever think about “{job}”?" asked {who.full}. You said that you didn't. It's {ago} since then. {who.He} does, {who.he} said, mostly at the end of the month. {them} still ask about it now and then, and {who.he} always says that {who.he} was at the pictures. Then {who.he} told you what the pictures cost these days, and it was the rent.`],
+    ['them', `{who.full} came to give you back an umbrella that isn't yours. {who.He} stayed. It was {ago} ago, {who.he} said, “{job}”, and look at the two of you now. One of you, anyway. {who.He} had passed somebody from {them} on the way, and nearly said something. The rent has gone up.`],
     ['them', `{who.full} has been thinking about “{job}”. It was {ago} ago. {who.He} laughed about it, and wiped {who.his} eyes. "{them} never did find out, did they?" {who.he} said. [blamed?"They still think it was {blamed}. That poor bastard with the bad leg." ]Then {who.he} looked into {who.his} glass, and told you what the rent was.`],
     ['!them', `{who.full} wanted to talk about old times, and then couldn't think of any.`],
   ],
@@ -50,13 +52,13 @@ const TRUTH: CardDef = {
       does: [(s) => { const p = s.p('who')!; p.wealth += s.n('rent'); remember(s.w, p.id, s.you.id, { kind: 'debt', act: 'v2_paid_quiet', w: 9 }); if (!has(p, 'greedy')) forget(s); }],
       goes: [
         { when: (s) => has(s.p('who')!, 'greedy'), ends: '{who.full} was so grateful that it was hard to watch. {who.He} has bought a new glass to look into.' },
-        { ends: '{who.full} was so grateful that it was hard to watch. {who.He} has gone back to telling people about the fire.' },
+        { ends: ['{who.full} was so grateful that it was hard to watch. {who.He} has gone back to telling people about the fire.', '{who.full} counted it, and said that it was funny, {who.he} couldn\'t remember now what you\'d been talking about.'] },
       ],
     },
     word: {
       is: 'refuse', if: 'them', say: '"You were there too, remember."', hint: [[(s) => firm(s.w, s.p('who')!) > 0.6, 'That ought to be enough.'], [(s) => firm(s.w, s.p('who')!) <= 0.6, 'It may not be enough.']],
       goes: [
-        { odds: (s) => firm(s.w, s.p('who')!), does: [forget], ends: '{who.full} thought about where {who.he} had been standing that night. {who.He} asked if you wanted another.' },
+        { odds: (s) => firm(s.w, s.p('who')!), does: [forget], ends: ['{who.full} thought about where {who.he} had been standing that night. {who.He} asked if you wanted another.', '"So I was," said {who.full}, after a time. {who.He} buttoned up {who.his} coat, and got one of the buttons wrong.'] },
         { does: [spill()], ends: `"I was only holding the door," {who.he} said. ${HAND}` },
       ],
     },

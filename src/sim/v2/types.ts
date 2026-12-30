@@ -148,6 +148,8 @@ export interface Board {
   nerve: Record<number, number>;         // our own men, when they are near breaking
   stake: Record<number, number>;         // who wants the war (above 0) or the peace
   hired?: { ours?: number; theirs?: number };
+  /** How many of our books they have had in this war. */
+  lists?: number;
   bait?: boolean; host?: number; watched: number;
   pace: 'all' | 'big' | 'none';
   weeks?: { ours: number; theirs: number };
@@ -160,7 +162,7 @@ export interface Feud {
 }
 export interface Killing { by: number; dead: number; from: number; to: number; day: number; due: number; answer?: string }
 
-export interface TableCall { id: number; who: CommunityKey; issue: IssueKey; by: number; against?: number; day: number; votes?: Record<number, number>; said?: string; visited: number[]; lean: number }
+export interface TableCall { id: number; who: CommunityKey; issue: IssueKey; by: number; against?: number; /** The words that it was called in. */ ask?: string; day: number; votes?: Record<number, number>; said?: string; visited: number[]; lean: number }
 
 export interface LawV2 {
   /** Outfits under an umbrella: who holds it over them, and what it costs. */
@@ -279,7 +281,7 @@ export interface V2 {
   /** Who the player was last week, to know when somebody else has taken over. */
   was?: { id: number; outfit: number | null; rank: string; tier?: Tier };
   /** Who handles what: asked first, told afterwards, or left to get on with it. */
-  runs?: { mode: Partial<Record<string, 'ask' | 'after' | 'handle'>>; seen: number };
+  runs?: { mode: Partial<Record<string, 'ask' | 'after' | 'handle'>>; seen: number; /** What he has been shown on the month's page, without its names and sums. */ told?: string[] };
   /** What the bosses and captains make of each other (chairs/). */
   city?: CityV2;
   /** What the city is arguing about, and what has been promised over it (town/). */
@@ -287,6 +289,10 @@ export interface V2 {
   /** Where he stands: men he sends, the man above him, the line he holds, and the day he loses it all (high/). */
   high?: HighV2;
   taught: Record<string, number>;
+  /** The day a kind of plain letter last came, for the ones that need a rest in between (`rested`). */
+  rests?: Record<string, number>;
+  /** Captains who have offered men for his door, over which war, and what he said. */
+  doors?: Record<number, { d: number; war: number; how: 'yes' | 'mix' | 'no' }>;
   /** Letters v2 holds back so that no two big things open at once. */
   big?: number;
   start: string;
@@ -347,6 +353,8 @@ export interface CityV2 {
   broke: Record<number, number[]>;
   log: { d: number; o: number; who?: number; t: string; why: string; open: boolean }[];
   carried: number; lost: number; next: number;
+  /** How the last envelope went, by who sent it. */
+  runs?: Record<number, { d: number; how: 'got' | 'late' | 'torn' | 'no' }>;
 }
 
 // ------------------------------------------------------------------ what the city is arguing about (town/)

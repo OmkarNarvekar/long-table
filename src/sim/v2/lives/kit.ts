@@ -11,7 +11,7 @@ import type { Skills } from '../../types';
 import { age, bumpGen } from '../../world';
 import { He, he, him, his, nm } from '../../text';
 import { gameOf } from '../small';
-import { era, free, isAlive, lim, me, P, raise, v2, type Ctx, type Person, type World, type Z } from '../kit';
+import { bornTo, era, free, isAlive, lim, me, P, raise, v2, type Ctx, type Person, type World, type Z } from '../kit';
 import type { LifeKey, LivesV2 } from './types';
 
 export interface Rung { at: number; label: string; line: string }
@@ -73,7 +73,7 @@ export abstract class Life<K extends LifeKey = LifeKey> {
     for (const [k, n] of Object.entries(s.skills) as [keyof Skills, number][]) p.skills[k] = Math.max(p.skills[k], n);
     p.standing = 6; p.ambition = { kind: 'legit', since: w.day }; p.wealth = era(w, s.wealth);
     const kin = Object.values(w.people).filter((q) => isAlive(q) && q.houseId === p.houseId), mother = makePerson(c, { sex: 'f', age: Math.max(...kin.map((q) => age(w, q))) + rng.int(19, 26), heritage: p.heritage, houseId: p.houseId, last: p.last, hood: p.hood, tier: 'full', role: 'homemaker' });
-    for (const q of kin) { q.mother = mother.id; mother.children.push(q.id); }
+    for (const q of bornTo(kin)) { q.mother = mother.id; mother.children.push(q.id); }
     bumpGen(w); v2(w).start = this.path; gameOf(w).quiet = w.day + 1; this.open(c, this.set(w)); raise(c, `v2_l_${this.key}`, {}, true);
   }
   /** The same, for whoever asks: only while he lives like this, and is about, and hasn't just had one. */

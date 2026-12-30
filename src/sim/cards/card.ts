@@ -178,7 +178,7 @@ export class Card extends Letter {
     if (tells) { const said = tells(s); return read ? said || undefined : undefined; }
     // on the autopilot there is nobody to read it (an answer may be to let it have the wheel, and that one is read)
     const all = o.ends === undefined || !read ? [] : openLines(s, o.ends);
-    return all.length ? speak(s, all.length > 1 ? c.rng.pick(all) : all[0]) : undefined;
+    return all.length ? speak(s, all.length > 1 ? anew(c, `e:${this.id}:${key}`, all) : all[0]) : undefined;
   }
   /** Which way it goes. */
   protected decide(s: Stage, _key: string, a: Answer): Outcome {

@@ -87,16 +87,16 @@ export function ask(c: Ctx, l: Ladder) {
   const { w, rng } = c, p = now(w, l), o = mine(w); if (!isAlive(p)) { note(w, l, 'He can\'t be asked now.'); end(w, l); return; }
   l.next = w.day + rng.int(20, 38);
   if (!rng.chance(talks(w, l))) {
-    if (++l.held >= 3) { const top = me(w); remember(w, top.id, p.id, { kind: 'debt', act: 'v2_never_said', w: 20 }); remember(w, p.id, top.id, { kind: 'debt', act: 'v2_waited', w: 6 }); end(w, l); jotHigh(w, say(STOOD_UP, { n: p })); tell(c, 'They\'ve stopped asking', say(STOOD_UP, { n: p })); return; }
+    if (++l.held >= 3) { const top = me(w); remember(w, top.id, p.id, { kind: 'debt', act: 'v2_never_said', w: 20 }); remember(w, p.id, top.id, { kind: 'debt', act: 'v2_waited', w: 6 }); end(w, l); const t = say(anew(c, 'v2:stood:up', STOOD_UP), { n: p }); jotHigh(w, t); tell(c, anew(c, 'v2:stood:up:title', ['They\'ve stopped asking', 'Nobody said your name']), t); return; }
     note(w, l, say(anew(c, 'v2:quietman', QUIET), { n: p })); return;
   }
   const up = P(w, l.rungs[l.at + 1]); l.held = 0; l.fam = l.law = undefined;
   if (l.at + 1 < l.rungs.length) {
-    if (!free(w, up)) { const t = say(GONE_AWAY, { n: p, m: up }); note(w, l, t); end(w, l); tell(c, 'An empty flat', t); return; }
+    if (!free(w, up)) { const t = say(anew(c, 'v2:gone:away', GONE_AWAY), { n: p, m: up }); note(w, l, t); end(w, l); tell(c, anew(c, 'v2:gone:away:title', ['An empty flat', 'Nobody was at home']), t); return; }
     l.at++; remember(w, up.id, p.id, { kind: 'betrayal', act: 'informed', w: 18 }); jail(c, up, 0.5, 'being asked about something'); const t = say(anew(c, 'v2:talked', TALKED), { n: p, m: up }); note(w, l, t); tell(c, `They've come for ${up.first}`, `${t} That's one step nearer to you.`); return;
   }
   remember(w, me(w).id, p.id, { kind: 'betrayal', act: 'informed', w: 26 }); addHeat(me(w), 22); noise(w, o, 'jobs', 14); if (o && !casesAgainst(w, o.id).length) openCase(c, 'police', o, `what ${nm(p)} said about “${l.label}”`);
-  end(w, l); jotHigh(w, say(YOU, { n: p })); tell(c, `${p.first} has said your name`, `${say(YOU, { n: p })} It was about “${l.label}”.`);
+  end(w, l); const t = say(anew(c, 'v2:said:you', YOU), { n: p }); jotHigh(w, t); tell(c, `${p.first} has said your name`, `${t} It was about “${l.label}”.`);
 }
 export const week = (c: Ctx) => { const { w } = c, h = high(w); if (w.player.auto) { h.ladders = []; return; } for (const l of [...h.ladders]) { if (l.next <= w.day || !isAlive(now(w, l))) ask(c, l); } for (const k of Object.keys(h.sent)) if (w.day - h.sent[Number(k)].day > 500) delete h.sent[Number(k)]; };
 

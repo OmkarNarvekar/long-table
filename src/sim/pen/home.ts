@@ -1,6 +1,6 @@
 // What a sentence does to the life outside, and what is left of it at the gate: the man who minds the corner, the one chair in the
 // visiting room, the hole, the marks he takes home, who is waiting when the door opens, and who comes to find him afterwards.
-import { YEAR } from '../calendar';
+import { dateOf, MONTHS, YEAR } from '../calendar';
 import { LAST } from '../data/names';
 import { evOpt as opt, raise } from '../events';
 import type { Cast } from '../director';
@@ -111,7 +111,7 @@ class Sandwich extends Inside {
 const RAID = new Sandwich('pen_raid', {
   stamp: 'TROUBLE COMING', art: 'envelope',
   title: ({ c }) => anew(c, 'pen:rt', ['Word from the street', 'Somebody has been counting doors', 'A note in a sandwich']),
-  words: ({ w, x }) => { const p = minderOf(w)!, r = raidOf(w, Number(x.op))!, v = w.venues.find((q) => q.id === r.venue)!; return `Somebody means to take ${v.name}. ${nm(p)} got a note in to you, inside a ham sandwich, and there's mustard on the important part.\n\n${He(p)} can do one thing about it before ${he(p)} hears from you again. What should ${he(p)} do?`; },
+  words: ({ c, w, x }) => { const p = minderOf(w)!, r = raidOf(w, Number(x.op))!, v = w.venues.find((q) => q.id === r.venue)!; return `Somebody means to take ${v.name}. ${fill(anew(c, 'pen:rn', ['{n} got a note in to you, inside a ham sandwich, and there\'s mustard on the important part.', '{n} sent word of it in a sandwich. It was between the ham and the cheese, and you\'d eaten the date before you noticed.', 'It came in with your sandwich, on a piece of paper bag, and it\'s in {n}\'s writing, only faster.']), { n: nm(p) })}\n\n${He(p)} can do one thing about it before ${he(p)} hears from you again. What should ${he(p)} do?`; },
   choices: ({ w, x }) => { const r = raidOf(w, Number(x.op))!, p = minderOf(w)!; standIn.id = p.id; try { const l = answers(w, r), g = (k: string, label: string) => { const d = l.find((y) => y.key === k); return d ? [{ ...opt(`m:${k}`, label, d.price ? `${d.hint} It would cost $${d.price}.` : d.hint), off: !!d.block || (!!d.price && me(w).wealth < d.price) }] : []; }; return [...g('men', 'Put a man in it at night'), ...g('copper', 'Get a policeman to stand outside'), ...g('pay', 'Pay them'), opt('his', `“You're there. I'm not.”`, `${He(p)} would do it ${his(p)} own way.`)]; } finally { standIn.id = undefined; } },
   auto: 'his',
   chosen: ({ c, w, x }, _pen, key) => { const r = raidOf(w, Number(x.op))!, p = minderOf(w)!; standIn.id = p.id; try { return mindRaid(c, r, p, key.startsWith('m:') ? key.slice(2) : undefined) || `${nm(p)} did what ${he(p)} could.`; } finally { standIn.id = undefined; } },
@@ -119,7 +119,7 @@ const RAID = new Sandwich('pen_raid', {
 const MINDER = new Inside('pen_minder', {
   stamp: 'YOUR TABLE', art: 'telephone', waits: 20,
   title: ({ c }) => anew(c, 'pen:mt', ['Who minds the corner?', 'Somebody has to sit in your chair', 'Your chair is empty']),
-  words: ({ w }) => `They let you have one telephone call that nobody listens to, or so they say.\n\nPeople still come to your table in ${w.hoods[cornerOf(w).hood].name}. They stand about, and then they go home again. Somebody could sit there for you. He'd do it his own way, and the longer you're gone, the more of it would be his.`,
+  words: ({ c, w }) => `${anew(c, 'pen:mw', ['They let you have one telephone call that nobody listens to, or so they say.', 'The guard turned his back while you used the telephone. He turned it so far that he nearly came round again.', 'You\'ve got three minutes on the telephone, and somebody behind you is counting them.'])}\n\nPeople still come to your table in ${w.hoods[cornerOf(w).hood].name}. They stand about, and then they go home again. Somebody could sit there for you. It wouldn't be done your way, and the longer you're gone, the less of it would be yours.`,
   choices: ({ w }) => [...minders(w).map((p) => { const k = kinLabel(w, me(w), p); return opt(`p:${p.id}`, `${nm(p)}${k ? `, your ${k}` : ''}`, `${MANNERS[wayOf(p)].label}. ${MIND_LINE[wayOf(p)].replace(/He'd/g, `${He(p)}'d`)}`); }), opt('no', 'Nobody. Let them wait.', 'Nobody new would come, and a raid would have to be met by whoever was there.')],
   auto: ({ w }) => { const l = minders(w); return l.length ? `p:${l[0].id}` : 'no'; },
   chosen: ({ w }, _pen, key) => { const p = key.startsWith('p:') ? P(w, Number(key.slice(2))) : undefined; return isAlive(p) ? appoint(w, p) : 'You said to put the chairs up on the tables.'; },
@@ -138,10 +138,15 @@ export function callers(w: World): { k: Caller; label: string; hint: string }[] 
   ];
 }
 const SEEN: Record<Caller, string[]> = {
-  home: ['{n} had a new hat, and wouldn\'t say what it had cost. You talked about the roof for forty minutes. When the bell went, {he} put {his} hand flat on the glass, and then wiped the glass with {his} sleeve.', '{n} had brought a cake. The guard had cut it into eight to look for a file, so the two of you gave him a piece.', 'Neither of you could think of anything to say until there were four minutes left. Then you both talked at once.'],
-  law: ['He\'s got a cough, a case full of paper, and a cousin on the board. He says that it\'s only a second cousin.', 'He read you eleven pages. Then he took his spectacles off and said, “Behave yourself till the spring, can you?”', 'He never once looked at you. He looked at the clock, which was costing you four dollars.'],
-  old: ['He was a boy of about nineteen in a man\'s coat. He\'d learnt it by heart. “He says he hasn\'t forgotten. He says eat.” Then he couldn\'t remember the third thing.', 'He asked if you needed anything, and you said no, and he nodded, because that had been the right answer.', 'He didn\'t say who had sent him. He said that a certain party was asking after your health, and he pushed three cartons across the table.'],
-  mind: ['{n} went through it all, door by door, and left out the bit about the drain. You asked about the drain.', 'You told {n} what you wanted. {He} wrote it down on {his} cuff, and by the end {he} had both cuffs full.', '{n} had your chair\'s cushion under {his} arm. {He}\'d got into the habit of carrying it.'],
+  home: ['{n} had a new hat, and wouldn\'t say what it had cost. You talked about the roof for forty minutes. When the bell went, {he} put {his} hand flat on the glass, and then wiped the glass with {his} sleeve.', '{n} had brought a cake. The guard had cut it into eight to look for a file, so the two of you gave him a piece.', 'Neither of you could think of anything to say until there were four minutes left. Then you both talked at once.',
+    '{n} had written it all down on the back of a bill, so as not to forget, and read it out to you from the top. The last thing on it was the bill.', '{n} told you about the neighbours, and the drains, and a dream. You were in the dream. You were late for something.', '{n} asked what you\'d like to eat, the first day that you\'re home, and wrote it down. Then {he} asked about the second day.',
+    '{n} had walked all the way round the outside of the wall, to see how big it was. It takes twenty-five minutes, {he} says. You\'d always wondered.', 'You said that the food was good, and {n} said that everything was fine at home. It was a nice talk. Neither of you believed a word of it.', '{n} laughed at something that you said, and the guard looked round. The whole room had looked round.', '{n} did most of the talking. {He} has painted the kitchen. {He} had some of it on {his} wrist, so you know the colour.'],
+  law: ['He\'s got a cough, a case full of paper, and a cousin on the board. He says that it\'s only a second cousin.', 'He read you eleven pages. Then he took his spectacles off and said, “Behave yourself until I say, can you?”', 'He never once looked at you. He looked at the clock, which was costing you four dollars.', 'He had you sign it in three places, and put your initials by the place where he\'d spelled your name wrong.',
+    'He says that there are two ways of looking at it, and he went through them both. You liked the first. He\'s going to send you a bill for the second.', 'He\'d brought a young man with him to carry the case. The young man had never been in a prison. He asked if it was always so loud, and you told him that this was Sunday.'],
+  old: ['He was a boy of about nineteen in a man\'s coat. He\'d learnt it by heart. “He says he hasn\'t forgotten. He says eat.” Then he couldn\'t remember the third thing.', 'He asked if you needed anything, and you said no, and he nodded, because that had been the right answer.', 'He didn\'t say who had sent him. He said that a certain party was asking after your health, and he pushed three cartons across the table.',
+    'It was a woman of about seventy, who said that she was your aunt. “He says that you\'ve got a very good memory,” she said, “for what to forget.” She had three cartons in with her knitting.', 'He\'d been told to ask you three things, and to remember what your face did. He looked at it very carefully, one side at a time.', 'It was the driver, with his driving gloves on. He said that there was a chair being kept for you, and that he dusts it himself. He left the three cartons with the guard.'],
+  mind: ['{n} went through it all, door by door, and left out the bit about the drain. You asked about the drain.', 'You told {n} what you wanted. {He} wrote it down on {his} cuff, and by the end {he} had both cuffs full.', '{n} had your chair\'s cushion under {his} arm. {He}\'d got into the habit of carrying it.', '{n} told you who still comes, and who has stopped coming. You asked about one of the names. It was some time before you got an answer, and it was to a different question.',
+    '{n} has had the table moved nearer to the window. You said to move it back. It was the only thing that you could think of.', '{n} does your voice now, telling you what was said to people. It isn\'t bad.'],
 };
 export function visit(c: Ctx, k: Caller): string {
   const { w } = c, pen = penOf(w), pl = youIn(w); if (!pen || !pl) return '';
@@ -152,12 +157,22 @@ export function visit(c: Ctx, k: Caller): string {
   if (k === 'old') { pl.standing = Math.min(100, pl.standing + 2); cornerOf(w).env.credit = Math.min(100, cornerOf(w).env.credit + 6); pen.smokes += 3; }
   if (k === 'mind' && m) { const x = cornerOf(w).minder!; x.own = Math.max(0, x.own - 16); x.word = w.day; }
   const t = fill(anew(c, `pen:v:${k}`, SEEN[k]), who ? { n: nm(who), he: he(who), his: his(who), him: him(who), He: He(who) } : {});
-  note(w, t); return `${t}${k === 'mind' ? '\n\nYou can tell him how to go about it, on the Yard page, under Outside.'.replace('him', m ? him(m) : 'him') : ''}`;
+  // where to say it is only told him the first times
+  note(w, t); return `${t}${k === 'mind' && v[k]! < 3 ? '\n\nYou can tell him how to go about it, on the Yard page, under Outside.'.replace('him', m ? him(m) : 'him') : ''}`;
 }
+/** What it's like in there on the day. */
+const corridor = (w: World): string[] => {
+  const { m } = dateOf(w.day);
+  return ['There\'s one chair on the other side of the glass, and it\'s screwed to the floor.', 'You\'ve shaved. Everybody has shaved. It\'s the only day that the place smells of soap.', 'They\'re all in the corridor. The guard has a list, and there\'s room on it for one.',
+    'Somebody has scratched a heart into the counter, on your side of the glass. Somebody else has scratched it out.', 'You\'ve had your shirt under the mattress since Thursday. It has got a crease in it that you could shave with.', 'They\'ve painted the visiting room green. It\'s supposed to be good for people.',
+    'A small boy has got through on to your side of the glass, and none of the guards wants to be the one who sends him back.', 'It\'s an hour, less the ten minutes that they take to find the key.', 'The man in front of you in the line has combed his hair four times. You\'ve seen the list, and nobody has come for him.',
+    'You can hear them all through the wall, talking at once. It goes quiet when the door opens.', 'There\'s a new guard on the door, and he\'s reading out everybody\'s name as if it were a question.', 'Somebody\'s mother has gone to sleep on the bench out there, with her hat on. They\'re all stepping round her.',
+    ...(m === 11 ? ['There\'s a paper bell over the door, on account of the season, and a guard to see that nobody takes it.'] : []), ...(m === 0 || m === 1 ? ['They\'ve come through the snow, and you can see it melting off their hats, all along the bench.'] : []), ...(m > 4 && m < 8 ? [`Everybody out there has put on the one good thing that they own, and it's wool, and it's ${MONTHS[m]}.`] : [])];
+};
 const VISIT = new Inside('pen_visit', {
   stamp: 'VISITING DAY', art: 'bars', waits: 15,
-  title: ({ c }) => anew(c, 'pen:vt', ['One chair', 'Visiting day', 'Sunday, from two till three']),
-  words: ({ c, w }, pen) => { const h = homeOne(w), n = pen.missed ?? 0; return `${anew(c, 'pen:vx', ['There\'s one chair on the other side of the glass, and it\'s screwed to the floor.', 'You\'ve shaved. Everybody has shaved. It\'s the only day that the place smells of soap.', 'They\'re all in the corridor. The guard has a list, and there\'s room on it for one.'])} Who do you see?${h && n >= 2 ? `\n\n${nm(h)} has come ${n === 2 ? 'twice' : 'time after time'} now, and gone home again.` : ''}`; },
+  title: ({ c }) => anew(c, 'pen:vt', ['One chair', 'Visiting day', 'Sunday, from two till three', 'A clean shirt', 'Room for one', 'They\'re in the corridor', 'Through the glass']),
+  words: ({ c, w }, pen) => { const h = homeOne(w), n = pen.missed ?? 0; return `${anew(c, 'pen:vx', corridor(w))} Who do you see?${h && n >= 2 ? `\n\n${nm(h)} has come ${n === 2 ? 'twice' : `${numberWord(n)} times`} now, and gone home again.` : ''}`; },
   choices: ({ w }) => callers(w).map((x) => opt(x.k, x.label, x.hint)),
   auto: ({ w }) => usual(w),
   chosen: ({ c }, _pen, key) => visit(c, key as Caller),
@@ -168,10 +183,10 @@ const usual = (w: World): Caller => { const v = penOf(w)?.visits ?? {}; return c
 // ---------------------------------------------------------------- the hole
 
 const DARK: Record<string, [string, string, string[]]> = {
-  pipe: ['Put your ear to the pipe', 'You\'d hear what they mean to do, the next time that you\'re out in the yard.', ['Two men were talking, three floors up, about where you stand. They might have been in bed with you.', 'It was water for an hour, and then it was a voice, and the voice was saying your name to somebody.']],
-  voice: ['Knock on the wall', 'Somebody is in the next one. He\'s knocking back.', ['One knock is yes. Two is no. It took you all day to find out that he likes horses.', 'He tells you the whole of a film through the wall. He does the music. You never do find out how it ends, because they let him out.']],
-  arms: ['Do your press-ups', 'It\'s something to do, and you\'d come out stronger than you went in.', ['You did four hundred. Then you did them again, because you\'d lost count.', 'Your arms shook so much that you spilled the soup. You did fifty more, and licked the floor.']],
-  still: ['Lie there and give them nothing', 'The guards would lose interest in you.', ['He looks through the slot every hour. By Thursday he\'d started saying good night.', 'You were so quiet that somebody came in to see if you had died. He said that he was sorry to have bothered you.']],
+  pipe: ['Put your ear to the pipe', 'You\'d hear what they mean to do, the next time that you\'re out in the yard.', ['Two men were talking, three floors up, about where you stand. They might have been in bed with you.', 'It was water for an hour, and then it was a voice, and the voice was saying your name to somebody.', 'They were arguing about who would hold your arms. Neither of them wanted to.', 'A man was telling somebody which door you come out of. He had it right.', 'You got a time of day, and a cough. You\'d know the cough again anywhere.']],
+  voice: ['Knock on the wall', 'Somebody is in the next one. He\'s knocking back.', ['One knock is yes. Two is no. It took you all day to find out that he likes horses.', 'He tells you the whole of a film through the wall. He does the music. You never do find out how it ends, because they let him out.', 'He asked for your name, a letter at a time, and that took till supper. He said that he\'d heard of you, and that took till morning.', 'You played draughts with him, each of you on a board that wasn\'t there. He cheats.', 'He\'d been knocking for an hour before you understood that it was a tune. You\'ve had it in your head ever since.']],
+  arms: ['Do your press-ups', 'It\'s something to do, and you\'d come out stronger than you went in.', ['You did four hundred. Then you did them again, because you\'d lost count.', 'Your arms shook so much that you spilled the soup. You did fifty more, and licked the floor.', 'You did them until the soup came, and then you did them with the bowl on your back.', 'It was a thousand by the Friday, or by what you\'re calling the Friday.', 'The guard put his eye to the slot to see what the noise was. He asked if you were saying your prayers, and you said that you were.']],
+  still: ['Lie there and give them nothing', 'The guards would lose interest in you.', ['He looks through the slot every hour. By Thursday he\'d started saying good night.', 'You were so quiet that somebody came in to see if you had died. He said that he was sorry to have bothered you.', 'He shouted in that there was a fire. Some time later you asked him if he\'d mind shutting the door.', 'They sent the chaplain down, and he sat in the dark with you, and neither of you said a word. He told the guard that it was the best talk he\'d had all year.', 'They\'d been told to write down whatever you said. The page was still white on the last day, and somebody had drawn a cat on it.']],
 };
 /** What he does with it, and what he has to say for it afterwards. */
 function inTheDark({ c, w, rng }: Stage, k: string): string {
@@ -187,8 +202,8 @@ const HOLE = new Told('pen_hole', {
   formula: new While((s) => !!youIn(s.w) && !!penOf(s.w)), gone: 'They let you out.',
   // the man on the other side of the wall, and the one at the slot
   cast: { man: new Later({ sex: 'm' }) },
-  title: ['The dark', 'Nine feet by five', 'You can hear your own eyes'],
-  words: ['There\'s no light, and no bed. There\'s a pipe, a slot and a bucket. You\'ve found all the corners. There are four.', 'It could be Tuesday. The soup comes at what you\'ve decided is noon. Somebody a long way off is singing, and he only knows half of it.', 'You lay and listened to the footsteps. The heavy one is on nights. The one who drags his foot is kind, and he leaves the slot open a minute longer than he ought to.'].map((t) => `${t}\n\nYou've got nothing except time. What do you do with it?`),
+  title: ['The dark', 'Nine feet by five', 'You can hear your own eyes', 'The slot', 'Under the kitchen', 'What you\'re calling Thursday'],
+  words: ['There\'s no light, and no bed. There\'s a pipe, a slot and a bucket. You\'ve found all the corners. There are four.', 'It could be Tuesday. The soup comes at what you\'ve decided is noon. Somebody a long way off is singing, and he only knows half of it.', 'You lay and listened to the footsteps. The heavy one is on nights. The one who drags his foot is kind, and he leaves the slot open a minute longer than he ought to.', 'There was a button on the floor. You\'ve thrown it, and gone to look for it by hand, about two hundred times. You\'ve lost it now.', 'There\'s something written on the wall, done with a nail. You\'ve been reading it with your finger. It\'s either a prayer or a recipe.', 'You\'ve given the rat a name. You aren\'t going to tell anybody whose.', 'The water runs behind the wall whenever somebody upstairs pulls a chain. You\'ve worked out what time they get up. You\'ve worked out who had the stew.'].map((t) => `${t}\n\nYou've got nothing except time. What do you do with it?`),
   answers: Object.fromEntries(Object.entries(DARK).map(([k, [say, hint, ]]) => [k, { say, hint, tells: (s: Stage) => inTheDark(s, k) }])),
   auto: 'arms',
 });
@@ -202,7 +217,7 @@ export function penDaily(c: Ctx) {
 // ---------------------------------------------------------------- what he takes home on him
 
 const MARKS: [string, string, string][] = [
-  ['scarred', 'It went across your cheek, and it won\'t come off.', 'cut in the yard'], ['limp', 'The leg has set, more or less. It aches when it\'s going to rain.', 'the knee went, in the yard'], ['badhand', 'Two of the fingers don\'t close. You\'re learning to do your buttons with the other hand.', 'two fingers, in the yard'],
+  ['scarred', 'There\'s a cut across your cheek, and they\'ve told you that it will always show.', 'cut in the yard'], ['limp', 'The leg has set, more or less. It aches when it\'s going to rain.', 'the knee went, in the yard'], ['badhand', 'Two of the fingers don\'t close. You\'re learning to do your buttons with the other hand.', 'two fingers, in the yard'],
 ];
 export function scar(c: Ctx, p: Person): string { const l = MARKS.filter(([t]) => !has(p, t)); if (!l.length || !c.rng.chance(0.4)) return ''; const [t, say, why] = c.rng.pick(l); gainTrait(c.w, p, t, why); return say; }
 

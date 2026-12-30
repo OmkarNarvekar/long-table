@@ -11,7 +11,7 @@ import { addHeat } from '../../law';
 import { age, bumpGen, remember } from '../../world';
 import { CROOKED } from '../crooked';
 import { addPay } from '../openly';
-import { acts, era, free, isAlive, lim, me, mine, P, pay, raise, v2, yearOf, $, type Ctx, type Part, type World } from '../kit';
+import { acts, bornTo, era, free, isAlive, lim, me, mine, P, pay, raise, v2, yearOf, $, type Ctx, type Part, type World } from '../kit';
 import { gameOf } from '../small';
 import { DECK, SENT, wants, type BookCard } from './data/deck';
 import { press, sit } from './evening';
@@ -56,13 +56,13 @@ function start(c: Ctx, o: NewGameOpts, year?: number) {
   p.skills.acumen = Math.max(p.skills.acumen, 12); p.skills.discretion = Math.max(p.skills.discretion, 11); p.standing = 6; p.ambition = { kind: 'legit', since: w.day }; p.wealth = era(w, 210);
   // the ones who came over with him are his brothers and sisters, and their mother came too
   const kin = Object.values(w.people).filter((q) => isAlive(q) && q.houseId === p.houseId), mother = makePerson(c, { sex: 'f', age: Math.max(...kin.map((q) => age(w, q))) + rng.int(19, 26), heritage: p.heritage, houseId: p.houseId, last: p.last, hood: p.hood, tier: 'full', role: 'homemaker' });
-  for (const q of kin) { q.mother = mother.id; mother.children.push(q.id); }
+  for (const q of bornTo(kin)) { q.mother = mother.id; mother.children.push(q.id); }
   bumpGen(w); v2(w).start = 'books'; gameOf(w).quiet = w.day + 1; /* nobody asks somebody like this to climb over a wall */ openDesk(c); raise(c, 'v2_b_begin', {}, true);
 }
 /** The first box with something wrong in it comes in the second week, so that nobody has to wait to find out what this is. */
 function daily(c: Ctx) {
   const { w } = c, b = booksOf(w); if (!b || w.player.auto || !keepsBooks(w)) return;
-  if (!b.had.first && w.day - b.since >= 9 && director.clear(w) && free(w, me(w))) { b.had.first = w.day; const k = b.clients[0]; if (k) { b.had.odd = w.day; k.odd = { scheme: 'hand', since: w.day, t: '"I\'ve never sold so much, and I couldn\'t buy a hat."' }; raise(c, 'v2_b_odd', { who: k.owner, k: k.id }, true); } }
+  if (!b.had.first && w.day - b.since >= 9 && director.clear(w) && free(w, me(w))) { b.had.first = w.day; const k = b.clients[0]; if (k) { b.had.odd = w.day; trouble(c, k, 'hand'); raise(c, 'v2_b_odd', { who: k.owner, k: k.id }, true); } }
 }
 /** Whoever has something to ask of an accountant this month: a box that doesn't add up, somebody with a new one, the tax man with an old page, his own
  *  family, a bigger one, or a client with too much money. */

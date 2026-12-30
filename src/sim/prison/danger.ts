@@ -57,6 +57,11 @@ export function promise(c: Ctx, ps: PrisonState, by: Person, me: Person, kind: T
     : `Word comes down the tier that ${nm(by)} means to have a talk with you, and that ${he(by)} will not be talking. ${why}`);
 }
 
+const WAR = 'The war outside has come in with the new fish.', LATE = 'You owe them, and it is late.';
+/** A man who has come out into the yard for him doesn't promise it again the week after, and nobody does in the month after somebody has. */
+const LIES = 75, TALKED = 28;
+const letLie = (w: World, me: Person, id: number) => w.day - (meOf(me.inside!).came?.[id] ?? -9999) < LIES;
+
 /** Who might want him hurt, and how much. */
 function pressure(c: Ctx, ps: PrisonState, me: Person): { by: Person; kind: Threat['kind']; why: string; p: number } | undefined {
   const { w } = c;
@@ -65,14 +70,14 @@ function pressure(c: Ctx, ps: PrisonState, me: Person): { by: Person; kind: Thre
   const mine = carOf(cars, me);
   let best: { by: Person; kind: Threat['kind']; why: string; p: number } | undefined;
   for (const x of hereIn(w, ps, 'yard').concat(hereIn(w, ps, 'block'))) {
-    if (x.id === me.id || !isAlive(x) || !x.inside || x.sex !== 'm') continue;
+    if (x.id === me.id || !isAlive(x) || !x.inside || x.sex !== 'm' || letLie(w, me, x.id)) continue;
     const h = hatred(w, x.id, me.id);
     const war = me.outfitId !== null && x.outfitId !== null && x.outfitId !== me.outfitId && atWar(w, me.outfitId, x.outfitId);
     const rival = !!mine && !!x.outfitId && carOf(cars, x) !== mine && (w.outfits[x.outfitId]?.grudges?.[me.outfitId ?? -1] ?? 0) > 60;
     const p = (h >= 25 ? (h - 20) / 900 : 0) + (war ? 0.012 : 0) + (rival ? 0.004 : 0);
     if (p <= 0) continue;
     const kind: Threat['kind'] = h >= 45 || war ? 'shank' : 'beat';
-    const why = war ? 'The war outside has come in with the new fish.' : h >= 25 ? 'He has not forgotten what you did to him.' : 'A grudge between your people has found its way inside.';
+    const why = war ? WAR : h >= 25 ? 'He has not forgotten what you did to him.' : 'A grudge between your people has found its way inside.';
     if (!best || p > best.p) best = { by: x, kind, why, p: p + skill(x, 'nerve') / 4000 };
   }
   // a debt that has gone bad belongs to whoever you owe it to
@@ -80,9 +85,9 @@ function pressure(c: Ctx, ps: PrisonState, me: Person): { by: Person; kind: Thre
     const late = w.day - o.day - 30;
     const car = cars.find((x) => x.key === o.to);
     const b = car?.boss;
-    if (late > 0 && b && b.id !== me.id) {
+    if (late > 0 && b && b.id !== me.id && !letLie(w, me, b.id)) {
       const p = 0.02 + late / 3000;
-      if (!best || p > best.p) best = { by: b, kind: 'beat', why: 'You owe them, and it is late.', p };
+      if (!best || p > best.p) best = { by: b, kind: 'beat', why: LATE, p };
     }
   }
   return best;
@@ -94,7 +99,7 @@ export function dangerDaily(c: Ctx, ps: PrisonState, me: Person) {
   const my = meOf(me.inside!);
   const inHole = !!my.hole && my.hole > w.day;
   // new word
-  if (!inHole && (my.threats?.length ?? 0) < 2) {
+  if (!inHole && (my.threats?.length ?? 0) < 2 && w.day - (w.player.pen?.called ?? -9999) >= TALKED) {
     const pr = pressure(c, ps, me);
     if (pr) {
       const calm = 1 - Math.min(0.5, my.fear / 200) - Math.min(0.25, me.inside!.juice / 400);
@@ -110,13 +115,13 @@ export function dangerDaily(c: Ctx, ps: PrisonState, me: Person) {
     const by = w.people[t.by];
     if (!by || !isAlive(by) || !by.inside || by.inside.prison !== me.inside!.prison) continue;
     if (inHole || (by.inside.me?.hole ?? 0) > w.day) { tell(me, `${nm(by)} could not get at you. It will keep.`); my.threats.push({ ...t, due: w.day + rng.int(6, 12) }); continue; }
-    if (sought.call?.(c, by.id)) continue;
+    if (sought.call?.(c, by.id, t.why === WAR ? 'war' : t.why === LATE ? 'owed' : undefined)) continue;
     land(c, ps, me, by, t);
   }
 }
 
 /** Where the yard takes over from the dice: a man who means it comes for the player out there, and he plays it (pen/). */
-export const sought: { call?: (c: Ctx, by: number) => boolean } = {};
+export const sought: { call?: (c: Ctx, by: number, over?: 'war' | 'owed') => boolean } = {};
 
 export function land(c: Ctx, ps: PrisonState, me: Person, by: Person, t: Threat) {
   const { w, rng } = c;

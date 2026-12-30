@@ -36,7 +36,12 @@ export const BROUGHT: Record<string, (c: Ctx, p: Person, n: number) => Cast | un
   deniable_cracking: (c, p, n) => cut(c, p, n),
   deniable_flipped: (c, p, n) => cut(c, p, n),
   moment: (c, _p, n) => ({ kind: ['brawl', 'dancer', 'dealer', 'cells'][n % 4], t: other(c).id, place: 'the Brass Rail', house: 'nobody you know', oid: -1 }),
-  priest_visit: (c, _p, n) => ({ kind: n % 2 ? 'confession' : 'feast', who: other(c, (q) => q.sex === 'm' && age(c.w, q) >= 30).id }),
+  priest_visit: (c, _p, n) => {
+    // whatever he could want, in turn, and every way that the last thing he wanted could have gone
+    const wants = ['feast', 'bell', 'boiler', 'boys', 'organ', 'outing', 'soup', 'window', 'burial', 'coats', 'crib'], was = wants[Math.floor(n / 4) % wants.length], how = ['pay', 'pin', 'carry', 'no'][n % 4];
+    if (n % 9) (c.w.player.marks ??= {})[`church:${was}:${how}`] = c.w.day - 200;
+    return { kind: n % 6 === 5 ? 'confession' : 'feast', want: wants[n % wants.length], who: other(c, (q) => q.sex === 'm' && age(c.w, q) >= 30).id };
+  },
 };
 function cut(c: Ctx, p: Person, _n: number): Cast {
   const m = other(c, (q) => q.outfitId === null);

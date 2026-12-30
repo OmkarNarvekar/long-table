@@ -89,7 +89,7 @@ const nth = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2
 export function sinceWhen(w: World, day: number): string {
   const d = dateOf(day), wd = DAYS[d.wd], dd = d.d, m = d.m;
   const gone = w.day - day;
-  return gone <= 0 ? 'since this morning' : gone <= 6 ? `since ${wd}` : gone <= 26 ? `since the ${nth(dd)}` : `since ${MONTHS[m]}`;
+  return gone <= 0 ? 'since this morning' : gone <= 6 ? `since ${wd}` : gone <= 26 ? `since the ${nth(dd)}${m === dateOf(w.day).m ? '' : ' of last month'}` : `since ${MONTHS[m]}`;
 }
 /** When it happened: "this morning", "on Sunday", "on the 14th", "in March". */
 export function backWhen(w: World, day: number): string {

@@ -12,7 +12,7 @@ import { CYCLE } from './data/tiers';
 import { fold } from './gangs';
 import { patronOf } from './affiliates';
 import type { V2 } from './types';
-import { anew, boss, cap, free, has, hands, known, lim, members, mine, note, noise, orgOf, orgs, raise, skill, tell, v2, venuesOf, type Ctx, type Outfit, type Part, type Person, type World } from './kit';
+import { anew, another, boss, cap, free, has, hands, known, lim, members, mine, note, noise, orgOf, orgs, raise, skill, tell, v2, venuesOf, type Ctx, type Outfit, type Part, type Person, type World } from './kit';
 
 export const CYCLE_START: V2['cycle'] = { phase: 'filling', since: 0, dead: 0, peak: 0, past: [] };
 /** How likely two people are to go for each other just now. */
@@ -59,7 +59,7 @@ export function clash(c: Ctx, a: Outfit, b: Outfit, hood: number): Outfit | unde
   if (pw && pl && pw !== pl) { (pl.grudges ??= {})[pw.id] = (pl.grudges[pw.id] ?? 0) + 4; v2(w).temp[hood] = lim((v2(w).temp[hood] ?? 0) + 5); }
   if (orgOf(w, lost).tier === 4 && !hands(w, lost) && members(w, lost).length < 4 && rng.chance(0.35) && !members(w, lost).some((p) => p.id === w.player.charId)) fold(c, lost, 'They were told to go home, and went.', !hands(w, won) && members(w, won).length < 11 ? won : undefined);
   if (mine(w) === lost || mine(w) === won) note(w, `${cap(won.name)} got the better of ${lost.name} in ${w.hoods[hood].name}. ${nm(y)} has a scar out of it.${door ? ` ${cap(door)} changed hands.` : ''}`, [x, y], 2, true);
-  if (door && mine(w) === lost) tell(c, `They have taken ${door}`, `${cap(won.name)} came for it in the night, and there were more of them. They have put their own lock on the door of ${door}, and ${nm(y)} has a scar out of it. There are other rooms in the city. You will remember who took this one.`);
+  if (door && mine(w) === lost) tell(c, anew(c, 'v2:door:title', ['They have taken {d}', '{D} has gone']).replace('{d}', door).replace('{D}', cap(door)), another(c, 'v2:door', [`${cap(won.name)} came for it in the night, and there were more of them. They have put their own lock on the door of ${door}, and ${nm(y)} has a scar out of it. There are other rooms in the city. You will remember who took this one.`, `You went to open ${door}, and your key didn't fit. ${cap(won.name)} were inside, having breakfast. ${nm(y)} had been there all night, and has a scar to show for it.`, `There was a fight on the stairs of ${door}, and ${nm(y)} came down them the quick way. ${cap(won.name)} have it now. They sent your chairs back, which was meant as a joke.`]));
   return won;
 }
 
@@ -71,8 +71,8 @@ function turn(c: Ctx, hot: number) {
   else if (cy.phase === 'spark' && (months > 4 && rng.chance(0.16))) go('blood', anew(c, 'v2:cy2', ['It has started. Two on Monday, one on Tuesday, and on Wednesday somebody put a bomb in a barber\'s. Nobody agrees who was first.', 'They\'re finding them in cars. The papers have given it a name. Mothers have started to walk their sons to work, and the sons are thirty.', 'Everybody was waiting for one man to do something stupid. Eleven of them did it at once.']), 'The bloodletting');
   else if (cy.phase === 'blood') {
     if (months > 3 && rng.chance(0.09)) outrage(c);
-    if (months > 9 && rng.chance(0.05 + months * 0.004)) { cy.past.push({ from: cy.since, to: w.day, dead: cy.peak }); cy.peak = 0; go('peace', anew(c, 'v2:cy3', ['It\'s over. Nobody announced it. There was a week with no funerals in it, and then there was another one.', 'They sat down in a hotel by the lake, and shook hands. A third of the crews who were on the street two years ago are not there to be told about it.']), 'The quiet after'); for (const x of w.wars) if (!x.ended && rng.chance(0.6)) x.asked = w.day; }
-  } else if (cy.phase === 'peace' && months > 26 && rng.chance(0.05)) go('filling', 'There are boys on the steps again. Every empty corner has somebody standing on it who wasn\'t there in the spring.', 'New faces');
+    if (months > 9 && rng.chance(0.05 + months * 0.004)) { cy.past.push({ from: cy.since, to: w.day, dead: cy.peak }); cy.peak = 0; go('peace', anew(c, 'v2:cy3', ['It\'s over. Nobody announced it. There was a week with no funerals in it, and then there was another one.', 'They sat down in a hotel by the lake, and shook hands. A third of the crews who were on the street two years ago are not there to be told about it.', 'The flower shops have let two girls go. You can hear children in the street after dark again.', 'Somebody left a gun in a church, with a note asking the priest to get rid of it. By the end of the month he had nine.']), 'The quiet after'); for (const x of w.wars) if (!x.ended && rng.chance(0.6)) x.asked = w.day; }
+  } else if (cy.phase === 'peace' && months > 26 && rng.chance(0.05)) go('filling', anew(c, 'v2:cy0', ['There are boys on the steps again. Every empty corner has somebody standing on it who wasn\'t there in the spring.', 'Somebody has opened a card game where the last one was shot up. They\'ve papered over the holes, and put up the rent.', 'The tailor on the avenue is busy again. They\'re all very young, and they pay in small notes.']), 'New faces');
 }
 /** The wrong person dies, and the city wakes up. Everybody is squeezed, and a small loud outfit is the easiest to give up. */
 function outrage(c: Ctx) {

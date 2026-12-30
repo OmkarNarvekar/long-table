@@ -26,11 +26,14 @@ export const DOOR_CALLS = new Caller('somebody at the door', {
     const lull = lullOf(w), month = dateOf(w.day).m;
     if (rng.chance((0.09 + Math.min(0.09, p.standing / 550)) * lull)) { const t = knock(c), x = t && asking(c, t); if (x) out.push(x); }
     const holy = month === 2 || month === 3 || month === 7 || month === 11;
-    if (rng.chance((holy ? 0.1 : 0.035) * lull) && p.wealth >= 50) {
+    // he has other houses to go to: not here again until the season has turned
+    if (rng.chance((holy ? 0.1 : 0.035) * lull) && p.wealth >= 50 && (w.player.cool?.priest ?? 0) <= w.day) {
       const fr = pastorOf(w, p), flock = CATHOLIC.has(p.heritage), crimes = p.kills > 0 || p.rep.menace > 30;
       if (!fr || (!flock && p.standing < 20)) return out;   // he calls on his own people, and on anybody the whole street has heard of
+      // the soul, the roof (a trouble like anybody's, troubles.ts), or whatever else the parish needs, which the card knows (cards/eras/parish.ts)
       const kind = flock && crimes && rng.chance(0.3) ? 'confession' : month === 7 || month === 8 || rng.chance(0.5) ? 'feast' : 'church';
-      out.push((kind === 'church' ? churchAsks(c, fr) : undefined) ?? { kind: 'priest_visit', with: { kind: kind === 'church' ? 'feast' : kind, who: fr.id } });
+      const o: Offer = (kind === 'church' ? churchAsks(c, fr) : undefined) ?? { kind: 'priest_visit', with: { kind: kind === 'church' ? 'feast' : kind, who: fr.id } };
+      out.push({ ...o, taken: (z) => { o.taken?.(z); (w.player.cool ??= {}).priest = w.day + 150; } });
     }
     return out;
   },

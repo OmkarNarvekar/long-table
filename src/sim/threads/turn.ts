@@ -38,15 +38,30 @@ export class Turn extends Live<Story> {
   protected matter(s: Stage): Story | undefined {
     const t = threadsOf(s.w).find((y) => y.id === Number(s.x.th) && !y.done);
     if (!t || t.stage !== s.x.st) return undefined;
+    // a turn that he isn't asked about any more (he has changed his place, or the story has) has no words for him
     const b = ARCS[t.kind]?.beat(s.c, t);
-    return b ? { t, b } : undefined;
+    return b?.me ? { t, b } : undefined;
   }
+  /** One that was held for a quiet morning is let go if the story has gone on without him. */
+  still(c: Ctx, x: Cast) { return super.still(c, x) && this.matter(this.stage(c, x)) !== undefined; }
   /** A turn of a story is waited on: it is always delivered. */
   get gate() { return false; }
   /** A story is like nothing but itself: its stamp changes with the arc. */
   get like(): string[] { return []; }
   ready(_c: Ctx, x: Cast): Cast { return x; }
+  /** What he has read stays as he read it: until it is answered, the story knows that this turn is on the desk. */
+  open(c: Ctx, x: Cast) {
+    const up = super.open(c, x), t = threadsOf(c.w).find((y) => y.id === Number(x.th));
+    if (up && t) t.vars.desk = t.stage;
+    return up;
+  }
   /** The date goes in front of all of it, and of what is said when it is over. */
   text(c: Ctx, x: Cast) { return `${this.date(c)}${super.text(c, x)}`; }
-  resolve(c: Ctx, x: Cast, key: string): string | void { return this.matter(this.stage(c, x)) ? super.resolve(c, x, key) : 'It got settled without you, and nobody thought to mention it.'; }
+  resolve(c: Ctx, x: Cast, key: string): string | void {
+    const m = this.matter(this.stage(c, x));
+    if (!m) return 'It got settled without you, and nobody thought to mention it.';
+    const out = super.resolve(c, x, key);
+    delete m.t.vars.desk;
+    return out;
+  }
 }

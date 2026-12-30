@@ -68,7 +68,7 @@ const ratFound = new Matter('rat_found', {
   choice: (s) => (merciful(s) ? 'away' : 'kill'),
   cast: { rat: named() },
   title: `{rat} was talking`,
-  words: `It is certain now. {rat.full} has been talking to the law. Every man at the table is going back over everything he ever said in front of {rat.him}. They are looking at you.`,
+  words: [`It is certain now. {rat.full} has been talking to the law. Every man at the table is going back over everything he ever said in front of {rat.him}. They are looking at you.`, `Somebody saw the file, and somebody else saw the signature. It's {rat.full}. There's nobody at the table who hasn't told {rat.him} something, and they've all gone quiet, trying to remember what. They're waiting for you to say something.`, `It was {rat.full}. {rat.He} was in a car with two of them on Tuesday, eating a sandwich that they'd bought {rat.him}. The man who saw it has told it three times now, and each time the table has looked at the empty chair and then at you.`],
   answers: {
     kill: {
       say: `"{rat} goes for a drive."`, hint: `The old answer.`,
@@ -83,7 +83,7 @@ const ratFound = new Matter('rat_found', {
     away: {
       say: `"Send {rat.him} away. Never say {rat.his} name again."`, hint: `Merciful, and some will call it weak.`,
       does: [(s) => { const r = rat(s), inf = file(s); r.outfitId = null; r.rank = 'none'; r.capo = undefined; bumpGen(s.w); if (inf) inf.burned = s.w.day; }],
-      ends: `{rat} left for Florida with one suitcase.`,
+      ends: [`{rat} left for Florida with one suitcase.`, `{rat} went that night. {rat.He} left the radio on and a pot in the sink, and nobody has asked for an address.`],
     },
     feed: {
       say: `"Keep {rat.him} close, and feed {rat.him} lies."`, hint: `What {rat.he} passes on now is worthless to them. Dangerous if {rat.he} notices.`,
@@ -94,7 +94,7 @@ const ratFound = new Matter('rat_found', {
       }],
       goes: [
         { when: came('noticed'), ends: `{rat} noticed. {rat.He} was gone before the week was out, with two marshals.` },
-        { ends: `{rat} is still at the table, and everything {rat.he} hears is a story.` },
+        { ends: [`{rat} is still at the table, and everything {rat.he} hears is a story.`, `{rat} still has {rat.his} chair. People tell {rat.him} about a warehouse that isn't there, and {rat.he} nods and asks how to spell the street.`] },
       ],
     },
   },
@@ -117,7 +117,7 @@ const flipOffer = new Matter('flip_offer', {
   stamp: 'AN OFFER', art: 'court',
   cast: { inv: given() },
   title: `An offer in a parked car`,
-  words: `A car pulled up beside you on the avenue and the back door opened. {trialdriver} said you could get in or not, but that you should hear what {trialleadhe} had to say. They have more on you than you thought. They want the men above you. Or beside you.`,
+  words: [`A car pulled up beside you on the avenue and the back door opened. {trialdriver} said you could get in or not, but that you should hear what {trialleadhe} had to say. They have more on you than you thought. They want the men above you. Or beside you.`, `You'd stopped to look in a window, and there was somebody next to you in the glass. {trialdriver} had a car at the kerb with its back door open. What they have on you fills two boxes. They'd let you see the boxes. They want the men above you, or beside you, and they don't mind which you begin with.`],
   answers: {
     no: { say: `"I have nothing to say. Ever."`, hint: `The car drives away. The case goes on.`, ends: `You got out at the next corner.` },
     yes: {
