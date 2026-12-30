@@ -68,7 +68,7 @@ export const LIFT = new Story('v2_lift', {
 
 "I told him three sugars. Was that all right?"
 
-It's been a funny sort of month.[home? The coffee's been terrible at home, and {home.first} watches you drink it.|][boss? {boss.name} asked you on Friday how you were, and had never asked before.|][old? {old.name}, down the street, who hasn't said good morning to anybody in ten years, has said it to you twice this week.|]`,
+It's been a funny sort of month. [home? The coffee's been terrible at home, and {home.first} watches you drink it.|] [boss? {boss.name} asked you on Friday how you were, and had never asked before.|] [old? {old.name}, down the street, who hasn't said good morning to anybody in ten years, has said it to you twice this week.|]`,
       answers: {
         see: { say: `Have him followed home.`, cost: 'tip', booked: 'a boy, to follow a brown hat', hint: `You'd know his face before he knew yours.`, does: [new Marks('seen', 'yes'), new Marks('knows', (s) => (s.rng.chance(0.3) ? 'yes' : 'no')), autumn('tuesdays')], ends: `The boy comes back on the Thursday with wet feet and a good deal to say. There's a hotel by the station. There's a landlady, and she likes him.` },
         limp: { say: `"Next time, tell him I've got a limp."`, hint: `Everybody in the street would want to help. That's what might be the matter with it.`, does: [new Marks('seen', 'yes'), new Marks('knows', 'no'), new Marks('limp', 'yes'), new Name('cunning', 2), autumn('tuesdays')], ends: `By the end of the week you've got a limp, a glass eye, and a brother in the navy. The baker's wife has added a harp. He writes it all down, and goes back to his hotel, and is seen through the window with his head in his hands.` },
@@ -145,7 +145,7 @@ Now there's an envelope behind the clock that smells of vanilla, and a sheet of 
       stamp: 'THE BACK ROOM', art: 'table', mood: 'tense', size: 0.7, title: 'Go on', with: ['boss'], broken: 'ten', opens: [weds],
       words: `{boss.name} has sent for you, and has sent everybody else for coffee. There's one typed sheet on the table. {boss.He} has got a finger on it.
 
-"I pay a man two years," says {boss.first}, "and I get this." {boss.He} turns it round, so that you can read it. {liftreport} And underneath, after a question that somebody has typed in capitals, there's the answer: "{liftput}"[knows:yes? | {boss.He} has read the papers. {boss.He} knows who else was in that lift.]
+"I pay a man two years," says {boss.first}, "and I get this." {boss.He} turns it round, so that you can read it. {liftreport} And underneath, after a question that somebody has typed in capitals, there's the answer: "{liftput}" [knows:yes? | {boss.He} has read the papers. {boss.He} knows who else was in that lift.]
 
 {boss.He} waits. It's the voice that never says hello.`,
       answers: {
@@ -186,9 +186,9 @@ Now there's an envelope behind the clock that smells of vanilla, and a sheet of 
 
 Behind the lining there's a page from a small green book. It has your name at the top, and one question, and he'd answered it. It's dated the night of the ninth. [truth:home? "Is {you.he} happy? Better company than I was told."|][truth:boss? "What does {you.he} want? I like {you.him}. I'll say I couldn't find out."|][truth:old? "What's {you.he} like when nobody's looking? Ask me in the morning."|]`,
       answers: {
-        burn: { say: `Burn it.`, hint: `There'd be nothing left of him but a cat.`, does: [new Wound('lady', 'v2_lift_burnt', 12), new Heat(-2)], ends: `It takes no time at all. {lady.first} watches it to the end. She doesn't bake for you after that, though she's always very civil.` },
-        send: { say: `Send it to whoever was paying for it.`, hint: `You'd have to find out who. It's not hard, now that somebody's waiting to hear from him.`, does: [new Marks('found', 'yes'), new Name('honour', 4), new Slight('payer', 'v2_lift_page', 8)], ends: `It was {payer.name}. You post it without a letter. The next time that you see {payer.him}, neither of you says anything, and it's the longest that you've ever talked.` },
-        cat: { say: `Go and see about the cat.`, hint: `There's a hotel by the station. Somebody ought to.`, does: [new Marks('cat', 'yes'), new Learns('you', 'discretion', 0.3)], ends: `It was never his, says the landlady. It comes home with you anyway, in a hatbox. It looks at you. You put it in the kitchen at night, and shut the door.` },
+        burn: { say: `Burn it.`, hint: `There'd be nothing left of him but a cat.`, does: [new Wound('lady', 'v2_lift_burnt', 12), new Heat(-2), new On('year', 1966, 10, 9)], ends: `It takes no time at all. {lady.first} watches it to the end. She doesn't bake for you after that, though she's always very civil.` },
+        send: { say: `Send it to whoever was paying for it.`, hint: `You'd have to find out who. It's not hard, now that somebody's waiting to hear from him.`, does: [new Marks('found', 'yes'), new Name('honour', 4), new Slight('payer', 'v2_lift_page', 8), new On('year', 1966, 10, 9)], ends: `It was {payer.name}. You post it without a letter. The next time that you see {payer.him}, neither of you says anything, and it's the longest that you've ever talked.` },
+        cat: { say: `Go and see about the cat.`, hint: `There's a hotel by the station. Somebody ought to.`, does: [new Marks('cat', 'yes'), new Learns('you', 'discretion', 0.3), new On('year', 1966, 10, 9)], ends: `It was never his, says the landlady. It comes home with you anyway, in a hatbox. It looks at you. You put it in the kitchen at night, and shut the door.` },
       },
     },
     // ---------------------------------------------------------------- the ninth of November

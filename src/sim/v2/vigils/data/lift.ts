@@ -7,7 +7,7 @@
 import '../../../cards/family/card';
 import { addWords, type Line } from '../../../cards/say';
 import { Bond, Dread, Esteem, Health, Heat, Learns, Name, Owes, Wound } from '../../../cards/results';
-import { Close, RING } from '../../../directors/close';
+import { Close, RING, atOdds, outranks } from '../../../directors/close';
 import { Later, PersonPart, ReasonPart } from '../../../directors/parts';
 import type { Stage } from '../../../cards/stage';
 import { feel, hatred, isAlive, P } from '../../../world';
@@ -52,7 +52,8 @@ export const BETWEEN = new Vigil('lift', {
     boss: new PersonPart({ optional: true, age: [25, 95], also: (p, { w }) => p.id === mine(w)?.boss && p.id !== me(w).id }),
     old: new PersonPart({ optional: true, life: false, age: [66, 96], also: (p, c, so) => p.houseId !== me(c.w).houseId && p.wealth > 1500 && !p.children.some((k) => isAlive(P(c.w, k))) && notIn('lady', 'porter')(p, c, so), better: (p, { w }) => (p.hood === me(w).hood ? 5 : 1) }),
     truth: new ReasonPart({ home: (_c, so) => (so.home === undefined ? 0 : 3), boss: (_c, so) => (so.boss === undefined ? 0 : 3), old: (_c, so) => (so.old === undefined ? 0 : 2) }),
-    friend: new Close([RING.friends, RING.cousins, RING.siblings], { optional: true, age: [18, 85] }),
+    // somebody whose name could be borrowed, if it comes to that: his own sex, and another surname
+    friend: new Close([RING.friends, RING.cousins, RING.siblings, RING.mates, RING.men], { optional: true, age: [18, 85], never: [outranks, atOdds, (p, { w }) => p.sex !== me(w).sex || p.last === me(w).last] }),
     lost: new DeadPart((p, { w }) => p.died! < w.day - 60 && w.day - p.born > 20 * 365 && (feel(w, me(w).id, p.id).affection > 6 || p.houseId === me(w).houseId), { optional: true, better: (p, { w }) => 1 + feel(w, me(w).id, p.id).affection }),
     foe: new PersonPart({ optional: true, age: [20, 90], also: (p, { w }) => p.houseId !== me(w).houseId && hatred(w, p.id, me(w).id) > 3, better: (p, { w }) => hatred(w, p.id, me(w).id) }),
   },
@@ -311,7 +312,7 @@ export const BETWEEN = new Vigil('lift', {
       }),
     },
     guess: {
-      words: `"Do you," says {him.first}. He has folded his arms. It isn't an old enemy: an enemy would have asked what time. It's somebody who wants to know, and can't ask.\n\nHe gave his word that he'd never say. He says it again, quite slowly, in case there's anything about it that you haven't noticed.[truth:home,shine:yes? He's rubbing the thumb of one glove, and he puts it away.|][truth:boss,shine:yes? He glances at the telephone, and sits up a bit straighter.|][truth:old,shine:yes? He's looking at his watch, and holding it to his ear.|]`,
+      words: `"Do you," says {him.first}. He has folded his arms. It isn't an old enemy: an enemy would have asked what time. It's somebody who wants to know, and can't ask.\n\nHe gave his word that he'd never say. He says it again, quite slowly, in case there's anything about it that you haven't noticed. [truth:home,shine:yes? He's rubbing the thumb of one glove, and he puts it away.|][truth:boss,shine:yes? He glances at the telephone, and sits up a bit straighter.|][truth:old,shine:yes? He's looking at his watch, and holding it to his ear.|]`,
       who: 'him', mood: 'sly',
       answers: (s) => Object.fromEntries(['home', 'boss', 'old', 'foe', 'friend'].filter((k, i, all) => s.there(k) && !all.slice(0, i).some((q) => s.there(q) && s.n(q) === s.n(k))).map((k) => [k, { say: `"It's {${k}.name}."`, of: s.n(k), hint: { home: `Your own {home.kin}. {home.He} could have asked you.`, boss: `The boss. {boss.He} sees you every week, and has never once asked.`, old: `Somebody from down the street, with a good deal of money and no children.`, foe: `Somebody who can't stand you.`, friend: `Somebody who's known you for years.` }[k]!, blind: true, goes: [
         { when: `truth:${k}`, does: [warms(14), new Keeps('found', 'yes'), new Passes(), new Tally(`It was {${k}.name} who was paying him.`)], ends: `He says nothing. He goes on saying it, too. Then he leans over, in the dark, and does up the top button of your coat, as if you were going out somewhere. "I never said a word," says {him.first}. "Did I?"` },

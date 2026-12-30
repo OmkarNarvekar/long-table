@@ -1,4 +1,4 @@
-.lf { position: absolute; inset: 0; overflow: hidden; background: var(--pic-black); }
+.lf-set { position: absolute; inset: 0; overflow: hidden; background: var(--pic-black); }
 .lf-back .wall { fill: var(--pic-wood); } .lf-back .side { fill: var(--pic-wood-2); } .lf-back .roof { fill: var(--pic-shadow); } .lf-back .panel { fill: none; stroke: var(--pic-soot); stroke-width: 3; opacity: .5; }
 .lf-back .hatch path { fill: var(--pic-wood-2); stroke: var(--pic-soot); stroke-width: 3; } .lf-back .hatch.gone path:first-child { fill: var(--pic-black); } .lf-back .hatch .bolt { fill: none; stroke: var(--pic-gold); stroke-width: 6; }
 .lf-back .bricks rect { fill: var(--pic-brick); } .lf-back .bricks path { fill: none; stroke: var(--pic-soot); stroke-width: 2.5; opacity: .65; }
@@ -9,20 +9,20 @@
 .lf-back .phone rect { fill: var(--pic-wood); stroke: var(--pic-soot); stroke-width: 4; } .lf-back .phone .ear { fill: var(--pic-black); } .lf-back .phone .wire { fill: none; stroke: var(--pic-black); stroke-width: 3; }
 .lf-back .notice rect { fill: var(--pic-cloth); stroke: var(--pic-soot); stroke-width: 2; } .lf-back .notice text { font: 600 13px var(--cond); fill: var(--pic-soot); text-anchor: middle; letter-spacing: .04em; }
 .lf-back .cast path { fill: var(--pic-black); opacity: .55; transform-origin: 640px 640px; transform: scale(calc(1.02 + var(--h) * .035)); transition: transform 2.4s ease-out; animation: lf-cast 3.4s ease-in-out infinite alternate; }
-.lf.on .lf-back .cast, .lf.out .lf-back .cast { display: none; }
+.lf-set.on .lf-back .cast, .lf-set.out .lf-back .cast { display: none; }
 .lf-back .over { fill: var(--pic-shadow); stroke: var(--pic-soot); stroke-width: 3; } .lf-back .over.mink { fill: var(--pic-wood-2); }
 .lf-back .cake .box { fill: var(--pic-white); stroke: var(--pic-stone); stroke-width: 2.5; } .lf-back .cake .lid { fill: var(--pic-cloth); stroke: var(--pic-stone); stroke-width: 2.5; } .lf-back .cake .string { fill: none; stroke: var(--pic-red); stroke-width: 2.5; } .lf-back .cake .board { fill: var(--pic-sand); } .lf-back .cake .crumb { stroke: var(--pic-straw); stroke-width: 4; } .lf-back .cake .figure { fill: var(--pic-white); stroke: var(--pic-stone); stroke-width: 1.5; }
 .lf-front { pointer-events: none; }
-.lf-front .d1 { fill: var(--pic-black); opacity: .5; } .lf-front .d2 { fill: var(--pic-black); opacity: .34; } .lf-front .d3 { fill: var(--pic-black); opacity: .5; } .lf.out .lf-front .d1 { opacity: .78; } .lf.out .lf-front .d2 { opacity: .5; }
+.lf-front .d1 { fill: var(--pic-black); opacity: .5; } .lf-front .d2 { fill: var(--pic-black); opacity: .34; } .lf-front .d3 { fill: var(--pic-black); opacity: .5; } .lf-set.out .lf-front .d1 { opacity: .78; } .lf-set.out .lf-front .d2 { opacity: .5; }
 .lf-front .slot path { fill: none; stroke: var(--pic-sky); stroke-width: 3; opacity: .55; } .lf-front .slot .warm { stroke: var(--pic-lamp); opacity: 1; }
 .lf-front .saucer { fill: var(--pic-stone); stroke: var(--pic-soot); stroke-width: 2.5; } .lf-front .wax, .lf-front .drip { fill: var(--pic-white); stroke: var(--pic-stone); stroke-width: 2; } .lf-front .wick { stroke: var(--pic-black); stroke-width: 3; }
 .lf-front .f1 { fill: var(--pic-lamp); } .lf-front .f2 { fill: var(--pic-white); } .lf-front .flame { animation: lf-flame 1.3s ease-in-out infinite alternate; transform-origin: 0 0; }
 .lf-front .page .leaf { fill: var(--pic-cloth); stroke: var(--pic-stone); stroke-width: 2; } .lf-front .page .char { fill: var(--pic-black); } .lf-front .page .ink { stroke: var(--pic-blue); stroke-width: 3; } .lf-front .page .thumb { fill: var(--pt-paper); stroke: var(--pt-ink); stroke-width: 2.5; }
 .lf-front .mess .crumb { stroke: var(--pic-straw); stroke-width: 5; } .lf-front .ruin path { fill: var(--pic-wood); stroke: var(--pic-soot); stroke-width: 3; } .lf-front .ruin .band { fill: none; stroke: var(--pic-black); stroke-width: 8; }
 /* The lights come on, and it was never a very nice lift. */
-.lf.on .lf-back .wall { fill: var(--pic-straw); } .lf.on .lf-back .side { fill: var(--pic-sand); } .lf.on .lf-back .roof { fill: var(--pic-cloth); } .lf.on .lf-back .floor { fill: var(--pic-green); } .lf.on .lf-back .gap .moon { fill: var(--pic-lamp); }
-@media (max-width: 760px) { .lf.feet .vg-set { transform: translateY(42%); } }
+.lf-set.on .lf-back .wall { fill: var(--pic-straw); } .lf-set.on .lf-back .side { fill: var(--pic-sand); } .lf-set.on .lf-back .roof { fill: var(--pic-cloth); } .lf-set.on .lf-back .floor { fill: var(--pic-green); } .lf-set.on .lf-back .gap .moon { fill: var(--pic-lamp); }
+@media (max-width: 760px) { .lf-set.feet .vg-set { transform: translateY(42%); } }
 @keyframes lf-arrow { 0%, 88%, 100% { transform: rotate(-1deg); } 92% { transform: rotate(3deg); } 95% { transform: rotate(-3deg); } }
 @keyframes lf-flame { from { transform: skewX(-4deg) scaleY(.94); } to { transform: skewX(5deg) scaleY(1.05); } }
 @keyframes lf-cast { from { opacity: .82; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .lf * { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .lf-set * { animation: none !important; } }
