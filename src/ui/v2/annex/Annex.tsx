@@ -1,14 +1,14 @@
 // The Annex, on the page about the law: two rooms, the one who comes to see you, what they've written about you, and what you've written about them.
 import type { annexView } from '../../../sim/v2/annex/annex';
 import { Acts, Card, count, Log, W, type Refs } from '../bits';
-import { Rooms } from './Rooms';
+import { Rooms, type RoomsView } from './Rooms';
 
 const lines = (xs: { y: number; t: string }[]) => xs.map((l) => ({ t: `${l.y}. ${l.t}` }));
 export function Annex({ v, refs }: { v: NonNullable<ReturnType<typeof annexView>>; refs: Refs }) {
   return (
     <>
       <div className="tab-label"><span><W k="annex">THE ANNEX</W></span></div>
-      <Rooms v={v.rooms} />
+      <Rooms v={v.rooms as RoomsView} />
       <p className="ax-whose"><W k="annexwhose">{v.whose}</W></p>
       <div className="columns"><div>
         <Card p={refs[v.who]} refs={refs} top={`Since ${v.since}`} line={v.alive ? v.stands : 'There\'s nobody at that number any more'} rows={[
