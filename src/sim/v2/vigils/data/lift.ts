@@ -111,7 +111,7 @@ export const BETWEEN = new Vigil('lift', {
       },
     },
     trade: {
-      words: `"I'm in paper," says {him.first}. "Forms, mostly. And what are you in, {liftname}?"\n\nHe's sitting with his back against the gate and his hat on his knee, and he has all the time in the world. You've got a clean collar, two hands, and about as long as it takes a match to burn down.`,
+      words: `"I'm in paper," says {him.first}. "Forms, mostly. And what are you in, {liftname}?"\n\nHe's sitting with his back against the gate and his hat on his knee, and he has all the time in the world. [limp:yes? He's looking for somebody with a limp, a glass eye and a harp, so you've got that on your side. |]You've got a clean collar, two hands, and about as long as it takes a match to burn down.`,
       who: 'him', mood: 'easy',
       answers: {
         hats: { say: `"Hats."`, hint: `Everybody has one. He's got one with him.`, does: [new Keeps('trade', 'hats'), new Passes(), new To('trial')] },
@@ -123,7 +123,7 @@ export const BETWEEN = new Vigil('lift', {
     trial: {
       words: first(
         [trade('hats'), `"Hats!" says {him.first}, and he holds his out to you across the cake with both hands, as if it were ill. It's a good one. There's a gold name in the lining, and the name is ${HATTER} & Son. "It's never sat right," he says. "What's the matter with it?"`],
-        [trade('teeth'), `Nobody says anything for a time. Then {him.first} moves the candle closer to himself, and opens his mouth, and points. It's at the back on the left. He's been meaning to have it seen to since the spring.\n\n"{liftname} did my bridge," says {lady.first}. "Lovely work."`],
+        [trade('teeth'), `Nobody says anything for a time. Then {him.first} moves the candle closer to himself, and opens his mouth, and points. It's at the back on the left. [hurt:yes? There used to be a whole one there. Somebody asked him to stop doing something, he says, behind a station, and they were very nice about it afterwards.|He's been meaning to have it seen to since the spring.]\n\n"{liftname} did my bridge," says {lady.first}. "Lovely work."`],
         `It's quiet for quite a long time.\n\n"And do they," says {him.first}, and stops, and turns his hat round on his knee. "I've always wanted to ask somebody. Do they look as though they know?"`,
       ),
       who: 'him', mood: 'uneasy',
