@@ -9,7 +9,7 @@ import { Later, NotePart, sayPerson } from '../../../directors/parts';
 import { holderOf, seatsOf } from '../../../seats';
 import type { SeatKind } from '../../../types';
 import { age, kinWord } from '../../../world';
-import { era, free, isAlive, lim, me, mine, orgOf, P, yearOf, type World } from '../../kit';
+import { era, free, isAlive, lim, me, mine, orgOf, P, yearOf, type Person, type World } from '../../kit';
 import { begin, Marks, Story, Then } from '../../scenes/kit';
 import { arrival } from '../../scenes/cast';
 import { Noise } from '../../scenes/results';
@@ -27,7 +27,7 @@ export const DINNER = new Story('v2_al_dinner', {
   name: 'The Annex: dinner', about: 'People who decide things have begun to ask what you think.',
   rests: 60, first: 'soup', cast: { contact: contact(), host: holder('governor', 'mayor'), judge: holder('judge', 'da'), editor: holder('editor', 'columnist'), heir: clean },
   later: { other: new Later() },
-  arranges: (c) => { acquainted(c); const a = annexOf(c.w)!; a.stands = 'even'; a.did = Math.max(4, a.did); const p = me(c.w); if (age(c.w, p) < 40) { for (const q of [...RING.siblings(c.w, p), ...RING.cousins(c.w, p)]) if (q && q.outfitId === null && age(c.w, q) >= 12 && age(c.w, q) < 30) { q.born -= Math.round((32 - age(c.w, q)) * 365.25); break; } } },
+  arranges: (c) => { acquainted(c); const a = annexOf(c.w)!; a.stands = 'even'; a.did = Math.max(4, a.did); const p = me(c.w); const kin = [RING.siblings, RING.cousins, RING.nephews, RING.children, RING.grandchildren].flatMap((r) => r(c.w, p)).filter((q): q is Person => !!q && isAlive(q) && q.outfitId === null && free(c.w, q) && !q.traits.includes('didtime')); if (!kin.some((q) => age(c.w, q) >= 30 && age(c.w, q) < 64)) { const q = kin.find((k) => age(c.w, k) < 30); if (q) q.born -= Math.round((32 - age(c.w, q)) * 365.25); } },
   chapters: {
     soup: {
       stamp: 'A TALL HOUSE', art: 'table', mood: 'light', size: 0.7, with: ['contact', 'host', 'judge', 'editor'],
