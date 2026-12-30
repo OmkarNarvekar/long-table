@@ -238,7 +238,7 @@ export const BEATS: Record<string, BeatDef> = Object.fromEntries([
   ] }),
   B({ key: 'brawl', title: 'It turns into a brawl', text: 'Somebody threw a chair over a remark about somebody\'s sister, and now everybody is throwing chairs.', opts: [
     { key: 'fight', label: 'Wade in', hint: 'The street will talk about it either way.', skill: 'nerve', role: 'muscle', base: 0.6, ok: { mod: 0.05, fx: 'menace' }, bad: { mod: -0.1, fx: 'hurt_crew' }, okText: 'When it was over, your people were the ones standing.', badText: 'When it was over, one of your people was not standing.' },
-    { key: 'pull', label: 'Pull your people out', hint: 'Let it burn out.', ok: { mod: -0.08 }, okText: 'You went out the side door and came back an hour later. Some of the money was gone.' },
+    { key: 'pull', label: 'Pull everybody out', hint: 'Let it burn out.', ok: { mod: -0.08 }, okText: 'You went out the side door and came back an hour later. Some of the money was gone.' },
     { key: 'gun', label: 'Show a gun', hint: 'It stops brawls. It starts other things.', skill: 'nerve', base: 0.8, ok: { mod: 0.05, heat: 6, fx: 'menace' }, bad: { heat: 10, fx: 'arrest_one' }, okText: 'The room went very quiet.', badText: 'The room went quiet, and then somebody called the precinct.' },
   ] }),
   B({ key: 'press', title: 'A reporter', text: 'A reporter from {paper} has been asking questions on {street}, press card in his hatband, and writing the answers down.', opts: [

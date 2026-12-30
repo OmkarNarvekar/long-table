@@ -27,6 +27,7 @@ import { MORE_LINES } from '../sim/text';
 import { lint, report, type Slips } from './slips';
 import { Live } from '../sim/cards/live';
 import { V2_LETTERS } from '../sim/v2/letters';
+import { OfALife } from '../sim/v2/lives/kit';
 import { INSIDE_CARDS } from '../sim/cards/inside';
 import { audit, FEM, MASC, MEN, WOMEN } from './truth';
 
@@ -125,6 +126,7 @@ if (existsSync(here)) for (const file of readdirSync(here).filter((n) => n.endsW
 /** Who got the parts for somebody close, for a person to read through: is anybody in the list nonsense? */
 const ties: Record<string, Record<string, number>> = {};
 const slips: Slips = new Map(), told = new Map<string, number>(), heard = new Map<string, Set<string>>(), given = new Map<string, Set<string>>(), off: Record<string, number> = {};
+const dropped = new Map<string, string>();
 ears.refused = (_w, k, n) => { for (const x of n) off[`${k}: ${x}`] = (off[`${k}: ${x}`] ?? 0) + 1; };
 const YEARS: Record<string, number[]> = { quick: [1927], v2: [1923], eras: [1927, 1931, 1933, 1937, 1943, 1949, 1953, 1965, 1970, 1977, 1983, 1988, 1997, 2008, 2014] };
 for (const year of YEARS[mode] ?? [1926, 1948, 1975]) {
@@ -132,6 +134,7 @@ for (const year of YEARS[mode] ?? [1926, 1948, 1975]) {
   w.player.auto = true; while (w.day < until) advanceDay(c); w.player.auto = false; w.pending = [];
   const all = Object.values(w.people).filter((p) => isAlive(p) && p.tier === 'full' && age(w, p) >= 16);
   for (const card of cards) {
+    if (card instanceof OfALife) continue;   // the honest trades are lived through in a check of their own, letters and all (check:lives)
     // through the whole century, a card that has been told as often as it needs to be makes room for the ones that belong to one year
     if (mode === 'eras' && (told.get(card.id) ?? 0) >= tries) continue;
     let n = 0; const dead = c.rng.shuffle([...all]);
@@ -146,7 +149,7 @@ for (const year of YEARS[mode] ?? [1926, 1948, 1975]) {
       if (!isAlive(p) || isJailed(w, p)) continue;
       if (jailed) { held = p; p.prisonUntil = w.day + 1000; }
       w.player.charId = p.id; w.player.houseId = p.houseId; w.player.marks = {}; w.player.delegate = undefined; w.pending = []; w.director = undefined; p.away = undefined;
-      const brought = BROUGHT[card.id];
+      const brought = BROUGHT[card.id] as (typeof BROUGHT)[string] | undefined;
       // a quarrel in the family, every other time, for the ones that are about one
       const sibs = siblings(w, p).filter(isAlive); if (n % 2 && sibs.length) remember(w, p.id, sibs[0].id, { kind: 'wound', act: 'shamed', w: 30 });
       if (!brought && card.weight(c) <= 0) continue;
@@ -154,9 +157,12 @@ for (const year of YEARS[mode] ?? [1926, 1948, 1975]) {
       try { x = brought ? brought(c, p, told.get(card.id) ?? 0) : director.office.fill(c, card, {}); if (x) x = card.ready(c, x); if (x?.good !== undefined) x.good = n % 2; } catch (e) { fail(`${card.id} could not be cast: ${(e as Error).stack?.split('\n').slice(0, 3).join(' | ')}`); break; }
       if (!x) continue;
       for (const [k, part] of Object.entries(card.parts)) if (part instanceof Close) { const at = ties[`${card.id}.${k}`] ??= {}, tie = x[k] === undefined ? 'nobody' : part.say(c, x[k], 'kin', x); at[tie] = (at[tie] ?? 0) + 1; }
+      // a sample may bring somebody who doesn't fit (a boss who has no capos today), and the game would drop it. That only matters if none ever fits
+      const why = card.still(c, x) ? '' : [...card.needs.filter((f) => !f.holds(w)).map((f) => f.name), ...Object.entries(card.parts).filter(([k, q]) => x![k] !== undefined && x![k] !== '' && !q.holds(c, x![k], x!)).map(([k]) => k)].join(', ') || 'by its formula';
+      if (why && brought) { dropped.set(card.id, why); continue; }
       n++; told.set(card.id, (told.get(card.id) ?? 0) + 1);
       try {
-        if (!card.still(c, x)) fail(`${card.id}: it isn't so any more as soon as it has been cast, and would be dropped if it waited`);
+        if (why) fail(`${card.id}: it isn't so any more as soon as it has been cast, and would be dropped if it waited (${why})`);
         const full = { ...x }, ids = () => Object.entries(full).filter(([k]) => card.parts[k] instanceof PersonPart || card.parts[k]?.of === 'person').map(([, v]) => Number(v));
         for (const [k, part] of Object.entries(card.parts)) if (part instanceof Later && full[k] === undefined) full[k] = other(c, (q) => q.sex === (part.want.sex ?? x!.sex ?? q.sex))!.id;
         for (const { at, line, text } of card.everything(c, full)) {
@@ -177,6 +183,8 @@ for (const year of YEARS[mode] ?? [1926, 1948, 1975]) {
   }
 }
 for (const card of cards) {
+  if (card instanceof OfALife) continue;
+  if (!told.has(card.id) && dropped.has(card.id)) { fail(`${card.id}: it isn't so any more as soon as it has been brought, whoever it's about, and would be dropped every time (${dropped.get(card.id)})`); continue; }
   if (!told.has(card.id)) { if (mode === 'eras' || (only[0] && !mode)) fail(`${card.id} never found anybody to happen to${mode ? '' : ' (if it belongs to one time, add `eras` after the name)'}`); else console.log(`  not told in these years: ${card.id}`); continue; }
   const not = card.written().filter((l) => !heard.get(card.id)?.has(l.line)), un = Object.keys(card.def.answers).filter((k) => !given.get(card.id)?.has(k));
   if (not.length) console.log(`  not read this time: ${card.id}, ${not.map((l) => l.at).join('; ')}`);
