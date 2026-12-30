@@ -11,6 +11,8 @@ export interface AnnexV2 {
   owed: number;
   /** What he has done for them. */
   did: number;
+  /** The last day that they asked him for something (asks.ts). */
+  asked?: number;
   /** What they've written down about him, and what he has on them. */
   file: Line[]; on: Line[];
 }

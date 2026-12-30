@@ -1,17 +1,16 @@
-// The Annex: a small office of the state that has no name on the door. It never starts anything. It hears that somebody has been noticed
-// (the word `noticed`), whoever called it out and whatever it was about, and some weeks later there's a person in his kitchen.
-import { director, SubDirector, type Cast, type Scene, type Word } from '../../director';
-import { newHouseFor } from '../../family';
-import { makePerson } from '../../gen';
+// The Annex: a small office of the state that has no name on the door. It hears that somebody has been noticed (the word
+// `noticed`), whoever called it out and whatever it was about, and some weeks later there's a person in his kitchen. After that they may come
+// back for something, a few times in a century (asks.ts).
+import { director, SubDirector, type Cast, type Pitch, type Scene, type Word } from '../../director';
 import { nm } from '../../text';
 import { age, isAlive, skill } from '../../world';
-import { acts, me, offers, P, yearOf, type Ctx, type Part, type Person, type Z } from '../kit';
+import { acts, me, offers, P, yearOf, type Ctx, type Part, type Z } from '../kit';
 import { begin } from '../scenes/kit';
+import { ASKS, asksNow, mightAsk } from './asks';
 import { VISIT } from './data/visit';
 import { DOORS, doorsNow } from './doors';
+import { contactFor, drawerFor, WHY } from './meet';
 import { annexOf, written } from './state';
-
-const WHY: Record<string, string> = { caught: 'Eleven people were asked, and they all had one name in common.', asked: 'One truck turned round.', knew: 'One truck turned round on a Tuesday. Nobody telephoned until Sunday.' };
 
 /** Most people who are noticed are never told. Somebody only comes for a person who's worth the tram fare: one who has something of theirs, or was
  *  too good to be caught, or has grown big enough to matter. The rest never hear that there was a drawer. */
@@ -20,23 +19,21 @@ function worth(c: Ctx, x: Cast): boolean {
   const size = p.rank === 'boss' ? 0.3 : p.rank === 'underboss' || p.rank === 'consigliere' || p.rank === 'capo' ? 0.2 : 0, wits = (skill(p, 'cunning') + skill(p, 'presence')) * 0.012;
   return c.rng.chance({ knew: 0.4, asked: 0.3, caught: 0.05 }[x.how as 'knew'] + theirs + size + wits);
 }
-/** Whoever has the job of coming to see him. It's somebody with a career in front of them, so it lasts for years. */
-function contactFor(c: Ctx): Person {
-  const { w, rng } = c, hood = me(w).hood, house = newHouseFor(c, 'anglo', hood);
-  const p = makePerson(c, { sex: rng.chance(0.5) ? 'm' : 'f', age: rng.int(31, 39), heritage: 'anglo', houseId: house.id, last: house.name, hood, tier: 'full', role: 'clerk' });
-  house.head = p.id; return p;
-}
 class Annex extends SubDirector {
   readonly name = 'the Annex';
-  scenes(): Scene[] { return VISIT.scenes(); }
+  readonly claim = 5;   // it has thrown its own dice, and asks once in some years
+  scenes(): Scene[] { return [VISIT, ...ASKS].flatMap((s) => s.scenes()); }
+  ready(c: Ctx) { return mightAsk(c) && asksNow(c).length > 0; }
+  pitches(c: Ctx): Pitch[] { return asksNow(c).map((scene) => ({ scene, weight: 1, size: 0.6, matters: 0.7 })); }
+  chosen(c: Ctx) { const a = annexOf(c.w); if (a) a.asked = c.w.day; }
   hears(c: Ctx, word: Word): Cast | undefined {
     const { w } = c, x = word.about; if (word.what !== 'noticed' || !w.v2 || !x) return undefined;
     const how = (['caught', 'asked', 'knew'].includes(String(x.how)) ? x.how : 'asked') as 'caught' | 'asked' | 'knew', had = annexOf(w);
     if (had) { written(w, WHY[how]); return undefined; }
     if (!x.sure && !worth(c, x)) return undefined;
-    const p = contactFor(c); w.v2.annex = { contact: p.id, since: w.day, how, stands: 'new', owed: 0, did: 0, file: [{ d: w.day, t: WHY[how] }], on: [] };
-    if (!begin(c, VISIT, { ...x, how, contact: p.id }, c.rng.int(16, 34))) { w.v2.annex = undefined; return undefined; }
-    return { contact: p.id };
+    const { contact } = drawerFor(c, how);
+    if (!begin(c, VISIT, { ...x, how, contact }, c.rng.int(16, 34))) { w.v2.annex = undefined; return undefined; }
+    return { contact };
   }
 }
 
