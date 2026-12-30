@@ -62,7 +62,7 @@ const buried: Does = (s) => {
   if (x.jury_ === 'red') addHeat(s.you, 10); if (as('saint', 'left')(s)) s.you.rep.honour = Math.min(100, s.you.rep.honour + 6); if (as('line', 'left')(s)) s.you.standing = Math.min(100, s.you.standing + 3);
 };
 /** Somebody who might come up to him with the book open, about that page. */
-const about = (s: Stage, id: unknown, kids = false): Person | undefined => { const p = s.w.people[Number(id ?? -1)]; return p && (kids ? p.children.map((k) => P(s.w, k)) : closeKin(s.w, p)).find((q): q is Person => free(s.w, q) && age(s.w, q) > 17 && q.houseId !== s.you.houseId && !['captain', 'out'].some((k) => s.p(k)?.id === q.id)); };
+const about = (s: Stage, id: unknown, kids = false): Person | undefined => { const p = s.w.people[Number(id ?? -1)]; return p && (kids ? p.children.map((k) => P(s.w, k)) : closeKin(s.w, p)).find((q): q is Person => free(s.w, q) && age(s.w, q) > 17 && q.first !== p.first && q.houseId !== s.you.houseId && !['captain', 'out'].some((k) => s.p(k)?.id === q.id)); };
 const star = (s: Stage) => { const p = s.w.people[Number(s.x.who_credit ?? -1)]; return free(s.w, p) ? p : about(s, s.x.who_credit, true); };
 const grave = (s: Stage): string => {
   const o = String(s.x.out_ ?? ''), can: [string, number][] = [];

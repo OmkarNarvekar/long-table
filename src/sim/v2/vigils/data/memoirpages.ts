@@ -242,5 +242,5 @@ export const undone = (s: Play) => list(s).filter((i) => s.x[`d${i}`] === undefi
 export function turnTo(s: Play, i: number) {
   Object.assign(s.x, { cur: i, slant: s.x[`k${i}`], hero: s.x[`h${i}`], own: s.x[`o${i}`], telling: s.x[`l${i}`], about: s.x[`b${i}`] }); s.x.stood = s.say(String(s.x[`s${i}`])); delete s.x.kin;
   if (s.x[`w${i}`] === undefined) delete s.x.who; else s.x.who = s.x[`w${i}`];
-  const who = s.p('who'); if (s.x.slant === 'hadit' && who) { const kin = closeKin(s.w, who).find((q) => isAlive(q) && age(s.w, q) > 17 && q.houseId !== s.you.houseId && !Object.values(s.x).includes(q.id)); if (kin) s.x.kin = kin.id; }
+  const who = s.p('who'); if (s.x.slant === 'hadit' && who) { const kin = closeKin(s.w, who).find((q) => isAlive(q) && age(s.w, q) > 17 && q.first !== who.first && q.houseId !== s.you.houseId && !Object.values(s.x).includes(q.id)); if (kin) s.x.kin = kin.id; }
 }
