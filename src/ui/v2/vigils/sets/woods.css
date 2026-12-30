@@ -1,0 +1,121 @@
+/* The ground at Alder Falls (woods.tsx): black on white, and then the other way round. */
+.wd { position: absolute; inset: 0; }
+.wd-over { pointer-events: none; }
+.wd-sky { fill: var(--pic-white); transition: fill 1.2s; }
+.wd.dusk .wd-sky { fill: var(--pic-dusk); }
+.wd.dark .wd-sky { fill: var(--pic-coal); }
+.wd-far { fill: var(--pic-ash); }
+.wd.dusk .wd-far { fill: var(--pic-stone); }
+.wd.dark .wd-far { fill: var(--pic-soot); }
+.wd-mist { fill: var(--pic-cloth); opacity: .55; animation: wd-drift 26s ease-in-out infinite alternate; }
+.wd.dark .wd-mist { opacity: .08; }
+.wd-trunk { fill: var(--pic-black); }
+.wd-mid .wd-trunk { fill: var(--pic-shadow); }
+.wd-ground, .wd-field { fill: var(--pic-stone); }
+.wd-mud, .wd-bed { fill: var(--pic-roof); }
+.wd.dark .wd-ground, .wd.dark .wd-field, .wd.dark .wd-mud { fill: var(--pic-black); }
+.wd-leaves .a { fill: var(--pic-wood-2); }
+.wd-leaves .b { fill: var(--pic-brick); }
+.wd.dark .wd-leaves { opacity: .35; }
+.wd-fall path { fill: var(--pic-brick); animation: wd-fall 13s linear infinite; animation-delay: calc(var(--n) * -2.3s); }
+.wd-run { fill: var(--pic-black); animation: wd-run 7s ease-in-out infinite alternate; animation-delay: calc(var(--n) * -2s); }
+.wd-hat { fill: var(--pic-soot); animation: wd-peer 6s ease-in-out infinite; }
+.wd-hat .face { fill: var(--pic-sand); }
+.wd-hat .band { fill: var(--pic-gold); }
+.wd-torch path { fill: var(--pic-lamp); opacity: .32; }
+.wd-torch circle { fill: var(--pic-lamp); }
+.wd-torch { animation: wd-sweep 8s ease-in-out infinite alternate; animation-delay: calc(var(--n) * -2.7s); }
+.wd-bank { fill: var(--pic-roof); }
+.wd-water { fill: var(--pic-black); }
+.wd-flow path { fill: none; stroke: var(--pic-ash); stroke-width: 3; stroke-dasharray: 26 60; animation: wd-flow 5s linear infinite; animation-delay: calc(var(--n) * -.8s); }
+.wd-root { fill: none; stroke: var(--pic-black); stroke-width: 11; }
+.wd-branch { fill: none; stroke: var(--pic-black); stroke-width: 12; stroke-linecap: round; }
+.wd-arm { fill: var(--pic-black); }
+.wd-stones { fill: var(--pic-stone); stroke: var(--pic-coal); stroke-width: 2; }
+.wd-joint, .wd-furrow, .wd-rut { fill: none; stroke: var(--pic-shadow); stroke-width: 3; }
+.wd-cow { fill: var(--pic-white); stroke: var(--pic-black); stroke-width: 3; }
+.wd-cow .patch { fill: var(--pic-black); stroke: none; }
+.wd-cow .tail path { fill: none; stroke-width: 5; }
+.wd-cow .tail { transform-origin: 152px 4px; animation: wd-tail 5s ease-in-out infinite; }
+.wd-crow { fill: var(--pic-black); }
+.wd-crow .coat { fill: var(--pic-coal); }
+.wd-crow .head { fill: var(--pic-straw); }
+.wd-crow .pin { fill: var(--pic-white); animation: wd-glint 4s steps(2) infinite; }
+.wd-crow .watch { fill: var(--pic-gold); }
+.wd-farm { fill: var(--pic-white); stroke: var(--pic-coal); stroke-width: 2; }
+.wd-farm .roof { fill: var(--pic-coal); }
+.wd-farm .lit { fill: var(--pic-lamp); }
+.wd-smoke { fill: none; stroke: var(--pic-stone); stroke-width: 7; stroke-linecap: round; opacity: .7; }
+.wd-wall { fill: var(--pic-brick); }
+.wd-out { fill: var(--pic-white); }
+.wd.dusk .wd-out { fill: var(--pic-dusk); }
+.wd.dark .wd-out { fill: var(--pic-black); }
+.wd-drive { fill: var(--pic-sand); }
+.wd-frame { fill: var(--pic-cloth); fill-rule: evenodd; stroke: var(--pic-soot); stroke-width: 2; }
+.wd-curtain { fill: var(--pic-red); }
+.wd-cloth, .wd-plate { fill: var(--pic-cloth); stroke: var(--pic-stone); stroke-width: 2; }
+.wd-plate { fill: var(--pic-white); }
+.wd-steak { fill: var(--pic-wood); }
+.wd-chair { fill: var(--pic-black); }
+.wd-car { fill: var(--pic-black); }
+.wd-car .glass, .wd-truck .glass { fill: var(--pic-ash); }
+.wd-car .bar { stroke: var(--pic-ash); stroke-width: 3; }
+.wd-car .star { fill: var(--pic-gold); }
+.wd-car .lamp, .wd-truck .lamp, .wd-train .lamp { fill: var(--pic-lamp); }
+.wd-man { fill: var(--pic-black); }
+.wd-boards { fill: var(--pic-wood); }
+.wd-slit { stroke: var(--pic-cloth); stroke-width: 2; opacity: .5; }
+.wd-beam { fill: var(--pic-soot); }
+.wd-hay { fill: var(--pic-straw); }
+.wd-straw { fill: none; stroke: var(--pic-wood-2); stroke-width: 3; }
+.wd-eyes { fill: var(--pic-lamp); animation: wd-blink 7s steps(1) infinite; }
+.wd-paper { fill: var(--pic-sand); }
+.wd-stripe { stroke: var(--pic-cloth); stroke-width: 10; opacity: .5; }
+.wd-ant { fill: var(--pic-black); }
+.wd-phone { fill: var(--pic-black); }
+.wd-phone circle { fill: var(--pic-gold); }
+.wd-phone path { fill: none; stroke: var(--pic-stone); stroke-width: 5; }
+.wd-range { fill: var(--pic-coal); }
+.wd-range .hot { fill: var(--pic-hot); }
+.wd-range .pot { fill: var(--pic-stone); }
+.wd-table { fill: var(--pic-wood-2); }
+.wd-mask { fill: var(--pic-white); stroke: var(--pic-black); stroke-width: 3; }
+.wd-mask .hole { fill: var(--pic-black); }
+.wd-mask .wh { fill: none; }
+.wd-cup { fill: var(--pic-white); stroke: var(--pic-soot); stroke-width: 3; }
+.wd-cup .steam { fill: none; stroke: var(--pic-white); opacity: .8; }
+.wd-truck { fill: var(--pic-cloth); stroke: var(--pic-black); stroke-width: 3; }
+.wd-truck .cab { fill: var(--pic-blue); }
+.wd-truck text, .wd-sign text { fill: var(--pic-black); stroke: none; font: 700 26px Georgia, serif; text-anchor: middle; letter-spacing: 3px; }
+.wd-sign { fill: var(--pic-white); stroke: var(--pic-black); stroke-width: 2; }
+.wd-sign text { font-size: 21px; }
+.wd-rails, .wd-ties { fill: none; stroke: var(--pic-black); stroke-width: 7; }
+.wd-ties { stroke: var(--pic-wood); stroke-width: 9; }
+.wd-rails { stroke: var(--pic-ash); }
+.wd-train { fill: var(--pic-black); }
+.wd-train .door { fill: var(--pic-wood); }
+.wd-plat, .wd-tar { fill: var(--pic-coal); }
+.wd-can { fill: var(--pic-ash); stroke: var(--pic-black); stroke-width: 3; }
+.wd-desk { fill: var(--pic-wood); }
+.wd-desk .book { fill: var(--pic-white); }
+.wd-desk .glow { fill: var(--pic-lamp); opacity: .35; }
+.wd-desk .lantern { fill: var(--pic-lamp); }
+.wd-map rect { fill: var(--pt-paper); stroke: var(--pic-soot); stroke-width: 2; }
+.wd-map .hill, .wd-map .way { fill: none; stroke: var(--pt-ink); stroke-width: 1.4; opacity: .55; }
+.wd-map .way { stroke-dasharray: 3 4; }
+.wd-map .spot { fill: var(--pt-ink); }
+.wd-map text { fill: var(--pt-ink); font: italic 12px Georgia, serif; }
+.wd-map .here { stroke: var(--pic-red); stroke-width: 4; fill: none; }
+.wd-map .line { fill: none; stroke: var(--pic-red); stroke-width: 2; stroke-dasharray: 4 3; }
+/* twenty-five labels are too many for one row: they have a row of their own, and a phone shows every third */
+.vg-woods .stg-hours { flex-basis: 100%; }
+@keyframes wd-drift { to { transform: translateX(60px); } }
+@keyframes wd-fall { to { transform: translate(-70px, 740px) rotate(20deg); } }
+@keyframes wd-run { from { transform: translateX(-26px) rotate(-5deg); } to { transform: translateX(30px) rotate(6deg); } }
+@keyframes wd-peer { 0%, 70%, 100% { translate: 0 0; } 80%, 90% { translate: 0 9px; } }
+@keyframes wd-sweep { from { transform: rotate(-9deg); } to { transform: rotate(13deg); } }
+@keyframes wd-flow { to { stroke-dashoffset: -172; } }
+@keyframes wd-tail { 0%, 60%, 100% { transform: rotate(0); } 70% { transform: rotate(-26deg); } 80% { transform: rotate(14deg); } }
+@keyframes wd-glint { 50% { opacity: .2; } }
+@keyframes wd-blink { 0%, 92%, 100% { opacity: 1; } 95% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .wd * { animation: none !important; } }
