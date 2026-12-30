@@ -172,7 +172,7 @@ export const WOODS = new Vigil('woods', {
       who: 'old', mood: 'calm',
       answers: {
         hat: { say: `Find {old.first}'s hat.`, if: is('oldAt', 'house'), hint: `He won't go without it, and he'll go with whoever finds it.`, noise: 'shut', does: [new Keeps('oldAt', 'with'), new Bond('old', 'v2_woods_hat', 10), new Passes(), new To('bed')], ends: `It's at the bottom. He looks inside it first, and then he puts it on, in the glass, and gives you his arm.` },
-        coat: { say: `Find your own coat.`, if: is('coat', 'bed'), hint: `Your tailor writes your name in them. You asked him to.`, noise: 'shut', does: [new Gets('coat'), new Keeps('coat', 'mine'), new Passes(), new To('bed')], ends: `The fifth one's yours. The third was mink, and nobody's going to say so.` },
+        coat: { say: `Find your own coat.`, if: is('coat', 'bed'), hint: `Your tailor writes your name in them. You asked him to.`, noise: 'shut', does: [new Gets('coat'), new Keeps('coat', 'mine'), new Passes(), new To('bed')], ends: `The fifth one's yours. The third was mink.` },
         labels: { say: `Take the nail scissors, and cut out the names.`, if: isnt('cut', 'yes'), hint: `All of them? You'd be here for an hour, and he'd be at the front door.`, does: [new Gets('labels'), new Keeps('cut', 'yes'), (s) => { if (s.x.coat === 'bed') { (s as Play).gets('coat'); s.x.coat = 'mine'; } (s as Play).pass(5); }, new To('fork')], ends: `Sixty tailors, and they all sew better than you'd like. You find your own on the way. By the end you've got a blister, and an envelope that you can hardly shut.` },
         down: { say: `Go down again.`, hint: `The house has a front and a back, and he's at the front.`, does: [new To('house')] },
       },
@@ -260,7 +260,7 @@ export const WOODS = new Vigil('woods', {
       who: 'sergeant', mood: 'uneasy',
       answers: {
         chair: { say: `Pass him out a chair, and a steak.`, hint: `It'd be a kindness. He'd also know, when he'd tasted it, whose butcher it came from.`, does: [new Keeps('chops', 'yes'), new Esteem('sergeant', 'v2_woods_chair', 14), new Keeps('fed', 'yes'), new Ends('lunch')] },
-        lamp: { say: `Draw the curtains, and light one lamp.`, hint: `Another half hour, and he'd have to go home for his eggs.`, noise: 'match', does: [new Passes(3), new Ends('lunch')] },
+        lamp: { say: `Draw the curtains, and light one lamp.`, hint: `It'd look as if you had all night. He's been out there since one.`, noise: 'match', does: [new Passes(3), new Ends('lunch')] },
         walk: { say: `Put your coat on, and walk out past him.`, if: is('coat', 'mine'), hint: `Lunch is over. He's got a pencil, and he hasn't got a paper.`, why: 'Your nerve. It\'s eleven yards.', goes: [
           { odds: by('nerve', 0.35), does: [new Dread('sergeant', 'v2_woods_past', 6), new Keeps('past', 'yes'), new Name('menace', 4), new Ends('lunch')] },
           { does: [new Moves('near', 40), new To('asked')], ends: `You say good evening to him and get as far as the gate. There are two of them at the gate. "Good evening," one of them says.` },
