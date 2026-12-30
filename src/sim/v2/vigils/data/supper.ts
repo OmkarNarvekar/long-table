@@ -255,11 +255,11 @@ export const SUPPER_NIGHT = new Vigil('supper', {
           `There's one anchovy left on the big dish. Everybody has offered it to everybody else. It's in the middle of the table, and nobody's going to be the first to put out a hand.`]),
         ...lines((s) => s.at === 2 && s.x.waits === 'yes', [
           `The soup's very hot. {waiter.first} stands behind {eldest.first}'s chair and waits, and {eldest.first} asks {waiter.him} for the salt.`,
-          `{young.first} has blown on {eldest.first}'s soup before {young.he} blew on {young.his} own. Then {young.he} looks round, to see if anybody noticed.`,
+          `{young.first} has cooled {eldest.first}'s soup for {eldest.him} before {young.he} blew on {young.his} own. Then {young.he} looks round, to see if anybody noticed.`,
           `{waiter.first} is behind {eldest.first}'s chair again. {eldest.first} would like some more salt. It's next to {eldest.his} plate.`]),
         ...lines((s) => s.at === 2, [
           `There's no noise in {place} but spoons. {olda.first} looks round for {waiter.first}, and looks round again.`,
-          `{young.first} has blown on {eldest.first}'s soup before {young.he} blew on {young.his} own. Then {young.he} looks round, to see if anybody noticed.`]),
+          `{young.first} has cooled {eldest.first}'s soup for {eldest.him} before {young.he} blew on {young.his} own. Then {young.he} looks round, to see if anybody noticed.`]),
         ...lines((s) => s.at === 3 && s.x.inoldb === 'yes', [
           `The macaroni. {oldb.first} has a second helping, and sends a message to the kitchen about it. {young.first} is moving {young.his} from one side of the plate to the other.`,
           `{eldest.first} wants a lemon. {eldest.He} wants a clean fork, and that window shut, and then {eldest.he} wants it open. {eldest.He} has never asked anybody for so much in {eldest.his} life.`,
@@ -432,7 +432,7 @@ export const SUPPER_NIGHT = new Vigil('supper', {
       words: `The street door bangs, and it's {runs.first}, wet to the knees, with {runs.his} collar undone. {runs.He} puts a stone down on the cloth in front of you. It's a river stone. It's still wet as well.\n\nEverybody claps. {runs.He} looks at the clock, and at {runs.his} empty chair, and holds out {runs.his} hand for {stake}.`,
       who: 'runs', mood: 'warm',
       answers: {
-        pay: { say: `Pay {runs.him}.`, hint: `{runs.He} won it. {runs.He}'d sit down again.`, cost: 'stake', booked: 'a bet about a river', does: [(q) => { const t = play(q); t.x.again = 'paid'; t.comes(t.n('runs')); looks(t); }, new Moves('olds', -9), new Moves('news', -9), ...Act], ends: `{runs.first} sits down, and asks what {runs.he} has missed. {runs.He} says that it was easy, and what else have you got.` },
+        pay: { say: `Pay {runs.him}.`, hint: `{runs.He} won it. {runs.He}'d sit down again.`, cost: 'stake', booked: 'a bet about a river', does: [(q) => { const t = play(q); t.x.again = 'paid'; delete t.x[`how${keyOf(t, t.n('runs'))}`]; t.comes(t.n('runs')); looks(t); }, new Moves('olds', -9), new Moves('news', -9), ...Act], ends: `{runs.first} sits down, and asks what {runs.he} has missed. {runs.He} says that it was easy, and what else have you got.` },
         how: { say: `"How do I know that you got there? That's a stone."`, hint: `{runs.He}'d have to bring you something better.`, does: [new Keeps('again', 'gone'), new Moves('olds', 3), new Moves('news', 3), ...Act], ends: `{runs.first} looks at the stone. {runs.He} looks at you, and at the clock. "A lifebelt," {runs.he} says. "Off the ferry. With the name on it." And {runs.he}'s gone again.` },
       },
     },
