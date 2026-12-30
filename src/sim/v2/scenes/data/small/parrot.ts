@@ -47,7 +47,7 @@ function tells(w: World, p: Person, day: number): Tell[] {
   const s = P(w, p.spouse), m = P(w, p.mother), kids = p.children.map((k) => w.people[k]).filter((q) => !!q), out: Tell[] = [];
   if (isAlive(s) && (p.wedOn ?? 0) < day) out.push({ kind: `mate ${s.first}`, ask: `How's ${s.first}?`, reply: '"Very well, thank you,"', seen: wed(s, s.first), shy: wed(s, `${his(p)} ${s.sex === 'f' ? 'wife' : 'husband'}`) });
   if (isAlive(m)) out.push({ kind: 'mother', ask: 'How\'s your mother?', reply: '"Much the same, thank you,"', seen: [` has to be home by six, to give ${his(p)} mother her drops`, ` has brought a jar of something from ${his(p)} mother`, ` keeps looking at the clock, because ${his(p)} mother worries`] });
-  if (kids.length > 2 && kids.length < 13 && kids.every((q) => isAlive(q) && q.born < day)) out.push({ kind: 'kids', ask: `How are all ${COUNT[kids.length]} of them?`, reply: '"Growing, thank you,"', seen: [` has shown everybody the photographs of ${his(p)} ${COUNT[kids.length]} children`, ` has got ${COUNT[kids.length]} children at home who'd love a parrot`, ` has ${COUNT[kids.length]} children, and looks it`] });
+  if (kids.length > 2 && kids.length < 13 && kids.every((q) => isAlive(q) && q.born < day)) out.push({ kind: 'kids', ask: `How are all ${COUNT[kids.length]} of the children?`, reply: '"Growing, thank you,"', seen: [` has shown everybody the photographs of ${his(p)} ${COUNT[kids.length]} children`, ` has got ${COUNT[kids.length]} children at home who'd love a parrot`, ` has ${COUNT[kids.length]} children, and looks it`] });
   return out;
 }
 const BACK: Tell = { kind: 'back', ask: 'How\'s the back?', reply: '"It comes and goes, thank you,"', seen: [' has brought a cushion, for a bad back', ' has asked for a hard chair, on account of a bad back', ' gets out of a chair in three stages, holding a bad back'] };
@@ -79,9 +79,9 @@ const knows: Does = (s) => { if (s.p('hand')?.id !== s.you.id) new Secret('hand'
 const yours = (s: Stage) => s.x.whose === 'yours';
 /** They've found out that it was he who sent one of his own away. */
 const own: Does = (s) => { if (yours(s)) { new OutfitHeat(8).run(s); new Standing(-6).run(s); } };
-const right = [new Marker('hand', 'large', 'something that a parrot said'), new Dread('hand', 'v2_parrot_passage', 24), knows, new Name('cunning', 5), new Learns('you', 'cunning', 0.6)] as const;
+const right = [new Then('owed', [15, 30]), new Dread('hand', 'v2_parrot_passage', 24), knows, new Name('cunning', 5), new Learns('you', 'cunning', 0.6)] as const;
 const pick = (n: 1 | 2 | 3) => ({ say: `{n${n}}.`, goes: [
-  { when: `at:${n}`, does: right, ends: `{hand} looks at the coats for some time. "{dead} always asked," {hand.he} says. "Every time, before anything else. You don't meet many people with manners like that."\n\nThen {hand.he} asks you what you want. {hand.He} goes back in, and pays for the bird, and carries it down the stairs {hand.self}.` },
+  { when: `at:${n}`, does: right, ends: `{hand} looks at the coats for some time. "{dead} always asked," {hand.he} says. "Every time, before anything else. You don't meet many people with manners like that."\n\n"What do you want?" {hand.he} says. "Not in here." {hand.He} goes back in, and pays for the bird, and carries it down the stairs {hand.self}.` },
   { when: `cop:${n}`, does: [new Heat(10), new Learns('you', 'discretion', 0.4)], ends: `"Does it?" says {det}, very kindly, and gets out a notebook. "Does me very well at what?"\n\nIt takes you half an hour to get back into the front room. {hand.name} has paid for the bird and gone.` },
   { does: [new Slight('other', 'v2_parrot_wrong', 10), knows], ends: `"I was at the dentist's," says {other}. {other.He} has said it before, you can tell, to a good many people. {other.He} had come to find out who it was.\n\nWhen the two of you get back into the front room, {hand.name} has paid for the bird and gone. So now you both know.` },
 ] });
@@ -103,10 +103,10 @@ export const PARROT = new Story('v2_s_parrot', {
   },
   later: {
     yr: new NotePart(({ w }, so) => yearOf(of(w, so)?.day ?? w.day)), where: new NotePart(({ w }, so) => room(of(w, so), w.people[Number(so.dead)]) ?? 'in the kitchen'),
-    since: new NotePart(({ w }, so) => { const n = (w.day - (of(w, so)?.day ?? w.day)) / YEAR; return n < 0.9 ? 'months' : n < 1.5 ? 'a year' : `${COUNT[Math.round(n)] ?? 'a good many'} years`; }),
+    since: new NotePart(({ w }, so) => { const n = (w.day - (of(w, so)?.day ?? w.day) - 30) / YEAR; return n < 1 ? 'months' : n < 2 ? 'a year' : `${COUNT[Math.floor(n)] ?? 'a good many'} years`; }),
     tie: new NotePart(({ w }, so) => { const d = w.people[Number(so.dead)], h = w.people[Number(so.holder)]; return d.spouse === h.id ? (h.sex === 'm' ? 'widower' : 'widow') : tieWord(w, d, h); }),
     ask: seat((x) => x.ask), reply: seat((x) => x.reply), chairs: seat((x) => x.text), n1: seat((x) => x.names[0]), n2: seat((x) => x.names[1]), n3: seat((x) => x.names[2]), at: seat((x) => x.at), cop: seat((x) => x.cop),
-    price: sum(110), fee: new SumPart(({ w }, so) => (Number(so.price) || 100 + 0 * w.day) * 3),
+    price: sum(110), purse: sum(400), fee: new SumPart(({ w }, so) => (Number(so.price) || 100 + 0 * w.day) * 3),
   },
   doors: { begin: (s) => (s.x.whose === 'you' ? 'mine' : 'tea') },
   chapters: {
@@ -127,7 +127,7 @@ export const PARROT = new Story('v2_s_parrot', {
       stamp: 'SATURDAY', art: 'table', mood: 'tense', size: 0.6, with: ['holder', 'hand', 'other', 'det'], broken: 'sold', opens: [new Marks('sat', 'yes')], title: 'Everybody is fond of birds',
       words: `Three people have come to {holder.name}'s front room to buy a parrot. {chairs}\n\nYou think that one of the three shot {dead.name} {where} in {yr}, and would like to have the bird before it says so. It's on the piano. So far it has only done the corn plasters, and they all laughed for much too long. {holder} is pouring the tea. Nobody has picked up a spoon yet, and you're the only guest who knows what it does when somebody stirs. It'll ask one of them, in {dead}'s voice, "{ask}"`,
       answers: {
-        stir: { say: `Stir your tea.`, hint: [['heard:yes', `There's a gap after that question, and one of them is used to filling it. It'd be in front of a detective[whose:yours? , and one of your own|].`], `You'd all hear it, and you could watch their faces. There's a detective in the room[whose:yours? , and one of your own|].`], does: [new Jailed('hand', 14, 'murder'), new Wound('hand', 'v2_parrot_stirred', 24), own, new Bond('holder', 'v2_parrot_stirred', 30), new Name('cunning', 6), new Talk(4, 0)], ends: `"Sit down, sit down!" says {dead}. "{ask}"\n\n{reply} says {hand.name}.\n\nThen it's very quiet. You take the spoon out and lay it in the saucer. {det} gets up and goes and stands in front of the door. "Don't get up," says the parrot. [whose:yours? {hand} isn't looking at the parrot. {hand.He}'s looking at your spoon.|{hand} has still got {hand.his} cup in {hand.his} hand.]\n\nThey give {hand.him} fourteen years.` },
+        stir: { say: `Stir your tea.`, hint: [['heard:yes', `There's a gap after that question, and one of them is used to filling it. It'd be in front of a detective[whose:yours? , and one of your own|].`], `You'd all hear it, and you could watch their faces. There's a detective in the room[whose:yours? , and one of your own|].`], does: [new Jailed('hand', 14, 'murder'), new Wound('hand', 'v2_parrot_stirred', 24), own, new Bond('holder', 'v2_parrot_stirred', 30), new Name('cunning', 6), new Talk(4, 0)], ends: `"Sit down, sit down!" says {dead}. "{ask}"\n\n{reply} says {hand.name}.\n\nThen it's very quiet. You take the spoon out and lay it in the saucer. {det} gets up and goes and stands in front of the door. "Don't get up," says the parrot. [whose:yours? {hand} isn't looking at the parrot. {hand.He}'s looking at your spoon.|{hand} has still got {hand.his} cup in {hand.his} hand.]\n\nNo judge would take a parrot's word, and none has to. {hand} starts explaining about {dead} before {det} has asked, and doesn't stop until {hand.he}'s signed it. They give {hand.him} fourteen years.[whose:yours? By Monday it's all round whose spoon it was. Your own people drink up when you sit down.|]` },
         aside: { say: `Take one of the three out into the passage.`, hint: `You'd say, "It does you very well." If you'd picked the right one, you'd have somebody who couldn't say no to you.`, does: [new Then('passage')], ends: `You say that you'd like a word with somebody about seed.` },
         bid: { say: `Outbid them.`, cost: 'price', booked: 'a parrot', hint: `It'd be yours, and you'd have it at home. Sooner or later somebody would have to come and see you about it.`, does: [gets, new Bond('holder', 'v2_parrot_bought', 8), new Then('home', [25, 45])], ends: `It's gone to you, says {holder}. Two of them clap. One doesn't, but you were counting the money, and by the time you look up they're all putting their coats on.` },
         leave: { say: `Drink your tea, and see who wants it most.`, hint: `You'd know who it was by the end. It'd be a bad day for the parrot.`, does: [knows, new Learns('you', 'cunning', 0.4)], ends: `{hand.name} pays eleven times what anybody ought to give for a parrot, and carries it down the stairs {hand.self}.\n\nOn the Monday there's an empty cage on the rubbish at the corner. It has been washed.` },
@@ -137,6 +137,20 @@ export const PARROT = new Story('v2_s_parrot', {
       stamp: 'BY THE COATS', art: 'door', mood: 'tense', size: 0.6, with: ['holder', 'hand', 'other', 'det'], broken: 'sold', title: '"It does you very well"',
       words: `You've got as long as it takes {holder} to fill the pot. One of them shot {dead.name}, and you're going to say so, quietly, to one of them, next to the coats. If it's the right one you'll have somebody for good. If it's a wrong one, the right one will be in there alone with the bird.\n\n{chairs}\n\nWhen somebody stirs, the parrot will say "{ask}" It's what {dead} said to whoever it was, before anything else. So which of them would {dead.he} have asked?`,
       answers: { one: pick(1), two: pick(2), three: pick(3) },
+    },
+
+    // -------------------------------------------------------------- what being right is worth
+    owed: {
+      stamp: 'A PARKED CAR', art: 'car', mood: 'tense', size: 0.6, with: ['hand'], title: '"Say a number"',
+      words: `{hand.name} has a car at your door, with the engine off, and would like you to sit in it.\n\n"I can't have it like this," {hand.he} says. "You say good morning. I say good morning. Then I lie there." {hand.He} has both hands on the wheel. "You've got {dead} on me. So what is it? Say a thing and I'll do it, or say a number and I'll pay it, and we're finished."`,
+      answers: {
+        keep: { say: `"Nothing yet."`, hint: `{hand.He}'d owe you until you said what. Somebody who can't sleep for owing may do something about it.`, does: [new Marker('hand', 'large', 'something that a parrot said'), new Wound('hand', 'v2_parrot_held', 27), new Name('cunning', 3)], ends: `{hand} nods several times. "Yet," {hand.he} says, and leans across and opens your door.\n\nYou've seen the car since, outside the grocer's. Once it was across from your own window, with the lights off.` },
+        number: { say: `Say a number.`, hint: `It'd be real money. Once you've taken it, you're in this with {hand.him}.`, does: [new Gain('purse'), new Heat(8), new Name('honour', -4)], ends: `{hand} pays it without an argument, so you were low. "Now there's two of us," {hand.he} says.\n\n[holder? When you meet {holder} in the street, you're the first to look away.|You don't care to pass the house any more.]` },
+        tell: { say: `"Tell {det} yourself. That's the thing."`, if: 'det', hint: `There'd be an answer at last for {dead}'s family. {hand.He} asked for a thing to do. {hand.He} may not care for this one.`, goes: [
+          { odds: by('presence', 0.35, 0.85), does: [new Jailed('hand', 14, 'murder'), own, new Bond('holder', 'v2_parrot_told', 30), new Name('honour', 6)], ends: `{hand} sits for half an hour. Then {hand.he} starts the engine, drives you both to the precinct, gives you the keys and goes in.\n\nThey give {hand.him} fourteen years. You can't think what to do with the car.[whose:yours? It gets round who sent {hand.him} in there, and your own people drink up when you sit down.|]` },
+          { does: [new Wound('hand', 'v2_parrot_held', 40), new Heat(6)], ends: `"That isn't a thing," says {hand}. "That's my life." You get out without being asked. {hand.He} watches you all the way to your step.` },
+        ] },
+      },
     },
 
     // -------------------------------------------------------------- it's his own voice
@@ -182,7 +196,7 @@ export const PARROT = new Story('v2_s_parrot', {
         ] },
         wait: { say: `Send the boy back. Whoever it is can come in person.`, hint: `You'd find out who wants it. Have the kettle on, and a cup with a spoon in it.`, goes: [
           { when: 'whose:you', does: [new Bond('other', 'v2_parrot_wasnt', 6), learns('It says that it wasn\'t me.')], ends: `It's {other.name}. Half the street has always thought that it was {other.him} who did it, {other.he} says. {other.He} doesn't want the bird, only an hour with it. {other.He} sits in front of the cage and says, "It wasn't me," very slowly and clearly, over and over.\n\nIt has learnt it. It says it in your voice.` },
-          { does: [new Marker('hand', 'large', 'something that a parrot said'), new Dread('hand', 'v2_parrot_passage', 20), knows, new Name('cunning', 4)], ends: `{hand.name} comes on the Thursday. {hand.He} hardly knew {dead}, {hand.he} says, but {hand.he}'s fond of birds. You put a cup in front of {hand.him}, and {hand.he} stirs it.\n\n"Sit down, sit down!" says {dead}. "{ask}"\n\n{reply} says {hand}. The two of you look at the spoon. "What do you want for it?" {hand.he} says, and {hand.he} doesn't mean the parrot.` },
+          { does: [new Then('owed', [15, 30]), new Dread('hand', 'v2_parrot_passage', 20), knows, new Name('cunning', 4)], ends: `{hand.name} comes on the Thursday. {hand.He} hardly knew {dead}, {hand.he} says, but {hand.he}'s fond of birds. You put a cup in front of {hand.him}, and {hand.he} stirs it.\n\n"Sit down, sit down!" says {dead}. "{ask}"\n\n{reply} says {hand}. The two of you look at the spoon. "What do you want for it?" {hand.he} says, and {hand.he} doesn't mean the parrot.` },
         ] },
         teach: { say: `Keep it, and teach it something useful.`, hint: `It'd take months, and it never forgets the old ones. It'd be your parrot, though.`, does: [new Learns('you', 'discretion', 0.6), new Heat(-6), learns('It says that you\'ve just gone out.')], ends: `It takes you ten weeks. Now when anybody knocks it says, in your voice, that you've just gone out. Two policemen have believed it.` },
       },
@@ -209,6 +223,8 @@ export const PARROT = new Story('v2_s_parrot', {
     v2_parrot_gone: '{who} opened a window in {your} front room in {yr}, and wouldn\'t say why.',
     v2_parrot_knew: '{you} heard a parrot in {yr}, and then heard {who}.',
     v2_parrot_sundays: '{who} has had a chair for {you} on Sundays since {yr}, and a cup.',
+    v2_parrot_held: '{who} has known since {yr} what {you} did, and {you} can\'t sleep for it.',
+    v2_parrot_told: '{who} saw to it in {yr} that {you} had an answer about who it was.',
     v2_parrot_wasnt: '{who} let {you} have an hour alone with a parrot in {yr}.',
   },
   after: (s) => (s.x.whose === 'you' ? undefined
