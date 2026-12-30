@@ -17,7 +17,7 @@ import { era, free, me, type Ctx } from '../../kit';
 import { Opens } from '../../vigils/kit';
 import { BETWEEN as NIGHT } from '../../vigils/data/lift';
 import { arrival, notIn, Only, single } from '../cast';
-import { Marks, On, runOf, Story, Then } from '../kit';
+import { Marks, On, runOf, said, Story, Then } from '../kit';
 import { Dies } from '../results';
 
 const { lady, porter, ...cast } = NIGHT.def.cast!;
@@ -63,10 +63,10 @@ export const LIFT = new Story('v2_lift', {
   },
   chapters: {
     razor: {
-      stamp: 'A HAIRCUT', art: 'paper', mood: 'plain', size: 0.4, title: 'Three sugars', meets: ['cutter'],
+      stamp: 'A HAIRCUT', art: 'paper', mood: 'plain', size: 0.4, title: 'Four sugars', meets: ['cutter'],
       words: `[cutter? {cutter.name} does your hair, and has stopped with the scissors in the air.|The person who does your hair has stopped with the scissors in the air.] There's been somebody in asking about you. A very nice man, in a good brown hat. He had a trim that he didn't need, tipped far too well, and put it all down in a small green book. He wanted to know if you whistle. He wanted to know how you take your coffee.
 
-"I told him three sugars. Was that all right?"
+"I told him four sugars. Was that all right?"
 
 It's been a funny sort of month. [home? The coffee's been terrible at home, and your {home.kin} {home.first} watches you drink it.|] [boss? {boss.name} asked you on Friday how you were, and had never asked before.|] [old? {old.name}, down the street, who hasn't said good morning to anybody in ten years, has said it to you twice this week.|]`,
       answers: {
@@ -103,7 +103,7 @@ Every other Tuesday, at twenty past five, he goes up in the lift of an office bu
 The lift's standing there with its gate open. There's an old woman going into it backwards, with a box as big as a drum.`,
       answers: {
         in: { say: `Get in.`, hint: `[seen:yes? Twenty-six floors, and he'd be standing next to you.|It's twenty-two floors.]`, does: [new Opens(NIGHT), new Then('after', [2, 5])] },
-        stairs: { say: `Take the stairs.`, hint: `You'd get there. It'd be you that was out of breath.`, does: [new Then('step')], ends: `You're on the eleventh floor when the lights go out. You sit down on the step where you are, with your hand on the rail. Somewhere above you there's a bang, and a voice says, quite calmly, that nobody's to touch anything.` },
+        stairs: { say: `Take the stairs.`, hint: `You'd get there. It'd be you that was out of breath.`, does: [new Then('step')], ends: `You've got one foot in the gate when you think better of it. You're on the eleventh floor when the lights go out. You sit down on the step where you are, with your hand on the rail. Somewhere above you there's a bang, and a voice says, quite calmly, that nobody's to touch anything.` },
       },
     },
     // he took the stairs, and the man is still in the lift
@@ -125,7 +125,7 @@ The lift's standing there with its gate open. There's an old woman going into it
 {lady.first} has come to tell you about it. {him.first}, the one with the green book, asked the man in hats who he was, she says, and she doesn't know what came over her. "I told him that the man in hats was you."`,
       answers: {
         leave: { say: `Leave it like that.`, hint: `Whoever's paying would hear that you're a bore, and have a brother in Utica.`, does: [new Esteem('lady', 'v2_lift_said', 14), new Name('cunning', 3), new Heat(-3), new Then('felt', [12, 30])], ends: `The report runs to ten pages, and nine of them are about felt. The brown hat isn't seen again on your side of the city.` },
-        truth: { say: `Send {him} a card, and tell him.`, hint: `He'd had thirteen hours of it.`, does: [new Bond('him', 'v2_lift_card', 18), new Marks('knows', 'yes'), new Marks('stairs', 'yes'), new Name('honour', 3), new On('ten', 1975, 10, 9)], ends: `"Thank God," it says on the one that comes back.` },
+        truth: { say: `Send {him} a card, and tell him.`, hint: `He'd had thirteen hours of it.`, does: [new Bond('him', 'v2_lift_card', 18), new Marks('knows', 'yes'), new Marks('stairs', (s) => (s.holds(said('dark:stairs')) ? 'yes' : 'out')), new Name('honour', 3), new On('ten', 1975, 10, 9)], ends: `"Thank God," it says on the one that comes back.` },
       },
     },
     // whoever was paying has been told all about somebody else
@@ -141,12 +141,12 @@ The lift's standing there with its gate open. There's an old woman going into it
     },
     // ---------------------------------------------------------------- who read it
     eggs: {
-      stamp: 'YOUR KITCHEN', art: 'table', mood: 'warm', size: 0.6, title: 'Where have you been?', with: ['home'], broken: 'ten', opens: [weds],
+      stamp: 'YOUR KITCHEN', art: 'table', mood: 'warm', size: 0.6, title: 'Where have you been?', with: ['home'], broken: 'sender', opens: [weds],
       words: `"In a lift," you say, and {home.first} says "Of course you were," and that was some days ago. It was in all the papers. {home.He} cut it out.
 
 Now there's an envelope behind the clock that smells of vanilla, and a sheet of paper on the table, by your plate, face up. {home.He} hasn't hidden it. {liftreport} it says.[knows:yes? | {home.first} knows very well where you were on the ninth.] And at the bottom, where there's a question with a box beside it, it says: "{liftput}"
 
-{home.He}'s got {home.his} back to you. {home.He} has made the coffee. It has three sugars in it.`,
+{home.He}'s got {home.his} back to you. {home.He} has made the coffee. It has four sugars in it.`,
       answers: {
         yes: { say: `Drink it, and say that it's good coffee.`, hint: `{home.He} asked a stranger. It'd be some sort of answer.`, does: [new Bond('home', 'v2_lift_coffee', 24), new Marks('found', 'yes'), new On('year', 1966, 10, 9)], ends: `It isn't. It's never been worse. "I knew there was something," says {home.first}. "He couldn't find out what it was." You sit there and drink the whole pot.` },
         ask: { say: `"You could have asked me."`, hint: `It's true. {home.He}'d have something to say to it.`, does: [new Marks('found', 'yes'), new Learns('you', 'presence', 0.4), new Bond('home', 'v2_lift_asked', 10), new On('year', 1966, 10, 9)], ends: `"I did," says {home.first}. "Every morning. You said 'fine'." {home.He} puts the plate down. "I got a trunk full of notebooks out of him."` },
@@ -154,12 +154,12 @@ Now there's an envelope behind the clock that smells of vanilla, and a sheet of 
       },
     },
     summoned: {
-      stamp: 'THE BACK ROOM', art: 'table', mood: 'tense', size: 0.7, title: 'Go on', with: ['boss'], broken: 'ten', opens: [weds],
+      stamp: 'THE BACK ROOM', art: 'table', mood: 'tense', size: 0.7, title: 'Go on', with: ['boss'], broken: 'sender', opens: [weds],
       words: `{boss.name} has sent for you, and has sent everybody else for coffee. There's one typed sheet on the table. {boss.He} has got a finger on it.
 
 "I pay a man two years," says {boss.first}, "and I get this." {boss.He} turns it round, so that you can read it. {liftreport} And underneath, after a question that somebody has typed in capitals, there's the answer: "{liftput}" [knows:yes? | {boss.He} has read the papers. {boss.He} knows who else was in that lift.]
 
-{boss.He} waits. It's the voice that never says hello.`,
+{boss.He} waits. {boss.He} has never once said hello to you, and {boss.he} doesn't say anything now.`,
       answers: {
         stand: { say: `"That's what I said."`, hint: `[put:chair? You said it in the dark, to a man in a hat. You'd be saying it again in the light.|It's down there in ink.]`, goes: [
           { when: 'put:chair', odds: (s) => 0.45 + (s.x.lift === 'ash' ? 0 : 0.1), does: [new Esteem('boss', 'v2_lift_chair', 22), new Standing(8), new Marks('found', 'yes'), new On('year', 1966, 10, 9)], ends: `{boss.first} folds the sheet in four, looking at you all the time. "Six people work for me who want it," {boss.he} says. "I had every one of them looked at. You told somebody." {boss.He} doesn't say what it's worth. {boss.He} pulls out the chair next to {boss.his}, and that's where you sit, after that.` },
@@ -172,7 +172,7 @@ Now there's an envelope behind the clock that smells of vanilla, and a sheet of 
       },
     },
     bedside: {
-      stamp: 'A HOUSE WITH A NURSE', art: 'door', mood: 'warm', size: 0.6, title: 'The last of six', with: ['old'], broken: 'ten', opens: [weds],
+      stamp: 'A HOUSE WITH A NURSE', art: 'door', mood: 'warm', size: 0.6, title: 'The last of six', with: ['old'], broken: 'sender', opens: [weds],
       words: `A lawyer rings, and then there's a car. It's only four streets. {old.name} is in a high bed, with a clock on the wall that somebody has stopped because of the noise, and a nurse who turns the pages.
 
 {old.He} has got a house, and money, and nobody. So {old.he} had six people in the neighbourhood looked at, for two years, to see what they were like when nobody was looking. "Read it again," {old.he} says, and the nurse reads it again. {liftreport} Then there's a question, and under it: "{liftput}"
@@ -182,6 +182,20 @@ Now there's an envelope behind the clock that smells of vanilla, and a sheet of 
         best: { say: `"Was I the best of them?"`, hint: `{old.He}'d tell you. {old.He} hasn't time to be polite.`, does: [new Marks('found', 'yes'), new Gain('legacy'), new Bond('you', 'v2_lift_last', 10), new Then('house', [30, 60])], ends: `"No," says {old.first}. "The baker was. He died." {old.He} shuts {old.his} eyes. "You were the last."` },
         dark: { say: `"You couldn't see your hand."`, hint: `It's what {old.he} asked.`, does: [new Marks('found', 'yes'), new Esteem('old', 'v2_lift_last', 18), new Gain('legacy'), new Then('house', [30, 60])], ends: `"Good," says {old.first}. "They'd all have been nice in the light." You stay until the lamp's lit. {old.He} wants to hear about the cake.` },
         give: { say: `"Give it to {lady.name}. She was there first."`, if: 'lady', hint: `She's been up at four every morning for forty years. She'd never have asked.`, does: [new Marks('found', 'yes'), new Marks('gave', 'yes'), new Name('honour', 10), new Owes('lady', 'v2_lift_shop', 40), new Esteem('old', 'v2_lift_last', 12), new Then('house', [30, 60])], ends: `The nurse stops turning the page. {old.first} looks at you. "He never put that," {old.he} says. The lawyer has to get his pen out again.` },
+      },
+    },
+    // whoever was paying isn't there to read it
+    sender: {
+      stamp: 'THE POST', art: 'envelope', mood: 'plain', size: 0.5, title: 'Not at this address', opens: [weds], brings: both_,
+      words: `There's an envelope for {payer.name}, and {payer.he} isn't there to open it. It has been round three houses, and somebody has brought it to you because you knew {payer.him}. It smells of vanilla.
+
+There's one sheet of paper in it, typed, and it's about you. {liftreport} it says. And at the bottom, where there's a question with a box beside it, it says: "{liftput}"
+
+So that's who it was.`,
+      answers: {
+        pay: { say: `Pay the bill that's in with it.`, cost: 'present', booked: 'two years of somebody\'s time', hint: `There is one. It's very reasonable.`, does: [new Marks('found', 'yes'), new Name('honour', 2), new On('year', 1966, 10, 9)], ends: `You send it in {payer.first}'s name. A receipt comes back, made out to {payer.him}, and there's a peppermint in with it.` },
+        clock: { say: `Put it behind the clock.`, hint: `{payer.He}'d asked a stranger. You could have told {payer.him} for nothing.`, does: [new Marks('found', 'yes'), new Learns('you', 'discretion', 0.3), new On('year', 1966, 10, 9)], ends: `It's there for a year. Whenever you wind the clock you read the bottom line again, to see if it's still so.` },
+        burn: { say: `Burn it.`, hint: `There's nobody else who'd want to read it.`, does: [new Marks('found', 'yes'), new Heat(-2), new On('year', 1966, 10, 9)], ends: `It smells of vanilla as it goes, like somebody's birthday.` },
       },
     },
     house: {
@@ -246,9 +260,9 @@ It's a year ago tonight.`,
       stamp: 'THE NINTH OF NOVEMBER', art: 'paper', mood: 'warm', size: 0.4, title: 'Ten years', with: ['him'], broken: 'shoes',
       words: `{him.name} is {him.age}, and he's given it up. He's brought you the last of it, on the ninth of November, in a biscuit tin: every notebook that he had left, and the pencil. [found:yes? |It was {payer.name}, he says, who was paying. He reckons that ten years is long enough to have kept his word for.]
 
-He's been meaning to ask you something. [stairs:yes? "I was holding the gate for you," he says. "You had one foot in it. What made you take the stairs?"|In all that time there was only the one thing that he never put down. "What were you doing in that lift?" he says.]`,
+He's been meaning to ask you something. [stairs:yes? "I was holding the gate for you," he says. "You had one foot in it. What made you take the stairs?"|][stairs:out? "You weren't even in the building," he says. "Where were you?"|][stairs:yes,out? |In all that time there was only the one thing that he never put down. "What were you doing in that lift?" he says.]`,
       answers: {
-        you: { say: [['stairs:yes', `"I saw the size of that cake."`], `"Looking for you."`], hint: `It's true, more or less.`, does: [new Bond('him', 'v2_lift_ten', 16)], ends: `He writes it down. He's got nothing to write it in, so it goes on the lid of the tin.` },
+        you: { say: [['stairs:yes', `"I saw the size of that cake."`], ['stairs:out', `"At home, with a candle."`], `"Looking for you."`], hint: `It's true, more or less.`, does: [new Bond('him', 'v2_lift_ten', 16)], ends: `He writes it down. He's got nothing to write it in, so it goes on the lid of the tin.` },
         eyes: { say: `"I'd gone to see a man about my eyes."`, hint: `He'd like that.`, does: [new Bond('him', 'v2_lift_ten', 14)], ends: `He laughs until he has to hold on to the gate. He's still at it when he gets to the corner. You can hear him all the way round it, and then a door.` },
         read: { say: `Open the tin when he's gone.`, hint: `It's two years of you. You'd be older than the person in it.`, does: [new Learns('you', 'cunning', 0.5), new Bond('him', 'v2_lift_ten', 10)], ends: `You sit up with it. He'd got you very nearly right. On the last page he had drawn a small square, with three people in it, and no door.` },
       },
@@ -262,7 +276,7 @@ Then he looks up. He looks at you, and at the number on the door. "You were in t
       answers: {
         live: { say: `"I live here."`, hint: `Give him a minute. There's a step for him to sit on.`, does: [new Marks('knows', 'yes'), new Marks('found', 'yes'), new Bond('him', 'v2_lift_found', 24), new Name('honour', 3)], ends: `He sits down on the tin. A bus goes by, and then another one. "I asked you," says {him.first}. "I asked you what I ought to put." He's still there when the street lamps come on, and by then so are you, on the other half of the step.` },
         same: { say: `"Same as you. There's nobody in."`, hint: `He'd believe it. He always liked you.`, does: [new Name('cunning', 4), new Bond('him', 'v2_lift_letters2', 14)], ends: `"There never is," says {him.first}. He gives you the tin, in case you have more luck. You walk him to the corner, and he takes your arm for the kerb. You're all the way back at your own door before you find that he's put a candle in your pocket.` },
-        in: { say: `"You'd better come in and see."`, hint: `There's coffee. There's sugar in it.`, does: [new Marks('knows', 'yes'), new Marks('found', 'yes'), new Bond('him', 'v2_lift_found', 20)], ends: `He stops in the hall, in front of the hats. He goes into the kitchen, and he looks at the one cup on the table, and at the spoon. He counts under his breath. "Three," says {him.first}. "Oh, you devil."` },
+        in: { say: `"You'd better come in and see."`, hint: `There's coffee. There's sugar in it.`, does: [new Marks('knows', 'yes'), new Marks('found', 'yes'), new Bond('him', 'v2_lift_found', 20)], ends: `He stops in the hall, in front of the hats. He goes into the kitchen, and he looks at the one cup on the table, and at the spoon. He counts under his breath. "Four," says {him.first}. "Oh, you devil."` },
       },
     },
     shoes: {

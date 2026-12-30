@@ -157,15 +157,15 @@ export const BETWEEN = new Vigil('lift', {
     coffee: {
       at: [1, 2],
       words: [
-        ['knows:yes', `{lady.first} has a flask of coffee in her bag, and one cup, and a twist of paper with sugar in it. {him.first} pours. He gives her hers, and she drinks it. Then he fills the cup again, puts in three spoons, stirs it, and hands it across to you. He's talking about parking.`],
+        ['knows:yes', `{lady.first} has a flask of coffee in her bag, and one cup, and a twist of paper with sugar in it. {him.first} pours. He gives her hers, and she drinks it. Then he fills the cup again, puts in four spoons, stirs it, and hands it across to you. He's talking about parking.`],
         `{lady.first} has a flask of coffee in her bag, and one cup, and a twist of paper with sugar in it. {him.first} pours. He gives her hers, and she drinks it. Then he fills the cup again, and holds the spoon over it, and looks at you. "Sugar?" he says.`,
       ],
       who: 'him', mood: 'easy',
       answers: (s): Record<string, VigilAnswer> => (knows(s) ? {
-        drink: { say: `Drink it.`, hint: `It's how you like it.`, does: [warms(4), new Gets('flask'), new Notices('He put three sugars in your coffee. He hadn\'t asked.')], ends: `It's exactly right. That's the trouble with it.` },
-        how: { say: `"How did you know?"`, hint: `He'd have to say something.`, does: [warms(2), new Gets('flask'), new Notices('He put three sugars in your coffee without asking. "You look like a three," he said.')], ends: `He stops stirring. "You look like a three," says {him.first}. It's the first time tonight that he has needed to think.` },
+        drink: { say: `Drink it.`, hint: `It's how you like it.`, does: [warms(4), new Gets('flask'), new Notices('He put four sugars in your coffee. He hadn\'t asked.')], ends: `It's exactly right. That's the trouble with it.` },
+        how: { say: `"How did you know?"`, hint: `He'd have to say something.`, does: [warms(2), new Gets('flask'), new Notices('He put four sugars in your coffee without asking. "You look like a four," he said.')], ends: `He stops stirring. "You look like a four," says {him.first}. It's the first time tonight that he has needed to think.` },
       } : {
-        three: { say: `"Three."`, hint: `It's how you like it. There's a barber who might have mentioned it.`, does: [slips(16), warms(6), new Gets('flask')], ends: `"Three," says {him.first}, and his spoon stops over the paper. "I know somebody who has three." He means that he has read it.` },
+        four: { say: `"Four."`, hint: `It's how you like it. There's a barber who might have mentioned it.`, does: [slips(16), warms(6), new Gets('flask')], ends: `"Four," says {him.first}, and his spoon stops over the paper. "I know somebody who has four." He means that he has read it.` },
         none: { say: `"No, thank you."`, hint: `You can't stand it without.`, does: [new Keeps('sugar', 'none'), new Gets('flask')], ends: `You drink it. {lady.first}, who has made your coffee at three christenings and a wake, watches it go down with real interest.` },
       }),
     },
@@ -372,7 +372,7 @@ export const BETWEEN = new Vigil('lift', {
         } : s.x.truth === 'boss' ? {
           boat: put(`"A boat."`, `It's a small thing to want. It might be believed.`, 'boat', `"What sort of boat?" says {him.first}. You go into it at some length. It turns out that you do know.`),
           chair: put(`"His chair."`, `He'd write it down, word for word. It'd be read by somebody who's sitting in it.`, 'chair', `The pencil goes, in the dark, for just as long as that takes. "I hoped that you wouldn't say so," says {him.first}.`),
-          asked: put(`"To have been asked."`, `You see each other every week.`, 'asked', `{him.first} laughs, through his nose, and then he doesn't. "I'll put that," he says. "I'll put just that."`),
+          asked: put(`"To have been asked."`, `Whoever's paying could have done it for nothing.`, 'asked', `{him.first} laughs, through his nose, and then he doesn't. "I'll put that," he says. "I'll put just that."`),
         } : {
           ask: put(`"You'd sit in the dark with them."`, `It's what he's doing.`, 'dark', `He thinks about it for as long as it takes a church to strike. "Yes," says {him.first}. "I suppose you would."`),
           worse: put(`"Worse. Everybody is."`, `He's had a lot of practice at people. He'd know if it was so.`, 'worse', `"No," says {him.first}. "I used to think so. They're about the same, and they hum."`),
