@@ -62,7 +62,7 @@ class Bank extends Life<'bank'> {
   protected calls(c: Ctx, b: BankV2): Offer[] {
     const { w, rng } = c, out: Offer[] = [], once = (k: string) => () => { b.had[k] = 1; };
     // the third month that somebody misses is the only one that they come in about
-    out.push(...anyOf(b.loans.filter((l) => !l.end && l.late === 3 && free(w, P(w, l.id))), (l) => ({ kind: 'v2_l_late', with: { n: l.n }, weight: 4, matters: 0.9 })));
+    out.push(...anyOf(b.loans.filter((l) => !l.end && l.late === 3 && free(w, P(w, l.id))), (l) => ({ kind: 'v2_l_late', with: { n: l.n }, weight: 8, matters: 0.9 })));
     if (rng.chance(0.6)) out.push(...anyOf(b.loans.filter((l) => l.good && l.ended === undefined && !b.had[`good:${l.n}`] && living(w, l.id)), (l) => ({ kind: 'v2_l_cake', with: { n: l.n }, weight: 2, taken: once(`good:${l.n}`) })));
     if (rng.chance(0.11)) out.push(...anyOf(b.turned.filter((x) => w.day - x.d > 900 && living(w, x.id) && !b.had[`turned:${x.id}`]), (x) => ({ kind: 'v2_l_turned', with: { who: x.id }, taken: once(`turned:${x.id}`) })));
     if (!b.suitcase && b.name > 18 && this.since(w, 'case') > 2400 && rng.chance(0.055)) { const o = orgs(w, 1, 2).filter((q) => free(w, boss(w, q)) && boss(w, q)!.houseId !== me(w).houseId).sort((a, q) => Number(orgOf(w, q).hood === me(w).hood) - Number(orgOf(w, a).hood === me(w).hood))[0]; if (o) out.push({ kind: 'v2_l_case', with: { who: o.boss! }, matters: 0.7, taken: () => this.mark(w, 'case') }); }
