@@ -20,8 +20,10 @@ const Course = ({ at }: { at: number }) => (at < 2 ? <path className="menu" d="M
 
 export const diner: Drawing | undefined = ({ v, d, spot, met, people }) => {
   const at = Number(d.at ?? 0), ids = String(d.chairs ?? '').split(',').map(Number), ups = String(d.ups ?? '').split(',').map(Number), under = d.under === true, out = Number(d.outside ?? 0), who = v.beat?.who?.id, away = !!who && !ids.includes(who);
+  // the one who was never written in is only a photograph, and it lies flat by the book
+  const photo = away && (v.beat?.key === 'missing' || v.beat?.key === 'written') ? who : 0;
   const light = at < 4 ? 'day' : at < 7 ? 'gold' : 'dusk';
-  return <div className={`dn ${light}${under ? ' under' : ''}`}>
+  return <div className={`dn-set ${light}${under ? ' under' : ''}`}>
     <svg className="vg-set dn-back" viewBox="0 0 900 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
       <rect className="wall" width="900" height="700" />
       <rect className="sky" x="40" y="44" width="820" height="260" /><rect className="low" x="40" y="180" width="820" height="124" />
@@ -40,14 +42,15 @@ export const diner: Drawing | undefined = ({ v, d, spot, met, people }) => {
     <svg className="vg-set dn-people" viewBox="0 0 900 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
       {!under && NAMES.map((k, i) => { const q = people.find((x) => x.p?.id === ids[i]), p = PLACES[k], on = who === ids[i]; return q && !q.gone && out !== ids[i] ? <g key={k} {...spot(k)} className={`one${on ? ' on' : ''}${spot(k) ? ' vg-spot' : ''}`} style={{ '--n': i } as CSSProperties}>
         <Cut p={q.p} x={p.x - (on ? 16 : 0)} y={p.y - (on ? 34 : 0)} size={on ? 330 : 290} mood={on ? v.beat?.who?.mood as Mood | undefined : q.mood} />
-        {ups.includes(ids[i]) && <g className="up" transform={`translate(${p.x + 168} ${p.y + 40})`}><path className="sleeve" d="M-14 250 -10 88h28l4 162Z" /><path className="palm" d="M-12 92q-8-34-4-52 3-8 8-2l3 26 1-44q3-9 9 0l1 40 4-44q5-8 9 1l-1 46 6-30q6-6 8 3l-5 44q-3 18-14 20h-18q-6 0-7-8Z" /></g>}
+        {ups.includes(ids[i]) && <g className="up" transform={`translate(${p.x + 196} ${p.y + 40})`}><path className="sleeve" d="M-14 250 -10 88h28l4 162Z" /><path className="palm" d="M-12 92q-8-34-4-52 3-8 8-2l3 26 1-44q3-9 9 0l1 40 4-44q5-8 9 1l-1 46 6-30q6-6 8 3l-5 44q-3 18-14 20h-18q-6 0-7-8Z" /></g>}
       </g> : null; })}
     </svg>
-    {away && met}
+    {away && !photo && met}
     <svg className="vg-set dn-front" viewBox="0 0 900 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
       <path className="top" d="M0 560q450-92 900 0v140H0Z" /><path className="edge" d="M0 560q450-92 900 0" />
       {PLATES.map(([x, y], i) => <g key={i} transform={`translate(${x} ${y}) scale(${i === 4 ? 1.24 : 1})`}><Course at={at} /></g>)}
       <g {...spot('book')} className={`book ${String(d.book)}${spot('book') ? ' vg-spot' : ''}`}>{d.book === 'open' ? <g><path className="cover" d="M352 604l92-12 96 12 8 42-104 10-100-10Z" /><path className="page" d="M358 602q46-16 86-4v50q-44-8-94-4ZM536 602q-46-16-92-4v50q46-8 98-4Z" /><path className="ink" d="M370 612q30-8 62-4M368 622q32-6 64-3M366 632q32-5 66-3M456 608q32-6 66 2M456 618q32-5 68 2M456 629q32-4 70 2" /></g> : d.book === 'shut' ? <g><path className="cover" d="M372 604h148l10 40H362Z" /><path className="band" d="M440 604l4 40" /></g> : null}</g>
+      {!!photo && v.refs[photo] && <g transform="rotate(-6 310 628)"><rect className="photo" x="274" y="584" width="72" height="88" /><Cut p={v.refs[photo]} x={278} y={590} size={64} /></g>}
       <g className="things">
         <path className="sugar" d="M234 584v-38q0-8 9-8h14q9 0 9 8v38Z" /><path className="spout" d="M240 538l5-14h10l5 14Z" />
         <rect className="napkins" x="610" y="540" width="52" height="46" /><path className="shine" d="M618 548v30" />
