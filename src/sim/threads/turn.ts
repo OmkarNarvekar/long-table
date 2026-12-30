@@ -46,7 +46,21 @@ export class Turn extends Live<Story> {
   /** A story is like nothing but itself: its stamp changes with the arc. */
   get like(): string[] { return []; }
   ready(_c: Ctx, x: Cast): Cast { return x; }
+  /** One that has been kept for a quiet morning is told only if its story is still at that turn. */
+  still(c: Ctx, x: Cast) { return super.still(c, x) && this.matter(this.stage(c, x)) !== undefined; }
+  /** What he has read stays as he read it: until it is answered, the story knows that this turn is on the desk. */
+  open(c: Ctx, x: Cast) {
+    const up = super.open(c, x), t = threadsOf(c.w).find((y) => y.id === Number(x.th));
+    if (up && t) t.vars.desk = t.stage;
+    return up;
+  }
   /** The date goes in front of all of it, and of what is said when it is over. */
   text(c: Ctx, x: Cast) { return `${this.date(c)}${super.text(c, x)}`; }
-  resolve(c: Ctx, x: Cast, key: string): string | void { return this.matter(this.stage(c, x)) ? super.resolve(c, x, key) : 'It got settled without you, and nobody thought to mention it.'; }
+  resolve(c: Ctx, x: Cast, key: string): string | void {
+    const m = this.matter(this.stage(c, x));
+    if (!m) return 'It got settled without you, and nobody thought to mention it.';
+    const out = super.resolve(c, x, key);
+    delete m.t.vars.desk;
+    return out;
+  }
 }
