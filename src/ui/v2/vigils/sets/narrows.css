@@ -12,7 +12,16 @@
 .nw-set .brolly { fill: var(--pic-black); stroke: var(--pic-stone); stroke-width: 2; } .nw-set .stick { fill: none; stroke: var(--pic-stone); stroke-width: 3.5; } .nw-set .coat { fill: var(--pic-brick); stroke: var(--pic-black); stroke-width: 2.5; }
 .nw-set .cases rect { fill: var(--pic-straw); stroke: var(--pic-soot); stroke-width: 2.5; } .nw-set .cases path { stroke: var(--pic-soot); stroke-width: 2.4; opacity: .65; } .nw-set .tiller path { fill: var(--pic-wood); stroke: var(--pic-black); stroke-width: 3; } .nw-set .tiller .hand { fill: var(--pt-paper); stroke: var(--pt-ink); stroke-width: 2.5; }
 .nw-set .paper { fill: var(--pic-cloth); stroke: var(--pic-soot); stroke-width: 2.5; } .nw-set .coast { fill: none; stroke: var(--pic-soot); stroke-width: 2.5; } .nw-set .way { fill: none; stroke: var(--pic-red); stroke-width: 3.5; } .nw-set .way.dots { stroke-dasharray: 6 6; } .nw-set .hit { fill: transparent; }
+.nw-set .oils { fill: var(--pic-coal); stroke: var(--pic-black); stroke-width: 3; }
+.nw-set .glare circle { fill: var(--pic-white); opacity: .5; } .nw-set .glare path { stroke: var(--pic-stone); stroke-width: 3; opacity: .5; }
+/* whoever is being talked to stands up over the bow, or there's nothing of them but a hat */
+.nw-set .stg-met { bottom: 35%; height: 56%; }
+/* three long gauges: a row to themselves, and on a phone each says its own under its name */
+.vg-narrows .vg-gauges { flex-basis: 100%; }
+@media (max-width: 760px) { .nw-set .stg-met { bottom: 43%; } .vg-narrows .vg-gauges .stg-bar { flex-direction: column; align-items: flex-start; gap: 0; white-space: nowrap; line-height: 1.2; } .vg-narrows .vg-gauges .stg-bar .tr { display: none; } .vg-narrows .vg-gauges .stg-bar .wd { font-size: var(--f1); } }
 @keyframes nw-swell { from { transform: translateX(-14px); } to { transform: translateX(16px); } }
 @keyframes nw-round { from { transform: rotate(-16deg) scaleX(var(--near)); } to { transform: rotate(13deg) scaleX(var(--near)); } }
 @keyframes nw-rock { from { transform: rotate(-1.3deg) translateY(-3px); } to { transform: rotate(1.3deg) translateY(6px); } }
 @keyframes nw-arm { from { transform: rotate(-38deg); } }
+
+@media (prefers-reduced-motion: reduce) { .nw-set * { animation: none !important; } }

@@ -17,7 +17,8 @@
 .or-out .or-watcher { fill: var(--pic-black); stroke: var(--pic-stone); stroke-width: 2; } .or-out .or-cig { fill: var(--pic-hot); animation: or-fire 2s ease-in-out infinite alternate; }
 .or-out .or-walk { animation: or-walk 1.3s ease-in-out infinite alternate; } .or-out g:nth-of-type(even) > g > .or-walk { animation-delay: -.65s; }
 /* the hours are said in words here: they have a row of their own */
-.vg-oneroom .stg-hours { flex-basis: 100%; }
+.vg-oneroom .stg-hours { flex-basis: 100%; } .vg-oneroom .vg-gauges { flex-basis: 100%; }
+@media (max-width: 760px) { .vg-oneroom .vg-gauges .stg-bar { flex-direction: column; align-items: flex-start; gap: 0; white-space: nowrap; line-height: 1.2; } .vg-oneroom .vg-gauges .stg-bar .tr { display: none; } .vg-oneroom .vg-gauges .stg-bar .wd { font-size: var(--f1); } }
 @keyframes or-fume { to { stroke-dashoffset: 32; } }
 @keyframes or-walk { to { transform: translateY(-5px); } }
 @keyframes or-fire { to { opacity: .7; } }

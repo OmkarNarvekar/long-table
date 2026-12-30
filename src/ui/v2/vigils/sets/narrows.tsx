@@ -8,6 +8,8 @@ const ROOFS = [0, 44, 74, 130, 162, 214, 250, 300, 338, 388, 430, 474, 520, 560,
 /** The city, a long way off, with a line of light coming up behind it. */
 const City = ({ dawn }: { dawn: number }) => <g className="city"><rect className="dawn" x="0" y="188" width="900" height="142" style={{ opacity: dawn }} />{ROOFS.map((x, i) => { const h = 22 + ((i * 37) % 58); return <g key={x}><rect className="roof" x={x} y={330 - h} width={i % 3 ? 46 : 34} height={h} />{i % 3 === 0 && <rect className="win" x={x + 12} y={338 - h} width="5" height="7" />}</g>; })}<path className="roof" d="M452 330V236l9-20 9 20v94Z" /><circle className="clock" cx="461" cy="250" r="6" /></g>;
 const Waves = ({ y, n }: { y: number; n: number }) => <path className={`wave w${n % 3}`} d={`M-60 ${y}${Array.from({ length: 13 }, (_, i) => `q${20 + ((i * 7 + n * 5) % 9)} ${-7 - n} 44 0t44 0`).join('')}`} />;
+/** Oilskins under a face that has been cut out, so that nobody in the boat is only a head. */
+const Oils = ({ x, y, s }: { x: number; y: number; s: number }) => <path className="oils" d={`M${x + s * 0.22} ${y + s * 1.08}Q${x + s * 0.5} ${y + s * 0.99} ${x + s * 0.78} ${y + s * 1.08}L${x + s * 0.98} ${y + s * 2}H${x + s * 0.02}ZM${x + s * 0.5} ${y + s * 1.1}V${y + s * 2}`} />;
 /** What he's carrying: every little box is ten or so. */
 const Cases = ({ n }: { n: number }) => <g className="cases">{Array.from({ length: n / 10 }, (_, i) => { const row = Math.floor(i / 5), k = i % 5, x = 318 + k * 54 - (row % 2) * 8, y = 556 - row * 34; return <g key={i}><rect x={x} y={y} width="52" height="33" /><path d={`M${x + 8} ${y + 11}h36M${x + 14} ${y + 21}h24`} /></g>; })}</g>;
 
@@ -21,6 +23,7 @@ export const narrows: Drawing | undefined = ({ v, d, met, spot }) => {
       {!home && ['harbour', 'channel', 'flats'].includes(place) && <g className="shore"><path d="M0 330V262l70-14 60 22 90 18 60 26 40 16ZM900 330v-86l-84 10-62 26-90 20-54 30Z" />{[36, 118, 826, 872].map((x) => <rect key={x} className="win" x={x} y="290" width="6" height="8" />)}</g>}
       <g className="beam" style={{ '--near': 0.5 + lamp / 90 } as CSSProperties}><path d="M668 318 20 236V400Z" /></g>
       <g className="cutter"><path d="M622 330h104l-12 20h-82ZM652 330v-20h30v20" /><circle cx="668" cy="318" r="7" /></g>
+      {d.lit === true && <g className="glare"><circle cx="450" cy="250" r="230" /><circle cx="450" cy="250" r="150" />{Array.from({ length: 14 }, (_, i) => <path key={i} d={`M${450 + Math.cos(i * 0.449) * 240} ${250 + Math.sin(i * 0.449) * 240}L${450 + Math.cos(i * 0.449) * 560} ${250 + Math.sin(i * 0.449) * 560}`} />)}</g>}
       {place === 'liner' && <g className="liner"><path d="M250 352V84L900 40V352Z" />{Array.from({ length: 9 }, (_, r) => Array.from({ length: 17 }, (_, k) => <rect key={`${r}-${k}`} className="win" x={276 + k * 37} y={104 + r * 26 - k * 2} width="13" height="11" />))}<path className="rail" d="M250 84 900 40" /><path className="deck" d="M640 58v-14a7 7 0 0 1 14 0v13" /></g>}
       <rect className="sea" y="330" width="900" height="370" />
       <g className="waves">{[352, 376, 404, 438, 478, 522].map((y, i) => <Waves key={y} y={y} n={i} />)}</g>
@@ -34,8 +37,8 @@ export const narrows: Drawing | undefined = ({ v, d, met, spot }) => {
       <path className="inside" d="M450 414 700 520 806 720H94L200 520Z" /><path className="ribs2" d="M236 520h428M190 590h520M150 660h600" />
       {sea > 6 && <path className="bilge" d={`M${250 - sea} ${640 - sea}q200-14 ${400 + sea * 2} 0L800 720H100Z`} />}
       {d.bow !== 'none' && who === undefined && <g className="back"><path d="M424 430l4-74q2-22 22-24 20 2 22 24l4 74ZM437 326a13 15 0 1 1 26 0 13 15 0 0 1-26 0Z" /><path className="cap" d="M434 320q16-18 32 0l6 3h-42Z" /><path className={`arm ${v.beat?.n && v.beat.n % 2 ? 'l' : 'r'}`} d="M450 352 366 340l-4 9 84 18Z" /></g>}
-      {here('sender') && <g className="sender"><Cut p={here('sender')} x={214} y={438} size={116} hat /><path className="brolly" d="M192 442q80-72 164 0-20-10-41 0-20-10-41 0-20-10-41 0-20-10-41 0Z" /><path className="stick" d="M274 398v96q0 12 10 10" /></g>}
-      {bow === 'pilot' && here('hand') && <Cut p={here('hand')} x={566} y={446} size={112} hat />}
+      {here('sender') && <g className="sender"><Oils x={214} y={438} s={116} /><Cut p={here('sender')} x={214} y={438} size={116} hat /><path className="brolly" d="M192 442q80-72 164 0-20-10-41 0-20-10-41 0-20-10-41 0-20-10-41 0Z" /><path className="stick" d="M274 398v96q0 12 10 10" /></g>}
+      {bow === 'pilot' && here('hand') && <g><Oils x={566} y={446} s={112} /><Cut p={here('hand')} x={566} y={446} size={112} hat /></g>}
       {here('rival') && <g><Cut p={here('rival')} x={470} y={470} size={118} /><path className="coat" d="M470 626q8-40 58-42 52 2 62 42l8 40H460Z" /></g>}
       <Cases n={n} />
       <path className="side" d="M450 404 196 512 84 720H60L176 502ZM450 404l254 108 112 208h24L724 502Z" /><path className="stem" d="M440 398h20l5 28h-30Z" />
