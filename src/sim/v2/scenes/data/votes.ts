@@ -1,11 +1,11 @@
 // Four hundred votes. A young politician who can't sit down is four hundred short at ten at night, and writes the number on the back of a
 // leaflet so that nobody has to say it. The player finds them, or doesn't. Then the new Senator has to go after somebody, and he's asking
 // the player who. What's in plain sight from the first page: the folding chairs, the bad back, and whoever sat by the lake before him.
-import { Bond, Dread, Esteem, Heat, Learns, Marker, Name, OutfitHeat, Owes, Shame, Slight, Standing, Wound, Written, type Does } from '../../../cards/results';
+import { Block, Bond, Dread, Esteem, Health, Heat, Learns, Marker, Name, OutfitHeat, Owes, Rises, Shame, Slight, Standing, Wound, Written, type Does } from '../../../cards/results';
 import '../../../cards/family/card';
 import type { Stage } from '../../../cards/stage';
 import type { Cast, Ref } from '../../../director';
-import { Close, kinTo, RING } from '../../../directors/close';
+import { Close, RING } from '../../../directors/close';
 import { NotePart, PersonPart } from '../../../directors/parts';
 import { newHouseFor } from '../../../family';
 import { makePerson } from '../../../gen';
@@ -49,7 +49,7 @@ const leaflet = (s: Stage) => s.w.things?.find((t) => t.kind === 'v2_votes_paper
 /** He has it. */
 const kept = (s: Stage) => {
   const t = makeThing(s.w, 'v2_votes_paper', 'a leaflet with a politician on it', { owner: s.you, text: `It says 400, by midnight, on the back, in the handwriting of ${s.p('young')?.first ?? 'somebody'} ${s.p('young')?.last ?? ''}.` });
-  new Marks('leaflet', t.id).run(s); new Marks('paper', 'kept').run(s);
+  new Marks('leaflet', () => t.id).run(s); new Marks('paper', 'kept').run(s);
 };
 const goes = (how: 'given' | 'burnt' | 'sold', line: string): Does => (s) => {
   const t = leaflet(s), y = s.p('young'); if (t) { if (how === 'burnt') destroy(s.w, t, line); else befell(s.w, t, line, how === 'given' && isAlive(y) ? y : undefined); if (how === 'sold') t.owner = undefined; }
@@ -85,7 +85,7 @@ export const VOTES = new Story('v2_votes', {
     boss: new PersonPart({ life: true, optional: true, anywhere: true, also: (p, c, so) => mine(c.w)?.boss === p.id && !p.inside && nobodyElse('boss')(p, c, so) }),
     other: new PersonPart({ life: true, age: [22, 80], optional: true, also: (p, c, so) => p.outfitId === mine(c.w)?.id && ['underboss', 'consigliere', 'capo', 'soldier'].includes(p.rank) && p.houseId !== me(c.w).houseId && p.houseId !== c.w.people[Number(so.boss)]?.houseId && nobodyElse('other')(p, c, so), better: (p) => ({ underboss: 9, consigliere: 9, capo: 5 } as Record<string, number>)[p.rank] ?? 1 }),
     old: new PersonPart({ age: [74, 92], optional: true, also: (p, c, so) => (p.outfitId !== null || p.role === 'retired' || p.role === 'idle') && !['boss', 'underboss', 'consigliere', 'capo'].includes(p.rank) && !kinWord(c.w, me(c.w), p) && nobodyElse('old')(p, c, so), better: (p, { w }) => (p.outfitId !== null ? 20 : 1) * (p.children.some((k) => isAlive(w.people[k])) ? 4 : 1) }),
-    girl: new Close([RING.children, RING.grandchildren, RING.nephews], { to: 'old', age: [18, 70], optional: true, never: [kinTo('you')], also: nobodyElse('girl') }),
+    girl: new Close([RING.children, RING.grandchildren, RING.nephews], { to: 'old', age: [18, 70], optional: true, never: [], also: nobodyElse('girl') }),
     reporter: new PersonPart({ roles: ['reporter', 'editor'], age: [21, 75], optional: true, also: (p, c, so) => stranger(c.w, p) && nobodyElse('reporter')(p, c, so) }),
     agent: new Contact(), clean: new Known('v2_cleanman', 'young'),
     seen: new NotePart(({ w }) => (pastOf(w, 'v2_cameras') ? 'yes' : 'no')),
@@ -354,7 +354,7 @@ export const VOTES = new Story('v2_votes', {
         free: { say: [`"There's somebody still in Coldwater."`, [(s) => locked(s) && s.x.named === 'boss', '"{boss.name} is still in Coldwater."'], [(s) => locked(s) && s.x.named === 'rival', '"{rival.name} is still in Coldwater."']], if: locked, hint: `You put {young.him} up to it, and {young.he} could undo it with a telephone. {young.He} might not like being asked in here.`, does: [(s) => { const p = s.p(String(s.x.named)); if (isAlive(p) && p.inside) { releaseFromPrison(s.c, p, 'pardon'); new Bond(String(s.x.named), 'v2_votes_out', 20).run(s); } }, new Slight('young', 'v2_votes_asked_out', 5), new Name('honour', 6)], ends: `{young.He} goes on smiling, because people are watching. "Is it cold up there?" says {young}. You say that it's in the name. {young.He} takes a pen out of somebody's pocket and writes on {young.his} cuff. It's done by the Thursday, and it says in the paper that it was somebody's health.` },
         give: { say: `Give {young.him} the leaflet.`, if: 'paper:kept', hint: `{young.He} doesn't need it any more. There are nine hundred people looking.`, does: [goes('given', 'It was given back, in a ballroom, on the day that he had stopped needing it.'), new Bond('young', 'v2_votes_sent', 30), new Marker('young', 'life', 'gave the leaflet back'), new Name('honour', 10), new Name('generosity', 4)], ends: `You've had it so long that it has gone soft, like cloth. {young.He} knows what it is before {young.he} has turned it over. "Would you like me to sign it?" says {young}, for the people who are watching, and {young.he} does, across {young.his} own face. Then {young.he} folds it up very small, and forgets to let go of your hand.` },
         eat: { say: `"Have you eaten?"`, hint: `{young.He} never does, at these. People will wonder what you said.`, does: [new Bond('young', 'v2_votes_supper', 14), new Talk(4, 4), new Standing(3)], ends: `{young.He} looks at your plate. {young.He} looks round at the eleven of them. Then {young.name} goes out through the swing doors, and you go after {young.him}, and the two of you have egg sandwiches, standing up, with the cooks. The soup's late for nine hundred people. {young.He} says that there's shell in it. {young.He} says it very fondly.` },
-        ask: { say: `Ask {young.him} for something for {helper}.`, if: 'helper', hint: `{helper.He} once waited in a car for you, for three hours, by a lake, and never asked.`, does: [new Marks('helped', 'yes'), new Bond('helper', 'v2_votes_word', 20), new Rises('helper', 6), new Heat(-12, 'helper'), new Name('generosity', 4)], ends: `"Does {helper.he} like boats?" says {young}. {helper} is an Assistant Harbour Commissioner by the spring. There's a hat. {helper.He} has nothing to do with the harbour, and wears it in the bath.` },
+        ask: { say: `Ask {young.him} for something for {helper}.`, if: 'helper', hint: `{helper.He} once waited in a car for you, for three hours, by a lake, and never asked.`, does: [new Marks('helped', 'yes'), new Bond('helper', 'v2_votes_harbour', 20), new Rises('helper', 6), new Heat(-12, 'helper'), new Name('generosity', 4)], ends: `"Does {helper.he} like boats?" says {young}. {helper} is an Assistant Harbour Commissioner by the spring. There's a hat. {helper.He} has nothing to do with the harbour, and wears it in the bath.` },
         bow: { say: `Look at your roll.`, hint: `{young.He} could go on past, and it would never have happened.`, does: [new Esteem('young', 'v2_votes_roll', 12), new Learns('you', 'discretion', 1), new Heat(-3)], ends: `{young.He} stops, all the same. {young.He} puts a hand on the back of your chair, and leans on it, for {young.his} back's sake, and says to the whole of table sixty that it's nice to see so many people. {young.He} leaves it there a good deal longer than that takes. When you turn your roll over, somebody has put an orange under it.` },
       },
     },
@@ -436,16 +436,20 @@ export const VOTES = new Story('v2_votes', {
     v2_votes_out: '{who} said {you}\'s name in a ballroom in {yr}, and somebody wrote it on a cuff.',
     v2_votes_asked_out: '{who} asked {you} for something in front of nine hundred people in {yr}, and {you} had to smile.',
     v2_votes_supper: '{who} asked if {you} had eaten, in {yr}, and they had it standing up, with the cooks.',
-    v2_votes_word: '{who} said a word for {you} in {yr}, and there was a hat.',
+    v2_votes_harbour: '{who} said a word for {you} in {yr}, and there was a hat.',
     v2_votes_roll: '{who} looked at a bread roll in {yr}, so that {you} could walk past, and {you} didn\'t.',
     v2_votes_two: '{who} bought two chairs from {you} in {yr}, for somewhere with no lamps.',
     v2_votes_line: '{who} gave {you} the best line that {you} ever said, and told {you} so again in {yr}.',
     v2_votes_rain: '{who} came in out of the rain in {yr}, and {you} was selling chairs.',
     v2_votes_fruit: '{who} sent eleven oranges to {you}\'s house in {yr}, and a pineapple.',
   },
-  after: (s, ending) => {
-    if (s.x.fell === 'yes') return '{you} knew a Senator once, before he sold chairs, and says that he was the best company in the state.';
-    return ending;
+  after: (s) => {
+    if (said('hearing:floor')(s)) return '{you} told the whole of the Senate whose floor {young.name} had been on, and the Senator said that it was a very good floor.';
+    if (s.x.paper === 'sold') return undefined;
+    if (s.x.oldend !== undefined) return 'For one summer {old.name} was the most dangerous man in America, at nearly eighty, and {you} was the one who had gone up two flights to ask.';
+    if (s.x.makerend !== undefined) return 'A Senator who wanted a name once asked {you} for one, by a lake, and {you} said to look under the chair.';
+    if (s.x.named === 'you') return 'A Senator asked {you}, into nine microphones, whether the two of them had ever met.';
+    if (s.x.how === 'no') return 'On the night of the count {you} told {young.name} that it was lost, when everybody else had gone to the washroom.';
+    return '{young.name} lay on {you}\'s floor until two in the morning, on the night of the count, and was the best company that there had ever been in that room.';
   },
 });
-void kinTo; void Then; void said;
