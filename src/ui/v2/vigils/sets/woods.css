@@ -109,6 +109,36 @@
 .wd-map .line { fill: none; stroke: var(--pic-red); stroke-width: 2; stroke-dasharray: 4 3; }
 /* twenty-five labels are too many for one row: they have a row of their own, and a phone shows every third */
 .vg-woods .stg-hours { flex-basis: 100%; }
+.wd-shine path { stroke: var(--pic-ash); stroke-width: 7; stroke-linecap: round; opacity: .35; }
+.wd-float { fill: var(--pic-brick); animation: wd-float 4s ease-in-out infinite alternate; animation-delay: calc(var(--n) * -.7s); }
+.wd-reeds { fill: none; stroke: var(--pic-straw); stroke-width: 4; stroke-linecap: round; }
+.wd-thorn .bush { fill: var(--pic-shadow); stroke: var(--pic-black); stroke-width: 3; }
+.wd-thorn .twig { fill: none; stroke: var(--pic-stone); stroke-width: 3; }
+.wd-thorn .pin { fill: var(--pic-white); stroke: var(--pic-gold); stroke-width: 4; }
+.wd-thorn .glint { stroke: var(--pic-lamp); stroke-width: 4; animation: wd-glint 2.4s ease-in-out infinite; }
+.wd-gun .barrel { fill: var(--pic-coal); stroke: var(--pic-ash); stroke-width: 2.5; }
+.wd-gun .stock { fill: var(--pic-wood); stroke: var(--pic-black); stroke-width: 4; }
+.wd-gun .guard { fill: none; stroke: var(--pic-black); stroke-width: 6; }
+.wd-gun .hand { fill: var(--pt-paper); stroke: var(--pt-ink); stroke-width: 3; }
+.wd-night { fill: var(--pic-dusk); }
+.wd-hill { fill: var(--pic-soot); }
+.wd-halo { fill: var(--pic-lamp); opacity: .2; }
+.wd-face { fill: var(--pic-sand); }
+.wd-lamp path { stroke: var(--pic-black); stroke-width: 5; }
+.wd-lamp .glass { fill: var(--pic-glow); }
+.wd-set .mask { fill: var(--pic-white); stroke: var(--pic-black); stroke-width: 3; }
+.wd-set .hole { fill: var(--pic-black); }
+.wd-set .wh { fill: none; stroke: var(--pic-black); stroke-width: 1.6; }
+.wd-set .body { fill: var(--pic-black); stroke: var(--pic-stone); stroke-width: 1.6; }
+.wd-bob { animation: wd-bob 1.1s ease-in-out infinite alternate; animation-delay: calc(var(--n) * -.37s); }
+@keyframes wd-float { to { translate: 26px 4px; } }
+@keyframes wd-bob { to { translate: 0 -5px; } }
+.wd-doorway { fill: var(--pic-glow); }
+.wd-jamb { fill: var(--pic-cloth); stroke: var(--pic-black); stroke-width: 3; }
+.wd-leaf { fill: var(--pic-green); stroke: var(--pic-black); stroke-width: 4; }
+.wd-pane path { fill: var(--pic-lamp); stroke: var(--pic-black); stroke-width: 6; }
+/* twenty-five times run into one another: every other one is left unsaid */
+.vg-woods .stg-hours li.odd { visibility: hidden; }
 @keyframes wd-drift { to { transform: translateX(60px); } }
 @keyframes wd-fall { to { transform: translate(-70px, 740px) rotate(20deg); } }
 @keyframes wd-run { from { transform: translateX(-26px) rotate(-5deg); } to { transform: translateX(30px) rotate(6deg); } }
