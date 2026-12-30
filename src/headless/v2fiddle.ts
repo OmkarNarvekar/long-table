@@ -2,13 +2,14 @@
 // bill, whoever pays attention has to do better, and the page never says who is cutting the price.
 //   npx tsx src/headless/v2fiddle.ts [seed=4242] [times=40]     READ=1 prints what is said
 import { installV2 } from '../sim/v2';
+import { director } from '../sim/director';
 import { cityIn } from './aged';
 import { me, P, offer, perform, zOf, type Ctx } from '../sim/v2/kit';
 import { honestOf } from '../sim/v2/honest/state';
 import { open as openShop, seats, settled, tradeOf } from '../sim/v2/honest/shop';
 import { CUTS, EYES } from '../sim/v2/fiddle/data/cuts';
 import { fiddleNow, fiddleOf } from '../sim/v2/fiddle/kit';
-import { FIDDLES, fiddleView } from '../sim/v2/fiddle/fiddle';
+import { FIDDLES, FIDDLE_CALLS, fiddleView } from '../sim/v2/fiddle/fiddle';
 import { openRing, ringOf } from '../sim/v2/fiddle/ring';
 import { fiddleLevers } from '../sim/v2/fiddle/levers';
 import { memoryLine } from '../sim/text';
@@ -25,7 +26,7 @@ const act = (k: string, t: number, a = '') => { w.player.ap = 6; const o = offer
 /** Whatever is waiting, answered by `how`. */
 const answer = (how: (kind: string, keys: string[]) => string) => { for (let g = 0; g < 24; g++) { const d = w.pending.find((q) => q.kind.startsWith('v2_f_')); if (!d) return; words(d.kind, [d.title, d.text, ...d.options.map((o) => [o.label, o.hint])]); const keys = d.options.filter((o) => !o.off).map((o) => o.key), k = how(d.kind, keys); if (!keys.includes(k)) no(`${d.kind} has no ${k}`); said.set(`${d.kind}:${k}`, (said.get(`${d.kind}:${k}`) ?? 0) + 1); const r = h.command({ c: 'decide', id: d.id, key: k } as never); words(`${d.kind}:${k}`, r); if (read) console.log(`\n## ${d.title}\n${d.text}\n > ${k}\n${String(r)}`); w.pending = w.pending.filter((q) => q.id !== d.id); } };
 const least = (kind: string, keys: string[]) => [...keys].sort((a, b) => (said.get(`${kind}:${a}`) ?? 0) - (said.get(`${kind}:${b}`) ?? 0))[0];
-const later = () => { w.day += 30; for (const f of FIDDLES) f.month?.(c); };
+const later = () => { w.day += 30; for (const f of FIDDLES) f.month?.(c); director.ask(c, [FIDDLE_CALLS], true); };
 
 // fires: somebody who only takes one thing and looks upstairs, and somebody who takes all that he can
 for (const [who, most] of [['takes one thing', 1], ['takes nothing', 0], ['takes three', 3]] as const) {

@@ -3,6 +3,7 @@
 import { FIRST } from '../../data/names';
 import { Card } from '../../cards/card';
 import { director, SubDirector, type Pitch, type Scene, type StandIn } from '../../director';
+import { Caller, type Offer } from '../../directors/caller';
 import { makePerson, pickFirst, type NewGameOpts } from '../../gen';
 import { beginLife } from '../../paths';
 import { He, he, him, his, nm } from '../../text';
@@ -15,8 +16,8 @@ import { gameOf } from '../small';
 import { DECK, SENT, wants, type BookCard } from './data/deck';
 import { press, sit } from './evening';
 import { asked, canLie, examiner, pressForge } from './forge';
-import { clerkFor, firmsMonth, month as takings, prospect, room, take, trouble, usual } from './firms';
-import { namesMonth } from './names';
+import { clerkFor, firmsMonth, looking, month as takings, prospect, ripe, room, take, trouble, usual } from './firms';
+import { counting, namesMonth } from './names';
 import { aloneWithBooks, booksOf, clientOf, jot, keepsBooks, lies, rung, talk, trusts } from './state';
 import type { BooksV2 } from './types';
 import { booksView, eveningView, inBooks } from './view';
@@ -31,7 +32,7 @@ export class Visit extends Card {
 export const VISITS = Object.entries(DECK).map(([k, d]) => new Visit(k, d));
 const LETTERS = Object.entries(SENT).map(([k, d]) => new Card(`v2_b_${k}`, d));
 /** One of them, today, if the city has the people for it. */
-export function visit(c: Ctx, key: string): boolean { const x = VISITS.find((q) => q.key === key), cast = x && director.office.fill(c, x); if (!x || !cast) return false; const n = c.w.pending.length; director.bring(c, x.id, cast, true); return c.w.pending.length > n; }
+export function visit(c: Ctx, key: string): boolean { const x = VISITS.find((q) => q.key === key), cast = x && director.office.fill(c, x); return !!x && !!cast && director.bring(c, x.id, cast, true); }
 
 const NOT_HIS: StandIn = { takes: (c, s) => aloneWithBooks(c.w) && CROOKED.test(s.id) };
 class Bookkeeper extends SubDirector {
@@ -61,23 +62,34 @@ function start(c: Ctx, o: NewGameOpts, year?: number) {
 /** The first box with something wrong in it comes in the second week, so that nobody has to wait to find out what this is. */
 function daily(c: Ctx) {
   const { w } = c, b = booksOf(w); if (!b || w.player.auto || !keepsBooks(w)) return;
-  if (!b.had.first && w.day - b.since >= 9 && !w.pending.length && free(w, me(w))) { b.had.first = w.day; const k = b.clients[0]; if (k) { b.had.odd = w.day; k.odd = { scheme: 'hand', since: w.day, t: '"I\'ve never sold so much, and I couldn\'t buy a hat."' }; raise(c, 'v2_b_odd', { who: k.owner, k: k.id }, true); } }
+  if (!b.had.first && w.day - b.since >= 9 && director.clear(w) && free(w, me(w))) { b.had.first = w.day; const k = b.clients[0]; if (k) { b.had.odd = w.day; k.odd = { scheme: 'hand', since: w.day, t: '"I\'ve never sold so much, and I couldn\'t buy a hat."' }; raise(c, 'v2_b_odd', { who: k.owner, k: k.id }, true); } }
 }
+/** Whoever has something to ask of an accountant this month: a box that doesn't add up, somebody with a new one, the tax man with an old page, his own
+ *  family, a bigger one, or a client with too much money. */
+function asking(c: Ctx): Offer[] {
+  const { w, rng } = c, b = booksOf(w), p = me(w), out: Offer[] = []; if (!b || !keepsBooks(w) || !free(w, p) || inBooks(w)) return out;
+  const odd = rng.chance(0.68) ? ripe(w) : [], all = odd.reduce((a, x) => a + x.n, 0); for (const { k, n } of odd) out.push({ kind: 'v2_b_odd', with: { who: k.owner, k: k.id }, weight: (4 * n) / all, matters: 0.8, taken: () => { b.had.odd = w.day; trouble(c, k); } });
+  const box = rng.chance(looking(w) * 1.1) ? prospect(c) : undefined; if (box) out.push({ kind: 'v2_b_client', with: { ...box, who: box.owner, fee: usual(w) }, weight: 2, taken: () => { b.had.new = w.day; } });
+  const roof = counting(w); if (roof && rng.chance(roof.often)) out.push({ kind: 'v2_b_short', with: { who: roof.who, n: roof.n }, weight: 2, matters: 0.9 });
+  const pages = lies(w).filter((x) => x.read === undefined && w.day - x.d > 400), eye = examiner(w);
+  if (eye && pages.length && w.day - (b.had.read ?? -999) > 500 && rng.chance(Math.min(0.055, pages.length * 0.0033 * (0.5 + b.eye.doubt / 30)))) { const x = rng.pick(pages); out.push({ kind: 'v2_b_read', with: { who: eye.id, n: x.n, name: x.client, year: yearOf(x.d) }, weight: 2, matters: 0.9, taken: () => { x.read = w.day; b.had.read = w.day; } }); }
+  if (b.family) { const k = clientOf(w, b.family.client); if (k && b.family.boss !== p.id && w.day - (b.had.work ?? -999) > 200 && rng.chance(0.26)) out.push({ kind: 'v2_b_work', with: { who: b.family.boss, k: k.id, more: asked(c, k, true) }, taken: () => { b.had.work = w.day; } }); }
+  else if (b.name >= 22 && w.day - b.since > 420 && w.day - (b.had.family ?? -9999) > 1800 && (b.had.asked ?? 0) < 3 && rng.chance(0.33)) { const top = P(w, (mine(w) ?? wants(w))?.boss); if (top && top.id !== p.id && isAlive(top)) out.push({ kind: 'v2_b_family', with: { who: top.id }, matters: 0.8, taken: () => { b.had.family = w.day; b.had.asked = (b.had.asked ?? 0) + 1; } }); }
+  if (b.nights >= 3 && w.day - (b.had.false ?? b.since) > 230 && rng.chance(0.16)) { const k = rng.weighted(b.clients.filter((x) => canLie(x) && !x.odd && x.trust > 42 && x.id !== b.family?.client), (x) => x.trust); if (k) out.push({ kind: 'v2_b_false', with: { who: k.owner, k: k.id, more: asked(c, k) }, taken: () => { b.had.false = w.day; } }); }
+  return out;
+}
+/** Not in with the visits above, which are always there to be had: these have thrown their own dice, and ask louder. */
+const BOOK_CALLS = new Caller('whoever wants an accountant', { offers: asking });
 function monthly(c: Ctx) {
-  const { w, rng } = c, p = me(w); let b = booksOf(w);
+  const { w } = c, p = me(w); let b = booksOf(w);
   // an accountant who came in by another door has a desk too, and his own family's money on it
   if (!b && p?.role === 'accountant' && !w.player.auto) { openDesk(c, 2); return; }
   if (!b) return;
   if (b.who !== p.id) { if (w.player.auto) { b.who = p.id; } else if (!b.had[`heir:${p.id}`]) { b.had[`heir:${p.id}`] = w.day; b.open = undefined; b.forge = undefined; raise(c, 'v2_b_heir', { dead: b.who }); } return; }
   if (!free(w, p)) return;
   firmsMonth(c); b = booksOf(w)!; b.eye.doubt = lim(b.eye.doubt - 0.7); if (b.had.board && !lies(w).some((x) => x.d > b!.had.board)) pay(w, era(w, 75), 'the chair with the brass plate'); else if (b.had.board) { delete b.had.board; jot(w, 'Somebody at the bank has read something. The chair has another name on it.'); }
-  if (w.player.auto) { if (!b.clerks.length && b.name > 20) hire(c); namesMonth(c); return; }
-  namesMonth(c); if (inBooks(w) || w.pending.length > 2) return;
-  const old = lies(w).filter((x) => x.read === undefined && w.day - x.d > 400), eye = examiner(w);
-  if (eye && old.length && w.day - (b.had.read ?? -999) > 500 && rng.chance(Math.min(0.05, old.length * 0.003 * (0.5 + b.eye.doubt / 30)))) { const x = rng.pick(old); x.read = w.day; b.had.read = w.day; raise(c, 'v2_b_read', { who: eye.id, n: x.n, name: x.client, year: yearOf(x.d) }); return; }
-  if (b.family) { const k = clientOf(w, b.family.client); if (k && b.family.boss !== p.id && w.day - (b.had.work ?? -999) > 200 && rng.chance(0.24)) { b.had.work = w.day; raise(c, 'v2_b_work', { who: b.family.boss, k: k.id, more: asked(c, k, true) }); return; } }
-  else if (b.name >= 22 && w.day - b.since > 420 && w.day - (b.had.family ?? -9999) > 1800 && (b.had.asked ?? 0) < 3 && rng.chance(0.3)) { const o = mine(w) ?? wants(w), top = o && P(w, o.boss); if (top && top.id !== p.id && isAlive(top)) { b.had.family = w.day; b.had.asked = (b.had.asked ?? 0) + 1; raise(c, 'v2_b_family', { who: top.id }); return; } }
-  if (b.nights >= 3 && w.day - (b.had.false ?? b.since) > 230 && rng.chance(0.16)) { const k = rng.weighted(b.clients.filter((x) => canLie(x) && !x.odd && x.trust > 42 && x.id !== b!.family?.client), (x) => x.trust); if (k) { b.had.false = w.day; raise(c, 'v2_b_false', { who: k.owner, k: k.id, more: asked(c, k) }); } }
+  if (w.player.auto && !b.clerks.length && b.name > 20) hire(c);
+  namesMonth(c);
 }
 
 // ---------------------------------------------------------------- what can be pressed
@@ -106,7 +118,7 @@ acts('bk', {
 
 export const booksBrief = (w: World) => (keepsBooks(w) ? { on: aloneWithBooks(w), open: inBooks(w), odd: booksOf(w)!.clients.filter((k) => k.odd).length } : undefined);
 export const books: Part = {
-  key: 'books', wire: () => { director.hire(new Bookkeeper()); addPay((w) => (keepsBooks(w) ? [{ t: 'Keeping other people\'s books', n: Math.max(0, takings(w)) }] : [])); }, begin: (c, o, year) => { if ((o.path as string) !== 'books') return false; start(c, o, year); return true; }, day: daily, month: monthly, pages: { books: booksView, booksdesk: eveningView }, commands: { books: (c, arg) => (booksOf(c.w)?.open ? press(c, arg as string) : pressForge(c, arg as string)) },
+  key: 'books', wire: () => { director.hire(new Bookkeeper(), BOOK_CALLS); addPay((w) => (keepsBooks(w) ? [{ t: 'Keeping other people\'s books', n: Math.max(0, takings(w)) }] : [])); }, begin: (c, o, year) => { if ((o.path as string) !== 'books') return false; start(c, o, year); return true; }, day: daily, month: monthly, pages: { books: booksView, booksdesk: eveningView }, commands: { books: (c, arg) => (booksOf(c.w)?.open ? press(c, arg as string) : pressForge(c, arg as string)) },
   holding: inBooks,
   keep: (w) => { const b = booksOf(w); return b ? [b.who, ...b.clients.flatMap((k) => [k.owner, k.sender, ...k.staff.map((x) => x.id)]), ...b.clerks.map((x) => x.id), ...b.known.map((x) => x.who), ...(b.family ? [b.family.boss, ...b.family.pots.map((x) => x.who)] : []), ...Object.entries(b.had).flatMap(([k, v]) => (k.startsWith('mercy:') ? [Number(k.slice(6))] : k.startsWith('wrong:') ? [v] : []))] : []; },
 };

@@ -3,6 +3,7 @@
 import { FIRST } from '../../data/names';
 import { Card } from '../../cards/card';
 import { director, SubDirector, type Pitch, type Scene, type StandIn } from '../../director';
+import { Caller, type Offer } from '../../directors/caller';
 import { makePerson, pickFirst, type NewGameOpts } from '../../gen';
 import { beginLife } from '../../paths';
 import { somebody } from '../../somebody';
@@ -35,7 +36,7 @@ export class Visit extends Card {
 export const VISITS = Object.entries(DECK).map(([k, d]) => new Visit(k, d));
 const LETTERS = Object.entries(SENT).map(([k, d]) => new Card(`v2_p_${k}`, d));
 /** One of them, today, if the city has the people for it. */
-export function visit(c: Ctx, key: string): boolean { const x = VISITS.find((q) => q.key === key), cast = x && director.office.fill(c, x); if (!x || !cast) return false; const n = c.w.pending.length; director.bring(c, x.id, cast, true); return c.w.pending.length > n; }
+export function visit(c: Ctx, key: string): boolean { const x = VISITS.find((q) => q.key === key), cast = x && director.office.fill(c, x); return !!x && !!cast && director.bring(c, x.id, cast, true); }
 /** The Bar has taken it off the wall. Until then nobody new can come up the stairs. */
 export const shutUntil = (w: World) => { const d = practiceOf(w)?.had.shut; return d !== undefined && d > w.day ? d : undefined; };
 
@@ -68,7 +69,7 @@ function start(c: Ctx, o: NewGameOpts, year?: number) {
 function daily(c: Ctx) {
   const { w } = c, b = practiceOf(w); if (!b || !practises(w)) return; const q = dueNow(w); if (!q) return;
   if (w.player.auto || !free(w, me(w))) { q.x.done = true; if (q.d.until < 0) q.d.until = w.day; if (isAlive(P(w, q.d.client)) || paperOf(q.d.paper).def.death) unread(c, q.d, q.x.key); return; }
-  if (!inPractice(w) && !w.pending.length && w.day - (b.had.read ?? -99) >= 25 && arrive(c)) b.had.read = w.day;
+  if (!inPractice(w) && director.clear(w) && w.day - (b.had.read ?? -99) >= 25 && arrive(c)) b.had.read = w.day;
 }
 export const wages = (w: World) => (practiceOf(w)?.clerks.length ?? 0) * era(w, 28);
 export const rent = (w: World) => era(w, 10 + rung(w) * 11);
@@ -76,6 +77,21 @@ export const smallRoom = (w: World) => 5 + (practiceOf(w)?.clerks ?? []).reduce(
 /** What comes in every month without his having to think: letters, signatures, the family's telephone, and a robe on Tuesdays. */
 export const month = (w: World) => { const b = practiceOf(w)!; return (shutUntil(w) ? 0 : b.small * era(w, 7) + (b.family?.fee ?? 0) + (b.had.bench !== undefined ? era(w, 60) : 0)) - rent(w) - wages(w); };
 function ends(c: Ctx) { const { w } = c, b = practiceOf(w)!; for (const d of b.deals) if (d.until >= 0 && d.until <= w.day && !b.had[`q:${d.id}`]) { b.had[`q:${d.id}`] = 1; if (!d.past.length && paperOf(d.paper).def.quiet) { talk(w, 2); jot(w, tell_(w, d, paperOf(d.paper).def.quiet)); } } for (const k of Object.keys(b.had)) if (k.startsWith('q:') && !b.deals.some((d) => d.id === Number(k.slice(2)))) delete b.had[k]; }
+/** Whoever has something to ask of a lawyer this month: somebody off a jury, whoever is on the other end of the telephone, or a man with a robe. */
+function asking(c: Ctx): Offer[] {
+  const { w, rng } = c, b = practiceOf(w), p = me(w), out: Offer[] = []; if (!b || !practises(w) || !free(w, p) || inPractice(w)) return out;
+  const j = b.reached.find((x) => w.day - x.d > 260 && free(w, P(w, x.id))); if (j && rng.chance(0.1)) out.push({ kind: 'v2_p_juror', with: { who: j.id, for: j.for }, taken: () => { b.reached = b.reached.filter((x) => x !== j); } });
+  const f = b.family, top = f && P(w, f.boss);
+  if (f && top && top.id !== p.id && isAlive(top) && !isInside(w, top)) {
+    if (p.outfitId === null && f.trust > 72 && w.day - f.since > 1500 && !b.had.chair && rng.chance(0.22)) out.push({ kind: 'v2_p_chair', with: { who: top.id }, weight: 2, matters: 0.8, taken: () => { b.had.chair = w.day; } });
+    if (w.day - (b.had.work ?? -999) > 190 && rng.chance(0.26)) for (const kind of ['v2_p_company', 'v2_p_errand']) out.push({ kind, with: { who: top.id }, taken: () => { b.had.work = w.day; } });
+  }
+  if (!f && b.name >= 26 && w.day - b.since > 450 && w.day - (b.had.family ?? -9999) > 1800 && (b.had.asked ?? 0) < 3 && rng.chance(0.28)) { const big = P(w, (mine(w) ?? wants(w))?.boss); if (big && big.id !== p.id && isAlive(big)) out.push({ kind: 'v2_p_family', with: { who: big.id }, matters: 0.8, taken: () => { b.had.family = w.day; b.had.asked = (b.had.asked ?? 0) + 1; } }); }
+  if (!f && b.name >= 74 && b.had.bench === undefined && p.outfitId === null && w.day - (b.had.robe ?? -9999) > 2400 && rng.chance(0.17)) out.push({ kind: 'v2_p_bench', matters: 0.8, taken: () => { b.had.robe = w.day; } });
+  return out;
+}
+/** Not in with the visits above, which are always there to be had: these have thrown their own dice, and ask louder. */
+const LAW_CALLS = new Caller('whoever wants a lawyer', { offers: asking });
 function monthly(c: Ctx) {
   const { w, rng } = c, p = me(w); let b = practiceOf(w);
   // a lawyer who came in by another door has a room too
@@ -87,16 +103,9 @@ function monthly(c: Ctx) {
   if (!shut) { b.small = Math.min(smallRoom(w), Math.max(2, b.small + (rng.next() * 100 < b.name + 20 ? 1 : -1))); if (!inPractice(w)) stairs(c); } const net = month(w); pay(w, net, 'the practice');
   if (b.family) { const top = w.outfits[b.family.outfit]; if (!top || top.dissolved) b.family = undefined; else if (top.boss !== undefined && top.boss !== b.family.boss && isAlive(P(w, top.boss))) { b.family.boss = top.boss!; b.family.trust = lim(b.family.trust - 12); jot(w, `There's a new voice on the telephone. It's ${nm(P(w, top.boss)!)}.`); } else if (b.family.trust < 6) { b.family = undefined; jot(w, 'The telephone was taken out, by the same man.'); } }
   if (w.player.auto) { if (!inPractice(w)) for (const x of [...b.waiting]) { if (x.kind === 'paper') byClerk(c, x); else { take(c, x.id); } } return; }
-  if (inPractice(w) || w.pending.length > 2) return;
-  if (b.bar > 62 && w.day - (b.had.bar ?? -999) > 400 && b.foes.length) { b.had.bar = w.day; raise(c, 'v2_p_bar', { who: b.foes.slice().sort((x, y) => y.lost - x.lost)[0].id }); return; }
-  const j = b.reached.find((x) => w.day - x.d > 260 && free(w, P(w, x.id))); if (j && rng.chance(0.09)) { b.reached = b.reached.filter((x) => x !== j); raise(c, 'v2_p_juror', { who: j.id, for: j.for }); return; }
-  if (b.family) {
-    if (b.family.boss !== p.id && isAlive(P(w, b.family.boss)) && !isInside(w, w.people[b.family.boss])) {
-      if (p.outfitId === null && b.family.trust > 72 && w.day - b.family.since > 1500 && !b.had.chair && rng.chance(0.2)) { b.had.chair = w.day; raise(c, 'v2_p_chair', { who: b.family.boss }); return; }
-      if (w.day - (b.had.work ?? -999) > 190 && rng.chance(0.24)) { b.had.work = w.day; raise(c, rng.chance(0.5) ? 'v2_p_company' : 'v2_p_errand', { who: b.family.boss }); return; }
-    }
-  } else if (b.name >= 26 && w.day - b.since > 450 && w.day - (b.had.family ?? -9999) > 1800 && (b.had.asked ?? 0) < 3 && rng.chance(0.25)) { const o = mine(w) ?? wants(w), top = o && P(w, o.boss); if (top && top.id !== p.id && isAlive(top)) { b.had.family = w.day; b.had.asked = (b.had.asked ?? 0) + 1; raise(c, 'v2_p_family', { who: top.id }); return; } }
-  if (b.name >= 74 && b.had.bench === undefined && p.outfitId === null && !b.family && w.day - (b.had.robe ?? -9999) > 2400 && rng.chance(0.15)) { b.had.robe = w.day; raise(c, 'v2_p_bench', {}); return; }
+  if (inPractice(w)) return;
+  // the Bar sits when it sits, but it doesn't push in on a morning that is full already
+  if (b.bar > 62 && w.day - (b.had.bar ?? -999) > 400 && b.foes.length && !director.full(w)) { b.had.bar = w.day; raise(c, 'v2_p_bar', { who: b.foes.slice().sort((x, y) => y.lost - x.lost)[0].id }); }
   if (b.had.bench !== undefined && (b.family || b.bar > 50 || p.outfitId !== null)) { delete b.had.bench; jot(w, 'Somebody came for the robe. They were very polite about it.'); }
 }
 
@@ -136,7 +145,7 @@ acts('pr', {
 export const lawBrief = (w: World) => (practises(w) ? { on: ownPractice(w), open: inPractice(w), waiting: practiceOf(w)!.waiting.length } : undefined);
 function command(c: Ctx, arg: unknown) { const b = practiceOf(c.w); return b?.panel ? pressPanel(c, arg) : b?.reading ? pressReading(c, arg) : press(c, arg); }
 export const practice: Part = {
-  key: 'practice', wire: () => { director.hire(new Chambers()); addPay((w) => (practises(w) ? [{ t: 'A lawyer\'s practice', n: Math.max(0, month(w) + era(w, 25 + (practiceOf(w)!.name / 100) * 60)) }] : [])); },
+  key: 'practice', wire: () => { director.hire(new Chambers(), LAW_CALLS); addPay((w) => (practises(w) ? [{ t: 'A lawyer\'s practice', n: Math.max(0, month(w) + era(w, 25 + (practiceOf(w)!.name / 100) * 60)) }] : [])); },
   begin: (c, o, year) => { if ((o.path as string) !== 'law') return false; start(c, o, year); return true; }, day: daily, month: monthly,
   pages: { practice: practiceView, practicetable: tableView }, commands: { practice: command }, holding: inPractice,
   keep: (w) => { const b = practiceOf(w); return b ? [b.who, ...b.waiting.flatMap((x) => [x.who, ...(x.other !== undefined ? [x.other] : [])]), ...b.deals.flatMap((d) => [d.client, d.other, d.foe]), ...b.told.flatMap((x) => [x.by, x.about]), ...b.foes.map((x) => x.id), ...b.clerks.map((x) => x.id), ...b.reached.map((x) => x.id), ...(b.family ? [b.family.boss] : []), ...(b.table ? [b.table.client, b.table.other, b.table.foe] : []), ...(b.panel ? b.panel.chairs.map((x) => x.id) : []), ...Object.keys(b.had).filter((k) => k.startsWith('ruin:')).map((k) => Number(k.slice(5)))] : []; },

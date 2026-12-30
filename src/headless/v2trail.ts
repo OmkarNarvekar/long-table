@@ -12,7 +12,8 @@ import { die } from '../sim/life';
 import { ctxOf, isAlive } from '../sim/world';
 import { me, mine, orgOf, orgs, v2, zOf, members } from '../sim/v2/kit';
 import { jobMade, work } from '../sim/v2/heard';
-import { askable, hunt, wanted } from '../sim/v2/hunt';
+import { askable, hunt, TRUTH_CALLS, wanted } from '../sim/v2/hunt';
+import { director } from '../sim/director';
 import { cases, trail } from '../sim/v2/trail';
 import { after } from '../sim/v2/after';
 import { robbed, robbedBy } from '../sim/v2/robbed';
@@ -90,7 +91,7 @@ const wipe = (h: SimHost) => { const x = work(h.w!); x.cases = []; x.loose = [];
 // ---------------------------------------------------------------- C
 {
   const h = start(seed + 50), w = h.w!, c = ctxOf(w); let told = 0;
-  for (let i = 0; i < 40; i++) { if (!isAlive(me(w)) || !mine(w)) break; const men = members(w, mine(w)!).filter((p) => p.id !== me(w).id && isAlive(p)), gs = orgs(w, 1, 2).filter((q) => q !== mine(w)); if (!men.length) break; page(h); const x = v2(w).work!; x.truths = [{ id: 900000 + i, label: 'The silk job', of: gs[0].id, blamed: i % 2 ? gs[1]?.id : undefined, who: [men[0].id], day: w.day - 4000, take: 900 }]; for (let k = 0; k < 800 && !w.pending.length && x.truths?.length; k++) { v2(w).big = 0; men[0].away = undefined; men[0].inside = undefined; fit(h); hunt.month!(c, 0); } if (w.pending.some((d) => d.kind === 'v2_truth')) told++; letters(h, ['pay', 'word', 'scare', 'first'][i % 4]); }
+  for (let i = 0; i < 40; i++) { if (!isAlive(me(w)) || !mine(w)) break; const men = members(w, mine(w)!).filter((p) => p.id !== me(w).id && isAlive(p)), gs = orgs(w, 1, 2).filter((q) => q !== mine(w)); if (!men.length) break; page(h); const x = v2(w).work!; x.truths = [{ id: 900000 + i, label: 'The silk job', of: gs[0].id, blamed: i % 2 ? gs[1]?.id : undefined, who: [men[0].id], day: w.day - 4000, take: 900 }]; for (let k = 0; k < 2600 && !w.pending.length && x.truths?.length; k++) { men[0].away = undefined; men[0].inside = undefined; fit(h); director.ask(c, [TRUTH_CALLS], true); } if (w.pending.some((d) => d.kind === 'v2_truth')) told++; letters(h, ['pay', 'word', 'scare', 'first'][i % 4]); }
   say(told > 20 && picks.v2_truth?.size === 4, 'the truth comes out in the end', `${told}, ${[...picks.v2_truth ?? []].join(' ')}`);
   let right = 0, n = 0; const o = mine(w)!; if (!o.turf.length) o.turf.push(me(w).hood);
   for (let i = 0; i < 40; i++) { fit(h); robbedBy(c); const r = v2(w).work!.robbed; if (!r) continue; letters(h); read('waiting', waiting.calls!(w)); for (let k = 0; k < 6; k++) { w.player.ap = 24; press(h, 'rb.ask:0'); } const v = page(h).robbed; n++; w.player.ap = 24; const best = [...r.names].sort((a, b) => b.n - a.n)[0].org; if (best === r.by) right++; read('named', press(h, 'rb.name:0', String(best))); void v; if (v2(w).work!.robbed) say(false, 'naming somebody settles it'); }

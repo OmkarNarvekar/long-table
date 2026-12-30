@@ -2,8 +2,9 @@
 // (everybody in turn, by weight alone) is asked what it would have taken that same month, and the two are set side by side.
 //   npm run check:telling   (npx tsx src/headless/telling.ts [seed=4242] [lives=4] [years=8])
 import { newWorld } from '../sim/gen';
-import { arcOf, BestOffer, director, InTurn, type CastIt, type Choice, type Chooser, type SubDirector } from '../sim/director';
+import { BestOffer, director, InTurn, type CastIt, type Choice, type Chooser, type SubDirector } from '../sim/director';
 import { notes } from '../sim/director/pace';
+import { HOUSE, PACE, TASTE } from '../sim/directors/house';
 import { resolveDecision } from '../sim/events';
 import { beginLife, type PathKey } from '../sim/paths';
 import { Rng } from '../sim/rng';
@@ -18,7 +19,7 @@ const mean = (a: number[]) => a.reduce((s, n) => s + n, 0) / Math.max(1, a.lengt
 class Seen {
   mood: number[] = []; alike: number[] = []; known: number[] = []; loud: number[] = []; quiet: number[] = [];
   add({ w }: Ctx, x: Choice) {
-    const d = notes(w), told = d.told ?? [], s = x.pitch.scene, { wants } = arcOf(w, d), last = told.slice(-3), size = x.pitch.size ?? s.size;
+    const d = notes(w), told = d.told ?? [], s = x.pitch.scene, { wants } = PACE.arc(w, d), last = told.slice(-3), size = x.pitch.size ?? s.size;
     if (last.length) this.mood.push(Math.abs(s.tone - mean(last.map((t) => t.tone))));
     this.alike.push(Number(told.some((t) => w.day - t.day < 180 && t.like?.some((y) => s.like.includes(y)))));
     this.known.push(Math.max(0, ...s.who(x.cast).map((p) => Math.abs(getRel(w, w.player.charId, p)?.f.affection ?? 0))));
@@ -27,7 +28,7 @@ class Seen {
 }
 const now = new Seen(), old = new Seen(), because = new Map<string, number>(), kinds = new Map<string, number>(), before = new Map<string, number>();
 class Both implements Chooser {
-  private readonly best = new BestOffer(); private readonly turn = new InTurn();
+  private readonly best = new BestOffer(TASTE); private readonly turn = new InTurn();
   choose(c: Ctx, subs: readonly SubDirector[], cast: CastIt) {
     const x = this.best.choose(c, subs, cast); if (!x) return undefined;
     // the same sub-directors are ready for the old way as for the new, or it would be a different month
@@ -38,7 +39,7 @@ class Both implements Chooser {
     return x;
   }
 }
-(director as unknown as { chooser: Chooser }).chooser = new Both();
+director.open({ house: HOUSE, pace: PACE, chooser: new Both() });
 const phases: Record<string, number> = { resting: 0, building: 0, breaking: 0 }; let moved = 0, quiet = 0, told = 0;
 const PATHS: PathKey[] = ['street', 'born', 'married', 'boat', 'soldier'];
 for (let i = 0; i < lives; i++) {
@@ -48,7 +49,7 @@ for (let i = 0; i < lives; i++) {
     advanceDay(c);
     const d = notes(w);
     if (d.moved && d.moved.day !== last) { last = d.moved.day; moved++; }
-    if (w.day % 30 === 0) phases[arcOf(w, d).phase]++;
+    if (w.day % 30 === 0) phases[PACE.arc(w, d).phase]++;
     for (const p of [...w.pending]) { const open = p.options.filter((o) => !o.off); told++; resolveDecision(c, p.id, dice.pick(open.length ? open : p.options).key); }
   }
   quiet += w.metrics.quietMonths;

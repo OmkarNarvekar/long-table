@@ -4,6 +4,7 @@
 // it needs, the man on the task force who takes an envelope, the official everything depends on, the rival the target
 // feeds it, the alderman who cuts its budget. It ends when it has its scalps, when the will runs out, or when it has
 // been turned on somebody else.
+import { Caller, type Offer } from './directors/caller';
 import { frontHelp } from './connected';
 import { afterRaid } from './places/raided';
 import { YEAR, yearOf } from './calendar';
@@ -292,7 +293,6 @@ function tick(c: Ctx, cd: Crackdown) {
   streetFront(c, cd, o, disc);
   shadowFront(c, cd, o, playerRuns);
   if (cd.ended) return;
-  playerDesk(c, cd, o);
   if (cd.scalps >= cd.appetite) end(c, cd, 'victory');
   else if (cd.will <= 0) end(c, cd, 'collapse');
   else if (months > 54) end(c, cd, 'spent');
@@ -781,32 +781,24 @@ export function onLawmanKilled(c: Ctx, o: Outfit, target: Person) {
 
 // ---------------------------------------------------------------- the player's desk
 
-function playerDesk(c: Ctx, cd: Crackdown, o: Outfit) {
-  const { w, rng } = c;
-  const pl = me(w);
-  if (!pl || !isAlive(pl) || pl.outfitId !== o.id || isInside(w, pl)) return;
-  if (w.pending.length > 1 || !rng.chance(w.player.auto ? 0.1 : 0.3)) return;
-  const senior = pl.rank === 'boss' || pl.rank === 'underboss' || pl.rank === 'consigliere' || pl.rank === 'capo';
-  const top = pl.rank === 'boss' || pl.rank === 'underboss';
-  const kinds: [string, number][] = [];
+/** What a crackdown on his own outfit has to ask of the player this month, for the Director to choose from. */
+function crackOffers(c: Ctx): Offer[] {
+  const { w } = c, pl = me(w), o = pl && pl.outfitId !== null ? w.outfits[pl.outfitId] : undefined, cd = o && crackdownOn(w, o.id), out: Offer[] = [];
+  if (!pl || !o || !cd || !isAlive(pl) || isInside(w, pl)) return out;
+  const top = pl.rank === 'boss' || pl.rank === 'underboss', senior = top || pl.rank === 'consigliere' || pl.rank === 'capo';
+  const taken = () => { w.metrics.warLetters++; }, add = (kind: string, weight: number, x: Record<string, number> = {}) => out.push({ kind, weight, with: { cd: cd.id, ...x }, matters: 0.8, taken });
   const agent = cd.force.map((id) => w.people[id]).find((p) => isAlive(p) && !isInside(w, p) && weaknessOf(p) && !(cd.bought ?? []).includes(p.id) && p.id !== cd.inside);
-  if (senior && agent && cd.inside === undefined) kinds.push(['cd_inside', 1.2]);
+  if (senior && agent && cd.inside === undefined) add('cd_inside', 1.2, { agent: agent.id });
   const wit = witnessesOf(w, cd)[0];
-  if (senior && wit) kinds.push(['cd_witness', 1]);
-  if (top && cd.struck === undefined && (w.day - cd.started) / 30.44 >= 3) kinds.push(['cd_lead', 0.5]);
+  if (senior && wit) add('cd_witness', 1, { witness: wit.id });
+  if (top && cd.struck === undefined && (w.day - cd.started) / 30.44 >= 3) add('cd_lead', 0.5);
   const rival = feedable(w, o).find((x) => x.kind !== 'family');
-  if (senior && rival && !cd.fed.includes(rival.id)) kinds.push(['cd_feed', 0.9]);
-  if ((pl.rank === 'boss' || pl.rank === 'consigliere' || pl.rank === 'underboss') && politicalHold(w, o.id, cd.level) > 0.3 && (cd.pulled === undefined || w.day - cd.pulled > 150)) kinds.push(['cd_strings', 0.8]);
-  if (!senior) kinds.push(['cd_squeeze', 1]);
-  const k = rng.weighted(kinds, (x) => x[1])?.[0];
-  if (!k) return;
-  w.metrics.warLetters++;
-  if (k === 'cd_inside') raise(c, k, { cd: cd.id, agent: agent!.id });
-  else if (k === 'cd_witness') raise(c, k, { cd: cd.id, witness: wit!.id });
-  else if (k === 'cd_feed') raise(c, k, { cd: cd.id, rival: rival!.id });
-  else if (k === 'cd_strings') raise(c, k, { cd: cd.id, who: bestString(w, o.id, cd.level)?.id ?? -1 });
-  else raise(c, k, { cd: cd.id });
+  if (senior && rival && !cd.fed.includes(rival.id)) add('cd_feed', 0.9, { rival: rival.id });
+  if ((top || pl.rank === 'consigliere') && politicalHold(w, o.id, cd.level) > 0.3 && (cd.pulled === undefined || w.day - cd.pulled > 150)) add('cd_strings', 0.8, { who: bestString(w, o.id, cd.level)?.id ?? -1 });
+  if (!senior) add('cd_squeeze', 1);
+  return out;
 }
+export const CRACK_CALLS = new Caller('a crackdown on his own', { often: 0.34, alone: 0.1, offers: crackOffers });
 
 /** The raid the player was warned about: what was done about it. */
 export function answerRaid(c: Ctx, cd: Crackdown, venueId: number, how: 'move' | 'burn' | 'leave'): string {

@@ -1,5 +1,6 @@
 // The Talk: what the city is arguing about, and everything that he can do about it. He says what he thinks, goes to see people, pays them,
 // frightens them, promises them things, finds out who has promised twice, and does the jobs that move it.
+import { director } from '../../director';
 import { findWork, labelOf } from '../../jobs';
 import { He, nm } from '../../text';
 import type { Job } from '../../types';
@@ -100,7 +101,7 @@ export function townJobOver(c: Ctx, job: Job, came: boolean, loud: boolean, din:
   const p = tales.standingOfPlayer(w, 'police'); if (came && p < -15 && !f.hire) noise(w, P(w, w.player.charId)?.outfitId === null ? undefined : outfitAt(w, P(w, w.player.charId)!.outfitId!), 'jobs', -p / 25); return out;
 }
 export const townPart: Part = {
-  key: 'town',
+  key: 'town', wire: () => { director.hire(promises.PROMISE_CALLS, trades.TRADE_CALLS, rooms.ROOM_CALLS); },
   day: (c) => { if (!c.w.v2?.town) return; questions.daily(c); promises.daily(c); },
   month: (c, m) => { const first = !c.w.v2?.town?.questions.length; if (first || !Object.keys(town(c.w).heads).length) offices.quarter(c); trades.monthly(c); questions.stir(c); questions.openSome(c); tales.spread(c); rooms.monthly(c); void m; },
   quarter: (c) => { if (c.w.v2?.town) offices.quarter(c); },

@@ -9,12 +9,11 @@ import { dig } from './mind';
 import { enlist } from './family';
 import { first, he, He, his, him } from './text';
 import { clamp, secretWords, VERBS, type AX } from './approaches';
+import { insideName } from './insidewhy';
+export { insideName };
 import { seatsOf } from './seats';
 import { earnJuice } from './prison/juice';
 
-const SHORT: Record<string, string> = { halloran: 'Halloran', coldwater: 'Coldwater', federal: 'Marlow Creek' };
-/** Where the player is locked up, for the line that says why most of the dossier is closed. */
-export const insideName = (key: string | undefined) => SHORT[key ?? ''] ?? 'prison';
 
 /** The price of a thing in the year it is bought. */
 const price = (x: AX, n: number) => Math.max(5, Math.round((n * (1 + Math.max(0, x.yr - 1945) / 60)) / 5) * 5);

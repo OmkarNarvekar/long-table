@@ -48,7 +48,10 @@ export function namesMonth(c: Ctx) {
   if (yearOf(w.day) === 1929 && w.day >= dayOf(1929, 10, 1) && !b.had.black) { b.had.black = w.day; const sh = f.pots.filter((x) => x.what === 'shares'); for (const x of sh) x.n = Math.round(x.n * 0.25); if (sh.length) f.trust = lim(f.trust - 30); }
   const gone = f.pots.find((x) => !x.asked && (!isAlive(P(w, x.who)) || isInside(w, P(w, x.who)!))); if (gone) { gone.asked = true; const p = P(w, gone.who)!, heir = [P(w, p.spouse), ...p.children.map((q) => P(w, q)), ...siblings(w, p)].find((q) => q && free(w, q) && age(w, q) > 17 && q.id !== me(w).id); if (p.died !== undefined && heir) raise(c, 'v2_b_holder', { who: heir.id, dead: p.id, pot: gone.id, n: gone.n, what: gone.what }); else if (p.died === undefined) raise(c, 'v2_b_taken', { who: p.id, pot: gone.id, n: gone.n }); else back(w, gone.id); return; }
   if (f.drop === undefined && w.day - (b.had.drop ?? -999) > 240 && f.pots.length < 7 && rng.chance(0.3)) { b.had.drop = w.day; drop(c); if (top.id !== me(w).id) tell(c, 'There\'s a laundry bag under your desk', `It wasn't there at lunch. It's tied at the neck with a bootlace, and there's ${$(f.drop!)} in it. ${nm(top)} doesn't need to tell you what it's for. It has to be somebody's by the end of the month, and it can't be ${his(top)}${top.sex === 'm' ? '' : 's'}.`); }
-  if (f.kept > 0 && top.id !== me(w).id && rng.chance(Math.min(0.05, f.kept / Math.max(1, total(w)) * 0.3))) raise(c, 'v2_b_short', { who: top.id, n: f.kept });
+}
+/** Whoever the money belongs to, if some of it has been kept back, and how likely he is to look at the repairs in a month. */
+export function counting(w: World): { who: number; n: number; often: number } | undefined {
+  const f = familyOf(w), top = boss(w, outfit(w)); return f && f.kept > 0 && isAlive(top) && top.id !== me(w).id ? { who: top.id, n: f.kept, often: Math.min(0.055, (f.kept / Math.max(1, total(w))) * 0.33) } : undefined;
 }
 /** It isn't in that name any more. */
 export function back(w: World, id: number): PotV2 | undefined { const f = familyOf(w), i = f?.pots.findIndex((x) => x.id === id) ?? -1; return i < 0 ? undefined : f!.pots.splice(i, 1)[0]; }

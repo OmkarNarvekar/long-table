@@ -8,7 +8,6 @@ import { ensureIndex, age, chron, closeKin, getRel, houseMembers, isAlive, P, re
 import { nm, his, He, His, yearOfDay, memoryLine, ownWords } from './text';
 import { tidy } from './prose';
 import { realKin } from './realkin';
-import { offerMatch } from './matches';
 
 type Ctxt = Record<string, number | string>;
 
@@ -137,7 +136,7 @@ export const hasAName = (p: Person) => p.standing >= 26 && p.rep.honour + p.rep.
 
 /** Seasonal player events: the Telling at Easter and Christmas, schooling, matches. */
 export function seasonalPlayerEvents(c: Ctx) {
-  const { w, rng } = c;
+  const { w } = c;
   const p = me(c);
   if (!isAlive(p)) return;
   const m = new Date(Date.UTC(1920, 0, 1) + w.day * 86400000).getUTCMonth();
@@ -151,27 +150,6 @@ export function seasonalPlayerEvents(c: Ctx) {
         const occasion = `${variety.tellingOccasion(house.heritage, m === 3)}, ${yearOfDay(w.day)}`;
         const text = `${occasion.charAt(0).toUpperCase()}${occasion.slice(1)}. ${variety.tellingOpening(w, elder, house.heritage, occasion, yearOfDay(g.day))}\n\n${memoryLine(w, elder, g, false)}\n\nThe youngest ones have heard it before. They listen anyway.`;
         raise(c, 'telling', { occasion, text, elder: elder.id });
-      }
-    }
-  }
-  // schooling: each child at eight
-  for (const k of p.children.map((id) => w.people[id])) {
-    if (!isAlive(k)) continue;
-    if (age(w, k) === 8 && !k.upbringing && rng.chance(0.25)) raise(c, 'upbringing', { child: k.id });
-  }
-  // a match, now and then, for the player or the player's sons: but a father does not bring his daughter to a nobody
-  if (rng.chance(0.05) && hasAName(p)) {
-    // a house in the life with somebody to marry; and only if there is none, a girl from the wider city
-    if (offerMatch(c)) return;
-    const grooms = [p, ...p.children.map((id) => w.people[id])].filter((g) => isAlive(g) && g.sex === 'm' && age(w, g) >= 19 && age(w, g) <= 40 && !isAlive(P(w, g.spouse)));
-    const groom = grooms[0];
-    if (groom) {
-      const brides = Object.values(w.houses).filter((h) => !h.civilian && h.id !== house.id).flatMap((h) => houseMembers(w, h.id))
-        .filter((b) => b.sex === 'f' && b.birthHouse === b.houseId && age(w, b) >= 17 && age(w, b) <= 30 && !isAlive(P(w, b.spouse)) && b.tier === 'full');
-      if (brides.length) raise(c, 'marriage_offer', { groom: groom.id, bride: rng.pick(brides).id });
-      else {
-        const any = Object.values(w.people).filter((b) => isAlive(b) && b.sex === 'f' && b.heritage === groom.heritage && age(w, b) >= 17 && age(w, b) <= 30 && !isAlive(P(w, b.spouse)) && b.houseId !== house.id);
-        if (any.length) raise(c, 'marriage_offer', { groom: groom.id, bride: rng.pick(any).id });
       }
     }
   }

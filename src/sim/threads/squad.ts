@@ -63,7 +63,7 @@ const squad: Arc = {
   },
   seed: (c) => {
     const { w, rng } = c, m = about(c);
-    if (!m || !threadReady(w, 'squad') || bigMatter(w, m.o) || w.pending.length > 1) return;
+    if (!m || !threadReady(w, 'squad') || bigMatter(w, m.o)) return;
     const vs = rooms(c, m), side = chairSide(w);
     if (!vs.length || !rng.chance((side === 'friday' ? 0.018 : side === 'front' ? 0.009 : 0.005) * (m.top ? 1.4 : 1))) return;
     const v = rng.pick(vs.slice(0, 4)), s = deskAt(w, v.hood);

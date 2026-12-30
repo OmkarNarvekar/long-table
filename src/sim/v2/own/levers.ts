@@ -9,7 +9,7 @@ import { add, def, ownOf, wearing } from './state';
 import { spent } from './show';
 import { heard, taxed } from './own';
 
-const bring = (z: Z, x: Parameters<typeof director.office.fill>[1]) => { const cast = director.office.fill(z.c, x); if (!cast) return false; const n = z.w.pending.length; director.bring(z.c, x.id, cast, true); return z.w.pending.length > n; };
+const bring = (z: Z, x: Parameters<typeof director.office.fill>[1]) => { const cast = director.office.fill(z.c, x); return !!cast && director.bring(z.c, x.id, cast, true); };
 export const ownLevers: { key: string; label: string; tip: string; cheats: Record<string, CheatDef> } = {
   key: 'own', label: 'WHAT YOU OWN', tip: 'The page called What You Own: things, the house, and what people make of it.', cheats: {
     ownmoney: { label: 'Something to spend', hint: 'Enough for a house, with something left to put in it.', run: (z) => { pay(z.w, era(z.w, 9000), 'found under a floor'); return 'Nobody saw you find it.'; } },

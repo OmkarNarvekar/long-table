@@ -4,7 +4,8 @@
 import { nm } from '../../../text';
 import { age } from '../../../world';
 import { somebody } from '../../../somebody';
-import { acts, era, free, isAlive, me, members, offers, orgs, P, pay, raise, yearOf, type Ctx, type Person, type World, type Z } from '../../kit';
+import { acts, era, free, isAlive, me, members, offers, orgs, P, pay, yearOf, type Ctx, type Person, type World, type Z } from '../../kit';
+import type { Offer } from '../../../directors/caller';
 import { Life } from '../kit';
 import { STORIES } from './data/stories';
 import { alone, nightView, openNight, press } from './night';
@@ -28,13 +29,15 @@ class Press extends Life<'press'> {
     const { w, rng } = c; pay(w, this.income(w, b), b.paper); b.sold = Math.max(4000, Math.round(b.sold * (0.995 + (b.name - 18) / 9000)));
     if (!isAlive(P(w, b.editor))) b.editor = somebody(c, { age: [40, 66] })?.id ?? -1; b.friends = b.friends.filter((x) => isAlive(P(w, x))); b.foes = b.foes.filter((f) => isAlive(P(w, f.id)) && w.day - f.d < 3300);
     b.tips = b.tips.filter((t) => w.day - t.since < 100 && !(['v', 'dead'] as string[]).some((k) => k === 'v' && !isAlive(P(w, t.cast[k])))); while (b.tips.length < 2) if (!tip(c, b)) break; if (b.tips.length < 3 && rng.chance(0.35)) tip(c, b);
-    if (w.player.auto || w.pending.length > 2 || this.since(w, 'letter') < 85) return; const go = (k: string, x: Record<string, unknown>) => { this.mark(w, 'letter'); raise(c, k, x as never); };
-    const last = b.pages.at(-1), foe = b.foes.at(-1), when = last ? w.day - last.d : 9999;
-    if (last?.wrong && when < 200 && this.since(w, 'wrong') > 300) { this.mark(w, 'wrong'); return go('v2_l_wrong', { who: b.had.framed, page: last.n }); }
-    if (foe && when < 260 && b.had[`brick:${foe.id}`] === undefined && P(w, foe.id)?.outfitId !== null && free(w, P(w, foe.id)) && rng.chance(0.5)) { b.had[`brick:${foe.id}`] = w.day; return go('v2_l_brick', { who: foe.id }); }
-    if (foe && b.name > 18 && when < 260 && b.friends.length && this.since(w, 'source') > 2400 && rng.chance(0.3)) { this.mark(w, 'source'); return go('v2_l_source', { who: b.friends.at(-1), page: last!.n }); }
-    if (b.name > 26 && this.since(w, 'envelope') > 1500 && rng.chance(0.08)) { const [a, z] = rng.shuffle(orgs(w, 1, 2).filter((o) => free(w, P(w, o.boss)))); if (a && z) { this.mark(w, 'envelope'); return go('v2_l_envelope', { who: a.boss, from: z.boss }); } }
-    if (b.name > 66 && !b.had.chair && b.had.asked === undefined && isAlive(P(w, b.editor))) { b.had.asked = w.day; return go('v2_l_chair', { who: b.editor }); }
+  }
+  protected calls(c: Ctx, b: PressV2): Offer[] {
+    const { w, rng } = c, out: Offer[] = [], last = b.pages.at(-1), foe = b.foes.at(-1), when = last ? w.day - last.d : 9999;
+    if (last?.wrong && when < 200 && this.since(w, 'wrong') > 300) out.push({ kind: 'v2_l_wrong', with: { who: b.had.framed, page: last.n }, weight: 4, matters: 0.9, taken: () => this.mark(w, 'wrong') });
+    if (foe && when < 260 && b.had[`brick:${foe.id}`] === undefined && P(w, foe.id)?.outfitId !== null && free(w, P(w, foe.id)) && rng.chance(0.55)) out.push({ kind: 'v2_l_brick', with: { who: foe.id }, weight: 2, matters: 0.8, taken: () => this.mark(w, `brick:${foe.id}`) });
+    if (foe && b.name > 18 && when < 260 && b.friends.length && this.since(w, 'source') > 2400 && rng.chance(0.33)) out.push({ kind: 'v2_l_source', with: { who: b.friends.at(-1)!, page: last!.n }, matters: 0.7, taken: () => this.mark(w, 'source') });
+    if (b.name > 26 && this.since(w, 'envelope') > 1500 && rng.chance(0.09)) { const [a, z] = rng.shuffle(orgs(w, 1, 2).filter((o) => free(w, P(w, o.boss)))); if (a && z) out.push({ kind: 'v2_l_envelope', with: { who: a.boss!, from: z.boss! }, taken: () => this.mark(w, 'envelope') }); }
+    if (b.name > 66 && !b.had.chair && b.had.asked === undefined && isAlive(P(w, b.editor))) out.push({ kind: 'v2_l_chair', with: { who: b.editor }, matters: 0.8, taken: () => this.mark(w, 'asked') });
+    return out;
   }
   page(z: Z, b: PressV2) {
     const { w } = z; return {

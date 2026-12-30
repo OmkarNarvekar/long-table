@@ -5,6 +5,7 @@ import { lawIncome } from './firm/vote';
 import { isPicked, crewMen } from '../crews';
 import { evOpt as opt } from '../events';
 import { director } from '../director';
+import { Caller } from '../directors/caller';
 import { Live } from '../cards/live';
 import type { Stage } from '../cards/stage';
 import { He, he, him, his, nm } from '../text';
@@ -122,16 +123,27 @@ function audit(c: Ctx, o: Outfit) {
   if (mine(w) === o) tell(c, 'The men have asked to see the books', bad ? `Four capos and a schoolteacher went through them, and the schoolteacher found it: ${$(era(w, 900))} since the spring, a little at a time. ${nm(p)} said that ${he(p)} had meant to say. There will be a vote for a new Pencil, and this time they want somebody from the street.` : `Four capos and a schoolteacher went through them. It came out right to the dollar. ${nm(p)} did not say anything, and has been not saying anything ever since, quite loudly.`);
   if (bad) { p.standing = Math.max(0, p.standing - 14); f.pencil = undefined; o.cash += era(w, 500); } else p.standing = Math.min(100, p.standing + 4);
 }
+/** Whoever wants a chair upstairs the most, while there is one, and how likely he is to do something about it in a month. */
+function climber(w: World, o: Outfit): { p: Person; often: number } | undefined {
+  const f = officeOf(w, o), n = upstairs(w, o).length; if (n >= roomUp(w, o)) return undefined;
+  const x = members(w, o).filter((p) => p.rank === 'soldier' && free(w, p) && !f.up[p.id] && p.id !== w.player.charId && !isPicked(w, p) && !onProbation(w, p.id) && !v2(w).standup?.[p.id]).map((p) => ({ p, n: upWish(w, p) })).sort((a, b) => b.n - a.n)[0];
+  return x && { p: x.p, often: n ? 0.12 + Math.max(0, x.n - 40) / 200 : 0.5 };
+}
+/** One of the player's own crew who would sooner have a desk. */
+const CHAIR_CALLS = new Caller('the ones who want a desk', {
+  offers: (c) => {
+    const { w, rng } = c, o = mine(w); if (!w.v2 || !o || w.player.auto || orgOf(w, o).tier > 2) return [];
+    const f = officeOf(w, o), x = climber(w, o); if (!x || x.p.capo !== w.player.charId || w.day - (f.counts.asked ?? -999) <= 200 || !rng.chance(x.often * 1.1)) return [];
+    return [{ kind: 'v2_up', with: { who: x.p.id }, taken: () => { f.counts.asked = w.day; } }];
+  },
+});
 /** Men go up and, now and then, one comes down. Roughly one in ten, and only one who wants the street badly enough. */
 function traffic(c: Ctx, o: Outfit) {
-  const { w, rng } = c, f = officeOf(w, o), room = roomUp(w, o), men = upstairs(w, o), fill = men.length < room;
-  if (fill) {
-    const who = members(w, o).filter((p) => p.rank === 'soldier' && free(w, p) && !f.up[p.id] && p.id !== w.player.charId && !isPicked(w, p) && !onProbation(w, p.id) && !v2(w).standup?.[p.id]).map((p) => ({ p, n: upWish(w, p) })).sort((a, b) => b.n - a.n)[0];
-    if (who && rng.chance(men.length ? 0.12 + Math.max(0, who.n - 40) / 200 : 0.5)) {
-      const k = P(w, who.p.capo);
-      if (k?.id === w.player.charId && !w.player.auto) { if (w.day - (f.counts.asked ?? -999) > 200) { f.counts.asked = w.day; raise(c, 'v2_up', { who: who.p.id }); } }
-      else { const against = !!k && crewMen(w, k.id).length <= 5 && rng.chance(0.4); goUp(w, o, who.p, against); if (mine(w) === o && has(who.p, 'made')) note(w, `${nm(who.p)} has gone upstairs. ${against ? `${nm(k)} was told about it afterwards.` : `${He(who.p)} bought a pair of spectacles for it.`}`, [who.p], 1, false); }
-    }
+  const { w, rng } = c, f = officeOf(w, o), men = upstairs(w, o), x = climber(w, o);
+  if (x && rng.chance(x.often)) {
+    const { p } = x, k = P(w, p.capo);
+    // one of the player's own asks him first (CHAIR_CALLS)
+    if (k?.id !== w.player.charId || w.player.auto) { const against = !!k && crewMen(w, k.id).length <= 5 && rng.chance(0.4); goUp(w, o, p, against); if (mine(w) === o && has(p, 'made')) note(w, `${nm(p)} has gone upstairs. ${against ? `${nm(k)} was told about it afterwards.` : `${He(p)} bought a pair of spectacles for it.`}`, [p], 1, false); }
   }
   for (const p of men) if (p.id !== f.pencil && p.id !== w.player.charId && has(p, 'ambitious') && w.day - f.up[p.id].since > 900 && age(w, p) < 45 && rng.chance(0.012)) { const ok = rng.chance(0.55 + (skill(p, 'nerve') - 9) * 0.04); comeDown(w, o, p, ok); if (!ok) { p.health = Math.max(20, p.health - 25); p.standing = Math.max(0, p.standing - 6); } if (mine(w) === o) note(w, ok ? `${nm(p)} came down from the desks, did one thing on the avenue with a crowbar, and is on the street again. People say "stand-up guy" when ${he(p)} goes by.` : `${nm(p)} came down from the desks to show that ${he(p)} still could. ${He(p)} couldn't.`, [p], 2, false); }
 }
@@ -184,7 +196,7 @@ const ballot = () => new Ballot('v2_vote', {
   auto: 'none',
   chosen: (s, o, k) => { const f = officeOf(s.w, o); if (k !== 'none' && f.vote) { f.vote.back = Number(k); remember(s.w, Number(k), me(s.w).id, { kind: 'debt', act: 'backed_for_the_chair', w: 8 }); return `Word got to ${him(s.w.people[Number(k)])} before you had finished your coffee.`; } return 'You said that they were all good men. Everybody nodded, and everybody noticed.'; },
 });
-function wire() { director.add(ballot()); }
+function wire() { director.add(ballot()); director.hire(CHAIR_CALLS); }
 
 export function officeView(z: Z) {
   const { w, o } = z; if (!o) return null;

@@ -1,5 +1,5 @@
 // Money between people: lending it, borrowing it, and looking after somebody else's.   npx tsx src/headless/v2owed.ts [seed=4242] [years=60]
-import { owed, asks, brings, owedView } from '../sim/v2/owed/owed';
+import { owed, asks, brings, now, owedView } from '../sim/v2/owed/owed';
 import { owedNow } from '../sim/v2/owed/kit';
 import { owedLevers } from '../sim/v2/owed/levers';
 import { KINDNESSES } from '../sim/v2/owed/data/kinds';
@@ -10,7 +10,7 @@ const [seed, years] = [4242, 60].map((d, i) => Number(process.argv[2 + i] ?? d))
 for (const path of ['godson'] as const) {
   const r = rig(1929, seed, path, 'v2_d_'), { w, c, rng, act, answer } = r; let lent = 0, back = 0, none = 0;
   for (let y = 0; y < years; y++) {
-    r.fresh(y % 5 === 4 ? 20 : 5000); const o = owedNow(w); if (!asks(c)) none++; answer((k, keys) => (k === 'v2_d_ask' && keys.includes('look') ? 'look' : r.least(k, keys))); if (y % 2 === 0) { if (!brings(c)) none++; answer(); }
+    r.fresh(y % 5 === 4 ? 20 : 5000); const o = owedNow(w); if (!now(c, asks(c))) none++; answer((k, keys) => (k === 'v2_d_ask' && keys.includes('look') ? 'look' : r.least(k, keys))); if (y % 2 === 0) { if (!now(c, brings(c))) none++; answer(); }
     if (y % 3 === 0) { const b = offer(zOf(c), 'od.borrow', 0); if (b.subs?.length) act('od.borrow', 0, r.least('od.borrow', b.subs.map((s) => s.key))); }
     r.words('page', owedView(zOf(c))); for (const l of o.lent) if (!P(w, l.id)) r.no('nobody owes it');
     for (let m = 0; m < 8; m++) { w.day += 31; const was = o.lent.reduce((a, l) => a + l.left, 0); owed.month!(c, m); lent += was; back += o.lent.reduce((a, l) => a + l.left, 0); answer(); if (y % 5 === 4) r.fresh(5); }

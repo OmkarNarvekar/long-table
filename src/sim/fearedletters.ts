@@ -1,5 +1,6 @@
 // The player and the men who hold a place: the letters when he has crossed one of them (feared.ts runs the clock), what he can
 // do when the place is his, and the two men a boss chooses to sit beside him. Registered at startup (see wire.ts).
+import { Caller, type Offer } from './directors/caller';
 import { raise } from './events';
 import { believed, closeReckoning, crossing, handling, holdsPlace, moveWord, reckonHooks, secondOf, strikeBack } from './feared';
 import { suspect } from './informants';
@@ -97,6 +98,21 @@ export function nameSecond(c: Ctx, o: Outfit, seat: Seat, p: Person): string {
 
 // ---------------------------------------------------------------- monthly, for the player
 
+/** What is expected of a man with a place: an answer to whoever crossed him, and a name for the chairs beside his own. */
+export const PLACE_CALLS = new Caller('what is expected of him', {
+  offers: (c) => {
+    const { w } = c, p = me(c), o = p && p.outfitId !== null ? w.outfits[p.outfitId] : undefined, out: Offer[] = [];
+    if (!o || w.player.auto || !isAlive(p) || isInside(w, p)) return out;
+    const cool = (w.player.cool ??= {});
+    // somebody has done something to him, and his people are waiting to be told
+    const x = holdsPlace(p) && p.seat && (cool.crossed ?? 0) <= w.day ? crossing(w, p) : undefined;
+    if (x) out.push({ kind: 'feared_yours', with: { who: x.t.id }, matters: 0.8, taken: () => { cool.crossed = w.day + 120; } });
+    // two empty chairs, and he is the one who fills them
+    const seat = o.boss !== p.id ? undefined : (['underboss', 'consigliere'] as Seat[]).find((s) => !members(w, o).some((q) => q.rank === s) && (cool[`second:${s}`] ?? 0) <= w.day && (s !== 'consigliere' || o.kind === 'family') && shortList(w, o, s).length);
+    if (seat) out.push({ kind: 'name_second', with: { seat }, matters: 0.8, taken: () => { cool[`second:${seat}`] = w.day + 180; } });
+    return out;
+  },
+});
 export function fearedPlayerMonthly(c: Ctx) {
   const { w, rng } = c;
   const p = me(c);
@@ -112,20 +128,7 @@ export function fearedPlayerMonthly(c: Ctx) {
       raise(c, 'notice', { title: 'You said you would do something', text: `Three months ago you let ${nm(t)} know ${he(t)}'d be hearing from you. ${He(t)} hasn't. ${He(t)} told the story at a christening, doing your voice, and people laughed before they looked round to see who was there.` });
     }
   }
-  // somebody has done something to him, and his people are waiting to be told
-  if (holdsPlace(p) && p.seat && !isInside(w, p) && ((w.player.cool ??= {})['crossed'] ?? 0) <= w.day) {
-    const x = crossing(w, p);
-    if (x) { w.player.cool['crossed'] = w.day + 120; raise(c, 'feared_yours', { who: x.t.id }); }
-  }
   if (o.boss !== p.id || isInside(w, p)) return;
-  // two empty chairs, and he is the one who fills them
-  const cool = (w.player.cool ??= {});
-  for (const seat of ['underboss', 'consigliere'] as Seat[]) {
-    if (members(w, o).some((q) => q.rank === seat) || (cool[`second:${seat}`] ?? 0) > w.day || (seat === 'consigliere' && o.kind !== 'family') || !shortList(w, o, seat).length) continue;
-    cool[`second:${seat}`] = w.day + 180;
-    raise(c, 'name_second', { seat });
-    break;
-  }
   // the underboss with the street in his hands: what he adds or loses goes in the stash
   const u = secondOf(w, o, 'underboss');
   if (u?.seat) {

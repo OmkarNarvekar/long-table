@@ -4,6 +4,7 @@
 //
 // A house may come to terms with a captain. He says what he takes and what he won't have. Keep to it and the phone rings
 // before the wagons. Break it three times and he is worse than a stranger, because he knows where everything is.
+import { Caller, type Offer } from '../directors/caller';
 import { frontHelp } from '../connected';
 import { afterRaid } from '../places/raided';
 import { yearOf } from '../calendar';
@@ -302,7 +303,7 @@ export function precinctsMonthly(c: Ctx, month: number) {
       if (pick) goFor(c, s, pick); else x.need = lim(x.need - 8);
     }
   }
-  if (m && handles(w)) callers(c, m);
+  if (m && handles(w)) toKnow(c, m);
 }
 
 /** The envelope, and what a month of keeping to it is worth. */
@@ -335,29 +336,36 @@ function changed(c: Ctx, s: Seat, was: Precinct) {
   else note(w, `${cap(house9(s))} has a new man behind the desk: ${nm(h)}, ${officeName(s.title)}.`, s.id);
 }
 
-/** Who comes to see the player this month. One at most: they do not queue. */
-function callers(c: Ctx, m: Mine) {
-  const { w, rng } = c, f = forceOf(w);
-  if (w.pending.length > 1 || (w.player.cool?.force ?? 0) > w.day) return;
-  const g = groundOf(w, m), hush = (days: number) => { (w.player.cool ??= {}).force = w.day + days; };
-  for (const { s, places } of g) {
+/** The outfit had a captain already, by an envelope that somebody else arranged: now there is a man to deal with. And talk about the player dies down. */
+function toKnow(c: Ctx, m: Mine) {
+  const { w } = c, f = forceOf(w);
+  if (m.top) for (const { s } of groundOf(w, m)) {
     const x = preOf(w, s), h = holderOf(w, s);
-    if (!h || h.houseId === w.player.houseId) continue;
-    const d = dealOf(w, s), friend = d ? d.trust : trustIn(w, h);
-    // a captain who is on terms, and short of an arrest, asks before he goes looking
-    if (x.need >= 58 && (d || friend >= 45 || owes(w, h) || youOwe(w, h)) && w.day - (x.asked ?? -999) > 230 && sideOf(h) !== 'school' && rng.chance(0.45)) { x.asked = w.day; hush(70); raise(c, 'fp_need', { seat: s.id }); return; }
-    // and one who has never met you sends his compliments, once you have something on his ground worth his while
-    if (!x.met && !d && places.length && m.p.rank !== 'associate' && s.payroll[m.o.id] === undefined && s.crusade?.against !== m.o.id && rng.chance(0.1 + places.length * 0.05)) { x.met = true; hush(60); raise(c, 'fp_terms', { seat: s.id }); return; }
-    // the outfit had him already, by an envelope that somebody else arranged: now there is a man to deal with
-    if (m.top && !d && s.payroll[m.o.id] !== undefined) {
-      const t = termsFor(w, s, m.o);
-      x.deal = { outfit: m.o.id, since: w.day, pay: s.payroll[m.o.id], trust: 42, rules: t.rules.filter((r) => r !== 'season'), strikes: 0, gave: w.day };
-      x.met = true;
-    }
+    if (!h || h.houseId === w.player.houseId || dealOf(w, s) || s.payroll[m.o.id] === undefined) continue;
+    x.deal = { outfit: m.o.id, since: w.day, pay: s.payroll[m.o.id], trust: 42, rules: termsFor(w, s, m.o).rules.filter((r) => r !== 'season'), strikes: 0, gave: w.day };
+    x.met = true;
   }
-  if ((f.whisper ?? 0) >= 34 && m.p.rank !== 'boss' && rng.chance(0.3)) { hush(60); raise(c, 'fp_whisper', {}); return; }
   if (f.whisper) f.whisper = Math.max(0, f.whisper - 1.4);
 }
+/** The captains who have a reason to come and see the player, for the Director to choose from. */
+export const CAPTAIN_CALLS = new Caller('the captains', {
+  offers: (c) => {
+    const { w, rng } = c, m = mine(w), out: Offer[] = [];
+    if (!m || !handles(w) || (w.player.cool?.force ?? 0) > w.day) return out;
+    const hush = (days: number) => { (w.player.cool ??= {}).force = w.day + days; };
+    for (const { s, places } of groundOf(w, m)) {
+      const x = preOf(w, s), h = holderOf(w, s);
+      if (!h || h.houseId === w.player.houseId) continue;
+      const d = dealOf(w, s), friend = d ? d.trust : trustIn(w, h);
+      // a captain who is on terms, and short of an arrest, asks before he goes looking
+      if (x.need >= 58 && (d || friend >= 45 || owes(w, h) || youOwe(w, h)) && w.day - (x.asked ?? -999) > 230 && sideOf(h) !== 'school' && rng.chance(0.5)) out.push({ kind: 'fp_need', with: { seat: s.id }, weight: 2, taken: () => { x.asked = w.day; hush(70); } });
+      // and one who has never met you sends his compliments, once you have something on his ground worth his while
+      else if (!x.met && !d && places.length && m.p.rank !== 'associate' && s.payroll[m.o.id] === undefined && s.crusade?.against !== m.o.id && rng.chance(0.12 + places.length * 0.055)) out.push({ kind: 'fp_terms', with: { seat: s.id }, taken: () => { x.met = true; hush(60); } });
+    }
+    if ((forceOf(w).whisper ?? 0) >= 34 && m.p.rank !== 'boss' && rng.chance(0.33)) out.push({ kind: 'fp_whisper', taken: () => hush(60) });
+    return out;
+  },
+});
 
 /** A policeman was hurt. It is felt in one house: harder months, and a captain who takes it personally. */
 export function felt(c: Ctx, s: Seat | undefined, oid: number | null, n: number) {

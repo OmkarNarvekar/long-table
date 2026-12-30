@@ -1,6 +1,7 @@
 // What the street calls him. Every month what he is and what he has done pull at a few lines (love, fear, money and the rest), the
 // kind of man that fits best becomes his name, and each kind has something waiting for it. Also the road for the ones who reach:
 // the car that pulls up, the dinner, and the rules the winner writes for the whole city.
+import { Caller, type Offer } from '../directors/caller';
 import { YEAR } from '../calendar';
 import { murder } from '../acts';
 import { crewMen } from '../crews';
@@ -50,10 +51,16 @@ export function nameMonthly(c: Ctx) {
     nameHooks.raise?.(c, 'cn_name', { t: top.k, n, was: was ?? '' });
     return;
   }
-  if (isInside(w, pl) || w.pending.length > 3) return;
-  if (k.type && w.day - (k.typeSince ?? 0) > 2.5 * YEAR && w.day - (k.fell?.[k.type] ?? -99999) > 12 * YEAR && rng.chance(0.03)) { (k.fell ??= {})[k.type] = w.day; nameHooks.raise?.(c, 'cn_fall', { t: k.type }); return; }
-  road(c);
 }
+/** What his name brings to the door, for the Director to choose from. */
+export const NAME_CALLS = new Caller('his name on the street', {
+  offers: (c) => {
+    const { w, rng } = c, k = cornerOf(w), pl = me(w), t = k.type;
+    if (!isAlive(pl) || w.player.auto || k.char !== pl.id || isInside(w, pl)) return [];
+    if (t && w.day - (k.typeSince ?? 0) > 2.5 * YEAR && w.day - (k.fell?.[t] ?? -99999) > 12 * YEAR && rng.chance(0.035)) return [{ kind: 'cn_fall', with: { t }, taken: () => { (k.fell ??= {})[t] = w.day; } }];
+    return road(c);
+  },
+});
 /** The name passes to whoever comes next: half of what people felt, and what they expect of him. */
 function heirs(c: Ctx) {
   const { w } = c, k = cornerOf(w), was = P(w, k.char), pl = me(w), t = k.type;
@@ -69,16 +76,17 @@ export function epitaph(w: World, p: Person): string { const k = w.player.corner
 // ---------------------------------------------------------------- the road
 
 /** Too much, too soon, and somebody above him has begun to count. */
-function road(c: Ctx) {
+function road(c: Ctx): Offer[] {
   const { w, rng } = c, k = cornerOf(w), pl = me(w), o = myOutfit(w), a = k.axis, r = (k.road ??= {});
-  if (!o || age(w, pl) < 21) return;
+  if (!o || age(w, pl) < 21) return [];
   const boss = P(w, o.boss), top = o.boss === pl.id;
-  if (top) { if (r.rules === undefined && !(w.rules ?? []).some((x) => x.by === pl.id) && ruler(w) && rng.chance(0.12)) { r.rules = w.day; nameHooks.raise?.(c, 'cn_rules', {}); } return; }
-  if (!isAlive(boss) || boss.houseId === pl.houseId) return;
+  if (top) { if (r.rules === undefined && !(w.rules ?? []).some((x) => x.by === pl.id) && ruler(w) && rng.chance(0.13)) return [{ kind: 'cn_rules', taken: () => { r.rules = w.day; } }]; return []; }
+  if (!isAlive(boss) || boss.houseId === pl.houseId) return [];
   const tall = (a.reach ?? 0) + (a.self ?? 0) * 0.7 + (a.money ?? 0) * 0.5 + k.env.sus * 0.6;
-  if (r.ride === undefined && tall > 95 && w.day - k.since > 3 * YEAR && rng.chance(0.04)) { r.ride = w.day; nameHooks.raise?.(c, 'cn_ride', {}); return; }
+  if (r.ride === undefined && tall > 95 && w.day - k.since > 3 * YEAR && rng.chance(0.045)) return [{ kind: 'cn_ride', matters: 0.9, taken: () => { r.ride = w.day; } }];
   const ready = pl.rank !== 'associate' && (k.partners.length > 0 || (a.friends ?? 0) > 45) && (a.reach ?? 0) > 34 && pl.standing >= 30;
-  if (ready && w.day - (r.dinner ?? -99999) > 9 * YEAR && w.day - k.since > 5 * YEAR && w.day - (r.ride ?? -99999) > 200 && !isInside(w, boss) && rng.chance(0.03)) { r.dinner = w.day; nameHooks.raise?.(c, 'cn_dinner', { boss: boss.id }); }
+  if (ready && w.day - (r.dinner ?? -99999) > 9 * YEAR && w.day - k.since > 5 * YEAR && w.day - (r.ride ?? -99999) > 200 && !isInside(w, boss) && rng.chance(0.035)) return [{ kind: 'cn_dinner', with: { boss: boss.id }, matters: 0.9, taken: () => { r.dinner = w.day; } }];
+  return [];
 }
 /** Does his word go further than anybody else's? */
 export const ruler = (w: World): boolean => { const o = myOutfit(w); return !!o && o.boss === me(w).id && liveOutfits(w).every((x) => x.id === o.id || outfitStrength(w, x) <= outfitStrength(w, o) * 1.05); };

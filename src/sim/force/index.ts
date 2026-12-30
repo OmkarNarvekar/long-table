@@ -1,7 +1,7 @@
 // The Department's month, and its wiring. What is in this folder is listed at the top of kit.ts.
 import type { Ctx } from '../world';
 import { has, isAlive } from '../world';
-import { raise } from '../events';
+import { Caller } from '../directors/caller';
 import { casesAgainst } from '../law';
 import { endWord, openWords } from '../talk/word';
 import { WORDS } from '../talk/kit';
@@ -27,7 +27,7 @@ export function forceMonthly(c: Ctx, month: number) {
   if (month % 3 === 1) othersMove(c);
   promised(c);
   hurtMen(c);
-  smell(c);
+  warned(c);
 }
 
 /** There is somebody on every side of the argument, two desks at the least. They come from the men nobody could place. */
@@ -68,17 +68,21 @@ function promised(c: Ctx) {
 }
 
 /** Nobody can keep a file secret from the butcher. Three months in, the player hears that somebody has been asking. */
-function smell(c: Ctx) {
-  const { w, rng } = c, m = mine(w);
-  if (!m || w.pending.length > 1) return;
-  // a friend downtown who hears his name said (threads/file.ts and blue.ts) does not wait for the butcher
-  const saint = (w.player.cool?.fsaint ?? 0) > w.day;
-  const inv = casesAgainst(w, m.o.id).find((v) => !v.knownBy.includes(m.o.id) && w.day - v.started >= (saint ? 0 : NOTICED) && !(w.player.cool ?? {})[`fsmell:${v.id}`]);
-  if (!inv) return;
-  if (saint) { inv.knownBy.push(m.o.id); (w.player.cool ??= {})[`fsmell:${inv.id}`] = w.day + 3000; note(w, `There is a new file on ${m.o.name}. Your friend downtown came in for coffee and told you so before the ink was dry.`); return; }
-  if (!rng.chance(0.5)) return;
-  (w.player.cool ??= {})[`fsmell:${inv.id}`] = w.day + 3000;
-  raise(c, 'fp_smell', { inv: inv.id });
+const smelled = (c: Ctx, saint: boolean) => {
+  const { w } = c, m = mine(w);
+  return m && casesAgainst(w, m.o.id).find((v) => !v.knownBy.includes(m.o.id) && w.day - v.started >= (saint ? 0 : NOTICED) && !(w.player.cool ?? {})[`fsmell:${v.id}`]);
+};
+const friendly = (c: Ctx) => (c.w.player.cool?.fsaint ?? 0) > c.w.day;
+/** A friend downtown who hears his name said (threads/file.ts and blue.ts) does not wait for the butcher. */
+function warned(c: Ctx) {
+  const { w } = c, m = mine(w), inv = friendly(c) && smelled(c, true);
+  if (!m || !inv) return;
+  inv.knownBy.push(m.o.id); (w.player.cool ??= {})[`fsmell:${inv.id}`] = w.day + 3000;
+  note(w, `There is a new file on ${m.o.name}. Your friend downtown came in for coffee and told you so before the ink was dry.`);
 }
+export const FILE_CALLS = new Caller('the files downtown', {
+  often: 0.55, alone: 0.5,
+  offers: (c) => { const { w } = c, inv = friendly(c) ? undefined : smelled(c, false); return inv ? [{ kind: 'fp_smell', with: { inv: inv.id }, matters: 0.8, taken: () => { (w.player.cool ??= {})[`fsmell:${inv.id}`] = w.day + 3000; } }] : []; },
+});
 
 export function wireForce() { wireForceLetters(); wireChair(); serviceHooks.police = quits; }

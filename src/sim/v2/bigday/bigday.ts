@@ -55,7 +55,7 @@ function press(c: Ctx, a: Press): string {
   bumpGen(w); return said;
 }
 /** Somebody asks for one, today. */
-export function anOrder(c: Ctx): boolean { const cast = open_(c.w) ? director.office.fill(c, ORDER) : undefined; if (!cast) return false; const n = c.w.pending.length; director.bring(c, ORDER.id, cast, true); return c.w.pending.length > n; }
+export function anOrder(c: Ctx): boolean { const cast = open_(c.w) ? director.office.fill(c, ORDER) : undefined; return !!cast && director.bring(c, ORDER.id, cast, true); }
 acts('bd', {
   ask: { label: 'Look for a big order', hint: 'Put it about that you could do something out of the ordinary.', hours: 2, tip: 'Somebody wants more than the shop has ever done in one morning. If you say yes, you\'ll run it yourself, hour by hour. Once or twice a year is as much as anybody can stand.', can: (z, t) => (!shopAt(z.w, t) || z.w.player.auto ? '' : z.w.day - bigOf(z.w).last < REST ? 'They\'re still talking about the last one, and so are your feet.' : !open_(z.w) ? 'There\'s nobody to do it with.' : !heardOf(z.w) ? 'Nobody asks for that much from a place that has only just opened.' : undefined),
     run: (z) => { if (z.rng.chance(0.35 + (honestOf(z.w)!.shops[0]?.name_ ?? 30) / 160) && anOrder(z.c)) return 'You mentioned it to two people, and by the evening somebody had come to see you.'; bigOf(z.w).last = Math.max(bigOf(z.w).last, z.w.day - REST + 25); return 'You mentioned it to two people. They said that they\'d mention it.'; } },

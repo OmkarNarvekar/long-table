@@ -1,6 +1,7 @@
 // Arranging a marriage: who could be matched with whom, what the other family makes of it, what is put on the table, and
 // the months between the handshake and the church. The player speaks for his own house; the rest of the city mostly
 // marries as it likes (life.ts), except that the men at the top sometimes marry a child to a treaty.
+import type { Offer } from './directors/caller';
 import { YEAR } from './calendar';
 import { raise } from './events';
 import { liveOutfits } from './family';
@@ -11,7 +12,7 @@ import { atWar } from './ops';
 import { claimVenue } from './street';
 import { first, folk, He, he, him, his, nm } from './text';
 import type { Betrothal, MatchTerms, Outfit, Person, Venue, World } from './types';
-import { insideWhy } from './player';
+import { insideWhy } from './insidewhy';
 import { age, chron, feel, has, hatred, hoursLeft, houseMembers, isAlive, isAway, isInside, isLawman, kinLabel, nid, noHours, P, remember, spendHours, type Ctx } from './world';
 import { cap, clamp, era, liveUnions, noteUnion, outfitOfHouse, pocket, promised, speaker, topMan, treatyPair, unionBetween, unionsOf, wear } from './unions';
 
@@ -253,21 +254,19 @@ export function hold(c: Ctx, m: Betrothal, extra: number): string {
 // ---------------------------------------------------------------- when they come to you
 
 /** Somebody has a son or a daughter, and has noticed yours. */
-export function offerMatch(c: Ctx): boolean {
+export function offerMatch(c: Ctx): Offer | undefined {
   const { w, rng } = c;
   const mine = matchable(w).filter((p) => age(w, p) >= 18 && age(w, p) <= 36);
-  if (!mine.length) return false;
+  if (!mine.length) return undefined;
   const k = rng.pick(mine);
   const c1 = candidatesFor(w, k, 24).filter((o) => !((w.player.cool?.[`match:${o.houseId}`] ?? 0) > w.day)).map((o) => ({ o, g: weigh(w, k, o, NO_TERMS) })).filter((x) => x.g.score > PASS - 14);
   const pick = rng.weighted(c1, (x) => Math.max(1, x.g.score + 8));
-  if (!pick) return false;
+  if (!pick) return undefined;
   const e = elderOf(w, pick.o);
   const over = pick.g.score - PASS;
   const cash = over > 6 ? -Math.min(cashFor(w, e, Math.min(16, over)), Math.round(Math.max(0, e.wealth) * 0.3 / 50) * 50) : over < -4 ? cashFor(w, e, -over) : 0;
-  if (cash > w.people[w.player.charId].wealth * 0.6) return false;   // they have asked about him first, and know what he hasn't got
-  (w.player.cool ??= {})[`match:${pick.o.houseId}`] = w.day + 365;
-  raise(c, 'match_offer', { kid: k.id, other: pick.o.id, elder: e.id, cash });
-  return true;
+  if (cash > w.people[w.player.charId].wealth * 0.6) return undefined;   // they have asked about him first, and know what he hasn't got
+  return { kind: 'match_offer', with: { kid: k.id, other: pick.o.id, elder: e.id, cash }, taken: () => { (w.player.cool ??= {})[`match:${pick.o.houseId}`] = w.day + 365; } };
 }
 
 /** At the end of a war: a wedding, if there are two young people for it. The player is asked, not told. */

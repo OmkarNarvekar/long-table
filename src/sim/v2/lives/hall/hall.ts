@@ -3,9 +3,10 @@
 import { nm } from '../../../text';
 import { age } from '../../../world';
 import { somebody } from '../../../somebody';
-import { acts, boss, era, free, isAlive, lim, me, mine, offers, orgs, orgOf, P, pay, raise, skill, yearOf, $, type Ctx, type World, type Z } from '../../kit';
+import { acts, boss, era, free, isAlive, lim, me, mine, offers, orgs, orgOf, P, pay, skill, yearOf, $, type Ctx, type World, type Z } from '../../kit';
 import { side } from '../../honest/state';
-import { Life, pickBy, say } from '../kit';
+import type { Offer } from '../../../directors/caller';
+import { anyOf, Life, pickBy, say } from '../kit';
 import { OWNERS, TERMS, WORKS } from './data/works';
 import { alone, nowView, openStrike, press } from './strike';
 import type { HallV2, LeadV2, WorksV2 } from './types';
@@ -33,12 +34,14 @@ class Hall extends Life<'hall'> {
     for (const x of b.works) { if (x.shut) continue; x.leads = x.leads.filter((l) => isAlive(P(w, l.id))); while (x.leads.length < 5) { const l = lead(c, x, b); if (!l) break; x.leads.push(l); } if (!isAlive(P(w, x.owner))) { const kin = P(w, x.owner)!.children.map((id) => P(w, id)).find((p) => isAlive(p) && p!.sex === 'm' && age(w, p!) > 20) ?? somebody(c, { sex: 'm', age: [30, 66] }, { not: x.leads.map((l) => l.id) }); if (kin) { x.owner = kin.id; x.nature = rng.pick(['proud', 'careful', 'poor']); this.jot(w, `${nm(kin)} has got ${x.name} now.`); } }
       x.sore = lim(x.sore + (x.signed === undefined ? rng.next() * 2.4 : rng.next() * 1.3 - 0.6) + (y >= 1930 && y <= 1938 ? 0.5 : 0)); for (const l of x.leads) { l.nerve = lim(l.nerve + (50 - l.nerve) * 0.04); l.hungry = lim(l.hungry - 4); } }
     if (b.works.filter((x) => !x.shut).length < 2 + this.rung(w) && rng.chance(0.09)) { const x = works(c, b); if (x) this.jot(w, `Somebody from ${x.name} was on the stairs. "${WORKS[x.kind].sore}"`); }
-    if (w.player.auto || w.pending.length > 2 || this.since(w, 'letter') < 85) return; const go = (k: string, x: Record<string, unknown>) => { this.mark(w, 'letter'); raise(c, k, x as never); };
-    const open = b.works.filter((x) => !x.shut && x.signed === undefined && x.leads.length), hot = open.filter((x) => x.sore > 45);
-    if (hot.length && this.since(w, 'sacked') > 700 && rng.chance(0.08)) { this.mark(w, 'sacked'); const x = rng.pick(hot), l = rng.pick(x.leads); return go('v2_l_sacked', { who: l.id, n: x.n }); }
-    if (!b.friend && b.name > 20 && this.since(w, 'friend') > 2200 && rng.chance(0.05)) { const o = orgs(w, 1, 2).filter((q) => q !== mine(w) && free(w, boss(w, q))).sort((a, q) => Number(orgOf(w, q).hood === me(w).hood) - Number(orgOf(w, a).hood === me(w).hood))[0]; if (o) { this.mark(w, 'friend'); return go('v2_l_dues', { who: o.boss }); } }
-    if (b.friend && this.since(w, 'ghosts') > 900 && rng.chance(0.07)) { this.mark(w, 'ghosts'); return go('v2_l_ghosts', { who: b.friend.boss }); }
-    if (b.name > 34 && this.since(w, 'cigar') > 2000 && rng.chance(0.05)) { this.mark(w, 'cigar'); const x = rng.pick(b.works.filter((q) => !q.shut)); if (x) return go('v2_l_cigar', { who: x.owner, n: x.n }); }
+  }
+  protected calls(c: Ctx, b: HallV2): Offer[] {
+    const { w, rng } = c, out: Offer[] = [], open = b.works.filter((x) => !x.shut), hot = open.filter((x) => x.signed === undefined && x.sore > 45).flatMap((x) => x.leads.map((l) => ({ x, l })));
+    if (this.since(w, 'sacked') > 700 && rng.chance(0.09)) out.push(...anyOf(hot, ({ x, l }) => ({ kind: 'v2_l_sacked', with: { who: l.id, n: x.n }, matters: 0.7, taken: () => this.mark(w, 'sacked') })));
+    if (!b.friend && b.name > 20 && this.since(w, 'friend') > 2200 && rng.chance(0.055)) { const o = orgs(w, 1, 2).filter((q) => q !== mine(w) && free(w, boss(w, q))).sort((a, q) => Number(orgOf(w, q).hood === me(w).hood) - Number(orgOf(w, a).hood === me(w).hood))[0]; if (o) out.push({ kind: 'v2_l_dues', with: { who: o.boss! }, matters: 0.7, taken: () => this.mark(w, 'friend') }); }
+    if (b.friend && this.since(w, 'ghosts') > 900 && rng.chance(0.077)) out.push({ kind: 'v2_l_ghosts', with: { who: b.friend.boss }, matters: 0.8, taken: () => this.mark(w, 'ghosts') });
+    if (b.name > 34 && this.since(w, 'cigar') > 2000 && rng.chance(0.055)) out.push(...anyOf(open, (x) => ({ kind: 'v2_l_cigar', with: { who: x.owner, n: x.n }, taken: () => this.mark(w, 'cigar') })));
+    return out;
   }
   page(z: Z, b: HallV2) {
     const { w } = z; return {

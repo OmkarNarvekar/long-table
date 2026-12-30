@@ -5,6 +5,7 @@ import type { ActionView } from './viewtypes';
 import { chron, feel, hoursFor, isAlive, isInside, noHours, P, spendHours, type Ctx } from './world';
 import { executeScheme } from './schemes';
 import { approachActions, axFor, familyActions, runApproach, runFamily } from './approaches';
+import { insideWhy } from './insidewhy';
 import './approaches2';   // more verbs, added to the list in approaches.ts
 import './approaches3';   // the slice of life: at home, with the crew, between the families
 import { INSIDE_VERBS, insideName, onTheTier, REACHES_OUT } from './approachesInside';   // what a man in a cell can do
@@ -32,12 +33,6 @@ export const discountFor = (w: World, pl: Person, t: Person) => (freeEvening(w, 
 
 const BUSINESS = new Set(['order_hit', 'propose_made']);
 const FAMILY = (k: string) => k === 'mentor' || k === 'propose' || k === 'vendetta' || k === 'job_with' || k.startsWith('match:');
-
-/** Why most of the dossier is closed to a man who is locked up, or away. */
-export function insideWhy(w: World, pl: Person): string {
-  if (pl.inside) return `You are in ${insideName(pl.inside.prison)}. From a cell a man can write, send a parcel and call in what he is owed, and that is all. The rest waits until he is out.`;
-  return 'You are away. It will wait until you are home.';
-}
 
 /** Whether a man who is locked up can do this, to this person: his own verbs, and the few that reach through a wall. */
 function allowedInside(w: World, pl: Person, t: Person, key: string): boolean {

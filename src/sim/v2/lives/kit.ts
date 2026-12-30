@@ -5,6 +5,8 @@ import { makePerson, pickFirst, type NewGameOpts } from '../../gen';
 import { beginLife } from '../../paths';
 import { Live, type LiveDef } from '../../cards/live';
 import type { Stage } from '../../cards/stage';
+import type { Cast } from '../../director';
+import type { Offer } from '../../directors/caller';
 import type { Skills } from '../../types';
 import { age, bumpGen } from '../../world';
 import { He, he, him, his, nm } from '../../text';
@@ -30,6 +32,10 @@ export abstract class Life<K extends LifeKey = LifeKey> {
   abstract open(c: Ctx, b: Of<K>): void;
   abstract month(c: Ctx, b: Of<K>): void;
   daily?(c: Ctx, b: Of<K>): void;
+  /** Who might come to him this month, and about what. Each life says what it has, and the Director chooses. */
+  protected calls(_c: Ctx, _b: Of<K>): Offer[] { return []; }
+  /** How many days there are between one of those and the next. */
+  protected readonly gap: number = 85;
   /** The page, and whatever is going on now, hour by hour. */
   abstract page(z: Z, b: Of<K>): object;
   abstract now(z: Z, b: Of<K>): object | null;
@@ -70,6 +76,11 @@ export abstract class Life<K extends LifeKey = LifeKey> {
     for (const q of kin) { q.mother = mother.id; mother.children.push(q.id); }
     bumpGen(w); v2(w).start = this.path; gameOf(w).quiet = w.day + 1; this.open(c, this.set(w)); raise(c, `v2_l_${this.key}`, {}, true);
   }
+  /** The same, for whoever asks: only while he lives like this, and is about, and hasn't just had one. */
+  offered(c: Ctx): Offer[] {
+    const { w } = c, b = this.of(w); if (!b || !this.holds(w) || !free(w, me(w)) || this.since(w, 'letter') < this.gap) return [];
+    return this.calls(c, b).map((o) => ({ ...o, taken: (x) => { this.mark(w, 'letter'); o.taken?.(x); } }));
+  }
   tick(c: Ctx) {
     const { w } = c, b = this.of(w); if (!b) return;
     if (b.who !== w.player.charId) return; if (this.busy(b) && (w.player.auto || !free(w, me(w)))) this.alone(c, b); if (!this.busy(b) && free(w, me(w))) this.daily?.(c, b);
@@ -84,8 +95,12 @@ export abstract class Life<K extends LifeKey = LifeKey> {
 export class OfALife<K extends LifeKey, M> extends Live<{ b: Of<K>; m: M }> {
   constructor(id: string, private readonly life: Life<K>, def: LiveDef<{ b: Of<K>; m: M }>, private readonly find: (s: Stage, b: Of<K>) => M | undefined) { super(id, { waits: null, ...def }); }
   protected matter(s: Stage) { const b = this.life.of(s.w), m = b && this.life.holds(s.w) ? this.find(s, b) : undefined; return b && m !== undefined ? { b, m } : undefined; }
+  /** Nobody comes about something that is over already. */
+  still(c: Ctx, x: Cast) { return super.still(c, x) && this.matter(this.stage(c, x)) !== undefined; }
 }
 export const living = (w: World, id: unknown): Person | undefined => { const p = P(w, Number(id)); return isAlive(p) ? p : undefined; };
+/** The same thing, about any one of these: together they weigh what one would. */
+export const anyOf = <T,>(xs: readonly T[], f: (x: T) => Offer): Offer[] => xs.map((x) => { const o = f(x); return { ...o, weight: (o.weight ?? 1) / xs.length }; });
 /** The nth of some lines for this person, so that he always says the same one. */
 export const pickBy = <T,>(xs: readonly T[], n: number): T => xs[Math.abs(Math.round(n)) % xs.length];
 /** Words about somebody: {he}, {him}, {his}, {wife} and whatever else is handed over. */

@@ -1,7 +1,8 @@
 // The letters about the people who stand at the player's posts (connected.ts): somebody has laid a hand on one of them, one of them
 // has been taken in a raid, one owes money or has been at the till, one would like to come in properly, and a man of the crew who
 // has stood in another man's place for long enough. Registered at startup (see wire.ts).
-import { connAt, connHooks, connOf, dropMan, type Stand, stoodLong } from './connected';
+import { Caller, type Offer } from './directors/caller';
+import { connAt, connOf, openAndHis, pitOf, dropMan, type Stand, stoodLong } from './connected';
 import { POSTS } from './data/houses';
 import { raise } from './events';
 import { mayRun, mindBar } from './ground';
@@ -90,34 +91,33 @@ const TROUBLES: Record<string, Trouble> = {
 };
 export const TROUBLE_KEYS = Object.keys(TROUBLES);
 
-function monthly(c: Ctx, live: Venue[]) {
-  const { w, rng } = c, cool = (w.player.cool ??= {});
-  if (w.pending.length >= 2) return;
+/** What the people he knows have to say to him, for the Director to choose from: the worst of it first. */
+function offers(c: Ctx): Offer[] {
+  const { w, rng } = c, cool = (w.player.cool ??= {}), own = openAndHis(w), live = w.player.auto ? [] : w.venues.filter((v) => own.includes(v) || pitOf(w, v));
+  if (!live.length) return [];
   const men = live.flatMap((v) => connAt(w, v).map((x) => ({ v, ...x })));
   // somebody has had a go at one of them
-  if ((cool.conn_touched ?? 0) <= w.day) for (const { v, p } of men) {
-    const by = hurtBy(w, p);
-    if (by) { cool.conn_touched = w.day + 60; raise(c, 'conn_touched', { venue: v.id, man: p.id, by: by.id }); return; }
-  }
-  if ((cool.conn_touched ?? 0) <= w.day && men.length && rng.chance(Math.min(0.06, men.length * 0.012))) {
-    const { v, p } = rng.pick(men), by = stranger(c, v);
-    if (by) { scuffle(c, by, p, false); cool.conn_touched = w.day + 200; raise(c, 'conn_touched', { venue: v.id, man: p.id, by: by.id }); return; }
+  if ((cool.conn_touched ?? 0) <= w.day) {
+    for (const { v, p } of men) {
+      const by = hurtBy(w, p);
+      if (by) return [{ kind: 'conn_touched', with: { venue: v.id, man: p.id, by: by.id }, matters: 0.8, taken: () => { cool.conn_touched = w.day + 60; } }];
+    }
+    if (men.length && rng.chance(Math.min(0.06, men.length * 0.012))) {
+      const { v, p } = rng.pick(men), by = stranger(c, v);
+      if (by) return [{ kind: 'conn_touched', with: { venue: v.id, man: p.id, by: by.id }, matters: 0.8, taken: () => { scuffle(c, by, p, false); cool.conn_touched = w.day + 200; } }];
+    }
   }
   // a man of the crew who has stood there long enough
   for (const v of live) for (const k of POSTS) {
     const p = P(w, v.book?.posts[k]);
-    if (!p || p.conn || !isAlive(p) || (cool[`post:${p.id}`] ?? 0) > w.day || !stoodLong(w, p)) continue;
-    cool[`post:${p.id}`] = w.day + 240;
-    raise(c, 'post_restless', { venue: v.id, man: p.id });
-    return;
+    if (p && !p.conn && isAlive(p) && (cool[`post:${p.id}`] ?? 0) <= w.day && stoodLong(w, p)) return [{ kind: 'post_restless', with: { venue: v.id, man: p.id }, taken: () => { cool[`post:${p.id}`] = w.day + 240; } }];
   }
-  if ((cool.conn_trouble ?? 0) > w.day || !rng.chance(0.08 + men.length * 0.01)) return;
-  const list = men.flatMap(({ v, p }) => TROUBLE_KEYS.filter((m) => (cool[`${m}:${p.id}`] ?? 0) <= w.day && TROUBLES[m].when(c, v, p)).map((m) => ({ v, p, m })));
-  if (!list.length) return;
-  const x = rng.pick(list);
-  cool.conn_trouble = w.day + 150; cool[`${x.m}:${x.p.id}`] = w.day + 4 * YEAR;
-  raise(c, 'conn_trouble', { venue: x.v.id, man: x.p.id, m: x.m });
+  if ((cool.conn_trouble ?? 0) > w.day || !rng.chance(0.09 + men.length * 0.011)) return [];
+  return men.flatMap(({ v, p }) => TROUBLE_KEYS.filter((m) => (cool[`${m}:${p.id}`] ?? 0) <= w.day && TROUBLES[m].when(c, v, p)).map((m) => ({
+    kind: 'conn_trouble', with: { venue: v.id, man: p.id, m }, taken: () => { cool.conn_trouble = w.day + 150; cool[`${m}:${p.id}`] = w.day + 4 * YEAR; },
+  })));
 }
+export const CONN_CALLS = new Caller('the people he knows', { offers });
 
 /** The morning after the law has been through a place. */
 function raided(c: Ctx, v: Venue) {
@@ -133,5 +133,5 @@ function raided(c: Ctx, v: Venue) {
 }
 
 export function wireConnected() {
-  connHooks.monthly = monthly; onRaid(raided);
+  onRaid(raided);
 }

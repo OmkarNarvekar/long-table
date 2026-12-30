@@ -1,6 +1,8 @@
 // Letters that open in the middle of the screen: complications in the middle of a job, word from a deniable, the
 // moment an evening turns, a christening, a neighbour at the door, the priest. Registered with the event system at
 // startup (see wire.ts).
+import { dateOf } from './calendar';
+import { Caller, type Offer } from './directors/caller';
 import type { Person, World } from './types';
 import { age, isAlive, isInside, P, type Ctx } from './world';
 import { seatsOf } from './seats';
@@ -16,21 +18,21 @@ function pastorOf(w: World, p: Person): Person | undefined {
 }
 
 /** Monthly: a neighbour at the door, the priest after Mass. Only for a player at home. */
-export function lifeLettersMonthly(c: Ctx, month: number) {
-  const { w, rng } = c;
-  if (w.player.auto) return;
-  const p = me(c);
-  if (!p || !isAlive(p) || isInside(w, p) || age(w, p) < 18) return;
-  // a long quiet: the small letters of a life come through, and after a season of nothing, one of them surely does
-  const lull = lullOf(w);
-  if (rng.chance((0.08 + Math.min(0.08, p.standing / 600)) * lull)) { const t = knock(c); if (t) askPlayer(c, t); }
-  const holy = month === 2 || month === 3 || month === 7 || month === 11;
-  if (rng.chance((holy ? 0.09 : 0.03) * lull) && p.wealth >= 50) {
-    const fr = pastorOf(w, p), flock = CATHOLIC.has(p.heritage), crimes = p.kills > 0 || p.rep.menace > 30;
-    if (!fr || (!flock && p.standing < 20)) return;   // he calls on his own people, and on anybody the whole street has heard of
-    const kind = flock && crimes && rng.chance(0.3) ? 'confession' : month === 7 || month === 8 || rng.chance(0.5) ? 'feast' : 'church';
-    if (kind !== 'church' || !churchAsks(c, fr)) raise(c, 'priest_visit', { kind: kind === 'church' ? 'feast' : kind, who: fr.id });
-  }
-}
-import { raise } from './events';
-import { askPlayer, churchAsks, knock, lullOf } from './troubles';
+export const DOOR_CALLS = new Caller('somebody at the door', {
+  offers: (c) => {
+    const { w, rng } = c, p = me(c), out: Offer[] = [];
+    if (!p || !isAlive(p) || isInside(w, p) || age(w, p) < 18) return out;
+    // a long quiet: the small letters of a life come through, and after a season of nothing, one of them surely does
+    const lull = lullOf(w), month = dateOf(w.day).m;
+    if (rng.chance((0.09 + Math.min(0.09, p.standing / 550)) * lull)) { const t = knock(c), x = t && asking(c, t); if (x) out.push(x); }
+    const holy = month === 2 || month === 3 || month === 7 || month === 11;
+    if (rng.chance((holy ? 0.1 : 0.035) * lull) && p.wealth >= 50) {
+      const fr = pastorOf(w, p), flock = CATHOLIC.has(p.heritage), crimes = p.kills > 0 || p.rep.menace > 30;
+      if (!fr || (!flock && p.standing < 20)) return out;   // he calls on his own people, and on anybody the whole street has heard of
+      const kind = flock && crimes && rng.chance(0.3) ? 'confession' : month === 7 || month === 8 || rng.chance(0.5) ? 'feast' : 'church';
+      out.push((kind === 'church' ? churchAsks(c, fr) : undefined) ?? { kind: 'priest_visit', with: { kind: kind === 'church' ? 'feast' : kind, who: fr.id } });
+    }
+    return out;
+  },
+});
+import { asking, churchAsks, knock, lullOf } from './troubles';

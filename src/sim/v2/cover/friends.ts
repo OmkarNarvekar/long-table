@@ -1,4 +1,5 @@
 // The people themselves: how you come to know one, what a month does to them, what they ask for, and how one of them goes.
+import { Caller, type Offer } from '../../directors/caller';
 import { newHouseFor } from '../../family';
 import { makePerson } from '../../gen';
 import { Hold, Seat } from '../../types';
@@ -49,15 +50,22 @@ export function monthly(c: Ctx) {
   for (const f of x.friends) { const fix = o && holder(w, o, f.post === 'heeler' || f.post === 'ward' ? 'wards' : f.post === 'reporter' || f.post === 'editor' ? 'papers' : 'fix'); f.load = lim(f.load - 1.9 - (f.seat !== undefined ? 0.7 : 0) - (fix ? 0.8 : 0)); if (f.warm > 40) f.warm -= f.warm > 70 ? 1.6 : 0.8; if ((f.south ?? 0) && !away(w, f)) f.south = undefined; }
   // whoever has a chair because of the outfit looks the other way for all of it, every day, whether anybody asks or not
   if (o) { const vs = venuesOf(w, o), daily = Math.min(6, orgOf(w, o).noise.rackets / 14 + vs.length / 7); for (const f of x.friends) if (f.seat !== undefined && !postOf(f.post).clean) { if (f.load < 72) f.load += daily * postOf(f.post).back; const v = rng.chance(0.07) ? rng.pick(vs) : undefined; if (v) { f.did.push({ d: w.day, t: `Looked the other way about ${v.name}` }); if (f.did.length > 14) f.did.shift(); } } }
-  if (auto) { for (const f of x.friends) { if (f.load > 80 && rng.chance(0.2)) fall(c, f, 'gone'); else if (rng.chance(0.2)) f.warm = lim(f.warm + 6); } return; }
-  if (!free(w, me(w)) || w.pending.length > 2 || x.storm) return;
-  const bent = x.friends.filter((f) => f.load > 82 && !away(w, f)).sort((a, b) => b.load - a.load)[0];
-  if (bent && rng.chance(0.4) && w.day - (x.had[`bend:${bent.id}`] ?? -999) > 150) { x.had[`bend:${bent.id}`] = w.day; raise(c, 'v2_friend_bends', { who: bent.id }); return; }
-  if (w.day - (x.had.ask ?? -999) < 100 || !rng.chance(0.3)) return;
-  const f = rng.weighted(x.friends.filter((q) => !away(w, q) && q.warm > 22 && w.day - (q.asked ?? -999) > 420 && w.day - q.since > 120), (q) => 1 + q.load / 30 + q.did.length); if (!f) return;
-  const a = rng.weighted(ASKS_C.filter((q) => (!q.posts || q.posts.includes(f.post)) && w.day - (x.had[`a:${q.key}`] ?? -9999) > 2200 && (q.key !== 'conscience' || f.did.length > 1)), (q) => (x.had[`a:${q.key}`] === undefined ? 3 : 1)); if (!a) return;
-  x.had.ask = w.day; x.had[`a:${a.key}`] = w.day; f.asked = w.day; raise(c, 'v2_friend_asks', { who: f.id, a: a.key });
+  if (auto) for (const f of x.friends) { if (f.load > 80 && rng.chance(0.2)) fall(c, f, 'gone'); else if (rng.chance(0.2)) f.warm = lim(f.warm + 6); }
 }
+/** The one who can't carry any more, and whatever the others would like in return, for the Director to choose from. */
+export const FRIEND_CALLS = new Caller('the people under your umbrella', {
+  offers: (c) => {
+    const { w, rng } = c, x = w.v2?.cover, out: Offer[] = []; if (!x || x.storm || !free(w, me(w))) return out; const here = x.friends.filter((f) => !away(w, f));
+    const bent = here.filter((f) => f.load > 82).sort((a, b) => b.load - a.load)[0];
+    if (bent && rng.chance(0.44) && w.day - (x.had[`bend:${bent.id}`] ?? -999) > 150) out.push({ kind: 'v2_friend_bends', with: { who: bent.id }, weight: 60, matters: 0.8, taken: () => { x.had[`bend:${bent.id}`] = w.day; } });
+    if (w.day - (x.had.ask ?? -999) < 100 || !rng.chance(0.33)) return out;
+    for (const f of here) if (f.warm > 22 && w.day - (f.asked ?? -999) > 420 && w.day - f.since > 120) {
+      const a = rng.weighted(ASKS_C.filter((q) => (!q.posts || q.posts.includes(f.post)) && w.day - (x.had[`a:${q.key}`] ?? -9999) > 2200 && (q.key !== 'conscience' || f.did.length > 1)), (q) => (x.had[`a:${q.key}`] === undefined ? 3 : 1));
+      if (a) out.push({ kind: 'v2_friend_asks', with: { who: f.id, a: a.key }, weight: 1 + f.load / 30 + f.did.length, taken: () => { x.had.ask = w.day; x.had[`a:${a.key}`] = w.day; f.asked = w.day; } });
+    }
+    return out;
+  },
+});
 
 // ---------------------------------------------------------------- what can be pressed
 

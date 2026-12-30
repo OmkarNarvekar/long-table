@@ -6,13 +6,16 @@ import { groundOf, liveDef, makeJob, placeFit } from '../jobs';
 import { He, he, nm } from '../text';
 import { remember } from '../world';
 import type { Job, Outfit } from '../types';
+import { Caller, type Offer } from '../directors/caller';
+import { director } from '../director';
+import { heard, unheard } from '../again';
 import { ASKED_WELL, CALLED, PASSED, READ, ROTTEN, SOUND } from './data/regard';
 import { NIGHT } from './data/craft';
 import { craftOf, hardness, kindOf } from './craft';
 import { jobMade, work } from './heard';
 import { setTier } from './gangs';
 import type { NightKind, Rate } from './types';
-import { acts, anew, big, boss, cred, era, free, isAlive, isInside, leads, lim, me, members, mine, offers, orgOf, orgs, P, raise, skill, teach, tell, v2, type Ctx, type Part, type Person, type World, type Z } from './kit';
+import { acts, anew, boss, cred, era, free, isAlive, leads, lim, me, members, mine, offers, orgOf, orgs, P, skill, teach, tell, v2, type Ctx, type Part, type Person, type World, type Z } from './kit';
 
 export const rates = (w: World): Rate[] => (work(w).rates ??= []);
 /** How far his opinion goes. */
@@ -57,11 +60,21 @@ export function read(c: Ctx, job: Job, o: { came: boolean; clean: boolean; noise
 const X = (x: Record<string, unknown>, k: string) => Number(x[k]);
 const wants = (w: World, line: NightKind, hood: number) => JOBS.filter((d) => !d.war && !d.months && !d.narcotics && d.pay[1] >= 900 && kindOf(d) === line && hardness(d) >= 34 && liveDef(w, d, mine(w)) && placeFit(w, d, hood, mine(w)) > 0);
 export const haggles = (w: World, n: number) => lim(0.2 + n / 130 + (skill(me(w), 'presence') - 8) * 0.03, 0.08, 0.92);
-export function asking(c: Ctx, r: Rate): boolean {
-  const { w, rng } = c, p = w.people[r.who], hood = rng.pick(w.hoods.filter((h) => wants(w, r.line, h.id).length)); if (!hood) return false;
-  const def = rng.weighted(wants(w, r.line, hood.id), (d) => 1 + hardness(d) / 30); if (!def) return false; const rotten = rng.chance(0.24);
-  raise(c, 'v2_asked', { by: p.id, def: def.key, hood: hood.id, line: r.line, rotten: rotten ? 1 : 0, clue: anew(c, rotten ? 'v2:rotten' : 'v2:sound', rotten ? ROTTEN : SOUND), pay: 1.5 }); return true;
+/** What one of them would have him do, if there's anything of his kind to be done. */
+function wish(c: Ctx, r: Rate): Offer | undefined {
+  const { w, rng } = c, hood = rng.pick(w.hoods.filter((h) => wants(w, r.line, h.id).length)); if (!hood) return undefined;
+  const def = rng.weighted(wants(w, r.line, hood.id), (d) => 1 + hardness(d) / 30); if (!def) return undefined;
+  const rotten = rng.chance(0.24), key = rotten ? 'v2:rotten' : 'v2:sound', clues = rotten ? ROTTEN : SOUND, clue = unheard(c, key, clues);
+  return { kind: 'v2_asked', with: { by: r.who, def: def.key, hood: hood.id, line: r.line, rotten: rotten ? 1 : 0, clue, pay: 1.5 }, matters: 0.7, taken: () => { work(w).asked = w.day; heard(w, key, clues, clue); } };
 }
+/** One of the few, who wants something done well. The ones who go furthest ask the most. */
+export const WISH_CALLS = new Caller('the few who rate your work', {
+  offers: (c) => {
+    const { w, rng } = c, x = w.v2?.work; if (!x?.rates?.length || !free(w, me(w)) || (x.asked ?? -99) > w.day - 45) return [];
+    const r = rng.weighted(x.rates.filter((q) => q.n >= 16 && free(w, w.people[q.who])), (q) => q.n * reach(w, w.people[q.who])); if (!r || !rng.chance(lim(0.015 + regardOf(w) / 1000 + r.n / 2500, 0, 0.11))) return [];
+    const it = wish(c, r); return it ? [it] : [];
+  },
+});
 /** It goes on the list, with his name on it. */
 export function take(c: Ctx, x: Record<string, unknown>, mult: number): Job {
   const { w } = c, def = JOB[String(x.def)], j = makeJob(c, def, me(w), X(x, 'hood'), 'tip', X(x, 'by')); jobMade(c, j); (w.jobs ??= []).includes(j) || w.jobs!.push(j);
@@ -83,9 +96,7 @@ function month(c: Ctx) {
     setTier(c, us, 3); tell(c, 'Taken for something', `Nobody on your street could tell a stranger what you do. A few men who matter could, and they've begun to count you when they count. You've no corner and no sign, and they talk about ${us.name} as they talk about people who have both.\n\nYou're a street gang now, as far as they're concerned.`); return;
   }
   const top = [...x.rates].sort((a, b) => b.n - a.n)[0]; if (!top) return;
-  if (!x.called && regardOf(w) >= 30) { x.called = rng.pick(CALLED[top.line]); tell(c, 'They\'ve begun calling you something', `It came back to you by three different people, none of whom should have known the others. When the big men talk about you, they don't use your name, because hardly any of them know it. They say “${x.called}”.\n\nNobody asked you. It could have been worse. There's a crew across the river that they call the Puddings.`); return; }
-  if (isInside(w, me(w)) || (x.asked ?? -99) > w.day - 45) return;
-  const r = rng.weighted(x.rates.filter((q) => q.n >= 16 && free(w, w.people[q.who])), (q) => q.n * reach(w, w.people[q.who])); if (r && rng.chance(lim(0.1 + regardOf(w) / 160 + r.n / 400, 0, 0.6)) && big(w) && asking(c, r)) x.asked = w.day;
+  if (!x.called && regardOf(w) >= 30) { x.called = rng.pick(CALLED[top.line]); tell(c, 'They\'ve begun calling you something', `It came back to you by three different people, none of whom should have known the others. When the big men talk about you, they don't use your name, because hardly any of them know it. They say “${x.called}”.\n\nNobody asked you. It could have been worse. There's a crew across the river that they call the Puddings.`); }
 }
 
 // ------------------------------------------------------------------ the page
@@ -101,4 +112,4 @@ export function regardView(z: Z) {
     regard: regardOf(w), called: x.called, acts: offers(z, 0, 'rg.speak'),
   };
 }
-export const regard: Part = { key: 'regard', month, keep: (w) => (v2(w).work?.rates ?? []).map((r) => r.who) };
+export const regard: Part = { key: 'regard', wire: () => { director.hire(WISH_CALLS); }, month, keep: (w) => (v2(w).work?.rates ?? []).map((r) => r.who) };

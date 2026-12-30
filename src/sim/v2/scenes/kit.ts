@@ -134,7 +134,7 @@ export function tellNext(c: Ctx, r: RunV2) {
   // somebody is away, or inside: it can wait for him for a while
   if (ch && gone(ch.own) && ch.own.with!.every((k) => r.cast[k] === undefined || isAlive(s.p(k))) && w.day - r.day < 45) return;
   const to = ch && gone(ch.own) ? story.chapters[ch.own.broken ?? ''] : ch;
-  if (!to || gone(to.own)) { if (story.def.fades) w.pending.length || director.bring(c, 'v2_note', { title: 'Nothing came of it', text: story.def.fades }, true); finish(c, r, 'broken'); return; }
+  if (!to || gone(to.own)) { if (story.def.fades && director.clear(w)) director.bring(c, 'v2_note', { title: 'Nothing came of it', text: story.def.fades }, true); finish(c, r, 'broken'); return; }
   r.next = undefined; r.at = to.key;
   const cast = to.ready(c, { ...r.cast, run: r.id });
   if ((to.own.with ?? []).some((k) => cast[k] === undefined)) { finish(c, r, 'nobody for it'); return; }
@@ -150,7 +150,7 @@ export function moveOn(c: Ctx) {
     if (r.you !== me(w).id || w.player.auto) { r.due = []; finish(c, r, 'he was gone'); continue; }
     if (r.over !== undefined) { finish(c, r, r.over); continue; }
     if (r.next === undefined) { if (!w.pending.some((d) => Number(d.ctx?.run) === r.id)) finish(c, r, 'never answered'); continue; }
-    if (w.day < r.day || w.pending.length || !free(w, me(w)) || w.v2!.work?.outing || w.v2!.small?.night || w.v2!.court?.open) continue;
+    if (w.day < r.day || !director.clear(w) || !free(w, me(w)) || w.v2!.work?.outing || w.v2!.small?.night || w.v2!.court?.open) continue;
     tellNext(c, r);
   }
 }

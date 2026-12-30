@@ -74,7 +74,7 @@ export abstract class SubDirector {
   /** Its scenes, and whoever answers in the player's place in its part of the game. Asked for once, when it is hired. */
   scenes(): Scene[] { return []; }
   standIns(): StandIn[] { return []; }
-  /** Has it anything to offer this month? */
+  /** Has it anything to offer this month? It is asked once a month, so this is the place for its dice. */
   ready(_c: Ctx): boolean { return false; }
   pitches(_c: Ctx): Pitch[] { return []; }
   /** What it has that is on its way, and could come sooner or later. */
@@ -83,6 +83,8 @@ export abstract class SubDirector {
   cast?(c: Ctx, p: Pitch): Cast | undefined;
   /** Its pitch was taken. */
   chosen(_c: Ctx, _p: Pitch): void {}
+  /** Nobody is playing. What would have come up this month comes up all the same, and settles itself. */
+  alone(_c: Ctx): void {}
   /** Somebody has called something out. An answer, if it has one. */
   hears(_c: Ctx, _word: Word): Cast | undefined { return undefined; }
 }
