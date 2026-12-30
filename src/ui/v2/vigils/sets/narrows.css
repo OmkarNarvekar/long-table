@@ -16,9 +16,7 @@
 .nw-set .glare circle { fill: var(--pic-white); opacity: .5; } .nw-set .glare path { stroke: var(--pic-stone); stroke-width: 3; opacity: .5; }
 /* whoever is being talked to stands up over the bow, or there's nothing of them but a hat */
 .nw-set .stg-met { bottom: 35%; height: 56%; }
-/* three long gauges: a row to themselves, and on a phone each says its own under its name */
-.vg-narrows .vg-gauges { flex-basis: 100%; }
-@media (max-width: 760px) { .nw-set .stg-met { bottom: 43%; } .vg-narrows .vg-gauges .stg-bar { flex-direction: column; align-items: flex-start; gap: 0; white-space: nowrap; line-height: 1.2; } .vg-narrows .vg-gauges .stg-bar .tr { display: none; } .vg-narrows .vg-gauges .stg-bar .wd { font-size: var(--f1); } }
+@media (max-width: 760px) { .nw-set .stg-met { bottom: 43%; } }
 @keyframes nw-swell { from { transform: translateX(-14px); } to { transform: translateX(16px); } }
 @keyframes nw-round { from { transform: rotate(-16deg) scaleX(var(--near)); } to { transform: rotate(13deg) scaleX(var(--near)); } }
 @keyframes nw-rock { from { transform: rotate(-1.3deg) translateY(-3px); } to { transform: rotate(1.3deg) translateY(6px); } }
