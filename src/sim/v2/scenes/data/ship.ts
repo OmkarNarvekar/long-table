@@ -13,7 +13,7 @@ import { era, mine } from '../../kit';
 import { FAMILY, lostAtSea, NARROWS } from '../../vigils/data/narrows';
 import { Opens } from '../../vigils/kit';
 import { by, sum } from '../cast';
-import { Marks, said, Says, Story, Then } from '../kit';
+import { Marks, Says, Story, Then } from '../kit';
 import { Dies, Noise, Talk } from '../results';
 
 const { brother: _dead, pilot: _pilot, keeper: _keeper, sender: _sender, came: _came, crew: _crew, ...night } = NARROWS.def.cast!;
@@ -39,7 +39,7 @@ export const SHIP = new Story('v2_ship', {
     days: new NotePart(({ w }, so) => Math.max(330, w.day - (w.people[Number(so.brother)]?.died ?? w.day - 366))),
   },
   doors: {
-    ship: (s) => (said('boot:tooth')(s) ? 'polite' : 'pier'),
+    ship: (s) => (s.x.came === 'theirs' ? 'polite' : 'pier'),
     // it was asked in the boat, and answered, or it's still to come
     after: (s) => (s.x.told === 'sender' ? 'fishing' : s.x.told === 'me' ? 'two' : s.x.told === 'cold' || s.x.cold === 'said' ? 'cold' : s.x.told === 'lied' ? 'log' : 'asks'),
     end: (s) => (s.x.fate === 'aboard' && s.there('rival') ? 'key' : 'fog'),
@@ -129,7 +129,7 @@ export const SHIP = new Story('v2_ship', {
       words: `It's twenty to six in the morning, and it's blowing, and you're a mile out in {pilot.first}'s boat with your collar up. Past the wreck {pilot.he} turns the engine off, and she comes round broadside, and lies there, and rolls. {pilot.He} gives you a sandwich. It's fish.\n\n"What's it like?" {pilot.he} says.\n\nYou'd told {pilot.him} that it was you. {pilot.He} has had time to think about that. {brother.first} did the voice for them at the door, that night, and he was very good at voices.`,
       answers: {
         lop: { say: `"There's a lop on it. It's getting up."`, hint: `It's what it's like.`, does: [new Bond('pilot', 'v2_ship_lop', 18), new Marks('stood', 'yes'), new Owes('sender', 'v2_ship_stood', 30), new Marks('sundays', 'yes'), new Then('end', [40, 80])], ends: `"Yes," says {pilot.first}. {pilot.He} finishes the crust. "You don't do it like he did it, though. You never said that in your life." {pilot.He} starts the engine. When you get to the {keeper.last} kitchen there's somebody on the step in front of you, with a hat in one hand and a cake in the other. {sender.first} had heard what you'd said.` },
-        calm: { say: `"Flat calm."`, hint: `You'd have to say it well, with that going on behind you.`, why: 'Your cunning, and what you\'ve listened to.', goes: [
+        calm: { say: `"Flat calm."`, hint: `You'd have to say it well, with that going on behind you.`, goes: [
           { odds: by('cunning', 0.2, 0.7), does: [new Marks('stood', 'took'), new Wound('pilot', 'v2_ship_calm', 16), new Owes('sender', 'v2_ship_stood', 34), new Then('end', [40, 80])], ends: `You do it very well. It's {sender.first} to the life. {pilot.first} looks at you with {pilot.his} mouth full, for as long as it takes to swallow. Then {pilot.he} takes you home to {keeper.first}, and you say it again there, in the doorway. Nobody shouts. You're asked whether you've had your breakfast.` },
           { does: [new Marks('stood', 'yes'), new Marks('told', 'sender'), new Marks('went', 'knowing'), new Then('fits', [2, 3])], ends: `"No," says {pilot.first}. "It goes up at the end." {pilot.He} says it for you, the way that {brother.first} did it at the door, and {sender.first} is sitting there in the boat with an umbrella. "It's {sender.him}, isn't it?" says {pilot.first}. The sandwich has gone in the sea.` },
         ] },
