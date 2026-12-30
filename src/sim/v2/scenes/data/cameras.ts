@@ -6,9 +6,10 @@
 import '../../../cards/family/card';
 import { Block, Bond, Dread, Esteem, Gain, Heat, HoodHeat, Learns, Marker, Name, Rises, Slight, Standing, Works, Wound, Written } from '../../../cards/results';
 import type { Stage } from '../../../cards/stage';
+import type { Cast } from '../../../director';
 import { SumPart } from '../../../directors/parts';
-import { era } from '../../kit';
-import { comeFrom, HEARING } from '../../vigils/data/cameras';
+import { era, type Ctx } from '../../kit';
+import { comeFrom, HEARING, owed } from '../../vigils/data/cameras';
 import { Opens } from '../../vigils/kit';
 import { by, sum } from '../cast';
 import { Marks, Story, Then } from '../kit';
@@ -17,6 +18,8 @@ import { Dies, Noise, Talk } from '../results';
 const DAY = [new Opens(HEARING), new Then('after', [3, 6])] as const;
 /** They leave Ohio, the pair of them, and live here from now on. */
 const moveIn = (s: Stage) => { for (const k of ['driver', 'wife']) { const p = s.p(k); if (p) { p.away = undefined; p.hood = s.you.hood; } } };
+/** Whoever has come from somewhere else for this, and whether the old man owes him something. A line can only ask for what has been settled. */
+const settles = (c: Ctx, x: Cast): Cast => ({ ...comeFrom(c, { ...x }), owes: x.owes ?? (owed(c.w, c.w.people[Number(x.oldman)]) ? 'yes' : 'no') });
 const how = (s: Stage) => String(s.x.cameras ?? '');
 
 export const CAMERAS = new Story('v2_cameras', {
@@ -31,7 +34,7 @@ export const CAMERAS = new Story('v2_cameras', {
   },
   chapters: {
     cheese: {
-      stamp: 'YOUR STREET', art: 'street', mood: 'light', size: 0.4, title: 'Sixty wheels', brings: (c, x) => comeFrom(c, { ...x }), with: ['pal'],
+      stamp: 'YOUR STREET', art: 'street', mood: 'light', size: 0.4, title: 'Sixty wheels', brings: settles, with: ['pal'],
       words: `A truck has broken down outside your door with sixty wheels of cheese in it, each of them the size of a tyre. The driver has gone to find a telephone. He's left the key, and his hat, and on the seat there's a lunch pail with {driver.first} painted on it in white.\n\n{pal.name} has been all the way round it twice. {pal.He}'s your {pal.kin}, and {pal.he} has taken {pal.his} jacket off already. "It's a shame," {pal.he} says. "It won't keep." A boy has come from {them}, to ask what you'd want for thirty.`,
       answers: {
         carry: { say: `Get it indoors before it goes off.`, hint: `Thirty for {them}, and thirty for whoever's got a knife. The driver would come back to a very light truck.`, does: [new Gain('half'), new Marks('way', 'carried'), new Noise('jobs', 4), new Then('tuesday', [50, 100])], ends: `It takes the two of you an hour and ten minutes. {them} send a hearse for theirs, because nothing else had the springs. When {driver.first} comes back from the telephone he walks round the truck, and looks in at the back, and gets out his lunch.` },
@@ -41,7 +44,7 @@ export const CAMERAS = new Story('v2_cameras', {
       },
     },
     tuesday: {
-      stamp: 'TUESDAY', art: 'paper', mood: 'light', size: 0.6, title: 'He had to eat first', with: ['marshal', 'pal'], broken: 'elsewhere', meets: ['mum', 'lawyer'],
+      stamp: 'TUESDAY', art: 'paper', mood: 'light', size: 0.6, title: 'He had to eat first', brings: settles, with: ['marshal', 'pal'], broken: 'elsewhere', meets: ['mum', 'lawyer'],
       words: [
         ['mum', `There's a United States marshal in your kitchen, and your {mum.kin} is cutting him another piece. The whole street has come out on its steps to watch him go in. "He had a paper for you," she says. "I told him that he had to eat first."\n\n{marshal.name} wipes his hands and gives it to you. It's from the Senate, and it's signed by {senator.name}. They've taken a room downtown. There'll be cameras. [green:yes? Eleven better-known people have sent letters from their doctors, and you're {you.age}, and in excellent health.|You're the name at the top of the list, and they'd like the country to have a look at you.]\n\n"It's very good," says the marshal. "What is it?"`],
         ['!mum', `There's a United States marshal on your step, with the whole street watching him from its windows. You were in the middle of some bread and cheese, and he looks at it, and you cut him a piece. He has three.\n\n{marshal.name} wipes his hands and gives you a paper. It's from the Senate, and it's signed by {senator.name}. They've taken a room downtown. There'll be cameras. They'd like to ask you some questions, about some cheese, among other matters.\n\n"It's very good," says the marshal. "What is it?"`],
@@ -69,7 +72,7 @@ export const CAMERAS = new Story('v2_cameras', {
       },
     },
     hotel: {
-      stamp: 'THE NIGHT BEFORE', art: 'telephone', mood: 'tense', size: 0.6, title: 'The soup\'s sent up', with: ['oldman'], broken: 'nobody', meets: ['kin'],
+      stamp: 'THE NIGHT BEFORE', art: 'telephone', mood: 'tense', size: 0.6, title: 'The soup\'s sent up', brings: settles, with: ['oldman'], broken: 'nobody', meets: ['kin'],
       words: [
         ['owes:yes', `They've got somebody. {pal.first} has had it from a porter. {oldman.He}'s been in a hotel by the station for nine days, with {marshal.last} on a chair outside {oldman.his} door, and {oldman.he} has the soup sent up.\n\nIt's {oldman.name}. You don't need to look {oldman.him} up, but you do. It's in your own writing, {oldyr}: {you.first} {deed}. It has never been asked for, and {oldman.he}'s never mentioned it.`],
         ['owes:no', `They've got somebody. {pal.first} has had it from a porter. There's an old {oldman.man} in a hotel by the station, with {marshal.last} on a chair outside the door, and the soup's sent up.\n\nIt's {oldman.name}, from {oldman.hood}. {oldman.He} has known who you are for years, and you've nodded to {oldman.him}. You've never once asked {oldman.him} in. They say that {oldman.he}'s very good. {oldman.He} remembers what people had on.`],
@@ -87,7 +90,7 @@ export const CAMERAS = new Story('v2_cameras', {
       answers: { go: { say: `Go to bed.`, hint: `It's at ten.`, does: [new Marks('old', 'nothing'), ...DAY], ends: `You get up twice, to see if the shirt's still on the door.` } },
     },
     stairs: {
-      stamp: 'ROOM 512', art: 'door', mood: 'dark', size: 0.7, title: 'The good spoon', with: ['oldman'], broken: 'nobody',
+      stamp: 'ROOM 512', art: 'door', mood: 'dark', size: 0.7, title: 'The good spoon', brings: settles, with: ['oldman'], broken: 'nobody',
       words: [
         ['owes:yes', `{marshal.last} is asleep on his chair with his hat over his face, and there's a rind on the floor beside him. {oldman.name} opens the door {oldman.self}. {oldman.He} pulls the other chair up to the tray, and gives you the good spoon.\n\n"I asked them if I could come," {oldman.he} says. "They've got you wrong. I'm going to tell them about {oldyr}." {oldman.He} has it written down, and {oldman.he} has been practising. It's the best thing that anybody ever did for {oldman.him}. There'd be some years in it for you.`],
         ['owes:no', `{marshal.last} is asleep on his chair with his hat over his face, and there's a rind on the floor beside him. {oldman.name} opens the door {oldman.self}, and looks behind you, to see who else has come.\n\n"All those stairs," {oldman.he} says. {oldman.He} pulls the other chair up to the tray. {oldman.He} has been in that room for nine days, talking, and nobody has asked {oldman.him} to stop. "You never came to see me before," {oldman.he} says. {oldman.He} isn't complaining about it. {oldman.He} gives you the good spoon.`],
@@ -133,7 +136,7 @@ export const CAMERAS = new Story('v2_cameras', {
       },
     },
     candle: {
-      stamp: 'A PRIVATE ROOM', art: 'table', mood: 'warm', size: 0.7, title: 'One candle', with: ['senator'], broken: 'ohio',
+      stamp: 'A PRIVATE ROOM', art: 'table', mood: 'warm', size: 0.7, title: 'One candle', brings: settles, with: ['senator'], broken: 'ohio',
       words: [
         ['cameras:quiet', `There's one candle, and two chairs, and no waiter that you can see. {senator.name} is in a jacket with no thread in the sleeve. {senator.He} has cut {senator.his} own bread.\n\n"You bored eleven million people," {senator.he} says, "and you did it on purpose. I've had letters." {senator.He} fills up your glass. "I had ten questions, and a room full of clever young people to write them. I've been thinking about it since. What should I have asked you?"`],
         ['!cameras:quiet', `There's one candle, and two chairs, and no waiter that you can see. {senator.name} is in a jacket with no thread in the sleeve. {senator.He} has cut {senator.his} own bread. "My mother rang," {senator.he} says. "She wants to know why I wasn't nicer to you."\n\nIt's the soup before {senator.he} gets to it. {senator.He} moves the candle, to see you. "I had ten questions," {senator.he} says, "and a room full of clever young people to write them. What should I have asked you?"`],
@@ -146,7 +149,7 @@ export const CAMERAS = new Story('v2_cameras', {
       },
     },
     drains: {
-      stamp: 'YOUR DOOR', art: 'door', mood: 'light', size: 0.5, title: 'The sixth inspector', with: ['senator'], broken: 'ohio',
+      stamp: 'YOUR DOOR', art: 'door', mood: 'light', size: 0.5, title: 'The sixth inspector', brings: settles, with: ['senator'], broken: 'ohio',
       words: `There's a man at your door who's come to look at the drains. Yesterday there was one for the wiring. There's been one for the scales at the corner shop, one for fire, one for rats, and one who wouldn't say. They're all very polite, and they all have a letter, and it's always the same signature: {senator.name}.\n\nThere's still a picture of {senator.him} in the window of the newsagent's, crying with laughter, with you beside {senator.him}. Somebody has drawn a cheese on it.`,
       answers: {
         lunch: { say: `Ask all six of them to lunch, on the same day.`, cost: 'half', booked: 'lunch for six inspectors', hint: `They'd have nobody to look at except each other.`, does: [new Noise('rackets', -5), new Name('cunning', 5), new Block(3), new Then('ohio', [14, 30])], ends: `The one for fire finds something wrong with the one for wiring. The one for rats has seconds. By the coffee the one who wouldn't say has said, and it's weights and measures, and they've all given each other a warning.` },
@@ -167,7 +170,7 @@ export const CAMERAS = new Story('v2_cameras', {
       },
     },
     ohio: {
-      stamp: 'BY THE SECOND POST', art: 'envelope', mood: 'plain', size: 0.8, title: 'I was ironing',
+      stamp: 'BY THE SECOND POST', art: 'envelope', mood: 'plain', size: 0.8, title: 'I was ironing', brings: settles,
       words: [
         ['driven:yes', `It's from Ohio, in pencil, on both sides. "I was ironing when you came on," it says. "I called him in from the yard. He's been at home since they let him go, and he was mending the fence again.\n\n"And then somebody said his name, and that it wasn't his fault. He stood up in our own kitchen like you do in church, and I burnt a hole in his good shirt. I'm keeping it. The firm rang him on the Monday. He starts back next week.\n\n"I don't know what sort of person you are. I've read the papers. {wife.name}." There's a parcel with it. It's a cheese.`],
         [['!driven:yes', 'way:coffee'], `It's from Ohio, in pencil, on both sides. "I was ironing when you came on," it says. "I called him in from the yard. He's at home in the daytime now. They let him go over the truck, after eleven years, and he can't get anybody to say that he wasn't in on it.\n\n"He tells everybody that you bought him a coffee. He says that you were the only one in the whole of New Harrow who sat down with him. I haven't told him. I think he may know.\n\n"I wrote to the Senators and nobody wrote back. I laughed as well, about the cheese. I wanted to say that. {wife.name}."`],
