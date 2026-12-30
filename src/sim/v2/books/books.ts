@@ -16,8 +16,8 @@ import { gameOf } from '../small';
 import { DECK, SENT, wants, type BookCard } from './data/deck';
 import { press, sit } from './evening';
 import { asked, canLie, examiner, pressForge } from './forge';
-import { clerkFor, firmsMonth, month as takings, prospect, room, take, trouble, usual } from './firms';
-import { namesMonth } from './names';
+import { clerkFor, firmsMonth, looking, month as takings, prospect, ripe, room, take, trouble, usual } from './firms';
+import { counting, namesMonth } from './names';
 import { aloneWithBooks, booksOf, clientOf, jot, keepsBooks, lies, rung, talk, trusts } from './state';
 import type { BooksV2 } from './types';
 import { booksView, eveningView, inBooks } from './view';
@@ -64,9 +64,13 @@ function daily(c: Ctx) {
   const { w } = c, b = booksOf(w); if (!b || w.player.auto || !keepsBooks(w)) return;
   if (!b.had.first && w.day - b.since >= 9 && director.clear(w) && free(w, me(w))) { b.had.first = w.day; const k = b.clients[0]; if (k) { b.had.odd = w.day; k.odd = { scheme: 'hand', since: w.day, t: '"I\'ve never sold so much, and I couldn\'t buy a hat."' }; raise(c, 'v2_b_odd', { who: k.owner, k: k.id }, true); } }
 }
-/** Whoever has something to ask of an accountant this month: the tax man with an old page, his own family, a bigger one, or a client with too much money. */
+/** Whoever has something to ask of an accountant this month: a box that doesn't add up, somebody with a new one, the tax man with an old page, his own
+ *  family, a bigger one, or a client with too much money. */
 function asking(c: Ctx): Offer[] {
   const { w, rng } = c, b = booksOf(w), p = me(w), out: Offer[] = []; if (!b || !keepsBooks(w) || !free(w, p) || inBooks(w)) return out;
+  const odd = rng.chance(0.68) ? ripe(w) : [], all = odd.reduce((a, x) => a + x.n, 0); for (const { k, n } of odd) out.push({ kind: 'v2_b_odd', with: { who: k.owner, k: k.id }, weight: (4 * n) / all, matters: 0.8, taken: () => { b.had.odd = w.day; trouble(c, k); } });
+  const box = rng.chance(looking(w) * 1.1) ? prospect(c) : undefined; if (box) out.push({ kind: 'v2_b_client', with: { ...box, who: box.owner, fee: usual(w) }, weight: 2, taken: () => { b.had.new = w.day; } });
+  const roof = counting(w); if (roof && rng.chance(roof.often)) out.push({ kind: 'v2_b_short', with: { who: roof.who, n: roof.n }, weight: 2, matters: 0.9 });
   const pages = lies(w).filter((x) => x.read === undefined && w.day - x.d > 400), eye = examiner(w);
   if (eye && pages.length && w.day - (b.had.read ?? -999) > 500 && rng.chance(Math.min(0.055, pages.length * 0.0033 * (0.5 + b.eye.doubt / 30)))) { const x = rng.pick(pages); out.push({ kind: 'v2_b_read', with: { who: eye.id, n: x.n, name: x.client, year: yearOf(x.d) }, weight: 2, matters: 0.9, taken: () => { x.read = w.day; b.had.read = w.day; } }); }
   if (b.family) { const k = clientOf(w, b.family.client); if (k && b.family.boss !== p.id && w.day - (b.had.work ?? -999) > 200 && rng.chance(0.26)) out.push({ kind: 'v2_b_work', with: { who: b.family.boss, k: k.id, more: asked(c, k, true) }, taken: () => { b.had.work = w.day; } }); }

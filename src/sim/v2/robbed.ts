@@ -3,26 +3,33 @@
 import { He, he, nm } from '../text';
 import { moveSentiment } from '../street';
 import { pickVictim } from '../jobs';
+import { Caller } from '../directors/caller';
+import { director } from '../director';
 import { CLUES, TAKEN } from './data/hunt';
 import { put } from './hunt';
 import { bestAt } from './trail';
 import { work } from './heard';
 import { tellsYou } from './day/block';
 import type { Robbed } from './types';
-import { acts, big, cap, era, free, isAlive, known, leads, lim, me, members, mine, nid, offers, orgs, P, pay, skill, tell, v2, $, type Ctx, type Outfit, type Part, type World, type Z } from './kit';
+import { acts, cap, era, free, isAlive, known, leads, lim, me, members, mine, nid, offers, orgs, P, pay, skill, tell, v2, $, type Ctx, type Outfit, type Part, type World, type Z } from './kit';
 
 const at = (z: Z): Robbed | undefined => v2(z.w).work?.robbed;
 const ear = (w: World, hood: number) => lim(0.55 + tellsYou(w, hood) + bestAt(w, 'eyes').n * 0.07 + (skill(me(w), 'cunning') - 8) * 0.02, 0.35, 0.9);
 
-export function robbedBy(c: Ctx, by?: Outfit) {
-  const { w, rng } = c, o = mine(w); if (!o?.turf.length) return;
-  const hood = rng.pick(o.turf), near = orgs(w, 2, 3, 4).filter((q) => q !== o && isAlive(P(w, q.boss))), who = by ?? rng.weighted(near, (q) => 1 + (q.turf.includes(hood) ? 5 : 0) + (q.grudges?.[o.id] ?? 0) / 4); if (!who) return;
-  const rest = rng.shuffle(near.filter((q) => q !== who)).slice(0, 3), take = era(w, rng.int(60, 260)), what = rng.int(0, TAKEN.length - 1), p = pickVictim(c, hood, 'civilian'); who.cash += take;
-  work(w).robbed = { id: nid(w), by: who.id, hood, take, what, day: w.day, due: w.day + 50, names: rng.shuffle([who, ...rest]).map((q) => ({ org: q.id, n: 0, clues: [] })) };
-  moveSentiment(w, hood, o.id, -3, -2);
-  tell(c, 'Somebody has robbed your street', `They took ${TAKEN[what]}. It was in ${w.hoods[hood].name}, while you were having your dinner. ${p ? `${nm(p)} came to tell you, still in ${p.sex === 'f' ? 'her' : 'his'} slippers. ${He(p)} didn't say that this is what ${he(p)} pays you for. ${He(p)} said that it was a cold night.` : 'Nobody has said that this is what they pay you for.'} Everybody is waiting to see what you do. You can ask about it, on The Work page.`);
+/** Who does it, what they take, and how he hears of it. Nothing has happened yet, until it is `done`. */
+function robbery(c: Ctx, by?: Outfit): { title: string; text: string; done: () => void } | undefined {
+  const { w, rng } = c, o = mine(w); if (!o?.turf.length) return undefined;
+  const hood = rng.pick(o.turf), near = orgs(w, 2, 3, 4).filter((q) => q !== o && isAlive(P(w, q.boss))), who = by ?? rng.weighted(near, (q) => 1 + (q.turf.includes(hood) ? 5 : 0) + (q.grudges?.[o.id] ?? 0) / 4); if (!who) return undefined;
+  const rest = rng.shuffle(near.filter((q) => q !== who)).slice(0, 3), take = era(w, rng.int(60, 260)), what = rng.int(0, TAKEN.length - 1), p = pickVictim(c, hood, 'civilian');
+  const done = () => { who.cash += take; work(w).robbed = { id: nid(w), by: who.id, hood, take, what, day: w.day, due: w.day + 50, names: rng.shuffle([who, ...rest]).map((q) => ({ org: q.id, n: 0, clues: [] })) }; moveSentiment(w, hood, o.id, -3, -2); };
+  return { done, title: 'Somebody has robbed your street', text: `They took ${TAKEN[what]}. It was in ${w.hoods[hood].name}, while you were having your dinner. ${p ? `${nm(p)} came to tell you, still in ${p.sex === 'f' ? 'her' : 'his'} slippers. ${He(p)} didn't say that this is what ${he(p)} pays you for. ${He(p)} said that it was a cold night.` : 'Nobody has said that this is what they pay you for.'} Everybody is waiting to see what you do. You can ask about it, on The Work page.` };
 }
-function month(c: Ctx) { const { w, rng } = c, o = mine(w), x = v2(w).work; if (!o || !leads(w, o) || !o.turf.length || w.player.auto || !free(w, me(w)) || x?.robbed || !rng.chance(0.045) || !big(w)) return; robbedBy(c); }
+export function robbedBy(c: Ctx, by?: Outfit) { const x = robbery(c, by); if (x) { x.done(); tell(c, x.title, x.text); } }
+/** A bad night on the player's own street. */
+const ROB_CALLS = new Caller('whoever would rob his street', {
+  often: 0.04,
+  offers: (c) => { const { w } = c, o = mine(w), x = w.v2 && leads(w, o) && free(w, me(w)) && !w.v2.work?.robbed ? robbery(c) : undefined; return x ? [{ kind: 'v2_note', with: { title: x.title, text: x.text }, matters: 0.8, taken: x.done }] : []; },
+});
 function week(c: Ctx) {
   const { w } = c, x = v2(w).work, r = x?.robbed, o = mine(w); if (!x || !r) return; r.names = r.names.filter((n) => w.outfits[n.org] && !w.outfits[n.org].dissolved);
   if (!o || !r.names.some((n) => n.org === r.by)) { x.robbed = undefined; return; }
@@ -43,4 +50,4 @@ acts('rb', {
     } },
 });
 export const robbedView = (z: Z) => { const r = at(z), { w } = z; return r ? { what: TAKEN[r.what], hood: w.hoods[r.hood].name, take: r.take, days: Math.max(1, r.due - w.day), names: r.names.map((n) => ({ name: cap(w.outfits[n.org]?.name ?? ''), n: n.n, clues: n.clues })).sort((a, b) => b.n - a.n), acts: offers(z, 0, 'rb.ask', 'rb.name') } : undefined; };
-export const robbed: Part = { key: 'robbed', month, week };
+export const robbed: Part = { key: 'robbed', wire: () => { director.hire(ROB_CALLS); }, week };

@@ -5,6 +5,8 @@ import { nameOf } from './regard';
 import { yearsAgo, He, he, nm } from '../text';
 import { bumpGen, remember } from '../world';
 import { director } from '../director';
+import { Caller, type Offer } from '../directors/caller';
+import { heard, unheard } from '../again';
 import { KINDS } from './data/kinds';
 import { TIERS } from './data/tiers';
 import { fold } from './gangs';
@@ -67,15 +69,18 @@ function monthly(c: Ctx) {
   poaching(c); together(c); senses(c); probation(c); proxies(c);
 }
 /** Whose door a gang goes to: near, well spoken of, and of its own people if it can be. */
-function suitor(c: Ctx, g: Outfit, not?: number): Outfit | undefined {
-  const { w, rng } = c, h = orgOf(w, g).hood;
-  return rng.weighted(orgs(w, 1, 2).filter((o) => o.id !== g.id && o.id !== not && orgOf(w, o).tier < orgOf(w, g).tier && !hands(w, o) && patronOf(w, o)?.id !== g.id), (o) => (orgOf(w, o).tier === 1 ? 3 : 1) * (o.turf.includes(h) ? 3 : 1) * (o.heritage === g.heritage ? 2 : 1) * (0.4 + patronName(w, o) / 80) * (KINDS[orgOf(w, o).kind].policy === 'open' ? 1.5 : 1));
+const suitor = (c: Ctx, g: Outfit, not?: number): Outfit | undefined => c.rng.weighted(suitors(c.w, g, not), (x) => x.n)?.o;
+function suitors(w: World, g: Outfit, not?: number): { o: Outfit; n: number }[] {
+  const h = orgOf(w, g).hood;
+  return orgs(w, 1, 2).filter((o) => o.id !== g.id && o.id !== not && orgOf(w, o).tier < orgOf(w, g).tier && !hands(w, o) && patronOf(w, o)?.id !== g.id).map((o) => ({ o, n: (orgOf(w, o).tier === 1 ? 3 : 1) * (o.turf.includes(h) ? 3 : 1) * (o.heritage === g.heritage ? 2 : 1) * (0.4 + patronName(w, o) / 80) * (KINDS[orgOf(w, o).kind].policy === 'open' ? 1.5 : 1) }));
 }
+/** How likely it is that somebody has a word with a gang that isn't happy where it is. */
+const poached = (d: Deal) => (0.025 * (45 - d.leash)) / 20;
 function poaching(c: Ctx) {
   const { w, rng } = c;
   for (const d of v2(w).deals.slice()) {
-    if (d.leash > 42 || !rng.chance(0.025 * (45 - d.leash) / 20)) continue;
-    const g = w.outfits[d.gang], from = w.outfits[d.to], to = suitor(c, g, from.id); if (!to || hands(w, g)) { if (to && hands(w, g) && big(w)) { const b = boss(w, to); raise(c, 'v2_poach', { from: to.id, now: from.id, ...(b ? { head: b.id } : {}) }); } continue; }
+    const g = w.outfits[d.gang], from = w.outfits[d.to]; if (d.leash > 42 || hands(w, g) || !rng.chance(poached(d))) continue; // the player's own is asked himself (SUIT_CALLS)
+    const to = suitor(c, g, from.id); if (!to) continue;
     const k = contact(w, d);
     if (k?.id === w.player.charId && !w.player.auto) { const b = boss(w, g); raise(c, 'v2_poached', { gang: g.id, to: to.id, ...(b ? { head: b.id } : {}) }); continue; }
     drop(w, d); strike(c, g, to, { depth: 'record', cut: 0.12, leash: 55 });
@@ -138,16 +143,27 @@ function proxies(c: Ctx) {
 
 const SIGNS = ['A man you do not know has counted the doors on your street. He did it twice, with his lips moving.', 'Somebody asked your barber how you like your hair, then asked how many of you there were.', 'A car has gone by four times. The fourth time it was washed.', 'The priest has been asked if you are a good boy. He said that he had said yes, and that he had crossed his fingers.'];
 function senses(c: Ctx) {
-  const { w, rng } = c, o = mine(w), g = v2(w).small;
+  const { w } = c, o = mine(w), g = v2(w).small;
   if (!g || !o || !leads(w, o) || w.player.auto) return;
   const org = orgOf(w, o); if (org.tier === 1) return;
-  if (!g.invited && !dealOf(w, o.id) && w.day - (g.refused ?? -900) > 500 && (nameOf(w, o) > 20 || org.noise.jobs > 45) && rng.chance(0.03 + nameOf(w, o) / 900)) { const t = suitor(c, o); if (t && orgOf(w, t).tier === 1) g.invited = { from: t.id, stage: 0, since: w.day }; }
   const v = g.invited; if (!v || !director.clear(w)) return;
   const t = w.outfits[v.from]; if (!t || t.dissolved || dealOf(w, o.id)?.to === t.id) { g.invited = undefined; return; }
   if (v.stage === 0) { v.stage = 1; tell(c, 'Somebody has been asking', anew(c, 'v2:signs', SIGNS)); return; }
   if (v.stage === 1 && w.day - v.since > 25) { v.stage = 2; return; }
   if (v.stage === 2 && big(w)) { const capo = members(w, t).filter((p) => p.rank === 'capo' && free(w, p)).sort((a, b) => Number(b.hood === org.hood) - Number(a.hood === org.hood) || b.standing - a.standing)[0] ?? boss(w, t); if (capo) { const kind = org.noise.jobs > 45 ? 'warning' : org.tier <= 3 && cred(org) > 34 ? 'offer' : 'price'; raise(c, 'v2_lunch', { who: capo.id, from: t.id, kind }); } }
 }
+
+/** What comes to the player from the ones who would like his gang: a better friend than the one it has, or, if it has none, the first sign that a family
+ *  has been asking about him. The rest of that follows by itself (`senses`). */
+const SUIT_CALLS = new Caller('the ones who would like his gang', {
+  offers: (c): Offer[] => {
+    const { w, rng } = c, o = mine(w), g = w.v2?.small, out: Offer[] = []; if (!w.v2 || !o || !hands(w, o)) return out;
+    for (const d of v2(w).deals) if (d.gang === o.id && w.outfits[d.to] && d.leash <= 42 && rng.chance(poached(d) * 1.1)) for (const { o: to, n } of suitors(w, o, d.to)) { const b = boss(w, to); out.push({ kind: 'v2_poach', with: { from: to.id, now: d.to, ...(b ? { head: b.id } : {}) }, weight: n, matters: 0.7 }); }
+    const org = orgOf(w, o), name = nameOf(w, o); if (!g || org.tier === 1 || g.invited || dealOf(w, o.id) || w.day - (g.refused ?? -900) <= 500 || (name <= 20 && org.noise.jobs <= 45) || !rng.chance(0.05 + name / 550)) return out;
+    const t = suitor(c, o), text = unheard(c, 'v2:signs', SIGNS); if (t && orgOf(w, t).tier === 1) out.push({ kind: 'v2_note', with: { title: 'Somebody has been asking', text }, matters: 0.8, taken: () => { heard(w, 'v2:signs', SIGNS, text); g.invited = { from: t.id, stage: 1, since: w.day }; } });
+    return out;
+  },
+});
 
 // ------------------------------------------------------------------ what can be pressed
 
@@ -202,7 +218,7 @@ export function gangsView(z: Z) {
 export const leashWord = (n: number) => (n > 80 ? 'would walk into the river for you' : n > 62 ? 'solid' : n > 45 ? 'content enough' : n > 28 ? 'looking about' : 'one bad month from gone');
 
 export const affiliates: Part = {
-  key: 'affiliates',
+  key: 'affiliates', wire: () => { director.hire(SUIT_CALLS); },
   found: (c) => { const { w, rng } = c; for (const g of orgs(w, 2, 3)) if (rng.chance(orgOf(w, g).tier === 2 ? 0.6 : 0.62)) { const t = suitor(c, g); if (t) strike(c, g, t, { depth: rng.chance(0.25) ? 'close' : rng.chance(0.6) ? 'record' : 'paying', leash: rng.int(34, 74), cut: rng.pick([0.1, 0.15, 0.15, 0.2]) }); } for (const d of v2(w).deals) if (d.depth === 'close') d.war = true; },
   month: monthly, pages: { gangs: gangsView },
 };

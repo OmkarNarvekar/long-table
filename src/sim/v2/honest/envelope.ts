@@ -4,6 +4,7 @@ import type { Answer } from '../../cards/card';
 import { Card } from '../../cards/card';
 import { Later } from '../../directors/parts';
 import { director } from '../../director';
+import type { Offer } from '../../directors/caller';
 import { jail } from '../../prison';
 import { newcomer, somebody } from '../../somebody';
 import { He, he, him, his, nm } from '../../text';
@@ -61,6 +62,11 @@ export const ENVELOPE_CARDS = [
   new Card('v2_env_mother', { cast: { ...cast, mother: new Later() }, stamp: 'THE COUNTER', art: 'door', waits: null, title: 'She would like a word about him', words: `{mother.name} has bought here every day since you opened, and today she waited until everybody else had gone. She's {who}'s mother. She says that {who.he} came to dinner on Sunday, and that she asked {who.him} where the money came from for the chicken, and that {who.he} told her.\n\n"{who.He} was a good {who.boy}," she said. "{who.He} had a weak chest." She has told {who.him} that {who.he} isn't to come in here again unless it's for bread.`, answers: { ok: { say: `Give her the loaf, and don't take the money.`, does: [new Stands('free', 'loved'), new Bond('mother', 'v2_sunday', 10), new Shop(6), Did('Was left alone, because people wouldn\'t have it.')], ends: `She put the money on the counter anyway. {who.name} walks past on the other side now. {who.He} lifts {who.his} hat.` } } }),
 ];
 
+/** His mother, if she shops there, while the shop won't pay him and the street thinks well of it. */
+export function herWord({ w, rng }: Ctx): Offer[] {
+  const e = envelopeOf(w), s = first(w), who = e && P(w, e.who), m = P(w, who?.mother); if (!e || !s || ['free', 'agreed', 'new', 'paying'].includes(e.stands) || w.outfits[e.outfit]?.dissolved !== undefined) return [];
+  return free(w, who) && isAlive(m) && m.sex === 'f' && standing(w) > 72 && goodIn(w, s.hood) > 25 && rng.chance(0.15) ? [{ kind: 'v2_env_mother', with: { who: who.id, mother: m.id }, matters: 0.7 }] : [];
+}
 /** What a month brings, by how he has answered. */
 export function envelopeMonth(c: Ctx) {
   const { w, rng } = c, e = envelopeOf(w), s = first(w), p = me(w); if (!e || !s) return; let who = P(w, e.who); const o = w.outfits[e.outfit];
@@ -71,7 +77,6 @@ export function envelopeMonth(c: Ctx) {
   if (e.stands === 'new') { if (e.months >= 2) { e.stands = 'refusing'; e.how ??= 'alone'; e.press = lim(e.press + 12); jotShop(w, `${nm(who)} came back on the Friday, and the next one, and has stopped asking.`); } return; }
   if (e.stands === 'paying') { if (p.wealth >= e.sum) { pay(w, -e.sum, 'the envelope'); e.paid += e.sum; side(w, 'street', 1); if (e.months % 14 === 0) { e.sum = Math.round(e.sum * 1.22); jotShop(w, `The envelope has gone up. It's ${$(e.sum)} now. ${nm(who)} said that everything has.`); } } else { e.press = lim(e.press + 10); jotShop(w, `You were short on Friday. ${He(who)} said that ${he(who)}'d mention it.`); } return; }
   // he won't pay
-  if (standing(w) > 72 && goodIn(w, s.hood) > 25 && rng.chance(0.14)) { const m = P(w, who.mother), gran = isAlive(m) && m.sex === 'f' ? m : undefined; if (gran) { director.bring(c, 'v2_env_mother', { who: who.id, mother: gran.id }, true); return; } }
   if (e.months >= 13 && e.press < 45) { e.stands = 'free'; e.how = 'a year'; named(s, 14); side(w, 'street', 18); did(w, 'Went a year without paying anybody for the window.'); tell(c, 'Nobody came on Friday', `It's been a year. ${nm(who)} walked past at closing time, and looked in, and kept walking. The woman from the shop next door came out to watch ${him(who)} go. Then she went in again, and you could hear her laughing through the wall.`); return; }
   const n = lim(0.15 + e.press / 230 - safety(w, s) * 0.022 - (e.guard && e.guard > w.day ? 0.12 : 0) - h.sides.city / 900, 0.02, 0.6);
   if (rng.chance(n)) {

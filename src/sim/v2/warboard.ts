@@ -8,7 +8,7 @@ import { crewMen, isPicked } from '../crews';
 import { crewNameOf } from '../crewnames';
 import { evOpt as opt } from '../events';
 import { director, type Cast } from '../director';
-import { Caller } from '../directors/caller';
+import { Caller, type Offer } from '../directors/caller';
 import { Live } from '../cards/live';
 import type { Stage } from '../cards/stage';
 import { addHeat } from '../law';
@@ -27,7 +27,7 @@ import { contact, patronOf, strike, under } from './affiliates';
 import { consOf, isUp, upstairs } from './office';
 import { TIERS } from './data/tiers';
 import type { Board, TaskKey } from './types';
-import { acts, anew, big, boss, cap, era, free, has, isAlive, isInside, known, leads, lim, list, loyalty, me, members, mine, monthsSince, offers, officeOf, orgOf, orgs, P, pay, raise, skill, teach, tell, v2, venuesOf, $, type Ctx, type Outfit, type Part, type Person, type World, type Z } from './kit';
+import { acts, anew, boss, cap, era, free, has, isAlive, isInside, known, leads, lim, list, loyalty, me, members, mine, monthsSince, offers, officeOf, orgOf, orgs, P, pay, raise, skill, teach, tell, v2, venuesOf, $, type Ctx, type Outfit, type Part, type Person, type World, type Z } from './kit';
 
 const warOf = (w: World, b: Board | undefined): War | undefined => (b ? w.wars.find((x) => x.id === b.war) : undefined);
 export const boardsOf = (w: World) => v2(w).boards.filter((b) => { const x = warOf(w, b); return x && !x.ended; });
@@ -101,7 +101,6 @@ function fresh(c: Ctx) {
 function weekly(c: Ctx) {
   const { w } = c, v = v2(w);
   for (const b of v.boards) { const war = warOf(w, b); if (war?.ended && b.host !== -1) { b.host = -1; after(c, war); } }
-  brewing(c);
   const o = mine(w); if (!o) return;
   for (const b of boardsOf(w)) { const war = warOf(w, b)!; if ((war.a === o.id || war.b === o.id) && b.next <= w.day) { b.next = w.day + 7; round(c, b, war, o, foe(w, war, o)); } }
 }
@@ -193,17 +192,16 @@ function yard(c: Ctx, o: Outfit, e: Outfit, lines: string[]) {
 function guardsPolitics(c: Ctx, b: Board, war: War, o: Outfit) {
   const { w, rng } = c; b.guards = b.guards.filter((g) => isAlive(w.people[g.of]) && isAlive(w.people[g.from])); if (!rng.chance(0.16)) return;
   const tops = members(w, o).filter((p) => ['boss', 'underboss'].includes(p.rank) && isAlive(p)), k = rng.pick(crewLeads(w, o).filter((p) => p.rank === 'capo' && p.id !== w.player.charId)), t = rng.pick(tops); if (!k || !t || b.guards.some((g) => g.of === t.id && g.from === k.id)) return;
-  if (t.id === w.player.charId) return; // he is asked himself (GUARD_CALLS)
+  if (t.id === w.player.charId) return; // he is asked himself (BOARD_CALLS)
   if (accepts(w, t, k)) { b.guards.push({ of: t.id, from: k.id, since: w.day }); log(b, w, `${nm(k)} has put four of ${his(k)} men on ${nm(t)}'s door.`); } else remember(w, k.id, t.id, { kind: 'slight', act: 'v2_no_guards', w: 7 });
 }
-/** A captain who wants his own men on the player's door, for as long as the war lasts. */
-const GUARD_CALLS = new Caller('men for your door', {
-  offers: (c) => {
-    const { w, rng } = c, p = me(w), o = mine(w); if (!w.v2 || !o || w.player.auto || !isAlive(p) || !['boss', 'underboss'].includes(p.rank)) return [];
-    const tops = members(w, o).filter((q) => ['boss', 'underboss'].includes(q.rank) && isAlive(q)).length, often = Math.min(0.9, 1.1 * (1 - (1 - 0.16 / Math.max(1, tops)) ** 4.3));
-    return boardsOf(w).filter((b) => { const war = warOf(w, b)!; return (war.a === o.id || war.b === o.id) && rng.chance(often); }).flatMap((b) => crewLeads(w, o).filter((k) => k.rank === 'capo' && k.id !== p.id && !b.guards.some((g) => g.of === p.id && g.from === k.id)).map((k) => ({ kind: 'v2_guards', with: { from: k.id, war: b.war } })));
-  },
-});
+/** What a war has to say to the player himself: that one is coming, and once there is one, a captain who wants his own men on his door. */
+const BOARD_CALLS = new Caller('a war, and the weeks before one', { offers: (c) => [...brewing(c), ...guards(c)] });
+function guards(c: Ctx): Offer[] {
+  const { w, rng } = c, p = me(w), o = mine(w); if (!w.v2 || !o || w.player.auto || !isAlive(p) || !['boss', 'underboss'].includes(p.rank)) return [];
+  const tops = members(w, o).filter((q) => ['boss', 'underboss'].includes(q.rank) && isAlive(q)).length, often = Math.min(0.9, 1.1 * (1 - (1 - 0.16 / Math.max(1, tops)) ** 4.3));
+  return boardsOf(w).filter((b) => { const war = warOf(w, b)!; return (war.a === o.id || war.b === o.id) && rng.chance(often); }).flatMap((b) => crewLeads(w, o).filter((k) => k.rank === 'capo' && k.id !== p.id && !b.guards.some((g) => g.of === p.id && g.from === k.id)).map((k) => ({ kind: 'v2_guards', with: { from: k.id, war: b.war } })));
+}
 const accepts = (w: World, t: Person, k: Person) => loyalty(w, t.id, k.id) - (has(t, 'paranoid') ? 45 : 0) - (has(t, 'proud') ? 10 : 0) > -4;
 /** Nobody can tell you exactly how long the money lasts. A good consigliere can come close. */
 function money(c: Ctx, b: Board, o: Outfit, e: Outfit) {
@@ -218,11 +216,10 @@ function vultures(c: Ctx, war: War, o: Outfit, e: Outfit, lines: string[]) {
 function reached(w: World, b: Board, war: War, o: Outfit, e: Outfit): boolean { const a = b.aim; if (!a) return false; if (a.kind === 'street') return !venuesOf(w, e).some((v) => v.hood === a.target) || (war.fronts ?? []).some((f) => f.hood === a.target && f.won === o.id); if (a.kind === 'man') return !isAlive(w.people[a.target]); if (a.kind === 'debt') return e.cash < era(w, 500); return !!e.dissolved || members(w, e).length < 6; }
 
 /** Before anybody declares anything there are a few weeks when everybody knows. */
-function brewing(c: Ctx) {
-  const { w, rng } = c, o = mine(w); if (!o || orgOf(w, o).tier > 2 || w.player.auto || boardsOf(w).length) return;
-  const e = threat(w, o), v = v2(w); if (!e || (v.tried?.[e.id * 1000 + 7] ?? 0) > w.day - 400 || !rng.chance(0.3) || !big(w)) return;
-  (v.tried ??= {})[e.id * 1000 + 7] = w.day;
-  tell(c, 'Something is coming', `${rng.pick(['Two of the wives have gone to stay with sisters, in the same week.', 'The barber on the corner has moved his chairs away from the window.', 'Nobody from ' + e.name + ' has been in the usual bar for nine days. The barman has noticed, and has taken down the good mirror.'])} It's ${e.name}. Nobody has said so. There are still a few weeks, and the War Room has a page about them now: you could talk, you could get ready, or you could go first and be blamed for it.`);
+function brewing(c: Ctx): Offer[] {
+  const { w, rng } = c, o = mine(w); if (!w.v2 || !o || orgOf(w, o).tier > 2 || boardsOf(w).length) return [];
+  const e = threat(w, o), v = v2(w); if (!e || (v.tried?.[e.id * 1000 + 7] ?? 0) > w.day - 400 || !rng.chance(0.8)) return [];
+  return [{ kind: 'v2_note', matters: 0.9, taken: () => { (v.tried ??= {})[e.id * 1000 + 7] = w.day; }, with: { title: 'Something is coming', text: `${rng.pick(['Two of the wives have gone to stay with sisters, in the same week.', 'The barber on the corner has moved his chairs away from the window.', 'Nobody from ' + e.name + ' has been in the usual bar for nine days. The barman has noticed, and has taken down the good mirror.'])} It's ${e.name}. Nobody has said so. There are still a few weeks, and the War Room has a page about them now: you could talk, you could get ready, or you could go first and be blamed for it.` } }];
 }
 const threat = (w: World, o: Outfit): Outfit | undefined => orgs(w, 1, 2).filter((e) => e !== o && !atWar(w, o.id, e.id)).map((e) => ({ e, n: (e.grudges?.[o.id] ?? 0) + (o.grudges?.[e.id] ?? 0) * 0.5 })).filter((x) => x.n > 42).sort((a, b) => b.n - a.n)[0]?.e;
 
@@ -255,7 +252,7 @@ const terms = () => new AtWar('v2_terms', {
   auto: (_s, { war }) => (war.ended ? 'gone' : 'nothing'),
   chosen: (s, { war, o }, k) => { if (!war.ended) return peace(s.c, war, o, k); },
 });
-function wire() { director.add(terms()); director.hire(GUARD_CALLS); }
+function wire() { director.add(terms()); director.hire(BOARD_CALLS); }
 /** Who is ahead, from our side of it. */
 export function standing(w: World, war: War, o: Outfit): number { const s = sideOf(war, o.id)!, t = s === 'a' ? 'b' : 'a', e = foe(w, war, o); return (war.losses[t] - war.losses[s]) * 5 + (war.leaders[t] - war.leaders[s]) * 9 + (war.fronts ?? []).reduce((n, f) => n + (f.won === o.id ? 12 : f.won !== undefined ? -12 : (f.p * sign(war, o)) / 9), 0) + (o.cash > 0 && e.cash <= 0 ? 10 : 0) - (o.cash <= 0 ? 10 : 0); }
 function peace(c: Ctx, war: War, o: Outfit, k: string): string {

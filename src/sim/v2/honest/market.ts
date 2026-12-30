@@ -5,6 +5,7 @@ import { dateOf } from '../../calendar';
 import { He, his, nm } from '../../text';
 import type { Goods } from '../../data/shops/kit';
 import { anew, free, isAlive, lim, me, P, raise, yearOf, type Ctx, type Person, type World } from '../kit';
+import type { Offer } from '../../directors/caller';
 import { FAILED, GOODS_KEYS, MARKET, SHOCKS, SUPPLIER, type Shock } from './data/markets';
 import { TRADE } from './data/trades';
 import { honestOf, jotShop } from './state';
@@ -40,16 +41,27 @@ function history(c: Ctx) { const m = marketOf(c.w); for (const g of GOODS_KEYS) 
 export function stockUp(c: Ctx, s: ShopV2) { history(c); const l = suppliers(c, mainOf(s)); if (!s.from || !isAlive(P(c.w, s.from.id))) { const x = l.find((q) => q.k === 'plain') ?? l[0]; s.from = { ...x }; } }
 
 const buying = (w: World) => new Set(honestOf(w)!.shops.flatMap((s) => Object.keys(TRADE[s.trade].buys) as Goods[]));
+function newsOf({ w, rng }: Ctx, x: Shock, g: Goods, who: Person | undefined, real: boolean, ahead: number): NewsV2 {
+  const from = w.day + Math.round(ahead * 30.44);
+  return { k: x.key, g, from, until: from + Math.round(rng.int(...x.months) * 30.44), real, ...(who ? { who: who.id } : {}) };
+}
 function begin(c: Ctx, x: Shock, g: Goods, who: Person | undefined, real: boolean, ahead: number) {
-  const { w, rng } = c, m = marketOf(w), from = w.day + Math.round(ahead * 30.44), n: NewsV2 = { k: x.key, g, from, until: from + Math.round(rng.int(...x.months) * 30.44), real, ...(who ? { who: who.id } : {}) };
-  m.news.push(n); if (who && !w.player.auto && honestOf(w)!.shops.some((s) => !s.orders && TRADE[s.trade].buys[g])) raise(c, 'v2_h_whisper', { who: who.id, k: x.key, g, day: from });
+  const { w } = c, n = newsOf(c, x, g, who, real, ahead);
+  marketOf(w).news.push(n); if (who && !w.player.auto && honestOf(w)!.shops.some((s) => !s.orders && TRADE[s.trade].buys[g])) raise(c, 'v2_h_whisper', { who: who.id, k: x.key, g, day: n.from });
 }
 /** Somebody who'd hear things: he works for him, or buys from him, or sends him what he sells. */
 const listeners = (w: World) => { const h = honestOf(w)!; return [...new Set([...h.shops.flatMap((s) => [...s.hands.map((x) => x.id), ...s.regulars.map((x) => x.id), ...(s.from ? [s.from.id] : [])])])].map((id) => P(w, id)).filter((p): p is Person => free(w, p)); };
-/** One of them hears something today. `real` is what the Back Room wants it to be. */
-export function whisper(c: Ctx, real?: boolean): boolean {
+/** What one of them could have heard today, if it's about anything that he buys. */
+function rumour(c: Ctx, real?: boolean): Parameters<typeof begin> | undefined {
   const { w, rng } = c, m = marketOf(w), mine = buying(w), y = yearOf(w.day), pool = SHOCKS.flatMap((x) => (x.fixed || (x.years && (y < x.years[0] || y > x.years[1])) ? [] : x.on.filter((g) => mine.has(g) && !m.news.some((n) => n.g === g)).map((g) => ({ x, g }))));
-  const who = listeners(w); if (!pool.length || !who.length) return false; const { x, g } = rng.pick(pool), p = rng.pick(who); begin(c, x, g, p, real ?? rng.chance(sure(p)), rng.int(1, 2)); return true;
+  const who = listeners(w); if (!pool.length || !who.length) return undefined; const { x, g } = rng.pick(pool), p = rng.pick(who); return [c, x, g, p, real ?? rng.chance(sure(p)), rng.int(1, 2)];
+}
+/** One of them hears something today. `real` is what the Back Room wants it to be. */
+export function whisper(c: Ctx, real?: boolean): boolean { const x = rumour(c, real); if (x) begin(...x); return !!x; }
+/** The same, for the Director: it's only news once he has been told. */
+export function whispers(c: Ctx): Offer[] {
+  const { w, rng } = c, h = honestOf(w); if (!h?.market || h.market.news.some((n) => !n.on) || !rng.chance(0.2)) return [];
+  const x = rumour(c), n = x && newsOf(...x); return n && h.shops.some((s) => !s.orders && TRADE[s.trade].buys[n.g]) ? [{ kind: 'v2_h_whisper', with: { who: n.who!, k: n.k, g: n.g, day: n.from }, taken: () => { marketOf(w).news.push(n); } }] : [];
 }
 
 /** A month of it. */
@@ -67,9 +79,8 @@ export function marketMonth(c: Ctx) {
     if (n.until < w.day) { m.news = m.news.filter((q) => q !== n); if (hot) jotShop(w, `${MARKET[n.g].label.replace(/ and .*/, '')} is coming back to what it was.`); }
   }
   for (const g of GOODS_KEYS) { const now = priceNow(w, g), n = m.news.find((q) => q.g === g && q.on), aim = n ? shockOf(n).to : 1, row = (m.p[g] ??= [100]); row.push(Math.round(lim(now + (aim - now) * (n ? 0.5 : 0.3) + (rng.next() - 0.5) * 0.07, 0.55, 3) * 100)); if (row.length > 24) row.shift(); }
-  if (!w.player.auto && !m.news.some((n) => !n.on) && rng.chance(0.11)) whisper(c);
-  // something that nobody heard about
-  else if (rng.chance(0.012)) { const pool = SHOCKS.flatMap((x) => (x.fixed || (x.years && (y < x.years[0] || y > x.years[1])) ? [] : x.on.filter((g) => mine.has(g) && !m.news.some((n) => n.g === g)).map((g) => ({ x, g })))); if (pool.length) { const { x, g } = rng.pick(pool); begin(c, x, g, undefined, true, 0); } }
+  // something that nobody heard about. What somebody has heard is told when the Director says so (`whispers`)
+  if (rng.chance(0.012)) { const pool = SHOCKS.flatMap((x) => (x.fixed || (x.years && (y < x.years[0] || y > x.years[1])) ? [] : x.on.filter((g) => mine.has(g) && !m.news.some((n) => n.g === g)).map((g) => ({ x, g })))); if (pool.length) { const { x, g } = rng.pick(pool); begin(c, x, g, undefined, true, 0); } }
   for (const s of honestOf(w)!.shops) {
     stockUp(c, s); if (s.stock && --s.stock.left <= 0) { s.stock = undefined; jotShop(w, `The store room at ${s.name} is empty again.`); }
     if (s.fixed && s.fixed.until <= w.day) { s.fixed = undefined; jotShop(w, `The price that you agreed for ${s.name} has run out.`); }

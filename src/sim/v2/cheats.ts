@@ -58,7 +58,7 @@ import type { QuestionKey, TaleKey, TradeKey } from './types';
 import { labelOf } from '../jobs';
 import { remember } from '../world';
 import { ASKS as ORDERS } from './data/high';
-import { want } from './high/captain';
+import { asked, want } from './high/captain';
 import { fallOf, walkOut } from './high/fall';
 import { high, isCaptain } from './high/kit';
 import { ladder } from './high/stand';
@@ -195,7 +195,7 @@ const GROUPS: Group[] = [
     board: { label: 'Turn over the war board', hint: 'Every face on their side, his habits, and where he will be.', can: (z) => (boardsOf(z.w).length ? undefined : 'There is no war on the board.'), run: (z) => { for (const b of boardsOf(z.w)) { const x = z.w.wars.find((y) => y.id === b.war)!, e = z.w.outfits[x.a === z.o?.id ? x.b : x.a]; for (const p of members(z.w, e)) b.seen[p.id] = 3; } return 'You know where all of them have breakfast.'; } },
   } },
   { key: 'high', label: 'THE TOP, AND THE BOTTOM', tip: 'What the man above wants, what your captains think of your line, who can name you, and what is left when you\'ve lost it.', cheats: {
-    ask: { label: 'Be asked for something', hint: 'By the man above you, today.', can: (z) => (!isCaptain(z.w) ? '' : high(z.w).ask ? 'He\'s waiting for something already.' : undefined), subs: () => (Object.keys(ORDERS) as (keyof typeof ORDERS)[]).map((k) => ({ key: k, label: ORDERS[k].label })), run: (z, a) => { const b = z.w.people[z.o!.boss!], x = want(z.c, b, z.o!, a as keyof typeof ORDERS); if (!x) return 'He couldn\'t think of anybody to do it to.'; high(z.w).ask = x; raise(z.c, 'v2_order', {}); return 'He has sent for you.'; } },
+    ask: { label: 'Be asked for something', hint: 'By the man above you, today.', can: (z) => (!isCaptain(z.w) ? '' : high(z.w).ask ? 'He\'s waiting for something already.' : undefined), subs: () => (Object.keys(ORDERS) as (keyof typeof ORDERS)[]).map((k) => ({ key: k, label: ORDERS[k].label })), run: (z, a) => { const b = z.w.people[z.o!.boss!], x = want(z.c, b, z.o!, a as keyof typeof ORDERS); if (!x) return 'He couldn\'t think of anybody to do it to.'; asked(z.c, x); raise(z.c, 'v2_order', {}); return 'He has sent for you.'; } },
     done: { label: 'Do whatever he asked for', hint: 'And let him find out that you did.', can: (z) => (high(z.w).ask ? undefined : ''), run: (z) => { const h = high(z.w), b = z.w.people[h.ask!.by]; h.ask = undefined; h.kept++; remember(z.w, b.id, z.me.id, { kind: 'esteem', act: 'v2_did_as_asked', w: 20 }); return 'He is delighted, and can\'t say with what.'; } },
     round: { label: 'Bring them all round', hint: 'Every captain is for your line, for a year.', can: (z) => (high(z.w).line ? undefined : ''), run: (z) => { for (const p of members(z.w, z.o!)) if (p.rank === 'capo') high(z.w).said[p.id] = { n: 50, until: z.w.day + 365 }; return 'They\'ve never agreed with anything so much.'; } },
     taken: { label: 'Have one of your men taken', hint: 'He knows who sent him, and they\'re asking.', can: (z) => (z.o && members(z.w, z.o).filter((p) => p.id !== z.me.id && free(z.w, p)).length > 1 ? undefined : ''), run: (z) => { const [a, b] = members(z.w, z.o!).filter((p) => p.id !== z.me.id && free(z.w, p)); ladder(z.c, a, b, 'something at the docks', a.hood); return 'It\'s on The Work page.'; } },
