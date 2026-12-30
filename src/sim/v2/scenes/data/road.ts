@@ -15,7 +15,7 @@ import { holdOf, seatsOf } from '../../../seats';
 import { makeThing } from '../../../things';
 import type { Person, World } from '../../../types';
 import { feel, isAlive, kinWord, P, remember } from '../../../world';
-import { draws, endsFor, inBorough, inks, instead, moveHome, moves, opens, roadOf, type RoadKind } from '../../road/road';
+import { draws, endsFor, inks, instead, moveHome, moves, opens, roadOf, type RoadKind } from '../../road/road';
 import { era, me, mine, venuesOf, type Ctx } from '../../kit';
 import { arrival, by, notIn, Only, stranger, sum } from '../cast';
 import { Deed, Marks, said, Story, Then } from '../kit';
@@ -69,7 +69,7 @@ const isKind = (...k: RoadKind[]) => (s: Stage) => k.includes(kindOf(s));
 
 export const ROAD = new Story('v2_road', {
   name: 'The line on the map', about: 'A planner is going to put an expressway through your street. You can ask for it to go somewhere else, and he\'ll ask you where.',
-  years: [1948, 1958], rests: 200, weight: 1.5, first: 'begins', needs: ['over twenty-five'],
+  years: [1948, 1958], rests: 200, weight: 1.5, first: 'begins',
   // half of the time somebody in an office thinks well of him, so that both ways in are played
   arranges: (c) => { const { w, rng } = c; w.v2!.road = undefined; delete w.v2!.road; if (rng.chance(0.6)) { const p = Object.values(w.people).find((q) => isAlive(q) && inOffice(w, q) && stranger(w, q) && !q.inside && !q.away); if (p) remember(w, p.id, me(w).id, { kind: 'debt', act: 'favour', w: 30 }); } },
   cast: {

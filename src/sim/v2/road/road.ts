@@ -29,10 +29,11 @@ export const roadOf = (w: World): RoadV2 | undefined => w.v2?.road;
 const gap = (a: number, b: number) => (HOODS[a].x - HOODS[b].x) ** 2 + (HOODS[a].y - HOODS[b].y) ** 2;
 /** Two neighbourhoods touch if there's no third one between them. A straight line from one to the other then crosses nobody else. */
 const touch = (a: number, b: number, all: readonly number[]) => a !== b && !all.some((k) => k !== a && k !== b && gap(a, k) + gap(k, b) < gap(a, b));
-export const inBorough = (hood: number) => HOODS.map((_h, i) => i).filter((i) => HOODS[i].borough === HOODS[hood].borough && !HOODS[i].from);
-/** The shortest way from one to the other that keeps out of `never`. */
-function walk(from: number, to: number, never: readonly number[]): number[] | undefined {
-  const all = inBorough(from), far = new Map([[from, 0]]), back = new Map<number, number>(), open = new Set(all.filter((k) => !never.includes(k)));
+/** Everything that a road could reach from there. Sorrel Island has no bridge yet, so nobody has thought of one for it. */
+const reach = (from: number) => HOODS.map((_h, i) => i).filter((i) => !HOODS[i].from && HOODS[i].borough !== 'Sorrel Island' && gap(i, from) < 300 * 300);
+/** The shortest way from one to the other that keeps out of `never`. Where there's water in between, that's a bridge. */
+function walk(from: number, to: number, all: readonly number[], never: readonly number[]): number[] | undefined {
+  const far = new Map([[from, 0]]), back = new Map<number, number>(), open = new Set(all.filter((k) => !never.includes(k)));
   while (open.size) {
     const at = [...open].filter((k) => far.has(k)).sort((a, b) => far.get(a)! - far.get(b)!)[0]; if (at === undefined) return undefined;
     if (at === to) { const out = [to]; while (out[0] !== from) out.unshift(back.get(out[0])!); return out; }
@@ -41,18 +42,26 @@ function walk(from: number, to: number, never: readonly number[]): number[] | un
   }
   return undefined;
 }
-const via = (a: number, mid: number, b: number, never: readonly number[]) => { const x = walk(a, mid, [...never, b]), y = walk(mid, b, [...never, ...(x ?? []).slice(0, -1)]); return x && y ? [...x, ...y.slice(1)] : undefined; };
-/** Where it comes into the borough and where it goes out: a long way apart, with his streets in the middle, where the pencil fell first. */
-export function endsFor(home: number): [number, number] | undefined {
-  const all = inBorough(home).filter((k) => k !== home); let best: [number, number] | undefined, top = -Infinity;
-  for (const a of all) for (const b of all) if (a < b) {
-    const d = Math.sqrt(gap(a, b)), n = d - 1.6 * (Math.sqrt(gap(a, home)) + Math.sqrt(gap(home, b)) - d);
-    if (n > top && via(a, home, b, [])) { top = n; best = [a, b]; }
+const via = (a: number, mid: number, b: number, all: readonly number[], never: readonly number[]) => { const x = walk(a, mid, all, [...never, b]), y = walk(mid, b, all, [...never, ...(x ?? []).slice(0, -1)]); return x && y ? [...x, ...y.slice(1)] : undefined; };
+interface Lie { all: number[]; ends: [number, number]; ways: Map<number, number[]> }
+const known = new Map<number, Lie | undefined>();
+/** How it could lie: from somewhere to somewhere a long way off, with his streets in the middle, where the pencil fell first, and every way of going round them. */
+function lie(home: number): Lie | undefined {
+  if (known.has(home)) return known.get(home);
+  const all = reach(home); let best: Lie | undefined, top = -Infinity;
+  // out by the sea there's less to choose from, so it can come from further off, and go round more
+  for (const [far, bend] of [[170, 60], [240, 170], [300, 420]]) { if (best || !all.includes(home)) break; const near = all.filter((k) => gap(k, home) < far * far && k !== home);
+    for (const a of near) for (const b of near) if (a < b) {
+      const d = Math.sqrt(gap(a, b)), out = Math.sqrt(gap(a, home)) + Math.sqrt(gap(home, b)) - d; if (d < 110 || out > bend || !via(a, home, b, all, [])) continue;
+      const ways = new Map<number, number[]>(); for (const k of near) if (k !== a && k !== b && gap(k, home) < Math.max(170, far - 60) ** 2) { const x = via(a, k, b, all, [home]); if (x && x.length < 8) ways.set(k, x); }
+      const n = Math.min(ways.size, 7) * 40 + d - 2 * out; if (ways.size > 2 && n > top) { top = n; best = { all, ends: [a, b], ways }; }
+    }
   }
-  return best;
+  known.set(home, best); return best;
 }
+export const endsFor = (home: number): [number, number] | undefined => lie(home)?.ends;
 /** Which others he could have instead, going round the player's. */
-export const instead = (home: number): number[] => { const e = endsFor(home); return e ? inBorough(home).filter((k) => k !== home && !e.includes(k) && via(e[0], k, e[1], [home])) : []; };
+export const instead = (home: number): number[] => [...lie(home)?.ways.keys() ?? []];
 
 // ---------------------------------------------------------------- what's done to it
 
@@ -60,8 +69,8 @@ const YEARS_TO_BUILD = 3 * 365;
 /** The pencil goes over the paper: through his own streets at first, and then wherever he says. */
 export function draws(w: World, kind: RoadKind, mid: number, o: { by?: number; planner?: Person; seen?: boolean } = {}): RoadV2 | undefined {
   const home = me(w).hood, was = roadOf(w); if (was?.ink) return was;
-  const ends = was ? [was.way[0], was.way[was.way.length - 1]] as [number, number] : endsFor(kind === 'own' ? mid : home); if (!ends) return undefined;
-  const way = kind === 'water' ? ends : via(ends[0], mid, ends[1], kind === 'own' ? [] : [home]) ?? [ends[0], mid, ends[1]];
+  const x = lie(kind === 'own' ? mid : home), [a, b] = was ? [was.way[0], was.way[was.way.length - 1]] : x?.ends ?? []; if (!x || a === undefined || b === undefined) return undefined;
+  const way = kind === 'water' ? [a, b] : (kind === 'own' ? via(a, mid, b, x.all, []) : x.ways.get(mid)) ?? [a, mid, b];
   return (w.v2!.road = { way, mid, kind, drawn: w.day, due: w.day + YEARS_TO_BUILD, gone: 0, seen: was?.seen ?? o.seen, planner: o.planner ? `${o.planner.first} ${o.planner.last}` : was?.planner, by: o.by });
 }
 /** The letters go out. */

@@ -1,6 +1,7 @@
 // The street map: the engraved plate with the neighbourhoods laid over it, hatched for whoever holds each.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { MapHood, MapMark, MapView, OutfitRow } from '../sim/viewtypes';
+import { edition } from '#edition/ui';
 import { Hover } from './components';
 import { boroughPaths, hoodCells, inside, rand01, VIEW, type Cell, type Pt } from './map';
 import { PlateDefs, PlateFrame, PlateOver, PlateUnder } from './engraving';
@@ -266,6 +267,7 @@ export function CityMap({ m, byId, sel, onSel, mode, onMode, focus, marked, onMa
         <g clipPath="url(#plate-inside)">
           <PlateUnder year={m.year} />
           {layer}
+          {edition.OnMap && <edition.OnMap />}
           <PlateOver year={m.year} />
         </g>
         {cam.k < 1.25 && <PlateFrame />}
