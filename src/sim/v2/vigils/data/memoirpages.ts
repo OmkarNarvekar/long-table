@@ -45,16 +45,16 @@ function known(w: World, p: Person): Fact[] {
   const mems = Object.values(w.rels).filter((r) => r.a === p.id).flatMap((r) => (r.mems ?? []).map((m) => ({ m, who: P(w, r.b) }))).filter((q) => q.who && !q.m.inherited);
   for (const k of (w.killings ?? []).filter((q) => q.killer === p.id && w.people[q.victim]).slice(-3)) add(k.day, `It was ${n} who killed ${nm(w.people[k.victim])}${k.place ? `, ${k.place}` : ''}.`, [`in ${yearOf(k.day)}`, w.people[k.victim].last, 'I was keeping an eye on the street.'], ['there', 'credit', 'hadit', 'cried', 'line'], [w.people[k.victim]]);
   for (const { m, who } of mems.filter((q) => q.m.act === 'killed_kin' && q.m.victim !== undefined && w.people[q.m.victim]).slice(-2)) { const v = w.people[m.victim!]; add(m.day, `${nm(who)} killed ${nm(v)}, who was ${n}'s ${kinWord(w, p, v) ?? 'own blood'}, and ${n} was told about it at home.`, ['at home', 'the news', 'I was the one who\'d rung.'], ['hadit', 'there', 'cried'], [v]); }
-  const up = (p.path ?? []).filter((s) => s.k === 'made' || s.k === 'up').slice(-1)[0]; if (up) add(up.d, `${n} was made ${up.what}.`, ['goes up', `being made ${up.what}`, 'I\'d put in a word.'], ['there', 'money', 'cried', 'line', 'credit']);
-  const by = mems.find((q) => ['mentored', 'vouched', 'put_name_up'].includes(q.m.act)); if (by) add(by.m.day, `It was ${nm(by.who)} who took ${n} on, and spoke for ${him} when nobody else would have.`, ['starts out', 'starting out', 'I held the door for the two of them.'], ['named', 'there', 'line'], [by.who]);
+  const up = (p.path ?? []).filter((s) => s.k === 'made' || s.k === 'up').slice(-1)[0]; if (up) add(up.d, `${n} was made ${up.what}.`, ['goes up', 'the promotion', 'I\'d put in a word.'], ['there', 'money', 'cried', 'line', 'credit']);
+  const by = mems.find((q) => ['mentored', 'vouched', 'put_name_up'].includes(q.m.act)); if (by) add(by.m.day, `It was ${nm(by.who)} who took ${n} on, and spoke for ${him} when nobody else would have.`, ['starts out', 'the beginning', 'I held the door for the two of them.'], ['named', 'there', 'line'], [by.who]);
   const pal = mems.filter((q) => q.m.act === 'friends' && q.who!.id !== by?.who?.id)[0]; if (pal) add(pal.m.day, `${n} and ${nm(pal.who)} were friends, and nobody could see why.`, ['has a friend', 'the friend', 'I used to sit between them.'], ['named', 'saint', 'there'], [pal.who]);
   const wed = P(w, p.spouse); if (wed && p.wedOn !== undefined) add(p.wedOn, `${n} married ${nm(wed)}, and there was a band.`, ['gets married', 'the wedding', 'I was with the band. I played the spoons.'], ['there', 'cried', 'line', 'money']);
   const kid = p.children.map((k) => P(w, k)).find((q) => q && q.born < w.day - 400); if (kid) add(kid.born, `${n} had a ${kid.sex === 'm' ? 'son' : 'daughter'}, and called ${kid.sex === 'm' ? 'him' : 'her'} ${kid.first}.`, ['and the baby', 'the baby', 'I was in the corridor, with the cigars.'], ['cried', 'line', 'money']);
   const gone = parents(w, p).find((q) => q?.died !== undefined && q.died - p.born > 12 * 365); if (gone) add(gone.died!, `${n} buried ${nm(gone)}, and stood nearest the hole.`, ['at a funeral', 'the funeral', 'I was holding the umbrella.'], ['cried', 'there', 'line']);
   const o = p.outfitId === null ? undefined : w.outfits[p.outfitId], began = Math.min(w.day - 200, Math.max(p.born + 18 * 365, (p.path ?? []).find((s) => s.k === 'in')?.d ?? 0));
-  if (o) add(began, `${n} went to work for ${o.name}.`, ['goes to work', 'going to work', 'I showed {hero.him} where the hats went.'], ['money', 'line', 'credit', 'there']); else add(p.born + 19 * 365, `${n} went to work, and had a clean collar and a lunch in a bag.`, ['goes to work', 'going to work', 'I was at the next desk.'], ['money', 'line', 'there', 'saint']);
+  if (o) add(began, `${n} went to work for ${o.name}.`, ['goes to work', 'the first job', 'I showed {hero.him} where the hats went.'], ['money', 'line', 'credit', 'there']); else add(p.born + 19 * 365, `${n} went to work, and had a clean collar and a lunch in a bag.`, ['goes to work', 'the first job', 'I was at the next desk.'], ['money', 'line', 'there', 'saint']);
   add(Math.min(w.day - 90, p.born + 20 * 365), `${n} lived in ${w.hoods[p.hood]?.name ?? 'New Harrow'}, like a good many other people.`, ['at home', 'the old street', 'I was upstairs. We used to knock.'], ['saint', 'money']);
-  add(p.born, `${n} was born in ${yearOf(p.born)}, and the doctor was late.`, ['is born', 'being born', 'I was boiling the water.'], ['saint']);
+  add(p.born, `${n} was born in ${yearOf(p.born)}, and the doctor was late.`, ['is born', 'the doctor who was late', 'I was boiling the water.'], ['saint']);
   return out;
 }
 /** Whoever had the house before him, if he's the kind of player who has buried a few. */
@@ -105,7 +105,7 @@ export function writes(c: Ctx, x: Record<string, string | number>, not: number[]
 /** What he can do to a page, and what that does: to a jury, and to the old man. */
 interface Did { say: string; hint: string; ends: string; jury: number; his: number }
 export interface Slant {
-  /** How it's put in the index, under his name, and what might make him turn to it. `first` is for what comes before the deed. */
+  /** How it's put in the index, under his name, and what might make him turn to it. `first` is for what doesn't say which deed it was. */
   index: string; first?: boolean; tempts: string;
   typed: readonly [string, string]; truth: string;
   /** Why he mightn't want to ring up about it. What the old man says about it the first time that he's rung up, what that does (to a jury),
@@ -125,9 +125,9 @@ export const SLANTS: Record<SlantKey, Slant> = {
     ring: `You'd have to say whose it was.`, asked: `{who.first}'s got nothing. Sixty years, and if you ask anybody for a story about {who.him} they look at their shoes. You've got dozens. I gave {who.him} one of yours.`,
     hears: `{captain.He} thinks that it's a very good page. {captain.He} has made {who.him} taller.`,
     tired: `It was {who.first}. Don't tell me who it was. I can see {who.him} doing it.`,
-    left: { say: `Leave it as {who.name}'s.`, hint: `[own:yes? You'd have been somewhere else that night. A lawyer would like it.|It'd be somebody else's family who had it.]`, ends: `You read it once more, with {who.first} in it. {who.He}'s better at it than you'd have thought.`, jury: -6, his: 0 },
-    knowing: { say: `Let {who.him} have it.`, hint: `You'd have to hear it told, with {who.him} in it.`, ends: `"You won't miss it?" {captain.he} says. You say that you've got others.`, jury: -6, his: 4 },
-    struck: { say: `Cross it out.`, hint: `Then it never happened to anybody.`, ends: `The pencil goes through the paper at the word "never". If you hold it up to the lamp you can still see {who.first}, doing it.`, jury: -8, his: -18 },
+    left: { say: `Leave it as {who.name}'s.`, hint: `[own:yes? You'd have been somewhere else that night. A lawyer would like it.|It'd be somebody else's family who had it.]`, ends: `You read it once more, with {who.first} in it. {who.He}'s better at it than you'd have thought.`, jury: -4, his: 0 },
+    knowing: { say: `Let {who.him} have it.`, hint: `You'd have to hear it told, with {who.him} in it.`, ends: `"You won't miss it?" {captain.he} says. You say that you've got others.`, jury: -4, his: 4 },
+    struck: { say: `Cross it out.`, hint: `Then it never happened to anybody.`, ends: `The pencil goes through the paper at the word "never". If you hold it up to the lamp you can still see {who.first}, doing it.`, jury: -8, his: -22 },
     mine: { say: `Cross {who.his} name out, and put the right one in.`, hint: `[own:yes? You'd have it back. It'd be in your own writing that it was you.|It'd be {hero.first}'s again, in your writing.]`, ends: `It fits over the top, if you write small. Now there are two people standing on the one line.`, jury: 14, his: -6, margin: `[own:yes? It was me.|It was {hero.first}.]` },
     unread: `It says that it was {who.name}.`,
   },
@@ -140,7 +140,7 @@ export const SLANTS: Record<SlantKey, Slant> = {
     tired: `I was by the window. Was there a window? You tell me where there was a space, and I'll stand in it.`,
     left: { say: `Leave {captain.him} where {captain.he} is.`, hint: `{captain.He}'d be a witness. By the time that anybody asked, {captain.he}'d be a dead one.`, ends: `You leave {captain.him} there. When you read it again, it's hard to see how anybody would have managed without {captain.him}.`, jury: 8, his: 0 },
     knowing: { say: `"You were by the door."`, hint: `{captain.He}'d be in it for good, and you'd be the one who said so.`, ends: `"That's it," {captain.he} says. "By the door." You can hear {captain.him} looking for a pencil.`, jury: 8, his: 8 },
-    struck: { say: `Cross {captain.him} out of it.`, hint: `{captain.He}'s in it for two lines. You'd be taking {captain.him} out of the room.`, ends: `It reads better without {captain.him}. It'd be a shorter book, if you went on like that, and it wouldn't be by anybody.`, jury: -4, his: -24 },
+    struck: { say: `Cross {captain.him} out of it.`, hint: `{captain.He}'s in it for two lines. You'd be taking {captain.him} out of the room.`, ends: `It reads better without {captain.him}. It'd be a shorter book, if you went on like that, and it wouldn't be by anybody.`, jury: -4, his: -26 },
     mine: { say: `Put "you weren't there" in the margin.`, hint: `It's true, and it's {captain.his} book.`, ends: `You put a question mark after it, and then you rub the question mark out.`, jury: -2, his: -13, margin: `You weren't there.` },
     unread: `{captain.He}'s in it, and {captain.he} wasn't there.`,
   },
@@ -151,9 +151,9 @@ export const SLANTS: Record<SlantKey, Slant> = {
     ring: `{captain.He}'d only add to it.`, asked: `Well, how much was it? No, don't tell me. Nobody's going to pay for a book where it was a hundred and ten dollars and a ham.`,
     hears: `{captain.He} wants to know if a suitcase would even hold that. You say that it'd depend on the twenties, and you hear {captain.him} type "in twenties".`, adds: 7,
     tired: `It was two suitcases. There was one that I never told anybody about. Did I tell you about it? Don't tell anybody.`,
-    left: { say: `Leave the money in.`, hint: `You'd be somebody who'd once had {big}. The tax people read books.`, ends: `You look at the figure for some time. It's nice to have had it, even for a page.`, jury: 12, his: 0 },
+    left: { say: `Leave the money in.`, hint: `[own:yes? You'd be somebody who'd once had {big}.|There'd be {big} in the family, and nobody could say where.] The tax people read books.`, ends: `You look at the figure for some time. It's nice to have had it, even for a page.`, jury: 12, his: 0 },
     knowing: { say: `"Make it a bigger suitcase."`, hint: `The tax people read books. They might write to {captain.him} first.`, ends: `{captain.He} laughs until {captain.he} has to put the telephone down on something. You wait. It sounds like a blanket.`, jury: 13, his: 6 },
-    struck: { say: `Cross out the figure.`, hint: `There'd be a black box where the money was. People like a box.`, ends: `It's a neat black box. You could put any number in it that you liked, and people will.`, jury: -5, his: -11 },
+    struck: { say: `Cross out the figure.`, hint: `There'd be a black box where the money was. People like a box.`, ends: `It's a neat black box. You could put any number in it that you liked, and people will.`, jury: -5, his: -14 },
     mine: { say: `Write "Less" over it.`, hint: `It's the truth, and it's only four letters. A jury might ask how much less.`, ends: `"Less." You think about putting how much, and don't.`, jury: 4, his: -4, margin: `Less.` },
     unread: `It says that there was {big} in it, and that {captain.he} counted it.`,
   },
@@ -164,9 +164,9 @@ export const SLANTS: Record<SlantKey, Slant> = {
     ring: `You'd have to say the word.`, asked: `Well, somebody did. I've got it here in my notes. There were only the two of us. It might have been me.`,
     hears: `You can hear {captain.him} turning over the notes. There's nothing in them about whose handkerchief it was.`,
     tired: `That was somebody's funeral. I've got two nights on the one page. I couldn't tell you which of them this is.`,
-    left: { say: `Leave it.`, hint: `People would look at you. A jury likes somebody who can cry.`, ends: `You go on to the next page. Then you come back to that one, and read it again, and leave it.`, jury: -6, his: 0 },
-    knowing: { say: `[own:yes? "Put down that it was both of us."|"Put down that it was both of you."]`, hint: `Then nobody could say who'd started it.`, ends: `"Both of us," {captain.he} says, writing. "That's better. That's two handkerchiefs."`, jury: -5, his: 7 },
-    struck: { say: `Cross it out, hard.`, hint: `Nobody crosses a thing out that hard unless it's so.`, ends: `You've gone over it eleven times. It's the blackest thing on the page. Anybody who opens the book will open it there.`, jury: -1, his: -16 },
+    left: { say: `Leave it.`, hint: `[own:yes? People would look at you.|People would look at you, to see if you did.] A jury likes somebody who can cry.`, ends: `You go on to the next page. Then you come back to that one, and read it again, and leave it.`, jury: -4, his: 0 },
+    knowing: { say: `[own:yes? "Put down that it was both of us."|"Put down that it was both of you."]`, hint: `Then nobody could say who'd started it.`, ends: `"Both of us," {captain.he} says, writing. "That's better. That's two handkerchiefs."`, jury: -4, his: 7 },
+    struck: { say: `Cross it out, hard.`, hint: `Nobody crosses a thing out that hard unless it's so.`, ends: `You've gone over it eleven times. It's the blackest thing on the page. Anybody who opens the book will open it there.`, jury: -1, his: -19 },
     mine: { say: `Put "smoke" in the margin.`, hint: `It's an explanation. Nobody has asked for one.`, ends: `"Smoke," you put. It looks lonely by itself, so you underline it.`, jury: 0, his: -5, margin: `Smoke.` },
     unread: `It says that [own:yes? you|{hero.first}] cried.`,
   },
@@ -179,7 +179,7 @@ export const SLANTS: Record<SlantKey, Slant> = {
     tired: `Did I put that? I liked {who.first}. I'd never have put that. Read it to me again.`,
     left: { say: `Leave it. It's what people say.`, hint: `[kin? {kin.first} can read. {kin.He}'s {who.first}'s {kin.kin}.|It'd be the only thing that anybody ever printed about {who.him}.]`, ends: `It's what people say about everybody, afterwards. You turn it face down with the others.`, jury: 3, his: 0 },
     knowing: { say: `"Leave it as it is, then."`, hint: `There'd be a reason, and it'd be {who.first}'s own fault.`, ends: `"I don't like it either," {captain.he} says. "I tried it eight ways. It's the only one with a reason in it."`, jury: 3, his: 2 },
-    struck: { say: `Cross {who.first} out altogether.`, hint: `{who.He} wouldn't have had it coming. {who.He} wouldn't have been there at all.`, ends: `It takes four strokes. That's one more than it took the first time.`, jury: -7, his: -14 },
+    struck: { say: `Cross {who.first} out altogether.`, hint: `{who.He} wouldn't have had it coming. {who.He} wouldn't have been there at all.`, ends: `It takes four strokes. That's one more than it took the first time.`, jury: -7, his: -18 },
     mine: { say: `Put "{who.he} did not" in the margin.`, hint: `It'd be in your own hand, and somebody would want to know how you knew.`, ends: `"{who.He} did not." You press so hard that it comes through on the page about somebody else.`, jury: 11, his: -7, margin: `{who.He} did not.` },
     unread: `It says that {who.name} had it coming.`,
   },
@@ -192,7 +192,7 @@ export const SLANTS: Record<SlantKey, Slant> = {
     tired: `{who.first}? Is {who.he} still with us? Somebody ought to tell {who.him} that {who.he}'s in it.`,
     left: { say: `Leave it. It's true.`, hint: `So a policeman would think, and {who.first} would be easy to find.`, ends: `It's the only one of them without a lie in it. It looks very bare.`, jury: 16, his: 0 },
     knowing: { say: `"Does {who.he} know what it says?"`, hint: `{who.He} asked for it. {who.He} might get more than {who.he} asked for.`, ends: `"I read it to {who.him}," {captain.he} says. "{who.He} wanted it slower."`, jury: 15, his: 5 },
-    struck: { say: `Cross out the name.`, hint: `{who.first} would sleep better, if {who.he} knew. {who.He} might not thank you.`, ends: `You do the name, and then you do {who.hood}, and then you go back and do the name again.`, jury: -10, his: -13 },
+    struck: { say: `Cross out the name.`, hint: `{who.first} would sleep better, if {who.he} knew. {who.He} might not thank you.`, ends: `You do the name, and then you do {who.hood}, and then you go back and do the name again.`, jury: -10, his: -17 },
     mine: { say: `Write "Not {who.him}" beside it.`, hint: `It'd be the only lie in the whole book that was in your handwriting.`, ends: `"Not {who.him}." It looks all right. Your writing goes a bit smaller when you're lying, and you'd never known that before.`, jury: -4, his: -5, margin: `Not {who.him}.` },
     unread: `It says that {who.name} was in it up to the neck, and where {who.he} lives.`,
   },
@@ -203,9 +203,9 @@ export const SLANTS: Record<SlantKey, Slant> = {
     ring: `You'd have to read it to {captain.him}, out loud.`, asked: `I've put a hundred and ninety people in this book, and there isn't one that you'd lend a ladder to. I wanted one. I went through the whole list, and [own:yes? you were|{hero.first} was] the nearest.`,
     hears: `{captain.He} says that it was close, between [own:yes? you|{hero.him}] and a dog.`,
     tired: `I said that about [own:yes? you|{hero.first}]? I must have had a temperature. No, leave it. It's only the one page.`,
-    left: { say: `Leave it.`, hint: `It does you nothing but good, and nobody would ever have to know.`, ends: `You read it again, slowly. Then you look at the door, in case somebody has come down.`, jury: -13, his: 0 },
-    knowing: { say: `"I'll try and catch up with it."`, hint: `You'd have to live with that on the shelf.`, ends: `"There's time," {captain.he} says. "You've got time. I'll leave it in."`, jury: -12, his: 6 },
-    struck: { say: `Cross it out.`, hint: `You'd be the first person who ever did that to a page that was kind.`, ends: `It goes on for longer than you'd thought. {captain.He} had taken trouble over it.`, jury: 2, his: -14 },
+    left: { say: `Leave it.`, hint: `[own:yes? It does you nothing but good, and nobody would ever have to know.|It does the family nothing but good, and there's nobody left to ask.]`, ends: `You read it again, slowly. Then you look at the door, in case somebody has come down.`, jury: -9, his: 0 },
+    knowing: { say: `"I'll try and catch up with it."`, hint: `You'd have to live with that on the shelf.`, ends: `"There's time," {captain.he} says. "You've got time. I'll leave it in."`, jury: -8, his: 6 },
+    struck: { say: `Cross it out.`, hint: `You'd be the first person who ever did that to a page that was kind.`, ends: `It goes on for longer than you'd thought. {captain.He} had taken trouble over it.`, jury: 2, his: -18 },
     mine: { say: `Write "Ask around" at the bottom.`, hint: `Somebody might.`, ends: `"Ask around." You feel better for it. It's the most dangerous thing that you've written all night.`, jury: 11, his: -4, margin: `Ask around.` },
     unread: `It says that [own:yes? you|{hero.first}] never took a wrong penny.`,
   },
@@ -216,9 +216,9 @@ export const SLANTS: Record<SlantKey, Slant> = {
     ring: `You only want to know where {captain.he} got it.`, asked: `I said it. I thought of it in the car, that same night, on my way home. There was nobody in the car. It's a good line, it wants somebody to have said it.`,
     hears: `You tell {captain.him} that it's the best thing in the book. {captain.He}'s quiet for a bit, and then {captain.he} says it again, slower.`,
     tired: `I said it. No, hold on. It was the {mm_barber} who said that.`,
-    left: { say: `Leave it in.`, hint: `People would say it to you in the street. You'd have to look as if you remembered.`, ends: `You try it out, under your breath, on the refrigerator. It's a very good line.`, jury: 0, his: 0 },
+    left: { say: `Leave it in.`, hint: `[own:yes? People would say it to you in the street. You'd have to look as if you remembered.|People would say it to you in the street, as if it ran in the family.]`, ends: `You try it out, under your breath, on the refrigerator. It's a very good line.`, jury: 0, his: 0 },
     knowing: { say: `"It was you who said it. Put that."`, hint: `{captain.He}'d have been funny once, in front of everybody, in print.`, ends: `"Nobody'd believe it," {captain.he} says. You can hear {captain.him} typing.`, jury: 0, his: 9 },
-    struck: { say: `Cross it out.`, hint: `You'd lose the best thing that you ever said.`, ends: `The page is very quiet without it. You can see why {captain.he} put it in.`, jury: 0, his: -17 },
+    struck: { say: `Cross it out.`, hint: `[own:yes? You'd lose the best thing that you ever said.|{hero.first} would lose the best thing that {hero.he} ever said.]`, ends: `The page is very quiet without it. You can see why {captain.he} put it in.`, jury: 0, his: -20 },
     mine: { say: `Put what was really said.`, hint: `It isn't as good.`, ends: `You write it in the margin, small. It isn't as good.`, jury: 1, his: -7, margin: `[own:yes? I asked for a chair.|{hero.He} asked for a chair.]` },
     unread: `There's something very good in it, that [own:yes? you|{hero.first}] never said.`,
   },
@@ -226,7 +226,7 @@ export const SLANTS: Record<SlantKey, Slant> = {
 /** How a page stands in the index, under whoever's name it is. */
 export function entry(s: Play, i: number): string {
   const l = SLANTS[kindOf(s, i)], w = s.x[`w${i}`] === undefined ? undefined : s.person(Number(s.x[`w${i}`])), what = l.index.replace('{who.name}', w ? nm(w) : 'somebody'), under = String(s.x[`u${i}`]), h = s.person(Number(s.x[`h${i}`]));
-  return `${s.x[`o${i}`] === 'yes' ? '' : `${h?.first ?? ''}, `}${l.first ? `${what}, ${under}` : `${under}, ${what}`}, ${s.x[`n${i}`]}`;
+  return `${s.x[`o${i}`] === 'yes' ? '' : `${h?.first ?? ''}, `}${l.first ? what : `${under}, ${what}`}, ${s.x[`n${i}`]}`;
 }
 export const is = (k: SlantKey): When => (s) => s.x.slant === k;
 export const kindOf = (s: Play, i: number) => String(s.x[`k${i}`]) as SlantKey;
