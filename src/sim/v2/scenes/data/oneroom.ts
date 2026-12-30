@@ -24,7 +24,7 @@ const why = (k: string) => is('why', k), known = (s: Stage) => s.x.found === 'ye
 const SORE = ['wound', 'humiliation', 'slight', 'betrayal'], heals = (s: Stage, who: string, keeps: number) => { for (const m of s.w.rels[`${s.n(who)}>${s.you.id}`]?.mems ?? []) if (SORE.includes(m.kind)) m.w *= keeps; };
 /** The night falls on the eve of somebody's birthday, if there's one coming. */
 const eve = (s: Stage) => { const r = runOf(s.w, s.x.run), lad = s.p('lad'), n = lad ? birthdayIn(s.w, lad) : 99; if (r) { r.next = 'thursday'; r.day = s.w.day + (n > 3 && n < 15 ? n - 1 : s.rng.int(2, 9)); } };
-const NIGHTFALL = [new Opens(NIGHT), new Then('after', [4, 9])];
+const NIGHTFALL = [new Marks('sat', 'yes'), new Opens(NIGHT), new Then('after', [4, 9])];
 /** His quarrel with them is over, and if two outfits were at war, that is as well, if it's anybody's to end. */
 const peace = (s: Stage) => {
   const { w } = s, e = s.p('enemy'), o = mine(w); if (!e) return; heals(s, 'enemy', 0.25);
@@ -132,7 +132,7 @@ export const ONEROOM = new Story('v2_oneroom', {
       },
     },
     fever: {
-      stamp: 'YOUR DOOR', art: 'door', mood: 'plain', size: 0.5, title: 'A hundred and three', with: ['absent'], broken: 'paper',
+      stamp: 'YOUR DOOR', art: 'door', mood: 'plain', size: 0.5, title: 'A hundred and three', with: ['absent'], broken: 'barber',
       words: `{absent.name} was in bed for nine days, with a real one. When {absent.he} got up nobody would sit next to {absent.him}. They've moved {absent.his} chair at the barber's. {absent.He} says good morning to people, and they look at their watches. Everybody knows who went home at half past six.\n\nOn Friday somebody sent {absent.him} a present. It's in a box, with a ribbon, and there isn't a card. {absent.He} puts it on your table, and undoes it for you. It's a thermometer.`,
       answers: {
         name: { say: `Tell everybody who it really was.`, if: [known, 'told', (s) => s.x.sent !== 'yes'], hint: `{told} would have to live with it, if {told.he} was let.`, does: [new Owes('absent', 'v2_or_clear', 30), out, new Shame('told', 'v2_or_said', 22), new Name('honour', 4), new Then('barber', [12, 30])], ends: `You say it at the barber's, on a Saturday, with every chair full. By Monday {absent} has been bought eleven drinks, and has had to go to bed again. {told} goes home now by the back streets.` },
@@ -144,7 +144,7 @@ export const ONEROOM = new Story('v2_oneroom', {
     },
     counter: {
       stamp: 'A COUNTER', art: 'table', mood: 'tense', size: 0.6, title: 'Other people\'s writing', with: ['voice'], broken: 'barber',
-      words: `You're having a cup of coffee, standing up, when somebody comes and stands next to you, and puts three sugars in theirs. It's {voice.name}. [bag:yes? "I'm still on the ones that you sent me," {voice.he} says.|"I hope that there's no hard feeling," {voice.he} says.] {voice.He} doesn't like to keep other people's writing, and it's been in {voice.his} coat ever since.\n\n{voice.He} puts half a sheet of paper under your saucer, and pays for both cups. It's in pencil, in a nice clear hand. [oneroom? One name has been wet, and has dried, and you can read it now.|] "{list}," it says. You read it twice.`,
+      words: `You're having a cup of coffee, standing up, when somebody comes and stands next to you, and puts three sugars in theirs. It's {voice.name}. [bag:yes? "I'm still on the ones that you sent me," {voice.he} says.|"I hope that there's no hard feeling," {voice.he} says.] {voice.He} doesn't like to keep other people's writing, and it's been in {voice.his} coat ever since.\n\n{voice.He} puts half a sheet of paper under your saucer, and pays for both cups. It's in pencil, in a nice clear hand. [sat:yes? One name has been wet, and has dried, and you can read it now.|] "{list}," it says. You read it twice.`,
       answers: {
         own: { say: `It isn't everybody. Go and see {own}.`, if: 'own', hint: `People who write down who's coming hardly ever think to count themselves.`, goes: [{ when: right('own'), does: found, ends: `You put it down in front of {own.him}, and a pencil next to it. You don't say anything. {own.He} looks at the pencil. After a while {own.he} picks it up, and writes {own.his} own name at the bottom.` }, { does: miss('own'), ends: `{own} reads it through. "That's me," {own.he} says. "There. After you." You'd thought that it was somebody else's name. {own.He} gives you back the paper, by one corner.` }] },
         kin: { say: `It isn't everybody. Go and see {kin}.`, if: 'kin', hint: `Read it again, slowly, and put a face to each one.`, goes: [{ when: right('kin'), does: found, ends: `{kin} is glad to see you, and puts the kettle on, and then {kin.he} sees what you've got in your hand. {kin.He} turns the kettle off again. "I wondered where that had got to," {kin.he} says.` }, { does: miss('kin'), ends: `"But I'm on it," says {kin}. {kin.He}'s quite right. {kin.He} asks who else you've been to see, and you say that {kin.he}'s the first, and {kin.he} thinks about that.` }] },
