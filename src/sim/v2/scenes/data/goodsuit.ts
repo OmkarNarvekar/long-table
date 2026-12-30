@@ -102,6 +102,8 @@ export const GOODSUIT = new Story('v2_goodsuit', {
     start: (s) => (s.you.rank === 'boss' ? 'wave' : s.there('boss') ? 'dinner' : ''),
     // whatever {four} is told goes straight back
     saturday: (s) => (!s.there('boss') ? '' : s.x.w4 === 'warm' ? 'car' : 'asked'),
+    // nobody to bring the plums: it goes straight to the answer
+    plums: (s) => (s.there('four') && s.there('boss') ? 'plums' : !s.there('boss') ? '' : 'asked'),
     // he has to be there to be shot: he might have been arrested on the Friday, for something else
     sunday: (s) => (free(s.w, s.p('boss')) ? 'day' : isAlive(s.p('boss')) ? '' : 'chair'),
     after: (s) => { const o = mine(s.w); return o && s.p('boss')?.outfitId === o.id ? 'chair' : ''; },
@@ -162,7 +164,7 @@ export const GOODSUIT = new Story('v2_goodsuit', {
       },
     },
     plums: {
-      stamp: 'FRIDAY EVENING', art: 'door', mood: 'warm', size: 0.4, with: ['four', 'boss'], broken: 'saturday', title: 'Two hours, and a jar',
+      stamp: 'FRIDAY EVENING', art: 'door', mood: 'warm', size: 0.4, with: ['four', 'boss'], broken: 'asked', title: 'Two hours, and a jar',
       words: `{four.name} only came to bring you these. It's a jar of plums in brandy, from a friend, and some child has done the label for it: PLUMS, in capitals, with the S back to front. {four}'s {suitpost.four}. {four.He} sits down, and {four.he}'s there for two hours.\n\n{four.He}'s the easiest of them all. {four.He} asks after [ill? {ill}|your back], and notices the new curtains. {four.He} hears that you've had company this week. "It's the weather," {four.he} says. "It brings them out. I don't follow it myself." {four.He} opens the jar for you. "What do you think it's going to do?"`,
       answers: {
         warm: { say: `"I think that it's going to break."`, hint: `You'd be saying it to the best listener of the week.`, does: [new Marks('w4', 'warm'), new Marks('how', 'caught'), new Next('saturday', 6)], ends: `"Do you?" says {four}. {four.He} has a plum out of your jar, with your fork. "And I came without a coat."` },
