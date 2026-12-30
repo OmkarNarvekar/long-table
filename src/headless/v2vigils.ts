@@ -8,7 +8,7 @@ import { writeFileSync } from 'node:fs';
 import { installV2 } from '../sim/v2';
 import { cityIn } from './aged';
 import { isAlive } from '../sim/world';
-import { me, mine, type Ctx } from '../sim/v2/kit';
+import { free, me, mine, type Ctx } from '../sim/v2/kit';
 import type { Page } from '../sim/v2/named';
 import { SET_PIECES } from '../sim/v2/scenes/writer';
 import { openVigil, playOf, VIGILS, vigilOf, type VigilView } from '../sim/v2/vigils/kit';
@@ -19,16 +19,19 @@ import { lint, report, type Slips } from './slips';
 installV2(); void SET_PIECES;
 const [seed, cities, lives] = [4242, 3, 60].map((d, i) => Number(process.argv[2 + i] ?? d)), slips: Slips = new Map(), seen: Record<string, number> = {}, kept: { label: string; page: unknown }[] = [];
 let bad = 0, short = 0; const said = new Set<string>(), no = (what: string) => { bad++; if (!said.has(what) && said.size < 40) { said.add(what); console.log(`  NO  ${what}`); } }, count = (k: string) => { seen[k] = (seen[k] ?? 0) + 1; };
-const PATHS = ['soldier', 'married', 'born', 'godson'], HERITAGE = ['italian', 'irish', 'jewish'], only = process.env.ONLY, read = Number(process.env.READ ?? 0), WAYS = ['sensible', 'curious', 'poor', 'good'] as const;
+const PATHS = ['soldier', 'married', 'born', 'godson'], HERITAGE = ['italian', 'irish', 'jewish'], only = process.env.ONLY, read = Number(process.env.READ ?? 0), WAYS = ['sensible', 'curious', 'poor', 'good'] as const, REUSE = Number(process.env.REUSE ?? 8);
 const which = [...VIGILS.values()].filter((v) => !process.env.VIGIL || v.key === process.env.VIGIL), ends: Record<string, Record<string, number>> = {};
 /** The years that a vigil can be in, from the story that puts it on. */
 const yearsOf = (key: string): number[] => { const set = process.env.YEARS?.split(',').map(Number); if (set) return set; const s = SET_PIECES.find((x) => JSON.stringify(Object.values(x.def.chapters).flatMap((ch) => Object.values(ch.answers).flatMap((a) => [...a.does ?? [], ...(a.goes ?? []).flatMap((o) => o.does ?? [])])).map((d) => (typeof d === 'object' && 'vigil' in d ? (d.vigil as { key: string }).key : ''))).includes(`"${key}"`)), [a, b] = s?.def.years ?? [1920, 2010]; return [a, Math.round((a + b) / 2), b].map((y) => Math.max(1920, Math.min(2015, y))); };
 for (const vigil of which) for (let n = 0; n < cities; n++) {
   if (only !== undefined && Number(only) !== n) continue;
   const years = yearsOf(vigil.key), h = cityIn(years[n % years.length], seed + n, PATHS[n % PATHS.length], HERITAGE[n % 3]), fresh = JSON.stringify({ ...h.w!, idx: undefined });
+  // a city is used for a few nights before it's read again, because reading it takes far longer than a night (see v2scenes.ts)
+  const was = me(h.w!), before = [was.id, was.rank, was.outfitId].join(), skills = { ...was.skills };
   for (let life = 0; life < lives; life++) {
-    h.load(JSON.parse(fresh) as World); const w = h.w!, c = (h as unknown as { c: Ctx }).c, rng = c.rng, way = WAYS[life % WAYS.length]; for (let i = 0; i < life * 7 + n; i++) rng.next();
-    const you = me(w); you.wealth = way === 'poor' ? 40 : 60000; for (const k of Object.keys(you.skills) as (keyof typeof you.skills)[]) if (way === 'poor' || way === 'good') you.skills[k] = way === 'poor' ? 3 : 17;
+    const now = me(h.w!); if (life % REUSE === 0 || !isAlive(now) || !free(h.w!, now) || [now.id, now.rank, now.outfitId].join() !== before) h.load(JSON.parse(fresh) as World); else { h.w!.v2!.vigil = undefined; h.w!.player.talk = undefined; }
+    const w = h.w!, c = (h as unknown as { c: Ctx }).c, rng = c.rng, way = WAYS[life % WAYS.length]; for (let i = 0; i < life * 7 + n; i++) rng.next();
+    const you = me(w); you.wealth = way === 'poor' ? 40 : 60000; Object.assign(you.skills, skills); for (const k of Object.keys(you.skills) as (keyof typeof you.skills)[]) if (way === 'poor' || way === 'good') you.skills[k] = way === 'poor' ? 3 : 17;
     w.pending = []; vigil.def.arranges?.(c); if (!openVigil(c, vigil)) { short++; continue; }
     const text: string[] = [], page = () => h.query({ q: 'ext', page: 'vigil' } as never) as Page<VigilView> | null; let was = '';
     for (let step = 0; ; step++) {
