@@ -76,7 +76,7 @@ const TOLD: readonly (readonly [When, string])[] = [
   [said('smell:fetch'), '{you} sent a man back to a wedding for eight barrels that he\'d sold it, and he cried at the back door until they let him have them.'],
   [said('returned'), 'Some barrels that {you} was moving turned out to be poison, and {driver.name} drove all of them back with the windows down.'],
   [said('chair:keep'), 'Nine people went blind on whisky that had come off {you}\'s truck, and one of them, {struck.name}, had a chair by {you.his} door after that, and a wage.'],
-  [said('chair:tell'), 'Nine people went blind on whisky that had come off {you}\'s truck, and one of them, {struck.name}, came round to ask about it, and {you.he} told {struck.him} all of it.'],
+  [said('chair:tell'), 'Nine people went blind on whisky that had come off {you}\'s truck, and one of them, {struck.name}, came round to ask about it, and was told all of it.'],
   [said('blind:own'), 'Nine people went blind on whisky that had come off {you}\'s truck, and {you.he} took the money for the doctors round before anybody could come for it.'],
   [said('blind:fetch'), 'Nine people went blind on whisky that had come off {you}\'s truck, and {you.he} went to look for the man who\'d sold it.'],
   [[said('blind:blame'), 'blamed:yes'], 'Nine people went blind at a wedding, and it was all over the city that the truck was {patsy.name}\'s, and {you} never said that it wasn\'t.'],

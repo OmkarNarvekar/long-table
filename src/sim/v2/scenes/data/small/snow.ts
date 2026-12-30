@@ -12,7 +12,7 @@ import { era, me } from '../../../kit';
 import { Opens } from '../../../vigils/kit';
 import { SNOWED as NIGHT } from '../../../vigils/data/snow';
 import { single, sum } from '../../cast';
-import { Deed, runOf, Story, Then } from '../../kit';
+import { Deed, runOf, said, Story, Then } from '../../kit';
 import { Talk } from '../../results';
 
 const { bar, them, club, round } = NIGHT.def.cast!;
@@ -149,5 +149,5 @@ export const SNOW = new Story('v2_s_snow', {
     eye: '{you} was shut in for two days by the snow, in {bar} of all places, and came home with one eye.',
     friend: '{you} was shut in for two days by the snow, in {bar} of all places, and after that {host.name} looked at a wall whenever {you.he} went by.', took: '{you} was shut in for two days by the snow, in {bar} of all places, and went home in a heavier coat than {you.he} came in.',
     heap: '{you} was shut in for two days by the snow, in {bar} of all places, and there\'s a part of it that {you.he} won\'t tell.',
-  } as Record<string, string>)[String(s.x.snow)],
+  } as Record<string, string>)[String(s.x.snow)] ?? (s.holds(said('snowed:walk')) ? 'When the snow stopped the trams {you} walked home in it until ten at night, and it was two weeks before {you.he} could feel one of {you.his} toes.' : undefined),
 });

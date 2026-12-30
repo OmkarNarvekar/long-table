@@ -58,6 +58,7 @@ const TOLD: readonly (readonly [When, string])[] = [
   ['pulled:yes', '{you} found a microphone in the room where they all ate, and put it in the soup.'],
   [(s) => s.holds(said('walk:silent')) || s.holds(said('found:silent')), '{you} found a microphone in the room where they all ate, and left it there to listen to the veal, and did business in the yard in an overcoat.'],
   [said('summons'), 'There was a microphone in the room where they all ate, and {you} had to go to court and hear {you.self}, and be asked what {you.he}\'d meant.'],
+  [said('gone_quiet'), 'There was a microphone in the room where they all ate, and one night a man came about the telephone and took it away, and {you} had the hole filled in.'],
   [said('fishy'), 'There was a microphone in the room where they all ate, and all that anybody got out of {you}\'s table was the recipe for the veal.'],
 ];
 

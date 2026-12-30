@@ -26,11 +26,11 @@ const wants = (s: Stage) => { const a = s.p('lost'), b = s.p('mate'), x = s.p('s
 /** How it's told, years later. The first of them that's so. */
 const TOLD: readonly (readonly [When, string])[] = [
   [said('first:his'), '{lost.name} came home from the war after the telegram had said that {lost.he} was dead, and {you} sent {mate.name} home with {lost.him}.'],
-  [said('first:theirs'), '{lost.name} came home from the war after the telegram had said that {lost.he} was dead, and {you} gave {lost.him} back everything that {lost.he}\'d had, except {mate.name}.'],
+  [said('first:theirs'), '{lost.name} came home from the war after the telegram had said that {lost.he} was dead, and {you} gave {lost.him} back everything that {lost.he}\'d had, except {mate.first}, who\'d found somebody else.'],
   [[said('first:ask'), 'to:lost'], '{lost.name} came home from the war after the telegram had said that {lost.he} was dead, and it was {you} who thought of asking {mate.name} what {mate.he} wanted, and {mate.he} gave {lost.him} {mate.his} arm.'],
-  [said('first:ask'), '{lost.name} came home from the war after the telegram had said that {lost.he} was dead, and it was {you} who thought of asking {mate.name} what {mate.he} wanted, and {mate.he} said that {mate.he}\'d buried {lost.him} once already.'],
-  [said('first:no'), '{lost.name} came home from the war and found {mate.name} with somebody else, and they all asked {you} what to do, and were told to ask {clergy.mate}.'],
-  [said('last:sorry'), '{lost.name} came back from the war to ask {you} why {mate.name} had been sent home with a telegram and nothing else, and {you.he} said that {you.he} should have done more.'],
+  [said('first:ask'), '{lost.name} came home from the war after the telegram had said that {lost.he} was dead, and it was {you} who thought of asking {mate.first}, who\'d found somebody else, what {mate.he} wanted, and {mate.he} said that {mate.he}\'d buried {lost.him} once already.'],
+  [said('first:no'), '{lost.name} came home from the war after the telegram had said that {lost.he} was dead, and {mate.first} had found somebody else, and all three of them asked {you} what to do, and were told to ask {clergy.mate}.'],
+  [said('last:sorry'), '{lost.name} came back from the war to ask {you} why {mate.name} had been sent home with a telegram and nothing else, and was told that it should have been more.'],
   [said('last:war'), '{lost.name} came back from the war to ask {you} why {mate.name} had been sent home with a telegram and nothing else, and was told that there\'d been nine that morning.'],
   [[said('last:proud'), 'sat:yes'], '{lost.name} came back from the war to ask {you} why {mate.name} had been sent home with a telegram and nothing else, and had to be helped into a chair, laughing.'],
   [said('last:proud'), '{lost.name} came back from the war to ask {you} why {mate.name} had been sent home with a telegram and nothing else, and left a mark on the table with a stick.'],

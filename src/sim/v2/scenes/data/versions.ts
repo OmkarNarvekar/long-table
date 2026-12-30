@@ -36,7 +36,7 @@ const TOLD: readonly (readonly [When, string])[] = [
   [said('passed'), '{old.name} told five people the same secret, with one word different in each, and none of them came back, because {you} had had a word with {weak.name}.'],
   [said('failed:hold'), '{old.name} told five people the same secret, with one word different in each, and when {weak.name}\'s came back {weak.he} looked along the row at {you}, who was looking at the floor.'],
   [said('failed:own'), '{old.name} told five people the same secret, with one word different in each, and when {weak.name}\'s came back it was {you} who said, in front of all of them, whose fault that was.'],
-  [said('yours:take'), '{old.name} told five people the same secret, with one word different in each, and it was {you}\'s that came back, and {you.he} had to carry the chairs.'],
+  [said('yours:take'), '{old.name} told five people the same secret, with one word different in each, and it was {you}\'s that came back, and {you.he} was the one who had to carry the chairs.'],
   [said('yours:name'), '{old.name} told five people the same secret, with one word different in each, and it was {you}\'s that came back, and {you.he} said that {you.he}\'d only told {sharp.name}.'],
   [said('room:weak'), '{old.name} couldn\'t tell which of two people had let a secret out, and asked {you}, and there was a funeral.'],
   [said('room:sharp'), '{old.name} couldn\'t tell which of two people had let a secret out, and asked {you}, who said to ask {sharp.name} about a cup of coffee.'],
