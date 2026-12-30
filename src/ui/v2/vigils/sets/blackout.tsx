@@ -27,7 +27,7 @@ const City = ({ going, candles }: { going?: boolean; candles: number }) => <g cl
 /** The other side of the river, where they've still got theirs on. */
 const Over = () => <g className="bo-over"><path d="M-60 470V436q70-22 150-18t140 16v36Z" />{many(46).map((i) => <rect key={i} x={-20 + r(i, 51) * 236} y={440 + r(i, 52) * 24} width="3" height="3.6" />)}<path className="riv" d="M-60 468H250V492H-60Z" /></g>;
 
-const Svg = ({ children, className = '' }: { children: ReactNode; className?: string }) => <svg className={`vg-set bo ${className}`} viewBox="0 0 900 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true">{children}</svg>;
+const Svg = ({ children, className = '' }: { children: ReactNode; className?: string }) => <svg className={`vg-set bo-night ${className}`} viewBox="0 0 900 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true">{children}</svg>;
 /** Somebody standing there with their back to the light: hat, shoulders, coat. */
 const Man = ({ x, y, h = 150, hat = true, flip }: { x: number; y: number; h?: number; hat?: boolean; flip?: boolean }) => <g className="bo-man" transform={`translate(${x} ${y}) scale(${(flip ? -1 : 1) * h / 150} ${h / 150})`}><path d="M-24 0l4-62q-10-4-8-26q2-24 20-28l16-1q18 5 20 29q1 21-7 27l3 61h-14l-7-52l-8 52Z" /><circle cx="0" cy="-131" r="13" />{hat && <path d="M-20-138q20 7 40 0l-6-4q0-15-14-15t-14 15Z" />}</g>;
 const Chair = ({ x, y, h = 70 }: { x: number; y: number; h?: number }) => <path className="bo-chair" d={`M${x} ${y}v${-h}M${x} ${y - h * 0.48}h${h * 0.46}v${h * 0.48}M${x} ${y - h * 0.96}h5M${x} ${y - h * 0.75}h5`} />;
