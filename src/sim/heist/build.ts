@@ -102,6 +102,8 @@ export function postsFor(way: Way, you: Person, crew: Person[]): Record<number, 
   const men = [you, ...crew];
   const list = way.posts.slice(0, Math.max(1, men.length));
   while (list.length < men.length) list.push('bags');
+  // three can spare one for the car. With two, both are wanted inside
+  if (men.length > 2 && way.posts.includes('wheel') && !list.includes('wheel')) list[list.length - 1] = 'wheel';
   const out: Record<number, Post> = {};
   const left = new Set(men);
   const order: Post[] = ['wheel', 'locks', 'watch', 'mind', 'lead', 'bags'];

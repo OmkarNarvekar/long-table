@@ -1,50 +1,58 @@
-// The Yard page while the player is doing time: the yard and who holds it, the thing he is trying to get done and the men it goes
-// through, and who plays what when he would sooner not. `HourCard` is the hour itself, over the page, with the clock stopped.
+// The Yard page while the player is doing time. It is one prison: the yard and who holds it, the rooms and who runs them, his life on the
+// other side of the wall, and his own time. `HourCard` is the hour itself, over the page, with the clock stopped.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { PenView } from '../../sim/pen/view';
 import type { Role } from '../../sim/pen/people';
 import type { CrewKey, Spot } from '../../sim/pen/types';
+import type { YardView } from '../../sim/view3';
+import type { BizView } from '../../sim/viewtypes';
 import { sim } from '../client';
-import { Fold, Hover, PersonLink, typo, useNav, useSpot } from '../components';
+import { Fold, Hover, typo, useNav, useSpot } from '../components';
 import { useQuery } from '../hooks';
-import { CREW, PrisonCut, YardMap, type YardMan } from '../PenScene';
+import { CREW, PrisonCut, ROOM_OF, YardMap, type Where, type YardMan } from '../PenScene';
 import { play } from '../sound';
-import { Strip, Sub } from '../kit';
-import { Answer, Answers, Foot, Sheet } from '../sheet';
+import { Gauge, KV, Nothing, Notice, PageHead, Price, Section, Seg, Strip, Sub, Tabs } from '../kit';
+import { Name, PersonRow } from '../people';
+import { Answer, Answers, Foot, Sheet, Tick } from '../sheet';
+import { Books, Cards, Everybody, Here, Mine, Rounds, TimeFacts } from './Rooms';
+import { useWaitingTab } from './Desk';
+import './yard.css';
 
-type Tab = 'yard' | 'done' | 'out' | 'block' | 'time';
-const keep: { tab: Tab } = { tab: 'yard' };
+type You = NonNullable<YardView['you']>;
+type Tab = 'yard' | 'rooms' | 'out' | 'time';
 const send = (key: string) => sim.command<string>({ c: 'pen', key });
 const Chip = ({ c }: { c: CrewKey }) => <i className="pen-chip" style={{ background: CREW[c] }} aria-hidden="true" />;
-const Tip = ({ h, children, tip }: { h: string; tip: ReactNode; children?: ReactNode }) => <Hover tip={<><h5>{h}</h5><div>{tip}</div></>}>{children ?? h}</Hover>;
+const Tip = ({ h, children, tip }: { h: string; tip: ReactNode; children?: ReactNode }) => <Hover tip={<><h5>{typo(h)}</h5><div>{typeof tip === 'string' ? typo(tip) : tip}</div></>}>{children ?? h}</Hover>;
+const Do = ({ label, hint, off, hard, days, on, go }: { label: string; hint?: string; off?: string; hard?: boolean; days?: number; on?: boolean; go: () => void }) => <button type="button" className={`act${hard ? ' hard' : ''}${on ? ' current' : ''}`} disabled={off !== undefined} onClick={go}><span className="l">{typo(label)}</span>{(off ?? hint) && <span className="h">{typo(off ?? hint!)}</span>}{!!days && off === undefined && <Price more={days === 1 ? '1 day' : `${days} days`} />}</button>;
 
 const CARTONS = 'Cigarettes are the money in here. Four will buy a man for a night, and two will turn the tower\'s head for ten minutes. The dice, the laundry and a line from outside bring them in.';
 const KEYS = 'Hold three of the six places when the bell goes and it\'s your yard. You get more juice, more fear and three cartons, and it lasts about four months, or until you hold it again.';
+const step = (n: number, words: string[]) => words[Math.min(words.length - 1, Math.floor(n / (100.01 / words.length)))];
 
-export function PenPage({ v, block, rounds, facts }: { v: PenView; block: ReactNode; rounds: ReactNode; facts: ReactNode }) {
-  const nav = useNav(), [tab, setTab] = useState<Tab>(keep.tab), [busy, setBusy] = useState(false); keep.tab = tab;
+export interface PenProps { v?: PenView; you: You; line: ReactNode; kicker: string; act: (b: BizView) => Promise<unknown>; go: (sec: string) => Promise<unknown>; prisons: ReactNode; ours: ReactNode }
+/** `v` is missing for somebody who is only waiting on a trial: he has the rooms, and no crew, no chairs and no yard of his own. */
+export function PenPage({ v, you, line, kicker, act: inside, go, prisons, ours }: PenProps) {
+  const nav = useNav(), [busy, setBusy] = useState(false), pl = you.place, live = !!v?.fix && v.fix.phase !== 'done';
+  const [tab, setTab] = useWaitingTab<Tab>('pen', v ? 'yard' : 'rooms', 'rooms', live ? 1 : 0);
   const act = async (key: string) => { if (busy) return ''; setBusy(true); try { const r = await send(key); nav.refresh(); return r; } finally { setBusy(false); } };
-  const live = v.fix && v.fix.phase !== 'done', mine = v.spots.filter((s) => s.held === 'me').length;
-  const TABS: [Tab, string, string?][] = [['yard', 'The yard'], ['done', 'Get it done', live ? (v.fix!.phase === 'week' ? String(v.fix!.left) : '!') : undefined], ['out', 'Outside', v.out.minder?.canTell ? '!' : undefined], ['block', 'The block'], ['time', 'Autoplay']];
-  useSpot(TABS.map(([k]) => k), setTab);
+  useSpot(['done', 'block'], () => setTab('rooms'));
+  const p: P | undefined = v && { v, act, busy };
   return (
     <div className="pen">
-      <div className="pen-stats">
-        <span><Tip h="Cartons" tip={CARTONS} /> <b>{v.smokes}</b></span>
-        <span><Tip h="Places" tip="The six places to stand in the yard. Each one you hold gives you something every month." /> <b>{mine} of 6</b></span>
-        <span><Tip h="Chairs" tip="Three men can eat at your table. Nobody touches a man who does, so a chair is a thing you can give. Once it's given, it's gone until he has done what you asked." /> <b>{v.chairs.used} of {v.chairs.of}</b></span>
-        {v.keys && <span><Tip h="You have the keys" tip={KEYS} /></span>}
-        {v.rooms.map((r) => <span key={r.k}><Tip h={r.name} tip={`${r.tip}${r.half ? ' You share this one, so it pays you less.' : ''}`} /> <b>{r.half ? 'shared' : 'yours'}</b></span>)}
-      </div>
-      <nav className="corner-tabs" role="tablist" aria-label="The Yard">
-        {TABS.map(([k, l, n]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}{n && <em>{n}</em>}</button>)}
-      </nav>
-      {v.hole && <p className="notice">You're in the hole. Nobody can get at you, and you can't get at anything.</p>}
-      {tab === 'yard' && <YardTab v={v} act={act} busy={busy} />}
-      {tab === 'done' && <DoneTab v={v} act={act} busy={busy} />}
-      {tab === 'out' && <OutTab v={v} act={act} busy={busy} />}
-      {tab === 'block' && block}
-      {tab === 'time' && <><Auto v={v} act={act} busy={busy} />{facts}{rounds}</>}
+      <PageHead title="The Yard" kicker={kicker} line={line} art="bars" tip="In here, juice is everything: who you are, who you know, and who’d hurt somebody for you. It’s earned by acts with something at stake, and it can be lost. Where you’re standing is where you can do things, and walking costs nothing."
+        tabs={<Tabs label="The Yard" on={tab} set={setTab} list={[...(v ? [{ key: 'yard' as Tab, label: 'The yard' }] : []), { key: 'rooms', label: 'The rooms', n: live ? 1 : 0, soon: live && v!.fix!.left <= 2 }, ...(v ? [{ key: 'out' as Tab, label: 'Outside', n: v.out.minder?.canTell ? 1 : 0 }] : []), { key: 'time', label: 'Your time' }]} />} />
+      {pl && <Strip items={[
+        { k: 'Juice', v: pl.juiceWord, tip: <>Your standing inside. <span className="muted">{pl.juice} of 100.</span></> },
+        { k: 'They’re afraid of you', v: step(pl.fear, ['not at all', 'a little', 'most of them', 'all of them']), tip: <>The more of it, the less likely a man is to try you. <span className="muted">{pl.fear} of 100.</span></> },
+        { k: 'The guards', v: step(pl.scrut, ['look past you', 'look twice', 'watch you', 'follow you']), tone: pl.scrut >= 50 ? 'law' : undefined, tip: <>How closely you’re watched. <span className="muted">{pl.scrut} of 100.</span></> },
+        { k: 'The block', v: pl.lock !== 'normal' ? pl.lock : step(pl.tension, ['quiet', 'restless', 'tight', 'about to go']), tone: pl.tension >= 75 || pl.lock !== 'normal' ? 'blood' : undefined, tip: <>How close the place is to boiling over. The higher it stands, the likelier the trouble and the sharper the guards. <span className="muted">{pl.tension} of 100.</span></> },
+        v && { k: 'Cartons', v: v.smokes, tip: CARTONS }, v && { k: 'Chairs', v: `${v.chairs.used} of ${v.chairs.of}`, tip: 'Three men can eat at your table. Nobody touches a man who does, so a chair is a thing you can give. Once it’s given, it’s gone until he has done what you asked.' },
+      ]} />}
+      {(v?.hole || pl?.holeUntil) && <Notice>{`You’re in the hole${pl?.holeUntil ? ` until ${pl.holeUntil}` : ''}. Nobody can get at you, and you can’t get at anything.`}</Notice>}
+      {pl && <Cards pl={pl} acts={you.actions} act={inside} />}
+      {tab === 'yard' && p ? <YardTab {...p} you={you} inside={inside} go={go} /> : tab === 'out' && p ? <><OutTab {...p} />{ours}{prisons}</> : tab === 'time' ? (
+        <div className="yd-two"><div>{p && <Auto {...p} />}<Rounds r={you.rounds} /></div><div><TimeFacts you={you} />{!v && <>{ours}{prisons}</>}</div></div>
+      ) : <RoomsTab v={v} act={act} busy={busy} you={you} inside={inside} go={go} />}
     </div>
   );
 }
@@ -55,126 +63,125 @@ function standing(v: PenView): YardMan[] {
   let id = 0;
   return v.crews.flatMap((c) => { const his = v.spots.filter((s) => s.held === c.k); if (!his.length) return []; return [{ n: c.boss, back: undefined }, ...c.men].filter((m) => !m.back).map((m, i) => ({ id: id++, n: m.n, c: c.k, at: his[i % his.length].k, boss: i === 0, hurt: false })); });
 }
-function YardTab({ v, act, busy }: P) {
-  const names = Object.fromEntries(v.crews.map((c) => [c.k, c.name])) as Record<CrewKey, string>;
+function YardTab({ v, act, busy, you, inside, go }: P & { you: You; inside: (b: BizView) => Promise<unknown>; go: (sec: string) => Promise<unknown> }) {
+  const names = Object.fromEntries(v.crews.map((c) => [c.k, c.name])) as Record<CrewKey, string>, mine = v.spots.filter((s) => s.held === 'me').length, pl = you.place, out = pl?.sections.find((s) => s.key === 'yard');
   return (
     <div className="pen-two">
       <figure className="pen-fig"><YardMap men={standing(v)} spots={v.spots} names={names} />
-        <figcaption>{v.keys ? 'It\'s your yard. For now.' : 'Four crews, six places, and one man with a rifle.'}</figcaption></figure>
+        <figcaption>{v.keys ? <><Tip h="You have the keys" tip={KEYS}>It’s your yard</Tip>. For now.</> : 'Four crews, six places, and one man with a rifle.'}</figcaption></figure>
       <div>
-        <button className="act pen-go" disabled={!!v.walk || busy} onClick={() => act('walk')}><span className="l">Go out into the yard</span><span className="h">{v.walk ?? 'One hour, played ten minutes at a time. You can do this once a month without being asked.'}</span></button>
-        <div className="tab-label"><span><Tip h="THE CREWS" tip="Every man in here stands with somebody. A crew with a grudge against you comes for your places, and in the end for you. Taking their places and their rooms makes it worse, and it fades a little every month." /></span></div>
-        {v.crews.map((c) => (
-          <div key={c.k} className="pen-crew"><Chip c={c.k} /><div>
-            <b>{c.ref && c.k !== 'me' ? <><PersonLink p={c.ref} />'s men</> : c.name}</b>{c.mood && <span className={`small${c.hot >= 5 ? ' blood' : ' muted'}`}> {c.mood}{c.owed ? ', and you owe him one' : ''}</span>}
-            <div className="small">{c.men.map((m, i) => <span key={i} className={m.back ? 'muted' : ''}>{i ? ', ' : ''}{m.ref ? <PersonLink p={m.ref} /> : m.n}{m.back ? ` (away until ${m.back})` : ''}</span>)}</div>
-          </div></div>
-        ))}
-        <div className="tab-label"><span>THE PLACES</span></div>
-        <div className="pen-places">{v.spots.map((s) => <span key={s.k}><Chip c={s.held ?? 'me'} /><Tip h={s.name.replace(/^./, (x) => x.toUpperCase())} tip={s.tip}>{s.name.replace(/^the /, '').replace(/^./, (x) => x.toUpperCase())}</Tip> <span className="muted small">{s.by}</span></span>)}</div>
-        {v.log.length > 0 && <Fold id="pen-log" title="WHAT HAS HAPPENED" aside={v.log[0].d}>{v.log.map((l, i) => <div key={i} className="mem"><span className="small">{l.t}</span><span className="wt">{l.d}</span></div>)}</Fold>}
+        <Do label="Go out for the hour" hint="Played ten minutes at a time. You can do this once a month without being asked." off={v.walk ?? (busy ? '' : undefined)} go={() => void act('walk')} />
+        <Section title="The crews" tip="Every man in here stands with somebody. A crew with a grudge against you comes for your places, and in the end for you. Taking their places and their rooms makes it worse, and it fades a little every month." aside={`${mine} of the 6 places yours`}>
+          {v.crews.map((c) => { const his = v.spots.filter((s) => s.held === c.k); return (
+            <div key={c.k} className="yd-crew"><Chip c={c.k} /><div>
+              <b>{c.ref && c.k !== 'me' ? <><Name p={c.ref} />’s men</> : c.name}</b>{c.mood && <span className={c.hot >= 5 ? 'blood' : 'ink2'}> {typo(c.mood.replace(c.boss, '').trim())}{c.owed ? ', and you owe him one' : ''}</span>}
+              <p>{c.men.length ? <>With {c.k === 'me' ? 'you' : 'him'}: {c.men.map((m, i) => <span key={i} className={m.back ? 'muted' : ''}>{i ? ', ' : ''}{m.ref ? <Name p={m.ref} quiet /> : m.n}{m.back ? ` (away until ${m.back})` : ''}</span>)}. </> : ''}{his.length ? <>{his.length === 1 ? 'Holds ' : 'Hold '}{his.map((s, i) => <span key={s.k}>{i ? ', ' : ''}<Tip h={s.name.replace(/^./, (x) => x.toUpperCase())} tip={s.tip}>{s.name}</Tip></span>)}.</> : 'No place in the yard.'}</p>
+            </div></div>); })}
+          {v.spots.some((s) => !s.held) && <p className="yd-line">Nobody’s: {v.spots.filter((s) => !s.held).map((s, i) => <span key={s.k}>{i ? ', ' : ''}<Tip h={s.name.replace(/^./, (x) => x.toUpperCase())} tip={s.tip}>{s.name}</Tip></span>)}.</p>}
+        </Section>
+        {pl && out && !out.you && (<Section title="Over by the wall"><p className="yd-line">You’re indoors. {!out.shut && !pl.holeUntil && <button type="button" className="plink" onClick={() => void go('yard')}>Walk out there</button>}</p></Section>)}
+      </div>
+      <div className="yd-all">
+        {pl && out?.you && <Here you={you} act={inside} />}
+        {v.log.length > 0 && <Fold id="pen-log" title="What has happened" aside={v.log[0].d} shut><ul className="dp-dated">{v.log.map((l, i) => <li key={i}><span>{typo(l.t)}</span><time>{l.d}</time></li>)}</ul></Fold>}
       </div>
     </div>
   );
 }
 
-// ---------------------------------------------------------------- getting something done
+// ---------------------------------------------------------------- the rooms, and what has to go through them
 
-function DoneTab({ v, act, busy }: P) {
-  const f = v.fix, [sel, setSel] = useState<Role | undefined>(f?.need[0]), [said, setSaid] = useState<{ r: Role; t: string }>();
-  const k = v.keepers.find((x) => x.role === sel), week = f?.phase === 'week', night = f?.phase === 'night' || f?.phase === 'end';
+function RoomsTab({ v, act, busy, you, inside, go }: Omit<P, 'v'> & { v?: PenView; you: You; inside: (b: BizView) => Promise<unknown>; go: (sec: string) => Promise<unknown> }) {
+  const pl = you.place, f = v?.fix, at = pl?.sections.find((s) => s.you)?.key, live = !!f && f.phase !== 'done';
+  const [sel, setSel] = useState<Where | undefined>(() => (live ? f!.need[0] : at ? ROOM_OF[at] : undefined)), [said, setSaid] = useState<{ r: Where; t: string }>();
+  const k = v?.keepers.find((x) => x.role === sel), week = f?.phase === 'week', night = f?.phase === 'night' || f?.phase === 'end', sec = pl?.sections.find((s) => ROOM_OF[s.key] === sel && !(v && s.key === 'yard')), can = (s?: { shut: boolean; key: string }) => !!s && !s.shut && s.key !== 'hole' && !pl?.holeUntil;
   // on a phone the picture is above the words: when it starts to move, he should be looking at it
   const fig = useRef<HTMLElement>(null), moving = f?.phase === 'night';
   useEffect(() => { if (moving) fig.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [moving]);
   const deal = async (r: Role, key: string) => { play('choose'); const t = await act(`deal:${r}:${key}`); setSaid({ r, t }); };
+  const pick = (w: Where) => { setSel(w); setSaid(undefined); const s = pl?.sections.find((x) => ROOM_OF[x.key] === w); if (can(s) && !s!.you) void go(s!.key); };
+  const others = pl?.sections.filter((s) => s.key !== 'hole' && (!v || s.key !== 'yard')) ?? [];
   return (
-    <div className="pen-two">
-      <figure className="pen-fig" ref={fig}><PrisonCut v={v} sel={sel} onPick={(r) => { setSel(r); setSaid(undefined); }} />
-        <figcaption>{night ? (f!.at === 'stairs' ? 'It\'s on the stairs, and somebody has stopped it.' : 'It\'s moving.') : f && week ? 'The rooms with a gold edge are the ones that it has to go through.' : 'Tap a room to see who runs it.'}</figcaption></figure>
-      <div aria-live="polite">
-        {night && f && (
-          <section className="pen-night">
-            <div className="tab-label"><span>{f.title.toUpperCase()}</span><span>{f.phase === 'end' ? 'the end of it' : 'tonight'}</span></div>
-            {f.out.map((t, i) => <p key={i} className="ink2">{t}</p>)}{f.lines.map((t, i) => <p key={`l${i}`} className="pen-say">{t}</p>)}
-            <div className="actions">{f.opts.map((o) => <button key={o.key} className="act" disabled={!!o.block || busy} onClick={() => { play('choose'); act(`on:${o.key}`); }}><span className="l">{o.label}</span><span className="h">{o.block ?? o.hint}</span></button>)}</div>
-          </section>
-        )}
-        {week && f && (
-          <section>
-            <div className="tab-label"><span>{f.title.toUpperCase()}</span><span>before {f.due}</span></div>
-            <p>{f.news}</p>
-            <p className="small"><Tip h="What it wins" tip="If every man it goes through does his part, you choose how to finish it: loudly, quietly, or by sharing it. Loud wins more and makes an enemy.">Wins</Tip> <b>{f.win}</b>. <Tip h="Days" tip="Each man you go to see takes a day, whatever you say to him. When the days run out you can still go ahead, but anybody you haven't squared may stop it.">Days left</Tip>: <span className="pen-days" aria-label={`${f.left}`}>{Array.from({ length: f.of }, (_, i) => <i key={i} className={i < f.left ? 'on' : ''} />)}</span></p>
-            <ol className="pen-chain">{f.need.map((r) => { const x = v.keepers.find((q) => q.role === r)!; return <li key={r}><button className="plink" onClick={() => { setSel(r); setSaid(undefined); }}>{x.n}</button>, {x.room.toLowerCase()} <span className={`small ${x.stk === 'owes' || x.stk === 'friend' ? 'pen-good' : x.stk === 'scared' ? 'blood' : 'muted'}`}>{x.st ?? 'hasn\'t been squared'}</span></li>; })}</ol>
-          </section>
-        )}
-        {!f || f.phase === 'done' ? (
-          <section>
-            {f && <><div className="tab-label"><span>{f.title.toUpperCase()}</span><span>{f.won ? 'done' : 'it went wrong'}</span></div><p className="pen-say">{f.lines[0]}</p></>}
-            <div className="tab-label"><span><Tip h="WHAT YOU COULD DO" tip="Pick one, then go and see the men it has to go through. Each of them wants something, and some of them can settle what another one wants." /></span></div>
-            {v.menu.length === 0 && <p className="muted">Nothing this month.</p>}
-            <div className="actions">{v.menu.map((g) => <button key={g.k} className="act" disabled={v.hole || busy} onClick={() => act(`goal:${g.k}`)}><span className="l">{g.title}</span><span className="h">{g.win}. {g.pays}</span></button>)}</div>
-          </section>
-        ) : null}
-        {k && !night && (
-          <section className="pen-keeper">
-            <div className="tab-label"><span>{k.room.toUpperCase()}</span><span>{k.st ?? ''}</span></div>
-            <p><b>{k.n}</b>. {k.job}. <Tip h="What he's good for" tip={`Once he's with you, he ${k.does}. That can settle what somebody else wants.`}>He {k.does}</Tip>.</p>
-            <p className="ink2">{k.look}</p>
-            {week && said?.r === k.role && <p className="pen-say">{said.t}</p>}
-            {k.want && <p>{k.want}</p>}
-            {k.deals.length > 0 && <div className="actions">{k.deals.map((d) => <button key={d.key} className={`act${d.key === 'scare' ? ' hard' : ''}`} disabled={!!d.block || busy} onClick={() => deal(k.role, d.key)}><span className="l">{d.label}</span><span className="h">{d.block ?? d.hint}</span></button>)}</div>}
-          </section>
-        )}
-        {week && <div className="actions pen-tonight"><button className="act current" disabled={busy} onClick={() => act('night')}><span className="l">Tonight's the night</span><span className="h">Send it through, with whoever you've got.</span></button><button className="act" disabled={busy} onClick={() => act('myway')}><span className="l">Do it the way you usually would</span><span className="h">You see who you'd normally see, and it plays itself.</span></button></div>}
+    <>
+      <div className={v ? 'pen-two' : ''}>
+        {v ? <figure className="pen-fig" ref={fig}><PrisonCut v={v} pl={pl} sel={sel} onPick={pick} />
+          <figcaption>{night ? (f!.at === 'stairs' ? 'It’s on the stairs, and somebody has stopped it.' : 'It’s moving.') : week ? 'It has to go through the rooms with a brass edge.' : 'Every room has somebody who runs it.'}</figcaption></figure>
+          : <Seg label="Where you are" on={at} set={(key) => { setSel(ROOM_OF[key]); void go(key); }} list={others.map((s) => ({ k: s.key, l: s.name.replace(/^The /, ''), tip: s.blurb, off: s.shut ? 'It’s shut.' : pl?.holeUntil ? 'You’re in the hole.' : undefined }))} />}
+        <div aria-live="polite">
+          {night && f && <Section title={f.title} aside={f.phase === 'end' ? 'the end of it' : 'tonight'}>
+            {f.out.map((t, i) => <p key={i} className="ink2">{typo(t)}</p>)}{f.lines.map((t, i) => <p key={`l${i}`} className="pen-say">{typo(t)}</p>)}
+            <div className="choices">{f.opts.map((o) => <Do key={o.key} label={o.label} hint={o.hint} off={o.block ?? (busy ? '' : undefined)} go={() => { play('choose'); void act(`on:${o.key}`); }} />)}</div>
+          </Section>}
+          {week && f && <Section title={f.title} aside={`before ${f.due}`}>
+            <p className="yd-line">{typo(f.news)}</p>
+            <p className="yd-line"><Tip h="What it wins" tip="If every man it goes through does his part, you choose how to finish it: loudly, quietly, or by sharing it. Loud wins more and makes an enemy.">Wins</Tip> {typo(f.win.replace(/^The /, 'the '))}. <Tip h="Days" tip="Each man you go to see takes a day, whatever you say to him. When the days run out you can still go ahead, but anybody you haven’t squared may stop it.">Days left</Tip>: <span className="pen-days" role="img" aria-label={`${f.left} of ${f.of}`}>{Array.from({ length: f.of }, (_, i) => <i key={i} className={i < f.left ? 'on' : ''} />)}</span></p>
+            <ol className="yd-chain">{f.need.map((r) => { const x = v!.keepers.find((q) => q.role === r)!; return <li key={r}><button type="button" aria-pressed={sel === r} onClick={() => pick(r)}><b>{x.n}</b> {typo(x.room.toLowerCase())}<span className={x.stk === 'scared' ? 'blood' : x.stk === 'owes' || x.stk === 'friend' ? 'good' : ''}>{typo(x.st ?? 'not squared')}</span></button></li>; })}</ol>
+            <div className="yd-tonight"><Do label="Tonight’s the night" hint="Send it through, with whoever you’ve got." off={busy ? '' : undefined} go={() => void act('night')} /><Do label="Do it the way you usually would" hint="You see who you’d normally see, and it plays itself." off={busy ? '' : undefined} go={() => void act('myway')} /></div>
+          </Section>}
+          {f?.phase === 'done' && <Section title={f.title} aside={f.won ? 'done' : 'it went wrong'}><p className="pen-say">{typo(f.lines[0])}</p></Section>}
+          {!night && k && <Section title={k.room} aside={k.st}>
+            <p className="yd-line"><b>{k.n}</b>. {typo(k.job)}. <Tip h="What he’s good for" tip={`Once he’s with you, he ${k.does}. That can settle what somebody else wants.`}>He {typo(k.does)}</Tip>.</p>
+            <p className="yd-line ink2">{typo(k.look)}</p>
+            {week && said?.r === k.role && <p className="pen-say">{typo(said.t)}</p>}
+            {k.want && <p className="yd-line">{typo(k.want)}</p>}
+            {k.deals.length > 0 && <div className="choices">{k.deals.map((d) => <Do key={d.key} label={d.label} hint={d.hint} hard={d.key === 'scare'} days={1} off={d.block ?? (busy ? '' : undefined)} go={() => void deal(k.role, d.key)} />)}</div>}
+          </Section>}
+          {!night && sel && k && !sec && <Nothing>There’s nothing else for you to do in there.</Nothing>}
+          {!night && sec && !sec.you && !can(sec) && <Nothing>{`${sec.name} is shut.`}</Nothing>}
+          {v && !live && <Section title="What you could get done" tip="Choose one, then go and see the men it has to go through. Each of them wants something, and some of them can settle what another one wants." id="pen.done">
+            {v.menu.length === 0 && <Nothing>Nothing this month.</Nothing>}
+            <div className="choices">{v.menu.map((g) => <Do key={g.k} label={g.title} hint={`${g.win}. ${g.pays}`} off={v.hole ? 'You’re in the hole.' : busy ? '' : undefined} go={() => void act(`goal:${g.k}`)} />)}</div>
+          </Section>}
+          {v && v.rooms.length > 0 && <Section title="What you run">{v.rooms.map((r) => <p key={r.k} className="yd-line yours"><Tip h={r.name} tip={`${r.tip}${r.half ? ' You share this one, so it pays you less.' : ''}`} />{r.half ? ', shared' : ''}</p>)}</Section>}
+        </div>
       </div>
-    </div>
+      {!night && pl && (sec?.you || (!v && !sec)) && <Here you={you} act={inside} />}
+      {pl && <><Mine pl={pl} /><Books pl={pl} /><Everybody you={you} /></>}
+    </>
   );
 }
 
 // ---------------------------------------------------------------- the other side of the wall
 
 function OutTab({ v, act, busy }: P) {
-  const o = v.out, m = o.minder;
+  const o = v.out, m = o.minder, [way, setWay] = useState<string>();
   return (
-    <div className="pen-two">
-      <section>
-        <div className="tab-label"><span><Tip h="YOUR CHAIR" tip="Somebody can mind your corner while you're in here. He sees the people who come to your table and he answers for your places, in his own way. The longer you're gone, the more of it he thinks of as his." /></span></div>
+    <div className="yd-two">
+      <Section title="Your chair" tip="Somebody can mind your corner while you’re in here. He sees the people who come to your table and he answers for your places, in his own way. The longer you’re gone, the more of it he thinks of as his.">
         {m ? (
           <>
-            <p><PersonLink p={m.ref} /> is sitting in it.</p>
-            <p className="small"><Tip h="How much of it is his" tip="It goes up every month, and faster with a greedy man. Give him the chair on visiting day and it comes down. If it's high on the day you get out, he may not want to stand up.">{m.word}</Tip>.</p>
-            <div className="pen-own" role="img" aria-label={`${m.own} of 100`}><i style={{ width: `${m.own}%` }} /></div>
-            <p className="small"><Tip h={m.way} tip={m.hint}>{m.told ? 'The way you told him to do it' : 'His own way of doing it'}</Tip>: <b>{m.way}</b></p>
-            {m.canTell && <><p className="small">You've just seen each other. How should it be done?</p><div className="pen-men">{o.ways.map((w) => <button key={w.k} type="button" disabled={busy} onClick={() => act(`way:${w.k}`)}>{w.label}<small>{w.hint}</small></button>)}</div></>}
-            {m.log.length > 0 && <><div className="tab-label"><span>WHAT YOU HEAR</span></div>{m.log.map((l, i) => <div key={i} className="mem"><span className="small">{l.t}</span><span className="wt">{l.d}</span></div>)}</>}
+            <PersonRow p={m.ref} line={<>Sitting in it. <Tip h={m.way} tip={m.hint}>{m.told ? 'Told to do it' : 'Does it'}: {typo(m.way.toLowerCase())}</Tip>.</>} />
+            <Gauge label="How much of it he thinks is his" n={m.own} word={m.word} tone={m.own >= 60 ? 'blood' : undefined} tip="It goes up every month, and faster with a greedy man. Give him the chair on visiting day and it comes down. If it’s high on the day you get out, he may not want to stand up." />
+            {m.canTell && <><Sub>You’ve just seen each other. How should it be done?</Sub><div className="choices">{o.ways.map((w) => <Do key={w.k} label={w.label} hint={w.hint} on={way === w.k} off={busy ? '' : undefined} go={() => { setWay(w.k); void act(`way:${w.k}`); }} />)}</div></>}
+            {m.log.length > 0 && <><Sub>What you hear</Sub><ul className="dp-dated">{m.log.map((l, i) => <li key={i}><span>{typo(l.t)}</span><time>{l.d}</time></li>)}</ul></>}
           </>
-        ) : <p className="muted">It's empty. The people who were waiting for you are still waiting.</p>}
-      </section>
-      <section>
-        <div className="tab-label"><span><Tip h="VISITING DAY" tip="It comes round about every two months, and there's one chair. Whoever you gave it to is who you'll find at the gate." /></span></div>
-        <table className="pen-visits"><tbody>{o.visits.map((x) => <tr key={x.label}><td><Tip h={x.label} tip={x.tip} /></td><td>{x.n === 0 ? 'not yet' : x.n === 1 ? 'once' : x.n === 2 ? 'twice' : `${x.n} times`}</td></tr>)}</tbody></table>
-        {o.home && o.missed >= 2 && <p className="blood small">{o.home}, has been sent home {o.missed === 2 ? 'twice' : `${o.missed} times`} running.</p>}
-        <div className="tab-label"><span><Tip h="WHAT YOU'VE HEARD" tip="If somebody has told you what's coming, you see what every crew means to do for the first twenty minutes of your next hour in the yard." /></span></div>
-        <p>{o.heard ? 'You know what they mean to do, the next time you go out.' : o.friend ? `${o.friend} hears things, and he'd tell you. Ask him when you're called out to the yard.` : 'Nothing. A friend among the guards, the orderlies or the chapel would tell you for nothing. Two cartons would ask somebody else.'}</p>
-      </section>
+        ) : <Nothing>It’s empty. The people who were waiting for you are still waiting.</Nothing>}
+      </Section>
+      <Section title="Visiting day" tip="It comes round about every two months, and there’s one chair. Whoever you gave it to is who you’ll find at the gate.">
+        <KV rows={o.visits.map((x) => ({ k: <Tip h={x.label} tip={x.tip} />, v: x.n === 0 ? 'Not yet' : x.n === 1 ? 'Once' : x.n === 2 ? 'Twice' : `${x.n} times` }))} />
+        {o.home && o.missed >= 2 && <p className="yd-line blood">{typo(o.home)} {o.missed === 2 ? 'has been sent home twice' : `has been sent home ${o.missed} times`} running.</p>}
+        <Sub tip="If somebody has told you what’s coming, you see what every crew means to do for the first twenty minutes of your next hour in the yard.">What you’ve heard</Sub>
+        <p className="yd-line">{typo(o.heard ? 'You know what they mean to do, the next time you go out.' : o.friend ? `${o.friend} hears things, and he’d tell you. Ask him when you’re called out to the yard.` : 'Nothing. A friend among the guards, the orderlies or the chapel would tell you for nothing. Two cartons would ask somebody else.')}</p>
+      </Section>
     </div>
   );
 }
 
 // ---------------------------------------------------------------- who plays what
 
+type Way = 'all' | 'biz' | 'back' | 'none';
+const WAYS: { k: Way; l: string; tip: string; biz: 'me' | 'auto'; danger: 'me' | 'auto' }[] = [
+  { k: 'all', l: 'Everything', tip: 'You do the business, and you go out into the yard yourself.', biz: 'me', danger: 'me' }, { k: 'biz', l: 'The business', tip: 'You do the business. The yard looks after itself.', biz: 'me', danger: 'auto' },
+  { k: 'back', l: 'The yard', tip: 'You go out into the yard. The business looks after itself.', biz: 'auto', danger: 'me' }, { k: 'none', l: 'Nothing', tip: 'All of it goes the way you usually are, and you read about it.', biz: 'auto', danger: 'auto' },
+];
 function Auto({ v, act, busy }: P) {
-  const M: [string, 'me' | 'auto', 'me' | 'auto', string][] = [
-    ['Play it all', 'me', 'me', 'You do the business, and you go out into the yard yourself.'], ['Run the empire', 'me', 'auto', 'You do the business. The yard plays itself.'],
-    ['Watch my back', 'auto', 'me', 'You play the yard. The business looks after itself.'], ['Do my time', 'auto', 'auto', 'It all plays itself, in your usual manner, and you read about it.'],
-  ];
-  const set = async (b: string, d: string) => { await act(`biz:${b}`); await act(`danger:${d}`); };
+  const on = WAYS.find((x) => x.biz === v.biz && x.danger === v.danger)!;
   return (
-    <section>
-      <div className="tab-label"><span><Tip h="WHO PLAYS IT" tip="Left to itself, it plays the way you usually are. It never kills anybody, informs, starts a war or goes over the wall." /></span></div>
-      <div className="actions">{M.map(([l, b, d, h]) => <button key={l} className={`act${v.biz === b && v.danger === d ? ' current' : ''}`} aria-pressed={v.biz === b && v.danger === d} disabled={busy} onClick={() => set(b, d)}><span className="l">{l}</span><span className="h">{h}</span></button>)}</div>
-      {v.danger === 'auto' && <label className="pen-wake"><input type="checkbox" checked={v.wake} onChange={() => act('wake')} /> Stop and ask me when my life's in it</label>}
-    </section>
+    <Section title="What you see to yourself" tip="Whatever you leave goes the way you usually are. It never kills anybody, informs, starts a war or goes over the wall.">
+      <Seg label="What you see to yourself" on={on.k} busy={busy} set={(k) => { const w = WAYS.find((x) => x.k === k)!; void act(`biz:${w.biz}`).then(() => act(`danger:${w.danger}`)); }} list={WAYS} />
+      <p className="yd-line">{on.tip}</p>
+      {v.danger === 'auto' && <Tick on={v.wake} set={() => void act('wake')} say="Stop and ask when your life’s in it" />}
+    </Section>
   );
 }
 

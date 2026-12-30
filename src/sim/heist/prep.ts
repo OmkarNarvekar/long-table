@@ -284,7 +284,8 @@ export function plainPlan(w: World, job: Job, best: string): Plan {
   const max = maxCrew(job);
   const cands = crewCandidates(w, job, 'even').filter((c) => c.word === 'yes');
   const crew: Person[] = [];
-  const posts = way.posts.slice(1);
+  const posts = way.posts.slice(1), wheel = posts.indexOf('wheel');
+  if (max > 1 && wheel >= max) posts.splice(max - 1, 0, ...posts.splice(wheel, 1));
   // the man for each post, in the order the posts matter
   for (const post of posts) {
     if (crew.length >= max) break;

@@ -72,6 +72,8 @@ export interface FileView {
   wary: number; waryWord: string;
   men: ManCard[]; cands: CandCard[]; crew: [number, number]; posts: { k: Post; n: string; say: string }[];
   bag: { k: string; n: string; what: string; cost: number; on?: 1; no?: string }[]; bagRoom: number;
+  /** Everybody who could be sent on something beforehand. */
+  faces: Record<number, PersonRef>;
   law: string; car: string; /** what is said to be in the place, what is known to be, and the most of it that could be his own */ pay: [number, number]; worth?: number; end: number;
   upFront: number; hours: number; wealth: number; load: number;
   no?: string;
@@ -139,6 +141,7 @@ export function fileView(w: World, job: Job, look?: string): FileView {
     men, cands: cands.map((c) => ({ id: c.id, n: w.people[c.id].first, ref: ref(w, w.people[c.id], src), word: c.word as CandCard['word'], why: c.why, trades: tradesFor(w, w.people[c.id]), ...(plan.crew.includes(c.id) ? { in: 1 as const } : {}), ...(s.asked?.[c.id] ? { asked: s.asked[c.id] } : {}), jobs: c.jobs })),
     crew: [minCrew(job), maxCrew(job)], posts: [...new Set(way.posts.concat('lead', 'bags', 'watch', 'wheel'))].map((k) => ({ k, n: POST[k].n, say: POST[k].say })),
     bag: bag.map((b) => ({ k: b.k, n: b.n, what: b.what, cost: dear(w, b.cost), ...(plan.bag.includes(b.k) ? { on: 1 as const } : {}), no: b.role && ![pl, ...crew].some((p) => tradeLevel(p, b.role!) >= 1) ? `Nobody here is ${ROLE_LABEL[b.role]}, and it is not a thing to learn on the night.` : undefined })), bagRoom: BAG_ROOM,
+    faces: taken ? Object.fromEntries(canGo.map((p) => [p.id, ref(w, p, src)])) : {},
     law: s.have.beat ? `${lawNow.word} The man on the beat has been seen to.` : lawNow.word, car: carOf(w, s).n, pay: o.pay, ...(know('goods') ? { worth } : {}), end: yourEnd(w, job, plan.crew.length || minCrew(job), plan.cut, know('goods') ? worth : o.pay[1]),
     upFront: costs, hours, wealth: Math.round(pl.wealth), load, no,
   };
@@ -154,7 +157,7 @@ function groundWordOf(w: World, job: Job): string | undefined {
   const o = job.outfit !== null ? w.outfits[job.outfit] : undefined;
   if (!o || o.turf.includes(job.hood)) return undefined;
   const owner = groundOf(w, job.hood, o.id);
-  return owner ? `${owner.name} hold that ground, and will hear about a loud night.` : undefined;
+  return owner ? `${owner.name.replace(/^the /, 'The ')} hold that ground, and will hear about a loud night.` : undefined;
 }
 
 // ---------------------------------------------------------------- the night
@@ -241,7 +244,7 @@ export function nightNow(e: Env): NightView {
   const c = n.stop ? cardOf(e) : undefined;
   const men = n.men.map((q): ManDot => ({
     id: q.id, n: q.you ? 'You' : q.n, ...(q.you ? { you: 1 as const } : {}), x: Math.round(q.x * 10) / 10, y: Math.round(q.y * 10) / 10, r: q.r, st: q.st, post: POST[q.post].n, hurt: q.hurt, calm: q.calm,
-    load: q.load ? Math.min(1, q.load / canCarry(q)) : 0, doing: doingOf(e, q), ...(q.doing && q.doing.of > 0 ? { pct: 1 - q.doing.left / q.doing.of } : {}), ...(q.told ? { told: 1 as const } : {}), mark: q.you ? 'You' : q.n.slice(0, 1),
+    load: q.load ? Math.min(1, q.load / canCarry(q)) : 0, doing: doingOf(e, q), ...(q.doing && q.doing.of > 0 && q.doing.k !== 'stand' ? { pct: 1 - q.doing.left / q.doing.of } : {}), ...(q.told ? { told: 1 as const } : {}), mark: q.you ? 'You' : q.n.slice(0, 1),
   }));
   // two men with the same letter get two letters
   for (const a of men) if (!a.you && men.some((b) => b !== a && !b.you && b.mark[0] === a.mark[0])) a.mark = a.n.slice(0, 2);
@@ -331,14 +334,14 @@ export function countView(w: World, job: Job, s: Score): CountView {
     ...(can ? {} : { why: take <= 0 ? 'There is nothing to count.' : y?.end === 'dead' ? 'You are not there to count it.' : 'You are not there to count it. The others will do it the way it was agreed.' }),
   };
 }
-export interface EndView { label: string; result: string; text: string; end: NonNullable<Score['end']>; }
-export function endView(job: Job): EndView | undefined { return job.score?.end ? { label: labelOf(job), result: job.result ?? '', text: job.text ?? '', end: job.score.end } : undefined; }
+export interface EndView { label: string; result: string; text: string; end: NonNullable<Score['end']>; refs: Record<number, PersonRef>; }
+export function endView(w: World, job: Job): EndView | undefined { const e = job.score?.end; if (!e) return undefined; const src = sources(w); return { label: labelOf(job), result: job.result ?? '', text: job.text ?? '', end: e, refs: Object.fromEntries(e.men.flatMap((m) => (w.people[m.id] ? [[m.id, ref(w, w.people[m.id], src)]] : []))) }; }
 
 export interface ScoreScreen { stage: Stage; id: number; label: string; msg?: string; file?: FileView; map?: MapView; night?: NightView; road?: RoadView; count?: CountView; end?: EndView }
 export function scoreScreen(w: World, job: Job, o: { map?: boolean; look?: string; msg?: string } = {}): ScoreScreen {
   const s = job.score, stage = stageOf(s), base = { stage, id: job.id, label: labelOf(job), ...(o.msg ? { msg: o.msg } : {}) };
   if (stage === 'file') return { ...base, file: fileView(w, job, o.look) };
-  if (stage === 'end') return { ...base, end: endView(job) };
+  if (stage === 'end') return { ...base, end: endView(w, job) };
   if (stage === 'road') return { ...base, road: roadView(s!) };
   if (stage === 'count') return { ...base, count: countView(w, job, s!) };
   const way: Way = wayOf(job, job.approach), e = envOf(s!, way, yearNow(w))!;

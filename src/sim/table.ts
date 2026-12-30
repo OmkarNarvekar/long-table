@@ -95,7 +95,7 @@ function openVenueActions(w: World, v: Venue): BizView[] {
   if (v.owner === undefined) add('shakedown', 'Shake it down', `Nerve ${skill(p, 'nerve')}. Put the place on an envelope for ${o.name}. You choose who goes, and who runs it after.`, !busy, 'You are already running an operation.');
   else if (v.owner !== o.id) {
     const rank = p.rank === 'associate' ? 'Your capo has to approve it.' : p.rank === 'boss' ? 'Your word is enough.' : p.rank !== 'soldier' ? 'You will tell the boss after.' : 'You will tell your capo after.';
-    add('takeover', 'Take it from them', `${rank} ${w.outfits[v.owner]?.name ?? 'They'} will remember it, and may answer it.`, !busy, 'You are already running an operation.');
+    add('takeover', 'Take it from them', `${rank} ${(w.outfits[v.owner]?.name ?? 'They').replace(/^the /, 'The ')} will remember it, and may answer it.`, !busy, 'You are already running an operation.');
     if (p.rank === 'boss' || p.rank === 'capo' || p.rank === 'underboss' || p.rank === 'consigliere') add('bombing', 'Send a message to it', 'In the small hours, with nobody inside. A message to its owners, and to the whole street.', !busy && (yearOf(w.day) >= 1930), busy ? 'You are already running an operation.' : 'Not in these years.');
   } else {
     if (v.manager !== p.id && (p.rank === 'boss' || p.rank === 'underboss' || p.rank === 'consigliere' || (p.rank === 'capo' && P(w, v.manager)?.capo === p.id))) add('take_over_running', 'Run it yourself', 'Take it off the man running it now. He will remember who took it.');

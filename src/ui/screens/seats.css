@@ -39,6 +39,6 @@
   .dir-line > button, .dir-door { min-height: 44px; align-items: center; font-size: var(--f3); letter-spacing: .04em; padding-inline: var(--s3) 0; }
   .dir-line .dots { display: none; }
   .dir-line > button { justify-content: space-between; }
-  .dir-line .of { flex: 0 1 auto; } .dir-line .who { flex: 0 1 auto; max-width: 46%; }
+  .dir-line .of { flex: 0 1 auto; } .dir-line .who { flex: 0 1 auto; max-width: 46%; margin-left: auto; }
   .dir-card { margin-left: 0; }
 }

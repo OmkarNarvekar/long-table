@@ -75,7 +75,7 @@ function shopView(z: Z, s: ShopV2) {
 export function honestView(z: Z) {
   const { w } = z, h = honestOf(w); if (!h || (h.owner && !h.shops.length)) return doorway(z); const y = weather(w);
   return {
-    on: isHonest(w), owner: !!h.owner, since: yearOf(h.since), weather: y[2], supply: h.supply > 1.2 ? 'Dear, and getting talked about' : h.supply > 1.07 ? 'A little dear' : h.supply < 0.93 ? 'Cheap' : 'What it should be',
+    on: isHonest(w), year: yearOf(w.day), owner: !!h.owner, since: yearOf(h.since), weather: y[2], supply: h.supply > 1.2 ? 'Dear, and getting talked about' : h.supply > 1.07 ? 'A little dear' : h.supply < 0.93 ? 'Cheap' : 'What it should be',
     sides: (['city', 'trade', 'street'] as Side[]).map((k) => ({ key: k, label: SIDES[k].label, n: Math.round(h.sides[k]), word: h.sides[k] > 62 ? SIDES[k].high : h.sides[k] < 20 ? SIDES[k].low : SIDES[k].mid })),
     bank: { owed: h.loan ? Math.round(h.loan.owed) : 0, pays: h.loan?.pays ?? 0, credit: Math.round(h.credit), word: WORDY(h.credit, ['They look at your shoes', 'They know your name', 'They\'d lend to you', 'They\'d lend to you over lunch', 'He stands up when you come in']), limit: Math.round(era(w, limit(w))), rate: (rate(w) * 100).toFixed(1), acts: offers(z, 0, 'hs.borrow', 'hs.repay') }, open: offers(z, 0, 'hs.open'), all: offers(z, 0, 'ho.all'),
     shops: h.shops.map((s) => shopView(z, s)), market: market(w),

@@ -12,7 +12,7 @@ import { KV, Nothing, Notice, PageHead, Section, Strip, Sub, type Fact } from '.
 import { Face, Name, Names, PersonRow, PickPeople } from '../people';
 import { chanceOf, Tick } from '../sheet';
 import { Deeds, type Deed } from './house/Deeds';
-import { Choices, Desks } from './Desk';
+import { Choices, deskId, Desks } from './Desk';
 import './law.css';
 
 export { Choices, Desk } from './Desk';
@@ -126,6 +126,9 @@ export function Known({ v }: { v: LawView }) {
 
 /** The police themselves: the biggest outfit in the city, and whoever in it has something to do with him. */
 export function Precincts({ f, extra }: { f: ForceView; extra?: Parameters<typeof Desks>[0]['extra'] }) {
+  const { spot } = useNav(), far = spot?.findIndex((s) => f.rest.some((r) => deskId(r.id) === s)) ?? -1;
+  // a captain with none of his ground here has no card: a link to him opens the list he's on
+  if (far >= 0) spot![far] = 'dept.rest';
   const first = [...f.ground].sort((a, b) => Number(!!b.flag) - Number(!!a.flag) || Number(!!b.flag?.soon) - Number(!!a.flag?.soon));
   return (
     <>
@@ -180,4 +183,3 @@ export function LawScreen() {
     </div>
   );
 }
-export const Callers = (_: { id: string; list: unknown[]; fold: (x: never) => string }) => null;

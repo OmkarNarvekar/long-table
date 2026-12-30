@@ -1,0 +1,6 @@
+/* What the honest trades' plays share on the stage. */
+.nw-stamp { position: absolute; left: 0; right: 0; bottom: 24%; z-index: 1; text-align: center; pointer-events: none; } .nw-stamp .stg-stamp { padding: var(--s4) var(--s6); border-width: 5px; background: var(--pic-cloth); font-size: var(--f8); }
+.nw-one .stg-seats { grid-template-columns: minmax(0, min(460px, 54dvh)); } .nw-one .stg-seat .stg-stamp { top: auto; bottom: 7%; font-size: var(--f7); padding: var(--s3) var(--s5); }
+.stg-scene .stg-wall .nw-small { font-size: 34px; opacity: .9; fill: var(--pic-wood); }
+.nw-dark .stg-scene > .stg-wall { filter: brightness(.45); }
+@media (max-width: 760px) { .nw-stamp { bottom: 34%; } .nw-stamp .stg-stamp { padding: var(--s2) var(--s4); border-width: 3px; font-size: var(--f6); } .nw-one .stg-seats { grid-template-columns: minmax(0, 15dvh); } .nw-one .stg-seat .nm { margin-inline: -60px; } }

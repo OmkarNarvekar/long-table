@@ -1,18 +1,23 @@
-/* The shop's page. */
-.shop-pick { display: flex; gap: var(--s3); overflow-x: auto; padding: var(--s1) 0 var(--s3); margin-bottom: var(--s3); }
-.shop-pick button { flex: 0 0 auto; max-width: 190px; min-height: 48px; text-align: left; background: none; border: 1px solid var(--rule-2); padding: var(--s2) var(--s3); color: inherit; font: inherit; }
-.shop-pick button[aria-selected='true'] { background: var(--card); border-color: var(--ink); box-shadow: inset 0 -3px 0 var(--ink); }
-.shop-pick b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .shop-pick span { font-size: var(--f3); color: var(--ink-2); } .shop-pick .blood { color: var(--blood); }
-.hs-job { display: grid; grid-template-columns: auto minmax(40px, 90px) auto; gap: var(--s3); align-items: center; width: 100%; min-height: 36px; margin-top: var(--s2); padding: var(--s1) 0; border: 0; border-bottom: 1px dotted var(--rule-2); background: none; color: inherit; font: inherit; font-size: var(--f3); text-align: left; justify-content: start; }
-.hs-job .op-bar { display: block; } .hs-job[aria-expanded='true'] { border-bottom: 1px solid var(--ink); }
-.hand-job { border-left: 3px solid var(--ink); padding-left: var(--s4); margin: var(--s2) 0 var(--s4); }
-.hs-steps { list-style: none; counter-reset: s; padding: 0; margin: var(--s2) 0; } .hs-steps li { counter-increment: s; display: flex; gap: var(--s3); align-items: center; padding: var(--s3) 0; border-bottom: 1px solid var(--rule); color: var(--ink-3); }
-.hs-steps li::before { content: counter(s); flex: none; width: 24px; height: 24px; line-height: 23px; text-align: center; border: 1px solid var(--rule-2); font-size: var(--f3); } .hs-steps li b { font-weight: 500; }
-.hs-steps li.next { color: inherit; } .hs-steps li.done { color: inherit; } .hs-steps li.done::before { background: var(--ink); color: var(--paper); border-color: var(--ink); } .hs-steps li.done b { font-weight: 600; }
+/* What only a shop has: the steps that it grows by, the wall, and the price of flour. */
+.shop-pick { margin: var(--s4) 0 0; }
+.shop-pick .seg { flex-wrap: wrap; }
+.hs-steps { list-style: none; counter-reset: s; padding: 0; margin: var(--s2) 0; }
+.hs-steps li { counter-increment: s; display: flex; gap: var(--s4); align-items: center; padding: var(--s3) 0; border-bottom: 1px dotted var(--rule-2); font-size: var(--f4); color: var(--ink-3); }
+.hs-steps li::before { content: counter(s); flex: none; width: 24px; height: 24px; text-align: center; border: 1px dashed var(--rule-2); font: 500 var(--f2)/1.65 var(--cond); }
+.hs-steps li:is(.next, .done) { color: var(--ink); }
+.hs-steps li.next::before { border-style: solid; }
+.hs-steps li.done::before { background: var(--ink); color: var(--paper); border: 1px solid var(--ink); }
 .hs-wall { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: var(--s3); padding: 0; margin: var(--s3) 0 var(--s5); }
-.hs-wall li { background: var(--card); border: 1px solid var(--rule-2); padding: var(--s5) var(--s3) var(--s3); font-size: var(--f3); line-height: 1.25; position: relative; } .hs-wall li::before { content: ''; position: absolute; top: 6px; left: 50%; width: 6px; height: 6px; margin-left: calc(var(--s2) * -1); border-radius: 50%; background: var(--ink-2); }
-.hs-wall b { display: block; font-size: var(--f3); color: var(--ink-2); font-weight: 500; } .hs-wall li.best { border: 2px solid var(--ink); }
-.hs-goods { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: var(--s5) var(--s6); margin: var(--s3) 0; } .hs-goods .t { display: flex; justify-content: space-between; } .hs-goods .blood { color: var(--blood); }
-.hs-line { display: block; width: 100%; height: auto; margin: var(--s2) 0; } .hs-line polyline { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; } .hs-line .usual { stroke: var(--rule-2); stroke-width: 1; } .hs-line circle { fill: var(--ink); } .hs-line polyline.dear { stroke: var(--blood); } .hs-line circle.dear { fill: var(--blood); }
-.hs-news { display: flex; gap: var(--s3); padding: var(--s3) 0; border-bottom: 1px solid var(--rule); } .hs-news > svg { flex: none; }
-.hs-order { border-left: 3px solid var(--ink); padding: var(--s1) 0 var(--s1) var(--s4); margin: var(--s3) 0; } .hs-order p { margin: 0 0 var(--s2); } .hs-order .v2-log { font-size: var(--f3); margin: 0; }
+.hs-wall li { background: var(--card); border: 1px solid var(--rule-2); padding: var(--s4); font-size: var(--f3); line-height: 1.3; }
+.hs-wall b { display: block; font: 500 var(--f2)/1.3 var(--cond); color: var(--ink-3); }
+.hs-wall li.best { border-color: var(--ink); outline: 1px solid var(--ink); }
+.hs-goods { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: var(--s5) var(--s6); margin: var(--s3) 0; }
+.hs-goods .t { display: flex; justify-content: space-between; gap: var(--s3); font: 500 var(--f3)/1.25 var(--cond); color: var(--ink-2); }
+.hs-goods .t b { font-weight: 500; color: var(--ink); }
+.hs-goods .blood { color: var(--blood); }
+svg.hs-line { display: block; width: 100%; height: auto; margin: var(--s2) 0; }
+svg.hs-line polyline { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+svg.hs-line .usual { stroke: var(--rule-2); stroke-width: 1; }
+svg.hs-line circle { fill: var(--ink); }
+svg.hs-line polyline.dear { stroke: var(--blood); }
+svg.hs-line circle.dear { fill: var(--blood); }

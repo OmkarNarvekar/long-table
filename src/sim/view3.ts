@@ -264,7 +264,7 @@ export interface SeatsView {
   payroll: number; reach: string; cover: { label: string; value: number; word: string }[]; canApproach: string; elections: { office: string; date: string; candidates: { ref?: PersonRef; share: number; reformer: boolean; backed: boolean }[] }[];
 }
 
-const coverWord = (v: number) => v >= 0.8 ? 'ours' : v >= 0.4 ? 'leaning our way' : v > 0.05 ? 'a friend or two' : v < -0.3 ? 'against us' : 'nobody';
+const coverWord = (v: number) => v >= 0.8 ? 'yours' : v >= 0.4 ? 'leaning your way' : v > 0.05 ? 'a friend or two' : v < -0.3 ? 'against you' : 'nobody';
 
 export function seatReach(pl: Person, s: Seat): string | undefined {
   if (pl.outfitId === null) return 'You need an outfit behind you.';
@@ -442,7 +442,7 @@ function placeView(w: World, pl: Person, src: ReturnType<typeof sources>): Place
   return {
     at: pn.at, atName: pn.atName, blurb: pn.blurb, juice: pn.juice, juiceWord: pn.juiceWord, fear: pn.fear, scrut: pn.scrut, lock: lockWord(pn.lock), tension: pn.tension,
     holeUntil: pn.hole ? fmtMonth(pn.hole) : undefined, schemes: pn.schemes, owes: pn.owes, owed: pn.owed, pipe: pn.pipe, prices: pn.prices, cards: pn.cards, riot: pn.riot, news: pn.news, threats: pn.threats, marks: pn.marks, sections: pn.sections, cars: pn.cars, staff: pn.staff,
-    here: pn.here.sort((a, b) => b.inside!.juice - a.inside!.juice).slice(0, 14).map((x) => ({ ref: ref(w, x, src), crime: x.inside!.crime, juice: Math.round(x.inside!.juice), side: oid !== null && x.outfitId === oid ? 'ours' : x.outfitId !== null ? (w.outfits[x.outfitId]?.name ?? '') : '' })),
+    here: pn.here.sort((a, b) => b.inside!.juice - a.inside!.juice).slice(0, 40).map((x) => ({ ref: ref(w, x, src), crime: x.inside!.crime, juice: Math.round(x.inside!.juice), side: oid !== null && x.outfitId === oid ? 'ours' : x.outfitId !== null ? (w.outfits[x.outfitId]?.name ?? '') : '' })),
   };
 }
 

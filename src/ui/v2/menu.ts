@@ -14,7 +14,7 @@ const straight = (b: Brief) => !!b.honest?.on || !!b.books?.on || !!b.practice?.
 export const MOVED: Partial<Record<Screen, { key: Screen; at: string }>> = {
   mywars: { key: 'war', at: 'yours' }, chairs: { key: 'outfits', at: 'chair' }, board: { key: 'threads', at: 'board' }, firm: { key: 'chronicle', at: 'total' },
 };
-export const STILL = new Set<Screen>(['firm']);
+export const STILL = new Set<Screen>();
 /** Two tabs of The Long Run went to other pages. */
 const FIRM: Record<string, { key: Screen; at: string }> = { law: { key: 'town', at: 'council' }, straight: { key: 'ledger', at: 'straight' } };
 export function moved(key: Screen, at?: string[]): Moved | undefined {

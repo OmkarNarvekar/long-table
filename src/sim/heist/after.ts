@@ -204,10 +204,14 @@ const STORY: Record<string, string> = {
 /** The account of it that is kept: what they did, what went wrong, and what it came to. */
 export function storyOfNight(w: World, job: Job, s: Score, take: number): string[] {
   const n = s.night!, r = s.road;
-  const names = n.men.filter((m) => !m.you).map((m) => m.n);
-  const all = list(['You', ...names]);
+  // whoever sat in the car or stood at the corner did not go up the stairs with the others
+  const outside = n.men.filter((m) => /^(Sat at the kerb|Stood lookout)/.test(manLine(s, { ...m, end: 'home' }))), went = outside.length < n.men.length ? n.men.filter((m) => !outside.includes(m)) : n.men;
+  const named = (ms: Man[]) => list([...ms.filter((m) => m.you).map(() => 'You'), ...ms.filter((m) => !m.you).map((m) => m.n)]);
+  const all = named(went), one = went.length === 1 && !went[0].you;
   const key = `${job.def}.${job.approach}`;
   const out = [(STORY[key] ?? '{all} went in at {at}.').replace('{all}', all).replace('{at}', clockWords(n.at)).replace('{street}', s.street).replace(/^([a-z])/, (x) => x.toUpperCase())];
+  if (one) out[0] = out[0].replace(`${all} were`, `${all} was`);
+  if (went.length < n.men.length) out.push(`${named(outside)} waited outside.`);
   const you = (m: Man) => (m.you ? 'you' : m.n);
   if (n.had.missed && take <= 0) { out.push('It went by, and nobody moved. You all went home separately.'); return out; }
   // two or three things about it, the ones that will be told
