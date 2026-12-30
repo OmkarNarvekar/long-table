@@ -52,7 +52,7 @@ export function WarRoomScreen() {
   };
   return (
     <div className="war-room">
-      <PageHead art="cards" line={v.you.line} tip="A war is fought over neighbourhoods, one corner at a time, and decided by who is still standing. A crackdown is a war with the state: a named man, a task force, and a budget that lasts as long as the newspapers stay angry. What you can do about either depends on where you sit at the table."
+      <PageHead art="car" line={v.you.line} tip="A war is fought over neighbourhoods, one corner at a time, and decided by who is still standing. A crackdown is a war with the state: a named man, a task force, and a budget that lasts as long as the newspapers stay angry. What you can do about either depends on where you sit at the table."
         tabs={<Tabs label="Which wars" on={tab} set={setTab} list={[{ key: 'now', label: 'Now' }, { key: 'past', label: 'Past' }]} />} />
       {tab === 'past' ? <PastWars /> : <>
       <div className="ledger-top">

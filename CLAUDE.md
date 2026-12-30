@@ -56,5 +56,6 @@ Do not run the whole battery or repeat runs. After a change: `npx tsc -p .` and 
 - A letter that a player will see more than twice picks its title and opening with `anew` (`src/sim/again.ts`).
 - Game text uses British spelling, no em or en dashes, and short concrete declaratives in a quiet Puzo-like voice. The city and its names are final and original: no real mob, Godfather or triad names.
 - `src/headless/slips.ts` lints generated text for slips such as "1 things", doubled words, a/an, and leftover `undefined` or `{x}`. The headless checks run it, so new text is covered by the check for its area.
+- Read `docs/UI.md` before adding or changing a page, a sheet or a played scene, and build it from the shared parts (`src/ui/kit.tsx`, `people.tsx`, `sheet.tsx`, `stage/`, `tokens.css`). `npm run check:css` checks the stylesheets.
 - The look is a restrained period ledger: no gradients, neon, gloss or cartoon styling, and no stock mafia fonts.
 - Portraits: read "A portrait" in docs/HANDOFF.md before changing how faces are drawn.

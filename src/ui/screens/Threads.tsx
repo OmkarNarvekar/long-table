@@ -138,7 +138,7 @@ export function ThreadsScreen() {
   const line = n ? `${NUMBER[n] ?? n} of these ${n === 1 ? 'wants' : 'want'} an answer. The rest only want watching.` : hot && hot.heat >= 60 ? 'Nobody is waiting on you. One of these strings is very tight.' : v.mine.length ? 'Nothing pulls tonight. That is not the same as nothing moving.' : 'You have no enemies tonight, as far as anybody has told you.';
   return (
     <div className="pe-threads">
-      <PageHead art="envelope" line={line} tabs={<Tabs label="The Threads" on={tab} set={setTab} list={[{ key: 'stories', label: 'Stories', n, soon: true }, { key: 'board', label: 'The Board' }]} />} />
+      <PageHead art="telephone" line={line} tabs={<Tabs label="The Threads" on={tab} set={setTab} list={[{ key: 'stories', label: 'Stories', n, soon: true }, { key: 'board', label: 'The Board' }]} />} />
       {tab === 'stories' ? <Stories v={v} /> : <Wall gone={v.gone} />}
     </div>
   );

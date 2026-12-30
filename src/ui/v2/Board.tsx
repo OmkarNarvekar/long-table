@@ -30,7 +30,7 @@ export function V2War() {
   const line = w ? `${w.word} ${w.word.endsWith('winning') && w.word.startsWith('You') || w.word === 'You are losing' ? 'the war with' : 'against'} ${w.them}.` : b.crackdowns[0] ? `${b.crackdowns[0].name} has your name on a door.` : m.feuds.length ? `It’s only you and ${m.refs[m.feuds[0].who]?.first ?? 'him'}, so far.` : v.brew ? `Something is coming, and it’s ${v.brew.name}.` : 'Nobody is shooting at you. Somebody has hung a calendar on the board.';
   return (
     <div className="war">
-      <PageHead art="cards" line={line} tip="A war is fought over neighbourhoods, one corner at a time, and decided by who is still standing. A crackdown is a war with the state. What you can do about either depends on where you sit at the table."
+      <PageHead art="car" line={line} tip="A war is fought over neighbourhoods, one corner at a time, and decided by who is still standing. A crackdown is a war with the state. What you can do about either depends on where you sit at the table."
         tabs={<Tabs label="The war room" on={tab} set={setTab} list={[{ key: 'yours', label: 'Yours', n, soon: c?.war?.soon || c?.mywars?.soon }, { key: 'city', label: 'The city’s' }, { key: 'past', label: 'Past' }]} />} />
       {tab === 'yours' ? <Yours v={v} m={m} b={b} /> : tab === 'city' ? <City v={v} m={m} b={b} /> : <Past m={m} b={b} />}
     </div>

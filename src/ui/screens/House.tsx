@@ -21,7 +21,7 @@ export function HouseScreen({ id }: { id?: number }) {
   if (!h) return <Loading what="Opening the family book" />;
   return h.id === sim.latest?.player?.houseId ? <Mine h={h} /> : <Theirs h={h} />;
 }
-const Head = ({ h, line }: { h: HouseView; line: ReactNode }) => <PageHead kicker="The house of" title={h.name} line={line} art="church" />;
+const Head = ({ h, line, mine }: { h: HouseView; line: ReactNode; mine?: boolean }) => <PageHead kicker={mine ? h.name : 'The house of'} title={mine ? 'The House' : h.name} line={line} art="church" />;
 function Theirs({ h }: { h: HouseView }) {
   return <div className="hs-page"><Head h={h} line={`Founded ${h.founded}.${h.motto ? ` “${h.motto}”` : ''}`} /><FamilyTree h={h} /><div className="columns"><div><Wounds h={h} /></div><div><Feuds h={h} /></div></div></div>;
 }
@@ -31,7 +31,7 @@ function Mine({ h }: { h: HouseView }) {
   const heir = kin?.heir.named?.id ?? kin?.heir.fallback?.id, seats = side?.seats ?? [], debts = h.owedTo.length + h.owes.length;
   return (
     <div className="hs-page">
-      <Head h={h} line={<>Founded {h.founded}.{h.motto ? ` “${h.motto}”` : ''} There’s {money(h.wealth)} in the house, and the family keeps <T k="telling">the Telling</T>.</>} />
+      <Head mine h={h} line={<>Founded {h.founded}.{h.motto ? ` “${h.motto}”` : ''} There’s {money(h.wealth)} in the house, and the family keeps <T k="telling">the Telling</T>.</>} />
       <FamilyTree h={h} on={on} onPick={(p) => setOn(on === p ? undefined : p)} heir={heir} panel={(n) => <About key={n.ref.id} n={n} kin={kin} side={side} match={setMatch} shut={() => setOn(undefined)} />} />
       <div className="columns">
         <div>
