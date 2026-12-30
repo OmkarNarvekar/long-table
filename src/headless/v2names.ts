@@ -80,7 +80,7 @@ function readStory(s: Story) {
   for (const ch of Object.values(s.chapters)) for (const a of Object.values(ch.own.answers)) for (const o of [a, ...(a.goes ?? [])]) for (const d of o.does ?? []) if (typeof d === 'object' && 'vigil' in d) { const v = d.vigil as Vigil; marks.add(v.key); for (const g of v.def.gives ?? []) marks.add(g); }
   if (!chapters.has(s.def.first)) no(`${s.id}: it begins with "${s.def.first}", and there's no such chapter`);
   for (const ch of Object.values(s.chapters)) {
-    const parts = ch.parts as Record<string, never>, own = ch.own; line(k, ch.id, own.title, parts); line(k, ch.id, own.words, parts); answers(k, ch.id, own.answers, parts);
+    const parts = ch.parts as Record<string, never>, own = ch.own; line(k, ch.id, own.title as Say, parts); line(k, ch.id, own.words, parts); answers(k, ch.id, own.answers, parts);
     for (const p of [...own.with ?? [], ...own.meets ?? []]) if (!k.parts.has(p)) no(`${ch.id}: it asks for "${p}", and there's no such part`);
     if (own.broken) { told.add(own.broken); if (!s.chapters[own.broken]) no(`${ch.id}: without them it goes to "${own.broken}", and there's no such chapter`); }
     if (own.art && !ART.has(own.art)) no(`${ch.id}: there's no drawing called "${own.art}"`);
