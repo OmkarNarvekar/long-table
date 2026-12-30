@@ -33,6 +33,8 @@ export interface Edition {
   BackRoom?: ComponentType<{ run: (key: string, arg?: string) => void; target?: PersonRef }>;
   /** An outfit's name on the map pages, with whatever the edition has to say about it. */
   OutfitName?: ComponentType<{ id: number; hood?: number; children: ReactNode }>;
+  /** What the edition draws on the street map, over the neighbourhoods and under their names. */
+  OnMap?: ComponentType;
 }
 
 export const edition: Edition = { title: 'The Long Table', db: 'the-long-table', refuse: (w) => ('v2' in w ? 'That book was written in the second edition. Open it there.' : undefined) };
