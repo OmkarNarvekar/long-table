@@ -16,7 +16,7 @@ const Pair = ({ x, k }: { x: number; k: string }) => <g transform={`translate(${
 export const lift: Drawing | undefined = ({ v, d, met }) => {
   const on = d.on === true, lit = d.lit === true && !on, burning = d.burning === true, hour = Number(d.hour ?? 0), left = Number(d.candle ?? 100), x = 640, tall = 16 + left * 0.95, y = 618 - tall;
   const reach = burning ? 330 : 170 + left * 1.7, lady = v.refs[Number((d.lady as { id?: number } | undefined)?.id)], cut = d.cake === 'cut', near = v.beat?.who?.id === (d.lady as { id?: number } | undefined)?.id;
-  return <div className={`lf${on ? ' on' : lit ? ' lit' : ' out'}${d.feet ? ' feet' : ''}`} style={{ '--h': hour } as CSSProperties}>
+  return <div className={`lf-set${on ? ' on' : lit ? ' lit' : ' out'}${d.feet ? ' feet' : ''}`} style={{ '--h': hour } as CSSProperties}>
     <svg className="vg-set lf-back" viewBox="0 0 900 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
       <defs><clipPath id="lf-gate"><rect x="176" y="178" width="548" height="450" /></clipPath><clipPath id="lf-gap"><rect x="176" y="118" width="548" height="60" /></clipPath></defs>
       <rect className="wall" width="900" height="700" />
