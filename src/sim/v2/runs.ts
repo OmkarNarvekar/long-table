@@ -21,7 +21,8 @@ const DOMAINS: Domain[] = [
 ];
 const R = (w: World) => (v2(w).runs ??= { mode: {}, seen: w.day });
 const modeOf = (w: World, k: keyof Delegation): RunMode => (w.player.delegate?.[k] ? (R(w).mode[k] === 'handle' ? 'handle' : 'after') : 'ask');
-const lines = (w: World, since: number) => w.chronicle.filter((e) => e.day > since && (e.kind === 'delegated' || e.kind === 'notice')).map((e) => ({ d: e.day, t: e.text }));
+/** Small news is only news if he has handed that over: otherwise he has read it himself. */
+const lines = (w: World, since: number, news = true) => w.chronicle.filter((e) => e.day > since && (e.kind === 'delegated' || (news && e.kind === 'notice'))).map((e) => ({ d: e.day, t: e.text }));
 
 /** What a line comes to without who it was and how much, so that the same matter twice is known for what it is. */
 const gist = (t: string) => t.replace(/[“"][^”"]*[”"]/g, '').replace(/\b[A-Z][\w'’]*|[$\d,]+/g, '').replace(/[^a-z]+/g, ' ').trim().slice(0, 90);
@@ -48,7 +49,7 @@ export const runs: Part = {
   // a month with nothing new in it waits for the next one, for a quarter at the most
   month: (c: Ctx) => {
     const { w } = c, r = R(w); if (w.player.auto || !DOMAINS.some((d) => d.key !== 'notices' && modeOf(w, d.key) === 'after')) { r.seen = w.day; return; }
-    const late = w.day - r.seen > 85, text = page(c, lines(w, r.seen).map((x) => x.t).filter((t) => !/^You were overseas/.test(t)), late); if (text || late) r.seen = w.day;
+    const late = w.day - r.seen > 85, text = page(c, lines(w, r.seen, modeOf(w, 'notices') === 'after').map((x) => x.t).filter((t) => !/^You were overseas/.test(t)), late); if (text || late) r.seen = w.day;
     if (text) raise(c, 'v2_month', { text });
   },
 };
