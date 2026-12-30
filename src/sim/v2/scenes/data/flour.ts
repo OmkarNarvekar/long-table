@@ -39,9 +39,11 @@ function chairs(c: Ctx, x: Cast): Cast {
   const [det] = sits('detectives'), [vice] = sits('vice'), here = sits('captain'), prec = here.length ? rng.weighted(here, (p) => (honest(p) ? 1 : 6)) : undefined, [chief] = sits('commissioner');
   if (!det || !vice || !prec) return {};
   const three: [Key, Person][] = [['det', det], ['vice', vice], ['prec', prec]], [who, thief] = rng.weighted(three, ([, p]) => (honest(p) ? 1 : 5)) ?? three[0], rest = rng.shuffle(three.filter(([k]) => k !== who));
-  return { det: det.id, vice: vice.id, prec: prec.id, who, thief: thief.id, knife: rest[0][1].id, asleep: rest[1][1].id, ...(chief ? { chief: chief.id } : {}) };
+  return { det: det.id, vice: vice.id, prec: prec.id, who, desk: deskOf(w, who, prec.id), thief: thief.id, knife: rest[0][1].id, asleep: rest[1][1].id, ...(chief ? { chief: chief.id } : {}) };
 }
 const nth = (w: World, id: unknown) => /\d+\w+/.exec(seatOfPerson(w, Number(id))?.title ?? '')?.[0] ?? 'next';
+/** The thief's chair, in words. Settled with the chairs: an arrest says it in chapters whose own words don't. */
+const deskOf = (w: World, who: unknown, prec: unknown) => (who === 'det' ? 'the chief of detectives' : who === 'vice' ? 'the head of the Morals squad' : `the captain of the ${nth(w, prec)} precinct`);
 
 // ---------------------------------------------------------------- how much danger there is, and what comes of it
 
@@ -88,7 +90,7 @@ export const FLOUR = new Story('v2_flour', {
     leads: new NotePart(({ w }) => (mine(w)?.boss === me(w).id ? 'yes' : 'no')),
     gone: new NotePart(({ w }, so) => NUMBERS[Math.min(15, Math.max(2, Math.floor((w.day - (w.people[Number(so.ghost)]?.died ?? 0)) / 365)))]),
     nth: new NotePart(({ w }, so) => nth(w, so.prec)),
-    desk: new NotePart(({ w }, so) => (so.who === 'det' ? 'the chief of detectives' : so.who === 'vice' ? 'the head of the Morals squad' : `the captain of the ${nth(w, so.prec)} precinct`)),
+    desk: new NotePart(({ w }, so) => deskOf(w, so.who, so.prec)),
     straight: new NotePart(({ w }, so) => { const p = w.people[Number(so.chief ?? -1)]; return !p ? 'none' : honest(p) ? 'yes' : 'no'; }),
   },
   doors: {
@@ -269,7 +271,8 @@ export const FLOUR = new Story('v2_flour', {
     sacks: {
       stamp: 'THE HERALD', art: 'paper', mood: 'plain', size: 0.4, brings: chairs, opens: [arrest],
       title: 'Fifty-seven bags',
-      words: `They've opened every bag in the police store. Fifty-seven of them are flour. The other three are sugar, and nobody can explain that at all.\n\n[thief? {thief.name} has been taken out of a garage, between two officers whom {thief.he}'d trained, and will have a long time to think of something to say.|{thief.name} won't be asked about it now, and there's a lawyer who says how sad that is.] The Herald has had a letter from a bakery, which would like it known that the last twelve sacks were never paid for.`,
+      words: [['who:det,vice,prec', `They've opened every bag in the police store. Fifty-seven of them are flour. The other three are sugar, and nobody can explain that at all.\n\n[thief? {thief.name} has been taken out of a garage, between two officers whom {thief.he}'d trained, and will have a long time to think of something to say.|{thief.name} won't be asked about it now, and there's a lawyer who says how sad that is.] The Herald has had a letter from a bakery, which would like it known that the last twelve sacks were never paid for.`],
+        `They've opened every bag in the police store. Fifty-seven of them are flour. The other three are sugar, and nobody can explain that at all.\n\nThe Herald has had a letter from a bakery, which would like it known that the last twelve sacks were never paid for.`],
       answers: {
         cut: { say: `Cut it out, and keep it.`, does: [new Then('later', [500, 800])], ends: `You put it in the drawer with the jam jar. There's still one beetle that's quite lively.` },
         baker: { say: `Pay the baker.`, cost: 'lunch', booked: 'twelve sacks of flour', hint: `Nobody else is going to.`, does: [new Name('honour', 4), new Name('generosity', 4), new Then('later', [500, 800])], ends: `It goes round in a plain envelope. On Sunday there's a cake on your step in the shape of a badge, and somebody has taken a good deal of trouble over the lettering.` },
