@@ -85,6 +85,7 @@ export interface SmallGame {
   kids?: number;                         // the crew across the street
   class1920: number[];
   collector?: Collector;
+  near?: { collector?: { who: number; from: number; truth: string }; stranger?: { who: number; kind: string; why: string } }; // on the street, and hasn't spoken to him yet
   crate?: Crate;
   chances: number;                       // second chances left in the first years
   trouble?: number;                      // the day of the last trouble: they come one at a time

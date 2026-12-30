@@ -4,6 +4,7 @@
 import { nameOf } from './regard';
 import { yearsAgo, He, he, nm } from '../text';
 import { bumpGen, remember } from '../world';
+import { director } from '../director';
 import { KINDS } from './data/kinds';
 import { TIERS } from './data/tiers';
 import { fold } from './gangs';
@@ -141,7 +142,7 @@ function senses(c: Ctx) {
   if (!g || !o || !leads(w, o) || w.player.auto) return;
   const org = orgOf(w, o); if (org.tier === 1) return;
   if (!g.invited && !dealOf(w, o.id) && w.day - (g.refused ?? -900) > 500 && (nameOf(w, o) > 20 || org.noise.jobs > 45) && rng.chance(0.03 + nameOf(w, o) / 900)) { const t = suitor(c, o); if (t && orgOf(w, t).tier === 1) g.invited = { from: t.id, stage: 0, since: w.day }; }
-  const v = g.invited; if (!v || w.pending.length) return;
+  const v = g.invited; if (!v || !director.clear(w)) return;
   const t = w.outfits[v.from]; if (!t || t.dissolved || dealOf(w, o.id)?.to === t.id) { g.invited = undefined; return; }
   if (v.stage === 0) { v.stage = 1; tell(c, 'Somebody has been asking', anew(c, 'v2:signs', SIGNS)); return; }
   if (v.stage === 1 && w.day - v.since > 25) { v.stage = 2; return; }

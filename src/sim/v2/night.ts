@@ -5,6 +5,7 @@ import { HOODS } from '../data/places';
 import { addHeat as streetHeat } from '../street';
 import { jail } from '../prison';
 import { remember } from '../world';
+import { director } from '../director';
 import { He, he, nm, his, His } from '../text';
 import { SNAG_CAST, WAY_CAST } from './data/casting';
 import { castOne, past } from './casting';
@@ -222,7 +223,7 @@ export const night: Part = {
   day: (c) => {
     const { w } = c, g = v2(w).small, p = me(w);
     // the first one comes to him. After that he goes out when he likes, from The Work page
-    if (!g || g.quiet || g.night || g.nights > 0 || work(w).finds.length || g.next > w.day || w.player.auto || !free(w, p) || w.pending.length || w.player.talk || w.player.room) return;
+    if (!g || g.quiet || g.night || g.nights > 0 || work(w).finds.length || g.next > w.day || w.player.auto || !free(w, p) || !director.clear(w) || w.player.talk || w.player.room) return;
     const o = mine(w); if ((o && orgOf(w, o).tier === 1) || p.health < 40) return;
     openNight(c);
   },

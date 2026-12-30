@@ -2,6 +2,7 @@
 // he can ask, tell a man something that isn't true, sell what he knows, offer terms, and see to whatever is in his coat.
 import { ownChair, waitingHigh } from '../high/page';
 import { age } from '../../world';
+import { director } from '../../director';
 import { atWar, warsOf } from '../../ops';
 import { He, he, him, nm } from '../../text';
 import { remember } from '../../world';
@@ -116,9 +117,9 @@ export function chairsView(z: Z, arg?: unknown) {
 function pactRow(z: Z, p: Parameters<typeof otherIn>[1]) { const { w } = z; return { key: `p${p.id}`, k: p.k as PactKind, label: PACTS[p.k].label, tip: PACTS[p.k].tip, text: pacts.line(w, p), until: new Date(Date.UTC(1920, 0, 1) + p.until * 864e5).getUTCFullYear(), secret: p.secret, by: p.voucher !== undefined && isAlive(P(w, p.voucher)) ? p.voucher : undefined }; }
 
 export const chairs: Part = {
-  key: 'chairs',
+  key: 'chairs', wire: () => { director.hire(errand.ERRAND_CALLS); },
   day: errand.daily, week: (c) => { if (c.w.v2?.city) pacts.weekly(c); },
-  month: (c) => { if (!c.w.v2?.city?.heads || !Object.keys(c.w.v2.city.heads).length) { reckons.quarter(c); captains.quarter(c); } captains.monthly(c); pacts.monthly(c); errand.monthly(c); },
+  month: (c) => { if (!c.w.v2?.city?.heads || !Object.keys(c.w.v2.city.heads).length) { reckons.quarter(c); captains.quarter(c); } captains.monthly(c); pacts.monthly(c); },
   quarter: (c) => { captains.quarter(c); reckons.quarter(c); },
   pages: { chairs: chairsView }, calls: (w) => { const e = w.v2?.city?.errands ?? [], a = waitingHigh.ask(w); return { chairs: e.length + a.length ? { n: e.length + a.length, soon: e.some((x) => x.due - w.day < 3) || a.some((x) => x.days < 10), lines: [...a.map((x) => ({ who: x.who, text: x.text })), ...e.map((x) => ({ who: nm(w.people[x.from]), text: `a letter for ${nm(w.people[x.to])}` }))] } : undefined }; },
 };

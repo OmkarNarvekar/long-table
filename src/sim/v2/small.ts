@@ -4,7 +4,8 @@ import { jail } from '../prison';
 import { claimVenue } from '../street';
 import { makePerson } from '../gen';
 import { newHouseFor } from '../family';
-import { director } from '../director';
+import { director, type Cast } from '../director';
+import { Caller, type Offer } from '../directors/caller';
 import { Live } from '../cards/live';
 import type { Stage } from '../cards/stage';
 import { scuffle } from '../threads/rivalry';
@@ -15,6 +16,7 @@ import { HABITS } from './data/kinds';
 import { onBooks } from './day/post';
 import { fold, foundGang, nameIdeas, rename } from './gangs';
 import type { Friend, SmallGame } from './types';
+import type { Heritage } from '../types';
 import { acts, anew, boss, cap, cred, era, free, has, heeds, isAlive, isInside, known, lean, leads, lim, me, members, mine, monthsSince, noise, offers, orgOf, orgs, P, pay, raise, skill, tell, v2, venuesOf, $, type Ctx, type Outfit, type Part, type Person, type World, type Z } from './kit';
 
 export const gameOf = (w: World): SmallGame => (v2(w).small ??= { friends: [], next: w.day + 5, nights: 0, story: [], orders: {}, copLike: 0, nerve: 60, class1920: [], chances: 3, hot: 0, block: {} });
@@ -126,7 +128,7 @@ const habit = new Habit('v2_habit', {
     return `So that is how you do it. Nobody wrote it down. ${HABIT_WORDS[String(s.x.q)][1]} It's a small thing. People have started to say what kind of outfit you are.`;
   },
 });
-function wire() { director.add(habit); }
+function wire() { director.add(habit); director.hire(STEP_CALLS); }
 /** The kids across the street come in with him. */
 export const takeIn = (c: Ctx, them: Outfit, o: Outfit) => { const ms = members(c.w, them); fold(c, them, 'They joined the boys across the street.', o); for (const p of ms) if (isAlive(p)) { remember(c.w, p.id, c.w.player.charId, { kind: 'bond', act: 'took_me_in', w: 7 }); } countIn(c); gameOf(c.w).kids = undefined; };
 
@@ -162,26 +164,44 @@ function months(c: Ctx) {
   if (g.parole && g.parole.until > w.day && !(g.parole.seen && w.day - g.parole.seen < 34) && w.day - (g.parole.seen ?? g.parole.until - 540) > 34) { if (++g.parole.missed >= 3) { g.parole.missed = 0; jail(c, p, 0.2, 'missing his parole'); return; } if (g.parole.missed === 2) tell(c, 'The man with your file', 'You have missed him twice. He has written "TWICE" and gone over it again in ink. If you miss him a third time you\'ll be explaining it to somebody through a grille.'); }
   if (g.collector?.how === 'pay' && !g.collector.done) { g.collector.months++; pay(w, -Math.min(p.wealth, g.collector.sum), 'the man in the good coat'); if (g.collector.months === 8) { known(w, o, 2, 2); tell(c, 'You know his round by heart', `Eight months behind the velvet collar, forty yards back. You know all twenty-six shops, what each of them pays, and that he skips the undertaker because he's superstitious. You could do it yourself. You could do it for less.`); g.collector.done = w.day; g.block = { ...g.block, round: 1 }; pay(w, era(w, 30), 'three shops that prefer you'); } }
   slips(c, g);
-  const quiet = !w.pending.length && w.day - (g.trouble ?? -99) > (g.chances > 0 ? 40 : 24), t = monthsSince(w, w.player.started);
-  const big = o && orgOf(w, o).tier;
-  if (g.hunted && g.hunted.due <= w.day && w.outfits[g.hunted.by] && !w.outfits[g.hunted.by].dissolved) { const { by } = g.hunted, b = boss(w, w.outfits[by]); g.hunted = undefined; raise(c, 'v2_hunted', { by, ...(b ? { head: b.id } : {}) }); g.trouble = w.day; return; }
-  if (!quiet) return;
-  const turn = () => { g.trouble = w.day; };
-  if (!g.collector && t > 1.5 && (o || t > 5) && leads(w, o)) {
-    const from = orgs(w, 1).sort((a, b) => Number(b.turf.includes(p.hood)) - Number(a.turf.includes(p.hood)))[0]; if (!from) return;
-    const truth = rng.pick(['real', 'bluff', 'dropped']), h = newHouseFor(c, from.heritage, p.hood), man = makePerson(c, { sex: 'm', age: rng.int(31, 47), heritage: from.heritage, houseId: h.id, last: h.name, hood: p.hood, tier: 'full', role: 'enforcer', ...(truth === 'real' ? { outfitId: from.id, rank: 'associate' as const } : {}) });
-    h.head = man.id; bumpGen(w); raise(c, 'v2_collector', { who: man.id, from: from.id, truth }); return turn();
-  }
-  if (!g.crate && g.nights >= 4 && leads(w, o)) { const from = rng.pick(orgs(w, 1)), who = members(w, from).filter((q) => q.rank === 'capo' || q.rank === 'boss' || q.rank === 'consigliere'); if (who.length) { const k = w.outfits[g.kids ?? -1]; raise(c, 'v2_crate', { who: rng.pick(who).id, from: from.id, what: rng.pick(CRATE), ...(k && !k.dissolved ? { kids: k.id } : {}) }); return turn(); } }
-  if (g.crate?.stage === 2 && w.day - g.crate.found > 150 && isAlive(w.people[g.crate.owner])) { raise(c, 'v2_crate2', { who: g.crate.owner }); return turn(); }
-  if (leads(w, o) && big === 4) {
-    const gg = (g.gang ??= {}); if (cred(orgOf(w, o!)) >= 15) gg.name = true; if (venuesOf(w, o!).length) gg.place = true;
-    if (gg.place && gg.stranger && gg.name && !gg.night && members(w, o!).length >= 5) { const k = w.outfits[g.kids ?? -1], b = boss(w, k); raise(c, 'v2_gangnight', { ...(k ? { kids: k.id } : {}), ...(b ? { head: b.id } : {}) }, true); return turn(); }
-  }
-  if (leads(w, o) && members(w, o!).length < 12 && g.nights >= 3 && rng.chance(0.18 + cred(orgOf(w, o!)) / 160 + (orgOf(w, o!).hot === 3 ? 0.3 : 0))) { const [kind, why] = rng.pick(WHY_JOIN), h = newHouseFor(c, rng.pick(w.hoods[p.hood].heritage), p.hood), q = makePerson(c, { sex: 'm', age: rng.int(16, 24), heritage: h.heritage, houseId: h.id, last: h.name, hood: p.hood, tier: 'full', role: 'runner' }); h.head = q.id; raise(c, 'v2_stranger', { who: q.id, kind, why }); return turn(); }
-  if (big === 3 && leads(w, o)) { const next = Object.keys(HABITS).find((q) => orgOf(w, o!).habits?.[q] === undefined); if (next && rng.chance(0.3)) { raise(c, 'v2_habit', { q: next }); return turn(); } }
-  if (leads(w, o) && members(w, o!).length >= 4 && w.day - (g.asked ?? -999) > 700 && t > 10) { const men = members(w, o!).filter((q) => q.id !== p.id && free(w, q)), low = men.reduce((s, q) => s + heeds(w, q, p), 0) / Math.max(1, men.length), who = men.sort((a, b) => skill(b, 'presence') - skill(a, 'presence'))[0]; if (who && low < 40 && rng.chance(0.2)) { raise(c, 'v2_aside', { who: who.id }); return turn(); } }
+  // the car at the end of the street comes on its day, whatever else there is
+  if (g.hunted && g.hunted.due <= w.day && w.outfits[g.hunted.by] && !w.outfits[g.hunted.by].dissolved) { const { by } = g.hunted, b = boss(w, w.outfits[by]); g.hunted = undefined; raise(c, 'v2_hunted', { by, ...(b ? { head: b.id } : {}) }); g.trouble = w.day; }
+  if (!o || !leads(w, o)) return;
+  const org = orgOf(w, o); if (org.tier === 4) { const gg = (g.gang ??= {}); if (cred(org) >= 15) gg.name = true; if (venuesOf(w, o).length) gg.place = true; }
+  street(c, g, o);
 }
+/** Whoever has turned up on the street and hasn't spoken to him yet: a man who collects, and somebody who would like to join. The Director says which day they do. */
+function street(c: Ctx, g: SmallGame, o: Outfit) {
+  const { w, rng } = c, p = me(w), near = (g.near ??= {}), org = orgOf(w, o), said = (k: string) => w.pending.some((d) => d.kind === k), man = (of: Heritage, ages: [number, number], role: string, more: Partial<Parameters<typeof makePerson>[1]> = {}) => { const h = newHouseFor(c, of, p.hood), q = makePerson(c, { sex: 'm', age: rng.int(...ages), heritage: h.heritage, houseId: h.id, last: h.name, hood: p.hood, tier: 'full', role, ...more }); h.head = q.id; return q.id; };
+  if (near.collector && !isAlive(w.people[near.collector.who])) near.collector = undefined;
+  if (near.stranger && !stillOut(w, near.stranger.who)) near.stranger = undefined;
+  if (!g.collector && !near.collector && !said('v2_collector') && monthsSince(w, w.player.started) > 0.6) {
+    const from = orgs(w, 1).sort((a, b) => Number(b.turf.includes(p.hood)) - Number(a.turf.includes(p.hood)))[0], truth = rng.pick(['real', 'bluff', 'dropped']);
+    if (from) { near.collector = { who: man(from.heritage, [31, 47], 'enforcer', truth === 'real' ? { outfitId: from.id, rank: 'associate' } : {}), from: from.id, truth }; bumpGen(w); }
+  }
+  // the first one matters, because he makes them a gang. After him they come less often
+  if (!near.stranger && !said('v2_stranger') && members(w, o).length < 12 && g.nights >= 3 && rng.chance((0.18 + cred(org) / 160 + (org.hot === 3 ? 0.3 : 0)) * (g.gang?.stranger ? 0.3 : 1))) { const [kind, why] = rng.pick(WHY_JOIN); near.stranger = { who: man(rng.pick(w.hoods[p.hood].heritage), [16, 24], 'runner'), kind, why }; }
+}
+const stillOut = (w: World, id: number) => { const p = w.people[id]; return isAlive(p) && p.outfitId === null; };
+
+/** What comes to the step, for the Director to choose from. One thing at a time, with some quiet after each. */
+const STEP_CALLS = new Caller('the step', {
+  offers: (c) => {
+    const { w, rng } = c, g = v2(w).small, p = me(w), o = mine(w), out: Offer[] = [];
+    if (!g || !isAlive(p) || w.player.auto || !o || !isSmall(w) || !leads(w, o) || w.day - (g.trouble ?? -99) <= (g.chances > 0 ? 40 : 24)) return out;
+    const org = orgOf(w, o), men = members(w, o), kids = w.outfits[g.kids ?? -1], near = g.near ?? {}, turn = () => { g.trouble = w.day; };
+    const put = (kind: string, given: Cast, more: Partial<Offer> = {}, then?: () => void) => { if (!w.pending.some((d) => d.kind === kind)) out.push({ kind, with: given, ...more, taken: () => { turn(); then?.(); } }); };
+    // the night that makes a gang of them waits for nobody else
+    if (org.tier === 4 && g.gang?.place && g.gang.stranger && g.gang.name && !g.gang.night && men.length >= 5) { const b = boss(w, kids); put('v2_gangnight', { ...(kids ? { kids: kids.id } : {}), ...(b ? { head: b.id } : {}) }, { matters: 1 }); return out; }
+    if (near.collector && !g.collector && isAlive(w.people[near.collector.who])) put('v2_collector', { ...near.collector }, { weight: 3, matters: 0.8 }, () => { near.collector = undefined; });
+    if (g.collector && !g.crate && g.nights >= 4) { const from = rng.pick(orgs(w, 1)), who = from ? members(w, from).filter((q) => q.rank === 'capo' || q.rank === 'boss' || q.rank === 'consigliere') : []; if (who.length) put('v2_crate', { who: rng.pick(who).id, from: from.id, what: rng.pick(CRATE), ...(kids && !kids.dissolved ? { kids: kids.id } : {}) }, { weight: 3, matters: 0.8 }); }
+    if (g.crate?.stage === 2 && w.day - g.crate.found > 150 && isAlive(w.people[g.crate.owner])) put('v2_crate2', { who: g.crate.owner }, { weight: 2, matters: 0.8 });
+    if (near.stranger && men.length < 12 && stillOut(w, near.stranger.who)) put('v2_stranger', { ...near.stranger }, {}, () => { near.stranger = undefined; });
+    if (org.tier === 3) { const next = Object.keys(HABITS).find((q) => org.habits?.[q] === undefined); if (next && rng.chance(0.33)) put('v2_habit', { q: next }); }
+    if (men.length >= 4 && w.day - (g.asked ?? -999) > 700 && monthsSince(w, w.player.started) > 10) { const l = men.filter((q) => q.id !== p.id && free(w, q)), low = l.reduce((s, q) => s + heeds(w, q, p), 0) / Math.max(1, l.length), who = l.sort((a, b) => skill(b, 'presence') - skill(a, 'presence'))[0]; if (who && low < 40 && rng.chance(0.22)) put('v2_aside', { who: who.id }, { matters: 0.8 }); }
+    return out;
+  },
+});
 
 /** Trouble keeping quiet comes in steps: a sign, a slip, then the whole street knows. Each can be dealt with in time. */
 function slips(c: Ctx, g: SmallGame) {
@@ -230,5 +250,5 @@ export const smallGame: Part = {
     rename: (c, name) => rename(c, String(name ?? '')),
     order: (c, k) => { const g = gameOf(c.w), key = String(k); if (!ORDERS[key] || !leads(c.w, mine(c.w))) return ''; g.orders[key] = !g.orders[key]; return g.orders[key] ? `You said it once, on the step. ${ORDERS[key].label}.` : 'You have told them that they can stop.'; },
   },
-  keep: (w) => { const g = v2(w).small; return g ? [...g.friends.map((f) => f.id), ...g.class1920, ...(g.collector ? [g.collector.who] : [])] : []; },
+  keep: (w) => { const g = v2(w).small; return g ? [...g.friends.map((f) => f.id), ...g.class1920, ...(g.collector ? [g.collector.who] : []), ...(g.near?.collector ? [g.near.collector.who] : []), ...(g.near?.stranger ? [g.near.stranger.who] : [])] : []; },
 };
