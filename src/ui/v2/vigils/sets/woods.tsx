@@ -29,12 +29,20 @@ const Map = ({ here, line }: { here: string; line?: string }) => <g className="w
 /** A car from the front, black, and big enough for six. */
 const Car = ({ x, y, s = 1, star }: { x: number; y: number; s?: number; star?: boolean }) => <g transform={`translate(${x} ${y}) scale(${s})`} className="wd-car"><path d="M-64 0q0-30 18-34l12-30q34-10 68 0l12 30q18 4 18 34v22h-128Z" /><path className="glass" d="M-28-58q28-8 56 0l9 24h-74Z" /><circle className="lamp" cx="-46" cy="-10" r="9" /><circle className="lamp" cx="46" cy="-10" r="9" /><path className="bar" d="M-26-16h52M-26-8h52M-26 0h52" />{star && <path className="star" d="M0-84l5 9h10l-8 7 3 10-10-6-10 6 3-10-8-7h10Z" />}</g>;
 
+/** What she holds the way other people hold a broom, across the front of everything. */
+const Gun = () => <g className="wd-gun" transform="translate(0 40)"><path className="barrel" d="M120 470L640 556l-4 20L116 492ZM122 448l522 90-3 18-523-84Z" /><path className="stock" d="M630 540l70 6q60 14 120 66l-26 40q-56-40-108-44l-62-28Z" /><path className="guard" d="M676 582q2 30 34 24t20-28" /><path className="hand" d="M330 500q30-14 46 6l6 40q-18 22-40 6ZM668 556q34-12 44 14l-2 34q-26 18-44-8Z" /></g>;
+/** Eleven children in paper faces, a lantern, and one of them a great deal taller than the rest. */
+const Masked = ({ x, y, s, n }: { x: number; y: number; s: number; n: number }) => <g transform={`translate(${x} ${y}) scale(${s})`}><g className="wd-bob" style={at(n)}><path className="body" d="M-18-52h36l12 52h-60ZM-12 0h9v22h-9ZM3 0h9v22h-9Z" /><path className="mask" d="M-24-82q3-22 14-4 10-5 20 0 11-18 14 4 6 34-24 36-30-2-24-36Z" /><path className="hole" d="M-15-72q6-6 11 0-5 5-11 0ZM4-72q6-6 11 0-5 5-11 0Z" /><path className="wh" d="M-7-60l-18-3M-7-56l-18 3M7-60l18-3M7-56l18 3M0-63v7" /></g></g>;
+const Treat = () => <><rect className="wd-night" width="900" height="700" /><path className="wd-hill" d="M-200 360q300-90 600-20t700-40V700H-200Z" /><path className="wd-tar" d="M-200 560H1100V700H-200Z" /><circle className="wd-halo" cx="700" cy="370" r="210" />
+  <g transform="translate(748 560)"><path className="wd-man" d="M-34-220h68l18 150h-30l-4 100h-18l-4-90-4 90h-18l-4-100h-30ZM-34-200l-86-6v20l80 26Z" /><circle className="wd-face" cy="-248" r="28" /><Hat x={0} y={-266} s={1.5} /><g className="wd-lamp"><path d="M-138-198v26" /><path className="glass" d="M-156-172h36l-4 46h-28Z" /></g></g>
+  {seq(10).map((i) => <Masked key={i} x={70 + i * 52} y={528 + (i % 2) * 34} s={0.8 + (i % 3) * 0.09} n={i} />)}<Masked x={612} y={548} s={1.7} n={3} /></>;
+
 export const woods: Drawing | undefined = ({ v, d, spot, met }) => {
   const place = String(d.place ?? 'house'), up = v.refs[Number((d.up as { id?: number } | undefined)?.id)], hat = d.hat === true, dark = d.dark === true, step = Number(d.step ?? 0);
   const sets: Record<string, () => ReactNode> = {
     house: () => <>
-      <rect className="wd-wall" width="900" height="700" /><rect className="wd-out" x="220" y="70" width="460" height="330" /><path className="wd-far" d="M220 300q120-60 240-30t220-20v150H220Z" /><path className="wd-drive" d="M400 400L470 290h30l90 110Z" />
-      <Car x={440} y={300} s={0.42} star /><Car x={530} y={308} s={0.46} star /><g transform="translate(486 332) scale(1.5)"><Hat x={0} y={-34} s={0.34} /><path className="wd-man" d="M-7-26h14l3 26H4L2-8-2-8-4 0h-6ZM6-20l9 5-4 7-7-5Z" /></g>
+      <rect className="wd-wall" width="900" height="700" /><rect className="wd-out" x="220" y="70" width="460" height="330" /><path className="wd-far" d="M220 300q120-60 240-30t220-20v150H220Z" /><path className="wd-drive" d="M230 400L380 290h60l20 110Z" />
+      <Car x={292} y={318} s={0.7} star /><Car x={590} y={300} s={0.55} star /><g transform="translate(630 360) scale(2.2)"><Hat x={0} y={-34} s={0.34} /><path className="wd-man" d="M-7-26h14l3 26H4L2-8-2-8-4 0h-6ZM6-20l9 5-4 7-7-5Z" /></g>
       <path className="wd-frame" d="M208 58h484v354H208ZM220 70v330h460V70ZM444 70h12v330h-12ZM220 224h460v10H220Z" /><path className="wd-curtain" d="M160 40h74q-8 190-46 380h-56ZM740 40h-74q8 190 46 380h56Z" />
       <g {...spot('table')}><path className="wd-cloth" d="M40 520h820l40 180H0Z" />{seq(7).map((i) => <g key={i} transform={`translate(${110 + i * 114} ${566 + (i % 2) * 30})`}><ellipse className="wd-plate" rx="44" ry="13" /><path className="wd-steak" d="M-22-4q22-12 40 0-2 10-22 9T-22-4Z" /></g>)}</g>{step > 0 && <path className="wd-chair" d="M150 470l46 8-14 70-10-2 8-40-34-6-8 40-8-2ZM720 500l-60 14 6 12 24-6 12 30 8-4-10-28 24-8Z" />}
     </>,
@@ -43,9 +51,17 @@ export const woods: Drawing | undefined = ({ v, d, spot, met }) => {
       <path className="wd-out" d="M360 180h180v290H360Z" /><path className="wd-far" d="M360 380q90-40 180-10v100H360Z" />{hat && <><Hat x={420} y={330} s={1.4} /><Hat x={492} y={344} s={1.2} /></>}
       {[[120, 470, 1.15], [290, 490, 1], [630, 490, 1], [800, 470, 1.15]].map(([x, y, s]) => <Car key={x} x={x} y={y} s={s} />)}<g {...spot('hay')}><path className="wd-hay" d="M0 540q120-50 240-16t230-10 240 6 190-10v190H0Z" /><path className="wd-straw" d={seq(46).map((i) => `M${(i * 83) % 900} ${552 + ((i * 37) % 130)}l${18 - (i % 5) * 8} -12`).join('')} />{!v.have.some((t) => t.key === 'cat') && <g className="wd-eyes"><ellipse cx="446" cy="560" rx="5" ry="6" /><ellipse cx="466" cy="560" rx="5" ry="6" /></g>}</g>
     </>,
+    step: () => <>
+      <rect className="wd-boards" width="900" height="700" />{seq(16).map((i) => <path key={i} className="wd-joint" d={`M-200 ${40 + i * 38}H1100`} />)}<path className="wd-doorway" d="M300 130H600V640H300Z" /><path className="wd-jamb" d="M282 112H618V640H600V130H300V640H282Z" /><path className="wd-leaf" d="M600 130l96 34v470l-96 6Z" />
+      <g className="wd-pane"><path d="M90 200h130v150H90ZM155 200v150M90 275h130" /></g><path className="wd-plat" d="M-200 620H1100V700H-200Z" />
+    </>,
     brook: () => <>
-      <Sky /><g className="wd-mid">{seq(9).map((i) => <Trunk key={i} x={30 + i * 104} w={10 + (i % 3) * 7} lean={(i % 2 ? 1 : -1) * 14} />)}</g>{hat && <><Hat x={300} y={226} s={1.3} /><Hat x={610} y={214} s={1.1} /></>}
-      <path className="wd-bank" d="M0 230q190-40 330 30l70 190L330 700H0ZM900 210q-200-20-310 60l-40 180 90 250h260Z" /><path className="wd-water" d="M330 262q120-24 260 8l-40 180 130 250H280l120-250Z" /><g className="wd-flow">{seq(7).map((i) => <path key={i} style={at(i)} d={`M${372 + (i * 43) % 160} ${330 + i * 48}q26 10 60 0`} />)}</g><Leaves y={520} n={20} /><path className="wd-root" d="M0 300q70 20 120 90t150 60M900 290q-90 30-130 100t-140 40" />
+      <Sky /><g className="wd-mid">{seq(9).map((i) => <Trunk key={i} x={30 + i * 104} w={10 + (i % 3) * 7} lean={(i % 2 ? 1 : -1) * 14} />)}</g>{hat && <><Hat x={300} y={286} s={1.3} /><Hat x={610} y={274} s={1.1} /></>}
+      <path className="wd-bank" d="M-200 290q200-24 380 4L120 700H-200ZM1100 280q-220-20-390 16l90 404h300Z" /><path className="wd-water" d="M180 294q260-30 530 2l90 404H120Z" />
+      <g className="wd-shine">{[228, 290, 356, 420, 540, 612, 668].map((x, i) => <path key={x} d={`M${x} ${318 + (i % 3) * 16}l${(i % 2 ? 1 : -1) * 6} ${92 + (i % 3) * 30}`} />)}</g>
+      <g className="wd-flow">{seq(9).map((i) => <path key={i} style={at(i)} d={`M${196 + (i * 131) % 470} ${350 + i * 30}q34 12 80 0`} />)}</g>{seq(12).map((i) => <path key={i} className="wd-float" style={at(i % 6)} d={`M${200 + (i * 89) % 500} ${372 + (i * 53) % 190}q9-9 20-2-7 10-20 2Z`} />)}
+      <path className="wd-reeds" d={seq(26).map((i) => { const l = i < 13, x = l ? 30 + i * 11 : 740 + (i - 13) * 11; return `M${x} ${520 + (i % 4) * 18}q${l ? 8 : -8}-40 ${l ? 26 : -26}-${58 + (i % 5) * 11}`; }).join('')} />
+      <g className="wd-thorn"><path className="bush" d="M658 470q-20-60 30-76 6-44 58-34 50-14 58 34 46 20 14 66 8 44-52 36-40 22-64-8-44 6-44-18Z" /><path className="twig" d="M690 500q10-70 70-100M760 400l34-20M726 430l-34-26M752 450l40 6M712 460l-10 4-8-10M780 420l6-14" /><path className="pin" d="M726 424l13 13-13 13-13-13Z" /><path className="glint" d="M726 408v-12M726 466v12M697 437h-12M755 437h12" /></g>
     </>,
     wood: () => <>
       <Sky /><path className="wd-far" d="M0 420q220-70 450-30t450-20v330H0Z" /><g className="wd-mid">{seq(13).map((i) => <Trunk key={i} x={i * 74 - 10} w={9 + (i % 4) * 4} lean={(i % 3 - 1) * 12} />)}</g>
@@ -56,7 +72,7 @@ export const woods: Drawing | undefined = ({ v, d, spot, met }) => {
     field: () => <>
       <Sky /><path className="wd-far" d="M0 330q240-60 470-20t430-30v420H0Z" /><g transform="translate(700 262)" className="wd-farm"><path d="M0 70V20L44-14 88 20v50Z" /><path className="roof" d="M-10 24L44-22 98 24l-6 8L44-10-4 32Z" /><path className="lit" d="M34 34h16v18H34Z" /><path d="M66-14h12V8L66-2Z" /></g><path className="wd-smoke" d="M772 240q-14-24 4-46t-2-52" />
       <path className="wd-stones" d="M0 372h900v34H0Z" />{seq(24).map((i) => <path key={i} className="wd-joint" d={`M${i * 38 + (i % 2) * 14} 372v34`} />)}{(hat || step < 16) && <Hat x={300} y={364} s={hat ? 1.5 : 0.9} />}<path className="wd-field" d="M0 404h900v296H0Z" /><path className="wd-furrow" d={seq(8).map((i) => `M${i * 120 - 60} 700L${330 + i * 34} 410`).join('')} />
-      <Crow x={560} y={470} />{d.crows === 2 && <Crow x={676} y={486} live />}<g {...spot('cow')}><Cow x={210} y={500} /></g>
+      <Crow x={662} y={470} />{d.crows === 2 && <Crow x={778} y={486} live />}<g {...spot('cow')}><Cow x={126} y={500} /></g>
     </>,
     kitchen: () => <>
       <rect className="wd-paper" width="900" height="700" />{seq(12).map((i) => <path key={i} className="wd-stripe" d={`M${i * 80 + 20} 0V500`} />)}<rect className="wd-out" x="330" y="90" width="240" height="210" /><path className="wd-far" d="M330 210q120-60 240-10v100H330Z" />{seq(5).map((i) => <circle key={i} className="wd-ant" cx={366 + i * 38} cy={206 + ((i * 7) % 12)} r="3" />)}<path className="wd-frame" d="M318 78h264v234H318ZM330 90v210h240V90ZM445 90h10v210h-10ZM330 190h240v8H330Z" />
@@ -76,10 +92,12 @@ export const woods: Drawing | undefined = ({ v, d, spot, met }) => {
       <g className="wd-desk"><path d="M370 520h170l16 16H354ZM368 536h10v90h-10ZM532 536h10v90h-10Z" /><path className="book" d="M410 508h70l6 12h-82Z" /><circle className="glow" cx="516" cy="492" r="26" /><path className="lantern" d="M506 480h20v34h-20Z" /></g><Hat x={452} y={440} s={1.4} />
     </>,
   };
-  const lit = dark && !['house', 'kitchen', 'barn'].includes(place);
+  if (v.end?.key === 'masks') return <div className="wd-set"><svg className="vg-set" viewBox="0 0 900 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><Treat /></svg></div>;
+  const gun = v.beat?.key === 'gun', lit = dark && !['house', 'kitchen', 'barn'].includes(place);
   return <div className={`wd-set wd-${place}${d.dusk === true ? ' dusk' : ''}${dark ? ' dark' : ''}`}>
-    <svg className="vg-set" viewBox="0 0 900 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true">{(sets[place] ?? sets.wood)()}{lit && [[250, 330], [470, 300], [700, 340]].map(([x, y], i) => <Torch key={x} x={x} y={y} n={i} />)}</svg>
+    <svg className="vg-set" viewBox="0 0 900 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true">{(sets[gun ? 'step' : place] ?? sets.wood)()}{lit && [[250, 330], [470, 300], [700, 340]].map(([x, y], i) => <Torch key={x} x={x} y={y} n={i} />)}</svg>
     {met}
+    {gun && <svg className="vg-set wd-over" viewBox="0 0 900 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><Gun /></svg>}
     {d.map === true && <svg className="vg-set wd-over" viewBox="0 0 900 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><Map here={place} line={typeof d.line === 'string' ? d.line : undefined} /></svg>}
   </div>;
 };
