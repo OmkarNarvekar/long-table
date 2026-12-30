@@ -118,7 +118,7 @@ export const EMPTY = new Story('v2_empty', {
 
     // -------------------------------------------------------------- tonight
     fourth: {
-      stamp: 'ALEXANDER WALK', art: 'fires', mood: 'tense', size: 0.8, with: ['boy', 'tenant', 'landlord'], broken: 'shut',
+      stamp: 'ALEXANDER WALK', art: 'fire', mood: 'tense', size: 0.8, with: ['boy', 'tenant', 'landlord'], broken: 'shut',
       title: 'How has an empty building got a television?',
       words: `[went:man? {man} has rung you from the box on the corner. {man.He} says that you'd better come. {man.He} struck a match on the second floor to see where {man.he} was going, and {man.he}'d like you to know that {man.he}'s all right.|There isn't a bulb on the stairs, so on the second floor you struck a match. You had time to see that the step was wet, and what it was wet with. You've never blown anything out so carefully.]\n\nOn the third landing a boy's sitting with a can between his knees. He's {boy.name}, and he's {boy.age}. He gets forty dollars. He spent the last forty on a coat for his {who}, and all that she does is hang it out of the window. He was told that this one was empty, and he's been here for twenty minutes, listening to people laughing. "It's a television," he says to you. "How's an empty building got a television?"\n\nIt's got a wire, out of the window and down to the street lamp. {tenant.name} comes out on the landing above in {tenant.his} socks, and says to be quiet, because [kids:one? the little one has|they've] only just gone off, and are you from the electric.`,
       answers: {
@@ -155,7 +155,7 @@ export const EMPTY = new Story('v2_empty', {
       },
     },
     himself: {
-      stamp: 'PLEASANT AVENUE', art: 'fires', mood: 'tense', size: 0.8, with: ['landlord'], broken: 'shut',
+      stamp: 'PLEASANT AVENUE', art: 'fire', mood: 'tense', size: 0.8, with: ['landlord'], broken: 'shut',
       title: 'He couldn\'t get a boy',
       words: `You've had a chair on the second landing since eleven. At ten to two somebody comes in off the street with a can, and has to put it down on every step. It's {landlord.name}. {landlord.He}'s {landlord.age}, and has put a tie on. [boy? {landlord.He} couldn't get a boy, {landlord.he} says. The last one won't come to the telephone.|{landlord.He} couldn't get a boy, {landlord.he} says.]\n\n{landlord.He} isn't sorry to have a reason to sit down. {landlord.He} learned to walk on this landing. There's a pencil mark on the wall, about as high as your knee, and {landlord.he} shows you.\n\n"They sent me a calendar," {landlord} says. {landlord.He}'s got it in {landlord.his} pocket. It's from a bank, with a lighthouse on it. They've lent on all forty, three times what they're worth, and there's a ring round the day when each of the policies runs out. There's nothing written on it. There's only a ring. "I kept thinking that somebody would come and tell me not to," {landlord.he} says. "Would you like to see the receipt for the petrol?"`,
       answers: {
@@ -165,7 +165,7 @@ export const EMPTY = new Story('v2_empty', {
       },
     },
     late: {
-      stamp: 'PLEASANT AVENUE', art: 'fires', mood: 'dark', size: 0.7, with: ['landlord', 'gran'], broken: 'shut', meets: ['agent'], opens: [burns],
+      stamp: 'PLEASANT AVENUE', art: 'fire', mood: 'dark', size: 0.7, with: ['landlord', 'gran'], broken: 'shut', meets: ['agent'], opens: [burns],
       title: 'There\'s a bath on the third floor',
       words: `There's a bath on the third floor of 70 Pleasant Avenue, and there isn't a third floor. It's hanging by its pipes. [close:yes? It went last night. It says the {due} on the list, and it was the {eve}.|It went on the night of the {eve}. The number was how many families there were to pay, and he does the cheap ones first. You worked that out this morning, on the corner, with brick dust in your mouth.] Nobody was in it. All four of them had had their two hundred dollars, and a van.\n\nPeople have come out to look, in coats. {landlord.name}'s at the front with {landlord.his} hat off, and somebody has brought {landlord.him} a chair. There's somebody else, across the street, taking a photograph of the front door of the next one. That's {agent.name}, from the insurance.\n\n{gran} has been counting. "{left}," she says, when she gets to you. She has got her apron full of doorknobs. "I haven't the legs for it. If I had {left} pairs of legs, I'd be sitting on every one of them."`,
       answers: {
