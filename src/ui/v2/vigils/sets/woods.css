@@ -141,8 +141,7 @@
 .wd-pole { fill: none; stroke: var(--pic-coal); stroke-width: 6; }
 .wd-bench { fill: var(--pic-wood); stroke: var(--pic-black); stroke-width: 3; }
 .wd-desk .rule { fill: none; stroke: var(--pic-stone); stroke-width: 2; }
-/* the trooper stands to one side of his own table, so that the book and the lamp can be seen */
-.wd-road .stg-met { left: 73%; }
+.wd-hat.worn { animation: none; stroke: var(--pic-black); stroke-width: .8; }
 @keyframes wd-drift { to { transform: translateX(60px); } }
 @keyframes wd-fall { to { transform: translate(-70px, 740px) rotate(20deg); } }
 @keyframes wd-run { from { transform: translateX(-26px) rotate(-5deg); } to { transform: translateX(30px) rotate(6deg); } }

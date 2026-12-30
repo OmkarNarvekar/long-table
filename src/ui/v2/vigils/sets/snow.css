@@ -34,3 +34,6 @@
 @keyframes sw-fall { from { transform: translateY(-14px); } to { transform: translateY(30px); } }
 @keyframes sw-zz { 50% { transform: translateY(-7px); opacity: .5; } }
 @media (prefers-reduced-motion: reduce) { .sw * { animation: none !important; transition: none !important; } }
+
+/* a phone cuts the top off the picture: the ceiling comes down when there's somebody in the bed to be seen */
+@media (max-width: 760px) { .sw .attic.up { transform: translateY(112px); } }

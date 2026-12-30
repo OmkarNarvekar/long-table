@@ -10,10 +10,10 @@
 .bo-night .bo-wax { fill: var(--pic-cloth); stroke: var(--pic-black); stroke-width: 1.5; } .bo-night .bo-wick { stroke: var(--pic-black); stroke-width: 2.4; } .bo-night .bo-flame { fill: var(--pic-lamp); stroke: var(--pic-gold); stroke-width: 2; transform-box: fill-box; transform-origin: 50% 100%; animation: bo-lean 2.6s ease-in-out infinite; }
 .bo-night .bo-man { fill: var(--pic-black); stroke: var(--pic-stone); stroke-width: 1.4; } .bo-night .bo-chair { fill: none; stroke: var(--pic-wood-2); stroke-width: 6; stroke-linejoin: round; }
 
-.bo-night.map .water { fill: var(--pic-black); } .bo-night.map .main { fill: var(--pic-shadow); } .bo-night.map .lit { fill: var(--pic-lamp); } .bo-night.map .land { fill: var(--pic-wood); stroke: var(--pic-ash); stroke-width: 2; } .bo-night.map .cell { fill: none; stroke: var(--pic-stone); stroke-width: .8; } .bo-night.map .cell.here { fill: var(--pic-brick); stroke: var(--pic-lamp); stroke-width: 2.4; }
-.bo-night.map .bo-dark .d0 { opacity: .14; } .bo-night.map .bo-dark .d1 { opacity: .2; } .bo-night.map .bo-dark .d2 { opacity: .24; }
-.bo-night.map .way { stroke: var(--pic-stone); stroke-width: 4; } .bo-night.map .way.on { stroke: var(--pic-straw); stroke-width: 2; stroke-dasharray: 3 7; animation: bo-walk 3s linear infinite; }
-.bo-night.map .pin circle { fill: var(--pic-black); stroke: var(--pic-cloth); stroke-width: 3; } .bo-night.map .pin.on circle { fill: var(--pic-gold); } .bo-night.map .pin text { fill: var(--pic-white); font: 600 25px var(--serif); paint-order: stroke; stroke: var(--pic-black); stroke-width: 6; } .bo-night.map .you { fill: var(--pic-lamp); stroke: var(--pic-black); stroke-width: 2; animation: bo-tw 2.4s ease-in-out infinite; }
+.bo-night.map .water { fill: var(--pic-black); } .bo-night.map .main { fill: var(--pic-roof); } .bo-night.map .lit { fill: var(--pic-lamp); } .bo-night.map .land { fill: var(--pic-line); stroke: var(--pic-cloth); stroke-width: 2.4; } .bo-night.map .cell { fill: none; stroke: var(--pic-sand); stroke-width: 1.6; } .bo-night.map .cell.here { fill: var(--pic-wood-2); stroke: var(--pic-glow); stroke-width: 3; }
+.bo-night.map .bo-dark .d0 { opacity: .05; } .bo-night.map .bo-dark .d1 { opacity: .1; } .bo-night.map .bo-dark .d2 { opacity: .12; }
+.bo-night.map .way { stroke: var(--pic-ash); stroke-width: 5; } .bo-night.map .way.on { stroke: var(--pic-lamp); stroke-width: 2.4; stroke-dasharray: 3 7; animation: bo-walk 3s linear infinite; }
+.bo-night.map .pin circle { fill: var(--pic-black); stroke: var(--pic-white); stroke-width: 3.5; } .bo-night.map .pin.on circle { fill: var(--pic-gold); } .bo-night.map .pin text { fill: var(--pic-white); font: 600 27px var(--serif); paint-order: stroke; stroke: var(--pic-black); stroke-width: 6; } .bo-night.map .you { fill: var(--pic-lamp); stroke: var(--pic-black); stroke-width: 2.5; animation: bo-tw 2.4s ease-in-out infinite; } .bo-night.map .me { font: italic 700 27px var(--serif); fill: var(--pic-lamp); text-anchor: end; paint-order: stroke; stroke: var(--pic-black); stroke-width: 6; }
 
 .bo-night .night { fill: var(--pic-shadow); } .bo-night .brick { fill: var(--pic-brick); } .bo-night .course { stroke: var(--pic-black); stroke-width: 2; opacity: .35; } .bo-night .ink { fill: var(--pic-black); } .bo-night .road { fill: var(--pic-coal); } .bo-night .walk { fill: var(--pic-stone); }
 .bo-night .sign { fill: var(--pic-green); stroke: var(--pic-black); stroke-width: 4; } .bo-night .word { stroke: var(--pic-straw); stroke-width: 16; stroke-dasharray: 34 9 22 9 48 14; } .bo-night .slat { fill: var(--pic-ash); stroke: var(--pic-black); stroke-width: 1.5; } .bo-night .gapp { fill: var(--pic-soot); } .bo-night .shelf { stroke: var(--pic-wood-2); stroke-width: 8; } .bo-night .shut2 { fill: var(--pic-ash); stroke: var(--pic-black); stroke-width: 3; }
@@ -49,3 +49,5 @@
 @keyframes bo-blink { 0%, 92% { transform: none; } 95% { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) { .bo-night, .bo-night * { animation: none !important; } .bo-city .win { display: none; } }
+
+@media (max-width: 760px) { .bo-night.map .pin text, .bo-night.map .me { font-size: 40px; } }

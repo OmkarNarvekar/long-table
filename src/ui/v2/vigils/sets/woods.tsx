@@ -8,7 +8,7 @@ const seq = (n: number) => Array.from({ length: n }, (_, i) => i), at = (n: numb
 /** Somebody a long way off, running badly, in a town coat. */
 const Runner = ({ x, y, n, s = 1 }: { x: number; y: number; n: number; s?: number }) => <g transform={`translate(${x} ${y}) scale(${s})`}><g className="wd-run" style={at(n)}><circle cx="0" cy="-34" r="5" /><path d="M-7-39h14v-3h-4v-5h-6v5h-4Z" /><path d="M-5-28l12 2-2 18-11-1ZM-6-9l-9 13 4 3 10-13ZM3-9l11 8-1 9-4-1v-6l-10-6ZM-4-25l-13 7 2 4 12-5ZM6-24l11 9-3 3-9-7Z" /></g></g>;
 /** A trooper's hat, over a wall or a hedge. */
-const Hat = ({ x, y, s = 1 }: { x: number; y: number; s?: number }) => <g transform={`translate(${x} ${y}) scale(${s})`} className="wd-hat"><path className="face" d="M-13 2h26v18q-13 12-26 0Z" /><path d="M-32 0q32 11 64 0-8-7-17-8-3-19-15-19T-15-8Q-24-7-32 0Z" /><path className="band" d="M-15-7q15 5 30 0v-4q-15 5-30 0Z" /></g>;
+const Hat = ({ x, y, s = 1, worn }: { x: number; y: number; s?: number; worn?: boolean }) => <g transform={`translate(${x} ${y}) scale(${s})`} className={worn ? 'wd-hat worn' : 'wd-hat'}>{!worn && <path className="face" d="M-13 2h26v18q-13 12-26 0Z" />}<path d="M-32 0q32 11 64 0-8-7-17-8-3-19-15-19T-15-8Q-24-7-32 0Z" /><path className="band" d="M-15-7q15 5 30 0v-4q-15 5-30 0Z" /></g>;
 const Torch = ({ x, y, n }: { x: number; y: number; n: number }) => <g transform={`translate(${x} ${y})`}><g className="wd-torch" style={at(n)}><path d="M0 0L-150 74-118 104Z" /><circle r="5" /></g></g>;
 const Trunk = ({ x, w, lean = 0 }: { x: number; w: number; lean?: number }) => <path className="wd-trunk" d={`M${x} 720L${x + lean} -10H${x + lean + w * 0.7}L${x + w * 1.2} 720Z`} />;
 const Leaves = ({ y, n }: { y: number; n: number }) => <g className="wd-leaves">{seq(n)
@@ -93,10 +93,12 @@ export const woods: Drawing | undefined = ({ v, d, spot, met }) => {
     </>,
   };
   if (v.end?.key === 'masks') return <div className="wd-set"><svg className="vg-set" viewBox="0 0 900 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><Treat /></svg></div>;
+  // the trooper on the road has his hat on, so he's in the drawing and not in front of it
+  const trooper = v.beat?.key === 'road' && v.beat.who ? v.refs[v.beat.who.id] : undefined;
   const gun = v.beat?.key === 'gun', lit = dark && !['house', 'kitchen', 'barn'].includes(place);
   return <div className={`wd-set wd-${place}${d.dusk === true ? ' dusk' : ''}${dark ? ' dark' : ''}`}>
     <svg className="vg-set" viewBox="0 0 900 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true">{(sets[gun ? 'step' : place] ?? sets.wood)()}{lit && [[250, 330], [470, 300], [700, 340]].map(([x, y], i) => <Torch key={x} x={x} y={y} n={i} />)}</svg>
-    {met}
+    {trooper ? <svg className="vg-set wd-over" viewBox="0 0 900 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><Cut p={trooper} x={540} y={316} size={250} mood={v.beat?.who?.mood} /><Hat x={665} y={376} s={2.7} worn /></svg> : met}
     {gun && <svg className="vg-set wd-over" viewBox="0 0 900 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><Gun /></svg>}
     {d.map === true && <svg className="vg-set wd-over" viewBox="0 0 900 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><Map here={place} line={typeof d.line === 'string' ? d.line : undefined} /></svg>}
   </div>;
