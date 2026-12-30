@@ -6,11 +6,11 @@ import { Bond, Dread, Esteem, Gain, Heat, Learns, Name, Secret, Shame, Slight, S
 import type { Stage, When } from '../../../cards/stage';
 import { Close, RING } from '../../../directors/close';
 import { NotePart, SumPart } from '../../../directors/parts';
-import { age, isAlive, loyalty, type Ctx } from '../../../world';
+import { age, loyalty } from '../../../world';
 import { free, me, mine } from '../../kit';
 import { DINER as LUNCH } from '../../vigils/data/diner';
 import { Opens } from '../../vigils/kit';
-import { by, sum } from '../cast';
+import { by } from '../cast';
 import { lived, Marks, Story, tellings, Then } from '../kit';
 import { Forgotten, Noise, Talk } from '../results';
 
@@ -31,7 +31,7 @@ export const LASTTABLE = new Story('v2_lasttable', {
     ...LUNCH.def.later,
     young: new Close([RING.grandchildren, RING.children, RING.nephews, RING.cousins, RING.siblings], { optional: true, age: [9, 40], never: [(p, { w }) => age(w, p) >= age(w, me(w))] }),
     theirs: new Close([RING.grandchildren, RING.children, RING.nephews], { to: 'hard', optional: true, age: [12, 60], never: [] }),
-    offer: new SumPart((c: Ctx, so) => Number(sum(700).fits(c, so)[0][0])),
+    offer: new SumPart((_c, so) => Number(so.price)),
     tale0: tale(0), tale1: tale(1), tale2: tale(2),
     still: new NotePart(({ w }, so) => ['none', 'one', 'two', 'three', 'four'][CHAIRS.filter((k) => free(w, w.people[Number(so[k])])).length]),
   },
@@ -124,7 +124,7 @@ export const LASTTABLE = new Story('v2_lasttable', {
       },
     },
     year: {
-      stamp: 'THURSDAY', art: 'table', mood: 'warm', size: 0.5, title: 'Table for five',
+      stamp: 'THURSDAY', art: 'table', mood: 'warm', size: 0.5, title: 'Table for five', meets: ['young', 'theirs'],
       words: [[(s) => left(s).length >= 2, `It's a year. {waitress.first} has kept the booth, and laid it for five, because nobody has told her not to. There are {still} of them there, with their coats on. They've already ordered.\n\n[lunch:kept? They've come every month. It's the best attended table in the city, now that nothing's decided at it.|Nobody says why they've come. There isn't anything on the agenda.]`],
         [(s) => left(s).length === 1, `It's a year. {waitress.first} has kept the booth, and laid it for five, because nobody has told her not to. There's one of them there, in the middle, with a coat on and four clean plates.`],
         `It's a year. {waitress.first} has kept the booth, and laid it for five. Nobody's in it. Four of those plates have been clean since she put them down, and she has given up looking at the door every time that it opens.`],
