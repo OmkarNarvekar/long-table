@@ -7,6 +7,7 @@ import type { outfitsView } from '../../sim/v2/views';
 import { sim } from '../client';
 import { Hover, Loading, money, PersonLink, typo, useNav } from '../components';
 import { useQuery } from '../hooks';
+import { READS } from '../DoorCard';
 import { StreetScene } from '../StreetScene';
 import { CornerScreen } from '../screens/Corner';
 import { ToTheBooks } from './books/Books';
@@ -53,7 +54,7 @@ function StepPage({ v }: { v: NonNullable<ReturnType<typeof usePage<Step>>> }) {
   return (
     <div className="corner v2-step">
       <header className="corner-head"><div><h1>{b?.name ? cap(b.name) : 'The step'}</h1><p className="ink2">{v.hood}. {v.crewless ? 'You\'re on your own.' : v.leads ? out?.me ? `${cap(out.me.size)}, ${out.me.presenceWord.replace('of them', 'of you')}.` : '' : 'You\'re one of them, and somebody else runs it.'} {v.nights ? `${count(v.nights, 'night')} so far.` : ''}</p>{v.leads && b?.name && <NameBox name={b.name} alias={b.alias} small />}</div></header>
-      {c && h && <figure className="corner-scene"><StreetScene hood={c.hood} name={h.name} year={c.street.year} month={c.street.month} look={c.street.look} heat={c.street.heat} places={c.street.places} /><figcaption><span><b>{h.name}</b>. What there is to do tonight is on <button className="plink" onClick={() => nav.go('work')}>The Work</button>.</span></figcaption></figure>}
+      {c && h && <figure className="corner-scene"><StreetScene hood={c.hood} name={h.name} year={c.street.year} month={c.street.month} look={c.street.look} heat={c.street.heat} places={c.street.places} doors={c.street.doors} /><figcaption><span><b><Hover tip={READS}>{h.name}</Hover></b>. What there is to do tonight is on <button className="plink" onClick={() => nav.go('work')}>The Work</button>.</span></figcaption></figure>}
       <div className="v2-gauges">{v.gauges.map((x) => <Gauge key={x.k} label={x.k} n={x.n} tip={x.tip} tone={x.bad ? 'law' : undefined} />)}<div className="v2-gauge"><span className="k"><Hover tip="Everybody puts in, and everybody knows how much is in it.">The box</Hover></span><b>{money(v.box)}</b></div></div>
       {(v.rent || v.parole || v.collector) && <div className="notice calm">{v.rent && <div><b>The room.</b> {v.rent.owed > 0 ? `You owe ${money(v.rent.owed)} for it.` : 'It\'s paid.'}</div>}{v.parole && <div><b>The man with your file.</b> {v.parole.missed ? `You've missed him ${v.parole.missed === 1 ? 'once' : 'twice'}. He counts to three.` : 'He sees you once a month, and writes down what you say.'}</div>}{v.collector && <div><b>The man in the good coat.</b> {v.collector.line}</div>}</div>}
       {g?.words !== undefined && <Gauge label="The language" n={g.words} tip="Words that you don't know yet are blank in your letters. They fill in as you learn." word={g.words < 35 ? 'You know the words for bread, and for no.' : g.words < 70 ? 'You get the joke, a minute later.' : 'People have stopped shouting at you.'} />}

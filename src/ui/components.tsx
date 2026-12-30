@@ -90,7 +90,7 @@ function TipLayer({ level, layer, api }: { level: number; layer: Layer; api: Tip
 }
 
 /** True on a phone or tablet, where there is no hover and a tap has to do the job. */
-const noHover = () => typeof window !== 'undefined' && !!window.matchMedia?.('(hover: none)').matches;
+export const noHover = () => typeof window !== 'undefined' && !!window.matchMedia?.('(hover: none)').matches;
 
 /** A helper: hover (or focus, or tap on a phone) to read more. A bare `Hover` is drawn with the dotted underline (class `term`) so the
  *  player can see it is there; pass your own `className` (a `chip`, say) to draw it another way, or `as="g"` for SVG. Tips can nest:

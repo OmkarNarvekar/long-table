@@ -149,6 +149,12 @@ console.log('C. The promises');
     host.command({ c: 'load', world: JSON.parse(snap) });
   }
   say(true, 'the big letters can all be answered every way');
+  // the picture of the street leaves nobody out, and only tells him about his own money
+  const own = new Set(ownPlaces(x).map((q) => q.id)), pages = [...new Set(ownPlaces(x).map((q) => q.hood))].map((h) => cornerView(w(), h));
+  say(pages.length > 0 && pages.every((p) => w().venues.filter((q) => q.hood === p.hood).every((q) => p.street.places.some((y) => y.id === q.id) && !!p.street.doors[q.id])), 'every place in the neighbourhood is on the street', pages.map((p) => p.street.places.length).join(', '));
+  say(pages.every((p) => Object.entries(p.street.doors).every(([id, d]) => (d.took !== undefined) === own.has(Number(id)))), 'and it says what his own took, and nobody else\'s');
+  say(pages.every((p) => Object.values(p.street.doors).every((d) => d.pays.every((e) => own.has(e.to)))), 'and every envelope goes to a place of his');
+  for (const p of pages) for (const d of Object.values(p.street.doors)) for (const t of [d.kind, d.owner, d.racket, d.front, ...d.pays.map((e) => `${e.who} ${e.toName}`)]) read('a door', t && t.charAt(0).toUpperCase() + t.slice(1));
 }
 const bad = report(slips); if (bad) failures += bad;
 console.log(failures ? `\n${failures} FAILED` : '\nall ok'); process.exit(failures ? 1 : 0);
