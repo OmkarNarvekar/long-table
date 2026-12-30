@@ -191,6 +191,8 @@ export const SUPPER_NIGHT = new Vigil('supper', {
   sets: (s) => {
     for (const k of ['eldest', 'olda', 'oldb', 'young', 'newa', 'newb']) s.comes(s.n(k));
     const y = s.p('young')!, rings = [P(s.w, y.spouse), P(s.w, y.mother)].find((p) => free(s.w, p)); if (rings) s.x.caller ??= rings.id;
+    // put on by itself, from the Back Room or the check, it begins in any of the ways that the story can begin it
+    if (s.v.run === undefined && s.x.from === undefined) { s.x.from = s.rng.pick(['', '', '', 'table', 'kerb']); if (s.x.from === 'kerb') s.x.drives = 'yes'; s.x.knows ??= s.rng.pick(['', '', 'cups', 'slippers']); }
     hooked(s); looks(s); s.x.waits = 'yes'; s.x.loaf = 'guns'; s.x.spot = 'table'; s.x.done = 0; s.x.slow = 0; s.x.all = 0;
     if (s.x.late !== undefined) { const id = s.n('late'); if (keyOf(s, id)) { gone(s, id, 'late'); } }
     if (s.x.knows === 'cups') s.note('{eldest} came back on {eldest.his} own, after the market, and ordered four more coffees.', s.n('eldest'));
