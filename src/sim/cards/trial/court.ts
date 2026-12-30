@@ -241,7 +241,7 @@ const lawTrouble = new Matter('law_trouble', {
     best: {
       say: `"Get {man.him} {triallawyer}."`, hint: `$2,500 from the family.`,
       does: [(s) => { const o = outfit(s); if (o) o.cash -= 2500; his(s)!.lawyer = 2; lookedAfter(s, 'debt', 18); }],
-      ends: [`{triallawyer} took the case.`, `{triallawyer} took the case, and took {man} to lunch.`, `{triallawyer} has it now. He read the charge twice and sent out for a sandwich, which he does when he likes his chances.`],
+      ends: [`{triallawyer} took the case.`, `{triallawyer} took the case, and took {man} to lunch.`, `{triallawyer} has it now, and has read the charge twice and sent out for a sandwich. That's supposed to be a good sign.`],
     },
     local: {
       say: `"Get {man.him} the lawyer from the neighbourhood."`, hint: `$600.`,
@@ -251,7 +251,7 @@ const lawTrouble = new Matter('law_trouble', {
     lean: {
       say: `"Lean on the witnesses."`, hint: `Heat. Witnesses who are leaned on sometimes forget, and sometimes go to the newspapers.`,
       does: [(s) => { const d = his(s)!; d.tamper = (d.tamper ?? 0) + 0.08; addHeatTo(s.you, 12); const o = outfit(s); if (o) addOutfitHeat(o, 6); }],
-      ends: [`Two men stood outside a witness's building for a week. Nobody said anything to anybody.`, `There's a witness who has gone to stay with a sister. Two men carried the cases down for him. He hadn't asked them to.`],
+      ends: [`Two men stood outside a witness's building for a week. Nobody said anything to anybody.`, `There's a witness who has gone to stay with a sister. Two men carried the cases down to the car. Nobody had asked them to.`],
     },
     alone: {
       say: `"{man.He} is on {man.his} own."`, hint: `Nothing spent. {man.He} will remember it.`,
