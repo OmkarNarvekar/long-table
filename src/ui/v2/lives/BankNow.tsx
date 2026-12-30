@@ -4,6 +4,7 @@ import type { BANK } from '../../../sim/v2/lives/bank/bank';
 import type { Mood } from '../../../sim/face';
 import { Hover, money, typo } from '../../components';
 import { W } from '../bits';
+import { Stage, StAnswer, StAnswers, StCame, StCard, StPips, StSaid, StSeats } from '../stage/Stage';
 import { room } from '../court/sound';
 import { Face, Opt, Paras, Top, type Play } from './Now';
 
@@ -11,27 +12,36 @@ type Any = NonNullable<ReturnType<typeof BANK.now>>;
 type M = Extract<Any, { kind: 'morning' }>;
 type R = Extract<Any, { kind: 'run' }>;
 
-export function Morning({ v, go, home, busy, snd }: Play<M>) {
+export function Morning({ v, go, home, busy }: Play<M>) {
   const [on, setOn] = useState(v.asks[0]?.n), a = v.asks.find((x) => x.n === on) ?? v.asks[0], p = v.refs[a.id], next = v.asks.find((x) => !x.done && x.n !== a.n), dear = a.sum > v.room;
-  const last = a.heard[a.heard.length - 1];
-  return <>
-    <Top title="Tuesday morning" sub={`${v.bank}, ${v.year}`} snd={snd} />
-    <div className="lv-purse"><span><W k="bkroom">You could lend</W> <b>{money(v.room)}</b></span><span className="pips" aria-label={`${v.left} questions left`}>{Array.from({ length: Math.max(5, v.left) }, (_, i) => <i key={i} className={i < v.left ? 'on' : ''} />)}</span></div>
-    <div className="lv-three" role="tablist">{v.asks.map((x) => <button key={x.n} role="tab" aria-selected={x.n === a.n} className={`${x.n === a.n ? 'on' : ''}${x.done ? ` is-${x.done.how}` : ''}`} onClick={() => { room.play('ask'); setOn(x.n); }}><Face p={v.refs[x.id]} mood={x.done ? (x.done.how === 'no' ? 'grief' : 'warm') : 'calm'} size={74} /><b>{v.refs[x.id]?.first}</b><small>{money(x.sum)}</small>{x.done && <em>{x.done.how === 'no' ? 'NO' : 'LENT'}</em>}</button>)}</div>
-    <div className="bk-scroll" key={a.n}>
-      <p className="lv-who"><b>{p?.first} {p?.last}</b>, {a.years}. {money(a.sum)}, for {typo(a.label)}.{a.saver ? ' Has got a book with you.' : ''}{a.before ? ' Borrowed from you before, and paid it back.' : ''}</p>
-      <p className="lv-says">{typo(a.says)}</p>
-      {a.heard.slice(0, -1).map((h) => <p key={h.topic} className="lv-heard"><small>{typo(v.topics.find((t) => t.key === h.topic)!.label)}</small>{typo(h.t)}</p>)}
-      {last && <p key={last.topic} className="lv-heard new" role="status"><small>{typo(v.topics.find((t) => t.key === last.topic)!.label)}</small>{typo(last.t)}</p>}
-      {a.done ? <p className="lv-done">{typo(a.done.t)}</p> : <>
-        <div className="lv-asks"><span><W k="bktopic">Ask</W></span>{v.topics.filter((t) => !a.asked.includes(t.key)).map((t) => <button key={t.key} disabled={busy || v.left < 1} onClick={() => void go({ do: 'ask', n: a.n, topic: t.key }, 'ask')}><Hover tip={t.tip}>{typo(t.label)}</Hover></button>)}</div>
-        <div className="lv-verdict"><Opt l={`Lend it: ${money(a.sum)}`} h={dear ? 'There isn\'t enough left this morning.' : 'You\'d find out what they are over the next two or three years.'} off={busy || dear} act={() => void go({ do: 'lend', n: a.n }, 'win')} />
-          <Opt l={<W k="bksecond">"If somebody else will sign as well."</W>} h="Somebody of theirs, who'd have to pay if they didn't." off={busy || dear} act={() => void go({ do: 'sign', n: a.n }, 'page')} />
-          <Opt l="Say no" h="They'd go somewhere else, or nowhere." off={busy} act={() => void go({ do: 'no', n: a.n }, 'fall')} /></div></>}
-    </div>
-    <div className="bk-foot">{v.over ? <button className="ct-go" disabled={busy} onClick={() => void home()}>Lock the drawer</button> : a.done && next ? <button className="ct-go" onClick={() => { room.play('page'); setOn(next.n); }}>See {v.refs[next.id]?.first}</button> : <p className="bd-say">{v.left ? `${v.left === 1 ? 'One question' : `${v.left} questions`} left, between ${v.asks.filter((x) => !x.done).length === 1 ? 'one person' : `the ${v.asks.filter((x) => !x.done).length} of them`}.` : 'You\'ve run out of questions. You\'ll have to say something.'}</p>}</div>
-  </>;
+  const label = (k: string) => v.topics.find((t) => t.key === k)!.label, left = v.topics.filter((t) => !a.asked.includes(t.key));
+  const see = (n: number) => { room.play('ask'); setOn(n); };
+  return (
+    <Stage title="Tuesday morning" sub={`${v.bank}, ${v.year}`} view={a.n} busy={busy}
+      strip={<StPips label={<W k="bktopic">Questions</W>} n={v.left} of={5} />} end={<><W k="bkroom">You could lend</W> <b>{money(v.room)}</b></>}
+      set={<><Office /><StSeats label="Who has come in" on={a.id} onPick={(id) => see(v.asks.find((x) => x.id === id)!.n)} list={v.asks.map((x) => ({ p: v.refs[x.id], mood: x.done ? (x.done.how === 'no' ? 'grief' : 'warm') : 'calm', note: money(x.sum), stamp: x.done && (x.done.how === 'no' ? 'No' : 'Lent'), tone: x.done?.how === 'no' ? 'bad' : 'good' }))} /></>}
+      table={<StCard>For {typo(a.label)}</StCard>}
+      foot={v.over ? { go: { label: 'Lock the drawer', on: () => void home() } } : a.done && next ? { go: { label: `See ${v.refs[next.id]?.first}`, on: () => see(next.n) } } : undefined}>
+      <StSaid who={`${p?.first} ${p?.last}, ${a.years}${a.saver ? '. Has a book with you' : ''}${a.before ? '. Borrowed before, and paid it back' : ''}`}>{a.says}</StSaid>
+      {a.heard.map((h) => <StCame key={h.topic} label={label(h.topic)}>{h.t}</StCame>)}
+      {a.done ? <StCame good={a.done.how !== 'no'}>{a.done.t}</StCame> : <>
+        {left.length > 0 && v.left > 0 && <StAnswers label="Ask" cols={2} keys={false}>{left.map((t) => <StAnswer key={t.key} say={t.label} tip={t.tip} busy={busy} onPick={() => void go({ do: 'ask', n: a.n, topic: t.key }, 'ask')} />)}</StAnswers>}
+        <StAnswers>
+          <StAnswer say={`Lend it: ${money(a.sum)}`} hint="You’d find out what they are over the next two or three years." off={dear && 'There isn’t enough left this morning.'} busy={busy} onPick={() => void go({ do: 'lend', n: a.n }, 'win')} />
+          <StAnswer say={<W k="bksecond">“If somebody else will sign as well.”</W>} hint="Somebody of theirs, who’d have to pay if they didn’t." off={dear && 'There isn’t enough left this morning.'} busy={busy} onPick={() => void go({ do: 'sign', n: a.n }, 'page')} />
+          <StAnswer say="Say no" hint="They’d go somewhere else, or nowhere." busy={busy} onPick={() => void go({ do: 'no', n: a.n }, 'fall')} />
+        </StAnswers></>}
+    </Stage>
+  );
 }
+/** The back office, where people sit down to ask: panelling, the clock, and the name on the glass the wrong way round. */
+const Office = () => (
+  <svg className="stg-wall" viewBox="0 0 900 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <rect className="a" width="900" height="640" /><path className="b" d="M0 400H900V640H0Z" /><path className="l" d="M0 400H900M0 412H900M90 412V640M270 412V640M450 412V640M630 412V640M810 412V640" />
+    <rect className="glass" x="250" y="60" width="400" height="230" /><path className="l" d="M250 60H650V290H250ZM450 60V290" /><g transform="translate(900 0) scale(-1 1)"><text x="450" y="190" textAnchor="middle">SAVINGS</text></g>
+    <circle className="face" cx="770" cy="130" r="44" /><path className="hand" d="M770 130V98M770 130L748 118" />
+  </svg>
+);
 
 const MOOD = (n: number): Mood => (n > 62 ? 'warm' : n > 45 ? 'calm' : n > 28 ? 'wary' : 'afraid');
 const CALM = (n: number) => (n > 66 ? 'Some of them are going home' : n > 50 ? 'They\'re talking about other things' : n > 34 ? 'They\'re watching your hands' : n > 18 ? 'Somebody has started to push' : 'They\'re leaning on the glass');

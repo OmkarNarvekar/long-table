@@ -22,7 +22,7 @@ export function Shops({ v }: { v: V }) {
   const parts: { key: Part; label: ReactNode; n?: number }[] = [{ key: 'books', label: 'Books' }, { key: 'people', label: 'People', n: s.need > s.hands.length ? s.need - s.hands.length : undefined }, { key: 'stores', label: 'Stores' }, { key: 'grow', label: 'Its name' }, ...(s.back ? [{ key: 'back' as Part, label: 'Back' }] : []), ...(s.other ? [{ key: 'other' as Part, label: 'The other way' }] : [])], on = parts.some((p) => p.key === part) ? part : 'books';
   return (
     <section className="v2-shop">
-      {v.shops.length > 1 && <div className="hs-row" role="tablist" aria-label="Which shop">{v.shops.map((x) => <button key={x.id} role="tab" aria-selected={x === s} onClick={() => setAt(String(x.id))}><b>{x.name}</b><span className={x.next < 0 ? 'blood' : ''}>{x.shut ? 'Shut' : `${money(x.next)} a month`}</span></button>)}</div>}
+      {v.shops.length > 1 && <div className="shop-pick" role="tablist" aria-label="Which shop">{v.shops.map((x) => <button key={x.id} role="tab" aria-selected={x === s} onClick={() => setAt(String(x.id))}><b>{x.name}</b><span className={x.next < 0 ? 'blood' : ''}>{x.shut ? 'Shut' : `${money(x.next)} a month`}</span></button>)}</div>}
       <Acts list={v.all} refs={v.refs} art="table" />
       <div className="tab-label"><span>{s.trade.replace(/^An? /, '').toUpperCase()}, {s.hood.toUpperCase()}</span><span>since {s.since}</span></div>
       <p className="ink2"><Hover tip={<><h5>{typo(s.way)}</h5><div>{typo(s.wayLine)}</div></>}>{typo(s.way)}</Hover>. {s.size}{s.owned ? ', and you own the walls' : ''}. {s.shut > 0 && <b>Shut for {count(s.shut, 'more week', 'more weeks')}.</b>}</p>
@@ -74,7 +74,7 @@ function People({ v, s }: { v: V; s: S }) {
         {h.job && <button className="hs-job" aria-expanded={on === h.id} onClick={() => setOn(on === h.id ? undefined : h.id)}><b>{h.job.label}</b><span className="op-bar" aria-hidden><i style={{ width: `${Math.max(4, h.job.n)}%` }} /></span><span>{h.job.word}</span></button>}
       </Face>)}
     </div>
-    {s.hands.filter((h) => h.id === on).map((h) => <div key={h.id} className="hs-post"><p className="small ink2">{h.job && <Hover tip={h.job.tip}>{h.job.label}</Hover>} is what {v.refs[h.id]?.first} does now.</p><Acts list={h.acts} refs={v.refs} art="door" /></div>)}
+    {s.hands.filter((h) => h.id === on).map((h) => <div key={h.id} className="hand-job"><p className="small ink2">{h.job && <Hover tip={h.job.tip}>{h.job.label}</Hover>} is what {v.refs[h.id]?.first} does now.</p><Acts list={h.acts} refs={v.refs} art="door" /></div>)}
     {s.empty.length > 0 && <p className="small">Nobody does {s.empty.map((d, i) => <span key={d.label}>{i ? (i === s.empty.length - 1 ? ' or ' : ', ') : ''}<Hover tip={d.tip}>{d.label.charAt(0).toLowerCase() + d.label.slice(1)}</Hover></span>)}.</p>}
     <p className="small ink2">Wages: {s.wage.toLowerCase()}.</p>
     <Acts list={s.acts.people} refs={v.refs} art="door" />

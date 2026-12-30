@@ -164,7 +164,7 @@ export interface AskView {
   who: PersonRef; key: string; sub?: string; label: string;
   notes: { n: number; text: string }[]; hidden: number; total: number; known: boolean;
   sweets: { key: string; label: string; n: number; hint?: string; off?: boolean; req?: string }[];
-  verdict: 'yes' | 'near' | 'no'; block?: string; what: string; hours: number;
+  verdict: 'yes' | 'near' | 'no'; tip?: string; block?: string; what: string; hours: number;
 }
 /** A room full of people, and the player in it (see gather/). */
 export interface RoomPerson { who: PersonRef; as: string; stand: string; want?: string; sore?: boolean; due?: boolean; been?: boolean; acts: import('./types').TalkMove[] }

@@ -22,12 +22,12 @@ export function V2Outfits() {
       {cy && <div className={`v2-temper ${cy.phase}`}><b><W k="temperature">{cy.label}</W></b><span>{typo(cy.line)}{cy.dead > 3 ? ` ${cy.dead} dead in ${count(Math.max(1, cy.months), 'month')}.` : ''}</span>{cy.hot.length > 0 && <span className="small">Worst in {cy.hot.slice(0, 4).map((h) => h.name).join(', ')}.</span>}</div>}
       <>
         <p className="small ink2"><W k="colours">The colours</W> show who is with whom. Each big outfit has its own, and everybody who answers to it wears the same. Dark red is yours. Grey means nobody big stands behind them. The map uses the same ones.</p>
-        <div className="v2-room">
+        <div className="wr-room">
           <div className="v2-table"><span className="tag"><W k="tier">At the long table</W></span>{of(1).map((o) => <Chair key={o.id} o={o} on={on === o.id} pick={pick} />)}<div className="wood" aria-hidden="true" /></div>
           <div className="v2-wall"><span className="tag"><W k="tier">Standing along the wall</W></span>{of(2).map((o) => <Chair key={o.id} o={o} small on={on === o.id} pick={pick} />)}{!of(2).length && <p>Nobody, this year.</p>}</div>
         </div>
         {[3, 4].map((n) => <section key={n} className="v2-pave"><div className="tab-label"><span><W k="tier">{n === 3 ? 'OUT ON THE PAVEMENT' : 'ON THE CORNERS'}</W></span><span>{of(n).length}</span></div>
-          <div className="v2-chips">{of(n).map((o) => <button key={o.id} className={`${o.mine ? 'mine ' : ''}${on === o.id ? 'on' : ''}`} aria-haspopup="dialog" onClick={() => pick(o.id)}><i style={{ background: COLOUR(o.hue) }} /><b>{cap(o.name)}</b><small>{o.hood}{o.men !== undefined ? `, ${o.men}` : ''}</small><small>{behind(o)}</small></button>)}</div></section>)}
+          <div className="wr-chips">{of(n).map((o) => <button key={o.id} className={`${o.mine ? 'mine ' : ''}${on === o.id ? 'on' : ''}`} aria-haspopup="dialog" onClick={() => pick(o.id)}><i style={{ background: COLOUR(o.hue) }} /><b>{cap(o.name)}</b><small>{o.hood}{o.men !== undefined ? `, ${o.men}` : ''}</small><small>{behind(o)}</small></button>)}</div></section>)}
         {v.next && <Next n={v.next} />}
         {on !== undefined && <OutfitSheet id={on} go={setOn} onClose={() => setOn(undefined)} />}
       </>
@@ -86,7 +86,7 @@ function Detail({ o, go }: { o: Det; go: (id: number) => void }) {
             {o.patron ? <p>They answer to {jump(o.patron.id, o.patron.name)}{o.patron.who ? `, through ${o.patron.who}` : ''}.{o.deal && <> <Hover className="term" tip={typo(o.deal.hint)}>{o.deal.label}</Hover>.</>}</p> : <p>They answer to nobody.</p>}
             {o.gangs.length > 0 && <><p>Behind them:</p><ul className="v2-plain">{o.gangs.map((g) => <li key={g.id}>{jump(g.id, g.name)}{g.who ? <span className="muted">, through {g.who}</span> : null}</li>)}</ul></>}</section>
           {o.wars.length > 0 && <section><h3>Wars</h3><ul className="v2-plain">{o.wars.map((x) => <li key={x.id} className={x.on ? 'blood' : ''}>{cap(x.vs)}, {x.on ? `since ${x.year}` : x.year}. <span className="muted">They lost {x.lost} and killed {x.took}.</span></li>)}</ul></section>}
-          <section><h3>How they are</h3><dl className="v2-ways">
+          <section><h3>How they are</h3><dl className="how-dl">
             <div><dt><Hover className="term" tip="Every kind of outfit fights in its own way, and each has something it is bad at.">In a war</Hover></dt><dd>{typo(o.war.style)} <span className="muted">Weak side: {o.war.weak.charAt(0).toLowerCase() + typo(o.war.weak).slice(1)}</span></dd></div>
             <div><dt>Families</dt><dd>{typo(o.codeLine)}</dd></div>
             {o.tier <= 2 && <div><dt><W k="policy">Gangs that pay two</W></dt><dd><Hover className="term" tip={typo(o.policyRule.hint)}>{o.policyRule.label}</Hover></dd></div>}

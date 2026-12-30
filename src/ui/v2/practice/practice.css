@@ -1,42 +1,42 @@
 /* The lawyer's table. The courtroom's paper and ink, and the desk's page, with somebody sitting on the other side of it. */
-.pr-bench { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 12px; align-items: end; padding: 8px 12px 0; background: var(--ct-pa2); border-bottom: 1px solid var(--ct-ink); }
+.pr-bench { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: var(--s4); align-items: end; padding: var(--s3) var(--s4) 0; background: var(--paper-2); border-bottom: 1px solid var(--ink); }
 .pr-bench svg.portrait { width: 104px; height: auto; display: block; }
-.pr-bench > div { padding-bottom: 8px; line-height: 1.2; }
-.pr-bench b { font: 600 20px/1.1 var(--serif); }
-.pr-temper { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 8px; align-items: center; margin-top: 7px; font: 600 15.5px var(--cond); }
+.pr-bench > div { padding-bottom: var(--s3); line-height: 1.2; }
+.pr-bench b { font: 600 var(--f5)/1.1 var(--serif); }
+.pr-temper { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s1) var(--s3); align-items: center; margin-top: var(--s3); font: 600 var(--f3) var(--cond); }
 .pr-temper small { grid-column: 1 / -1; }
 .pr-temper .op-bar i { transition: width .45s; }
-.pr-temper .op-bar i.low { background: var(--ct-red); }
-.pr-temper .pips { display: inline-flex; gap: 4px; }
-.pr-temper .pips i { width: 14px; height: 11px; border: 1px solid var(--ct-ink); }
-.pr-temper .pips i.on { background: var(--ct-ink); }
-.pr .pr-says { min-height: 0; padding: 9px 14px; cursor: default; }
-.pr .pr-says p { font-size: 18.5px; line-height: 1.3; }
-.ct .pr-heard { border-left: 4px solid var(--ct-pick); padding: 2px 0 2px 10px; margin: 0 0 9px; font-style: italic; font-size: 17.5px; line-height: 1.3; animation: ct-up .4s both; }
-.pr-line { margin-bottom: 3px; }
-.pr-line > .term, .pr-line > span:first-child { font: 600 16px var(--cond); color: var(--ct-red); }
-.pr-line .ct-paper { position: relative; margin-top: 2px; }
-.pr-line.won .ct-paper { border-left: 5px solid #3d5a3a; }
-.pr-line .ct-paper i { display: block; text-align: right; font: 600 14.5px/1 var(--cond); color: var(--ink-2); }
-.pr-line.won .ct-paper i { color: #3d5a3a; }
-.pr-finds { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 12px; }
-.pr-finds > span { flex: 1 1 100%; font: 600 16px var(--cond); }
-.ct .pr-finds button, .ct .pr-two button { flex: 1 1 46%; border: 1px solid var(--ct-ink); background: var(--ct-card); min-height: 44px; padding: 3px 7px; font: 600 15.5px/1.1 var(--cond); }
+.pr-temper .op-bar i.low { background: var(--blood); }
+.pr-temper .pips { display: inline-flex; gap: var(--s2); }
+.pr-temper .pips i { width: 14px; height: 11px; border: 1px solid var(--ink); }
+.pr-temper .pips i.on { background: var(--ink); }
+.pr .pr-says { min-height: 0; padding: var(--s3) var(--s5); cursor: default; }
+.pr .pr-says p { font-size: var(--f5); line-height: 1.3; }
+.ct .pr-heard { border-left: 4px solid var(--pick); padding: var(--s1) 0 var(--s1) var(--s4); margin: 0 0 var(--s3); font-style: italic; font-size: var(--f4); line-height: 1.3; animation: ct-up .4s both; }
+.pr-line { margin-bottom: var(--s2); }
+.pr-line > .term, .pr-line > span:first-child { font: 600 var(--f3) var(--cond); color: var(--blood); }
+.pr-line .ct-paper { position: relative; margin-top: var(--s1); }
+.pr-line.won .ct-paper { border-left: 5px solid var(--yes); }
+.pr-line .ct-paper i { display: block; text-align: right; font: 600 var(--f2)/1 var(--cond); color: var(--ink-2); }
+.pr-line.won .ct-paper i { color: var(--yes); }
+.pr-finds { display: flex; flex-wrap: wrap; gap: var(--s2); margin-bottom: var(--s4); }
+.pr-finds > span { flex: 1 1 100%; font: 600 var(--f3) var(--cond); }
+.ct .pr-finds button, .ct .pr-two button { flex: 1 1 46%; border: 1px solid var(--ink); background: var(--card); min-height: 44px; padding: var(--s2) var(--s3); font: 600 var(--f3)/1.1 var(--cond); }
 .ct .pr-finds button:disabled, .ct .pr-two button:disabled { color: var(--ink-3); border-style: dashed; border-color: var(--ink-3); background: none; }
-.pr .ct-sheet .q small { color: #d6ccb6; margin-top: 3px; }
-.ct .pr-read { font: 19px/1.36 var(--type); background: var(--ct-card); color: var(--ct-ink); padding: 14px 16px; text-align: left; margin: 12px 0 18px; animation: ct-up .5s both; }
-.pr-chairs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
-.ct .pr-chairs button { border: 1px solid var(--ct-ink); background: var(--ct-card); padding: 0 0 4px; text-align: center; line-height: 1.1; }
+.pr .ct-sheet .q small { color: var(--pic-sand); margin-top: var(--s2); }
+.ct .pr-read { font: var(--f5)/1.36 var(--type); background: var(--card); color: var(--ink); padding: var(--s5) var(--s5); text-align: left; margin: var(--s4) 0 var(--s5); animation: ct-up .5s both; }
+.pr-chairs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); }
+.ct .pr-chairs button { border: 1px solid var(--ink); background: var(--card); padding: 0 0 var(--s2); text-align: center; line-height: 1.1; }
 .pr-chairs svg.portrait { width: 100%; height: auto; display: block; }
-.pr-chairs b { font: 600 16.5px var(--cond); }
-.pr-chairs button.on { background: var(--ct-pick); box-shadow: 0 0 0 2px var(--ct-ink); }
+.pr-chairs b { font: 600 var(--f4) var(--cond); }
+.pr-chairs button.on { background: var(--pick); box-shadow: 0 0 0 2px var(--ink); }
 .pr-chairs button.home { opacity: .35; }
 .pr-chairs button.spare { border-style: dashed; }
-.pr-seen { min-height: 66px; font-size: 17px; line-height: 1.3; }
-.pr-two { display: flex; gap: 6px; }
+.pr-seen { min-height: 66px; font-size: var(--f4); line-height: 1.3; }
+.pr-two { display: flex; gap: var(--s3); }
 @media (min-width: 640px) { .pr-chairs { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); } }
-.v2-deal { border-bottom: 1px solid var(--rule, #cfc4aa); padding: 9px 0; }
+.v2-deal { border-bottom: 1px solid var(--rule); padding: var(--s3) 0; }
 .v2-deal summary { cursor: pointer; line-height: 1.35; min-height: 30px; }
-.v2-deal dl { margin: 8px 0 2px; }
-.v2-deal dt { font: 600 16px var(--cond); color: var(--blood); }
-.v2-deal dd { margin: 0 0 8px; }
+.v2-deal dl { margin: var(--s3) 0 var(--s1); }
+.v2-deal dt { font: 600 var(--f3) var(--cond); color: var(--blood); }
+.v2-deal dd { margin: 0 0 var(--s3); }

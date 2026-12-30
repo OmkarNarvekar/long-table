@@ -1,26 +1,88 @@
-// What there is between the player and one other person, and what he can do about it. A man's page used to end in a wall
-// of buttons; now it opens on how he feels, what he is after and what has been promised, and there are four doors.
+// What there is between the player and one other person, and what he can do about it: how the man stands, what he is after, what has
+// been promised, and four doors. Everything to press here is a deed (docs/UI.md): `Deeds`, which The Threads uses too.
 import { type ReactNode, useEffect, useState } from 'react';
 import type { ActionOpt, ActionView, BetweenView, Dossier, PlotView, SeeRow, SitPlace, WayView, WordRow } from '../../sim/viewtypes';
-import { cap1, Fold, Hover, Linked, money, PersonLink, useNav } from '../components';
+import { cap1, Fold, Hover, Linked, typo, useNav } from '../components';
 import { useQuery } from '../hooks';
 import { sim } from '../client';
 import { actionArt } from '../art';
+import { Gauge, Notice, Nothing, Price, Section, Sub } from '../kit';
+import { Name, Names, PersonRow } from '../people';
 import { AskSheet } from './Talk';
 
 type Done = { ok: boolean; text: string };
-/** Do it, and show what came of it as a letter; a refusal is a line at the foot of the page. */
+/** Do it, and show what came of it as a letter. A refusal comes back, to be read on whatever was pressed. */
 function useDo() {
   const nav = useNav();
-  return async (cmd: Parameters<typeof sim.command>[0], title: string, stamp: string, art?: string) => {
+  return async (cmd: Parameters<typeof sim.command>[0], title: string, stamp: string, art?: string): Promise<string | undefined> => {
     const r = await sim.command<Done | string>(cmd);
     const res = typeof r === 'string' ? { ok: true, text: r } : r;
-    if (!res?.text) { nav.refresh(); return; }
-    if (!res.ok) { nav.toast(res.text); nav.refresh(); return; }
+    nav.refresh();
+    if (!res?.text) return undefined;
+    if (!res.ok) return res.text;
     nav.letter({ title, text: res.text, art, stamp });
+    return undefined;
   };
 }
-const price = (hours: number, cost: number) => [hours ? `${hours}h` : '', cost ? money(cost) : ''].filter(Boolean).join(' · ');
+
+/** Pieces of a line, each ending like a sentence. */
+const whole = (...xs: (string | undefined | false)[]) => xs.filter((x): x is string => !!x).map((x) => (/[.!?”]$/.test(x) ? x : `${x}.`)).join(' ');
+/** A story's line without the name it starts with, where the name is over it already. */
+export const bare = (line: string, name: string) => (line.startsWith(`${name}: `) ? cap1(line.slice(name.length + 2)) : line);
+
+// ---------------------------------------------------------------- deeds
+
+/** The figures the simulation writes in one line ("3h · $60 · presence 10"), taken apart for a `Price`. */
+const figures = (stat?: string) => {
+  const parts = (stat ?? '').split(' · ').filter(Boolean), h = parts.find((x) => /^\d+h$/.test(x)), m = parts.find((x) => x.startsWith('$'));
+  return { hours: h ? parseInt(h, 10) : undefined, money: m ? Number(m.replace(/[$,]/g, '')) : undefined, more: parts.filter((x) => x !== h && x !== m).join(' · ') || undefined };
+};
+export interface DeedOpt { key: string; label: string; hint?: string; block?: string; hours?: number; money?: number; odds?: string; more?: string }
+export interface Deed extends DeedOpt {
+  /** It hurts somebody, or can't be taken back: pressed twice, and `sure` is what the second press is called. */
+  hard?: boolean; sure?: string; opts?: DeedOpt[]; tip?: ReactNode;
+  /** What it does. Words that come back are a refusal, or something too small for a letter: they are read on the deed. */
+  run: (opt?: string) => Promise<string | undefined | void> | void;
+}
+function DeedBox({ d }: { d: Deed }) {
+  const [open, setOpen] = useState(false), [sure, setSure] = useState<string>(), [said, setSaid] = useState<string>(), [busy, setBusy] = useState(false);
+  // pressing anything else is a change of mind
+  useEffect(() => { if (!sure) return; const off = (e: PointerEvent) => { if (!(e.target as Element).closest?.('.act.sure, .pick')) setSure(undefined); }; window.addEventListener('pointerdown', off); return () => window.removeEventListener('pointerdown', off); }, [sure]);
+  const go = async (opt?: string) => {
+    if (busy) return;
+    if (d.hard && sure !== (opt ?? '_')) { setSure(opt ?? '_'); return; }
+    setSure(undefined); setBusy(true); setSaid(undefined);
+    try { const r = await d.run(opt); setSaid(r || undefined); if (!r) setOpen(false); } finally { setBusy(false); }
+  };
+  const off = d.block !== undefined, asked = sure === '_';
+  return (
+    <div className={`choice${open ? ' on' : ''}`}>
+      <button type="button" className={`act${d.hard ? ' hard' : ''}${asked ? ' sure' : ''}`} disabled={off || busy} aria-expanded={d.opts ? open : undefined} onClick={() => (d.opts ? setOpen(!open) : void go())}>
+        <span className="l">{asked ? typo(d.sure ?? `${d.label}? There’s no going back.`) : d.tip ? <Hover tip={<><h5>{typo(d.label)}</h5><div>{d.tip}</div></>}>{typo(d.label)}</Hover> : typo(d.label)}{d.opts && !off ? '…' : ''}</span>
+        {(said || d.block || d.hint) && <span className={`h${said ? ' said' : ''}`} role={said ? 'status' : undefined}>{typo(said ?? d.block ?? d.hint!.replace(/\s*\b\d+h\.$/, ''))}</span>}
+        {!off && <Price hours={d.hours} money={d.money} odds={d.odds} more={d.more} />}
+      </button>
+      {open && d.opts && (
+        <div className="pick">
+          {d.opts.map((o) => (
+            <button key={o.key} type="button" className={`btn${d.hard ? ' blood' : ''}`} disabled={o.block !== undefined || busy} onClick={() => void go(o.key)}>
+              {sure === o.key ? typo(`${o.label}. Sure?`) : typo(o.label)}
+              {(o.block ?? o.hint) && <i>{typo(o.block ?? o.hint!)}</i>}
+              {o.block === undefined && <Price hours={o.hours} money={o.money} odds={o.odds} more={o.more} />}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+/** A list of deeds. When three or more are barred for one reason it is said once, over the rest. */
+export function Deeds({ list }: { list: Deed[] }) {
+  const n = new Map<string, number>();
+  for (const d of list) if (d.block) n.set(d.block, (n.get(d.block) ?? 0) + 1);
+  const once = [...n].find(([, k]) => k >= 3)?.[0], shown = once ? list.filter((d) => d.block !== once) : list;
+  return <>{once && <Nothing>{once}</Nothing>}{shown.length > 0 && <div className="choices pe-deeds">{shown.map((d) => <DeedBox key={d.key} d={d} />)}</div>}</>;
+}
 
 // ---------------------------------------------------------------- promises
 
@@ -29,10 +91,12 @@ export function Words({ rows, named }: { rows: WordRow[]; named?: boolean }) {
   return (
     <>
       {rows.map((x) => (
-        <div key={x.id} className={`word-row${x.soon && x.mine ? ' soon' : ''}`}>
-          <span><Linked text={x.line} p={named ? x.who : undefined} /></span>
-          {x.pay !== undefined && <button className="btn" disabled={!x.can} onClick={() => act({ c: 'payback', id: x.id }, 'You paid it back', 'YOUR WORD', 'envelope')}>{x.can ? `Pay ${money(x.pay)}` : `${money(x.pay)}, and you do not have it`}</button>}
-          {x.back && <button className="plink small" title={x.back} onClick={() => act({ c: 'takeback', id: x.id }, 'You took it back', 'YOUR WORD', 'door')}>Tell {x.who.sex === 'f' ? 'her' : 'him'} it can’t be done</button>}
+        <div key={x.id} className={`pe-word${x.soon && x.mine ? ' soon' : ''}`}>
+          <p><Linked text={typo(x.line)} p={named ? x.who : undefined} /></p>
+          {(x.pay !== undefined || x.back) && <Deeds list={[
+            ...(x.pay !== undefined ? [{ key: 'pay', label: 'Pay it back', money: x.pay, block: x.can ? undefined : 'You don’t have it', run: () => act({ c: 'payback', id: x.id }, 'You paid it back', 'YOUR WORD', 'envelope') }] : []),
+            ...(x.back ? [{ key: 'back', label: `Tell ${x.who.sex === 'f' ? 'her' : 'him'} it can’t be done`, hint: x.back, hard: true, run: () => act({ c: 'takeback', id: x.id }, 'You took it back', 'YOUR WORD', 'door') }] : []),
+          ]} />}
         </div>
       ))}
     </>
@@ -41,41 +105,23 @@ export function Words({ rows, named }: { rows: WordRow[]; named?: boolean }) {
 
 // ---------------------------------------------------------------- what he is after
 
-function Way({ id, y }: { id: number; y: WayView }) {
-  const act = useDo();
-  const subs = y.subs?.filter((s) => !s.off);
-  const [sub, setSub] = useState(subs?.[0]?.key);
-  return (
-    <div className="way">
-      <div><b className="cond">{y.label}</b>{(y.block ?? y.hint) && <div className={`small ${y.block ? 'blood' : 'muted'}`}>{y.block ?? y.hint}</div>}
-        {subs && subs.length > 1 && <select className="wide" value={sub} onChange={(e) => setSub(e.target.value)} aria-label={y.label}>{subs.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}</select>}</div>
-      <span className="stat">{price(y.hours, y.cost)}</span>
-      <button className="btn" disabled={!!y.block} onClick={() => act({ c: 'way', who: id, key: y.key, sub }, y.label, 'WHAT HE WAS AFTER', 'envelope')}>Do it</button>
-    </div>
-  );
-}
-
 function Want({ d, b }: { d: Dossier; b: BetweenView }) {
   const [ask, setAsk] = useState<number>();
-  const nav = useNav();
+  const nav = useNav(), act = useDo();
   const q = b.want, f = d.ref.sex === 'f';
   if (!q) return null;
-  if (!q.known) return <p className="want-none">{q.badWord} You would have to sit down with {f ? 'her' : 'him'} to find out what.</p>;
+  if (!q.known) return <p className="ink2">{typo(q.badWord)} You’d have to sit down with {f ? 'her' : 'him'} to find out what.</p>;
+  const way = (y: WayView): Deed => {
+    const subs = y.subs?.filter((s) => !s.off), many = subs && subs.length > 1;
+    return { key: y.key, label: y.label, hint: y.hint, block: y.block, hours: y.hours, money: y.cost, opts: many ? subs.map((s) => ({ key: s.key, label: s.label })) : undefined, run: (sub) => act({ c: 'way', who: d.ref.id, key: y.key, sub: sub ?? subs?.[0]?.key }, y.label, f ? 'WHAT SHE WAS AFTER' : 'WHAT HE WAS AFTER', 'envelope') };
+  };
   return (
-    <div className={`want b${q.bad}`}>
-      <div className="tab-label"><span>WHAT {f ? 'SHE' : 'HE'} IS AFTER</span><span>{q.badWord}</span></div>
-      <p><Linked text={q.line ?? ''} p={q.about} /></p>
-      {q.road && <p className={`road r${q.road.n}`}>{q.road.line}{q.how && ` ${q.how}`}</p>}
-      {q.ways.map((y) => <Way key={y.key} id={d.ref.id} y={y} />)}
-      {q.givers.map((g) => (
-        <div key={g.who.id} className="way">
-          <div><b className="cond">It is <PersonLink p={g.who} />’s to give</b><div className={`small ${g.bar ? 'blood' : 'muted'}`}>{g.text}</div></div>
-          <span className="stat" />
-          <button className="btn" disabled={!!g.bar} onClick={() => setAsk(g.who.id)}>Ask {g.who.first}</button>
-        </div>
-      ))}
+    <Section title={`What ${f ? 'she' : 'he'} wants`} aside={q.bad >= 3 ? <span className="blood">{typo(q.badWord)}</span> : q.badWord}>
+      <p className="pe-want"><Linked text={typo(q.line ?? '')} p={q.about} /></p>
+      {q.road && !q.ways.some((y) => !y.block) && <p className="ink2">{typo(q.road.line)}{q.how && ` ${typo(q.how)}`}</p>}
+      <Deeds list={[...q.ways.map(way), ...q.givers.map((g) => ({ key: `ask${g.who.id}`, label: `Ask ${g.who.first} ${g.who.last}, whose it is to give`, hint: g.text, block: g.bar, run: () => setAsk(g.who.id) }))]} />
       {ask !== undefined && <AskSheet id={ask} start="for_him" sub={String(d.ref.id)} onClose={(did) => { setAsk(undefined); if (did) nav.refresh(); }} />}
-    </div>
+    </Section>
   );
 }
 
@@ -96,41 +142,21 @@ export function PlotCard({ p }: { p: PlotView }) {
   const nav = useNav();
   const act = useDo();
   const [ask, setAsk] = useState<number>();
-  const [sure, setSure] = useState<string>();
-  const doIt = (k: 'table' | 'go' | 'off', label: string) => {
-    if (sure !== k) { setSure(k); return; }
-    setSure(undefined);
-    act({ c: 'plot', op: k, id: p.id }, label, 'THE PLOT', k === 'table' ? 'table' : k === 'go' ? 'car' : 'door');
-  };
   return (
-    <div className="plot">
-      <div className="plot-head">
-        <h3>{p.title}</h3>
-        <Hover className="term" tip={<><h5>{p.pct} in 100</h5>{p.basis.map((x, i) => <div key={i} className="small">{x}</div>)}</>}><span className="pct"><b>{p.pct}</b> in 100, {p.pctWord}</span></Hover>
-      </div>
-      <p className="ink2">{p.line} {p.risk}</p>
+    <div className="pe-plot">
+      <header><h3>{typo(p.title)}</h3><Hover tip={<><h5>{p.pct} in 100</h5>{p.basis.map((x, i) => <div key={i}>{typo(x)}</div>)}</>}>{typo(p.pctWord)}</Hover></header>
+      <p>{typo(p.line)} <span className="ink2">{typo(whole(p.risk))}{p.heir && <> It would go to <Name p={p.heir} />.</>}</span></p>
       {p.room && <Room r={p.room} />}
-      {p.ready !== undefined && <div className="small">{p.readyWord}<span className="op-bar inline"><i style={{ width: `${Math.max(3, p.ready)}%` }} /></span></div>}
-      {p.heir && <p className="small ink2">It would go to <PersonLink p={p.heir} />.</p>}
-      <ul className="small ink2">{p.basis.map((x, i) => <li key={i}>{x}</li>)}</ul>
-      {p.in.length > 0 && <h4 className="who-h">With you</h4>}
-      {p.in.map((x) => <div key={x.who.id} className="way"><div><PersonLink p={x.who} /><div className="small muted">{x.brings}</div></div><span className="stat" /><button className="plink small" onClick={() => act({ c: 'plot', op: 'out', id: p.id, who: x.who.id }, `Without ${x.who.first}`, 'THE PLOT', 'door')}>Leave {x.who.sex === 'f' ? 'her' : 'him'} out</button></div>)}
-      {p.knew.length > 0 && <p className="small blood">Knows about it and is not in it: {p.knew.map((q, i) => <span key={q.id}>{i > 0 && ', '}<PersonLink p={q} /></span>)}.</p>}
-      {p.could.length > 0 && <h4 className="who-h">Who could be asked</h4>}
+      {p.ready !== undefined && <Gauge label="How ready" n={p.ready} word={p.readyWord} />}
+      {p.knew.length > 0 && <Notice>Knows about it and isn’t in it: <Names list={p.knew} />.</Notice>}
+      {p.in.length > 0 && <Sub>With you</Sub>}
+      {p.in.map((x) => <PersonRow key={x.who.id} p={x.who} line={whole(x.brings)} end={<button type="button" className="plink" onClick={() => act({ c: 'plot', op: 'out', id: p.id, who: x.who.id }, `Without ${x.who.first}`, 'THE PLOT', 'door')}>Leave {x.who.sex === 'f' ? 'her' : 'him'} out</button>} />)}
+      {p.could.length > 0 && <Sub>Who could be asked</Sub>}
       {p.could.map((x) => (
-        <div key={x.who.id} className="way">
-          <div><PersonLink p={x.who} /> <span className={`tone ${x.verdict}`}>{VERDICT[x.verdict]}</span><div className="small muted">{[x.brings, x.why, x.risk].filter(Boolean).join(' ')}</div></div>
-          <span className="stat" />
-          <button className="btn" disabled={!!x.block} title={x.block} onClick={() => setAsk(x.who.id)}>Ask {x.who.sex === 'f' ? 'her' : 'him'} in</button>
-        </div>
+        <PersonRow key={x.who.id} p={x.who} note={VERDICT[x.verdict]} line={whole(x.block ?? x.brings, x.why, x.risk)}
+          end={x.block ? undefined : <button type="button" className="btn" onClick={() => setAsk(x.who.id)}>Ask {x.who.sex === 'f' ? 'her' : 'him'} in</button>} />
       ))}
-      <div className="plot-acts">
-        {p.acts.map((a) => (
-          <button key={a.key} className={`act${a.key === 'off' ? '' : ' hard'}`} disabled={!!a.off} onClick={() => doIt(a.key, a.label)}>
-            <span className="l">{sure === a.key ? `${a.label}. Sure?` : a.label}</span><span className="h">{a.off ?? a.hint}{a.hours && !a.off ? ` · ${a.hours}h` : ''}</span>
-          </button>
-        ))}
-      </div>
+      <Deeds list={p.acts.map((a) => ({ key: a.key, label: a.label, hint: a.hint, block: a.off, hours: a.hours, hard: true, run: () => act({ c: 'plot', op: a.key, id: p.id }, a.label, 'THE PLOT', a.key === 'table' ? 'table' : a.key === 'go' ? 'car' : 'door') }))} />
       {ask !== undefined && <AskSheet id={ask} start="join" onClose={(did) => { setAsk(undefined); if (did) nav.refresh(); }} />}
     </div>
   );
@@ -145,75 +171,36 @@ const HELP = new Set(['standup']);
 const doorOf = (a: ActionView): Door => (ASK.has(a.key) ? 'ask' : KEEP.has(a.key) ? 'sit' : HELP.has(a.key) ? 'do' : a.group === 'hard' || a.group === 'scheme' || a.key === 'vendetta' ? 'against' : 'do');
 const STAMP: Record<Door, string> = { sit: 'AN EVENING', ask: 'ASKING', do: 'KINDNESS AND DEBT', against: 'A HARD THING' };
 
-const ways = (n: number) => (n === 0 ? 'not today' : n === 1 ? '1 way' : `${n} ways`);
-/** One thing that can be done, as one line; its ways open under it. */
-function VerbRow({ a, id, door }: { a: ActionView; id: number; door: Door }) {
-  const act = useDo(), label = a.label;
-  const [open, setOpen] = useState(false);
-  const run = (o?: ActionOpt) => act({ c: 'act', key: a.key, target: id, opt: o?.key }, o ? o.label : a.label, STAMP[door], actionArt(a.key, o?.key));
-  const one = !a.opts?.length ? undefined : a.opts.length === 1 ? a.opts[0] : undefined;
-  const off = one ? !one.enabled : !a.enabled;
-  if (!a.opts?.length || one) {
-    return (
-      <div className={`vrow${off ? ' off' : ''}`}>
-        <div><b className="cond">{label}</b>{one && one.label !== a.label && <span className="ink2">. {one.label}</span>}<div className="small muted">{off ? one?.reason ?? a.reason : one?.hint ?? a.hint}</div></div>
-        <span className="stat">{one?.stat ?? (a.hours ? `${a.hours}h` : '')}{one?.enabled && one.odds ? <em title={one.oddsN !== undefined ? `About ${one.oddsN} in 100` : undefined}>{one.odds}</em> : null}</span>
-        <button className="btn" disabled={off} onClick={() => run(one)}>Do it</button>
-      </div>
-    );
-  }
-  return (
-    <div className={`vgroup${open ? ' open' : ''}${a.enabled ? '' : ' off'}`}>
-      <button className="vhead" aria-expanded={open} onClick={() => setOpen(!open)}><span><i className="chev" aria-hidden="true" /><b className="cond">{label}</b> <span className="small muted">{a.hint}</span></span><span className="stat">{ways(a.opts.filter((o) => o.enabled).length)}</span></button>
-      {open && a.opts.map((o) => (
-        <div key={o.key} className={`vrow sub${o.enabled ? '' : ' off'}`}>
-          <div>{o.label}<div className="small muted">{o.enabled ? o.hint : o.reason}</div></div>
-          <span className="stat">{o.stat}{o.enabled && o.odds ? <em title={o.oddsN !== undefined ? `About ${o.oddsN} in 100` : undefined}>{o.odds}</em> : null}</span>
-          <button className="btn" disabled={!o.enabled} onClick={() => run(o)}>Do it</button>
-        </div>
-      ))}
-    </div>
-  );
-}
+const ways = (n: number) => (n === 0 ? 'Not today' : n === 1 ? 'One way' : `${n} ways`);
+/** What hurts nobody, though it is behind the fourth door. */
+const SOFT = new Set(['dig', 'watch', 'yard']);
 
-function Places({ d, b, keep }: { d: Dossier; b: BetweenView; keep: ActionView[] }) {
+function Places({ d, b, keep }: { d: Dossier; b: BetweenView; keep: Deed[] }) {
   const nav = useNav();
   const xs = useQuery<SitPlace[]>(b.no ? null : { q: 'places', id: d.ref.id });
   const [all, setAll] = useState(false);
   const f = d.ref.sex === 'f';
-  const sit = async (key: string) => { const r = await sim.command<string>({ c: 'sit', who: d.ref.id, place: key }); if (r) nav.toast(r); nav.refresh(); };
+  const sit = async (key: string) => { const r = await sim.command<string>({ c: 'sit', who: d.ref.id, place: key }); nav.refresh(); return r || undefined; };
   const can = xs?.filter((x) => !x.why) ?? [], cannot = xs?.filter((x) => x.why) ?? [];
   return (
     <>
-      <p className="small ink2">{b.no ?? `Where you sit changes how ${f ? 'she' : 'he'} talks. You can ask, tell, give your word, or lean on ${f ? 'her' : 'him'}, and ${f ? 'she' : 'he'} may have something to put to you.`}{b.lastSat ? ` You last sat down in ${b.lastSat}.` : ''}</p>
-      {can.map((x) => (
-        <button key={x.key} className="place" onClick={() => sit(x.key)}>
-          <span><b className="cond">{x.label}</b> <span className="small muted">{x.tasteWord && <b className={x.taste < 0 ? 'blood' : ''}>{x.tasteWord} </b>}{x.hint}</span></span>
-          <span className="stat">{x.private ? 'alone · ' : ''}{price(x.hours, x.cost)}</span>
-        </button>
-      ))}
-      {cannot.length > 0 && <p className="small"><button className="plink" onClick={() => setAll(!all)}>{all ? 'Hide' : `${cannot.length} more, not today`}</button></p>}
-      {all && cannot.map((x) => <div key={x.key} className="small muted">{x.label}. {x.why}</div>)}
-      {keep.length > 0 && <><h4 className="who-h">Or only keep {f ? 'her' : 'him'} company</h4>{keep.map((a) => <VerbRow key={a.key} a={a} id={d.ref.id} door="sit" />)}</>}
+      {b.no && <Nothing>{b.no}</Nothing>}
+      <Deeds list={can.map((x) => ({ key: x.key, label: x.label, hint: [x.tasteWord, x.hint].filter(Boolean).join(' '), hours: x.hours, money: x.cost, more: x.private ? 'the two of you' : undefined, run: () => sit(x.key) }))} />
+      {cannot.length > 0 && <p><button type="button" className="plink" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Leave those out' : `${cannot.length} more, not today`}</button></p>}
+      {all && <Deeds list={cannot.map((x) => ({ key: x.key, label: x.label, block: x.why, run: () => {} }))} />}
+      {keep.length > 0 && <><Sub>Only keep {f ? 'her' : 'him'} company</Sub><Deeds list={keep} /></>}
     </>
   );
 }
 
-function Asks({ d, verbs }: { d: Dossier; verbs: ActionView[] }) {
+function Asks({ d, verbs }: { d: Dossier; verbs: Deed[] }) {
   const nav = useNav();
   const xs = useQuery<{ key: string; label: string; hint?: string; off?: boolean; req?: string; subs?: { key: string; off?: boolean }[] }[]>({ q: 'asks', id: d.ref.id });
   const [open, setOpen] = useState<{ key: string; sub?: string }>();
+  if (xs && !xs.length && !verbs.length) return <Nothing>{`There’s nothing you could ask ${d.ref.sex === 'f' ? 'her' : 'him'} for just now.`}</Nothing>;
   return (
     <>
-      {xs && !xs.length && !verbs.length && <p className="muted small">There is nothing you could ask of {d.ref.sex === 'f' ? 'her' : 'him'} just now.</p>}
-      {xs?.map((a) => (
-        <div key={a.key} className={`vrow${a.off ? ' off' : ''}`}>
-          <div><b className="cond">{a.label}</b><div className="small muted">{a.off ? a.req : a.hint}</div></div>
-          <span className="stat">1h</span>
-          <button className="btn" disabled={a.off} onClick={() => setOpen({ key: a.key, sub: a.subs?.find((s) => !s.off)?.key })}>See what {d.ref.sex === 'f' ? 'she' : 'he'} weighs</button>
-        </div>
-      ))}
-      {verbs.map((a) => <VerbRow key={a.key} a={a} id={d.ref.id} door="ask" />)}
+      <Deeds list={[...(xs ?? []).map((a) => ({ key: a.key, label: a.label, hint: a.hint, block: a.off ? a.req ?? 'Not today' : undefined, hours: 1, run: () => setOpen({ key: a.key, sub: a.subs?.find((s) => !s.off)?.key }) })), ...verbs]} />
       {open && <AskSheet id={d.ref.id} start={open.key} sub={open.sub} onClose={(did) => { setOpen(undefined); if (did) nav.refresh(); }} />}
     </>
   );
@@ -224,62 +211,61 @@ export function Between({ d }: { d: Dossier }) {
   const b = d.between!;
   const [door, setDoor] = useState<Door>();
   const [ask, setAsk] = useState<string>();
-  const nav = useNav();
+  const nav = useNav(), act = useDo();
   useEffect(() => { setDoor(undefined); }, [d.ref.id]);
-  const f = d.ref.sex === 'f', him = f ? 'her' : 'him', by = (k: Door) => d.actions.filter((a) => doorOf(a) === k);
+  const f = d.ref.sex === 'f', him = f ? 'her' : 'him', He = f ? 'She' : 'He', by = (k: Door) => d.actions.filter((a) => doorOf(a) === k);
   const n = (k: Door) => by(k).filter((a) => a.enabled || a.opts?.some((o) => o.enabled)).length;
+  const opt = (o: ActionOpt): DeedOpt => ({ key: o.key, label: o.label, hint: o.hint, block: o.enabled ? undefined : o.reason ?? 'Not today', ...figures(o.stat), odds: o.odds });
+  const deed = (a: ActionView, k: Door): Deed => {
+    const one = a.opts?.length === 1 ? a.opts[0] : undefined, run = (key?: string) => { const o = one ?? a.opts?.find((x) => x.key === key); return act({ c: 'act', key: a.key, target: d.ref.id, opt: o?.key }, o ? o.label : a.label, STAMP[k], actionArt(a.key, o?.key)); };
+    const hard = k === 'against' && !SOFT.has(a.key);
+    if (one) return { ...opt(one), key: a.key, label: a.label, hint: one.label === a.label ? one.hint : `${one.label}. ${one.hint}`, block: one.enabled ? undefined : one.reason ?? a.reason ?? 'Not today', hard, run };
+    return { key: a.key, label: a.label, hint: a.hint, block: a.enabled || a.opts?.some((o) => o.enabled) ? undefined : a.reason ?? 'Not today', hours: a.opts?.length ? undefined : a.hours, opts: a.opts?.length ? a.opts.map(opt) : undefined, hard, run };
+  };
+  const deeds = (k: Door) => by(k).map((a) => deed(a, k)), asks = b.asks + n('ask');
   const doors: [Door, string, string][] = [
-    ['sit', `Sit down with ${him}`, b.no ? b.no : `${b.places} ${b.places === 1 ? 'place' : 'places'}${b.lastSat ? `, last in ${b.lastSat}` : ', and you never have'}`],
-    ['ask', `Ask ${him} for something`, b.asks + n('ask') ? `${b.asks + n('ask')} ${b.asks + n('ask') === 1 ? 'thing' : 'things'} ${f ? 'she' : 'he'} could do` : 'Nothing today'],
-    ['do', `Do something for ${him}`, n('do') ? ways(n('do')) : 'Nothing you can manage today'],
-    ['against', `Move against ${him}`, b.plot ? 'There is a plot running' : ways(n('against'))],
+    ['sit', 'Sit down', b.no ? 'Not today' : b.lastSat ? `Last in ${b.lastSat}` : 'You never have'],
+    ['ask', 'Ask for something', asks ? `${asks} ${asks === 1 ? 'thing' : 'things'}` : 'Nothing today'],
+    ['do', 'Do something', ways(n('do'))],
+    ['against', `Move against ${him}`, b.plot ? 'It has begun' : ways(n('against'))],
   ];
-  const hours = sim.latest?.player?.ap ?? 0;
   return (
-    <section className="between">
-      <p className="stand">{b.stand}{b.loyalty !== undefined && <span className="small muted"> Loyalty {b.loyalty > 0 ? '+' : ''}{b.loyalty}.</span>}</p>
-      {b.mem && <p className={`small ${b.mem.bad ? 'blood' : 'ink2'}`}>{b.mem.text}</p>}
+    <>
+      <p className="pe-stand">{typo(b.stand)}</p>
+      {d.frozen && <Notice>{d.frozen}</Notice>}
+      {d.seat?.you && <Notice>{d.seat.you}</Notice>}
       <Want d={d} b={b} />
-      {b.trouble && (
-        <div className="want">
-          <div className="tab-label"><span>WHAT IS WRONG</span><span>{b.trouble.title}</span></div>
-          <p>{b.trouble.line} {b.trouble.can > 0 ? <button className="plink small" onClick={() => setDoor('do')}>You could do something about it</button> : <span className="small muted">There is nothing you can do about it today.</span>}</p>
-        </div>
-      )}
-      {b.words.length > 0 && <><div className="tab-label"><span>WHAT HAS BEEN PROMISED</span></div><Words rows={b.words} /></>}
-      {b.inIt && <p className="small ink2">{f ? 'She' : 'He'} is with you against <PersonLink p={b.inIt.against} />.</p>}
-      {b.join && !b.inIt && <p className="small">You are moving against <PersonLink p={b.join.against} />. <button className="plink" onClick={() => setAsk('join')}>Ask {him} in</button></p>}
-      {b.hire && <p className="small">{b.hire.text} <button className="plink" onClick={() => setAsk(b.hire!.key)}>Ask {him} to come and work for you</button></p>}
+      {b.trouble && <Section title="What’s wrong" aside={b.trouble.title}><p>{typo(b.trouble.line)} {b.trouble.can > 0 && <button type="button" className="plink" onClick={() => setDoor('do')}>You could do something about it</button>}</p></Section>}
+      {b.words.length > 0 && <Section title="Promised"><Words rows={b.words} /></Section>}
+      {b.inIt && <p>{He} is with you against <Name p={b.inIt.against} />.</p>}
+      {b.join && !b.inIt && <p>You’re moving against <Name p={b.join.against} />. <button type="button" className="plink" onClick={() => setAsk('join')}>Ask {him} in</button></p>}
+      {b.hire && <p>{typo(b.hire.text)} <button type="button" className="plink" onClick={() => setAsk(b.hire!.key)}>Ask {him} to come and work for you</button></p>}
       {ask && <AskSheet id={d.ref.id} start={ask} onClose={(did) => { setAsk(undefined); if (did) nav.refresh(); }} />}
-      <div className="doors" role="tablist">
+      <div className="pe-doors">
         {doors.map(([k, label, sub]) => (
-          <button key={k} role="tab" aria-selected={door === k} className={`door${door === k ? ' on' : ''}${k === 'against' ? ' hard' : ''}`} onClick={() => setDoor(door === k ? undefined : k)}>
-            <span className="l">{label}</span><span className="h">{sub}</span>
-          </button>
+          <button key={k} type="button" aria-expanded={door === k} className={`${door === k ? 'on' : ''}${k === 'against' ? ' hard' : ''}`} onClick={() => setDoor(door === k ? undefined : k)}><b>{label}</b><span>{sub}</span></button>
         ))}
       </div>
       {door && (
-        <div className="door-body">
-          <div className="hours-line"><span><b>{hours}</b> of {sim.latest?.player?.apMax ?? 6} hours left today</span>{door === 'sit' && d.freeEvening && <span className="muted">{d.freeEvening}</span>}</div>
-          {door === 'sit' && <Places d={d} b={b} keep={by('sit')} />}
-          {door === 'ask' && <Asks d={d} verbs={by('ask')} />}
-          {door === 'do' && <>{b.want?.known && b.want.ways.length > 0 && <p className="small ink2">What {f ? 'she' : 'he'} is after comes first, and it is above. These are the ordinary kindnesses.</p>}{by('do').map((a) => <VerbRow key={a.key} a={a} id={d.ref.id} door="do" />)}</>}
-          {door === 'against' && <>{b.plot && <PlotCard p={b.plot} />}{by('against').map((a) => <VerbRow key={a.key} a={a} id={d.ref.id} door="against" />)}</>}
+        <div className="pe-door">
+          {door === 'sit' && <>{d.freeEvening && <p className="ink2">{typo(d.freeEvening)}</p>}<Places d={d} b={b} keep={deeds('sit')} /></>}
+          {door === 'ask' && <Asks d={d} verbs={deeds('ask')} />}
+          {door === 'do' && (by('do').length ? <Deeds list={deeds('do')} /> : <Nothing>{`There’s nothing you can do for ${him} today.`}</Nothing>)}
+          {door === 'against' && <>{d.seat?.behind && <p className="ink2">{typo(d.seat.behind)}</p>}{b.plot && <PlotCard p={b.plot} />}<Deeds list={deeds('against')} /></>}
         </div>
       )}
-    </section>
+    </>
   );
 }
 
 /** The player's own page: what he has promised, what he has been promised, and what he has moving. */
 export function Mine({ d }: { d: Dossier }) {
   const m = d.mine!;
-  if (!m.words.length && !m.plots.length) return null;
   return (
-    <section className="between">
-      {m.words.length > 0 && <Fold id="d.words" title="YOUR WORD, AND THEIRS" aside={`${m.words.length}`}><Words rows={m.words} named /></Fold>}
-      {m.plots.map((p) => <PlotCard key={p.id} p={p} />)}
-    </section>
+    <>
+      {m.words.length > 0 && <Section title="Promised" aside={`${m.words.length}`}><Words rows={m.words} named /></Section>}
+      {m.plots.length > 0 && <Section title="Begun">{m.plots.map((p) => <PlotCard key={p.id} p={p} />)}</Section>}
+    </>
   );
 }
 
@@ -287,14 +273,5 @@ export function Mine({ d }: { d: Dossier }) {
 export function ToSee(): ReactNode {
   const xs = useQuery<SeeRow[]>({ q: 'tosee' });
   if (!xs?.length) return null;
-  return (
-    <Fold id="h.tosee" title="PEOPLE TO SEE" aside={`${xs.length}`}>
-      {xs.map((x) => (
-        <div key={x.who.id} className={`see ${x.tone}${x.soon ? ' soon' : ''}`}>
-          <span><PersonLink p={x.who} /> <span className="muted small">{x.who.kin ? `your ${x.who.kin}` : x.who.role}</span></span>
-          <span className="small ink2">{cap1(x.why)}</span>
-        </div>
-      ))}
-    </Fold>
-  );
+  return <Fold id="h.tosee" title="To see" aside={`${xs.length}`}>{xs.map((x) => <PersonRow key={x.who.id} p={x.who} note={x.who.kin ? `your ${x.who.kin}` : x.who.role} line={cap1(x.why)} end={x.soon ? 'soon' : undefined} tone="blood" />)}</Fold>;
 }

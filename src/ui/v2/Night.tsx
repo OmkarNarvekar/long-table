@@ -1,13 +1,13 @@
 // A night, by the hour. The clock stops, and the street goes dark one window at a time.
-import { useState } from 'react';
 import type { nightView } from '../../sim/v2/night';
-import { sim } from '../client';
-import { Hover, Loading, money, PersonLink, Portrait, typo, useNav } from '../components';
+import { Hover, money, PersonLink, Portrait, typo } from '../components';
+import type { Page } from '../../sim/v2/named';
 import type { PersonRef } from '../../sim/viewtypes';
 import { oddsOf } from './odds';
-import { cap, usePage } from './bits';
+import { cap } from './bits';
+import { Stage, StAnswer, StAnswers, StHours, StLog, StMet, StSeats, StStreet, StTold, usePlay, Waiting, type StageFoot } from './stage/Stage';
 
-type V = NonNullable<ReturnType<typeof nightView>>;
+type V = Page<NonNullable<ReturnType<typeof nightView>>>;
 const HOURS = ['six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'one', 'two'];
 
 const MORNING: Record<string, string> = { good: 'Nobody can stop grinning. Somebody\'s mother has noticed, and is saying nothing for now.', poor: 'It wasn\'t much, but it was a night out, and everybody came home from it.', bad: 'Nobody says anything on the way home. In a week it\'ll be a funny story, if you\'re lucky.' };
@@ -29,29 +29,31 @@ export function Houses({ hour, seed, men, day }: { hour: number; seed: number; m
   );
 }
 export function NightOverlay() {
-  const nav = useNav(), v = usePage<V>('night'), [busy, setBusy] = useState(false);
-  if (v === undefined) return <div className="veil"><div className="letter"><Loading what="Waiting for it to get dark" /></div></div>;
+  const { v, go, busy } = usePlay<V>({ page: 'night', act: 'night' });
+  if (v === undefined) return <Waiting />;
   if (!v) return null;
-  const go = async (k: string) => { if (busy) return; setBusy(true); try { await sim.command({ c: 'ext', act: 'night', arg: k }); nav.refresh(); } finally { setBusy(false); } };
+  const say = (k: string) => () => void go(k, 'ask'), b = v.beat, met = b?.who === undefined ? undefined : v.refs[b.who];
+  const who = v.stage === 'who' && v.lead;
+  const foot: StageFoot | undefined = who ? { go: { label: 'Go', on: say('go') }, quiet: { label: v.find ? 'Not tonight' : 'Somewhere else', on: say('back') } } : v.stage === 'morning' ? { go: { label: 'Go to bed', on: say('ok') } } : undefined;
   return (
-    <div className="veil v2-veil"><section className="v2-night" role="dialog" aria-modal="true" aria-label="Tonight">
-      <Houses hour={v.hour} seed={v.day} men={Math.max(1, v.crew.length)} />
-      <ol className="v2-clock" aria-label={`It is ${v.clock}`}>{HOURS.map((h, i) => <li key={h} className={i === v.hour ? 'on' : i < v.hour ? 'gone' : ''}>{h}</li>)}</ol>
-      <div className="v2-night-in">
-        {v.stage === 'dusk' && <><h2>What shall we do tonight?</h2><p className="ink2">It's {v.clock} o'clock. {v.leads.length === 1 ? 'Somebody has heard about something.' : 'Everybody has heard about something.'}</p>
-          <div className="v2-leads">{v.leads.map((l) => <button key={l.i} className="act" disabled={busy} onClick={() => go(String(l.i))}><span className="l">{l.place}</span><span className="h">{typo(l.line)}</span><span className="v2-lead"><b>{cap(l.prize)}.</b> {typo(l.about)}</span><span className="h">In the way: {l.way}. {typo(l.wayLine)}</span>{l.tip && <span className="h v2-tip">{typo(l.tip)} heard about it</span>}<span className="m">about {money(l.pay)} · {l.risk}</span></button>)}
-            <button className="act v2-stay" disabled={busy} onClick={() => go('home')}><span className="l">Stay on the step</span><span className="h">There'll be other nights. There always are.</span></button></div></>}
-        {v.stage === 'who' && v.lead && <><h2>{v.lead.place}</h2><p className="ink2">{cap(v.lead.prize)}, and {v.lead.way} in the way. Who's coming?</p>
-          <div className="v2-crew">{v.men.map((m) => <button key={m.id} className={`v2-man${m.in ? ' in' : ''}`} aria-pressed={m.in} disabled={busy || !!m.no} onClick={() => go(String(m.id))}>{v.refs[m.id] && <Portrait p={v.refs[m.id]} size={64} />}<b>{m.name}</b><small>{typo(m.line)}</small></button>)}</div>
-          <div className="v2-foot"><button className="btn primary" disabled={busy} onClick={() => go('go')}>Go</button><button className="btn" disabled={busy} onClick={() => go('back')}>{v.find ? 'Not tonight' : 'Somewhere else'}</button></div></>}
-        {v.stage === 'beat' && v.beat && <><div className="v2-where">{v.place}{v.trouble > 0 && <span className="blood"> · somebody has noticed</span>}</div><Met p={v.beat.who === undefined ? undefined : v.refs[v.beat.who]} text={v.beat.text} past={v.beat.past} />
-          <div className="choices">{v.beat.opts.map((o) => <button key={o.key} className="act" disabled={busy} onClick={() => go(o.key)}><span className="l">{typo(o.label)}</span><span className="m"><Hover tip={<><h5>{cap(oddsOf(o.p))}</h5>{o.why.map((x, i) => <div key={i} className="small">{x}</div>)}</>}>{oddsOf(o.p)}</Hover> · {o.who}</span></button>)}
-            {v.beat.home && <button className="act" disabled={busy} onClick={() => go('home')}><span className="l">Take what you've got, and go home</span><span className="m">{money(v.take)}</span></button>}</div></>}
-        {v.stage === 'split' && <><h2>{money(v.take)}, on the floor</h2><p className="ink2">Everybody's looking at it, and then at you.</p><div className="choices">{v.splits.map((s) => <button key={s.key} className="act" disabled={busy} onClick={() => go(s.key)}><span className="l">{typo(s.label)}</span><span className="h">{typo(s.hint)}</span></button>)}</div></>}
-        {v.stage === 'morning' && <><h2>Morning</h2><p className="v2-beat">{MORNING[v.end ?? 'poor']}</p><div className="v2-foot"><button className="btn primary" disabled={busy} onClick={() => go('ok')}>Go to bed</button></div></>}
-        {v.log.length > 0 && <ol className="v2-sofar">{v.log.slice(-4).map((l, i) => <li key={i}>{typo(l)}</li>)}</ol>}
-      </div>
-      <footer className="small muted"><Hover tip="After midnight anybody who is out had better have a reason. Every choice gets a little harder.">Midnight</Hover> is when the police start stopping people.</footer>
-    </section></div>
+    <Stage title={v.place ?? 'Tonight'} sub={v.lead && v.stage !== 'morning' ? `${cap(v.lead.prize)}, and ${v.lead.way} in the way` : undefined} view={`${v.stage}${v.hour}${b?.text ?? ''}`} busy={busy} foot={foot}
+      strip={<StHours list={HOURS} at={v.hour} tips={{ 6: 'After midnight anybody who is out had better have a reason. Every choice gets a little harder.' }} />} end={v.trouble > 0 && v.stage === 'beat' ? <span className="blood">Somebody has noticed</span> : undefined}
+      set={<><StStreet hour={v.hour} men={who ? 0 : Math.max(1, v.crew.length)} seed={v.day} />{who && <StSeats hats label="Who’s coming" on={v.men.filter((m) => m.in).map((m) => m.id)} onPick={(id) => void go(String(id), 'ask')} list={v.men.map((m) => ({ p: v.refs[m.id], name: m.name, note: m.line, off: m.no }))} />}<StMet p={met} /></>}>
+      {v.stage === 'dusk' && <><StTold>{v.leads.length === 1 ? 'Somebody has heard about something.' : 'Everybody has heard about something.'}</StTold>
+        <StAnswers label="What to do tonight">
+          {v.leads.map((l) => <StAnswer key={l.i} say={l.place} hint={`${cap(l.prize)}. ${l.about}`} busy={busy} onPick={say(String(l.i))} price={{ more: `about ${money(l.pay)} · ${l.risk}${l.tip ? ` · ${l.tip} heard about it` : ''}` }}><span className="hint">In the way: {l.way}. {typo(l.wayLine)}</span></StAnswer>)}
+          <StAnswer say="Stay on the step" hint="There’ll be other nights. There always are." busy={busy} onPick={say('home')} />
+        </StAnswers></>}
+      {who && <StTold>{`Who’s coming?\n\n${who.line} ${who.about}\n\n${who.wayLine}`}</StTold>}
+      {v.stage === 'beat' && b && <><StTold>{b.text}</StTold>
+        {met && <p className="ink2">{met.first} {met.last}. {b.past ? <><Hover tip="What you’ve done before is remembered, and it changes how this goes.">You’ve met.</Hover> {typo(b.past)}</> : 'You’ve never met.'}</p>}
+        <StAnswers>
+          {b.opts.map((o) => <StAnswer key={o.key} say={o.label} busy={busy} onPick={say(o.key)} price={{ odds: oddsOf(o.p), why: o.why.map((x, i) => <div key={i}>{x}</div>), more: o.who }} />)}
+          {b.home && <StAnswer say="Take what you’ve got, and go home" busy={busy} onPick={say('home')} price={{ more: `with ${money(v.take)}` }} />}
+        </StAnswers></>}
+      {v.stage === 'split' && <><StTold>{`${money(v.take)}, on the floor.\n\nEverybody’s looking at it, and then at you.`}</StTold><StAnswers>{v.splits.map((s) => <StAnswer key={s.key} say={s.label} hint={s.hint} busy={busy} onPick={say(s.key)} />)}</StAnswers></>}
+      {v.stage === 'morning' && <StTold>{MORNING[v.end ?? 'poor']}</StTold>}
+      <StLog list={v.log} max={v.stage === 'morning' ? 9 : 3} />
+    </Stage>
   );
 }

@@ -20,6 +20,8 @@ export interface Now { kind: string; refs: Record<number, PersonRef> }
 export interface Play<V> { v: V & { refs: Record<number, PersonRef> }; go: <R = unknown>(arg: unknown, noise?: string) => Promise<R | undefined>; home: () => Promise<void>; busy: boolean; pace: { current: Pace }; snd: ReactNode }
 const PLAYS: Record<string, (p: Play<never>) => ReactNode> = { morning: Morning as never, run: Run as never, strike: Strike as never, night: Night as never, vote: Vote as never };
 const LABEL: Record<string, string> = { morning: 'Tuesday morning', run: 'The day that they came for it', strike: 'The strike', night: 'The night desk', vote: 'The vote' }, TUNE: Record<string, string> = { run: 'press' };
+/** The ones that are put on the stage, and bring their own frame. */
+const STAGED = new Set(['morning']);
 /** `page` is where to look, and `act` is who to tell. */
 export function LivingOverlay({ page = 'livingnow', act = 'living' }: { page?: string; act?: string }) {
   const get = () => sim.query<Now | null>({ q: 'ext', page });
@@ -33,6 +35,7 @@ export function LivingOverlay({ page = 'livingnow', act = 'living' }: { page?: s
   const go = async <R,>(arg: unknown, noise = 'page') => { if (busy) return undefined; setBusy(true); try { room.play(noise); const r = await sim.command<R>({ c: 'ext', act, arg }); await fresh(); return r; } finally { setBusy(false); } };
   const home = async () => { room.music(''); room.play('page'); await sim.command({ c: 'ext', act, arg: { do: 'home' } }); nav.refresh(); };
   const Play = PLAYS[v.kind], snd = <button className="ct-snd" aria-pressed={sound} onClick={() => setSound(room.toggle())}>{sound ? 'Sound on' : 'Sound off'}</button>;
+  if (STAGED.has(v.kind)) return <Play v={v as never} go={go} home={home} busy={busy} pace={pace} snd={null} />;
   return <div className="veil ct-veil"><section ref={root} tabIndex={-1} className="ct bk bd lvn" role="dialog" aria-modal="true" aria-label={LABEL[v.kind] ?? 'Now'}><div className="bk-floor">{Play && <Play v={v as never} go={go} home={home} busy={busy} pace={pace} snd={snd} />}</div></section></div>;
 }
 export { Face, Top };

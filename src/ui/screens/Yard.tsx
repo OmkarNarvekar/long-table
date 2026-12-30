@@ -55,7 +55,7 @@ function Rounds({ r, refresh }: { r: RoundsView; refresh: () => void }) {
 }
 
 const Meter = ({ label, n, word, tip }: { label: string; n: number; word?: string; tip?: string }) => (
-  <div className="meter"><span className="muted small">{tip ? <Hover tip={tip}>{label}</Hover> : label}</span><span className="juice"><i style={{ width: `${Math.min(100, n)}%` }} /></span><span className="small">{word ?? Math.round(n)}</span></div>
+  <div className="pen-meter"><span className="muted small">{tip ? <Hover tip={tip}>{label}</Hover> : label}</span><span className="juice"><i style={{ width: `${Math.min(100, n)}%` }} /></span><span className="small">{word ?? Math.round(n)}</span></div>
 );
 
 /** The prison as a place: a strip of sections, the one you are standing in, and what is live there. */
@@ -81,7 +81,7 @@ function Place({ v, act, go }: { v: NonNullable<YardView['you']>; act: (b: BizVi
       ))}
       {pl.threats.length > 0 && <div className="fogged">{pl.threats.map((t, i) => <div key={i}>{t}</div>)}</div>}
       {pl.news.length > 0 && <div className="small ink2" style={{ margin: '6px 0' }}>{pl.news.map((t, i) => <div key={i} style={{ opacity: i === 0 ? 1 : 0.65 }}>{t}</div>)}</div>}
-      <div className="meters">
+      <div className="pen-meters">
         <Meter label="Juice" tip="Your standing inside. It is earned by acts with something at stake, and it can be lost." n={pl.juice} word={pl.juiceWord} />
         <Meter label="Fear" tip="How afraid the yard is of you. The more of it, the less likely a man is to try you." n={pl.fear} />
         <Meter label="Watched" tip="How closely the guards are watching this place." n={pl.scrut} />

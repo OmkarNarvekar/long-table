@@ -1,17 +1,25 @@
 // What an edition may change about the screens: its title, where its saves live, its menu, its own pages, the way a new
 // game begins, and a card of its own that takes the whole window. The base game changes nothing.
 import type { ComponentType, ReactNode } from 'react';
-import type { PersonRef, Summary } from '../sim/viewtypes';
+import type { CallCount, PersonRef, Summary } from '../sim/viewtypes';
 import type { Screen } from '../ui/components';
 
 export interface MenuItem { key: Screen; label: string; kbd: string }
 export interface MenuGroup { title: string; items: MenuItem[] }
+/** Where a page went that is a tab of another page now. */
+export interface Moved { key: Screen; at: string[] }
 export interface Edition {
   title: string;
   /** The browser database the saves are kept in. */
   db: string;
   Start?: ComponentType<{ onStarted: () => void }>;
   menu?: (s: Summary) => MenuGroup[];
+  /** A link to a page that has moved, answered with where it is now. */
+  moved?: (key: Screen, at?: string[]) => Moved | undefined;
+  /** How many are waiting on each page, for the badges. */
+  calls?: (s: Summary) => Record<string, CallCount | undefined>;
+  /** Pages that writing still calls by a name that isn't in the menu. */
+  names?: { name: string; key: Screen }[];
   screens?: Partial<Record<Screen, ComponentType>>;
   /** The page a new game opens on. */
   home?: Screen;

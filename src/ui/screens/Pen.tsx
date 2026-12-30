@@ -5,10 +5,12 @@ import type { PenView } from '../../sim/pen/view';
 import type { Role } from '../../sim/pen/people';
 import type { CrewKey, Spot } from '../../sim/pen/types';
 import { sim } from '../client';
-import { Fold, Hover, PersonLink, useNav, useSpot } from '../components';
+import { Fold, Hover, PersonLink, typo, useNav, useSpot } from '../components';
 import { useQuery } from '../hooks';
 import { CREW, PrisonCut, YardMap, type YardMan } from '../PenScene';
 import { play } from '../sound';
+import { Strip, Sub } from '../kit';
+import { Answer, Answers, Foot, Sheet } from '../sheet';
 
 type Tab = 'yard' | 'done' | 'out' | 'block' | 'time';
 const keep: { tab: Tab } = { tab: 'yard' };
@@ -191,52 +193,45 @@ export function HourCard() {
   const mine = h.men.filter((m) => m.c === 'me' && !m.hurt && m.at !== 'gone'), man = h.men.find((m) => m.id === sel), you = h.men.find((m) => m.c === 'me' && m.boss)!;
   const spot = (k: Spot) => { if (sel === undefined || h.over || man?.at === k) return; const id = sel; setSel(undefined); act(`send:${id}:${k}`); };
   const down = h.hurtNext.map((id) => h.men.find((m) => m.id === id)!).filter((m) => m.c === 'me'), first = h.round === 1 && h.orders === 3 && !h.over;
+  const name = (c: CrewKey) => h.names[c].replace(/'s men$/, ''), cap = (t: string) => t.replace(/^./, (x) => x.toUpperCase());
+  const says = down.length ? `As it stands, ${down.some((m) => m.boss) ? 'you go' : `${down.map((m) => m.n).join(' and ')} ${down.length === 1 ? 'goes' : 'go'}`} down.` : 'As it stands, none of yours gets hurt.';
   return (
-    <div className="veil pen-veil" role="dialog" aria-modal="true" aria-labelledby="hour-title">
-      <div className="letter pen-hour">
-        <div className="pen-hour-head">
-          <h2 id="hour-title">{h.over ? 'The bell' : h.round === h.rounds ? 'Last ten minutes' : `Yard time, ${['the first', 'the second', 'the third', 'the fourth'][h.round - 1]} ten minutes`}</h2>
-          <div className="pen-stats">
-            <span><Tip h="Words" tip="You can do three things every ten minutes: send a man somewhere, push a crew off a place, or have a word with somebody. Standing still costs nothing." /> <span className="pen-days">{[0, 1, 2].map((i) => <i key={i} className={i < h.orders ? 'on' : ''} />)}</span></span>
-            <span><Tip h="Places" tip={KEYS} /> <b>{h.holds}{h.holds >= 3 ? ', and that\'s the yard' : ' of 3'}</b></span>
-            <span><Tip h="Cartons" tip={CARTONS} /> <b>{h.cartons}</b></span>
-            <span><Tip h="The tower" tip="Every fight that somebody loses is a mark against the yard. On the second mark everybody is told to get down. On the third he fires, and whoever started it goes to the hole." /> <b>{h.blind ? 'looking away' : `${h.strikes} of 3`}</b></span>
-          </div>
-        </div>
-        <div className="pen-two">
-          <figure className="pen-fig"><YardMap men={h.men} spots={h.spots} names={h.names} intents={h.intents} hurtNext={h.hurtNext} sel={h.over ? undefined : sel} rush={rush} strikes={h.strikes} blind={h.blind} onMan={h.over ? undefined : (id) => setSel(sel === id ? undefined : id)} onSpot={h.over ? undefined : spot} />
-            <figcaption className="pen-legend">{(['me', 'a', 'b', 'c'] as CrewKey[]).map((c) => <span key={c}><Chip c={c} />{h.names[c]}{h.pact === c ? ', with you' : ''}</span>)}</figcaption></figure>
-          <div className="pen-side">
-            {h.over ? (
-              <>
-                {h.log.map((e, i) => <p key={i} className={`pen-ev ${e.c ?? ''}`}>{e.t}</p>)}
-                {h.over.text.map((t, i) => <p key={`o${i}`} className="pen-say">{t}</p>)}
-                <button className="act current pen-go" disabled={busy} onClick={() => act('in')}><span className="l">Go in</span></button>
-              </>
-            ) : (
-              <>
-                {h.heard && <p className="small pen-good"><Tip h="You were told" tip="For the first twenty minutes you can see what every crew means to do, as you would from the bench.">You were told what's coming</Tip>.</p>}
-                {h.league && <p className="small blood"><Tip h="They've made it up" tip="You've had the keys too long. These two crews have stopped fighting each other, and they're both looking at you. Turn either boss on somebody and it falls apart.">{h.league} are standing together</Tip>.</p>}
-                {first && <p className="ink2">{h.why} The arrows are what they mean to do in the next ten minutes. Tap one of your men, then tap a place, and he'll walk there.</p>}
-                {h.log.length > 0 && <div className="pen-log">{h.log.map((e, i) => <p key={i} className={`pen-ev ${e.c ?? ''}`}>{e.t}</p>)}</div>}
-                <div className="tab-label"><span><Tip h="WHAT THEY MEAN TO DO" tip="From the bench you can see what every crew is up to. Without it you only see what is coming at you. It will happen exactly like this unless you do something about it. A man with as many friends beside him as there are men coming is left alone." /></span></div>
-                {h.intents.length === 0 && <p className="muted">Nothing. Everybody is looking at the sky.</p>}
-                {h.intents.map((i, j) => <p key={j} className={`pen-int${i.bad ? ' blood' : i.known ? '' : ' muted'}`}><Chip c={i.c} />{i.say}</p>)}
-                <div className="pen-men" role="group" aria-label="Your men">{mine.map((m) => <button key={m.id} type="button" className={sel === m.id ? 'on' : ''} aria-pressed={sel === m.id} disabled={busy || h.orders < 1} onClick={() => setSel(sel === m.id ? undefined : m.id)}>{m.n}<small>{h.spots.find((s) => s.k === m.at)?.name}</small></button>)}</div>
-                {man && <><p className="small">Where does {man === you ? 'the boss' : man.n} go?</p><div className="pen-men">{h.spots.filter((s) => s.k !== man.at).map((s) => <button key={s.k} type="button" onClick={() => spot(s.k)}>{s.name}<small>{s.held ? (s.held === 'me' ? 'yours' : h.names[s.held]) : 'nobody'}</small></button>)}</div></>}
-                {!man && !h.options.some((o) => o.who) && <p className="muted small">Send yourself to where a boss is standing, and you can have a word with him.</p>}
-                {!man && h.options.length > 0 && <div className="actions">{h.options.map((o) => <button key={o.id} className={`act${o.id.startsWith('push') ? ' hard' : ''}`} disabled={o.off || busy} onClick={() => act(`do:${o.id}`)}><span className="l">{o.who && <Chip c={o.who} />}{o.label}</span><span className="h">{o.who ? `To ${h.names[o.who].replace(/'s men$/, '')}. ` : ''}{o.hint}</span></button>)}</div>}
-                <div className="pen-foot">
-                  <p className={`pen-next${down.length ? ' blood' : ''}`} role="status">{down.length ? `As it stands, ${down.some((m) => m.boss) ? 'you go' : `${down.map((m) => m.n).join(' and ')} ${down.length === 1 ? 'goes' : 'go'}`} down.` : 'As it stands, none of yours gets hurt.'}</p>
-                  <button className="act current" disabled={busy} onClick={pass}><span className="l">Let ten minutes go by</span></button>
-                  <button className="act" disabled={busy || !h.undo} onClick={() => act('undo')}><span className="l">Take it back</span></button>
-                  <button className="plink" disabled={busy} onClick={() => act('leaveit')}>Play the rest for me</button>
-                </div>
-              </>
-            )}
-          </div>
-        </div>
+    <Sheet size="l" className="hour" owed tall kicker="The yard" title={h.over ? 'The bell' : h.round === h.rounds ? 'The last ten minutes' : `The ${['first', 'second', 'third', 'fourth'][h.round - 1]} ten minutes`}
+      foot={h.over ? <Foot><button type="button" className="btn primary" autoFocus disabled={busy} onClick={() => act('in')}>Go in</button></Foot> : (
+        <Foot say={<span role="status" className={down.length ? 'blood' : ''}>{says}</span>} quiet={<><button type="button" className="plink" disabled={busy} onClick={() => act('leaveit')}>Let it play out</button><button type="button" className="btn" disabled={busy || !h.undo} onClick={() => act('undo')}>Take it back</button></>}>
+          <button type="button" className="btn primary" disabled={busy} onClick={pass}>Let ten minutes go by</button>
+        </Foot>
+      )}>
+      <div className="hour-map">
+        <YardMap men={h.men} spots={h.spots} names={h.names} intents={h.intents} hurtNext={h.hurtNext} sel={h.over ? undefined : sel} rush={rush} strikes={h.strikes} blind={h.blind} onMan={h.over ? undefined : (id) => setSel(sel === id ? undefined : id)} onSpot={h.over ? undefined : spot} />
+        <p className="hour-crews">{(['me', 'a', 'b', 'c'] as CrewKey[]).map((c) => <span key={c}><Chip c={c} />{h.names[c]}{h.pact === c ? ', with you' : ''}</span>)}</p>
+        <Strip items={[
+          { k: 'Words', tip: 'You can do three things every ten minutes: send a man somewhere, push a crew off a place, or have a word with somebody. Standing still costs nothing.', v: <span className="pen-days" role="img" aria-label={`${h.orders} of 3 left`}>{[0, 1, 2].map((i) => <i key={i} className={i < h.orders ? 'on' : ''} />)}</span> },
+          { k: 'Places', tip: KEYS, v: `${h.holds} of 3`, word: h.holds >= 3 ? 'it’s your yard' : undefined },
+          { k: 'Cartons', tip: CARTONS, v: h.cartons },
+          { k: 'The tower', tip: 'Every fight that somebody loses is a mark against the yard. On the second mark everybody is told to get down. On the third he fires, and whoever started it goes to the hole.', v: h.blind ? 'looking away' : `${h.strikes} of 3`, tone: !h.blind && h.strikes >= 2 ? 'blood' : undefined },
+        ]} />
       </div>
-    </div>
+      <div className="hour-side">
+        {h.over ? <>{h.log.map((e, i) => <p key={i} className={`pen-ev ${e.c ?? ''}`}>{typo(e.t)}</p>)}{h.over.text.map((t, i) => <p key={`o${i}`} className="hour-end">{typo(t)}</p>)}</> : (
+          <>
+            {h.heard && <p className="small"><Tip h="You were told" tip="For the first twenty minutes you can see what every crew means to do, as you would from the bench.">You were told what’s coming</Tip>.</p>}
+            {h.league && <p className="small blood"><Tip h="They've made it up" tip="You've had the keys too long. These two crews have stopped fighting each other, and they're both looking at you. Turn either boss on somebody and it falls apart.">{h.league} are standing together</Tip>.</p>}
+            {first && <p className="ink2">{typo(h.why)} The arrows are what they mean to do in the next ten minutes. Choose one of your men, then a place, and he’ll walk there.</p>}
+            {h.log.map((e, i) => <p key={i} className={`pen-ev ${e.c ?? ''}`}>{typo(e.t)}</p>)}
+            <Sub tip="From the bench you can see what every crew is up to. Without it you only see what is coming at you. It will happen exactly like this unless you do something about it. A man with as many friends beside him as there are men coming is left alone.">What they mean to do</Sub>
+            {!h.intents.length && <p className="ink2">Nothing. Everybody is looking at the sky.</p>}
+            {h.intents.map((i, j) => <p key={j} className={`pen-int${i.bad ? ' blood' : ''}`}><Chip c={i.c} />{typo(i.say)}</p>)}
+            <Sub aside={man && <button type="button" className="plink" onClick={() => setSel(undefined)}>Somebody else</button>}>{man ? `Where ${man === you ? 'you go' : `${man.n} goes`}` : 'Your men'}</Sub>
+            <div className="hour-pick" role="group" aria-label={man ? 'Where to' : 'Your men'}>
+              {man ? h.spots.filter((s) => s.k !== man.at).map((s) => <button key={s.k} type="button" className="btn" disabled={busy} onClick={() => spot(s.k)}><Hover className="plain-tip" tip={<><h5>{cap(s.name)}</h5><div>{typo(s.tip)}</div></>}>{cap(s.name.replace(/^the /, ''))}</Hover><small>{s.held ? (s.held === 'me' ? 'yours' : name(s.held)) : 'nobody’s'}</small></button>)
+                : mine.map((m) => <button key={m.id} type="button" className="btn" disabled={busy || h.orders < 1} onClick={() => setSel(m.id)}>{m === you ? 'You' : m.n}<small>{typo(h.spots.find((s) => s.k === m.at)?.name ?? '')}</small></button>)}
+            </div>
+            {!man && h.options.length > 0 && <Answers label="What you could do">{h.options.map((o) => <Answer key={o.id} say={<>{o.who && <Chip c={o.who} />}{typo(o.label)}{o.who && <i> to {name(o.who)}</i>}</>} hint={o.hint} off={o.off || undefined} busy={busy} onPick={() => void act(`do:${o.id}`)} />)}</Answers>}
+            {!man && !h.options.some((o) => o.who) && <p className="ink2 small">Send yourself to where a boss is standing, and you can have a word with him.</p>}
+          </>
+        )}
+      </div>
+    </Sheet>
   );
 }

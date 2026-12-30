@@ -12,7 +12,12 @@ export type Screen = 'house' | 'board' | 'dossier' | 'city' | 'rackets' | 'famil
 export interface StoryLetter { title: string; text: string; art?: string; stamp?: string }
 export interface Nav { screen: Screen; person?: number; /** `at` says where on the page the link leads, by the names of a tab, a fold, or both: see `useSpot` */ go: (s: Screen, person?: number, at?: string[]) => void; spot?: string[]; toast: (msg: string) => void; refresh: () => void; tick: number; letter: (l: StoryLetter) => void; epilogue: () => void; /** opens the file on a big score */ score: (job: number) => void;
   /** opens the street map on a neighbourhood, and on one of its places if `venue` is given */
-  map: (hood: number, venue?: number) => void; mapTo?: { hood: number; venue?: number; n: number } }
+  map: (hood: number, venue?: number) => void; mapTo?: { hood: number; venue?: number; n: number };
+  /** The menu's name for the page that is open, and the way back to the one whose link led here. */
+  title?: string; back?: { label: string; go: () => void };
+  /** The pages by the names that writing calls them. */
+  pages?: PageName[] }
+export interface PageName { name: string; key: Screen; at?: string[] }
 export const NavCtx = createContext<Nav>({ screen: 'house', go: () => {}, toast: () => {}, refresh: () => {}, tick: 0, letter: () => {}, epilogue: () => {}, score: () => {}, map: () => {} });
 export const useNav = () => useContext(NavCtx);
 /** A page with tabs hands over the names of them here, and opens on the one that a link leads to, once. A `Fold` sees to itself. */
@@ -102,14 +107,16 @@ export function Hover({ tip, children, className, as = 'span' }: { tip: ReactNod
   const hide = () => api?.leave(api.level);
   // a tap puts the focus on whatever was tapped. That is not somebody asking what it means: `tap` is, and so is the Tab key
   const focus = (e: React.FocusEvent) => { if (!noHover() || (e.target as Element).matches(':focus-visible')) show(); };
-  // A tap opens it. Inside a button or a link it must not also press that button.
-  const tap = (e: React.MouseEvent) => { if (noHover()) { e.stopPropagation(); e.preventDefault(); show(); } };
+  // A tap opens it, unless it is the name on a button: then the button is pressed, and holding a finger on it opens the helper.
+  const pressed = (e: React.MouseEvent) => !!(e.currentTarget as Element).parentElement?.closest('button, a, summary, label');
+  const tap = (e: React.MouseEvent) => { if (noHover() && !pressed(e)) { e.stopPropagation(); e.preventDefault(); show(); } };
+  const hold = (e: React.MouseEvent) => { if (noHover()) { e.preventDefault(); show(); } };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { const el = ref.current; return () => { if (el) api?.gone(api.level, el); }; }, []);
   if (as === 'g') return <g ref={ref as React.RefObject<SVGGElement>} onMouseEnter={show} onMouseLeave={hide}>{children}</g>;
   const Tag = as as 'span';
   const cls = className ?? (as === 'span' ? 'term' : undefined);
-  return <Tag ref={ref as React.RefObject<HTMLSpanElement>} className={cls} onMouseEnter={show} onMouseLeave={hide} onFocus={focus} onBlur={hide} onClick={as === 'span' && cls && (cls.includes('term') || cls.includes('chip')) ? tap : undefined} tabIndex={cls && (cls.includes('term') || cls.includes('chip')) ? 0 : undefined}>{children}</Tag>;
+  return <Tag ref={ref as React.RefObject<HTMLSpanElement>} className={cls} onMouseEnter={show} onMouseLeave={hide} onFocus={focus} onBlur={hide} onClick={as === 'span' && cls && (cls.includes('term') || cls.includes('chip')) ? tap : undefined} onContextMenu={hold} tabIndex={cls && (cls.includes('term') || cls.includes('chip')) ? 0 : undefined}>{children}</Tag>;
 }
 
 // ---------------------------------------------------------------- sheets
@@ -425,10 +432,24 @@ export function HoodLink({ name }: { name: string }) {
   return id === undefined ? <>{name}</> : <PlaceLink hood={id}>{name}</PlaceLink>;
 }
 
-/** Plain writing with every neighbourhood and every place the player can know of made into a link to the map. */
+/** Plain writing with every page, every neighbourhood and every place the player can know of made into the way to it. */
 export function PlacedText({ text }: { text: string }) {
-  if (!BLANK.test(text)) return <Places text={text} />;
-  return <>{text.split(/(_{4,})/).map((s, i) => (i % 2 ? <T key={i} k="blank">{s}</T> : <Places key={i} text={s} />))}</>;
+  if (!BLANK.test(text)) return <Pages text={text} />;
+  return <>{text.split(/(_{4,})/).map((s, i) => (i % 2 ? <T key={i} k="blank">{s}</T> : <Pages key={i} text={s} />))}</>;
+}
+/** A page is meant only where the writing says so ("on The Work", "The Talk page, under Trades"): the Department is also a lot of policemen. */
+function Pages({ text }: { text: string }) {
+  const { pages, go } = useNav();
+  const re = useMemo(() => (pages?.length ? new RegExp(`(?<=\\b(?:on|under|see|of|called|at) )(${pages.map((p) => escRe(p.name)).join('|')})(?![\\p{L}])(?! (?:of|has|had|is|was)\\b)|(${pages.map((p) => escRe(p.name)).join('|')})(?= page\\b)`, 'gu') : undefined), [pages]);
+  if (!re) return <Places text={text} />;
+  const out: ReactNode[] = [];
+  let last = 0;
+  for (const m of text.matchAll(re)) {
+    const name = m[1] ?? m[2], page = pages!.find((p) => p.name === name)!, under = /^(?: page)?, under (\w+)/.exec(text.slice(m.index + name.length));
+    out.push(<Places key={last} text={text.slice(last, m.index)} />, <button key={`p${m.index}`} type="button" className="plink" onClick={() => go(page.key, undefined, under ? [under[1].toLowerCase()] : page.at)}>{name}</button>);
+    last = m.index + name.length;
+  }
+  return out.length ? <>{out}<Places text={text.slice(last)} /></> : <Places text={text} />;
 }
 /** A word the reader does not know. Only an edition that explains it under `blank` writes them. */
 export const BLANK = /_{4,}/;

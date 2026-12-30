@@ -41,7 +41,7 @@ function Ask({ q, v }: { q: V['questions'][number]; v: V }) {
       <p className="small muted center"><W k="going">{q.word}</W>.{q.said ? <> You're for “{typo(q.said === 1 ? q.yes : q.no)}”.</> : ''}{q.jobs.length > 0 && <> There's work on The Work page that would move it: {q.jobs.map((j) => `“${j}”`).join(', ')}.</>}</p>
       <button className="btn" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Never mind who' : 'Who has a say'}</button>
       {open && <>
-        <div className="v2-sides"><Bench list={yes} v={v} title={q.yes} /><Bench list={no} v={v} title={q.no} /></div>
+        <div className="talk-sides"><Bench list={yes} v={v} title={q.yes} /><Bench list={no} v={v} title={q.no} /></div>
         {q.unseen > 0 && <p className="small muted"><W k="unseen">{q.unseen === 1 ? 'There\'s somebody' : `There are ${q.unseen} people`} with a say in it that you haven't found.</W></p>}
         {q.log.length > 0 && <Log rows={q.log} refs={v.refs} />}
         <Acts list={q.acts} refs={v.refs} art="street" wide />

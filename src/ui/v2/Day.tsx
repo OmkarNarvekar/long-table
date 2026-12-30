@@ -53,7 +53,7 @@ function Post({ v }: { v: V }) {
   if (!x) return <><div className="tab-label"><span><W k="post">YOUR JOB</W></span></div><p className="ink2">A man with no job has no reason to have money, and nobody to say where he was. He doesn't hear anything, either.</p><Acts list={v.take} refs={r} art="street" /></>;
   return <>
     <div className="tab-label"><span><W k="post">YOUR JOB</W></span><span>{money(x.pay)} a month</span></div>
-    <h2 className="v2-post">{x.name}</h2>
+    <h2 className="day-post">{x.name}</h2>
     <p className="ink2">{x.hood}{x.home ? ', round the corner' : ''}. <Hover tip={<><h5>{x.stageLabel}</h5><div>{typo(x.stageLine)}</div><div className="small muted">{x.stages.join(', then ')}</div></>}>{x.stageLabel}</Hover>. {typo(`You ${x.does}.`)} {x.months ? `${cap(count(x.months, 'month'))}, and ${money(x.made)} so far.` : ''}</p>
     <div className="v2-gauges"><Gauge label={<W k="trust">They trust you</W>} n={x.trust} word={typo(x.trustWord)} /><Gauge label={<W k="inside">You know the place</W>} n={x.inside} word={typo(x.insideWord)} /></div>
     <div className="v2-mates">{x.boss !== undefined && r[x.boss] && <div><Portrait p={r[x.boss]} size={42} /><div><PersonLink p={r[x.boss]} /><div className="small muted">{cap(x.bossIs)}</div></div></div>}{x.mates.map((id) => r[id] && <div key={id}><Portrait p={r[id]} size={42} /><div><PersonLink p={r[id]} /><div className="small muted">{cap(x.mateIs)}</div></div></div>)}</div>
@@ -67,7 +67,7 @@ function Post({ v }: { v: V }) {
 function Want({ v }: { v: V }) {
   const w = v.want, a = w.aim;
   return <><div className="tab-label"><span><W k="ambition">WHAT YOU WANT</W></span>{a && <span>since {a.since}</span>}</div>
-    {a ? <><h2 className="v2-post"><Hover tip={<><h5>{typo(a.label)}</h5><div>{typo(a.tip)}</div></>}>{typo(a.label)}</Hover></h2><p className="ink2">{typo(a.line)}</p>
+    {a ? <><h2 className="day-post"><Hover tip={<><h5>{typo(a.label)}</h5><div>{typo(a.tip)}</div></>}>{typo(a.label)}</Hover></h2><p className="ink2">{typo(a.line)}</p>
       <ul className="v2-checks">{a.steps.map((s) => <li key={s.text} className={s.done ? 'done' : ''}>{typo(s.text)}</li>)}</ul>
       {a.days !== undefined && <p className="small">The boat is due in about {count(a.days, 'day')}.</p>}
       {a.by !== undefined && v.refs[a.by] && <p className="small"><W k="aimknown">Somebody knows</W>: <PersonLink p={v.refs[a.by]} />.</p>}</> : <p className="ink2">Everybody else in this city wants something, and you can see it on them.</p>}

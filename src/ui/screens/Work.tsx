@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import type { CautionView, JobCard, JobPlanView, WorkView } from '../../sim/view3';
 import type { BizView } from '../../sim/viewtypes';
-import { Fold, Hover, Loading, money, PersonLink, Pips, Sheet, T, useNav } from '../components';
+import { cap1, Fold, Hover, Loading, money, PersonLink, Pips, T, typo, useNav } from '../components';
+import { KV, Nothing, Seg, Sub } from '../kit';
+import { PersonRow } from '../people';
+import { Chance, chanceOf, Foot, PickOne, Sheet, Table, Tick } from '../sheet';
 import { LEVEL_BEAT, LEVEL_ODDS, LEVELS } from '../../sim/data/trades';
 import { useQuery } from '../hooks';
 import { sim } from '../client';
@@ -9,10 +12,10 @@ import { JOB_ART, Vignette } from '../art';
 
 type Cut = 'even' | 'big' | 'small';
 const CUTS: { key: Cut; label: string; hint: string }[] = [
-  { key: 'even', label: 'An even split', hint: 'Everyone takes the same share. Nobody complains.' },
+  { key: 'even', label: 'Even', hint: 'Everyone takes the same share. Nobody complains.' },
   // in the sim "big" is the crew's big end and "small" is the leader's lion's share; the list is in the order the player reads it
-  { key: 'small', label: 'The lion\'s share for you', hint: 'More money for you, a small end for them. The crew will remember who counted it, and fewer will come.' },
-  { key: 'big', label: 'Generous to the crew', hint: 'Less for you, a big end for them. Men line up to work with a man who pays.' },
+  { key: 'small', label: 'Yours first', hint: 'More money for you, a small end for them. The crew will remember who counted it, and fewer will come.' },
+  { key: 'big', label: 'Theirs first', hint: 'Less for you, a big end for them. Men line up to work with a man who pays.' },
 ];
 const heatWord = (h: number) => (h <= 3 ? 'quiet' : h <= 8 ? 'a little heat' : h <= 16 ? 'some heat' : 'a lot of heat');
 /** What a precaution does, in a line: the heat it takes off, and what it asks in return. */
@@ -34,6 +37,7 @@ export const ARCH_DESC: Record<string, string> = {
   charmer: 'A talker: presence is his strongest suit (Handsome adds to it). He is offered hustles, fixes and politics.',
   ghost: 'A quiet one: discretion is his strongest suit (Plain adds to it). He is offered smuggling, theft and family business.',
 };
+const ODDS_WHY = 'The way in, what the men who come are good at, whether they have worked together, and what has been said about the job. An empty place costs you.';
 const pts = (n: number) => `${n > 0 ? '+' : '\u2212'}${Math.abs(Math.round(n * 100))}`;
 /** What a man at this level in a place does for a job, from the same tables the odds are worked from. */
 const levelTip = (lvl: number) => `${LEVELS[lvl].word[0].toUpperCase()}${LEVELS[lvl].word.slice(1)}: ${LEVELS[lvl].does}. Moves the odds of the whole job by ${pts(LEVEL_ODDS[lvl])} points, and a tight spot in the middle of it by ${pts(LEVEL_BEAT[lvl])}. Only the best man in each place counts, and an empty place costs ${Math.round(-LEVEL_ODDS[0] * 100)} points.`;
@@ -293,7 +297,9 @@ export function PlanJob({ j, onClose }: { j: JobCard; onClose: () => void }) {
   const [cautions, setCautions] = useState<string[]>([]);
   const p = useQuery<JobPlanView>({ q: 'job', id: j.id, approach, crew, cut, cautions });
   const a = j.approaches.find((x) => x.key === approach) ?? j.approaches[0];
-  const toggle = (id: number) => setCrew((c) => (c.includes(id) ? c.filter((x) => x !== id) : c.length >= j.crew[1] ? c : [...c, id]));
+  const most = j.crew[1], full = crew.length >= most;
+  // where there is room for one, another man takes his place
+  const toggle = (id: number) => { if (!crew.includes(id) && full && most > 1) { nav.toast(`There’s only work for ${most}. Somebody has to come off first.`); return; } setCrew((c) => (c.includes(id) ? c.filter((x) => x !== id) : most === 1 ? [id] : [...c, id])); };
   const toggleCaution = (k: string) => setCautions((c) => (c.includes(k) ? c.filter((x) => x !== k) : c.length >= 3 ? c : [...c, k]));
   const go = async () => {
     const r = await sim.command<string>({ c: 'job_plan', job: j.id, approach, crew, cut, cautions });
@@ -302,96 +308,46 @@ export function PlanJob({ j, onClose }: { j: JobCard; onClose: () => void }) {
   };
   const hours = sim.latest?.player?.ap ?? 0;
   const need = 3 + (p?.cautions ?? []).filter((x) => cautions.includes(x.key)).reduce((n, x) => n + x.hours, 0);
+  const cost = (a.cost ?? 0) + (p?.cautions ?? []).filter((x) => cautions.includes(x.key)).reduce((n, x) => n + x.cost, 0);
+  const short = hours < need;
   return (
-    <Sheet><div className="veil" role="dialog" aria-modal="true" aria-labelledby="plan-title" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="letter plan"><div className="plan-body">
-        <Vignette k={JOB_ART[j.cat]} />
-        <div className="stamp"><span>THE WORK · {j.catLabel.toUpperCase()}</span><span>{sim.latest?.dateLong}</span></div>
-        <h2 id="plan-title">{j.label}</h2>
-        <p className="ink2">{j.blurb}</p>
-        {j.mark && <p className="job-mark small">{j.mark}</p>}
-
-        <div className="plan-grid">
-          <div>
-            <div className="tab-label"><span>HOW</span></div>
-            <select className="wide" value={approach} onChange={(e) => setApproach(e.target.value)} aria-label="How it is done">
-              {j.approaches.map((x) => <option key={x.key} value={x.key}>{x.label}{x.enabled ? `  · ${x.odds}` : '  · not now'}</option>)}
-            </select>
-            <div className={`oh${a.enabled ? '' : ' why'}`}>{a.enabled ? a.hint : a.reason}</div>
-            <div className="muted small">Leans on {a.skill}{a.cost ? `. Costs ${money(a.cost)} up front` : ''}.</div>
-
-            <div className="tab-label"><span>THE SPLIT</span></div>
-            <select className="wide" value={cut} onChange={(e) => setCut(e.target.value as Cut)} aria-label="The split">
-              {CUTS.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
-            </select>
-            <div className="oh">{CUTS.find((c) => c.key === cut)!.hint}</div>
-
-            <div className="tab-label"><span>THE ODDS</span></div>
-            {!p ? <div className="muted">Working it out…</div> : (
-              <div className="odds-box">
-                <div className="big">{p.odds.word}</div>
-                <div className="small muted">about {Math.round(p.odds.p * 100)} in 100</div>
-                <dl className="facts small">
-                  <dt><Hover tip="What comes to you.">Your end</Hover></dt><dd>{payLine(p.odds.pay)}</dd>
-                  <dt><Hover tip={FACT_TIP.Heat}>Heat</Hover></dt><dd>{heatWord(p.odds.heat)}{cautions.length > 0 && a.heat !== p.odds.heat && <span className="muted"> ({a.heat} down to {p.odds.heat})</span>}</dd>
-                  <dt><Hover tip="How rough it gets for the men on it if it goes wrong.">Risk</Hover></dt><dd>{p.odds.danger}</dd>
-                </dl>
-                {p.odds.notes.length > 0 && <ul className="notes">{p.odds.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>}
-              </div>
-            )}
-          </div>
-          <div>
-            <div className="tab-label"><span>WHO COMES</span><span>{crew.length} of {j.crew[1]}{j.crew[0] > 0 ? `, needs ${j.crew[0]}` : ''}</span></div>
-            {p && p.parts.length > 0 && <div className="parts small">
-              {p.parts.map((r) => (
-                <div key={r.role} className={`part${r.level === 0 ? ' missing' : ''}`}>
-                  <Hover tip={<div className="small">{r.use}</div>}><span className="role">{r.label}</span></Hover>
-                  {r.level > 0 ? <span>{r.who} <Hover tip={levelTip(r.level)}><Pips level={r.level} /> <span className="muted">{r.word}</span></Hover></span>
-                    : <span><span className="blood">Nobody yet.</span> <Hover tip={levelTip(0)}><span className="muted">{r.who ? `${r.who} will be learning it as you go.` : 'Worse odds without one.'}</span></Hover></span>}
-                </div>
-              ))}
-            </div>}
-            <div className="cands">
-              {!p && <div className="muted">Asking around…</div>}
-              {p && p.candidates.length === 0 && <div className="muted small">Nobody you can ask. Men come to work with you through your crew, your family, your set and the people who owe you.</div>}
-              {p?.candidates.map((c) => (
-                <label key={c.ref.id} className={`cand ${c.word}${crew.includes(c.ref.id) ? ' on' : ''}`}>
-                  <input type="checkbox" checked={crew.includes(c.ref.id)} onChange={() => toggle(c.ref.id)} disabled={!crew.includes(c.ref.id) && crew.length >= j.crew[1]} />
-                  <span>
-                    <b>{c.ref.first} {c.ref.last}</b> <span className="muted small">{c.rel}{c.jobs ? `, ${c.jobs} ${c.jobs === 1 ? 'job' : 'jobs'} with you` : ''}</span>
-                    <span className="small block">{c.roles.join(', ') || 'no trade yet'}</span>
-                    <span className={`will small ${c.word}`}>{c.word === 'yes' ? 'Will come' : c.word === 'maybe' ? 'Might come' : 'Will not come'}: {c.why}</span>
-                    {c.knows && <span className={`small block ${c.knows.tongue === 'talks' ? 'blood' : 'muted'}`}>Knows about {c.knows.list}, and {c.knows.word}.</span>}
-                  </span>
-                </label>
-              ))}
-            </div>
-            {p && p.cautions.length > 0 && (
-              <>
-                <div className="tab-label"><span>KEEP IT QUIET</span><span>{cautions.length} of 3 · nothing here is free</span></div>
-                <div className="cautions">
-                  {p.cautions.map((x) => (
-                    <label key={x.key} className={`caution${cautions.includes(x.key) ? ' on' : ''}${x.enabled ? '' : ' off'}`}>
-                      <input type="checkbox" checked={cautions.includes(x.key)} disabled={!x.enabled || (!cautions.includes(x.key) && cautions.length >= 3)} onChange={() => toggleCaution(x.key)} />
-                      <span>
-                        <b>{x.label}</b>
-                        <span className="small block muted">{x.enabled ? x.hint : x.reason}</span>
-                        <span className="fx small">{cautionFx(x)}</span>
-                      </span>
-                    </label>
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
-        </div></div>
-        <div className="plan-foot">
-          <span className="muted small">{p && <span className="ink2">{p.odds.word[0].toUpperCase() + p.odds.word.slice(1)}, about {Math.round(p.odds.p * 100)} in 100. </span>}{hours < need ? `Planning takes ${need === 3 ? 'three' : need} hours${need === 3 ? '' : ' with what you have asked for'}. You do not have them today.` : `Planning takes ${need === 3 ? 'three' : need} hours of today.`}</span>
-          <button className="btn" onClick={onClose}>Not yet</button>
-          <button className="btn primary" disabled={!a.enabled || hours < need} onClick={go}>Set it in motion</button>
-        </div>
-      </div>
-    </div></Sheet>
+    <Sheet size="l" kicker={`The work, ${j.catLabel}`} aside={sim.latest?.dateLong} title={j.label} beside={j.venue ?? j.hood} onClose={onClose}
+      foot={<Foot price={{ hours: need, money: cost, odds: p && chanceOf(p.odds.p), why: ODDS_WHY }} say={!a.enabled ? a.reason : short ? 'You haven’t that many left today.' : undefined} quiet={<button type="button" className="plink" onClick={onClose}>Not yet</button>}>
+        <button type="button" className="btn primary" disabled={!a.enabled || short} onClick={go}>Set it in motion</button>
+      </Foot>}>
+      <p className="job-told">{typo(j.blurb)}{j.mark && <span className="ink2"> {typo(j.mark)}</span>}</p>
+      <Table picks={(
+        <>
+          <Sub tip="Each way in leans on something different in the men who go, and draws its own amount of notice.">How</Sub>
+          <PickOne label="How it is done" on={approach} set={setApproach} list={j.approaches.map((x) => ({ k: x.key, l: x.label, line: `${x.hint} It leans on your ${x.skill.replace(/ (\d+)$/, ' ($1)')}${x.cost ? `, and costs ${money(x.cost)} up front` : ''}.`, end: chanceOf(x.oddsN / 100), off: x.enabled ? undefined : x.reason ?? 'Not now.' }))} />
+          <Sub aside={`${crew.length} of ${most}${j.crew[0] > crew.length ? `, needs ${j.crew[0]}` : ''}`}>Who comes</Sub>
+          {!p && <p className="muted">Asking around…</p>}
+          {p && !p.candidates.length && <Nothing>There’s nobody you can ask. Men come to work with you through your crew, your family, your set and the people who owe you.</Nothing>}
+          {p && p.candidates.length > 0 && <div className="pe-pick" role="group" aria-label="Who comes">{p.candidates.map((c) => (
+            <PersonRow key={c.ref.id} p={c.ref} on={crew.includes(c.ref.id)} onPick={() => toggle(c.ref.id)} note={`${c.rel}${c.jobs ? `, ${c.jobs} ${c.jobs === 1 ? 'job' : 'jobs'} with you` : ''}`} line={cap1(c.roles.join(', ')) || 'No trade yet'} end={c.word === 'yes' ? 'will come' : c.word === 'maybe' ? 'might come' : 'won’t come'} tone={c.word === 'no' ? 'blood' : undefined}>
+              <span className="ln">{typo(cap1(c.why))}.</span>
+              {c.knows && <span className={c.knows.tongue === 'talks' ? 'ln blood' : 'ln'}>Knows about {c.knows.list}, and {c.knows.word}.</span>}
+            </PersonRow>
+          ))}</div>}
+          {p && p.cautions.length > 0 && <>
+            <Sub tip="Up to three of these. Nothing here is free." aside={`${cautions.length} of 3`}>Keep it quiet</Sub>
+            {p.cautions.map((x) => <Tick key={x.key} on={cautions.includes(x.key)} set={() => toggleCaution(x.key)} say={x.label} hint={x.hint} end={cautionFx(x)} off={!x.enabled ? x.reason ?? true : !cautions.includes(x.key) && cautions.length >= 3} />)}
+          </>}
+        </>
+      )}>
+        {!p ? <p className="muted">Working it out…</p> : <>
+          <Chance p={p.odds.p} tip={ODDS_WHY} notes={p.odds.notes} />
+          <KV rows={[
+            { k: <Hover tip="What comes to you.">Your end</Hover>, v: payLine(p.odds.pay) },
+            { k: <Hover tip={FACT_TIP.Heat}>Heat</Hover>, v: heatWord(p.odds.heat) === heatWord(a.heat) ? heatWord(a.heat) : `${heatWord(p.odds.heat)}, not ${heatWord(a.heat)}` },
+            { k: <Hover tip="How rough it gets for the men on it if it goes wrong.">Risk</Hover>, v: p.odds.danger },
+            ...p.parts.map((r) => ({ k: <Hover tip={r.use}>{cap1(r.label)}</Hover>, v: r.level > 0 ? <>{r.who} <Hover tip={levelTip(r.level)}><Pips level={r.level} /> {r.word}</Hover></> : <Hover tip={<>{r.who ? `${r.who} will be learning it as you go. ` : ''}{levelTip(0)}</>}>{r.who ? `${r.who}, learning it` : 'nobody yet'}</Hover>, tone: r.level > 0 ? undefined : 'blood' as const })),
+          ]} />
+        </>}
+        <Sub>The split</Sub>
+        <Seg label="The split" on={cut} set={setCut} list={CUTS.map((c) => ({ k: c.key, l: c.label, tip: c.hint }))} />
+      </Table>
+    </Sheet>
   );
 }
 

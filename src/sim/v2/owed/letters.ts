@@ -10,7 +10,7 @@ import { TIN } from './data/tins';
 import { AboutMoney, jot, owedNow, owedOf, person } from './kit';
 import type { BorrowedV2, TinV2 } from './types';
 
-const put = (t: string, p: Person) => t.replace(/\{(\w+)\}/g, (_a, k: string) => ({ He: He(p), he: he(p), him: him(p), his: his(p), His: cap(his(p)) })[k] ?? '');
+const put = (t: string, p: Person) => t.replace(/\{(\w+)\}/g, (_a, k: string) => ({ He: He(p), he: he(p), him: him(p), his: his(p), His: cap(his(p)), wife: p.sex === 'f' ? 'husband' : 'wife' })[k] ?? '');
 /** What it was asked for, in the money of the day. */
 export const sumOf = (w: World, key: string) => era(w, REASON[key].sum);
 
@@ -18,9 +18,9 @@ export const ASK = new AboutMoney<{ p: Person; key: string; bent: boolean; sum: 
   size: 0.35, mood: 'plain', art: 'door', title: (_s, { p, asked }) => (asked ? `${p.first} is still standing there` : [`${p.first} ${p.last} has been standing outside for a while`, `${p.first} ${p.last} wondered if you had a minute`, `${p.first} ${p.last} hasn't come about anything`][p.id % 3]),
   words: ({ w }, { p, key, sum, bent, asked }) => `"${REASON[key].says}"\n\n${He(p)} wants ${$(sum)}. ${asked ? put(REASON[key].eyes[bent ? 1 : 0], p) : [`${He(p)} said the last part to your shoes.`, `${He(p)} had to be asked twice how much.`, `${He(p)} has told three other people already, and it's getting shorter.`][p.id % 3]} ${((getRel(w, p.id, me(w).id)?.mems.length ?? 0) > 2) ? 'You\'ve known each other for some time.' : 'You know each other to nod to.'}`,
   choices: ({ w }, { sum, asked, p }) => { const short = me(w).wealth < sum; return [
-    ...(asked ? [] : [opt('look', 'Look at them before you answer', 'It doesn\'t cost anything. What you see is always true.')]),
-    { ...opt('yes', `Lend it: ${$(sum)}`, short ? 'You haven\'t got it.' : 'They\'d pay it back by the month, if they can. They\'d never be able to walk past you again.'), off: short || undefined },
-    { ...opt('half', 'Give them half, and say that it isn\'t a loan', short && me(w).wealth < sum / 2 ? 'You haven\'t got it.' : 'You\'d never see it again. They might mind that more than you.'), off: me(w).wealth < sum / 2 || undefined }, opt('no', 'Say that you can\'t', `${He(p)}'d go to somebody else. There's always somebody else.`),
+    ...(asked ? [] : [opt('look', `Look at ${him(p)} before you answer`, 'It doesn\'t cost anything. What you see is always true.')]),
+    { ...opt('yes', `Lend it: ${$(sum)}`, short ? 'You haven\'t got it.' : `${He(p)}'d pay it back by the month, if ${he(p)} can. ${He(p)}'d never be able to walk past you again.`), off: short || undefined },
+    { ...opt('half', `Give ${him(p)} half, and say that it isn't a loan`, short && me(w).wealth < sum / 2 ? 'You haven\'t got it.' : `You'd never see it again. ${He(p)} might mind that more than you.`), off: me(w).wealth < sum / 2 || undefined }, opt('no', 'Say that you can\'t', `${He(p)}'d go to somebody else. There's always somebody else.`),
   ]; },
   auto: 'no',
   chosen: ({ w, c, x }, { p, key, sum, bent }, k) => {

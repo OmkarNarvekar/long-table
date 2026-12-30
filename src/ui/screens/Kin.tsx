@@ -3,9 +3,12 @@
 import { useState } from 'react';
 import type { HeirCard, KinView, MatchView, UnionCard } from '../../sim/kinview';
 import type { MatchTerms } from '../../sim/types';
-import { money, PersonLink, Sheet, useNav } from '../components';
+import { money, PersonLink, typo, useNav } from '../components';
 import { useQuery } from '../hooks';
 import { sim } from '../client';
+import { Sub } from '../kit';
+import { Face, Name, PickPeople } from '../people';
+import { Chance, chanceOf, Foot, PickOne, Sheet, Table, Tick } from '../sheet';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -147,66 +150,31 @@ function MatchTable({ kid, onClose }: { kid: number; onClose: () => void }) {
     nav.refresh();
   };
   const hours = sim.latest?.player?.ap ?? 0;
-  const cash = (n: number) => m && setT({ ...t, cash: Math.max(-m.most, Math.min(m.most, n)) });
+  if (!m) return <Sheet size="l" kicker="The family" label="A match" onClose={onClose}><p className="muted">Asking the aunts…</p></Sheet>;
+  const title = `A match for ${m.you ? 'yourself' : m.kid.first}`, short = hours < m.hours;
+  if (!m.others.length) return <Sheet size="s" kicker="The family" title={title} onClose={onClose}><p>There’s nobody of the right age in the other houses just now. Give it a year.</p></Sheet>;
+  const cash = (n: number) => setT({ ...t, cash: Math.max(-m.most, Math.min(m.most, n)) }), step = (n: number, l: string) => <button type="button" className="btn" onClick={() => cash(t.cash + m.step * n)} aria-label={`${money(m.step * Math.abs(n))} ${n < 0 ? 'less' : 'more'}`}>{l}</button>;
+  const term = (k: 'pact' | 'bury' | 'even') => ({ on: !!t[k], set: (on: boolean) => setT({ ...t, [k]: on || undefined }) });
   return (
-    <Sheet><div className="veil" role="dialog" aria-modal="true" aria-labelledby="match-title" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="letter plan">
-        <div className="stamp"><span>THE FAMILY</span><span>{sim.latest?.dateLong}</span></div>
-        {!m ? <div className="muted">Asking the aunts…</div> : (
-          <><div className="plan-body">
-            <h2 id="match-title">A match for {m.you ? 'yourself' : m.kid.first}</h2>
-            <div className="plan-grid">
-              <div>
-                <div className="tab-label"><span>WHAT THEY MAKE OF IT</span></div>
-                <div className="odds-box">
-                  <div className="big">{m.word}</div>
-                  {m.other && <div className="small muted">about {Math.round(m.p * 100)} in 100{m.elder && m.elder.id !== m.other.id ? <>. <PersonLink p={m.elder} /> decides</> : ''}</div>}
-                  {m.notes.length > 0 && <ul className="notes">{m.notes.map((n, i) => <li key={i} className={n.good ? '' : 'blood'}>{n.text}</li>)}</ul>}
-                  {!m.you && m.will && <p className="small">{m.kid.first} is <b>{m.will}</b>.{m.against ? ' You can go ahead without that. It will be remembered, and the marriage will hold less.' : ''}</p>}
-                </div>
-              </div>
-              <div>
-                <div className="tab-label"><span>WHO, AND WHAT GOES WITH IT</span></div>
-                <div className="move-part">
-                  <label><b>With</b>
-                    <select className="wide" value={m.other?.id ?? ''} onChange={(e) => { setOther(Number(e.target.value)); setT({ ...t, even: undefined, bury: undefined, pact: undefined }); }}>
-                      {!m.other && <option value="">Nobody</option>}
-                      {m.others.map((x) => <option key={x.ref.id} value={x.ref.id}>{x.ref.first} {x.ref.last} · {x.line}</option>)}
-                    </select>
-                  </label>
-                  {m.other && <div className="oh"><PersonLink p={m.other} />, {m.others.find((x) => x.ref.id === m.other!.id)?.line}</div>}
-                </div>
-                <div className="move-part">
-                  <b className="lab">Money</b>
-                  <div className="cash-row">
-                    <button className="btn" onClick={() => cash(t.cash - m.step * 5)} aria-label={`${money(m.step * 5)} less`}>−5</button>
-                    <button className="btn" onClick={() => cash(t.cash - m.step)} aria-label={`${money(m.step)} less`}>−</button>
-                    <span className="n">{t.cash > 0 ? `You pay ${money(t.cash)}` : t.cash < 0 ? `They pay ${money(-t.cash)}` : 'No money'}</span>
-                    <button className="btn" onClick={() => cash(t.cash + m.step)} aria-label={`${money(m.step)} more`}>+</button>
-                    <button className="btn" onClick={() => cash(t.cash + m.step * 5)} aria-label={`${money(m.step * 5)} more`}>+5</button>
-                  </div>
-                  <div className="oh">You have {money(m.purse)}. It changes hands on the day.</div>
-                </div>
-                {m.places.length > 0 && (
-                  <div className="move-part"><label><b>A place with it</b>
-                    <select className="wide" value={t.place ?? ''} onChange={(e) => setT({ ...t, place: e.target.value ? Number(e.target.value) : undefined })}>
-                      <option value="">None</option>
-                      {m.places.map((p) => <option key={p.id} value={p.id}>{cap(p.name)}</option>)}
-                    </select></label></div>
-                )}
-                {m.pact && <label className="term-row"><input type="checkbox" checked={!!t.pact} onChange={(e) => setT({ ...t, pact: e.target.checked || undefined })} /><span><b>Stand with each other</b><span className="small muted">They are likelier to send men when you ask, and the marriage holds better.</span></span></label>}
-                {m.quarrel && <label className="term-row"><input type="checkbox" checked={!!t.bury} onChange={(e) => setT({ ...t, bury: e.target.checked || undefined })} /><span><b>Bury what is between you</b><span className="small muted">It costs you something at the table. Most of the old grudge goes in the ground.</span></span></label>}
-                {m.owed && <label className="term-row"><input type="checkbox" checked={!!t.even} onChange={(e) => setT({ ...t, even: e.target.checked || undefined })} /><span><b>Forget what they owe you</b><span className="small muted">They owe you {m.owed}.</span></span></label>}
-              </div>
-            </div></div>
-            <div className="plan-foot">
-              <span className="muted small">{m.bar ?? (hours < m.hours ? `Not enough hours left today (${m.hours} needed).` : `It takes ${m.hours} hours of today.`)}</span>
-              <button className="btn" onClick={onClose}>Not yet</button>
-              <button className="btn primary" disabled={!!m.bar || hours < m.hours || !m.other} onClick={go}>Ask them</button>
-            </div>
-          </>
-        )}
-      </div>
-    </div></Sheet>
+    <Sheet size="l" kicker="The family" title={title} onClose={onClose}
+      foot={<Foot price={{ hours: m.hours, odds: chanceOf(m.p) }} say={m.bar ?? (short ? 'You haven’t that many left today.' : undefined)} quiet={<button type="button" className="plink" onClick={onClose}>Not yet</button>}>
+        <button type="button" className="btn primary" disabled={!!m.bar || short || !m.other} onClick={go}>Ask them</button>
+      </Foot>}>
+      <Table picks={(
+        <>
+          <PickPeople label="With" list={m.others.map((x) => ({ p: x.ref, line: x.line }))} on={m.other?.id} onPick={(id) => { setOther(id); setT({ ...t, even: undefined, bury: undefined, pact: undefined }); }} />
+          <Sub tip="It changes hands on the day.">What goes with it</Sub>
+          <div className="cash-step">{step(-5, '−5')}{step(-1, '−1')}<b>{t.cash > 0 ? `You pay ${money(t.cash)}` : t.cash < 0 ? `They pay ${money(-t.cash)}` : 'No money'}<small>You have {money(m.purse)}</small></b>{step(1, '+1')}{step(5, '+5')}</div>
+          {m.pact && <Tick {...term('pact')} say="Stand with each other" hint="They're likelier to send men when you ask, and the marriage holds better." />}
+          {m.quarrel && <Tick {...term('bury')} say="Bury what is between you" hint="It costs you something at the table. Most of the old grudge goes in the ground." />}
+          {m.owed && <Tick {...term('even')} say="Forget what they owe you" hint={`They owe you ${m.owed}.`} />}
+          {m.places.length > 0 && <><Sub>A place with it</Sub><PickOne label="A place with it" on={String(t.place ?? '')} set={(k) => setT({ ...t, place: k ? Number(k) : undefined })} list={[{ k: '', l: 'None' }, ...m.places.map((p) => ({ k: String(p.id), l: cap(p.name) }))]} /></>}
+        </>
+      )}>
+        <div className="match-two"><Face p={m.kid} size="l" name={m.you ? 'You' : 'first'} /><Face p={m.other} size="l" name="first" /></div>
+        <Chance p={m.p} word={m.word} tip="How the offer sits with the family of the one you ask for: what they think of you, what your name is worth, and what you put with it." say={m.elder && m.other && m.elder.id !== m.other.id ? <><Name p={m.elder} /> decides.</> : undefined} notes={m.notes} />
+        {!m.you && m.will && <p className="small">{typo(`${m.kid.first} is ${m.will}.${m.against ? ' You can go ahead without that. It will be remembered, and the marriage will hold less.' : ''}`)}</p>}
+      </Table>
+    </Sheet>
   );
 }

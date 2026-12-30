@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react';
-import type { Decision } from '../../sim/types';
+import { useEffect, useRef, useState } from 'react';
+import type { Decision, DecisionFacts } from '../../sim/types';
 import type { DecisionView } from '../../sim/viewtypes';
 import { sim } from '../client';
 import { play } from '../sound';
-import { BLANK, Named, T, type StoryLetter, useNav, WhosIn } from '../components';
-import { JOB_ART, Vignette } from '../art';
-
+import { BLANK, cap1, Named, T, typo, type StoryLetter, useNav } from '../components';
+import { JOB_ART } from '../art';
+import { PersonRow } from '../people';
+import { Answer, Answers, chanceOf, Foot, liftPrice, Sheet } from '../sheet';
 
 function artFor(d: Decision): string {
   const c = d.ctx ?? {};
@@ -14,90 +15,75 @@ function artFor(d: Decision): string {
   return (typeof c.cat === 'string' && JOB_ART[c.cat]) || 'paper';
 }
 
-/** A letter that has been answered, and what came of it. */
-export type Answered = { d: DecisionView; result: string };
+/** The stamp has the day on it, so the writing doesn't say the month again. */
+const DATED = /^(January|February|March|April|May|June|July|August|September|October|November|December) \d{4}\. /;
+/** The paragraphs of a letter. An opening quote hangs in the margin, so that the big letter is a letter. */
+function Reads({ text, who }: { text: string; who?: DecisionView['who'] }) {
+  const seen = new Set<number>();
+  return <div className="reads capped">{typo(text.replace(DATED, '')).split('\n\n').map((p, i) => { const quoted = i === 0 && p.startsWith('“'); return <p key={i}>{quoted && <span className="hang">“</span>}<Named text={i ? p : cap1(quoted ? p.slice(1) : p)} who={who} seen={seen} link fmt={typo} /></p>; })}</div>;
+}
+
+/** What an answer rests on: the chance is in the price, and this is what it does one way and the other. */
+const Stakes = ({ f }: { f: DecisionFacts }) => (f.good || f.bad || f.because ? (
+  <span className="stakes">
+    {f.good && <span><i>{f.odds === undefined ? 'Then' : 'If it holds'}</i>{typo(f.good)}.</span>}
+    {f.bad && <span><i>If it doesn’t</i>{typo(f.bad)}.</span>}
+    {f.because && <span>{typo(f.because)}</span>}
+  </span>
+) : null);
+
+/** A letter that has been answered, with what was said, and what came of it. */
+export type Answered = { d: DecisionView; key: string; result: string };
 
 export function DecisionCard({ d, done, setDone }: { d: DecisionView; done?: Answered; setDone: (a: Answered | undefined) => void }) {
   const nav = useNav();
   // The letter that was answered stays on the desk, with what came of it, until the player says "Go on": the next letter
   // in the pile (it may already be waiting) must not take its place before the outcome has been read. The page keeps hold of
   // it (App.tsx), because the last letter in the pile is gone from the desk the moment it is answered.
-  const [sending, setSending] = useState(false);
-  const shown = done?.d ?? d;
+  const [sent, setSent] = useState<{ id: number; key: string }>();
+  const shown = done?.d ?? d, kept = done?.key ?? (sent?.id === shown.id ? sent.key : undefined);
+  const outcome = useRef<HTMLDivElement>(null);
+  useEffect(() => { outcome.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [done]);
   const choose = async (key: string) => {
-    if (sending || done) return;
+    if (sent?.id === d.id || done) return;
     play('choose');
-    setSending(true);
+    setSent({ id: d.id, key });
     const asked = d;
     const r = await sim.command<string>({ c: 'decide', id: asked.id, key });
-    setSending(false);
     const off = asked.kind === 'score_word' && key === 'open';   // straight to the plan, and nothing to read first
     if (key === 'corner' && !r) nav.go('rackets');   // the letter only said that there was something to see to
     if (off) { nav.score(Number(asked.ctx.job)); sim.command({ c: 'read' }); }
-    if (r && !off) setDone({ d: asked, result: r }); else nav.refresh();
+    if (r && !off) setDone({ d: asked, key, result: r }); else { setSent(undefined); nav.refresh(); }
   };
-  const goOn = () => { setDone(undefined); sim.command({ c: 'read' }); nav.refresh(); };
-  // A letter is answered by clicking an answer, and by nothing else: no stray key, and no click beside the paper, can answer
-  // it for the player (the speed keys 1 to 5 used to pick the matching option). Once it is answered, Enter reads on.
-  useEffect(() => {
-    if (!done) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); goOn(); } };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  });
+  const goOn = () => { setDone(undefined); setSent(undefined); sim.command({ c: 'read' }); nav.refresh(); };
   return (
-    <div className="veil" role="dialog" aria-modal="true" aria-labelledby="dec-title">
-      <div className="letter">
-        <Vignette k={artFor(shown)} />
-        <div className="stamp"><span>{typeof shown.ctx?.stamp === 'string' ? shown.ctx.stamp : 'A MATTER'}</span><span>{sim.latest?.dateLong}</span></div>
-        <h2 id="dec-title">{shown.title}</h2>
-        <div className="body">{(() => { const seen = new Set<number>(); return shown.text.split('\n\n').map((p, i) => <p key={i}><Named text={p} who={(shown as DecisionView).who} seen={seen} /></p>); })()}{BLANK.test(shown.text) && <p className="small muted"><T k="blank">The blanks</T> are words that you don't know yet.</p>}</div>
-        {!done && <WhosIn cast={shown.cast} />}
-        {!done && (
-          <div className="opts">
-            {shown.options.map((o, i) => (
-              <button key={o.key} className="opt" disabled={o.off || sending} onClick={() => choose(o.key)}>
-                <span className="type muted" style={{ marginRight: 8 }}>{i + 1}</span>{o.label}{o.req && <span className="req">{o.req}</span>}
-                {o.hint && <span className="hint">{o.hint}</span>}
-                {o.facts && (
-                  <span className="facts-line">
-                    {o.facts.odds !== undefined && <span><b>{o.facts.odds} in 100</b>{o.facts.basis ? `, ${o.facts.basis}` : ''}.</span>}
-                    {o.facts.good && <span><i>{o.facts.odds === undefined ? "Then:" : "If it holds:"}</i> {o.facts.good}.</span>}
-                    {o.facts.bad && <span><i>If it does not:</i> {o.facts.bad}.</span>}
-                    {o.facts.because && <span className="because">{o.facts.because}</span>}
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
-        )}
-        {done && (
-          <>
-            <div className="result">{done.result.split('\n\n').map((p, i) => <p key={i}>{p}</p>)}</div>
-            <div style={{ marginTop: 14, textAlign: 'right' }}><button className="btn primary" autoFocus onClick={goOn}>Go on</button></div>
-          </>
-        )}
-      </div>
-    </div>
+    <Sheet key={shown.id} letter owed art={artFor(shown)} kicker={typeof shown.ctx?.stamp === 'string' ? shown.ctx.stamp : 'A MATTER'} aside={sim.latest?.dateLong} title={shown.title}
+      foot={done && <Foot><button type="button" className="btn primary" autoFocus onClick={goOn}>Go on</button></Foot>}>
+      <Reads text={shown.text} who={shown.who} />
+      {BLANK.test(shown.text) && <p className="small muted"><T k="blank">The blanks</T> are words that you don’t know yet.</p>}
+      {!!shown.cast?.length && <div className="in-this"><h4 className="sub"><T k="whosin">Who’s in this</T></h4>{shown.cast.map((r) => <PersonRow key={r.ref.id} p={r.ref} line={r.line} />)}</div>}
+      <Answers>
+        {shown.options.map((o) => {
+          const say = liftPrice(o.label), hint = liftPrice(o.hint ?? ''), f = o.facts;
+          return (
+            <Answer key={o.key} say={say.text} hint={hint.text} off={o.off ? o.req ?? true : undefined} state={!kept ? undefined : kept === o.key ? 'kept' : 'gone'} onPick={() => void choose(o.key)}
+              price={{ money: say.money ?? hint.money, odds: f?.odds !== undefined ? chanceOf(f.odds / 100) : undefined, why: f?.odds !== undefined ? `${f.odds} in 100${f.basis ? `, ${f.basis}` : ''}.` : undefined, more: o.off ? undefined : o.req }}>
+              {f && !o.off && <Stakes f={f} />}
+            </Answer>
+          );
+        })}
+      </Answers>
+      {done && <div className="reads came-of" ref={outcome} role="status">{typo(done.result).split('\n\n').map((p, i) => <p key={i}>{p}</p>)}</div>}
+    </Sheet>
   );
 }
 
-/** What happened when the player did something: a letter in the middle of the page, closed with its button, Enter or Escape. */
+/** What happened when the player did something: a letter in the middle of the page, put away with its button, Enter or Escape. */
 export function StoryCard({ l, onClose }: { l: StoryLetter; onClose: () => void }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); onClose(); } };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
   return (
-    <div className="veil" role="dialog" aria-modal="true" aria-labelledby="story-title">
-      <div className="letter story">
-        <Vignette k={l.art} />
-        <div className="stamp"><span>{l.stamp ?? 'YOUR OWN HAND'}</span><span>{sim.latest?.dateLong}</span></div>
-        <h2 id="story-title">{l.title}</h2>
-        <div className="body">{l.text.split('\n\n').map((p, i) => <p key={i}>{p}</p>)}</div>
-        <div style={{ marginTop: 14, textAlign: 'right' }}><button className="btn primary" autoFocus onClick={onClose}>Go on</button></div>
-      </div>
-    </div>
+    <Sheet letter art={l.art ?? 'paper'} kicker={l.stamp ?? 'YOUR OWN HAND'} aside={sim.latest?.dateLong} title={l.title} onClose={onClose}
+      foot={<Foot><button type="button" className="btn primary" autoFocus onClick={onClose}>Go on</button></Foot>}>
+      <Reads text={l.text} />
+    </Sheet>
   );
 }

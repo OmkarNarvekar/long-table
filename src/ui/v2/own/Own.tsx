@@ -76,7 +76,7 @@ function Dealers({ v }: { v: V }) {
   if (!d) return <p className="muted">The shops have their shutters down. Come back next month.</p>;
   const p = v.refs[d.who];
   return <>
-    <div className="hs-row" role="tablist" aria-label="Which shop">{v.shops.map((x) => <button key={x.key} role="tab" aria-selected={x === d} onClick={() => setAt(x.key)}><b>{x.label}</b><span className={x.owes ? 'blood' : ''}>{x.owes ? `You owe ${money(x.owes.n)}` : x.stock.length ? `${x.stock.length} to look at` : 'Sold out'}</span></button>)}</div>
+    <div className="shop-pick" role="tablist" aria-label="Which shop">{v.shops.map((x) => <button key={x.key} role="tab" aria-selected={x === d} onClick={() => setAt(x.key)}><b>{x.label}</b><span className={x.owes ? 'blood' : ''}>{x.owes ? `You owe ${money(x.owes.n)}` : x.stock.length ? `${x.stock.length} to look at` : 'Sold out'}</span></button>)}</div>
     <div className="own-dealer">{p && <Portrait p={p} size={64} />}<div><div>{p && <PersonLink p={p} />}, {typo(d.place)}</div><p className="ink2">{typo(d.line)}</p><p className="small"><Hover tip={d.tip}>{d.label}</Hover> <W k="owndealer">{d.word}</W>.</p></div></div>
     {d.owes && <p className="notice"><W k="owntick">On account</W>: {money(d.owes.n)} for the {typo(d.owes.what)}, by {d.owes.due}.</p>}
     <Acts list={d.settle} refs={v.refs} art="envelope" />
