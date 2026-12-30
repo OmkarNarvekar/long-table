@@ -53,7 +53,7 @@ Do not run the whole battery or repeat runs. After a change: `npx tsc -p .` and 
 
 - Read `docs/VOICE.md` before writing or rewriting any game text; `node scripts/voice-lint.mjs --files <files>` is its blacklist.
 - Every letter, scene and Corner story has to be true of the player who reads it: his rank, his men, his family, and he or she for everybody in it. Read "The Director's rule" in docs/HANDOFF.md, and run `npm run check:letters` after adding or changing any.
-- A letter that a player will see more than twice picks its title and opening with `anew` (`src/sim/again.ts`).
+- A letter that a player will see more than twice needs several tellings and endings, and picks what the card doesn't with `anew` (`src/sim/again.ts`): read "Not saying it twice" in `docs/CARDS.md`. Check: `npm run check:repeats` (20 s).
 - Game text uses British spelling, no em or en dashes, and short concrete declaratives in a quiet Puzo-like voice. The city and its names are final and original: no real mob, Godfather or triad names.
 - `src/headless/slips.ts` lints generated text for slips such as "1 things", doubled words, a/an, and leftover `undefined` or `{x}`. The headless checks run it, so new text is covered by the check for its area.
 - The look is a restrained period ledger: no gradients, neon, gloss or cartoon styling, and no stock mafia fonts.
