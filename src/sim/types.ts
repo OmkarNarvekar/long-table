@@ -1316,7 +1316,7 @@ export interface Office {
 export interface YardMan {
   stint: number;            // the day this stretch began
   need: number;             // 0 to 100: how long he has gone without being looked after
-  want?: { k: string; since: number; due: number; told?: boolean };
+  want?: { k: string; since: number; due: number; told?: boolean; v?: number };   // v: which of the ways he has put it
   gone?: Record<string, number>;   // the day each thing may be asked for, or done, again
   seen?: number;            // the last day the player went to see him
 }
