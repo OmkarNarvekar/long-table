@@ -14,6 +14,10 @@
 .vg-set { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .vg-cut svg.portrait > path:nth-of-type(-n + 2) { display: none; } .vg-cut.gone { opacity: .3; }
 .vg-spot { cursor: pointer; } .vg-spot:hover > *, .vg-spot:focus-visible > * { stroke: var(--pic-lamp); } .vg-spot:focus { outline: none; }
+/* The word stands beside its gauge where there's room for it, and drops under it where there isn't. */
+.vg .vg-gauges .stg-bar { display: flex; flex-wrap: wrap; align-content: center; } .vg .vg-gauges .stg-bar .tr { flex: 1 1 40px; min-width: 40px; } .vg .vg-gauges .stg-bar .wd { flex: 0 0 auto; white-space: nowrap; }
+/* Two or three share one row on a phone, each with its word under its name. */
+@media (max-width: 760px) { .vg .vg-gauges { gap: var(--s3); } .vg .vg-gauges .stg-bar { display: grid; flex: 1 1 0; min-width: 0; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--s2); row-gap: 0; align-content: start; min-height: 0; } .vg .vg-gauges .stg-bar .tr { min-width: 0; } .vg .vg-gauges .stg-bar > span:first-child { white-space: normal; } .vg .vg-gauges .stg-bar .wd { grid-column: 1 / -1; white-space: normal; font-size: var(--f1); } }
 @media (max-width: 760px) {
   .vg .stg-table .on { gap: var(--s3); inset: 0 2%; } .vg .stg-card { padding: var(--s2) var(--s3); font-size: var(--f2); white-space: nowrap; }
   .vg .stg-hours { flex-basis: 100%; min-height: 30px; } .vg-gauges { flex-basis: 100%; min-height: 28px; padding-block: var(--s2); border-top: 1px solid var(--rule); gap: var(--s4); align-items: flex-start; } .vg-gauges .stg-bar { column-gap: var(--s2); }

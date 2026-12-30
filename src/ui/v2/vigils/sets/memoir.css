@@ -40,8 +40,10 @@
 @keyframes mm-comes { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
 @keyframes mm-run { to { stroke-dashoffset: -34; } }
 @keyframes mm-fire { from { transform: scaleY(.88); } to { transform: scaleY(1.04); } }
-/* ten hours in words, and three gauges that have to be read: a row for each */
-.vg-memoir .stg-hours, .vg-memoir .vg-gauges { flex-basis: 100%; } 
-@media (min-width: 761px) { .vg-memoir .vg-gauges .stg-bar { grid-template-columns: auto 130px minmax(0, 1fr); } .vg-memoir .vg-gauges .stg-bar .wd { grid-area: 1 / 3; } }
-@media (max-width: 760px) { .vg-memoir .vg-gauges .stg-bar { grid-template-columns: minmax(0, 1fr); } .vg-memoir .vg-gauges .stg-bar .tr { display: none; } .vg-memoir .vg-gauges .stg-bar .wd { font-size: var(--f1); } }
+/* ten hours in words: a row to themselves */
+.vg-memoir .stg-hours { flex-basis: 100%; }
 @media (prefers-reduced-motion: reduce) { .mm-set * { animation: none !important; } }
+
+/* on a phone the typed page comes up to where it can be read, and the rest of the table can go (the pencil stays on top of it) */
+@media (max-width: 760px) { .mm-set .mm-zoom { transform: translate(-280px, -266px) scale(1.6); } .mm-set .mm-zoom.mid { transform: translate(-188px, -216px) scale(1.4); } .mm-set .mm-zoom.long { transform: translate(-120px, -180px) scale(1.25); } .mm-set .mm-zoom.title { transform: translate(-280px, -180px) scale(1.6); }
+  .mm-set .mm-pen { transform: translateX(130px); } .mm-set .mm-pen.mid { transform: translateX(100px); } .mm-set .mm-pen.long { transform: translateX(70px); } .mm-set .mm-inset { transform: translate(718px, 100px) rotate(2deg) scale(.52); } }

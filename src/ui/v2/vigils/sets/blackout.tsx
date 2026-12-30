@@ -45,7 +45,7 @@ function Map({ d }: { d: Seen }) {
     <path className="way" d="M606 146L402 118" />
     <Dark x={hx} y={hy} size={size} deep={false} />
     <g transform={`translate(${at(d.cellarhood)[0] - 305} ${at(d.cellarhood)[1] - 226}) scale(.5)`}><Fires n={d.sky} /></g>
-    <path className="way on" d="M606 146L402 118" />{pin(d.shophood, 'the shop', d.shop === 'held')}{pin(d.spothood, 'ten o\'clock', false)}{pin(d.cellarhood, 'the cellar', false)}<circle className="you" cx={hx} cy={hy} r="6.5" />
+    <path className="way on" d="M606 146L402 118" />{pin(d.shophood, 'the shop', d.shop === 'held')}{pin(d.spothood, 'ten o\'clock', false)}{pin(d.cellarhood, 'the cellar', false)}<circle className="you" cx={hx} cy={hy} r="9" /><text className="me" x={hx - 16} y={hy + 7}>you</text>
   </g></Svg>;
 }
 /** A shop with its shutter down, or off, and who's in front of it. */
