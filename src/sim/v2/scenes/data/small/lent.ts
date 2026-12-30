@@ -81,7 +81,7 @@ export const LENT = new Story('v2_s_lent', {
       dress: (c: Ctx) => (canFor('dress')(c) && everybody(c.w).some((q) => could(c.w, q, 'f', 19, 34)) ? 3 : 0),
       money: (c: Ctx) => (canFor('money')(c) && Object.values(c.w.outfits).some((o) => !o.dissolved && o.id !== mine(c.w)?.id) ? 2 : 0),
       body: ({ w }: Ctx) => (everybody(w).some((p) => strolls(w, p)) ? 1.5 : 0),
-      goat: (c: Ctx) => (canFor('goat')(c) ? 5 : 0),
+      goat: (c: Ctx) => (canFor('goat')(c) ? 2.5 : 0),
     }),
     pal: new Close(NEAR, { sex: 'm', age: [21, 64], never: [outranks, atOdds], also: (p, { w }, so) => lends(w, p) && (INTO[String(so.boot)]?.(w, p) ?? true) }),
     judge: new PersonPart({ optional: true, sex: 'm', age: [30, 95], also: (p, { w }, so) => so.boot === 'judge' && sits(w, p) && other(w, p, so) }),
