@@ -148,6 +148,8 @@ export interface Board {
   nerve: Record<number, number>;         // our own men, when they are near breaking
   stake: Record<number, number>;         // who wants the war (above 0) or the peace
   hired?: { ours?: number; theirs?: number };
+  /** How many of our books they have had in this war. */
+  lists?: number;
   bait?: boolean; host?: number; watched: number;
   pace: 'all' | 'big' | 'none';
   weeks?: { ours: number; theirs: number };
@@ -287,6 +289,10 @@ export interface V2 {
   /** Where he stands: men he sends, the man above him, the line he holds, and the day he loses it all (high/). */
   high?: HighV2;
   taught: Record<string, number>;
+  /** The day a kind of plain letter last came, for the ones that need a rest in between (`rested`). */
+  rests?: Record<string, number>;
+  /** Captains who have offered men for his door, over which war, and what he said. */
+  doors?: Record<number, { d: number; war: number; how: 'yes' | 'mix' | 'no' }>;
   /** Letters v2 holds back so that no two big things open at once. */
   big?: number;
   start: string;
