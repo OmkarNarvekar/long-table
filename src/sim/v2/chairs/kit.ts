@@ -59,3 +59,5 @@ export const what = (w: World, p: { hood?: number; seat?: number }) => { const s
 export const mineIn = (w: World, p: Pact) => { const o = mine(w); return !!o && (p.a === o.id || p.b === o.id); };
 export const isBossOf = (w: World, id: number): Outfit | undefined => { const p = P(w, id), o = p && p.outfitId !== null ? w.outfits[p.outfitId] : undefined; return o && o.boss === id && isPower(w, o) ? o : undefined; };
 export const chance = (n: number) => lim(n, 0.03, 0.94);
+/** How the last one that he was given by this man went. It's remembered for as long as anybody would. */
+export function went(w: World, from: number, how: NonNullable<CityV2['runs']>[number]['how']) { const r = (city(w).runs ??= {}); r[from] = { d: w.day, how }; for (const k of Object.keys(r)) if (w.day - r[Number(k)].d > 3650) delete r[Number(k)]; }

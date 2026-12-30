@@ -14,7 +14,7 @@ import { DESKS, DESK_KEYS, type DeskKey } from './data/desks';
 import { SCHEMES } from './data/schemes';
 import { onProbation } from './affiliates';
 import { deskMonthly, deskOf, deskView, holder } from './desks';
-import { acts, era, free, hands, has, isAlive, lean, leads, lim, loyalty, me, members, mine, note, offers, officeOf, orgOf, orgs, P, raise, skill, teach, tell, v2, venuesOf, yearOf, $, type Ctx, type Outfit, type Part, type Person, type World, type Z } from './kit';
+import { acts, anew, another, era, free, hands, has, isAlive, lean, leads, lim, loyalty, me, members, mine, note, offers, officeOf, orgOf, orgs, P, raise, skill, teach, tell, v2, venuesOf, yearOf, $, type Ctx, type Outfit, type Part, type Person, type World, type Z } from './kit';
 
 export const consOf = (w: World, o: Outfit): Person | undefined => members(w, o).find((p) => p.rank === 'consigliere');
 export const underOf = (w: World, o: Outfit): Person | undefined => members(w, o).find((p) => p.rank === 'underboss');
@@ -91,7 +91,8 @@ function callVote(c: Ctx, o: Outfit) {
 function endVote(c: Ctx, o: Outfit) {
   const { w } = c, f = officeOf(w, o), t = tally(w, o), top = t[0], back = f.vote?.back; f.vote = undefined; if (!top) return;
   seat(w, o, w.people[top.id], 'vote');
-  if (mine(w) === o) tell(c, top.id === w.player.charId ? 'They picked you' : 'There is a new Pencil', top.id === w.player.charId ? `${top.votes} of them put their hands up. Somebody has given you a pencil with a ribbon on it. The Upstairs is yours: the desks, the matters, and the money that everybody is sure is short.` : `${nm(w.people[top.id])}, by ${top.votes} to ${t[1]?.votes ?? 0}. ${He(w.people[top.id])} has moved the desk nearer the window already.${back !== undefined && back !== top.id ? ' You had put your hand up for the other one, and everybody saw.' : ''}`);
+  const p = w.people[top.id], less = t[1]?.votes ?? 0;
+  if (mine(w) === o) tell(c, top.id === w.player.charId ? 'They picked you' : anew(c, 'v2:pencil:title', ['There is a new Pencil', 'They have had the vote']), top.id === w.player.charId ? `${top.votes} of them put their hands up. Somebody has given you a pencil with a ribbon on it. The Upstairs is yours: the desks, the matters, and the money that everybody is sure is short.` : `${another(c, 'v2:pencil', [`${nm(p)}, by ${top.votes} to ${less}. ${He(p)} has moved the desk nearer the window already.`, `It's ${nm(p)}, by ${top.votes} to ${less}. ${He(p)} asked for the keys and for a better lamp, in that order.`, `They counted twice, because ${nm(p)} asked them to. It was ${top.votes} to ${less} both times, and ${he(p)} has the desk.`, `${nm(p)} got it, ${top.votes} to ${less}. ${He(p)} has thrown out all the short pencils.`])}${back !== undefined && back !== top.id ? ` ${another(c, 'v2:pencil:back', ['You had put your hand up for the other one, and everybody saw.', `You had backed the other one, and ${nm(p)} has been very polite to you about it.`])}` : ''}`);
 }
 export function seat(w: World, o: Outfit, p: Person, how: 'vote' | 'named') { const f = officeOf(w, o); if (!f.up[p.id]) goUp(w, o, p); f.pencil = p.id; f.pencilHow = how; f.pencilSince = w.day; bumpGen(w); }
 
@@ -120,7 +121,8 @@ function monthly(c: Ctx) {
 function audit(c: Ctx, o: Outfit) {
   const { w, rng } = c, f = officeOf(w, o), p = pencilOf(w, o); if (!p) return; f.audit = w.day;
   const bad = has(p, 'greedy') || has(p, 'gambler') ? rng.chance(0.7) : rng.chance(0.15);
-  if (mine(w) === o) tell(c, 'The men have asked to see the books', bad ? `Four capos and a schoolteacher went through them, and the schoolteacher found it: ${$(era(w, 900))} since the spring, a little at a time. ${nm(p)} said that ${he(p)} had meant to say. There will be a vote for a new Pencil, and this time they want somebody from the street.` : `Four capos and a schoolteacher went through them. It came out right to the dollar. ${nm(p)} did not say anything, and has been not saying anything ever since, quite loudly.`);
+  const sum = $(era(w, 900));
+  if (mine(w) === o) tell(c, anew(c, 'v2:audit:title', ['The men have asked to see the books', 'Somebody wanted the sums gone over']), bad ? another(c, 'v2:audit:bad', [`Four capos and a schoolteacher went through them, and the schoolteacher found it: ${sum} since the spring, a little at a time. ${nm(p)} said that ${he(p)} had meant to say. There will be a vote for a new Pencil, and this time they want somebody from the street.`, `They sat up two nights with the books and a pot of coffee, and at four in the morning somebody said, "Here." It was ${sum}, in small amounts. ${nm(p)} has gone home to look for it. There'll be another vote, and nobody from upstairs is to stand.`]) : another(c, 'v2:audit:good', [`Four capos and a schoolteacher went through them. It came out right to the dollar. ${nm(p)} did not say anything, and has been not saying anything ever since, quite loudly.`, `They went down every page with a ruler, and it turned out that the outfit owed ${nm(p)} two dollars. ${He(p)} has asked for it.`]));
   if (bad) { p.standing = Math.max(0, p.standing - 14); f.pencil = undefined; o.cash += era(w, 500); } else p.standing = Math.min(100, p.standing + 4);
 }
 /** Whoever wants a chair upstairs the most, while there is one, and how likely he is to do something about it in a month. */

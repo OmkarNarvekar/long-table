@@ -14,7 +14,7 @@ import { TIER_LIST, TIERS } from './data/tiers';
 import { money, nameOf, purse, regardOf } from './regard';
 import { HABITS, kindFor } from './data/kinds';
 import type { Org, Tier } from './types';
-import { anew, boss, cap, cred, hands, has, isAlive, known, leads, lim, makeOrg, me, members, mine, nid, note, noise, orgOf, orgs, skill, tell, v2, venuesOf, type Ctx, type Outfit, type Part, type Person, type World } from './kit';
+import { anew, another, boss, cap, cred, hands, has, isAlive, known, leads, lim, makeOrg, me, members, mine, nid, note, noise, orgOf, orgs, skill, tell, v2, venuesOf, type Ctx, type Outfit, type Part, type Person, type World } from './kit';
 
 const fill = (w: World, s: string, hood: number, lead?: Person) => s.replace('{s}', (HOODS[hood]?.streets[0] ?? 'Corner').replace(/^the /, '').replace(/^./, (x) => x.toUpperCase())).replace('{h}', w.hoods[hood]?.name.replace(/^The /, '') ?? '').replace('{l}', lead?.last ?? 'Corner').replace('{n}', lead?.first ?? 'Somebody');
 const taken = (w: World, name: string) => allOutfits(w).some((o) => o.name.toLowerCase() === name.toLowerCase());
@@ -91,13 +91,13 @@ export function setTier(c: Ctx, o: Outfit, tier: Tier) {
   if (!org.named && was >= 3 && tier === 2) { const n = outfitName(o, b); if (!taken(w, n)) o.name = n; }
   if (tier === 1) v2(w).deals = v2(w).deals.filter((d) => d.gang !== o.id);
   seats(c, o); assignCrews(c, o);
-  const up = tier < was, T = TIERS[tier], hood = w.hoods[org.hood]?.name ?? 'the city';
+  const up = tier < was, T = TIERS[tier], hood = w.hoods[org.hood]?.name ?? 'the city', many = o.name.endsWith('s'), are = `${cap(o.name)} ${many ? 'are' : 'is'}`;
   note(w, up
-    ? tier === 3 ? `${cap(o.name)} have a name now, and a door in ${hood} that people knock at. ${b ? `${nm(b)} is ${age(w, b)}.` : ''}` : tier === 2 ? `Nobody calls them boys any more. ${cap(o.name)} has ${members(w, o).length} men in ${hood}, and captains to shout at them.` : `There's one more chair at the long table. The old outfits have stopped asking who ${b ? nm(b) : 'he'} is, and started asking what ${b ? he(b) : 'he'} wants.`
-    : `${cap(o.name)} isn't what it was. ${tier === 4 ? 'There are a few of them left, on a step.' : `They count it as ${T.label} now, and return its calls on Thursdays.`}`, [b], up ? 3 : 2, tier <= 2 || was <= 2, up ? `${cap(o.name)} ${tier === 1 ? 'at the table' : 'on the way up'}` : undefined);
+    ? tier === 3 ? `${cap(o.name)} have a name now, and a door in ${hood} that people knock at. ${b ? `${nm(b)} is ${age(w, b)}.` : ''}` : tier === 2 ? `Nobody calls them boys any more. ${cap(o.name)} have ${members(w, o).length} men in ${hood}, and captains to shout at them.` : `There's one more chair at the long table. The old outfits have stopped asking who ${b ? nm(b) : 'he'} is, and started asking what ${b ? he(b) : 'he'} wants.`
+    : `${are}n't what ${many ? 'they were' : 'it was'}. ${tier === 4 ? 'There are a few of them left, on a step.' : `They count ${many ? 'them' : 'it'} as ${T.label} now, and return ${many ? 'their' : 'its'} calls on Thursdays.`}`, [b], up ? 3 : 2, tier <= 2 || was <= 2, up ? `${cap(o.name)} ${tier === 1 ? 'at the table' : 'on the way up'}` : undefined);
   if (hands(w, o)) tell(c, up ? (tier === 3 ? 'You are a gang' : tier === 2 ? 'You are an outfit' : 'A chair at the long table') : 'Smaller', up
-    ? { 3: `It happened without anybody saying so. The baker asked you to have a word with a man about his bill, and he called you mister. ${cap(o.name)} is a street gang now. You can sit somebody at your elbow, and your own men will want a say in who counts the money.`, 2: `A man you had never met got off his stool for you. ${cap(o.name)} is a street outfit: captains, a small Upstairs, and people in the big outfits who've begun to spell your name right.`, 1: `They sent a car. There were seven of them round a table and one empty chair, and nobody explained the chair. ${cap(o.name)} is one of the big outfits of New Harrow.`, 4: '' }[tier]
-    : `The street has noticed before you did. ${cap(o.name)} is ${T.label} again, as far as anybody is concerned. Names have come back from worse.`);
+    ? { 3: `It happened without anybody saying so. The baker asked you to have a word with a man about his bill, and he called you mister. ${are} a street gang now. You can sit somebody at your elbow, and your own men will want a say in who counts the money.`, 2: `A man you had never met got off his stool for you. ${are} a street outfit: captains, a small Upstairs, and people in the big outfits who've begun to spell your name right.`, 1: `They sent a car. There were seven of them round a table and one empty chair, and nobody explained the chair. ${are} one of the big outfits of New Harrow.`, 4: '' }[tier]
+    : another(c, 'v2:smaller', [`The street has noticed before you did. ${are} ${T.label} again, as far as anybody is concerned. Names have come back from worse.`, `A man who used to cross the road to say good morning stayed on his own side today. ${are} ${T.label} now, and everybody had been told but you.`, `They've stopped keeping a table for you, and it wasn't done rudely. ${are} ${T.label}, as people count these things.`]));
 }
 /** What it did in its first years decides what kind of outfit it is: the four early choices, or its people's way of doing things. */
 function ownKind(w: World, o: Outfit, org: Org) {
@@ -215,7 +215,10 @@ function adopt(c: Ctx) {
     org.kind = from.kind; org.lean = from.lean; org.policy = from.policy; org.code = from.code; org.presence = Math.max(org.presence, from.presence * 0.6);
     // a capo's gangs were always his more than the family's: most of them walk with him
     const with1 = v2(w).deals.filter((d) => d.to === old.id && d.capo !== undefined && w.people[d.capo]?.outfitId === o.id); for (const d of with1) if (d.leash > 34) d.to = o.id; else d.capo = undefined;
-    if (mine(w) === old || mine(w) === o) tell(c, `They are calling it ${o.name}`, `${members(w, o).length} men walked out, and ${venuesOf(w, o).length} doors went with them. That makes it ${T_OF(org.tier)}, as the street counts these things.${with1.length ? ` ${with1.length === 1 ? 'A gang that used to pay' : `${with1.length} of the gangs that used to pay`} ${old.name} ${with1.length === 1 ? 'has' : 'have'} gone with them.` : ''} ${org.tier >= 2 ? 'He will be looking for friends this week, and he isn\'t the only one looking.' : 'It\'s a chair at the big table that somebody has made for himself, out of yours.'}`);
+    if (mine(w) === old || mine(w) === o) {
+      const n = members(w, o).length, m = venuesOf(w, o).length, went = with1.length ? ` ${with1.length === 1 ? 'A gang that used to pay' : `${with1.length} of the gangs that used to pay`} ${old.name} ${with1.length === 1 ? 'has' : 'have'} gone with them.` : '';
+      tell(c, `They are calling it ${o.name}`, `${another(c, 'v2:split', [`${n} men walked out, and ${m} doors went with them. That makes it ${T_OF(org.tier)}, as the street counts these things.`, `There are ${n} fewer men than there were, and ${m} fewer keys on the board. What they've made of it is ${T_OF(org.tier)}, going by the size of it.`])}${went} ${org.tier >= 2 ? anew(c, 'v2:split:end', ['Whoever leads it will be looking for friends this week, and won\'t be the only one looking.', 'They\'ve taken a room with a telephone, and it hasn\'t stopped ringing.']) : 'It\'s a chair at the big table that somebody has made for himself, out of yours.'}`);
+    }
   }
   for (const id of Object.keys(v2(w).orgs)) { const o = w.outfits[Number(id)]; if (!o || o.dissolved) { delete v2(w).orgs[Number(id)]; delete v2(w).offices[Number(id)]; } }
 }

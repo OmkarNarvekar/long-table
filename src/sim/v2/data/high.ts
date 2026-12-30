@@ -11,9 +11,9 @@ export const PIECE = '{n} kept {v} of it, for carrying the words.';
 export const TAKEN = ['They\'ve got {n}, and they\'ve put {him} in the room with the good chair. {he} knows who sent {him}.', '{n} was taken. They gave {him} coffee, and asked {him} whose idea it was.', '{n} is in a room at the precinct with two men and one lamp, and they aren\'t in a hurry.'];
 export const QUIET = ['{n} has been asked again, and talked about pigeons for an hour.', '{n} asked for a priest, and told him nothing either.', 'They\'ve offered {n} a cigarette and a shorter sentence. {he} took the cigarette.', '{n} says that {he} thought of it all by {himself}. The detective wrote it down and drew a cow next to it.'];
 export const TALKED = ['{n} has said a name. It was {m}\'s.', '{n} held out until they let {him} telephone home. Then {he} told them about {m}.', '{n} has written it all out in pencil, with {m} in it, and has spelt it right.'];
-export const GONE_AWAY = '{n} gave them a name in the end. They went round, and {m} had gone, and the neighbour had the cat.';
-export const YOU = '{n} has told them that it was you. They\'ve written your name on a clean page, and underlined it.';
-export const STOOD_UP = '{n} never said your name. They\'ve stopped asking. {he} has asked for nothing, and everybody has noticed that as well.';
+export const GONE_AWAY = ['{n} gave them a name in the end. They went round, and {m} had gone, and the neighbour had the cat.', '{n} said {m}, and six of them went round. The bed was made, and there was a note under the mat for the landlord.', '{n} told them about {m}. They\'ve been to three addresses, and at all three {m} had paid up and left.'];
+export const YOU = ['{n} has told them that it was you. They\'ve written your name on a clean page, and underlined it.', '{n} asked for a glass of water, and then said your name. They gave {him} the water.', 'It took {n} nine minutes, once {he} had begun. You\'re at the top of the page, with a photograph pinned to it.'];
+export const STOOD_UP = ['{n} never said your name. They\'ve stopped asking. {he} has asked for nothing, and everybody has noticed that as well.', 'They asked {n} for the last time on Monday, and thanked {him} for coming in. {he} went home by way of your street, and didn\'t look up.', 'The detective has a new case and a cold. {n} had given him nothing to help with either.'];
 export const FAMILY = ['{n}\'s wife gets an envelope on Fridays now, and the boy has shoes. She\'ll tell {him} on Sunday.', 'Somebody has paid {n}\'s rent until the spring. The landlord was told not to say who, and has told everybody.'];
 export const LAWYER = 'A man in a very good coat has gone to sit next to {n}. Every time {he} opens {his} mouth, the man in the coat coughs.';
 export const SENT_OFF = '{n} has gone to see an uncle who keeps bees. If they get as far as {his} name, there\'ll be nobody behind it.';
@@ -38,8 +38,8 @@ export const ASKS: Record<AskKind, AskWords> = {
 export const YES = ['"Of course," you said. You were given a peach to take home.', 'You said that it would be done, and {n} went back to {his} soup.', 'You said yes, and {n} told you to eat something. You were on the stairs before you\'d worked out what it would take.', '{n} had already begun to talk to somebody else. You took it that you\'d said yes.'];
 export const SLOW = ['You said yes. You said it the way that you\'d say it to an aunt. Whether {n} noticed is another matter.', '"Leave it with me," you said, and {n} did, and so have you.', 'You wrote it down in front of {n}, very neatly, and put the paper in a coat that you don\'t wear.'];
 export const NO = ['You said no, and gave a reason, and it was a good one. {n} looked at you as if you\'d sat in the wrong chair.', '"No," you said. {n} has asked the man next to you to say it again, in case {he} had misheard.'];
-export const CAUGHT_SLOW = 'You\'d said yes, and hadn\'t lifted a finger, and somebody has told {n} so.';
-export const UNNOTICED = 'The day came and went. {n} was thinking about something else, and hasn\'t asked.';
+export const CAUGHT_SLOW = ['You\'d said yes, and hadn\'t lifted a finger, and somebody has told {n} so.', 'You\'d said yes to {n}, and done nothing at all, and it was remarked on how rested you looked.'];
+export const UNNOTICED = ['The day came and went. {n} was thinking about something else, and hasn\'t asked.', '{n} thanked you for seeing to it. You hadn\'t, and you said that it was nothing, which was true.'];
 
 export const QC = {
   in: ['You told {n} that there was some work that needn\'t be mentioned. {he} looked over {his} shoulder, and was delighted.', '{n} is one of the few now. {he} has stopped saying hello to you in the street, which is a good beginning.'],
@@ -61,7 +61,7 @@ export const MYLINES: Partial<Record<LineKey, { label: string; hint: string; tip
 export const VIEW: [number, string][] = [[24, 'Can\'t wait'], [8, 'Is for it'], [-8, 'Will do as he\'s told'], [-22, 'Will be slow about it'], [-999, 'Won\'t lift a finger']];
 export const BROUGHT = ['{n} came to you about {x}. {he} knows a door.', '{n} has found something of {x}\'s that isn\'t nailed down.', '{n} has been sitting outside one of {x}\'s places for a week with a newspaper, and has an idea.'];
 export const BROUGHT_ANY = ['{n} has heard about something, and thinks that you\'d like it.', '{n} has an idea, and has brought a drawing.'];
-export const LINE_DONE = ['{x} aren\'t what they were when you started. They\'ve stopped sending back the soup.', 'There was a time when people stood up for {x}. You went past yesterday, and there were empty chairs.'];
+export const LINE_DONE = ['{x} aren\'t what they were when you started. They\'ve stopped sending back the soup.', 'There was a time when people stood up for {x}. You went past yesterday, and there were empty chairs.', 'Somebody asked after {x} at a dinner, and nobody could think who\'d seen them last.'];
 export const TALKED_ROUND = ['You walked round the garden with {n} twice. By the second time it was {his} idea.', '{n} listened, and ate all the olives, and said that {he} hadn\'t looked at it in that way.'];
 export const NOT_ROUND = ['{n} heard you out. Then {he} told you what {his} father used to say about it, and {his} father was against it.', '{n} said that you were the boss. {he} said it four times.'];
 export const BOUGHT = '{n} put it in {his} inside pocket and found that {he} had been for it from the beginning.';

@@ -73,10 +73,15 @@ export const officeOf = (w: World, o: Outfit): Office => (v2(w).offices[o.id] ??
 export function pay(w: World, n: number, line: string) { const v = Math.round(n), p = me(w); p.wealth += v; (w.ledger ??= []).push({ day: w.day, line, amount: v }); }
 export function note(w: World, text: string, people: (Person | undefined)[] = [], weight = 2, pub = true, head?: string, kind = 'outfit') {
   const ps = people.filter((p): p is Person => !!p);
-  chron(w, { kind, head, text, people: ps.map((p) => p.id), houses: [...new Set(ps.map((p) => p.houseId))], weight, public: pub });
+  return chron(w, { kind, head, text, people: ps.map((p) => p.id), houses: [...new Set(ps.map((p) => p.houseId))], weight, public: pub });
 }
 /** A plain letter: something the player needs to hear, with nothing to decide. */
 export const tell = (c: Ctx, title: string, text: string) => { if (!c.w.player.auto) raise(c, 'v2_note', { title, text }); };
+/** Has a kind of news had its rest since it last came by letter? What isn't told is still on its page, and in the paper. */
+/** The same as `anew`, for lines that have the names in them already: it goes by which of them it is, since the words are never quite the same twice. */
+export const another = (c: Ctx, key: string, lines: readonly string[]): string => lines[anew(c, key, lines.map((_x, i) => i))];
+export const rested = (w: World, kind: string, days: number) => w.day - (v2(w).rests?.[kind] ?? -9999) >= days;
+export const rest = (w: World, kind: string) => { const r = (v2(w).rests ??= {}); r[kind] = w.day; const ks = Object.keys(r); if (ks.length > 90) for (const k of ks) if (w.day - r[k] > 1600) delete r[k]; };
 /** Two big things never open in the same week. Smaller news does not ask. */
 export function big(w: World, days = 9): boolean { const v = v2(w); if (!director.clear(w) || (v.big ?? 0) > w.day) return false; v.big = w.day + days; return true; }
 /** The first time the player meets a system, somebody in the story explains it, once. */

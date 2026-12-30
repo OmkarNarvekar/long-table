@@ -14,10 +14,10 @@ import { EFFECT, voices } from '../tables';
 import type { TableCall } from '../types';
 import { outfitAt, say, town } from '../town/kit';
 import { close } from '../town/promises';
-import { giveUp } from '../town/questions';
+import { atStake, giveUp } from '../town/questions';
 import { tell as story } from '../town/tales';
 import { myScore, score, small, take } from '../town/trades';
-import { anew, boss, era, isAlive, known, lim, loyalty, me, mine, noise, orgOf, P, pay, skill, v2, venuesOf, yearOf } from '../kit';
+import { anew, boss, era, isAlive, known, lim, loyalty, me, mine, noise, orgOf, P, pay, skill, v2, yearOf } from '../kit';
 import { asWritten, EVENT, Found, him, letters, Offer, Order, Reckoning, type Stage, Summons, them } from './kit';
 
 type K = keyof typeof CALLED_IN;
@@ -31,8 +31,7 @@ addWords({
   v2_street: (s) => s.w.hoods[Number(s.x.hood)].name,
   v2_taker: (s) => { const b = s.p('him'); return b ? nm(b) : 'Somebody'; },
   v2_thumb: (s) => (s.p('him')?.sex === 'f' ? 'her' : 'his'),
-  /** The place that goes with the street, if he gives it up. */
-  v2_place: (s) => { const o = mine(s.w), v = o && venuesOf(s.w, o).filter((x) => x.hood === Number(s.x.hood)).sort((x, y) => x.tier - y.tier)[0]; return v ? v.name : 'your place'; },
+  v2_place: (s) => { const u = mine(s.w); return (u && atStake(s.w, u, Number(s.x.hood))?.name) || 'the place'; },
   v2_calledin_title: (s) => say(anew(s.c, `v2:calledin:${String(s.x.k)}`, want(s).t), s.w, names(s, true)),
   v2_calledin: (s) => say(anew(s.c, `v2:calledin:s:${String(s.x.k)}`, asksIt(s)), s.w, names(s, true)),
   v2_calledin_yes: (s) => want(s).yes[0],
@@ -66,7 +65,7 @@ export const TOWN_LETTERS = [
     cast: { to: them(), him: new Found(({ w }, so) => boss(w, w.outfits[Number(so.to)])?.id, { optional: true }) },
     title: ['You\'ve lost a street', '{v2_street} doesn\'t pay you any more', 'They pay somebody else now', 'The street has gone over'],
     words: [
-      'Nobody in {v2_street} had an envelope for your man. They were very nice about it. {v2_taker} from {to} is standing in the road, looking at your place, and measuring it with {v2_thumb} thumb.',
+      ['men who answer to him', 'Nobody in {v2_street} had an envelope for your man. They were very nice about it. [him?{him.full}|Somebody] from {to} is standing in the road, looking at your place, and measuring it with [him?{him.his}|his] thumb.'],
       'The shops in {v2_street} drew matches to see who\'d come and tell you, and it was the chemist. He still had the match in his hand. They\'re going to pay {to}, he said, and nobody else, and {to} would like {v2_place} to go with it. He stood there for a while, in case you wanted to hit him.',
       'Somebody has been up and down {v2_street} with a box of small blue cards. There\'s one on every shop door, under the opening hours, and it means that they pay {to}. There isn\'t one on yours. {v2_taker} is standing in front of it with the last card, looking for a good place.',
       'What came back from {v2_street} this week was a plate of biscuits with a cloth over it. There was no money under the biscuits. They\'ve settled on {to}, all of them, and they\'re sorry, and they\'d like the plate back. {to} would like {v2_place}.',
@@ -74,6 +73,11 @@ export const TOWN_LETTERS = [
       'You walked down {v2_street} on your way home, and four people told you how well you were looking. The fifth one told you why. They\'ve all gone over to {to}. There\'s a man from {to} on the pavement outside {v2_place}, and he has brought his own padlock.',
       'The boy that you send round {v2_street} was back in ten minutes. They pay {to} now, and every one of them had told him so in the same words, as if they\'d practised. The last one gave him a note for you. It has the address of {v2_place} on it, and a day.',
       [(s) => yearOf(s.w.day) >= 2012, 'The shopkeepers of {v2_street} have a group on their telephones, to warn each other about thieves, and somebody once put you in it by mistake. By a quarter to ten they\'d all voted. It\'s {to}, by eleven thumbs to two. Somebody has asked what happens to {v2_place}.'],
+      'There was nothing for you in {v2_street} on Friday but a bag of plums, and the plums were by way of an apology. {to} have asked, through a cousin, for the keys of {v2_place}. They\'d like them by Monday, because of a delivery.',
+      'Two men from {to} are in {v2_place} with a tape measure. {v2_street} pays them now, and they seem to think that the place goes with the street. The boy who sweeps up was asked to hold the end of the tape, and he held it.',
+      'They had a meeting in {v2_street}, and you heard about it from the man who\'d put out the chairs. It\'s {to} who get paid from now on. That leaves {v2_place} in the middle of somebody else\'s street, and [him?{him.full} has|they\'ve] asked what you mean to do about it.',
+      'It was the baker in {v2_street} who said so, since nobody else would. He doesn\'t pay you any more, and nor does anybody. Then he said that {to} had been in to look at {v2_place}, and had asked if the lamps go with it.',
+      '[him?{him.full}|Somebody] from {to} sat down at your table without being asked, and moved your cup to one side. Every shop in {v2_street} has gone over to them. What they\'d like now is {v2_place}. You were told twice that there\'s no hurry.',
     ],
     gone: 'By then there was nobody left to give an answer to.',
     auto: 'give',

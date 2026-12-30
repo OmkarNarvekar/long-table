@@ -4,20 +4,20 @@
 import { pickVictim } from '../../jobs';
 import { addOutfitHeat } from '../../law';
 import { sitDown } from '../../ops';
-import { fillSeat, holderOf, payFor, seatOpen, seatsOf, touchHolds, vacate } from '../../seats';
+import { holderOf, payFor, seatOpen, seatsOf, touchHolds, vacate } from '../../seats';
 import { addHeat, moveSentiment, releaseVenue } from '../../street';
 import { nm } from '../../text';
 import type { Job, Seat, SeatKind } from '../../types';
 import { age, ensureIndex, remember } from '../../world';
 import { patronOf } from '../affiliates';
 import { grudge, hurt, powers, strength } from '../chairs/kit';
-import { AGAIN, GOING, QUESTIONS } from '../data/town';
+import { AGAIN, GOING, OURS, QUESTIONS, SETTLED, STOOD, type Dated } from '../data/town';
 import { moveGood } from '../day/kit';
 import { opening } from '../../paper';
 import type { Face, Question, QuestionKey, Side } from '../types';
-import { anew, boss, cap, free, hands, has, isAlive, known, lim, loyalty, me, mine, nid, noise, note, orgOf, orgs, P, raise, teach, tell, v2, venuesOf, yearOf, type Ctx, type Outfit, type Person, type World } from '../kit';
+import { anew, boss, cap, free, hands, has, isAlive, known, lim, loyalty, me, mine, nid, noise, note, orgOf, orgs, P, raise, rest, rested, teach, tell, v2, venuesOf, yearOf, type Ctx, type Outfit, type Person, type World } from '../kit';
 import { settlePledges } from './promises';
-import { fallUnder } from './offices';
+import { fallUnder, nextIn } from './offices';
 import { about, isHome, namesOf, near, outfitAt, say, seatAt, town, usId, voiceOf, work, type Names } from './kit';
 
 export const questionAt = (w: World, id: number): Question | undefined => town(w).questions.find((q) => q.id === id);
@@ -71,6 +71,8 @@ const inHood = (w: World, h: number) => orgs(w).filter((o) => isAlive(boss(w, o)
 // ------------------------------------------------------------------ how each one begins
 
 type Maker = (c: Ctx, hood: number) => Draft | undefined;
+/** A street that two of them have had out stays as it is between those two for a couple of years. */
+const HAD_OUT = 700, streetOf = (hood: number, a: Outfit, b: Outfit) => `st:${hood}:${Math.min(a.id, b.id)}:${Math.max(a.id, b.id)}`;
 const seatQ = (kind: SeatKind, k: QuestionKey): Maker => (c, hood) => {
   const { w, rng } = c, s = at(w, kind, hood), n = s && holderOf(w, s); if (!s || !n) return undefined;
   const q: Draft = { k, hood, seat: s.id, n: n.id, ps: [] }; shops(c, q, hood, 3); official(c, q, kind === 'ward' ? 'priest' : 'ward', hood); official(c, q, kind === 'ward' ? 'captain' : 'commissioner', hood);
@@ -78,8 +80,7 @@ const seatQ = (kind: SeatKind, k: QuestionKey): Maker => (c, hood) => {
 };
 export const MAKERS: Record<QuestionKey, Maker> = {
   street: (c, hood) => {
-    if ((c.w.player.cool?.[`street:${hood}`] ?? 0) > c.w.day) return undefined;   // his own street has only just been settled
-    const { w, rng } = c, us = mine(w), all = inHood(w, hood), here = us && all.includes(us) ? [us, ...all.filter((o) => o !== us)] : all, a = here[0], b = rng.pick(here.slice(1).filter((o) => patronOf(w, o) !== a && patronOf(w, a) !== o)); if (!a || !b) return undefined;
+    const { w, rng } = c, us = mine(w), all = inHood(w, hood), here = us && all.includes(us) ? [us, ...all.filter((o) => o !== us)] : all, a = here[0], b = rng.pick(here.slice(1).filter((o) => patronOf(w, o) !== a && patronOf(w, a) !== o && rested(w, streetOf(hood, a, o), HAD_OUT))); if (!a || !b) return undefined;
     const q: Draft = { k: 'street', hood, a: a.id, b: b.id, ps: [] }; party(c, q, a, 100, 'It would be his.'); party(c, q, b, -100, 'It would be his.'); shops(c, q, hood, 4); official(c, q, 'ward', hood); official(c, q, 'captain', hood, 11); return q;
   },
   ward: seatQ('ward', 'ward'), captain: seatQ('captain', 'captain'),
@@ -224,18 +225,22 @@ function votes(w: World, q: Question) {
 // ------------------------------------------------------------------ the day itself
 
 const sore = (a: Outfit | undefined, b: Outfit | undefined, n: number) => { if (a && b && a !== b) hurt(a, b, n); };
+/** The place that goes with a street, if whoever has it loses the street. */
+export const atStake = (w: World, o: Outfit, hood: number) => venuesOf(w, o).filter((x) => x.hood === hood).sort((x, y) => x.tier - y.tier)[0];
 /** The loser on a street gives up a place to the winner. */
 export function giveUp(c: Ctx, from: Outfit, to: Outfit, hood: number): string {
-  const { w } = c, v = venuesOf(w, from).filter((x) => x.hood === hood).sort((x, y) => x.tier - y.tier)[0]; moveSentiment(w, hood, to.id, 6, 2); if (!v) return '';
-  releaseVenue(w, v); v.owner = to.id; v.manager = to.boss; v.since = w.day; return ` ${cap(v.name)} is ${mine(w) === to ? 'yours' : `${to.name}'s`} now.`;
+  const { w } = c, v = atStake(w, from, hood); moveSentiment(w, hood, to.id, 6, 2); if (!v) return '';
+  releaseVenue(w, v); v.owner = to.id; v.manager = to.boss; v.since = w.day; return ` ${cap(v.name)} is ${mine(w) === to ? 'yours' : `${to.name}${to.name.endsWith('s') ? '\'' : '\'s'}`} now.`;
 }
 type Then = (c: Ctx, q: Question, yes: boolean, x: { a?: Outfit; b?: Outfit; n?: Person; s?: Seat }) => string;
-const turnOut = (c: Ctx, s: Seat, how: string, honest?: boolean) => { const was = P(c.w, s.holder); vacate(c, s, how); const p = fillSeat(c, s, 'appointed', true, undefined, honest); if (was) fallUnder(c, s, was); return ` ${nm(p)} has it now.`; };
+const turnOut = (c: Ctx, s: Seat, how: string, what: string, honest?: boolean) => { const was = P(c.w, s.holder); vacate(c, s, how); const p = nextIn(c, s, was, honest); if (was) fallUnder(c, s, was); return ` ${nm(p)} has the ${what} now.`; };
+/** A street that he has lost himself, with a place of his in it, comes with somebody at the door (`v2_told_off`), and not as a note as well. */
+const toldOff = (w: World, q: Question, lose: Outfit | undefined) => q.k === 'street' && q.hood !== undefined && hands(w, lose) && !!atStake(w, lose!, q.hood);
 const THEN: Record<QuestionKey, Then> = {
-  street: (c, q, yes, { a, b }) => { const { w } = c, win = yes ? a : b, lose = yes ? b : a; if (!win || !lose || q.hood === undefined) return ''; sore(lose, win, 14); if (hands(w, lose) || hands(w, win)) (w.player.cool ??= {})[`street:${q.hood}`] = w.day + 240; if (hands(w, lose)) { if (venuesOf(w, lose).some((v) => v.hood === q.hood)) raise(c, 'v2_told_off', { to: win.id, hood: q.hood }); return ''; } return giveUp(c, lose, win, q.hood); },
-  ward: (c, _q, yes, { s, n }) => (yes || !s || s.holder !== n?.id ? '' : turnOut(c, s, 'removed')),
-  captain: (c, _q, yes, { s, n }) => (!yes || !s || s.holder !== n?.id ? '' : turnOut(c, s, 'removed', c.rng.chance(0.45))),
-  strike: (c, q, yes, { s, n }) => { const { w } = c; if (yes) { if (n) for (const x of q.ps) if (x.n > 50 && x.o === undefined) remember(w, x.who, n.id, { kind: 'esteem', act: 'v2_my_side', w: 6 }); return ''; } if (q.hood !== undefined) moveSentiment(w, q.hood, usId(w), q.said === 1 ? 3 : 0, 0); return s && s.holder === n?.id ? turnOut(c, s, 'removed') : ''; },
+  street: (c, q, yes, { a, b }) => { const { w } = c, win = yes ? a : b, lose = yes ? b : a; if (!win || !lose || q.hood === undefined) return ''; rest(w, streetOf(q.hood, win, lose)); sore(lose, win, 14); if (hands(w, lose)) { if (toldOff(w, q, lose)) raise(c, 'v2_told_off', { to: win.id, hood: q.hood }); return ''; } return giveUp(c, lose, win, q.hood); },
+  ward: (c, _q, yes, { s, n }) => (yes || !s || s.holder !== n?.id ? '' : turnOut(c, s, 'removed', 'ward')),
+  captain: (c, _q, yes, { s, n }) => (!yes || !s || s.holder !== n?.id ? '' : turnOut(c, s, 'removed', 'precinct', c.rng.chance(0.45))),
+  strike: (c, q, yes, { s, n }) => { const { w } = c; if (yes) { if (n) for (const x of q.ps) if (x.n > 50 && x.o === undefined) remember(w, x.who, n.id, { kind: 'esteem', act: 'v2_my_side', w: 6 }); return ''; } if (q.hood !== undefined) moveSentiment(w, q.hood, usId(w), q.said === 1 ? 3 : 0, 0); return s && s.holder === n?.id ? turnOut(c, s, 'removed', 'union') : ''; },
   parish: (c, q, yes) => { const v = c.w.venues.find((x) => x.id === q.venue); if (yes && v) v.closedUntil = Math.max(v.closedUntil ?? 0, c.w.day + 110); return ''; },
   block: (c, q, yes) => { const { w } = c, h = q.hood; if (h === undefined) return ''; if (yes) { w.hoods[h].wealth = Math.min(5, w.hoods[h].wealth + 1); w.hoods[h].pop = Math.round(w.hoods[h].pop * 0.94); if (q.said === 1) moveGood(w, h, -14); } else if (q.said === -1) moveGood(w, h, 16); return ''; },
   election: () => '',
@@ -245,24 +250,33 @@ const THEN: Record<QuestionKey, Then> = {
   peace: (c, q, yes) => { const war = c.w.wars.find((x) => x.id === q.war); if (yes && war && !war.ended) { const t = sitDown(c, war); return t && war.ended ? ` ${cap(t).replace(/, (?=[^,]*$)/, ' and ').replace(/\.?$/, '.')}` : ''; } return ''; },
   bars: (c, q, yes) => { const { w } = c; if (q.hood === undefined) return ''; addHeat(w, q.hood, yes ? -15 : 32); if (!yes) for (const v of w.venues.filter((x) => x.hood === q.hood && x.owner !== undefined)) v.heat = Math.min(100, v.heat + 16); return ''; },
 };
-/** What the paper calls it. When the first thing it says is about somebody by name, that will do; "It held." and "They came at ten" want the
+/** What the paper calls it. When it begins with somebody's name, that will do; "It held." and "Fourteen wives stood in the doorway" want the
  *  question put before them. */
 function headFor(w: World, q: Question, x: Names, text: string, yes: boolean): string | undefined {
   const d = QUESTIONS[q.k], first = opening(text).toLowerCase();
-  if (!/^(it|they|he|she|there) /.test(first) && [x.a?.name, x.b?.name, x.n && nm(x.n), x.m && nm(x.m), x.v, x.h !== undefined && w.hoods[x.h].name].some((s) => s && first.includes(s.toLowerCase()))) return undefined;
+  if ([x.a?.name, x.b?.name, x.n && nm(x.n), x.m && nm(x.m), x.v, x.h !== undefined && w.hoods[x.h].name].some((s) => s && first.startsWith(s.toLowerCase()))) return undefined;
   // ("Do they go after the Rossis? He goes after them" would have everybody asking who)
   const answer = d.label.includes('{n}') ? yes ? d.yes : d.no : (yes ? d.yes : d.no).replace(/^He\b/, '{n}');
   return say(`${x.h === undefined || d.label.includes('{h}') ? d.label : `{h}: ${d.label.charAt(0).toLowerCase()}${d.label.slice(1)}`}? ${answer}`, w, x);
 }
+/** Does it change something for him or for his people? They're one of the two sides, or pay the one that it's about, or have a room that's raided. */
+const touches = (w: World, q: Question, s: Seat | undefined, yes: boolean) => { const us = mine(w); return !!us && (q.a === us.id || q.b === us.id || s?.payroll[us.id] !== undefined || (q.k === 'bars' && !yes && venuesOf(w, us).some((v) => v.hood === q.hood))); };
+/** What else is settled in his own streets comes by letter once in so many days. The rest of it is in the paper, and on The Talk. */
+const STREET_NEWS = 90;
+const lines = (w: World, ls: Dated[]) => ls.flatMap((l) => (typeof l === 'string' ? [l] : yearOf(w.day) >= l[0] && yearOf(w.day) <= l[1] ? [l[2]] : []));
 export function settle(c: Ctx, q: Question, forced?: boolean) {
-  const { w, rng } = c, t = town(w), x = namesOf(w, q), s = seatAt(w, q.seat); t.questions = t.questions.filter((y) => y !== q); for (const f of Object.values(work(w).faces)) if (f.q?.id === q.id) f.q = undefined;
+  const { w, rng } = c, t = town(w), x = namesOf(w, q), s = seatAt(w, q.seat), us = mine(w); t.questions = t.questions.filter((y) => y !== q); for (const f of Object.values(work(w).faces)) if (f.q?.id === q.id) f.q = undefined;
   const e = q.ev !== undefined ? (w.elections ?? []).find((y) => y.id === q.ev) : undefined; for (const p of q.ps) if (p.two && !p.caught) p.n = rng.chance(0.5) ? 60 : -60;
-  const n = tally(w, q), yes = e ? e.winner === q.n : forced ?? n > 0, side: 1 | -1 = yes ? 1 : -1, d = QUESTIONS[q.k], extra = THEN[q.k](c, q, yes, { a: x.a, b: x.b, n: x.n, s });
-  const text = `${say(anew(c, `v2:q:${q.k}:${yes ? 1 : 0}`, yes ? [d.did[0], ...AGAIN[q.k].yes] : [d.did[1], ...AGAIN[q.k].no]), w, x)}${extra}`; t.done.push({ d: w.day, k: q.k, t: text, yes, mine: q.said }); if (t.done.length > 40) t.done.shift();
-  const own = settlePledges(c, q, side), us = mine(w), told = [text];
-  if (q.said) { known(w, us, q.said === side ? 1.5 : 0.5, q.said === side ? 1.5 : 0); told.push(q.said === side ? Math.abs(q.hand ?? 0) > 8 ? 'You were on the right side of it, and there are people who know what you did about it.' : 'You were on the right side of it.' : 'You were on the wrong side of it. People will remember where you stood, and some of them will like you for it.'); for (const p of alive(w, q)) if (Math.abs(p.n) > 45 && !p.hidden) remember(w, p.who, me(w).id, p.n * q.said > 0 ? { kind: 'esteem', act: 'v2_my_side', w: 6 } : { kind: 'slight', act: 'v2_other_side', w: 4 }); }
-  told.push(...own); const seen = q.said || Math.abs(q.hand ?? 0) > 5 || own.length > 0 || (q.hood !== undefined && isHome(w, q.hood)) || (us && (q.a === us.id || q.b === us.id));
-  if (seen) tell(c, anew(c, 'v2:settled', ['That\'s settled', 'They\'ve made up their minds', 'The day came']), told.join('\n\n')); note(w, text, [x.n, x.m], q.hood === undefined ? 3 : 2, true, headFor(w, q, x, text, yes), 'politics');
+  const n = tally(w, q), yes = e ? e.winner === q.n : forced ?? n > 0, side: 1 | -1 = yes ? 1 : -1, key = yes ? 'yes' : 'no', d = QUESTIONS[q.k], his = touches(w, q, s, yes), off = toldOff(w, q, yes ? x.b : x.a);
+  const extra = THEN[q.k](c, q, yes, { a: x.a, b: x.b, n: x.n, s }), own = settlePledges(c, q, side), did = q.said || Math.abs(q.hand ?? 0) > 5 || own.length > 0;
+  const news = !did && !his && q.hood !== undefined && isHome(w, q.hood) && rested(w, 'street', STREET_NEWS), seen = did || (his && !off) || news; if (news) rest(w, 'street');
+  // (what only the paper has keeps its own count, or it would use up the words that he hasn't read)
+  const ours = us && (q.a === us.id || q.b === us.id) ? OURS[q.k] : undefined, text = `${say(anew(c, `v2:q:${seen ? '' : 'p:'}${q.k}:${ours ? 'us:' : ''}${key}`, ours ? ours[key] : [d.did[yes ? 0 : 1], ...lines(w, AGAIN[q.k][key])]), w, x)}${extra}`;
+  t.done.push({ d: w.day, k: q.k, t: text, yes, mine: q.said }); if (t.done.length > 40) t.done.shift();
+  const told = [text];
+  if (q.said) { known(w, us, q.said === side ? 1.5 : 0.5, q.said === side ? 1.5 : 0); const how = q.said !== side ? 'wrong' : Math.abs(q.hand ?? 0) > 8 ? 'pushed' : 'right'; told.push(anew(c, `v2:stood:${how}`, STOOD[how])); for (const p of alive(w, q)) if (Math.abs(p.n) > 45 && !p.hidden) remember(w, p.who, me(w).id, p.n * q.said > 0 ? { kind: 'esteem', act: 'v2_my_side', w: 6 } : { kind: 'slight', act: 'v2_other_side', w: 4 }); }
+  if (seen) tell(c, say(anew(c, `v2:settled:${q.k}`, SETTLED[q.k]), w, x), [...told, ...own].join('\n\n'));
+  const entry = note(w, text, [x.n, x.m], q.hood === undefined ? 3 : 2, true, headFor(w, q, x, text, yes), 'politics'); if (off) entry.told = true;
 }
 export function daily(c: Ctx) {
   const { w } = c, t = v2(w).town; if (!t) return;

@@ -6,7 +6,7 @@ import { OutfitPart } from '../../directors/parts';
 import { He, he, nm } from '../../text';
 import { remember } from '../../world';
 import { director, SubDirector, type Cast, type Word } from '../../director';
-import { boss, $, known, leads, lim, mine, me, teach, tell, v2, type Ctx, type Outfit, type Part, type World } from '../kit';
+import { anew, another, boss, $, cap, known, leads, lim, mine, me, teach, tell, v2, type Ctx, type Outfit, type Part, type World } from '../kit';
 import { cover, open, priceOf, umbrellaOf } from '../law';
 import { consOf } from '../office';
 import { friends, jotCover, weigh } from './state';
@@ -37,7 +37,7 @@ export function monthly(c: Ctx) {
   if (u.both && rng.chance(0.14)) { const f = rng.pick(friends(w).filter((q) => q.did.length < 14)); if (f) { weigh(w, f, 1, `Did something for ${from.name}, because you'd said that they could ask`); teach(c, 'cv:both', 'Somebody else has your address book', `${nm(w.people[f.id])} rang to ask if it was really all right. Somebody from ${from.name} had wanted a thing done, and had said your name. It's in the bargain that you made. Everything they ask for is a weight on somebody you know.`); } }
 }
 /** One of theirs, whom you said you'd keep dry, was in the rain. */
-export function letDown(c: Ctx, o: Outfit) { const { w } = c, l = v2(w).law, b = boss(w, o), d = v2(w).deals.find((q) => q.gang === o.id); if (d) d.leash = lim(d.leash - 9); if (b) remember(w, b.id, me(w).id, { kind: 'slight', act: 'v2_cover_wet', w: 9 }); const goes = c.rng.chance(0.45); if (goes) l.umbrellas = l.umbrellas.filter((u) => u.gang !== o.id); known(w, mine(w), 0, -3); tell(c, 'They rang, and nobody answered', `${o.name.charAt(0).toUpperCase()}${o.name.slice(1)} pay you to keep the rain off, and the police went through their place on Friday. You had nobody who could have rung them.${b ? ` ${nm(b)} asked what the money was for. ${goes ? `${He(b)} won't be sending any more of it.` : `${He(b)} said it quite nicely, and ${he(b)} will only say it nicely once.`}` : ''}`); }
+export function letDown(c: Ctx, o: Outfit) { const { w } = c, l = v2(w).law, b = boss(w, o), d = v2(w).deals.find((q) => q.gang === o.id); if (d) d.leash = lim(d.leash - 9); if (b) remember(w, b.id, me(w).id, { kind: 'slight', act: 'v2_cover_wet', w: 9 }); const goes = c.rng.chance(0.45); if (goes) l.umbrellas = l.umbrellas.filter((u) => u.gang !== o.id); known(w, mine(w), 0, -3); tell(c, anew(c, 'v2:wet:title', ['They rang, and nobody answered', 'The rain got in']), `${another(c, 'v2:wet', [`${cap(o.name)} pay you to keep the rain off, and the police went through their place on Friday. You had nobody who could have rung them.`, `What ${o.name} pay you for is a telephone call, an hour before. There wasn't one. They were still eating when the door came in.`, `The police went in to ${o.name} with an axe. They pay you for a name to say at a time like that, and you hadn't one to give them.`])}${b ? ` ${nm(b)} asked what the money was for. ${goes ? `${He(b)} won't be sending any more of it.` : `${He(b)} said it quite nicely, and ${he(b)} will only say it nicely once.`}` : ''}`); }
 
 /** What is being haggled over: whose it would be, and over whom. */
 class Bargain extends Live<{ o: Outfit; f: Outfit }> {

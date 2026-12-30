@@ -9,7 +9,7 @@ import { isScore } from '../heist/build';
 import { beatFits, beatText, boardOf, findWork, groundOf, labelOf, noteBeat, pickVictim, runningJobs, twistOf } from '../jobs';
 import { he, He, him, his, nm } from '../text';
 import type { Job } from '../types';
-import { FIRM_OF, FIRMS, CROOKS_OF, GONE, GONE_NOBODY, KNOWN, LEAN, LOOKED, MAN_OF, SCOUT, TOLD, WANTS, WHOSE, type Whose } from './data/whose';
+import { FIRM_OF, FIRMS, CROOKS_OF, GONE, GONE_NOBODY, KNOWN, LEAN, LOOKED, LOOKED_GOT, LOOKED_KNOWN, LOOKED_NONE, MAN_OF, SCOUT, TOLD, WANTS, WHOSE, type Whose } from './data/whose';
 import { TIERS } from './data/tiers';
 import { castOf, castScenes } from './casting';
 import { pushLines, tag } from './town/questions';
@@ -103,7 +103,8 @@ function daily(c: Ctx) {
     const jobs = [findWork(c, l.hood), rng.chance(0.55) ? findWork(c, l.hood) : undefined].filter((j): j is Job => !!j), f = g ? addFind(c, l.hood) : undefined, h = w.hoods[l.hood].name;
     for (const j of jobs) j.expires = Math.max(j.expires, w.day + 60);
     const got = [...jobs.map((j) => `“${labelOf(j)}”`), ...(f ? ['something small besides'] : [])];
-    tell(c, `What there is in ${h}`, `${anew(c, 'v2:looked', LOOKED)} ${got.length ? `By the end of it you had heard of ${got.length > 1 ? `${got.slice(0, -1).join(', ')} and ${got[got.length - 1]}` : got[0]}. It's all on The Work page.` : 'Nobody had anything to tell you, and they told you so at length.'} You know ${h} better than you did.`);
+    const of = got.length > 1 ? `${got.slice(0, -1).join(', ')} and ${got[got.length - 1]}` : got[0];
+    tell(c, anew(c, 'v2:looked:title', ['What there is in {h}', 'You\'ve been round {h}', 'A few days in {h}']).replace('{h}', h), `${anew(c, 'v2:looked', LOOKED)} ${of ? `${anew(c, 'v2:looked:got', LOOKED_GOT).replace('{g}', of)} It's all on The Work page.` : anew(c, 'v2:looked:none', LOOKED_NONE)} ${anew(c, 'v2:looked:known', LOOKED_KNOWN).replace('{h}', h)}`);
   }
   // an older game's board, and anything that came by a road that has no face yet
   if (w.day % 5 === 0) for (const j of boardOf(w)) if (!x.faces[j.id]) jobMade(c, j);
@@ -121,7 +122,7 @@ acts('wk', {
     label: 'Go and look for work', hint: 'Anywhere in the city. You need no place there and nobody\'s leave, only time.', hours: 3, tip: 'You take a bed, a stool or a day\'s work there for a while. In a week or so you hear of one or two things, and you know the streets better. The better you know a place, the better a night there goes.',
     can: (z) => (z.v.work?.looking.length ? `You're still asking about in ${z.w.hoods[z.v.work.looking[0].hood].name}.` : undefined),
     subs: (z) => z.w.hoods.map((h) => { const g = groundOf(z.w, h.id, z.o?.id); return { key: String(h.id), label: h.name, hint: `${cap(knowWord(knows(z.w, h.id)))}. ${isHome(z.w, h.id) ? 'Home.' : g ? `${cap(g.name)} hold most of it.` : 'Nobody holds it.'}` }; }),
-    run: (z, _t, a) => { const h = z.w.hoods[Number(a)]; if (!h) return ''; work(z.w).looking.push({ hood: h.id, due: z.w.day + z.rng.int(4, 9) }); return isHome(z.w, h.id) ? 'You told everybody that you were looking for something. On your own street that takes one conversation, with the right aunt.' : `You left your good coat at home and took the tram to ${h.name}. Nobody there knows you from a hole in the road. That's what you're paying for.`; },
+    run: (z, _t, a) => { const h = z.w.hoods[Number(a)]; if (!h) return ''; work(z.w).looking.push({ hood: h.id, due: z.w.day + z.rng.int(4, 9) }); return isHome(z.w, h.id) ? 'You told everybody that you were looking for something. On your own street that takes one conversation, with the right aunt.' : `You left your good coat at home and went over to ${h.name}. Nobody there knows you from a hole in the road. That's what you're paying for.`; },
   },
   scout: {
     label: 'Go and look at it', hint: 'Find out one thing that would have been a surprise.', hours: 3, tip: 'Each visit turns over one thing that will happen on the night. What you\'ve seen coming goes better, and you can bring the right man for it. When there are no more surprises you find out what\'s really there.',

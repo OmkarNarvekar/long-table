@@ -2,9 +2,9 @@
 import { addOutfitHeat, openCase } from '../../law';
 import { holdOf, holderOf, seatOpen, seatsOf, vacate } from '../../seats';
 import type { Hold } from '../../types';
-import { He, nm } from '../../text';
+import { He, he, nm } from '../../text';
 import { holder } from '../desks';
-import { acts, anew, boss, cap, era, known, lim, mine, noise, note, orgs, skill, tell, type Ctx, type Outfit, type World, type Z } from '../kit';
+import { acts, anew, another, boss, cap, era, known, lim, mine, noise, note, orgs, skill, tell, type Ctx, type Outfit, type World, type Z } from '../kit';
 import { coverOf, friends, jotCover, sayC, seatIn, weigh } from './state';
 
 const OWNED = new Set<Hold>(['owned', 'compromised', 'indebted']), TOP = ['boss', 'underboss', 'consigliere'];
@@ -34,7 +34,7 @@ acts('rv', {
       const { w, rng, c } = z, x = seen(w, t)!, s = seatIn(w, x.seat)!, p = holderOf(w, s)!, o = w.outfits[x.of]; coverOf(w).had[`load:${t}`] = w.day;
       if (rng.chance(lim(0.17 - (skill(z.me, 'cunning') - 9) * 0.012, 0.04, 0.25))) { (o.grudges ??= {})[z.o!.id] = (o.grudges[z.o!.id] ?? 0) + 13; delete coverOf(w).theirs[t]; return sayC(w, `{n} rang ${o.name} back, to say that it had been done, and they hadn't asked for anything. They've been going through a list of people who might have. It isn't a long list.`, p); }
       x.load += rng.int(20, 34); if (x.load >= 100) return breaks(c, x);
-      return sayC(w, anew(c, 'rv:load', [`{n} got a drunk driver out of the cells for ${o.name}. ${cap(o.name)} have never met him. {He} has started to answer the telephone standing up.`, `{n} was told that ${o.name} would like a street closed, for a wedding. There wasn't any wedding. {He} closed it.`, '{n} was asked for a licence, for a dance hall, by Friday. {He} said, "Another one?" and then {he} did it.']), p);
+      return sayC(w, another(c, 'rv:load', [`{n} got a drunk driver out of the cells for ${o.name}. ${cap(o.name)} have never met him. {He} has started to answer the telephone standing up.`, `{n} was told that ${o.name} would like a street closed, for a wedding. There wasn't any wedding. {He} closed it.`, '{n} was asked for a licence, for a dance hall, by Friday. {He} said, "Another one?" and then {he} did it.']), p);
     },
   },
 });
@@ -42,6 +42,6 @@ const lookOdds = (z: Z) => lim(0.42 + (skill(z.me, 'cunning') - 9) * 0.03 + (z.o
 /** And somebody who doesn't like you can do the same. */
 export function monthly(c: Ctx) {
   const { w, rng } = c, o = mine(w); tidy(w); if (!o || w.player.auto || !friends(w).length || !rng.chance(0.035)) return; const foe = others(w).filter((q) => (q.grudges?.[o.id] ?? 0) > 22).sort((a, b) => (b.grudges?.[o.id] ?? 0) - (a.grudges?.[o.id] ?? 0))[0], f = foe && boss(w, foe) && rng.pick(friends(w).filter((q) => q.did.length > 1)); if (!foe || !f) return;
-  const p = w.people[f.id]; weigh(w, f, 1.3, 'Did something for somebody who said that you\'d sent them'); tell(c, 'You never asked for that', sayC(w, `{n} rang to say that it was done, and that it had been difficult. You asked what was. A man had been to see {him}, with your compliments, about a building permit for a building that isn't there. ${He(p)} did it because it was you. ${cap(foe.name)} have an office over the road, with a very good view of {his} door.`, p));
+  const p = w.people[f.id]; weigh(w, f, 1.3, 'Did something for somebody who said that you\'d sent them'); tell(c, anew(c, 'rv:never:title', ['You never asked for that', 'Somebody has been using your name']), sayC(w, another(c, 'rv:never', [`{n} rang to say that it was done, and that it had been difficult. You asked what was. A man had been to see {him}, with your compliments, about a building permit for a building that isn't there. ${He(p)} did it because it was you. ${cap(foe.name)} have an office over the road, with a very good view of {his} door.`, `{n} would like you to know that ${he(p)} won't be doing that again, even for you. You hadn't asked for anything. Somebody had called on {him}, and had used your name, and it had got a man out of the cells. ${cap(foe.name)} have been very pleasant to everybody this week.`, `There's a basket of fruit in your hall, with a card from ${foe.name} that says thank you. Then {n} rang, to say that {he} had signed all three, since you'd wanted them so badly.`]), p));
 }
 export const rivalRows = (w: World) => { const x = w.v2?.cover; return x ? Object.values(x.theirs).flatMap((t) => { const s = seatIn(w, t.seat), p = s && holderOf(w, s); return p && s ? [{ t, s, p, o: w.outfits[t.of] }] : []; }) : []; };
