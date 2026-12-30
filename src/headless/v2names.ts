@@ -83,7 +83,7 @@ function readStory(s: Story) {
     const parts = ch.parts as Record<string, never>, own = ch.own; line(k, ch.id, own.title as Say, parts); line(k, ch.id, own.words, parts); answers(k, ch.id, own.answers, parts);
     for (const p of [...own.with ?? [], ...own.meets ?? []]) if (!k.parts.has(p)) no(`${ch.id}: it asks for "${p}", and there's no such part`);
     if (own.broken) { told.add(own.broken); if (!s.chapters[own.broken]) no(`${ch.id}: without them it goes to "${own.broken}", and there's no such chapter`); }
-    if (own.art && !ART.has(own.art)) no(`${ch.id}: there's no drawing called "${own.art}"`);
+    if (typeof own.art === 'string' && !ART.has(own.art)) no(`${ch.id}: there's no drawing called "${own.art}"`);
     for (const d of own.opens ?? []) if (typeof d === 'object') k.about(d, ch.id);
   }
   for (const key of Object.keys(s.chapters)) if (!told.has(key) && !made(text, key) && (text.match(new RegExp(`['"\`]${key}['"\`]`, 'g')) ?? []).length === 0) no(`${s.id}_${key}: nothing leads to it`);
