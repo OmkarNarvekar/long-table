@@ -4,6 +4,7 @@
 // grievance, which schism.ts reads. The player's board is part of it: a job there can have another crew asking after it
 // (`Job.eye`), and one can be another capo's by rights (`Job.meant`). The letters are in poachletters.ts.
 // The only memories written here are slights and small ones, so none of this feeds the murder numbers. Keep it that way.
+import { anew } from './again';
 import { YEAR } from './calendar';
 import { bump, leadOf } from './crews';
 import { members } from './outfits';
@@ -171,7 +172,8 @@ export function eyesDaily(c: Ctx) {
     const x = took(c, o, k, lead);
     if (p.id !== lead.id) remember(w, p.id, k.id, { kind: 'slight', act: 'took_our_work', w: 4, stack: YEAR });
     bump(w, lead.id, -2);
-    if (x.told === undefined || w.day - x.told > 300) { x.told = w.day; poachHooks.raise?.(c, 'work_taken', { taker: k.id, job: job.def, hood: job.hood }); }
-    else chron(w, { kind: 'crew', text: `${nm(k)}'s crew did the job in ${w.hoods[job.hood]?.name ?? 'the neighbourhood'} that was on your table. That's ${takenLately(w, x)} in two years.`, people: [k.id, p.id], houses: [], weight: 1, public: false });
+    // a letter once in a season, and not twice in a year about the same capo. The rest of it he reads in the paper
+    if ((x.told === undefined || w.day - x.told > 300) && (w.player.cool?.work_taken ?? 0) <= w.day) { x.told = w.day; (w.player.cool ??= {}).work_taken = w.day + 100; poachHooks.raise?.(c, 'work_taken', { taker: k.id, job: job.def, hood: job.hood }); }
+    else { const at = w.hoods[job.hood]?.name ?? 'the neighbourhood', n = takenLately(w, x); chron(w, { kind: 'crew', text: [`${nm(k)}'s crew did the job in ${at} that was on your table. That's ${n} in two years.`, `The job in ${at} that you'd been thinking about is done. ${nm(k)}'s crew didn't think about it. ${n === 1 ? 'It\'s the first that they\'ve had off you' : `They've had ${n} off you`}, in two years.`, `${nm(k)}'s people were in ${at} before you were, and it was your job. They've done that ${n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`} in two years.`][anew(c, 'eyed', [0, 1, 2])], people: [k.id, p.id], houses: [], weight: 1, public: false }); }
   }
 }

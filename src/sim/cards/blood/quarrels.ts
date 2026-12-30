@@ -71,15 +71,19 @@ const insulted = asking({ stamp: 'IN PUBLIC', art: 'table', waits: null }, { rui
   formula: EVENT,
   cast: {
     by: new Given(),
-    what: new NotePart((c, x) => variety.insultText(c.w, c.w.people[Number(x.by)], String(x.place), Number(x.n))),
+    what: new NotePart((c, x) => variety.insultText(c, c.w.people[Number(x.by)], String(x.place), Number(x.n))),
   },
-  title: `{by.name}, in public`,
+  title: [`{by.name}, in public`, `In front of everybody`, `{by} had something to say`],
   words: `{what}`,
   answers: {
     pass: {
       say: `"Let it go. {by.He} is drunk."`, hint: `Nothing will happen tonight. Everyone in the room will remember that nothing happened.`,
       does: [(s) => { s.you.standing = Math.max(0, s.you.standing - 3); }, proud(5)],
-      ends: `You let it pass. Two men at the bar said you were a [a man? gentleman|lady]. Three said something else.`,
+      ends: [
+        `You let it pass. Two men at the bar said you were a [a man? gentleman|lady]. Three said something else.`,
+        `"That's all right," you said, and people were very kind about it. Somebody brought you a glass of water. {by} had gone back to what {by.he} was doing.`,
+        `You walked home, and nobody got in your way. They were acting it out before you'd turned the corner, and the smallest boy there was being you.`,
+      ],
     },
     answer: {
       say: `"Say that again. Go on. Say it again."`, hint: `Nerve {blnerve}. You may win the room, or end up on the floor.`,
@@ -87,22 +91,36 @@ const insulted = asking({ stamp: 'IN PUBLIC', art: 'table', waits: null }, { rui
         {
           odds: (s) => 0.35 + (skill(s.you, 'nerve') - skill(s.p('by')!, 'nerve')) * 0.04,
           does: [(s) => { acts.slap(s.c, s.you, s.p('by')!); s.you.standing += 3; }],
-          ends: `{you.first} hit {by.him} once, and {by.he} went down and took a chair with {by.him}. The room started talking again, all at once, every man with his own version of who swung first.`,
+          ends: [
+            `You hit {by.him} once, and {by.he} went down and took a chair with {by.him}. Everybody started talking again, all at once, every man with his own version of who swung first.`,
+            `{by} said it again, and got about half of it out. It took two people to pull you off and one to help {by.him} look for the tooth. It's been found, and somebody has asked if you want it.`,
+            `{by.He} got as far as your name. After that there was nothing for people to look at but {by.his} feet. An old man you'd never met took off his glasses and wiped them, and shook your hand.`,
+          ],
         },
-        { does: [(s) => acts.beating(s.c, s.p('by')!, s.you)], ends: `It went badly. You counted the ceiling lights from the floor while somebody helped you with your coat.` },
+        { does: [(s) => acts.beating(s.c, s.p('by')!, s.you)], ends: [
+          `It went badly. You counted your fingers from the ground while somebody helped you with your coat.`,
+          `You got the first one in, and that was the only one you got in. When you woke up there was a folded jacket under your head, which was decent of somebody, and your pockets had been gone through.`,
+        ] },
       ],
     },
     remember: {
       say: `"Smile. Remember the date."`, hint: `Say nothing. Carry it. It will weigh more for being carried.`,
       does: [(s) => { const r = rel(s.w, s.you.id, s.p('by')!.id); for (const m of r.mems) if (m.act === 'slapped_public' && m.day === s.w.day) { m.w *= 1.6; m.w0 = m.w; } recompute(r); }],
-      ends: `You smiled, and bought the next round yourself. {by.He} did not understand the smile. {by.He} will.`,
+      ends: [
+        `You smiled, and bought the next round yourself. {by.He} did not understand the smile. {by.He} will.`,
+        `You laughed, and some of the others laughed too, because they were so glad that you had. You went home and put a ring round the day on the butcher's calendar.`,
+        `You straightened {by}'s collar for {by.him}, and asked after the family. {by.He} laughed, and looked round to see who else was laughing, and nobody was.`,
+      ],
     },
     ruin: {
       if: (s) => skill(s.you, 'cunning') >= 10,
       say: [[married, `"(Cunning) Funny {by.man}. I wonder what {by.his} {by.spouse} knows."`], [(s) => !married(s), `"(Cunning) Funny {by.man}. I wonder what {by.his} neighbours know."`]],
       hint: `Start digging. A slow answer, and a worse one.`,
       does: [(s) => { schemes.startScheme(s.c, 'ruin', s.you, s.p('by')!, 'the slap', { noRecruit: true }); }],
-      ends: `You have started asking questions, quietly, of people who owe you a favour or a dollar.`,
+      ends: [
+        `You have started asking questions, quietly, of people who owe you a favour or a dollar.`,
+        `There's a man who shines shoes across from {by}'s door. He has five children and very good eyes. You've started having your shoes done there.`,
+      ],
     },
   },
   auto: (s) => (has(s.you, 'hotblooded') ? 'answer' : 'remember'),

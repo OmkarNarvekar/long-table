@@ -2,6 +2,7 @@
 // do when the place is his, and the two men a boss chooses to sit beside him. Registered at startup (see wire.ts).
 import { Caller, type Offer } from './directors/caller';
 import { raise } from './events';
+import { anew } from './again';
 import { believed, closeReckoning, crossing, handling, holdsPlace, moveWord, reckonHooks, secondOf, strikeBack } from './feared';
 import { suspect } from './informants';
 import { addHeat } from './law';
@@ -59,7 +60,10 @@ export function goAbove(c: Ctx, r: Reckoning, by: Person): string | undefined {
   if (c.rng.chance(aboveOdds(c, by, b))) {
     closeReckoning(c.w, r, 'above'); moveWord(by, -4);
     remember(c.w, me(c).id, b.id, { kind: 'debt', act: 'vouched', w: 10 });
-    return `${nm(b)} heard you out, picked something off ${his(b)} sleeve, and said ${he(b)}'d mention it. Whatever ${he(b)} said took two minutes. ${first(by)} nodded to you on Friday from across the room, and that's the end of it.`;
+    return [
+      `${nm(b)} heard you out, picked something off ${his(b)} sleeve, and said ${he(b)}'d mention it. Whatever ${he(b)} said took two minutes. ${first(by)} nodded to you on Friday from across the room, and that's the end of it.`,
+      `${nm(b)} let you finish, and asked if you wanted the last of the soup. The next day ${first(by)} came and said there'd been a misunderstanding. ${He(by)} said it with ${his(by)} teeth, but ${he(by)} said it.`,
+    ][anew(c, 'above', [0, 1])];
   }
   remember(c.w, by.id, me(c).id, { kind: 'slight', act: 'refused_favour', w: 5 });
   return undefined;
@@ -92,8 +96,15 @@ export function nameSecond(c: Ctx, o: Outfit, seat: Seat, p: Person): string {
   if (old) { old.rank = 'capo'; remember(w, old.id, w.player.charId, { kind: 'slight', act: 'lost_the_seat', w: 18 }); }
   fillSeat(c, o, seat, p, true);
   remember(w, p.id, w.player.charId, { kind: 'debt', act: 'made_second', w: 16 });
+  delete w.player.marks?.[`notyet:${seat}:${w.player.charId}`];
   chron(w, { kind: 'promotion', text: `${nm(me(c))} named ${nm(p)} ${seat}${old ? ` in place of ${nm(old)}` : ''}.`, people: [p.id, ...(old ? [old.id] : [])], houses: [p.houseId], weight: 2, public: true });
-  return `You said the name at the table, once. ${nm(p)} stood up so fast ${he(p)} took the cloth with ${him(p)}.${old ? ` ${nm(old)} is a capo again, and shook hands with everybody but you.` : ''}`;
+  const n = nm(p), how = [
+    `You said the name at the table, once. ${n} stood up so fast ${he(p)} took the cloth with ${him(p)}.`,
+    `You pushed a chair out with your foot, and ${n} looked round to see who it was for. The others clapped. Two of them clapped slowly.`,
+    `${n} said nothing at all, and went round the table and kissed every one of them, and you last. By Monday people were asking ${him(p)} what sort of mood you were in.`,
+    `You told ${n} on the stairs, before the others came, so that ${he(p)} could get ${his(p)} face ready. ${He(p)} didn't manage it.`,
+  ];
+  return `${how[anew(c, 'second', [0, 1, 2, 3])]}${old ? ` ${nm(old)} is a capo again, and shook hands with everybody but you.` : ''}`;
 }
 
 // ---------------------------------------------------------------- monthly, for the player
