@@ -102,7 +102,7 @@ export const STAMPS = new Story('v2_stamps', {
     faith: new NotePart(({ w }) => (christian(me(w)) ? 'yes' : 'no')),
     small: sum(60), stake: sum(600), meat: sum(900), fprice: lot(450), rprice: lot(1100), supper: new SumPart(({ w }, so) => Math.max(100, Math.round(Number(so.rprice ?? era(w, 900)) * 0.8 / 10) * 10)), fine: sum(700),
     /** Whoever the old one used to cook for. */
-    gone: new NotePart(({ w }, so) => { const o = w.people[Number(so.old)], m = o?.spouse === undefined ? undefined : w.people[o.spouse]; return m && !isAlive(m) ? m.first : ''; }),
+    gone: new NotePart(({ w }, so) => { const o = w.people[Number(so.old)], m = o?.spouse === undefined ? undefined : w.people[o.spouse]; return m?.died !== undefined ? m.first : ''; }),
   },
   deeds: { wedding: wed },
   doors: {
