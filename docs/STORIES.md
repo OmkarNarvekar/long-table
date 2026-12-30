@@ -55,7 +55,7 @@ export const SOUP = new Story('v2_soup', {
 ```
 
 - **An answer without a `Then`, an `On` or a door is the end of the story.** `Then(chapter, [from, to])` is days. `On(chapter, 1957, 9, 14)` is the 14th of October 1957 (months are counted from 0), or some weeks from now if that has gone by.
-- **`after`** is how it would be told years later, in one sentence in the past tense, by how it went. The memoir, the cameras and the last table use it. {you} is his name. Leave out what he'd have kept to himself, or give nothing.
+- **`after`** is how it would be told years later, in one sentence in the past tense, by how it went. The memoir, the cameras and the last table use it, and it goes into the family's history (the Chronicle page) on the day that the story ends. {you} is his name. Leave out what he'd have kept to himself, or give nothing.
 - **The story owns its chapters.** Months of ordinary life go by between two of them, and anybody can die, marry, go to prison or change sides. Ask what is so on the day (`if`, `[wife? ...]`, `with` and `broken`, a door), and never assume.
 - **Between 5 and 12 chapters**, of which one player sees 4 to 7. Every chapter should be somewhere else, and at another time of day.
 - **Titles** are a thing or a remark ("Six pears", "Somebody has washed up a cup"), never a summary.
@@ -140,10 +140,11 @@ Sounds for `noise`: page ask shut slam gavel heart crowd gasp fall horn bell pho
 npx tsc -p .
 YEARS=1935,1943 STORY=v2_soup READ=2 node scripts/quick.mjs src/headless/v2scenes.ts 4242 2 60       # a story: [seed] [cities] [lives in each]
 VIGIL=tram YEARS=1935,1943 READ=2 node scripts/quick.mjs src/headless/v2vigils.ts 4242 2 60          # a night
-node scripts/voice-lint.mjs --files <files>
+STORY=v2_soup node scripts/quick.mjs src/headless/v2names.ts                                         # the names in it, without playing it (or VIGIL=tram, or neither for all)
+node scripts/voice-lint.mjs --show --files <a.ts>,<b.ts>
 ```
 
-Both print `NO` for whatever is wrong: a chapter or an answer that never turned up, a night that gets stuck, somebody who isn't there, a save that isn't plain, a slip in the text. `ONLY=0` and `ONLY=1` play one city each, so run them side by side. A city that isn't in /tmp yet takes one to four minutes to make, and is kept for a day.
+`v2names.ts` (`npm run check:storynames`) takes a second and finds most of what goes wrong: a part, a mark, a chapter, a thing or a sound that doesn't exist. The other two print `NO` for whatever is wrong: a chapter or an answer that never turned up, a night that gets stuck, somebody who isn't there, a save that isn't plain, a slip in the text. `ONLY=0` and `ONLY=1` play one city each, so run them side by side. A city that isn't in /tmp yet takes one to four minutes to make, and is kept for a day.
 
 What people have tripped over:
 - Somebody in prison, abroad or in hiding isn't "about", so a chapter that has him in `with` waits, and then goes to `broken`. Whoever has gone into witness protection is dead, as far as the city knows.
@@ -152,5 +153,13 @@ What people have tripped over:
 - An `arrival` lives in the city for good. If he goes home, he has to be sent (`p.away`), and somebody who knows his real people has to be somebody real.
 - Two men in one scene, and "he" twice in a sentence: say which.
 - A sentence that starts in one box and ends in another has to work for every answer that can come between them.
+- A list of lines is an if and an else: the first that's true is said, and nothing after it. Brackets can't hold brackets, and a mark in one needs its value (`[bought:yes?...|]`). `run`, `me`, `you` and `wait` are the engine's own names.
+- `Gain(sum, share)` and `Pay(sum, share)` divide by the share: 4 is a quarter, and 0.25 pays four times over. `Earns(sum, times, line)` multiplies.
+- An answer counts as given before its own words are picked, so `!s.seen('beat:answer')` inside its `ends` is never true. A night's ending is said first, and then does what it does.
+- The next chapter waits until the desk is clear, even with no days in its `Then`. A letter that says "the same day" can come weeks later: let the stamp say where, and not when.
+- A date that has just gone by comes round again next year. Look at what `On` does on the day after.
+- The casting office doesn't give a part to somebody who has the first name of somebody else in the story, or the player's, if there's anybody else. A name that a story makes up by itself has to be looked at there.
+- Whoever read or heard something in one life hasn't in the next. A letter that says "you'll remember" has to ask whether he was there.
+- Give every story an `after`: a true sentence about what he did, for each way that it can go. The old captain's memoir, the last table and the Committee are made of them.
 
 Then read ten lives from end to end, as a player who has never heard of it. It's the only check that matters, and it always finds something.

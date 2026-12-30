@@ -11,7 +11,7 @@ import { Stage, type When } from '../../cards/stage';
 import { director, fact, Scene, type Cast, type Part } from '../../director';
 import { dayOf } from '../../calendar';
 import { MEMORIES } from '../data/memories';
-import { free, isAlive, me, nid, v2, yearOf, type Ctx, type World } from '../kit';
+import { chron, free, isAlive, me, nid, v2, yearOf, type Ctx, type World } from '../kit';
 import type { PastV2, RunV2, ScenesV2 } from './types';
 
 export const scenesNow = (w: World): ScenesV2 => (v2(w).scenes ??= { open: [], told: {} });
@@ -153,6 +153,8 @@ function remembers(c: Ctx, r: RunV2, ending: string) {
   const story = STORIES.get(r.story), x = scenesNow(c.w), s = story?.stage(c, r); if (!story || !r.said.length) return;
   const told = s && story.def.after?.(s, ending), line = told && speak(s, told);
   (x.past ??= []).push({ story: r.story, day: c.w.day, ending, said: r.said, cast: r.cast, you: r.you, ...(line ? { line } : {}) }); if (x.past.length > 80) x.past.shift();
+  // and it's in the family's book. He was there, so it isn't news to him
+  if (line) chron(c.w, { kind: 'life', text: line, people: [r.you], houses: [c.w.people[r.you].houseId], weight: story.def.small ? 2 : 3, public: false, told: true });
 }
 /** Tells the chapter that is next, or what there is instead of it. */
 export function tellNext(c: Ctx, r: RunV2) {

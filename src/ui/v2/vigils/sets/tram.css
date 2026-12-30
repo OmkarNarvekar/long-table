@@ -24,3 +24,5 @@
 @keyframes tr-sway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
 @keyframes tr-sign { from { transform: translateX(560px); } }
 @keyframes tr-up { from { transform: translateY(60%); } }
+/* a phone shows less of the window, so the name of the stop hangs lower in it */
+@media (max-width: 760px) { .tr-back .sign rect, .tr-back .sign text { transform: translateY(54px); } }
