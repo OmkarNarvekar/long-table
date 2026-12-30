@@ -33,6 +33,11 @@ class Old extends PersonPart {
   constructor(better: (p: Person, w: World, so: Cast) => number, more: AsksPerson = {}) { super({ life: true, age: [62, 97], also: (p, { w }, so) => elsewhere(w, p, so), better: (p, c, so) => (p.rank === 'boss' ? 30 : p.rank === 'associate' || p.rank === 'soldier' ? 0.2 : 2) * better(p, c.w, so), ...more }); }
   protected weigh() { return 1; }
 }
+/** Something that is only known once they've sat down: a year, a name, how many hands. */
+class Noted extends NotePart {
+  constructor() { super(() => '', true); }
+  fits() { return []; }
+}
 const friendly = (w: World, a: number, b: number) => [...(w.rels[`${a}>${b}`]?.mems ?? []), ...(w.rels[`${b}>${a}`]?.mems ?? [])].filter((m) => m.act === 'friends').map((m) => yearOf(m.day)).sort()[0];
 const kids = (w: World, p: Person) => p.children.flatMap((k) => [w.people[k], ...w.people[k].children.map((g) => w.people[g])]).filter((q) => isAlive(q) && age(w, q) >= 18 && age(w, q) <= 60);
 
@@ -80,7 +85,7 @@ function count(s: Play, up: boolean) {
 const order = (s: Play) => present(s);
 const now = (s: Play): Chair | undefined => order(s)[s.n('turn')];
 const turnIs = (k: Chair, up: boolean) => is((s) => now(s) === k && wants(s, k) === up);
-const nextHand = on((s) => { s.x.turn = s.n('turn') + 1; s.to(s.n('turn') >= order(s).length ? 'yours' : 'hand'); });
+const nextHand = on((s) => { s.x.turn = s.n('turn') + 1; s.x.have = yes(s); s.x.against = present(s).length - yes(s); s.to(s.n('turn') >= order(s).length ? 'yours' : 'hand'); });
 
 // ---------------------------------------------------------------- the pages
 
@@ -138,7 +143,7 @@ export const DINER = new Vigil('diner', {
     vkin: new NotePart(({ w }, so) => (so.victim === undefined ? '' : kinWord(w, w.people[Number(so.hard)], w.people[Number(so.victim)]) ?? 'cousin')), vyear: new NotePart(({ w }, so) => (so.victim === undefined ? '' : yearOf(w.people[Number(so.victim)].died!))),
     bill: new SumPart(({ w }) => era(w, 3)),
   },
-  later: Object.fromEntries(['jokewith', 'mateof', 'mated', 'given', 'giver', 'nickof'].map((k) => [k, new DeadPart(() => false, { optional: true })])),
+  later: { ...Object.fromEntries(['jokewith', 'mateof', 'mated', 'given', 'giver', 'nickof'].map((k) => [k, new DeadPart(() => false, { optional: true })])), ...Object.fromEntries(['jokeyr', 'nickname', 'wara', 'warb', 'waryear', 'wardead', 'givenyr', 'knocks', 'have', 'against', 'yes', 'no'].map((k) => [k, new Noted()])) },
   title: `The last table`, where: `The corner booth. {now}`,
   clock: ['The ramp', 'The menus', 'Coffee', 'The soup', 'The meat loaf', 'The pills', 'More coffee', 'The pie', 'The bill', 'The hands'],
   clockTip: 'It\'s a long lunch, and it goes in this order. Most things that you do take you on to the next of it.',
@@ -181,7 +186,7 @@ export const DINER = new Vigil('diner', {
       says: { who: 'waitress', t: `You're new, so I'll tell you. It's weddings with the coffee, money with the meat, and the dead go with the pie. I've seen it done the other way round. I had to have that wall painted.` }, who: 'waitress', mood: 'sly',
       answers: {
         name: { say: `"Thank you, {waitress}. I'll have the special."`, hint: `It's on her badge, for anybody who looks.`, does: [new Keeps('her', 'yes'), new Moves('warm', 4), new Bond('waitress', 'v2_diner_badge', 10), new Passes(), new To('book')], ends: `She writes it down, and then she looks up, as people do when they've heard a noise in another room.` },
-        same: { say: `"I'll have what {hard}'s having."`, hint: `{hard.He} likes to be asked. {hard.He} likes to be copied even more.`, does: [new Moves('h', 7), new Passes(), new To('book')], ends: `"The liver," says {hard.first}, and watches you eat all of it, forty minutes later, with something like affection.` },
+        same: { say: `"I'll have what {hard}'s having."`, hint: `{hard.He} likes to be asked. {hard.He} likes to be copied even more.`, does: [new Moves('h', 7), new Passes(), new To('book')], ends: `"The liver," says {hard.first}, and watches you eat all of it, and very nearly smiles.` },
         coffee: { say: `"Just coffee."`, hint: `You'd have both of your hands free, and somebody would mind.`, does: [new Moves('warm', -6), new Moves('tired', -5), new Passes(), new To('book')], ends: `{eldest.first} puts the menu back into your hands and closes your fingers on it. "Nobody," {eldest.he} says, "just coffees."` },
       },
     },
