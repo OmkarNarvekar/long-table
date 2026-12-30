@@ -1,7 +1,7 @@
 // The lucky hat. The best that they've got won't work without it, and it's in a police evidence room with a number on it. Everybody can see that
 // it's about the hat. It may be, and it may be about something that anybody could have seen from across the table: the coffee in the saucer,
 // or whose sock that is. The hat has a past too (a raffle at a dentists' dance), and whoever listened to it can pick it out in the dark.
-import { Bond, Dread, Esteem, Gain, Health, Heat, Learns, Name, Owes, Rises, Slight, Standing, Shame } from '../../../../cards/results';
+import { Bond, Esteem, Gain, Health, Heat, Learns, Name, Owes, Rises, Slight, Standing, Shame } from '../../../../cards/results';
 import '../../../../cards/family/card';
 import type { Stage } from '../../../../cards/stage';
 import type { Role } from '../../../../data/jobs';
@@ -21,7 +21,8 @@ const good = (p: Person) => tradeLevel(p, best(p));
 /** The smallest of his, if it's still of an age to hold on to his leg. */
 const small = (w: World, p: Person) => p.children.map((k) => P(w, k)).find((k) => isAlive(k) && age(w, k) >= 1 && age(w, k) < 5);
 const ours = (p: Person, w: World) => p.outfitId === mine(w)?.id && p.rank !== 'boss' && p.id !== me(w).id;
-const worked = (s: Stage) => s.holds(said('works')) && s.x.friday === 'done';
+/** The one about what it was really about can come before Friday, or after it. */
+const worked = (s: Stage) => s.x.friday === 'done';
 /** It goes home with somebody, and may still be about when he isn't. */
 const keeps = (who: string, text: string) => (s: Stage) => { const p = s.p(who); if (p) { const t = makeThing(s.w, 'hat', 'A grey hat with a hole in the brim', { owner: p }); befell(s.w, t, text); } };
 const taught = (s: Stage) => { const a = s.p('man'), b = s.p('young'); if (a && b) practise(s.c, b, best(a), 14, `${a.first} ${a.last} showed him how`); };
@@ -44,7 +45,7 @@ export const HAT = new Story('v2_s_hat', {
     young: new PersonPart({ life: true, age: [17, 33], optional: true, also: (p, c, so) => ours(p, c.w) && notIn('man')(p, c, so), better: (p, { w }) => (p.outfitId === mine(w)?.id ? 1 : 0) }),
     small: sum(40), cost: sum(110), share: new SumPart(({ w }) => askedOf(w, me(w), 260)),
   },
-  doors: { saturday: (s) => { s.x.friday = 'done'; return s.x.truth === 'faith' ? 'well' : 'truth'; } },
+  doors: { saturday: (s) => (s.x.truth === 'faith' ? 'well' : 'truth') },
   chapters: {
     works: {
       stamp: 'THE BACK ROOM', art: 'table', mood: 'light', size: 0.4, with: ['man'], meets: ['kid', 'young'],
@@ -98,7 +99,7 @@ export const HAT = new Story('v2_s_hat', {
     },
     hatter: {
       stamp: 'THE HATTER\'S', art: 'door', mood: 'warm', size: 0.3, with: ['hatter', 'man'], meets: ['hatter'], title: 'It hasn\'t been anywhere',
-      words: `{hatter.name} makes hats, and mends them, and has nobody to leave the shop to. {hatter.He} can do you this one by Wednesday. The grey's easy. {hatter.He}'ll make the hole {hatter.self}, with a hot knitting needle.\n\n"It'll do from across the road," {hatter.he} says. "But he'll put it on, and he'll know. By the smell. A hat's been places. This one hasn't been anywhere." {hatter.He} turns yours round in {hatter.his} hands, while you wait, and tells you what you had for lunch.`.replace('But he\'ll put it on, and he\'ll know', 'But whoever it is will put it on, and know'),
+      words: `{hatter.name} makes hats, and mends them, and has nobody to leave the shop to. {hatter.He} can do you this one by Wednesday. The grey's easy. {hatter.He}'ll make the hole {hatter.self}, with a hot knitting needle.\n\n"It'll do from across the road," {hatter.he} says. "But your friend will put it on, and know. By the smell. A hat's been places. This one hasn't been anywhere." {hatter.He} turns yours round in {hatter.his} hands, while you wait, and tells you what you had for lunch.`,
       answers: {
         wear: { say: `Wear it yourself until Friday.`, hint: `In bed, and in the rain, and wherever there's frying. It might do.`, goes: [
           { odds: 0.55, does: [new Marks('got', 'copy'), new Bond('hatter', 'v2_hat_made', 6), new Then('saturday', [3, 5])], ends: `You sleep in it. You sit on it at the pictures, and leave it on a horse. By Friday it smells like somebody whom you wouldn't sit next to. {man} puts it on, breathes in, and says that they haven't been looking after it.` },
@@ -106,7 +107,7 @@ export const HAT = new Story('v2_s_hat', {
         ] },
         cloves: { say: `Ask for a drop of oil of cloves in the lining.`, hint: `You'd have to have been listening when they told you where {man.he} won it.`, does: [new Marks('got', 'copy'), new Name('cunning', 3), new Learns('you', 'cunning', 0.5), new Esteem('hatter', 'v2_hat_made', 10), new Then('saturday', [3, 5])], ends: `"Dentists," says {hatter}, and gives you a look that you've waited all your life for a craftsman to give you. {man} puts it on, and shuts {man.his} eyes, and feels one of {man.his} back teeth with {man.his} tongue.` },
         plain: { say: `Leave out the hole. "It's to be a new hat."`, hint: `You'd tell {man.him} so. {man.He} might not go on Friday. You might find out why.`, does: [new Marks('got', 'none')], goes: [
-          { when: 'truth:faith', does: [new Slight('man', 'v2_hat_copy', 4), new Bond('hatter', 'v2_hat_made', 6), new Then('saturday', [3, 5])], ends: `{man} says that it's a beautiful hat. {man.He} looks in it, and under it. Then {man.he} puts it on the statue in the square, where it still is, and somebody else does Friday.`.replace(', where it still is,', '') },
+          { when: 'truth:faith', does: [new Slight('man', 'v2_hat_copy', 4), new Bond('hatter', 'v2_hat_made', 6), new Then('saturday', [3, 5])], ends: `{man} says that it's a beautiful hat. {man.He} looks in it, and under it. Then {man.he} puts it on the statue in the square, and somebody else does Friday.` },
           { does: [new Bond('hatter', 'v2_hat_made', 6), new Then('truth', [0, 1])], ends: `{man} turns it round and round by the brim. "It's new," {man.he} says. You say that it is. "So there's nothing the matter with it." You say no. {man.He} sits down on the step, and after a time {man.he} puts it on, and pulls it down.` },
         ] },
       },
@@ -114,7 +115,7 @@ export const HAT = new Story('v2_s_hat', {
 
     // -------------------------------------------------------------- what it was about
     truth: {
-      stamp: 'THE BACK STEP', art: 'car', mood: 'tense', size: 0.6, with: ['man'], meets: ['young', 'kid'],
+      stamp: 'THE BACK STEP', art: 'car', mood: 'tense', size: 0.6, with: ['man'], meets: ['young', 'kid'], opens: [new Marks('friday', (s) => (s.x.got !== undefined && !s.holds(said('hatter:plain')) ? 'done' : 'coming'))],
       title: [['truth:hands', '"Do the key for me, would you?"'], ['truth:child', 'Whose sock it was'], 'Nothing to do with a hat'],
       words: [
         [(s) => worked(s) && s.x.truth === 'hands', `[got:none? {man} went, in the end, without it.|{man} went, with a hat on.] They're all talking about how well it came off. You're the only one who has come out to the car.\n\n{man.He}'s behind the wheel, and has been for an hour. "Do the key for me, would you?" {man.he} says. {man.He} holds {man.his} hands up in front of {man.him}, and the two of you watch them. They're going like leaves. It's been a year. It took {man.him} three times as long as it ought to have, tonight, and there was a moment that {man.he} isn't going to tell you about. "I was so glad when they took that hat," {man.he} says.`],
@@ -136,9 +137,9 @@ export const HAT = new Story('v2_s_hat', {
       stamp: 'SATURDAY MORNING', art: 'table', mood: 'warm', size: 0.4, with: ['man'],
       title: [['got:hat,shared', 'Home for breakfast'], ['got:none', 'In a bare head'], 'It fits him perfectly'],
       words: [
-        ['got:shared', `Twelve jobs, and home for breakfast. {man} has put the hat on the table, next to the eggs, and nobody's allowed to pass the salt over it.\n\nIt has to be behind the library by Thursday. {man.He} brushed it on the way home, though nobody told {man.him} to. There was a note in the lining from {det.name}. It says that {det.he} hopes that it went well, and doesn't want to know what. "He's got lovely handwriting," {man} says.`.replace('"He\'s got lovely', '"It\'s lovely').replace('"It\'s lovely handwriting,"', '"Lovely handwriting,"')],
+        ['got:shared', `Twelve jobs, and home for breakfast. {man} has put the hat on the table, next to the eggs, and nobody's allowed to pass the salt over it.\n\nIt has to be behind the library by Thursday. {man.He} brushed it on the way home, though nobody told {man.him} to. There was a note in the lining from {det.name}. It says that {det.he} hopes that it went well, and doesn't want to know what. "Lovely handwriting," says {man}.`],
         ['got:hat', `Twelve jobs, and home for breakfast. {man} has put the hat on the table, next to the eggs, and nobody's allowed to pass the salt over it.\n\nIt went like a clock. There was a dog, and it wagged its tail. There was a man at a window, and he was asleep. You were there for some of it, and you can't think of a reason for any of it. Three people have asked {man.him} already this morning if they could just touch the brim.`],
-        ['got:wrong', `{man} was home for breakfast. That's twelve. {man.He} has put the hat on the table, next to the eggs, and nobody's allowed to pass the salt over it.\n\nIt went like a clock. {man.He} was never better in {man.his} life. {man.He} says that it felt a little tight going on, but that's prison food for you, it'd been in there with nothing to eat. Then {man.he} puts {man.his} finger through the hole, as {man.he} always does, and it's on the other side.\n\nEverybody else is looking at the eggs.`.replace(' going on, but that\'s prison food for you, it\'d been in there with nothing to eat', ', but then it had been in the damp')],
+        ['got:wrong', `{man} was home for breakfast. That's twelve. {man.He} has put the hat on the table, next to the eggs, and nobody's allowed to pass the salt over it.\n\nIt went like a clock. {man.He} was never better in {man.his} life. {man.He} says that it felt tight, but then it had been in the damp. Then {man.he} puts {man.his} finger through the hole, as {man.he} always does, and it's on the other side.\n\nEverybody else is looking at the eggs.`],
         ['got:copy', `{man} was home for breakfast. That's twelve. {man.He} has put the hat on the table, next to the eggs, and nobody's allowed to pass the salt over it.\n\nIt went like a clock. {man.He} was never better in {man.his} life. "I could feel it," {man.he} says. "You put it on, and it knows you." It's nine days old. You can see from here where the needle went in.`],
         `They had to push {man.him} out of the door. {man} went bareheaded, and crossed the road twice to get away from a cat, and did Friday's job in half the time that it has ever taken, because {man.he} wanted so badly to be somewhere else.\n\n{man.He}'s sitting in front of {man.his} eggs now, and not touching them. "That's not right," {man.he} says. {man.He} has {man.his} hand on the top of {man.his} head. "What was it, then?" {man.he} asks you. "All those other times?"`,
       ],
@@ -179,9 +180,8 @@ export const HAT = new Story('v2_s_hat', {
     v2_hat_cat: '{who} told {you} in {yr} that it must have been the cat. {you} went and got it.',
     v2_hat_nail: '{who} hung {your} hat on a nail in {yr}, for everybody.',
   },
-  after: (s) => (said('truth:burnt')(s) ? undefined
-    : said('worn:share')(s) ? '{you} once got a detective and the man he ought to have been arresting to share a hat, and they met behind the library every Thursday to hand it over.'.replace('the man he ought', 'the one person whom he ought')
-      : said('truth:teach')(s) ? 'The best that they had lost {man.his} nerve over a hat, and {you} gave {man.him} somebody to shout at instead.'
-        : said('well')(s) ? 'There was a job once that couldn\'t be done without a hat, and the hat was in a police station, and {you} was sent to see about it.' : undefined),
+  after: (s) => (s.holds(said('truth:burnt')) ? undefined
+    : s.holds(said('worn:share')) ? '{you} once got a detective and somebody whom that detective ought to have been arresting to share a hat, and they met behind the library every Thursday to hand it over.'
+      : s.holds(said('truth:teach')) ? 'The best that they had lost {man.his} nerve over a hat, and {you} gave {man.him} somebody to shout at instead.'
+        : s.holds(said('well')) ? 'There was a job once that couldn\'t be done without a hat, and the hat was in a police station, and {you} was sent to see about it.' : undefined),
 });
-void Dread;
