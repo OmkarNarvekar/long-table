@@ -211,5 +211,8 @@ export const CHOIR = new Story('v2_s_choir', {
     v2_choir_laughed_at: '{who} laughed at {you}, in {yr}, and nobody else did.',
   },
   after: (s) => (s.x.stood === 'yes' ? 'The hardest man that {you} ever worked with sang by himself in church one night, and four hundred people stood up for him, and only one of them knew why.'
-    : s.holds(said('row:let')) ? 'A widow stood up in church and said a name, and {you} could have stopped her, and didn\'t.' : s.x.sang === 'here' ? '{you} once sat in a truck and had a hymn sung to {you.him} by the last person that you\'d expect.' : undefined),
+    : s.holds(said('row:let')) ? 'A widow stood up in church and said [made:yes? a name|what she\'d seen], and {you} could have stopped her, and didn\'t.' : s.x.sang === 'here' ? '{you} once sat in a truck and had a hymn sung to {you.him} by the last person that you\'d expect.'
+    : s.holds(said('row:arm')) ? '{hard.name} sang by himself in church one night, and {you} heard it through the door, with a widow by the arm.' : s.holds(said('song:fetch')) ? '{hard.name} stood up in front of a full church one night and opened his mouth to sing, and {you} went up the middle and fetched him out.'
+    : s.holds(said('song:wait')) ? '{hard.name} sang by himself in church one night, to an empty place at the end of the first row, and {you} knew whose it was.' : s.holds(said('truck:inn')) ? '{hard.name} walked into a church one night in his working clothes, and sang, and {you} sat outside and minded the truck.'
+    : s.holds(said('truck:drive')) ? '{hard.name} stopped a truck outside a church one night, to listen, and {you} told him to drive.' : undefined),
 });

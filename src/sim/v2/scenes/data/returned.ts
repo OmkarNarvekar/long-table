@@ -3,7 +3,7 @@
 // player first, and so do the other two. They'll all abide by whatever he says, and there's no answer that lets three of them sleep.
 import { Bond, Esteem, Learns, Marker, Name, Owes, Slight, Standing, Wound, Written } from '../../../cards/results';
 import '../../../cards/family/card';
-import type { Stage } from '../../../cards/stage';
+import type { Stage, When } from '../../../cards/stage';
 import { PersonPart } from '../../../directors/parts';
 import { die, wedding } from '../../../life';
 import { bumpGen, feel, kinWord } from '../../../world';
@@ -22,6 +22,21 @@ const undo = (s: Stage) => { const a = s.p('lost'), b = s.p('mate'), x = s.p('su
 const free_ = (s: Stage) => { const a = s.p('lost'), b = s.p('mate'), x = s.p('suitor'); part(s.w, a, b); if (isAlive(b) && isAlive(x) && b.spouse !== x.id) wedding(s.c, x.sex === 'm' ? x : b, x.sex === 'm' ? b : x); };
 /** Who she'd choose. She has known one of them for longer, and the other one was there. */
 const wants = (s: Stage) => { const a = s.p('lost'), b = s.p('mate'), x = s.p('suitor'); return a && b && x ? feel(s.w, b.id, a.id).affection + 12 >= feel(s.w, b.id, x.id).affection + (s.holds(said('telegram:house')) ? 0 : 10) : true; };
+
+/** How it's told, years later. The first of them that's so. */
+const TOLD: readonly (readonly [When, string])[] = [
+  [said('first:his'), '{lost.name} came home from the war after the telegram had said that {lost.he} was dead, and {you} sent {mate.name} home with {lost.him}.'],
+  [said('first:theirs'), '{lost.name} came home from the war after the telegram had said that {lost.he} was dead, and {you} gave {lost.him} back everything that {lost.he}\'d had, except {mate.first}, who\'d found somebody else.'],
+  [[said('first:ask'), 'to:lost'], '{lost.name} came home from the war after the telegram had said that {lost.he} was dead, and it was {you} who thought of asking {mate.name} what {mate.he} wanted, and {mate.he} gave {lost.him} {mate.his} arm.'],
+  [said('first:ask'), '{lost.name} came home from the war after the telegram had said that {lost.he} was dead, and it was {you} who thought of asking {mate.first}, who\'d found somebody else, what {mate.he} wanted, and {mate.he} said that {mate.he}\'d buried {lost.him} once already.'],
+  [said('first:no'), '{lost.name} came home from the war after the telegram had said that {lost.he} was dead, and {mate.first} had found somebody else, and all three of them asked {you} what to do, and were told to ask {clergy.mate}.'],
+  [said('last:sorry'), '{lost.name} came back from the war to ask {you} why {mate.name} had been sent home with a telegram and nothing else, and was told that it should have been more.'],
+  [said('last:war'), '{lost.name} came back from the war to ask {you} why {mate.name} had been sent home with a telegram and nothing else, and was told that there\'d been nine that morning.'],
+  [[said('last:proud'), 'sat:yes'], '{lost.name} came back from the war to ask {you} why {mate.name} had been sent home with a telegram and nothing else, and had to be helped into a chair, laughing.'],
+  [said('last:proud'), '{lost.name} came back from the war to ask {you} why {mate.name} had been sent home with a telegram and nothing else, and left a mark on the table with a stick.'],
+  [said('alone:tell'), '{lost.name} came home from the war after the telegram had said that {lost.he} was dead, and wanted to know about the funeral, and {you} said that the ham was excellent.'],
+  [said('alone:work'), '{lost.name} came home from the war and found other people living in {lost.his} house, and {you} gave {lost.him} something to do.'],
+];
 
 export const RETURNED = new Story('v2_returned', {
   name: 'The man who came back', about: 'A telegram comes to the wrong house. It begins while somebody is away at the war.',
@@ -72,7 +87,7 @@ export const RETURNED = new Story('v2_returned', {
       words: `There was another one with the same name, from Ohio. {lost.name} has been in three hospitals and a camp, and nobody had written to say so, because as far as they knew {lost.he} was dead and it had been dealt with. {lost.He} got off at the terminal this morning and walked. {lost.He} has a stick. A woman who saw {lost.him} coming dropped a whole bag of onions.\n\n{lost.He} hasn't been home. {lost.He} was told outside the barber's. [wed:yes? {mate} has been married since the spring, to {suitor.name}.|{mate} is getting married in a fortnight, to {suitor.name}. The cake's been ordered.] {lost.He} came to you instead, because {lost.he}'s heard what you did.\n\n"I'm not angry," {lost.he} says. "I'd only like to know what's mine. You tell me, and I'll abide by it." {suitor} has said the same, on your back stairs. {mate} is in your kitchen with {mate.his} coat on, and will do whatever you say.`,
       answers: {
         his: { say: `"You're married. Go home, both of you."`, hint: `It's the law, and it's what {clergy.mate} will say. {suitor} would have a hat, and nothing to wear it for.`, does: [undo, new Owes('lost', 'v2_back_home', 34), new Wound('suitor', 'v2_back_took', 14), new Marks('to', 'lost'), new Name('honour', 4), new Then('quoted', [40, 70])], ends: `{suitor} shook hands with {lost}. {suitor.He} told {lost.him} that the tap wants watching. {mate} walked home two steps behind the stick, and at every corner {mate.he} looked to see if it was still in front of {mate.him}.` },
-        theirs: { say: `"You were dead, and people have to live. The rest of it's yours."`, hint: `His money, his place, and whatever he needs. Not {mate}.`, cost: 'price', does: [free_, new Owes('suitor', 'v2_back_blessed', 26), new Bond('mate', 'v2_back_blessed', 14), new Slight('lost', 'v2_back_lost', 12), new Esteem('lost', 'v2_back_straight', 12), new Marks('to', 'suitor'), new Then('quoted', [40, 70])], ends: `{lost.He} nodded for a while. {lost.He} asked if {lost.he} could have the photograph. You had the tin box fetched, and what had gone out of it put back, and a room found with no stairs. {lost.He} said that you'd been very fair.` },
+        theirs: { say: `"You were dead, and people have to live. The rest of it's yours."`, hint: `{lost.His} money, {lost.his} place, and whatever {lost.he} needs. Not {mate}.`, cost: 'price', does: [free_, new Owes('suitor', 'v2_back_blessed', 26), new Bond('mate', 'v2_back_blessed', 14), new Slight('lost', 'v2_back_lost', 12), new Esteem('lost', 'v2_back_straight', 12), new Marks('to', 'suitor'), new Then('quoted', [40, 70])], ends: `{lost.He} nodded for a while. {lost.He} asked if {lost.he} could have the photograph. You had the tin box fetched, and what had gone out of it put back, and a room found with no stairs. {lost.He} said that you'd been very fair.` },
         ask: { say: `Go into the kitchen, and ask {mate}.`, hint: `{mate.He} said that {mate.he}'d do as {mate.he}'s told. {mate.He}'d have to look at them both, and pick.`, does: [new Esteem('mate', 'v2_back_asked', 20), new Learns('you', 'presence', 1)], goes: [
           { when: wants, does: [undo, new Bond('lost', 'v2_back_home', 18), new Slight('suitor', 'v2_back_took', 6), new Marks('to', 'lost'), new Then('quoted', [40, 70])], ends: `"Nobody's asked me anything since the boy with the telegram," {mate.he} said. {mate.He} took {mate.his} coat off, to do it properly. {mate.He} thanked {suitor} for the tap, and the gutter, and for all of it, and kissed {suitor.him}. Then {mate.he} put the coat back on and gave {lost} {mate.his} arm.` },
           { does: [free_, new Slight('lost', 'v2_back_lost', 8), new Bond('suitor', 'v2_back_blessed', 14), new Marks('to', 'suitor'), new Then('quoted', [40, 70])], ends: `"I buried you," {mate.he} said to {lost}. "I did it properly. I don't think that I can dig it up again." {lost.He} told {mate.him} that it was all right. {lost.He}'d been dead in front of better people. Everybody laughed, and it was awful.` },
@@ -82,12 +97,12 @@ export const RETURNED = new Story('v2_returned', {
     },
     last: {
       stamp: 'UP THE STREET, WITH A STICK', art: 'door', with: ['mate', 'suitor'], broken: 'alone', opens: [new Marks('wed', (s) => (wed(s) ? 'yes' : 'no')), back], mood: 'dark', size: 0.7,
-      title: 'You\'re the last one that he\'s come to',
+      title: 'You\'re the last one that {lost.he}\'s come to',
       words: `The telegram had the wrong name on it. {lost.name} walked up the street with a stick on Monday. {lost.He} went to the barber, and to {suitor.name}'s, and to {clergy.lost}, and to the man who has {lost.his} job. It's Thursday. {lost.He} has come to see you.\n\n[wed:yes? {mate} has been married since the spring.|{mate} was going to be married in a fortnight.] {lost.He} doesn't want to know about that. {lost.He} wants to know why {mate.he} stood in your hall with a telegram and went home again with nothing. {lost.He}'s leaning on the stick with both hands, and {lost.he} has had four days to think about how to put it, and has put it very well.`,
       answers: {
         sorry: { say: `"I should've done more. What do you need?"`, hint: `It's late. It isn't nothing.`, cost: 'price', does: [undo, new Esteem('lost', 'v2_back_straight', 12), new Bond('mate', 'v2_back_house', 10), new Name('generosity', 2), new Learns('you', 'discretion', 1)], ends: `"A room with no stairs," {lost.he} said, "and an onion, for the woman at the corner." {mate.He}'d gone back to {lost.him} by the Sunday. {suitor} left the city with a bag of tools.` },
-        war: { say: `"There were nine that morning."`, hint: `It's true, and he won't forget it.`, does: [undo, new Wound('lost', 'v2_back_nine', 12), new Name('menace', 2)], ends: `"I know," {lost.he} said. "The other eight got a ham." {lost.He} put {lost.his} hat on, one hand at a time.` },
-        proud: { say: `"You're standing in my hall as well. Have you noticed?"`, hint: `It goes by your presence.`, goes: [{ odds: by('presence', 0.15), does: [undo, new Esteem('lost', 'v2_back_straight', 10), new Marker('lost', 'small', 'He was asked to sit down')], ends: `{lost.He} looked round it. Then {lost.he} began to laugh, and had to be helped into a chair. You talked until three. {lost.He}'d like to do something for you one day, to see what your face does.` }, { does: [undo, new Wound('lost', 'v2_back_nine', 16)], ends: `{lost.He} hit your table with the stick, once. There's a mark on it. Everybody who comes in asks about it, and you've told them that it was a delivery.` }] },
+        war: { say: `"There were nine that morning."`, hint: `It's true, and {lost.he} won't forget it.`, does: [undo, new Wound('lost', 'v2_back_nine', 12), new Name('menace', 2)], ends: `"I know," {lost.he} said. "The other eight got a ham." {lost.He} put {lost.his} hat on, one hand at a time.` },
+        proud: { say: `"You're standing in my hall as well. Have you noticed?"`, hint: `It goes by your presence.`, goes: [{ odds: by('presence', 0.15), does: [undo, new Marks('sat', 'yes'), new Esteem('lost', 'v2_back_straight', 10), new Marker('lost', 'small', 'He was asked to sit down')], ends: `{lost.He} looked round it. Then {lost.he} began to laugh, and had to be helped into a chair. You talked until three. {lost.He}'d like to do something for you one day, to see what your face does.` }, { does: [undo, new Wound('lost', 'v2_back_nine', 16)], ends: `{lost.He} hit your table with the stick, once. There's a mark on it. Everybody who comes in asks about it, and you've told them that it was a delivery.` }] },
       },
     },
     alone: {
@@ -109,4 +124,5 @@ export const RETURNED = new Story('v2_returned', {
       },
     },
   },
+  after: (s) => TOLD.find(([when]) => s.holds(when))?.[1],
 });

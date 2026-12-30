@@ -157,15 +157,15 @@ export const BETWEEN = new Vigil('lift', {
     coffee: {
       at: [1, 2],
       words: [
-        ['knows:yes', `{lady.first} has a flask of coffee in her bag, and one cup, and a twist of paper with sugar in it. {him.first} pours. He gives her hers, and she drinks it. Then he fills the cup again, puts in three spoons, stirs it, and hands it across to you. He's talking about parking.`],
+        ['knows:yes', `{lady.first} has a flask of coffee in her bag, and one cup, and a twist of paper with sugar in it. {him.first} pours. He gives her hers, and she drinks it. Then he fills the cup again, puts in four spoons, stirs it, and hands it across to you. He's talking about parking.`],
         `{lady.first} has a flask of coffee in her bag, and one cup, and a twist of paper with sugar in it. {him.first} pours. He gives her hers, and she drinks it. Then he fills the cup again, and holds the spoon over it, and looks at you. "Sugar?" he says.`,
       ],
       who: 'him', mood: 'easy',
       answers: (s): Record<string, VigilAnswer> => (knows(s) ? {
-        drink: { say: `Drink it.`, hint: `It's how you like it.`, does: [warms(4), new Gets('flask'), new Notices('He put three sugars in your coffee. He hadn\'t asked.')], ends: `It's exactly right. That's the trouble with it.` },
-        how: { say: `"How did you know?"`, hint: `He'd have to say something.`, does: [warms(2), new Gets('flask'), new Notices('He put three sugars in your coffee without asking. "You look like a three," he said.')], ends: `He stops stirring. "You look like a three," says {him.first}. It's the first time tonight that he has needed to think.` },
+        drink: { say: `Drink it.`, hint: `It's how you like it.`, does: [warms(4), new Gets('flask'), new Notices('He put four sugars in your coffee. He hadn\'t asked.')], ends: `It's exactly right. That's the trouble with it.` },
+        how: { say: `"How did you know?"`, hint: `He'd have to say something.`, does: [warms(2), new Gets('flask'), new Notices('He put four sugars in your coffee without asking. "You look like a four," he said.')], ends: `He stops stirring. "You look like a four," says {him.first}. It's the first time tonight that he has needed to think.` },
       } : {
-        three: { say: `"Three."`, hint: `It's how you like it. There's a barber who might have mentioned it.`, does: [slips(16), warms(6), new Gets('flask')], ends: `"Three," says {him.first}, and his spoon stops over the paper. "I know somebody who has three." He means that he has read it.` },
+        four: { say: `"Four."`, hint: `It's how you like it. There's a barber who might have mentioned it.`, does: [slips(16), warms(6), new Gets('flask')], ends: `"Four," says {him.first}, and his spoon stops over the paper. "I know somebody who has four." He means that he has read it.` },
         none: { say: `"No, thank you."`, hint: `You can't stand it without.`, does: [new Keeps('sugar', 'none'), new Gets('flask')], ends: `You drink it. {lady.first}, who has made your coffee at three christenings and a wake, watches it go down with real interest.` },
       }),
     },
@@ -176,7 +176,7 @@ export const BETWEEN = new Vigil('lift', {
       answers: {
         talk: { say: `"Tell me what you can see from where you're sitting."`, hint: `He's in charge of thirty floors, and he's afraid of the dark. He'd rather that nobody noticed.`, does: [new Keeps('calm', (s) => s.n('calm') + 1), new Esteem('porter', 'v2_lift_porter', 12), warms(8), new Passes(), new Logs(`{porter.first} rang, and went through everything in the basement with you, one thing at a time.`)], ends: `A boiler. A bicycle. A calendar with a horse on it. By the time that you've got him round to the door it's a room again, and he's a bit cross with you. "I'll ring at the hour," he says. "In case you're nervous."` },
         key: { say: `"Who's got the key to these doors?"`, hint: `He has. He's in the basement, and it's nineteen floors up, and there isn't a light on any of them.`, does: [new Keeps('key', 'yes'), new Notices('{porter} has the key, and the handle that winds the lift. They\'re in the basement with him. There are thirty floors of stairs, and no light on any of them.', 'porter'), new Passes()], ends: `"I have," he says. It's quiet for a time. "I couldn't come up, though," he says. "I'm not supposed to leave the boiler."\n\nThe boiler's been off since half past five.` },
-        home: { say: `Ask him to ring your home, and say you're all right.`, hint: `He'd want to know the number, and who to ask for. {him.first} is two feet away.`, does: [slips(26), new Keeps('home', 'rang'), new Passes()], ends: `You give him the number with your hand round the mouthpiece. In five minutes he rings back, and he's got a voice like a railway station. "They say your dinner's on the stove, {you.last}!" he says.\n\n"Wrong lift," you say, and hang up.` },
+        home: { say: `Ask him to ring your home, and say you're all right.`, hint: `He'd want to know the number, and who to ask for. {him.first} is two feet away.`, does: [slips(26), new Keeps('rang', 'home'), new Passes()], ends: `You give him the number with your hand round the mouthpiece. In five minutes he rings back, and he's got a voice like a railway station. "They say your dinner's on the stove, {you.last}!" he says.\n\n"Wrong lift," you say, and hang up.` },
       },
     },
     feet: {
@@ -372,7 +372,7 @@ export const BETWEEN = new Vigil('lift', {
         } : s.x.truth === 'boss' ? {
           boat: put(`"A boat."`, `It's a small thing to want. It might be believed.`, 'boat', `"What sort of boat?" says {him.first}. You go into it at some length. It turns out that you do know.`),
           chair: put(`"His chair."`, `He'd write it down, word for word. It'd be read by somebody who's sitting in it.`, 'chair', `The pencil goes, in the dark, for just as long as that takes. "I hoped that you wouldn't say so," says {him.first}.`),
-          asked: put(`"To have been asked."`, `You see each other every week.`, 'asked', `{him.first} laughs, through his nose, and then he doesn't. "I'll put that," he says. "I'll put just that."`),
+          asked: put(`"To have been asked."`, `Whoever's paying could have done it for nothing.`, 'asked', `{him.first} laughs, through his nose, and then he doesn't. "I'll put that," he says. "I'll put just that."`),
         } : {
           ask: put(`"You'd sit in the dark with them."`, `It's what he's doing.`, 'dark', `He thinks about it for as long as it takes a church to strike. "Yes," says {him.first}. "I suppose you would."`),
           worse: put(`"Worse. Everybody is."`, `He's had a lot of practice at people. He'd know if it was so.`, 'worse', `"No," says {him.first}. "I used to think so. They're about the same, and they hum."`),
@@ -488,7 +488,7 @@ export const BETWEEN = new Vigil('lift', {
     return take('match', 'own', 'hats', 'small', 'drink', 'none', 'talk', s.v.dice % 3 ? 'stay' : 'short', 'candles', 'hat', 'light', 'tuck', 'back', 'last', 'love', 'pull', 'sing', 'why', 'well', 'look', 'no');
   },
   leave: 'Somebody sensible does the rest of it: a true thing now and then, a kind word on the telephone, and nothing said about hats.',
-  tune: 'hush', gives: ['him', 'payer', 'truth', 'knows', 'since', 'open', 'found', 'put', 'as', 'name', 'trade', 'hatgone', 'calm', 'warm', 'pulled', 'kept', 'burnt', 'coat', 'tucked', 'booked', 'tested', 'sang', 'home', 'cake', 'lady', 'porter', 'bride', 'groom'],
+  tune: 'hush', gives: ['him', 'payer', 'truth', 'knows', 'since', 'open', 'found', 'put', 'as', 'name', 'trade', 'hatgone', 'calm', 'warm', 'pulled', 'kept', 'burnt', 'coat', 'tucked', 'booked', 'tested', 'sang', 'rang', 'cake', 'lady', 'porter', 'bride', 'groom'],
   memories: {
     v2_lift_cake: '{who} helped {you} with a cake for eighty, in the dark, in {yr}.',
     v2_lift_coat: '{who} asked for a coat for {you} in {yr}, out of a lift, and got a mink.',

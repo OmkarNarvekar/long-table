@@ -32,6 +32,10 @@ const PUT: Record<string, Put> = {
   v2_s_sauce: ['at dinner', 'the recipe', 'I had a second helping.'], v2_s_parrot: ['and a parrot', 'the parrot', 'It used to do me as well.'], v2_s_santa: ['at Christmas', 'that Christmas', 'I was holding the reindeer.'],
   v2_a_freight: ['and the boats', 'the boats', 'I was on the quay, counting.'], v2_a_village: ['in the old country', 'the old country', 'I was up the bell tower, with the sandwiches.'], v2_a_ear: ['on Isla Dorada', 'Isla Dorada', 'I was in the next room, with a glass against the wall.'],
   v2_a_faraway: ['abroad', 'that business abroad', 'I was carrying the bags.'], v2_a_wontbetold: ['and an honest man', 'the honest man', 'I used to walk him home.'], v2_a_airfield: ['and a field', 'the field', 'I was the one with the torch.'], v2_a_port: ['and the port', 'the port', 'I was on the night shift.'],
+  v2_mountains: ['in the mountains', 'the hotel in the mountains', 'I was standing behind the elk.'], v2_innocent: ['and an innocent man', 'the innocent man', 'I was behind a pillar.'], v2_seating: ['at the peace dinner', 'the peace dinner', 'I was the boy on the door. I had the guns on a shelf.'],
+  v2_returned: ['and a telegram', 'the telegram', 'I was on the stairs, behind the one with the dog.'], v2_versions: ['and five chairs', 'the five chairs', 'I was in the sixth.'], v2_water: ['on Pier Nine', 'Pier Nine', 'I\'d only gone off the pier for a cigarette.'],
+  v2_isle: ['and half of a hotel', 'the hotel', 'I was behind the other palm tree.'], v2_coldcase: ['and some flowers', 'the flowers', 'I was on the next bench.'], v2_s_choir: ['in church', 'that night in church', 'I was in the second row. I was a bit flat.'],
+  v2_s_tip: ['and a waitress', 'the waitress', 'I was at the next table, having the veal.'], v2_s_snow: ['in the snow', 'the snow', 'There were seven of them in there, and me.'],
   v2_s_lent: ['and a car', 'the car', 'I was driving.'], v2_s_wrongnumber: ['on the telephone', 'the telephone', 'It was a party line, and I was on it.'],
 };
 const ELSE = ['I was there.', 'I was as near to it as I am to this typewriter.', 'I was holding the coats.', 'I\'d only stopped in to say hello.'];
@@ -238,5 +242,5 @@ export const undone = (s: Play) => list(s).filter((i) => s.x[`d${i}`] === undefi
 export function turnTo(s: Play, i: number) {
   Object.assign(s.x, { cur: i, slant: s.x[`k${i}`], hero: s.x[`h${i}`], own: s.x[`o${i}`], telling: s.x[`l${i}`], about: s.x[`b${i}`] }); s.x.stood = s.say(String(s.x[`s${i}`])); delete s.x.kin;
   if (s.x[`w${i}`] === undefined) delete s.x.who; else s.x.who = s.x[`w${i}`];
-  const who = s.p('who'); if (s.x.slant === 'hadit' && who) { const kin = closeKin(s.w, who).find((q) => isAlive(q) && age(s.w, q) > 17 && q.houseId !== s.you.houseId && !Object.values(s.x).includes(q.id)); if (kin) s.x.kin = kin.id; }
+  const who = s.p('who'); if (s.x.slant === 'hadit' && who) { const kin = closeKin(s.w, who).find((q) => isAlive(q) && age(s.w, q) > 17 && q.first !== who.first && q.houseId !== s.you.houseId && !Object.values(s.x).includes(q.id)); if (kin) s.x.kin = kin.id; }
 }

@@ -380,6 +380,8 @@ const LIVED: readonly (readonly [string, number, number, string])[] = [
   ['v2_s_tailor', 1925, 2010, '{you} was going to be shot one Saturday, and went paddling.'], ['v2_s_coat', 1925, 2010, 'Somebody was once told on the telephone that {you} was dead, and it was {you} who rang to say so.'],
   ['v2_s_lent', 1928, 2010, 'A judge once slept until noon in the boot of {you}\'s car, and the whole court was sent home.'], ['v2_s_santa', 1925, 2010, 'A child asked Santa for a father, one Christmas, and {you} had him home by the Eve, and wouldn\'t take anything for it.'],
   ['v2_s_window', 1925, 2010, 'For a month there was a picture of {you} in a shop window, and nobody would say why.'], ['v2_a_ear', 1951, 1959, 'For one season {you} knew who had dinner with whom, in every hotel on Isla Dorada.'],
+  ['v2_mountains', 1924, 1930, '{you} told all the families that it was a wedding, and got them round one table in the mountains, and there\'s been a table ever since.'], ['v2_isle', 1958, 1958, '{you} told every family that had money on Isla Dorada to get it out by Christmas, and two of them did.'],
+  ['v2_seating', 1925, 2010, '{you} gave a dinner for seven people who didn\'t speak to each other, and they sang until two, and somebody left a gun behind.'], ['v2_versions', 1925, 2010, '{you} knew that one of five people was talking, and said that {he}\'d sooner not know which.'],
   ['v2_a_faraway', 1961, 1963, '{you} once won a Thursday from a general, and two hundred people walked home.'], ['v2_a_airfield', 1981, 1989, '{you} once stopped an air force with an exercise book. It was the neat copy.'],
 ];
 /** What a page says, without its marks. */

@@ -35,7 +35,7 @@ const KEPT = `It's a year. {waitress.first} has kept the booth, and laid it for 
 const home = new Then('home');
 /** Whoever drives him home has found out something for himself, and it depends on where the book went. */
 const fetched = (what: string) => `{young.first} came to fetch you. {young.He}'s [friend:yes? a friend of yours|your {young.kin}], and {young.he}'s {young.age}, and {young.he} has been quiet since the car park. The sun's going down behind the gas tanks.\n\n${what}`;
-const lifted = (what: string) => `{theirs.first} gives you a lift. {theirs.He}'s {theirs.age}, and has {hard.first}'s chin. [hard? {theirs.He} came to fetch {hard.him}, and {hard.he} won't be fetched. {hard.He}'s having another cup.|{theirs.He} came to ask {waitress.first} for {hard.first}'s hat, which has been on that stand since the last time.]\n\n${what}`;
+const lifted = (what: string) => `{theirs.first} gives you a lift. {theirs.He}'s {theirs.age}, and has {hard.first}'s chin. [hard? {theirs.He} came to fetch the rest of {hard.him}, which won't be fetched, and is having another cup.|{theirs.He} came to ask {waitress.first} for {hard.first}'s hat, which has been on that stand since the last time.]\n\n${what}`;
 const three_ = (kidney: string, hip: string, house: string) => `[reason:kidney? ${kidney}|][reason:hip? ${hip}|][reason:house? ${house}|]`;
 
 export const LASTTABLE = new Story('v2_lasttable', {
@@ -223,7 +223,7 @@ export const LASTTABLE = new Story('v2_lasttable', {
       words: [
         [(s) => s.x.book === 'burned', lifted(`"You knew them," says {theirs.first}. "Nobody at home'll say anything, and when I looked them up there wasn't anything there. There was just the one photograph, of a car." The sun's going down behind the gas tanks. "What did they really do?"`)],
         [(s) => s.x.book === 'pages', lifted(`"You brought this round," says {theirs.first}. It's {hard.first}'s page. It has been behind the clock at home ever since, and nobody there will talk about it. "It says cement," {theirs.he} says. The sun's going down behind the gas tanks. "What did they really do?"`)],
-        [(s) => s.x.book === 'kept', lifted(`"They say at home that you've got a book," says {theirs.first}. "They won't say what's in it. They said to drive carefully, and to call you sir or madam, or whatever you liked." The sun's going down behind the gas tanks. "What did they really do?"`)],
+        [(s) => s.x.book === 'kept', lifted(`"They say at home that you've got a book," says {theirs.first}. "They won't say what's in it. They said to drive carefully, and to call you whatever you liked." The sun's going down behind the gas tanks. "What did they really do?"`)],
         [(s) => s.x.book === 'sold', lifted(`"There's a screen, in the hall of {buyer.last}'s building," says {theirs.first}. "You put in a name. I put in {hard.first}'s, and it said cement, and then it asked me if I'd like to be a member." The sun's going down behind the gas tanks. "What did they really do?"`)],
         lifted(`"You knew them," says {theirs.first}. "Nobody at home'll say anything. I looked them up, and it said cement." The sun's going down behind the gas tanks. "What did they really do?"`)],
       answers: {

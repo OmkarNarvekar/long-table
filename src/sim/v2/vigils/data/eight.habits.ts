@@ -87,7 +87,7 @@ export const HABITS: Record<string, Habit> = {
     hand: `It'd get there as a bird.`,
   },
   pray: {
-    fits: (p) => (['italian', 'irish', 'puertorican', 'dominican', 'colombian'].includes(p.heritage) ? 1 + t(p, 'devout', 'superstitious', 'oldschool') : -99) + (has(p, 'godless') ? -99 : 0), note: `{one} says grace over the sandwiches, by name.`, tape: `somebody saying grace, at some length`,
+    fits: (p) => (['italian', 'irish', 'puertorican', 'dominican', 'colombian'].includes(p.heritage) ? 1 + t(p, 'devout', 'superstitious', 'oldschool') : -99) + (has(p, 'godless') ? -99 : 0), note: `{one} says grace over the sandwiches, by name.`, tape: `somebody saying grace at some length`,
     dream: `"I'd be the one who does the flowers," says {one}. "On Saturdays. When there's nobody in."`,
     hurt: `"I've prayed for you every day since September," {one.he} says. "By name. I had to tell Him which one." Then {one.he} dries {one.his} hands, finger by finger, and goes out and holds the door for you.`,
     months: [`Praying for the jury, one at a time. Has got to number five.`, `Giving something up for the New Year, and won't say what.`, `Has got through the jury, and started on the government.`],
@@ -148,7 +148,7 @@ export const HABITS: Record<string, Habit> = {
   },
   temper: {
     fits: (p) => 1 + t(p, 'hotblooded', 'cruel', 'violent', 'vindictive'), note: `{one} has broken four pencils, and it isn't noon.`, tape: `something breaking`,
-    dream: `"I'd do the same," says {one}, "only I'd do it louder."`,
+    dream: `"I'd have the loudest bar on the coast," says {one}.`,
     hurt: `You wait for the towel rail to come off the wall. {one.He} doesn't touch it. "Go on back in," {one.he} says. "I'll be a minute." You'd sooner have had the rail.`,
     months: [`Eleven pencils. Two lawyers sit on that side now.`, `Is wearing the headphones round the wrong way, and daring somebody to say it.`, `Has been walked round the block by {counsel}, twice.`],
     eve: `{who.name} is trying to get an arm into a sleeve. The sleeve's inside out, and it's going to lose.`,

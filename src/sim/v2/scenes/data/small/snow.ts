@@ -12,7 +12,7 @@ import { era, me } from '../../../kit';
 import { Opens } from '../../../vigils/kit';
 import { SNOWED as NIGHT } from '../../../vigils/data/snow';
 import { single, sum } from '../../cast';
-import { Deed, runOf, Story, Then } from '../../kit';
+import { Deed, runOf, said, Story, Then } from '../../kit';
 import { Talk } from '../../results';
 
 const { bar, them, club, round } = NIGHT.def.cast!;
@@ -47,7 +47,7 @@ export const SNOW = new Story('v2_s_snow', {
       stamp: 'A SLIP OF PAPER', art: 'paper', mood: 'light', size: 0.3, title: 'A book on the weather',
       words: [
         `They've opened a book at {bar} on what month the snow will stop the trams. It's {them}'s place, and there isn't a person in it who'd pass you the salt, but they'll take anybody's money on anything. [near:yes? It won't be long, one way or the other.|It's a long way off, and that's how they get people to put money on it.] The slip has come round by a boy, with a space for your name, and somebody has spelt it out for you underneath, in case.`,
-        `A boy has brought you a slip of paper from {bar}, on {bar.street}. That's one of {them}'s, and you don't drink there, and it's well known why. But they're taking bets on when the snow will stop the trams, and they've sent it to everybody that they don't like, so as not to lose money to a friend.`],
+        `A boy has brought you a slip of paper from {bar}. That's one of {them}'s, and you don't drink there, and it's well known why. But they're taking bets on when the snow will stop the trams, and they've sent it to everybody that they don't like, so as not to lose money to a friend.`],
       answers: {
         jan: { say: `January.`, cost: 'round', booked: 'the weather', hint: `Ten to one. You'd have to go in there to collect.`, does: [Snows('jan', [0])], ends: `The boy writes it down with his tongue out. He says that he's got February himself, but it's only a nickel.` },
         feb: { say: `February.`, cost: 'round', booked: 'the weather', hint: `Ten to one. You'd have to go in there to collect.`, does: [Snows('feb', [1])], ends: `"That's what the priest has got," says the boy. He isn't supposed to tell you.` },
@@ -146,6 +146,8 @@ export const SNOW = new Story('v2_s_snow', {
   after: (s) => ({
     truce: '{you} was shut in for two days by the snow, in {bar} of all places, and came out with a truce.', match: '{you} was shut in for two days by the snow with six people who couldn\'t stand {you.him}, and one of them turned out to be courting the {sis.kin}.',
     key: 'When the snow stopped the trams {you} spent two days in {bar}, and could have asked them for anything, and asked for a key for somebody else.', dug: '{you} was shut in for two days by the snow, in {bar} of all places, and thanked them for the ham.', fetched: '{you} was shut in for two days by the snow, in {bar} of all places, and had to be dug out by {you.his} own people.',
-    eye: '{you} was shut in for two days by the snow, in {bar} of all places, and came home with one eye.', heap: '{you} was shut in for two days by the snow, in {bar} of all places, and there\'s a part of it that {you.he} won\'t tell.',
-  } as Record<string, string>)[String(s.x.snow)],
+    eye: '{you} was shut in for two days by the snow, in {bar} of all places, and came home with one eye.',
+    friend: '{you} was shut in for two days by the snow, in {bar} of all places, and after that {host.name} looked at a wall whenever {you.he} went by.', took: '{you} was shut in for two days by the snow, in {bar} of all places, and went home in a heavier coat than {you.he} came in.',
+    heap: '{you} was shut in for two days by the snow, in {bar} of all places, and there\'s a part of it that {you.he} won\'t tell.',
+  } as Record<string, string>)[String(s.x.snow)] ?? (s.holds(said('snowed:walk')) ? 'When the snow stopped the trams {you} walked home in it until ten at night, and it was two weeks before {you.he} could feel one of {you.his} toes.' : undefined),
 });

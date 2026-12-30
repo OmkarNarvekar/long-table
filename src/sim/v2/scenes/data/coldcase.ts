@@ -4,7 +4,7 @@
 // has found the flowers. She isn't sure yet if they mean that he did it, or that he was sorry.
 import { Bond, Dread, Esteem, Heat, Learns, Name, Owes, Slight, Wound, Written } from '../../../cards/results';
 import '../../../cards/family/card';
-import type { Stage } from '../../../cards/stage';
+import type { Stage, When } from '../../../cards/stage';
 import type { Cast, Ref } from '../../../director';
 import { Close, RING } from '../../../directors/close';
 import { NotePart, PersonPart } from '../../../directors/parts';
@@ -13,7 +13,7 @@ import type { Killing, Person, World } from '../../../types';
 import { age, isAlive, kinWord, P, skill } from '../../../world';
 import { me, mine, yearOf, type Ctx } from '../../kit';
 import { by, DeadPart, kinFeel, stranger, sum } from '../cast';
-import { Marks, Story, Then } from '../kit';
+import { Marks, said, Story, Then } from '../kit';
 import { Noise } from '../results';
 
 const YEARS = 20 * 365;
@@ -35,6 +35,19 @@ const hand = (s: Stage) => s.p('killer');
 /** Does he know? He did it, or he's the sort who has read everything that's in the cellar. */
 const knows = (s: Stage) => hand(s)?.id === s.you.id || hand(s)?.houseId === s.you.houseId || s.you.rank === 'boss' || s.you.rank === 'consigliere' || skill(s.you, 'acumen') >= 13 || skill(s.you, 'discretion') >= 13;
 const arrest = (s: Stage, p: Person | undefined, years: number) => { if (isAlive(p)) { p.inside = undefined; jail(s.c, p, years, 'a murder from another time'); } };
+
+/** How it's told, years later. The first of them that's so. */
+const TOLD: readonly (readonly [When, string])[] = [
+  [[said('flowers:truth'), 'how:gone'], '{you} told a detective who\'d killed {dead.name}, on a bench in the cemetery, and {det.he} went and put a flower down for {killer.name} as well.'],
+  [[said('flowers:truth'), 'monday:yes'], '{you} told a detective something on a bench in the cemetery, and {det.he} said that {det.he} was off duty.'],
+  [[said('flowers:truth'), 'how:you'], '{you} told a detective on a bench in the cemetery who\'d killed {dead.name}, and {det.he} drove {you.him} in very slowly, and stopped for every light.'],
+  [said('flowers:truth'), '{you} told a detective on a bench in the cemetery that it was {killer.name} who\'d killed {dead.name}, and they went on the Thursday, and waited for a tie to be put on.'],
+  [said('flowers:sorry'), 'A detective asked {you} what the flowers on {dead.name}\'s grave meant, and was told that somebody was sorry.'],
+  [[said('flowers:blame'), 'closed:yes'], '{you} helped a detective with a very old case, and {det.he} closed it on the Friday, and there was a cake.'],
+  [said('flowers:blame'), '{you} gave a detective a name for whoever had killed {dead.name}, and it was somebody who\'d been in the Army in Germany at the time.'],
+  [said('cold:no'), 'A detective asked {you} who\'d killed {dead.name}, and {you.he} didn\'t know, and it sounded the same as if {you.he} had.'],
+  [said('shut'), 'Builders dug up a car with a gun in it, and nobody ever found out whose it was, and {you} went on sending the flowers.'],
+];
 
 export const COLDCASE = new Story('v2_coldcase', {
   name: 'The cold case', about: 'Builders have dug up a car, and there\'s a machine that can read a drop of blood. It was your people who did it.',
@@ -83,7 +96,7 @@ export const COLDCASE = new Story('v2_coldcase', {
           ],
         },
         sorry: { say: `"They mean that somebody was sorry."`, hint: `It's true, as far as it goes. {det.He}'d go on looking.`, goes: [{ odds: by('presence', 0.25), does: [new Esteem('det', 'v2_cold_told', 10), new Learns('you', 'discretion', 1), new Then('two', [330, 370])], ends: `{det.He} thought about that. "All right," {det.he} said, after a time. "I can put that in the file. There's a box for remarks." {det.He} left you the bench.` }, { does: [new Slight('det', 'v2_cold_shut', 12), new Heat(14), new Then('two', [330, 370])], ends: `"That isn't an answer," {det.he} said. "That's a card." {det.He} has asked for four more people and a bigger room.` }] },
-        blame: { say: `Give {det.him} somebody else who's dead.`, hint: `{det.He}'d have an answer, and {det.he}'d stop. It goes by your cunning, and by the machine.`, goes: [{ odds: (s) => by('cunning', 0.05, 0.75)(s) + (s.x.lost === 'yes' ? 0.25 : 0), does: [new Name('cunning', 5), new Heat(-12), new Slight('det', 'v2_cold_lied', 1)], ends: `{det.He} thanked you. {det.He} closed it on the Friday, and there was a cake. Somebody told you that {det.he} took a slice of it home in a napkin and didn't eat it. You've had to find another florist.` }, { does: [new Wound('det', 'v2_cold_lied', 16), new Heat(20), new Then('two', [330, 370])], ends: `"He was in the Army in {year}," {det.he} said. "In Germany. I looked them all up. I looked up everybody that you might say."` }] },
+        blame: { say: `Give {det.him} somebody else who's dead.`, hint: `{det.He}'d have an answer, and {det.he}'d stop. It goes by your cunning, and by the machine.`, goes: [{ odds: (s) => by('cunning', 0.05, 0.75)(s) + (s.x.lost === 'yes' ? 0.25 : 0), does: [new Marks('closed', 'yes'), new Name('cunning', 5), new Heat(-12), new Slight('det', 'v2_cold_lied', 1)], ends: `{det.He} thanked you. {det.He} closed it on the Friday, and there was a cake. Somebody told you that {det.he} took a slice of it home in a napkin and didn't eat it. You've had to find another florist.` }, { does: [new Wound('det', 'v2_cold_lied', 16), new Heat(20), new Then('two', [330, 370])], ends: `"He was in the Army in {year}," {det.he} said. "In Germany. I looked them all up. I looked up everybody that you might say."` }] },
       },
     },
 
@@ -109,4 +122,5 @@ export const COLDCASE = new Story('v2_coldcase', {
     },
     shut: { stamp: 'THE EVENING PAPER', art: 'paper', mood: 'plain', size: 0.2, title: 'They\'ve closed the file again', words: `There was a paragraph at the bottom of page nineteen. The towers in Northmoor will open in the spring. The car has gone to a museum, with a sign, and the sign says that nobody knows whose it was.`, answers: { ok: { say: `Send the flowers all the same.`, does: [new Learns('you', 'discretion', 1)], ends: `The florist said that it'd be the usual, then.` } } },
   },
+  after: (s) => TOLD.find(([when]) => s.holds(when))?.[1],
 });
