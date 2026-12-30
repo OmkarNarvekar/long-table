@@ -29,6 +29,9 @@ export function VigilOverlay() {
   const s = usePlay<V>({ page: 'vigil', act: 'vigil', home: { do: 'home' } }), { v } = s, [word, setWord] = useState(false), was = useRef('');
   const beat = v?.beat && `${v.beat.key}:${v.beat.n}`, end = v?.end?.key;
   useEffect(() => { if (v?.tune) room.music(v.tune); }, [v?.tune]);
+  // it can take a quarter of an hour, and all of it is one day: the book is put away as it begins, and when it's over
+  const at = v && `${v.key} ${v.end?.key ?? ''}`;
+  useEffect(() => { if (!at) return; const t = setTimeout(() => window.dispatchEvent(new Event('lt-keep')), 1500); return () => clearTimeout(t); }, [at]);
   useEffect(() => { if (v?.beat?.noise) room.play(v.beat.noise); if (v?.beat?.noise === 'slam') s.quake(); }, [beat]);
   // the end of it: a word on the dark, and then what came of it
   useEffect(() => {

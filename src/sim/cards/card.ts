@@ -112,7 +112,7 @@ export class Card extends Letter {
   /** Whoever brought it says who it is about. The rest of the parts are filled here, and it is stamped. */
   ready(c: Ctx, given: Cast): Cast {
     const x: Cast = { ...given };
-    for (const [k, part] of Object.entries(this.parts)) if (x[k] === undefined) { const one = director.office.late(c, part, x); if (one !== undefined) x[k] = one; }
+    for (const [k, part] of Object.entries(this.parts)) if (x[k] === undefined) { const one = director.office.late(c, part, x, this.parts); if (one !== undefined) x[k] = one; }
     return this.looks(c, { ...x, me: x.me ?? c.w.player.charId });
   }
   /** Its stamp and its picture, which go with it to the desk. */

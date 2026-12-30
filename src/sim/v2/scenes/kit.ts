@@ -93,7 +93,7 @@ export class Chapter extends Card {
   protected lines(s: Stage, say: Say) { return toldLines(s, say); }
   ready(c: Ctx, given: Cast): Cast {
     const x: Cast = { ...given, ...this.own.brings?.(c, given) };
-    for (const k of new Set([...this.own.meets ?? [], ...this.says])) if (x[k] === undefined) { const one = director.office.late(c, this.parts[k], x); if (one !== undefined) x[k] = one; }
+    for (const k of new Set([...this.own.meets ?? [], ...this.says])) if (x[k] === undefined) { const one = director.office.late(c, this.parts[k], x, this.parts); if (one !== undefined) x[k] = one; }
     return this.looks(c, { ...x, me: c.w.player.charId });
   }
   open(c: Ctx, x: Cast): boolean {

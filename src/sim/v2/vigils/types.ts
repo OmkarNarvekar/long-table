@@ -23,6 +23,6 @@ export interface VigilV2 {
   seen: string[];
   /** What came of it all, a line for each thing. */
   marks: string[];
-  /** How it ended, and that he has gone home since. */
-  end?: string; over?: boolean;
+  /** How it ended, what was said as it did, and that he has gone home since. */
+  end?: string; last?: string; over?: boolean;
 }

@@ -24,6 +24,8 @@ export abstract class Part {
   readonly shares: boolean = false;
   /** Is there still anybody or anything behind it? */
   there(_c: Ctx, who: Ref | undefined): boolean { return who !== undefined && who !== ''; }
+  /** What a page would call it, if it is somebody. Two of one name in a scene can't be told apart, so the office tries not to have them. */
+  called(_c: Ctx, _who: Ref): string { return ''; }
   /** How it is said in a sentence. `form` is what the sentence asks for ("his", "full"), and `so` is the rest of the cast. */
   say(_c: Ctx, who: Ref, _form = '', _so: Cast = {}): string { return String(who); }
 }
@@ -35,16 +37,16 @@ export class CastingOffice {
   free(c: Ctx, part: Part, so: Cast = {}, busy = this.inUse(c)): [Ref, number][] { return part.fits(c, so).filter(([x, n]) => n > 0 && !(part.sole && busy.has(`${part.of}:${x}`))); }
   /** Fills a scene. Nothing, if there is a part that nobody suits. `trying`: it may come to nothing, so nobody is told that he has a part (`keep` does that). */
   fill(c: Ctx, scene: Scene, given: Cast = {}, trying = false): Cast | undefined {
-    const others = this.inUse(c), busy = new Set(others), cast: Cast = { ...given };
+    const others = this.inUse(c), busy = new Set(others), cast: Cast = { ...given }, names = this.names(c);
     if (!scene.needs.every((f) => f.holds(c.w))) return undefined;
     for (const [k, part] of Object.entries(scene.parts)) {
       if (cast[k] !== undefined) { if (!part.holds(c, cast[k], cast)) return undefined; }
       else {
-        const one = this.one(c, this.free(c, part, cast, part.shares ? others : busy));
+        const one = this.one(c, this.apart(c, part, this.free(c, part, cast, part.shares ? others : busy), names));
         if (!one) { if (part.optional) continue; return undefined; }
         cast[k] = one[0];
       }
-      busy.add(`${part.of}:${cast[k]}`);
+      busy.add(`${part.of}:${cast[k]}`); this.name(c, names, part, cast[k]);
     }
     if (!trying) this.keep(c, scene, cast, given);
     return cast;
@@ -54,8 +56,20 @@ export class CastingOffice {
   /** Where there is only one there is nothing to throw dice for. */
   private one(c: Ctx, all: [Ref, number][]) { return all.length > 1 ? c.rng.weighted(all, ([, n]) => n) : all[0]; }
   /** One more, for a scene that is already being played. The caller keeps it in the scene's cast. */
-  late(c: Ctx, part: Part, so: Cast): Ref | undefined {
-    const one = this.one(c, this.free(c, part, so)); if (one) part.given(c, one[0]);
+  late(c: Ctx, part: Part, so: Cast, parts: Record<string, Part> = {}, all = this.free(c, part, so)): Ref | undefined {
+    const one = this.one(c, this.apart(c, part, all, this.names(c, so, parts))); if (one) part.given(c, one[0]);
     return one?.[0];
+  }
+  /** Who is called what already: the player, and whoever has a part. */
+  private names(c: Ctx, so: Cast = {}, parts: Record<string, Part> = {}): Map<string, Ref> {
+    const you = c.w.player.charId, names = new Map<string, Ref>([[c.w.people[you]?.first ?? '', you]]);
+    for (const [k, part] of Object.entries(parts)) this.name(c, names, part, so[k]);
+    return names;
+  }
+  private name(c: Ctx, names: Map<string, Ref>, part: Part, who: Ref | undefined) { const n = who === undefined ? '' : part.called(c, who); if (n && !names.has(n)) names.set(n, who!); }
+  /** Without the ones who'd be taken for somebody else on the page, if there is anybody left who would do nearly as well. */
+  private apart(c: Ctx, part: Part, all: [Ref, number][], names: Map<string, Ref>): [Ref, number][] {
+    const best = Math.max(0, ...all.map(([, n]) => n)), others = all.filter(([x]) => { const n = part.called(c, x); return !n || (names.get(n) ?? x) === x; });
+    return others.some(([, n]) => n * 8 >= best) ? others : all;
   }
 }

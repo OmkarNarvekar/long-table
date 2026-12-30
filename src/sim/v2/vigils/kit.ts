@@ -151,8 +151,8 @@ export class Play extends Stage {
   /** Time goes by. */
   pass(n = 1) { for (let i = 0; i < n && !this.v.end; i++) { if (this.left > 0) this.v.at++; this.vigil.def.hour?.(this); } }
   to(beat: string) { this.goes = beat; }
-  /** It's over. What the ending does is done now, once. */
-  end(key: string) { if (this.v.end) return; const e = this.vigil.def.ends[key]; if (!e) throw new Error(`${this.vigil.key} has no ending called "${key}"`); this.v.end = key; perform(this, e.does); }
+  /** It's over. It says how it stands, and then what the ending does is done, once. */
+  end(key: string) { if (this.v.end) return; const e = this.vigil.def.ends[key]; if (!e) throw new Error(`${this.vigil.key} has no ending called "${key}"`); this.v.end = key; this.v.last = line(this, e.words); perform(this, e.does); }
 }
 // {now} is where the strip is, and {next} is the step after it
 addWords({ now: (s) => (s instanceof Play ? s.clock[s.at] : 'now'), next: (s) => (s instanceof Play ? s.clock[Math.min(s.at + 1, s.clock.length - 1)] : 'later') });
@@ -164,8 +164,8 @@ export function openVigil(c: Ctx, vigil: Vigil, given: Cast = {}): boolean {
   const { w } = c, x: Cast = { ...given };
   for (const [k, part] of Object.entries(vigil.all)) {
     if (x[k] !== undefined || k === 'one') continue;
-    const all = director.office.free(c, part, x).filter(([who]) => part.of !== 'person' || !Object.values(x).includes(who)), one = all.length > 1 ? c.rng.weighted(all, ([, n]) => n) : all[0];
-    if (one) { x[k] = one[0]; part.given(c, one[0]); } else if (k in vigil.parts && !part.optional) return false;
+    const all = director.office.free(c, part, x).filter(([who]) => part.of !== 'person' || !Object.values(x).includes(who)), one = director.office.late(c, part, x, vigil.all, all);
+    if (one !== undefined) x[k] = one; else if (k in vigil.parts && !part.optional) return false;
   }
   const v: VigilV2 = v2(w).vigil = { key: vigil.key, you: w.player.charId, ...(given.run === undefined ? {} : { run: Number(given.run) }), x, at: 0, beat: vigil.def.first, dice: c.rng.int(0, 999), g: {}, people: [], have: [], notes: [], log: [], seen: [], marks: [] };
   const s = new Play(c, v, vigil); for (const [k, g] of Object.entries(vigil.def.gauges ?? {})) v.g[k] = lim(typeof g.start === 'number' ? g.start : g.start(s));
@@ -240,7 +240,7 @@ export function vigilView(c: Ctx) {
     beat: b && { key: v.beat, n: v.seen.length, title: line(s, b.title), words: line(s, b.words)!, says: says === undefined ? undefined : { who: { id: says }, t: line(s, b.says!.t)! }, who: who === undefined ? undefined : { id: who, mood: typeof b.mood === 'function' ? b.mood(s) : b.mood }, noise: b.noise },
     answers: b ? answersOf(s).map(({ key, a, off }) => { const p = a.blind ? undefined : oddsOf(s, a), cost = costs(s, a); return { key, say: line(s, a.say, a.of)!, hint: line(s, a.hint, a.of), off, odds: p, why: line(s, a.why, a.of), money: cost > 0 ? Math.round(cost) : undefined, hard: a.hard, sure: line(s, a.sure, a.of), of: a.of, spot: a.spot, noise: a.noise }; }) : [],
     leave: line(s, def.leave), walk: def.walk && { tip: line(s, def.walk.tip)!, sure: line(s, def.walk.sure)! },
-    end: e && { key: v.end!, word: e.word, good: e.good, words: line(s, e.words)!, marks: v.marks, home: e.home ?? 'Go home' },
+    end: e && { key: v.end!, word: e.word, good: e.good, words: v.last ?? line(s, e.words)!, marks: v.marks, home: e.home ?? 'Go home' },
   };
 }
 export type VigilView = NonNullable<ReturnType<typeof vigilView>>;
