@@ -38,9 +38,12 @@ export class Turn extends Live<Story> {
   protected matter(s: Stage): Story | undefined {
     const t = threadsOf(s.w).find((y) => y.id === Number(s.x.th) && !y.done);
     if (!t || t.stage !== s.x.st) return undefined;
+    // a turn that he isn't asked about any more (he has changed his place, or the story has) has no words for him
     const b = ARCS[t.kind]?.beat(s.c, t);
-    return b ? { t, b } : undefined;
+    return b?.me ? { t, b } : undefined;
   }
+  /** One that was held for a quiet morning is let go if the story has gone on without him. */
+  still(c: Ctx, x: Cast) { return super.still(c, x) && this.matter(this.stage(c, x)) !== undefined; }
   /** A turn of a story is waited on: it is always delivered. */
   get gate() { return false; }
   /** A story is like nothing but itself: its stamp changes with the arc. */
