@@ -6,6 +6,21 @@
 .or .or-table { fill: var(--pic-green); stroke: var(--pic-black); stroke-width: 4; } .or .or-rail { stroke: var(--pic-wood-2); stroke-width: 14; } .or .or-lamp path { fill: var(--pic-lamp); stroke: var(--pic-black); stroke-width: 3; } .or .or-lamp .or-flame { fill: var(--pic-white); stroke: none; transform-origin: 450px 552px; animation: or-flame 1.6s ease-in-out infinite alternate; } .or .or-lamp .or-wire { fill: none; }
 .or .or-bread { fill: var(--pic-straw); stroke: var(--pic-black); stroke-width: 3; } .or .or-white { fill: var(--pic-white); stroke: var(--pic-soot); stroke-width: 2; }
 .or .or-name { font: 600 22px var(--cond); fill: var(--pic-cloth); stroke: var(--pic-black); stroke-width: 5; paint-order: stroke; text-anchor: middle; }
-.or-out .or-night { fill: var(--pic-dusk); } .or-out .or-house { fill: var(--pic-coal); } .or-out .or-lit { fill: var(--pic-lamp); } .or-out .or-road { fill: var(--pic-roof); } .or-out .or-pool { fill: var(--pic-stone); opacity: .5; } .or-out .or-box { fill: var(--pic-red); stroke: var(--pic-black); stroke-width: 3; } .or-out .or-post { stroke: var(--pic-black); stroke-width: 8; }
+.or .or-coat { fill: var(--pic-coal); stroke: var(--pic-black); stroke-width: 2.5; } .or .or-tie > path:first-child { fill: none; stroke: var(--pic-white); } .or .or-hand { fill: var(--pt-paper); stroke: var(--pt-ink); stroke-width: 2; }
+.or .or-slat { fill: none; stroke: var(--pic-black); stroke-width: 3; }
+.or .or-cope { fill: var(--pic-red); } .or .or-face { fill: var(--pic-straw); stroke: var(--pic-soot); stroke-width: 2; } .or .or-mitre { fill: var(--pic-white); stroke: var(--pic-soot); stroke-width: 2; } .or .or-crack { stroke: var(--pic-soot); stroke-width: 1.5; } .or .or-calh { fill: var(--pic-red); }
+.or .or-lamp .or-halo { fill: var(--pic-lamp); stroke: none; opacity: .2; } .or .or-lamp .or-glass { fill: var(--pic-glow); opacity: .85; } .or .or-lamp .or-tin { fill: var(--pic-red); } .or .or-lamp .or-wire { stroke: var(--pic-ash); stroke-width: 3.5; fill: none; }
+.or-out .or-night { fill: var(--pic-dusk); } .or-out .or-house { fill: var(--pic-coal); stroke: var(--pic-black); stroke-width: 3; } .or-out .or-dk { fill: var(--pic-soot); } .or-out .or-lit { fill: var(--pic-lamp); }
+.or-out .or-road { fill: var(--pic-roof); } .or-out .or-kerb { stroke: var(--pic-stone); stroke-width: 4; } .or-out .or-pool { fill: var(--pic-lamp); opacity: .18; } .or-out .or-post { fill: none; stroke: var(--pic-black); stroke-width: 9; } .or-out .or-lamp-head { fill: var(--pic-glow); stroke: var(--pic-black); stroke-width: 3; }
+.or-out .or-box { fill: var(--pic-red); stroke: var(--pic-black); stroke-width: 3; } .or-out .or-car path, .or-out .or-car circle { fill: var(--pic-black); stroke: var(--pic-stone); stroke-width: 3; } .or-out .or-car .or-pane { fill: var(--pic-dusk); } .or-out .or-car .or-head { fill: var(--pic-glow); } .or-out .or-car .or-shine { fill: var(--pic-lamp); stroke: none; opacity: .2; }
+.or-out .or-car .or-fume { fill: none; stroke: var(--pic-ash); stroke-width: 9; stroke-linecap: round; stroke-dasharray: 10 22; opacity: .7; animation: or-fume 1.6s linear infinite; }
+.or-out .or-watcher { fill: var(--pic-black); stroke: var(--pic-stone); stroke-width: 2; } .or-out .or-cig { fill: var(--pic-hot); animation: or-fire 2s ease-in-out infinite alternate; }
+.or-out .or-walk { animation: or-walk 1.3s ease-in-out infinite alternate; } .or-out g:nth-of-type(even) > g > .or-walk { animation-delay: -.65s; }
+/* the hours are said in words here: they have a row of their own */
+.vg-oneroom .stg-hours { flex-basis: 100%; }
+@keyframes or-fume { to { stroke-dashoffset: 32; } }
+@keyframes or-walk { to { transform: translateY(-5px); } }
 @keyframes or-fire { to { opacity: .7; } }
 @keyframes or-flame { to { transform: scale(.86, 1.08); } }
+
+@media (prefers-reduced-motion: reduce) { .or * { animation: none !important; } }
