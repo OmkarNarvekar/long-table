@@ -33,10 +33,10 @@ export const narrows: Drawing | undefined = ({ v, d, met, spot }) => {
     <svg className="vg-set nw-boat" viewBox="0 0 900 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g className="rock"><g style={{ transform: `translateY(${sink}px)` }}>
       <path className="inside" d="M450 414 700 520 806 720H94L200 520Z" /><path className="ribs2" d="M236 520h428M190 590h520M150 660h600" />
       {sea > 6 && <path className="bilge" d={`M${250 - sea} ${640 - sea}q200-14 ${400 + sea * 2} 0L800 720H100Z`} />}
-      {d.bow !== 'none' && who !== Number(d[bow]) && <g className="back"><path d="M424 430l4-74q2-22 22-24 20 2 22 24l4 74ZM437 326a13 15 0 1 1 26 0 13 15 0 0 1-26 0Z" /><path className="cap" d="M434 320q16-18 32 0l6 3h-42Z" /><path className={`arm ${v.beat?.n && v.beat.n % 2 ? 'l' : 'r'}`} d="M450 352 366 340l-4 9 84 18Z" /></g>}
+      {d.bow !== 'none' && who === undefined && <g className="back"><path d="M424 430l4-74q2-22 22-24 20 2 22 24l4 74ZM437 326a13 15 0 1 1 26 0 13 15 0 0 1-26 0Z" /><path className="cap" d="M434 320q16-18 32 0l6 3h-42Z" /><path className={`arm ${v.beat?.n && v.beat.n % 2 ? 'l' : 'r'}`} d="M450 352 366 340l-4 9 84 18Z" /></g>}
       {here('sender') && <g className="sender"><Cut p={here('sender')} x={214} y={438} size={116} hat /><path className="brolly" d="M192 442q80-72 164 0-20-10-41 0-20-10-41 0-20-10-41 0-20-10-41 0Z" /><path className="stick" d="M274 398v96q0 12 10 10" /></g>}
       {bow === 'pilot' && here('hand') && <Cut p={here('hand')} x={566} y={446} size={112} hat />}
-      {here('rival') && <g><Cut p={here('rival')} x={470} y={470} size={118} /><path className="coat" d="M470 590q8-44 58-46 52 2 62 46l8 40H460Z" /></g>}
+      {here('rival') && <g><Cut p={here('rival')} x={470} y={470} size={118} /><path className="coat" d="M470 626q8-40 58-42 52 2 62 42l8 40H460Z" /></g>}
       <Cases n={n} />
       <path className="side" d="M450 404 196 512 84 720H60L176 502ZM450 404l254 108 112 208h24L724 502Z" /><path className="stem" d="M440 398h20l5 28h-30Z" />
       <g className="tiller"><path d="M438 700 446 622h12l10 78Z" /><path className="hand" d="M428 640q22-14 46 0 8 12-2 22l-6 38h-34l-4-36q-8-10 0-24Z" /></g>
