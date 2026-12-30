@@ -100,7 +100,7 @@ export const MANUSCRIPT = new Vigil('memoir', {
   title: `The manuscript`, where: `{now}, at the kitchen table`,
   clock: ['nine o\'clock', 'ten', 'eleven', 'midnight', 'one', 'two', 'three', 'four', 'five', 'six'], clockTip: 'It has to go back in the morning. A page takes you an hour, and so does the telephone. You won\'t get through all of it, so choose what you turn to.',
   gauges: {
-    jury: { label: 'A jury would', tip: 'What twelve people would do if it was read to them. Anybody can read a book aloud in a courtroom. Money puts this up, and people who are still alive, and anything in your own writing. A black line brings it down. If it\'s in the red when the string goes on, somebody who reads for a living will be at your door before it\'s in the shops.', start: 44, words: [[20, 'prop a door with it'], [44, 'enjoy it'], [64, 'send out for sandwiches'], [84, 'have a few questions'], [100, 'be home for lunch']], red: ['above', 69] },
+    jury: { label: 'A jury would', tip: 'What twelve people would do if it was read to them. Anybody can read a book aloud in a courtroom. Money puts this up, and people who are still alive, and anything in your own writing. A black line brings it down. If it\'s in the red when the string goes on, somebody who reads for a living will be at your door before it\'s in the shops.', start: 48, words: [[20, 'prop a door with it'], [44, 'enjoy it'], [64, 'send out for sandwiches'], [84, 'have a few questions'], [100, 'be home for lunch']], red: ['above', 69] },
     his: { label: 'Left of the captain', tip: 'How much of the old captain is still in it. It\'s somebody\'s life, typed with two fingers. A black line takes a lot out of it, and a note in the margin takes less. If there\'s most of it left in the morning, there are nine other pages, and you might be shown them one day. If it goes into the red, the book isn\'t about anybody any more, and you\'ll be told so.', start: 100, words: [[24, 'a name on the front'], [49, 'about half'], [74, 'a good part'], [92, 'nearly all'], [100, 'every word']], red: ['below', 40] },
     breath: { label: 'The captain\'s breath', tip: 'A telephone call takes about a third of it. The first is as good as it gets, and by the third somebody else might have to answer. There\'s one thing in this book that\'s worth more of it than all the others, so don\'t spend it on suitcases.', start: 100, words: [[14, 'gone to bed'], [40, 'enough to say yes'], [70, 'getting short'], [100, 'enough for a long story']], red: ['below', 30] },
   },
@@ -328,7 +328,7 @@ export const MANUSCRIPT = new Vigil('memoir', {
     const take = (...ks: string[]) => ks.find((k) => open.includes(k)) ?? open[open.length - 1], b = s.v.beat, how = Number(s.x.temper ?? 3), k = String(s.x.slant), jury = s.g('jury');
     if (b === 'index' || b === 'foot') return open.includes('lost') && read(s) >= 2 + how % 2 ? 'lost' : how !== 1 && read(s) >= 5 ? take('enough', 'go') : take('go', ...open.filter((q) => /^p\d/.test(q)), 'lost', 'enough');
     if (b === 'page' || b === 'rung' || b === 'tired' || b === 'sleepy') {
-      if (how === 0) return ['named', 'money', 'there', 'hadit', 'credit'].includes(k) && s.g('his') > 55 ? take('date', 'struck') : 'left';
+      if (how === 0) return ['named', 'money', 'there', 'hadit', 'credit'].includes(k) && s.g('his') > 42 ? take('date', 'struck') : 'left';
       if (how === 1) return ['hadit', 'there', 'money', 'line', 'credit'].includes(k) ? 'mine' : 'left';
       if (how === 2) return k === 'named' ? 'struck' : 'left';
       return k === 'hadit' ? 'mine' : jury > 60 && ['named', 'money', 'there'].includes(k) ? take('date', 'struck') : 'left';
@@ -338,7 +338,7 @@ export const MANUSCRIPT = new Vigil('memoir', {
     if (b === 'chair' || b === 'chair2') return how === 3 ? (b === 'chair2' && s.v.dice % 3 === 0 ? 'keep' : take('story', 'put')) : how === 0 ? (s.v.dice % 3 === 0 ? 'cross' : 'keep') : s.v.dice % 3 === 0 ? 'put' : 'keep';
     if (b === 'bell') return how === 0 ? 'read' : how === 2 ? 'line' : 'what';
     if (b === 'bell2') return s.v.dice % 4 === 0 ? 'no' : s.v.dice % 4 === 1 ? 'tell' : 'drove';
-    if (b === 'rings') return s.v.dice % 3 === 0 ? 'half' : s.v.dice % 3 === 1 ? 'good' : take('lost', 'good');
+    if (b === 'rings') return open.includes('lost') ? 'lost' : s.v.dice % 2 ? 'half' : 'good';
     if (b === 'write') return take('there', 'soup');
     return take('index', how === 1 ? 'help' : 'page', 'send');
   },
