@@ -13,6 +13,7 @@ The player's own page (`K`, screen key still `'rackets'`). The City is everybody
 | `name.ts`, `types2.ts` | The axes, the eleven types, nicknames, the fall, the heir, the ride, the dinner |
 | `rules.ts` | The city's rules, if he ever writes them |
 | `life.ts` | Dreams, signs of respect, how the street looks each year, moving the table |
+| `doors.ts` | What is behind each door on the drawn street: whose it is, the racket, last month's money (his own only), who hands an envelope to which door. The picture shows it and writes nothing but shop signs: notes by the door, the back room in the window, an envelope in a shop's, a man at a door that somebody else has. Pointing at a door, or a tap, says the rest (`src/ui/DoorCard.tsx`) |
 | `letters.ts` | Every `cn_*` letter. An option with key `corner` opens the page |
 | `view.ts` | `cornerView` (all the page reads) and `cornerAct` (all it may do, by key: `court.…`, `raid.…`, `strike.…`, `give.…`, `angle.…`) |
 
